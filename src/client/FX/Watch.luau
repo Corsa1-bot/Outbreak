@@ -8,10 +8,10 @@ if not face then
 	return false
 end
 
--- the glass disc over the face would hide the time
+-- the Glass-material disc over the face renders opaque and hides the time
 local glass = face.Parent:FindFirstChild("WatchGlass")
 if glass and glass:IsA("BasePart") then
-	glass.Transparency = 0.85
+	glass.Transparency = 1
 end
 
 local gui = new("SurfaceGui", {
@@ -23,8 +23,10 @@ local gui = new("SurfaceGui", {
 	Brightness = 1.4,
 	Parent = face,
 })
-new("Frame", {
+-- the face's Top canvas sits a quarter turn off the wrist, so the dial is turned back
+local dial = new("Frame", {
 	Size = UDim2.fromScale(1, 1),
+	Rotation = -90,
 	BackgroundColor3 = Theme.Ink,
 	BorderSizePixel = 0,
 	Parent = gui,
@@ -37,7 +39,7 @@ local time = new("TextLabel", {
 	FontFace = Theme.Font,
 	TextScaled = true,
 	TextColor3 = Theme.Text,
-	Parent = gui,
+	Parent = dial,
 })
 -- tiny khaki mark at 12 o'clock
 new("Frame", {
@@ -46,7 +48,7 @@ new("Frame", {
 	Size = UDim2.fromScale(0.06, 0.1),
 	BackgroundColor3 = Theme.Khaki,
 	BorderSizePixel = 0,
-	Parent = gui,
+	Parent = dial,
 })
 
 task.spawn(function()

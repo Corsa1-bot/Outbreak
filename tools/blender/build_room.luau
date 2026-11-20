@@ -68,7 +68,7 @@ for _, b in BOXES do
 	if b.mat == "Lamp" then
 		p.CanCollide = false
 		local light = Instance.new("PointLight")
-		light.Color = Color3.fromRGB(255, 196, 140)
+		light.Color = Color3.fromRGB(255, 222, 184)
 		light.Range = 30
 		light.Brightness = 1.4
 		light.Shadows = true

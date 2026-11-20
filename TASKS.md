@@ -36,6 +36,7 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - `src/shared/Config/init.luau` (moved from Config.luau): Lane A, done.
 
 ## Done
+- 2026-11-20 Lane B -> Lane A (arm detail): the viewmodel keeps every Arms part (checked in Play: all 70 parts, same size/colour/material; only WatchGlass hidden, by B, because Glass renders opaque over the dial). The flat look is framing: palm/fingers/thumb sit around the pistol grip and are hidden behind the gun from the first-person angle, so what shows is the plain sleeve + cuff blocks. Detail that would read: on the visible tops of the forearms/sleeves (seams, rolled cuff folds, wrinkles) and the back of the hands (glove knuckles, strap). B added arm self-shadowing + a soft fill light.
 - 2026-11-20 Lane B Map 1 (play-tested, TestLock B):
   - **Lighting:** night look in `client/World/Look` (mirrored to Studio Lighting), per-zone tint; `Level1.Props.Lights` are the light source under A's fixtures (shop tubes, canopy sodium, garage work lamp, diner pendants) + red emergency lights; brightness tested for Future lighting (~3x first guess). Power off = garage/diner emergency red and neon owl/jukebox/perk dark; power on = full (works with streaming).
   - **Ambience:** crickets bed + wind (quieter indoors), fixture hums, flicker (1 tube + 1 canopy), distant groans, dust motes, ground fog (distance-culled).

@@ -1,0 +1,106 @@
+-- Input + current weapon. Slot 1 pistol, 3 knife; V quick-knife; R reload. Drives the crosshair.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
+local Net = require(script.Parent.Parent.Net)
+local Viewmodel = require(script.Parent.Viewmodel)
+local Gun = require(script.Parent.Gun)
+local Knife = require(script.Parent.Knife)
+local Crosshair = require(script.Parent.Parent.UI.Crosshair)
+
+local player = Players.LocalPlayer
+local Key = Enum.KeyCode
+
+local SLOTS = {}
+for name, w in Weapons do
+	SLOTS[w.Slot] = name
+end
+
+local current
+
+local function equip(name, fromServer)
+	if not Weapons[name] or name == current then
+		return
+	end
+	Gun.cancel()
+	current = name
+	Gun.active = name == "Pistol"
+	player:SetAttribute("Weapon", name)
+	if not fromServer then
+		Net.fire("Equip", Weapons[name].Slot)
+	end
+	Viewmodel.equip(name)
+end
+
+local function swapNext()
+	equip(current == SLOTS[1] and SLOTS[3] or SLOTS[1])
+end
+
+local function playing()
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	return not player:GetAttribute("InMenu") and humanoid ~= nil and humanoid.Health > 0
+end
+
+local function refreshShown()
+	Viewmodel.setShown(playing())
+end
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed or not playing() then
+		return
+	end
+	local key = input.KeyCode
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or key == Key.ButtonR2 then
+		if current == "Knife" then
+			Knife.slash()
+		else
+			Gun.trigger()
+		end
+	elseif key == Key.R or key == Key.ButtonX then
+		Gun.reload()
+	elseif key == Key.V or key == Key.ButtonR1 then
+		Gun.cancel()
+		Knife.slash()
+	elseif key == Key.One then
+		equip(SLOTS[1])
+	elseif key == Key.Three then
+		equip(SLOTS[3])
+	elseif key == Key.ButtonY then
+		swapNext()
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input, processed)
+	if not processed and input.UserInputType == Enum.UserInputType.MouseWheel and playing() then
+		swapNext()
+	end
+end)
+
+player:GetAttributeChangedSignal("Weapon"):Connect(function()
+	equip(player:GetAttribute("Weapon"), true)
+end)
+player:GetAttributeChangedSignal("InMenu"):Connect(refreshShown)
+
+local function onCharacter(character)
+	current = nil
+	equip(player:GetAttribute("Weapon") or "Pistol", true)
+	local humanoid = character:WaitForChild("Humanoid")
+	humanoid.Died:Connect(function()
+		Gun.cancel()
+		refreshShown()
+	end)
+	refreshShown()
+end
+player.CharacterAdded:Connect(onCharacter)
+if player.Character then
+	task.spawn(onCharacter, player.Character)
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	Crosshair.set(Gun.spread(dt), current == "Knife", playing())
+end)
+
+return {}

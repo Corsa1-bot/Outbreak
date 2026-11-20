@@ -1,0 +1,144 @@
+-- Blood on zombies: mist puffs, droplets that splat where they land, wounds stuck to the hit
+-- part, and a pumping spray when a limb is severed. Driven by the Gore remote (all clients).
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local Fx = require(script.Parent.Fx)
+local Net = require(script.Parent.Parent.Net)
+
+local Blood = {}
+
+local RED = Color3.fromRGB(112, 6, 6)
+local DARK = Color3.fromRGB(62, 2, 2)
+local MAX_DROPS = 60
+
+local MIST = Fx.emitter({
+	Color = ColorSequence.new(Color3.fromRGB(124, 8, 8)),
+	Size = NumberSequence.new(0.25, 1.1),
+	Transparency = NumberSequence.new(0.15, 1),
+	Lifetime = NumberRange.new(0.25, 0.5),
+	Speed = NumberRange.new(3, 9),
+	SpreadAngle = Vector2.new(30, 30),
+	Drag = 6,
+	Acceleration = Vector3.new(0, -10, 0),
+	Rotation = NumberRange.new(0, 360),
+})
+local SPRAY = Fx.emitter({
+	Color = ColorSequence.new(RED),
+	Size = NumberSequence.new(0.14, 0.35),
+	Transparency = NumberSequence.new(0.05, 1),
+	Lifetime = NumberRange.new(0.4, 0.7),
+	Speed = NumberRange.new(6, 12),
+	SpreadAngle = Vector2.new(12, 12),
+	Acceleration = Vector3.new(0, -30, 0),
+	Drag = 1,
+	Rate = 90,
+})
+
+local drops = {}
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Exclude
+
+function Blood.mist(pos, normal, scale)
+	Fx.burst(MIST, pos, normal, math.floor(8 * (scale or 1)))
+end
+
+function Blood.splat(pos, normal, size, stick)
+	local cf = Fx.facing(pos, normal)
+	Fx.disc(pos, normal, size, DARK, 20, stick)
+	for i = 1, math.random(1, 3) do
+		local off = cf:VectorToWorldSpace(Vector3.new((math.random() - 0.5) * size * 1.5, 0, (math.random() - 0.5) * size * 1.5))
+		Fx.disc(pos + off + normal * 0.004 * i, normal, size * (0.2 + math.random() * 0.35), DARK, 20, stick)
+	end
+end
+
+local function drop(pos, vel)
+	if #drops >= MAX_DROPS then
+		return
+	end
+	local p = Instance.new("Part")
+	p.Shape = Enum.PartType.Ball
+	p.Size = Vector3.one * (0.08 + math.random() * 0.12)
+	p.Color = RED
+	p.Material = Enum.Material.SmoothPlastic
+	p.Anchored = true
+	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+	p.CFrame = CFrame.new(pos)
+	p.Parent = Fx.folder
+	table.insert(drops, { part = p, pos = pos, vel = vel, age = 0 })
+end
+
+local function spray(part, pos, normal)
+	local att = Instance.new("Attachment")
+	att.Parent = part
+	att.WorldCFrame = Fx.facing(pos, normal)
+	local e = SPRAY:Clone()
+	e.Enabled = true
+	e.Parent = att
+	task.delay(1.2, function()
+		e.Enabled = false
+	end)
+	task.delay(2.2, att.Destroy, att)
+	for i = 1, 6 do
+		task.delay(i * 0.13, function()
+			if att.Parent then
+				drop(att.WorldPosition, att.WorldCFrame.UpVector * (6 + math.random() * 4))
+			end
+		end)
+	end
+end
+
+local function filter()
+	local list = { Fx.folder, workspace.CurrentCamera, workspace:FindFirstChild("Zombies") }
+	for _, plr in Players:GetPlayers() do
+		table.insert(list, plr.Character)
+	end
+	return list
+end
+
+RunService.Heartbeat:Connect(function(dt)
+	if #drops == 0 then
+		return
+	end
+	params.FilterDescendantsInstances = filter()
+	local gravity = Vector3.new(0, -workspace.Gravity * 0.6, 0)
+	for i = #drops, 1, -1 do
+		local d = drops[i]
+		d.age += dt
+		d.vel += gravity * dt
+		local step = d.vel * dt
+		local hit = workspace:Raycast(d.pos, step, params)
+		if hit or d.age > 2 then
+			if hit then
+				Blood.splat(hit.Position, hit.Normal, 0.3 + math.random() * 0.5, hit.Instance)
+			end
+			d.part:Destroy()
+			table.remove(drops, i)
+		else
+			d.pos += step
+			d.part.CFrame = CFrame.new(d.pos)
+		end
+	end
+end)
+
+Net.on("Gore", function(info)
+	local pos = info.pos
+	if typeof(pos) ~= "Vector3" then
+		return
+	end
+	local normal = typeof(info.normal) == "Vector3" and info.normal.Magnitude > 0 and info.normal.Unit or Vector3.yAxis
+	Blood.mist(pos, normal, info.severed and 2 or 1)
+	for _ = 1, info.severed and 14 or 5 do
+		local scatter = Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5) * 8
+		drop(pos, normal * (4 + math.random() * 6) + scatter)
+	end
+	local part = info.part
+	if typeof(part) == "Instance" and part:IsA("BasePart") then
+		Fx.disc(pos, normal, 0.22 + math.random() * 0.15, Color3.fromRGB(70, 0, 0), 30, part)
+		if info.severed then
+			spray(part, pos, normal)
+		end
+	end
+end)
+
+return Blood

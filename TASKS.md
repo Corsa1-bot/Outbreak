@@ -23,11 +23,11 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 ## Phase 1 — Lane B
 - [x] Menu (OUTBREAK, PLAY, CUSTOMIZE, SETTINGS, SHOP, QUIT; level bar + kills goal, money, blank bundle box); only PLAY works
 - [x] HUD: round + zombies left (top-left), points + health bar (bottom-left), weapon card + slots (bottom-right)
-- [ ] First-person camera + viewmodel (placeholder until Models land), sway/bob
-- [ ] Pistol: fire (client raycast → Fire remote), recoil, slide/muzzle flash, reload anim, ammo from attrs
-- [ ] Knife: slash anim, lunge, Knife remote
-- [ ] Dynamic crosshair + hitmarkers
-- [ ] Screen blood on PlayerHurt; blood splatter/decals on Gore + HitConfirm
+- [x] First-person camera + viewmodel (placeholder until Models land), sway/bob
+- [x] Pistol: fire (client raycast → Fire remote), recoil, slide/muzzle flash, reload anim, ammo from attrs
+- [x] Knife: slash anim, lunge, Knife remote
+- [x] Dynamic crosshair + hitmarkers
+- [x] Screen blood on PlayerHurt; blood splatter/decals on Gore + HitConfirm
 - [ ] Swap placeholders for ReplicatedStorage.Models when A lands them
 
 ## Shared file claims

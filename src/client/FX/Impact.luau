@@ -1,0 +1,43 @@
+-- Local bullet/knife impact: dust + hole on the world, instant blood mist on zombies.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Zombies = require(ReplicatedStorage.Shared.Modules.Zombies)
+local Fx = require(script.Parent.Fx)
+local Blood = require(script.Parent.Blood)
+
+local Impact = {}
+
+local DUST = Fx.emitter({
+	Color = ColorSequence.new(Color3.fromRGB(150, 146, 136)),
+	Size = NumberSequence.new(0.15, 0.7),
+	Transparency = NumberSequence.new(0.35, 1),
+	Lifetime = NumberRange.new(0.3, 0.6),
+	Speed = NumberRange.new(2, 6),
+	SpreadAngle = Vector2.new(25, 25),
+	Drag = 5,
+	Acceleration = Vector3.new(0, -4, 0),
+	Rotation = NumberRange.new(0, 360),
+})
+local SPARK = Fx.emitter({
+	Texture = "rbxasset://textures/particles/sparkles_main.dds",
+	Color = ColorSequence.new(Color3.fromRGB(255, 210, 150)),
+	LightEmission = 1,
+	Size = NumberSequence.new(0.08, 0),
+	Lifetime = NumberRange.new(0.08, 0.18),
+	Speed = NumberRange.new(10, 20),
+	SpreadAngle = Vector2.new(40, 40),
+})
+
+function Impact.hit(result, melee)
+	if Zombies.modelOf(result.Instance) then
+		Blood.mist(result.Position, result.Normal, melee and 1.4 or 1)
+		return
+	end
+	Fx.burst(DUST, result.Position, result.Normal, melee and 4 or 7)
+	if not melee then
+		Fx.burst(SPARK, result.Position, result.Normal, 3)
+		Fx.disc(result.Position, result.Normal, 0.14, Color3.fromRGB(20, 20, 20), 10, result.Instance)
+	end
+end
+
+return Impact

@@ -9,6 +9,7 @@ local gui = new("ScreenGui", {
 	Name = "Hud",
 	IgnoreGuiInset = true,
 	ResetOnSpawn = false,
+	DisplayOrder = 6,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	Parent = player:WaitForChild("PlayerGui"),
 })

@@ -36,7 +36,7 @@ Look.EFFECTS = {
 		Saturation = -0.12,
 		TintColor = Color3.fromRGB(236, 242, 246),
 	},
-	BloomEffect = { Intensity = 0.55, Size = 24, Threshold = 1.5 },
+	BloomEffect = { Intensity = 0.4, Size = 24, Threshold = 1.8 },
 	SunRaysEffect = { Enabled = false },
 }
 

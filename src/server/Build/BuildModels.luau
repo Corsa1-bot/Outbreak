@@ -18,6 +18,9 @@ local MAT = {
 }
 -- The kit's default grey-green reads yellow under the room's warm lamps; re-tune just those hexes
 -- (variants that set their own skin colours keep them).
+local building = "" -- asset being built (some tints don't apply to every asset)
+local KEEP_STEEL = { Knife = true } -- the knife's honed edge should stay bright steel
+
 local TINT = {
 	["6c7862"] = Color3.fromRGB(86, 100, 92),
 	["485241"] = Color3.fromRGB(58, 70, 64),
@@ -57,7 +60,11 @@ local function makePart(e, parent: Instance, base: CFrame, scale: Vector3?)
 	end
 	p.Size = size
 	p.CFrame = base * cf
-	p.Color = TINT[e.color] or Color3.fromHex(e.color)
+	local tint = TINT[e.color]
+	if e.color == "7b7e81" and KEEP_STEEL[building] then
+		tint = nil
+	end
+	p.Color = tint or Color3.fromHex(e.color)
 	p.Material = e.glow and Enum.Material.Neon or MAT[e.slot] or Enum.Material.SmoothPlastic
 	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
 	if e.slot == "Glass" then
@@ -82,6 +89,7 @@ local function attach(part: BasePart, name: string, pos)
 end
 
 local function buildProp(name: string, groups)
+	building = name
 	local model = Instance.new("Model")
 	model.Name = name
 	local mains, markers = {}, {}

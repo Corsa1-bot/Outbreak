@@ -21,10 +21,12 @@ local climb = 0
 local function sync()
 	local inMenu = player:GetAttribute("InMenu") == true
 	player.CameraMode = inMenu and Enum.CameraMode.Classic or Enum.CameraMode.LockFirstPerson
-	UserInputService.MouseIconEnabled = inMenu
+	UserInputService.MouseIconEnabled = inMenu or player:GetAttribute("Choosing") == true
 	workspace.CurrentCamera.FieldOfView = inMenu and 70 or FOV
 end
 player:GetAttributeChangedSignal("InMenu"):Connect(sync)
+-- upgrade cards: free + show the mouse while choosing, lock it again after
+player:GetAttributeChangedSignal("Choosing"):Connect(sync)
 sync()
 
 -- Roughly the peak offset in degrees. pitch > 0 looks up, yaw > 0 turns left, roll tilts.
@@ -46,6 +48,9 @@ RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, 
 	if player:GetAttribute("InMenu") then
 		climb = 0
 		return
+	end
+	if player:GetAttribute("Choosing") then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	end
 	local camera = workspace.CurrentCamera
 	camera.CFrame *= CFrame.Angles(d.X + climb, d.Y, 0) * CFrame.Angles(0, 0, p.Z)

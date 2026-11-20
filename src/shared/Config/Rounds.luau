@@ -2,8 +2,11 @@
 local Rounds = {}
 
 Rounds.MaxAlive = 24
-Rounds.Intermission = 10
-Rounds.FirstDelay = 5
+Rounds.FirstDelay = 3
+-- round-end flow (contract): banner times in seconds; the upgrade pick itself is Config.Upgrades.PickTime
+Rounds.SurvivedTime = 2
+Rounds.ChosenTime = 2
+Rounds.StartTime = 2.5
 
 local SOLO = { 6, 8, 13, 18, 24, 27, 28, 28, 29 }
 

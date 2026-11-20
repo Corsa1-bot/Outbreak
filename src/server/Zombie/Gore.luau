@@ -4,6 +4,7 @@ local TweenService = game:GetService("TweenService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Zombies = require(ReplicatedStorage.Shared.Config.Zombies)
+local Upgrades = require(script.Parent.Parent.Services.Upgrades)
 
 -- hit part -> the piece that gets cut off (its own Motor6D is the one that breaks)
 local PIECE = {
@@ -225,7 +226,7 @@ end
 
 -- A dark wound patch where the bullet went in, so you can see a limb getting chewed up.
 local function wound(part: BasePart, pos: Vector3, dir: Vector3, progress: number)
-	if part:GetAttribute("Wounds") == 3 then
+	if (part:GetAttribute("Wounds") or 0) >= 4 then
 		return
 	end
 	part:SetAttribute("Wounds", (part:GetAttribute("Wounds") or 0) + 1)
@@ -242,24 +243,42 @@ local function wound(part: BasePart, pos: Vector3, dir: Vector3, progress: numbe
 	weldTo(w, part)
 end
 
--- Called for every hit. Limbs have their own HP (Config LimbHealth); the head only comes off on a kill.
--- Returns true if this hit took the head off.
-function Gore.hit(zombie: Model, part: BasePart, damage: number, killing: boolean, pos: Vector3, dir: Vector3): boolean
+-- Takes off a random limb that's still attached (Splatter upgrade).
+function Gore.severRandom(zombie: Model, dir: Vector3)
+	local left = {}
+	for _, name in PIECE do
+		if name ~= "Head" and zombie:FindFirstChild(name) and not table.find(left, name) then
+			table.insert(left, name)
+		end
+	end
+	if #left > 0 then
+		Gore.sever(zombie, left[rng:NextInteger(1, #left)], dir)
+	end
+end
+
+-- Called for every hit. Limbs have their own HP (Config LimbHealth, sped up by upgrades);
+-- the head only comes off on a kill. Returns true if this hit took the head off.
+function Gore.hit(zombie: Model, part: BasePart, damage: number, killing: boolean, pos: Vector3, dir: Vector3, player: Player?, kind: string?): boolean
 	local pieceName = PIECE[part.Name]
 	local piece = pieceName and zombie:FindFirstChild(pieceName)
 	local progress = 0
 	if piece and pieceName ~= "Head" then
 		local limbHp = Zombies.LimbHealth * (Zombies.Types[zombie.Name] and Zombies.Types[zombie.Name].LimbMult or 1)
+		local scale = Upgrades.stat(player, "LimbDamageMult") * (LEGS[pieceName] and Upgrades.stat(player, "LegDamageMult") or 1)
 		local key = "Dmg_" .. pieceName
-		local total = (zombie:GetAttribute(key) or 0) + damage
+		local total = (zombie:GetAttribute(key) or 0) + damage * scale
 		zombie:SetAttribute(key, total)
 		progress = total / limbHp
+		if kind == "knife" and Upgrades.stat(player, "KnifeSever") > 0 then
+			progress = math.max(progress, 1)
+		end
 	end
 	Remotes.get("Gore"):FireAllClients({
 		zombie = zombie, part = part, pos = pos, normal = -dir, limb = pieceName, severed = false, progress = progress,
 	})
 	if not piece then
 		flinch(jointOf(part), dir, 0.35)
+		wound(part, pos, dir, 0.4)
 		return false
 	end
 	local cut = killing or progress >= 1
@@ -268,7 +287,7 @@ function Gore.hit(zombie: Model, part: BasePart, damage: number, killing: boolea
 		return pieceName == "Head"
 	end
 	flinch(jointOf(piece), dir, pieceName == "Head" and 0.5 or 0.9)
-	wound(part, pos, dir, progress)
+	wound(part, pos, dir, pieceName == "Head" and 0.3 or progress)
 	return false
 end
 

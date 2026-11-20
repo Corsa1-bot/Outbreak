@@ -7,6 +7,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Gore = require(script.Parent.Gore)
 local Survivors = require(script.Parent.Parent.Services.Survivors)
 local PlayerData = require(script.Parent.Parent.Services.PlayerData)
+local Upgrades = require(script.Parent.Parent.Services.Upgrades)
 
 local Damage = {}
 
@@ -40,9 +41,10 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 		return
 	end
 	local zone = Damage.zone(part, pos)
-	local dealt = kind == "knife" and amount or amount * Zombies.HitMult[zone]
+	local mult = Zombies.HitMult[zone] + (zone == "Head" and Upgrades.stat(player, "HeadMultAdd") or 0)
+	local dealt = kind == "knife" and amount or amount * mult
 	local killing = dealt >= hum.Health
-	if Gore.hit(zombie, part, dealt, killing, pos, dir) then
+	if Gore.hit(zombie, part, dealt, killing, pos, dir, player, kind) then
 		killing = true
 	end
 
@@ -53,10 +55,22 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 		hum.Health = 0
 		if kind == "knife" then
 			points, confirm = Points.Knife, "knife"
+			Survivors.heal(player, Upgrades.stat(player, "KnifeHeal"))
 		elseif zone == "Head" then
-			points, confirm = Points.Head, "head"
+			points, confirm = Points.Head + Upgrades.stat(player, "HeadPointsAdd"), "head"
 		else
 			points, confirm = Points.Kill, "kill"
+		end
+		if zombie:GetAttribute("Crawler") then
+			points += Upgrades.stat(player, "CrawlerPointsAdd")
+		end
+		points = math.floor(points * Upgrades.stat(player, "KillPointsMult"))
+		Survivors.heal(player, Upgrades.stat(player, "KillHeal"))
+		if kind == "bullet" and math.random() < Upgrades.stat(player, "RefundChance") then
+			player:SetAttribute("Mag", (player:GetAttribute("Mag") or 0) + 1)
+		end
+		if math.random() < Upgrades.stat(player, "SplatterChance") then
+			Gore.severRandom(zombie, dir)
 		end
 		PlayerData.addKill(player)
 	else
@@ -64,7 +78,9 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 		points, confirm = Points.Hit, "hit"
 	end
 	Survivors.addPoints(player, points)
-	Remotes.get("HitConfirm"):FireClient(player, { kind = confirm, points = points, pos = pos })
+	Remotes.get("HitConfirm"):FireClient(player, {
+		kind = confirm, points = points, pos = pos, normal = -dir, part = part, zombie = zombie,
+	})
 end
 
 return Damage

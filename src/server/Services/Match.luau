@@ -11,6 +11,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Windows = require(script.Parent.Windows)
 local Zombies = require(script.Parent.Zombies)
 local Combat = require(script.Parent.Combat)
+local Upgrades = require(script.Parent.Upgrades)
 
 local GAME_OVER_TIME = 8
 local rng = Random.new()
@@ -36,6 +37,21 @@ local function spawnPlayer(player)
 			c:Destroy()
 		end
 	end)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	hum.MaxHealth, hum.Health = 100, 100
+	Upgrades.apply(player)
+end
+
+local function roundEvent(data)
+	Remotes.get("RoundEvent"):FireAllClients(data)
+end
+
+-- Interest upgrade: a cut of your banked points at the start of each round.
+local function payInterest(player)
+	local rate = Upgrades.stat(player, "Interest")
+	if rate > 0 then
+		Survivors.addPoints(player, math.min(500, math.floor((player:GetAttribute("Points") or 0) * rate)))
+	end
 end
 
 local function gameOver()
@@ -68,17 +84,24 @@ local function runGame()
 		round += 1
 		workspace:SetAttribute("Round", round)
 		Windows.newRound()
+		Survivors.newRound()
 		for _, p in Survivors.list() do
 			if not Survivors.body(p) then
 				spawnPlayer(p)
 			end
 			Combat.refill(p)
+			payInterest(p)
 		end
+		roundEvent({ kind = "Start", round = round, zombies = Rounds.count(round, #Survivors.list()) })
+		task.wait(Rounds.StartTime)
 		Zombies.runRound(round, #Survivors.list(), Survivors.anyAlive)
 		if not Survivors.anyAlive() then
 			break
 		end
-		task.wait(Rounds.Intermission)
+		roundEvent({ kind = "Survived", round = round })
+		task.wait(Rounds.SurvivedTime)
+		Upgrades.offerAll(Survivors.list(), round)
+		task.wait(Rounds.ChosenTime)
 	end
 	gameOver()
 end
@@ -91,6 +114,7 @@ local function onPlay(player)
 		return
 	end
 	Survivors.add(player)
+	Upgrades.reset(player)
 	player:SetAttribute("Points", Points.Start)
 	Combat.loadout(player)
 	spawnPlayer(player)

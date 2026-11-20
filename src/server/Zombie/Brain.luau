@@ -83,12 +83,6 @@ local function swing(zombie: Model, root: BasePart, anim, damage: number, reach:
 		if zombie:FindFirstChildOfClass("Humanoid").Health <= 0 then
 			return
 		end
-		zombie:SetAttribute("State", state)
-		if (root.Position - lastPos).Magnitude > 1 then
-			lastPos, lastMoved = root.Position, now
-		end
-		local stuck = state == "Chase" and now - lastMoved > 2.5
-
 		local player, target, dist = nearest(root.Position)
 		if player and dist <= reach + 1 then
 			Survivors.hurt(player, damage, root.Position)
@@ -117,6 +111,12 @@ function Brain.run(zombie: Model, w, stats, anim)
 			hum.WalkSpeed = Config.Speeds.Crawl
 			stats.damage = Config.CrawlerDamage
 		end
+
+		zombie:SetAttribute("State", state)
+		if (root.Position - lastPos).Magnitude > 1 then
+			lastPos, lastMoved = root.Position, now
+		end
+		local stuck = state == "Chase" and now - lastMoved > 2.5
 
 		local player, target, dist = nearest(root.Position)
 		local reach = Config.AttackRange * (zombie.Name == "Brute" and 1.3 or 1)

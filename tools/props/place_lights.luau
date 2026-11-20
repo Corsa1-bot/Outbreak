@@ -1,5 +1,7 @@
 -- Edit-time: Map 1 light pools + fog volumes under Workspace.Map.Level1.Props (Lane B).
--- Simple neon fixture panels hold the lights until the props kit replaces them.
+-- These lights are the source of truth; Build/PlaceProps sets real fixtures on the same spots (Props.Dressing)
+-- and strips their own lights, so the panels here go invisible where a fixture covers them.
+-- Order in Studio: BuildProps -> PlaceProps -> this file.
 -- Brightness play-tested in Future lighting (2026-11-20): canopy 5, tubes 2.2, work lamp 4, pendants 3.2, emergency 0.9.
 -- Run in Studio (Edit): loadstring(<this file>)()()
 local CollectionService = game:GetService("CollectionService")
@@ -45,6 +47,9 @@ return function()
 		{ "DinerEmergency", Vector3.new(44, 12.4, -4), Vector3.new(0.8, 0.5, 0.5), RED, { "PointLight", RED, 18, 0.9 }, { "EmergencyLight" } },
 	}
 
+	-- spots that get a real props-kit fixture from Build/PlaceProps (its own light is stripped there)
+	local COVERED = { ShopTube = true, CanopyLight = true, DinerPendant = true }
+
 	for _, f in FIXTURES do
 		local name, pos, size, glow, light, tags = table.unpack(f)
 		local p = Instance.new("Part")
@@ -56,6 +61,10 @@ return function()
 		p.Material = Enum.Material.Neon
 		-- neon reads much brighter than its colour: keep it near 60% (vault/models-vfx.md)
 		p.Color = glow:Lerp(Color3.new(0, 0, 0), 0.4)
+		-- Lane A's PlaceProps puts a real fixture on these spots: keep only the light
+		if COVERED[name:gsub("%d+$", "")] then
+			p.Transparency = 1
+		end
 		local l = Instance.new(light[1])
 		l.Color, l.Range, l.Brightness, l.Shadows = light[2], light[3], light[4], light[5] == true
 		if l:IsA("SpotLight") then
@@ -72,6 +81,21 @@ return function()
 		p.Parent = lights
 	end
 	lights.Parent = props
+
+	-- props that keep their own light (Dressing): first-guess builder values are ~2.5x too dim
+	local DRESSING = {
+		StreetLight = 5, StationSign = 2, NeonOwlSign = 3, Jukebox = 2, PerkMachine = 2.4,
+		MysteryBox = 2, DrinksFridge = 1.6, PowerSwitch = 1,
+	}
+	local dressing = props:FindFirstChild("Dressing")
+	for _, m in dressing and dressing:GetChildren() or {} do
+		local b = DRESSING[m.Name]
+		for _, l in b and m:GetDescendants() or {} do
+			if l:IsA("Light") then
+				l.Brightness = b
+			end
+		end
+	end
 
 	-- drifting ground fog outside (Ambience culls it by distance)
 	local old2 = props:FindFirstChild("Fog")

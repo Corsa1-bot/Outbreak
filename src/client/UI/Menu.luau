@@ -233,7 +233,8 @@ end)
 workspace:GetAttributeChangedSignal("GameState"):Connect(function()
 	local state = workspace:GetAttribute("GameState")
 	if state == "GameOver" then
-		task.delay(4, setOpen, true)
+		-- straight to the home screen (round 4)
+		task.spawn(setOpen, true)
 	elseif state == "Lobby" then
 		setOpen(true)
 	end

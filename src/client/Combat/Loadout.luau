@@ -22,8 +22,16 @@ end
 
 local current
 
+local function downed()
+	return player:GetAttribute("Downed") == true
+end
+
 local function equip(name, fromServer)
 	if not Weapons[name] or name == current then
+		return
+	end
+	-- downed = pistol only (the server forces it too)
+	if downed() and name ~= "Pistol" and not fromServer then
 		return
 	end
 	Gun.cancel()
@@ -55,14 +63,14 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 	local key = input.KeyCode
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or key == Key.ButtonR2 then
-		if current == "Knife" then
+		if current == "Knife" and not downed() then
 			Knife.slash()
 		else
 			Gun.trigger()
 		end
 	elseif key == Key.R or key == Key.ButtonX then
 		Gun.reload()
-	elseif key == Key.V or key == Key.ButtonR1 then
+	elseif (key == Key.V or key == Key.ButtonR1) and not downed() then
 		Gun.cancel()
 		Knife.slash()
 	elseif key == Key.One then

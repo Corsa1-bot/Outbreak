@@ -115,6 +115,20 @@ local function refreshAmmo()
 	mag.TextColor3 = m == 0 and Theme.Red or Theme.Text
 end
 
+local function paintSlots()
+	-- while downed it's pistol only: the knife slot reads locked
+	local downed = player:GetAttribute("Downed") == true
+	for _, s in slots do
+		local on = s.weapon == current
+		local locked = downed and s.weapon == "Knife"
+		s.number.TextColor3 = locked and Theme.Red or on and Theme.Khaki or Theme.Dim
+		s.underline.Visible = on
+		if s.vp then
+			s.vp.ImageTransparency = locked and 0.9 or on and 0 or 0.55
+		end
+	end
+end
+
 local function refreshWeapon()
 	local name = player:GetAttribute("Weapon") or "Pistol"
 	if name == current then
@@ -122,16 +136,10 @@ local function refreshWeapon()
 	end
 	current = name
 	icon(view, name)
-	for _, s in slots do
-		local on = s.weapon == name
-		s.number.TextColor3 = on and Theme.Khaki or Theme.Dim
-		s.underline.Visible = on
-		if s.vp then
-			s.vp.ImageTransparency = on and 0 or 0.55
-		end
-	end
+	paintSlots()
 	refreshAmmo()
 end
+player:GetAttributeChangedSignal("Downed"):Connect(paintSlots)
 
 player:GetAttributeChangedSignal("Weapon"):Connect(refreshWeapon)
 player:GetAttributeChangedSignal("Mag"):Connect(refreshAmmo)

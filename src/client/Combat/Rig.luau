@@ -1,0 +1,111 @@
+-- Turns an Arms model and weapon models into one Motor6D rig with an anchored Root.
+-- Works the same for placeholders and Lane A's imported models (old joints are replaced).
+local Rig = {}
+
+local function mainPart(x)
+	if not x then
+		return nil
+	end
+	if x:IsA("BasePart") then
+		return x
+	end
+	return (x:IsA("Model") and x.PrimaryPart) or x:FindFirstChildWhichIsA("BasePart", true)
+end
+
+local function prep(model)
+	for _, d in model:GetDescendants() do
+		if d:IsA("JointInstance") or d:IsA("WeldConstraint") or d:IsA("Script") or d:IsA("LocalScript") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = false
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.CastShadow = false
+			d.Massless = true
+		end
+	end
+end
+
+local function motor(p0, p1)
+	local m = Instance.new("Motor6D")
+	m.Part0 = p0
+	m.Part1 = p1
+	m.C0 = p0.CFrame:ToObjectSpace(p1.CFrame)
+	m.Parent = p1
+	return m
+end
+
+-- Join every other part to its nearest owning ancestor in `owners` (container or part -> part).
+local function weldRest(model, fallback, owners)
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and p ~= fallback and owners[p] ~= p then
+			local owner, node = fallback, p.Parent
+			while node and node ~= model do
+				if owners[node] then
+					owner = owners[node]
+					break
+				end
+				node = node.Parent
+			end
+			motor(owner, p)
+		end
+	end
+end
+
+function Rig.arms(model)
+	prep(model)
+	local root = model:FindFirstChild("Root") or mainPart(model)
+	root.Anchored = true
+	model.PrimaryPart = root
+
+	local rig = { model = model, root = root, base = {} }
+	local owners = {}
+	for _, side in { "RightArm", "LeftArm" } do
+		local node = model:FindFirstChild(side, true)
+		local part = mainPart(node)
+		if part and part ~= root then
+			rig[side] = motor(root, part)
+			rig.base[side] = rig[side].C0
+			owners[node], owners[part] = part, part
+		end
+	end
+	weldRest(model, root, owners)
+
+	rig.grip = model:FindFirstChild("RightGrip", true)
+	rig.hand = rig.grip and rig.grip.Parent or (rig.RightArm and rig.RightArm.Part1) or root
+	rig.rootToGrip = root.CFrame:ToObjectSpace(rig.grip and rig.grip.WorldCFrame or root.CFrame)
+	return rig
+end
+
+-- Rig a weapon into the right hand: weapon Grip attachment lands on the arms' RightGrip.
+function Rig.weapon(model, arms)
+	prep(model)
+	local handle = model:FindFirstChild("Handle") or mainPart(model)
+	model.PrimaryPart = handle
+
+	local gun = { model = model, handle = handle }
+	local owners = {}
+	for _, name in { "Slide", "Mag" } do
+		local part = model:FindFirstChild(name, true)
+		if part and part:IsA("BasePart") and part ~= handle then
+			gun[name] = motor(handle, part)
+			owners[part] = part
+		end
+	end
+	weldRest(model, handle, owners)
+
+	local grip = model:FindFirstChild("Grip", true)
+	local hold = Instance.new("Motor6D")
+	hold.Part0 = arms.hand
+	hold.Part1 = handle
+	hold.C0 = arms.hand.CFrame:ToObjectSpace(arms.grip and arms.grip.WorldCFrame or arms.hand.CFrame)
+	hold.C1 = grip and handle.CFrame:ToObjectSpace(grip.WorldCFrame) or CFrame.identity
+	hold.Parent = handle
+
+	gun.muzzle = model:FindFirstChild("Muzzle", true)
+	gun.tip = model:FindFirstChild("Tip", true)
+	return gun
+end
+
+return Rig

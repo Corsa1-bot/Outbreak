@@ -40,3 +40,8 @@
 - `src/shared/Config.luau` moved to `Config/init.luau` (still holds `Version`) so `Config/<Name>.luau` children work. Require children directly: `require(Shared.Config.Rounds)`.
 - Server reads `Config/Weapons.luau` (Lane B) if present: `Pistol = {Damage, Mag, Reserve, RPM or Rate (shots/s), Reload, ReloadEmpty, Range}`, `Knife = {Damage, Range, Cooldown}`. Missing fields fall back to game.md numbers.
 - `Remotes.get(name)` returns a RemoteEvent; on the client it waits for the server to create it.
+
+## Notes (2026-11-20, Lane B)
+- Viewmodel axes: weapon `Grip` attachment = where the right hand holds; gun barrel along the Grip's -Z, up +Y. `Muzzle` -Z points out of the barrel. Arms rest pose = two-handed pistol hold, `RightGrip` in the right hand. B re-rigs imported models itself (old joints removed), so any part layout works.
+- Client sets `Weapon`/`Mag`/`Reserve` locally as prediction; server stays the authority. Knife remote is fired on every swing (hit may be nil).
+

@@ -50,3 +50,8 @@
 
 ## Decisions log
 - 2026-11-20 — First person, BO1/BO2 rules as base, Mortuus-style minimal UI direction.
+- 2026-11-20 B — Controls: LMB/R2 fire or slash, R/X reload, V/R1 quick knife, 1/3/wheel/Y swap. FOV 80 in game. Pistol is semi-auto (press per shot).
+- 2026-11-20 B — Spread is real: crosshair gap = the cone the shot is drawn from (base 0.35°, +1.4° moving, +1° bloom per shot, recovers ×e^-6t). Recoil = 1.6° kick that recovers + 0.35° permanent climb.
+- 2026-11-20 B — Client predicts Mag/Reserve/Weapon attrs locally for instant HUD; server values overwrite when they change.
+- 2026-11-20 B — Blood: Gore remote → mist, droplets that splat on the map, wound disc welded to the hit part, spray on sever. Local shot on a zombie adds an instant mist before the server confirms.
+

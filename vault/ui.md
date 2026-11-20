@@ -69,3 +69,7 @@
 
 ## Outbreak UI ideas log
 <!-- Append design ideas, refs, approved/rejected looks here, newest last. -->
+- 2026-11-20 B: Phase 1 look = flat frames, Oswald Bold/Regular (Theme.Font/Body), Ink bg, off-white text, khaki accent, one red (health bar, round flash, short underline under OUTBREAK). Layout in 1920x1080 px per corner group + UIScale (`UI/Scale`).
+- 2026-11-20 B: Weapon icons = flat silhouettes in ViewportFrames (Ambient white, LightColor black) from the same model the viewmodel uses, so icons swap automatically when Models land.
+- Idea: offer A/B/C display font picks in-game (Oswald now; try Bebas-like condensed, Teko) before art pass.
+- Idea: points '+N' pop-ups khaki, spends red; round number flashes red then fades to off-white.

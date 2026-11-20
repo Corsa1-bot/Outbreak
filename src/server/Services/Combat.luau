@@ -47,6 +47,11 @@ local function mapParams()
 	return params
 end
 
+-- Phase 1 has no wall buys or drops yet, so the reserve tops up each round.
+function Combat.refill(player)
+	player:SetAttribute("Reserve", math.max(player:GetAttribute("Reserve") or 0, stat("Pistol", "Reserve")))
+end
+
 function Combat.loadout(player)
 	player:SetAttribute("Weapon", "Pistol")
 	player:SetAttribute("Mag", stat("Pistol", "Mag"))

@@ -9,10 +9,10 @@ local rng = Random.new()
 local Unlocks = {}
 local level
 local saved = {} -- [part] = { CFrame, Transparency, CanCollide }
-local leverHome -- the power lever's resting pivot (Props.PowerSwitch.Lever)
+local leverHome -- the power lever's resting pivot (Props.Dressing.PowerSwitch.Lever)
 
 local function lever()
-	local sw = level:FindFirstChild("Props") and level.Props:FindFirstChild("PowerSwitch")
+	local sw = level:FindFirstChild("Props") and level.Props:FindFirstChild("PowerSwitch", true)
 	return sw, sw and sw:FindFirstChild("Lever")
 end
 

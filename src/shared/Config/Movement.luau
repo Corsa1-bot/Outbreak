@@ -1,0 +1,15 @@
+-- Client movement tuning (Lane B). Base speed comes from the player attr BaseWalkSpeed (server).
+return {
+	SprintMult = 1.45,
+	CrouchMult = 0.55,
+	DownedMult = 0.25,
+
+	CrouchDrop = 1.6, -- camera studs lower when crouched
+	DownedDrop = 2.6, -- camera studs lower when downed (near the floor)
+
+	SprintRaise = 0.28, -- s after sprinting before the gun can fire again
+
+	AirSpread = 4, -- extra spread (deg) while airborne
+	LandSpread = 2.5, -- extra spread right after landing, fades over LandWindow
+	LandWindow = 0.4,
+}

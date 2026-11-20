@@ -10,6 +10,7 @@ local Rig = require(script.Parent.Rig)
 local Poses = require(script.Parent.Poses)
 local GunFX = require(script.Parent.Parent.FX.GunFX)
 local Aim = require(script.Parent.Aim)
+local Movement = require(script.Parent.Movement)
 
 local player = Players.LocalPlayer
 local rad = math.rad
@@ -27,6 +28,12 @@ local HOLD = {
 -- Action poses rotate around the elbow (grip space), so the forearm stays low instead of
 -- swinging up through the camera.
 local ELBOW = CFrame.new(0.1, -0.35, 0.6)
+-- sprint: gun lowered and canted in toward the centre, knife held low; crouch: a touch lower
+local SPRINT = {
+	Pistol = CFrame.new(-0.08, -0.22, 0.12) * CFrame.Angles(rad(-28), rad(38), rad(24)),
+	Knife = CFrame.new(-0.02, -0.25, 0.1) * CFrame.Angles(rad(-35), rad(12), rad(18)),
+}
+local CROUCH = CFrame.new(-0.02, -0.035, 0.02) * CFrame.Angles(0, 0, rad(-3))
 local LEFT_AWAY = CFrame.new(-0.3, -1.6, 0.7)
 local SLIDE_BACK = 0.09
 local SIGHT_DISTANCE = 0.42
@@ -258,7 +265,8 @@ local function update(dt)
 	end
 	lastCam = cam
 	local gunNow = weapons[current]
-	local a = Aim.update(dt, gunNow.ads ~= nil and action == nil)
+	local a = Aim.update(dt, gunNow.ads ~= nil and action == nil and not Movement.sprinting())
+	local sprint = Movement.sprint
 	local steady = 1 - 0.75 * a
 	local s = sway:update(dt) * steady
 	local swayCF = CFrame.new(s.Y * 0.3, -s.X * 0.3, 0) * CFrame.Angles(-s.X, -s.Y, s.Y * 0.8)
@@ -270,12 +278,19 @@ local function update(dt)
 	local speed = Vector3.new(vel.X, 0, vel.Z).Magnitude
 	local grounded = humanoid ~= nil and humanoid.FloorMaterial ~= Enum.Material.Air
 	if grounded and not wasGrounded then
-		fall:impulse(-0.8)
+		-- landing dip scales with how hard you came down
+		fall:impulse(-math.clamp(math.abs(math.min(vel.Y, 0)) * 0.06, 0.6, 2.5))
+		kickRot:impulse(Vector3.new(-1.5, 0, (math.random() - 0.5) * 1.5))
+	end
+	if wasGrounded and not grounded and vel.Y > 5 then
+		-- take-off: the gun dips with the push, then swings up
+		kickPos:impulse(Vector3.new(0, -1.2, 0.6))
+		kickRot:impulse(Vector3.new(1.2, 0, 0))
 	end
 	wasGrounded = grounded
 	bob.target = grounded and math.min(speed / 16, 1.5) or 0
 	fall.target = grounded and 0 or math.clamp(vel.Y * 0.003, -0.08, 0.05)
-	local b = bob:update(dt) * (1 - 0.85 * a)
+	local b = bob:update(dt) * (1 - 0.85 * a) * (1 + 0.9 * sprint)
 	local f = fall:update(dt) * steady
 	bobT += dt * speed * 0.42
 	-- inertia: lean into strafes, drift back when running forward
@@ -317,6 +332,7 @@ local function update(dt)
 	end
 
 	local hold = gunNow.ads and HIP[current]:Lerp(gunNow.ads, a) or HIP[current]
+	hold = hold * ID:Lerp(SPRINT[current] or ID, sprint) * ID:Lerp(CROUCH, Movement.crouch * (1 - a))
 	arms.root.CFrame = cam * move * breathe * swayCF * hold * kick * ELBOW * grip * ELBOW:Inverse() * arms.rootToGrip:Inverse()
 	if arms.LeftArm then
 		local g = arms.rootToGrip

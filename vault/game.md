@@ -69,3 +69,5 @@
 - 2026-11-20 B — Viewmodel for real-size pistol: grip 0.85 studs in front (0.32 right, 0.36 down); knife held hammer-grip, handle on the 15 deg grip rake (HOLD 75 deg).
 - 2026-11-20 — Round 3: post-round upgrade pick replaces the 10 s intermission; repair 20 pts/plank; bullets pass barricades.
 - 2026-11-20 — Round 4: killing blows down you instead of killing (45 s bleed-out, 4 s teammate revive to 50% HP, downed get up at round end); all down → 2 s → game over. Jump height 4. Client owns WalkSpeed after spawn.
+- 2026-11-20 B (round 4) — Movement: client owns WalkSpeed = BaseWalkSpeed x (sprint 1.45 / crouch 0.55 / downed 0.25), tuning in Config/Movement. Sprint = LeftShift (pad L3), forward only, cancels ADS, gun lowered + canted; trigger drops sprint and the gun needs 0.28 s to come up. Crouch = C toggle / LeftCtrl hold (pad B), camera 1.6 lower. Air shots +4 deg spread, landing +2.5 fading over 0.4 s. Jump/land kicks on camera + viewmodel.
+

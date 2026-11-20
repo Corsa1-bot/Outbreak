@@ -14,7 +14,7 @@ local MAT = {
 	Blood = Enum.Material.SmoothPlastic, Bone = Enum.Material.SmoothPlastic, Teeth = Enum.Material.SmoothPlastic,
 	Eye = Enum.Material.Neon, Hair = Enum.Material.Fabric, Cloth = Enum.Material.Fabric, ClothDark = Enum.Material.Fabric,
 	Denim = Enum.Material.Fabric, Leather = Enum.Material.Leather, Steel = Enum.Material.Metal, SteelDark = Enum.Material.Metal,
-	Polymer = Enum.Material.SmoothPlastic, Wood = Enum.Material.Wood, Sleeve = Enum.Material.Fabric, Glove = Enum.Material.Leather,
+	Polymer = Enum.Material.SmoothPlastic, Wood = Enum.Material.Wood, Glass = Enum.Material.Glass, Sleeve = Enum.Material.Fabric, Glove = Enum.Material.Leather,
 }
 -- The kit's default grey-green reads yellow under the room's warm lamps; re-tune just those hexes
 -- (variants that set their own skin colours keep them).
@@ -59,6 +59,9 @@ local function makePart(e, parent: Instance, base: CFrame, scale: Vector3?)
 	p.Color = TINT[e.color] or Color3.fromHex(e.color)
 	p.Material = e.glow and Enum.Material.Neon or MAT[e.slot] or Enum.Material.SmoothPlastic
 	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
+	if e.slot == "Glass" then
+		p.Transparency = 0.45
+	end
 	p.Parent = parent
 	return p
 end
@@ -92,6 +95,14 @@ local function buildProp(name: string, groups)
 				makePart(list[i], main, CFrame.identity)
 			end
 			mains[g.group] = main
+			if g.group == "RightFist" then -- hidden until the knife is out (lane B toggles it)
+				main.Transparency = 1
+				for _, d in main:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.Transparency = 1
+					end
+				end
+			end
 			for _, m in g.markers do
 				table.insert(markers, { name = m.name, pos = m.pos, owner = g.group })
 			end

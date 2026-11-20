@@ -25,12 +25,17 @@ end
 local function spawnPlayer(player)
 	player:LoadCharacter()
 	local char = player.Character
-	local regen = char:WaitForChild("Health", 2)
+	local spawn = workspace.Map.StarterRoom.PlayerSpawn.CFrame
+	char:PivotTo(spawn * CFrame.new(rng:NextNumber(-5, 5), 0, rng:NextNumber(-2, 2)))
+	local regen = char:FindFirstChild("Health")
 	if regen then
 		regen:Destroy()
 	end
-	local spawn = workspace.Map.StarterRoom.PlayerSpawn.CFrame
-	char:PivotTo(spawn * CFrame.new(rng:NextNumber(-5, 5), 0, rng:NextNumber(-2, 2)))
+	char.ChildAdded:Connect(function(c)
+		if c.Name == "Health" and c:IsA("Script") then
+			c:Destroy()
+		end
+	end)
 end
 
 local function gameOver()

@@ -1,16 +1,19 @@
 -- Boarded windows: zombies tear planks off, players hold E to nail them back for points.
+-- UI reads window model attrs Planks / MaxPlanks; the prompt is Style Custom (lane B draws it).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Points = require(ReplicatedStorage.Shared.Config.Points)
+local Config = require(ReplicatedStorage.Shared.Config.Windows)
 local Survivors = require(script.Parent.Survivors)
 
-local MAX = 6
+local MAX = Config.Planks
 local rng = Random.new()
 
 local Windows = {}
 local byName = {}
 local repaired = {}
+local holding = {}
 
 local function showPlank(plank: BasePart, on: boolean)
 	local home = plank:GetAttribute("Home")
@@ -46,6 +49,28 @@ local function repair(player, w)
 		repaired[player] = earned + Points.Repair
 		Survivors.addPoints(player, Points.Repair)
 	end
+end
+
+-- One plank on trigger, then one more every RepairTime while E stays down and you stay close.
+local function startRepair(player, w)
+	holding[player] = w
+	repair(player, w)
+	task.spawn(function()
+		while true do
+			task.wait(Config.RepairTime)
+			local _, root = Survivors.body(player)
+			if holding[player] ~= w or w.count >= MAX or not root then
+				break
+			end
+			if (root.Position - w.prompt.Parent.Position).Magnitude > w.prompt.MaxActivationDistance + 2 then
+				break
+			end
+			repair(player, w)
+		end
+		if holding[player] == w then
+			holding[player] = nil
+		end
+	end)
 end
 
 -- Pull one plank off. Returns false if the window is already open.
@@ -97,8 +122,22 @@ function Windows.start()
 			prompt = model.Repair.ProximityPrompt,
 		}
 		byName[model.Name] = w
-		w.prompt.Triggered:Connect(function(player)
-			repair(player, w)
+		local prompt = w.prompt
+		prompt.Style = Enum.ProximityPromptStyle.Custom
+		prompt.ActionText = "Repair"
+		prompt.ObjectText = "Window"
+		prompt.HoldDuration = Config.RepairTime
+		model:SetAttribute("MaxPlanks", MAX)
+		prompt.Triggered:Connect(function(player)
+			startRepair(player, w)
+		end)
+		prompt.TriggerEnded:Connect(function(player)
+			holding[player] = nil
+		end)
+		prompt.PromptButtonHoldEnded:Connect(function(player)
+			if holding[player] == w then
+				holding[player] = nil
+			end
 		end)
 		refresh(w)
 	end

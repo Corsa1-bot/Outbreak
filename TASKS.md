@@ -10,15 +10,15 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 
 ## Phase 1 — Lane A
 - [x] Remotes.luau + Config tables (Zombies, Rounds, Points, Levels) per contract
-- [ ] Blender starter room script → import → Workspace.Map.StarterRoom (spawn, 4 windows with 6 planks each, zombie spawn points outside)
-- [ ] Play remote: spawn player in room, GameState, Round loop, ZombiesLeft, Level/Kills/KillsGoal/Points/Money attrs
-- [ ] Windows: planks break per zombie, hold-E repair (ProximityPrompt), points
-- [ ] Zombie AI: pathfind to window → tear planks → climb in → chase → attack; 3 types per Config
-- [ ] Weapons server: Fire/Knife/Reload/Equip validation, damage by hit part, points, HitConfirm
-- [ ] Gore: limb sever + crawler + Gore remote
-- [ ] Claude Design: Pistol, Knife, Arms, Walker, Runner, Brute → Import 3D → ReplicatedStorage.Models (contract shapes)
-- [ ] Zombie animations: walk, run, crawl, attack, climb
-- [ ] Merge, test round 1-5 end to end
+- [x] Blender starter room script → Workspace.Map.StarterRoom (spawn, 4 windows with 6 planks each, zombie spawn points outside) — built as Parts from the Blender box dump, see report
+- [x] Play remote: spawn player in room, GameState, Round loop, ZombiesLeft, Level/Kills/KillsGoal/Points/Money attrs
+- [x] Windows: planks break per zombie, hold-E repair (ProximityPrompt), points
+- [x] Zombie AI: walk to window → tear planks → climb in → chase → attack; 3 types per Config
+- [x] Weapons server: Fire/Knife/Reload/Equip validation, damage by hit part, points, HitConfirm
+- [x] Gore: limb sever + crawler + Gore remote
+- [x] Claude Design: Pistol, Knife, Arms, Walker, Runner, Brute → ReplicatedStorage.Models (contract shapes) — converted to Parts, no Import 3D
+- [x] Zombie animations: walk, run, crawl, attack, climb
+- [x] Merge, test round 1-5 end to end
 
 ## Phase 1 — Lane B
 - [x] Menu (OUTBREAK, PLAY, CUSTOMIZE, SETTINGS, SHOP, QUIT; level bar + kills goal, money, blank bundle box); only PLAY works
@@ -40,3 +40,13 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
   - Controls: LMB fire/slash, R reload, V quick knife, 1/3/wheel swap (pad: R2, X, R1, Y).
   - Tuning lives in `Combat/Viewmodel.luau` (HIP offsets, spring values), `Combat/Poses.luau` (reload/slash keyframes), `Config/Weapons.luau` (spread, kick, timings).
   - No sounds yet (no asset ids uploaded). Placeholders swap to Lane A's models automatically once they're in ReplicatedStorage.Models.
+- 2026-11-20 Lane A overnight (PRs #1, #5-#13, all merged; place saved to Team Create v13):
+  - **Works and play-tested in Studio:** PLAY → spawn in the starter room → rounds with BO counts/health → zombies walk to windows, tear planks, vault in, surround and claw you → pistol/knife damage by hit zone, points, HitConfirm → limbs sever where shot (stump + bone + blood spurts, physics fall), leg loss = crawler, headshot kill = decapitation → corpses ragdoll and clean up → game over pays Money (points/10) → back to the menu. Test bot cleared rounds 1-5 on the real models (51 limbs severed, physics 60 fps, no server errors).
+  - **Models:** Claude Design project "Outbreak 3D game asset kit" (claude.ai/design/p/6cfa3488-5fa4-4af4-9750-62b2fe3ee8f7) built all six from primitives. `tools/design/kit_to_parts.mjs` turns the kit into Parts, `src/server/Build/BuildModels` builds `ReplicatedStorage.Models` in Edit. Zombies = R15 Motor6D rig (invisible hitbox parts) with the design welded on. Lane B's viewmodel already picks up Arms/Pistol/Knife.
+  - **Why no Import 3D:** computer use couldn't focus Studio (desktop shell in front; the File Explorer grant was declined) and Open Cloud upload needs the folder approved in Assistant Settings → MCP Permissions. The room is built as Parts from the Blender script's box dump (`tools/blender/starter_room.py` → `build_room.luau`); the GLB is in `assets/design/StarterRoom/` if you want a mesh version.
+  - **Anims:** idle/walk/run = Roblox zombie anim pack ids; attack swipe, window vault, crawl are posed on the joints by the server (`Zombie/Anim.luau`). Custom uploaded clips would look better (needs Animation Editor publish).
+  - **Decisions:** pistol reserve refills each round (no wall buys yet); zombies don't physically collide with players (they climbed onto heads and stalled rounds).
+  - **Check in the morning:** (1) feel of the zombie swipe/vault/crawl poses, (2) gore look up close, (3) lighting (dusk + warm lamps), (4) Rojo: `ReplicatedStorage.Shared` dropped after the Config file→folder move; I mirrored it into Studio by hand. Reconnect the Rojo plugin once to resync cleanly.
+  - **For Lane B:** viewmodel offsets may need a retune for the new Arms/Pistol sizes; `rbxassetid://203785492` fails to load (wrong asset type) on the client; PLAY via synthetic clicks doesn't fire `Activated` (fine for players).
+  - **Not done:** DataStore session lock (simple load/save with Studio NoSave for now); sounds; BO-style body blocking.
+

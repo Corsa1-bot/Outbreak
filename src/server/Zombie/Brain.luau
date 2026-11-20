@@ -34,11 +34,23 @@ local function nearest(from: Vector3)
 	return best, bestRoot, bestDist
 end
 
+-- Walkable straight line? Checked at body width so zombies don't clip door corners.
 local function clearLine(from: Vector3, to: Vector3, ignore: { Instance }): boolean
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignore
-	return workspace:Raycast(from, to - from, params) == nil
+	params.RespectCanCollide = true
+	local side = (to - from) * Vector3.new(1, 0, 1)
+	if side.Magnitude < 0.1 then
+		return true
+	end
+	side = side.Unit:Cross(Vector3.yAxis) * 1.6
+	for _, offset in { Vector3.zero, side, -side } do
+		if workspace:Raycast(from + offset, to - from, params) then
+			return false
+		end
+	end
+	return true
 end
 
 local function vault(zombie: Model, root: BasePart, w, anim)
@@ -71,6 +83,12 @@ local function swing(zombie: Model, root: BasePart, anim, damage: number, reach:
 		if zombie:FindFirstChildOfClass("Humanoid").Health <= 0 then
 			return
 		end
+		zombie:SetAttribute("State", state)
+		if (root.Position - lastPos).Magnitude > 1 then
+			lastPos, lastMoved = root.Position, now
+		end
+		local stuck = state == "Chase" and now - lastMoved > 2.5
+
 		local player, target, dist = nearest(root.Position)
 		if player and dist <= reach + 1 then
 			Survivors.hurt(player, damage, root.Position)
@@ -89,6 +107,7 @@ function Brain.run(zombie: Model, w, stats, anim)
 	-- each zombie closes in from its own side so a crowd surrounds you instead of stacking
 	local angle = math.random() * math.pi * 2
 	local slot = Vector3.new(math.cos(angle), 0, math.sin(angle)) * 2.4
+	local lastPos, lastMoved = root.Position, os.clock()
 
 	while zombie.Parent and hum.Health > 0 do
 		local now = os.clock()
@@ -131,7 +150,11 @@ function Brain.run(zombie: Model, w, stats, anim)
 			root.CFrame = CFrame.lookAt(root.Position, Vector3.new(target.Position.X, root.Position.Y, target.Position.Z))
 		elseif state == "Chase" and target then
 			local goal = target.Position + (dist > 8 and Vector3.zero or slot)
-			if clearLine(root.Position, goal, { zombie, workspace.Zombies, target.Parent, workspace:FindFirstChild("Gibs") }) then
+			if stuck then
+				-- wedged on something: fresh path next, and a side-step to get loose
+				waypoints, lastMoved = nil, now
+				hum:MoveTo(root.Position + Vector3.new(math.random(-4, 4), 0, math.random(-4, 4)))
+			elseif clearLine(root.Position, goal, { zombie, workspace.Zombies, target.Parent, workspace:FindFirstChild("Gibs"), workspace.Map.Level1.PlayerWalls }) then
 				waypoints = nil
 				hum:MoveTo(goal)
 			else

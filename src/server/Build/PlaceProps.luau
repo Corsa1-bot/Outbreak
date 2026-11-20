@@ -46,7 +46,7 @@ local PLACES = {
 	{ "NapkinSet", 34, 2.8, 6.5, 0 }, { "NapkinSet", 36, 2.8, -1, 0 },
 	{ "Jukebox", 46, 0, 10.8, 0 }, { "MenuBoard", 52, 7, -19.5, S },
 	{ "DinerPendant", 38, 13, -12, 0 }, { "DinerPendant", 50, 13, -12, 0 }, { "DinerPendant", 38, 13, 2, 0 }, { "DinerPendant", 50, 13, 2, 0 },
-	{ "NeonOwlSign", 31, 14, -4, W },
+	{ "NeonOwlSign", 31, 15.5, -4, W },
 	{ "PerkMachine", 34, 0, -14, E }, { "PowerSwitch", 57.5, 4, 7, W },
 	{ "PalletStack", 52, 0, 10, 0.2 }, { "CardboardBoxes", 55.5, 0, 10.5, -0.3 },
 

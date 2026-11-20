@@ -62,4 +62,9 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
   - **Repair:** 0.35 s per plank, keeps repairing while E is held (tested: 4 planks in 1.4 s, +40 pts). Prompt `Style = Custom`, window attrs `Planks` / `MaxPlanks` (contract updated).
   - **Limbs:** fixed limb HP (`Config.Zombies.LimbHealth` 50, Runner ×0.8, Brute ×2): a limb pops on the 3rd pistol hit (tested). Every limb hit jerks that limb and adds a wound patch; Gore payload has `progress` for Lane B's blood.
   - **Models:** real-size Pistol/Knife with palm-centred Grip (Lane B retuned in #17), Walker variants Walker1/2/3 (original, office worker, hoodie) picked at random. The server rebuilds `ReplicatedStorage.Models` at boot if the kit version changes, so Studio never runs stale models.
+- 2026-11-20 Lane B Studio play test (PRs #20-#22 fixes, TestLock B set and cleared):
+  - **Pass:** PLAY → first person; pistol fire (smoke, casings land and stay 5 s, bullet holes, ammo HUD, LOW + red 0, slide lock on empty, auto reload); dropped mag lands on the floor; all 9 sounds load; knife kills (+130, red hitmarker); screen blood on hits; repair prompt (E box, REPAIR, PLANKS 3/6, hold fill).
+  - **Fixed from the test:** muzzle-flash toggle errored every shot; reload left hand and knife slash swung the forearm through the camera (poses now pivot on the elbow; nothing comes closer than ~0.27 studs); knife blade pointed straight up (now leads forward); prompt fill emptied while still repairing; prompt moved off the pistol.
+  - **For Lane A:** `Zombie/Brain:71: attempt to index nil with 'Health'` (once, after the player died); `rbxassetid://203785492` still fails to load (not in src/client).
+  - Not checked by ear: sound choice/volume (Slide/DryFire are stand-ins).
 

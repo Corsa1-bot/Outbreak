@@ -292,7 +292,7 @@ function FuelPump(THREE) {
   const { B, C, G, prop } = tools(THREE), { root, body } = prop('FuelPump');
   B(body, 'Plinth', 'ConcreteDark', 0, 0, 0, 2.5, 0.4, 2);
   B(body, 'Lower', 'Red', 0, 0.4, 0, 2.3, 3.4, 1.8);
-  B(body, 'Head', 'Plastic', 0, 3.8, 0, 2.5, 2.2, 1.9);
+  B(body, 'Head', 'MetalPaint', 0, 3.8, 0, 2.5, 2.2, 1.9); // not white: the canopy spots blow white out
   B(body, 'Cap', 'Red', 0, 6, 0, 2.6, 0.5, 2);
   B(body, 'PriceStrip', 'PlasticDark', 0, 5.2, -0.97, 2.2, 0.5, 0.05);
   B(body, 'Holster', 'MetalDark', 1.3, 2.4, -0.3, 0.3, 0.8, 0.6);

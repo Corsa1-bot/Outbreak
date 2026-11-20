@@ -45,6 +45,20 @@ local arms = Rig.arms(Models.arms())
 local weapons = {}
 Viewmodel.arms = arms.model
 
+-- soft fill carried with the arms so their detail survives the dark night look
+do
+	local a = Instance.new("Attachment")
+	a.Name = "FillLight"
+	a.Position = Vector3.new(0.4, 0.5, 0.9)
+	a.Parent = arms.root
+	local fill = Instance.new("PointLight")
+	fill.Color = Color3.fromRGB(255, 236, 214)
+	fill.Brightness = 0.6
+	fill.Range = 3.5
+	fill.Shadows = false
+	fill.Parent = a
+end
+
 -- Knife hold: a simple closed fist (Arms.RightFist) replaces the detailed right hand.
 local fistParts, handParts = {}, {}
 local fist = arms.model:FindFirstChild("RightFist", true)

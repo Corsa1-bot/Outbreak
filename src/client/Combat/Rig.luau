@@ -12,7 +12,7 @@ local function mainPart(x)
 	return (x:IsA("Model") and x.PrimaryPart) or x:FindFirstChildWhichIsA("BasePart", true)
 end
 
-local function prep(model)
+local function prep(model, shadows)
 	for _, d in model:GetDescendants() do
 		if d:IsA("JointInstance") or d:IsA("WeldConstraint") or d:IsA("Script") or d:IsA("LocalScript") then
 			d:Destroy()
@@ -21,7 +21,8 @@ local function prep(model)
 			d.CanCollide = false
 			d.CanQuery = false
 			d.CanTouch = false
-			d.CastShadow = false
+			-- arms self-shadow (fingers on palm, cuff on glove) or they read flat in first person
+			d.CastShadow = shadows == true and d.Transparency < 1
 			d.Massless = true
 		end
 	end
@@ -54,7 +55,7 @@ local function weldRest(model, fallback, owners)
 end
 
 function Rig.arms(model)
-	prep(model)
+	prep(model, true)
 	local root = model:FindFirstChild("Root") or mainPart(model)
 	root.Anchored = true
 	model.PrimaryPart = root

@@ -1,11 +1,12 @@
--- Remotes live in ReplicatedStorage.Remotes (made by the server, see vault/contract.md).
--- Calls wait for the remote, so the client works before the server side lands.
+-- Fire/listen without yielding the caller; Remotes.get waits until the server has made the remote.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = {}
+local Remotes
 
 local function remote(name)
-	return ReplicatedStorage:WaitForChild("Remotes"):WaitForChild(name)
+	Remotes = Remotes or require(ReplicatedStorage.Shared.Remotes)
+	return Remotes.get(name)
 end
 
 function Net.fire(name, ...)

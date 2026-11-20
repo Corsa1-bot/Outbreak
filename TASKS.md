@@ -9,7 +9,7 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 | B — client: menu, HUD, first person, weapons feel, screen FX | Terminal Claude (2nd account) | `src/client/`, `src/shared/Config/Weapons.luau`, `src/shared/Modules/` | none (UI built in code) |
 
 ## Phase 1 — Lane A
-- [ ] Remotes.luau + Config tables (Zombies, Rounds, Points, Levels) per contract
+- [x] Remotes.luau + Config tables (Zombies, Rounds, Points, Levels) per contract
 - [ ] Blender starter room script → import → Workspace.Map.StarterRoom (spawn, 4 windows with 6 planks each, zombie spawn points outside)
 - [ ] Play remote: spawn player in room, GameState, Round loop, ZombiesLeft, Level/Kills/KillsGoal/Points/Money attrs
 - [ ] Windows: planks break per zombie, hold-E repair (ProximityPrompt), points
@@ -31,6 +31,6 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - [ ] Swap placeholders for ReplicatedStorage.Models when A lands them
 
 ## Shared file claims
-- B (2026-11-20): moved `src/shared/Config.luau` → `src/shared/Config/init.luau` so `Config/<Name>.luau` children can exist (Rojo can't have a `Config.luau` and a `Config/` side by side). `require(Shared.Config).Version` unchanged.
+- `src/shared/Config/init.luau` (moved from Config.luau): Lane A, done.
 
 ## Done

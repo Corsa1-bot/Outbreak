@@ -81,4 +81,5 @@
   - Round intro: "N ZOMBIES" 22px dim over "ROUND N" 62px, centred at y 0.3.
 - 2026-11-20 B: "+20" world pop-ups = pooled BillboardGuis, Oswald 30px khaki with ink stroke, rise 1.6 studs and fade in 0.9 s; kill points use off-white.
 - 2026-11-20 B: Watch face = Ink square, dim rim, khaki 12 o'clock tick, HH:MM in Oswald (real local time).
+- 2026-11-20 B (Map 1): Buy prompts reuse the repair box: key box | LABEL (Oswald 24) | cost right-aligned khaki 24; box widens 260 -> 330 when there's a cost. Can't afford: cost and line 2 turn red ("NOT ENOUGH POINTS"); otherwise line 2 = ObjectText dim.
 

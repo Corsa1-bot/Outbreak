@@ -1,5 +1,6 @@
--- Our own look for Custom-style ProximityPrompts (window repair): key box, action text,
--- hold-progress fill and a planks N/6 readout from the window's Planks/MaxPlanks attributes.
+-- Our own look for every Custom-style ProximityPrompt: key box, action text, hold-progress fill.
+-- Window repair shows PLANKS N/6 (window attrs Planks/MaxPlanks); buyables (attrs Kind/Cost/Label
+-- on the prompt or its parent) show "OPEN DOOR  750" with the cost red while you can't afford it.
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -10,6 +11,7 @@ local fit = require(script.Parent.Scale)
 local gui = require(script.Parent.Hud)
 
 local LEFT = Enum.TextXAlignment.Left
+local player = game:GetService("Players").LocalPlayer
 
 local stack = new("Frame", {
 	Name = "Prompts",
@@ -32,6 +34,18 @@ local function windowOf(prompt)
 		node = node.Parent
 	end
 	return nil
+end
+
+-- attr from the prompt, else the part/model it sits on
+local function attr(prompt, name)
+	local v = prompt:GetAttribute(name)
+	if v == nil and prompt.Parent then
+		v = prompt.Parent:GetAttribute(name)
+		if v == nil and prompt.Parent.Parent then
+			v = prompt.Parent.Parent:GetAttribute(name)
+		end
+	end
+	return v
 end
 
 local function keyLabel(prompt, inputType)
@@ -90,7 +104,7 @@ local function build(prompt, inputType)
 	end
 
 	local action = new("TextLabel", {
-		Text = (prompt.ActionText ~= "" and prompt.ActionText or "Repair"):upper(),
+		Text = "",
 		FontFace = Theme.Font,
 		TextSize = 24,
 		TextColor3 = Theme.Text,
@@ -98,6 +112,18 @@ local function build(prompt, inputType)
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(68, 8),
 		Size = UDim2.fromOffset(180, 28),
+		Parent = box,
+	})
+	local cost = new("TextLabel", {
+		FontFace = Theme.Font,
+		TextSize = 24,
+		TextColor3 = Theme.Khaki,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 8),
+		Size = UDim2.fromOffset(90, 28),
+		Visible = false,
 		Parent = box,
 	})
 	local planks = new("TextLabel", {
@@ -129,11 +155,37 @@ local function build(prompt, inputType)
 		end
 		last = n
 		local max = window and (window:GetAttribute("MaxPlanks") or 6)
-		planks.Visible = n ~= nil
-		planks.Text = n and ("PLANKS %d/%d"):format(n, max) or ""
-		action.Text = (prompt.ActionText ~= "" and prompt.ActionText or "Repair"):upper()
+		local label = attr(prompt, "Label")
+		action.Text = tostring(label or (prompt.ActionText ~= "" and prompt.ActionText) or "Repair"):upper()
+
+		local price = tonumber(attr(prompt, "Cost"))
+		local paid = price ~= nil and price > 0
+		local short = paid and (player:GetAttribute("Points") or 0) < price
+		cost.Visible = paid
+		cost.Text = paid and tostring(price) or ""
+		cost.TextColor3 = short and Theme.Red or Theme.Khaki
+		box.Size = UDim2.fromOffset(paid and 330 or 260, 64)
+		action.Size = UDim2.fromOffset(paid and 160 or 180, 28)
+
+		planks.Visible = true
+		planks.TextColor3 = short and Theme.Red or Theme.Dim
+		if n then
+			planks.Text = ("PLANKS %d/%d"):format(n, max)
+		elseif short then
+			planks.Text = "NOT ENOUGH POINTS"
+		else
+			planks.Text = prompt.ObjectText:upper()
+		end
 	end
 	refresh()
+	table.insert(entry.connections, player:GetAttributeChangedSignal("Points"):Connect(refresh))
+	for _, holder in { prompt, prompt.Parent } do
+		if holder then
+			for _, name in { "Cost", "Label" } do
+				table.insert(entry.connections, holder:GetAttributeChangedSignal(name):Connect(refresh))
+			end
+		end
+	end
 	if window then
 		table.insert(entry.connections, window:GetAttributeChangedSignal("Planks"):Connect(refresh))
 	end
@@ -185,8 +237,9 @@ local function build(prompt, inputType)
 		TweenService:Create(box, Theme.Fade, { BackgroundColor3 = Theme.Panel }):Play()
 	end
 
-	box.Size = UDim2.fromOffset(240, 58)
-	TweenService:Create(box, Theme.Quick, { Size = UDim2.fromOffset(260, 64) }):Play()
+	local full = box.Size
+	box.Size = full - UDim2.fromOffset(20, 6)
+	TweenService:Create(box, Theme.Quick, { Size = full }):Play()
 	return entry
 end
 

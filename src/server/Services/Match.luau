@@ -6,6 +6,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Points = require(ReplicatedStorage.Shared.Config.Points)
 local Rounds = require(ReplicatedStorage.Shared.Config.Rounds)
 local Levels = require(ReplicatedStorage.Shared.Config.Levels)
+local Survival = require(ReplicatedStorage.Shared.Config.Survival)
 local Survivors = require(script.Parent.Survivors)
 local PlayerData = require(script.Parent.PlayerData)
 local Windows = require(script.Parent.Windows)
@@ -40,7 +41,11 @@ local function spawnPlayer(player)
 	end)
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	hum.MaxHealth, hum.Health = 100, 100
+	hum.UseJumpPower = false
+	hum.JumpHeight = Survival.JumpHeight
 	Upgrades.apply(player)
+	-- the server sets speed once; after spawn the client owns WalkSpeed (sprint/crouch/crawl, contract)
+	hum.WalkSpeed = player:GetAttribute("BaseWalkSpeed") or Survival.WalkSpeed
 end
 
 local function roundEvent(data)
@@ -82,7 +87,7 @@ local function runGame()
 	workspace:SetAttribute("Round", 0)
 	task.wait(Rounds.FirstDelay)
 	local round = 0
-	while Survivors.anyAlive() do
+	while Survivors.anyStanding() do
 		round += 1
 		workspace:SetAttribute("Round", round)
 		Windows.newRound()
@@ -96,8 +101,10 @@ local function runGame()
 		end
 		roundEvent({ kind = "Start", round = round, zombies = Rounds.count(round, #Survivors.list()) })
 		task.wait(Rounds.StartTime)
-		Zombies.runRound(round, #Survivors.list(), Survivors.anyAlive)
-		if not Survivors.anyAlive() then
+		Zombies.runRound(round, #Survivors.list(), Survivors.anyStanding)
+		if not Survivors.anyStanding() then
+			-- everyone down or dead: a moment on the downed screen, then game over
+			task.wait(Survival.SoloDelay)
 			break
 		end
 		roundEvent({ kind = "Survived", round = round })

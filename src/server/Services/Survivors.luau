@@ -1,8 +1,10 @@
--- Players in the match: who is alive, damage taken, health regen, points.
+-- Players in the match: who is alive, downed or standing, damage taken, revives, health regen, points.
+-- A killing blow puts you DOWN (contract "Round 4"): teammates revive you, or you bleed out.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Config = require(ReplicatedStorage.Shared.Config.Survival)
 local Upgrades = require(script.Parent.Upgrades)
 
 local REGEN_DELAY = 4
@@ -15,6 +17,8 @@ local lastStandUsed = {}
 
 function Survivors.add(player)
 	playing[player] = true
+	player:SetAttribute("Downed", false)
+	player:SetAttribute("BeingRevived", false)
 end
 
 function Survivors.remove(player)
@@ -34,7 +38,7 @@ function Survivors.list(): { Player }
 	return list
 end
 
--- Humanoid + root of a living survivor, else nil.
+-- Humanoid + root of a living survivor (downed counts as alive), else nil.
 function Survivors.body(player)
 	local char = playing[player] and player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -43,6 +47,14 @@ function Survivors.body(player)
 		return hum, root
 	end
 	return nil
+end
+
+-- Alive and on their feet: what zombies hunt and what can revive.
+function Survivors.standing(player)
+	if player:GetAttribute("Downed") then
+		return nil
+	end
+	return Survivors.body(player)
 end
 
 function Survivors.anyAlive(): boolean
@@ -54,8 +66,73 @@ function Survivors.anyAlive(): boolean
 	return false
 end
 
-function Survivors.hurt(player, damage: number, from: Vector3)
+function Survivors.anyStanding(): boolean
+	for p in playing do
+		if Survivors.standing(p) then
+			return true
+		end
+	end
+	return false
+end
+
+local function clearDown(player)
+	player:SetAttribute("Downed", false)
+	player:SetAttribute("BeingRevived", false)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local prompt = root and root:FindFirstChild("Revive")
+	if prompt then
+		prompt:Destroy()
+	end
+end
+
+-- Back on your feet (teammate revive, or the round ended with you down).
+function Survivors.revive(player)
 	local hum = Survivors.body(player)
+	if not hum or not player:GetAttribute("Downed") then
+		return
+	end
+	clearDown(player)
+	hum.Health = hum.MaxHealth * Config.ReviveHealth
+	hum.WalkSpeed = player:GetAttribute("BaseWalkSpeed") or Config.WalkSpeed
+end
+
+local function goDown(player, hum, root)
+	hum.Health = 1
+	player:SetAttribute("Downed", true)
+	player:SetAttribute("DownedUntil", workspace:GetServerTimeNow() + Config.BleedOut)
+	player:SetAttribute("Weapon", "Pistol")
+	player:SetAttribute("Reloading", false)
+	hum.WalkSpeed = (player:GetAttribute("BaseWalkSpeed") or Config.WalkSpeed) * 0.25
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Revive"
+	prompt.Style = Enum.ProximityPromptStyle.Custom
+	prompt.ActionText = "REVIVE"
+	prompt.ObjectText = player.DisplayName
+	prompt.HoldDuration = Config.ReviveTime
+	prompt.MaxActivationDistance = 7
+	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("Kind", "Revive")
+	prompt:SetAttribute("Label", "REVIVE")
+	prompt:SetAttribute("Cost", 0)
+	prompt.PromptButtonHoldBegan:Connect(function(reviver)
+		if reviver ~= player then
+			player:SetAttribute("BeingRevived", true)
+		end
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function()
+		player:SetAttribute("BeingRevived", false)
+	end)
+	prompt.Triggered:Connect(function(reviver)
+		if reviver ~= player and Survivors.standing(reviver) then
+			Survivors.revive(player)
+		end
+	end)
+	prompt.Parent = root
+end
+
+function Survivors.hurt(player, damage: number, from: Vector3)
+	local hum, root = Survivors.standing(player)
 	if not hum then
 		return
 	end
@@ -65,19 +142,27 @@ function Survivors.hurt(player, damage: number, from: Vector3)
 		lastStandUsed[player] = true
 		damage = hum.Health - 1
 	end
-	hum.Health = math.max(0, hum.Health - damage)
 	Remotes.get("PlayerHurt"):FireClient(player, { damage = damage, from = from })
+	if damage >= hum.Health then
+		goDown(player, hum, root)
+	else
+		hum.Health -= damage
+	end
 end
 
 function Survivors.heal(player, amount: number)
-	local hum = Survivors.body(player)
+	local hum = Survivors.standing(player)
 	if hum and amount > 0 then
 		hum.Health = math.min(hum.MaxHealth, hum.Health + amount)
 	end
 end
 
+-- New round: last stands come back, anyone still down gets up.
 function Survivors.newRound()
 	table.clear(lastStandUsed)
+	for p in playing do
+		Survivors.revive(p)
+	end
 end
 
 function Survivors.addPoints(player, amount: number)
@@ -91,9 +176,17 @@ function Survivors.start()
 			local dt = task.wait(0.2)
 			for p in playing do
 				local hum = Survivors.body(p)
-				local delay = REGEN_DELAY + Upgrades.stat(p, "RegenDelayAdd")
-				if hum and hum.Health < hum.MaxHealth and os.clock() - (lastHurt[p] or 0) > delay then
-					hum.Health = math.min(hum.MaxHealth, hum.Health + REGEN_RATE * Upgrades.stat(p, "RegenRateMult") * dt)
+				if hum and p:GetAttribute("Downed") then
+					-- bleed out (the timer holds while someone is mid-revive)
+					if not p:GetAttribute("BeingRevived") and workspace:GetServerTimeNow() > (p:GetAttribute("DownedUntil") or 0) then
+						clearDown(p)
+						hum.Health = 0
+					end
+				elseif hum then
+					local delay = REGEN_DELAY + Upgrades.stat(p, "RegenDelayAdd")
+					if hum.Health < hum.MaxHealth and os.clock() - (lastHurt[p] or 0) > delay then
+						hum.Health = math.min(hum.MaxHealth, hum.Health + REGEN_RATE * Upgrades.stat(p, "RegenRateMult") * dt)
+					end
 				end
 			end
 		end

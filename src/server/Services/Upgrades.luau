@@ -52,8 +52,9 @@ function Upgrades.apply(player)
 		local gained = math.max(0, max - hum.MaxHealth)
 		hum.MaxHealth = max
 		hum.Health = math.min(max, hum.Health + gained)
-		hum.WalkSpeed = BASE_SPEED * s.MoveSpeedMult
 	end
+	-- client turns this into WalkSpeed (sprint/crouch/crawl multipliers on top)
+	player:SetAttribute("BaseWalkSpeed", BASE_SPEED * s.MoveSpeedMult)
 end
 
 function Upgrades.reset(player)
@@ -112,7 +113,7 @@ end
 
 local function card(player, u)
 	return {
-		id = u.Id, name = u.Name, rarity = u.Rarity, category = u.Category, icon = u.Icon,
+		id = u.Id, name = u.Name, rarity = u.Rarity, rarityRank = Config.Rarity[u.Rarity].Rank, category = u.Category, icon = u.Icon,
 		tier = ((tiers[player] or {})[u.Id] or 0) + 1, maxTier = u.MaxTier, desc = u.Desc,
 	}
 end

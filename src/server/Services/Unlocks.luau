@@ -70,7 +70,7 @@ end
 local function buy(player, buyable: BasePart, prompt: ProximityPrompt)
 	local cost = prompt:GetAttribute("Cost") or 0
 	local points = player:GetAttribute("Points") or 0
-	if not Survivors.body(player) or not prompt.Enabled or points < cost then
+	if not Survivors.standing(player) or not prompt.Enabled or points < cost then
 		return
 	end
 	player:SetAttribute("Points", points - cost)

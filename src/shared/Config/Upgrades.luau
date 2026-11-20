@@ -8,10 +8,11 @@ Upgrades.PickTime = 15
 
 -- rarity weight at round r = Base * (1 + Grow * (r - 1)), never below Min
 Upgrades.Rarity = {
-	Common = { Base = 60, Grow = -0.03, Min = 15 },
-	Rare = { Base = 28, Grow = 0.05 },
-	Epic = { Base = 10, Grow = 0.10 },
-	Legendary = { Base = 2, Grow = 0.15 },
+	Common = { Base = 55, Grow = -0.03, Min = 12, Rank = 1 },
+	Uncommon = { Base = 25, Grow = 0.02, Rank = 2 },
+	Rare = { Base = 14, Grow = 0.06, Rank = 3 },
+	Epic = { Base = 5, Grow = 0.10, Rank = 4 },
+	Legendary = { Base = 1.5, Grow = 0.15, Rank = 5 },
 }
 
 -- player attrs the client reads (contract); everything else stays on the server
@@ -35,8 +36,8 @@ end
 Upgrades.List = {
 	-- Weapon
 	up("HotLoads", "Hot Loads", "Weapon", "Common", 3, "+15% pistol damage", { { "DamageMult", "mul", 1.15 } }),
-	up("HairTrigger", "Hair Trigger", "Weapon", "Common", 3, "+12% fire rate", { { "FireRateMult", "mul", 1.12 } }),
-	up("SpeedLoader", "Speed Loader", "Weapon", "Common", 3, "Reload 15% faster", { { "ReloadMult", "mul", 0.85 } }),
+	up("HairTrigger", "Hair Trigger", "Weapon", "Uncommon", 3, "+12% fire rate", { { "FireRateMult", "mul", 1.12 } }),
+	up("SpeedLoader", "Speed Loader", "Weapon", "Uncommon", 3, "Reload 15% faster", { { "ReloadMult", "mul", 0.85 } }),
 	up("DeepPockets", "Deep Pockets", "Weapon", "Common", 3, "+40 reserve ammo", { { "ReserveAdd", "add", 40 } }),
 	up("SteadyHands", "Steady Hands", "Weapon", "Common", 3, "-20% bullet spread", { { "SpreadMult", "mul", 0.8 } }),
 	up("ExtendedMag", "Extended Mag", "Weapon", "Rare", 3, "+3 rounds per magazine", { { "MagAdd", "add", 3 } }),
@@ -49,7 +50,7 @@ Upgrades.List = {
 	up("ReflexSight", "Reflex Sight", "Sight", "Rare", 1, "Red-dot sight, aim 10% faster", { { "Sight", "set", "Reflex" }, { "AimSpeedMult", "mul", 1.1 } }, "Sight"),
 	up("HoloSight", "Holo Sight", "Sight", "Epic", 1, "Holographic sight, -10% spread", { { "Sight", "set", "Holo" }, { "SpreadMult", "mul", 0.9 } }, "Sight"),
 	up("LaserModule", "Laser Module", "Sight", "Rare", 1, "-30% hip-fire spread", { { "SpreadMult", "mul", 0.7 } }),
-	up("QuickHolster", "Quick Holster", "Sight", "Common", 2, "Aim down sights 20% faster", { { "AimSpeedMult", "mul", 1.2 } }),
+	up("QuickHolster", "Quick Holster", "Sight", "Uncommon", 2, "Aim down sights 20% faster", { { "AimSpeedMult", "mul", 1.2 } }),
 
 	-- Melee
 	up("SharpEdge", "Sharp Edge", "Melee", "Common", 3, "+40% knife damage", { { "KnifeDamageMult", "mul", 1.4 } }),
@@ -59,20 +60,20 @@ Upgrades.List = {
 
 	-- Gore
 	up("HollowPoints", "Hollow Points", "Gore", "Common", 3, "Limbs break 35% faster", { { "LimbDamageMult", "mul", 1.35 } }),
-	up("Kneecapper", "Kneecapper", "Gore", "Rare", 2, "Leg hits deal +50% to legs: more crawlers", { { "LegDamageMult", "mul", 1.5 } }),
-	up("Splatter", "Splatter", "Gore", "Common", 3, "Kills have a 25% chance to blow off an extra limb", { { "SplatterChance", "add", 0.25 } }),
-	up("GutterRat", "Gutter Rat", "Gore", "Common", 2, "+30 points for killing a crawler", { { "CrawlerPointsAdd", "add", 30 } }),
+	up("Kneecapper", "Kneecapper", "Gore", "Uncommon", 2, "Leg hits deal +50% to legs: more crawlers", { { "LegDamageMult", "mul", 1.5 } }),
+	up("Splatter", "Splatter", "Gore", "Uncommon", 3, "Kills have a 25% chance to blow off an extra limb", { { "SplatterChance", "add", 0.25 } }),
+	up("GutterRat", "Gutter Rat", "Gore", "Uncommon", 2, "+30 points for killing a crawler", { { "CrawlerPointsAdd", "add", 30 } }),
 	up("Deadeye", "Deadeye", "Gore", "Legendary", 1, "Headshots deal triple and headshot kills give +100 points", { { "HeadMultAdd", "add", 8 }, { "HeadPointsAdd", "add", 100 } }),
 
 	-- Economy
 	up("Bounty", "Bounty", "Economy", "Common", 3, "+20% kill points", { { "KillPointsMult", "mul", 1.2 } }),
-	up("Carpenter", "Carpenter", "Economy", "Common", 2, "Repair 20% faster for +50% points", { { "RepairTimeMult", "mul", 0.8 }, { "RepairPointsMult", "mul", 1.5 } }),
+	up("Carpenter", "Carpenter", "Economy", "Uncommon", 2, "Repair 20% faster for +50% points", { { "RepairTimeMult", "mul", 0.8 }, { "RepairPointsMult", "mul", 1.5 } }),
 	up("Interest", "Interest", "Economy", "Rare", 3, "Earn 5% of your points at the start of each round (max 500)", { { "Interest", "add", 0.05 } }),
 	up("Jackpot", "Jackpot", "Economy", "Rare", 2, "+50 points per headshot kill", { { "HeadPointsAdd", "add", 50 } }),
 
 	-- Survival
 	up("ThickSkin", "Thick Skin", "Survival", "Common", 3, "+25 max health", { { "MaxHealthAdd", "add", 25 } }),
-	up("Adrenaline", "Adrenaline", "Survival", "Common", 3, "+8% move speed", { { "MoveSpeedMult", "mul", 1.08 } }),
+	up("Adrenaline", "Adrenaline", "Survival", "Uncommon", 3, "+8% move speed", { { "MoveSpeedMult", "mul", 1.08 } }),
 	up("SecondWind", "Second Wind", "Survival", "Rare", 2, "Health regen starts 1 s sooner and 25% faster", { { "RegenDelayAdd", "add", -1 }, { "RegenRateMult", "mul", 1.25 } }),
 	up("Bloodthirst", "Bloodthirst", "Survival", "Rare", 3, "Every kill heals 4 HP", { { "KillHeal", "add", 4 } }),
 	up("Juggernaut", "Juggernaut", "Survival", "Epic", 3, "Take 12% less damage", { { "DamageTakenMult", "mul", 0.88 } }),

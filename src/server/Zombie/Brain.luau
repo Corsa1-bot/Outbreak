@@ -21,7 +21,7 @@ end
 local function nearest(from: Vector3)
 	local best, bestRoot, bestDist = nil, nil, math.huge
 	for _, p in Survivors.list() do
-		local _, root = Survivors.body(p)
+		local _, root = Survivors.standing(p) -- downed players are left alone
 		if root then
 			-- flat distance; height gaps count double so nobody gets clawed through a floor
 			local dy = math.abs(root.Position.Y - from.Y)

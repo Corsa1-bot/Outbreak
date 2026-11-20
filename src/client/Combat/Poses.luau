@@ -22,9 +22,9 @@ local function window(u, a, b, c, d)
 	return smooth(a, b, u) * (1 - smooth(c, d, u))
 end
 
-local TILT = CFrame.new(-0.08, 0.1, 0.05) * CFrame.Angles(rad(14), rad(10), rad(30))
-local HAND_DOWN = CFrame.new(-0.15, -0.95, 0.4) * CFrame.Angles(rad(-35), 0, rad(-10))
-local HAND_MAG = CFrame.new(0.08, -0.42, 0.08)
+local TILT = CFrame.new(-0.05, 0.07, 0.04) * CFrame.Angles(rad(14), rad(10), rad(30))
+local HAND_DOWN = CFrame.new(-0.12, -0.8, 0.35) * CFrame.Angles(rad(-35), 0, rad(-10))
+local HAND_MAG = CFrame.new(0.1, -0.22, 0.03)
 local SLAM = CFrame.new(0, 0.03, 0.02) * CFrame.Angles(rad(-5), 0, 0)
 
 function Poses.reload(u, empty)
@@ -38,13 +38,13 @@ function Poses.reload(u, empty)
 	-- the old mag drops out as a physical part at the MagOut cue; the new one rides up with the hand
 	local magY, magHidden = 0, u >= Poses.cues.reload[1][1]
 	if u >= 0.5 then
-		magY, magHidden = -0.5 * (1 - smooth(0.5, 0.68, u)), false
+		magY, magHidden = -0.3 * (1 - smooth(0.5, 0.68, u)), false
 	end
 
 	local locked = false
 	if empty then
 		locked = u < 0.86
-		left *= ID:Lerp(CFrame.new(0.05, 0.42, 0.25), window(u, 0.8, 0.85, 0.86, 0.94))
+		left *= ID:Lerp(CFrame.new(0.08, 0.25, 0.2), window(u, 0.8, 0.85, 0.86, 0.94))
 		grip *= ID:Lerp(SLAM, window(u, 0.86, 0.88, 0.88, 0.95))
 	end
 	return grip, left, magY, magHidden, locked

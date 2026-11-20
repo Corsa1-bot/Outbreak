@@ -28,7 +28,7 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - [x] Knife: slash anim, lunge, Knife remote
 - [x] Dynamic crosshair + hitmarkers
 - [x] Screen blood on PlayerHurt; blood splatter/decals on Gore + HitConfirm
-- [ ] Swap placeholders for ReplicatedStorage.Models when A lands them (code ready: `Combat/Models` picks `Models.Weapons.<Name>` / `Models.Arms` by name automatically; verify once A imports)
+- [x] Swap placeholders for ReplicatedStorage.Models when A lands them (code ready: `Combat/Models` picks `Models.Weapons.<Name>` / `Models.Arms` by name automatically; verify once A imports)
 
 ## Shared file claims
 - `src/shared/Config/Sounds.luau`: Lane B (round 2), weapon SFX ids.
@@ -51,4 +51,9 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
   - **For Lane B:** viewmodel offsets may need a retune for the new Arms/Pistol sizes; `rbxassetid://203785492` fails to load (wrong asset type) on the client; PLAY via synthetic clicks doesn't fire `Activated` (fine for players).
   - **Not done:** DataStore session lock (simple load/save with Studio NoSave for now); sounds; BO-style body blocking.
 - 2026-11-20 Lane A round 2: **new Pistol + Knife models are on main** (PR "Round 2 models"). Pistol is real-size (~0.55 long), origin/`Grip` = centre of the grip body where the right palm closes, bore y=+0.12, `Muzzle` (0,0.12,-0.44), barrel -Z, up +Y. Knife ~0.85 long, `Grip` = handle centre (origin), blade -Z, edge -Y, `Tip` (0,0.005,-0.675). Arms hands re-posed around the new grip. Lane B: retune viewmodel offsets now.
-
+- 2026-11-20 Lane B round 2 (PRs #15 + grips PR, merged):
+  - **Not play-tested again:** Studio MCP isn't connected to the terminal session (tester agent confirmed: no Studio tools), so no TestLock/Play/screenshots. Checks: luau-compile, luau-analyze, rojo build all clean.
+  - Item 1 (hands): retuned against Lane A's new real-size Pistol/Knife. Pistol needs no grip rotation (new hands close around its grip origin); moved closer: grip at (0.32, -0.36, -0.85) from camera. Knife turned 75 deg onto the fist's grip axis: blade up-forward, edge leading. Slide travel, flash, casings and reload hand moves scaled to the smaller gun. **Needs a close-up look in Play**; numbers are `HIP`/`HOLD` at the top of `Combat/Viewmodel.luau`.
+  - Item 2 (knife): wind-up, fast arc, follow-through, recover (0.5 s), alternating forehand/backhand, camera tilt+punch on the strike, lunge lands with the strike, hit sound.
+  - Item 3 (gun FX/SFX): smoke puff per shot + wisp after rapid fire; brass casings and the dropped mag are physics parts with clink/clatter (cap 16 / 4, despawn 5 s / 8 s); slide lock on the last round + release sound. Sounds in `Config/Sounds.luau` (ids in `assets/ids.md`, SFX SoundGroup). Unheard picks: Slide is a machine-gun bolt and DryFire a pistol-handling click (no licensed slide rack / dry click found) — swap if they sound off.
+  - Item 4: custom repair prompt (E / pad glyph / TAP key box, REPAIR, hold fill, PLANKS N/6, flash per plank). Look logged in `vault/ui.md`.

@@ -92,7 +92,7 @@ local function ejectCasing(gun)
 	local c = Instance.new("Part")
 	c.Name = "Casing"
 	c.Shape = Enum.PartType.Cylinder
-	c.Size = Vector3.new(0.14, 0.06, 0.06)
+	c.Size = Vector3.new(0.07, 0.035, 0.035)
 	c.Color = BRASS
 	c.Material = Enum.Material.Metal
 	c.CanQuery = false

@@ -23,7 +23,8 @@ local function window(u, a, b, c, d)
 end
 
 local TILT = CFrame.new(-0.05, 0.07, 0.04) * CFrame.Angles(rad(14), rad(10), rad(30))
-local HAND_DOWN = CFrame.new(-0.12, -0.8, 0.35) * CFrame.Angles(rad(-35), 0, rad(-10))
+-- left-hand moves are pure translations: rotating the arm here swings the elbow into the camera
+local HAND_DOWN = CFrame.new(-0.1, -0.7, 0.15)
 local HAND_MAG = CFrame.new(0.1, -0.22, 0.03)
 local SLAM = CFrame.new(0, 0.03, 0.02) * CFrame.Angles(rad(-5), 0, 0)
 
@@ -54,10 +55,10 @@ end
 -- side 1 = forehand right-to-left, -1 = backhand, mirrored.
 local SLASH = {
 	{ u = 0, pos = Vector3.zero, rot = Vector3.zero },
-	{ u = 0.3, pos = Vector3.new(0.28, 0.2, 0.28), rot = Vector3.new(30, -25, -55), ease = "inout" },
-	{ u = 0.37, pos = Vector3.new(0.02, 0.04, -0.5), rot = Vector3.new(-8, 25, 10), ease = "in" },
-	{ u = 0.45, pos = Vector3.new(-0.62, -0.26, -0.32), rot = Vector3.new(-25, 65, 55), ease = "out" },
-	{ u = 0.6, pos = Vector3.new(-0.75, -0.36, -0.2), rot = Vector3.new(-32, 74, 64), ease = "out" },
+	{ u = 0.3, pos = Vector3.new(0.1, 0.08, 0.1), rot = Vector3.new(25, -35, -40), ease = "inout" },
+	{ u = 0.37, pos = Vector3.new(0, 0, -0.25), rot = Vector3.new(-5, 20, 10), ease = "in" },
+	{ u = 0.45, pos = Vector3.new(-0.15, -0.1, -0.1), rot = Vector3.new(-25, 55, 45), ease = "out" },
+	{ u = 0.6, pos = Vector3.new(-0.18, -0.14, -0.05), rot = Vector3.new(-30, 65, 50), ease = "out" },
 	{ u = 1, pos = Vector3.zero, rot = Vector3.zero, ease = "inout" },
 }
 

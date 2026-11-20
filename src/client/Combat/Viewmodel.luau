@@ -16,13 +16,16 @@ local ID = CFrame.identity
 
 local HIP = {
 	Pistol = CFrame.new(0.32, -0.36, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-2)),
-	Knife = CFrame.new(0.38, -0.42, -0.75) * CFrame.Angles(rad(-30), rad(-12), rad(-10)),
+	Knife = CFrame.new(0.38, -0.42, -0.75) * CFrame.Angles(rad(-30), rad(12), rad(-15)),
 }
--- How each weapon turns in the right fist (grip space). The arms close around a grip raked 15 deg
--- (the pistol's own), so the knife handle is turned 75 deg onto that axis: blade up-forward, edge leading.
+-- How each weapon turns in the right fist (grip space). The arms close around a grip raked 15 deg;
+-- the knife sits a little past that axis so the blade leads forward, edge first.
 local HOLD = {
-	Knife = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(75), 0, 0),
+	Knife = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0),
 }
+-- Action poses rotate around the elbow (grip space), so the forearm stays low instead of
+-- swinging up through the camera.
+local ELBOW = CFrame.new(0.1, -0.35, 0.6)
 local LEFT_AWAY = CFrame.new(-0.3, -1.6, 0.7)
 local SLIDE_BACK = 0.09
 
@@ -49,7 +52,7 @@ local function addFlash(gun)
 		m.Parent = p
 		return p, m
 	end
-	gun.flash = { piece("Flash", Vector3.new(0.08, 0.08, 0.3), CFrame.new(0, 0, -0.15)) }
+	gun.flash = { (piece("Flash", Vector3.new(0.08, 0.08, 0.3), CFrame.new(0, 0, -0.15))) }
 	local star, starMotor = piece("FlashStar", Vector3.new(0.3, 0.05, 0.02), CFrame.new(0, 0, -0.02))
 	table.insert(gun.flash, star)
 	gun.star, gun.starBase = starMotor, starMotor.C0
@@ -249,7 +252,7 @@ local function update(dt)
 		left = LEFT_AWAY * left
 	end
 
-	arms.root.CFrame = cam * move * breathe * swayCF * HIP[current] * kick * grip * arms.rootToGrip:Inverse()
+	arms.root.CFrame = cam * move * breathe * swayCF * HIP[current] * kick * ELBOW * grip * ELBOW:Inverse() * arms.rootToGrip:Inverse()
 	if arms.LeftArm then
 		local g = arms.rootToGrip
 		arms.LeftArm.C0 = g * left * g:Inverse() * arms.base.LeftArm

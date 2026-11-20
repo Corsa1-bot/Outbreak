@@ -2,47 +2,48 @@
 return {
 	Pistol = {
 		{group="Handle",parts={
-			{name="GripBody",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.2,0.62,0.32},cf={0,-0.05,0.05,-0.125,0,0,0.992}},
-			{name="Frame",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.19,0.14,0.8},cf={0,0.27,-0.24,0,0,0,1}},
-			{name="Rail",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.15,0.06,0.2},cf={0,0.18,-0.52,0,0,0,1}},
-			{name="TriggerGuard",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.06,0.04,0.28},cf={0,0.12,-0.2,0,0,0,1}},
-			{name="GuardFront",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.06,0.14,0.05},cf={0,0.17,-0.33,0,0,0,1}},
-			{name="Trigger",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.04,0.11,0.04},cf={0,0.19,-0.15,0.125,0,0,0.992}},
-			{name="Beavertail",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.18,0.06,0.14},cf={0,0.3,0.17,0,0,0,1}}
+			{name="GripBody",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.09,0.28,0.12},cf={0,0,0,-0.13,0,0,0.992}},
+			{name="Frame",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.092,0.05,0.44},cf={0,0.06,-0.18,0,0,0,1}},
+			{name="Rail",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.08,0.03,0.12},cf={0,0.025,-0.33,0,0,0,1}},
+			{name="GuardBottom",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.03,0.018,0.15},cf={0,-0.02,-0.125,0,0,0,1}},
+			{name="GuardFront",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.03,0.075,0.02},cf={0,0.008,-0.2,0,0,0,1}},
+			{name="Trigger",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.02,0.055,0.018},cf={0,0.015,-0.1,0.1,0,0,0.995}},
+			{name="Beavertail",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.09,0.025,0.07},cf={0,0.085,0.07,0,0,0,1}}
 		},markers={}},
 		{group="Slide",parts={
-			{name="SlideBody",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.21,0.2,0.86},cf={0,0.43,-0.22,0,0,0,1}},
-			{name="Serrations",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.214,0.15,0.14},cf={0,0.42,0.08,0,0,0,1}},
-			{name="EjectionPort",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.06,0.012,0.2},cf={0.05,0.53,-0.24,0,0,0,1}},
-			{name="FrontSight",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.04,0.05,0.04},cf={0,0.552,-0.6,0,0,0,1}},
-			{name="RearSight",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.15,0.06,0.05},cf={0,0.557,0.16,0,0,0,1}},
-			{name="Barrel",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={0.04,0.09,0.09},cf={0,0.42,-0.67,0.5,-0.5,0.5,0.5}}
+			{name="SlideBody",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.1,0.1,0.53},cf={0,0.135,-0.165,0,0,0,1}},
+			{name="Serrations",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.104,0.07,0.09},cf={0,0.135,0.035,0,0,0,1}},
+			{name="EjectionPort",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.05,0.008,0.1},cf={0.015,0.186,-0.185,0,0,0,1}},
+			{name="FrontSight",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.02,0.02,0.025},cf={0,0.195,-0.41,0,0,0,1}},
+			{name="RearSight",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.08,0.025,0.03},cf={0,0.198,0.08,0,0,0,1}},
+			{name="Barrel",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={0.02,0.044,0.044},cf={0,0.12,-0.435,0.5,-0.5,0.5,0.5}}
 		},markers={}},
 		{group="Mag",parts={
-			{name="MagBody",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.15,0.58,0.24},cf={0,-0.05,0.05,-0.125,0,0,0.992}},
-			{name="MagBase",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.21,0.05,0.33},cf={0,-0.375,0.133,-0.125,0,0,0.992}}
+			{name="MagBody",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.07,0.26,0.1},cf={0,0,0,-0.13,0,0,0.992}},
+			{name="MagBase",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.098,0.03,0.13},cf={0,-0.149,0.045,-0.13,0,0,0.992}}
 		},markers={}},
 		{group="Grip",marker={0,0,0}},
-		{group="Muzzle",marker={0,0.42,-0.67}},
+		{group="Muzzle",marker={0,0.12,-0.44}},
 	},
 	Knife = {
 		{group="Handle",parts={
-			{name="HandleCore",shape="Cylinder",slot="Leather",color="3d3026",glow=false,size={0.34,0.124,0.124},cf={0,0,0.02,0.5,-0.5,0.5,0.5}},
-			{name="Wrap1",shape="Cylinder",slot="ClothDark",color="393a33",glow=false,size={0.035,0.136,0.136},cf={0,0,-0.1,0.5,-0.5,0.5,0.5}},
-			{name="Wrap2",shape="Cylinder",slot="ClothDark",color="393a33",glow=false,size={0.035,0.136,0.136},cf={0,0,0,0.5,-0.5,0.5,0.5}},
-			{name="Wrap3",shape="Cylinder",slot="ClothDark",color="393a33",glow=false,size={0.035,0.136,0.136},cf={0,0,0.1,0.5,-0.5,0.5,0.5}},
-			{name="Pommel",shape="Cylinder",slot="Steel",color="7b7e81",glow=false,size={0.05,0.144,0.144},cf={0,0,0.21,0.5,-0.5,0.5,0.5}},
-			{name="Guard",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.08,0.3,0.05},cf={0,0,-0.17,0,0,0,1}}
+			{name="HandleCore",shape="Cylinder",slot="Leather",color="3d3026",glow=false,size={0.3,0.09,0.09},cf={0,0,0,0.5,-0.5,0.5,0.5}},
+			{name="Wrap1",shape="Cylinder",slot="ClothDark",color="393a33",glow=false,size={0.028,0.1,0.1},cf={0,0,-0.08,0.5,-0.5,0.5,0.5}},
+			{name="Wrap2",shape="Cylinder",slot="ClothDark",color="393a33",glow=false,size={0.028,0.1,0.1},cf={0,0,0,0.5,-0.5,0.5,0.5}},
+			{name="Wrap3",shape="Cylinder",slot="ClothDark",color="393a33",glow=false,size={0.028,0.1,0.1},cf={0,0,0.08,0.5,-0.5,0.5,0.5}},
+			{name="Pommel",shape="Cylinder",slot="Steel",color="7b7e81",glow=false,size={0.03,0.1,0.1},cf={0,0,0.162,0.5,-0.5,0.5,0.5}},
+			{name="Guard",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.05,0.16,0.03},cf={0,-0.01,-0.162,0,0,0,1}}
 		},markers={}},
 		{group="Blade",parts={
-			{name="BladeBody",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.035,0.2,0.58},cf={0,0,-0.48,0,0,0,1}},
-			{name="BladeTip",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.034,0.14,0.14},cf={0,0,-0.79,0.383,0,0,0.924}},
-			{name="Spine",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.042,0.035,0.42},cf={0,0.09,-0.42,0,0,0,1}},
-			{name="Fuller",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.038,0.03,0.32},cf={0,0.03,-0.42,0,0,0,1}},
-			{name="BloodSmear",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.039,0.07,0.14},cf={0,-0.05,-0.62,0,0,0,1}}
+			{name="BladeBody",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.022,0.1,0.4},cf={0,-0.005,-0.37,0,0,0,1}},
+			{name="BladeBelly",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.021,0.06,0.14},cf={0,-0.02,-0.6,0.223,0,0,0.975}},
+			{name="BladeClip",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.021,0.05,0.12},cf={0,0.02,-0.61,-0.174,0,0,0.985}},
+			{name="Spine",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.026,0.02,0.32},cf={0,0.045,-0.33,0,0,0,1}},
+			{name="Fuller",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.025,0.018,0.26},cf={0,0.012,-0.33,0,0,0,1}},
+			{name="BloodSmear",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.024,0.04,0.12},cf={0,-0.03,-0.5,0,0,0,1}}
 		},markers={}},
 		{group="Grip",marker={0,0,0}},
-		{group="Tip",marker={0,0,-0.889}},
+		{group="Tip",marker={0,0.005,-0.675}},
 	},
 	Arms = {
 		{group="Root",parts={
@@ -51,21 +52,21 @@ return {
 		{group="RightArm",parts={
 			{name="Sleeve",shape="Block",slot="Sleeve",color="4b503e",glow=false,size={0.32,0.32,0.595},cf={0.166,-0.412,0.726,0.022,0.969,0.227,-0.094}},
 			{name="SleeveRoll",shape="Block",slot="Sleeve",color="4b503e",glow=false,size={0.37,0.37,0.13},cf={0.115,-0.28,0.465,0.022,0.969,0.227,-0.094}},
-			{name="GloveCuff",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.27,0.27,0.356},cf={0.074,-0.174,0.256,0.022,0.969,0.227,-0.094}},
-			{name="WristStrap",shape="Block",slot="Leather",color="3d3026",glow=false,size={0.29,0.29,0.06},cf={0.057,-0.13,0.169,0.022,0.969,0.227,-0.094}},
-			{name="Palm",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.24,0.24,0.26},cf={0.03,-0.06,0.03,0.022,0.969,0.227,-0.094}},
-			{name="Fingers",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.2,0.13,0.2},cf={-0.049,-0.096,-0.064,0.022,0.969,0.227,-0.094}},
-			{name="Thumb",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.08,0.08,0.2},cf={-0.098,0.02,0.05,-0.012,0.944,0.228,-0.238}}
+			{name="GloveCuff",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.25,0.25,0.356},cf={0.074,-0.174,0.256,0.022,0.969,0.227,-0.094}},
+			{name="Palm",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.08,0.22,0.2},cf={0.09,-0.02,0.02,-0.13,0,0,0.992}},
+			{name="BackOfHand",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.16,0.1,0.09},cf={0.03,0.05,0.1,-0.13,0,0,0.992}},
+			{name="Fingers",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.2,0.15,0.075},cf={0.015,-0.07,-0.1,-0.13,0,0,0.992}},
+			{name="Thumb",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.05,0.05,0.16},cf={-0.065,0.075,-0.07,0,0,0,1}}
 		},markers={}},
 		{group="LeftArm",parts={
 			{name="Sleeve",shape="Block",slot="Sleeve",color="4b503e",glow=false,size={0.32,0.32,0.589},cf={-0.463,-0.468,0.597,-0.055,0.944,0.208,0.251}},
 			{name="SleeveRoll",shape="Block",slot="Sleeve",color="4b503e",glow=false,size={0.37,0.37,0.13},cf={-0.33,-0.345,0.365,-0.055,0.944,0.208,0.251}},
-			{name="GloveCuff",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.27,0.27,0.352},cf={-0.224,-0.247,0.18,-0.055,0.944,0.208,0.251}},
-			{name="WristStrap",shape="Block",slot="Leather",color="3d3026",glow=false,size={0.29,0.29,0.06},cf={-0.18,-0.206,0.103,-0.055,0.944,0.208,0.251}},
-			{name="Palm",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.24,0.24,0.26},cf={-0.11,-0.14,-0.02,-0.055,0.944,0.208,0.251}},
-			{name="Fingers",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.2,0.13,0.22},cf={0.002,-0.148,-0.074,-0.055,0.944,0.208,0.251}},
-			{name="Thumb",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.08,0.08,0.2},cf={-0.004,-0.051,0.037,-0.023,0.896,0.214,0.389}},
-			{name="WatchFace",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.12,0.03,0.12},cf={-0.213,-0.065,0.16,-0.055,0.944,0.208,0.251}}
+			{name="GloveCuff",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.25,0.25,0.352},cf={-0.224,-0.247,0.18,-0.055,0.944,0.208,0.251}},
+			{name="Palm",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.07,0.2,0.2},cf={-0.1,-0.07,-0.02,-0.13,0,0,0.992}},
+			{name="Fingers",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.19,0.14,0.065},cf={0,-0.08,-0.17,-0.13,0,0,0.992}},
+			{name="Thumb",shape="Block",slot="Glove",color="2b2926",glow=false,size={0.05,0.05,0.17},cf={-0.075,0.03,-0.15,0,0,0,1}},
+			{name="WristStrap",shape="Block",slot="Leather",color="3d3026",glow=false,size={0.27,0.27,0.06},cf={-0.172,-0.197,0.088,-0.055,0.944,0.208,0.251}},
+			{name="WatchFace",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.11,0.03,0.11},cf={-0.227,-0.095,0.185,-0.055,0.944,0.208,0.251}}
 		},markers={}},
 		{group="RightGrip",marker={0,0,0}},
 		{group="LeftGrip",marker={-0.11,-0.14,-0.02}},
@@ -149,6 +150,165 @@ return {
 		},markers={}},
 		{group="RightFoot",bounds={1,0.35,1.2},parts={
 			{name="Shoe",shape="Block",slot="Leather",color="3d3026",glow=false,size={0.95,0.28,1.15},cf={0,0.035,0,0,0,0,1}},
+			{name="Sole",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={1,0.08,1.2},cf={0,-0.135,0,0,0,0,1}}
+		},markers={}},
+	},
+	Walker2 = {
+		{group="Head",bounds={1.255,1.27,1.225},parts={
+			{name="Skull",shape="Block",slot="Skin",color="6b737c",glow=false,size={1.15,1,1.15},cf={0.002,0.065,0.038,0,0,0,1}},
+			{name="Jaw",shape="Block",slot="SkinDark",color="474e57",glow=false,size={0.85,0.3,0.85},cf={0.052,-0.435,-0.082,0,0,-0.06,0.998}},
+			{name="Mouth",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.6,0.26,0.04},cf={0.002,-0.335,-0.547,0,0,0,1}},
+			{name="TeethUpper",shape="Block",slot="Teeth",color="a29977",glow=false,size={0.5,0.08,0.04},cf={0.002,-0.245,-0.562,0,0,0,1}},
+			{name="TeethLower",shape="Block",slot="Teeth",color="a29977",glow=false,size={0.42,0.07,0.04},cf={0.052,-0.445,-0.517,0,0,-0.06,0.998}},
+			{name="LeftEyeSocket",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.28,0.18,0.04},cf={-0.248,0.145,-0.547,0,0,0,1}},
+			{name="LeftEye",shape="Ball",slot="Eye",color="d6cd78",glow=true,size={0.11,0.11,0.11},cf={-0.248,0.145,-0.557,0,0,0,1}},
+			{name="RightEyeSocket",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.28,0.18,0.04},cf={0.252,0.145,-0.547,0,0,0,1}},
+			{name="RightEye",shape="Ball",slot="Eye",color="d6cd78",glow=true,size={0.11,0.11,0.11},cf={0.252,0.145,-0.557,0,0,0,1}},
+			{name="CheekHole",shape="Block",slot="Flesh",color="7a3934",glow=false,size={0.04,0.42,0.55},cf={0.587,-0.185,-0.182,0,0,0,1}},
+			{name="CheekTeeth",shape="Block",slot="Teeth",color="a29977",glow=false,size={0.05,0.1,0.42},cf={0.602,-0.255,-0.202,0,0,0,1}},
+			{name="JawBone",shape="Block",slot="Bone",color="b0a68c",glow=false,size={0.05,0.1,0.5},cf={0.602,-0.385,-0.132,0,0,0,1}},
+			{name="Combover",shape="Block",slot="Hair",color="1c1a16",glow=false,size={0.9,0.08,0.9},cf={-0.048,0.595,0.068,0,0,0,1}},
+			{name="HairSide",shape="Block",slot="Hair",color="1c1a16",glow=false,size={0.06,0.35,0.6},cf={-0.598,0.265,0.218,0,0,0,1}},
+			{name="ChinBlood",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.4,0.2,0.03},cf={0.002,-0.485,-0.522,0,0,0,1}}
+		},markers={}},
+		{group="UpperTorso",bounds={2,1.69,1.085},parts={
+			{name="Shirt",shape="Block",slot="Cloth",color="8d8c84",glow=false,size={2,1.6,1},cf={0,-0.045,0.017,0,0,0,1}},
+			{name="Collar",shape="Block",slot="Cloth",color="8d8c84",glow=false,size={0.95,0.14,0.65},cf={0,0.775,-0.033,0,0,0,1}},
+			{name="Neck",shape="Block",slot="Skin",color="6b737c",glow=false,size={0.3,0.25,0.03},cf={0,0.605,-0.488,0,0,0,1}},
+			{name="BloodFront",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.7,1.1,0.02},cf={0,0.105,-0.488,0,0,0,1}},
+			{name="TieKnot",shape="Block",slot="Denim",color="3a3f52",glow=false,size={0.16,0.12,0.06},cf={0.05,0.455,-0.513,0,0,0,1}},
+			{name="Tie",shape="Block",slot="Denim",color="3a3f52",glow=false,size={0.2,0.75,0.035},cf={0.12,0.035,-0.508,0,0,0.06,0.998}},
+			{name="ShoulderBite",shape="Block",slot="Flesh",color="7a3934",glow=false,size={0.4,0.04,0.5},cf={-0.7,0.755,-0.083,0,0,0,1}},
+			{name="BackTear",shape="Block",slot="Flesh",color="7a3934",glow=false,size={0.5,0.4,0.03},cf={-0.3,-0.245,0.527,0,0,0,1}}
+		},markers={}},
+		{group="LowerTorso",bounds={2.02,0.449,1.06},parts={
+			{name="Slacks",shape="Block",slot="ClothDark",color="2e3035",glow=false,size={2,0.4,1},cf={0,0.025,0.02,0,0,0,1}},
+			{name="Belt",shape="Block",slot="Leather",color="3d3026",glow=false,size={2.02,0.1,1.02},cf={0,0.155,0.02,0,0,0,1}},
+			{name="ShirtTail",shape="Block",slot="Cloth",color="8d8c84",glow=false,size={0.5,0.35,0.04},cf={0.5,-0.025,-0.51,0,0,0.05,0.999}}
+		},markers={}},
+		{group="LeftUpperArm",bounds={1,1.2,1},parts={
+			{name="Sleeve",shape="Block",slot="Cloth",color="8d8c84",glow=false,size={1,1.2,1},cf={0,0,0,0,0,0,1}}
+		},markers={}},
+		{group="LeftLowerArm",bounds={1,1.2,1},parts={
+			{name="Sleeve",shape="Block",slot="Cloth",color="8d8c84",glow=false,size={1,0.85,1},cf={0,0.175,0,0,0,0,1}},
+			{name="Wrist",shape="Block",slot="Skin",color="6b737c",glow=false,size={0.9,0.36,0.9},cf={0,-0.42,0,0,0,0,1}}
+		},markers={}},
+		{group="LeftHand",bounds={0.95,0.37,1},parts={
+			{name="Palm",shape="Block",slot="Skin",color="6b737c",glow=false,size={0.95,0.35,0.85},cf={0,-0.01,0.075,0,0,0,1}},
+			{name="Fingers",shape="Block",slot="SkinDark",color="474e57",glow=false,size={0.95,0.28,0.3},cf={0,-0.045,-0.35,0,0,0,1}},
+			{name="HandBlood",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.6,0.03,0.5},cf={0,0.17,0,0,0,0,1}}
+		},markers={}},
+		{group="RightUpperArm",bounds={1,1.2,1},parts={
+			{name="Sleeve",shape="Block",slot="Cloth",color="8d8c84",glow=false,size={1,1.2,1},cf={0,0,0,0,0,0,1}}
+		},markers={}},
+		{group="RightLowerArm",bounds={1.02,1.2,1},parts={
+			{name="Sleeve",shape="Block",slot="Cloth",color="8d8c84",glow=false,size={1,0.85,1},cf={-0.01,0.175,0,0,0,0,1}},
+			{name="Wrist",shape="Block",slot="Skin",color="6b737c",glow=false,size={0.9,0.36,0.9},cf={-0.01,-0.42,0,0,0,0,1}},
+			{name="SleeveRip",shape="Block",slot="Flesh",color="7a3934",glow=false,size={0.03,0.4,0.4},cf={0.495,0.1,0,0,0,0,1}}
+		},markers={}},
+		{group="RightHand",bounds={0.95,0.35,1},parts={
+			{name="Palm",shape="Block",slot="Skin",color="6b737c",glow=false,size={0.95,0.35,0.85},cf={0,0,0.075,0,0,0,1}},
+			{name="Fingers",shape="Block",slot="SkinDark",color="474e57",glow=false,size={0.95,0.28,0.3},cf={0,-0.035,-0.35,0,0,0,1}}
+		},markers={}},
+		{group="LeftUpperLeg",bounds={1,1.2,1.025},parts={
+			{name="Slacks",shape="Block",slot="ClothDark",color="2e3035",glow=false,size={1,1.2,1},cf={0,0,0.012,0,0,0,1}},
+			{name="KneeTear",shape="Block",slot="Flesh",color="7a3934",glow=false,size={0.5,0.3,0.03},cf={0.1,-0.4,-0.498,0,0,0,1}}
+		},markers={}},
+		{group="LeftLowerLeg",bounds={0.95,1.2,0.95},parts={
+			{name="Slacks",shape="Block",slot="ClothDark",color="2e3035",glow=false,size={0.95,1.2,0.95},cf={0,0,0,0,0,0,1}}
+		},markers={}},
+		{group="LeftFoot",bounds={1,0.35,1.2},parts={
+			{name="Shoe",shape="Block",slot="Leather",color="3d3026",glow=false,size={0.95,0.28,1.15},cf={0,0.035,0,0,0,0,1}},
+			{name="Sole",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={1,0.08,1.2},cf={0,-0.135,0,0,0,0,1}}
+		},markers={}},
+		{group="RightUpperLeg",bounds={1,1.2,1},parts={
+			{name="Slacks",shape="Block",slot="ClothDark",color="2e3035",glow=false,size={1,1.2,1},cf={0,0,0,0,0,0,1}}
+		},markers={}},
+		{group="RightLowerLeg",bounds={0.95,1.2,0.95},parts={
+			{name="Slacks",shape="Block",slot="ClothDark",color="2e3035",glow=false,size={0.95,1.2,0.95},cf={0,0,0,0,0,0,1}}
+		},markers={}},
+		{group="RightFoot",bounds={1,0.35,1.2},parts={
+			{name="Shoe",shape="Block",slot="Leather",color="3d3026",glow=false,size={0.95,0.28,1.15},cf={0,0.035,0,0,0,0,1}},
+			{name="Sole",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={1,0.08,1.2},cf={0,-0.135,0,0,0,0,1}}
+		},markers={}},
+	},
+	Walker3 = {
+		{group="Head",bounds={1.15,1.22,1.23},parts={
+			{name="Skull",shape="Block",slot="Skin",color="56644f",glow=false,size={1.15,1,1.15},cf={0,0.04,0.04,0,0,0,1}},
+			{name="Brow",shape="Block",slot="SkinDark",color="3b4637",glow=false,size={0.95,0.12,0.1},cf={0,0.26,-0.55,0,0,0,1}},
+			{name="Jaw",shape="Block",slot="SkinDark",color="3b4637",glow=false,size={0.9,0.3,0.9},cf={0,-0.46,-0.08,0,0,0,1}},
+			{name="Mouth",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.55,0.18,0.04},cf={-0.08,-0.37,-0.545,0,0,0,1}},
+			{name="TeethRow",shape="Block",slot="Teeth",color="a29977",glow=false,size={0.45,0.07,0.04},cf={-0.08,-0.34,-0.56,0,0,0,1}},
+			{name="LeftEyeSocket",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.32,0.22,0.04},cf={-0.24,0.09,-0.545,0,0,0,1}},
+			{name="LeftEye",shape="Ball",slot="Eye",color="d6cd78",glow=true,size={0.12,0.12,0.12},cf={-0.24,0.09,-0.555,0,0,0,1}},
+			{name="RightEyeSocket",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.32,0.22,0.04},cf={0.24,0.09,-0.545,0,0,0,1}},
+			{name="RightEye",shape="Ball",slot="Eye",color="d6cd78",glow=true,size={0.12,0.12,0.12},cf={0.24,0.09,-0.555,0,0,0,1}},
+			{name="ScalpWound",shape="Block",slot="Flesh",color="7a3934",glow=false,size={0.5,0.06,0.5},cf={0.15,0.55,0.07,0,0,0,1}},
+			{name="SkullPatch",shape="Block",slot="Bone",color="b0a68c",glow=false,size={0.34,0.07,0.34},cf={0.15,0.56,0.07,0,0,0,1}},
+			{name="HairPatchA",shape="Block",slot="Hair",color="1c1a16",glow=false,size={0.4,0.1,0.7},cf={-0.33,0.56,0.12,0,0,0,1}},
+			{name="HairPatchB",shape="Block",slot="Hair",color="1c1a16",glow=false,size={0.3,0.08,0.3},cf={0.25,0.55,0.44,0,0,0,1}}
+		},markers={}},
+		{group="UpperTorso",bounds={2,1.775,1.099},parts={
+			{name="Hoodie",shape="Block",slot="Cloth",color="4a4e4b",glow=false,size={2,1.6,1},cf={0,0.057,0,0,0,0,1}},
+			{name="HoodDown",shape="Block",slot="Cloth",color="4a4e4b",glow=false,size={1.3,0.45,0.4},cf={0,0.637,0.35,0,0,0,1}},
+			{name="Neck",shape="Block",slot="Skin",color="56644f",glow=false,size={0.7,0.04,0.45},cf={0,0.867,-0.1,0,0,0,1}},
+			{name="Zipper",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.05,1.2,0.03},cf={0,0.157,-0.51,0,0,0,1}},
+			{name="TornHole",shape="Block",slot="Flesh",color="7a3934",glow=false,size={0.45,0.4,0.03},cf={0.5,-0.043,-0.51,0,0,0,1}},
+			{name="BackBlood",shape="Block",slot="Blood",color="3a1110",glow=false,size={1.3,1,0.03},cf={0.1,0.107,0.51,0,0,0,1}},
+			{name="BackDrip",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.25,0.5,0.03},cf={-0.4,-0.493,0.51,0,0,0,1}},
+			{name="HemFlap",shape="Block",slot="Cloth",color="4a4e4b",glow=false,size={0.4,0.4,0.05},cf={-0.6,-0.643,-0.5,0.05,0.006,-0.125,0.991}}
+		},markers={}},
+		{group="LowerTorso",bounds={2.02,0.4,1.02},parts={
+			{name="Cargo",shape="Block",slot="ClothDark",color="55513f",glow=false,size={2,0.4,1},cf={0,0,0,0,0,0,1}},
+			{name="Webbing",shape="Block",slot="Leather",color="3d3026",glow=false,size={2.02,0.1,1.02},cf={0,0.13,0,0,0,0,1}}
+		},markers={}},
+		{group="LeftUpperArm",bounds={1,1.2,1},parts={
+			{name="Sleeve",shape="Block",slot="Cloth",color="4a4e4b",glow=false,size={1,1.2,1},cf={0,0,0,0,0,0,1}}
+		},markers={}},
+		{group="LeftLowerArm",bounds={0.95,1.2,0.95},parts={
+			{name="Sleeve",shape="Block",slot="Cloth",color="4a4e4b",glow=false,size={0.95,1.2,0.95},cf={0,0,0,0,0,0,1}}
+		},markers={}},
+		{group="LeftHand",bounds={0.95,0.37,1},parts={
+			{name="Palm",shape="Block",slot="Skin",color="56644f",glow=false,size={0.95,0.35,0.85},cf={0,-0.01,0.075,0,0,0,1}},
+			{name="Fingers",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.95,0.28,0.3},cf={0,-0.045,-0.35,0,0,0,1}},
+			{name="HandBlood",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.6,0.03,0.55},cf={0,0.17,-0.05,0,0,0,1}}
+		},markers={}},
+		{group="RightUpperArm",bounds={1,1.2,1},parts={
+			{name="Sleeve",shape="Block",slot="Cloth",color="4a4e4b",glow=false,size={1,1.2,1},cf={0,0,0,0,0,0,1}}
+		},markers={}},
+		{group="RightLowerArm",bounds={1,1.2,1},parts={
+			{name="PushedSleeve",shape="Block",slot="Cloth",color="4a4e4b",glow=false,size={1,0.5,1},cf={0,0.35,0,0,0,0,1}},
+			{name="Forearm",shape="Block",slot="Skin",color="56644f",glow=false,size={0.9,0.7,0.9},cf={0,-0.25,0,0,0,0,1}},
+			{name="Wound",shape="Block",slot="Flesh",color="7a3934",glow=false,size={0.03,0.4,0.4},cf={0.455,-0.25,0,0,0,0,1}}
+		},markers={}},
+		{group="RightHand",bounds={0.95,0.37,1},parts={
+			{name="Palm",shape="Block",slot="Skin",color="56644f",glow=false,size={0.95,0.35,0.85},cf={0,-0.01,0.075,0,0,0,1}},
+			{name="Fingers",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.95,0.28,0.3},cf={0,-0.045,-0.35,0,0,0,1}},
+			{name="HandBlood",shape="Block",slot="Blood",color="3a1110",glow=false,size={0.6,0.03,0.55},cf={0,0.17,-0.05,0,0,0,1}}
+		},markers={}},
+		{group="LeftUpperLeg",bounds={1.06,1.2,1},parts={
+			{name="Cargo",shape="Block",slot="ClothDark",color="55513f",glow=false,size={1,1.2,1},cf={0.03,0,0,0,0,0,1}},
+			{name="SidePocket",shape="Block",slot="ClothDark",color="55513f",glow=false,size={0.08,0.4,0.5},cf={-0.49,-0.1,0,0,0,0,1}}
+		},markers={}},
+		{group="LeftLowerLeg",bounds={0.95,1.2,0.95},parts={
+			{name="Cargo",shape="Block",slot="ClothDark",color="55513f",glow=false,size={0.95,1.2,0.95},cf={0,0,0,0,0,0,1}}
+		},markers={}},
+		{group="LeftFoot",bounds={1,0.35,1.2},parts={
+			{name="Boot",shape="Block",slot="Leather",color="3d3026",glow=false,size={0.95,0.28,1.15},cf={0,0.035,0,0,0,0,1}},
+			{name="Sole",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={1,0.08,1.2},cf={0,-0.135,0,0,0,0,1}}
+		},markers={}},
+		{group="RightUpperLeg",bounds={1.06,1.2,1},parts={
+			{name="Cargo",shape="Block",slot="ClothDark",color="55513f",glow=false,size={1,1.2,1},cf={-0.03,0,0,0,0,0,1}},
+			{name="SidePocket",shape="Block",slot="ClothDark",color="55513f",glow=false,size={0.08,0.4,0.5},cf={0.49,-0.1,0,0,0,0,1}}
+		},markers={}},
+		{group="RightLowerLeg",bounds={1,1.2,1.01},parts={
+			{name="TornCargo",shape="Block",slot="ClothDark",color="55513f",glow=false,size={1,0.55,1},cf={0,0.325,0.005,0,0,0,1}},
+			{name="Shin",shape="Block",slot="Skin",color="56644f",glow=false,size={0.82,0.66,0.82},cf={0,-0.27,0.005,0,0,0,1}},
+			{name="ShinWound",shape="Block",slot="Flesh",color="7a3934",glow=false,size={0.4,0.6,0.03},cf={0,-0.25,-0.415,0,0,0,1}},
+			{name="ShinBone",shape="Cylinder",slot="Bone",color="b0a68c",glow=false,size={0.7,0.14,0.14},cf={0,-0.22,-0.435,0,0,0.707,0.707}}
+		},markers={}},
+		{group="RightFoot",bounds={1,0.35,1.2},parts={
+			{name="Boot",shape="Block",slot="Leather",color="3d3026",glow=false,size={0.95,0.28,1.15},cf={0,0.035,0,0,0,0,1}},
 			{name="Sole",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={1,0.08,1.2},cf={0,-0.135,0,0,0,0,1}}
 		},markers={}},
 	},

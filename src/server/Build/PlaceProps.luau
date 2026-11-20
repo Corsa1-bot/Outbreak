@@ -107,6 +107,15 @@ function Place.build()
 		end
 	end
 	dressing.Parent = props
+	-- lane B's neon panels were placeholders "until the props kit replaces them": hide the ones a fixture now covers
+	local lights = props:FindFirstChild("Lights")
+	for _, panel in lights and lights:GetChildren() or {} do
+		for _, row in PLACES do
+			if STRIP[row[1]] and Vector2.new(panel.Position.X - row[2], panel.Position.Z - row[4]).Magnitude < 2.5 then
+				panel.Transparency = 1
+			end
+		end
+	end
 	return ("placed %d props%s"):format(#dressing:GetChildren(), #missing > 0 and (", missing: " .. table.concat(missing, ",")) or "")
 end
 

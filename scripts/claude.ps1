@@ -13,11 +13,11 @@ $branch = "claude-$($Lane.ToLower())/$Task"
 
 git -C $repo fetch origin -q
 if (-not (Test-Path $tree)) {
-    git -C $repo worktree add $tree -b $branch origin/main
+    git -C $repo worktree add --no-track $tree -b $branch origin/main
 } else {
     # Reuse the lane's folder; start the new task from the latest main
     if (git -C $tree status --porcelain) { throw "Outbreak-$Lane has uncommitted changes. Finish or commit them first." }
-    git -C $tree switch -c $branch origin/main
+    git -C $tree switch --no-track -c $branch origin/main
 }
 
 if ($Lane -eq 'B') { $env:CLAUDE_CONFIG_DIR = Join-Path $HOME '.claude-b' }

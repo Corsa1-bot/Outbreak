@@ -142,6 +142,19 @@ part("PlayerSpawn", room, Vector3.new(4, 1, 4), CFrame.lookAt(Vector3.new(0, 3, 
 	Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false,
 })
 
+-- safety net: anything that spawns a character without our PLAY flow lands inside the room
+local safe = Instance.new("SpawnLocation")
+safe.Name = "SafeSpawn"
+safe.Anchored, safe.CanCollide, safe.CanQuery, safe.CanTouch = true, false, false, false
+safe.Size = Vector3.new(6, 0.2, 6)
+safe.CFrame = CFrame.new(0, 0.1, 12)
+safe.Transparency = 1
+safe.Neutral = true
+safe.Duration = 0
+safe.Parent = room
+for _, d in safe:GetChildren() do
+	d:Destroy()
+end
 room.Parent = map
 
 local zombies = workspace:FindFirstChild("Zombies") or Instance.new("Folder")

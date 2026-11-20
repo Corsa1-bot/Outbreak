@@ -1,5 +1,8 @@
 -- Server entry point: boots every service in order.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+Players.CharacterAutoLoads = false -- PLAY spawns you; set first so nobody auto-spawns on the roof
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local Services = script.Parent.Services

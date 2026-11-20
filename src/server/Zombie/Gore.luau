@@ -1,5 +1,6 @@
 -- Dismemberment: limbs soak up damage and come off where they're hit. Losing a leg makes a crawler.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Zombies = require(ReplicatedStorage.Shared.Config.Zombies)
@@ -202,21 +203,73 @@ function Gore.sever(zombie: Model, pieceName: string, dir: Vector3)
 	end
 end
 
--- Called for every hit. Returns true if this hit took the head off.
+-- Snap the hit joint away from the shot, then let it settle back.
+local resting = {}
+local function flinch(motor: Motor6D?, dir: Vector3, strength: number)
+	if not motor or not motor.Part0 then
+		return
+	end
+	local base = resting[motor] or motor.C0
+	resting[motor] = base
+	local away = motor.Part0.CFrame:VectorToObjectSpace(dir)
+	local kick = CFrame.Angles(-away.Z * strength, rng:NextNumber(-0.25, 0.25), away.X * strength)
+	motor.C0 = base * kick
+	local back = TweenService:Create(motor, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { C0 = base })
+	back.Completed:Once(function()
+		if resting[motor] == base then
+			resting[motor] = nil
+		end
+	end)
+	back:Play()
+end
+
+-- A dark wound patch where the bullet went in, so you can see a limb getting chewed up.
+local function wound(part: BasePart, pos: Vector3, dir: Vector3, progress: number)
+	if part:GetAttribute("Wounds") == 3 then
+		return
+	end
+	part:SetAttribute("Wounds", (part:GetAttribute("Wounds") or 0) + 1)
+	local s = 0.22 + 0.25 * math.min(progress, 1)
+	local w = Instance.new("Part")
+	w.Name = "Wound"
+	w.Size = Vector3.new(s * rng:NextNumber(0.8, 1.3), s, 0.06)
+	w.CFrame = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(0, 0, rng:NextNumber(0, math.pi))
+	w.Color = rng:NextNumber() < 0.5 and FLESH or Color3.fromRGB(58, 6, 6)
+	w.Material = Enum.Material.SmoothPlastic
+	w.Reflectance = 0.1
+	w.CanCollide, w.CanQuery, w.CanTouch, w.Massless = false, false, false, true
+	w.Parent = part
+	weldTo(w, part)
+end
+
+-- Called for every hit. Limbs have their own HP (Config LimbHealth); the head only comes off on a kill.
+-- Returns true if this hit took the head off.
 function Gore.hit(zombie: Model, part: BasePart, damage: number, killing: boolean, pos: Vector3, dir: Vector3): boolean
 	local pieceName = PIECE[part.Name]
-	Remotes.get("Gore"):FireAllClients({ zombie = zombie, part = part, pos = pos, normal = -dir, limb = pieceName, severed = false })
-	if not pieceName or not zombie:FindFirstChild(pieceName) then
+	local piece = pieceName and zombie:FindFirstChild(pieceName)
+	local progress = 0
+	if piece and pieceName ~= "Head" then
+		local limbHp = Zombies.LimbHealth * (Zombies.Types[zombie.Name] and Zombies.Types[zombie.Name].LimbMult or 1)
+		local key = "Dmg_" .. pieceName
+		local total = (zombie:GetAttribute(key) or 0) + damage
+		zombie:SetAttribute(key, total)
+		progress = total / limbHp
+	end
+	Remotes.get("Gore"):FireAllClients({
+		zombie = zombie, part = part, pos = pos, normal = -dir, limb = pieceName, severed = false, progress = progress,
+	})
+	if not piece then
+		flinch(jointOf(part), dir, 0.35)
 		return false
 	end
-	local key = "Dmg_" .. pieceName
-	local total = (zombie:GetAttribute(key) or 0) + damage
-	zombie:SetAttribute(key, total)
-	local cut = killing or total >= Zombies.SeverShare * zombie:GetAttribute("MaxHealth")
+	local cut = killing or progress >= 1
 	if cut then
 		Gore.sever(zombie, pieceName, dir)
+		return pieceName == "Head"
 	end
-	return cut and pieceName == "Head"
+	flinch(jointOf(piece), dir, pieceName == "Head" and 0.5 or 0.9)
+	wound(part, pos, dir, progress)
+	return false
 end
 
 -- Dead zombie goes limp and gets knocked back by the last hit.

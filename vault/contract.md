@@ -45,3 +45,6 @@
 - Viewmodel axes: weapon `Grip` attachment = where the right hand holds; gun barrel along the Grip's -Z, up +Y. `Muzzle` -Z points out of the barrel. Arms rest pose = two-handed pistol hold, `RightGrip` in the right hand. B re-rigs imported models itself (old joints removed), so any part layout works.
 - Client sets `Weapon`/`Mag`/`Reserve` locally as prediction; server stays the authority. Knife remote is fired on every swing (hit may be nil).
 
+- (round 2) Window model attrs: `Planks` (current), `MaxPlanks`. Repair prompt = `Window.Repair.ProximityPrompt`, `Style = Custom`, ActionText "Repair", HoldDuration = `Config.Windows.RepairTime` (0.35 s); after it triggers the server keeps repairing one plank per RepairTime until the hold ends (`InputHoldEnd`) or you walk away.
+- (round 2) Gore payload adds `progress` (0..1+, limb damage / limb HP) on non-sever hits so FX can scale blood with it. Limb HP = `Config.Zombies.LimbHealth` × type `LimbMult`; head only comes off on a kill.
+- (round 2) `ReplicatedStorage.Models.Zombies.Walker` is a Folder of variants (Walker1/2/3); Runner and Brute stay Models.

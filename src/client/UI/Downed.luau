@@ -39,7 +39,7 @@ local panel = new("Frame", {
 	Position = UDim2.fromScale(0.5, 0.9),
 	Size = UDim2.fromOffset(560, 132),
 	BackgroundColor3 = Theme.Ink,
-	BackgroundTransparency = 0.15,
+	BackgroundTransparency = 0.04,
 	BorderSizePixel = 0,
 	Parent = gui,
 }, { new("UIStroke", { Color = Theme.Text, Transparency = 0.9 }) })

@@ -149,14 +149,14 @@ local function build(prompt, inputType)
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
-	local action = text({ LayoutOrder = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 26), TextSize = 24, TextColor3 = Theme.Text, Parent = top })
-	local cost = text({ LayoutOrder = 2, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 26), TextSize = 24, TextColor3 = Theme.Khaki, Parent = top })
+	local action = text({ LayoutOrder = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 26), TextSize = 27, TextColor3 = Theme.Text, Parent = top })
+	local cost = text({ LayoutOrder = 2, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 26), TextSize = 27, TextColor3 = Theme.Khaki, Parent = top })
 	local info = text({
 		FontFace = Theme.Body,
 		AutomaticSize = Enum.AutomaticSize.X,
 		Position = UDim2.fromOffset(0, 27),
-		Size = UDim2.fromOffset(0, 16),
-		TextSize = 14,
+		Size = UDim2.fromOffset(0, 17),
+		TextSize = 17,
 		TextColor3 = Theme.Dim,
 		Parent = column,
 	})

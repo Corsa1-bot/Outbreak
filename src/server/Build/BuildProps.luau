@@ -1,6 +1,6 @@
--- Edit-time builder: ReplicatedStorage.Models.Props from the Map 1 props kit.
--- 1) node tools/design/kit_to_parts.mjs assets/design/MapProps/props-kit.js > tools/props/PropKit.luau
--- 2) In Studio (Edit) run this file with KIT = the PropKit table (see tools/props/README.md).
+-- Edit-time builder (lane B's, moved here so Rojo syncs it): ReplicatedStorage.Models.Props from the Map 1 props kit.
+-- 1) node tools/design/kit_to_parts.mjs assets/design/MapProps/props-kit.js > src/server/Build/PropKit.luau
+-- 2) In Studio (Edit): require(game.ServerScriptService.Server.Build.BuildProps)(require(<PropKit>).Assets)
 -- Props are static: every part anchored, welds not needed. Big pieces collide, clutter doesn't.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

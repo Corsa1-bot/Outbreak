@@ -119,14 +119,17 @@ function Build.build()
 	local map = workspace:FindFirstChild("Map") or Instance.new("Folder")
 	map.Name = "Map"
 	map.Parent = workspace
-	for _, old in { "StarterRoom", "Level1" } do
-		if map:FindFirstChild(old) then
-			map[old]:Destroy()
+	if map:FindFirstChild("StarterRoom") then
+		map.StarterRoom:Destroy()
+	end
+	-- rebuild our part of Level1 only; Props (lane B) stays
+	local level = map:FindFirstChild("Level1") or Instance.new("Model")
+	level.Name = "Level1"
+	for _, c in level:GetChildren() do
+		if c.Name ~= "Props" then
+			c:Destroy()
 		end
 	end
-
-	local level = Instance.new("Model")
-	level.Name = "Level1"
 	local folders = {}
 	for _, n in { "Structure", "Windows", "Spawns", "Buyables", "PlayerWalls" } do
 		folders[n] = Instance.new("Folder")

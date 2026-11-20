@@ -2,6 +2,7 @@
 -- Mag/Reserve are server attributes; the client predicts them locally so the HUD reacts at once.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
 
 local cfg = require(ReplicatedStorage.Shared.Config.Weapons).Pistol
 local Net = require(script.Parent.Parent.Net)
@@ -9,6 +10,8 @@ local Viewmodel = require(script.Parent.Viewmodel)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Impact = require(script.Parent.Parent.FX.Impact)
+local MotionBlur = require(script.Parent.Parent.FX.MotionBlur)
+local Aim = require(script.Parent.Aim)
 
 local player = Players.LocalPlayer
 
@@ -28,6 +31,11 @@ if player:GetAttribute("Mag") == nil then
 	player:SetAttribute("Reserve", cfg.Reserve)
 end
 
+-- Upgrade multipliers (server writes them): >1 = faster reload / fire rate, <1 = tighter spread / less recoil.
+local function mult(name)
+	return player:GetAttribute(name) or 1
+end
+
 local function ammo()
 	return player:GetAttribute("Mag") or 0, player:GetAttribute("Reserve") or 0
 end
@@ -38,7 +46,7 @@ function Gun.spread(dt)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local v = root and root.AssemblyLinearVelocity or Vector3.zero
 	local move = math.clamp(Vector3.new(v.X, 0, v.Z).Magnitude / 16, 0, 1.5) * cfg.MoveSpread
-	spread = math.min(cfg.Spread + move + bloom, cfg.MaxSpread)
+	spread = math.min(cfg.Spread + move + bloom, cfg.MaxSpread) * mult("SpreadMult") * (1 - 0.6 * Aim.amount())
 	return spread
 end
 
@@ -58,7 +66,7 @@ function Gun.reload()
 	token += 1
 	local mine = token
 	local empty = mag == 0
-	local time = empty and cfg.ReloadEmpty or cfg.Reload
+	local time = (empty and cfg.ReloadEmpty or cfg.Reload) / mult("ReloadMult")
 	Net.fire("Reload", "Pistol")
 	Viewmodel.reload(time, empty)
 	task.delay(time, function()
@@ -83,7 +91,7 @@ end
 
 function Gun.trigger()
 	local now = os.clock()
-	if reloading or now - lastShot < 1 / cfg.Rate then
+	if reloading or now - lastShot < 1 / (cfg.Rate * mult("FireRateMult")) then
 		return
 	end
 	lastShot = now
@@ -97,16 +105,23 @@ function Gun.trigger()
 	player:SetAttribute("Mag", mag)
 
 	local origin, dir = aim()
-	params.FilterDescendantsInstances = { player.Character, workspace.CurrentCamera, Fx.folder }
+	-- bullets pass barricade planks so zombies behind them / climbing through can be hit
+	local ignore = CollectionService:GetTagged("Barricade")
+	table.insert(ignore, player.Character)
+	table.insert(ignore, workspace.CurrentCamera)
+	table.insert(ignore, Fx.folder)
+	params.FilterDescendantsInstances = ignore
 	local result = workspace:Raycast(origin, dir * cfg.Range, params)
 	Net.fire("Fire", "Pistol", origin, dir, result and result.Instance, result and result.Position)
 
 	Viewmodel.fire(mag == 0)
-	FirstPerson.kick(cfg.Kick, (math.random() - 0.5) * cfg.Kick * 0.6, (math.random() - 0.5) * 0.6)
-	FirstPerson.climb(cfg.Climb)
+	local recoil = mult("RecoilMult") * (1 - 0.4 * Aim.amount())
+	FirstPerson.kick(cfg.Kick * recoil, (math.random() - 0.5) * cfg.Kick * 0.6 * recoil, (math.random() - 0.5) * 0.6)
+	FirstPerson.climb(cfg.Climb * recoil)
+	MotionBlur.pulse(1)
 	bloom += cfg.ShotSpread
 	if result then
-		Impact.hit(result)
+		Impact.hit(result, false, dir)
 	end
 	if mag == 0 then
 		task.delay(0.3, Gun.reload)

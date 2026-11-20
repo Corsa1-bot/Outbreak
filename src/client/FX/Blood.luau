@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Fx = require(script.Parent.Fx)
+local Sfx = require(script.Parent.Sfx)
 local Net = require(script.Parent.Parent.Net)
 
 local Blood = {}
@@ -33,6 +34,17 @@ local SPRAY = Fx.emitter({
 	Acceleration = Vector3.new(0, -30, 0),
 	Drag = 1,
 	Rate = 90,
+})
+
+local EXIT = Fx.emitter({
+	Color = ColorSequence.new(RED),
+	Size = NumberSequence.new(0.1, 0.45),
+	Transparency = NumberSequence.new(0.05, 1),
+	Lifetime = NumberRange.new(0.15, 0.35),
+	Speed = NumberRange.new(14, 26),
+	SpreadAngle = Vector2.new(18, 18),
+	Acceleration = Vector3.new(0, -40, 0),
+	Drag = 3,
 })
 
 local drops = {}
@@ -89,6 +101,7 @@ local function spray(part, pos, normal)
 end
 
 local function filter()
+	-- planks stay in: blood can land on barricades
 	local list = { Fx.folder, workspace.CurrentCamera, workspace:FindFirstChild("Zombies") }
 	for _, plr in Players:GetPlayers() do
 		table.insert(list, plr.Character)
@@ -121,6 +134,49 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 
+-- A bullet/knife landing on a zombie (local, instant): flesh sound, mist, exit spray along the
+-- shot, a splat on whatever is behind the zombie and a drip on the floor below.
+function Blood.hit(pos, normal, dir, scale)
+	scale = scale or 1
+	Sfx.play(math.random() < 0.5 and "FleshHit" or "FleshHit2", pos)
+	Blood.mist(pos, normal, 1.3 * scale)
+	params.FilterDescendantsInstances = filter()
+	if dir then
+		Fx.burst(EXIT, pos, dir, math.floor(8 * scale))
+		local behind = workspace:Raycast(pos + dir * 0.3, dir * 10, params)
+		if behind then
+			Blood.splat(behind.Position, behind.Normal, (0.5 + math.random() * 0.6) * scale, behind.Instance)
+		end
+	end
+	if math.random() < 0.6 then
+		local floor = workspace:Raycast(pos, Vector3.new(0, -8, 0), params)
+		if floor then
+			Blood.splat(floor.Position, floor.Normal, 0.25 + math.random() * 0.35, floor.Instance)
+		end
+	end
+	for _ = 1, 3 do
+		local v = (dir or normal) * (3 + math.random() * 4) + Vector3.new(math.random() - 0.5, math.random(), math.random() - 0.5) * 5
+		drop(pos, v)
+	end
+end
+
+-- Sever or headshot: heavier spray, a big pool below and a bone crack.
+function Blood.crunch(pos, normal)
+	Sfx.play("BoneCrack", pos)
+	Blood.mist(pos, normal, 2.5)
+	params.FilterDescendantsInstances = filter()
+	local floor = workspace:Raycast(pos, Vector3.new(0, -10, 0), params)
+	if floor then
+		Blood.splat(floor.Position, floor.Normal, 0.9 + math.random() * 0.6, floor.Instance)
+	end
+end
+
+Net.on("HitConfirm", function(info)
+	if type(info) == "table" and info.kind == "head" and typeof(info.pos) == "Vector3" then
+		Blood.crunch(info.pos, Vector3.yAxis)
+	end
+end)
+
 Net.on("Gore", function(info)
 	local pos = info.pos
 	if typeof(pos) ~= "Vector3" then
@@ -139,6 +195,7 @@ Net.on("Gore", function(info)
 		Fx.disc(pos, normal, 0.22 + math.random() * 0.15, Color3.fromRGB(70, 0, 0), 30, part)
 		if info.severed then
 			spray(part, pos, normal)
+			Blood.crunch(pos, normal)
 		end
 	end
 end)

@@ -96,12 +96,12 @@ function Knife.slash()
 		FirstPerson.kick(-1.4, 2.6 * side, -4 * side)
 		local cam = workspace.CurrentCamera.CFrame
 		params.FilterDescendantsInstances = { player.Character, workspace.CurrentCamera, Fx.folder }
-		local result = workspace:Spherecast(cam.Position, 0.9, cam.LookVector * cfg.Range, params)
+		local result = workspace:Spherecast(cam.Position, 0.9, cam.LookVector * cfg.Range * (player:GetAttribute("KnifeRangeMult") or 1), params)
 		local hit = result and result.Instance or (goal and goal.Parent and goal)
 		local pos = result and result.Position or (hit and hit.Position)
 		Net.fire("Knife", hit, pos)
 		if result then
-			Impact.hit(result, true)
+			Impact.hit(result, true, cam.LookVector)
 		end
 		if hit and Zombies.modelOf(hit) then
 			Sfx.play("KnifeHit")

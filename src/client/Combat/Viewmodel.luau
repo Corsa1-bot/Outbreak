@@ -9,6 +9,7 @@ local Models = require(script.Parent.Models)
 local Rig = require(script.Parent.Rig)
 local Poses = require(script.Parent.Poses)
 local GunFX = require(script.Parent.Parent.FX.GunFX)
+local Aim = require(script.Parent.Aim)
 
 local player = Players.LocalPlayer
 local rad = math.rad
@@ -28,11 +29,55 @@ local HOLD = {
 local ELBOW = CFrame.new(0.1, -0.35, 0.6)
 local LEFT_AWAY = CFrame.new(-0.3, -1.6, 0.7)
 local SLIDE_BACK = 0.09
+local SIGHT_DISTANCE = 0.42
+local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true }
 
 local Viewmodel = {}
 
 local arms = Rig.arms(Models.arms())
 local weapons = {}
+Viewmodel.arms = arms.model
+
+-- Knife hold: a simple closed fist (Arms.RightFist) replaces the detailed right hand.
+local fistParts, handParts = {}, {}
+local fist = arms.model:FindFirstChild("RightFist", true)
+if not fist then
+	fist = Instance.new("Part")
+	fist.Name = "RightFist"
+	fist.Size = Vector3.new(0.2, 0.24, 0.2)
+	fist.Color = Color3.fromRGB(43, 41, 38)
+	fist.Material = Enum.Material.Leather
+	fist.CanCollide, fist.CanQuery, fist.CanTouch, fist.CastShadow, fist.Massless = false, false, false, false, true
+	fist.CFrame = (arms.grip and arms.grip.WorldCFrame or arms.hand.CFrame) * CFrame.new(0.02, -0.02, 0)
+	fist.Parent = arms.model
+	local m = Instance.new("Motor6D")
+	m.Part0, m.Part1 = arms.hand, fist
+	m.C0 = arms.hand.CFrame:ToObjectSpace(fist.CFrame)
+	m.Parent = fist
+end
+for _, p in { fist, table.unpack(fist:GetDescendants()) } do
+	if p:IsA("BasePart") then
+		fistParts[p] = 0
+		p.Transparency = 1
+	end
+end
+local rightMain = arms.RightArm and arms.RightArm.Part1
+if rightMain then
+	for _, p in rightMain:GetDescendants() do
+		if p:IsA("BasePart") and DETAIL_HAND[p.Name] then
+			handParts[p] = p.Transparency
+		end
+	end
+end
+
+local function setFist(on)
+	for p, t in fistParts do
+		p.Transparency = on and t or 1
+	end
+	for p, t in handParts do
+		p.Transparency = on and 1 or t
+	end
+end
 
 local function addFlash(gun)
 	local anchor = gun.muzzle.Parent
@@ -82,6 +127,11 @@ for _, name in { "Pistol", "Knife" } do
 		addFlash(gun)
 		GunFX.setup(gun)
 	end
+	if gun.sight then
+		-- grip offset that puts the sight line on the camera axis, rear sight SIGHT_DISTANCE ahead
+		local line = CFrame.lookAt(gun.sight.rear, gun.sight.front)
+		gun.ads = CFrame.new(0, 0, -SIGHT_DISTANCE) * line:Inverse()
+	end
 	gun.model.Parent = nil
 	weapons[name] = gun
 end
@@ -99,6 +149,7 @@ local kickPos = Spring.new(Vector3.zero, 20, 0.55)
 local kickRot = Spring.new(Vector3.zero, 18, 0.5)
 local bob = Spring.new(0, 8, 1)
 local fall = Spring.new(0, 12, 0.45)
+local strafe = Spring.new(Vector3.zero, 8, 0.8)
 local bobT = 0
 local lastCam
 local wasGrounded = true
@@ -109,6 +160,7 @@ local function swap(name)
 	end
 	current = name
 	weapons[name].model.Parent = arms.model
+	setFist(name == "Knife")
 end
 
 local function play(pose, dur, arg, done, cues)
@@ -149,8 +201,9 @@ end
 function Viewmodel.fire(empty)
 	shotAt = os.clock()
 	slideLock = empty
-	kickPos:impulse(Vector3.new((math.random() - 0.5) * 0.3, 0.5, 3.2))
-	kickRot:impulse(Vector3.new(3.2, (math.random() - 0.5) * 1.4, (math.random() - 0.5) * 2))
+	local recoil = (player:GetAttribute("RecoilMult") or 1) * (1 - 0.45 * Aim.amount())
+	kickPos:impulse(Vector3.new((math.random() - 0.5) * 0.3, 0.5, 3.2) * recoil)
+	kickRot:impulse(Vector3.new(3.2, (math.random() - 0.5) * 1.4, (math.random() - 0.5) * 2) * recoil)
 	local gun = weapons[current]
 	GunFX.shot(gun)
 	if gun.star then
@@ -204,7 +257,10 @@ local function update(dt)
 		sway.target = Vector3.new(math.clamp(rx / dt * 0.012, -0.12, 0.12), math.clamp(ry / dt * 0.012, -0.12, 0.12), 0)
 	end
 	lastCam = cam
-	local s = sway:update(dt)
+	local gunNow = weapons[current]
+	local a = Aim.update(dt, gunNow.ads ~= nil and action == nil)
+	local steady = 1 - 0.75 * a
+	local s = sway:update(dt) * steady
 	local swayCF = CFrame.new(s.Y * 0.3, -s.X * 0.3, 0) * CFrame.Angles(-s.X, -s.Y, s.Y * 0.8)
 
 	local character = player.Character
@@ -219,12 +275,20 @@ local function update(dt)
 	wasGrounded = grounded
 	bob.target = grounded and math.min(speed / 16, 1.5) or 0
 	fall.target = grounded and 0 or math.clamp(vel.Y * 0.003, -0.08, 0.05)
-	local b = bob:update(dt)
-	local f = fall:update(dt)
+	local b = bob:update(dt) * (1 - 0.85 * a)
+	local f = fall:update(dt) * steady
 	bobT += dt * speed * 0.42
-	local move = CFrame.new(math.cos(bobT) * 0.035 * b, -math.abs(math.sin(bobT)) * 0.03 * b + f, 0.02 * b)
-		* CFrame.Angles(0, 0, math.cos(bobT) * 0.025 * b)
-	local breathe = CFrame.new(0, math.sin(now * 1.5) * 0.006, 0) * CFrame.Angles(math.sin(now * 0.8) * 0.005, 0, 0)
+	-- inertia: lean into strafes, drift back when running forward
+	local relVel = cam:VectorToObjectSpace(vel)
+	strafe.target = Vector3.new(
+		math.clamp(-relVel.X * 0.0025, -0.05, 0.05),
+		math.clamp(-relVel.Z * 0.0015, -0.03, 0.03),
+		math.clamp(-relVel.X * 0.005, -0.09, 0.09)
+	)
+	local lean = strafe:update(dt) * steady
+	local move = CFrame.new(math.cos(bobT) * 0.035 * b + lean.X, -math.abs(math.sin(bobT)) * 0.03 * b + f, 0.02 * b + lean.Y)
+		* CFrame.Angles(0, 0, math.cos(bobT) * 0.025 * b + lean.Z)
+	local breathe = CFrame.new(0, math.sin(now * 1.5) * 0.006 * steady, 0) * CFrame.Angles(math.sin(now * 0.8) * 0.005 * steady, 0, 0)
 
 	local kp, kr = kickPos:update(dt), kickRot:update(dt)
 	local kick = CFrame.new(kp) * CFrame.Angles(kr.X, kr.Y, kr.Z)
@@ -252,7 +316,8 @@ local function update(dt)
 		left = LEFT_AWAY * left
 	end
 
-	arms.root.CFrame = cam * move * breathe * swayCF * HIP[current] * kick * ELBOW * grip * ELBOW:Inverse() * arms.rootToGrip:Inverse()
+	local hold = gunNow.ads and HIP[current]:Lerp(gunNow.ads, a) or HIP[current]
+	arms.root.CFrame = cam * move * breathe * swayCF * hold * kick * ELBOW * grip * ELBOW:Inverse() * arms.rootToGrip:Inverse()
 	if arms.LeftArm then
 		local g = arms.rootToGrip
 		arms.LeftArm.C0 = g * left * g:Inverse() * arms.base.LeftArm

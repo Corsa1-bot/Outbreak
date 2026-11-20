@@ -37,8 +37,19 @@ new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = dot })
 
 local lastGap, lastKnife
 
-function Crosshair.set(spread, knife, visible)
-	holder.Visible = visible
+local lastFade
+
+-- fade: 0 = shown, 1 = gone (aiming down sights)
+function Crosshair.set(spread, knife, visible, fade)
+	holder.Visible = visible and fade < 0.98
+	fade = math.floor(fade * 20 + 0.5) / 20
+	if fade ~= lastFade then
+		lastFade = fade
+		for _, f in { dot, ticks[1].frame, ticks[2].frame, ticks[3].frame, ticks[4].frame } do
+			f.BackgroundTransparency = fade
+			f.UIStroke.Transparency = 0.6 + 0.4 * fade
+		end
+	end
 	dot.Visible = knife
 	local camera = workspace.CurrentCamera
 	local px = math.tan(math.rad(spread)) / math.tan(math.rad(camera.FieldOfView / 2)) * camera.ViewportSize.Y / 2

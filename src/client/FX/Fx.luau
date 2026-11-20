@@ -53,40 +53,65 @@ function Fx.burst(template, pos, normal, count)
 	return att
 end
 
-local function fadeOut(part, after)
+-- Discs are pooled: a recycled part goes back to `free`; `uses` stops a stale fade timer
+-- from recycling a part that has since been reused.
+local free, uses = {}, {}
+
+local function recycle(p)
+	local i = table.find(discs, p)
+	if i then
+		table.remove(discs, i)
+	end
+	for _, c in p:GetChildren() do
+		c:Destroy()
+	end
+	p.Parent = nil
+	table.insert(free, p)
+end
+
+local function fadeOut(p, after)
+	local use = uses[p]
 	task.delay(after, function()
-		if part.Parent then
-			local t = TweenService:Create(part, TweenInfo.new(2), { Transparency = 1 })
-			t:Play()
-			t.Completed:Wait()
+		if uses[p] ~= use or not p.Parent then
+			return
 		end
-		part:Destroy()
+		local t = TweenService:Create(p, TweenInfo.new(2), { Transparency = 1 })
+		t:Play()
+		t.Completed:Wait()
+		if uses[p] == use then
+			recycle(p)
+		end
 	end)
+end
+
+local function blank()
+	local p = Instance.new("Part")
+	p.Shape = Enum.PartType.Cylinder
+	p.Material = Enum.Material.SmoothPlastic
+	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+	p.Massless = true
+	return p
 end
 
 -- Flat disc lying on a surface (bullet hole, blood splat). Welds to `stick` if it moves.
 function Fx.disc(pos, normal, diameter, color, life, stick)
-	local p = Instance.new("Part")
-	p.Shape = Enum.PartType.Cylinder
+	if #discs >= MAX_DISCS then
+		recycle(discs[1])
+	end
+	local p = table.remove(free) or blank()
+	uses[p] = (uses[p] or 0) + 1
 	p.Size = Vector3.new(0.02, diameter, diameter)
 	p.CFrame = CFrame.fromMatrix(pos + normal * 0.012, normal, perpendicular(normal))
 	p.Color = color
-	p.Material = Enum.Material.SmoothPlastic
-	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
-	if stick and not stick.Anchored then
-		p.Massless = true
+	p.Transparency = 0
+	p.Anchored = not (stick and not stick.Anchored)
+	if not p.Anchored then
 		local weld = Instance.new("WeldConstraint")
 		weld.Part0, weld.Part1 = p, stick
 		weld.Parent = p
-	else
-		p.Anchored = true
 	end
 	p.Parent = folder
-
 	table.insert(discs, p)
-	if #discs > MAX_DISCS then
-		table.remove(discs, 1):Destroy()
-	end
 	fadeOut(p, life)
 	return p
 end

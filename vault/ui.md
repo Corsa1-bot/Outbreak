@@ -74,3 +74,11 @@
 - Idea: offer A/B/C display font picks in-game (Oswald now; try Bebas-like condensed, Teko) before art pass.
 - Idea: points '+N' pop-ups khaki, spends red; round number flashes red then fades to off-white.
 - 2026-11-20 B: Repair prompt (Custom style) = dark panel 260x64 under the crosshair: 44px key box (khaki stroke, E / pad glyph / TAP) that fills bottom-up over HoldDuration, REPAIR in Oswald Bold, PLANKS N/6 dim below, 3px khaki progress line along the bottom; panel flashes khaki per plank repaired. Touch: the key box itself is the hold button.
+- 2026-11-20 B (round 3): Round-end flow, all frames, Oswald, fade per element (no CanvasGroup):
+  - ROUND N SURVIVED: 54px off-white caps, centre-right (0.62, 0.42), 1.6 s hold.
+  - CHOOSE AN UPGRADE: 45% black dim; 68px title, khaki 54px countdown; 3 cards 400x580 Panel grey: rarity 18px dim top-left, name 38px, icon (image id, or flat weapon silhouette), description 24px with numbers in khaki. Hover/selected card fills khaki with ink text (accent numbers go dark brown). 1/2/3, click or pad A picks; the other cards dim.
+  - UPGRADE banner: Ink bar 820x120 at y 0.2, "UPGRADE" 20px khaki over the name 48px.
+  - Round intro: "N ZOMBIES" 22px dim over "ROUND N" 62px, centred at y 0.3.
+- 2026-11-20 B: "+20" world pop-ups = pooled BillboardGuis, Oswald 30px khaki with ink stroke, rise 1.6 studs and fade in 0.9 s; kill points use off-white.
+- 2026-11-20 B: Watch face = Ink square, dim rim, khaki 12 o'clock tick, HH:MM in Oswald (real local time).
+

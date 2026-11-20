@@ -59,3 +59,6 @@
 - Upgrades: `src/shared/Config/Upgrades.luau` (Lane A). Server applies effects and writes final multipliers to player attrs the client reads: `ReloadMult`, `FireRateMult`, `SpreadMult`, `RecoilMult`, `AimSpeedMult`, `MoveSpeedMult`, `KnifeRangeMult`, `Sight` (string, "" = iron sights). Server-only stats (damage, limb break, points…) stay server side. Player attr `Upgrades` = JSON `{id = tier}`.
 - Repair points popup: `RepairPoints` S→C `{pos: Vector3, points}` per plank repaired → client floats "+20" from that spot. Repair = 20 points per plank.
 - Arms model: `WatchFace` part on the left wrist (flat, face pointing out of the wrist along its +Y) — Lane B adds a SurfaceGui showing local time. `RightFist` = simple low-detail closed fist under Arms (Transparency 1 by default); Lane B shows it and hides the detailed right hand while the knife is equipped.
+- (round 3, Lane B) Client reads the upgrade multipliers as: `FireRateMult` x shots/s, `ReloadMult` divides reload time (1.08 = 8% faster), `SpreadMult`/`RecoilMult` x spread/recoil (lower = better), `AimSpeedMult` x ADS speed, `KnifeRangeMult` x knife reach. `Sight` zoom parsed from a number before "x" (e.g. "Marksman 4x"); "" = iron sights (1.25x). Lane A: write them with the same meaning.
+- (round 3, Lane B) Client sets local player attr `Choosing` while the upgrade cards are open (blocks firing).
+

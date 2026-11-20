@@ -105,6 +105,18 @@ function Rig.weapon(model, arms, hold)
 	joint.Parent = handle
 	gun.hold = joint
 
+	-- sight line (tops of rear and front sight) in grip space, for aiming down sights
+	local rear = model:FindFirstChild("RearSight", true)
+	if rear and rear:IsA("BasePart") then
+		local origin = grip and grip.WorldCFrame or handle.CFrame
+		local function top(p)
+			return origin:PointToObjectSpace(p.Position + p.CFrame.UpVector * p.Size.Y / 2)
+		end
+		local front = model:FindFirstChild("FrontSight", true)
+		local r = top(rear)
+		gun.sight = { rear = r, front = front and front:IsA("BasePart") and top(front) or r + Vector3.new(0, 0, -0.4) }
+	end
+
 	gun.muzzle = model:FindFirstChild("Muzzle", true)
 	gun.tip = model:FindFirstChild("Tip", true)
 	return gun

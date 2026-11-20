@@ -5,6 +5,7 @@ local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local gui = require(script.Parent.Hud)
 local Net = require(script.Parent.Parent.Net)
+local Sfx = require(script.Parent.Parent.FX.Sfx)
 
 local holder = new("Frame", {
 	Name = "Hitmarker",
@@ -35,6 +36,7 @@ local fades = {}
 Net.on("HitConfirm", function(info)
 	local kind = type(info) == "table" and info.kind or "hit"
 	local kill = kind ~= "hit"
+	Sfx.play("HitTick")
 	local size = kind == "head" and 1.35 or kill and 1.15 or 1
 	scale.Scale = size * 1.6
 	TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Scale = size }):Play()

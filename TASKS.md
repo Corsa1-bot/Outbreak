@@ -75,4 +75,9 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
   - **Hit feedback:** HitConfirm adds `normal`, `part`, `zombie`; up to 4 wound patches per hit body part, torso and head included.
   - **Models:** detailed pistol, wrist watch with `WatchFace`, hidden `RightFist`, gunmetal steel tint.
   - **Not tested:** the effect of every single upgrade in play (only the flow and attrs). Worth a bot pass that forces each one.
+- 2026-11-20 Lane B round 3 (PRs #25, #26 + watch fix; play-tested with TestLock B):
+  - **Pass in Studio:** ADS (sights dead on screen centre, FOV 80 -> 67.7, crosshair fades); hits on zombies (points, hitmarker, blood behind/below); round end SURVIVED -> 3 upgrade cards (khaki hover, click pick sent, AimSpeedMult 1.2 applied) -> UPGRADE banner -> round intro; knife shows RightFist and hides the detailed hand; watch shows real local time; repair "+20" pop-ups; no client errors.
+  - **Fixed from the test:** ADS never engaged on the detailed pistol (rear sight is RearSightLeft/Right; now averaged, slide-top fallback); WatchGlass (Glass material) rendered opaque over the time (hidden client-side) and the dial was a quarter turn off; card text bigger; round-end holds shorter so the intro isn't late.
+  - Barricade bullets: client ray ignores `Barricade` tags; not separately verified against a climbing zombie.
+  - Test note: Studio MCP `execute_luau` resets the client camera to Fixed, which makes the server reject shots (origin too far from the player). Restore CameraType Custom in Play tests.
 

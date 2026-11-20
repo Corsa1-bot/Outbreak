@@ -52,6 +52,13 @@ local function show(pos, points, color)
 	p.label.TextStrokeTransparency = 0.4
 	p.att.WorldPosition = pos + Vector3.new((math.random() - 0.5) * 0.6, 0.4, (math.random() - 0.5) * 0.6)
 	p.board.Enabled = true
+	p.use = (p.use or 0) + 1
+	local use = p.use
+	task.delay(LIFE + 0.05, function()
+		if p.use == use then
+			p.board.Enabled = false
+		end
+	end)
 	local info = TweenInfo.new(LIFE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(p.att, info, { WorldPosition = p.att.WorldPosition + Vector3.new(0, RISE, 0) }):Play()
 	TweenService:Create(p.label, TweenInfo.new(LIFE * 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, LIFE * 0.5), {

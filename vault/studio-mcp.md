@@ -10,3 +10,5 @@
 - With Rojo: scripts are edited as files in `src/`, never in Studio. MCP is for building map/UI instances, testing, captures.
 - Traps: AnimationConstraint rigs have no Motor6D; BodyColors only at runtime; AlwaysOnTop billboards can render nothing; Debris caps 1000 → `task.delay`; workspace:Raycast ignores CanQuery; AutomaticCanvasSize ignores UIPadding bottom (add spacer); AbsolutePosition is polluted by UIScale.
 - Studio may be on either monitor; save with Ctrl+S right after focusing.
+- execute_luau in Client resets CurrentCamera to Fixed after it returns: the camera stops following the character and server shot validation (origin near root) rejects every shot. In Play tests spawn a loop that keeps CameraType Custom + CameraSubject = Humanoid.
+- SurfaceGui behind a Glass-material part renders as hidden (Glass looks opaque at test quality); SurfaceGuis on parts under Camera do render.

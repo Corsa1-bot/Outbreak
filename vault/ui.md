@@ -1,0 +1,71 @@
+# UI (the Berg Breakers system, carried over)
+
+## Taste (user's words)
+- Frame-built only: Frames/ImageLabels with our own 9-slice kit art + UIGradient/UIStroke. No flat mockups ("souless... use the same resources, details as we have"); pitch changes as in-game before/after screenshots.
+- Rejected: "not complex, no gradients/patterns", "lines off", "icons too AI", stock icon packs ("still bad"), a font that "looks AI", buttons touching, text merging into frames, cramped/busy dock, everywhere-blue, too round, icicles/ornaments everywhere.
+- Liked: chunky ink outlines, halftone dots, diagonal sheen, honeycomb grids, diamond slots, a themed title sign, baked panel pattern, distinct dock tile colours.
+- Shapes: cut 45° corners ONLY on slots/cards/panel bg ("only the slots"); buttons/tabs/close/dock = square kit with small rounded corners. Never lay a UICorner over kit art.
+- Change only what was asked ("you changed shop too much"). Labels state the state (AUTO ON green / AUTO OFF navy). Shelved = hidden behind one flag. Fill the screen, no top gaps.
+- Panels: no subtitle, no corner badge, short header.
+
+## Files (rebuild with Outbreak names)
+- `ReplicatedStorage.UI.Theme`: colours, `Font`/`Body` (Montserrat), `Tex` ids, `Slice` rects, `Icon`, `Dock`, `Tier` tints, tweens Pop/Fade/Quick.
+- `ServerStorage._UIBuild` (edit-time): `Build` loads `Kit`, `Hud`, `Fit`, `Panels/<Name>` via `require(m:Clone())`; run `loadstring(Build.Source)()()`. Rebuild one panel: destroy it, `fresh(Panels.X)(Kit, Theme, menus, {})`, `fresh(Fit)(panel)`.
+- `Kit`: `panel(name, title, icon, height)`, `button`, `selected` (PickedRing image), `burst` (rotating rays in a CanvasGroup "BurstClip"), `new` (refuses UICorner on Theme.Tex art).
+- `Fit`: UIAspectRatioConstraint "Aspect" on fixed-shape objects; skips text labels, *Fill bars, AutomaticSize, `Flexible` attr.
+- Client `StarterPlayerScripts.UI`, one job each: `Layout` (only UIScale writer + device layouts), `Buttons` (hover 1.05, Chunky press face onto lip, switches via `On` attr), `Menus` (one panel, pop 0.7→1 Back, shut 0.1 s, `UIBlur` 18, close on respawn/B, sets Menus attr "Open"), `Hud` (counters roll via NumberValue), `Spin` (tagged rays/gradients), `Gamepad`, `PocketDock`, `ActionButton`, `Toast`, one `<Name>Panel` script per menu.
+- Data contract: HUD reads player attributes only (e.g. Coins, Wave, Ammo); scripts write Text/Visible/values, the builder owns layout.
+- Backups before redoing a panel: `ServerStorage._Backups.<Panel>_v1_<date>`.
+
+## Kit art recipe
+- Python kit script (`ui_kit3/4.py` in `Documents\BergBreakers\UI`) → PNG set: Btn<Colour>/Down 9-slice ×7, Close, Dock, Card<Tier> ×6, Slot/SlotOn/SlotGlow/SlotRing, Chip, Box, Pill, PillDark, Toggle+Knob, Hex, Drawer, FocusRing, HintBar.
+- Outline + lip baked in ONE 9-slice shape (the "lines off" fix). Greyscale tintable cards/rows.
+- Panel bg baked 1024 px: gradient + pattern lattice fading top/bottom + grain (PanelBG5 = plain, no header band).
+- Panel top art: `UI/tools/panel_top.py` (4x supersampled PIL, ink outline, cel shade; draw details on own layer).
+- Effects: sunbursts/halftones/stars → `UI/fx` via `tools/prep_fx.py` → `Theme.Fx`.
+- Claude Design for UI art: "export every element as 2x PNG into exports/ + slices.json" → 2x = 1920 design px (SliceScale 1).
+- Upload: `python -m http.server 8931` in the art folder + `upload_image` ~10 per call; keep ids in `assets/ids.md` and Theme.
+
+## Font
+- Bitmap font module (`BergFont` pattern): Back atlas (white outline + depth, tinted Ink) + Face atlas (bevel greyscale, tinted / `Gradient` attr). API `new(props)`, `set(label, text)`, `width(text, size)`, `hydrate`, `strip`, `wordPop`. Built by `UI/tools/font_atlas.py` (Bungee OFL, 78 px, caps-only, CELL_H 122, TRACK 0). Size = line height; caps ≈ 0.74×size.
+- After an atlas swap also swap Image ids on already-baked glyphs.
+- Outbreak needs its own display font pick (offer A/B/C options in-game).
+
+## Icons
+- Generate 3x3 sheets on flat #FF00FF → `UI/tools/cut_icons.py` (chroma key + 3 px ink rim + shadow) → 256 px.
+- Approved prompt template: "Cartoon game icon of a SUBJECT for a <theme> Roblox game. Chunky 3D cel-shaded style, thick dark navy (#0B1630) outline, glossy highlights, slight 3/4 view, bright saturated colours. Centred, isolated on a plain solid magenta #FF00FF background, no text, no ground shadow."
+- Dock icons can be the user's own PNGs (`Theme.Dock` preferred over `Theme.Icon`).
+
+## Layout + devices
+- Device from `UserInputService.PreferredInput` (Gamepad→Console, Touch→Phone/Tablet by viewport, else Desktop; IsTenFootInterface→Console). Change tweens 0.3 s Quad out. HUD attrs Device/Input/Pocket. Test: player attrs `UIDevice`, `UIInput`.
+- Scale = min(vp.X/1920, vp.Y/1080) × device mult (Desktop 1, Tablet 1.15, Phone 1.45, Console 1.15 + 5% safe area); menus ×1.15, capped ~1100x700; phone `fitMenus` sizes the open panel to its own height.
+- `Layouts` entries: `at(...)`, `{ Bar = "Left"/"Right", Far, X }` (top bar via TopbarInset), `{ Edge = "Right", X, Y|Top, Scale }`, `{ Hide = true }`. `Layout.spot()` = (abs px − GetGuiInset − hud.AbsolutePosition) / scale.
+- Phone: Pocket dock (arrow tab → drawer 2×4, closes on pick/tap outside/4 s idle, badges counted on the arrow, all-or-nothing). ActionButton up-left of jump (1.4× jump, mode = newest ProximityPrompt else main action). Hotbar chevron fan.
+- Console (`UI.Gamepad`): glyph chips via `GetImageForKeyCode` on a PadChip plate; own focus ring (Frame + 2 UIStrokes, lerped; SelectionImageObject = empty Frame); manual NextSelection on dock + AddSelectionParent; DockTip pill; hint bar hugging content (A Select / B Back / LB RB Tabs) parented into the open panel's ScreenGui; PadLegend bottom-right; LB/RB → `GoTab` attr; Y opens dock. Gamepad is the only writer of HUD.Bottom.Visible.
+- Phone audit: real pt = AbsoluteSize × 390 / vp.Y; tap targets ≥ ~38 pt.
+
+## Gotchas
+- UIGradient MULTIPLIES BackgroundColor3 → white base.
+- Authored UITextSizeConstraint clamps even with TextScaled=false.
+- CanvasGroup: 1024 texture cap (Roblox downscales >1024 images), small use only; doesn't clip in BillboardGui; ViewportFrame inside one shows nothing (clip with UICorner).
+- Rotated images ignore ClipsDescendants → BurstClip CanvasGroup; then find children with `FindFirstChild(name, true)`.
+- Don't name a child "Name"/"Selected" (property clash) — use "Picked".
+- New ScreenGuis: ZIndexBehavior Sibling. Full-screen overlays: ScreenInsets None. IgnoreGuiInset guis: AbsolutePosition offset by −58.
+- UIStroke < 300 on screen. Fresh uploads blank for seconds in first test.
+- BillboardGuis are pixel-sized: scale by ViewportSize.Y/1080 (min 0.3) or they cover phones.
+- Tool.Deactivated is lost when release lands on GUI: re-check input each loop.
+
+## Menus, HUD, blur safety
+- `CloseOtherMenus(except)` first in every open; closes idempotent, restore HUD synchronously; hide siblings from live children, never name lists. New menu → gate + panel map + gamepad blocker list.
+- One `UIBlur` on CurrentCamera; every close path sets 0. Watchdogs: blur >0.5 with no panel 1.5 s → fade; HUD element hidden 1.5 s with no blocker → force-show. Snap-close on proximity exit. Restore from current reality, never a stash.
+- Panel perf: Visible is cheap; fingerprint-cache refreshes, defer one frame; redraw only while open.
+
+## Tutorial + misc
+- Spotlight = 4 dim frames around a gap on the REAL clickable; advance on game state, save step immediately; off-screen target edge arrow; Beam chevron trail toward Attachment1. Guide character in a ViewportFrame (WorldModel, looks at you + blinks).
+- Count badges/notif chips: authored clone, script writes Text+Visible. Toast drops to bottom while a menu is open.
+- Loading: real Play screenshot blurred ~4.5 px, slow drift, kit pill bar, tip plate, MIN 3 / MAX 30 s.
+- Every runtime Sound joins SFX or Music SoundGroup.
+- Press GUI in Play tests: Studio MCP `user_mouse_input` by instance path (VirtualInputManager blocked).
+
+## Outbreak UI ideas log
+<!-- Append design ideas, refs, approved/rejected looks here, newest last. -->

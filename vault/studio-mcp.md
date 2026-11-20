@@ -1,0 +1,12 @@
+# Studio MCP + computer use
+
+- Check `get_studio_state` before editing; the user plays in Studio a lot. If it's in Play, ask before stopping.
+- Never `open_application` Studio (launches a 2nd instance); never click a window X. After focus trouble re-run `list_roblox_studios` (id changes).
+- Don't pass `camera_position` to screen_capture. If used, reset `CurrentCamera.CameraType` after; a timed-out capture can re-lock later. Prefer a Stage-attribute capture loop (hide GUIs, Scriptable cam, park ~5 s for emitters).
+- execute_luau: separate context; `require` = fresh module copy (never require save/loader modules in Play; use a Dev bridge); `_G` isolated; ~90 s timeout, split waits; it resets the camera on return. Load edited source with `loadstring(m.Source)()`.
+- Play viewport is 1x1: visual UI claims need the user's playtest or a background poll writing an attribute.
+- `user_mouse_input` clicks GUI by instance path; lands at Y+58 near the top. Prefer an attribute dispatcher.
+- `multi_edit` only in Edit. Source ≥200k chars throws.
+- With Rojo: scripts are edited as files in `src/`, never in Studio. MCP is for building map/UI instances, testing, captures.
+- Traps: AnimationConstraint rigs have no Motor6D; BodyColors only at runtime; AlwaysOnTop billboards can render nothing; Debris caps 1000 → `task.delay`; workspace:Raycast ignores CanQuery; AutomaticCanvasSize ignores UIPadding bottom (add spacer); AbsolutePosition is polluted by UIScale.
+- Studio may be on either monitor; save with Ctrl+S right after focusing.

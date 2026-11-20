@@ -1,0 +1,12 @@
+# Outbreak vault
+
+Read ONLY the file your task needs. Add lessons to the right file in one terse line; never paste history.
+
+- [rules.md](rules.md): the user's working + code rules. Read before your first task.
+- [game.md](game.md): concept, core loop, decisions log.
+- [ui.md](ui.md): UI kit, builder, font, icons, device layouts, gotchas, UI ideas log. Any UI work.
+- [models-vfx.md](models-vfx.md): Claude Design model pipeline, VFX bar + FX module, anims, sound, map/perf.
+- [systems.md](systems.md): data/session lock, security, store, economy, admin, badges.
+- [studio-mcp.md](studio-mcp.md): Studio MCP gotchas. Before driving Studio.
+- [resources.md](resources.md): tools, asset ids, file paths, fonts, Claude Design links.
+- [marketing.md](marketing.md): trailers, TikTok, thumbnails.

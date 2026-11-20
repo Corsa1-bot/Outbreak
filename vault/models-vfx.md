@@ -1,0 +1,40 @@
+# Models, VFX, animation, sound, map
+
+## Claude Design models (all 3D comes from here)
+- Brief the Claude Design project with our palette slot names as material names; ask it to build in an explicit order ("go ahead and build it now, in this order...") or it stops after copying its starter.
+- Export zip → `assets/design/<Pack>/src` → serve `python -I -m http.server <port> --bind 127.0.0.1` → `tools/design/export_kit.mjs` writes GLBs + Data.lua from empty Object3D markers (name/anchor attrs).
+- Import 3D (File > Import, multi-select GLBs). Modules as `.rbxmx` via Import Roblox Model (execute_luau can't fetch localhost).
+- ⚠️ IMPORT_TURN: Import 3D bakes a 180° Y turn → apply `CFrame.Angles(0, math.pi, 0)`; check on an asymmetric part.
+- GLB/vertex colours are sRGB (else dark). Blender kits come in at 2x → scale 0.5 once.
+- Keep raw imports in ServerStorage (e.g. `Imports.<Pack>`); an edit-time builder `ServerStorage._<Name>Build` places them; run `require(X:Clone())()`.
+- Decor CollisionFidelity Box; destroy empty `*_Node` holders; read part.Color back before comparing (8-bit).
+- Quality bar: AI reference image first, then the model must match it. "simple shapes" / "super low quality" = rejected. ONE consistent style.
+- A 2nd Claude account can run a Claude Design project in parallel.
+
+## VFX
+- Bar: LAYERS (body, detail, glow, wake of sparks/smoke/dust, light on surroundings), photographic flipbooks with size/rotation/colour variance, continuous emission, locked to moving parts, partial LightEmission for daylight. Check a zoomed crop before showing. Flat single sprites = "basic / AI looking".
+- `FX` module: `FX.sound(name, at?, vol?)` (≤3 starts / 0.1 s), `FX.burst(name, at, tint?, k?)`, `FX.steady(name, parent)`, `FX.loop(name)`. Emitter presets built edit-time by `_FXBuild` into ReplicatedStorage.FXAssets.
+- Claude Design VFX json → `tools/design/vfx_json_to_lua.py` → `_FXBuild` (FX.burst timelines). Nested attachments: emitters must sit on a Part/Attachment directly.
+- Flipbooks: framePixel = sheet ÷ grid (1024: Grid4x4 256, Grid8x8 128). Loop+fps; OneShot freezes last frame. Black-backed sheets ok in 3D at LightEmission 1, boxes in UI → alpha copies (`tools/design/make_fx_alpha.py`). Fix additive blowout with Brightness/Rate, not LightEmission.
+- Volume spawn needs emitter on a Part. Fast movers: VelocityInheritance 0.5-0.9. Kill with Rate 0 when a culler toggles Enabled.
+- Perf: EmitterCuller (distance-cull emitters + lights), throttle per-hit pops (e.g. ≤1 per 0.25 s), QualityTier per platform.
+- Library: VFX Studio plugin rbxm (path in resources.md) → `tools/fx/rbxm_dump.py`.
+
+## Animation
+- R15 clips built in code (`_AnimBuild`: key poses → 30 fps Linear KeyframeSequences, KSP fallback until uploaded). Motor6D C0 rotations identity.
+- Angles: x+ arm forward / waist back; y+ turn left; z+ right arm out.
+- Publish: stage in a rig (not all anchored) → Animation Editor > Load > Publish as group; verify with GetKeyframeSequenceAsync.
+- AnimationConstraint rigs: no Motor6D; Clone copies current Transforms; equal priorities blend.
+- Weapon swaps >3000°/s: PreSimulation per-Motor6D offset decaying at 14/s.
+
+## Sound
+- Licensed: Creator Store ProSoundEffects + Roblox (SFX), APMOfficial / DistrokidOfficial (music). Query the toolbox API with `tools/fx/sfx.py` / `music.py` (cheaper than MCP search).
+- PlaybackLoudness ignores Volume/SoundGroup: measure at group vol 0, normalise per id (raw peaks vary 46x).
+- Variant folders + `Wobble` attr = random pitch. Every Sound in SFX or Music SoundGroup. Empty `StarterPlayerScripts.RbxCharacterSounds` mutes default sounds.
+
+## Map, lighting, perf
+- Terrain: SURFACE_LIFT 2; Read/WriteVoxels (FillBlock can silently fill one block).
+- Lighting: tune per map; start from ClockTime 13.6, Brightness 2.5, Exposure −0.05, Bloom 0.3/24/2.0; user called heavy lighting "toned down" later — keep it restrained. Neon > 0.75 value → 60% RGB.
+- Invisible walls = Hull collision → PreciseConvexDecomposition. No CSG on big scenery.
+- Streaming: hubs/sky/distant bits `Persistent`.
+- Profile p95/p99/worst frame. Decor lights ~1 in 7, delete don't disable.

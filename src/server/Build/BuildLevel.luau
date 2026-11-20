@@ -7,7 +7,7 @@ local Kit = require(script.Parent.LevelKit)
 local MAT = {
 	Asphalt = Enum.Material.Asphalt, Concrete = Enum.Material.Concrete, PaintedBlock = Enum.Material.Plaster,
 	Tile = Enum.Material.CeramicTiles, Plaster = Enum.Material.Plaster, Metal = Enum.Material.Metal,
-	MetalDark = Enum.Material.CorrodedMetal, Corrugated = Enum.Material.CorrodedMetal, Wood = Enum.Material.WoodPlanks,
+	MetalDark = Enum.Material.Metal, Corrugated = Enum.Material.DiamondPlate, Wood = Enum.Material.WoodPlanks,
 	Glass = Enum.Material.Glass, Accent = Enum.Material.SmoothPlastic, Stripe = Enum.Material.SmoothPlastic,
 	Grass = Enum.Material.Grass, Dirt = Enum.Material.Ground, Foliage = Enum.Material.SmoothPlastic,
 	Rubber = Enum.Material.Rubber, Roof = Enum.Material.Slate, ChainLink = Enum.Material.DiamondPlate,

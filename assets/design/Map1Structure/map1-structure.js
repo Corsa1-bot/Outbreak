@@ -155,7 +155,7 @@ function Level1(THREE) {
   B(gar, 'Roof', 'Roof', -47, -19, 16, 17, -17, 21);
   B(gar, 'Beam1', 'MetalDark', -46, -20, 14.8, 15.6, -5.4, -4.6);
   B(gar, 'Beam2', 'MetalDark', -46, -20, 14.8, 15.6, 8.6, 9.4);
-  B(gar, 'FloorStripe', 'Accent', -36, -30, 0, 0.03, -10, 10);
+  for (const x of [-40, -32]) B(gar, 'BayLine', 'Stripe', x - 0.15, x + 0.15, 0, 0.03, 2, 18); // lift bay markings
   frame(gar, 'FrameW', false, -46, 2); frame(gar, 'FrameN', true, -33, -16);
 
   /* ---------------- Zone 4: Diner ---------------- */

@@ -55,10 +55,10 @@ end
 -- side 1 = forehand right-to-left, -1 = backhand, mirrored.
 local SLASH = {
 	{ u = 0, pos = Vector3.zero, rot = Vector3.zero },
-	{ u = 0.3, pos = Vector3.new(0.1, 0.08, 0.1), rot = Vector3.new(25, -35, -40), ease = "inout" },
-	{ u = 0.37, pos = Vector3.new(0, 0, -0.25), rot = Vector3.new(-5, 20, 10), ease = "in" },
-	{ u = 0.45, pos = Vector3.new(-0.15, -0.1, -0.1), rot = Vector3.new(-25, 55, 45), ease = "out" },
-	{ u = 0.6, pos = Vector3.new(-0.18, -0.14, -0.05), rot = Vector3.new(-30, 65, 50), ease = "out" },
+	{ u = 0.3, pos = Vector3.new(0.12, 0.04, -0.12), rot = Vector3.new(12, -30, -35), ease = "inout" },
+	{ u = 0.37, pos = Vector3.new(0, 0, -0.32), rot = Vector3.new(-5, 18, 10), ease = "in" },
+	{ u = 0.45, pos = Vector3.new(-0.1, -0.1, -0.38), rot = Vector3.new(-25, 50, 45), ease = "out" },
+	{ u = 0.6, pos = Vector3.new(-0.12, -0.14, -0.34), rot = Vector3.new(-30, 58, 50), ease = "out" },
 	{ u = 1, pos = Vector3.zero, rot = Vector3.zero, ease = "inout" },
 }
 

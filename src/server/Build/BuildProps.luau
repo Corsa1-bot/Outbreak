@@ -13,20 +13,21 @@ return function(KIT)
 		Rubber = Enum.Material.SmoothPlastic, Chrome = Enum.Material.Metal, Glass = Enum.Material.SmoothPlastic,
 		Cardboard = Enum.Material.Cardboard, Vinyl = Enum.Material.SmoothPlastic, Trash = Enum.Material.Plastic,
 	}
-	-- light per prop: class, colour, range, brightness, shadows (only 2 kinds cast shadows)
+	-- light per prop: class, colour, range, brightness, shadows (only 2 kinds cast shadows).
+	-- Brightness play-tested in Future lighting (lane B, 2026-11-20): ~2.5-3x the first guess.
 	local LIGHT = {
-		CeilingTube = { "PointLight", Color3.fromRGB(214, 255, 232), 16, 1.1, false },
-		DrinksFridge = { "PointLight", Color3.fromRGB(200, 240, 255), 8, 0.8, false },
-		WorkLamp = { "SpotLight", Color3.fromRGB(255, 220, 150), 22, 1.6, true },
-		CanopyLight = { "SpotLight", Color3.fromRGB(255, 168, 92), 26, 1.8, false },
-		StationSign = { "PointLight", Color3.fromRGB(255, 120, 90), 14, 0.8, false },
-		Jukebox = { "PointLight", Color3.fromRGB(255, 110, 190), 10, 0.9, false },
-		NeonOwlSign = { "PointLight", Color3.fromRGB(255, 80, 150), 20, 1.4, false },
-		DinerPendant = { "SpotLight", Color3.fromRGB(255, 196, 130), 16, 1.3, false },
-		MysteryBox = { "PointLight", Color3.fromRGB(255, 214, 150), 10, 0.9, false },
-		PerkMachine = { "PointLight", Color3.fromRGB(90, 190, 255), 12, 1.1, false },
-		PowerSwitch = { "PointLight", Color3.fromRGB(255, 60, 40), 6, 0.6, false },
-		StreetLight = { "SpotLight", Color3.fromRGB(255, 176, 100), 34, 2, true },
+		CeilingTube = { "PointLight", Color3.fromRGB(214, 255, 232), 16, 2.2, false },
+		DrinksFridge = { "PointLight", Color3.fromRGB(200, 240, 255), 8, 1.6, false },
+		WorkLamp = { "SpotLight", Color3.fromRGB(255, 220, 150), 22, 4, true },
+		CanopyLight = { "SpotLight", Color3.fromRGB(255, 168, 92), 26, 5, false },
+		StationSign = { "PointLight", Color3.fromRGB(255, 120, 90), 14, 2, false },
+		Jukebox = { "PointLight", Color3.fromRGB(255, 110, 190), 10, 2, false },
+		NeonOwlSign = { "PointLight", Color3.fromRGB(255, 80, 150), 20, 3, false },
+		DinerPendant = { "SpotLight", Color3.fromRGB(255, 196, 130), 16, 3.2, false },
+		MysteryBox = { "PointLight", Color3.fromRGB(255, 214, 150), 10, 2, false },
+		PerkMachine = { "PointLight", Color3.fromRGB(90, 190, 255), 12, 2.4, false },
+		PowerSwitch = { "PointLight", Color3.fromRGB(255, 60, 40), 6, 1, false },
+		StreetLight = { "SpotLight", Color3.fromRGB(255, 176, 100), 34, 5, true },
 	}
 	local HUM = { CeilingTube = "FluorescentHum", DrinksFridge = "FridgeHum", NeonOwlSign = "NeonBuzz", PerkMachine = "FridgeHum" }
 	local SOLID_MIN = 2.5 -- parts with a side >= this many studs collide

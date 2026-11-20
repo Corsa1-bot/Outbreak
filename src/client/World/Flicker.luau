@@ -30,6 +30,13 @@ local function track(inst)
 			table.insert(state.glows, p)
 		end
 	end
+	inst.DescendantAdded:Connect(function(d)
+		if d:IsA("Light") then
+			table.insert(state.lights, { light = d, base = d.Brightness })
+		elseif d:IsA("BasePart") and d.Material == Enum.Material.Neon then
+			table.insert(state.glows, d)
+		end
+	end)
 	state.pos = inst:IsA("BasePart") and inst.Position or (inst.Parent and inst.Parent:IsA("BasePart") and inst.Parent.Position)
 		or (inst:IsA("Model") and inst:GetPivot().Position)
 	fixtures[inst] = state

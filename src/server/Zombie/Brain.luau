@@ -82,7 +82,7 @@ end
 function Brain.run(zombie: Model, w, stats, anim)
 	local hum = zombie:FindFirstChildOfClass("Humanoid")
 	local root = zombie:FindFirstChild("HumanoidRootPart")
-	local state = "Approach"
+	local state = w and "Approach" or "Chase" -- ground spawns come straight for you
 	local lastSwing, lastPath = 0, 0
 	local path = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = false })
 	local waypoints, index = nil, 0

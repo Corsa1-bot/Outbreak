@@ -14,8 +14,16 @@ end
 Physics.set = set
 
 function Physics.start()
-	for _, g in { "Players", "Zombies", "Gibs", "Climbing" } do
+	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall" } do
 		PhysicsService:RegisterCollisionGroup(g)
+	end
+	-- invisible map-edge walls only stop players
+	for _, g in { "Default", "Zombies", "Gibs", "Climbing", "PlayerWall" } do
+		PhysicsService:CollisionGroupSetCollidable("PlayerWall", g, false)
+	end
+	local walls = workspace.Map.Level1:FindFirstChild("PlayerWalls")
+	if walls then
+		set(walls, "PlayerWall")
 	end
 	PhysicsService:CollisionGroupSetCollidable("Players", "Players", false)
 	PhysicsService:CollisionGroupSetCollidable("Zombies", "Zombies", false)

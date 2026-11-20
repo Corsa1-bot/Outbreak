@@ -10,6 +10,7 @@ local Brain = require(ZombieFolder.Brain)
 local Gore = require(ZombieFolder.Gore)
 local Windows = require(script.Parent.Windows)
 local Physics = require(script.Parent.Physics)
+local Unlocks = require(script.Parent.Unlocks)
 
 local rng = Random.new()
 
@@ -50,9 +51,15 @@ local function onDeath(zombie: Model)
 end
 
 local function spawnOne(round: number)
-	local spawns = workspace.Map.StarterRoom.ZombieSpawns:GetChildren()
+	-- only zones the players have opened (window zombies + the forecourt road/tree-line edges)
+	local spawns = {}
+	for _, s in workspace.Map.Level1.Spawns:GetChildren() do
+		if Unlocks.isOpen(s:GetAttribute("Zone")) then
+			table.insert(spawns, s)
+		end
+	end
 	local point = spawns[rng:NextInteger(1, #spawns)]
-	local w = Windows.get(point:GetAttribute("Window"))
+	local w = point:GetAttribute("Window") and Windows.get(point:GetAttribute("Window"))
 	local kind = pickType(round)
 	local t = Config.Types[kind]
 
@@ -68,7 +75,8 @@ local function spawnOne(round: number)
 
 	local height = hum.HipHeight + root.Size.Y / 2
 	local at = point.Position + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3))
-	zombie:PivotTo(CFrame.lookAt(at, w.outside.Position) - Vector3.new(0, at.Y - height, 0))
+	local facing = w and w.outside.Position or workspace.Map.Level1.PlayerSpawn.Position
+	zombie:PivotTo(CFrame.lookAt(at, Vector3.new(facing.X, at.Y, facing.Z)) - Vector3.new(0, at.Y - height, 0))
 	Physics.set(zombie, "Zombies")
 	zombie.Parent = folder
 	root:SetNetworkOwner(nil)

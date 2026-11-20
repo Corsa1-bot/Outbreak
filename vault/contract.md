@@ -1,0 +1,37 @@
+# Lane contract (both lanes code against this; change it only with a TASKS.md note)
+
+## Ownership
+- Lane A (server + world + models): `src/server/**`, `src/shared/Config/{Zombies,Rounds,Points,Levels}.luau`, `src/shared/Remotes.luau`. Studio: Workspace.Map, Workspace.Zombies, ServerStorage, ReplicatedStorage.Models (all Claude Design / Blender imports: Zombies, Weapons, Arms).
+- Lane B (client): `src/client/**`, `src/shared/Config/Weapons.luau`, `src/shared/Modules/Spring.luau` etc. Studio: nothing in Workspace; UI is built in code (frames) from `src/client/UI`.
+- Lane A builds ALL 3D (it has the browser for Claude Design + computer use for Import 3D). Lane B uses placeholder parts until `ReplicatedStorage.Models` has the real thing, then swaps by name.
+
+## Game flow
+- Join → menu (B). PLAY → `Remotes.Play:FireServer()` → A spawns the character in the room, sets `GameState`, starts rounds when the first player plays.
+- Character: first person (B locks camera). Server gives no Tools; weapons are attributes + viewmodel.
+
+## Remotes (`ReplicatedStorage.Remotes`, created by A in `src/shared/Remotes.luau`: `Remotes.get(name)`)
+| Name | Dir | Args |
+|---|---|---|
+| Play | C→S | — |
+| Fire | C→S | weaponId, origin: Vector3, dir: Vector3, hit: Instance?, hitPos: Vector3? (one call per bullet) |
+| Knife | C→S | hit: Instance?, hitPos: Vector3? |
+| Reload | C→S | weaponId |
+| Equip | C→S | slot (1 pistol, 2 empty, 3 knife) |
+| HitConfirm | S→C | {kind = "hit"/"kill"/"head"/"knife", points, pos} |
+| Gore | S→All | {zombie: Model, part: BasePart, pos, normal, limb: string?, severed: bool} |
+| PlayerHurt | S→C | {damage, from: Vector3} |
+
+## Attributes (server writes, client reads)
+- Workspace: `GameState` ("Lobby"/"Playing"/"GameOver"), `Round`, `ZombiesLeft`.
+- Player: `Points` (in-match), `Money` (saved), `Level`, `Kills`, `KillsGoal` (top-right bar = Kills/KillsGoal for this Level), `Weapon` ("Pistol"/"Knife"), `Mag`, `Reserve`, `Reloading` (bool).
+- Zombie Model (in Workspace.Zombies): `Type`, `MaxHealth`; Humanoid health; R15 part names; attr `Crawler` when legs gone.
+
+## Models contract (ReplicatedStorage.Models, built by A)
+- `Zombies/<Walker|Runner|Brute>`: R15 part names + Motor6Ds (so default R15 anims + limb detach work), HumanoidRootPart.
+- `Weapons/<Pistol|Knife>`: Model with PrimaryPart `Handle`, attachments `Grip`, `Muzzle` (pistol), `Mag` part (pistol), `Slide` part (pistol), `Tip` (knife).
+- `Arms`: Model with `LeftArm`, `RightArm` (upper+lower+hand meshes or one mesh each), `Root` part, attachments `RightGrip`, `LeftGrip`.
+- Viewmodel animation is procedural in code (springs + CFrame keyframes) by B: idle sway, walk bob, fire kick, slide back, reload (mag out/in), knife slash. No uploaded anims needed for first person.
+- Zombie anims (walk, run, crawl, attack, window-climb) by A: built with the `_AnimBuild` approach or procedural Motor6D in a server/client anim module.
+
+## Numbers (BO1/BO2 style, tunable in Config)
+- See `vault/game.md` Numbers.

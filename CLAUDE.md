@@ -21,4 +21,6 @@
 - Each lane works in its own worktree + branch, never on `main`. Before a task: `git fetch origin && git merge origin/main`.
 - Lanes in `TASKS.md`: A = server/data/rules (`src/server`), B = client/UI/effects (`src/client`). Claim shared files in TASKS.md before editing.
 - Done → `gh pr create --fill`, squash merge. Stop hook `scripts/autopush.ps1` auto-pushes your branch each turn.
-- Rojo: lane A port 34872, lane B `rojo serve --port 34873`. Studio connects to one at a time.
+- Rojo: Studio is connected to the MAIN checkout (`C:\Users\yaq\RobloxProjects\Outbreak`, port 34872). Your code reaches Studio only after it's merged to main.
+- Ship in small slices: finish a working piece → `git merge origin/main` → `gh pr create --fill` → `gh pr merge --squash --delete-branch` → `git -C C:\Users\yaq\RobloxProjects\Outbreak pull --ff-only` (never edit that checkout) → test in Studio → next slice on a fresh branch from origin/main.
+- Only one lane plays/tests in Studio at a time: set Workspace attr `TestLock` = "A"/"B" before Play, clear it after; if the other lane holds it, wait and retry.

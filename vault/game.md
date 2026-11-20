@@ -1,10 +1,52 @@
 # Outbreak: game design
 
-## Concept (chosen 2026-11-20)
-- Co-op round-based zombie wave survival, 1-4 players (own take on the genre; Mortuus/CoD-Zombies-style formula, original map, names, art).
-- Why: Roblox zombie wave games are old and small (Project Lazarus ~1-3K CCU, Zombie Attack ~700); co-op PvE shooters are rare on Roblox (most shooters are PvP). Mortuus full release 11 Jan 2027 will push the genre on streams.
-- Must win on mobile: third-person + aim assist, short rounds (~10 min), clip moments (boss waves, last-second revives).
-- Loop ideas: waves, buyable doors/barricades, mystery box, perk machines, weapon upgrade altar, roguelike upgrade pick between waves.
+## Concept (2026-11-20)
+- Co-op round-based zombie survival, 1-4 players, FIRST PERSON. Own take on the CoD Zombies (BO1/BO2) formula, the genre Mortuus (Steam 3680170) also uses. Original name, map, art, UI; never copy Mortuus/CoD names or art.
+- Look: super simplistic. Minimal flat UI (dark translucent, off-white/khaki text, one red accent), condensed caps font, dark moody lighting.
+- Why: Roblox zombie wave games are old/small; co-op PvE shooters rare on Roblox.
+
+## Genre pillars (to build over time)
+- Rounds get harder: more zombies, more health, faster.
+- Points from hits/kills/repairs buy doors, debris, wall guns, mystery box, perks, weapon upgrade altar.
+- Windows with planks: zombies tear planks off and climb in; players hold to repair for points.
+- Gore: limbs come off where you hit; leg loss = crawler.
+- Later: procedural/modular rooms, power switch, elements, post-round upgrade pick, run modifiers, special enemies, bosses, easter eggs, perks, skill tree, gun skins, map variants, level progression.
+
+## Phase 1 scope (now)
+- Menu: title OUTBREAK; PLAY, CUSTOMIZE, SETTINGS, SHOP, QUIT (only PLAY works). Top right: Level + thin bar "Kills/KillsGoal", Money under it, big blank bundle box under that. Background blank.
+- Spawn in a plain starter room (Blender, low detail) with windows + planks.
+- Loadout: pistol (slot 1) + knife (slot 3). First-person arms, procedural anims: idle sway, walk bob, fire kick, reload, knife slash.
+- Dynamic crosshair (spreads on fire/move, recovers). Recoil + camera kick.
+- HUD: top-left round number + "N ZOMBIES LEFT"; bottom-left points + red health bar ("830 POINTS ... 100/100"); bottom-right weapon card (icon, MAG / RESERVE, LOW warning, slots 1 [pistol] 2 3 [knife]).
+- Zombies: 3 types, walk/run/attack/climb anims, spawn at windows, tear planks.
+- Screen blood when hurt; blood splatter on zombies; limb dismemberment by hit location (high priority, make it look great).
+
+## Zombie types
+| Type | Phase | Role | Speed | Health × | Damage |
+|---|---|---|---|---|---|
+| Walker | 1 (starter) | Shambling base zombie | walk → jog → sprint as rounds rise | 1.0 | 50 |
+| Runner | 1 (starter) | Lean, fast, fragile, from round 4 | sprint | 0.6 | 35 |
+| Brute | 1 (starter) | Big, slow, tanky, knocks planks fast, from round 6 | walk | 3.0 | 80 |
+| Crawler | state | Any zombie that lost both legs/one leg; drags itself | slow | — | 30 |
+| Bloater | later | Explodes on death, gas cloud | walk | 1.5 | burst |
+| Screamer | later | Scream speeds nearby zombies | jog | 0.8 | 30 |
+| Spitter | later | Ranged acid glob | walk | 1.0 | 25 + DoT |
+| Hounds | later | Special round every ~5-7 rounds, fast pack | sprint | 0.5 | 30 |
+| Boss | later | Every 10 rounds, arena fight | — | huge | — |
+
+## Numbers (BO-style starting values, all in Config)
+- Health: 150 at R1, +100 per round to R9 (950), then ×1.1 per round.
+- Count per round, solo: 6, 8, 13, 18, 24, 27, 28, 28, 29; R10+ = 24 + floor(0.09·r²) solo, 24 + floor((n−1)·0.18·r²) for n players. Max alive 24. Spawn delay 2 s → down to 0.5 s.
+- Speed: walkers walk R1-3, mix jog R4+, sprint R8+.
+- Points: 10 per hit, kill 60, headshot kill 100, knife kill 130, plank repaired 10 (cap per round 500).
+- Hit multipliers: head 4×, neck 2×, torso 1×, limbs 0.75×.
+- Pistol: 8 mag / 80 reserve, 30 dmg, semi-auto max 6 shots/s, reload 1.6 s (empty 2.0 s).
+- UI refs: `assets/refs/menu_ref.png`, `hud_ammo_ref.png`, `hud_points_ref.png` (layout/feel reference only).
+- Knife: 150 dmg, lunge 1.5 studs within 6 studs, 0.6 s cooldown.
+- Player 100 HP, 2-hit-safe at full (50 dmg), regen after 4 s no damage.
+- Windows: 6 planks, zombie tears 1 plank per 1.2 s, repair hold 0.75 s per plank.
+- Gore: limb takes a share of hit damage; when a limb's damage ≥ 40% of zombie max health OR the killing blow lands on it → sever (detach Motor6D, physics fall, blood spray, stump decal). Both legs/one lower leg gone → Crawler. Head severed = kill.
+- Level: KillsGoal = 25 × Level (tunable). Money: earned at match end = points / 10 (placeholder).
 
 ## Decisions log
-<!-- date — decision — why. Newest last. -->
+- 2026-11-20 — First person, BO1/BO2 rules as base, Mortuus-style minimal UI direction.

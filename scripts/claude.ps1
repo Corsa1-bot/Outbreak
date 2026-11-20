@@ -4,7 +4,8 @@
 # Lane B uses its own login folder (~\.claude-b), so the two accounts never clash.
 param(
     [Parameter(Mandatory)][ValidateSet('A', 'B')][string]$Lane,
-    [Parameter(Mandatory)][string]$Task
+    [Parameter(Mandatory)][string]$Task,
+    [switch]$Auto
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
@@ -24,4 +25,4 @@ if ($Lane -eq 'B') { $env:CLAUDE_CONFIG_DIR = Join-Path $HOME '.claude-b' }
 $port = if ($Lane -eq 'A') { 34872 } else { 34873 }
 Write-Host "Lane $Lane on $branch in $tree  (rojo serve --port $port)" -ForegroundColor Cyan
 Set-Location $tree
-claude
+if ($Auto) { claude --permission-mode bypassPermissions } else { claude }

@@ -3,7 +3,8 @@
 Read ONLY the file your task needs. Add lessons to the right file in one terse line; never paste history.
 
 - [rules.md](rules.md): the user's working + code rules. Read before your first task.
-- [game.md](game.md): concept, core loop, decisions log.
+- [game.md](game.md): concept, zombie types, numbers, phase scope, decisions log.
+- [contract.md](contract.md): lane ownership, remotes, attributes, model shapes. Read before coding.
 - [ui.md](ui.md): UI kit, builder, font, icons, device layouts, gotchas, UI ideas log. Any UI work.
 - [models-vfx.md](models-vfx.md): Claude Design model pipeline, VFX bar + FX module, anims, sound, map/perf.
 - [systems.md](systems.md): data/session lock, security, store, economy, admin, badges.

@@ -12,6 +12,7 @@ local Windows = require(script.Parent.Windows)
 local Zombies = require(script.Parent.Zombies)
 local Combat = require(script.Parent.Combat)
 local Upgrades = require(script.Parent.Upgrades)
+local Unlocks = require(script.Parent.Unlocks)
 
 local GAME_OVER_TIME = 8
 local rng = Random.new()
@@ -26,7 +27,7 @@ end
 local function spawnPlayer(player)
 	player:LoadCharacter()
 	local char = player.Character
-	local spawn = workspace.Map.StarterRoom.PlayerSpawn.CFrame
+	local spawn = workspace.Map.Level1.PlayerSpawn.CFrame
 	char:PivotTo(spawn * CFrame.new(rng:NextNumber(-5, 5), 0, rng:NextNumber(-2, 2)))
 	local regen = char:FindFirstChild("Health")
 	if regen then
@@ -76,6 +77,7 @@ end
 local function runGame()
 	running = true
 	Windows.reset()
+	Unlocks.reset()
 	setState("Playing")
 	workspace:SetAttribute("Round", 0)
 	task.wait(Rounds.FirstDelay)

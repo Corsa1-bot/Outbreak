@@ -110,7 +110,7 @@ function Windows.newRound()
 end
 
 function Windows.start()
-	for _, model in workspace.Map.StarterRoom.Windows:GetChildren() do
+	for _, model in workspace.Map.Level1.Windows:GetChildren() do
 		local planks = {}
 		for i = 1, MAX do
 			planks[i] = model.Planks["Plank" .. i]

@@ -36,15 +36,12 @@ local function stamp(player, key: string, gap: number): boolean
 	return true
 end
 
--- Solid level geometry only (planks and window blockers let bullets through).
+-- Solid level geometry only (planks and window blockers let bullets through; opened doors stop counting).
 local function mapParams()
-	local solid = {}
-	for _, zone in workspace.Map:GetChildren() do
-		table.insert(solid, zone:FindFirstChild("Shell"))
-	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = solid
+	params.FilterDescendantsInstances = { workspace.Map.Level1.Structure }
+	params.RespectCanCollide = true
 	return params
 end
 

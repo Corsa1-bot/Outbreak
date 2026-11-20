@@ -49,7 +49,8 @@ for (const [asset, build] of Object.entries(KIT)) {
       else if (o !== child && o.children.length === 0) markers.push(o);
     });
     if (!child.isMesh && meshes.length === 0) {
-      out.push(`\t\t{group="${child.name}",marker=${v(child.getWorldPosition(new THREE.Vector3()).toArray())}},`);
+      const q = child.getWorldQuaternion(new THREE.Quaternion());
+      out.push(`\t\t{group="${child.name}",marker=${v(child.getWorldPosition(new THREE.Vector3()).toArray())},rot=${v([q.x, q.y, q.z, q.w])}},`);
       continue;
     }
     let rel = new THREE.Matrix4(), size = null;

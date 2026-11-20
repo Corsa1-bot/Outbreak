@@ -50,6 +50,10 @@ return function(KIT)
 		p.Size = size
 		p.CFrame = CFrame.new(c[1], c[2], c[3], c[4], c[5], c[6], c[7])
 		p.Color = Color3.fromHex(e.color)
+		if e.glow then
+			-- Neon blows out to white above ~60% colour (vault/models-vfx.md)
+			p.Color = p.Color:Lerp(Color3.new(0, 0, 0), 0.4)
+		end
 		p.Material = e.glow and Enum.Material.Neon or MAT[e.slot] or Enum.Material.SmoothPlastic
 		if e.slot == "Glass" then
 			p.Transparency = 0.5

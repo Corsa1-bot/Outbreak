@@ -38,3 +38,5 @@
 - Invisible walls = Hull collision → PreciseConvexDecomposition. No CSG on big scenery.
 - Streaming: hubs/sky/distant bits `Persistent`.
 - Profile p95/p99/worst frame. Decor lights ~1 in 7, delete don't disable.
+- No Import 3D/upload needed for primitive kits: brief Claude Design for Box/Cylinder/Sphere only with palette-slot material names, pull the file through the project's GetFile API (JSON), then `tools/design/kit_to_parts.mjs` → `src/server/Build/ModelKit.luau` → run `Build/BuildModels` in Studio (Edit).
+- Zombie models = R15 Motor6D rig with invisible body parts (hitboxes) + kit parts welded on, fitted per body part, so default R15 anims and gore still work.

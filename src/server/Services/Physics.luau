@@ -19,6 +19,8 @@ function Physics.start()
 	end
 	PhysicsService:CollisionGroupSetCollidable("Players", "Players", false)
 	PhysicsService:CollisionGroupSetCollidable("Zombies", "Zombies", false)
+	-- zombies stop at arm's reach on their own; touching players let them climb onto heads
+	PhysicsService:CollisionGroupSetCollidable("Zombies", "Players", false)
 	PhysicsService:CollisionGroupSetCollidable("Gibs", "Players", false)
 	PhysicsService:CollisionGroupSetCollidable("Gibs", "Zombies", false)
 	PhysicsService:CollisionGroupSetCollidable("Gibs", "Gibs", false)

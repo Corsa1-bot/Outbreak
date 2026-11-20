@@ -119,4 +119,5 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - [ ] Downed screen (see contract): low POV, crawl, pistol only, timer panel, revive prompt UI; straight to home on GameOver
 - [ ] Watch: plain analog dial, nicer (model goes square, Lane A)
 - [ ] Check why the arms look less detailed in the viewmodel (model parts hidden/flattened?)
+- 2026-11-20 Lane A round 4: **new Knife + Arms models are on main** (Claude Design): clip-point knife (same Grip/Tip/Handle/Blade), square watch with a flat square `WatchFace` (0.10, +Y out of the wrist; draw the dial on its Top face), detailed gloves/sleeves, `RightFist` = simple block (still Transparency 1). Lane B: hook up as before.
 

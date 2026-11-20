@@ -83,24 +83,36 @@ function Pistol(THREE) {
 }
 
 /* ---------------- 2. KNIFE ---------------- */
-// Handle centred on origin (z +0.15..-0.15), blade -0.17..-0.675, edge down.
+// Clip-point combat knife. Handle centred on origin (z +0.18..-0.17), blade to tip z=-0.675, edge down.
+// Coated blade (SteelDark) with a bright honed edge bevel (Steel), darker spine/fuller (Polymer).
 function Knife(THREE) {
-  const { B, C, G, X } = tools(THREE);
+  const { B, C, S, G, X } = tools(THREE);
   const root = G(null, 'Knife');
   const h = G(root, 'Handle');
-  C(h, 'HandleCore', 'Leather', 0.045, 0.3, 0, 0, 0, PI / 2);
-  [-0.08, 0, 0.08].forEach((z, i) => C(h, 'Wrap' + (i + 1), 'ClothDark', 0.05, 0.028, 0, 0, z, PI / 2));
-  C(h, 'Pommel', 'Steel', 0.05, 0.03, 0, 0, 0.162, PI / 2);
-  B(h, 'Guard', 'Steel', 0.05, 0.16, 0.03, 0, -0.01, -0.162);
-  const b = G(root, 'Blade');
-  B(b, 'BladeBody', 'Steel', 0.022, 0.1, 0.4, 0, -0.005, -0.37);
-  B(b, 'BladeBelly', 'Steel', 0.021, 0.06, 0.14, 0, -0.02, -0.6, 0.45);
-  B(b, 'BladeClip', 'Steel', 0.021, 0.05, 0.12, 0, 0.02, -0.61, -0.35);
-  B(b, 'Spine', 'SteelDark', 0.026, 0.02, 0.32, 0, 0.045, -0.33);
-  B(b, 'Fuller', 'SteelDark', 0.025, 0.018, 0.26, 0, 0.012, -0.33);
-  B(b, 'BloodSmear', 'Blood', 0.024, 0.04, 0.12, 0, -0.03, -0.5);
+  C(h, 'HandleCore', 'Polymer', 0.038, 0.27, 0, 0, 0, PI / 2);
+  [-0.105, -0.05, 0.005, 0.06].forEach((z, i) => C(h, 'GripRidge' + (i + 1), 'Polymer', 0.045, 0.03, 0, 0, z, PI / 2));
+  C(h, 'Wrap', 'Leather', 0.046, 0.045, 0, 0, 0.108, PI / 2);
+  C(h, 'Bolster', 'SteelDark', 0.043, 0.02, 0, 0, -0.14, PI / 2);
+  B(h, 'CrossGuard', 'Steel', 0.045, 0.19, 0.022, 0, -0.01, -0.158);
+  S(h, 'GuardTipTop', 'Steel', 0.02, 0, 0.085, -0.158);
+  S(h, 'GuardTipBottom', 'Steel', 0.02, 0, -0.105, -0.158);
+  C(h, 'Pommel', 'Steel', 0.044, 0.03, 0, 0, 0.145, PI / 2);
+  B(h, 'PommelCap', 'SteelDark', 0.04, 0.06, 0.03, 0, 0, 0.168);
+  B(h, 'LanyardHole', 'Polymer', 0.044, 0.018, 0.014, 0, 0, 0.17);
+  const bl = G(root, 'Blade');
+  B(bl, 'Ricasso', 'SteelDark', 0.022, 0.095, 0.04, 0, -0.002, -0.19);
+  B(bl, 'BladeMain', 'SteelDark', 0.02, 0.09, 0.34, 0, 0, -0.34);
+  B(bl, 'BladeFill', 'SteelDark', 0.02, 0.044, 0.08, 0, 0, -0.55);
+  B(bl, 'BladeClip', 'SteelDark', 0.02, 0.018, 0.181, 0, 0.0133, -0.5853, -0.252);
+  B(bl, 'BladeBelly', 'SteelDark', 0.02, 0.018, 0.161, 0, -0.0138, -0.595, 0.283);
+  B(bl, 'EdgeBevel', 'Steel', 0.024, 0.016, 0.29, 0, -0.037, -0.375);
+  B(bl, 'BellyBevel', 'Steel', 0.024, 0.012, 0.15, 0, -0.0167, -0.5958, 0.283);
+  B(bl, 'Spine', 'Polymer', 0.024, 0.012, 0.3, 0, 0.041, -0.36);
+  [-0.22, -0.245, -0.27, -0.295].forEach((z, i) => B(bl, 'SawTooth' + (i + 1), 'SteelDark', 0.024, 0.017, 0.017, 0, 0.047, z, PI / 4));
+  B(bl, 'Fuller', 'Polymer', 0.022, 0.014, 0.22, 0, 0.012, -0.34);
+  B(bl, 'BloodSmear', 'Blood', 0.0215, 0.03, 0.1, 0, -0.02, -0.47);
   X(root, 'Grip', 0, 0, 0);
-  X(root, 'Tip', 0, 0.005, -0.675);
+  X(root, 'Tip', 0, 0, -0.675);
   return root;
 }
 
@@ -111,26 +123,52 @@ function Arms(THREE) {
   B(root, 'Root', 'Glove', 0.2, 0.2, 0.2);
   // Arm group sits at the elbow, local +Z toward hand, +Y = top of forearm.
   const limb = (name, elbow, hand, left) => {
+    const side = left ? -1 : 1;
     const g = G(root, name, ...elbow);
     g.lookAt(new THREE.Vector3(...hand));
     const L = new THREE.Vector3(...elbow).distanceTo(new THREE.Vector3(...hand));
     const sl = L * 0.5 + 0.1;
+    // Sleeve: body, two fold bands, outer seam, rolled cuff (two rings)
     B(g, 'Sleeve', 'Sleeve', 0.32, 0.32, sl, 0, 0, sl / 2 - 0.1);
-    B(g, 'SleeveRoll', 'Sleeve', 0.37, 0.37, 0.13, 0, 0, L * 0.5);
+    B(g, 'FoldBand1', 'Sleeve', 0.335, 0.335, 0.035, 0, 0, L * 0.12, 0, 0, 0.08);
+    B(g, 'FoldBand2', 'Sleeve', 0.335, 0.335, 0.035, 0, 0, L * 0.3, 0, 0, -0.06);
+    B(g, 'SleeveSeam', 'ClothDark', 0.012, 0.016, sl, side * 0.161, -0.04, sl / 2 - 0.1);
+    B(g, 'SleeveRoll', 'Sleeve', 0.37, 0.37, 0.11, 0, 0, L * 0.5);
+    B(g, 'SleeveRollLip', 'ClothDark', 0.38, 0.38, 0.025, 0, 0, L * 0.5 + 0.055);
+    // Glove gauntlet
     B(g, 'GloveCuff', 'Glove', 0.25, 0.25, L * 0.36, 0, 0, L * 0.74);
+    B(g, 'CuffTrim', 'Leather', 0.27, 0.27, 0.03, 0, 0, L * 0.575);
     const hg = G(g, 'Hand', 0, 0, L);
-    hg.quaternion.copy(g.quaternion).invert();
+    hg.quaternion.copy(g.quaternion).invert();   // hand pieces in Arms space
     const w = (x, y, z) => [x - hand[0], y - hand[1], z - hand[2]];
+    const gh = G(hg, 'GripHand', ...w(0, 0, 0), RAKE); // aligned with pistol grip (x ±0.045, y ±0.14, z ±0.06)
     if (!left) {
-      B(hg, 'Palm', 'Glove', 0.08, 0.22, 0.2, ...w(0.09, -0.02, 0.02), RAKE);
-      B(hg, 'BackOfHand', 'Glove', 0.16, 0.1, 0.09, ...w(0.03, 0.05, 0.1), RAKE);
-      B(hg, 'Fingers', 'Glove', 0.2, 0.15, 0.075, ...w(0.015, -0.07, -0.1), RAKE);
-      B(hg, 'Thumb', 'Glove', 0.05, 0.05, 0.16, ...w(-0.065, 0.075, -0.07));
+      B(g, 'TacStrap', 'ClothDark', 0.275, 0.275, 0.05, 0, 0, L * 0.68);
+      B(g, 'TacBuckle', 'SteelDark', 0.07, 0.02, 0.045, 0, 0.143, L * 0.68);
+      B(gh, 'Palm', 'Glove', 0.04, 0.2, 0.13, 0.065, -0.02, 0.005);
+      B(gh, 'BackOfHand', 'Glove', 0.03, 0.17, 0.11, 0.095, -0.015, 0.01);
+      B(gh, 'BackSeam', 'Leather', 0.006, 0.15, 0.01, 0.112, -0.015, 0.01);
+      B(gh, 'KnucklePad', 'Leather', 0.035, 0.15, 0.04, 0.09, -0.08, -0.055);
+      B(gh, 'Heel', 'Glove', 0.11, 0.12, 0.04, 0.02, -0.04, 0.078);
+      B(gh, 'Web', 'Glove', 0.09, 0.04, 0.05, 0.02, 0.1, 0.075);
+      [['Middle', -0.055, 0.04], ['Ring', -0.098, 0.04], ['Pinky', -0.137, 0.034]].forEach(([n, y, t]) => {
+        B(gh, n + 'Finger', 'Glove', 0.15, t, 0.045, 0.01, y, -0.08);
+        B(gh, n + 'Tip', 'Glove', 0.03, t, 0.075, -0.06, y, -0.035);
+      });
+      B(hg, 'IndexBase', 'Glove', 0.04, 0.04, 0.05, ...w(0.075, 0.03, -0.035));
+      B(hg, 'IndexFinger', 'Glove', 0.024, 0.026, 0.15, ...w(0.058, 0.055, -0.115));
+      B(hg, 'ThumbBase', 'Glove', 0.04, 0.04, 0.07, ...w(-0.06, 0.06, 0.04));
+      B(hg, 'Thumb', 'Glove', 0.032, 0.035, 0.11, ...w(-0.062, 0.07, -0.05));
     } else {
-      B(hg, 'Palm', 'Glove', 0.07, 0.2, 0.2, ...w(-0.1, -0.07, -0.02), RAKE);
-      B(hg, 'Fingers', 'Glove', 0.19, 0.14, 0.065, ...w(0, -0.08, -0.17), RAKE);
-      B(hg, 'Thumb', 'Glove', 0.05, 0.05, 0.17, ...w(-0.075, 0.03, -0.15));
-      // Watch: strap wraps the 0.25 cuff; "Watch" group's +Y points out of the wrist.
+      B(gh, 'Palm', 'Glove', 0.05, 0.17, 0.17, -0.1, -0.06, -0.02);
+      B(gh, 'BackOfHand', 'Glove', 0.025, 0.14, 0.14, -0.135, -0.06, -0.02);
+      B(gh, 'BackSeam', 'Leather', 0.006, 0.12, 0.01, -0.15, -0.06, -0.02);
+      B(gh, 'KnucklePad', 'Leather', 0.035, 0.13, 0.04, -0.11, -0.09, -0.12);
+      [['Index', -0.05], ['Middle', -0.092], ['Ring', -0.134]].forEach(([n, y]) =>
+        B(gh, n + 'Finger', 'Glove', 0.17, 0.038, 0.04, 0, y, -0.125));
+      B(hg, 'ThumbBase', 'Glove', 0.04, 0.045, 0.07, ...w(-0.09, 0, -0.05));
+      B(hg, 'Thumb', 'Glove', 0.032, 0.035, 0.13, ...w(-0.065, 0.035, -0.12));
+      // Square watch. Strap wraps the 0.25 cuff; "Watch" group's +Y points out of the wrist.
       const wz = L * 0.8, r = 0.1325;
       const st = G(g, 'WatchStrap', 0, 0, wz);
       B(st, 'StrapTop', 'Leather', 0.28, 0.015, 0.05, 0, r, 0);
@@ -141,26 +179,26 @@ function Arms(THREE) {
       B(st, 'Buckle', 'Steel', 0.03, 0.008, 0.056, 0.055, -r - 0.009, 0);
       B(st, 'BuckleTongue', 'SteelDark', 0.034, 0.005, 0.007, 0.045, -r - 0.014, 0);
       const wt = G(g, 'Watch', 0, r + 0.0075, wz);
-      B(wt, 'LugFront', 'Steel', 0.06, 0.012, 0.03, 0, 0.006, 0.075);
-      B(wt, 'LugBack', 'Steel', 0.06, 0.012, 0.03, 0, 0.006, -0.075);
-      C(wt, 'Bezel', 'SteelDark', 0.072, 0.014, 0, 0.01);
-      C(wt, 'Case', 'Steel', 0.066, 0.02, 0, 0.013);
-      B(wt, 'WatchFace', 'Polymer', 0.09, 0.005, 0.09, 0, 0.0255);
-      C(wt, 'WatchGlass', 'Glass', 0.065, 0.004, 0, 0.0305);
-      C(wt, 'Crown', 'Steel', 0.01, 0.02, 0.075, 0.013, 0, 0, 0, PI / 2);
+      for (const sz of [-1, 1]) for (const sx of [-1, 1])
+        B(wt, 'Lug' + (sz < 0 ? 'Back' : 'Front') + (sx < 0 ? 'L' : 'R'), 'Steel', 0.02, 0.012, 0.03, sx * 0.04, 0.006, sz * 0.075);
+      B(wt, 'CaseX', 'Steel', 0.13, 0.02, 0.11, 0, 0.01, 0);
+      B(wt, 'CaseZ', 'Steel', 0.11, 0.02, 0.13, 0, 0.01, 0);
+      for (const sz of [-1, 1]) for (const sx of [-1, 1])
+        C(wt, 'CaseCorner' + (sz < 0 ? 'B' : 'F') + (sx < 0 ? 'L' : 'R'), 'Steel', 0.01, 0.02, sx * 0.055, 0.01, sz * 0.055);
+      B(wt, 'Bezel', 'SteelDark', 0.122, 0.006, 0.122, 0, 0.023, 0);
+      B(wt, 'WatchFace', 'Polymer', 0.1, 0.005, 0.1, 0, 0.0285, 0);
+      B(wt, 'WatchGlass', 'Glass', 0.104, 0.002, 0.104, 0, 0.032, 0);
+      C(wt, 'Crown', 'Steel', 0.009, 0.016, 0.072, 0.012, 0, 0, 0, PI / 2);
     }
     return g;
   };
   limb('RightArm', [0.2, -0.5, 0.9], [0.03, -0.06, 0.03], false);
   limb('LeftArm', [-0.55, -0.55, 0.75], [-0.11, -0.14, -0.02], true);
-  // Closed fist for the knife: handle centred on origin along Z, fingers under, thumb over.
+  // Simple closed fist around a knife handle centred on origin along Z.
   const f = G(root, 'RightFist');
-  B(f, 'FistBlock', 'Glove', 0.07, 0.15, 0.16, 0.075, 0.01, 0);
-  B(f, 'Fingers', 'Glove', 0.15, 0.07, 0.16, 0.01, -0.075, 0);
-  B(f, 'FingerTips', 'Glove', 0.05, 0.08, 0.15, -0.06, -0.035, 0);
-  B(f, 'Knuckles', 'Leather', 0.05, 0.05, 0.17, 0.085, 0.07, 0);
-  B(f, 'Thumb', 'Glove', 0.12, 0.045, 0.05, 0.01, 0.065, -0.055);
-  B(f, 'WristCuff', 'Leather', 0.14, 0.16, 0.08, 0.06, 0, 0.12);
+  B(f, 'FistBlock', 'Glove', 0.15, 0.16, 0.15, 0.01, -0.01, 0);
+  B(f, 'Knuckles', 'Leather', 0.03, 0.07, 0.155, 0.085, -0.05, 0);
+  B(f, 'WristCuff', 'Glove', 0.12, 0.12, 0.08, 0.07, -0.07, 0.1);
   X(root, 'RightGrip', 0, 0, 0);
   X(root, 'LeftGrip', -0.11, -0.14, -0.02);
   return root;

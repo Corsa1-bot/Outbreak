@@ -14,7 +14,7 @@ local LEFT = Enum.TextXAlignment.Left
 local stack = new("Frame", {
 	Name = "Prompts",
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.fromScale(0.5, 0.6),
+	Position = UDim2.fromScale(0.45, 0.6),
 	Size = UDim2.fromOffset(300, 200),
 	BackgroundTransparency = 1,
 	Parent = gui,
@@ -140,18 +140,40 @@ local function build(prompt, inputType)
 	table.insert(entry.connections, prompt:GetPropertyChangedSignal("ActionText"):Connect(refresh))
 
 	-- touch: the key box is the button
+	local pressed = false
 	key.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			pressed = true
 			prompt:InputHoldBegin()
 		end
 	end)
 	key.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			pressed = false
 			prompt:InputHoldEnd()
 		end
 	end)
 
+	local function held()
+		return pressed
+			or UserInputService:IsKeyDown(prompt.KeyboardKeyCode)
+			or UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, prompt.GamepadKeyCode)
+	end
+
 	function entry.hold(on)
+		-- the hold "ends" when the prompt triggers, but the server keeps repairing while the key
+		-- stays down: keep the box full until it's really released
+		if not on and held() then
+			task.spawn(function()
+				while held() and box.Parent do
+					task.wait(0.05)
+				end
+				if box.Parent then
+					entry.hold(false)
+				end
+			end)
+			return
+		end
 		local time = on and prompt.HoldDuration or 0.12
 		TweenService:Create(fill, TweenInfo.new(time, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(1, on and 1 or 0) }):Play()
 		TweenService:Create(bar, TweenInfo.new(time, Enum.EasingStyle.Linear), { Size = UDim2.new(on and 1 or 0, 0, 0, 3) }):Play()

@@ -15,6 +15,12 @@ local MAT = {
 	Denim = Enum.Material.Fabric, Leather = Enum.Material.Leather, Steel = Enum.Material.Metal, SteelDark = Enum.Material.Metal,
 	Polymer = Enum.Material.SmoothPlastic, Wood = Enum.Material.Wood, Sleeve = Enum.Material.Fabric, Glove = Enum.Material.Leather,
 }
+-- Slot colours re-tuned for the room's warm lamps (the kit's grey-green reads yellow under them).
+local TINT = {
+	Skin = Color3.fromRGB(86, 100, 92),
+	SkinDark = Color3.fromRGB(58, 70, 64),
+	Cloth = Color3.fromRGB(82, 80, 74),
+}
 local OWNER = { Muzzle = "Slide", Tip = "Blade", RightGrip = "RightArm", LeftGrip = "LeftArm", Grip = "Handle" }
 local BODY = {
 	Walker = { 1, 1, 1 },
@@ -48,7 +54,7 @@ local function makePart(e, parent: Instance, base: CFrame, scale: Vector3?)
 	end
 	p.Size = size
 	p.CFrame = base * cf
-	p.Color = Color3.fromHex(e.color)
+	p.Color = TINT[e.slot] or Color3.fromHex(e.color)
 	p.Material = e.glow and Enum.Material.Neon or MAT[e.slot] or Enum.Material.SmoothPlastic
 	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
 	p.Parent = parent

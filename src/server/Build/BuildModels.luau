@@ -22,6 +22,7 @@ local TINT = {
 	["6c7862"] = Color3.fromRGB(86, 100, 92),
 	["485241"] = Color3.fromRGB(58, 70, 64),
 	["69665a"] = Color3.fromRGB(82, 80, 74),
+	["7b7e81"] = Color3.fromRGB(66, 68, 72), -- Steel: gunmetal, the lamp turns raw steel near-white
 }
 local OWNER = { Muzzle = "Slide", Tip = "Blade", RightGrip = "RightArm", LeftGrip = "LeftArm", Grip = "Handle" }
 local BODY = {

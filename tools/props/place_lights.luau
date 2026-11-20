@@ -2,7 +2,7 @@
 -- These lights are the source of truth; Build/PlaceProps sets real fixtures on the same spots (Props.Dressing)
 -- and strips their own lights, so the panels here go invisible where a fixture covers them.
 -- Order in Studio: BuildProps -> PlaceProps -> this file.
--- Brightness play-tested in Future lighting (2026-11-20): canopy 5, tubes 2.2, work lamp 4, pendants 3.2, emergency 0.9.
+-- Brightness play-tested in Future lighting (2026-11-20): canopy 5, tubes 1.3 (2.2 overexposed the pale shop), work lamp 4, pendants 3.2, emergency 0.9.
 -- Run in Studio (Edit): loadstring(<this file>)()()
 local CollectionService = game:GetService("CollectionService")
 
@@ -26,10 +26,10 @@ return function()
 
 	-- name, pos, panel size, glow colour, light {class, colour, range, brightness, shadows}, tags
 	local FIXTURES = {
-		{ "ShopTube1", Vector3.new(-10, 13.8, 18), Vector3.new(5, 0.25, 0.7), TUBE, { "PointLight", TUBE, 18, 2.2 }, { "Hum" } },
-		{ "ShopTube2", Vector3.new(10, 13.8, 18), Vector3.new(5, 0.25, 0.7), TUBE, { "PointLight", TUBE, 18, 2.2 }, { "Flicker" } },
-		{ "ShopTube3", Vector3.new(-10, 13.8, 30), Vector3.new(5, 0.25, 0.7), TUBE, { "PointLight", TUBE, 18, 2.2 }, {} },
-		{ "ShopTube4", Vector3.new(10, 13.8, 30), Vector3.new(5, 0.25, 0.7), TUBE, { "PointLight", TUBE, 18, 2.2 }, { "Hum" } },
+		{ "ShopTube1", Vector3.new(-10, 13.8, 18), Vector3.new(5, 0.25, 0.7), TUBE, { "PointLight", TUBE, 18, 1.3 }, { "Hum" } },
+		{ "ShopTube2", Vector3.new(10, 13.8, 18), Vector3.new(5, 0.25, 0.7), TUBE, { "PointLight", TUBE, 18, 1.3 }, { "Flicker" } },
+		{ "ShopTube3", Vector3.new(-10, 13.8, 30), Vector3.new(5, 0.25, 0.7), TUBE, { "PointLight", TUBE, 18, 1.3 }, {} },
+		{ "ShopTube4", Vector3.new(10, 13.8, 30), Vector3.new(5, 0.25, 0.7), TUBE, { "PointLight", TUBE, 18, 1.3 }, { "Hum" } },
 
 		{ "GarageWorkLamp", Vector3.new(-33, 15.6, -4), Vector3.new(1.4, 0.5, 1.4), WORK, { "SpotLight", WORK, 26, 4, true }, { "PowerLight", "PowerNeon" } },
 		{ "GarageFill", Vector3.new(-33, 15.6, 10), Vector3.new(4, 0.25, 0.7), WORK, { "PointLight", WORK, 22, 2.5 }, { "PowerLight", "PowerNeon" } },

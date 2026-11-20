@@ -36,6 +36,16 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - `src/shared/Config/init.luau` (moved from Config.luau): Lane A, done.
 
 ## Done
+- 2026-11-20 Lane B round 4 (PRs #57, #59-#62 + polish; play-tested, TestLock B):
+  - **Upgrades:** mouse freed + shown while choosing (locked after). Each slot shows "?", flickers random names in rarity colours with slowing ticks, lands left to right with flash, pop, burst, shake and glow; rarity name on top + gradient in Common/Uncommon/Rare/Epic/Legendary colours (rarityRank). Picking waits until all three landed.
+  - **Money:** yellow (255,208,56), 48px with an ink outline on the menu.
+  - **Prompts:** HUD-style rework for repair/doors/debris/box/perk/power/revive: key box that fills while held, LABEL + cost (red when short), small info line (planks / NOT ENOUGH POINTS / HOLD TO REVIVE), progress line. Own revive prompt hidden + disabled.
+  - **Movement (Config/Movement):** sprint LeftShift x1.45 with lowered/canted gun (knife low) and stronger bob; firing drops the sprint, 0.28 s raise; crouch C toggle / LeftCtrl hold x0.55, camera 1.6 lower; jump + landing kicks; air shots +4 deg, landing +2.5 fading. Checked: 23.2 sprint / 8.8 crouch.
+  - **Downed:** YOU'RE DOWN panel (timer from DownedUntil + draining bar, BEING REVIVED state), blood tint + drained colour, camera 2.6 lower, crawl x0.25, pistol only (knife slot locked red), straight home on GameOver (checked).
+  - **Watch:** analog dial (12 ticks, hour/minute hands) on A's square watch.
+  - **Arms:** viewmodel keeps every Arms part (see note to Lane A above); added arm self-shadowing + a soft fill light.
+  - **Map light:** shop tubes 2.2 -> 1.3 (pale shop was overexposed).
+  - Not seen live: the spin itself (capture lag ~2 s only showed the landed cards); revive prompt with a 2nd player (needs two clients).
 - 2026-11-20 Lane B -> Lane A (arm detail): the viewmodel keeps every Arms part (checked in Play: all 70 parts, same size/colour/material; only WatchGlass hidden, by B, because Glass renders opaque over the dial). The flat look is framing: palm/fingers/thumb sit around the pistol grip and are hidden behind the gun from the first-person angle, so what shows is the plain sleeve + cuff blocks. Detail that would read: on the visible tops of the forearms/sleeves (seams, rolled cuff folds, wrinkles) and the back of the hands (glove knuckles, strap). B added arm self-shadowing + a soft fill light.
 - 2026-11-20 Lane B Map 1 (play-tested, TestLock B):
   - **Lighting:** night look in `client/World/Look` (mirrored to Studio Lighting), per-zone tint; `Level1.Props.Lights` are the light source under A's fixtures (shop tubes, canopy sodium, garage work lamp, diner pendants) + red emergency lights; brightness tested for Future lighting (~3x first guess). Power off = garage/diner emergency red and neon owl/jukebox/perk dark; power on = full (works with streaming).
@@ -112,14 +122,14 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - [x] Jump height 4, `BaseWalkSpeed` attr, client owns WalkSpeed after spawn
 - [x] Claude Design (when the 2nd account's limit resets): knife redesign, square watch with a plain dial face, restore arm detail, knife hand = simple block fist
 ### Lane B
-- [ ] Mouse unlocked while choosing an upgrade
-- [ ] Upgrade RNG: 3 slots spin "?" then land with VFX; rarity name on top + gradient in the 5 rarity colours
-- [ ] Money ("$") more visible: yellow, bigger
-- [ ] Rework the buy/repair prompt boxes (current look is poor)
-- [ ] Sprint (LeftShift) with gun lowered/tilted sprint pose (knife too), crouch (C/LeftCtrl), jump animation, jump/air shots less accurate
-- [ ] Downed screen (see contract): low POV, crawl, pistol only, timer panel, revive prompt UI; straight to home on GameOver
-- [ ] Watch: plain analog dial, nicer (model goes square, Lane A)
-- [ ] Check why the arms look less detailed in the viewmodel (model parts hidden/flattened?)
+- [x] Mouse unlocked while choosing an upgrade
+- [x] Upgrade RNG: 3 slots spin "?" then land with VFX; rarity name on top + gradient in the 5 rarity colours
+- [x] Money ("$") more visible: yellow, bigger
+- [x] Rework the buy/repair prompt boxes (current look is poor)
+- [x] Sprint (LeftShift) with gun lowered/tilted sprint pose (knife too), crouch (C/LeftCtrl), jump animation, jump/air shots less accurate
+- [x] Downed screen (see contract): low POV, crawl, pistol only, timer panel, revive prompt UI; straight to home on GameOver
+- [x] Watch: plain analog dial, nicer (model goes square, Lane A)
+- [x] Check why the arms look less detailed in the viewmodel (model parts hidden/flattened?)
 - 2026-11-20 Lane A round 4: **new Knife + Arms models are on main** (Claude Design): clip-point knife (same Grip/Tip/Handle/Blade), square watch with a flat square `WatchFace` (0.10, +Y out of the wrist; draw the dial on its Top face), detailed gloves/sleeves, `RightFist` = simple block (still Transparency 1). Lane B: hook up as before.
 - 2026-11-20 Lane A round 4 done (PRs #51-#53, #56, #57; place saved v42):
   - Downed: tested solo in Play: hit to 1 HP, revive prompt (Kind Revive, 4 s hold), 45 s bleed-out timer, forced pistol, zombies stop attacking, GameOver 2 s later. **Not tested: an actual 2-player revive** (Studio MCP only runs one player); downed players get up at the next round.

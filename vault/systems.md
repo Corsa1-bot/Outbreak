@@ -40,3 +40,9 @@
 ## Ownership gotchas
 - Group-owned place can't load personal anims/sounds: grant Use permission or re-upload to the group. Images uploaded to the user's account loaded fine in a group place.
 - Old group id 64639297 only applies if Outbreak moves into that group.
+
+## Outbreak lessons (Lane A)
+- Avatar rigs from CreateHumanoidModelFromDescription use AnimationConstraints: convert to Motor6Ds (C0/C1 = attachment CFrames) before animating or severing limbs.
+- Zombies colliding with players climb onto heads and stall the round: Zombies/Players non-collidable; zombies hold position at reach; reach uses flat distance.
+- SetNetworkOwner can throw on a dying humanoid; schedule cleanup before ragdoll work and pcall ownership calls.
+- Rojo dropped ReplicatedStorage.Shared when Config.luau became Config/init.luau; mirrored it with tools/studio/mirror_shared.py. Avoid file→folder renames while serve runs.

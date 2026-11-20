@@ -23,7 +23,9 @@ local function nearest(from: Vector3)
 	for _, p in Survivors.list() do
 		local _, root = Survivors.body(p)
 		if root then
-			local d = (root.Position - from).Magnitude
+			-- flat distance; height gaps count double so nobody gets clawed through a floor
+			local dy = math.abs(root.Position.Y - from.Y)
+			local d = flat(root.Position, from) + math.max(0, dy - 3) * 2
 			if d < bestDist then
 				best, bestRoot, bestDist = p, root, d
 			end
@@ -124,6 +126,9 @@ function Brain.run(zombie: Model, w, stats, anim)
 				vault(zombie, root, w, anim)
 				state = "Chase"
 			end
+		elseif state == "Chase" and target and dist <= reach * 0.8 then
+			hum:MoveTo(root.Position)
+			root.CFrame = CFrame.lookAt(root.Position, Vector3.new(target.Position.X, root.Position.Y, target.Position.Z))
 		elseif state == "Chase" and target then
 			local goal = target.Position + (dist > 8 and Vector3.zero or slot)
 			if clearLine(root.Position, goal, { zombie, workspace.Zombies, target.Parent, workspace:FindFirstChild("Gibs") }) then

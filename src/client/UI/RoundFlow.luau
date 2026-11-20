@@ -169,7 +169,7 @@ for i = 1, 3 do
 		image = new("ImageLabel", { BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromOffset(50, 160), Size = UDim2.fromOffset(300, 190), Parent = button }),
 		view = new("ViewportFrame", { Position = UDim2.fromOffset(50, 160), Size = UDim2.fromOffset(300, 190), Parent = button }),
 		glyph = label({ TextSize = 150, Position = UDim2.fromOffset(50, 160), Size = UDim2.fromOffset(300, 190), Parent = button }),
-		desc = label({ FontFace = Theme.Body, TextSize = 24, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(30, 380), Size = UDim2.fromOffset(340, 170), Parent = button }),
+		desc = label({ FontFace = Theme.Body, TextSize = 30, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(30, 380), Size = UDim2.fromOffset(340, 170), Parent = button }),
 	}
 	cards[i] = card
 end
@@ -313,7 +313,7 @@ Net.on("RoundEvent", function(data)
 	if data.kind == "Survived" then
 		enqueue(function()
 			survivedText.Text = ("ROUND %s SURVIVED"):format(tostring(data.round or ""))
-			flash(survived, 1.6)
+			flash(survived, 1.3)
 		end)
 	elseif data.kind == "Start" then
 		enqueue(function()
@@ -337,7 +337,7 @@ Net.on("UpgradeChosen", function(data)
 	end
 	enqueue(function()
 		bannerName.Text = tostring(type(data) == "table" and data.name or ""):upper()
-		flash(banner, 1.6)
+		flash(banner, 1.2)
 	end)
 end)
 

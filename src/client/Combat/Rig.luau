@@ -105,16 +105,30 @@ function Rig.weapon(model, arms, hold)
 	joint.Parent = handle
 	gun.hold = joint
 
-	-- sight line (tops of rear and front sight) in grip space, for aiming down sights
-	local rear = model:FindFirstChild("RearSight", true)
-	if rear and rear:IsA("BasePart") then
-		local origin = grip and grip.WorldCFrame or handle.CFrame
-		local function top(p)
-			return origin:PointToObjectSpace(p.Position + p.CFrame.UpVector * p.Size.Y / 2)
+	-- sight line in grip space, for aiming down sights: the average top of every part named
+	-- RearSight* / FrontSight* (a rear sight can be two posts); falls back to the slide's top edge
+	local origin = grip and grip.WorldCFrame or handle.CFrame
+	local function top(p, along)
+		return origin:PointToObjectSpace(p.Position + p.CFrame.UpVector * p.Size.Y / 2 + p.CFrame.LookVector * along)
+	end
+	local function average(prefix)
+		local sum, n = Vector3.zero, 0
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") and p.Name:sub(1, #prefix) == prefix then
+				sum += top(p, 0)
+				n += 1
+			end
 		end
-		local front = model:FindFirstChild("FrontSight", true)
-		local r = top(rear)
-		gun.sight = { rear = r, front = front and front:IsA("BasePart") and top(front) or r + Vector3.new(0, 0, -0.4) }
+		return n > 0 and sum / n or nil
+	end
+	local rear, front = average("RearSight"), average("FrontSight")
+	local slide = gun.Slide and gun.Slide.Part1
+	if slide and not (rear and front) then
+		rear = rear or top(slide, -slide.Size.Z / 2)
+		front = front or top(slide, slide.Size.Z / 2)
+	end
+	if rear and front then
+		gun.sight = { rear = rear, front = front }
 	end
 
 	gun.muzzle = model:FindFirstChild("Muzzle", true)

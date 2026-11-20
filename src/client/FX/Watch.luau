@@ -8,6 +8,12 @@ if not face then
 	return false
 end
 
+-- the glass disc over the face would hide the time
+local glass = face.Parent:FindFirstChild("WatchGlass")
+if glass and glass:IsA("BasePart") then
+	glass.Transparency = 0.85
+end
+
 local gui = new("SurfaceGui", {
 	Name = "Watch",
 	Face = Enum.NormalId.Top,

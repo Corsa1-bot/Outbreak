@@ -1,6 +1,6 @@
 -- Lights follow Workspace attr Power (Lane A's power switch):
 --   tag PowerLight     -> Light instance (or part holding lights) on only with power
---   tag EmergencyLight -> on only before power (dim red)
+--   tag EmergencyLight -> on (light + neon panel) only before power (dim red)
 --   tag PowerNeon      -> part glows (Neon) only with power, dark plastic before
 local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
@@ -54,6 +54,7 @@ local function apply(time)
 	end
 	for _, inst in CollectionService:GetTagged("EmergencyLight") do
 		setLights(inst, not on, time)
+		setNeon(inst, not on)
 	end
 	for _, part in CollectionService:GetTagged("PowerNeon") do
 		setNeon(part, on)
@@ -77,6 +78,7 @@ function Power.start()
 	end)
 	CollectionService:GetInstanceAddedSignal("EmergencyLight"):Connect(function(inst)
 		setLights(inst, not Power.on(), 0)
+		setNeon(inst, not Power.on())
 	end)
 	CollectionService:GetInstanceAddedSignal("PowerNeon"):Connect(function(part)
 		setNeon(part, Power.on())

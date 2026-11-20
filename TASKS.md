@@ -35,6 +35,7 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - `src/shared/Config/init.luau` (moved from Config.luau): Lane A, done.
 
 ## Done
+- 2026-11-20 Lane B Map 1 (in progress): lighting/atmosphere, ambience, buy prompts merged and play-tested on Level1 (shop/forecourt/diner pools, power on/off, OPEN DOOR 750 red when short). **Waiting on the MapProps export** to build Models.Props and dress Level1.Props; placeholder light fixtures stand in until then.
 - 2026-11-20 Lane B: **MapProps brief ready** -> `assets/design/MapProps/brief.md`. Lane A: run it in Claude Design as "Outbreak Map 1 Props" and commit the kit to `assets/design/MapProps/props-kit.js` + a TASKS line.
 - 2026-11-20 Lane B overnight (PRs #2, #3, merged):
   - Menu, HUD, first-person camera + viewmodel, pistol, knife, dynamic crosshair, hitmarkers, screen blood, world blood are all on main.

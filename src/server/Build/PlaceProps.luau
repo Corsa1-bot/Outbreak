@@ -42,8 +42,8 @@ local PLACES = {
 	-- Diner (jukebox + neon owl = landmarks)
 	{ "DinerCounter", 50, 0, -12, S },
 	{ "BarStool", 44.5, 0, -9.3, 0 }, { "BarStool", 47.5, 0, -9.3, 0 }, { "BarStool", 50.5, 0, -9.3, 0 }, { "BarStool", 53.5, 0, -9.3, 0 },
-	{ "DinerBooth", 34, 0, 6.5, 0 }, { "DinerBooth", 44.5, 0, -1, 0 },
-	{ "NapkinSet", 34, 2.8, 6.5, 0 }, { "NapkinSet", 44.5, 2.8, -1, 0 },
+	{ "DinerBooth", 34, 0, 6.5, 0 }, { "DinerBooth", 36, 0, -1, 0 },
+	{ "NapkinSet", 34, 2.8, 6.5, 0 }, { "NapkinSet", 36, 2.8, -1, 0 },
 	{ "Jukebox", 46, 0, 10.8, 0 }, { "MenuBoard", 52, 7, -19.5, S },
 	{ "DinerPendant", 38, 13, -12, 0 }, { "DinerPendant", 50, 13, -12, 0 }, { "DinerPendant", 38, 13, 2, 0 }, { "DinerPendant", 50, 13, 2, 0 },
 	{ "NeonOwlSign", 31, 14, -4, W },

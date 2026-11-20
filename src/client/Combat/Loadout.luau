@@ -10,6 +10,7 @@ local Viewmodel = require(script.Parent.Viewmodel)
 local Gun = require(script.Parent.Gun)
 local Knife = require(script.Parent.Knife)
 local Crosshair = require(script.Parent.Parent.UI.Crosshair)
+local Aim = require(script.Parent.Aim)
 
 local player = Players.LocalPlayer
 local Key = Enum.KeyCode
@@ -41,7 +42,7 @@ end
 
 local function playing()
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	return not player:GetAttribute("InMenu") and humanoid ~= nil and humanoid.Health > 0
+	return not player:GetAttribute("InMenu") and not player:GetAttribute("Choosing") and humanoid ~= nil and humanoid.Health > 0
 end
 
 local function refreshShown()
@@ -100,7 +101,8 @@ if player.Character then
 end
 
 RunService.RenderStepped:Connect(function(dt)
-	Crosshair.set(Gun.spread(dt), current == "Knife", playing())
+	Aim.blocked = not playing()
+	Crosshair.set(Gun.spread(dt), current == "Knife", playing(), Aim.amount())
 end)
 
 return {}

@@ -28,9 +28,9 @@ local SPARK = Fx.emitter({
 	SpreadAngle = Vector2.new(40, 40),
 })
 
-function Impact.hit(result, melee)
+function Impact.hit(result, melee, dir)
 	if Zombies.modelOf(result.Instance) then
-		Blood.mist(result.Position, result.Normal, melee and 1.4 or 1)
+		Blood.hit(result.Position, result.Normal, dir, melee and 1.4 or 1)
 		return
 	end
 	Fx.burst(DUST, result.Position, result.Normal, melee and 4 or 7)

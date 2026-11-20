@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Spring = require(ReplicatedStorage.Shared.Modules.Spring)
+local Aim = require(script.Parent.Parent.Combat.Aim)
 
 local player = Players.LocalPlayer
 local FOV = 80
@@ -49,6 +50,9 @@ RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, 
 	local camera = workspace.CurrentCamera
 	camera.CFrame *= CFrame.Angles(d.X + climb, d.Y, 0) * CFrame.Angles(0, 0, p.Z)
 	climb = 0
+	-- aim zoom: narrow the view by the sight's magnification, blended by aim amount
+	local zoomed = 2 * math.deg(math.atan(math.tan(math.rad(FOV / 2)) / Aim.zoom()))
+	camera.FieldOfView = FOV + (zoomed - FOV) * Aim.amount()
 end)
 
 return FirstPerson

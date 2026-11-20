@@ -1,0 +1,53 @@
+-- Aim down sights: right mouse / L2 held. Aim.amount() is 0 (hip) .. 1 (sights), sprung.
+-- Upgrade attrs: AimSpeedMult (faster in), Sight ("" = iron sights, "...4x" = 4x zoom).
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Spring = require(ReplicatedStorage.Shared.Modules.Spring)
+
+local player = Players.LocalPlayer
+local IRON_ZOOM = 1.25
+local SIGHTS = { Reflex = 1.35, Holo = 1.5 }
+local BASE_SPEED = 16
+
+local Aim = { held = false, blocked = false }
+
+local amount = Spring.new(0, BASE_SPEED, 1)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton2 or input.KeyCode == Enum.KeyCode.ButtonL2 then
+		Aim.held = true
+	end
+end)
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 or input.KeyCode == Enum.KeyCode.ButtonL2 then
+		Aim.held = false
+	end
+end)
+
+function Aim.zoom()
+	local sight = player:GetAttribute("Sight")
+	if type(sight) ~= "string" then
+		return IRON_ZOOM
+	end
+	return SIGHTS[sight] or tonumber(sight:match("(%d+%.?%d*)[xX]")) or IRON_ZOOM
+end
+
+-- Call once per frame (Viewmodel does). `allowed` = false while reloading, knifing, in menus.
+function Aim.update(dt, allowed)
+	amount.speed = BASE_SPEED * (player:GetAttribute("AimSpeedMult") or 1)
+	amount.target = (Aim.held and allowed and not Aim.blocked) and 1 or 0
+	local a = math.clamp(amount:update(dt), 0, 1)
+	Aim.value = a
+	return a
+end
+
+function Aim.amount()
+	return Aim.value or 0
+end
+
+return Aim

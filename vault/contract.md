@@ -62,4 +62,5 @@
 - (round 3, Lane A) Upgrade attr meaning: each `*Mult` multiplies the base value of the same thing: `ReloadMult` × reload time (0.85 = faster), `FireRateMult` × shots/s, `SpreadMult` × spread, `RecoilMult` × kick/climb, `AimSpeedMult` × ADS speed, `KnifeRangeMult` × knife range/lunge, `MoveSpeedMult` (server already sets Humanoid.WalkSpeed = 16 × it; don't override). `Sight` = "" / "Reflex" / "Holo". Defaults are 1 / "" and are set on PLAY.
 - (round 3, Lane A) `HitConfirm` now also has `normal`, `part`, `zombie`. Gore keeps `part`, `pos`, `normal`, `progress`. Server adds up to 4 dark wound patches per hit body part (torso + head included).
 - (round 3, Lane A) Card fields: `icon` = category name (Weapon/Sight/Melee/Gore/Economy/Survival), `desc` = per-tier effect text, `tier` = the tier you'd get.
+- (round 3, Lane B) Client sets local player attr `Choosing` while the upgrade cards are open (blocks firing). Sight zoom: "" 1.25x, Reflex 1.35x, Holo 1.5x, or a number before "x".
 

@@ -55,6 +55,7 @@ end
 
 local function vault(zombie: Model, root: BasePart, w, anim)
 	w.climbing = true
+	w.climbStarted = os.clock() -- a vault that never finished (zombie removed mid-climb) frees the window after 4 s
 	Physics.set(zombie, "Climbing")
 	root.Anchored = true
 	anim:climb(true)
@@ -90,14 +91,43 @@ local function swing(zombie: Model, root: BasePart, anim, damage: number, reach:
 	end)
 end
 
--- stats = { damage, tearTime }
+-- Gets a zombie to a point: straight line when it's clear (body width), else a path that is re-planned
+-- every second or when the goal moves. Returns nothing; the caller watches progress.
+local function mover(hum: Humanoid, root: BasePart)
+	local path = PathfindingService:CreatePath({ AgentRadius = 1.8, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 3 })
+	local m = { waypoints = nil, index = 0, planned = 0, goal = nil }
+	function m.reset()
+		m.waypoints = nil
+	end
+	function m.go(goal: Vector3, ignore, now: number)
+		if clearLine(root.Position, goal, ignore) then
+			m.waypoints = nil
+			hum:MoveTo(goal)
+			return
+		end
+		if not m.waypoints or now - m.planned > 1 or (goal - m.goal).Magnitude > 4 then
+			m.planned, m.goal = now, goal
+			local ok = pcall(path.ComputeAsync, path, root.Position, goal)
+			m.waypoints = ok and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or nil
+			m.index = 2
+		end
+		local wp = m.waypoints and m.waypoints[m.index]
+		while wp and flat(root.Position, wp.Position) < 2 do
+			m.index += 1
+			wp = m.waypoints[m.index]
+		end
+		hum:MoveTo(wp and wp.Position or goal)
+	end
+	return m
+end
+
+-- stats = { damage, tearTime, relocate = function() -> spawnCFrame, window? }
 function Brain.run(zombie: Model, w, stats, anim)
 	local hum = zombie:FindFirstChildOfClass("Humanoid")
 	local root = zombie:FindFirstChild("HumanoidRootPart")
 	local state = w and "Approach" or "Chase" -- ground spawns come straight for you
-	local lastSwing, lastPath = 0, 0
-	local path = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = false })
-	local waypoints, index = nil, 0
+	local lastSwing = 0
+	local move = mover(hum, root)
 	-- each zombie closes in from its own side so a crowd surrounds you instead of stacking
 	local angle = math.random() * math.pi * 2
 	local slot = Vector3.new(math.cos(angle), 0, math.sin(angle)) * 2.4
@@ -116,20 +146,38 @@ function Brain.run(zombie: Model, w, stats, anim)
 		if (root.Position - lastPos).Magnitude > 1 then
 			lastPos, lastMoved = root.Position, now
 		end
-		local stuck = state == "Chase" and now - lastMoved > 2.5
+		local still = now - lastMoved
 
 		local player, target, dist = nearest(root.Position)
 		local reach = Config.AttackRange * (zombie.Name == "Brute" and 1.3 or 1)
-		if target and dist <= reach and now - lastSwing >= Config.AttackCooldown and not root.Anchored then
-			lastSwing = now
+		local ignore = { zombie, workspace.Zombies, target and target.Parent, workspace:FindFirstChild("Gibs"), workspace.Map.Level1.PlayerWalls }
+		local walking = state == "Approach" or (state == "Chase" and target and dist > reach * 0.8)
+
+		if walking and still > 8 and stats.relocate and not root.Anchored then
+			-- properly wedged: come back in from a spawn point instead (spawns are out of sight)
+			local cf, window = stats.relocate()
+			root.CFrame = cf
+			w, state = window, window and "Approach" or "Chase"
+			move.reset()
+			lastPos, lastMoved = root.Position, now
+		elseif walking and still > 2.5 then
+			-- stuck on something: side-step and plan a fresh path
+			move.reset()
+			hum:MoveTo(root.Position + Vector3.new(math.random(-5, 5), 0, math.random(-5, 5)))
+			if still > 3.5 then
+				lastMoved = now - 1.5 -- try again soon, keep counting toward a relocate
+			end
+		elseif target and dist <= reach and now - lastSwing >= Config.AttackCooldown and not root.Anchored then
+			lastSwing, lastMoved = now, now
 			hum:MoveTo(root.Position)
 			swing(zombie, root, anim, stats.damage, reach)
 		elseif state == "Approach" then
-			hum:MoveTo(w.outside.Position)
+			move.go(w.outside.Position, ignore, now)
 			if flat(root.Position, w.outside.Position) < 2.5 then
 				state = "Tear"
 			end
 		elseif state == "Tear" then
+			lastMoved = now
 			root.CFrame = CFrame.lookAt(root.Position, root.Position + w.outside.LookVector * Vector3.new(1, 0, 1))
 			if w.count > 0 then
 				if now - lastSwing >= stats.tearTime then
@@ -141,39 +189,20 @@ function Brain.run(zombie: Model, w, stats, anim)
 						end
 					end)
 				end
-			elseif not w.climbing then
+			elseif not w.climbing or now - (w.climbStarted or 0) > 4 then
 				vault(zombie, root, w, anim)
 				state = "Chase"
+				lastPos, lastMoved = root.Position, os.clock()
 			end
 		elseif state == "Chase" and target and dist <= reach * 0.8 then
+			lastMoved = now
 			hum:MoveTo(root.Position)
 			root.CFrame = CFrame.lookAt(root.Position, Vector3.new(target.Position.X, root.Position.Y, target.Position.Z))
 		elseif state == "Chase" and target then
-			local goal = target.Position + (dist > 8 and Vector3.zero or slot)
-			if stuck then
-				-- wedged on something: fresh path next, and a side-step to get loose
-				waypoints, lastMoved = nil, now
-				hum:MoveTo(root.Position + Vector3.new(math.random(-4, 4), 0, math.random(-4, 4)))
-			elseif clearLine(root.Position, goal, { zombie, workspace.Zombies, target.Parent, workspace:FindFirstChild("Gibs"), workspace.Map.Level1.PlayerWalls }) then
-				waypoints = nil
-				hum:MoveTo(goal)
-			else
-				if not waypoints or now - lastPath > 1 then
-					lastPath = now
-					local ok = pcall(path.ComputeAsync, path, root.Position, goal)
-					waypoints = ok and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or nil
-					index = 2
-				end
-				local wp = waypoints and waypoints[index]
-				if wp then
-					hum:MoveTo(wp.Position)
-					if flat(root.Position, wp.Position) < 2.5 then
-						index += 1
-					end
-				else
-					hum:MoveTo(goal)
-				end
-			end
+			move.go(target.Position + (dist > 8 and Vector3.zero or slot), ignore, now)
+		else
+			lastMoved = now -- nobody to chase (everyone down): wait
+			hum:MoveTo(root.Position)
 		end
 		task.wait(TICK)
 	end

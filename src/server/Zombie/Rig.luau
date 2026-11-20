@@ -58,6 +58,10 @@ end
 local function template(kind: string): Model
 	local models = ReplicatedStorage:FindFirstChild("Models")
 	local real = models and models:FindFirstChild("Zombies") and models.Zombies:FindFirstChild(kind)
+	if real and real:IsA("Folder") then
+		local variants = real:GetChildren()
+		real = #variants > 0 and variants[math.random(#variants)] or nil
+	end
 	return real or folder:WaitForChild(kind)
 end
 

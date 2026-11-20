@@ -49,4 +49,5 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
   - **Check in the morning:** (1) feel of the zombie swipe/vault/crawl poses, (2) gore look up close, (3) lighting (dusk + warm lamps), (4) Rojo: `ReplicatedStorage.Shared` dropped after the Config file→folder move; I mirrored it into Studio by hand. Reconnect the Rojo plugin once to resync cleanly.
   - **For Lane B:** viewmodel offsets may need a retune for the new Arms/Pistol sizes; `rbxassetid://203785492` fails to load (wrong asset type) on the client; PLAY via synthetic clicks doesn't fire `Activated` (fine for players).
   - **Not done:** DataStore session lock (simple load/save with Studio NoSave for now); sounds; BO-style body blocking.
+- 2026-11-20 Lane A round 2: **new Pistol + Knife models are on main** (PR "Round 2 models"). Pistol is real-size (~0.55 long), origin/`Grip` = centre of the grip body where the right palm closes, bore y=+0.12, `Muzzle` (0,0.12,-0.44), barrel -Z, up +Y. Knife ~0.85 long, `Grip` = handle centre (origin), blade -Z, edge -Y, `Tip` (0,0.005,-0.675). Arms hands re-posed around the new grip. Lane B: retune viewmodel offsets now.
 

@@ -8,7 +8,7 @@ import { pathToFileURL } from 'url';
 import * as THREE from 'three';
 
 const { KIT } = await import(pathToFileURL(path.resolve(process.argv[2])));
-const ZOMBIES = new Set(['Walker', 'Runner', 'Brute']);
+const ZOMBIE = /^(Walker|Runner|Brute)/;
 const n = (x) => (Math.round(x * 1000) / 1000 || 0).toString();
 const v = (a) => `{${a.map(n).join(',')}}`;
 
@@ -53,7 +53,7 @@ for (const [asset, build] of Object.entries(KIT)) {
       continue;
     }
     let rel = new THREE.Matrix4(), size = null;
-    if (ZOMBIES.has(asset)) {
+    if (ZOMBIE.test(asset)) {
       // measure in the body part's own frame (arms are tilted in the A-pose)
       const local = child.matrixWorld.clone().invert(), box = new THREE.Box3();
       for (const m of meshes) {

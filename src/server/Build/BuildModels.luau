@@ -15,11 +15,12 @@ local MAT = {
 	Denim = Enum.Material.Fabric, Leather = Enum.Material.Leather, Steel = Enum.Material.Metal, SteelDark = Enum.Material.Metal,
 	Polymer = Enum.Material.SmoothPlastic, Wood = Enum.Material.Wood, Sleeve = Enum.Material.Fabric, Glove = Enum.Material.Leather,
 }
--- Slot colours re-tuned for the room's warm lamps (the kit's grey-green reads yellow under them).
+-- The kit's default grey-green reads yellow under the room's warm lamps; re-tune just those hexes
+-- (variants that set their own skin colours keep them).
 local TINT = {
-	Skin = Color3.fromRGB(86, 100, 92),
-	SkinDark = Color3.fromRGB(58, 70, 64),
-	Cloth = Color3.fromRGB(82, 80, 74),
+	["6c7862"] = Color3.fromRGB(86, 100, 92),
+	["485241"] = Color3.fromRGB(58, 70, 64),
+	["69665a"] = Color3.fromRGB(82, 80, 74),
 }
 local OWNER = { Muzzle = "Slide", Tip = "Blade", RightGrip = "RightArm", LeftGrip = "LeftArm", Grip = "Handle" }
 local BODY = {
@@ -54,7 +55,7 @@ local function makePart(e, parent: Instance, base: CFrame, scale: Vector3?)
 	end
 	p.Size = size
 	p.CFrame = base * cf
-	p.Color = TINT[e.slot] or Color3.fromHex(e.color)
+	p.Color = TINT[e.color] or Color3.fromHex(e.color)
 	p.Material = e.glow and Enum.Material.Neon or MAT[e.slot] or Enum.Material.SmoothPlastic
 	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
 	p.Parent = parent
@@ -164,8 +165,17 @@ return function()
 	zombies.Parent = models
 
 	for name, groups in KIT do
-		if BODY[name] then
-			buildZombie(name, groups).Parent = zombies
+		local kind = name:match("^%a+")
+		if kind == "Walker" then
+			-- Walker variants live in a folder; Rig picks one at random per spawn
+			local folder = zombies:FindFirstChild("Walker") or Instance.new("Folder")
+			folder.Name = "Walker"
+			folder.Parent = zombies
+			local model = buildZombie(kind, groups)
+			model.Name = name == "Walker" and "Walker1" or name
+			model.Parent = folder
+		elseif BODY[kind] then
+			buildZombie(kind, groups).Parent = zombies
 		elseif name == "Arms" then
 			buildProp(name, groups).Parent = models
 		else

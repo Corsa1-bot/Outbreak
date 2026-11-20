@@ -11,11 +11,11 @@ const PAL = {
   Wood: [0x5a4532, 0.85, 0], Sleeve: [0x4b503e, 0.95, 0], Glove: [0x2b2926, 0.85, 0],
 };
 
-function tools(THREE) {
+function tools(THREE, over = {}) {
   const mats = {};
   const M = (n) => {
     if (!mats[n]) {
-      const [color, roughness, metalness] = PAL[n];
+      const [c0, roughness, metalness] = PAL[n]; const color = over[n] ?? c0;
       const o = { name: n, color, roughness, metalness };
       if (n === 'Eye') { o.emissive = 0x8c8432; o.emissiveIntensity = 0.75; }
       mats[n] = new THREE.MeshStandardMaterial(o);
@@ -39,49 +39,53 @@ function tools(THREE) {
 const PI = Math.PI;
 
 /* ---------------- 1. PISTOL ---------------- */
+// Compact polymer striker pistol. Origin = centre of grip body (palm closes here). Bore y=0.12.
+const RAKE = -0.26; // ~15deg grip rake (bottom back)
 function Pistol(THREE) {
   const { B, C, G, X } = tools(THREE);
   const root = G(null, 'Pistol');
   const h = G(root, 'Handle');
-  B(h, 'GripBody', 'Polymer', 0.2, 0.62, 0.32, 0, -0.05, 0.05, -0.25);
-  B(h, 'Frame', 'Polymer', 0.19, 0.14, 0.8, 0, 0.27, -0.24);
-  B(h, 'Rail', 'Polymer', 0.15, 0.06, 0.2, 0, 0.18, -0.52);
-  B(h, 'TriggerGuard', 'Polymer', 0.06, 0.04, 0.28, 0, 0.12, -0.2);
-  B(h, 'GuardFront', 'Polymer', 0.06, 0.14, 0.05, 0, 0.17, -0.33);
-  B(h, 'Trigger', 'SteelDark', 0.04, 0.11, 0.04, 0, 0.19, -0.15, 0.25);
-  B(h, 'Beavertail', 'Polymer', 0.18, 0.06, 0.14, 0, 0.3, 0.17);
-  const s = G(root, 'Slide', 0, 0.43, -0.22);
-  B(s, 'SlideBody', 'Steel', 0.21, 0.2, 0.86);
-  B(s, 'Serrations', 'SteelDark', 0.214, 0.15, 0.14, 0, -0.01, 0.3);
-  B(s, 'EjectionPort', 'SteelDark', 0.06, 0.012, 0.2, 0.05, 0.1, -0.02);
-  B(s, 'FrontSight', 'SteelDark', 0.04, 0.05, 0.04, 0, 0.122, -0.38);
-  B(s, 'RearSight', 'SteelDark', 0.15, 0.06, 0.05, 0, 0.127, 0.38);
-  C(s, 'Barrel', 'SteelDark', 0.045, 0.04, 0, -0.01, -0.45, PI / 2);
-  const m = G(root, 'Mag', 0, -0.05, 0.05, -0.25);
-  B(m, 'MagBody', 'SteelDark', 0.15, 0.58, 0.24);
-  B(m, 'MagBase', 'Polymer', 0.21, 0.05, 0.33, 0, -0.335, 0);
+  B(h, 'GripBody', 'Polymer', 0.09, 0.28, 0.12, 0, 0, 0, RAKE);
+  B(h, 'Frame', 'Polymer', 0.092, 0.05, 0.44, 0, 0.06, -0.18);
+  B(h, 'Rail', 'Polymer', 0.08, 0.03, 0.12, 0, 0.025, -0.33);
+  B(h, 'GuardBottom', 'Polymer', 0.03, 0.018, 0.15, 0, -0.02, -0.125);
+  B(h, 'GuardFront', 'Polymer', 0.03, 0.075, 0.02, 0, 0.008, -0.2);
+  B(h, 'Trigger', 'SteelDark', 0.02, 0.055, 0.018, 0, 0.015, -0.1, 0.2);
+  B(h, 'Beavertail', 'Polymer', 0.09, 0.025, 0.07, 0, 0.085, 0.07);
+  const s = G(root, 'Slide', 0, 0.135, -0.165);
+  B(s, 'SlideBody', 'Steel', 0.1, 0.1, 0.53);
+  B(s, 'Serrations', 'SteelDark', 0.104, 0.07, 0.09, 0, 0, 0.2);
+  B(s, 'EjectionPort', 'SteelDark', 0.05, 0.008, 0.1, 0.015, 0.051, -0.02);
+  B(s, 'FrontSight', 'SteelDark', 0.02, 0.02, 0.025, 0, 0.06, -0.245);
+  B(s, 'RearSight', 'SteelDark', 0.08, 0.025, 0.03, 0, 0.0625, 0.245);
+  C(s, 'Barrel', 'SteelDark', 0.022, 0.02, 0, -0.015, -0.27, Math.PI / 2);
+  const m = G(root, 'Mag', 0, 0, 0, RAKE);
+  B(m, 'MagBody', 'SteelDark', 0.07, 0.26, 0.1);
+  B(m, 'MagBase', 'SteelDark', 0.098, 0.03, 0.13, 0, -0.155, 0.005);
   X(root, 'Grip', 0, 0, 0);
-  X(root, 'Muzzle', 0, 0.42, -0.67);
+  X(root, 'Muzzle', 0, 0.12, -0.44);
   return root;
 }
 
 /* ---------------- 2. KNIFE ---------------- */
+// Handle centred on origin (z +0.15..-0.15), blade -0.17..-0.675, edge down.
 function Knife(THREE) {
   const { B, C, G, X } = tools(THREE);
   const root = G(null, 'Knife');
   const h = G(root, 'Handle');
-  C(h, 'HandleCore', 'Leather', 0.062, 0.34, 0, 0, 0.02, PI / 2);
-  [-0.1, 0, 0.1].forEach((z, i) => C(h, 'Wrap' + (i + 1), 'ClothDark', 0.068, 0.035, 0, 0, z, PI / 2));
-  C(h, 'Pommel', 'Steel', 0.072, 0.05, 0, 0, 0.21, PI / 2);
-  B(h, 'Guard', 'Steel', 0.08, 0.3, 0.05, 0, 0, -0.17);
+  C(h, 'HandleCore', 'Leather', 0.045, 0.3, 0, 0, 0, PI / 2);
+  [-0.08, 0, 0.08].forEach((z, i) => C(h, 'Wrap' + (i + 1), 'ClothDark', 0.05, 0.028, 0, 0, z, PI / 2));
+  C(h, 'Pommel', 'Steel', 0.05, 0.03, 0, 0, 0.162, PI / 2);
+  B(h, 'Guard', 'Steel', 0.05, 0.16, 0.03, 0, -0.01, -0.162);
   const b = G(root, 'Blade');
-  B(b, 'BladeBody', 'Steel', 0.035, 0.2, 0.58, 0, 0, -0.48);
-  B(b, 'BladeTip', 'Steel', 0.034, 0.14, 0.14, 0, 0, -0.79, PI / 4);
-  B(b, 'Spine', 'SteelDark', 0.042, 0.035, 0.42, 0, 0.09, -0.42);
-  B(b, 'Fuller', 'SteelDark', 0.038, 0.03, 0.32, 0, 0.03, -0.42);
-  B(b, 'BloodSmear', 'Blood', 0.039, 0.07, 0.14, 0, -0.05, -0.62);
+  B(b, 'BladeBody', 'Steel', 0.022, 0.1, 0.4, 0, -0.005, -0.37);
+  B(b, 'BladeBelly', 'Steel', 0.021, 0.06, 0.14, 0, -0.02, -0.6, 0.45);
+  B(b, 'BladeClip', 'Steel', 0.021, 0.05, 0.12, 0, 0.02, -0.61, -0.35);
+  B(b, 'Spine', 'SteelDark', 0.026, 0.02, 0.32, 0, 0.045, -0.33);
+  B(b, 'Fuller', 'SteelDark', 0.025, 0.018, 0.26, 0, 0.012, -0.33);
+  B(b, 'BloodSmear', 'Blood', 0.024, 0.04, 0.12, 0, -0.03, -0.5);
   X(root, 'Grip', 0, 0, 0);
-  X(root, 'Tip', 0, 0, -0.889);
+  X(root, 'Tip', 0, 0.005, -0.675);
   return root;
 }
 
@@ -90,7 +94,8 @@ function Arms(THREE) {
   const { B, G, X } = tools(THREE);
   const root = G(null, 'Arms');
   B(root, 'Root', 'Glove', 0.2, 0.2, 0.2);
-  // Group sits at the elbow; local +Z points to the hand.
+  // Arm group sits at the elbow, local +Z toward hand. Hand pieces live in a world-aligned
+  // sub-group so they can be placed directly around the pistol grip (grip centre = origin).
   const limb = (name, elbow, hand, left) => {
     const g = G(root, name, ...elbow);
     g.lookAt(new THREE.Vector3(...hand));
@@ -98,16 +103,21 @@ function Arms(THREE) {
     const sl = L * 0.5 + 0.1;
     B(g, 'Sleeve', 'Sleeve', 0.32, 0.32, sl, 0, 0, sl / 2 - 0.1);
     B(g, 'SleeveRoll', 'Sleeve', 0.37, 0.37, 0.13, 0, 0, L * 0.5);
-    B(g, 'GloveCuff', 'Glove', 0.27, 0.27, L * 0.36, 0, 0, L * 0.74);
-    B(g, 'WristStrap', 'Leather', 0.29, 0.29, 0.06, 0, 0, L * 0.84);
-    B(g, 'Palm', 'Glove', 0.24, 0.24, 0.26, 0, 0, L);
+    B(g, 'GloveCuff', 'Glove', 0.25, 0.25, L * 0.36, 0, 0, L * 0.74);
+    const hg = G(g, 'Hand', 0, 0, L);
+    hg.quaternion.copy(g.quaternion).invert();
+    const w = (x, y, z) => [x - hand[0], y - hand[1], z - hand[2]];
     if (!left) {
-      B(g, 'Fingers', 'Glove', 0.2, 0.13, 0.2, 0.06, -0.08, L + 0.08);
-      B(g, 'Thumb', 'Glove', 0.08, 0.08, 0.2, 0.13, 0.07, L + 0.04, 0, 0.3);
+      B(hg, 'Palm', 'Glove', 0.08, 0.22, 0.2, ...w(0.09, -0.02, 0.02), RAKE);
+      B(hg, 'BackOfHand', 'Glove', 0.16, 0.1, 0.09, ...w(0.03, 0.05, 0.1), RAKE);
+      B(hg, 'Fingers', 'Glove', 0.2, 0.15, 0.075, ...w(0.015, -0.07, -0.1), RAKE);
+      B(hg, 'Thumb', 'Glove', 0.05, 0.05, 0.16, ...w(-0.065, 0.075, -0.07));
     } else {
-      B(g, 'Fingers', 'Glove', 0.2, 0.13, 0.22, -0.07, -0.05, L + 0.09);
-      B(g, 'Thumb', 'Glove', 0.08, 0.08, 0.2, -0.12, 0.08, L + 0.04, 0, -0.3);
-      B(g, 'WatchFace', 'Steel', 0.12, 0.03, 0.12, 0, 0.155, L * 0.84);
+      B(g, 'WristStrap', 'Leather', 0.27, 0.27, 0.06, 0, 0, L * 0.86);
+      B(g, 'WatchFace', 'Steel', 0.11, 0.03, 0.11, 0, 0.14, L * 0.8);
+      B(hg, 'Palm', 'Glove', 0.07, 0.2, 0.2, ...w(-0.1, -0.07, -0.02), RAKE);
+      B(hg, 'Fingers', 'Glove', 0.19, 0.14, 0.065, ...w(0, -0.08, -0.17), RAKE);
+      B(hg, 'Thumb', 'Glove', 0.05, 0.05, 0.17, ...w(-0.075, 0.03, -0.15));
     }
     return g;
   };
@@ -154,13 +164,13 @@ const eyes = (T, g, x, y, z, sw, sh, r) => {
 };
 
 /* ---------------- 4. WALKER ---------------- */
+const WALKER_D = {
+  head: [1.2, 1.2, 1.2], ut: [2, 1.6, 1], lt: [2, 0.4, 1], ua: [1, 1.2, 1], la: [1, 1.2, 1],
+  hand: [1, 0.35, 1], ul: [1, 1.2, 1], ll: [1, 1.2, 1], foot: [1, 0.35, 1.2], legX: 0.52, armA: 0.28,
+};
 function Walker(THREE) {
   const T = tools(THREE), { B, C } = T;
-  const D = {
-    head: [1.2, 1.2, 1.2], ut: [2, 1.6, 1], lt: [2, 0.4, 1], ua: [1, 1.2, 1], la: [1, 1.2, 1],
-    hand: [1, 0.35, 1], ul: [1, 1.2, 1], ll: [1, 1.2, 1], foot: [1, 0.35, 1.2], legX: 0.52, armA: 0.28,
-  };
-  const { root, P } = rig(T, 'Walker', D);
+  const { root, P } = rig(T, 'Walker', WALKER_D);
   // Head
   const h = P.Head;
   B(h, 'Skull', 'Skin', 1.15, 1.0, 1.15, 0, 0.05, 0.02);
@@ -216,6 +226,110 @@ function Walker(THREE) {
     B(P[S + 'Foot'], 'Shoe', 'Leather', 0.95, 0.28, 1.15, 0, 0.035, 0);
     B(P[S + 'Foot'], 'Sole', 'Polymer', 1, 0.08, 1.2, 0, -0.135, 0);
   }
+  return root;
+}
+
+/* ---------------- 4b. WALKER2 — office worker ---------------- */
+function Walker2(THREE) {
+  const T = tools(THREE, { Skin: 0x6b737c, SkinDark: 0x474e57, Cloth: 0x8d8c84, ClothDark: 0x2e3035, Denim: 0x3a3f52 });
+  const { B } = T;
+  const { root, P } = rig(T, 'Walker2', WALKER_D);
+  const h = P.Head;
+  B(h, 'Skull', 'Skin', 1.15, 1.0, 1.15, 0, 0.05, 0.02);
+  B(h, 'Jaw', 'SkinDark', 0.85, 0.3, 0.85, 0.05, -0.45, -0.1, 0, 0, -0.12);
+  B(h, 'Mouth', 'Blood', 0.6, 0.26, 0.04, 0, -0.35, -0.565);
+  B(h, 'TeethUpper', 'Teeth', 0.5, 0.08, 0.04, 0, -0.26, -0.58);
+  B(h, 'TeethLower', 'Teeth', 0.42, 0.07, 0.04, 0.05, -0.46, -0.535, 0, 0, -0.12);
+  eyes(T, h, 0.25, 0.13, -0.565, 0.28, 0.18, 0.055);
+  B(h, 'CheekHole', 'Flesh', 0.04, 0.42, 0.55, 0.585, -0.2, -0.2);
+  B(h, 'CheekTeeth', 'Teeth', 0.05, 0.1, 0.42, 0.6, -0.27, -0.22);
+  B(h, 'JawBone', 'Bone', 0.05, 0.1, 0.5, 0.6, -0.4, -0.15);
+  B(h, 'Combover', 'Hair', 0.9, 0.08, 0.9, -0.05, 0.58, 0.05);
+  B(h, 'HairSide', 'Hair', 0.06, 0.35, 0.6, -0.6, 0.25, 0.2);
+  B(h, 'ChinBlood', 'Blood', 0.4, 0.2, 0.03, 0, -0.5, -0.54);
+  const u = P.UpperTorso;
+  B(u, 'Shirt', 'Cloth', 2, 1.6, 1);
+  B(u, 'Collar', 'Cloth', 0.95, 0.14, 0.65, 0, 0.82, -0.05);
+  B(u, 'Neck', 'Skin', 0.3, 0.25, 0.03, 0, 0.65, -0.505);
+  B(u, 'BloodFront', 'Blood', 0.7, 1.1, 0.02, 0, 0.15, -0.505);
+  B(u, 'TieKnot', 'Denim', 0.16, 0.12, 0.06, 0.05, 0.5, -0.53);
+  B(u, 'Tie', 'Denim', 0.2, 0.75, 0.035, 0.12, 0.08, -0.525, 0, 0, 0.12);
+  B(u, 'ShoulderBite', 'Flesh', 0.4, 0.04, 0.5, -0.7, 0.8, -0.1);
+  B(u, 'BackTear', 'Flesh', 0.5, 0.4, 0.03, -0.3, -0.2, 0.51);
+  const l = P.LowerTorso;
+  B(l, 'Slacks', 'ClothDark', 2, 0.4, 1);
+  B(l, 'Belt', 'Leather', 2.02, 0.1, 1.02, 0, 0.13, 0);
+  B(l, 'ShirtTail', 'Cloth', 0.5, 0.35, 0.04, 0.5, -0.05, -0.53, 0, 0, 0.1);
+  for (const S of ['Left', 'Right']) {
+    B(P[S + 'UpperArm'], 'Sleeve', 'Cloth', 1, 1.2, 1);
+    B(P[S + 'LowerArm'], 'Sleeve', 'Cloth', 1, 0.85, 1, 0, 0.175, 0);
+    B(P[S + 'LowerArm'], 'Wrist', 'Skin', 0.9, 0.36, 0.9, 0, -0.42, 0);
+    B(P[S + 'Hand'], 'Palm', 'Skin', 0.95, 0.35, 0.85, 0, 0, 0.075);
+    B(P[S + 'Hand'], 'Fingers', 'SkinDark', 0.95, 0.28, 0.3, 0, -0.035, -0.35);
+  }
+  B(P.RightLowerArm, 'SleeveRip', 'Flesh', 0.03, 0.4, 0.4, 0.505, 0.1, 0);
+  B(P.LeftHand, 'HandBlood', 'Blood', 0.6, 0.03, 0.5, 0, 0.18, 0);
+  for (const S of ['Left', 'Right']) {
+    B(P[S + 'UpperLeg'], 'Slacks', 'ClothDark', 1, 1.2, 1);
+    B(P[S + 'LowerLeg'], 'Slacks', 'ClothDark', 0.95, 1.2, 0.95);
+    B(P[S + 'Foot'], 'Shoe', 'Leather', 0.95, 0.28, 1.15, 0, 0.035, 0);
+    B(P[S + 'Foot'], 'Sole', 'Polymer', 1, 0.08, 1.2, 0, -0.135, 0);
+  }
+  B(P.LeftUpperLeg, 'KneeTear', 'Flesh', 0.5, 0.3, 0.03, 0.1, -0.4, -0.51);
+  return root;
+}
+
+/* ---------------- 4c. WALKER3 — hoodie + cargos ---------------- */
+function Walker3(THREE) {
+  const T = tools(THREE, { Skin: 0x56644f, SkinDark: 0x3b4637, Cloth: 0x4a4e4b, ClothDark: 0x55513f });
+  const { B, C } = T;
+  const { root, P } = rig(T, 'Walker3', WALKER_D);
+  const h = P.Head;
+  B(h, 'Skull', 'Skin', 1.15, 1.0, 1.15, 0, 0.05, 0.02);
+  B(h, 'Brow', 'SkinDark', 0.95, 0.12, 0.1, 0, 0.27, -0.57);
+  B(h, 'Jaw', 'SkinDark', 0.9, 0.3, 0.9, 0, -0.45, -0.1);
+  B(h, 'Mouth', 'Blood', 0.55, 0.18, 0.04, -0.08, -0.36, -0.565);
+  B(h, 'TeethRow', 'Teeth', 0.45, 0.07, 0.04, -0.08, -0.33, -0.58);
+  eyes(T, h, 0.24, 0.1, -0.565, 0.32, 0.22, 0.06);
+  B(h, 'ScalpWound', 'Flesh', 0.5, 0.06, 0.5, 0.15, 0.56, 0.05);
+  B(h, 'SkullPatch', 'Bone', 0.34, 0.07, 0.34, 0.15, 0.57, 0.05);
+  B(h, 'HairPatchA', 'Hair', 0.4, 0.1, 0.7, -0.33, 0.57, 0.1);
+  B(h, 'HairPatchB', 'Hair', 0.3, 0.08, 0.3, 0.25, 0.56, 0.42);
+  const u = P.UpperTorso;
+  B(u, 'Hoodie', 'Cloth', 2, 1.6, 1);
+  B(u, 'HoodDown', 'Cloth', 1.3, 0.45, 0.4, 0, 0.58, 0.35);
+  B(u, 'Neck', 'Skin', 0.7, 0.04, 0.45, 0, 0.81, -0.1);
+  B(u, 'Zipper', 'SteelDark', 0.05, 1.2, 0.03, 0, 0.1, -0.51);
+  B(u, 'TornHole', 'Flesh', 0.45, 0.4, 0.03, 0.5, -0.1, -0.51);
+  B(u, 'BackBlood', 'Blood', 1.3, 1.0, 0.03, 0.1, 0.05, 0.51);
+  B(u, 'BackDrip', 'Blood', 0.25, 0.5, 0.03, -0.4, -0.55, 0.51);
+  B(u, 'HemFlap', 'Cloth', 0.4, 0.4, 0.05, -0.6, -0.7, -0.5, 0.1, 0, -0.25);
+  B(P.LowerTorso, 'Cargo', 'ClothDark', 2, 0.4, 1);
+  B(P.LowerTorso, 'Webbing', 'Leather', 2.02, 0.1, 1.02, 0, 0.13, 0);
+  B(P.LeftUpperArm, 'Sleeve', 'Cloth', 1, 1.2, 1);
+  B(P.RightUpperArm, 'Sleeve', 'Cloth', 1, 1.2, 1);
+  B(P.LeftLowerArm, 'Sleeve', 'Cloth', 0.95, 1.2, 0.95);
+  B(P.RightLowerArm, 'PushedSleeve', 'Cloth', 1, 0.5, 1, 0, 0.35, 0);
+  B(P.RightLowerArm, 'Forearm', 'Skin', 0.9, 0.7, 0.9, 0, -0.25, 0);
+  B(P.RightLowerArm, 'Wound', 'Flesh', 0.03, 0.4, 0.4, 0.455, -0.25, 0);
+  for (const S of ['Left', 'Right']) {
+    const hd = P[S + 'Hand'];
+    B(hd, 'Palm', 'Skin', 0.95, 0.35, 0.85, 0, 0, 0.075);
+    B(hd, 'Fingers', 'Blood', 0.95, 0.28, 0.3, 0, -0.035, -0.35);
+    B(hd, 'HandBlood', 'Blood', 0.6, 0.03, 0.55, 0, 0.18, -0.05);
+  }
+  for (const [S, s] of [['Left', -1], ['Right', 1]]) {
+    B(P[S + 'UpperLeg'], 'Cargo', 'ClothDark', 1, 1.2, 1);
+    B(P[S + 'UpperLeg'], 'SidePocket', 'ClothDark', 0.08, 0.4, 0.5, s * 0.52, -0.1, 0);
+    B(P[S + 'Foot'], 'Boot', 'Leather', 0.95, 0.28, 1.15, 0, 0.035, 0);
+    B(P[S + 'Foot'], 'Sole', 'Polymer', 1, 0.08, 1.2, 0, -0.135, 0);
+  }
+  B(P.LeftLowerLeg, 'Cargo', 'ClothDark', 0.95, 1.2, 0.95);
+  const rl = P.RightLowerLeg;
+  B(rl, 'TornCargo', 'ClothDark', 1, 0.55, 1, 0, 0.325, 0);
+  B(rl, 'Shin', 'Skin', 0.82, 0.66, 0.82, 0, -0.27, 0);
+  B(rl, 'ShinWound', 'Flesh', 0.4, 0.6, 0.03, 0, -0.25, -0.42);
+  C(rl, 'ShinBone', 'Bone', 0.07, 0.7, 0, -0.22, -0.44);
   return root;
 }
 
@@ -340,5 +454,5 @@ function Brute(THREE) {
   return root;
 }
 
-export const KIT = { Pistol, Knife, Arms, Walker, Runner, Brute };
+export const KIT = { Pistol, Knife, Arms, Walker, Walker2, Walker3, Runner, Brute };
 export const PALETTE = Object.fromEntries(Object.entries(PAL).map(([k, v]) => [k, v[0]]));

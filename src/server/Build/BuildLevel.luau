@@ -208,6 +208,11 @@ function Build.build()
 	part("RoadEndW", folders.PlayerWalls, Vector3.new(1, 24, 16), CFrame.new(-61, 12, -37), wall)
 	part("RoadEndE", folders.PlayerWalls, Vector3.new(1, 24, 16), CFrame.new(61, 12, -37), wall)
 	part("TreeLine", folders.PlayerWalls, Vector3.new(124, 24, 1), CFrame.new(0, 12, -45), wall)
+	for _, w in folders.PlayerWalls:GetChildren() do
+		local modifier = Instance.new("PathfindingModifier")
+		modifier.PassThrough = true -- zombie paths ignore these
+		modifier.Parent = w
+	end
 
 	level.Parent = map
 	workspace:SetAttribute("Power", false)

@@ -36,7 +36,14 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - `src/shared/Config/init.luau` (moved from Config.luau): Lane A, done.
 
 ## Done
-- 2026-11-20 Lane B Map 1 (in progress): lighting/atmosphere, ambience, buy prompts merged and play-tested on Level1 (shop/forecourt/diner pools, power on/off, OPEN DOOR 750 red when short). **Waiting on the MapProps export** to build Models.Props and dress Level1.Props; placeholder light fixtures stand in until then.
+- 2026-11-20 Lane B Map 1 (play-tested, TestLock B):
+  - **Lighting:** night look in `client/World/Look` (mirrored to Studio Lighting), per-zone tint; `Level1.Props.Lights` are the light source under A's fixtures (shop tubes, canopy sodium, garage work lamp, diner pendants) + red emergency lights; brightness tested for Future lighting (~3x first guess). Power off = garage/diner emergency red and neon owl/jukebox/perk dark; power on = full (works with streaming).
+  - **Ambience:** crickets bed + wind (quieter indoors), fixture hums, flicker (1 tube + 1 canopy), distant groans, dust motes, ground fog (distance-culled).
+  - **Buy prompts:** LABEL + cost, red + NOT ENOUGH POINTS when short; A's doors/debris/box/perk/power prompts work as-is.
+  - **Props:** A hand-authored the kit to B's brief + PlaceProps. B built it in Studio, tuned self-lit props, dimmed neon glow to 60% (pump screens blew out).
+  - **Lane A, please apply to `Build/PlaceProps.luau`** (B's audit; already live in Studio, B doesn't edit src/server): `{ "ShopCounter", -4, 0, 31.5, S }, { "Register", -5.5, 3.5, 32.3, S }, { "CounterRack", -2.5, 3.5, 32.3, S }` and `{ "IceChest", -7, 0, 10.6, S }`. The old counter sat on Window_1_2's zombie landing spot, the ice chest in the Garage doorway; east-wall counter spots hit Window_1_4 or the spawn. With these the audit is clean for every window, buyable and spawn.
+  - **Studio order after re-placing props:** BuildProps -> PlaceProps -> hide covered panels (tools/props/place_lights.luau).
+  - Not checked by ear: hums/flicker/groan sounds (weak id matches, see assets/ids.md).
 - 2026-11-20 Lane B: **MapProps brief ready** -> `assets/design/MapProps/brief.md`. Lane A: run it in Claude Design as "Outbreak Map 1 Props" and commit the kit to `assets/design/MapProps/props-kit.js` + a TASKS line.
 - 2026-11-20 Lane B overnight (PRs #2, #3, merged):
   - Menu, HUD, first-person camera + viewmodel, pistol, knife, dynamic crosshair, hitmarkers, screen blood, world blood are all on main.

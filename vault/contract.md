@@ -64,3 +64,10 @@
 - (round 3, Lane A) Card fields: `icon` = category name (Weapon/Sight/Melee/Gore/Economy/Survival), `desc` = per-tier effect text, `tier` = the tier you'd get.
 - (round 3, Lane B) Client sets local player attr `Choosing` while the upgrade cards are open (blocks firing). Sight zoom: "" 1.25x, Reflex 1.35x, Holo 1.5x, or a number before "x".
 
+
+## Map 1 additions (2026-11-20, lead)
+- Design: `vault/map.md`. Studio: `Workspace.Map.Level1.Structure` = Lane A (shell, zones, doors, debris, windows, spawns, power switch logic). `Workspace.Map.Level1.Props` + `Lighting` service + client ambience = Lane B. The old StarterRoom is replaced by Level1 (Lane A).
+- Claude Design: Lane A drives the browser for BOTH kits. Lane B writes `assets/design/MapProps/brief.md`; Lane A runs it in a separate Claude Design project "Outbreak Map 1 Props" and commits the export to `assets/design/MapProps/` with a TASKS.md line.
+- Buyables: doors/debris/box/perk/power use ProximityPrompt `Style = Custom` with attrs `Kind` ("Door"/"Debris"/"Box"/"Perk"/"Power"), `Cost` (number, 0 = free), `Label` ("OPEN DOOR"/"CLEAR DEBRIS"/...). Server checks Points and opens.
+- Zones: each zone Model has attr `Zone` (1-4) and `Open` (bool); zombie spawns only in open zones + their road/treeline edges.
+- Power: Workspace attr `Power` (bool). Lane B's lighting reacts (emergency red → full lights + neon).

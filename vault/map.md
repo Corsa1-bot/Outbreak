@@ -1,0 +1,51 @@
+# Map 1 — "Last Stop" (1-star starter map)
+
+Small, clean, easy to remember. Low-poly, simplistic, dark night with strong light pools. Footprint ~130 x 100 studs. Original names only.
+
+## Why (research, 2026-11-20)
+- Best-loved CoD maps (Kino, Der Riese, Nacht) are compact: a start room with windows, a few paid doors into 3-5 short distinct zones, one training loop, a landmark per zone, power off the main path, perks on the loop. Atmosphere over size.
+- Low-poly readability: desaturated environment, ONE saturated accent for buyables (red), distinct zone silhouettes, 3-4 light pools, fog for depth, never pure black, spawns out of sightlines.
+
+## Theme
+Night roadside stop on an empty highway: gas station shop + service garage + pump forecourt + diner next door. Fog beyond the road; tree-line silhouettes; dead highway with a jackknifed truck closing each road end (map edge).
+
+## Layout (zones, entry costs)
+```
+          [ ROAD — truck wreck west ]  ~~~~~~  [ truck wreck east ]
+   +-----------+   +-------------------------------+   +-------------+
+   |  GARAGE   |   |   FORECOURT (canopy, 4 pumps) |   |   DINER     |
+   |  (Z2)     |===|   training loop (Z3)          |===|   (Z4)      |
+   |  car lift |   +---------------+---------------+   |  booths,    |
+   +-----+-----+                   |                   |  counter    |
+         | door 750          debris 1000               +------+------+
+   +-----+-------------------------+-------+                  | door 1250
+   |        SHOP (Z1, start room)          |------------------+
+   |  4 windows, counter, shelves          |
+   +---------------------------------------+
+              back lot + dumpsters (Z4 storeroom: POWER)
+```
+- **Z1 Shop (start):** existing start room re-dressed as a gas-station shop. 4 boarded windows. Counter, 3 shelf rows (low, never blocking windows), drinks fridge wall, register. Spawn inside.
+- **Z2 Garage (door 750 from Shop):** service bay, car on a raised lift = landmark, tool walls, oil drums, 2 windows. Future wall-buy outline (shotgun) on the wall.
+- **Z3 Forecourt (debris 1000 from Shop):** open canopy over 4 pump islands = the TRAINING LOOP (circle the pumps). Zombies ground-spawn from both road ends behind the truck wrecks and from the tree line (no windows). Canopy lights = the big orange light pool. Mystery box spot under the canopy (centre).
+- **Z4 Diner (door 1250 from Forecourt OR Shop back corridor):** booths, counter with stools, jukebox, neon sign on the roof = second landmark. 3 windows. Perk machine shell by the counter. Back storeroom with the POWER switch (off the main path).
+- Chokepoints: each doorway 6 studs wide. Every zone has one clear sightline back to the canopy.
+
+## Palette + lighting pools
+- Night sky blue-black, fog dark teal-grey (never pure black).
+- Shop: cold white-green fluorescent (flicker 1-2 tubes).
+- Garage: dim yellow work lamp + red tool chests.
+- Forecourt: warm sodium orange from the canopy; canopy stripe washed red/white.
+- Diner: warm amber inside; pink/red neon sign outside.
+- Buyables accent: red (door cost labels, debris tape, power lever).
+- Materials: 2-3 wall materials max (painted concrete block, corrugated metal, tile floor), chunky blocks, flat colours.
+- Power: before power the Diner/Garage are dim (emergency red); `Workspace.Power = true` turns on the full lights + neon sign.
+
+## Signage (original)
+- Station: "LAST STOP GAS". Diner: "NITE OWL DINER" (neon owl). Price board with flipped digits.
+
+## Kits (Claude Design)
+- **Structure kit (Lane A):** wall/floor/ceiling modules, window frame (fits the plank window system), door (buyable, slides/swings open), debris pile (clears), canopy + pillars, pump island base, garage shutter + car lift, diner shell + booth bench base, roof parts, road, curb, truck wreck, fence, tree-line cards.
+- **Props kit (Lane B brief, Lane A runs it):** shelves + products, drinks fridge, counter + register, oil drums, tool chests, tires, car on lift (body), pumps, stools, booths, jukebox, neon owl sign, station sign, price board, lamps/light fixtures, mystery box, perk machine shell, power switch box + lever, wall-buy chalk outline, dumpsters, trash bags, cones, clutter.
+
+## Map design log
+<!-- date — change — why -->

@@ -14,6 +14,9 @@ local Net = require(script.Parent.Parent.Net)
 local player = Players.LocalPlayer
 local CENTER = Enum.TextXAlignment.Center
 local KHAKI_HEX = "#C4BA98"
+-- card icon = upgrade category: weapon silhouettes where we have a model, a big glyph otherwise
+local WEAPON_ICON = { Weapon = "Pistol", Sight = "Pistol", Melee = "Knife", Gore = "Knife" }
+local GLYPH = { Economy = "$", Survival = "+" }
 
 local gui = new("ScreenGui", {
 	Name = "RoundFlow",
@@ -165,6 +168,7 @@ for i = 1, 3 do
 		name = label({ TextSize = 38, TextWrapped = true, Position = UDim2.fromOffset(20, 56), Size = UDim2.fromOffset(360, 90), Parent = button }),
 		image = new("ImageLabel", { BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromOffset(50, 160), Size = UDim2.fromOffset(300, 190), Parent = button }),
 		view = new("ViewportFrame", { Position = UDim2.fromOffset(50, 160), Size = UDim2.fromOffset(300, 190), Parent = button }),
+		glyph = label({ TextSize = 150, Position = UDim2.fromOffset(50, 160), Size = UDim2.fromOffset(300, 190), Parent = button }),
 		desc = label({ FontFace = Theme.Body, TextSize = 24, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(30, 380), Size = UDim2.fromOffset(340, 170), Parent = button }),
 	}
 	cards[i] = card
@@ -191,6 +195,7 @@ local function paint(card, hot)
 	card.desc.TextColor3 = hot and Theme.Ink or Theme.Text
 	card.desc.Text = rich(card.option and card.option.desc, hot)
 	card.image.ImageColor3 = hot and Theme.Ink or Color3.new(1, 1, 1)
+	card.glyph.TextColor3 = hot and Theme.Ink or Theme.Text
 end
 
 local function pick(i)
@@ -243,13 +248,16 @@ end)
 
 local function setIcon(card, option)
 	local id = option.icon
-	card.image.Visible, card.view.Visible = false, false
+	card.image.Visible, card.view.Visible, card.glyph.Visible = false, false, false
 	if type(id) == "number" or (type(id) == "string" and id:match("^rbxasset")) then
 		card.image.Image = type(id) == "number" and "rbxassetid://" .. id or id
 		card.image.Visible = true
-	elseif id == "Pistol" or id == "Knife" or option.category == "Pistol" or option.category == "Knife" then
-		icon(card.view, (id == "Knife" or option.category == "Knife") and "Knife" or "Pistol")
+	elseif WEAPON_ICON[id] then
+		icon(card.view, WEAPON_ICON[id])
 		card.view.Visible = true
+	else
+		card.glyph.Text = GLYPH[id] or ""
+		card.glyph.Visible = true
 	end
 end
 

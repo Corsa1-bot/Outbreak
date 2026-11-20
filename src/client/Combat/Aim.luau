@@ -8,6 +8,7 @@ local Spring = require(ReplicatedStorage.Shared.Modules.Spring)
 
 local player = Players.LocalPlayer
 local IRON_ZOOM = 1.25
+local SIGHTS = { Reflex = 1.35, Holo = 1.5 }
 local BASE_SPEED = 16
 
 local Aim = { held = false, blocked = false }
@@ -30,8 +31,10 @@ end)
 
 function Aim.zoom()
 	local sight = player:GetAttribute("Sight")
-	local n = type(sight) == "string" and tonumber(sight:match("(%d+%.?%d*)[xX]"))
-	return n or IRON_ZOOM
+	if type(sight) ~= "string" then
+		return IRON_ZOOM
+	end
+	return SIGHTS[sight] or tonumber(sight:match("(%d+%.?%d*)[xX]")) or IRON_ZOOM
 end
 
 -- Call once per frame (Viewmodel does). `allowed` = false while reloading, knifing, in menus.

@@ -31,7 +31,8 @@ if player:GetAttribute("Mag") == nil then
 	player:SetAttribute("Reserve", cfg.Reserve)
 end
 
--- Upgrade multipliers (server writes them): >1 = faster reload / fire rate, <1 = tighter spread / less recoil.
+-- Upgrade multipliers (server writes them), each x the base value: ReloadMult x reload time,
+-- FireRateMult x shots/s, SpreadMult x spread, RecoilMult x kick/climb.
 local function mult(name)
 	return player:GetAttribute(name) or 1
 end
@@ -66,7 +67,7 @@ function Gun.reload()
 	token += 1
 	local mine = token
 	local empty = mag == 0
-	local time = (empty and cfg.ReloadEmpty or cfg.Reload) / mult("ReloadMult")
+	local time = (empty and cfg.ReloadEmpty or cfg.Reload) * mult("ReloadMult")
 	Net.fire("Reload", "Pistol")
 	Viewmodel.reload(time, empty)
 	task.delay(time, function()

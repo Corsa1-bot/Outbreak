@@ -1,11 +1,14 @@
 -- Boarded windows: zombies tear planks off, players hold E to nail them back for points.
 -- UI reads window model attrs Planks / MaxPlanks; the prompt is Style Custom (lane B draws it).
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Points = require(ReplicatedStorage.Shared.Config.Points)
 local Config = require(ReplicatedStorage.Shared.Config.Windows)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
+local Upgrades = require(script.Parent.Upgrades)
 
 local MAX = Config.Planks
 local rng = Random.new()
@@ -46,8 +49,10 @@ local function repair(player, w)
 	refresh(w)
 	local earned = repaired[player] or 0
 	if earned < Points.RepairCap then
-		repaired[player] = earned + Points.Repair
-		Survivors.addPoints(player, Points.Repair)
+		local points = math.floor(Points.Repair * Upgrades.stat(player, "RepairPointsMult"))
+		repaired[player] = earned + points
+		Survivors.addPoints(player, points)
+		Remotes.get("RepairPoints"):FireClient(player, { pos = w.planks[w.count]:GetAttribute("Home").Position, points = points })
 	end
 end
 
@@ -57,7 +62,7 @@ local function startRepair(player, w)
 	repair(player, w)
 	task.spawn(function()
 		while true do
-			task.wait(Config.RepairTime)
+			task.wait(Config.RepairTime * Upgrades.stat(player, "RepairTimeMult"))
 			local _, root = Survivors.body(player)
 			if holding[player] ~= w or w.count >= MAX or not root then
 				break
@@ -110,6 +115,7 @@ function Windows.start()
 		for i = 1, MAX do
 			planks[i] = model.Planks["Plank" .. i]
 			planks[i].CanQuery = false
+			CollectionService:AddTag(planks[i], "Barricade") -- bullets pass through (contract)
 		end
 		local w = {
 			name = model.Name,
@@ -122,6 +128,7 @@ function Windows.start()
 			prompt = model.Repair.ProximityPrompt,
 		}
 		byName[model.Name] = w
+		CollectionService:AddTag(model.Block, "Barricade")
 		local prompt = w.prompt
 		prompt.Style = Enum.ProximityPromptStyle.Custom
 		prompt.ActionText = "Repair"

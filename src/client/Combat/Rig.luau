@@ -78,8 +78,9 @@ function Rig.arms(model)
 	return rig
 end
 
--- Rig a weapon into the right hand: weapon Grip attachment lands on the arms' RightGrip.
-function Rig.weapon(model, arms)
+-- Rig a weapon into the right hand: weapon Grip attachment lands on the arms' RightGrip,
+-- turned by `hold` (grip space) so e.g. a knife sits in the fist instead of along the gun axis.
+function Rig.weapon(model, arms, hold)
 	prep(model)
 	local handle = model:FindFirstChild("Handle") or mainPart(model)
 	model.PrimaryPart = handle
@@ -96,12 +97,13 @@ function Rig.weapon(model, arms)
 	weldRest(model, handle, owners)
 
 	local grip = model:FindFirstChild("Grip", true)
-	local hold = Instance.new("Motor6D")
-	hold.Part0 = arms.hand
-	hold.Part1 = handle
-	hold.C0 = arms.hand.CFrame:ToObjectSpace(arms.grip and arms.grip.WorldCFrame or arms.hand.CFrame)
-	hold.C1 = grip and handle.CFrame:ToObjectSpace(grip.WorldCFrame) or CFrame.identity
-	hold.Parent = handle
+	local joint = Instance.new("Motor6D")
+	joint.Part0 = arms.hand
+	joint.Part1 = handle
+	joint.C0 = arms.hand.CFrame:ToObjectSpace(arms.grip and arms.grip.WorldCFrame or arms.hand.CFrame)
+	joint.C1 = (grip and handle.CFrame:ToObjectSpace(grip.WorldCFrame) or CFrame.identity) * (hold or CFrame.identity):Inverse()
+	joint.Parent = handle
+	gun.hold = joint
 
 	gun.muzzle = model:FindFirstChild("Muzzle", true)
 	gun.tip = model:FindFirstChild("Tip", true)

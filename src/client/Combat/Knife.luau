@@ -9,12 +9,15 @@ local Viewmodel = require(script.Parent.Viewmodel)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Impact = require(script.Parent.Parent.FX.Impact)
+local Sfx = require(script.Parent.Parent.FX.Sfx)
+local Zombies = require(ReplicatedStorage.Shared.Modules.Zombies)
 
 local player = Players.LocalPlayer
 local STOP_SHORT = 2.5
 
 local Knife = {}
 local last = -math.huge
+local side = -1
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
@@ -58,7 +61,7 @@ local function lunge(root, goal)
 	local moved = 0
 	local conn
 	conn = RunService.Heartbeat:Connect(function(dt)
-		local step = math.min(distance - moved, distance * dt / 0.1)
+		local step = math.min(distance - moved, distance * dt / cfg.LungeTime)
 		moved += step
 		if root.Parent then
 			root.CFrame += dir * step
@@ -79,15 +82,18 @@ function Knife.slash()
 		return
 	end
 	last = now
-	Viewmodel.slash(cfg.Swing)
-	FirstPerson.kick(-0.8, 1.6, -1.5)
+	side = -side
+	Viewmodel.slash(cfg.Swing, side)
+	-- wind-up: tiny pull the other way, then the punch lands with the arc
+	FirstPerson.kick(0.5, -0.8 * side, 1.2 * side)
 
 	local goal = target(root)
 	if goal then
-		lunge(root, goal)
+		task.delay(cfg.HitDelay - cfg.LungeTime, lunge, root, goal)
 	end
 
 	task.delay(cfg.HitDelay, function()
+		FirstPerson.kick(-1.4, 2.6 * side, -4 * side)
 		local cam = workspace.CurrentCamera.CFrame
 		params.FilterDescendantsInstances = { player.Character, workspace.CurrentCamera, Fx.folder }
 		local result = workspace:Spherecast(cam.Position, 0.9, cam.LookVector * cfg.Range, params)
@@ -96,7 +102,10 @@ function Knife.slash()
 		Net.fire("Knife", hit, pos)
 		if result then
 			Impact.hit(result, true)
-			FirstPerson.kick(-0.6, 0.8, 0)
+		end
+		if hit and Zombies.modelOf(hit) then
+			Sfx.play("KnifeHit")
+			FirstPerson.kick(-1.6, 0.6 * side, -1.5 * side)
 		end
 	end)
 end

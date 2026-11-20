@@ -127,8 +127,10 @@ Net.on("Gore", function(info)
 		return
 	end
 	local normal = typeof(info.normal) == "Vector3" and info.normal.Magnitude > 0 and info.normal.Unit or Vector3.yAxis
-	Blood.mist(pos, normal, info.severed and 2 or 1)
-	for _ = 1, info.severed and 14 or 5 do
+	-- progress = limb damage so far (0..1); wounded limbs bleed more
+	local amount = info.severed and 2 or 0.6 + math.clamp(tonumber(info.progress) or 0.5, 0, 1)
+	Blood.mist(pos, normal, amount)
+	for _ = 1, math.floor(amount * 6) do
 		local scatter = Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5) * 8
 		drop(pos, normal * (4 + math.random() * 6) + scatter)
 	end

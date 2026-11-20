@@ -15,6 +15,7 @@ host.CanCollide, host.CanQuery, host.CanTouch = false, false, false
 host.Transparency = 1
 host.Size = Vector3.one * 0.2
 host.Parent = folder
+Fx.host = host
 
 local MAX_DISCS = 90
 local discs = {}

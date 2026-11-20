@@ -2,6 +2,13 @@
 -- grip offset, left-hand offset (both in grip space), mag drop (studs), mag hidden, slide locked.
 local Poses = {}
 
+-- Moments (u) where sounds/physics fire; Viewmodel calls GunFX.cue(name) when u crosses them.
+Poses.cues = {
+	reload = { { 0.12, "MagOut" }, { 0.68, "MagIn" } },
+	reloadEmpty = { { 0.12, "MagOut" }, { 0.68, "MagIn" }, { 0.86, "Slide" } },
+	slash = { { 0.3, "Swing" } },
+}
+
 local rad = math.rad
 local ID = CFrame.identity
 
@@ -13,17 +20,6 @@ end
 -- 0 before a, ramps to 1 by b, holds, back to 0 between c and d
 local function window(u, a, b, c, d)
 	return smooth(a, b, u) * (1 - smooth(c, d, u))
-end
-
-local function track(keys, u)
-	for i = 2, #keys do
-		local a, b = keys[i - 1], keys[i]
-		if u <= b[1] then
-			local t = (u - a[1]) / (b[1] - a[1])
-			return a[2]:Lerp(b[2], t * t * (3 - 2 * t))
-		end
-	end
-	return keys[#keys][2]
 end
 
 local TILT = CFrame.new(-0.08, 0.1, 0.05) * CFrame.Angles(rad(14), rad(10), rad(30))
@@ -39,13 +35,9 @@ function Poses.reload(u, empty)
 	local toMag = window(u, 0.5, 0.64, 0.72, 0.84)
 	local left = ID:Lerp(HAND_DOWN, down) * ID:Lerp(HAND_MAG, toMag)
 
-	local magY, magHidden
-	if u < 0.32 then
-		local t = math.clamp((u - 0.08) / 0.18, 0, 1)
-		magY, magHidden = -1.6 * t * t, u > 0.26
-	elseif u < 0.5 then
-		magY, magHidden = -0.5, true
-	else
+	-- the old mag drops out as a physical part at the MagOut cue; the new one rides up with the hand
+	local magY, magHidden = 0, u >= Poses.cues.reload[1][1]
+	if u >= 0.5 then
 		magY, magHidden = -0.5 * (1 - smooth(0.5, 0.68, u)), false
 	end
 
@@ -58,16 +50,44 @@ function Poses.reload(u, empty)
 	return grip, left, magY, magHidden, locked
 end
 
+-- Knife: anticipation (slow wind-up) -> fast arc through the centre -> follow-through -> recover.
+-- side 1 = forehand right-to-left, -1 = backhand, mirrored.
 local SLASH = {
-	{ 0, ID },
-	{ 0.18, CFrame.new(0.2, 0.15, 0.2) * CFrame.Angles(rad(28), rad(-18), rad(-40)) },
-	{ 0.36, CFrame.new(-0.6, -0.22, -0.5) * CFrame.Angles(rad(-22), rad(60), rad(55)) },
-	{ 0.55, CFrame.new(-0.68, -0.3, -0.38) * CFrame.Angles(rad(-28), rad(66), rad(60)) },
-	{ 1, ID },
+	{ u = 0, pos = Vector3.zero, rot = Vector3.zero },
+	{ u = 0.3, pos = Vector3.new(0.28, 0.2, 0.28), rot = Vector3.new(30, -25, -55), ease = "inout" },
+	{ u = 0.37, pos = Vector3.new(0.02, 0.04, -0.5), rot = Vector3.new(-8, 25, 10), ease = "in" },
+	{ u = 0.45, pos = Vector3.new(-0.62, -0.26, -0.32), rot = Vector3.new(-25, 65, 55), ease = "out" },
+	{ u = 0.6, pos = Vector3.new(-0.75, -0.36, -0.2), rot = Vector3.new(-32, 74, 64), ease = "out" },
+	{ u = 1, pos = Vector3.zero, rot = Vector3.zero, ease = "inout" },
 }
 
-function Poses.slash(u)
-	return track(SLASH, u), ID, 0, false, false
+local EASE = {
+	inout = function(t)
+		return t * t * (3 - 2 * t)
+	end,
+	["in"] = function(t)
+		return t * t
+	end,
+	out = function(t)
+		return 1 - (1 - t) * (1 - t)
+	end,
+}
+
+local function slashKey(key, side)
+	local p, r = key.pos, key.rot
+	return CFrame.new(p.X * side, p.Y, p.Z) * CFrame.Angles(rad(r.X), rad(r.Y * side), rad(r.Z * side))
+end
+
+function Poses.slash(u, side)
+	side = side or 1
+	for i = 2, #SLASH do
+		local a, b = SLASH[i - 1], SLASH[i]
+		if u <= b.u then
+			local t = EASE[b.ease]((u - a.u) / (b.u - a.u))
+			return slashKey(a, side):Lerp(slashKey(b, side), t), ID, 0, false, false
+		end
+	end
+	return ID, ID, 0, false, false
 end
 
 local LOWERED = CFrame.new(0.05, -0.55, 0.25) * CFrame.Angles(rad(-40), 0, rad(12))

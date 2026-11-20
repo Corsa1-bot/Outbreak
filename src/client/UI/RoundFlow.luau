@@ -10,6 +10,7 @@ local new = require(script.Parent.New)
 local fit = require(script.Parent.Scale)
 local icon = require(script.Parent.WeaponIcon)
 local Net = require(script.Parent.Parent.Net)
+local Sfx = require(script.Parent.Parent.FX.Sfx)
 
 local player = Players.LocalPlayer
 local CENTER = Enum.TextXAlignment.Center
@@ -17,6 +18,16 @@ local KHAKI_HEX = "#C4BA98"
 -- card icon = upgrade category: weapon silhouettes where we have a model, a big glyph otherwise
 local WEAPON_ICON = { Weapon = "Pistol", Sight = "Pistol", Melee = "Knife", Gore = "Knife" }
 local GLYPH = { Economy = "$", Survival = "+" }
+-- rarityRank 1-5 (contract round 4)
+local RARITY = {
+	{ name = "COMMON", color = Color3.fromHex("9A9A9A") },
+	{ name = "UNCOMMON", color = Color3.fromHex("4CAF50") },
+	{ name = "RARE", color = Color3.fromHex("3D8BFF") },
+	{ name = "EPIC", color = Color3.fromHex("A64DFF") },
+	{ name = "LEGENDARY", color = Color3.fromHex("FFB52E") },
+}
+local RANK = { COMMON = 1, UNCOMMON = 2, RARE = 3, EPIC = 4, LEGENDARY = 5 }
+local SPIN_FIRST, SPIN_GAP = 1.0, 0.5 -- slot i lands at FIRST + GAP * (i - 1) seconds
 
 local gui = new("ScreenGui", {
 	Name = "RoundFlow",
@@ -156,21 +167,53 @@ for i = 1, 3 do
 		Text = "",
 		AutoButtonColor = false,
 		Selectable = true,
+		ClipsDescendants = true,
 		Position = UDim2.fromOffset(40 + (i - 1) * 430, 190),
 		Size = UDim2.fromOffset(400, 580),
 		BackgroundColor3 = Theme.Panel,
 		BorderSizePixel = 0,
 		Parent = choose,
 	})
+	-- rarity wash from the top of the card, under everything else
+	local tint = new("Frame", {
+		Name = "Tint",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Parent = button,
+	})
+	local gradient = new("UIGradient", {
+		Rotation = 90,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.45),
+			NumberSequenceKeypoint.new(0.55, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = tint,
+	})
 	local card = {
 		button = button,
-		rarity = label({ FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(22, 16), Size = UDim2.fromOffset(300, 24), Parent = button }),
+		tint = tint,
+		gradient = gradient,
+		pop = new("UIScale", { Parent = button }),
+		stroke = new("UIStroke", { Thickness = 0, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = button }),
+		home = button.Position,
+		rarity = label({ TextSize = 24, TextColor3 = Theme.Dim, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 28), Parent = button }),
 		name = label({ TextSize = 38, TextWrapped = true, Position = UDim2.fromOffset(20, 56), Size = UDim2.fromOffset(360, 90), Parent = button }),
 		image = new("ImageLabel", { BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromOffset(50, 160), Size = UDim2.fromOffset(300, 190), Parent = button }),
 		view = new("ViewportFrame", { Position = UDim2.fromOffset(50, 160), Size = UDim2.fromOffset(300, 190), Parent = button }),
 		glyph = label({ TextSize = 150, Position = UDim2.fromOffset(50, 160), Size = UDim2.fromOffset(300, 190), Parent = button }),
 		desc = label({ FontFace = Theme.Body, TextSize = 30, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(30, 380), Size = UDim2.fromOffset(340, 170), Parent = button }),
 	}
+	card.flash = new("Frame", {
+		Name = "Flash",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 5,
+		Parent = button,
+	})
 	cards[i] = card
 end
 
@@ -185,13 +228,27 @@ for _, g in { survived, start, banner, choose } do
 	end
 end
 
-local offer -- { options, picked, closed }
+-- the spin/land effects drive these themselves; keep them out of the group fade
+for _, card in cards do
+	shownLook[card.tint], shownLook[card.flash], shownLook[card.stroke] = nil, nil, nil
+end
+
+local offer -- { options, picked, closed, ready }
+
+local function rarityOf(option)
+	local rank = tonumber(option and option.rarityRank) or RANK[tostring(option and option.rarity or ""):upper()] or 1
+	rank = math.clamp(rank, 1, 5)
+	return RARITY[rank], rank
+end
 
 local function paint(card, hot)
+	if not card.landed then
+		return
+	end
 	local info = TweenInfo.new(0.12)
 	TweenService:Create(card.button, info, { BackgroundColor3 = hot and Theme.Khaki or Theme.Panel }):Play()
 	card.name.TextColor3 = hot and Theme.Ink or Theme.Text
-	card.rarity.TextColor3 = hot and Theme.Ink or Theme.Dim
+	card.rarity.TextColor3 = hot and Theme.Ink or rarityOf(card.option).color
 	card.desc.TextColor3 = hot and Theme.Ink or Theme.Text
 	card.desc.Text = rich(card.option and card.option.desc, hot)
 	card.image.ImageColor3 = hot and Theme.Ink or Color3.new(1, 1, 1)
@@ -199,7 +256,7 @@ local function paint(card, hot)
 end
 
 local function pick(i)
-	if not offer or offer.picked or not cards[i].option then
+	if not offer or offer.picked or not offer.ready or not cards[i].option then
 		return
 	end
 	offer.picked = i
@@ -261,32 +318,141 @@ local function setIcon(card, option)
 	end
 end
 
+-- the "?" face while a slot spins
+local function blank(card)
+	card.landed = false
+	card.name.Text = "?"
+	card.name.TextSize = 140
+	card.name.Size = UDim2.fromOffset(360, 420)
+	card.name.TextColor3 = Theme.Dim
+	card.rarity.Text = ""
+	card.desc.Text = ""
+	card.image.Visible, card.view.Visible, card.glyph.Visible = false, false, false
+	card.tint.BackgroundTransparency = 1
+	card.button.BackgroundColor3 = Theme.Panel
+end
+
+local function burst(card, color, rank)
+	local centre = card.button.AbsolutePosition + card.button.AbsoluteSize / 2 - gui.AbsolutePosition
+	for _ = 1, 6 + rank * 3 do
+		local size = math.random(6, 10 + rank * 2)
+		local bit = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(centre.X, centre.Y),
+			Size = UDim2.fromOffset(size, size),
+			Rotation = math.random(0, 90),
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			ZIndex = 6,
+			Parent = gui,
+		})
+		local a = math.random() * math.pi * 2
+		local d = 140 + math.random() * (80 + rank * 50)
+		local t = TweenService:Create(bit, TweenInfo.new(0.55 + math.random() * 0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			Position = UDim2.fromOffset(centre.X + math.cos(a) * d, centre.Y + math.sin(a) * d),
+			Rotation = bit.Rotation + math.random(-180, 180),
+			BackgroundTransparency = 1,
+		})
+		t:Play()
+		t.Completed:Once(function()
+			bit:Destroy()
+		end)
+	end
+end
+
+local function land(card, option)
+	local rarity, rank = rarityOf(option)
+	card.landed = true
+	card.name.TextSize = 38
+	card.name.Size = UDim2.fromOffset(360, 90)
+	card.name.Text = tostring(option.name or ""):upper()
+	card.rarity.Text = rarity.name
+	card.gradient.Color = ColorSequence.new(rarity.color)
+	card.tint.BackgroundTransparency = 0
+	setIcon(card, option)
+	paint(card, false)
+	Sfx.play(rank >= 4 and "PowerOn" or "MagIn")
+
+	card.flash.BackgroundTransparency = 0.1
+	TweenService:Create(card.flash, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+	card.pop.Scale = 1.08 + rank * 0.03
+	TweenService:Create(card.pop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	card.stroke.Color = rarity.color
+	card.stroke.Thickness = 2 + rank
+	card.stroke.Transparency = 0
+	TweenService:Create(card.stroke, TweenInfo.new(0.8), { Transparency = rank >= 3 and 0.4 or 1, Thickness = 2 }):Play()
+	burst(card, rarity.color, rank)
+	-- short shake, harder for rarer cards
+	task.spawn(function()
+		for k = 1, 8 do
+			local amount = (1 - k / 8) * (3 + rank * 2)
+			card.button.Position = card.home + UDim2.fromOffset((math.random() - 0.5) * amount * 2, (math.random() - 0.5) * amount * 2)
+			task.wait(0.03)
+		end
+		card.button.Position = card.home
+	end)
+end
+
+-- each slot flickers through random names/rarity colours, slowing down, then lands in order
+local function spin(mine, options)
+	local names = {}
+	for _, o in options do
+		table.insert(names, tostring(o.name or "?"):upper())
+	end
+	local start = os.clock()
+	local done = 0
+	for i, card in cards do
+		if card.option then
+			task.spawn(function()
+				local landAt = start + SPIN_FIRST + SPIN_GAP * (i - 1)
+				while os.clock() < landAt and offer == mine do
+					local r = RARITY[math.random(1, 5)]
+					card.name.TextSize = 40
+					card.name.Size = UDim2.fromOffset(360, 90)
+					card.name.Text = names[math.random(1, #names)] or "?"
+					card.name.TextColor3 = r.color
+					card.gradient.Color = ColorSequence.new(r.color)
+					card.tint.BackgroundTransparency = 0.5
+					Sfx.play("HitTick")
+					-- ticks slow down as the slot is about to land
+					local left = landAt - os.clock()
+					task.wait(math.clamp(0.22 - left * 0.12, 0.05, 0.2))
+				end
+				if offer == mine then
+					land(card, card.option)
+				end
+				done += 1
+				if done == #options and offer == mine then
+					mine.ready = true
+					if UserInputService.GamepadEnabled then
+						GuiService.SelectedObject = cards[2].button
+					end
+				end
+			end)
+		end
+	end
+end
+
 local function showOffer(data)
 	local options = type(data) == "table" and data.options or {}
 	local timeout = type(data) == "table" and tonumber(data.timeout) or 15
 	offer = { options = options }
 	local mine = offer
 	for i, card in cards do
-		local option = options[i]
-		card.option = option
-		card.button.Visible = option ~= nil
+		card.option = options[i]
+		card.button.Visible = options[i] ~= nil
 		card.button.BackgroundTransparency = 0
-		if option then
-			card.rarity.Text = tostring(option.rarity or ""):upper()
-			card.name.Text = tostring(option.name or ""):upper()
-			setIcon(card, option)
-			paint(card, false)
-		end
+		card.button.Position = card.home
+		card.stroke.Transparency = 1
+		blank(card)
 	end
 	player:SetAttribute("Choosing", true)
 	-- Modal frees the mouse from first-person lock while the cards are up
 	cards[2].button.Modal = true
 	dim.Visible = true
 	TweenService:Create(dim, TweenInfo.new(0.3), { BackgroundTransparency = 0.45 }):Play()
-	if UserInputService.GamepadEnabled then
-		GuiService.SelectedObject = cards[2].button
-	end
 	task.spawn(fade, choose, 0, 0.3)
+	task.delay(0.3, spin, mine, options)
 
 	local ends = os.clock() + timeout
 	while not mine.closed and os.clock() < ends + 4 do

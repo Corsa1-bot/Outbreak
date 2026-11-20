@@ -8,6 +8,7 @@ return {
 	Khaki = Color3.fromRGB(196, 186, 152),
 	Red = Color3.fromRGB(198, 36, 32),
 	Blood = Color3.fromRGB(96, 4, 4),
+	Money = Color3.fromRGB(255, 208, 56),
 
 	Font = Font.new(OSWALD, Enum.FontWeight.Bold),
 	Body = Font.new(OSWALD, Enum.FontWeight.Regular),

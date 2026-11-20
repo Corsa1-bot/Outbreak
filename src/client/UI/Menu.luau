@@ -153,18 +153,20 @@ local bar = new("Frame", {
 	Parent = right,
 })
 local fill = new("Frame", { BackgroundColor3 = Theme.Khaki, BorderSizePixel = 0, Parent = bar })
+-- money: the one yellow on the menu, big, with a dark outline so it reads on any background
 local moneyText = text({
-	TextSize = 28,
-	TextColor3 = Theme.Khaki,
+	TextSize = 40,
+	TextColor3 = Theme.Money,
 	TextXAlignment = LEFT,
-	Position = UDim2.fromOffset(0, 66),
-	Size = UDim2.fromOffset(560, 36),
+	Position = UDim2.fromOffset(0, 62),
+	Size = UDim2.fromOffset(560, 48),
 	Parent = right,
 })
+new("UIStroke", { Color = Theme.Ink, Thickness = 2, Transparency = 0.2, Parent = moneyText })
 new("Frame", {
 	Name = "BundleBox",
-	Position = UDim2.fromOffset(0, 124),
-	Size = UDim2.fromOffset(560, 580),
+	Position = UDim2.fromOffset(0, 130),
+	Size = UDim2.fromOffset(560, 574),
 	BackgroundColor3 = Theme.Panel,
 	BackgroundTransparency = 0.15,
 	BorderSizePixel = 0,

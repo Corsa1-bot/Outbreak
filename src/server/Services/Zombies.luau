@@ -43,11 +43,10 @@ end
 local function onDeath(zombie: Model)
 	alive -= 1
 	setLeft(math.max(0, left - 1))
-	local dir = zombie:GetAttribute("KillDir")
-	Gore.ragdoll(zombie, dir, zombie:FindFirstChild(zombie:GetAttribute("KillPart") or ""))
 	task.delay(Config.CorpseTime, function()
 		zombie:Destroy()
 	end)
+	Gore.ragdoll(zombie, zombie:GetAttribute("KillDir"), zombie:FindFirstChild(zombie:GetAttribute("KillPart") or ""))
 end
 
 local function spawnOne(round: number)

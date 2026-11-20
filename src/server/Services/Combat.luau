@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
+local Upgrades = require(script.Parent.Upgrades)
 local Damage = require(script.Parent.Parent.Zombie.Damage)
 
 -- Fallbacks if Config/Weapons (lane B) is missing a field.
@@ -47,15 +48,20 @@ local function mapParams()
 	return params
 end
 
+function Combat.magSize(player): number
+	return stat("Pistol", "Mag") + Upgrades.stat(player, "MagAdd")
+end
+
 -- Phase 1 has no wall buys or drops yet, so the reserve tops up each round.
 function Combat.refill(player)
-	player:SetAttribute("Reserve", math.max(player:GetAttribute("Reserve") or 0, stat("Pistol", "Reserve")))
+	local full = stat("Pistol", "Reserve") + Upgrades.stat(player, "ReserveAdd")
+	player:SetAttribute("Reserve", math.max(player:GetAttribute("Reserve") or 0, full))
 end
 
 function Combat.loadout(player)
 	player:SetAttribute("Weapon", "Pistol")
-	player:SetAttribute("Mag", stat("Pistol", "Mag"))
-	player:SetAttribute("Reserve", stat("Pistol", "Reserve"))
+	player:SetAttribute("Mag", Combat.magSize(player))
+	player:SetAttribute("Reserve", stat("Pistol", "Reserve") + Upgrades.stat(player, "ReserveAdd"))
 	player:SetAttribute("Reloading", false)
 end
 
@@ -68,7 +74,8 @@ local function onFire(player, weaponId, origin, dir, hit, hitPos)
 		return
 	end
 	local mag = player:GetAttribute("Mag")
-	if mag <= 0 or not stamp(player, "fire", 0.75 / stat("Pistol", "Rate")) then
+	local rate = stat("Pistol", "Rate") * Upgrades.stat(player, "FireRateMult")
+	if mag <= 0 or not stamp(player, "fire", 0.75 / rate) then
 		return
 	end
 	player:SetAttribute("Mag", mag - 1)
@@ -90,7 +97,11 @@ local function onFire(player, weaponId, origin, dir, hit, hitPos)
 	if workspace:Raycast(origin, to * 0.97, mapParams()) then
 		return
 	end
-	Damage.apply(player, hit, stat("Pistol", "Damage"), "bullet", hitPos, dir)
+	local damage = stat("Pistol", "Damage") * Upgrades.stat(player, "DamageMult")
+	if mag == 1 then
+		damage *= Upgrades.stat(player, "LastRoundMult")
+	end
+	Damage.apply(player, hit, damage, "bullet", hitPos, dir)
 end
 
 local function onKnife(player, hit, hitPos)
@@ -101,26 +112,27 @@ local function onKnife(player, hit, hitPos)
 	if typeof(hit) ~= "Instance" or not hit:IsA("BasePart") or not hit:IsDescendantOf(workspace.Zombies) then
 		return
 	end
-	if (hit.Position - root.Position).Magnitude > stat("Knife", "Range") + 4 then
+	if (hit.Position - root.Position).Magnitude > stat("Knife", "Range") * Upgrades.stat(player, "KnifeRangeMult") + 4 then
 		return
 	end
 	local pos = typeof(hitPos) == "Vector3" and hitPos or hit.Position
 	local dir = (hit.Position - root.Position).Unit
-	Damage.apply(player, hit, stat("Knife", "Damage"), "knife", pos, dir)
+	Damage.apply(player, hit, stat("Knife", "Damage") * Upgrades.stat(player, "KnifeDamageMult"), "knife", pos, dir)
 end
 
 local function onReload(player, weaponId)
 	if weaponId ~= "Pistol" or not Survivors.body(player) or player:GetAttribute("Reloading") then
 		return
 	end
-	local mag, reserve, size = player:GetAttribute("Mag"), player:GetAttribute("Reserve"), stat("Pistol", "Mag")
+	local mag, reserve, size = player:GetAttribute("Mag"), player:GetAttribute("Reserve"), Combat.magSize(player)
 	if mag >= size or reserve <= 0 or player:GetAttribute("Weapon") ~= "Pistol" then
 		return
 	end
 	player:SetAttribute("Reloading", true)
 	local token = os.clock()
 	player:SetAttribute("ReloadToken", token)
-	task.delay(mag == 0 and stat("Pistol", "ReloadEmpty") or stat("Pistol", "Reload"), function()
+	local time = (mag == 0 and stat("Pistol", "ReloadEmpty") or stat("Pistol", "Reload")) * Upgrades.stat(player, "ReloadMult")
+	task.delay(time, function()
 		if player:GetAttribute("ReloadToken") ~= token or player:GetAttribute("Weapon") ~= "Pistol" then
 			return
 		end

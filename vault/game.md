@@ -48,6 +48,15 @@
 - Gore: limb takes a share of hit damage; when a limb's damage ≥ 40% of zombie max health OR the killing blow lands on it → sever (detach Motor6D, physics fall, blood spray, stump decal). Both legs/one lower leg gone → Crawler. Head severed = kill.
 - Level: KillsGoal = 25 × Level (tunable). Money: earned at match end = points / 10 (placeholder).
 
+## Upgrades (round 3, Lane A) — data in `src/shared/Config/Upgrades.luau`, logic in `Services/Upgrades.luau`
+- After every survived round each player gets 3 cards and picks 1 (15 s, random on timeout). Same spirit as a roguelite post-round pick, all our own names.
+- Rarity: Common / Rare / Epic / Legendary. Roll the rarity first, then an upgrade inside it (so the many commons don't crowd out the rest). Weight at round r = Base × (1 + Grow × (r−1)): Common 60 (−3%/round, floor 15), Rare 28 (+5%), Epic 10 (+10%), Legendary 2 (+15%). By round 10: ~44/40/19/5.
+- Tiers: most upgrades go I→II→III; an owned one can be offered again to level it; a maxed one is never offered. Sights are one exclusive group (one sight at a time).
+- Categories (card icon = category): Weapon, Sight, Melee, Gore, Economy, Survival. Elements come later.
+- 33 to start: Weapon (Hot Loads, Hair Trigger, Speed Loader, Deep Pockets, Steady Hands, Extended Mag, Compensator, Scavenger, Last Round, Executioner), Sight (Reflex Sight, Holo Sight, Laser Module, Quick Holster), Melee (Sharp Edge, Long Reach, Butcher, Bone Saw), Gore (Hollow Points, Kneecapper, Splatter, Gutter Rat, Deadeye), Economy (Bounty, Carpenter, Interest, Jackpot), Survival (Thick Skin, Adrenaline, Second Wind, Bloodthirst, Juggernaut, Last Stand).
+- Server applies everything (damage, mag, limb break, points, heals, damage taken, regen, walk speed, max HP); feel stats go to client attrs (contract).
+- Upgrades reset when a new match starts (PLAY).
+
 ## Decisions log
 - 2026-11-20 — First person, BO1/BO2 rules as base, Mortuus-style minimal UI direction.
 - 2026-11-20 B — Controls: LMB/R2 fire or slash, R/X reload, V/R1 quick knife, 1/3/wheel/Y swap. FOV 80 in game. Pistol is semi-auto (press per shot).
@@ -58,3 +67,4 @@
 - 2026-11-20 — Phase 1: pistol reserve refills to 80 at each round start (no wall buys / max-ammo drops yet). Zombie walk/run/idle use Roblox's zombie anim pack (616168032/616163682/616158929); attack/climb/crawl are posed on Motor6Ds by the server.
 - 2026-11-20 B (round 2) — Knife alternates forehand/backhand; 0.5 s swing (wind-up 0.15 s, strike at 0.17 s, follow-through, recover), lunge lands with the strike. Shell casings and dropped mags are real physics parts (cap 16 casings / 4 mags, 5 s / 8 s life).
 - 2026-11-20 B — Viewmodel for real-size pistol: grip 0.85 studs in front (0.32 right, 0.36 down); knife held hammer-grip, handle on the 15 deg grip rake (HOLD 75 deg).
+- 2026-11-20 — Round 3: post-round upgrade pick replaces the 10 s intermission; repair 20 pts/plank; bullets pass barricades.

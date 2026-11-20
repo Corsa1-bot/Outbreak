@@ -48,12 +48,11 @@ Look.TINT = {
 	[4] = Color3.fromRGB(255, 226, 216), -- diner: warm amber + neon pink
 }
 
+-- reuse the place's own effect of each class (two Atmospheres would fight)
 local function effect(class)
-	local name = "Map" .. class:gsub("Effect$", "")
-	local e = Lighting:FindFirstChild(name)
+	local e = Lighting:FindFirstChildOfClass(class)
 	if not e then
 		e = Instance.new(class)
-		e.Name = name
 		e.Parent = Lighting
 	end
 	return e

@@ -36,7 +36,7 @@ function convert(mesh, rel) {
   return `{name="${mesh.name || mat.name}",shape="${shape}",slot="${(mat.name || 'Cloth').replace(/\W/g, '')}",color="${mat.color.getHexString()}",glow=${glow},size=${v(size)},cf=${v([pos.x, pos.y, pos.z, q.x, q.y, q.z, q.w])}}`;
 }
 
-const out = ['return {'];
+const out = [];
 for (const [asset, build] of Object.entries(KIT)) {
   const root = build(THREE);
   root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.set(1, 1, 1);
@@ -70,5 +70,7 @@ for (const [asset, build] of Object.entries(KIT)) {
   }
   out.push('\t},');
 }
-out.push('}');
-console.log(out.join('\n'));
+// Version = hash of the converted data, so the server can tell when Studio's Models are stale.
+let h = 0;
+for (const c of out.join('\n')) h = (h * 31 + c.codePointAt(0)) >>> 0;
+console.log(`return {\n\tVersion = "${h.toString(16)}",\n\tAssets = {\n${out.join('\n')}\n\t},\n}`);

@@ -1,9 +1,10 @@
 -- Edit-time builder (never required at runtime): ReplicatedStorage.Models from the Claude Design kit.
 -- Regenerate ModelKit: node tools/design/kit_to_parts.mjs assets/design/OutbreakModels/outbreak-kit.js > src/server/Build/ModelKit.luau
--- Run in Studio (Edit): require(game.ServerScriptService.Server.Build.BuildModels)()
+-- Run in Studio (Edit): require(game.ServerScriptService.Server.Build.BuildModels).build()
+-- Main calls ensure() at boot, which rebuilds only when the kit version changed.
 -- Weapons/Arms: primitive parts in gun space. Zombies: an R15 Motor6D rig with the kit's parts welded onto
 -- each (invisible) body part, fitted to that part's size, so limbs still animate and come off.
-local KIT = require(script.Parent.ModelKit)
+local Kit = require(script.Parent.ModelKit)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -153,7 +154,9 @@ local function buildZombie(name: string, groups)
 	return rig
 end
 
-return function()
+local Build = {}
+
+function Build.build()
 	local models = ReplicatedStorage:FindFirstChild("Models") or Instance.new("Folder")
 	models.Name = "Models"
 	models:ClearAllChildren()
@@ -164,7 +167,7 @@ return function()
 	zombies.Name = "Zombies"
 	zombies.Parent = models
 
-	for name, groups in KIT do
+	for name, groups in Kit.Assets do
 		local kind = name:match("^%a+")
 		if kind == "Walker" then
 			-- Walker variants live in a folder; Rig picks one at random per spawn
@@ -182,6 +185,16 @@ return function()
 			buildProp(name, groups).Parent = weapons
 		end
 	end
+	models:SetAttribute("Kit", Kit.Version)
 	models.Parent = ReplicatedStorage
 	return "built " .. #models:GetDescendants()
 end
+
+function Build.ensure()
+	local models = ReplicatedStorage:FindFirstChild("Models")
+	if not models or models:GetAttribute("Kit") ~= Kit.Version then
+		print("[Outbreak] building Models from kit", Kit.Version, Build.build())
+	end
+end
+
+return Build

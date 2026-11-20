@@ -187,7 +187,7 @@ function Gore.sever(zombie: Model, pieceName: string, dir: Vector3)
 	bleed(body, at, out, 1)
 	bleed(piece, at, -out, 0.5)
 
-	piece:SetNetworkOwner(nil)
+	pcall(piece.SetNetworkOwner, piece, nil)
 	local mass = piece.AssemblyMass
 	local kick = dir * rng:NextNumber(18, 30) + Vector3.new(0, rng:NextNumber(12, 20), 0) + out * 8
 	piece:ApplyImpulse(kick * mass)
@@ -235,8 +235,9 @@ function Gore.ragdoll(zombie: Model, dir: Vector3?, hitPart: BasePart?)
 	end
 	local root = zombie:FindFirstChild("HumanoidRootPart")
 	if root then
+		root.Anchored = false
 		root.Massless = true
-		root:SetNetworkOwner(nil)
+		pcall(root.SetNetworkOwner, root, nil)
 	end
 	if dir and hitPart and hitPart.Parent then
 		hitPart:ApplyImpulse((dir * 14 + Vector3.new(0, 6, 0)) * hitPart.AssemblyMass * 0.6)

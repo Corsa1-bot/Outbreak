@@ -101,3 +101,22 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
   - Fixed on the way: zombie swings were erroring since #37 (no damage) → #44; diner booth blocked the storeroom route; pump heads blew out; neon owl hidden by the canopy.
 - [ ] Claude Design pass for Structure + Props kits when the 2nd account's limit resets (briefs: Map 1 Structure prompt in project "Last Stop Outbreak Map", `assets/design/MapProps/brief.md`); swap `map1-structure.js` / `props-kit.js` and rebuild.
 
+## Round 4 (2026-11-20, user feedback; split by the lead)
+### Lane A
+- [ ] Downed + revive server flow (contract "Round 4"), solo/all-down → GameOver after 2 s
+- [ ] 5-tier upgrade rarity (Uncommon added), `rarityRank` on cards
+- [ ] Zombie pathing: no stuck zombies (stuck recovery + respawn if stuck out of sight)
+- [ ] Zombie glowing eyes
+- [ ] Headshot hitboxes (bigger head box + neck-line rule)
+- [ ] Jump height 4, `BaseWalkSpeed` attr, client owns WalkSpeed after spawn
+- [ ] Claude Design (when the 2nd account's limit resets): knife redesign, square watch with a plain dial face, restore arm detail, knife hand = simple block fist
+### Lane B
+- [ ] Mouse unlocked while choosing an upgrade
+- [ ] Upgrade RNG: 3 slots spin "?" then land with VFX; rarity name on top + gradient in the 5 rarity colours
+- [ ] Money ("$") more visible: yellow, bigger
+- [ ] Rework the buy/repair prompt boxes (current look is poor)
+- [ ] Sprint (LeftShift) with gun lowered/tilted sprint pose (knife too), crouch (C/LeftCtrl), jump animation, jump/air shots less accurate
+- [ ] Downed screen (see contract): low POV, crawl, pistol only, timer panel, revive prompt UI; straight to home on GameOver
+- [ ] Watch: plain analog dial, nicer (model goes square, Lane A)
+- [ ] Check why the arms look less detailed in the viewmodel (model parts hidden/flattened?)
+

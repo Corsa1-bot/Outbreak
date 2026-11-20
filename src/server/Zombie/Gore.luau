@@ -1,0 +1,244 @@
+-- Dismemberment: limbs soak up damage and come off where they're hit. Losing a leg makes a crawler.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Zombies = require(ReplicatedStorage.Shared.Config.Zombies)
+
+-- hit part -> the piece that gets cut off (its own Motor6D is the one that breaks)
+local PIECE = {
+	Head = "Head",
+	LeftUpperArm = "LeftUpperArm", LeftLowerArm = "LeftLowerArm", LeftHand = "LeftLowerArm",
+	RightUpperArm = "RightUpperArm", RightLowerArm = "RightLowerArm", RightHand = "RightLowerArm",
+	LeftUpperLeg = "LeftUpperLeg", LeftLowerLeg = "LeftLowerLeg", LeftFoot = "LeftLowerLeg",
+	RightUpperLeg = "RightUpperLeg", RightLowerLeg = "RightLowerLeg", RightFoot = "RightLowerLeg",
+}
+local LEGS = { LeftUpperLeg = true, LeftLowerLeg = true, RightUpperLeg = true, RightLowerLeg = true }
+
+local FLESH = Color3.fromRGB(96, 14, 12)
+local BONE = Color3.fromRGB(214, 204, 178)
+local SOFT = "rbxasset://textures/particles/smoke_main.dds"
+local rng = Random.new()
+
+local Gore = {}
+
+local function gibFolder()
+	local f = workspace:FindFirstChild("Gibs")
+	if not f then
+		f = Instance.new("Folder")
+		f.Name = "Gibs"
+		f.Parent = workspace
+	end
+	return f
+end
+
+local function weldTo(part: BasePart, to: BasePart)
+	local w = Instance.new("WeldConstraint")
+	w.Part0, w.Part1 = to, part
+	w.Parent = part
+end
+
+-- Red cap with a bone nub, facing `out` from the joint.
+local function stump(on: BasePart, at: Vector3, out: Vector3, width: number)
+	local frame = CFrame.lookAt(at, at + out) * CFrame.Angles(0, math.rad(90), 0)
+	local cap = Instance.new("Part")
+	cap.Name = "Stump"
+	cap.Shape = Enum.PartType.Cylinder
+	cap.Size = Vector3.new(0.18, width, width)
+	cap.CFrame = frame
+	cap.Color = FLESH
+	cap.Material = Enum.Material.SmoothPlastic
+	cap.Reflectance = 0.08
+	cap.CanCollide, cap.CanQuery, cap.CanTouch, cap.Massless = false, false, false, true
+	local bone = cap:Clone()
+	bone.Name = "Bone"
+	bone.Size = Vector3.new(0.45, width * 0.32, width * 0.32)
+	bone.CFrame = frame * CFrame.new(0.2, 0, 0)
+	bone.Color = BONE
+	bone.Reflectance = 0
+	cap.Parent, bone.Parent = on, on
+	weldTo(cap, on)
+	weldTo(bone, on)
+end
+
+-- Spurts of droplets out of the wound, a burst of mist, then a slow drip.
+local function bleed(on: BasePart, at: Vector3, out: Vector3, strength: number)
+	local att = Instance.new("Attachment")
+	att.Parent = on
+	att.WorldCFrame = CFrame.lookAt(at, at + out) * CFrame.Angles(-math.pi / 2, 0, 0)
+
+	local drops = Instance.new("ParticleEmitter")
+	drops.Texture = SOFT
+	drops.Color = ColorSequence.new(Color3.fromRGB(110, 6, 6), Color3.fromRGB(60, 0, 0))
+	drops.LightInfluence = 1
+	drops.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.32), NumberSequenceKeypoint.new(1, 0.08) })
+	drops.Transparency = NumberSequence.new(0.05)
+	drops.Lifetime = NumberRange.new(0.5, 0.9)
+	drops.Speed = NumberRange.new(9 * strength, 16 * strength)
+	drops.SpreadAngle = Vector2.new(18, 18)
+	drops.Acceleration = Vector3.new(0, -70, 0)
+	drops.Rotation = NumberRange.new(0, 360)
+	drops.Rate = 90
+	drops.Parent = att
+
+	local mist = drops:Clone()
+	mist.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1.6) })
+	mist.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+	mist.Lifetime = NumberRange.new(0.25, 0.45)
+	mist.Speed = NumberRange.new(3, 6)
+	mist.SpreadAngle = Vector2.new(50, 50)
+	mist.Acceleration = Vector3.new(0, -8, 0)
+	mist.Drag = 6
+	mist.Rate = 0
+	mist.Parent = att
+	mist:Emit(14)
+
+	-- pulse like a heartbeat, then drip
+	task.spawn(function()
+		for i = 1, 4 do
+			drops.Rate = 110 / i
+			task.wait(0.22)
+			drops.Rate = 8
+			task.wait(0.18)
+		end
+		drops.Speed = NumberRange.new(0.5, 2)
+		drops.Rate = 5
+		task.wait(4)
+		drops.Enabled = false
+	end)
+end
+
+-- Motor6D inside `part` that holds it to its parent part.
+local function jointOf(part: BasePart): Motor6D?
+	for _, c in part:GetChildren() do
+		if c:IsA("Motor6D") and c.Part1 == part then
+			return c
+		end
+	end
+	return nil
+end
+
+-- Swap a Motor6D for a loose ball socket (ragdoll), using the R15 rig attachments.
+function Gore.loosen(motor: Motor6D)
+	local a0 = motor.Part0 and motor.Part0:FindFirstChild(motor.Name .. "RigAttachment")
+	local a1 = motor.Part1 and motor.Part1:FindFirstChild(motor.Name .. "RigAttachment")
+	if a0 and a1 then
+		local socket = Instance.new("BallSocketConstraint")
+		socket.Attachment0, socket.Attachment1 = a0, a1
+		socket.LimitsEnabled = true
+		socket.UpperAngle = 70
+		socket.TwistLimitsEnabled = true
+		socket.TwistLowerAngle, socket.TwistUpperAngle = -30, 30
+		socket.Parent = motor.Part1
+	end
+	motor:Destroy()
+end
+
+function Gore.sever(zombie: Model, pieceName: string, dir: Vector3)
+	local piece = zombie:FindFirstChild(pieceName)
+	local joint = piece and jointOf(piece)
+	if not joint then
+		return
+	end
+	local body = joint.Part0
+	local at = (body.CFrame * joint.C0).Position
+	local out = (piece.Position - at).Unit
+	local width = math.min(piece.Size.X, piece.Size.Z) * 0.9
+
+	-- the piece plus everything hanging off it
+	local chain, found = { piece }, { [piece] = true }
+	local grew = true
+	while grew do
+		grew = false
+		for _, m in zombie:GetDescendants() do
+			if m:IsA("Motor6D") and found[m.Part0] and m.Part1 and not found[m.Part1] then
+				found[m.Part1] = true
+				table.insert(chain, m.Part1)
+				grew = true
+			end
+		end
+	end
+
+	joint:Destroy()
+	local gib = Instance.new("Model")
+	gib.Name = zombie.Name .. "_" .. pieceName
+	for _, p in chain do
+		for _, m in p:GetChildren() do
+			if m:IsA("Motor6D") then
+				Gore.loosen(m)
+			end
+		end
+		p.Parent = gib
+		p.CanCollide = true
+		p.Massless = false
+		p.CollisionGroup = "Gibs"
+	end
+	for _, acc in zombie:GetChildren() do
+		local handle = acc:IsA("Accessory") and acc:FindFirstChild("Handle")
+		local weld = handle and handle:FindFirstChildWhichIsA("JointInstance")
+		if weld and (found[weld.Part0] or found[weld.Part1]) then
+			acc.Parent = gib
+		end
+	end
+	gib.Parent = gibFolder()
+
+	stump(body, at, out, width)
+	stump(piece, at, -out, width)
+	bleed(body, at, out, 1)
+	bleed(piece, at, -out, 0.5)
+
+	piece:SetNetworkOwner(nil)
+	local mass = piece.AssemblyMass
+	local kick = dir * rng:NextNumber(18, 30) + Vector3.new(0, rng:NextNumber(12, 20), 0) + out * 8
+	piece:ApplyImpulse(kick * mass)
+	piece:ApplyAngularImpulse(rng:NextUnitVector() * mass * rng:NextNumber(4, 9))
+	task.delay(12, function()
+		gib:Destroy()
+	end)
+
+	Remotes.get("Gore"):FireAllClients({ zombie = zombie, part = body, pos = at, normal = out, limb = pieceName, severed = true })
+	if LEGS[pieceName] then
+		zombie:SetAttribute("Crawler", true)
+	end
+end
+
+-- Called for every hit. Returns true if this hit took the head off.
+function Gore.hit(zombie: Model, part: BasePart, damage: number, killing: boolean, pos: Vector3, dir: Vector3): boolean
+	local pieceName = PIECE[part.Name]
+	Remotes.get("Gore"):FireAllClients({ zombie = zombie, part = part, pos = pos, normal = -dir, limb = pieceName, severed = false })
+	if not pieceName or not zombie:FindFirstChild(pieceName) then
+		return false
+	end
+	local key = "Dmg_" .. pieceName
+	local total = (zombie:GetAttribute(key) or 0) + damage
+	zombie:SetAttribute(key, total)
+	local cut = killing or total >= Zombies.SeverShare * zombie:GetAttribute("MaxHealth")
+	if cut then
+		Gore.sever(zombie, pieceName, dir)
+	end
+	return cut and pieceName == "Head"
+end
+
+-- Dead zombie goes limp and gets knocked back by the last hit.
+function Gore.ragdoll(zombie: Model, dir: Vector3?, hitPart: BasePart?)
+	for _, m in zombie:GetDescendants() do
+		if m:IsA("Motor6D") then
+			Gore.loosen(m)
+		end
+	end
+	for _, p in zombie:GetDescendants() do
+		if p:IsA("BasePart") and p.Name ~= "Stump" and p.Name ~= "Bone" then
+			p.CanCollide = p.Name ~= "HumanoidRootPart"
+			p.CollisionGroup = "Gibs"
+		end
+	end
+	local root = zombie:FindFirstChild("HumanoidRootPart")
+	if root then
+		root.Massless = true
+		root:SetNetworkOwner(nil)
+	end
+	if dir and hitPart and hitPart.Parent then
+		hitPart:ApplyImpulse((dir * 14 + Vector3.new(0, 6, 0)) * hitPart.AssemblyMass * 0.6)
+	end
+end
+
+return Gore

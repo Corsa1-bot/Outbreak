@@ -1,0 +1,104 @@
+-- Match flow: PLAY spawns you in the room, rounds run until everyone is down, then back to the menu.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Points = require(ReplicatedStorage.Shared.Config.Points)
+local Rounds = require(ReplicatedStorage.Shared.Config.Rounds)
+local Levels = require(ReplicatedStorage.Shared.Config.Levels)
+local Survivors = require(script.Parent.Survivors)
+local PlayerData = require(script.Parent.PlayerData)
+local Windows = require(script.Parent.Windows)
+local Zombies = require(script.Parent.Zombies)
+local Combat = require(script.Parent.Combat)
+
+local GAME_OVER_TIME = 8
+local rng = Random.new()
+
+local Match = {}
+local running = false
+
+local function setState(state: string)
+	workspace:SetAttribute("GameState", state)
+end
+
+local function spawnPlayer(player)
+	player:LoadCharacter()
+	local char = player.Character
+	local regen = char:WaitForChild("Health", 2)
+	if regen then
+		regen:Destroy()
+	end
+	local spawn = workspace.Map.StarterRoom.PlayerSpawn.CFrame
+	char:PivotTo(spawn * CFrame.new(rng:NextNumber(-5, 5), 0, rng:NextNumber(-2, 2)))
+end
+
+local function gameOver()
+	setState("GameOver")
+	Zombies.clear()
+	for _, p in Survivors.list() do
+		PlayerData.addMoney(p, math.floor((p:GetAttribute("Points") or 0) * Levels.MoneyPerPoint))
+		task.spawn(PlayerData.save, p)
+	end
+	task.wait(GAME_OVER_TIME)
+	for _, p in Survivors.list() do
+		Survivors.remove(p)
+		if p.Character then
+			p.Character:Destroy()
+		end
+	end
+	workspace:SetAttribute("Round", 0)
+	setState("Lobby")
+	running = false
+end
+
+local function runGame()
+	running = true
+	Windows.reset()
+	setState("Playing")
+	workspace:SetAttribute("Round", 0)
+	task.wait(Rounds.FirstDelay)
+	local round = 0
+	while Survivors.anyAlive() do
+		round += 1
+		workspace:SetAttribute("Round", round)
+		Windows.newRound()
+		for _, p in Survivors.list() do
+			if not Survivors.body(p) then
+				spawnPlayer(p)
+			end
+		end
+		Zombies.runRound(round, #Survivors.list(), Survivors.anyAlive)
+		if not Survivors.anyAlive() then
+			break
+		end
+		task.wait(Rounds.Intermission)
+	end
+	gameOver()
+end
+
+local function onPlay(player)
+	if not player:GetAttribute("Loaded") or Survivors.isPlaying(player) then
+		return
+	end
+	if workspace:GetAttribute("GameState") == "GameOver" then
+		return
+	end
+	Survivors.add(player)
+	player:SetAttribute("Points", Points.Start)
+	Combat.loadout(player)
+	spawnPlayer(player)
+	if not running then
+		task.spawn(runGame)
+	end
+end
+
+function Match.start()
+	Players.CharacterAutoLoads = false
+	setState("Lobby")
+	workspace:SetAttribute("Round", 0)
+	workspace:SetAttribute("ZombiesLeft", 0)
+	Remotes.get("Play").OnServerEvent:Connect(onPlay)
+end
+
+return Match

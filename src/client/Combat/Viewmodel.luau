@@ -15,15 +15,16 @@ local rad = math.rad
 local ID = CFrame.identity
 
 local HIP = {
-	Pistol = CFrame.new(0.42, -0.52, -1.15) * CFrame.Angles(0, rad(3), 0),
-	Knife = CFrame.new(0.5, -0.5, -1.0) * CFrame.Angles(rad(-30), rad(-12), rad(-10)),
+	Pistol = CFrame.new(0.32, -0.36, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-2)),
+	Knife = CFrame.new(0.38, -0.42, -0.75) * CFrame.Angles(rad(-30), rad(-12), rad(-10)),
 }
--- How each weapon turns in the right fist (grip space). Knife: handle along the fist, blade up-forward.
+-- How each weapon turns in the right fist (grip space). The arms close around a grip raked 15 deg
+-- (the pistol's own), so the knife handle is turned 75 deg onto that axis: blade up-forward, edge leading.
 local HOLD = {
-	Knife = CFrame.Angles(rad(65), 0, 0),
+	Knife = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(75), 0, 0),
 }
 local LEFT_AWAY = CFrame.new(-0.3, -1.6, 0.7)
-local SLIDE_BACK = 0.17
+local SLIDE_BACK = 0.09
 
 local Viewmodel = {}
 
@@ -48,8 +49,8 @@ local function addFlash(gun)
 		m.Parent = p
 		return p, m
 	end
-	gun.flash = { piece("Flash", Vector3.new(0.14, 0.14, 0.5), CFrame.new(0, 0, -0.25)) }
-	local star, starMotor = piece("FlashStar", Vector3.new(0.5, 0.08, 0.02), CFrame.new(0, 0, -0.02))
+	gun.flash = { piece("Flash", Vector3.new(0.08, 0.08, 0.3), CFrame.new(0, 0, -0.15)) }
+	local star, starMotor = piece("FlashStar", Vector3.new(0.3, 0.05, 0.02), CFrame.new(0, 0, -0.02))
 	table.insert(gun.flash, star)
 	gun.star, gun.starBase = starMotor, starMotor.C0
 	gun.light = Instance.new("PointLight")
@@ -151,7 +152,7 @@ function Viewmodel.fire(empty)
 	GunFX.shot(gun)
 	if gun.star then
 		gun.star.C0 = gun.starBase * CFrame.Angles(0, 0, math.random() * math.pi)
-		gun.flash[1].Size = Vector3.new(0.14, 0.14, 0.35 + math.random() * 0.3)
+		gun.flash[1].Size = Vector3.new(0.08, 0.08, 0.2 + math.random() * 0.18)
 	end
 end
 

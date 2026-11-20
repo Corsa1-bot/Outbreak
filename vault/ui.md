@@ -82,4 +82,7 @@
 - 2026-11-20 B: "+20" world pop-ups = pooled BillboardGuis, Oswald 30px khaki with ink stroke, rise 1.6 studs and fade in 0.9 s; kill points use off-white.
 - 2026-11-20 B: Watch face = Ink square, dim rim, khaki 12 o'clock tick, HH:MM in Oswald (real local time).
 - 2026-11-20 B (Map 1): Buy prompts reuse the repair box: key box | LABEL (Oswald 24) | cost right-aligned khaki 24; box widens 260 -> 330 when there's a cost. Can't afford: cost and line 2 turn red ("NOT ENOUGH POINTS"); otherwise line 2 = ObjectText dim.
+- 2026-11-20 B (round 4): Prompt boxes reworked to HUD style, no panel: 42px key box (ink 25%, khaki stroke) that fills from the bottom while held | LABEL 24 + cost 24 on one line (khaki, red when short) | 14px dim line (PLANKS n/6, NOT ENOUGH POINTS in red, HOLD TO REVIVE, object name) | 2px progress line. Text has a soft ink outline instead of a box. Pop on trigger/plank.
+- 2026-11-20 B (round 4): Upgrade cards: each slot shows "?" then flickers names in random rarity colours with ticks that slow down, lands left to right (1.0/1.5/2.0 s) with white flash, scale pop, rarity-coloured burst squares, short shake, glow stroke (stays for Rare+); rarity name centred on top in its colour + a top-down gradient wash. Colours: Common #9A9A9A, Uncommon #4CAF50, Rare #3D8BFF, Epic #A64DFF, Legendary #FFB52E.
+- 2026-11-20 B (round 4): Money = Theme.Money yellow (255,208,56), 40px with an ink outline (menu).
 

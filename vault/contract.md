@@ -35,3 +35,8 @@
 
 ## Numbers (BO1/BO2 style, tunable in Config)
 - See `vault/game.md` Numbers.
+
+## Notes (2026-11-20, Lane A)
+- `src/shared/Config.luau` moved to `Config/init.luau` (still holds `Version`) so `Config/<Name>.luau` children work. Require children directly: `require(Shared.Config.Rounds)`.
+- Server reads `Config/Weapons.luau` (Lane B) if present: `Pistol = {Damage, Mag, Reserve, RPM or Rate (shots/s), Reload, ReloadEmpty, Range}`, `Knife = {Damage, Range, Cooldown}`. Missing fields fall back to game.md numbers.
+- `Remotes.get(name)` returns a RemoteEvent; on the client it waits for the server to create it.

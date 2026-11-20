@@ -9,6 +9,28 @@ local rng = Random.new()
 local Unlocks = {}
 local level
 local saved = {} -- [part] = { CFrame, Transparency, CanCollide }
+local leverHome -- the power lever's resting pivot (Props.PowerSwitch.Lever)
+
+local function lever()
+	local sw = level:FindFirstChild("Props") and level.Props:FindFirstChild("PowerSwitch")
+	return sw, sw and sw:FindFirstChild("Lever")
+end
+
+-- Throw the breaker: the handle swings from up (off) to down (on) around the box centre.
+local function flipLever()
+	local sw, handle = lever()
+	if not handle then
+		return
+	end
+	local hinge = sw:GetPivot() * CFrame.new(0, 0, -1.15)
+	leverHome = leverHome or handle:GetPivot()
+	task.spawn(function()
+		for i = 1, 12 do
+			handle:PivotTo(hinge * CFrame.Angles(-math.pi * i / 12, 0, 0) * hinge:Inverse() * leverHome)
+			task.wait(1 / 30)
+		end
+	end)
+end
 
 local function zoneModel(n: number): Model?
 	for _, m in level.Structure:GetChildren() do
@@ -56,6 +78,7 @@ local function buy(player, buyable: BasePart, prompt: ProximityPrompt)
 	local kind = prompt:GetAttribute("Kind")
 	if kind == "Power" then
 		workspace:SetAttribute("Power", true)
+		flipLever()
 		return
 	end
 	clear(level.Structure[buyable:GetAttribute("Target")], kind)
@@ -84,6 +107,10 @@ function Unlocks.reset()
 		end
 	end
 	workspace:SetAttribute("Power", false)
+	local _, handle = lever()
+	if handle and leverHome then
+		handle:PivotTo(leverHome)
+	end
 end
 
 function Unlocks.start()

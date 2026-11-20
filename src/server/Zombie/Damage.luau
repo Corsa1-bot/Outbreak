@@ -16,7 +16,11 @@ local TORSO = { UpperTorso = true, LowerTorso = true, HumanoidRootPart = true }
 function Damage.zone(part: BasePart, pos: Vector3): string
 	if part.Name == "Head" then
 		return "Head"
-	elseif part.Name == "UpperTorso" and part.CFrame:PointToObjectSpace(pos).Y > part.Size.Y * 0.3 then
+	end
+	local localPos = part.CFrame:PointToObjectSpace(pos)
+	if part.Name == "UpperTorso" and localPos.Y > part.Size.Y / 2 - 0.5 and math.abs(localPos.X) < part.Size.X * 0.3 then
+		return "Head" -- the top of the neck line, right under the jaw
+	elseif part.Name == "UpperTorso" and localPos.Y > part.Size.Y * 0.3 then
 		return "Neck"
 	elseif TORSO[part.Name] then
 		return "Torso"

@@ -85,6 +85,26 @@ function Rig.make(kind: string): Model
 	if not hum:FindFirstChildOfClass("Animator") then
 		Instance.new("Animator").Parent = hum
 	end
+	-- glowing eyes: bright neon + one small light on the head
+	local head = zombie:FindFirstChild("Head")
+	for _, d in zombie:GetDescendants() do
+		if d:IsA("BasePart") and d.Name:match("Eye$") then
+			d.Material = Enum.Material.Neon
+			d.Color = Color3.fromRGB(255, 226, 120)
+		end
+	end
+	if head then
+		local glow = Instance.new("PointLight")
+		glow.Color = Color3.fromRGB(255, 214, 110)
+		glow.Range = 5
+		glow.Brightness = 1.2
+		glow.Shadows = false
+		glow.Parent = head
+		-- an invisible head hitbox 25% bigger than the model's head (contract): headshots that look right count
+		if head.Transparency >= 1 then
+			head.Size *= 1.25
+		end
+	end
 	zombie:SetAttribute("Type", kind)
 	return zombie
 end

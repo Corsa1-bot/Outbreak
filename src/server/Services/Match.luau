@@ -67,6 +67,7 @@ local function runGame()
 			if not Survivors.body(p) then
 				spawnPlayer(p)
 			end
+			Combat.refill(p)
 		end
 		Zombies.runRound(round, #Survivors.list(), Survivors.anyAlive)
 		if not Survivors.anyAlive() then

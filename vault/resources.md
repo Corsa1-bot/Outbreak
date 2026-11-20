@@ -23,3 +23,4 @@
 ## Claude Design projects (2nd account has some)
 - Pocket Dock HUD: claude.ai/design/p/654c603f-90c1-4962-8aa9-78aa1d77baac
 - Backdrop kit: claude.ai/design/p/f5dd7987-dab8-4aca-914a-33ce02deb78b
+- [Outbreak Models](https://claude.ai/design/p/6cfa3488-5fa4-4af4-9750-62b2fe3ee8f7) — 2nd account, primitives kit → tools/design/kit_to_parts.mjs

@@ -55,3 +55,4 @@
 - 2026-11-20 B — Client predicts Mag/Reserve/Weapon attrs locally for instant HUD; server values overwrite when they change.
 - 2026-11-20 B — Blood: Gore remote → mist, droplets that splat on the map, wound disc welded to the hit part, spray on sever. Local shot on a zombie adds an instant mist before the server confirms.
 
+- 2026-11-20 — Phase 1: pistol reserve refills to 80 at each round start (no wall buys / max-ammo drops yet). Zombie walk/run/idle use Roblox's zombie anim pack (616168032/616163682/616158929); attack/climb/crawl are posed on Motor6Ds by the server.

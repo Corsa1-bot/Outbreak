@@ -169,6 +169,7 @@ function Gore.sever(zombie: Model, pieceName: string, dir: Vector3)
 		end
 		p.Parent = gib
 		p.CanCollide = true
+		p.CanQuery = false
 		p.Massless = false
 		p.CollisionGroup = "Gibs"
 	end
@@ -225,9 +226,10 @@ function Gore.ragdoll(zombie: Model, dir: Vector3?, hitPart: BasePart?)
 			Gore.loosen(m)
 		end
 	end
-	for _, p in zombie:GetDescendants() do
-		if p:IsA("BasePart") and p.Name ~= "Stump" and p.Name ~= "Bone" then
+	for _, p in zombie:GetChildren() do
+		if p:IsA("BasePart") then
 			p.CanCollide = p.Name ~= "HumanoidRootPart"
+			p.CanQuery = false
 			p.CollisionGroup = "Gibs"
 		end
 	end

@@ -48,3 +48,14 @@
 - (round 2) Window model attrs: `Planks` (current), `MaxPlanks`. Repair prompt = `Window.Repair.ProximityPrompt`, `Style = Custom`, ActionText "Repair", HoldDuration = `Config.Windows.RepairTime` (0.35 s); after it triggers the server keeps repairing one plank per RepairTime until the hold ends (`InputHoldEnd`) or you walk away.
 - (round 2) Gore payload adds `progress` (0..1+, limb damage / limb HP) on non-sever hits so FX can scale blood with it. Limb HP = `Config.Zombies.LimbHealth` × type `LimbMult`; head only comes off on a kill.
 - (round 2) `ReplicatedStorage.Models.Zombies.Walker` is a Folder of variants (Walker1/2/3); Runner and Brute stay Models.
+
+## Round 3 additions (2026-11-20, lead)
+- Barricades: every plank is tagged `Barricade` (CollectionService). Client AND server bullet raycasts exclude `CollectionService:GetTagged("Barricade")`, so bullets pass planks and hit zombies behind them or climbing through. Zombie hitboxes stay hittable during the vault.
+- Round-end flow (server drives, client shows), per player:
+  1. `RoundEvent` S→All `{kind="Survived", round}` → "ROUND N SURVIVED" (~2 s).
+  2. `UpgradeOffer` S→C `{options = {{id, name, rarity, category, tier, maxTier, desc, icon}, x3}, timeout = 15}` → "CHOOSE AN UPGRADE" with 3 cards + countdown. `UpgradePick` C→S `id`. Timeout = server picks a random one.
+  3. `UpgradeChosen` S→C `{id, name, tier}` → "UPGRADE <NAME>" banner (~2 s).
+  4. `RoundEvent` S→All `{kind="Start", round, zombies}` → "N ZOMBIES / ROUND N" (~2.5 s), then spawning starts.
+- Upgrades: `src/shared/Config/Upgrades.luau` (Lane A). Server applies effects and writes final multipliers to player attrs the client reads: `ReloadMult`, `FireRateMult`, `SpreadMult`, `RecoilMult`, `AimSpeedMult`, `MoveSpeedMult`, `KnifeRangeMult`, `Sight` (string, "" = iron sights). Server-only stats (damage, limb break, points…) stay server side. Player attr `Upgrades` = JSON `{id = tier}`.
+- Repair points popup: `RepairPoints` S→C `{pos: Vector3, points}` per plank repaired → client floats "+20" from that spot. Repair = 20 points per plank.
+- Arms model: `WatchFace` part on the left wrist (flat, face pointing out of the wrist along its +Y) — Lane B adds a SurfaceGui showing local time. `RightFist` = simple low-detail closed fist under Arms (Transparency 1 by default); Lane B shows it and hides the detailed right hand while the knife is equipped.

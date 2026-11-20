@@ -5,6 +5,6 @@ return {
 	Kill = 60,
 	Head = 100,
 	Knife = 130,
-	Repair = 10,
+	Repair = 20,
 	RepairCap = 500,
 }

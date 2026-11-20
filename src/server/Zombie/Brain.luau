@@ -84,6 +84,9 @@ function Brain.run(zombie: Model, w, stats, anim)
 	local lastSwing, lastPath = 0, 0
 	local path = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = false })
 	local waypoints, index = nil, 0
+	-- each zombie closes in from its own side so a crowd surrounds you instead of stacking
+	local angle = math.random() * math.pi * 2
+	local slot = Vector3.new(math.cos(angle), 0, math.sin(angle)) * 2.4
 
 	while zombie.Parent and hum.Health > 0 do
 		local now = os.clock()
@@ -122,7 +125,7 @@ function Brain.run(zombie: Model, w, stats, anim)
 				state = "Chase"
 			end
 		elseif state == "Chase" and target then
-			local goal = target.Position
+			local goal = target.Position + (dist > 8 and Vector3.zero or slot)
 			if clearLine(root.Position, goal, { zombie, workspace.Zombies, target.Parent, workspace:FindFirstChild("Gibs") }) then
 				waypoints = nil
 				hum:MoveTo(goal)

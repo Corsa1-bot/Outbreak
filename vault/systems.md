@@ -46,3 +46,4 @@
 - Zombies colliding with players climb onto heads and stall the round: Zombies/Players non-collidable; zombies hold position at reach; reach uses flat distance.
 - SetNetworkOwner can throw on a dying humanoid; schedule cleanup before ragdoll work and pcall ownership calls.
 - Rojo dropped ReplicatedStorage.Shared when Config.luau became Config/init.luau; mirrored it with tools/studio/mirror_shared.py. Avoid file→folder renames while serve runs.
+- 2026-11-20 — Lesson: scripted find/replace edits must anchor on a unique string; a duplicate `nearest(root.Position)` line put the stuck check inside swing() and silently broke zombie damage (#37 → fixed #43).

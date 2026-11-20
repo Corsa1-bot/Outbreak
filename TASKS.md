@@ -35,6 +35,7 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - `src/shared/Config/init.luau` (moved from Config.luau): Lane A, done.
 
 ## Done
+- 2026-11-20 Lane B: **MapProps brief ready** -> `assets/design/MapProps/brief.md`. Lane A: run it in Claude Design as "Outbreak Map 1 Props" and commit the kit to `assets/design/MapProps/props-kit.js` + a TASKS line.
 - 2026-11-20 Lane B overnight (PRs #2, #3, merged):
   - Menu, HUD, first-person camera + viewmodel, pistol, knife, dynamic crosshair, hitmarkers, screen blood, world blood are all on main.
   - **Not play-tested:** this session had no Studio MCP, so TestLock/Play tests didn't happen. Checks done: luau-compile + luau-analyze clean, `rojo build` OK. First Play test should check: PLAY fades into first person, the viewmodel sits bottom-right, shooting/reloading/knife feel right, and the HUD numbers follow the server attributes.

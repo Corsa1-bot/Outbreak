@@ -49,3 +49,6 @@ Night roadside stop on an empty highway: gas station shop + service garage + pum
 
 ## Map design log
 <!-- date — change — why -->
+- 2026-11-20 — Lane B night look in `src/client/World/Look.luau` (source of truth, mirrored into Studio Lighting): ClockTime 0.2, Brightness 1.2, Ambient 34/40/46, OutdoorAmbient 46/56/62, Atmosphere density 0.36 teal-grey (52/66/68) haze 1.4, CC contrast 0.12 sat -0.12, Bloom 0.55/24/1.5. Per-zone CC tint (shop green-white, garage yellow, forecourt sodium, diner amber) tweens as you walk. Why: one readable night with light pools doing the work, never pure black.
+- 2026-11-20 — Ambience: crickets bed + low wind (quieter indoors), hums on `Hum`-tagged fixtures within 45 studs, distant groans every 18-42 s while Playing, camera-following dust motes, `FogPatch` ground fog culled past 160 studs.
+

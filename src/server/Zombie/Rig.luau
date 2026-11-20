@@ -13,6 +13,25 @@ local LOOK = {
 local Rig = {}
 local folder
 
+-- Avatar rigs come with AnimationConstraints; limbs need real Motor6Ds to animate and come off.
+local function toMotors(model: Model)
+	for _, c in model:GetDescendants() do
+		if c:IsA("AnimationConstraint") then
+			local a0, a1 = c.Attachment0, c.Attachment1
+			local motor = Instance.new("Motor6D")
+			motor.Name = c.Name
+			motor.Part0, motor.Part1 = a0.Parent, a1.Parent
+			motor.C0, motor.C1 = a0.CFrame, a1.CFrame
+			motor.Parent = a1.Parent
+		end
+	end
+	for _, c in model:GetDescendants() do
+		if c:IsA("AnimationConstraint") or c:IsA("BallSocketConstraint") then
+			c:Destroy()
+		end
+	end
+end
+
 local function placeholder(kind: string): Model
 	local look = LOOK[kind]
 	local desc = Instance.new("HumanoidDescription")
@@ -28,6 +47,7 @@ local function placeholder(kind: string): Model
 	desc.BodyTypeScale = 0
 	desc.ProportionScale = 0
 	local model = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	toMotors(model)
 	local face = model.Head:FindFirstChildOfClass("Decal")
 	if face then
 		face:Destroy()

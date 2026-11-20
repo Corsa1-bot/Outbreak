@@ -19,6 +19,9 @@ local function load(player)
 		if ok then
 			return data or { Money = 0, Level = 1, Kills = 0 }
 		end
+		if RunService:IsStudio() then
+			break
+		end
 		task.wait(2 ^ i)
 	end
 	return nil

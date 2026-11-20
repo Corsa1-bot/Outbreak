@@ -56,3 +56,4 @@
 - 2026-11-20 B — Blood: Gore remote → mist, droplets that splat on the map, wound disc welded to the hit part, spray on sever. Local shot on a zombie adds an instant mist before the server confirms.
 
 - 2026-11-20 — Phase 1: pistol reserve refills to 80 at each round start (no wall buys / max-ammo drops yet). Zombie walk/run/idle use Roblox's zombie anim pack (616168032/616163682/616158929); attack/climb/crawl are posed on Motor6Ds by the server.
+- 2026-11-20 B (round 2) — Knife alternates forehand/backhand; 0.5 s swing (wind-up 0.15 s, strike at 0.17 s, follow-through, recover), lunge lands with the strike. Shell casings and dropped mags are real physics parts (cap 16 casings / 4 mags, 5 s / 8 s life).

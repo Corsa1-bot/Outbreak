@@ -73,3 +73,4 @@
 - 2026-11-20 B: Weapon icons = flat silhouettes in ViewportFrames (Ambient white, LightColor black) from the same model the viewmodel uses, so icons swap automatically when Models land.
 - Idea: offer A/B/C display font picks in-game (Oswald now; try Bebas-like condensed, Teko) before art pass.
 - Idea: points '+N' pop-ups khaki, spends red; round number flashes red then fades to off-white.
+- 2026-11-20 B: Repair prompt (Custom style) = dark panel 260x64 under the crosshair: 44px key box (khaki stroke, E / pad glyph / TAP) that fills bottom-up over HoldDuration, REPAIR in Oswald Bold, PLANKS N/6 dim below, 3px khaki progress line along the bottom; panel flashes khaki per plank repaired. Touch: the key box itself is the hold button.

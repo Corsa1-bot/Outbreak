@@ -121,8 +121,13 @@ local function build(prompt, inputType)
 
 	local entry = { box = box, connections = {} }
 	local window = windowOf(prompt)
+	local last
 	local function refresh()
 		local n = window and window:GetAttribute("Planks")
+		if last and n and n > last then
+			entry.pulse()
+		end
+		last = n
 		local max = window and (window:GetAttribute("MaxPlanks") or 6)
 		planks.Visible = n ~= nil
 		planks.Text = n and ("PLANKS %d/%d"):format(n, max) or ""
@@ -152,11 +157,10 @@ local function build(prompt, inputType)
 		TweenService:Create(bar, TweenInfo.new(time, Enum.EasingStyle.Linear), { Size = UDim2.new(on and 1 or 0, 0, 0, 3) }):Play()
 	end
 
+	-- the server keeps repairing while the key stays held; flash once per plank
 	function entry.pulse()
 		box.BackgroundColor3 = Theme.Khaki
 		TweenService:Create(box, Theme.Fade, { BackgroundColor3 = Theme.Panel }):Play()
-		fill.Size = UDim2.fromScale(1, 0)
-		bar.Size = UDim2.new(0, 0, 0, 3)
 	end
 
 	box.Size = UDim2.fromOffset(240, 58)

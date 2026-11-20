@@ -1,5 +1,16 @@
--- Client entry point. Require client modules from here.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Config = require(ReplicatedStorage.Shared.Config)
+local StarterGui = game:GetService("StarterGui")
 
-print(("[Outbreak] client started (v%s)"):format(Config.Version))
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+
+StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+
+local Client = script.Parent
+local UI = Client.UI
+
+require(UI.Menu)
+require(UI.RoundCounter)
+require(UI.PointsBar)
+require(UI.WeaponCard)

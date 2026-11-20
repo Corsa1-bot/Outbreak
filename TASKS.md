@@ -21,8 +21,8 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - [ ] Merge, test round 1-5 end to end
 
 ## Phase 1 — Lane B
-- [ ] Menu (OUTBREAK, PLAY, CUSTOMIZE, SETTINGS, SHOP, QUIT; level bar + kills goal, money, blank bundle box); only PLAY works
-- [ ] HUD: round + zombies left (top-left), points + health bar (bottom-left), weapon card + slots (bottom-right)
+- [x] Menu (OUTBREAK, PLAY, CUSTOMIZE, SETTINGS, SHOP, QUIT; level bar + kills goal, money, blank bundle box); only PLAY works
+- [x] HUD: round + zombies left (top-left), points + health bar (bottom-left), weapon card + slots (bottom-right)
 - [ ] First-person camera + viewmodel (placeholder until Models land), sway/bob
 - [ ] Pistol: fire (client raycast → Fire remote), recoil, slide/muzzle flash, reload anim, ammo from attrs
 - [ ] Knife: slash anim, lunge, Knife remote

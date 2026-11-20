@@ -1,0 +1,22 @@
+-- In-game HUD ScreenGui; hidden while the menu is open. Elements mount themselves into it.
+local Players = game:GetService("Players")
+
+local new = require(script.Parent.New)
+
+local player = Players.LocalPlayer
+
+local gui = new("ScreenGui", {
+	Name = "Hud",
+	IgnoreGuiInset = true,
+	ResetOnSpawn = false,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Parent = player:WaitForChild("PlayerGui"),
+})
+
+local function sync()
+	gui.Enabled = not player:GetAttribute("InMenu")
+end
+player:GetAttributeChangedSignal("InMenu"):Connect(sync)
+sync()
+
+return gui

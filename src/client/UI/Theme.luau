@@ -1,0 +1,17 @@
+local OSWALD = "rbxasset://fonts/families/Oswald.json"
+
+return {
+	Ink = Color3.fromRGB(11, 12, 14),
+	Panel = Color3.fromRGB(22, 23, 26),
+	Text = Color3.fromRGB(234, 230, 220),
+	Dim = Color3.fromRGB(146, 142, 132),
+	Khaki = Color3.fromRGB(196, 186, 152),
+	Red = Color3.fromRGB(198, 36, 32),
+	Blood = Color3.fromRGB(96, 4, 4),
+
+	Font = Font.new(OSWALD, Enum.FontWeight.Bold),
+	Body = Font.new(OSWALD, Enum.FontWeight.Regular),
+
+	Quick = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	Fade = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+}

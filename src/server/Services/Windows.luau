@@ -41,7 +41,7 @@ local function refresh(w)
 end
 
 local function repair(player, w)
-	if w.count >= MAX or not Survivors.body(player) then
+	if w.count >= MAX or not Survivors.standing(player) then
 		return
 	end
 	w.count += 1
@@ -63,7 +63,7 @@ local function startRepair(player, w)
 	task.spawn(function()
 		while true do
 			task.wait(Config.RepairTime * Upgrades.stat(player, "RepairTimeMult"))
-			local _, root = Survivors.body(player)
+			local _, root = Survivors.standing(player)
 			if holding[player] ~= w or w.count >= MAX or not root then
 				break
 			end

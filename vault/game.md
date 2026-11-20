@@ -50,7 +50,7 @@
 
 ## Upgrades (round 3, Lane A) — data in `src/shared/Config/Upgrades.luau`, logic in `Services/Upgrades.luau`
 - After every survived round each player gets 3 cards and picks 1 (15 s, random on timeout). Same spirit as a roguelite post-round pick, all our own names.
-- Rarity: Common / Rare / Epic / Legendary. Roll the rarity first, then an upgrade inside it (so the many commons don't crowd out the rest). Weight at round r = Base × (1 + Grow × (r−1)): Common 60 (−3%/round, floor 15), Rare 28 (+5%), Epic 10 (+10%), Legendary 2 (+15%). By round 10: ~44/40/19/5.
+- Rarity (5 tiers, round 4): Common / Uncommon / Rare / Epic / Legendary (rank 1-5). Roll the rarity first, then an upgrade inside it. Weight at round r = Base × (1 + Grow × (r−1)): Common 55 (−3%/round, floor 12), Uncommon 25 (+2%), Rare 14 (+6%), Epic 5 (+10%), Legendary 1.5 (+15%). Round 1: 55/25/14/5/1 %, round 10: 39/28/21/9/3 %.
 - Tiers: most upgrades go I→II→III; an owned one can be offered again to level it; a maxed one is never offered. Sights are one exclusive group (one sight at a time).
 - Categories (card icon = category): Weapon, Sight, Melee, Gore, Economy, Survival. Elements come later.
 - 33 to start: Weapon (Hot Loads, Hair Trigger, Speed Loader, Deep Pockets, Steady Hands, Extended Mag, Compensator, Scavenger, Last Round, Executioner), Sight (Reflex Sight, Holo Sight, Laser Module, Quick Holster), Melee (Sharp Edge, Long Reach, Butcher, Bone Saw), Gore (Hollow Points, Kneecapper, Splatter, Gutter Rat, Deadeye), Economy (Bounty, Carpenter, Interest, Jackpot), Survival (Thick Skin, Adrenaline, Second Wind, Bloodthirst, Juggernaut, Last Stand).
@@ -68,3 +68,4 @@
 - 2026-11-20 B (round 2) — Knife alternates forehand/backhand; 0.5 s swing (wind-up 0.15 s, strike at 0.17 s, follow-through, recover), lunge lands with the strike. Shell casings and dropped mags are real physics parts (cap 16 casings / 4 mags, 5 s / 8 s life).
 - 2026-11-20 B — Viewmodel for real-size pistol: grip 0.85 studs in front (0.32 right, 0.36 down); knife held hammer-grip, handle on the 15 deg grip rake (HOLD 75 deg).
 - 2026-11-20 — Round 3: post-round upgrade pick replaces the 10 s intermission; repair 20 pts/plank; bullets pass barricades.
+- 2026-11-20 — Round 4: killing blows down you instead of killing (45 s bleed-out, 4 s teammate revive to 50% HP, downed get up at round end); all down → 2 s → game over. Jump height 4. Client owns WalkSpeed after spawn.

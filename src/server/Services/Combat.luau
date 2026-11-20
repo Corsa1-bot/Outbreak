@@ -102,7 +102,7 @@ local function onFire(player, weaponId, origin, dir, hit, hitPos)
 end
 
 local function onKnife(player, hit, hitPos)
-	local _, root = Survivors.body(player)
+	local _, root = Survivors.standing(player) -- downed: pistol only
 	if not root or not stamp(player, "knife", stat("Knife", "Cooldown") * 0.8) then
 		return
 	end
@@ -143,6 +143,9 @@ end
 local function onEquip(player, slot)
 	local weapon = SLOTS[slot]
 	if not weapon or not Survivors.isPlaying(player) or not stamp(player, "equip", 0.1) then
+		return
+	end
+	if player:GetAttribute("Downed") and weapon ~= "Pistol" then
 		return
 	end
 	player:SetAttribute("Weapon", weapon)

@@ -54,8 +54,14 @@ for (const [asset, build] of Object.entries(KIT)) {
     }
     let rel = new THREE.Matrix4(), size = null;
     if (ZOMBIES.has(asset)) {
-      const box = new THREE.Box3().setFromObject(child), c = box.getCenter(new THREE.Vector3());
-      rel.makeTranslation(-c.x, -c.y, -c.z);
+      // measure in the body part's own frame (arms are tilted in the A-pose)
+      const local = child.matrixWorld.clone().invert(), box = new THREE.Box3();
+      for (const m of meshes) {
+        m.geometry.computeBoundingBox();
+        box.union(m.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(local, m.matrixWorld)));
+      }
+      const c = box.getCenter(new THREE.Vector3());
+      rel = new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z).multiply(local);
       size = box.getSize(new THREE.Vector3()).toArray();
     }
     const parts = meshes.map((m) => convert(m, rel));

@@ -6,3 +6,4 @@
 sourcemap.json
 .claude/settings.local.json
 .claude/worktrees/
+tools/design/node_modules/

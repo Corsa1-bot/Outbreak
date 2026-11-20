@@ -1,7 +1,9 @@
--- Edit-time builder: ReplicatedStorage.Models from the Claude Design kit (kit_to_parts.mjs output).
+-- Edit-time builder (never required at runtime): ReplicatedStorage.Models from the Claude Design kit.
+-- Regenerate ModelKit: node tools/design/kit_to_parts.mjs assets/design/OutbreakModels/outbreak-kit.js > src/server/Build/ModelKit.luau
+-- Run in Studio (Edit): require(game.ServerScriptService.Server.Build.BuildModels)()
 -- Weapons/Arms: primitive parts in gun space. Zombies: an R15 Motor6D rig with the kit's parts welded onto
 -- each (invisible) body part, fitted to that part's size, so limbs still animate and come off.
-local KIT = nil --KIT
+local KIT = require(script.Parent.ModelKit)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -144,24 +146,26 @@ local function buildZombie(name: string, groups)
 	return rig
 end
 
-local models = ReplicatedStorage:FindFirstChild("Models") or Instance.new("Folder")
-models.Name = "Models"
-models:ClearAllChildren()
-local weapons = Instance.new("Folder")
-weapons.Name = "Weapons"
-weapons.Parent = models
-local zombies = Instance.new("Folder")
-zombies.Name = "Zombies"
-zombies.Parent = models
+return function()
+	local models = ReplicatedStorage:FindFirstChild("Models") or Instance.new("Folder")
+	models.Name = "Models"
+	models:ClearAllChildren()
+	local weapons = Instance.new("Folder")
+	weapons.Name = "Weapons"
+	weapons.Parent = models
+	local zombies = Instance.new("Folder")
+	zombies.Name = "Zombies"
+	zombies.Parent = models
 
-for name, groups in KIT do
-	if BODY[name] then
-		buildZombie(name, groups).Parent = zombies
-	elseif name == "Arms" then
-		buildProp(name, groups).Parent = models
-	else
-		buildProp(name, groups).Parent = weapons
+	for name, groups in KIT do
+		if BODY[name] then
+			buildZombie(name, groups).Parent = zombies
+		elseif name == "Arms" then
+			buildProp(name, groups).Parent = models
+		else
+			buildProp(name, groups).Parent = weapons
+		end
 	end
+	models.Parent = ReplicatedStorage
+	return "built " .. #models:GetDescendants()
 end
-models.Parent = ReplicatedStorage
-return "built " .. #models:GetDescendants()

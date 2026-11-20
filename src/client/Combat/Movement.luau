@@ -1,0 +1,138 @@
+-- Sprint (LeftShift), crouch (C toggles, LeftCtrl holds), downed crawl, jump/landing feel.
+-- The client owns Humanoid.WalkSpeed after spawn: BaseWalkSpeed x the current mode's multiplier.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local cfg = require(ReplicatedStorage.Shared.Config.Movement)
+local Spring = require(ReplicatedStorage.Shared.Modules.Spring)
+local Aim = require(script.Parent.Aim)
+local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
+
+local player = Players.LocalPlayer
+local Key = Enum.KeyCode
+
+local Movement = { sprint = 0, crouch = 0 }
+
+local wantSprint, crouchToggle, crouchHeld = false, false, false
+local sprinting = false
+local sprintEnded = -math.huge
+local landedAt = -math.huge
+local airborne = false
+local sprintSpring = Spring.new(0, 12, 1)
+local crouchSpring = Spring.new(0, 10, 1)
+local dropSpring = Spring.new(0, 9, 1)
+
+local function humanoid()
+	return player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+end
+
+function Movement.downed()
+	return player:GetAttribute("Downed") == true
+end
+
+function Movement.crouched()
+	return (crouchToggle or crouchHeld) and not Movement.downed()
+end
+
+function Movement.sprinting()
+	return sprinting
+end
+
+-- firing raises the gun out of a sprint; there's a short delay before the shot is allowed
+function Movement.canFire()
+	return not sprinting and os.clock() - sprintEnded >= cfg.SprintRaise
+end
+
+function Movement.stopSprint()
+	wantSprint = false
+end
+
+-- extra spread (deg): big in the air, fading after a landing
+function Movement.spreadPenalty()
+	if airborne then
+		return cfg.AirSpread
+	end
+	local since = os.clock() - landedAt
+	if since < cfg.LandWindow then
+		return cfg.LandSpread * (1 - since / cfg.LandWindow)
+	end
+	return 0
+end
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	if input.KeyCode == Key.LeftShift or input.KeyCode == Key.ButtonL3 then
+		wantSprint = true
+		crouchToggle = false
+	elseif input.KeyCode == Key.C or input.KeyCode == Key.ButtonB then
+		crouchToggle = not crouchToggle
+	elseif input.KeyCode == Key.LeftControl then
+		crouchHeld = true
+	elseif input.KeyCode == Key.Space then
+		crouchToggle = false
+	end
+end)
+UserInputService.InputEnded:Connect(function(input)
+	if input.KeyCode == Key.LeftShift or input.KeyCode == Key.ButtonL3 then
+		wantSprint = false
+	elseif input.KeyCode == Key.LeftControl then
+		crouchHeld = false
+	end
+end)
+
+local function onCharacter(character)
+	local hum = character:WaitForChild("Humanoid")
+	wantSprint, crouchToggle, crouchHeld = false, false, false
+	hum.StateChanged:Connect(function(_, new)
+		if new == Enum.HumanoidStateType.Jumping then
+			FirstPerson.kick(1.2, 0, 0)
+		elseif new == Enum.HumanoidStateType.Landed then
+			local root = character:FindFirstChild("HumanoidRootPart")
+			local fall = root and math.abs(math.min(root.AssemblyLinearVelocity.Y, 0)) or 0
+			landedAt = os.clock()
+			FirstPerson.kick(-math.clamp(fall * 0.08, 0.8, 4), 0, (math.random() - 0.5) * 1.5)
+		end
+	end)
+end
+player.CharacterAdded:Connect(onCharacter)
+if player.Character then
+	task.spawn(onCharacter, player.Character)
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	local hum = humanoid()
+	if not hum or hum.Health <= 0 then
+		return
+	end
+	local downed = Movement.downed()
+	airborne = hum.FloorMaterial == Enum.Material.Air
+
+	-- sprint only while moving forward, not aiming, crouched or downed
+	local cam = workspace.CurrentCamera.CFrame
+	local flat = Vector3.new(cam.LookVector.X, 0, cam.LookVector.Z)
+	local forward = hum.MoveDirection.Magnitude > 0.1 and (flat.Magnitude < 0.05 or hum.MoveDirection:Dot(flat.Unit) > 0.5)
+	local nowSprinting = wantSprint and forward and not downed and not Aim.held and not Movement.crouched()
+	if sprinting and not nowSprinting then
+		sprintEnded = os.clock()
+	end
+	sprinting = nowSprinting
+
+	local mult = downed and cfg.DownedMult or sprinting and cfg.SprintMult or Movement.crouched() and cfg.CrouchMult or 1
+	local speed = (player:GetAttribute("BaseWalkSpeed") or 16) * mult
+	if math.abs(hum.WalkSpeed - speed) > 0.01 then
+		hum.WalkSpeed = speed
+	end
+
+	sprintSpring.target = sprinting and 1 or 0
+	crouchSpring.target = Movement.crouched() and 1 or 0
+	dropSpring.target = downed and cfg.DownedDrop or Movement.crouched() and cfg.CrouchDrop or 0
+	Movement.sprint = math.clamp(sprintSpring:update(dt), 0, 1)
+	Movement.crouch = math.clamp(crouchSpring:update(dt), 0, 1)
+	hum.CameraOffset = Vector3.new(0, -dropSpring:update(dt), 0)
+end)
+
+return Movement

@@ -12,6 +12,7 @@ local Fx = require(script.Parent.Parent.FX.Fx)
 local Impact = require(script.Parent.Parent.FX.Impact)
 local MotionBlur = require(script.Parent.Parent.FX.MotionBlur)
 local Aim = require(script.Parent.Aim)
+local Movement = require(script.Parent.Movement)
 
 local player = Players.LocalPlayer
 
@@ -47,7 +48,9 @@ function Gun.spread(dt)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local v = root and root.AssemblyLinearVelocity or Vector3.zero
 	local move = math.clamp(Vector3.new(v.X, 0, v.Z).Magnitude / 16, 0, 1.5) * cfg.MoveSpread
-	spread = math.min(cfg.Spread + move + bloom, cfg.MaxSpread) * mult("SpreadMult") * (1 - 0.6 * Aim.amount())
+	-- air/landing penalty sits on top of the normal cap: jump shots are a gamble
+	spread = (math.min(cfg.Spread + move + bloom, cfg.MaxSpread) * (1 - 0.6 * Aim.amount()) + Movement.spreadPenalty())
+		* mult("SpreadMult")
 	return spread
 end
 
@@ -92,6 +95,11 @@ end
 
 function Gun.trigger()
 	local now = os.clock()
+	if not Movement.canFire() then
+		-- pulling the trigger drops the sprint; the gun comes up after a short raise
+		Movement.stopSprint()
+		return
+	end
 	if reloading or now - lastShot < 1 / (cfg.Rate * mult("FireRateMult")) then
 		return
 	end

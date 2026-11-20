@@ -14,3 +14,10 @@
 | FleshHit / FleshHit2 (Body Hit Slap 9, PSE; same clip, two pitches) | 9113511790 | Config/Sounds.luau |
 | BoneCrack (Squishy Bone Cracks 5, PSE) | 9119559518 | Config/Sounds.luau |
 | HitTick (Roblox_UI_Small_Click) | 15675032796 | Config/Sounds.luau |
+| NightBed (Crickets Night 3, PSE) | 9112764891 | Config/Sounds.luau |
+| WindLow (Barstow Wind Low Howl 2, PSE) | 9113286969 | Config/Sounds.luau |
+| FluorescentHum / FridgeHum (Light Bulb Buzz 1, PSE; fridge = pitch 0.6) | 9116269079 | Config/Sounds.luau |
+| NeonBuzz (Bar Sign Buzz 2, PSE) | 9113284254 | Config/Sounds.luau |
+| DistantGroan (Goliath Vocal 22, PSE, pitch 0.7) | 9114628818 | Config/Sounds.luau |
+| PowerOn (Power Up Accelerating Motors 2, PSE) | 9117882918 | Config/Sounds.luau |
+| LightFlicker (Static Bursts 19, PSE) | 9119583835 | Config/Sounds.luau |

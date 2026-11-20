@@ -18,8 +18,9 @@ for name, s in Sounds do
 	sound.SoundId = "rbxassetid://" .. s.Id
 	sound.Volume = s.Volume or 0.5
 	sound.SoundGroup = group
-	sound.RollOffMinDistance = 4
-	sound.RollOffMaxDistance = 60
+	sound.RollOffMinDistance = s.Loop and 6 or 4
+	sound.RollOffMaxDistance = s.Loop and 40 or 60
+	sound.Looped = s.Loop == true
 	sound.Parent = group
 	templates[name] = sound
 end
@@ -48,6 +49,23 @@ function Sfx.play(name, at)
 			holder:Destroy()
 		end
 	end)
+end
+
+-- Looping sound (ambience/hums). at = Instance to play from, nil = 2D. Returns the Sound.
+function Sfx.loop(name, at)
+	local template, cfg = templates[name], Sounds[name]
+	if not template then
+		return nil
+	end
+	local sound = template:Clone()
+	sound.PlaybackSpeed = cfg.Pitch or 1
+	sound.Parent = at or group
+	-- start at a random point so identical hums don't phase
+	sound.Loaded:Once(function()
+		sound.TimePosition = math.random() * sound.TimeLength
+	end)
+	sound:Play()
+	return sound
 end
 
 return Sfx

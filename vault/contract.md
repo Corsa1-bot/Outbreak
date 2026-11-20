@@ -71,3 +71,6 @@
 - Buyables: doors/debris/box/perk/power use ProximityPrompt `Style = Custom` with attrs `Kind` ("Door"/"Debris"/"Box"/"Perk"/"Power"), `Cost` (number, 0 = free), `Label` ("OPEN DOOR"/"CLEAR DEBRIS"/...). Server checks Points and opens.
 - Zones: each zone Model has attr `Zone` (1-4) and `Open` (bool); zombie spawns only in open zones + their road/treeline edges.
 - Power: Workspace attr `Power` (bool). Lane B's lighting reacts (emergency red → full lights + neon).
+- (Map 1, Lane B) World tags the client reacts to (CollectionService): `PowerLight` (Light or part holding lights: on only with Workspace Power), `EmergencyLight` (on only before power), `PowerNeon` (part is Neon only with power), `Flicker` (fixture stutters, near camera only), `Hum` (part/attachment + attr `Sound` = FluorescentHum/FridgeHum/NeonBuzz, looped near camera), `FogPatch` (part = volume for drifting ground fog). Lane A can tag structure lights the same way.
+- (Map 1, Lane B) Buy prompt attrs are read from the ProximityPrompt, else its parent, else the grandparent. Box shows Label + Cost (red + "NOT ENOUGH POINTS" while Points < Cost), else ObjectText on line 2.
+

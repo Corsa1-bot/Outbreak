@@ -8,6 +8,7 @@ local Spring = require(ReplicatedStorage.Shared.Modules.Spring)
 local Models = require(script.Parent.Models)
 local Rig = require(script.Parent.Rig)
 local Poses = require(script.Parent.Poses)
+local GunFX = require(script.Parent.Parent.FX.GunFX)
 
 local player = Players.LocalPlayer
 local rad = math.rad
@@ -15,7 +16,11 @@ local ID = CFrame.identity
 
 local HIP = {
 	Pistol = CFrame.new(0.42, -0.52, -1.15) * CFrame.Angles(0, rad(3), 0),
-	Knife = CFrame.new(0.55, -0.55, -1.0) * CFrame.Angles(rad(18), rad(-8), rad(-12)),
+	Knife = CFrame.new(0.5, -0.5, -1.0) * CFrame.Angles(rad(-30), rad(-12), rad(-10)),
+}
+-- How each weapon turns in the right fist (grip space). Knife: handle along the fist, blade up-forward.
+local HOLD = {
+	Knife = CFrame.Angles(rad(65), 0, 0),
 }
 local LEFT_AWAY = CFrame.new(-0.3, -1.6, 0.7)
 local SLIDE_BACK = 0.17
@@ -56,7 +61,7 @@ local function addFlash(gun)
 end
 
 for _, name in { "Pistol", "Knife" } do
-	local gun = Rig.weapon(Models.weapon(name), arms)
+	local gun = Rig.weapon(Models.weapon(name), arms, HOLD[name])
 	if gun.Slide then
 		gun.slideBase = gun.Slide.C0
 	end
@@ -71,6 +76,7 @@ for _, name in { "Pistol", "Knife" } do
 	end
 	if gun.muzzle then
 		addFlash(gun)
+		GunFX.setup(gun)
 	end
 	gun.model.Parent = nil
 	weapons[name] = gun
@@ -101,8 +107,8 @@ local function swap(name)
 	weapons[name].model.Parent = arms.model
 end
 
-local function play(pose, dur, empty, done)
-	action = { pose = pose, start = os.clock(), dur = dur, empty = empty, done = done }
+local function play(pose, dur, arg, done, cues)
+	action = { pose = pose, start = os.clock(), dur = dur, arg = arg, done = done, cues = cues, cue = 1 }
 end
 
 local function setMagHidden(gun, hidden)
@@ -142,6 +148,7 @@ function Viewmodel.fire(empty)
 	kickPos:impulse(Vector3.new((math.random() - 0.5) * 0.3, 0.5, 3.2))
 	kickRot:impulse(Vector3.new(3.2, (math.random() - 0.5) * 1.4, (math.random() - 0.5) * 2))
 	local gun = weapons[current]
+	GunFX.shot(gun)
 	if gun.star then
 		gun.star.C0 = gun.starBase * CFrame.Angles(0, 0, math.random() * math.pi)
 		gun.flash[1].Size = Vector3.new(0.14, 0.14, 0.35 + math.random() * 0.3)
@@ -150,32 +157,34 @@ end
 
 function Viewmodel.dry()
 	kickPos:impulse(Vector3.new(0, 0, 0.8))
+	GunFX.dry()
 end
 
 function Viewmodel.reload(dur, empty)
 	slideLock = false
-	play(Poses.reload, dur, empty)
+	play(Poses.reload, dur, empty, nil, empty and Poses.cues.reloadEmpty or Poses.cues.reload)
 end
 
 function Viewmodel.stopReload()
 	if action and action.pose == Poses.reload then
-		slideLock = action.empty
+		slideLock = action.arg
 		action = nil
 	end
 end
 
--- Knife swing; from another weapon it shows the knife for the swing, then swaps back.
-function Viewmodel.slash(dur)
+-- Knife swing (side 1 forehand, -1 backhand); from another weapon it shows the knife
+-- for the swing, then swaps back.
+function Viewmodel.slash(dur, side)
 	quickBack = quickBack or (current ~= "Knife" and current) or nil
 	local back = quickBack
 	if back then
 		swap("Knife")
 	end
-	play(Poses.slash, dur, false, back and function()
+	play(Poses.slash, dur, side, back and function()
 		quickBack = nil
 		swap(back)
 		play(Poses.equip, 0.25)
-	end)
+	end, Poses.cues.slash)
 end
 
 local function update(dt)
@@ -226,7 +235,13 @@ local function update(dt)
 				done()
 			end
 		else
-			grip, left, magY, magHidden, locked = action.pose(u, action.empty)
+			local cue = action.cues and action.cues[action.cue]
+			while cue and u >= cue[1] do
+				action.cue += 1
+				GunFX.cue(cue[2], weapons[current])
+				cue = action.cues[action.cue]
+			end
+			grip, left, magY, magHidden, locked = action.pose(u, action.arg)
 		end
 	end
 	if current == "Knife" then

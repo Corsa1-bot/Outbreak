@@ -31,6 +31,7 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - [ ] Swap placeholders for ReplicatedStorage.Models when A lands them (code ready: `Combat/Models` picks `Models.Weapons.<Name>` / `Models.Arms` by name automatically; verify once A imports)
 
 ## Shared file claims
+- `src/shared/Config/Sounds.luau`: Lane B (round 2), weapon SFX ids.
 - `src/shared/Config/init.luau` (moved from Config.luau): Lane A, done.
 
 ## Done

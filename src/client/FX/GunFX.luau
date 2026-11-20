@@ -1,0 +1,199 @@
+-- Weapon feel FX: muzzle smoke + lingering wisp, physical shell casings, the dropped mag,
+-- and the weapon sounds tied to shots and animation cues.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local Fx = require(script.Parent.Fx)
+local Sfx = require(script.Parent.Sfx)
+
+local player = Players.LocalPlayer
+local MAX_CASINGS, MAX_MAGS = 16, 4
+local CASING_LIFE, MAG_LIFE = 5, 8
+local BRASS = Color3.fromRGB(184, 142, 64)
+
+local GunFX = {}
+
+local SMOKE = Fx.emitter({
+	Color = ColorSequence.new(Color3.fromRGB(190, 188, 182)),
+	Size = NumberSequence.new(0.08, 0.5),
+	Transparency = NumberSequence.new(0.55, 1),
+	Lifetime = NumberRange.new(0.6, 1.1),
+	Speed = NumberRange.new(0.6, 1.6),
+	SpreadAngle = Vector2.new(15, 15),
+	Acceleration = Vector3.new(0, 1.2, 0),
+	Drag = 2.5,
+	Rotation = NumberRange.new(0, 360),
+	RotSpeed = NumberRange.new(-40, 40),
+	EmissionDirection = Enum.NormalId.Front,
+})
+local WISP = Fx.emitter({
+	Color = ColorSequence.new(Color3.fromRGB(200, 198, 192)),
+	Size = NumberSequence.new(0.04, 0.22),
+	Transparency = NumberSequence.new(0.7, 1),
+	Lifetime = NumberRange.new(0.9, 1.4),
+	Speed = NumberRange.new(0.2, 0.5),
+	SpreadAngle = Vector2.new(8, 8),
+	Acceleration = Vector3.new(0, 1.6, 0),
+	Rate = 7,
+})
+local PHYS = PhysicalProperties.new(2, 0.4, 0.45)
+
+local heat, lastShot, hot = 0, 0, false
+local current
+local casings, mags = {}, {}
+
+local function keep(list, max, part, life)
+	table.insert(list, part)
+	if #list > max then
+		table.remove(list, 1):Destroy()
+	end
+	task.delay(life, function()
+		local i = table.find(list, part)
+		if i then
+			table.remove(list, i)
+		end
+		part:Destroy()
+	end)
+end
+
+-- Clink on the first couple of hard landings.
+local function clinks(part, sound, times)
+	local last = 0
+	part.Touched:Connect(function(other)
+		local now = os.clock()
+		if times > 0 and now - last > 0.12 and other.CanCollide and part.AssemblyLinearVelocity.Magnitude > 2.5 then
+			times -= 1
+			last = now
+			Sfx.play(sound, part.Position)
+		end
+	end)
+end
+
+local function playerVelocity()
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return root and root.AssemblyLinearVelocity or Vector3.zero
+end
+
+-- Called once per rigged weapon by Viewmodel.
+function GunFX.setup(gun)
+	if not gun.muzzle then
+		return
+	end
+	gun.smoke = SMOKE:Clone()
+	gun.smoke.Parent = gun.muzzle
+	gun.wisp = WISP:Clone()
+	gun.wisp.Parent = gun.muzzle
+	gun.port = gun.model:FindFirstChild("EjectionPort", true)
+end
+
+local function ejectCasing(gun)
+	local cam = workspace.CurrentCamera.CFrame
+	local from = gun.port and gun.port.Position or gun.muzzle.WorldPosition
+	local c = Instance.new("Part")
+	c.Name = "Casing"
+	c.Shape = Enum.PartType.Cylinder
+	c.Size = Vector3.new(0.14, 0.06, 0.06)
+	c.Color = BRASS
+	c.Material = Enum.Material.Metal
+	c.CanQuery = false
+	c.CastShadow = false
+	c.CustomPhysicalProperties = PHYS
+	c.CFrame = CFrame.new(from) * cam.Rotation * CFrame.Angles(0, math.rad(90), 0)
+	c.Parent = Fx.folder
+	c.AssemblyLinearVelocity = playerVelocity()
+		+ cam.RightVector * (5 + math.random() * 2)
+		+ cam.UpVector * (4 + math.random() * 2)
+		- cam.LookVector * math.random()
+	c.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 40
+	clinks(c, "ShellClink", 2)
+	keep(casings, MAX_CASINGS, c, CASING_LIFE)
+end
+
+local function dropMag(gun)
+	local source = gun.Mag and gun.Mag.Part1
+	if not source then
+		return
+	end
+	local mag = source:Clone()
+	for _, d in mag:GetDescendants() do
+		if d:IsA("JointInstance") or d:IsA("WeldConstraint") then
+			d:Destroy()
+		end
+	end
+	for _, p in { mag, table.unpack(mag:GetDescendants()) } do
+		if p:IsA("BasePart") then
+			p.Anchored = false
+			p.CanQuery = false
+			p.CanTouch = p == mag
+			p.CanCollide = p == mag
+			p.Massless = p ~= mag
+			if gun.magParts then
+				p.Transparency = gun.magParts[source] or 0
+			end
+			if p ~= mag then
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0, weld.Part1 = mag, p
+				weld.Parent = p
+			end
+		end
+	end
+	mag.CustomPhysicalProperties = PHYS
+	mag.CFrame = source.CFrame
+	mag.Parent = Fx.folder
+	mag.AssemblyLinearVelocity = playerVelocity() - source.CFrame.UpVector * 3
+	mag.AssemblyAngularVelocity = workspace.CurrentCamera.CFrame.RightVector * (math.random() * 4 - 2)
+	clinks(mag, "MagDrop", 2)
+	keep(mags, MAX_MAGS, mag, MAG_LIFE)
+end
+
+function GunFX.shot(gun)
+	current = gun
+	lastShot = os.clock()
+	heat = math.min(heat + 1, 8)
+	Sfx.play("PistolFire")
+	if gun.smoke then
+		gun.smoke:Emit(2)
+		ejectCasing(gun)
+	end
+end
+
+function GunFX.dry()
+	Sfx.play("DryFire")
+end
+
+local CUES = {
+	MagOut = function(gun)
+		Sfx.play("MagOut")
+		dropMag(gun)
+	end,
+	MagIn = function()
+		Sfx.play("MagIn")
+	end,
+	Slide = function()
+		Sfx.play("Slide")
+	end,
+	Swing = function()
+		Sfx.play("KnifeSwing")
+	end,
+}
+
+function GunFX.cue(name, gun)
+	local fn = CUES[name]
+	if fn then
+		fn(gun)
+	end
+end
+
+-- After rapid fire, a thin wisp keeps rising from the barrel until it cools.
+RunService.Heartbeat:Connect(function(dt)
+	if heat <= 0 then
+		return
+	end
+	heat = math.max(0, heat - dt * 0.8)
+	hot = heat >= 3 or (hot and heat > 0.6)
+	if current and current.wisp then
+		current.wisp.Enabled = hot and os.clock() - lastShot > 0.25 and current.model.Parent ~= nil
+	end
+end)
+
+return GunFX

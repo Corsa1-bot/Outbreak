@@ -23,7 +23,8 @@ return {
 		Range = 6,
 		Lunge = 1.5,
 		Cooldown = 0.6,
-		Swing = 0.42,
-		HitDelay = 0.12,
+		Swing = 0.5,
+		HitDelay = 0.17,
+		LungeTime = 0.09,
 	},
 }

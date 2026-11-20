@@ -8,9 +8,13 @@ StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 
 local Client = script.Parent
-local UI = Client.UI
 
-require(UI.Menu)
-require(UI.RoundCounter)
-require(UI.PointsBar)
-require(UI.WeaponCard)
+require(Client.UI.Menu)
+require(Client.UI.RoundCounter)
+require(Client.UI.PointsBar)
+require(Client.UI.WeaponCard)
+require(Client.UI.Hitmarker)
+require(Client.Camera.FirstPerson)
+require(Client.Combat.Loadout)
+require(Client.FX.Blood)
+require(Client.FX.ScreenBlood)

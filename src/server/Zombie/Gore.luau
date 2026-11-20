@@ -234,9 +234,9 @@ local function wound(part: BasePart, pos: Vector3, dir: Vector3, progress: numbe
 	w.Name = "Wound"
 	w.Size = Vector3.new(s * rng:NextNumber(0.8, 1.3), s, 0.06)
 	w.CFrame = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(0, 0, rng:NextNumber(0, math.pi))
-	w.Color = rng:NextNumber() < 0.5 and FLESH or Color3.fromRGB(58, 6, 6)
+	w.Color = rng:NextNumber() < 0.5 and Color3.fromRGB(72, 10, 9) or Color3.fromRGB(46, 5, 5)
 	w.Material = Enum.Material.SmoothPlastic
-	w.Reflectance = 0.1
+	w.Reflectance = 0.15
 	w.CanCollide, w.CanQuery, w.CanTouch, w.Massless = false, false, false, true
 	w.Parent = part
 	weldTo(w, part)

@@ -103,13 +103,13 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 
 ## Round 4 (2026-11-20, user feedback; split by the lead)
 ### Lane A
-- [ ] Downed + revive server flow (contract "Round 4"), solo/all-down → GameOver after 2 s
-- [ ] 5-tier upgrade rarity (Uncommon added), `rarityRank` on cards
-- [ ] Zombie pathing: no stuck zombies (stuck recovery + respawn if stuck out of sight)
-- [ ] Zombie glowing eyes
-- [ ] Headshot hitboxes (bigger head box + neck-line rule)
-- [ ] Jump height 4, `BaseWalkSpeed` attr, client owns WalkSpeed after spawn
-- [ ] Claude Design (when the 2nd account's limit resets): knife redesign, square watch with a plain dial face, restore arm detail, knife hand = simple block fist
+- [x] Downed + revive server flow (contract "Round 4"), solo/all-down → GameOver after 2 s
+- [x] 5-tier upgrade rarity (Uncommon added), `rarityRank` on cards
+- [x] Zombie pathing: no stuck zombies (stuck recovery + respawn if stuck out of sight)
+- [x] Zombie glowing eyes
+- [x] Headshot hitboxes (bigger head box + neck-line rule)
+- [x] Jump height 4, `BaseWalkSpeed` attr, client owns WalkSpeed after spawn
+- [x] Claude Design (when the 2nd account's limit resets): knife redesign, square watch with a plain dial face, restore arm detail, knife hand = simple block fist
 ### Lane B
 - [ ] Mouse unlocked while choosing an upgrade
 - [ ] Upgrade RNG: 3 slots spin "?" then land with VFX; rarity name on top + gradient in the 5 rarity colours
@@ -119,4 +119,13 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - [ ] Downed screen (see contract): low POV, crawl, pistol only, timer panel, revive prompt UI; straight to home on GameOver
 - [ ] Watch: plain analog dial, nicer (model goes square, Lane A)
 - [ ] Check why the arms look less detailed in the viewmodel (model parts hidden/flattened?)
+- 2026-11-20 Lane A round 4: **new Knife + Arms models are on main** (Claude Design): clip-point knife (same Grip/Tip/Handle/Blade), square watch with a flat square `WatchFace` (0.10, +Y out of the wrist; draw the dial on its Top face), detailed gloves/sleeves, `RightFist` = simple block (still Transparency 1). Lane B: hook up as before.
+- 2026-11-20 Lane A round 4 done (PRs #51-#53, #56, #57; place saved v42):
+  - Downed: tested solo in Play: hit to 1 HP, revive prompt (Kind Revive, 4 s hold), 45 s bleed-out timer, forced pistol, zombies stop attacking, GameOver 2 s later. **Not tested: an actual 2-player revive** (Studio MCP only runs one player); downed players get up at the next round.
+  - Rarity: 5 tiers with `rarityRank`; odds round 1 55/25/14/5/1 %, round 10 39/28/21/9/3 %.
+  - Zombies: one mover for approach + chase, side-step after 2.5 s stuck, relocate to a spawn after 8 s, stale vaults free the window after 4 s; kiting test: brief pauses near pump islands recover within one 8 s sample; all zones reached (Shop 12 s, Garage 9 s, Diner 16 s, storeroom 4 s). Glowing eyes (neon + small head light). Head hitbox +25% and neck-line headshots.
+  - Movement: JumpHeight 4, `BaseWalkSpeed` attr, client owns WalkSpeed after spawn.
+  - Models (Claude Design): combat knife, square watch, detailed gloves/sleeves, block fist.
+  - Heads-up: the 2nd account's Claude Design shows **80% of the weekly limit used (resets Thu Nov 26)**; Lane B shares that account.
+  - Rojo serve had stopped; restarted from the main checkout (background), plugin reconnected by the user.
 

@@ -9,12 +9,13 @@ local Look = {}
 
 Look.LIGHTING = {
 	ClockTime = 0.2,
-	Brightness = 1.2,
-	Ambient = Color3.fromRGB(34, 40, 46),
-	OutdoorAmbient = Color3.fromRGB(46, 56, 62),
-	EnvironmentDiffuseScale = 0.25,
+	-- play-tested: lower ambient renders the room near pure black (Future lighting, few lamps)
+	Brightness = 2,
+	Ambient = Color3.fromRGB(96, 104, 112),
+	OutdoorAmbient = Color3.fromRGB(100, 112, 120),
+	EnvironmentDiffuseScale = 0.6,
 	EnvironmentSpecularScale = 0.35,
-	ExposureCompensation = 0.15,
+	ExposureCompensation = 0.6,
 	GlobalShadows = true,
 	ShadowSoftness = 0.25,
 	FogEnd = 100000,

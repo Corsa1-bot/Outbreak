@@ -1,5 +1,6 @@
 -- Ground impacts for the boss: the slam telegraph, slam (dust shockwave, rippling air ring, debris chunks,
 -- floor cracks that fade, flash, sound, camera kick + concussion), the smash and the death fall.
+local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local Fx = require(script.Parent.Parent.FX.Fx)
@@ -54,7 +55,12 @@ local grit = Fx.emitter({
 local function floorAt(pos: Vector3)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { workspace:FindFirstChild("Zombies"), Fx.folder, workspace:FindFirstChild("Gibs") }
+	local ignore = { workspace:FindFirstChild("Zombies"), Fx.folder, workspace:FindFirstChild("Gibs"), workspace.CurrentCamera }
+	for _, p in Players:GetPlayers() do
+		table.insert(ignore, p.Character)
+	end
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
 	return workspace:Raycast(pos + Vector3.new(0, 3, 0), Vector3.new(0, -10, 0), params)
 end
 
@@ -229,25 +235,35 @@ function Impacts.smash(pos: Vector3, power: number)
 	FirstPerson.kick(-7 * k * power, (rng:NextNumber() - 0.5) * 5 * k, (rng:NextNumber() - 0.5) * 6 * k)
 end
 
--- Red ring closing in on where he'll land: the outer ring is the blast, the fill grows until touch-down.
+-- Where he'll land: a dark translucent pool ringed by thin red segments (the blast edge), and a red fill
+-- growing out to the edge until touch-down. Pulses so it reads in the corner of your eye.
 function Impacts.warn(pos: Vector3, radius: number, landAt: number)
 	local hit = floorAt(pos)
-	local ground = (hit and hit.Position or pos) + Vector3.new(0, 0.06, 0)
+	local ground = (hit and hit.Position or pos) + Vector3.new(0, 0.05, 0)
 	local spin = CFrame.Angles(0, 0, math.pi / 2)
-	local edge = flat("WarnEdge", Vector3.new(0.05, radius * 2, radius * 2), CFrame.new(ground) * spin, ALERT, Enum.Material.Neon)
-	edge.Shape = Enum.PartType.Cylinder
-	edge.Transparency = 0.55
-	local hole = flat("WarnHole", Vector3.new(0.06, radius * 2 - 0.7, radius * 2 - 0.7), CFrame.new(ground + Vector3.new(0, 0.01, 0)) * spin, Color3.fromRGB(30, 6, 5))
-	hole.Shape = Enum.PartType.Cylinder
-	hole.Transparency = 0.45
-	local fill = flat("WarnFill", Vector3.new(0.07, 0.5, 0.5), CFrame.new(ground + Vector3.new(0, 0.02, 0)) * spin, ALERT, Enum.Material.Neon)
+	local parts = {}
+	local pool = flat("WarnPool", Vector3.new(0.04, radius * 2, radius * 2), CFrame.new(ground) * spin, Color3.fromRGB(26, 4, 4))
+	pool.Shape = Enum.PartType.Cylinder
+	pool.Transparency = 0.6
+	table.insert(parts, pool)
+	local count = 40
+	local seg = 2 * math.pi * radius / count * 0.7
+	for i = 1, count do
+		local a = i / count * math.pi * 2
+		local at = ground + Vector3.new(math.cos(a), 0.02, math.sin(a)) * radius
+		local p = flat("WarnEdge", Vector3.new(0.28, 0.05, seg), CFrame.lookAt(at, at + Vector3.new(-math.sin(a), 0, math.cos(a))), ALERT, Enum.Material.Neon)
+		p.Transparency = 0.25
+		table.insert(parts, p)
+		TweenService:Create(p, TweenInfo.new(0.22, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.65 }):Play()
+	end
+	local fill = flat("WarnFill", Vector3.new(0.05, 0.5, 0.5), CFrame.new(ground + Vector3.new(0, 0.01, 0)) * spin, ALERT, Enum.Material.ForceField)
 	fill.Shape = Enum.PartType.Cylinder
-	fill.Transparency = 0.35
+	fill.Transparency = 0.2
+	table.insert(parts, fill)
 	local left = math.max(0.2, landAt - workspace:GetServerTimeNow())
-	TweenService:Create(fill, TweenInfo.new(left, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = Vector3.new(0.07, radius * 2, radius * 2) }):Play()
-	TweenService:Create(edge, TweenInfo.new(0.25, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.2 }):Play()
+	TweenService:Create(fill, TweenInfo.new(left, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = Vector3.new(0.05, radius * 2, radius * 2) }):Play()
 	task.delay(left, function()
-		for _, p in { edge, hole, fill } do
+		for _, p in parts do
 			TweenService:Create(p, TweenInfo.new(0.3), { Transparency = 1 }):Play()
 			task.delay(0.35, p.Destroy, p)
 		end

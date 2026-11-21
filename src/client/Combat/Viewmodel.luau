@@ -228,7 +228,22 @@ for _, name in names do
 	if gun.sight then
 		-- grip offset that puts the sight line on the camera axis, rear sight SIGHT_DISTANCE ahead
 		local line = CFrame.lookAt(gun.sight.rear, gun.sight.front)
+		gun.line = line
 		gun.ads = CFrame.new(0, 0, -gun.feel.sight) * line:Inverse()
+		-- the stock (everything behind the rear sight) sits against your cheek when aimed: hidden then
+		local grip = gun.model:FindFirstChild("Grip", true)
+		local origin = grip and grip.WorldCFrame or gun.handle.CFrame
+		gun.stock = {}
+		for _, p in gun.model:GetDescendants() do
+			if p:IsA("BasePart") then
+				if origin:PointToObjectSpace(p.Position).Z > gun.sight.rear.Z + 0.04 then
+					table.insert(gun.stock, p)
+				end
+				if p.Name:find("Aperture") then
+					p.Transparency = 1 -- the hole you look through
+				end
+			end
+		end
 	end
 	gun.model.Parent = nil
 	weapons[name] = gun
@@ -265,12 +280,16 @@ if RunService:IsStudio() then
 	local function refresh()
 		local gun = current and weapons[current]
 		dev.hip = player:GetAttribute("DevHip")
+		local sight = player:GetAttribute("DevSight")
+		if gun and gun.line and sight then
+			gun.ads = CFrame.new(0, 0, -sight) * gun.line:Inverse()
+		end
 		local l = gun and LEFT[current]
 		if l then
 			gun.left = leftHold(gun, player:GetAttribute("DevElbow") or l.elbow, player:GetAttribute("DevLeft") or l.offset)
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 end
@@ -545,6 +564,13 @@ local function update(dt)
 	setFlash(gun, now - shotAt < 0.045)
 	if gun.sightTip then
 		gun.sightTip.Transparency = 0.45 * (1 - a)
+	end
+	local cheek = a > 0.6
+	if gun.stock and cheek ~= gun.stockHidden then
+		gun.stockHidden = cheek
+		for _, p in gun.stock do
+			p.LocalTransparencyModifier = cheek and 1 or 0
+		end
 	end
 end
 

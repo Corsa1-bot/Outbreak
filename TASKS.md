@@ -124,6 +124,7 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - [x] Menu: PLAY -> SOLO / CO-OP / PARTY -> party page -> map pick; SKILLS (coming soon) under CUSTOMIZE
 - [x] LAST STOP screenshot on the map card (rbxassetid://97978590464766)
 - [ ] Live test in a published server (teleports, friends join, codes across servers)
+- 2026-11-21 play-flow (PRs #66, #68, #71, #72 + this; play-tested in Studio, TestLock PLAY): PLAY -> mode cards -> CO-OP party page (code, squad, START) -> map pick (LAST STOP screenshot, 1/5 stars, 5 locked "?") -> round starts in the same server (Studio fallback); SOLO the same; SKILLS coming soon. Friends tab lists real online friends. Not testable in Studio: teleports, reserved game servers, codes across servers, friend JOIN, game invites, 2-player ready/invite.
 
 ## Round 4 (2026-11-20, user feedback; split by the lead)
 ### Lane A

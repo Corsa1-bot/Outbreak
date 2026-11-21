@@ -1,28 +1,20 @@
 -- Weapon remotes: checks the client's shots and stabs, ammo, reload and slot changes.
+-- Two gun slots (attrs Slot1/Slot2) + knife. Mag/Reserve are the held gun's ammo; holstered guns keep
+-- theirs in Mag_<Gun>/Reserve_<Gun>. Kills with a gun level it up (Kills_<Gun>, Level_<Gun>).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
 local Upgrades = require(script.Parent.Upgrades)
 local Damage = require(script.Parent.Parent.Zombie.Damage)
 
--- Fallbacks if Config/Weapons (lane B) is missing a field.
-local DEFAULT = {
-	Pistol = { Damage = 30, Mag = 8, Reserve = 80, Rate = 6, Reload = 1.6, ReloadEmpty = 2.0, Range = 400 },
-	Knife = { Damage = 150, Range = 6, Cooldown = 0.6 },
-}
-local SLOTS = { [1] = "Pistol", [3] = "Knife" }
-
 local Combat = {}
 local last = {}
-local weapons = {}
 
-local function stat(weapon: string, key: string)
-	local t = weapons[weapon]
-	if key == "Rate" and t and t.RPM then
-		return t.RPM / 60
-	end
-	return t and t[key] or DEFAULT[weapon][key]
+local function gun(name)
+	local cfg = Weapons[name]
+	return type(cfg) == "table" and cfg.Mag and cfg or nil
 end
 
 local function stamp(player, key: string, gap: number): boolean
@@ -45,71 +37,220 @@ local function mapParams()
 	return params
 end
 
-function Combat.magSize(player): number
-	return stat("Pistol", "Mag") + Upgrades.stat(player, "MagAdd")
+function Combat.level(player, name: string)
+	return Weapons.Levels[player:GetAttribute("Level_" .. name) or 1] or Weapons.Levels[1]
 end
 
--- Phase 1 has no wall buys or drops yet, so the reserve tops up each round.
+-- Upgrade MagAdd/ReserveAdd are pistol-sized (+3 / +40); other guns get the same share of their own.
+function Combat.magSize(player, name: string?): number
+	name = name or player:GetAttribute("Weapon")
+	local cfg = gun(name) or Weapons.Pistol
+	local base = math.floor(cfg.Mag * (Combat.level(player, name).Mag or 1))
+	return base + math.floor(Upgrades.stat(player, "MagAdd") * cfg.Mag / Weapons.Pistol.Mag + 0.5)
+end
+
+function Combat.reserveSize(player, name: string): number
+	local cfg = gun(name)
+	return cfg.Reserve + math.floor(Upgrades.stat(player, "ReserveAdd") * cfg.Reserve / Weapons.Pistol.Reserve + 0.5)
+end
+
+function Combat.owns(player, name: string): number?
+	for i = 1, Weapons.GunSlots do
+		if player:GetAttribute("Slot" .. i) == name then
+			return i
+		end
+	end
+	return nil
+end
+
+local function ammoOf(player, name)
+	if player:GetAttribute("Weapon") == name then
+		return player:GetAttribute("Mag") or 0, player:GetAttribute("Reserve") or 0
+	end
+	return player:GetAttribute("Mag_" .. name) or 0, player:GetAttribute("Reserve_" .. name) or 0
+end
+
+local function setAmmo(player, name, mag, reserve)
+	if player:GetAttribute("Weapon") == name then
+		player:SetAttribute("Mag", mag)
+		player:SetAttribute("Reserve", reserve)
+	else
+		player:SetAttribute("Mag_" .. name, mag)
+		player:SetAttribute("Reserve_" .. name, reserve)
+	end
+end
+
+local function stopReload(player)
+	player:SetAttribute("Reloading", false)
+	player:SetAttribute("ReloadToken", nil)
+end
+
+-- Switch the held weapon, parking the old gun's ammo and taking out the new one's.
+function Combat.equip(player, name: string)
+	local old = player:GetAttribute("Weapon")
+	if old == name then
+		return
+	end
+	if gun(old) and Combat.owns(player, old) then
+		player:SetAttribute("Mag_" .. old, player:GetAttribute("Mag") or 0)
+		player:SetAttribute("Reserve_" .. old, player:GetAttribute("Reserve") or 0)
+	end
+	if gun(name) then
+		player:SetAttribute("Mag", player:GetAttribute("Mag_" .. name) or 0)
+		player:SetAttribute("Reserve", player:GetAttribute("Reserve_" .. name) or 0)
+		player:SetAttribute("LastGun", name)
+	end
+	player:SetAttribute("Weapon", name)
+	stopReload(player)
+end
+
+-- Fresh gun in a slot with full ammo, level 1, in your hands.
+function Combat.give(player, name: string, slot: number)
+	local old = player:GetAttribute("Slot" .. slot)
+	if old and old ~= "" then
+		if player:GetAttribute("Weapon") == old then
+			player:SetAttribute("Weapon", "") -- dropped: nothing to park
+		end
+		for _, k in { "Mag_", "Reserve_", "Kills_", "Level_" } do
+			player:SetAttribute(k .. old, nil)
+		end
+	end
+	player:SetAttribute("Slot" .. slot, name)
+	player:SetAttribute("Mag_" .. name, Combat.magSize(player, name))
+	player:SetAttribute("Reserve_" .. name, Combat.reserveSize(player, name))
+	Combat.equip(player, name)
+end
+
+-- Ammo full? (wall-buy refills are refused then)
+function Combat.isFull(player, name: string): boolean
+	local mag, reserve = ammoOf(player, name)
+	return mag >= Combat.magSize(player, name) and reserve >= Combat.reserveSize(player, name)
+end
+
+function Combat.fill(player, name: string)
+	local mag, reserve = ammoOf(player, name)
+	setAmmo(player, name, math.max(mag, Combat.magSize(player, name)), math.max(reserve, Combat.reserveSize(player, name)))
+end
+
+-- Round start: the starter pistol's reserve tops up (wall guns need a refill buy or Full Load).
 function Combat.refill(player)
-	local full = stat("Pistol", "Reserve") + Upgrades.stat(player, "ReserveAdd")
-	player:SetAttribute("Reserve", math.max(player:GetAttribute("Reserve") or 0, full))
+	if Combat.owns(player, Weapons.Start) then
+		local mag, reserve = ammoOf(player, Weapons.Start)
+		setAmmo(player, Weapons.Start, mag, math.max(reserve, Combat.reserveSize(player, Weapons.Start)))
+	end
 end
 
--- Full Load drop: mag and reserve topped up.
+-- Full Load drop: every gun you carry topped up.
 function Combat.fillAmmo(player)
-	player:SetAttribute("Mag", math.max(player:GetAttribute("Mag") or 0, Combat.magSize(player)))
-	Combat.refill(player)
+	for i = 1, Weapons.GunSlots do
+		local name = player:GetAttribute("Slot" .. i)
+		if gun(name) then
+			Combat.fill(player, name)
+		end
+	end
 end
 
 function Combat.loadout(player)
-	player:SetAttribute("Weapon", "Pistol")
-	player:SetAttribute("Mag", Combat.magSize(player))
-	player:SetAttribute("Reserve", stat("Pistol", "Reserve") + Upgrades.stat(player, "ReserveAdd"))
-	player:SetAttribute("Reloading", false)
+	for name in Weapons do
+		for _, k in { "Mag_", "Reserve_", "Kills_", "Level_" } do
+			player:SetAttribute(k .. name, nil)
+		end
+	end
+	for i = 1, Weapons.GunSlots do
+		player:SetAttribute("Slot" .. i, "")
+	end
+	player:SetAttribute("Weapon", "")
+	Combat.give(player, Weapons.Start, 1)
 end
 
-local function onFire(player, weaponId, origin, dir, hit, hitPos)
-	if weaponId ~= "Pistol" or typeof(origin) ~= "Vector3" or typeof(dir) ~= "Vector3" or dir.Magnitude < 0.5 then
+local function addKill(player, name)
+	local kills = (player:GetAttribute("Kills_" .. name) or 0) + 1
+	player:SetAttribute("Kills_" .. name, kills)
+	local level = player:GetAttribute("Level_" .. name) or 1
+	local nextLevel = Weapons.Levels[level + 1]
+	if nextLevel and kills >= nextLevel.Kills then
+		local before = Combat.magSize(player, name)
+		player:SetAttribute("Level_" .. name, level + 1)
+		local mag, reserve = ammoOf(player, name)
+		setAmmo(player, name, mag + Combat.magSize(player, name) - before, reserve)
+	end
+end
+
+-- One bullet/pellet hitting `hit` at `hitPos`; returns true if it landed on a live zombie.
+local function bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale)
+	if typeof(hit) ~= "Instance" or typeof(hitPos) ~= "Vector3" or not hit:IsA("BasePart") or not hit:IsDescendantOf(workspace.Zombies) then
+		return false
+	end
+	local to = hitPos - origin
+	if to.Magnitude > cfg.Range or to.Magnitude < 0.01 or to.Unit:Dot(dir) < 0.97 then
+		return false
+	end
+	if (hit.Position - hitPos).Magnitude > hit.Size.Magnitude + 5 then
+		return false
+	end
+	if workspace:Raycast(origin, to * 0.97, mapParams()) then
+		return false
+	end
+	local f = cfg.Falloff
+	local share = f and 1 - (1 - f[3]) * math.clamp((to.Magnitude - f[1]) / (f[2] - f[1]), 0, 1) or 1
+	local damage = cfg.Damage * share * scale * (Combat.level(player, name).Damage or 1) * Upgrades.stat(player, "DamageMult")
+	local zone = Damage.zone(hit, hitPos)
+	if zone == "Head" or zone == "Weak" then
+		damage *= cfg.HeadMult or 1
+	end
+	local zombie = Damage.zombieOf(hit)
+	local hum = zombie and zombie:FindFirstChildOfClass("Humanoid")
+	local alive = hum and hum.Health > 0
+	Damage.apply(player, hit, damage, "bullet", hitPos, dir)
+	if alive and hum.Health <= 0 then
+		addKill(player, name)
+	end
+	return true
+end
+
+-- shots = { {dir, hit?, hitPos?, hit2?, hitPos2?}, ... }: one entry per pellet, hit2 = the zombie the
+-- bullet carried on into (Penetration guns only).
+local function onFire(player, name, origin, shots)
+	local cfg = gun(name)
+	if not cfg or typeof(origin) ~= "Vector3" or type(shots) ~= "table" or #shots < 1 or #shots > (cfg.Pellets or 1) then
 		return
 	end
 	local _, root = Survivors.body(player)
-	if not root or player:GetAttribute("Weapon") ~= "Pistol" or player:GetAttribute("Reloading") then
+	if not root or player:GetAttribute("Weapon") ~= name then
 		return
 	end
-	local mag = player:GetAttribute("Mag")
-	local rate = stat("Pistol", "Rate") * Upgrades.stat(player, "FireRateMult")
+	if player:GetAttribute("Reloading") then
+		if not cfg.ShellTime then
+			return
+		end
+		stopReload(player) -- a shotgun fires out of its shell-by-shell reload
+	end
+	local mag = player:GetAttribute("Mag") or 0
+	local rate = cfg.Rate * Upgrades.stat(player, "FireRateMult")
 	if mag <= 0 or not stamp(player, "fire", 0.75 / rate) then
 		return
 	end
 	player:SetAttribute("Mag", mag - 1)
-
-	if (origin - root.Position).Magnitude > 8 or typeof(hit) ~= "Instance" or typeof(hitPos) ~= "Vector3" then
+	if (origin - root.Position).Magnitude > 8 then
 		return
 	end
-	if not hit:IsA("BasePart") or not hit:IsDescendantOf(workspace.Zombies) then
-		return
+	local scale = mag == 1 and Upgrades.stat(player, "LastRoundMult") or 1
+	for _, s in shots do
+		local dir = type(s) == "table" and s[1]
+		if typeof(dir) == "Vector3" and dir.Magnitude > 0.5 then
+			dir = dir.Unit
+			local first = bulletHit(player, cfg, name, origin, dir, s[2], s[3], scale)
+			if first and (cfg.Penetration or 0) > 0 and typeof(s[4]) == "Instance" and Damage.zombieOf(s[4]) ~= Damage.zombieOf(s[2]) then
+				bulletHit(player, cfg, name, origin, dir, s[4], s[5], scale * cfg.PenDamage)
+			end
+		end
 	end
-	dir = dir.Unit
-	local to = hitPos - origin
-	if to.Magnitude > stat("Pistol", "Range") or to.Unit:Dot(dir) < 0.97 then
-		return
-	end
-	if (hit.Position - hitPos).Magnitude > hit.Size.Magnitude + 5 then
-		return
-	end
-	if workspace:Raycast(origin, to * 0.97, mapParams()) then
-		return
-	end
-	local damage = stat("Pistol", "Damage") * Upgrades.stat(player, "DamageMult")
-	if mag == 1 then
-		damage *= Upgrades.stat(player, "LastRoundMult")
-	end
-	Damage.apply(player, hit, damage, "bullet", hitPos, dir)
 end
 
 local function onKnife(player, hit, hitPos)
-	local _, root = Survivors.standing(player) -- downed: pistol only
-	if not root or not stamp(player, "knife", stat("Knife", "Cooldown") * 0.8) then
+	local cfg = Weapons.Knife
+	local _, root = Survivors.standing(player) -- downed: guns only
+	if not root or not stamp(player, "knife", cfg.Cooldown * 0.8) then
 		return
 	end
 	if typeof(hit) ~= "Instance" or not hit:IsA("BasePart") or not hit:IsDescendantOf(workspace.Zombies) then
@@ -121,61 +262,99 @@ local function onKnife(player, hit, hitPos)
 	local half = hit.Size / 2
 	local nearest = hit.CFrame:PointToWorldSpace(Vector3.new(
 		math.clamp(inside.X, -half.X, half.X), math.clamp(inside.Y, -half.Y, half.Y), math.clamp(inside.Z, -half.Z, half.Z)))
-	if (nearest - root.Position).Magnitude > stat("Knife", "Range") * Upgrades.stat(player, "KnifeRangeMult") + 4 then
+	if (nearest - root.Position).Magnitude > cfg.Range * Upgrades.stat(player, "KnifeRangeMult") + 4 then
 		return
 	end
 	local pos = typeof(hitPos) == "Vector3" and hitPos or hit.Position
 	local dir = (hit.Position - root.Position).Unit
-	Damage.apply(player, hit, stat("Knife", "Damage") * Upgrades.stat(player, "KnifeDamageMult"), "knife", pos, dir)
+	Damage.apply(player, hit, cfg.Damage * Upgrades.stat(player, "KnifeDamageMult"), "knife", pos, dir)
 end
 
-local function onReload(player, weaponId)
-	if weaponId ~= "Pistol" or not Survivors.body(player) or player:GetAttribute("Reloading") then
+local function onReload(player, name)
+	local cfg = gun(name)
+	if not cfg or not Survivors.body(player) or player:GetAttribute("Reloading") or player:GetAttribute("Weapon") ~= name then
 		return
 	end
-	local mag, reserve, size = player:GetAttribute("Mag"), player:GetAttribute("Reserve"), Combat.magSize(player)
-	if mag >= size or reserve <= 0 or player:GetAttribute("Weapon") ~= "Pistol" then
+	local size = Combat.magSize(player, name)
+	if player:GetAttribute("Mag") >= size or player:GetAttribute("Reserve") <= 0 then
 		return
 	end
 	player:SetAttribute("Reloading", true)
 	local token = os.clock()
 	player:SetAttribute("ReloadToken", token)
-	local time = (mag == 0 and stat("Pistol", "ReloadEmpty") or stat("Pistol", "Reload")) * Upgrades.stat(player, "ReloadMult")
+	local speed = Upgrades.stat(player, "ReloadMult")
+	local function live()
+		return player:GetAttribute("ReloadToken") == token and player:GetAttribute("Weapon") == name
+	end
+	if cfg.ShellTime then
+		-- one shell at a time until full, out of shells, or interrupted (fire / swap)
+		task.spawn(function()
+			task.wait(cfg.ReloadStart * speed)
+			while live() and player:GetAttribute("Mag") < size and player:GetAttribute("Reserve") > 0 do
+				task.wait(cfg.ShellTime * speed)
+				if not live() then
+					return
+				end
+				player:SetAttribute("Mag", player:GetAttribute("Mag") + 1)
+				player:SetAttribute("Reserve", player:GetAttribute("Reserve") - 1)
+			end
+			if live() then
+				stopReload(player)
+			end
+		end)
+		return
+	end
+	local time = (player:GetAttribute("Mag") == 0 and cfg.ReloadEmpty or cfg.Reload) * speed
 	task.delay(time, function()
-		if player:GetAttribute("ReloadToken") ~= token or player:GetAttribute("Weapon") ~= "Pistol" then
+		if not live() then
 			return
 		end
 		local take = math.min(size - player:GetAttribute("Mag"), player:GetAttribute("Reserve"))
 		player:SetAttribute("Mag", player:GetAttribute("Mag") + take)
 		player:SetAttribute("Reserve", player:GetAttribute("Reserve") - take)
-		player:SetAttribute("Reloading", false)
+		stopReload(player)
 	end)
 end
 
+-- slot 1/2 = gun slots, 3 = knife
 local function onEquip(player, slot)
-	local weapon = SLOTS[slot]
-	if not weapon or not Survivors.isPlaying(player) or not stamp(player, "equip", 0.1) then
+	if type(slot) ~= "number" or not Survivors.isPlaying(player) or not stamp(player, "equip", 0.1) then
 		return
 	end
-	if player:GetAttribute("Downed") and weapon ~= "Pistol" then
+	local name = slot == 3 and "Knife" or player:GetAttribute("Slot" .. slot)
+	if not name or name == "" or (name == "Knife" and player:GetAttribute("Downed")) then
 		return
 	end
-	player:SetAttribute("Weapon", weapon)
-	player:SetAttribute("Reloading", false)
-	player:SetAttribute("ReloadToken", nil)
+	Combat.equip(player, name)
+end
+
+-- Going down: out comes the pistol if you still carry it, else your first gun (never the knife).
+local function onDowned(player)
+	if not player:GetAttribute("Downed") then
+		return
+	end
+	local name = Combat.owns(player, Weapons.Start) and Weapons.Start or player:GetAttribute("Slot1")
+	if player:GetAttribute("Weapon") ~= name then
+		Combat.equip(player, name)
+	end
 end
 
 function Combat.start()
-	local module = ReplicatedStorage.Shared.Config:FindFirstChild("Weapons")
-	if module then
-		local ok, t = pcall(require, module)
-		weapons = ok and t or {}
-	end
 	Remotes.get("Fire").OnServerEvent:Connect(onFire)
 	Remotes.get("Knife").OnServerEvent:Connect(onKnife)
 	Remotes.get("Reload").OnServerEvent:Connect(onReload)
 	Remotes.get("Equip").OnServerEvent:Connect(onEquip)
-	game:GetService("Players").PlayerRemoving:Connect(function(p)
+	local Players = game:GetService("Players")
+	local function watch(p)
+		p:GetAttributeChangedSignal("Downed"):Connect(function()
+			onDowned(p)
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, p in Players:GetPlayers() do
+		watch(p)
+	end
+	Players.PlayerRemoving:Connect(function(p)
 		last[p] = nil
 	end)
 end

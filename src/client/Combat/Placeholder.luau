@@ -58,6 +58,24 @@ function Placeholder.Knife()
 	return m
 end
 
+-- Any long gun until its kit model lands: receiver, barrel, stock, mag, handguard with LeftGrip.
+function Placeholder.Long(name)
+	local m = Instance.new("Model")
+	m.Name = name
+	local handle = part(m, "Handle", Vector3.new(0.1, 0.14, 0.9), CFrame.new(0, 0.16, -0.25), DARK)
+	attach(handle, "Grip", CFrame.identity)
+	part(handle, "GripBody", Vector3.new(0.09, 0.28, 0.12), RAKE, DARK)
+	part(handle, "Barrel", Vector3.new(0.05, 0.05, 0.6), CFrame.new(0, 0.18, -0.95), STEEL)
+	part(handle, "Stock", Vector3.new(0.08, 0.2, 0.45), CFrame.new(0, 0.1, 0.4), DARK)
+	part(handle, "RearSight", Vector3.new(0.04, 0.05, 0.04), CFrame.new(0, 0.26, 0.1), STEEL)
+	part(handle, "FrontSight", Vector3.new(0.016, 0.05, 0.02), CFrame.new(0, 0.24, -1.15), STEEL)
+	part(m, "Mag", Vector3.new(0.07, 0.3, 0.12), CFrame.new(0, -0.05, -0.25), STEEL)
+	attach(handle, "LeftGrip", CFrame.new(0, 0.06, -0.6))
+	attach(handle, "Muzzle", CFrame.new(0, 0.18, -1.25))
+	m.PrimaryPart = handle
+	return m
+end
+
 -- Arms rest pose = two-handed pistol grip; RightGrip sits at the gun grip (origin).
 function Placeholder.Arms()
 	local m = Instance.new("Model")

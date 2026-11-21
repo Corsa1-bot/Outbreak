@@ -3,6 +3,9 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Fx = require(script.Parent.Fx)
 local Sfx = require(script.Parent.Sfx)
 
@@ -10,6 +13,18 @@ local player = Players.LocalPlayer
 local MAX_CASINGS, MAX_MAGS = 16, 4
 local CASING_LIFE, MAG_LIFE = 5, 8
 local BRASS = Color3.fromRGB(184, 142, 64)
+-- spent case per gun: size, colour (shotgun = red hull, kicked out by the pump)
+local CASES = {
+	Pistol = { Vector3.new(0.07, 0.035, 0.035), BRASS },
+	SMG = { Vector3.new(0.07, 0.035, 0.035), BRASS },
+	MG = { Vector3.new(0.11, 0.04, 0.04), BRASS },
+	Shotgun = { Vector3.new(0.2, 0.075, 0.075), Color3.fromRGB(142, 42, 34) },
+}
+-- reload cue sounds that differ per gun
+local CUE_SOUND = {
+	SMG = { Slide = "SMGBolt" },
+	MG = { Slide = "MGBolt", MagOut = "MGBelt" },
+}
 
 local GunFX = {}
 
@@ -86,14 +101,22 @@ function GunFX.setup(gun)
 	gun.port = gun.model:FindFirstChild("EjectionPort", true)
 end
 
+function GunFX.equip(gun)
+	if gun.name ~= "Knife" then
+		Sfx.play("GunGrab")
+	end
+end
+
 local function ejectCasing(gun)
 	local cam = workspace.CurrentCamera.CFrame
-	local from = gun.port and gun.port.Position or gun.muzzle.WorldPosition
+	local port = gun.port
+	local from = port and (port:IsA("Attachment") and port.WorldPosition or port.Position) or gun.muzzle.WorldPosition
+	local case = CASES[gun.name] or CASES.Pistol
 	local c = Instance.new("Part")
 	c.Name = "Casing"
 	c.Shape = Enum.PartType.Cylinder
-	c.Size = Vector3.new(0.07, 0.035, 0.035)
-	c.Color = BRASS
+	c.Size = case[1]
+	c.Color = case[2]
 	c.Material = Enum.Material.Metal
 	c.CanQuery = false
 	c.CastShadow = false
@@ -150,10 +173,12 @@ function GunFX.shot(gun)
 	current = gun
 	lastShot = os.clock()
 	heat = math.min(heat + 1, 8)
-	Sfx.play("PistolFire")
+	Sfx.play(Weapons[gun.name].Fire or "PistolFire")
 	if gun.smoke then
-		gun.smoke:Emit(2)
-		ejectCasing(gun)
+		gun.smoke:Emit(gun.Pump and 5 or 2)
+		if not gun.Pump then
+			ejectCasing(gun)
+		end
 	end
 end
 
@@ -165,6 +190,16 @@ local CUES = {
 	MagOut = function(gun)
 		Sfx.play("MagOut")
 		dropMag(gun)
+	end,
+	Pump = function()
+		Sfx.play("ShotgunPump")
+	end,
+	Eject = ejectCasing,
+	ShellIn = function()
+		Sfx.play("ShellIn")
+	end,
+	Belt = function()
+		Sfx.play("MGBelt")
 	end,
 	MagIn = function()
 		Sfx.play("MagIn")
@@ -178,6 +213,14 @@ local CUES = {
 }
 
 function GunFX.cue(name, gun)
+	local own = gun and CUE_SOUND[gun.name] and CUE_SOUND[gun.name][name]
+	if own then
+		Sfx.play(own)
+		if name == "MagOut" then
+			dropMag(gun)
+		end
+		return
+	end
 	local fn = CUES[name]
 	if fn then
 		fn(gun)

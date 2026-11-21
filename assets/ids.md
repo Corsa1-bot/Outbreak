@@ -56,3 +56,12 @@
 | GasHiss (Aerosol Spray Can 4, PSE) | 9113045715 | Config/Sounds.luau |
 | Ricochet (Stun Gun Ricochets 4, PSE) | 9119651984 | Config/Sounds.luau |
 | BodyThud (= FleshHit, pitch 0.55) | 9113511790 | Config/Sounds.luau |
+| SMGFire (Gun Single Shots 11, Mini Uzi, PSE) | 9114729252 | Config/Sounds.luau |
+| SMGBolt (PPSH Burp Gun 7, cocking) | 9117889191 | Config/Sounds.luau |
+| ShotgunFire (12 Gauge Shotgun 101, direct, cut to 1st shot) | 9112912936 | Config/Sounds.luau |
+| ShotgunPump (12 Gauge Shotgun 9, quick pumps) | 9112913564 | Config/Sounds.luau |
+| MGFire (Gun Single Shots 16, AK-47, pitched down) | 9114727430 | Config/Sounds.luau |
+| MGBolt (Machine Gun Bolt 2, M85) | 9116357355 | Config/Sounds.luau |
+| MGBelt (Machine Gun 16, loading belt) | 9116340511 | Config/Sounds.luau |
+| BuyGun (Cash Register 1, PSE) | 9113728625 | Config/Sounds.luau |
+| GunGrab (Gun From Holster 1) | 9114701864 | Config/Sounds.luau |

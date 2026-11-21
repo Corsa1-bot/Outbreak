@@ -1,11 +1,14 @@
 -- Procedural viewmodel actions. Each takes progress u (0..1) and returns
--- grip offset, left-hand offset (both in grip space), mag drop (studs), mag hidden, slide locked.
+-- grip offset, left-hand offset (both in grip space), mag drop (studs), mag hidden, slide locked,
+-- and (pump guns) how far the pump is pulled back.
 local Poses = {}
 
 -- Moments (u) where sounds/physics fire; Viewmodel calls GunFX.cue(name) when u crosses them.
 Poses.cues = {
 	reload = { { 0.12, "MagOut" }, { 0.68, "MagIn" } },
 	reloadEmpty = { { 0.12, "MagOut" }, { 0.68, "MagIn" }, { 0.86, "Slide" } },
+	pump = { { 0.05, "Pump" }, { 0.4, "Eject" } },
+	shellIn = { { 0.62, "ShellIn" } },
 	slash = { { 0.3, "Swing" } },
 }
 
@@ -89,6 +92,24 @@ function Poses.slash(u, side)
 		end
 	end
 	return ID, ID, 0, false, false
+end
+
+-- Pump-action: snap the fore-end back (the left hand rides with it), spent shell out, slam forward.
+local PUMP_TRAVEL = 0.17
+function Poses.pump(u)
+	local back = smooth(0, 0.38, u) * (1 - smooth(0.5, 0.82, u))
+	local grip = ID:Lerp(CFrame.new(0, -0.02, 0.03) * CFrame.Angles(rad(4), 0, rad(-3)), window(u, 0, 0.3, 0.6, 1))
+	return grip, CFrame.new(0, 0, PUMP_TRAVEL * back), 0, false, false, PUMP_TRAVEL * back
+end
+
+-- One shell into the tube: hand drops to the belt, comes up under the loading port and thumbs it in.
+local SHELL_BELT = CFrame.new(-0.12, -0.55, 0.3)
+local SHELL_PORT = CFrame.new(-0.02, -0.12, 0.42)
+function Poses.shellIn(u)
+	local left = ID:Lerp(SHELL_BELT, window(u, 0, 0.25, 0.3, 0.5))
+	left *= ID:Lerp(SHELL_PORT, window(u, 0.35, 0.55, 0.7, 0.95))
+	local push = window(u, 0.55, 0.62, 0.62, 0.75)
+	return CFrame.new(0, 0.01 * push, 0.015 * push), left * CFrame.new(0, 0.05 * push, -0.05 * push), 0, false, false, 0
 end
 
 local LOWERED = CFrame.new(0.05, -0.55, 0.25) * CFrame.Angles(rad(-40), 0, rad(12))

@@ -16,7 +16,7 @@ Upgrades.Rarity = {
 }
 
 -- player attrs the client reads (contract); everything else stays on the server
-Upgrades.ClientStats = { "ReloadMult", "FireRateMult", "SpreadMult", "RecoilMult", "AimSpeedMult", "MoveSpeedMult", "KnifeRangeMult", "Sight" }
+Upgrades.ClientStats = { "ReloadMult", "FireRateMult", "SpreadMult", "RecoilMult", "AimSpeedMult", "MoveSpeedMult", "KnifeRangeMult", "Sight", "MagAdd" }
 
 Upgrades.Defaults = {
 	-- client
@@ -35,12 +35,12 @@ end
 
 Upgrades.List = {
 	-- Weapon
-	up("HotLoads", "Hot Loads", "Weapon", "Common", 3, "+15% pistol damage", { { "DamageMult", "mul", 1.15 } }),
+	up("HotLoads", "Hot Loads", "Weapon", "Common", 3, "+15% gun damage", { { "DamageMult", "mul", 1.15 } }),
 	up("HairTrigger", "Hair Trigger", "Weapon", "Uncommon", 3, "+12% fire rate", { { "FireRateMult", "mul", 1.12 } }),
 	up("SpeedLoader", "Speed Loader", "Weapon", "Uncommon", 3, "Reload 15% faster", { { "ReloadMult", "mul", 0.85 } }),
-	up("DeepPockets", "Deep Pockets", "Weapon", "Common", 3, "+40 reserve ammo", { { "ReserveAdd", "add", 40 } }),
+	up("DeepPockets", "Deep Pockets", "Weapon", "Common", 3, "+50% reserve ammo", { { "ReserveAdd", "add", 40 } }),
 	up("SteadyHands", "Steady Hands", "Weapon", "Common", 3, "-20% bullet spread", { { "SpreadMult", "mul", 0.8 } }),
-	up("ExtendedMag", "Extended Mag", "Weapon", "Rare", 3, "+3 rounds per magazine", { { "MagAdd", "add", 3 } }),
+	up("ExtendedMag", "Extended Mag", "Weapon", "Rare", 3, "+35% magazine size", { { "MagAdd", "add", 3 } }),
 	up("Compensator", "Compensator", "Weapon", "Rare", 2, "-25% recoil", { { "RecoilMult", "mul", 0.75 } }),
 	up("Scavenger", "Scavenger", "Weapon", "Rare", 3, "Kills have a 15% chance to put a round back in the mag", { { "RefundChance", "add", 0.15 } }),
 	up("LastRound", "Last Round", "Weapon", "Epic", 1, "The last bullet in a magazine deals triple damage", { { "LastRoundMult", "mul", 3 } }),

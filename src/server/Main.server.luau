@@ -9,7 +9,7 @@ require(script.Parent.Build.BuildModels).ensure()
 require(script.Parent.Build.BuildDrops).ensure()
 
 local Services = script.Parent.Services
-for _, name in { "Physics", "PlayerData", "Settings", "Session", "Codes", "Upgrades", "Survivors", "Unlocks", "Windows", "Combat", "Drops", "Zombies", "Match", "Launch", "Party", "GameServer", "Admin" } do
+for _, name in { "Physics", "PlayerData", "Settings", "Session", "Codes", "Upgrades", "Survivors", "WallBuys", "Unlocks", "Windows", "Combat", "Drops", "Zombies", "Match", "Launch", "Party", "GameServer", "Admin" } do
 	require(Services[name]).start()
 end
 

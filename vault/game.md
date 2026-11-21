@@ -57,6 +57,13 @@
 - Server applies everything (damage, mag, limb break, points, heals, damage taken, regen, walk speed, max HP); feel stats go to client attrs (contract).
 - Upgrades reset when a new match starts (PLAY).
 
+## Wall guns + progression (2026-11-21, wall-guns session) — stats in `Config/Weapons.luau`, spots in `Config/WallBuys.luau`
+- Research (CoD BO1/BO2): MP5K wall 1000 / ammo half price; Olympia 500, Remington 1200-1500; 2 guns + knife (3 with a perk); Pack-a-Punch 5000 (Cold War tiers 5k/15k/30k), rarity tiers Common..Legendary. Roblox zombie games: wall buys + box, no per-gun XP found.
+- LAST STOP: Hornet SMG 1000 (shop back wall, by spawn) -> Breacher pump shotgun 1500 (garage, behind the 750 door) -> Grinder MG 2500 (diner, deepest). Re-buy = ammo at half price (refused when full). Clearance drop halves both.
+- Slots: 2 guns + knife (`GunSlots`); buying with both full replaces the gun in your hands. Downed = pistol if you still carry it, else slot 1. Pistol reserve still tops up each round; wall guns only via refill / Full Load.
+- Roles: pistol = precise starter; SMG = fast, mobile, best ADS, short falloff; shotgun = 8 pellets, 1-shot body to ~r5 point blank, useless past ~28 studs, shell-by-shell reload you can fire out of; MG = heavy (x0.85 walk, slow ADS), long falloff, punches through 1 zombie at 60%.
+- Weapon levels (per match, per gun): kills with that gun -> II at 50 (x1.25 dmg, x1.2 mag, red furniture), III at 150 (x1.6, x1.5, gold). Hooks: attrs `Kills_<Gun>` / `Level_<Gun>`, `Levels` table. Later: a Pack-a-Punch-style machine that buys a level (5000 / 15000) on the same table; saved weapon mastery camos across matches.
+
 ## Decisions log
 - 2026-11-20 — First person, BO1/BO2 rules as base, Mortuus-style minimal UI direction.
 - 2026-11-20 B — Controls: LMB/R2 fire or slash, R/X reload, V/R1 quick knife, 1/3/wheel/Y swap. FOV 80 in game. Pistol is semi-auto (press per shot).

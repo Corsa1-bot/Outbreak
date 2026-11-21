@@ -1,10 +1,11 @@
--- Pistol: semi-auto fire with client raycast -> Fire remote, bloom spread, reload.
--- Mag/Reserve are server attributes; the client predicts them locally so the HUD reacts at once.
+-- Guns: semi/auto fire with client raycasts -> one Fire remote per trigger pull (all pellets), bloom
+-- spread, recoil pattern, mag or shell-by-shell reload. Mag/Reserve are server attributes; the client
+-- predicts them locally so the HUD reacts at once.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 
-local cfg = require(ReplicatedStorage.Shared.Config.Weapons).Pistol
+local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Net = require(script.Parent.Parent.Net)
 local Viewmodel = require(script.Parent.Viewmodel)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
@@ -16,13 +17,16 @@ local Movement = require(script.Parent.Movement)
 
 local player = Players.LocalPlayer
 
-local Gun = { active = false }
+local Gun = { active = false, held = false }
 
+local name = Weapons.Start
+local cfg = Weapons[name]
 local lastShot = -math.huge
 local bloom = 0
 local spread = cfg.Spread
 local reloading = false
 local token = 0
+local streak = 0 -- shots in the current burst (recoil pattern index)
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
@@ -31,19 +35,41 @@ params.CollisionGroup = "Shot" -- also hits the boss's Ghost-group body (Service
 -- Studio test hook: LocalPlayer attr DevShot = CFrame fires one real shot from it, no spread (tools/tests)
 local devAim: CFrame? = nil
 
-if player:GetAttribute("Mag") == nil then
-	player:SetAttribute("Mag", cfg.Mag)
-	player:SetAttribute("Reserve", cfg.Reserve)
-end
-
 -- Upgrade multipliers (server writes them), each x the base value: ReloadMult x reload time,
 -- FireRateMult x shots/s, SpreadMult x spread, RecoilMult x kick/climb.
-local function mult(name)
-	return player:GetAttribute(name) or 1
+local function mult(attr)
+	return player:GetAttribute(attr) or 1
 end
 
 local function ammo()
 	return player:GetAttribute("Mag") or 0, player:GetAttribute("Reserve") or 0
+end
+
+-- Same as the server's Combat.magSize: level share + the pistol-sized MagAdd upgrade scaled to this gun.
+function Gun.magSize(gunName)
+	local c = Weapons[gunName]
+	local level = Weapons.Levels[player:GetAttribute("Level_" .. gunName) or 1] or Weapons.Levels[1]
+	return math.floor(c.Mag * (level.Mag or 1)) + math.floor((player:GetAttribute("MagAdd") or 0) * c.Mag / Weapons.Pistol.Mag + 0.5)
+end
+
+-- Loadout switches guns; the server swaps Mag/Reserve, the client mirrors it at once.
+function Gun.set(gunName)
+	Gun.cancel()
+	local c = Weapons[gunName]
+	Gun.active = c ~= nil and c.Mag ~= nil
+	if not Gun.active then
+		return
+	end
+	if gunName ~= name then
+		local mag, reserve = player:GetAttribute("Mag_" .. gunName), player:GetAttribute("Reserve_" .. gunName)
+		if mag then
+			player:SetAttribute("Mag", mag)
+			player:SetAttribute("Reserve", reserve)
+		end
+	end
+	name, cfg = gunName, c
+	bloom, streak = 0, 0
+	lastShot = os.clock() - 1 / cfg.Rate + 0.2 -- small raise before the first shot
 end
 
 -- Called once per frame; returns the current cone half-angle in degrees.
@@ -51,12 +77,15 @@ end
 Gun.parts = { base = cfg.Spread, move = 0, fire = 0 }
 function Gun.spread(dt)
 	bloom *= math.exp(-cfg.BloomRecovery * dt)
+	if os.clock() - lastShot > 0.3 then
+		streak = 0
+	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local v = root and root.AssemblyLinearVelocity or Vector3.zero
 	local move = math.clamp(Vector3.new(v.X, 0, v.Z).Magnitude / 16, 0, 1.5) * cfg.MoveSpread
 	-- air/landing penalty sits on top of the normal cap: jump shots are a gamble
 	local raw = cfg.Spread + move + bloom
-	local k = math.min(raw, cfg.MaxSpread) / raw * (1 - 0.6 * Aim.amount()) * mult("SpreadMult")
+	local k = math.min(raw, cfg.MaxSpread) / raw * (1 - (1 - cfg.AdsSpread) * Aim.amount()) * mult("SpreadMult")
 	local parts = Gun.parts
 	parts.base, parts.move = cfg.Spread * k, move * k
 	parts.fire = bloom * k + Movement.spreadPenalty() * mult("SpreadMult")
@@ -64,38 +93,108 @@ function Gun.spread(dt)
 	return spread
 end
 
-local function aim()
+local function cone(cam)
 	if devAim then
-		return devAim.Position, devAim.LookVector
+		return cam.LookVector
 	end
-	local cam = workspace.CurrentCamera.CFrame
 	local angle = math.rad(spread) * math.sqrt(math.random())
-	local dir = (cam * CFrame.Angles(0, 0, math.random() * 2 * math.pi) * CFrame.Angles(angle, 0, 0)).LookVector
-	return cam.Position, dir
+	return (cam * CFrame.Angles(0, 0, math.random() * 2 * math.pi) * CFrame.Angles(angle, 0, 0)).LookVector
+end
+
+local function folderHas(part)
+	local folder = workspace:FindFirstChild("Zombies")
+	return folder ~= nil and part:IsDescendantOf(folder)
+end
+
+local function zombieOf(part)
+	local folder = workspace:FindFirstChild("Zombies")
+	while part and part.Parent ~= folder do
+		part = part.Parent
+	end
+	return part
+end
+
+-- One bullet: first hit, plus the zombie behind it for guns that punch through.
+local function cast(origin, dir)
+	local result = workspace:Raycast(origin, dir * cfg.Range, params)
+	local shot = { dir, result and result.Instance, result and result.Position }
+	local zombie = result and folderHas(result.Instance) and zombieOf(result.Instance)
+	if zombie and (cfg.Penetration or 0) > 0 then
+		local through = RaycastParams.new()
+		through.FilterType = Enum.RaycastFilterType.Exclude
+		through.CollisionGroup = "Shot"
+		local ignore = table.clone(params.FilterDescendantsInstances)
+		table.insert(ignore, zombie)
+		through.FilterDescendantsInstances = ignore
+		local left = cfg.Range - (result.Position - origin).Magnitude
+		local second = workspace:Raycast(result.Position, dir * left, through)
+		if second and folderHas(second.Instance) then
+			shot[4], shot[5] = second.Instance, second.Position
+		end
+	end
+	return shot, result
+end
+
+local function finishReload(mine)
+	if mine ~= token then
+		return
+	end
+	reloading = false
+	local m, r = ammo()
+	local take = math.min(Gun.magSize(name) - m, r)
+	player:SetAttribute("Mag", m + take)
+	player:SetAttribute("Reserve", r - take)
+end
+
+-- Shotgun: one shell per ShellTime until full / out / interrupted; pump at the end if it was empty.
+local function shellReload(mine, empty)
+	local speed = mult("ReloadMult")
+	Viewmodel.shellStart(cfg.ReloadStart * speed)
+	task.wait(cfg.ReloadStart * speed)
+	while mine == token do
+		local m, r = ammo()
+		if m >= Gun.magSize(name) or r <= 0 then
+			break
+		end
+		Viewmodel.shellIn(cfg.ShellTime * speed)
+		task.wait(cfg.ShellTime * speed)
+		if mine ~= token then
+			return
+		end
+		m, r = ammo()
+		player:SetAttribute("Mag", m + 1)
+		player:SetAttribute("Reserve", r - 1)
+	end
+	if mine ~= token then
+		return
+	end
+	Viewmodel.shellEnd()
+	if empty then
+		Viewmodel.pump(cfg.ReloadEnd * speed)
+		task.wait(cfg.ReloadEnd * speed)
+	end
+	if mine == token then
+		reloading = false
+	end
 end
 
 function Gun.reload()
 	local mag, reserve = ammo()
-	if reloading or not Gun.active or mag >= cfg.Mag or reserve <= 0 then
+	if reloading or not Gun.active or mag >= Gun.magSize(name) or reserve <= 0 then
 		return
 	end
 	reloading = true
 	token += 1
 	local mine = token
 	local empty = mag == 0
+	Net.fire("Reload", name)
+	if cfg.ShellTime then
+		task.spawn(shellReload, mine, empty)
+		return
+	end
 	local time = (empty and cfg.ReloadEmpty or cfg.Reload) * mult("ReloadMult")
-	Net.fire("Reload", "Pistol")
 	Viewmodel.reload(time, empty)
-	task.delay(time, function()
-		if mine ~= token then
-			return
-		end
-		reloading = false
-		local m, r = ammo()
-		local take = math.min(cfg.Mag - m, r)
-		player:SetAttribute("Mag", m + take)
-		player:SetAttribute("Reserve", r - take)
-	end)
+	task.delay(time, finishReload, mine)
 end
 
 function Gun.cancel()
@@ -106,18 +205,33 @@ function Gun.cancel()
 	end
 end
 
+function Gun.reloading()
+	return reloading
+end
+
 function Gun.trigger()
 	local now = os.clock()
-	if not Movement.canFire() then
+	if not Gun.active then
+		return
+	end
+	if not Movement.canFire() and not devAim then
 		-- pulling the trigger drops the sprint; the gun comes up after a short raise
 		Movement.stopSprint()
 		return
 	end
-	if reloading or now - lastShot < 1 / (cfg.Rate * mult("FireRateMult")) then
+	local mag = ammo()
+	if reloading then
+		if not (cfg.ShellTime and mag > 0) then
+			return
+		end
+		Gun.cancel() -- shotgun: fire straight out of the reload
+	end
+	local interval = 1 / (cfg.Rate * mult("FireRateMult"))
+	if now - lastShot < interval or Viewmodel.busy() then
 		return
 	end
-	lastShot = now
-	local mag = ammo()
+	-- held autos keep an even cadence instead of snapping to frame times
+	lastShot = now - lastShot < interval * 1.5 and lastShot + interval or now
 	if mag <= 0 then
 		Viewmodel.dry()
 		Gun.reload()
@@ -126,27 +240,43 @@ function Gun.trigger()
 	mag -= 1
 	player:SetAttribute("Mag", mag)
 
-	local origin, dir = aim()
+	local cam = devAim or workspace.CurrentCamera.CFrame
 	-- bullets pass barricade planks so zombies behind them / climbing through can be hit
 	local ignore = CollectionService:GetTagged("Barricade")
 	table.insert(ignore, player.Character)
 	table.insert(ignore, workspace.CurrentCamera)
 	table.insert(ignore, Fx.folder)
 	params.FilterDescendantsInstances = ignore
-	local result = workspace:Raycast(origin, dir * cfg.Range, params)
-	Net.fire("Fire", "Pistol", origin, dir, result and result.Instance, result and result.Position)
+	local shots, results = {}, {}
+	for i = 1, cfg.Pellets or 1 do
+		local dir = cone(cam)
+		shots[i], results[i] = cast(cam.Position, dir)
+	end
+	Net.fire("Fire", name, cam.Position, shots)
 
 	Viewmodel.fire(mag == 0)
+	streak += 1
 	local recoil = mult("RecoilMult") * (1 - 0.4 * Aim.amount())
-	FirstPerson.kick(cfg.Kick * recoil, (math.random() - 0.5) * cfg.Kick * 0.6 * recoil, (math.random() - 0.5) * 0.6)
+	local side = cfg.Pattern and cfg.Pattern[(streak - 1) % #cfg.Pattern + 1] or (math.random() - 0.5) * 0.6
+	FirstPerson.kick(cfg.Kick * recoil, (side + (math.random() - 0.5) * 0.3) * cfg.Kick * recoil, (math.random() - 0.5) * 0.6)
 	FirstPerson.climb(cfg.Climb * recoil)
-	MotionBlur.pulse(1)
+	MotionBlur.pulse(cfg.Pellets and 1.6 or 1)
 	bloom += cfg.ShotSpread
-	if result then
-		Impact.hit(result, false, dir)
+	-- shotgun: impacts from a few pellets only (8 blood pops at once is noise)
+	for i, result in results do
+		if result and i <= 3 then
+			Impact.hit(result, false, shots[i][1])
+		end
 	end
 	if mag == 0 then
 		task.delay(0.3, Gun.reload)
+	end
+end
+
+-- Autos fire while the trigger is held (Loadout calls this every frame).
+function Gun.step()
+	if Gun.held and Gun.active and cfg.Auto then
+		Gun.trigger()
 	end
 end
 

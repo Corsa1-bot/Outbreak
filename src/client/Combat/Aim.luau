@@ -5,6 +5,7 @@ local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Spring = require(ReplicatedStorage.Shared.Modules.Spring)
+local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Settings = require(script.Parent.Parent.Settings)
 
 local player = Players.LocalPlayer
@@ -49,7 +50,9 @@ end
 
 -- Call once per frame (Viewmodel does). `allowed` = false while reloading, knifing, in menus.
 function Aim.update(dt, allowed)
-	amount.speed = BASE_SPEED * (player:GetAttribute("AimSpeedMult") or 1)
+	local held = Weapons[player:GetAttribute("Weapon")]
+	local gunSpeed = type(held) == "table" and held.AdsSpeed or 1
+	amount.speed = BASE_SPEED * gunSpeed * (player:GetAttribute("AimSpeedMult") or 1)
 	amount.target = (Aim.held and allowed and not Aim.blocked) and 1 or 0
 	local a = math.clamp(amount:update(dt), 0, 1)
 	Aim.value = a

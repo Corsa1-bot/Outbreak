@@ -7,7 +7,9 @@
 -- each (invisible) body part, fitted to that part's size, so limbs still animate and come off.
 local Kit = require(script.Parent.ModelKit)
 local Kit2 = require(script.Parent.ModelKit2)
-local REV = "b3" -- bump when this builder changes how models come out (forces a rebuild at boot)
+-- GunKit (wall-buy guns): same tool on assets/design/OutbreakGuns/guns-kit.js
+local Kit3 = require(script.Parent.GunKit)
+local REV = "b4" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -75,6 +77,7 @@ local function makePart(e, parent: Instance, base: CFrame, scale: Vector3?)
 		p.Color = p.Color:Lerp(Color3.new(0, 0, 0), 0.3) -- bright Neon blows out in the dark (models-vfx: ~60-70%)
 	end
 	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
+	p:SetAttribute("Slot", e.slot) -- weapon levels recolour the Furniture slot
 	if e.slot == "Glass" or e.slot == "Visor" then
 		p.Transparency = 0.45
 	end
@@ -319,15 +322,18 @@ function Build.build()
 	for name, groups in Kit2.Assets do
 		buildCustom(name, groups).Parent = zombies
 	end
-	models:SetAttribute("Kit", Kit.Version .. Kit2.Version .. REV)
+	for name, groups in Kit3.Assets do
+		buildProp(name, groups).Parent = weapons
+	end
+	models:SetAttribute("Kit", Kit.Version .. Kit2.Version .. Kit3.Version .. REV)
 	models.Parent = ReplicatedStorage
 	return "built " .. #models:GetDescendants()
 end
 
 function Build.ensure()
 	local models = ReplicatedStorage:FindFirstChild("Models")
-	if not models or models:GetAttribute("Kit") ~= Kit.Version .. Kit2.Version .. REV then
-		print("[Outbreak] building Models from kit", Kit.Version .. Kit2.Version .. REV, Build.build())
+	if not models or models:GetAttribute("Kit") ~= Kit.Version .. Kit2.Version .. Kit3.Version .. REV then
+		print("[Outbreak] building Models from kit", Kit.Version .. Kit2.Version .. Kit3.Version .. REV, Build.build())
 	end
 end
 

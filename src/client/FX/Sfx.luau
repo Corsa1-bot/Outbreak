@@ -62,7 +62,16 @@ function Sfx.play(name, at)
 	else
 		sound.Parent = at or template.SoundGroup
 	end
+	sound.TimePosition = cfg.StartAt or 0
 	sound:Play()
+	if cfg.Length then
+		-- clips with several shots in a row: keep only the first
+		task.delay(cfg.Length / sound.PlaybackSpeed, function()
+			if sound.Parent then
+				sound:Stop()
+			end
+		end)
+	end
 	task.delay(math.max(sound.TimeLength, 3) / sound.PlaybackSpeed + 0.2, function()
 		sound:Destroy()
 		if holder then

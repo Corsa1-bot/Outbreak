@@ -1,6 +1,8 @@
--- Bottom-right: weapon icon, MAG / RESERVE, LOW warning, slot strip (1 pistol, 2 empty, 3 knife).
+-- Bottom-right: weapon name + level, icon, MAG / RESERVE, LOW warning, slot strip (gun slots 1-2 from
+-- player attrs Slot1/Slot2, 3 knife).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
@@ -10,7 +12,7 @@ local Weapons = require(game:GetService("ReplicatedStorage").Shared.Config.Weapo
 local gui = require(script.Parent.Hud)
 
 local player = Players.LocalPlayer
-local SLOTS = { { n = 1, weapon = "Pistol", x = 0 }, { n = 2, x = 128 }, { n = 3, weapon = "Knife", x = 214 } }
+local SLOTS = { { n = 1, x = 0 }, { n = 2, x = 128 }, { n = 3, weapon = "Knife", x = 214 } }
 
 local box = new("Frame", {
 	Name = "Weapon",
@@ -35,6 +37,17 @@ local low = new("TextLabel", {
 	Visible = false,
 	Parent = box,
 })
+
+local title = new("TextLabel", {
+	FontFace = Theme.Font,
+	TextSize = 18,
+	TextColor3 = Theme.Text,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	RichText = true,
+	BackgroundTransparency = 1,
+	Size = UDim2.fromOffset(260, 20),
+	Parent = box,
+}, { new("UIStroke", { Color = Theme.Ink, Thickness = 1.5, Transparency = 0.35 }) })
 
 local view = new("ViewportFrame", { Position = UDim2.fromOffset(0, 22), Size = UDim2.fromOffset(170, 90), Parent = box })
 
@@ -90,19 +103,29 @@ for _, s in SLOTS do
 		BorderSizePixel = 0,
 		Parent = frame,
 	})
-	local vp
-	if s.weapon then
-		vp = new("ViewportFrame", { Position = UDim2.fromOffset(28, 0), Size = UDim2.fromOffset(72, 32), Parent = frame })
-		icon(vp, s.weapon)
-	end
-	slots[s.n] = { weapon = s.weapon, number = number, underline = underline, vp = vp }
+	local vp = new("ViewportFrame", { Position = UDim2.fromOffset(28, 0), Size = UDim2.fromOffset(72, 32), Parent = frame })
+	slots[s.n] = { weapon = s.weapon, fixed = s.weapon, number = number, underline = underline, vp = vp }
 end
 
 local current
 
+-- same as Combat.magSize: level share + the pistol-sized MagAdd upgrade scaled to the gun
+local function magSize(name)
+	local cfg = Weapons[name]
+	local level = Weapons.Levels[player:GetAttribute("Level_" .. name) or 1] or Weapons.Levels[1]
+	return math.floor(cfg.Mag * (level.Mag or 1)) + math.floor((player:GetAttribute("MagAdd") or 0) * cfg.Mag / Weapons.Pistol.Mag + 0.5)
+end
+
+local function refreshTitle()
+	local cfg = Weapons[current]
+	local level = Weapons.Levels[player:GetAttribute("Level_" .. tostring(current)) or 1]
+	local name = type(cfg) == "table" and cfg.Name or tostring(current)
+	title.Text = name:upper() .. (level and level.Name and ('  <font color="#C4BA98">' .. level.Name .. "</font>") or "")
+end
+
 local function refreshAmmo()
 	local cfg = Weapons[current]
-	local gun = cfg and cfg.Mag ~= nil
+	local gun = type(cfg) == "table" and cfg.Mag ~= nil
 	ammo.Visible = gun
 	if not gun then
 		low.Visible = false
@@ -111,7 +134,7 @@ local function refreshAmmo()
 	local m = player:GetAttribute("Mag") or cfg.Mag
 	mag.Text = tostring(m)
 	reserve.Text = "/ " .. (player:GetAttribute("Reserve") or cfg.Reserve)
-	low.Visible = m <= math.ceil(cfg.Mag * 0.25)
+	low.Visible = m <= math.ceil(magSize(current) * 0.25)
 	mag.TextColor3 = m == 0 and Theme.Red or Theme.Text
 end
 
@@ -123,22 +146,52 @@ local function paintSlots()
 		local locked = downed and s.weapon == "Knife"
 		s.number.TextColor3 = locked and Theme.Red or on and Theme.Khaki or Theme.Dim
 		s.underline.Visible = on
-		if s.vp then
-			s.vp.ImageTransparency = locked and 0.9 or on and 0 or 0.55
-		end
+		s.vp.ImageTransparency = locked and 0.9 or on and 0 or 0.55
 	end
 end
 
+local function refreshSlots()
+	for _, s in slots do
+		local name = s.fixed or player:GetAttribute("Slot" .. s.n)
+		name = name ~= "" and name or nil
+		if name ~= s.weapon or not s.drawn then
+			s.weapon, s.drawn = name, true
+			if name then
+				icon(s.vp, name)
+			else
+				s.vp:ClearAllChildren()
+			end
+		end
+	end
+	paintSlots()
+end
+
 local function refreshWeapon()
-	local name = player:GetAttribute("Weapon") or "Pistol"
-	if name == current then
+	local name = player:GetAttribute("Weapon") or Weapons.Start
+	if name == current or not Weapons[name] then
 		return
 	end
 	current = name
 	icon(view, name)
+	refreshTitle()
 	paintSlots()
 	refreshAmmo()
 end
+for _, attr in { "Slot1", "Slot2" } do
+	player:GetAttributeChangedSignal(attr):Connect(refreshSlots)
+end
+player.AttributeChanged:Connect(function(attr)
+	if attr:sub(1, 6) == "Level_" then
+		refreshTitle()
+		refreshAmmo()
+		if attr == "Level_" .. tostring(current) and (player:GetAttribute(attr) or 1) > 1 then
+			-- level up: the name pops
+			title.TextSize = 30
+			TweenService:Create(title, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { TextSize = 18 }):Play()
+		end
+	end
+end)
+refreshSlots()
 player:GetAttributeChangedSignal("Downed"):Connect(paintSlots)
 
 player:GetAttributeChangedSignal("Weapon"):Connect(refreshWeapon)

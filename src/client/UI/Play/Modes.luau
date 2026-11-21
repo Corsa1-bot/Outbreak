@@ -81,7 +81,7 @@ function Modes.build(root, onPick, onJoin, onBack)
 		local desc = W.text({
 			Text = info.desc,
 			FontFace = Theme.Body,
-			TextSize = 24,
+			TextSize = 30,
 			TextColor3 = Theme.Dim,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,

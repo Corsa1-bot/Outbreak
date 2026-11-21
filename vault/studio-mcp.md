@@ -5,6 +5,7 @@
 - Don't pass `camera_position` to screen_capture. If used, reset `CurrentCamera.CameraType` after; a timed-out capture can re-lock later. Prefer a Stage-attribute capture loop (hide GUIs, Scriptable cam, park ~5 s for emitters).
 - execute_luau: separate context; `require` = fresh module copy (never require save/loader modules in Play; use a Dev bridge); `_G` isolated; ~90 s timeout, split waits; it resets the camera on return. Load edited source with `loadstring(m.Source)()`.
 - Play viewport is 1x1: visual UI claims need the user's playtest or a background poll writing an attribute.
+- Coordinate clicks in Play land off (scaled + Y offset) and hit the wrong card; give buttons/pages unique names and click by instance path (menu pages are `<Title>Page`, e.g. `Menu.Frame.PARTYPage.Content.START`).
 - `user_mouse_input` clicks GUI by instance path; lands at Y+58 near the top. Prefer an attribute dispatcher.
 - `multi_edit` only in Edit. Source ≥200k chars throws.
 - With Rojo: scripts are edited as files in `src/`, never in Studio. MCP is for building map/UI instances, testing, captures.

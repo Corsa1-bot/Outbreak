@@ -160,11 +160,10 @@ local function shellReload(mine, empty)
 	if mine ~= token then
 		return
 	end
+	Viewmodel.shellEnd()
 	if empty then
 		Viewmodel.pump(cfg.ReloadEnd * speed)
 		task.wait(cfg.ReloadEnd * speed)
-	else
-		Viewmodel.shellEnd(0.25)
 	end
 	if mine == token then
 		reloading = false

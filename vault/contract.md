@@ -111,3 +111,9 @@
 ## Admin + round watchdog (2026-11-21, round-fix)
 - Remote `Admin`: C->S (command, arg) with command = round/spawn/god/points; S->C {text, error} toast. Player attr `Admin` (server-set) shows the panel + chat commands. Workspace `DevRound`/`DevSpawn` and player `DevGod` now work outside Studio too (server-set only).
 - Zombie attr `Unstick` (server): the round watchdog asks the brain (Brain/Boss) to relocate to a spawn.
+
+## Wall guns (2026-11-21, wall-guns session)
+- `Fire` C→S is now (weaponId, origin, shots) with shots = `{ {dir, hit?, hitPos?, hit2?, hitPos2?} }`, one entry per pellet (Pellets), hit2 = the zombie a Penetration gun carried on into. One call per trigger pull, one ammo.
+- `Equip` slot 1/2 = gun slots, 3 = knife. Player attrs: `Slot1`/`Slot2` (gun names, "" empty), `Weapon`, `LastGun`; `Mag`/`Reserve` = the held gun; holstered guns keep `Mag_<Gun>`/`Reserve_<Gun>`; `Kills_<Gun>`/`Level_<Gun>` (weapon levels). `MagAdd` is now a client attr (Upgrades.ClientStats).
+- Remote `WallBuy` S→C `{weapon, refill, pos}` after a buy. Wall spots: `workspace.Map.Level1.WallBuys.WallBuy_<Gun>` (runtime board, client draws chalk), prompt attrs `Kind="WallBuy"`, `Weapon`, `Label`, `Cost`, `Refill`.
+- Gun models `Models.Weapons.<SMG|Shotgun|MG>` (GunKit): Handle + `Mag` / `Pump` / `Bolt` parts, attachments `Grip`, `Muzzle`, `LeftGrip` (left palm), `EjectionPort`; every kit part has attr `Slot` (palette slot; `Furniture` gets the level camo).

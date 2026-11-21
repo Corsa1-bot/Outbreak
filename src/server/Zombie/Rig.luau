@@ -8,7 +8,13 @@ local LOOK = {
 	Walker = { shirt = Color3.fromRGB(74, 68, 58), pants = Color3.fromRGB(52, 50, 46), h = 1, w = 1, d = 1 },
 	Runner = { shirt = Color3.fromRGB(88, 54, 48), pants = Color3.fromRGB(44, 46, 52), h = 1.05, w = 0.8, d = 0.85 },
 	Brute = { shirt = Color3.fromRGB(58, 62, 52), pants = Color3.fromRGB(40, 38, 36), h = 1.3, w = 1.45, d = 1.3 },
+	-- stand-ins only until ReplicatedStorage.Models has the real ones
+	Feral = { shirt = Color3.fromRGB(70, 40, 36), pants = Color3.fromRGB(40, 40, 44), h = 1, w = 0.75, d = 0.8 },
+	Armoured = { shirt = Color3.fromRGB(30, 34, 44), pants = Color3.fromRGB(26, 28, 34), h = 1.05, w = 1.15, d = 1.1 },
+	Bloater = { shirt = Color3.fromRGB(96, 104, 70), pants = Color3.fromRGB(50, 48, 40), h = 1, w = 1.6, d = 1.6 },
+	Boss = { shirt = Color3.fromRGB(60, 40, 36), pants = Color3.fromRGB(40, 36, 34), h = 2, w = 2, d = 1.8 },
 }
+local Types = require(ReplicatedStorage.Shared.Config.Zombies).Types
 
 local Rig = {}
 local folder
@@ -85,17 +91,18 @@ function Rig.make(kind: string): Model
 	if not hum:FindFirstChildOfClass("Animator") then
 		Instance.new("Animator").Parent = hum
 	end
-	-- glowing eyes: bright neon + one small light on the head
+	-- glowing eyes: bright neon + one small light on the head (tier zombies have their own colour)
 	local head = zombie:FindFirstChild("Head")
+	local eye = Types[kind] and Types[kind].EyeColor or Color3.fromRGB(255, 226, 120)
 	for _, d in zombie:GetDescendants() do
 		if d:IsA("BasePart") and d.Name:match("Eye$") then
 			d.Material = Enum.Material.Neon
-			d.Color = Color3.fromRGB(255, 226, 120)
+			d.Color = eye
 		end
 	end
 	if head then
 		local glow = Instance.new("PointLight")
-		glow.Color = Color3.fromRGB(255, 214, 110)
+		glow.Color = eye
 		glow.Range = 5
 		glow.Brightness = 1.2
 		glow.Shadows = false

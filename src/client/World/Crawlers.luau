@@ -90,7 +90,7 @@ end
 -- One arm: reach far ahead (over the head, since the body is face down), slap down, pull back under the chest.
 local function arm(s, side: number, p: number, move: number, t: number, swipe: number)
 	local reach, lift = sin(p), max(0, cos(p))
-	local x = lerp(rad(142 + 5 * sin(t * 1.3 + side)), rad(122 + 50 * reach), move)
+	local x = lerp(rad(142 + 5 * sin(t * 1.3 + side)), rad(134 + 40 * reach), move)
 	local z = lerp(rad(-14), rad(-12 - 22 * lift), move) * -side
 	local elbow = lerp(rad(18), rad(8 + 60 * max(0, -reach) + 28 * lift), move)
 	if swipe > 0 then

@@ -1,0 +1,267 @@
+-- Ground impacts for the boss: the slam telegraph, slam (dust shockwave, rippling air ring, debris chunks,
+-- floor cracks that fade, flash, sound, camera kick + concussion), the smash and the death fall.
+local TweenService = game:GetService("TweenService")
+
+local Fx = require(script.Parent.Parent.FX.Fx)
+local Sfx = require(script.Parent.Parent.FX.Sfx)
+local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
+local Concussion = require(script.Parent.Concussion)
+
+local Impacts = {}
+local rng = Random.new()
+
+local CRACK = Color3.fromRGB(16, 14, 13)
+local ALERT = Color3.fromRGB(236, 54, 46)
+
+local dust = Fx.emitter({
+	Color = ColorSequence.new(Color3.fromRGB(118, 110, 98), Color3.fromRGB(78, 72, 66)),
+	LightInfluence = 1,
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(0.4, 5.5), NumberSequenceKeypoint.new(1, 8) }),
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.6, 0.7), NumberSequenceKeypoint.new(1, 1) }),
+	Lifetime = NumberRange.new(1.4, 2.4),
+	Speed = NumberRange.new(26, 40),
+	SpreadAngle = Vector2.new(12, 8),
+	Drag = 3.2,
+	Rotation = NumberRange.new(0, 360),
+	RotSpeed = NumberRange.new(-30, 30),
+	Acceleration = Vector3.new(0, 2.5, 0),
+})
+local skirt = Fx.emitter({
+	Color = ColorSequence.new(Color3.fromRGB(92, 86, 78)),
+	LightInfluence = 1,
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 10) }),
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) }),
+	Lifetime = NumberRange.new(2.5, 3.6),
+	Speed = NumberRange.new(4, 9),
+	SpreadAngle = Vector2.new(70, 70),
+	Drag = 1.5,
+	Rotation = NumberRange.new(0, 360),
+	RotSpeed = NumberRange.new(-15, 15),
+	Acceleration = Vector3.new(0, 1.2, 0),
+})
+local grit = Fx.emitter({
+	Texture = "rbxasset://textures/particles/sparkles_main.dds",
+	Color = ColorSequence.new(Color3.fromRGB(70, 64, 56)),
+	LightInfluence = 1,
+	Size = NumberSequence.new(0.22, 0.08),
+	Lifetime = NumberRange.new(0.6, 1.1),
+	Speed = NumberRange.new(18, 34),
+	SpreadAngle = Vector2.new(55, 55),
+	Acceleration = Vector3.new(0, -70, 0),
+	Rotation = NumberRange.new(0, 360),
+})
+
+local function floorAt(pos: Vector3)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { workspace:FindFirstChild("Zombies"), Fx.folder, workspace:FindFirstChild("Gibs") }
+	return workspace:Raycast(pos + Vector3.new(0, 3, 0), Vector3.new(0, -10, 0), params)
+end
+
+local function fadeOut(part: BasePart, after: number, time: number)
+	task.delay(after, function()
+		if part.Parent then
+			TweenService:Create(part, TweenInfo.new(time), { Transparency = 1 }):Play()
+			task.delay(time + 0.1, part.Destroy, part)
+		end
+	end)
+end
+
+local function flat(name, size, cf, color, material)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+	p.CastShadow = false
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Parent = Fx.folder
+	return p
+end
+
+-- Jagged dark cracks running out from the impact, lying on the floor, fading out after a while.
+local function cracks(pos: Vector3, normal: Vector3, radius: number, color: Color3)
+	local up = normal
+	local branches = math.floor(radius * 0.6) + 4
+	for i = 1, branches do
+		local angle = (i / branches) * math.pi * 2 + rng:NextNumber(-0.25, 0.25)
+		local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local at = pos
+		local width = rng:NextNumber(0.25, 0.4)
+		local reach = radius * rng:NextNumber(0.45, 0.85)
+		local done = 0
+		while done < reach and width > 0.06 do
+			local len = rng:NextNumber(1.2, 2.6)
+			dir = (dir + Vector3.new(rng:NextNumber(-0.45, 0.45), 0, rng:NextNumber(-0.45, 0.45))).Unit
+			local to = at + dir * len
+			local mid = (at + to) / 2 + up * 0.03
+			local c = flat("Crack", Vector3.new(width, 0.04, len + width * 0.6), CFrame.lookAt(mid, mid + dir, up), color)
+			fadeOut(c, 5 + rng:NextNumber(0, 1.5), 2.5)
+			-- small side split now and then
+			if rng:NextNumber() < 0.35 then
+				local side = (dir:Cross(up) * (rng:NextNumber() < 0.5 and 1 or -1) + dir * 0.4).Unit
+				local sl = rng:NextNumber(0.6, 1.3)
+				local smid = to + side * sl / 2 + up * 0.03
+				local s = flat("Crack", Vector3.new(width * 0.6, 0.04, sl), CFrame.lookAt(smid, smid + side, up), color)
+				fadeOut(s, 5, 2.5)
+			end
+			at, done = to, done + len
+			width *= 0.78
+		end
+	end
+	-- crushed centre
+	local crater = flat("Crater", Vector3.new(0.05, radius * 0.32, radius * 0.32), CFrame.new(pos + up * 0.025) * CFrame.Angles(0, 0, math.pi / 2), color)
+	crater.Shape = Enum.PartType.Cylinder
+	crater.Transparency = 0.25
+	fadeOut(crater, 6, 2.5)
+end
+
+-- Chunks of whatever the floor is made of, thrown up and bouncing.
+local function chunks(pos: Vector3, count: number, power: number, color: Color3, material: Enum.Material)
+	for _ = 1, count do
+		local s = rng:NextNumber(0.25, 0.75)
+		local p = Instance.new("Part")
+		p.Name = "Chunk"
+		p.Size = Vector3.new(s, s * rng:NextNumber(0.5, 0.9), s * rng:NextNumber(0.7, 1.2))
+		p.CFrame = CFrame.new(pos + Vector3.new(rng:NextNumber(-1.5, 1.5), 0.6, rng:NextNumber(-1.5, 1.5))) * CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0)
+		p.Color = color:Lerp(Color3.new(0, 0, 0), rng:NextNumber(0, 0.35))
+		p.Material = material
+		p.CanQuery, p.CanTouch = false, false
+		p.CollisionGroup = "Gibs"
+		p.Parent = Fx.folder
+		local out = Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1))
+		out = out.Magnitude > 0.05 and out.Unit or Vector3.xAxis
+		p.AssemblyLinearVelocity = out * rng:NextNumber(10, 22) * power + Vector3.new(0, rng:NextNumber(18, 34) * power, 0)
+		p.AssemblyAngularVelocity = rng:NextUnitVector() * rng:NextNumber(6, 14)
+		task.delay(rng:NextNumber(2.5, 3.5), function()
+			TweenService:Create(p, TweenInfo.new(0.6), { Size = p.Size * 0.1, Transparency = 1 }):Play()
+			task.delay(0.7, p.Destroy, p)
+		end)
+	end
+end
+
+-- Air ripple: a flat ForceField ring racing out over the floor.
+local function shockRing(pos: Vector3, radius: number, time: number)
+	local ring = flat("Shock", Vector3.new(0.6, 2, 2), CFrame.new(pos + Vector3.new(0, 0.4, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(255, 236, 214), Enum.Material.ForceField)
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Transparency = 0.1
+	TweenService:Create(ring, TweenInfo.new(time, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+		Size = Vector3.new(0.3, radius * 2.4, radius * 2.4),
+		Transparency = 1,
+	}):Play()
+	task.delay(time + 0.1, ring.Destroy, ring)
+end
+
+local function flashLight(pos: Vector3, brightness: number, range: number)
+	local host = flat("Flash", Vector3.one * 0.2, CFrame.new(pos + Vector3.new(0, 2, 0)), Color3.new(1, 1, 1))
+	host.Transparency = 1
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 214, 170)
+	light.Range = range
+	light.Brightness = brightness
+	light.Shadows = true
+	light.Parent = host
+	TweenService:Create(light, TweenInfo.new(0.45, Enum.EasingStyle.Quad), { Brightness = 0 }):Play()
+	task.delay(0.5, host.Destroy, host)
+end
+
+local function ringOfDust(pos: Vector3, count: number, perEmit: number)
+	for i = 1, count do
+		local a = (i / count) * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
+		local out = Vector3.new(math.cos(a), 0.08, math.sin(a))
+		Fx.burst(dust, pos + out * 1.5 + Vector3.new(0, 0.6, 0), out, perEmit)
+	end
+end
+
+-- How hard this client feels a hit at pos: 1 on top of it, 0 at `range`.
+local function felt(pos: Vector3, range: number): number
+	local d = (workspace.CurrentCamera.CFrame.Position - pos).Magnitude
+	return math.clamp(1 - d / range, 0, 1)
+end
+
+local function loud(name: string, pos: Vector3, range: number)
+	local s = Sfx.play(name, pos)
+	if s then
+		s.RollOffMaxDistance = range
+		s.RollOffMinDistance = 12
+	end
+end
+
+function Impacts.slam(pos: Vector3, radius: number, concuss: number, time: number)
+	local hit = floorAt(pos)
+	local ground = hit and hit.Position or pos
+	local normal = hit and hit.Normal or Vector3.yAxis
+	local color = hit and hit.Instance.Color or Color3.fromRGB(90, 86, 80)
+	local material = hit and hit.Instance:IsA("BasePart") and hit.Instance.Material or Enum.Material.Concrete
+	ringOfDust(ground, 22, 3)
+	Fx.burst(skirt, ground + Vector3.new(0, 0.5, 0), Vector3.yAxis, 8)
+	Fx.burst(grit, ground, Vector3.yAxis, 40)
+	shockRing(ground, radius, 0.45)
+	task.delay(0.08, shockRing, ground, radius * 0.6, 0.6)
+	chunks(ground, 14, 1, color, material)
+	cracks(ground, normal, radius * 0.55, CRACK:Lerp(color, 0.15))
+	flashLight(ground, 6, radius * 1.4)
+	loud("BossSlam", ground, 180)
+	loud("BossBoom", ground, 260)
+	task.delay(0.25, loud, "Debris", ground, 90)
+	local k = felt(ground, concuss * 2.2)
+	FirstPerson.kick(-14 * k, (rng:NextNumber() - 0.5) * 8 * k, (rng:NextNumber() - 0.5) * 12 * k)
+	local c = felt(ground, concuss)
+	if c > 0 then
+		Concussion.hit(0.35 + 0.65 * c, time)
+	end
+end
+
+function Impacts.smash(pos: Vector3, power: number)
+	local hit = floorAt(pos)
+	local ground = hit and hit.Position or pos
+	local color = hit and hit.Instance.Color or Color3.fromRGB(90, 86, 80)
+	local material = hit and hit.Instance:IsA("BasePart") and hit.Instance.Material or Enum.Material.Concrete
+	ringOfDust(ground, 10, 2)
+	Fx.burst(grit, ground, Vector3.yAxis, math.floor(24 * power))
+	chunks(ground, math.floor(7 * power), 0.7, color, material)
+	cracks(ground, hit and hit.Normal or Vector3.yAxis, 3.5 * power, CRACK:Lerp(color, 0.15))
+	flashLight(ground, 3, 14)
+	loud("BossSmash", ground, 140)
+	local k = felt(ground, 40)
+	FirstPerson.kick(-7 * k * power, (rng:NextNumber() - 0.5) * 5 * k, (rng:NextNumber() - 0.5) * 6 * k)
+end
+
+-- Red ring closing in on where he'll land: the outer ring is the blast, the fill grows until touch-down.
+function Impacts.warn(pos: Vector3, radius: number, landAt: number)
+	local hit = floorAt(pos)
+	local ground = (hit and hit.Position or pos) + Vector3.new(0, 0.06, 0)
+	local spin = CFrame.Angles(0, 0, math.pi / 2)
+	local edge = flat("WarnEdge", Vector3.new(0.05, radius * 2, radius * 2), CFrame.new(ground) * spin, ALERT, Enum.Material.Neon)
+	edge.Shape = Enum.PartType.Cylinder
+	edge.Transparency = 0.55
+	local hole = flat("WarnHole", Vector3.new(0.06, radius * 2 - 0.7, radius * 2 - 0.7), CFrame.new(ground + Vector3.new(0, 0.01, 0)) * spin, Color3.fromRGB(30, 6, 5))
+	hole.Shape = Enum.PartType.Cylinder
+	hole.Transparency = 0.45
+	local fill = flat("WarnFill", Vector3.new(0.07, 0.5, 0.5), CFrame.new(ground + Vector3.new(0, 0.02, 0)) * spin, ALERT, Enum.Material.Neon)
+	fill.Shape = Enum.PartType.Cylinder
+	fill.Transparency = 0.35
+	local left = math.max(0.2, landAt - workspace:GetServerTimeNow())
+	TweenService:Create(fill, TweenInfo.new(left, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = Vector3.new(0.07, radius * 2, radius * 2) }):Play()
+	TweenService:Create(edge, TweenInfo.new(0.25, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.2 }):Play()
+	task.delay(left, function()
+		for _, p in { edge, hole, fill } do
+			TweenService:Create(p, TweenInfo.new(0.3), { Transparency = 1 }):Play()
+			task.delay(0.35, p.Destroy, p)
+		end
+	end)
+end
+
+function Impacts.fall(pos: Vector3)
+	local hit = floorAt(pos)
+	local ground = hit and hit.Position or pos
+	ringOfDust(ground, 14, 2)
+	Fx.burst(skirt, ground + Vector3.new(0, 0.5, 0), Vector3.yAxis, 6)
+	loud("BossSlam", ground, 160)
+	local k = felt(ground, 50)
+	FirstPerson.kick(-8 * k, 0, (rng:NextNumber() - 0.5) * 6 * k)
+end
+
+return Impacts

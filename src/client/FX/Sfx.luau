@@ -49,7 +49,7 @@ end
 function Sfx.play(name, at)
 	local template, cfg = templates[name], Sounds[name]
 	if not template then
-		return
+		return nil
 	end
 	local sound = template:Clone()
 	sound.PlaybackSpeed = (cfg.Pitch or 1) + (math.random() * 2 - 1) * (cfg.Vary or 0)
@@ -69,6 +69,7 @@ function Sfx.play(name, at)
 			holder:Destroy()
 		end
 	end)
+	return sound
 end
 
 -- Looping sound (ambience/hums). at = Instance to play from, nil = 2D. Returns the Sound.

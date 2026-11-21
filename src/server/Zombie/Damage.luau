@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Points = require(ReplicatedStorage.Shared.Config.Points)
 local Zombies = require(ReplicatedStorage.Shared.Config.Zombies)
+local Boss = require(ReplicatedStorage.Shared.Config.Boss)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Gore = require(script.Parent.Gore)
 local Survivors = require(script.Parent.Parent.Services.Survivors)
@@ -14,7 +15,9 @@ local Damage = {}
 local TORSO = { UpperTorso = true, LowerTorso = true, HumanoidRootPart = true }
 
 function Damage.zone(part: BasePart, pos: Vector3): string
-	if part.Name == "Head" then
+	if part.Name:sub(1, 8) == "WeakSpot" then
+		return "Weak" -- the boss's glowing growth
+	elseif part.Name == "Head" then
 		return "Head"
 	end
 	local localPos = part.CFrame:PointToObjectSpace(pos)
@@ -44,15 +47,42 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 	if not hum or hum.Health <= 0 then
 		return
 	end
+	if zombie:GetAttribute("Invulnerable") then
+		return
+	end
 	local zone = Damage.zone(part, pos)
-	local mult = Zombies.HitMult[zone] + (zone == "Head" and Upgrades.stat(player, "HeadMultAdd") or 0)
+	local boss = zombie:GetAttribute("Boss") ~= nil
+	local headAdd = Upgrades.stat(player, "HeadMultAdd")
+	local mult
+	if boss then
+		mult = zone == "Weak" and (Boss.HeadMult + headAdd) * Boss.WeakMult or zone == "Head" and Boss.HeadMult + headAdd or Zombies.HitMult[zone]
+	else
+		mult = Zombies.HitMult[zone == "Weak" and "Head" or zone] + ((zone == "Head" or zone == "Weak") and headAdd or 0)
+	end
 	local dealt = kind == "knife" and amount or amount * mult
-	if (workspace:GetAttribute("PowerUpOneShot") or 0) > workspace:GetServerTimeNow() then
-		dealt = math.max(dealt, hum.Health) -- One Shot drop
+
+	-- armour: a vest soaks body hits, a helmet eats one head hit and flies off (sparks instead of blood)
+	local t = Zombies.Types[zombie.Name]
+	local plated = false
+	if t and t.Armour and (zone == "Torso" or zone == "Neck") then
+		dealt *= t.Armour
+		plated = true
+	elseif t and t.Helmet and zone == "Head" and zombie:GetAttribute("Helmet") then
+		dealt *= t.Helmet
+		plated = true
+		Gore.knockHelmet(zombie, dir)
+	end
+	if not boss and (workspace:GetAttribute("PowerUpOneShot") or 0) > workspace:GetServerTimeNow() then
+		dealt = math.max(dealt, hum.Health) -- One Shot drop (bosses shrug it off)
 	end
 	local killing = dealt >= hum.Health
-	if Gore.hit(zombie, part, dealt, killing, pos, dir, player, kind) then
+	if plated and not killing then
+		Remotes.get("ZombieFX"):FireAllClients({ kind = "Spark", pos = pos, normal = -dir })
+	elseif Gore.hit(zombie, part, dealt, killing, pos, dir, player, kind) then
 		killing = true
+	end
+	if boss then
+		zombie:SetAttribute("LastHit", zone) -- the boss brain flinches on weak-spot hits
 	end
 
 	local points, confirm
@@ -60,7 +90,9 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 		zombie:SetAttribute("KillDir", dir)
 		zombie:SetAttribute("KillPart", part.Name)
 		hum.Health = 0
-		if kind == "knife" then
+		if boss then
+			points, confirm = Boss.Points.Kill, zone == "Weak" and "head" or "kill"
+		elseif kind == "knife" then
 			points, confirm = Points.Knife, "knife"
 			Survivors.heal(player, Upgrades.stat(player, "KnifeHeal"))
 		elseif zone == "Head" then
@@ -87,6 +119,9 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 	else
 		hum.Health -= dealt
 		points, confirm = Points.Hit, "hit"
+		if boss then
+			points = zone == "Weak" and Boss.Points.Weak or Boss.Points.Hit
+		end
 	end
 	Survivors.addPoints(player, points)
 	Remotes.get("HitConfirm"):FireClient(player, {

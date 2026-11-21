@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Points = require(ReplicatedStorage.Shared.Config.Points)
 local Rounds = require(ReplicatedStorage.Shared.Config.Rounds)
+local BossConfig = require(ReplicatedStorage.Shared.Config.Boss)
 local Levels = require(ReplicatedStorage.Shared.Config.Levels)
 local Survival = require(ReplicatedStorage.Shared.Config.Survival)
 local Survivors = require(script.Parent.Survivors)
@@ -108,15 +109,24 @@ local function runGame()
 			Combat.refill(p)
 			payInterest(p)
 		end
-		roundEvent({ kind = "Start", round = round, zombies = Rounds.count(round, #Survivors.list()) })
-		task.wait(Rounds.StartTime)
+		local tier = Zombies.bossTier(round)
+		local count = Rounds.count(round, #Survivors.list())
+		if tier then
+			-- boss round: the client shows the BOSS ROUND card instead of the zombie count
+			local title = BossConfig.Titles[math.min(tier, #BossConfig.Titles)]
+			roundEvent({ kind = "Start", round = round, zombies = math.floor(count * BossConfig.HordeMult) + 1, boss = { tier = tier, title = title } })
+			task.wait(BossConfig.CardTime)
+		else
+			roundEvent({ kind = "Start", round = round, zombies = count })
+			task.wait(Rounds.StartTime)
+		end
 		Zombies.runRound(round, #Survivors.list(), Survivors.anyStanding)
 		if not Survivors.anyStanding() then
 			-- everyone down or dead: a moment on the downed screen, then game over
 			task.wait(Survival.SoloDelay)
 			break
 		end
-		roundEvent({ kind = "Survived", round = round })
+		roundEvent({ kind = "Survived", round = round, boss = tier ~= nil })
 		task.wait(Rounds.SurvivedTime)
 		Upgrades.offerAll(Survivors.list(), round)
 		task.wait(Rounds.ChosenTime)

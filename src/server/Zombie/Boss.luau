@@ -1,0 +1,321 @@
+-- The Behemoth, boss of every 5th round: roars in, breaks through a window, chases, smashes whoever is in
+-- reach, and every few seconds leaps onto someone close and slams the floor (damage + concussion). Enrages at
+-- low health. His animation is Modules/BossPose: the server holds the same pose so hits land on what players see.
+-- Model attrs for clients: Boss (tier), Title, Anim + AnimAt (server time it started), Running, Rage, Duck.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config.Boss)
+local Pose = require(ReplicatedStorage.Shared.Modules.BossPose)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Rig = require(script.Parent.Rig)
+local Brain = require(script.Parent.Brain)
+local Services = script.Parent.Parent.Services
+local Survivors = require(Services.Survivors)
+local Windows = require(Services.Windows)
+
+local TICK = 0.1
+local flat = Brain.flat
+
+local Boss = {}
+
+local function now()
+	return workspace:GetServerTimeNow()
+end
+
+local function fire(data)
+	Remotes.get("Boss"):FireAllClients(data)
+end
+
+local function play(model: Model, anim: string)
+	model:SetAttribute("Anim", anim)
+	model:SetAttribute("AnimAt", now())
+end
+
+local function worldParams(model: Model): RaycastParams
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore = { model, workspace.Zombies }
+	for _, name in { "Gibs", "Drops", "ClientFX" } do
+		table.insert(ignore, workspace:FindFirstChild(name))
+	end
+	for _, p in Survivors.list() do
+		table.insert(ignore, p.Character)
+	end
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	return params
+end
+
+-- Everyone standing within radius takes damage, down to 30% at the edge.
+local function hurtAround(pos: Vector3, radius: number, damage: number)
+	for _, p in Survivors.list() do
+		local _, root = Survivors.standing(p)
+		if root then
+			local d = (root.Position - pos).Magnitude
+			if d < radius then
+				Survivors.hurt(p, damage * math.max(0.3, 1 - d / radius), pos)
+			end
+		end
+	end
+end
+
+local function setup(model: Model, tier: number, players: number)
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	local root = model:FindFirstChild("HumanoidRootPart")
+	local h = Config.Health
+	local hp = math.floor(h.Base * h.Grow ^ (tier - 1) * (1 + h.PerPlayer * (players - 1)))
+	hum.MaxHealth, hum.Health = hp, hp
+	hum.WalkSpeed = Config.Speed.Walk
+	model:SetAttribute("MaxHealth", hp)
+	model:SetAttribute("Boss", tier)
+	model:SetAttribute("Title", Config.Titles[math.min(tier, #Config.Titles)])
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CollisionGroup = d == root and "Zombies" or "Ghost"
+			if d.Name:sub(1, 8) == "WeakSpot" then
+				d.CanQuery = true -- the growth is its own hit box (x WeakMult)
+			elseif d.Name:match("Eye$") then
+				d.Color = Color3.fromRGB(255, 110, 50)
+			end
+		elseif d:IsA("PointLight") then
+			d.Color = Color3.fromRGB(255, 110, 50)
+			d.Range = 9
+		end
+	end
+	root.CanCollide = true
+	-- warm glow out of the open ribcage
+	local chest = model:FindFirstChild("UpperTorso")
+	if chest then
+		local core = Instance.new("PointLight")
+		core.Name = "CoreLight"
+		core.Color = Color3.fromRGB(255, 96, 40)
+		core.Range = 14
+		core.Brightness = 1.6
+		core.Parent = chest
+	end
+end
+
+-- Where a slam would land on `target`, or nil if he can't see/reach it in one leap.
+local function slamSpot(model: Model, root: BasePart, target: BasePart, height: number)
+	local params = worldParams(model)
+	local floor = workspace:Raycast(target.Position, Vector3.new(0, -12, 0), params)
+	if not floor then
+		return nil
+	end
+	local landing = floor.Position
+	local chest = Vector3.new(0, 3, 0)
+	local from = root.Position - Vector3.new(0, root.Position.Y - landing.Y, 0) + chest
+	if workspace:Raycast(from, landing + chest - from, params) then
+		return nil -- a wall in the way
+	end
+	-- arc height: as high as the ceiling allows
+	local mid = (root.Position + landing) / 2
+	local up = workspace:Raycast(Vector3.new(mid.X, landing.Y + 1, mid.Z), Vector3.new(0, 40, 0), params)
+	local room = up and up.Distance + 1 - height or 8
+	return landing, math.clamp(room, 1.2, 8)
+end
+
+local function leap(root: BasePart, to: Vector3, apex: number, time: number)
+	local from = root.Position
+	local dir = (to - from) * Vector3.new(1, 0, 1)
+	local look = dir.Magnitude > 0.1 and dir.Unit or root.CFrame.LookVector
+	root.Anchored = true
+	local start = os.clock()
+	while root.Parent do
+		local a = math.min(1, (os.clock() - start) / time)
+		local pos = from:Lerp(to, a) + Vector3.new(0, 4 * apex * a * (1 - a), 0)
+		root.CFrame = CFrame.lookAt(pos, pos + look)
+		if a >= 1 then
+			break
+		end
+		RunService.Heartbeat:Wait()
+	end
+	root.Anchored = false
+end
+
+local function face(root: BasePart, pos: Vector3)
+	local look = (pos - root.Position) * Vector3.new(1, 0, 1)
+	if look.Magnitude > 0.1 then
+		root.CFrame = CFrame.lookAt(root.Position, root.Position + look)
+	end
+end
+
+-- Rip every plank off a window and squeeze through it.
+local function breach(model: Model, root: BasePart, w, standHeight: number)
+	face(root, root.Position + w.outside.LookVector)
+	play(model, "Smash")
+	task.wait(0.85)
+	while Windows.tear(w) do
+	end
+	fire({ kind = "Smash", pos = w.outside.Position + w.outside.LookVector * 2, power = 0.6 })
+	task.wait(0.8)
+	w.climbing, w.climbStarted = true, os.clock()
+	play(model, "Breach")
+	local inside = w.inside.Position + w.inside.LookVector * 3
+	local floor = workspace:Raycast(inside + Vector3.new(0, 3, 0), Vector3.new(0, -15, 0), worldParams(model))
+	local ground = floor and floor.Position or inside - Vector3.new(0, 2.5, 0)
+	leap(root, ground + Vector3.new(0, standHeight, 0), 0.8, 1.1)
+	w.climbing = false
+	fire({ kind = "Smash", pos = ground, power = 0.5 })
+end
+
+local function run(model: Model, w, opts)
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	local root = model:FindFirstChild("HumanoidRootPart")
+	local tier = opts.tier
+	local hit = 1 + 0.25 * (tier - 1)
+	local standHeight = hum.HipHeight + root.Size.Y / 2
+	local tall = model:GetExtentsSize().Y
+	local move = Brain.mover(hum, root)
+	local state = w and "Approach" or "Chase"
+	local busyUntil, lastSmash, lastSlam, flinchAt, lastDuck = 0, 0, os.clock(), 0, 0
+	local flinchHp = hum.Health
+	local enraged = false
+	local lastPos, lastMoved = root.Position, os.clock()
+
+	local function act(anim: string, length: number)
+		hum:MoveTo(root.Position)
+		play(model, anim)
+		busyUntil = os.clock() + length
+	end
+
+	-- the entrance: roar, nobody can hurt him until it's done
+	model:SetAttribute("Invulnerable", true)
+	act("Roar", Config.Roar)
+	fire({ kind = "Intro", boss = model, tier = tier })
+	task.wait(Config.Roar)
+	model:SetAttribute("Invulnerable", nil)
+
+	while model.Parent and hum.Health > 0 do
+		local t = os.clock()
+		if t - lastDuck > 0.3 then
+			-- duck under low ceilings (the pose bends knees and back)
+			lastDuck = t
+			local up = workspace:Raycast(root.Position, Vector3.new(0, 14, 0), worldParams(model))
+			local clear = up and up.Position.Y - (root.Position.Y - standHeight) or 99
+			model:SetAttribute("Duck", math.floor(math.clamp((tall + 0.4 - clear) / 2.5, 0, 1) * 10) / 10)
+		end
+		if t < busyUntil then
+			task.wait(TICK)
+			continue
+		end
+		if model:GetAttribute("Anim") ~= "Move" then
+			play(model, "Move")
+		end
+
+		local player, target, dist = Brain.nearest(root.Position)
+		local weak = model:GetAttribute("LastHit") == "Weak"
+		model:SetAttribute("LastHit", nil)
+		if (root.Position - lastPos).Magnitude > 1 then
+			lastPos, lastMoved = root.Position, t
+		end
+
+		if not enraged and hum.Health <= hum.MaxHealth * Config.EnrageAt then
+			enraged = true
+			model:SetAttribute("Rage", true)
+			fire({ kind = "Enrage", boss = model })
+			act("Roar", Config.Roar)
+		elseif flinchHp - hum.Health >= hum.MaxHealth * Config.HitReactEvery or (weak and t - flinchAt > 1.5) then
+			flinchHp, flinchAt = hum.Health, t
+			act("Hit", Pose.Length.Hit)
+		elseif state == "Approach" then
+			move.go(w.outside.Position, { model, workspace.Zombies }, t)
+			if flat(root.Position, w.outside.Position) < 4 or t - lastMoved > 6 then
+				hum:MoveTo(root.Position)
+				breach(model, root, w, standHeight)
+				state = "Chase"
+				lastPos, lastMoved = root.Position, os.clock()
+			end
+		elseif not target then
+			lastMoved = t
+			hum:MoveTo(root.Position)
+		elseif dist <= Config.Smash.Range and t - lastSmash >= Config.Smash.Cooldown / (enraged and 1.4 or 1) then
+			lastSmash = t
+			face(root, target.Position)
+			act("Smash", Config.Smash.Length)
+			task.delay(Config.Smash.WindUp, function()
+				if hum.Health <= 0 or not root.Parent then
+					return
+				end
+				local fwd = root.CFrame.LookVector
+				local impact = root.Position + fwd * 5 - Vector3.new(0, standHeight - 0.2, 0)
+				for _, p in Survivors.list() do
+					local _, r = Survivors.standing(p)
+					local off = r and (r.Position - root.Position) * Vector3.new(1, 0, 1)
+					if off and off.Magnitude <= Config.Smash.Range and (off.Magnitude < 3 or fwd:Dot(off.Unit) > Config.Smash.Cone) then
+						Survivors.hurt(p, Config.Smash.Damage * hit, root.Position)
+					end
+				end
+				fire({ kind = "Smash", pos = impact, power = 1 })
+			end)
+		elseif dist <= Config.Slam.Trigger and dist >= Config.Slam.MinRange
+			and t - lastSlam >= (enraged and Config.Slam.EnragedEvery or Config.Slam.Every) then
+			local landing, apex = slamSpot(model, root, target, tall)
+			lastSlam = landing and t or t - 2 -- no clear leap: try again shortly
+			if landing then
+				local s = Config.Slam
+				face(root, landing)
+				act("Slam", Pose.Length.Slam)
+				fire({ kind = "SlamWarn", pos = landing, radius = s.Radius, at = now() + s.Crouch + s.Air })
+				task.wait(s.Crouch)
+				if hum.Health > 0 then
+					leap(root, landing + Vector3.new(0, standHeight, 0), apex, s.Air)
+					fire({ kind = "Slam", pos = landing, radius = s.Radius, concuss = s.ConcussRadius, time = s.ConcussTime, power = 1 })
+					hurtAround(landing, s.Radius, s.Damage * hit)
+				end
+				lastPos, lastMoved = root.Position, os.clock()
+			end
+		else
+			local speed = (dist > Config.RunFrom or enraged) and Config.Speed.Run or Config.Speed.Walk
+			hum.WalkSpeed = speed * (enraged and Config.EnrageSpeed or 1)
+			model:SetAttribute("Running", speed == Config.Speed.Run)
+			move.go(target.Position, { model, workspace.Zombies, target.Parent, workspace:FindFirstChild("Gibs") }, t)
+			if t - lastMoved > 10 and opts.relocate then
+				-- wedged somewhere: come back in from a spawn
+				local cf, window = opts.relocate()
+				root.CFrame = cf
+				w, state = window, window and "Approach" or "Chase"
+				move.reset()
+				lastPos, lastMoved = root.Position, t
+			end
+		end
+		task.wait(TICK)
+	end
+end
+
+-- opts = { tier, players, at: CFrame?, window?, relocate, onDead(model) }. Returns the model.
+function Boss.spawn(opts)
+	local model = Rig.make("Boss")
+	model.Name = "Boss"
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	local root = model:FindFirstChild("HumanoidRootPart")
+	setup(model, opts.tier, opts.players)
+	model:PivotTo(opts.at(hum.HipHeight + root.Size.Y / 2))
+	play(model, "Move")
+	model.Parent = workspace.Zombies
+	root:SetNetworkOwner(nil)
+	local driver = Pose.driver(model)
+	local conn = RunService.PreSimulation:Connect(driver)
+
+	hum.Died:Once(function()
+		root.Anchored = true
+		play(model, "Death")
+		fire({ kind = "Dead", boss = model, pos = root.Position })
+		task.delay(2.2, function()
+			fire({ kind = "Fall", pos = root.Position + root.CFrame.LookVector * 4 - Vector3.new(0, hum.HipHeight, 0) })
+		end)
+		task.delay(Pose.Length.Death, opts.onDead, model)
+		task.delay(14, function()
+			conn:Disconnect()
+			model:Destroy()
+		end)
+	end)
+	model.Destroying:Once(function()
+		conn:Disconnect()
+	end)
+	task.spawn(run, model, opts.window, opts)
+	return model
+end
+
+return Boss

@@ -1,10 +1,12 @@
 -- Edit-time builder (never required at runtime): ReplicatedStorage.Models from the Claude Design kit.
 -- Regenerate ModelKit: node tools/design/kit_to_parts.mjs assets/design/OutbreakModels/outbreak-kit.js > src/server/Build/ModelKit.luau
+-- ModelKit2 (tier zombies + boss, own proportions): same tool on assets/design/OutbreakZombies2/zombies2-kit.js
 -- Run in Studio (Edit): require(game.ServerScriptService.Server.Build.BuildModels).build()
 -- Main calls ensure() at boot, which rebuilds only when the kit version changed.
 -- Weapons/Arms: primitive parts in gun space. Zombies: an R15 Motor6D rig with the kit's parts welded onto
 -- each (invisible) body part, fitted to that part's size, so limbs still animate and come off.
 local Kit = require(script.Parent.ModelKit)
+local Kit2 = require(script.Parent.ModelKit2)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -174,6 +176,85 @@ local function buildZombie(name: string, groups)
 	return rig
 end
 
+-- Custom-proportion rigs (Kit2): every body part sits where the design put it (no stretching onto a stock
+-- R15 body), joined by Motor6Ds at the seams. Joint frames are world-aligned, so animation angles mean
+-- the same as on the stock rigs. Each joint hangs Part1 from Part0 at Part1's top (Root: LowerTorso centre).
+local JOINTS = {
+	{ "Root", "HumanoidRootPart", "LowerTorso", 0 },
+	{ "Waist", "LowerTorso", "UpperTorso", -1 },
+	{ "Neck", "UpperTorso", "Head", -1 },
+}
+for _, side in { "Left", "Right" } do
+	table.insert(JOINTS, { side .. "Shoulder", "UpperTorso", side .. "UpperArm", 1 })
+	table.insert(JOINTS, { side .. "Elbow", side .. "UpperArm", side .. "LowerArm", 1 })
+	table.insert(JOINTS, { side .. "Wrist", side .. "LowerArm", side .. "Hand", 1 })
+	table.insert(JOINTS, { side .. "Hip", "LowerTorso", side .. "UpperLeg", 1 })
+	table.insert(JOINTS, { side .. "Knee", side .. "UpperLeg", side .. "LowerLeg", 1 })
+	table.insert(JOINTS, { side .. "Ankle", side .. "LowerLeg", side .. "Foot", 1 })
+end
+
+local function bodyPart(name: string, size: Vector3, cf: CFrame, parent: Instance): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Transparency = 1
+	p.CanCollide, p.CanTouch = false, false
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+
+local function buildCustom(name: string, groups)
+	local model = Instance.new("Model")
+	model.Name = name
+	local parts = {}
+	for _, g in groups do
+		if g.at then
+			local a = g.at
+			local cf = CFrame.new(a[1], a[2], a[3], a[4], a[5], a[6], a[7])
+			local body = bodyPart(g.group, Vector3.new(g.bounds[1], g.bounds[2], g.bounds[3]), cf, model)
+			for _, e in g.parts do
+				local p = makePart(e, body, cf)
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0, weld.Part1 = body, p
+				weld.Parent = p
+			end
+			parts[g.group] = body
+		end
+	end
+	-- the collision box: torso-wide, 2 high, centred on the hips (feet are at y = 0 in the kit)
+	local lt = parts.LowerTorso
+	local rootSize = Vector3.new(math.clamp(lt.Size.X, 1.6, 3), 2, math.clamp(lt.Size.Z, 1, 2))
+	local root = bodyPart("HumanoidRootPart", rootSize, CFrame.new(lt.Position), model)
+	parts.HumanoidRootPart = root
+	for _, j in JOINTS do
+		local p0, p1 = parts[j[2]], parts[j[3]]
+		if p0 and p1 then
+			local at = j[4] == 0 and p1.Position or (p1.CFrame * CFrame.new(0, j[4] * p1.Size.Y / 2, 0)).Position
+			local frame = CFrame.new(at)
+			local motor = Instance.new("Motor6D")
+			motor.Name = j[1]
+			motor.Part0, motor.Part1 = p0, p1
+			motor.C0, motor.C1 = p0.CFrame:ToObjectSpace(frame), p1.CFrame:ToObjectSpace(frame)
+			motor.Parent = p1
+			for _, pair in { { p0, motor.C0 }, { p1, motor.C1 } } do
+				local att = Instance.new("Attachment")
+				att.Name = j[1] .. "RigAttachment"
+				att.CFrame = pair[2]
+				att.Parent = pair[1]
+			end
+		end
+	end
+	local hum = Instance.new("Humanoid")
+	hum.RigType = Enum.HumanoidRigType.R15
+	hum.HipHeight = root.Position.Y - rootSize.Y / 2
+	Instance.new("Animator").Parent = hum
+	hum.Parent = model
+	model.PrimaryPart = root
+	return model
+end
+
 local Build = {}
 
 function Build.build()
@@ -205,15 +286,18 @@ function Build.build()
 			buildProp(name, groups).Parent = weapons
 		end
 	end
-	models:SetAttribute("Kit", Kit.Version)
+	for name, groups in Kit2.Assets do
+		buildCustom(name, groups).Parent = zombies
+	end
+	models:SetAttribute("Kit", Kit.Version .. Kit2.Version)
 	models.Parent = ReplicatedStorage
 	return "built " .. #models:GetDescendants()
 end
 
 function Build.ensure()
 	local models = ReplicatedStorage:FindFirstChild("Models")
-	if not models or models:GetAttribute("Kit") ~= Kit.Version then
-		print("[Outbreak] building Models from kit", Kit.Version, Build.build())
+	if not models or models:GetAttribute("Kit") ~= Kit.Version .. Kit2.Version then
+		print("[Outbreak] building Models from kit", Kit.Version .. Kit2.Version, Build.build())
 	end
 end
 

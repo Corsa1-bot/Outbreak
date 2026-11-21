@@ -8,6 +8,10 @@ local Rig = require(ZombieFolder.Rig)
 local Anim = require(ZombieFolder.Anim)
 local Brain = require(ZombieFolder.Brain)
 local Gore = require(ZombieFolder.Gore)
+local BossBrain = require(ZombieFolder.Boss)
+local BossConfig = require(ReplicatedStorage.Shared.Config.Boss)
+local Survivors = require(script.Parent.Survivors)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Windows = require(script.Parent.Windows)
 local Physics = require(script.Parent.Physics)
 local Unlocks = require(script.Parent.Unlocks)
@@ -29,8 +33,10 @@ local function pickType(round: number): string
 	local total, pool = 0, {}
 	for kind, t in Config.Types do
 		if round >= t.FromRound then
-			total += t.Weight
-			table.insert(pool, { kind, t.Weight })
+			-- a new type eases in over its first three rounds
+			local weight = t.Weight * math.min(1, (round - t.FromRound + 1) / 3)
+			total += weight
+			table.insert(pool, { kind, weight })
 		end
 	end
 	local roll = rng:NextNumber(0, total)
@@ -43,10 +49,31 @@ local function pickType(round: number): string
 	return "Walker"
 end
 
+-- Bloater: swells for a beat, then bursts; everyone close takes damage (less toward the edge).
+local function burst(zombie: Model, b)
+	local root = zombie:FindFirstChild("UpperTorso") or zombie:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local pos = root.Position
+	Remotes.get("ZombieFX"):FireAllClients({ kind = "Burst", pos = pos, radius = b.Radius, zombie = zombie })
+	for _, p in Survivors.list() do
+		local _, r = Survivors.standing(p)
+		local d = r and (r.Position - pos).Magnitude
+		if d and d < b.Radius then
+			Survivors.hurt(p, b.Damage * math.max(0.3, 1 - d / b.Radius), pos)
+		end
+	end
+end
+
 local function onDeath(zombie: Model)
 	alive -= 1
 	setLeft(math.max(0, left - 1))
 	Drops.onKill(zombie)
+	local t = Config.Types[zombie.Name]
+	if t and t.Burst then
+		task.delay(t.Burst.Delay, burst, zombie, t.Burst)
+	end
 	task.delay(Config.CorpseTime, function()
 		zombie:Destroy()
 	end)
@@ -87,6 +114,9 @@ local function spawnOne(round: number, kind: string?)
 	local speed = t.Speed or Rounds.speed(round)
 	hum.WalkSpeed = Config.Speeds[speed]
 
+	if t.Helmet then
+		zombie:SetAttribute("Helmet", true)
+	end
 	zombie:PivotTo(standAt(point, w, hum.HipHeight + root.Size.Y / 2))
 	Physics.set(zombie, "Zombies")
 	zombie.Parent = folder
@@ -112,10 +142,53 @@ local function spawnOne(round: number, kind: string?)
 	return zombie
 end
 
+-- Boss tier for a round (1 at round 5, 2 at 10...), nil on normal rounds.
+function Zombies.bossTier(round: number): number?
+	return round % BossConfig.Every == 0 and round // BossConfig.Every or nil
+end
+
+-- The boss comes in from the road if that's open, else outside a window.
+local function spawnBoss(tier: number, players: number)
+	local point, w = pickSpawn()
+	for _ = 1, 12 do
+		if not w then
+			break
+		end
+		point, w = pickSpawn()
+	end
+	BossBrain.spawn({
+		tier = tier,
+		players = players,
+		window = w,
+		at = function(height)
+			return standAt(point, w, height)
+		end,
+		relocate = function()
+			local p, win = pickSpawn()
+			return standAt(p, win, 0) + Vector3.new(0, 6, 0), win
+		end,
+		onDead = function(model)
+			alive -= 1
+			setLeft(math.max(0, left - 1))
+			local root = model:FindFirstChild("HumanoidRootPart")
+			Drops.reward(root and root.Position or workspace.Map.Level1.PlayerSpawn.Position)
+		end,
+	})
+end
+
 -- Spawns this round's horde; returns once it's all dead or nobody is left alive.
 function Zombies.runRound(round: number, players: number, anyAlive: () -> boolean)
 	local toSpawn = Rounds.count(round, players)
-	setLeft(toSpawn)
+	local tier = Zombies.bossTier(round)
+	if tier then
+		toSpawn = math.floor(toSpawn * BossConfig.HordeMult)
+		alive += 1
+		setLeft(toSpawn + 1)
+		spawnBoss(tier, players)
+		task.wait(BossConfig.Roar + 1) -- let the entrance land before the horde
+	else
+		setLeft(toSpawn)
+	end
 	skipping = false
 	while (toSpawn > 0 or alive > 0) and anyAlive() do
 		if skipping then
@@ -149,7 +222,14 @@ local function devSpawn()
 	local spec = workspace:GetAttribute("DevSpawn")
 	workspace:SetAttribute("DevSpawn", nil)
 	local kind, crawler = string.match(spec or "", "^(%a+):?(%a*)$")
-	if not kind or not Config.Types[kind] or workspace:GetAttribute("GameState") ~= "Playing" then
+	if workspace:GetAttribute("GameState") ~= "Playing" then
+		return
+	elseif kind == "Boss" then
+		alive += 1
+		setLeft(left + 1)
+		spawnBoss(tonumber(crawler) or 1, #Survivors.list())
+		return
+	elseif not kind or not Config.Types[kind] then
 		return
 	end
 	alive += 1

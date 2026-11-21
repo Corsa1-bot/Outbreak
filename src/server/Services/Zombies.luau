@@ -12,6 +12,7 @@ local BossBrain = require(ZombieFolder.Boss)
 local BossConfig = require(ReplicatedStorage.Shared.Config.Boss)
 local Survivors = require(script.Parent.Survivors)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local ZombieUtil = require(ReplicatedStorage.Shared.Modules.Zombies)
 local Windows = require(script.Parent.Windows)
 local Physics = require(script.Parent.Physics)
 local Unlocks = require(script.Parent.Unlocks)
@@ -60,7 +61,7 @@ local function burst(zombie: Model, b)
 	for _, p in Survivors.list() do
 		local _, r = Survivors.standing(p)
 		local d = r and (r.Position - pos).Magnitude
-		if d and d < b.Radius then
+		if d and d < b.Radius and not ZombieUtil.blocked(pos, r.Position) then
 			Survivors.hurt(p, b.Damage * math.max(0.3, 1 - d / b.Radius), pos)
 		end
 	end

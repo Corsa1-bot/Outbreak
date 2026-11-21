@@ -5,8 +5,10 @@ Boss.Every = 5
 Boss.Name = "BEHEMOTH"
 Boss.Titles = { "THE BEHEMOTH", "BEHEMOTH, REBORN", "BEHEMOTH, UNCHAINED" } -- tier 4+ keeps the last one
 
--- Health = Base x Grow^(tier-1) x (1 + PerPlayer x (players-1)). Round 5 solo ~ 45 s of steady pistol fire.
-Boss.Health = { Base = 4200, Grow = 1.9, PerPlayer = 0.7 }
+-- Health = Base x Grow^(tier-1) x (1 + PerPlayer x (players-1)).
+-- Pistol per shot: weak spot 180, head 60, body ~38. Round 5 solo = ~75 body shots or ~16 weak-spot hits
+-- (a round's 88 rounds + knife 150/slash), 4 players = 3.25x with 4 guns. Round 10 = x1.8, 15 = x3.2.
+Boss.Health = { Base = 2800, Grow = 1.8, PerPlayer = 0.75 }
 Boss.CardTime = 4 -- BOSS ROUND title card before he comes in
 Boss.HordeMult = 0.45 -- normal zombies that come with him (x the round's count)
 

@@ -26,3 +26,33 @@
 | Map | Image id | Where |
 |---|---|---|
 | LAST STOP (forecourt at night, `assets/ui/maps/LastStop.png`, 1080x600) | 97978590464766 | Config/Play.luau |
+| BossRoar (Creature Mix Giant Crab Monster Roar Growl 1, PSE) | 9113980319 | Config/Sounds.luau |
+| BossSlam (Rock Impact 22, PSE) | 9118613863 | Config/Sounds.luau |
+| BossBoom / BossSting (Boom Impact Deep Distant Thumping Hits, PSE; sting = pitch 0.7, weak pick) | 9125404320 | Config/Sounds.luau |
+| BossSmash (Axe Impact Big Hits Against Concrete 3, PSE) | 9113225476 | Config/Sounds.luau |
+| BossStep (Massive Footstep Impact 22, PSE) | 9116478399 | Config/Sounds.luau |
+| BossGrowl (Creature Growls Lion Deep Guttural Rumbling, PSE) | 9125467848 | Config/Sounds.luau |
+| BossDeath (Creature Dying Pterodactyl Breathing 1, PSE; guess) | 9113970887 | Config/Sounds.luau |
+| Debris (Rock Drops Smashes Impacts, PSE) | 9125869804 | Config/Sounds.luau |
+| EarRing (Graphic Tones Bursts High Pitch Ringing 1, PSE) | 9114654520 | Config/Sounds.luau |
+| BossCleared (Sting Striking Metal Spoke, Deep Booming, PSE; no real fanfare found) | 9126008046 | Config/Sounds.luau |
+| BossMusic (Menacing, APM "Tension to Action 2") | 1839689890 | Config/Sounds.luau |
+| BloaterPop (Slug Impacts 6, PSE) | 9119229504 | Config/Sounds.luau |
+| GasHiss (Aerosol Spray Can 4, PSE) | 9113045715 | Config/Sounds.luau |
+| Ricochet (Stun Gun Ricochets 4, PSE) | 9119651984 | Config/Sounds.luau |
+| BodyThud (= FleshHit, pitch 0.55) | 9113511790 | Config/Sounds.luau |
+| BossRoar (Creature Mix Giant Crab Monster Roar Growl 1, PSE) | 9113980319 | Config/Sounds.luau |
+| BossSlam (Rock Impact 22, PSE) | 9118613863 | Config/Sounds.luau |
+| BossBoom / BossSting (Boom Impact Deep Distant Thumping Hits, PSE; sting = pitch 0.7, weak pick) | 9125404320 | Config/Sounds.luau |
+| BossSmash (Axe Impact Big Hits Against Concrete 3, PSE) | 9113225476 | Config/Sounds.luau |
+| BossStep (Massive Footstep Impact 22, PSE) | 9116478399 | Config/Sounds.luau |
+| BossGrowl (Creature Growls Lion Deep Guttural Rumbling, PSE) | 9125467848 | Config/Sounds.luau |
+| BossDeath (Creature Dying Pterodactyl Breathing 1, PSE; guess) | 9113970887 | Config/Sounds.luau |
+| Debris (Rock Drops Smashes Impacts, PSE) | 9125869804 | Config/Sounds.luau |
+| EarRing (Graphic Tones Bursts High Pitch Ringing 1, PSE) | 9114654520 | Config/Sounds.luau |
+| BossCleared (Sting Striking Metal Spoke, Deep Booming, PSE; no real fanfare in the licensed library) | 9126008046 | Config/Sounds.luau |
+| BossMusic (Menacing, APM "Tension to Action 2") | 1839689890 | Config/Sounds.luau |
+| BloaterPop (Slug Impacts 6, PSE) | 9119229504 | Config/Sounds.luau |
+| GasHiss (Aerosol Spray Can 4, PSE) | 9113045715 | Config/Sounds.luau |
+| Ricochet (Stun Gun Ricochets 4, PSE) | 9119651984 | Config/Sounds.luau |
+| BodyThud (= FleshHit, pitch 0.55) | 9113511790 | Config/Sounds.luau |

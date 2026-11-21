@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config.Boss)
 local Pose = require(ReplicatedStorage.Shared.Modules.BossPose)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local ZombieUtil = require(ReplicatedStorage.Shared.Modules.Zombies)
 local Rig = require(script.Parent.Rig)
 local Brain = require(script.Parent.Brain)
 local Services = script.Parent.Parent.Services
@@ -54,7 +55,7 @@ local function hurtAround(pos: Vector3, radius: number, damage: number)
 		local _, root = Survivors.standing(p)
 		if root then
 			local d = (root.Position - pos).Magnitude
-			if d < radius then
+			if d < radius and not ZombieUtil.blocked(pos, root.Position) then
 				Survivors.hurt(p, damage * math.max(0.3, 1 - d / radius), pos)
 			end
 		end

@@ -25,7 +25,7 @@ end
 
 local function pickMap(kind)
 	picking = kind
-	Maps.setSubtitle(if kind == "Solo" then "SOLO" else ("%d PLAYERS"):format(#party.members))
+	Maps.setSubtitle(if kind == "Solo" then "SOLO" elseif #party.members == 1 then "1 PLAYER" else ("%d PLAYERS"):format(#party.members))
 	Menu.show(Maps.page)
 end
 

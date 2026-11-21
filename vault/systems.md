@@ -47,3 +47,11 @@
 - SetNetworkOwner can throw on a dying humanoid; schedule cleanup before ragdoll work and pcall ownership calls.
 - Rojo dropped ReplicatedStorage.Shared when Config.luau became Config/init.luau; mirrored it with tools/studio/mirror_shared.py. Avoid file→folder renames while serve runs.
 - 2026-11-20 — Lesson: scripted find/replace edits must anchor on a unique string; a duplicate `nearest(root.Position)` line put the stuck check inside swing() and silently broke zombie damage (#37 → fixed #43).
+
+## Lobby -> party -> game server (2026-11-21, play-flow research)
+- One place: public servers = lobby, reserved = game. Reserve with `TeleportOptions.ReservedServerId = HttpService:GenerateGUID(false)` (ReserveServer/ReservedServerAccessCode are deprecated; same GUID routes to the same server). Set only ONE of ReservedServerId / ServerInstanceId / ForcePublicServer / VipServerId or TeleportAsync errors.
+- Game server check: `game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0`. TeleportData via `player:GetJoinData().TeleportData`: not secure, never put currency in it.
+- Retries (Roblox SafeTeleport sample): pcall TeleportAsync a few times; `TeleportInitFailed(player, result, msg, placeId, options)`: Flooded wait 15 s, Failure wait 1 s, others give up. Back to lobby = TeleportAsync(placeId, players) with no options; save data first.
+- MemoryStore: 1000 + 120 x CCU req/min, TTL max 45 days, 32 KB value. Party codes live in HashMap `PartyCodes` code -> {placeId, jobId}; joining hops to that JobId (`ServerInstanceId`).
+- Friends: `GetFriendsOnlineAsync` (old `GetFriendsOnline` deprecated) on the client; same place + other JobId = JOIN, else `SocialService:PromptGameInvite` with `ExperienceInviteOptions.InviteUser` after `CanSendGameInviteAsync`. Reserved game servers can't be followed into.
+- Studio can't teleport: Launch falls back to `Match.join` in the same server.

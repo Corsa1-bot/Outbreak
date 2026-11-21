@@ -71,8 +71,10 @@ local function onJoin(player)
 	end
 end
 
--- Game over (Match goes back to "Lobby"): everyone returns to a public lobby; keep trying if it fails.
+-- Game over (Match goes back to "Lobby"): the results screen's RETURN button sends you home
+-- (Launch.toLobby); whoever is still here after a while goes anyway. Keep trying if it fails.
 local function sendHome()
+	task.wait(Play.ReturnFallback)
 	while #Players:GetPlayers() > 0 and workspace:GetAttribute("GameState") == "Lobby" do
 		Launch.toLobby(Players:GetPlayers())
 		task.wait(15)

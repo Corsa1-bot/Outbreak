@@ -32,7 +32,8 @@ local function play(model: Model, anim: string)
 	model:SetAttribute("AnimAt", now())
 end
 
-local function worldParams(model: Model): RaycastParams
+-- solid = only parts that block movement; false also counts trim/soffits he'd visibly clip through
+local function worldParams(model: Model, solid: boolean?): RaycastParams
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local ignore = { model, workspace.Zombies }
@@ -43,7 +44,7 @@ local function worldParams(model: Model): RaycastParams
 		table.insert(ignore, p.Character)
 	end
 	params.FilterDescendantsInstances = ignore
-	params.RespectCanCollide = true
+	params.RespectCanCollide = solid ~= false
 	return params
 end
 
@@ -111,7 +112,7 @@ local function slamSpot(model: Model, root: BasePart, target: BasePart, height: 
 	end
 	-- arc height: as high as the ceiling allows
 	local mid = (root.Position + landing) / 2
-	local up = workspace:Raycast(Vector3.new(mid.X, landing.Y + 1, mid.Z), Vector3.new(0, 40, 0), params)
+	local up = workspace:Raycast(Vector3.new(mid.X, landing.Y + 1, mid.Z), Vector3.new(0, 40, 0), worldParams(model, false))
 	local room = up and up.Distance + 1 - height or 8
 	return landing, math.clamp(room, 1.2, 8)
 end
@@ -192,7 +193,7 @@ local function run(model: Model, w, opts)
 		if t - lastDuck > 0.3 then
 			-- duck under low ceilings (the pose bends knees and back)
 			lastDuck = t
-			local up = workspace:Raycast(root.Position, Vector3.new(0, 14, 0), worldParams(model))
+			local up = workspace:Raycast(root.Position, Vector3.new(0, 14, 0), worldParams(model, false))
 			local clear = up and up.Position.Y - (root.Position.Y - standHeight) or 99
 			model:SetAttribute("Duck", math.floor(math.clamp((tall + 0.4 - clear) / 2.5, 0, 1) * 10) / 10)
 		end

@@ -31,6 +31,7 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - [x] Swap placeholders for ReplicatedStorage.Models when A lands them (code ready: `Combat/Models` picks `Models.Weapons.<Name>` / `Models.Arms` by name automatically; verify once A imports)
 
 ## Shared file claims
+- 2026-11-21 session settings-death: `src/shared/Remotes.luau` (adds Settings/SaveSettings/Quit/RedeemCode/CodeResult/ReturnToLobby), Menu.luau SETTINGS + QUIT hookups + GameOver handoff only (play-flow owns Menu), `src/server/Services/{PlayerData,Survivors,Match}.luau` small stat hooks, `src/server/Zombie/Damage.luau` kill/headshot counters. New files: `src/client/Settings/**`, `src/client/UI/DeathScreen.luau`, `src/server/Services/{Settings,Codes,RunStats}.luau`, `src/shared/Config/{Settings,Codes,Social}.luau`.
 - `src/server/Build/BuildProps.luau` LIGHT table: Lane B tunes light brightness there (the builder is B's, moved into Build/ by A).
 - `src/shared/Config/Sounds.luau`: Lane B (round 2), weapon SFX ids.
 - `src/shared/Config/init.luau` (moved from Config.luau): Lane A, done.

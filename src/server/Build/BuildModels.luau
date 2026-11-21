@@ -7,7 +7,7 @@
 -- each (invisible) body part, fitted to that part's size, so limbs still animate and come off.
 local Kit = require(script.Parent.ModelKit)
 local Kit2 = require(script.Parent.ModelKit2)
-local REV = "b2" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b3" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -211,6 +211,24 @@ local function bodyPart(name: string, size: Vector3, cf: CFrame, parent: Instanc
 	return p
 end
 
+-- Kit2 polish (build-reviewer): only the boils on the belly and the seam ooze glow (rims, drips and the
+-- rest go matte bile green), the riot visor is dark tinted plastic (Glass renders pale), tiny bits cast no shadow.
+local MATTE_BILE = Color3.fromHex("5f7f2c")
+local function finish(p: BasePart, e)
+	if e.slot == "Bile" and not (p.Name:match("^Boil[DB][oe]") and not p.Name:match("Rim$")) and not p.Name:match("Ooze$") then
+		p.Material = Enum.Material.SmoothPlastic
+		p.Color = MATTE_BILE
+	elseif e.slot == "Visor" then
+		p.Material = Enum.Material.SmoothPlastic
+		p.Color = Color3.fromHex("1b2a33")
+		p.Transparency = 0.3
+		p.Reflectance = 0.12
+	end
+	if math.max(p.Size.X, p.Size.Y, p.Size.Z) < 0.4 then
+		p.CastShadow = false
+	end
+end
+
 -- per-model body part scale on top of the design (grown from the part's bottom, so the neck stays put)
 local GROW = { Boss = { Head = 1.3 } }
 
@@ -227,6 +245,7 @@ local function buildCustom(name: string, groups)
 			local body = bodyPart(g.group, size * k, cf, model)
 			for _, e in g.parts do
 				local p = makePart(e, body, cf, k ~= 1 and Vector3.one * k or nil)
+				finish(p, e)
 				local weld = Instance.new("WeldConstraint")
 				weld.Part0, weld.Part1 = body, p
 				weld.Parent = p

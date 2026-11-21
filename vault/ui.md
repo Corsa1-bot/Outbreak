@@ -94,3 +94,4 @@
 - 2026-11-21 user: settings background is fully opaque (no menu/HUD showing through).
 - 2026-11-21 user: menu gets a small ENTER CODE + JOIN GROUP box under the buttons (bottom-left, Panel 65%, 470x116; logic shared with the death screen in UI/Redeem). Zombie counts are red (`Theme.Alert` 236,54,46 + ink stroke): round-start "N ZOMBIES" 34 bold (was 22 dim), HUD "N ZOMBIES LEFT" 24.
 - 2026-11-21 user round: drops show their name above in the rarity colour (Oswald Bold 26, ink stroke, 70 studs); HUD top-right hint [P] OPEN SETTINGS (key box Ink 65% + outline, 16px label).
+- 2026-11-21 boss-round: boss UI = top bar (BOSS · ROUND N kicker, big name w/ ink stroke, 10-segment red gradient bar, khaki lagging trail, khaki enrage notch at 40%, ENRAGED chip, white hit flash + jolt) + compact 5-segment overhead billboard; BOSS ROUND card = dark full-width band fading at the edges, red rules racing out, 156 px title with a red offset copy, red pulse over the screen.

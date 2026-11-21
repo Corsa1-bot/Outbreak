@@ -102,3 +102,8 @@
 - Local player attrs (client): `InSettings` (panel open: no firing, mouse free), `CamOverride` (death screen owns the camera; FirstPerson + HUD + Downed panel step aside), `InResults` (results screen up).
 - Run stats (server writes, player attrs, reset on join): `RunKills`, `RunHeadshots`, `RunPoints` (points gained), set at game over before GameState turns "GameOver": `RunRounds` (Round - 1), `RunMoney`.
 - Redeemed codes live in PlayerData `Codes` = {CODE = true}; codes in `Config/Codes.luau`. Group id in `Config/Social.luau` (0 = JOIN GROUP shows COMING SOON).
+
+## Boss + tiers (2026-11-21, boss-round session)
+- Remotes: `Boss` S→All {kind = Intro {boss, tier} / Enrage {boss} / SlamWarn {pos, radius, at = server time of landing} / Slam {pos, radius, concuss, time} / Smash {pos, power} / Dead {boss, pos} / Fall {pos}}; `ZombieFX` S→All {kind = Spark {pos, normal} / Burst {pos, radius, zombie}}. `RoundEvent` Start adds `boss = {tier, title}`, Survived adds `boss = true`.
+- Boss model attrs: `Boss` (tier), `Title`, `MaxHealth`, `Anim` + `AnimAt` (server time; clips in Modules/BossPose), `Running`, `Rage`, `Duck` (0..1), `Invulnerable` (intro). Pose = client Motor6D Transforms, server mirrors it so hit boxes match. Weak spot = parts named `WeakSpot*` (CanQuery on).
+- Zombie attrs: `Helmet` (Armoured, until knocked off), `Swipe` (counter, crawler lunge), `Crawler`. Local player attr `SlowMult` (concussion) multiplies WalkSpeed in Combat/Movement.

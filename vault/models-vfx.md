@@ -11,6 +11,9 @@
 - Quality bar: AI reference image first, then the model must match it. "simple shapes" / "super low quality" = rejected. ONE consistent style.
 - A 2nd Claude account can run a Claude Design project in parallel.
 
+- Custom-proportion zombies (2026-11-21): kit_to_parts emits each body group's A-pose `at`; `BuildModels.buildCustom` builds parts where the design put them + world-aligned Motor6Ds at the seams (no stretch onto a stock R15). `GROW` scales a group (boss head x1.3), `REV` forces a rebuild. Pull a kit via the project's `OmeletteService/GetFile` (POST JSON {projectId, path} -> base64 `content`); fetch to localhost is CSP-blocked; text goes into the prompt with `document.execCommand('insertText')`.
+- Kit2 reviewer lessons: Neon on every boil/drip reads AI -> glow only the focal ones; Glass visor renders pale -> dark SmoothPlastic + Reflectance; no shadows on parts < 0.4.
+
 ## VFX
 - Bar: LAYERS (body, detail, glow, wake of sparks/smoke/dust, light on surroundings), photographic flipbooks with size/rotation/colour variance, continuous emission, locked to moving parts, partial LightEmission for daylight. Check a zoomed crop before showing. Flat single sprites = "basic / AI looking".
 - `FX` module: `FX.sound(name, at?, vol?)` (≤3 starts / 0.1 s), `FX.burst(name, at, tint?, k?)`, `FX.steady(name, parent)`, `FX.loop(name)`. Emitter presets built edit-time by `_FXBuild` into ReplicatedStorage.FXAssets.
@@ -19,6 +22,8 @@
 - Volume spawn needs emitter on a Part. Fast movers: VelocityInheritance 0.5-0.9. Kill with Rate 0 when a culler toggles Enabled.
 - Perf: EmitterCuller (distance-cull emitters + lights), throttle per-hit pops (e.g. ≤1 per 0.25 s), QualityTier per platform.
 - Library: VFX Studio plugin rbxm (path in resources.md) → `tools/fx/rbxm_dump.py`.
+
+- Boss slam recipe: 22 outward dust bursts in a ring + slow skirt + grit, ForceField shock ring tween (x2), floor-coloured chunks (client physics, Gibs group), jagged crack segments fading at 5-6 s, short PointLight flash, distance-scaled camera kick. Telegraph = dark pool + 40 Neon edge segments + growing ForceField fill (a solid Neon disc looked flat). Client floor raycasts must exclude player characters.
 
 ## Animation
 - R15 clips built in code (`_AnimBuild`: key poses → 30 fps Linear KeyframeSequences, KSP fallback until uploaded). Motor6D C0 rotations identity.

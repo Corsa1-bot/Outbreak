@@ -81,7 +81,8 @@ end
 local function swing(zombie: Model, root: BasePart, anim, damage: number, reach: number)
 	anim:attack()
 	task.delay(HIT_DELAY, function()
-		if zombie:FindFirstChildOfClass("Humanoid").Health <= 0 then
+		local hum = zombie:FindFirstChildOfClass("Humanoid")
+		if not zombie.Parent or not hum or hum.Health <= 0 then
 			return
 		end
 		local player, target, dist = nearest(root.Position)

@@ -189,10 +189,12 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 	else
 		setLeft(toSpawn)
 	end
-	skipping = false
 	while (toSpawn > 0 or alive > 0) and anyAlive() do
 		if skipping then
 			toSpawn = 0
+			if alive > 0 then
+				Zombies.clear()
+			end
 		end
 		if toSpawn > 0 and alive < Rounds.MaxAlive then
 			toSpawn -= 1
@@ -203,6 +205,7 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 			task.wait(0.25)
 		end
 	end
+	skipping = false -- a dev skip asked for during the round-start card ends this round too
 end
 
 function Zombies.clear()

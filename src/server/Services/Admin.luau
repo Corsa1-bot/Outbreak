@@ -1,5 +1,5 @@
 -- Admin test commands, live servers included. The client sends ("Admin", command, arg) from chat
--- (/round 12, /spawn Boss, /god, /points 5000, /ammo) or the ADMIN panel; everything is checked here.
+-- (/round 12, /spawn Boss, /god, /points 5000, /ammo, /give SMG, /level 2) or the ADMIN panel; everything is checked here.
 -- Admins get the player attribute Admin = true (the client shows the panel and chat commands for it).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +10,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Match = require(script.Parent.Match)
 local Zombies = require(script.Parent.Zombies)
 local Combat = require(script.Parent.Combat)
+local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 
 local Admin = {}
 
@@ -67,6 +68,32 @@ function COMMANDS.ammo(player)
 	Combat.fillAmmo(player)
 	player:SetAttribute("Reserve", math.max(player:GetAttribute("Reserve") or 0, 999))
 	reply(player, "Ammo refilled")
+end
+
+function COMMANDS.give(player, arg)
+	local name = tostring(arg or "")
+	local cfg = Weapons[name]
+	if type(cfg) ~= "table" or not cfg.Mag or not player:GetAttribute("Slot1") then
+		return reply(player, "Usage: /give Pistol|SMG|Shotgun|MG (in a match)", true)
+	end
+	local slot = Combat.owns(player, name)
+	if slot then
+		Combat.fill(player, name)
+	else
+		local empty = (player:GetAttribute("Slot2") or "") == "" and 2 or (Combat.owns(player, player:GetAttribute("Weapon")) or 1)
+		Combat.give(player, name, empty)
+	end
+	reply(player, "Gave " .. cfg.Name)
+end
+
+function COMMANDS.level(player, arg)
+	local name = player:GetAttribute("Weapon")
+	local n = math.floor(tonumber(arg) or 0)
+	if not Weapons.Levels[n] or not Combat.owns(player, name) then
+		return reply(player, "Usage: /level 1-" .. #Weapons.Levels .. " (gun in hand)", true)
+	end
+	player:SetAttribute("Level_" .. name, n)
+	reply(player, name .. " level " .. n)
 end
 
 function COMMANDS.points(player, arg)

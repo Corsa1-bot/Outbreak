@@ -1,4 +1,4 @@
--- Match flow: PLAY spawns you in the room, rounds run until everyone is down, then back to the menu.
+-- Match flow: Match.join spawns you in the map, rounds run until everyone is down, then back to the menu.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -118,12 +118,13 @@ local function runGame()
 	gameOver()
 end
 
-local function onPlay(player)
+-- Called by Launch (Studio PLAY, or a game server once the squad is in). True if the player joined.
+function Match.join(player): boolean
 	if not player:GetAttribute("Loaded") or Survivors.isPlaying(player) then
-		return
+		return false
 	end
 	if workspace:GetAttribute("GameState") == "GameOver" then
-		return
+		return false
 	end
 	Survivors.add(player)
 	Upgrades.reset(player)
@@ -133,6 +134,7 @@ local function onPlay(player)
 	if not running then
 		task.spawn(runGame)
 	end
+	return true
 end
 
 function Match.start()
@@ -140,7 +142,6 @@ function Match.start()
 	setState("Lobby")
 	workspace:SetAttribute("Round", 0)
 	workspace:SetAttribute("ZombiesLeft", 0)
-	Remotes.get("Play").OnServerEvent:Connect(onPlay)
 end
 
 return Match

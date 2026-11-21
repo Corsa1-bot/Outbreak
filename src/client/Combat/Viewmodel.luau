@@ -365,8 +365,8 @@ local function update(dt)
 		setMagHidden(gun, magHidden)
 	end
 	setFlash(gun, now - shotAt < 0.045)
-	if gun.sightDot then
-		gun.sightDot.Transparency = 0.55 * (1 - a)
+	if gun.sightTip then
+		gun.sightTip.GroupTransparency = 0.5 * (1 - a)
 	end
 end
 

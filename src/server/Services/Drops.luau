@@ -28,10 +28,6 @@ local function now()
 	return workspace:GetServerTimeNow()
 end
 
-function Drops.active(id: string): boolean
-	return (workspace:GetAttribute("PowerUp" .. id) or 0) > now()
-end
-
 local function weighted(entries, weightOf)
 	local total = 0
 	for _, e in entries do

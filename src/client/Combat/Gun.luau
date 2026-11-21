@@ -146,7 +146,7 @@ local function finishReload(mine)
 	player:SetAttribute("Reserve", r - take)
 end
 
--- Shotgun: one shell per ShellTime until full / out / interrupted; pump at the end if it was empty.
+-- Shotgun: one shell per ShellTime until full / out / interrupted (server-counted); pump at the end if it was empty.
 local function shellReload(mine, empty)
 	local speed = mult("ReloadMult")
 	Viewmodel.shellStart(cfg.ReloadStart * speed)
@@ -156,14 +156,12 @@ local function shellReload(mine, empty)
 		if m >= Gun.magSize(name) or r <= 0 then
 			break
 		end
+		-- the server adds each shell (Mag/Reserve replicate); predicting them here as well drifts
 		Viewmodel.shellIn(cfg.ShellTime * speed)
-		task.wait(cfg.ShellTime * speed)
+		task.wait(cfg.ShellTime * speed + 0.05)
 		if mine ~= token then
 			return
 		end
-		m, r = ammo()
-		player:SetAttribute("Mag", m + 1)
-		player:SetAttribute("Reserve", r - 1)
 	end
 	if mine ~= token then
 		return

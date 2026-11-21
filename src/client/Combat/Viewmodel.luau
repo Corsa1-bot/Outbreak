@@ -21,15 +21,15 @@ local ID = CFrame.identity
 local HIP = {
 	Pistol = CFrame.new(0.32, -0.36, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-2)),
 	Knife = CFrame.new(0.38, -0.42, -0.75) * CFrame.Angles(rad(-30), rad(12), rad(-15)),
-	SMG = CFrame.new(0.3, -0.34, -0.66) * CFrame.Angles(rad(1), rad(3), rad(-2)),
-	Shotgun = CFrame.new(0.3, -0.37, -0.62) * CFrame.Angles(rad(1), rad(3), rad(-2)),
-	MG = CFrame.new(0.32, -0.4, -0.6) * CFrame.Angles(rad(1), rad(2.5), rad(-2)),
+	SMG = CFrame.new(0.32, -0.42, -0.8) * CFrame.Angles(rad(2), rad(4), rad(-3)),
+	Shotgun = CFrame.new(0.3, -0.42, -0.75) * CFrame.Angles(rad(2), rad(4), rad(-3)),
+	MG = CFrame.new(0.3, -0.46, -0.7) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 }
 -- Per-gun feel: ADS eye distance to the rear sight, kick + flash scale, reload cue set.
 local FEEL = {
 	Pistol = { sight = 0.42, kick = 1, flash = 1 },
-	SMG = { sight = 0.3, kick = 0.42, flash = 1.1 },
-	Shotgun = { sight = 0.34, kick = 2.4, flash = 2 },
+	SMG = { sight = 0.45, kick = 0.42, flash = 1.1 },
+	Shotgun = { sight = 0.4, kick = 2.4, flash = 2 },
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5,
 		cues = { { 0.1, "MagOut" }, { 0.52, "MagIn" }, { 0.7, "Belt" }, { 0.88, "Slide" } } },
 }
@@ -151,9 +151,9 @@ end
 -- the elbow sitting `elbow` (grip space, unit-ish) back from the hand. A grip-space transform applied to the
 -- left arm like the pose offsets. `offset` nudges the palm off the marker (under the handguard, not in it).
 local LEFT = {
-	SMG = { elbow = Vector3.new(-0.32, -0.42, 0.85), offset = Vector3.zero },
-	Shotgun = { elbow = Vector3.new(-0.32, -0.42, 0.85), offset = Vector3.zero },
-	MG = { elbow = Vector3.new(-0.32, -0.42, 0.85), offset = Vector3.zero },
+	SMG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.zero },
+	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.zero },
+	MG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.zero },
 }
 -- the left hand + forearm in grip space, measured once from the rest pose
 local restHand, restElbow
@@ -230,17 +230,21 @@ for _, name in names do
 		local line = CFrame.lookAt(gun.sight.rear, gun.sight.front)
 		gun.line = line
 		gun.ads = CFrame.new(0, 0, -gun.feel.sight) * line:Inverse()
-		-- the stock (everything behind the rear sight) sits against your cheek when aimed: hidden then
+		-- long guns: the stock (everything behind the rear sight) runs into the near plane in first person
+		-- and smears over the corner, so it's never drawn here (wall chalk + HUD icon still show it).
+		-- A drum/peep rear sight fades while aimed so you look through it at the front post.
 		local grip = gun.model:FindFirstChild("Grip", true)
 		local origin = grip and grip.WorldCFrame or gun.handle.CFrame
-		gun.stock = {}
+		gun.peep = {}
 		for _, p in gun.model:GetDescendants() do
 			if p:IsA("BasePart") then
-				if origin:PointToObjectSpace(p.Position).Z > gun.sight.rear.Z + 0.04 then
-					table.insert(gun.stock, p)
+				if LEFT[name] and origin:PointToObjectSpace(p.Position).Z > gun.sight.rear.Z + 0.04 then
+					p.Transparency = 1
 				end
 				if p.Name:find("Aperture") then
 					p.Transparency = 1 -- the hole you look through
+				elseif p.Name:match("^RearSightDrum") or p.Name:match("^RearEar") or p.Name:match("^RearDrum") then
+					table.insert(gun.peep, p)
 				end
 			end
 		end
@@ -565,11 +569,11 @@ local function update(dt)
 	if gun.sightTip then
 		gun.sightTip.Transparency = 0.45 * (1 - a)
 	end
-	local cheek = a > 0.6
-	if gun.stock and cheek ~= gun.stockHidden then
-		gun.stockHidden = cheek
-		for _, p in gun.stock do
-			p.LocalTransparencyModifier = cheek and 1 or 0
+	local aimed = a > 0.6
+	if gun.peep and aimed ~= gun.peeping then
+		gun.peeping = aimed
+		for _, p in gun.peep do
+			p.LocalTransparencyModifier = aimed and 1 or 0
 		end
 	end
 end

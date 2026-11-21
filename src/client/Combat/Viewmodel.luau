@@ -148,23 +148,36 @@ local function addFlash(gun)
 end
 
 -- Long guns: swing the rigid left forearm so the palm lands on the gun's LeftGrip (handguard / pump),
--- forearm coming in from below-left. A grip-space transform applied to the left arm (like pose offsets).
-local function leftHold(model)
-	local mark = model:FindFirstChild("LeftGrip", true)
-	local grip = model:FindFirstChild("Grip", true)
+-- the elbow sitting `elbow` (grip space, unit-ish) back from the hand. A grip-space transform applied to the
+-- left arm like the pose offsets. `offset` nudges the palm off the marker (under the handguard, not in it).
+local LEFT = {
+	SMG = { elbow = Vector3.new(-0.32, -0.42, 0.85), offset = Vector3.zero },
+	Shotgun = { elbow = Vector3.new(-0.32, -0.42, 0.85), offset = Vector3.zero },
+	MG = { elbow = Vector3.new(-0.32, -0.42, 0.85), offset = Vector3.zero },
+}
+-- the left hand + forearm in grip space, measured once from the rest pose
+local restHand, restElbow
+do
 	local hand = arms.model:FindFirstChild("LeftGrip", true)
 	local forearm = arms.LeftArm and arms.LeftArm.Part1
-	if not (mark and grip and hand and forearm) then
+	if hand and forearm then
+		local g = arms.root.CFrame * arms.rootToGrip
+		restHand, restElbow = g:PointToObjectSpace(hand.WorldPosition), g:PointToObjectSpace(forearm.Position)
+	end
+end
+
+local function leftHold(gun, elbow, offset)
+	local mark = gun.model:FindFirstChild("LeftGrip", true)
+	local grip = gun.model:FindFirstChild("Grip", true)
+	if not (mark and grip and restHand) then
 		return nil
 	end
-	local g = arms.root.CFrame * arms.rootToGrip
-	local target = grip.WorldCFrame:PointToObjectSpace(mark.WorldPosition)
-	local h, e = g:PointToObjectSpace(hand.WorldPosition), g:PointToObjectSpace(forearm.Position)
-	local from = (h - e).Unit
-	local to = -Vector3.new(-0.32, -0.42, 0.85).Unit
+	local target = grip.WorldCFrame:PointToObjectSpace(mark.WorldPosition) + offset
+	local from = (restHand - restElbow).Unit
+	local to = -elbow.Unit
 	local axis = from:Cross(to)
 	local turn = axis.Magnitude > 1e-4 and CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(from:Dot(to), -1, 1))) or ID
-	return CFrame.new(target) * turn * CFrame.new(-h)
+	return CFrame.new(target) * turn * CFrame.new(-restHand)
 end
 
 -- Kit parts keep their palette slot as attr Slot; weapon levels recolour the Furniture.
@@ -188,7 +201,8 @@ for _, name in names do
 	local gun = Rig.weapon(Models.weapon(name), arms, HOLD[name])
 	gun.name = name
 	gun.feel = FEEL[name] or FEEL.Pistol
-	gun.left = Weapons[name].Mag and name ~= "Pistol" and leftHold(gun.model) or nil
+	local l = LEFT[name]
+	gun.left = l and leftHold(gun, l.elbow, l.offset) or nil
 	gun.camo = camoParts(gun.model)
 	for _, part in { "Bolt", "Pump" } do
 		if gun[part] then
@@ -242,6 +256,22 @@ for _, gun in weapons do
 		player:GetAttributeChangedSignal("Level_" .. gun.name):Connect(function()
 			paintLevel(gun)
 		end)
+	end
+end
+
+-- Studio tuning: player attrs DevHip (CFrame), DevElbow / DevLeft (Vector3) override the held gun live.
+local dev = {}
+if RunService:IsStudio() then
+	local function refresh()
+		local gun = current and weapons[current]
+		dev.hip = player:GetAttribute("DevHip")
+		local l = gun and LEFT[current]
+		if l then
+			gun.left = leftHold(gun, player:GetAttribute("DevElbow") or l.elbow, player:GetAttribute("DevLeft") or l.offset)
+		end
+	end
+	for _, a in { "DevHip", "DevElbow", "DevLeft" } do
+		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 end
 
@@ -484,7 +514,8 @@ local function update(dt)
 		grip = ID:Lerp(LOAD_TILT, load) * grip
 	end
 
-	local hold = gunNow.ads and HIP[current]:Lerp(gunNow.ads, a) or HIP[current]
+	local hip = dev.hip or HIP[current]
+	local hold = gunNow.ads and hip:Lerp(gunNow.ads, a) or hip
 	hold = hold * ID:Lerp(SPRINT[current] or LONG_SPRINT, sprint) * ID:Lerp(CROUCH, Movement.crouch * (1 - a))
 	arms.root.CFrame = cam * move * breathe * swayCF * hold * kick * ELBOW * grip * ELBOW:Inverse() * arms.rootToGrip:Inverse()
 	if arms.LeftArm then

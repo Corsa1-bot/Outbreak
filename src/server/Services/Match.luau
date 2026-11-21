@@ -95,7 +95,8 @@ local function runGame()
 	task.wait(Rounds.FirstDelay)
 	local round = 0
 	while Survivors.anyStanding() do
-		round += 1
+		round = (workspace:GetAttribute("DevRound") or round + 1)
+		workspace:SetAttribute("DevRound", nil)
 		workspace:SetAttribute("Round", round)
 		Windows.newRound()
 		Survivors.newRound()
@@ -147,6 +148,14 @@ end
 
 function Match.start()
 	Players.CharacterAutoLoads = false
+	-- Dev (Studio): Workspace attr DevRound = n ends this round and starts round n
+	if game:GetService("RunService"):IsStudio() then
+		workspace:GetAttributeChangedSignal("DevRound"):Connect(function()
+			if workspace:GetAttribute("DevRound") and running then
+				Zombies.skipRound()
+			end
+		end)
+	end
 	setState("Lobby")
 	workspace:SetAttribute("Round", 0)
 	workspace:SetAttribute("ZombiesLeft", 0)

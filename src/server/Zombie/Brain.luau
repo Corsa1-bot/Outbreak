@@ -121,7 +121,7 @@ local function mover(hum: Humanoid, root: BasePart)
 	return m
 end
 
--- stats = { damage, tearTime, relocate = function() -> spawnCFrame, window? }
+-- stats = { damage, tearTime, crawlSpeed?, crawlDamage?, relocate = function() -> spawnCFrame, window? }
 function Brain.run(zombie: Model, w, stats, anim)
 	local hum = zombie:FindFirstChildOfClass("Humanoid")
 	local root = zombie:FindFirstChild("HumanoidRootPart")
@@ -138,8 +138,11 @@ function Brain.run(zombie: Model, w, stats, anim)
 		if zombie:GetAttribute("Crawler") and not anim.crawling then
 			anim:crawl()
 			hum.HipHeight = 0
-			hum.WalkSpeed = Config.Speeds.Crawl
-			stats.damage = Config.CrawlerDamage
+			hum.WalkSpeed = stats.crawlSpeed or Config.Speeds.Crawl
+			stats.damage = stats.crawlDamage or Config.CrawlerDamage
+			-- the upright root box would still eat shots fired over the body; the lying parts are the hitbox now
+			root.CanQuery = false
+			move.reset()
 		end
 
 		zombie:SetAttribute("State", state)
@@ -149,7 +152,7 @@ function Brain.run(zombie: Model, w, stats, anim)
 		local still = now - lastMoved
 
 		local player, target, dist = nearest(root.Position)
-		local reach = Config.AttackRange * (zombie.Name == "Brute" and 1.3 or 1)
+		local reach = Config.AttackRange * (stats.reach or 1)
 		local ignore = { zombie, workspace.Zombies, target and target.Parent, workspace:FindFirstChild("Gibs"), workspace.Map.Level1.PlayerWalls }
 		local walking = state == "Approach" or (state == "Chase" and target and dist > reach * 0.8)
 

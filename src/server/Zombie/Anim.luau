@@ -36,6 +36,9 @@ function Anim.new(zombie: Model, running: boolean)
 end
 
 function Anim:_loco(speed: number)
+	if self.crawling then
+		return -- the client drives the crawl cycle (World/Crawlers)
+	end
 	local moving = speed > 0.5
 	if moving ~= self.moving then
 		self.moving = moving
@@ -63,6 +66,11 @@ end
 
 -- Overhead claw swipe with one arm. The hit should land ~0.3 s after calling.
 function Anim:attack()
+	if self.crawling then
+		-- crawlers lunge from the floor; the client plays it so it sits on top of the crawl cycle
+		self.hum.Parent:SetAttribute("Swipe", (self.hum.Parent:GetAttribute("Swipe") or 0) + 1)
+		return
+	end
 	local arm = math.random() < 0.5 and "Right" or "Left"
 	local side = arm == "Right" and -1 or 1
 	local waist = self.crawling and "Neck" or "Waist"
@@ -94,20 +102,31 @@ function Anim:climb(on: boolean)
 	end
 end
 
--- Body flat on the floor, arms keep the walk cycle so they paddle forward.
+-- Drop flat on the floor, face down, head up. Only the pose lives here (it replicates, so hits line up);
+-- the arm-over-arm pull, the leg drag and the lunge are played on top by the client (World/Crawlers).
 function Anim:crawl()
 	if self.crawling then
 		return
 	end
 	self.crawling = true
-	self.move:Stop(0.1)
-	self.move = self.tracks.Walk
-	self.moveSpeed = 3
-	self.moving = false
-	self:pose("Root", CFrame.new(0, -0.6, 0) * CFrame.Angles(rad(-80), 0, 0), 0.4, Enum.EasingStyle.Bounce)
-	self:pose("Neck", CFrame.Angles(rad(60), 0, 0), 0.4)
-	self.base.Root = self.base.Root * CFrame.new(0, -0.6, 0) * CFrame.Angles(rad(-80), 0, 0)
-	self.base.Neck = self.base.Neck and self.base.Neck * CFrame.Angles(rad(60), 0, 0)
+	for _, track in self.tracks do
+		track:Stop(0.15)
+	end
+	local zombie = self.hum.Parent
+	local root = zombie:FindFirstChild("HumanoidRootPart")
+	local chest = zombie:FindFirstChild("UpperTorso")
+	-- HipHeight 0 puts the root's centre half its height off the floor; lower the body so the chest rests on it
+	local drop = root.Size.Y / 2 - (chest and chest.Size.Z / 2 or 0.5) - 0.05
+	local prone = CFrame.new(0, -drop, 0) * CFrame.Angles(rad(-84), 0, 0)
+	self.base.Root = self.base.Root * prone
+	self:pose("Root", CFrame.identity, 0.45, Enum.EasingStyle.Bounce)
+	if self.base.Neck then
+		self.base.Neck = self.base.Neck * CFrame.Angles(rad(62), 0, 0)
+		self:pose("Neck", CFrame.identity, 0.4)
+	end
+	for _, j in { "Waist", "RightShoulder", "LeftShoulder", "RightHip", "LeftHip", "RightKnee", "LeftKnee" } do
+		self:pose(j, CFrame.identity, 0.3)
+	end
 end
 
 return Anim

@@ -10,11 +10,14 @@ Rounds.StartTime = 2.5
 
 local SOLO = { 6, 8, 13, 18, 24, 27, 28, 28, 29 }
 
+-- Zombie base health: +40 a round to round 9, then +10% a round (every round is a bit tougher,
+-- so damage upgrades matter). Pistol (30 x torso 1.25): round 1 = 3 body shots / 1 headshot,
+-- round 5 = 7 body shots / 2 headshots.
 function Rounds.health(r: number): number
 	if r < 10 then
-		return 150 + 100 * (r - 1)
+		return 100 + 40 * (r - 1)
 	end
-	return math.floor(950 * 1.1 ^ (r - 9))
+	return math.floor(420 * 1.1 ^ (r - 9))
 end
 
 function Rounds.count(r: number, n: number): number

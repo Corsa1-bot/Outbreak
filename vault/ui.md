@@ -93,3 +93,4 @@
 - 2026-11-21 user: crosshair editor has no outer lines (removed).
 - 2026-11-21 user: settings background is fully opaque (no menu/HUD showing through).
 - 2026-11-21 user: menu gets a small ENTER CODE + JOIN GROUP box under the buttons (bottom-left, Panel 65%, 470x116; logic shared with the death screen in UI/Redeem). Zombie counts are red (`Theme.Alert` 236,54,46 + ink stroke): round-start "N ZOMBIES" 34 bold (was 22 dim), HUD "N ZOMBIES LEFT" 24.
+- 2026-11-21 user round: drops show their name above in the rarity colour (Oswald Bold 26, ink stroke, 70 studs); HUD top-right hint [P] OPEN SETTINGS (key box Ink 65% + outline, 16px label).

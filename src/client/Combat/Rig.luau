@@ -130,6 +130,28 @@ function Rig.weapon(model, arms, hold)
 	end
 	if rear and front then
 		gun.sight = { rear = rear, front = front }
+		-- glowing red dot on the front sight post (brightens when aiming, Viewmodel)
+		local post
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") and p.Name:sub(1, 10) == "FrontSight" then
+				post = p
+				break
+			end
+		end
+		post = post or slide or handle
+		local dot = Instance.new("Part")
+		dot.Name = "SightDot"
+		dot.Shape = Enum.PartType.Ball
+		dot.Size = Vector3.new(0.022, 0.022, 0.022)
+		dot.Material = Enum.Material.Neon
+		dot.Color = Color3.fromRGB(255, 40, 30)
+		dot.CanCollide, dot.CanQuery, dot.CanTouch, dot.Massless, dot.CastShadow = false, false, false, true, false
+		dot.CFrame = CFrame.new(origin:PointToWorldSpace(front) + post.CFrame.UpVector * 0.004)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = post, dot
+		weld.Parent = dot
+		dot.Parent = model
+		gun.sightDot = dot
 	end
 
 	gun.muzzle = model:FindFirstChild("Muzzle", true)

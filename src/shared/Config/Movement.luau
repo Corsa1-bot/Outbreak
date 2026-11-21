@@ -3,6 +3,7 @@ return {
 	SprintMult = 1.45,
 	CrouchMult = 0.55,
 	DownedMult = 0.25,
+	AimMult = 0.7, -- walking while fully aimed down sights
 
 	CrouchDrop = 1.6, -- camera studs lower when crouched
 	DownedDrop = 2.6, -- camera studs lower when downed (near the floor)

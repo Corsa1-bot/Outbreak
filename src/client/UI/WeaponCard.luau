@@ -2,6 +2,7 @@
 -- player attrs Slot1/Slot2, 3 knife).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
@@ -183,6 +184,11 @@ player.AttributeChanged:Connect(function(attr)
 	if attr:sub(1, 6) == "Level_" then
 		refreshTitle()
 		refreshAmmo()
+		if attr == "Level_" .. tostring(current) and (player:GetAttribute(attr) or 1) > 1 then
+			-- level up: the name pops
+			title.TextSize = 30
+			TweenService:Create(title, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { TextSize = 18 }):Play()
+		end
 	end
 end)
 refreshSlots()

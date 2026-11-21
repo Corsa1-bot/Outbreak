@@ -303,8 +303,81 @@ Wall-pack SpotLights were raised to brightness ×1.9, range 22 after the first l
 -- Concrete block plinth, flashing, corrugated ribs every 1.5 studs (from runs()), top flashing; shutter guide rails,
 -- bottom bar, handle, padlock, yellow/black hazard posts; "AUTO REPAIR / TIRES · OIL · BRAKES" box sign over the shutter
 -- with two gooseneck lamps; 1-stud parapet; 3 turbine vents, 2 skylights, exhaust stack; wall packs over Window_2_1
--- (x -46.5, z 2, amber) and Window_2_2 (z -16.5, x -33, cool); downpipes NW + SW. (Code = the SECTION GARAGE call in
--- the session transcript; same helpers.)
+-- (x -46.5, z 2, amber) and Window_2_2 (z -16.5, x -33, cool); downpipes NW + SW.
+do
+local K = require(game.ServerStorage._ShellKit:Clone())
+local S, part, group, band, runs, gui, label, parapet, hvac, ventPipe, wallPack, downpipe = K.S, K.part, K.group, K.band, K.runs, K.gui, K.label, K.parapet, K.hvac, K.ventPipe, K.wallPack, K.downpipe
+local zone = S.Zone2_Garage
+local g = group("Garage")
+local faces = {
+	N = { a = Vector3.new(-46.5, 0, -16.5), b = Vector3.new(-19.5, 0, -16.5), n = Vector3.new(0, 0, -1) },
+	S = { a = Vector3.new(-46.5, 0, 20.5), b = Vector3.new(-19.5, 0, 20.5), n = Vector3.new(0, 0, 1) },
+	W = { a = Vector3.new(-46.5, 0, -16.5), b = Vector3.new(-46.5, 0, 20.5), n = Vector3.new(-1, 0, 0) },
+	E = { a = Vector3.new(-19.5, 0, -16.5), b = Vector3.new(-19.5, 0, 20.5), n = Vector3.new(1, 0, 0) },
+}
+local block = Color3.fromRGB(92, 92, 88)
+local rib = Color3.fromRGB(62, 72, 76)
+local nr = 0
+for _, f in faces do
+	band(g, zone, f, 0, 3.0, 0.3, block, Enum.Material.Concrete, "BlockPlinth")
+	band(g, zone, f, 3.0, 3.2, 0.45, Color3.fromRGB(80, 82, 80), Enum.Material.Metal, "Flashing")
+	band(g, zone, f, 15.4, 16.2, 0.3, Color3.fromRGB(70, 76, 78), Enum.Material.Metal, "TopFlashing")
+	local rs, dir = runs(zone, f, 3.3, 15.3)
+	for _, r in rs do
+		local t = r[1] + 0.6
+		while t < r[2] - 0.3 do
+			local pos = f.a * Vector3.new(1, 0, 1) + dir * t + f.n * 0.08 + Vector3.new(0, 9.3, 0)
+			local p = part(g, "Rib", Vector3.new(0.3, 12, 0.16), CFrame.fromMatrix(pos, dir, Vector3.yAxis), rib, Enum.Material.Metal)
+			p.CastShadow = false
+			nr += 1
+			t += 1.5
+		end
+	end
+end
+-- shutter: guide rails, bottom bar, lock, hazard posts
+local sh = zone.Shutter
+local z0, z1 = sh.Position.Z - sh.Size.Z / 2, sh.Position.Z + sh.Size.Z / 2
+for _, z in { z0 - 0.2, z1 + 0.2 } do
+	part(g, "GuideRail", Vector3.new(0.5, 10.4, 0.45), CFrame.new(-18.95, 5.2, z), Color3.fromRGB(56, 60, 62), Enum.Material.Metal)
+	local post = part(g, "HazardPost", Vector3.new(4, 0.7, 0.7), CFrame.new(-17.6, 2, z + (z < 0 and -0.6 or 0.6)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(206, 170, 40), nil, "Cylinder")
+	for y = 0.6, 3.4, 1.0 do part(g, "HazardBand", Vector3.new(0.35, 0.74, 0.74), CFrame.new(-17.6, y, post.Position.Z) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(30, 30, 30), nil, "Cylinder") end
+end
+part(g, "BottomBar", Vector3.new(0.5, 0.35, sh.Size.Z), CFrame.new(-18.95, 0.2, sh.Position.Z), Color3.fromRGB(56, 60, 62), Enum.Material.Metal)
+part(g, "Handle", Vector3.new(0.25, 0.3, 1.4), CFrame.new(-18.95, 1.2, sh.Position.Z), Color3.fromRGB(150, 152, 150), Enum.Material.Metal)
+part(g, "Padlock", Vector3.new(0.3, 0.45, 0.35), CFrame.new(-18.85, 0.75, sh.Position.Z + 0.5), Color3.fromRGB(176, 150, 70), Enum.Material.Metal)
+-- sign above the shutter + gooseneck lamps
+local sign = part(g, "ShopSign", Vector3.new(0.3, 2.8, 18), CFrame.new(-19.2, 13.4, sh.Position.Z), Color3.fromRGB(40, 58, 92))
+part(g, "SignFrame", Vector3.new(0.25, 3.1, 18.3), CFrame.new(-19.3, 13.4, sh.Position.Z), Color3.fromRGB(200, 196, 186), Enum.Material.Metal)
+local sg = gui(sign, Enum.NormalId.Right, 30, 0.6)
+label(sg, "AUTO REPAIR", UDim2.fromScale(0.04, 0.08), UDim2.fromScale(0.58, 0.84), Color3.fromRGB(236, 232, 220))
+label(sg, "TIRES · OIL · BRAKES", UDim2.fromScale(0.64, 0.28), UDim2.fromScale(0.33, 0.44), Color3.fromRGB(240, 196, 90), Enum.Font.GothamBold)
+for _, dz in { -6, 6 } do
+	local z = sh.Position.Z + dz
+	part(g, "GooseArm", Vector3.new(1.6, 0.15, 0.15), CFrame.new(-18.4, 15.4, z) * CFrame.Angles(0, 0, -0.35), Color3.fromRGB(40, 42, 44), Enum.Material.Metal)
+	local shade = part(g, "GooseShade", Vector3.new(0.8, 0.45, 0.8), CFrame.new(-17.7, 15.0, z) * CFrame.Angles(0, 0, 0.6), Color3.fromRGB(40, 42, 44), Enum.Material.Metal)
+	local s = Instance.new("SpotLight") s.Face = Enum.NormalId.Bottom s.Angle = 70 s.Range = 8 s.Brightness = 2.2 s.Color = Color3.fromRGB(255, 220, 170) s.Shadows = false s.Parent = shade
+end
+-- roof
+parapet(g, -47, -19, -17, 21, 17, 1.0, Color3.fromRGB(70, 78, 80), Color3.fromRGB(96, 100, 102))
+for _, p in { Vector3.new(-40, 17, -8), Vector3.new(-28, 17, -8), Vector3.new(-34, 17, 12) } do
+	part(g, "TurbineNeck", Vector3.new(1.2, 0.9, 0.9), CFrame.new(p + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(110, 112, 112), Enum.Material.Metal, "Cylinder")
+	part(g, "Turbine", Vector3.new(1.8, 1.8, 1.8), CFrame.new(p + Vector3.new(0, 1.8, 0)), Color3.fromRGB(140, 142, 140), Enum.Material.Metal, "Ball")
+end
+for _, z in { -2, 4 } do
+	local sk = part(g, "Skylight", Vector3.new(6, 0.5, 3), CFrame.new(-36, 17.25, z), Color3.fromRGB(150, 170, 160), Enum.Material.SmoothPlastic)
+	sk.Transparency = 0.3
+	part(g, "SkylightCurb", Vector3.new(6.4, 0.3, 3.4), CFrame.new(-36, 17.1, z), Color3.fromRGB(80, 82, 82), Enum.Material.Metal)
+end
+ventPipe(g, Vector3.new(-24, 17, 16), 3.5, 0.7)
+-- lights over the window spawns + downpipes
+local cool = Color3.fromRGB(196, 210, 214)
+wallPack(g, Vector3.new(-46.5, 10.2, 2), Vector3.new(-1, 0, 0), Color3.fromRGB(255, 180, 110))
+wallPack(g, Vector3.new(-33, 10.2, -16.5), Vector3.new(0, 0, -1), cool)
+downpipe(g, Vector3.new(-45.3, 0, -16.5), Vector3.new(0, 0, -1), 16.3)
+downpipe(g, Vector3.new(-46.5, 0, 19.3), Vector3.new(-1, 0, 0), 16.3)
+local n = 0 for _, d in g:GetDescendants() do if d:IsA("BasePart") then n += 1 end end
+return "garage parts "..n.." ribs "..nr
+end
 
 ---------------------------------------------------------------- SECTION DINER
 -- Real windows in the forecourt-side wall: Zone4_Diner.WallW_2 split (glass z 1..10.5, y 4.6..9.4, over the booth) and
@@ -312,3 +385,94 @@ Wall-pack SpotLights were raised to brightness ×1.9, range 22 after the first l
 -- with 3 ribs + cap, red band on S/E to match W/N, steel top trim, enamel seams every 4 studs; striped red/cream door
 -- awning; white roof rim closed with RoofEdgeW/E (176,172,160); HVAC, kitchen exhaust fan + grease stain, vent pipes;
 -- fake STAFF ONLY back door on the storeroom (E face z 8.5); wall packs over Window_4_1/4_2/4_3 + back door; downpipes.
+-- (Steel skirt was then darkened: SteelSkirt (112,116,120), ribs/cap/top trim (138,142,146).)
+do
+local K = require(game.ServerStorage._ShellKit:Clone())
+local S, part, group, band, runs, gui, label, hvac, ventPipe, wallPack, downpipe, storefront = K.S, K.part, K.group, K.band, K.runs, K.gui, K.label, K.hvac, K.ventPipe, K.wallPack, K.downpipe, K.storefront
+local zone = S.Zone4_Diner
+-- real windows in the west wall (forecourt side): booth window + perk-corner window
+local function splitZ(w, gz0, gz1, y0, y1)
+	local z0, z1 = w.Position.Z - w.Size.Z/2, w.Position.Z + w.Size.Z/2
+	local x, d, h = w.Position.X, w.Size.X, w.Size.Y
+	local function piece(name, a, b, c, e)
+		local p = w:Clone() for _, ch in p:GetChildren() do ch:Destroy() end
+		p.Name = name p.Size = Vector3.new(d, e - c, b - a) p.CFrame = CFrame.new(x, (c + e)/2, (a + b)/2) p.Parent = zone
+	end
+	piece(w.Name.."_Top", z0, z1, y1, h)
+	piece(w.Name.."_PierA", z0, gz0, y0, y1)
+	piece(w.Name.."_PierB", gz1, z1, y0, y1)
+	w.Size = Vector3.new(d, y0, z1 - z0) w.CFrame = CFrame.new(x, y0/2, (z0 + z1)/2)
+	local g = Instance.new("Part") g.Name = "WindowGlass" g.Anchored = true g.Size = Vector3.new(0.3, y1 - y0, gz1 - gz0)
+	g.CFrame = CFrame.new(x, (y0+y1)/2, (gz0+gz1)/2) g.Color = Color3.fromRGB(70, 92, 100) g.Transparency = 0.62 g.Reflectance = 0.08 g.CastShadow = false g.Parent = zone
+end
+if not zone:FindFirstChild("WallW_2_Top") then
+	splitZ(zone.WallW_2, 1, 10.5, 4.6, 9.4)
+	splitZ(zone.WallW_0, -19, -12.5, 4.0, 9.4)
+end
+local g = group("Diner")
+local faces = {
+	N = { a = Vector3.new(29.5, 0, -20.5), b = Vector3.new(58.5, 0, -20.5), n = Vector3.new(0, 0, -1) },
+	S = { a = Vector3.new(29.5, 0, 12.5), b = Vector3.new(58.5, 0, 12.5), n = Vector3.new(0, 0, 1) },
+	W = { a = Vector3.new(29.5, 0, -20.5), b = Vector3.new(29.5, 0, 12.5), n = Vector3.new(-1, 0, 0) },
+	E = { a = Vector3.new(58.5, 0, -20.5), b = Vector3.new(58.5, 0, 12.5), n = Vector3.new(1, 0, 0) },
+}
+local steel = Color3.fromRGB(148, 152, 156)
+local red = Color3.fromRGB(142, 42, 36)
+for k, f in faces do
+	band(g, zone, f, 0, 3.4, 0.3, steel, Enum.Material.Metal, "SteelSkirt")
+	for _, y in { 0.8, 1.7, 2.6 } do band(g, zone, f, y - 0.06, y + 0.06, 0.38, Color3.fromRGB(176, 180, 184), Enum.Material.Metal, "SkirtRib") end
+	band(g, zone, f, 3.4, 3.6, 0.42, Color3.fromRGB(176, 180, 184), Enum.Material.Metal, "SkirtCap")
+	if k == "S" or k == "E" then band(g, zone, f, 9.6, 10.4, 0.2, red, nil, "RedBand") end
+	band(g, zone, f, 12.2, 13.0, 0.3, Color3.fromRGB(176, 180, 184), Enum.Material.Metal, "TopTrim")
+	-- vertical enamel panel seams every 4 studs
+	local rs, dir = runs(zone, f, 3.7, 12.1)
+	for _, r in rs do
+		local t = r[1] + 2
+		while t < r[2] - 0.5 do
+			local pos = f.a * Vector3.new(1, 0, 1) + dir * t + f.n * 0.03 + Vector3.new(0, 7.9, 0)
+			part(g, "Seam", Vector3.new(0.08, 8.4, 0.06), CFrame.fromMatrix(pos, dir, Vector3.yAxis), Color3.fromRGB(96, 92, 84)).CastShadow = false
+			t += 4
+		end
+	end
+end
+-- frames on the new windows, both sides
+storefront(g, Vector3.new(29.5, 0, 5.75), Vector3.new(0, 0, -1), Vector3.new(-1, 0, 0), 9.5, 4.6, 9.4, 3, false)
+storefront(g, Vector3.new(30.5, 0, 5.75), Vector3.new(0, 0, 1), Vector3.new(1, 0, 0), 9.5, 4.6, 9.4, 3, true)
+storefront(g, Vector3.new(29.5, 0, -15.75), Vector3.new(0, 0, -1), Vector3.new(-1, 0, 0), 6.5, 4.0, 9.4, 2, false)
+storefront(g, Vector3.new(30.5, 0, -15.75), Vector3.new(0, 0, 1), Vector3.new(1, 0, 0), 6.5, 4.0, 9.4, 2, true)
+for _, p in g:GetChildren() do if p.Name == "Glass" then p:Destroy() end end
+-- striped door awning (door at x 30, z -11..-5)
+local aw = CFrame.new(28.3, 9.9, -8) * CFrame.Angles(0, 0, math.rad(14))
+for i = 0, 6 do
+	part(g, "AwningStripe", Vector3.new(3.2, 0.2, 1.0), aw * CFrame.new(0, 0, -3 + i), i % 2 == 0 and red or Color3.fromRGB(226, 218, 200))
+end
+part(g, "AwningValance", Vector3.new(0.1, 0.6, 7), aw * CFrame.new(-1.6, -0.35, 0), red)
+-- roof edges W/E to close the white rim, roof kit
+part(g, "RoofEdgeW", Vector3.new(1.8, 1.8, 35.8), CFrame.new(29, 13.5, -4), Color3.fromRGB(176, 172, 160))
+part(g, "RoofEdgeE", Vector3.new(1.8, 1.8, 35.8), CFrame.new(59, 13.5, -4), Color3.fromRGB(176, 172, 160))
+zone.RoofEdgeN.Color = Color3.fromRGB(176, 172, 160) zone.RoofEdgeS.Color = Color3.fromRGB(176, 172, 160)
+part(g, "RedStripeTop", Vector3.new(0.1, 0.4, 35.8), CFrame.new(28.05, 13.5, -4), red)
+hvac(g, CFrame.new(42, 14, 4), 4.5, 3.2)
+local hood = CFrame.new(52, 14, -15)
+part(g, "ExhaustCurb", Vector3.new(3.4, 0.6, 3.4), hood * CFrame.new(0, 0.3, 0), Color3.fromRGB(80, 82, 82), Enum.Material.Metal)
+part(g, "ExhaustFan", Vector3.new(1.4, 2.8, 2.8), hood * CFrame.new(0, 1.3, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(140, 142, 140), Enum.Material.Metal, "Cylinder")
+part(g, "ExhaustCap", Vector3.new(0.4, 3.6, 3.6), hood * CFrame.new(0, 2.3, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(120, 122, 120), Enum.Material.Metal, "Cylinder")
+part(g, "GreaseStain", Vector3.new(4, 0.02, 2.2), hood * CFrame.new(0, 0.02, 2.4), Color3.fromRGB(40, 34, 30))
+ventPipe(g, Vector3.new(46, 14, -8), 2.4, 0.5)
+ventPipe(g, Vector3.new(36, 14, 8), 1.6, 0.35)
+-- back door to the storeroom (fake), lights over the window spawns, downpipes
+part(g, "BackDoor", Vector3.new(0.2, 7, 3.6), CFrame.new(58.6, 3.5, 8.5), Color3.fromRGB(96, 100, 98), Enum.Material.Metal)
+part(g, "BackDoorFrame", Vector3.new(0.25, 7.4, 4.1), CFrame.new(58.55, 3.7, 8.5), Color3.fromRGB(60, 62, 64), Enum.Material.Metal)
+local stf = part(g, "StaffSign", Vector3.new(0.05, 0.8, 2.2), CFrame.new(58.73, 5.6, 8.5), Color3.fromRGB(200, 196, 180))
+label(gui(stf, Enum.NormalId.Right, 60), "STAFF ONLY", UDim2.fromScale(0.05, 0.1), UDim2.fromScale(0.9, 0.8), Color3.fromRGB(150, 36, 30))
+part(g, "DoorBar", Vector3.new(0.15, 0.2, 2.6), CFrame.new(58.75, 3.4, 8.5), Color3.fromRGB(150, 152, 150), Enum.Material.Metal)
+local cool = Color3.fromRGB(196, 210, 214)
+wallPack(g, Vector3.new(42, 11.6, -20.5), Vector3.new(0, 0, -1), cool)
+wallPack(g, Vector3.new(58.5, 11.6, -6), Vector3.new(1, 0, 0), Color3.fromRGB(255, 180, 110))
+wallPack(g, Vector3.new(40, 11.6, 12.5), Vector3.new(0, 0, 1), cool)
+wallPack(g, Vector3.new(58.5, 11.6, 8.5), Vector3.new(1, 0, 0), Color3.fromRGB(255, 180, 110), 1.6)
+downpipe(g, Vector3.new(57.3, 0, 12.5), Vector3.new(0, 0, 1), 13.6)
+downpipe(g, Vector3.new(58.5, 0, -19.3), Vector3.new(1, 0, 0), 13.6)
+local n = 0 for _, d in g:GetDescendants() do if d:IsA("BasePart") then n += 1 end end
+return "diner parts "..n
+end

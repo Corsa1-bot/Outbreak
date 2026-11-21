@@ -79,6 +79,71 @@ function Rig.arms(model)
 	return rig
 end
 
+-- Red chevron tip (apex up) drawn just behind the front sight post, facing the shooter. A SurfaceGui
+-- keeps the lines crisp at this size; Brightness makes it glow. Returns the CanvasGroup so the
+-- viewmodel can fade it in when aiming (Viewmodel).
+local TIP_W, TIP_H, PPS = 0.05, 0.034, 2400 -- studs, pixels per stud
+local function sightTip(model, origin, rear, front, fallback)
+	local post
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and p.Name:sub(1, 10) == "FrontSight" then
+			post = p
+			break
+		end
+	end
+	post = post or fallback
+	local frontW, rearW = origin:PointToWorldSpace(front), origin:PointToWorldSpace(rear)
+	local fwd = (frontW - rearW).Unit
+	local up = (post.CFrame.UpVector - fwd * post.CFrame.UpVector:Dot(fwd)).Unit
+	-- half the post's depth along the barrel, so the plate sits on its rear face
+	local cf, size = post.CFrame, post.Size
+	local depth = math.abs(cf.RightVector:Dot(fwd)) * size.X + math.abs(cf.UpVector:Dot(fwd)) * size.Y
+		+ math.abs(cf.LookVector:Dot(fwd)) * size.Z
+	local apex = frontW - fwd * (depth / 2 + 0.002)
+	local plate = Instance.new("Part")
+	plate.Name = "SightTip"
+	plate.Size = Vector3.new(TIP_W, TIP_H, 0.001)
+	plate.Transparency = 1
+	plate.CanCollide, plate.CanQuery, plate.CanTouch, plate.Massless, plate.CastShadow = false, false, false, true, false
+	-- LookVector forward (away from the shooter), so the Back face shows toward the eye
+	plate.CFrame = CFrame.lookAt(apex - up * TIP_H / 2, apex - up * TIP_H / 2 + fwd, up)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1 = post, plate
+	weld.Parent = plate
+	plate.Parent = model
+
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = PPS
+	gui.LightInfluence = 0
+	gui.Brightness = 2.5
+	gui.Parent = plate
+	local group = Instance.new("CanvasGroup")
+	group.Size = UDim2.fromScale(1, 1)
+	group.BackgroundTransparency = 1
+	group.Parent = gui
+	-- two strokes meeting at the top centre: a solid core and a soft wider glow under it
+	local w, h = TIP_W * PPS, TIP_H * PPS
+	local half = w / 2 - 6
+	local len = math.sqrt(half * half + h * h)
+	local angle = math.deg(math.atan2(h, half))
+	for _, layer in { { 14, 0.75 }, { 6, 0 } } do
+		for _, side in { -1, 1 } do
+			local bar = Instance.new("Frame")
+			bar.AnchorPoint = Vector2.new(0.5, 0.5)
+			bar.Size = UDim2.fromOffset(len, layer[1])
+			bar.Position = UDim2.fromOffset(w / 2 + side * half / 2, h / 2)
+			bar.Rotation = side * angle
+			bar.BorderSizePixel = 0
+			bar.BackgroundColor3 = Color3.fromRGB(255, 36, 24)
+			bar.BackgroundTransparency = layer[2]
+			bar.Parent = group
+		end
+	end
+	return group
+end
+
 -- Rig a weapon into the right hand: weapon Grip attachment lands on the arms' RightGrip,
 -- turned by `hold` (grip space) so e.g. a knife sits in the fist instead of along the gun axis.
 function Rig.weapon(model, arms, hold)
@@ -130,28 +195,7 @@ function Rig.weapon(model, arms, hold)
 	end
 	if rear and front then
 		gun.sight = { rear = rear, front = front }
-		-- glowing red dot on the front sight post (brightens when aiming, Viewmodel)
-		local post
-		for _, p in model:GetDescendants() do
-			if p:IsA("BasePart") and p.Name:sub(1, 10) == "FrontSight" then
-				post = p
-				break
-			end
-		end
-		post = post or slide or handle
-		local dot = Instance.new("Part")
-		dot.Name = "SightDot"
-		dot.Shape = Enum.PartType.Ball
-		dot.Size = Vector3.new(0.022, 0.022, 0.022)
-		dot.Material = Enum.Material.Neon
-		dot.Color = Color3.fromRGB(255, 40, 30)
-		dot.CanCollide, dot.CanQuery, dot.CanTouch, dot.Massless, dot.CastShadow = false, false, false, true, false
-		dot.CFrame = CFrame.new(origin:PointToWorldSpace(front) + post.CFrame.UpVector * 0.004)
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0, weld.Part1 = post, dot
-		weld.Parent = dot
-		dot.Parent = model
-		gun.sightDot = dot
+		gun.sightTip = sightTip(model, origin, rear, front, slide or handle)
 	end
 
 	gun.muzzle = model:FindFirstChild("Muzzle", true)

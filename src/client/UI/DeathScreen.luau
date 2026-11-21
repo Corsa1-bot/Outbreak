@@ -152,7 +152,7 @@ local codeStatus = W.text({ Text = "", FontFace = Theme.Body, TextSize = 20, Tex
 
 local groupPanel = W.panel({ Position = UDim2.fromOffset(1140, 694), Size = UDim2.fromOffset(660, 150), Parent = content })
 W.text({ Text = "JOIN THE GROUP", TextSize = 30, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 18), Size = UDim2.fromOffset(400, 40), Parent = groupPanel })
-W.text({ Text = "News, update drops and new codes first.", FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 62), Size = UDim2.fromOffset(400, 60), TextWrapped = true, Parent = groupPanel })
+W.text({ Text = "Modal Studios: news, updates and new codes first.", FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 62), Size = UDim2.fromOffset(400, 60), TextWrapped = true, Parent = groupPanel })
 local join, joinLabel = W.button({ Text = "JOIN GROUP", Size = UDim2.fromOffset(190, 60), Position = UDim2.fromOffset(444, 45), Parent = groupPanel })
 Redeem.code(codeBox, redeem, codeStatus)
 Redeem.group(join, joinLabel)

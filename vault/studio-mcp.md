@@ -12,3 +12,4 @@
 - Studio may be on either monitor; save with Ctrl+S right after focusing.
 - execute_luau in Client resets CurrentCamera to Fixed after it returns: the camera stops following the character and server shot validation (origin near root) rejects every shot. In Play tests spawn a loop that keeps CameraType Custom + CameraSubject = Humanoid.
 - SurfaceGui behind a Glass-material part renders as hidden (Glass looks opaque at test quality); SurfaceGuis on parts under Camera do render.
+- Play tests: firing `Remotes.Play` from execute_luau leaves the menu up; set LocalPlayer attr `InMenu` false + `PlayerGui.Menu.Enabled = false`. user_mouse_input by instance_path fails on paths with repeated names (Frame.Frame.Frame). execute_luau runs its own module copies: `require(Services.X)` there is NOT the live service — drive the game through attrs/remotes (e.g. `DevDrops`). An idle test player gets downed → GameOver in ~a round; reset Health each loop.

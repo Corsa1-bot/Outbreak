@@ -71,7 +71,7 @@ end
 -- Full-screen page on the menu background: 1920x1080 content group, big title + red underline, BACK.
 function W.page(parent, title)
 	local page = new("Frame", {
-		Name = title,
+		Name = title:gsub("%W", "") .. "Page", -- not just the title: home buttons share those names
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Visible = false,

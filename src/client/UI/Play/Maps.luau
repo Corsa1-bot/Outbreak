@@ -13,13 +13,13 @@ local LEFT = Enum.TextXAlignment.Left
 local function lockedCard(parent, pos)
 	local card = new("Frame", {
 		Position = pos,
-		Size = UDim2.fromOffset(540, 330),
+		Size = UDim2.fromOffset(540, 300),
 		BackgroundColor3 = Color3.new(0, 0, 0),
 		BorderSizePixel = 0,
 		Parent = parent,
 	})
 	new("UIStroke", { Color = Theme.Text, Transparency = 0.92, Parent = card })
-	W.text({ Text = "?", TextSize = 220, TextColor3 = Theme.Panel, Size = UDim2.fromScale(1, 1), Parent = card })
+	W.text({ Text = "?", TextSize = 200, TextColor3 = Theme.Dim, TextTransparency = 0.55, Size = UDim2.fromScale(1, 1), Parent = card })
 	W.text({
 		Text = "LOCKED",
 		TextSize = 20,
@@ -37,7 +37,7 @@ local function mapCard(parent, pos, map, onPick)
 		Text = "",
 		AutoButtonColor = false,
 		Position = pos,
-		Size = UDim2.fromOffset(540, 330),
+		Size = UDim2.fromOffset(540, 300),
 		BackgroundColor3 = Theme.Panel,
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
@@ -141,7 +141,7 @@ function Maps.build(root, onPick, onBack)
 	})
 	for i, map in Play.Maps do
 		local col, row = (i - 1) % 3, (i - 1) // 3
-		local pos = UDim2.fromOffset(90 + col * 600, 240 + row * 370)
+		local pos = UDim2.fromOffset(90 + col * 600, 236 + row * 330)
 		if map.Locked then
 			lockedCard(content, pos)
 		else

@@ -11,8 +11,9 @@ seen on this client, and for the boss the top bar Fill drop. A dead target is re
 
 Row: weapon | spot | aimed part -> confirmed part (zone hint) | damage | hitmarker | bar
   OK      = the target took damage and the hitmarker fired (and the bar dropped, boss)
+  BLOCKED = the gun's own cast hit a wall/prop first (the target walked indoors; not a hitbox fault)
   OTHER   = the shot hit a different zombie in the way (not a hitbox fault)
-  MISS    = nothing confirmed: the bug this test exists for
+  MISS    = the cast reached a zombie but nothing was confirmed: the bug this test exists for
 ]]
 
 -- CONFIG ---------------------------------------------------------------------------------------------------
@@ -124,7 +125,8 @@ local function standAt(z, offset: Vector3)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { player.Character, workspace.Zombies }
-	local floor = workspace:Raycast(at + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), params)
+	-- the floor at the target's own level (starting high would land you on a roof above an indoor target)
+	local floor = workspace:Raycast(Vector3.new(at.X, zr.Position.Y + 2, at.Z), Vector3.new(0, -20, 0), params)
 	local y = floor and floor.Position.Y + 3 or zr.Position.Y
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.CFrame = CFrame.lookAt(Vector3.new(at.X, y, at.Z), Vector3.new(zr.Position.X, y, zr.Position.Z))
@@ -132,7 +134,19 @@ local function standAt(z, offset: Vector3)
 	return root
 end
 
-local rows, tally = {}, { OK = 0, OTHER = 0, MISS = 0, SKIP = 0 }
+local rows, tally = {}, { OK = 0, BLOCKED = 0, OTHER = 0, MISS = 0, SKIP = 0 }
+
+-- what the gun's own cast sees right now (same params as Combat/Gun), so a wall in the way isn't a hitbox fault
+local function sees(eye: Vector3, aimAt: Vector3, range: number)
+	local ignore = game:GetService("CollectionService"):GetTagged("Barricade")
+	table.insert(ignore, player.Character)
+	table.insert(ignore, workspace.CurrentCamera)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.CollisionGroup = "Shot"
+	params.FilterDescendantsInstances = ignore
+	return workspace:Raycast(eye, (aimAt - eye).Unit * range, params)
+end
 
 local function one(weapon, spotName, partName)
 	local z = target()
@@ -148,10 +162,20 @@ local function one(weapon, spotName, partName)
 		tally.SKIP += 1
 		return
 	end
+	-- ammo: the client predicts Mag locally; keep it full so it never auto-reloads mid-test (the server drops
+	-- shots while Reloading - that once looked like a hitbox miss)
 	Admin:FireServer("ammo")
+	player:SetAttribute("Mag", 8)
+	for _ = 1, 30 do
+		if not player:GetAttribute("Reloading") then
+			break
+		end
+		task.wait(0.1)
+	end
 	task.wait(0.1)
 	local eye = root.Position + Vector3.new(0, 1.5, 0)
 	local aimAt = part.Position
+	local seen = sees(eye, aimAt, weapon == "Knife" and 8 or 500)
 	local hp0, bar0 = hum.Health, bar()
 	table.clear(confirms)
 	player:SetAttribute(weapon == "Knife" and "DevSlash" or "DevShot", CFrame.lookAt(eye, aimAt))
@@ -164,15 +188,17 @@ local function one(weapon, spotName, partName)
 		result = "OK"
 	elseif info and info.zombie ~= z then
 		result = "OTHER"
+	elseif seen and not seen.Instance:IsDescendantOf(workspace.Zombies) then
+		result = "BLOCKED" -- a wall/prop really is in the way
 	else
-		result = "MISS"
+		result = "MISS" -- the cast reached a zombie (or the knife had it in reach) and nothing landed: a real fault
 	end
 	tally[result] += 1
-	table.insert(rows, string.format("%-6s %-6s %-6s %-13s -> %-14s dmg %5.0f  marker %-3s %s  %s",
-		weapon, weapon == "Knife" and "knife" or spotName, z.Name, partName,
+	table.insert(rows, string.format("%-6s %-6s %-13s -> %-16s dmg %5.0f  marker %-5s %s %s%s",
+		weapon, weapon == "Knife" and "knife" or spotName, partName,
 		info and info.part and info.part.Name or "-", dealt, info and info.kind or "no",
 		TARGET == "Boss" and string.format("bar %.3f->%.3f", bar0 or -1, bar1 or -1) or "",
-		result))
+		result, result ~= "OK" and (" (saw " .. (seen and seen.Instance.Name or "nothing") .. ")") or ""))
 end
 
 for _, weapon in WEAPONS do
@@ -190,5 +216,5 @@ for _, weapon in WEAPONS do
 	end
 end
 conn:Disconnect()
-return string.format("%s  OK %d  OTHER %d  MISS %d  SKIP %d\n%s", TARGET .. (WAIT_FOR and (" @" .. WAIT_FOR) or ""),
-	tally.OK, tally.OTHER, tally.MISS, tally.SKIP, table.concat(rows, "\n"))
+return string.format("%s  OK %d  BLOCKED %d  OTHER %d  MISS %d  SKIP %d\n%s", TARGET .. (WAIT_FOR and (" @" .. WAIT_FOR) or ""),
+	tally.OK, tally.BLOCKED, tally.OTHER, tally.MISS, tally.SKIP, table.concat(rows, "\n"))

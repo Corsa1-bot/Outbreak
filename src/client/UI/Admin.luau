@@ -1,0 +1,151 @@
+-- Admin test tools (only for players the server marked Admin = true; the server re-checks every command):
+-- chat commands /round N, /spawn Spec, /god, /points N, and a small ADMIN panel on the left edge in a match.
+local Players = game:GetService("Players")
+local TextChatService = game:GetService("TextChatService")
+
+local Theme = require(script.Parent.Theme)
+local new = require(script.Parent.New)
+local Notice = require(script.Parent.Notice)
+local Net = require(script.Parent.Parent.Net)
+
+local player = Players.LocalPlayer
+
+local function send(command: string, arg)
+	Net.fire("Admin", command, arg)
+end
+
+Net.on("Admin", function(e)
+	if type(e) == "table" and type(e.text) == "string" then
+		Notice.toast(e.text, e.error)
+	end
+end)
+
+local function chatCommands()
+	for _, spec in { { "round", "/round" }, { "spawn", "/spawn" }, { "god", "/god" }, { "points", "/points" } } do
+		local cmd = Instance.new("TextChatCommand")
+		cmd.Name = "Admin_" .. spec[1]
+		cmd.PrimaryAlias = spec[2]
+		cmd.Triggered:Connect(function(_, text)
+			local arg = string.match(text, "^%S+%s+(.-)%s*$")
+			send(spec[1], arg ~= "" and arg or nil)
+		end)
+		cmd.Parent = TextChatService
+	end
+end
+
+local function button(parent, text: string, order: number, onClick, width: number?)
+	local b = new("TextButton", {
+		Text = text,
+		FontFace = Theme.Font,
+		TextSize = 15,
+		TextColor3 = Theme.Text,
+		AutoButtonColor = true,
+		BackgroundColor3 = Theme.Panel,
+		BorderSizePixel = 0,
+		LayoutOrder = order,
+		Size = UDim2.fromOffset(width or 108, 26),
+		Parent = parent,
+	}, { new("UIStroke", { Color = Theme.Khaki, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+	b.Activated:Connect(onClick)
+	return b
+end
+
+local function panel()
+	local gui = new("ScreenGui", {
+		Name = "AdminPanel",
+		ResetOnSpawn = false,
+		DisplayOrder = 30,
+		Enabled = false,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
+	local open = false
+	local body
+	local tab = new("TextButton", {
+		Text = "ADMIN",
+		FontFace = Theme.Font,
+		TextSize = 14,
+		TextColor3 = Theme.Ink,
+		BackgroundColor3 = Theme.Khaki,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 0, 0.5, -150),
+		Size = UDim2.fromOffset(56, 22),
+		Parent = gui,
+	})
+	body = new("Frame", {
+		Visible = false,
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.new(0, 0, 0.5, -136),
+		Size = UDim2.fromOffset(240, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = Theme.Ink,
+		BackgroundTransparency = 0.15,
+		BorderSizePixel = 0,
+		Parent = gui,
+	}, {
+		new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
+		new("UIGridLayout", { CellSize = UDim2.fromOffset(108, 26), CellPadding = UDim2.fromOffset(8, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	tab.Activated:Connect(function()
+		open = not open
+		body.Visible = open
+	end)
+
+	local box = new("TextBox", {
+		PlaceholderText = "round #",
+		Text = "",
+		ClearTextOnFocus = false,
+		FontFace = Theme.Font,
+		TextSize = 15,
+		TextColor3 = Theme.Text,
+		PlaceholderColor3 = Theme.Dim,
+		BackgroundColor3 = Theme.Panel,
+		BorderSizePixel = 0,
+		LayoutOrder = 1,
+		Parent = body,
+	})
+	local function round()
+		return workspace:GetAttribute("Round") or 0
+	end
+	button(body, "GO TO ROUND", 2, function()
+		send("round", box.Text)
+	end)
+	button(body, "NEXT ROUND", 3, function()
+		send("round", round() + 1)
+	end)
+	button(body, "NEXT BOSS", 4, function()
+		send("round", (round() // 5 + 1) * 5)
+	end)
+	button(body, "SPAWN BOSS", 5, function()
+		send("spawn", "Boss")
+	end)
+	button(body, "SPAWN CRAWLER", 6, function()
+		send("spawn", "Walker:Crawler")
+	end)
+	button(body, "GOD MODE", 7, function()
+		send("god")
+	end)
+	button(body, "+5000 PTS", 8, function()
+		send("points", 5000)
+	end)
+
+	local function refresh()
+		gui.Enabled = workspace:GetAttribute("GameState") == "Playing"
+	end
+	workspace:GetAttributeChangedSignal("GameState"):Connect(refresh)
+	refresh()
+end
+
+local started = false
+local function check()
+	if started or not player:GetAttribute("Admin") then
+		return
+	end
+	started = true
+	chatCommands()
+	panel()
+end
+player:GetAttributeChangedSignal("Admin"):Connect(check)
+check()
+
+return {}

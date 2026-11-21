@@ -138,8 +138,8 @@ function Survivors.hurt(player, damage: number, from: Vector3)
 	end
 	lastHurt[player] = os.clock()
 	damage *= Upgrades.stat(player, "DamageTakenMult")
-	if player:GetAttribute("DevGod") and game:GetService("RunService"):IsStudio() then
-		return -- Studio test god mode
+	if player:GetAttribute("DevGod") then -- server-set only (Studio command bar or admin /god)
+		return
 	end
 	if damage >= hum.Health and Upgrades.stat(player, "LastStand") > 0 and not lastStandUsed[player] then
 		lastStandUsed[player] = true

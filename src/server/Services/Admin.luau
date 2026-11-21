@@ -1,0 +1,96 @@
+-- Admin test commands, live servers included. The client sends ("Admin", command, arg) from chat
+-- (/round 12, /spawn Boss, /god, /points 5000) or the ADMIN panel; everything is checked here.
+-- Admins get the player attribute Admin = true (the client shows the panel and chat commands for it).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config.Admin)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Match = require(script.Parent.Match)
+local Zombies = require(script.Parent.Zombies)
+
+local Admin = {}
+
+local function rank(player: Player, groupId: number): number
+	local ok, r = pcall(player.GetRankInGroup, player, groupId)
+	return ok and r or 0
+end
+
+function Admin.is(player: Player): boolean
+	if RunService:IsStudio() or table.find(Config.UserIds, player.UserId) then
+		return true
+	end
+	if game.CreatorType == Enum.CreatorType.User then
+		if player.UserId == game.CreatorId then
+			return true
+		end
+	elseif rank(player, game.CreatorId) == 255 then
+		return true
+	end
+	return Config.Group.Id ~= 0 and rank(player, Config.Group.Id) >= Config.Group.MinRank
+end
+
+local function reply(player: Player, text: string, isError: boolean?)
+	Remotes.get("Admin"):FireClient(player, { text = text, error = isError })
+end
+
+local COMMANDS = {}
+
+function COMMANDS.round(player, arg)
+	local n = math.floor(tonumber(arg) or 0)
+	if n < 1 or n > Config.MaxRound then
+		return reply(player, "Usage: /round 1-" .. Config.MaxRound, true)
+	end
+	if not Match.jumpTo(n) then
+		return reply(player, "No match running (press PLAY first)", true)
+	end
+	reply(player, "Jumping to round " .. n)
+end
+
+function COMMANDS.spawn(player, arg)
+	local spec = tostring(arg or "")
+	if not Zombies.devSpawn(spec) then
+		return reply(player, "Usage: /spawn Walker|Brute|Feral|Armoured|Bloater[:Crawler] or Boss[:tier] (in a match)", true)
+	end
+	reply(player, "Spawned " .. spec)
+end
+
+function COMMANDS.god(player)
+	local on = not player:GetAttribute("DevGod")
+	player:SetAttribute("DevGod", on or nil)
+	reply(player, on and "God mode ON" or "God mode OFF")
+end
+
+function COMMANDS.points(player, arg)
+	local n = math.floor(tonumber(arg) or 0)
+	if n == 0 or math.abs(n) > Config.MaxPoints then
+		return reply(player, "Usage: /points N (up to " .. Config.MaxPoints .. ")", true)
+	end
+	player:SetAttribute("Points", math.max(0, (player:GetAttribute("Points") or 0) + n))
+	reply(player, (n > 0 and "+" or "") .. n .. " points")
+end
+
+function Admin.start()
+	local remote = Remotes.get("Admin")
+	local function check(player)
+		player:SetAttribute("Admin", Admin.is(player) or nil)
+	end
+	Players.PlayerAdded:Connect(check)
+	for _, p in Players:GetPlayers() do
+		task.spawn(check, p)
+	end
+	remote.OnServerEvent:Connect(function(player, command, arg)
+		local fn = type(command) == "string" and COMMANDS[command]
+		if not fn or not player:GetAttribute("Admin") then
+			return
+		end
+		if type(arg) ~= "nil" and type(arg) ~= "string" and type(arg) ~= "number" then
+			return
+		end
+		print(("[Admin] %s: /%s %s"):format(player.Name, command, tostring(arg or "")))
+		fn(player, arg)
+	end)
+end
+
+return Admin

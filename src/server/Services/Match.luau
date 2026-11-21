@@ -14,6 +14,7 @@ local Zombies = require(script.Parent.Zombies)
 local Combat = require(script.Parent.Combat)
 local Upgrades = require(script.Parent.Upgrades)
 local Unlocks = require(script.Parent.Unlocks)
+local Drops = require(script.Parent.Drops)
 
 local GAME_OVER_TIME = 8
 local rng = Random.new()
@@ -63,6 +64,7 @@ end
 local function gameOver()
 	setState("GameOver")
 	Zombies.clear()
+	Drops.reset()
 	for _, p in Survivors.list() do
 		PlayerData.addMoney(p, math.floor((p:GetAttribute("Points") or 0) * Levels.MoneyPerPoint))
 		task.spawn(PlayerData.save, p)
@@ -92,6 +94,7 @@ local function runGame()
 		workspace:SetAttribute("Round", round)
 		Windows.newRound()
 		Survivors.newRound()
+		Drops.newRound()
 		for _, p in Survivors.list() do
 			if not Survivors.body(p) then
 				spawnPlayer(p)

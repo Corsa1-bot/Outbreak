@@ -11,6 +11,7 @@ local Gore = require(ZombieFolder.Gore)
 local Windows = require(script.Parent.Windows)
 local Physics = require(script.Parent.Physics)
 local Unlocks = require(script.Parent.Unlocks)
+local Drops = require(script.Parent.Drops)
 
 local rng = Random.new()
 
@@ -44,6 +45,7 @@ end
 local function onDeath(zombie: Model)
 	alive -= 1
 	setLeft(math.max(0, left - 1))
+	Drops.onKill(zombie)
 	task.delay(Config.CorpseTime, function()
 		zombie:Destroy()
 	end)

@@ -14,22 +14,30 @@ local Upgrades = {}
 local tiers = {} -- [player] = { [id] = tier }
 local stats = {} -- [player] = merged stats
 local offers = {} -- [player] = { options = {upgrade}, picked = id? }
+local boosts = {} -- [player] = { effect } from drops, kept until death / a new run
+
+local function applyEffect(s, e)
+	local stat, op, value = e[1], e[2], e[3]
+	if op == "mul" then
+		s[stat] *= value
+	elseif op == "add" then
+		s[stat] += value
+	else
+		s[stat] = value
+	end
+end
 
 local function compute(player)
 	local s = table.clone(Config.Defaults)
 	for id, tier in tiers[player] or {} do
 		for _ = 1, tier do
 			for _, e in Config.ById[id].Effects do
-				local stat, op, value = e[1], e[2], e[3]
-				if op == "mul" then
-					s[stat] *= value
-				elseif op == "add" then
-					s[stat] += value
-				else
-					s[stat] = value
-				end
+				applyEffect(s, e)
 			end
 		end
+	end
+	for _, e in boosts[player] or {} do
+		applyEffect(s, e)
 	end
 	stats[player] = s
 	return s
@@ -57,8 +65,20 @@ function Upgrades.apply(player)
 	player:SetAttribute("BaseWalkSpeed", BASE_SPEED * s.MoveSpeedMult)
 end
 
+-- Drop boosts: one more effect on top of the upgrades.
+function Upgrades.addBoost(player, effect)
+	boosts[player] = boosts[player] or {}
+	table.insert(boosts[player], effect)
+	Upgrades.apply(player)
+end
+
+function Upgrades.clearBoosts(player)
+	boosts[player] = nil
+end
+
 function Upgrades.reset(player)
 	tiers[player] = {}
+	boosts[player] = nil
 	offers[player] = nil
 	Upgrades.apply(player)
 end
@@ -178,7 +198,7 @@ function Upgrades.start()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
-		tiers[player], stats[player], offers[player] = nil, nil, nil
+		tiers[player], stats[player], offers[player], boosts[player] = nil, nil, nil, nil
 	end)
 end
 

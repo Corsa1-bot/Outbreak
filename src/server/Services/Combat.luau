@@ -256,7 +256,13 @@ local function onKnife(player, hit, hitPos)
 	if typeof(hit) ~= "Instance" or not hit:IsA("BasePart") or not hit:IsDescendantOf(workspace.Zombies) then
 		return
 	end
-	if (hit.Position - root.Position).Magnitude > cfg.Range * Upgrades.stat(player, "KnifeRangeMult") + 4 then
+	-- reach is measured to the nearest point of the part, not its centre: a 12-stud boss's torso centre is
+	-- well over knife range away even when you're stabbing him in the gut
+	local inside = hit.CFrame:PointToObjectSpace(root.Position)
+	local half = hit.Size / 2
+	local nearest = hit.CFrame:PointToWorldSpace(Vector3.new(
+		math.clamp(inside.X, -half.X, half.X), math.clamp(inside.Y, -half.Y, half.Y), math.clamp(inside.Z, -half.Z, half.Z)))
+	if (nearest - root.Position).Magnitude > cfg.Range * Upgrades.stat(player, "KnifeRangeMult") + 4 then
 		return
 	end
 	local pos = typeof(hitPos) == "Vector3" and hitPos or hit.Position

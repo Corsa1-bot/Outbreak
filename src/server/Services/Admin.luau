@@ -1,5 +1,5 @@
 -- Admin test commands, live servers included. The client sends ("Admin", command, arg) from chat
--- (/round 12, /spawn Boss, /god, /points 5000) or the ADMIN panel; everything is checked here.
+-- (/round 12, /spawn Boss, /god, /points 5000, /ammo) or the ADMIN panel; everything is checked here.
 -- Admins get the player attribute Admin = true (the client shows the panel and chat commands for it).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config.Admin)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Match = require(script.Parent.Match)
 local Zombies = require(script.Parent.Zombies)
+local Combat = require(script.Parent.Combat)
 
 local Admin = {}
 
@@ -60,6 +61,12 @@ function COMMANDS.god(player)
 	local on = not player:GetAttribute("DevGod")
 	player:SetAttribute("DevGod", on or nil)
 	reply(player, on and "God mode ON" or "God mode OFF")
+end
+
+function COMMANDS.ammo(player)
+	Combat.fillAmmo(player)
+	player:SetAttribute("Reserve", math.max(player:GetAttribute("Reserve") or 0, 999))
+	reply(player, "Ammo refilled")
 end
 
 function COMMANDS.points(player, arg)

@@ -30,6 +30,10 @@ local streak = 0 -- shots in the current burst (recoil pattern index)
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
+params.CollisionGroup = "Shot" -- also hits the boss's Ghost-group body (Services/Physics)
+
+-- Studio test hook: LocalPlayer attr DevShot = CFrame fires one real shot from it, no spread (tools/tests)
+local devAim: CFrame? = nil
 
 -- Upgrade multipliers (server writes them), each x the base value: ReloadMult x reload time,
 -- FireRateMult x shots/s, SpreadMult x spread, RecoilMult x kick/climb.
@@ -90,6 +94,9 @@ function Gun.spread(dt)
 end
 
 local function cone(cam)
+	if devAim then
+		return cam.LookVector
+	end
 	local angle = math.rad(spread) * math.sqrt(math.random())
 	return (cam * CFrame.Angles(0, 0, math.random() * 2 * math.pi) * CFrame.Angles(angle, 0, 0)).LookVector
 end
@@ -115,6 +122,7 @@ local function cast(origin, dir)
 	if zombie and (cfg.Penetration or 0) > 0 then
 		local through = RaycastParams.new()
 		through.FilterType = Enum.RaycastFilterType.Exclude
+		through.CollisionGroup = "Shot"
 		local ignore = table.clone(params.FilterDescendantsInstances)
 		table.insert(ignore, zombie)
 		through.FilterDescendantsInstances = ignore
@@ -206,7 +214,7 @@ function Gun.trigger()
 	if not Gun.active then
 		return
 	end
-	if not Movement.canFire() then
+	if not Movement.canFire() and not devAim then
 		-- pulling the trigger drops the sprint; the gun comes up after a short raise
 		Movement.stopSprint()
 		return
@@ -232,7 +240,7 @@ function Gun.trigger()
 	mag -= 1
 	player:SetAttribute("Mag", mag)
 
-	local cam = workspace.CurrentCamera.CFrame
+	local cam = devAim or workspace.CurrentCamera.CFrame
 	-- bullets pass barricade planks so zombies behind them / climbing through can be hit
 	local ignore = CollectionService:GetTagged("Barricade")
 	table.insert(ignore, player.Character)
@@ -270,6 +278,19 @@ function Gun.step()
 	if Gun.held and Gun.active and cfg.Auto then
 		Gun.trigger()
 	end
+end
+
+if game:GetService("RunService"):IsStudio() then
+	player:GetAttributeChangedSignal("DevShot"):Connect(function()
+		local cf = player:GetAttribute("DevShot")
+		if typeof(cf) ~= "CFrame" then
+			return
+		end
+		player:SetAttribute("DevShot", nil)
+		devAim, lastShot = cf, -math.huge
+		Gun.trigger()
+		devAim = nil
+	end)
 end
 
 return Gun

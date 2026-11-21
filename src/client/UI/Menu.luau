@@ -226,6 +226,7 @@ player:SetAttribute("InMenu", true)
 
 Menu.gui = gui
 Menu.root = bg
+Menu.home = left -- home-screen column (hidden on pages); small extras can sit under the buttons
 Menu.landing = nil -- page shown when the menu opens (nil = home)
 
 function Menu.on(name, fn)

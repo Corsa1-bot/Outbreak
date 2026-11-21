@@ -79,10 +79,10 @@ function Rig.arms(model)
 	return rig
 end
 
--- Red chevron tip (apex up) drawn just behind the front sight post, facing the shooter. A SurfaceGui
--- keeps the lines crisp at this size; Brightness makes it glow. Returns the CanvasGroup so the
--- viewmodel can fade it in when aiming (Viewmodel).
-local TIP_W, TIP_H, PPS = 0.05, 0.034, 2400 -- studs, pixels per stud
+-- Red insert on the very top of the front sight post (like a fibre-optic front sight): a thin neon
+-- block the post's width, covering only its top slice, on the face toward the shooter. Part of the gun
+-- model. Viewmodel fades it in when aiming (sets Transparency).
+local TIP_COVER = 0.25 -- share of the post's height it covers
 local function sightTip(model, origin, rear, front, fallback)
 	local post
 	for _, p in model:GetDescendants() do
@@ -95,53 +95,29 @@ local function sightTip(model, origin, rear, front, fallback)
 	local frontW, rearW = origin:PointToWorldSpace(front), origin:PointToWorldSpace(rear)
 	local fwd = (frontW - rearW).Unit
 	local up = (post.CFrame.UpVector - fwd * post.CFrame.UpVector:Dot(fwd)).Unit
-	-- half the post's depth along the barrel, so the plate sits on its rear face
+	local right = fwd:Cross(up)
+	-- the post's extent along a direction
 	local cf, size = post.CFrame, post.Size
-	local depth = math.abs(cf.RightVector:Dot(fwd)) * size.X + math.abs(cf.UpVector:Dot(fwd)) * size.Y
-		+ math.abs(cf.LookVector:Dot(fwd)) * size.Z
-	local apex = frontW - fwd * (depth / 2 + 0.002)
-	local plate = Instance.new("Part")
-	plate.Name = "SightTip"
-	plate.Size = Vector3.new(TIP_W, TIP_H, 0.001)
-	plate.Transparency = 1
-	plate.CanCollide, plate.CanQuery, plate.CanTouch, plate.Massless, plate.CastShadow = false, false, false, true, false
-	-- LookVector forward (away from the shooter), so the Back face shows toward the eye
-	plate.CFrame = CFrame.lookAt(apex - up * TIP_H / 2, apex - up * TIP_H / 2 + fwd, up)
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0, weld.Part1 = post, plate
-	weld.Parent = plate
-	plate.Parent = model
-
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Back
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = PPS
-	gui.LightInfluence = 0
-	gui.Brightness = 2.5
-	gui.Parent = plate
-	local group = Instance.new("CanvasGroup")
-	group.Size = UDim2.fromScale(1, 1)
-	group.BackgroundTransparency = 1
-	group.Parent = gui
-	-- two strokes meeting at the top centre: a solid core and a soft wider glow under it
-	local w, h = TIP_W * PPS, TIP_H * PPS
-	local half = w / 2 - 6
-	local len = math.sqrt(half * half + h * h)
-	local angle = math.deg(math.atan2(h, half))
-	for _, layer in { { 14, 0.75 }, { 6, 0 } } do
-		for _, side in { -1, 1 } do
-			local bar = Instance.new("Frame")
-			bar.AnchorPoint = Vector2.new(0.5, 0.5)
-			bar.Size = UDim2.fromOffset(len, layer[1])
-			bar.Position = UDim2.fromOffset(w / 2 + side * half / 2, h / 2)
-			bar.Rotation = side * angle
-			bar.BorderSizePixel = 0
-			bar.BackgroundColor3 = Color3.fromRGB(255, 36, 24)
-			bar.BackgroundTransparency = layer[2]
-			bar.Parent = group
-		end
+	local function extent(dir)
+		return math.abs(cf.RightVector:Dot(dir)) * size.X + math.abs(cf.UpVector:Dot(dir)) * size.Y
+			+ math.abs(cf.LookVector:Dot(dir)) * size.Z
 	end
-	return group
+	local width, height, depth = extent(right), extent(up), extent(fwd)
+	local h = height * TIP_COVER
+	local tip = Instance.new("Part")
+	tip.Name = "SightTip"
+	tip.Size = Vector3.new(width + 0.0005, h, 0.002)
+	tip.Material = Enum.Material.Neon
+	tip.Color = Color3.fromRGB(255, 30, 20)
+	tip.CanCollide, tip.CanQuery, tip.CanTouch, tip.Massless, tip.CastShadow = false, false, false, true, false
+	-- top edge flush with the post top, just behind its rear face
+	local centre = frontW - up * (h / 2) - fwd * (depth / 2 + 0.0009)
+	tip.CFrame = CFrame.fromMatrix(centre, right, up, -fwd)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1 = post, tip
+	weld.Parent = tip
+	tip.Parent = model
+	return tip
 end
 
 -- Rig a weapon into the right hand: weapon Grip attachment lands on the arms' RightGrip,

@@ -288,7 +288,10 @@ function Drops.start()
 		workspace:SetAttribute("DevDrops", nil)
 		local kind, id, rarity = table.unpack(spec:split(":"))
 		local player = Survivors.list()[1]
-		local _, root = player and Survivors.standing(player)
+		if not player then
+			return
+		end
+		local _, root = Survivors.standing(player)
 		if root and (kind == "Boost" and Config.Boosts[id] or kind == "PowerUp" and Config.PowerUps[id]) then
 			rarity = kind == "PowerUp" and Config.PowerUps[id].Rarity or (RANK[rarity or ""] and rarity) or rollRarity()
 			Drops.spawn(kind, id, rarity, onGround(root.Position + root.CFrame.LookVector * 8))

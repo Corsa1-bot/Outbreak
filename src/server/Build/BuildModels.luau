@@ -7,6 +7,7 @@
 -- each (invisible) body part, fitted to that part's size, so limbs still animate and come off.
 local Kit = require(script.Parent.ModelKit)
 local Kit2 = require(script.Parent.ModelKit2)
+local REV = "b2" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -210,6 +211,9 @@ local function bodyPart(name: string, size: Vector3, cf: CFrame, parent: Instanc
 	return p
 end
 
+-- per-model body part scale on top of the design (grown from the part's bottom, so the neck stays put)
+local GROW = { Boss = { Head = 1.3 } }
+
 local function buildCustom(name: string, groups)
 	local model = Instance.new("Model")
 	model.Name = name
@@ -217,10 +221,12 @@ local function buildCustom(name: string, groups)
 	for _, g in groups do
 		if g.at then
 			local a = g.at
-			local cf = CFrame.new(a[1], a[2], a[3], a[4], a[5], a[6], a[7])
-			local body = bodyPart(g.group, Vector3.new(g.bounds[1], g.bounds[2], g.bounds[3]), cf, model)
+			local k = GROW[name] and GROW[name][g.group] or 1
+			local size = Vector3.new(g.bounds[1], g.bounds[2], g.bounds[3])
+			local cf = CFrame.new(a[1], a[2], a[3], a[4], a[5], a[6], a[7]) * CFrame.new(0, size.Y * (k - 1) / 2, 0)
+			local body = bodyPart(g.group, size * k, cf, model)
 			for _, e in g.parts do
-				local p = makePart(e, body, cf)
+				local p = makePart(e, body, cf, k ~= 1 and Vector3.one * k or nil)
 				local weld = Instance.new("WeldConstraint")
 				weld.Part0, weld.Part1 = body, p
 				weld.Parent = p
@@ -294,15 +300,15 @@ function Build.build()
 	for name, groups in Kit2.Assets do
 		buildCustom(name, groups).Parent = zombies
 	end
-	models:SetAttribute("Kit", Kit.Version .. Kit2.Version)
+	models:SetAttribute("Kit", Kit.Version .. Kit2.Version .. REV)
 	models.Parent = ReplicatedStorage
 	return "built " .. #models:GetDescendants()
 end
 
 function Build.ensure()
 	local models = ReplicatedStorage:FindFirstChild("Models")
-	if not models or models:GetAttribute("Kit") ~= Kit.Version .. Kit2.Version then
-		print("[Outbreak] building Models from kit", Kit.Version .. Kit2.Version, Build.build())
+	if not models or models:GetAttribute("Kit") ~= Kit.Version .. Kit2.Version .. REV then
+		print("[Outbreak] building Models from kit", Kit.Version .. Kit2.Version .. REV, Build.build())
 	end
 end
 

@@ -31,9 +31,11 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - [x] Swap placeholders for ReplicatedStorage.Models when A lands them (code ready: `Combat/Models` picks `Models.Weapons.<Name>` / `Models.Arms` by name automatically; verify once A imports)
 
 ## Shared file claims
+- `src/shared/Remotes.luau` (Party, PartyEvent), `src/client/UI/Menu.luau`, `src/server/Services/Match.luau` (Match.join): play-flow session (2026-11-21). Menu hookup for other sessions: `Menu.on("SETTINGS", fn)`, `Menu.show(page)`, `Widgets.page(Menu.root, title)`.
 - `src/server/Build/BuildProps.luau` LIGHT table: Lane B tunes light brightness there (the builder is B's, moved into Build/ by A).
 - `src/shared/Config/Sounds.luau`: Lane B (round 2), weapon SFX ids.
 - `src/shared/Config/init.luau` (moved from Config.luau): Lane A, done.
+- 2026-11-21 session "drops" (both lanes, small edits): `src/shared/Remotes.luau` (+`DropPicked`), new `Config/Drops.luau`, `Services/Drops.luau`, `Build/BuildDrops.luau`, small hooks in `Services/{Upgrades,Survivors,Unlocks,Windows,Zombies,Combat}`, `Zombie/Damage`, `Main.server`; client `UI/DropPopup.luau`, `World/Drops.luau`, `Main.client`.
 
 ## Done
 - 2026-11-20 Lane B round 4 (PRs #57, #59-#62 + polish; play-tested, TestLock B):
@@ -111,6 +113,12 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
   - Tested in Play with B's lighting: all doors/debris buyable and walkable, power switch turns power on and the lever flips, no props on window landing points/doorways/prompts (overlap check), zombies reached the player in Shop 14 s, Garage 11 s, Diner 15 s, storeroom 4 s; 40 s kiting the pump loop: 0 stuck.
   - Fixed on the way: zombie swings were erroring since #37 (no damage) → #44; diner booth blocked the storeroom route; pump heads blew out; neon owl hidden by the canopy.
 - [ ] Claude Design pass for Structure + Props kits when the 2nd account's limit resets (briefs: Map 1 Structure prompt in project "Last Stop Outbreak Map", `assets/design/MapProps/brief.md`); swap `map1-structure.js` / `props-kit.js` and rebuild.
+
+## Play flow (2026-11-21, play-flow session)
+- [x] Lobby/game server split (GameServer), Launch (reserved server teleport + retries, Studio = same server), Party service (codes, invites, ready, start)
+- [x] Menu: PLAY -> SOLO / CO-OP / PARTY -> party page -> map pick; SKILLS (coming soon) under CUSTOMIZE
+- [ ] LAST STOP screenshot on the map card
+- [ ] Live test in a published server (teleports, friends join, codes across servers)
 
 ## Round 4 (2026-11-20, user feedback; split by the lead)
 ### Lane A

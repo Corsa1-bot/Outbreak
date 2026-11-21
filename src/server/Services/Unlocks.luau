@@ -10,6 +10,7 @@ local Unlocks = {}
 local level
 local saved = {} -- [part] = { CFrame, Transparency, CanCollide }
 local leverHome -- the power lever's resting pivot (Props.Dressing.PowerSwitch.Lever)
+local baseCost = {} -- [prompt] = full price (Clearance drop discounts the Cost attr)
 
 local function lever()
 	local sw = level:FindFirstChild("Props") and level.Props:FindFirstChild("PowerSwitch", true)
@@ -89,6 +90,13 @@ local function buy(player, buyable: BasePart, prompt: ProximityPrompt)
 end
 
 -- New match: everything closed again except the Shop, power off.
+-- Clearance drop: every buy costs mult × its price (1 = back to full).
+function Unlocks.setSale(mult: number)
+	for prompt, cost in baseCost do
+		prompt:SetAttribute("Cost", math.floor(cost * mult / 10 + 0.5) * 10)
+	end
+end
+
 function Unlocks.reset()
 	for p, s in saved do
 		p.CFrame, p.Transparency, p.CanCollide, p.CanQuery = s[1], s[2], s[3], s[4]
@@ -125,6 +133,9 @@ function Unlocks.start()
 			end
 		end
 		local prompt = b:FindFirstChildOfClass("ProximityPrompt")
+		if prompt and prompt:GetAttribute("Cost") then
+			baseCost[prompt] = prompt:GetAttribute("Cost")
+		end
 		if prompt then
 			prompt.Triggered:Connect(function(player)
 				buy(player, b, prompt)

@@ -122,7 +122,7 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 ## Play flow (2026-11-21, play-flow session)
 - [x] Lobby/game server split (GameServer), Launch (reserved server teleport + retries, Studio = same server), Party service (codes, invites, ready, start)
 - [x] Menu: PLAY -> SOLO / CO-OP / PARTY -> party page -> map pick; SKILLS (coming soon) under CUSTOMIZE
-- [ ] LAST STOP screenshot on the map card
+- [x] LAST STOP screenshot on the map card (rbxassetid://97978590464766)
 - [ ] Live test in a published server (teleports, friends join, codes across servers)
 
 ## Round 4 (2026-11-20, user feedback; split by the lead)

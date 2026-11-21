@@ -138,6 +138,9 @@ function Survivors.hurt(player, damage: number, from: Vector3)
 	end
 	lastHurt[player] = os.clock()
 	damage *= Upgrades.stat(player, "DamageTakenMult")
+	if player:GetAttribute("DevGod") and game:GetService("RunService"):IsStudio() then
+		damage = 0 -- Studio test god mode: still flinches, never goes down
+	end
 	if damage >= hum.Health and Upgrades.stat(player, "LastStand") > 0 and not lastStandUsed[player] then
 		lastStandUsed[player] = true
 		damage = hum.Health - 1

@@ -104,7 +104,7 @@ for _, s in SLOTS do
 		Parent = frame,
 	})
 	local vp = new("ViewportFrame", { Position = UDim2.fromOffset(28, 0), Size = UDim2.fromOffset(72, 32), Parent = frame })
-	slots[s.n] = { weapon = s.weapon, fixed = s.weapon, number = number, underline = underline, vp = vp }
+	slots[s.n] = { n = s.n, weapon = s.weapon, fixed = s.weapon, number = number, underline = underline, vp = vp }
 end
 
 local current

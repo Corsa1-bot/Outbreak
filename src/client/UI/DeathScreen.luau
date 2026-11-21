@@ -359,8 +359,13 @@ back.Activated:Connect(function()
 		Net.fire("ReturnToLobby") -- the teleport cover (Play/Flow) takes it from here
 		autoText.Text = "Returning to the lobby..."
 	else
-		closeResults()
+		-- open the menu first and drop the results once it is up, so the mouse is never locked in between
 		Menu.open()
+		local t = os.clock()
+		while not player:GetAttribute("InMenu") and os.clock() - t < 2 do
+			task.wait()
+		end
+		closeResults()
 	end
 end)
 

@@ -55,13 +55,17 @@ RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, 
 	applied = p
 	-- sensitivity: hip x the ADS multiplier, blended by aim amount
 	UserInputService.MouseDeltaSensitivity = Settings.get("Sens") * (1 + (Settings.get("AdsSens") - 1) * Aim.amount())
+	-- menu / results / settings / upgrade pick: the mouse is always free and visible, every frame
+	-- (the first-person lock or a scripted camera can leave it locked otherwise)
+	local inMenu = player:GetAttribute("InMenu") == true
+	if inMenu or mouseFree() then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		UserInputService.MouseIconEnabled = true
+	end
 	-- CamOverride: the death screen drives the camera (spectate / results orbit)
-	if player:GetAttribute("InMenu") or player:GetAttribute("CamOverride") then
+	if inMenu or player:GetAttribute("CamOverride") then
 		climb, lastPitch = 0, nil
 		return
-	end
-	if mouseFree() then
-		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	end
 	local camera = workspace.CurrentCamera
 	-- invert Y: undo the default camera's pitch change since last frame and apply it the other way

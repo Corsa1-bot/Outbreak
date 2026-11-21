@@ -8,7 +8,7 @@ import { pathToFileURL } from 'url';
 import * as THREE from 'three';
 
 const { KIT } = await import(pathToFileURL(path.resolve(process.argv[2])));
-const ZOMBIE = /^(Walker|Runner|Brute)/;
+const ZOMBIE = /^(Walker|Runner|Brute|Feral|Armoured|Bloater|Boss)/;
 const n = (x) => (Math.round(x * 1000) / 1000 || 0).toString();
 const v = (a) => `{${a.map(n).join(',')}}`;
 
@@ -64,10 +64,14 @@ for (const [asset, build] of Object.entries(KIT)) {
       const c = box.getCenter(new THREE.Vector3());
       rel = new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z).multiply(local);
       size = box.getSize(new THREE.Vector3()).toArray();
+      // where the part sits in the A-pose (custom-proportion rigs are built from this)
+      const ap = new THREE.Vector3(), aq = new THREE.Quaternion();
+      child.matrixWorld.clone().multiply(new THREE.Matrix4().makeTranslation(c.x, c.y, c.z)).decompose(ap, aq, new THREE.Vector3());
+      size = `bounds=${v(size)},at=${v([ap.x, ap.y, ap.z, aq.x, aq.y, aq.z, aq.w])},`;
     }
     const parts = meshes.map((m) => convert(m, rel));
     const marks = markers.map((o) => `{name="${o.name}",pos=${v(o.getWorldPosition(new THREE.Vector3()).applyMatrix4(rel).toArray())}}`);
-    out.push(`\t\t{group="${child.name}",${size ? `bounds=${v(size)},` : ''}parts={\n\t\t\t${parts.join(',\n\t\t\t')}\n\t\t},markers={${marks.join(',')}}},`);
+    out.push(`\t\t{group="${child.name}",${size || ''}parts={\n\t\t\t${parts.join(',\n\t\t\t')}\n\t\t},markers={${marks.join(',')}}},`);
   }
   out.push('\t},');
 }

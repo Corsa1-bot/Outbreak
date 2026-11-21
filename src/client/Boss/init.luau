@@ -1,0 +1,187 @@
+-- Client side of the boss: plays his pose (Modules/BossPose) with heavy footfalls, his growl and core glow,
+-- the music layer, and routes the server's Boss events to the bars and impacts.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Pose = require(ReplicatedStorage.Shared.Modules.BossPose)
+local Net = require(script.Parent.Net)
+local Sfx = require(script.Parent.FX.Sfx)
+local Fx = require(script.Parent.FX.Fx)
+local FirstPerson = require(script.Parent.Camera.FirstPerson)
+local Bars = require(script.Bars)
+local Impacts = require(script.Impacts)
+
+local Boss = {}
+local live = {} -- model -> { drive, growl }
+local music
+
+local stepDust = Fx.emitter({
+	Color = ColorSequence.new(Color3.fromRGB(104, 98, 88)),
+	LightInfluence = 1,
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 3.5) }),
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) }),
+	Lifetime = NumberRange.new(0.8, 1.3),
+	Speed = NumberRange.new(5, 9),
+	SpreadAngle = Vector2.new(80, 10),
+	Drag = 4,
+	Rotation = NumberRange.new(0, 360),
+})
+
+local function cameraDistance(pos: Vector3): number
+	return (workspace.CurrentCamera.CFrame.Position - pos).Magnitude
+end
+
+local function startMusic()
+	if music then
+		return
+	end
+	music = Sfx.loop("BossMusic")
+	if music then
+		local full = music.Volume
+		music.Volume = 0
+		TweenService:Create(music, TweenInfo.new(2.5), { Volume = full }):Play()
+	end
+end
+
+local function stopMusic()
+	local m = music
+	music = nil
+	if m then
+		TweenService:Create(m, TweenInfo.new(2.5), { Volume = 0 }):Play()
+		task.delay(2.6, m.Destroy, m)
+	end
+end
+
+local function track(model: Model)
+	if live[model] or not model:GetAttribute("Boss") then
+		return
+	end
+	local root = model:WaitForChild("HumanoidRootPart", 5)
+	local head = model:WaitForChild("Head", 5)
+	if not root then
+		return
+	end
+	local entry = {}
+	live[model] = entry
+	entry.drive = Pose.driver(model, function(side)
+		local foot = model:FindFirstChild(side > 0 and "RightFoot" or "LeftFoot")
+		if not foot then
+			return
+		end
+		local d = cameraDistance(foot.Position)
+		if d < 140 then
+			local s = Sfx.play("BossStep", foot.Position)
+			if s then
+				s.RollOffMaxDistance = 140
+			end
+			Fx.burst(stepDust, foot.Position - Vector3.new(0, foot.Size.Y / 2, 0), Vector3.yAxis, 4)
+		end
+		if d < 40 then
+			local k = 1 - d / 40
+			FirstPerson.kick(-1.6 * k, 0, side * 1.2 * k)
+		end
+	end)
+	if head then
+		entry.growl = Sfx.loop("BossGrowl", head)
+	end
+	Bars.track(model)
+	startMusic()
+	-- rage: the core and eyes burn hotter, the music pushes
+	model:GetAttributeChangedSignal("Rage"):Connect(function()
+		local core = model:FindFirstChild("CoreLight", true)
+		if core then
+			TweenService:Create(core, TweenInfo.new(0.6), { Brightness = 3.2, Range = 20 }):Play()
+		end
+		if music then
+			TweenService:Create(music, TweenInfo.new(1), { PlaybackSpeed = 1.06 }):Play()
+		end
+	end)
+end
+
+local function untrack(model)
+	local entry = live[model]
+	live[model] = nil
+	if entry and entry.growl then
+		entry.growl:Destroy()
+	end
+end
+
+local function roar(model: Model)
+	local head = model and model:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local s = Sfx.play("BossRoar", head)
+	if s then
+		s.RollOffMaxDistance = 300
+		s.RollOffMinDistance = 20
+	end
+	local k = math.clamp(1 - cameraDistance(head.Position) / 90, 0.15, 1)
+	FirstPerson.kick(-4 * k, 0, 3 * k)
+	task.delay(0.4, FirstPerson.kick, 2 * k, 0, -4 * k)
+end
+
+Net.on("Boss", function(e)
+	if type(e) ~= "table" then
+		return
+	end
+	if e.kind == "Intro" and typeof(e.boss) == "Instance" then
+		task.spawn(track, e.boss)
+		roar(e.boss)
+	elseif e.kind == "Enrage" then
+		roar(e.boss)
+	elseif e.kind == "SlamWarn" and typeof(e.pos) == "Vector3" then
+		Impacts.warn(e.pos, e.radius or 16, e.at or workspace:GetServerTimeNow() + 1)
+	elseif e.kind == "Slam" and typeof(e.pos) == "Vector3" then
+		Impacts.slam(e.pos, e.radius or 16, e.concuss or 24, e.time or 3)
+	elseif e.kind == "Smash" and typeof(e.pos) == "Vector3" then
+		Impacts.smash(e.pos, e.power or 1)
+	elseif e.kind == "Dead" then
+		local head = typeof(e.boss) == "Instance" and e.boss:FindFirstChild("Head")
+		local s = Sfx.play("BossDeath", head or e.pos)
+		if s then
+			s.RollOffMaxDistance = 300
+		end
+		-- keep driving his pose for the death; only the growl stops
+		local entry = e.boss and live[e.boss]
+		if entry and entry.growl then
+			entry.growl:Destroy()
+			entry.growl = nil
+		end
+		Bars.defeated()
+		stopMusic()
+	elseif e.kind == "Fall" and typeof(e.pos) == "Vector3" then
+		Impacts.fall(e.pos)
+	end
+end)
+
+function Boss.start()
+	local folder = workspace:WaitForChild("Zombies")
+	folder.ChildAdded:Connect(function(z)
+		task.defer(track, z)
+	end)
+	folder.ChildRemoved:Connect(untrack)
+	for _, z in folder:GetChildren() do
+		task.spawn(track, z)
+	end
+	RunService.PreSimulation:Connect(function(dt)
+		for model, entry in live do
+			if model.Parent then
+				entry.drive(dt)
+			end
+		end
+	end)
+	-- game over / back to lobby: drop everything
+	workspace:GetAttributeChangedSignal("GameState"):Connect(function()
+		if workspace:GetAttribute("GameState") ~= "Playing" then
+			for model in live do
+				untrack(model)
+			end
+			Bars.clear()
+			stopMusic()
+		end
+	end)
+end
+
+return Boss

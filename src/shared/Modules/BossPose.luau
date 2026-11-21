@@ -1,0 +1,224 @@
+-- The Behemoth's animation set as poses on its Motor6Ds (Transform). Shared so the server can hold the same pose
+-- (its hit boxes line up with what players see) while every client plays it smoothly.
+-- Angles in degrees: x+ swings a limb forward / bends the waist back / tips the head up, z+ = right arm out.
+-- Root also takes an offset in studs (HumanoidRootPart frame: y up, z back).
+local BossPose = {}
+
+local rad, sin, cos, abs, max = math.rad, math.sin, math.cos, math.abs, math.max
+
+local JOINTS = {
+	"Root", "Waist", "Neck", "LeftShoulder", "LeftElbow", "LeftWrist", "RightShoulder", "RightElbow", "RightWrist",
+	"LeftHip", "LeftKnee", "LeftAnkle", "RightHip", "RightKnee", "RightAnkle",
+}
+BossPose.Joints = JOINTS
+
+-- Length of each one-shot (seconds). Server timings in Config/Boss match these.
+BossPose.Length = { Smash = 1.7, Slam = 2.35, Roar = 2.2, Hit = 0.45, Death = 3.2, Breach = 1.2 }
+
+-- arms/legs as a pair: x same both sides, y/z mirrored
+local function pair(p, joint, x, y, z)
+	p["Left" .. joint] = { x, -(y or 0), -(z or 0) }
+	p["Right" .. joint] = { x, y or 0, z or 0 }
+	return p
+end
+
+local function add(a, b, k)
+	for j, v in b do
+		local o = a[j]
+		if not o then
+			o = { 0, 0, 0, 0, 0, 0 }
+			a[j] = o
+		end
+		for i = 1, 6 do
+			o[i] += (v[i] or 0) * (k or 1)
+		end
+	end
+	return a
+end
+
+local function ease(t)
+	return t < 0.5 and 2 * t * t or 1 - (-2 * t + 2) ^ 2 / 2
+end
+
+-- keys = { {time, pose}, ... } in order; returns the blend at t
+local function keys(list, t)
+	if t <= list[1][1] then
+		return add({}, list[1][2])
+	end
+	for i = 1, #list - 1 do
+		local a, b = list[i], list[i + 1]
+		if t <= b[1] then
+			local k = ease((t - a[1]) / (b[1] - a[1]))
+			return add(add({}, a[2], 1 - k), b[2], k)
+		end
+	end
+	return add({}, list[#list][2])
+end
+
+-- Standing posture every animation starts from: hunched, head pushed out, knees soft, knuckles low.
+local BASE = pair(pair(pair(pair({
+	Root = { 0, 0, 0, 0, -0.3, 0 },
+	Waist = { -20, 0, 0 },
+	Neck = { 22, 0, 0 },
+}, "Shoulder", 8, 0, 8), "Elbow", 14, 0, 0), "Hip", 10, 0, 3), "Knee", -14, 0, 0)
+
+local REST = {}
+
+local SMASH = {
+	{ 0, REST },
+	{ 0.75, pair(pair(pair({ Waist = { 18, 0, 0 }, Neck = { 12, 0, 0 }, Root = { 0, 0, 0, 0, 0.35, 0.3 } }, "Shoulder", 190, 0, -6), "Elbow", 45, 0, 0), "Knee", 4, 0, 0) },
+	{ 0.9, pair(pair(pair(pair({ Waist = { -48, 0, 0 }, Neck = { 30, 0, 0 }, Root = { 0, 0, 0, 0, -0.9, -0.6 } }, "Shoulder", 62, 0, 4), "Elbow", -5, 0, 0), "Hip", 28, 0, 0), "Knee", -32, 0, 0) },
+	{ 1.2, pair(pair(pair({ Waist = { -42, 0, 0 }, Neck = { 28, 0, 0 }, Root = { 0, 0, 0, 0, -0.8, -0.5 } }, "Shoulder", 68, 0, 6), "Hip", 24, 0, 0), "Knee", -28, 0, 0) },
+	{ 1.7, REST },
+}
+
+local SLAM = {
+	{ 0, REST },
+	{ 0.6, pair(pair(pair(pair({ Waist = { -30, 0, 0 }, Neck = { 28, 0, 0 }, Root = { 0, 0, 0, 0, -1.3, 0 } }, "Shoulder", -35, 0, 14), "Hip", 52, 0, 4), "Knee", -85, 0, 0), "Ankle", 30, 0, 0) },
+	{ 0.75, pair(pair(pair({ Waist = { 8, 0, 0 }, Neck = { 10, 0, 0 }, Root = { 0, 0, 0, 0, 0.2, 0 } }, "Shoulder", 175, 0, -10), "Hip", -12, 0, 0), "Knee", -6, 0, 0) },
+	{ 1.3, pair(pair(pair(pair({ Waist = { 12, 0, 0 }, Neck = { 6, 0, 0 } }, "Shoulder", 205, 0, -14), "Elbow", 35, 0, 0), "Hip", 45, 0, 0), "Knee", -70, 0, 0) },
+	{ 1.45, pair(pair(pair(pair({ Waist = { -55, 0, 0 }, Neck = { 34, 0, 0 }, Root = { 0, 0, 0, 0, -1.7, -0.4 } }, "Shoulder", 72, 0, 10), "Elbow", -6, 0, 0), "Hip", 62, 0, 8), "Knee", -100, 0, 0) },
+	{ 1.75, pair(pair(pair({ Waist = { -48, 0, 0 }, Neck = { 30, 0, 0 }, Root = { 0, 0, 0, 0, -1.4, -0.3 } }, "Shoulder", 78, 0, 10), "Hip", 52, 0, 8), "Knee", -84, 0, 0) },
+	{ 2.35, REST },
+}
+
+local ROAR = {
+	{ 0, REST },
+	{ 0.4, pair(pair({ Waist = { 26, 0, 0 }, Neck = { 38, 0, 0 }, Root = { 0, 0, 0, 0, 0.25, 0.4 } }, "Shoulder", 40, 0, 62), "Elbow", 38, 0, 0) },
+	{ 1.8, pair(pair({ Waist = { 30, 0, 0 }, Neck = { 44, 0, 0 }, Root = { 0, 0, 0, 0, 0.3, 0.5 } }, "Shoulder", 46, 0, 70), "Elbow", 30, 0, 0) },
+	{ 2.2, REST },
+}
+
+local HIT = {
+	{ 0, REST },
+	{ 0.12, pair({ Waist = { 16, 0, 0 }, Neck = { 18, 0, 0 }, Root = { 0, 0, 0, 0, 0, 0.5 } }, "Shoulder", -14, 0, 18) },
+	{ 0.45, REST },
+}
+
+local DEATH = {
+	{ 0, REST },
+	{ 0.5, pair(pair({ Waist = { 24, 0, 0 }, Neck = { 30, 0, 0 }, Root = { 0, 0, 0, 0, 0, 0.8 } }, "Shoulder", 30, 0, 40), "Elbow", 30, 0, 0) },
+	{ 1.3, pair(pair(pair({ Waist = { -10, 0, 0 }, Neck = { 10, 0, 0 }, Root = { 0, 0, 0, 0, -3.2, 0.4 } }, "Shoulder", 6, 0, 22), "Hip", 80, 0, 10), "Knee", -110, 0, 0) },
+	{ 2.3, pair(pair(pair({ Waist = { -20, 0, 0 }, Neck = { 40, 0, 0 }, Root = { -82, 0, 6, 0, -4.4, -2.4 } }, "Shoulder", 160, 0, 30), "Hip", 30, 0, 10), "Knee", -40, 0, 0) },
+	{ 3.2, pair(pair(pair({ Waist = { -14, 0, 0 }, Neck = { 30, 18, 0 }, Root = { -86, 0, 8, 0, -4.6, -2.6 } }, "Shoulder", 150, 0, 34), "Hip", 22, 0, 10), "Knee", -30, 0, 0) },
+}
+
+local BREACH = {
+	{ 0, REST },
+	{ 0.35, pair(pair(pair({ Waist = { -55, 0, 0 }, Neck = { 40, 0, 0 }, Root = { 0, 0, 0, 0, -1.8, 0 } }, "Shoulder", 105, 0, 22), "Hip", 40, 0, 0), "Knee", -60, 0, 0) },
+	{ 0.9, pair(pair(pair({ Waist = { -50, 0, 0 }, Neck = { 38, 0, 0 }, Root = { 0, 0, 0, 0, -1.6, 0 } }, "Shoulder", 95, 0, 26), "Hip", 30, 0, 0), "Knee", -50, 0, 0) },
+	{ 1.2, REST },
+}
+
+local CLIPS = { Smash = SMASH, Slam = SLAM, Roar = ROAR, Hit = HIT, Death = DEATH, Breach = BREACH }
+
+-- Idle breathing / walk-run cycle. phase = stride phase (radians), run = 0..1, move = 0..1 (standing -> moving).
+local function loco(t: number, phase: number, move: number, run: number, rage: number)
+	local p = {}
+	-- idle: heavy breathing, arms swaying, head scanning
+	local br = sin(t * (1.6 + rage))
+	add(p, { Waist = { 3 * br }, Neck = { -2 * br, 12 * sin(t * 0.45), 0 }, Root = { 0, 0, 0, 0, 0.08 * br, 0 } }, 1 - move)
+	add(p, pair({}, "Shoulder", 5 * sin(t * 1.1), 0, 3 * sin(t * 0.9)), 1 - move)
+	if move > 0 then
+		local a = 26 + 12 * run
+		local gait = {}
+		for side, name in { [1] = "Right", [-1] = "Left" } do
+			local ph = phase + (side > 0 and 0 or math.pi)
+			gait[name .. "Hip"] = { a * sin(ph), 0, 0 }
+			gait[name .. "Knee"] = { -(8 + (34 + 20 * run) * max(0, cos(ph))), 0, 0 }
+			gait[name .. "Ankle"] = { 12 * sin(ph - 0.6), 0, 0 }
+			-- long arms swing opposite the legs and drag low
+			gait[name .. "Shoulder"] = { -(0.75 * a) * sin(ph) - 6 * run, 0, side * 4 }
+			gait[name .. "Elbow"] = { 10 + 14 * max(0, -sin(ph)), 0, 0 }
+		end
+		gait.Root = { 0, 7 * sin(phase), 0, 0, -0.35 * abs(cos(phase)) - 0.15 * run, 0 }
+		gait.Waist = { -14 * run + 3 * cos(2 * phase), -9 * sin(phase), 4 * cos(phase) }
+		gait.Neck = { 8 * run - 4 * cos(2 * phase), 4 * sin(phase), 0 }
+		add(p, gait, move)
+	end
+	return p
+end
+
+-- ctx = { phase, move, run, rage (0/1), duck (0..1), shake (0..1) }
+function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
+	local p = add({}, BASE)
+	local clip = CLIPS[anim]
+	if clip then
+		add(p, keys(clip, t))
+	else
+		add(p, loco(t, ctx.phase or 0, ctx.move or 0, ctx.run or 0, ctx.rage or 0))
+	end
+	local duck = ctx.duck or 0
+	if duck > 0 and anim ~= "Death" then
+		add(p, pair(pair({ Waist = { -22 }, Neck = { 16 }, Root = { 0, 0, 0, 0, -1.4, 0 } }, "Hip", 24), "Knee", -38), duck)
+	end
+	local shake = ctx.shake or 0
+	if shake > 0 then
+		local n = t * 37
+		add(p, { Waist = { sin(n) * 2.5, cos(n * 1.3) * 2.5, 0 }, Neck = { cos(n * 0.9) * 4, sin(n * 1.1) * 4, 0 } }, shake)
+	end
+	local out = {}
+	for _, j in JOINTS do
+		local v = p[j]
+		if v then
+			out[j] = CFrame.new(v[4] or 0, v[5] or 0, v[6] or 0) * CFrame.Angles(rad(v[1]), rad(v[2] or 0), rad(v[3] or 0))
+		else
+			out[j] = CFrame.identity
+		end
+	end
+	return out
+end
+
+-- Per-frame pose driver for one boss model (server and client both run one). Reads the model's attrs:
+-- Anim/AnimAt (server time), Running, Rage, Duck. onStep(side) fires on each footfall (client sounds/shake).
+function BossPose.driver(model: Model, onStep: ((number) -> ())?)
+	local motors = {}
+	for _, m in model:GetDescendants() do
+		if m:IsA("Motor6D") then
+			motors[m.Name] = m
+		end
+	end
+	local root = model:FindFirstChild("HumanoidRootPart")
+	local last = root.Position
+	local ctx = { phase = 0, move = 0, run = 0, rage = 0, duck = 0, shake = 0 }
+	local function blend(cur, goal, dt, rate)
+		return cur + (goal - cur) * math.min(1, dt * rate)
+	end
+	return function(dt: number)
+		if not root.Parent then
+			return
+		end
+		local d = ((root.Position - last) * Vector3.new(1, 0, 1)).Magnitude
+		last = root.Position
+		if root.Anchored then
+			d = 0 -- leaping / vaulting: no stride
+		end
+		local before = ctx.phase
+		-- a stride is ~5 studs, so one full left-right cycle every ~10
+		ctx.phase += math.min(d, 3) * 0.62
+		if onStep and math.floor(ctx.phase / math.pi) ~= math.floor(before / math.pi) then
+			onStep(math.floor(ctx.phase / math.pi) % 2 == 0 and 1 or -1)
+		end
+		ctx.move = blend(ctx.move, math.clamp(d / math.max(dt, 1e-3) / 3, 0, 1), dt, 6)
+		ctx.run = blend(ctx.run, model:GetAttribute("Running") and 1 or 0, dt, 3)
+		ctx.rage = model:GetAttribute("Rage") and 1 or 0
+		ctx.duck = blend(ctx.duck, model:GetAttribute("Duck") or 0, dt, 4)
+		local anim = model:GetAttribute("Anim") or "Move"
+		local t = workspace:GetServerTimeNow() - (model:GetAttribute("AnimAt") or 0)
+		ctx.shake = anim == "Roar" and (t > 0.35 and t < 1.9 and 1 or 0) or 0.25 * ctx.rage
+		local pose = BossPose.get(anim, anim == "Move" and os.clock() or t, ctx)
+		for name, cf in pose do
+			local m = motors[name]
+			if m and m.Parent then
+				m.Transform = cf
+			end
+		end
+	end
+end
+
+-- How long a one-shot runs, nil for the looping locomotion.
+function BossPose.length(anim: string): number?
+	return BossPose.Length[anim]
+end
+
+return BossPose

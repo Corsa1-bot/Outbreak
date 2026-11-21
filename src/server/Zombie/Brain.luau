@@ -121,6 +121,12 @@ local function mover(hum: Humanoid, root: BasePart)
 	return m
 end
 
+-- shared with the boss brain
+Brain.flat = flat
+Brain.nearest = nearest
+Brain.clearLine = clearLine
+Brain.mover = mover
+
 -- stats = { damage, tearTime, crawlSpeed?, crawlDamage?, relocate = function() -> spawnCFrame, window? }
 function Brain.run(zombie: Model, w, stats, anim)
 	local hum = zombie:FindFirstChildOfClass("Humanoid")

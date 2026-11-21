@@ -136,6 +136,81 @@ local startCount = label({ TextSize = 34, TextColor3 = Theme.Alert, Size = UDim2
 new("UIStroke", { Color = Theme.Ink, Thickness = 1.5, Transparency = 0.3, Parent = startCount })
 local startRound = label({ TextSize = 62, Position = UDim2.fromOffset(0, 42), Size = UDim2.new(1, 0, 0, 70), Parent = start })
 
+-- e. BOSS ROUND: a dark band across the screen, red rules racing out, the title slamming in
+local bossCard = group(UDim2.fromScale(0.5, 0.36), UDim2.fromOffset(1920, 300))
+local band = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.new(1, 0, 0, 230),
+	BackgroundColor3 = Theme.Ink,
+	BackgroundTransparency = 0.2,
+	BorderSizePixel = 0,
+	Parent = bossCard,
+}, {
+	new("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.1), NumberSequenceKeypoint.new(0.8, 0.1), NumberSequenceKeypoint.new(1, 1),
+		}),
+	}),
+})
+local rules = {}
+for i, y in { 0.5 - 100 / 300, 0.5 + 100 / 300 } do
+	rules[i] = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, y),
+		Size = UDim2.fromOffset(1100, 3),
+		BackgroundColor3 = Theme.Alert,
+		BorderSizePixel = 0,
+		Parent = bossCard,
+	}, {
+		new("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0), NumberSequenceKeypoint.new(0.75, 0), NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
+end
+local bossRound = label({ TextSize = 26, TextColor3 = Theme.Khaki, Position = UDim2.fromOffset(0, 62), Size = UDim2.new(1, 0, 0, 30), Parent = bossCard })
+local bossWord = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 92), Size = UDim2.fromOffset(1000, 112), BackgroundTransparency = 1, Parent = bossCard })
+local bossPop = new("UIScale", { Parent = bossWord })
+-- red offset copy behind the title reads as a hot glow / misprint
+label({ Text = "BOSS ROUND", TextSize = 110, TextColor3 = Theme.Red, TextTransparency = 0.25, Position = UDim2.fromOffset(5, 4), Size = UDim2.fromScale(1, 1), Parent = bossWord })
+label({ Text = "BOSS ROUND", TextSize = 110, Size = UDim2.fromScale(1, 1), Parent = bossWord })
+local bossName = label({ TextSize = 34, TextColor3 = Theme.Alert, Position = UDim2.fromOffset(0, 206), Size = UDim2.new(1, 0, 0, 40), Parent = bossCard })
+new("UIStroke", { Color = Theme.Ink, Thickness = 1.5, Transparency = 0.2, Parent = bossName })
+
+local vignette = new("Frame", {
+	BackgroundColor3 = Theme.Blood,
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Size = UDim2.fromScale(1, 1),
+	Parent = gui,
+})
+
+local function showBossCard(data)
+	bossRound.Text = "ROUND " .. tostring(data.round or "")
+	bossName.Text = tostring(data.boss.title or "")
+	for _, r in rules do
+		r.Size = UDim2.fromOffset(0, 3)
+	end
+	bossPop.Scale = 1.6
+	Sfx.play("BossSting")
+	fade(bossCard, 0, 0.15)
+	TweenService:Create(bossPop, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	for _, r in rules do
+		TweenService:Create(r, TweenInfo.new(0.6, Enum.EasingStyle.Quart), { Size = UDim2.fromOffset(1100, 3) }):Play()
+	end
+	-- blood-red pulse over the whole screen, twice
+	for _ = 1, 2 do
+		vignette.BackgroundTransparency = 0.72
+		TweenService:Create(vignette, TweenInfo.new(0.7, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
+		task.wait(0.8)
+	end
+	task.wait(1.5)
+	TweenService:Create(bossPop, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.9 }):Play()
+	fade(bossCard, 1, 0.4)
+end
+
 -- c. UPGRADE <NAME> banner on a dark bar
 local banner = group(UDim2.fromScale(0.5, 0.2), UDim2.fromOffset(820, 120))
 new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.15, BorderSizePixel = 0, Parent = banner })
@@ -218,7 +293,7 @@ for i = 1, 3 do
 	cards[i] = card
 end
 
-for _, g in { survived, start, banner, choose } do
+for _, g in { survived, start, banner, choose, bossCard } do
 	remember(g)
 	for d in shownLook do
 		if d:IsDescendantOf(g) then
@@ -479,8 +554,18 @@ Net.on("RoundEvent", function(data)
 	end
 	if data.kind == "Survived" then
 		enqueue(function()
+			if data.boss then
+				Sfx.play("BossCleared")
+				survivedText.Text = ("BOSS DEFEATED  ·  ROUND %s SURVIVED"):format(tostring(data.round or ""))
+				flash(survived, 2.2)
+				return
+			end
 			survivedText.Text = ("ROUND %s SURVIVED"):format(tostring(data.round or ""))
 			flash(survived, 1.3)
+		end)
+	elseif data.kind == "Start" and type(data.boss) == "table" then
+		enqueue(function()
+			showBossCard(data)
 		end)
 	elseif data.kind == "Start" then
 		enqueue(function()

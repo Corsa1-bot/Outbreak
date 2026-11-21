@@ -243,6 +243,50 @@ local function wound(part: BasePart, pos: Vector3, dir: Vector3, progress: numbe
 	weldTo(w, part)
 end
 
+-- Armoured zombies: the helmet parts (named Helmet*) come off as one loose piece.
+function Gore.knockHelmet(zombie: Model, dir: Vector3)
+	zombie:SetAttribute("Helmet", nil)
+	local head = zombie:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local gib = Instance.new("Model")
+	gib.Name = zombie.Name .. "_Helmet"
+	local main
+	for _, p in head:GetChildren() do
+		if p:IsA("BasePart") and p.Name:sub(1, 6) == "Helmet" then
+			for _, w in p:GetChildren() do
+				if w:IsA("WeldConstraint") then
+					w:Destroy()
+				end
+			end
+			p.Parent = gib
+			if main then
+				weldTo(p, main)
+			else
+				main = p
+			end
+		end
+	end
+	if not main then
+		return
+	end
+	for _, p in gib:GetChildren() do
+		p.CanCollide = p == main
+		p.Massless = p ~= main
+		p.CollisionGroup = "Gibs"
+	end
+	gib.PrimaryPart = main
+	gib.Parent = gibFolder()
+	pcall(main.SetNetworkOwner, main, nil)
+	local mass = main.AssemblyMass
+	main:ApplyImpulse((dir * 14 + Vector3.new(0, 18, 0)) * mass)
+	main:ApplyAngularImpulse(rng:NextUnitVector() * mass * 6)
+	task.delay(10, function()
+		gib:Destroy()
+	end)
+end
+
 -- Takes off a random limb that's still attached (Splatter upgrade).
 function Gore.severRandom(zombie: Model, dir: Vector3)
 	local left = {}
@@ -259,6 +303,12 @@ end
 -- Called for every hit. Limbs have their own HP (Config LimbHealth, sped up by upgrades);
 -- the head only comes off on a kill. Returns true if this hit took the head off.
 function Gore.hit(zombie: Model, part: BasePart, damage: number, killing: boolean, pos: Vector3, dir: Vector3, player: Player?, kind: string?): boolean
+	if zombie:GetAttribute("Boss") then
+		-- the boss keeps his limbs (his pose is animated as a whole); he just bleeds
+		Remotes.get("Gore"):FireAllClients({ zombie = zombie, part = part, pos = pos, normal = -dir, severed = false, progress = 0.7 })
+		wound(part, pos, dir, 0.7)
+		return false
+	end
 	local pieceName = PIECE[part.Name]
 	local piece = pieceName and zombie:FindFirstChild(pieceName)
 	local progress = 0

@@ -14,8 +14,12 @@ end
 Physics.set = set
 
 function Physics.start()
-	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall" } do
+	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost" } do
 		PhysicsService:RegisterCollisionGroup(g)
+	end
+	-- the boss's body parts: only its root box collides, so its bulk never snags door frames or ceilings
+	for _, g in { "Default", "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost" } do
+		PhysicsService:CollisionGroupSetCollidable("Ghost", g, false)
 	end
 	-- invisible map-edge walls only stop players
 	for _, g in { "Default", "Zombies", "Gibs", "Climbing", "PlayerWall" } do

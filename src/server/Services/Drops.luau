@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Drops)
+local BossConfig = require(ReplicatedStorage.Shared.Config.Boss)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
 local Upgrades = require(script.Parent.Upgrades)
@@ -144,6 +145,14 @@ function Drops.onKill(zombie: Model)
 	else
 		Drops.spawn(kind, rollBoost(), rollRarity(), at)
 	end
+end
+
+-- Boss kill: a guaranteed top-rarity boost plus a power-up, side by side where he fell.
+function Drops.reward(at: Vector3)
+	local side = Vector3.new(2.5, 0, 0)
+	Drops.spawn("Boost", rollBoost(), BossConfig.Drop, onGround(at - side))
+	local id = rollPowerUp()
+	Drops.spawn("PowerUp", id, Config.PowerUps[id].Rarity, onGround(at + side))
 end
 
 local function boostEffect(id: string, rarity: string)

@@ -3,10 +3,26 @@ return {
 	Types = {
 		Walker = { HealthMult = 1, Damage = 50, FromRound = 1, Weight = 1 },
 		Runner = { HealthMult = 0.6, Damage = 35, FromRound = 4, Weight = 0.35, Speed = "Sprint", LimbMult = 0.8 },
-		Brute = { HealthMult = 3, Damage = 80, FromRound = 6, Weight = 0.15, Speed = "Walk", TearTime = 0.5, Scale = 1.3, LimbMult = 2 },
+		Brute = { HealthMult = 3, Damage = 80, FromRound = 6, Weight = 0.15, Speed = "Walk", TearTime = 0.5, Scale = 1.3, LimbMult = 2, Reach = 1.3 },
+		-- tiers: tougher variants that join from later rounds (weight ramps up over 3 rounds from FromRound)
+		Feral = {
+			HealthMult = 0.9, Damage = 40, FromRound = 6, Weight = 0.35, Speed = "Feral", LimbMult = 0.9,
+			TearTime = 0.8, CrawlMult = 2, CrawlDamage = 35, EyeColor = Color3.fromRGB(255, 60, 40),
+		},
+		Armoured = {
+			HealthMult = 2, Damage = 60, FromRound = 8, Weight = 0.3, LimbMult = 1.6, CrawlDamage = 40,
+			Armour = 0.55, -- torso + neck damage taken while the vest is on
+			Helmet = 0.2, -- a helmet takes the first head hit (this much of it gets through), then flies off
+			EyeColor = Color3.fromRGB(150, 210, 255),
+		},
+		Bloater = {
+			HealthMult = 2.2, Damage = 50, FromRound = 11, Weight = 0.2, Speed = "Walk", LimbMult = 1.2, CrawlDamage = 35,
+			Burst = { Radius = 10, Damage = 45, Delay = 0.35 }, -- pops on death; damage falls off to the edge
+			EyeColor = Color3.fromRGB(170, 255, 90),
+		},
 	},
 
-	Speeds = { Walk = 5, Jog = 10, Sprint = 15, Crawl = 2.5 },
+	Speeds = { Walk = 5, Jog = 10, Sprint = 15, Feral = 17, Crawl = 2.5 },
 	CrawlerDamage = 30,
 
 	AttackRange = 4,

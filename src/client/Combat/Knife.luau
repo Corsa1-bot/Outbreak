@@ -103,7 +103,22 @@ function Knife.slash()
 		FirstPerson.kick(-1.4, 2.6 * side, -4 * side)
 		local cam = camera()
 		params.FilterDescendantsInstances = { player.Character, workspace.CurrentCamera, Fx.folder }
-		local result = workspace:Spherecast(cam.Position, 0.9, cam.LookVector * cfg.Range * (player:GetAttribute("KnifeRangeMult") or 1), params)
+		local reach = cam.LookVector * cfg.Range * (player:GetAttribute("KnifeRangeMult") or 1)
+		local result = workspace:Spherecast(cam.Position, 0.9, reach, params)
+		if result and not Zombies.modelOf(result.Instance) then
+			-- the fat sphere caught a window/door frame next to the zombie: a thin ray through the gap, then the
+			-- lunge target if nothing solid stands between us
+			local ray = workspace:Raycast(cam.Position, reach, params)
+			if ray and Zombies.modelOf(ray.Instance) then
+				result = ray
+			elseif goal and goal.Parent then
+				local to = goal.Position - cam.Position
+				local block = workspace:Raycast(cam.Position, to, params)
+				if not block or Zombies.modelOf(block.Instance) or block.Distance > to.Magnitude - 1 then
+					result = nil
+				end
+			end
+		end
 		local hit = result and result.Instance or (goal and goal.Parent and goal)
 		local pos = result and result.Position or (hit and hit.Position)
 		Net.fire("Knife", hit, pos)

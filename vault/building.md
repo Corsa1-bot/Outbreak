@@ -28,4 +28,8 @@ Agents: `roblox-builder` builds, `build-reviewer` passes/fails each area. Claude
 9. No "looks AI" tells.
 
 ## Log
-- 2026-11-21 — Map 1 detail pass: props hand-detailed in Studio; `Build/PlaceProps` re-run would overwrite them (don't re-run on Level1).
+- 2026-11-21 — Map 1 detail pass via edit-time builders `tools/map/{forecourt,shop,diner,garage,trims}.luau` (pasted into execute_luau; backup of the old Props/Structure in `ServerStorage._MapBackup_20261121`). Re-running `Build/PlaceProps` would wipe them: don't on Level1.
+- Creator Store: gas-station packs are textured single-mesh props (recolouring flattens their detail) and cars are drivable rigs full of scripts + real brands → hand parts won for pumps and the car. Keep searching the store for small clutter only.
+- Tricks that read as "hand-made": SurfaceGui text (LightInfluence 0) instead of block letters; one story detail per landmark (primer-grey hood); themed product rows (bags/cans/boxes/bottles, 2-4 identical facings) instead of random cubes; wainscot + rail + skirting on every interior wall; chamfered tops via WedgeParts.
+- Glass material renders pale cream at test quality → dark SmoothPlastic + Reflectance 0.12 for windows. Light colours (cream, white ceilings) blow out under the tubes/sodium: keep big surfaces ≤ ~170 value.
+- Budget: simple props ≤40 parts; stocked shelves up to ~180. Level1 props 989 → 1812 parts.

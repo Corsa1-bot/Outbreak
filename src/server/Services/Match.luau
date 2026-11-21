@@ -98,6 +98,7 @@ local function runGame()
 	while Survivors.anyStanding() do
 		round = (workspace:GetAttribute("DevRound") or round + 1)
 		workspace:SetAttribute("DevRound", nil)
+		Zombies.resetSkip()
 		workspace:SetAttribute("Round", round)
 		Windows.newRound()
 		Survivors.newRound()
@@ -125,6 +126,9 @@ local function runGame()
 			-- everyone down or dead: a moment on the downed screen, then game over
 			task.wait(Survival.SoloDelay)
 			break
+		end
+		if workspace:GetAttribute("DevRound") then
+			continue -- jumped (admin /round): straight into the asked round, no banner or upgrade pick
 		end
 		roundEvent({ kind = "Survived", round = round, boss = tier ~= nil })
 		task.wait(Rounds.SurvivedTime)
@@ -156,16 +160,24 @@ function Match.join(player): boolean
 	return true
 end
 
+-- Admin: end the current round (zombies and drops cleared) and start round n. False if no match is on.
+function Match.jumpTo(n: number): boolean
+	if not running or workspace:GetAttribute("GameState") ~= "Playing" then
+		return false
+	end
+	workspace:SetAttribute("DevRound", n)
+	return true
+end
+
 function Match.start()
 	Players.CharacterAutoLoads = false
-	-- Dev (Studio): Workspace attr DevRound = n ends this round and starts round n
-	if game:GetService("RunService"):IsStudio() then
-		workspace:GetAttributeChangedSignal("DevRound"):Connect(function()
-			if workspace:GetAttribute("DevRound") and running then
-				Zombies.skipRound()
-			end
-		end)
-	end
+	-- Workspace attr DevRound = n (Studio command bar, or the admin /round command via Match.jumpTo)
+	workspace:GetAttributeChangedSignal("DevRound"):Connect(function()
+		if workspace:GetAttribute("DevRound") and running then
+			Zombies.skipRound()
+			Drops.reset()
+		end
+	end)
 	setState("Lobby")
 	workspace:SetAttribute("Round", 0)
 	workspace:SetAttribute("ZombiesLeft", 0)

@@ -139,6 +139,16 @@ function Brain.run(zombie: Model, w, stats, anim)
 	local angle = math.random() * math.pi * 2
 	local slot = Vector3.new(math.cos(angle), 0, math.sin(angle)) * 2.4
 	local lastPos, lastMoved = root.Position, os.clock()
+	local lastStep = 0
+
+	local function relocate(now: number)
+		local cf, window = stats.relocate()
+		root.CFrame = cf
+		root.AssemblyLinearVelocity = Vector3.zero
+		w, state = window, window and "Approach" or "Chase"
+		move.reset()
+		lastPos, lastMoved = root.Position, now
+	end
 
 	while zombie.Parent and hum.Health > 0 do
 		local now = os.clock()
@@ -163,19 +173,20 @@ function Brain.run(zombie: Model, w, stats, anim)
 		local ignore = { zombie, workspace.Zombies, target and target.Parent, workspace:FindFirstChild("Gibs"), workspace.Map.Level1.PlayerWalls }
 		local walking = state == "Approach" or (state == "Chase" and target and dist > reach * 0.8)
 
-		if walking and still > 8 and stats.relocate and not root.Anchored then
+		if zombie:GetAttribute("Unstick") and stats.relocate and not root.Anchored then
+			-- the round watchdog (Services/Zombies) saw no progress for a long while, or a fall out of the map
+			zombie:SetAttribute("Unstick", nil)
+			relocate(now)
+		elseif walking and still > 8 and stats.relocate and not root.Anchored then
 			-- properly wedged: come back in from a spawn point instead (spawns are out of sight)
-			local cf, window = stats.relocate()
-			root.CFrame = cf
-			w, state = window, window and "Approach" or "Chase"
-			move.reset()
-			lastPos, lastMoved = root.Position, now
+			relocate(now)
 		elseif walking and still > 2.5 then
-			-- stuck on something: side-step and plan a fresh path
-			move.reset()
-			hum:MoveTo(root.Position + Vector3.new(math.random(-5, 5), 0, math.random(-5, 5)))
-			if still > 3.5 then
-				lastMoved = now - 1.5 -- try again soon, keep counting toward a relocate
+			-- stuck on something: side-step and plan a fresh path, once a second. `still` keeps counting
+			-- toward the relocate above (resetting it here once left zombies side-stepping forever).
+			if now - lastStep > 1 then
+				lastStep = now
+				move.reset()
+				hum:MoveTo(root.Position + Vector3.new(math.random(-5, 5), 0, math.random(-5, 5)))
 			end
 		elseif target and dist <= reach and now - lastSwing >= Config.AttackCooldown and not root.Anchored then
 			lastSwing, lastMoved = now, now

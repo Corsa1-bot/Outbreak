@@ -213,7 +213,16 @@ local function run(model: Model, w, opts)
 			lastPos, lastMoved = root.Position, t
 		end
 
-		if not enraged and hum.Health <= hum.MaxHealth * Config.EnrageAt then
+		if model:GetAttribute("Unstick") and opts.relocate then
+			-- the round watchdog saw no progress for a long while (or he fell out of the map)
+			model:SetAttribute("Unstick", nil)
+			local cf, window = opts.relocate()
+			root.CFrame = cf
+			root.AssemblyLinearVelocity = Vector3.zero
+			w, state = window, window and "Approach" or "Chase"
+			move.reset()
+			lastPos, lastMoved = root.Position, t
+		elseif not enraged and hum.Health <= hum.MaxHealth * Config.EnrageAt then
 			enraged = true
 			model:SetAttribute("Rage", true)
 			fire({ kind = "Enrage", boss = model })

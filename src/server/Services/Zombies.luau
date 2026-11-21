@@ -21,13 +21,44 @@ local Drops = require(script.Parent.Drops)
 local rng = Random.new()
 
 local Zombies = {}
-local alive, left = 0, 0
+-- live: every zombie still counted this round -> watchdog record. A zombie leaves it exactly once (death,
+-- removal, or being destroyed some other way), so ZombiesLeft and the round loop can't drift out of step.
+local live = {}
+local left = 0
 local skipping = false
 local folder
+
+local STUCK_TIME = 25 -- seconds with no progress toward anyone before the watchdog steps in
+local STRIKES = 3 -- relocations without progress before a (non-boss) zombie is removed
 
 local function setLeft(n: number)
 	left = n
 	workspace:SetAttribute("ZombiesLeft", n)
+end
+
+local function aliveCount(): number
+	local n = 0
+	for _ in live do
+		n += 1
+	end
+	return n
+end
+
+-- Takes a zombie off the count; true if it was still on it.
+local function gone(model: Model): boolean
+	if not live[model] then
+		return false
+	end
+	live[model] = nil
+	setLeft(math.max(0, left - 1))
+	return true
+end
+
+local function track(model: Model, boss: boolean?)
+	live[model] = { boss = boss, since = os.clock(), best = nil, origin = nil, strikes = 0 }
+	model.Destroying:Once(function()
+		gone(model)
+	end)
 end
 
 local function pickType(round: number): string
@@ -68,8 +99,7 @@ local function burst(zombie: Model, b)
 end
 
 local function onDeath(zombie: Model)
-	alive -= 1
-	setLeft(math.max(0, left - 1))
+	gone(zombie)
 	Drops.onKill(zombie)
 	local t = Config.Types[zombie.Name]
 	if t and t.Burst then
@@ -93,9 +123,26 @@ local function pickSpawn()
 	return point, point:GetAttribute("Window") and Windows.get(point:GetAttribute("Window"))
 end
 
--- Where a zombie stands at a spawn point: on the ground, facing its window (or the map).
+-- Is there room for a body here (no solid map part in the way)?
+local function roomAt(at: Vector3): boolean
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { folder, workspace.Map.Level1.Spawns }
+	params.RespectCanCollide = true
+	return #workspace:GetPartBoundsInBox(CFrame.new(at + Vector3.new(0, 3, 0)), Vector3.new(3, 4.5, 3), params) == 0
+end
+
+-- Where a zombie stands at a spawn point: on the ground, facing its window (or the map). Tries a few
+-- spots around the point so nobody starts wedged in a wreck or a wall.
 local function standAt(point: BasePart, w, height: number): CFrame
-	local at = point.Position + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3))
+	local at = point.Position
+	for _ = 1, 8 do
+		local try = point.Position + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3))
+		if roomAt(try) then
+			at = try
+			break
+		end
+	end
 	local facing = w and w.outside.Position or workspace.Map.Level1.PlayerSpawn.Position
 	return CFrame.lookAt(at, Vector3.new(facing.X, at.Y, facing.Z)) - Vector3.new(0, at.Y - height, 0)
 end
@@ -122,6 +169,7 @@ local function spawnOne(round: number, kind: string?)
 	Physics.set(zombie, "Zombies")
 	zombie.Parent = folder
 	root:SetNetworkOwner(nil)
+	track(zombie)
 
 	local anim = Anim.new(zombie, speed ~= "Walk")
 	hum.Died:Once(function()
@@ -157,7 +205,7 @@ local function spawnBoss(tier: number, players: number)
 		end
 		point, w = pickSpawn()
 	end
-	BossBrain.spawn({
+	local boss = BossBrain.spawn({
 		tier = tier,
 		players = players,
 		window = w,
@@ -169,12 +217,13 @@ local function spawnBoss(tier: number, players: number)
 			return standAt(p, win, 0) + Vector3.new(0, 6, 0), win
 		end,
 		onDead = function(model)
-			alive -= 1
-			setLeft(math.max(0, left - 1))
-			local root = model:FindFirstChild("HumanoidRootPart")
-			Drops.reward(root and root.Position or workspace.Map.Level1.PlayerSpawn.Position)
+			if gone(model) then
+				local root = model:FindFirstChild("HumanoidRootPart")
+				Drops.reward(root and root.Position or workspace.Map.Level1.PlayerSpawn.Position)
+			end
 		end,
 	})
+	track(boss, true)
 end
 
 -- Spawns this round's horde; returns once it's all dead or nobody is left alive.
@@ -183,23 +232,21 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 	local tier = Zombies.bossTier(round)
 	if tier then
 		toSpawn = math.floor(toSpawn * BossConfig.HordeMult)
-		alive += 1
 		setLeft(toSpawn + 1)
 		spawnBoss(tier, players)
 		task.wait(BossConfig.Roar + 1) -- let the entrance land before the horde
 	else
 		setLeft(toSpawn)
 	end
-	while (toSpawn > 0 or alive > 0) and anyAlive() do
+	while (toSpawn > 0 or next(live) ~= nil) and anyAlive() do
 		if skipping then
 			toSpawn = 0
-			if alive > 0 then
+			if next(live) ~= nil then
 				Zombies.clear()
 			end
 		end
-		if toSpawn > 0 and alive < Rounds.MaxAlive then
+		if toSpawn > 0 and aliveCount() < Rounds.MaxAlive then
 			toSpawn -= 1
-			alive += 1
 			spawnOne(round)
 			task.wait(Rounds.spawnDelay(round))
 		else
@@ -210,49 +257,108 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 end
 
 function Zombies.clear()
+	table.clear(live)
 	folder:ClearAllChildren()
-	alive = 0
 	setLeft(0)
 end
 
--- Dev (Studio): end this round now (Workspace attr DevRound picks the next one, see Match).
+-- A round jump (admin /round, Workspace attr DevRound, see Match): end this round now.
 function Zombies.skipRound()
 	skipping = true
 	Zombies.clear()
 end
 
--- Dev (Studio): Workspace attr DevSpawn = "<Type>" or "<Type>:Crawler" spawns one now.
-local function devSpawn()
-	local spec = workspace:GetAttribute("DevSpawn")
-	workspace:SetAttribute("DevSpawn", nil)
-	local kind, crawler = string.match(spec or "", "^(%a+):?(%a*)$")
+-- A new round starts: a skip asked for before it (during the upgrade pick) is already spent.
+function Zombies.resetSkip()
+	skipping = false
+end
+
+-- Admin/dev spawn: "<Type>", "<Type>:Crawler" or "Boss[:tier]". False for an unknown spec or no match on.
+function Zombies.devSpawn(spec: string): boolean
+	local kind, extra = string.match(spec or "", "^(%a+):?(%w*)$")
 	if workspace:GetAttribute("GameState") ~= "Playing" then
-		return
+		return false
 	elseif kind == "Boss" then
-		alive += 1
 		setLeft(left + 1)
-		spawnBoss(tonumber(crawler) or 1, #Survivors.list())
-		return
+		spawnBoss(tonumber(extra) or 1, #Survivors.list())
+		return true
 	elseif not kind or not Config.Types[kind] then
-		return
+		return false
 	end
-	alive += 1
 	setLeft(left + 1)
 	local zombie = spawnOne(math.max(1, workspace:GetAttribute("Round") or 1), kind)
-	if crawler == "Crawler" then
-		task.wait(0.5)
-		Gore.sever(zombie, math.random() < 0.5 and "LeftLowerLeg" or "RightUpperLeg", -zombie:GetPivot().LookVector)
+	if extra == "Crawler" then
+		task.delay(0.5, Gore.sever, zombie, math.random() < 0.5 and "LeftLowerLeg" or "RightUpperLeg", -zombie:GetPivot().LookVector)
+	end
+	return true
+end
+
+-- Round watchdog, once a second. A zombie that lost its body is removed; one that fell out of the map, or
+-- made no progress toward anyone for STUCK_TIME (no closer, not travelling, not tearing a window), is sent
+-- back to a spawn; after STRIKES of those without progress it is removed. The count is fixed either way.
+-- The boss is only ever relocated.
+local function watchdog()
+	local floor = workspace.Map.Level1.PlayerSpawn.Position.Y - 40
+	local now = os.clock()
+	for model, rec in live do
+		local hum = model:FindFirstChildOfClass("Humanoid")
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if not model:IsDescendantOf(workspace) or not hum or not root or not root:IsDescendantOf(workspace) then
+			warn("[Zombies] watchdog: removed a zombie with no body", model.Name)
+			gone(model)
+			model:Destroy()
+			continue
+		elseif hum.Health <= 0 then
+			continue
+		end
+		local pos = root.Position
+		if pos.Y < floor then
+			warn("[Zombies] watchdog: fell out of the map", model.Name)
+			model:SetAttribute("Unstick", true)
+			rec.since, rec.best, rec.origin = now, nil, nil
+			continue
+		end
+		local _, target, dist = Brain.nearest(pos)
+		rec.origin, rec.best = rec.origin or pos, rec.best or dist
+		local closer = target and (dist < 12 or rec.best - dist > 4)
+		if closer then
+			rec.strikes = 0
+		end
+		if closer or not target or root.Anchored or model:GetAttribute("State") == "Tear" or (pos - rec.origin).Magnitude > 20 then
+			rec.since, rec.best, rec.origin = now, dist, pos -- progress (or nothing to chase): a fresh window
+		elseif now - rec.since > STUCK_TIME then
+			rec.strikes += 1
+			rec.since, rec.best, rec.origin = now, nil, nil
+			if rec.strikes >= STRIKES and not rec.boss then
+				warn("[Zombies] watchdog: removed a zombie that never got anywhere", model.Name, pos)
+				gone(model)
+				model:Destroy()
+			else
+				warn("[Zombies] watchdog: relocating a stuck zombie", model.Name, pos)
+				model:SetAttribute("Unstick", true)
+			end
+		end
 	end
 end
 
 function Zombies.start()
-	if game:GetService("RunService"):IsStudio() then
-		workspace:GetAttributeChangedSignal("DevSpawn"):Connect(function()
-			if workspace:GetAttribute("DevSpawn") then
-				task.spawn(devSpawn)
+	-- Workspace attr DevSpawn = spec (Studio command bar; the admin /spawn command calls devSpawn directly)
+	workspace:GetAttributeChangedSignal("DevSpawn"):Connect(function()
+		local spec = workspace:GetAttribute("DevSpawn")
+		if spec then
+			workspace:SetAttribute("DevSpawn", nil)
+			task.spawn(Zombies.devSpawn, spec)
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local ok, err = pcall(watchdog)
+			if not ok then
+				warn("[Zombies] watchdog error:", err)
 			end
-		end)
-	end
+		end
+	end)
 	folder = workspace:FindFirstChild("Zombies") or Instance.new("Folder")
 	folder.Name = "Zombies"
 	folder.Parent = workspace

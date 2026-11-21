@@ -1,4 +1,5 @@
--- Input + current weapon. Slot 1 pistol, 3 knife, quick-knife, reload (keys from Settings). Drives the crosshair.
+-- Input + current weapon. Gun slots 1/2 (player attrs Slot1/Slot2, server-set) + knife on 3,
+-- quick-knife, reload, hold-to-fire for autos (keys from Settings). Drives the crosshair.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -16,37 +17,59 @@ local Settings = require(script.Parent.Parent.Settings)
 local player = Players.LocalPlayer
 local Key = Enum.KeyCode
 
-local SLOTS = {}
-for name, w in Weapons do
-	SLOTS[w.Slot] = name
-end
-
 local current
 
 local function downed()
 	return player:GetAttribute("Downed") == true
 end
 
+local function slotWeapon(slot)
+	if slot == 3 then
+		return "Knife"
+	end
+	local name = player:GetAttribute("Slot" .. slot)
+	return name ~= "" and name or nil
+end
+
+local function slotOf(name)
+	for slot = 1, 3 do
+		if slotWeapon(slot) == name then
+			return slot
+		end
+	end
+	return nil
+end
+
 local function equip(name, fromServer)
-	if not Weapons[name] or name == current then
+	if not name or not Weapons[name] or name == current then
 		return
 	end
-	-- downed = pistol only (the server forces it too)
-	if downed() and name ~= "Pistol" and not fromServer then
+	-- downed = guns only (the server forces it too)
+	if downed() and name == "Knife" and not fromServer then
 		return
 	end
-	Gun.cancel()
+	local slot = slotOf(name)
+	if not fromServer and not slot then
+		return
+	end
 	current = name
-	Gun.active = name == "Pistol"
+	Gun.set(name)
 	player:SetAttribute("Weapon", name)
 	if not fromServer then
-		Net.fire("Equip", Weapons[name].Slot)
+		Net.fire("Equip", slot)
 	end
 	Viewmodel.equip(name)
 end
 
-local function swapNext()
-	equip(current == SLOTS[1] and SLOTS[3] or SLOTS[1])
+-- wheel / Y: next weapon in slot order (empty slots skipped)
+local function swapNext(step)
+	local at = slotOf(current) or 1
+	for i = 1, 3 do
+		local name = slotWeapon((at - 1 + step * i) % 3 + 1)
+		if name and not (downed() and name == "Knife") then
+			return equip(name)
+		end
+	end
 end
 
 local function playing()
@@ -68,6 +91,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		if current == "Knife" and not downed() then
 			Knife.slash()
 		else
+			Gun.held = true
 			Gun.trigger()
 		end
 	elseif key == Settings.key("KeyReload") or key == Key.ButtonX then
@@ -76,17 +100,25 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		Gun.cancel()
 		Knife.slash()
 	elseif key == Settings.key("KeySlot1") then
-		equip(SLOTS[1])
+		equip(slotWeapon(1))
+	elseif key == Settings.key("KeySlot2") then
+		equip(slotWeapon(2))
 	elseif key == Settings.key("KeySlot3") then
-		equip(SLOTS[3])
+		equip(slotWeapon(3))
 	elseif key == Key.ButtonY then
-		swapNext()
+		swapNext(1)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Key.ButtonR2 then
+		Gun.held = false
 	end
 end)
 
 UserInputService.InputChanged:Connect(function(input, processed)
 	if not processed and input.UserInputType == Enum.UserInputType.MouseWheel and playing() then
-		swapNext()
+		swapNext(input.Position.Z > 0 and -1 or 1)
 	end
 end)
 
@@ -97,10 +129,11 @@ player:GetAttributeChangedSignal("InMenu"):Connect(refreshShown)
 
 local function onCharacter(character)
 	current = nil
-	equip(player:GetAttribute("Weapon") or "Pistol", true)
+	equip(player:GetAttribute("Weapon") or Weapons.Start, true)
 	local humanoid = character:WaitForChild("Humanoid")
 	humanoid.Died:Connect(function()
 		Gun.cancel()
+		Gun.held = false
 		refreshShown()
 	end)
 	refreshShown()
@@ -111,9 +144,14 @@ if player.Character then
 end
 
 RunService.RenderStepped:Connect(function(dt)
-	Aim.blocked = not playing()
+	local on = playing()
+	Aim.blocked = not on
+	if not on then
+		Gun.held = false
+	end
 	Gun.spread(dt)
-	Crosshair.set(Gun.parts, current == "Knife", playing(), Aim.amount())
+	Gun.step()
+	Crosshair.set(Gun.parts, current == "Knife", on, Aim.amount())
 end)
 
 return {}

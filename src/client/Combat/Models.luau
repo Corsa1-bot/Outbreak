@@ -15,7 +15,7 @@ end
 
 function Models.weapon(name)
 	local real = find("Weapons", name)
-	return real and real:Clone() or Placeholder[name]()
+	return real and real:Clone() or (Placeholder[name] or Placeholder.Long)(name)
 end
 
 function Models.arms()

@@ -11,6 +11,7 @@ local level
 local saved = {} -- [part] = { CFrame, Transparency, CanCollide }
 local leverHome -- the power lever's resting pivot (Props.Dressing.PowerSwitch.Lever)
 local baseCost = {} -- [prompt] = full price (Clearance drop discounts the Cost attr)
+local baseRefill = {} -- wall buys: [prompt] = full ammo price
 
 local function lever()
 	local sw = level:FindFirstChild("Props") and level.Props:FindFirstChild("PowerSwitch", true)
@@ -95,6 +96,9 @@ function Unlocks.setSale(mult: number)
 	for prompt, cost in baseCost do
 		prompt:SetAttribute("Cost", math.floor(cost * mult / 10 + 0.5) * 10)
 	end
+	for prompt, cost in baseRefill do
+		prompt:SetAttribute("Refill", math.floor(cost * mult / 10 + 0.5) * 10)
+	end
 end
 
 function Unlocks.reset()
@@ -140,6 +144,13 @@ function Unlocks.start()
 			prompt.Triggered:Connect(function(player)
 				buy(player, b, prompt)
 			end)
+		end
+	end
+	-- wall buys (WallBuys service) take the Clearance discount too
+	for _, prompt in level.WallBuys:GetDescendants() do
+		if prompt:IsA("ProximityPrompt") then
+			baseCost[prompt] = prompt:GetAttribute("Cost")
+			baseRefill[prompt] = prompt:GetAttribute("Refill")
 		end
 	end
 	Unlocks.reset()

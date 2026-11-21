@@ -182,9 +182,16 @@ local function build(prompt, inputType)
 
 	local function refresh()
 		local label = attr(prompt, "Label")
+		local price = tonumber(attr(prompt, "Cost"))
+		-- wall buy you already carry: it sells ammo instead
+		local gun = attr(prompt, "Kind") == "WallBuy" and attr(prompt, "Weapon")
+		local owned = gun and (player:GetAttribute("Slot1") == gun or player:GetAttribute("Slot2") == gun)
+		if owned then
+			label = tostring(label) .. " AMMO"
+			price = tonumber(attr(prompt, "Refill"))
+		end
 		action.Text = tostring(label or (prompt.ActionText ~= "" and prompt.ActionText) or "Repair"):upper()
 
-		local price = tonumber(attr(prompt, "Cost"))
 		local paid = price ~= nil and price > 0
 		local short = paid and (player:GetAttribute("Points") or 0) < price
 		cost.Visible = paid
@@ -201,6 +208,8 @@ local function build(prompt, inputType)
 			info.Text = ("PLANKS %d/%d"):format(planks, window:GetAttribute("MaxPlanks") or 6)
 		elseif short then
 			info.Text = "NOT ENOUGH POINTS"
+		elseif owned then
+			info.Text = "REFILL AMMO"
 		elseif attr(prompt, "Kind") == "Revive" then
 			info.Text = "HOLD TO REVIVE"
 		else
@@ -209,14 +218,16 @@ local function build(prompt, inputType)
 		info.Visible = info.Text ~= ""
 	end
 	refresh()
-	table.insert(entry.connections, player:GetAttributeChangedSignal("Points"):Connect(refresh))
+	for _, name in { "Points", "Slot1", "Slot2" } do
+		table.insert(entry.connections, player:GetAttributeChangedSignal(name):Connect(refresh))
+	end
 	if window then
 		table.insert(entry.connections, window:GetAttributeChangedSignal("Planks"):Connect(refresh))
 	end
 	local node = prompt
 	for _ = 1, 3 do
 		if node then
-			for _, name in { "Cost", "Label" } do
+			for _, name in { "Cost", "Label", "Refill" } do
 				table.insert(entry.connections, node:GetAttributeChangedSignal(name):Connect(refresh))
 			end
 			node = node.Parent

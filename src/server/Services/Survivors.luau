@@ -100,7 +100,7 @@ local function goDown(player, hum, root)
 	hum.Health = 1
 	player:SetAttribute("Downed", true)
 	player:SetAttribute("DownedUntil", workspace:GetServerTimeNow() + Config.BleedOut)
-	player:SetAttribute("Weapon", "Pistol")
+	-- Combat swaps to the pistol (or first gun) when Downed turns on
 	player:SetAttribute("Reloading", false)
 	hum.WalkSpeed = (player:GetAttribute("BaseWalkSpeed") or Config.WalkSpeed) * 0.25
 

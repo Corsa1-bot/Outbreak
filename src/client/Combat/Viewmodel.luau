@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Spring = require(ReplicatedStorage.Shared.Modules.Spring)
+local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Models = require(script.Parent.Models)
 local Rig = require(script.Parent.Rig)
 local Poses = require(script.Parent.Poses)
@@ -20,6 +21,17 @@ local ID = CFrame.identity
 local HIP = {
 	Pistol = CFrame.new(0.32, -0.36, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-2)),
 	Knife = CFrame.new(0.38, -0.42, -0.75) * CFrame.Angles(rad(-30), rad(12), rad(-15)),
+	SMG = CFrame.new(0.3, -0.34, -0.66) * CFrame.Angles(rad(1), rad(3), rad(-2)),
+	Shotgun = CFrame.new(0.3, -0.37, -0.62) * CFrame.Angles(rad(1), rad(3), rad(-2)),
+	MG = CFrame.new(0.32, -0.4, -0.6) * CFrame.Angles(rad(1), rad(2.5), rad(-2)),
+}
+-- Per-gun feel: ADS eye distance to the rear sight, kick + flash scale, reload cue set.
+local FEEL = {
+	Pistol = { sight = 0.42, kick = 1, flash = 1 },
+	SMG = { sight = 0.3, kick = 0.42, flash = 1.1 },
+	Shotgun = { sight = 0.34, kick = 2.4, flash = 2 },
+	MG = { sight = 0.3, kick = 0.6, flash = 1.5,
+		cues = { { 0.1, "MagOut" }, { 0.52, "MagIn" }, { 0.7, "Belt" }, { 0.88, "Slide" } } },
 }
 -- How each weapon turns in the right fist (grip space). The arms close around a grip raked 15 deg;
 -- the knife sits a little past that axis so the blade leads forward, edge first.
@@ -34,10 +46,14 @@ local SPRINT = {
 	Pistol = CFrame.new(-0.08, -0.22, 0.12) * CFrame.Angles(rad(-28), rad(38), rad(24)),
 	Knife = CFrame.new(-0.02, -0.25, 0.1) * CFrame.Angles(rad(-35), rad(12), rad(18)),
 }
+-- long guns: muzzle down and across the body
+local LONG_SPRINT = CFrame.new(-0.12, -0.24, 0.16) * CFrame.Angles(rad(-24), rad(45), rad(16))
 local CROUCH = CFrame.new(-0.02, -0.035, 0.02) * CFrame.Angles(0, 0, rad(-3))
 local LEFT_AWAY = CFrame.new(-0.3, -1.6, 0.7)
 local SLIDE_BACK = 0.09
-local SIGHT_DISTANCE = 0.42
+local BOLT_KICK, BOLT_PULL = 0.05, 0.13
+-- the shotgun tilts its loading port toward you while shells go in
+local LOAD_TILT = CFrame.new(-0.06, 0.06, 0.05) * CFrame.Angles(rad(10), rad(-8), rad(-32))
 local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true }
 
 local Viewmodel = {}
@@ -131,8 +147,54 @@ local function addFlash(gun)
 	gun.light.Parent = star
 end
 
-for _, name in { "Pistol", "Knife" } do
+-- Long guns: swing the rigid left forearm so the palm lands on the gun's LeftGrip (handguard / pump),
+-- forearm coming in from below-left. A grip-space transform applied to the left arm (like pose offsets).
+local function leftHold(model)
+	local mark = model:FindFirstChild("LeftGrip", true)
+	local grip = model:FindFirstChild("Grip", true)
+	local hand = arms.model:FindFirstChild("LeftGrip", true)
+	local forearm = arms.LeftArm and arms.LeftArm.Part1
+	if not (mark and grip and hand and forearm) then
+		return nil
+	end
+	local g = arms.root.CFrame * arms.rootToGrip
+	local target = grip.WorldCFrame:PointToObjectSpace(mark.WorldPosition)
+	local h, e = g:PointToObjectSpace(hand.WorldPosition), g:PointToObjectSpace(forearm.Position)
+	local from = (h - e).Unit
+	local to = -Vector3.new(-0.32, -0.42, 0.85).Unit
+	local axis = from:Cross(to)
+	local turn = axis.Magnitude > 1e-4 and CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(from:Dot(to), -1, 1))) or ID
+	return CFrame.new(target) * turn * CFrame.new(-h)
+end
+
+-- Kit parts keep their palette slot as attr Slot; weapon levels recolour the Furniture.
+local function camoParts(model)
+	local list = {}
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and p:GetAttribute("Slot") == "Furniture" then
+			list[p] = p.Color
+		end
+	end
+	return list
+end
+
+local names = {}
+for name, c in Weapons do
+	if type(c) == "table" and (c.Mag or name == "Knife") then
+		table.insert(names, name)
+	end
+end
+for _, name in names do
 	local gun = Rig.weapon(Models.weapon(name), arms, HOLD[name])
+	gun.name = name
+	gun.feel = FEEL[name] or FEEL.Pistol
+	gun.left = Weapons[name].Mag and name ~= "Pistol" and leftHold(gun.model) or nil
+	gun.camo = camoParts(gun.model)
+	for _, part in { "Bolt", "Pump" } do
+		if gun[part] then
+			gun[part .. "Base"] = gun[part].C0
+		end
+	end
 	if gun.Slide then
 		gun.slideBase = gun.Slide.C0
 	end
@@ -152,7 +214,7 @@ for _, name in { "Pistol", "Knife" } do
 	if gun.sight then
 		-- grip offset that puts the sight line on the camera axis, rear sight SIGHT_DISTANCE ahead
 		local line = CFrame.lookAt(gun.sight.rear, gun.sight.front)
-		gun.ads = CFrame.new(0, 0, -SIGHT_DISTANCE) * line:Inverse()
+		gun.ads = CFrame.new(0, 0, -gun.feel.sight) * line:Inverse()
 	end
 	gun.model.Parent = nil
 	weapons[name] = gun
@@ -165,6 +227,27 @@ local shotAt = -1
 local slideLock = false
 local magHiddenNow = false
 local flashOn = false
+local boltPullAt = -1
+local loading = Spring.new(0, 9, 1)
+
+local function paintLevel(gun)
+	local level = Weapons.Levels[player:GetAttribute("Level_" .. gun.name) or 1]
+	for p, base in gun.camo do
+		p.Color = level and level.Camo or base
+	end
+end
+for _, gun in weapons do
+	if next(gun.camo) then
+		paintLevel(gun)
+		player:GetAttributeChangedSignal("Level_" .. gun.name):Connect(function()
+			paintLevel(gun)
+		end)
+	end
+end
+
+local function still()
+	return ID, ID, 0, false, false
+end
 
 local sway = Spring.new(Vector3.zero, 10, 0.75)
 local kickPos = Spring.new(Vector3.zero, 20, 0.55)
@@ -176,9 +259,15 @@ local bobT = 0
 local lastCam
 local wasGrounded = true
 
+local setMagHidden, setFlash
+
 local function swap(name)
-	if current and weapons[current] then
-		weapons[current].model.Parent = nil
+	local old = current and weapons[current]
+	if old then
+		-- put the holstered gun back whole (mag in, no flash) before it leaves
+		setMagHidden(old, false)
+		setFlash(old, false)
+		old.model.Parent = nil
 	end
 	current = name
 	weapons[name].model.Parent = arms.model
@@ -189,7 +278,7 @@ local function play(pose, dur, arg, done, cues)
 	action = { pose = pose, start = os.clock(), dur = dur, arg = arg, done = done, cues = cues, cue = 1 }
 end
 
-local function setMagHidden(gun, hidden)
+function setMagHidden(gun, hidden)
 	if hidden == magHiddenNow or not gun.magParts then
 		return
 	end
@@ -199,7 +288,7 @@ local function setMagHidden(gun, hidden)
 	end
 end
 
-local function setFlash(gun, on)
+function setFlash(gun, on)
 	if on == flashOn or not gun.flash then
 		return
 	end
@@ -216,21 +305,56 @@ end
 
 function Viewmodel.equip(name)
 	quickBack = nil
+	loading.target = 0
 	swap(name)
-	play(Poses.equip, 0.32)
+	play(Poses.equip, weapons[name].left and 0.42 or 0.32)
+	GunFX.equip(weapons[name])
+end
+
+-- true while the gun can't shoot yet (shotgun pumping)
+function Viewmodel.busy()
+	return action ~= nil and action.pose == Poses.pump
+end
+
+function Viewmodel.pump(dur)
+	play(Poses.pump, dur, nil, nil, Poses.cues.pump)
+end
+
+-- shotgun shell-by-shell reload: tilt in, one shellIn per shell, tilt out
+function Viewmodel.shellStart(dur)
+	loading.target = 1
+	play(still, dur)
+end
+
+function Viewmodel.shellIn(dur)
+	loading.target = 1
+	play(Poses.shellIn, dur, nil, nil, Poses.cues.shellIn)
+end
+
+function Viewmodel.shellEnd()
+	loading.target = 0
 end
 
 function Viewmodel.fire(empty)
 	shotAt = os.clock()
 	slideLock = empty
-	local recoil = (player:GetAttribute("RecoilMult") or 1) * (1 - 0.45 * Aim.amount())
+	local gun = weapons[current]
+	local recoil = (player:GetAttribute("RecoilMult") or 1) * (1 - 0.45 * Aim.amount()) * gun.feel.kick
 	kickPos:impulse(Vector3.new((math.random() - 0.5) * 0.3, 0.5, 3.2) * recoil)
 	kickRot:impulse(Vector3.new(3.2, (math.random() - 0.5) * 1.4, (math.random() - 0.5) * 2) * recoil)
-	local gun = weapons[current]
 	GunFX.shot(gun)
 	if gun.star then
+		local k = gun.feel.flash
 		gun.star.C0 = gun.starBase * CFrame.Angles(0, 0, math.random() * math.pi)
-		gun.flash[1].Size = Vector3.new(0.08, 0.08, 0.2 + math.random() * 0.18)
+		gun.flash[1].Size = Vector3.new(0.08, 0.08, 0.2 + math.random() * 0.18) * k
+		gun.flash[2].Size = Vector3.new(0.3, 0.05, 0.02) * k * (0.8 + math.random() * 0.4)
+	end
+	if gun.Pump and not empty then
+		task.delay(0.12, function()
+			if current == gun.name then
+				Viewmodel.pump(0.55)
+			end
+		end)
 	end
 end
 
@@ -241,11 +365,13 @@ end
 
 function Viewmodel.reload(dur, empty)
 	slideLock = false
-	play(Poses.reload, dur, empty, nil, empty and Poses.cues.reloadEmpty or Poses.cues.reload)
+	local cues = weapons[current].feel.cues or (empty and Poses.cues.reloadEmpty or Poses.cues.reload)
+	play(Poses.reload, dur, empty, nil, cues)
 end
 
 function Viewmodel.stopReload()
-	if action and action.pose == Poses.reload then
+	loading.target = 0
+	if action and (action.pose == Poses.reload or action.pose == Poses.shellIn or action.pose == still) then
 		slideLock = action.arg
 		action = nil
 	end
@@ -280,7 +406,9 @@ local function update(dt)
 	end
 	lastCam = cam
 	local gunNow = weapons[current]
-	local a = Aim.update(dt, gunNow.ads ~= nil and action == nil and not Movement.sprinting())
+	-- the shotgun stays on the sights while it pumps
+	local free = action == nil or action.pose == Poses.pump
+	local a = Aim.update(dt, gunNow.ads ~= nil and free and not Movement.sprinting())
 	local sprint = Movement.sprint
 	local steady = 1 - 0.75 * a
 	local s = sway:update(dt) * steady
@@ -323,7 +451,7 @@ local function update(dt)
 	local kp, kr = kickPos:update(dt), kickRot:update(dt)
 	local kick = CFrame.new(kp) * CFrame.Angles(kr.X, kr.Y, kr.Z)
 
-	local grip, left, magY, magHidden, locked = ID, ID, 0, false, false
+	local grip, left, magY, magHidden, locked, pumpZ = ID, ID, 0, false, false, 0
 	if action then
 		local u = (now - action.start) / action.dur
 		if u >= 1 then
@@ -337,17 +465,27 @@ local function update(dt)
 			while cue and u >= cue[1] do
 				action.cue += 1
 				GunFX.cue(cue[2], weapons[current])
+				if cue[2] == "Slide" then
+					boltPullAt = now
+				end
 				cue = action.cues[action.cue]
 			end
-			grip, left, magY, magHidden, locked = action.pose(u, action.arg)
+			grip, left, magY, magHidden, locked, pumpZ = action.pose(u, action.arg)
+			pumpZ = pumpZ or 0
 		end
 	end
 	if current == "Knife" then
 		left = LEFT_AWAY * left
+	elseif gunNow.left then
+		left = left * gunNow.left
+	end
+	local load = math.clamp(loading:update(dt), 0, 1)
+	if load > 0.001 then
+		grip = ID:Lerp(LOAD_TILT, load) * grip
 	end
 
 	local hold = gunNow.ads and HIP[current]:Lerp(gunNow.ads, a) or HIP[current]
-	hold = hold * ID:Lerp(SPRINT[current] or ID, sprint) * ID:Lerp(CROUCH, Movement.crouch * (1 - a))
+	hold = hold * ID:Lerp(SPRINT[current] or LONG_SPRINT, sprint) * ID:Lerp(CROUCH, Movement.crouch * (1 - a))
 	arms.root.CFrame = cam * move * breathe * swayCF * hold * kick * ELBOW * grip * ELBOW:Inverse() * arms.rootToGrip:Inverse()
 	if arms.LeftArm then
 		local g = arms.rootToGrip
@@ -359,6 +497,15 @@ local function update(dt)
 		local t = now - shotAt
 		local z = (slideLock or locked) and SLIDE_BACK or (t < 0.08 and SLIDE_BACK * (1 - t / 0.08) or 0)
 		gun.Slide.C0 = gun.slideBase * CFrame.new(0, 0, z)
+	end
+	if gun.Bolt then
+		local t, pull = now - shotAt, now - boltPullAt
+		local z = t < 0.06 and BOLT_KICK * (1 - t / 0.06) or 0
+		z = math.max(z, pull < 0.3 and BOLT_PULL * math.sin(math.pi * pull / 0.3) or 0)
+		gun.Bolt.C0 = gun.BoltBase * CFrame.new(0, 0, z)
+	end
+	if gun.Pump then
+		gun.Pump.C0 = gun.PumpBase * CFrame.new(0, 0, pumpZ)
 	end
 	if gun.Mag then
 		gun.Mag.C0 = gun.magBase * CFrame.new(0, magY, 0)

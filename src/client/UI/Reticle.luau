@@ -18,11 +18,10 @@ local function bar(parent)
 end
 
 function Reticle.new(parent)
-	local self = setmetatable({ inner = {}, outer = {} }, Reticle)
+	local self = setmetatable({ inner = {} }, Reticle)
 	self.dot = bar(parent)
 	for i = 1, 4 do
 		self.inner[i] = bar(parent)
-		self.outer[i] = bar(parent)
 	end
 	return self
 end
@@ -50,19 +49,15 @@ function Reticle:render(get, err, knife, fade)
 	end
 
 	local knifeDot = knife and get("XKnifeDot")
-	for prefix, set in { XIn = self.inner, XOut = self.outer } do
-		local on = get(prefix) and not knifeDot
-		local len, thick = get(prefix .. "Length"), get(prefix .. "Thick")
-		local gap = err.base + get(prefix .. "Offset")
-			+ (get(prefix .. "Move") and err.move or 0)
-			+ (get(prefix .. "Fire") and err.fire or 0)
-		for i, dir in DIRS do
-			if on then
-				local vertical = dir.X == 0
-				style(set[i], get(prefix .. "Alpha"), vertical and thick or len, vertical and len or thick, dir * (gap + len / 2))
-			else
-				set[i].Visible = false
-			end
+	local on = get("XIn") and not knifeDot
+	local len, thick = get("XInLength"), get("XInThick")
+	local gap = err.base + get("XInOffset") + (get("XInMove") and err.move or 0) + (get("XInFire") and err.fire or 0)
+	for i, dir in DIRS do
+		if on then
+			local vertical = dir.X == 0
+			style(self.inner[i], get("XInAlpha"), vertical and thick or len, vertical and len or thick, dir * (gap + len / 2))
+		else
+			self.inner[i].Visible = false
 		end
 	end
 

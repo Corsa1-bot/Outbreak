@@ -1,4 +1,4 @@
--- Crosshair share codes, e.g. "OB1;c;EAE6DC;h;1;0l;10;0o;0;1b;0". Short key per setting; toggles are 1/0.
+-- Crosshair share codes, e.g. "OB1;c;EAE6DC;h;1;0l;10;0o;0". Short key per setting; toggles are 1/0.
 local Settings = require(script.Parent)
 
 local KEYS = {
@@ -6,8 +6,6 @@ local KEYS = {
 	{ "d", "XDot" }, { "da", "XDotAlpha" }, { "ds", "XDotSize" }, { "k", "XKnifeDot" },
 	{ "0b", "XIn" }, { "0a", "XInAlpha" }, { "0l", "XInLength" }, { "0t", "XInThick" },
 	{ "0o", "XInOffset" }, { "0m", "XInMove" }, { "0f", "XInFire" },
-	{ "1b", "XOut" }, { "1a", "XOutAlpha" }, { "1l", "XOutLength" }, { "1t", "XOutThick" },
-	{ "1o", "XOutOffset" }, { "1m", "XOutMove" }, { "1f", "XOutFire" },
 }
 local HEADER = "OB1"
 

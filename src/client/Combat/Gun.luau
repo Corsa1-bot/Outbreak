@@ -26,6 +26,10 @@ local token = 0
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
+params.CollisionGroup = "Shot" -- also hits the boss's Ghost-group body (Services/Physics)
+
+-- Studio test hook: LocalPlayer attr DevShot = CFrame fires one real shot from it, no spread (tools/tests)
+local devAim: CFrame? = nil
 
 if player:GetAttribute("Mag") == nil then
 	player:SetAttribute("Mag", cfg.Mag)
@@ -61,6 +65,9 @@ function Gun.spread(dt)
 end
 
 local function aim()
+	if devAim then
+		return devAim.Position, devAim.LookVector
+	end
 	local cam = workspace.CurrentCamera.CFrame
 	local angle = math.rad(spread) * math.sqrt(math.random())
 	local dir = (cam * CFrame.Angles(0, 0, math.random() * 2 * math.pi) * CFrame.Angles(angle, 0, 0)).LookVector
@@ -141,6 +148,19 @@ function Gun.trigger()
 	if mag == 0 then
 		task.delay(0.3, Gun.reload)
 	end
+end
+
+if game:GetService("RunService"):IsStudio() then
+	player:GetAttributeChangedSignal("DevShot"):Connect(function()
+		local cf = player:GetAttribute("DevShot")
+		if typeof(cf) ~= "CFrame" then
+			return
+		end
+		player:SetAttribute("DevShot", nil)
+		devAim, lastShot = cf, -math.huge
+		Gun.trigger()
+		devAim = nil
+	end)
 end
 
 return Gun

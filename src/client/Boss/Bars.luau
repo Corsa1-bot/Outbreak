@@ -37,7 +37,7 @@ local function bar(parent, width, height, segments, stroke)
 	})
 	new("UIStroke", { Color = Theme.Ink, Thickness = stroke, Transparency = 0.1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = back })
 	local trail = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Khaki, BackgroundTransparency = 0.15, BorderSizePixel = 0, Parent = back })
-	local fill = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = back })
+	local fill = new("Frame", { Name = "Fill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = back })
 	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(FILL_TOP, FILL_BOTTOM), Parent = fill })
 	local flash = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = fill })
 	-- a thin bright line on top sells the bevel

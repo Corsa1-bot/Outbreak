@@ -231,7 +231,7 @@ local function run(model: Model, w, opts)
 			lastMoved = t
 			hum:MoveTo(root.Position)
 		elseif dist <= Config.Smash.Range and t - lastSmash >= Config.Smash.Cooldown / (enraged and 1.4 or 1) then
-			lastSmash = t
+			lastSmash, lastMoved = t, t
 			face(root, target.Position)
 			act("Smash", Config.Smash.Length)
 			task.delay(Config.Smash.WindUp, function()
@@ -271,7 +271,9 @@ local function run(model: Model, w, opts)
 			hum.WalkSpeed = speed * (enraged and Config.EnrageSpeed or 1)
 			model:SetAttribute("Running", speed == Config.Speed.Run)
 			move.go(target.Position, { model, workspace.Zombies, target.Parent, workspace:FindFirstChild("Gibs") }, t)
-			if t - lastMoved > 10 and opts.relocate then
+			if dist <= Config.Smash.Range * 1.5 then
+				lastMoved = t -- in reach, waiting on the smash cooldown: not stuck
+			elseif t - lastMoved > 10 and opts.relocate then
 				-- wedged somewhere: come back in from a spawn
 				local cf, window = opts.relocate()
 				root.CFrame = cf

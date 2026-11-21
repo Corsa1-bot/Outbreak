@@ -26,6 +26,7 @@
 - Boss slam recipe: 22 outward dust bursts in a ring + slow skirt + grit, ForceField shock ring tween (x2), floor-coloured chunks (client physics, Gibs group), jagged crack segments fading at 5-6 s, short PointLight flash, distance-scaled camera kick. Telegraph = dark pool + 40 Neon edge segments + growing ForceField fill (a solid Neon disc looked flat). Client floor raycasts must exclude player characters.
 
 ## Animation
+- Long-gun viewmodels (wall guns): the stock always hits the near plane, so first person hides everything behind the rear sight (wall chalk + HUD icon keep it); left forearm is rigid, so aim it from below-left (elbow dir (-0.35,-0.85,0.45)) or its cut end floats mid-screen; drum/peep rear sights fade on ADS; tune live with Studio attrs DevHip/DevElbow/DevLeft/DevSight. Claude Design: ask for ONE gun per message (a 3-gun brief thought for 10+ min and wrote nothing, twice).
 - R15 clips built in code (`_AnimBuild`: key poses → 30 fps Linear KeyframeSequences, KSP fallback until uploaded). Motor6D C0 rotations identity.
 - Angles: x+ arm forward / waist back; y+ turn left; z+ right arm out.
 - Publish: stage in a rig (not all anchored) → Animation Editor > Load > Publish as group; verify with GetKeyframeSequenceAsync.

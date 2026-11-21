@@ -40,14 +40,16 @@ local round = new("TextLabel", {
 })
 local left = new("TextLabel", {
 	FontFace = Theme.Font,
-	TextSize = 22,
-	TextColor3 = Theme.Khaki,
+	TextSize = 24,
+	TextColor3 = Theme.Alert,
 	TextXAlignment = LEFT,
 	BackgroundTransparency = 1,
 	Position = UDim2.fromOffset(4, 114),
 	Size = UDim2.fromOffset(420, 28),
 	Parent = box,
 })
+
+new("UIStroke", { Color = Theme.Ink, Thickness = 1.5, Transparency = 0.3, Parent = left })
 
 local function onRound(flash)
 	round.Text = tostring(workspace:GetAttribute("Round") or 0)

@@ -131,9 +131,10 @@ local survived = group(UDim2.fromScale(0.62, 0.42), UDim2.fromOffset(900, 80))
 local survivedText = label({ TextSize = 54, Size = UDim2.fromScale(1, 1), Parent = survived })
 
 -- d. N ZOMBIES / ROUND N
-local start = group(UDim2.fromScale(0.5, 0.3), UDim2.fromOffset(600, 120))
-local startCount = label({ FontFace = Theme.Body, TextSize = 22, TextColor3 = Theme.Dim, Size = UDim2.new(1, 0, 0, 30), Parent = start })
-local startRound = label({ TextSize = 62, Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 70), Parent = start })
+local start = group(UDim2.fromScale(0.5, 0.3), UDim2.fromOffset(600, 132))
+local startCount = label({ TextSize = 34, TextColor3 = Theme.Alert, Size = UDim2.new(1, 0, 0, 42), Parent = start })
+new("UIStroke", { Color = Theme.Ink, Thickness = 1.5, Transparency = 0.3, Parent = startCount })
+local startRound = label({ TextSize = 62, Position = UDim2.fromOffset(0, 42), Size = UDim2.new(1, 0, 0, 70), Parent = start })
 
 -- c. UPGRADE <NAME> banner on a dark bar
 local banner = group(UDim2.fromScale(0.5, 0.2), UDim2.fromOffset(820, 120))

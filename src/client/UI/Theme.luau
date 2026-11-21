@@ -9,6 +9,7 @@ return {
 	Red = Color3.fromRGB(198, 36, 32),
 	Blood = Color3.fromRGB(96, 4, 4),
 	Money = Color3.fromRGB(255, 208, 56),
+	Alert = Color3.fromRGB(236, 54, 46), -- red text on dark (zombie counts)
 
 	Font = Font.new(OSWALD, Enum.FontWeight.Bold),
 	Body = Font.new(OSWALD, Enum.FontWeight.Regular),

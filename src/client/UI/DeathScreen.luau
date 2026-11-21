@@ -5,16 +5,15 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local GroupService = game:GetService("GroupService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Social = require(ReplicatedStorage.Shared.Config.Social)
 local Play = require(ReplicatedStorage.Shared.Config.Play)
 local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local fit = require(script.Parent.Scale)
 local commas = require(script.Parent.Commas)
 local W = require(script.Parent.Widgets)
+local Redeem = require(script.Parent.Redeem)
 local Menu = require(script.Parent.Menu)
 local Net = require(script.Parent.Parent.Net)
 
@@ -155,10 +154,8 @@ local groupPanel = W.panel({ Position = UDim2.fromOffset(1140, 694), Size = UDim
 W.text({ Text = "JOIN THE GROUP", TextSize = 30, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 18), Size = UDim2.fromOffset(400, 40), Parent = groupPanel })
 W.text({ Text = "News, update drops and new codes first.", FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 62), Size = UDim2.fromOffset(400, 60), TextWrapped = true, Parent = groupPanel })
 local join, joinLabel = W.button({ Text = "JOIN GROUP", Size = UDim2.fromOffset(190, 60), Position = UDim2.fromOffset(444, 45), Parent = groupPanel })
-if Social.GroupId == 0 then
-	join:SetAttribute("Disabled", true)
-	joinLabel.Text = "COMING SOON"
-end
+Redeem.code(codeBox, redeem, codeStatus)
+Redeem.group(join, joinLabel)
 
 local back = W.button({ Text = "RETURN TO LOBBY", Primary = true, TextSize = 30, Size = UDim2.fromOffset(460, 76), Position = UDim2.fromOffset(120, 900), Parent = content })
 local autoText = W.text({ Text = "", FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(604, 924), Size = UDim2.fromOffset(600, 30), Parent = content })
@@ -364,42 +361,6 @@ back.Activated:Connect(function()
 	else
 		closeResults()
 		Menu.open()
-	end
-end)
-
-redeem.Activated:Connect(function()
-	if codeBox.Text:match("%S") then
-		codeStatus.Text = "CHECKING..."
-		codeStatus.TextColor3 = Theme.Dim
-		Net.fire("RedeemCode", codeBox.Text)
-	end
-end)
-codeBox.FocusLost:Connect(function(enter)
-	if enter then
-		redeem:SetAttribute("Hover", false)
-		if codeBox.Text:match("%S") then
-			codeStatus.Text = "CHECKING..."
-			Net.fire("RedeemCode", codeBox.Text)
-		end
-	end
-end)
-Net.on("CodeResult", function(info)
-	if type(info) == "table" then
-		codeStatus.Text = tostring(info.text)
-		codeStatus.TextColor3 = info.ok and Theme.Money or Theme.Red
-		if info.ok then
-			codeBox.Text = ""
-		end
-	end
-end)
-
-join.Activated:Connect(function()
-	if Social.GroupId == 0 then
-		return
-	end
-	local ok, status = pcall(GroupService.PromptJoinAsync, GroupService, Social.GroupId)
-	if ok and status == Enum.GroupMembershipStatus.AlreadyMember then
-		joinLabel.Text = "JOINED"
 	end
 end)
 

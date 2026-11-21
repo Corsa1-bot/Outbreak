@@ -216,14 +216,22 @@ local function nextTarget(step)
 	watching.Text = "SPECTATING " .. target.DisplayName:upper()
 end
 
+-- orbit just outside the playable zones (zone models in Level1.Structure carry attr Zone)
 local function mapOrbit()
+	local lo, hi
 	local level = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
-	local cf, size = CFrame.new(), Vector3.new(160, 20, 160)
-	if level then
-		cf, size = (level:FindFirstChild("Structure") or level):GetBoundingBox()
+	local structure = level and level:FindFirstChild("Structure")
+	for _, m in structure and structure:GetChildren() or {} do
+		if m:IsA("Model") and m:GetAttribute("Zone") then
+			local cf, size = m:GetBoundingBox()
+			lo = lo and lo:Min(cf.Position - size / 2) or cf.Position - size / 2
+			hi = hi and hi:Max(cf.Position + size / 2) or cf.Position + size / 2
+		end
 	end
-	local radius = math.clamp(math.max(size.X, size.Z) * 0.42, 50, 160)
-	return { center = cf.Position, radius = radius, height = radius * 0.32, start = os.clock() }
+	lo, hi = lo or Vector3.new(-60, 0, -40), hi or Vector3.new(60, 18, 40)
+	local size = hi - lo
+	local radius = math.clamp(Vector2.new(size.X, size.Z).Magnitude * 0.55, 50, 160)
+	return { center = (lo + hi) / 2, radius = radius, height = radius * 0.38, start = os.clock() }
 end
 
 local lastCf

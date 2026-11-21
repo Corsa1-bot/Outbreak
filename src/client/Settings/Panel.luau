@@ -66,7 +66,7 @@ local gui = new("ScreenGui", {
 new("Frame", {
 	Size = UDim2.fromScale(1, 1),
 	BackgroundColor3 = Theme.Ink,
-	BackgroundTransparency = 0.06,
+	BackgroundTransparency = 0, -- opaque: nothing behind (menu, HUD) shows through
 	BorderSizePixel = 0,
 	Parent = gui,
 })

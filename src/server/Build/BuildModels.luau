@@ -17,6 +17,7 @@ local MAT = {
 	Eye = Enum.Material.Neon, Hair = Enum.Material.Fabric, Cloth = Enum.Material.Fabric, ClothDark = Enum.Material.Fabric,
 	Denim = Enum.Material.Fabric, Leather = Enum.Material.Leather, Steel = Enum.Material.Metal, SteelDark = Enum.Material.Metal,
 	Polymer = Enum.Material.SmoothPlastic, Wood = Enum.Material.Wood, Glass = Enum.Material.Glass, Sleeve = Enum.Material.Fabric, Glove = Enum.Material.Leather,
+	Kevlar = Enum.Material.Fabric, Armor = Enum.Material.SmoothPlastic, Visor = Enum.Material.Glass, Vein = Enum.Material.SmoothPlastic,
 }
 -- The kit's default grey-green reads yellow under the room's warm lamps; re-tune just those hexes
 -- (variants that set their own skin colours keep them).
@@ -67,9 +68,13 @@ local function makePart(e, parent: Instance, base: CFrame, scale: Vector3?)
 		tint = nil
 	end
 	p.Color = tint or Color3.fromHex(e.color)
-	p.Material = e.glow and Enum.Material.Neon or MAT[e.slot] or Enum.Material.SmoothPlastic
+	local glow = e.glow and e.slot ~= "Visor" -- the riot visor is tinted glass, not a light
+	p.Material = glow and Enum.Material.Neon or MAT[e.slot] or Enum.Material.SmoothPlastic
+	if glow and e.slot ~= "Eye" then
+		p.Color = p.Color:Lerp(Color3.new(0, 0, 0), 0.3) -- bright Neon blows out in the dark (models-vfx: ~60-70%)
+	end
 	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
-	if e.slot == "Glass" then
+	if e.slot == "Glass" or e.slot == "Visor" then
 		p.Transparency = 0.45
 	end
 	p.Parent = parent

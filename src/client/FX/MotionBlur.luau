@@ -1,8 +1,10 @@
 -- Light motion blur: a BlurEffect that swells on fast camera turns and pulses on each shot.
--- Off when the player attr "MotionBlur" is false (settings toggle later).
+-- Off with the MotionBlur setting.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
+
+local Settings = require(script.Parent.Parent.Settings)
 
 local player = Players.LocalPlayer
 local MAX = 5
@@ -23,7 +25,7 @@ function MotionBlur.pulse(amount)
 end
 
 RunService.RenderStepped:Connect(function(dt)
-	if player:GetAttribute("MotionBlur") == false or player:GetAttribute("InMenu") then
+	if not Settings.get("MotionBlur") or player:GetAttribute("InMenu") then
 		blur.Size, level, pulse, lastLook = 0, 0, 0, nil
 		return
 	end

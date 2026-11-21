@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Fx = require(script.Parent.Fx)
 local Sfx = require(script.Parent.Sfx)
 local Net = require(script.Parent.Parent.Net)
+local Settings = require(script.Parent.Parent.Settings)
 
 local Blood = {}
 
@@ -172,14 +173,14 @@ function Blood.crunch(pos, normal)
 end
 
 Net.on("HitConfirm", function(info)
-	if type(info) == "table" and info.kind == "head" and typeof(info.pos) == "Vector3" then
+	if type(info) == "table" and info.kind == "head" and typeof(info.pos) == "Vector3" and Settings.get("Blood") then
 		Blood.crunch(info.pos, Vector3.yAxis)
 	end
 end)
 
 Net.on("Gore", function(info)
 	local pos = info.pos
-	if typeof(pos) ~= "Vector3" then
+	if typeof(pos) ~= "Vector3" or not Settings.get("Blood") then
 		return
 	end
 	local normal = typeof(info.normal) == "Vector3" and info.normal.Magnitude > 0 and info.normal.Unit or Vector3.yAxis

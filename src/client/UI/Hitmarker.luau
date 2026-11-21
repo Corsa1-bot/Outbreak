@@ -6,6 +6,7 @@ local new = require(script.Parent.New)
 local gui = require(script.Parent.Hud)
 local Net = require(script.Parent.Parent.Net)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local Settings = require(script.Parent.Parent.Settings)
 
 local holder = new("Frame", {
 	Name = "Hitmarker",
@@ -36,7 +37,12 @@ local fades = {}
 Net.on("HitConfirm", function(info)
 	local kind = type(info) == "table" and info.kind or "hit"
 	local kill = kind ~= "hit"
-	Sfx.play("HitTick")
+	if Settings.get("HitSound") then
+		Sfx.play("HitTick")
+	end
+	if not Settings.get("Hitmarkers") then
+		return
+	end
 	local size = kind == "head" and 1.35 or kill and 1.15 or 1
 	scale.Scale = size * 1.6
 	TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Scale = size }):Play()
@@ -45,7 +51,7 @@ Net.on("HitConfirm", function(info)
 	end
 	table.clear(fades)
 	for _, line in lines do
-		line.BackgroundColor3 = kill and Theme.Red or Theme.Text
+		line.BackgroundColor3 = kill and Settings.alertColor() or Theme.Text
 		line.BackgroundTransparency = 0
 		local fade = TweenService:Create(line, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.12), {
 			BackgroundTransparency = 1,

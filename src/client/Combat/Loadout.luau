@@ -1,4 +1,4 @@
--- Input + current weapon. Slot 1 pistol, 3 knife; V quick-knife; R reload. Drives the crosshair.
+-- Input + current weapon. Slot 1 pistol, 3 knife, quick-knife, reload (keys from Settings). Drives the crosshair.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -11,6 +11,7 @@ local Gun = require(script.Parent.Gun)
 local Knife = require(script.Parent.Knife)
 local Crosshair = require(script.Parent.Parent.UI.Crosshair)
 local Aim = require(script.Parent.Aim)
+local Settings = require(script.Parent.Parent.Settings)
 
 local player = Players.LocalPlayer
 local Key = Enum.KeyCode
@@ -50,7 +51,8 @@ end
 
 local function playing()
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	return not player:GetAttribute("InMenu") and not player:GetAttribute("Choosing") and humanoid ~= nil and humanoid.Health > 0
+	return not player:GetAttribute("InMenu") and not player:GetAttribute("Choosing")
+		and not player:GetAttribute("InSettings") and humanoid ~= nil and humanoid.Health > 0
 end
 
 local function refreshShown()
@@ -68,14 +70,14 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		else
 			Gun.trigger()
 		end
-	elseif key == Key.R or key == Key.ButtonX then
+	elseif key == Settings.key("KeyReload") or key == Key.ButtonX then
 		Gun.reload()
-	elseif (key == Key.V or key == Key.ButtonR1) and not downed() then
+	elseif (key == Settings.key("KeyKnife") or key == Key.ButtonR1) and not downed() then
 		Gun.cancel()
 		Knife.slash()
-	elseif key == Key.One then
+	elseif key == Settings.key("KeySlot1") then
 		equip(SLOTS[1])
-	elseif key == Key.Three then
+	elseif key == Settings.key("KeySlot3") then
 		equip(SLOTS[3])
 	elseif key == Key.ButtonY then
 		swapNext()
@@ -110,7 +112,8 @@ end
 
 RunService.RenderStepped:Connect(function(dt)
 	Aim.blocked = not playing()
-	Crosshair.set(Gun.spread(dt), current == "Knife", playing(), Aim.amount())
+	Gun.spread(dt)
+	Crosshair.set(Gun.parts, current == "Knife", playing(), Aim.amount())
 end)
 
 return {}

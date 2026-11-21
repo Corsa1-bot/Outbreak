@@ -7,6 +7,7 @@ local new = require(script.Parent.New)
 local fit = require(script.Parent.Scale)
 local commas = require(script.Parent.Commas)
 local Net = require(script.Parent.Parent.Net)
+local SettingsPanel = require(script.Parent.Parent.Settings.Panel)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -119,9 +120,30 @@ end
 local play = button("PLAY", 1, true)
 -- Modal frees the mouse while the camera is in first person.
 play.Modal = true
-for i, name in { "CUSTOMIZE", "SETTINGS", "SHOP", "QUIT" } do
-	comingSoon(button(name, i + 1, false))
-end
+comingSoon(button("CUSTOMIZE", 2, false))
+local settingsButton = button("SETTINGS", 3, false)
+comingSoon(button("SHOP", 4, false))
+local quit, quitLabel = button("QUIT", 5, false)
+
+settingsButton.Activated:Connect(SettingsPanel.open)
+
+-- Roblox can't close the client, so QUIT asks once more, then the server kicks with a goodbye
+local quitArmed = false
+quit.Activated:Connect(function()
+	if quitArmed then
+		quitLabel.Text = "SEE YOU NEXT TIME"
+		Net.fire("Quit")
+		return
+	end
+	quitArmed = true
+	quitLabel.Text = "CLICK AGAIN TO QUIT"
+	quitLabel.TextColor3 = Theme.Red
+	task.delay(2.5, function()
+		quitArmed = false
+		quitLabel.Text = "QUIT"
+		quitLabel.TextColor3 = Theme.Text
+	end)
+end)
 
 -- Right: level, kills goal, money, bundle box
 local right = new("Frame", {

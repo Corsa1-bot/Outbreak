@@ -8,31 +8,38 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Spring = require(ReplicatedStorage.Shared.Modules.Spring)
 local Aim = require(script.Parent.Parent.Combat.Aim)
+local Settings = require(script.Parent.Parent.Settings)
 
 local player = Players.LocalPlayer
-local FOV = 80
+local MAX_PITCH = math.rad(80)
 
 local FirstPerson = {}
 
 local kick = Spring.new(Vector3.zero, 16, 0.6)
 local applied = Vector3.zero
 local climb = 0
+local lastPitch
+
+-- the mouse is free while choosing upgrades or in the settings panel
+local function mouseFree()
+	return player:GetAttribute("Choosing") == true or player:GetAttribute("InSettings") == true
+end
 
 local function sync()
 	local inMenu = player:GetAttribute("InMenu") == true
 	player.CameraMode = inMenu and Enum.CameraMode.Classic or Enum.CameraMode.LockFirstPerson
-	UserInputService.MouseIconEnabled = inMenu or player:GetAttribute("Choosing") == true
-	workspace.CurrentCamera.FieldOfView = inMenu and 70 or FOV
+	UserInputService.MouseIconEnabled = inMenu or mouseFree()
+	workspace.CurrentCamera.FieldOfView = inMenu and 70 or Settings.get("Fov")
 end
-player:GetAttributeChangedSignal("InMenu"):Connect(sync)
--- upgrade cards: free + show the mouse while choosing, lock it again after
-player:GetAttributeChangedSignal("Choosing"):Connect(sync)
+for _, name in { "InMenu", "Choosing", "InSettings" } do
+	player:GetAttributeChangedSignal(name):Connect(sync)
+end
 sync()
 
 -- Roughly the peak offset in degrees. pitch > 0 looks up, yaw > 0 turns left, roll tilts.
 -- (an impulse of 2 * speed gives a peak of about 1 with damping 0.6)
 function FirstPerson.kick(pitch, yaw, roll)
-	local v = Vector3.new(math.rad(pitch), math.rad(yaw), math.rad(roll or 0))
+	local v = Vector3.new(math.rad(pitch), math.rad(yaw), math.rad(roll or 0)) * Settings.get("Shake")
 	kick:impulse(v * 2 * kick.speed)
 end
 
@@ -45,19 +52,30 @@ RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, 
 	local p = kick:update(dt)
 	local d = p - applied
 	applied = p
+	-- sensitivity: hip x the ADS multiplier, blended by aim amount
+	UserInputService.MouseDeltaSensitivity = Settings.get("Sens") * (1 + (Settings.get("AdsSens") - 1) * Aim.amount())
 	if player:GetAttribute("InMenu") then
-		climb = 0
+		climb, lastPitch = 0, nil
 		return
 	end
-	if player:GetAttribute("Choosing") then
+	if mouseFree() then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	end
 	local camera = workspace.CurrentCamera
-	camera.CFrame *= CFrame.Angles(d.X + climb, d.Y, 0) * CFrame.Angles(0, 0, p.Z)
+	-- invert Y: undo the default camera's pitch change since last frame and apply it the other way
+	local extra = 0
+	local pitch = math.asin(math.clamp(camera.CFrame.LookVector.Y, -1, 1))
+	if Settings.get("InvertY") and lastPitch and math.abs(pitch - lastPitch) < 0.5 then
+		local target = math.clamp(lastPitch - (pitch - lastPitch), -MAX_PITCH, MAX_PITCH)
+		extra = target - pitch
+	end
+	camera.CFrame *= CFrame.Angles(d.X + climb + extra, d.Y, 0) * CFrame.Angles(0, 0, p.Z)
+	lastPitch = math.asin(math.clamp(camera.CFrame.LookVector.Y, -1, 1))
 	climb = 0
 	-- aim zoom: narrow the view by the sight's magnification, blended by aim amount
-	local zoomed = 2 * math.deg(math.atan(math.tan(math.rad(FOV / 2)) / Aim.zoom()))
-	camera.FieldOfView = FOV + (zoomed - FOV) * Aim.amount()
+	local fov = Settings.get("Fov")
+	local zoomed = 2 * math.deg(math.atan(math.tan(math.rad(fov / 2)) / Aim.zoom()))
+	camera.FieldOfView = fov + (zoomed - fov) * Aim.amount()
 end)
 
 return FirstPerson

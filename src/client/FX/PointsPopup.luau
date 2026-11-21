@@ -5,6 +5,7 @@ local Theme = require(script.Parent.Parent.UI.Theme)
 local new = require(script.Parent.Parent.UI.New)
 local Fx = require(script.Parent.Fx)
 local Net = require(script.Parent.Parent.Net)
+local Settings = require(script.Parent.Parent.Settings)
 
 local POOL_SIZE = 10
 local RISE = 1.6
@@ -68,13 +69,13 @@ local function show(pos, points, color)
 end
 
 Net.on("RepairPoints", function(info)
-	if type(info) == "table" then
+	if type(info) == "table" and Settings.get("Popups") then
 		show(info.pos, info.points)
 	end
 end)
 
 Net.on("HitConfirm", function(info)
-	if type(info) == "table" and info.kind ~= "hit" then
+	if type(info) == "table" and info.kind ~= "hit" and Settings.get("Popups") then
 		show(info.pos, info.points, Theme.Text)
 	end
 end)

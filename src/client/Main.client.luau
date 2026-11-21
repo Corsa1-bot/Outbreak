@@ -9,6 +9,8 @@ StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 
 local Client = script.Parent
 
+require(Client.Settings.Apply)
+require(Client.Settings.Panel)
 require(Client.UI.Menu)
 require(Client.UI.RoundCounter)
 require(Client.UI.PointsBar)

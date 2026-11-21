@@ -43,14 +43,20 @@ local function ammo()
 end
 
 -- Called once per frame; returns the current cone half-angle in degrees.
+-- Gun.parts splits it (base, move, fire) for the crosshair's movement/firing error lines.
+Gun.parts = { base = cfg.Spread, move = 0, fire = 0 }
 function Gun.spread(dt)
 	bloom *= math.exp(-cfg.BloomRecovery * dt)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local v = root and root.AssemblyLinearVelocity or Vector3.zero
 	local move = math.clamp(Vector3.new(v.X, 0, v.Z).Magnitude / 16, 0, 1.5) * cfg.MoveSpread
 	-- air/landing penalty sits on top of the normal cap: jump shots are a gamble
-	spread = (math.min(cfg.Spread + move + bloom, cfg.MaxSpread) * (1 - 0.6 * Aim.amount()) + Movement.spreadPenalty())
-		* mult("SpreadMult")
+	local raw = cfg.Spread + move + bloom
+	local k = math.min(raw, cfg.MaxSpread) / raw * (1 - 0.6 * Aim.amount()) * mult("SpreadMult")
+	local parts = Gun.parts
+	parts.base, parts.move = cfg.Spread * k, move * k
+	parts.fire = bloom * k + Movement.spreadPenalty() * mult("SpreadMult")
+	spread = parts.base + parts.move + parts.fire
 	return spread
 end
 

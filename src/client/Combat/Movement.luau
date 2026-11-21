@@ -1,4 +1,4 @@
--- Sprint (LeftShift), crouch (C toggles, LeftCtrl holds), downed crawl, jump/landing feel.
+-- Sprint, crouch (crouch key toggles or holds per Settings, crouch-hold key always holds), downed crawl, jump/landing feel.
 -- The client owns Humanoid.WalkSpeed after spawn: BaseWalkSpeed x the current mode's multiplier.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -9,6 +9,7 @@ local cfg = require(ReplicatedStorage.Shared.Config.Movement)
 local Spring = require(ReplicatedStorage.Shared.Modules.Spring)
 local Aim = require(script.Parent.Aim)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
+local Settings = require(script.Parent.Parent.Settings)
 
 local player = Players.LocalPlayer
 local Key = Enum.KeyCode
@@ -65,21 +66,25 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
 	end
-	if input.KeyCode == Key.LeftShift or input.KeyCode == Key.ButtonL3 then
-		wantSprint = true
+	local key = input.KeyCode
+	if key == Settings.key("KeySprint") or key == Key.ButtonL3 then
+		wantSprint = Settings.get("SprintMode") ~= "TOGGLE" or not wantSprint
 		crouchToggle = false
-	elseif input.KeyCode == Key.C or input.KeyCode == Key.ButtonB then
+	elseif key == Settings.key("KeyCrouch") and Settings.get("CrouchMode") == "HOLD" then
+		crouchHeld = true
+	elseif key == Settings.key("KeyCrouch") or key == Key.ButtonB then
 		crouchToggle = not crouchToggle
-	elseif input.KeyCode == Key.LeftControl then
+	elseif key == Settings.key("KeyCrouchHold") then
 		crouchHeld = true
 	elseif input.KeyCode == Key.Space then
 		crouchToggle = false
 	end
 end)
 UserInputService.InputEnded:Connect(function(input)
-	if input.KeyCode == Key.LeftShift or input.KeyCode == Key.ButtonL3 then
+	local key = input.KeyCode
+	if (key == Settings.key("KeySprint") or key == Key.ButtonL3) and Settings.get("SprintMode") ~= "TOGGLE" then
 		wantSprint = false
-	elseif input.KeyCode == Key.LeftControl then
+	elseif key == Settings.key("KeyCrouchHold") or key == Settings.key("KeyCrouch") and Settings.get("CrouchMode") == "HOLD" then
 		crouchHeld = false
 	end
 end)

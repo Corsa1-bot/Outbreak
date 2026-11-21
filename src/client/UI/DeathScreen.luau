@@ -9,6 +9,7 @@ local GroupService = game:GetService("GroupService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Social = require(ReplicatedStorage.Shared.Config.Social)
+local Play = require(ReplicatedStorage.Shared.Config.Play)
 local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local fit = require(script.Parent.Scale)
@@ -325,7 +326,8 @@ local function showResults()
 	autoText.Text = ""
 	if workspace:GetAttribute("ServerMode") == "Game" then
 		task.spawn(function()
-			for s = 60, 1, -1 do
+			-- Match holds GameOver 8 s before Lobby, then GameServer waits ReturnFallback
+			for s = Play.ReturnFallback + 8, 1, -1 do
 				if token ~= autoToken then
 					return
 				end

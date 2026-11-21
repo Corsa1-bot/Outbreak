@@ -259,11 +259,8 @@ function Menu.open()
 end
 
 workspace:GetAttributeChangedSignal("GameState"):Connect(function()
-	local state = workspace:GetAttribute("GameState")
-	if state == "GameOver" then
-		-- straight to the home screen (round 4)
-		task.spawn(setOpen, true)
-	elseif state == "Lobby" then
+	-- game over shows the death screen (UI/DeathScreen), which opens the menu on RETURN TO LOBBY
+	if workspace:GetAttribute("GameState") == "Lobby" and not player:GetAttribute("InResults") then
 		setOpen(true)
 	end
 end)

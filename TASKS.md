@@ -38,6 +38,8 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - `src/shared/Config/init.luau` (moved from Config.luau): Lane A, done.
 
 ## Done
+- 2026-11-21 map detail session (TestLock MAP; place v60): **Last Stop detail pass, same layout.** Agents `roblox-builder` + `build-reviewer`, rules in `vault/building.md`. Pumps/canopy/sign, shop gondolas + drop ceiling, diner booths/counter/menu/checker, garage sedan/lift/shelf, wainscot on all interior walls (`tools/map/*.luau`). Reviewer PASS x4; pathing no regressions; zombies reached the player in every zone; 60 fps. Report: `assets/refs/map1-detail/REPORT.md`.
+  - Not done: shop counter/ATM/fridge, exteriors (shop facade, diner roof sign) and outskirts untouched. Pre-existing for Lane A: GroundSpawn_1/2 inside the truck wrecks; Window_1_1/1_3 no path at radius 1.8.
 - 2026-11-21 settings-death (PRs #67, #70, #73-#75; play-tested, TestLock SETTINGS):
   - **Settings** (menu button + P in game, opaque full screen): crosshair editor (colour presets/hex, outline, dot, lines with opacity/length/thickness/offset/movement+firing error, knife dot, live preview, share code `OB1;...`; no outer lines per user), controls (sens, ADS sens, invert Y, hold/toggle ADS/sprint/crouch, rebindable keys), video (FOV, shake, bob, motion blur, brightness, blood, fog/dust), audio groups (master/effects/ambience/UI/music), HUD (scale, hitmarkers, hit sound, popups, FPS, colourblind) + COMING SOON rows. DataStore `Settings_v1`.
   - **QUIT**: confirm, then server kick with a goodbye.

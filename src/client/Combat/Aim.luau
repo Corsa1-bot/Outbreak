@@ -1,10 +1,11 @@
--- Aim down sights: right mouse / L2 held. Aim.amount() is 0 (hip) .. 1 (sights), sprung.
+-- Aim down sights: right mouse / L2, held or toggled (AdsMode setting). Aim.amount() is 0 (hip) .. 1 (sights), sprung.
 -- Upgrade attrs: AimSpeedMult (faster in), Sight ("" = iron sights, "...4x" = 4x zoom).
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Spring = require(ReplicatedStorage.Shared.Modules.Spring)
+local Settings = require(script.Parent.Parent.Settings)
 
 local player = Players.LocalPlayer
 local IRON_ZOOM = 1.25
@@ -15,16 +16,25 @@ local Aim = { held = false, blocked = false }
 
 local amount = Spring.new(0, BASE_SPEED, 1)
 
+-- a toggled aim doesn't survive death or the menu
+player.CharacterAdded:Connect(function()
+	Aim.held = false
+end)
+player:GetAttributeChangedSignal("InMenu"):Connect(function()
+	Aim.held = false
+end)
+
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
 	end
 	if input.UserInputType == Enum.UserInputType.MouseButton2 or input.KeyCode == Enum.KeyCode.ButtonL2 then
-		Aim.held = true
+		Aim.held = Settings.get("AdsMode") ~= "TOGGLE" or not Aim.held
 	end
 end)
 UserInputService.InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton2 or input.KeyCode == Enum.KeyCode.ButtonL2 then
+	if (input.UserInputType == Enum.UserInputType.MouseButton2 or input.KeyCode == Enum.KeyCode.ButtonL2)
+		and Settings.get("AdsMode") ~= "TOGGLE" then
 		Aim.held = false
 	end
 end)

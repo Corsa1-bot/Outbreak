@@ -11,6 +11,7 @@ local Poses = require(script.Parent.Poses)
 local GunFX = require(script.Parent.Parent.FX.GunFX)
 local Aim = require(script.Parent.Aim)
 local Movement = require(script.Parent.Movement)
+local Settings = require(script.Parent.Parent.Settings)
 
 local player = Players.LocalPlayer
 local rad = math.rad
@@ -304,7 +305,7 @@ local function update(dt)
 	wasGrounded = grounded
 	bob.target = grounded and math.min(speed / 16, 1.5) or 0
 	fall.target = grounded and 0 or math.clamp(vel.Y * 0.003, -0.08, 0.05)
-	local b = bob:update(dt) * (1 - 0.85 * a) * (1 + 0.9 * sprint)
+	local b = bob:update(dt) * (1 - 0.85 * a) * (1 + 0.9 * sprint) * Settings.get("Bob")
 	local f = fall:update(dt) * steady
 	bobT += dt * speed * 0.42
 	-- inertia: lean into strafes, drift back when running forward

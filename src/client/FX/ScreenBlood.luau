@@ -8,6 +8,7 @@ local Theme = require(script.Parent.Parent.UI.Theme)
 local new = require(script.Parent.Parent.UI.New)
 local Net = require(script.Parent.Parent.Net)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
+local Settings = require(script.Parent.Parent.Settings)
 
 local player = Players.LocalPlayer
 local MAX_BLOBS = 14
@@ -115,7 +116,7 @@ Net.on("PlayerHurt", function(info)
 	for name, edge in edges do
 		edge.hit = math.max(edge.hit, (name == side and 0.85 or 0.35) * strength)
 	end
-	for _ = 1, math.random(1, 2) + math.floor(strength * 2) do
+	for _ = 1, Settings.get("Blood") and math.random(1, 2) + math.floor(strength * 2) or 0 do
 		blob(math.random() < 0.7 and side or ({ "left", "right", "top", "bottom" })[math.random(4)])
 	end
 end)

@@ -1,18 +1,38 @@
--- One-shot sounds from Config.Sounds, all in the SFX SoundGroup. 2D when no position is given.
+-- One-shot sounds from Config.Sounds, each in its volume group (SFX/Ambience/UI/Music). 2D when no position is given.
 local SoundService = game:GetService("SoundService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 local Fx = require(script.Parent.Fx)
+local Settings = require(script.Parent.Parent.Settings)
 
 local Sfx = {}
 
-local group = SoundService:FindFirstChild("SFX") or Instance.new("SoundGroup")
-group.Name = "SFX"
-group.Parent = SoundService
+-- One SoundGroup per volume slider; Master multiplies into each.
+local groups = {}
+local SLIDERS = { SFX = "Sfx", Ambience = "Ambience", UI = "Ui", Music = "Music" }
+local function setVolumes()
+	for name, g in groups do
+		g.Volume = Settings.get(SLIDERS[name]) * Settings.get("Master")
+	end
+end
+for name in SLIDERS do
+	local g = SoundService:FindFirstChild(name) or Instance.new("SoundGroup")
+	g.Name = name
+	g.Parent = SoundService
+	groups[name] = g
+end
+Settings.onAny(function(id)
+	if id == "Master" or id == "Sfx" or id == "Ambience" or id == "Ui" or id == "Music" then
+		setVolumes()
+	end
+end)
+setVolumes()
+Sfx.groups = groups
 
 local templates = {}
 for name, s in Sounds do
+	local group = groups[s.Group or "SFX"]
 	local sound = Instance.new("Sound")
 	sound.Name = name
 	sound.SoundId = "rbxassetid://" .. s.Id
@@ -40,7 +60,7 @@ function Sfx.play(name, at)
 		holder.WorldPosition = at
 		sound.Parent = holder
 	else
-		sound.Parent = at or group
+		sound.Parent = at or template.SoundGroup
 	end
 	sound:Play()
 	task.delay(math.max(sound.TimeLength, 3) / sound.PlaybackSpeed + 0.2, function()
@@ -59,7 +79,7 @@ function Sfx.loop(name, at)
 	end
 	local sound = template:Clone()
 	sound.PlaybackSpeed = cfg.Pitch or 1
-	sound.Parent = at or group
+	sound.Parent = at or template.SoundGroup
 	-- start at a random point so identical hums don't phase
 	sound.Loaded:Once(function()
 		sound.TimePosition = math.random() * sound.TimeLength

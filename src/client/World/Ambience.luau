@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Look = require(script.Parent.Look)
+local Settings = require(script.Parent.Parent.Settings)
 
 local HUM_RANGE = 45
 local FOG_RANGE = 160
@@ -92,7 +93,11 @@ function Ambience.start()
 	motes.Transparency = 1
 	motes.Size = Vector3.new(36, 14, 36)
 	motes.Parent = Fx.folder
-	MOTES:Clone().Parent = motes
+	local motesEmitter = MOTES:Clone()
+	motesEmitter.Parent = motes
+	Settings.watch("Particles", function(on)
+		motesEmitter.Enabled = on
+	end)
 
 	for _, inst in CollectionService:GetTagged("Hum") do
 		hums[inst] = false
@@ -142,7 +147,7 @@ function Ambience.start()
 		end
 
 		for part, e in fogs do
-			e.Enabled = (part.Position - cam).Magnitude < FOG_RANGE
+			e.Enabled = Settings.get("Particles") and (part.Position - cam).Magnitude < FOG_RANGE
 		end
 
 		if workspace:GetAttribute("GameState") == "Playing" and os.clock() > nextGroan then

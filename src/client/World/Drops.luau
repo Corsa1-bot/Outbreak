@@ -1,8 +1,10 @@
--- Drops on the ground (workspace.Drops, placed by the server): spin + bob locally, blink before they vanish.
+-- Drops on the ground (workspace.Drops, placed by the server): spin + bob locally, blink before they vanish,
+-- name above in the rarity colour.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Drops)
+local Theme = require(script.Parent.Parent.UI.Theme)
 
 local SPIN = 1.4 -- rad/s
 local BOB = 0.25 -- studs
@@ -22,6 +24,30 @@ local function add(model: Instance)
 		end
 	end
 	live[model] = { home = model:GetPivot(), phase = math.random() * math.pi * 2, parts = parts, hidden = false }
+
+	local id = model:GetAttribute("Id") or ""
+	local power = Config.PowerUps[id]
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "NameTag"
+	tag.Adornee = model.PrimaryPart or parts[1]
+	tag.Size = UDim2.fromOffset(240, 34)
+	tag.StudsOffsetWorldSpace = Vector3.new(0, 2.4, 0)
+	tag.MaxDistance = 70
+	tag.LightInfluence = 0
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.FontFace = Theme.Font
+	label.TextSize = 26
+	label.Text = power and power.Name or (id:upper() .. " BOOST")
+	label.TextColor3 = Config.RarityColor[model:GetAttribute("Rarity")] or Theme.Text
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Theme.Ink
+	stroke.Thickness = 2
+	stroke.Transparency = 0.2
+	stroke.Parent = label
+	label.Parent = tag
+	tag.Parent = model
 end
 
 local function setHidden(d, hidden: boolean)

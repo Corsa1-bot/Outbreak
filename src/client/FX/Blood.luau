@@ -101,13 +101,36 @@ local function spray(part, pos, normal)
 	end
 end
 
+-- invisible parts (player walls, fog volumes, spawn boxes) found by earlier casts; blood never sticks to them
+local invisible = {}
+
 local function filter()
 	-- planks stay in: blood can land on barricades
 	local list = { Fx.folder, workspace.CurrentCamera, workspace:FindFirstChild("Zombies") }
 	for _, plr in Players:GetPlayers() do
 		table.insert(list, plr.Character)
 	end
+	for part in invisible do
+		if part.Parent then
+			table.insert(list, part)
+		else
+			invisible[part] = nil
+		end
+	end
 	return list
+end
+
+-- raycast that passes through invisible parts
+local function cast(origin, dir)
+	for _ = 1, 4 do
+		local hit = workspace:Raycast(origin, dir, params)
+		if not hit or hit.Instance.Transparency < 0.95 then
+			return hit
+		end
+		invisible[hit.Instance] = true
+		params:AddToFilter(hit.Instance)
+	end
+	return nil
 end
 
 RunService.Heartbeat:Connect(function(dt)
@@ -121,7 +144,7 @@ RunService.Heartbeat:Connect(function(dt)
 		d.age += dt
 		d.vel += gravity * dt
 		local step = d.vel * dt
-		local hit = workspace:Raycast(d.pos, step, params)
+		local hit = cast(d.pos, step)
 		if hit or d.age > 2 then
 			if hit then
 				Blood.splat(hit.Position, hit.Normal, 0.3 + math.random() * 0.5, hit.Instance)
@@ -144,13 +167,13 @@ function Blood.hit(pos, normal, dir, scale)
 	params.FilterDescendantsInstances = filter()
 	if dir then
 		Fx.burst(EXIT, pos, dir, math.floor(8 * scale))
-		local behind = workspace:Raycast(pos + dir * 0.3, dir * 10, params)
+		local behind = cast(pos + dir * 0.3, dir * 10)
 		if behind then
 			Blood.splat(behind.Position, behind.Normal, (0.5 + math.random() * 0.6) * scale, behind.Instance)
 		end
 	end
 	if math.random() < 0.6 then
-		local floor = workspace:Raycast(pos, Vector3.new(0, -8, 0), params)
+		local floor = cast(pos, Vector3.new(0, -8, 0))
 		if floor then
 			Blood.splat(floor.Position, floor.Normal, 0.25 + math.random() * 0.35, floor.Instance)
 		end
@@ -166,7 +189,7 @@ function Blood.crunch(pos, normal)
 	Sfx.play("BoneCrack", pos)
 	Blood.mist(pos, normal, 2.5)
 	params.FilterDescendantsInstances = filter()
-	local floor = workspace:Raycast(pos, Vector3.new(0, -10, 0), params)
+	local floor = cast(pos, Vector3.new(0, -10, 0))
 	if floor then
 		Blood.splat(floor.Position, floor.Normal, 0.9 + math.random() * 0.6, floor.Instance)
 	end

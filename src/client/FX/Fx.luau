@@ -56,6 +56,7 @@ end
 -- Discs are pooled: a recycled part goes back to `free`; `uses` stops a stale fade timer
 -- from recycling a part that has since been reused.
 local free, uses = {}, {}
+local watch = {} -- disc -> connection hiding it with its stick part
 
 local function recycle(p)
 	local i = table.find(discs, p)
@@ -64,6 +65,10 @@ local function recycle(p)
 	end
 	for _, c in p:GetChildren() do
 		c:Destroy()
+	end
+	if watch[p] then
+		watch[p]:Disconnect()
+		watch[p] = nil
 	end
 	p.Parent = nil
 	table.insert(free, p)
@@ -93,7 +98,8 @@ local function blank()
 	return p
 end
 
--- Flat disc lying on a surface (bullet hole, blood splat). Welds to `stick` if it moves.
+-- Flat disc lying on a surface (bullet hole, blood splat). Welds to `stick` so it follows it
+-- (torn planks, ragdolls) and goes when the stick is hidden or removed.
 function Fx.disc(pos, normal, diameter, color, life, stick)
 	if #discs >= MAX_DISCS then
 		recycle(discs[1])
@@ -104,11 +110,20 @@ function Fx.disc(pos, normal, diameter, color, life, stick)
 	p.CFrame = CFrame.fromMatrix(pos + normal * 0.012, normal, perpendicular(normal))
 	p.Color = color
 	p.Transparency = 0
-	p.Anchored = not (stick and not stick.Anchored)
-	if not p.Anchored then
+	local follow = stick and stick:IsA("BasePart") and not stick:IsA("Terrain")
+	p.Anchored = not follow
+	if follow then
 		local weld = Instance.new("WeldConstraint")
 		weld.Part0, weld.Part1 = p, stick
 		weld.Parent = p
+		local use = uses[p]
+		local function check()
+			if uses[p] == use and p.Parent and (not stick.Parent or stick.Transparency > 0.5) then
+				recycle(p)
+			end
+		end
+		watch[p] = stick:GetPropertyChangedSignal("Transparency"):Connect(check)
+		stick.AncestryChanged:Once(check)
 	end
 	p.Parent = folder
 	table.insert(discs, p)

@@ -230,6 +230,23 @@ local function run(model: Model, w, opts)
 		elseif not target then
 			lastMoved = t
 			hum:MoveTo(root.Position)
+		elseif dist <= Config.Slam.Trigger and dist >= Config.Slam.MinRange
+			and t - lastSlam >= (enraged and Config.Slam.EnragedEvery or Config.Slam.Every) then
+			local landing, apex = slamSpot(model, root, target, tall)
+			lastSlam = landing and t or t - 2 -- no clear leap: try again shortly
+			if landing then
+				local s = Config.Slam
+				face(root, landing)
+				act("Slam", Pose.Length.Slam)
+				fire({ kind = "SlamWarn", pos = landing, radius = s.Radius, at = now() + s.Crouch + s.Air })
+				task.wait(s.Crouch)
+				if hum.Health > 0 then
+					leap(root, landing + Vector3.new(0, standHeight, 0), apex, s.Air)
+					fire({ kind = "Slam", pos = landing, radius = s.Radius, concuss = s.ConcussRadius, time = s.ConcussTime, power = 1 })
+					hurtAround(landing, s.Radius, s.Damage * hit)
+				end
+				lastPos, lastMoved = root.Position, os.clock()
+			end
 		elseif dist <= Config.Smash.Range and t - lastSmash >= Config.Smash.Cooldown / (enraged and 1.4 or 1) then
 			lastSmash, lastMoved = t, t
 			face(root, target.Position)
@@ -249,23 +266,6 @@ local function run(model: Model, w, opts)
 				end
 				fire({ kind = "Smash", pos = impact, power = 1 })
 			end)
-		elseif dist <= Config.Slam.Trigger and dist >= Config.Slam.MinRange
-			and t - lastSlam >= (enraged and Config.Slam.EnragedEvery or Config.Slam.Every) then
-			local landing, apex = slamSpot(model, root, target, tall)
-			lastSlam = landing and t or t - 2 -- no clear leap: try again shortly
-			if landing then
-				local s = Config.Slam
-				face(root, landing)
-				act("Slam", Pose.Length.Slam)
-				fire({ kind = "SlamWarn", pos = landing, radius = s.Radius, at = now() + s.Crouch + s.Air })
-				task.wait(s.Crouch)
-				if hum.Health > 0 then
-					leap(root, landing + Vector3.new(0, standHeight, 0), apex, s.Air)
-					fire({ kind = "Slam", pos = landing, radius = s.Radius, concuss = s.ConcussRadius, time = s.ConcussTime, power = 1 })
-					hurtAround(landing, s.Radius, s.Damage * hit)
-				end
-				lastPos, lastMoved = root.Position, os.clock()
-			end
 		else
 			local speed = (dist > Config.RunFrom or enraged) and Config.Speed.Run or Config.Speed.Walk
 			hum.WalkSpeed = speed * (enraged and Config.EnrageSpeed or 1)

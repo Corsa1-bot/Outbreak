@@ -105,6 +105,17 @@ function Windows.reset()
 	end
 end
 
+-- Board Up drop: every window back to full.
+function Windows.repairAll()
+	for _, w in byName do
+		while w.count < MAX do
+			w.count += 1
+			showPlank(w.planks[w.count], true)
+		end
+		refresh(w)
+	end
+end
+
 function Windows.newRound()
 	table.clear(repaired)
 end

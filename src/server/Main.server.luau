@@ -6,9 +6,10 @@ Players.CharacterAutoLoads = false -- PLAY spawns you; set first so nobody auto-
 local Config = require(ReplicatedStorage.Shared.Config)
 
 require(script.Parent.Build.BuildModels).ensure()
+require(script.Parent.Build.BuildDrops).ensure()
 
 local Services = script.Parent.Services
-for _, name in { "Physics", "PlayerData", "Upgrades", "Survivors", "Unlocks", "Windows", "Zombies", "Combat", "Match" } do
+for _, name in { "Physics", "PlayerData", "Upgrades", "Survivors", "Unlocks", "Windows", "Combat", "Drops", "Zombies", "Match" } do
 	require(Services[name]).start()
 end
 

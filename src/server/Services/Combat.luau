@@ -55,6 +55,12 @@ function Combat.refill(player)
 	player:SetAttribute("Reserve", math.max(player:GetAttribute("Reserve") or 0, full))
 end
 
+-- Full Load drop: mag and reserve topped up.
+function Combat.fillAmmo(player)
+	player:SetAttribute("Mag", math.max(player:GetAttribute("Mag") or 0, Combat.magSize(player)))
+	Combat.refill(player)
+end
+
 function Combat.loadout(player)
 	player:SetAttribute("Weapon", "Pistol")
 	player:SetAttribute("Mag", Combat.magSize(player))

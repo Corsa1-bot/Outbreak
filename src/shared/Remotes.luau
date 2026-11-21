@@ -4,7 +4,7 @@ local RunService = game:GetService("RunService")
 
 local NAMES = {
 	"Play", "Fire", "Knife", "Reload", "Equip", "HitConfirm", "Gore", "PlayerHurt",
-	"RoundEvent", "UpgradeOffer", "UpgradePick", "UpgradeChosen", "RepairPoints",
+	"RoundEvent", "UpgradeOffer", "UpgradePick", "UpgradeChosen", "RepairPoints", "DropPicked",
 }
 
 local folder

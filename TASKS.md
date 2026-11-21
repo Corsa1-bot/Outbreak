@@ -34,6 +34,7 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - `src/server/Build/BuildProps.luau` LIGHT table: Lane B tunes light brightness there (the builder is B's, moved into Build/ by A).
 - `src/shared/Config/Sounds.luau`: Lane B (round 2), weapon SFX ids.
 - `src/shared/Config/init.luau` (moved from Config.luau): Lane A, done.
+- 2026-11-21 session "drops" (both lanes, small edits): `src/shared/Remotes.luau` (+`DropPicked`), new `Config/Drops.luau`, `Services/Drops.luau`, `Build/BuildDrops.luau`, small hooks in `Services/{Upgrades,Survivors,Unlocks,Windows,Zombies,Combat}`, `Zombie/Damage`, `Main.server`; client `UI/DropPopup.luau`, `World/Drops.luau`, `Main.client`.
 
 ## Done
 - 2026-11-20 Lane B round 4 (PRs #57, #59-#62 + polish; play-tested, TestLock B):

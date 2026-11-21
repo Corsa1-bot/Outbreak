@@ -47,6 +47,9 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 	local zone = Damage.zone(part, pos)
 	local mult = Zombies.HitMult[zone] + (zone == "Head" and Upgrades.stat(player, "HeadMultAdd") or 0)
 	local dealt = kind == "knife" and amount or amount * mult
+	if (workspace:GetAttribute("PowerUpOneShot") or 0) > workspace:GetServerTimeNow() then
+		dealt = math.max(dealt, hum.Health) -- One Shot drop
+	end
 	local killing = dealt >= hum.Health
 	if Gore.hit(zombie, part, dealt, killing, pos, dir, player, kind) then
 		killing = true

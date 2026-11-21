@@ -8,7 +8,7 @@ return {
 
 	-- Maps in card order. PlaceId = nil means this place (reserved server); a future map can live in its own place.
 	Maps = {
-		{ Id = "LastStop", Name = "LAST STOP", Difficulty = 1, Image = "", MapPlaceId = nil },
+		{ Id = "LastStop", Name = "LAST STOP", Difficulty = 1, Image = "rbxassetid://97978590464766", MapPlaceId = nil },
 		{ Locked = true },
 		{ Locked = true },
 		{ Locked = true },

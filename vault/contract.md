@@ -88,3 +88,9 @@
 - One place. Public servers = LOBBY (menu only, no round). Workspace attr `ServerMode` = "Lobby" / "Game" / "Studio". A reserved server (`PrivateServerId ~= ""`, `PrivateServerOwnerId == 0`) = GAME: TeleportData `{mode, map, partyIds}`; round starts when every partyId is in and Loaded, or after `Config.Play.ArrivalTimeout`; attrs `SquadIn`/`SquadSize` for the wait screen; after GameOver (GameState back to "Lobby") everyone is teleported to a public lobby.
 - Studio can't teleport: `Launch.send` calls `Match.join` for each player in the same server and fires `PartyEvent {kind="Go"}` (closes the menu). `Match.join(player) -> bool` replaces the old Play remote.
 - Modes/maps/timings: `src/shared/Config/Play.luau` (`MapPlaceId` per map for future maps in their own place). Party codes are cross-server through MemoryStore HashMap `PartyCodes` (code -> {placeId, jobId}).
+
+## Drops (2026-11-21, drops session)
+- Remote `DropPicked` S→C (boost: picker only) / S→All (power-up): `{kind = "Boost"/"PowerUp", id, name, desc, rarity, rarityRank, duration?, by}`. Boost name is always "PERMANENT BOOST".
+- `workspace.Drops` = live drop models (clones of `ReplicatedStorage.Models.Drops.<Boost<Id>|<Id>>`, built at boot by `Build/BuildDrops`), attrs `Kind`, `Id`, `Rarity`, `Expires` (server time), `Home` (Vector3). Server places them; the client spins/bobs/blinks them (`client/World/Drops`). Parts/lights named `Glow` take the rarity colour.
+- Workspace attr `PowerUp<Id>` = end server time for timed power-ups (OneShot, Clearance, DoubleTake); HUD timer row reads them. Clearance rewrites buy prompts' `Cost` attr (rounded to 10) and restores it after.
+- Dev toggle: set Workspace attr `DevDrops` = "Boost:<Id>:<Rarity>" or "PowerUp:<Id>" in Play (server) → drops it 8 studs ahead of the first player.

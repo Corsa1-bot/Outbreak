@@ -36,9 +36,13 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - `src/server/Build/BuildProps.luau` LIGHT table: Lane B tunes light brightness there (the builder is B's, moved into Build/ by A).
 - `src/shared/Config/Sounds.luau`: Lane B (round 2), weapon SFX ids.
 - `src/shared/Config/init.luau` (moved from Config.luau): Lane A, done.
-- 2026-11-21 session "drops" (both lanes, small edits): `src/shared/Remotes.luau` (+`DropPicked`), new `Config/Drops.luau`, `Services/Drops.luau`, `Build/BuildDrops.luau`, small hooks in `Services/{Upgrades,Survivors,Unlocks,Windows,Zombies,Combat}`, `Zombie/Damage`, `Main.server`; client `UI/DropPopup.luau`, `World/Drops.luau`, `Main.client`.
 
 ## Done
+- 2026-11-21 drops session (PRs #64, #65 + polish; play-tested, TestLock DROPS): **zombie drops are in.**
+  - Boosts (picker only, lost on death): 9 stats x 5 rarities via `Upgrades.addBoost`. Power-ups (team): Full Load, One Shot, Blast Wave, Clearance, Double Take, Board Up, Cash Drop. Config `Config/Drops.luau`, contract "Drops".
+  - Checked in Play: all 7 power-up effects (points, x2, half-price prompts, all zombies dead with no chain drops, all windows boarded, ammo refilled), Health boost +30 max HP, popup look vs ref, timer row, bob + end blink, natural kill drop on the floor.
+  - Models: primitive kits in `Build/BuildDrops` (not Claude Design). Icons = the models in ViewportFrames, no uploaded PNGs.
+  - Not checked: boost reset on an actual death (code path only), a 2-player pickup, phone layout, no pickup sound yet (no licensed id picked).
 - 2026-11-20 Lane B round 4 (PRs #57, #59-#62 + polish; play-tested, TestLock B):
   - **Upgrades:** mouse freed + shown while choosing (locked after). Each slot shows "?", flickers random names in rarity colours with slowing ticks, lands left to right with flash, pop, burst, shake and glow; rarity name on top + gradient in Common/Uncommon/Rare/Epic/Legendary colours (rarityRank). Picking waits until all three landed.
   - **Money:** yellow (255,208,56), 48px with an ink outline on the menu.

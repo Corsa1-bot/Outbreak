@@ -21,7 +21,9 @@ local MAT = {
 	Denim = Enum.Material.Fabric, Leather = Enum.Material.Leather, Steel = Enum.Material.Metal, SteelDark = Enum.Material.Metal,
 	Polymer = Enum.Material.SmoothPlastic, Wood = Enum.Material.Wood, Glass = Enum.Material.Glass, Sleeve = Enum.Material.Fabric, Glove = Enum.Material.Leather,
 	Kevlar = Enum.Material.Fabric, Armor = Enum.Material.SmoothPlastic, Visor = Enum.Material.Glass, Vein = Enum.Material.SmoothPlastic,
+	Accent = Enum.Material.SmoothPlastic, Furniture = Enum.Material.SmoothPlastic, Brass = Enum.Material.Metal, ShellRed = Enum.Material.SmoothPlastic,
 }
+local WOOD_FURNITURE = { Shotgun = true } -- the pump gun's stock + fore-end are wood
 -- The kit's default grey-green reads yellow under the room's warm lamps; re-tune just those hexes
 -- (variants that set their own skin colours keep them).
 local building = "" -- asset being built (some tints don't apply to every asset)
@@ -73,6 +75,9 @@ local function makePart(e, parent: Instance, base: CFrame, scale: Vector3?)
 	p.Color = tint or Color3.fromHex(e.color)
 	local glow = e.glow and e.slot ~= "Visor" -- the riot visor is tinted glass, not a light
 	p.Material = glow and Enum.Material.Neon or MAT[e.slot] or Enum.Material.SmoothPlastic
+	if e.slot == "Furniture" and WOOD_FURNITURE[building] then
+		p.Material = Enum.Material.Wood
+	end
 	if glow and e.slot ~= "Eye" then
 		p.Color = p.Color:Lerp(Color3.new(0, 0, 0), 0.3) -- bright Neon blows out in the dark (models-vfx: ~60-70%)
 	end

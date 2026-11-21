@@ -17,7 +17,9 @@
 - `*.server.luau` Script, `*.client.luau` LocalScript, `*.luau` ModuleScript, `init.luau` folder-as-script.
 - Map, models, UI instances live in the Team Create place (placeId 133933929729161). Never write scripts in Studio.
 
-## Two Claudes at once
+## One account, two lanes (since 2026-11-21)
+- Only the main account (desktop app) is in use; the 2nd account is out of usage. The lane split stays as the file-ownership map.
+- Big work: split it into a Lane A slice and a Lane B slice and run them as parallel desktop sessions, each in its own worktree on `lane-a/<task>` / `claude-b/<task>`. Small work: one session may touch both lanes; claim the other lane's files in TASKS.md first.
 - Each lane works in its own worktree + branch, never on `main`. Before a task: `git fetch origin && git merge origin/main`.
 - Lanes in `TASKS.md`: A = server/data/rules (`src/server`), B = client/UI/effects (`src/client`). Claim shared files in TASKS.md before editing.
 - Done → `gh pr create --fill`, squash merge. Stop hook `scripts/autopush.ps1` auto-pushes your branch each turn.

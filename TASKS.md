@@ -6,7 +6,7 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 | Lane | Owner | Code | Studio |
 |---|---|---|---|
 | A — server, world, zombies, ALL 3D models | Desktop Claude (main account) | `src/server/`, `src/shared/Config/{Zombies,Rounds,Points,Levels}`, `src/shared/Remotes.luau` | Workspace.Map, Workspace.Zombies, ServerStorage, ReplicatedStorage.Models |
-| B — client: menu, HUD, first person, weapons feel, screen FX | Terminal Claude (2nd account) | `src/client/`, `src/shared/Config/Weapons.luau`, `src/shared/Modules/` | none (UI built in code) |
+| B — client: menu, HUD, first person, weapons feel, screen FX | Desktop Claude (main account; 2nd account paused 2026-11-21) | `src/client/`, `src/shared/Config/Weapons.luau`, `src/shared/Modules/` | none (UI built in code) |
 
 ## Phase 1 — Lane A
 - [x] Remotes.luau + Config tables (Zombies, Rounds, Points, Levels) per contract

@@ -38,6 +38,11 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - `src/shared/Config/init.luau` (moved from Config.luau): Lane A, done.
 
 ## Done
+- 2026-11-21 settings-death (PRs #67, #70, #73-#75; play-tested, TestLock SETTINGS):
+  - **Settings** (menu button + P in game, opaque full screen): crosshair editor (colour presets/hex, outline, dot, lines with opacity/length/thickness/offset/movement+firing error, knife dot, live preview, share code `OB1;...`; no outer lines per user), controls (sens, ADS sens, invert Y, hold/toggle ADS/sprint/crouch, rebindable keys), video (FOV, shake, bob, motion blur, brightness, blood, fog/dust), audio groups (master/effects/ambience/UI/music), HUD (scale, hitmarkers, hit sound, popups, FPS, colourblind) + COMING SOON rows. DataStore `Settings_v1`.
+  - **QUIT**: confirm, then server kick with a goodbye.
+  - **Death**: game over = "YOU DIED!" results over a map orbit (run stats tracked on the server, coming soon list, ENTER CODE, JOIN GROUP, RETURN TO LOBBY); dead mid-run = spectate a teammate till next round. Menu also has a small code/group box under the buttons. Zombie counts red (round start bigger).
+  - Checked in Studio: settings panel, codes (redeem/once/invalid), results stats + orbit, menu box, red counts. **Not verified:** saving (Studio DataStore API off), invert Y / sensitivity by hand, spectate (needs 2 players), RETURN teleport on a real game server, group prompt (GroupId 0 until the user gives the id).
 - 2026-11-21 drops session (PRs #64, #65 + polish; play-tested, TestLock DROPS): **zombie drops are in.**
   - Boosts (picker only, lost on death): 9 stats x 5 rarities via `Upgrades.addBoost`. Power-ups (team): Full Load, One Shot, Blast Wave, Clearance, Double Take, Board Up, Cash Drop. Config `Config/Drops.luau`, contract "Drops".
   - Checked in Play: all 7 power-up effects (points, x2, half-price prompts, all zombies dead with no chain drops, all windows boarded, ammo refilled), Health boost +30 max HP, popup look vs ref, timer row, bob + end blink, natural kill drop on the floor.

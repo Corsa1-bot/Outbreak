@@ -127,6 +127,7 @@ RunService.RenderStepped:Connect(function(dt)
 	sprinting = nowSprinting
 
 	local mult = downed and cfg.DownedMult or sprinting and cfg.SprintMult or Movement.crouched() and cfg.CrouchMult or 1
+	mult *= 1 - (1 - cfg.AimMult) * Aim.amount()
 	local speed = (player:GetAttribute("BaseWalkSpeed") or 16) * mult
 	if math.abs(hum.WalkSpeed - speed) > 0.01 then
 		hum.WalkSpeed = speed

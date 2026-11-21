@@ -365,6 +365,9 @@ local function update(dt)
 		setMagHidden(gun, magHidden)
 	end
 	setFlash(gun, now - shotAt < 0.045)
+	if gun.sightDot then
+		gun.sightDot.Transparency = 0.55 * (1 - a)
+	end
 end
 
 RunService:BindToRenderStep("Viewmodel", Enum.RenderPriority.Camera.Value + 2, update)

@@ -13,7 +13,7 @@ return {
 	AttackCooldown = 1.2,
 	TearTime = 1.2,
 
-	HitMult = { Head = 4, Neck = 2, Torso = 1, Limb = 0.75 },
+	HitMult = { Head = 4, Neck = 2, Torso = 1.25, Limb = 0.9 },
 	-- damage a limb takes before it comes off (pistol limb hit = 22.5, so ~3 hits); fixed, not per round
 	LimbHealth = 50,
 	CorpseTime = 8,

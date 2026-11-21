@@ -17,7 +17,7 @@
 
 ## Build
 - UI = frames + our kit art (ui.md). All UI ideas/refs get logged in ui.md "Outbreak UI ideas log".
-- All 3D models from Claude Design (models-vfx.md). One consistent style.
+- Map + props: building.md (Creator Store cleaned / hand parts / Blender; no Claude Design since 2026-11-21). Characters/weapons: models-vfx.md. One consistent style.
 - VFX layered, realistic, continuous (models-vfx.md).
 - Everything cleanly named and foldered, in Studio and on disk.
 - Scripts live in `src/` (Rojo). Map/models/UI instances live in the Team Create place.

@@ -107,3 +107,7 @@
 - Remotes: `Boss` S→All {kind = Intro {boss, tier} / Enrage {boss} / SlamWarn {pos, radius, at = server time of landing} / Slam {pos, radius, concuss, time} / Smash {pos, power} / Dead {boss, pos} / Fall {pos}}; `ZombieFX` S→All {kind = Spark {pos, normal} / Burst {pos, radius, zombie}}. `RoundEvent` Start adds `boss = {tier, title}`, Survived adds `boss = true`.
 - Boss model attrs: `Boss` (tier), `Title`, `MaxHealth`, `Anim` + `AnimAt` (server time; clips in Modules/BossPose), `Running`, `Rage`, `Duck` (0..1), `Invulnerable` (intro). Pose = client Motor6D Transforms, server mirrors it so hit boxes match. Weak spot = parts named `WeakSpot*` (CanQuery on).
 - Zombie attrs: `Helmet` (Armoured, until knocked off), `Swipe` (counter, crawler lunge), `Crawler`. Local player attr `SlowMult` (concussion) multiplies WalkSpeed in Combat/Movement.
+
+## Admin + round watchdog (2026-11-21, round-fix)
+- Remote `Admin`: C->S (command, arg) with command = round/spawn/god/points; S->C {text, error} toast. Player attr `Admin` (server-set) shows the panel + chat commands. Workspace `DevRound`/`DevSpawn` and player `DevGod` now work outside Studio too (server-set only).
+- Zombie attr `Unstick` (server): the round watchdog asks the brain (Brain/Boss) to relocate to a spawn.

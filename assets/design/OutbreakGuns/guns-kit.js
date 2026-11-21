@@ -1,4 +1,5 @@
 // Outbreak — wall-buy gun kit. Same format as Pistol: origin = pistol-grip centre, Y up, barrel -Z, 1 unit = 1 stud.
+// Reviewer fixes applied by hand after export (SMG stock/colour, Breacher receiver, Grinder cover/bipod).
 // Source: Claude Design project https://claude.ai/design/p/586cfd5b-432d-47ed-8572-ebea7865af6b (guns-kit.js)
 const PAL = {
   Skin: [0x6c7862, 0.9, 0], SkinDark: [0x485241, 0.95, 0], Flesh: [0x7a3934, 0.7, 0],
@@ -42,7 +43,7 @@ const RAKE = -0.26; // same grip rake as Pistol
 /* ---------------- SMG "HORNET" ---------------- */
 // Compact 9mm SMG. Bore y=0.14, sight line y=0.27. Muzzle z=-0.85, butt z=+0.664 (~1.51 long, stock out).
 function SMG(THREE) {
-  const { B, C, G, X } = tools(THREE, { Accent: 0xd9a21b, Furniture: 0x2b2b2b });
+  const { B, C, G, X } = tools(THREE, { Accent: 0xd9a21b, Furniture: 0x4a4c4f });
   const root = G(null, 'SMG');
   const h = G(root, 'Handle');
 
@@ -143,9 +144,11 @@ function SMG(THREE) {
   C(h, 'MuzzleCrown', 'Steel', 0.0145, 0.01, 0, 0.14, -0.845, PI / 2);
 
   // collapsible wire stock (extended)
-  C(h, 'StockRailLeft', 'Steel', 0.009, 0.44, -0.034, 0.16, 0.4, PI / 2);
-  C(h, 'StockRailRight', 'Steel', 0.009, 0.44, 0.034, 0.16, 0.4, PI / 2);
-  C(h, 'RailTape', 'Cloth', 0.012, 0.06, -0.034, 0.16, 0.48, PI / 2);
+  C(h, 'StockRailLeft', 'Steel', 0.015, 0.44, -0.034, 0.16, 0.4, PI / 2);
+  C(h, 'StockRailRight', 'Steel', 0.015, 0.44, 0.034, 0.16, 0.4, PI / 2);
+  B(h, 'StockBrace', 'SteelDark', 0.08, 0.02, 0.36, 0, 0.142, 0.42);
+  B(h, 'StockCollar', 'SteelDark', 0.096, 0.05, 0.04, 0, 0.16, 0.24);
+  C(h, 'RailTape', 'Cloth', 0.018, 0.06, -0.034, 0.16, 0.48, PI / 2);
   B(h, 'RailYoke', 'SteelDark', 0.09, 0.03, 0.03, 0, 0.16, 0.605);
   B(h, 'ButtPad', 'Furniture', 0.1, 0.22, 0.035, 0, 0.13, 0.637);
   B(h, 'ButtPadRubber', 'Polymer', 0.104, 0.21, 0.012, 0, 0.13, 0.658);
@@ -220,7 +223,7 @@ function Shotgun(THREE) {
   B(sw, 'RearSwivelBar', 'Steel', 0.006, 0.006, 0.05, 0, -0.035, 0);
 
   // steel receiver
-  B(h, 'Receiver', 'SteelDark', 0.1, 0.19, 0.62, 0, 0.155, -0.29);
+  B(h, 'Receiver', 'Steel', 0.1, 0.19, 0.62, 0, 0.155, -0.29);
   B(h, 'BevelTopLeft', 'Steel', 0.01, 0.01, 0.62, -0.05, 0.25, -0.29, 0, 0, PI / 4);
   B(h, 'BevelTopRight', 'Steel', 0.01, 0.01, 0.62, 0.05, 0.25, -0.29, 0, 0, PI / 4);
   B(h, 'RearTang', 'SteelDark', 0.05, 0.014, 0.1, 0, 0.236, 0.06);
@@ -345,8 +348,8 @@ function MG(THREE) {
   B(h, 'BoxMount', 'SteelDark', 0.12, 0.02, 0.2, 0, 0.062, -0.4);
 
   // feed cover + front hinge + rear latches
-  B(h, 'FeedCover', 'SteelDark', 0.156, 0.05, 0.44, 0, 0.295, -0.3);
-  [-0.045, 0, 0.045].forEach((x, i) => B(h, 'CoverRib' + (i + 1), 'SteelDark', 0.008, 0.012, 0.4, x, 0.326, -0.3));
+  B(h, 'FeedCover', 'Furniture', 0.156, 0.05, 0.44, 0, 0.295, -0.3);
+  [-0.045, 0, 0.045].forEach((x, i) => B(h, 'CoverRib' + (i + 1), 'Furniture', 0.008, 0.012, 0.4, x, 0.326, -0.3));
   C(h, 'CoverHinge', 'Steel', 0.016, 0.17, 0, 0.283, -0.53, 0, 0, PI / 2);
   B(h, 'HingeKnuckleLeft', 'SteelDark', 0.03, 0.034, 0.034, -0.062, 0.283, -0.535);
   B(h, 'HingeKnuckleRight', 'SteelDark', 0.03, 0.034, 0.034, 0.062, 0.283, -0.535);
@@ -415,7 +418,7 @@ function MG(THREE) {
   C(h, 'BipodHinge', 'Steel', 0.008, 0.106, 0, 0.105, -1.02, 0, 0, PI / 2);
   [-1, 1].forEach((s) => {
     const n = s < 0 ? 'Left' : 'Right', x = 0.042 * s;
-    B(h, 'BipodLeg' + n, 'SteelDark', 0.018, 0.022, 0.26, x, 0.105, -1.15);
+    B(h, 'BipodLeg' + n, 'Furniture', 0.018, 0.022, 0.26, x, 0.105, -1.15);
     C(h, 'BipodTube' + n, 'Steel', 0.008, 0.14, x, 0.105, -1.33, PI / 2);
     B(h, 'BipodFoot' + n, 'Polymer', 0.03, 0.03, 0.035, x, 0.1, -1.41);
     C(h, 'BipodLatch' + n, 'Steel', 0.006, 0.01, x + 0.011 * s, 0.105, -1.2, 0, 0, PI / 2);

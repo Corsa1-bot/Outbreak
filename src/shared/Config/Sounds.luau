@@ -12,6 +12,7 @@ return {
 	MagDrop = { Id = 9125664705, Volume = 0.35, Pitch = 1.2, Vary = 0.08 },
 	FleshHit = { Id = 9113511790, Volume = 0.55, Pitch = 1, Vary = 0.12 },
 	FleshHit2 = { Id = 9113511790, Volume = 0.5, Pitch = 0.8, Vary = 0.1 },
+	BodyThud = { Id = 9113511790, Volume = 0.7, Pitch = 0.55, Vary = 0.06 },
 	BoneCrack = { Id = 9119559518, Volume = 0.7, Pitch = 1, Vary = 0.1 },
 	HitTick = { Id = 15675032796, Volume = 0.35, Pitch = 1.3, Vary = 0.05, Group = "UI" },
 

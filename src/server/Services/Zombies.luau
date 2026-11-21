@@ -17,6 +17,7 @@ local rng = Random.new()
 
 local Zombies = {}
 local alive, left = 0, 0
+local skipping = false
 local folder
 
 local function setLeft(n: number)
@@ -71,9 +72,9 @@ local function standAt(point: BasePart, w, height: number): CFrame
 	return CFrame.lookAt(at, Vector3.new(facing.X, at.Y, facing.Z)) - Vector3.new(0, at.Y - height, 0)
 end
 
-local function spawnOne(round: number)
+local function spawnOne(round: number, kind: string?)
 	local point, w = pickSpawn()
-	local kind = pickType(round)
+	kind = kind or pickType(round)
 	local t = Config.Types[kind]
 
 	local zombie = Rig.make(kind)
@@ -99,14 +100,27 @@ local function spawnOne(round: number)
 		local p, win = pickSpawn()
 		return standAt(p, win, hum.HipHeight + root.Size.Y / 2), win
 	end
-	task.spawn(Brain.run, zombie, w, { damage = t.Damage, tearTime = t.TearTime or Config.TearTime, relocate = relocate }, anim)
+	local stats = {
+		damage = t.Damage,
+		tearTime = t.TearTime or Config.TearTime,
+		reach = t.Reach,
+		crawlSpeed = Config.Speeds.Crawl * (t.CrawlMult or 1),
+		crawlDamage = t.CrawlDamage,
+		relocate = relocate,
+	}
+	task.spawn(Brain.run, zombie, w, stats, anim)
+	return zombie
 end
 
 -- Spawns this round's horde; returns once it's all dead or nobody is left alive.
 function Zombies.runRound(round: number, players: number, anyAlive: () -> boolean)
 	local toSpawn = Rounds.count(round, players)
 	setLeft(toSpawn)
+	skipping = false
 	while (toSpawn > 0 or alive > 0) and anyAlive() do
+		if skipping then
+			toSpawn = 0
+		end
 		if toSpawn > 0 and alive < Rounds.MaxAlive then
 			toSpawn -= 1
 			alive += 1
@@ -124,7 +138,37 @@ function Zombies.clear()
 	setLeft(0)
 end
 
+-- Dev (Studio): end this round now (Workspace attr DevRound picks the next one, see Match).
+function Zombies.skipRound()
+	skipping = true
+	Zombies.clear()
+end
+
+-- Dev (Studio): Workspace attr DevSpawn = "<Type>" or "<Type>:Crawler" spawns one now.
+local function devSpawn()
+	local spec = workspace:GetAttribute("DevSpawn")
+	workspace:SetAttribute("DevSpawn", nil)
+	local kind, crawler = string.match(spec or "", "^(%a+):?(%a*)$")
+	if not kind or not Config.Types[kind] or workspace:GetAttribute("GameState") ~= "Playing" then
+		return
+	end
+	alive += 1
+	setLeft(left + 1)
+	local zombie = spawnOne(math.max(1, workspace:GetAttribute("Round") or 1), kind)
+	if crawler == "Crawler" then
+		task.wait(0.5)
+		Gore.sever(zombie, math.random() < 0.5 and "LeftLowerLeg" or "RightUpperLeg", -zombie:GetPivot().LookVector)
+	end
+end
+
 function Zombies.start()
+	if game:GetService("RunService"):IsStudio() then
+		workspace:GetAttributeChangedSignal("DevSpawn"):Connect(function()
+			if workspace:GetAttribute("DevSpawn") then
+				task.spawn(devSpawn)
+			end
+		end)
+	end
 	folder = workspace:FindFirstChild("Zombies") or Instance.new("Folder")
 	folder.Name = "Zombies"
 	folder.Parent = workspace

@@ -452,3 +452,7 @@ end
 
 -- After: tipped stool re-seated on the floor (bbox min y = 0); storeroom trims recoloured grey (Wainscot (92,94,92) Concrete,
 -- rail/skirting (60,62,64)) because the diner style had leaked into the storeroom.
+-- Reviewer fixes (after the play-test): shop Trims.Ceiling → (128,136,134); MissingTile raised 0.9 + greyed with a PlenumDuct,
+-- PlenumPipe and 4 HoleEdge parts above it; ShoppingCart rebuilt upright (wheels y 0.22, basket y 2.2); Creeper board dark +
+-- red Headrest; BackBar tickets moved onto the wall (z -0.17); World.Highway Cracks +0.02 y; west RoadClosed text → "DETOUR";
+-- shop "HELP US" spray moved to x -1.8 (6.5 x 3.2) clear of the meter box.

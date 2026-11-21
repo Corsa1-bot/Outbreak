@@ -4,14 +4,14 @@
 -- Main calls ensure() at boot; it rebuilds when VERSION changes.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local VERSION = "drops-3"
+local VERSION = "drops-4"
 
 local C = {
 	Steel = Color3.fromRGB(70, 74, 80),
 	SteelDark = Color3.fromRGB(38, 40, 44),
 	Brass = Color3.fromRGB(196, 150, 62),
 	Olive = Color3.fromRGB(78, 88, 52),
-	Bone = Color3.fromRGB(222, 214, 190),
+	Bone = Color3.fromRGB(190, 182, 160), -- brighter blows out under the shop tubes
 	Ink = Color3.fromRGB(16, 16, 18),
 	Wood = Color3.fromRGB(128, 92, 58),
 	Cash = Color3.fromRGB(96, 150, 84),

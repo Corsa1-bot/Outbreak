@@ -21,13 +21,20 @@ local side = -1
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
+params.CollisionGroup = "Shot" -- also hits the boss's Ghost-group body (Services/Physics)
+
+-- Studio test hook: LocalPlayer attr DevSlash = CFrame slashes once as if the camera were there (tools/tests)
+local devCam: CFrame? = nil
+local function camera(): CFrame
+	return devCam or workspace.CurrentCamera.CFrame
+end
 
 local function target(root)
 	local folder = workspace:FindFirstChild("Zombies")
 	if not folder then
 		return nil
 	end
-	local look = workspace.CurrentCamera.CFrame.LookVector
+	local look = camera().LookVector
 	local best, bestDist = nil, cfg.Range
 	for _, zombie in folder:GetChildren() do
 		local humanoid = zombie:FindFirstChildOfClass("Humanoid")
@@ -94,7 +101,7 @@ function Knife.slash()
 
 	task.delay(cfg.HitDelay, function()
 		FirstPerson.kick(-1.4, 2.6 * side, -4 * side)
-		local cam = workspace.CurrentCamera.CFrame
+		local cam = camera()
 		params.FilterDescendantsInstances = { player.Character, workspace.CurrentCamera, Fx.folder }
 		local result = workspace:Spherecast(cam.Position, 0.9, cam.LookVector * cfg.Range * (player:GetAttribute("KnifeRangeMult") or 1), params)
 		local hit = result and result.Instance or (goal and goal.Parent and goal)
@@ -107,6 +114,23 @@ function Knife.slash()
 			Sfx.play("KnifeHit")
 			FirstPerson.kick(-1.6, 0.6 * side, -1.5 * side)
 		end
+	end)
+end
+
+if RunService:IsStudio() then
+	player:GetAttributeChangedSignal("DevSlash"):Connect(function()
+		local cf = player:GetAttribute("DevSlash")
+		if typeof(cf) ~= "CFrame" then
+			return
+		end
+		player:SetAttribute("DevSlash", nil)
+		devCam, last = cf, -math.huge
+		Knife.slash()
+		task.delay(cfg.HitDelay + 0.05, function()
+			if devCam == cf then
+				devCam = nil
+			end
+		end)
 	end)
 end
 

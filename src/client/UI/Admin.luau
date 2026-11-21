@@ -21,7 +21,7 @@ Net.on("Admin", function(e)
 end)
 
 local function chatCommands()
-	for _, spec in { { "round", "/round" }, { "spawn", "/spawn" }, { "god", "/god" }, { "points", "/points" } } do
+	for _, spec in { { "round", "/round" }, { "spawn", "/spawn" }, { "god", "/god" }, { "points", "/points" }, { "ammo", "/ammo" } } do
 		local cmd = Instance.new("TextChatCommand")
 		cmd.Name = "Admin_" .. spec[1]
 		cmd.PrimaryAlias = spec[2]

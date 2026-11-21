@@ -94,3 +94,11 @@
 - `workspace.Drops` = live drop models (clones of `ReplicatedStorage.Models.Drops.<Boost<Id>|<Id>>`, built at boot by `Build/BuildDrops`), attrs `Kind`, `Id`, `Rarity`, `Expires` (server time), `Home` (Vector3). Server places them; the client spins/bobs/blinks them (`client/World/Drops`). Parts/lights named `Glow` take the rarity colour.
 - Workspace attr `PowerUp<Id>` = end server time for timed power-ups (OneShot, Clearance, DoubleTake); HUD timer row reads them. Clearance rewrites buy prompts' `Cost` attr (rounded to 10) and restores it after.
 - Dev toggle: set Workspace attr `DevDrops` = "Boost:<Id>:<Rarity>" or "PowerUp:<Id>" in Play (server) → drops it 8 studs ahead of the first player.
+
+## Settings + death screen (2026-11-21, settings-death session)
+- Remotes: `Settings` (C→S no args = request; S→C saved table), `SaveSettings` C→S table (server cleans against `Config/Settings`, DataStore `Settings_v1`, saved on leave), `Quit` C→S (server kicks with a goodbye), `ReturnToLobby` C→S (game server → `Launch.toLobby`), `RedeemCode` C→S string, `CodeResult` S→C {ok, text}.
+- Client settings: `require(Client.Settings)`: `get(id)`, `set(id, v)`, `watch(id, fn)`, `onAny(fn)`, `key(id)` (KeyCode), `alertColor()`. Ids/defaults in `Config/Settings.luau`. New client systems read their setting from there instead of hardcoding keys/volumes.
+- Sounds: each `Config/Sounds` entry may set `Group` = SFX (default) / Ambience / UI / Music → SoundService group of that name; volume = slider x Master.
+- Local player attrs (client): `InSettings` (panel open: no firing, mouse free), `CamOverride` (death screen owns the camera; FirstPerson + HUD + Downed panel step aside), `InResults` (results screen up).
+- Run stats (server writes, player attrs, reset on join): `RunKills`, `RunHeadshots`, `RunPoints` (points gained), set at game over before GameState turns "GameOver": `RunRounds` (Round - 1), `RunMoney`.
+- Redeemed codes live in PlayerData `Codes` = {CODE = true}; codes in `Config/Codes.luau`. Group id in `Config/Social.luau` (0 = JOIN GROUP shows COMING SOON).

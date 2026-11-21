@@ -15,9 +15,10 @@ local gui = new("ScreenGui", {
 })
 
 local function sync()
-	gui.Enabled = not player:GetAttribute("InMenu")
+	gui.Enabled = not player:GetAttribute("InMenu") and not player:GetAttribute("CamOverride")
 end
 player:GetAttributeChangedSignal("InMenu"):Connect(sync)
+player:GetAttributeChangedSignal("CamOverride"):Connect(sync)
 sync()
 
 return gui

@@ -1,4 +1,4 @@
--- Saved progression: Money, Level, Kills (+ KillsGoal attr). No session lock yet (phase 1).
+-- Saved progression: Money, Level, Kills (+ KillsGoal attr), redeemed codes. No session lock yet (phase 1).
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +8,7 @@ local Levels = require(ReplicatedStorage.Shared.Config.Levels)
 
 local store = DataStoreService:GetDataStore("PlayerData_v1")
 local PlayerData = {}
+local codes = {} -- player -> { [code] = true }
 
 local function key(player)
 	return "u" .. player.UserId
@@ -35,6 +36,7 @@ function PlayerData.save(player)
 		Money = player:GetAttribute("Money"),
 		Level = player:GetAttribute("Level"),
 		Kills = player:GetAttribute("Kills"),
+		Codes = codes[player],
 	}
 	pcall(store.SetAsync, store, key(player), data)
 end
@@ -49,6 +51,16 @@ function PlayerData.addKill(player)
 		player:SetAttribute("KillsGoal", Levels.killsGoal(level))
 	end
 	player:SetAttribute("Kills", kills)
+end
+
+function PlayerData.hasCode(player, code: string): boolean
+	return codes[player] ~= nil and codes[player][code] == true
+end
+
+function PlayerData.addCode(player, code: string)
+	if codes[player] then
+		codes[player][code] = true
+	end
 end
 
 function PlayerData.addMoney(player, amount: number)
@@ -70,6 +82,7 @@ local function onJoin(player)
 	player:SetAttribute("Level", data.Level)
 	player:SetAttribute("Kills", data.Kills)
 	player:SetAttribute("KillsGoal", Levels.killsGoal(data.Level))
+	codes[player] = type(data.Codes) == "table" and data.Codes or {}
 	player:SetAttribute("Loaded", true)
 end
 
@@ -78,7 +91,10 @@ function PlayerData.start()
 	for _, p in Players:GetPlayers() do
 		task.spawn(onJoin, p)
 	end
-	Players.PlayerRemoving:Connect(PlayerData.save)
+	Players.PlayerRemoving:Connect(function(player)
+		PlayerData.save(player)
+		codes[player] = nil
+	end)
 	game:BindToClose(function()
 		for _, p in Players:GetPlayers() do
 			task.spawn(PlayerData.save, p)

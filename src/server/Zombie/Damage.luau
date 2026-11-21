@@ -80,6 +80,10 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 			Gore.severRandom(zombie, dir)
 		end
 		PlayerData.addKill(player)
+		player:SetAttribute("RunKills", (player:GetAttribute("RunKills") or 0) + 1)
+		if confirm == "head" then
+			player:SetAttribute("RunHeadshots", (player:GetAttribute("RunHeadshots") or 0) + 1)
+		end
 	else
 		hum.Health -= dealt
 		points, confirm = Points.Hit, "hit"

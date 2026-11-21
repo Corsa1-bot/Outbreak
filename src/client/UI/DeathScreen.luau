@@ -1,0 +1,438 @@
+-- Death + results. Dying while teammates still stand = spectate them until you respawn next round.
+-- Game over = "YOU DIED!" results over a slow orbit of the map (run stats, coming soon, codes, group),
+-- until RETURN TO LOBBY. Sets local attrs CamOverride (camera is ours) and InResults (results are up).
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local GroupService = game:GetService("GroupService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Social = require(ReplicatedStorage.Shared.Config.Social)
+local Play = require(ReplicatedStorage.Shared.Config.Play)
+local Theme = require(script.Parent.Theme)
+local new = require(script.Parent.New)
+local fit = require(script.Parent.Scale)
+local commas = require(script.Parent.Commas)
+local W = require(script.Parent.Widgets)
+local Menu = require(script.Parent.Menu)
+local Net = require(script.Parent.Parent.Net)
+
+local player = Players.LocalPlayer
+local LEFT = Enum.TextXAlignment.Left
+local ORBIT_TIME = 110 -- seconds per lap
+
+local COMING_SOON = {
+	"MORE MAPS",
+	"SPECIAL ZOMBIES",
+	"BOSS FIGHT EVERY 10 ROUNDS",
+	"PERK MACHINES",
+	"ELEMENTS",
+	"RUN MODIFIERS",
+	"EASTER EGGS",
+	"SKILL TREE",
+	"GUN SKINS",
+	"WALL BUYS + NEW GUNS",
+}
+
+local gui = new("ScreenGui", {
+	Name = "DeathScreen",
+	IgnoreGuiInset = true,
+	ResetOnSpawn = false,
+	DisplayOrder = 30,
+	Enabled = false,
+	ScreenInsets = Enum.ScreenInsets.None,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Parent = player:WaitForChild("PlayerGui"),
+})
+
+-- results --------------------------------------------------------------------
+
+local results = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = gui })
+-- dark on the left where the text sits, the map shows through on the right
+new("Frame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = Theme.Ink,
+	BorderSizePixel = 0,
+	Parent = results,
+}, {
+	new("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.08),
+			NumberSequenceKeypoint.new(0.5, 0.25),
+			NumberSequenceKeypoint.new(1, 0.6),
+		}),
+	}),
+})
+-- the mouse must be free over the results (first-person lock otherwise holds it)
+new("TextButton", { Text = "", Modal = true, BackgroundTransparency = 1, Size = UDim2.fromOffset(1, 1), Parent = results })
+
+local content = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(1920, 1080),
+	BackgroundTransparency = 1,
+	Parent = results,
+})
+fit(content)
+
+W.text({ Text = "GAME OVER", TextSize = 24, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(120, 64), Size = UDim2.fromOffset(600, 30), Parent = content })
+W.text({ Text = "YOU DIED!", TextSize = 150, TextXAlignment = LEFT, Position = UDim2.fromOffset(112, 88), Size = UDim2.fromOffset(1200, 160), Parent = content })
+new("Frame", { Position = UDim2.fromOffset(122, 254), Size = UDim2.fromOffset(84, 5), BackgroundColor3 = Theme.Red, BorderSizePixel = 0, Parent = content })
+
+-- stats row: big number over a small label
+local STATS = {
+	{ "RunRounds", "ROUNDS SURVIVED" },
+	{ "RunKills", "KILLS" },
+	{ "RunHeadshots", "HEADSHOTS" },
+	{ "RunPoints", "POINTS EARNED" },
+	{ "RunMoney", "MONEY BANKED" },
+}
+local statLabels = {}
+for i, stat in STATS do
+	local x = 120 + (i - 1) * 300
+	local value = W.text({
+		Text = "0",
+		TextSize = 72,
+		TextXAlignment = LEFT,
+		TextColor3 = stat[1] == "RunMoney" and Theme.Money or Theme.Text,
+		Position = UDim2.fromOffset(x, 300),
+		Size = UDim2.fromOffset(280, 80),
+		Parent = content,
+	})
+	W.text({
+		Text = stat[2],
+		FontFace = Theme.Body,
+		TextSize = 20,
+		TextColor3 = Theme.Dim,
+		TextXAlignment = LEFT,
+		Position = UDim2.fromOffset(x + 2, 380),
+		Size = UDim2.fromOffset(280, 26),
+		Parent = content,
+	})
+	if i > 1 then
+		new("Frame", { Position = UDim2.fromOffset(x - 24, 316), Size = UDim2.fromOffset(1, 84), BackgroundColor3 = Theme.Text, BackgroundTransparency = 0.85, BorderSizePixel = 0, Parent = content })
+	end
+	statLabels[stat[1]] = value
+end
+
+-- coming soon list (two columns)
+W.text({ Text = "COMING TO OUTBREAK", TextSize = 22, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(120, 470), Size = UDim2.fromOffset(600, 30), Parent = content })
+for i, line in COMING_SOON do
+	local col, row = (i - 1) // 5, (i - 1) % 5
+	W.text({
+		Text = line,
+		TextSize = 34,
+		TextXAlignment = LEFT,
+		Position = UDim2.fromOffset(120 + col * 440, 512 + row * 52),
+		Size = UDim2.fromOffset(430, 48),
+		Parent = content,
+	})
+end
+
+-- right column: code + group
+local codePanel = W.panel({ Position = UDim2.fromOffset(1140, 470), Size = UDim2.fromOffset(660, 200), Parent = content })
+W.text({ Text = "ENTER CODE", TextSize = 30, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 18), Size = UDim2.fromOffset(400, 40), Parent = codePanel })
+local codeBox = new("TextBox", {
+	PlaceholderText = "TYPE A CODE",
+	PlaceholderColor3 = Theme.Dim,
+	Text = "",
+	ClearTextOnFocus = false,
+	FontFace = Theme.Font,
+	TextSize = 26,
+	TextColor3 = Theme.Text,
+	BackgroundColor3 = Theme.Ink,
+	BackgroundTransparency = 0.1,
+	BorderSizePixel = 0,
+	Position = UDim2.fromOffset(28, 72),
+	Size = UDim2.fromOffset(400, 60),
+	Parent = codePanel,
+}, { new("UIStroke", { Color = Theme.Text, Transparency = 0.75, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+local redeem = W.button({ Text = "REDEEM", Primary = true, Size = UDim2.fromOffset(190, 60), Position = UDim2.fromOffset(444, 72), Parent = codePanel })
+local codeStatus = W.text({ Text = "", FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 146), Size = UDim2.fromOffset(600, 30), Parent = codePanel })
+
+local groupPanel = W.panel({ Position = UDim2.fromOffset(1140, 694), Size = UDim2.fromOffset(660, 150), Parent = content })
+W.text({ Text = "JOIN THE GROUP", TextSize = 30, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 18), Size = UDim2.fromOffset(400, 40), Parent = groupPanel })
+W.text({ Text = "News, update drops and new codes first.", FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 62), Size = UDim2.fromOffset(400, 60), TextWrapped = true, Parent = groupPanel })
+local join, joinLabel = W.button({ Text = "JOIN GROUP", Size = UDim2.fromOffset(190, 60), Position = UDim2.fromOffset(444, 45), Parent = groupPanel })
+if Social.GroupId == 0 then
+	join:SetAttribute("Disabled", true)
+	joinLabel.Text = "COMING SOON"
+end
+
+local back = W.button({ Text = "RETURN TO LOBBY", Primary = true, TextSize = 30, Size = UDim2.fromOffset(460, 76), Position = UDim2.fromOffset(120, 900), Parent = content })
+local autoText = W.text({ Text = "", FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(604, 924), Size = UDim2.fromOffset(600, 30), Parent = content })
+
+-- spectate ------------------------------------------------------------------
+
+local spectate = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 40),
+	Size = UDim2.fromOffset(900, 200),
+	BackgroundTransparency = 1,
+	Visible = false,
+	Parent = gui,
+})
+fit(spectate)
+W.text({ Text = "YOU DIED!", TextSize = 72, Size = UDim2.fromOffset(900, 80), Parent = spectate })
+local watching = W.text({ Text = "", TextSize = 28, TextColor3 = Theme.Khaki, Position = UDim2.fromOffset(0, 84), Size = UDim2.fromOffset(900, 36), Parent = spectate })
+W.text({
+	Text = "YOU'RE BACK NEXT ROUND IF YOUR TEAM SURVIVES   ·   CLICK / ARROWS: NEXT PLAYER",
+	FontFace = Theme.Body,
+	TextSize = 20,
+	TextColor3 = Theme.Dim,
+	Position = UDim2.fromOffset(0, 124),
+	Size = UDim2.fromOffset(900, 28),
+	Parent = spectate,
+})
+
+-- camera ---------------------------------------------------------------------
+
+local mode -- nil, "spectate", "results"
+local target -- player being spectated
+local orbit -- {center, radius, height, start}
+local bound = false
+
+local function aliveTeammates()
+	local list = {}
+	for _, p in Players:GetPlayers() do
+		local hum = p ~= player and p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health > 0 and p.Character:FindFirstChild("HumanoidRootPart") then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+local function nextTarget(step)
+	local list = aliveTeammates()
+	if #list == 0 then
+		target = nil
+		watching.Text = "WAITING FOR THE ROUND TO END"
+		return
+	end
+	local i = table.find(list, target) or 0
+	target = list[(i - 1 + step) % #list + 1]
+	watching.Text = "SPECTATING " .. target.DisplayName:upper()
+end
+
+local function mapOrbit()
+	local level = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
+	local cf, size = CFrame.new(), Vector3.new(160, 20, 160)
+	if level then
+		cf, size = (level:FindFirstChild("Structure") or level):GetBoundingBox()
+	end
+	local radius = math.clamp(math.max(size.X, size.Z) * 0.42, 50, 160)
+	return { center = cf.Position, radius = radius, height = radius * 0.32, start = os.clock() }
+end
+
+local lastCf
+local function updateCamera(dt)
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Scriptable
+	local goal
+	if mode == "results" then
+		local t = os.clock() - orbit.start
+		local a = t / ORBIT_TIME * math.pi * 2
+		local pos = orbit.center + Vector3.new(math.cos(a) * orbit.radius, orbit.height + math.sin(t * 0.21) * 6, math.sin(a) * orbit.radius)
+		local look = orbit.center + Vector3.new(math.sin(t * 0.13) * 10, 4, math.cos(t * 0.11) * 10)
+		goal = CFrame.lookAt(pos, look)
+		camera.FieldOfView = 55
+	else
+		local root = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+		if not root then
+			nextTarget(1)
+			return
+		end
+		local back = root.CFrame * CFrame.new(1.5, 3.2, 9)
+		goal = CFrame.lookAt(back.Position, root.Position + Vector3.new(0, 1.8, 0))
+		camera.FieldOfView = 70
+	end
+	lastCf = lastCf and lastCf:Lerp(goal, math.min(dt * 4, 1)) or goal
+	camera.CFrame = lastCf
+end
+
+local function takeCamera(on)
+	player:SetAttribute("CamOverride", on)
+	if on and not bound then
+		lastCf, bound = nil, true
+		RunService:BindToRenderStep("DeathCam", Enum.RenderPriority.Camera.Value + 20, updateCamera)
+	elseif not on and bound then
+		RunService:UnbindFromRenderStep("DeathCam")
+		bound = false
+		local camera = workspace.CurrentCamera
+		camera.CameraType = Enum.CameraType.Custom
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			camera.CameraSubject = hum
+		end
+	end
+end
+
+-- flow -----------------------------------------------------------------------
+
+local countToken = 0
+local function countUp()
+	countToken += 1
+	local token = countToken
+	local start = os.clock()
+	while token == countToken do
+		local a = math.min((os.clock() - start) / 1.4, 1)
+		local e = 1 - (1 - a) ^ 3
+		for _, stat in STATS do
+			local v = math.floor((player:GetAttribute(stat[1]) or 0) * e + 0.5)
+			statLabels[stat[1]].Text = (stat[1] == "RunMoney" and "+$" or "") .. commas(v)
+		end
+		if a >= 1 then
+			break
+		end
+		task.wait()
+	end
+end
+
+local function showSpectate()
+	if mode then
+		return
+	end
+	mode = "spectate"
+	gui.Enabled, spectate.Visible, results.Visible = true, true, false
+	target = nil
+	nextTarget(1)
+	takeCamera(true)
+end
+
+local function hideSpectate()
+	if mode == "spectate" then
+		mode = nil
+		gui.Enabled, spectate.Visible = false, false
+		takeCamera(false)
+	end
+end
+
+local autoToken = 0
+local function showResults()
+	mode = "results"
+	player:SetAttribute("InResults", true)
+	gui.Enabled, spectate.Visible, results.Visible = true, false, true
+	orbit = mapOrbit()
+	takeCamera(true)
+	codeStatus.Text = ""
+	content.Position = UDim2.new(0.5, 0, 0.5, 30)
+	TweenService:Create(content, TweenInfo.new(0.8, Enum.EasingStyle.Quint), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+	task.spawn(countUp)
+	-- a game server sends everyone back after a while anyway (GameServer); show when
+	autoToken += 1
+	local token = autoToken
+	autoText.Text = ""
+	if workspace:GetAttribute("ServerMode") == "Game" then
+		task.spawn(function()
+			-- Match holds GameOver 8 s before Lobby, then GameServer waits ReturnFallback
+			for s = Play.ReturnFallback + 8, 1, -1 do
+				if token ~= autoToken then
+					return
+				end
+				autoText.Text = ("Back to the lobby in %ds"):format(s)
+				task.wait(1)
+			end
+		end)
+	end
+end
+
+local function closeResults()
+	autoToken += 1
+	mode = nil
+	gui.Enabled, results.Visible = false, false
+	takeCamera(false)
+	player:SetAttribute("InResults", false)
+end
+
+back.Activated:Connect(function()
+	if mode ~= "results" then
+		return
+	end
+	if workspace:GetAttribute("ServerMode") == "Game" then
+		Net.fire("ReturnToLobby") -- the teleport cover (Play/Flow) takes it from here
+		autoText.Text = "Returning to the lobby..."
+	else
+		closeResults()
+		Menu.open()
+	end
+end)
+
+redeem.Activated:Connect(function()
+	if codeBox.Text:match("%S") then
+		codeStatus.Text = "CHECKING..."
+		codeStatus.TextColor3 = Theme.Dim
+		Net.fire("RedeemCode", codeBox.Text)
+	end
+end)
+codeBox.FocusLost:Connect(function(enter)
+	if enter then
+		redeem:SetAttribute("Hover", false)
+		if codeBox.Text:match("%S") then
+			codeStatus.Text = "CHECKING..."
+			Net.fire("RedeemCode", codeBox.Text)
+		end
+	end
+end)
+Net.on("CodeResult", function(info)
+	if type(info) == "table" then
+		codeStatus.Text = tostring(info.text)
+		codeStatus.TextColor3 = info.ok and Theme.Money or Theme.Red
+		if info.ok then
+			codeBox.Text = ""
+		end
+	end
+end)
+
+join.Activated:Connect(function()
+	if Social.GroupId == 0 then
+		return
+	end
+	local ok, status = pcall(GroupService.PromptJoinAsync, GroupService, Social.GroupId)
+	if ok and status == Enum.GroupMembershipStatus.AlreadyMember then
+		joinLabel.Text = "JOINED"
+	end
+end)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if mode ~= "spectate" or processed then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.Right or input.KeyCode == Enum.KeyCode.ButtonR1 then
+		nextTarget(1)
+	elseif input.KeyCode == Enum.KeyCode.Left or input.KeyCode == Enum.KeyCode.ButtonL1 then
+		nextTarget(-1)
+	end
+end)
+
+local function onCharacter(character)
+	hideSpectate()
+	local hum = character:WaitForChild("Humanoid")
+	hum.Died:Connect(function()
+		if workspace:GetAttribute("GameState") == "Playing" and not player:GetAttribute("InMenu") then
+			-- a beat on your own body first
+			task.delay(1.5, function()
+				if workspace:GetAttribute("GameState") == "Playing" and hum.Health <= 0 then
+					showSpectate()
+				end
+			end)
+		end
+	end)
+end
+player.CharacterAdded:Connect(onCharacter)
+if player.Character then
+	task.spawn(onCharacter, player.Character)
+end
+
+workspace:GetAttributeChangedSignal("GameState"):Connect(function()
+	local state = workspace:GetAttribute("GameState")
+	-- only players who were in the run get results (not someone idling on the menu)
+	if state == "GameOver" and not player:GetAttribute("InMenu") then
+		showResults()
+	elseif state == "Playing" and mode == "results" then
+		closeResults()
+	end
+end)
+
+return gui

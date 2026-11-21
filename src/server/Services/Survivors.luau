@@ -166,6 +166,9 @@ function Survivors.newRound()
 end
 
 function Survivors.addPoints(player, amount: number)
+	if amount > 0 then
+		player:SetAttribute("RunPoints", (player:GetAttribute("RunPoints") or 0) + amount)
+	end
 	if amount > 0 and (workspace:GetAttribute("PowerUpDoubleTake") or 0) > workspace:GetServerTimeNow() then
 		amount *= 2 -- Double Take drop
 	end

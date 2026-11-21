@@ -320,12 +320,37 @@ for _, x in { -60, -48, -40, -28, -20, 40, 52, 60 } do
 end
 task.wait()
 
----------------------------------------------------------------- skyline props
-local sky = folder("Skyline")
--- Water tower (south-west, over the back woods)
+-- Stage B (second call): skyline props.
 do
-	local m = Instance.new("Model")
-	m.Name = "WaterTower"
+local S = workspace.Map.Level1.Structure
+local world = S.World
+local rng = Random.new(2112)
+for _, n in {"Skyline","Wrecks"} do if world:FindFirstChild(n) then world[n]:Destroy() end end
+local C = { steel = Color3.fromRGB(132, 136, 138), wood = Color3.fromRGB(78, 62, 48), dark = Color3.fromRGB(34, 36, 38) }
+local function part(parent, name, size, cf, color, mat, shape)
+	local p
+	if shape == "Wedge" then p = Instance.new("WedgePart") else p = Instance.new("Part") if shape then p.Shape = Enum.PartType[shape] end end
+	p.Name = name p.Size = size p.CFrame = cf p.Color = color
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.Anchored = true p.CanCollide = false p.CanTouch = false
+	p.CastShadow = size.Magnitude > 6
+	p.TopSurface = Enum.SurfaceType.Smooth p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+local function folder(name) local f = Instance.new("Model") f.Name = name f.Parent = world return f end
+local function gui(partObj, face, ppst, light)
+	local g = Instance.new("SurfaceGui") g.Face = face g.LightInfluence = light or 1 g.PixelsPerStud = ppst
+	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud g.Parent = partObj return g
+end
+local function label(g, t, pos, size, col, font)
+	local l = Instance.new("TextLabel") l.BackgroundTransparency = 1 l.Position = pos l.Size = size l.Text = t
+	l.TextScaled = true l.TextColor3 = col l.FontFace = Font.fromEnum(font or Enum.Font.GothamBlack) l.Parent = g return l
+end
+
+local sky = folder("Skyline")
+do
+	local m = Instance.new("Model") m.Name = "WaterTower"
 	local base = CFrame.new(-150, 0, 165)
 	for _, l in { { 7, 7 }, { -7, 7 }, { 7, -7 }, { -7, -7 } } do
 		part(m, "Leg", Vector3.new(1.2, 46, 1.2), base * CFrame.new(l[1] * 0.85, 23, l[2] * 0.85) * CFrame.Angles(-l[2] * 0.012, 0, l[1] * 0.012), C.steel, Enum.Material.Metal)
@@ -336,127 +361,110 @@ do
 		part(m, "Ring", Vector3.new(0.5, 0.5, 13), base * CFrame.new(6.2, y, 0), C.steel, Enum.Material.Metal)
 		part(m, "Ring", Vector3.new(0.5, 0.5, 13), base * CFrame.new(-6.2, y, 0), C.steel, Enum.Material.Metal)
 	end
-	part(m, "Tank", Vector3.new(14, 20, 20), base * CFrame.new(0, 53, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(150, 152, 146), Enum.Material.Metal, "Cylinder")
+	local tank = part(m, "Tank", Vector3.new(14, 20, 20), base * CFrame.new(0, 53, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(150, 152, 146), Enum.Material.Metal, "Cylinder")
 	part(m, "Roof", Vector3.new(4, 20.4, 20.4), base * CFrame.new(0, 61.5, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(120, 122, 118), Enum.Material.Metal, "Cylinder")
 	part(m, "Cap", Vector3.new(3, 8, 8), base * CFrame.new(0, 64, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(120, 122, 118), Enum.Material.Metal, "Cylinder")
 	part(m, "Walkway", Vector3.new(1, 21.5, 21.5), base * CFrame.new(0, 43, 0) * CFrame.Angles(0, 0, math.pi / 2), C.dark, Enum.Material.Metal, "Cylinder")
 	part(m, "Ladder", Vector3.new(1.4, 44, 0.2), base * CFrame.new(0, 22, 7.1), C.dark, Enum.Material.Metal)
 	local beacon = part(m, "Beacon", Vector3.new(0.8, 0.8, 0.8), base * CFrame.new(0, 66, 0), Color3.fromRGB(255, 60, 50), Enum.Material.Neon, "Ball")
-	local l = Instance.new("PointLight")
-	l.Color = Color3.fromRGB(255, 60, 50)
-	l.Range = 14
-	l.Brightness = 2
-	l.Parent = beacon
-	-- town name, half gone
-	local g = Instance.new("SurfaceGui")
-	g.Face = Enum.NormalId.Top
-	g.LightInfluence = 1
-	g.PixelsPerStud = 10
-	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	local tl = Instance.new("TextLabel")
-	tl.BackgroundTransparency = 1
-	tl.Size = UDim2.fromScale(1, 1)
-	tl.Text = "PINE HOLLOW"
-	tl.TextScaled = true
-	tl.TextColor3 = Color3.fromRGB(70, 74, 76)
-	tl.FontFace = Font.fromEnum(Enum.Font.GothamBlack)
-	tl.Parent = g
-	g.Parent = m.Tank
+	local l = Instance.new("PointLight") l.Color = Color3.fromRGB(255, 60, 50) l.Range = 14 l.Brightness = 2 l.Parent = beacon
+	-- painted town name on a flat plate facing the map
+	local plate = part(m, "NamePlate", Vector3.new(14, 4, 0.1), base * CFrame.new(0, 53, -10.05) * CFrame.Angles(0, math.pi, 0), Color3.fromRGB(150, 152, 146), Enum.Material.Metal)
+	plate.Transparency = 1
+	label(gui(plate, Enum.NormalId.Back, 20), "PINE HOLLOW", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Color3.fromRGB(60, 64, 66))
 	m.Parent = sky
 end
--- Farmhouse silhouette with one lit window (north, across the road, in a clearing)
 do
-	local m = Instance.new("Model")
-	m.Name = "Farmhouse"
+	local m = Instance.new("Model") m.Name = "Farmhouse"
 	local base = CFrame.new(-150, 0, -150) * CFrame.Angles(0, 0.3, 0)
 	part(m, "House", Vector3.new(26, 14, 18), base * CFrame.new(0, 7, 0), Color3.fromRGB(86, 80, 72), Enum.Material.WoodPlanks)
 	part(m, "RoofN", Vector3.new(27, 7, 9.6), base * CFrame.new(0, 17.5, -4.6), Color3.fromRGB(46, 42, 40), nil, "Wedge")
 	part(m, "RoofS", Vector3.new(27, 7, 9.6), base * CFrame.new(0, 17.5, 4.6) * CFrame.Angles(0, math.pi, 0), Color3.fromRGB(46, 42, 40), nil, "Wedge")
 	part(m, "Chimney", Vector3.new(2, 8, 2), base * CFrame.new(8, 19, 3), Color3.fromRGB(80, 56, 48), Enum.Material.Brick)
 	local win = part(m, "LitWindow", Vector3.new(2.4, 3, 0.2), base * CFrame.new(-6, 8, 9.05), Color3.fromRGB(255, 196, 120), Enum.Material.Neon)
-	local l = Instance.new("SurfaceLight")
-	l.Face = Enum.NormalId.Back
-	l.Color = Color3.fromRGB(255, 180, 110)
-	l.Range = 12
-	l.Brightness = 1.2
-	l.Parent = win
-	for _, wx in { 2, 8 } do
-		part(m, "DarkWindow", Vector3.new(2.4, 3, 0.2), base * CFrame.new(wx, 8, 9.05), Color3.fromRGB(26, 28, 30))
-	end
+	local l = Instance.new("SurfaceLight") l.Face = Enum.NormalId.Back l.Color = Color3.fromRGB(255, 180, 110) l.Range = 12 l.Brightness = 1.2 l.Parent = win
+	for _, wx in { 2, 8 } do part(m, "DarkWindow", Vector3.new(2.4, 3, 0.2), base * CFrame.new(wx, 8, 9.05), Color3.fromRGB(26, 28, 30)) end
+	part(m, "Porch", Vector3.new(12, 0.5, 4), base * CFrame.new(-4, 0.25, 11), Color3.fromRGB(70, 60, 50), Enum.Material.WoodPlanks)
+	part(m, "PorchRoof", Vector3.new(12.4, 0.4, 4.4), base * CFrame.new(-4, 9.5, 11.2) * CFrame.Angles(0.15, 0, 0), Color3.fromRGB(46, 42, 40))
+	for _, px in { -9.5, 1.5 } do part(m, "PorchPost", Vector3.new(0.4, 9, 0.4), base * CFrame.new(px, 4.9, 12.9), Color3.fromRGB(70, 60, 50), Enum.Material.Wood) end
 	part(m, "Barn", Vector3.new(20, 18, 26), base * CFrame.new(32, 9, -6), Color3.fromRGB(92, 44, 36), Enum.Material.WoodPlanks)
 	part(m, "BarnRoofE", Vector3.new(26.6, 8, 10.4), base * CFrame.new(37.2, 22, -6) * CFrame.Angles(0, -math.pi / 2, 0), Color3.fromRGB(50, 46, 44), nil, "Wedge")
 	part(m, "BarnRoofW", Vector3.new(26.6, 8, 10.4), base * CFrame.new(26.8, 22, -6) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(50, 46, 44), nil, "Wedge")
+	part(m, "BarnDoor", Vector3.new(8, 10, 0.2), base * CFrame.new(32, 5, 7.05), Color3.fromRGB(70, 34, 30), Enum.Material.WoodPlanks)
+	part(m, "Silo", Vector3.new(30, 9, 9), base * CFrame.new(46, 15, -14) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(110, 112, 108), Enum.Material.Metal, "Cylinder")
+	part(m, "SiloCap", Vector3.new(9, 9, 9), base * CFrame.new(46, 30, -14), Color3.fromRGB(96, 98, 94), Enum.Material.Metal, "Ball")
 	m.Parent = sky
 end
--- Radio mast with a red light (far north-east)
 do
-	local m = Instance.new("Model")
-	m.Name = "RadioMast"
+	local m = Instance.new("Model") m.Name = "RadioMast"
 	local base = CFrame.new(240, 0, -300)
 	for i = 0, 7 do
-		local y = i * 12
-		local w = 5 - i * 0.5
+		local y = i * 12 local w = 5 - i * 0.5
 		for _, c in { { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } } do
 			part(m, "Chord", Vector3.new(0.5, 12.2, 0.5), base * CFrame.new(c[1] * w / 2, y + 6, c[2] * w / 2), Color3.fromRGB(150, 70, 60), Enum.Material.Metal)
 		end
 		part(m, "Brace", Vector3.new(w, 0.3, 0.3), base * CFrame.new(0, y + 12, w / 2), Color3.fromRGB(150, 70, 60), Enum.Material.Metal)
 		part(m, "Brace", Vector3.new(0.3, 0.3, w), base * CFrame.new(w / 2, y + 12, 0), Color3.fromRGB(150, 70, 60), Enum.Material.Metal)
 	end
-	local beacon = part(m, "Beacon", Vector3.new(1.2, 1.2, 1.2), base * CFrame.new(0, 98, 0), Color3.fromRGB(255, 50, 40), Enum.Material.Neon, "Ball")
+	local beacon = part(m, "Beacon", Vector3.new(1.4, 1.4, 1.4), base * CFrame.new(0, 98, 0), Color3.fromRGB(255, 50, 40), Enum.Material.Neon, "Ball")
 	beacon.CastShadow = false
 	m.Parent = sky
 end
--- Roadside billboard facing eastbound traffic (west of the map, north shoulder)
 do
-	local m = Instance.new("Model")
-	m.Name = "Billboard"
+	local m = Instance.new("Model") m.Name = "Billboard"
 	local base = CFrame.new(-110, 0, -56) * CFrame.Angles(0, -0.35, 0)
-	for _, x in { -7, 7 } do
-		part(m, "Post", Vector3.new(1, 18, 1), base * CFrame.new(x, 9, 0), C.wood, Enum.Material.Wood)
-	end
-	part(m, "Catwalk", Vector3.new(24, 0.3, 1.6), base * CFrame.new(0, 13.6, 0.9), C.dark, Enum.Material.DiamondPlate)
+	for _, x in { -7, 7 } do part(m, "Post", Vector3.new(1, 18, 1), base * CFrame.new(x, 9, 0), C.wood, Enum.Material.Wood) end
+	part(m, "Catwalk", Vector3.new(24, 0.3, 1.6), base * CFrame.new(0, 13.6, -0.9), C.dark, Enum.Material.DiamondPlate)
 	local board = part(m, "Board", Vector3.new(24, 9, 0.5), base * CFrame.new(0, 18.5, 0), Color3.fromRGB(210, 200, 176))
-	part(m, "Frame", Vector3.new(24.6, 9.6, 0.4), base * CFrame.new(0, 18.5, -0.2), C.dark)
-	local g = Instance.new("SurfaceGui")
-	g.Face = Enum.NormalId.Front
-	g.LightInfluence = 1
-	g.PixelsPerStud = 20
-	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	local bg = Instance.new("Frame")
-	bg.Size = UDim2.fromScale(1, 1)
-	bg.BackgroundColor3 = Color3.fromRGB(190, 60, 48)
-	bg.Parent = g
-	local function txt(t, y, h, col)
-		local l = Instance.new("TextLabel")
-		l.BackgroundTransparency = 1
-		l.Position = UDim2.fromScale(0.05, y)
-		l.Size = UDim2.fromScale(0.9, h)
-		l.Text = t
-		l.TextScaled = true
-		l.TextColor3 = col
-		l.FontFace = Font.fromEnum(Enum.Font.GothamBlack)
-		l.Parent = g
-	end
-	txt("NITE OWL DINER", 0.08, 0.38, Color3.fromRGB(246, 232, 206))
-	txt("OPEN ALL NIGHT  ·  EXIT 1 MILE", 0.55, 0.2, Color3.fromRGB(246, 232, 206))
-	txt("PIE · COFFEE · GAS", 0.77, 0.15, Color3.fromRGB(40, 32, 30))
-	g.Parent = board
-	-- a torn strip peeling off (story wear)
+	part(m, "Frame", Vector3.new(24.6, 9.6, 0.4), base * CFrame.new(0, 18.5, 0.2), C.dark)
+	local g = gui(board, Enum.NormalId.Front, 20)
+	local bg = Instance.new("Frame") bg.Size = UDim2.fromScale(1, 1) bg.BackgroundColor3 = Color3.fromRGB(176, 58, 46) bg.BorderSizePixel = 0 bg.Parent = g
+	label(g, "NITE OWL DINER", UDim2.fromScale(0.05, 0.08), UDim2.fromScale(0.9, 0.38), Color3.fromRGB(246, 232, 206))
+	label(g, "OPEN ALL NIGHT  ·  EXIT 1 MILE", UDim2.fromScale(0.05, 0.55), UDim2.fromScale(0.9, 0.2), Color3.fromRGB(246, 232, 206))
+	label(g, "PIE · COFFEE · GAS", UDim2.fromScale(0.05, 0.77), UDim2.fromScale(0.9, 0.15), Color3.fromRGB(40, 32, 30))
 	part(m, "Peel", Vector3.new(3, 4, 0.06), base * CFrame.new(9, 16.5, -0.3) * CFrame.Angles(0.25, 0, 0.1), Color3.fromRGB(216, 206, 180))
+	for _, x in { -8, 0, 8 } do
+		local lamp = part(m, "Lamp", Vector3.new(1.2, 0.4, 0.6), base * CFrame.new(x, 14, -1.4) * CFrame.Angles(-0.4, 0, 0), C.dark, Enum.Material.Metal)
+	end
 	m.Parent = sky
 end
-task.wait()
 
----------------------------------------------------------------- abandoned cars beyond the wrecks
-local wrecks = folder("Wrecks")
+end
+
+-- Stage C (third call): wrecks, sawhorses, cones.
+do
+local world = workspace.Map.Level1.Structure.World
+local rng = Random.new(2113)
+if world:FindFirstChild("Wrecks") then world.Wrecks:Destroy() end
+local C = { steel = Color3.fromRGB(132, 136, 138), wood = Color3.fromRGB(78, 62, 48), dark = Color3.fromRGB(34, 36, 38) }
+local function part(parent, name, size, cf, color, mat, shape)
+	local p
+	if shape == "Wedge" then p = Instance.new("WedgePart") else p = Instance.new("Part") if shape then p.Shape = Enum.PartType[shape] end end
+	p.Name = name p.Size = size p.CFrame = cf p.Color = color
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.Anchored = true p.CanCollide = false p.CanTouch = false
+	p.CastShadow = size.Magnitude > 6
+	p.TopSurface = Enum.SurfaceType.Smooth p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+local function gui(partObj, face, ppst)
+	local g = Instance.new("SurfaceGui") g.Face = face g.PixelsPerStud = ppst
+	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud g.Parent = partObj return g
+end
+local function label(g, t, col)
+	local l = Instance.new("TextLabel") l.BackgroundTransparency = 1 l.Size = UDim2.fromScale(1, 1) l.Text = t
+	l.TextScaled = true l.TextColor3 = col l.FontFace = Font.fromEnum(Enum.Font.GothamBlack) l.Parent = g return l
+end
+local wrecks = Instance.new("Model") wrecks.Name = "Wrecks" wrecks.Parent = world
 local function car(pivot, paint, opts)
-	opts = opts or {}
-	local m = Instance.new("Model")
-	m.Name = "AbandonedCar"
+	local m = Instance.new("Model") m.Name = "AbandonedCar"
 	local function at(x, y, z) return pivot * CFrame.new(x, y, z) end
 	local glass = Color3.fromRGB(30, 38, 44)
-	part(m, "Body", Vector3.new(12.4, 1.5, 6.0), at(0, 1.2, 0), paint)
-	part(m, "Hood", Vector3.new(3.9, 0.3, 5.8), at(-4.3, 2.1, 0) * (opts.hoodUp and CFrame.new(1.9, 0, 0) * CFrame.Angles(0, 0, -0.9) * CFrame.new(-1.9, 0, 0) or CFrame.new()), paint)
+	local body = part(m, "Body", Vector3.new(12.4, 1.5, 6.0), at(0, 1.2, 0), paint)
+	local hood = at(-4.3, 2.1, 0)
+	if opts.hoodUp then hood = at(-2.35, 2.1, 0) * CFrame.Angles(0, 0, -0.9) * CFrame.new(-1.95, 0, 0) end
+	part(m, "Hood", Vector3.new(3.9, 0.3, 5.8), hood, paint)
 	part(m, "Windshield", Vector3.new(5.4, 1.95, 1.8), at(-1.5, 2.925, 0) * CFrame.Angles(0, math.pi / 2, 0), glass, nil, "Wedge")
 	part(m, "SideGlass", Vector3.new(3.2, 1.75, 5.3), at(1.0, 2.83, 0), glass)
 	part(m, "Roof", Vector3.new(3.4, 0.25, 5.5), at(1.0, 3.83, 0), paint)
@@ -474,8 +482,8 @@ local function car(pivot, paint, opts)
 	end
 	part(m, "BumperF", Vector3.new(0.45, 0.55, 6.2), at(-6.35, 0.75, 0), C.dark)
 	part(m, "BumperR", Vector3.new(0.45, 0.55, 6.2), at(6.35, 0.75, 0), C.dark)
-	if opts.doorOpen then -- driver door swung open: the driver ran
-		part(m, "Door", Vector3.new(3.4, 1.6, 0.15), at(-0.5, 1.25, -3.05) * CFrame.new(-1.7, 0, 0) * CFrame.Angles(0, 0.9, 0) * CFrame.new(1.7, 0, 0), paint)
+	if opts.doorOpen then
+		part(m, "Door", Vector3.new(3.4, 1.6, 0.15), at(-2.2, 1.25, -3.05) * CFrame.Angles(0, 0.9, 0) * CFrame.new(1.7, 0, 0), paint)
 		part(m, "DoorGap", Vector3.new(3.3, 1.5, 0.05), at(-0.5, 1.25, -3.04), Color3.fromRGB(30, 30, 32))
 	end
 	if opts.lightbar then
@@ -485,63 +493,45 @@ local function car(pivot, paint, opts)
 		part(m, "DoorPanel", Vector3.new(4.6, 1.3, 0.06), at(0.6, 1.25, 3.04), Color3.fromRGB(220, 218, 210))
 		part(m, "DoorPanel", Vector3.new(4.6, 1.3, 0.06), at(0.6, 1.25, -3.04), Color3.fromRGB(220, 218, 210))
 	end
-	m.PrimaryPart = m.Body
+	m.PrimaryPart = body
 	return m
 end
+local poleX
+for _, p in world.Poles:GetChildren() do if p:IsA("Model") then local x = p.Pole.Position.X if x > 140 and x < 175 then poleX = x end end end
 local cars = {
 	{ CFrame.new(96, 0, -38.5) * CFrame.Angles(0, 0.18, 0), Color3.fromRGB(110, 46, 40), { doorOpen = true } },
-	{ CFrame.new(150, 0, -46) * CFrame.Angles(0, -0.9, 0) * CFrame.Angles(0, 0, 0.04), Color3.fromRGB(70, 78, 60), { hoodUp = true, flat = 4.2 } }, -- into the leaning pole
+	{ CFrame.new((poleX or 156) + 6.5, 0, -45.5) * CFrame.Angles(0, 0.55, 0) * CFrame.Angles(0, 0, 0.03), Color3.fromRGB(70, 78, 60), { hoodUp = true, flat = 4.2 } },
 	{ CFrame.new(-92, 0, -34) * CFrame.Angles(0, math.pi + 0.1, 0), Color3.fromRGB(30, 30, 34), { lightbar = true } },
 	{ CFrame.new(-140, 0, -38) * CFrame.Angles(0, math.pi - 0.25, 0), Color3.fromRGB(150, 138, 110), { doorOpen = true, flat = -4.2 } },
 	{ CFrame.new(210, 0, -33) * CFrame.Angles(0, 0.05, 0), Color3.fromRGB(60, 74, 96), {} },
 }
-for _, c in cars do
-	car(c[1], c[2], c[3]).Parent = wrecks
-end
--- Road-closed sawhorses + cones behind each truck wreck (the reason nobody's coming).
+for _, c in cars do car(c[1], c[2], c[3]).Parent = wrecks end
 local function sawhorse(cf)
-	local m = Instance.new("Model")
-	m.Name = "RoadClosed"
+	local m = Instance.new("Model") m.Name = "RoadClosed"
 	local board = part(m, "Board", Vector3.new(6, 1.2, 0.2), cf * CFrame.new(0, 3.2, 0), Color3.fromRGB(220, 214, 200))
-	for i = 0, 3 do
-		part(m, "Stripe", Vector3.new(0.6, 1.3, 0.22), cf * CFrame.new(-2.2 + i * 1.5, 3.2, 0) * CFrame.Angles(0, 0, 0.6), Color3.fromRGB(196, 70, 40))
-	end
+	part(m, "Rail", Vector3.new(6, 0.5, 0.2), cf * CFrame.new(0, 2.2, 0), Color3.fromRGB(196, 70, 40))
 	for _, x in { -2.6, 2.6 } do
 		part(m, "Leg", Vector3.new(0.25, 3.4, 0.25), cf * CFrame.new(x, 1.6, 0.4) * CFrame.Angles(-0.25, 0, 0), C.wood, Enum.Material.Wood)
 		part(m, "Leg", Vector3.new(0.25, 3.4, 0.25), cf * CFrame.new(x, 1.6, -0.4) * CFrame.Angles(0.25, 0, 0), C.wood, Enum.Material.Wood)
 	end
-	local g = Instance.new("SurfaceGui")
-	g.Face = Enum.NormalId.Front
-	g.PixelsPerStud = 40
-	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1
-	l.Size = UDim2.fromScale(1, 1)
-	l.Text = "ROAD CLOSED"
-	l.TextScaled = true
-	l.TextColor3 = Color3.fromRGB(30, 28, 26)
-	l.FontFace = Font.fromEnum(Enum.Font.GothamBlack)
-	l.Parent = g
-	g.Parent = board
+	label(gui(board, Enum.NormalId.Front, 40), "ROAD CLOSED", Color3.fromRGB(30, 28, 26))
+	label(gui(board, Enum.NormalId.Back, 40), "ROAD CLOSED", Color3.fromRGB(30, 28, 26))
 	m.Parent = wrecks
 end
 sawhorse(CFrame.new(78, 0, -36) * CFrame.Angles(0, math.pi / 2 + 0.1, 0))
 sawhorse(CFrame.new(-78, 0, -37) * CFrame.Angles(0, -math.pi / 2 + 0.15, 0))
 for _, p in { { 76, -40.5 }, { 77, -31 }, { 80, -33.5 }, { -76, -41 }, { -77.5, -31.5 }, { -81, -38 } } do
-	local m = Instance.new("Model")
-	m.Name = "Cone"
+	local m = Instance.new("Model") m.Name = "Cone"
 	local cf = CFrame.new(p[1], 0, p[2]) * CFrame.Angles(0, rng:NextNumber(0, 6), 0)
 	part(m, "Base", Vector3.new(1.4, 0.15, 1.4), cf * CFrame.new(0, 0.075, 0), Color3.fromRGB(30, 30, 30))
 	part(m, "Body", Vector3.new(2.2, 0.8, 0.8), cf * CFrame.new(0, 1.2, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(210, 90, 40), nil, "Cylinder")
 	part(m, "Band", Vector3.new(0.4, 0.85, 0.85), cf * CFrame.new(0, 1.4, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(220, 220, 214), nil, "Cylinder")
-	if rng:NextNumber() > 0.6 then m:PivotTo(cf * CFrame.new(0, 0.5, 0) * CFrame.Angles(math.pi / 2, 0, 0)) end
+	if rng:NextNumber() > 0.6 then m:PivotTo(cf * CFrame.new(0, 0.45, 0) * CFrame.Angles(math.pi / 2, 0, 0)) end
 	m.Parent = wrecks
 end
-
-world.Parent = S
-local n = 0
-for _, d in world:GetDescendants() do if d:IsA("BasePart") then n += 1 end end
-return string.format("world built: %d parts, %d trees", n, placed)
+local n = 0 for _, d in world:GetDescendants() do if d:IsA("BasePart") then n += 1 end end
+return "world parts "..n
+end
 
 --[[ Applied after the first look (second execute_luau call, same session):
 - Keep-out: trees within (bbox radius + 8, farmhouse + 22) of the skyline props and (+3) of the wrecks were removed.

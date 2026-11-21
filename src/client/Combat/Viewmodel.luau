@@ -366,7 +366,7 @@ local function update(dt)
 	end
 	setFlash(gun, now - shotAt < 0.045)
 	if gun.sightTip then
-		gun.sightTip.GroupTransparency = 0.5 * (1 - a)
+		gun.sightTip.Transparency = 0.45 * (1 - a)
 	end
 end
 

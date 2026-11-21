@@ -23,6 +23,7 @@ local lastPitch
 -- the mouse is free while choosing upgrades or in the settings panel
 local function mouseFree()
 	return player:GetAttribute("Choosing") == true or player:GetAttribute("InSettings") == true
+		or player:GetAttribute("InResults") == true
 end
 
 local function sync()
@@ -31,7 +32,7 @@ local function sync()
 	UserInputService.MouseIconEnabled = inMenu or mouseFree()
 	workspace.CurrentCamera.FieldOfView = inMenu and 70 or Settings.get("Fov")
 end
-for _, name in { "InMenu", "Choosing", "InSettings" } do
+for _, name in { "InMenu", "Choosing", "InSettings", "InResults" } do
 	player:GetAttributeChangedSignal(name):Connect(sync)
 end
 sync()
@@ -54,7 +55,8 @@ RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, 
 	applied = p
 	-- sensitivity: hip x the ADS multiplier, blended by aim amount
 	UserInputService.MouseDeltaSensitivity = Settings.get("Sens") * (1 + (Settings.get("AdsSens") - 1) * Aim.amount())
-	if player:GetAttribute("InMenu") then
+	-- CamOverride: the death screen drives the camera (spectate / results orbit)
+	if player:GetAttribute("InMenu") or player:GetAttribute("CamOverride") then
 		climb, lastPitch = 0, nil
 		return
 	end

@@ -130,12 +130,14 @@ end
 
 local function sync()
 	local on = player:GetAttribute("Downed") == true and not player:GetAttribute("InMenu")
+		and not player:GetAttribute("CamOverride")
 	if on ~= gui.Enabled then
 		setDowned(on)
 	end
 end
 player:GetAttributeChangedSignal("Downed"):Connect(sync)
 player:GetAttributeChangedSignal("InMenu"):Connect(sync)
+player:GetAttributeChangedSignal("CamOverride"):Connect(sync)
 sync()
 
 RunService.Heartbeat:Connect(function()

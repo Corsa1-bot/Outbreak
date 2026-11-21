@@ -62,13 +62,18 @@ local function payInterest(player)
 end
 
 local function gameOver()
+	-- run results (the client's death screen reads these attrs when GameState turns GameOver)
+	local survived = math.max((workspace:GetAttribute("Round") or 1) - 1, 0)
+	for _, p in Survivors.list() do
+		local money = math.floor((p:GetAttribute("Points") or 0) * Levels.MoneyPerPoint)
+		PlayerData.addMoney(p, money)
+		p:SetAttribute("RunMoney", money)
+		p:SetAttribute("RunRounds", survived)
+		task.spawn(PlayerData.save, p)
+	end
 	setState("GameOver")
 	Zombies.clear()
 	Drops.reset()
-	for _, p in Survivors.list() do
-		PlayerData.addMoney(p, math.floor((p:GetAttribute("Points") or 0) * Levels.MoneyPerPoint))
-		task.spawn(PlayerData.save, p)
-	end
 	task.wait(GAME_OVER_TIME)
 	for _, p in Survivors.list() do
 		Survivors.remove(p)
@@ -129,6 +134,9 @@ function Match.join(player): boolean
 	Survivors.add(player)
 	Upgrades.reset(player)
 	player:SetAttribute("Points", Points.Start)
+	for _, stat in { "RunKills", "RunHeadshots", "RunPoints", "RunRounds", "RunMoney" } do
+		player:SetAttribute(stat, 0)
+	end
 	Combat.loadout(player)
 	spawnPlayer(player)
 	if not running then

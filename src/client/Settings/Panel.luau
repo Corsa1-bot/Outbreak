@@ -14,6 +14,7 @@ local Theme = require(UI.Theme)
 local new = require(UI.New)
 local fit = require(UI.Scale)
 local Reticle = require(UI.Reticle)
+local Menu = require(UI.Menu)
 
 local player = Players.LocalPlayer
 local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
@@ -668,6 +669,7 @@ function Panel.close()
 end
 
 close.Activated:Connect(Panel.close)
+Menu.on("SETTINGS", Panel.open)
 
 UserInputService.InputBegan:Connect(function(input, processed)
 	if input.UserInputType ~= Enum.UserInputType.Keyboard then

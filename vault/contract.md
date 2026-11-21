@@ -6,13 +6,14 @@
 - Lane A builds ALL 3D (it has the browser for Claude Design + computer use for Import 3D). Lane B uses placeholder parts until `ReplicatedStorage.Models` has the real thing, then swaps by name.
 
 ## Game flow
-- Join → menu (B). PLAY → `Remotes.Play:FireServer()` → A spawns the character in the room, sets `GameState`, starts rounds when the first player plays.
+- Join → menu (B). PLAY → mode → map → `Party` remote → `Launch` teleports the squad to a reserved server (Studio: `Match.join` in the same server) → rounds start. See "Play flow" below.
 - Character: first person (B locks camera). Server gives no Tools; weapons are attributes + viewmodel.
 
 ## Remotes (`ReplicatedStorage.Remotes`, created by A in `src/shared/Remotes.luau`: `Remotes.get(name)`)
 | Name | Dir | Args |
 |---|---|---|
-| Play | C→S | — |
+| Party | C→S | action, arg: Solo(mapId), Create(mode), Join(code), Leave, Ready(bool), Picking(bool), Start(mapId), Kick(userId), Invite(userId), Follow(jobId) |
+| PartyEvent | S→C | {kind = State {party = {code, mode, max, hostId, status, members = {userId, name, ready}} or nil} / Go / Teleporting {text} / TeleportFailed {text} / Error {text} / Info {text} / Invite {code, mode, from, fromId}} |
 | Fire | C→S | weaponId, origin: Vector3, dir: Vector3, hit: Instance?, hitPos: Vector3? (one call per bullet) |
 | Knife | C→S | hit: Instance?, hitPos: Vector3? |
 | Reload | C→S | weaponId |
@@ -82,3 +83,8 @@
 - Movement: the server sets `Humanoid.WalkSpeed` only at spawn and writes player attr `BaseWalkSpeed` (16 × MoveSpeedMult, updated on upgrades). After spawn the CLIENT owns WalkSpeed: sprint (LeftShift) × 1.45, crouch (C / LeftCtrl) × 0.55, downed × 0.25. Server sets `UseJumpPower = false`, `JumpHeight = 4` (was 7.2). Lane B: sprint/crouch/jump viewmodel anims, jump + air shots get extra spread. Tuning lives in `Config/Movement.luau` (Lane B).
 - Zombie heads: the invisible Head hitbox is 25% bigger than the head model, and server hits within 0.5 studs above the neck line count as head.
 
+
+## Play flow (2026-11-21, play-flow session)
+- One place. Public servers = LOBBY (menu only, no round). Workspace attr `ServerMode` = "Lobby" / "Game" / "Studio". A reserved server (`PrivateServerId ~= ""`, `PrivateServerOwnerId == 0`) = GAME: TeleportData `{mode, map, partyIds}`; round starts when every partyId is in and Loaded, or after `Config.Play.ArrivalTimeout`; attrs `SquadIn`/`SquadSize` for the wait screen; after GameOver (GameState back to "Lobby") everyone is teleported to a public lobby.
+- Studio can't teleport: `Launch.send` calls `Match.join` for each player in the same server and fires `PartyEvent {kind="Go"}` (closes the menu). `Match.join(player) -> bool` replaces the old Play remote.
+- Modes/maps/timings: `src/shared/Config/Play.luau` (`MapPlaceId` per map for future maps in their own place). Party codes are cross-server through MemoryStore HashMap `PartyCodes` (code -> {placeId, jobId}).

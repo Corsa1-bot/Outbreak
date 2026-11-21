@@ -1,4 +1,6 @@
 -- Main menu. Owns the local "InMenu" player attribute that the rest of the client follows.
+-- Other modules hook in: Menu.on("SETTINGS", fn) wires a button (unwired ones say COMING SOON),
+-- Menu.show(page) swaps the home screen for a full-screen page (nil = home), Menu.close()/open() fade.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
@@ -6,18 +8,14 @@ local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local fit = require(script.Parent.Scale)
 local commas = require(script.Parent.Commas)
-local Net = require(script.Parent.Parent.Net)
+local text = require(script.Parent.Widgets).text
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local LEFT = Enum.TextXAlignment.Left
 
-local function text(props)
-	props.BackgroundTransparency = 1
-	props.FontFace = props.FontFace or Theme.Font
-	props.TextColor3 = props.TextColor3 or Theme.Text
-	return new("TextLabel", props)
-end
+local Menu = {}
+local handlers = {}
 
 local gui = new("ScreenGui", {
 	Name = "Menu",
@@ -61,7 +59,7 @@ new("Frame", {
 
 local list = new("Frame", {
 	Position = UDim2.fromOffset(0, 230),
-	Size = UDim2.fromOffset(500, 420),
+	Size = UDim2.fromOffset(500, 460),
 	BackgroundTransparency = 1,
 	Parent = left,
 }, {
@@ -105,22 +103,23 @@ local function button(name, order, primary)
 	return b, label
 end
 
-local function comingSoon(b, label)
+-- Wired buttons run their handler; the rest flash COMING SOON.
+for i, name in { "PLAY", "CUSTOMIZE", "SKILLS", "SETTINGS", "SHOP", "QUIT" } do
+	local b, label = button(name, i, name == "PLAY")
+	-- Modal frees the mouse while the camera is in first person.
+	b.Modal = name == "PLAY"
 	b.Activated:Connect(function()
+		if handlers[name] then
+			handlers[name]()
+			return
+		end
 		label.Text = "COMING SOON"
 		label.TextColor3 = Theme.Dim
 		task.delay(1.1, function()
-			label.Text = b.Name
-			label.TextColor3 = Theme.Text
+			label.Text = name
+			label.TextColor3 = if name == "PLAY" then Theme.Ink else Theme.Text
 		end)
 	end)
-end
-
-local play = button("PLAY", 1, true)
--- Modal frees the mouse while the camera is in first person.
-play.Modal = true
-for i, name in { "CUSTOMIZE", "SETTINGS", "SHOP", "QUIT" } do
-	comingSoon(button(name, i + 1, false))
 end
 
 -- Right: level, kills goal, money, bundle box
@@ -215,6 +214,9 @@ local function setOpen(open)
 	dark:Play()
 	dark.Completed:Wait()
 	gui.Enabled = open
+	if open then
+		Menu.show(Menu.landing)
+	end
 	player:SetAttribute("InMenu", open)
 	TweenService:Create(cover, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
 	busy = false
@@ -222,13 +224,39 @@ end
 
 player:SetAttribute("InMenu", true)
 
-play.Activated:Connect(function()
-	if busy then
-		return
+Menu.gui = gui
+Menu.root = bg
+Menu.landing = nil -- page shown when the menu opens (nil = home)
+
+function Menu.on(name, fn)
+	handlers[name] = fn
+end
+
+local current
+function Menu.show(page)
+	if current then
+		current.Visible = false
 	end
-	Net.fire("Play")
-	setOpen(false)
-end)
+	current = page
+	left.Visible = page == nil
+	right.Visible = page == nil
+	if page then
+		page.Visible = true
+		local content = page:FindFirstChild("Content")
+		if content then
+			content.Position = UDim2.new(0.5, 40, 0.5, 0)
+			TweenService:Create(content, Theme.Fade, { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+		end
+	end
+end
+
+function Menu.close()
+	task.spawn(setOpen, false)
+end
+
+function Menu.open()
+	task.spawn(setOpen, true)
+end
 
 workspace:GetAttributeChangedSignal("GameState"):Connect(function()
 	local state = workspace:GetAttribute("GameState")
@@ -240,4 +268,4 @@ workspace:GetAttributeChangedSignal("GameState"):Connect(function()
 	end
 end)
 
-return gui
+return Menu

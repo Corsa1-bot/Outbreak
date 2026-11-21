@@ -10,6 +10,8 @@ StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 local Client = script.Parent
 
 require(Client.UI.Menu)
+require(Client.UI.Skills)
+require(Client.UI.Play.Flow)
 require(Client.UI.RoundCounter)
 require(Client.UI.PointsBar)
 require(Client.UI.WeaponCard)

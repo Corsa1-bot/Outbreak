@@ -8,7 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 require(script.Parent.Build.BuildModels).ensure()
 
 local Services = script.Parent.Services
-for _, name in { "Physics", "PlayerData", "Upgrades", "Survivors", "Unlocks", "Windows", "Zombies", "Combat", "Match" } do
+for _, name in { "Physics", "PlayerData", "Upgrades", "Survivors", "Unlocks", "Windows", "Zombies", "Combat", "Match", "Launch", "Party", "GameServer" } do
 	require(Services[name]).start()
 end
 

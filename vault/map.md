@@ -74,3 +74,4 @@ Night roadside stop on an empty highway: gas station shop + service garage + pum
 - v1: forecourt open to the road + tree line -> long sightlines to every ground spawn; fences + invisible PlayerWalls are the border, back lots unused.
 - v1: text in geometry (station sign, menu) -> v2 blank faces + SurfaceGui anchors only.
 - v2 orientation kept from v1: road along the north (z ~ -48), forecourt between road and shop, spawn (0,0,26) facing -Z (north) toward the shop door.
+- 2026-11-22 — v2 live (place v118): BuildLevel2 + LastStopHooks; play-test lessons: v1 terrain sat 1.6 studs over the new footprint (FillRegion air from y -4); thin precise wall meshes leak the navmesh at corners -> exact invisible box colliders from the layout; zombies need a path (not a straight chase) when the target is >4 studs higher; stair tops need a landing collider to join the gallery navmesh; Studio `require` caches modules, rebuild with fresh clones.

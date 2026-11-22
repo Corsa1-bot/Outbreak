@@ -238,7 +238,7 @@ def buildings():
     slab(r, 83.5, 165, -41, -15.5, 2 * MO_L, 1.0, 'teal', .35); slab(r, 139.5, 165, -41, 45, 2 * MO_L, 1.0, 'teal', .35)
     # galleries: north deck along z -16..-11 (x 84..140), east deck along x 135..140 (z -11..44), posts + soffit
     slab(fl, 84, 140, -16, -11, MO_L - .6, .6, 'concrete', .6); slab(fl, 135, 140, -16, 44, MO_L - .6, .6, 'concrete', .6)
-    for x in range(86, 140, 12): bx(w, (.5, MO_L - .6, .5), (x, (MO_L - .6) / 2, -11.4), 'steel', .45, kill_down=False)
+    for x in [84.4] + list(range(92, 140, 12)): bx(w, (.5, MO_L - .6, .5), (x, (MO_L - .6) / 2, -11.4), 'steel', .45, kill_down=False)
     for z in range(-4, 45, 12): bx(w, (.5, MO_L - .6, .5), (135.4, (MO_L - .6) / 2, z), 'steel', .45, kill_down=False)
     slab(r, 84, 140, -16, -10.5, 2 * MO_L - .8, .8, 'teal', .4); slab(r, 134.5, 140, -16, 44, 2 * MO_L - .8, .8, 'teal', .4)
     # ---- courtyard deck + drained pool (sloped floor from 3 deep to 8 deep, coping, tiled walls)
@@ -430,10 +430,10 @@ def dress():
         for lvl in (0, 1): place('motel_unit(%d, %s, %d)' % (lvl, False, k + 5 + lvl), MOT_E[0], z, W_ + 180 + 180, lvl * MO_L, 'Motel', 'me%d%d' % (k % 2, lvl))
     for lvl in (0, 1): place('motel_unit(%d, False, 9)' % lvl, 96, lz1, 180, MO_L if lvl else -100, 'Motel', 'ml%d' % lvl) if lvl else None
     place('ice_vend_alcove()', 134.5, MOT_N[3] + 1.5, 180, 0, 'Motel')
-    for x in range(90, 140, 12): place('gallery_rail(11.8)', x, -11.1, 0, MO_L, 'Motel', 'rail')
-    for z in range(-10, 44, 12): place('gallery_rail(11.8)', 134.9, z + 6, 90, MO_L, 'Motel', 'rail')
+    for x in range(97, 140, 12): place('gallery_rail(11.8)', x, -11.1, 0, MO_L, 'Motel', 'rail')        # gap at stair A (x 84..91)
+    for z in range(-10, 34, 12): place('gallery_rail(11.8)', 134.9, z + 6, 90, MO_L, 'Motel', 'rail')        # gap at stair B (z 38..44)
     place('stair(10, 4.5)', 88.5, 4.5, 0, 0, 'Motel', 'stairA')
-    place('stair(10, 4.5)', 131.5, 44.5, 0, 0, 'Motel', 'stairB')
+    place('stair(10, 4.5)', 120.5, 41.0, yaw_of(1, 0), 0, 'Motel', 'stairB')                      # runs up east onto the east gallery
     place('pool_ladder()', POOL[1] - 4, POOL[3] + .4, 180, .1, 'Pool'); place('diving_board()', 110, POOL[3] + 3.5, 0, .1, 'Pool')
     for k, (x, z, yw) in enumerate(((90, 8, 90), (90, 16, 90), (129, 6, -90), (129, 14, -100), (102, -6, 0))):
         place('lounger(%d)' % (k % 2 + 1), x, z, yw, .1, 'Pool', 'loung%d' % (k % 2))

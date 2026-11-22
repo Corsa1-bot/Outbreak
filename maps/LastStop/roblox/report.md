@@ -3,10 +3,10 @@
 | Check | Value | Limit / target |
 |---|---|---|
 | Kit props | 138 | reuse: fewer unique meshes = less memory |
-| Placed props | 332 (397 MeshParts) | under ~5k parts per area for phones |
+| Placed props | 330 (395 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 9 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 179,201 | hard budget 200,000 (--budget) |
+| Total placed tris | 178,297 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s3 (4681 tris) | <= 20000 per MeshPart |
 | Footprint | x -79..172, z -95..120 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -166,11 +166,11 @@
 | Pine_s3 | 14 | 351 | 4,914 | 3% |
 | CoolerBank4_s3 | 1 | 4729 | 4,729 | 3% |
 | CoolerBank4_s4 | 1 | 4590 | 4,590 | 3% |
-| Rail11 | 10 | 452 | 4,520 | 3% |
 | Pine_s0 | 12 | 351 | 4,212 | 2% |
 | Gondola2D_s1 | 1 | 3881 | 3,881 | 2% |
 | Pine_s2 | 11 | 351 | 3,861 | 2% |
 | Gondola2D_s2 | 1 | 3763 | 3,763 | 2% |
+| Rail11 | 8 | 452 | 3,616 | 2% |
 
 ## Budget (ok)
 

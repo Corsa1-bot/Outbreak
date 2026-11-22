@@ -152,7 +152,7 @@ end
 -- left arm like the pose offsets. `offset` nudges the palm off the marker (under the handguard, not in it).
 local LEFT = {
 	SMG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.zero },
-	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.zero },
+	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 },
 	MG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.zero },
 }
 -- the left hand + forearm in grip space, measured once from the rest pose

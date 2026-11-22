@@ -129,12 +129,6 @@ local function addFlash(gun)
 	local star, starMotor = piece("FlashStar", Vector3.new(0.3, 0.05, 0.02), CFrame.new(0, 0, -0.02))
 	table.insert(gun.flash, star)
 	gun.star, gun.starBase = starMotor, starMotor.C0
-	gun.light = Instance.new("PointLight")
-	gun.light.Color = Color3.fromRGB(255, 190, 120)
-	gun.light.Range = 14
-	gun.light.Brightness = 3
-	gun.light.Enabled = false
-	gun.light.Parent = star
 end
 
 -- Long guns: swing the rigid left forearm so the palm lands on the gun's LeftGrip (handguard / pump),
@@ -371,7 +365,7 @@ function setFlash(gun, on)
 	for _, p in gun.flash do
 		p.Transparency = on and 0.05 or 1
 	end
-	gun.light.Enabled = on
+	ViewLight.flash(on and gun.muzzle.WorldCFrame * CFrame.new(0, 0, -0.4) or nil)
 end
 
 function Viewmodel.setShown(shown)

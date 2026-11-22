@@ -41,7 +41,7 @@
 ## Map, lighting, perf
 - Terrain: SURFACE_LIFT 2; Read/WriteVoxels (FillBlock can silently fill one block).
 - Lighting: tune per map; start from ClockTime 13.6, Brightness 2.5, Exposure −0.05, Bloom 0.3/24/2.0; user called heavy lighting "toned down" later — keep it restrained. Neon > 0.75 value → 60% RGB.
-- Lights parented inside the Camera (viewmodel) light nothing: put them on invisible Workspace parts that follow the camera (`Combat/ViewLight`: key 2/4 warm at cam (0.35,-0.1,0.15), rim 1.2/4 cool at (-0.6,0.3,1)). Viewmodel copies: Metal → SmoothPlastic (Metal renders black at night) and colours ×1.3. Same trap: the muzzle-flash PointLight sits in the Camera.
+- Lights parented inside the Camera (viewmodel) light nothing: put them on invisible Workspace parts that follow the camera (`Combat/ViewLight`: key 2/4 warm at cam (0.35,-0.1,0.15), rim 1.2/4 cool at (-0.6,0.3,1)). Viewmodel copies: Metal → SmoothPlastic (Metal renders black at night) and colours ×1.3. Muzzle flash the same way: `ViewLight.flash(cf)`, Range 10, Brightness 3, warm, on while the flash shows (~0.045 s).
 - Invisible walls = Hull collision → PreciseConvexDecomposition. No CSG on big scenery.
 - Streaming: hubs/sky/distant bits `Persistent`.
 - Profile p95/p99/worst frame. Decor lights ~1 in 7, delete don't disable.

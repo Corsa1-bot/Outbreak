@@ -1410,9 +1410,9 @@
    "kind": "zspawn",
    "group": "Spawns",
    "pos": [
-    100,
+    68,
     0,
-    126
+    124
    ],
    "yaw": 0.0,
    "size": [
@@ -1429,9 +1429,9 @@
    "kind": "zspawn",
    "group": "Spawns",
    "pos": [
-    130,
+    158,
     0,
-    126
+    124
    ],
    "yaw": 0.0,
    "size": [
@@ -1663,6 +1663,1621 @@
     8,
     24,
     1
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall000",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -22.25,
+    7.0,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    6.5,
+    14.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall001",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -16.0,
+    1.5,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    3.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall002",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -16.0,
+    11.5,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    5.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall003",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -11.75,
+    7.0,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    2.5,
+    14.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall004",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -8.0,
+    1.25,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    5.0,
+    2.5,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall005",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -8.0,
+    11.5,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    5.0,
+    5.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall006",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -4.25,
+    7.0,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    2.5,
+    14.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall007",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    0.0,
+    11.5,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    5.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall008",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    4.25,
+    7.0,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    2.5,
+    14.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall009",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    8.0,
+    1.25,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    5.0,
+    2.5,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall010",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    8.0,
+    11.5,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    5.0,
+    5.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall011",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    11.75,
+    7.0,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    2.5,
+    14.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall012",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    16.0,
+    1.5,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    3.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall013",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    16.0,
+    11.5,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    5.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall014",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    22.25,
+    7.0,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    6.5,
+    14.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall015",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -5.75,
+    7.0,
+    48
+   ],
+   "yaw": 0,
+   "size": [
+    39.5,
+    14.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall016",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    17.0,
+    11.5,
+    48
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    5.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall017",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    22.75,
+    7.0,
+    48
+   ],
+   "yaw": 0,
+   "size": [
+    5.5,
+    14.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall018",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -25,
+    7.0,
+    12.5
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    14.0,
+    9.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall019",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -25,
+    11.5,
+    20.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    5.0,
+    6.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall020",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -25,
+    7.0,
+    31.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    14.0,
+    16.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall021",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -25,
+    1.5,
+    42.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    3.0,
+    6.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall022",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -25,
+    11.5,
+    42.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    5.0,
+    6.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall023",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -25,
+    7.0,
+    46.5
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    14.0,
+    3.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall024",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    25,
+    7.0,
+    20.5
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    14.0,
+    25.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall025",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    25,
+    1.5,
+    36.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    3.0,
+    6.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall026",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    25,
+    11.5,
+    36.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    5.0,
+    6.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall027",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    25,
+    7.0,
+    43.5
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    14.0,
+    9.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall028",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -60.35,
+    8.0,
+    -12
+   ],
+   "yaw": 0,
+   "size": [
+    4.3,
+    16.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall029",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -52.0,
+    13.6,
+    -12
+   ],
+   "yaw": 0,
+   "size": [
+    12.4,
+    4.8,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall030",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -44.0,
+    8.0,
+    -12
+   ],
+   "yaw": 0,
+   "size": [
+    3.6,
+    16.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall031",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -36.0,
+    13.6,
+    -12
+   ],
+   "yaw": 0,
+   "size": [
+    12.4,
+    4.8,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall032",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -27.15,
+    8.0,
+    -12
+   ],
+   "yaw": 0,
+   "size": [
+    5.3,
+    16.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall033",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -43.5,
+    8.0,
+    30
+   ],
+   "yaw": 0,
+   "size": [
+    38.0,
+    16.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall034",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -62,
+    8.0,
+    -7.5
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    16.0,
+    9.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall035",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -62,
+    1.5,
+    0.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    3.0,
+    6.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall036",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -62,
+    12.5,
+    0.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    7.0,
+    6.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall037",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -62,
+    8.0,
+    10.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    16.0,
+    14.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall038",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -62,
+    1.5,
+    20.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    3.0,
+    6.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall039",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -62,
+    12.5,
+    20.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    7.0,
+    6.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall040",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -62,
+    8.0,
+    26.5
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    16.0,
+    7.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall041",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -25,
+    8.0,
+    -2.25
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    16.0,
+    19.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall042",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    40,
+    6.5,
+    -33.5
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    13.0,
+    13.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall043",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    40,
+    11.0,
+    -24.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    4.0,
+    6.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall044",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    40,
+    6.5,
+    -13.5
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    13.0,
+    15.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall045",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    44.25,
+    6.5,
+    -40
+   ],
+   "yaw": 0,
+   "size": [
+    9.5,
+    13.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall046",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    52.0,
+    1.5,
+    -40
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    3.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall047",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    52.0,
+    11.0,
+    -40
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    4.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall048",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    60.0,
+    6.5,
+    -40
+   ],
+   "yaw": 0,
+   "size": [
+    10.0,
+    13.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall049",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    68.0,
+    1.5,
+    -40
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    3.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall050",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    68.0,
+    11.0,
+    -40
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    4.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall051",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    75.75,
+    6.5,
+    -40
+   ],
+   "yaw": 0,
+   "size": [
+    9.5,
+    13.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall052",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    80,
+    6.5,
+    -36.5
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    13.0,
+    7.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall053",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    80,
+    11.0,
+    -30.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    4.0,
+    6.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall054",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    80,
+    6.5,
+    -16.5
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    13.0,
+    21.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall055",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    40.5,
+    6.5,
+    -6
+   ],
+   "yaw": 0,
+   "size": [
+    2.0,
+    13.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall056",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    44.5,
+    1.5,
+    -6
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    3.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall057",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    44.5,
+    11.0,
+    -6
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    4.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall058",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    59.75,
+    6.5,
+    -6
+   ],
+   "yaw": 0,
+   "size": [
+    24.5,
+    13.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall059",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    74.0,
+    2.0,
+    -6
+   ],
+   "yaw": 0,
+   "size": [
+    4.0,
+    4.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall060",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    74.0,
+    10.5,
+    -6
+   ],
+   "yaw": 0,
+   "size": [
+    4.0,
+    5.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall061",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    78.25,
+    6.5,
+    -6
+   ],
+   "yaw": 0,
+   "size": [
+    4.5,
+    13.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall062",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    68,
+    6.5,
+    -16.5
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    13.0,
+    3.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall063",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    68,
+    10.25,
+    -12.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    5.5,
+    6.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall064",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    68,
+    6.5,
+    -7.5
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    13.0,
+    3.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall065",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    74.0,
+    6.5,
+    -18
+   ],
+   "yaw": 0,
+   "size": [
+    12,
+    13.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall066",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    32.75,
+    6.5,
+    6
+   ],
+   "yaw": 0,
+   "size": [
+    4.5,
+    13.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall067",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    38.0,
+    11.0,
+    6
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    4.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall068",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    43.25,
+    6.5,
+    6
+   ],
+   "yaw": 0,
+   "size": [
+    4.5,
+    13.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall069",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    38.0,
+    6.5,
+    50
+   ],
+   "yaw": 0,
+   "size": [
+    15.0,
+    13.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall070",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    31,
+    6.5,
+    24.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    13.0,
+    36.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall071",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    31,
+    11.0,
+    45.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    4.0,
+    6.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall072",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    31,
+    6.5,
+    49.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    13.0,
+    2.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall073",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    45,
+    6.5,
+    28.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    13.0,
+    44
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall074",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    84,
+    5.0,
+    -36.5
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    10.0,
+    7.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall075",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    84,
+    9.5,
+    -30.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    1.0,
+    6.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall076",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    84,
+    5.0,
+    -21.5
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    10.0,
+    11.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall077",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    85.25,
+    5.0,
+    -40
+   ],
+   "yaw": 0,
+   "size": [
+    3.5,
+    10.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall078",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    90.0,
+    1.5,
+    -40
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    3.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall079",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    90.0,
+    9.5,
+    -40
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    1.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall080",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    95.0,
+    5.0,
+    -40
+   ],
+   "yaw": 0,
+   "size": [
+    4.0,
+    10.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall081",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    100.0,
+    1.5,
+    -40
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    3.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall082",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    100.0,
+    9.5,
+    -40
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    1.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall083",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    104.5,
+    5.0,
+    -40
+   ],
+   "yaw": 0,
+   "size": [
+    3.0,
+    10.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall084",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    87.75,
+    5.0,
+    -16
+   ],
+   "yaw": 0,
+   "size": [
+    8.5,
+    10.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall085",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    95.0,
+    9.5,
+    -16
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    1.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall086",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    98.5,
+    5.0,
+    -16
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    10.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall087",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    101.5,
+    1.5,
+    -16
+   ],
+   "yaw": 0,
+   "size": [
+    5.0,
+    3.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall088",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    101.5,
+    9.25,
+    -16
+   ],
+   "yaw": 0,
+   "size": [
+    5.0,
+    1.5,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall089",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    105.0,
+    5.0,
+    -16
+   ],
+   "yaw": 0,
+   "size": [
+    2.0,
+    10.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall090",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    106,
+    5.0,
+    -28.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    10.0,
+    24
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall091",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    82.0,
+    4.5,
+    -33.5
+   ],
+   "yaw": 0,
+   "size": [
+    3.0,
+    9.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall092",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    82.0,
+    4.5,
+    -26.5
+   ],
+   "yaw": 0,
+   "size": [
+    3.0,
+    9.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall093",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    123.0,
+    10.0,
+    -28.0
+   ],
+   "yaw": 0,
+   "size": [
+    34,
+    20.0,
+    24
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall094",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    152.0,
+    10.0,
+    2.0
+   ],
+   "yaw": 0,
+   "size": [
+    24,
+    20.0,
+    84
    ],
    "attrs": {}
   }

@@ -3,10 +3,10 @@
 | Check | Value | Limit / target |
 |---|---|---|
 | Kit props | 138 | reuse: fewer unique meshes = less memory |
-| Placed props | 333 (398 MeshParts) | under ~5k parts per area for phones |
+| Placed props | 332 (397 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 9 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 179,469 | hard budget 200,000 (--budget) |
+| Total placed tris | 179,201 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s3 (4681 tris) | <= 20000 per MeshPart |
 | Footprint | x -79..172, z -95..120 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -160,7 +160,7 @@
 | Prop | Copies | Tris each | Placed tris | Share |
 |---|---|---|---|---|
 | PumpStation_s1 | 4 | 3512 | 14,048 | 8% |
-| Chainlink10 | 34 | 268 | 9,112 | 5% |
+| Chainlink10 | 33 | 268 | 8,844 | 5% |
 | WashArch_brush | 2 | 3220 | 6,440 | 4% |
 | SpeakerPost | 21 | 236 | 4,956 | 3% |
 | Pine_s3 | 14 | 351 | 4,914 | 3% |

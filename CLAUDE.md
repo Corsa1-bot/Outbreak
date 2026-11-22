@@ -4,6 +4,8 @@
 - `vault/MEMORY.md` indexes the build vault. Read `vault/rules.md` before your first task, then ONLY the topic file the task needs.
 - When you learn a lesson or the user decides something, add one terse line to the right vault file (UI ideas → `vault/ui.md` ideas log, decisions → `vault/game.md`, new asset ids → `assets/ids.md`). Commit it with your branch.
 
+- Maps: build with the Blender skill `roblox-map-builder` (installed locally, never copy its files into this repo); Outbreak rules in `vault/map-building.md`.
+
 ## Split agents (save tokens)
 - You (Opus) = lead: design, architecture, tricky systems, reviewing, talking to the user.
 - Delegate to Haiku agents in `.claude/agents/`:

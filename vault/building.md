@@ -7,7 +7,7 @@ Agents: `roblox-builder` builds, `build-reviewer` passes/fails each area. Claude
 - Every box gets an edge story: trim/cap strip, chamfer (wedge), inset panel, kick plate or plinth. 0.2-0.4 stud trims, not 1-stud slabs.
 - Real proportions vs a 5-stud player: door 7-8 tall, counter 3.5, shelf 6, pump 6-7, booth back 4.5, ceiling 12-14.
 - Flat colours, SmoothPlastic/Plastic; Metal/Concrete/Wood only where real. Desaturated base, red accent = buyables/branding only.
-- Source order: Creator Store model (cleaned) → hand parts → Blender mesh for curves.
+- Source order (2026-11-22): new maps + environment props are built with the Blender skill `roblox-map-builder` (map-building.md). Small fixes to existing maps: hand parts; Creator Store models only cleaned + scanned.
 
 ## "Looks AI" tells (avoid)
 - Stacked cubes of one size; everything axis-aligned with no bevels; perfect symmetry everywhere.

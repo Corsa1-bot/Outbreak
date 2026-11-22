@@ -1,0 +1,46 @@
+# Map building (Blender skill `roblox-map-builder`)
+
+All map / environment work for Outbreak goes through the **roblox-map-builder** skill (scripted headless Blender → Roblox export). Weapons, arms and zombies stay on the Claude Design pipeline (models-vfx.md).
+
+## Where it is (never in this repo)
+- Installed for every session on this PC: `C:\Users\yaq\.claude\skills\roblox-map-builder` (invoke the skill `roblox-map-builder`; read its `SKILL.md` + the reference it points to for the step you are on).
+- Proprietary licence: use + modify locally only. **Never copy, commit, push or paste the skill's files (scripts, references, examples) into this repo or anywhere else.** Our own map scripts import its machinery by path (`sys.path.insert(0, <skill>/scripts)` / examples modules), they do not copy it.
+- Security-reviewed 2026-11-22: no network, process spawning, encoded payloads, deletion or Roblox backdoor patterns; Setup modules only destroy their own tagged root.
+- Blender: `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe` (set `BLENDER` to it). Build HEADLESS (`-b --factory-startup`). The Blender MCP is for looking only; never open another .blend in the user's interactive Blender.
+
+## Our files
+- `maps/<MapName>/`: `BRIEF.md`, `<map>_palette.py`, `<map>_props.py`, `<map>_map.py`, `collision_rules.json`, `anchors.json`, `hooks_lua.py`, `SETUP.md` (ours, committed).
+- Generated, NOT committed (gitignored): `*.blend`, `previews/`, `roblox/kit`, `roblox/static`, `studio/` renders. Commit `roblox/*Setup.lua`, `*Hooks.lua`, `report.md`, `manifest.json`.
+
+## Steps (follow SKILL.md; this is the Outbreak order)
+1. Brief: archetype + difference table vs our earlier maps (5 of 7 axes differ), spawn view → ONE hero, 3-5 zones, palette, look, "not this".
+2. Palette sheet FIRST (value ramps, one glow family + one accent; red = buyables per game.md).
+3. Prop kit: every prop judged in `prop_studio.py` close-ups (front + back) before it enters the map. Reject bare boxes / one colour / no bevels / floating parts.
+4. Layout script: one `H(x,z)`, paths/zones, hero by hand, reserve spawn→hero sightline, then scatter; `place()` on lowest footprint point.
+5. Renders + review loop against `quality_checklist.md` + `bug_gallery.md`; iterate until it passes. Show the user the renders before export.
+6. Export with `roblox_export.py`; read `report.md`; fix every warning that isn't a note. Never raise a budget or skip clip checks.
+7. Import (Lane A): mesh route = Studio Import 3D or the Blender "Upload to Roblox" add-on (roblox_pipeline.md §12, needs the user logged in once). If Import 3D is blocked again, use the skill's **stud/Parts mode** (`blocks.py` → `.rbxmx`, Insert from File) or ask the user to do the import click. AxisProbe yaw check, KitPrep, `Build()`.
+8. Hooks: anchors.json → `<Name>Hooks.lua` → our gameplay contract (below). Play-test zombies pathing in every zone.
+
+## Outbreak-specific rules
+- Budgets tighter than the skill's: whole map ≤ 200k tris (zombies + gore + viewmodel share the phone budget), props ≤ 6k, hero ≤ 20k.
+- Zombie maps are small and tight: doorways ≥ 6 wide (chokepoints), one kitable loop per map, zombie spawn edges out of player sightlines, nothing may block NavMesh paths (check collision table: dressing that zombies walk past = `none` or `box`).
+- Interiors: roofs/ceilings separate no-collision props if the camera clips; first person means interiors are seen up close: spend triangles at eye height.
+- Lighting: the export's `ApplyLook()` values become Lane B's Look config (Lane B owns Lighting); dark night, never pure black; glow from props (Neon) + few PointLights.
+- No text/letters/digits in geometry: signs are blank faces + SurfaceGui anchors.
+
+## Hook kinds → our contract (vault/contract.md)
+| Anchor kind | Outbreak object |
+|---|---|
+| spawn | player SpawnLocation (inside start zone) |
+| zone | Zone model bounds (attr `Zone`, `Open`) |
+| door / debris | buyable (`Kind`, `Cost`, `Label`, Custom prompt) |
+| window | plank window socket (6 planks, `Barricade` tag, repair prompt) |
+| zspawn | zombie ground spawn (attr `Zone`) |
+| power / box / perk | power switch, mystery box spot, perk machine spot |
+| light | curated PointLights (Lane B tunes) |
+Tag every hook `Outbreak_<kind>`.
+
+## Map log
+<!-- date — map — archetype — status -->
+- 2026-11-20 — Map 1 "Last Stop" (gas station / diner) — hand-authored Parts kit before this skill; candidate for a skill rebuild.

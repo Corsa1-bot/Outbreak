@@ -7,3 +7,11 @@ sourcemap.json
 .claude/settings.local.json
 .claude/worktrees/
 tools/design/node_modules/
+
+# map-builder outputs (rebuildable)
+maps/*/*.blend
+maps/*/*.blend1
+maps/*/previews/
+maps/*/studio/
+maps/*/roblox/kit/
+maps/*/roblox/static/

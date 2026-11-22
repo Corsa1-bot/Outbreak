@@ -6,6 +6,7 @@ local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
 
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local Look = require(script.Parent.Look)
 
 local Power = {}
 
@@ -28,7 +29,7 @@ end
 
 local function setLights(inst, on, time)
 	for _, light in lightsOf(inst) do
-		brightness[light] = brightness[light] or light.Brightness
+		brightness[light] = brightness[light] or Look.grade(light)
 		light.Enabled = true
 		local goal = on and brightness[light] or 0
 		if time > 0 then

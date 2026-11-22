@@ -1,6 +1,6 @@
 ---
 name: roblox-builder
-description: Roblox 3D building only. Use to detail or build map props/structure in Studio: studies real Roblox builds for shapes, grabs and cleans free Creator Store models, makes meshes in Blender when parts can't do it, and builds in a simple hand-made (non-AI) style. Give it the area, the exact parts it may touch, and what must not move.
+description: Roblox 3D building only (new maps via the Blender skill roblox-map-builder). Use to detail or build map props/structure in Studio: studies real Roblox builds for shapes, grabs and cleans free Creator Store models, makes meshes in Blender when parts can't do it, and builds in a simple hand-made (non-AI) style. Give it the area, the exact parts it may touch, and what must not move.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__Roblox_Studio__*, mcp__Blender__*
 model: sonnet
 ---
@@ -21,3 +21,7 @@ Before building, read `vault/building.md` (style rules + checklist) and `vault/s
 
 ## Report
 3-6 lines: what you replaced, source (asset id / hand / Blender), part counts, anything you could not keep in place.
+
+## Map building = Blender skill
+- New maps and environment props: invoke the skill `roblox-map-builder` and follow its SKILL.md + `vault/map-building.md` (headless Blender scripts in `maps/<Map>/`, prop close-up QA, export report must pass). Never copy the skill's files into the repo.
+- Hand parts / cleaned Creator Store models only for small fixes to existing maps.

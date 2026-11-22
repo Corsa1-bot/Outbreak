@@ -9,13 +9,13 @@ local Look = {}
 
 Look.LIGHTING = {
 	ClockTime = 0.2,
-	-- play-tested: lower ambient renders the room near pure black (Future lighting, few lamps)
-	Brightness = 2,
-	Ambient = Color3.fromRGB(96, 104, 112),
-	OutdoorAmbient = Color3.fromRGB(100, 112, 120),
-	EnvironmentDiffuseScale = 0.6,
-	EnvironmentSpecularScale = 0.35,
-	ExposureCompensation = 0.6,
+	-- ambient is the "never pure black" floor (~35 rendered black); the lamps make the pools
+	Brightness = 1.2,
+	Ambient = Color3.fromRGB(72, 80, 86),
+	OutdoorAmbient = Color3.fromRGB(70, 82, 88),
+	EnvironmentDiffuseScale = 0.45,
+	EnvironmentSpecularScale = 0.25,
+	ExposureCompensation = 0.1,
 	GlobalShadows = true,
 	ShadowSoftness = 0.25,
 	FogEnd = 100000,
@@ -23,22 +23,53 @@ Look.LIGHTING = {
 
 Look.EFFECTS = {
 	Atmosphere = {
-		Density = 0.36,
-		Offset = 0.12,
-		Color = Color3.fromRGB(52, 66, 68),
-		Decay = Color3.fromRGB(26, 32, 36),
+		Density = 0.32,
+		Offset = 0.1,
+		Color = Color3.fromRGB(44, 58, 60),
+		Decay = Color3.fromRGB(22, 28, 32),
 		Glare = 0,
-		Haze = 1.4,
+		Haze = 1.1,
 	},
 	ColorCorrectionEffect = {
-		Brightness = 0.02,
-		Contrast = 0.12,
+		Brightness = 0,
+		Contrast = 0.16,
 		Saturation = -0.12,
 		TintColor = Color3.fromRGB(236, 242, 246),
 	},
-	BloomEffect = { Intensity = 0.4, Size = 24, Threshold = 1.8 },
+	BloomEffect = { Intensity = 0.15, Size = 16, Threshold = 2.4 },
 	SunRaysEffect = { Enabled = false },
 }
+
+-- Map lights, graded by fixture name (digits stripped): { brightness, range }. Pools, not floods.
+-- Unlisted lights get DEFAULT_LIGHT's caps. Only HERO lights cast shadows.
+Look.LIGHTS = {
+	ShopTube = { 0.8, 12 },
+	GarageWorkLamp = { 1, 14 },
+	GarageFill = { 0.5, 12 },
+	GarageEmergency = { 0.6, 12 },
+	CanopyLight = { 1, 16 },
+	DinerPendant = { 0.9, 12 },
+	DinerEmergency = { 0.6, 12 },
+	StreetLight = { 1, 16 },
+	StationSign = { 0.6, 10 },
+	NeonOwlSign = { 0.8, 14 },
+	Jukebox = { 0.6, 8 },
+	PerkMachine = { 0.6, 8 },
+	MysteryBox = { 0.7, 8 },
+	DrinksFridge = { 0.5, 8 },
+	PowerSwitch = { 0.5, 8 },
+	WallPack = { 0.6, 10 },
+	RoadLamp = { 0.8, 14 },
+	Flare = { 0.7, 8 },
+	DropLight = { 0.7, 10 },
+	GooseShade = { 0.6, 10 },
+	Storeroom = { 0.6, 10 },
+	Beacon = { 0.5, 8 },
+	LitWindow = { 0.4, 8 },
+}
+Look.DEFAULT_LIGHT = { 0.8, 8, 16 } -- max brightness, min range, max range
+Look.HERO = { GarageWorkLamp = true, CanopyLight1 = true, StreetLight = true } -- 2 street lights = 4 casters
+Look.NEON_MAX = 12 -- neon parts whose biggest face is over this many sq studs go plain (neon only on small sources)
 
 -- zone (Zone attr on Workspace.Map.Level1 zone models) -> tint; outside = cool night
 Look.TINT = {
@@ -59,7 +90,57 @@ local function effect(class)
 	return e
 end
 
+-- the fixture a light belongs to: its part, or the props-kit model it sits in
+local function fixtureName(light)
+	local part = light.Parent
+	local model = part and part:FindFirstAncestorWhichIsA("Model")
+	if part and Look.LIGHTS[(part.Name:gsub("%d+$", ""))] then
+		return part.Name
+	end
+	return model and model.Name or (part and part.Name) or ""
+end
+
+-- Sets a light's graded values and returns its "on" brightness (Power/Flicker cache it).
+-- Brightness is only written once (or with force) so a light Power already switched off stays off.
+function Look.grade(light, force)
+	local cached = light:GetAttribute("GradedBrightness")
+	if cached and not force then
+		return cached
+	end
+	local name = fixtureName(light)
+	local cfg = Look.LIGHTS[(name:gsub("%d+$", ""))]
+	local d = Look.DEFAULT_LIGHT
+	local brightness = cfg and cfg[1] or math.min(light.Brightness, d[1])
+	light.Range = cfg and cfg[2] or math.clamp(light.Range, d[2], d[3])
+	light.Shadows = Look.HERO[name] == true
+	light:SetAttribute("GradedBrightness", brightness)
+	light.Brightness = brightness
+	return brightness
+end
+
+local function gradeNeon(part)
+	local s = { part.Size.X, part.Size.Y, part.Size.Z }
+	table.sort(s)
+	if part.Material == Enum.Material.Neon and s[2] * s[3] > Look.NEON_MAX then
+		part.Material = Enum.Material.SmoothPlastic
+	end
+end
+
+local function gradeMap(map)
+	for _, d in map:GetDescendants() do
+		if d:IsA("Light") then
+			Look.grade(d, true)
+		elseif d:IsA("BasePart") then
+			gradeNeon(d)
+		end
+	end
+end
+
 function Look.apply()
+	local map = workspace:FindFirstChild("Map")
+	if map then
+		gradeMap(map)
+	end
 	for key, value in Look.LIGHTING do
 		Lighting[key] = value
 	end
@@ -104,6 +185,11 @@ function Look.start()
 	local map = workspace:FindFirstChild("Map")
 	if map then
 		map.DescendantAdded:Connect(function(d)
+			if d:IsA("Light") then
+				Look.grade(d)
+			elseif d:IsA("BasePart") then
+				gradeNeon(d)
+			end
 			if d:IsA("Model") and d:GetAttribute("Zone") then
 				task.defer(scanZones)
 			end

@@ -157,6 +157,8 @@ def ground():
     slab(g, -70, -28, -45.2, 70, -.2, .2, 'asphalt', .55)          # west lot (garage apron + back-west lot)
     slab(g, 36, 175, -45.2, 50, -.2, .2, 'asphalt', .55)           # east lots (diner, service lane, courtyard base)
     slab(g, -28, 60, 48, 70, -.2, .2, 'asphalt', .5)               # back lot
+    slab(g, 25, 36, 6, 50, -.2, .2, 'concrete', .45)               # alley + tunnel west strip (no gaps under walkable floor)
+    slab(g, -28, 25, 8, 48, -.2, .2, 'concrete', .4)               # under the shop floor
     slab(g, 45, 175, 50, 130, -.2, .2, 'dirt', .42)                # drive-in field
     for k in range(4): qd(lines, .4, 9, 'y', .01, -60 + k * 6, -30, 'cream', .7)
     for k in range(6): qd(lines, .4, 10, 'y', .01, 88 + k * 10, -52.5 + 4, 'cream', .6) if False else None

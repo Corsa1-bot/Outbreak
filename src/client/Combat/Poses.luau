@@ -60,7 +60,7 @@ end
 -- leaves the handguard for the mag, pulls it (it drops), dips out of view, comes back up with a fresh one,
 -- seats it with a slap and returns; empty adds a bolt pull. arg = {empty, toMag, toBolt} (grip space,
 -- from the handguard hold). The mag rides the hand while it's coming back.
-local TILT_LONG = CFrame.new(-0.03, 0.05, 0.05) * CFrame.Angles(rad(10), rad(-6), rad(-20))
+local TILT_LONG = CFrame.new(-0.03, 0.05, 0.05) * CFrame.Angles(rad(8), rad(-5), rad(-12))
 local DIP = Vector3.new(-0.06, -0.55, 0.12)
 function Poses.reloadLong(u, arg)
 	local grip = ID:Lerp(TILT_LONG, window(u, 0, 0.14, 0.86, 0.98))

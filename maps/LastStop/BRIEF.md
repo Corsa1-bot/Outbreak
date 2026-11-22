@@ -65,3 +65,17 @@ PointLights ≤ ~30 for the whole map, Range 8-16, Brightness ≤ 1, Shadows onl
 ## Not this
 Primitive cylinders/boxes as details, one-colour props, text in geometry, wide-open sightlines, dead ends, bright flat lighting,
 copying v1's hand kit or any other game's map.
+
+## Built layout (v2 pass 1, 2026-11-22) — `ls_map.py`
+Road along the NORTH (as v1), spawn (0,0,26) facing north. Bounds ~ x -70..166, z -70..122.
+| Zone | Footprint | Entry | Exits |
+|---|---|---|---|
+| Z1 Shop | x -25..25, z 8..48 | spawn | debris N (Z3), door W (Z2), back door S (Z5) |
+| Z2 Garage | x -62..-25, z -12..30 | door 750 (shop W) | shutter 1000 to forecourt (opens Z3) |
+| Z3 Forecourt | x -28..36 + road x -66..82 | debris 1000 (shop N) | garage shutter, diner door, car wash door |
+| Z4 Diner | x 40..80, z -40..-6 (storeroom x 68..80, z -18..-6 = POWER, window faces the drive-in) | door 1250 (forecourt) | door 1500 to laundromat |
+| Z5 Car Wash + alley + back lot | tunnel x 31..45, z 6..50 (blind exit W at z 45 into the 6-wide alley) | door 1250 (forecourt) / door 1250 (shop back) | drive-in gate debris 2000 |
+| Z6 Motel + Laundromat | laundromat x 84..106; L wings x 106..164; courtyard + drained pool x 96..124, z 2..26; 2 stairs to the gallery | door 1500 (diner) | debris 2000 south fence |
+| Z7 Drive-in | x 60..164, z 50..118, screen at z 114, 3 humped car rows | debris 2000 (motel) / debris 2000 (back lot gate) | both |
+Palette: `ls_palette.py` + `previews/palette.png` (cold fluorescent family + one warm sodium/amber accent; zone accents).
+Hooks: `anchors.json` (spawn, zone, window x11, door x6, debris x3, zspawn x13, power, box, perk, wallbuy x3, light x23, border x9).

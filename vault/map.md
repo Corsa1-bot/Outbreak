@@ -67,3 +67,10 @@ Night roadside stop on an empty highway: gas station shop + service garage + pum
 
 ## v2 rebuild (2026-11-22)
 - Brief: `maps/LastStop/BRIEF.md` (2x area, 7 zones: + Car Wash tension lane, Motel + Laundromat pool loop, Drive-in joy set piece; dimmer light; real-scale c-store detail). Built with the `roblox-map-builder` skill; replaces Level1 in place.
+- v1 audit (from Level1 source + log; Studio had another place open): every piece a Part box (279 structure + 53 hand props), no bevels, one colour per prop -> "AI shapes".
+- v1: shop 40x30 with a counter island + 3 gondolas in the middle -> spawn room cramped; no clear entry zone.
+- v1: every zone has ONE entry (garage, diner dead ends); the garage shutter to the forecourt is closed decor.
+- v1: too bright because lights were tripled to beat a black ambient (Ambient ~100, Exposure 0.6, Brightness 2) -> flat, no pools. v2: low ambient + few dim lights.
+- v1: forecourt open to the road + tree line -> long sightlines to every ground spawn; fences + invisible PlayerWalls are the border, back lots unused.
+- v1: text in geometry (station sign, menu) -> v2 blank faces + SurfaceGui anchors only.
+- v2 orientation kept from v1: road along the north (z ~ -48), forecourt between road and shop, spawn (0,0,26) facing -Z (north) toward the shop door.

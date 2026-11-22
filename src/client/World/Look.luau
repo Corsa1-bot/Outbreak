@@ -66,10 +66,19 @@ Look.LIGHTS = {
 	Storeroom = { 0.6, 10 },
 	Beacon = { 0.5, 8 },
 	LitWindow = { 0.4, 8 },
+	-- Last Stop v2 (Blender build, Lane A): fixture names from maps/LastStop/ls_map.py light()
+	WashStrip = { 0.6, 14 },
+	LaundryTube = { 0.6, 14 },
+	PoolLamp = { 0.5, 16 },
+	GalleryLamp = { 0.4, 10 },
+	VacancySign = { 0.6, 14 },
+	ScreenGlow = { 0.6, 16 },
+	ConcessionLamp = { 0.5, 12 },
 }
 Look.DEFAULT_LIGHT = { 0.8, 8, 16 } -- max brightness, min range, max range
 Look.HERO = { GarageWorkLamp = true, CanopyLight1 = true, StreetLight = true } -- 2 street lights = 4 casters
 Look.NEON_MAX = 12 -- neon parts whose biggest face is over this many sq studs go plain (neon only on small sources)
+Look.NEON_KEEP = { ScreenGlow = true } -- big glow pieces that stay Neon (prop name before "_Glow_" in the part name)
 
 -- zone (Zone attr on Workspace.Map.Level1 zone models) -> tint; outside = cool night
 Look.TINT = {
@@ -78,6 +87,9 @@ Look.TINT = {
 	[2] = Color3.fromRGB(250, 238, 210), -- garage: dim yellow work lamp
 	[3] = Color3.fromRGB(255, 232, 206), -- forecourt: sodium orange canopy
 	[4] = Color3.fromRGB(255, 226, 216), -- diner: warm amber + neon pink
+	[5] = Color3.fromRGB(226, 238, 255), -- car wash: blue-white strips
+	[6] = Color3.fromRGB(240, 236, 230), -- motel + laundromat: tube light + amber porch lamps
+	[7] = Color3.fromRGB(232, 238, 248), -- drive-in: pale screen glow
 }
 
 -- reuse the place's own effect of each class (two Atmospheres would fight)
@@ -121,6 +133,9 @@ end
 local function gradeNeon(part)
 	local s = { part.Size.X, part.Size.Y, part.Size.Z }
 	table.sort(s)
+	if Look.NEON_KEEP[(part.Name:match("^(.-)_Glow_") or "")] then
+		return
+	end
 	if part.Material == Enum.Material.Neon and s[2] * s[3] > Look.NEON_MAX then
 		part.Material = Enum.Material.SmoothPlastic
 	end

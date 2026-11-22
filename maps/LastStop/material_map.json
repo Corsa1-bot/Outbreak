@@ -1,0 +1,66 @@
+{
+ "columns": {
+  "0": "SmoothPlastic",
+  "1": "SmoothPlastic",
+  "2": "Plaster",
+  "3": "Concrete",
+  "4": "Asphalt",
+  "5": "Metal",
+  "6": "Wood",
+  "7": "WoodPlanks",
+  "8": "Plastic",
+  "9": "Plastic",
+  "10": "Plaster",
+  "11": "Plastic",
+  "12": "Plastic",
+  "13": "Rubber",
+  "14": "Glass",
+  "15": "Ground"
+ },
+ "names": [
+  "white",
+  "tile",
+  "wall",
+  "concrete",
+  "asphalt",
+  "steel",
+  "laminate",
+  "wood",
+  "red",
+  "teal",
+  "cream",
+  "yellow",
+  "blue",
+  "rubber",
+  "glass",
+  "dirt"
+ ],
+ "overrides": {
+  "Gondola": {
+   "steel": "SmoothPlastic"
+  },
+  "CoolerBank": {
+   "steel": "Metal"
+  },
+  "Booth": {
+   "red": "Fabric"
+  },
+  "Car_": {
+   "blue": "SmoothPlastic",
+   "red": "SmoothPlastic",
+   "cream": "SmoothPlastic",
+   "teal": "SmoothPlastic",
+   "yellow": "SmoothPlastic"
+  },
+  "Static_Walls": {
+   "steel": "CorrodedMetal"
+  },
+  "Static_Floors": {
+   "tile": "SmoothPlastic"
+  },
+  "Static_Pool": {
+   "teal": "Concrete",
+   "cream": "Concrete"
+  }
+ }
+}

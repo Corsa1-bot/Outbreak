@@ -1,0 +1,1675 @@
+{
+ "anchors": [
+  {
+   "name": "ShopTube1",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -1,
+    10.2,
+    16
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#d6efe2",
+    "Range": 16,
+    "Brightness": 0.7,
+    "Zone": 1,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "ShopTube2",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    15,
+    10.2,
+    30
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#d6efe2",
+    "Range": 14,
+    "Brightness": 0.6,
+    "Zone": 1,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "ShopTube3",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -1,
+    10.2,
+    40
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#d6efe2",
+    "Range": 14,
+    "Brightness": 0.5,
+    "Zone": 1,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": true
+   }
+  },
+  {
+   "name": "DrinksFridge",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -12,
+    6,
+    44
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#e4f4ff",
+    "Range": 12,
+    "Brightness": 0.5,
+    "Zone": 1,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "PlayerSpawn",
+   "kind": "spawn",
+   "group": "Spawn",
+   "pos": [
+    0,
+    0,
+    26
+   ],
+   "yaw": 155.8,
+   "size": [
+    6,
+    1,
+    6
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Zone1_Shop",
+   "kind": "zone",
+   "group": "Zones",
+   "pos": [
+    0,
+    7,
+    28
+   ],
+   "yaw": 0,
+   "size": [
+    50,
+    14,
+    40
+   ],
+   "attrs": {
+    "Zone": 1,
+    "Open": true
+   }
+  },
+  {
+   "name": "Window_1_1",
+   "kind": "window",
+   "group": "Windows",
+   "pos": [
+    -16,
+    0,
+    8
+   ],
+   "yaw": 0.0,
+   "size": [
+    6,
+    6,
+    1
+   ],
+   "attrs": {
+    "Zone": 1
+   }
+  },
+  {
+   "name": "Window_1_2",
+   "kind": "window",
+   "group": "Windows",
+   "pos": [
+    16,
+    0,
+    8
+   ],
+   "yaw": 0.0,
+   "size": [
+    6,
+    6,
+    1
+   ],
+   "attrs": {
+    "Zone": 1
+   }
+  },
+  {
+   "name": "Window_1_3",
+   "kind": "window",
+   "group": "Windows",
+   "pos": [
+    25,
+    0,
+    36
+   ],
+   "yaw": 270.0,
+   "size": [
+    6,
+    6,
+    1
+   ],
+   "attrs": {
+    "Zone": 1
+   }
+  },
+  {
+   "name": "Window_1_4",
+   "kind": "window",
+   "group": "Windows",
+   "pos": [
+    -25,
+    0,
+    42
+   ],
+   "yaw": 90.0,
+   "size": [
+    6,
+    6,
+    1
+   ],
+   "attrs": {
+    "Zone": 1
+   }
+  },
+  {
+   "name": "GarageWorkLamp",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -36,
+    12.6,
+    6
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#d6efe2",
+    "Range": 20,
+    "Brightness": 1.0,
+    "Zone": 2,
+    "Power": false,
+    "Shadows": true,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "GarageFill",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -52,
+    12.8,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#d6efe2",
+    "Range": 14,
+    "Brightness": 0.6,
+    "Zone": 2,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": true
+   }
+  },
+  {
+   "name": "DropLight",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -31,
+    5,
+    9
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffcc88",
+    "Range": 10,
+    "Brightness": 0.7,
+    "Zone": 2,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "Zone2_Garage",
+   "kind": "zone",
+   "group": "Zones",
+   "pos": [
+    -43.5,
+    8,
+    9.0
+   ],
+   "yaw": 0,
+   "size": [
+    37,
+    16,
+    42
+   ],
+   "attrs": {
+    "Zone": 2,
+    "Open": false
+   }
+  },
+  {
+   "name": "Door_Garage",
+   "kind": "door",
+   "group": "Buyables",
+   "pos": [
+    -25,
+    0,
+    20
+   ],
+   "yaw": 90.0,
+   "size": [
+    6,
+    9,
+    1
+   ],
+   "attrs": {
+    "Kind": "Door",
+    "Cost": 750,
+    "Label": "OPEN DOOR",
+    "Opens": 2
+   }
+  },
+  {
+   "name": "Shutter_Garage",
+   "kind": "door",
+   "group": "Buyables",
+   "pos": [
+    -36,
+    0,
+    -12
+   ],
+   "yaw": 0.0,
+   "size": [
+    12.4,
+    11.2,
+    1
+   ],
+   "attrs": {
+    "Kind": "Door",
+    "Cost": 1000,
+    "Label": "RAISE SHUTTER",
+    "Opens": 3
+   }
+  },
+  {
+   "name": "Window_2_1",
+   "kind": "window",
+   "group": "Windows",
+   "pos": [
+    -62,
+    0,
+    0
+   ],
+   "yaw": 90.0,
+   "size": [
+    6,
+    6,
+    1
+   ],
+   "attrs": {
+    "Zone": 2
+   }
+  },
+  {
+   "name": "Window_2_2",
+   "kind": "window",
+   "group": "Windows",
+   "pos": [
+    -62,
+    0,
+    20
+   ],
+   "yaw": 90.0,
+   "size": [
+    6,
+    6,
+    1
+   ],
+   "attrs": {
+    "Zone": 2
+   }
+  },
+  {
+   "name": "CanopyLight1",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -5,
+    15,
+    -21
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffad55",
+    "Range": 16,
+    "Brightness": 0.9,
+    "Zone": 3,
+    "Power": false,
+    "Shadows": true,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "CanopyLight2",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    11,
+    15,
+    -21
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffad55",
+    "Range": 16,
+    "Brightness": 0.8,
+    "Zone": 3,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "StreetLight1",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    10,
+    21.5,
+    -51
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffad55",
+    "Range": 16,
+    "Brightness": 0.5,
+    "Zone": 3,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "StreetLight2",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -40,
+    21.5,
+    -51
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffad55",
+    "Range": 14,
+    "Brightness": 0.4,
+    "Zone": 3,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "Zone3_Forecourt",
+   "kind": "zone",
+   "group": "Zones",
+   "pos": [
+    -15,
+    8,
+    -28
+   ],
+   "yaw": 0,
+   "size": [
+    102,
+    16,
+    46
+   ],
+   "attrs": {
+    "Zone": 3,
+    "Open": false
+   }
+  },
+  {
+   "name": "Debris_Forecourt",
+   "kind": "debris",
+   "group": "Buyables",
+   "pos": [
+    0,
+    0,
+    8
+   ],
+   "yaw": 0.0,
+   "size": [
+    6,
+    9,
+    2
+   ],
+   "attrs": {
+    "Kind": "Debris",
+    "Cost": 1000,
+    "Label": "CLEAR DEBRIS",
+    "Opens": 3
+   }
+  },
+  {
+   "name": "BoxSpot",
+   "kind": "box",
+   "group": "Buyables",
+   "pos": [
+    3,
+    0,
+    -21
+   ],
+   "yaw": 270.0,
+   "size": [
+    5,
+    3,
+    2.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "GroundSpawn_3_1",
+   "kind": "zspawn",
+   "group": "Spawns",
+   "pos": [
+    -72,
+    0,
+    -57
+   ],
+   "yaw": 270.0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 3
+   }
+  },
+  {
+   "name": "GroundSpawn_3_2",
+   "kind": "zspawn",
+   "group": "Spawns",
+   "pos": [
+    6,
+    0,
+    -78
+   ],
+   "yaw": 180.0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 3
+   }
+  },
+  {
+   "name": "GroundSpawn_3_3",
+   "kind": "zspawn",
+   "group": "Spawns",
+   "pos": [
+    40,
+    0,
+    -78
+   ],
+   "yaw": 180.0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 3
+   }
+  },
+  {
+   "name": "GroundSpawn_3_4",
+   "kind": "zspawn",
+   "group": "Spawns",
+   "pos": [
+    78,
+    0,
+    -56
+   ],
+   "yaw": 90.0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 3
+   }
+  },
+  {
+   "name": "DinerPendant1",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    55,
+    9.8,
+    -16
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffcc88",
+    "Range": 14,
+    "Brightness": 0.7,
+    "Zone": 4,
+    "Power": true,
+    "Shadows": true,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "DinerPendant2",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    60,
+    9.8,
+    -35
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffcc88",
+    "Range": 14,
+    "Brightness": 0.6,
+    "Zone": 4,
+    "Power": true,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "DinerEmergency",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    74,
+    11,
+    -12
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ff2a20",
+    "Range": 10,
+    "Brightness": 0.6,
+    "Zone": 4,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "NeonOwlSign",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    60,
+    18,
+    -44
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ff4d7d",
+    "Range": 16,
+    "Brightness": 0.8,
+    "Zone": 4,
+    "Power": true,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "Zone4_Diner",
+   "kind": "zone",
+   "group": "Zones",
+   "pos": [
+    60,
+    6.5,
+    -23
+   ],
+   "yaw": 0,
+   "size": [
+    40,
+    13,
+    34
+   ],
+   "attrs": {
+    "Zone": 4,
+    "Open": false
+   }
+  },
+  {
+   "name": "Door_Diner",
+   "kind": "door",
+   "group": "Buyables",
+   "pos": [
+    40,
+    0,
+    -24
+   ],
+   "yaw": 90.0,
+   "size": [
+    6,
+    9,
+    1
+   ],
+   "attrs": {
+    "Kind": "Door",
+    "Cost": 1250,
+    "Label": "OPEN DOOR",
+    "Opens": 4
+   }
+  },
+  {
+   "name": "PowerSwitch",
+   "kind": "power",
+   "group": "Buyables",
+   "pos": [
+    78.8,
+    4.4,
+    -12
+   ],
+   "yaw": 90.0,
+   "size": [
+    1.5,
+    2.5,
+    1
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Window_4_1",
+   "kind": "window",
+   "group": "Windows",
+   "pos": [
+    52,
+    0,
+    -40
+   ],
+   "yaw": 0.0,
+   "size": [
+    6,
+    6,
+    1
+   ],
+   "attrs": {
+    "Zone": 4
+   }
+  },
+  {
+   "name": "Window_4_2",
+   "kind": "window",
+   "group": "Windows",
+   "pos": [
+    68,
+    0,
+    -40
+   ],
+   "yaw": 0.0,
+   "size": [
+    6,
+    6,
+    1
+   ],
+   "attrs": {
+    "Zone": 4
+   }
+  },
+  {
+   "name": "Window_4_3",
+   "kind": "window",
+   "group": "Windows",
+   "pos": [
+    44.5,
+    0,
+    -6
+   ],
+   "yaw": 180.0,
+   "size": [
+    6,
+    6,
+    1
+   ],
+   "attrs": {
+    "Zone": 4
+   }
+  },
+  {
+   "name": "WashStrip1",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    38,
+    10.5,
+    18
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#bfe0ff",
+    "Range": 14,
+    "Brightness": 0.6,
+    "Zone": 5,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "WashStrip2",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    38,
+    10.5,
+    38
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#bfe0ff",
+    "Range": 14,
+    "Brightness": 0.5,
+    "Zone": 5,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": true
+   }
+  },
+  {
+   "name": "WallPack",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    5,
+    12,
+    50
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffad55",
+    "Range": 14,
+    "Brightness": 0.4,
+    "Zone": 5,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "Zone5_CarWash",
+   "kind": "zone",
+   "group": "Zones",
+   "pos": [
+    20,
+    7,
+    40
+   ],
+   "yaw": 0,
+   "size": [
+    90,
+    14,
+    66
+   ],
+   "attrs": {
+    "Zone": 5,
+    "Open": false
+   }
+  },
+  {
+   "name": "Door_CarWash",
+   "kind": "door",
+   "group": "Buyables",
+   "pos": [
+    38,
+    0,
+    6
+   ],
+   "yaw": 0.0,
+   "size": [
+    6,
+    9,
+    1
+   ],
+   "attrs": {
+    "Kind": "Door",
+    "Cost": 1250,
+    "Label": "OPEN DOOR",
+    "Opens": 5
+   }
+  },
+  {
+   "name": "Door_ShopBack",
+   "kind": "door",
+   "group": "Buyables",
+   "pos": [
+    17,
+    0,
+    48
+   ],
+   "yaw": 180.0,
+   "size": [
+    6,
+    9,
+    1
+   ],
+   "attrs": {
+    "Kind": "Door",
+    "Cost": 1250,
+    "Label": "OPEN DOOR",
+    "Opens": 5
+   }
+  },
+  {
+   "name": "GroundSpawn_5_1",
+   "kind": "zspawn",
+   "group": "Spawns",
+   "pos": [
+    -6,
+    0,
+    76
+   ],
+   "yaw": 0.0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 5
+   }
+  },
+  {
+   "name": "GroundSpawn_5_2",
+   "kind": "zspawn",
+   "group": "Spawns",
+   "pos": [
+    24,
+    0,
+    76
+   ],
+   "yaw": 0.0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 5
+   }
+  },
+  {
+   "name": "GroundSpawn_5_3",
+   "kind": "zspawn",
+   "group": "Spawns",
+   "pos": [
+    44,
+    0,
+    66
+   ],
+   "yaw": 0.0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 5
+   }
+  },
+  {
+   "name": "LaundryTube",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    95,
+    9,
+    -28
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#d6efe2",
+    "Range": 14,
+    "Brightness": 0.6,
+    "Zone": 6,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": true
+   }
+  },
+  {
+   "name": "PoolLamp",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    110,
+    6,
+    14
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffcc88",
+    "Range": 16,
+    "Brightness": 0.5,
+    "Zone": 6,
+    "Power": true,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "GalleryLamp",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    124,
+    8.5,
+    -13
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffcc88",
+    "Range": 10,
+    "Brightness": 0.4,
+    "Zone": 6,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "VacancySign",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    150,
+    18,
+    -50
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ff3b4a",
+    "Range": 14,
+    "Brightness": 0.6,
+    "Zone": 6,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "Zone6_Motel",
+   "kind": "zone",
+   "group": "Zones",
+   "pos": [
+    115,
+    10,
+    2
+   ],
+   "yaw": 0,
+   "size": [
+    82,
+    20,
+    90
+   ],
+   "attrs": {
+    "Zone": 6,
+    "Open": false
+   }
+  },
+  {
+   "name": "Door_Motel",
+   "kind": "door",
+   "group": "Buyables",
+   "pos": [
+    80,
+    0,
+    -30
+   ],
+   "yaw": 270.0,
+   "size": [
+    6,
+    9,
+    1
+   ],
+   "attrs": {
+    "Kind": "Door",
+    "Cost": 1500,
+    "Label": "OPEN DOOR",
+    "Opens": 6
+   }
+  },
+  {
+   "name": "PerkSpot",
+   "kind": "perk",
+   "group": "Buyables",
+   "pos": [
+    130,
+    0,
+    -6
+   ],
+   "yaw": 90.0,
+   "size": [
+    3,
+    7,
+    3
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Window_6_1",
+   "kind": "window",
+   "group": "Windows",
+   "pos": [
+    90,
+    0,
+    -40
+   ],
+   "yaw": 0.0,
+   "size": [
+    6,
+    6,
+    1
+   ],
+   "attrs": {
+    "Zone": 6
+   }
+  },
+  {
+   "name": "Window_6_2",
+   "kind": "window",
+   "group": "Windows",
+   "pos": [
+    100,
+    0,
+    -40
+   ],
+   "yaw": 0.0,
+   "size": [
+    6,
+    6,
+    1
+   ],
+   "attrs": {
+    "Zone": 6
+   }
+  },
+  {
+   "name": "GroundSpawn_6_1",
+   "kind": "zspawn",
+   "group": "Spawns",
+   "pos": [
+    76,
+    0,
+    20
+   ],
+   "yaw": 270.0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 6
+   }
+  },
+  {
+   "name": "GroundSpawn_6_2",
+   "kind": "zspawn",
+   "group": "Spawns",
+   "pos": [
+    76,
+    0,
+    38
+   ],
+   "yaw": 270.0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 6
+   }
+  },
+  {
+   "name": "GroundSpawn_6_3",
+   "kind": "zspawn",
+   "group": "Spawns",
+   "pos": [
+    150,
+    0,
+    52
+   ],
+   "yaw": 270.0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 6
+   }
+  },
+  {
+   "name": "ScreenGlow",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    114,
+    22,
+    106
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#aebdcc",
+    "Range": 16,
+    "Brightness": 0.6,
+    "Zone": 7,
+    "Power": true,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "ConcessionLamp",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    70,
+    7,
+    51
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffad55",
+    "Range": 12,
+    "Brightness": 0.5,
+    "Zone": 7,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "Zone7_DriveIn",
+   "kind": "zone",
+   "group": "Zones",
+   "pos": [
+    113,
+    15,
+    85
+   ],
+   "yaw": 0,
+   "size": [
+    106,
+    30,
+    70
+   ],
+   "attrs": {
+    "Zone": 7,
+    "Open": false
+   }
+  },
+  {
+   "name": "Debris_DriveIn",
+   "kind": "debris",
+   "group": "Buyables",
+   "pos": [
+    109,
+    0,
+    46
+   ],
+   "yaw": 180.0,
+   "size": [
+    8,
+    9,
+    2
+   ],
+   "attrs": {
+    "Kind": "Debris",
+    "Cost": 2000,
+    "Label": "CLEAR DEBRIS",
+    "Opens": 7
+   }
+  },
+  {
+   "name": "Debris_DriveInGate",
+   "kind": "debris",
+   "group": "Buyables",
+   "pos": [
+    60,
+    0,
+    58
+   ],
+   "yaw": 270.0,
+   "size": [
+    8,
+    9,
+    2
+   ],
+   "attrs": {
+    "Kind": "Debris",
+    "Cost": 2000,
+    "Label": "CLEAR DEBRIS",
+    "Opens": 7
+   }
+  },
+  {
+   "name": "GroundSpawn_7_1",
+   "kind": "zspawn",
+   "group": "Spawns",
+   "pos": [
+    100,
+    0,
+    126
+   ],
+   "yaw": 0.0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 7
+   }
+  },
+  {
+   "name": "GroundSpawn_7_2",
+   "kind": "zspawn",
+   "group": "Spawns",
+   "pos": [
+    130,
+    0,
+    126
+   ],
+   "yaw": 0.0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 7
+   }
+  },
+  {
+   "name": "GroundSpawn_7_3",
+   "kind": "zspawn",
+   "group": "Spawns",
+   "pos": [
+    52,
+    0,
+    96
+   ],
+   "yaw": 0.0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 7
+   }
+  },
+  {
+   "name": "WallBuy_SMG",
+   "kind": "wallbuy",
+   "group": "Buyables",
+   "pos": [
+    11.0,
+    5,
+    47.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    5,
+    2,
+    0.2
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "WallBuy_Shotgun",
+   "kind": "wallbuy",
+   "group": "Buyables",
+   "pos": [
+    -25.6,
+    5,
+    -3.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    5,
+    2,
+    0.2
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "WallBuy_MG",
+   "kind": "wallbuy",
+   "group": "Buyables",
+   "pos": [
+    40.6,
+    5,
+    -34.0
+   ],
+   "yaw": 270.0,
+   "size": [
+    5,
+    2,
+    0.2
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_RoadW",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    -70,
+    12,
+    -57
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    24,
+    30
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_RoadE",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    82,
+    12,
+    -57
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    24,
+    30
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_Trees",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    6,
+    12,
+    -70
+   ],
+   "yaw": 0,
+   "size": [
+    152,
+    24,
+    1
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_BackW",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    -26,
+    12,
+    58
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    24,
+    22
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_DriveS",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    113,
+    12,
+    120
+   ],
+   "yaw": 0,
+   "size": [
+    110,
+    24,
+    1
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_BackS",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    14,
+    12,
+    70
+   ],
+   "yaw": 0,
+   "size": [
+    90,
+    24,
+    1
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_CourtW",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    84,
+    12,
+    34
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    24,
+    10
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_DriveW",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    61,
+    12,
+    95
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    24,
+    10
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_GarageW",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    -66,
+    12,
+    -12
+   ],
+   "yaw": 0,
+   "size": [
+    8,
+    24,
+    1
+   ],
+   "attrs": {}
+  }
+ ],
+ "spawn": [
+  0,
+  0,
+  26
+ ]
+}

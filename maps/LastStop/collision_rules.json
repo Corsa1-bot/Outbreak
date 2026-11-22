@@ -1,0 +1,24 @@
+{
+ "rules": [
+  [
+   "_Glow_",
+   "none"
+  ],
+  [
+   "^(Poster|CeilGrid|Troffer|Pendant|AisleSign|ConvexMirror|Stain|ScreenGlow|ShopLight|NeonOwl|WinFrame|PoolLadder|Static_Ground_Lines|Static_GarageRibs)",
+   "none"
+  ],
+  [
+   "^(WashArch|Canopy|Lift|Stair|ScreenTower|Static_|FallenGondola)",
+   "precise"
+  ],
+  [
+   "^(Pine|SpeakerPost|Bags|Tires|Drum|Bollard|StreetLight|PowerPole|PricePylon|VacancySign)",
+   "hull"
+  ],
+  [
+   ".",
+   "box"
+  ]
+ ]
+}

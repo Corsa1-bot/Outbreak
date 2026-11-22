@@ -150,8 +150,12 @@ function Rig.weapon(model, arms, hold)
 	-- sight line in grip space, for aiming down sights: the average top of every part named
 	-- RearSight* / FrontSight* (a rear sight can be two posts); falls back to the slide's top edge
 	local origin = grip and grip.WorldCFrame or handle.CFrame
+	-- top of a part along the GUN's up axis (a rotated cylinder's own UpVector can point sideways)
 	local function top(p, along)
-		return origin:PointToObjectSpace(p.Position + p.CFrame.UpVector * p.Size.Y / 2 + p.CFrame.LookVector * along)
+		local up, cf, size = origin.UpVector, p.CFrame, p.Size
+		local half = (math.abs(cf.RightVector:Dot(up)) * size.X + math.abs(cf.UpVector:Dot(up)) * size.Y
+			+ math.abs(cf.LookVector:Dot(up)) * size.Z) / 2
+		return origin:PointToObjectSpace(p.Position + up * half + cf.LookVector * along)
 	end
 	local function average(prefix)
 		local sum, n = Vector3.zero, 0

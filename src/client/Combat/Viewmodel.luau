@@ -31,7 +31,7 @@ local FEEL = {
 	SMG = { sight = 0.45, kick = 0.42, flash = 1.1 },
 	Shotgun = { sight = 0.4, kick = 2.4, flash = 2 },
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5,
-		cues = { { 0.1, "MagOut" }, { 0.52, "MagIn" }, { 0.7, "Belt" }, { 0.88, "Slide" } } },
+		cues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" } }, emptyCues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" }, { 0.82, "Slide" } } },
 }
 -- How each weapon turns in the right fist (grip space). The arms close around a grip raked 15 deg;
 -- the knife sits a little past that axis so the blade leads forward, edge first.
@@ -203,6 +203,18 @@ for _, name in names do
 	gun.feel = FEEL[name] or FEEL.Pistol
 	local l = LEFT[name]
 	gun.left = l and leftHold(gun, l.elbow, l.offset) or nil
+	if gun.left then
+		-- reload targets for the left hand, from its handguard hold (grip space)
+		local grip = gun.model:FindFirstChild("Grip", true)
+		local mark = gun.model:FindFirstChild("LeftGrip", true)
+		local function rel(part, drop)
+			return part and grip.WorldCFrame:PointToObjectSpace(part.Position) - grip.WorldCFrame:PointToObjectSpace(mark.WorldPosition) + drop or Vector3.zero
+		end
+		local magPart = gun.model:FindFirstChild("Mag", true)
+		local bolt = gun.model:FindFirstChild("Bolt", true)
+		gun.toMag = rel(magPart, Vector3.new(0, -0.06, 0))
+		gun.toBolt = rel(bolt, Vector3.new(-0.02, -0.02, 0))
+	end
 	gun.camo = camoParts(gun.model)
 	for _, part in { "Bolt", "Pump" } do
 		if gun[part] then
@@ -418,14 +430,20 @@ end
 
 function Viewmodel.reload(dur, empty)
 	slideLock = false
-	local cues = weapons[current].feel.cues or (empty and Poses.cues.reloadEmpty or Poses.cues.reload)
+	local gun = weapons[current]
+	if gun.left and gun.toMag then
+		local cues = empty and (gun.feel.emptyCues or Poses.cues.reloadLongEmpty) or (gun.feel.cues or Poses.cues.reloadLong)
+		play(Poses.reloadLong, dur, { empty = empty, toMag = gun.toMag, toBolt = gun.toBolt }, nil, cues)
+		return
+	end
+	local cues = gun.feel.cues or (empty and Poses.cues.reloadEmpty or Poses.cues.reload)
 	play(Poses.reload, dur, empty, nil, cues)
 end
 
 function Viewmodel.stopReload()
 	loading.target = 0
-	if action and (action.pose == Poses.reload or action.pose == Poses.shellIn or action.pose == still) then
-		slideLock = action.arg
+	if action and (action.pose == Poses.reload or action.pose == Poses.reloadLong or action.pose == Poses.shellIn or action.pose == still) then
+		slideLock = action.pose == Poses.reload and action.arg or false
 		action = nil
 	end
 end

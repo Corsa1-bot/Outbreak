@@ -8,6 +8,8 @@ Poses.cues = {
 	reload = { { 0.12, "MagOut" }, { 0.68, "MagIn" } },
 	reloadEmpty = { { 0.12, "MagOut" }, { 0.68, "MagIn" }, { 0.86, "Slide" } },
 	pump = { { 0.05, "Pump" }, { 0.4, "Eject" } },
+	reloadLong = { { 0.2, "MagOut" }, { 0.62, "MagIn" } },
+	reloadLongEmpty = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.82, "Slide" } },
 	shellIn = { { 0.62, "ShellIn" } },
 	slash = { { 0.3, "Swing" } },
 }
@@ -52,6 +54,33 @@ function Poses.reload(u, empty)
 		grip *= ID:Lerp(SLAM, window(u, 0.86, 0.88, 0.88, 0.95))
 	end
 	return grip, left, magY, magHidden, locked
+end
+
+-- Long guns (two-handed): the gun cants a little (right side down) so the mag well shows, the left hand
+-- leaves the handguard for the mag, pulls it (it drops), dips out of view, comes back up with a fresh one,
+-- seats it with a slap and returns; empty adds a bolt pull. arg = {empty, toMag, toBolt} (grip space,
+-- from the handguard hold). The mag rides the hand while it's coming back.
+local TILT_LONG = CFrame.new(-0.03, 0.05, 0.05) * CFrame.Angles(rad(10), rad(-6), rad(-20))
+local DIP = Vector3.new(-0.06, -0.55, 0.12)
+function Poses.reloadLong(u, arg)
+	local grip = ID:Lerp(TILT_LONG, window(u, 0, 0.14, 0.86, 0.98))
+	grip *= ID:Lerp(SLAM, window(u, 0.6, 0.63, 0.63, 0.72))
+	local toMag = arg.toMag
+	local atMag = window(u, 0.05, 0.17, 0.66, 0.78)
+	local dip = window(u, 0.22, 0.34, 0.42, 0.58)
+	local pos = toMag * atMag + DIP * dip
+	-- the old mag leaves with the hand's pull, the new one rides the hand up
+	local magY, magHidden = 0, u >= Poses.cues.reloadLong[1][1] and u < 0.42
+	if u >= 0.42 and u < 0.62 then
+		magY = DIP.Y * dip
+	end
+	local locked = false
+	if arg.empty then
+		locked = u < 0.82
+		pos += (arg.toBolt - toMag * atMag) * window(u, 0.7, 0.78, 0.84, 0.92)
+		grip *= ID:Lerp(SLAM, window(u, 0.82, 0.84, 0.84, 0.9))
+	end
+	return grip, CFrame.new(pos), magY, magHidden, locked, 0
 end
 
 -- Knife: anticipation (slow wind-up) -> fast arc through the centre -> follow-through -> recover.

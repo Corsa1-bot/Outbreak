@@ -177,8 +177,8 @@ local function leftHold(gun, elbow, offset, roll)
 	local to = -elbow.Unit
 	local axis = from:Cross(to)
 	local turn = axis.Magnitude > 1e-4 and CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(from:Dot(to), -1, 1))) or ID
-	-- roll the hand around the forearm so the palm cups under the handguard (thumb along the side, not up)
-	turn = CFrame.fromAxisAngle(to, math.rad(roll or 0)) * turn
+	-- roll the hand around the barrel axis so the palm cups under the handguard (thumb along the side, not up)
+	turn = CFrame.fromAxisAngle(Vector3.zAxis, math.rad(roll or 0)) * turn
 	return CFrame.new(target) * turn * CFrame.new(-restHand)
 end
 

@@ -25,7 +25,7 @@ def sub(name):
         c = bpy.data.collections.new(name); MAP.children.link(c); SUB[name] = c
     return SUB[name]
 
-LIB = {}; COUNT = {}; TRIS = [0]; ANCHORS = []; LIGHTS = []
+LIB = {}; COUNT = {}; TRIS = [0]; ANCHORS = []; LIGHTS = []; COLL = []
 WALL_PROPS = ('CoolerBank', 'CigWall', 'Backbar', 'MotelUnit', 'WinFrame', 'DoorSlab', 'Rollup', 'PowerBox', 'Workbench', 'Coffee')
 HANGING = ('Troffer', 'CeilGrid', 'Pendant', 'NeonOwl', 'Canopy', 'Rail', 'Stair', 'WashArch')
 def cull(meshes, name):
@@ -90,6 +90,9 @@ def wall(m, ax, at_, a, b, h, ops=(), out=1, ext=('wall', .5), inn=('wall', .62)
     ops = sorted([(c - w / 2, c + w / 2, oy0, oy1) for c, w, oy0, oy1 in ops])
     def blk(a0, a1, ya, yb):
         if a1 - a0 < .05 or yb - ya < .05: return
+        size = (a1 - a0, yb - ya, t) if ax == 'z' else (t, yb - ya, a1 - a0)       # exact box collider (navmesh-tight)
+        c = ((a0 + a1) / 2, y0 + 0 + (ya + yb) / 2 - y0, at_) if ax == 'z' else (at_, (ya + yb) / 2, (a0 + a1) / 2)
+        COLL.append((c, size))
         for side, (col, v) in ((out, ext), (-out, inn)):
             off = at_ + side * t / 4
             size = (a1 - a0, yb - ya, t / 2) if ax == 'z' else (t / 2, yb - ya, a1 - a0)
@@ -229,6 +232,7 @@ def buildings():
     # ---- Motel: north wing (x 106..140) + east wing (x 140..164): 2 storeys, solid blocks with unit facades
     for (ax, ay, bx_, bz) in ((MOT_N[0], MOT_N[2], MOT_N[1], MOT_N[3]), (MOT_E[0], MOT_E[2], MOT_E[1], MOT_E[3])):
         bx(w, (bx_ - ax, 2 * MO_L, bz - ay), ((ax + bx_) / 2, MO_L, (ay + bz) / 2), 'cream', .6, .03, (14, 3, .08))
+        COLL.append((((ax + bx_) / 2, MO_L, (ay + bz) / 2), (bx_ - ax, 2 * MO_L, bz - ay)))
         for k in range(1, 3): bx(w, (bx_ - ax + .3, .5, bz - ay + .3), ((ax + bx_) / 2, k * MO_L - .25, (ay + bz) / 2), 'teal', .45)
     bx(w, (lx1 - lx0 + .5, MO_L, lz1 - lz0), ((lx0 + lx1) / 2, MO_L * 1.5, (lz0 + lz1) / 2), 'cream', .6, .03, (14, 3, .08))   # upper rooms over the laundromat
     slab(r, 83.5, 165, -41, -15.5, 2 * MO_L, 1.0, 'teal', .35); slab(r, 139.5, 165, -41, 45, 2 * MO_L, 1.0, 'teal', .35)
@@ -459,7 +463,7 @@ def dress():
             place('speaker_post()', x + 6, zc - 4.5, 0, 0, 'DriveIn', 'spk')
     place('concession_hut(1)', 73, 58, 0, 0, 'DriveIn')
     for k in range(10):
-        if k != 5: place('chainlink(10, 7)', 66 + k * 10, DRIVE[3] + 2, 0, 0, 'DriveIn', 'cl10')
+        if k not in (0, 9): place('chainlink(10, 7)', 66 + k * 10, DRIVE[3] + 2, 0, 0, 'DriveIn', 'cl10')   # zombie gaps at both screen ends
     for z in range(55, 120, 10):
         if z not in (55, 95): place('chainlink(10, 7)', 61, z, 90, 0, 'DriveIn', 'cl10')
         place('chainlink(10, 7)', 166, z, 90, 0, 'DriveIn', 'cl10')
@@ -469,7 +473,7 @@ def dress():
     place('debris_pile(2, 9)', 109, 47, 180, 0, 'Buyables', 'debB')
     anchor('Debris_DriveInGate', 'debris', 'Buyables', 60, 0, 58, E_, (8, 9, 2), Kind='Debris', Cost=2000, Label='CLEAR DEBRIS', Opens=7)
     place('debris_pile(3, 9)', 59, 58, 90, 0, 'Buyables', 'debC')
-    for n, (x, z) in enumerate(((100, 126), (130, 126), (52, 96)), 1):
+    for n, (x, z) in enumerate(((68, 124), (158, 124), (52, 96)), 1):
         anchor('GroundSpawn_7_%d' % n, 'zspawn', 'Spawns', x, 0, z, N_, (2, 2, 2), Zone=7)
     # ---- wall guns (Config/WallBuys spots): chalk boards on clear wall faces, facing into the room
     for nm, x, z, yw in (('WallBuy_SMG', 11.0, SHOP[3] - .6, N_), ('WallBuy_Shotgun', GAR[1] - .6, -3.0, W_), ('WallBuy_MG', DIN[0] + .6, -34.0, E_)):
@@ -514,6 +518,8 @@ def shot(name, loc, tgt, lens=24, res=(1600, 900)):
     SC.render.filepath = os.path.join(PREV, name); bpy.ops.render.render(write_still=True)
 
 ground(); buildings(); dress()
+for i, (c, s) in enumerate(COLL):
+    anchor('Wall%03d' % i, 'collider', 'Colliders', c[0], c[1], c[2], 0, [round(v, 3) for v in s])
 for name, m in MBS.items():
     if name.startswith('Glow_'):
         me = F.mesh_from('Static_Glow_' + name[5:], m, F.materials()[name[5:]])

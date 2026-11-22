@@ -209,6 +209,15 @@ function Build.build()
 			prompt(p, { Kind = h.attrs.Kind, Cost = h.attrs.Cost, Label = h.attrs.Label }, 9)
 			p:SetAttribute("Target", h.name)
 			p:SetAttribute("Opens", h.attrs.Opens)
+		elseif h.kind == "collider" then
+			-- exact wall boxes: the wall mesh is visual only (its precise hull let the navmesh leak through corners)
+			local folder = folders.Structure:FindFirstChild("Colliders")
+			if not folder then
+				folder = Instance.new("Folder")
+				folder.Name = "Colliders"
+				folder.Parent = folders.Structure
+			end
+			part(h.name, folder, h.size, CFrame.new(h.pos), { Transparency = 1, CanTouch = false, CastShadow = false })
 		elseif h.kind == "border" then
 			local w = part(h.name, folders.PlayerWalls, h.size, CFrame.new(h.pos), { Transparency = 1, CanQuery = false, CanTouch = false })
 			local modifier = Instance.new("PathfindingModifier")

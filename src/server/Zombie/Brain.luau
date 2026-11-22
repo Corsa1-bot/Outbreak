@@ -40,6 +40,9 @@ local function clearLine(from: Vector3, to: Vector3, ignore: { Instance }): bool
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignore
 	params.RespectCanCollide = true
+	if math.abs(to.Y - from.Y) > 4 then
+		return false -- another floor (motel gallery, stairs): only a path gets there
+	end
 	local side = (to - from) * Vector3.new(1, 0, 1)
 	if side.Magnitude < 0.1 then
 		return true

@@ -52,6 +52,7 @@ local CROUCH = CFrame.new(-0.02, -0.035, 0.02) * CFrame.Angles(0, 0, rad(-3))
 local LEFT_AWAY = CFrame.new(-0.3, -1.6, 0.7)
 local SLIDE_BACK = 0.09
 local BOLT_KICK, BOLT_PULL = 0.05, 0.13
+local FEED_TIME = 0.07 -- belt advances one link per shot
 -- the shotgun tilts its loading port toward you while shells go in
 local LOAD_TILT = CFrame.new(-0.06, 0.06, 0.05) * CFrame.Angles(rad(10), rad(-8), rad(-32))
 local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true }
@@ -218,6 +219,23 @@ for _, name in names do
 		gun.toBolt = rel(bolt, Vector3.new(-0.02, -0.02, 0))
 	end
 	gun.camo = camoParts(gun.model)
+	-- belt-fed: rounds Round<i>Case/Bullet + Link<i>, 1 = box end .. N = feed tray (their joints, rest C0s)
+	if gun.model:FindFirstChild("Round1Case", true) then
+		gun.belt = {}
+		local i = 1
+		while gun.model:FindFirstChild("Round" .. i .. "Case", true) do
+			local links = {}
+			for _, part in { "Round" .. i .. "Case", "Round" .. i .. "Bullet", "Link" .. i } do
+				local p = gun.model:FindFirstChild(part, true)
+				local joint = p and p:FindFirstChildOfClass("Motor6D")
+				if joint then
+					table.insert(links, { part = p, joint = joint, base = joint.C0 })
+				end
+			end
+			gun.belt[i] = links
+			i += 1
+		end
+	end
 	for _, part in { "Bolt", "Pump" } do
 		if gun[part] then
 			gun[part .. "Base"] = gun[part].C0
@@ -407,6 +425,7 @@ function Viewmodel.fire(empty)
 	shotAt = os.clock()
 	slideLock = empty
 	local gun = weapons[current]
+	gun.feedAt = shotAt
 	local recoil = (player:GetAttribute("RecoilMult") or 1) * (1 - 0.45 * Aim.amount()) * gun.feel.kick
 	kickPos:impulse(Vector3.new((math.random() - 0.5) * 0.3, 0.5, 3.2) * recoil)
 	kickRot:impulse(Vector3.new(3.2, (math.random() - 0.5) * 1.4, (math.random() - 0.5) * 2) * recoil)
@@ -578,6 +597,32 @@ local function update(dt)
 		local z = t < 0.06 and BOLT_KICK * (1 - t / 0.06) or 0
 		z = math.max(z, pull < 0.3 and BOLT_PULL * math.sin(math.pi * pull / 0.3) or 0)
 		gun.Bolt.C0 = gun.BoltBase * CFrame.new(0, 0, z)
+	end
+	if gun.belt then
+		-- each shot pulls the belt one link toward the tray, then it snaps back (rounds look alike);
+		-- with fewer rounds left than the belt shows, it shortens from the box end
+		local belt, n = gun.belt, #gun.belt
+		local f = math.clamp((now - (gun.feedAt or -1)) / FEED_TIME, 0, 1)
+		if f < 1 or gun.feeding then
+			gun.feeding = f < 1
+			local e = f * f * (3 - 2 * f)
+			for i, links in belt do
+				for k, l in links do
+					local nextLink = belt[i + 1] and belt[i + 1][k]
+					local goal = nextLink and nextLink.base or l.base * belt[i - 1][k].base:Inverse() * l.base
+					l.joint.C0 = f < 1 and l.base:Lerp(goal, e) or l.base
+				end
+			end
+		end
+		local shown = math.min(player:GetAttribute("Mag") or n, n)
+		if shown ~= gun.beltShown then
+			gun.beltShown = shown
+			for i, links in belt do
+				for _, l in links do
+					l.part.LocalTransparencyModifier = i <= n - shown and 1 or 0
+				end
+			end
+		end
 	end
 	if gun.Pump then
 		gun.Pump.C0 = gun.PumpBase * CFrame.new(0, 0, pumpZ)

@@ -4,6 +4,7 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local Look = require(script.Parent.Look)
 
 local RANGE = 90
 local STEP = 1 / 20
@@ -17,13 +18,13 @@ local function track(inst)
 	local parts = inst:IsA("BasePart") and { inst } or {}
 	for _, d in inst:GetDescendants() do
 		if d:IsA("Light") then
-			table.insert(state.lights, { light = d, base = d.Brightness })
+			table.insert(state.lights, { light = d, base = Look.grade(d) })
 		elseif d:IsA("BasePart") and d.Material == Enum.Material.Neon then
 			table.insert(state.glows, d)
 		end
 	end
 	if inst:IsA("Light") then
-		table.insert(state.lights, { light = inst, base = inst.Brightness })
+		table.insert(state.lights, { light = inst, base = Look.grade(inst) })
 	end
 	for _, p in parts do
 		if p.Material == Enum.Material.Neon then
@@ -32,7 +33,7 @@ local function track(inst)
 	end
 	inst.DescendantAdded:Connect(function(d)
 		if d:IsA("Light") then
-			table.insert(state.lights, { light = d, base = d.Brightness })
+			table.insert(state.lights, { light = d, base = Look.grade(d) })
 		elseif d:IsA("BasePart") and d.Material == Enum.Material.Neon then
 			table.insert(state.glows, d)
 		end

@@ -166,7 +166,7 @@ do
 	end
 end
 
-local function leftHold(gun, elbow, offset)
+local function leftHold(gun, elbow, offset, roll)
 	local mark = gun.model:FindFirstChild("LeftGrip", true)
 	local grip = gun.model:FindFirstChild("Grip", true)
 	if not (mark and grip and restHand) then
@@ -177,6 +177,8 @@ local function leftHold(gun, elbow, offset)
 	local to = -elbow.Unit
 	local axis = from:Cross(to)
 	local turn = axis.Magnitude > 1e-4 and CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(from:Dot(to), -1, 1))) or ID
+	-- roll the hand around the forearm so the palm cups under the handguard (thumb along the side, not up)
+	turn = CFrame.fromAxisAngle(to, math.rad(roll or 0)) * turn
 	return CFrame.new(target) * turn * CFrame.new(-restHand)
 end
 
@@ -202,7 +204,7 @@ for _, name in names do
 	gun.name = name
 	gun.feel = FEEL[name] or FEEL.Pistol
 	local l = LEFT[name]
-	gun.left = l and leftHold(gun, l.elbow, l.offset) or nil
+	gun.left = l and leftHold(gun, l.elbow, l.offset, l.roll) or nil
 	if gun.left then
 		-- reload targets for the left hand, from its handguard hold (grip space)
 		local grip = gun.model:FindFirstChild("Grip", true)
@@ -302,10 +304,11 @@ if RunService:IsStudio() then
 		end
 		local l = gun and LEFT[current]
 		if l then
-			gun.left = leftHold(gun, player:GetAttribute("DevElbow") or l.elbow, player:GetAttribute("DevLeft") or l.offset)
+			gun.left = leftHold(gun, player:GetAttribute("DevElbow") or l.elbow, player:GetAttribute("DevLeft") or l.offset,
+				player:GetAttribute("DevRoll") or l.roll)
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 end

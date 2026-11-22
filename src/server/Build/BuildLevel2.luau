@@ -1,0 +1,271 @@
+-- Edit-time builder (never required at runtime): Workspace.Map.Level1 = Last Stop v2 (Blender kit, maps/LastStop).
+-- Run in Studio (Edit) after the kit is assembled in ServerStorage.LastStopKit (see maps/LastStop/SETUP.md):
+--   require(game.ServerScriptService.Server.Build.BuildLevel2).build()
+-- Makes the same Level1 layout the services read (Structure with zone models + door/debris targets, Windows,
+-- Spawns, Buyables, PlayerWalls, PlayerSpawn, SafeSpawn) from LastStopHooks (anchors.json). The old Level1 is kept
+-- in ServerStorage.Level1_v1 so it can be swapped back.
+local CollectionService = game:GetService("CollectionService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Setup = require(script.Parent.LastStopSetup)
+local Hooks = require(script.Parent.LastStopHooks)
+
+local SILL, TOP = 3, 9
+-- how far out zombies appear for each window (room before walls / fences / other buildings)
+local SPAWN_OUT = { Window_1_3 = 3.2, Window_2_1 = 5, Window_2_2 = 5, Window_4_3 = 5 }
+-- props that ARE the buyable blockers (moved into Structure.<hook name> so Unlocks can clear them)
+local BLOCKER = { "^DoorSlab", "^Debris_", "^Rollup" }
+-- glow pieces that only glow with power (client World/Power: PowerNeon)
+local POWER_NEON = { "^ScreenGlow", "^NeonOwl", "^Pendant", "^Jukebox" }
+local GHOST = { Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }
+
+local function part(name, parent, size, cf, props)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = cf
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	for k, v in props or {} do
+		p[k] = v
+	end
+	p.Parent = parent
+	return p
+end
+
+local function prompt(parent, attrs, distance)
+	local pr = Instance.new("ProximityPrompt")
+	pr.Style = Enum.ProximityPromptStyle.Custom
+	pr.ActionText = attrs.Label
+	pr.HoldDuration = 0
+	pr.MaxActivationDistance = distance or 8
+	pr.RequiresLineOfSight = false
+	pr.KeyboardKeyCode = Enum.KeyCode.E
+	for k, v in attrs do
+		pr:SetAttribute(k, v)
+	end
+	pr.Parent = parent
+	return pr
+end
+
+local function frameOf(h): CFrame
+	return CFrame.new(h.pos) * CFrame.Angles(0, math.rad(h.yaw), 0)
+end
+
+local function matches(name, list)
+	for _, pat in list do
+		if string.match(name, pat) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Boarded window (same contract as v1 BuildLevel): blocker, outside/inside points, 6 planks, repair prompt, 2 spawns.
+local function window(name, cf, zone, windows, spawns, rng)
+	local centre, out = cf.Position, cf.LookVector
+	local right = out:Cross(Vector3.yAxis)
+	local face = CFrame.lookAt(centre, centre + out)
+	local model = Instance.new("Model")
+	model.Name = name
+	model:SetAttribute("Zone", zone)
+	part("Block", model, Vector3.new(6, TOP - SILL, 1), face + Vector3.new(0, (SILL + TOP) / 2, 0), { Transparency = 1, CanQuery = false })
+	part("Outside", model, Vector3.one, CFrame.lookAt(centre + out * 3.5 + Vector3.yAxis * 3, centre + Vector3.yAxis * 3), GHOST)
+	part("Inside", model, Vector3.one, CFrame.lookAt(centre - out * 3.5 + Vector3.yAxis * 3, centre - out * 10 + Vector3.yAxis * 3), GHOST)
+	local planks = Instance.new("Folder")
+	planks.Name = "Planks"
+	planks.Parent = model
+	for i = 1, 6 do
+		local y = SILL + 0.6 + (i - 1) * ((TOP - SILL - 1.2) / 5)
+		local home = face * CFrame.new(0, y, -0.85) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-14, 14)))
+		local p = part("Plank" .. i, planks, Vector3.new(7.6, 0.85, 0.3), home, {
+			Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(96 + rng:NextInteger(-10, 10), 74, 50), CanCollide = false,
+		})
+		p:SetAttribute("Home", home)
+	end
+	local repair = part("Repair", model, Vector3.new(7, 6, 6), CFrame.new(centre - out * 3 + Vector3.yAxis * 3), GHOST)
+	local pr = Instance.new("ProximityPrompt")
+	pr.ActionText = "Repair"
+	pr.ObjectText = "Window"
+	pr.HoldDuration = 0.35
+	pr.MaxActivationDistance = 7
+	pr.RequiresLineOfSight = false
+	pr.Style = Enum.ProximityPromptStyle.Custom
+	pr.Parent = repair
+	local dist = SPAWN_OUT[name] or 9
+	for s = -1, 1, 2 do
+		local pos = centre + out * dist + right * 2.5 * s + Vector3.yAxis * 3
+		local sp = part(name .. "_Spawn" .. (s < 0 and "L" or "R"), spawns, Vector3.one, CFrame.lookAt(pos, centre + Vector3.yAxis * 3), GHOST)
+		sp:SetAttribute("Window", name)
+		sp:SetAttribute("Zone", zone)
+	end
+	model.Parent = windows
+end
+
+-- the placed prop (a Model under the built map) whose pivot sits closest to pos, among names matching list
+local function nearestProp(root, pos, list)
+	local best, bestD = nil, 3
+	for _, m in root:GetDescendants() do
+		if m:IsA("Model") and m.Parent and m.Parent:IsA("Folder") and matches(m.Name, list) then
+			local p = m:GetPivot().Position
+			local d = Vector2.new(p.X - pos.X, p.Z - pos.Z).Magnitude
+			if d < bestD then
+				best, bestD = m, d
+			end
+		end
+	end
+	return best
+end
+
+local Build = {}
+
+function Build.build()
+	local kit = ServerStorage:FindFirstChild("LastStopKit")
+	assert(kit, "ServerStorage.LastStopKit missing: assemble the uploaded kit first (maps/LastStop/SETUP.md)")
+	local map = workspace:FindFirstChild("Map") or Instance.new("Folder")
+	map.Name = "Map"
+	map.Parent = workspace
+	local old = map:FindFirstChild("Level1")
+	if old then
+		local keep = ServerStorage:FindFirstChild("Level1_v1")
+		if old:GetAttribute("Version") == 2 or keep then
+			old:Destroy() -- rebuilding v2 (or v1 already kept)
+		else
+			old.Name = "Level1_v1"
+			old.Parent = ServerStorage
+		end
+	end
+
+	local level = Instance.new("Model")
+	level.Name = "Level1"
+	level:SetAttribute("Version", 2)
+	local folders = {}
+	for _, n in { "Structure", "Windows", "Spawns", "Buyables", "PlayerWalls", "Lights" } do
+		folders[n] = Instance.new("Folder")
+		folders[n].Name = n
+		folders[n].Parent = level
+	end
+
+	-- the Blender build: every mesh is level geometry (bullets + blast checks raycast Structure)
+	local root = Setup.Build(kit, folders.Structure)
+	root.Name = "LastStop"
+	for _, p in root:GetDescendants() do
+		if p:IsA("BasePart") then
+			if p.Material == Enum.Material.Glass then
+				p.Transparency = 0.55
+			end
+			local owner = p:FindFirstAncestorWhichIsA("Model")
+			if owner and owner ~= root and string.find(p.Name, "_Glow_") and matches(owner.Name, POWER_NEON) then
+				CollectionService:AddTag(p, "PowerNeon")
+			end
+		end
+	end
+
+	-- zones first, in order (client Look picks the first box that contains you)
+	table.sort(Hooks, function(a, b)
+		return a.name < b.name
+	end)
+	local zoneCentre = {}
+	for _, h in Hooks do
+		if h.kind == "zone" then
+			zoneCentre[h.attrs.Zone] = h.pos
+			local z = Instance.new("Model")
+			z.Name = h.name
+			part("Bounds", z, h.size, CFrame.new(h.pos), GHOST)
+			z:SetAttribute("Zone", h.attrs.Zone)
+			z:SetAttribute("Open", h.attrs.Zone == 1)
+			z.Parent = folders.Structure
+		end
+	end
+
+	local rng = Random.new(7)
+	local markers = {}
+	for _, h in Hooks do
+		local cf = frameOf(h)
+		if h.kind == "window" then
+			window(h.name, cf, h.attrs.Zone, folders.Windows, folders.Spawns, rng)
+		elseif h.kind == "zspawn" then
+			local sp = part(h.name, folders.Spawns, Vector3.one, cf + Vector3.yAxis * 3, GHOST)
+			sp:SetAttribute("Zone", h.attrs.Zone)
+			sp:SetAttribute("Ground", true)
+		elseif h.kind == "door" or h.kind == "debris" then
+			local target = Instance.new("Model")
+			target.Name = h.name
+			local blocker = nearestProp(root, h.pos, BLOCKER)
+			if blocker then
+				blocker.Parent = target
+			else
+				warn("[BuildLevel2] no blocker prop near " .. h.name)
+			end
+			-- an invisible full-size blocker so nothing walks through gaps in the prop before it is bought
+			part("Seal", target, Vector3.new(h.size.X, 9, 1), cf + Vector3.new(0, 4.5, 0), { Transparency = 1, CanQuery = false })
+			target:SetAttribute("Kind", h.attrs.Kind)
+			target:SetAttribute("Cost", h.attrs.Cost)
+			target.Parent = folders.Structure
+			-- prompt on the side AWAY from the zone it opens (where the buyer stands)
+			local opens = zoneCentre[h.attrs.Opens]
+			local side = (opens and cf.LookVector:Dot(opens - h.pos) > 0) and 2 or -2
+			local p = part("Buy_" .. h.name, folders.Buyables, Vector3.new(2, 2, 2), cf * CFrame.new(0, 4.5, side), GHOST)
+			prompt(p, { Kind = h.attrs.Kind, Cost = h.attrs.Cost, Label = h.attrs.Label }, 9)
+			p:SetAttribute("Target", h.name)
+			p:SetAttribute("Opens", h.attrs.Opens)
+		elseif h.kind == "border" then
+			local w = part(h.name, folders.PlayerWalls, h.size, CFrame.new(h.pos), { Transparency = 1, CanQuery = false, CanTouch = false })
+			local modifier = Instance.new("PathfindingModifier")
+			modifier.PassThrough = true -- zombie paths ignore these (Physics: PlayerWall group)
+			modifier.Parent = w
+		elseif h.kind == "light" then
+			local holder = part(h.name, folders.Lights, Vector3.new(0.4, 0.4, 0.4), CFrame.new(h.pos), GHOST)
+			local l = Instance.new("PointLight")
+			l.Color = Color3.fromHex(h.attrs.Color)
+			l.Range = h.attrs.Range
+			l.Brightness = h.attrs.Brightness
+			l.Shadows = h.attrs.Shadows == true
+			l.Parent = holder
+			if h.attrs.Power then
+				CollectionService:AddTag(l, "PowerLight")
+			end
+			if h.attrs.Flicker then
+				CollectionService:AddTag(holder, "Flicker")
+			end
+			if string.match(h.name, "Emergency") then
+				CollectionService:AddTag(l, "EmergencyLight")
+			end
+			if string.match(h.name, "^ShopTube") or h.name == "LaundryTube" then
+				holder:SetAttribute("Sound", "FluorescentHum")
+				CollectionService:AddTag(holder, "Hum")
+			end
+		else
+			markers[h.name] = { cf = cf, h = h }
+		end
+	end
+
+	-- box / perk shells (enabled later by their systems), power switch, player spawn
+	local box = part("MysteryBox", folders.Buyables, Vector3.new(5, 3, 2.5), markers.BoxSpot.cf + Vector3.new(0, 1.5, 0), GHOST)
+	prompt(box, { Kind = "Box", Cost = 950, Label = "MYSTERY BOX" }).Enabled = false
+	local perk = part("Perk", folders.Buyables, Vector3.new(3, 7, 3), markers.PerkSpot.cf + Vector3.new(0, 3.5, 0), GHOST)
+	prompt(perk, { Kind = "Perk", Cost = 2500, Label = "PERK" }).Enabled = false
+	local power = part("PowerSwitch", folders.Buyables, Vector3.new(1.5, 2.5, 1), markers.PowerSwitch.cf, GHOST)
+	prompt(power, { Kind = "Power", Cost = 0, Label = "TURN ON POWER" }, 7)
+
+	local spawnCf = markers.PlayerSpawn.cf
+	part("PlayerSpawn", level, Vector3.new(4, 1, 4), spawnCf + Vector3.new(0, 3, 0), GHOST)
+	local safe = Instance.new("SpawnLocation")
+	safe.Name = "SafeSpawn"
+	safe.Anchored, safe.CanCollide, safe.CanQuery, safe.CanTouch = true, false, false, false
+	safe.Size = Vector3.new(6, 0.2, 6)
+	safe.CFrame = spawnCf + Vector3.new(0, 0.1, 0)
+	safe.Transparency = 1
+	safe.Neutral = true
+	safe.Duration = 0
+	safe.Parent = level
+	for _, d in safe:GetChildren() do
+		d:Destroy()
+	end
+
+	level.Parent = map
+	workspace:SetAttribute("Power", false)
+	return "Level1 v2: " .. #level:GetDescendants() .. " instances"
+end
+
+return Build

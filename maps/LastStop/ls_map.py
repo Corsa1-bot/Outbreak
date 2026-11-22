@@ -192,7 +192,7 @@ def buildings():
     wall(w, 'x', dx0, dz0, dz1, DI_H, [DOOR(-24)], out=-1, ext=('cream', .62), inn=('cream', .7))
     wall(w, 'z', dz0, dx0 - .5, dx1 + .5, DI_H, [WIN(52), WIN(68)], out=-1, ext=('cream', .62), inn=('cream', .7))
     wall(w, 'x', dx1, dz0, dz1, DI_H, [DOOR(-30)], out=1, ext=('cream', .62), inn=('cream', .7))
-    wall(w, 'z', dz1, dx0 - .5, dx1 + .5, DI_H, [WIN(50), (74, 4.0, 4.0, 8.0)], out=1, ext=('cream', .62), inn=('cream', .7))
+    wall(w, 'z', dz1, dx0 - .5, dx1 + .5, DI_H, [WIN(44.5), (74, 4.0, 4.0, 8.0)], out=1, ext=('cream', .62), inn=('cream', .7))
     wall(w, 'x', 68, -18, dz1, DI_H, [DOOR(-12, 7.5)], out=-1, ext=('wall', .5), inn=('wall', .5))           # storeroom
     wall(w, 'z', -18, 68, dx1, DI_H, [], out=-1, ext=('wall', .5), inn=('wall', .5))
     tiles(fl, dx0 + .5, 68, dz0 + .5, dz1 - .5, 2.0, None, ('rubber', .3))
@@ -269,7 +269,7 @@ def buildings():
     for k in range(4): bx(deck, (5.0, .6, 1.2), (px0 + 3, -(k + 1) * .75 + .1, pz0 + .6 + k * 1.2), 'concrete', .66)   # shallow-end steps
     # ---- drive-in field: three humped car ramps
     ramps = mb('Ramps')
-    for zc in (66, 80, 94):
+    for zc in (62, 80, 98):
         prof = [(zc - 6, -.2), (zc - 2, 1.4), (zc + 1, 1.6), (zc + 4, -.2)]
         g = FP.prism_x([(z, y) for z, y in prof], 72, 156); ramps.add(g, shade('dirt', .48, .2, (8, 4, .08)))
 
@@ -306,8 +306,8 @@ def dress():
             place('ceiling_grid(8, 8, %s, %s)' % (miss, drop), x, z, 0, SH_CEIL, 'ShopCeil', 'ceil%d%d' % (len(miss), len(drop)))
     for (x, z, dead, hang) in ((-17, 16, 0, 0), (-1, 16, 0, 0), (15, 32, 0, 0), (-17, 40, 1, 0), (-1, 40, 0, 1), (15, 16, 0, 0), (-1, 28, 0, 0), (-17, 28, 1, 0)):
         place('troffer(%s, %s)' % (bool(dead), bool(hang)), x, z, 0, SH_CEIL - .02, 'ShopCeil')
-    light('L_Shop1', -1, 10.2, 16, 'tube', 16, .7, 1); light('L_Shop2', 15, 10.2, 30, 'tube', 14, .6, 1)
-    light('L_Shop3', -1, 10.2, 40, 'tube', 14, .5, 1, flicker=True); light('L_Shop4', -12, 6, 44, 'cooler', 12, .5, 1)
+    light('ShopTube1', -1, 10.2, 16, 'tube', 16, .7, 1); light('ShopTube2', 15, 10.2, 30, 'tube', 14, .6, 1)
+    light('ShopTube3', -1, 10.2, 40, 'tube', 14, .5, 1, flicker=True); light('DrinksFridge', -12, 6, 44, 'cooler', 12, .5, 1)
     # Z1 hooks
     anchor('PlayerSpawn', 'spawn', 'Spawn', 0, 0, 26, yaw_of(-.45, 1), (6, 1, 6))
     anchor('Zone1_Shop', 'zone', 'Zones', 0, 7, 28, 0, (50, 14, 40), Zone=1, Open=True)
@@ -323,16 +323,16 @@ def dress():
     for k, x in enumerate((-56, -47)): place('tool_chest(%d)' % (k + 1), x, gz1 - 1.6, S_ + 180, 0, 'Garage')
     place('tire_stack(4, 3)', -29, 27, 0, 0, 'Garage'); place('tire_stack(3, 5)', -31.6, 27.5, 0, 0, 'Garage')
     place('compressor()', -28.5, -6, 90, 0, 'Garage')
-    place('gondola(2, 5.2, False, 9, False, .55)', -32, gz1 - .6, 0, 0, 'Garage', 'gondG')
+    place('gondola(2, 5.2, False, 9, False, .55)', -40, gz1 - .6, 0, 0, 'Garage', 'gondG')
     for k in range(int((gx1 - gx0) / 1.5)):          # corrugated cladding ribs on the inside faces (N + S)
         for zz, sd in ((gz0 + .55, 1), (gz1 - .55, -1)):
             x = gx0 + .8 + k * 1.5
             if zz < 0 and any(abs(x - c) < 6.5 for c in (-52, -36)): continue
             qd(mb('GarageRibs'), .18, GA_H - 1.4, 'z', zz + sd * .01, x, (GA_H + 1.0) / 2, 'steel', .28, flip=sd > 0)
     place('oil_drum("blue", 1)', -59.5, 26.5, 0, 0, 'Garage'); place('oil_drum("red", 2)', -59.5, 23.8, 0, 0, 'Garage')
-    for x, z, key in ((-36, 6, 'tube'), (-52, 8, 'tube'), (-44, 22, 'amber')): place('shop_light(8, "%s")' % key, x, z, 90, GA_H, 'Garage', 'slt_' + key)
-    light('L_Garage1', -36, 12.6, 6, 'tube', 20, 1.0, 2, shadows=True); light('L_Garage2', -52, 12.8, 8, 'tube', 14, .6, 2, flicker=True)
-    light('L_GarageLamp', -31, 5, 9, 'amber', 10, .7, 2)
+    for x, z, key in ((-36, 6, 'tube'), (-52, 8, 'tube'), (-44, 22, 'amber')): place('shop_light(8, "%s")' % key, x, z, 90, GA_H - .2, 'Garage', 'slt_' + key)
+    light('GarageWorkLamp', -36, 12.6, 6, 'tube', 20, 1.0, 2, shadows=True); light('GarageFill', -52, 12.8, 8, 'tube', 14, .6, 2, flicker=True)
+    light('DropLight', -31, 5, 9, 'amber', 10, .7, 2)
     anchor('Zone2_Garage', 'zone', 'Zones', (gx0 + gx1) / 2, 8, (gz0 + gz1) / 2, 0, (gx1 - gx0, 16, gz1 - gz0), Zone=2, Open=False)
     anchor('Door_Garage', 'door', 'Buyables', x0, 0, 20, W_, (6, 9, 1), Kind='Door', Cost=750, Label='OPEN DOOR', Opens=2)
     place('door_slab(6, 9, "metal")', x0, 20, W_, 0, 'Buyables', 'doorM')
@@ -344,12 +344,11 @@ def dress():
     # ---- Z3 Forecourt: canopy, 4 islands x 2 dispensers, pylon, street lights, wrecks
     place('canopy(42, 26, 16, ((-10, -5), (10, -5), (-10, 5), (10, 5)))', 3, -21, 0, 0, 'Forecourt', 'canopy')
     for (ix, iz) in ((-7, -26), (13, -26), (-7, -16), (13, -16)):
-        place('pump_island(16, 1)', ix, iz, 0, 0, 'Forecourt', 'island')
-        for dx_ in (-4.5, 4.5): place('dispenser(1)', ix + dx_, iz, 0, .5, 'Forecourt', 'disp')
+        place('pump_island_full(16, 1)', ix, iz, 0, 0, 'Forecourt', 'pumps')
     place('price_pylon()', -22, -42, 20, 0, 'Forecourt')
     for x in (-40, 10, 60, 110, 150): place('street_light(6)', x, -44.5, S_ + 180 if False else 180, 0, 'Street', 'slight')
-    place('semi_wreck(2)', -66, -58, 70, 0, 'Street'); place('car("sedan","blue",11,1)', -46, -60, 75, 0, 'Street', 'carA')
-    place('car("wagon","cream",12,1)', 76, -55, -100, 0, 'Street', 'carB'); place('jersey_barrier(10)', 82, -50, 90, 0, 'Street')
+    place('semi_wreck(2)', -66, -58, 70, 0, 'Street'); place('car("sedan","blue",11,1)', -40, -63, 75, 0, 'Street', 'carA')
+    place('car("wagon","cream",12,1)', 68, -58, -100, 0, 'Street', 'carB'); place('jersey_barrier(10)', 82, -50, 90, 0, 'Street')
     place('jersey_barrier(10)', 82, -61, 95, 0, 'Street'); place('car("pickup","red",13,2)', -12, -60, 98, 0, 'Street', 'carC')
     place('car("sedan","teal",14,1)', 26, -36, -20, 0, 'Forecourt', 'carD')
     place('trash_bags(1, 4)', -26, 4, 0, 0, 'Forecourt', 'bags')
@@ -357,9 +356,9 @@ def dress():
         for zz in (-74, -84, -92):
             if rng.random() < .8: place('pine(%d, %d)' % (k % 4, 22 + (k * 7 + int(zz)) % 9), x + rng.uniform(-4, 4), zz + rng.uniform(-3, 3), rng.uniform(0, 360), 0, 'Trees', 'pine%d' % (k % 4))
     for x in (-50, 30, 105, 160): place('power_pole(1)', x, -70, 0, 0, 'Street', 'pole')
-    light('L_Canopy1', -5, 15, -21, 'sodium', 16, .9, 3, shadows=True); light('L_Canopy2', 11, 15, -21, 'sodium', 16, .8, 3)
-    light('L_Street1', 10, 21.5, -51, 'sodium', 16, .5, 3); light('L_Street2', -40, 21.5, -51, 'sodium', 14, .4, 3)
-    anchor('Zone3_Forecourt', 'zone', 'Zones', 4, 8, -26, 0, (150, 16, 50), Zone=3, Open=False)
+    light('CanopyLight1', -5, 15, -21, 'sodium', 16, .9, 3, shadows=True); light('CanopyLight2', 11, 15, -21, 'sodium', 16, .8, 3)
+    light('StreetLight1', 10, 21.5, -51, 'sodium', 16, .5, 3); light('StreetLight2', -40, 21.5, -51, 'sodium', 14, .4, 3)
+    anchor('Zone3_Forecourt', 'zone', 'Zones', -15, 8, -28, 0, (102, 16, 46), Zone=3, Open=False)
     anchor('Debris_Forecourt', 'debris', 'Buyables', 0, 0, z0, N_, (6, 9, 2), Kind='Debris', Cost=1000, Label='CLEAR DEBRIS', Opens=3)
     place('debris_pile(1, 7)', 0, z0 - 1.6, 0, 0, 'Buyables', 'debA')
     anchor('BoxSpot', 'box', 'Buyables', 3, 0, -21, E_, (5, 3, 2.5))
@@ -368,7 +367,7 @@ def dress():
     # ---- Z4 Diner
     dx0, dx1, dz0, dz1 = DIN
     place('diner_counter(20, 3)', 55, -16, 180, 0, 'Diner')
-    place('backbar(20, 4)', 54, dz1 - .5, 0, 0, 'Diner')
+    place('backbar(14, 4)', 57.5, dz1 - .5, 0, 0, 'Diner')
     for x in (46, 60, 75): place('booth(1)', x, -35.5, 0, 0, 'Diner', 'booth')
     place('jukebox()', dx1 - 1.5, -21, W_, 0, 'Diner')
     for x in (47, 55, 63): place('pendant()', x, -16, 0, DI_H - .1, 'Diner', 'pend')
@@ -377,13 +376,13 @@ def dress():
     place('power_box()', dx1 - .5, -12, W_, 0, 'Diner')
     for k in range(3): place('tire_stack(1, %d)' % (k + 9), 72 + k * 2.6, -8.5, 0, 0, 'Diner', 'tire1') if False else None
     place('oil_drum("teal", 3)', 77, -16, 0, 0, 'Diner'); place('fold_table(6)', 72, -8.2, 0, 0, 'Diner')
-    light('L_Diner1', 55, 9.8, -16, 'amber', 14, .7, 4, power=True, shadows=True); light('L_Diner2', 60, 9.8, -35, 'amber', 14, .6, 4, power=True)
-    light('L_DinerEmerg', 74, 11, -12, 'emerg', 10, .6, 4); light('L_Owl', 60, 18, -44, 'neon', 16, .8, 4, power=True)
+    light('DinerPendant1', 55, 9.8, -16, 'amber', 14, .7, 4, power=True, shadows=True); light('DinerPendant2', 60, 9.8, -35, 'amber', 14, .6, 4, power=True)
+    light('DinerEmergency', 74, 11, -12, 'emerg', 10, .6, 4); light('NeonOwlSign', 60, 18, -44, 'neon', 16, .8, 4, power=True)
     anchor('Zone4_Diner', 'zone', 'Zones', 60, 6.5, -23, 0, (40, 13, 34), Zone=4, Open=False)
     anchor('Door_Diner', 'door', 'Buyables', dx0, 0, -24, W_, (6, 9, 1), Kind='Door', Cost=1250, Label='OPEN DOOR', Opens=4)
     place('door_slab(6, 9, "metal")', dx0, -24, W_, 0, 'Buyables', 'doorM')
     anchor('PowerSwitch', 'power', 'Buyables', dx1 - 1.2, 4.4, -12, W_, (1.5, 2.5, 1))
-    for n, (x, z, out) in enumerate(((52, dz0, N_), (68, dz0, N_), (50, dz1, S_)), 1):
+    for n, (x, z, out) in enumerate(((52, dz0, N_), (68, dz0, N_), (44.5, dz1, S_)), 1):
         anchor('Window_4_%d' % n, 'window', 'Windows', x, 0, z, out, (6, 6, 1), Zone=4)
         place('window_frame(6, 6, "diner")', x, z, out, 0, 'Frames', 'wfdin')
     # ---- Z5 Car wash + alley + back lot
@@ -397,15 +396,14 @@ def dress():
     for k in range(9):
         if k in (2, 5): continue                    # zombie gaps (player-only border below)
         place('chainlink(10, 7)', -21 + k * 10, 70, 0, 0, 'BackLot', 'cl10')
-    place('chainlink(6, 7)', 63, 70, 0, 0, 'BackLot', 'cl6')
-    for x in (50, 56): place('chainlink(6, 7)', x, 50, 0, 0, 'BackLot', 'cl6')                     # back lot / service lane
+    place('chainlink(14, 7)', 53.2, 50, 0, 0, 'BackLot', 'cl14')                     # back lot / service lane
     for k in range(4): place('chainlink(10, 7)', 50 + k * 10, -3, 0, 0, 'Lane', 'cl10')            # forecourt / service lane
     for z in (53, 63): place('chainlink(10, 7)', -26, z, 90, 0, 'BackLot', 'cl10')
     place('dumpster("teal")', -10, 64, 180, 0, 'BackLot'); place('dumpster("blue")', 4, 64.5, 175, 0, 'BackLot')
     place('trash_bags(2, 5)', 12, 63, 0, 0, 'BackLot'); place('trash_bags(3, 3)', -18, 54, 0, 0, 'BackLot')
     place('car("sedan","red",16,2)', 30, 60, 80, 0, 'BackLot', 'carF')
-    light('L_Wash1', 38, 10.5, 18, 'wash', 14, .6, 5); light('L_Wash2', 38, 10.5, 38, 'wash', 14, .5, 5, flicker=True)
-    light('L_BackLot', 5, 12, 50, 'sodium', 14, .4, 5)
+    light('WashStrip1', 38, 10.5, 18, 'wash', 14, .6, 5); light('WashStrip2', 38, 10.5, 38, 'wash', 14, .5, 5, flicker=True)
+    light('WallPack', 5, 12, 50, 'sodium', 14, .4, 5)
     anchor('Zone5_CarWash', 'zone', 'Zones', 20, 7, 40, 0, (90, 14, 66), Zone=5, Open=False)
     anchor('Door_CarWash', 'door', 'Buyables', 38, 0, wz0, N_, (6, 9, 1), Kind='Door', Cost=1250, Label='OPEN DOOR', Opens=5)
     place('door_slab(6, 9, "metal")', 38, wz0, 0, 0, 'Buyables', 'doorM')
@@ -417,17 +415,17 @@ def dress():
     lx0, lx1, lz0, lz1 = LAUN
     for k in range(4): place('washer(%d)' % (k % 2), 86.5 + k * 2.6, lz0 + 2, 0, 0, 'Laundry', 'washer%d' % (k % 2))
     for k in range(3): place('dryer_stack(1)', 104.5, -36 + k * 2.8, W_, 0, 'Laundry', 'dryer')
-    place('fold_table(8)', 95, -26, 90, 0, 'Laundry'); place('laundry_cart()', 99, -20, 20, 0, 'Laundry')
+    place('fold_table(8)', 100.5, -24, 90, 0, 'Laundry'); place('laundry_cart()', 92, -21, 20, 0, 'Laundry')
     place('change_machine()', lx0 + 1, -20, E_, 0, 'Laundry')
     for k in range(4): place('washer(%d)' % (k % 2), 90 + k * 2.6, -30.5, 180, 0, 'Laundry', 'washer%d' % (k % 2))
     for k, x in enumerate((112, 124)):
-        for lvl in (0, 1): place('motel_unit(%d, %s, %d)' % (lvl, k == 1 and lvl == 0, k + lvl * 3), x, MOT_N[3], 180 + 180, lvl * MO_L, 'Motel', 'mu%d%d' % (k, lvl))
+        for lvl in (0, 1): place('motel_unit(%d, %s, %d)' % (lvl, k == 1 and lvl == 0, k + lvl * 3), x, MOT_N[3], S_, lvl * MO_L, 'Motel', 'mu%d%d' % (k, lvl))
     for k, z in enumerate((-4, 8, 20, 32)):
         for lvl in (0, 1): place('motel_unit(%d, %s, %d)' % (lvl, False, k + 5 + lvl), MOT_E[0], z, W_ + 180 + 180, lvl * MO_L, 'Motel', 'me%d%d' % (k % 2, lvl))
-    for lvl in (0, 1): place('motel_unit(%d, False, 9)' % lvl, 96, lz1, 0, MO_L if lvl else -100, 'Motel', 'ml%d' % lvl) if lvl else None
+    for lvl in (0, 1): place('motel_unit(%d, False, 9)' % lvl, 96, lz1, 180, MO_L if lvl else -100, 'Motel', 'ml%d' % lvl) if lvl else None
     place('ice_vend_alcove()', 134.5, MOT_N[3] + 1.5, 180, 0, 'Motel')
-    for x in range(90, 140, 12): place('gallery_rail(12)', x, -11.1, 0, MO_L, 'Motel', 'rail')
-    for z in range(-10, 44, 12): place('gallery_rail(12)', 134.9, z + 6, 90, MO_L, 'Motel', 'rail')
+    for x in range(90, 140, 12): place('gallery_rail(11.8)', x, -11.1, 0, MO_L, 'Motel', 'rail')
+    for z in range(-10, 44, 12): place('gallery_rail(11.8)', 134.9, z + 6, 90, MO_L, 'Motel', 'rail')
     place('stair(10, 4.5)', 88.5, 4.5, 0, 0, 'Motel', 'stairA')
     place('stair(10, 4.5)', 131.5, 44.5, 0, 0, 'Motel', 'stairB')
     place('pool_ladder()', POOL[1] - 4, POOL[3] + .4, 180, .1, 'Pool'); place('diving_board()', 110, POOL[3] + 3.5, 0, .1, 'Pool')
@@ -436,8 +434,8 @@ def dress():
     place('vacancy_sign()', 150, -50, 0, 0, 'Motel')
     for k in range(6): place('chainlink(10, 6)', 89 + k * 10, 46, 0, 0, 'Courtyard', 'cl10b') if k != 2 else None
     for z in (-6, 4, 14, 24, 41): place('chainlink(10, 6)', 84, z, 90, 0, 'Courtyard', 'cl10b')   # gap at z 34: zombies
-    light('L_Laundry', 95, 9, -28, 'tube', 14, .6, 6, flicker=True); light('L_Pool', 110, 6, 14, 'amber', 16, .5, 6, power=True)
-    light('L_Gallery', 124, 8.5, -13, 'amber', 10, .4, 6); light('L_Vacancy', 150, 18, -50, 'vacancy', 14, .6, 6)
+    light('LaundryTube', 95, 9, -28, 'tube', 14, .6, 6, flicker=True); light('PoolLamp', 110, 6, 14, 'amber', 16, .5, 6, power=True)
+    light('GalleryLamp', 124, 8.5, -13, 'amber', 10, .4, 6); light('VacancySign', 150, 18, -50, 'vacancy', 14, .6, 6)
     anchor('Zone6_Motel', 'zone', 'Zones', 115, 10, 2, 0, (82, 20, 90), Zone=6, Open=False)
     anchor('Door_Motel', 'door', 'Buyables', DIN[1], 0, -30, E_, (6, 9, 1), Kind='Door', Cost=1500, Label='OPEN DOOR', Opens=6)
     place('door_slab(6, 9, "metal")', DIN[1], -30, E_, 0, 'Buyables', 'doorM')
@@ -449,21 +447,21 @@ def dress():
         anchor('GroundSpawn_6_%d' % n, 'zspawn', 'Spawns', x, 0, z, E_, (2, 2, 2), Zone=6)
     # ---- Z7 Drive-in
     place('screen_tower(64, 30)', 114, DRIVE[3] - 4, 0, 0, 'DriveIn')
-    place('screen_glow(64, 30)', 114, DRIVE[3] - 4, 0, 0, 'PowerGlow')
+    place('screen_glow(64, 30)', 114, DRIVE[3] - 4, 0, 9.0, 'PowerGlow')
     cols = ['blue', 'cream', 'red', 'teal', 'yellow']
-    for j, zc in enumerate((66, 80, 94)):
+    for j, zc in enumerate((62, 80, 98)):
         for i, x in enumerate(range(78, 156, 12)):
             if (i + j) % 3 == 2: place('speaker_post()', x + 6, zc - 4.5, 0, 0, 'DriveIn', 'spk'); continue
             kind = ['sedan', 'wagon', 'pickup'][(i * 2 + j) % 3]; col = cols[(i + 2 * j) % 5]
             place('car("%s","%s",%d,%d,1)' % (kind, col, i + j * 7, 1 + (i + j) % 2), x, zc - 1 + rng.uniform(-.5, .5), 180 + rng.uniform(-8, 8), 1.2, 'DriveIn', 'dc_%s_%s_%d' % (kind, col, (i + j) % 2))
             place('speaker_post()', x + 6, zc - 4.5, 0, 0, 'DriveIn', 'spk')
-    place('concession_hut(1)', 70, 58, 0, 0, 'DriveIn')
+    place('concession_hut(1)', 73, 58, 0, 0, 'DriveIn')
     for k in range(10):
         if k != 5: place('chainlink(10, 7)', 66 + k * 10, DRIVE[3] + 2, 0, 0, 'DriveIn', 'cl10')
     for z in range(55, 120, 10):
         if z not in (55, 95): place('chainlink(10, 7)', 61, z, 90, 0, 'DriveIn', 'cl10')
         place('chainlink(10, 7)', 166, z, 90, 0, 'DriveIn', 'cl10')
-    light('L_Screen', 114, 22, DRIVE[3] - 12, 'screen', 16, .6, 7, power=True); light('L_Concession', 70, 7, 51, 'sodium', 12, .5, 7)
+    light('ScreenGlow', 114, 22, DRIVE[3] - 12, 'screen', 16, .6, 7, power=True); light('ConcessionLamp', 70, 7, 51, 'sodium', 12, .5, 7)
     anchor('Zone7_DriveIn', 'zone', 'Zones', 113, 15, 85, 0, (106, 30, 70), Zone=7, Open=False)
     anchor('Debris_DriveIn', 'debris', 'Buyables', 109, 0, 46, S_, (8, 9, 2), Kind='Debris', Cost=2000, Label='CLEAR DEBRIS', Opens=7)
     place('debris_pile(2, 9)', 109, 47, 180, 0, 'Buyables', 'debB')

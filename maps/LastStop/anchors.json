@@ -1,7 +1,7 @@
 {
  "anchors": [
   {
-   "name": "L_Shop1",
+   "name": "ShopTube1",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -26,7 +26,7 @@
    }
   },
   {
-   "name": "L_Shop2",
+   "name": "ShopTube2",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -51,7 +51,7 @@
    }
   },
   {
-   "name": "L_Shop3",
+   "name": "ShopTube3",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -76,7 +76,7 @@
    }
   },
   {
-   "name": "L_Shop4",
+   "name": "DrinksFridge",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -214,7 +214,7 @@
    }
   },
   {
-   "name": "L_Garage1",
+   "name": "GarageWorkLamp",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -239,7 +239,7 @@
    }
   },
   {
-   "name": "L_Garage2",
+   "name": "GarageFill",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -264,7 +264,7 @@
    }
   },
   {
-   "name": "L_GarageLamp",
+   "name": "DropLight",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -391,7 +391,7 @@
    }
   },
   {
-   "name": "L_Canopy1",
+   "name": "CanopyLight1",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -416,7 +416,7 @@
    }
   },
   {
-   "name": "L_Canopy2",
+   "name": "CanopyLight2",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -441,7 +441,7 @@
    }
   },
   {
-   "name": "L_Street1",
+   "name": "StreetLight1",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -466,7 +466,7 @@
    }
   },
   {
-   "name": "L_Street2",
+   "name": "StreetLight2",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -495,15 +495,15 @@
    "kind": "zone",
    "group": "Zones",
    "pos": [
-    4,
+    -15,
     8,
-    -26
+    -28
    ],
    "yaw": 0,
    "size": [
-    150,
+    102,
     16,
-    50
+    46
    ],
    "attrs": {
     "Zone": 3,
@@ -626,7 +626,7 @@
    }
   },
   {
-   "name": "L_Diner1",
+   "name": "DinerPendant1",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -651,7 +651,7 @@
    }
   },
   {
-   "name": "L_Diner2",
+   "name": "DinerPendant2",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -676,7 +676,7 @@
    }
   },
   {
-   "name": "L_DinerEmerg",
+   "name": "DinerEmergency",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -701,7 +701,7 @@
    }
   },
   {
-   "name": "L_Owl",
+   "name": "NeonOwlSign",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -827,7 +827,7 @@
    "kind": "window",
    "group": "Windows",
    "pos": [
-    50,
+    44.5,
     0,
     -6
    ],
@@ -842,7 +842,7 @@
    }
   },
   {
-   "name": "L_Wash1",
+   "name": "WashStrip1",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -867,7 +867,7 @@
    }
   },
   {
-   "name": "L_Wash2",
+   "name": "WashStrip2",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -892,7 +892,7 @@
    }
   },
   {
-   "name": "L_BackLot",
+   "name": "WallPack",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1038,7 +1038,7 @@
    }
   },
   {
-   "name": "L_Laundry",
+   "name": "LaundryTube",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1063,7 +1063,7 @@
    }
   },
   {
-   "name": "L_Pool",
+   "name": "PoolLamp",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1088,7 +1088,7 @@
    }
   },
   {
-   "name": "L_Gallery",
+   "name": "GalleryLamp",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1113,7 +1113,7 @@
    }
   },
   {
-   "name": "L_Vacancy",
+   "name": "VacancySign",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1292,7 +1292,7 @@
    }
   },
   {
-   "name": "L_Screen",
+   "name": "ScreenGlow",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1307,7 +1307,7 @@
     1
    ],
    "attrs": {
-    "Color": "#dfe6ee",
+    "Color": "#aebdcc",
     "Range": 16,
     "Brightness": 0.6,
     "Zone": 7,
@@ -1317,7 +1317,7 @@
    }
   },
   {
-   "name": "L_Concession",
+   "name": "ConcessionLamp",
    "kind": "light",
    "group": "Lights",
    "pos": [

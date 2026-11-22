@@ -24,6 +24,7 @@ def wheel_sub(r=1.25, w=.8, tread=True, rim_col='steel', flat=0.0, n=10):
         if flat:
             for v in bm.verts:
                 if v.co.y < -(r - flat): v.co.y = -(r - flat)
+            bmesh.ops.dissolve_degenerate(bm, dist=1e-4, edges=list(bm.edges))
         out.add(bm, sh, sm)
     return out
 
@@ -202,7 +203,7 @@ def _wire(a_, b_, r=.03):
 def chainlink(L=10.0, H=7.0):
     """chain-link panel: posts with caps, top + bottom rails, diamond mesh (+-45 deg wires every 1.3, clipped to the
     panel, cap-less so the mesh stays cheap)."""
-    P = Prop('Chainlink%d' % int(L))
+    P = Prop('Chainlink%d' % int(L)); L = L - .5          # posts inset so neighbouring panels never share a post
     for x in (-L / 2, L / 2):
         P.add(at(cyl(.15, H + .5, 6), (x, -.5, 0)), S('steel', base=.6, up=.1, jit=0), True)
         P.add(at(cyl(.2, .2, 6), (x, H, 0)), S('steel', base=.55, up=.1, jit=0))
@@ -221,7 +222,7 @@ def chainlink(L=10.0, H=7.0):
 def screen_glow(W=64.0, H=30.0):
     """the projected picture (shown only after power, PowerNeon): a glow panel with a dark film frame over it (letterbox
     bars, a jagged night horizon + a lone road sign silhouette) so it reads as a movie still, not a white slab."""
-    P = Prop('ScreenGlow'); y0 = 8.0; rng = random.Random(11)
+    P = Prop('ScreenGlow'); y0 = -1.0; rng = random.Random(11)
     g = box((W - 2, H - 2, .1), 0); at(g, (0, y0 + H / 2, -.33)); P.gadd(g, 'screen')
     z = -.4
     for sy in (-1, 1): P.add(at(box((W - 2, 3.2, .05), 0), (0, y0 + H / 2 + sy * (H / 2 - 2.6), z)), S('rubber', base=.15, up=0, jit=0))
@@ -238,4 +239,27 @@ def screen_glow(W=64.0, H=30.0):
         P.add(bm, S('rubber', base=.2, up=0, jit=0))
     P.add(at(box((.4, 8, .05), 0), (12, y0 + 10, z - .01)), S('rubber', base=.12, up=0, jit=0))
     P.add(at(box((4.0, 2.4, .05), 0), (12, y0 + 14.5, z - .01)), S('rubber', base=.12, up=0, jit=0))
+    return P
+
+def _merge(P, Q, off=(0, 0, 0)):
+    """merge prop Q (solid + glows) into P, translated by off"""
+    mb = Q.solid
+    for i, v in enumerate(mb.V): mb.V[i] = (v[0] + off[0], v[1] + off[1], v[2] + off[2])
+    P.solid.merge(mb)
+    for k, g in Q.glow.items():
+        for i, v in enumerate(g.V): g.V[i] = (v[0] + off[0], v[1] + off[1], v[2] + off[2])
+        if k in P.glow: P.glow[k].merge(g)
+        else: P.glow[k] = g
+
+def pump_island_full(L=16.0, seed=1):
+    """one pump island with its two dispensers (one prop, so they never count as clipping each other)"""
+    P = Prop('PumpStation_s%d' % seed)
+    _merge(P, pump_island(L, seed))
+    for dx in (-4.5, 4.5): _merge(P, dispenser(seed), (dx, .5, 0))
+    return P
+
+def power_box():
+    """POWER switch: grey panel on a floor-standing conduit + strut, conduits up to the ceiling, big red throw lever."""
+    P = _P2.power_box()
+    T(P, [V(-.9, 0, -.25), V(-.9, 3.0, -.25)], .12, 'steel', 6); T(P, [V(.9, 0, -.25), V(.9, 3.0, -.25)], .12, 'steel', 6)
     return P

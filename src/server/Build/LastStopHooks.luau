@@ -176,4 +176,5 @@ return {
 	{ name = "Wall092", kind = "collider", pos = Vector3.new(82.0, 4.5, -26.5), yaw = 0, size = Vector3.new(3.0, 9.0, 1.0), attrs = {  } },
 	{ name = "Wall093", kind = "collider", pos = Vector3.new(123.0, 10.0, -28.0), yaw = 0, size = Vector3.new(34, 20.0, 24), attrs = {  } },
 	{ name = "Wall094", kind = "collider", pos = Vector3.new(152.0, 10.0, 2.0), yaw = 0, size = Vector3.new(24, 20.0, 84), attrs = {  } },
+	{ name = "Wall095", kind = "collider", pos = Vector3.new(88.5, 9.75, -10.5), yaw = 0, size = Vector3.new(4.6, 0.5, 2.2), attrs = {  } },
 }

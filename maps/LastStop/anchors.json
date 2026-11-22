@@ -3280,6 +3280,23 @@
     84
    ],
    "attrs": {}
+  },
+  {
+   "name": "Wall095",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    88.5,
+    9.75,
+    -10.5
+   ],
+   "yaw": 0,
+   "size": [
+    4.6,
+    0.5,
+    2.2
+   ],
+   "attrs": {}
   }
  ],
  "spawn": [

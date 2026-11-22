@@ -6,7 +6,7 @@ import sys, os, math, random, json
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy, bmesh
 from mathutils import Vector, Matrix
-import ls_props2 as FP
+import ls_props3 as FP
 F = FP.G
 from pro_lib import clean, KM, r2b, nz, clamp, lerp, MB
 from fitlib import add_owner
@@ -14,6 +14,7 @@ import ls_palette as CP
 
 PREV = os.path.join(HERE, 'previews'); os.makedirs(PREV, exist_ok=True)
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+POWER = 'power' in ARGS          # preview the power-on state (power lights + screen picture)
 clean(); F.MATS.clear()
 SC = bpy.context.scene
 KIT = bpy.data.collections.new('Kit'); SC.collection.children.link(KIT)
@@ -62,7 +63,7 @@ def yaw_of(dx, dz): return math.degrees(math.atan2(-dx, -dz))      # local front
 N_, S_, E_, W_ = yaw_of(0, -1), yaw_of(0, 1), yaw_of(1, 0), yaw_of(-1, 0)
 def light(name, x, y, z, key, rng_, bright, zone, power=False, shadows=False, flicker=False):
     h = CP.GLOW[key][0]
-    LIGHTS.append((x, y, z, key, rng_, bright))
+    LIGHTS.append((x, y, z, key, rng_, bright, power))
     anchor(name, 'light', 'Lights', x, y, z, 0, (1, 1, 1), Color=h, Range=rng_, Brightness=bright, Zone=zone,
            Power=power, Shadows=shadows, Flicker=flicker)
 
@@ -177,12 +178,12 @@ def buildings():
     qd(r, 26, 1.6, 'z', z0 - 1.52, 0, SH_H - .2, 'red', .5)                                 # blank sign face
     # ---- Garage (Z2): shares the shop's west wall (z 8..30); bays face the forecourt apron (north)
     gx0, gx1, gz0, gz1 = GAR
-    wall(w, 'z', gz0, gx0 - .5, gx1 + .5, GA_H, [(-52, 12.4, 0, 11.2), (-36, 12.4, 0, 11.2)], out=-1, ext=('steel', .5), inn=('steel', .4))
-    wall(w, 'z', gz1, gx0 - .5, gx1 + .5, GA_H, [], out=1, ext=('steel', .5), inn=('steel', .4))
-    wall(w, 'x', gx0, gz0, gz1, GA_H, [WIN(0), WIN(20)], out=-1, ext=('steel', .5), inn=('steel', .4))
-    wall(w, 'x', gx1, gz0, z0 - .5, GA_H, [], out=1, ext=('steel', .5), inn=('steel', .4))
+    wall(w, 'z', gz0, gx0 - .5, gx1 + .5, GA_H, [(-52, 12.4, 0, 11.2), (-36, 12.4, 0, 11.2)], out=-1, ext=('steel', .5), inn=('steel', .58))
+    wall(w, 'z', gz1, gx0 - .5, gx1 + .5, GA_H, [], out=1, ext=('steel', .5), inn=('steel', .58))
+    wall(w, 'x', gx0, gz0, gz1, GA_H, [WIN(0), WIN(20)], out=-1, ext=('steel', .5), inn=('steel', .58))
+    wall(w, 'x', gx1, gz0, z0 - .5, GA_H, [], out=1, ext=('steel', .5), inn=('steel', .58))
     bx(w, (1.0, GA_H - SH_H, gz1 - z0), (x0, SH_H + (GA_H - SH_H) / 2, (z0 + gz1) / 2), 'steel', .45)
-    floor_rect(fl, gx0 + .5, gx1 - .5, gz0 + .5, gz1 - .5, 'concrete', .42, .02, (6, 9, .12))
+    floor_rect(fl, gx0 + .5, gx1 - .5, gz0 + .5, gz1 - .5, 'concrete', .55, .02, (6, 9, .12))
     for xb in (-52, -36):
         for s in (-1, 1): qd(fl, .3, 22, 'y', .04, xb + s * 6.5, 6, 'yellow', .55)
     slab(r, gx0 - 1, gx1 + .5, gz0 - 1, gz1 + 1, GA_H, 1.0, 'steel', .35)
@@ -308,7 +309,7 @@ def dress():
     light('L_Shop1', -1, 10.2, 16, 'tube', 16, .7, 1); light('L_Shop2', 15, 10.2, 30, 'tube', 14, .6, 1)
     light('L_Shop3', -1, 10.2, 40, 'tube', 14, .5, 1, flicker=True); light('L_Shop4', -12, 6, 44, 'cooler', 12, .5, 1)
     # Z1 hooks
-    anchor('PlayerSpawn', 'spawn', 'Spawn', 0, 0, 26, N_, (6, 1, 6))
+    anchor('PlayerSpawn', 'spawn', 'Spawn', 0, 0, 26, yaw_of(-.45, 1), (6, 1, 6))
     anchor('Zone1_Shop', 'zone', 'Zones', 0, 7, 28, 0, (50, 14, 40), Zone=1, Open=True)
     for n, (x, z, out) in enumerate(((-16, z0, N_), (16, z0, N_), (x1, 36, E_), (x0, 42, W_)), 1):
         anchor('Window_1_%d' % n, 'window', 'Windows', x, 0, z, out, (6, 6, 1), Zone=1)
@@ -329,7 +330,9 @@ def dress():
             if zz < 0 and any(abs(x - c) < 6.5 for c in (-52, -36)): continue
             qd(mb('GarageRibs'), .18, GA_H - 1.4, 'z', zz + sd * .01, x, (GA_H + 1.0) / 2, 'steel', .28, flip=sd > 0)
     place('oil_drum("blue", 1)', -59.5, 26.5, 0, 0, 'Garage'); place('oil_drum("red", 2)', -59.5, 23.8, 0, 0, 'Garage')
-    light('L_Garage1', -40, 12, 8, 'amber', 16, .8, 2, power=True, shadows=True); light('L_Garage2', -54, 12, 18, 'amber', 12, .4, 2)
+    for x, z, key in ((-36, 6, 'tube'), (-52, 8, 'tube'), (-44, 22, 'amber')): place('shop_light(8, "%s")' % key, x, z, 90, GA_H, 'Garage', 'slt_' + key)
+    light('L_Garage1', -36, 12.6, 6, 'tube', 20, 1.0, 2, shadows=True); light('L_Garage2', -52, 12.8, 8, 'tube', 14, .6, 2, flicker=True)
+    light('L_GarageLamp', -31, 5, 9, 'amber', 10, .7, 2)
     anchor('Zone2_Garage', 'zone', 'Zones', (gx0 + gx1) / 2, 8, (gz0 + gz1) / 2, 0, (gx1 - gx0, 16, gz1 - gz0), Zone=2, Open=False)
     anchor('Door_Garage', 'door', 'Buyables', x0, 0, 20, W_, (6, 9, 1), Kind='Door', Cost=750, Label='OPEN DOOR', Opens=2)
     place('door_slab(6, 9, "metal")', x0, 20, W_, 0, 'Buyables', 'doorM')
@@ -446,12 +449,13 @@ def dress():
         anchor('GroundSpawn_6_%d' % n, 'zspawn', 'Spawns', x, 0, z, E_, (2, 2, 2), Zone=6)
     # ---- Z7 Drive-in
     place('screen_tower(64, 30)', 114, DRIVE[3] - 4, 0, 0, 'DriveIn')
+    place('screen_glow(64, 30)', 114, DRIVE[3] - 4, 0, 0, 'PowerGlow')
     cols = ['blue', 'cream', 'red', 'teal', 'yellow']
     for j, zc in enumerate((66, 80, 94)):
         for i, x in enumerate(range(78, 156, 12)):
             if (i + j) % 3 == 2: place('speaker_post()', x + 6, zc - 4.5, 0, 0, 'DriveIn', 'spk'); continue
             kind = ['sedan', 'wagon', 'pickup'][(i * 2 + j) % 3]; col = cols[(i + 2 * j) % 5]
-            place('car("%s","%s",%d,%d)' % (kind, col, i + j * 7, 1 + (i + j) % 2), x, zc - 1 + rng.uniform(-.5, .5), 180 + rng.uniform(-8, 8), 1.2, 'DriveIn', 'dc_%s_%s_%d' % (kind, col, (i + j) % 2))
+            place('car("%s","%s",%d,%d,1)' % (kind, col, i + j * 7, 1 + (i + j) % 2), x, zc - 1 + rng.uniform(-.5, .5), 180 + rng.uniform(-8, 8), 1.2, 'DriveIn', 'dc_%s_%s_%d' % (kind, col, (i + j) % 2))
             place('speaker_post()', x + 6, zc - 4.5, 0, 0, 'DriveIn', 'spk')
     place('concession_hut(1)', 70, 58, 0, 0, 'DriveIn')
     for k in range(10):
@@ -483,7 +487,8 @@ def look():
     sun = bpy.data.objects.new('Moon', bpy.data.lights.new('Moon', 'SUN')); SC.collection.objects.link(sun)
     sun.data.energy = .45; sun.data.color = (.62, .72, .95); sun.data.angle = math.radians(2)
     d = Vector((.35, .85, .4)).normalized(); sun.rotation_euler = (-r2b(d)).to_track_quat('-Z', 'Y').to_euler()
-    for x, y, z, key, rr, br in LIGHTS:
+    for x, y, z, key, rr, br, pw in LIGHTS:
+        if pw and not POWER: continue
         h = CP.GLOW[key][0]; c = tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
         L = bpy.data.lights.new('PL', 'POINT'); L.energy = 900 * br * (rr / 16) ** 2; L.color = c; L.shadow_soft_size = .5
         try: L.use_custom_distance = True; L.cutoff_distance = rr * 1.6
@@ -518,6 +523,8 @@ for name, m in MBS.items():
 bpy.context.view_layer.layer_collection.children['Kit'].exclude = True
 static_tris = sum(len(ob.data.polygons) for ob in SUB['Static'].objects)
 look()
+if not POWER and 'PowerGlow' in SUB:
+    for ob in SUB['PowerGlow'].objects: ob.hide_render = True
 import roblox_materials as RM
 RM.LOOK.update({'Rubber': (None, 0, 0, .8, 0, .2), 'Plastic': (None, 0, 0, .35, 0, .5), 'Glass': (None, 0, 0, .04, 0, .5),
                 'Fabric': ('noise', 20., .1, .95, 0, .1), 'Plaster': ('noise', 8., .06, .9, 0, .15), 'CorrodedMetal': ('noise', 4., .2, .6, .6, .3)})
@@ -537,7 +544,8 @@ json.dump({'instances': COUNT, 'total_instances': sum(COUNT.values()), 'tris_pla
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'ls_map.blend'))
 print('STATS props', TRIS[0], 'static', static_tris, 'total', TRIS[0] + static_tris, 'lights', len(LIGHTS))
 SHOTS = {
-    'spawn': ((0, 5.5, 30), (0, 5, 6), 22),
+    'spawn': ((0, 5.5, 26), (-12, 4.5, 50), 22),
+    'spawn_door': ((0, 5.5, 30), (0, 5, 6), 22),
     'shop_back': ((14, 6.5, 12), (-14, 4, 44), 20),
     'forecourt': ((-24, 7, 4), (14, 6, -30), 22),
     'garage': ((-30, 7, 26), (-52, 4, -6), 20),
@@ -557,5 +565,5 @@ if 'norender' not in ARGS:
                 if ob.name.startswith('Static_Roofs'): ob.hide_render = True
             for g in ('ShopCeil',):
                 for ob in SUB[g].objects: ob.hide_render = True
-        loc, tgt, lens = SHOTS[k]; shot('map_%s.png' % k, loc, tgt, lens)
+        loc, tgt, lens = SHOTS[k]; shot('map_%s%s.png' % (k, '_power' if POWER else ''), loc, tgt, lens)
 print('MAP_OK', sum(COUNT.values()), TRIS[0])

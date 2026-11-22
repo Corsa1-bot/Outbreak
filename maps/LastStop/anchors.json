@@ -109,7 +109,7 @@
     0,
     26
    ],
-   "yaw": 0.0,
+   "yaw": 155.8,
    "size": [
     6,
     1,
@@ -218,9 +218,9 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    -40,
-    12,
-    8
+    -36,
+    12.6,
+    6
    ],
    "yaw": 0,
    "size": [
@@ -229,11 +229,11 @@
     1
    ],
    "attrs": {
-    "Color": "#ffcc88",
-    "Range": 16,
-    "Brightness": 0.8,
+    "Color": "#d6efe2",
+    "Range": 20,
+    "Brightness": 1.0,
     "Zone": 2,
-    "Power": true,
+    "Power": false,
     "Shadows": true,
     "Flicker": false
    }
@@ -243,9 +243,34 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    -54,
-    12,
-    18
+    -52,
+    12.8,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#d6efe2",
+    "Range": 14,
+    "Brightness": 0.6,
+    "Zone": 2,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": true
+   }
+  },
+  {
+   "name": "L_GarageLamp",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -31,
+    5,
+    9
    ],
    "yaw": 0,
    "size": [
@@ -255,8 +280,8 @@
    ],
    "attrs": {
     "Color": "#ffcc88",
-    "Range": 12,
-    "Brightness": 0.4,
+    "Range": 10,
+    "Brightness": 0.7,
     "Zone": 2,
     "Power": false,
     "Shadows": false,

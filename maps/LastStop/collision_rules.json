@@ -5,6 +5,10 @@
    "none"
   ],
   [
+   "^WashArch_mitter",
+   "none"
+  ],
+  [
    "^(Poster|CeilGrid|Troffer|Pendant|AisleSign|ConvexMirror|Stain|ScreenGlow|ShopLight|NeonOwl|WinFrame|PoolLadder|Static_Ground_Lines|Static_GarageRibs)",
    "none"
   ],

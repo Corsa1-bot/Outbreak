@@ -3365,7 +3365,7 @@
     }
    ],
    "tris": 912,
-   "collision": "precise",
+   "collision": "none",
    "size": [
     14.75,
     12.4,
@@ -3583,7 +3583,7 @@
   {
    "name": "Static_Ground_0",
    "group": "Static",
-   "tris": 94,
+   "tris": 118,
    "size": [
     255.0,
     0.75,

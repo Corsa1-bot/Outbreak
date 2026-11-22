@@ -1,5 +1,5 @@
--- Lights for the first-person arms + gun. Lights inside the Camera light nothing, so a key and a
--- faint cool rim ride on invisible parts in Workspace that follow the camera while the arms show.
+-- Lights for the first-person arms + gun. Lights inside the Camera light nothing, so a key, a
+-- faint cool rim and the muzzle flash ride on invisible parts in Workspace.
 local RunService = game:GetService("RunService")
 
 local LIGHTS = {
@@ -9,6 +9,31 @@ local LIGHTS = {
 }
 
 local ViewLight = {}
+
+local function lamp(name, color, brightness, range)
+	local p = Instance.new("Part")
+	p.Name = "ViewLight" .. name
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Transparency = 1
+	p.Size = Vector3.one * 0.1
+	local light = Instance.new("PointLight")
+	light.Color, light.Brightness, light.Range, light.Shadows = color, brightness, range, false
+	light.Parent = p
+	p.Parent = workspace
+	return p, light
+end
+
+-- muzzle flash: lights walls and zombies for the few frames the flash shows
+local flashPart, flashLight = lamp("Flash", Color3.fromRGB(255, 190, 120), 3, 10)
+flashLight.Enabled = false
+
+-- cf = muzzle world CFrame while the flash shows, nil to turn it off
+function ViewLight.flash(cf)
+	flashLight.Enabled = cf ~= nil
+	if cf then
+		flashPart.CFrame = cf
+	end
+end
 
 -- Viewmodel copies only: Metal renders near black in the night look, and the kit colours are dark.
 function ViewLight.lift(model)
@@ -27,15 +52,7 @@ end
 function ViewLight.start(arms)
 	local parts = {}
 	for _, l in LIGHTS do
-		local p = Instance.new("Part")
-		p.Name = "ViewLight" .. l[1]
-		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-		p.Transparency = 1
-		p.Size = Vector3.one * 0.1
-		local light = Instance.new("PointLight")
-		light.Color, light.Brightness, light.Range, light.Shadows = l[3], l[4], l[5], false
-		light.Parent = p
-		p.Parent = workspace
+		local p, light = lamp(l[1], l[3], l[4], l[5])
 		parts[p] = { light, l[2] }
 	end
 	RunService:BindToRenderStep("ViewLight", Enum.RenderPriority.Camera.Value + 3, function()

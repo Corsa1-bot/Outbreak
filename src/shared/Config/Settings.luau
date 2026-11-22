@@ -61,7 +61,7 @@ return {
 		{ tab = "CONTROLS", kind = "info", label = "Interact / repair / buy: E (fixed)   Fire: left mouse   Aim: right mouse   Jump: space" },
 
 		{ tab = "VIDEO", head = "CAMERA" },
-		{ tab = "VIDEO", id = "Fov", kind = "slider", label = "Field of view", default = 80, min = 70, max = 100, step = 1 },
+		{ tab = "VIDEO", id = "Fov", kind = "slider", label = "Field of view", default = 75, min = 70, max = 100, step = 1 },
 		{ tab = "VIDEO", id = "Shake", kind = "slider", label = "Camera shake", default = 1, min = 0, max = 1, step = 0.05, pct = PCT },
 		{ tab = "VIDEO", id = "Bob", kind = "slider", label = "Weapon + view bob", default = 1, min = 0, max = 1, step = 0.05, pct = PCT },
 		{ tab = "VIDEO", id = "MotionBlur", kind = "toggle", label = "Motion blur", default = true },

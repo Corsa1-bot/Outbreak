@@ -58,10 +58,18 @@ Look.LIGHTS = {
 	MysteryBox = { 0.7, 8 },
 	DrinksFridge = { 0.5, 8 },
 	PowerSwitch = { 0.5, 8 },
+	WallPack = { 0.6, 10 },
+	RoadLamp = { 0.8, 14 },
+	Flare = { 0.7, 8 },
+	DropLight = { 0.7, 10 },
+	GooseShade = { 0.6, 10 },
+	Storeroom = { 0.6, 10 },
+	Beacon = { 0.5, 8 },
+	LitWindow = { 0.4, 8 },
 }
 Look.DEFAULT_LIGHT = { 0.8, 8, 16 } -- max brightness, min range, max range
-Look.HERO = { GarageWorkLamp = true, CanopyLight1 = true, DinerPendant1 = true, StreetLight = true }
-Look.NEON_MAX = 6 -- neon parts whose biggest face is over this many sq studs go plain (neon only on small sources)
+Look.HERO = { GarageWorkLamp = true, CanopyLight1 = true, StreetLight = true } -- 2 street lights = 4 casters
+Look.NEON_MAX = 12 -- neon parts whose biggest face is over this many sq studs go plain (neon only on small sources)
 
 -- zone (Zone attr on Workspace.Map.Level1 zone models) -> tint; outside = cool night
 Look.TINT = {

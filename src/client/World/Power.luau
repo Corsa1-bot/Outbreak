@@ -125,9 +125,8 @@ end
 
 -- Power just came on: zone by zone outward from the panel over CASCADE seconds (nearest zone first).
 local function cascade()
-	local origin = workspace:GetAttribute("PowerAt")
-	local panel = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("PowerSwitch", true)
-	origin = typeof(origin) == "Vector3" and origin or (panel and panel:IsA("BasePart") and panel.Position) or Vector3.zero
+	local panel = PowerOn.panel()
+	local origin = panel and panel.Position or Vector3.zero
 	local items = {} -- { kind, inst, pos, zone }
 	for _, inst in CollectionService:GetTagged("PowerLight") do
 		for _, light in lightsOf(inst) do
@@ -183,10 +182,17 @@ function Power.start()
 	apply(0)
 	workspace:GetAttributeChangedSignal("Power"):Connect(function()
 		if Power.on() then
-			PowerOn.play()
+			PowerOn.power()
 			cascade()
 		else
 			apply(0)
+		end
+	end)
+	-- the lever starts swinging (server time stamp; ignore a stale one from before we joined)
+	workspace:GetAttributeChangedSignal("PowerLeverAt"):Connect(function()
+		local at = workspace:GetAttribute("PowerLeverAt")
+		if type(at) == "number" and workspace:GetServerTimeNow() - at < 2 then
+			PowerOn.lever()
 		end
 	end)
 	CollectionService:GetInstanceAddedSignal("PowerLight"):Connect(function(inst)

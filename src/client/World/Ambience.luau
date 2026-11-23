@@ -24,7 +24,7 @@ local SPARSE = {
 	{ { "MetalCreak" }, 120, 240, { 18, 40 } },
 	{ { "DistantGroan" }, 30, 60, { 30, 45 }, true },
 }
-local TUBES = { "^ShopTube", "^LaundryTube", "^WashStrip", "^GarageFill", "^Troffer" }
+local TUBES = { "^ShopTube", "^LaundryTube", "^WashStrip", "^GarageFill", "^Troffer", "^Storeroom" }
 
 local Ambience = {}
 

@@ -85,7 +85,7 @@ local function window(name, cf, zone, windows, spawns, rng)
 	for i = 1, 6 do
 		local y = SILL + 0.6 + (i - 1) * ((TOP - SILL - 1.2) / 5)
 		local home = face * CFrame.new(0, y, -0.85) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-14, 14)))
-		local p = part("Plank" .. i, planks, Vector3.new(6.8, 0.85, 0.3), home, { -- inside the 6.9 frame
+		local p = part("Plank" .. i, planks, Vector3.new(6.4, 0.85, 0.3), home, { -- inside the 6.6 frame
 			Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(150 + rng:NextInteger(-12, 12), 114, 78), CanCollide = false,
 		})
 		p:SetAttribute("Home", home)

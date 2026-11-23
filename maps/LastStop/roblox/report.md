@@ -3,10 +3,10 @@
 | Check | Value | Limit / target |
 |---|---|---|
 | Kit props | 194 | reuse: fewer unique meshes = less memory |
-| Placed props | 801 (912 MeshParts) | under ~5k parts per area for phones |
+| Placed props | 832 (943 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 197,598 | hard budget 200,000 (--budget) |
+| Total placed tris | 195,140 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4977 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -178,11 +178,11 @@
 | Spill_s2 | none | 571 |
 | Spill_s3 | none | 555 |
 | Spool_s1 | hull | 606 |
-| Spool_s2 | hull | 606 |
 | Stair10 | precise | 1048 |
 | Stair10_v001 | precise | 1048 |
 | StreetLight | hull | 130 |
 | Tape14 | none | 40 |
+| Tape14_v001 | none | 40 |
 | Tape16 | none | 40 |
 | Tires3_s5 | hull | 584 |
 | Tires4_s3 | hull | 784 |
@@ -194,7 +194,7 @@
 | Troffer_hang | none | 116 |
 | VacancySign | hull | 180 |
 | VendPair | box | 402 |
-| WashArch_brush | none | 3884 |
+| WashArch_brush | none | 2292 |
 | WashArch_dryer | precise | 520 |
 | WashArch_mitter | none | 660 |
 | WashArch_spray | precise | 424 |
@@ -216,13 +216,13 @@
 | Prop | Copies | Tris each | Placed tris | Share |
 |---|---|---|---|---|
 | PumpStation_s1 | 4 | 3224 | 12,896 | 7% |
-| WashArch_brush | 2 | 3884 | 7,768 | 4% |
 | CoolerBank4_s4 | 1 | 5489 | 5,489 | 3% |
 | Gondola2D_s1 | 1 | 5469 | 5,469 | 3% |
 | Gondola2D_s2 | 1 | 4650 | 4,650 | 2% |
+| WashArch_brush | 2 | 2292 | 4,584 | 2% |
 | CoolerBank4_s3 | 1 | 4417 | 4,417 | 2% |
 | CeilGrid | 27 | 112 | 3,024 | 2% |
-| Chainlink10_nl | 18 | 164 | 2,952 | 1% |
+| Chainlink10_nl | 18 | 164 | 2,952 | 2% |
 | Barrier_s10_v001 | 4 | 714 | 2,856 | 1% |
 | CigWall_s6 | 1 | 2854 | 2,854 | 1% |
 | Car_sedan_teal_14_w1 | 1 | 2783 | 2,783 | 1% |
@@ -236,7 +236,7 @@
 
 - within budget: total <= 200000, prop <= 6000 (hero <= 20000), static <= 150000
 
-## Warnings (7)
+## Warnings (8)
 
 - Flyers_s3: lowest point y=0.73 above its origin (floats when placed)
 - FuseGlow: lowest point y=5.23 above its origin (floats when placed)
@@ -244,6 +244,7 @@
 - note Stair10_v001: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
 - note StreetLight: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
 - Tape14: lowest point y=1.68 above its origin (floats when placed)
+- Tape14_v001: lowest point y=1.68 above its origin (floats when placed)
 - Tape16: lowest point y=1.58 above its origin (floats when placed)
 
 ## Next steps

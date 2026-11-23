@@ -459,7 +459,7 @@ def power_box():
     for r in range(3):
         for c in range(6): B(P, (.26, .42, .2), (-.85 + c * .34, 5.6 - r * .62, -.9), 'rubber' if (r + c) % 4 else 'steel', .02, base=.4)
         for c in range(6): B(P, (.1, .14, .1), (-.85 + c * .34, 5.65 - r * .62, -1.02), 'cream', 0, base=.85)
-    B(P, (1.6, .6, .3), (0, 3.4, -.92), 'rubber', .03, base=.35)                                             # main breaker
+    B(P, (1.6, .6, .3), (0, 3.4, -.92), 'steel', .03, base=.42)                                              # main breaker
     door = Sub(); door.add(at(box((2.5, 3.5, .1), .03), (1.25, 0, 0)), S('steel', base=.5, up=.05, jit=0))
     door.add(at(box((1.6, 1.0, .02), 0), (1.25, .8, -.06)), S('yellow', base=.7, up=0, jit=0))
     door.add(at(prism_z([(-.35, -.3), (.35, -.3), (0, .32)], -.02, .02), (1.25, .8, -.08)), S('rubber', base=.25, up=0, jit=0))   # warning triangle
@@ -543,10 +543,10 @@ def dumpster(col='teal'):
         for z in (-1.4, 1.4): B(P, (.22, 3.4, .28), (sx * 3.52, 2.6, z), col, .03, base=.34)
         B(P, (.5, .6, 4.0), (sx * 3.75, 3.4, 0), 'steel', .05, base=.45)                                      # lifting sleeves
     B(P, (7.4, .25, 6.3), (0, 4.65, 0), col, .05, base=.5)                                                     # rim
-    lidA = Sub(); lidA.add(at(rbox((3.6, .18, 6.1), .07, 1), (1.8, .1, 0)), S('rubber', base=.32, up=.15, jit=0))
+    lidA = Sub(); lidA.add(at(rbox((3.6, .18, 6.1), .07, 1), (1.8, .1, 0)), S('steel', base=.42, up=.15, jit=0))
     for k in range(3): lidA.add(at(box((3.4, .08, .3), 0), (1.8, .22, -2 + k * 2)), S('rubber', base=.25, up=0, jit=0))
     lidA.emit(P, (-3.6, 4.8, 0), [(0, 0, 0)])
-    lidB = Sub(); lidB.add(at(rbox((3.6, .18, 6.1), .07, 1), (-1.8, .1, 0)), S('rubber', base=.32, up=.15, jit=0))
+    lidB = Sub(); lidB.add(at(rbox((3.6, .18, 6.1), .07, 1), (-1.8, .1, 0)), S('steel', base=.42, up=.15, jit=0))
     lidB.emit(P, (3.6, 4.8, 0), [(0, 0, -105)])
     for x in (-2.8, 2.8):
         for z in (-2.4, 2.4): CY(P, .3, .55, (x, 0, z), 'rubber', 8)
@@ -874,16 +874,16 @@ def wash_brush(H=10.0):
     s.add(at(cyl(.18, H, 8), (0, .4, 0)), S('steel', base=.7, up=.1, jit=0), True)
     s.add(at(box((1.4, 1.2, 1.4), .1), (0, H + 1.0, 0)), S('cream', base=.6, up=.15, jit=0))
     s.add(at(cyl(.45, .5, 8), (0, H + 1.6, 0)), S('steel', base=.45, up=.1, jit=0), True)
-    n = int((H - 1.0) / .78); rng = random.Random(int(H * 10))
-    for k in range(n):
-        y = 1.0 + k * .78; col = 'blue' if (k // 2) % 2 == 0 else 'steel'; base = .52 if col == 'blue' else .58
-        s.add(lathe([(.3, y), (1.35, y + .1), (1.45, y + .4), (1.35, y + .75), (.3, y + .8)], 10), S(col, base=base - .1, up=.1, jit=.06, seed=k), True)
-        pts = []
-        for i in range(18):                                                   # shaggy strands: random lengths, no regular teeth
-            a = (i + rng.uniform(-.3, .3)) * math.tau / 18; r = rng.uniform(1.4, 1.85)
-            pts.append((math.cos(a) * r, math.sin(a) * r))
-        fr = ngon_prism(pts, 0, .55); at(fr, (0, 0, 0), (0, rng.uniform(0, 360), 0)); at(fr, (0, y + .15, 0))
-        s.add(fr, S(col, base=base, up=.18, jit=.08, seed=k + 9))
+    rng = random.Random(int(H * 10)); prof = []; y = 1.0
+    while y < H - .2:                                                     # a fluffy foam roll: bulges + dips every 0.35
+        prof.append((1.55 + .22 * math.sin(y * 9.0) + rng.uniform(-.08, .08), y)); y += .35
+    prof = [(.3, .95)] + prof + [(.3, H - .15)]
+    roll = lathe(prof, 16)
+    for v in roll.verts:                                                  # strand noise: every vertex pushed in/out a little
+        r = math.hypot(v.co.x, v.co.z)
+        if r > .5:
+            f = 1 + rng.uniform(-.09, .09); v.co.x *= f; v.co.z *= f
+    s.add(roll, SF(lambda c, n: ('blue', .5) if int((c.y - 1) / 1.6) % 2 == 0 else ('steel', .58), up=.15), True)
     s.add(lathe([(1.8, .3), (1.85, .5), (1.7, .55), (.2, .55)], 10), S('steel', base=.5, up=.1, jit=0), True)
     return s
 ls_props3.wash_brush = wash_brush
@@ -914,7 +914,7 @@ def tool_chest2(seed=1):
         P.add(quad(rng.uniform(.3, .8), rng.uniform(.06, .14), 'z', -D / 2 - .065, rng.uniform(-W / 2 + .4, W / 2 - .4), rng.uniform(.6, Hc)), S('steel', base=.55, up=0, jit=0))
     top = 1.6 if seed == 1 else 1.2
     B(P, (W, top, D - .1), (0, .35 + Hc + top / 2, .05), col, .06, base=.55)
-    lid = Sub(); lid.add(at(box((W + .1, .18, D), .04), (0, 0, D / 2)), S('rubber', base=.35, up=.1, jit=0))
+    lid = Sub(); lid.add(at(box((W + .1, .18, D), .04), (0, 0, D / 2)), S(col, base=.4, up=.1, jit=0))
     lid.emit(P, (0, .35 + Hc + top + .1, -D / 2 + .05), [(-55 if seed == 2 else 0, 0, 0)])
     B(P, (W * .5, .12, .12), (0, .35 + Hc * .6, D / 2 + .25), 'steel', .03, base=.7)                    # push handle
     return P

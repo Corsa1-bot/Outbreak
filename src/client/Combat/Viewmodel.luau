@@ -202,7 +202,7 @@ end
 -- the thumb's root). Studio: DevWrist / DevCurl / DevThumb override live.
 local HAND = { Palm = true, BackOfHand = true, KnucklePad = true, IndexFinger = true, MiddleFinger = true, RingFinger = true, Thumb = true, ThumbBase = true }
 local FINGERS = { IndexFinger = true, MiddleFinger = true, RingFinger = true }
-local handJoints, wristPivot, palmFace = {}, nil, nil
+local handJoints, wristPivot, knuckleAxis = {}, nil, nil
 do
 	local forearm = arms.LeftArm and arms.LeftArm.Part1
 	if forearm then
@@ -220,7 +220,16 @@ do
 			local axis = c.LookVector * (cuff.Size.Z / 2)
 			local a, b = c.Position + axis, c.Position - axis
 			wristPivot = (a - palm.rest.Position).Magnitude < (b - palm.rest.Position).Magnitude and a or b
-			palmFace = (palm.rest.Position - back.rest.Position).Unit
+		end
+		-- curl axis = the knuckle line (the rig's fingers already stand ~90 deg off the palm, so finger x palm
+		-- normal is degenerate); signed so + closes the fist (tips toward the wrist)
+		local index, ring = handJoints.IndexFinger, handJoints.RingFinger
+		if wristPivot and index and ring then
+			knuckleAxis = (index.rest.Position - ring.rest.Position).Unit
+			local d = index.rest.Position - palm.rest.Position
+			if knuckleAxis:Cross(d):Dot(wristPivot - palm.rest.Position) < 0 then
+				knuckleAxis = -knuckleAxis
+			end
 		end
 	end
 end
@@ -246,11 +255,9 @@ local function articulate(wrist, curl, thumb)
 	local w = CFrame.new(wristPivot) * euler(wrist) * CFrame.new(-wristPivot)
 	for name, j in handJoints do
 		local cf = j.rest
-		if FINGERS[name] and curl and curl ~= 0 then
-			local part = j.motor.Part1
-			local root = rootOf(cf, part.Size, palmPos)
-			local dir = (cf.Position - root).Unit
-			cf = CFrame.new(root) * CFrame.fromAxisAngle(dir:Cross(palmFace).Unit, rad(curl)) * CFrame.new(-root) * cf
+		if FINGERS[name] and curl and curl ~= 0 and knuckleAxis then
+			local root = rootOf(cf, j.motor.Part1.Size, palmPos)
+			cf = CFrame.new(root) * CFrame.fromAxisAngle(knuckleAxis, rad(curl)) * CFrame.new(-root) * cf
 		elseif name == "Thumb" and thumb then
 			local root = rootOf(cf, j.motor.Part1.Size, handJoints.ThumbBase and handJoints.ThumbBase.rest.Position or palmPos)
 			cf = CFrame.new(root) * euler(thumb) * CFrame.new(-root) * cf

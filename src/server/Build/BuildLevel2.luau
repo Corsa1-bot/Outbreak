@@ -204,6 +204,11 @@ function Build.build()
 			if owner and owner ~= root and matches(owner.Name, BULLET_PASS) then
 				p.CollisionGroup = "BulletPass"
 			end
+			if owner and string.match(owner.Name, "^Static_Roofs") and p:IsA("MeshPart") then
+				pcall(function()
+					p.DoubleSided = true -- roofs are seen from inside as the ceiling (garage, diner, car wash, motel)
+				end)
+			end
 			if owner and string.match(owner.Name, "^Static_Walls") then
 				-- the wall mesh is looks only: its mesh collision fills window/door openings; Structure.Colliders are the walls
 				p.CanCollide, p.CanQuery, p.CanTouch = false, false, false

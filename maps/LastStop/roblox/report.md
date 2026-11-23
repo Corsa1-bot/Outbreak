@@ -6,7 +6,7 @@
 | Placed props | 836 (956 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 196,127 | hard budget 200,000 (--budget) |
+| Total placed tris | 196,289 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4578 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -56,14 +56,14 @@
 | Chainlink10_nl | box | 164 |
 | Chainlink10_nr | box | 164 |
 | Chainlink11 | box | 212 |
-| Chainlink12 | box | 220 |
 | Chainlink12_np | box | 132 |
-| Chainlink15_nl | box | 196 |
+| Chainlink13 | box | 220 |
+| Chainlink16_nl | box | 212 |
 | Chainlink3_nl | box | 116 |
 | Chainlink3_nr | box | 116 |
-| Chainlink3_nr_v001 | box | 116 |
 | Chainlink4_nl | box | 116 |
 | Chainlink4_np | box | 76 |
+| Chainlink4_nr | box | 116 |
 | Chainlink5 | box | 164 |
 | Chainlink6_nl | box | 132 |
 | Chainlink6_nl_v001 | box | 132 |
@@ -181,8 +181,8 @@
 | Spill_s1 | none | 727 |
 | Spill_s3 | none | 555 |
 | Spool_s1 | hull | 606 |
-| Stair10 | precise | 1048 |
-| Stair10_v001 | precise | 1048 |
+| Stair10 | precise | 1116 |
+| Stair10_v001 | precise | 1116 |
 | StreetLight | hull | 130 |
 | Tape14 | none | 40 |
 | Tape16 | none | 40 |

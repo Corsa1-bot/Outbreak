@@ -972,28 +972,6 @@
     0.35
    ]
   },
-  "Chainlink12": {
-   "parts": [
-    {
-     "name": "Chainlink12",
-     "tris": 220,
-     "size": [
-      12.4,
-      7.7,
-      0.35
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 220,
-   "collision": "box",
-   "size": [
-    12.4,
-    7.7,
-    0.35
-   ]
-  },
   "Chainlink12_np": {
    "parts": [
     {
@@ -1016,13 +994,13 @@
     0.14
    ]
   },
-  "Chainlink15_nl": {
+  "Chainlink13": {
    "parts": [
     {
-     "name": "Chainlink15_nl",
-     "tris": 196,
+     "name": "Chainlink13",
+     "tris": 220,
      "size": [
-      15.07,
+      13.1,
       7.7,
       0.35
      ],
@@ -1030,10 +1008,32 @@
      "color": null
     }
    ],
-   "tris": 196,
+   "tris": 220,
    "collision": "box",
    "size": [
-    15.07,
+    13.1,
+    7.7,
+    0.35
+   ]
+  },
+  "Chainlink16_nl": {
+   "parts": [
+    {
+     "name": "Chainlink16_nl",
+     "tris": 212,
+     "size": [
+      15.87,
+      7.7,
+      0.35
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 212,
+   "collision": "box",
+   "size": [
+    15.87,
     7.7,
     0.35
    ]
@@ -1082,28 +1082,6 @@
     0.35
    ]
   },
-  "Chainlink3_nr_v001": {
-   "parts": [
-    {
-     "name": "Chainlink3_nr_v001",
-     "tris": 116,
-     "size": [
-      3.07,
-      7.7,
-      0.35
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 116,
-   "collision": "box",
-   "size": [
-    3.07,
-    7.7,
-    0.35
-   ]
-  },
   "Chainlink4_nl": {
    "parts": [
     {
@@ -1146,6 +1124,28 @@
     3.04,
     6.83,
     0.14
+   ]
+  },
+  "Chainlink4_nr": {
+   "parts": [
+    {
+     "name": "Chainlink4_nr",
+     "tris": 116,
+     "size": [
+      4.07,
+      7.7,
+      0.35
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 116,
+   "collision": "box",
+   "size": [
+    4.07,
+    7.7,
+    0.35
    ]
   },
   "Chainlink5": {
@@ -4731,21 +4731,21 @@
    "parts": [
     {
      "name": "Stair10",
-     "tris": 1048,
+     "tris": 1116,
      "size": [
       5.2,
-      13.32,
+      13.66,
       14.78
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 1048,
+   "tris": 1116,
    "collision": "precise",
    "size": [
     5.2,
-    13.32,
+    13.66,
     14.78
    ]
   },
@@ -4753,21 +4753,21 @@
    "parts": [
     {
      "name": "Stair10_v001",
-     "tris": 1048,
+     "tris": 1116,
      "size": [
       5.2,
-      13.32,
+      13.66,
       14.78
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 1048,
+   "tris": 1116,
    "collision": "precise",
    "size": [
     5.2,
-    13.32,
+    13.66,
     14.78
    ]
   },
@@ -5663,10 +5663,10 @@
   {
    "name": "Static_Floors_0",
    "group": "Static",
-   "tris": 830,
+   "tris": 840,
    "size": [
     201.5,
-    9.98,
+    10.06,
     89.0
    ]
   },

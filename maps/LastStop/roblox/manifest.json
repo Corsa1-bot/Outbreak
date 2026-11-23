@@ -1823,7 +1823,7 @@
    "size": [
     3.82,
     1.99,
-    0.3
+    0.31
    ]
   },
   "Flyers_s3": {
@@ -1860,7 +1860,7 @@
    "size": [
     2.8,
     1.84,
-    0.3
+    0.31
    ]
   },
   "Flyers_s4": {
@@ -1897,7 +1897,7 @@
    "size": [
     3.34,
     2.02,
-    0.3
+    0.32
    ]
   },
   "Flyers_s5": {
@@ -1934,7 +1934,7 @@
    "size": [
     3.43,
     2.36,
-    0.31
+    0.32
    ]
   },
   "FoldTable8": {
@@ -3063,7 +3063,7 @@
    "parts": [
     {
      "name": "Poster_s1",
-     "tris": 46,
+     "tris": 48,
      "size": [
       2.82,
       3.74,
@@ -3088,19 +3088,19 @@
      ]
     }
    ],
-   "tris": 78,
+   "tris": 80,
    "collision": "none",
    "size": [
     2.82,
     3.74,
-    0.29
+    0.32
    ]
   },
   "Poster_s2": {
    "parts": [
     {
      "name": "Poster_s2",
-     "tris": 46,
+     "tris": 48,
      "size": [
       2.8,
       3.78,
@@ -3125,19 +3125,19 @@
      ]
     }
    ],
-   "tris": 78,
+   "tris": 80,
    "collision": "none",
    "size": [
     2.8,
     3.78,
-    0.31
+    0.34
    ]
   },
   "Poster_s3": {
    "parts": [
     {
      "name": "Poster_s3",
-     "tris": 44,
+     "tris": 46,
      "size": [
       2.81,
       3.66,
@@ -3162,19 +3162,19 @@
      ]
     }
    ],
-   "tris": 76,
+   "tris": 78,
    "collision": "none",
    "size": [
     2.81,
     3.66,
-    0.32
+    0.35
    ]
   },
   "Poster_s4": {
    "parts": [
     {
      "name": "Poster_s4",
-     "tris": 46,
+     "tris": 48,
      "size": [
       2.81,
       3.72,
@@ -3199,19 +3199,19 @@
      ]
     }
    ],
-   "tris": 78,
+   "tris": 80,
    "collision": "none",
    "size": [
     2.81,
     3.72,
-    0.31
+    0.34
    ]
   },
   "Poster_s5": {
    "parts": [
     {
      "name": "Poster_s5",
-     "tris": 46,
+     "tris": 48,
      "size": [
       2.82,
       3.66,
@@ -3236,12 +3236,12 @@
      ]
     }
    ],
-   "tris": 78,
+   "tris": 80,
    "collision": "none",
    "size": [
     2.82,
     3.66,
-    0.29
+    0.32
    ]
   },
   "PowerBox": {

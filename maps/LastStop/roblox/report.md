@@ -77,7 +77,7 @@
 | Debris_s3 | box | 834 |
 | DinerCounter_s3 | box | 1778 |
 | DivingBoard | box | 130 |
-| DoorFrame8 | precise | 210 |
+| DoorFrame8 | none | 210 |
 | DoorPanel_metal_L | box | 482 |
 | DoorPanel_metal_R | box | 482 |
 | Drum_blue_1 | hull | 210 |

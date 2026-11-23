@@ -210,6 +210,8 @@ local function build(prompt, inputType)
 			info.Text = "NOT ENOUGH POINTS"
 		elseif owned then
 			info.Text = "REFILL AMMO"
+		elseif gun then
+			info.Text = "BUY WEAPON"
 		elseif attr(prompt, "Kind") == "Revive" then
 			info.Text = "HOLD TO REVIVE"
 		else

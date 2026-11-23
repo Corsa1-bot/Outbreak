@@ -32,6 +32,7 @@
 - Publish: stage in a rig (not all anchored) → Animation Editor > Load > Publish as group; verify with GetKeyframeSequenceAsync.
 - AnimationConstraint rigs: no Motor6D; Clone copies current Transforms; equal priorities blend.
 - Weapon swaps >3000°/s: PreSimulation per-Motor6D offset decaying at 14/s.
+- Long-gun stocks (2026-11-23): draw them at the hip (they leave the screen at the bottom-right corner by themselves, more with a wider FOV); hide them while aimed (they fill the bottom of the screen) and any piece inside a small box right in front of the eye (`STOCK_EYE`). A plain near-distance cull (0.2) hid most of the stock and left it cut off mid-air. Shotgun hip (0.36,-0.5,-0.72) + own sprint pose; side-saddle shells x0.85 before rigging; left IndexFinger hidden on the shotgun (`LEFT_HIDE`).
 
 ## Sound
 - Licensed: Creator Store ProSoundEffects + Roblox (SFX), APMOfficial / DistrokidOfficial (music). Query the toolbox API with `tools/fx/sfx.py` / `music.py` (cheaper than MCP search).

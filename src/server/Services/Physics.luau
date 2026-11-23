@@ -1,6 +1,7 @@
 -- Collision groups: players pass through each other, zombies don't clog, gibs only hit the world.
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
+local BulletPass = require(game:GetService("ReplicatedStorage").Shared.Modules.BulletPass)
 
 local Physics = {}
 
@@ -20,9 +21,9 @@ function Physics.start()
 	-- "Shot": no parts live in it; player bullet/knife casts use it (RaycastParams.CollisionGroup) so they hit
 	-- what a Default cast hits PLUS the boss's Ghost body (a Default cast skips Ghost, so the boss was unhittable)
 	PhysicsService:CollisionGroupSetCollidable("Shot", "PlayerWall", false)
-	-- "BulletPass": map decor bullets fly through (chain-link, railings, glass, thin dressing, wall colliders);
-	-- bodies still collide with it. BuildLevel2 assigns it, so it survives map rebuilds.
+	-- "BulletPass": fences, rails, glass, dressing, the v2 walls mesh (Modules/BulletPass); shots fly through
 	PhysicsService:CollisionGroupSetCollidable("Shot", "BulletPass", false)
+	PhysicsService:CollisionGroupSetCollidable("Shot", "Gibs", false) -- loose limbs/chunks never eat a bullet
 	-- the boss's body parts: only its root box collides, so its bulk never snags door frames or ceilings
 	for _, g in { "Default", "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost" } do
 		PhysicsService:CollisionGroupSetCollidable("Ghost", g, false)
@@ -31,6 +32,10 @@ function Physics.start()
 	for _, g in { "Default", "Zombies", "Gibs", "Climbing", "PlayerWall" } do
 		PhysicsService:CollisionGroupSetCollidable("PlayerWall", g, false)
 	end
+	-- (same as Default against the others below)
+	PhysicsService:CollisionGroupSetCollidable("BulletPass", "PlayerWall", false)
+	PhysicsService:CollisionGroupSetCollidable("BulletPass", "Ghost", false)
+	BulletPass.apply(workspace.Map.Level1.Structure)
 	local walls = workspace.Map.Level1:FindFirstChild("PlayerWalls")
 	if walls then
 		set(walls, "PlayerWall")

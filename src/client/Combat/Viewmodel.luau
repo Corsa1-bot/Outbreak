@@ -23,7 +23,7 @@ local HIP = {
 	Pistol = CFrame.new(0.32, -0.36, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-2)),
 	Knife = CFrame.new(0.38, -0.42, -0.75) * CFrame.Angles(rad(-30), rad(12), rad(-15)),
 	SMG = CFrame.new(0.32, -0.42, -0.8) * CFrame.Angles(rad(2), rad(4), rad(-3)),
-	Shotgun = CFrame.new(0.3, -0.42, -0.75) * CFrame.Angles(rad(2), rad(4), rad(-3)),
+	Shotgun = CFrame.new(0.36, -0.5, -0.72) * CFrame.Angles(rad(2), rad(4), rad(-3)), -- low + right: the stock runs off the corner
 	MG = CFrame.new(0.3, -0.46, -0.7) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 }
 -- Per-gun feel: ADS eye distance to the rear sight, kick + flash scale, reload cue set.
@@ -46,6 +46,8 @@ local ELBOW = CFrame.new(0.1, -0.35, 0.6)
 local SPRINT = {
 	Pistol = CFrame.new(-0.08, -0.22, 0.12) * CFrame.Angles(rad(-28), rad(38), rad(24)),
 	Knife = CFrame.new(-0.02, -0.25, 0.1) * CFrame.Angles(rad(-35), rad(12), rad(18)),
+	-- its hip sits lower (stock off the corner), so the sprint drop is smaller or the gun leaves the screen
+	Shotgun = CFrame.new(-0.12, -0.14, 0.16) * CFrame.Angles(rad(-24), rad(45), rad(16)),
 }
 -- long guns: muzzle down and across the body
 local LONG_SPRINT = CFrame.new(-0.12, -0.24, 0.16) * CFrame.Angles(rad(-24), rad(45), rad(16))
@@ -54,9 +56,15 @@ local LEFT_AWAY = CFrame.new(-0.3, -1.6, 0.7)
 local SLIDE_BACK = 0.09
 local BOLT_KICK, BOLT_PULL = 0.05, 0.13
 local FEED_TIME = 0.07 -- belt advances one link per shot
+-- a stock piece inside this box in front of the eye (camera space, studs) would smear over the near plane:
+-- hidden. At the hip the stock is far below the sight line and leaves the screen at the corner on its own.
+local STOCK_EYE = Vector3.new(0.3, 0.22, 0.25)
 -- the shotgun tilts its loading port toward you while shells go in
 local LOAD_TILT = CFrame.new(-0.06, 0.06, 0.05) * CFrame.Angles(rad(10), rad(-8), rad(-32))
 local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true }
+-- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
+local LEFT_HIDE = { Shotgun = { IndexFinger = true } }
+local SADDLE_SCALE = 0.85 -- shotgun side-saddle shells, a touch smaller than the kit's
 
 local Viewmodel = {}
 
@@ -95,6 +103,13 @@ if rightMain then
 		if p:IsA("BasePart") and DETAIL_HAND[p.Name] then
 			handParts[p] = p.Transparency
 		end
+	end
+end
+
+local leftParts = {}
+for _, p in arms.model:GetDescendants() do
+	if p:IsA("BasePart") and p:FindFirstAncestor("LeftArm") then
+		table.insert(leftParts, p)
 	end
 end
 
@@ -183,8 +198,30 @@ for name, c in Weapons do
 		table.insert(names, name)
 	end
 end
+-- side-saddle shells (Shell<Part><i>): shrink each shell around its body centre, before the rig joins it
+local function shrinkSaddle(model)
+	for _, body in model:GetDescendants() do
+		local i = body:IsA("BasePart") and body.Name:match("^ShellBody(%d)$")
+		if i then
+			local centre = body.Position
+			for _, part in { "Body", "Brass", "Rim", "Crimp" } do
+				local p = model:FindFirstChild("Shell" .. part .. i, true)
+				if p then
+					p.Size *= SADDLE_SCALE
+					p.CFrame = CFrame.new(centre + (p.Position - centre) * SADDLE_SCALE) * p.CFrame.Rotation
+				end
+			end
+		end
+	end
+	return model
+end
+
 for _, name in names do
-	local gun = Rig.weapon(ViewLight.lift(Models.weapon(name)), arms, HOLD[name])
+	local model = ViewLight.lift(Models.weapon(name))
+	if name == "Shotgun" then
+		shrinkSaddle(model)
+	end
+	local gun = Rig.weapon(model, arms, HOLD[name])
 	gun.name = name
 	gun.feel = FEEL[name] or FEEL.Pistol
 	local l = LEFT[name]
@@ -245,21 +282,22 @@ for _, name in names do
 		local line = CFrame.lookAt(gun.sight.rear, gun.sight.front)
 		gun.line = line
 		gun.ads = CFrame.new(0, 0, -gun.feel.sight) * line:Inverse()
-		-- long guns: the stock (everything behind the rear sight) runs into the near plane in first person
-		-- and smears over the corner, so it's never drawn here (wall chalk + HUD icon still show it).
+		-- long guns: the stock (everything behind the rear sight) is drawn at the hip (more of it with a wider
+		-- FOV), but a piece right in front of the eye (STOCK_EYE), or all of it while aimed, is hidden each frame.
 		-- A drum/peep rear sight fades while aimed so you look through it at the front post.
 		local grip = gun.model:FindFirstChild("Grip", true)
 		local origin = grip and grip.WorldCFrame or gun.handle.CFrame
 		gun.peep = {}
+		gun.stock = LEFT[name] and {} or nil
 		for _, p in gun.model:GetDescendants() do
 			if p:IsA("BasePart") then
-				if LEFT[name] and origin:PointToObjectSpace(p.Position).Z > gun.sight.rear.Z + 0.04 then
-					p.Transparency = 1
-				end
+				local at = origin:PointToObjectSpace(p.Position)
 				if p.Name:find("Aperture") then
 					p.Transparency = 1 -- the hole you look through
 				elseif p.Name:match("^RearSightDrum") or p.Name:match("^RearEar") or p.Name:match("^RearDrum") then
 					table.insert(gun.peep, p)
+				elseif gun.stock and at.Z > gun.sight.rear.Z + 0.04 then
+					table.insert(gun.stock, { part = p, at = at })
 				end
 			end
 		end
@@ -341,6 +379,10 @@ local function swap(name)
 	current = name
 	weapons[name].model.Parent = arms.model
 	setFist(name == "Knife")
+	local hide = LEFT_HIDE[name]
+	for _, p in leftParts do
+		p.LocalTransparencyModifier = hide and hide[p.Name] and 1 or 0
+	end
 end
 
 local function play(pose, dur, arg, done, cues)
@@ -570,6 +612,16 @@ local function update(dt)
 	end
 
 	local gun = weapons[current]
+	if gun.stock then
+		-- aimed, the stock sits right under the eye and fills the bottom of the screen: hide it all
+		local g = cam:ToObjectSpace(arms.root.CFrame * arms.rootToGrip)
+		local aimed = a > 0.5
+		for _, piece in gun.stock do
+			local c = g:PointToWorldSpace(piece.at)
+			local eye = c.Z > -STOCK_EYE.Z and math.abs(c.X) < STOCK_EYE.X and math.abs(c.Y) < STOCK_EYE.Y
+			piece.part.LocalTransparencyModifier = (aimed or eye) and 1 or 0
+		end
+	end
 	if gun.Slide then
 		local t = now - shotAt
 		local z = (slideLock or locked) and SLIDE_BACK or (t < 0.08 and SLIDE_BACK * (1 - t / 0.08) or 0)

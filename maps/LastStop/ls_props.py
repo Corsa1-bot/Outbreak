@@ -370,13 +370,17 @@ def fallen_gondola(seed=11):
     g = gondola(2, 5.2, False, seed, endcaps=False, looted=.5)
     # re-emit the gondola's mesh: Prop.solid is an MB; build it lying back (rot about X) via a Sub of its pieces
     P.solid = g.solid; P.glow = g.glow
-    for f in range(len(P.solid.V)):
-        x, y, z = P.solid.V[f]
-        # rotate -80 deg about X (falls back toward +z), lift so it rests at y ~ 0
-        a = math.radians(80); c, s_ = math.cos(a), math.sin(a)
-        y2 = y * c - z * s_; z2 = y * s_ + z * c
-        P.solid.V[f] = (x, y2 + .9, z2 - .2)
-    for k in range(18):
+    a = math.radians(80); c, s_ = math.cos(a), math.sin(a)
+    mbs = [P.solid] + list(P.glow.values())                         # labels fall WITH the shelf (they floated upright)
+    lo = min(y * c - z * s_ for m in mbs for (x, y, z) in m.V)
+    for m in mbs:
+        for f in range(len(m.V)):
+            x, y, z = m.V[f]
+            # rotate -80 deg about X (falls back toward +z), lowest point on the floor
+            y2 = y * c - z * s_; z2 = y * s_ + z * c
+            m.V[f] = (x, y2 - lo + .004, z2 - .2)
+    for k in range(14):                                             # stock slid out over the front edge: a band at its foot
         kind = rng.choice(['box', 'bag', 'bottle', 'can'])
-        product(P, rng, kind, rng.choice((-1, 1)) * rng.uniform(4.3, 6), 0, rng.uniform(-5, 0), rng.choice(PROD_COLS), -1, tip=True)
+        d = rng.random() ** 1.5
+        product(P, rng, kind, rng.uniform(-3.8, 3.8), 0, -.6 - d * 2.4, rng.choice(PROD_COLS), -1, tip=True)
     return P

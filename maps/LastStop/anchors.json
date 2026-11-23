@@ -1896,6 +1896,922 @@
    "attrs": {}
   },
   {
+   "name": "ForestSpawn_3_1",
+   "kind": "fspawn",
+   "group": "Spawns",
+   "pos": [
+    -96,
+    -0.3,
+    -82
+   ],
+   "yaw": 0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 3,
+    "Window": "Window_3_1",
+    "Forest": true
+   }
+  },
+  {
+   "name": "ForestSpawn_3_2",
+   "kind": "fspawn",
+   "group": "Spawns",
+   "pos": [
+    192,
+    -0.3,
+    -88
+   ],
+   "yaw": 0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 3,
+    "Window": "Window_3_2",
+    "Forest": true
+   }
+  },
+  {
+   "name": "ForestSpawn_2_1",
+   "kind": "fspawn",
+   "group": "Spawns",
+   "pos": [
+    -98,
+    2.1,
+    -6
+   ],
+   "yaw": 0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 2,
+    "Window": "Window_2_1",
+    "Forest": true
+   }
+  },
+  {
+   "name": "ForestSpawn_2_2",
+   "kind": "fspawn",
+   "group": "Spawns",
+   "pos": [
+    -100,
+    2.55,
+    30
+   ],
+   "yaw": 0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 2,
+    "Window": "Window_2_2",
+    "Forest": true
+   }
+  },
+  {
+   "name": "ForestSpawn_5_1",
+   "kind": "fspawn",
+   "group": "Spawns",
+   "pos": [
+    -8,
+    2.3,
+    104
+   ],
+   "yaw": 0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 5,
+    "Window": "Window_5_1",
+    "Forest": true
+   }
+  },
+  {
+   "name": "ForestSpawn_5_2",
+   "kind": "fspawn",
+   "group": "Spawns",
+   "pos": [
+    30,
+    2.8,
+    104
+   ],
+   "yaw": 0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 5,
+    "Window": "Window_5_2",
+    "Forest": true
+   }
+  },
+  {
+   "name": "ForestSpawn_7_1",
+   "kind": "fspawn",
+   "group": "Spawns",
+   "pos": [
+    70,
+    2.85,
+    146
+   ],
+   "yaw": 0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 7,
+    "Window": "Window_7_1",
+    "Forest": true
+   }
+  },
+  {
+   "name": "ForestSpawn_7_2",
+   "kind": "fspawn",
+   "group": "Spawns",
+   "pos": [
+    150,
+    2.85,
+    146
+   ],
+   "yaw": 0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 7,
+    "Window": "Window_7_2",
+    "Forest": true
+   }
+  },
+  {
+   "name": "ForestSpawn_7_3",
+   "kind": "fspawn",
+   "group": "Spawns",
+   "pos": [
+    20,
+    0.8,
+    96
+   ],
+   "yaw": 0,
+   "size": [
+    2,
+    2,
+    2
+   ],
+   "attrs": {
+    "Zone": 7,
+    "Window": "Window_7_3",
+    "Forest": true
+   }
+  },
+  {
+   "name": "Blood_shopPool",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    5,
+    0.07,
+    35.5
+   ],
+   "yaw": 20,
+   "size": [
+    5,
+    0.05,
+    4.5
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://83404164961095",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_shopDrag",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    15,
+    0.07,
+    41
+   ],
+   "yaw": 160,
+   "size": [
+    3.6,
+    0.05,
+    8
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://104265954472801",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_shopWall",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    -24.45,
+    4.2,
+    30
+   ],
+   "yaw": 270.0,
+   "size": [
+    3.5,
+    3.5,
+    0.05
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://83907611189358",
+    "Face": "Front"
+   }
+  },
+  {
+   "name": "Blood_foreDrag",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    -8,
+    0.06,
+    -33
+   ],
+   "yaw": 70,
+   "size": [
+    4,
+    0.05,
+    10
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://104265954472801",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_forePool",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    8,
+    0.06,
+    -22
+   ],
+   "yaw": 0,
+   "size": [
+    6,
+    0.05,
+    5
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://83404164961095",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_garSplat",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    -44,
+    0.06,
+    4
+   ],
+   "yaw": 0,
+   "size": [
+    5,
+    0.05,
+    5
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://83907611189358",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_garWall",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    -40,
+    4.5,
+    29.45
+   ],
+   "yaw": 0.0,
+   "size": [
+    4,
+    4,
+    0.05
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://83907611189358",
+    "Face": "Front"
+   }
+  },
+  {
+   "name": "Blood_dinPool",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    58,
+    0.08,
+    -27
+   ],
+   "yaw": 30,
+   "size": [
+    5,
+    0.05,
+    4
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://83404164961095",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_dinDrag",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    47,
+    0.08,
+    -21
+   ],
+   "yaw": 280,
+   "size": [
+    3.6,
+    0.05,
+    8
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://104265954472801",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_backSplat",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    10,
+    0.06,
+    58
+   ],
+   "yaw": 0,
+   "size": [
+    5,
+    0.05,
+    5
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://83907611189358",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_lauPool",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    95,
+    0.08,
+    -27
+   ],
+   "yaw": 0,
+   "size": [
+    4,
+    0.05,
+    3.5
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://83404164961095",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_deckDrag",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    112,
+    0.16,
+    -2
+   ],
+   "yaw": 90,
+   "size": [
+    3.6,
+    0.05,
+    8
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://104265954472801",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_drivePool",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    72,
+    0.06,
+    70
+   ],
+   "yaw": 0,
+   "size": [
+    5,
+    0.05,
+    4
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://83404164961095",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_roadDrag",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    22,
+    0.03,
+    -55
+   ],
+   "yaw": 95,
+   "size": [
+    4.5,
+    0.05,
+    12
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://104265954472801",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_roadPool",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    -22,
+    0.03,
+    -60
+   ],
+   "yaw": 0,
+   "size": [
+    6,
+    0.05,
+    5
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://83404164961095",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_washDrag",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    40,
+    0.05,
+    30
+   ],
+   "yaw": 0,
+   "size": [
+    3.6,
+    0.05,
+    9
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://104265954472801",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Graffiti_help",
+   "kind": "graffiti",
+   "group": "Decals",
+   "pos": [
+    -18,
+    7.5,
+    7.45
+   ],
+   "yaw": 0.0,
+   "size": [
+    9,
+    3.5,
+    0.05
+   ],
+   "attrs": {
+    "Text": "HELP",
+    "Color": "#d9d9d0",
+    "Rot": -3
+   }
+  },
+  {
+   "name": "Graffiti_noway",
+   "kind": "graffiti",
+   "group": "Decals",
+   "pos": [
+    -44,
+    8,
+    -12.55
+   ],
+   "yaw": 0.0,
+   "size": [
+    14,
+    3,
+    0.05
+   ],
+   "attrs": {
+    "Text": "NO WAY OUT",
+    "Color": "#c8262a",
+    "Rot": 2
+   }
+  },
+  {
+   "name": "Graffiti_arrow",
+   "kind": "graffiti",
+   "group": "Decals",
+   "pos": [
+    39.45,
+    7,
+    -32
+   ],
+   "yaw": 90.0,
+   "size": [
+    7,
+    4,
+    0.05
+   ],
+   "attrs": {
+    "Text": "\u2192 MOTEL\nSAFE?",
+    "Color": "#e3c84a",
+    "Rot": -2
+   }
+  },
+  {
+   "name": "Graffiti_tally",
+   "kind": "graffiti",
+   "group": "Decals",
+   "pos": [
+    84.55,
+    6,
+    -22
+   ],
+   "yaw": 270.0,
+   "size": [
+    6,
+    2,
+    0.05
+   ],
+   "attrs": {
+    "Text": "|||| |||| |||| ||",
+    "Color": "#d9d9d0",
+    "Rot": 0
+   }
+  },
+  {
+   "name": "Graffiti_dont",
+   "kind": "graffiti",
+   "group": "Decals",
+   "pos": [
+    33.55,
+    7.5,
+    20
+   ],
+   "yaw": 270.0,
+   "size": [
+    10,
+    2.5,
+    0.05
+   ],
+   "attrs": {
+    "Text": "DON'T GO IN",
+    "Color": "#c8262a",
+    "Rot": 3
+   }
+  },
+  {
+   "name": "Graffiti_hear",
+   "kind": "graffiti",
+   "group": "Decals",
+   "pos": [
+    120,
+    6.5,
+    -15.45
+   ],
+   "yaw": 180.0,
+   "size": [
+    12,
+    2.5,
+    0.05
+   ],
+   "attrs": {
+    "Text": "THEY HEAR YOU",
+    "Color": "#c8262a",
+    "Rot": -2
+   }
+  },
+  {
+   "name": "Graffiti_helpB",
+   "kind": "graffiti",
+   "group": "Decals",
+   "pos": [
+    -8,
+    8,
+    48.55
+   ],
+   "yaw": 180.0,
+   "size": [
+    10,
+    3,
+    0.05
+   ],
+   "attrs": {
+    "Text": "HELP US",
+    "Color": "#d9d9d0",
+    "Rot": 2
+   }
+  },
+  {
+   "name": "Graffiti_days",
+   "kind": "graffiti",
+   "group": "Decals",
+   "pos": [
+    74.6,
+    6.5,
+    -6.55
+   ],
+   "yaw": 0.0,
+   "size": [
+    4,
+    2,
+    0.05
+   ],
+   "attrs": {
+    "Text": "DAY 9",
+    "Color": "#d9d9d0",
+    "Rot": 0
+   }
+  },
+  {
+   "name": "FX_carC",
+   "kind": "fx",
+   "group": "FX",
+   "pos": [
+    -12,
+    3.5,
+    -60
+   ],
+   "yaw": 0,
+   "size": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "attrs": {
+    "Kind": "Smoke"
+   }
+  },
+  {
+   "name": "FX_carF",
+   "kind": "fx",
+   "group": "FX",
+   "pos": [
+    30,
+    3.5,
+    60
+   ],
+   "yaw": 0,
+   "size": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "attrs": {
+    "Kind": "Smoke"
+   }
+  },
+  {
+   "name": "FX_semi",
+   "kind": "fx",
+   "group": "FX",
+   "pos": [
+    -96,
+    2.0,
+    -58
+   ],
+   "yaw": 0,
+   "size": [
+    5,
+    5,
+    5
+   ],
+   "attrs": {
+    "Kind": "Fire"
+   }
+  },
+  {
+   "name": "FX_wreck0",
+   "kind": "fx",
+   "group": "FX",
+   "pos": [
+    -138,
+    2.0,
+    -61
+   ],
+   "yaw": 0,
+   "size": [
+    4,
+    4,
+    4
+   ],
+   "attrs": {
+    "Kind": "Fire"
+   }
+  },
+  {
+   "name": "FX_wreck0s",
+   "kind": "fx",
+   "group": "FX",
+   "pos": [
+    -138,
+    4.0,
+    -61
+   ],
+   "yaw": 0,
+   "size": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "attrs": {
+    "Kind": "Smoke"
+   }
+  },
+  {
+   "name": "Headlight_carD_-1",
+   "kind": "headlight",
+   "group": "FX",
+   "pos": [
+    26.56,
+    2.11,
+    -44.42
+   ],
+   "yaw": 340,
+   "size": [
+    0.7,
+    0.45,
+    0.2
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Headlight_carD_1",
+   "kind": "headlight",
+   "group": "FX",
+   "pos": [
+    30.98,
+    2.11,
+    -42.81
+   ],
+   "yaw": 340,
+   "size": [
+    0.7,
+    0.45,
+    0.2
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Headlight_cruiser_-1",
+   "kind": "headlight",
+   "group": "FX",
+   "pos": [
+    191.06,
+    1.95,
+    -54.16
+   ],
+   "yaw": 128,
+   "size": [
+    0.7,
+    0.45,
+    0.2
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Headlight_cruiser_1",
+   "kind": "headlight",
+   "group": "FX",
+   "pos": [
+    188.17,
+    1.95,
+    -57.86
+   ],
+   "yaw": 128,
+   "size": [
+    0.7,
+    0.45,
+    0.2
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "FX_flare0",
+   "kind": "fx",
+   "group": "FX",
+   "pos": [
+    188,
+    0.3,
+    -66
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "Flare"
+   }
+  },
+  {
+   "name": "FX_flare1",
+   "kind": "fx",
+   "group": "FX",
+   "pos": [
+    184,
+    0.3,
+    -58
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "Flare"
+   }
+  },
+  {
+   "name": "FX_flare2",
+   "kind": "fx",
+   "group": "FX",
+   "pos": [
+    192,
+    0.3,
+    -50
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "Flare"
+   }
+  },
+  {
+   "name": "FX_cruiserBar",
+   "kind": "fx",
+   "group": "FX",
+   "pos": [
+    196,
+    5.3,
+    -61
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "Siren"
+   }
+  },
+  {
    "name": "Wall000",
    "kind": "collider",
    "group": "Colliders",
@@ -4927,7 +5843,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    76,
+    76.3,
     3.5,
     120
    ],
@@ -5060,7 +5976,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    146,
+    145.7,
     3.5,
     120
    ],

@@ -2,13 +2,13 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 173 | reuse: fewer unique meshes = less memory |
-| Placed props | 432 (530 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 193 | reuse: fewer unique meshes = less memory |
+| Placed props | 764 (872 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 198,485 | hard budget 200,000 (--budget) |
-| Largest prop | Gondola2D_s2 (4883 tris) | <= 20000 per MeshPart |
-| Footprint | x -92..173, z -95..120 | keep under 2,048 from origin for float precision comfort |
+| Total placed tris | 197,570 | hard budget 200,000 (--budget) |
+| Largest prop | CoolerBank4_s4 (4977 tris) | <= 20000 per MeshPart |
+| Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
 | Placement checks | clip 0, float 0, water 0, falls 0, collision 0, buffer 0 | all 0 (clip, float, water, falls, collision, buffer) |
 
@@ -26,37 +26,45 @@
 | Barrier_s10 | precise | 742 |
 | Barrier_s10_v001 | precise | 718 |
 | Barrier_s10_v002 | precise | 718 |
-| BoardedGlass_s1 | box | 358 |
-| BoardedGlass_s2 | box | 358 |
+| Billboard_s1 | box | 216 |
+| Billboard_s2 | box | 218 |
+| Billboard_s3 | box | 216 |
+| BoardedGlass_s1 | box | 366 |
+| BoardedGlass_s2 | box | 366 |
 | Booth_s1 | box | 632 |
+| Bush_s0 | none | 36 |
+| Bush_s1 | none | 36 |
+| Bush_s2 | none | 36 |
+| Bush_s3 | none | 36 |
 | Canopy | precise | 1668 |
-| Car_pickup_cream_1_w2_lod | box | 1486 |
-| Car_pickup_red_12_w1_lod | box | 1480 |
+| Car_pickup_cream_1_w2_lod2 | box | 1142 |
+| Car_pickup_red_12_w1_lod2 | box | 1182 |
 | Car_pickup_red_13_w2_lod | box | 1486 |
-| Car_pickup_yellow_4_w1_lod | box | 1480 |
-| Car_pickup_yellow_9_w2_lod | box | 1486 |
-| Car_sedan_blue_0_w1_lod | box | 1370 |
+| Car_pickup_yellow_9_w2_lod2 | box | 1142 |
+| Car_sedan_blue_0_w1_lod2 | box | 1072 |
 | Car_sedan_blue_11_w1_lod | box | 1370 |
-| Car_sedan_cream_16_w1_lod | box | 1370 |
+| Car_sedan_blue_60_w2_lod2 | box | 1032 |
+| Car_sedan_cream_16_w1_lod2 | box | 1072 |
 | Car_sedan_red_16_w2_lod | box | 1376 |
-| Car_sedan_teal_14_w1 | box | 2737 |
-| Car_sedan_teal_3_w2_lod | box | 1376 |
-| Car_sedan_yellow_19_w2_lod | box | 1376 |
-| Car_wagon_blue_10_w1_lod | box | 1370 |
-| Car_wagon_blue_15_w2_lod | box | 1376 |
-| Car_wagon_cream_12_w1_lod | box | 1370 |
-| Car_wagon_red_7_w2_lod | box | 1376 |
-| Car_wagon_teal_18_w1_lod | box | 1370 |
+| Car_sedan_teal_14_w1 | box | 2783 |
+| Car_sedan_teal_3_w2_lod2 | box | 1032 |
+| Car_sedan_yellow_19_w2_lod2 | box | 1032 |
+| Car_wagon_blue_10_w1_lod2 | box | 1072 |
+| Car_wagon_cream_12_w1_lod | box | 1416 |
+| Car_wagon_cream_62_w2_lod2 | box | 1032 |
+| Car_wagon_red_61_w2_lod2 | box | 1032 |
+| Car_wagon_red_7_w2_lod2 | box | 1032 |
+| Car_wagon_teal_18_w1_lod2 | box | 1072 |
 | CeilGrid | none | 112 |
 | CeilGrid_v001 | none | 130 |
 | CeilGrid_v002 | none | 122 |
-| Chainlink10 | box | 228 |
-| Chainlink12 | box | 244 |
-| Chainlink3 | box | 164 |
-| Chainlink4 | box | 164 |
-| Chainlink6 | box | 196 |
-| Chainlink6_v001 | box | 196 |
-| Chainlink7 | box | 196 |
+| Chainlink10 | box | 188 |
+| Chainlink12 | box | 196 |
+| Chainlink3 | box | 148 |
+| Chainlink4 | box | 156 |
+| Chainlink6 | box | 164 |
+| Chainlink6_v001 | box | 164 |
+| Chainlink7 | box | 172 |
 | ChangeMachine | box | 144 |
 | Checkout_s5 | box | 2608 |
 | CigWall_s6 | box | 2854 |
@@ -69,8 +77,12 @@
 | Cone_s1 | hull | 132 |
 | ConvexMirror | none | 116 |
 | Conveyor40 | box | 364 |
-| CoolerBank4_s3 | box | 4297 |
-| CoolerBank4_s4 | box | 5355 |
+| CoolerBank4_s3 | box | 4417 |
+| CoolerBank4_s4 | box | 5489 |
+| Cruiser_s1 | box | 1688 |
+| DeadTree_s0 | box | 76 |
+| DeadTree_s2 | box | 76 |
+| DeadTree_s3 | box | 76 |
 | Debris_s1 | box | 834 |
 | Debris_s2 | box | 834 |
 | Debris_s3 | box | 834 |
@@ -85,17 +97,17 @@
 | DryerStack_s1 | box | 374 |
 | Dumpster_blue | box | 1016 |
 | Dumpster_teal | box | 1016 |
-| FallenGondola_s11 | precise | 2187 |
+| FallenGondola_s11 | precise | 2122 |
+| Flare_s1 | box | 40 |
 | Flyers_s2 | none | 176 |
 | Flyers_s3 | none | 132 |
 | Flyers_s4 | none | 220 |
 | Flyers_s5 | none | 176 |
-| FoldTable8 | box | 316 |
-| Gondola2D_s1 | box | 5298 |
-| Gondola2D_s2 | box | 5539 |
-| Gondola2W_s5 | box | 2716 |
-| Gondola2W_s6 | box | 2348 |
-| Gondola2W_s9 | box | 1830 |
+| Gondola2D_s1 | box | 5469 |
+| Gondola2D_s2 | box | 4650 |
+| Gondola2W_s5 | box | 1913 |
+| Gondola2W_s6 | box | 2227 |
+| Gondola2W_s9 | box | 1848 |
 | IceChest | box | 280 |
 | Jersey6 | box | 30 |
 | Jukebox | box | 186 |
@@ -103,6 +115,7 @@
 | Lift_car | precise | 2112 |
 | Lounger_s1 | box | 564 |
 | Lounger_s2 | box | 564 |
+| Luggage_s1 | box | 346 |
 | MopBucket | box | 276 |
 | MotelUnit_0_open_s1 | box | 314 |
 | MotelUnit_0_s0 | box | 378 |
@@ -118,9 +131,13 @@
 | Pane40_40_s4 | box | 14 |
 | Pane46_55_s3 | box | 14 |
 | ParkLine16 | none | 2 |
-| PayKiosk | box | 154 |
 | Pendant | none | 110 |
 | Picnic_s1 | hull | 532 |
+| PineCard_s0 | none | 30 |
+| PineCard_s1 | none | 30 |
+| PineCard_s2 | none | 30 |
+| PineCard_s3 | none | 30 |
+| PineCard_s4 | none | 30 |
 | Pine_s0 | hull | 231 |
 | Pine_s1 | hull | 231 |
 | Pine_s2 | hull | 231 |
@@ -131,30 +148,32 @@
 | Poster_s3 | none | 78 |
 | Poster_s4 | none | 80 |
 | Poster_s5 | none | 80 |
-| PowerBox | precise | 2118 |
+| PowerBox | precise | 2074 |
+| PowerLever | none | 114 |
 | PowerPole_s1 | hull | 260 |
 | PricePylon | hull | 260 |
 | PumpStation_s1 | box | 3224 |
-| Rail11 | box | 452 |
-| Rail2 | box | 180 |
-| Rail5 | box | 252 |
+| Rail11 | box | 356 |
+| Rail2 | box | 156 |
+| Rail7 | box | 296 |
 | Rollup12_0 | box | 834 |
-| Sawhorse_s1 | box | 536 |
-| Sawhorse_s2 | box | 536 |
+| Sawhorse_s1 | box | 440 |
+| Sawhorse_s2 | box | 440 |
 | ScreenGlow | none | 90 |
 | ScreenTower | precise | 1822 |
 | SemiWreck_s2 | box | 1016 |
-| Shards_s2 | none | 100 |
+| Shards_s2 | none | 70 |
+| Shards_s4 | none | 140 |
 | Shelving_s3 | precise | 1354 |
 | Shipper_s1 | hull | 2532 |
-| Shipper_s2 | hull | 584 |
 | ShopLight_amber | none | 108 |
 | ShopLight_tube | none | 108 |
+| SignTower_s1 | box | 198 |
 | Slush | box | 574 |
 | SpeakerPost | hull | 186 |
-| Spill_s1 | none | 747 |
-| Spill_s2 | none | 594 |
-| Spill_s3 | none | 489 |
+| Spill_s1 | none | 727 |
+| Spill_s2 | none | 571 |
+| Spill_s3 | none | 555 |
 | Spool_s1 | hull | 606 |
 | Spool_s2 | hull | 606 |
 | Stain_s1 | none | 34 |
@@ -162,28 +181,29 @@
 | Stair10 | precise | 1048 |
 | Stair10_v001 | precise | 1048 |
 | StreetLight | hull | 130 |
+| Tape14 | none | 40 |
 | Tape16 | none | 40 |
-| Tires3_s5 | hull | 1036 |
-| Tires4_s3 | hull | 1388 |
+| Tires3_s5 | hull | 584 |
+| Tires4_s3 | hull | 784 |
 | ToolChest_s1 | box | 352 |
 | ToolChest_s2 | box | 352 |
-| TrashCan_s1 | hull | 888 |
+| TrashCan_s1 | hull | 224 |
 | Troffer | none | 92 |
 | Troffer_dead | none | 82 |
 | Troffer_hang | none | 116 |
 | VacancySign | hull | 180 |
 | VendPair | box | 402 |
-| WashArch_brush | precise | 2140 |
+| WashArch_brush | precise | 1924 |
 | WashArch_dryer | precise | 520 |
 | WashArch_mitter | none | 660 |
 | WashArch_spray | precise | 424 |
 | Washer_s0 | box | 246 |
 | Washer_s1 | box | 246 |
 | WheelStop5 | box | 14 |
-| WheelieBin_blue_1 | hull | 612 |
-| WheelieBin_red_3 | hull | 612 |
-| WheelieBin_teal_0 | hull | 612 |
-| WheelieBin_teal_2 | hull | 612 |
+| WheelieBin_blue_1 | hull | 548 |
+| WheelieBin_red_3 | hull | 548 |
+| WheelieBin_teal_0 | hull | 548 |
+| WheelieBin_teal_2 | hull | 548 |
 | WinFrame_diner | none | 194 |
 | WinFrame_garage | none | 194 |
 | WinFrame_motel | none | 194 |
@@ -194,18 +214,18 @@
 
 | Prop | Copies | Tris each | Placed tris | Share |
 |---|---|---|---|---|
-| PumpStation_s1 | 4 | 3224 | 12,896 | 6% |
-| Chainlink10 | 44 | 228 | 10,032 | 5% |
-| Gondola2D_s2 | 1 | 5539 | 5,539 | 3% |
-| CoolerBank4_s4 | 1 | 5355 | 5,355 | 3% |
-| Gondola2D_s1 | 1 | 5298 | 5,298 | 3% |
-| CoolerBank4_s3 | 1 | 4297 | 4,297 | 2% |
-| WashArch_brush | 2 | 2140 | 4,280 | 2% |
-| Rail11 | 7 | 452 | 3,164 | 2% |
+| PumpStation_s1 | 4 | 3224 | 12,896 | 7% |
+| Chainlink10 | 44 | 188 | 8,272 | 4% |
+| CoolerBank4_s4 | 1 | 5489 | 5,489 | 3% |
+| Gondola2D_s1 | 1 | 5469 | 5,469 | 3% |
+| Gondola2D_s2 | 1 | 4650 | 4,650 | 2% |
+| CoolerBank4_s3 | 1 | 4417 | 4,417 | 2% |
+| WashArch_brush | 2 | 1924 | 3,848 | 2% |
 | CeilGrid | 27 | 112 | 3,024 | 2% |
 | Barrier_s10_v001 | 4 | 718 | 2,872 | 1% |
 | CigWall_s6 | 1 | 2854 | 2,854 | 1% |
-| Car_sedan_teal_14_w1 | 1 | 2737 | 2,737 | 1% |
+| Car_sedan_teal_14_w1 | 1 | 2783 | 2,783 | 1% |
+| Compressor | 1 | 2708 | 2,708 | 1% |
 
 ## Over-detailed for their size (> 600 tris per stud; players do not see that detail)
 
@@ -215,12 +235,13 @@
 
 - within budget: total <= 200000, prop <= 6000 (hero <= 20000), static <= 150000
 
-## Warnings (5)
+## Warnings (6)
 
 - Flyers_s3: lowest point y=0.73 above its origin (floats when placed)
 - note Stair10: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
 - note Stair10_v001: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
 - note StreetLight: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
+- Tape14: lowest point y=1.68 above its origin (floats when placed)
 - Tape16: lowest point y=1.58 above its origin (floats when placed)
 
 ## Next steps

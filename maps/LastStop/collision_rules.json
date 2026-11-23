@@ -1,6 +1,18 @@
 {
  "rules": [
   [
+   "^Bush",
+   "none"
+  ],
+  [
+   "^PineCard",
+   "none"
+  ],
+  [
+   "^PowerLever",
+   "none"
+  ],
+  [
    "^BarrierBrace",
    "none"
   ],

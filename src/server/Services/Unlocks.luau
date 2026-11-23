@@ -13,23 +13,42 @@ local leverHome -- the power lever's resting pivot (Props.Dressing.PowerSwitch.L
 local baseCost = {} -- [prompt] = full price (Clearance drop discounts the Cost attr)
 local baseRefill = {} -- wall buys: [prompt] = full ammo price
 
+local gen = 0 -- bumped by reset(): running swing loops stop
+local active = {} -- tweens started by clear(), cancelled by reset()
+
 local function lever()
-	local sw = level:FindFirstChild("Props") and level.Props:FindFirstChild("PowerSwitch", true)
-	return sw, sw and sw:FindFirstChild("Lever")
+	-- v2: the throw handle is its own Model "PowerLever" (pivot = hinge on the box), built in the UP pose
+	local m = level:FindFirstChild("PowerLever", true)
+	return m, m
 end
 
--- Throw the breaker: the handle swings from up (off) to down (on) around the box centre.
-local function flipLever()
-	local sw, handle = lever()
+-- Throw the breaker: the handle is pulled DOWN round its hinge (0.4 s, eases in, a small bounce at the bottom).
+-- Contract with lane B (client VFX + sound): workspace attr PowerLeverAt = server time when the pull starts
+-- (sparks + clunk at the PowerLever pivot), then Power = true when it lands (lights, hum).
+local PULL = math.rad(-110) -- about the lever's local Z (the wall normal): from 35 deg up-right to pointing down
+local function flipLever(done: () -> ())
+	local _, handle = lever()
+	workspace:SetAttribute("PowerLeverAt", workspace:GetServerTimeNow())
 	if not handle then
+		done()
 		return
 	end
-	local hinge = sw:GetPivot() * CFrame.new(0, 0, -1.15)
 	leverHome = leverHome or handle:GetPivot()
+	local my = gen
 	task.spawn(function()
-		for i = 1, 12 do
-			handle:PivotTo(hinge * CFrame.Angles(-math.pi * i / 12, 0, 0) * hinge:Inverse() * leverHome)
-			task.wait(1 / 30)
+		local t0 = os.clock()
+		while gen == my do
+			local a = math.min(1, (os.clock() - t0) / 0.4)
+			local e = a * a * (3 - 2 * a) -- smoothstep
+			local bounce = a >= 1 and 0 or math.sin(a * math.pi) * 0.04
+			handle:PivotTo(leverHome * CFrame.Angles(0, 0, PULL * e - bounce))
+			if a >= 1 then
+				break
+			end
+			task.wait()
+		end
+		if gen == my then
+			done()
 		end
 	end)
 end
@@ -53,8 +72,6 @@ end
 --   Open="Roll": a roller door rolls up into its header (panels shrink to a coil at RollTop)
 --   anything else in a Door: sinks into the floor; Debris: thrown aside and fades.
 -- Every part stops colliding and stops eating bullets; reset() puts them all back.
-local gen = 0 -- bumped by reset(): running swing loops stop
-local active = {} -- tweens started by clear(), cancelled by reset()
 
 local function swing(leaf: Model, dir: number)
 	local my = gen
@@ -143,8 +160,9 @@ local function buy(player, buyable: BasePart, prompt: ProximityPrompt)
 	prompt.Enabled = false
 	local kind = prompt:GetAttribute("Kind")
 	if kind == "Power" then
-		workspace:SetAttribute("Power", true)
-		flipLever()
+		flipLever(function()
+			workspace:SetAttribute("Power", true)
+		end)
 		return
 	end
 	clear(level.Structure[buyable:GetAttribute("Target")], kind)

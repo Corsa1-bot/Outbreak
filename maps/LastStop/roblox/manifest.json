@@ -237,6 +237,117 @@
     1.6
    ]
   },
+  "Billboard_s1": {
+   "parts": [
+    {
+     "name": "Billboard_s1",
+     "tris": 212,
+     "size": [
+      24.6,
+      26.78,
+      2.15
+     ],
+     "glow": null,
+     "color": null
+    },
+    {
+     "name": "Billboard_s1_Glow_print",
+     "tris": 4,
+     "size": [
+      23.9,
+      10.0,
+      0.0
+     ],
+     "glow": "print",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   ],
+   "tris": 216,
+   "collision": "box",
+   "size": [
+    24.6,
+    26.78,
+    2.15
+   ]
+  },
+  "Billboard_s2": {
+   "parts": [
+    {
+     "name": "Billboard_s2",
+     "tris": 212,
+     "size": [
+      24.6,
+      26.7,
+      2.15
+     ],
+     "glow": null,
+     "color": null
+    },
+    {
+     "name": "Billboard_s2_Glow_print",
+     "tris": 6,
+     "size": [
+      23.9,
+      10.0,
+      0.0
+     ],
+     "glow": "print",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   ],
+   "tris": 218,
+   "collision": "box",
+   "size": [
+    24.6,
+    26.7,
+    2.15
+   ]
+  },
+  "Billboard_s3": {
+   "parts": [
+    {
+     "name": "Billboard_s3",
+     "tris": 212,
+     "size": [
+      24.6,
+      26.8,
+      2.15
+     ],
+     "glow": null,
+     "color": null
+    },
+    {
+     "name": "Billboard_s3_Glow_print",
+     "tris": 4,
+     "size": [
+      23.9,
+      10.0,
+      0.0
+     ],
+     "glow": "print",
+     "color": [
+      255,
+      255,
+      255
+     ]
+    }
+   ],
+   "tris": 216,
+   "collision": "box",
+   "size": [
+    24.6,
+    26.8,
+    2.15
+   ]
+  },
   "BoardedGlass_s1": {
    "parts": [
     {
@@ -249,9 +360,24 @@
      ],
      "glow": null,
      "color": null
+    },
+    {
+     "name": "BoardedGlass_s1_Glow_crack",
+     "tris": 8,
+     "size": [
+      3.49,
+      4.04,
+      0.08
+     ],
+     "glow": "crack",
+     "color": [
+      255,
+      255,
+      255
+     ]
     }
    ],
-   "tris": 358,
+   "tris": 366,
    "collision": "box",
    "size": [
     5.6,
@@ -271,9 +397,24 @@
      ],
      "glow": null,
      "color": null
+    },
+    {
+     "name": "BoardedGlass_s2_Glow_crack",
+     "tris": 8,
+     "size": [
+      2.6,
+      4.63,
+      0.08
+     ],
+     "glow": "crack",
+     "color": [
+      255,
+      255,
+      255
+     ]
     }
    ],
-   "tris": 358,
+   "tris": 366,
    "collision": "box",
    "size": [
     5.61,
@@ -301,6 +442,94 @@
     5.05,
     4.47,
     8.35
+   ]
+  },
+  "Bush_s0": {
+   "parts": [
+    {
+     "name": "Bush_s0",
+     "tris": 36,
+     "size": [
+      3.54,
+      1.63,
+      3.07
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 36,
+   "collision": "none",
+   "size": [
+    3.54,
+    1.63,
+    3.07
+   ]
+  },
+  "Bush_s1": {
+   "parts": [
+    {
+     "name": "Bush_s1",
+     "tris": 36,
+     "size": [
+      3.52,
+      1.63,
+      3.23
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 36,
+   "collision": "none",
+   "size": [
+    3.52,
+    1.63,
+    3.23
+   ]
+  },
+  "Bush_s2": {
+   "parts": [
+    {
+     "name": "Bush_s2",
+     "tris": 36,
+     "size": [
+      3.34,
+      1.63,
+      3.02
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 36,
+   "collision": "none",
+   "size": [
+    3.34,
+    1.63,
+    3.02
+   ]
+  },
+  "Bush_s3": {
+   "parts": [
+    {
+     "name": "Bush_s3",
+     "tris": 36,
+     "size": [
+      3.53,
+      1.63,
+      3.21
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 36,
+   "collision": "none",
+   "size": [
+    3.53,
+    1.63,
+    3.21
    ]
   },
   "Canopy": {
@@ -340,13 +569,13 @@
     26.84
    ]
   },
-  "Car_pickup_cream_1_w2_lod": {
+  "Car_pickup_cream_1_w2_lod2": {
    "parts": [
     {
-     "name": "Car_pickup_cream_1_w2_lod",
-     "tris": 1486,
+     "name": "Car_pickup_cream_1_w2_lod2",
+     "tris": 1142,
      "size": [
-      7.09,
+      6.5,
       4.64,
       18.7
      ],
@@ -354,21 +583,21 @@
      "color": null
     }
    ],
-   "tris": 1486,
+   "tris": 1142,
    "collision": "box",
    "size": [
-    7.09,
+    6.5,
     4.64,
     18.7
    ]
   },
-  "Car_pickup_red_12_w1_lod": {
+  "Car_pickup_red_12_w1_lod2": {
    "parts": [
     {
-     "name": "Car_pickup_red_12_w1_lod",
-     "tris": 1480,
+     "name": "Car_pickup_red_12_w1_lod2",
+     "tris": 1182,
      "size": [
-      7.09,
+      9.04,
       4.84,
       18.7
      ],
@@ -376,10 +605,10 @@
      "color": null
     }
    ],
-   "tris": 1480,
+   "tris": 1182,
    "collision": "box",
    "size": [
-    7.09,
+    9.04,
     4.84,
     18.7
    ]
@@ -406,35 +635,13 @@
     18.7
    ]
   },
-  "Car_pickup_yellow_4_w1_lod": {
+  "Car_pickup_yellow_9_w2_lod2": {
    "parts": [
     {
-     "name": "Car_pickup_yellow_4_w1_lod",
-     "tris": 1480,
+     "name": "Car_pickup_yellow_9_w2_lod2",
+     "tris": 1142,
      "size": [
-      7.09,
-      4.84,
-      18.7
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 1480,
-   "collision": "box",
-   "size": [
-    7.09,
-    4.84,
-    18.7
-   ]
-  },
-  "Car_pickup_yellow_9_w2_lod": {
-   "parts": [
-    {
-     "name": "Car_pickup_yellow_9_w2_lod",
-     "tris": 1486,
-     "size": [
-      7.09,
+      6.5,
       4.64,
       18.7
      ],
@@ -442,21 +649,21 @@
      "color": null
     }
    ],
-   "tris": 1486,
+   "tris": 1142,
    "collision": "box",
    "size": [
-    7.09,
+    6.5,
     4.64,
     18.7
    ]
   },
-  "Car_sedan_blue_0_w1_lod": {
+  "Car_sedan_blue_0_w1_lod2": {
    "parts": [
     {
-     "name": "Car_sedan_blue_0_w1_lod",
-     "tris": 1370,
+     "name": "Car_sedan_blue_0_w1_lod2",
+     "tris": 1072,
      "size": [
-      7.09,
+      9.04,
       4.44,
       17.2
      ],
@@ -464,10 +671,10 @@
      "color": null
     }
    ],
-   "tris": 1370,
+   "tris": 1072,
    "collision": "box",
    "size": [
-    7.09,
+    9.04,
     4.44,
     17.2
    ]
@@ -494,13 +701,35 @@
     17.2
    ]
   },
-  "Car_sedan_cream_16_w1_lod": {
+  "Car_sedan_blue_60_w2_lod2": {
    "parts": [
     {
-     "name": "Car_sedan_cream_16_w1_lod",
-     "tris": 1370,
+     "name": "Car_sedan_blue_60_w2_lod2",
+     "tris": 1032,
      "size": [
-      7.09,
+      6.5,
+      4.24,
+      17.2
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 1032,
+   "collision": "box",
+   "size": [
+    6.5,
+    4.24,
+    17.2
+   ]
+  },
+  "Car_sedan_cream_16_w1_lod2": {
+   "parts": [
+    {
+     "name": "Car_sedan_cream_16_w1_lod2",
+     "tris": 1072,
+     "size": [
+      9.04,
       4.44,
       17.2
      ],
@@ -508,10 +737,10 @@
      "color": null
     }
    ],
-   "tris": 1370,
+   "tris": 1072,
    "collision": "box",
    "size": [
-    7.09,
+    9.04,
     4.44,
     17.2
    ]
@@ -542,9 +771,9 @@
    "parts": [
     {
      "name": "Car_sedan_teal_14_w1",
-     "tris": 2737,
+     "tris": 2783,
      "size": [
-      7.09,
+      9.33,
       4.6,
       17.2
      ],
@@ -552,21 +781,21 @@
      "color": null
     }
    ],
-   "tris": 2737,
+   "tris": 2783,
    "collision": "box",
    "size": [
-    7.09,
+    9.33,
     4.6,
     17.2
    ]
   },
-  "Car_sedan_teal_3_w2_lod": {
+  "Car_sedan_teal_3_w2_lod2": {
    "parts": [
     {
-     "name": "Car_sedan_teal_3_w2_lod",
-     "tris": 1376,
+     "name": "Car_sedan_teal_3_w2_lod2",
+     "tris": 1032,
      "size": [
-      7.09,
+      6.5,
       4.24,
       17.2
      ],
@@ -574,21 +803,21 @@
      "color": null
     }
    ],
-   "tris": 1376,
+   "tris": 1032,
    "collision": "box",
    "size": [
-    7.09,
+    6.5,
     4.24,
     17.2
    ]
   },
-  "Car_sedan_yellow_19_w2_lod": {
+  "Car_sedan_yellow_19_w2_lod2": {
    "parts": [
     {
-     "name": "Car_sedan_yellow_19_w2_lod",
-     "tris": 1376,
+     "name": "Car_sedan_yellow_19_w2_lod2",
+     "tris": 1032,
      "size": [
-      7.09,
+      6.5,
       4.24,
       17.2
      ],
@@ -596,21 +825,21 @@
      "color": null
     }
    ],
-   "tris": 1376,
+   "tris": 1032,
    "collision": "box",
    "size": [
-    7.09,
+    6.5,
     4.24,
     17.2
    ]
   },
-  "Car_wagon_blue_10_w1_lod": {
+  "Car_wagon_blue_10_w1_lod2": {
    "parts": [
     {
-     "name": "Car_wagon_blue_10_w1_lod",
-     "tris": 1370,
+     "name": "Car_wagon_blue_10_w1_lod2",
+     "tris": 1072,
      "size": [
-      7.09,
+      9.04,
       4.59,
       17.4
      ],
@@ -618,33 +847,11 @@
      "color": null
     }
    ],
-   "tris": 1370,
+   "tris": 1072,
    "collision": "box",
    "size": [
-    7.09,
+    9.04,
     4.59,
-    17.4
-   ]
-  },
-  "Car_wagon_blue_15_w2_lod": {
-   "parts": [
-    {
-     "name": "Car_wagon_blue_15_w2_lod",
-     "tris": 1376,
-     "size": [
-      7.09,
-      4.39,
-      17.4
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 1376,
-   "collision": "box",
-   "size": [
-    7.09,
-    4.39,
     17.4
    ]
   },
@@ -652,9 +859,9 @@
    "parts": [
     {
      "name": "Car_wagon_cream_12_w1_lod",
-     "tris": 1370,
+     "tris": 1416,
      "size": [
-      7.09,
+      9.33,
       4.59,
       17.4
      ],
@@ -662,21 +869,21 @@
      "color": null
     }
    ],
-   "tris": 1370,
+   "tris": 1416,
    "collision": "box",
    "size": [
-    7.09,
+    9.33,
     4.59,
     17.4
    ]
   },
-  "Car_wagon_red_7_w2_lod": {
+  "Car_wagon_cream_62_w2_lod2": {
    "parts": [
     {
-     "name": "Car_wagon_red_7_w2_lod",
-     "tris": 1376,
+     "name": "Car_wagon_cream_62_w2_lod2",
+     "tris": 1032,
      "size": [
-      7.09,
+      6.5,
       4.39,
       17.4
      ],
@@ -684,21 +891,65 @@
      "color": null
     }
    ],
-   "tris": 1376,
+   "tris": 1032,
    "collision": "box",
    "size": [
-    7.09,
+    6.5,
     4.39,
     17.4
    ]
   },
-  "Car_wagon_teal_18_w1_lod": {
+  "Car_wagon_red_61_w2_lod2": {
    "parts": [
     {
-     "name": "Car_wagon_teal_18_w1_lod",
-     "tris": 1370,
+     "name": "Car_wagon_red_61_w2_lod2",
+     "tris": 1032,
      "size": [
-      7.09,
+      6.5,
+      4.39,
+      17.4
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 1032,
+   "collision": "box",
+   "size": [
+    6.5,
+    4.39,
+    17.4
+   ]
+  },
+  "Car_wagon_red_7_w2_lod2": {
+   "parts": [
+    {
+     "name": "Car_wagon_red_7_w2_lod2",
+     "tris": 1032,
+     "size": [
+      6.5,
+      4.39,
+      17.4
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 1032,
+   "collision": "box",
+   "size": [
+    6.5,
+    4.39,
+    17.4
+   ]
+  },
+  "Car_wagon_teal_18_w1_lod2": {
+   "parts": [
+    {
+     "name": "Car_wagon_teal_18_w1_lod2",
+     "tris": 1072,
+     "size": [
+      9.04,
       4.59,
       17.4
      ],
@@ -706,10 +957,10 @@
      "color": null
     }
    ],
-   "tris": 1370,
+   "tris": 1072,
    "collision": "box",
    "size": [
-    7.09,
+    9.04,
     4.59,
     17.4
    ]
@@ -784,7 +1035,7 @@
    "parts": [
     {
      "name": "Chainlink10",
-     "tris": 228,
+     "tris": 188,
      "size": [
       9.9,
       7.7,
@@ -794,7 +1045,7 @@
      "color": null
     }
    ],
-   "tris": 228,
+   "tris": 188,
    "collision": "box",
    "size": [
     9.9,
@@ -806,7 +1057,7 @@
    "parts": [
     {
      "name": "Chainlink12",
-     "tris": 244,
+     "tris": 196,
      "size": [
       12.4,
       7.7,
@@ -816,7 +1067,7 @@
      "color": null
     }
    ],
-   "tris": 244,
+   "tris": 196,
    "collision": "box",
    "size": [
     12.4,
@@ -828,7 +1079,7 @@
    "parts": [
     {
      "name": "Chainlink3",
-     "tris": 164,
+     "tris": 148,
      "size": [
       3.5,
       7.7,
@@ -838,7 +1089,7 @@
      "color": null
     }
    ],
-   "tris": 164,
+   "tris": 148,
    "collision": "box",
    "size": [
     3.5,
@@ -850,7 +1101,7 @@
    "parts": [
     {
      "name": "Chainlink4",
-     "tris": 164,
+     "tris": 156,
      "size": [
       3.9,
       7.7,
@@ -860,7 +1111,7 @@
      "color": null
     }
    ],
-   "tris": 164,
+   "tris": 156,
    "collision": "box",
    "size": [
     3.9,
@@ -872,7 +1123,7 @@
    "parts": [
     {
      "name": "Chainlink6",
-     "tris": 196,
+     "tris": 164,
      "size": [
       6.4,
       7.7,
@@ -882,7 +1133,7 @@
      "color": null
     }
    ],
-   "tris": 196,
+   "tris": 164,
    "collision": "box",
    "size": [
     6.4,
@@ -894,7 +1145,7 @@
    "parts": [
     {
      "name": "Chainlink6_v001",
-     "tris": 196,
+     "tris": 164,
      "size": [
       6.5,
       7.7,
@@ -904,7 +1155,7 @@
      "color": null
     }
    ],
-   "tris": 196,
+   "tris": 164,
    "collision": "box",
    "size": [
     6.5,
@@ -916,7 +1167,7 @@
    "parts": [
     {
      "name": "Chainlink7",
-     "tris": 196,
+     "tris": 172,
      "size": [
       6.9,
       7.7,
@@ -926,7 +1177,7 @@
      "color": null
     }
    ],
-   "tris": 196,
+   "tris": 172,
    "collision": "box",
    "size": [
     6.9,
@@ -1307,7 +1558,7 @@
    "parts": [
     {
      "name": "CoolerBank4_s3",
-     "tris": 3939,
+     "tris": 4051,
      "size": [
       10.6,
       8.85,
@@ -1345,9 +1596,24 @@
       244,
       255
      ]
+    },
+    {
+     "name": "CoolerBank4_s3_Glow_crack",
+     "tris": 8,
+     "size": [
+      4.54,
+      3.63,
+      0.04
+     ],
+     "glow": "crack",
+     "color": [
+      255,
+      255,
+      255
+     ]
     }
    ],
-   "tris": 4297,
+   "tris": 4417,
    "collision": "box",
    "size": [
     10.6,
@@ -1359,7 +1625,7 @@
    "parts": [
     {
      "name": "CoolerBank4_s4",
-     "tris": 4851,
+     "tris": 4977,
      "size": [
       10.6,
       8.85,
@@ -1397,14 +1663,147 @@
       244,
       255
      ]
+    },
+    {
+     "name": "CoolerBank4_s4_Glow_crack",
+     "tris": 8,
+     "size": [
+      7.2,
+      3.02,
+      0.04
+     ],
+     "glow": "crack",
+     "color": [
+      255,
+      255,
+      255
+     ]
     }
    ],
-   "tris": 5355,
+   "tris": 5489,
    "collision": "box",
    "size": [
     10.6,
     8.85,
     4.7
+   ]
+  },
+  "Cruiser_s1": {
+   "parts": [
+    {
+     "name": "Cruiser_s1",
+     "tris": 1600,
+     "size": [
+      9.46,
+      5.12,
+      17.62
+     ],
+     "glow": null,
+     "color": null
+    },
+    {
+     "name": "Cruiser_s1_Glow_emerg",
+     "tris": 44,
+     "size": [
+      1.6,
+      0.3,
+      0.7
+     ],
+     "glow": "emerg",
+     "color": [
+      255,
+      42,
+      32
+     ]
+    },
+    {
+     "name": "Cruiser_s1_Glow_neon",
+     "tris": 44,
+     "size": [
+      1.6,
+      0.3,
+      0.7
+     ],
+     "glow": "neon",
+     "color": [
+      255,
+      77,
+      125
+     ]
+    }
+   ],
+   "tris": 1688,
+   "collision": "box",
+   "size": [
+    9.46,
+    5.35,
+    17.62
+   ]
+  },
+  "DeadTree_s0": {
+   "parts": [
+    {
+     "name": "DeadTree_s0",
+     "tris": 76,
+     "size": [
+      5.82,
+      18.45,
+      8.46
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 76,
+   "collision": "box",
+   "size": [
+    5.82,
+    18.45,
+    8.46
+   ]
+  },
+  "DeadTree_s2": {
+   "parts": [
+    {
+     "name": "DeadTree_s2",
+     "tris": 76,
+     "size": [
+      8.0,
+      18.46,
+      6.96
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 76,
+   "collision": "box",
+   "size": [
+    8.0,
+    18.46,
+    6.96
+   ]
+  },
+  "DeadTree_s3": {
+   "parts": [
+    {
+     "name": "DeadTree_s3",
+     "tris": 76,
+     "size": [
+      8.43,
+      18.44,
+      9.26
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 76,
+   "collision": "box",
+   "size": [
+    8.43,
+    18.44,
+    9.26
    ]
   },
   "Debris_s1": {
@@ -1734,22 +2133,22 @@
    "parts": [
     {
      "name": "FallenGondola_s11",
-     "tris": 1867,
+     "tris": 1812,
      "size": [
-      13.13,
-      2.95,
-      10.07
+      8.25,
+      2.09,
+      8.22
      ],
      "glow": null,
      "color": null
     },
     {
      "name": "FallenGondola_s11_Glow_label",
-     "tris": 320,
+     "tris": 310,
      "size": [
-      12.9,
-      5.0,
-      4.39
+      8.05,
+      1.82,
+      7.64
      ],
      "glow": "label",
      "color": [
@@ -1759,12 +2158,49 @@
      ]
     }
    ],
-   "tris": 2187,
+   "tris": 2122,
    "collision": "precise",
    "size": [
-    13.13,
-    5.02,
-    10.07
+    8.25,
+    2.09,
+    8.22
+   ]
+  },
+  "Flare_s1": {
+   "parts": [
+    {
+     "name": "Flare_s1",
+     "tris": 20,
+     "size": [
+      1.0,
+      0.16,
+      0.14
+     ],
+     "glow": null,
+     "color": null
+    },
+    {
+     "name": "Flare_s1_Glow_emerg",
+     "tris": 20,
+     "size": [
+      0.2,
+      0.18,
+      0.16
+     ],
+     "glow": "emerg",
+     "color": [
+      255,
+      42,
+      32
+     ]
+    }
+   ],
+   "tris": 40,
+   "collision": "box",
+   "size": [
+    1.0,
+    0.18,
+    0.16
    ]
   },
   "Flyers_s2": {
@@ -1915,33 +2351,11 @@
     0.32
    ]
   },
-  "FoldTable8": {
-   "parts": [
-    {
-     "name": "FoldTable8",
-     "tris": 316,
-     "size": [
-      8.0,
-      3.9,
-      2.6
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 316,
-   "collision": "box",
-   "size": [
-    8.0,
-    3.9,
-    2.6
-   ]
-  },
   "Gondola2D_s1": {
    "parts": [
     {
      "name": "Gondola2D_s1",
-     "tris": 4608,
+     "tris": 4787,
      "size": [
       10.2,
       5.32,
@@ -1952,11 +2366,11 @@
     },
     {
      "name": "Gondola2D_s1_Glow_label",
-     "tris": 690,
+     "tris": 682,
      "size": [
-      9.77,
-      4.31,
-      3.22
+      9.78,
+      4.16,
+      3.2
      ],
      "glow": "label",
      "color": [
@@ -1966,7 +2380,7 @@
      ]
     }
    ],
-   "tris": 5298,
+   "tris": 5469,
    "collision": "box",
    "size": [
     10.2,
@@ -1978,7 +2392,7 @@
    "parts": [
     {
      "name": "Gondola2D_s2",
-     "tris": 4883,
+     "tris": 4098,
      "size": [
       10.2,
       5.32,
@@ -1989,11 +2403,11 @@
     },
     {
      "name": "Gondola2D_s2_Glow_label",
-     "tris": 656,
+     "tris": 552,
      "size": [
-      9.75,
-      4.38,
-      3.25
+      9.74,
+      4.27,
+      3.23
      ],
      "glow": "label",
      "color": [
@@ -2003,7 +2417,7 @@
      ]
     }
    ],
-   "tris": 5539,
+   "tris": 4650,
    "collision": "box",
    "size": [
     10.2,
@@ -2015,7 +2429,7 @@
    "parts": [
     {
      "name": "Gondola2W_s5",
-     "tris": 2370,
+     "tris": 1689,
      "size": [
       8.14,
       5.32,
@@ -2026,11 +2440,11 @@
     },
     {
      "name": "Gondola2W_s5_Glow_label",
-     "tris": 346,
+     "tris": 224,
      "size": [
-      7.83,
-      4.35,
-      0.87
+      7.92,
+      4.14,
+      0.88
      ],
      "glow": "label",
      "color": [
@@ -2040,7 +2454,7 @@
      ]
     }
    ],
-   "tris": 2716,
+   "tris": 1913,
    "collision": "box",
    "size": [
     8.14,
@@ -2052,7 +2466,7 @@
    "parts": [
     {
      "name": "Gondola2W_s6",
-     "tris": 2088,
+     "tris": 1943,
      "size": [
       8.14,
       5.32,
@@ -2063,11 +2477,11 @@
     },
     {
      "name": "Gondola2W_s6_Glow_label",
-     "tris": 260,
+     "tris": 284,
      "size": [
-      7.7,
+      7.84,
       4.22,
-      0.87
+      0.86
      ],
      "glow": "label",
      "color": [
@@ -2077,7 +2491,7 @@
      ]
     }
    ],
-   "tris": 2348,
+   "tris": 2227,
    "collision": "box",
    "size": [
     8.14,
@@ -2089,7 +2503,7 @@
    "parts": [
     {
      "name": "Gondola2W_s9",
-     "tris": 1630,
+     "tris": 1648,
      "size": [
       8.14,
       5.32,
@@ -2114,7 +2528,7 @@
      ]
     }
    ],
-   "tris": 1830,
+   "tris": 1848,
    "collision": "box",
    "size": [
     8.14,
@@ -2304,6 +2718,28 @@
     2.13,
     2.97,
     5.89
+   ]
+  },
+  "Luggage_s1": {
+   "parts": [
+    {
+     "name": "Luggage_s1",
+     "tris": 346,
+     "size": [
+      5.15,
+      1.81,
+      3.93
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 346,
+   "collision": "box",
+   "size": [
+    5.15,
+    1.81,
+    3.93
    ]
   },
   "MopBucket": {
@@ -2831,43 +3267,6 @@
     16.0
    ]
   },
-  "PayKiosk": {
-   "parts": [
-    {
-     "name": "PayKiosk",
-     "tris": 142,
-     "size": [
-      2.6,
-      6.3,
-      2.0
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "PayKiosk_Glow_display",
-     "tris": 12,
-     "size": [
-      1.2,
-      0.78,
-      0.21
-     ],
-     "glow": "display",
-     "color": [
-      127,
-      214,
-      168
-     ]
-    }
-   ],
-   "tris": 154,
-   "collision": "box",
-   "size": [
-    2.6,
-    6.3,
-    2.0
-   ]
-  },
   "Pendant": {
    "parts": [
     {
@@ -2927,6 +3326,116 @@
     5.72
    ]
   },
+  "PineCard_s0": {
+   "parts": [
+    {
+     "name": "PineCard_s0",
+     "tris": 30,
+     "size": [
+      9.84,
+      23.4,
+      0.0
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 30,
+   "collision": "none",
+   "size": [
+    9.84,
+    23.4,
+    0.0
+   ]
+  },
+  "PineCard_s1": {
+   "parts": [
+    {
+     "name": "PineCard_s1",
+     "tris": 30,
+     "size": [
+      12.63,
+      28.4,
+      0.0
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 30,
+   "collision": "none",
+   "size": [
+    12.63,
+    28.4,
+    0.0
+   ]
+  },
+  "PineCard_s2": {
+   "parts": [
+    {
+     "name": "PineCard_s2",
+     "tris": 30,
+     "size": [
+      9.48,
+      24.4,
+      0.0
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 30,
+   "collision": "none",
+   "size": [
+    9.48,
+    24.4,
+    0.0
+   ]
+  },
+  "PineCard_s3": {
+   "parts": [
+    {
+     "name": "PineCard_s3",
+     "tris": 30,
+     "size": [
+      10.52,
+      25.4,
+      0.0
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 30,
+   "collision": "none",
+   "size": [
+    10.52,
+    25.4,
+    0.0
+   ]
+  },
+  "PineCard_s4": {
+   "parts": [
+    {
+     "name": "PineCard_s4",
+     "tris": 30,
+     "size": [
+      9.4,
+      22.4,
+      0.0
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 30,
+   "collision": "none",
+   "size": [
+    9.4,
+    22.4,
+    0.0
+   ]
+  },
   "Pine_s0": {
    "parts": [
     {
@@ -2977,9 +3486,9 @@
      "name": "Pine_s2",
      "tris": 231,
      "size": [
-      11.16,
-      22.84,
-      11.77
+      11.95,
+      24.68,
+      12.6
      ],
      "glow": null,
      "color": null
@@ -2988,9 +3497,9 @@
    "tris": 231,
    "collision": "hull",
    "size": [
-    11.16,
-    22.84,
-    11.77
+    11.95,
+    24.68,
+    12.6
    ]
   },
   "Pine_s3": {
@@ -2999,9 +3508,9 @@
      "name": "Pine_s3",
      "tris": 231,
      "size": [
-      10.4,
-      21.92,
-      11.38
+      10.78,
+      22.84,
+      11.8
      ],
      "glow": null,
      "color": null
@@ -3010,9 +3519,9 @@
    "tris": 231,
    "collision": "hull",
    "size": [
-    10.4,
-    21.92,
-    11.38
+    10.78,
+    22.84,
+    11.8
    ]
   },
   "PoolLadder": {
@@ -3226,7 +3735,7 @@
    "parts": [
     {
      "name": "PowerBox",
-     "tris": 2118,
+     "tris": 2074,
      "size": [
       10.47,
       12.5,
@@ -3236,12 +3745,34 @@
      "color": null
     }
    ],
-   "tris": 2118,
+   "tris": 2074,
    "collision": "precise",
    "size": [
     10.47,
     12.5,
     3.14
+   ]
+  },
+  "PowerLever": {
+   "parts": [
+    {
+     "name": "PowerLever",
+     "tris": 114,
+     "size": [
+      1.42,
+      1.83,
+      0.48
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 114,
+   "collision": "none",
+   "size": [
+    1.42,
+    1.83,
+    0.48
    ]
   },
   "PowerPole_s1": {
@@ -3344,7 +3875,7 @@
    "parts": [
     {
      "name": "Rail11",
-     "tris": 452,
+     "tris": 356,
      "size": [
       11.93,
       3.7,
@@ -3354,7 +3885,7 @@
      "color": null
     }
    ],
-   "tris": 452,
+   "tris": 356,
    "collision": "box",
    "size": [
     11.93,
@@ -3366,7 +3897,7 @@
    "parts": [
     {
      "name": "Rail2",
-     "tris": 180,
+     "tris": 156,
      "size": [
       2.12,
       3.7,
@@ -3376,7 +3907,7 @@
      "color": null
     }
    ],
-   "tris": 180,
+   "tris": 156,
    "collision": "box",
    "size": [
     2.12,
@@ -3384,13 +3915,13 @@
     0.35
    ]
   },
-  "Rail5": {
+  "Rail7": {
    "parts": [
     {
-     "name": "Rail5",
-     "tris": 252,
+     "name": "Rail7",
+     "tris": 296,
      "size": [
-      5.53,
+      7.72,
       3.7,
       0.35
      ],
@@ -3398,10 +3929,10 @@
      "color": null
     }
    ],
-   "tris": 252,
+   "tris": 296,
    "collision": "box",
    "size": [
-    5.53,
+    7.72,
     3.7,
     0.35
    ]
@@ -3432,7 +3963,7 @@
    "parts": [
     {
      "name": "Sawhorse_s1",
-     "tris": 508,
+     "tris": 412,
      "size": [
       6.1,
       3.62,
@@ -3457,7 +3988,7 @@
      ]
     }
    ],
-   "tris": 536,
+   "tris": 440,
    "collision": "box",
    "size": [
     6.1,
@@ -3469,7 +4000,7 @@
    "parts": [
     {
      "name": "Sawhorse_s2",
-     "tris": 508,
+     "tris": 412,
      "size": [
       6.1,
       3.62,
@@ -3494,7 +4025,7 @@
      ]
     }
    ],
-   "tris": 536,
+   "tris": 440,
    "collision": "box",
    "size": [
     6.1,
@@ -3587,22 +4118,44 @@
    "parts": [
     {
      "name": "Shards_s2",
-     "tris": 100,
+     "tris": 70,
      "size": [
       2.95,
-      0.1,
-      1.61
+      0.07,
+      1.52
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 100,
+   "tris": 70,
+   "collision": "none",
+   "size": [
+    2.95,
+    0.07,
+    1.52
+   ]
+  },
+  "Shards_s4": {
+   "parts": [
+    {
+     "name": "Shards_s4",
+     "tris": 140,
+     "size": [
+      2.95,
+      0.1,
+      1.38
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 140,
    "collision": "none",
    "size": [
     2.95,
     0.1,
-    1.61
+    1.38
    ]
   },
   "Shelving_s3": {
@@ -3650,7 +4203,7 @@
      "size": [
       2.7,
       3.79,
-      2.47
+      2.8
      ],
      "glow": null,
      "color": null
@@ -3660,8 +4213,8 @@
      "tris": 364,
      "size": [
       2.52,
-      1.96,
-      1.75
+      1.95,
+      1.97
      ],
      "glow": "label",
      "color": [
@@ -3691,59 +4244,7 @@
    "size": [
     2.7,
     3.79,
-    2.47
-   ]
-  },
-  "Shipper_s2": {
-   "parts": [
-    {
-     "name": "Shipper_s2",
-     "tris": 544,
-     "size": [
-      2.7,
-      3.32,
-      2.72
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "Shipper_s2_Glow_label",
-     "tris": 38,
-     "size": [
-      2.52,
-      1.65,
-      1.67
-     ],
-     "glow": "label",
-     "color": [
-      255,
-      255,
-      255
-     ]
-    },
-    {
-     "name": "Shipper_s2_Glow_print",
-     "tris": 2,
-     "size": [
-      2.06,
-      1.0,
-      0.0
-     ],
-     "glow": "print",
-     "color": [
-      255,
-      255,
-      255
-     ]
-    }
-   ],
-   "tris": 584,
-   "collision": "hull",
-   "size": [
-    2.7,
-    3.32,
-    2.72
+    2.8
    ]
   },
   "ShopLight_amber": {
@@ -3820,6 +4321,43 @@
     1.1
    ]
   },
+  "SignTower_s1": {
+   "parts": [
+    {
+     "name": "SignTower_s1",
+     "tris": 174,
+     "size": [
+      9.0,
+      43.0,
+      2.4
+     ],
+     "glow": null,
+     "color": null
+    },
+    {
+     "name": "SignTower_s1_Glow_sodium",
+     "tris": 24,
+     "size": [
+      7.6,
+      0.25,
+      1.88
+     ],
+     "glow": "sodium",
+     "color": [
+      255,
+      173,
+      85
+     ]
+    }
+   ],
+   "tris": 198,
+   "collision": "box",
+   "size": [
+    9.0,
+    43.0,
+    2.4
+   ]
+  },
   "Slush": {
    "parts": [
     {
@@ -3883,22 +4421,22 @@
    "parts": [
     {
      "name": "Spill_s1",
-     "tris": 629,
+     "tris": 616,
      "size": [
-      6.41,
-      0.67,
-      7.43
+      5.09,
+      0.39,
+      4.1
      ],
      "glow": null,
      "color": null
     },
     {
      "name": "Spill_s1_Glow_label",
-     "tris": 118,
+     "tris": 111,
      "size": [
-      6.01,
-      0.54,
-      7.37
+      4.55,
+      0.35,
+      2.86
      ],
      "glow": "label",
      "color": [
@@ -3908,34 +4446,34 @@
      ]
     }
    ],
-   "tris": 747,
+   "tris": 727,
    "collision": "none",
    "size": [
-    6.41,
-    0.67,
-    7.43
+    5.09,
+    0.39,
+    4.1
    ]
   },
   "Spill_s2": {
    "parts": [
     {
      "name": "Spill_s2",
-     "tris": 512,
+     "tris": 501,
      "size": [
-      5.9,
-      0.65,
-      3.69
+      5.41,
+      0.36,
+      4.85
      ],
      "glow": null,
      "color": null
     },
     {
      "name": "Spill_s2_Glow_label",
-     "tris": 82,
+     "tris": 70,
      "size": [
-      5.9,
-      0.55,
-      3.51
+      5.36,
+      0.33,
+      3.64
      ],
      "glow": "label",
      "color": [
@@ -3945,34 +4483,34 @@
      ]
     }
    ],
-   "tris": 594,
+   "tris": 571,
    "collision": "none",
    "size": [
-    5.91,
-    0.65,
-    3.69
+    5.41,
+    0.36,
+    4.85
    ]
   },
   "Spill_s3": {
    "parts": [
     {
      "name": "Spill_s3",
-     "tris": 421,
+     "tris": 464,
      "size": [
-      3.68,
-      0.66,
-      3.58
+      2.63,
+      0.39,
+      3.13
      ],
      "glow": null,
      "color": null
     },
     {
      "name": "Spill_s3_Glow_label",
-     "tris": 68,
+     "tris": 91,
      "size": [
-      3.41,
-      0.53,
-      3.55
+      2.42,
+      0.28,
+      1.88
      ],
      "glow": "label",
      "color": [
@@ -3982,12 +4520,12 @@
      ]
     }
    ],
-   "tris": 489,
+   "tris": 555,
    "collision": "none",
    "size": [
-    3.68,
-    0.66,
-    3.58
+    2.63,
+    0.39,
+    3.13
    ]
   },
   "Spool_s1": {
@@ -4159,6 +4697,28 @@
     8.6
    ]
   },
+  "Tape14": {
+   "parts": [
+    {
+     "name": "Tape14",
+     "tris": 40,
+     "size": [
+      14.0,
+      0.64,
+      0.0
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 40,
+   "collision": "none",
+   "size": [
+    14.0,
+    0.64,
+    0.0
+   ]
+  },
   "Tape16": {
    "parts": [
     {
@@ -4185,44 +4745,44 @@
    "parts": [
     {
      "name": "Tires3_s5",
-     "tris": 1036,
+     "tris": 584,
      "size": [
-      3.1,
+      2.75,
       2.48,
-      2.92
+      2.56
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 1036,
+   "tris": 584,
    "collision": "hull",
    "size": [
-    3.1,
+    2.75,
     2.48,
-    2.92
+    2.56
    ]
   },
   "Tires4_s3": {
    "parts": [
     {
      "name": "Tires4_s3",
-     "tris": 1388,
+     "tris": 784,
      "size": [
-      3.01,
+      2.66,
       3.3,
-      2.94
+      2.54
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 1388,
+   "tris": 784,
    "collision": "hull",
    "size": [
-    3.01,
+    2.66,
     3.3,
-    2.94
+    2.54
    ]
   },
   "ToolChest_s1": {
@@ -4273,22 +4833,22 @@
    "parts": [
     {
      "name": "TrashCan_s1",
-     "tris": 888,
+     "tris": 224,
      "size": [
       2.1,
       3.6,
-      2.05
+      2.0
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 888,
+   "tris": 224,
    "collision": "hull",
    "size": [
     2.1,
     3.6,
-    2.05
+    2.0
    ]
   },
   "Troffer": {
@@ -4465,7 +5025,7 @@
    "parts": [
     {
      "name": "WashArch_brush",
-     "tris": 2140,
+     "tris": 1924,
      "size": [
       12.5,
       12.4,
@@ -4475,7 +5035,7 @@
      "color": null
     }
    ],
-   "tris": 2140,
+   "tris": 1924,
    "collision": "precise",
    "size": [
     12.5,
@@ -4649,88 +5209,88 @@
    "parts": [
     {
      "name": "WheelieBin_blue_1",
-     "tris": 612,
+     "tris": 548,
      "size": [
       2.14,
       3.72,
-      2.92
+      2.86
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 612,
+   "tris": 548,
    "collision": "hull",
    "size": [
     2.14,
     3.72,
-    2.92
+    2.86
    ]
   },
   "WheelieBin_red_3": {
    "parts": [
     {
      "name": "WheelieBin_red_3",
-     "tris": 612,
+     "tris": 548,
      "size": [
       2.14,
       3.72,
-      2.92
+      2.86
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 612,
+   "tris": 548,
    "collision": "hull",
    "size": [
     2.14,
     3.72,
-    2.92
+    2.86
    ]
   },
   "WheelieBin_teal_0": {
    "parts": [
     {
      "name": "WheelieBin_teal_0",
-     "tris": 612,
+     "tris": 548,
      "size": [
       2.14,
       3.54,
-      2.92
+      2.86
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 612,
+   "tris": 548,
    "collision": "hull",
    "size": [
     2.14,
     3.54,
-    2.92
+    2.86
    ]
   },
   "WheelieBin_teal_2": {
    "parts": [
     {
      "name": "WheelieBin_teal_2",
-     "tris": 612,
+     "tris": 548,
      "size": [
       2.14,
       3.54,
-      2.92
+      2.86
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 612,
+   "tris": 548,
    "collision": "hull",
    "size": [
     2.14,
     3.54,
-    2.92
+    2.86
    ]
   },
   "WinFrame_diner": {
@@ -4848,9 +5408,9 @@
   {
    "name": "Static_Ground_0",
    "group": "Static",
-   "tris": 154,
+   "tris": 202,
    "size": [
-    275.0,
+    600.0,
     0.75,
     226.0
    ]
@@ -4858,9 +5418,9 @@
   {
    "name": "Static_Ground_Lines_0",
    "group": "Static",
-   "tris": 94,
+   "tris": 142,
    "size": [
-    275.0,
+    596.0,
     0.0,
     112.7
    ]

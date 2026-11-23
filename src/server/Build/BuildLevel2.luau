@@ -169,7 +169,7 @@ function Build.build()
 	level.Name = "Level1"
 	level:SetAttribute("Version", 2)
 	local folders = {}
-	for _, n in { "Structure", "Windows", "Spawns", "Buyables", "PlayerWalls", "Lights" } do
+	for _, n in { "Structure", "Windows", "Spawns", "Buyables", "PlayerWalls", "Lights", "Decals", "FX" } do
 		folders[n] = Instance.new("Folder")
 		folders[n].Name = n
 		folders[n].Parent = level
@@ -185,9 +185,9 @@ function Build.build()
 			if p.Material == Enum.Material.Glass then
 				-- visible glass: tinted, reflective, see-through (the Glass material renders cream here)
 				p.Material = Enum.Material.SmoothPlastic
-				p.Color = Color3.fromRGB(150, 182, 196)
-				p.Transparency = 0.62
-				p.Reflectance = 0.22
+				p.Color = Color3.fromRGB(128, 178, 168) -- slight blue-green, reads as glass at eye height
+				p.Transparency = 0.5
+				p.Reflectance = 0.2
 				p.CastShadow = false
 				p.CollisionGroup = "BulletPass"
 			elseif key and ATLAS_KEYS[key] and p:IsA("MeshPart") then
@@ -318,6 +318,96 @@ function Build.build()
 				holder:SetAttribute("Sound", "FluorescentHum")
 				CollectionService:AddTag(holder, "Hum")
 			end
+		elseif h.kind == "fspawn" then
+			-- forest spawn: zombies walk out of the trees to their window (bosses prefer these)
+			local sp = part(h.name, folders.Spawns, Vector3.one, cf + Vector3.yAxis * 3, GHOST)
+			sp:SetAttribute("Zone", h.attrs.Zone)
+			sp:SetAttribute("Window", h.attrs.Window)
+			sp:SetAttribute("Forest", true)
+		elseif h.kind == "decal" then
+			-- blood: a Decal on an invisible sheet just off the floor / wall
+			local sheet = part(h.name, folders.Decals, h.size, cf, GHOST)
+			local d = Instance.new("Decal")
+			d.Texture = h.attrs.Tex
+			d.Face = h.attrs.Face == "Front" and Enum.NormalId.Front or Enum.NormalId.Top
+			d.Color3 = Color3.fromRGB(150, 150, 150) -- a touch darker than the source art at night
+			d.Parent = sheet
+		elseif h.kind == "graffiti" then
+			-- spray-painted words (PermanentMarker), on clear wall
+			local sheet = part(h.name, folders.Decals, h.size, cf, GHOST)
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = Enum.NormalId.Front
+			gui.CanvasSize = Vector2.new(h.size.X * 40, h.size.Y * 40)
+			gui.LightInfluence = 0.6
+			gui.Parent = sheet
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1
+			t.Size = UDim2.fromScale(1, 1)
+			t.Rotation = h.attrs.Rot or 0
+			t.Text = h.attrs.Text
+			t.Font = Enum.Font.PermanentMarker
+			t.TextScaled = true
+			t.TextColor3 = Color3.fromHex(h.attrs.Color)
+			t.TextTransparency = 0.12
+			t.Parent = gui
+		elseif h.kind == "fx" then
+			-- burning cars, smoking wrecks, road flares, a dead cruiser's light bar (flicker tagged for lane B)
+			local holder = part(h.name, folders.FX, Vector3.new(0.4, 0.4, 0.4), cf, GHOST)
+			local kind = h.attrs.Kind
+			local function emitter(props)
+				local e = Instance.new("ParticleEmitter")
+				for k, v in props do
+					e[k] = v
+				end
+				e.Parent = holder
+				return e
+			end
+			if kind == "Smoke" or kind == "Fire" then
+				emitter({ -- layered smoke: dark, slow, wide
+					Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = kind == "Fire" and 9 or 6,
+					Lifetime = NumberRange.new(5, 8), Speed = NumberRange.new(2, 4), SpreadAngle = Vector2.new(12, 12),
+					Acceleration = Vector3.new(0.6, 1.2, 0.3), RotSpeed = NumberRange.new(-20, 20), Rotation = NumberRange.new(0, 360),
+					Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.5), NumberSequenceKeypoint.new(1, 11) }),
+					Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.3, 0.6), NumberSequenceKeypoint.new(1, 1) }),
+					Color = ColorSequence.new(Color3.fromRGB(46, 42, 40), Color3.fromRGB(28, 27, 27)), LightInfluence = 1,
+				})
+			end
+			if kind == "Fire" or kind == "Flare" then
+				local fire = kind == "Fire"
+				emitter({ -- flames
+					Texture = "rbxasset://textures/particles/fire_main.dds", Rate = fire and 28 or 14,
+					Lifetime = NumberRange.new(0.4, 0.9), Speed = NumberRange.new(fire and 3 or 1, fire and 6 or 2), SpreadAngle = Vector2.new(15, 15),
+					Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, fire and 2.4 or 0.5), NumberSequenceKeypoint.new(1, 0.2) }),
+					Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) }),
+					Color = fire and ColorSequence.new(Color3.fromRGB(255, 170, 70), Color3.fromRGB(230, 60, 20)) or ColorSequence.new(Color3.fromRGB(255, 80, 70)),
+					LightEmission = 0.8, LightInfluence = 0, ZOffset = 1,
+				})
+				emitter({ -- embers
+					Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = fire and 10 or 6,
+					Lifetime = NumberRange.new(1, 2.2), Speed = NumberRange.new(3, 7), SpreadAngle = Vector2.new(30, 30),
+					Acceleration = Vector3.new(0, 2, 0), Size = NumberSequence.new(0.18, 0.05),
+					Color = ColorSequence.new(Color3.fromRGB(255, 150, 60)), LightEmission = 1, LightInfluence = 0,
+				})
+				local l = Instance.new("PointLight")
+				l.Color = fire and Color3.fromRGB(255, 140, 60) or Color3.fromRGB(255, 60, 50)
+				l.Range, l.Brightness, l.Shadows = fire and 18 or 9, fire and 1.4 or 0.9, false
+				l.Parent = holder
+				CollectionService:AddTag(holder, "Flicker")
+			elseif kind == "Siren" then
+				local l = Instance.new("PointLight")
+				l.Color, l.Range, l.Brightness = Color3.fromRGB(220, 40, 40), 14, 0.8
+				l.Parent = holder
+				CollectionService:AddTag(holder, "Flicker")
+				holder:SetAttribute("Siren", true)
+			end
+		elseif h.kind == "headlight" then
+			-- a car left with its lights on: glowing lens + a spot down the road
+			local lens = part(h.name, folders.FX, h.size, cf, { Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 236, 196), CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
+			local spot = Instance.new("SpotLight")
+			spot.Face = Enum.NormalId.Front
+			spot.Angle, spot.Range, spot.Brightness, spot.Shadows = 55, 38, 1.6, true
+			spot.Color = Color3.fromRGB(255, 236, 200)
+			spot.Parent = lens
 		else
 			markers[h.name] = { cf = cf, h = h }
 		end

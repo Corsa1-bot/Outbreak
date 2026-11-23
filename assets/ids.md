@@ -65,3 +65,6 @@
 | MGBelt (Machine Gun 16, loading belt) | 9116340511 | Config/Sounds.luau |
 | BuyGun (Cash Register 1, PSE) | 9113728625 | Config/Sounds.luau |
 | GunGrab (Gun From Holster 1) | 9114701864 | Config/Sounds.luau |
+| BloodSplat decal (maps/LastStop/textures/blood_splat.png) | 83907611189358 | LastStop hooks (decal) |
+| BloodPool decal (blood_pool.png) | 83404164961095 | LastStop hooks (decal) |
+| BloodDrag decal (blood_drag.png) | 104265954472801 | LastStop hooks (decal) |

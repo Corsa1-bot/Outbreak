@@ -102,7 +102,8 @@ local function autoHum(d)
 				hums[holder], humSound[holder], humLight[holder] = false, "FluorescentHum", d
 			end
 		end
-	elseif d:IsA("Fire") or (d:IsA("ParticleEmitter") and d.Name:lower():find("fire")) then
+	elseif d:IsA("Fire") or (d:IsA("ParticleEmitter") and (d.Name:lower():find("fire")
+		or (d.Parent and d.Parent.Name:match("^FX_") and d.Parent.Name:lower():find("fire")))) then
 		local holder = d.Parent
 		if holder and (holder:IsA("BasePart") or holder:IsA("Attachment")) and hums[holder] == nil then
 			hums[holder], humSound[holder] = false, "FireCrackle"

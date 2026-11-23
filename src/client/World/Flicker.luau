@@ -2,7 +2,9 @@
 -- flickering before AND after power. Irregular: long steady gaps (3-25 s, mostly short, now and then long)
 -- broken by a burst - a stutter of quick drops, a dropout (dark 0.4-1.5 s, then sputters back) or a dim
 -- wobble - each with a buzz at the fixture. A fixture that is also a PowerLight stays dark until power.
--- Only fixtures within RANGE of the camera are touched, 20 times a second.
+-- Lane A's FX_* parts (fires, flares) burn instead: a continuous firelight wobble, never power-gated;
+-- attr Siren = true (the cruiser bar) swaps red/blue. Only fixtures within RANGE of the camera are
+-- touched, 20 times a second.
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
@@ -65,8 +67,12 @@ local function addLight(state, inst, light)
 	table.insert(state.lights, { light = light, base = Look.grade(light) })
 end
 
+local SIREN = { Color3.fromRGB(255, 40, 40), Color3.fromRGB(50, 90, 255) }
+
 local function track(inst)
 	local state = { lights = {}, glows = {}, next = os.clock() + math.random() * 6, level = 1 }
+	state.fire = inst.Name:match("^FX_") ~= nil and not inst:GetAttribute("Siren")
+	state.siren = inst:GetAttribute("Siren") == true
 	local function add(d)
 		if d:IsA("Light") then
 			addLight(state, inst, d)
@@ -116,7 +122,31 @@ function Flicker.start()
 		local cam = workspace.CurrentCamera.CFrame.Position
 		local now = os.clock()
 		for _, state in fixtures do
-			if state.pos and powered(state) and (state.pos - cam).Magnitude < RANGE then
+			if state.pos and (state.fire or state.siren) and (state.pos - cam).Magnitude < RANGE then
+				if state.siren then
+					-- red / blue, swapping a few times a second with a short double-flash
+					local phase = (now * 2.6) % 2
+					local colour = SIREN[phase < 1 and 1 or 2]
+					local on = (phase % 1) < 0.42 or ((phase % 1) > 0.55 and (phase % 1) < 0.8)
+					for _, l in state.lights do
+						l.light.Color = colour
+						l.light.Brightness = on and l.base or l.base * 0.15
+					end
+					for _, g in state.glows do
+						g.Color = colour
+					end
+				else
+					-- firelight: smooth random wobble around the base, a deeper dip now and then
+					state.t = (state.t or math.random() * 10) + STEP * (1.5 + math.random())
+					local wobble = 0.82 + 0.12 * math.sin(state.t * 3.1) + 0.08 * math.sin(state.t * 7.3) + (math.random() - 0.5) * 0.12
+					if math.random() < 0.01 then
+						wobble *= 0.6
+					end
+					for _, l in state.lights do
+						l.light.Brightness = l.base * wobble
+					end
+				end
+			elseif state.pos and powered(state) and (state.pos - cam).Magnitude < RANGE then
 				if not state.steps and now >= state.next then
 					local sound
 					state.steps, sound = burst()

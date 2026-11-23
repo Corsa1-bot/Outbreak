@@ -179,8 +179,9 @@ local function leftHold(gun, elbow, offset, roll, yaw)
 	local axis = from:Cross(to)
 	local turn = axis.Magnitude > 1e-4 and CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(from:Dot(to), -1, 1))) or ID
 	-- roll the hand around the barrel axis so the palm cups under the handguard (thumb along the side, not up)
-	-- yaw (about grip-space up) first turns the finger row along the barrel, for a horizontal handguard (MG)
-	turn = CFrame.fromAxisAngle(Vector3.zAxis, math.rad(roll or 0)) * CFrame.fromAxisAngle(Vector3.yAxis, math.rad(yaw or 0)) * turn
+	-- then yaw about grip-space up (applied last, so the roll doesn't tip its axis) turns the finger row along
+	-- the barrel, for a horizontal handguard (MG)
+	turn = CFrame.fromAxisAngle(Vector3.yAxis, math.rad(yaw or 0)) * CFrame.fromAxisAngle(Vector3.zAxis, math.rad(roll or 0)) * turn
 	return CFrame.new(target) * turn * CFrame.new(-restHand)
 end
 

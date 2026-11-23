@@ -25,7 +25,7 @@ def sub(name):
         c = bpy.data.collections.new(name); MAP.children.link(c); SUB[name] = c
     return SUB[name]
 
-LIB = {}; COUNT = {}; TRIS = [0]; ANCHORS = []; LIGHTS = []; COLL = []
+LIB = {}; COUNT = {}; TRIS = [0]; ANCHORS = []; LIGHTS = []; COLL = []; FENCE = []
 WALL_PROPS = ('CoolerBank', 'CigWall', 'Backbar', 'MotelUnit', 'PowerBox', 'Workbench', 'Coffee')   # never doors/frames/rollers: they stand free in openings (Z1)
 HANGING = ('Troffer', 'CeilGrid', 'Pendant', 'NeonOwl', 'Canopy', 'Rail', 'Stair', 'WashArch')
 def cull(meshes, name):
@@ -55,6 +55,10 @@ def place(fn, x, z, yaw=0.0, y=0.0, group='Props', key=None):
         if '_Glow_' in me.name: ob.visible_shadow = False
     add_owner(obs)
     COUNT[key] = COUNT.get(key, 0) + 1; TRIS[0] += LIB[key][1]
+    if fn.startswith('chainlink('):                        # wire mesh is invisible to the navmesh: a solid body wall that shots pass
+        L, H = [float(v) for v in fn[10:-1].split(',')]
+        along_x = abs(math.cos(math.radians(yaw))) > .5
+        FENCE.append(((x, y + H / 2, z), (L, H, 1.0) if along_x else (1.0, H, L)))
     return obs
 def anchor(name, kind, group, x, y, z, yaw, size, **attrs):
     ANCHORS.append({'name': name, 'kind': kind, 'group': group, 'pos': [round(x, 2), round(y, 2), round(z, 2)],
@@ -418,7 +422,7 @@ def dress():
     barrier_window('Window_3_1', -62, -56.6, W_, 3, 23); barrier_window('Window_3_2', 80, -56.6, E_, 3, 23)
     # zombie-proof edges round the road zone so the plank windows are the ONLY zombie way in (N9): tree line south,
     # garage-apron west line, diner corner east. Colliders block everyone; players are held by the borders anyway.
-    for c, sz in (((9, 6, -69.0), (142, 12, 1)), ((-62, 6, -28.6), (1, 12, 33.2)), ((80, 6, -42.6), (1, 12, 5.2))): COLL.append((c, sz))
+    for c, sz in (((9, 12, -69.3), (144, 24, 2)), ((-62, 12, -28.6), (2, 24, 34.4)), ((80, 12, -42.6), (2, 24, 6.4))): COLL.append((c, sz))
     # ---- Z4 Diner
     dx0, dx1, dz0, dz1 = DIN
     place('diner_counter(20, 3)', 55, -16, 180, 0, 'Diner')
@@ -600,6 +604,8 @@ def shot(name, loc, tgt, lens=24, res=(1600, 900)):
 ground(); buildings(); dress()
 for i, (c, s) in enumerate(COLL):
     anchor('Wall%03d' % i, 'collider', 'Colliders', c[0], c[1], c[2], 0, [round(v, 3) for v in s])
+for i, (c, s) in enumerate(FENCE):
+    anchor('Fence%03d' % i, 'collider', 'Colliders', c[0], c[1], c[2], 0, [round(v, 3) for v in s], BulletPass=True)
 for name, m in MBS.items():
     if not m.F: continue                                   # e.g. no drive-in ramps any more
     if name.startswith('Glow_'):

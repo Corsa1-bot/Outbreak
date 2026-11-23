@@ -286,7 +286,11 @@ function Build.build()
 				folder.Name = "Colliders"
 				folder.Parent = folders.Structure
 			end
-			part(h.name, folder, h.size, CFrame.new(h.pos), { Transparency = 1, CanTouch = false, CastShadow = false }) -- the bullet + body walls
+			local c = part(h.name, folder, h.size, CFrame.new(h.pos), { Transparency = 1, CanTouch = false, CastShadow = false }) -- the bullet + body walls
+			if h.attrs and h.attrs.BulletPass then -- chain-link body walls: block bodies + the navmesh, let shots through
+				c.CollisionGroup = "BulletPass"
+				CollectionService:AddTag(c, "BulletPass")
+			end
 		elseif h.kind == "border" then
 			local w = part(h.name, folders.PlayerWalls, h.size, CFrame.new(h.pos), { Transparency = 1, CanQuery = false, CanTouch = false })
 			local modifier = Instance.new("PathfindingModifier")

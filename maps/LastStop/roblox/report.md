@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 192 | reuse: fewer unique meshes = less memory |
-| Placed props | 830 (947 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 193 | reuse: fewer unique meshes = less memory |
+| Placed props | 830 (948 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 193,465 | hard budget 200,000 (--budget) |
+| Total placed tris | 195,493 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4578 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -55,6 +55,7 @@
 | Chainlink10 | box | 204 |
 | Chainlink10_nl | box | 164 |
 | Chainlink10_nr | box | 164 |
+| Chainlink11 | box | 212 |
 | Chainlink12 | box | 220 |
 | Chainlink15_nl | box | 196 |
 | Chainlink3_nl | box | 116 |
@@ -118,18 +119,18 @@
 | Lounger_s2 | box | 564 |
 | Luggage_s1 | box | 346 |
 | MopBucket | box | 276 |
-| MotelUnit_0_open_s1 | box | 314 |
-| MotelUnit_0_s0 | box | 378 |
-| MotelUnit_0_s5 | box | 378 |
-| MotelUnit_0_s6 | box | 378 |
-| MotelUnit_1_s3 | box | 336 |
-| MotelUnit_1_s4 | box | 336 |
-| MotelUnit_1_s6 | box | 336 |
-| MotelUnit_1_s7 | box | 336 |
-| MotelUnit_1_s9 | box | 336 |
+| MotelUnit_0_open_s1 | box | 462 |
+| MotelUnit_0_s0 | box | 460 |
+| MotelUnit_0_s5 | box | 460 |
+| MotelUnit_0_s6 | box | 460 |
+| MotelUnit_1_s3 | box | 418 |
+| MotelUnit_1_s4 | box | 418 |
+| MotelUnit_1_s6 | box | 418 |
+| MotelUnit_1_s7 | box | 418 |
+| MotelUnit_1_s9 | box | 418 |
 | NeonOwl | none | 720 |
 | NewsRack | box | 424 |
-| Pane40_40_s4 | box | 14 |
+| Pane39_39_s4 | box | 14 |
 | Pane46_55_s3 | box | 14 |
 | ParkLine16 | none | 2 |
 | Pendant | none | 110 |
@@ -190,7 +191,7 @@
 | Troffer_dead | none | 82 |
 | Troffer_hang | none | 116 |
 | VacancySign | hull | 180 |
-| VendPair | box | 402 |
+| VendPair | box | 1270 |
 | WallPackLamp | box | 68 |
 | WashArch_brush | none | 2292 |
 | WashArch_dryer | precise | 520 |

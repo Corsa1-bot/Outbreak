@@ -235,7 +235,7 @@ def chainlink(L=10.0, H=7.0, lp=True, rp=True):
     xl, xr = -L / 2 + (0 if lp else .25), L / 2 - (0 if rp else .25)      # stop short of the neighbour's post
     c_ = (xl + xr) / 2; L = xr - xl
     T(P, [V(xl, H - .2, 0), V(xr, H - .2, 0)], .08, 'steel', 5)
-    T(P, [V(xl, .3, 0), V(xr, .3, 0)], .05, 'steel', 4)
+    T(P, [V(xl, .1, 0), V(xr, .1, 0)], .05, 'steel', 4)                  # bottom rail on the ground
     y0, y1, sp = .3, H - .2, 2.2
     for k in range(-int((y1 - y0) / sp) - 1, int(L / sp) + 2):
         for d in (-1, 1):

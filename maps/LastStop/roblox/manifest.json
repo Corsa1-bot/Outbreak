@@ -950,6 +950,28 @@
     0.35
    ]
   },
+  "Chainlink11": {
+   "parts": [
+    {
+     "name": "Chainlink11",
+     "tris": 212,
+     "size": [
+      11.4,
+      7.7,
+      0.35
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 212,
+   "collision": "box",
+   "size": [
+    11.4,
+    7.7,
+    0.35
+   ]
+  },
   "Chainlink12": {
    "parts": [
     {
@@ -1067,7 +1089,7 @@
      "tris": 76,
      "size": [
       3.04,
-      6.63,
+      6.83,
       0.14
      ],
      "glow": null,
@@ -1078,7 +1100,7 @@
    "collision": "box",
    "size": [
     3.04,
-    6.63,
+    6.83,
     0.14
    ]
   },
@@ -2850,11 +2872,11 @@
    "parts": [
     {
      "name": "MotelUnit_0_open_s1",
-     "tris": 286,
+     "tris": 434,
      "size": [
       10.9,
       7.38,
-      1.61
+      3.19
      ],
      "glow": null,
      "color": null
@@ -2875,19 +2897,19 @@
      ]
     }
    ],
-   "tris": 314,
+   "tris": 462,
    "collision": "box",
    "size": [
     10.9,
     7.38,
-    1.61
+    3.19
    ]
   },
   "MotelUnit_0_s0": {
    "parts": [
     {
      "name": "MotelUnit_0_s0",
-     "tris": 350,
+     "tris": 432,
      "size": [
       10.9,
       7.38,
@@ -2912,7 +2934,7 @@
      ]
     }
    ],
-   "tris": 378,
+   "tris": 460,
    "collision": "box",
    "size": [
     10.9,
@@ -2924,7 +2946,7 @@
    "parts": [
     {
      "name": "MotelUnit_0_s5",
-     "tris": 350,
+     "tris": 432,
      "size": [
       10.9,
       7.38,
@@ -2949,7 +2971,7 @@
      ]
     }
    ],
-   "tris": 378,
+   "tris": 460,
    "collision": "box",
    "size": [
     10.9,
@@ -2961,7 +2983,7 @@
    "parts": [
     {
      "name": "MotelUnit_0_s6",
-     "tris": 350,
+     "tris": 432,
      "size": [
       10.9,
       7.38,
@@ -2986,7 +3008,7 @@
      ]
     }
    ],
-   "tris": 378,
+   "tris": 460,
    "collision": "box",
    "size": [
     10.9,
@@ -2998,7 +3020,7 @@
    "parts": [
     {
      "name": "MotelUnit_1_s3",
-     "tris": 308,
+     "tris": 390,
      "size": [
       10.65,
       7.3,
@@ -3023,7 +3045,7 @@
      ]
     }
    ],
-   "tris": 336,
+   "tris": 418,
    "collision": "box",
    "size": [
     10.65,
@@ -3035,7 +3057,7 @@
    "parts": [
     {
      "name": "MotelUnit_1_s4",
-     "tris": 308,
+     "tris": 390,
      "size": [
       10.65,
       7.3,
@@ -3060,7 +3082,7 @@
      ]
     }
    ],
-   "tris": 336,
+   "tris": 418,
    "collision": "box",
    "size": [
     10.65,
@@ -3072,7 +3094,7 @@
    "parts": [
     {
      "name": "MotelUnit_1_s6",
-     "tris": 308,
+     "tris": 390,
      "size": [
       10.65,
       7.3,
@@ -3097,7 +3119,7 @@
      ]
     }
    ],
-   "tris": 336,
+   "tris": 418,
    "collision": "box",
    "size": [
     10.65,
@@ -3109,7 +3131,7 @@
    "parts": [
     {
      "name": "MotelUnit_1_s7",
-     "tris": 308,
+     "tris": 390,
      "size": [
       10.65,
       7.3,
@@ -3134,7 +3156,7 @@
      ]
     }
    ],
-   "tris": 336,
+   "tris": 418,
    "collision": "box",
    "size": [
     10.65,
@@ -3146,7 +3168,7 @@
    "parts": [
     {
      "name": "MotelUnit_1_s9",
-     "tris": 308,
+     "tris": 390,
      "size": [
       10.65,
       7.3,
@@ -3171,7 +3193,7 @@
      ]
     }
    ],
-   "tris": 336,
+   "tris": 418,
    "collision": "box",
    "size": [
     10.65,
@@ -3253,25 +3275,25 @@
     1.07
    ]
   },
-  "Pane40_40_s4": {
+  "Pane39_39_s4": {
    "parts": [
     {
-     "name": "Pane40_40_s4",
+     "name": "Pane39_39_s4",
      "tris": 10,
      "size": [
-      4.0,
-      4.0,
+      3.9,
+      3.9,
       0.04
      ],
      "glow": null,
      "color": null
     },
     {
-     "name": "Pane40_40_s4_Glow_crack",
+     "name": "Pane39_39_s4_Glow_crack",
      "tris": 4,
      "size": [
-      2.78,
-      2.78,
+      2.71,
+      2.71,
       0.05
      ],
      "glow": "crack",
@@ -3285,8 +3307,8 @@
    "tris": 14,
    "collision": "box",
    "size": [
-    4.0,
-    4.0,
+    3.9,
+    3.9,
     0.05
    ]
   },
@@ -4989,7 +5011,7 @@
    "parts": [
     {
      "name": "VendPair",
-     "tris": 390,
+     "tris": 1188,
      "size": [
       6.8,
       6.4,
@@ -4999,22 +5021,37 @@
      "color": null
     },
     {
-     "name": "VendPair_Glow_tube",
-     "tris": 12,
+     "name": "VendPair_Glow_label",
+     "tris": 80,
      "size": [
-      2.2,
-      3.6,
-      0.04
+      6.6,
+      4.73,
+      0.41
      ],
-     "glow": "tube",
+     "glow": "label",
      "color": [
-      214,
-      239,
-      226
+      255,
+      255,
+      255
+     ]
+    },
+    {
+     "name": "VendPair_Glow_print",
+     "tris": 2,
+     "size": [
+      2.1,
+      3.4,
+      0.0
+     ],
+     "glow": "print",
+     "color": [
+      255,
+      255,
+      255
      ]
     }
    ],
-   "tris": 402,
+   "tris": 1270,
    "collision": "box",
    "size": [
     6.8,
@@ -5446,7 +5483,7 @@
   {
    "name": "Static_Ground_0",
    "group": "Static",
-   "tris": 202,
+   "tris": 238,
    "size": [
     600.0,
     0.75,
@@ -5460,7 +5497,7 @@
    "size": [
     596.0,
     0.0,
-    112.7
+    108.7
    ]
   },
   {

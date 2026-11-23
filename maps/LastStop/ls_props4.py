@@ -918,3 +918,35 @@ def tool_chest2(seed=1):
     lid.emit(P, (0, .35 + Hc + top + .1, -D / 2 + .05), [(-55 if seed == 2 else 0, 0, 0)])
     B(P, (W * .5, .12, .12), (0, .35 + Hc * .6, D / 2 + .25), 'steel', .03, base=.7)                    # push handle
     return P
+
+
+def ice_vend_alcove():
+    """snack + soda vending pair. Snack: dark cabinet, recessed interior, 5 rows of real products on wire spirals
+    behind a real glass pane, keypad column with buttons, coin slot, pickup flap, printed logo band. Soda: red cabinet,
+    printed picture panel (atlas), 6 selection buttons, coin slot, can hatch, logo band. Origin bottom centre, front -z."""
+    P = Prop('VendPair'); rng = random.Random(4)
+    B(P, (3.2, 6.4, 2.8), (-1.8, 3.2, 0), 'rubber', .06, base=.3)
+    P.add(quad(2.3, 4.7, 'z', -.9, -2.15, 3.65), S('rubber', base=.12, up=0, jit=0))           # recessed interior
+    for r in range(5):
+        y = 1.55 + r * .92
+        P.add(at(box((2.3, .05, 1.0), 0), (-2.15, y - .03, -1.0)), S('steel', base=.55, up=0, jit=0))
+        for c in range(4):
+            if rng.random() < .2: continue
+            kind = ['bar', 'bag', 'can', 'box'][(r + c) % 4]
+            product(P, rng, kind, -2.95 + c * .55, y, -1.15, PROD_COLS[(r * 3 + c) % 8], -1, False, LABELS[(r + c) % 8])
+    g = box((2.35, 4.75, .04), 0); at(g, (-2.15, 3.65, -1.42)); P.add(g, S('glass', base=.6, up=0, jit=0))
+    B(P, (.6, 4.7, .1), (-.55, 3.65, -1.44), 'steel', .02, base=.45)                          # keypad column
+    for k in range(9): B(P, (.14, .14, .06), (-.65 + (k % 3) * .1, 4.6 - (k // 3) * .22, -1.5), 'steel', 0, base=.85)
+    B(P, (.25, .08, .06), (-.55, 3.7, -1.5), 'rubber', 0, base=.1)                            # coin slot
+    B(P, (2.0, .5, .1), (-2.1, .75, -1.45), 'rubber', .02, base=.18)                          # pickup flap
+    B(P, (3.2, 6.4, 2.8), (1.8, 3.2, 0), 'red', .06, base=.5)
+    q = quad(2.1, 3.4, 'z', -1.42, 1.55, 4.0)
+    P.glow.setdefault('print', MB()).add(q, _baked(q, planar_uv(PRINTS[1], (0, 1), (1, 1), .5, 2.6, 2.3, 5.7)))   # soda picture
+    for k in range(6): B(P, (.42, .26, .1), (2.95, 5.0 - k * .42, -1.45), 'steel', .02, base=.8)
+    B(P, (.25, .08, .06), (2.95, 2.3, -1.5), 'rubber', 0, base=.1)
+    B(P, (1.1, .55, .12), (1.6, .9, -1.45), 'rubber', .02, base=.2)                          # can hatch
+    for x0 in (-1.8, 1.8):                                                                   # logo bands
+        q = quad(3.0, .6, 'z', -1.43, x0, 6.0)
+        P.glow.setdefault('label', MB()).add(q, _baked(q, planar_uv(LABELS[2 if x0 < 0 else 5], (0, 1), (1, 1), x0 - 1.5, x0 + 1.5, 5.7, 6.3)))
+    return P
+ls_props2.ice_vend_alcove = ice_vend_alcove

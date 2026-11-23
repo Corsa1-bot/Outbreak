@@ -210,6 +210,10 @@ function Build.build()
 					p.DoubleSided = true -- roofs are seen from inside as the ceiling (garage, diner, car wash, motel)
 				end)
 			end
+			if owner and (string.match(owner.Name, "^Pine") or string.match(owner.Name, "^Bush")) and p.Color.G > p.Color.R + 0.05 then
+				local _, s, v = p.Color:ToHSV() -- needles + leaves: green, not the palette teal
+				p.Color = Color3.fromHSV(0.29, math.clamp(s * 0.85, 0.35, 0.6), math.clamp(v * 1.05, 0.3, 0.55))
+			end
 			if owner and string.match(owner.Name, "^Static_Walls") then
 				-- the wall mesh is looks only: its mesh collision fills window/door openings; Structure.Colliders are the walls
 				p.CanCollide, p.CanQuery, p.CanTouch = false, false, false

@@ -175,6 +175,7 @@ def ground():
     for a in ((36, 175, -45.2, POOL[2]), (36, 175, POOL[3], 50), (36, POOL[0], POOL[2], POOL[3]), (POOL[1], 175, POOL[2], POOL[3])):
         slab(g, *a, -.2, .2, 'asphalt', .55)                       # east lots, open over the drained pool
     slab(g, -28, 60, 48, 70, -.2, .2, 'asphalt', .5)               # back lot
+    for xc in (-1, 29): slab(g, xc - 5.6, xc + 5.6, 70, 71.8, -.6, .6, 'asphalt', .5)   # aprons under the Window_5_1/5_2 barricade feet (terrain falls away past z 70)
     slab(g, 25, 38, 6, 50, -.2, .2, 'concrete', .45)               # alley + tunnel west strip (no gaps under walkable floor)
     slab(g, -28, 25, 8, 48, -.2, .2, 'concrete', .4)               # under the shop floor
     slab(g, 45, 175, 50, 130, -.2, .2, 'asphalt', .5)              # drive-in car park: flat asphalt (lines + wheel stops are props)

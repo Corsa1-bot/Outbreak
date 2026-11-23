@@ -54,7 +54,9 @@ local LEFT_AWAY = CFrame.new(-0.3, -1.6, 0.7)
 local SLIDE_BACK = 0.09
 local BOLT_KICK, BOLT_PULL = 0.05, 0.13
 local FEED_TIME = 0.07 -- belt advances one link per shot
-local STOCK_NEAR = 0.2 -- stock pieces closer to the eye than this (studs, camera space) are hidden
+-- a stock piece inside this box in front of the eye (camera space, studs) would smear over the near plane:
+-- hidden. At the hip the stock is far below the sight line and leaves the screen at the corner on its own.
+local STOCK_EYE = Vector3.new(0.3, 0.22, 0.25)
 -- the shotgun tilts its loading port toward you while shells go in
 local LOAD_TILT = CFrame.new(-0.06, 0.06, 0.05) * CFrame.Angles(rad(10), rad(-8), rad(-32))
 local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true }
@@ -279,7 +281,7 @@ for _, name in names do
 		gun.line = line
 		gun.ads = CFrame.new(0, 0, -gun.feel.sight) * line:Inverse()
 		-- long guns: the stock (everything behind the rear sight) is drawn at the hip (more of it with a wider
-		-- FOV), but a piece within STOCK_NEAR of the eye, or any of it while aimed, is hidden each frame.
+		-- FOV), but a piece right in front of the eye (STOCK_EYE), or all of it while aimed, is hidden each frame.
 		-- A drum/peep rear sight fades while aimed so you look through it at the front post.
 		local grip = gun.model:FindFirstChild("Grip", true)
 		local origin = grip and grip.WorldCFrame or gun.handle.CFrame
@@ -613,7 +615,9 @@ local function update(dt)
 		local g = cam:ToObjectSpace(arms.root.CFrame * arms.rootToGrip)
 		local aimed = a > 0.5
 		for _, piece in gun.stock do
-			piece.part.LocalTransparencyModifier = (aimed or g:PointToWorldSpace(piece.at).Z > -STOCK_NEAR) and 1 or 0
+			local c = g:PointToWorldSpace(piece.at)
+			local eye = c.Z > -STOCK_EYE.Z and math.abs(c.X) < STOCK_EYE.X and math.abs(c.Y) < STOCK_EYE.Y
+			piece.part.LocalTransparencyModifier = (aimed or eye) and 1 or 0
 		end
 	end
 	if gun.Slide then

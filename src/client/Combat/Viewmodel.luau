@@ -152,9 +152,11 @@ end
 local LEFT = {
 	SMG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- wraps the vertical foregrip from the left
 	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 },
-	-- MG: the palm clasps the LEFT side of the handguard, forward of the belt (under it the belt hid the hand
-	-- and the fingers went through the guard); tuned live: 0 overlap, fingers 0.005 off the guard
-	MG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.1, -0.17, -0.06), roll = 70 },
+	-- MG: a clasp on the horizontal handguard - palm under its lower-left edge, the finger row along the barrel
+	-- up the guard's left face (index to the front), thumb forward underneath, clear of the bipod. Searched +
+	-- tuned live: 0 overlap with any gun part, fingers 0.001-0.005 off the guard, ~77% of the hand visible from
+	-- the eye (the belt hides the rest)
+	MG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.12, -0.11, 0.06), roll = 75, yaw = -95, tilt = 15 },
 }
 -- the left hand + forearm in grip space, measured once from the rest pose
 local restHand, restElbow

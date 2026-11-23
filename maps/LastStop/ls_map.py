@@ -194,9 +194,9 @@ def buildings():
     wall(w, 'x', x1, z0, z1, SH_H, [WIN(36)], out=1)
     tiles(fl, x0 + .5, x1 - .5, z0 + .5, z1 - .5, 2.0, None, ('tile', .5), jitter=.06)
     floor_rect(fl, x0 + .5, x1 - .5, z0 + .5, z1 - .5, 'tile', .62, .02)
-    slab(r, x0 - 1, x1 + 1, z0 - 1, z1 + 1, SH_H, 1.0, 'concrete', .35)
+    slab(r, x0 - .9, x1 + 1, z0 - 1, z1 + 1, SH_H, 1.0, 'concrete', .35)         # west edge stops at the garage wall (no stub inside the garage)
     slab(r, x0 + .5, x1 - .5, z0 + .5, z1 - .5, SH_CEIL + 1.4, .2, 'steel', .4)                      # plenum deck over the drop ceiling
-    bx(r, (x1 - x0 + 2.4, 2.6, .6), (0, SH_H - .2, z0 - 1.2), 'cream', .7)                # parapet / sign band
+    bx(r, (x1 - x0 + 2.1, 2.6, .6), (.15, SH_H - .2, z0 - 1.2), 'cream', .7)              # parapet / sign band
     qd(r, 26, 1.6, 'z', z0 - 1.52, 0, SH_H - .2, 'red', .5)                                 # blank sign face
     # ---- Garage (Z2): shares the shop's west wall (z 8..30); bays face the forecourt apron (north)
     gx0, gx1, gz0, gz1 = GAR
@@ -364,7 +364,7 @@ def dress():
     place('shipper_display(1)', -13, 19.5, 15, 0, 'Shop')
     for x in (-17, -7): place('aisle_sign()', x, 31, 90, SH_CEIL, 'ShopCeil', 'asign')
     place('convex_mirror()', -24.45, 8.52, yaw_of(1, 1), SH_CEIL - .4, 'Shop')                  # plates flush in the corner (walls x -24.47, z 8.5)
-    for k, (x, z, yw) in enumerate(((-21.5, z0 + .55, 180), (21.8, z0 + .55, 180), (x0 + .55, 14.5, E_), (x1 - .55, 27.5, W_), (23.0, z1 - .55, 0))):
+    for k, (x, z, yw) in enumerate(((-21.5, z0 + .45, 180), (21.8, z0 + .45, 180), (x0 + .45, 14.5, E_), (x1 - .45, 27.5, W_), (23.0, z1 - .45, 0))):
         place('poster(2.6, 3.6, %d)' % (k + 1), x, z, yw, 4.2 if k < 4 else 5.8, 'Shop', 'poster%d' % k)   # k=4 clears the wall gondola
     place('ice_chest()', -8.0, z0 - 2.0, 0, 0, 'Shop')
     for i, x in enumerate(range(-21, 25, 8)):

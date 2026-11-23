@@ -46,6 +46,8 @@ local ELBOW = CFrame.new(0.1, -0.35, 0.6)
 local SPRINT = {
 	Pistol = CFrame.new(-0.08, -0.22, 0.12) * CFrame.Angles(rad(-28), rad(38), rad(24)),
 	Knife = CFrame.new(-0.02, -0.25, 0.1) * CFrame.Angles(rad(-35), rad(12), rad(18)),
+	-- its hip sits lower (stock off the corner), so the sprint drop is smaller or the gun leaves the screen
+	Shotgun = CFrame.new(-0.12, -0.14, 0.16) * CFrame.Angles(rad(-24), rad(45), rad(16)),
 }
 -- long guns: muzzle down and across the body
 local LONG_SPRINT = CFrame.new(-0.12, -0.24, 0.16) * CFrame.Angles(rad(-24), rad(45), rad(16))

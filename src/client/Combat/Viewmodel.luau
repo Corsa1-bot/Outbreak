@@ -296,7 +296,8 @@ for _, name in names do
 					p.Transparency = 1 -- the hole you look through
 				elseif p.Name:match("^RearSightDrum") or p.Name:match("^RearEar") or p.Name:match("^RearDrum") then
 					table.insert(gun.peep, p)
-				elseif gun.stock and at.Z > gun.sight.rear.Z + 0.04 then
+				-- Stock* by name too: the shotgun's StockGripNeck sits just behind the rear sight, under the eye in ADS
+				elseif gun.stock and (at.Z > gun.sight.rear.Z + 0.04 or p.Name:match("^Stock")) then
 					table.insert(gun.stock, { part = p, at = at })
 				end
 			end

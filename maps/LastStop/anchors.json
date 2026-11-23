@@ -1630,13 +1630,13 @@
    "pos": [
     82,
     12,
-    -57
+    -53.75
    ],
    "yaw": 0,
    "size": [
     1,
     24,
-    30
+    36.5
    ],
    "attrs": {}
   },
@@ -1696,13 +1696,13 @@
    "kind": "border",
    "group": "Border",
    "pos": [
-    14,
+    15,
     12,
     70
    ],
    "yaw": 0,
    "size": [
-    90,
+    92,
     24,
     1
    ],
@@ -1756,6 +1756,142 @@
     40,
     24,
     1
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_East",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    168,
+    12,
+    25
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    24,
+    190
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_CourtS1",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    94,
+    12,
+    46.6
+   ],
+   "yaw": 0,
+   "size": [
+    20,
+    24,
+    0.6
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_CourtS2",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    140,
+    12,
+    46.6
+   ],
+   "yaw": 0,
+   "size": [
+    52,
+    24,
+    0.6
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_CourtW",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    83.4,
+    12,
+    15
+   ],
+   "yaw": 0,
+   "size": [
+    0.6,
+    24,
+    62
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_G2",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    140.5,
+    12,
+    45
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    24,
+    2
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_DriveN",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    72,
+    12,
+    49.4
+   ],
+   "yaw": 0,
+   "size": [
+    24,
+    24,
+    0.6
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_DriveWN",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    59.4,
+    12,
+    55.5
+   ],
+   "yaw": 0,
+   "size": [
+    0.6,
+    24,
+    11
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_DriveW",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    59.4,
+    12,
+    95
+   ],
+   "yaw": 0,
+   "size": [
+    0.6,
+    24,
+    50
    ],
    "attrs": {}
   },
@@ -2886,13 +3022,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    33.25,
+    34.25,
     6.5,
     6
    ],
    "yaw": 0,
    "size": [
-    1.5,
+    3.5,
     13.0,
     1.0
    ],
@@ -2903,7 +3039,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    38.0,
+    40.0,
     11.0,
     6
    ],
@@ -2920,13 +3056,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    44.75,
+    45.75,
     6.5,
     6
    ],
    "yaw": 0,
    "size": [
-    5.5,
+    3.5,
     13.0,
     1.0
    ],

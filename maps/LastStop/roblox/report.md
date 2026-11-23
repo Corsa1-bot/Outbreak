@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 197 | reuse: fewer unique meshes = less memory |
-| Placed props | 835 (955 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 198 | reuse: fewer unique meshes = less memory |
+| Placed props | 836 (956 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 196,439 | hard budget 200,000 (--budget) |
+| Total placed tris | 196,127 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4578 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -64,6 +64,7 @@
 | Chainlink3_nr_v001 | box | 116 |
 | Chainlink4_nl | box | 116 |
 | Chainlink4_np | box | 76 |
+| Chainlink5 | box | 164 |
 | Chainlink6_nl | box | 132 |
 | Chainlink6_nl_v001 | box | 132 |
 | Chainlink6_nr | box | 132 |
@@ -91,7 +92,7 @@
 | Debris_s1 | box | 834 |
 | Debris_s2 | box | 834 |
 | Debris_s3 | box | 834 |
-| DinerCounter_s3 | box | 1778 |
+| DinerCounter_s3 | box | 1302 |
 | DivingBoard | box | 130 |
 | DoorFrame8 | none | 210 |
 | DoorPanel_metal_L | box | 482 |
@@ -224,9 +225,9 @@
 | CoolerBank4_s3 | 1 | 4596 | 4,596 | 2% |
 | WashArch_brush | 2 | 2292 | 4,584 | 2% |
 | Gondola2D_s2 | 1 | 4438 | 4,438 | 2% |
+| Barrier_s10_v001 | 5 | 714 | 3,570 | 2% |
 | CeilGrid | 27 | 112 | 3,024 | 2% |
 | Chainlink10_nl | 18 | 164 | 2,952 | 2% |
-| Barrier_s10_v001 | 4 | 714 | 2,856 | 1% |
 | CigWall_s6 | 1 | 2854 | 2,854 | 1% |
 | Car_sedan_teal_14_w1 | 1 | 2783 | 2,783 | 1% |
 | Compressor | 1 | 2708 | 2,708 | 1% |

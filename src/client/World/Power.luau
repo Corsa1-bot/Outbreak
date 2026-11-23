@@ -44,7 +44,7 @@ local function setNeon(part, on)
 	if not part:IsA("BasePart") then
 		return
 	end
-	neonColor[part] = neonColor[part] or part.Color
+	neonColor[part] = neonColor[part] or Look.glowColor(part) -- capped so big glows don't clip to white
 	part.Material = on and Enum.Material.Neon or Enum.Material.SmoothPlastic
 	part.Color = on and neonColor[part] or neonColor[part]:Lerp(Color3.new(0, 0, 0), 0.6)
 end

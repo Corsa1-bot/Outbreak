@@ -23,7 +23,7 @@ local HIP = {
 	Pistol = CFrame.new(0.32, -0.36, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-2)),
 	Knife = CFrame.new(0.38, -0.42, -0.75) * CFrame.Angles(rad(-30), rad(12), rad(-15)),
 	SMG = CFrame.new(0.32, -0.42, -0.8) * CFrame.Angles(rad(2), rad(4), rad(-3)),
-	Shotgun = CFrame.new(0.3, -0.42, -0.75) * CFrame.Angles(rad(2), rad(4), rad(-3)),
+	Shotgun = CFrame.new(0.36, -0.5, -0.72) * CFrame.Angles(rad(2), rad(4), rad(-3)), -- low + right: the stock runs off the corner
 	MG = CFrame.new(0.3, -0.46, -0.7) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 }
 -- Per-gun feel: ADS eye distance to the rear sight, kick + flash scale, reload cue set.
@@ -278,8 +278,8 @@ for _, name in names do
 		local line = CFrame.lookAt(gun.sight.rear, gun.sight.front)
 		gun.line = line
 		gun.ads = CFrame.new(0, 0, -gun.feel.sight) * line:Inverse()
-		-- long guns: the stock (everything behind the rear sight) is drawn, but a piece that comes within
-		-- STOCK_NEAR of the eye (or behind it) is hidden each frame so it never smears over the near plane.
+		-- long guns: the stock (everything behind the rear sight) is drawn at the hip (more of it with a wider
+		-- FOV), but a piece within STOCK_NEAR of the eye, or any of it while aimed, is hidden each frame.
 		-- A drum/peep rear sight fades while aimed so you look through it at the front post.
 		local grip = gun.model:FindFirstChild("Grip", true)
 		local origin = grip and grip.WorldCFrame or gun.handle.CFrame
@@ -609,9 +609,11 @@ local function update(dt)
 
 	local gun = weapons[current]
 	if gun.stock then
+		-- aimed, the stock sits right under the eye and fills the bottom of the screen: hide it all
 		local g = cam:ToObjectSpace(arms.root.CFrame * arms.rootToGrip)
+		local aimed = a > 0.5
 		for _, piece in gun.stock do
-			piece.part.LocalTransparencyModifier = g:PointToWorldSpace(piece.at).Z > -STOCK_NEAR and 1 or 0
+			piece.part.LocalTransparencyModifier = (aimed or g:PointToWorldSpace(piece.at).Z > -STOCK_NEAR) and 1 or 0
 		end
 	end
 	if gun.Slide then

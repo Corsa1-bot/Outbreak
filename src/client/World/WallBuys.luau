@@ -66,45 +66,71 @@ local function ghost(name, size, cf)
 	return p
 end
 
--- The clear flat wall around the anchor: every sample on a grid must hit the same wall face at the same depth
--- (a doorway = no wall, a frame/prop/sign = too shallow). Returns the canvas CFrame on the wall surface and
--- the largest size (CANVAS scaled down to FIT_MIN) whose grid is all clear.
+-- The clear wall around the anchor. Rays along the wall face (left/right/up/down, a few heights, just off
+-- the wall) find the nearest corner, frame, prop or floor; the board slides toward the open side and shrinks
+-- (to FIT_MIN) only if the gap is still too small. A grid of depth probes then rejects a doorway (no wall /
+-- a different depth). Returns the canvas CFrame on the wall surface and its size.
+local MARGIN = 0.2
 local function fit(board)
 	local cf = board.CFrame
 	local n = cf.LookVector
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { fxFolder, board, workspace:FindFirstChild("Zombies"), workspace:FindFirstChild("ClientFX") }
-	local function depth(x, y)
-		local p = (cf * CFrame.new(x, y, 0)).Position + n * 2
+	local function clearance(dir, side)
+		local best = 8
+		for _, off in { -1.2, 0, 1.2 } do
+			for _, out in { 0.3, 1 } do
+				local o = cf.Position + n * out + side * off
+				local hit = workspace:Raycast(o, dir * 8, params)
+				if hit then
+					best = math.min(best, (hit.Position - o).Magnitude)
+				end
+			end
+		end
+		return best - MARGIN
+	end
+	local right, up = cf.RightVector, cf.UpVector
+	local r, l = clearance(right, up), clearance(-right, up)
+	local u, d = clearance(up, right), clearance(-up, right)
+	local w = math.clamp(r + l, CANVAS.X * FIT_MIN, CANVAS.X)
+	local h = math.clamp(u + d, CANVAS.Y * FIT_MIN, CANVAS.Y)
+	local scale = math.min(w / CANVAS.X, h / CANVAS.Y)
+	w, h = CANVAS.X * scale, CANVAS.Y * scale
+	-- centre inside the clear span: slide toward the open side as little as needed
+	local function slide(lo, hi, size)
+		local a, b = size / 2 - lo, hi - size / 2
+		return a <= b and math.clamp(0, a, b) or (hi - lo) / 2 -- too tight even at FIT_MIN: centre in the gap
+	end
+	local x = slide(l, r, w)
+	local y = slide(d, u, h)
+	local function depth(px, py)
+		local p = (cf * CFrame.new(px, py, 0)).Position + n * 2
 		local hit = workspace:Raycast(p, -n * 4, params)
 		return hit and (hit.Position - p):Dot(-n) or nil, hit
 	end
-	local centre, hit = depth(0, 0)
+	local centre, hit = depth(x, y)
 	if not centre then
-		return cf * CFrame.new(0, 0, -0.02), CANVAS
+		return cf * CFrame.new(x, y, -0.02), Vector2.new(w, h)
 	end
-	for scale = 1, FIT_MIN - 0.001, -0.05 do
-		local w, h = CANVAS.X * scale, CANVAS.Y * scale
+	for _ = 1, 8 do
 		local ok = true
 		for ix = -3, 3 do
 			for iy = -2, 2 do
-				local d = depth(ix / 3 * (w / 2 + 0.15), iy / 2 * (h / 2 + 0.15))
-				if not d or math.abs(d - centre) > 0.2 then
+				local dd = depth(x + ix / 3 * w / 2, y + iy / 2 * h / 2)
+				if not dd or math.abs(dd - centre) > 0.2 then
 					ok = false
-					break
 				end
 			end
-			if not ok then
-				break
-			end
 		end
-		if ok or scale <= FIT_MIN + 0.001 then
-			local surface = hit.Position + n * OFF_WALL
-			return CFrame.new(surface) * cf.Rotation, Vector2.new(w, h)
+		if ok or scale <= FIT_MIN then
+			break
 		end
+		scale = math.max(scale - 0.05, FIT_MIN)
+		w, h = CANVAS.X * scale, CANVAS.Y * scale
 	end
-	return cf * CFrame.new(0, 0, -0.02), CANVAS
+	-- hit = the wall point behind the (slid) centre
+	return CFrame.new(hit.Position + n * OFF_WALL) * cf.Rotation, Vector2.new(w, h)
 end
 
 local function draw(board)

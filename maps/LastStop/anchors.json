@@ -3229,6 +3229,176 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
+    84.4,
+    4.7,
+    -11.4
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall096",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    92,
+    4.7,
+    -11.4
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall097",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    104,
+    4.7,
+    -11.4
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall098",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    116,
+    4.7,
+    -11.4
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall099",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    128,
+    4.7,
+    -11.4
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall100",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    135.4,
+    4.7,
+    -4
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall101",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    135.4,
+    4.7,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall102",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    135.4,
+    4.7,
+    20
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall103",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    135.4,
+    4.7,
+    32
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall104",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    135.4,
+    4.7,
+    44
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall105",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
     88.5,
     9.75,
     -10.5

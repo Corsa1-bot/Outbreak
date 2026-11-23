@@ -12,6 +12,9 @@ BulletPass.GROUP = "BulletPass"
 BulletPass.PROPS = {
 	"^Static_Walls", "^Chainlink", "^Rail", "^SpeakerPost", "^StreetLight", "^PowerPole", "^PricePylon",
 	"^VacancySign", "^Pine", "^Bollard", "^Lounger", "^FoldTable", "^Bags", "^DivingBoard", "^Fence",
+	-- Last Stop v2 polish (Lane A): thin dressing + glass (NOT ^Barrier: the plywood hoarding stops bullets)
+	"^Sawhorse", "^Cone", "^Tape", "^WheelStop", "^ParkLine", "^Pane", "^Shards", "^Spill", "^Poster", "^Flyers",
+	"^Clipboard", "^Picnic", "^TrashCan", "^Condiments", "^WheelieBin", "^WinFrame", "^CeilGrid", "^Troffer", "^ShopLight",
 }
 BulletPass.TINY = 1.5 -- parts whose longest side is under this many studs (cans, bottles, litter)
 

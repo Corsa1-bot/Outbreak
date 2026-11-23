@@ -240,7 +240,9 @@ def buildings():
     # galleries: north deck along z -16..-11 (x 84..140), east deck along x 135..140 (z -11..44), posts + soffit
     slab(fl, 84, 140, -16, -11, MO_L - .6, .6, 'concrete', .6); slab(fl, 135, 140, -16, 44, MO_L - .6, .6, 'concrete', .6)
     for x in [84.4] + list(range(92, 140, 12)): bx(w, (.5, MO_L - .6, .5), (x, (MO_L - .6) / 2, -11.4), 'steel', .45, kill_down=False)
+    for x in [84.4] + list(range(92, 140, 12)): COLL.append(((x, (MO_L - .6) / 2, -11.4), (.5, MO_L - .6, .5)))
     for z in range(-4, 45, 12): bx(w, (.5, MO_L - .6, .5), (135.4, (MO_L - .6) / 2, z), 'steel', .45, kill_down=False)
+    for z in range(-4, 45, 12): COLL.append(((135.4, (MO_L - .6) / 2, z), (.5, MO_L - .6, .5)))
     slab(r, 84, 140, -16, -10.5, 2 * MO_L - .8, .8, 'teal', .4); slab(r, 134.5, 140, -16, 44, 2 * MO_L - .8, .8, 'teal', .4)
     # ---- courtyard deck + drained pool (sloped floor from 3 deep to 8 deep, coping, tiled walls)
     px0, px1, pz0, pz1 = POOL

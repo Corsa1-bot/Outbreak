@@ -204,6 +204,13 @@ function Build.build()
 			if owner and owner ~= root and matches(owner.Name, BULLET_PASS) then
 				p.CollisionGroup = "BulletPass"
 			end
+			if owner and string.match(owner.Name, "^Static_Walls") then
+				-- the wall mesh is looks only: its mesh collision fills window/door openings; Structure.Colliders are the walls
+				p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+			end
+			if p.CollisionGroup == "BulletPass" then
+				CollectionService:AddTag(p, "BulletPass")
+			end
 			if owner and owner ~= root and string.find(p.Name, "_Glow_") and matches(owner.Name, POWER_NEON) then
 				CollectionService:AddTag(p, "PowerNeon")
 			end
@@ -274,7 +281,7 @@ function Build.build()
 				folder.Name = "Colliders"
 				folder.Parent = folders.Structure
 			end
-			part(h.name, folder, h.size, CFrame.new(h.pos), { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
+			part(h.name, folder, h.size, CFrame.new(h.pos), { Transparency = 1, CanTouch = false, CastShadow = false }) -- the bullet + body walls
 		elseif h.kind == "border" then
 			local w = part(h.name, folders.PlayerWalls, h.size, CFrame.new(h.pos), { Transparency = 1, CanQuery = false, CanTouch = false })
 			local modifier = Instance.new("PathfindingModifier")

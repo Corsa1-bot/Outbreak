@@ -994,6 +994,28 @@
     0.35
    ]
   },
+  "Chainlink12_np": {
+   "parts": [
+    {
+     "name": "Chainlink12_np",
+     "tris": 132,
+     "size": [
+      11.04,
+      6.83,
+      0.14
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 132,
+   "collision": "box",
+   "size": [
+    11.04,
+    6.83,
+    0.14
+   ]
+  },
   "Chainlink15_nl": {
    "parts": [
     {
@@ -1144,6 +1166,28 @@
    "collision": "box",
    "size": [
     6.07,
+    7.7,
+    0.35
+   ]
+  },
+  "Chainlink6_nr": {
+   "parts": [
+    {
+     "name": "Chainlink6_nr",
+     "tris": 132,
+     "size": [
+      5.67,
+      7.7,
+      0.35
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 132,
+   "collision": "box",
+   "size": [
+    5.67,
     7.7,
     0.35
    ]

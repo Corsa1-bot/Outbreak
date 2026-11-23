@@ -29,11 +29,13 @@ local function stamp(player, key: string, gap: number): boolean
 end
 
 -- Solid level geometry only (planks and window blockers let bullets through; opened doors stop counting).
+-- Group "Shot" skips BulletPass parts (fences, rails, glass, dressing, walls mesh: Modules/BulletPass).
 local function mapParams()
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { workspace.Map.Level1.Structure }
 	params.RespectCanCollide = true
+	params.CollisionGroup = "Shot"
 	return params
 end
 

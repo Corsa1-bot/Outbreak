@@ -164,7 +164,7 @@ local LEFT = {
 	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
 	-- offset 0.03 further left than the SMG keeps the thumb off the handguard; magDrop = the reload hand meets the
 	-- ammo box on its left face (the foregrip pose would put the fingers through the box from its centre)
-	MG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.09, -0.07, 0.02), magDrop = Vector3.new(-0.15, -0.06, 0) },
+	MG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.09, -0.07, 0.02), magDrop = Vector3.new(-0.21, -0.06, 0) },
 }
 -- the left hand + forearm in grip space, measured once from the rest pose
 local restHand, restElbow

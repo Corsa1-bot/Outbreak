@@ -505,7 +505,7 @@ def dress():
     for k, z in enumerate((-4, 8, 20, 32)):
         for lvl in (0, 1): place('motel_unit(%d, %s, %d)' % (lvl, False, k + 5 + lvl), MOT_E[0], z, W_ + 180 + 180, lvl * MO_L, 'Motel', 'me%d%d' % (k % 2, lvl))
     for lvl in (0, 1): place('motel_unit(%d, False, 9)' % lvl, 96, lz1, 180, MO_L if lvl else -100, 'Motel', 'ml%d' % lvl) if lvl else None
-    place('ice_vend_alcove()', 133.7, MOT_N[3] + 2.0, 180, 0, 'Motel')
+    place('ice_vend_alcove()', 133.7, MOT_N[3] + 2.0, 180, 0, 'Motel'); place('vend_glass()', 133.7, MOT_N[3] + 2.0, 180, 0, 'Glass')
     for x in range(97, 130, 12): place('gallery_rail(11.8)', x, -11.1, 0, MO_L, 'Motel', 'rail')        # gap at stair A (x 84..91)
     place('gallery_rail(7.6)', 131.0, -11.1, 0, MO_L, 'Motel', 'rail7')                                  # x 126.9..134.6: no gap after the last 11.8
     place('gallery_rail(2)', 85.1, -11.1, 0, MO_L, 'Motel', 'rail2')
@@ -679,7 +679,7 @@ def outskirts():
                 place('pine_card(%d, %d)' % (len(taken) % 5, 22 + len(taken) % 9), px, pz, yw, y, 'Forest', 'pcard%d' % (len(taken) % 5))
             if d < 22 and rng.random() < (.65 if d < 12 else .3):                                        # undergrowth at the forest edge
                 bx_, bz_ = px + rng.uniform(-4, 4), pz + rng.uniform(-4, 4)
-                if _dkeep(bx_, bz_) > 4: place('bush(%d)' % (len(taken) % 4), bx_, bz_, rng.uniform(0, 360), HT(bx_, bz_) - .3, 'Forest', 'bush%d' % (len(taken) % 4))
+                if _dkeep(bx_, bz_) > 4: place('bush(%d)' % (len(taken) % 4), bx_, bz_, rng.uniform(0, 360), HT(bx_, bz_) - .9, 'Forest', 'bush%d' % (len(taken) % 4))
     for k in range(0):                                                                # (rocks: sit on Roblox terrain only, removed)
         a = rng.uniform(0, math.tau); px, pz = 50 + math.cos(a) * rng.uniform(150, 230), 20 + math.sin(a) * rng.uniform(140, 210)
         if _dkeep(px, pz) > 9: place('rock(%d)' % (k % 4), px, pz, rng.uniform(0, 360), HT(px, pz) - .5, 'Forest', 'rock%d' % (k % 4))

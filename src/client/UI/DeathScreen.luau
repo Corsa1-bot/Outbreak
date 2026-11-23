@@ -219,7 +219,8 @@ local function mapOrbit()
 	local level = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
 	local structure = level and level:FindFirstChild("Structure")
 	for _, m in structure and structure:GetChildren() or {} do
-		if m:IsA("Model") and m:GetAttribute("Zone") then
+		-- a zone whose box hasn't streamed in has no parts (its bounding box would sit at the origin)
+		if m:IsA("Model") and m:GetAttribute("Zone") and m:FindFirstChildWhichIsA("BasePart", true) then
 			local cf, size = m:GetBoundingBox()
 			lo = lo and lo:Min(cf.Position - size / 2) or cf.Position - size / 2
 			hi = hi and hi:Max(cf.Position + size / 2) or cf.Position + size / 2

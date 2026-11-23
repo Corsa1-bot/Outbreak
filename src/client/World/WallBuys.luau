@@ -1,7 +1,12 @@
 -- Wall-buy chalk: each Level1.WallBuys board gets a chalk drawing of its gun (side view, barrel left,
--- traced from the weapon model's parts), the gun name and price. Buying plays the till.
+-- traced from the weapon model's parts), a double chalk outline, the gun name and price, and a soft light
+-- pool. Affordable = slow pulse + chalk shine; prompt up = steady bright. Buying plays the till.
+-- The canvas is a client part over the server's (smaller) board so the text reads from ~25 studs; it and
+-- the lamp sit outside Workspace.Map so Look's light grading leaves them alone.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Models = require(script.Parent.Parent.Combat.Models)
@@ -9,11 +14,20 @@ local Net = require(script.Parent.Parent.Net)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 
 local WallBuys = {}
+local player = Players.LocalPlayer
 
-local PPS = 110 -- SurfaceGui pixels per stud
+local PPS = 100 -- SurfaceGui pixels per stud
+local CANVAS = Vector2.new(6, 3.4) -- studs
 local CHALK = Color3.fromRGB(232, 228, 214)
+local COST = Color3.fromRGB(246, 214, 120) -- chalk yellow (points)
+local SHORT = Color3.fromRGB(214, 110, 96) -- chalk red: can't afford
 local FONT = Font.fromEnum(Enum.Font.PermanentMarker)
 local rng = Random.new(7)
+
+local fxFolder = Instance.new("Folder")
+fxFolder.Name = "WallBuyFX"
+fxFolder.Parent = workspace
+local boards = {} -- server board -> { cfg, name, light, outline, inner, shine, cost, focus }
 
 -- One chalk rectangle per part: its side-on (z, y) footprint, rotated with the part.
 local function strokes(model)
@@ -39,27 +53,60 @@ local function strokes(model)
 	return list
 end
 
+local function ghost(name, size, cf)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Transparency = 1
+	p.Parent = fxFolder
+	return p
+end
+
 local function draw(board)
 	local name = board:GetAttribute("Weapon")
 	local cfg = Weapons[name]
-	if not cfg or board:FindFirstChild("Chalk") then
+	if not cfg or boards[board] then
 		return
 	end
 	local model = Models.weapon(name)
 	local parts = strokes(model)
 	model:Destroy()
 
+	local canvas = ghost("Canvas_" .. name, Vector3.new(CANVAS.X, CANVAS.Y, 0.05), board.CFrame * CFrame.new(0, 0, -0.02))
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Chalk"
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = PPS
-	gui.LightInfluence = 0.85
-	gui.MaxDistance = 90
-	gui.Parent = board
-	local width, height = board.Size.X * PPS, board.Size.Y * PPS
+	-- mostly self-lit chalk so it reads in the dark; the light pool adds the rest
+	gui.LightInfluence = 0.35
+	gui.Brightness = 1.4
+	gui.MaxDistance = 120
+	gui.Parent = canvas
+	local width, height = CANVAS.X * PPS, CANVAS.Y * PPS
 
-	-- fit the drawing in the top 70% of the board
+	-- hand-drawn double outline
+	local function box(inset, thickness, transparency, rot)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.Size = UDim2.fromOffset(width - inset * 2, height - inset * 2)
+		f.Rotation = rot
+		f.BackgroundTransparency = 1
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = CHALK
+		stroke.Thickness = thickness
+		stroke.Transparency = transparency
+		stroke.Parent = f
+		f.Parent = gui
+		return stroke
+	end
+	local outline = box(8, 4, 0.2, 0.4)
+	local inner = box(20, 2, 0.5, -0.3)
+
+	-- the gun traced in the top part of the board
 	local lo, hi = Vector2.new(math.huge, math.huge), Vector2.new(-math.huge, -math.huge)
 	for _, s in parts do
 		local r = math.max(s.w, s.h) / 2
@@ -67,7 +114,7 @@ local function draw(board)
 		hi = hi:Max(s.pos + Vector2.one * r)
 	end
 	local span = hi - lo
-	local scale = math.min(width * 0.86 / span.X, height * 0.62 / span.Y)
+	local scale = math.min(width * 0.78 / span.X, height * 0.42 / span.Y)
 	local centre = (lo + hi) / 2
 	local art = Instance.new("Frame")
 	art.BackgroundTransparency = 1
@@ -76,7 +123,7 @@ local function draw(board)
 	for _, s in parts do
 		local f = Instance.new("Frame")
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromOffset(width / 2 + (s.pos.X - centre.X) * scale, height * 0.36 - (s.pos.Y - centre.Y) * scale)
+		f.Position = UDim2.fromOffset(width / 2 + (s.pos.X - centre.X) * scale, height * 0.3 - (s.pos.Y - centre.Y) * scale)
 		f.Size = UDim2.fromOffset(math.max(s.w * scale, 2), math.max(s.h * scale, 2))
 		f.Rotation = s.rot + rng:NextNumber(-1.2, 1.2)
 		f.BackgroundColor3 = CHALK
@@ -90,22 +137,90 @@ local function draw(board)
 		f.Parent = art
 	end
 
-	local function text(t, y, size, transparency)
+	local function text(t, y, size, color)
 		local l = Instance.new("TextLabel")
 		l.BackgroundTransparency = 1
 		l.AnchorPoint = Vector2.new(0.5, 0)
 		l.Position = UDim2.fromOffset(width / 2, y)
-		l.Size = UDim2.fromOffset(width, size)
+		l.Size = UDim2.fromOffset(width - 40, size)
 		l.FontFace = FONT
 		l.Text = t
 		l.TextSize = size
-		l.TextColor3 = CHALK
-		l.TextTransparency = transparency
-		l.Rotation = rng:NextNumber(-2, 2)
+		l.TextColor3 = color
+		l.Rotation = rng:NextNumber(-1.5, 1.5)
 		l.Parent = gui
+		return l
 	end
-	text(cfg.Name:upper(), height * 0.7, 40, 0.12)
-	text(tostring(cfg.Cost), height * 0.7 + 38, 30, 0.3)
+	text(cfg.Name:upper(), height * 0.54, 66, CHALK)
+	local cost = text(tostring(cfg.Cost), height * 0.54 + 72, 50, COST)
+
+	-- chalk-dust shine that sweeps across while you can afford it
+	local clip = Instance.new("Frame")
+	clip.BackgroundTransparency = 1
+	clip.ClipsDescendants = true
+	clip.Size = UDim2.fromScale(1, 1)
+	clip.Parent = gui
+	local shine = Instance.new("Frame")
+	shine.BackgroundColor3 = CHALK
+	shine.BorderSizePixel = 0
+	shine.AnchorPoint = Vector2.new(0.5, 0.5)
+	shine.Size = UDim2.fromScale(0.3, 1.8)
+	shine.Rotation = 20
+	shine.Visible = false
+	shine.Parent = clip
+	local g = Instance.new("UIGradient")
+	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.8), NumberSequenceKeypoint.new(1, 1) })
+	g.Parent = shine
+
+	-- soft pool on the wall from just above and in front of it
+	local at = (board.CFrame * CFrame.new(0, 2.6, -2.2)).Position
+	local light = Instance.new("SpotLight")
+	light.Face = Enum.NormalId.Front
+	light.Angle = 80
+	light.Range = 7
+	light.Brightness = 0.5
+	light.Color = Color3.fromRGB(255, 238, 210)
+	light.Shadows = false
+	light.Parent = ghost("Lamp_" .. name, Vector3.one * 0.2, CFrame.lookAt(at, board.Position))
+
+	boards[board] = { cfg = cfg, name = name, light = light, outline = outline, inner = inner, shine = shine, cost = cost, focus = false }
+	board.Destroying:Connect(function()
+		boards[board] = nil
+		canvas:Destroy()
+		light.Parent:Destroy()
+	end)
+end
+
+local function owned(name)
+	return player:GetAttribute("Slot1") == name or player:GetAttribute("Slot2") == name
+end
+
+-- affordable: pulse + shine; owned: the board sells ammo; prompt up: steady bright outline + pool
+local function step()
+	local points = player:GetAttribute("Points") or 0
+	local t = os.clock()
+	local wave = (math.sin(t * 3) + 1) / 2
+	local sweep = (t % 3.2) / 1.1 -- 1.1 s across, then a pause
+	for _, b in boards do
+		local mine = owned(b.name)
+		local price = mine and b.cfg.Refill or b.cfg.Cost
+		local can = points >= price
+		b.cost.Text = mine and ("AMMO " .. price) or tostring(price)
+		b.cost.TextColor3 = can and COST or SHORT
+		if b.focus then
+			b.light.Brightness = 0.95
+			b.outline.Transparency, b.outline.Thickness = 0, 5
+		elseif can then
+			b.light.Brightness = 0.45 + 0.4 * wave
+			b.outline.Transparency, b.outline.Thickness = 0.35 - 0.3 * wave, 4
+		else
+			b.light.Brightness = 0.3
+			b.outline.Transparency, b.outline.Thickness = 0.45, 4
+		end
+		b.inner.Transparency = b.outline.Transparency + 0.3
+		b.shine.Visible = can and not b.focus and sweep < 1
+		b.shine.Position = UDim2.fromScale(-0.3 + sweep * 1.6, 0.5)
+	end
 end
 
 function WallBuys.start()
@@ -119,6 +234,19 @@ function WallBuys.start()
 			draw(b)
 		end
 		folder.ChildAdded:Connect(draw)
+	end)
+	RunService.Heartbeat:Connect(step)
+	local function focus(prompt, on)
+		local b = boards[prompt.Parent]
+		if b then
+			b.focus = on
+		end
+	end
+	ProximityPromptService.PromptShown:Connect(function(prompt)
+		focus(prompt, true)
+	end)
+	ProximityPromptService.PromptHidden:Connect(function(prompt)
+		focus(prompt, false)
 	end)
 	Net.on("WallBuy", function()
 		Sfx.play("BuyGun")

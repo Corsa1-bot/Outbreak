@@ -3,10 +3,10 @@
 | Check | Value | Limit / target |
 |---|---|---|
 | Kit props | 172 | reuse: fewer unique meshes = less memory |
-| Placed props | 427 (523 MeshParts) | under ~5k parts per area for phones |
+| Placed props | 421 (521 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 198,404 | hard budget 200,000 (--budget) |
+| Total placed tris | 198,998 | hard budget 200,000 (--budget) |
 | Largest prop | Gondola2D_s2 (4883 tris) | <= 20000 per MeshPart |
 | Footprint | x -92..170, z -95..120 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -22,7 +22,7 @@
 | Bags_s1 | hull | 307 |
 | Bags_s2 | hull | 398 |
 | Bags_s3 | hull | 232 |
-| Barrier_s10 | precise | 742 |
+| Barrier_s10 | precise | 766 |
 | Barrier_s10_v001 | precise | 742 |
 | Barrier_s10_v002 | precise | 742 |
 | BoardedGlass_s1 | box | 358 |
@@ -46,8 +46,6 @@
 | Car_wagon_cream_12_w1_lod | box | 1370 |
 | Car_wagon_red_7_w2_lod | box | 1376 |
 | Car_wagon_teal_18_w1_lod | box | 1370 |
-| CaseStack_s1 | box | 816 |
-| CaseStack_s2 | box | 816 |
 | CeilGrid | none | 112 |
 | CeilGrid_v001 | none | 130 |
 | CeilGrid_v002 | none | 122 |
@@ -132,7 +130,7 @@
 | Poster_s3 | none | 78 |
 | Poster_s4 | none | 80 |
 | Poster_s5 | none | 80 |
-| PowerBox | precise | 2048 |
+| PowerBox | precise | 2118 |
 | PowerPole_s1 | hull | 260 |
 | PricePylon | hull | 260 |
 | PumpStation_s1 | box | 3224 |
@@ -147,6 +145,8 @@
 | SemiWreck_s2 | box | 1016 |
 | Shards_s2 | none | 100 |
 | Shelving_s3 | precise | 1354 |
+| Shipper_s1 | hull | 2532 |
+| Shipper_s2 | hull | 584 |
 | ShopLight_amber | none | 108 |
 | ShopLight_tube | none | 108 |
 | Slush | box | 574 |
@@ -200,11 +200,15 @@
 | Gondola2D_s1 | 1 | 5298 | 5,298 | 3% |
 | CoolerBank4_s3 | 1 | 4297 | 4,297 | 2% |
 | WashArch_brush | 2 | 2140 | 4,280 | 2% |
-| SpeakerPost | 18 | 186 | 3,348 | 2% |
 | Rail11 | 7 | 452 | 3,164 | 2% |
 | CeilGrid | 27 | 112 | 3,024 | 2% |
 | Barrier_s10_v001 | 4 | 742 | 2,968 | 1% |
 | CigWall_s6 | 1 | 2854 | 2,854 | 1% |
+| Car_sedan_teal_14_w1 | 1 | 2737 | 2,737 | 1% |
+
+## Over-detailed for their size (> 600 tris per stud; players do not see that detail)
+
+- Shipper_s1: 2532 tris for 3.8 studs
 
 ## Budget (ok)
 

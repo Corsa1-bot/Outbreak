@@ -458,15 +458,16 @@ def power_box():
     lv = Sub(); lv.add(at(box((.16, 1.7, .16), .04), (0, .85, 0)), S('steel', base=.7, up=.2, jit=0))
     lv.add(at(box((.55, .35, .35), .08), (0, 1.75, 0)), S('red', base=.55, up=.2, jit=0))
     lv.emit(P, (1.9, 4.5, -.5), [(0, 0, -35)])
-    for x in (-.8, 0, .8):                                                   # conduits to the ceiling with couplings
-        T(P, [V(x, 6.4, -.35), V(x, 7.2, -.35), V(x, 7.6, -.15), V(x, 12.5, -.15)], .13, 'steel', 8)
-        for y in (8.5, 10.5): P.add(at(cyl(.17, .25, 8), (x, y, -.15)), S('steel', base=.75, up=.1, jit=0), True)
+    for k, x in enumerate((-.8, 0, .8)):                                     # conduits run off to the LEFT, then up: the wall
+        xo = -3.6 - k * .45; y0 = 6.55 + k * .3                              # above the panel stays clear for the POWER spray
+        T(P, [V(x, 6.3, -.35), V(x, y0, -.35), V(x - .3, y0, -.2), V(xo + .3, y0, -.15), V(xo, y0 + .3, -.15), V(xo, 12.5, -.15)], .13, 'steel', 8)
+        for y in (9.0, 11.0): P.add(at(cyl(.17, .25, 8), (xo, y, -.15)), S('steel', base=.75, up=.1, jit=0), True)
     T(P, [V(-1.4, 4.0, -.15), V(-3.0, 4.0, -.15), V(-3.0, 1.0, -.15)], .1, 'steel', 8)                         # conduit into the wall
     B(P, (.6, .6, .4), (-3.0, 4.0, -.2), 'steel', .04, base=.5)
-    for k in range(6):                                                       # cable run with clips along the wall
-        x = 1.6 + k * .7
-        T(P, [V(x, 6.8, -.08), V(x + .7, 6.8 + (.05 if k % 2 else -.05), -.08)], .045, 'rubber', 5)
-        P.add(at(box((.08, .16, .1), 0), (x, 6.8, -.08)), S('steel', base=.7, up=0, jit=0))
+    for k in range(5):                                                       # cable run with clips along the wall (below the spray)
+        x = 2.3 + k * .7
+        T(P, [V(x, 5.9, -.08), V(x + .7, 5.9 + (.05 if k % 2 else -.05), -.08)], .045, 'rubber', 5)
+        P.add(at(box((.08, .16, .1), 0), (x, 5.9, -.08)), S('steel', base=.7, up=0, jit=0))
     B(P, (2.0, .3, .6), (0, 2.6, -.35), 'steel', .03, base=.4)                                               # stand
     for x in (-.8, .8): B(P, (.15, 2.6, .15), (x, 1.3, -.5), 'steel', .02, base=.4)
     return P
@@ -706,3 +707,57 @@ def wheel_stop(L=6.0):
     return P
 
 # cars v3 live in ls_props3.car (bevelled body, arch lips, window rubber, deeper bumpers, wheels on y 0)
+
+# ------------------------------------------------------------------ shop floor display (replaces the case_stack box piles)
+def shipper_display(seed=1):
+    """corrugated shipper display: printed pallet skirt, 2-3 stepped cardboard trays (die-cut tapered sides, printed
+    front lip) full of real product facings, a die-cut printed header card on top, the bottom tier shrink-wrapped,
+    one crushed front corner, a few facings missing / knocked over. Origin bottom centre, front -z."""
+    rng = random.Random(seed * 31 + 5); P = Prop('Shipper_s%d' % seed)
+    W, D = 2.6, 1.7; kraft = lambda b=.42, sd=0: S('cream', base=b, up=.12, jit=.04, seed=sd)
+    tiers = 3 if seed % 2 else 2
+    kinds = [('can', 'can'), ('bottle', 'big'), ('box', 'bag')][seed % 3]
+    # pallet skirt with a printed band
+    B(P, (W + .1, .32, D + .1), (0, .16, 0), 'cream', .02, base=.36)
+    q = quad(W - .1, .22, 'z', -D / 2 - .06, 0, .16); P.glow.setdefault('label', MB()).add(q, planar_uv(LABELS[(seed + 3) % 8], (0, 1), (1, 1), -(W - .1) / 2, (W - .1) / 2, .05, .27))
+    y = .32; th = .95; dz = .0
+    for t in range(tiers):
+        d = D - t * .35; zc = D / 2 - d / 2                                   # each tier steps back: a stair of trays
+        B(P, (W, .05, d), (0, y + .025, zc), 'cream', 0, base=.4)                   # tray floor
+        B(P, (W, th, .05), (0, y + th / 2, zc + d / 2 - .03), 'cream', 0, base=.38)  # tray back
+        for sx in (-1, 1):                                                       # die-cut sides: tall at the back, low at the front
+            side = prism_z([(-.025, 0), (.025, 0), (.025, th), (-.025, th)], 0, 1) if False else None
+            pts = [(zc - d / 2, 0), (zc - d / 2, .32), (zc - d / 2 + .35, .42), (zc + d / 2, th), (zc + d / 2, 0)]
+            sb = prism_z(pts, -.025, .025); at(sb, (0, 0, 0), (0, 90, 0)); at(sb, (sx * (W / 2 - .025), y, 0)); P.add(sb, kraft(.4, t + sx))
+        crushed = (t == tiers - 1)
+        if crushed:                                                              # front lip: left half crushed in and down
+            P.add(at(box((W / 2, .3, .05), 0), (W / 4, y + .15, zc - d / 2 + .02)), kraft(.43, t))
+            P.add(at(box((W / 2, .22, .05), 0), (-W / 4, y + .1, zc - d / 2 + .1), (8, -10, -7)), kraft(.36, t))
+            P.add(at(box((.05, .25, .3), 0), (-W / 2 + .1, y + .12, zc - d / 2 + .12), (0, 25, 12)), kraft(.3, t))   # crease
+        else:
+            P.add(at(box((W, .3, .05), 0), (0, y + .15, zc - d / 2 + .02)), kraft(.43, t))
+        q = quad(W * (.48 if crushed else .96), .24, 'z', zc - d / 2 - .01, W / 4 if crushed else 0, y + .15)
+        lo = (W / 4 - W * .24) if crushed else -W * .48
+        P.glow.setdefault('label', MB()).add(q, planar_uv(LABELS[(seed + t) % 8], (0, 1), (1, 1), lo, lo + W * (.48 if crushed else .96), y + .03, y + .27))
+        # product facings: front row + a back row (looted gaps on the top tier)
+        kind = kinds[t % 2]; col = PROD_COLS[(seed * 3 + t) % len(PROD_COLS)]; cell = LABELS[(seed * 2 + t) % 8]
+        for row, zz in enumerate((zc - d / 2 + .32, zc - d / 2 + .78)[:2 if t == 0 else 1]):   # back row only on the bottom tray
+            x = -W / 2 + .18
+            while x < W / 2 - .3:
+                if t == tiers - 1 and rng.random() < .3: x += .3; continue
+                w = product(P, rng, kind, x + .1, y + .05, zz, col, -1, False, cell)
+                x += w + .04
+        if t == 0 and seed % 2 == 0:                                             # shrink-wrap over the bottom tier
+            pts = [V(sx * (W / 2 + .04) * (1 - .03 * (sy > 0)), y + sy * (th - .05), zc + sz * (d / 2 + .04)) for sx in (-1, 1) for sy in (0, 1) for sz in (-1, 1)]
+            pts.append(V(rng.uniform(-.3, .3), y + th + .04, zc))
+            P.add(hull(pts), S('glass', base=.7, up=.2, jit=0))
+        y += th * .62
+    # die-cut header card (arched top) with a printed picture, on two back struts
+    hy = y + .45; hw = W * .92
+    outline = [(-hw / 2, 0), (hw / 2, 0), (hw / 2, .9)] + [(math.cos(a) * hw / 2, .9 + math.sin(a) * .35) for a in [k * math.pi / 8 for k in range(1, 8)]] + [(-hw / 2, .9)]
+    hc = prism_z(outline, -.03, .03); at(hc, (0, hy, D / 2 - .05)); P.add(hc, kraft(.5))
+    q = quad(hw * .86, 1.0, 'z', D / 2 - .09, 0, hy + .6); P.glow.setdefault('print', MB()).add(q, planar_uv(PRINTS[seed % 4], (0, 1), (1, 1), -hw * .43, hw * .43, hy + .1, hy + 1.1))
+    for sx in (-1, 1): B(P, (.06, hy - .3, .06), (sx * (hw / 2 - .15), (hy + .3) / 2 + .2, D / 2 - .02), 'cream', 0, base=.34)
+    for k in range(2 + seed % 2):                                                # knocked-over facings on the floor in front
+        product(P, rng, kinds[0], rng.uniform(-1.1, 1.1), 0, -D / 2 - rng.uniform(.4, 1.0), PROD_COLS[(seed + k) % 8], -1, True)
+    return P

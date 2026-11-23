@@ -606,7 +606,7 @@
    "pos": [
     6,
     0,
-    -78
+    -64
    ],
    "yaw": 180.0,
    "size": [
@@ -625,7 +625,7 @@
    "pos": [
     40,
     0,
-    -78
+    -64
    ],
    "yaw": 180.0,
    "size": [
@@ -3736,6 +3736,23 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
+    -62.0,
+    17.0,
+    -56.6
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    14.0,
+    23
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall109",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
     80.0,
     5.0,
     -64.0
@@ -3749,7 +3766,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall109",
+   "name": "Wall110",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3766,7 +3783,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall110",
+   "name": "Wall111",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3783,7 +3800,24 @@
    "attrs": {}
   },
   {
-   "name": "Wall111",
+   "name": "Wall112",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    80.0,
+    17.0,
+    -56.6
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    14.0,
+    23
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall113",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3800,7 +3834,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall112",
+   "name": "Wall114",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3817,7 +3851,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall113",
+   "name": "Wall115",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3834,7 +3868,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall114",
+   "name": "Wall116",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3851,7 +3885,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall115",
+   "name": "Wall117",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3868,7 +3902,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall116",
+   "name": "Wall118",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3885,7 +3919,24 @@
    "attrs": {}
   },
   {
-   "name": "Wall117",
+   "name": "Wall119",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -1.0,
+    17.0,
+    70.0
+   ],
+   "yaw": 0,
+   "size": [
+    10.0,
+    14.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall120",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3902,7 +3953,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall118",
+   "name": "Wall121",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3919,7 +3970,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall119",
+   "name": "Wall122",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3936,7 +3987,24 @@
    "attrs": {}
   },
   {
-   "name": "Wall120",
+   "name": "Wall123",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    29.0,
+    17.0,
+    70.0
+   ],
+   "yaw": 0,
+   "size": [
+    10.0,
+    14.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall124",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3953,7 +4021,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall121",
+   "name": "Wall125",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3970,7 +4038,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall122",
+   "name": "Wall126",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3987,7 +4055,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall123",
+   "name": "Wall127",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4004,7 +4072,24 @@
    "attrs": {}
   },
   {
-   "name": "Wall124",
+   "name": "Wall128",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    84.0,
+    17.0,
+    34.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    14.0,
+    10.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall129",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4021,7 +4106,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall125",
+   "name": "Wall130",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4038,7 +4123,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall126",
+   "name": "Wall131",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4055,7 +4140,24 @@
    "attrs": {}
   },
   {
-   "name": "Wall127",
+   "name": "Wall132",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    66.6,
+    17.0,
+    120.0
+   ],
+   "yaw": 0,
+   "size": [
+    9,
+    14.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall133",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4072,7 +4174,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall128",
+   "name": "Wall134",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4089,7 +4191,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall129",
+   "name": "Wall135",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4106,7 +4208,24 @@
    "attrs": {}
   },
   {
-   "name": "Wall130",
+   "name": "Wall136",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    155.4,
+    17.0,
+    120.0
+   ],
+   "yaw": 0,
+   "size": [
+    9,
+    14.0,
+    1.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall137",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4123,7 +4242,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall131",
+   "name": "Wall138",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4140,7 +4259,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall132",
+   "name": "Wall139",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4153,6 +4272,23 @@
     1.0,
     2.9,
     6.6
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall140",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    61.0,
+    17.0,
+    95.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    14.0,
+    10.0
    ],
    "attrs": {}
   },

@@ -690,7 +690,6 @@ def barrier_wall(W=12.0, H=10.0, seed=1):
     P.add(at(box((ow + .2, H - 9.0, .12), .02), (0, 9.0 + (H - 9.0) / 2, -.05)), S('wood', base=.55, up=0, jit=.05))
     for sx in (-1, 1): B(P, (.3, 6.0, .5), (sx * (ow / 2 + .15), 6.0, 0), 'wood', .03, base=.4)               # window jambs
     B(P, (ow + .6, .3, .6), (0, 2.85, 0), 'wood', .03, base=.4); B(P, (ow + .6, .3, .5), (0, 9.15, 0), 'wood', .03, base=.4)
-    for sx in (-1, 1): T(P, [V(sx * (W / 2 - .5), 0, 2.2), V(sx * (W / 2 - .5), H * .75, .4)], .14, 'wood', 4)   # inside braces
     for k in range(4):
         x = -W / 2 + .8 + k * (W - 1.6) / 3
         if abs(x) < ow / 2 + .5: continue
@@ -760,4 +759,12 @@ def shipper_display(seed=1):
     for sx in (-1, 1): B(P, (.06, hy - .3, .06), (sx * (hw / 2 - .15), (hy + .3) / 2 + .2, D / 2 - .02), 'cream', 0, base=.34)
     for k in range(2 + seed % 2):                                                # knocked-over facings on the floor in front
         product(P, rng, kinds[0], rng.uniform(-1.1, 1.1), 0, -D / 2 - rng.uniform(.4, 1.0), PROD_COLS[(seed + k) % 8], -1, True)
+    return P
+
+
+def barrier_brace(H=10.0):
+    """inside brace for a barrier hoarding: its own prop with collision none, so players can't walk up it (N26)"""
+    P = Prop('BarrierBrace')
+    T(P, [V(0, 0, 2.2), V(0, H * .75, .4)], .14, 'wood', 4)
+    P.add(at(box((.5, .25, .6), .02), (0, .12, 2.2)), S('wood', base=.4, up=0, jit=0))                       # foot cleat
     return P

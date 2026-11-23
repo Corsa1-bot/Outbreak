@@ -149,70 +149,92 @@
     3.39
    ]
   },
-  "Barrier_s10": {
+  "BarrierBrace": {
    "parts": [
     {
-     "name": "Barrier_s10",
-     "tris": 766,
+     "name": "BarrierBrace",
+     "tris": 54,
      "size": [
-      23.4,
-      10.31,
-      3.49
+      0.5,
+      7.57,
+      2.24
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 766,
+   "tris": 54,
+   "collision": "none",
+   "size": [
+    0.5,
+    7.57,
+    2.24
+   ]
+  },
+  "Barrier_s10": {
+   "parts": [
+    {
+     "name": "Barrier_s10",
+     "tris": 742,
+     "size": [
+      23.4,
+      10.31,
+      1.6
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 742,
    "collision": "precise",
    "size": [
     23.4,
     10.31,
-    3.49
+    1.6
    ]
   },
   "Barrier_s10_v001": {
    "parts": [
     {
      "name": "Barrier_s10_v001",
-     "tris": 742,
+     "tris": 718,
      "size": [
       10.4,
       10.3,
-      3.49
+      1.6
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 742,
+   "tris": 718,
    "collision": "precise",
    "size": [
     10.4,
     10.3,
-    3.49
+    1.6
    ]
   },
   "Barrier_s10_v002": {
    "parts": [
     {
      "name": "Barrier_s10_v002",
-     "tris": 742,
+     "tris": 718,
      "size": [
       9.4,
       10.3,
-      3.49
+      1.6
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 742,
+   "tris": 718,
    "collision": "precise",
    "size": [
     9.4,
     10.3,
-    3.49
+    1.6
    ]
   },
   "BoardedGlass_s1": {
@@ -2911,9 +2933,9 @@
      "name": "Pine_s0",
      "tris": 231,
      "size": [
-      12.97,
-      26.52,
-      12.88
+      13.78,
+      28.36,
+      13.68
      ],
      "glow": null,
      "color": null
@@ -2922,9 +2944,9 @@
    "tris": 231,
    "collision": "hull",
    "size": [
-    12.97,
-    26.52,
-    12.88
+    13.78,
+    28.36,
+    13.68
    ]
   },
   "Pine_s1": {
@@ -2977,9 +2999,9 @@
      "name": "Pine_s3",
      "tris": 231,
      "size": [
-      10.03,
-      21.0,
-      10.97
+      10.4,
+      21.92,
+      11.38
      ],
      "glow": null,
      "color": null
@@ -2988,9 +3010,9 @@
    "tris": 231,
    "collision": "hull",
    "size": [
-    10.03,
-    21.0,
-    10.97
+    10.4,
+    21.92,
+    11.38
    ]
   },
   "PoolLadder": {

@@ -332,17 +332,17 @@ function Build.build()
 	prompt(power, { Kind = "Power", Cost = 0, Label = "TURN ON POWER" }, 7)
 	-- "POWER" spray graffiti on the wall above the panel, with an arrow pointing down at it
 	local pcf = markers.PowerSwitch.cf
-	-- 6.4 x 7 on the clear wall above the panel (the conduits now run off to the side), 60 px per stud
+	-- 6.4 x 7 on the clear wall above the panel (the conduits now run off to the side), 40 px per stud (TextSize caps at 100)
 	local spray = part("PowerSpray", folders.Structure, Vector3.new(6.4, 7, 0.05), pcf * CFrame.new(0, 5.0, 0.66), GHOST)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
-	gui.CanvasSize = Vector2.new(384, 420)
-	gui.LightInfluence = 1
+	gui.CanvasSize = Vector2.new(256, 280)
+	gui.LightInfluence = 0.35 -- still readable under the red emergency light
 	gui.Parent = spray
 	local paint = Color3.fromRGB(226, 70, 40)
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
-	label.Size, label.Position, label.Rotation = UDim2.fromOffset(384, 150), UDim2.fromOffset(0, 0), -4
+	label.Size, label.Position, label.Rotation = UDim2.fromOffset(256, 104), UDim2.fromOffset(0, 0), -4
 	label.Text = "POWER"
 	label.Font = Enum.Font.PermanentMarker
 	label.TextScaled = true
@@ -350,7 +350,7 @@ function Build.build()
 	label.TextTransparency = 0.08
 	label.Parent = gui
 	-- big sprayed arrow (rounded strokes, same paint): shaft + two head strokes meeting at the tip over the panel
-	for _, s in { { 192, 268, 30, 220, 2 }, { 146, 332, 30, 132, -45 }, { 238, 332, 30, 132, 45 } } do
+	for _, s in { { 128, 180, 22, 150, 2 }, { 97, 222, 22, 90, -45 }, { 159, 222, 22, 90, 45 } } do
 		local stroke = Instance.new("Frame")
 		stroke.AnchorPoint = Vector2.new(0.5, 0.5)
 		stroke.Position = UDim2.fromOffset(s[1], s[2])

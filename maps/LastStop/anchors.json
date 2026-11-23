@@ -5142,6 +5142,23 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
+    87.5,
+    15,
+    -16.6
+   ],
+   "yaw": 0,
+   "size": [
+    7.2,
+    10,
+    0.8
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall119",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
     84.0,
     5.0,
     38.15
@@ -5155,7 +5172,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall119",
+   "name": "Wall120",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5172,7 +5189,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall120",
+   "name": "Wall121",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5189,7 +5206,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall121",
+   "name": "Wall122",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5206,7 +5223,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall122",
+   "name": "Wall123",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5223,7 +5240,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall123",
+   "name": "Wall124",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5240,7 +5257,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall124",
+   "name": "Wall125",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5257,7 +5274,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall125",
+   "name": "Wall126",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5274,7 +5291,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall126",
+   "name": "Wall127",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5291,7 +5308,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall127",
+   "name": "Wall128",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5308,7 +5325,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall128",
+   "name": "Wall129",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5325,7 +5342,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall129",
+   "name": "Wall130",
    "kind": "collider",
    "group": "Colliders",
    "pos": [

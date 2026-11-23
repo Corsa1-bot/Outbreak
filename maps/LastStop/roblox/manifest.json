@@ -2872,11 +2872,11 @@
    "parts": [
     {
      "name": "MotelUnit_0_open_s1",
-     "tris": 434,
+     "tris": 430,
      "size": [
       10.9,
       7.38,
-      3.19
+      1.61
      ],
      "glow": null,
      "color": null
@@ -2897,12 +2897,12 @@
      ]
     }
    ],
-   "tris": 462,
+   "tris": 458,
    "collision": "box",
    "size": [
     10.9,
     7.38,
-    3.19
+    1.61
    ]
   },
   "MotelUnit_0_s0": {
@@ -5036,6 +5036,36 @@
      ]
     },
     {
+     "name": "VendPair_Glow_tube",
+     "tris": 12,
+     "size": [
+      2.1,
+      0.14,
+      0.1
+     ],
+     "glow": "tube",
+     "color": [
+      214,
+      239,
+      226
+     ]
+    },
+    {
+     "name": "VendPair_Glow_cooler",
+     "tris": 60,
+     "size": [
+      2.2,
+      3.73,
+      0.04
+     ],
+     "glow": "cooler",
+     "color": [
+      228,
+      244,
+      255
+     ]
+    },
+    {
      "name": "VendPair_Glow_print",
      "tris": 2,
      "size": [
@@ -5051,7 +5081,7 @@
      ]
     }
    ],
-   "tris": 1270,
+   "tris": 1342,
    "collision": "box",
    "size": [
     6.8,

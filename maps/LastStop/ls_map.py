@@ -159,14 +159,14 @@ ROAD = (-100, 175, -68, -46)                     # west end under the semi wreck
 def ground():
     g = mb('Ground'); lines = mb('Ground_Lines')
     # road + verges + sidewalk
-    slab(g, ROAD[0], ROAD[1], ROAD[2] + 4, ROAD[3], -.4, .4, 'asphalt', .56); slab(g, ROAD[0], ROAD[1], ROAD[2], ROAD[2] + 4, -.3, .3, 'dirt', .62)   # gravel shoulder
+    slab(g, ROAD[0], ROAD[1], ROAD[2] + 4, ROAD[3], -.4, .4, 'asphalt', .56); slab(g, ROAD[0], ROAD[1], ROAD[2], ROAD[2] + 4, -.3, .3, 'concrete', .5)   # gravel shoulder (grey, reads at night)
     for x0, x1 in ((-260, ROAD[0]), (ROAD[1], 340)):                       # the highway runs on past the map (outskirts)
-        slab(g, x0, x1, ROAD[2] + 4, ROAD[3], -.4, .4, 'asphalt', .56); slab(g, x0, x1, ROAD[2], ROAD[2] + 4, -.3, .3, 'dirt', .62); slab(g, x0, x1, -74, ROAD[2], -.3, .3, 'dirt', .35)   # + shoulder
+        slab(g, x0, x1, ROAD[2] + 4, ROAD[3], -.4, .4, 'asphalt', .56); slab(g, x0, x1, ROAD[2], ROAD[2] + 4, -.3, .3, 'concrete', .5); slab(g, x0, x1, -74, ROAD[2], -.3, .3, 'dirt', .35)   # + shoulder
         for x in range(int(x0) + 4, int(x1), 14): qd(lines, 7, .5, 'y', .03, x, -57, 'yellow', .45)
     for x in range(int(ROAD[0]) + 4, int(ROAD[1]), 14): qd(lines, 7, .5, 'y', .03, x, -57, 'yellow', .55)
     for z in (-62.5, -47.5): qd(lines, ROAD[1] - ROAD[0], .4, 'y', .03, (ROAD[0] + ROAD[1]) / 2, z, 'cream', .7)
     bx(g, (ROAD[1] - ROAD[0], .5, .8), ((ROAD[0] + ROAD[1]) / 2, .1, -45.6), 'concrete', .62)
-    slab(g, ROAD[0], ROAD[1], -96, -68, -.3, .3, 'dirt', .66)                            # tree-line verge
+    slab(g, ROAD[0], ROAD[1], -96, -68, -.3, .3, 'concrete', .38)                        # tree-line verge (grey-brown gravel)
     # forecourt apron (concrete slabs with joints), lots (asphalt)
     slab(g, -28, 36, -45.2, 8, -.2, .2, 'concrete', .52)
     for x in range(-28, 37, 8): qd(lines, .12, 53, 'y', .03, x, -18.6, 'concrete', .32)
@@ -514,7 +514,8 @@ def dress():
     for z in range(-10, 34, 12): place('gallery_rail(11.8)', 134.9, z + 6, 90, MO_L, 'Motel', 'rail')        # gap at stair B (z 38..44)
     place('gallery_rail(0.8)', 134.9, -10.45, 90, MO_L, 'Motel', 'rail1')                                   # NE corner (was a 1.0 gap)
     place('stair(10, 4.5)', 88.5, 4.5, 0, -.24, 'Motel', 'stairA')
-    COLL.append(((88.5, 9.75, -10.5), (4.6, .5, 2.2)))                                   # landing: stair A top -> north gallery (navmesh link)
+    COLL.append(((88.5, 9.75, -10.5), (4.6, .5, 2.2)))
+    COLL.append(((87.5, 15, -16.6), (7.2, 10, .8)))                                       # no walking off the stair-A landing into the laundromat                                   # landing: stair A top -> north gallery (navmesh link)
     place('stair(10, 4.5)', 120.5, 41.0, yaw_of(1, 0), -.24, 'Motel', 'stairB')                      # runs up east onto the east gallery
     for c, sz in (((110, 1.5, POOL[3] + .3), (29, 3, .6)), ((POOL[0] - .3, 1.5, 14), (.6, 3, 25)), ((POOL[1] + .3, 1.5, 14), (.6, 3, 25)),
                   ((115, 1.5, POOL[2] - .3), (19, 3, .6))): FENCE.append((c, sz))              # pool edge (steps gap x 96..105 on the north side)

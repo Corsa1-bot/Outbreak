@@ -1,6 +1,18 @@
 {
  "rules": [
   [
+   "^(Spill|Shards|Flyers|Clipboard|Poster|Tape|ParkLine|Stain)",
+   "none"
+  ],
+  [
+   "^(DoorFrame|Barrier|PowerBox|Concession|Compressor|Shelving)",
+   "precise"
+  ],
+  [
+   "^(Cone|WheelieBin|TrashCan|Spool|Picnic)",
+   "hull"
+  ],
+  [
    "_Glow_",
    "none"
   ],

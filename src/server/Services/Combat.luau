@@ -34,6 +34,7 @@ local function mapParams()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { workspace.Map.Level1.Structure }
 	params.RespectCanCollide = true
+	params.CollisionGroup = "Shot" -- skips BulletPass decor (fences, rails, glass) like the client's casts
 	return params
 end
 

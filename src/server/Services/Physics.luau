@@ -14,12 +14,15 @@ end
 Physics.set = set
 
 function Physics.start()
-	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot" } do
+	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot", "BulletPass" } do
 		PhysicsService:RegisterCollisionGroup(g)
 	end
 	-- "Shot": no parts live in it; player bullet/knife casts use it (RaycastParams.CollisionGroup) so they hit
 	-- what a Default cast hits PLUS the boss's Ghost body (a Default cast skips Ghost, so the boss was unhittable)
 	PhysicsService:CollisionGroupSetCollidable("Shot", "PlayerWall", false)
+	-- "BulletPass": map decor bullets fly through (chain-link, railings, glass, thin dressing, wall colliders);
+	-- bodies still collide with it. BuildLevel2 assigns it, so it survives map rebuilds.
+	PhysicsService:CollisionGroupSetCollidable("Shot", "BulletPass", false)
 	-- the boss's body parts: only its root box collides, so its bulk never snags door frames or ceilings
 	for _, g in { "Default", "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost" } do
 		PhysicsService:CollisionGroupSetCollidable("Ghost", g, false)

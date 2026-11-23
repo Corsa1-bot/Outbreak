@@ -483,7 +483,7 @@ def dress():
     for x in (52.5, 62.5, 72.5): place('chainlink(10, 7)', x, -3, 0, 0, 'Lane', 'cl10')            # forecourt / service lane
     place('chainlink(6.5, 7)', 80.75, -3, 0, 0, 'Lane', 'cl65')
     place('chainlink(11.5, 7)', 47.6, .25, 90, 0, 'Lane', 'cl115')                                        # closes the diner squeeze (G5)
-    for z in (53, 63): place('chainlink(10, 7)', -26, z, 90, 0, 'BackLot', 'cl10')
+    place('chainlink(10, 7)', -26, 53, 90, 0, 'BackLot', 'cl10'); place('chainlink(12, 7)', -26, 64, 90, 0, 'BackLot', 'cl12')   # runs into the NW corner (z 70)
     place('dumpster("teal")', -10, 64, 180, 0, 'BackLot'); place('dumpster("blue")', 8, 64.5, 175, 0, 'BackLot')
     place('trash_bags(2, 5)', 15, 63, 0, .15, 'BackLot'); place('trash_bags(3, 3)', -18, 54, 0, .16, 'BackLot')
     place('car("sedan","red",16,2,1)', 30, 60, 80, 0, 'BackLot', 'carF')
@@ -572,7 +572,7 @@ def dress():
     place('debris_pile(2, 9)', 109, 47, 180, 0, 'Buyables', 'debB')
     anchor('Debris_DriveInGate', 'debris', 'Buyables', 60, 0, 65, E_, (8, 9, 2), Kind='Debris', Cost=2000, Label='CLEAR DEBRIS', Opens=7)
     place('debris_pile(3, 9)', 59, 64.7, 90, 0, 'Buyables', 'debC')
-    place('chainlink(3.6, 7)', 164.2, DRIVE[3] + 2, 0, 0, 'DriveIn', 'cl36')                                  # SE gap (N10)
+    place('chainlink(6.2, 7)', 163.05, DRIVE[3] + 2, 0, 0, 'DriveIn', 'cl62')                                 # SE: from the Window_7_2 barrier to the corner
     barrier_window('Window_7_1', 66.6, DRIVE[3] + 2, S_, 7, 9); barrier_window('Window_7_2', 155.4, DRIVE[3] + 2, S_, 7, 9)
     barrier_window('Window_7_3', 61, 95, W_, 7)
     # ---- wall guns (Config/WallBuys spots): chalk boards on clear wall faces, facing into the room

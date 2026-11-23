@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 194 | reuse: fewer unique meshes = less memory |
+| Kit props | 196 | reuse: fewer unique meshes = less memory |
 | Placed props | 831 (951 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 195,787 | hard budget 200,000 (--budget) |
+| Total placed tris | 195,771 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4578 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -57,6 +57,7 @@
 | Chainlink10_nr | box | 164 |
 | Chainlink11 | box | 212 |
 | Chainlink12 | box | 220 |
+| Chainlink12_np | box | 132 |
 | Chainlink15_nl | box | 196 |
 | Chainlink3_nl | box | 116 |
 | Chainlink3_nr | box | 116 |
@@ -64,6 +65,7 @@
 | Chainlink4_np | box | 76 |
 | Chainlink6_nl | box | 132 |
 | Chainlink6_nl_v001 | box | 132 |
+| Chainlink6_nr | box | 132 |
 | Chainlink7 | box | 172 |
 | Chainlink7_nl | box | 132 |
 | ChangeMachine | box | 144 |

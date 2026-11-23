@@ -2210,6 +2210,27 @@
    }
   },
   {
+   "name": "Graffiti_garTally",
+   "kind": "graffiti",
+   "group": "Decals",
+   "pos": [
+    -61.45,
+    9.5,
+    22
+   ],
+   "yaw": 270.0,
+   "size": [
+    7,
+    3,
+    0.05
+   ],
+   "attrs": {
+    "Text": "NO FUEL\nNO HELP",
+    "Color": "#e3c84a",
+    "Rot": -2
+   }
+  },
+  {
    "name": "Blood_garSplat",
    "kind": "decal",
    "group": "Decals",
@@ -2814,6 +2835,153 @@
    ],
    "attrs": {
     "Kind": "Siren"
+   }
+  },
+  {
+   "name": "Sign_aisle0w",
+   "kind": "sign",
+   "group": "Decals",
+   "pos": [
+    -17.08,
+    8.5,
+    31
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.7,
+    0.65,
+    0.05
+   ],
+   "attrs": {
+    "Text": "SNACKS  DRINKS",
+    "Color": "#f4efe2",
+    "Font": "GothamBold"
+   }
+  },
+  {
+   "name": "Sign_aisle0e",
+   "kind": "sign",
+   "group": "Decals",
+   "pos": [
+    -16.92,
+    8.5,
+    31
+   ],
+   "yaw": 270.0,
+   "size": [
+    2.7,
+    0.65,
+    0.05
+   ],
+   "attrs": {
+    "Text": "SNACKS  DRINKS",
+    "Color": "#f4efe2",
+    "Font": "GothamBold"
+   }
+  },
+  {
+   "name": "Sign_aisle1w",
+   "kind": "sign",
+   "group": "Decals",
+   "pos": [
+    -7.08,
+    8.5,
+    31
+   ],
+   "yaw": 90.0,
+   "size": [
+    2.7,
+    0.65,
+    0.05
+   ],
+   "attrs": {
+    "Text": "CANDY  CHIPS",
+    "Color": "#f4efe2",
+    "Font": "GothamBold"
+   }
+  },
+  {
+   "name": "Sign_aisle1e",
+   "kind": "sign",
+   "group": "Decals",
+   "pos": [
+    -6.92,
+    8.5,
+    31
+   ],
+   "yaw": 270.0,
+   "size": [
+    2.7,
+    0.65,
+    0.05
+   ],
+   "attrs": {
+    "Text": "CANDY  CHIPS",
+    "Color": "#f4efe2",
+    "Font": "GothamBold"
+   }
+  },
+  {
+   "name": "Sign_gas-1",
+   "kind": "sign",
+   "group": "Decals",
+   "pos": [
+    215.29,
+    38.7,
+    -35.19
+   ],
+   "yaw": 200,
+   "size": [
+    7.8,
+    5.8,
+    0.05
+   ],
+   "attrs": {
+    "Text": "GAS",
+    "Color": "#c8262a",
+    "Font": "GothamBlack"
+   }
+  },
+  {
+   "name": "Sign_gas1",
+   "kind": "sign",
+   "group": "Decals",
+   "pos": [
+    214.71,
+    38.7,
+    -36.81
+   ],
+   "yaw": 20,
+   "size": [
+    7.8,
+    5.8,
+    0.05
+   ],
+   "attrs": {
+    "Text": "GAS",
+    "Color": "#c8262a",
+    "Font": "GothamBlack"
+   }
+  },
+  {
+   "name": "Sign_hut",
+   "kind": "sign",
+   "group": "Decals",
+   "pos": [
+    72,
+    8.4,
+    76.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    6.5,
+    1.3,
+    0.05
+   ],
+   "attrs": {
+    "Text": "SNACK BAR",
+    "Color": "#e3c84a",
+    "Font": "GothamBlack"
    }
   },
   {

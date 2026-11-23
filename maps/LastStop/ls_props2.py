@@ -302,7 +302,7 @@ def rollup_door(W=12.0, H=11.0, open_=0.0):
 def oil_stain(seed=1):
     rng = random.Random(seed); P = Prop('Stain_s%d' % seed)
     pts = [(math.cos(a) * rng.uniform(1.2, 2.4), math.sin(a) * rng.uniform(1.0, 2.0)) for a in [k * math.tau / 12 for k in range(12)]]
-    P.add(ngon_prism(pts, .0, .03), S('rubber', base=.15, up=0, jit=0)); return P
+    P.add(ngon_prism(pts, .0, .03), S('wood', base=.2, up=0, jit=0)); return P             # dark brown oil, not pure black
 
 # ================================================================== diner
 def booth(seed=1):

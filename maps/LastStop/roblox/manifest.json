@@ -2,43 +2,6 @@
  "name": "LastStop",
  "format": "glb",
  "props": {
-  "ATM": {
-   "parts": [
-    {
-     "name": "ATM",
-     "tris": 180,
-     "size": [
-      2.2,
-      5.0,
-      2.0
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "ATM_Glow_display",
-     "tris": 12,
-     "size": [
-      0.9,
-      0.54,
-      0.3
-     ],
-     "glow": "display",
-     "color": [
-      127,
-      214,
-      168
-     ]
-    }
-   ],
-   "tris": 192,
-   "collision": "box",
-   "size": [
-    2.2,
-    5.0,
-    2.0
-   ]
-  },
   "AisleSign": {
    "parts": [
     {
@@ -178,7 +141,7 @@
      "tris": 742,
      "size": [
       23.4,
-      10.31,
+      10.42,
       1.6
      ],
      "glow": null,
@@ -189,7 +152,7 @@
    "collision": "precise",
    "size": [
     23.4,
-    10.31,
+    10.42,
     1.6
    ]
   },
@@ -197,21 +160,21 @@
    "parts": [
     {
      "name": "Barrier_s10_v001",
-     "tris": 718,
+     "tris": 722,
      "size": [
       10.4,
-      10.3,
+      10.37,
       1.6
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 718,
+   "tris": 722,
    "collision": "precise",
    "size": [
     10.4,
-    10.3,
+    10.37,
     1.6
    ]
   },
@@ -219,21 +182,21 @@
    "parts": [
     {
      "name": "Barrier_s10_v002",
-     "tris": 718,
+     "tris": 722,
      "size": [
       9.4,
-      10.3,
+      10.37,
       1.6
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 718,
+   "tris": 722,
    "collision": "precise",
    "size": [
     9.4,
-    10.3,
+    10.37,
     1.6
    ]
   },
@@ -569,25 +532,25 @@
     26.84
    ]
   },
-  "Car_pickup_cream_1_w2_lod2": {
+  "Car_pickup_cream_1_w1_lod2": {
    "parts": [
     {
-     "name": "Car_pickup_cream_1_w2_lod2",
-     "tris": 1142,
+     "name": "Car_pickup_cream_1_w1_lod2",
+     "tris": 1136,
      "size": [
       6.5,
-      4.64,
+      4.84,
       18.7
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 1142,
+   "tris": 1136,
    "collision": "box",
    "size": [
     6.5,
-    4.64,
+    4.84,
     18.7
    ]
   },
@@ -635,48 +598,26 @@
     18.7
    ]
   },
-  "Car_pickup_yellow_9_w2_lod2": {
+  "Car_pickup_yellow_9_w1_lod2": {
    "parts": [
     {
-     "name": "Car_pickup_yellow_9_w2_lod2",
-     "tris": 1142,
+     "name": "Car_pickup_yellow_9_w1_lod2",
+     "tris": 1136,
      "size": [
       6.5,
-      4.64,
+      4.84,
       18.7
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 1142,
+   "tris": 1136,
    "collision": "box",
    "size": [
     6.5,
-    4.64,
+    4.84,
     18.7
-   ]
-  },
-  "Car_sedan_blue_0_w1_lod2": {
-   "parts": [
-    {
-     "name": "Car_sedan_blue_0_w1_lod2",
-     "tris": 1072,
-     "size": [
-      9.04,
-      4.44,
-      17.2
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 1072,
-   "collision": "box",
-   "size": [
-    9.04,
-    4.44,
-    17.2
    ]
   },
   "Car_sedan_blue_11_w1_lod": {
@@ -723,25 +664,25 @@
     17.2
    ]
   },
-  "Car_sedan_cream_16_w1_lod2": {
+  "Car_sedan_cream_16_w2_lod2": {
    "parts": [
     {
-     "name": "Car_sedan_cream_16_w1_lod2",
-     "tris": 1072,
+     "name": "Car_sedan_cream_16_w2_lod2",
+     "tris": 1032,
      "size": [
-      9.04,
-      4.44,
+      6.5,
+      4.24,
       17.2
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 1072,
+   "tris": 1032,
    "collision": "box",
    "size": [
-    9.04,
-    4.44,
+    6.5,
+    4.24,
     17.2
    ]
   },
@@ -789,69 +730,69 @@
     17.2
    ]
   },
-  "Car_sedan_teal_3_w2_lod2": {
+  "Car_sedan_teal_3_w1_lod2": {
    "parts": [
     {
-     "name": "Car_sedan_teal_3_w2_lod2",
-     "tris": 1032,
+     "name": "Car_sedan_teal_3_w1_lod2",
+     "tris": 1026,
      "size": [
       6.5,
-      4.24,
+      4.44,
       17.2
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 1032,
+   "tris": 1026,
    "collision": "box",
    "size": [
     6.5,
-    4.24,
+    4.44,
     17.2
    ]
   },
-  "Car_sedan_yellow_19_w2_lod2": {
+  "Car_sedan_yellow_19_w1_lod2": {
    "parts": [
     {
-     "name": "Car_sedan_yellow_19_w2_lod2",
-     "tris": 1032,
+     "name": "Car_sedan_yellow_19_w1_lod2",
+     "tris": 1026,
      "size": [
       6.5,
-      4.24,
+      4.44,
       17.2
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 1032,
+   "tris": 1026,
    "collision": "box",
    "size": [
     6.5,
-    4.24,
+    4.44,
     17.2
    ]
   },
-  "Car_wagon_blue_10_w1_lod2": {
+  "Car_wagon_blue_10_w2_lod2": {
    "parts": [
     {
-     "name": "Car_wagon_blue_10_w1_lod2",
-     "tris": 1072,
+     "name": "Car_wagon_blue_10_w2_lod2",
+     "tris": 1032,
      "size": [
-      9.04,
-      4.59,
+      6.5,
+      4.39,
       17.4
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 1072,
+   "tris": 1032,
    "collision": "box",
    "size": [
-    9.04,
-    4.59,
+    6.5,
+    4.39,
     17.4
    ]
   },
@@ -903,28 +844,6 @@
    "parts": [
     {
      "name": "Car_wagon_red_61_w2_lod2",
-     "tris": 1032,
-     "size": [
-      6.5,
-      4.39,
-      17.4
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 1032,
-   "collision": "box",
-   "size": [
-    6.5,
-    4.39,
-    17.4
-   ]
-  },
-  "Car_wagon_red_7_w2_lod2": {
-   "parts": [
-    {
-     "name": "Car_wagon_red_7_w2_lod2",
      "tris": 1032,
      "size": [
       6.5,
@@ -1762,6 +1681,28 @@
     8.46
    ]
   },
+  "DeadTree_s1": {
+   "parts": [
+    {
+     "name": "DeadTree_s1",
+     "tris": 76,
+     "size": [
+      7.31,
+      18.45,
+      9.19
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 76,
+   "collision": "box",
+   "size": [
+    7.31,
+    18.45,
+    9.19
+   ]
+  },
   "DeadTree_s2": {
    "parts": [
     {
@@ -1782,28 +1723,6 @@
     8.0,
     18.46,
     6.96
-   ]
-  },
-  "DeadTree_s3": {
-   "parts": [
-    {
-     "name": "DeadTree_s3",
-     "tris": 76,
-     "size": [
-      8.43,
-      18.44,
-      9.26
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 76,
-   "collision": "box",
-   "size": [
-    8.43,
-    18.44,
-    9.26
    ]
   },
   "Debris_s1": {
@@ -3871,6 +3790,28 @@
     3.96
    ]
   },
+  "Rail0": {
+   "parts": [
+    {
+     "name": "Rail0",
+     "tris": 144,
+     "size": [
+      0.92,
+      3.7,
+      0.35
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 144,
+   "collision": "box",
+   "size": [
+    0.92,
+    3.7,
+    0.35
+   ]
+  },
   "Rail11": {
    "parts": [
     {
@@ -5438,7 +5379,7 @@
   {
    "name": "Static_Roofs_0",
    "group": "Static",
-   "tris": 170,
+   "tris": 266,
    "size": [
     228.0,
     12.0,

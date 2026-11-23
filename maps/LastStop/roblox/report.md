@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 193 | reuse: fewer unique meshes = less memory |
-| Placed props | 764 (872 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 191 | reuse: fewer unique meshes = less memory |
+| Placed props | 794 (901 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 197,570 | hard budget 200,000 (--budget) |
+| Total placed tris | 196,056 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4977 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -16,7 +16,6 @@
 
 | Prop | Collision | Tris |
 |---|---|---|
-| ATM | box | 192 |
 | AisleSign | none | 72 |
 | Backbar_s4 | box | 1032 |
 | Bags_s1 | hull | 307 |
@@ -24,8 +23,8 @@
 | Bags_s3 | hull | 232 |
 | BarrierBrace | none | 54 |
 | Barrier_s10 | precise | 742 |
-| Barrier_s10_v001 | precise | 718 |
-| Barrier_s10_v002 | precise | 718 |
+| Barrier_s10_v001 | precise | 722 |
+| Barrier_s10_v002 | precise | 722 |
 | Billboard_s1 | box | 216 |
 | Billboard_s2 | box | 218 |
 | Billboard_s3 | box | 216 |
@@ -37,23 +36,21 @@
 | Bush_s2 | none | 36 |
 | Bush_s3 | none | 36 |
 | Canopy | precise | 1668 |
-| Car_pickup_cream_1_w2_lod2 | box | 1142 |
+| Car_pickup_cream_1_w1_lod2 | box | 1136 |
 | Car_pickup_red_12_w1_lod2 | box | 1182 |
 | Car_pickup_red_13_w2_lod | box | 1486 |
-| Car_pickup_yellow_9_w2_lod2 | box | 1142 |
-| Car_sedan_blue_0_w1_lod2 | box | 1072 |
+| Car_pickup_yellow_9_w1_lod2 | box | 1136 |
 | Car_sedan_blue_11_w1_lod | box | 1370 |
 | Car_sedan_blue_60_w2_lod2 | box | 1032 |
-| Car_sedan_cream_16_w1_lod2 | box | 1072 |
+| Car_sedan_cream_16_w2_lod2 | box | 1032 |
 | Car_sedan_red_16_w2_lod | box | 1376 |
 | Car_sedan_teal_14_w1 | box | 2783 |
-| Car_sedan_teal_3_w2_lod2 | box | 1032 |
-| Car_sedan_yellow_19_w2_lod2 | box | 1032 |
-| Car_wagon_blue_10_w1_lod2 | box | 1072 |
+| Car_sedan_teal_3_w1_lod2 | box | 1026 |
+| Car_sedan_yellow_19_w1_lod2 | box | 1026 |
+| Car_wagon_blue_10_w2_lod2 | box | 1032 |
 | Car_wagon_cream_12_w1_lod | box | 1416 |
 | Car_wagon_cream_62_w2_lod2 | box | 1032 |
 | Car_wagon_red_61_w2_lod2 | box | 1032 |
-| Car_wagon_red_7_w2_lod2 | box | 1032 |
 | Car_wagon_teal_18_w1_lod2 | box | 1072 |
 | CeilGrid | none | 112 |
 | CeilGrid_v001 | none | 130 |
@@ -81,8 +78,8 @@
 | CoolerBank4_s4 | box | 5489 |
 | Cruiser_s1 | box | 1688 |
 | DeadTree_s0 | box | 76 |
+| DeadTree_s1 | box | 76 |
 | DeadTree_s2 | box | 76 |
-| DeadTree_s3 | box | 76 |
 | Debris_s1 | box | 834 |
 | Debris_s2 | box | 834 |
 | Debris_s3 | box | 834 |
@@ -153,6 +150,7 @@
 | PowerPole_s1 | hull | 260 |
 | PricePylon | hull | 260 |
 | PumpStation_s1 | box | 3224 |
+| Rail0 | box | 144 |
 | Rail11 | box | 356 |
 | Rail2 | box | 156 |
 | Rail7 | box | 296 |
@@ -222,7 +220,7 @@
 | CoolerBank4_s3 | 1 | 4417 | 4,417 | 2% |
 | WashArch_brush | 2 | 1924 | 3,848 | 2% |
 | CeilGrid | 27 | 112 | 3,024 | 2% |
-| Barrier_s10_v001 | 4 | 718 | 2,872 | 1% |
+| Barrier_s10_v001 | 4 | 722 | 2,888 | 1% |
 | CigWall_s6 | 1 | 2854 | 2,854 | 1% |
 | Car_sedan_teal_14_w1 | 1 | 2783 | 2,783 | 1% |
 | Compressor | 1 | 2708 | 2,708 | 1% |

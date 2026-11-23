@@ -194,7 +194,7 @@ function Build.build()
 				p.Material = Enum.Material.SmoothPlastic
 				p.Color = Color3.new(1, 1, 1)
 				p.TextureID = ATLAS
-				p.Transparency = 0
+				p.Transparency = key == "crack" and 0.02 or 0 -- alpha in a TextureID only blends when the part is not fully opaque
 				p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, key ~= "crack"
 				for _, l in p:GetChildren() do
 					if l:IsA("Light") then
@@ -330,7 +330,7 @@ function Build.build()
 			local d = Instance.new("Decal")
 			d.Texture = h.attrs.Tex
 			d.Face = h.attrs.Face == "Front" and Enum.NormalId.Front or Enum.NormalId.Top
-			d.Color3 = Color3.fromRGB(150, 150, 150) -- a touch darker than the source art at night
+			d.Color3 = Color3.fromRGB(255, 225, 225) -- full red: at 150 the night lighting turned it to black tar
 			d.Parent = sheet
 		elseif h.kind == "graffiti" then
 			-- spray-painted words (PermanentMarker), on clear wall
@@ -400,6 +400,22 @@ function Build.build()
 				CollectionService:AddTag(holder, "Flicker")
 				holder:SetAttribute("Siren", true)
 			end
+		elseif h.kind == "sign" then
+			-- printed words on blank sign faces (aisle signs, gas sign, concession hut)
+			local sheet = part(h.name, folders.Decals, h.size, cf, GHOST)
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = Enum.NormalId.Front
+			gui.CanvasSize = Vector2.new(h.size.X * 50, h.size.Y * 50)
+			gui.LightInfluence = 0.5
+			gui.Parent = sheet
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1
+			t.Size = UDim2.fromScale(1, 1)
+			t.Text = h.attrs.Text
+			t.Font = Enum.Font[h.attrs.Font or "GothamBold"]
+			t.TextScaled = true
+			t.TextColor3 = Color3.fromHex(h.attrs.Color)
+			t.Parent = gui
 		elseif h.kind == "headlight" then
 			-- a car left with its lights on: glowing lens + a spot down the road
 			local lens = part(h.name, folders.FX, h.size, cf, { Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 236, 196), CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })

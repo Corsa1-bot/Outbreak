@@ -213,14 +213,17 @@ local function scanZones()
 	end
 end
 
+-- boxes overlap at the seams (the forecourt runs into the garage door): the smallest box that holds you wins
 local function zoneAt(pos)
+	local best, bestSize = 0, math.huge
 	for _, z in zones do
 		local p = z.cf:PointToObjectSpace(pos)
-		if math.abs(p.X) <= z.half.X and math.abs(p.Y) <= z.half.Y and math.abs(p.Z) <= z.half.Z then
-			return z.id
+		local size = z.half.X * z.half.Y * z.half.Z
+		if math.abs(p.X) <= z.half.X and math.abs(p.Y) <= z.half.Y and math.abs(p.Z) <= z.half.Z and size < bestSize then
+			best, bestSize = z.id, size
 		end
 	end
-	return 0
+	return best
 end
 
 function Look.start()

@@ -5711,10 +5711,10 @@
   {
    "name": "Static_Ground_0",
    "group": "Static",
-   "tris": 238,
+   "tris": 262,
    "size": [
     600.0,
-    0.75,
+    0.95,
     226.0
    ]
   },

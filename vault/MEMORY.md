@@ -13,3 +13,4 @@ Read ONLY the file your task needs. Add lessons to the right file in one terse l
 - [resources.md](resources.md): tools, asset ids, file paths, fonts, Claude Design links.
 - [marketing.md](marketing.md): trailers, TikTok, thumbnails.
 - [map-building.md](map-building.md): ALL map/environment work: Blender skill roblox-map-builder, Outbreak budgets, hook contract. Read before any map task.
+- [review.md](review.md): play-test review method + checklist built from the user's feedback (playtest-reviewer agent). Before reporting ANY map/visual work done.

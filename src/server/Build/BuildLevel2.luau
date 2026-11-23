@@ -13,6 +13,7 @@ local Hooks = require(script.Parent.LastStopHooks)
 local SILL, TOP = 3, 9
 -- how far out zombies appear for each window (room before walls / fences / other buildings)
 local SPAWN_OUT = { Window_1_3 = 3.2, Window_2_1 = 5, Window_2_2 = 5, Window_4_3 = 5 }
+local SPAWN_SIDE = { Window_4_3 = 0.8 } -- the lane fence (x 47.6) runs 3 studs from that window's centre
 -- props that ARE the buyable blockers (moved into Structure.<hook name> so Unlocks can clear them)
 local BLOCKER = { "^DoorPanel", "^Debris_", "^Rollup" }
 -- one shared print atlas (maps/LastStop/atlas.py): product labels, poster/flyer prints, glass cracks
@@ -100,7 +101,7 @@ local function window(name, cf, zone, windows, spawns, rng)
 	pr.Parent = repair
 	local dist = SPAWN_OUT[name] or 9
 	for s = -1, 1, 2 do
-		local pos = centre + out * dist + right * 2.5 * s + Vector3.yAxis * 3
+		local pos = centre + out * dist + right * (SPAWN_SIDE[name] or 2.5) * s + Vector3.yAxis * 3
 		local sp = part(name .. "_Spawn" .. (s < 0 and "L" or "R"), spawns, Vector3.one, CFrame.lookAt(pos, centre + Vector3.yAxis * 3), GHOST)
 		sp:SetAttribute("Window", name)
 		sp:SetAttribute("Zone", zone)

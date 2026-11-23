@@ -772,16 +772,15 @@ def apocalypse():
     blood('backSplat', 'splat', 10, .06, 58, 5, 5, 0); blood('lauPool', 'pool', 95, .08, -27, 4, 3.5, 0)
     blood('deckDrag', 'drag', 112, .16, -2, 3.6, 8, 90); blood('drivePool', 'pool', 72, .06, 70, 5, 4, 0)
     blood('roadDrag', 'drag', 22, .03, -55, 4.5, 12, 95); blood('roadPool', 'pool', -22, .03, -60, 6, 5, 0)
-    blood('washDrag', 'drag', 40, .05, 30, 3.6, 9, 0)
     # graffiti (SurfaceGui, PermanentMarker) on clear wall
-    graffiti('help', 'HELP', -18, 7.5, 7.45, N_, 9, 3.5, '#d9d9d0', -3)
-    graffiti('noway', 'NO WAY OUT', -44, 8, -12.55, N_, 14, 3, '#c8262a', 2)
+    graffiti('help', 'HELP', -22.3, 7.5, 7.45, N_, 5, 2.4, '#d9d9d0', -3)                 # clear of Window_1_1
+    graffiti('noway', 'NO WAY OUT', -53, 8, -12.55, N_, 11, 2.6, '#c8262a', 2)           # clear of the roller door
     graffiti('arrow', '→ MOTEL\nSAFE?', 39.45, 7, -32, W_, 7, 4, '#e3c84a', -2)
     graffiti('tally', '|||| |||| |||| ||', 84.55, 6, -22, E_, 6, 2, '#d9d9d0', 0)
     graffiti('dont', "DON'T GO IN", 33.55, 7.5, 20, E_, 10, 2.5, '#c8262a', 3)
-    graffiti('hear', 'THEY HEAR YOU', 120, 6.5, -15.45, S_, 12, 2.5, '#c8262a', -2)
+    graffiti('hear', 'THEY HEAR YOU', 120, 6.5, -15.37, S_, 12, 2.5, '#c8262a', -2)
     graffiti('helpB', 'HELP US', -8, 8, 48.55, S_, 10, 3, '#d9d9d0', 2)
-    graffiti('days', 'DAY 9', 74.6, 6.5, -6.55, N_, 4, 2, '#d9d9d0', 0)
+    graffiti('days', 'DAY 9', 69.6, 6.5, -6.55, N_, 3.6, 1.8, '#d9d9d0', 0)              # beside the pane
     # cars: smoke + small fires, headlights still on (two lamps each), flare glow
     fx('carC', 'Smoke', -12, 3.5, -60); fx('carF', 'Smoke', 30, 3.5, 60); fx('semi', 'Fire', -96, 2.0, -58, 5)
     fx('wreck0', 'Fire', -138, 2.0, -61, 4); fx('wreck0s', 'Smoke', -138, 4.0, -61)

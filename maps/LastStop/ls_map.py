@@ -158,7 +158,8 @@ def ground():
     for x in range(-28, 37, 8): qd(lines, .12, 53, 'y', .03, x, -18.6, 'concrete', .32)
     for z in range(-45, 8, 8): qd(lines, 64, .12, 'y', .03, 4, z, 'concrete', .32)
     slab(g, -70, -28, -45.2, 70, -.2, .2, 'asphalt', .55)          # west lot (garage apron + back-west lot)
-    slab(g, 36, 175, -45.2, 50, -.2, .2, 'asphalt', .55)           # east lots (diner, service lane, courtyard base)
+    for a in ((36, 175, -45.2, POOL[2]), (36, 175, POOL[3], 50), (36, POOL[0], POOL[2], POOL[3]), (POOL[1], 175, POOL[2], POOL[3])):
+        slab(g, *a, -.2, .2, 'asphalt', .55)                       # east lots, open over the drained pool
     slab(g, -28, 60, 48, 70, -.2, .2, 'asphalt', .5)               # back lot
     slab(g, 25, 38, 6, 50, -.2, .2, 'concrete', .45)               # alley + tunnel west strip (no gaps under walkable floor)
     slab(g, -28, 25, 8, 48, -.2, .2, 'concrete', .4)               # under the shop floor
@@ -209,7 +210,7 @@ def buildings():
     bx(w, (.2, .8, dz1 - dz0 + 1), (dx0 - .6, 10.3, (dz0 + dz1) / 2), 'red', .5)
     # ---- Car wash tunnel (Z5): entry door north (forecourt), exit west near the south end into the alley
     wx0, wx1, wz0, wz1 = WASH
-    wall(w, 'z', wz0, wx0 - .5, wx1 + .5, WA_H, [DOOR(38)], out=-1, ext=('concrete', .55), inn=('blue', .45))
+    wall(w, 'z', wz0, wx0 - .5, wx1 + .5, WA_H, [DOOR(40)], out=-1, ext=('concrete', .55), inn=('blue', .45))
     wall(w, 'z', wz1, wx0 - .5, wx1 + .5, WA_H, [], out=1, ext=('concrete', .55), inn=('blue', .45))
     wall(w, 'x', wx0, wz0, wz1, WA_H, [DOOR(45)], out=-1, ext=('concrete', .55), inn=('blue', .45))
     wall(w, 'x', wx1, wz0, wz1, WA_H, [], out=1, ext=('concrete', .55), inn=('blue', .45))
@@ -329,7 +330,7 @@ def dress():
     place('case_stack(1)', -13, 19.5, 15, 0, 'Shop'); place('case_stack(2)', 5, 31.5, -10, 0, 'Shop')
     for x in (-17, -7): place('aisle_sign()', x, 31, 90, SH_CEIL, 'ShopCeil', 'asign')
     place('convex_mirror()', x0 + 1.2, 9.2, yaw_of(1, 1), SH_CEIL - .2, 'Shop')
-    for k, (x, z, yw) in enumerate(((-21.5, z0 + .55, 180), (21.8, z0 + .55, 180), (x0 + .55, 14.5, E_ + 180), (x1 - .55, 27.5, W_ + 180), (1.8, z1 - .55, 0))):
+    for k, (x, z, yw) in enumerate(((-21.5, z0 + .55, 180), (21.8, z0 + .55, 180), (x0 + .55, 14.5, E_ + 180), (x1 - .55, 27.5, W_ + 180), (23.0, z1 - .55, 0))):
         place('poster(2.6, 3.6, %d)' % (k + 1), x, z, yw, 4.2, 'Shop', 'poster%d' % k)
     place('ice_chest()', -8.0, z0 - 2.0, 0, 0, 'Shop')
     for i, x in enumerate(range(-21, 25, 8)):
@@ -352,7 +353,7 @@ def dress():
     place('lift_2post(True, "teal")', -36, 6, 0, 0, 'Garage')
     place('oil_stain(1)', -52, 4, 0, 0, 'Garage'); place('oil_stain(2)', -36, 2, 40, 0, 'Garage')
     place('rollup_door(12.4, 11.2, 0.0)', -52, gz0, N_ if False else 0, 0, 'Garage', 'rollC')
-    place('workbench(8, 2)', gx0 + 1.5, -7.8, W_ + 180, 0, 'Garage')
+    place('workbench(8, 2)', gx0 + 1.5, -7.4, W_ + 180, 0, 'Garage')
     for k, x in enumerate((-56, -47)): place('tool_chest(%d)' % (k + 1), x, gz1 - 1.6, S_ + 180, 0, 'Garage')
     place('tire_stack(4, 3)', -29, 27, 0, 0, 'Garage'); place('tire_stack(3, 5)', -32.4, 27.5, 0, 0, 'Garage')
     place('compressor()', -26.9, -6, 90, 0, 'Garage')
@@ -384,8 +385,8 @@ def dress():
     place('semi_wreck(2)', -92, -57, 70, 0, 'Street'); barricade_set(-45, -49, 0)
     place('car("sedan","blue",11,1,1)', -40, -63, 75, 0, 'Street', 'carA')
     place('car("wagon","cream",12,1,1)', 68, -58, -100, 0, 'Street', 'carB'); barricade_set(100, -57, 90)
-    place('car("pickup","red",13,2,1)', -12, -60, 98, .3, 'Street', 'carC')
-    place('car("sedan","teal",14,1)', 26, -36, -20, 0, 'Forecourt', 'carD')
+    place('car("pickup","red",13,2,1)', -12, -60, 98, 0, 'Street', 'carC')
+    place('car("sedan","teal",14,1)', 26, -36, -20, .16, 'Forecourt', 'carD')
     place('trash_bags(1, 4)', -21.5, 4, 0, 0, 'Forecourt', 'bags')
     taken = [(px, -70) for px in (-50, 30, 105, 160)]
     for k, x in enumerate(range(-76, 176, 13)):
@@ -410,15 +411,15 @@ def dress():
     place('diner_counter(20, 3)', 55, -16, 180, 0, 'Diner')
     place('backbar(14, 4)', 57.5, dz1 - .5, 0, 0, 'Diner')
     for x in (46, 60, 75): place('booth(1)', x, -35.3, 0, 0, 'Diner', 'booth')
-    place('jukebox()', dx1 - 1.0, -37.0, W_, 0, 'Diner')
+    place('jukebox()', dx1 - 1.4, -37.0, W_, 0, 'Diner')
     for x in (47, 55, 63): place('pendant()', x, -16, 0, DI_H - .1, 'Diner', 'pend')
     for x in (46, 60, 75): place('pendant()', x, -35.5, 0, DI_H - .1, 'Diner', 'pend')
     place('neon_owl(1.2)', 60, dz0 - 1.2, 0, DI_H + .9, 'Diner')
-    place('power_box()', dx1 - .5, -12, W_, 0, 'Diner')
+    place('power_box()', dx1 - .5, -11.7, W_, 0, 'Diner')
     for k in range(3): place('tire_stack(1, %d)' % (k + 9), 72 + k * 2.6, -8.5, 0, 0, 'Diner', 'tire1') if False else None
     place('oil_drum("teal", 3)', 69.6, -16.3, 0, 0, 'Diner'); place('steel_shelving(6, 7, 3)', 74.5, -16.4, 180, 0, 'Diner')
     place('mop_bucket()', 70.6, -8.2, 20, 0, 'Diner'); place('cable_spool(1)', 77.3, -8.4, 70, 0, 'Diner')
-    place('cable_spool(2)', 70.2, -12.5, 10, 0, 'Diner'); place('flyer_cluster(3, 3)', 74.5, -6.55, 180, 3.5, 'Diner', 'fly3')
+    place('cable_spool(2)', 74, -8.6, 10, 0, 'Diner'); place('flyer_cluster(3, 3)', 74.5, -6.55, 180, 3.5, 'Diner', 'fly3')
     light('DinerPendant1', 55, 9.8, -16, 'amber', 14, .7, 4, power=True, shadows=True); light('DinerPendant2', 60, 9.8, -35, 'amber', 14, .6, 4, power=True)
     light('DinerEmergency', 74, 11, -12, 'emerg', 10, .6, 4); light('NeonOwlSign', 60, 18, -44, 'neon', 16, .8, 4, power=True)
     anchor('Zone4_Diner', 'zone', 'Zones', 60, 6.5, -23, 0, (40, 13, 34), Zone=4, Open=False)
@@ -443,9 +444,9 @@ def dress():
     place('chainlink(6.5, 7)', 80.75, -3, 0, 0, 'Lane', 'cl65')
     place('chainlink(12.5, 7)', 47.6, 0, 90, 0, 'Lane', 'cl125')                                        # closes the diner squeeze (G5)
     for z in (53, 63): place('chainlink(10, 7)', -26, z, 90, 0, 'BackLot', 'cl10')
-    place('dumpster("teal")', -10, 64, 180, 0, 'BackLot'); place('dumpster("blue")', 4, 64.5, 175, 0, 'BackLot')
-    place('trash_bags(2, 5)', 12, 63, 0, 0, 'BackLot'); place('trash_bags(3, 3)', -18, 54, 0, 0, 'BackLot')
-    place('car("sedan","red",16,2,1)', 30, 60, 80, .3, 'BackLot', 'carF')
+    place('dumpster("teal")', -10, 64, 180, 0, 'BackLot'); place('dumpster("blue")', 8, 64.5, 175, 0, 'BackLot')
+    place('trash_bags(2, 5)', 15, 63, 0, 0, 'BackLot'); place('trash_bags(3, 3)', -18, 54, 0, 0, 'BackLot')
+    place('car("sedan","red",16,2,1)', 30, 60, 80, 0, 'BackLot', 'carF')
     light('WashStrip1', 40, 10.5, 18, 'wash', 14, .6, 5); light('WashStrip2', 40, 10.5, 38, 'wash', 14, .5, 5, flicker=True)
     light('WallPack', 5, 12, 50, 'sodium', 14, .5, 5); light('WallPack2', -14, 9, 66, 'sodium', 12, .4, 5)
     anchor('Zone5_CarWash', 'zone', 'Zones', 20, 7, 40, 0, (90, 14, 66), Zone=5, Open=False)
@@ -467,7 +468,9 @@ def dress():
     place('ice_vend_alcove()', 130, MOT_N[3] + 1.5, 180, 0, 'Motel')
     for x in range(97, 130, 12): place('gallery_rail(11.8)', x, -11.1, 0, MO_L, 'Motel', 'rail')        # gap at stair A (x 84..91)
     place('gallery_rail(5.4)', 131.9, -11.1, 0, MO_L, 'Motel', 'rail5')
-    place('gallery_rail(2)', 85.1, -11.1, 0, MO_L, 'Motel', 'rail2')                                    # stair A side (M5)                                # ends at the east deck (x 134.6)
+    place('gallery_rail(2)', 85.1, -11.1, 0, MO_L, 'Motel', 'rail2')
+    for x in (136.6, 138.8): place('gallery_rail(2)', x, 43.9, 0, MO_L, 'Motel', 'rail2')               # east deck S end (N3)
+    for z in (-14.9, -12.7): place('gallery_rail(2)', 84.1, z, 90, MO_L, 'Motel', 'rail2')               # north deck W end (N4)                                    # stair A side (M5)                                # ends at the east deck (x 134.6)
     for z in range(-10, 34, 12): place('gallery_rail(11.8)', 134.9, z + 6, 90, MO_L, 'Motel', 'rail')        # gap at stair B (z 38..44)
     place('stair(10, 4.5)', 88.5, 4.5, 0, 0, 'Motel', 'stairA')
     COLL.append(((88.5, 9.75, -10.5), (4.6, .5, 2.2)))                                   # landing: stair A top -> north gallery (navmesh link)
@@ -509,7 +512,7 @@ def dress():
     place('chainlink(3.6, 7)', 84, -13.2, 90, 0, 'Courtyard', 'cl36')                                       # NW slot (G5)
     for j, zc in enumerate((61, 80, 99)):                                                                   # parking lines + wheel stops
         for x in range(84, 162, 12): place('parking_line(16)', x, zc - 1, 0, 0, 'DriveIn', 'pline')
-        for x in range(90, 156, 12): place('wheel_stop(5)', x, zc + 8.2, 0, 0, 'DriveIn', 'wstop')
+        for x in range(90, 156, 12): place('wheel_stop(5)', x, zc + 9.6, 0, 0, 'DriveIn', 'wstop')
     for k in range(10):
         if k not in (0, 9): place('chainlink(10, 7)', 66 + k * 10, DRIVE[3] + 2, 0, 0, 'DriveIn', 'cl10')   # zombie gaps at both screen ends
     for z in range(55, 120, 10):
@@ -522,6 +525,7 @@ def dress():
     place('debris_pile(2, 9)', 109, 47, 180, 0, 'Buyables', 'debB')
     anchor('Debris_DriveInGate', 'debris', 'Buyables', 60, 0, 65, E_, (8, 9, 2), Kind='Debris', Cost=2000, Label='CLEAR DEBRIS', Opens=7)
     place('debris_pile(3, 9)', 59, 65, 90, 0, 'Buyables', 'debC')
+    place('chainlink(3.6, 7)', 164.2, DRIVE[3] + 2, 0, 0, 'DriveIn', 'cl36')                                  # SE gap (N10)
     barrier_window('Window_7_1', 66.6, DRIVE[3] + 2, S_, 7, 9); barrier_window('Window_7_2', 155.4, DRIVE[3] + 2, S_, 7, 9)
     barrier_window('Window_7_3', 61, 95, W_, 7)
     # ---- wall guns (Config/WallBuys spots): chalk boards on clear wall faces, facing into the room
@@ -537,11 +541,14 @@ def dress():
     place('spill(3, 10, 2.0)', 97, -21, 0, 0, 'Laundry', 'spill3')
     place('flyer_cluster(4, 5)', SHOP[1] - .55, 14, W_, 3.4, 'Shop', 'fly4'); place('flyer_cluster(5, 4)', LAUN[0] + .55, -36, E_, 3.6, 'Laundry', 'fly5')
     place('clipboard(2)', DIN[0] + .55, -12, E_, 5.0, 'Diner', 'clip2')
-    for k, (x, z) in enumerate(((-4, 66), (-22, 62), (112, 44), (128, 44))): place('wheelie_bin("%s", %d)' % (('teal', 'blue', 'teal', 'red')[k], k), x, z, 180 if z > 50 else 0, 0, 'Bins', 'wb%d' % k)
+    for k, (x, z) in enumerate(((-19, 66), (-22, 62), (112, 36), (128, 36))): place('wheelie_bin("%s", %d)' % (('teal', 'blue', 'teal', 'red')[k], k), x, z, 180 if z > 50 else 0, 0, 'Bins', 'wb%d' % k)
     # ---- player-only borders (zombies pass): road ends, tree line, east road cut, back-west lot
-    for nm, x, z, sx, sz in (('Edge_RoadW', -70, -57, 1, 30), ('Edge_RoadE', 82, -57, 1, 30), ('Edge_Trees', 6, -70, 152, 1),
-                             ('Edge_BackW', -26, 58, 1, 22), ('Edge_DriveS', 113, 120, 110, 1), ('Edge_BackS', 14, 70, 90, 1),
-                             ('Edge_GarageW', -66, -12, 8, 1), ('Edge_WestLot', -71, 14, 1, 112), ('Edge_BackSW', -50, 70, 40, 1)):
+    for nm, x, z, sx, sz in (('Edge_RoadW', -70, -57, 1, 30), ('Edge_RoadE', 82, -53.75, 1, 36.5), ('Edge_Trees', 6, -70, 152, 1),
+                             ('Edge_BackW', -26, 58, 1, 22), ('Edge_DriveS', 113, 120, 110, 1), ('Edge_BackS', 15, 70, 92, 1),
+                             ('Edge_GarageW', -66, -12, 8, 1), ('Edge_WestLot', -71, 14, 1, 112), ('Edge_BackSW', -50, 70, 40, 1),
+                             ('Edge_East', 168, 25, 1, 190), ('Edge_CourtS1', 94, 46.6, 20, .6), ('Edge_CourtS2', 140, 46.6, 52, .6),
+                             ('Edge_CourtW', 83.4, 15, .6, 62), ('Edge_G2', 140.5, 45, 1, 2), ('Edge_DriveN', 72, 49.4, 24, .6),
+                             ('Edge_DriveWN', 59.4, 55.5, .6, 11), ('Edge_DriveW', 59.4, 95, .6, 50)):
         anchor(nm, 'border', 'Border', x, 12, z, 0, (sx, 24, sz))
 
 # ================================================================== look: dark night, light pools

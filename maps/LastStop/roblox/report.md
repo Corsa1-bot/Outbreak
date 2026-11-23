@@ -3,10 +3,10 @@
 | Check | Value | Limit / target |
 |---|---|---|
 | Kit props | 172 | reuse: fewer unique meshes = less memory |
-| Placed props | 422 (518 MeshParts) | under ~5k parts per area for phones |
+| Placed props | 427 (523 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 197,484 | hard budget 200,000 (--budget) |
+| Total placed tris | 198,404 | hard budget 200,000 (--budget) |
 | Largest prop | Gondola2D_s2 (4883 tris) | <= 20000 per MeshPart |
 | Footprint | x -92..170, z -95..120 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -193,7 +193,7 @@
 
 | Prop | Copies | Tris each | Placed tris | Share |
 |---|---|---|---|---|
-| PumpStation_s1 | 4 | 3224 | 12,896 | 7% |
+| PumpStation_s1 | 4 | 3224 | 12,896 | 6% |
 | Chainlink10 | 44 | 228 | 10,032 | 5% |
 | Gondola2D_s2 | 1 | 5539 | 5,539 | 3% |
 | CoolerBank4_s4 | 1 | 5355 | 5,355 | 3% |
@@ -203,7 +203,7 @@
 | SpeakerPost | 18 | 186 | 3,348 | 2% |
 | Rail11 | 7 | 452 | 3,164 | 2% |
 | CeilGrid | 27 | 112 | 3,024 | 2% |
-| Barrier_s10_v001 | 4 | 742 | 2,968 | 2% |
+| Barrier_s10_v001 | 4 | 742 | 2,968 | 1% |
 | CigWall_s6 | 1 | 2854 | 2,854 | 1% |
 
 ## Budget (ok)

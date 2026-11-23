@@ -257,7 +257,7 @@ def spill(seed=1, n=16, R=3.2):
     # broken bottle: neck + base ring + shards + puddle
     bx_, bz = rng.uniform(-1, 1), rng.uniform(-1, 1)
     pud = [(bx_ + math.cos(t) * rng.uniform(.6, 1.1), bz + math.sin(t) * rng.uniform(.5, .9)) for t in [k * math.tau / 10 for k in range(10)]]
-    P.add(ngon_prism(pud, 0, .012), S('dirt', base=.12, up=0, jit=0))
+    P.add(ngon_prism(pud, 0, .012), S('red', base=.16, up=0, jit=0))          # dark red-brown liquid, not a black hole
     neck = lathe([(.1, 0), (.1, .12), (.05, .25), (.04, .38), (0, .38)], 6); at(neck, (0, 0, 0), (0, 0, 80)); at(neck, (bx_ + .2, .08, bz))
     P.add(neck, S('glass', base=.5, up=.2, jit=0), True)
     for k in range(6):
@@ -697,7 +697,7 @@ def barrier_wall(W=12.0, H=10.0, seed=1):
     for sx in (-1, 1):                                                       # plywood sheets beside the window
         xc = sx * (ow / 2 + .3 + (W / 2 - ow / 2 - .3) / 2)
         for k in range(2):
-            P.add(at(box((W / 2 - ow / 2 - .4, H / 2 - .1, .12), .02), (xc, H / 4 + k * H / 2, -.05), (0, 0, rng.uniform(-1.5, 1.5))), S('wood', base=.6 + .05 * k, up=0, jit=.05, seed=k + sx))
+            P.add(at(box((W / 2 - ow / 2 - .4, H / 2 + .12, .12), .02), (xc, H / 4 + k * H / 2, -.05 - .02 * k), (0, 0, rng.uniform(-1.5, 1.5))), S('wood', base=.6 + .05 * k, up=0, jit=.05, seed=k + sx))   # sheets overlap: no slit
     P.add(at(box((ow + .2, 3.0, .12), .02), (0, 1.5, -.05)), S('wood', base=.55, up=0, jit=.05))           # under the sill
     P.add(at(box((ow + .2, H - 9.0, .12), .02), (0, 9.0 + (H - 9.0) / 2, -.05)), S('wood', base=.55, up=0, jit=.05))
     for sx in (-1, 1): B(P, (.3, 6.0, .5), (sx * (ow / 2 + .15), 6.0, 0), 'wood', .03, base=.4)               # window jambs

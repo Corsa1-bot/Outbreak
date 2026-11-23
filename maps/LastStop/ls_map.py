@@ -159,12 +159,12 @@ ROAD = (-100, 175, -68, -46)                     # west end under the semi wreck
 def ground():
     g = mb('Ground'); lines = mb('Ground_Lines')
     # road + verges + sidewalk
-    slab(g, ROAD[0], ROAD[1], ROAD[2], ROAD[3], -.4, .4, 'asphalt', .56)
+    slab(g, ROAD[0], ROAD[1], ROAD[2] + 4, ROAD[3], -.4, .4, 'asphalt', .56); slab(g, ROAD[0], ROAD[1], ROAD[2], ROAD[2] + 4, -.3, .3, 'dirt', .62)   # gravel shoulder
     for x0, x1 in ((-260, ROAD[0]), (ROAD[1], 340)):                       # the highway runs on past the map (outskirts)
-        slab(g, x0, x1, ROAD[2], ROAD[3], -.4, .4, 'asphalt', .56); slab(g, x0, x1, -74, ROAD[2], -.3, .3, 'dirt', .35)   # + shoulder
+        slab(g, x0, x1, ROAD[2] + 4, ROAD[3], -.4, .4, 'asphalt', .56); slab(g, x0, x1, ROAD[2], ROAD[2] + 4, -.3, .3, 'dirt', .62); slab(g, x0, x1, -74, ROAD[2], -.3, .3, 'dirt', .35)   # + shoulder
         for x in range(int(x0) + 4, int(x1), 14): qd(lines, 7, .5, 'y', .03, x, -57, 'yellow', .45)
     for x in range(int(ROAD[0]) + 4, int(ROAD[1]), 14): qd(lines, 7, .5, 'y', .03, x, -57, 'yellow', .55)
-    for z in (-66.5, -47.5): qd(lines, ROAD[1] - ROAD[0], .4, 'y', .03, (ROAD[0] + ROAD[1]) / 2, z, 'cream', .7)
+    for z in (-62.5, -47.5): qd(lines, ROAD[1] - ROAD[0], .4, 'y', .03, (ROAD[0] + ROAD[1]) / 2, z, 'cream', .7)
     bx(g, (ROAD[1] - ROAD[0], .5, .8), ((ROAD[0] + ROAD[1]) / 2, .1, -45.6), 'concrete', .62)
     slab(g, ROAD[0], ROAD[1], -96, -68, -.3, .3, 'dirt', .66)                            # tree-line verge
     # forecourt apron (concrete slabs with joints), lots (asphalt)
@@ -331,7 +331,7 @@ def barrier_window(name, x, z, yaw, zone, W=10.0):
     place('barrier_wall(%g, 10, %d)' % (W, len(name)), x, z, yaw, 0, 'Barriers', 'barrier%d' % int(W))
     for sx in (-1, 1):                                    # braces: separate, collision none (players walked up them, N26)
         bx_, bz_ = _local(x, z, yaw, sx * (W / 2 - .5), 0)
-        place('barrier_brace(10)', bx_, bz_, yaw, 0, 'Barriers', 'brace')
+        place('barrier_brace(10)', bx_, bz_, yaw, .38 if abs(bz_ + 45.6) < .9 else 0, 'Barriers', 'brace')
     anchor(name, 'window', 'Windows', x, 0, z, yaw, (6, 6, 1), Zone=zone)
     # the plywood is 0.12 thick: navmesh + physics need solid walls beside and under the 6-wide plank socket
     a = math.radians(yaw); along_x = abs(math.cos(a)) > .5; L = W / 2 - 3.3
@@ -482,7 +482,7 @@ def dress():
     place('chainlink(12.5, 7)', 54.0, 50, 0, 0, 'BackLot', 'cl125')                     # back lot / service lane
     for x in (52.5, 62.5, 72.5): place('chainlink(10, 7)', x, -3, 0, 0, 'Lane', 'cl10')            # forecourt / service lane
     place('chainlink(6.5, 7)', 80.75, -3, 0, 0, 'Lane', 'cl65')
-    place('chainlink(12.5, 7)', 47.6, 0, 90, 0, 'Lane', 'cl125')                                        # closes the diner squeeze (G5)
+    place('chainlink(11.5, 7)', 47.6, .25, 90, 0, 'Lane', 'cl115')                                        # closes the diner squeeze (G5)
     for z in (53, 63): place('chainlink(10, 7)', -26, z, 90, 0, 'BackLot', 'cl10')
     place('dumpster("teal")', -10, 64, 180, 0, 'BackLot'); place('dumpster("blue")', 8, 64.5, 175, 0, 'BackLot')
     place('trash_bags(2, 5)', 15, 63, 0, .15, 'BackLot'); place('trash_bags(3, 3)', -18, 54, 0, .16, 'BackLot')
@@ -513,12 +513,12 @@ def dress():
     for z in (-14.9, -12.7): place('gallery_rail(2)', 84.1, z, 90, MO_L, 'Motel', 'rail2')               # north deck W end (N4)                                    # stair A side (M5)                                # ends at the east deck (x 134.6)
     for z in range(-10, 34, 12): place('gallery_rail(11.8)', 134.9, z + 6, 90, MO_L, 'Motel', 'rail')        # gap at stair B (z 38..44)
     place('gallery_rail(0.8)', 134.9, -10.45, 90, MO_L, 'Motel', 'rail1')                                   # NE corner (was a 1.0 gap)
-    place('stair(10, 4.5)', 88.5, 4.5, 0, 0, 'Motel', 'stairA')
+    place('stair(10, 4.5)', 88.5, 4.5, 0, -.24, 'Motel', 'stairA')
     COLL.append(((88.5, 9.75, -10.5), (4.6, .5, 2.2)))                                   # landing: stair A top -> north gallery (navmesh link)
-    place('stair(10, 4.5)', 120.5, 41.0, yaw_of(1, 0), 0, 'Motel', 'stairB')                      # runs up east onto the east gallery
+    place('stair(10, 4.5)', 120.5, 41.0, yaw_of(1, 0), -.24, 'Motel', 'stairB')                      # runs up east onto the east gallery
     for c, sz in (((110, 1.5, POOL[3] + .3), (29, 3, .6)), ((POOL[0] - .3, 1.5, 14), (.6, 3, 25)), ((POOL[1] + .3, 1.5, 14), (.6, 3, 25)),
                   ((115, 1.5, POOL[2] - .3), (19, 3, .6))): FENCE.append((c, sz))              # pool edge (steps gap x 96..105 on the north side)
-    for k, (x, z, yw) in enumerate(((102, POOL[3] + 1.4, 0), (115, POOL[3] + 1.4, 0), (POOL[1] + 1.4, 7, 90), (POOL[0] - 1.4, 18, 90), (115, POOL[2] - 1.4, 0))):
+    for k, (x, z, yw) in enumerate(((102, POOL[3] + 2.9, 0), (115, POOL[3] + 2.9, 0), (POOL[1] + 2.9, 7, 90), (POOL[0] - 2.9, 18, 90), (115, POOL[2] - 2.9, 0))):
         place('sawhorse(%d)' % (k % 2 + 1), x, z, yw, 0, 'Pool', 'saw%d' % (k % 2))           # barricades round the drained pool
     place('pool_ladder()', POOL[1] - 4, POOL[3] + .4, 180, .1, 'Pool'); place('diving_board()', 110, POOL[3] + 3.5, 0, .1, 'Pool')
     for k, (x, z, yw) in enumerate(((87.6, 12, 0), (130, 14, -100), (102, -6, 0))):              # west lounger against the fence
@@ -578,7 +578,7 @@ def dress():
         anchor(nm, 'wallbuy', 'Buyables', x, 5, z, yw, (5, 2, .2))
     # ---- glass: cracked panes in the non-plank windows, shards under every plank window, spills, paper
     place('pane(4.6, 5.5, 3)', 102.6, LAUN[3], 180, 3.0, 'Glass', 'paneL')
-    place('pane(4, 4, 4)', 74, DIN[3], 0, 4.0, 'Glass', 'paneS')
+    place('pane(3.9, 3.9, 4)', 74, DIN[3], 0, 4.05, 'Glass', 'paneS')
     for a in [a for a in ANCHORS if a['kind'] == 'window']:
         out = math.radians(a['yaw']); dx, dz = -math.sin(out), -math.cos(out)
         place('glass_shards(%d, 1.6, 7)' % (len(a['name']) % 3 + 1), a['pos'][0] - dx * 2.6, a['pos'][2] - dz * 2.6, a['yaw'], 0, 'Glass', 'shards%d' % (len(a['name']) % 3))

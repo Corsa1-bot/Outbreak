@@ -301,7 +301,7 @@ return {
 	{ name = "Fence015", kind = "collider", pos = Vector3.new(62.5, 3.5, -3), yaw = 0, size = Vector3.new(10.0, 7.0, 1.0), attrs = { BulletPass = true } },
 	{ name = "Fence016", kind = "collider", pos = Vector3.new(72.5, 3.5, -3), yaw = 0, size = Vector3.new(10.0, 7.0, 1.0), attrs = { BulletPass = true } },
 	{ name = "Fence017", kind = "collider", pos = Vector3.new(80.75, 3.5, -3), yaw = 0, size = Vector3.new(6.5, 7.0, 1.0), attrs = { BulletPass = true } },
-	{ name = "Fence018", kind = "collider", pos = Vector3.new(47.6, 3.5, 0), yaw = 0, size = Vector3.new(1.0, 7.0, 12.5), attrs = { BulletPass = true } },
+	{ name = "Fence018", kind = "collider", pos = Vector3.new(47.6, 3.5, 0.25), yaw = 0, size = Vector3.new(1.0, 7.0, 11.5), attrs = { BulletPass = true } },
 	{ name = "Fence019", kind = "collider", pos = Vector3.new(-26, 3.5, 53), yaw = 0, size = Vector3.new(1.0, 7.0, 10.0), attrs = { BulletPass = true } },
 	{ name = "Fence020", kind = "collider", pos = Vector3.new(-26, 3.5, 63), yaw = 0, size = Vector3.new(1.0, 7.0, 10.0), attrs = { BulletPass = true } },
 	{ name = "Fence021", kind = "collider", pos = Vector3.new(-1.0, 17.0, 70.0), yaw = 0, size = Vector3.new(10.0, 14.0, 1.0), attrs = { BulletPass = true } },

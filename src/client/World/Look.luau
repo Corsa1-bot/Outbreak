@@ -79,7 +79,8 @@ Look.LIGHTS = {
 	ConcessionLamp = { 0.5, 12 },
 }
 Look.DEFAULT_LIGHT = { 0.8, 8, 16 } -- max brightness, min range, max range
-Look.HERO = { GarageWorkLamp = true, CanopyLight1 = true, StreetLight = true } -- 2 street lights = 4 casters
+-- shadow casters, by holder name (v2 numbers them): road lamp by the forecourt + one at the drive-in = 4 casters
+Look.HERO = { GarageWorkLamp = true, CanopyLight1 = true, StreetLight1 = true, StreetLight3 = true }
 Look.NEON_MAX = 12 -- neon parts whose biggest face is over this many sq studs go plain (neon only on small sources)
 Look.NEON_KEEP = { ScreenGlow = true } -- big glow pieces that stay Neon (prop name before "_Glow_" in the part name)
 

@@ -56,3 +56,14 @@ Tag every hook `Outbreak_<kind>`.
   5. Studio MCP: `require()` from the plugin/server context gives fresh module copies, so services there were never started. Drive the real game through its remotes from the Client DM instead: Party "Solo" + "LastStop", Admin "god" and "spawn".
   6. Terrain WriteVoxels: the surface lands about 2 studs above the requested occupancy top, so ask for top = target - 2.
   7. SurfaceGui text: TextSize caps at 100 px, so a smaller CanvasSize gives bigger letters. Under coloured emergency light, use LightInfluence ~0.35.
+- 2026-11-23 — Round-3 lessons:
+  1. Loose items: settle every item on its own lowest vertex (Item.emit settle) and close the bottoms of anything that can lie tipped. A rotated prop must rotate its glow/label meshes too; the fallen gondola's labels floated upright.
+  2. Fridge glass: the doors had frames and a glare streak but no pane, so make sure a glass part exists. Crack overlays need atlas UVs baked BEFORE the transform.
+  3. Window-frame props have their origin at the opening bottom: place them at the sill (y 3), not the floor.
+  4. Wall-buy/wall-item clearance: a probe in front of the wall misses door openings, because the seal/leaf can sit flush or be open. Check against the door hook list, and remember that shared walls (shop west = garage east) carry the other room's door.
+  5. Outskirts on a 200k budget:
+     - Terrain is free. Use one height grid (Python) that drives both Blender placement and a generated Luau terrain module. Flat under slabs, then ditch, berm, hills; carve the pool.
+     - Deep forest: single-card pine impostors (~30 tris) turned to face the map, spacing 14, depth 40, with fog doing the rest.
+     - Props sitting only on Roblox terrain (rocks) fail the exporter float check: keep dressing on slabs or skip it.
+  6. Re-export changes GLB bytes for props that share code (products), so hash-diffing GLBs is unreliable. Re-upload by source knowledge, or all; 127 uploads one at a time took ~40 min.
+  7. Studio MCP: a call over ~60 s (bulk re-mesh, screen capture during heavy work) drops the connection. Run heavy work in task.spawn, poll with short calls, and wait between polls with a background sleep.

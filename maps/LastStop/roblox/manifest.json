@@ -972,6 +972,50 @@
     0.35
    ]
   },
+  "Chainlink10_nl": {
+   "parts": [
+    {
+     "name": "Chainlink10_nl",
+     "tris": 148,
+     "size": [
+      9.72,
+      7.7,
+      0.35
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 148,
+   "collision": "box",
+   "size": [
+    9.72,
+    7.7,
+    0.35
+   ]
+  },
+  "Chainlink10_nr": {
+   "parts": [
+    {
+     "name": "Chainlink10_nr",
+     "tris": 148,
+     "size": [
+      9.72,
+      7.7,
+      0.35
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 148,
+   "collision": "box",
+   "size": [
+    9.72,
+    7.7,
+    0.35
+   ]
+  },
   "Chainlink12": {
    "parts": [
     {
@@ -1016,13 +1060,13 @@
     0.35
    ]
   },
-  "Chainlink4": {
+  "Chainlink3_nr": {
    "parts": [
     {
-     "name": "Chainlink4",
-     "tris": 156,
+     "name": "Chainlink3_nr",
+     "tris": 108,
      "size": [
-      3.9,
+      3.32,
       7.7,
       0.35
      ],
@@ -1030,21 +1074,21 @@
      "color": null
     }
    ],
-   "tris": 156,
+   "tris": 108,
    "collision": "box",
    "size": [
-    3.9,
+    3.32,
     7.7,
     0.35
    ]
   },
-  "Chainlink6": {
+  "Chainlink4_nl": {
    "parts": [
     {
-     "name": "Chainlink6",
-     "tris": 164,
+     "name": "Chainlink4_nl",
+     "tris": 116,
      "size": [
-      6.4,
+      3.72,
       7.7,
       0.35
      ],
@@ -1052,21 +1096,43 @@
      "color": null
     }
    ],
-   "tris": 164,
+   "tris": 116,
    "collision": "box",
    "size": [
-    6.4,
+    3.72,
     7.7,
     0.35
    ]
   },
-  "Chainlink6_v001": {
+  "Chainlink4_np": {
    "parts": [
     {
-     "name": "Chainlink6_v001",
-     "tris": 164,
+     "name": "Chainlink4_np",
+     "tris": 76,
      "size": [
-      6.5,
+      3.54,
+      6.63,
+      0.14
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 76,
+   "collision": "box",
+   "size": [
+    3.54,
+    6.63,
+    0.14
+   ]
+  },
+  "Chainlink6_nl": {
+   "parts": [
+    {
+     "name": "Chainlink6_nl",
+     "tris": 124,
+     "size": [
+      6.22,
       7.7,
       0.35
      ],
@@ -1074,10 +1140,32 @@
      "color": null
     }
    ],
-   "tris": 164,
+   "tris": 124,
    "collision": "box",
    "size": [
-    6.5,
+    6.22,
+    7.7,
+    0.35
+   ]
+  },
+  "Chainlink6_nl_v001": {
+   "parts": [
+    {
+     "name": "Chainlink6_nl_v001",
+     "tris": 124,
+     "size": [
+      6.32,
+      7.7,
+      0.35
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 124,
+   "collision": "box",
+   "size": [
+    6.32,
     7.7,
     0.35
    ]
@@ -1100,6 +1188,28 @@
    "collision": "box",
    "size": [
     6.9,
+    7.7,
+    0.35
+   ]
+  },
+  "Chainlink7_nl": {
+   "parts": [
+    {
+     "name": "Chainlink7_nl",
+     "tris": 132,
+     "size": [
+      6.72,
+      7.7,
+      0.35
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 132,
+   "collision": "box",
+   "size": [
+    6.72,
     7.7,
     0.35
    ]
@@ -2268,6 +2378,88 @@
     3.43,
     2.36,
     0.32
+   ]
+  },
+  "FuseGlow": {
+   "parts": [
+    {
+     "name": "FuseGlow",
+     "tris": 80,
+     "size": [
+      0.9,
+      0.5,
+      0.53
+     ],
+     "glow": null,
+     "color": null
+    },
+    {
+     "name": "FuseGlow_Glow_emerg",
+     "tris": 24,
+     "size": [
+      1.18,
+      0.16,
+      0.06
+     ],
+     "glow": "emerg",
+     "color": [
+      255,
+      42,
+      32
+     ]
+    },
+    {
+     "name": "FuseGlow_Glow_amber",
+     "tris": 48,
+     "size": [
+      1.52,
+      0.16,
+      0.06
+     ],
+     "glow": "amber",
+     "color": [
+      255,
+      204,
+      136
+     ]
+    },
+    {
+     "name": "FuseGlow_Glow_cooler",
+     "tris": 28,
+     "size": [
+      0.24,
+      0.24,
+      0.08
+     ],
+     "glow": "cooler",
+     "color": [
+      228,
+      244,
+      255
+     ]
+    },
+    {
+     "name": "FuseGlow_Glow_tube",
+     "tris": 12,
+     "size": [
+      0.7,
+      0.3,
+      0.12
+     ],
+     "glow": "tube",
+     "color": [
+      214,
+      239,
+      226
+     ]
+    }
+   ],
+   "tris": 192,
+   "collision": "box",
+   "size": [
+    5.38,
+    3.62,
+    0.87
    ]
   },
   "Gondola2D_s1": {
@@ -4726,48 +4918,48 @@
     2.54
    ]
   },
-  "ToolChest_s1": {
+  "ToolChest2_s1": {
    "parts": [
     {
-     "name": "ToolChest_s1",
-     "tris": 352,
+     "name": "ToolChest2_s1",
+     "tris": 802,
      "size": [
-      4.9,
-      5.8,
-      1.75
+      4.5,
+      5.34,
+      2.06
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 352,
+   "tris": 802,
    "collision": "box",
    "size": [
-    4.9,
-    5.8,
-    1.75
+    4.5,
+    5.34,
+    2.06
    ]
   },
-  "ToolChest_s2": {
+  "ToolChest2_s2": {
    "parts": [
     {
-     "name": "ToolChest_s2",
-     "tris": 352,
+     "name": "ToolChest2_s2",
+     "tris": 1050,
      "size": [
-      4.9,
-      5.8,
-      1.75
+      3.5,
+      6.58,
+      2.96
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 352,
+   "tris": 1050,
    "collision": "box",
    "size": [
-    4.9,
-    5.8,
-    1.75
+    3.5,
+    6.58,
+    2.96
    ]
   },
   "TrashCan_s1": {
@@ -4966,22 +5158,22 @@
    "parts": [
     {
      "name": "WashArch_brush",
-     "tris": 1924,
+     "tris": 3884,
      "size": [
-      12.5,
+      12.97,
       12.4,
-      3.52
+      4.13
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 1924,
+   "tris": 3884,
    "collision": "precise",
    "size": [
-    12.5,
+    12.97,
     12.4,
-    3.52
+    4.13
    ]
   },
   "WashArch_dryer": {

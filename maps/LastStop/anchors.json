@@ -755,9 +755,9 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    73,
-    10.5,
-    -10
+    78.8,
+    8.4,
+    -15.7
    ],
    "yaw": 0,
    "size": [
@@ -767,8 +767,8 @@
    ],
    "attrs": {
     "Color": "#d6efe2",
-    "Range": 10,
-    "Brightness": 0.6,
+    "Range": 12,
+    "Brightness": 0.7,
     "Zone": 4,
     "Power": true,
     "Shadows": false,

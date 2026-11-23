@@ -225,11 +225,11 @@ def _wire(a_, b_, r=.03):
     at(bm, (0, 0, 0), (0, 0, math.degrees(math.atan2(d.y, d.x)))); at(bm, (a_ + b_) / 2)
     return bm
 
-def chainlink(L=10.0, H=7.0):
+def chainlink(L=10.0, H=7.0, lp=True, rp=True):
     """chain-link panel: posts with caps, top + bottom rails, diamond mesh (+-45 deg wires every 1.3, clipped to the
-    panel, cap-less so the mesh stays cheap)."""
-    P = Prop('Chainlink%d' % int(L)); L = L - .5          # posts inset so neighbouring panels never share a post
-    for x in (-L / 2, L / 2):
+    panel, cap-less so the mesh stays cheap). lp/rp False = no post at that end (the neighbour's post stands there)."""
+    P = Prop('Chainlink%d%s' % (int(L), '' if lp and rp else ('_nl' if rp else ('_nr' if lp else '_np')))); L = L - .5
+    for x in [x for x, keep in ((-L / 2, lp), (L / 2, rp)) if keep]:
         P.add(at(cyl(.15, H + .5, 6), (x, -.5, 0)), S('steel', base=.6, up=.1, jit=0), True)
         P.add(at(cyl(.2, .2, 6), (x, H, 0)), S('steel', base=.55, up=.1, jit=0))
     T(P, [V(-L / 2, H - .2, 0), V(L / 2, H - .2, 0)], .08, 'steel', 5)

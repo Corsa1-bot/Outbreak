@@ -393,10 +393,11 @@ def rollup_door(W=12.0, H=11.0, open_=0.0):
     for k in range(n):
         y = lift + k * ph
         if y + ph > H + .2: continue
-        P.add(at(box((W, ph - .05, .3), .05), (0, y + ph / 2, -.2)), S('cream', base=.66 - .03 * (k % 2), up=.05, jit=.03, seed=k))
+        P.add(at(box((W, ph + .1, .3), .05), (0, y + ph / 2, -.2)), S('cream', base=.66 - .03 * (k % 2), up=.05, jit=.03, seed=k))   # slats overlap: no see-through seams
         for sd, zz in ((-1, -.37), (1, -.03)): P.add(at(box((W - .3, .07, .05), 0), (0, y + ph * .5, zz)), S('cream', base=.48, up=0, jit=0))
         if k == 5:
             for j in range(4): P.add(at(box((W / 4 - 1.2, ph * .45, .32), 0), (-W / 2 + W / 8 + j * W / 4, y + ph * .55, -.2)), S('glass', base=.35, up=0, jit=0))
+    if H - lift > .5: P.add(at(box((W - .1, H - lift - .1, .05), 0), (0, lift + (H - lift) / 2, -.03)), S('cream', base=.5, up=0, jit=0))   # solid backing sheet
     for x in (-W / 3, 0, W / 3): P.add(at(box((.15, H - lift, .1), 0), (x, lift + (H - lift) / 2, .05)), S('steel', base=.4, up=0, jit=0))   # inside struts
     B(P, (W, .22, .4), (0, lift + .11, -.2), 'rubber', .02, base=.35)
     P.add(at(box((.6, .4, .3), .05), (W / 2 - 1.0, lift + 3.5, .12)), S('steel', base=.7, up=.1, jit=0))          # lift handle inside

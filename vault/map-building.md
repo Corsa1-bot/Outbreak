@@ -67,3 +67,17 @@ Tag every hook `Outbreak_<kind>`.
      - Props sitting only on Roblox terrain (rocks) fail the exporter float check: keep dressing on slabs or skip it.
   6. Re-export changes GLB bytes for props that share code (products), so hash-diffing GLBs is unreliable. Re-upload by source knowledge, or all; 127 uploads one at a time took ~40 min.
   7. Studio MCP: a call over ~60 s (bulk re-mesh, screen capture during heavy work) drops the connection. Run heavy work in task.spawn, poll with short calls, and wait between polls with a background sleep.
+- 2026-11-23 — Playtest-review lessons (map round 3, 11 reviewer passes to PASS):
+  1. Night look: palette ramps read darker in game than in Blender.
+     - 'teal' needles and 'dirt' or low 'concrete' ground read black or maroon at night. Use mid ramps, or recolour foliage hue in BuildLevel2 (the palette has no true green).
+     - A MeshPart TextureID only alpha-blends if Transparency > 0. Set 0.02 on decal-like atlas parts (cracks), or they render as black squares.
+     - Decal art needs saturated red. At 150 grey or with dark centres it reads as tar.
+  2. A glass pane inside a mixed prop can export fused into an opaque colour part. Give every see-through window its own prop, and never build a solid box where the front should be hollow.
+  3. Settle and snap at build time:
+     - Props on Roblox terrain (bushes) get their centre raycast-snapped and tilted to the slope in BuildLevel2. Precomputed heights miss by up to ~1.8.
+     - Placement checks: wall-face yaw (posters faced into the wall at yaw+180), window frames at the sill, rails meeting stairs/landings, fence posts not doubled, and gaps under props.
+  4. Wall-buys and dressing must be checked against the door list, including the neighbouring room's door on a shared wall.
+  5. Workflow:
+     - Hash-diffing GLBs is unreliable; re-upload by what changed.
+     - Run long Studio work in task.spawn and poll with short calls.
+     - The reviewer can trigger ProximityPrompts with user_keyboard_input "E".

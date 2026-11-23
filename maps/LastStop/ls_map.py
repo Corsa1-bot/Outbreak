@@ -389,7 +389,7 @@ def dress():
     place('tire_stack(4, 3)', -29, 27, 0, 0, 'Garage'); place('tire_stack(3, 5)', -32.4, 27.5, 0, 0, 'Garage')
     place('compressor()', -26.9, -6, 90, 0, 'Garage')
     place('clipboard(1)', gx0 + .55, 14, E_, 5.0, 'Garage')
-    place('flyer_cluster(2, 4)', gx1 - .55, 3, W_, 3.6, 'Garage', 'fly2')
+    place('flyer_cluster(2, 4)', gx1 - .48, 3, W_, 3.6, 'Garage', 'fly2')
     place('gondola(2, 5.2, False, 9, False, .55)', -40, gz1 - .6, 0, 0, 'Garage', 'gondG')
     for k in range(int((gx1 - gx0) / 1.5)):          # corrugated cladding ribs on the inside faces (N + S)
         for zz, sd in ((gz0 + .55, 1), (gz1 - .55, -1)):
@@ -446,14 +446,15 @@ def dress():
     # garage-apron west line, diner corner east. Colliders block everyone; players are held by the borders anyway.
     for c, sz in (((9, 12, -69.3), (144, 24, 2)), ((-62, 12, -28.6), (2, 24, 34.4)), ((80, 12, -42.6), (2, 24, 6.4))): FENCE.append((c, sz))   # BulletPass: shots fly through
     for z in (-40.2, -30.2, -20.2): place('chainlink(10, 7)', -62, z, 90, 0, 'Street', 'cl10')            # visible fence on the x -62 zombie wall
+    place('chainlink(5, 7)', 80.3, -42.45, 90, 0, 'Street', 'cl5e')                                   # visible fence: east road end, barrier to the diner corner
     place('chainlink(3.3, 7)', -62, -13.75, 90, 0, 'Street', 'cl3w')                                    # ends at the garage corner (z -12)
     # ---- Z4 Diner
     dx0, dx1, dz0, dz1 = DIN
-    place('diner_counter(20, 3)', 55, -16, 180, 0, 'Diner')
+    place('diner_counter(15, 3)', 52.5, -16, 180, 0, 'Diner')                                # ends at x 60: the way to the power room is 7.5 wide
     place('backbar(14, 4)', 57.5, dz1 - .5, 0, 0, 'Diner')
     for x in (46, 53, 60): place('booth(1)', x, -34.8, 0, 0, 'Diner', 'booth')        # x 75 blocked the motel door by the Grinder
     place('jukebox()', dx1 - 2.15, -37.0, W_, 0, 'Diner')                               # its back reached 0.7 into the wall
-    for x in (47, 55, 63): place('pendant()', x, -16, 0, DI_H - .1, 'Diner', 'pend')
+    for x in (46.5, 52.5, 58.5): place('pendant()', x, -16, 0, DI_H - .1, 'Diner', 'pend')
     for x in (46, 53, 60): place('pendant()', x, -35.5, 0, DI_H - .1, 'Diner', 'pend')
     place('neon_owl(1.2)', 60, dz0 - 1.2, 0, DI_H + .9, 'Diner')
     place('power_box()', dx1 - .5, -11.7, W_, 0, 'Diner')
@@ -462,7 +463,7 @@ def dress():
     for k in range(3): place('tire_stack(1, %d)' % (k + 9), 72 + k * 2.6, -8.5, 0, 0, 'Diner', 'tire1') if False else None
     place('oil_drum("teal", 3)', 69.6, -16.3, 0, 0, 'Diner'); place('steel_shelving(6, 7, 3)', 74.3, -16.4, 180, 0, 'Diner')
     place('mop_bucket()', 70.6, -8.2, 20, 0, 'Diner'); place('cable_spool(1)', 75.8, -8.4, 70, 0, 'Diner')
-    place('flyer_cluster(3, 3)', 77.6, -6.55, 0, 3.5, 'Diner', 'fly3')           # on wall, clear of the pane
+    place('flyer_cluster(3, 3)', 77.6, -6.48, 0, 3.5, 'Diner', 'fly3')           # on wall, clear of the pane
     light('DinerPendant1', 55, 9.8, -16, 'amber', 14, .7, 4, power=True, shadows=True); light('DinerPendant2', 60, 9.8, -35, 'amber', 14, .6, 4, power=True)
     light('DinerEmergency', 74, 11, -12, 'emerg', 10, .6, 4); light('Storeroom', dx1 - 1.2, 8.4, -11.7 - 4.0, 'tube', 12, .7, 4, power=True); light('NeonOwlSign', 60, 18, -44, 'neon', 16, .8, 4, power=True)
     anchor('Zone4_Diner', 'zone', 'Zones', 60, 6.5, -23, 0, (40, 13, 34), Zone=4, Open=False)
@@ -525,7 +526,7 @@ def dress():
     for k, (x, z, yw) in enumerate(((102, POOL[3] + 2.9, 0), (115, POOL[3] + 2.9, 0), (POOL[1] + 2.9, 7, 90), (POOL[0] - 2.9, 18, 90), (115, POOL[2] - 2.9, 0))):
         place('sawhorse(%d)' % (k % 2 + 1), x, z, yw, 0, 'Pool', 'saw%d' % (k % 2))           # barricades round the drained pool
     place('pool_ladder()', POOL[1] - 4, POOL[3] + .4, 180, .1, 'Pool'); place('diving_board()', 110, POOL[3] + 3.5, 0, .1, 'Pool')
-    for k, (x, z, yw) in enumerate(((87.6, 12, 0), (127.2, 14, 0), (102, -6, 0))):              # east lounger against the pool edge              # west lounger against the fence
+    for k, (x, z, yw) in enumerate(((85.3, 12, 0), (127.2, 14, 0), (102, -6, 0))):              # east lounger against the pool edge              # west lounger against the fence
         place('lounger(%d)' % (k % 2 + 1), x, z, yw, .02, 'Pool', 'loung%d' % (k % 2))
     place('vacancy_sign()', 158, -50, 0, 0, 'Motel')
     for x in (89, 99, 119, 129): place('chainlink(10, 7)', x, 46, 0, 0, 'Courtyard', 'cl10')          # south run (debris gap at 109)
@@ -563,7 +564,7 @@ def dress():
         for x in range(84, 162, 12): place('parking_line(16)', x, zc - 1, 0, 0, 'DriveIn', 'pline')
         for x in range(90, 156, 12): place('wheel_stop(5)', x, zc + 10.4, 0, 0, 'DriveIn', 'wstop')
     for k in range(10):
-        if k not in (0, 9): place('chainlink(10, 7)', 66 + k * 10 + (.3 if k == 1 else (-.3 if k == 8 else 0)), DRIVE[3] + 2, 0, 0, 'DriveIn', 'cl10')   # zombie gaps at both screen ends
+        if k not in (0, 9): place('chainlink(10, 7)', 66 + k * 10 + (.55 if k == 1 else (-.3 if k == 8 else 0)), DRIVE[3] + 2, 0, 0, 'DriveIn', 'cl10')   # zombie gaps at both screen ends
     for z in range(55, 120, 10):
         if z not in (65, 95): place('chainlink(10, 7)', 61, z, 90, 0, 'DriveIn', 'cl10')
         place('chainlink(10, 7)', 166, z, 90, 0, 'DriveIn', 'cl10')
@@ -575,7 +576,7 @@ def dress():
     anchor('Debris_DriveInGate', 'debris', 'Buyables', 60, 0, 65, E_, (8, 9, 2), Kind='Debris', Cost=2000, Label='CLEAR DEBRIS', Opens=7)
     place('debris_pile(3, 9)', 59, 64.7, 90, 0, 'Buyables', 'debC')
     place('chainlink(6.2, 7)', 163.05, DRIVE[3] + 2, 0, 0, 'DriveIn', 'cl62')                                 # SE: from the Window_7_2 barrier to the corner
-    barrier_window('Window_7_1', 66.6, DRIVE[3] + 2, S_, 7, 9); barrier_window('Window_7_2', 155.4, DRIVE[3] + 2, S_, 7, 9)
+    barrier_window('Window_7_1', 66.45, DRIVE[3] + 2, S_, 7, 10); barrier_window('Window_7_2', 155.4, DRIVE[3] + 2, S_, 7, 9)
     barrier_window('Window_7_3', 61, 95, W_, 7)
     # ---- wall guns (Config/WallBuys spots): chalk boards on clear wall faces, facing into the room
     for nm, x, z, yw in (('WallBuy_SMG', 11.0, SHOP[3] - .6, N_), ('WallBuy_Shotgun', GAR[0] + .6, 10.0, E_), ('WallBuy_MG', DIN[1] - .6, -21.0, W_)):
@@ -588,7 +589,7 @@ def dress():
         place('glass_shards(%d, 1.6, 7)' % (len(a['name']) % 3 + 1), a['pos'][0] - dx * 2.6, a['pos'][2] - dz * 2.6, a['yaw'], 0, 'Glass', 'shards%d' % (len(a['name']) % 3))
     place('spill(1)', -2.4, 29.5, 90, 0, 'Shop', 'spill1')                                  # spilled off gondola B; place('spill(2, 12, 2.4)', 57, -18.8, 0, 0, 'Diner', 'spill2')                         # at the counter foot
     place('spill(3, 10, 2.0)', 97, -21, 0, 0, 'Laundry', 'spill3')
-    place('flyer_cluster(4, 5)', SHOP[1] - .55, 12.4, W_, 3.4, 'Shop', 'fly4'); place('flyer_cluster(5, 4)', LAUN[0] + .55, -36, E_, 3.6, 'Laundry', 'fly5')
+    place('flyer_cluster(4, 5)', SHOP[1] - .48, 12.4, W_, 3.4, 'Shop', 'fly4'); place('flyer_cluster(5, 4)', LAUN[0] + .48, -36, E_, 3.6, 'Laundry', 'fly5')
     place('clipboard(2)', DIN[0] + .55, -12, E_, 5.0, 'Diner', 'clip2')
     for k, (x, z) in enumerate(((-19, 66), (-22, 62), (100, 36), (128, 34))): place('wheelie_bin("%s", %d)' % (('teal', 'blue', 'teal', 'red')[k], k), x, z, 180 if z > 50 else 0, 0, 'Bins', 'wb%d' % k)
     # ---- player-only borders (zombies pass): road ends, tree line, east road cut, back-west lot

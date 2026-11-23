@@ -1148,6 +1148,28 @@
     0.14
    ]
   },
+  "Chainlink5": {
+   "parts": [
+    {
+     "name": "Chainlink5",
+     "tris": 164,
+     "size": [
+      4.9,
+      7.7,
+      0.35
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 164,
+   "collision": "box",
+   "size": [
+    4.9,
+    7.7,
+    0.35
+   ]
+  },
   "Chainlink6_nl": {
    "parts": [
     {
@@ -1971,9 +1993,9 @@
    "parts": [
     {
      "name": "DinerCounter_s3",
-     "tris": 1778,
+     "tris": 1302,
      "size": [
-      20.34,
+      15.34,
       4.87,
       4.61
      ],
@@ -1981,10 +2003,10 @@
      "color": null
     }
    ],
-   "tris": 1778,
+   "tris": 1302,
    "collision": "box",
    "size": [
-    20.34,
+    15.34,
     4.87,
     4.61
    ]

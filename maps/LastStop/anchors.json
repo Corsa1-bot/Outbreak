@@ -1553,7 +1553,7 @@
    "kind": "window",
    "group": "Windows",
    "pos": [
-    66.6,
+    66.45,
     0,
     120
    ],
@@ -5210,13 +5210,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    70.5,
+    70.6,
     5.0,
     120.0
    ],
    "yaw": 0,
    "size": [
-    1.2,
+    1.7,
     10.0,
     1.0
    ],
@@ -5227,13 +5227,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    62.7,
+    62.3,
     5.0,
     120.0
    ],
    "yaw": 0,
    "size": [
-    1.2,
+    1.7,
     10.0,
     1.0
    ],
@@ -5244,7 +5244,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    66.6,
+    66.45,
     1.45,
     120.0
    ],
@@ -5515,6 +5515,25 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
+    80.3,
+    3.5,
+    -42.45
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    7.0,
+    5.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence009",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
     -62,
     3.5,
     -13.75
@@ -5530,7 +5549,7 @@
    }
   },
   {
-   "name": "Fence009",
+   "name": "Fence010",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5549,7 +5568,7 @@
    }
   },
   {
-   "name": "Fence010",
+   "name": "Fence011",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5568,7 +5587,7 @@
    }
   },
   {
-   "name": "Fence011",
+   "name": "Fence012",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5587,7 +5606,7 @@
    }
   },
   {
-   "name": "Fence012",
+   "name": "Fence013",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5606,30 +5625,11 @@
    }
   },
   {
-   "name": "Fence013",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    19,
-    3.5,
-    70
-   ],
-   "yaw": 0,
-   "size": [
-    10.0,
-    7.0,
-    1.0
-   ],
-   "attrs": {
-    "BulletPass": true
-   }
-  },
-  {
    "name": "Fence014",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    39,
+    19,
     3.5,
     70
    ],
@@ -5648,7 +5648,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    49,
+    39,
     3.5,
     70
    ],
@@ -5667,7 +5667,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    59,
+    49,
     3.5,
     70
    ],
@@ -5686,6 +5686,25 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
+    59,
+    3.5,
+    70
+   ],
+   "yaw": 0,
+   "size": [
+    10.0,
+    7.0,
+    1.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence018",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
     54.0,
     3.5,
     50
@@ -5701,7 +5720,7 @@
    }
   },
   {
-   "name": "Fence018",
+   "name": "Fence019",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5720,7 +5739,7 @@
    }
   },
   {
-   "name": "Fence019",
+   "name": "Fence020",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5739,7 +5758,7 @@
    }
   },
   {
-   "name": "Fence020",
+   "name": "Fence021",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5758,7 +5777,7 @@
    }
   },
   {
-   "name": "Fence021",
+   "name": "Fence022",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5777,7 +5796,7 @@
    }
   },
   {
-   "name": "Fence022",
+   "name": "Fence023",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5796,7 +5815,7 @@
    }
   },
   {
-   "name": "Fence023",
+   "name": "Fence024",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5815,7 +5834,7 @@
    }
   },
   {
-   "name": "Fence024",
+   "name": "Fence025",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5834,7 +5853,7 @@
    }
   },
   {
-   "name": "Fence025",
+   "name": "Fence026",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5853,7 +5872,7 @@
    }
   },
   {
-   "name": "Fence026",
+   "name": "Fence027",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5872,7 +5891,7 @@
    }
   },
   {
-   "name": "Fence027",
+   "name": "Fence028",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5891,7 +5910,7 @@
    }
   },
   {
-   "name": "Fence028",
+   "name": "Fence029",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5910,7 +5929,7 @@
    }
   },
   {
-   "name": "Fence029",
+   "name": "Fence030",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5929,7 +5948,7 @@
    }
   },
   {
-   "name": "Fence030",
+   "name": "Fence031",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5948,7 +5967,7 @@
    }
   },
   {
-   "name": "Fence031",
+   "name": "Fence032",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5967,7 +5986,7 @@
    }
   },
   {
-   "name": "Fence032",
+   "name": "Fence033",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5986,7 +6005,7 @@
    }
   },
   {
-   "name": "Fence033",
+   "name": "Fence034",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6005,7 +6024,7 @@
    }
   },
   {
-   "name": "Fence034",
+   "name": "Fence035",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6024,7 +6043,7 @@
    }
   },
   {
-   "name": "Fence035",
+   "name": "Fence036",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6043,7 +6062,7 @@
    }
   },
   {
-   "name": "Fence036",
+   "name": "Fence037",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6062,7 +6081,7 @@
    }
   },
   {
-   "name": "Fence037",
+   "name": "Fence038",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6081,7 +6100,7 @@
    }
   },
   {
-   "name": "Fence038",
+   "name": "Fence039",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6100,7 +6119,7 @@
    }
   },
   {
-   "name": "Fence039",
+   "name": "Fence040",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6119,7 +6138,7 @@
    }
   },
   {
-   "name": "Fence040",
+   "name": "Fence041",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6138,7 +6157,7 @@
    }
   },
   {
-   "name": "Fence041",
+   "name": "Fence042",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6157,7 +6176,7 @@
    }
   },
   {
-   "name": "Fence042",
+   "name": "Fence043",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6176,7 +6195,7 @@
    }
   },
   {
-   "name": "Fence043",
+   "name": "Fence044",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6195,7 +6214,7 @@
    }
   },
   {
-   "name": "Fence044",
+   "name": "Fence045",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6214,7 +6233,7 @@
    }
   },
   {
-   "name": "Fence045",
+   "name": "Fence046",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6233,7 +6252,7 @@
    }
   },
   {
-   "name": "Fence046",
+   "name": "Fence047",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6252,7 +6271,7 @@
    }
   },
   {
-   "name": "Fence047",
+   "name": "Fence048",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6271,7 +6290,7 @@
    }
   },
   {
-   "name": "Fence048",
+   "name": "Fence049",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6290,7 +6309,7 @@
    }
   },
   {
-   "name": "Fence049",
+   "name": "Fence050",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6309,30 +6328,11 @@
    }
   },
   {
-   "name": "Fence050",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    76.3,
-    3.5,
-    120
-   ],
-   "yaw": 0,
-   "size": [
-    10.0,
-    7.0,
-    1.0
-   ],
-   "attrs": {
-    "BulletPass": true
-   }
-  },
-  {
    "name": "Fence051",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    86,
+    76.55,
     3.5,
     120
    ],
@@ -6351,7 +6351,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    96,
+    86,
     3.5,
     120
    ],
@@ -6370,7 +6370,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    106,
+    96,
     3.5,
     120
    ],
@@ -6389,7 +6389,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    116,
+    106,
     3.5,
     120
    ],
@@ -6408,7 +6408,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    126,
+    116,
     3.5,
     120
    ],
@@ -6427,7 +6427,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    136,
+    126,
     3.5,
     120
    ],
@@ -6446,7 +6446,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    145.7,
+    136,
     3.5,
     120
    ],
@@ -6465,15 +6465,15 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    61,
+    145.7,
     3.5,
-    55
+    120
    ],
    "yaw": 0,
    "size": [
-    1.0,
+    10.0,
     7.0,
-    10.0
+    1.0
    ],
    "attrs": {
     "BulletPass": true
@@ -6484,7 +6484,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    166,
+    61,
     3.5,
     55
    ],
@@ -6505,7 +6505,7 @@
    "pos": [
     166,
     3.5,
-    65
+    55
    ],
    "yaw": 0,
    "size": [
@@ -6522,9 +6522,9 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    61,
+    166,
     3.5,
-    75
+    65
    ],
    "yaw": 0,
    "size": [
@@ -6541,7 +6541,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    166,
+    61,
     3.5,
     75
    ],
@@ -6560,9 +6560,9 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    61,
+    166,
     3.5,
-    85
+    75
    ],
    "yaw": 0,
    "size": [
@@ -6579,7 +6579,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    166,
+    61,
     3.5,
     85
    ],
@@ -6600,7 +6600,7 @@
    "pos": [
     166,
     3.5,
-    95
+    85
    ],
    "yaw": 0,
    "size": [
@@ -6617,9 +6617,9 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    61,
+    166,
     3.5,
-    105
+    95
    ],
    "yaw": 0,
    "size": [
@@ -6636,7 +6636,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    166,
+    61,
     3.5,
     105
    ],
@@ -6655,9 +6655,9 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    61,
+    166,
     3.5,
-    115
+    105
    ],
    "yaw": 0,
    "size": [
@@ -6674,7 +6674,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    166,
+    61,
     3.5,
     115
    ],
@@ -6693,6 +6693,25 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
+    166,
+    3.5,
+    115
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    7.0,
+    10.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence071",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
     163.05,
     3.5,
     120
@@ -6708,17 +6727,17 @@
    }
   },
   {
-   "name": "Fence071",
+   "name": "Fence072",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    66.6,
+    66.45,
     17.0,
     120.0
    ],
    "yaw": 0,
    "size": [
-    9,
+    10,
     14.0,
     1.0
    ],
@@ -6727,7 +6746,7 @@
    }
   },
   {
-   "name": "Fence072",
+   "name": "Fence073",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6746,7 +6765,7 @@
    }
   },
   {
-   "name": "Fence073",
+   "name": "Fence074",
    "kind": "collider",
    "group": "Colliders",
    "pos": [

@@ -194,14 +194,19 @@ end
 
 -- Zone boxes from Lane A's zone models (attr Zone); cached, refreshed when the map changes.
 local zones = {}
+local rescanQueued = false
 local function scanZones()
 	table.clear(zones)
 	local level = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
 	if not level then
 		return
 	end
+	local windows = level:FindFirstChild("Windows")
 	for _, m in level:GetDescendants() do
-		if m:IsA("Model") and type(m:GetAttribute("Zone")) == "number" then
+		-- windows carry a Zone attr too; only the zone volumes count. A zone model whose box hasn't
+		-- streamed in yet has no parts: skip it (rescanned when its part arrives)
+		if m:IsA("Model") and type(m:GetAttribute("Zone")) == "number" and not (windows and m:IsDescendantOf(windows))
+			and m:FindFirstChildWhichIsA("BasePart", true) then
 			local cf, size = m:GetBoundingBox()
 			table.insert(zones, { id = m:GetAttribute("Zone"), cf = cf, half = size / 2 })
 		end
@@ -230,8 +235,14 @@ function Look.start()
 				gradeNeon(d)
 				gradeMetal(d)
 			end
-			if d:IsA("Model") and d:GetAttribute("Zone") then
-				task.defer(scanZones)
+			-- streaming: zone models and their boxes arrive separately, rescan when either lands
+			local zoneModel = d:IsA("Model") and d or d.Parent
+			if zoneModel and zoneModel:IsA("Model") and zoneModel:GetAttribute("Zone") and not rescanQueued then
+				rescanQueued = true
+				task.delay(0.5, function()
+					rescanQueued = false
+					scanZones()
+				end)
 			end
 		end)
 	end

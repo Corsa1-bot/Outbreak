@@ -312,6 +312,11 @@ def barrier_window(name, x, z, yaw, zone, W=10.0):
     """zombie-only entry: plywood hoarding with a plank window socket (players can't pass, zombies climb in)"""
     place('barrier_wall(%g, 10, %d)' % (W, len(name)), x, z, yaw, 0, 'Barriers', 'barrier%d' % int(W))
     anchor(name, 'window', 'Windows', x, 0, z, yaw, (6, 6, 1), Zone=zone)
+    # the plywood is 0.12 thick: navmesh + physics need solid walls beside and under the 6-wide plank socket
+    a = math.radians(yaw); along_x = abs(math.cos(a)) > .5; L = W / 2 - 3.3
+    for lx, ln, yc, h in ((-(3.3 + L / 2), L, 5.0, 10.0), (3.3 + L / 2, L, 5.0, 10.0), (0, 6.6, 1.45, 2.9)):
+        cx, cz = _local(x, z, yaw, lx, 0)
+        COLL.append(((cx, yc, cz), (ln, h, 1.0) if along_x else (1.0, h, ln)))
 
 def dress():
     rng = random.Random(7)

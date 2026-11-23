@@ -362,7 +362,7 @@ def dress():
     place('gondola(2, 5.2, False, 6, False, .62)', x0 + .6, 33.5, E_, 0, 'Shop', 'gondW2')
     place('shipper_display(1)', -13, 19.5, 15, 0, 'Shop')
     for x in (-17, -7): place('aisle_sign()', x, 31, 90, SH_CEIL, 'ShopCeil', 'asign')
-    place('convex_mirror()', x0 + 1.2, 9.2, yaw_of(1, 1), SH_CEIL - .2, 'Shop')
+    place('convex_mirror()', -24.45, 8.52, yaw_of(1, 1), SH_CEIL - .4, 'Shop')                  # plates flush in the corner (walls x -24.47, z 8.5)
     for k, (x, z, yw) in enumerate(((-21.5, z0 + .55, 180), (21.8, z0 + .55, 180), (x0 + .55, 14.5, E_), (x1 - .55, 27.5, W_), (23.0, z1 - .55, 0))):
         place('poster(2.6, 3.6, %d)' % (k + 1), x, z, yw, 4.2 if k < 4 else 5.8, 'Shop', 'poster%d' % k)   # k=4 clears the wall gondola
     place('ice_chest()', -8.0, z0 - 2.0, 0, 0, 'Shop')
@@ -519,11 +519,13 @@ def dress():
     place('gallery_rail(0.8)', 134.9, -10.45, 90, MO_L, 'Motel', 'rail1')                                   # NE corner (was a 1.0 gap)
     place('stair(10, 4.5)', 88.5, 4.5, 0, -.24, 'Motel', 'stairA')
     COLL.append(((88.5, 9.75, -10.5), (4.6, .5, 2.2)))
-    COLL.append(((85.15, 3.5, -2.6), (1.9, 7, 14.6)))                                        # strip between the pool fence and the stair-A skirt: no wedging
+    COLL.append(((85.15, 3.5, -2.6), (1.9, 7, 14.6)))
+    place('oil_drum("blue", 1)', 85.15, 3.6, 20, 0, 'Motel', 'drumS1'); place('oil_drum("red", 2)', 85.15, -8.6, 0, 0, 'Motel', 'drumS2')   # the blocked strip reads closed                                        # strip between the pool fence and the stair-A skirt: no wedging
     bx(MBS['Floors'], (4.7, .4, 1.5), (88.5, 9.8, -10.4), 'steel', .5, .03, kill_down=False)          # visible landing plate: stair A top -> gallery
     COLL.append(((87.5, 15, -16.6), (7.2, 10, .8)))                                       # no walking off the stair-A landing into the laundromat                                   # landing: stair A top -> north gallery (navmesh link)
     place('stair(10, 4.5)', 120.5, 41.0, yaw_of(1, 0), -.24, 'Motel', 'stairB')                      # runs up east onto the east gallery
-    COLL.append(((127.6, 3.5, 44.5), (14.4, 7, 2.0)))                                        # strip beside the stair-B skirt: no wedging
+    COLL.append(((127.6, 3.5, 44.5), (14.4, 7, 2.0)))
+    place('oil_drum("teal", 3)', 121.5, 44.5, 0, 0, 'Motel', 'drumS3'); place('oil_drum("blue", 1)', 133.8, 44.5, 50, 0, 'Motel', 'drumS4')                                        # strip beside the stair-B skirt: no wedging
     for c, sz in (((110, 1.5, POOL[3] + .3), (29, 3, .6)), ((POOL[0] - .3, 1.5, 14), (.6, 3, 25)), ((POOL[1] + .3, 1.5, 14), (.6, 3, 25)),
                   ((115, 1.5, POOL[2] - .3), (19, 3, .6))): FENCE.append((c, sz))              # pool edge (steps gap x 96..105 on the north side)
     for k, (x, z, yw) in enumerate(((102, POOL[3] + 2.9, 0), (115, POOL[3] + 2.9, 0), (POOL[1] + 2.9, 7, 90), (POOL[0] - 2.9, 18, 90), (115, POOL[2] - 2.9, 0))):

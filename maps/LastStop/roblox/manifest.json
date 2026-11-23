@@ -1609,22 +1609,22 @@
    "parts": [
     {
      "name": "ConvexMirror",
-     "tris": 116,
+     "tris": 204,
      "size": [
       2.1,
       2.1,
-      1.37
+      2.01
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 116,
+   "tris": 204,
    "collision": "none",
    "size": [
     2.1,
     2.1,
-    1.37
+    2.01
    ]
   },
   "Conveyor40": {
@@ -2121,6 +2121,50 @@
     1.9
    ]
   },
+  "Drum_blue_1_v001": {
+   "parts": [
+    {
+     "name": "Drum_blue_1_v001",
+     "tris": 210,
+     "size": [
+      2.0,
+      2.96,
+      1.9
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 210,
+   "collision": "hull",
+   "size": [
+    2.0,
+    2.96,
+    1.9
+   ]
+  },
+  "Drum_blue_1_v002": {
+   "parts": [
+    {
+     "name": "Drum_blue_1_v002",
+     "tris": 210,
+     "size": [
+      2.0,
+      2.96,
+      1.9
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 210,
+   "collision": "hull",
+   "size": [
+    2.0,
+    2.96,
+    1.9
+   ]
+  },
   "Drum_red_2": {
    "parts": [
     {
@@ -2143,10 +2187,54 @@
     1.9
    ]
   },
+  "Drum_red_2_v001": {
+   "parts": [
+    {
+     "name": "Drum_red_2_v001",
+     "tris": 210,
+     "size": [
+      2.0,
+      2.96,
+      1.9
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 210,
+   "collision": "hull",
+   "size": [
+    2.0,
+    2.96,
+    1.9
+   ]
+  },
   "Drum_teal_3": {
    "parts": [
     {
      "name": "Drum_teal_3",
+     "tris": 210,
+     "size": [
+      2.0,
+      2.96,
+      1.9
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 210,
+   "collision": "hull",
+   "size": [
+    2.0,
+    2.96,
+    1.9
+   ]
+  },
+  "Drum_teal_3_v001": {
+   "parts": [
+    {
+     "name": "Drum_teal_3_v001",
      "tris": 210,
      "size": [
       2.0,

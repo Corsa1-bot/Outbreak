@@ -70,7 +70,7 @@ end
 -- the wall) find the nearest corner, frame, prop or floor; the board slides toward the open side and shrinks
 -- (to FIT_MIN) only if the gap is still too small. A grid of depth probes then rejects a doorway (no wall /
 -- a different depth). Returns the canvas CFrame on the wall surface and its size.
-local MARGIN = 0.2
+local MARGIN = 0.45 -- the outer chalk line sat 0.2 off a side wall (Grinder): read as touching
 local function fit(board)
 	local cf = board.CFrame
 	local n = cf.LookVector

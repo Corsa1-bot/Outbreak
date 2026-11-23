@@ -327,22 +327,37 @@ function Build.build()
 	prompt(power, { Kind = "Power", Cost = 0, Label = "TURN ON POWER" }, 7)
 	-- "POWER" spray graffiti on the wall above the panel, with an arrow pointing down at it
 	local pcf = markers.PowerSwitch.cf
-	local spray = part("PowerSpray", folders.Structure, Vector3.new(7, 4, 0.05), pcf * CFrame.new(0, 4.4, 0.66), GHOST)
+	-- 6.4 x 7 on the clear wall above the panel (the conduits now run off to the side), 60 px per stud
+	local spray = part("PowerSpray", folders.Structure, Vector3.new(6.4, 7, 0.05), pcf * CFrame.new(0, 5.0, 0.66), GHOST)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
-	gui.CanvasSize = Vector2.new(420, 240)
+	gui.CanvasSize = Vector2.new(384, 420)
 	gui.LightInfluence = 1
 	gui.Parent = spray
-	for _, t in { { "POWER", UDim2.fromScale(1, 0.62), UDim2.fromScale(0, 0), 0 }, { "\u{2193}", UDim2.fromScale(0.4, 0.42), UDim2.fromScale(0.3, 0.56), 0 } } do
-		local label = Instance.new("TextLabel")
-		label.BackgroundTransparency = 1
-		label.Size, label.Position, label.Rotation = t[2], t[3], t[4]
-		label.Text = t[1]
-		label.Font = Enum.Font.PermanentMarker
-		label.TextScaled = true
-		label.TextColor3 = Color3.fromRGB(226, 70, 40)
-		label.TextTransparency = 0.08
-		label.Parent = gui
+	local paint = Color3.fromRGB(226, 70, 40)
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size, label.Position, label.Rotation = UDim2.fromOffset(384, 150), UDim2.fromOffset(0, 0), -4
+	label.Text = "POWER"
+	label.Font = Enum.Font.PermanentMarker
+	label.TextScaled = true
+	label.TextColor3 = paint
+	label.TextTransparency = 0.08
+	label.Parent = gui
+	-- big sprayed arrow (rounded strokes, same paint): shaft + two head strokes meeting at the tip over the panel
+	for _, s in { { 192, 268, 30, 220, 2 }, { 146, 332, 30, 132, -45 }, { 238, 332, 30, 132, 45 } } do
+		local stroke = Instance.new("Frame")
+		stroke.AnchorPoint = Vector2.new(0.5, 0.5)
+		stroke.Position = UDim2.fromOffset(s[1], s[2])
+		stroke.Size = UDim2.fromOffset(s[3], s[4])
+		stroke.Rotation = s[5]
+		stroke.BackgroundColor3 = paint
+		stroke.BackgroundTransparency = 0.08
+		stroke.BorderSizePixel = 0
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = stroke
+		stroke.Parent = gui
 	end
 
 	local spawnCf = markers.PlayerSpawn.cf

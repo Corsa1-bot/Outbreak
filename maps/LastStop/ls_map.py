@@ -217,6 +217,11 @@ def buildings():
     floor_rect(fl, wx0 + .5, wx1 - .5, wz0 + .5, wz1 - .5, 'concrete', .3, .02, (4, 3, .12))
     slab(r, wx0 - 1, wx1 + 1, wz0 - 1, wz1 + 1, WA_H, 1.0, 'concrete', .4)
     bx(r, (wx1 - wx0 + 2.4, 3.0, .6), ((wx0 + wx1) / 2, WA_H + 1.0, wz0 - 1.2), 'blue', .5)
+    for xw, sg, runs in ((wx0 + .5, 1, ((wz0 + .5, 40.8), (49.2, wz1 - .5))), (wx1 - .5, -1, ((wz0 + .5, wz1 - .5),))):
+        for a0, a1 in runs:                                # wainscot: tiled band 0..4, steel bump rail on top, dirt line at the foot
+            bx(w, (.1, 4.0, a1 - a0), (xw + sg * .05, 2.0, (a0 + a1) / 2), 'tile', .55, .0, (2, 2, .1), kill_down=False)
+            bx(w, (.22, .3, a1 - a0), (xw + sg * .11, 4.1, (a0 + a1) / 2), 'steel', .6, .03, kill_down=False)
+            bx(w, (.12, .35, a1 - a0), (xw + sg * .06, .17, (a0 + a1) / 2), 'dirt', .35, .0, kill_down=False)
     for z in range(int(wz0) + 4, int(wz1) - 2, 8):        # wall strip lights (glow), both sides
         for s in (-1, 1):
             g = FP.box((.12, .25, 5.0), 0); FP.at(g, ((wx0 + .6) if s < 0 else (wx1 - .6), 10.5, z)); mb('Glow_wash').add(g, lambda f: [(U_('white'), .5)] * len(f.loops))
@@ -327,7 +332,7 @@ def dress():
     for k, x in enumerate((-8, 8)): place('boarded_glass(5, 6.5, %d)' % (k + 1), x, z0, 0, 2.5, 'Shop', 'bglass%d' % k)
     place('gondola(2, 5.2, False, 5, False, .8)', x1 - .6, 43.4, W_, 0, 'Shop', 'gondW1')
     place('gondola(2, 5.2, False, 6, False, .75)', x0 + .6, 33.5, E_, 0, 'Shop', 'gondW2')
-    place('case_stack(1)', -13, 19.5, 15, 0, 'Shop'); place('case_stack(2)', 5, 31.5, -10, 0, 'Shop')
+    place('shipper_display(1)', -13, 19.5, 15, 0, 'Shop'); place('shipper_display(2)', 5, 31.5, -10, 0, 'Shop')
     for x in (-17, -7): place('aisle_sign()', x, 31, 90, SH_CEIL, 'ShopCeil', 'asign')
     place('convex_mirror()', x0 + 1.2, 9.2, yaw_of(1, 1), SH_CEIL - .2, 'Shop')
     for k, (x, z, yw) in enumerate(((-21.5, z0 + .55, 180), (21.8, z0 + .55, 180), (x0 + .55, 14.5, E_ + 180), (x1 - .55, 27.5, W_ + 180), (23.0, z1 - .55, 0))):
@@ -405,7 +410,10 @@ def dress():
     anchor('BoxSpot', 'box', 'Buyables', 3, 0, -21, E_, (5, 3, 2.5))
     for n, (x, z, yw) in enumerate(((6, -78, S_), (40, -78, S_)), 1):
         anchor('GroundSpawn_3_%d' % n, 'zspawn', 'Spawns', x, 0, z, yw, (2, 2, 2), Zone=3)
-    barrier_window('Window_3_1', -62, -57, W_, 3, 12); barrier_window('Window_3_2', 80, -57, E_, 3, 12)
+    barrier_window('Window_3_1', -62, -56.6, W_, 3, 23); barrier_window('Window_3_2', 80, -56.6, E_, 3, 23)
+    # zombie-proof edges round the road zone so the plank windows are the ONLY zombie way in (N9): tree line south,
+    # garage-apron west line, diner corner east. Colliders block everyone; players are held by the borders anyway.
+    for c, sz in (((9, 6, -69.0), (142, 12, 1)), ((-62, 6, -28.6), (1, 12, 33.2)), ((80, 6, -42.6), (1, 12, 5.2))): COLL.append((c, sz))
     # ---- Z4 Diner
     dx0, dx1, dz0, dz1 = DIN
     place('diner_counter(20, 3)', 55, -16, 180, 0, 'Diner')
@@ -498,7 +506,7 @@ def dress():
     cols = ['blue', 'cream', 'red', 'teal', 'yellow']
     for j, zc in enumerate((61, 80, 99)):
         for i, x in enumerate(range(90, 156, 12)):
-            if (i + j) % 3 == 2: place('speaker_post()', x + 6, zc - 4.5, 0, 0, 'DriveIn', 'spk'); continue
+            if (i + j) % 3 == 2: continue                                                # empty bay (no post: budget)
             kind = ['sedan', 'wagon', 'pickup'][(i * 2 + j) % 3]; col = cols[(i + 2 * j) % 5]
             place('car("%s","%s",%d,%d,1)' % (kind, col, i + j * 7, 1 + (i + j) % 2), x, zc - 1, 180 + rng.uniform(-4, 4), 0, 'DriveIn', 'dc_%s_%s_%d' % (kind, col, (i + j) % 2))
             place('speaker_post()', x + 6, zc - 4.5, 0, 0, 'DriveIn', 'spk')

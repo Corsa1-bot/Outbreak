@@ -25,13 +25,14 @@ Look.LIGHTING = {
 
 Look.EFFECTS = {
 	Atmosphere = {
-		-- lighter teal-grey fog so silhouettes (trees, screen tower, roofs) stand out against it
-		Density = 0.36,
-		Offset = 0.2,
-		Color = Color3.fromRGB(88, 108, 124),
-		Decay = Color3.fromRGB(46, 58, 72),
+		-- forest fog: dark blue-grey, the tree line fades from ~60-80 studs and the far rows (and the
+		-- horizon) dissolve into haze, so nothing past ~120 reads as a hard edge; the lots stay readable
+		Density = 0.55,
+		Offset = 0.15,
+		Color = Color3.fromRGB(60, 74, 88),
+		Decay = Color3.fromRGB(44, 54, 66),
 		Glare = 0,
-		Haze = 2,
+		Haze = 2.6,
 	},
 	ColorCorrectionEffect = {
 		Brightness = 0,
@@ -62,6 +63,7 @@ Look.LIGHTS = {
 	DrinksFridge = { 0.5, 8 },
 	PowerSwitch = { 0.5, 8 },
 	WallPack = { 0.6, 10 },
+	WallPack3 = { 0.55, 16 }, -- back-lot sodium (Lane A, review: the lot read too dark)
 	RoadLamp = { 0.8, 14 },
 	Flare = { 0.7, 8 },
 	DropLight = { 0.7, 10 },
@@ -90,7 +92,7 @@ Look.LIGHT_PATTERNS = {
 Look.HERO = { GarageWorkLamp = true, CanopyLight1 = true, StreetLight1 = true, StreetLight3 = true }
 Look.NEON_MAX = 12 -- neon parts whose biggest face is over this many sq studs go plain (neon only on small sources)
 -- big glow pieces that stay Neon (prop name before "_Glow_" in the part name) -> their colour peak
-Look.NEON_KEEP = { ScreenGlow = 0.3 }
+Look.NEON_KEEP = { ScreenGlow = 0.48 } -- 0.3 read as a dim grey panel (review); #a3b4c4 -> ~106/117/128
 -- Neon renders its colour as light: bright colours clip to white (the concession lightbox read pure white).
 -- Every Neon part's brightest channel is capped here (hue kept); Power uses the same colour when it lights up.
 Look.NEON_PEAK = 0.55
@@ -148,7 +150,7 @@ function Look.grade(light, force)
 		return cached
 	end
 	local name = fixtureName(light)
-	local cfg = Look.LIGHTS[(name:gsub("%d+$", ""))]
+	local cfg = Look.LIGHTS[name] or Look.LIGHTS[(name:gsub("%d+$", ""))] -- exact name first (WallPack3), then the kit name
 	local holder = light.Parent and light.Parent.Name or ""
 	local keepShadows = false
 	for _, pat in Look.LIGHT_PATTERNS do

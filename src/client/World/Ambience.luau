@@ -3,7 +3,8 @@
 --   * rare one-shots from a random point around you (SPARSE): owl or crow every 40-90 s, a far dog / car
 --     alarm / metal creak every few minutes, zombie groans while a game runs
 --   * hums: parts/attachments tagged "Hum" with attr Sound, lit fluorescent fixtures (TUBES, auto) and
---     fires (Fire instances / tag "Fire" / emitters named *Fire*) -> crackle; only within HUM_RANGE
+--     fires (Fire instances / tag "Fire" / emitters named *Fire* / FX_* parts with a light + emitters,
+--     not flares or the siren) -> crackle; only within HUM_RANGE
 --   * dust motes floating around the camera, fog patches on parts tagged "FogPatch" (distance-culled)
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
@@ -93,6 +94,26 @@ local function addFog(part)
 	end
 end
 
+-- Lane A's FX_* holders: one with a light AND emitters is a fire (FX_semi, FX_wreck0 car fires),
+-- unless it is a flare or the siren bar; emitters alone (FX_carF, FX_wreck0s) are just smoke
+local function fireFX(holder)
+	if not (holder and holder:IsA("BasePart") and holder.Name:match("^FX_")) then
+		return false
+	end
+	local name = holder.Name:lower()
+	if name:find("fire") then
+		return true
+	end
+	return not name:find("flare") and not name:find("cruiser") and not holder:GetAttribute("Siren")
+		and holder:FindFirstChildWhichIsA("Light") ~= nil and holder:FindFirstChildWhichIsA("ParticleEmitter") ~= nil
+end
+
+local function addFire(holder)
+	if holder and (holder:IsA("BasePart") or holder:IsA("Attachment")) and hums[holder] == nil then
+		hums[holder], humSound[holder] = false, "FireCrackle"
+	end
+end
+
 -- fluorescent fixtures hum while lit; fires crackle
 local function autoHum(d)
 	if d:IsA("Light") then
@@ -102,12 +123,11 @@ local function autoHum(d)
 				hums[holder], humSound[holder], humLight[holder] = false, "FluorescentHum", d
 			end
 		end
-	elseif d:IsA("Fire") or (d:IsA("ParticleEmitter") and (d.Name:lower():find("fire")
-		or (d.Parent and d.Parent.Name:match("^FX_") and d.Parent.Name:lower():find("fire")))) then
-		local holder = d.Parent
-		if holder and (holder:IsA("BasePart") or holder:IsA("Attachment")) and hums[holder] == nil then
-			hums[holder], humSound[holder] = false, "FireCrackle"
+		if fireFX(holder) then
+			addFire(holder)
 		end
+	elseif d:IsA("Fire") or (d:IsA("ParticleEmitter") and (d.Name:lower():find("fire") or fireFX(d.Parent))) then
+		addFire(d.Parent)
 	end
 end
 

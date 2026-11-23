@@ -488,7 +488,7 @@ def dress():
     place('trash_bags(2, 5)', 15, 63, 0, .15, 'BackLot'); place('trash_bags(3, 3)', -18, 54, 0, .16, 'BackLot')
     place('car("sedan","red",16,2,1)', 30, 60, 80, 0, 'BackLot', 'carF')
     light('WashStrip1', 40, 10.5, 18, 'wash', 14, .6, 5); light('WashStrip2', 40, 10.5, 38, 'wash', 14, .5, 5, flicker=True)
-    light('WallPack', 5, 12, 50, 'sodium', 14, .5, 5); light('WallPack3', 35, 10, 66, 'sodium', 16, .55, 5); light('WallPack2', -14, 9, 66, 'sodium', 12, .4, 5)
+    light('WallPack', 5, 12, 50, 'sodium', 14, .5, 5); light('WallPack3', 40, 9, 51.6, 'sodium', 22, .55, 5); light('WallPack2', -14, 9, 66, 'sodium', 12, .4, 5)
     anchor('Zone5_CarWash', 'zone', 'Zones', 20, 7, 40, 0, (90, 14, 66), Zone=5, Open=False)
     buy_door('Door_CarWash', 40, wz0, N_, 1250, 5)
     buy_door('Door_ShopBack', 17, z1, S_, 1250, 5)

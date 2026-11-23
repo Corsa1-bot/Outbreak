@@ -996,9 +996,9 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    35,
-    10,
-    66
+    40,
+    9,
+    51.6
    ],
    "yaw": 0,
    "size": [
@@ -1008,7 +1008,7 @@
    ],
    "attrs": {
     "Color": "#ffad55",
-    "Range": 16,
+    "Range": 22,
     "Brightness": 0.55,
     "Zone": 5,
     "Power": false,

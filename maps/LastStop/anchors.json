@@ -2584,13 +2584,13 @@
    "group": "Decals",
    "pos": [
     84.55,
-    6,
-    -26.5
+    7.3,
+    -23.3
    ],
    "yaw": 270.0,
    "size": [
-    5,
-    1.8,
+    3.5,
+    1.4,
     0.05
    ],
    "attrs": {
@@ -2604,14 +2604,14 @@
    "kind": "graffiti",
    "group": "Decals",
    "pos": [
-    33.55,
+    46.45,
     7.5,
-    20
+    42
    ],
-   "yaw": 270.0,
+   "yaw": 90.0,
    "size": [
-    10,
-    2.5,
+    6,
+    1.8,
     0.05
    ],
    "attrs": {
@@ -3085,7 +3085,7 @@
     0.05
    ],
    "attrs": {
-    "Text": "HOT DOG  1.50 / NACHOS  1.25 / SODA  .75",
+    "Text": "HOT DOG  1.50\nNACHOS  1.25\nSODA  .75",
     "Color": "#f4efe2",
     "Font": "GothamBold"
    }

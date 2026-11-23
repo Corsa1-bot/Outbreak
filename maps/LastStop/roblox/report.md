@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 194 | reuse: fewer unique meshes = less memory |
-| Placed props | 832 (943 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 191 | reuse: fewer unique meshes = less memory |
+| Placed props | 829 (943 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 195,140 | hard budget 200,000 (--budget) |
+| Total placed tris | 194,407 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4977 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -98,7 +98,6 @@
 | DryerStack_s1 | box | 374 |
 | Dumpster_blue | box | 1016 |
 | Dumpster_teal | box | 1016 |
-| FallenGondola_s11 | precise | 2122 |
 | Flare_s1 | box | 40 |
 | Flyers_s2 | none | 176 |
 | Flyers_s3 | none | 132 |
@@ -175,14 +174,12 @@
 | Slush | box | 574 |
 | SpeakerPost | hull | 186 |
 | Spill_s1 | none | 727 |
-| Spill_s2 | none | 571 |
 | Spill_s3 | none | 555 |
 | Spool_s1 | hull | 606 |
 | Stair10 | precise | 1048 |
 | Stair10_v001 | precise | 1048 |
 | StreetLight | hull | 130 |
 | Tape14 | none | 40 |
-| Tape14_v001 | none | 40 |
 | Tape16 | none | 40 |
 | Tires3_s5 | hull | 584 |
 | Tires4_s3 | hull | 784 |
@@ -236,7 +233,7 @@
 
 - within budget: total <= 200000, prop <= 6000 (hero <= 20000), static <= 150000
 
-## Warnings (8)
+## Warnings (7)
 
 - Flyers_s3: lowest point y=0.73 above its origin (floats when placed)
 - FuseGlow: lowest point y=5.23 above its origin (floats when placed)
@@ -244,7 +241,6 @@
 - note Stair10_v001: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
 - note StreetLight: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
 - Tape14: lowest point y=1.68 above its origin (floats when placed)
-- Tape14_v001: lowest point y=1.68 above its origin (floats when placed)
 - Tape16: lowest point y=1.58 above its origin (floats when placed)
 
 ## Next steps

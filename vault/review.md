@@ -4,6 +4,7 @@ The `playtest-reviewer` agent judges a build the way the user does: as a player 
 Edit-mode captures from floating cameras missed most of the user's complaints in rounds 5-6. Nothing visual is "done" until this review PASSes.
 
 ## Method
+0. Only after the pre-ship gate (`vault/preship.md`) and the Studio sweep are clean. Re-review rounds walk the changed + failed zones; the full walk is for the final PASS. Report each finding's CLASS (checklist id) so the builder fixes it map-wide.
 1. Studio state first; if the user is in Play, wait. TestLock = "R".
 2. Play → Client: `Remotes.Party:FireServer("Solo", "LastStop")`, hide the menu (studio-mcp.md), MaxHealth 1e6, open every zone (Zone attrs Open + sink the buyables like Unlocks does), FireRateMult 0.001 + Reserve 0 so captures don't fire.
 3. Walk, don't teleport: `Humanoid:MoveTo` between route waypoints (every doorway, stair, gallery, aisle, alley). A waypoint not reached in 6 s = BLOCKED finding (doorway, seat, prop, rail).
@@ -48,3 +49,4 @@ E. Weapons + feel
 ## Feedback log (one line per round: what the user caught that review missed)
 - 2026-11-23 r5: floating spills, crude shop stacks, missing glass, compressor unreadable, see-through roller doors, doors into unwalkable rooms, grass under floors, car in a building, grass bumps, floating barriers, rails cutting the gallery, bullets stopped by decor.
 - 2026-11-23 r6: floor items still floating/random, fridge glass + cracks still missing, Hornet board off-wall and in a door, window frames dropped, overcrowded shop (car-picture display, blue kiosk), empty land past the car park, flat tree line, diner booth hood glitch, seat blocking the diner door by the Grinder, stray laundromat table, rail gaps, boring outskirts, wall-buy outlines clipping, not enough apocalypse dressing, weak power-on moment, gun sounds repetitive, birds annoying.
+- 2026-11-23 r7 (process): reviewing takes too long and delays maps. ~19 rounds, mostly script-findable classes, so the pre-ship gate (preship.md) now catches them before upload.

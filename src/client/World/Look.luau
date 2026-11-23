@@ -246,6 +246,10 @@ local function zoneAt(pos)
 	return best
 end
 
+Look.zoneAt = function(pos)
+	return zoneAt(pos)
+end
+
 function Look.start()
 	local cc = Look.apply()
 	scanZones()

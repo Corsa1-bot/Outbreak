@@ -7,6 +7,9 @@ local TweenService = game:GetService("TweenService")
 
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Look = require(script.Parent.Look)
+local PowerOn = require(script.Parent.PowerOn)
+
+local CASCADE = 2.4 -- seconds from the first zone lighting up to the last
 
 local Power = {}
 
@@ -80,6 +83,98 @@ local function apply(time)
 	end
 end
 
+local function posOf(light)
+	local p = light.Parent
+	return p and (p:IsA("BasePart") and p.Position or p:IsA("Attachment") and p.WorldPosition) or nil
+end
+
+-- a light coming on: a couple of failed strikes, then it settles
+local function strike(light, delay)
+	task.delay(delay, function()
+		if not Power.on() then
+			return
+		end
+		local goal = brightness[light] or Look.grade(light)
+		light.Enabled = true
+		for _ = 1, math.random(1, 3) do
+			light.Brightness = goal * (0.5 + math.random() * 0.5)
+			task.wait(0.03 + math.random() * 0.05)
+			light.Brightness = 0
+			task.wait(0.05 + math.random() * 0.12)
+		end
+		TweenService:Create(light, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Brightness = goal }):Play()
+	end)
+end
+
+-- neon buzzing to life: stutters between dark and lit with a zap, then stays on
+local function buzzOn(part, delay)
+	task.delay(delay, function()
+		if not Power.on() or not part:IsA("BasePart") then
+			return
+		end
+		Sfx.play("NeonOn", part.Position)
+		for _ = 1, math.random(3, 6) do
+			setNeon(part, true)
+			task.wait(0.04 + math.random() * 0.1)
+			setNeon(part, false)
+			task.wait(0.05 + math.random() * 0.15)
+		end
+		setNeon(part, true)
+	end)
+end
+
+-- Power just came on: zone by zone outward from the panel over CASCADE seconds (nearest zone first).
+local function cascade()
+	local origin = workspace:GetAttribute("PowerAt")
+	local panel = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("PowerSwitch", true)
+	origin = typeof(origin) == "Vector3" and origin or (panel and panel:IsA("BasePart") and panel.Position) or Vector3.zero
+	local items = {} -- { kind, inst, pos, zone }
+	for _, inst in CollectionService:GetTagged("PowerLight") do
+		for _, light in lightsOf(inst) do
+			local pos = posOf(light)
+			if pos then
+				table.insert(items, { "light", light, pos, Look.zoneAt(pos) })
+			end
+		end
+	end
+	for _, part in CollectionService:GetTagged("PowerNeon") do
+		if part:IsA("BasePart") then
+			table.insert(items, { "neon", part, part.Position, Look.zoneAt(part.Position) })
+		end
+	end
+	-- zone order = distance from the panel to the zone's nearest fixture
+	local near = {}
+	for _, it in items do
+		local d = (it[3] - origin).Magnitude
+		near[it[4]] = math.min(near[it[4]] or math.huge, d)
+	end
+	local order = {}
+	for zone in near do
+		table.insert(order, zone)
+	end
+	table.sort(order, function(a, b)
+		return near[a] < near[b]
+	end)
+	local rank = {}
+	for i, zone in order do
+		rank[zone] = i - 1
+	end
+	local step = CASCADE / math.max(#order - 1, 1)
+	for _, it in items do
+		local delay = 0.35 + rank[it[4]] * step + math.random() * 0.3
+		if it[1] == "light" then
+			strike(it[2], delay)
+		else
+			buzzOn(it[2], delay)
+		end
+	end
+	-- the emergency reds drop out with the clunk
+	for _, inst in CollectionService:GetTagged("EmergencyLight") do
+		setLights(inst, false, 0.15)
+		setNeon(inst, false)
+	end
+end
+
 function Power.on()
 	return workspace:GetAttribute("Power") == true
 end
@@ -88,9 +183,11 @@ function Power.start()
 	apply(0)
 	workspace:GetAttributeChangedSignal("Power"):Connect(function()
 		if Power.on() then
-			Sfx.play("PowerOn")
+			PowerOn.play()
+			cascade()
+		else
+			apply(0)
 		end
-		apply(1.5)
 	end)
 	CollectionService:GetInstanceAddedSignal("PowerLight"):Connect(function(inst)
 		setLights(inst, Power.on(), 0)

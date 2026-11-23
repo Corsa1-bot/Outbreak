@@ -466,6 +466,56 @@
    }
   },
   {
+   "name": "RoadLamp1",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -45,
+    4,
+    -49
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffad55",
+    "Range": 12,
+    "Brightness": 0.6,
+    "Zone": 3,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "RoadLamp2",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    100,
+    4,
+    -57
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffad55",
+    "Range": 12,
+    "Brightness": 0.5,
+    "Zone": 3,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
    "name": "StreetLight2",
    "kind": "light",
    "group": "Lights",
@@ -909,6 +959,31 @@
    "attrs": {
     "Color": "#ffad55",
     "Range": 14,
+    "Brightness": 0.5,
+    "Zone": 5,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "WallPack2",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -14,
+    9,
+    66
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffad55",
+    "Range": 12,
     "Brightness": 0.4,
     "Zone": 5,
     "Power": false,
@@ -1086,7 +1161,32 @@
    "attrs": {
     "Color": "#ffcc88",
     "Range": 10,
-    "Brightness": 0.4,
+    "Brightness": 0.5,
+    "Zone": 6,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "GalleryLamp2",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    137.5,
+    8.5,
+    20
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffcc88",
+    "Range": 10,
+    "Brightness": 0.5,
     "Zone": 6,
     "Power": false,
     "Shadows": false,
@@ -1250,7 +1350,7 @@
     1
    ],
    "attrs": {
-    "Color": "#aebdcc",
+    "Color": "#7c8a96",
     "Range": 16,
     "Brightness": 0.6,
     "Zone": 7,
@@ -1264,9 +1364,9 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    70,
-    7,
-    51
+    72,
+    9,
+    73
    ],
    "yaw": 0,
    "size": [
@@ -1276,7 +1376,57 @@
    ],
    "attrs": {
     "Color": "#ffad55",
-    "Range": 12,
+    "Range": 14,
+    "Brightness": 0.6,
+    "Zone": 7,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "StreetLight3",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    120,
+    18,
+    72
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffad55",
+    "Range": 16,
+    "Brightness": 0.6,
+    "Zone": 7,
+    "Power": false,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
+   "name": "StreetLight4",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    120,
+    18,
+    92
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#ffad55",
+    "Range": 16,
     "Brightness": 0.5,
     "Zone": 7,
     "Power": false,

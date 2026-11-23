@@ -396,7 +396,7 @@ def dress():
             if rng.random() < .5: place('pine(%d, %d)' % (k % 4, 22 + (k * 7 + int(zz)) % 9), px_, pz_, rng.uniform(0, 360), 0, 'Trees', 'pine%d' % (k % 4))
     for x in (-50, 30, 105, 160): place('power_pole(1)', x, -70, 0, 0, 'Street', 'pole')
     light('CanopyLight1', -5, 15, -21, 'sodium', 16, .9, 3, shadows=True); light('CanopyLight2', 11, 15, -21, 'sodium', 16, .8, 3)
-    light('StreetLight1', 10, 21.5, -51, 'sodium', 16, .5, 3); light('StreetLight2', -40, 21.5, -51, 'sodium', 14, .4, 3)
+    light('StreetLight1', 10, 21.5, -51, 'sodium', 16, .5, 3); light('RoadLamp1', -45, 4, -49, 'sodium', 12, .6, 3); light('RoadLamp2', 100, 4, -57, 'sodium', 12, .5, 3); light('StreetLight2', -40, 21.5, -51, 'sodium', 14, .4, 3)
     anchor('Zone3_Forecourt', 'zone', 'Zones', -15, 8, -28, 0, (102, 16, 46), Zone=3, Open=False)
     anchor('Debris_Forecourt', 'debris', 'Buyables', 0, 0, z0, N_, (8, 9, 2), Kind='Debris', Cost=1000, Label='CLEAR DEBRIS', Opens=3)
     place('debris_pile(1, 8.5)', 0, z0 - 2.0, 0, 0, 'Buyables', 'debA')
@@ -447,7 +447,7 @@ def dress():
     place('trash_bags(2, 5)', 12, 63, 0, 0, 'BackLot'); place('trash_bags(3, 3)', -18, 54, 0, 0, 'BackLot')
     place('car("sedan","red",16,2,1)', 30, 60, 80, .3, 'BackLot', 'carF')
     light('WashStrip1', 40, 10.5, 18, 'wash', 14, .6, 5); light('WashStrip2', 40, 10.5, 38, 'wash', 14, .5, 5, flicker=True)
-    light('WallPack', 5, 12, 50, 'sodium', 14, .4, 5)
+    light('WallPack', 5, 12, 50, 'sodium', 14, .5, 5); light('WallPack2', -14, 9, 66, 'sodium', 12, .4, 5)
     anchor('Zone5_CarWash', 'zone', 'Zones', 20, 7, 40, 0, (90, 14, 66), Zone=5, Open=False)
     buy_door('Door_CarWash', 40, wz0, N_, 1250, 5)
     buy_door('Door_ShopBack', 17, z1, S_, 1250, 5)
@@ -481,7 +481,7 @@ def dress():
     for z in (-6, 4, 14, 24): place('chainlink(10, 7)', 84, z, 90, 0, 'Courtyard', 'cl10')            # west run (barrier window at z 34)
     place('chainlink(7, 7)', 84, 42.5, 90, 0, 'Courtyard', 'cl7')
     light('LaundryTube', 95, 9, -28, 'tube', 14, .6, 6, flicker=True); light('PoolLamp', 110, 6, 14, 'amber', 16, .5, 6, power=True)
-    light('GalleryLamp', 124, 8.5, -13, 'amber', 10, .4, 6); light('VacancySign', 150, 18, -50, 'vacancy', 14, .6, 6)
+    light('GalleryLamp', 124, 8.5, -13, 'amber', 10, .5, 6); light('GalleryLamp2', 137.5, 8.5, 20, 'amber', 10, .5, 6); light('VacancySign', 150, 18, -50, 'vacancy', 14, .6, 6)
     anchor('Zone6_Motel', 'zone', 'Zones', 115, 10, 2, 0, (82, 20, 90), Zone=6, Open=False)
     buy_door('Door_Motel', DIN[1], -30, E_, 1500, 6)
     anchor('PerkSpot', 'perk', 'Buyables', 130, 0, -6, W_, (3, 7, 3))
@@ -505,8 +505,8 @@ def dress():
     for x in (65.5, 75.5): place('chainlink(10, 7)', x, 50, 0, 0, 'DriveIn', 'cl10')                       # north fence (G1)
     place('chainlink(4, 7)', 82.5, 50, 0, 0, 'DriveIn', 'cl4'); place('chainlink(4, 7)', 84, 48, 90, 0, 'DriveIn', 'cl4')
     for x in (145, 155): place('chainlink(10, 7)', x, 46, 0, 0, 'DriveIn', 'cl10')                         # SE corner (G2/G3)
-    place('chainlink(6.6, 7)', 162.7, 46, 0, 0, 'DriveIn', 'cl66'); place('chainlink(4.6, 7)', 166, 48.2, 90, 0, 'DriveIn', 'cl46')
-    place('chainlink(4.6, 7)', 84, -13.6, 90, 0, 'Courtyard', 'cl46')                                       # NW slot (G5)
+    place('chainlink(6, 7)', 162.6, 46, 0, 0, 'DriveIn', 'cl66'); place('chainlink(3.6, 7)', 166, 47.8, 90, 0, 'DriveIn', 'cl36')
+    place('chainlink(3.6, 7)', 84, -13.2, 90, 0, 'Courtyard', 'cl36')                                       # NW slot (G5)
     for j, zc in enumerate((61, 80, 99)):                                                                   # parking lines + wheel stops
         for x in range(84, 162, 12): place('parking_line(16)', x, zc - 1, 0, 0, 'DriveIn', 'pline')
         for x in range(90, 156, 12): place('wheel_stop(5)', x, zc + 8.2, 0, 0, 'DriveIn', 'wstop')
@@ -515,7 +515,8 @@ def dress():
     for z in range(55, 120, 10):
         if z not in (65, 95): place('chainlink(10, 7)', 61, z, 90, 0, 'DriveIn', 'cl10')
         place('chainlink(10, 7)', 166, z, 90, 0, 'DriveIn', 'cl10')
-    light('ScreenGlow', 114, 22, DRIVE[3] - 12, 'screen', 16, .6, 7, power=True); light('ConcessionLamp', 70, 7, 51, 'sodium', 12, .5, 7)
+    light('ScreenGlow', 114, 22, DRIVE[3] - 12, 'screen', 16, .6, 7, power=True); light('ConcessionLamp', 72, 9, 73, 'sodium', 14, .6, 7)
+    light('StreetLight3', 120, 18, 72, 'sodium', 16, .6, 7); light('StreetLight4', 120, 18, 92, 'sodium', 16, .5, 7)
     anchor('Zone7_DriveIn', 'zone', 'Zones', 113, 15, 85, 0, (106, 30, 70), Zone=7, Open=False)
     anchor('Debris_DriveIn', 'debris', 'Buyables', 109, 0, 46, S_, (8, 9, 2), Kind='Debris', Cost=2000, Label='CLEAR DEBRIS', Opens=7)
     place('debris_pile(2, 9)', 109, 47, 180, 0, 'Buyables', 'debB')
@@ -598,7 +599,7 @@ MATERIALS = {'tile': 'SmoothPlastic', 'wall': 'Plaster', 'concrete': 'Concrete',
              'wood': 'WoodPlanks', 'red': 'Plastic', 'teal': 'Plastic', 'cream': 'Plaster', 'yellow': 'Plastic', 'blue': 'Plastic',
              'rubber': 'Rubber', 'glass': 'Glass', 'dirt': 'Ground'}
 OVERRIDES = {'Gondola': {'steel': 'SmoothPlastic'}, 'CoolerBank': {'steel': 'Metal'}, 'Booth': {'red': 'Fabric'}, 'Car_': {'blue': 'SmoothPlastic', 'red': 'SmoothPlastic',
-             'cream': 'SmoothPlastic', 'teal': 'SmoothPlastic', 'yellow': 'SmoothPlastic'}, 'Static_Walls': {'steel': 'CorrodedMetal'},
+             'cream': 'SmoothPlastic', 'teal': 'SmoothPlastic', 'yellow': 'SmoothPlastic'}, 'Static_Walls': {'steel': 'Metal'},
              'Static_Floors': {'tile': 'SmoothPlastic'}, 'Static_Pool': {'teal': 'Concrete', 'cream': 'Concrete'}}
 try:
     RM.preview(FP.PAL, F.materials()['pal'], MATERIALS, skip=('Sky',), overrides=OVERRIDES)

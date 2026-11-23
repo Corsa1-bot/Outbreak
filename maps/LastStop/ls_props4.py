@@ -938,7 +938,7 @@ def ice_vend_alcove():
             if rng.random() < .2: continue
             kind = ['bar', 'bag', 'can', 'box'][(r + c) % 4]
             product(P, rng, kind, -2.95 + c * .55, y, -1.15, PROD_COLS[(r * 3 + c) % 8], -1, False, LABELS[(r + c) % 8])
-    g = box((2.35, 4.75, .04), 0); at(g, (-2.15, 3.65, -1.42)); P.add(g, S('glass', base=.6, up=0, jit=0))
+    # (the window pane is its own prop, vend_glass(): inside VendPair it exported fused into a red opaque part)
     g = box((2.1, .14, .1), 0); at(g, (-2.15, 5.85, -1.25)); P.gadd(g, 'tube')                            # interior light: the stock reads at night
     for r in range(5): g = box((2.2, .05, .04), 0); at(g, (-2.15, 1.5 + r * .92, -1.38)); P.gadd(g, 'cooler')
     B(P, (.6, 4.7, .1), (-.55, 3.65, -1.44), 'steel', .02, base=.45)                          # keypad column
@@ -956,3 +956,10 @@ def ice_vend_alcove():
         P.glow.setdefault('label', MB()).add(q, _baked(q, planar_uv(LABELS[2 if x0 < 0 else 5], (0, 1), (1, 1), x0 - 1.5, x0 + 1.5, 5.7, 6.3)))
     return P
 ls_props2.ice_vend_alcove = ice_vend_alcove
+
+
+def vend_glass():
+    """the snack machine's window pane on its own (same origin + yaw as ice_vend_alcove): BuildLevel2 makes it see-through"""
+    P = Prop('VendGlass')
+    g = box((2.05, 4.6, .04), 0); at(g, (-2.15, 3.65, -1.48)); P.add(g, S('glass', base=.6, up=0, jit=0))
+    return P

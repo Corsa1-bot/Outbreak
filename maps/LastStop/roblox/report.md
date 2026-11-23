@@ -2,8 +2,8 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 193 | reuse: fewer unique meshes = less memory |
-| Placed props | 830 (950 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 194 | reuse: fewer unique meshes = less memory |
+| Placed props | 831 (951 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
 | Total placed tris | 195,775 | hard budget 200,000 (--budget) |
@@ -191,7 +191,8 @@
 | Troffer_dead | none | 82 |
 | Troffer_hang | none | 116 |
 | VacancySign | hull | 180 |
-| VendPair | box | 1556 |
+| VendGlass | box | 12 |
+| VendPair | box | 1544 |
 | WallPackLamp | box | 68 |
 | WashArch_brush | none | 2292 |
 | WashArch_dryer | precise | 520 |
@@ -235,7 +236,7 @@
 
 - within budget: total <= 200000, prop <= 6000 (hero <= 20000), static <= 150000
 
-## Warnings (7)
+## Warnings (8)
 
 - Flyers_s3: lowest point y=0.73 above its origin (floats when placed)
 - FuseGlow: lowest point y=5.23 above its origin (floats when placed)
@@ -244,6 +245,7 @@
 - note StreetLight: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
 - Tape14: lowest point y=1.68 above its origin (floats when placed)
 - Tape16: lowest point y=1.58 above its origin (floats when placed)
+- VendGlass: lowest point y=1.35 above its origin (floats when placed)
 
 ## Next steps
 

@@ -5007,11 +5007,33 @@
     1.7
    ]
   },
+  "VendGlass": {
+   "parts": [
+    {
+     "name": "VendGlass",
+     "tris": 12,
+     "size": [
+      2.05,
+      4.6,
+      0.04
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 12,
+   "collision": "box",
+   "size": [
+    2.05,
+    4.6,
+    0.04
+   ]
+  },
   "VendPair": {
    "parts": [
     {
      "name": "VendPair",
-     "tris": 1402,
+     "tris": 1390,
      "size": [
       6.8,
       6.4,
@@ -5081,7 +5103,7 @@
      ]
     }
    ],
-   "tris": 1556,
+   "tris": 1544,
    "collision": "box",
    "size": [
     6.8,

@@ -167,7 +167,7 @@ do
 	end
 end
 
-local function leftHold(gun, elbow, offset, roll, yaw)
+local function leftHold(gun, elbow, offset, roll, yaw, tilt)
 	local mark = gun.model:FindFirstChild("LeftGrip", true)
 	local grip = gun.model:FindFirstChild("Grip", true)
 	if not (mark and grip and restHand) then
@@ -179,9 +179,9 @@ local function leftHold(gun, elbow, offset, roll, yaw)
 	local axis = from:Cross(to)
 	local turn = axis.Magnitude > 1e-4 and CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(from:Dot(to), -1, 1))) or ID
 	-- roll the hand around the barrel axis so the palm cups under the handguard (thumb along the side, not up)
-	-- then yaw about grip-space up (applied last, so the roll doesn't tip its axis) turns the finger row along
-	-- the barrel, for a horizontal handguard (MG)
-	turn = CFrame.fromAxisAngle(Vector3.yAxis, math.rad(yaw or 0)) * CFrame.fromAxisAngle(Vector3.zAxis, math.rad(roll or 0)) * turn
+	-- then tilt (about grip-space right) and yaw (about grip-space up, last) turn the finger row along the
+	-- barrel for a horizontal handguard (MG): Ry(yaw) * Rx(tilt) * Rz(roll)
+	turn = CFrame.fromEulerAnglesYXZ(math.rad(tilt or 0), math.rad(yaw or 0), math.rad(roll or 0)) * turn
 	return CFrame.new(target) * turn * CFrame.new(-restHand)
 end
 
@@ -229,7 +229,7 @@ for _, name in names do
 	gun.name = name
 	gun.feel = FEEL[name] or FEEL.Pistol
 	local l = LEFT[name]
-	gun.left = l and leftHold(gun, l.elbow, l.offset, l.roll, l.yaw) or nil
+	gun.left = l and leftHold(gun, l.elbow, l.offset, l.roll, l.yaw, l.tilt) or nil
 	if gun.left then
 		-- reload targets for the left hand, from its handguard hold (grip space)
 		local grip = gun.model:FindFirstChild("Grip", true)
@@ -338,7 +338,7 @@ for _, gun in weapons do
 	end
 end
 
--- Studio tuning: player attrs DevHip (CFrame), DevElbow / DevLeft (Vector3), DevRoll / DevYaw (deg) override the held gun live.
+-- Studio tuning: player attrs DevHip (CFrame), DevElbow / DevLeft (Vector3), DevRoll / DevYaw / DevTilt (deg) override the held gun live.
 local dev = {}
 if RunService:IsStudio() then
 	local function refresh()
@@ -351,10 +351,10 @@ if RunService:IsStudio() then
 		local l = gun and LEFT[current]
 		if l then
 			gun.left = leftHold(gun, player:GetAttribute("DevElbow") or l.elbow, player:GetAttribute("DevLeft") or l.offset,
-				player:GetAttribute("DevRoll") or l.roll, player:GetAttribute("DevYaw") or l.yaw)
+				player:GetAttribute("DevRoll") or l.roll, player:GetAttribute("DevYaw") or l.yaw, player:GetAttribute("DevTilt") or l.tilt)
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 end

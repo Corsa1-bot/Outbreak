@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 198 | reuse: fewer unique meshes = less memory |
-| Placed props | 836 (956 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 202 | reuse: fewer unique meshes = less memory |
+| Placed props | 840 (960 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 196,289 | hard budget 200,000 (--budget) |
+| Total placed tris | 197,217 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4578 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -80,7 +80,7 @@
 | Concession_s1 | precise | 2548 |
 | Condiments | box | 428 |
 | Cone_s1 | hull | 132 |
-| ConvexMirror | none | 116 |
+| ConvexMirror | none | 204 |
 | Conveyor40 | box | 364 |
 | CoolerBank4_s3 | box | 4596 |
 | CoolerBank4_s4 | box | 5054 |
@@ -98,8 +98,12 @@
 | DoorPanel_metal_L | box | 482 |
 | DoorPanel_metal_R | box | 482 |
 | Drum_blue_1 | hull | 210 |
+| Drum_blue_1_v001 | hull | 210 |
+| Drum_blue_1_v002 | hull | 210 |
 | Drum_red_2 | hull | 210 |
+| Drum_red_2_v001 | hull | 210 |
 | Drum_teal_3 | hull | 210 |
+| Drum_teal_3_v001 | hull | 210 |
 | DryerStack_s1 | box | 374 |
 | Dumpster_blue | box | 1016 |
 | Dumpster_teal | box | 1016 |
@@ -227,7 +231,7 @@
 | Gondola2D_s2 | 1 | 4438 | 4,438 | 2% |
 | Barrier_s10_v001 | 5 | 714 | 3,570 | 2% |
 | CeilGrid | 27 | 112 | 3,024 | 2% |
-| Chainlink10_nl | 18 | 164 | 2,952 | 2% |
+| Chainlink10_nl | 18 | 164 | 2,952 | 1% |
 | CigWall_s6 | 1 | 2854 | 2,854 | 1% |
 | Car_sedan_teal_14_w1 | 1 | 2783 | 2,783 | 1% |
 | Compressor | 1 | 2708 | 2,708 | 1% |

@@ -851,9 +851,11 @@ def aisle_sign():
 
 def convex_mirror():
     P = Prop('ConvexMirror')
-    T(P, [V(0, 0, 0), V(0, -.2, -.8)], .05, 'steel', 4)
-    d = lathe([(1.0, 0), (.9, .25), (.5, .42), (0, .46)], 12); at(d, (0, 0, 0), (-90, 0, 0)); at(d, (0, -.7, -.9)); P.add(d, S('glass', base=.65, up=.2, jit=0), True)
-    r = cyl(1.05, .1, 12); at(r, (0, 0, 0), (-90, 0, 0)); at(r, (0, -.7, -.85)); P.add(r, S('rubber', base=.3, up=0, jit=0), True)
+    # origin = the room corner; front -z points diagonally into the room, the two walls run off at local +-45 deg
+    for sx in (-1, 1): P.add(at(at(box((.9, .5, .05), .01), (0, 0, 0), (0, -sx * 45, 0)), (sx * .33, 0, -.33)), S('steel', base=.55, up=.1, jit=0))   # corner plates flush on both walls
+    T(P, [V(0, 0, -.3), V(0, -.2, -1.45)], .05, 'steel', 4)
+    d = lathe([(1.0, 0), (.9, .25), (.5, .42), (0, .46)], 12); at(d, (0, 0, 0), (-90, 0, 0)); at(d, (0, -.7, -1.55)); P.add(d, S('steel', base=.85, up=.15, jit=0), True)   # chrome dome, not a black disc
+    r = cyl(1.05, .1, 12); at(r, (0, 0, 0), (-90, 0, 0)); at(r, (0, -.7, -1.5)); P.add(r, S('rubber', base=.3, up=0, jit=0), True)
     return P
 
 def poster(W=3.0, H=4.0, seed=1):

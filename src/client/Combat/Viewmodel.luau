@@ -54,6 +54,7 @@ local LEFT_AWAY = CFrame.new(-0.3, -1.6, 0.7)
 local SLIDE_BACK = 0.09
 local BOLT_KICK, BOLT_PULL = 0.05, 0.13
 local FEED_TIME = 0.07 -- belt advances one link per shot
+local STOCK_NEAR = 0.2 -- stock pieces closer to the eye than this (studs, camera space) are hidden
 -- the shotgun tilts its loading port toward you while shells go in
 local LOAD_TILT = CFrame.new(-0.06, 0.06, 0.05) * CFrame.Angles(rad(10), rad(-8), rad(-32))
 local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true }
@@ -245,16 +246,18 @@ for _, name in names do
 		local line = CFrame.lookAt(gun.sight.rear, gun.sight.front)
 		gun.line = line
 		gun.ads = CFrame.new(0, 0, -gun.feel.sight) * line:Inverse()
-		-- long guns: the stock (everything behind the rear sight) runs into the near plane in first person
-		-- and smears over the corner, so it's never drawn here (wall chalk + HUD icon still show it).
+		-- long guns: the stock (everything behind the rear sight) is drawn, but a piece that comes within
+		-- STOCK_NEAR of the eye (or behind it) is hidden each frame so it never smears over the near plane.
 		-- A drum/peep rear sight fades while aimed so you look through it at the front post.
 		local grip = gun.model:FindFirstChild("Grip", true)
 		local origin = grip and grip.WorldCFrame or gun.handle.CFrame
 		gun.peep = {}
+		gun.stock = LEFT[name] and {} or nil
 		for _, p in gun.model:GetDescendants() do
 			if p:IsA("BasePart") then
-				if LEFT[name] and origin:PointToObjectSpace(p.Position).Z > gun.sight.rear.Z + 0.04 then
-					p.Transparency = 1
+				local at = origin:PointToObjectSpace(p.Position)
+				if gun.stock and at.Z > gun.sight.rear.Z + 0.04 then
+					table.insert(gun.stock, { part = p, at = at })
 				end
 				if p.Name:find("Aperture") then
 					p.Transparency = 1 -- the hole you look through
@@ -570,6 +573,12 @@ local function update(dt)
 	end
 
 	local gun = weapons[current]
+	if gun.stock then
+		local g = cam:ToObjectSpace(arms.root.CFrame * arms.rootToGrip)
+		for _, piece in gun.stock do
+			piece.part.LocalTransparencyModifier = g:PointToWorldSpace(piece.at).Z > -STOCK_NEAR and 1 or 0
+		end
+	end
 	if gun.Slide then
 		local t = now - shotAt
 		local z = (slideLock or locked) and SLIDE_BACK or (t < 0.08 and SLIDE_BACK * (1 - t / 0.08) or 0)

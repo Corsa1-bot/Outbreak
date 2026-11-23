@@ -506,15 +506,17 @@ function Build.build()
 	for _, m in map:GetDescendants() do
 		if m:IsA("Model") and string.match(m.Name, "^Bush_s") then
 			local cf = m:GetPivot()
-			local sum, n = 0, 0
-			for _, o in { Vector3.zero, Vector3.new(0.9, 0, 0), Vector3.new(-0.9, 0, 0), Vector3.new(0, 0, 0.9), Vector3.new(0, 0, -0.9) } do
+			local hs = {}
+			for i, o in { Vector3.zero, Vector3.new(1.2, 0, 0), Vector3.new(-1.2, 0, 0), Vector3.new(0, 0, 1.2), Vector3.new(0, 0, -1.2) } do
 				local hit = workspace:Raycast(cf.Position + o + Vector3.new(0, 40, 0), Vector3.new(0, -120, 0), rp)
-				if hit then
-					sum, n = sum + hit.Position.Y, n + 1
-				end
+				hs[i] = hit and hit.Position.Y
 			end
-			if n > 0 then -- mean of the samples, sunk a little: neither a floating downhill edge nor a buried centre
-				m:PivotTo(cf + Vector3.new(0, sum / n - 0.25 - cf.Position.Y, 0))
+			if hs[1] then -- centre on the ground, tilted to the slope (no floating downhill edge, no buried centre)
+				local gx = (hs[2] and hs[3]) and (hs[2] - hs[3]) / 2.4 or 0
+				local gz = (hs[4] and hs[5]) and (hs[4] - hs[5]) / 2.4 or 0
+				local up = Vector3.new(-gx, 1, -gz).Unit
+				local rot = CFrame.fromRotationBetweenVectors(Vector3.yAxis, up) * cf.Rotation
+				m:PivotTo(CFrame.new(cf.Position.X, hs[1] - 0.2, cf.Position.Z) * rot)
 			end
 		end
 	end

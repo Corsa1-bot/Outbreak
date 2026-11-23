@@ -1,11 +1,15 @@
 {
  "rules": [
   [
+   "^DoorFrame",
+   "none"
+  ],
+  [
    "^(Spill|Shards|Flyers|Clipboard|Poster|Tape|ParkLine|Stain)",
    "none"
   ],
   [
-   "^(DoorFrame|Barrier|PowerBox|Concession|Compressor|Shelving)",
+   "^(Barrier|PowerBox|Concession|Compressor|Shelving)",
    "precise"
   ],
   [

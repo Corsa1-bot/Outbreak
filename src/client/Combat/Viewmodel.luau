@@ -162,7 +162,9 @@ local LEFT = {
 	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 },
 	-- MG: a vertical foregrip under the handguard front (GunKit, ahead of the belt, below the heat-shield cage) takes
 	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
-	MG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) },
+	-- offset 0.03 further left than the SMG keeps the thumb off the handguard; magDrop = the reload hand meets the
+	-- ammo box on its left face (the foregrip pose would put the fingers through the box from its centre)
+	MG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.09, -0.07, 0.02), magDrop = Vector3.new(-0.15, -0.06, 0) },
 }
 -- the left hand + forearm in grip space, measured once from the rest pose
 local restHand, restElbow
@@ -317,7 +319,7 @@ for _, name in names do
 		end
 		local magPart = gun.model:FindFirstChild("Mag", true)
 		local bolt = gun.model:FindFirstChild("Bolt", true)
-		gun.toMag = rel(magPart, Vector3.new(0, -0.06, 0))
+		gun.toMag = rel(magPart, l.magDrop or Vector3.new(0, -0.06, 0))
 		gun.toBolt = rel(bolt, Vector3.new(-0.02, -0.02, 0))
 	end
 	gun.camo = camoParts(gun.model)

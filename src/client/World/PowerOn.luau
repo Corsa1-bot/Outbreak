@@ -1,7 +1,9 @@
--- The power-on moment at the breaker panel (Workspace.Power -> true; Lane A swings the lever down):
--- heavy clunk, a burst of sparks + jagged arcs + a cold flash at the panel, smoke curling off it, embers
--- falling, a rising generator hum, a camera shake and a toast. World/Power cascades the lights on after.
--- Panel = Workspace attr PowerAt (Vector3) or Level1.Buyables.PowerSwitch.
+-- The power-on moment (contract with Lane A, round 6):
+--   Workspace attr PowerLeverAt (server time) = the lever starts its 0.4 s swing down -> PowerOn.lever():
+--     heavy clunk, a burst of sparks + jagged arcs + a cold flash at the lever pivot (Level1 "PowerLever"
+--     model), smoke curling off it, embers falling, camera jolt
+--   Workspace attr Power -> true (the lever has landed) -> PowerOn.power(): generator hum + toast;
+--     World/Power cascades the lights on. A build without the lever event plays both on Power.
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
@@ -59,13 +61,15 @@ local SMOKE_E = Fx.emitter({
 	LightInfluence = 1,
 })
 
-local function panel()
-	local at = workspace:GetAttribute("PowerAt")
-	if typeof(at) == "Vector3" then
-		return CFrame.new(at)
+local leverAt = -math.huge -- os.clock() of the last lever() play
+
+function PowerOn.panel()
+	local level = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
+	local lever = level and level:FindFirstChild("PowerLever", true)
+	if lever and lever:IsA("Model") then
+		return lever:GetPivot()
 	end
-	local sw = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
-	sw = sw and sw:FindFirstChild("Buyables") and sw.Buyables:FindFirstChild("PowerSwitch")
+	local sw = level and level:FindFirstChild("Buyables") and level.Buyables:FindFirstChild("PowerSwitch")
 	return sw and sw.CFrame or nil
 end
 
@@ -110,10 +114,19 @@ local function arcs(cf, root, time)
 	end)
 end
 
-function PowerOn.play()
-	local cf = panel()
+-- the power has landed: hum + toast (and the panel burst if the lever event never came)
+function PowerOn.power()
+	if os.clock() - leverAt > 3 then
+		PowerOn.lever()
+	end
 	Notice.toast("POWER RESTORED")
 	Sfx.play("PowerUpHum")
+end
+
+-- the breaker is thrown: the burst at the lever
+function PowerOn.lever()
+	leverAt = os.clock()
+	local cf = PowerOn.panel()
 	if not cf then
 		return
 	end

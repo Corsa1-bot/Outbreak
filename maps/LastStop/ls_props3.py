@@ -32,7 +32,7 @@ def car(kind='sedan', col='blue', seed=1, wreck=0, lod=0):
     """late-70s/80s car: side profile with cut wheel arches + dark wells, raked glasshouse with A/B/C pillars, wrap
     chrome bumpers with over-riders, grille with bars, recessed head/tail lights, door seams + handles, beltline chrome,
     mirrors, real tyres. wreck 1 = flats + grime; 2 = burnt shell."""
-    rng = random.Random(seed); P = Prop('Car_%s_%s_%d_w%d%s' % (kind, col, seed, wreck, '_lod' if lod else ''))
+    rng = random.Random(seed); P = Prop('Car_%s_%s_%d_w%d%s' % (kind, col, seed, wreck, ('_lod%d' % lod if lod > 1 else '_lod') if lod else ''))
     L = {'sedan': 16.0, 'wagon': 16.2, 'pickup': 17.5}[kind]; Wd = 6.2
     body = col if wreck < 2 else 'rubber'
     sink = .3 if wreck == 1 else (.5 if wreck == 2 else 0)
@@ -84,22 +84,26 @@ def car(kind='sedan', col='blue', seed=1, wreck=0, lod=0):
             except Exception: pass
         P.add(at(bb, (0, .8 - sink, zs * (L / 2 + .18))), S('steel', base=.78, up=.25, jit=0), True)
         P.add(quad(Wd + .2, .12, 'z', zs * (L / 2 + .6), 0, 1.07 - sink, flip=zs > 0), S('rubber', base=.25, up=0, jit=0))
-        for sx in (-1, 1): P.add(at(box((.5, .5, 1.2), .08), (sx * (Wd / 2 - .05), 1.1 - sink, zs * (L / 2 - .3))), S('steel', base=.72, up=.2, jit=0))
+        for sx in ((-1, 1) if lod < 2 else ()): P.add(at(box((.5, .5, 1.2), .08), (sx * (Wd / 2 - .05), 1.1 - sink, zs * (L / 2 - .3))), S('steel', base=.72, up=.2, jit=0))
         P.add(quad(1.4, .55, 'z', zs * (L / 2 + .42), 0, 1.15 - sink, flip=zs > 0), S('cream', base=.75, up=0, jit=0))
     P.add(quad(3.0, .7, 'z', -L / 2 - .01, 0, 1.95 - sink), S('rubber', base=.18, up=0, jit=0))
-    for k in range(4): P.add(quad(2.9, .06, 'z', -L / 2 - .02, 0, 1.68 - sink + k * .18), S('steel', base=.65, up=0, jit=0))
+    for k in range(4 if lod < 2 else 0): P.add(quad(2.9, .06, 'z', -L / 2 - .02, 0, 1.68 - sink + k * .18), S('steel', base=.65, up=0, jit=0))
     for sx in (-1, 1):
         P.add(at(box((.9, .6, .1), .03), (sx * 2.35, 1.95 - sink, -L / 2 + .02)), S('steel', base=.7, up=0, jit=0))
         P.add(quad(.7, .42, 'z', -L / 2 - .04, sx * 2.35, 1.95 - sink), S('cream' if wreck == 0 else 'rubber', base=.85, up=0, jit=0))
         P.add(quad(1.1, .45, 'z', L / 2 + .02, sx * 2.3, 2.0 - sink, flip=True), S('red', base=.45, up=0, jit=0))
-        for z in ((-L / 2 + 6.4, -L / 2 + 10.4) if kind != 'pickup' else (-L / 2 + 6.0, -L / 2 + 8.9)):
+        for z in (((-L / 2 + 6.4, -L / 2 + 10.4) if kind != 'pickup' else (-L / 2 + 6.0, -L / 2 + 8.9)) if lod < 2 else ()):
             P.add(quad(.05, 1.6, 'x', sx * (Wd / 2 + .01), z, 1.95 - sink, flip=sx < 0), S('rubber', base=.25, up=0, jit=0))
         P.add(quad(.45, .08, 'x', sx * (Wd / 2 + .012), -L / 2 + 7.0, 2.4 - sink, flip=sx < 0), S('steel', base=.85, up=0, jit=0))
         P.add(quad(L - 1.2, .09, 'x', sx * (Wd / 2 + .012), 0, 2.62 - sink, flip=sx < 0), S('steel', base=.78, up=0, jit=0))
-        P.add(at(box((.45, .32, .3), .05), (sx * (Wd / 2 + .22), hood + .3 - sink, -L / 2 + 4.6)), S(body, base=.45, up=.2, jit=0))
+        if lod < 2: P.add(at(box((.45, .32, .3), .05), (sx * (Wd / 2 + .22), hood + .3 - sink, -L / 2 + 4.6)), S(body, base=.45, up=.2, jit=0))
         for zc in (zf, zr):
             fl = .35 if wreck == 1 and rng.random() < .7 else 0
-            wheel_sub(1.25, .85, not lod, 'steel' if wreck < 2 else 'rubber', fl, 6 if lod else 10).emit(P, (sx * (Wd / 2 - .45), 1.25 - fl, zc), [(0, 0 if sx > 0 else 180, 0)])
+            wheel_sub(1.25, .85, not lod, 'steel' if wreck < 2 else 'rubber', fl, 5 if lod >= 2 else (6 if lod else 10)).emit(P, (sx * (Wd / 2 - .45), 1.25 - fl, zc), [(0, 0 if sx > 0 else 180, 0)])
+    if wreck == 1 and seed % 2 == 0:                                # driver's door flung open
+        door = Sub(); door.add(at(box((.16, 1.9, 3.4), .03), (0, 1.95 - sink, -1.7)), S(body, base=.45, up=.1, jit=0))
+        door.add(quad(1.5, 1.0, 'x', -.09, -1.7, 2.6 - sink), S('rubber', base=.12, up=0, jit=0))
+        door.emit(P, (Wd / 2 + .05, 0, -L / 2 + 6.0), [(0, -50, 0)])
     if wreck:
         for k in range(4 if wreck == 1 else 7):
             P.add(quad(rng.uniform(.8, 1.8), rng.uniform(.5, 1.2), 'x', rng.choice((-1, 1)) * (Wd / 2 + .02), rng.uniform(-L / 3, L / 3), rng.uniform(1.3, 2.4) - sink),
@@ -110,7 +114,7 @@ _P2.car = car
 def tire_stack(n=4, seed=3):
     P = Prop('Tires%d_s%d' % (n, seed)); rng = random.Random(seed)
     for k in range(n):
-        wheel_sub(1.25, .8, True, 'rubber').emit(P, (rng.uniform(-.15, .15), .42 + k * .82, rng.uniform(-.15, .15)), [(0, 0, 90), (0, rng.uniform(0, 40), 0)])
+        wheel_sub(1.25, .8, False, 'rubber', 0, 8).emit(P, (rng.uniform(-.15, .15), .42 + k * .82, rng.uniform(-.15, .15)), [(0, 0, 90), (0, rng.uniform(0, 40), 0)])
     return P
 
 def pine(seed=1, h=26.0):
@@ -142,9 +146,9 @@ def wash_brush(H=10.0):
     s.add(at(cyl(.45, .5, 8), (0, H + 1.6, 0)), S('steel', base=.45, up=.1, jit=0), True)
     for k in range(int((H - 1.2) / .9)):
         y = 1.0 + k * .9
-        for i in range(7):
-            a = i * 360 / 7 + (k % 2) * 25
-            strip = box((1.5, .05, .32), 0); at(strip, (.85, -.15, 0), (0, 0, -12)); at(strip, (0, 0, 0), (0, a, 0)); at(strip, (0, y, 0))
+        for i in range(6):
+            a = i * 360 / 6 + (k % 2) * 30
+            strip = box((1.5, .05, .4), 0); at(strip, (.85, -.15, 0), (0, 0, -12)); at(strip, (0, 0, 0), (0, a, 0)); at(strip, (0, y, 0))
             s.add(strip, S('steel' if (i + k) % 3 else 'teal', base=.42 if (i + k) % 3 else .3, up=.05, jit=.08, seed=i + k))
     s.add(lathe([(1.8, .3), (1.85, .5), (1.7, .55), (.2, .55)], 10), S('steel', base=.5, up=.1, jit=0), True)
     return s
@@ -230,7 +234,7 @@ def chainlink(L=10.0, H=7.0):
         P.add(at(cyl(.2, .2, 6), (x, H, 0)), S('steel', base=.55, up=.1, jit=0))
     T(P, [V(-L / 2, H - .2, 0), V(L / 2, H - .2, 0)], .08, 'steel', 5)
     T(P, [V(-L / 2, .3, 0), V(L / 2, .3, 0)], .05, 'steel', 4)
-    y0, y1, sp = .3, H - .2, 1.8
+    y0, y1, sp = .3, H - .2, 3.0
     for k in range(-int((y1 - y0) / sp) - 1, int(L / sp) + 2):
         for d in (-1, 1):
             x0 = -L / 2 + k * sp; ya, yb = y0, y1

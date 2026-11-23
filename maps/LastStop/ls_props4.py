@@ -110,7 +110,13 @@ class Item:
         def baked(face, uvs=uvs, it=it):
             r = uvs[it['i'] % len(uvs)]; it['i'] += 1; return r
         self.g.append((bm, baked, key))
-    def emit(self, P, loc, rots):
+    def emit(self, P, loc, rots, settle=None):
+        if settle is not None:                                     # rest ON the floor: lowest vertex at y = settle
+            for bm, _, _ in self.s: _xf(bm, loc, rots)
+            for bm, _, _ in self.g: _xf(bm, loc, rots)
+            lo = min([v.co.y for bm, _, _ in self.s for v in bm.verts] + [v.co.y for bm, _, _ in self.g for v in bm.verts])
+            for bm, _, _ in self.s + self.g: at(bm, (0, settle + .004 - lo, 0))
+            loc, rots = (0, 0, 0), []
         for bm, sh, sm in self.s: P.add(_xf(bm, loc, rots), sh, sm)
         for bm, fn, key in self.g:
             if hasattr(P, 'glow'): P.glow.setdefault(key, MB()).add(_xf(bm, loc, rots), fn)
@@ -171,13 +177,13 @@ def item_bag(rng, col, cell):
 
 def item_box(rng, col, cell):
     it = Item(); w, h, d = rng.uniform(.36, .48), rng.uniform(.62, .95), rng.uniform(.18, .26)
-    it.add(drop_bottom(at(box((w, h, d), 0), (0, h / 2, 0))), S(col, base=.5, up=.2, jit=.04, seed=rng.randint(0, 99)))
+    it.add(at(box((w, h, d), 0), (0, h / 2, 0)), S(col, base=.5, up=.2, jit=.04, seed=rng.randint(0, 99)))   # closed: it may lie tipped
     q = quad(w - .03, h - .04, 'z', -d / 2 - .006, 0, h / 2); it.lab(q, planar_uv(cell, (0, 1), (1, 1), -w / 2, w / 2, .02, h - .02))
     return it, w
 
 def item_jug(rng, col, cell):
     it = Item(); w = .34; h = .82
-    it.add(drop_bottom(at(box((w, h * .8, w), 0), (0, h * .4, 0))), S('cream', base=.85, up=.15, jit=0))
+    it.add(at(box((w, h * .8, w), 0), (0, h * .4, 0)), S('cream', base=.85, up=.15, jit=0))
     it.add(lathe([(w * .5, h * .8), (w * .14, h * .93), (w * .14, h), (0, h)], 6), S('cream', base=.85, up=.15, jit=0), True)
     it.add(at(cyl(w * .16, .07, 6), (0, h, 0)), S(col, base=.5, up=.2, jit=0), True)
     T(P=it, pts=None, r=None, col=None) if False else None
@@ -209,9 +215,13 @@ def product(s, rng, kind, x, y, z, col, face=-1, tip=False, cell=None):
     it, w = KINDS[kind](rng, col, cell)
     yaw = (0 if face < 0 else 180) + rng.uniform(-6, 6)
     if tip:
-        rots = [(0, 0, 90 * rng.choice((-1, 1))), (0, rng.uniform(0, 360), 0)]
-        lift = {'bottle': .1, 'big': .13, 'can': .11, 'bag': .16, 'box': .12, 'jug': .17, 'bar': 0, 'cup': .14}[kind]
-        it.emit(s, (x, y + lift, z), rots)
+        if kind in ('box', 'bag', 'jug'):                          # flat things lie on their back or front
+            rots = [(rng.choice((-90, 90)) + rng.uniform(-4, 4), 0, rng.uniform(-6, 6)), (0, rng.uniform(0, 360), 0)]
+        elif kind == 'bar':
+            rots = [(0, 0, rng.uniform(-3, 3)), (0, rng.uniform(0, 360), 0)]
+        else:                                                      # round things lie on their side
+            rots = [(0, 0, 90 * rng.choice((-1, 1)) + rng.uniform(-3, 3)), (0, rng.uniform(0, 360), 0)]
+        it.emit(s, (x, 0, z), rots, settle=y)
     else:
         it.emit(s, (x + rng.uniform(-.02, .02), y, z + rng.uniform(-.03, .03)), [(0, yaw, 0)])
     return w
@@ -234,15 +244,16 @@ def spill(seed=1, n=16, R=3.2):
     """items lying on their sides at random yaw resting on the floor, a few rolled away, crushed bags, a broken bottle in
     a dark liquid puddle"""
     rng = random.Random(seed); P = Prop('Spill_s%d' % seed)
-    for k in range(n):
-        a = rng.uniform(0, math.tau); d = rng.uniform(.3, R) * (1.6 if k % 5 == 0 else 1)
+    for k in range(n):                                           # fan toward -z from the source (shelf/counter at z 0)
+        a = -math.pi / 2 + rng.uniform(-.9, .9); d = .4 + R * rng.random() ** 1.6 * (1.5 if k % 6 == 0 else 1)
+        x, z = math.cos(a) * d * 1.3, math.sin(a) * d
         kind = rng.choice(['bottle', 'can', 'can', 'box', 'bag', 'bar', 'cup'])
-        if kind == 'bag' and rng.random() < .5:                    # crushed bag: flattened, twisted
+        if False:                                                  # (stepped-on bags read as red bent shapes: removed)
             it, _ = item_bag(rng, rng.choice(PROD_COLS), rng.choice(LABELS))
-            for bm, sh, sm in it.s: [setattr(v, 'co', V(v.co.x, v.co.y * .35, v.co.z * 2)) for v in bm.verts]
-            it.emit(P, (math.cos(a) * d, .05, math.sin(a) * d), [(90, 0, 0), (0, rng.uniform(0, 360), 0)])
+            for bm, sh, sm in it.s + it.g: [setattr(v, 'co', V(v.co.x, v.co.y, v.co.z * .45)) for v in bm.verts]
+            it.emit(P, (x, 0, z), [(-90 + rng.uniform(-3, 3), 0, 0), (0, rng.uniform(0, 360), 0)], settle=0)
         else:
-            product(P, rng, kind, math.cos(a) * d, 0, math.sin(a) * d, rng.choice(PROD_COLS), -1, True)
+            product(P, rng, kind, x, 0, z, rng.choice(PROD_COLS), -1, True)
     # broken bottle: neck + base ring + shards + puddle
     bx_, bz = rng.uniform(-1, 1), rng.uniform(-1, 1)
     pud = [(bx_ + math.cos(t) * rng.uniform(.6, 1.1), bz + math.sin(t) * rng.uniform(.5, .9)) for t in [k * math.tau / 10 for k in range(10)]]
@@ -455,9 +466,7 @@ def power_box():
     door.emit(P, (-1.3, 4.6, -.85), [(0, 115, 0)])
     for y in (3.3, 5.9): P.add(at(cyl(.07, .35, 6), (-1.3, y - .17, -.85)), S('steel', base=.7, up=.1, jit=0), True)
     B(P, (.5, 1.4, .55), (1.6, 4.5, -.4), 'steel', .04, base=.4)                                              # lever housing
-    lv = Sub(); lv.add(at(box((.16, 1.7, .16), .04), (0, .85, 0)), S('steel', base=.7, up=.2, jit=0))
-    lv.add(at(box((.55, .35, .35), .08), (0, 1.75, 0)), S('red', base=.55, up=.2, jit=0))
-    lv.emit(P, (1.9, 4.5, -.5), [(0, 0, -35)])
+    B(P, (.5, .5, .3), (1.9, 4.5, -.72), 'steel', .04, base=.55)                                              # lever hub (the lever is its own prop)
     for k, x in enumerate((-.8, 0, .8)):                                     # conduits run off to the LEFT, then up: the wall
         xo = -3.6 - k * .45; y0 = 6.55 + k * .3                              # above the panel stays clear for the POWER spray
         T(P, [V(x, 6.3, -.35), V(x, y0, -.35), V(x - .3, y0, -.2), V(xo + .3, y0, -.15), V(xo, y0 + .3, -.15), V(xo, 12.5, -.15)], .13, 'steel', 8)
@@ -512,13 +521,13 @@ def wheelie_bin(col='teal', seed=1):
     body = hull([V(sx * W / 2 * (1 if y > 1 else .85), y, sz * D / 2 * (1 if y > 1 else .82)) for sx in (-1, 1) for sz in (-1, 1) for y in (.1, H)])
     P.add(body, S(col, base=.42, up=.2, jit=.03))
     for k in range(4): P.add(at(box((.08, H * .7, .05), 0), (-W / 2 + .35 + k * (W - .7) / 3, H * .5, -D / 2 - .02 + (.02 if False else 0)), (6, 0, 0)), S(col, base=.32, up=0, jit=0))
-    lid = Sub(); lid.add(at(rbox((W + .2, .14, D + .2), .06, 1), (0, 0, D / 2 + .1)), S(col, base=.5, up=.25, jit=0))
+    lid = Sub(); lid.add(at(box((W + .2, .14, D + .2), .04), (0, 0, D / 2 + .1)), S(col, base=.5, up=.25, jit=0))
     lid.add(at(box((W, .1, .2), .03), (0, -.08, D + .15)), S(col, base=.4, up=0, jit=0))
     lid.emit(P, (0, H + .07, -D / 2 - .1), [(-4 if seed % 2 else 0, 0, 0)])
     B(P, (W * .9, .18, .25), (0, H - .2, D / 2 + .15), col, .04, base=.35)                                   # handle bar
     T(P, [V(-W / 2 - .05, .45, D / 2 - .1), V(W / 2 + .05, .45, D / 2 - .1)], .06, 'steel', 6)
     for sx in (-1, 1):
-        w = ls_props3.wheel_sub(.45, .3, False, 'rubber', 0, 8); w.emit(P, (sx * (W / 2 - .05), .45, D / 2 - .1))
+        w = ls_props3.wheel_sub(.45, .3, False, 'rubber', 0, 6); w.emit(P, (sx * (W / 2 - .05), .45, D / 2 - .1))
     return P
 
 def dumpster(col='teal'):
@@ -553,8 +562,10 @@ def sawhorse(seed=1):
         for sz in (-1, 1): B(P, (.4, .12, .5), (sx * (L / 2 - .4), .06, sz * 1.1), 'rubber', .03, base=.3)
     for y in (3.0, 1.9):
         B(P, (L, .55, .1), (0, y, 0), 'cream', .03, base=.85)
-        for k in range(6):
-            band = prism_z([(-.25, -.27), (.25, -.27), (.55, .27), (.05, .27)], -.06, .06); at(band, (-L / 2 + .55 + k * 1.0, y, 0)); P.add(band, S('red', base=.55, up=0, jit=0))
+        for k in range(6):                                          # stripes: slanted quads on both faces (cheap)
+            for sd in (-1, 1):
+                bm = bmesh.new(); vs = [bm.verts.new((x + -L / 2 + .55 + k * 1.0, yy + y, sd * .065)) for x, yy in ((-.25, -.27), (.25, -.27), (.55, .27), (.05, .27))]
+                f = bm.faces.new(vs if sd > 0 else list(reversed(vs))); P.add(bm, S('red', base=.55, up=0, jit=0))
     P.add(at(cyl(.18, .3, 8), (L / 2 - .7, 3.3, 0)), S('rubber', base=.3, up=.1, jit=0), True)
     P.gadd(at(cyl(.16, .2, 8), (L / 2 - .7, 3.6, 0)), 'sodium')
     return P
@@ -595,10 +606,11 @@ def picnic_table(seed=1):
 def trash_can(seed=1):
     """steel slatted litter bin with a domed lid + liner rim"""
     P = Prop('TrashCan_s%d' % seed)
-    for k in range(14):
-        a = k * math.tau / 14; P.add(at(box((.3, 3.0, .08), .02), (math.cos(a) * .95, 1.6, math.sin(a) * .95), (0, -math.degrees(a) + 90, 0)), S('teal', base=.4, up=.1, jit=0))
-    for y in (.3, 2.9): P.add(lathe([(1.0, y - .08), (1.02, y), (1.0, y + .08)], 14, closed=True), S('teal', base=.35, up=.2, jit=0), True)
-    P.add(lathe([(1.05, 3.1), (1.0, 3.35), (.5, 3.6), (0, 3.65)], 14), S('steel', base=.5, up=.3, jit=0), True)
+    P.add(lathe([(.97, .3), (.97, 2.9)], 10), S('teal', base=.4, up=.1, jit=0), True)                       # slatted body as one shell + slot lines
+    for k in range(10):
+        a = k * math.tau / 10; P.add(quad(.05, 2.4, 'x', 0, 0, 1.6), S('rubber', base=.2, up=0, jit=0)) if False else None
+    for y in (.3, 2.9): P.add(lathe([(1.0, y - .08), (1.02, y), (1.0, y + .08)], 10, closed=True), S('teal', base=.35, up=.2, jit=0), True)
+    P.add(lathe([(1.05, 3.1), (1.0, 3.35), (.5, 3.6), (0, 3.65)], 10), S('steel', base=.5, up=.3, jit=0), True)
     P.add(at(cyl(.9, .12, 12), (0, .05, 0)), S('rubber', base=.3, up=0, jit=0))
     return P
 
@@ -767,4 +779,75 @@ def barrier_brace(H=10.0):
     P = Prop('BarrierBrace')
     T(P, [V(0, 0, 2.2), V(0, H * .75, .4)], .14, 'wood', 4)
     P.add(at(box((.5, .25, .6), .02), (0, .12, 2.2)), S('wood', base=.4, up=0, jit=0))                       # foot cleat
+    return P
+
+
+# ------------------------------------------------------------------ cooler doors with REAL glass (cracked / smashed)
+def _baked(bm, fn):
+    uvs = [fn(f) for f in bm.faces]; it = {'i': 0}
+    def b(face, uvs=uvs, it=it):
+        r = uvs[it['i'] % len(uvs)]; it['i'] += 1; return r
+    return b
+
+def _jagged(rng, W, H, z=0.0):
+    """jagged glass pieces left in a frame (W x H, origin bottom centre): corner + edge shards"""
+    out = []
+    for cx, cy, dx, dy in ((-1, 0, 1, 1), (1, 0, -1, 1), (-1, 1, 1, -1), (1, 1, -1, -1), (0, 1, 0, -1), (-1, .5, 1, 0)):
+        x0, y0 = cx * W / 2, cy * H
+        if dx == 0:
+            pts = [(x0 - rng.uniform(.3, .6), y0), (x0 + rng.uniform(.3, .6), y0), (x0 + rng.uniform(-.2, .2), y0 - rng.uniform(.6, 1.6))]
+        elif dy == 0:
+            pts = [(x0, y0 - rng.uniform(.4, .8)), (x0, y0 + rng.uniform(.4, .8)), (x0 + dx * rng.uniform(.4, .9), y0 + rng.uniform(-.2, .2))]
+        else:
+            pts = [(x0, y0), (x0 + dx * rng.uniform(.5, 1.0), y0), (x0 + dx * rng.uniform(.1, .3), y0 + dy * rng.uniform(.3, .7)), (x0, y0 + dy * rng.uniform(.8, 2.0))]
+        bm = bmesh.new(); f = bm.faces.new([bm.verts.new((x, y, z - .015)) for x, y in pts]); f.normal_update()
+        ex = bmesh.ops.extrude_face_region(bm, geom=list(bm.faces))
+        bmesh.ops.translate(bm, vec=V(0, 0, .03), verts=[v for v in ex['geom'] if isinstance(v, bmesh.types.BMVert)])
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        out.append(bm)
+    return out
+
+_cooler0 = ls_props.cooler_bank
+def cooler_bank(doors=4, seed=3, dead=(2,), cracked=(), smashed=()):
+    P = _cooler0(doors, seed, dead)
+    rng = random.Random(seed * 7 + 1); DW = 2.5; W = doors * DW + .2; DH = 6.7; y0 = .45; zf = -3.0
+    for d in range(doors):
+        if d == doors - 1: continue                                  # the ajar door keeps its glare streak only (swung)
+        x = -W / 2 + .1 + DW * (d + .5); gw, gh = DW - .32, DH - .36; yb = y0 + .05 + .18
+        if d in smashed:
+            for bm in _jagged(rng, gw, gh):
+                at(bm, (x, yb, zf - .17)); P.add(bm, S('glass', base=.6, up=0, jit=0))
+            continue
+        g = box((gw, gh, .03), 0); at(g, (x, yb + gh / 2, zf - .17)); P.add(g, S('glass', base=.6, up=0, jit=0))
+        if d in cracked:
+            cw = min(gw, gh) * rng.uniform(.85, 1.0); cx = x + rng.uniform(-.1, .1); cy = yb + rng.uniform(gh * .3, gh * .7)
+            cell = rng.choice(CRACKS)
+            for side in (-1, 1):
+                q = quad(cw, cw, 'z', zf - .17 + side * .022, cx, cy, flip=side > 0)
+                P.glow.setdefault('crack', MB()).add(q, _baked(q, planar_uv(cell, (0, 1), (1, 1), cx - cw / 2, cx + cw / 2, cy - cw / 2, cy + cw / 2)))
+    return P
+ls_props.cooler_bank = cooler_bank
+
+_bglass0 = ls_props2.boarded_glass
+def boarded_glass(W=5.0, H=6.5, seed=1):
+    """storefront pane behind plywood: now visibly cracked between the boards"""
+    P = _bglass0(W, H, seed); rng = random.Random(seed * 13)
+    for k in range(2):
+        cw = rng.uniform(1.6, 2.4); cx = rng.uniform(-W / 2 + cw / 2, W / 2 - cw / 2); cy = rng.uniform(cw / 2, H - cw / 2)
+        cell = CRACKS[(seed + k) % 2]
+        for side in (-1, 1):
+            q = quad(cw, cw, 'z', .1 + side * .04, cx, cy, flip=side > 0)
+            P.glow.setdefault('crack', MB()).add(q, _baked(q, planar_uv(cell, (0, 1), (1, 1), cx - cw / 2, cx + cw / 2, cy - cw / 2, cy + cw / 2)))
+    return P
+ls_props2.boarded_glass = boarded_glass
+
+
+def power_lever():
+    """the breaker throw handle: its own prop so the server can pull it DOWN (pivot = hinge on the lever housing).
+    Built in the UP pose (35 deg off vertical); BuildLevel2/Unlocks rotate it about the pivot's local Z."""
+    P = Prop('PowerLever')
+    lv = Sub(); lv.add(at(box((.16, 1.7, .16), .04), (0, .85, 0)), S('steel', base=.7, up=.2, jit=0))
+    lv.add(at(box((.55, .35, .35), .08), (0, 1.75, 0)), S('red', base=.55, up=.2, jit=0))
+    lv.add(at(cyl(.14, .3, 8), (0, 0, 0), (90, 0, 0)), S('steel', base=.8, up=.1, jit=0), True)
+    lv.emit(P, (0, 0, 0), [(0, 0, -35)])
     return P

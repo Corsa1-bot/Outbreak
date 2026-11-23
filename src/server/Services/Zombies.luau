@@ -236,9 +236,10 @@ end
 
 -- The boss comes in from the road if that's open, else outside a window.
 local function spawnBoss(tier: number, players: number)
+	-- the boss walks out of the forest (Forest spawns, each tied to a plank window it breaks through)
 	local point, w = pickSpawn()
-	for _ = 1, 12 do
-		if not w then
+	for _ = 1, 24 do
+		if point:GetAttribute("Forest") then
 			break
 		end
 		point, w = pickSpawn()

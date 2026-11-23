@@ -5,7 +5,7 @@ A = json.load(open(os.path.join(HERE, 'anchors.json')))
 def val(v):
     if isinstance(v, bool): return 'true' if v else 'false'
     if isinstance(v, (int, float)): return repr(round(v, 3))
-    return '"%s"' % v
+    return json.dumps(str(v), ensure_ascii=False)          # escapes quotes + newlines (Luau accepts JSON string escapes)
 rows = []
 for a in A['anchors']:
     at = ', '.join('%s = %s' % (k, val(v)) for k, v in sorted(a['attrs'].items()))

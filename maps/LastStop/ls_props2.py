@@ -557,7 +557,7 @@ def gallery_rail(L=12.0):
     for k in range(int(L / 6) + 1): B(P, (.25, 3.6, .25), (-L / 2 + k * 6, 1.8, 0), 'steel', .02, base=.45)
     B(P, (L, .2, .35), (0, 3.6, 0), 'teal', .03, base=.5)
     B(P, (L, .1, .1), (0, 1.8, 0), 'steel', .01, base=.45)
-    for k in range(int(L / .5)): P.add(at(box((.06, 3.2, .06), 0), (-L / 2 + .25 + k * .5, 1.9, 0)), S('steel', base=.45, up=0, jit=0))
+    for k in range(int(L / .75)): P.add(at(box((.06, 3.2, .06), 0), (-L / 2 + .375 + k * .75, 1.9, 0)), S('steel', base=.45, up=0, jit=0))   # 0.75 spacing (budget)
     return P
 
 def stair(H=10.0, W=4.5):

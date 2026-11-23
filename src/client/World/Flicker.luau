@@ -1,5 +1,8 @@
--- Flickering fixtures: anything tagged "Flicker" (a Light, or a part holding lights + glow parts)
--- stutters now and then. Only fixtures within RANGE of the camera are touched, 20 times a second.
+-- Flickering fixtures: anything tagged "Flicker" (a Light, or a part holding lights + glow parts) keeps
+-- flickering before AND after power. Irregular: long steady gaps (3-25 s, mostly short, now and then long)
+-- broken by a burst - a stutter of quick drops, a dropout (dark 0.4-1.5 s, then sputters back) or a dim
+-- wobble - each with a buzz at the fixture. A fixture that is also a PowerLight stays dark until power.
+-- Only fixtures within RANGE of the camera are touched, 20 times a second.
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
@@ -13,46 +16,84 @@ local Flicker = {}
 
 local fixtures = {} -- inst -> state
 
+local function gated(inst, light)
+	return CollectionService:HasTag(inst, "PowerLight") or CollectionService:HasTag(light, "PowerLight")
+		or (light.Parent and CollectionService:HasTag(light.Parent, "PowerLight"))
+end
+
+local function powered(state)
+	return not state.gated or workspace:GetAttribute("Power") == true
+end
+
+local function gap()
+	local r = math.random()
+	return 3 + r * r * 22
+end
+
+-- a burst = a list of { time offset, level } steps
+local function burst()
+	local steps, t = {}, 0
+	local kind = math.random()
+	if kind < 0.55 then -- stutter
+		for _ = 1, math.random(3, 7) do
+			table.insert(steps, { t, math.random() < 0.6 and 0.08 or 0.55 })
+			t += 0.04 + math.random() * 0.08
+			table.insert(steps, { t, 1 })
+			t += 0.03 + math.random() * 0.1
+		end
+	elseif kind < 0.8 then -- dropout, then sputter back
+		table.insert(steps, { 0, 0 })
+		t = 0.4 + math.random() * 1.1
+		for _ = 1, math.random(2, 3) do
+			table.insert(steps, { t, 0.7 })
+			t += 0.05 + math.random() * 0.06
+			table.insert(steps, { t, 0.05 })
+			t += 0.06 + math.random() * 0.1
+		end
+	else -- dim wobble
+		for _ = 1, math.random(4, 8) do
+			table.insert(steps, { t, 0.4 + math.random() * 0.4 })
+			t += 0.06 + math.random() * 0.08
+		end
+	end
+	table.insert(steps, { t, 1 })
+	return steps, kind < 0.55 and "FlickerBuzz" or "LightFlicker"
+end
+
+local function addLight(state, inst, light)
+	state.gated = state.gated or gated(inst, light)
+	table.insert(state.lights, { light = light, base = Look.grade(light) })
+end
+
 local function track(inst)
-	local state = { lights = {}, glows = {}, next = os.clock() + math.random() * 6, dark = false }
-	local parts = inst:IsA("BasePart") and { inst } or {}
+	local state = { lights = {}, glows = {}, next = os.clock() + math.random() * 6, level = 1 }
+	local function add(d)
+		if d:IsA("Light") then
+			addLight(state, inst, d)
+		elseif d:IsA("BasePart") and d.Material == Enum.Material.Neon then
+			table.insert(state.glows, d)
+		end
+	end
+	add(inst)
 	for _, d in inst:GetDescendants() do
-		if d:IsA("Light") then
-			table.insert(state.lights, { light = d, base = Look.grade(d) })
-		elseif d:IsA("BasePart") and d.Material == Enum.Material.Neon then
-			table.insert(state.glows, d)
-		end
+		add(d)
 	end
-	if inst:IsA("Light") then
-		table.insert(state.lights, { light = inst, base = Look.grade(inst) })
-	end
-	for _, p in parts do
-		if p.Material == Enum.Material.Neon then
-			table.insert(state.glows, p)
-		end
-	end
-	inst.DescendantAdded:Connect(function(d)
-		if d:IsA("Light") then
-			table.insert(state.lights, { light = d, base = Look.grade(d) })
-		elseif d:IsA("BasePart") and d.Material == Enum.Material.Neon then
-			table.insert(state.glows, d)
-		end
-	end)
+	inst.DescendantAdded:Connect(add)
 	state.pos = inst:IsA("BasePart") and inst.Position or (inst.Parent and inst.Parent:IsA("BasePart") and inst.Parent.Position)
 		or (inst:IsA("Model") and inst:GetPivot().Position)
 	fixtures[inst] = state
 end
 
 local function show(state, level)
+	if level == state.level then
+		return
+	end
+	state.level = level
 	for _, l in state.lights do
 		l.light.Brightness = l.base * level
 	end
-	local dark = level < 0.5
-	if dark ~= state.dark then
-		state.dark = dark
-		for _, g in state.glows do
-			g.Transparency = dark and 0.6 or 0
-		end
+	for _, g in state.glows do
+		g.Transparency = level < 0.5 and 0.6 or 0
 	end
 end
 
@@ -75,21 +116,25 @@ function Flicker.start()
 		local cam = workspace.CurrentCamera.CFrame.Position
 		local now = os.clock()
 		for _, state in fixtures do
-			if state.pos and (state.pos - cam).Magnitude < RANGE then
-				if now >= state.next then
-					-- a burst: a few quick drops, then a long steady gap
-					state.burst = math.random(2, 5)
-					state.next = now + 4 + math.random() * 8
-					if math.random() < 0.5 then
-						Sfx.play("LightFlicker", state.pos)
-					end
+			if state.pos and powered(state) and (state.pos - cam).Magnitude < RANGE then
+				if not state.steps and now >= state.next then
+					local sound
+					state.steps, sound = burst()
+					state.start, state.i = now, 1
+					Sfx.play(sound, state.pos)
 				end
-				if state.burst and state.burst > 0 then
-					state.burst -= 1
-					show(state, math.random() < 0.6 and 0.1 or 0.7)
-				elseif state.dark or state.burst == 0 then
-					state.burst = nil
-					show(state, 1)
+				if state.steps then
+					local step = state.steps[state.i]
+					while step and now - state.start >= step[1] do
+						show(state, step[2])
+						state.i += 1
+						step = state.steps[state.i]
+					end
+					if not step then
+						state.steps = nil
+						state.next = now + gap()
+						show(state, 1)
+					end
 				end
 			end
 		end

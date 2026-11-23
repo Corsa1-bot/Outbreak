@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Fx = require(script.Parent.Fx)
 local Sfx = require(script.Parent.Sfx)
+local Look = require(script.Parent.Parent.World.Look)
 
 local player = Players.LocalPlayer
 local MAX_CASINGS, MAX_MAGS = 16, 4
@@ -169,11 +170,29 @@ local function dropMag(gun)
 	keep(mags, MAX_MAGS, mag, MAG_LIFE)
 end
 
+-- every shot: crack/body takes + a mechanical layer (Config/Sounds, takes rotate + pitch/volume jitter)
+local LAYERS = {
+	Pistol = { "PistolFire" },
+	SMG = { "SMGFire", "SMGBoltClack" },
+	Shotgun = { "ShotgunFire", "ShotgunBody" },
+	MG = { "MGFire", "MGBeltRattle" },
+}
+local INDOOR = { [1] = true, [2] = true, [4] = true } -- shop, garage, diner (as World/Ambience)
+local lastTail = 0
+
 function GunFX.shot(gun)
 	current = gun
 	lastShot = os.clock()
 	heat = math.min(heat + 1, 8)
-	Sfx.play(Weapons[gun.name].Fire or "PistolFire")
+	for _, layer in LAYERS[gun.name] or { Weapons[gun.name].Fire or "PistolFire" } do
+		Sfx.play(layer)
+	end
+	-- the room or the night answers: a distant report outside, a short slap indoors (not every auto round)
+	local now = os.clock()
+	if now - lastTail > 0.22 then
+		lastTail = now
+		Sfx.play(INDOOR[Look.zone or 0] and "GunTailIn" or "GunTailOut")
+	end
 	if gun.smoke then
 		gun.smoke:Emit(gun.Pump and 5 or 2)
 		if not gun.Pump then

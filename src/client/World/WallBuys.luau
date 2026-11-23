@@ -17,7 +17,9 @@ local WallBuys = {}
 local player = Players.LocalPlayer
 
 local PPS = 100 -- SurfaceGui pixels per stud
-local CANVAS = Vector2.new(6, 3.8) -- studs
+local CANVAS = Vector2.new(6, 3.8) -- studs, largest board; shrinks to fit the clear wall (FIT_MIN of it)
+local FIT_MIN = 0.6
+local OFF_WALL = 0.045 -- canvas centre in front of the wall surface (its face sits ~0.02 off: no z-fighting)
 local CHALK = Color3.fromRGB(232, 228, 214)
 local COST = Color3.fromRGB(246, 214, 120) -- chalk yellow (points)
 local SHORT = Color3.fromRGB(214, 110, 96) -- chalk red: can't afford
@@ -64,6 +66,47 @@ local function ghost(name, size, cf)
 	return p
 end
 
+-- The clear flat wall around the anchor: every sample on a grid must hit the same wall face at the same depth
+-- (a doorway = no wall, a frame/prop/sign = too shallow). Returns the canvas CFrame on the wall surface and
+-- the largest size (CANVAS scaled down to FIT_MIN) whose grid is all clear.
+local function fit(board)
+	local cf = board.CFrame
+	local n = cf.LookVector
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { fxFolder, board, workspace:FindFirstChild("Zombies"), workspace:FindFirstChild("ClientFX") }
+	local function depth(x, y)
+		local p = (cf * CFrame.new(x, y, 0)).Position + n * 2
+		local hit = workspace:Raycast(p, -n * 4, params)
+		return hit and (hit.Position - p):Dot(-n) or nil, hit
+	end
+	local centre, hit = depth(0, 0)
+	if not centre then
+		return cf * CFrame.new(0, 0, -0.02), CANVAS
+	end
+	for scale = 1, FIT_MIN - 0.001, -0.05 do
+		local w, h = CANVAS.X * scale, CANVAS.Y * scale
+		local ok = true
+		for ix = -3, 3 do
+			for iy = -2, 2 do
+				local d = depth(ix / 3 * (w / 2 + 0.15), iy / 2 * (h / 2 + 0.15))
+				if not d or math.abs(d - centre) > 0.2 then
+					ok = false
+					break
+				end
+			end
+			if not ok then
+				break
+			end
+		end
+		if ok or scale <= FIT_MIN + 0.001 then
+			local surface = hit.Position + n * OFF_WALL
+			return CFrame.new(surface) * cf.Rotation, Vector2.new(w, h)
+		end
+	end
+	return cf * CFrame.new(0, 0, -0.02), CANVAS
+end
+
 local function draw(board)
 	local name = board:GetAttribute("Weapon")
 	local cfg = Weapons[name]
@@ -74,18 +117,19 @@ local function draw(board)
 	local parts = strokes(model)
 	model:Destroy()
 
-	local canvas = ghost("Canvas_" .. name, Vector3.new(CANVAS.X, CANVAS.Y, 0.05), board.CFrame * CFrame.new(0, 0, -0.02))
+	local canvasCF, size = fit(board)
+	local canvas = ghost("Canvas_" .. name, Vector3.new(size.X, size.Y, 0.05), canvasCF)
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Chalk"
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = PPS
+	gui.PixelsPerStud = PPS * size.X / CANVAS.X -- a smaller board keeps the same layout, just scaled down
 	-- mostly self-lit chalk so it reads in the dark; the light pool adds the rest
 	gui.LightInfluence = 0.35
 	gui.Brightness = 1.4
 	gui.MaxDistance = 120
 	gui.Parent = canvas
-	local width, height = CANVAS.X * PPS, CANVAS.Y * PPS
+	local width, height = CANVAS.X * PPS, CANVAS.Y * PPS -- layout in full-size pixels (PPS scales it to fit)
 
 	-- hand-drawn double outline
 	local function box(inset, thickness, transparency, rot)
@@ -173,7 +217,7 @@ local function draw(board)
 	g.Parent = shine
 
 	-- soft pool on the wall from just above and in front of it
-	local at = (board.CFrame * CFrame.new(0, 2.6, -2.2)).Position
+	local at = (canvasCF * CFrame.new(0, size.Y / 2 + 0.7, -2.2)).Position
 	local light = Instance.new("SpotLight")
 	light.Face = Enum.NormalId.Front
 	light.Angle = 80
@@ -181,7 +225,7 @@ local function draw(board)
 	light.Brightness = 0.5
 	light.Color = Color3.fromRGB(255, 238, 210)
 	light.Shadows = false
-	light.Parent = ghost("Lamp_" .. name, Vector3.one * 0.2, CFrame.lookAt(at, board.Position))
+	light.Parent = ghost("Lamp_" .. name, Vector3.one * 0.2, CFrame.lookAt(at, canvasCF.Position))
 
 	boards[board] = {
 		cfg = cfg, name = name, light = light, outline = outline, inner = inner, shine = shine, cost = cost, focus = false,

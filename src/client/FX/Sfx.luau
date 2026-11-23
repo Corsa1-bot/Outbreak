@@ -1,4 +1,6 @@
 -- One-shot sounds from Config.Sounds, each in its volume group (SFX/Ambience/UI/Music). 2D when no position is given.
+-- An entry may list several takes (Ids = {...}): each play picks one, never the same take twice in a row, with
+-- pitch +-Vary and volume +-VolVary, so sustained fire never repeats. Delay = seconds before it starts (echoes).
 local SoundService = game:GetService("SoundService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -30,29 +32,57 @@ end)
 setVolumes()
 Sfx.groups = groups
 
-local templates = {}
+local templates = {} -- name -> { Sound, ... } (one per take)
+local lastTake = {}
 for name, s in Sounds do
 	local group = groups[s.Group or "SFX"]
-	local sound = Instance.new("Sound")
-	sound.Name = name
-	sound.SoundId = "rbxassetid://" .. s.Id
-	sound.Volume = s.Volume or 0.5
-	sound.SoundGroup = group
-	sound.RollOffMinDistance = s.Loop and 6 or 4
-	sound.RollOffMaxDistance = s.Loop and 40 or 60
-	sound.Looped = s.Loop == true
-	sound.Parent = group
-	templates[name] = sound
+	templates[name] = {}
+	for i, id in s.Ids or { s.Id } do
+		local sound = Instance.new("Sound")
+		sound.Name = name .. i
+		sound.SoundId = "rbxassetid://" .. id
+		sound.Volume = s.Volume or 0.5
+		sound.SoundGroup = group
+		sound.RollOffMinDistance = s.Loop and 6 or (s.Near or 4)
+		sound.RollOffMaxDistance = s.Loop and (s.Far or 40) or (s.Far or 60)
+		sound.Looped = s.Loop == true
+		sound.Parent = group
+		table.insert(templates[name], sound)
+	end
+end
+
+local function pick(name)
+	local takes = templates[name]
+	if not takes then
+		return nil
+	end
+	local i = math.random(#takes)
+	if #takes > 1 and i == lastTake[name] then
+		i = i % #takes + 1
+	end
+	lastTake[name] = i
+	return takes[i]
 end
 
 -- at: nil (2D), a Vector3 or an Instance (BasePart/Attachment) to play from.
 function Sfx.play(name, at)
-	local template, cfg = templates[name], Sounds[name]
+	local template, cfg = pick(name), Sounds[name]
 	if not template then
 		return nil
 	end
+	if cfg.Delay then
+		task.delay(cfg.Delay * (0.85 + math.random() * 0.3), function()
+			Sfx.now(name, template, cfg, at)
+		end)
+		return template
+	end
+	return Sfx.now(name, template, cfg, at)
+end
+
+function Sfx.now(name, template, cfg, at)
 	local sound = template:Clone()
 	sound.PlaybackSpeed = (cfg.Pitch or 1) + (math.random() * 2 - 1) * (cfg.Vary or 0)
+	sound.Volume = template.Volume * (1 + (math.random() * 2 - 1) * (cfg.VolVary or 0))
 	local holder
 	if typeof(at) == "Vector3" then
 		holder = Instance.new("Attachment")
@@ -83,7 +113,7 @@ end
 
 -- Looping sound (ambience/hums). at = Instance to play from, nil = 2D. Returns the Sound.
 function Sfx.loop(name, at)
-	local template, cfg = templates[name], Sounds[name]
+	local template, cfg = pick(name), Sounds[name]
 	if not template then
 		return nil
 	end

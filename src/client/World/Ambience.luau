@@ -1,8 +1,9 @@
--- Client ambience for Map 1:
---   * night bed + low wind (2D), quieter indoors (zones 1, 2, 4)
---   * hums: parts/attachments tagged "Hum" with attr Sound ("FluorescentHum"/"FridgeHum"/"NeonBuzz"),
---     only alive within HUM_RANGE of the camera
---   * distant groans now and then while a game is running
+-- Client ambience for Map 1 (sparse night, nothing loud or repetitive):
+--   * beds (2D): crickets + low wind outside, a quiet room tone indoors (zones 1, 2, 4); cross-fade by zone
+--   * rare one-shots from a random point around you (SPARSE): owl or crow every 40-90 s, a far dog / car
+--     alarm / metal creak every few minutes, zombie groans while a game runs
+--   * hums: parts/attachments tagged "Hum" with attr Sound, lit fluorescent fixtures (TUBES, auto) and
+--     fires (Fire instances / tag "Fire" / emitters named *Fire*) -> crackle; only within HUM_RANGE
 --   * dust motes floating around the camera, fog patches on parts tagged "FogPatch" (distance-culled)
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
@@ -15,6 +16,15 @@ local Settings = require(script.Parent.Parent.Settings)
 local HUM_RANGE = 45
 local FOG_RANGE = 160
 local INDOOR = { [1] = true, [2] = true, [4] = true }
+-- { sounds (one picked), min gap, max gap, distance range, only while a game runs }
+local SPARSE = {
+	{ { "Owl", "Crow" }, 40, 90, { 35, 70 } },
+	{ { "DogBark" }, 150, 300, { 80, 140 } },
+	{ { "CarAlarm" }, 200, 400, { 90, 150 } },
+	{ { "MetalCreak" }, 120, 240, { 18, 40 } },
+	{ { "DistantGroan" }, 30, 60, { 30, 45 }, true },
+}
+local TUBES = { "^ShopTube", "^LaundryTube", "^WashStrip", "^GarageFill", "^Troffer" }
 
 local Ambience = {}
 
@@ -61,6 +71,8 @@ local FOG = Fx.emitter({
 })
 
 local hums = {} -- holder -> Sound or false
+local humSound = {} -- holder -> sound name (auto-found holders)
+local humLight = {} -- holder -> Light that must be lit for the hum to play
 local fogs = {} -- part -> emitter
 
 local function holderPos(inst)
@@ -81,11 +93,37 @@ local function addFog(part)
 	end
 end
 
+-- fluorescent fixtures hum while lit; fires crackle
+local function autoHum(d)
+	if d:IsA("Light") then
+		local holder = d.Parent
+		for _, pattern in TUBES do
+			if holder and holder.Name:match(pattern) and not hums[holder] then
+				hums[holder], humSound[holder], humLight[holder] = false, "FluorescentHum", d
+			end
+		end
+	elseif d:IsA("Fire") or (d:IsA("ParticleEmitter") and d.Name:lower():find("fire")) then
+		local holder = d.Parent
+		if holder and (holder:IsA("BasePart") or holder:IsA("Attachment")) and hums[holder] == nil then
+			hums[holder], humSound[holder] = false, "FireCrackle"
+		end
+	end
+end
+
+local function lit(light)
+	return light == nil or (light.Enabled and light.Brightness > 0.1)
+end
+
 function Ambience.start()
-	local bed = Sfx.loop("NightBed")
+	local bed = Sfx.loop("Crickets")
 	local wind = Sfx.loop("WindLow")
+	local room = Sfx.loop("RoomTone")
 	local bedVolume = bed and bed.Volume or 0
 	local windVolume = wind and wind.Volume or 0
+	local roomVolume = room and room.Volume or 0
+	if room then
+		room.Volume = 0
+	end
 
 	local motes = Instance.new("Part")
 	motes.Name = "Motes"
@@ -105,6 +143,16 @@ function Ambience.start()
 	CollectionService:GetInstanceAddedSignal("Hum"):Connect(function(inst)
 		hums[inst] = false
 	end)
+	for _, inst in CollectionService:GetTagged("Fire") do
+		hums[inst], humSound[inst] = false, "FireCrackle"
+	end
+	local map = workspace:FindFirstChild("Map")
+	if map then
+		for _, d in map:GetDescendants() do
+			autoHum(d)
+		end
+		map.DescendantAdded:Connect(autoHum)
+	end
 	CollectionService:GetInstanceRemovedSignal("Hum"):Connect(function(inst)
 		if hums[inst] then
 			hums[inst]:Destroy()
@@ -116,7 +164,10 @@ function Ambience.start()
 	end
 	CollectionService:GetInstanceAddedSignal("FogPatch"):Connect(addFog)
 
-	local nextGroan = os.clock() + 15
+	local nextAt = {}
+	for i, slot in SPARSE do
+		nextAt[i] = os.clock() + slot[2] * (0.3 + math.random() * 0.7)
+	end
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
@@ -129,17 +180,20 @@ function Ambience.start()
 
 		local inside = INDOOR[Look.zone or 0]
 		if bed then
-			bed.Volume += ((inside and bedVolume * 0.35 or bedVolume) - bed.Volume) * 0.3
+			bed.Volume += ((inside and bedVolume * 0.3 or bedVolume) - bed.Volume) * 0.3
 		end
 		if wind then
-			wind.Volume += ((inside and windVolume * 0.4 or windVolume) - wind.Volume) * 0.3
+			wind.Volume += ((inside and windVolume * 0.35 or windVolume) - wind.Volume) * 0.3
+		end
+		if room then
+			room.Volume += ((inside and roomVolume or 0) - room.Volume) * 0.3
 		end
 
 		for inst, sound in hums do
 			local pos = holderPos(inst)
-			local near = pos and (pos - cam).Magnitude < HUM_RANGE
+			local near = pos and (pos - cam).Magnitude < HUM_RANGE and lit(humLight[inst])
 			if near and not sound then
-				hums[inst] = Sfx.loop(inst:GetAttribute("Sound") or "FluorescentHum", inst) or false
+				hums[inst] = Sfx.loop(inst:GetAttribute("Sound") or humSound[inst] or "FluorescentHum", inst) or false
 			elseif not near and sound then
 				sound:Destroy()
 				hums[inst] = false
@@ -150,10 +204,18 @@ function Ambience.start()
 			e.Enabled = Settings.get("Particles") and (part.Position - cam).Magnitude < FOG_RANGE
 		end
 
-		if workspace:GetAttribute("GameState") == "Playing" and os.clock() > nextGroan then
-			nextGroan = os.clock() + 18 + math.random() * 24
-			local a = math.random() * math.pi * 2
-			Sfx.play("DistantGroan", cam + Vector3.new(math.cos(a), 0, math.sin(a)) * (30 + math.random() * 15))
+		local now = os.clock()
+		local playing = workspace:GetAttribute("GameState") == "Playing"
+		for i, slot in SPARSE do
+			if now > nextAt[i] then
+				nextAt[i] = now + slot[2] + math.random() * (slot[3] - slot[2])
+				if playing or not slot[5] then
+					local names, range = slot[1], slot[4]
+					local a = math.random() * math.pi * 2
+					local d = range[1] + math.random() * (range[2] - range[1])
+					Sfx.play(names[math.random(#names)], cam + Vector3.new(math.cos(a) * d, 4, math.sin(a) * d))
+				end
+			end
 		end
 	end)
 end

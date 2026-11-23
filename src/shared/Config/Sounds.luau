@@ -1,5 +1,7 @@
--- Licensed Creator Store sounds (ProSoundEffects via tools/fx/sfx.py). Pitch = base, Vary = random +/-.
--- StartAt skips into the clip where the useful part begins. Group = SoundGroup under Master (default SFX).
+-- Licensed Creator Store sounds (ProSoundEffects via tools/fx/sfx.py). Pitch = base, Vary = random +/- pitch,
+-- VolVary = random +/- volume share. Ids = several takes (one per play, never the same twice in a row).
+-- StartAt skips into the clip; Length cuts it; Delay starts it later (echo tails); Near/Far = roll-off studs.
+-- Group = SoundGroup under Master (default SFX). Guns layer several entries per shot (FX/GunFX LAYERS).
 return {
 	PistolFire = { Id = 9113029219, Volume = 0.7, Pitch = 1, Vary = 0.04 },
 	DryFire = { Id = 9117396530, Volume = 0.5, Pitch = 1.15, Vary = 0.03 },
@@ -7,12 +9,18 @@ return {
 	MagIn = { Id = 9113104208, Volume = 0.55, Pitch = 1, Vary = 0.03 },
 	Slide = { Id = 9116357621, Volume = 0.5, Pitch = 1.2, Vary = 0.03 },
 	-- wall guns (PSE; Length cuts multi-shot clips to the first shot)
-	SMGFire = { Id = 9114729252, Volume = 0.55, Pitch = 1.05, Vary = 0.05 },
+	-- 2026-11-23 round 6: crack/body takes + a mechanical layer per gun + an indoor/outdoor tail
+	SMGFire = { Ids = { 9114729252, 9114720229, 9114715847, 9114718183 }, Volume = 0.5, Pitch = 1.05, Vary = 0.06, VolVary = 0.1, Length = 0.45 },
+	SMGBoltClack = { Id = 9116357621, Volume = 0.12, Pitch = 1.7, Vary = 0.07, VolVary = 0.1, Length = 0.12 },
 	SMGBolt = { Id = 9117889191, Volume = 0.5, Pitch = 1.1, Vary = 0.03, Length = 0.6 },
-	ShotgunFire = { Id = 9112912936, Volume = 0.85, Pitch = 1, Vary = 0.04, Length = 0.9 },
-	ShotgunPump = { Id = 9112913564, Volume = 0.6, Pitch = 1.05, Vary = 0.03, Length = 0.55 },
+	ShotgunFire = { Ids = { 9114712923, 9114712545, 9114706610, 9114712875 }, Volume = 0.8, Pitch = 1, Vary = 0.06, VolVary = 0.1, Length = 0.9 },
+	ShotgunBody = { Id = 9112912936, Volume = 0.4, Pitch = 0.78, Vary = 0.05, VolVary = 0.1, Length = 0.7 },
+	ShotgunPump = { Id = 9112913564, Volume = 0.6, Pitch = 1.05, Vary = 0.05, VolVary = 0.08, Length = 0.55 },
 	ShellIn = { Id = 9113104208, Volume = 0.45, Pitch = 1.35, Vary = 0.06 },
-	MGFire = { Id = 9114727430, Volume = 0.65, Pitch = 0.82, Vary = 0.04, Length = 0.8 },
+	MGFire = { Ids = { 9116335315, 9114727430, 9113193651, 9118173988 }, Volume = 0.6, Pitch = 0.86, Vary = 0.06, VolVary = 0.1, Length = 0.7 },
+	MGBeltRattle = { Ids = { 9116339838, 9116340734 }, Volume = 0.16, Pitch = 1.25, Vary = 0.1, VolVary = 0.15, Length = 0.22 },
+	GunTailOut = { Ids = { 9114720370, 9114699875, 9114697150 }, Volume = 0.28, Pitch = 0.78, Vary = 0.06, VolVary = 0.15, Delay = 0.14 },
+	GunTailIn = { Id = 9113193651, Volume = 0.18, Pitch = 0.92, Vary = 0.05, VolVary = 0.12, Length = 0.6, Delay = 0.02 },
 	MGBolt = { Id = 9116357355, Volume = 0.55, Pitch = 1, Vary = 0.03 },
 	MGBelt = { Id = 9116340511, Volume = 0.55, Pitch = 1, Vary = 0.03 },
 	BuyGun = { Id = 9113728625, Volume = 0.5, Pitch = 1, Group = "UI" },
@@ -44,12 +52,27 @@ return {
 	HitTick = { Id = 15675032796, Volume = 0.35, Pitch = 1.3, Vary = 0.05, Group = "UI" },
 
 	-- Map 1 ambience (Loop = played with Sfx.loop)
-	NightBed = { Id = 9112764891, Volume = 0.3, Loop = true, Group = "Ambience" },
-	WindLow = { Id = 9113286969, Volume = 0.18, Loop = true, Group = "Ambience" },
-	FluorescentHum = { Id = 9116269079, Volume = 0.22, Loop = true, Group = "Ambience" },
+	-- 2026-11-23 r6: NightBed (9112764891) had the tweeting birds -> crickets bed + sparse one-shots (World/Ambience)
+	Crickets = { Ids = { 9112765304, 9112765178 }, Volume = 0.16, Loop = true, Group = "Ambience" },
+	WindLow = { Ids = { 9113286969, 9113287001 }, Volume = 0.12, Loop = true, Group = "Ambience" },
+	RoomTone = { Id = 9116270244, Volume = 0.05, Pitch = 0.45, Loop = true, Group = "Ambience" },
+	Owl = { Ids = { 9117181540, 9117181886 }, Volume = 0.22, Vary = 0.05, VolVary = 0.2, Near = 25, Far = 220, Group = "Ambience" },
+	Crow = { Ids = { 9118067220, 9118066001 }, Volume = 0.18, Vary = 0.06, VolVary = 0.2, Near = 25, Far = 220, Group = "Ambience" },
+	DogBark = { Id = 9113950627, Volume = 0.2, Pitch = 0.95, Vary = 0.06, VolVary = 0.2, Near = 30, Far = 260, Group = "Ambience" },
+	CarAlarm = { Id = 9113719289, Volume = 0.1, Vary = 0.03, Length = 6, Near = 40, Far = 300, Group = "Ambience" },
+	MetalCreak = { Ids = { 9126282474, 9116637654, 9116604303 }, Volume = 0.25, Pitch = 0.9, Vary = 0.08, VolVary = 0.2, Near = 10, Far = 90, Group = "Ambience" },
+	FireCrackle = { Ids = { 9112780193, 9112780438, 9112780212 }, Volume = 0.4, Loop = true, Far = 35, Group = "Ambience" },
+	FluorescentHum = { Ids = { 9116269079, 9116270244 }, Volume = 0.16, Loop = true, Far = 24, Group = "Ambience" },
 	FridgeHum = { Id = 9116269079, Volume = 0.18, Pitch = 0.6, Loop = true, Group = "Ambience" },
 	NeonBuzz = { Id = 9113284254, Volume = 0.2, Loop = true, Group = "Ambience" },
 	DistantGroan = { Id = 9114628818, Volume = 0.35, Pitch = 0.7, Vary = 0.1, Group = "Ambience" },
 	PowerOn = { Id = 9117882918, Volume = 0.6 },
-	LightFlicker = { Id = 9119583835, Volume = 0.25, Vary = 0.1, Group = "Ambience" },
+	-- power-on moment (World/PowerOn)
+	PowerSparks = { Ids = { 9116275293, 9116276288, 9116272073 }, Volume = 0.75, Vary = 0.06, VolVary = 0.1, Near = 8, Far = 120 },
+	PowerArc = { Ids = { 9114237487, 9114236564 }, Volume = 0.45, Vary = 0.05, Length = 1.6, Near = 8, Far = 90 },
+	BreakerClunk = { Ids = { 9125626478, 9119716652 }, Volume = 0.9, Pitch = 0.85, Vary = 0.03, Near = 10, Far = 150 },
+	PowerUpHum = { Id = 9113030112, Volume = 0.35, Pitch = 0.55, Length = 4.5 },
+	NeonOn = { Ids = { 9117072474, 9117073106 }, Volume = 0.4, Vary = 0.06, Near = 20, Far = 160 },
+	LightFlicker = { Ids = { 9119583835, 9113284432 }, Volume = 0.22, Vary = 0.12, VolVary = 0.2, Near = 6, Far = 50, Group = "Ambience" },
+	FlickerBuzz = { Ids = { 9114236564, 9117073106 }, Volume = 0.14, Pitch = 1.2, Vary = 0.1, VolVary = 0.2, Length = 0.5, Near = 6, Far = 45, Group = "Ambience" },
 }

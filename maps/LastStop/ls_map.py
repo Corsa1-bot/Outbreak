@@ -445,6 +445,8 @@ def dress():
     # zombie-proof edges round the road zone so the plank windows are the ONLY zombie way in (N9): tree line south,
     # garage-apron west line, diner corner east. Colliders block everyone; players are held by the borders anyway.
     for c, sz in (((9, 12, -69.3), (144, 24, 2)), ((-62, 12, -28.6), (2, 24, 34.4)), ((80, 12, -42.6), (2, 24, 6.4))): FENCE.append((c, sz))   # BulletPass: shots fly through
+    for z in (-40.2, -30.2, -20.2): place('chainlink(10, 7)', -62, z, 90, 0, 'Street', 'cl10')            # visible fence on the x -62 zombie wall
+    place('chainlink(3.3, 7)', -62, -13.75, 90, 0, 'Street', 'cl3w')                                    # ends at the garage corner (z -12)
     # ---- Z4 Diner
     dx0, dx1, dz0, dz1 = DIN
     place('diner_counter(20, 3)', 55, -16, 180, 0, 'Diner')
@@ -486,7 +488,7 @@ def dress():
     place('chainlink(10, 7)', -26, 53, 90, 0, 'BackLot', 'cl10'); place('chainlink(12, 7)', -26, 64, 90, 0, 'BackLot', 'cl12')   # runs into the NW corner (z 70)
     place('dumpster("teal")', -10, 64, 180, 0, 'BackLot'); place('dumpster("blue")', 8, 64.5, 175, 0, 'BackLot')
     place('trash_bags(2, 5)', 15, 63, 0, .15, 'BackLot'); place('trash_bags(3, 3)', -18, 54, 0, .16, 'BackLot')
-    place('car("sedan","red",16,2,1)', 30, 60, 80, 0, 'BackLot', 'carF')
+    place('car("sedan","red",16,2,1)', 30, 63.2, 80, 0, 'BackLot', 'carF')                    # north side: the lane stays 7+ wide
     light('WashStrip1', 40, 10.5, 18, 'wash', 14, .6, 5); light('WashStrip2', 40, 10.5, 38, 'wash', 14, .5, 5, flicker=True)
     light('WallPack', 5, 12, 50, 'sodium', 14, .5, 5); light('WallPack3', 40, 8.6, 51.8, 'sodium', 22, .55, 5); place('wall_pack()', 40, 50.5, S_, 9.0, 'BackLot'); light('WallPack2', -14, 9, 66, 'sodium', 12, .4, 5)
     anchor('Zone5_CarWash', 'zone', 'Zones', 20, 7, 40, 0, (90, 14, 66), Zone=5, Open=False)
@@ -523,7 +525,7 @@ def dress():
     for k, (x, z, yw) in enumerate(((102, POOL[3] + 2.9, 0), (115, POOL[3] + 2.9, 0), (POOL[1] + 2.9, 7, 90), (POOL[0] - 2.9, 18, 90), (115, POOL[2] - 2.9, 0))):
         place('sawhorse(%d)' % (k % 2 + 1), x, z, yw, 0, 'Pool', 'saw%d' % (k % 2))           # barricades round the drained pool
     place('pool_ladder()', POOL[1] - 4, POOL[3] + .4, 180, .1, 'Pool'); place('diving_board()', 110, POOL[3] + 3.5, 0, .1, 'Pool')
-    for k, (x, z, yw) in enumerate(((87.6, 12, 0), (130, 14, -100), (102, -6, 0))):              # west lounger against the fence
+    for k, (x, z, yw) in enumerate(((87.6, 12, 0), (127.2, 14, 0), (102, -6, 0))):              # east lounger against the pool edge              # west lounger against the fence
         place('lounger(%d)' % (k % 2 + 1), x, z, yw, .02, 'Pool', 'loung%d' % (k % 2))
     place('vacancy_sign()', 158, -50, 0, 0, 'Motel')
     for x in (89, 99, 119, 129): place('chainlink(10, 7)', x, 46, 0, 0, 'Courtyard', 'cl10')          # south run (debris gap at 109)

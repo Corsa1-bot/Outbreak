@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 196 | reuse: fewer unique meshes = less memory |
-| Placed props | 831 (951 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 197 | reuse: fewer unique meshes = less memory |
+| Placed props | 835 (955 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 195,771 | hard budget 200,000 (--budget) |
+| Total placed tris | 196,439 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4578 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -61,6 +61,7 @@
 | Chainlink15_nl | box | 196 |
 | Chainlink3_nl | box | 116 |
 | Chainlink3_nr | box | 116 |
+| Chainlink3_nr_v001 | box | 116 |
 | Chainlink4_nl | box | 116 |
 | Chainlink4_np | box | 76 |
 | Chainlink6_nl | box | 132 |
@@ -161,7 +162,7 @@
 | Rail11 | box | 356 |
 | Rail2 | box | 156 |
 | Rail7 | box | 296 |
-| Rollup12_0 | box | 834 |
+| Rollup12_0 | box | 844 |
 | Sawhorse_s1 | box | 440 |
 | Sawhorse_s2 | box | 440 |
 | ScreenGlow | none | 90 |

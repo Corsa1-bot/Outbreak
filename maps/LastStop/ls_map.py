@@ -159,9 +159,9 @@ ROAD = (-100, 175, -68, -46)                     # west end under the semi wreck
 def ground():
     g = mb('Ground'); lines = mb('Ground_Lines')
     # road + verges + sidewalk
-    slab(g, ROAD[0], ROAD[1], ROAD[2], ROAD[3], -.4, .4, 'asphalt', .45)
+    slab(g, ROAD[0], ROAD[1], ROAD[2], ROAD[3], -.4, .4, 'asphalt', .56)
     for x0, x1 in ((-260, ROAD[0]), (ROAD[1], 340)):                       # the highway runs on past the map (outskirts)
-        slab(g, x0, x1, ROAD[2], ROAD[3], -.4, .4, 'asphalt', .45); slab(g, x0, x1, -74, ROAD[2], -.3, .3, 'dirt', .35)   # + shoulder
+        slab(g, x0, x1, ROAD[2], ROAD[3], -.4, .4, 'asphalt', .56); slab(g, x0, x1, -74, ROAD[2], -.3, .3, 'dirt', .35)   # + shoulder
         for x in range(int(x0) + 4, int(x1), 14): qd(lines, 7, .5, 'y', .03, x, -57, 'yellow', .45)
     for x in range(int(ROAD[0]) + 4, int(ROAD[1]), 14): qd(lines, 7, .5, 'y', .03, x, -57, 'yellow', .55)
     for z in (-66.5, -47.5): qd(lines, ROAD[1] - ROAD[0], .4, 'y', .03, (ROAD[0] + ROAD[1]) / 2, z, 'cream', .7)
@@ -488,7 +488,7 @@ def dress():
     place('trash_bags(2, 5)', 15, 63, 0, .15, 'BackLot'); place('trash_bags(3, 3)', -18, 54, 0, .16, 'BackLot')
     place('car("sedan","red",16,2,1)', 30, 60, 80, 0, 'BackLot', 'carF')
     light('WashStrip1', 40, 10.5, 18, 'wash', 14, .6, 5); light('WashStrip2', 40, 10.5, 38, 'wash', 14, .5, 5, flicker=True)
-    light('WallPack', 5, 12, 50, 'sodium', 14, .5, 5); light('WallPack3', 40, 9, 51.6, 'sodium', 22, .55, 5); light('WallPack2', -14, 9, 66, 'sodium', 12, .4, 5)
+    light('WallPack', 5, 12, 50, 'sodium', 14, .5, 5); light('WallPack3', 40, 8.6, 51.8, 'sodium', 22, .55, 5); place('wall_pack()', 40, 50.5, S_, 9.0, 'BackLot'); light('WallPack2', -14, 9, 66, 'sodium', 12, .4, 5)
     anchor('Zone5_CarWash', 'zone', 'Zones', 20, 7, 40, 0, (90, 14, 66), Zone=5, Open=False)
     buy_door('Door_CarWash', 40, wz0, N_, 1250, 5)
     buy_door('Door_ShopBack', 17, z1, S_, 1250, 5)
@@ -518,10 +518,10 @@ def dress():
     place('stair(10, 4.5)', 120.5, 41.0, yaw_of(1, 0), 0, 'Motel', 'stairB')                      # runs up east onto the east gallery
     for c, sz in (((110, 1.5, POOL[3] + .3), (29, 3, .6)), ((POOL[0] - .3, 1.5, 14), (.6, 3, 25)), ((POOL[1] + .3, 1.5, 14), (.6, 3, 25)),
                   ((115, 1.5, POOL[2] - .3), (19, 3, .6))): FENCE.append((c, sz))              # pool edge (steps gap x 96..105 on the north side)
-    for k, (x, z, yw) in enumerate(((102, POOL[3] + 1.4, 0), (118, POOL[3] + 1.4, 0), (POOL[1] + 1.4, 14, 90), (POOL[0] - 1.4, 18, 90), (115, POOL[2] - 1.4, 0))):
+    for k, (x, z, yw) in enumerate(((102, POOL[3] + 1.4, 0), (115, POOL[3] + 1.4, 0), (POOL[1] + 1.4, 7, 90), (POOL[0] - 1.4, 18, 90), (115, POOL[2] - 1.4, 0))):
         place('sawhorse(%d)' % (k % 2 + 1), x, z, yw, 0, 'Pool', 'saw%d' % (k % 2))           # barricades round the drained pool
     place('pool_ladder()', POOL[1] - 4, POOL[3] + .4, 180, .1, 'Pool'); place('diving_board()', 110, POOL[3] + 3.5, 0, .1, 'Pool')
-    for k, (x, z, yw) in enumerate(((91, 12, 90), (129, 14, -100), (102, -6, 0))):
+    for k, (x, z, yw) in enumerate(((87.6, 12, 0), (130, 14, -100), (102, -6, 0))):              # west lounger against the fence
         place('lounger(%d)' % (k % 2 + 1), x, z, yw, .02, 'Pool', 'loung%d' % (k % 2))
     place('vacancy_sign()', 158, -50, 0, 0, 'Motel')
     for x in (89, 99, 119, 129): place('chainlink(10, 7)', x, 46, 0, 0, 'Courtyard', 'cl10')          # south run (debris gap at 109)
@@ -787,6 +787,7 @@ def apocalypse():
     blood('foreDrag', 'drag', -8, .06, -33, 4, 10, 70); blood('forePool', 'pool', 8, .06, -22, 6, 5, 0)
     graffiti('garTally', 'NO FUEL\nNO HELP', -61.45, 9.5, 26.6, E_, 5, 2.6, '#e3c84a', -2); blood('garSplat', 'splat', -44, .06, 4, 5, 5, 0)
     blood('oil1', 'oil', -52, .05, 4, 6, 5, 0); blood('oil2', 'oil', -36, .05, 2, 5, 4.5, 40); blood('oil3', 'oil', 8, .05, -28, 6, 5, 20); blood('garWall', 'splat', -40, 4.5, 29.45, 4, 4, N_, 'Front')
+    blood('dinWall', 'splat', 40.55, 4.5, -16, 3.2, 3.2, E_, 'Front'); graffiti('dinner', 'DINNER IS SERVED', 79.45, 10.8, -32, W_, 8, 1.8, '#c8262a', -2)
     blood('dinPool', 'pool', 58, .08, -27, 5, 4, 30); blood('dinDrag', 'drag', 47, .08, -21, 3.6, 8, -80)
     blood('backSplat', 'splat', 10, .06, 58, 5, 5, 0); blood('lauPool', 'pool', 95, .08, -27, 4, 3.5, 0)
     blood('deckDrag', 'drag', 112, .16, -2, 3.6, 8, 90); blood('drivePool', 'pool', 92, .06, 73, 5, 4, 0)

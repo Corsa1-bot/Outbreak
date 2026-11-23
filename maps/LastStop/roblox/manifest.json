@@ -1543,7 +1543,7 @@
    "parts": [
     {
      "name": "CoolerBank4_s3",
-     "tris": 4051,
+     "tris": 4148,
      "size": [
       10.6,
       8.85,
@@ -1554,11 +1554,11 @@
     },
     {
      "name": "CoolerBank4_s3_Glow_label",
-     "tris": 310,
+     "tris": 392,
      "size": [
-      9.57,
-      5.29,
-      0.33
+      9.42,
+      5.23,
+      0.32
      ],
      "glow": "label",
      "color": [
@@ -1598,7 +1598,7 @@
      ]
     }
    ],
-   "tris": 4417,
+   "tris": 4596,
    "collision": "box",
    "size": [
     10.6,
@@ -1610,7 +1610,7 @@
    "parts": [
     {
      "name": "CoolerBank4_s4",
-     "tris": 4977,
+     "tris": 4578,
      "size": [
       10.6,
       8.85,
@@ -1621,9 +1621,9 @@
     },
     {
      "name": "CoolerBank4_s4_Glow_label",
-     "tris": 456,
+     "tris": 420,
      "size": [
-      9.74,
+      9.5,
       5.29,
       0.34
      ],
@@ -1665,7 +1665,7 @@
      ]
     }
    ],
-   "tris": 5489,
+   "tris": 5054,
    "collision": "box",
    "size": [
     10.6,
@@ -2407,22 +2407,22 @@
    "parts": [
     {
      "name": "Gondola2D_s1",
-     "tris": 4787,
+     "tris": 4321,
      "size": [
       10.2,
       5.32,
-      3.35
+      3.32
      ],
      "glow": null,
      "color": null
     },
     {
      "name": "Gondola2D_s1_Glow_label",
-     "tris": 682,
+     "tris": 654,
      "size": [
-      9.78,
-      4.16,
-      3.2
+      9.76,
+      4.37,
+      2.98
      ],
      "glow": "label",
      "color": [
@@ -2430,36 +2430,51 @@
       255,
       255
      ]
+    },
+    {
+     "name": "Gondola2D_s1_Glow_print",
+     "tris": 4,
+     "size": [
+      8.21,
+      0.8,
+      2.66
+     ],
+     "glow": "print",
+     "color": [
+      255,
+      255,
+      255
+     ]
     }
    ],
-   "tris": 5469,
+   "tris": 4979,
    "collision": "box",
    "size": [
     10.2,
     5.32,
-    3.35
+    3.32
    ]
   },
   "Gondola2D_s2": {
    "parts": [
     {
      "name": "Gondola2D_s2",
-     "tris": 4098,
+     "tris": 3922,
      "size": [
       10.2,
       5.32,
-      3.38
+      3.32
      ],
      "glow": null,
      "color": null
     },
     {
      "name": "Gondola2D_s2_Glow_label",
-     "tris": 552,
+     "tris": 512,
      "size": [
       9.74,
-      4.27,
-      3.23
+      4.29,
+      3.15
      ],
      "glow": "label",
      "color": [
@@ -2467,21 +2482,36 @@
       255,
       255
      ]
+    },
+    {
+     "name": "Gondola2D_s2_Glow_print",
+     "tris": 4,
+     "size": [
+      8.21,
+      0.8,
+      2.66
+     ],
+     "glow": "print",
+     "color": [
+      255,
+      255,
+      255
+     ]
     }
    ],
-   "tris": 4650,
+   "tris": 4438,
    "collision": "box",
    "size": [
     10.2,
     5.32,
-    3.38
+    3.32
    ]
   },
   "Gondola2W_s5": {
    "parts": [
     {
      "name": "Gondola2W_s5",
-     "tris": 1689,
+     "tris": 1871,
      "size": [
       8.14,
       5.32,
@@ -2492,10 +2522,10 @@
     },
     {
      "name": "Gondola2W_s5_Glow_label",
-     "tris": 224,
+     "tris": 250,
      "size": [
-      7.92,
-      4.14,
+      7.67,
+      4.36,
       0.88
      ],
      "glow": "label",
@@ -2506,7 +2536,7 @@
      ]
     }
    ],
-   "tris": 1913,
+   "tris": 2121,
    "collision": "box",
    "size": [
     8.14,
@@ -2518,7 +2548,7 @@
    "parts": [
     {
      "name": "Gondola2W_s6",
-     "tris": 1943,
+     "tris": 1825,
      "size": [
       8.14,
       5.32,
@@ -2529,11 +2559,11 @@
     },
     {
      "name": "Gondola2W_s6_Glow_label",
-     "tris": 284,
+     "tris": 256,
      "size": [
-      7.84,
-      4.22,
-      0.86
+      7.65,
+      4.39,
+      0.81
      ],
      "glow": "label",
      "color": [
@@ -2543,7 +2573,7 @@
      ]
     }
    ],
-   "tris": 2227,
+   "tris": 2081,
    "collision": "box",
    "size": [
     8.14,
@@ -2555,7 +2585,7 @@
    "parts": [
     {
      "name": "Gondola2W_s9",
-     "tris": 1648,
+     "tris": 1604,
      "size": [
       8.14,
       5.32,
@@ -2566,9 +2596,9 @@
     },
     {
      "name": "Gondola2W_s9_Glow_label",
-     "tris": 200,
+     "tris": 130,
      "size": [
-      7.76,
+      7.64,
       4.38,
       0.86
      ],
@@ -2580,7 +2610,7 @@
      ]
     }
    ],
-   "tris": 1848,
+   "tris": 1734,
    "collision": "box",
    "size": [
     8.14,
@@ -4990,6 +5020,43 @@
     6.8,
     6.4,
     2.93
+   ]
+  },
+  "WallPackLamp": {
+   "parts": [
+    {
+     "name": "WallPackLamp",
+     "tris": 56,
+     "size": [
+      1.2,
+      1.02,
+      0.75
+     ],
+     "glow": null,
+     "color": null
+    },
+    {
+     "name": "WallPackLamp_Glow_sodium",
+     "tris": 12,
+     "size": [
+      0.9,
+      0.45,
+      0.06
+     ],
+     "glow": "sodium",
+     "color": [
+      255,
+      173,
+      85
+     ]
+    }
+   ],
+   "tris": 68,
+   "collision": "box",
+   "size": [
+    1.2,
+    1.02,
+    0.75
    ]
   },
   "WashArch_brush": {

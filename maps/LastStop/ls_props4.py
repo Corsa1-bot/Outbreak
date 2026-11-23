@@ -455,7 +455,7 @@ def power_box():
     elbows + junction boxes, cable runs with clips, yellow warning-plate shape (no text), floor stand."""
     P = Prop('PowerBox')
     B(P, (2.6, 3.6, .8), (0, 4.6, -.4), 'steel', .05, base=.45, up=.05)
-    P.add(quad(2.3, 3.3, 'z', -.81, 0, 4.6), S('rubber', base=.18, up=0, jit=0))                          # cabinet interior
+    P.add(quad(2.3, 3.3, 'z', -.81, 0, 4.6), S('steel', base=.32, up=0, jit=0))                           # cabinet interior
     for r in range(3):
         for c in range(6): B(P, (.26, .42, .2), (-.85 + c * .34, 5.6 - r * .62, -.9), 'rubber' if (r + c) % 4 else 'steel', .02, base=.4)
         for c in range(6): B(P, (.1, .14, .1), (-.85 + c * .34, 5.65 - r * .62, -1.02), 'cream', 0, base=.85)
@@ -692,7 +692,7 @@ def barrier_wall(W=12.0, H=10.0, seed=1):
     wide, sill 3, head 9) in the middle, braces on the inside, sandbags at the foot. Origin bottom centre, faces -z
     (outside), wall plane z 0."""
     rng = random.Random(seed); P = Prop('Barrier_s%d' % seed); ow = 6.0
-    for x in (-W / 2, -ow / 2 - .3, ow / 2 + .3, W / 2): B(P, (.4, H + .3, .4), (x, (H + .3) / 2 - .3, .25), 'wood', .03, base=.45)
+    for x in (-W / 2, -ow / 2 - .3, ow / 2 + .3, W / 2): B(P, (.4, H, .4), (x, H / 2, .25), 'wood', .03, base=.45)
     for y in (.6, H - .4): B(P, (W, .35, .3), (0, y, .25), 'wood', .02, base=.45)
     for sx in (-1, 1):                                                       # plywood sheets beside the window
         xc = sx * (ow / 2 + .3 + (W / 2 - ow / 2 - .3) / 2)
@@ -880,7 +880,7 @@ def wash_brush(H=10.0):
         s.add(lathe([(.3, y), (1.35, y + .1), (1.45, y + .4), (1.35, y + .75), (.3, y + .8)], 10), S(col, base=base - .1, up=.1, jit=.06, seed=k), True)
         pts = []
         for i in range(18):                                                   # shaggy strands: random lengths, no regular teeth
-            a = (i + rng.uniform(-.3, .3)) * math.tau / 18; r = rng.uniform(1.55, 2.15)
+            a = (i + rng.uniform(-.3, .3)) * math.tau / 18; r = rng.uniform(1.4, 1.85)
             pts.append((math.cos(a) * r, math.sin(a) * r))
         fr = ngon_prism(pts, 0, .55); at(fr, (0, 0, 0), (0, rng.uniform(0, 360), 0)); at(fr, (0, y + .15, 0))
         s.add(fr, S(col, base=base, up=.18, jit=.08, seed=k + 9))

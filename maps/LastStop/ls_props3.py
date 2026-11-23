@@ -34,7 +34,7 @@ def car(kind='sedan', col='blue', seed=1, wreck=0, lod=0):
     mirrors, real tyres. wreck 1 = flats + grime; 2 = burnt shell."""
     rng = random.Random(seed); P = Prop('Car_%s_%s_%d_w%d%s' % (kind, col, seed, wreck, ('_lod%d' % lod if lod > 1 else '_lod') if lod else ''))
     L = {'sedan': 16.0, 'wagon': 16.2, 'pickup': 17.5}[kind]; Wd = 6.2
-    body = col if wreck < 2 else 'rubber'
+    body = col if wreck < 2 else 'dirt'                                   # charred rust, not a black slab
     sink = .3 if wreck == 1 else (.5 if wreck == 2 else 0)
     zf, zr = -L / 2 + 3.0, L / 2 - 3.3; ar, ay = 1.5, 1.15
     def arch(zc): return [(zc + math.cos(a) * ar, ay + math.sin(a) * ar) for a in [math.pi - k * math.pi / 8 for k in range(9)]]
@@ -232,16 +232,18 @@ def chainlink(L=10.0, H=7.0, lp=True, rp=True):
     for x in [x for x, keep in ((-L / 2, lp), (L / 2, rp)) if keep]:
         P.add(at(cyl(.15, H + .5, 6), (x, -.5, 0)), S('steel', base=.6, up=.1, jit=0), True)
         P.add(at(cyl(.2, .2, 6), (x, H, 0)), S('steel', base=.55, up=.1, jit=0))
-    T(P, [V(-L / 2, H - .2, 0), V(L / 2, H - .2, 0)], .08, 'steel', 5)
-    T(P, [V(-L / 2, .3, 0), V(L / 2, .3, 0)], .05, 'steel', 4)
-    y0, y1, sp = .3, H - .2, 3.0
+    xl, xr = -L / 2 + (0 if lp else .25), L / 2 - (0 if rp else .25)      # stop short of the neighbour's post
+    c_ = (xl + xr) / 2; L = xr - xl
+    T(P, [V(xl, H - .2, 0), V(xr, H - .2, 0)], .08, 'steel', 5)
+    T(P, [V(xl, .3, 0), V(xr, .3, 0)], .05, 'steel', 4)
+    y0, y1, sp = .3, H - .2, 2.2
     for k in range(-int((y1 - y0) / sp) - 1, int(L / sp) + 2):
         for d in (-1, 1):
             x0 = -L / 2 + k * sp; ya, yb = y0, y1
             if d > 0: ya = max(ya, y0 + (-L / 2 - x0)); yb = min(yb, y0 + (L / 2 - x0))
             else: ya = max(ya, y0 + (x0 - L / 2)); yb = min(yb, y0 + (x0 + L / 2))
             if yb - ya < .2: continue
-            P.add(_wire(V(x0 + d * (ya - y0), ya, 0), V(x0 + d * (yb - y0), yb, 0)), S('steel', base=.55, up=0, jit=0))
+            P.add(_wire(V(c_ + x0 + d * (ya - y0), ya, 0), V(c_ + x0 + d * (yb - y0), yb, 0)), S('steel', base=.55, up=0, jit=0))
     return P
 
 def screen_glow(W=64.0, H=30.0):

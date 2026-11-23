@@ -138,21 +138,21 @@
    "parts": [
     {
      "name": "Barrier_s10",
-     "tris": 742,
+     "tris": 734,
      "size": [
       23.4,
-      10.42,
+      10.2,
       1.6
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 742,
+   "tris": 734,
    "collision": "precise",
    "size": [
     23.4,
-    10.42,
+    10.2,
     1.6
    ]
   },
@@ -160,21 +160,21 @@
    "parts": [
     {
      "name": "Barrier_s10_v001",
-     "tris": 722,
+     "tris": 714,
      "size": [
       10.4,
-      10.37,
+      10.13,
       1.6
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 722,
+   "tris": 714,
    "collision": "precise",
    "size": [
     10.4,
-    10.37,
+    10.13,
     1.6
    ]
   },
@@ -182,21 +182,21 @@
    "parts": [
     {
      "name": "Barrier_s10_v002",
-     "tris": 722,
+     "tris": 714,
      "size": [
       9.4,
-      10.37,
+      10.13,
       1.6
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 722,
+   "tris": 714,
    "collision": "precise",
    "size": [
     9.4,
-    10.37,
+    10.13,
     1.6
    ]
   },
@@ -664,28 +664,6 @@
     17.2
    ]
   },
-  "Car_sedan_cream_16_w2_lod2": {
-   "parts": [
-    {
-     "name": "Car_sedan_cream_16_w2_lod2",
-     "tris": 1032,
-     "size": [
-      6.5,
-      4.24,
-      17.2
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 1032,
-   "collision": "box",
-   "size": [
-    6.5,
-    4.24,
-    17.2
-   ]
-  },
   "Car_sedan_red_16_w2_lod": {
    "parts": [
     {
@@ -734,28 +712,6 @@
    "parts": [
     {
      "name": "Car_sedan_teal_3_w1_lod2",
-     "tris": 1026,
-     "size": [
-      6.5,
-      4.44,
-      17.2
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 1026,
-   "collision": "box",
-   "size": [
-    6.5,
-    4.44,
-    17.2
-   ]
-  },
-  "Car_sedan_yellow_19_w1_lod2": {
-   "parts": [
-    {
-     "name": "Car_sedan_yellow_19_w1_lod2",
      "tris": 1026,
      "size": [
       6.5,
@@ -862,28 +818,6 @@
     17.4
    ]
   },
-  "Car_wagon_teal_18_w1_lod2": {
-   "parts": [
-    {
-     "name": "Car_wagon_teal_18_w1_lod2",
-     "tris": 1072,
-     "size": [
-      9.04,
-      4.59,
-      17.4
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 1072,
-   "collision": "box",
-   "size": [
-    9.04,
-    4.59,
-    17.4
-   ]
-  },
   "CeilGrid": {
    "parts": [
     {
@@ -954,7 +888,7 @@
    "parts": [
     {
      "name": "Chainlink10",
-     "tris": 188,
+     "tris": 204,
      "size": [
       9.9,
       7.7,
@@ -964,7 +898,7 @@
      "color": null
     }
    ],
-   "tris": 188,
+   "tris": 204,
    "collision": "box",
    "size": [
     9.9,
@@ -976,9 +910,9 @@
    "parts": [
     {
      "name": "Chainlink10_nl",
-     "tris": 148,
+     "tris": 164,
      "size": [
-      9.72,
+      9.47,
       7.7,
       0.35
      ],
@@ -986,10 +920,10 @@
      "color": null
     }
    ],
-   "tris": 148,
+   "tris": 164,
    "collision": "box",
    "size": [
-    9.72,
+    9.47,
     7.7,
     0.35
    ]
@@ -998,9 +932,9 @@
    "parts": [
     {
      "name": "Chainlink10_nr",
-     "tris": 148,
+     "tris": 164,
      "size": [
-      9.72,
+      9.47,
       7.7,
       0.35
      ],
@@ -1008,10 +942,10 @@
      "color": null
     }
    ],
-   "tris": 148,
+   "tris": 164,
    "collision": "box",
    "size": [
-    9.72,
+    9.47,
     7.7,
     0.35
    ]
@@ -1020,9 +954,31 @@
    "parts": [
     {
      "name": "Chainlink12",
-     "tris": 196,
+     "tris": 220,
      "size": [
       12.4,
+      7.7,
+      0.35
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 220,
+   "collision": "box",
+   "size": [
+    12.4,
+    7.7,
+    0.35
+   ]
+  },
+  "Chainlink15_nl": {
+   "parts": [
+    {
+     "name": "Chainlink15_nl",
+     "tris": 196,
+     "size": [
+      15.07,
       7.7,
       0.35
      ],
@@ -1033,62 +989,18 @@
    "tris": 196,
    "collision": "box",
    "size": [
-    12.4,
+    15.07,
     7.7,
     0.35
    ]
   },
-  "Chainlink3": {
+  "Chainlink3_nl": {
    "parts": [
     {
-     "name": "Chainlink3",
-     "tris": 148,
-     "size": [
-      3.5,
-      7.7,
-      0.35
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 148,
-   "collision": "box",
-   "size": [
-    3.5,
-    7.7,
-    0.35
-   ]
-  },
-  "Chainlink3_nr": {
-   "parts": [
-    {
-     "name": "Chainlink3_nr",
-     "tris": 108,
-     "size": [
-      3.32,
-      7.7,
-      0.35
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 108,
-   "collision": "box",
-   "size": [
-    3.32,
-    7.7,
-    0.35
-   ]
-  },
-  "Chainlink4_nl": {
-   "parts": [
-    {
-     "name": "Chainlink4_nl",
+     "name": "Chainlink3_nl",
      "tris": 116,
      "size": [
-      3.72,
+      3.07,
       7.7,
       0.35
      ],
@@ -1099,7 +1011,51 @@
    "tris": 116,
    "collision": "box",
    "size": [
-    3.72,
+    3.07,
+    7.7,
+    0.35
+   ]
+  },
+  "Chainlink3_nr": {
+   "parts": [
+    {
+     "name": "Chainlink3_nr",
+     "tris": 116,
+     "size": [
+      3.07,
+      7.7,
+      0.35
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 116,
+   "collision": "box",
+   "size": [
+    3.07,
+    7.7,
+    0.35
+   ]
+  },
+  "Chainlink4_nl": {
+   "parts": [
+    {
+     "name": "Chainlink4_nl",
+     "tris": 116,
+     "size": [
+      3.47,
+      7.7,
+      0.35
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 116,
+   "collision": "box",
+   "size": [
+    3.47,
     7.7,
     0.35
    ]
@@ -1110,7 +1066,7 @@
      "name": "Chainlink4_np",
      "tris": 76,
      "size": [
-      3.54,
+      3.04,
       6.63,
       0.14
      ],
@@ -1121,7 +1077,7 @@
    "tris": 76,
    "collision": "box",
    "size": [
-    3.54,
+    3.04,
     6.63,
     0.14
    ]
@@ -1130,9 +1086,9 @@
    "parts": [
     {
      "name": "Chainlink6_nl",
-     "tris": 124,
+     "tris": 132,
      "size": [
-      6.22,
+      5.97,
       7.7,
       0.35
      ],
@@ -1140,10 +1096,10 @@
      "color": null
     }
    ],
-   "tris": 124,
+   "tris": 132,
    "collision": "box",
    "size": [
-    6.22,
+    5.97,
     7.7,
     0.35
    ]
@@ -1152,9 +1108,9 @@
    "parts": [
     {
      "name": "Chainlink6_nl_v001",
-     "tris": 124,
+     "tris": 132,
      "size": [
-      6.32,
+      6.07,
       7.7,
       0.35
      ],
@@ -1162,10 +1118,10 @@
      "color": null
     }
    ],
-   "tris": 124,
+   "tris": 132,
    "collision": "box",
    "size": [
-    6.32,
+    6.07,
     7.7,
     0.35
    ]
@@ -1198,7 +1154,7 @@
      "name": "Chainlink7_nl",
      "tris": 132,
      "size": [
-      6.72,
+      6.47,
       7.7,
       0.35
      ],
@@ -1209,7 +1165,7 @@
    "tris": 132,
    "collision": "box",
    "size": [
-    6.72,
+    6.47,
     7.7,
     0.35
    ]
@@ -1833,6 +1789,28 @@
     8.0,
     18.46,
     6.96
+   ]
+  },
+  "DeadTree_s3": {
+   "parts": [
+    {
+     "name": "DeadTree_s3",
+     "tris": 76,
+     "size": [
+      8.43,
+      18.44,
+      9.26
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 76,
+   "collision": "box",
+   "size": [
+    8.43,
+    18.44,
+    9.26
    ]
   },
   "Debris_s1": {
@@ -4705,50 +4683,6 @@
     3.0
    ]
   },
-  "Stain_s1": {
-   "parts": [
-    {
-     "name": "Stain_s1",
-     "tris": 34,
-     "size": [
-      4.13,
-      0.03,
-      3.47
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 34,
-   "collision": "none",
-   "size": [
-    4.13,
-    0.03,
-    3.47
-   ]
-  },
-  "Stain_s2": {
-   "parts": [
-    {
-     "name": "Stain_s2",
-     "tris": 34,
-     "size": [
-      4.14,
-      0.03,
-      2.84
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 34,
-   "collision": "none",
-   "size": [
-    4.14,
-    0.03,
-    2.84
-   ]
-  },
   "Stair10": {
    "parts": [
     {
@@ -5160,20 +5094,20 @@
      "name": "WashArch_brush",
      "tris": 3884,
      "size": [
-      12.97,
+      12.5,
       12.4,
-      4.13
+      3.56
      ],
      "glow": null,
      "color": null
     }
    ],
    "tris": 3884,
-   "collision": "precise",
+   "collision": "none",
    "size": [
-    12.97,
+    12.5,
     12.4,
-    4.13
+    3.56
    ]
   },
   "WashArch_dryer": {

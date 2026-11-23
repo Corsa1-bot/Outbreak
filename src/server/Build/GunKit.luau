@@ -1,5 +1,5 @@
 return {
-	Version = "d2d4631d",
+	Version = "77fc92df",
 	Assets = {
 	SMG = {
 		{group="Handle",parts={
@@ -347,6 +347,17 @@ return {
 			{name="HandguardSlotR3",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.004,0.05,0.04},cf={0.061,0.125,-0.9,0,0,0,1}},
 			{name="HandguardCapFront",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.124,0.104,0.015},cf={0,0.13,-0.99,0,0,0,1}},
 			{name="PaintChip",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.002,0.018,0.03},cf={0.061,0.165,-0.67,0,0,0,1}},
+			{name="ForegripClamp",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.07,0.022,0.075},cf={0,0.069,-0.9,0,0,0,1}},
+			{name="ForegripClampChamferL",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.016,0.016,0.075},cf={-0.033,0.059,-0.9,0,0,0.383,0.924}},
+			{name="ForegripClampChamferR",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.016,0.016,0.075},cf={0.033,0.059,-0.9,0,0,0.383,0.924}},
+			{name="ForegripClampScrew",shape="Cylinder",slot="Steel",color="7b7e81",glow=false,size={0.08,0.014,0.014},cf={0,0.069,-0.88,0,0,1,0}},
+			{name="ForegripBodyUpper",shape="Cylinder",slot="GripPolymer",color="3e4042",glow=false,size={0.08,0.052,0.057},cf={0,0.018,-0.9,0,0,0.707,0.707}},
+			{name="ForegripBodyLower",shape="Cylinder",slot="GripPolymer",color="3e4042",glow=false,size={0.08,0.047,0.052},cf={0,-0.055,-0.9,0,0,0.707,0.707}},
+			{name="ForegripRidge1",shape="Block",slot="GripPolymer",color="3e4042",glow=false,size={0.034,0.009,0.008},cf={0,0.028,-0.928,0,0,0,1}},
+			{name="ForegripRidge2",shape="Block",slot="GripPolymer",color="3e4042",glow=false,size={0.034,0.009,0.008},cf={0,-0.008,-0.928,0,0,0,1}},
+			{name="ForegripRidge3",shape="Block",slot="GripPolymer",color="3e4042",glow=false,size={0.034,0.009,0.008},cf={0,-0.043,-0.925,0,0,0,1}},
+			{name="ForegripRidge4",shape="Block",slot="GripPolymer",color="3e4042",glow=false,size={0.034,0.009,0.008},cf={0,-0.075,-0.925,0,0,0,1}},
+			{name="ForegripCap",shape="Cylinder",slot="Polymer",color="2a2b29",glow=false,size={0.016,0.054,0.059},cf={0,-0.101,-0.9,0,0,0.707,0.707}},
 			{name="GasTube",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={0.3,0.04,0.04},cf={0,0.13,-1.13,0.5,-0.5,0.5,0.5}},
 			{name="GasBlock",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.06,0.11,0.07},cf={0,0.165,-1.3,0,0,0,1}},
 			{name="GasRegulator",shape="Cylinder",slot="Steel",color="7b7e81",glow=false,size={0.03,0.048,0.048},cf={0,0.13,-1.345,0.5,-0.5,0.5,0.5}},
@@ -420,7 +431,7 @@ return {
 		},markers={}},
 		{group="Grip",marker={0,0,0},rot={0,0,0,1}},
 		{group="Muzzle",marker={0,0.2,-1.6},rot={0,0,0,1}},
-		{group="LeftGrip",marker={0,0.13,-0.86},rot={0,0,0,1}},
+		{group="LeftGrip",marker={0,-0.01,-0.9},rot={0,0,0,1}},
 		{group="EjectionPort",marker={0.08,0.215,-0.28},rot={0,0,0,1}},
 	},
 	},

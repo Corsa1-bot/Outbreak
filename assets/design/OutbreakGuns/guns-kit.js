@@ -6,7 +6,7 @@ const PAL = {
   Blood: [0x3a1110, 0.55, 0], Bone: [0xb0a68c, 0.8, 0], Teeth: [0xa29977, 0.6, 0],
   Eye: [0xd6cd78, 0.4, 0], Hair: [0x1c1a16, 1, 0], Cloth: [0x69665a, 1, 0],
   ClothDark: [0x393a33, 1, 0], Denim: [0x39424e, 0.95, 0], Leather: [0x3d3026, 0.8, 0],
-  Steel: [0x7b7e81, 0.45, 0.35], SteelDark: [0x34373a, 0.5, 0.3], Polymer: [0x2a2b29, 0.75, 0],
+  Steel: [0x7b7e81, 0.45, 0.35], SteelDark: [0x34373a, 0.5, 0.3], Polymer: [0x2a2b29, 0.75, 0], GripPolymer: [0x3e4042, 0.8, 0],
   Wood: [0x5a4532, 0.85, 0], Glass: [0x1b2632, 0.08, 0.3], Sleeve: [0x4b503e, 0.95, 0], Glove: [0x2b2926, 0.85, 0],
   Accent: [0xd9a21b, 0.6, 0], Furniture: [0x2b2b2b, 0.75, 0], Brass: [0xb88e40, 0.35, 0.6], ShellRed: [0x8e2a22, 0.6, 0],
 };
@@ -403,6 +403,16 @@ function MG(THREE) {
   B(h, 'HandguardCapFront', 'SteelDark', 0.124, 0.104, 0.015, 0, 0.13, -0.99);
   B(h, 'PaintChip', 'Polymer', 0.002, 0.018, 0.03, 0.0605, 0.165, -0.67);
 
+  // vertical foregrip (left hand, the SMG's hold), clamped under the handguard front ahead of the belt and
+  // below the heat-shield cage: chamfered rail clamp, tapered slightly oval body, finger ridges, end cap
+  B(h, 'ForegripClamp', 'SteelDark', 0.07, 0.022, 0.075, 0, 0.069, -0.9);
+  [-1, 1].forEach((s) => B(h, 'ForegripClampChamfer' + (s < 0 ? 'L' : 'R'), 'SteelDark', 0.016, 0.016, 0.075, 0.033 * s, 0.059, -0.9, 0, 0, PI / 4));
+  C(h, 'ForegripClampScrew', 'Steel', 0.007, 0.08, 0, 0.069, -0.88, 0, 0, PI / 2);
+  C(h, 'ForegripBodyUpper', 'GripPolymer', 0.026, 0.08, 0, 0.018, -0.9).scale.set(1, 1, 1.1);
+  C(h, 'ForegripBodyLower', 'GripPolymer', 0.0235, 0.08, 0, -0.055, -0.9).scale.set(1, 1, 1.1);
+  [0.028, -0.008, -0.043, -0.075].forEach((y, i) => B(h, 'ForegripRidge' + (i + 1), 'GripPolymer', 0.034, 0.009, 0.008, 0, y, y > -0.015 ? -0.928 : -0.925));
+  C(h, 'ForegripCap', 'Polymer', 0.027, 0.016, 0, -0.101, -0.9).scale.set(1, 1, 1.1);
+
   // gas system + front sight
   C(h, 'GasTube', 'SteelDark', 0.02, 0.3, 0, 0.13, -1.13, PI / 2);
   B(h, 'GasBlock', 'SteelDark', 0.06, 0.11, 0.07, 0, 0.165, -1.3);
@@ -469,7 +479,7 @@ function MG(THREE) {
 
   X(root, 'Grip', 0, 0, 0);
   X(root, 'Muzzle', 0, 0.2, -1.6);
-  X(root, 'LeftGrip', 0, 0.13, -0.86);
+  X(root, 'LeftGrip', 0, -0.01, -0.9);
   X(root, 'EjectionPort', 0.08, 0.215, -0.28);
   return root;
 }

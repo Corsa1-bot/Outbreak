@@ -160,12 +160,9 @@ end
 local LEFT = {
 	SMG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- wraps the vertical foregrip from the left
 	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 },
-	-- MG: the hand grips the FRONT of the handguard from the left - fingers curled over its top-left edge, thumb
-	-- against the front cap, wrist rising from below so the rigid forearm leaves through the bottom of the screen
-	-- (a palm-up clasp hid the hand behind the receiver/belt and laid the sleeve flat across the screen).
-	-- Found by an offline search over the whole arm: 0 overlap > 0.003 with any gun part, ~90% of the hand
-	-- visible from the eye, forearm end off-screen
-	MG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.12, -0.135, 0.012), roll = 50, yaw = -125, tilt = 35 },
+	-- MG: a vertical foregrip under the handguard front (GunKit, ahead of the belt, below the heat-shield cage) takes
+	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
+	MG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) },
 }
 -- the left hand + forearm in grip space, measured once from the rest pose
 local restHand, restElbow

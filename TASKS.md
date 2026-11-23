@@ -31,6 +31,7 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - [x] Swap placeholders for ReplicatedStorage.Models when A lands them (code ready: `Combat/Models` picks `Models.Weapons.<Name>` / `Models.Arms` by name automatically; verify once A imports)
 
 ## Shared file claims
+- `assets/design/OutbreakGuns/guns-kit.js` + `src/server/Build/GunKit.luau` (MG foregrip + LeftGrip marker): Lane B, 2026-11-23 (lead's call; weapons are B's).
 - 2026-11-21 session settings-death: `src/shared/Remotes.luau` (adds Settings/SaveSettings/Quit/RedeemCode/CodeResult/ReturnToLobby), Menu hookups via `Menu.on` + GameOver handoff only (play-flow owns Menu), `src/server/Services/{PlayerData,Survivors,Match}.luau` small stat hooks, `src/server/Zombie/Damage.luau` kill/headshot counters. New files: `src/client/Settings/**`, `src/client/UI/DeathScreen.luau`, `src/server/Services/{Settings,Codes,RunStats}.luau`, `src/shared/Config/{Settings,Codes,Social}.luau`.
 - `src/shared/Remotes.luau` (Party, PartyEvent), `src/client/UI/Menu.luau`, `src/server/Services/Match.luau` (Match.join): play-flow session (2026-11-21). Menu hookup for other sessions: `Menu.on("SETTINGS", fn)`, `Menu.show(page)`, `Widgets.page(Menu.root, title)`.
 - `src/server/Build/BuildProps.luau` LIGHT table: Lane B tunes light brightness there (the builder is B's, moved into Build/ by A).

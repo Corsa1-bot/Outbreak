@@ -254,6 +254,7 @@ def buildings():
     floor_rect(fl, 80.5, 83.5, -35, -25, 'tile', .55, .02)
     tiles(fl, lx0 + .5, lx1 - .5, lz0 + .5, lz1 - .5, 2.0, None, ('tile', .48))
     floor_rect(fl, lx0 + .5, lx1 - .5, lz0 + .5, lz1 - .5, 'tile', .66, .02)
+    bx(fl, (1.1, .12, 8), (lx0, 0, -30), 'concrete', .5, .02)                              # sill under the annex doorway (no bare asphalt)
     # ---- Motel: north wing (x 106..140) + east wing (x 140..164): 2 storeys, solid blocks with unit facades
     for (ax, ay, bx_, bz) in ((MOT_N[0], MOT_N[2], MOT_N[1], MOT_N[3]), (MOT_E[0], MOT_E[2], MOT_E[1], MOT_E[3])):
         bx(w, (bx_ - ax, 2 * MO_L, bz - ay), ((ax + bx_) / 2, MO_L, (ay + bz) / 2), 'cream', .6, .03, (14, 3, .08))
@@ -482,7 +483,7 @@ def dress():
     for k in range(9):
         if k in (2, 5): continue                    # zombie gaps (player-only border below)
         place('chainlink(10, 7)', -21 + k * 10, 70, 0, 0, 'BackLot', 'cl10')
-    place('chainlink(12.5, 7)', 54.0, 50, 0, 0, 'BackLot', 'cl125')                     # back lot / service lane
+    place('chainlink(13.2, 7)', 54.35, 50, 0, 0, 'BackLot', 'cl132')                     # back lot / service lane
     for x in (52.5, 62.5, 72.5): place('chainlink(10, 7)', x, -3, 0, 0, 'Lane', 'cl10')            # forecourt / service lane
     place('chainlink(6.5, 7)', 80.75, -3, 0, 0, 'Lane', 'cl65')
     place('chainlink(11.5, 7)', 47.6, .25, 90, 0, 'Lane', 'cl115')                                        # closes the diner squeeze (G5)
@@ -518,9 +519,11 @@ def dress():
     place('gallery_rail(0.8)', 134.9, -10.45, 90, MO_L, 'Motel', 'rail1')                                   # NE corner (was a 1.0 gap)
     place('stair(10, 4.5)', 88.5, 4.5, 0, -.24, 'Motel', 'stairA')
     COLL.append(((88.5, 9.75, -10.5), (4.6, .5, 2.2)))
+    COLL.append(((85.15, 3.5, -2.6), (1.9, 7, 14.6)))                                        # strip between the pool fence and the stair-A skirt: no wedging
     bx(MBS['Floors'], (4.7, .4, 1.5), (88.5, 9.8, -10.4), 'steel', .5, .03, kill_down=False)          # visible landing plate: stair A top -> gallery
     COLL.append(((87.5, 15, -16.6), (7.2, 10, .8)))                                       # no walking off the stair-A landing into the laundromat                                   # landing: stair A top -> north gallery (navmesh link)
     place('stair(10, 4.5)', 120.5, 41.0, yaw_of(1, 0), -.24, 'Motel', 'stairB')                      # runs up east onto the east gallery
+    COLL.append(((127.6, 3.5, 44.5), (14.4, 7, 2.0)))                                        # strip beside the stair-B skirt: no wedging
     for c, sz in (((110, 1.5, POOL[3] + .3), (29, 3, .6)), ((POOL[0] - .3, 1.5, 14), (.6, 3, 25)), ((POOL[1] + .3, 1.5, 14), (.6, 3, 25)),
                   ((115, 1.5, POOL[2] - .3), (19, 3, .6))): FENCE.append((c, sz))              # pool edge (steps gap x 96..105 on the north side)
     for k, (x, z, yw) in enumerate(((102, POOL[3] + 2.9, 0), (115, POOL[3] + 2.9, 0), (POOL[1] + 2.9, 7, 90), (POOL[0] - 2.9, 18, 90), (115, POOL[2] - 2.9, 0))):
@@ -557,8 +560,8 @@ def dress():
     place('condiment_cart()', 84.5, 84, 90, 0, 'DriveIn'); place('trash_can(1)', 63.2, 74.2, 0, 0, 'DriveIn', 'tcan'); place('trash_can(2)', 85, 75, 0, 0, 'DriveIn', 'tcan')
     for x in (65.5, 75.5): place('chainlink(10, 7)', x, 50, 0, 0, 'DriveIn', 'cl10')                       # north fence (G1)
     place('chainlink(4, 7)', 82.5, 50, 0, 0, 'DriveIn', 'cl4'); place('chainlink(4, 7)', 84, 48, 90, 0, 'DriveIn', 'cl4')
-    place('chainlink(10, 7)', 145, 46, 0, 0, 'DriveIn', 'cl10'); place('chainlink(15.6, 7)', 158.05, 46, 0, 0, 'DriveIn', 'cl156')   # SE corner (G2/G3)
-    place('chainlink(3.6, 7)', 166, 47.8, 90, 0, 'DriveIn', 'cl36')
+    place('chainlink(10, 7)', 145, 46, 0, 0, 'DriveIn', 'cl10'); place('chainlink(16.4, 7)', 157.65, 46, 0, 0, 'DriveIn', 'cl164')   # SE corner (G2/G3)
+    place('chainlink(4.6, 7)', 166, 48.3, 90, 0, 'DriveIn', 'cl46')
     place('chainlink(3.6, 7)', 84, -13.2, 90, 0, 'Courtyard', 'cl36')                                       # NW slot (G5)
     for j, zc in enumerate((61, 96)):                                                                       # parking lines + wheel stops
         for x in range(84, 162, 12): place('parking_line(16)', x, zc - 1, 0, 0, 'DriveIn', 'pline')

@@ -5142,6 +5142,23 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
+    85.15,
+    3.5,
+    -2.6
+   ],
+   "yaw": 0,
+   "size": [
+    1.9,
+    7,
+    14.6
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall119",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
     87.5,
     15,
     -16.6
@@ -5155,7 +5172,24 @@
    "attrs": {}
   },
   {
-   "name": "Wall119",
+   "name": "Wall120",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    127.6,
+    3.5,
+    44.5
+   ],
+   "yaw": 0,
+   "size": [
+    14.4,
+    7,
+    2.0
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall121",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5172,7 +5206,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall120",
+   "name": "Wall122",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5189,7 +5223,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall121",
+   "name": "Wall123",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5206,7 +5240,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall122",
+   "name": "Wall124",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5223,7 +5257,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall123",
+   "name": "Wall125",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5240,7 +5274,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall124",
+   "name": "Wall126",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5257,7 +5291,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall125",
+   "name": "Wall127",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5274,7 +5308,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall126",
+   "name": "Wall128",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5291,7 +5325,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall127",
+   "name": "Wall129",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5308,7 +5342,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall128",
+   "name": "Wall130",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5325,7 +5359,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall129",
+   "name": "Wall131",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5342,7 +5376,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall130",
+   "name": "Wall132",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5705,13 +5739,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    54.0,
+    54.35,
     3.5,
     50
    ],
    "yaw": 0,
    "size": [
-    12.5,
+    13.2,
     7.0,
     1.0
    ],
@@ -6275,13 +6309,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    158.05,
+    157.65,
     3.5,
     46
    ],
    "yaw": 0,
    "size": [
-    15.6,
+    16.4,
     7.0,
     1.0
    ],
@@ -6296,13 +6330,13 @@
    "pos": [
     166,
     3.5,
-    47.8
+    48.3
    ],
    "yaw": 0,
    "size": [
     1.0,
     7.0,
-    3.6
+    4.6
    ],
    "attrs": {
     "BulletPass": true

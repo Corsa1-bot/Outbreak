@@ -574,6 +574,9 @@ def stair(H=10.0, W=4.5):
         T(P, [V(sx * (W / 2 + .15), .5, .3), V(sx * (W / 2 + .15), H + .5, -run)], .2, 'steel', 4)
         T(P, [V(sx * (W / 2 + .2), 3.6, .3), V(sx * (W / 2 + .2), H + 3.6, -run)], .08, 'teal', 6)
         for k in range(0, n + 1, 3): T(P, [V(sx * (W / 2 + .2), k * .65 + .5, -k * .95), V(sx * (W / 2 + .2), k * .65 + 3.6, -k * .95)], .06, 'steel', 4)
+    for sx in (-1, 1):                                                   # closed steel skirts under the stringers: nobody wedges under the flight
+        sk = prism_x([(.3, 0), (-run, 0), (-run, H - .5), (.3, .2)], -.05, .05); at(sk, (sx * (W / 2 + .1), 0, 0)); P.add(sk, S('steel', base=.38, up=.05, jit=0))
+    B(P, (W + .3, H - .5, .1), (0, (H - .5) / 2, -run + .05), 'steel', .02, base=.38)   # back panel under the top
     for k in range(n):
         B(P, (W, .18, 1.0), (0, (k + 1) * .65, -k * .95 - .45), 'concrete', .03, base=.62)
         P.add(at(box((W, .06, .06), 0), (0, (k + 1) * .65 + .09, -k * .95 - .95)), S('yellow', base=.6, up=.2, jit=0))

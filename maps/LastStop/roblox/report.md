@@ -2,12 +2,12 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 191 | reuse: fewer unique meshes = less memory |
-| Placed props | 829 (943 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 192 | reuse: fewer unique meshes = less memory |
+| Placed props | 830 (947 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 194,407 | hard budget 200,000 (--budget) |
-| Largest prop | CoolerBank4_s4 (4977 tris) | <= 20000 per MeshPart |
+| Total placed tris | 193,465 | hard budget 200,000 (--budget) |
+| Largest prop | CoolerBank4_s4 (4578 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
 | Placement checks | clip 0, float 0, water 0, falls 0, collision 0, buffer 0 | all 0 (clip, float, water, falls, collision, buffer) |
@@ -77,8 +77,8 @@
 | Cone_s1 | hull | 132 |
 | ConvexMirror | none | 116 |
 | Conveyor40 | box | 364 |
-| CoolerBank4_s3 | box | 4417 |
-| CoolerBank4_s4 | box | 5489 |
+| CoolerBank4_s3 | box | 4596 |
+| CoolerBank4_s4 | box | 5054 |
 | Cruiser_s1 | box | 1688 |
 | DeadTree_s0 | box | 76 |
 | DeadTree_s1 | box | 76 |
@@ -104,11 +104,11 @@
 | Flyers_s4 | none | 220 |
 | Flyers_s5 | none | 176 |
 | FuseGlow | box | 192 |
-| Gondola2D_s1 | box | 5469 |
-| Gondola2D_s2 | box | 4650 |
-| Gondola2W_s5 | box | 1913 |
-| Gondola2W_s6 | box | 2227 |
-| Gondola2W_s9 | box | 1848 |
+| Gondola2D_s1 | box | 4979 |
+| Gondola2D_s2 | box | 4438 |
+| Gondola2W_s5 | box | 2121 |
+| Gondola2W_s6 | box | 2081 |
+| Gondola2W_s9 | box | 1734 |
 | IceChest | box | 280 |
 | Jersey6 | box | 30 |
 | Jukebox | box | 186 |
@@ -191,6 +191,7 @@
 | Troffer_hang | none | 116 |
 | VacancySign | hull | 180 |
 | VendPair | box | 402 |
+| WallPackLamp | box | 68 |
 | WashArch_brush | none | 2292 |
 | WashArch_dryer | precise | 520 |
 | WashArch_mitter | none | 660 |
@@ -213,11 +214,11 @@
 | Prop | Copies | Tris each | Placed tris | Share |
 |---|---|---|---|---|
 | PumpStation_s1 | 4 | 3224 | 12,896 | 7% |
-| CoolerBank4_s4 | 1 | 5489 | 5,489 | 3% |
-| Gondola2D_s1 | 1 | 5469 | 5,469 | 3% |
-| Gondola2D_s2 | 1 | 4650 | 4,650 | 2% |
+| CoolerBank4_s4 | 1 | 5054 | 5,054 | 3% |
+| Gondola2D_s1 | 1 | 4979 | 4,979 | 3% |
+| CoolerBank4_s3 | 1 | 4596 | 4,596 | 2% |
 | WashArch_brush | 2 | 2292 | 4,584 | 2% |
-| CoolerBank4_s3 | 1 | 4417 | 4,417 | 2% |
+| Gondola2D_s2 | 1 | 4438 | 4,438 | 2% |
 | CeilGrid | 27 | 112 | 3,024 | 2% |
 | Chainlink10_nl | 18 | 164 | 2,952 | 2% |
 | Barrier_s10_v001 | 4 | 714 | 2,856 | 1% |

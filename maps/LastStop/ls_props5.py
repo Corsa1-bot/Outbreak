@@ -29,7 +29,15 @@ def bush(seed=1, r=1.6):
         rr = r * (1 if k == 0 else .6); x, z = (0, 0) if k == 0 else (r * .7, r * .3)
         pts = [V(x + math.cos(a) * rr * rng.uniform(.8, 1.1), y * rr * .7, z + math.sin(a) * rr * rng.uniform(.8, 1.1))
                for a in [i * math.tau / 5 for i in range(5)] for y in (-.1, .5)] + [V(x, rr * .95, z)]
-        P.add(hull(pts), SF(lambda c, n: ('teal', .28 + .14 * max(0, n.y)), up=0))
+        P.add(hull(pts), SF(lambda c, n: ('teal', .46 + .16 * max(0, n.y)), up=0))
+    return P
+
+def wall_pack():
+    """wall-pack security lamp: steel housing, sloped visor, sodium lens (glow); origin = back centre on the wall"""
+    P = Prop('WallPackLamp')
+    B(P, (1.2, .8, .6), (0, 0, -.3), 'steel', .05, base=.4)
+    P.add(at(prism_z([(-.6, .4), (.6, .4), (.6, .5), (-.6, .62)], -.75, 0), (0, 0, 0)), S('steel', base=.35, up=.1, jit=0))
+    g = box((.9, .45, .06), 0); at(g, (0, -.05, -.63)); P.gadd(g, 'sodium')
     return P
 
 def dead_tree(seed=1, h=18.0):

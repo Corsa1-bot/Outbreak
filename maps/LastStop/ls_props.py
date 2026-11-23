@@ -102,7 +102,9 @@ def gondola(sections=3, h=5.2, double=True, seed=1, endcaps=True, looted=.8):
                 sub = Sub()
                 stock_shelf(sub, rng, -dep / 2, dep / 2, y + .035, -.15, -1, kinds=('box', 'bag', 'can'), fill=looted)
                 sub.emit(P, (x, 0, zc0), [(0, -90 * ex, 0)])
-            P.add(quad(dep * .8, .8, 'x', ex * (L / 2 + .105), zc0, h - .6, flip=ex < 0), S('red', base=.55, up=0, jit=0))   # blank header card
+            import ls_props4 as _p4                                         # printed header card (atlas picture)
+            q = quad(dep * .8, .8, 'x', ex * (L / 2 + .105), zc0, h - .6, flip=ex < 0)
+            P.glow.setdefault('print', _p4.MB()).add(q, _p4._baked(q, _p4.planar_uv(_p4.PRINTS[(seed + ex) % 4], (2, -ex), (1, 1), zc0 - dep * .4 if ex < 0 else -zc0 - dep * .4, zc0 + dep * .4 if ex < 0 else -zc0 + dep * .4, h - 1.0, h - .2)))
     return P
 
 # ------------------------------------------------------------------ walk-in cooler doors

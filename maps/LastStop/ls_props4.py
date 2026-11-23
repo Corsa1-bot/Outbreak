@@ -229,10 +229,10 @@ def product(s, rng, kind, x, y, z, col, face=-1, tip=False, cell=None):
 def stock_shelf(s, rng, x0, x1, y, zc, face=-1, kinds=('box', 'bag', 'box', 'bottle', 'can', 'bar'), fill=.86, depth_rows=1, dz=.35):
     """2-4 facings per product group, slight random offset + turn, looted gaps"""
     x = x0 + .08
-    while x < x1 - .3:
+    while x < x1 - .55:                                                  # nothing hangs off the shelf end
         kind = rng.choice(kinds); col = rng.choice(PROD_COLS); cell = rng.choice(LABELS); n = rng.randint(2, 4)
         for _ in range(n):
-            if x > x1 - .3: break
+            if x > x1 - .55: break
             if rng.random() > fill:
                 x += .45; continue
             w = product(s, rng, kind, x + .22, y, zc, col, face, False, cell)

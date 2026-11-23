@@ -997,8 +997,8 @@
    "group": "Lights",
    "pos": [
     40,
-    9,
-    51.6
+    8.6,
+    51.8
    ],
    "yaw": 0,
    "size": [
@@ -2353,6 +2353,47 @@
    "attrs": {
     "Tex": "rbxassetid://123329288563384",
     "Face": "Front"
+   }
+  },
+  {
+   "name": "Blood_dinWall",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    40.55,
+    4.5,
+    -16
+   ],
+   "yaw": 270.0,
+   "size": [
+    3.2,
+    3.2,
+    0.05
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://123329288563384",
+    "Face": "Front"
+   }
+  },
+  {
+   "name": "Graffiti_dinner",
+   "kind": "graffiti",
+   "group": "Decals",
+   "pos": [
+    79.45,
+    10.8,
+    -32
+   ],
+   "yaw": 90.0,
+   "size": [
+    8,
+    1.8,
+    0.05
+   ],
+   "attrs": {
+    "Text": "DINNER IS SERVED",
+    "Color": "#c8262a",
+    "Rot": -2
    }
   },
   {

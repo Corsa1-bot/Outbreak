@@ -23,7 +23,7 @@ local ATLAS_KEYS = { label = true, print = true, crack = true }
 local BULLET_PASS = { "^Chainlink", "^Rail", "^WinFrame", "^Poster", "^Flyers", "^Clipboard", "^CeilGrid", "^Troffer", "^Pendant",
 	"^AisleSign", "^ShopLight", "^Stain", "^Spill", "^Shards", "^Tape", "^Cone", "^SpeakerPost", "^Pane", "^ParkLine", "^ConvexMirror" }
 -- glow pieces that only glow with power (client World/Power: PowerNeon)
-local POWER_NEON = { "^ScreenGlow", "^NeonOwl", "^Pendant", "^Jukebox" }
+local POWER_NEON = { "^ScreenGlow", "^NeonOwl", "^Pendant", "^Jukebox", "^FuseGlow" }
 local GHOST = { Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }
 
 local function part(name, parent, size, cf, props)

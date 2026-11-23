@@ -25,7 +25,7 @@ def sub(name):
         c = bpy.data.collections.new(name); MAP.children.link(c); SUB[name] = c
     return SUB[name]
 
-LIB = {}; COUNT = {}; TRIS = [0]; ANCHORS = []; LIGHTS = []; COLL = []; FENCE = []
+LIB = {}; COUNT = {}; TRIS = [0]; ANCHORS = []; LIGHTS = []; COLL = []; FENCE = []; FPOSTS = []
 WALL_PROPS = ('CoolerBank', 'CigWall', 'Backbar', 'MotelUnit', 'PowerBox', 'Workbench', 'Coffee')   # never doors/frames/rollers: they stand free in openings (Z1)
 HANGING = ('Troffer', 'CeilGrid', 'Pendant', 'NeonOwl', 'Canopy', 'Rail', 'Stair', 'WashArch')
 def cull(meshes, name):
@@ -46,6 +46,13 @@ def kit(key, fn):
         LIB[key] = (meshes, P.tris - cut, P.name)
     return LIB[key][0]
 def place(fn, x, z, yaw=0.0, y=0.0, group='Props', key=None):
+    if fn.startswith('chainlink(') and fn.count(',') == 1:      # drop a post where a neighbouring panel already has one
+        L_ = float(fn[10:-1].split(',')[0]); a_ = math.radians(yaw)
+        ends = [(x + s_ * (L_ - .5) / 2 * math.cos(a_), z - s_ * (L_ - .5) / 2 * math.sin(a_)) for s_ in (-1, 1)]
+        keep = [not any((ex - px) ** 2 + (ez - pz) ** 2 < .8 ** 2 for px, pz in FPOSTS) for ex, ez in ends]
+        FPOSTS.extend(e for e, k_ in zip(ends, keep) if k_)
+        if not all(keep):
+            fn = fn[:-1] + ', %s, %s)' % (keep[0], keep[1]); key = (key or 'cl') + '_%d%d' % tuple(keep)
     key = key or fn
     meshes = kit(key, fn)
     R = Matrix.Rotation(math.radians(yaw), 3, 'Y'); Mr = (KM @ R @ KM.inverted()).to_4x4()
@@ -56,7 +63,7 @@ def place(fn, x, z, yaw=0.0, y=0.0, group='Props', key=None):
     add_owner(obs)
     COUNT[key] = COUNT.get(key, 0) + 1; TRIS[0] += LIB[key][1]
     if fn.startswith('chainlink('):                        # wire mesh is invisible to the navmesh: a solid body wall that shots pass
-        L, H = [float(v) for v in fn[10:-1].split(',')]
+        L, H = [float(v) for v in fn[10:-1].split(',')[:2]]
         along_x = abs(math.cos(math.radians(yaw))) > .5
         FENCE.append(((x, y + H / 2, z), (L, H, 1.0) if along_x else (1.0, H, L)))
     return obs
@@ -379,7 +386,7 @@ def dress():
     place('oil_stain(1)', -52, 4, 0, 0, 'Garage'); place('oil_stain(2)', -36, 2, 40, 0, 'Garage')
     place('rollup_door(12.4, 11.2, 0.0)', -52, gz0, N_ if False else 0, 0, 'Garage', 'rollC')
     place('workbench(8, 2)', gx0 + 1.5, -7.4, W_ + 180, 0, 'Garage')
-    for k, x in enumerate((-56, -47)): place('tool_chest(%d)' % (k + 1), x, gz1 - 1.6, S_ + 180, 0, 'Garage')
+    place('tool_chest2(1)', -56, gz1 - 1.6, S_ + 180, 0, 'Garage'); place('tool_chest2(2)', -47.5, gz1 - 1.4, S_ + 180, 0, 'Garage')
     place('tire_stack(4, 3)', -29, 27, 0, 0, 'Garage'); place('tire_stack(3, 5)', -32.4, 27.5, 0, 0, 'Garage')
     place('compressor()', -26.9, -6, 90, 0, 'Garage')
     place('clipboard(1)', gx0 + .55, 14, E_, 5.0, 'Garage')
@@ -447,13 +454,14 @@ def dress():
     for x in (46, 53, 60): place('pendant()', x, -35.5, 0, DI_H - .1, 'Diner', 'pend')
     place('neon_owl(1.2)', 60, dz0 - 1.2, 0, DI_H + .9, 'Diner')
     place('power_box()', dx1 - .5, -11.7, W_, 0, 'Diner')
-    lx_, lz_ = _local(dx1 - .5, -11.7, W_, 1.9, -.95); place('power_lever()', lx_, lz_, W_, 4.5, 'Power')   # pulled DOWN by Unlocks
+    lx_, lz_ = _local(dx1 - .5, -11.7, W_, 1.9, -.95); place('power_lever()', lx_, lz_, W_, 4.5, 'Power')
+    place('fuse_glow()', dx1 - .5, -11.7, W_, 0, 'PowerGlow')                                               # lights up with power   # pulled DOWN by Unlocks
     for k in range(3): place('tire_stack(1, %d)' % (k + 9), 72 + k * 2.6, -8.5, 0, 0, 'Diner', 'tire1') if False else None
     place('oil_drum("teal", 3)', 69.6, -16.3, 0, 0, 'Diner'); place('steel_shelving(6, 7, 3)', 74.5, -16.4, 180, 0, 'Diner')
     place('mop_bucket()', 70.6, -8.2, 20, 0, 'Diner'); place('cable_spool(1)', 77.3, -8.4, 70, 0, 'Diner')
     place('cable_spool(2)', 74, -8.6, 10, 0, 'Diner'); place('flyer_cluster(3, 3)', 77.6, -6.55, 180, 3.5, 'Diner', 'fly3')           # on wall, clear of the pane
     light('DinerPendant1', 55, 9.8, -16, 'amber', 14, .7, 4, power=True, shadows=True); light('DinerPendant2', 60, 9.8, -35, 'amber', 14, .6, 4, power=True)
-    light('DinerEmergency', 74, 11, -12, 'emerg', 10, .6, 4); light('Storeroom', 73, 10.5, -10, 'tube', 10, .6, 4, power=True); light('NeonOwlSign', 60, 18, -44, 'neon', 16, .8, 4, power=True)
+    light('DinerEmergency', 74, 11, -12, 'emerg', 10, .6, 4); light('Storeroom', dx1 - 1.2, 8.4, -11.7 - 4.0, 'tube', 12, .7, 4, power=True); light('NeonOwlSign', 60, 18, -44, 'neon', 16, .8, 4, power=True)
     anchor('Zone4_Diner', 'zone', 'Zones', 60, 6.5, -23, 0, (40, 13, 34), Zone=4, Open=False)
     buy_door('Door_Diner', dx0, -24, W_, 1250, 4)
     anchor('PowerSwitch', 'power', 'Buyables', dx1 - 1.2, 4.4, -12, W_, (1.5, 2.5, 1))

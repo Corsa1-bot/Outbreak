@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 191 | reuse: fewer unique meshes = less memory |
-| Placed props | 794 (901 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 197 | reuse: fewer unique meshes = less memory |
+| Placed props | 795 (906 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 196,056 | hard budget 200,000 (--budget) |
+| Total placed tris | 199,716 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4977 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -56,12 +56,17 @@
 | CeilGrid_v001 | none | 130 |
 | CeilGrid_v002 | none | 122 |
 | Chainlink10 | box | 188 |
+| Chainlink10_nl | box | 148 |
+| Chainlink10_nr | box | 148 |
 | Chainlink12 | box | 196 |
 | Chainlink3 | box | 148 |
-| Chainlink4 | box | 156 |
-| Chainlink6 | box | 164 |
-| Chainlink6_v001 | box | 164 |
+| Chainlink3_nr | box | 108 |
+| Chainlink4_nl | box | 116 |
+| Chainlink4_np | box | 76 |
+| Chainlink6_nl | box | 124 |
+| Chainlink6_nl_v001 | box | 124 |
 | Chainlink7 | box | 172 |
+| Chainlink7_nl | box | 132 |
 | ChangeMachine | box | 144 |
 | Checkout_s5 | box | 2608 |
 | CigWall_s6 | box | 2854 |
@@ -100,6 +105,7 @@
 | Flyers_s3 | none | 132 |
 | Flyers_s4 | none | 220 |
 | Flyers_s5 | none | 176 |
+| FuseGlow | box | 192 |
 | Gondola2D_s1 | box | 5469 |
 | Gondola2D_s2 | box | 4650 |
 | Gondola2W_s5 | box | 1913 |
@@ -183,15 +189,15 @@
 | Tape16 | none | 40 |
 | Tires3_s5 | hull | 584 |
 | Tires4_s3 | hull | 784 |
-| ToolChest_s1 | box | 352 |
-| ToolChest_s2 | box | 352 |
+| ToolChest2_s1 | box | 802 |
+| ToolChest2_s2 | box | 1050 |
 | TrashCan_s1 | hull | 224 |
 | Troffer | none | 92 |
 | Troffer_dead | none | 82 |
 | Troffer_hang | none | 116 |
 | VacancySign | hull | 180 |
 | VendPair | box | 402 |
-| WashArch_brush | precise | 1924 |
+| WashArch_brush | precise | 3884 |
 | WashArch_dryer | precise | 520 |
 | WashArch_mitter | none | 660 |
 | WashArch_spray | precise | 424 |
@@ -212,16 +218,16 @@
 
 | Prop | Copies | Tris each | Placed tris | Share |
 |---|---|---|---|---|
-| PumpStation_s1 | 4 | 3224 | 12,896 | 7% |
-| Chainlink10 | 44 | 188 | 8,272 | 4% |
+| PumpStation_s1 | 4 | 3224 | 12,896 | 6% |
+| WashArch_brush | 2 | 3884 | 7,768 | 4% |
 | CoolerBank4_s4 | 1 | 5489 | 5,489 | 3% |
 | Gondola2D_s1 | 1 | 5469 | 5,469 | 3% |
 | Gondola2D_s2 | 1 | 4650 | 4,650 | 2% |
 | CoolerBank4_s3 | 1 | 4417 | 4,417 | 2% |
-| WashArch_brush | 2 | 1924 | 3,848 | 2% |
 | CeilGrid | 27 | 112 | 3,024 | 2% |
 | Barrier_s10_v001 | 4 | 722 | 2,888 | 1% |
 | CigWall_s6 | 1 | 2854 | 2,854 | 1% |
+| Chainlink10_nl | 19 | 148 | 2,812 | 1% |
 | Car_sedan_teal_14_w1 | 1 | 2783 | 2,783 | 1% |
 | Compressor | 1 | 2708 | 2,708 | 1% |
 
@@ -233,9 +239,10 @@
 
 - within budget: total <= 200000, prop <= 6000 (hero <= 20000), static <= 150000
 
-## Warnings (6)
+## Warnings (7)
 
 - Flyers_s3: lowest point y=0.73 above its origin (floats when placed)
+- FuseGlow: lowest point y=5.23 above its origin (floats when placed)
 - note Stair10: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
 - note Stair10_v001: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
 - note StreetLight: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)

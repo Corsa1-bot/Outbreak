@@ -851,3 +851,70 @@ def power_lever():
     lv.add(at(cyl(.14, .3, 8), (0, 0, 0), (90, 0, 0)), S('steel', base=.8, up=.1, jit=0), True)
     lv.emit(P, (0, 0, 0), [(0, 0, -35)])
     return P
+
+
+# ------------------------------------------------------------------ deferred review items (round 3)
+def fuse_glow():
+    """power-on lights for the fuse box (same origin + yaw as power_box): a row of indicator lamps on the cabinet head,
+    a green 'mains' lamp by the lever, and a caged bulkhead lamp on the wall to the right of the POWER spray. All glow
+    keys: BuildLevel2 tags them PowerNeon (dark until the power is on)."""
+    P = Prop('FuseGlow')
+    for k in range(6):
+        g = box((.16, .16, .06), 0); at(g, (-.85 + k * .34, 6.15, -.84)); P.gadd(g, 'amber' if k % 3 else 'emerg')
+    g = cyl(.12, .08, 8); at(g, (0, 0, 0), (90, 0, 0)); at(g, (1.6, 5.35, -.7)); P.gadd(g, 'cooler')
+    B(P, (.9, .5, .45), (4.0, 8.6, -.22), 'steel', .03, base=.45)                                            # bulkhead body
+    for k in range(3): P.add(at(box((.06, .5, .06), 0), (3.7 + k * .3, 8.6, -.5)), S('steel', base=.6, up=0, jit=0))   # cage bars
+    g = box((.7, .3, .12), 0); at(g, (4.0, 8.6, -.42)); P.gadd(g, 'tube')
+    return P
+
+def wash_brush(H=10.0):
+    """tunnel brush: shaft + motor housing, then fluffy stacked bristle rolls - each roll a bulging 12-sided drum with a
+    jagged fringe of strands round its waist (blue foam / grey cloth alternating), splash ring at the foot."""
+    s = Sub()
+    s.add(at(cyl(.18, H, 8), (0, .4, 0)), S('steel', base=.7, up=.1, jit=0), True)
+    s.add(at(box((1.4, 1.2, 1.4), .1), (0, H + 1.0, 0)), S('cream', base=.6, up=.15, jit=0))
+    s.add(at(cyl(.45, .5, 8), (0, H + 1.6, 0)), S('steel', base=.45, up=.1, jit=0), True)
+    n = int((H - 1.0) / .78); rng = random.Random(int(H * 10))
+    for k in range(n):
+        y = 1.0 + k * .78; col = 'blue' if (k // 2) % 2 == 0 else 'steel'; base = .52 if col == 'blue' else .58
+        s.add(lathe([(.3, y), (1.35, y + .1), (1.45, y + .4), (1.35, y + .75), (.3, y + .8)], 10), S(col, base=base - .1, up=.1, jit=.06, seed=k), True)
+        pts = []
+        for i in range(18):                                                   # shaggy strands: random lengths, no regular teeth
+            a = (i + rng.uniform(-.3, .3)) * math.tau / 18; r = rng.uniform(1.55, 2.15)
+            pts.append((math.cos(a) * r, math.sin(a) * r))
+        fr = ngon_prism(pts, 0, .55); at(fr, (0, 0, 0), (0, rng.uniform(0, 360), 0)); at(fr, (0, y + .15, 0))
+        s.add(fr, S(col, base=base, up=.18, jit=.08, seed=k + 9))
+    s.add(lathe([(1.8, .3), (1.85, .5), (1.7, .55), (.2, .55)], 10), S('steel', base=.5, up=.1, jit=0), True)
+    return s
+ls_props3.wash_brush = wash_brush
+
+def tool_chest2(seed=1):
+    """roller tool chest + top box, varied per seed: size, drawer layout, colour + worn edges; seed 2 has drawers
+    pulled out with tools in them and the lid propped open."""
+    rng = random.Random(seed * 17); P = Prop('ToolChest2_s%d' % seed)
+    W = 4.4 if seed == 1 else 3.4; D = 1.6; Hc = 3.2 if seed == 1 else 3.6; col = 'red' if seed == 1 else 'blue'
+    for x in (-W / 2 + .4, W / 2 - .4):
+        for z in (-.6, .6): P.add(at(cyl(.18, .35, 6), (0, 0, 0), (90, 0, 0)), S('rubber', base=.3, up=0, jit=0)) if False else B(P, (.3, .35, .3), (x, .18, z), 'rubber', .03, base=.3)
+    B(P, (W, Hc, D), (0, .35 + Hc / 2, 0), col, .06, base=.5)
+    rows = [.6, 1.0, 1.4, 1.8, 2.3, 2.9, 3.4][:(6 if seed == 1 else 7)]
+    rows = [y for y in rows if y < Hc + .3]
+    for i, y in enumerate(rows[:-1]):
+        h = rows[i + 1] - y - .05; split = (i < 3) if seed == 1 else (i % 2 == 1)
+        cols_ = ((-W / 4 - .02, W / 2 - .1), (W / 4 + .02, W / 2 - .1)) if split else ((0, W - .3),)
+        for cx, cw in cols_:
+            out_ = seed == 2 and i in (1, 3)                                      # drawers pulled out
+            dz = -.9 if out_ else 0
+            P.add(at(box((cw, h, .06), .01), (cx, y + h / 2 + .35, -D / 2 - .03 + dz)), S(col, base=.42, up=0, jit=.04))
+            P.add(at(box((cw * .6, .06, .1), 0), (cx, y + h + .23, -D / 2 - .1 + dz)), S('steel', base=.82, up=.1, jit=0))
+            if out_:
+                P.add(at(box((cw - .1, .05, .9), 0), (cx, y + .37, -D / 2 - .45)), S('steel', base=.5, up=0, jit=0))   # drawer floor
+                for t in range(3):                                                # spanners / screwdrivers in it
+                    P.add(at(box((.5, .05, .08), 0), (cx - .4 + t * .4, y + .42, -D / 2 - .45 + rng.uniform(-.2, .2)), (0, rng.uniform(-30, 30), 0)), S(rng.choice(['steel', 'red', 'yellow']), base=.6, up=.1, jit=0))
+    for k in range(5):                                                            # worn / scuffed edges
+        P.add(quad(rng.uniform(.3, .8), rng.uniform(.06, .14), 'z', -D / 2 - .065, rng.uniform(-W / 2 + .4, W / 2 - .4), rng.uniform(.6, Hc)), S('steel', base=.55, up=0, jit=0))
+    top = 1.6 if seed == 1 else 1.2
+    B(P, (W, top, D - .1), (0, .35 + Hc + top / 2, .05), col, .06, base=.55)
+    lid = Sub(); lid.add(at(box((W + .1, .18, D), .04), (0, 0, D / 2)), S('rubber', base=.35, up=.1, jit=0))
+    lid.emit(P, (0, .35 + Hc + top + .1, -D / 2 + .05), [(-55 if seed == 2 else 0, 0, 0)])
+    B(P, (W * .5, .12, .12), (0, .35 + Hc * .6, D / 2 + .25), 'steel', .03, base=.7)                    # push handle
+    return P

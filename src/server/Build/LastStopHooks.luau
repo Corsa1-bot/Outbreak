@@ -35,7 +35,7 @@ return {
 	{ name = "DinerPendant1", kind = "light", pos = Vector3.new(55, 9.8, -16), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.7, Color = "#ffcc88", Flicker = false, Power = true, Range = 14, Shadows = true, Zone = 4 } },
 	{ name = "DinerPendant2", kind = "light", pos = Vector3.new(60, 9.8, -35), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.6, Color = "#ffcc88", Flicker = false, Power = true, Range = 14, Shadows = false, Zone = 4 } },
 	{ name = "DinerEmergency", kind = "light", pos = Vector3.new(74, 11, -12), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.6, Color = "#ff2a20", Flicker = false, Power = false, Range = 10, Shadows = false, Zone = 4 } },
-	{ name = "Storeroom", kind = "light", pos = Vector3.new(73, 10.5, -10), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.6, Color = "#d6efe2", Flicker = false, Power = true, Range = 10, Shadows = false, Zone = 4 } },
+	{ name = "Storeroom", kind = "light", pos = Vector3.new(78.8, 8.4, -15.7), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.7, Color = "#d6efe2", Flicker = false, Power = true, Range = 12, Shadows = false, Zone = 4 } },
 	{ name = "NeonOwlSign", kind = "light", pos = Vector3.new(60, 18, -44), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.8, Color = "#ff4d7d", Flicker = false, Power = true, Range = 16, Shadows = false, Zone = 4 } },
 	{ name = "Zone4_Diner", kind = "zone", pos = Vector3.new(60, 6.5, -23), yaw = 0, size = Vector3.new(40, 13, 34), attrs = { Open = false, Zone = 4 } },
 	{ name = "Door_Diner", kind = "door", pos = Vector3.new(40, 0, -24), yaw = 90.0, size = Vector3.new(8.0, 9.0, 1), attrs = { Cost = 1250, Kind = "Door", Label = "OPEN DOOR", Opens = 4 } },

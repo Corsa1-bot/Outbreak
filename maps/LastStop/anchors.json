@@ -2410,38 +2410,18 @@
    }
   },
   {
-   "name": "Blood_washDrag",
-   "kind": "decal",
-   "group": "Decals",
-   "pos": [
-    40,
-    0.05,
-    30
-   ],
-   "yaw": 0,
-   "size": [
-    3.6,
-    0.05,
-    9
-   ],
-   "attrs": {
-    "Tex": "rbxassetid://104265954472801",
-    "Face": "Top"
-   }
-  },
-  {
    "name": "Graffiti_help",
    "kind": "graffiti",
    "group": "Decals",
    "pos": [
-    -18,
+    -22.3,
     7.5,
     7.45
    ],
    "yaw": 0.0,
    "size": [
-    9,
-    3.5,
+    5,
+    2.4,
     0.05
    ],
    "attrs": {
@@ -2455,14 +2435,14 @@
    "kind": "graffiti",
    "group": "Decals",
    "pos": [
-    -44,
+    -53,
     8,
     -12.55
    ],
    "yaw": 0.0,
    "size": [
-    14,
-    3,
+    11,
+    2.6,
     0.05
    ],
    "attrs": {
@@ -2541,7 +2521,7 @@
    "pos": [
     120,
     6.5,
-    -15.45
+    -15.37
    ],
    "yaw": 180.0,
    "size": [
@@ -2581,14 +2561,14 @@
    "kind": "graffiti",
    "group": "Decals",
    "pos": [
-    74.6,
+    69.6,
     6.5,
     -6.55
    ],
    "yaw": 0.0,
    "size": [
-    4,
-    2,
+    3.6,
+    1.8,
     0.05
    ],
    "attrs": {

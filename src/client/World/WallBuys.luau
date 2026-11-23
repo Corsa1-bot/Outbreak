@@ -183,7 +183,10 @@ local function draw(board)
 	light.Shadows = false
 	light.Parent = ghost("Lamp_" .. name, Vector3.one * 0.2, CFrame.lookAt(at, board.Position))
 
-	boards[board] = { cfg = cfg, name = name, light = light, outline = outline, inner = inner, shine = shine, cost = cost, focus = false }
+	boards[board] = {
+		cfg = cfg, name = name, light = light, outline = outline, inner = inner, shine = shine, cost = cost, focus = false,
+		board = board, prompt = board:FindFirstChildWhichIsA("ProximityPrompt"),
+	}
 	board.Destroying:Connect(function()
 		boards[board] = nil
 		canvas:Destroy()
@@ -201,7 +204,12 @@ local function step()
 	local t = os.clock()
 	local wave = (math.sin(t * 3) + 1) / 2
 	local sweep = (t % 3.2) / 1.1 -- 1.1 s across, then a pause
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	for _, b in boards do
+		-- the prompt ignores line of sight: only offer it from the board's side of the wall (local change)
+		if b.prompt and root then
+			b.prompt.Enabled = (root.Position - b.board.Position):Dot(b.board.CFrame.LookVector) > 0.3
+		end
 		local mine = owned(b.name)
 		local price = mine and b.cfg.Refill or b.cfg.Cost
 		local can = points >= price

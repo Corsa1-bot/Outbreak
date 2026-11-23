@@ -58,6 +58,9 @@ local STOCK_NEAR = 0.2 -- stock pieces closer to the eye than this (studs, camer
 -- the shotgun tilts its loading port toward you while shells go in
 local LOAD_TILT = CFrame.new(-0.06, 0.06, 0.05) * CFrame.Angles(rad(10), rad(-8), rad(-32))
 local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true }
+-- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
+local LEFT_HIDE = { Shotgun = { IndexFinger = true } }
+local SADDLE_SCALE = 0.85 -- shotgun side-saddle shells, a touch smaller than the kit's
 
 local Viewmodel = {}
 
@@ -184,8 +187,30 @@ for name, c in Weapons do
 		table.insert(names, name)
 	end
 end
+-- side-saddle shells (Shell<Part><i>): shrink each shell around its body centre, before the rig joins it
+local function shrinkSaddle(model)
+	for _, body in model:GetDescendants() do
+		local i = body:IsA("BasePart") and body.Name:match("^ShellBody(%d)$")
+		if i then
+			local centre = body.Position
+			for _, part in { "Body", "Brass", "Rim", "Crimp" } do
+				local p = model:FindFirstChild("Shell" .. part .. i, true)
+				if p then
+					p.Size *= SADDLE_SCALE
+					p.CFrame = CFrame.new(centre + (p.Position - centre) * SADDLE_SCALE) * p.CFrame.Rotation
+				end
+			end
+		end
+	end
+	return model
+end
+
 for _, name in names do
-	local gun = Rig.weapon(ViewLight.lift(Models.weapon(name)), arms, HOLD[name])
+	local model = ViewLight.lift(Models.weapon(name))
+	if name == "Shotgun" then
+		shrinkSaddle(model)
+	end
+	local gun = Rig.weapon(model, arms, HOLD[name])
 	gun.name = name
 	gun.feel = FEEL[name] or FEEL.Pistol
 	local l = LEFT[name]
@@ -344,6 +369,15 @@ local function swap(name)
 	current = name
 	weapons[name].model.Parent = arms.model
 	setFist(name == "Knife")
+	local hide = LEFT_HIDE[name]
+	local leftMain = arms.LeftArm and arms.LeftArm.Part1
+	if leftMain then
+		for _, p in leftMain:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.LocalTransparencyModifier = hide and hide[p.Name] and 1 or 0
+			end
+		end
+	end
 end
 
 local function play(pose, dur, arg, done, cues)

@@ -9,13 +9,14 @@ local Look = {}
 
 Look.LIGHTING = {
 	ClockTime = 0.2,
-	-- ambient is the "never pure black" floor (~35 rendered black); the lamps make the pools
-	Brightness = 1.2,
-	Ambient = Color3.fromRGB(72, 80, 86),
-	OutdoorAmbient = Color3.fromRGB(84, 98, 104),
+	-- ambient is the "never pure black" floor (~35 rendered black); the lamps make the pools.
+	-- 2026-11-23: v2's tree line / car park / alleys read pure black -> stronger moon key + cool outdoor fill
+	Brightness = 1.9,
+	Ambient = Color3.fromRGB(78, 86, 94),
+	OutdoorAmbient = Color3.fromRGB(108, 124, 134),
 	EnvironmentDiffuseScale = 0.45,
 	EnvironmentSpecularScale = 0.25,
-	ExposureCompensation = 0.35,
+	ExposureCompensation = 0.45, -- outdoors; Look.EXPOSURE sets it per zone
 	GlobalShadows = true,
 	ShadowSoftness = 0.25,
 	FogEnd = 100000,
@@ -23,12 +24,13 @@ Look.LIGHTING = {
 
 Look.EFFECTS = {
 	Atmosphere = {
-		Density = 0.32,
-		Offset = 0.1,
-		Color = Color3.fromRGB(44, 58, 60),
-		Decay = Color3.fromRGB(22, 28, 32),
+		-- lighter teal-grey fog so silhouettes (trees, screen tower, roofs) stand out against it
+		Density = 0.3,
+		Offset = 0.2,
+		Color = Color3.fromRGB(74, 92, 98),
+		Decay = Color3.fromRGB(40, 50, 58),
 		Glare = 0,
-		Haze = 1.1,
+		Haze = 1.4,
 	},
 	ColorCorrectionEffect = {
 		Brightness = 0,
@@ -90,6 +92,19 @@ Look.TINT = {
 	[5] = Color3.fromRGB(226, 238, 255), -- car wash: blue-white strips
 	[6] = Color3.fromRGB(240, 236, 230), -- motel + laundromat: tube light + amber porch lamps
 	[7] = Color3.fromRGB(232, 238, 248), -- drive-in: pale screen glow
+}
+
+-- zone -> ExposureCompensation (tweened with the tint): outside gets the most so the dark reads, rooms a
+-- little less so their lamp pools stay soft
+Look.EXPOSURE = {
+	[0] = 0.45,
+	[1] = 0.3, -- shop
+	[2] = 0.3, -- garage
+	[3] = 0.4, -- forecourt (under the canopy)
+	[4] = 0.3, -- diner
+	[5] = 0.4, -- car wash
+	[6] = 0.4, -- motel + laundromat
+	[7] = 0.45, -- drive-in
 }
 
 -- reuse the place's own effect of each class (two Atmospheres would fight)
@@ -222,7 +237,9 @@ function Look.start()
 		Look.zone = zone
 		if zone ~= current then
 			current = zone
-			TweenService:Create(cc, TweenInfo.new(1.2, Enum.EasingStyle.Sine), { TintColor = Look.TINT[zone] or Look.TINT[0] }):Play()
+			local fade = TweenInfo.new(1.2, Enum.EasingStyle.Sine)
+			TweenService:Create(cc, fade, { TintColor = Look.TINT[zone] or Look.TINT[0] }):Play()
+			TweenService:Create(Lighting, fade, { ExposureCompensation = Look.EXPOSURE[zone] or Look.EXPOSURE[0] }):Play()
 		end
 	end)
 end

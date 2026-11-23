@@ -65,3 +65,71 @@ Measurements, by state:
 - Info only, not visible: MiddleFinger x Pump 0.066 and x MagTube 0.043, Palm x PumpRib4 0.036. These are inside the forend, under the pump, out of the eye's line.
 - img: rest `1795458472569-hkldav`, rest eye-line zoom `1795458512051-09i9ho`, front views `1795458513732-a6yo0v` / `1795458515465-pbnfwl`, fire live `1795458478602-vcfsjp` / `1795458481452-uiybo0`, fire frozen eye `1795458543850-99itoi` / zoom `1795458545548-pqre1b`. The frozen frames show the muzzle-flash star from the clone; that is an artifact, not a finding.
 - Cleanup check: `1795458559049-7luytk`
+
+## 2026-11-23 E2 re-check
+
+Re-check of the fixes for the FAIL above: LEFT.MG.offset x -0.09, MG magDrop (-0.21,-0.06,0), and on the way back of the long-gun reload the sideways move now comes last.
+Setup:
+- Play was already running (Solo LastStop, round 1, DevGod, zombies parked). TestLock was "B" (the lead's). Play was not stopped, and no scripts, map or attrs were changed.
+- First person, FOV 75, viewport 1437x793, camera levelled for the rest captures.
+- No Dev* viewmodel attrs were set, so this is the shipped code.
+
+How the checks were done:
+- Live eye captures in each state.
+- One frozen clone of `Camera.Arms` per close-up, with the live arms hidden by a RenderStep LTM bind and the camera pinned by a RenderStep bind. Setting CameraType Scriptable alone gets reset by the game's camera controller.
+- A RenderStepped sampler in every state: OBB/SAT overlap of every visible left-arm part against every visible gun part (contacts > 0.003; cylinders and balls as their inscribed box). It also measured the elbow-end NDC y of the LeftArm part's long axis, the end away from LeftGrip.
+- To time the reload, the sampler hooked `Reloading` going true. For the frozen reload frame, it auto-froze on the first frame with a non-foregrip contact > 0.025.
+
+Image dir: same as above, `...\tool-results\mcp-Roblox_Studio-blob-<id>.jpg`. 14 images.
+
+### Verdict: MG PASS (rest PASS, fire PASS, reload PASS with a minor note, sprint PASS), Shotgun PASS (rest PASS, fire PASS)
+
+### MG
+- **Rest: PASS.** Over 90 frames, the only left-hand contacts are fingers on the foregrip:
+  - IndexFinger x ForegripBodyUpper 0.029, MiddleFinger x ForegripRidge2 0.025, the clamp chamfer 0.019, and smaller ones.
+  - The fingers are hidden from the eye, as found last time.
+  - The thumb finding is fixed: Thumb x Handguard / HandguardSlotL* is gone (below 0.003). In the frozen front-left view, the thumb slab stands beside the handguard's lower-left edge and does not enter it.
+  - Elbow NDC y is -1.65 (off the bottom edge).
+  - img: eye (pitched down) `1795462213273-98b37v`, eye levelled `1795462221655-2c379x`, frozen front-left `1795462258669-ogndv1`. `1795462236270-ezpmmm` is a failed pin and can be ignored.
+- **Fire: PASS.** A full-auto run emptied the mag (75 -> 0), and the auto-reload started at the end. Over 560 frames:
+  - The contacts are foregrip only: IndexFinger x ForegripBodyUpper 0.041, RingFinger x ForegripBodyLower 0.039, MiddleFinger 0.038. These are under recoil, hidden behind the Handle and belt.
+  - There is no Handguard, heat-shield or belt contact.
+  - Elbow NDC y is -1.49.
+  - img: `1795462278653-gab4w7`
+- **Reload: PASS, with a minor note.** Two reloads were sampled; the full 4.60 s window was 716 frames, from `Reloading` true to false.
+  - The carry phase is clean. From reload t = 0.6 s to 3.3 s there are zero left-hand contacts, which shows that magDrop at the box's left face works.
+  - The return is clean. At t = 3.6-3.8 s the fingers land back on the foregrip (IndexFinger x ForegripClampChamferL 0.026, x ForegripBodyUpper 0.034), with no box contact on the way back, so fix 3 works.
+  - Elbow NDC y max is -1.14 (off-screen).
+  - **[E2-minor] Fingertips sink about 0.03 into the old box's left face as the hand arrives, at reload t = 0.51-0.59 s** (about 5 frames):
+    - RingFinger x Mag 0.036, MiddleFinger x Mag 0.035, IndexFinger x Mag 0.030, RingFinger x BoxRibL2 0.023.
+    - Corner test on the frozen frame (t = 0.53 s): RingFinger has 2 corners 0.032 inside the box, MiddleFinger 3 corners 0.032, IndexFinger 4 corners 0.022.
+    - This is more than the lead's 0.006 through the whole reload. The difference is in the approach (way out), not in the carry or the return.
+    - From the eye, the finger slabs lie flat on the box's left face and read as a hand slapping onto the box. The frozen front-left view shows three finger slabs resting on the face, with no visible pass-through.
+    - It is not visible at play speed, so it does not fail the state.
+    - Optional fix: give the way out the same staging as fix 3. Do the sideways (-x) part of the move first, then go in. Or set magDrop x -0.21 -> -0.24.
+  - img: live `1795462308354-r3abll` (t ~0.7 s, hand on the box's left face, gun tipped) and `1795462311568-54mw0r` (end, 75/75); frozen t = 0.53 s eye `1795462344701-m1lqhp`, front-left-low `1795462353632-fb52q4`, front-above `1795462364765-8nh6ie`
+- **Sprint: PASS.** Over 728 frames: foregrip contacts only, as at rest. The gun is lowered and canted, the left hand is below the screen, and elbow NDC y is -1.63.
+  - img: `1795462400664-cqc2xi`. The frame is at the end of the run, against the cooler doors.
+  - Info only: there, the gun muzzle and a can on the near shelf overlap. That is the viewmodel against world geometry at point-blank, not an E2 hand issue.
+
+### Shotgun
+- The shotgun was missing at the start: Slot1 was Pistol. It was given back with `Combat.give(player, "Shotgun", 1)` on the Server.
+- IndexFinger LTM was 1 in every frame sampled (rest 73 frames, fire 588 frames): **hidden, as intended**.
+- **Rest: PASS. Fire: PASS (1 shot, mag 6 -> 5, pump cycle included).** The numbers are the same as last time:
+  - MiddleFinger x Pump 0.067, Palm x Pump/PumpRib4 0.037/0.036, MiddleFinger x MagTube 0.037. All are under the forend, out of the eye's line: info only.
+  - Elbow NDC y is -1.53 at rest and -1.43 firing.
+  - The glove is on the pump's left side, with the watch visible and the sleeve leaving at the bottom.
+  - img: rest `1795462432131-ukz5av`, fire `1795462440147-90wyw3`
+- Info only, out of scope: while the Pistol was briefly held, GloveCuff x MagBaseLip 0.011 (pistol two-hand grip). It was not looked at.
+
+### Cleanup and side effects
+- Cleanup:
+  - E2Snap is destroyed, and the E2Pin/E2Hide binds and sampler connections are removed.
+  - Live-arm LTMs are restored: 0 parts at LTM 1 with the MG held.
+  - The camera is Custom/Humanoid with no Camera attrs.
+  - The MG is held again (slot 2). TestLock is still "B".
+  - img: `1795462457779-9n0b3q`
+- Side effects:
+  - The character moved to about (-15.4, 3.05, 41.9), and the camera turned about 180 deg.
+  - MG: a full mag plus two short bursts were fired, with 2 reloads plus 1 auto-reload. The MG is 75/75 and the total reserve readout is 991 -> 902.
+  - Shotgun: re-given, mag 5/6.

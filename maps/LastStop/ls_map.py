@@ -166,7 +166,7 @@ def ground():
     for x in range(int(ROAD[0]) + 4, int(ROAD[1]), 14): qd(lines, 7, .5, 'y', .03, x, -57, 'yellow', .55)
     for z in (-66.5, -47.5): qd(lines, ROAD[1] - ROAD[0], .4, 'y', .03, (ROAD[0] + ROAD[1]) / 2, z, 'cream', .7)
     bx(g, (ROAD[1] - ROAD[0], .5, .8), ((ROAD[0] + ROAD[1]) / 2, .1, -45.6), 'concrete', .62)
-    slab(g, ROAD[0], ROAD[1], -96, -68, -.3, .3, 'dirt', .35)                            # tree-line verge
+    slab(g, ROAD[0], ROAD[1], -96, -68, -.3, .3, 'dirt', .5)                             # tree-line verge
     # forecourt apron (concrete slabs with joints), lots (asphalt)
     slab(g, -28, 36, -45.2, 8, -.2, .2, 'concrete', .52)
     for x in range(-28, 37, 8): qd(lines, .12, 53, 'y', .03, x, -18.6, 'concrete', .32)
@@ -194,6 +194,7 @@ def buildings():
     tiles(fl, x0 + .5, x1 - .5, z0 + .5, z1 - .5, 2.0, None, ('tile', .5), jitter=.06)
     floor_rect(fl, x0 + .5, x1 - .5, z0 + .5, z1 - .5, 'tile', .62, .02)
     slab(r, x0 - 1, x1 + 1, z0 - 1, z1 + 1, SH_H, 1.0, 'concrete', .35)
+    slab(r, x0 + .5, x1 - .5, z0 + .5, z1 - .5, SH_CEIL + 1.4, .2, 'steel', .4)                      # plenum deck over the drop ceiling
     bx(r, (x1 - x0 + 2.4, 2.6, .6), (0, SH_H - .2, z0 - 1.2), 'cream', .7)                # parapet / sign band
     qd(r, 26, 1.6, 'z', z0 - 1.52, 0, SH_H - .2, 'red', .5)                                 # blank sign face
     # ---- Garage (Z2): shares the shop's west wall (z 8..30); bays face the forecourt apron (north)
@@ -354,7 +355,7 @@ def dress():
     place('cig_wall()', x1 - .5, 19.5, W_, 0, 'Shop')
     place('coffee_station()', 2.4, z1 - .5, 0, 0, 'Shop')                                 # leaves x 5.5..11.5 clear for the Hornet board
     place('slush_machine()', 9.0, z1 - 2.4, 0, 3.0, 'Shop') if False else place('slush_machine()', 22.5, 30.0, W_, 0, 'Shop')
-    place('fallen_gondola()', -3.5, 37.5, 12, 0, 'Shop')                                    # clear of the Hornet + back door
+    place('fallen_gondola()', -1.0, 36.3, 0, 0, 'Shop')                                     # clear of coolerB + gondB                                    # clear of the Hornet + back door
     place('news_rack()', x0 + 1.2, 12.5, E_, 0, 'Shop')
     for k, x in enumerate((-8, 8)): place('boarded_glass(5, 6.5, %d)' % (k + 1), x, z0, 0, 2.5, 'Shop', 'bglass%d' % k)
     place('gondola(2, 5.2, False, 5, False, .66)', x1 - .6, 43.4, W_, 0, 'Shop', 'gondW1')
@@ -412,7 +413,7 @@ def dress():
     for (ix, iz) in ((-7, -26), (13, -26), (-7, -16), (13, -16)):
         place('pump_island_full(16, 1)', ix, iz, 0, 0, 'Forecourt', 'pumps')
     place('price_pylon()', -22, -42, 20, 0, 'Forecourt')
-    for x in (-40, 10, 34): place('street_light(6)', x, -44.5, 180, 0, 'Street', 'slight')
+    for x in (-40, 10, 44): place('street_light(6)', x, -44.5, 180, 0, 'Street', 'slight')
     for x in (110, 150): place('street_light(6)', x, -46.6, 0, 0, 'Street', 'slight')                   # arm over the road (180 hit the motel roof)
     place('semi_wreck(2)', -92, -57, 70, 0, 'Street'); barricade_set(-45, -49, 0)
     place('car("sedan","blue",11,1,1)', -40, -63, 75, 0, 'Street', 'carA')
@@ -430,6 +431,8 @@ def dress():
                 if zz == -74: place('pine(%d, %d)' % (k % 4, 22 + (k * 7 + int(zz)) % 9), px_, pz_, rng.uniform(0, 360), 0, 'Trees', 'pine%d' % (k % 4))   # front row real
                 else: place('pine_card(%d, %d)' % (k % 5, 22 + k % 9), px_, pz_, yaw_of(-px_ + 50, 0) * 0 + rng.uniform(-20, 20), 0, 'Trees', 'pcard%d' % (k % 5))
     for x in (-50, 30, 105, 160): place('power_pole(1)', x, -70, 0, 0, 'Street', 'pole')
+    for k, x in enumerate(range(-66, 172, 7)):                                                       # undergrowth row on the verge
+        if all(abs(x - px) > 3 for px in (-50, 30, 105, 160)): place('bush(%d)' % (k % 4), x + rng.uniform(-1.5, 1.5), -72.5 + rng.uniform(-1, 1), rng.uniform(0, 360), 0, 'Trees', 'bush%d' % (k % 4))
     light('CanopyLight1', -5, 15, -21, 'sodium', 16, .9, 3, shadows=True); light('CanopyLight2', 11, 15, -21, 'sodium', 16, .8, 3)
     light('StreetLight1', 10, 21.5, -51, 'sodium', 16, .5, 3); light('RoadLamp1', -45, 4, -49, 'sodium', 12, .6, 3); light('RoadLamp2', 100, 4, -57, 'sodium', 12, .5, 3); light('StreetLight2', -40, 21.5, -51, 'sodium', 14, .4, 3)
     anchor('Zone3_Forecourt', 'zone', 'Zones', -15, 8, -28, 0, (102, 16, 46), Zone=3, Open=False)
@@ -458,7 +461,7 @@ def dress():
     for k in range(3): place('tire_stack(1, %d)' % (k + 9), 72 + k * 2.6, -8.5, 0, 0, 'Diner', 'tire1') if False else None
     place('oil_drum("teal", 3)', 69.6, -16.3, 0, 0, 'Diner'); place('steel_shelving(6, 7, 3)', 74.3, -16.4, 180, 0, 'Diner')
     place('mop_bucket()', 70.6, -8.2, 20, 0, 'Diner'); place('cable_spool(1)', 75.8, -8.4, 70, 0, 'Diner')
-    place('cable_spool(2)', 73.2, -8.8, 10, 0, 'Diner'); place('flyer_cluster(3, 3)', 77.6, -6.55, 0, 3.5, 'Diner', 'fly3')           # on wall, clear of the pane
+    place('flyer_cluster(3, 3)', 77.6, -6.55, 0, 3.5, 'Diner', 'fly3')           # on wall, clear of the pane
     light('DinerPendant1', 55, 9.8, -16, 'amber', 14, .7, 4, power=True, shadows=True); light('DinerPendant2', 60, 9.8, -35, 'amber', 14, .6, 4, power=True)
     light('DinerEmergency', 74, 11, -12, 'emerg', 10, .6, 4); light('Storeroom', dx1 - 1.2, 8.4, -11.7 - 4.0, 'tube', 12, .7, 4, power=True); light('NeonOwlSign', 60, 18, -44, 'neon', 16, .8, 4, power=True)
     anchor('Zone4_Diner', 'zone', 'Zones', 60, 6.5, -23, 0, (40, 13, 34), Zone=4, Open=False)
@@ -486,7 +489,7 @@ def dress():
     place('trash_bags(2, 5)', 15, 63, 0, .15, 'BackLot'); place('trash_bags(3, 3)', -18, 54, 0, .16, 'BackLot')
     place('car("sedan","red",16,2,1)', 30, 60, 80, 0, 'BackLot', 'carF')
     light('WashStrip1', 40, 10.5, 18, 'wash', 14, .6, 5); light('WashStrip2', 40, 10.5, 38, 'wash', 14, .5, 5, flicker=True)
-    light('WallPack', 5, 12, 50, 'sodium', 14, .5, 5); light('WallPack2', -14, 9, 66, 'sodium', 12, .4, 5)
+    light('WallPack', 5, 12, 50, 'sodium', 14, .5, 5); light('WallPack3', 35, 10, 66, 'sodium', 16, .55, 5); light('WallPack2', -14, 9, 66, 'sodium', 12, .4, 5)
     anchor('Zone5_CarWash', 'zone', 'Zones', 20, 7, 40, 0, (90, 14, 66), Zone=5, Open=False)
     buy_door('Door_CarWash', 40, wz0, N_, 1250, 5)
     buy_door('Door_ShopBack', 17, z1, S_, 1250, 5)
@@ -514,10 +517,14 @@ def dress():
     place('stair(10, 4.5)', 88.5, 4.5, 0, 0, 'Motel', 'stairA')
     COLL.append(((88.5, 9.75, -10.5), (4.6, .5, 2.2)))                                   # landing: stair A top -> north gallery (navmesh link)
     place('stair(10, 4.5)', 120.5, 41.0, yaw_of(1, 0), 0, 'Motel', 'stairB')                      # runs up east onto the east gallery
+    for c, sz in (((110, 1.5, POOL[3] + .3), (29, 3, .6)), ((POOL[0] - .3, 1.5, 14), (.6, 3, 25)), ((POOL[1] + .3, 1.5, 14), (.6, 3, 25)),
+                  ((115, 1.5, POOL[2] - .3), (19, 3, .6))): FENCE.append((c, sz))              # pool edge (steps gap x 96..105 on the north side)
+    for x, z, yw in ((103, POOL[3] + .6, 0), (117, POOL[3] + .6, 0), (POOL[1] + .6, 9, 90), (POOL[1] + .6, 21, 90), (POOL[0] - .6, 20, 90), (113, POOL[2] - .6, 0)):
+        place('police_tape(14)', x, z, yw, 0, 'Pool', 'tapeP')
     place('pool_ladder()', POOL[1] - 4, POOL[3] + .4, 180, .1, 'Pool'); place('diving_board()', 110, POOL[3] + 3.5, 0, .1, 'Pool')
     for k, (x, z, yw) in enumerate(((91, 12, 90), (129, 14, -100), (102, -6, 0))):
         place('lounger(%d)' % (k % 2 + 1), x, z, yw, .02, 'Pool', 'loung%d' % (k % 2))
-    place('vacancy_sign()', 150, -50, 0, 0, 'Motel')
+    place('vacancy_sign()', 158, -50, 0, 0, 'Motel')
     for x in (89, 99, 119, 129): place('chainlink(10, 7)', x, 46, 0, 0, 'Courtyard', 'cl10')          # south run (debris gap at 109)
     place('chainlink(6.6, 7)', 136.8, 46, 0, 0, 'Courtyard', 'cl66')                                      # ends flush on the east wing (x 140)
     for z in (-6, 4, 14, 24): place('chainlink(10, 7)', 84, z, 90, 0, 'Courtyard', 'cl10')            # west run (barrier window at z 34)
@@ -542,8 +549,8 @@ def dress():
             place('car("%s","%s",%d,%d,2)' % (kind, col, i + j * 7, 2 if (i + j) % 5 == 4 else 1), x, zc - 1, 180 + rng.uniform(-2, 2), 0, 'DriveIn', 'dc_%s_%s_%d' % (kind, col, (i + j) % 2))
             if i % 2 == 0: place('speaker_post()', x, zc + 9.4, 0, 0, 'DriveIn', 'spk')           # at the bay head, out of the lanes
     place('concession_hut(1)', 72, 82, 180, 0, 'DriveIn')                                                # hatch faces the screen side
-    for k, (x, z) in enumerate(((70, 71.5), (80, 72))): place('picnic_table(%d)' % (k + 1), x, z, 90 * k, 0, 'DriveIn', 'picnic')   # gate stays 8 wide
-    place('condiment_cart()', 84.5, 84, 90, 0, 'DriveIn'); place('trash_can(1)', 63.4, 72.5, 0, 0, 'DriveIn', 'tcan'); place('trash_can(2)', 85, 75, 0, 0, 'DriveIn', 'tcan')
+    for k, (x, z) in enumerate(((72, 68.5), (83, 70))): place('picnic_table(%d)' % (k + 1), x, z, 90 * k, 0, 'DriveIn', 'picnic')   # gate + hut clear
+    place('condiment_cart()', 84.5, 84, 90, 0, 'DriveIn'); place('trash_can(1)', 63.2, 74.2, 0, 0, 'DriveIn', 'tcan'); place('trash_can(2)', 85, 75, 0, 0, 'DriveIn', 'tcan')
     for x in (65.5, 75.5): place('chainlink(10, 7)', x, 50, 0, 0, 'DriveIn', 'cl10')                       # north fence (G1)
     place('chainlink(4, 7)', 82.5, 50, 0, 0, 'DriveIn', 'cl4'); place('chainlink(4, 7)', 84, 48, 90, 0, 'DriveIn', 'cl4')
     place('chainlink(10, 7)', 145, 46, 0, 0, 'DriveIn', 'cl10'); place('chainlink(15.6, 7)', 158.05, 46, 0, 0, 'DriveIn', 'cl156')   # SE corner (G2/G3)
@@ -576,7 +583,7 @@ def dress():
     for a in [a for a in ANCHORS if a['kind'] == 'window']:
         out = math.radians(a['yaw']); dx, dz = -math.sin(out), -math.cos(out)
         place('glass_shards(%d, 1.6, 7)' % (len(a['name']) % 3 + 1), a['pos'][0] - dx * 2.6, a['pos'][2] - dz * 2.6, a['yaw'], 0, 'Glass', 'shards%d' % (len(a['name']) % 3))
-    place('spill(1)', -2, 33.6, 0, 0, 'Shop', 'spill1'); place('spill(2, 12, 2.4)', 57, -18.8, 0, 0, 'Diner', 'spill2')                         # at the counter foot
+    place('spill(1)', 6.5, 31.5, 0, 0, 'Shop', 'spill1'); place('spill(2, 12, 2.4)', 57, -18.8, 0, 0, 'Diner', 'spill2')                         # at the counter foot
     place('spill(3, 10, 2.0)', 97, -21, 0, 0, 'Laundry', 'spill3')
     place('flyer_cluster(4, 5)', SHOP[1] - .55, 12.4, W_, 3.4, 'Shop', 'fly4'); place('flyer_cluster(5, 4)', LAUN[0] + .55, -36, E_, 3.6, 'Laundry', 'fly5')
     place('clipboard(2)', DIN[0] + .55, -12, E_, 5.0, 'Diner', 'clip2')
@@ -656,7 +663,7 @@ def HT(x, z):
 def outskirts():
     rng = random.Random(23)
     # ---- forest: kit pines on the first rows, crossed cards deeper, dead trees + undergrowth; nothing on keep areas
-    taken = [(bx_ + o, bz_) for bx_, bz_ in ((-150, -36), (250, -80), (110, 150)) for o in (-9, 0, 9)] + [(215, -36), (196, -61)]   # billboards, sign, police
+    taken = [(bx_ + o, bz_) for bx_, bz_ in ((-150, -36), (250, -80), (176, 136)) for o in (-9, 0, 9)] + [(215, -36), (196, -61)]   # billboards, sign, police
     def free(x, z, r):
         return all((x - a) ** 2 + (z - b) ** 2 >= r * r for a, b in taken)
     for x in range(-276, 376, 14):
@@ -683,7 +690,7 @@ def outskirts():
     for k, (x, z) in enumerate(((188, -66), (184, -58), (192, -50))): place('flare(%d)' % (k + 1), x, z, rng.uniform(0, 360), 0, 'Roadside', 'flare')
     place('police_tape(14)', 186, -54, 75, 0, 'Roadside', 'tapeR'); place('luggage(1)', 200, -52, 30, 0, 'Roadside')
     place('billboard(1)', -150, -36, 8, HT(-150, -36), 'Roadside', 'bb1'); place('billboard(2)', 250, -80, 174, HT(250, -80), 'Roadside', 'bb2')
-    place('billboard(3)', 110, 150, 0, HT(110, 150), 'Roadside', 'bb3')                     # behind the drive-in screen
+    place('billboard(3)', 176, 136, yaw_of(-1, -1), HT(176, 136), 'Roadside', 'bb3')        # SE of the lot, seen past the screen
     place('sign_tower(1)', 215, -36, 200, HT(215, -36), 'Roadside')
     for x in list(range(-260, -100, 64)) + list(range(208, 340, 64)): place('power_pole(1)', x, -70, 0, 0, 'Roadside', 'pole')
     for k, (x, z, yw) in enumerate(()):                                                     # (field wreck: budget)
@@ -766,7 +773,7 @@ return M
 """
 
 # ================================================================== apocalypse dressing (built by BuildLevel2 from hooks)
-BLOOD = {'splat': 'rbxassetid://123329288563384', 'pool': 'rbxassetid://87997331003037', 'drag': 'rbxassetid://77334452953170', 'oil': 'rbxassetid://126633283993580'}
+BLOOD = {'splat': 'rbxassetid://123329288563384', 'pool': 'rbxassetid://113257650686403', 'drag': 'rbxassetid://94064921820824', 'oil': 'rbxassetid://126633283993580'}
 def blood(tag, kind, x, y, z, w, h, yaw=0.0, face='Top'):
     anchor('Blood_%s' % tag, 'decal', 'Decals', x, y, z, yaw, (w, .05, h) if face == 'Top' else (w, h, .05), Tex=BLOOD[kind], Face=face)
 def graffiti(tag, text, x, y, z, yaw, w, h, color='#c8262a', rot=0):
@@ -779,19 +786,19 @@ def apocalypse():
     blood('shopPool', 'pool', 5, .07, 35.5, 5, 4.5, 20); blood('shopDrag', 'drag', 15, .07, 41, 3.6, 8, 160)
     blood('shopWall', 'splat', -24.45, 4.2, 30, 3.5, 3.5, E_, 'Front')
     blood('foreDrag', 'drag', -8, .06, -33, 4, 10, 70); blood('forePool', 'pool', 8, .06, -22, 6, 5, 0)
-    graffiti('garTally', 'NO FUEL\nNO HELP', -61.45, 9.5, 22, E_, 7, 3, '#e3c84a', -2); blood('garSplat', 'splat', -44, .06, 4, 5, 5, 0)
+    graffiti('garTally', 'NO FUEL\nNO HELP', -61.45, 9.5, 26.6, E_, 5, 2.6, '#e3c84a', -2); blood('garSplat', 'splat', -44, .06, 4, 5, 5, 0)
     blood('oil1', 'oil', -52, .05, 4, 6, 5, 0); blood('oil2', 'oil', -36, .05, 2, 5, 4.5, 40); blood('oil3', 'oil', 8, .05, -28, 6, 5, 20); blood('garWall', 'splat', -40, 4.5, 29.45, 4, 4, N_, 'Front')
     blood('dinPool', 'pool', 58, .08, -27, 5, 4, 30); blood('dinDrag', 'drag', 47, .08, -21, 3.6, 8, -80)
     blood('backSplat', 'splat', 10, .06, 58, 5, 5, 0); blood('lauPool', 'pool', 95, .08, -27, 4, 3.5, 0)
-    blood('deckDrag', 'drag', 112, .16, -2, 3.6, 8, 90); blood('drivePool', 'pool', 72, .06, 70, 5, 4, 0)
+    blood('deckDrag', 'drag', 112, .16, -2, 3.6, 8, 90); blood('drivePool', 'pool', 92, .06, 73, 5, 4, 0)
     blood('roadDrag', 'drag', 22, .03, -55, 4.5, 12, 95); blood('roadPool', 'pool', -22, .03, -60, 6, 5, 0)
     # graffiti (SurfaceGui, PermanentMarker) on clear wall
     graffiti('help', 'HELP', -22.3, 7.5, 7.45, N_, 5, 2.4, '#d9d9d0', -3)                 # clear of Window_1_1
     graffiti('noway', 'NO WAY OUT', 22.2, 7.6, 7.45, N_, 4.4, 2.2, '#c8262a', 2)          # shop front, clear of Window_1_2
     graffiti('arrow', '→ MOTEL\nSAFE?', 39.45, 7, -32, W_, 7, 4, '#e3c84a', -2)
-    graffiti('tally', '|||| |||| |||| ||', 84.55, 6, -22, E_, 6, 2, '#d9d9d0', 0)
+    graffiti('tally', '|||| |||| |||| ||', 84.55, 6, -26.5, E_, 5, 1.8, '#d9d9d0', 0)
     graffiti('dont', "DON'T GO IN", 33.55, 7.5, 20, E_, 10, 2.5, '#c8262a', 3)
-    graffiti('hear', 'THEY HEAR YOU', 105.45, 6.0, -28, W_, 8, 2.2, '#c8262a', -2)        # laundromat east wall (flat)
+    graffiti('hear', 'THEY HEAR YOU', 105.45, 6.0, -21.5, W_, 7, 2.0, '#c8262a', -2)        # laundromat east wall (flat)
     graffiti('helpB', 'HELP US', -8, 8, 48.55, S_, 10, 3, '#d9d9d0', 2)
     graffiti('days', 'DAY 9', 70.3, 6.5, -6.55, N_, 3.0, 1.5, '#d9d9d0', 0)              # beside the pane, clear of the side wall
     # cars: smoke + small fires, headlights still on (two lamps each), flare glow
@@ -814,6 +821,7 @@ def signs():
         anchor('Sign_gas%d' % sd, 'sign', 'Decals', gx, HT(215, -36) + 39, gz, 200 if sd < 0 else 20, (7.8, 5.8, .05), Text='GAS', Color='#c8262a', Font='GothamBlack')
 
     anchor('Sign_hut', 'sign', 'Decals', 72, 8.4, 76.0, N_, (6.5, 1.3, .05), Text='SNACK BAR', Color='#e3c84a', Font='GothamBlack')   # wall facing the entrance
+    anchor('Sign_menu', 'sign', 'Decals', 72, 4.6, 75.98, N_, (4.2, 2.6, .05), Text='HOT DOG  1.50 / NACHOS  1.25 / SODA  .75', Color='#f4efe2', Font='GothamBold')
 
 ground(); buildings(); dress(); outskirts(); apocalypse(); signs()
 for i, (c, s) in enumerate(COLL):

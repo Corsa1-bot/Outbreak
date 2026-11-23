@@ -694,7 +694,7 @@ def trash_bags(seed=1, n=4):
     rng = random.Random(seed); P = Prop('Bags_s%d' % seed)
     for k in range(n):
         r = rng.uniform(.9, 1.3); c = V(rng.uniform(-1.6, 1.6), r * .7, rng.uniform(-1.2, 1.2))
-        P.add(at(G.blob(r, rng.randint(0, 99)), c), S('rubber', base=.4, up=.3, jit=.05))
+        P.add(at(G.blob(r, rng.randint(0, 99)), c), S('teal', base=.24, up=.3, jit=.05))       # dark green bags, not black lumps
         P.add(at(spike(.25, .5, 5), c + V(0, r * .7, 0)), S('rubber', base=.35, up=.2, jit=0))
     return P
 

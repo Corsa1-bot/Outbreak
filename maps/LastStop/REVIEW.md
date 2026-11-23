@@ -1,148 +1,188 @@
-# Last Stop: play-test review (round 4, place v158)
+# Last Stop: play-test review (round 5 / third map review, place v161)
 
-MAP: Last Stop  VERDICT: FAIL  (zones walked: 7/7, stops: 30, images: 55)
+MAP: Last Stop  VERDICT: FAIL  (zones walked: 7/7, stops: 27, images: 50)
 
-Method: I started Play, sent Party "Solo" "LastStop", and Admin god. I set every Zone to Open and sank every Door_/Debris_/Shutter_ blocker (CanCollide/CanQuery off, Transparency 1, moved down 60). Zombies were destroyed server-side every Heartbeat to keep the captures clean. FireRateMult was 0.001 and Reserve 0, and the GUIs, arms and wristwatch were hidden. The character walked with Humanoid:MoveTo between waypoints (6 s per waypoint) and was teleported once, to get it off the car-wash brush arch where it was soft-locked. All captures came from a pinned BindToRenderStep camera at eye height (root + 1.6). Three shots were taken from raised cameras outside the playable area (marked "elev"). Power was switched on in Play with the real PowerSwitch prompt (key E), which set Power=true.
+## How this run was done
+- **Setup:** started Play, sent Party "Solo" "LastStop" and Admin "god", and waited for GameState Playing.
+- **Zones:** on the server, set every Zone Open. Sank every Door_/Debris_/Shutter_ blocker and Buy_* part (CanCollide/CanQuery off, Transparency 1, moved down 60).
+- **Clean captures:** zombies were destroyed every Heartbeat. FireRateMult was 0.001 and Reserve 0. GUIs, arms and the watch face were hidden.
+- **Walking:** Humanoid:MoveTo between waypoints, 6-8 s per waypoint, with no teleports. The camera was pinned at eye height (root + 1.6) with a BindToRenderStep. Edit-mode captures were not used.
+- **Power:** set on the server with `workspace:SetAttribute("Power", true)` in the diner storeroom.
+- **Cleanup:** TestLock was nil at the start. I set it to "R" and cleared it back to nil after stopping my own Play.
 
-Scripted sweeps (server, read-only): float/sink raycasts under loose props; wall gap along the thin axis of every decal, flyer and poster; prop-vs-Colliders overlap; prop-vs-prop AABB overlap in each folder; rail run gaps; chain-link shared endpoints; car body colours.
+**Scripted sweeps (server, read-only):**
+- float/sink raycasts under every loose prop and every spill/shard/bag part
+- wall gap along the thin axis of posters, flyers, clipboards, graffiti and wall-buys
+- decal vs frames/windows/lights overlap
+- decal vs wall colliders (wrapping a corner)
+- GetPartsInPart prop-vs-prop and prop-vs-wall/roof
+- chain-link post pairs closer than 1.5
+- window plank extents vs WinFrame
+- billboard print orientation
 
-Deviations: not every stop got all 6 directions. The shop centre got all 6; every other stop got 1 to 4 targeted views, aimed at the previous findings and the walk route. E2/E3 (viewmodel, sounds) were not tested. The dryer arch (z 37.5) was not reached because the brush arch at z 31 soft-locked the walker first. The drive-in screen was only seen before power-on. TestLock was nil at the start. I set it to "R" and cleared it back to nil afterwards.
+**Deviations:**
+- Not every stop got all 6 directions. The shop centre got all 6; the other stops got 1-4 targeted views.
+- E2/E3 (viewmodel, sounds) were not tested.
+- Power was set by attribute, not with the real prompt, so the lever animation is not verified (see Z4).
+- I did not re-run the rail-gap sweep. The galleries were walked and looked at instead.
 
-Image dir: `C:\Users\yaq\.claude\projects\C--Users-yaq-RobloxProjects-Outbreak--claude-worktrees-lane-a-phase1-7740ec\e94afac8-1914-4a3b-b615-582fc604d938\tool-results\`. File names are `mcp-Roblox_Studio-blob-<id>.jpg`.
+**Image dir:** `C:\Users\yaq\.claude\projects\C--Users-yaq-RobloxProjects-Outbreak--claude-worktrees-lane-a-phase1-7740ec\e94afac8-1914-4a3b-b615-582fc604d938\tool-results\`. File names are `mcp-Roblox_Studio-blob-<id>.jpg`.
 
 ## Captures
 | id | stop / view | blob id |
 |---|---|---|
-| Z1_S1_N | shop centre (-0.2,27.4) N | 1795408168019-xpog88 |
-| Z1_S1_E | shop centre E | 1795408176967-e5e32w |
-| Z1_S1_S | shop centre S (front wall) | 1795408195867-mbs4av |
-| Z1_S1_W | shop centre W | 1795408203783-gaxdyy |
-| Z1_S1_D | shop centre down 35 | 1795408212966-2rabyq |
-| Z1_S1_U | shop centre up 30 | 1795408223748-cmo7kr |
-| Z1_S2_D | (11,41) on the fallen gondola, looking S/down | 1795408234531-ktlptp |
-| Z1_S2_N | Hornet board / back door | 1795408247481-1y5uaj |
-| Z1_S3_frontWin | (-14,14) SW front window, Poster_s3 | 1795409217209-bvf7a1 |
-| Z2_S1_W_up | garage (-41.5,4.3) W wall + ceiling | 1795408926452-oxirzs |
-| Z2_lift | (-40.6,4.5) walker against the lift | 1795408948135-w6qj9y |
-| Z2_S2_N_chests | (-45,20) chests, drums | 1795408969185-6m13x2 |
-| Z2_S3_D_stain | (-47,10) Stain_s1 + blood splat | 1795408978251-dsaowp |
-| Z3_S1_carD | (33.7,-26.7) headlight car | 1795408752844-0f7ky6 |
-| Z3_S2_carPump | (24,-21) car vs pump island | 1795408770347-q9t7uf |
-| Z3_pocket | walker wedged at (22.3,-27) | 1795408815458-73rwv8 |
-| Z3_S3_roadW | (-53,-54) W barrier | 1795408834158-5zbod7 |
-| Z3_S3_Wover_elev | elev (-62,12,-48) semi | 1795408840673-upgqy6 |
-| Z3_sawhorse | (-44.9,-51) sawhorse row | 1795408893386-hseufc |
-| Z3_S4_roadE | (75,-48) E barrier, close | 1795409159012-ayq4o6 |
-| D_roadE_elev | elev (84,9,-50) E highway | 1795409164394-apvb34 |
-| D_cruiser_E | elev (150,6,-50) cruiser, sign tower, billboard | 1795409174327-fs1mfi |
-| D_south_treeline | (13.5,-61.8) at the tree line | 1795409193607-vbzg8o |
-| D_south_treeline2 | (13.9,-51) road, S tree line + pickup | 1795409202193-fd8cjv |
-| Z4_S1_W | diner (62.6,-25.2) W | 1795408664763-8brpz4 |
-| Z4_S1_E | diner E, Grinder, storeroom door | 1795408672497-50m979 |
-| Z4_miss | (72,-19.6) wall (waypoint error) | 1795408687695-imoslz |
-| Z4_S3_powerOff | storeroom (71.3,-11.2) fuse box, power off | 1795408696914-kwhg2i |
-| Z4_S3_powerOn | (74.2,-11.8) after the prompt, Power=true | 1795408717345-gmpro7 |
-| Z4_S3_storeN | storeroom N pane, DAYS, flyer spot | 1795408723578-rneym3 |
-| Z4_S2_S_lit | diner (55.6,-20.9) lit, booths/jukebox | 1795408737095-7afgwu |
-| Z5_B1_N | back lot (17,51.8) N | 1795408274313-z8tbqp |
-| Z5_B1_W | back lot W | 1795408289111-jfqd4t |
-| Z5_B2_W | (35,57.9) standing on the black car, W | 1795408299228-ajsihn |
-| Z5_B3_N_car | (38.7,51.6) N, black sedan | 1795408330543-31gwyn |
-| Z5_inBrush | (40,23.2) camera inside the south brush | 1795409000998-zdx47e |
-| Z5_S1_N | car wash (37.4,14.6) N | 1795409008217-un4u15 |
-| Z5_S2_stuck | lifted onto the brush arch (43.6,11.1,30.1) | 1795409045030-np2gb7 |
-| Z5_S3_stuckOnBrush | soft-locked at (36.1,11.1,32.8) | 1795409112862-ueo311 |
-| Z6_C1_S | courtyard (109,42.3) S | 1795408527419-o83sdl |
-| Z6_G1_S | east deck (137.3,13,28.8) S | 1795408554602-nfzpnl |
-| Z6_G2_corner | NE corner (130,13,-13) | 1795408565352-fibw0k |
-| Z6_G3_E | north gallery (89.4,13,-12.2) E | 1795408577101-8cf1an |
-| Z6_C2_stairTop | stair A top, courtyard below | 1795408598984-465196 |
-| Z6_C3_blood | (105.6,-3.6) Blood_deckDrag | 1795408620166-kukkpf |
-| Z6_L1_E | laundromat (95,-26.8) E | 1795408633148-lcep8u |
-| Z6_L1_SW | laundromat SW, diner door | 1795408638447-8orywr |
-| Z7_S1_N | gate (63.5,67.9) N | 1795408357743-7m3ck0 |
-| Z7_S2_N_hut | (72.2,63.1) hut N | 1795408382858-2ewar4 |
-| Z7_S2_E | (72,63) E lot | 1795408389559-m0x31k |
-| Z7_S2_S | (72,63) S fence (doubled post) | 1795408398142-r92kpo |
-| Z7_S3_N | (105.2,70.4) N screen | 1795408430606-0v8gz6 |
-| Z7_S3_E | (105,70) E | 1795408438040-dt2s1v |
-| Z7_S4_W_stops | (122.5,69.6) blocked, WSW | 1795408464090-0sybz5 |
-| Z7_S5_S | (140,107.8) S | 1795408502003-brkoxp |
+| Z1_S1_N | shop centre (-0.2,26.8) N | 1795411335893-uq736p |
+| Z1_S1_E | shop centre E | 1795411360406-tuonyu |
+| Z1_S1_S | shop centre S (front wall, windows) | 1795411368856-5ujzoy |
+| Z1_S1_W | shop centre W (ceiling hole, mirror) | 1795411375207-crjq1m |
+| Z1_S1_D | shop centre down 35 (blood pool, spill) | 1795411383407-0tvk39 |
+| Z1_S1_U | shop centre up 30 | 1795411391890-rkg792 |
+| Z1_S2_N | (8.1,42.9) Hornet board | 1795411403822-r40tku |
+| Z1_S2_Wgond | (8.1,42.9) fallen gondola vs cooler door | 1795411408906-k1l96a |
+| Z1_S4_E_gond | (-9.2,40) fallen gondola from the west | 1795411434423-7qm5ou |
+| Z1_S5_frontHelp | (-18.3,-2.2) shop SW front, HELP + Window_1_1 | 1795412272969-9ro4ir |
+| Z2_S1_N | garage (-43.8,3.7) N | 1795411597297-lmmgeg |
+| Z2_S1_W | garage W (Breacher, NO FUEL NO HELP, stain) | 1795411607129-otqzak |
+| Z2_S2_N_chests | (-47,19.8) tool chests, down 20 | 1795411618129-dkzssy |
+| Z3_S1_S | forecourt (0,-11.4) S pumps | 1795411513234-jxjarq |
+| Z3_islandErr | (14.8,-13.5) waypoint into pump island (not a finding) | 1795411528716-mujuxk |
+| Z3_S2_carteal | (21,-42.6) teal car / shop side | 1795411543766-37bwq4 |
+| D_south_treeline | (10.4,-59.3) road, S tree line | 1795411553264-1co7k9 |
+| Z3_S3_roadW | (10.4,-59.3) road W | 1795411573530-fopn5a |
+| Z3_S3_roadE | (10.4,-59.3) road E | 1795411579680-fyufst |
+| Z3_S4_roadE | (73.3,-49.9) E barrier close | 1795412101694-p6o5fj |
+| Z3_S5_carPole | (42.7,-49.9) teal car vs street light | 1795412201373-0ma120 |
+| Z4_S1_W | diner (62.1,-25) W | 1795411991298-b607bt |
+| Z4_S1_E | diner E, Grinder, storeroom | 1795411997829-337z00 |
+| Z4_S3_powerOff | storeroom (72.8,-11.5) fuse box, power off | 1795412008564-mnlayx |
+| Z4_S3_powerOn | same, Power=true | 1795412017748-i16iyf |
+| Z4_S2_S_lit | diner (56.3,-18.5) S, lit | 1795412028630-phv24t |
+| Z5_B1_N | back lot (17,56.6) N | 1795411448519-o709kr |
+| Z5_B1_E | back lot E (burnt sedan, wash opening) | 1795411456719-kgyjdg |
+| Z5_B1_W | back lot W (dumpsters, HELP US) | 1795411464118-h61g03 |
+| Z5_wallErr | (39.6,51.5) wash back wall (waypoint error) | 1795411484850-kd0hq5 |
+| Z5_S1_N | car wash (40,12.3) N, brushes | 1795411639929-x3fckm |
+| Z5_S2_mitterN | (40,24.3) camera inside the mitter strips | 1795411648459-zaytd1 |
+| Z5_S3_brushN | (40,27.9) N, dryer arch | 1795411656828-q7ryqm |
+| Z5_S4_S_back | (40,42.3) S, lane back to entry | 1795411665378-dfbf8z |
+| Z5_S5_E_exit | (45.5,41.5) wash E wall (waypoint error) | 1795411685357-4nbe20 |
+| Z6_C1_S | courtyard (109,42.9) S | 1795411775690-mlluut |
+| Z6_C3_blood | (107.9,0,4.1) INSIDE the empty pool, Blood_deckDrag | 1795411789290-vyqknm |
+| Z6_G1_E | (95.2,6.8) pool edge E | 1795411851070-qbz2po |
+| Z6_C2_stairTop | stair A (88.6,10.9,-6.3) N | 1795411876652-wetget |
+| Z6_G2_E | N gallery (114.3,13,-12.5) E | 1795411903818-qunpye |
+| Z6_G3_S | E deck (137.2,13,27.6) S, screen (power off) | 1795411915901-l0roq2 |
+| Z6_C4_stairB | stair B foot (119.9,41) E | 1795411935867-ekpwjk |
+| Z6_C4_stairB_footW | stair B foot W | 1795411943683-az9a4d |
+| Z6_L1_E | laundromat (95,-24.9) E wall | 1795411964714-xeo914 |
+| Z6_L1_SW | laundromat SW, diner door, tally | 1795411974481-4l0gpi |
+| Z6_L1_D | laundromat down (pool, spill) | 1795411980631-w5rp05 |
+| Z7_S1_N | gate (63.4,64.9) N, hut | 1795411723094-1cdabk |
+| Z7_S2_E_lane | (107.5,77.9) E along the lane | 1795411738974-71kir7 |
+| Z7_S3_SW | (120,107.8) SW, speaker post, yellow pickup | 1795411755541-jt6qlq |
+| Z7_S4_screen_powerOn | (100.2,77.7) screen after Power=true | 1795412051911-1afr2j |
 
-## Re-checked from round 3 (fixed)
-- Cooler crack overlays and the shop's boarded-pane cracks are see-through (Z1_S1_N, Z1_S1_S). So are the laundromat crack (Z6_L1_E) and the storeroom crack (Z4_S3_storeN).
-- The ATM is gone. Poster_s5 now sits above the gondola (bottom 5.75). Flyers_s4 is clear of CigWall. Bags_s1 is no longer sunk.
-- The aisle signs read SNACKS DRINKS and CANDY CHIPS (Z1_S1_W, Z1_S1_U).
-- The garage has a ceiling with joists, plus "NO FUEL NO HELP" graffiti and a red blood splat. The two tool chests now differ, one blue and open, one red and closed (Z2_S1_W_up, Z2_S2_N_chests).
-- The diner has a ceiling (Z4_S2_S_lit). Its floor debris is down to a box at the counter foot.
-- The road barrier slit is closed (Z3_S3_roadW). The semi rests on the ground (bbox min y 0.00). The headlight car has an open door and no glass (Z3_S1_carD).
-- Power-on works: the lever goes down, six indicator lamps light, and the caged lamp lights (Z4_S3_powerOn).
-- The NE gallery corner joins: the Rail7/Rail0 gap is 0.07 (Z6_G2_corner). The ice vend is off the wall. The loungers are at or under 0.05 gap. The street lights at x 110/150 arm over the road (D_roadE_elev).
-- Drive-in: the x 90 column is gone. The routes entrance (109,49) -> (107.5,62) -> (107.5,85) and gate -> (84,64) -> (94,72) -> (106,70) both walk clean. SNACK BAR is on the hut.
-- The GAS panels are on the sign tower (D_cruiser_E).
-- Wall-buys Hornet, Breacher and Grinder are flush, clear of frames and props, and readable (Z1_S2_N, Z2_S1_W_up, Z4_S1_E).
+## Re-checked from round 4: fixed
+- **Car wash:** the brush arch no longer soft-locks. The lane walks clean at x 40 through z 12, 18, 25, 31.5, 37.5 and 43, with root y 3.5 throughout (Z5_S3_brushN, Z5_S4_S_back).
+- **Drive-in cars:**
+  - The cars are in two rows (z 60 and 95) with a wide lane.
+  - These routes all walk clean: (84,64) -> (94,76) -> (108,78) -> (120,78) -> (120,108) -> (138,108) -> (140,78) -> (108,74) -> (108,62) -> (109,47).
+  - The wheel stops no longer sit under car bodies.
+- **Drive-in gate:** the gate at (57,65) -> (64,65) walks clean, and the trash can is off the hut. SNACK BAR is self-lit (Z7_S1_N).
+- **Blood colour:** blood is red, not black, everywhere: shop, diner, back lot, laundromat, courtyard and road.
+- **Oil stains:** these are soft brown decals now (Z2_S1_W).
+- **Shop:**
+  - Poster_s3 (sun) and Poster_s4 (mountain) have art and sit 0.03 off the wall.
+  - The front windows' planks are lighter and read as wood (Z1_S1_S, Z1_S1_E).
+  - The Hornet board has a clear approach from the centre (Z1_S2_N).
+- **Garage:** the west windows show planks, and ToolChest2_s2 no longer clips the wall (sweep).
+- **Burnt cars:** these read as charred brown/rust (Z5_B1_E, Z7_S2_E_lane, Z3_S3_roadW).
+- **Barriers:** no barrier foot floats or sinks (sweep).
+- **Chain-link:** no doubled chain-link posts, across 190 posts (sweep).
+- **Forecourt pocket:** the pump-island/teal-car pocket is gone. (24,-11) -> (23,-30) -> (21,-44) walks clean.
+- **Shop graffiti:** Graffiti_noway is on the shop front.
+- **Diner storeroom:**
+  - Flyers_s3 has a gap of 0.07 and is visible.
+  - Graffiti_days is clear of the side wall (collider sweep: 0 points inside).
+  - The PowerBox AABB no longer overlaps the shelving or the spools.
+- **Motel:** WheelieBin_teal_2 is off stair B, and the courtyard chain-link has no doubled post.
+- **Bags:** Bags_s2/Bags_s3 are no longer sunk (sweep).
 
 ## Findings
 
 ### Z1 Shop: FAIL
-- [C5/C1] (5,0.07,35.5): `Blood_shopPool` (texture 83404164961095) reads as a **black hole with a red rim**. The pool centre is near-black. Fix: re-export the pool texture with a mid/dark-red centre, not black. Color3 can't brighten it. img Z1_S1_N, Z1_S1_D, Z1_S2_D
-- [C1/A3] (-24.6,6,14.5) and (24.6,6,27.5): `Poster_s3` and `Poster_s4` are **blank beige sheets**, and they're sunk 0.25 into the wall (only 0.05 proud). Fix: give them art, and pull them out so the back sits 0.02 off the wall. img Z1_S1_E, Z1_S1_W, Z1_S3_frontWin
-- [B3] (3.3..13.3, 33.9..43.9): `FallenGondola_s11` lies across the direct line from the shop centre to the Hornet. The walker climbed onto it (root y 3.7 at (12,42)). The Hornet can only be reached cleanly from the east (x 15). Fix: rotate or shift it so there's a 7-wide approach to the Hornet board. img Z1_S2_D
-- [D2] Front zombie windows `Window_1_1` (-16,9) and `Window_1_2` (16,9): the inner plank faces render near-black and read as black zigzags from the room. Fix: lighter wood colour, or light the inner face. img Z1_S1_S, Z1_S3_frontWin
+- [A2] (-3.2,1.0,38.4): `FallenGondola_s11` still clips other props at both ends.
+  - North end: it runs into `CoolerBank4_s4` at (-6.2,3.8,44.1), against the open cooler door.
+  - South end: it runs into the end of `Gondola2D_s2` at (-3.3,1.0,38.6) (GetPartsInPart).
+  - Fix: rotate it about 10 degrees and shift it 1.5 south-east so it lies between the two units without touching either. img Z1_S2_Wgond, Z1_S4_E_gond
+- [B3/A2] Same gondola: its collision hulls are low enough that the walker stepped up onto it. Walking from (-3,41) to (4,41), root y rose to 4.1. Fix: one box collider at the real lying height, or CanCollide off on the shelf lips so you walk around it, not over it. (walk log)
+- [C1] `Blood_shopPool` (5,0.07,35.5) and every other `*Pool` decal (`Blood_forePool`, `Blood_dinPool`, `Blood_lauPool`, `Blood_drivePool`) is a flat, hard-edged red polygon with a darker **rectangle** in the middle. It reads as red plastic sheet, not a pool. Fix: a soft-alpha pool texture with an irregular dark centre and spatter at the edge. img Z1_S1_D, Z3_S1_S, Z4_S2_S_lit, Z6_L1_D
+- [D2] (about -5,9.5,33): a missing ceiling tile next to the hanging troffer shows a **pure black void**. Fix: put a dim plenum (pipes or ductwork, dark grey) above the hole. img Z1_S1_W, Z1_S1_U
+- [A5] `Window_1_1` (-16,9) and `Window_1_2` (16,9): the 6.8-long planks stick out 0.13-0.26 past the 6.6 frame. The top plank pokes above the frame on the right. Fix: planks at 6.4, or clamp the tilt so the corners stay inside the frame. img Z1_S5_frontHelp (sweep)
+- [D2] minor: the three counter-front recesses of `Checkout_s5` are flat black panels. img Z1_S1_E
 
 ### Z2 Garage: FAIL
-- [C1] (-52,0,4): `Stain_s1` is still a hard-edged, faceted **near-black/dark-green polygon** that reads as a hole, not a brown oil stain. Fix: use a decal with soft alpha edges in dark brown. Check `Stain_s2` (-35.7,1.9) the same way. img Z2_S3_D_stain
-- [A2] (-47.5,0,28.6): the lid of `ToolChest2_s2` goes 0.21 into the back wall (Wall033), and the lid underside is a flat black slab. Fix: move the chest 0.3 forward (-Z) and tint the lid inside. img Z2_S2_N_chests
-- [D2] The west-wall window south of the Breacher is a flat black void. No planks or frame depth read from inside. Fix: same as the Z1 plank colour fix. img Z2_S1_W_up
+- [D2] (-47.5,3.3,27.4): the raised lid of `ToolChest2_s2` is still a **flat pure-black slab**. This is unchanged from round 4. Fix: a dark blue-grey lid interior, plus a tray or a couple of tools. img Z2_S2_N_chests, Z2_S1_N
+- [A3] (-61.5,9.5,22): `Graffiti_garTally` ("NO FUEL NO HELP", 7x3) overlaps the frame of `Window_2_2` (-62,6,20). "HELP" runs onto the top-left of the frame. Fix: move it to z about 26.5, or raise it to y 11. img Z2_S1_W, Z2_S1_N (sweep)
+- [A5] `Window_2_2` planks stick out 0.33 past the frame, and `Window_2_1` 0.26. Fix: as in Z1. (sweep)
 
 ### Z3 Forecourt + road: FAIL
-- [D1/D2] South tree line (x -20..60, z -62..-80): the pines are still flat black cards. A lit flat grass band shows between the trunks, the verge strip is black, and there's no undergrowth, fern row or fog layer at eye height. Fix: add a bush/fern/dead-trunk row in front of the first pines, a dim fog layer, and break up the lit grass band. img D_south_treeline, D_south_treeline2
-- [D2/C1] (-12,-60): `Car_pickup_red_13_w2_lod` is still a **black slab with white trim**. Every `*_w2` car (7 of 16) has no body colour (all parts 0.11-0.66 grey Rubber/Metal), so none reads as a burnt wreck. Fix: give the burnt variants char/rust texture or colour, and give the rest their named colour. img D_south_treeline2
-- [A4] All eight `Barrier_s10*` feet are sunk 0.30 into the ground: road (-62.3,-56.6) and (80.3,-56.6), back lot (-1,70.3) and (29,70.3), plus (83.7,34), (60.7,95), (66.6,120.3) and (155.4,120.3). The back-lot pair also still float 0.24 at one corner. Fix: raise them 0.2 and level them to the terrain. (sweep)
-- [A3] (-53,8,-12.6): `Graffiti_noway` stands 0.13-0.17 off the garage roller door. Fix: move it 0.12 toward the door. (sweep)
-- [B3] (22.3,-27): the pump-island east end and `Car_sedan_teal_14_w1` (x 19.8..34.3, z -45..-26) make a pocket. The walker heading SW toward the road wedged there. Minor, because you can go round. Fix: shift the car 2 studs south-east. img Z3_pocket
-- [C1] The roadside billboard east of the barrier (left of the cruiser) has a blank grey face. Fix: add billboard art. img D_cruiser_E
+- [D1/D2] South tree line (x -20..60, z -62..-80): this is unchanged at eye level, and it is not purely fog.
+  - The front 3D pines (`Trees/Pine_s3` at about (10,-71)) render **pure black**.
+  - The verge (`Static_Ground_0_C1`, grey 0.22) is a black band across the lower third of the view.
+  - A flat lit green grass band shows between the trunks.
+  - I can't see the undergrowth.
+  - Fix: lighter or tinted pine material, a lighter verge colour, and bushes in front of the first trunk row. The remaining depth-fog part is fog pending (Lane B). img D_south_treeline, Z3_S3_roadW
+- [A2] (34,-44.5): `Car_sedan_teal_14_w1` (moved east) now **clips the StreetLight pole base** at x 34. Its front bumper sits on and through the pole foot, and the bumper is undamaged. Fix: move it 2 studs back (north-west). Alternatively, sell it as a crash: crumpled bumper and a tilted pole. img Z3_S5_carPole (GetPartsInPart)
+- [C1/C5] (22,0,-55): `Blood_roadDrag` reads as a red **fork or spoon**: a smooth oval with 4 thin straight tines. `Blood_deckDrag` (112,-2) has the same texture. Fix: an irregular smeared drag texture, wider and broken, not parallel lines. img Z3_S3_roadE, Z6_C3_blood, Z6_G1_E
+- [C1] All three billboards use the same print texture (114267176498698). Fix: give each billboard its own art. (sweep)
+- [A2] (150,11.7,-50.3): the StreetLight at x 150 goes **through the VacancySign** (150.7,13,-50.1). Fix: move the street light to x 140 or the sign 4 east. (sweep, outside the playable area but visible from the road)
+- [D2] minor: the teal and yellow car windows are opaque black voids (no glass, black interior). img Z3_S2_carteal, Z7_S3_SW
 
 ### Z4 Diner: FAIL
-- [C5] (47,-21): `Blood_dinDrag` reads as a black claw shape on the checker floor. Fix: same as the Z1 texture fix (red, not black). img Z4_S1_W
-- [A2/A3] (69.6,6.5,-6.6): `Graffiti_days` runs 0.7 into the side wall (Wall064), so the "S" is hidden and it reads "DAY". Fix: shift it 0.8 away from the corner or shrink it. img Z4_S1_E, Z4_S3_storeN
-- [A3] (77.8,5.1,-6.4): `Flyers_s3` is **buried 0.28 in Wall061** (z -6.53..-6.22, wall face at -6.5) and can't be seen. Fix: move the centre to z about -6.68. img Z4_S3_storeN
-- [A2] (77.9,-12.3): the `PowerBox` AABB overlaps `Shelving_s3` (1.1 x 2.1) and `Spool_s1` (2.4 x 3.0). The open door swings onto the spool. Fix: move the spool 1.5 east and the shelving 1 west. img Z4_S3_powerOn, Z4_S3_storeN
-- [D2] (78.8,4.4,-12): the lower half of the fuse box interior is still flat black after power-on. Fix: dim back-plate colour or an inner glow. img Z4_S3_powerOn
+- [A2] (71.4,1.1,-8.5): `Spool_s2` (moved off the power box) now **clips into `MopBucket`** (GetPartsInPart). Fix: move Spool_s2 1.5 east (it has 0.5 to Spool_s1, so shift both) or the mop bucket 1.5 south. img Z4_S3_powerOff (bottom right)
+- [D2] (78.8,4.4,-12): the lower window of the fuse box is still a **flat black rectangle** after power-on. The top lamps and the white lamp light up. Fix: a dim back-plate colour, or a glowing meter in that window. img Z4_S3_powerOff, Z4_S3_powerOn
+- [Verify] Setting `Power` by attribute lit the lamps but the red lever stayed UP. If the lever animation only runs from the prompt, that's fine. If it should follow the Power attribute, the lever is wrong. Re-check with the real prompt. img Z4_S3_powerOn
+- [C5] minor: the dining room is pristine. All booths stand, no glass is on the tables, nothing is knocked over, and the blood decals are the only damage. Fix: one overturned stool or chair, broken plates by the counter, a cracked pendant. img Z4_S2_S_lit, Z4_S1_W
 
 ### Z5 Car wash + back lot: FAIL
-- [B3] **BLOCKED / soft-lock** at (40,5.9,31.4): `WashArch_brush` (C0-C7) is CanCollide with PreciseConvexDecomposition and spans the whole 12.8-wide lane. Walking north at x 43.6 lifted the player to y 11.1, onto the arch top under the roof. They were stuck at (36.1,11.1,32.8) with no way down, and I had to teleport them. Fix: set CanCollide=false on all brush parts, or keep only thin box-fidelity side posts collidable. Re-test the dryer arch at z 37.5 afterwards; it wasn't reached this run. img Z5_S2_stuck, Z5_S3_stuckOnBrush
-- [B3/A2] (~40,23): the south brush doesn't collide and fills the lane, so the walker walked straight through it and the camera ended up inside it. Fix: put the brushes at the lane sides (x about 34/46) with a clear 7-wide centre. img Z5_inBrush
-- [C1] The brushes are stacks of faceted box discs and the mitter is flat strips. They still read as primitive stacks, not foam or cloth rolls. Fix: cylindrical rolls with a strip or tuft texture. img Z5_S1_N
-- [D2/C1/B3] (30,60): `Car_sedan_red_16_w2_lod` is still a black slab, and its C0 hull (top y 2.57) can be climbed. The walker stood on it at y 5.8 when walking along z 58. Fix: body colour, and box collision at the real body height. img Z5_B1_N, Z5_B3_N_car, Z5_B2_W
-- [A1] `Bags_s2` (15.4,-0.16,62.7) is still sunk 0.16, and `Bags_s3` (-18.2,54.4) is sunk 0.15. Fix: raise both 0.12. (sweep)
-- [D2] The back lot is still near-black apart from the shop door spill. Fix: a dim lamp over the dumpsters. img Z5_B1_N, Z5_B1_W
-- [C1/B1] (60.2,50.0): **doubled chain-link posts** where `BackLot/Chainlink12` meets `DriveIn/Chainlink10` (0.8 apart), and the panels are still a sparse X lattice. Fix: use `_nl`/`_nr` on one panel, and a chain-link mesh texture. img Z7_S2_S, Z5_B1_N
+- [C1] The `WashArch_brush` rolls are still **stacks of faceted octagonal discs** in blue/white bands. They read as stacked primitive rings, not bristle rolls. The `WashArch_mitter` is still thick flat slab strips, and the camera ends up inside them when walking (non-colliding solid slabs). Fix: one cylinder per roll with a bristle/strip texture and alpha, and thin cloth-strip mitter planes. img Z5_S1_N, Z5_S2_mitterN, Z5_S4_S_back
+- [D2] Back lot: still dark, with no lamp over the dumpsters.
+  - The `Dumpster_blue` lid stands up as a **pure black slab**.
+  - The trash bags (`Bags_s2`) read as black lumps.
+  - Fix: a dim caged lamp on the shop back wall, a grey-blue lid underside, and lighter bag material. img Z5_B1_N, Z5_B1_W
+- [C1] The chain-link is still a sparse diagonal **X lattice** (about 1.5-stud diamonds of thick bars), not wire mesh. Fix: a fine chain-link texture with alpha on one plane per panel. img Z5_B1_N, Z7_S1_N, Z6_C4_stairB
+- [C5] minor: the burnt `Car_sedan_red_16_w2_lod` (30,60) has a pristine white bumper and white trims on a charred body. Fix: soot-grey trims. img Z5_B1_E
+- [D2] minor: the car wash floor drains are pure black rectangles. img Z5_S1_N, Z5_S3_brushN
 
 ### Z6 Motel (laundromat, courtyard, galleries): FAIL
-- [C5] (112,0.16,-2): `Blood_deckDrag` (texture 104265954472801) reads as a **black blob with black claw streaks** in the dim courtyard. Fix: red texture, not black (same fix as Z1). img Z6_C2_stairTop, Z6_C3_blood
-- [C5] The laundromat east wall (x 106) is still a large bare teal wall. Fix: notice board, hand-prints or a tag. img Z6_L1_E
-- [B3] (112,1.8,36.1): `WheelieBin_teal_2` hasn't moved and still sits in the walk line off the stair B foot. Fix: move it 3 studs toward the wall. img Z6_C1_S
-- [A3] (120,6.5,-15.4): `Graffiti_hear` stands 0.15-0.61 off the MotelUnit wall, and a wall lamp hides the "E" (it reads "TH Y HEAR YOU"). Fix: flush it to the wall and move it clear of the lamp. img Z6_C1_S
-- [C1/B1] (84.0,-10.9): doubled chain-link posts where Courtyard `Chainlink10` meets `Chainlink3` (0.5 apart). (sweep)
-- [A5] The laundromat south windows (exterior, road side): the planks overhang the frame on both sides. Fix: trim the planks to the frame. img D_roadE_elev
+- [A3/A2] (105.4,6,-28): `Graffiti_hear` (moved to the laundromat east wall) sits **behind `DryerStack_s1`**. The dryer hides "THEY", so it reads "HEAR YOU". Fix: move it to z about -22 (the clear wall between the dryers and the window), at about y 6.5. img Z6_L1_E (sweep: overlaps DryerStack_s1_C5/C6)
+- [A3] (84.6,6,-22): `Graffiti_tally` runs **behind `ChangeMachine`**, and the first marks are hidden. Fix: shift it 2.5 toward the door (+z) or shorten it. img Z6_L1_SW (sweep)
+- [B3] The empty pool (x 96-124, z 4-22, floor -3 to -8) has no rail or lip on the courtyard side. Walking (97,30) -> (97,8) dropped the walker into the shallow end at y -1. It could only get out by the steps at (97-101, z 3-6). Walking (101,6) -> (101,0) is blocked by the 3-stud wall. Fix: a low pool fence or rope line with gaps at the steps, or more step-outs. A player walking backwards while shooting falls in. img Z6_C3_blood, Z6_G1_E
+- [C5] see Z3: `Blood_deckDrag` reads as a red fork. img Z6_C3_blood, Z6_G1_E
+- [A5] `Window_6_1` (90,-39) planks stick out 0.31 past the frame. (sweep)
+- [C5] minor: the galleries and courtyard have no damage: no blood on the upper deck, every door is closed, and there's no debris. img Z6_G2_E, Z6_G3_S, Z6_C1_S
+- [B3] minor: the AC units on the upper gallery narrow the walkway to about 3.5. img Z6_G2_E
 
 ### Z7 Drive-in: FAIL
-- [B3] **Car walls**: each column is still nose to tail. At x 110-117 the yellow pickup (z 69.6-88.4) meets the cream sedan (89.4-106.6). At x 122-130 the teal sedan (51.4-68.6) meets the blue wagon (70.2-87.8) with a 1.6 gap. At x 143-154 the red pickup meets the yellow sedan. The lanes between columns are 5.1 wide (x 117.4-122.5, with `SpeakerPost` at (120,94.5) in it), 2.6 (129.5-132.1) and 2.5 (141.4-143.9). The walker got stuck at (122.5,69.6) going east and at (119,93.3) going north. The only east-west crossing is the north aisle (z 107-113). Fix: take the middle-row car out of the x 122-130 column, move the speaker post out of the lane, and keep every lane 7 wide. img Z7_S4_W_stops, Z7_S5_S
-- [B3] (64.5..71.5, 66.1..71.9): `Picnic_s1` narrows the back-lot gate (x 61, z 60-70) to about 6 studs. The walker was blocked at (63.5,67.9). Fix: move the table 4 studs east. img Z7_S1_N
-- [A2] (64.5,74): `TrashCan_s1` goes 0.67 into the `Concession_s1` wall. Fix: move it 0.8 south. img Z7_S1_N, Z7_S2_N_hut
-- [C3] (72,8.4,76): the hut now reads SNACK BAR, but the shutter is fully closed, the text is unlit, and there's no menu board. Fix: half-open hatch, a lit or flickering sign, and a menu board. img Z7_S2_N_hut
-- [D2/C1] `Car_sedan_cream_16_w2_lod2` (114,98) and `Car_wagon_blue_10_w2_lod2` (126,79) are black slabs with no char or rust, so they don't read as burnt wrecks. Fix: as in Z3. img Z7_S2_E, Z7_S3_N
-- [D2] The screen (114,19.5,116) is one huge flat black rectangle. It was only seen before power-on; check the ScreenGlow after power. img Z7_S3_N, Z6_C2_stairTop
-- [A2] (sweep only) Each remaining wheel stop sits 0.8 under a car body (overhang 1.8 past the stop). Tyre contact wasn't confirmed by eye. Check the stops at (114,71.4), (126,71.4), (150,71.4), (114,90.4), (138,90.4) and (150,90.4).
+- [C3] (72,8.4,76): the hut still has a **fully closed shutter and no menu board**. Only the lit SNACK BAR text was added. Fix: half-open hatch, menu board, a flicker. img Z7_S1_N
+- [D2] (114,19.5,116): after Power=true the screen is only a dim grey-blue panel with a black hill silhouette, and the top band stays black. This is a weak power-on moment. Fix: brighter emissive projection (film frame or static), with a light beam from the hut. img Z7_S4_screen_powerOn, Z6_G3_S (power off)
+- [D1] (110,14.4,149.5): `Billboard_s3` faces the lot but stands **behind the screen tower** (screen x 81-147, y 0-39; billboard y about 1-28). You can't see it from anywhere in the lot. Fix: move it to x about 160 / z 125 (east of the screen), or raise it above y 40. (sweep + Z7_S4_screen_powerOn)
+- [C4] (63-74, 68-75): the gate mouth is cluttered: `Picnic_s1` (70,71.5) touches the hut wall (z 74.35), `TrashCan_s1` (63.4,72.5) is jammed between the table and the fence post, and `Blood_drivePool` sits under the bench. Fix: move the picnic table 2 studs south, away from the hut, and the trash can to the hut's west corner. img Z7_S1_N
+- [C5] minor: the intact cars (yellow pickup, teal sedan, cream pickup) are pristine: no open doors, no smashed glass, no headlight. Fix: an open door and a broken windshield on one or two. img Z7_S3_SW, Z7_S2_E_lane
+- [C4] minor: `SpeakerPost` (114,105.4) is 0.5 off the yellow pickup's nose, not beside a driver's window. It's also sunk 0.3 (fine for a post). img Z7_S3_SW
 
 ### E Weapons + feel
-- E1: Hornet, Breacher and Grinder are flush and clear of frames and props. PASS.
+- E1: Hornet, Breacher and Grinder are flush (gap 0.02), with no overlap with frames, windows, lights or props, and readable from the zone entry. PASS.
 - E2/E3: not tested this run.
 
 ## BLOCKED routes
-- Car wash lane, x 36-44 at z 31: the brush arch lifts the player onto its top and soft-locks them under the roof at (36.1,11.1,32.8).
-- Drive-in east-west at z about 70, across the x 122-130 column (1.6 gap). Lane x 120 north at z 94.5 (speaker post).
-- Drive-in back-lot gate (61, z 60-70): narrowed to about 6 by Picnic_s1.
-- Minor: the pump-island/teal-car pocket at (22.3,-27); the back-lot car hull can be climbed; the fallen gondola gets climbed on the Hornet approach.
-- Not findings (waypoint errors): (72,-12) from the south (the storeroom is entered from x 66); (-44,-40) (sawhorse row on the road); (40,-6) (diner wall); (39,51.6) to (40,46) (car wash back wall); (-36,10) (lift); (136,80) (inside the wagon column).
+- No hard blocks or soft-locks on the main routes.
+- Pool: falling into the empty pool from the north/west deck strands you until you find the SW steps at (97-101, z 3-6).
+- Climbable: the fallen gondola in the shop (root y 4.1).
+- Not findings (waypoint errors):
+  - (14,-14) -> (20,-24), into the pump island and canopy column
+  - (40,50), the car wash back wall
+  - (50,42), the car wash east wall (the exit is the west opening at z 42-48)
+  - (100,78) -> (108,62), the cream pickup's nose
+- Slow but OK: stair A (88.5, z 5 to -9) and stair B (x 135 to 120) take more than 7 s per waypoint, but they are not blocked.

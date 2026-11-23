@@ -1437,9 +1437,9 @@
      ],
      "glow": "screen",
      "color": [
-      124,
-      138,
-      150
+      163,
+      180,
+      196
      ]
     }
    ],
@@ -4167,9 +4167,9 @@
      ],
      "glow": "screen",
      "color": [
-      124,
-      138,
-      150
+      163,
+      180,
+      196
      ]
     }
    ],
@@ -4661,28 +4661,6 @@
     3.0
    ]
   },
-  "Spool_s2": {
-   "parts": [
-    {
-     "name": "Spool_s2",
-     "tris": 606,
-     "size": [
-      2.26,
-      2.8,
-      3.0
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 606,
-   "collision": "hull",
-   "size": [
-    2.26,
-    2.8,
-    3.0
-   ]
-  },
   "Stair10": {
    "parts": [
     {
@@ -4768,6 +4746,28 @@
    "parts": [
     {
      "name": "Tape14",
+     "tris": 40,
+     "size": [
+      14.0,
+      0.64,
+      0.0
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 40,
+   "collision": "none",
+   "size": [
+    14.0,
+    0.64,
+    0.0
+   ]
+  },
+  "Tape14_v001": {
+   "parts": [
+    {
+     "name": "Tape14_v001",
      "tris": 40,
      "size": [
       14.0,
@@ -5092,22 +5092,22 @@
    "parts": [
     {
      "name": "WashArch_brush",
-     "tris": 3884,
+     "tris": 2292,
      "size": [
       12.5,
       12.4,
-      3.56
+      3.57
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 3884,
+   "tris": 2292,
    "collision": "none",
    "size": [
     12.5,
     12.4,
-    3.56
+    3.57
    ]
   },
   "WashArch_dryer": {
@@ -5505,7 +5505,7 @@
   {
    "name": "Static_Roofs_0",
    "group": "Static",
-   "tris": 266,
+   "tris": 278,
    "size": [
     228.0,
     12.0,

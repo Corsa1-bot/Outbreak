@@ -112,14 +112,6 @@ for _, p in arms.model:GetDescendants() do
 		table.insert(leftParts, p)
 	end
 end
--- left thumb joints (a gun's LEFT.thumb re-poses them; rest C0 otherwise)
-local thumbMotors = {}
-for _, p in leftParts do
-	local m = (p.Name == "Thumb" or p.Name == "ThumbBase") and p:FindFirstChildOfClass("Motor6D")
-	if m then
-		thumbMotors[p.Name] = { motor = m, rest = m.C0 }
-	end
-end
 
 local function setFist(on)
 	for p, t in fistParts do
@@ -160,17 +152,12 @@ end
 local LEFT = {
 	SMG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- wraps the vertical foregrip from the left
 	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 },
-	-- MG: the standard support clasp on the horizontal handguard - palm flat under it, the finger row along the
-	-- barrel curled up its RIGHT face (index to the front), the thumb laid along its LEFT face where the eye sees
-	-- it. The rig thumb curls with the fingers, so this gun re-poses Thumb/ThumbBase (LeftArm-space CFrames).
-	-- Searched + tuned live: 0 overlap with any gun part, palm 0.003 / fingers 0-0.007 / thumb 0.004 off the guard
-	MG = {
-		elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.02, -0.1, 0.09), roll = 85, yaw = -100, tilt = -30,
-		thumb = {
-			Thumb = CFrame.new(-0.0577, 0.1468, 0.8488) * CFrame.fromEulerAnglesXYZ(rad(135.82), rad(20.21), rad(84.95)),
-			ThumbBase = CFrame.new(-0.0192, 0.0873, 0.7812) * CFrame.fromEulerAnglesXYZ(rad(135.82), rad(20.21), rad(84.95)),
-		},
-	},
+	-- MG: the hand grips the FRONT of the handguard from the left - fingers curled over its top-left edge, thumb
+	-- against the front cap, wrist rising from below so the rigid forearm leaves through the bottom of the screen
+	-- (a palm-up clasp hid the hand behind the receiver/belt and laid the sleeve flat across the screen).
+	-- Found by an offline search over the whole arm: 0 overlap > 0.003 with any gun part, ~90% of the hand
+	-- visible from the eye, forearm end off-screen
+	MG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.12, -0.135, 0.012), roll = 50, yaw = -125, tilt = 35 },
 }
 -- the left hand + forearm in grip space, measured once from the rest pose
 local restHand, restElbow
@@ -405,10 +392,6 @@ local function swap(name)
 	local hide = LEFT_HIDE[name]
 	for _, p in leftParts do
 		p.LocalTransparencyModifier = hide and hide[p.Name] and 1 or 0
-	end
-	local thumb = LEFT[name] and LEFT[name].thumb
-	for n, j in thumbMotors do
-		j.motor.C0 = thumb and thumb[n] and thumb[n] * j.motor.C1 or j.rest
 	end
 end
 

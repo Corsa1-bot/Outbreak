@@ -751,6 +751,31 @@
    }
   },
   {
+   "name": "Storeroom",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    73,
+    10.5,
+    -10
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Color": "#d6efe2",
+    "Range": 10,
+    "Brightness": 0.6,
+    "Zone": 4,
+    "Power": true,
+    "Shadows": false,
+    "Flicker": false
+   }
+  },
+  {
    "name": "NeonOwlSign",
    "kind": "light",
    "group": "Lights",

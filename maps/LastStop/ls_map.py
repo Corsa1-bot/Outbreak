@@ -342,7 +342,7 @@ def dress():
     place('gondola(2, 5.2, True, 2, True, .6)', -7, 31, 90, 0, 'Shop', 'gondB')
     place('checkout()', 15.5, 19.5, E_, 0, 'Shop')
     place('cig_wall()', x1 - .5, 19.5, W_, 0, 'Shop')
-    place('coffee_station()', 4.5, z1 - .5, 0, 0, 'Shop')
+    place('coffee_station()', 2.4, z1 - .5, 0, 0, 'Shop')                                 # leaves x 5.5..11.5 clear for the Hornet board
     place('slush_machine()', 9.0, z1 - 2.4, 0, 3.0, 'Shop') if False else place('slush_machine()', 22.5, 30.0, W_, 0, 'Shop')
     place('fallen_gondola()', 8, 38, 15, 0, 'Shop')
     place('news_rack()', x0 + 1.2, 12.5, E_, 0, 'Shop')
@@ -450,7 +450,7 @@ def dress():
     place('mop_bucket()', 70.6, -8.2, 20, 0, 'Diner'); place('cable_spool(1)', 77.3, -8.4, 70, 0, 'Diner')
     place('cable_spool(2)', 74, -8.6, 10, 0, 'Diner'); place('flyer_cluster(3, 3)', 74.5, -6.55, 180, 3.5, 'Diner', 'fly3')
     light('DinerPendant1', 55, 9.8, -16, 'amber', 14, .7, 4, power=True, shadows=True); light('DinerPendant2', 60, 9.8, -35, 'amber', 14, .6, 4, power=True)
-    light('DinerEmergency', 74, 11, -12, 'emerg', 10, .6, 4); light('NeonOwlSign', 60, 18, -44, 'neon', 16, .8, 4, power=True)
+    light('DinerEmergency', 74, 11, -12, 'emerg', 10, .6, 4); light('Storeroom', 73, 10.5, -10, 'tube', 10, .6, 4, power=True); light('NeonOwlSign', 60, 18, -44, 'neon', 16, .8, 4, power=True)
     anchor('Zone4_Diner', 'zone', 'Zones', 60, 6.5, -23, 0, (40, 13, 34), Zone=4, Open=False)
     buy_door('Door_Diner', dx0, -24, W_, 1250, 4)
     anchor('PowerSwitch', 'power', 'Buyables', dx1 - 1.2, 4.4, -12, W_, (1.5, 2.5, 1))

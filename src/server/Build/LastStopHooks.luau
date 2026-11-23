@@ -46,7 +46,7 @@ return {
 	{ name = "WashStrip1", kind = "light", pos = Vector3.new(40, 10.5, 18), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.6, Color = "#bfe0ff", Flicker = false, Power = false, Range = 14, Shadows = false, Zone = 5 } },
 	{ name = "WashStrip2", kind = "light", pos = Vector3.new(40, 10.5, 38), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.5, Color = "#bfe0ff", Flicker = true, Power = false, Range = 14, Shadows = false, Zone = 5 } },
 	{ name = "WallPack", kind = "light", pos = Vector3.new(5, 12, 50), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.5, Color = "#ffad55", Flicker = false, Power = false, Range = 14, Shadows = false, Zone = 5 } },
-	{ name = "WallPack3", kind = "light", pos = Vector3.new(35, 10, 66), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.55, Color = "#ffad55", Flicker = false, Power = false, Range = 16, Shadows = false, Zone = 5 } },
+	{ name = "WallPack3", kind = "light", pos = Vector3.new(40, 9, 51.6), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.55, Color = "#ffad55", Flicker = false, Power = false, Range = 22, Shadows = false, Zone = 5 } },
 	{ name = "WallPack2", kind = "light", pos = Vector3.new(-14, 9, 66), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.4, Color = "#ffad55", Flicker = false, Power = false, Range = 12, Shadows = false, Zone = 5 } },
 	{ name = "Zone5_CarWash", kind = "zone", pos = Vector3.new(20, 7, 40), yaw = 0, size = Vector3.new(90, 14, 66), attrs = { Open = false, Zone = 5 } },
 	{ name = "Door_CarWash", kind = "door", pos = Vector3.new(40, 0, 6), yaw = 0.0, size = Vector3.new(8.0, 9.0, 1), attrs = { Cost = 1250, Kind = "Door", Label = "OPEN DOOR", Opens = 5 } },

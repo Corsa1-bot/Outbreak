@@ -102,6 +102,13 @@ if rightMain then
 	end
 end
 
+local leftParts = {}
+for _, p in arms.model:GetDescendants() do
+	if p:IsA("BasePart") and p:FindFirstAncestor("LeftArm") then
+		table.insert(leftParts, p)
+	end
+end
+
 local function setFist(on)
 	for p, t in fistParts do
 		p.Transparency = on and t or 1
@@ -281,13 +288,12 @@ for _, name in names do
 		for _, p in gun.model:GetDescendants() do
 			if p:IsA("BasePart") then
 				local at = origin:PointToObjectSpace(p.Position)
-				if gun.stock and at.Z > gun.sight.rear.Z + 0.04 then
-					table.insert(gun.stock, { part = p, at = at })
-				end
 				if p.Name:find("Aperture") then
 					p.Transparency = 1 -- the hole you look through
 				elseif p.Name:match("^RearSightDrum") or p.Name:match("^RearEar") or p.Name:match("^RearDrum") then
 					table.insert(gun.peep, p)
+				elseif gun.stock and at.Z > gun.sight.rear.Z + 0.04 then
+					table.insert(gun.stock, { part = p, at = at })
 				end
 			end
 		end
@@ -370,13 +376,8 @@ local function swap(name)
 	weapons[name].model.Parent = arms.model
 	setFist(name == "Knife")
 	local hide = LEFT_HIDE[name]
-	local leftMain = arms.LeftArm and arms.LeftArm.Part1
-	if leftMain then
-		for _, p in leftMain:GetDescendants() do
-			if p:IsA("BasePart") then
-				p.LocalTransparencyModifier = hide and hide[p.Name] and 1 or 0
-			end
-		end
+	for _, p in leftParts do
+		p.LocalTransparencyModifier = hide and hide[p.Name] and 1 or 0
 	end
 end
 

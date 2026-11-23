@@ -925,8 +925,12 @@ def ice_vend_alcove():
     behind a real glass pane, keypad column with buttons, coin slot, pickup flap, printed logo band. Soda: red cabinet,
     printed picture panel (atlas), 6 selection buttons, coin slot, can hatch, logo band. Origin bottom centre, front -z."""
     P = Prop('VendPair'); rng = random.Random(4)
-    B(P, (3.2, 6.4, 2.8), (-1.8, 3.2, 0), 'rubber', .06, base=.3)
-    P.add(quad(2.3, 4.7, 'z', -.9, -2.15, 3.65), S('rubber', base=.12, up=0, jit=0))           # recessed interior
+    # snack cabinet is HOLLOW at the front: back, sides, top, base, and a frame round the window (a solid box hid the stock)
+    B(P, (3.2, 6.4, .3), (-1.8, 3.2, 1.25), 'rubber', .03, base=.3)
+    for x in (-3.3, -.3): B(P, (.2, 6.4, 2.8), (x, 3.2, 0), 'rubber', .03, base=.3)
+    B(P, (3.2, .4, 2.8), (-1.8, 6.2, 0), 'rubber', .03, base=.3); B(P, (3.2, 1.3, 2.8), (-1.8, .65, 0), 'rubber', .03, base=.3)
+    B(P, (.2, 4.7, .15), (-.95, 3.65, -1.33), 'rubber', .02, base=.3)                         # frame between window + keypad
+    P.add(quad(2.3, 4.7, 'z', .9, -2.15, 3.65, flip=True), S('cream', base=.35, up=0, jit=0))           # light back panel inside
     for r in range(5):
         y = 1.55 + r * .92
         P.add(at(box((2.3, .05, 1.0), 0), (-2.15, y - .03, -1.0)), S('steel', base=.55, up=0, jit=0))

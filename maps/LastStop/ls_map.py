@@ -166,7 +166,7 @@ def ground():
     for x in range(int(ROAD[0]) + 4, int(ROAD[1]), 14): qd(lines, 7, .5, 'y', .03, x, -57, 'yellow', .55)
     for z in (-62.5, -47.5): qd(lines, ROAD[1] - ROAD[0], .4, 'y', .03, (ROAD[0] + ROAD[1]) / 2, z, 'cream', .7)
     bx(g, (ROAD[1] - ROAD[0], .5, .8), ((ROAD[0] + ROAD[1]) / 2, .1, -45.6), 'concrete', .62)
-    slab(g, ROAD[0], ROAD[1], -96, -68, -.3, .3, 'concrete', .38)                        # tree-line verge (grey-brown gravel)
+    slab(g, ROAD[0], ROAD[1], -96, -68, -.3, .3, 'concrete', .5)                         # tree-line verge (same grey gravel as the shoulder)
     # forecourt apron (concrete slabs with joints), lots (asphalt)
     slab(g, -28, 36, -45.2, 8, -.2, .2, 'concrete', .52)
     for x in range(-28, 37, 8): qd(lines, .12, 53, 'y', .03, x, -18.6, 'concrete', .32)

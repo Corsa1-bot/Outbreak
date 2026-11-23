@@ -6,7 +6,7 @@
 | Placed props | 830 (950 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 195,561 | hard budget 200,000 (--budget) |
+| Total placed tris | 195,775 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4578 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -191,7 +191,7 @@
 | Troffer_dead | none | 82 |
 | Troffer_hang | none | 116 |
 | VacancySign | hull | 180 |
-| VendPair | box | 1342 |
+| VendPair | box | 1556 |
 | WallPackLamp | box | 68 |
 | WashArch_brush | none | 2292 |
 | WashArch_dryer | precise | 520 |

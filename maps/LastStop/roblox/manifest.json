@@ -5011,7 +5011,7 @@
    "parts": [
     {
      "name": "VendPair",
-     "tris": 1188,
+     "tris": 1402,
      "size": [
       6.8,
       6.4,
@@ -5081,7 +5081,7 @@
      ]
     }
    ],
-   "tris": 1342,
+   "tris": 1556,
    "collision": "box",
    "size": [
     6.8,

@@ -935,6 +935,8 @@ def ice_vend_alcove():
             kind = ['bar', 'bag', 'can', 'box'][(r + c) % 4]
             product(P, rng, kind, -2.95 + c * .55, y, -1.15, PROD_COLS[(r * 3 + c) % 8], -1, False, LABELS[(r + c) % 8])
     g = box((2.35, 4.75, .04), 0); at(g, (-2.15, 3.65, -1.42)); P.add(g, S('glass', base=.6, up=0, jit=0))
+    g = box((2.1, .14, .1), 0); at(g, (-2.15, 5.85, -1.25)); P.gadd(g, 'tube')                            # interior light: the stock reads at night
+    for r in range(5): g = box((2.2, .05, .04), 0); at(g, (-2.15, 1.5 + r * .92, -1.38)); P.gadd(g, 'cooler')
     B(P, (.6, 4.7, .1), (-.55, 3.65, -1.44), 'steel', .02, base=.45)                          # keypad column
     for k in range(9): B(P, (.14, .14, .06), (-.65 + (k % 3) * .1, 4.6 - (k // 3) * .22, -1.5), 'steel', 0, base=.85)
     B(P, (.25, .08, .06), (-.55, 3.7, -1.5), 'rubber', 0, base=.1)                            # coin slot

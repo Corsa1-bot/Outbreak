@@ -534,11 +534,10 @@ def motel_unit(level=0, door_open=False, seed=1):
     for sx in (-1, 1): B(P, (.3, 7.3, .3), (dx + sx * 1.7, 3.65, -.15), 'cream', .03, base=.9)   # door frame: jambs + head
     B(P, (3.7, .4, .3), (dx, 7.1, -.15), 'cream', .03, base=.9)
     if door_open:                                                     # dark room beyond + the leaf swung out on its hinge
-        P.add(quad(3.1, 6.9, 'z', -.02, dx, 3.45), S('rubber', base=.08, up=0, jit=0))
-        for sx in (-1, 1): P.add(quad(.25, 6.9, 'x', dx + sx * 1.55, -.13, 3.45, flip=sx > 0), S('rubber', base=.16, up=0, jit=0))
+        P.add(quad(3.1, 6.9, 'z', -.02, dx, 3.45), S('rubber', base=.1, up=0, jit=0))        # dark gap behind the ajar door
         lf = Sub(); lf.add(at(box((3.0, 6.8, .18), .03), (1.5, 3.45, 0)), S('teal', base=.5, up=.05, jit=.03, seed=seed))
         lf.add(at(cyl(.12, .2, 6), (2.6, 3.4, -.15), (90, 0, 0)), S('yellow', base=.7, up=.1, jit=0))
-        lf.emit(P, (dx - 1.55, 0, -.35), [(0, 70, 0)])
+        lf.emit(P, (dx - 1.55, 0, -.32), [(0, 15, 0)])                                # left ajar
     else:
         P.add(at(box((3.1, 6.9, .2), .03), (dx, 3.45, -.35)), S('teal', base=.5, up=.05, jit=.03, seed=seed))
         for y in (1.6, 4.6): P.add(quad(2.4, 2.2, 'z', -.46, dx, y), S('teal', base=.42, up=0, jit=0))

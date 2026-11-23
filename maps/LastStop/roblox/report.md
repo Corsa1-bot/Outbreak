@@ -3,10 +3,10 @@
 | Check | Value | Limit / target |
 |---|---|---|
 | Kit props | 193 | reuse: fewer unique meshes = less memory |
-| Placed props | 830 (948 MeshParts) | under ~5k parts per area for phones |
+| Placed props | 830 (950 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 195,493 | hard budget 200,000 (--budget) |
+| Total placed tris | 195,561 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4578 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -119,7 +119,7 @@
 | Lounger_s2 | box | 564 |
 | Luggage_s1 | box | 346 |
 | MopBucket | box | 276 |
-| MotelUnit_0_open_s1 | box | 462 |
+| MotelUnit_0_open_s1 | box | 458 |
 | MotelUnit_0_s0 | box | 460 |
 | MotelUnit_0_s5 | box | 460 |
 | MotelUnit_0_s6 | box | 460 |
@@ -191,7 +191,7 @@
 | Troffer_dead | none | 82 |
 | Troffer_hang | none | 116 |
 | VacancySign | hull | 180 |
-| VendPair | box | 1270 |
+| VendPair | box | 1342 |
 | WallPackLamp | box | 68 |
 | WashArch_brush | none | 2292 |
 | WashArch_dryer | precise | 520 |

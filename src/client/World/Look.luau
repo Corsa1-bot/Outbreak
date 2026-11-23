@@ -8,15 +8,16 @@ local TweenService = game:GetService("TweenService")
 local Look = {}
 
 Look.LIGHTING = {
-	ClockTime = 0.2,
+	-- 2026-11-23: v2's tree line / car park / alleys read pure black. Pre-dawn 5.0 gives a deep blue sky
+	-- (stars still out) so the tree line and roofs read as silhouettes; at 0.2 the sky was black.
+	ClockTime = 5.0,
 	-- ambient is the "never pure black" floor (~35 rendered black); the lamps make the pools.
-	-- 2026-11-23: v2's tree line / car park / alleys read pure black -> stronger moon key + cool outdoor fill
-	Brightness = 1.9,
-	Ambient = Color3.fromRGB(78, 86, 94),
-	OutdoorAmbient = Color3.fromRGB(108, 124, 134),
+	Brightness = 1.3,
+	Ambient = Color3.fromRGB(86, 94, 104),
+	OutdoorAmbient = Color3.fromRGB(108, 124, 140),
 	EnvironmentDiffuseScale = 0.45,
 	EnvironmentSpecularScale = 0.25,
-	ExposureCompensation = 0.45, -- outdoors; Look.EXPOSURE sets it per zone
+	ExposureCompensation = 0.4, -- outdoors; Look.EXPOSURE sets it per zone
 	GlobalShadows = true,
 	ShadowSoftness = 0.25,
 	FogEnd = 100000,
@@ -25,12 +26,12 @@ Look.LIGHTING = {
 Look.EFFECTS = {
 	Atmosphere = {
 		-- lighter teal-grey fog so silhouettes (trees, screen tower, roofs) stand out against it
-		Density = 0.3,
+		Density = 0.36,
 		Offset = 0.2,
-		Color = Color3.fromRGB(74, 92, 98),
-		Decay = Color3.fromRGB(40, 50, 58),
+		Color = Color3.fromRGB(88, 108, 124),
+		Decay = Color3.fromRGB(46, 58, 72),
 		Glare = 0,
-		Haze = 1.4,
+		Haze = 2,
 	},
 	ColorCorrectionEffect = {
 		Brightness = 0,
@@ -97,14 +98,14 @@ Look.TINT = {
 -- zone -> ExposureCompensation (tweened with the tint): outside gets the most so the dark reads, rooms a
 -- little less so their lamp pools stay soft
 Look.EXPOSURE = {
-	[0] = 0.45,
+	[0] = 0.4,
 	[1] = 0.3, -- shop
 	[2] = 0.3, -- garage
-	[3] = 0.4, -- forecourt (under the canopy)
+	[3] = 0.35, -- forecourt (under the canopy)
 	[4] = 0.3, -- diner
-	[5] = 0.4, -- car wash
-	[6] = 0.4, -- motel + laundromat
-	[7] = 0.45, -- drive-in
+	[5] = 0.35, -- car wash
+	[6] = 0.35, -- motel + laundromat
+	[7] = 0.4, -- drive-in
 }
 
 -- reuse the place's own effect of each class (two Atmospheres would fight)
@@ -145,6 +146,13 @@ function Look.grade(light, force)
 	return brightness
 end
 
+-- Metal renders near black under a night sky (it mostly reflects the dark environment): map props go plain
+local function gradeMetal(part)
+	if part.Material == Enum.Material.Metal then
+		part.Material = Enum.Material.SmoothPlastic
+	end
+end
+
 local function gradeNeon(part)
 	local s = { part.Size.X, part.Size.Y, part.Size.Z }
 	table.sort(s)
@@ -162,6 +170,7 @@ local function gradeMap(map)
 			Look.grade(d, true)
 		elseif d:IsA("BasePart") then
 			gradeNeon(d)
+			gradeMetal(d)
 		end
 	end
 end
@@ -219,6 +228,7 @@ function Look.start()
 				Look.grade(d)
 			elseif d:IsA("BasePart") then
 				gradeNeon(d)
+				gradeMetal(d)
 			end
 			if d:IsA("Model") and d:GetAttribute("Zone") then
 				task.defer(scanZones)

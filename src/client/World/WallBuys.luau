@@ -17,7 +17,7 @@ local WallBuys = {}
 local player = Players.LocalPlayer
 
 local PPS = 100 -- SurfaceGui pixels per stud
-local CANVAS = Vector2.new(6, 3.4) -- studs
+local CANVAS = Vector2.new(6, 3.8) -- studs
 local CHALK = Color3.fromRGB(232, 228, 214)
 local COST = Color3.fromRGB(246, 214, 120) -- chalk yellow (points)
 local SHORT = Color3.fromRGB(214, 110, 96) -- chalk red: can't afford
@@ -103,8 +103,8 @@ local function draw(board)
 		f.Parent = gui
 		return stroke
 	end
-	local outline = box(8, 4, 0.2, 0.4)
-	local inner = box(20, 2, 0.5, -0.3)
+	local outline = box(10, 9, 0.2, 0.4)
+	local inner = box(28, 4, 0.5, -0.3)
 
 	-- the gun traced in the top part of the board
 	local lo, hi = Vector2.new(math.huge, math.huge), Vector2.new(-math.huge, -math.huge)
@@ -114,7 +114,7 @@ local function draw(board)
 		hi = hi:Max(s.pos + Vector2.one * r)
 	end
 	local span = hi - lo
-	local scale = math.min(width * 0.78 / span.X, height * 0.42 / span.Y)
+	local scale = math.min(width * 0.72 / span.X, height * 0.34 / span.Y)
 	local centre = (lo + hi) / 2
 	local art = Instance.new("Frame")
 	art.BackgroundTransparency = 1
@@ -123,7 +123,7 @@ local function draw(board)
 	for _, s in parts do
 		local f = Instance.new("Frame")
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromOffset(width / 2 + (s.pos.X - centre.X) * scale, height * 0.3 - (s.pos.Y - centre.Y) * scale)
+		f.Position = UDim2.fromOffset(width / 2 + (s.pos.X - centre.X) * scale, height * 0.25 - (s.pos.Y - centre.Y) * scale)
 		f.Size = UDim2.fromOffset(math.max(s.w * scale, 2), math.max(s.h * scale, 2))
 		f.Rotation = s.rot + rng:NextNumber(-1.2, 1.2)
 		f.BackgroundColor3 = CHALK
@@ -151,8 +151,8 @@ local function draw(board)
 		l.Parent = gui
 		return l
 	end
-	text(cfg.Name:upper(), height * 0.54, 66, CHALK)
-	local cost = text(tostring(cfg.Cost), height * 0.54 + 72, 50, COST)
+	text(cfg.Name:upper(), height * 0.45, 92, CHALK)
+	local cost = text(tostring(cfg.Cost), height * 0.45 + 98, 84, COST)
 
 	-- chalk-dust shine that sweeps across while you can afford it
 	local clip = Instance.new("Frame")
@@ -209,13 +209,13 @@ local function step()
 		b.cost.TextColor3 = can and COST or SHORT
 		if b.focus then
 			b.light.Brightness = 0.95
-			b.outline.Transparency, b.outline.Thickness = 0, 5
+			b.outline.Transparency, b.outline.Thickness = 0, 12
 		elseif can then
 			b.light.Brightness = 0.45 + 0.4 * wave
-			b.outline.Transparency, b.outline.Thickness = 0.35 - 0.3 * wave, 4
+			b.outline.Transparency, b.outline.Thickness = 0.35 - 0.3 * wave, 9
 		else
 			b.light.Brightness = 0.3
-			b.outline.Transparency, b.outline.Thickness = 0.45, 4
+			b.outline.Transparency, b.outline.Thickness = 0.45, 9
 		end
 		b.inner.Transparency = b.outline.Transparency + 0.3
 		b.shine.Visible = can and not b.focus and sweep < 1

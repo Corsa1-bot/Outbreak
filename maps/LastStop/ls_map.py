@@ -515,6 +515,7 @@ def dress():
     place('gallery_rail(0.8)', 134.9, -10.45, 90, MO_L, 'Motel', 'rail1')                                   # NE corner (was a 1.0 gap)
     place('stair(10, 4.5)', 88.5, 4.5, 0, -.24, 'Motel', 'stairA')
     COLL.append(((88.5, 9.75, -10.5), (4.6, .5, 2.2)))
+    bx(MBS['Floors'], (4.7, .4, 1.5), (88.5, 9.8, -10.4), 'steel', .5, .03, kill_down=False)          # visible landing plate: stair A top -> gallery
     COLL.append(((87.5, 15, -16.6), (7.2, 10, .8)))                                       # no walking off the stair-A landing into the laundromat                                   # landing: stair A top -> north gallery (navmesh link)
     place('stair(10, 4.5)', 120.5, 41.0, yaw_of(1, 0), -.24, 'Motel', 'stairB')                      # runs up east onto the east gallery
     for c, sz in (((110, 1.5, POOL[3] + .3), (29, 3, .6)), ((POOL[0] - .3, 1.5, 14), (.6, 3, 25)), ((POOL[1] + .3, 1.5, 14), (.6, 3, 25)),
@@ -679,7 +680,7 @@ def outskirts():
                 place('pine_card(%d, %d)' % (len(taken) % 5, 22 + len(taken) % 9), px, pz, yw, y, 'Forest', 'pcard%d' % (len(taken) % 5))
             if d < 22 and rng.random() < (.65 if d < 12 else .3):                                        # undergrowth at the forest edge
                 bx_, bz_ = px + rng.uniform(-4, 4), pz + rng.uniform(-4, 4)
-                if _dkeep(bx_, bz_) > 4: place('bush(%d)' % (len(taken) % 4), bx_, bz_, rng.uniform(0, 360), HT(bx_, bz_) - .9, 'Forest', 'bush%d' % (len(taken) % 4))
+                if _dkeep(bx_, bz_) > 4: place('bush(%d)' % (len(taken) % 4), bx_, bz_, rng.uniform(0, 360), HT(bx_, bz_) - .3, 'Forest', 'bush%d' % (len(taken) % 4))
     for k in range(0):                                                                # (rocks: sit on Roblox terrain only, removed)
         a = rng.uniform(0, math.tau); px, pz = 50 + math.cos(a) * rng.uniform(150, 230), 20 + math.sin(a) * rng.uniform(140, 210)
         if _dkeep(px, pz) > 9: place('rock(%d)' % (k % 4), px, pz, rng.uniform(0, 360), HT(px, pz) - .5, 'Forest', 'rock%d' % (k % 4))

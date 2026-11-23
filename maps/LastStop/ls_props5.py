@@ -19,7 +19,7 @@ def pine_card(seed=1, h=24.0):
         for i in range(len(vs)):
             a_, b_ = vs[i], vs[(i + 1) % len(vs)]
             bm.faces.new((c, a_, b_) if side > 0 else (c, b_, a_))
-        P.add(bm, SF(lambda c_, n: ('teal', .12 + .1 * min(1, max(0, c_.y) / h)), up=0))
+        P.add(bm, SF(lambda c_, n: ('teal', .2 + .16 * min(1, max(0, c_.y) / h)), up=0))
     return P
 
 def bush(seed=1, r=1.6):

@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 197 | reuse: fewer unique meshes = less memory |
-| Placed props | 795 (906 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 194 | reuse: fewer unique meshes = less memory |
+| Placed props | 801 (912 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 199,716 | hard budget 200,000 (--budget) |
+| Total placed tris | 197,598 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4977 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -22,9 +22,9 @@
 | Bags_s2 | hull | 398 |
 | Bags_s3 | hull | 232 |
 | BarrierBrace | none | 54 |
-| Barrier_s10 | precise | 742 |
-| Barrier_s10_v001 | precise | 722 |
-| Barrier_s10_v002 | precise | 722 |
+| Barrier_s10 | precise | 734 |
+| Barrier_s10_v001 | precise | 714 |
+| Barrier_s10_v002 | precise | 714 |
 | Billboard_s1 | box | 216 |
 | Billboard_s2 | box | 218 |
 | Billboard_s3 | box | 216 |
@@ -42,29 +42,27 @@
 | Car_pickup_yellow_9_w1_lod2 | box | 1136 |
 | Car_sedan_blue_11_w1_lod | box | 1370 |
 | Car_sedan_blue_60_w2_lod2 | box | 1032 |
-| Car_sedan_cream_16_w2_lod2 | box | 1032 |
 | Car_sedan_red_16_w2_lod | box | 1376 |
 | Car_sedan_teal_14_w1 | box | 2783 |
 | Car_sedan_teal_3_w1_lod2 | box | 1026 |
-| Car_sedan_yellow_19_w1_lod2 | box | 1026 |
 | Car_wagon_blue_10_w2_lod2 | box | 1032 |
 | Car_wagon_cream_12_w1_lod | box | 1416 |
 | Car_wagon_cream_62_w2_lod2 | box | 1032 |
 | Car_wagon_red_61_w2_lod2 | box | 1032 |
-| Car_wagon_teal_18_w1_lod2 | box | 1072 |
 | CeilGrid | none | 112 |
 | CeilGrid_v001 | none | 130 |
 | CeilGrid_v002 | none | 122 |
-| Chainlink10 | box | 188 |
-| Chainlink10_nl | box | 148 |
-| Chainlink10_nr | box | 148 |
-| Chainlink12 | box | 196 |
-| Chainlink3 | box | 148 |
-| Chainlink3_nr | box | 108 |
+| Chainlink10 | box | 204 |
+| Chainlink10_nl | box | 164 |
+| Chainlink10_nr | box | 164 |
+| Chainlink12 | box | 220 |
+| Chainlink15_nl | box | 196 |
+| Chainlink3_nl | box | 116 |
+| Chainlink3_nr | box | 116 |
 | Chainlink4_nl | box | 116 |
 | Chainlink4_np | box | 76 |
-| Chainlink6_nl | box | 124 |
-| Chainlink6_nl_v001 | box | 124 |
+| Chainlink6_nl | box | 132 |
+| Chainlink6_nl_v001 | box | 132 |
 | Chainlink7 | box | 172 |
 | Chainlink7_nl | box | 132 |
 | ChangeMachine | box | 144 |
@@ -85,6 +83,7 @@
 | DeadTree_s0 | box | 76 |
 | DeadTree_s1 | box | 76 |
 | DeadTree_s2 | box | 76 |
+| DeadTree_s3 | box | 76 |
 | Debris_s1 | box | 834 |
 | Debris_s2 | box | 834 |
 | Debris_s3 | box | 834 |
@@ -180,8 +179,6 @@
 | Spill_s3 | none | 555 |
 | Spool_s1 | hull | 606 |
 | Spool_s2 | hull | 606 |
-| Stain_s1 | none | 34 |
-| Stain_s2 | none | 34 |
 | Stair10 | precise | 1048 |
 | Stair10_v001 | precise | 1048 |
 | StreetLight | hull | 130 |
@@ -197,7 +194,7 @@
 | Troffer_hang | none | 116 |
 | VacancySign | hull | 180 |
 | VendPair | box | 402 |
-| WashArch_brush | precise | 3884 |
+| WashArch_brush | none | 3884 |
 | WashArch_dryer | precise | 520 |
 | WashArch_mitter | none | 660 |
 | WashArch_spray | precise | 424 |
@@ -218,16 +215,16 @@
 
 | Prop | Copies | Tris each | Placed tris | Share |
 |---|---|---|---|---|
-| PumpStation_s1 | 4 | 3224 | 12,896 | 6% |
+| PumpStation_s1 | 4 | 3224 | 12,896 | 7% |
 | WashArch_brush | 2 | 3884 | 7,768 | 4% |
 | CoolerBank4_s4 | 1 | 5489 | 5,489 | 3% |
 | Gondola2D_s1 | 1 | 5469 | 5,469 | 3% |
 | Gondola2D_s2 | 1 | 4650 | 4,650 | 2% |
 | CoolerBank4_s3 | 1 | 4417 | 4,417 | 2% |
 | CeilGrid | 27 | 112 | 3,024 | 2% |
-| Barrier_s10_v001 | 4 | 722 | 2,888 | 1% |
+| Chainlink10_nl | 18 | 164 | 2,952 | 1% |
+| Barrier_s10_v001 | 4 | 714 | 2,856 | 1% |
 | CigWall_s6 | 1 | 2854 | 2,854 | 1% |
-| Chainlink10_nl | 19 | 148 | 2,812 | 1% |
 | Car_sedan_teal_14_w1 | 1 | 2783 | 2,783 | 1% |
 | Compressor | 1 | 2708 | 2,708 | 1% |
 

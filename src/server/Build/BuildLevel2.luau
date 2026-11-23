@@ -85,8 +85,8 @@ local function window(name, cf, zone, windows, spawns, rng)
 	for i = 1, 6 do
 		local y = SILL + 0.6 + (i - 1) * ((TOP - SILL - 1.2) / 5)
 		local home = face * CFrame.new(0, y, -0.85) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-14, 14)))
-		local p = part("Plank" .. i, planks, Vector3.new(7.6, 0.85, 0.3), home, {
-			Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(96 + rng:NextInteger(-10, 10), 74, 50), CanCollide = false,
+		local p = part("Plank" .. i, planks, Vector3.new(6.8, 0.85, 0.3), home, { -- inside the 6.9 frame
+			Material = Enum.Material.WoodPlanks, Color = Color3.fromRGB(150 + rng:NextInteger(-12, 12), 114, 78), CanCollide = false,
 		})
 		p:SetAttribute("Home", home)
 	end
@@ -406,7 +406,7 @@ function Build.build()
 			local gui = Instance.new("SurfaceGui")
 			gui.Face = Enum.NormalId.Front
 			gui.CanvasSize = Vector2.new(h.size.X * 50, h.size.Y * 50)
-			gui.LightInfluence = 0.5
+			gui.LightInfluence = 0.1 -- lit signs read at night
 			gui.Parent = sheet
 			local t = Instance.new("TextLabel")
 			t.BackgroundTransparency = 1

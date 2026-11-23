@@ -1,6 +1,10 @@
 {
  "rules": [
   [
+   "^WashArch_brush",
+   "none"
+  ],
+  [
    "^WashArch_dryer",
    "precise"
   ],

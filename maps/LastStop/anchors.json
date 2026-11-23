@@ -2125,7 +2125,7 @@
     4.5
    ],
    "attrs": {
-    "Tex": "rbxassetid://83404164961095",
+    "Tex": "rbxassetid://87997331003037",
     "Face": "Top"
    }
   },
@@ -2145,7 +2145,7 @@
     8
    ],
    "attrs": {
-    "Tex": "rbxassetid://104265954472801",
+    "Tex": "rbxassetid://77334452953170",
     "Face": "Top"
    }
   },
@@ -2165,7 +2165,7 @@
     0.05
    ],
    "attrs": {
-    "Tex": "rbxassetid://83907611189358",
+    "Tex": "rbxassetid://123329288563384",
     "Face": "Front"
    }
   },
@@ -2185,7 +2185,7 @@
     10
    ],
    "attrs": {
-    "Tex": "rbxassetid://104265954472801",
+    "Tex": "rbxassetid://77334452953170",
     "Face": "Top"
    }
   },
@@ -2205,7 +2205,7 @@
     5
    ],
    "attrs": {
-    "Tex": "rbxassetid://83404164961095",
+    "Tex": "rbxassetid://87997331003037",
     "Face": "Top"
    }
   },
@@ -2246,7 +2246,67 @@
     5
    ],
    "attrs": {
-    "Tex": "rbxassetid://83907611189358",
+    "Tex": "rbxassetid://123329288563384",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_oil1",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    -52,
+    0.05,
+    4
+   ],
+   "yaw": 0,
+   "size": [
+    6,
+    0.05,
+    5
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://126633283993580",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_oil2",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    -36,
+    0.05,
+    2
+   ],
+   "yaw": 40,
+   "size": [
+    5,
+    0.05,
+    4.5
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://126633283993580",
+    "Face": "Top"
+   }
+  },
+  {
+   "name": "Blood_oil3",
+   "kind": "decal",
+   "group": "Decals",
+   "pos": [
+    8,
+    0.05,
+    -28
+   ],
+   "yaw": 20,
+   "size": [
+    6,
+    0.05,
+    5
+   ],
+   "attrs": {
+    "Tex": "rbxassetid://126633283993580",
     "Face": "Top"
    }
   },
@@ -2266,7 +2326,7 @@
     0.05
    ],
    "attrs": {
-    "Tex": "rbxassetid://83907611189358",
+    "Tex": "rbxassetid://123329288563384",
     "Face": "Front"
    }
   },
@@ -2286,7 +2346,7 @@
     4
    ],
    "attrs": {
-    "Tex": "rbxassetid://83404164961095",
+    "Tex": "rbxassetid://87997331003037",
     "Face": "Top"
    }
   },
@@ -2306,7 +2366,7 @@
     8
    ],
    "attrs": {
-    "Tex": "rbxassetid://104265954472801",
+    "Tex": "rbxassetid://77334452953170",
     "Face": "Top"
    }
   },
@@ -2326,7 +2386,7 @@
     5
    ],
    "attrs": {
-    "Tex": "rbxassetid://83907611189358",
+    "Tex": "rbxassetid://123329288563384",
     "Face": "Top"
    }
   },
@@ -2346,7 +2406,7 @@
     3.5
    ],
    "attrs": {
-    "Tex": "rbxassetid://83404164961095",
+    "Tex": "rbxassetid://87997331003037",
     "Face": "Top"
    }
   },
@@ -2366,7 +2426,7 @@
     8
    ],
    "attrs": {
-    "Tex": "rbxassetid://104265954472801",
+    "Tex": "rbxassetid://77334452953170",
     "Face": "Top"
    }
   },
@@ -2386,7 +2446,7 @@
     4
    ],
    "attrs": {
-    "Tex": "rbxassetid://83404164961095",
+    "Tex": "rbxassetid://87997331003037",
     "Face": "Top"
    }
   },
@@ -2406,7 +2466,7 @@
     12
    ],
    "attrs": {
-    "Tex": "rbxassetid://104265954472801",
+    "Tex": "rbxassetid://77334452953170",
     "Face": "Top"
    }
   },
@@ -2426,7 +2486,7 @@
     5
    ],
    "attrs": {
-    "Tex": "rbxassetid://83404164961095",
+    "Tex": "rbxassetid://87997331003037",
     "Face": "Top"
    }
   },
@@ -2456,14 +2516,14 @@
    "kind": "graffiti",
    "group": "Decals",
    "pos": [
-    -53,
-    8,
-    -12.55
+    22.2,
+    7.6,
+    7.45
    ],
    "yaw": 0.0,
    "size": [
-    11,
-    2.6,
+    4.4,
+    2.2,
     0.05
    ],
    "attrs": {
@@ -2540,14 +2600,14 @@
    "kind": "graffiti",
    "group": "Decals",
    "pos": [
-    120,
-    6.5,
-    -15.37
+    105.45,
+    6.0,
+    -28
    ],
-   "yaw": 180.0,
+   "yaw": 90.0,
    "size": [
-    12,
-    2.5,
+    8,
+    2.2,
     0.05
    ],
    "attrs": {
@@ -2582,14 +2642,14 @@
    "kind": "graffiti",
    "group": "Decals",
    "pos": [
-    69.6,
+    70.3,
     6.5,
     -6.55
    ],
    "yaw": 0.0,
    "size": [
-    3.6,
-    1.8,
+    3.0,
+    1.5,
     0.05
    ],
    "attrs": {
@@ -2698,9 +2758,9 @@
    "kind": "headlight",
    "group": "FX",
    "pos": [
-    26.56,
+    29.06,
     2.11,
-    -44.42
+    -45.42
    ],
    "yaw": 340,
    "size": [
@@ -2715,9 +2775,9 @@
    "kind": "headlight",
    "group": "FX",
    "pos": [
-    30.98,
+    33.48,
     2.11,
-    -42.81
+    -43.81
    ],
    "yaw": 340,
    "size": [
@@ -5940,13 +6000,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    155,
+    158.05,
     3.5,
     46
    ],
    "yaw": 0,
    "size": [
-    10.0,
+    15.6,
     7.0,
     1.0
    ],
@@ -5956,25 +6016,6 @@
   },
   {
    "name": "Fence040",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    162.6,
-    3.5,
-    46
-   ],
-   "yaw": 0,
-   "size": [
-    6.0,
-    7.0,
-    1.0
-   ],
-   "attrs": {
-    "BulletPass": true
-   }
-  },
-  {
-   "name": "Fence041",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5993,7 +6034,7 @@
    }
   },
   {
-   "name": "Fence042",
+   "name": "Fence041",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6012,7 +6053,7 @@
    }
   },
   {
-   "name": "Fence043",
+   "name": "Fence042",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6031,7 +6072,7 @@
    }
   },
   {
-   "name": "Fence044",
+   "name": "Fence043",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6050,7 +6091,7 @@
    }
   },
   {
-   "name": "Fence045",
+   "name": "Fence044",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6069,7 +6110,7 @@
    }
   },
   {
-   "name": "Fence046",
+   "name": "Fence045",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6088,7 +6129,7 @@
    }
   },
   {
-   "name": "Fence047",
+   "name": "Fence046",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6107,7 +6148,7 @@
    }
   },
   {
-   "name": "Fence048",
+   "name": "Fence047",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6126,7 +6167,7 @@
    }
   },
   {
-   "name": "Fence049",
+   "name": "Fence048",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6145,7 +6186,7 @@
    }
   },
   {
-   "name": "Fence050",
+   "name": "Fence049",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6164,11 +6205,30 @@
    }
   },
   {
-   "name": "Fence051",
+   "name": "Fence050",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
     61,
+    3.5,
+    55
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    7.0,
+    10.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence051",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    166,
     3.5,
     55
    ],
@@ -6189,7 +6249,7 @@
    "pos": [
     166,
     3.5,
-    55
+    65
    ],
    "yaw": 0,
    "size": [
@@ -6206,9 +6266,9 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    166,
+    61,
     3.5,
-    65
+    75
    ],
    "yaw": 0,
    "size": [
@@ -6225,7 +6285,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    61,
+    166,
     3.5,
     75
    ],
@@ -6244,9 +6304,9 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    166,
+    61,
     3.5,
-    75
+    85
    ],
    "yaw": 0,
    "size": [
@@ -6263,7 +6323,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    61,
+    166,
     3.5,
     85
    ],
@@ -6284,7 +6344,7 @@
    "pos": [
     166,
     3.5,
-    85
+    95
    ],
    "yaw": 0,
    "size": [
@@ -6301,9 +6361,9 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    166,
+    61,
     3.5,
-    95
+    105
    ],
    "yaw": 0,
    "size": [
@@ -6320,7 +6380,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    61,
+    166,
     3.5,
     105
    ],
@@ -6339,9 +6399,9 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    166,
+    61,
     3.5,
-    105
+    115
    ],
    "yaw": 0,
    "size": [
@@ -6358,7 +6418,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    61,
+    166,
     3.5,
     115
    ],
@@ -6377,25 +6437,6 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    166,
-    3.5,
-    115
-   ],
-   "yaw": 0,
-   "size": [
-    1.0,
-    7.0,
-    10.0
-   ],
-   "attrs": {
-    "BulletPass": true
-   }
-  },
-  {
-   "name": "Fence063",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
     164.2,
     3.5,
     120
@@ -6411,7 +6452,7 @@
    }
   },
   {
-   "name": "Fence064",
+   "name": "Fence063",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6430,7 +6471,7 @@
    }
   },
   {
-   "name": "Fence065",
+   "name": "Fence064",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -6449,7 +6490,7 @@
    }
   },
   {
-   "name": "Fence066",
+   "name": "Fence065",
    "kind": "collider",
    "group": "Colliders",
    "pos": [

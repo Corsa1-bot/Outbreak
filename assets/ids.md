@@ -68,3 +68,7 @@
 | BloodSplat decal (maps/LastStop/textures/blood_splat.png) | 83907611189358 | LastStop hooks (decal) |
 | BloodPool decal (blood_pool.png) | 83404164961095 | LastStop hooks (decal) |
 | BloodDrag decal (blood_drag.png) | 104265954472801 | LastStop hooks (decal) |
+| BloodSplat v2 (brighter) | 123329288563384 | LastStop hooks (decal) |
+| BloodPool v2 | 87997331003037 | LastStop hooks (decal) |
+| BloodDrag v2 | 77334452953170 | LastStop hooks (decal) |
+| OilStain decal (textures/oil_stain.png) | 126633283993580 | LastStop hooks (decal) |

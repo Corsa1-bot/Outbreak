@@ -315,12 +315,17 @@ def barricade_set(x, z, yaw):
 def barrier_window(name, x, z, yaw, zone, W=10.0):
     """zombie-only entry: plywood hoarding with a plank window socket (players can't pass, zombies climb in)"""
     place('barrier_wall(%g, 10, %d)' % (W, len(name)), x, z, yaw, 0, 'Barriers', 'barrier%d' % int(W))
+    for sx in (-1, 1):                                    # braces: separate, collision none (players walked up them, N26)
+        bx_, bz_ = _local(x, z, yaw, sx * (W / 2 - .5), 0)
+        place('barrier_brace(10)', bx_, bz_, yaw, 0, 'Barriers', 'brace')
     anchor(name, 'window', 'Windows', x, 0, z, yaw, (6, 6, 1), Zone=zone)
     # the plywood is 0.12 thick: navmesh + physics need solid walls beside and under the 6-wide plank socket
     a = math.radians(yaw); along_x = abs(math.cos(a)) > .5; L = W / 2 - 3.3
     for lx, ln, yc, h in ((-(3.3 + L / 2), L, 5.0, 10.0), (3.3 + L / 2, L, 5.0, 10.0), (0, 6.6, 1.45, 2.9)):
         cx, cz = _local(x, z, yaw, lx, 0)
         COLL.append(((cx, yc, cz), (ln, h, 1.0) if along_x else (1.0, h, ln)))
+    cx, cz = _local(x, z, yaw, 0, 0)                      # cap: nobody gets over the 10-tall hoarding (y 10..24)
+    COLL.append(((cx, 17.0, cz), (W, 14.0, 1.0) if along_x else (1.0, 14.0, W)))
 
 def dress():
     rng = random.Random(7)
@@ -406,7 +411,7 @@ def dress():
     for k, x in enumerate(range(-76, 176, 13)):
         for zz in (-74, -84, -92):
             px_, pz_ = x + rng.uniform(-4, 4), zz + rng.uniform(-3, 3)
-            if any((px_ - a) ** 2 + (pz_ - b) ** 2 < 36 for a, b in taken): continue
+            if any((px_ - a) ** 2 + (pz_ - b) ** 2 < 100 for a, b in taken): continue   # canopies ~13 wide (I15)
             taken.append((px_, pz_))
             if rng.random() < .5: place('pine(%d, %d)' % (k % 4, 22 + (k * 7 + int(zz)) % 9), px_, pz_, rng.uniform(0, 360), 0, 'Trees', 'pine%d' % (k % 4))
     for x in (-50, 30, 105, 160): place('power_pole(1)', x, -70, 0, 0, 'Street', 'pole')
@@ -417,7 +422,7 @@ def dress():
     place('debris_pile(1, 8.5)', 0, z0 - 2.0, 0, 0, 'Buyables', 'debA')
     place('door_frame(8, 9)', 0, z0, 0, 0, 'Frames', 'dframe8')
     anchor('BoxSpot', 'box', 'Buyables', 3, 0, -21, E_, (5, 3, 2.5))
-    for n, (x, z, yw) in enumerate(((6, -78, S_), (40, -78, S_)), 1):
+    for n, (x, z, yw) in enumerate(((6, -64, S_), (40, -64, S_)), 1):            # inside the tree-line zombie wall
         anchor('GroundSpawn_3_%d' % n, 'zspawn', 'Spawns', x, 0, z, yw, (2, 2, 2), Zone=3)
     barrier_window('Window_3_1', -62, -56.6, W_, 3, 23); barrier_window('Window_3_2', 80, -56.6, E_, 3, 23)
     # zombie-proof edges round the road zone so the plank windows are the ONLY zombie way in (N9): tree line south,
@@ -472,7 +477,7 @@ def dress():
     barrier_window('Window_5_1', -1, 70, S_, 5); barrier_window('Window_5_2', 29, 70, S_, 5)
     # ---- Z6 Laundromat + motel + pool
     lx0, lx1, lz0, lz1 = LAUN
-    for k in range(4): place('washer(%d)' % (k % 2), 86.5 + k * 2.6, lz0 + 2, 0, 0, 'Laundry', 'washer%d' % (k % 2))
+    for k in (0, 3): place('washer(%d)' % (k % 2), 86.5 + k * 2.6, lz0 + 2, 0, 0, 'Laundry', 'washer%d' % (k % 2))   # clear under Window_6_1 (N22)
     for k in range(3): place('dryer_stack(1)', 104.2, -36 + k * 2.8, W_, 0, 'Laundry', 'dryer')
     place('fold_table(8)', 100.5, -24, 90, 0, 'Laundry'); place('laundry_cart()', 92, -21, 20, 0, 'Laundry')
     place('change_machine()', lx0 + 1.3, -20, E_, 0, 'Laundry')
@@ -482,7 +487,7 @@ def dress():
     for k, z in enumerate((-4, 8, 20, 32)):
         for lvl in (0, 1): place('motel_unit(%d, %s, %d)' % (lvl, False, k + 5 + lvl), MOT_E[0], z, W_ + 180 + 180, lvl * MO_L, 'Motel', 'me%d%d' % (k % 2, lvl))
     for lvl in (0, 1): place('motel_unit(%d, False, 9)' % lvl, 96, lz1, 180, MO_L if lvl else -100, 'Motel', 'ml%d' % lvl) if lvl else None
-    place('ice_vend_alcove()', 130, MOT_N[3] + 1.5, 180, 0, 'Motel')
+    place('ice_vend_alcove()', 131.2, MOT_N[3] + 1.5, 180, 0, 'Motel')
     for x in range(97, 130, 12): place('gallery_rail(11.8)', x, -11.1, 0, MO_L, 'Motel', 'rail')        # gap at stair A (x 84..91)
     place('gallery_rail(5.4)', 131.9, -11.1, 0, MO_L, 'Motel', 'rail5')
     place('gallery_rail(2)', 85.1, -11.1, 0, MO_L, 'Motel', 'rail2')
@@ -541,7 +546,7 @@ def dress():
     anchor('Debris_DriveIn', 'debris', 'Buyables', 109, 0, 46, S_, (8, 9, 2), Kind='Debris', Cost=2000, Label='CLEAR DEBRIS', Opens=7)
     place('debris_pile(2, 9)', 109, 47, 180, 0, 'Buyables', 'debB')
     anchor('Debris_DriveInGate', 'debris', 'Buyables', 60, 0, 65, E_, (8, 9, 2), Kind='Debris', Cost=2000, Label='CLEAR DEBRIS', Opens=7)
-    place('debris_pile(3, 9)', 59, 65, 90, 0, 'Buyables', 'debC')
+    place('debris_pile(3, 9)', 59, 64.7, 90, 0, 'Buyables', 'debC')
     place('chainlink(3.6, 7)', 164.2, DRIVE[3] + 2, 0, 0, 'DriveIn', 'cl36')                                  # SE gap (N10)
     barrier_window('Window_7_1', 66.6, DRIVE[3] + 2, S_, 7, 9); barrier_window('Window_7_2', 155.4, DRIVE[3] + 2, S_, 7, 9)
     barrier_window('Window_7_3', 61, 95, W_, 7)

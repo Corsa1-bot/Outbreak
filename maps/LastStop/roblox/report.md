@@ -2,13 +2,13 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 172 | reuse: fewer unique meshes = less memory |
-| Placed props | 421 (521 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 173 | reuse: fewer unique meshes = less memory |
+| Placed props | 432 (530 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 198,998 | hard budget 200,000 (--budget) |
+| Total placed tris | 198,485 | hard budget 200,000 (--budget) |
 | Largest prop | Gondola2D_s2 (4883 tris) | <= 20000 per MeshPart |
-| Footprint | x -92..170, z -95..120 | keep under 2,048 from origin for float precision comfort |
+| Footprint | x -92..173, z -95..120 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
 | Placement checks | clip 0, float 0, water 0, falls 0, collision 0, buffer 0 | all 0 (clip, float, water, falls, collision, buffer) |
 
@@ -22,9 +22,10 @@
 | Bags_s1 | hull | 307 |
 | Bags_s2 | hull | 398 |
 | Bags_s3 | hull | 232 |
-| Barrier_s10 | precise | 766 |
-| Barrier_s10_v001 | precise | 742 |
-| Barrier_s10_v002 | precise | 742 |
+| BarrierBrace | none | 54 |
+| Barrier_s10 | precise | 742 |
+| Barrier_s10_v001 | precise | 718 |
+| Barrier_s10_v002 | precise | 718 |
 | BoardedGlass_s1 | box | 358 |
 | BoardedGlass_s2 | box | 358 |
 | Booth_s1 | box | 632 |
@@ -202,7 +203,7 @@
 | WashArch_brush | 2 | 2140 | 4,280 | 2% |
 | Rail11 | 7 | 452 | 3,164 | 2% |
 | CeilGrid | 27 | 112 | 3,024 | 2% |
-| Barrier_s10_v001 | 4 | 742 | 2,968 | 1% |
+| Barrier_s10_v001 | 4 | 718 | 2,872 | 1% |
 | CigWall_s6 | 1 | 2854 | 2,854 | 1% |
 | Car_sedan_teal_14_w1 | 1 | 2737 | 2,737 | 1% |
 

@@ -112,14 +112,52 @@ local function onDeath(zombie: Model)
 end
 
 -- A spawn point in a zone the players have opened (window zombies + the forecourt road/tree-line edges).
-local function pickSpawn()
-	local spawns = {}
-	for _, s in workspace.Map.Level1.Spawns:GetChildren() do
-		if Unlocks.isOpen(s:GetAttribute("Zone")) then
-			table.insert(spawns, s)
+-- Spawn weight by distance to the nearest standing player: most zombies come in from 25-90 studs away
+-- (close enough to arrive in 10-25 s on a big map, not on top of you); far spawns stay rare.
+local function spawnWeight(d: number): number
+	if d < 20 then
+		return 0.15
+	elseif d < 90 then
+		return 1
+	elseif d < 140 then
+		return 0.3
+	end
+	return 0.05
+end
+
+local function nearestPlayerDist(pos: Vector3): number
+	local best = math.huge
+	for _, p in Survivors.list() do
+		local _, r = Survivors.standing(p)
+		if r then
+			best = math.min(best, (r.Position - pos).Magnitude)
 		end
 	end
-	local point = spawns[rng:NextInteger(1, #spawns)]
+	return best
+end
+Zombies.nearestPlayerDist = nearestPlayerDist
+
+local function pickSpawn()
+	local spawns, weights, total = {}, {}, 0
+	for _, s in workspace.Map.Level1.Spawns:GetChildren() do
+		if Unlocks.isOpen(s:GetAttribute("Zone")) then
+			local d = nearestPlayerDist(s.Position)
+			local wgt = d == math.huge and 1 or spawnWeight(d)
+			table.insert(spawns, s)
+			table.insert(weights, wgt)
+			total += wgt
+		end
+	end
+	assert(#spawns > 0, "no open zombie spawns") -- zone 1 always has window spawns
+	local pick, acc = rng:NextNumber(0, total), 0
+	local point = spawns[#spawns]
+	for i, s in spawns do
+		acc += weights[i]
+		if pick <= acc then
+			point = s
+			break
+		end
+	end
 	return point, point:GetAttribute("Window") and Windows.get(point:GetAttribute("Window"))
 end
 

@@ -43,7 +43,16 @@ def car(kind='sedan', col='blue', seed=1, wreck=0, lod=0):
          [(zr + ar, .7), (L / 2 - .25, .7), (L / 2, 1.05), (L / 2, 2.55), (L / 2 - .3, 2.75 if kind != 'pickup' else 3.1),
           (-L / 2 + 4.0, hood), (-L / 2 + .2, 2.6), (-L / 2, 2.4)]
     lo = [(z, y - sink) for z, y in lo]
-    P.add(prism_x(lo, -Wd / 2, Wd / 2), S(body, base=.5, up=.2, jit=.03, seed=seed))
+    bodybm = prism_x(lo, -Wd / 2, Wd / 2)
+    side = [e for e in bodybm.edges if all(abs(abs(v.co.x) - Wd / 2) < 1e-3 for v in e.verts) and abs(e.verts[0].co.x - e.verts[1].co.x) < 1e-3
+            and not any(abs(v.co.y - (.7 - sink)) < 1e-3 and abs(e.verts[0].co.y - e.verts[1].co.y) < 1e-3 for v in e.verts)]
+    if not lod:
+        try: bmesh.ops.bevel(bodybm, geom=side, offset=.22, offset_type='OFFSET', segments=2, profile=.5, affect='EDGES', clamp_overlap=True)
+        except Exception: pass
+    P.add(bodybm, S(body, base=.5, up=.2, jit=.03, seed=seed), True)
+    for sx in ((-1, 1) if not lod else ()):                        # wheel-arch lips
+        for zc in (zf, zr):
+            T(P, [V(sx * (Wd / 2 + .02), ay + math.sin(a) * (ar + .05) - sink, zc + math.cos(a) * (ar + .05)) for a in [k * math.pi / 8 for k in range(9)]], .09, body, 5, cap=False)
     for zc in (zf, zr):
         P.add(at(box((Wd - .4, .1, ar * 2 - .2), 0), (0, ay + ar - .15 - sink, zc)), S('rubber', base=.12, up=0, jit=0))
     if kind == 'pickup': cab = [(-L / 2 + 4.6, hood), (-L / 2 + 6.2, 5.0), (-L / 2 + 8.5, 5.0), (-L / 2 + 8.7, hood)]
@@ -51,7 +60,13 @@ def car(kind='sedan', col='blue', seed=1, wreck=0, lod=0):
     else: cab = [(-L / 2 + 4.2, hood), (-L / 2 + 6.6, 4.6), (L / 2 - 5.2, 4.6), (L / 2 - 3.4, 2.75)]
     cab = [(z, y - sink) for z, y in cab]
     glass = 'glass' if wreck == 0 else 'rubber'
-    P.add(prism_x(cab, -Wd / 2 + .4, Wd / 2 - .4), SF(lambda c, n: (glass, .38) if abs(n.y) < .9 else (body, .6), up=.15))
+    cabbm = prism_x(cab, -Wd / 2 + .4, Wd / 2 - .4)
+    if not lod:
+        try: bmesh.ops.bevel(cabbm, geom=[e for e in cabbm.edges if abs(e.verts[0].co.x - e.verts[1].co.x) < 1e-3], offset=.12, offset_type='OFFSET', segments=1, profile=.5, affect='EDGES', clamp_overlap=True)
+        except Exception: pass
+    P.add(cabbm, SF(lambda c, n: (glass, .38) if abs(n.y) < .9 else (body, .6), up=.15))
+    for sx in ((-1, 1) if not lod else ()):                        # window rubber round the side glass
+        T(P, [V(sx * (Wd / 2 - .37), y, z) for z, y in cab], .06, 'rubber', 4, cap=False)
     P.add(at(box((Wd - .7, .14, cab[2][0] - cab[1][0] + .3), .05), (0, cab[1][1] + .07, (cab[1][0] + cab[2][0]) / 2)), S(body, base=.62, up=.2, jit=0))
     tops = [cab[1][0], (cab[1][0] + cab[2][0]) / 2, cab[2][0]] if kind != 'pickup' else [cab[1][0], cab[2][0]]
     feet = [cab[0][0], (cab[1][0] + cab[2][0]) / 2, cab[3][0]] if kind != 'pickup' else [cab[0][0], cab[3][0]]
@@ -63,7 +78,12 @@ def car(kind='sedan', col='blue', seed=1, wreck=0, lod=0):
         B(P, (Wd, 1.3, .25), (0, 3.35 - sink, L / 2 - .15), body, .04, base=.5)
         P.add(quad(Wd - .6, L / 2 - .6, 'y', 2.66 - sink, 0, L / 4 + .3), S('rubber', base=.35, up=0, jit=0))
     for zs in (-1, 1):
-        P.add(at(prism_x([(-.25, 0), (.25, 0), (.3, .45), (-.2, .5)], -Wd / 2 - .1, Wd / 2 + .1), (0, .85 - sink, zs * (L / 2 + .12))), S('steel', base=.78, up=.25, jit=0))
+        bb = prism_x([(-.35, 0), (.35, 0), (.42, .5), (-.28, .56)], -Wd / 2 - .15, Wd / 2 + .15)
+        if not lod:
+            try: bmesh.ops.bevel(bb, geom=list(bb.edges), offset=.06, offset_type='OFFSET', segments=1, profile=.5, affect='EDGES', clamp_overlap=True)
+            except Exception: pass
+        P.add(at(bb, (0, .8 - sink, zs * (L / 2 + .18))), S('steel', base=.78, up=.25, jit=0), True)
+        P.add(quad(Wd + .2, .12, 'z', zs * (L / 2 + .6), 0, 1.07 - sink, flip=zs > 0), S('rubber', base=.25, up=0, jit=0))
         for sx in (-1, 1): P.add(at(box((.5, .5, 1.2), .08), (sx * (Wd / 2 - .05), 1.1 - sink, zs * (L / 2 - .3))), S('steel', base=.72, up=.2, jit=0))
         P.add(quad(1.4, .55, 'z', zs * (L / 2 + .42), 0, 1.15 - sink, flip=zs > 0), S('cream', base=.75, up=0, jit=0))
     P.add(quad(3.0, .7, 'z', -L / 2 - .01, 0, 1.95 - sink), S('rubber', base=.18, up=0, jit=0))
@@ -79,7 +99,7 @@ def car(kind='sedan', col='blue', seed=1, wreck=0, lod=0):
         P.add(at(box((.45, .32, .3), .05), (sx * (Wd / 2 + .22), hood + .3 - sink, -L / 2 + 4.6)), S(body, base=.45, up=.2, jit=0))
         for zc in (zf, zr):
             fl = .35 if wreck == 1 and rng.random() < .7 else 0
-            wheel_sub(1.25, .85, not lod, 'steel' if wreck < 2 else 'rubber', fl, 8 if lod else 10).emit(P, (sx * (Wd / 2 - .45), 1.25 - fl * .6 - (sink if wreck == 2 else 0), zc), [(0, 0 if sx > 0 else 180, 0)])
+            wheel_sub(1.25, .85, not lod, 'steel' if wreck < 2 else 'rubber', fl, 6 if lod else 10).emit(P, (sx * (Wd / 2 - .45), 1.25 - fl, zc), [(0, 0 if sx > 0 else 180, 0)])
     if wreck:
         for k in range(4 if wreck == 1 else 7):
             P.add(quad(rng.uniform(.8, 1.8), rng.uniform(.5, 1.2), 'x', rng.choice((-1, 1)) * (Wd / 2 + .02), rng.uniform(-L / 3, L / 3), rng.uniform(1.3, 2.4) - sink),
@@ -98,9 +118,9 @@ def pine(seed=1, h=26.0):
     slight lean; dark needles so it reads as a silhouette against the fog."""
     rng = random.Random(seed); P = Prop('Pine_s%d' % seed); lean = rng.uniform(-.03, .03)
     P.add(lathe([(1.0, -.6), (.75, .2), (.55, .8), (.42, h * .4), (.2, h * .85), (0, h * .9)], 7), S('wood', base=.3, up=0, jit=.03), True)
-    tiers = 8
+    tiers = 6
     for k in range(tiers):
-        t = k / (tiers - 1); y = h * (.2 + .72 * t); R = (1 - t) ** .9 * h * .21 + .9; drop = R * .45; n = 9
+        t = k / (tiers - 1); y = h * (.2 + .72 * t); R = (1 - t) ** .9 * h * .21 + .9; drop = R * .45; n = 7
         bm = bmesh.new(); top = bm.verts.new((lean * y, y + R * .18, 0)); bot = bm.verts.new((lean * y, y - drop * .55, 0)); ring = []
         a0 = rng.uniform(0, math.tau)
         for i in range(2 * n):
@@ -120,10 +140,10 @@ def wash_brush(H=10.0):
     s.add(at(cyl(.18, H, 8), (0, .4, 0)), S('steel', base=.7, up=.1, jit=0), True)
     s.add(at(box((1.4, 1.2, 1.4), .1), (0, H + 1.0, 0)), S('cream', base=.6, up=.15, jit=0))
     s.add(at(cyl(.45, .5, 8), (0, H + 1.6, 0)), S('steel', base=.45, up=.1, jit=0), True)
-    for k in range(int((H - 1.2) / .7)):
-        y = 1.0 + k * .7
-        for i in range(9):
-            a = i * 40 + (k % 2) * 20
+    for k in range(int((H - 1.2) / .9)):
+        y = 1.0 + k * .9
+        for i in range(7):
+            a = i * 360 / 7 + (k % 2) * 25
             strip = box((1.5, .05, .32), 0); at(strip, (.85, -.15, 0), (0, 0, -12)); at(strip, (0, 0, 0), (0, a, 0)); at(strip, (0, y, 0))
             s.add(strip, S('blue' if (i + k) % 3 else 'steel', base=.42 if (i + k) % 3 else .6, up=.05, jit=.05, seed=i + k))
     s.add(lathe([(1.8, .3), (1.85, .5), (1.7, .55), (.2, .55)], 10), S('steel', base=.5, up=.1, jit=0), True)
@@ -143,9 +163,10 @@ def wash_arch(kind='brush', W=16.0, H=12.0):
             wash_brush(H - 2.8).emit(P, (sx * 4.4, 0, 0))
     elif kind == 'mitter':
         B(P, (W - 2, .3, 4.0), (0, H - 1.0, 0), 'steel', .03, base=.5)
-        for i in range(18):
+        n = int((W - 2.4) / .8)
+        for i in range(n):
             for z in (-1.5, 0, 1.5):
-                P.add(at(box((.6, 7.0, .05), 0), (-6.8 + i * .8, H - 1.2 - 3.5, z), (0, 0, (i * 7) % 11 - 5)), S('steel' if (i + int(z)) % 3 else 'blue', base=.55, up=0, jit=.06, seed=i))
+                P.add(at(box((.6, 7.0, .05), 0), (-(n - 1) * .4 + i * .8, H - 1.2 - 3.5, z), (0, 0, (i * 7) % 11 - 5)), S('steel' if (i + int(z)) % 3 else 'blue', base=.55, up=0, jit=.06, seed=i))
     elif kind == 'dryer':
         for sx in (-1, 1):
             B(P, (1.2, 7.0, 1.2), (sx * 5.5, 4.5, 0), 'cream', .1, base=.65)
@@ -209,7 +230,7 @@ def chainlink(L=10.0, H=7.0):
         P.add(at(cyl(.2, .2, 6), (x, H, 0)), S('steel', base=.55, up=.1, jit=0))
     T(P, [V(-L / 2, H - .2, 0), V(L / 2, H - .2, 0)], .08, 'steel', 5)
     T(P, [V(-L / 2, .3, 0), V(L / 2, .3, 0)], .05, 'steel', 4)
-    y0, y1, sp = .3, H - .2, 1.3
+    y0, y1, sp = .3, H - .2, 1.8
     for k in range(-int((y1 - y0) / sp) - 1, int(L / sp) + 2):
         for d in (-1, 1):
             x0 = -L / 2 + k * sp; ya, yb = y0, y1

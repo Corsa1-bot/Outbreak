@@ -51,7 +51,7 @@ def stock_shelf(s, rng, x0, x1, y, zc, face=-1, kinds=('box', 'bag', 'box', 'bot
             x += w + .04
 
 # ------------------------------------------------------------------ gondola
-def gondola(sections=3, h=5.2, double=True, seed=1, endcaps=True, looted=.86):
+def gondola(sections=3, h=5.2, double=True, seed=1, endcaps=True, looted=.8):
     """island / wall gondola: base decks + kick plates, slotted back panel on uprights, 3 shelves with lip + price
     channel + tags, top cap rail, end caps (double runs). Length = sections x 4 along X, front toward -Z."""
     rng = random.Random(seed); L = sections * 4.0
@@ -76,7 +76,7 @@ def gondola(sections=3, h=5.2, double=True, seed=1, endcaps=True, looted=.86):
         zc = sd * (spine / 2 + dk / 2 + .05)
         P.add(drop_bottom(at(box((L, .5, dk), .02), (0, .25, zc))), S('steel', base=.35, up=.05, jit=.02))          # base
         P.add(quad(L, .42, 'z', sd * (spine / 2 + dk + .052), 0, .25, flip=sd > 0), S('rubber', base=.55, up=0, jit=0))  # kick plate
-        stock_shelf(P, rng, -L / 2, L / 2, .5, sd * (spine / 2 + dk - .35), -sd, fill=looted, depth_rows=1)
+        stock_shelf(P, rng, -L / 2, L / 2, .5, sd * (spine / 2 + dk - .35), sd, fill=looted, depth_rows=1)
         for i, y in enumerate(shelves):
             d = 1.35 - .12 * i; zf = sd * (spine / 2 + d + .05)
             P.add(at(box((L - .1, .07, d), 0), (0, y, sd * (spine / 2 + d / 2 + .05))), S('steel', base=.62, up=.2, jit=0))
@@ -88,7 +88,7 @@ def gondola(sections=3, h=5.2, double=True, seed=1, endcaps=True, looted=.86):
                     if rng.random() < .7:
                         P.add(quad(.22, .08, 'z', zf + sd * .036, x - 1.4 + t * 1.3 + rng.uniform(-.2, .2), y + .03, flip=sd > 0), S('yellow', base=.8, up=0, jit=0))
                 # brackets under the shelf
-            stock_shelf(P, rng, -L / 2, L / 2, y + .035, sd * (spine / 2 + d * .55), -sd, fill=looted, depth_rows=1)
+            stock_shelf(P, rng, -L / 2, L / 2, y + .035, sd * (spine / 2 + d * .55), sd, fill=looted, depth_rows=1)
     # end caps: 3-ft wide panel facing +-X with 3 shelves of stock
     if endcaps:
         dep = (spine / 2 + 1.6) * (2 if double else 1)
@@ -119,14 +119,14 @@ def cooler_bank(doors=4, seed=3, dead=(2,)):
     P.add(quad(W, DH, 'z', -.02, 0, y0 + DH / 2, flip=True), S('steel', base=.25, up=0, jit=0))
     for sx in (-1, 1): P.add(quad(3.0, DH, 'x', sx * W / 2, zf / 2, y0 + DH / 2, flip=sx > 0), S('steel', base=.3, up=0, jit=0))
     P.add(quad(W, 3.0, 'y', y0, 0, zf / 2), S('steel', base=.3, up=0, jit=0))
-    for i in range(5):
-        y = y0 + .15 + i * 1.3
+    for i in range(4):
+        y = y0 + .15 + i * 1.62
         for d in range(doors):
             x = -W / 2 + .1 + DW * (d + .5)
             P.add(quad(DW - .1, 2.4, 'y', y, x, -1.5), S('steel', base=.5, up=0, jit=0))              # wire shelf
             P.add(at(box((DW - .1, .06, .04), 0), (x, y + .03, -2.7)), S('steel', base=.65, up=.1, jit=0))
             stock_shelf(P, rng, x - DW / 2 + .05, x + DW / 2 - .05, y + .01, -2.45, -1, kinds=('bottle', 'bottle', 'jug', 'can'),
-                        fill=.7 if d in dead else .9, depth_rows=1)
+                        fill=.45 if d in dead else .6, depth_rows=1)
     # frame: mullions + rails (aluminium), doors (glass), handles, LED strips (glow)
     for d in range(doors + 1):
         x = -W / 2 + .1 + d * DW

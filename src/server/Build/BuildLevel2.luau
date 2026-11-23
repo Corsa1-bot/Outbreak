@@ -14,7 +14,13 @@ local SILL, TOP = 3, 9
 -- how far out zombies appear for each window (room before walls / fences / other buildings)
 local SPAWN_OUT = { Window_1_3 = 3.2, Window_2_1 = 5, Window_2_2 = 5, Window_4_3 = 5 }
 -- props that ARE the buyable blockers (moved into Structure.<hook name> so Unlocks can clear them)
-local BLOCKER = { "^DoorSlab", "^Debris_", "^Rollup" }
+local BLOCKER = { "^DoorPanel", "^Debris_", "^Rollup" }
+-- one shared print atlas (maps/LastStop/atlas.py): product labels, poster/flyer prints, glass cracks
+local ATLAS = "rbxassetid://114267176498698"
+local ATLAS_KEYS = { label = true, print = true, crack = true }
+-- decor bullets fly through (Physics: Shot vs BulletPass); bodies still collide with it
+local BULLET_PASS = { "^Chainlink", "^Rail", "^WinFrame", "^Poster", "^Flyers", "^Clipboard", "^CeilGrid", "^Troffer", "^Pendant",
+	"^AisleSign", "^ShopLight", "^Stain", "^Spill", "^Shards", "^Tape", "^Cone", "^SpeakerPost", "^Pane", "^ParkLine", "^ConvexMirror" }
 -- glow pieces that only glow with power (client World/Power: PowerNeon)
 local POWER_NEON = { "^ScreenGlow", "^NeonOwl", "^Pendant", "^Jukebox" }
 local GHOST = { Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }
@@ -102,16 +108,35 @@ local function window(name, cf, zone, windows, spawns, rng)
 	model.Parent = windows
 end
 
--- the placed prop (a Model under the built map) whose pivot sits closest to pos, among names matching list
-local function nearestProp(root, pos, list)
-	local best, bestD = nil, 3
+-- every placed blocker prop (a Model under the built map) inside the opening: within half its width along the
+-- wall and 3 studs across it (both leaves of a double door, a roller door, a debris pile)
+local function blockersIn(root, cf, size, list)
+	local found = {}
 	for _, m in root:GetDescendants() do
 		if m:IsA("Model") and m.Parent and m.Parent:IsA("Folder") and matches(m.Name, list) then
-			local p = m:GetPivot().Position
-			local d = Vector2.new(p.X - pos.X, p.Z - pos.Z).Magnitude
-			if d < bestD then
-				best, bestD = m, d
+			local lp = cf:PointToObjectSpace(m:GetPivot().Position)
+			if math.abs(lp.X) <= size.X / 2 + 0.6 and math.abs(lp.Z) <= 3 then
+				table.insert(found, m)
 			end
+		end
+	end
+	return found
+end
+
+-- which way a hinged leaf swings so it opens INTO the zone being bought (free edge ends nearer that zone)
+local function swingDir(leaf: Model, zonePos: Vector3?): number
+	if not zonePos then
+		return 1
+	end
+	local hinge = leaf:GetPivot()
+	local hand = string.match(leaf.Name, "_R$") and 1 or -1
+	local free = Vector3.new(2 * hand, 0, 0)
+	local best, bestD = 1, math.huge
+	for _, dir in { 1, -1 } do
+		local pt = (hinge * CFrame.Angles(0, math.rad(95) * dir, 0)):PointToWorldSpace(free)
+		local d = (pt - zonePos).Magnitude
+		if d < bestD then
+			best, bestD = dir, d
 		end
 	end
 	return best
@@ -120,6 +145,9 @@ end
 local Build = {}
 
 function Build.build()
+	pcall(function()
+		game:GetService("PhysicsService"):RegisterCollisionGroup("BulletPass")
+	end)
 	local kit = ServerStorage:FindFirstChild("LastStopKit")
 	assert(kit, "ServerStorage.LastStopKit missing: assemble the uploaded kit first (maps/LastStop/SETUP.md)")
 	local map = workspace:FindFirstChild("Map") or Instance.new("Folder")
@@ -151,10 +179,38 @@ function Build.build()
 	root.Name = "LastStop"
 	for _, p in root:GetDescendants() do
 		if p:IsA("BasePart") then
-			if p.Material == Enum.Material.Glass then
-				p.Transparency = 0.55
-			end
 			local owner = p:FindFirstAncestorWhichIsA("Model")
+			local key = string.match(p.Name, "_Glow_(%a+)$")
+			if p.Material == Enum.Material.Glass then
+				-- visible glass: tinted, reflective, see-through (the Glass material renders cream here)
+				p.Material = Enum.Material.SmoothPlastic
+				p.Color = Color3.fromRGB(150, 182, 196)
+				p.Transparency = 0.62
+				p.Reflectance = 0.22
+				p.CastShadow = false
+				p.CollisionGroup = "BulletPass"
+			elseif key and ATLAS_KEYS[key] and p:IsA("MeshPart") then
+				p.Material = Enum.Material.SmoothPlastic
+				p.Color = Color3.new(1, 1, 1)
+				p.TextureID = ATLAS
+				p.Transparency = 0
+				p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, key ~= "crack"
+				for _, l in p:GetChildren() do
+					if l:IsA("Light") then
+						l:Destroy()
+					end
+				end
+			end
+			if owner and owner ~= root and matches(owner.Name, BULLET_PASS) then
+				p.CollisionGroup = "BulletPass"
+			end
+			if owner and string.match(owner.Name, "^Static_Walls") then
+				-- the wall mesh is looks only: its mesh collision fills window/door openings; Structure.Colliders are the walls
+				p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+			end
+			if p.CollisionGroup == "BulletPass" then
+				CollectionService:AddTag(p, "BulletPass")
+			end
 			if owner and owner ~= root and string.find(p.Name, "_Glow_") and matches(owner.Name, POWER_NEON) then
 				CollectionService:AddTag(p, "PowerNeon")
 			end
@@ -191,14 +247,22 @@ function Build.build()
 		elseif h.kind == "door" or h.kind == "debris" then
 			local target = Instance.new("Model")
 			target.Name = h.name
-			local blocker = nearestProp(root, h.pos, BLOCKER)
-			if blocker then
-				blocker.Parent = target
-			else
-				warn("[BuildLevel2] no blocker prop near " .. h.name)
+			local blockers = blockersIn(root, cf, h.size, BLOCKER)
+			if #blockers == 0 then
+				warn("[BuildLevel2] no blocker prop in " .. h.name)
 			end
-			-- an invisible full-size blocker so nothing walks through gaps in the prop before it is bought
-			part("Seal", target, Vector3.new(h.size.X, 9, 1), cf + Vector3.new(0, 4.5, 0), { Transparency = 1, CanQuery = false })
+			for _, b in blockers do
+				b.Parent = target
+				if string.match(b.Name, "^DoorPanel") then
+					b:SetAttribute("Open", "Swing")
+					b:SetAttribute("SwingDir", swingDir(b, zoneCentre[h.attrs.Opens]))
+				elseif string.match(b.Name, "^Rollup") then
+					b:SetAttribute("Open", "Roll")
+					b:SetAttribute("RollTop", h.pos.Y + h.size.Y + 0.6) -- world Y
+				end
+			end
+			-- an invisible blocker over the WHOLE opening (no running through, no jumping over) until it is bought
+			part("Seal", target, Vector3.new(h.size.X, h.size.Y, 1), cf + Vector3.new(0, h.size.Y / 2, 0), { Transparency = 1, CanQuery = false })
 			target:SetAttribute("Kind", h.attrs.Kind)
 			target:SetAttribute("Cost", h.attrs.Cost)
 			target.Parent = folders.Structure
@@ -217,7 +281,7 @@ function Build.build()
 				folder.Name = "Colliders"
 				folder.Parent = folders.Structure
 			end
-			part(h.name, folder, h.size, CFrame.new(h.pos), { Transparency = 1, CanTouch = false, CastShadow = false })
+			part(h.name, folder, h.size, CFrame.new(h.pos), { Transparency = 1, CanTouch = false, CastShadow = false }) -- the bullet + body walls
 		elseif h.kind == "border" then
 			local w = part(h.name, folders.PlayerWalls, h.size, CFrame.new(h.pos), { Transparency = 1, CanQuery = false, CanTouch = false })
 			local modifier = Instance.new("PathfindingModifier")
@@ -256,6 +320,25 @@ function Build.build()
 	prompt(perk, { Kind = "Perk", Cost = 2500, Label = "PERK" }).Enabled = false
 	local power = part("PowerSwitch", folders.Buyables, Vector3.new(1.5, 2.5, 1), markers.PowerSwitch.cf, GHOST)
 	prompt(power, { Kind = "Power", Cost = 0, Label = "TURN ON POWER" }, 7)
+	-- "POWER" spray graffiti on the wall above the panel, with an arrow pointing down at it
+	local pcf = markers.PowerSwitch.cf
+	local spray = part("PowerSpray", folders.Structure, Vector3.new(7, 4, 0.05), pcf * CFrame.new(0, 4.4, 0.66), GHOST)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.CanvasSize = Vector2.new(420, 240)
+	gui.LightInfluence = 1
+	gui.Parent = spray
+	for _, t in { { "POWER", UDim2.fromScale(1, 0.62), UDim2.fromScale(0, 0), 0 }, { "\u{2193}", UDim2.fromScale(0.4, 0.42), UDim2.fromScale(0.3, 0.56), 0 } } do
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size, label.Position, label.Rotation = t[2], t[3], t[4]
+		label.Text = t[1]
+		label.Font = Enum.Font.PermanentMarker
+		label.TextScaled = true
+		label.TextColor3 = Color3.fromRGB(226, 70, 40)
+		label.TextTransparency = 0.08
+		label.Parent = gui
+	end
 
 	local spawnCf = markers.PlayerSpawn.cf
 	part("PlayerSpawn", level, Vector3.new(4, 1, 4), spawnCf + Vector3.new(0, 3, 0), GHOST)

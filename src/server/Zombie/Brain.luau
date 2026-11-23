@@ -143,6 +143,7 @@ function Brain.run(zombie: Model, w, stats, anim)
 	local slot = Vector3.new(math.cos(angle), 0, math.sin(angle)) * 2.4
 	local lastPos, lastMoved = root.Position, os.clock()
 	local lastStep = 0
+	local farSince = nil -- when this zombie first got > 120 studs from every player (leash)
 
 	local function relocate(now: number)
 		local cf, window = stats.relocate()
@@ -175,10 +176,19 @@ function Brain.run(zombie: Model, w, stats, anim)
 		local reach = Config.AttackRange * (stats.reach or 1)
 		local ignore = { zombie, workspace.Zombies, target and target.Parent, workspace:FindFirstChild("Gibs"), workspace.Map.Level1.PlayerWalls }
 		local walking = state == "Approach" or (state == "Chase" and target and dist > reach * 0.8)
+		if target and dist > 120 then
+			farSince = farSince or now
+		else
+			farSince = nil
+		end
 
 		if zombie:GetAttribute("Unstick") and stats.relocate and not root.Anchored then
 			-- the round watchdog (Services/Zombies) saw no progress for a long while, or a fall out of the map
 			zombie:SetAttribute("Unstick", nil)
+			relocate(now)
+		elseif walking and stats.relocate and not root.Anchored and target and dist > 120 and now - (farSince or now) > 6 then
+			-- leash: a zombie left far behind (players moved to another zone) comes back in from a spawn near them
+			farSince = nil
 			relocate(now)
 		elseif walking and still > 8 and stats.relocate and not root.Anchored then
 			-- properly wedged: come back in from a spawn point instead (spawns are out of sight)

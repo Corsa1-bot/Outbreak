@@ -28,15 +28,14 @@ def dispenser(seed=1):
         P.add(at(box((1.3, .8, .06), .02), (-.7, 5.6, zf)), S('rubber', base=.4, up=0, jit=0))
         P.gadd(at(box((1.1, .6, .02), 0), (-.7, 5.6, zf + sd * .03)), 'display')
         P.add(at(box((.9, .9, .06), .02), (.9, 5.0, zf)), S('rubber', base=.45, up=0, jit=0))
-        for i in range(3):
-            for j in range(3): P.add(quad(.18, .15, 'z', zf + sd * .035, .65 + j * .25, 4.75 + i * .25, flip=sd > 0), S('steel', base=.8, up=0, jit=0))
+        P.add(quad(.7, .7, 'z', zf + sd * .035, .9, 5.0, flip=sd > 0), S('steel', base=.75, up=0, jit=0))
         for g, col in enumerate(('yellow', 'blue', 'red')):
             P.add(at(box((.45, .3, .06), .02), (-1.3 + g * .55, 4.45, zf)), S(col, base=.6, up=0, jit=0))
         # nozzle boot + nozzle + hose looping to the ground
         for x in (-1.2, 1.2):
             B(P, (.5, .7, .3), (x, 2.6, zf + sd * .2), 'rubber', .05, base=.4)
             P.add(at(box((.18, .55, .18), .03), (x, 2.75, zf + sd * .35), (sd * 20, 0, 0)), S('rubber', base=.25, up=.1, jit=0))
-            T(P, [V(x, 3.0, zf + sd * .3), V(x + .2 * sd, 2.0, zf + sd * .9), V(x + .1, .7, zf + sd * 1.1), V(x - .1, 1.5, zf + sd * .35), V(x, 3.8, zf + sd * .1)], .07, 'rubber', 6)
+            T(P, [V(x, 3.0, zf + sd * .3), V(x + .2 * sd, 1.6, zf + sd * .9), V(x - .1, 1.5, zf + sd * .35), V(x, 3.8, zf + sd * .1)], .07, 'rubber', 4)
     B(P, (W + .3, 1.0, .6), (0, 6.4 + .5, 0), 'red', .06, base=.55)                                    # top sign box
     for sd in (-1, 1): P.add(quad(W, .7, 'z', sd * .31, 0, 6.9, flip=sd > 0), S('cream', base=.8, up=0, jit=0))
     return P
@@ -220,7 +219,7 @@ def lift_2post(car_up=True, col='teal'):
     B(P, (1.0, 1.6, .9), (6.7, 3.0, .9), 'blue', .05, base=.45)
     T(P, [V(6.2, 3.8, .9), V(5.6, 11.8, .4), V(-5.6, 12.0, .4)], .06, 'rubber', 5)
     if car_up:
-        c = car('sedan', col, 4, 0); c2 = Sub()
+        c = car('sedan', col, 4, 0, 1); c2 = Sub()
         mb = c.solid
         for i, (x, y, z) in enumerate(mb.V): mb.V[i] = (x, y + 4.6, z)
         P.solid.merge(mb)
@@ -650,13 +649,13 @@ def screen_tower(W=64.0, H=30.0):
 def speaker_post():
     """drive-in speaker post: concrete foot, steel pole, junction box with two hanging speakers + coiled cords"""
     P = Prop('SpeakerPost')
-    P.add(lathe([(.6, -.3), (.6, .4), (.35, .7), (0, .72)], 8), S('concrete', base=.6, up=.2, jit=0), True)
+    P.add(lathe([(.6, -.3), (.6, .4), (.35, .7), (0, .72)], 6), S('concrete', base=.6, up=.2, jit=0), True)
     P.add(at(cyl(.12, 3.6, 6), (0, .7, 0)), S('steel', base=.55, up=.1, jit=0), True)
     B(P, (.9, .7, .6), (0, 4.5, 0), 'steel', .05, base=.5)
     for sx in (-1, 1):
         sp = box((.9, .9, .4), .12); at(sp, (sx * .75, 4.0, 0)); P.add(sp, S('teal', base=.45, up=.15, jit=0))
         P.add(quad(.6, .6, 'z', -.21, sx * .75, 4.0), S('rubber', base=.25, up=0, jit=0))
-        T(P, [V(sx * .4, 4.4, 0), V(sx * .6, 3.6, -.2), V(sx * .7, 4.2, .1)], .04, 'rubber', 4)
+
     return P
 
 def concession_hut(seed=1):

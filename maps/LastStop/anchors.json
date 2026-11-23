@@ -319,8 +319,8 @@
    ],
    "yaw": 90.0,
    "size": [
-    6,
-    9,
+    8.0,
+    9.0,
     1
    ],
    "attrs": {
@@ -521,7 +521,7 @@
    ],
    "yaw": 0.0,
    "size": [
-    6,
+    8,
     9,
     2
    ],
@@ -554,25 +554,6 @@
    "kind": "zspawn",
    "group": "Spawns",
    "pos": [
-    -72,
-    0,
-    -57
-   ],
-   "yaw": 270.0,
-   "size": [
-    2,
-    2,
-    2
-   ],
-   "attrs": {
-    "Zone": 3
-   }
-  },
-  {
-   "name": "GroundSpawn_3_2",
-   "kind": "zspawn",
-   "group": "Spawns",
-   "pos": [
     6,
     0,
     -78
@@ -588,7 +569,7 @@
    }
   },
   {
-   "name": "GroundSpawn_3_3",
+   "name": "GroundSpawn_3_2",
    "kind": "zspawn",
    "group": "Spawns",
    "pos": [
@@ -607,19 +588,38 @@
    }
   },
   {
-   "name": "GroundSpawn_3_4",
-   "kind": "zspawn",
-   "group": "Spawns",
+   "name": "Window_3_1",
+   "kind": "window",
+   "group": "Windows",
    "pos": [
-    78,
+    -62,
     0,
-    -56
+    -57
    ],
    "yaw": 90.0,
    "size": [
-    2,
-    2,
-    2
+    6,
+    6,
+    1
+   ],
+   "attrs": {
+    "Zone": 3
+   }
+  },
+  {
+   "name": "Window_3_2",
+   "kind": "window",
+   "group": "Windows",
+   "pos": [
+    80,
+    0,
+    -57
+   ],
+   "yaw": 270.0,
+   "size": [
+    6,
+    6,
+    1
    ],
    "attrs": {
     "Zone": 3
@@ -756,8 +756,8 @@
    ],
    "yaw": 90.0,
    "size": [
-    6,
-    9,
+    8.0,
+    9.0,
     1
    ],
    "attrs": {
@@ -846,7 +846,7 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    38,
+    40,
     10.5,
     18
    ],
@@ -871,7 +871,7 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    38,
+    40,
     10.5,
     38
    ],
@@ -941,14 +941,14 @@
    "kind": "door",
    "group": "Buyables",
    "pos": [
-    38,
+    40,
     0,
     6
    ],
    "yaw": 0.0,
    "size": [
-    6,
-    9,
+    8.0,
+    9.0,
     1
    ],
    "attrs": {
@@ -969,8 +969,8 @@
    ],
    "yaw": 180.0,
    "size": [
-    6,
-    9,
+    8.0,
+    9.0,
     1
    ],
    "attrs": {
@@ -981,57 +981,38 @@
    }
   },
   {
-   "name": "GroundSpawn_5_1",
-   "kind": "zspawn",
-   "group": "Spawns",
+   "name": "Window_5_1",
+   "kind": "window",
+   "group": "Windows",
    "pos": [
-    -6,
+    -1,
     0,
-    76
+    70
    ],
-   "yaw": 0.0,
+   "yaw": 180.0,
    "size": [
-    2,
-    2,
-    2
+    6,
+    6,
+    1
    ],
    "attrs": {
     "Zone": 5
    }
   },
   {
-   "name": "GroundSpawn_5_2",
-   "kind": "zspawn",
-   "group": "Spawns",
+   "name": "Window_5_2",
+   "kind": "window",
+   "group": "Windows",
    "pos": [
-    24,
+    29,
     0,
-    76
+    70
    ],
-   "yaw": 0.0,
+   "yaw": 180.0,
    "size": [
-    2,
-    2,
-    2
-   ],
-   "attrs": {
-    "Zone": 5
-   }
-  },
-  {
-   "name": "GroundSpawn_5_3",
-   "kind": "zspawn",
-   "group": "Spawns",
-   "pos": [
-    44,
-    0,
-    66
-   ],
-   "yaw": 0.0,
-   "size": [
-    2,
-    2,
-    2
+    6,
+    6,
+    1
    ],
    "attrs": {
     "Zone": 5
@@ -1168,8 +1149,8 @@
    ],
    "yaw": 270.0,
    "size": [
-    6,
-    9,
+    8.0,
+    9.0,
     1
    ],
    "attrs": {
@@ -1235,57 +1216,19 @@
    }
   },
   {
-   "name": "GroundSpawn_6_1",
-   "kind": "zspawn",
-   "group": "Spawns",
+   "name": "Window_6_3",
+   "kind": "window",
+   "group": "Windows",
    "pos": [
-    76,
+    84,
     0,
-    20
+    34
    ],
-   "yaw": 270.0,
+   "yaw": 90.0,
    "size": [
-    2,
-    2,
-    2
-   ],
-   "attrs": {
-    "Zone": 6
-   }
-  },
-  {
-   "name": "GroundSpawn_6_2",
-   "kind": "zspawn",
-   "group": "Spawns",
-   "pos": [
-    76,
-    0,
-    38
-   ],
-   "yaw": 270.0,
-   "size": [
-    2,
-    2,
-    2
-   ],
-   "attrs": {
-    "Zone": 6
-   }
-  },
-  {
-   "name": "GroundSpawn_6_3",
-   "kind": "zspawn",
-   "group": "Spawns",
-   "pos": [
-    150,
-    0,
-    52
-   ],
-   "yaw": 270.0,
-   "size": [
-    2,
-    2,
-    2
+    6,
+    6,
+    1
    ],
    "attrs": {
     "Zone": 6
@@ -1390,7 +1333,7 @@
    "pos": [
     60,
     0,
-    58
+    65
    ],
    "yaw": 270.0,
    "size": [
@@ -1406,57 +1349,57 @@
    }
   },
   {
-   "name": "GroundSpawn_7_1",
-   "kind": "zspawn",
-   "group": "Spawns",
+   "name": "Window_7_1",
+   "kind": "window",
+   "group": "Windows",
    "pos": [
-    68,
+    66.6,
     0,
-    124
+    120
    ],
-   "yaw": 0.0,
+   "yaw": 180.0,
    "size": [
-    2,
-    2,
-    2
+    6,
+    6,
+    1
    ],
    "attrs": {
     "Zone": 7
    }
   },
   {
-   "name": "GroundSpawn_7_2",
-   "kind": "zspawn",
-   "group": "Spawns",
+   "name": "Window_7_2",
+   "kind": "window",
+   "group": "Windows",
    "pos": [
-    158,
+    155.4,
     0,
-    124
+    120
    ],
-   "yaw": 0.0,
+   "yaw": 180.0,
    "size": [
-    2,
-    2,
-    2
+    6,
+    6,
+    1
    ],
    "attrs": {
     "Zone": 7
    }
   },
   {
-   "name": "GroundSpawn_7_3",
-   "kind": "zspawn",
-   "group": "Spawns",
+   "name": "Window_7_3",
+   "kind": "window",
+   "group": "Windows",
    "pos": [
-    52,
+    61,
     0,
-    96
+    95
    ],
-   "yaw": 0.0,
+   "yaw": 90.0,
    "size": [
-    2,
-    2,
-    2
+    6,
+    6,
+    1
    ],
    "attrs": {
     "Zone": 7
@@ -1484,11 +1427,11 @@
    "kind": "wallbuy",
    "group": "Buyables",
    "pos": [
-    -25.6,
+    -61.4,
     5,
-    -3.0
+    10.0
    ],
-   "yaw": 90.0,
+   "yaw": 270.0,
    "size": [
     5,
     2,
@@ -1501,11 +1444,11 @@
    "kind": "wallbuy",
    "group": "Buyables",
    "pos": [
-    40.6,
+    79.4,
     5,
-    -34.0
+    -21.0
    ],
-   "yaw": 270.0,
+   "yaw": 90.0,
    "size": [
     5,
     2,
@@ -1616,40 +1559,6 @@
    "attrs": {}
   },
   {
-   "name": "Edge_CourtW",
-   "kind": "border",
-   "group": "Border",
-   "pos": [
-    84,
-    12,
-    34
-   ],
-   "yaw": 0,
-   "size": [
-    1,
-    24,
-    10
-   ],
-   "attrs": {}
-  },
-  {
-   "name": "Edge_DriveW",
-   "kind": "border",
-   "group": "Border",
-   "pos": [
-    61,
-    12,
-    95
-   ],
-   "yaw": 0,
-   "size": [
-    1,
-    24,
-    10
-   ],
-   "attrs": {}
-  },
-  {
    "name": "Edge_GarageW",
    "kind": "border",
    "group": "Border",
@@ -1661,6 +1570,40 @@
    "yaw": 0,
    "size": [
     8,
+    24,
+    1
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_WestLot",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    -71,
+    12,
+    14
+   ],
+   "yaw": 0,
+   "size": [
+    1,
+    24,
+    112
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Edge_BackSW",
+   "kind": "border",
+   "group": "Border",
+   "pos": [
+    -50,
+    12,
+    70
+   ],
+   "yaw": 0,
+   "size": [
+    40,
     24,
     1
    ],
@@ -1773,13 +1716,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    -4.25,
+    -4.75,
     7.0,
     8
    ],
    "yaw": 0,
    "size": [
-    2.5,
+    1.5,
     14.0,
     1.0
    ],
@@ -1796,7 +1739,7 @@
    ],
    "yaw": 0,
    "size": [
-    6.0,
+    8.0,
     5.0,
     1.0
    ],
@@ -1807,13 +1750,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    4.25,
+    4.75,
     7.0,
     8
    ],
    "yaw": 0,
    "size": [
-    2.5,
+    1.5,
     14.0,
     1.0
    ],
@@ -1926,13 +1869,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    -5.75,
+    -6.25,
     7.0,
     48
    ],
    "yaw": 0,
    "size": [
-    39.5,
+    38.5,
     14.0,
     1.0
    ],
@@ -1949,7 +1892,7 @@
    ],
    "yaw": 0,
    "size": [
-    6.0,
+    8.0,
     5.0,
     1.0
    ],
@@ -1960,13 +1903,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    22.75,
+    23.25,
     7.0,
     48
    ],
    "yaw": 0,
    "size": [
-    5.5,
+    4.5,
     14.0,
     1.0
    ],
@@ -1979,13 +1922,13 @@
    "pos": [
     -25,
     7.0,
-    12.5
+    12.0
    ],
    "yaw": 0,
    "size": [
     1.0,
     14.0,
-    9.0
+    8.0
    ],
    "attrs": {}
   },
@@ -2002,7 +1945,7 @@
    "size": [
     1.0,
     5.0,
-    6.0
+    8.0
    ],
    "attrs": {}
   },
@@ -2013,13 +1956,13 @@
    "pos": [
     -25,
     7.0,
-    31.0
+    31.5
    ],
    "yaw": 0,
    "size": [
     1.0,
     14.0,
-    16.0
+    15.0
    ],
    "attrs": {}
   },
@@ -2387,13 +2330,13 @@
    "pos": [
     40,
     6.5,
-    -33.5
+    -34.0
    ],
    "yaw": 0,
    "size": [
     1.0,
     13.0,
-    13.0
+    12.0
    ],
    "attrs": {}
   },
@@ -2410,7 +2353,7 @@
    "size": [
     1.0,
     4.0,
-    6.0
+    8.0
    ],
    "attrs": {}
   },
@@ -2421,13 +2364,13 @@
    "pos": [
     40,
     6.5,
-    -13.5
+    -13.0
    ],
    "yaw": 0,
    "size": [
     1.0,
     13.0,
-    15.0
+    14.0
    ],
    "attrs": {}
   },
@@ -2557,13 +2500,13 @@
    "pos": [
     80,
     6.5,
-    -36.5
+    -37.0
    ],
    "yaw": 0,
    "size": [
     1.0,
     13.0,
-    7.0
+    6.0
    ],
    "attrs": {}
   },
@@ -2580,7 +2523,7 @@
    "size": [
     1.0,
     4.0,
-    6.0
+    8.0
    ],
    "attrs": {}
   },
@@ -2591,13 +2534,13 @@
    "pos": [
     80,
     6.5,
-    -16.5
+    -16.0
    ],
    "yaw": 0,
    "size": [
     1.0,
     13.0,
-    21.0
+    20.0
    ],
    "attrs": {}
   },
@@ -2727,13 +2670,13 @@
    "pos": [
     68,
     6.5,
-    -16.5
+    -17.0
    ],
    "yaw": 0,
    "size": [
     1.0,
     13.0,
-    3.0
+    2.0
    ],
    "attrs": {}
   },
@@ -2750,7 +2693,7 @@
    "size": [
     1.0,
     5.5,
-    6.0
+    8.0
    ],
    "attrs": {}
   },
@@ -2761,13 +2704,13 @@
    "pos": [
     68,
     6.5,
-    -7.5
+    -7.0
    ],
    "yaw": 0,
    "size": [
     1.0,
     13.0,
-    3.0
+    2.0
    ],
    "attrs": {}
   },
@@ -2793,13 +2736,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    32.75,
+    33.25,
     6.5,
     6
    ],
    "yaw": 0,
    "size": [
-    4.5,
+    1.5,
     13.0,
     1.0
    ],
@@ -2816,7 +2759,7 @@
    ],
    "yaw": 0,
    "size": [
-    6.0,
+    8.0,
     4.0,
     1.0
    ],
@@ -2827,13 +2770,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    43.25,
+    44.75,
     6.5,
     6
    ],
    "yaw": 0,
    "size": [
-    4.5,
+    5.5,
     13.0,
     1.0
    ],
@@ -2844,7 +2787,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    38.0,
+    40.0,
     6.5,
     50
    ],
@@ -2861,15 +2804,15 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    31,
+    33,
     6.5,
-    24.0
+    23.5
    ],
    "yaw": 0,
    "size": [
     1.0,
     13.0,
-    36.0
+    35.0
    ],
    "attrs": {}
   },
@@ -2878,7 +2821,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    31,
+    33,
     11.0,
     45.0
    ],
@@ -2886,7 +2829,7 @@
    "size": [
     1.0,
     4.0,
-    6.0
+    8.0
    ],
    "attrs": {}
   },
@@ -2895,15 +2838,15 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    31,
+    33,
     6.5,
-    49.0
+    49.5
    ],
    "yaw": 0,
    "size": [
     1.0,
     13.0,
-    2.0
+    1.0
    ],
    "attrs": {}
   },
@@ -2912,7 +2855,7 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    45,
+    47,
     6.5,
     28.0
    ],
@@ -2931,13 +2874,13 @@
    "pos": [
     84,
     5.0,
-    -36.5
+    -37.0
    ],
    "yaw": 0,
    "size": [
     1.0,
     10.0,
-    7.0
+    6.0
    ],
    "attrs": {}
   },
@@ -2954,7 +2897,7 @@
    "size": [
     1.0,
     1.0,
-    6.0
+    8.0
    ],
    "attrs": {}
   },
@@ -2965,13 +2908,13 @@
    "pos": [
     84,
     5.0,
-    -21.5
+    -21.0
    ],
    "yaw": 0,
    "size": [
     1.0,
     10.0,
-    11.0
+    10.0
    ],
    "attrs": {}
   },
@@ -3099,13 +3042,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    87.75,
+    87.25,
     5.0,
     -16
    ],
    "yaw": 0,
    "size": [
-    8.5,
+    7.5,
     10.0,
     1.0
    ],
@@ -3122,7 +3065,7 @@
    ],
    "yaw": 0,
    "size": [
-    6.0,
+    8.0,
     1.0,
     1.0
    ],
@@ -3133,13 +3076,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    98.5,
+    99.65,
     5.0,
     -16
    ],
    "yaw": 0,
    "size": [
-    1.0,
+    1.3,
     10.0,
     1.0
    ],
@@ -3150,13 +3093,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    101.5,
+    102.6,
     1.5,
     -16
    ],
    "yaw": 0,
    "size": [
-    5.0,
+    4.6,
     3.0,
     1.0
    ],
@@ -3167,13 +3110,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    101.5,
+    102.6,
     9.25,
     -16
    ],
    "yaw": 0,
    "size": [
-    5.0,
+    4.6,
     1.5,
     1.0
    ],
@@ -3184,13 +3127,13 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    105.0,
+    105.45,
     5.0,
     -16
    ],
    "yaw": 0,
    "size": [
-    2.0,
+    1.1,
     10.0,
     1.0
    ],
@@ -3220,7 +3163,7 @@
    "pos": [
     82.0,
     4.5,
-    -33.5
+    -35.5
    ],
    "yaw": 0,
    "size": [
@@ -3237,7 +3180,7 @@
    "pos": [
     82.0,
     4.5,
-    -26.5
+    -24.5
    ],
    "yaw": 0,
    "size": [
@@ -3283,6 +3226,176 @@
   },
   {
    "name": "Wall095",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    84.4,
+    4.7,
+    -11.4
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall096",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    92,
+    4.7,
+    -11.4
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall097",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    104,
+    4.7,
+    -11.4
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall098",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    116,
+    4.7,
+    -11.4
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall099",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    128,
+    4.7,
+    -11.4
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall100",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    135.4,
+    4.7,
+    -4
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall101",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    135.4,
+    4.7,
+    8
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall102",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    135.4,
+    4.7,
+    20
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall103",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    135.4,
+    4.7,
+    32
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall104",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    135.4,
+    4.7,
+    44
+   ],
+   "yaw": 0,
+   "size": [
+    0.5,
+    9.4,
+    0.5
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Wall105",
    "kind": "collider",
    "group": "Colliders",
    "pos": [

@@ -8,7 +8,7 @@ local rng = Random.new()
 
 local Unlocks = {}
 local level
-local saved = {} -- [part] = { CFrame, Transparency, CanCollide }
+local saved = {} -- [part] = { CFrame, Transparency, CanCollide, CanQuery, Size }
 local leverHome -- the power lever's resting pivot (Props.Dressing.PowerSwitch.Lever)
 local baseCost = {} -- [prompt] = full price (Clearance drop discounts the Cost attr)
 local baseRefill = {} -- wall buys: [prompt] = full ammo price
@@ -48,15 +48,77 @@ function Unlocks.isOpen(n: number): boolean
 	return m ~= nil and m:GetAttribute("Open") == true
 end
 
--- Door panels sink into the floor; debris gets thrown aside and fades.
-local function clear(model: Model, kind: string)
-	for _, p in model:GetDescendants() do
+-- Opening a bought blocker, by how the map built it (BuildLevel2 sets attrs on the leaf models):
+--   Open="Swing" (+ SwingDir +-1): the leaf swings ~100 deg round its pivot (the hinge edge)
+--   Open="Roll": a roller door rolls up into its header (panels shrink to a coil at RollTop)
+--   anything else in a Door: sinks into the floor; Debris: thrown aside and fades.
+-- Every part stops colliding and stops eating bullets; reset() puts them all back.
+local gen = 0 -- bumped by reset(): running swing loops stop
+local active = {} -- tweens started by clear(), cancelled by reset()
+
+local function swing(leaf: Model, dir: number)
+	local my = gen
+	local hinge = leaf:GetPivot()
+	local parts = {}
+	for _, p in leaf:GetDescendants() do
 		if p:IsA("BasePart") then
+			table.insert(parts, { p, hinge:ToObjectSpace(p.CFrame) })
+		end
+	end
+	task.spawn(function()
+		local t0 = os.clock()
+		while gen == my do
+			local a = math.min(1, (os.clock() - t0) / 0.9)
+			local e = 1 - (1 - a) ^ 3
+			local cf = hinge * CFrame.Angles(0, math.rad(100) * dir * e, 0)
+			for _, it in parts do
+				it[1].CFrame = cf * it[2]
+			end
+			if a >= 1 then
+				break
+			end
+			task.wait()
+		end
+	end)
+end
+
+local function clear(model: Model, kind: string)
+	local done = {}
+	for _, leaf in model:GetChildren() do
+		local mode = leaf:IsA("Model") and leaf:GetAttribute("Open")
+		if mode == "Swing" then
+			swing(leaf, leaf:GetAttribute("SwingDir") or 1)
+		elseif mode == "Roll" then
+			local top = leaf:GetAttribute("RollTop") or 10
+			for _, p in leaf:GetDescendants() do
+				if p:IsA("BasePart") then
+					local pos = p.Position
+					local goalPos = Vector3.new(pos.X, top, pos.Z)
+					local tw = TweenService:Create(p, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+						CFrame = p.CFrame.Rotation + goalPos, Size = Vector3.new(p.Size.X, math.min(p.Size.Y, 0.8), p.Size.Z),
+					})
+					table.insert(active, tw)
+					tw:Play()
+				end
+			end
+		end
+		if mode then
+			for _, p in leaf:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.CanCollide = false
+					p.CanQuery = false
+					done[p] = true
+				end
+			end
+		end
+	end
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and not done[p] then
 			p.CanCollide = false
 			p.CanQuery = false
 			local goal, info
 			if kind == "Door" then
-				goal = { CFrame = p.CFrame - Vector3.new(0, 9.8, 0) }
+				goal = { CFrame = p.CFrame - Vector3.new(0, 12, 0) }
 				info = TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
 			else
 				local fling = CFrame.new(rng:NextNumber(-4, 4), rng:NextNumber(1, 3), rng:NextNumber(-4, 4))
@@ -64,7 +126,9 @@ local function clear(model: Model, kind: string)
 				goal = { CFrame = p.CFrame * fling, Transparency = 1 }
 				info = TweenInfo.new(rng:NextNumber(0.5, 0.9), Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 			end
-			TweenService:Create(p, info, goal):Play()
+			local tw = TweenService:Create(p, info, goal)
+			table.insert(active, tw)
+			tw:Play()
 		end
 	end
 end
@@ -102,8 +166,13 @@ function Unlocks.setSale(mult: number)
 end
 
 function Unlocks.reset()
+	gen += 1
+	for _, tw in active do
+		tw:Cancel()
+	end
+	table.clear(active)
 	for p, s in saved do
-		p.CFrame, p.Transparency, p.CanCollide, p.CanQuery = s[1], s[2], s[3], s[4]
+		p.Size, p.CFrame, p.Transparency, p.CanCollide, p.CanQuery = s[5] or p.Size, s[1], s[2], s[3], s[4]
 	end
 	for _, m in level.Structure:GetChildren() do
 		local zone = m:GetAttribute("Zone")
@@ -132,7 +201,7 @@ function Unlocks.start()
 		if target then
 			for _, p in target:GetDescendants() do
 				if p:IsA("BasePart") then
-					saved[p] = { p.CFrame, p.Transparency, p.CanCollide, p.CanQuery }
+					saved[p] = { p.CFrame, p.Transparency, p.CanCollide, p.CanQuery, p.Size }
 				end
 			end
 		end

@@ -493,7 +493,7 @@ function Build.build()
 	level.Parent = map
 
 	-- outskirt bushes sit on the REAL surface: terrain voxels round the generated heights, so snap each one to the
-	-- lowest of 5 rays that hit only Terrain + Static_Ground, then sink it a little (no floating edges, no buried bushes)
+	-- mean of 5 rays that hit only Terrain + Static_Ground, then sink it a little (no floating edges, no buried bushes)
 	local ground = { workspace.Terrain }
 	for _, m in map:GetDescendants() do
 		if m:IsA("Model") and string.match(m.Name, "^Static_Ground_%d") then
@@ -506,15 +506,15 @@ function Build.build()
 	for _, m in map:GetDescendants() do
 		if m:IsA("Model") and string.match(m.Name, "^Bush_s") then
 			local cf = m:GetPivot()
-			local low
+			local sum, n = 0, 0
 			for _, o in { Vector3.zero, Vector3.new(0.9, 0, 0), Vector3.new(-0.9, 0, 0), Vector3.new(0, 0, 0.9), Vector3.new(0, 0, -0.9) } do
 				local hit = workspace:Raycast(cf.Position + o + Vector3.new(0, 40, 0), Vector3.new(0, -120, 0), rp)
 				if hit then
-					low = math.min(low or math.huge, hit.Position.Y)
+					sum, n = sum + hit.Position.Y, n + 1
 				end
 			end
-			if low then
-				m:PivotTo(cf + Vector3.new(0, low - 0.15 - cf.Position.Y, 0))
+			if n > 0 then -- mean of the samples, sunk a little: neither a floating downhill edge nor a buried centre
+				m:PivotTo(cf + Vector3.new(0, sum / n - 0.25 - cf.Position.Y, 0))
 			end
 		end
 	end

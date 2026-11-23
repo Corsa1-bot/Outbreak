@@ -1,0 +1,50 @@
+# Play-test review (the user's eye)
+
+The `playtest-reviewer` agent judges a build the way the user does: as a player in Play, first person, walking every route.
+Edit-mode captures from floating cameras missed most of the user's complaints in rounds 5-6. Nothing visual is "done" until this review PASSes.
+
+## Method
+1. Studio state first; if the user is in Play, wait. TestLock = "R".
+2. Play → Client: `Remotes.Party:FireServer("Solo", "LastStop")`, hide the menu (studio-mcp.md), MaxHealth 1e6, open every zone (Zone attrs Open + sink the buyables like Unlocks does), FireRateMult 0.001 + Reserve 0 so captures don't fire.
+3. Walk, don't teleport: `Humanoid:MoveTo` between route waypoints (every doorway, stair, gallery, aisle, alley). A waypoint not reached in 6 s = BLOCKED finding (doorway, seat, prop, rail).
+4. At every stop (≈ every 12 studs + every room centre + every buyable/wall-buy/power): capture eye height, 4 yaws (0/90/180/270) + 1 looking DOWN 35° (floor items) + 1 UP 30° (ceiling, roof, rails). Pin the camera with a BindToRenderStep (studio-mcp.md), RequestStreamAroundAsync first. Save every image path.
+5. Scripted sweeps (Server context, read-only):
+   - loose items (Spill*, Prop parts < 3 studs, posters, flyers, bins, chairs): raycast down from the bottom face; gap > 0.05 = FLOAT, sunk > 0.15 = SUNK. Wall items: gap to wall > 0.05 = OFF-WALL.
+   - GetPartsInPart of every prop against wall/floor/ceiling parts = CLIP.
+   - wall-buy boards: distance + overlap vs wall, door frames, other props (board or outline in a doorway = FAIL).
+   - rails/fences: gaps > 0.5 between runs, posts not touching the floor/stair, rails cutting a walkway.
+   - window sockets: frame centred on the opening, bottom on the sill, planks inside the frame.
+6. Judge every image against the checklist below. A finding = zone, position, image path, checklist id, the fix.
+7. Verdict per zone: PASS only with zero findings in A-E. Then stop Play, clear TestLock.
+
+## Checklist (from the user's own feedback; append every new round)
+A. Placement
+- A1 Nothing floats, nothing sunk: floor items rest ON the floor, lying on a side at believable angles, near where they fell (a shelf, a counter), not scattered randomly.
+- A2 Nothing clips through walls/floors/ceilings; no part of one prop through another (car in a building, plank through a wall, hood through a booth).
+- A3 Wall items flush on the wall (posters, wall-buys, signs, panels), never in a doorway or over a frame.
+- A4 Cars, wrecks, barriers grounded: wheels on the ground, no sinking.
+- A5 Window frames fitted: centred on the opening, sill level, planks inside.
+B. Structure
+- B1 Rails/fences continuous: no gaps, posts on the floor/stairs, never cutting off a walkway or landing.
+- B2 Every opened door leads into a walkable room; floor under every door; no grass/terrain showing through floors.
+- B3 No doorway or route blocked by a seat, table, prop or collider (7+ wide clear).
+- B4 No single-sided / see-through meshes (roller doors, roofs), no z-fighting.
+- B5 Buyables fully block until bought (no walking through, no jumping over); visible door that opens.
+C. Detail
+- C1 Real-object meshes for small things (products, spills, posters, flyers): no bare boxes/cylinders, no stacked primitive "AI" displays.
+- C2 Glass is visible: tint + reflection, cracks on many panes, some smashed with jagged edges, shards on the floor below. Fridges included.
+- C3 Hero props read at a glance (compressor, fuse box, concession hut); the fuel pumps are the bar.
+- C4 Rooms not overcrowded: one story per corner, clear floor around the player path; remove filler that doesn't belong (random kiosks, extra displays, stray tables).
+- C5 Apocalypse feel everywhere: blood smears, graffiti, damaged cars (doors open, smashed glass, smoke/fire on some, a few headlights on), flickering lights even after power, debris, police tape.
+D. World
+- D1 Outside the playable area is never flat empty land: tree line has depth (layers, undergrowth, fog), roadside dressing, wrecks, fences, terrain shape, distant lights.
+- D2 Lighting: dark mood but readable, never pure black areas; no glare-white neon.
+- D3 Zombie origins make sense: plank windows / forest edge / fences, never an open gap a player can walk out of.
+E. Weapons + feel
+- E1 Wall-buy outlines don't clip into walls, frames or props; readable from the zone entry; eye height.
+- E2 Viewmodel: stocks shown, no fingers through the gun, nothing oversized.
+- E3 Sounds: iconic per gun, pitch/volume varied per shot, ambient sparse and not annoying.
+
+## Feedback log (one line per round: what the user caught that review missed)
+- 2026-11-23 r5: floating spills, crude shop stacks, missing glass, compressor unreadable, see-through roller doors, doors into unwalkable rooms, grass under floors, car in a building, grass bumps, floating barriers, rails cutting the gallery, bullets stopped by decor.
+- 2026-11-23 r6: floor items still floating/random, fridge glass + cracks still missing, Hornet board off-wall and in a door, window frames dropped, overcrowded shop (car-picture display, blue kiosk), empty land past the car park, flat tree line, diner booth hood glitch, seat blocking the diner door by the Grinder, stray laundromat table, rail gaps, boring outskirts, wall-buy outlines clipping, not enough apocalypse dressing, weak power-on moment, gun sounds repetitive, birds annoying.

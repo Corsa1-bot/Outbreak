@@ -5,6 +5,7 @@
 - When you learn a lesson or the user decides something, add one terse line to the right vault file (UI ideas → `vault/ui.md` ideas log, decisions → `vault/game.md`, new asset ids → `assets/ids.md`). Commit it with your branch.
 
 - Maps: build with the Blender skill `roblox-map-builder` (installed locally, never copy its files into this repo); Outbreak rules in `vault/map-building.md`.
+- Map/visual work is done only after the `playtest-reviewer` agent PASSes it in Play (first-person walk, `vault/review.md`). Add each new user complaint to the review.md feedback log + checklist.
 
 ## Split agents (save tokens)
 - You (Opus) = lead: design, architecture, tricky systems, reviewing, talking to the user.

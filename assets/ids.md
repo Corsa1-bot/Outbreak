@@ -14,7 +14,7 @@
 | FleshHit / FleshHit2 (Body Hit Slap 9, PSE; same clip, two pitches) | 9113511790 | Config/Sounds.luau |
 | BoneCrack (Squishy Bone Cracks 5, PSE) | 9119559518 | Config/Sounds.luau |
 | HitTick (Roblox_UI_Small_Click) | 15675032796 | Config/Sounds.luau |
-| NightBed (Crickets Night 3, PSE) | 9112764891 | Config/Sounds.luau |
+| ~~NightBed (Crickets Night 3, PSE)~~ removed r6: it has tweeting birds | 9112764891 | (unused) |
 | WindLow (Barstow Wind Low Howl 2, PSE) | 9113286969 | Config/Sounds.luau |
 | FluorescentHum / FridgeHum (Light Bulb Buzz 1, PSE; fridge = pitch 0.6) | 9116269079 | Config/Sounds.luau |
 | NeonBuzz (Bar Sign Buzz 2, PSE) | 9113284254 | Config/Sounds.luau |
@@ -72,3 +72,30 @@
 | BloodPool v2 | 87997331003037 | LastStop hooks (decal) |
 | BloodDrag v2 | 77334452953170 | LastStop hooks (decal) |
 | OilStain decal (textures/oil_stain.png) | 126633283993580 | LastStop hooks (decal) |
+
+## Round 6 sounds (2026-11-23, PSE via tools/fx/sfx.py; lists = takes rotated by Sfx, all verified loading in Play)
+
+| Name | Id(s) | File |
+|---|---|---|
+| SMGFire takes | 9114729252, 9114720229, 9114715847, 9114718183 | Config/Sounds.luau |
+| SMGBoltClack (mech layer) | 9116357621 | Config/Sounds.luau |
+| ShotgunFire takes | 9114712923, 9114712545, 9114706610, 9114712875 | Config/Sounds.luau |
+| ShotgunBody (low layer) | 9112912936 | Config/Sounds.luau |
+| MGFire takes | 9116335315, 9114727430, 9113193651, 9118173988 | Config/Sounds.luau |
+| MGBeltRattle | 9116339838, 9116340734 | Config/Sounds.luau |
+| GunTailOut (outdoor echo, Delay 0.14) | 9114720370, 9114699875, 9114697150 | Config/Sounds.luau |
+| GunTailIn (room slap) | 9113193651 | Config/Sounds.luau |
+| Crickets (bed) | 9112765304, 9112765178 | Config/Sounds.luau |
+| WindLow (bed) | 9113286969, 9113287001 | Config/Sounds.luau |
+| RoomTone (indoor bed) | 9116270244 | Config/Sounds.luau |
+| Owl / Crow (40-90 s) | 9117181540, 9117181886 / 9118067220, 9118066001 | Config/Sounds.luau |
+| DogBark / CarAlarm | 9113950627 / 9113719289 | Config/Sounds.luau |
+| MetalCreak | 9126282474, 9116637654, 9116604303 | Config/Sounds.luau |
+| FireCrackle (car fires, FX_*) | 9112780193, 9112780438, 9112780212 | Config/Sounds.luau |
+| FluorescentHum takes | 9116269079, 9116270244 | Config/Sounds.luau |
+| PowerSparks | 9116275293, 9116276288, 9116272073 | Config/Sounds.luau |
+| PowerArc | 9114237487, 9114236564 | Config/Sounds.luau |
+| BreakerClunk | 9125626478, 9119716652 | Config/Sounds.luau |
+| PowerUpHum | 9113030112 | Config/Sounds.luau |
+| NeonOn (buzz-on) | 9117072474, 9117073106 | Config/Sounds.luau |
+| LightFlicker / FlickerBuzz | 9119583835, 9113284432 / 9114236564, 9117073106 | Config/Sounds.luau |

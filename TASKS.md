@@ -37,6 +37,8 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - `src/shared/Config/Sounds.luau`: Lane B (round 2), weapon SFX ids.
 - `src/shared/Config/init.luau` (moved from Config.luau): Lane A, done.
 
+- 2026-11-23 Lane B round 5 (bullets through meshes): `src/server/Services/{Combat,Physics}.luau` (Shot group / BulletPass group only), new `src/shared/Modules/BulletPass.luau`.
+
 ## Done
 - 2026-11-22 Lane B lighting "too bright" (PRs #123, #124, TestLock B, play-tested power off/on): dimmer pools, lower bloom/exposure, darker teal fog; values in `vault/map.md`. **Lane A (v2):** light values live in `src/client/World/Look.luau` `Look.LIGHTS` (by fixture name, digits stripped) + `Look.HERO` (shadow casters); post v2 fixture names and I'll add them. Seen in the test (Lane A): `Services/Unlocks:108 attempt to index nil with 'Structure'` from `Match.runGame` (round never left Lobby). Open (Lane B): viewmodel arms/gun read near-black in the darker look.
 - 2026-11-22 wall-guns feedback round (PRs #112-#121, TestLock GUNS released): 1) SMG ADS through the hood ring (sight tops along the gun's up axis); 2) default FOV 75; 3) long-gun reload: left hand pulls the mag, new one rides up, bolt on empty; 4) shotgun hand cups under the pump; 5) SMG hand wraps the foregrip, MG under the handguard (roll/offset per gun, Studio DevRoll/DevLeft); 6) MG belt feeds one link per shot and shortens below 7 rounds. Weapon levels II/III left as they are (user will explain later). Not re-checked by eye: SMG reload after the hold change, shotgun pump with the new hold.

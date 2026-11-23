@@ -67,8 +67,11 @@ function Poses.reloadLong(u, arg)
 	grip *= ID:Lerp(SLAM, window(u, 0.6, 0.63, 0.63, 0.72))
 	local toMag = arg.toMag
 	local atMag = window(u, 0.05, 0.17, 0.66, 0.78)
+	-- sideways last on the way back: the hand clears the mag's front before it swings in under the gun
+	local side = window(u, 0.05, 0.17, 0.74, 0.86)
+	local mag = Vector3.new(toMag.X * side, toMag.Y * atMag, toMag.Z * atMag)
 	local dip = window(u, 0.22, 0.34, 0.42, 0.58)
-	local pos = toMag * atMag + DIP * dip
+	local pos = mag + DIP * dip
 	-- the old mag leaves with the hand's pull, the new one rides the hand up
 	local magY, magHidden = 0, u >= Poses.cues.reloadLong[1][1] and u < 0.42
 	if u >= 0.42 and u < 0.62 then
@@ -77,7 +80,7 @@ function Poses.reloadLong(u, arg)
 	local locked = false
 	if arg.empty then
 		locked = u < 0.82
-		pos += (arg.toBolt - toMag * atMag) * window(u, 0.7, 0.78, 0.84, 0.92)
+		pos += (arg.toBolt - mag) * window(u, 0.7, 0.78, 0.84, 0.92)
 		grip *= ID:Lerp(SLAM, window(u, 0.82, 0.84, 0.84, 0.9))
 	end
 	return grip, CFrame.new(pos), magY, magHidden, locked, 0

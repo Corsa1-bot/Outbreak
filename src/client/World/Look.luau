@@ -79,6 +79,13 @@ Look.LIGHTS = {
 	ConcessionLamp = { 0.5, 12 },
 }
 Look.DEFAULT_LIGHT = { 0.8, 8, 16 } -- max brightness, min range, max range
+-- by holder-name pattern (Lane A's FX + car props): { pattern, brightness, range, keep the authored shadows }
+Look.LIGHT_PATTERNS = {
+	{ "^FX_.*[Ff]ire", 1, 18 },
+	{ "^FX_.*[Ff]lare", 0.8, 12 },
+	{ "^FX_cruiserBar", 0.9, 14 },
+	{ "^Headlight", 0.9, 22, true }, -- always on (not power-gated), shadows kept
+}
 -- shadow casters, by holder name (v2 numbers them): road lamp by the forecourt + one at the drive-in = 4 casters
 Look.HERO = { GarageWorkLamp = true, CanopyLight1 = true, StreetLight1 = true, StreetLight3 = true }
 Look.NEON_MAX = 12 -- neon parts whose biggest face is over this many sq studs go plain (neon only on small sources)
@@ -142,10 +149,18 @@ function Look.grade(light, force)
 	end
 	local name = fixtureName(light)
 	local cfg = Look.LIGHTS[(name:gsub("%d+$", ""))]
+	local holder = light.Parent and light.Parent.Name or ""
+	local keepShadows = false
+	for _, pat in Look.LIGHT_PATTERNS do
+		if holder:match(pat[1]) then
+			cfg, keepShadows = { pat[2], pat[3] }, pat[4] == true
+			break
+		end
+	end
 	local d = Look.DEFAULT_LIGHT
 	local brightness = cfg and cfg[1] or math.min(light.Brightness, d[1])
 	light.Range = cfg and cfg[2] or math.clamp(light.Range, d[2], d[3])
-	light.Shadows = Look.HERO[name] == true
+	light.Shadows = Look.HERO[name] == true or (keepShadows and light.Shadows)
 	light:SetAttribute("GradedBrightness", brightness)
 	light.Brightness = brightness
 	return brightness

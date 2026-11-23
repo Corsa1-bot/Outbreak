@@ -104,7 +104,12 @@ class Item:
     """accumulates one product (solid pieces + label pieces) in local space, then emits into a prop with a transform"""
     def __init__(self): self.s = []; self.g = []
     def add(self, bm, sh, sm=False): self.s.append((bm, sh, sm))
-    def lab(self, bm, fn, key='label'): self.g.append((bm, fn, key))
+    def lab(self, bm, fn, key='label'):
+        # bake the atlas UVs NOW, in the item's local space (after the transform the planar/angle maps would clamp)
+        uvs = [fn(f) for f in bm.faces]; it = {'i': 0}
+        def baked(face, uvs=uvs, it=it):
+            r = uvs[it['i'] % len(uvs)]; it['i'] += 1; return r
+        self.g.append((bm, baked, key))
     def emit(self, P, loc, rots):
         for bm, sh, sm in self.s: P.add(_xf(bm, loc, rots), sh, sm)
         for bm, fn, key in self.g:
@@ -267,7 +272,7 @@ def _sheet(W, H, cell, key, wave=.04, curl=True, seed=1, nx=4, ny=4):
     for i in range(nx + 1):
         for j in range(ny + 1):
             x = -W / 2 + W * i / nx; y = H * j / ny
-            z = -.02 - wave * math.sin(i * 1.7 + j * 1.1 + seed) * .5
+            z = -.03 - wave * (1 + math.sin(i * 1.7 + j * 1.1 + seed)) * .5      # always in front of the backing sheet
             if curl and i == nx and j == ny: z -= .28
             if curl and ((i == nx and j == ny - 1) or (i == nx - 1 and j == ny)): z -= .08
             vs[i, j] = bm.verts.new((x, y, z))
@@ -283,7 +288,7 @@ def poster(W=3.0, H=4.0, seed=1):
     sheet so it never reads see-through"""
     rng = random.Random(seed); P = Prop('Poster_s%d' % seed)
     bm, fn = _sheet(W, H, PRINTS[seed % 4], 'print', seed=seed); P.glow.setdefault('print', MB()).add(bm, fn)
-    back = box((W * .98, H * .98, .01), 0); at(back, (0, H / 2, -.006)); P.add(back, S('cream', base=.75, up=0, jit=0))
+    back = box((W * .96, H * .96, .008), 0); at(back, (0, H / 2, -.005)); P.add(back, S('cream', base=.75, up=0, jit=0))
     for (x, y) in ((-W / 2 + .1, H - .1), (W / 2 - .15, .1), (-W / 2 + .1, .1)):
         P.add(at(box((.45, .14, .01), 0), (x, y, -.07), (0, 0, rng.uniform(-40, 40))), S('cream', base=.55, up=0, jit=0))
     return P
@@ -294,8 +299,11 @@ def flyer_cluster(seed=1, n=5):
     for k in range(n):
         w, h = rng.uniform(.8, 1.1), rng.uniform(1.0, 1.4)
         bm, fn = _sheet(w, h, FLYER if k % 2 == 0 else SHEET, 'print', wave=.02, curl=k % 3 == 0, seed=seed + k, nx=2, ny=2)
+        uvs = [fn(f) for f in bm.faces]; ctr = {'i': 0}
+        def baked(face, uvs=uvs, ctr=ctr):
+            r = uvs[ctr['i'] % len(uvs)]; ctr['i'] += 1; return r
         at(bm, (0, 0, -.004 * k), (0, 0, rng.uniform(-12, 12))); at(bm, (rng.uniform(-1.5, 1.5), rng.uniform(0, 1.2), 0))
-        P.glow.setdefault('print', MB()).add(bm, fn)
+        P.glow.setdefault('print', MB()).add(bm, baked)
         P.add(at(sphere(.05, 6, 4), (rng.uniform(-1.5, 1.5), 1.3, -.06)), S('red', base=.6, up=.2, jit=0), True)
     return P
 

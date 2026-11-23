@@ -6,7 +6,7 @@
 | Placed props | 422 (518 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 197,506 | hard budget 200,000 (--budget) |
+| Total placed tris | 197,516 | hard budget 200,000 (--budget) |
 | Largest prop | Gondola2D_s2 (4883 tris) | <= 20000 per MeshPart |
 | Footprint | x -92..170, z -95..120 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -127,11 +127,11 @@
 | Pine_s2 | hull | 231 |
 | Pine_s3 | hull | 231 |
 | PoolLadder | none | 296 |
-| Poster_s1 | none | 78 |
-| Poster_s2 | none | 78 |
-| Poster_s3 | none | 76 |
-| Poster_s4 | none | 78 |
-| Poster_s5 | none | 78 |
+| Poster_s1 | none | 80 |
+| Poster_s2 | none | 80 |
+| Poster_s3 | none | 78 |
+| Poster_s4 | none | 80 |
+| Poster_s5 | none | 80 |
 | PowerBox | precise | 2048 |
 | PowerPole_s1 | hull | 260 |
 | PricePylon | hull | 260 |

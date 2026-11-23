@@ -74,6 +74,14 @@ Viewmodel.arms = arms.model
 
 ViewLight.start(arms.model)
 
+-- Gloves: a lighter warm olive leather (the kit's 2b2926 read as a black silhouette at night), below Neon brightness
+local GLOVE = Color3.fromRGB(104, 97, 80)
+for _, p in arms.model:GetDescendants() do
+	if p:IsA("BasePart") and p:GetAttribute("Slot") == "Glove" then
+		p.Color = GLOVE
+	end
+end
+
 -- Knife hold: a simple closed fist (Arms.RightFist) replaces the detailed right hand.
 local fistParts, handParts = {}, {}
 local fist = arms.model:FindFirstChild("RightFist", true)
@@ -81,7 +89,7 @@ if not fist then
 	fist = Instance.new("Part")
 	fist.Name = "RightFist"
 	fist.Size = Vector3.new(0.2, 0.24, 0.2)
-	fist.Color = Color3.fromRGB(43, 41, 38)
+	fist.Color = GLOVE
 	fist.Material = Enum.Material.Leather
 	fist.CanCollide, fist.CanQuery, fist.CanTouch, fist.CastShadow, fist.Massless = false, false, false, false, true
 	fist.CFrame = (arms.grip and arms.grip.WorldCFrame or arms.hand.CFrame) * CFrame.new(0.02, -0.02, 0)
@@ -186,6 +194,69 @@ local function leftHold(gun, elbow, offset, roll, yaw, tilt)
 	-- barrel for a horizontal handguard (MG): Ry(yaw) * Rx(tilt) * Rz(roll)
 	turn = CFrame.fromEulerAnglesYXZ(math.rad(tilt or 0), math.rad(yaw or 0), math.rad(roll or 0)) * turn
 	return CFrame.new(target) * turn * CFrame.new(-restHand)
+end
+
+-- Left-hand articulation, per gun (all optional; none = the rig's rest hand). The hand parts hang off the forearm
+-- part, so each is re-posed in forearm space: LEFT[name].wrist = Vector3 deg (Euler XYZ about the glove cuff's
+-- end), .curl = deg (index/middle/ring bend toward the palm at the knuckle), .thumb = Vector3 deg (Euler XYZ about
+-- the thumb's root). Studio: DevWrist / DevCurl / DevThumb override live.
+local HAND = { Palm = true, BackOfHand = true, KnucklePad = true, IndexFinger = true, MiddleFinger = true, RingFinger = true, Thumb = true, ThumbBase = true }
+local FINGERS = { IndexFinger = true, MiddleFinger = true, RingFinger = true }
+local handJoints, wristPivot, palmFace = {}, nil, nil
+do
+	local forearm = arms.LeftArm and arms.LeftArm.Part1
+	if forearm then
+		for _, p in leftParts do
+			local m = HAND[p.Name] and p:FindFirstChildOfClass("Motor6D")
+			if m and m.Part0 == forearm then
+				handJoints[p.Name] = { motor = m, rest = m.C0 * m.C1:Inverse() } -- part in forearm space
+			end
+		end
+		local cuff = forearm:FindFirstChild("GloveCuff")
+		local palm, back = handJoints.Palm, handJoints.BackOfHand
+		if cuff and palm and back then
+			local c = forearm.CFrame:ToObjectSpace(cuff.CFrame)
+			-- the cuff end nearest the palm, on the cuff's long axis
+			local axis = c.LookVector * (cuff.Size.Z / 2)
+			local a, b = c.Position + axis, c.Position - axis
+			wristPivot = (a - palm.rest.Position).Magnitude < (b - palm.rest.Position).Magnitude and a or b
+			palmFace = (palm.rest.Position - back.rest.Position).Unit
+		end
+	end
+end
+
+local function euler(v)
+	return v and CFrame.fromEulerAnglesXYZ(rad(v.X), rad(v.Y), rad(v.Z)) or ID
+end
+
+-- a part's long-axis end nearest `toward`
+local function rootOf(cf, size, toward)
+	local axis = size.X >= size.Y and size.X >= size.Z and cf.RightVector * size.X / 2
+		or size.Y >= size.Z and cf.UpVector * size.Y / 2
+		or cf.LookVector * size.Z / 2
+	local a, b = cf.Position + axis, cf.Position - axis
+	return (a - toward).Magnitude < (b - toward).Magnitude and a or b
+end
+
+local function articulate(wrist, curl, thumb)
+	if not wristPivot then
+		return
+	end
+	local palmPos = handJoints.Palm.rest.Position
+	local w = CFrame.new(wristPivot) * euler(wrist) * CFrame.new(-wristPivot)
+	for name, j in handJoints do
+		local cf = j.rest
+		if FINGERS[name] and curl and curl ~= 0 then
+			local part = j.motor.Part1
+			local root = rootOf(cf, part.Size, palmPos)
+			local dir = (cf.Position - root).Unit
+			cf = CFrame.new(root) * CFrame.fromAxisAngle(dir:Cross(palmFace).Unit, rad(curl)) * CFrame.new(-root) * cf
+		elseif name == "Thumb" and thumb then
+			local root = rootOf(cf, j.motor.Part1.Size, handJoints.ThumbBase and handJoints.ThumbBase.rest.Position or palmPos)
+			cf = CFrame.new(root) * euler(thumb) * CFrame.new(-root) * cf
+		end
+		j.motor.C0 = w * cf * j.motor.C1
+	end
 end
 
 -- Kit parts keep their palette slot as attr Slot; weapon levels recolour the Furniture.
@@ -341,7 +412,8 @@ for _, gun in weapons do
 	end
 end
 
--- Studio tuning: player attrs DevHip (CFrame), DevElbow / DevLeft (Vector3), DevRoll / DevYaw / DevTilt (deg) override the held gun live.
+-- Studio tuning: player attrs DevHip (CFrame), DevElbow / DevLeft (Vector3), DevRoll / DevYaw / DevTilt (deg), DevWrist / DevThumb
+-- (Vector3 deg) and DevCurl (deg) override the held gun live.
 local dev = {}
 if RunService:IsStudio() then
 	local function refresh()
@@ -355,9 +427,10 @@ if RunService:IsStudio() then
 		if l then
 			gun.left = leftHold(gun, player:GetAttribute("DevElbow") or l.elbow, player:GetAttribute("DevLeft") or l.offset,
 				player:GetAttribute("DevRoll") or l.roll, player:GetAttribute("DevYaw") or l.yaw, player:GetAttribute("DevTilt") or l.tilt)
+			articulate(player:GetAttribute("DevWrist") or l.wrist, player:GetAttribute("DevCurl") or l.curl, player:GetAttribute("DevThumb") or l.thumb)
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 end
@@ -393,6 +466,8 @@ local function swap(name)
 	for _, p in leftParts do
 		p.LocalTransparencyModifier = hide and hide[p.Name] and 1 or 0
 	end
+	local l = LEFT[name]
+	articulate(l and l.wrist, l and l.curl, l and l.thumb)
 end
 
 local function play(pose, dur, arg, done, cues)

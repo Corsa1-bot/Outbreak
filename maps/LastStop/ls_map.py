@@ -325,7 +325,7 @@ def barrier_window(name, x, z, yaw, zone, W=10.0):
         cx, cz = _local(x, z, yaw, lx, 0)
         COLL.append(((cx, yc, cz), (ln, h, 1.0) if along_x else (1.0, h, ln)))
     cx, cz = _local(x, z, yaw, 0, 0)                      # cap: nobody gets over the 10-tall hoarding (y 10..24)
-    COLL.append(((cx, 17.0, cz), (W, 14.0, 1.0) if along_x else (1.0, 14.0, W)))
+    FENCE.append(((cx, 17.0, cz), (W, 14.0, 1.0) if along_x else (1.0, 14.0, W)))   # BulletPass: open air for shots
 
 def dress():
     rng = random.Random(7)
@@ -427,7 +427,7 @@ def dress():
     barrier_window('Window_3_1', -62, -56.6, W_, 3, 23); barrier_window('Window_3_2', 80, -56.6, E_, 3, 23)
     # zombie-proof edges round the road zone so the plank windows are the ONLY zombie way in (N9): tree line south,
     # garage-apron west line, diner corner east. Colliders block everyone; players are held by the borders anyway.
-    for c, sz in (((9, 12, -69.3), (144, 24, 2)), ((-62, 12, -28.6), (2, 24, 34.4)), ((80, 12, -42.6), (2, 24, 6.4))): COLL.append((c, sz))
+    for c, sz in (((9, 12, -69.3), (144, 24, 2)), ((-62, 12, -28.6), (2, 24, 34.4)), ((80, 12, -42.6), (2, 24, 6.4))): FENCE.append((c, sz))   # BulletPass: shots fly through
     # ---- Z4 Diner
     dx0, dx1, dz0, dz1 = DIN
     place('diner_counter(20, 3)', 55, -16, 180, 0, 'Diner')

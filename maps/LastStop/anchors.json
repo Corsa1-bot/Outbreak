@@ -3736,23 +3736,6 @@
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    -62.0,
-    17.0,
-    -56.6
-   ],
-   "yaw": 0,
-   "size": [
-    1.0,
-    14.0,
-    23
-   ],
-   "attrs": {}
-  },
-  {
-   "name": "Wall109",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
     80.0,
     5.0,
     -64.0
@@ -3766,7 +3749,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall110",
+   "name": "Wall109",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3783,7 +3766,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall111",
+   "name": "Wall110",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3800,75 +3783,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall112",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    80.0,
-    17.0,
-    -56.6
-   ],
-   "yaw": 0,
-   "size": [
-    1.0,
-    14.0,
-    23
-   ],
-   "attrs": {}
-  },
-  {
-   "name": "Wall113",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    9,
-    12,
-    -69.3
-   ],
-   "yaw": 0,
-   "size": [
-    144,
-    24,
-    2
-   ],
-   "attrs": {}
-  },
-  {
-   "name": "Wall114",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    -62,
-    12,
-    -28.6
-   ],
-   "yaw": 0,
-   "size": [
-    2,
-    24,
-    34.4
-   ],
-   "attrs": {}
-  },
-  {
-   "name": "Wall115",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    80,
-    12,
-    -42.6
-   ],
-   "yaw": 0,
-   "size": [
-    2,
-    24,
-    6.4
-   ],
-   "attrs": {}
-  },
-  {
-   "name": "Wall116",
+   "name": "Wall111",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3885,7 +3800,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall117",
+   "name": "Wall112",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3902,7 +3817,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall118",
+   "name": "Wall113",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3919,24 +3834,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall119",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    -1.0,
-    17.0,
-    70.0
-   ],
-   "yaw": 0,
-   "size": [
-    10.0,
-    14.0,
-    1.0
-   ],
-   "attrs": {}
-  },
-  {
-   "name": "Wall120",
+   "name": "Wall114",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3953,7 +3851,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall121",
+   "name": "Wall115",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3970,7 +3868,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall122",
+   "name": "Wall116",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -3987,24 +3885,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall123",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    29.0,
-    17.0,
-    70.0
-   ],
-   "yaw": 0,
-   "size": [
-    10.0,
-    14.0,
-    1.0
-   ],
-   "attrs": {}
-  },
-  {
-   "name": "Wall124",
+   "name": "Wall117",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4021,7 +3902,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall125",
+   "name": "Wall118",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4038,7 +3919,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall126",
+   "name": "Wall119",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4055,7 +3936,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall127",
+   "name": "Wall120",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4072,24 +3953,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall128",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    84.0,
-    17.0,
-    34.0
-   ],
-   "yaw": 0,
-   "size": [
-    1.0,
-    14.0,
-    10.0
-   ],
-   "attrs": {}
-  },
-  {
-   "name": "Wall129",
+   "name": "Wall121",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4106,7 +3970,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall130",
+   "name": "Wall122",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4123,7 +3987,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall131",
+   "name": "Wall123",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4140,24 +4004,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall132",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    66.6,
-    17.0,
-    120.0
-   ],
-   "yaw": 0,
-   "size": [
-    9,
-    14.0,
-    1.0
-   ],
-   "attrs": {}
-  },
-  {
-   "name": "Wall133",
+   "name": "Wall124",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4174,7 +4021,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall134",
+   "name": "Wall125",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4191,7 +4038,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall135",
+   "name": "Wall126",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4208,24 +4055,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall136",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    155.4,
-    17.0,
-    120.0
-   ],
-   "yaw": 0,
-   "size": [
-    9,
-    14.0,
-    1.0
-   ],
-   "attrs": {}
-  },
-  {
-   "name": "Wall137",
+   "name": "Wall127",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4242,7 +4072,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall138",
+   "name": "Wall128",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4259,7 +4089,7 @@
    "attrs": {}
   },
   {
-   "name": "Wall139",
+   "name": "Wall129",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4276,24 +4106,102 @@
    "attrs": {}
   },
   {
-   "name": "Wall140",
+   "name": "Fence000",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
-    61.0,
+    -62.0,
     17.0,
-    95.0
+    -56.6
    ],
    "yaw": 0,
    "size": [
     1.0,
     14.0,
-    10.0
+    23
    ],
-   "attrs": {}
+   "attrs": {
+    "BulletPass": true
+   }
   },
   {
-   "name": "Fence000",
+   "name": "Fence001",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    80.0,
+    17.0,
+    -56.6
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    14.0,
+    23
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence002",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    9,
+    12,
+    -69.3
+   ],
+   "yaw": 0,
+   "size": [
+    144,
+    24,
+    2
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence003",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -62,
+    12,
+    -28.6
+   ],
+   "yaw": 0,
+   "size": [
+    2,
+    24,
+    34.4
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence004",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    80,
+    12,
+    -42.6
+   ],
+   "yaw": 0,
+   "size": [
+    2,
+    24,
+    6.4
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence005",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4312,7 +4220,7 @@
    }
   },
   {
-   "name": "Fence001",
+   "name": "Fence006",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4331,7 +4239,7 @@
    }
   },
   {
-   "name": "Fence002",
+   "name": "Fence007",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4350,7 +4258,7 @@
    }
   },
   {
-   "name": "Fence003",
+   "name": "Fence008",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4369,7 +4277,7 @@
    }
   },
   {
-   "name": "Fence004",
+   "name": "Fence009",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4388,7 +4296,7 @@
    }
   },
   {
-   "name": "Fence005",
+   "name": "Fence010",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4407,7 +4315,7 @@
    }
   },
   {
-   "name": "Fence006",
+   "name": "Fence011",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4426,7 +4334,7 @@
    }
   },
   {
-   "name": "Fence007",
+   "name": "Fence012",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4445,7 +4353,7 @@
    }
   },
   {
-   "name": "Fence008",
+   "name": "Fence013",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4464,7 +4372,7 @@
    }
   },
   {
-   "name": "Fence009",
+   "name": "Fence014",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4483,7 +4391,7 @@
    }
   },
   {
-   "name": "Fence010",
+   "name": "Fence015",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4502,7 +4410,7 @@
    }
   },
   {
-   "name": "Fence011",
+   "name": "Fence016",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4521,7 +4429,7 @@
    }
   },
   {
-   "name": "Fence012",
+   "name": "Fence017",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4540,7 +4448,7 @@
    }
   },
   {
-   "name": "Fence013",
+   "name": "Fence018",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4559,7 +4467,7 @@
    }
   },
   {
-   "name": "Fence014",
+   "name": "Fence019",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4578,7 +4486,7 @@
    }
   },
   {
-   "name": "Fence015",
+   "name": "Fence020",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4597,7 +4505,45 @@
    }
   },
   {
-   "name": "Fence016",
+   "name": "Fence021",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    -1.0,
+    17.0,
+    70.0
+   ],
+   "yaw": 0,
+   "size": [
+    10.0,
+    14.0,
+    1.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence022",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    29.0,
+    17.0,
+    70.0
+   ],
+   "yaw": 0,
+   "size": [
+    10.0,
+    14.0,
+    1.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence023",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4616,7 +4562,7 @@
    }
   },
   {
-   "name": "Fence017",
+   "name": "Fence024",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4635,7 +4581,7 @@
    }
   },
   {
-   "name": "Fence018",
+   "name": "Fence025",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4654,7 +4600,7 @@
    }
   },
   {
-   "name": "Fence019",
+   "name": "Fence026",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4673,7 +4619,7 @@
    }
   },
   {
-   "name": "Fence020",
+   "name": "Fence027",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4692,7 +4638,7 @@
    }
   },
   {
-   "name": "Fence021",
+   "name": "Fence028",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4711,7 +4657,7 @@
    }
   },
   {
-   "name": "Fence022",
+   "name": "Fence029",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4730,7 +4676,7 @@
    }
   },
   {
-   "name": "Fence023",
+   "name": "Fence030",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4749,7 +4695,7 @@
    }
   },
   {
-   "name": "Fence024",
+   "name": "Fence031",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4768,7 +4714,7 @@
    }
   },
   {
-   "name": "Fence025",
+   "name": "Fence032",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4787,7 +4733,26 @@
    }
   },
   {
-   "name": "Fence026",
+   "name": "Fence033",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    84.0,
+    17.0,
+    34.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    14.0,
+    10.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence034",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4806,7 +4771,7 @@
    }
   },
   {
-   "name": "Fence027",
+   "name": "Fence035",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4825,7 +4790,7 @@
    }
   },
   {
-   "name": "Fence028",
+   "name": "Fence036",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4844,7 +4809,7 @@
    }
   },
   {
-   "name": "Fence029",
+   "name": "Fence037",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4863,7 +4828,7 @@
    }
   },
   {
-   "name": "Fence030",
+   "name": "Fence038",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4882,7 +4847,7 @@
    }
   },
   {
-   "name": "Fence031",
+   "name": "Fence039",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4901,7 +4866,7 @@
    }
   },
   {
-   "name": "Fence032",
+   "name": "Fence040",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4920,7 +4885,7 @@
    }
   },
   {
-   "name": "Fence033",
+   "name": "Fence041",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4939,7 +4904,7 @@
    }
   },
   {
-   "name": "Fence034",
+   "name": "Fence042",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4958,7 +4923,7 @@
    }
   },
   {
-   "name": "Fence035",
+   "name": "Fence043",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4977,7 +4942,7 @@
    }
   },
   {
-   "name": "Fence036",
+   "name": "Fence044",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -4996,7 +4961,7 @@
    }
   },
   {
-   "name": "Fence037",
+   "name": "Fence045",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5015,7 +4980,7 @@
    }
   },
   {
-   "name": "Fence038",
+   "name": "Fence046",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5034,7 +4999,7 @@
    }
   },
   {
-   "name": "Fence039",
+   "name": "Fence047",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5053,7 +5018,7 @@
    }
   },
   {
-   "name": "Fence040",
+   "name": "Fence048",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5072,7 +5037,7 @@
    }
   },
   {
-   "name": "Fence041",
+   "name": "Fence049",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5091,7 +5056,7 @@
    }
   },
   {
-   "name": "Fence042",
+   "name": "Fence050",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5110,165 +5075,13 @@
    }
   },
   {
-   "name": "Fence043",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    61,
-    3.5,
-    55
-   ],
-   "yaw": 0,
-   "size": [
-    1.0,
-    7.0,
-    10.0
-   ],
-   "attrs": {
-    "BulletPass": true
-   }
-  },
-  {
-   "name": "Fence044",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    166,
-    3.5,
-    55
-   ],
-   "yaw": 0,
-   "size": [
-    1.0,
-    7.0,
-    10.0
-   ],
-   "attrs": {
-    "BulletPass": true
-   }
-  },
-  {
-   "name": "Fence045",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    166,
-    3.5,
-    65
-   ],
-   "yaw": 0,
-   "size": [
-    1.0,
-    7.0,
-    10.0
-   ],
-   "attrs": {
-    "BulletPass": true
-   }
-  },
-  {
-   "name": "Fence046",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    61,
-    3.5,
-    75
-   ],
-   "yaw": 0,
-   "size": [
-    1.0,
-    7.0,
-    10.0
-   ],
-   "attrs": {
-    "BulletPass": true
-   }
-  },
-  {
-   "name": "Fence047",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    166,
-    3.5,
-    75
-   ],
-   "yaw": 0,
-   "size": [
-    1.0,
-    7.0,
-    10.0
-   ],
-   "attrs": {
-    "BulletPass": true
-   }
-  },
-  {
-   "name": "Fence048",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    61,
-    3.5,
-    85
-   ],
-   "yaw": 0,
-   "size": [
-    1.0,
-    7.0,
-    10.0
-   ],
-   "attrs": {
-    "BulletPass": true
-   }
-  },
-  {
-   "name": "Fence049",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    166,
-    3.5,
-    85
-   ],
-   "yaw": 0,
-   "size": [
-    1.0,
-    7.0,
-    10.0
-   ],
-   "attrs": {
-    "BulletPass": true
-   }
-  },
-  {
-   "name": "Fence050",
-   "kind": "collider",
-   "group": "Colliders",
-   "pos": [
-    166,
-    3.5,
-    95
-   ],
-   "yaw": 0,
-   "size": [
-    1.0,
-    7.0,
-    10.0
-   ],
-   "attrs": {
-    "BulletPass": true
-   }
-  },
-  {
    "name": "Fence051",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
     61,
     3.5,
-    105
+    55
    ],
    "yaw": 0,
    "size": [
@@ -5287,7 +5100,7 @@
    "pos": [
     166,
     3.5,
-    105
+    55
    ],
    "yaw": 0,
    "size": [
@@ -5301,6 +5114,158 @@
   },
   {
    "name": "Fence053",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    166,
+    3.5,
+    65
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    7.0,
+    10.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence054",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    61,
+    3.5,
+    75
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    7.0,
+    10.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence055",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    166,
+    3.5,
+    75
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    7.0,
+    10.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence056",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    61,
+    3.5,
+    85
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    7.0,
+    10.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence057",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    166,
+    3.5,
+    85
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    7.0,
+    10.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence058",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    166,
+    3.5,
+    95
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    7.0,
+    10.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence059",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    61,
+    3.5,
+    105
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    7.0,
+    10.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence060",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    166,
+    3.5,
+    105
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    7.0,
+    10.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence061",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5319,7 +5284,7 @@
    }
   },
   {
-   "name": "Fence054",
+   "name": "Fence062",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5338,7 +5303,7 @@
    }
   },
   {
-   "name": "Fence055",
+   "name": "Fence063",
    "kind": "collider",
    "group": "Colliders",
    "pos": [
@@ -5351,6 +5316,63 @@
     3.6,
     7.0,
     1.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence064",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    66.6,
+    17.0,
+    120.0
+   ],
+   "yaw": 0,
+   "size": [
+    9,
+    14.0,
+    1.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence065",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    155.4,
+    17.0,
+    120.0
+   ],
+   "yaw": 0,
+   "size": [
+    9,
+    14.0,
+    1.0
+   ],
+   "attrs": {
+    "BulletPass": true
+   }
+  },
+  {
+   "name": "Fence066",
+   "kind": "collider",
+   "group": "Colliders",
+   "pos": [
+    61.0,
+    17.0,
+    95.0
+   ],
+   "yaw": 0,
+   "size": [
+    1.0,
+    14.0,
+    10.0
    ],
    "attrs": {
     "BulletPass": true

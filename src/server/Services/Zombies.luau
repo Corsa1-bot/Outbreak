@@ -148,6 +148,7 @@ local function pickSpawn()
 			total += wgt
 		end
 	end
+	assert(#spawns > 0, "no open zombie spawns") -- zone 1 always has window spawns
 	local pick, acc = rng:NextNumber(0, total), 0
 	local point = spawns[#spawns]
 	for i, s in spawns do

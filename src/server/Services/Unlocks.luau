@@ -53,7 +53,11 @@ end
 --   Open="Roll": a roller door rolls up into its header (panels shrink to a coil at RollTop)
 --   anything else in a Door: sinks into the floor; Debris: thrown aside and fades.
 -- Every part stops colliding and stops eating bullets; reset() puts them all back.
+local gen = 0 -- bumped by reset(): running swing loops stop
+local active = {} -- tweens started by clear(), cancelled by reset()
+
 local function swing(leaf: Model, dir: number)
+	local my = gen
 	local hinge = leaf:GetPivot()
 	local parts = {}
 	for _, p in leaf:GetDescendants() do
@@ -63,7 +67,7 @@ local function swing(leaf: Model, dir: number)
 	end
 	task.spawn(function()
 		local t0 = os.clock()
-		while true do
+		while gen == my do
 			local a = math.min(1, (os.clock() - t0) / 0.9)
 			local e = 1 - (1 - a) ^ 3
 			local cf = hinge * CFrame.Angles(0, math.rad(100) * dir * e, 0)
@@ -90,9 +94,11 @@ local function clear(model: Model, kind: string)
 				if p:IsA("BasePart") then
 					local pos = p.Position
 					local goalPos = Vector3.new(pos.X, top, pos.Z)
-					TweenService:Create(p, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+					local tw = TweenService:Create(p, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
 						CFrame = p.CFrame.Rotation + goalPos, Size = Vector3.new(p.Size.X, math.min(p.Size.Y, 0.8), p.Size.Z),
-					}):Play()
+					})
+					table.insert(active, tw)
+					tw:Play()
 				end
 			end
 		end
@@ -120,7 +126,9 @@ local function clear(model: Model, kind: string)
 				goal = { CFrame = p.CFrame * fling, Transparency = 1 }
 				info = TweenInfo.new(rng:NextNumber(0.5, 0.9), Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 			end
-			TweenService:Create(p, info, goal):Play()
+			local tw = TweenService:Create(p, info, goal)
+			table.insert(active, tw)
+			tw:Play()
 		end
 	end
 end
@@ -158,6 +166,11 @@ function Unlocks.setSale(mult: number)
 end
 
 function Unlocks.reset()
+	gen += 1
+	for _, tw in active do
+		tw:Cancel()
+	end
+	table.clear(active)
 	for p, s in saved do
 		p.Size, p.CFrame, p.Transparency, p.CanCollide, p.CanQuery = s[5] or p.Size, s[1], s[2], s[3], s[4]
 	end

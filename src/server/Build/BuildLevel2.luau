@@ -258,7 +258,7 @@ function Build.build()
 					b:SetAttribute("SwingDir", swingDir(b, zoneCentre[h.attrs.Opens]))
 				elseif string.match(b.Name, "^Rollup") then
 					b:SetAttribute("Open", "Roll")
-					b:SetAttribute("RollTop", h.size.Y + 0.6)
+					b:SetAttribute("RollTop", h.pos.Y + h.size.Y + 0.6) -- world Y
 				end
 			end
 			-- an invisible blocker over the WHOLE opening (no running through, no jumping over) until it is bought

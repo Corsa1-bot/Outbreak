@@ -846,6 +846,28 @@
     0.35
    ]
   },
+  "Chainlink3": {
+   "parts": [
+    {
+     "name": "Chainlink3",
+     "tris": 164,
+     "size": [
+      3.5,
+      7.7,
+      0.35
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 164,
+   "collision": "box",
+   "size": [
+    3.5,
+    7.7,
+    0.35
+   ]
+  },
   "Chainlink4": {
    "parts": [
     {
@@ -864,28 +886,6 @@
    "collision": "box",
    "size": [
     3.9,
-    7.7,
-    0.35
-   ]
-  },
-  "Chainlink4_v001": {
-   "parts": [
-    {
-     "name": "Chainlink4_v001",
-     "tris": 180,
-     "size": [
-      4.5,
-      7.7,
-      0.35
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 180,
-   "collision": "box",
-   "size": [
-    4.5,
     7.7,
     0.35
    ]
@@ -1223,9 +1223,9 @@
      ],
      "glow": "screen",
      "color": [
-      174,
-      189,
-      204
+      124,
+      138,
+      150
      ]
     }
    ],
@@ -3547,9 +3547,9 @@
      ],
      "glow": "screen",
      "color": [
-      174,
-      189,
-      204
+      124,
+      138,
+      150
      ]
     }
    ],

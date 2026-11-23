@@ -6,7 +6,7 @@
 | Placed props | 422 (518 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 197,516 | hard budget 200,000 (--budget) |
+| Total placed tris | 197,484 | hard budget 200,000 (--budget) |
 | Largest prop | Gondola2D_s2 (4883 tris) | <= 20000 per MeshPart |
 | Footprint | x -92..170, z -95..120 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -53,8 +53,8 @@
 | CeilGrid_v002 | none | 122 |
 | Chainlink10 | box | 228 |
 | Chainlink12 | box | 244 |
+| Chainlink3 | box | 164 |
 | Chainlink4 | box | 164 |
-| Chainlink4_v001 | box | 180 |
 | Chainlink6 | box | 196 |
 | Chainlink6_v001 | box | 196 |
 | Chainlink7 | box | 196 |

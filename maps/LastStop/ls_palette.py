@@ -28,7 +28,7 @@ GLOW = {
     'amber':   ('#ffcc88', 2.4, 'diner pendants, motel porch lamps'),
     'neon':    ('#ff4d7d', 2.6, 'diner owl sign (Z4 only)'),
     'vacancy': ('#ff3b4a', 2.6, 'motel neon (Z6 only)'),
-    'screen':  ('#aebdcc', 0.35, 'drive-in screen after power (Z7 only)'),
+    'screen':  ('#7c8a96', 0.3, 'drive-in screen after power (Z7 only)'),
     'emerg':   ('#ff2a20', 2.0, 'emergency / exit lights, power off'),
     'display': ('#7fd6a8', 1.2, 'pump + register screens, small'),
 }

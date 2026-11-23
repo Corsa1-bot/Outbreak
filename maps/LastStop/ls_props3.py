@@ -145,7 +145,7 @@ def wash_brush(H=10.0):
         for i in range(7):
             a = i * 360 / 7 + (k % 2) * 25
             strip = box((1.5, .05, .32), 0); at(strip, (.85, -.15, 0), (0, 0, -12)); at(strip, (0, 0, 0), (0, a, 0)); at(strip, (0, y, 0))
-            s.add(strip, S('blue' if (i + k) % 3 else 'steel', base=.42 if (i + k) % 3 else .6, up=.05, jit=.05, seed=i + k))
+            s.add(strip, S('steel' if (i + k) % 3 else 'teal', base=.42 if (i + k) % 3 else .3, up=.05, jit=.08, seed=i + k))
     s.add(lathe([(1.8, .3), (1.85, .5), (1.7, .55), (.2, .55)], 10), S('steel', base=.5, up=.1, jit=0), True)
     return s
 

@@ -82,7 +82,11 @@ Look.DEFAULT_LIGHT = { 0.8, 8, 16 } -- max brightness, min range, max range
 -- shadow casters, by holder name (v2 numbers them): road lamp by the forecourt + one at the drive-in = 4 casters
 Look.HERO = { GarageWorkLamp = true, CanopyLight1 = true, StreetLight1 = true, StreetLight3 = true }
 Look.NEON_MAX = 12 -- neon parts whose biggest face is over this many sq studs go plain (neon only on small sources)
-Look.NEON_KEEP = { ScreenGlow = true } -- big glow pieces that stay Neon (prop name before "_Glow_" in the part name)
+-- big glow pieces that stay Neon (prop name before "_Glow_" in the part name) -> their colour peak
+Look.NEON_KEEP = { ScreenGlow = 0.3 }
+-- Neon renders its colour as light: bright colours clip to white (the concession lightbox read pure white).
+-- Every Neon part's brightest channel is capped here (hue kept); Power uses the same colour when it lights up.
+Look.NEON_PEAK = 0.55
 
 -- zone (Zone attr on Workspace.Map.Level1 zone models) -> tint; outside = cool night
 Look.TINT = {
@@ -104,7 +108,7 @@ Look.EXPOSURE = {
 	[2] = 0.3, -- garage
 	[3] = 0.35, -- forecourt (under the canopy)
 	[4] = 0.3, -- diner
-	[5] = 0.35, -- car wash
+	[5] = 0.42, -- car wash + back lot + alley (read near-black at 0.35)
 	[6] = 0.35, -- motel + laundromat
 	[7] = 0.4, -- drive-in
 }
@@ -154,15 +158,30 @@ local function gradeMetal(part)
 	end
 end
 
+-- A glow part's lit colour: its authored colour (kept in attr GlowBase so repeated calls don't keep
+-- dimming it) with the brightest channel capped at NEON_PEAK (or its NEON_KEEP peak).
+function Look.glowColor(part)
+	local base = part:GetAttribute("GlowBase")
+	if typeof(base) ~= "Color3" then
+		base = part.Color
+		part:SetAttribute("GlowBase", base)
+	end
+	local peak = Look.NEON_KEEP[(part.Name:match("^(.-)_Glow_") or "")] or Look.NEON_PEAK
+	local top = math.max(base.R, base.G, base.B)
+	return top > peak and Color3.new(base.R * peak / top, base.G * peak / top, base.B * peak / top) or base
+end
+
 local function gradeNeon(part)
-	local s = { part.Size.X, part.Size.Y, part.Size.Z }
-	table.sort(s)
-	if Look.NEON_KEEP[(part.Name:match("^(.-)_Glow_") or "")] then
+	if part.Material ~= Enum.Material.Neon then
 		return
 	end
-	if part.Material == Enum.Material.Neon and s[2] * s[3] > Look.NEON_MAX then
+	local s = { part.Size.X, part.Size.Y, part.Size.Z }
+	table.sort(s)
+	if not Look.NEON_KEEP[(part.Name:match("^(.-)_Glow_") or "")] and s[2] * s[3] > Look.NEON_MAX then
 		part.Material = Enum.Material.SmoothPlastic
+		return
 	end
+	part.Color = Look.glowColor(part)
 end
 
 local function gradeMap(map)

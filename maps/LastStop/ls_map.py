@@ -166,7 +166,7 @@ def ground():
     for x in range(int(ROAD[0]) + 4, int(ROAD[1]), 14): qd(lines, 7, .5, 'y', .03, x, -57, 'yellow', .55)
     for z in (-66.5, -47.5): qd(lines, ROAD[1] - ROAD[0], .4, 'y', .03, (ROAD[0] + ROAD[1]) / 2, z, 'cream', .7)
     bx(g, (ROAD[1] - ROAD[0], .5, .8), ((ROAD[0] + ROAD[1]) / 2, .1, -45.6), 'concrete', .62)
-    slab(g, ROAD[0], ROAD[1], -96, -68, -.3, .3, 'dirt', .5)                             # tree-line verge
+    slab(g, ROAD[0], ROAD[1], -96, -68, -.3, .3, 'dirt', .66)                            # tree-line verge
     # forecourt apron (concrete slabs with joints), lots (asphalt)
     slab(g, -28, 36, -45.2, 8, -.2, .2, 'concrete', .52)
     for x in range(-28, 37, 8): qd(lines, .12, 53, 'y', .03, x, -18.6, 'concrete', .32)
@@ -355,7 +355,6 @@ def dress():
     place('cig_wall()', x1 - .5, 19.5, W_, 0, 'Shop')
     place('coffee_station()', 2.4, z1 - .5, 0, 0, 'Shop')                                 # leaves x 5.5..11.5 clear for the Hornet board
     place('slush_machine()', 9.0, z1 - 2.4, 0, 3.0, 'Shop') if False else place('slush_machine()', 22.5, 30.0, W_, 0, 'Shop')
-    place('fallen_gondola()', -1.0, 36.3, 0, 0, 'Shop')                                     # clear of coolerB + gondB                                    # clear of the Hornet + back door
     place('news_rack()', x0 + 1.2, 12.5, E_, 0, 'Shop')
     for k, x in enumerate((-8, 8)): place('boarded_glass(5, 6.5, %d)' % (k + 1), x, z0, 0, 2.5, 'Shop', 'bglass%d' % k)
     place('gondola(2, 5.2, False, 5, False, .66)', x1 - .6, 43.4, W_, 0, 'Shop', 'gondW1')
@@ -450,7 +449,7 @@ def dress():
     dx0, dx1, dz0, dz1 = DIN
     place('diner_counter(20, 3)', 55, -16, 180, 0, 'Diner')
     place('backbar(14, 4)', 57.5, dz1 - .5, 0, 0, 'Diner')
-    for x in (46, 53, 60): place('booth(1)', x, -35.3, 0, 0, 'Diner', 'booth')        # x 75 blocked the motel door by the Grinder
+    for x in (46, 53, 60): place('booth(1)', x, -34.8, 0, 0, 'Diner', 'booth')        # x 75 blocked the motel door by the Grinder
     place('jukebox()', dx1 - 2.15, -37.0, W_, 0, 'Diner')                               # its back reached 0.7 into the wall
     for x in (47, 55, 63): place('pendant()', x, -16, 0, DI_H - .1, 'Diner', 'pend')
     for x in (46, 53, 60): place('pendant()', x, -35.5, 0, DI_H - .1, 'Diner', 'pend')
@@ -496,7 +495,7 @@ def dress():
     barrier_window('Window_5_1', -1, 70, S_, 5); barrier_window('Window_5_2', 29, 70, S_, 5)
     # ---- Z6 Laundromat + motel + pool
     lx0, lx1, lz0, lz1 = LAUN
-    for k in (0, 3): place('washer(%d)' % (k % 2), 86.5 + k * 2.6, lz0 + 2, 0, 0, 'Laundry', 'washer%d' % (k % 2))   # clear under Window_6_1 (N22)
+    for k in (0, 3): place('washer(%d)' % (k % 2), 86.5 + k * 2.6, lz0 + 2.5, 0, 0, 'Laundry', 'washer%d' % (k % 2))   # clear under Window_6_1 (N22)
     for k in range(3): place('dryer_stack(1)', 104.2, -36 + k * 2.8, W_, 0, 'Laundry', 'dryer')
     place('laundry_cart()', 92, -21, 20, 0, 'Laundry')
     place('change_machine()', lx0 + 1.3, -20, E_, 0, 'Laundry')
@@ -506,7 +505,7 @@ def dress():
     for k, z in enumerate((-4, 8, 20, 32)):
         for lvl in (0, 1): place('motel_unit(%d, %s, %d)' % (lvl, False, k + 5 + lvl), MOT_E[0], z, W_ + 180 + 180, lvl * MO_L, 'Motel', 'me%d%d' % (k % 2, lvl))
     for lvl in (0, 1): place('motel_unit(%d, False, 9)' % lvl, 96, lz1, 180, MO_L if lvl else -100, 'Motel', 'ml%d' % lvl) if lvl else None
-    place('ice_vend_alcove()', 131.2, MOT_N[3] + 2.0, 180, 0, 'Motel')
+    place('ice_vend_alcove()', 133.7, MOT_N[3] + 2.0, 180, 0, 'Motel')
     for x in range(97, 130, 12): place('gallery_rail(11.8)', x, -11.1, 0, MO_L, 'Motel', 'rail')        # gap at stair A (x 84..91)
     place('gallery_rail(7.6)', 131.0, -11.1, 0, MO_L, 'Motel', 'rail7')                                  # x 126.9..134.6: no gap after the last 11.8
     place('gallery_rail(2)', 85.1, -11.1, 0, MO_L, 'Motel', 'rail2')
@@ -519,8 +518,8 @@ def dress():
     place('stair(10, 4.5)', 120.5, 41.0, yaw_of(1, 0), 0, 'Motel', 'stairB')                      # runs up east onto the east gallery
     for c, sz in (((110, 1.5, POOL[3] + .3), (29, 3, .6)), ((POOL[0] - .3, 1.5, 14), (.6, 3, 25)), ((POOL[1] + .3, 1.5, 14), (.6, 3, 25)),
                   ((115, 1.5, POOL[2] - .3), (19, 3, .6))): FENCE.append((c, sz))              # pool edge (steps gap x 96..105 on the north side)
-    for x, z, yw in ((103, POOL[3] + .6, 0), (117, POOL[3] + .6, 0), (POOL[1] + .6, 9, 90), (POOL[1] + .6, 21, 90), (POOL[0] - .6, 20, 90), (113, POOL[2] - .6, 0)):
-        place('police_tape(14)', x, z, yw, 0, 'Pool', 'tapeP')
+    for k, (x, z, yw) in enumerate(((102, POOL[3] + 1.4, 0), (118, POOL[3] + 1.4, 0), (POOL[1] + 1.4, 14, 90), (POOL[0] - 1.4, 18, 90), (115, POOL[2] - 1.4, 0))):
+        place('sawhorse(%d)' % (k % 2 + 1), x, z, yw, 0, 'Pool', 'saw%d' % (k % 2))           # barricades round the drained pool
     place('pool_ladder()', POOL[1] - 4, POOL[3] + .4, 180, .1, 'Pool'); place('diving_board()', 110, POOL[3] + 3.5, 0, .1, 'Pool')
     for k, (x, z, yw) in enumerate(((91, 12, 90), (129, 14, -100), (102, -6, 0))):
         place('lounger(%d)' % (k % 2 + 1), x, z, yw, .02, 'Pool', 'loung%d' % (k % 2))
@@ -583,7 +582,7 @@ def dress():
     for a in [a for a in ANCHORS if a['kind'] == 'window']:
         out = math.radians(a['yaw']); dx, dz = -math.sin(out), -math.cos(out)
         place('glass_shards(%d, 1.6, 7)' % (len(a['name']) % 3 + 1), a['pos'][0] - dx * 2.6, a['pos'][2] - dz * 2.6, a['yaw'], 0, 'Glass', 'shards%d' % (len(a['name']) % 3))
-    place('spill(1)', 6.5, 31.5, 0, 0, 'Shop', 'spill1'); place('spill(2, 12, 2.4)', 57, -18.8, 0, 0, 'Diner', 'spill2')                         # at the counter foot
+    place('spill(1)', -2.4, 29.5, 90, 0, 'Shop', 'spill1')                                  # spilled off gondola B; place('spill(2, 12, 2.4)', 57, -18.8, 0, 0, 'Diner', 'spill2')                         # at the counter foot
     place('spill(3, 10, 2.0)', 97, -21, 0, 0, 'Laundry', 'spill3')
     place('flyer_cluster(4, 5)', SHOP[1] - .55, 12.4, W_, 3.4, 'Shop', 'fly4'); place('flyer_cluster(5, 4)', LAUN[0] + .55, -36, E_, 3.6, 'Laundry', 'fly5')
     place('clipboard(2)', DIN[0] + .55, -12, E_, 5.0, 'Diner', 'clip2')
@@ -796,8 +795,8 @@ def apocalypse():
     graffiti('help', 'HELP', -22.3, 7.5, 7.45, N_, 5, 2.4, '#d9d9d0', -3)                 # clear of Window_1_1
     graffiti('noway', 'NO WAY OUT', 22.2, 7.6, 7.45, N_, 4.4, 2.2, '#c8262a', 2)          # shop front, clear of Window_1_2
     graffiti('arrow', '→ MOTEL\nSAFE?', 39.45, 7, -32, W_, 7, 4, '#e3c84a', -2)
-    graffiti('tally', '|||| |||| |||| ||', 84.55, 6, -26.5, E_, 5, 1.8, '#d9d9d0', 0)
-    graffiti('dont', "DON'T GO IN", 33.55, 7.5, 20, E_, 10, 2.5, '#c8262a', 3)
+    graffiti('tally', '|||| |||| |||| ||', 84.55, 7.3, -23.3, E_, 3.5, 1.4, '#d9d9d0', 0)
+    graffiti('dont', "DON'T GO IN", 46.45, 7.5, 42, W_, 6, 1.8, '#c8262a', 3)          # east wall, past the arches
     graffiti('hear', 'THEY HEAR YOU', 105.45, 6.0, -21.5, W_, 7, 2.0, '#c8262a', -2)        # laundromat east wall (flat)
     graffiti('helpB', 'HELP US', -8, 8, 48.55, S_, 10, 3, '#d9d9d0', 2)
     graffiti('days', 'DAY 9', 70.3, 6.5, -6.55, N_, 3.0, 1.5, '#d9d9d0', 0)              # beside the pane, clear of the side wall
@@ -821,7 +820,7 @@ def signs():
         anchor('Sign_gas%d' % sd, 'sign', 'Decals', gx, HT(215, -36) + 39, gz, 200 if sd < 0 else 20, (7.8, 5.8, .05), Text='GAS', Color='#c8262a', Font='GothamBlack')
 
     anchor('Sign_hut', 'sign', 'Decals', 72, 8.4, 76.0, N_, (6.5, 1.3, .05), Text='SNACK BAR', Color='#e3c84a', Font='GothamBlack')   # wall facing the entrance
-    anchor('Sign_menu', 'sign', 'Decals', 72, 4.6, 75.98, N_, (4.2, 2.6, .05), Text='HOT DOG  1.50 / NACHOS  1.25 / SODA  .75', Color='#f4efe2', Font='GothamBold')
+    anchor('Sign_menu', 'sign', 'Decals', 72, 4.6, 75.98, N_, (4.2, 2.6, .05), Text='HOT DOG  1.50\nNACHOS  1.25\nSODA  .75', Color='#f4efe2', Font='GothamBold')
 
 ground(); buildings(); dress(); outskirts(); apocalypse(); signs()
 for i, (c, s) in enumerate(COLL):

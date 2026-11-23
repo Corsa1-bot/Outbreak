@@ -134,7 +134,7 @@ def pine(seed=1, h=26.0):
             a, b = ring[i], ring[(i + 1) % (2 * n)]
             bm.faces.new((top, b, a)); bm.faces.new((bot, a, b))
         bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-        P.add(bm, S('teal', base=.22 + .12 * t, up=.15, jit=.05, seed=k + seed))           # needles: dark green, not black
+        P.add(bm, S('teal', base=.34 + .12 * t, up=.2, jit=.05, seed=k + seed))            # needles: green, not black
     return P
 
 def wash_brush(H=10.0):

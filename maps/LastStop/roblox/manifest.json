@@ -2136,43 +2136,6 @@
     6.38
    ]
   },
-  "FallenGondola_s11": {
-   "parts": [
-    {
-     "name": "FallenGondola_s11",
-     "tris": 1812,
-     "size": [
-      8.25,
-      2.09,
-      8.22
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "FallenGondola_s11_Glow_label",
-     "tris": 310,
-     "size": [
-      8.05,
-      1.82,
-      7.64
-     ],
-     "glow": "label",
-     "color": [
-      255,
-      255,
-      255
-     ]
-    }
-   ],
-   "tris": 2122,
-   "collision": "precise",
-   "size": [
-    8.25,
-    2.09,
-    8.22
-   ]
-  },
   "Flare_s1": {
    "parts": [
     {
@@ -4565,43 +4528,6 @@
     4.1
    ]
   },
-  "Spill_s2": {
-   "parts": [
-    {
-     "name": "Spill_s2",
-     "tris": 501,
-     "size": [
-      5.41,
-      0.36,
-      4.85
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "Spill_s2_Glow_label",
-     "tris": 70,
-     "size": [
-      5.36,
-      0.33,
-      3.64
-     ],
-     "glow": "label",
-     "color": [
-      255,
-      255,
-      255
-     ]
-    }
-   ],
-   "tris": 571,
-   "collision": "none",
-   "size": [
-    5.41,
-    0.36,
-    4.85
-   ]
-  },
   "Spill_s3": {
    "parts": [
     {
@@ -4746,28 +4672,6 @@
    "parts": [
     {
      "name": "Tape14",
-     "tris": 40,
-     "size": [
-      14.0,
-      0.64,
-      0.0
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 40,
-   "collision": "none",
-   "size": [
-    14.0,
-    0.64,
-    0.0
-   ]
-  },
-  "Tape14_v001": {
-   "parts": [
-    {
-     "name": "Tape14_v001",
      "tris": 40,
      "size": [
       14.0,

@@ -1,0 +1,31 @@
+-- Mystery box (vault/armoury.md): a 950 gamble with a moving spot. Server rules in Services/Box; the client draws
+-- the crate (ReplicatedStorage.Models.MysteryBox), the cycling guns, the crow and the light pillar.
+return {
+	Cost = 950,
+	RollTime = 4.2, -- guns cycle this long (client: 0.08 s swaps slowing to 0.4 s)
+	OfferTime = 10, -- the final gun bobs this long; only the buyer can take it
+	SafeRolls = 4, -- the first rolls at a spot never move it
+	MoveBase = 0.15, -- then the move chance is MoveBase + MoveStep per roll past SafeRolls
+	MoveStep = 0.05,
+	MoveTime = 8, -- crow -> lift -> lands at another spot this much later
+	Size = Vector3.new(7, 2.6, 2.6), -- the crate's collider (long axis along the spot's X)
+	PromptDistance = 7,
+
+	-- box pool: weight per gun key in Config/Weapons (the starter pistol and knife are never rolled)
+	Weights = {
+		SMG = 3, Shotgun = 3, MG = 3, Coachgun = 3, Ranger = 3, Patriot = 3, Speakeasy = 3,
+		Warden = 6, Rattler = 6, Mauler = 6, Brigand = 6, Thumper = 6,
+		Hammer = 4, Longbow = 4,
+		Nova = 3, ArcCoil = 1.5, Gale = 1.5,
+	},
+
+	-- Last Stop spots: floor point + yaw (the crate's front, the side you stand at, looks along -Z rotated by Yaw).
+	-- Each was checked on the pre-ship gate's walk grid: crate + 3 studs of standing room clear, reachable.
+	Spots = {
+		{ Name = "Forecourt", Pos = Vector3.new(3, 0, -21), Yaw = 270, Start = true }, -- by the pumps, the start spot
+		{ Name = "Diner", Pos = Vector3.new(61.5, 0, -20.5), Yaw = 90 }, -- beside the storeroom door (the corridor itself is 5 wide)
+		{ Name = "BackLot", Pos = Vector3.new(-5, 0, 58), Yaw = 0 }, -- open asphalt, faces the shop back door
+		{ Name = "PoolDeck", Pos = Vector3.new(110, 0, -6), Yaw = 180 }, -- motel north deck, faces the pool
+		{ Name = "DriveIn", Pos = Vector3.new(72, 0, 92), Yaw = 180 }, -- behind the concession hut, faces the screen
+	},
+}

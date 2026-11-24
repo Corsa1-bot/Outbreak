@@ -6,8 +6,8 @@
 | Placed props | 838 (956 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 194,372 | hard budget 200,000 (--budget) |
-| Largest prop | CoolerBank4_s4 (4578 tris) | <= 20000 per MeshPart |
+| Total placed tris | 194,532 | hard budget 200,000 (--budget) |
+| Largest prop | CoolerBank4_s4 (4658 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
 | Placement checks | clip 0, float 0, water 0, falls 0, collision 0, buffer 0 | all 0 (clip, float, water, falls, collision, buffer) |
@@ -83,8 +83,8 @@
 | Cone_s1 | hull | 132 |
 | ConvexMirror | none | 204 |
 | Conveyor40 | box | 364 |
-| CoolerBank2_s3 | box | 2615 |
-| CoolerBank4_s4 | box | 5054 |
+| CoolerBank2_s3 | box | 2695 |
+| CoolerBank4_s4 | box | 5134 |
 | Cruiser_s1 | box | 1688 |
 | DeadTree_s0 | box | 76 |
 | DeadTree_s1 | box | 76 |
@@ -225,7 +225,7 @@
 | Prop | Copies | Tris each | Placed tris | Share |
 |---|---|---|---|---|
 | PumpStation_s1 | 4 | 3224 | 12,896 | 7% |
-| CoolerBank4_s4 | 1 | 5054 | 5,054 | 3% |
+| CoolerBank4_s4 | 1 | 5134 | 5,134 | 3% |
 | Gondola2D_s1 | 1 | 4979 | 4,979 | 3% |
 | WashArch_brush | 2 | 2292 | 4,584 | 2% |
 | Gondola2D_s2 | 1 | 4438 | 4,438 | 2% |
@@ -235,7 +235,7 @@
 | CigWall_s6 | 1 | 2854 | 2,854 | 1% |
 | Car_sedan_teal_14_w1 | 1 | 2783 | 2,783 | 1% |
 | Compressor | 1 | 2708 | 2,708 | 1% |
-| CoolerBank2_s3 | 1 | 2615 | 2,615 | 1% |
+| CoolerBank2_s3 | 1 | 2695 | 2,695 | 1% |
 
 ## Over-detailed for their size (> 600 tris per stud; players do not see that detail)
 

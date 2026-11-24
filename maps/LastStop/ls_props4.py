@@ -826,6 +826,8 @@ def cooler_bank(doors=4, seed=3, dead=(2,), cracked=(), smashed=()):
             for side in (-1, 1):
                 q = quad(cw, cw, 'z', zf - .17 + side * .022, cx, cy, flip=side > 0)
                 P.glow.setdefault('crack', MB()).add(q, _baked(q, planar_uv(cell, (0, 1), (1, 1), cx - cw / 2, cx + cw / 2, cy - cw / 2, cy + cw / 2)))
+    for sx in (-1, 1):                                               # steel end caps: no open cabinet ends, shelves hidden
+        B(P, (.12, 7.6, 3.15), (sx * (W / 2 + .26), 3.8, -1.55), 'steel', .02, base=.42)
     return P
 ls_props.cooler_bank = cooler_bank
 

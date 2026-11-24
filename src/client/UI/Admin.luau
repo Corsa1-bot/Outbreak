@@ -1,7 +1,9 @@
 -- Admin test tools (only for players the server marked Admin = true; the server re-checks every command):
 -- chat commands /round N, /spawn Spec, /god, /points N, /ammo, /give Key, /level N, and a small ADMIN panel on
--- the left edge in a match.
+-- the left edge in a match. F2 or ` opens/closes it and frees the mouse (first person locks it, so the tab
+-- can't be clicked otherwise).
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
 
@@ -65,7 +67,7 @@ local function panel()
 	local open = false
 	local body
 	local tab = new("TextButton", {
-		Text = "ADMIN",
+		Text = "ADMIN [F2]",
 		FontFace = Theme.Font,
 		TextSize = 14,
 		TextColor3 = Theme.Ink,
@@ -73,7 +75,7 @@ local function panel()
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 0, 0.5, -150),
-		Size = UDim2.fromOffset(56, 22),
+		Size = UDim2.fromOffset(84, 22),
 		Parent = gui,
 	})
 	body = new("Frame", {
@@ -90,9 +92,22 @@ local function panel()
 		new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
 		new("UIGridLayout", { CellSize = UDim2.fromOffset(108, 26), CellPadding = UDim2.fromOffset(8, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
-	tab.Activated:Connect(function()
-		open = not open
+	-- open = panel shown + mouse free (FirstPerson reads InAdmin); closing gives the mouse back to the camera
+	local function setOpen(v: boolean)
+		open = v and gui.Enabled
 		body.Visible = open
+		player:SetAttribute("InAdmin", open)
+	end
+	tab.Activated:Connect(function()
+		setOpen(not open)
+	end)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed and UserInputService:GetFocusedTextBox() then
+			return -- typing in chat or the round box
+		end
+		if input.KeyCode == Enum.KeyCode.F2 or input.KeyCode == Enum.KeyCode.Backquote then
+			setOpen(not open)
+		end
 	end)
 
 	local box = new("TextBox", {
@@ -169,6 +184,9 @@ local function panel()
 
 	local function refresh()
 		gui.Enabled = workspace:GetAttribute("GameState") == "Playing"
+		if not gui.Enabled and open then
+			setOpen(false)
+		end
 	end
 	workspace:GetAttributeChangedSignal("GameState"):Connect(refresh)
 	refresh()

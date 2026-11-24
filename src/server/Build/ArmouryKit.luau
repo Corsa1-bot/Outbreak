@@ -1,5 +1,5 @@
 return {
-	Version = "75efd1d3",
+	Version = "9d29c7ab",
 	Assets = {
 	Coachgun = {
 		{group="Handle",parts={
@@ -9,7 +9,7 @@ return {
 			{name="Knuckle",shape="Cylinder",slot="Steel",color="7b7e81",glow=false,size={0.13,0.084,0.084},cf={0,0.075,-0.52,0,0,1,0}},
 			{name="HingePinL",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={0.006,0.028,0.028},cf={-0.067,0.09,-0.505,0,0,1,0}},
 			{name="HingePinR",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={0.006,0.028,0.028},cf={0.067,0.09,-0.505,0,0,1,0}},
-			{name="FenceL",shape="Cylinder",slot="Steel",color="7b7e81",glow=false,size={0.05,0.06,0.06},cf={-0.043,0.14,-0.354,0.5,-0.5,0.5,0.5}},
+			{name="FenceL",shape="Cylinder",slot="Steel",color="7b7e81",glow=false,size={0.02,0.04,0.04},cf={-0.043,0.14,-0.37,0.5,-0.5,0.5,0.5}},
 			{name="FiringPinL",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={0.004,0.014,0.014},cf={-0.043,0.16,-0.379,0.5,-0.5,0.5,0.5}},
 			{name="BarSeamL",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.004,0.008,0.14},cf={-0.066,0.108,-0.45,0,0,0,1}},
 			{name="TopBevelL",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.008,0.008,0.26},cf={-0.073,0.198,-0.235,0,0,0,1}},
@@ -25,7 +25,7 @@ return {
 			{name="Ridge1",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.026,0.005,0.006},cf={-0.052,0.265,-0.165,0.174,0,0,0.985}},
 			{name="Ridge2",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.026,0.005,0.006},cf={-0.052,0.259,-0.148,0.174,0,0,0.985}},
 			{name="Ridge3",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.026,0.005,0.006},cf={-0.052,0.253,-0.132,0.174,0,0,0.985}},
-			{name="FenceR",shape="Cylinder",slot="Steel",color="7b7e81",glow=false,size={0.05,0.06,0.06},cf={0.043,0.14,-0.354,0.5,-0.5,0.5,0.5}},
+			{name="FenceR",shape="Cylinder",slot="Steel",color="7b7e81",glow=false,size={0.02,0.04,0.04},cf={0.043,0.14,-0.37,0.5,-0.5,0.5,0.5}},
 			{name="FiringPinR",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={0.004,0.014,0.014},cf={0.043,0.16,-0.379,0.5,-0.5,0.5,0.5}},
 			{name="BarSeamR",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.004,0.008,0.14},cf={0.066,0.108,-0.45,0,0,0,1}},
 			{name="TopBevelR",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.008,0.008,0.26},cf={0.073,0.198,-0.235,0,0,0,1}},
@@ -559,10 +559,10 @@ return {
 			{name="Bottom",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.006,0.006,0.038},cf={0,-0.106,0.55,0,0,0,1}}
 		},markers={}},
 		{group="Bolt",parts={
-			{name="KnobStem",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={0.03,0.016,0.016},cf={0,0.232,-0.33,0,0,0.707,0.707}},
-			{name="Knob",shape="Ball",slot="Steel",color="7b7e81",glow=false,size={0.044,0.044,0.044},cf={0,0.256,-0.33,0,0,0,1}},
-			{name="KnobRing",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={0.006,0.045,0.045},cf={0,0.256,-0.33,0,0,0.707,0.707}},
-			{name="KnobCap",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={0.004,0.02,0.02},cf={0,0.278,-0.33,0,0,0.707,0.707}}
+			{name="KnobStem",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={0.02,0.016,0.016},cf={0.045,0.228,-0.33,0,0,0.707,0.707}},
+			{name="Knob",shape="Ball",slot="Steel",color="7b7e81",glow=false,size={0.036,0.036,0.036},cf={0.045,0.242,-0.33,0,0,0,1}},
+			{name="KnobRing",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={0.006,0.037,0.037},cf={0.045,0.242,-0.33,0,0,0.707,0.707}},
+			{name="KnobCap",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={0.004,0.016,0.016},cf={0.045,0.26,-0.33,0,0,0.707,0.707}}
 		},markers={}},
 		{group="Mag",parts={
 			{name="DrumBody",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={0.1,0.31,0.31},cf={0,-0.15,-0.29,0,0,1,0}},

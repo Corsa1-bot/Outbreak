@@ -93,7 +93,7 @@ end
 -- Writes arg.open (0..1 of the full break), arg.shell (studs back from seated, along the bore), arg.shown.
 local BREAK_TILT = CFrame.new(-0.04, 0.05, 0.05) * CFrame.Angles(rad(12), rad(6), rad(14))
 local POCKET = Vector3.new(-0.12, -0.62, 0.25)
-local BREECH_BELOW = Vector3.new(0, -0.25, 0.05)
+local BREECH_BELOW = Vector3.new(-0.12, -0.25, 0.05)
 local UNDER = Vector3.new(-0.04, -0.2, 0)
 
 -- smooth hand path through keyed points { u, offset }

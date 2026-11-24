@@ -17,8 +17,9 @@ local LONG_DRIPS = { SPRAY = 1, BLOOD = 0.7 } -- width of the long runs hung und
 
 -- anchor name -> pieces { text (nil = attrs.Text), style, colour, region, slant }
 local PRESETS = {
-	PowerSpray = { { "POWER", "SPRAY", RED, { 0, 0, 1, 0.34 }, -4 }, { "↓", "SPRAY", RED, { 0.18, 0.3, 0.82, 1 }, 2 } },
-	Graffiti_help = { { nil, "SPRAY", WHITE, nil, -3 } },
+	-- the room's ceiling cuts the part's top 0.7 studs: POWER starts below it
+	PowerSpray = { { "POWER", "SPRAY", RED, { 0, 0.16, 1, 0.46 }, -4 }, { "↓", "SPRAY", RED, { 0.18, 0.42, 0.82, 1 }, 2 } },
+	Graffiti_help = { { nil, "SPRAY", WHITE, { 0, 0, 0.92, 1 }, -3 } }, -- a side wall meets its right end
 	Graffiti_noway = { { "NO WAY\nOUT", "SPRAY", RED, nil, 2 } },
 	Graffiti_hear = { { nil, "SPRAY", RED, nil, -2 } },
 	Graffiti_dont = { { nil, "SPRAY", RED, nil, 3 } },

@@ -14,8 +14,8 @@ PPS = 60  # preview pixels per stud
 RED, WHITE, YELLOW, BLOOD, CHALK = (255, 40, 36), (217, 214, 200), (250, 216, 64), (220, 26, 22), (226, 226, 218)
 # the 11 pieces: part name -> size (studs) + pieces (text, style, colour, region x0 y0 x1 y1, slant)
 PIECES = {
-    "PowerSpray": ((6.4, 7), [("POWER", "SPRAY", RED, (0, 0, 1, 0.34), -4), ("↓", "SPRAY", RED, (0.18, 0.3, 0.82, 1), 2)]),
-    "Graffiti_help": ((5, 2.4), [("HELP", "SPRAY", WHITE, (0, 0, 1, 1), -3)]),
+    "PowerSpray": ((6.4, 7), [("POWER", "SPRAY", RED, (0, 0.16, 1, 0.46), -4), ("↓", "SPRAY", RED, (0.18, 0.42, 0.82, 1), 2)]),
+    "Graffiti_help": ((5, 2.4), [("HELP", "SPRAY", WHITE, (0, 0, 0.92, 1), -3)]),
     "Graffiti_noway": ((4.4, 2.2), [("NO WAY\nOUT", "SPRAY", RED, (0, 0, 1, 1), 2)]),
     "Graffiti_hear": ((7, 2.0), [("THEY HEAR YOU", "SPRAY", RED, (0, 0, 1, 1), -2)]),
     "Graffiti_dont": ((6, 1.8), [("DON'T GO IN", "SPRAY", RED, (0, 0, 1, 1), 3)]),

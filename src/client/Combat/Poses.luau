@@ -116,7 +116,7 @@ end
 -- swings the barrels shut.
 -- arg (grip space): foreAt(open) = the fore-end hold at that break, hand = its rest point, seat = { each chamber's
 -- seated shell (open) }, boreBack = the open bore's backward direction, drop = how far the hand sinks with the
--- fore-end, pivot = the held palm (what carries the shells; the Viewmodel draws it as a plain block hand), keys / tilt = Studio
+-- fore-end, pivot = the held palm (what carries the shells; the Viewmodel closes the hand into a plain block), keys / tilt = Studio
 -- overrides of Poses.BREAK. Writes arg.open (0..1, overshoots on the bounce), arg.lever (0..1 top lever thumbed over),
 -- arg.old / arg.fresh (which shells show), arg.shellAt = { grip-space offset of each shell from seated }.
 Poses.BREAK = {
@@ -192,6 +192,8 @@ function Poses.breakAction(u, arg)
 	})
 	local load = keyed(u, { { 0, 0 }, { 0.25, 0 }, { 0.35, 1 }, { 0.67, 1 }, { 0.75, 0 } })
 	local left = CFrame.new(pos + k.nudge * load)
+	-- the straight loading arm blends in and out while the hand is below the screen
+	arg.straight = keyed(u, { { 0, 0 }, { 0.22, 0 }, { 0.31, 1 }, { 0.69, 1 }, { 0.745, 0 } })
 
 	-- old hulls: lifted by the extractor, then flung (ShellsOut cue); fresh ones ride the hand from the pocket until
 	-- each is pushed home

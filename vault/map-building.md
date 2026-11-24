@@ -82,3 +82,4 @@ Tag every hook `Outbreak_<kind>`.
      - Hash-diffing GLBs is unreliable; re-upload by what changed.
      - Run long Studio work in task.spawn and poll with short calls.
      - The reviewer can trigger ProximityPrompts with user_keyboard_input "E".
+- Roof slabs/fascias on a shared wall end INSIDE the wall (past its centre, short of the neighbour's inner face, e.g. -25.45 for a wall at -25.5..-24.5); check every roof element against each neighbour volume, not only the cited one (Last Stop shop->garage stub, 2 rounds).

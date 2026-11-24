@@ -518,6 +518,17 @@ function Build.build()
 				local rot = CFrame.fromRotationBetweenVectors(Vector3.yAxis, up) * cf.Rotation
 				m:PivotTo(CFrame.new(cf.Position.X, hs[1] - 0.2, cf.Position.Z) * rot)
 			end
+		elseif m:IsA("Model") and (string.match(m.Name, "^PineCard") or string.match(m.Name, "^DeadTree")) then
+			-- upright cards/trunks: drop to the LOWEST ground under the footprint so no base floats over falling terrain
+			local cf = m:GetPivot()
+			local low
+			for _, o in { Vector3.zero, Vector3.new(2, 0, 0), Vector3.new(-2, 0, 0), Vector3.new(0, 0, 2), Vector3.new(0, 0, -2) } do
+				local hit = workspace:Raycast(cf.Position + o + Vector3.new(0, 40, 0), Vector3.new(0, -120, 0), rp)
+				if hit and (not low or hit.Position.Y < low) then low = hit.Position.Y end
+			end
+			if low and low - 0.3 < cf.Position.Y then
+				m:PivotTo(CFrame.new(0, low - 0.3 - cf.Position.Y, 0) * cf)
+			end
 		end
 	end
 	workspace:SetAttribute("Power", false)

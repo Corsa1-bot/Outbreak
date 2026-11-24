@@ -61,6 +61,14 @@ Re-check these in Play with DevShot before shipping.
 - Wonder weapons: hero props (~200-300 parts) with glowing parts (Neon `Glow` slot, cap 0.55 per channel), moving bits the viewmodel can spin/pulse (Arc Coil coils + capacitor tubes, Gale intake fan + pressure gauge, Nova emitter rings + energy cell).
 - One gun per Claude Design message (vault: multi-gun briefs stall).
 
+## Gun art rules (2026-11-24, after the user rejected the first armoury pass)
+- User: the Coachgun/Ranger/Patriot/Speakeasy look "skinny", the wood is ugly, the reloads look botty. Pistol + MG are the bar.
+- Design work goes to the `gun-designer` agent (Fable). Reference concept first, user picks A/B, then build.
+- Thickness: scale every gun's receiver/grip/fore-end/mag cross-sections from the Pistol + MG ratios; the brief states the numbers. Chunky and readable in first person beats realistic slimness.
+- Wood: modelled in Claude Design (grain bands, two-tone panels, worn edges, inlay/checkering as parts), never a plain part with Roblox Wood material.
+- Reloads: real keyframed animations with easing, anticipation and settle (not code tweens between a few poses). Gate adds a "looks alive" check, not just clipping.
+- The 10 box/wonder guns on `claude-b/longbow` wait for these rules before they merge.
+
 ## Wall-buys on LAST STOP (one or two per zone, cost rising outward)
 | Zone | Gun | Spot (Lane A picks the exact wall; pre-ship gate: flush, off every door incl. the neighbour room's, outline clear) |
 |---|---|---|

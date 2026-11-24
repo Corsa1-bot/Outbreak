@@ -301,6 +301,11 @@ function handlers.Open(ev)
 			task.wait(gap)
 		end
 		if rolls[spot] ~= roll then
+			-- ended under us (Take/Expire/Crow): never leave the last cycling gun floating
+			if roll.model then
+				roll.model:Destroy()
+				roll.model = nil
+			end
 			return
 		end
 		if roll.model then
@@ -308,6 +313,7 @@ function handlers.Open(ev)
 			roll.model = nil
 		end
 		if ev.final == "Crow" then
+			roll.crowed = true
 			crow(v, v.rise.Position + Vector3.new(0, 1, 0))
 		else
 			roll.model = floatModel(ev.final)
@@ -339,10 +345,21 @@ function handlers.Expire(ev)
 end
 
 function handlers.Crow(ev)
-	-- the crow already burst out at the end of the roll; the lid stays up while the box leaves
+	-- the crow bursts out at the end of the roll; the server's Crow often lands before the client's cycle loop
+	-- ends, so it clears the last gun and bursts here if the loop hasn't. The lid stays up while the box leaves
 	local spot = spotByName(ev.spot)
-	if spot then
+	local roll = spot and rolls[spot]
+	if roll then
 		rolls[spot] = nil
+		if roll.model then
+			roll.model:Destroy()
+			roll.model = nil
+		end
+		local v = spots[spot]
+		if v and v.rise and not roll.crowed then
+			roll.crowed = true
+			crow(v, v.rise.Position + Vector3.new(0, 1, 0))
+		end
 	end
 end
 

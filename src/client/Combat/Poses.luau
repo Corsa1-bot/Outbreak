@@ -96,6 +96,8 @@ end
 local BREAK_TILT = CFrame.new(-0.04, -0.03, -0.1) * CFrame.Angles(rad(5), rad(25), rad(30))
 local POCKET = Vector3.new(-0.12, -0.62, 0.25)
 local BREECH_BELOW = Vector3.new(-0.12, -0.25, 0.05)
+local BESIDE = Vector3.new(-0.1, 0.02, 0) -- the last bit into / out of the breech comes from the left, clear of the receiver
+local SHELL_OUT = 0.22 -- fresh shells start this far back from seated
 local UNDER = Vector3.new(-0.04, -0.2, 0)
 
 -- smooth hand path through keyed points { u, offset }
@@ -116,10 +118,12 @@ function Poses.breakAction(u, arg)
 	-- the barrels), thumbs them in, goes back under the fore-end and lifts the barrels shut (clip sweep keys)
 	local fore = arg.foreAt(open) - arg.hand + arg.drop * open
 	local breech = arg.breech - arg.hand
+	-- the thumb pushes the shells home: the hand travels with them down the open bore
+	local seated = breech - arg.boreBack * SHELL_OUT
 	local below = breech + BREECH_BELOW
 	local pos = path(u, {
-		{ 0, fore }, { 0.17, fore }, { 0.3, fore + POCKET }, { 0.38, fore + POCKET }, { 0.47, below }, { 0.53, breech },
-		{ 0.62, breech }, { 0.68, below }, { 0.74, fore + UNDER }, { 0.79, fore }, { 1, fore },
+		{ 0, fore }, { 0.17, fore }, { 0.3, fore + POCKET }, { 0.38, fore + POCKET }, { 0.47, below }, { 0.5, breech + BESIDE },
+		{ 0.53, breech }, { 0.62, seated }, { 0.65, seated + BESIDE }, { 0.68, below }, { 0.74, fore + UNDER }, { 0.79, fore }, { 1, fore },
 	})
 	local shell, shown = 0, true
 	if u < 0.22 then
@@ -127,7 +131,7 @@ function Poses.breakAction(u, arg)
 	elseif u < 0.5 then
 		shown = false -- fresh shells appear once the hand is at the breech
 	else
-		shell = 0.22 * (1 - smooth(0.53, 0.62, u))
+		shell = SHELL_OUT * (1 - smooth(0.53, 0.62, u))
 	end
 	arg.open, arg.shell, arg.shown, arg.load = open, shell, shown, window(u, 0.47, 0.53, 0.62, 0.68)
 	return grip, CFrame.new(pos), 0, false, false, 0

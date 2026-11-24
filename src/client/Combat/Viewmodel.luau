@@ -364,6 +364,8 @@ for _, name in names do
 			hand = hand,
 			breech = gun.breakChamber + (l and l.breech or Vector3.zero),
 			drop = Vector3.new(0, -(l and l.openDrop or 0), 0),
+			-- the open bore's backward direction (grip space): fresh shells slide in along it
+			boreBack = (CFrame.Angles(-BREAK_ANGLE, 0, 0) * Vector3.zAxis),
 			foreAt = function(open)
 				return broken(open, hand)
 			end,

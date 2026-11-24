@@ -459,12 +459,14 @@ for _, gun in weapons do
 end
 
 -- Studio tuning: player attrs DevHip (CFrame), DevElbow / DevLeft (Vector3), DevRoll / DevYaw / DevTilt (deg), DevWrist / DevThumb
--- (Vector3 deg) and DevCurl (deg) override the held gun live.
+-- (Vector3 deg) and DevCurl (deg) override the held gun live; DevPoseU (0-1) freezes the current action there (captures,
+-- clip sweeps).
 local dev = {}
 if RunService:IsStudio() then
 	local function refresh()
 		local gun = current and weapons[current]
 		dev.hip = player:GetAttribute("DevHip")
+		dev.poseU = player:GetAttribute("DevPoseU")
 		local sight = player:GetAttribute("DevSight")
 		if gun and gun.line and sight then
 			gun.ads = CFrame.new(0, 0, -sight) * gun.line:Inverse()
@@ -476,7 +478,7 @@ if RunService:IsStudio() then
 			articulate(player:GetAttribute("DevWrist") or l.wrist, player:GetAttribute("DevCurl") or l.curl, player:GetAttribute("DevThumb") or l.thumb)
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 end
@@ -707,6 +709,9 @@ local function update(dt)
 
 	local grip, left, magY, magHidden, locked, pumpZ = ID, ID, 0, false, false, 0
 	if action then
+		if dev.poseU then
+			action.start = now - dev.poseU * action.dur
+		end
 		local u = (now - action.start) / action.dur
 		if u >= 1 then
 			local done = action.done

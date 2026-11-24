@@ -162,12 +162,13 @@ function Speakeasy(THREE) {
   swivel('FrontSwivel', 0, 0.125, -1.02);
   swivel('RearSwivel', 0, -0.06, 0.55);
 
-  // ---- Bolt: round cocking knob in the top slot
+  // ---- Bolt: round cocking knob in the top slot, on the receiver's right edge (review E2: on the centre line
+  // it sat on the sight line between the notch and the blade and hid the blade in ADS)
   const bo = G(root, 'Bolt');
-  C(bo, 'KnobStem', 'SteelDark', 0.008, 0.03, 0, 0.232, -0.33);
-  S(bo, 'Knob', 'Steel', 0.022, 0, 0.256, -0.33);
-  C(bo, 'KnobRing', 'SteelDark', 0.0225, 0.006, 0, 0.256, -0.33);
-  C(bo, 'KnobCap', 'SteelDark', 0.01, 0.004, 0, 0.2775, -0.33);
+  C(bo, 'KnobStem', 'SteelDark', 0.008, 0.02, 0.045, 0.228, -0.33);
+  S(bo, 'Knob', 'Steel', 0.018, 0.045, 0.242, -0.33);
+  C(bo, 'KnobRing', 'SteelDark', 0.0185, 0.006, 0.045, 0.242, -0.33);
+  C(bo, 'KnobCap', 'SteelDark', 0.008, 0.004, 0.045, 0.2595, -0.33);
 
   // ---- Mag: 50-round drum (axis along X)
   const DZ = -0.29, DY = -0.15, R = 0.155;

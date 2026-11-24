@@ -26,7 +26,7 @@ local MAT = {
 	Accent = Enum.Material.SmoothPlastic, Furniture = Enum.Material.SmoothPlastic, Brass = Enum.Material.Metal, ShellRed = Enum.Material.SmoothPlastic,
 	Rope = Enum.Material.Fabric,
 }
-local WOOD_FURNITURE = { Shotgun = true, Coachgun = true } -- the pump gun's stock + fore-end are wood
+local WOOD_FURNITURE = { Shotgun = true, Coachgun = true, Ranger = true, Speakeasy = true } -- wood stocks + fore-ends (SmoothPlastic read as orange plastic)
 -- The kit's default grey-green reads yellow under the room's warm lamps; re-tune just those hexes
 -- (variants that set their own skin colours keep them).
 local building = "" -- asset being built (some tints don't apply to every asset)

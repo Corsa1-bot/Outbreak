@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 202 | reuse: fewer unique meshes = less memory |
-| Placed props | 840 (960 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 203 | reuse: fewer unique meshes = less memory |
+| Placed props | 838 (956 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 197,241 | hard budget 200,000 (--budget) |
+| Total placed tris | 195,261 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4578 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -52,6 +52,7 @@
 | CeilGrid | none | 112 |
 | CeilGrid_v001 | none | 130 |
 | CeilGrid_v002 | none | 122 |
+| Chainlink1 | box | 140 |
 | Chainlink10 | box | 204 |
 | Chainlink10_nl | box | 164 |
 | Chainlink10_nr | box | 164 |
@@ -66,7 +67,7 @@
 | Chainlink4_nr | box | 116 |
 | Chainlink5 | box | 164 |
 | Chainlink6_nl | box | 132 |
-| Chainlink6_nl_v001 | box | 132 |
+| Chainlink6_np | box | 92 |
 | Chainlink6_nr | box | 132 |
 | Chainlink7 | box | 172 |
 | Chainlink7_nl | box | 132 |
@@ -82,7 +83,7 @@
 | Cone_s1 | hull | 132 |
 | ConvexMirror | none | 204 |
 | Conveyor40 | box | 364 |
-| CoolerBank4_s3 | box | 4596 |
+| CoolerBank3_s3 | box | 3504 |
 | CoolerBank4_s4 | box | 5054 |
 | Cruiser_s1 | box | 1688 |
 | DeadTree_s0 | box | 76 |
@@ -226,12 +227,12 @@
 | PumpStation_s1 | 4 | 3224 | 12,896 | 7% |
 | CoolerBank4_s4 | 1 | 5054 | 5,054 | 3% |
 | Gondola2D_s1 | 1 | 4979 | 4,979 | 3% |
-| CoolerBank4_s3 | 1 | 4596 | 4,596 | 2% |
 | WashArch_brush | 2 | 2292 | 4,584 | 2% |
 | Gondola2D_s2 | 1 | 4438 | 4,438 | 2% |
 | Barrier_s10_v001 | 5 | 714 | 3,570 | 2% |
+| CoolerBank3_s3 | 1 | 3504 | 3,504 | 2% |
 | CeilGrid | 27 | 112 | 3,024 | 2% |
-| Chainlink10_nl | 18 | 164 | 2,952 | 1% |
+| Chainlink10_nl | 18 | 164 | 2,952 | 2% |
 | CigWall_s6 | 1 | 2854 | 2,854 | 1% |
 | Car_sedan_teal_14_w1 | 1 | 2783 | 2,783 | 1% |
 | Compressor | 1 | 2708 | 2,708 | 1% |

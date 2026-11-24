@@ -8,6 +8,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
 local Upgrades = require(script.Parent.Upgrades)
 local Damage = require(script.Parent.Parent.Zombie.Damage)
+local Blast = require(script.Parent.Blast)
 
 local Combat = {}
 local last = {}
@@ -104,6 +105,10 @@ function Combat.equip(player, name: string)
 	end
 	player:SetAttribute("Weapon", name)
 	stopReload(player)
+	local t = last[player] or {}
+	last[player] = t
+	t.equipAt = os.clock()
+	t.burstN = 0
 end
 
 -- Fresh gun in a slot with full ammo, level 1, in your hands.
@@ -210,8 +215,59 @@ local function bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale)
 	return true
 end
 
--- shots = { {dir, hit?, hitPos?, hit2?, hitPos2?}, ... }: one entry per pellet, hit2 = the zombie the
--- bullet carried on into (Penetration guns only).
+-- Damage + gun kill credit for area weapons (Blast): same scaling as a bullet, kind "blast"/"bullet".
+local function dealer(player, name, cfg)
+	local lvl = (Combat.level(player, name).Damage or 1) * Upgrades.stat(player, "DamageMult")
+	return function(part, amount, pos, dir, kind)
+		if typeof(part) ~= "Instance" or not part:IsA("BasePart") then
+			return
+		end
+		local zombie = Damage.zombieOf(part)
+		local hum = zombie and zombie:FindFirstChildOfClass("Humanoid")
+		local alive = hum and hum.Health > 0
+		if not alive then
+			return
+		end
+		Damage.apply(player, part, amount * lvl, kind or "blast", pos, dir)
+		if hum.Health <= 0 then
+			addKill(player, name)
+		end
+	end
+end
+
+-- Rate, burst and charge: shots inside a burst come at Rate; after Burst shots the next needs BurstGap;
+-- a Charge gun needs its wind-up since it came out and between shots. 25% slack for latency.
+local function fireGate(player, cfg, rate): boolean
+	local t = last[player] or {}
+	last[player] = t
+	local now = os.clock()
+	local since = now - (t.fire or 0)
+	local gap = 1 / rate
+	if cfg.Charge then
+		if now - (t.equipAt or 0) < cfg.Charge * 0.75 then
+			return false
+		end
+		gap += cfg.Charge
+	end
+	if since < gap * 0.75 then
+		return false
+	end
+	if cfg.Burst then
+		if since >= (gap + (cfg.BurstGap or 0)) * 0.75 then
+			t.burstN = 1
+		elseif (t.burstN or 0) >= cfg.Burst then
+			return false
+		else
+			t.burstN = (t.burstN or 0) + 1
+		end
+	end
+	t.fire = now
+	return true
+end
+
+-- shots = { {dir, hit?, hitPos?, hit2?, hitPos2?, hit3?, hitPos3?, ...}, ... }: one entry per pellet; hitN = the
+-- zombies the bullet carried on into (Penetration guns: up to Penetration more, each x PenDamage again).
+-- Area guns (Projectile / Chain / Cone) send one entry {dir, hit?, hitPos?}; the server decides who is hit.
 local function onFire(player, name, origin, shots)
 	local cfg = gun(name)
 	if not cfg or typeof(origin) ~= "Vector3" or type(shots) ~= "table" or #shots < 1 or #shots > (cfg.Pellets or 1) then
@@ -229,7 +285,7 @@ local function onFire(player, name, origin, shots)
 	end
 	local mag = player:GetAttribute("Mag") or 0
 	local rate = cfg.Rate * Upgrades.stat(player, "FireRateMult")
-	if mag <= 0 or not stamp(player, "fire", 0.75 / rate) then
+	if mag <= 0 or not fireGate(player, cfg, rate) then
 		return
 	end
 	player:SetAttribute("Mag", mag - 1)
@@ -237,13 +293,60 @@ local function onFire(player, name, origin, shots)
 		return
 	end
 	local scale = mag == 1 and Upgrades.stat(player, "LastRoundMult") or 1
+	if cfg.Projectile or cfg.Chain or cfg.Cone then
+		local s = shots[1]
+		local dir = type(s) == "table" and s[1]
+		if typeof(dir) ~= "Vector3" or dir.Magnitude < 0.5 then
+			return
+		end
+		dir = dir.Unit
+		-- the muzzle must be on the shooter's side of any wall (no firing area guns through a thin wall)
+		local char = player.Character
+		local head = char and char:FindFirstChild("Head") or root
+		if not Blast.clear(head.Position, origin) then
+			return
+		end
+		local deal = dealer(player, name, cfg)
+		if cfg.Projectile then
+			Blast.launch(player, cfg, name, origin, dir, scale, deal)
+		elseif cfg.Cone then
+			Blast.cone(player, cfg, name, origin, dir, scale, deal)
+		elseif cfg.Chain then
+			-- the first target is a checked bullet hit; the arcs are the server's own pick
+			local hit = s[2]
+			local zombie = typeof(hit) == "Instance" and Damage.zombieOf(hit)
+			local hum = zombie and zombie:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 and bulletHit(player, cfg, name, origin, dir, hit, s[3], scale) then
+				Blast.chain(player, cfg, name, origin, zombie, cfg.Damage * scale, deal) -- deal adds the level / upgrade scaling
+			else
+				Remotes.get("WeaponFX"):FireAllClients({ kind = "Arc", gun = name, shooter = player, points = { origin, origin + dir * math.min(cfg.Range, 40) } })
+			end
+		end
+		return
+	end
 	for _, s in shots do
 		local dir = type(s) == "table" and s[1]
 		if typeof(dir) == "Vector3" and dir.Magnitude > 0.5 then
 			dir = dir.Unit
 			local first = bulletHit(player, cfg, name, origin, dir, s[2], s[3], scale)
-			if first and (cfg.Penetration or 0) > 0 and typeof(s[4]) == "Instance" and Damage.zombieOf(s[4]) ~= Damage.zombieOf(s[2]) then
-				bulletHit(player, cfg, name, origin, dir, s[4], s[5], scale * cfg.PenDamage)
+			local seen = { [Damage.zombieOf(s[2]) or false] = true }
+			local mult, prevDist = scale, typeof(s[3]) == "Vector3" and (s[3] - origin).Magnitude or 0
+			for k = 1, (first and cfg.Penetration or 0) do
+				local h, hp = s[2 + 2 * k], s[3 + 2 * k]
+				if typeof(h) ~= "Instance" or typeof(hp) ~= "Vector3" then
+					break
+				end
+				local z = Damage.zombieOf(h)
+				local d = (hp - origin).Magnitude
+				if not z or seen[z] or d < prevDist then -- each one a new zombie, further along the same shot
+					break
+				end
+				seen[z] = true
+				prevDist = d
+				mult *= cfg.PenDamage or 1
+				if not bulletHit(player, cfg, name, origin, dir, h, hp, mult) then
+					break
+				end
 			end
 		end
 	end

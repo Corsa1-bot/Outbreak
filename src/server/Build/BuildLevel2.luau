@@ -5,10 +5,12 @@
 -- Spawns, Buyables, PlayerWalls, PlayerSpawn, SafeSpawn) from LastStopHooks (anchors.json). The old Level1 is kept
 -- in ServerStorage.Level1_v1 so it can be swapped back.
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Setup = require(script.Parent.LastStopSetup)
 local Hooks = require(script.Parent.LastStopHooks)
+local Graffiti = require(ReplicatedStorage.Shared.Modules.Graffiti)
 
 local SILL, TOP = 3, 9
 -- how far out zombies appear for each window (room before walls / fences / other buildings)
@@ -337,23 +339,8 @@ function Build.build()
 			d.Color3 = Color3.fromRGB(255, 225, 225) -- full red: at 150 the night lighting turned it to black tar
 			d.Parent = sheet
 		elseif h.kind == "graffiti" then
-			-- spray-painted words (PermanentMarker), on clear wall
-			local sheet = part(h.name, folders.Decals, h.size, cf, GHOST)
-			local gui = Instance.new("SurfaceGui")
-			gui.Face = Enum.NormalId.Front
-			gui.CanvasSize = Vector2.new(h.size.X * 40, h.size.Y * 40)
-			gui.LightInfluence = 0.6
-			gui.Parent = sheet
-			local t = Instance.new("TextLabel")
-			t.BackgroundTransparency = 1
-			t.Size = UDim2.fromScale(1, 1)
-			t.Rotation = h.attrs.Rot or 0
-			t.Text = h.attrs.Text
-			t.Font = Enum.Font.PermanentMarker
-			t.TextScaled = true
-			t.TextColor3 = Color3.fromHex(h.attrs.Color)
-			t.TextTransparency = 0.12
-			t.Parent = gui
+			-- painted words on clear wall: spray / stencil / blood / chalk, picked by the anchor name (Lane B's Graffiti)
+			Graffiti.hook(part(h.name, folders.Decals, h.size, cf, GHOST), h.attrs)
 		elseif h.kind == "fx" then
 			-- burning cars, smoking wrecks, road flares, a dead cruiser's light bar (flicker tagged for lane B)
 			local holder = part(h.name, folders.FX, Vector3.new(0.4, 0.4, 0.4), cf, GHOST)
@@ -440,40 +427,9 @@ function Build.build()
 	prompt(perk, { Kind = "Perk", Cost = 2500, Label = "PERK" }).Enabled = false
 	local power = part("PowerSwitch", folders.Buyables, Vector3.new(1.5, 2.5, 1), markers.PowerSwitch.cf, GHOST)
 	prompt(power, { Kind = "Power", Cost = 0, Label = "TURN ON POWER" }, 7)
-	-- "POWER" spray graffiti on the wall above the panel, with an arrow pointing down at it
+	-- "POWER" spray graffiti on the clear wall above the panel, a big arrow down at it from the same can
 	local pcf = markers.PowerSwitch.cf
-	-- 6.4 x 7 on the clear wall above the panel (the conduits now run off to the side), 40 px per stud (TextSize caps at 100)
-	local spray = part("PowerSpray", folders.Structure, Vector3.new(6.4, 7, 0.05), pcf * CFrame.new(0, 5.0, 0.66), GHOST)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.CanvasSize = Vector2.new(256, 280)
-	gui.LightInfluence = 0.35 -- still readable under the red emergency light
-	gui.Parent = spray
-	local paint = Color3.fromRGB(226, 70, 40)
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Size, label.Position, label.Rotation = UDim2.fromOffset(256, 104), UDim2.fromOffset(0, 0), -4
-	label.Text = "POWER"
-	label.Font = Enum.Font.PermanentMarker
-	label.TextScaled = true
-	label.TextColor3 = paint
-	label.TextTransparency = 0.08
-	label.Parent = gui
-	-- big sprayed arrow (rounded strokes, same paint): shaft + two head strokes meeting at the tip over the panel
-	for _, s in { { 128, 180, 22, 150, 2 }, { 97, 222, 22, 90, -45 }, { 159, 222, 22, 90, 45 } } do
-		local stroke = Instance.new("Frame")
-		stroke.AnchorPoint = Vector2.new(0.5, 0.5)
-		stroke.Position = UDim2.fromOffset(s[1], s[2])
-		stroke.Size = UDim2.fromOffset(s[3], s[4])
-		stroke.Rotation = s[5]
-		stroke.BackgroundColor3 = paint
-		stroke.BackgroundTransparency = 0.08
-		stroke.BorderSizePixel = 0
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.5, 0)
-		corner.Parent = stroke
-		stroke.Parent = gui
-	end
+	Graffiti.hook(part("PowerSpray", folders.Structure, Vector3.new(6.4, 7, 0.05), pcf * CFrame.new(0, 5.0, 0.66), GHOST), {})
 
 	local spawnCf = markers.PlayerSpawn.cf
 	part("PlayerSpawn", level, Vector3.new(4, 1, 4), spawnCf + Vector3.new(0, 3, 0), GHOST)

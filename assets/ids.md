@@ -72,7 +72,8 @@
 | BloodPool v2 | 87997331003037 | LastStop hooks (decal) |
 | BloodDrag v2 | 77334452953170 | LastStop hooks (decal) |
 | OilStain decal (textures/oil_stain.png) | 126633283993580 | LastStop hooks (decal) |
-<<<<<<< Updated upstream
+| BloodPool v3 (soft alpha) | 113257650686403 | LastStop hooks (decal) |
+| BloodDrag v3 (smear) | 94064921820824 | LastStop hooks (decal) |
 
 ## Round 6 sounds (2026-11-23, PSE via tools/fx/sfx.py; lists = takes rotated by Sfx, all verified loading in Play)
 
@@ -100,7 +101,12 @@
 | PowerUpHum | 9113030112 | Config/Sounds.luau |
 | NeonOn (buzz-on) | 9117072474, 9117073106 | Config/Sounds.luau |
 | LightFlicker / FlickerBuzz | 9119583835, 9113284432 / 9114236564, 9117073106 | Config/Sounds.luau |
-=======
-| BloodPool v3 (soft alpha) | 113257650686403 | LastStop hooks (decal) |
-| BloodDrag v3 (smear) | 94064921820824 | LastStop hooks (decal) |
->>>>>>> Stashed changes
+
+## Graffiti (2026-11-24, tools/ui/spray_font.py -> src/shared/Modules/GraffitiData.luau)
+Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edges carry greyscale shading.
+| Sheet | Id | Licence |
+|---|---|---|
+| Spray1 / Spray2 ("Outbreak Spray", our own hand-drawn caps; Spray1 also holds the long-drip strips) | 129541475975434 / 117808454183392 | ours |
+| Stencil1 (Bungee shapes, bridges cut by our script) | 137245412410498 | Bungee: SIL Open Font License 1.1 (BergBreakers/UI/fonts/Bungee-OFL.txt) |
+| Blood1 / Blood2 (finger-written, our skeletons) | 92570095019020 / 77657855257415 | ours |
+| Chalk1 (our skeletons + tally gate) | 102395781520285 | ours |

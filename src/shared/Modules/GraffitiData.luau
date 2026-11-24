@@ -3,12 +3,12 @@
 return {
 	cellW = 128, cellH = 170, cap = 92, base = 116,
 	sheets = {
-		"rbxassetid://0", -- Spray1
-		"rbxassetid://0", -- Spray2
-		"rbxassetid://0", -- Stencil1
-		"rbxassetid://0", -- Blood1
-		"rbxassetid://0", -- Blood2
-		"rbxassetid://0", -- Chalk1
+		"rbxassetid://129541475975434", -- Spray1
+		"rbxassetid://117808454183392", -- Spray2
+		"rbxassetid://137245412410498", -- Stencil1
+		"rbxassetid://92570095019020", -- Blood1
+		"rbxassetid://77657855257415", -- Blood2
+		"rbxassetid://102395781520285", -- Chalk1
 	},
 	styles = {
 		SPRAY = {

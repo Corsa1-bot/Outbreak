@@ -4,6 +4,7 @@
 // because the converter only keeps top-level groups; their parts get the group's name as a prefix.
 import { KIT as Coachgun } from './coachgun-kit.js';
 import { KIT as Ranger } from './ranger-kit.js';
+import { KIT as Patriot } from './patriot-kit.js';
 
 const LIFT = /^Shell\d+$/;
 
@@ -29,5 +30,5 @@ function lifted(build) {
 }
 
 export const KIT = Object.fromEntries(
-  Object.entries({ ...Coachgun, ...Ranger }).map(([name, build]) => [name, lifted(build)]),
+  Object.entries({ ...Coachgun, ...Ranger, ...Patriot }).map(([name, build]) => [name, lifted(build)]),
 );

@@ -141,9 +141,10 @@ Poses.BREAK = {
 	hold = Vector3.new(0, -0.055, -0.071), -- first shell, from the hand: just down the bore from the palm
 	gap = Vector3.new(-0.075, 0.031, 0.039), -- second shell, from the first: beside it in the fingers, a bit further back
 	roll = 160, -- deg the palm turns about the forearm to come over the top
-	-- the forearm swung about the palm (deg about grip X, Y, Z) while the palm is turned for the load, so the arm comes
-	-- in from the LEFT of the screen (user: it reached across from the bottom-right elbow of the fore-end hold)
-	swing = Vector3.zero,
+	-- while the palm is turned for the load the forearm is re-aimed about the palm to come from this camera-space
+	-- direction (palm -> elbow: down-left, a little back toward the eye) with the hand held in place (a wrist bend),
+	-- so the arm enters from the LEFT of the screen (user: it reached across from the fore-end hold's bottom-right elbow)
+	reach = Vector3.new(-0.45, -0.85, 0.25),
 	-- the whole gun sits lower + further out for the reload (user: the loading arm got stuck at the screen edge; on
 	-- the way in and out over the gun the forearm came within 0.14 of the eye and filled the screen). Position =
 	-- camera-space shift, rotation = turn about the hip pose (a tip-down brought the forearm CLOSER: 0.12); blended
@@ -194,9 +195,7 @@ function Poses.breakAction(u, arg)
 	})
 	-- palm turned down (about the forearm) while it's out of view, back up on the way under the fore-end
 	local roll = keyed(u, { { 0, 0 }, { 0.25, 0 }, { 0.35, 1 }, { 0.67, 1 }, { 0.75, 0 } })
-	local sw = k.swing * roll
-	local left = CFrame.new(pos) * CFrame.new(arg.pivot) * CFrame.Angles(rad(sw.X), rad(sw.Y), rad(sw.Z))
-		* CFrame.fromAxisAngle(arg.forearm, rad(k.roll) * roll) * CFrame.new(-arg.pivot)
+	local left = CFrame.new(pos) * CFrame.new(arg.pivot) * CFrame.fromAxisAngle(arg.forearm, rad(k.roll) * roll) * CFrame.new(-arg.pivot)
 
 	-- old hulls: lifted by the extractor, then flung (ShellsOut cue); fresh ones ride the hand from the pocket until
 	-- each is pushed home
@@ -212,6 +211,7 @@ function Poses.breakAction(u, arg)
 	end
 	arg.open, arg.old, arg.fresh, arg.shellAt = open, old, u >= 0.3 and open > 0.02, shellAt
 	arg.lever = keyed(u, { { 0, 0 }, { 0.03, 0 }, { 0.07, 1 }, { 0.8, 1 }, { 0.82, 0 } })
+	arg.reach, arg.reachDir = roll, k.reach -- the Viewmodel re-aims the forearm (BREAK.reach) by this much
 	arg.load = keyed(u, { { 0, 0 }, { 0.43, 0 }, { 0.47, 1 }, { 0.65, 1 }, { 0.69, 0 } })
 	-- held through the snap (blending out under it lifted the gun above hip, review A2)
 	arg.low, arg.lowAt = keyed(u, { { 0, 0 }, { 0.1, 1 }, { 0.86, 1 }, { 0.97, 0 } }), k.low

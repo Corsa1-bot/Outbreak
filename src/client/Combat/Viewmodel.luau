@@ -340,7 +340,47 @@ local function articulate(wrist, curl, thumb)
 			local root = rootOf(cf, j.motor.Part1.Size, handJoints.ThumbBase and handJoints.ThumbBase.rest.Position or palmPos)
 			cf = CFrame.new(root) * euler(thumb) * CFrame.new(-root) * cf
 		end
-		j.motor.C0 = w * cf * j.motor.C1
+		j.base = w * cf * j.motor.C1 -- reachArm counter-turns the hand from here
+		j.motor.C0 = j.base
+	end
+end
+
+-- Break-action load: re-aim the left forearm about the palm toward camera-space `dir` (palm -> elbow) by weight w,
+-- turning the hand parts back the other way so the hand stays exactly where the pose put it (the wrist bends).
+-- w = 0 puts the hand back on its articulated base.
+local function reachArm(w, dir)
+	local m = arms.LeftArm
+	local palm = handJoints.Palm
+	if not (m and palm and palm.base) then
+		return
+	end
+	if w <= 0.001 then
+		for _, j in handJoints do
+			if j.base then
+				j.motor.C0 = j.base
+			end
+		end
+		return
+	end
+	local forearm = m.Part1
+	local F = m.Part0.CFrame * m.C0 * m.C1:Inverse()
+	local palmAt = (palm.base * palm.motor.C1:Inverse()).Position
+	local half = Vector3.new(0, 0, forearm.Size.Z / 2)
+	local elbowAt = (half - palmAt).Magnitude > (-half - palmAt).Magnitude and half or -half
+	local P = F:PointToWorldSpace(palmAt)
+	local d = (F:PointToWorldSpace(elbowAt) - P).Unit
+	local t = workspace.CurrentCamera.CFrame:VectorToWorldSpace(dir).Unit
+	local axis = d:Cross(t)
+	if axis.Magnitude < 1e-4 then
+		return
+	end
+	local turn = CFrame.new(P) * CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(d:Dot(t), -1, 1)) * w) * CFrame.new(-P)
+	m.C0 = m.Part0.CFrame:Inverse() * turn * F * m.C1
+	local back = F:Inverse() * turn:Inverse() * F
+	for _, j in handJoints do
+		if j.base then
+			j.motor.C0 = back * j.base
+		end
 	end
 end
 
@@ -1047,6 +1087,12 @@ local function update(dt)
 			gun.loadShown = load
 			local thumb, curl = dev.loadThumb or l.loadThumb, dev.loadCurl or l.loadCurl or 0
 			articulate(l.wrist, (l.curl or 0) + curl * load, (l.thumb or Vector3.zero) + thumb * load)
+		end
+		-- the loading forearm comes in from the left (re-aimed about the palm, hand held in place)
+		local reach = arg and arg.reach or 0
+		if reach > 0.001 or gun.reached then
+			reachArm(reach, arg and arg.reachDir)
+			gun.reached = reach > 0.001
 		end
 		gun.Barrels.C0 = CFrame.new(gun.hingeAt) * CFrame.fromAxisAngle(gun.hingeAxis, -BREAK_ANGLE * open) * CFrame.new(-gun.hingeAt) * gun.BarrelsBase
 		-- shells only show while the action is open (closed, their rims peeked over the receiver in ADS): the old hulls

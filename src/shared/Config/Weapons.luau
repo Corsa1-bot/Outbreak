@@ -187,7 +187,7 @@ return {
 		Pattern = { 0.3, -0.2, 0.25 },
 		MoveMult = 0.97,
 		AdsSpeed = 0.85,
-		Fire = "PistolFire",
+		Fire = "RangerFire",
 	},
 	Patriot = {
 		Name = "Patriot",

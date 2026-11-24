@@ -638,6 +638,13 @@ function Viewmodel.fire(empty)
 	end
 end
 
+-- a Charge gun winds up: its rings spin up and the charge whine plays
+local chargeAt, chargeTime = -1, 0
+function Viewmodel.charge(time)
+	chargeAt, chargeTime = os.clock(), time
+	GunFX.charge(weapons[current])
+end
+
 function Viewmodel.dry()
 	kickPos:impulse(Vector3.new(0, 0, 0.8))
 	GunFX.dry()
@@ -839,7 +846,8 @@ local function update(dt)
 		gun.Pump.C0 = gun.PumpBase * CFrame.new(0, 0, pumpZ)
 	end
 	if gun.Rings then
-		gun.ringAngle += dt * (2 + 16 * math.exp(-(now - shotAt) * 3))
+		local winding = now - chargeAt < chargeTime and (now - chargeAt) / chargeTime or 0
+		gun.ringAngle += dt * (2 + 16 * math.exp(-(now - shotAt) * 3) + 24 * winding)
 		gun.Rings.C0 = CFrame.new(gun.ringAt) * CFrame.fromAxisAngle(gun.ringAxis, gun.ringAngle) * CFrame.new(-gun.ringAt) * gun.RingsBase
 	end
 	if gun.Barrels then

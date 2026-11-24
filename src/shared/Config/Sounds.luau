@@ -24,6 +24,7 @@ return {
 	NovaHit = { Id = 9120705982, Volume = 0.7, Pitch = 1.05, Vary = 0.06, VolVary = 0.1, Length = 1.2, Near = 10, Far = 160 },
 	ArcFire = { Ids = { 9116276051, 9116275998, 9116276288 }, Volume = 0.8, Pitch = 0.95, Vary = 0.05, VolVary = 0.1 },
 	ArcZap = { Ids = { 9114277757, 9114277402, 9114277338, 9114277623 }, Volume = 0.55, Pitch = 1, Vary = 0.08, VolVary = 0.1, Near = 8, Far = 120 },
+	ArcCoilCharge = { Ids = { 9125980435, 9125980784 }, Volume = 0.6, Pitch = 1.2, Vary = 0.04, Length = 0.35 },
 	GaleFire = { Ids = { 9125577419, 9125577695, 9125577719 }, Volume = 0.9, Pitch = 1, Vary = 0.05, VolVary = 0.1, Length = 1.5 },
 	-- Mystery box (World/MysteryBox): lid creak / shut, hum swell, a music-box note per model swap, reveal note, the
 	-- crow (raven caw + wing flaps), chains when it lifts away, the thud when it lands at the next spot

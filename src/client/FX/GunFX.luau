@@ -215,6 +215,10 @@ function GunFX.shot(gun)
 	end
 end
 
+function GunFX.charge(gun)
+	Sfx.play(gun.name .. "Charge")
+end
+
 function GunFX.dry()
 	Sfx.play("DryFire")
 end

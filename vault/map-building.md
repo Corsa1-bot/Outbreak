@@ -86,3 +86,4 @@ Tag every hook `Outbreak_<kind>`.
 - Zombie windows need their inside clear: no prop within ~4 studs inside a window span (landing point + repair stance). Cars, booths, washers and workbenches drifted into 7 window boxes on Last Stop; the gate's 'windows' check catches it.
 - Box-collision props block with their whole bounding box: check window landing clearance (1.8 disc) against the collision shape, not the visual mesh (CoolerBank passed the mesh check, failed in Play).
 - Wall-buy boards: check the whole reading volume (6 studs out) against props' collision shapes, plus graffiti/decals on the same wall. A hollow cooler and a graffiti hid two boards past the flush check.
+- Placeholder-looking prints (generic image icon, unrelated car picture) read as unfinished: every atlas cell must be an in-world ad/label. Appliances face the room (gate 'facing'). Tiled floors clip edge cells instead of dropping them (plain strips along walls).

@@ -19,7 +19,7 @@ local SPAWN_SIDE = { Window_4_3 = 0.8 } -- the lane fence (x 47.6) runs 3 studs 
 -- props that ARE the buyable blockers (moved into Structure.<hook name> so Unlocks can clear them)
 local BLOCKER = { "^DoorPanel", "^Debris_", "^Rollup" }
 -- one shared print atlas (maps/LastStop/atlas.py): product labels, poster/flyer prints, glass cracks
-local ATLAS = "rbxassetid://114267176498698"
+local ATLAS = "rbxassetid://135731815632269" -- v2 (2026-11-24): coffee + hot dog prints, missing-person flyer
 local ATLAS_KEYS = { label = true, print = true, crack = true }
 -- decor bullets fly through (Physics: Shot vs BulletPass); bodies still collide with it
 local BULLET_PASS = { "^Chainlink", "^Rail", "^WinFrame", "^Poster", "^Flyers", "^Clipboard", "^CeilGrid", "^Troffer", "^Pendant",

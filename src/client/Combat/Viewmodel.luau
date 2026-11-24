@@ -93,7 +93,7 @@ local STOCK_EYE = Vector3.new(0.3, 0.22, 0.25)
 local LOAD_TILT = CFrame.new(-0.06, 0.06, 0.05) * CFrame.Angles(rad(10), rad(-8), rad(-32))
 local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true }
 -- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
-local LEFT_HIDE = { Shotgun = { IndexFinger = true }, Coachgun = { IndexFinger = true } }
+local LEFT_HIDE = { Shotgun = { IndexFinger = true } }
 local BREAK_ANGLE = rad(38) -- break-action barrels fully open
 local HAMMER_FALL, LEVER_SWING = rad(-32), rad(40) -- a fired hammer (forward onto the firing pin), the top lever thumbed right
 local CYLINDER_SWING = rad(90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)
@@ -176,9 +176,9 @@ end
 -- the bottom-left of the screen (camera space) while it loads. Studio: DevFist / DevShoulder / DevArmShift (Vector3).
 local FIST_SIZE = Vector3.new(0.17, 0.17, 0.17)
 local FIST_AT = CFrame.new(0, 0, 0.785) -- forearm space, just past the glove cuff
-local ARM_SHOULDER = Vector3.new(-1.15, -0.95, -0.5)
-local ARM_SHIFT = Vector3.new(-0.03, 0.03, 0) -- hand off the held palm (camera space): keeps the chambers in view
-local leftFist
+local ARM_SHOULDER = Vector3.new(-1.25, -0.8, -0.85)
+local ARM_SHIFT = Vector3.new(-0.08, 0.04, 0) -- hand off the held palm (camera space): keeps the chambers in view
+local leftFist, leftSleeve
 do
 	local forearm = arms.LeftArm and arms.LeftArm.Part1
 	if forearm then
@@ -192,6 +192,18 @@ do
 		m.Part0, m.Part1, m.C0 = forearm, leftFist, FIST_AT
 		m.Parent = leftFist
 		leftFist.Parent = arms.model
+		-- more of the same sleeve straight back from the elbow, so the arm runs off the screen
+		leftSleeve = Instance.new("Part")
+		leftSleeve.Name = "LeftSleeve"
+		leftSleeve.Size = Vector3.new(forearm.Size.X, forearm.Size.Y, 1.4)
+		leftSleeve.Color, leftSleeve.Material, leftSleeve.Transparency = forearm.Color, forearm.Material, 1
+		leftSleeve.CanCollide, leftSleeve.CanQuery, leftSleeve.CanTouch, leftSleeve.CastShadow, leftSleeve.Massless = false, false, false, false, true
+		local back = CFrame.new(0, 0, -forearm.Size.Z / 2 - 0.7)
+		leftSleeve.CFrame = forearm.CFrame * back
+		local sm = Instance.new("Motor6D")
+		sm.Part0, sm.Part1, sm.C0 = forearm, leftSleeve, back
+		sm.Parent = leftSleeve
+		leftSleeve.Parent = arms.model
 	end
 end
 local HAND_PARTS = { Palm = true, BackOfHand = true, BackSeam = true, KnucklePad = true, IndexFinger = true, MiddleFinger = true,
@@ -238,11 +250,9 @@ end
 local LEFT = {
 	SMG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- wraps the vertical foregrip from the left
 	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 },
-	-- cups under the wide fore-end, thumb along the near (left) cheek, fingers wrapping the far side out of view (hold
-	-- optimiser in Play: palm 0.017 off the wood, nothing visible sunk past 0.003); openDrop = how far it sinks as the
-	-- fore-end swings down
-	Coachgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.015, -0.176, 0.08), roll = 39,
-		wrist = Vector3.new(-9.5, 23, 13), curl = 10, thumb = Vector3.new(14, 1.4, 15.5),
+	-- palm flat under the wide fore-end, turned sideways so the fingers wrap the far side (user: the hand floated beside
+	-- the wood); openDrop = how far it sinks as the fore-end swings down
+	Coachgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0.13, -0.105, 0.168), roll = 62, yaw = -80,
 		openDrop = 0.05 },
 	-- armoury holds from the Play clip sweep (hand points vs gun parts, max 0.005 at rest, fire and the reload's
 	-- hand-on-mag frame); magDrop = where the reload hand meets the mag, from the mag centre (grip space)
@@ -381,6 +391,9 @@ local function closedArm(shown, w, cam)
 		fistShown = shown
 		leftFist.Transparency = shown and 0 or 1
 		hideLeft(shown)
+	end
+	if leftSleeve then
+		leftSleeve.Transparency = shown and w > 0.02 and 0 or 1
 	end
 	if not shown or w <= 0.001 then
 		return

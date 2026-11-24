@@ -1,7 +1,11 @@
 -- Admin test tools (only for players the server marked Admin = true; the server re-checks every command):
--- chat commands /round N, /spawn Spec, /god, /points N, and a small ADMIN panel on the left edge in a match.
+-- chat commands /round N, /spawn Spec, /god, /points N, /ammo, /give Key, /level N, and a small ADMIN panel on
+-- the left edge in a match.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
+
+local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 
 local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
@@ -127,6 +131,40 @@ local function panel()
 	end)
 	button(body, "+5000 PTS", 8, function()
 		send("points", 5000)
+	end)
+	button(body, "+50K PTS", 9, function()
+		send("points", 50000)
+	end)
+	button(body, "MAX AMMO", 10, function()
+		send("ammo")
+	end)
+	button(body, "MAX LEVEL", 11, function()
+		send("level", #Weapons.Levels)
+	end)
+
+	-- one GIVE button per gun, folded away behind GUNS so the panel stays short
+	local keys = {}
+	for key, cfg in Weapons do
+		if type(cfg) == "table" and cfg.Mag then
+			table.insert(keys, key)
+		end
+	end
+	table.sort(keys, function(a, b)
+		return Weapons[a].Name < Weapons[b].Name
+	end)
+	local guns = {}
+	for i, key in keys do
+		local b = button(body, string.upper(Weapons[key].Name), 20 + i, function()
+			send("give", key)
+		end)
+		b.BackgroundColor3 = Theme.Ink
+		b.Visible = false
+		table.insert(guns, b)
+	end
+	button(body, "GUNS +", 12, function()
+		for _, b in guns do
+			b.Visible = not b.Visible
+		end
 	end)
 
 	local function refresh()

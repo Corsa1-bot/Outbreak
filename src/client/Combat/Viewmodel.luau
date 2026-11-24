@@ -44,8 +44,10 @@ local FEEL = {
 	SMG = { sight = 0.45, kick = 0.42, flash = 1.1 },
 	Shotgun = { sight = 0.4, kick = 2.4, flash = 2 },
 	-- punch = recoil shape { up, back, muzzle rise, roll } (default PUNCH): the coach gun bucks up and rolls off right
-	Coachgun = { sight = 0.55, kick = 2.8, flash = 2.2, cues = Poses.cues.breakAction, punch = { 0.8, 3.4, 4.4, -1.8 },
-		noTip = true, fullAds = true }, -- plain brass bead; the stock stays in view while aimed (user)
+	Coachgun = { sight = 0.62, kick = 2.8, flash = 2.2, cues = Poses.cues.breakAction, punch = { 0.8, 3.4, 4.4, -1.8 },
+		-- plain brass bead; aimed, the eye sits just above the stock looking down its top: the gun is pitched this much
+		-- about the bead (the bead stays on the crosshair) and the stock stays in view (user)
+		noTip = true, fullAds = true, adsPitch = 7 },
 	Ranger = { sight = 0.5, kick = 1.4, flash = 1.3 },
 	Patriot = { sight = 0.45, kick = 0.55, flash = 1.1 },
 	Speakeasy = { sight = 0.45, kick = 0.6, flash = 1.2 },
@@ -420,6 +422,12 @@ local function camoParts(model)
 	return list
 end
 
+-- grip offset that puts the sight line on the camera axis, rear sight `dist` ahead, then pitches the gun about the bead
+local function aimAt(gun, dist, pitch)
+	local bead = CFrame.new(0, 0, -dist - (gun.sight.front - gun.sight.rear).Magnitude)
+	return bead * CFrame.Angles(rad(pitch), 0, 0) * bead:Inverse() * CFrame.new(0, 0, -dist) * gun.line:Inverse()
+end
+
 local names = {}
 for name, c in Weapons do
 	if type(c) == "table" and (c.Mag or name == "Knife") then
@@ -625,7 +633,7 @@ for _, name in names do
 		-- grip offset that puts the sight line on the camera axis, rear sight SIGHT_DISTANCE ahead
 		local line = CFrame.lookAt(gun.sight.rear, gun.sight.front)
 		gun.line = line
-		gun.ads = CFrame.new(0, 0, -gun.feel.sight) * line:Inverse()
+		gun.ads = aimAt(gun, gun.feel.sight, gun.feel.adsPitch or 0)
 		-- long guns: the stock (everything behind the rear sight) is drawn at the hip (more of it with a wider
 		-- FOV), but a piece right in front of the eye (STOCK_EYE), or all of it while aimed, is hidden each frame.
 		-- A drum/peep rear sight fades while aimed so you look through it at the front post.
@@ -703,7 +711,7 @@ if RunService:IsStudio() then
 		end
 		local sight = player:GetAttribute("DevSight")
 		if gun and gun.line and sight then
-			gun.ads = CFrame.new(0, 0, -sight) * gun.line:Inverse()
+			gun.ads = aimAt(gun, sight, player:GetAttribute("DevAdsPitch") or gun.feel.adsPitch or 0)
 		end
 		local l = gun and LEFT[current]
 		if l then
@@ -712,7 +720,7 @@ if RunService:IsStudio() then
 			articulate(player:GetAttribute("DevWrist") or l.wrist, player:GetAttribute("DevCurl") or l.curl, player:GetAttribute("DevThumb") or l.thumb)
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevAdsPitch", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 	for key in Poses.BREAK do

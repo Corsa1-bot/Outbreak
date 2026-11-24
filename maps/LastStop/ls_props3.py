@@ -100,10 +100,6 @@ def car(kind='sedan', col='blue', seed=1, wreck=0, lod=0):
         for zc in (zf, zr):
             fl = .35 if wreck == 1 and rng.random() < .7 else 0
             wheel_sub(1.25, .85, not lod, 'steel' if wreck < 2 else 'rubber', fl, 5 if lod >= 2 else (6 if lod else 10)).emit(P, (sx * (Wd / 2 - .45), 1.25 - fl, zc), [(0, 0 if sx > 0 else 180, 0)])
-    if wreck == 1 and seed % 2 == 0:                                # driver's door flung open
-        door = Sub(); door.add(at(box((.16, 1.9, 3.4), .03), (0, 1.95 - sink, -1.7)), S(body, base=.45, up=.1, jit=0))
-        door.add(quad(1.5, 1.0, 'x', -.09, -1.7, 2.6 - sink), S('rubber', base=.12, up=0, jit=0))
-        door.emit(P, (Wd / 2 + .05, 0, -L / 2 + 6.0), [(0, -50, 0)])
     if wreck:
         for k in range(4 if wreck == 1 else 7):
             P.add(quad(rng.uniform(.8, 1.8), rng.uniform(.5, 1.2), 'x', rng.choice((-1, 1)) * (Wd / 2 + .02), rng.uniform(-L / 3, L / 3), rng.uniform(1.3, 2.4) - sink),

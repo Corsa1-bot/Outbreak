@@ -89,8 +89,8 @@ def sign_tower(seed=1, h=42.0):
     return P
 
 def cruiser(seed=1):
-    """crashed police cruiser: the sedan body in black/white, light bar on the roof (red/blue glow), push bar, doors
-    flung open, one flat"""
+    """crashed police cruiser: the sedan body in black/white, light bar on the roof (red/blue glow), push bar,
+    one flat"""
     P = ls_props3.car('sedan', 'rubber', 50 + seed, 1, 1); P.name = 'Cruiser_s%d' % seed
     for zs in (-1, 1):                                                                     # white doors band
         for sx in (-1, 1): P.add(quad(5.4, 1.3, 'x', sx * 3.12, zs * 1.2 + .4, 1.85, flip=sx < 0), S('cream', base=.85, up=0, jit=0))
@@ -99,9 +99,6 @@ def cruiser(seed=1):
         g = box((1.6, .3, .7), .04); at(g, (sx * .9, 5.2, .3)); P.gadd(g, 'emerg' if sx < 0 else 'neon')
     B(P, (5.6, .25, .25), (0, 1.3, -8.9), 'steel', .03, base=.4)                              # push bar
     for x in (-2, 2): B(P, (.25, 1.4, .25), (x, 1.1, -8.7), 'steel', .03, base=.4)
-    door = Sub(); door.add(at(box((.18, 1.8, 3.4), .04), (0, 1.9, -1.7)), S('rubber', base=.4, up=.1, jit=0))
-    door.add(quad(1.6, 1.0, 'x', -.1, -1.7, 2.6), S('rubber', base=.15, up=0, jit=0))
-    door.emit(P, (3.1, 0, -2.4), [(0, -55, 0)])
     return P
 
 def luggage(seed=1):

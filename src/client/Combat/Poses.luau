@@ -126,13 +126,15 @@ Poses.BREAK = {
 	-- them, the stock off the bottom-right (presentation search in Play: chambers at (0.44, 0.6) on screen)
 	tilt = CFrame.new(0.101, 0.127, -0.148) * CFrame.Angles(rad(-10), rad(35), rad(13)),
 	flip = CFrame.new(0, -0.03, -0.03) * CFrame.Angles(rad(-14), 0, rad(-4)), -- the flick down that drops the barrels
-	jolt = CFrame.new(0, 0.03, 0.04) * CFrame.Angles(rad(8), 0, 0), -- throws the hulls out
-	snap = CFrame.new(0, 0.04, 0.03) * CFrame.Angles(rad(22), 0, 0), -- wrist snap that swings the barrels shut
+	jolt = CFrame.new(0, 0.015, 0.02) * CFrame.Angles(rad(4), 0, 0), -- throws the hulls out (halved: it popped the gun up 0.3, review A3)
+	snap = CFrame.new(0, 0.02, 0.03) * CFrame.Angles(rad(22), 0, 0), -- wrist snap that swings the barrels shut (lift halved)
 	-- out of view below for the shells; forward too, since grip "down" leans back toward the face in the tilt
 	pocket = Vector3.new(-0.35, -0.6, -0.35),
-	over = Vector3.new(0, 0.116, 0.1), -- back up the bore from the lined-up spot: the hand comes in over the top
+	over = Vector3.new(0, 0.07, 0.06), -- back up the bore from the lined-up spot: the hand comes in over the top
 	lift = Vector3.new(0, 0.049, 0.063), -- back up the bore off the first chamber before shifting across
-	beside = Vector3.new(-0.2, 0.05, 0.05), -- round the left of the gun on the way up and back
+	-- round the left of the gun on the way up and back, LOW (review A1: higher, the forearm swept the screen centre,
+	-- 13% of the screen at u 0.68; this route: <= 5% on the way in/out, 0 cells in the centre third, clip-free)
+	beside = Vector3.new(-0.3, -0.25, -0.1),
 	under = Vector3.new(-0.04, -0.2, 0), -- back under the fore-end before it takes hold
 	hold = Vector3.new(0, -0.055, -0.071), -- first shell, from the hand: just down the bore from the palm
 	gap = Vector3.new(-0.075, 0.031, 0.039), -- second shell, from the first: beside it in the fingers, a bit further back
@@ -204,7 +206,8 @@ function Poses.breakAction(u, arg)
 	arg.open, arg.old, arg.fresh, arg.shellAt = open, old, u >= 0.3 and open > 0.02, shellAt
 	arg.lever = keyed(u, { { 0, 0 }, { 0.03, 0 }, { 0.07, 1 }, { 0.8, 1 }, { 0.82, 0 } })
 	arg.load = keyed(u, { { 0, 0 }, { 0.43, 0 }, { 0.47, 1 }, { 0.65, 1 }, { 0.69, 0 } })
-	arg.low, arg.lowAt = keyed(u, { { 0, 0 }, { 0.1, 1 }, { 0.8, 1 }, { 0.96, 0 } }), k.low
+	-- held through the snap (blending out under it lifted the gun above hip, review A2)
+	arg.low, arg.lowAt = keyed(u, { { 0, 0 }, { 0.1, 1 }, { 0.86, 1 }, { 0.97, 0 } }), k.low
 	return grip, left, 0, false, false, 0
 end
 

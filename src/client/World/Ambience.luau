@@ -146,17 +146,7 @@ function Ambience.start()
 		room.Volume = 0
 	end
 
-	local motes = Instance.new("Part")
-	motes.Name = "Motes"
-	motes.Anchored, motes.CanCollide, motes.CanQuery, motes.CanTouch = true, false, false, false
-	motes.Transparency = 1
-	motes.Size = Vector3.new(36, 14, 36)
-	motes.Parent = Fx.folder
-	local motesEmitter = MOTES:Clone()
-	motesEmitter.Parent = motes
-	Settings.watch("Particles", function(on)
-		motesEmitter.Enabled = on
-	end)
+	-- (the camera dust motes moved to World/Mist: the fallout ash layer replaces them)
 
 	for _, inst in CollectionService:GetTagged("Hum") do
 		hums[inst] = false
@@ -197,7 +187,6 @@ function Ambience.start()
 		end
 		acc = 0
 		local cam = workspace.CurrentCamera.CFrame.Position
-		motes.CFrame = CFrame.new(cam)
 
 		local inside = INDOOR[Look.zone or 0]
 		if bed then

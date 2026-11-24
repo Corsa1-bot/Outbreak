@@ -112,3 +112,8 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 | Chalk1 (our skeletons + tally gate) | 102395781520285 | ours |
 - Last Stop print atlas v2 (coffee + hot dog prints, missing-person flyer): rbxassetid://135731815632269 (replaces 114267176498698)
 - Last Stop print atlas v3 (adds the cola ad in place of the starburst): rbxassetid://101302557179277 (replaces 135731815632269)
+- Mist puffs flipbook (World/Mist, 1024 Grid2x2, tools/fx/make_mist_textures.py): rbxassetid://80766095500800
+- Ash flakes flipbook (World/Mist, 512 Grid2x2): rbxassetid://74722404292384 (in use, small sizes only)
+- Ash soft motes flipbook (World/Mist, 512 Grid2x2, ash_soft.png): rbxassetid://102914450833000
+- Light shaft beam texture (World/Mist lamp halos): rbxassetid://80374982610574
+- Forest backdrop halves a/b (World/Backdrop, 1024x512, tools/fx/make_backdrop.py): rbxassetid://114387198456713, rbxassetid://122346223258260

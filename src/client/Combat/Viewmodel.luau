@@ -30,6 +30,8 @@ local HIP = {
 	Patriot = CFrame.new(0.3, -0.48, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	Speakeasy = CFrame.new(0.32, -0.44, -0.78) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 }
+-- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
+local DEFAULT_HIP = CFrame.new(0.3, -0.46, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3))
 -- Per-gun feel: ADS eye distance to the rear sight, kick + flash scale, reload cue set.
 local FEEL = {
 	Pistol = { sight = 0.42, kick = 1, flash = 1 },
@@ -768,7 +770,7 @@ local function update(dt)
 		grip = ID:Lerp(LOAD_TILT, load) * grip
 	end
 
-	local hip = dev.hip or HIP[current]
+	local hip = dev.hip or HIP[current] or DEFAULT_HIP
 	local hold = gunNow.ads and hip:Lerp(gunNow.ads, a) or hip
 	hold = hold * ID:Lerp(SPRINT[current] or LONG_SPRINT, sprint) * ID:Lerp(CROUCH, Movement.crouch * (1 - a))
 	arms.root.CFrame = cam * move * breathe * swayCF * hold * kick * ELBOW * grip * ELBOW:Inverse() * arms.rootToGrip:Inverse()

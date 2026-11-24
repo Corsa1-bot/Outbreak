@@ -171,24 +171,24 @@ for _, p in arms.model:GetDescendants() do
 	end
 end
 
--- Upper arm: the rig stops at the elbow, so a forearm whose elbow end comes on screen (the break-action load from the
--- left) read as a floating stump. A sleeve from the forearm's elbow end to a shoulder point just behind and off the
--- bottom-left of the eye, placed every frame, so the arm always runs off the screen edge. Studio: DevShoulder (Vector3,
--- camera space) moves the shoulder live.
-local SHOULDER = Vector3.new(-0.45, -0.55, 0.05)
-local upperArm
-do
-	local forearm = arms.LeftArm and arms.LeftArm.Part1
-	if forearm then
-		upperArm = Instance.new("Part")
-		upperArm.Name = "UpperArm"
-		upperArm.Anchored, upperArm.CanCollide, upperArm.CanQuery, upperArm.CanTouch = true, false, false, false
-		upperArm.CastShadow, upperArm.Massless = false, true
-		upperArm.Material, upperArm.Color = forearm.Material, forearm.Color
-		upperArm.Size = Vector3.new(forearm.Size.X, forearm.Size.Y, 1)
-		upperArm.Parent = arms.model
-	end
+-- Break-action reload: a plain block hand on one straight sleeve (user: no fingers, no L-shaped arm) stands in for the
+-- whole left arm. The sleeve runs to a point off the bottom-left of the screen (camera space).
+local BLOCK_HAND = Vector3.new(0.135, 0.125, 0.16)
+local BLOCK_SLEEVE = 0.11
+local BLOCK_SHOULDER = Vector3.new(-1.15, -0.85, -0.55)
+local BLOCK_SHIFT = Vector3.new(-0.03, 0, 0) -- off the palm (camera space): keeps the chambers in view
+local function armBlock(name, color, material)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Color, p.Material, p.Transparency = color, material, 1
+	p.Parent = arms.model
+	return p
 end
+local blockHand = armBlock("BlockHand", GLOVE, Enum.Material.Leather)
+local blockSleeve = armBlock("BlockSleeve", arms.LeftArm and arms.LeftArm.Part1.Color or GLOVE, Enum.Material.SmoothPlastic)
+local blockShown = false
+local hideLeft -- set once `current` exists
 
 local function setFist(on)
 	for p, t in fistParts do
@@ -231,10 +231,10 @@ local LEFT = {
 	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 },
 	-- cups under the wide fore-end, thumb along the near (left) cheek, fingers wrapping the far side out of view (hold
 	-- optimiser in Play: palm 0.017 off the wood, nothing visible sunk past 0.003); openDrop = how far it sinks as the
-	-- fore-end swings down; loadThumb / loadCurl = the thumb + fingers while it pushes shells in
+	-- fore-end swings down
 	Coachgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.015, -0.176, 0.08), roll = 39,
 		wrist = Vector3.new(-9.5, 23, 13), curl = 10, thumb = Vector3.new(14, 1.4, 15.5),
-		openDrop = 0.05, loadThumb = Vector3.new(40, -40, -40), loadCurl = 40 },
+		openDrop = 0.05 },
 	-- armoury holds from the Play clip sweep (hand points vs gun parts, max 0.005 at rest, fire and the reload's
 	-- hand-on-mag frame); magDrop = where the reload hand meets the mag, from the mag centre (grip space)
 	Ranger = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.16, 0), roll = 30, -- cups the fore-stock
@@ -255,7 +255,7 @@ local LEFT = {
 	Rattler = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- the angled foregrip
 	-- break-action like the Coachgun (first pass from its values; the gate tunes the fat 40mm barrel's hold + breech)
 	Thumper = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
-		openDrop = 0.05, loadThumb = Vector3.new(40, -40, -40), loadCurl = 40 },
+		openDrop = 0.05 },
 	-- MG: a vertical foregrip under the handguard front (GunKit, ahead of the belt, below the heat-shield cage) takes
 	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
 	-- offset 0.03 further left than the SMG keeps the thumb off the handguard; magDrop = the reload hand meets the
@@ -359,75 +359,31 @@ local function articulate(wrist, curl, thumb)
 			local root = rootOf(cf, j.motor.Part1.Size, handJoints.ThumbBase and handJoints.ThumbBase.rest.Position or palmPos)
 			cf = CFrame.new(root) * euler(thumb) * CFrame.new(-root) * cf
 		end
-		j.base = w * cf * j.motor.C1 -- reachArm counter-turns the hand from here
+		j.base = w * cf * j.motor.C1
 		j.motor.C0 = j.base
 	end
 end
 
-local function placeUpperArm(cam)
-	local m = arms.LeftArm
-	local palm = handJoints.Palm
-	if not (upperArm and m and palm) then
+local function placeBlockArm(shown, cam)
+	local m, palm = arms.LeftArm, handJoints.Palm
+	shown = shown and m ~= nil and palm ~= nil and palm.base ~= nil
+	if shown ~= blockShown then
+		blockShown = shown
+		blockHand.Transparency, blockSleeve.Transparency = shown and 0 or 1, shown and 0 or 1
+		hideLeft(shown)
+	end
+	if not shown then
 		return
 	end
-	local forearm = m.Part1
-	local F = m.Part0.CFrame * m.C0 * m.C1:Inverse()
-	local palmAt = palm.rest.Position
-	local half = Vector3.new(0, 0, forearm.Size.Z / 2)
-	local elbow = F:PointToWorldSpace((half - palmAt).Magnitude > (-half - palmAt).Magnitude and half or -half)
-	local shoulder = cam:PointToWorldSpace(player:GetAttribute("DevShoulder") or SHOULDER)
-	local span = shoulder - elbow
-	local length = span.Magnitude
-	if length < 0.05 then
-		upperArm.Transparency = 1
-		return
-	end
-	local dir = span / length
-	-- tucks 0.04 into the forearm so the joint never gaps; rolled like the forearm so the faces line up
-	upperArm.Size = Vector3.new(upperArm.Size.X, upperArm.Size.Y, length + 0.04)
-	upperArm.CFrame = CFrame.lookAt(elbow + dir * (length / 2 - 0.02), shoulder, F.UpVector)
-	upperArm.Transparency = forearm.Transparency
-	upperArm.LocalTransparencyModifier = forearm.LocalTransparencyModifier
-end
-
--- Break-action load: re-aim the left forearm about the wrist toward camera-space `dir` (wrist -> elbow) by weight w,
--- turning the hand parts back the other way so the hand stays exactly where the pose put it (the wrist bends). About
--- the wrist, not the palm: turning about the palm swung the wrist end (+ watch) 0.05 into the stock.
--- w = 0 puts the hand back on its articulated base.
-local function reachArm(w, dir)
-	local m = arms.LeftArm
-	local palm = handJoints.Palm
-	if not (m and palm and palm.base) then
-		return
-	end
-	if w <= 0.001 then
-		for _, j in handJoints do
-			if j.base then
-				j.motor.C0 = j.base
-			end
-		end
-		return
-	end
-	local forearm = m.Part1
-	local F = m.Part0.CFrame * m.C0 * m.C1:Inverse()
-	local palmAt = (palm.base * palm.motor.C1:Inverse()).Position
-	local half = Vector3.new(0, 0, forearm.Size.Z / 2)
-	local elbowAt = (half - palmAt).Magnitude > (-half - palmAt).Magnitude and half or -half
-	local P = F:PointToWorldSpace(wristPivot or palmAt)
-	local d = (F:PointToWorldSpace(elbowAt) - P).Unit
-	local t = workspace.CurrentCamera.CFrame:VectorToWorldSpace(dir).Unit
-	local axis = d:Cross(t)
-	if axis.Magnitude < 1e-4 then
-		return
-	end
-	local turn = CFrame.new(P) * CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(d:Dot(t), -1, 1)) * w) * CFrame.new(-P)
-	m.C0 = m.Part0.CFrame:Inverse() * turn * F * m.C1
-	local back = F:Inverse() * turn:Inverse() * F
-	for _, j in handJoints do
-		if j.base then
-			j.motor.C0 = back * j.base
-		end
-	end
+	local hold = m.Part0.CFrame * m.C0 * m.C1:Inverse() * palm.base * palm.motor.C1:Inverse()
+	local at = hold.Position + cam:VectorToWorldSpace(BLOCK_SHIFT)
+	local shoulder = cam:PointToWorldSpace(BLOCK_SHOULDER)
+	local dir = (at - shoulder).Unit
+	blockHand.Size = BLOCK_HAND
+	blockHand.CFrame = CFrame.lookAt(at, at + dir, cam.UpVector)
+	local wrist = at - dir * (BLOCK_HAND.Z / 2 - 0.02)
+	blockSleeve.Size = Vector3.new(BLOCK_SLEEVE, BLOCK_SLEEVE, (wrist - shoulder).Magnitude)
+	blockSleeve.CFrame = CFrame.lookAt((wrist + shoulder) / 2, wrist, cam.UpVector)
 end
 
 -- Kit parts keep their palette slot as attr Slot; weapon levels recolour the Furniture (or a modelled wood body).
@@ -583,16 +539,15 @@ for _, name in names do
 		for i, sh in gun.shells do
 			seat[i] = broken(1, g:PointToObjectSpace(sh.motor.Part1.Position))
 		end
-		-- the held palm and the forearm axis (grip space): the palm turns over in place to load from the top
-		local pivot, forearm = hand, Vector3.zAxis
+		-- the held palm (grip space): what carries the shells
+		local pivot = hand
 		if gun.left and restHand then
-			pivot, forearm = gun.left * restPalm, gun.left:VectorToWorldSpace(restHand - restElbow).Unit
+			pivot = gun.left * restPalm
 		end
 		gun.breakArg = {
 			hand = hand,
 			seat = seat,
 			pivot = pivot,
-			forearm = forearm,
 			drop = Vector3.new(0, -(l and l.openDrop or 0), 0),
 			-- the open bore's backward direction (grip space): fresh shells slide in along it
 			boreBack = (CFrame.Angles(-BREAK_ANGLE, 0, 0) * Vector3.zAxis),
@@ -661,8 +616,9 @@ for _, name in names do
 					table.insert(gun.peep, p)
 				-- Stock* / pistol-grip wood by name too: the shotgun's StockGripNeck + GripBody sit just behind the
 				-- rear sight, right under the eye in ADS
-				elseif gun.stock and (at.Z > gun.sight.rear.Z + 0.04 or p.Name:match("^Stock") or p.Name:match("^GripBody")
-					or p.Name:match("^Checker")) then
+				-- a double barrel's fences stay: they close the chambers off, without them you aim down two open tubes
+				elseif gun.stock and not p.Name:match("^Fence") and (at.Z > gun.sight.rear.Z + 0.04 or p.Name:match("^Stock")
+					or p.Name:match("^GripBody") or p.Name:match("^Checker") or p.Name == "GuardPost") then
 					table.insert(gun.stock, { part = p, at = at })
 				end
 			end
@@ -673,6 +629,12 @@ for _, name in names do
 end
 
 local current
+function hideLeft(all)
+	local hide = LEFT_HIDE[current]
+	for _, p in leftParts do
+		p.LocalTransparencyModifier = (all or hide and hide[p.Name]) and 1 or 0
+	end
+end
 local action
 local quickBack
 local shotAt = -1
@@ -707,7 +669,6 @@ if RunService:IsStudio() then
 		local gun = current and weapons[current]
 		dev.hip = player:GetAttribute("DevHip")
 		dev.poseU = player:GetAttribute("DevPoseU")
-		dev.loadThumb, dev.loadCurl = player:GetAttribute("DevLoadThumb"), player:GetAttribute("DevLoadCurl")
 		if gun and gun.breakArg then
 			gun.breakArg.tilt = player:GetAttribute("DevBreakTilt")
 			for key, value in Poses.BREAK do
@@ -723,10 +684,9 @@ if RunService:IsStudio() then
 			gun.left = leftHold(gun, player:GetAttribute("DevElbow") or l.elbow, player:GetAttribute("DevLeft") or l.offset,
 				player:GetAttribute("DevRoll") or l.roll, player:GetAttribute("DevYaw") or l.yaw, player:GetAttribute("DevTilt") or l.tilt)
 			articulate(player:GetAttribute("DevWrist") or l.wrist, player:GetAttribute("DevCurl") or l.curl, player:GetAttribute("DevThumb") or l.thumb)
-			gun.loadShown = nil -- a break-action mid-load re-applies its loading hand next frame
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevLoadThumb", "DevLoadCurl", "DevBreakTilt" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 	for key in Poses.BREAK do
@@ -761,10 +721,7 @@ local function swap(name)
 	current = name
 	weapons[name].model.Parent = arms.model
 	setFist(name == "Knife")
-	local hide = LEFT_HIDE[name]
-	for _, p in leftParts do
-		p.LocalTransparencyModifier = hide and hide[p.Name] and 1 or 0
-	end
+	hideLeft(false)
 	local l = LEFT[name]
 	articulate(l and l.wrist, l and l.curl, l and l.thumb)
 end
@@ -1126,20 +1083,6 @@ local function update(dt)
 	if gun.Barrels then
 		local arg = action and action.pose == Poses.breakAction and action.arg
 		local open = arg and arg.open or 0
-		-- the thumb turns onto the shell rims while the hand loads the breech
-		local l = LEFT[current]
-		local load = arg and arg.load or 0
-		if l and l.loadThumb and load ~= gun.loadShown then
-			gun.loadShown = load
-			local thumb, curl = dev.loadThumb or l.loadThumb, dev.loadCurl or l.loadCurl or 0
-			articulate(l.wrist, (l.curl or 0) + curl * load, (l.thumb or Vector3.zero) + thumb * load)
-		end
-		-- the loading forearm comes in from the left (re-aimed about the palm, hand held in place)
-		local reach = arg and arg.reach or 0
-		if reach > 0.001 or gun.reached then
-			reachArm(reach, arg and arg.reachDir)
-			gun.reached = reach > 0.001
-		end
 		gun.Barrels.C0 = CFrame.new(gun.hingeAt) * CFrame.fromAxisAngle(gun.hingeAxis, -BREAK_ANGLE * open) * CFrame.new(-gun.hingeAt) * gun.BarrelsBase
 		-- shells only show while the action is open (closed, their rims peeked over the receiver in ADS): the old hulls
 		-- until they fly, the fresh ones from when the hand brings them up; shellAt (grip space) -> barrel space
@@ -1183,7 +1126,7 @@ local function update(dt)
 			p.LocalTransparencyModifier = aimed and 1 or 0
 		end
 	end
-	placeUpperArm(workspace.CurrentCamera.CFrame) -- last: after every change to the left arm this frame
+	placeBlockArm(action ~= nil and action.pose == Poses.breakAction, cam) -- last: after the left arm is posed
 end
 
 RunService:BindToRenderStep("Viewmodel", Enum.RenderPriority.Camera.Value + 2, update)

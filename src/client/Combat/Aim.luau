@@ -11,6 +11,7 @@ local Settings = require(script.Parent.Parent.Settings)
 local player = Players.LocalPlayer
 local IRON_ZOOM = 1.25
 local SIGHTS = { Reflex = 1.35, Holo = 1.5 }
+local SCOPE_ZOOM = 6 -- guns with Scope = true (UI/Scope draws the lens)
 local BASE_SPEED = 16
 
 local Aim = { held = false, blocked = false }
@@ -41,6 +42,10 @@ UserInputService.InputEnded:Connect(function(input)
 end)
 
 function Aim.zoom()
+	local held = Weapons[player:GetAttribute("Weapon")]
+	if type(held) == "table" and held.Scope then
+		return SCOPE_ZOOM
+	end
 	local sight = player:GetAttribute("Sight")
 	if type(sight) ~= "string" then
 		return IRON_ZOOM

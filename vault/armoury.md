@@ -68,7 +68,7 @@ Re-check these in Play with DevShot before shipping.
 - Thickness: scale every gun's receiver/grip/fore-end/mag cross-sections from the Pistol + MG ratios; the brief states the numbers. Chunky and readable in first person beats realistic slimness.
 - Wood: modelled in Claude Design (grain bands, two-tone panels, worn edges, inlay/checkering as parts), never a plain part with Roblox Wood material.
 - Reloads: real keyframed animations with easing, anticipation and settle (not code tweens between a few poses). Gate adds a "looks alive" check, not just clipping.
-- The 10 box/wonder guns on `claude-b/longbow` wait for these rules before they merge.
+- The 10 box/wonder guns shipped from `claude-b/longbow` (user call, 2026-11-24) as first-pass models; each gets the art pass after the Coachgun sets the bar.
 
 ## Wall-buys on LAST STOP (one or two per zone, cost rising outward)
 | Zone | Gun | Spot (Lane A picks the exact wall; pre-ship gate: flush, off every door incl. the neighbour room's, outline clear) |

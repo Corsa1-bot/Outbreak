@@ -11,7 +11,8 @@
 --   Cone = {Deg, Range, Edge}: hits every zombie inside a Deg-wide cone out to Range; damage follows Falloff, Edge = share at Range
 --   Projectile = {Speed, Arm, Gravity}: a visible round (studs/s, gravity studs/s²); explodes (Splash) only past Arm studs
 --   SelfDamage = flat damage to the shooter caught in his own Splash; Charge = s the trigger winds up before the shot
---   Wonder = wonder weapon (one per player); Scope = scoped ADS overlay; BreakAction = break-open reload (all shells at once)
+--   Wonder = wonder weapon (one per player); Scope = scoped ADS overlay; BreakAction = break-open reload (all shells at once);
+--   BoltAction = the bolt cycles after every shot (client)
 -- Box guns have no Cost (box weights live in Config/Box). Fire names are stand-ins until each gun gets its own set.
 return {
 	-- 2 gun slots + knife; buying with both full replaces the gun in your hands
@@ -266,7 +267,7 @@ return {
 		Pattern = { 0.4, -0.3 },
 		MoveMult = 1,
 		AdsSpeed = 1,
-		Fire = "PistolFire",
+		Fire = "WardenFire",
 	},
 	Rattler = {
 		Name = "Rattler",
@@ -291,7 +292,7 @@ return {
 		Pattern = { 0.15, -0.15, 0.25, -0.05, 0.2, -0.25 },
 		MoveMult = 1.05,
 		AdsSpeed = 1.35,
-		Fire = "SMGFire",
+		Fire = "RattlerFire",
 	},
 	Mauler = {
 		Name = "Mauler",
@@ -317,7 +318,7 @@ return {
 		Pattern = { 0.5, -0.4, 0.3 },
 		MoveMult = 0.92,
 		AdsSpeed = 0.85,
-		Fire = "ShotgunFire",
+		Fire = "MaulerFire",
 	},
 	Brigand = {
 		Name = "Brigand",
@@ -342,7 +343,7 @@ return {
 		Pattern = { 0.2, -0.1, 0.25, 0.1, -0.2, 0.3 },
 		MoveMult = 0.95,
 		AdsSpeed = 0.95,
-		Fire = "SMGFire",
+		Fire = "BrigandFire",
 	},
 	Hammer = {
 		Name = "Hammer",
@@ -369,11 +370,12 @@ return {
 		Pattern = { 0.3, 0.35, 0.1, 0.35, -0.15, 0.45, 0.2, -0.1 },
 		MoveMult = 0.82,
 		AdsSpeed = 0.6,
-		Fire = "MGFire",
+		Fire = "HammerFire",
 	},
 	Longbow = {
 		Name = "Longbow",
 		Scope = true,
+		BoltAction = true, -- the bolt cycles after every shot (client anim)
 		Damage = 450,
 		HeadMult = 1.5,
 		Falloff = { 300, 600, 0.9 },
@@ -396,7 +398,7 @@ return {
 		Pattern = { 0.4 },
 		MoveMult = 0.9,
 		AdsSpeed = 0.55,
-		Fire = "MGFire",
+		Fire = "LongbowFire",
 	},
 	Thumper = {
 		Name = "Thumper",
@@ -422,7 +424,7 @@ return {
 		Climb = 1.5,
 		MoveMult = 0.95,
 		AdsSpeed = 0.9,
-		Fire = "ShotgunFire",
+		Fire = "ThumperFire",
 	},
 	Nova = {
 		Name = "Nova",
@@ -448,7 +450,7 @@ return {
 		Climb = 0.5,
 		MoveMult = 1,
 		AdsSpeed = 1,
-		Fire = "PistolFire",
+		Fire = "NovaFire",
 	},
 	ArcCoil = {
 		Name = "Arc Coil",
@@ -473,7 +475,7 @@ return {
 		Climb = 0.8,
 		MoveMult = 0.95,
 		AdsSpeed = 0.9,
-		Fire = "MGFire",
+		Fire = "ArcFire",
 	},
 	Gale = {
 		Name = "Gale",
@@ -498,7 +500,7 @@ return {
 		Climb = 1.2,
 		MoveMult = 0.92,
 		AdsSpeed = 0.9,
-		Fire = "ShotgunFire",
+		Fire = "GaleFire",
 	},
 	Knife = {
 		Slot = 3,

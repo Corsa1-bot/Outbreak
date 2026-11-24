@@ -24,6 +24,12 @@ local CASES = {
 	Ranger = { Vector3.new(0.1, 0.04, 0.04), BRASS },
 	Patriot = { Vector3.new(0.08, 0.035, 0.035), BRASS },
 	Speakeasy = { Vector3.new(0.07, 0.04, 0.04), BRASS },
+	Warden = { Vector3.new(0.06, 0.04, 0.04), BRASS },
+	Longbow = { Vector3.new(0.13, 0.045, 0.045), BRASS },
+	Brigand = { Vector3.new(0.08, 0.035, 0.035), BRASS },
+	Hammer = { Vector3.new(0.11, 0.04, 0.04), BRASS },
+	Mauler = { Vector3.new(0.2, 0.075, 0.075), Color3.fromRGB(142, 42, 34) },
+	Rattler = { Vector3.new(0.07, 0.035, 0.035), BRASS },
 }
 -- reload cue sounds that differ per gun
 local CUE_SOUND = {
@@ -184,6 +190,16 @@ local LAYERS = {
 	Ranger = { "RangerFire", "RangerAction" },
 	Patriot = { "PatriotFire", "SMGBoltClack" },
 	Speakeasy = { "SpeakeasyFire", "SMGBoltClack" },
+	Nova = { "NovaFire" },
+	Warden = { "WardenFire" },
+	Longbow = { "LongbowFire", "LongbowBody" },
+	Brigand = { "BrigandFire", "SMGBoltClack" },
+	Hammer = { "HammerFire", "MGBeltRattle" },
+	Mauler = { "MaulerFire", "ShotgunBody" },
+	Rattler = { "RattlerFire", "SMGBoltClack" },
+	Thumper = { "ThumperFire" },
+	ArcCoil = { "ArcFire" },
+	Gale = { "GaleFire" },
 }
 local INDOOR = { [1] = true, [2] = true, [4] = true } -- shop, garage, diner (as World/Ambience)
 local lastTail = 0
@@ -203,11 +219,16 @@ function GunFX.shot(gun)
 	end
 	if gun.smoke then
 		gun.smoke:Emit((gun.Pump or gun.Barrels) and 5 or 2)
-		-- pump and break-action guns keep their hulls until the action opens
-		if not gun.Pump and not gun.Barrels then
+		-- pump and break-action guns keep their hulls until the action opens; energy weapons have none
+		local cfg = Weapons[gun.name]
+		if not gun.Pump and not gun.Barrels and not cfg.Wonder and not cfg.Projectile then
 			ejectCasing(gun)
 		end
 	end
+end
+
+function GunFX.charge(gun)
+	Sfx.play(gun.name .. "Charge")
 end
 
 function GunFX.dry()
@@ -234,6 +255,24 @@ local CUES = {
 	end,
 	BreakClose = function()
 		Sfx.play("CoachClose")
+	end,
+	BoltUp = function()
+		Sfx.play("BoltUp")
+	end,
+	BoltHome = function()
+		Sfx.play("BoltHome")
+	end,
+	CylinderOut = function()
+		Sfx.play("CylinderOut")
+	end,
+	CylinderIn = function()
+		Sfx.play("CylinderIn")
+	end,
+	-- revolver: the ejector rod dumps all six empties
+	RevolverEject = function(gun)
+		for i = 0, 5 do
+			task.delay(i * 0.02, ejectCasing, gun)
+		end
 	end,
 	-- break-action: the extractor flicks both hulls out of the opened breech
 	ShellsOut = function(gun)

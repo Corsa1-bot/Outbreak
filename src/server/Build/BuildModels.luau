@@ -11,7 +11,7 @@ local Kit2 = require(script.Parent.ModelKit2)
 local Kit3 = require(script.Parent.GunKit)
 -- ArmouryKit (armoury guns, one Claude Design file per gun): same tool on assets/design/OutbreakGuns/armoury-kit.js
 local Kit4 = require(script.Parent.ArmouryKit)
-local REV = "b4" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b5" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -87,7 +87,10 @@ local function makePart(e, parent: Instance, base: CFrame, scale: Vector3?)
 	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
 	p:SetAttribute("Slot", e.slot) -- weapon levels recolour the Furniture slot
 	if e.slot == "Glass" or e.slot == "Visor" then
-		p.Transparency = 0.45
+		-- gun optics: the aim line looks through two lenses, so a weapon's glass is only a faint tint (two 0.45
+		-- lenses left ~20% of the view); props, levels and visors keep the stronger tint
+		local gunGlass = e.slot == "Glass" and (Kit3.Assets[building] or Kit4.Assets[building]) and building ~= "MysteryBox"
+		p.Transparency = gunGlass and 0.85 or 0.45
 	end
 	p.Parent = parent
 	return p

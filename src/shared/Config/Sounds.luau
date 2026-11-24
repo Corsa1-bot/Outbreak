@@ -24,6 +24,7 @@ return {
 	NovaHit = { Id = 9120705982, Volume = 0.7, Pitch = 1.05, Vary = 0.06, VolVary = 0.1, Length = 1.2, Near = 10, Far = 160 },
 	ArcFire = { Ids = { 9116276051, 9116275998, 9116276288 }, Volume = 0.8, Pitch = 0.95, Vary = 0.05, VolVary = 0.1 },
 	ArcZap = { Ids = { 9114277757, 9114277402, 9114277338, 9114277623 }, Volume = 0.55, Pitch = 1, Vary = 0.08, VolVary = 0.1, Near = 8, Far = 120 },
+	ArcCoilCharge = { Ids = { 9125980435, 9125980784 }, Volume = 0.6, Pitch = 1.2, Vary = 0.04, Length = 0.35 },
 	GaleFire = { Ids = { 9125577419, 9125577695, 9125577719 }, Volume = 0.9, Pitch = 1, Vary = 0.05, VolVary = 0.1, Length = 1.5 },
 	-- Mystery box (World/MysteryBox): lid creak / shut, hum swell, a music-box note per model swap, reveal note, the
 	-- crow (raven caw + wing flaps), chains when it lifts away, the thud when it lands at the next spot
@@ -43,6 +44,20 @@ return {
 	PatriotFire = { Ids = { 9113177810, 9113180776, 9113180934 }, Volume = 0.6, Pitch = 1, Vary = 0.05, VolVary = 0.1, Length = 0.7 },
 	-- Speakeasy: the SMG takes pitched down to a heavy .45 thump
 	SpeakeasyFire = { Ids = { 9114729252, 9114720229, 9114715847, 9114718183 }, Volume = 0.6, Pitch = 0.82, Vary = 0.06, VolVary = 0.1, Length = 0.45 },
+	-- Box guns: each class its own report (revolver boom, sniper crack + body, AR crack, LMG thump, auto-shotgun, fast SMG)
+	WardenFire = { Ids = { 9119297472, 9117396996, 9117402616, 9117397176 }, Volume = 0.85, Pitch = 0.95, Vary = 0.04, VolVary = 0.1, Length = 1 },
+	LongbowFire = { Ids = { 9113188670, 9116335315 }, Volume = 0.95, Pitch = 0.62, Vary = 0.03, VolVary = 0.08, Length = 1.4 },
+	LongbowBody = { Id = 9112912106, Volume = 0.35, Pitch = 0.65, Vary = 0.04, VolVary = 0.1, Length = 0.6 },
+	BrigandFire = { Ids = { 9113177786, 9113178230, 9113181642, 9113181639 }, Volume = 0.6, Pitch = 0.95, Vary = 0.05, VolVary = 0.1, Length = 0.6 },
+	HammerFire = { Ids = { 9116335315, 9114727430, 9113193651, 9118173988 }, Volume = 0.7, Pitch = 0.72, Vary = 0.05, VolVary = 0.1, Length = 0.7 },
+	MaulerFire = { Ids = { 9114712923, 9114712545, 9114706610, 9114712875 }, Volume = 0.8, Pitch = 0.88, Vary = 0.05, VolVary = 0.1, Length = 0.8 },
+	RattlerFire = { Ids = { 9114729252, 9114720229, 9114715847, 9114718183 }, Volume = 0.45, Pitch = 1.2, Vary = 0.06, VolVary = 0.1, Length = 0.3 },
+	-- Longbow bolt cycle: up + back, then home
+	BoltUp = { Id = 9116357383, Volume = 0.5, Pitch = 1.15, Vary = 0.04, Length = 0.35 },
+	BoltHome = { Id = 9116357355, Volume = 0.55, Pitch = 1.1, Vary = 0.04, Length = 0.35 },
+	-- Warden reload: light click as the cylinder swings out, a snap as it closes
+	CylinderOut = { Id = 9116357621, Volume = 0.3, Pitch = 1.6, Vary = 0.05, Length = 0.2 },
+	CylinderIn = { Id = 9113104208, Volume = 0.45, Pitch = 1.2, Vary = 0.05 },
 	-- Coachgun: the shotgun takes a tone lower and harder (sawn-off), break-open latch slide, snap shut
 	CoachFire = { Ids = { 9114712923, 9114712545, 9114706610, 9114712875 }, Volume = 0.9, Pitch = 0.9, Vary = 0.05, VolVary = 0.1, Length = 1 },
 	CoachOpen = { Id = 9114004212, Volume = 0.55, Pitch = 0.9, Vary = 0.04, VolVary = 0.08, Length = 0.45 },

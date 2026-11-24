@@ -7,6 +7,16 @@ import { KIT as Ranger } from './ranger-kit.js';
 import { KIT as Patriot } from './patriot-kit.js';
 import { KIT as Speakeasy } from './speakeasy-kit.js';
 import { KIT as MysteryBox } from './box-kit.js';
+import { KIT as Nova } from './nova-kit.js';
+import { KIT as ArcCoil } from './arccoil-kit.js';
+import { KIT as Gale } from './gale-kit.js';
+import { KIT as Hammer } from './hammer-kit.js';
+import { KIT as Brigand } from './brigand-kit.js';
+import { KIT as Longbow } from './longbow-kit.js';
+import { KIT as Warden } from './warden-kit.js';
+import { KIT as Mauler } from './mauler-kit.js';
+import { KIT as Rattler } from './rattler-kit.js';
+import { KIT as Thumper } from './thumper-kit.js';
 
 const LIFT = /^Shell\d+$/;
 
@@ -32,5 +42,5 @@ function lifted(build) {
 }
 
 export const KIT = Object.fromEntries(
-  Object.entries({ ...Coachgun, ...Ranger, ...Patriot, ...Speakeasy, ...MysteryBox }).map(([name, build]) => [name, lifted(build)]),
+  Object.entries({ ...Coachgun, ...Ranger, ...Patriot, ...Speakeasy, ...MysteryBox, ...Nova, ...ArcCoil, ...Gale, ...Hammer, ...Brigand, ...Longbow, ...Warden, ...Mauler, ...Rattler, ...Thumper }).map(([name, build]) => [name, lifted(build)]),
 );

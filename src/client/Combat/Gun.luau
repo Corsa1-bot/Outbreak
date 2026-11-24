@@ -29,6 +29,7 @@ local token = 0
 local streak = 0 -- shots in the current burst (recoil pattern index)
 local bursting = false -- burst guns: a trigger pull fires Burst rounds at Rate, then waits BurstGap
 local burstEnd = -math.huge
+local charging = false -- Charge guns (Arc Coil): the trigger winds up, the shot leaves at the end of it
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
@@ -276,6 +277,25 @@ function Gun.trigger()
 			return
 		end
 		Gun.cancel() -- shotgun: fire straight out of the reload
+	end
+	if cfg.Charge then
+		-- the server only takes the shot Charge s after the last one: wind up, then fire at the end
+		local interval = 1 / (cfg.Rate * mult("FireRateMult"))
+		if charging or now - lastShot < interval or Viewmodel.busy() then
+			return
+		end
+		charging = true
+		Viewmodel.charge(cfg.Charge)
+		local gun, aim = name, devAim
+		task.delay(cfg.Charge, function()
+			charging = false
+			if name == gun and Gun.active and not reloading then
+				devAim = aim
+				shoot(os.clock(), true)
+				devAim = nil
+			end
+		end)
+		return
 	end
 	if cfg.Burst then
 		-- one pull = Burst rounds; the next pull waits for BurstGap after the last one

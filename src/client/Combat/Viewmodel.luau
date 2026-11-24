@@ -14,6 +14,7 @@ local Aim = require(script.Parent.Aim)
 local ViewLight = require(script.Parent.ViewLight)
 local Movement = require(script.Parent.Movement)
 local Settings = require(script.Parent.Parent.Settings)
+local Scope = require(script.Parent.Parent.UI.Scope)
 
 local player = Players.LocalPlayer
 local rad = math.rad
@@ -29,6 +30,11 @@ local HIP = {
 	Ranger = CFrame.new(0.3, -0.46, -0.72) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	Patriot = CFrame.new(0.3, -0.48, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	Speakeasy = CFrame.new(0.32, -0.44, -0.78) * CFrame.Angles(rad(2), rad(4), rad(-3)),
+	Nova = CFrame.new(0.32, -0.38, -0.9) * CFrame.Angles(rad(2), rad(4), rad(-2)),
+	ArcCoil = CFrame.new(0.3, -0.47, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3)),
+	Gale = CFrame.new(0.3, -0.52, -0.8) * CFrame.Angles(rad(2), rad(4), rad(-3)),
+	-- the revolver is one-handed: the pistol's hip, a touch lower for its longer, heavier frame (gate tunes it)
+	Warden = CFrame.new(0.32, -0.38, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-2)),
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local DEFAULT_HIP = CFrame.new(0.3, -0.46, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3))
@@ -41,6 +47,17 @@ local FEEL = {
 	Ranger = { sight = 0.5, kick = 1.4, flash = 1.3 },
 	Patriot = { sight = 0.45, kick = 0.55, flash = 1.1 },
 	Speakeasy = { sight = 0.45, kick = 0.6, flash = 1.2 },
+	Nova = { sight = 0.5, kick = 1.2, flash = 0.6 },
+	ArcCoil = { sight = 0.5, kick = 1.6, flash = 0.6 },
+	Gale = { sight = 0.55, kick = 3.2, flash = 0.4 },
+	-- box guns, first pass (the gates tune them): optic guns sit the eye ~0.45 behind the rear lens
+	Hammer = { sight = 0.45, kick = 0.7, flash = 1.6 },
+	Brigand = { sight = 0.45, kick = 0.6, flash = 1.1 },
+	Longbow = { sight = 0.4, kick = 2.6, flash = 1.6 },
+	Warden = { sight = 0.42, kick = 2, flash = 1.4 },
+	Mauler = { sight = 0.45, kick = 2, flash = 2 },
+	Rattler = { sight = 0.45, kick = 0.35, flash = 1 },
+	Thumper = { sight = 0.55, kick = 2.4, flash = 0.8, cues = Poses.cues.breakAction },
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5,
 		cues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" } }, emptyCues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" }, { 0.82, "Slide" } } },
 }
@@ -76,6 +93,16 @@ local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = tr
 -- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
 local LEFT_HIDE = { Shotgun = { IndexFinger = true }, Coachgun = { IndexFinger = true } }
 local BREAK_ANGLE = rad(38) -- break-action barrels fully open
+local CYLINDER_SWING = rad(90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)
+local BOLT_CYCLE, BOLT_LIFT, BOLT_TRAVEL = 0.78, rad(-60), 0.15 -- bolt-action cycle (s), handle turn, draw back
+
+local function window(u, a, b, c, d)
+	local function s(x, y)
+		local t = math.clamp((u - x) / (y - x), 0, 1)
+		return t * t * (3 - 2 * t)
+	end
+	return s(a, b) * (1 - s(c, d))
+end
 local SADDLE_SCALE = 0.7 -- shotgun side-saddle shells (length + diameter) vs the kit's: 0.85 still read big
 
 local Viewmodel = {}
@@ -186,6 +213,18 @@ local LEFT = {
 	-- the SMG's vertical-foregrip hold, fingers curled round it; the reload hand takes the drum from underneath
 	Speakeasy = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.08, -0.07, -0.02), curl = 10,
 		magDrop = Vector3.new(0, -0.22, -0.03) },
+	ArcCoil = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 }, -- cups the handguard cage
+	Gale = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- the vertical front grip
+	-- first-pass box-gun holds (gate tunes them): Brigand cups the handguard behind the handstop, Hammer takes
+	-- its vertical foregrip like the MG
+	Brigand = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30 },
+	Hammer = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.09, -0.07, 0.02) },
+	Longbow = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30 }, -- cups the fore-end
+	Mauler = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30 }, -- cups the handguard
+	Rattler = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- the angled foregrip
+	-- break-action like the Coachgun (first pass from its values; the gate tunes the fat 40mm barrel's hold + breech)
+	Thumper = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
+		breech = Vector3.new(-0.12, 0.1, 0.08), openDrop = 0.05, loadThumb = Vector3.new(40, -40, -40), loadCurl = 40 },
 	-- MG: a vertical foregrip under the handguard front (GunKit, ahead of the belt, below the heat-shield cage) takes
 	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
 	-- offset 0.03 further left than the SMG keeps the thumb off the handguard; magDrop = the reload hand meets the
@@ -349,6 +388,46 @@ for _, name in names do
 		gun.toBolt = rel(bolt, Vector3.new(-0.02, -0.02, 0))
 	end
 	gun.camo = camoParts(gun.model)
+	if gun.Bolt and Weapons[name].BoltAction then
+		-- bolt-action: the handle turns about the bore line (through Muzzle, along gun Z) at the bolt's depth
+		local frame, g = gun.Bolt.Part0.CFrame, gun.model:FindFirstChild("Grip", true).WorldCFrame
+		local muzzle = gun.model:FindFirstChild("Muzzle", true)
+		local boltPos = gun.Bolt.Part1.Position
+		local bore = muzzle and muzzle.WorldPosition or boltPos
+		local along = g.ZVector
+		gun.boltAction = true
+		gun.boltPivot = frame:PointToObjectSpace(bore + along * (boltPos - bore):Dot(along))
+		gun.boltAxis = frame:VectorToObjectSpace(along)
+	end
+	if gun.Cylinder then
+		-- revolver: the cylinder swings out about the crane (gun Z axis), the speed loader hides until the reload
+		local frame, g = gun.Cylinder.Part0.CFrame, gun.model:FindFirstChild("Grip", true).WorldCFrame
+		local crane = gun.model:FindFirstChild("Crane", true)
+		gun.CylinderBase = gun.Cylinder.C0
+		gun.craneAt = frame:PointToObjectSpace(crane and crane.WorldPosition or gun.Cylinder.Part1.Position)
+		gun.craneAxis = frame:VectorToObjectSpace(g.LookVector)
+		gun.boreBack = frame:VectorToObjectSpace(g.ZVector)
+		gun.boreUp = frame:VectorToObjectSpace(g.YVector)
+		gun.loaderParts = {}
+		if gun.Loader then
+			gun.LoaderBase = gun.Loader.C0
+			for _, p in { gun.Loader.Part1, table.unpack(gun.Loader.Part1:GetDescendants()) } do
+				if p:IsA("BasePart") then
+					table.insert(gun.loaderParts, p)
+					p.LocalTransparencyModifier = 1
+				end
+			end
+		end
+		gun.revolverArg = {}
+	end
+	if gun.Rings then
+		-- wonder emitter rings: spin about the bore, kicked faster by each shot
+		local frame, g = gun.Rings.Part0.CFrame, gun.model:FindFirstChild("Grip", true).WorldCFrame
+		gun.RingsBase = gun.Rings.C0
+		gun.ringAt = frame:PointToObjectSpace(gun.Rings.Part1.Position)
+		gun.ringAxis = frame:VectorToObjectSpace(g.LookVector)
+		gun.ringAngle = 0
+	end
 	if gun.Barrels then
 		-- break-action: the barrels swing about the hinge pin (gun X), the shells slide along the bore in barrel space
 		local g = gun.model:FindFirstChild("Grip", true).WorldCFrame
@@ -627,6 +706,11 @@ function Viewmodel.fire(empty)
 		gun.flash[1].Size = Vector3.new(0.08, 0.08, 0.2 + math.random() * 0.18) * k
 		gun.flash[2].Size = Vector3.new(0.3, 0.05, 0.02) * k * (0.8 + math.random() * 0.4)
 	end
+	if gun.boltAction and not empty then
+		gun.cycleAt = shotAt + 0.15
+		task.delay(0.15, GunFX.cue, "BoltUp", gun)
+		task.delay(0.15 + BOLT_CYCLE * 0.55, GunFX.cue, "BoltHome", gun)
+	end
 	if gun.Pump and not empty then
 		task.delay(0.12, function()
 			if current == gun.name then
@@ -634,6 +718,13 @@ function Viewmodel.fire(empty)
 			end
 		end)
 	end
+end
+
+-- a Charge gun winds up: its rings spin up and the charge whine plays
+local chargeAt, chargeTime = -1, 0
+function Viewmodel.charge(time)
+	chargeAt, chargeTime = os.clock(), time
+	GunFX.charge(weapons[current])
 end
 
 function Viewmodel.dry()
@@ -648,6 +739,10 @@ function Viewmodel.reload(dur, empty)
 		play(Poses.breakAction, dur, gun.breakArg, nil, gun.feel.cues)
 		return
 	end
+	if gun.revolverArg then
+		play(Poses.revolver, dur, gun.revolverArg, nil, Poses.cues.revolver)
+		return
+	end
 	if gun.left and gun.toMag then
 		local cues = empty and (gun.feel.emptyCues or Poses.cues.reloadLongEmpty) or (gun.feel.cues or Poses.cues.reloadLong)
 		play(Poses.reloadLong, dur, { empty = empty, toMag = gun.toMag, toBolt = gun.toBolt }, nil, cues)
@@ -660,7 +755,7 @@ end
 function Viewmodel.stopReload()
 	loading.target = 0
 	if action and (action.pose == Poses.reload or action.pose == Poses.reloadLong or action.pose == Poses.breakAction
-		or action.pose == Poses.shellIn or action.pose == still) then
+		or action.pose == Poses.revolver or action.pose == Poses.shellIn or action.pose == still) then
 		slideLock = action.pose == Poses.reload and action.arg or false
 		action = nil
 	end
@@ -786,6 +881,16 @@ local function update(dt)
 	end
 
 	local gun = weapons[current]
+	-- scoped in: the lens overlay is the view, the arms + gun get out of it
+	local scoped = Scope.active()
+	if scoped ~= arms.scoped then
+		arms.scoped = scoped
+		for _, p in arms.model:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.LocalTransparencyModifier = scoped and 1 or 0
+			end
+		end
+	end
 	if gun.stock then
 		-- aimed, the stock sits right under the eye and fills the bottom of the screen: hide it all
 		local g = cam:ToObjectSpace(arms.root.CFrame * arms.rootToGrip)
@@ -801,7 +906,14 @@ local function update(dt)
 		local z = (slideLock or locked) and SLIDE_BACK or (t < 0.08 and SLIDE_BACK * (1 - t / 0.08) or 0)
 		gun.Slide.C0 = gun.slideBase * CFrame.new(0, 0, z)
 	end
-	if gun.Bolt then
+	if gun.Bolt and gun.boltAction then
+		-- bolt-action: after a shot the handle turns up about the bore, draws back, runs home and turns down
+		local c = (now - (gun.cycleAt or -10)) / BOLT_CYCLE
+		local lift = c >= 0 and c < 1 and window(c, 0, 0.15, 0.78, 0.92) or 0
+		local back = c >= 0 and c < 1 and window(c, 0.15, 0.38, 0.52, 0.74) or 0
+		gun.Bolt.C0 = CFrame.new(gun.boltPivot) * CFrame.fromAxisAngle(gun.boltAxis, BOLT_LIFT * lift) * CFrame.new(-gun.boltPivot)
+			* CFrame.new(gun.boltAxis * BOLT_TRAVEL * back) * gun.BoltBase
+	elseif gun.Bolt then
 		local t, pull = now - shotAt, now - boltPullAt
 		local z = t < 0.06 and BOLT_KICK * (1 - t / 0.06) or 0
 		z = math.max(z, pull < 0.3 and BOLT_PULL * math.sin(math.pi * pull / 0.3) or 0)
@@ -835,6 +947,28 @@ local function update(dt)
 	end
 	if gun.Pump then
 		gun.Pump.C0 = gun.PumpBase * CFrame.new(0, 0, pumpZ)
+	end
+	if gun.Cylinder then
+		local arg = action and action.pose == Poses.revolver and action.arg
+		local swing = arg and arg.swing or 0
+		gun.Cylinder.C0 = CFrame.new(gun.craneAt) * CFrame.fromAxisAngle(gun.craneAxis, CYLINDER_SWING * swing) * CFrame.new(-gun.craneAt)
+			* CFrame.new(gun.boreBack * -0.04 * (arg and arg.eject or 0)) * gun.CylinderBase
+		if gun.Loader then
+			local shown = arg and arg.loader == 1
+			local off = arg and arg.loaderOffset or Vector3.zero
+			gun.Loader.C0 = CFrame.new(gun.boreUp * off.Y + gun.boreBack * off.Z) * gun.LoaderBase
+			if shown ~= gun.loaderShown then
+				gun.loaderShown = shown
+				for _, p in gun.loaderParts do
+					p.LocalTransparencyModifier = shown and 0 or 1
+				end
+			end
+		end
+	end
+	if gun.Rings then
+		local winding = now - chargeAt < chargeTime and (now - chargeAt) / chargeTime or 0
+		gun.ringAngle += dt * (2 + 16 * math.exp(-(now - shotAt) * 3) + 24 * winding)
+		gun.Rings.C0 = CFrame.new(gun.ringAt) * CFrame.fromAxisAngle(gun.ringAxis, gun.ringAngle) * CFrame.new(-gun.ringAt) * gun.RingsBase
 	end
 	if gun.Barrels then
 		local arg = action and action.pose == Poses.breakAction and action.arg

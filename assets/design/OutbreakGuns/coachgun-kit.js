@@ -78,6 +78,8 @@ function Coachgun(THREE) {
     [0, 0.018, 0.036].forEach((z, i) => B(hm, 'Ridge' + (i + 1), 'Steel', 0.026, 0.005, 0.006, 0, 0.101, z));
   }
   B(h, 'BreechFace', 'SteelDark', 0.13, 0.05, 0.006, 0, 0.105, -0.38);
+  // standing breech: hides the barrels' rear ends from the eye (review: two grey discs filled the ADS view)
+  B(h, 'StandingBreech', 'Steel', 0.17, 0.1, 0.02, 0, 0.165, -0.37);
   B(h, 'RibEnd', 'Steel', 0.05, 0.03, 0.05, 0, 0.195, -0.355);
   B(h, 'RearSightLeft', 'SteelDark', 0.014, 0.0165, 0.02, -0.011, 0.2183, -0.36);
   B(h, 'RearSightRight', 'SteelDark', 0.014, 0.0165, 0.02, 0.011, 0.2183, -0.36);

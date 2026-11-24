@@ -831,7 +831,8 @@ local function update(dt)
 			articulate(l.wrist, (l.curl or 0) + curl * load, (l.thumb or Vector3.zero) + thumb * load)
 		end
 		gun.Barrels.C0 = CFrame.new(gun.hingeAt) * CFrame.fromAxisAngle(gun.hingeAxis, -BREAK_ANGLE * open) * CFrame.new(-gun.hingeAt) * gun.BarrelsBase
-		local back, shown = arg and arg.shell or 0, not arg or arg.shown
+		-- shells only show while the action is open: closed, they sit inside it (their rims peeked over the receiver in ADS)
+		local back, shown = arg and arg.shell or 0, arg ~= nil and arg.shown and (arg.open > 0.02 or back > 0)
 		for _, sh in gun.shells do
 			sh.motor.C0 = CFrame.new(sh.back * back) * sh.base
 			if sh.shown ~= shown then

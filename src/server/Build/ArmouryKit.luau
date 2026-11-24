@@ -1,5 +1,5 @@
 return {
-	Version = "4a0a8c06",
+	Version = "a809ce67",
 	Assets = {
 	Coachgun = {
 		{group="Handle",parts={
@@ -42,6 +42,7 @@ return {
 			{name="Ridge2",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.026,0.005,0.006},cf={0.052,0.259,-0.148,0.174,0,0,0.985}},
 			{name="Ridge3",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.026,0.005,0.006},cf={0.052,0.253,-0.132,0.174,0,0,0.985}},
 			{name="BreechFace",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.13,0.05,0.006},cf={0,0.105,-0.38,0,0,0,1}},
+			{name="StandingBreech",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.17,0.1,0.02},cf={0,0.165,-0.37,0,0,0,1}},
 			{name="RibEnd",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.05,0.03,0.05},cf={0,0.195,-0.355,0,0,0,1}},
 			{name="RearSightLeft",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.014,0.017,0.02},cf={-0.011,0.218,-0.36,0,0,0,1}},
 			{name="RearSightRight",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.014,0.017,0.02},cf={0.011,0.218,-0.36,0,0,0,1}},

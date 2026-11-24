@@ -12,7 +12,7 @@ Poses.cues = {
 	reloadLongEmpty = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.82, "Slide" } },
 	shellIn = { { 0.62, "ShellIn" } },
 	revolver = { { 0.12, "CylinderOut" }, { 0.24, "RevolverEject" }, { 0.58, "ShellIn" }, { 0.7, "CylinderIn" } },
-	breakAction = { { 0.07, "BreakOpen" }, { 0.18, "ShellsOut" }, { 0.56, "ShellIn" }, { 0.59, "ShellIn" }, { 0.79, "BreakClose" } },
+	breakAction = { { 0.09, "BreakOpen" }, { 0.16, "ShellsOut" }, { 0.49, "ShellIn" }, { 0.63, "ShellIn" }, { 0.81, "BreakClose" } },
 	slash = { { 0.3, "Swing" } },
 }
 
@@ -109,71 +109,92 @@ function Poses.revolver(u, arg)
 	return grip, left, 0, false, false, 0
 end
 
--- Break-action (Coachgun, Thumper), Olympia-style: the gun cants in and the left hand slaps the fore-end down (the
--- barrels drop and bounce on the hinge stop), a sharp flick throws both hulls back over the shoulder, the hand drops
--- out of view and comes back up with two fresh shells pinched together, lines them up behind the open chambers and
--- presses them home, goes back under the fore-end and the gun is snapped shut with an upward wrist flick.
--- arg (grip space): foreAt(open) = the fore-end hold at that break, hand = its rest point, breech = where the hand
--- holds the fresh shells lined up behind the chambers, boreBack = the open bore's backward direction, drop = how far
--- the hand sinks with the fore-end, keys / tilt = Studio overrides of Poses.BREAK.
--- Writes arg.open (0..1, overshoots on the bounce), arg.lever (0..1 top lever thumbed over), arg.old / arg.fresh
--- (which shells show), arg.shellAt (grip-space offset of the shells from seated), arg.load (0..1 thumb on the rims).
+-- Break-action (Coachgun, Thumper), keyframed. The gun tips muzzle-down and the flip drops the barrels open (they
+-- bounce on the hinge stop), a jolt throws both hulls out, the left hand drops out of view for two shells, turns
+-- palm-down and comes in over the top: it slides one shell into the right chamber, shifts across and slides the
+-- other into the left, goes back round the left of the barrels to under the fore-end, and an upward wrist snap
+-- swings the barrels shut.
+-- arg (grip space): foreAt(open) = the fore-end hold at that break, hand = its rest point, seat = { each chamber's
+-- seated shell (open) }, boreBack = the open bore's backward direction, drop = how far the hand sinks with the
+-- fore-end, pivot / forearm = the held hand + its forearm axis (the palm turns about it), keys / tilt = Studio
+-- overrides of Poses.BREAK. Writes arg.open (0..1, overshoots on the bounce), arg.lever (0..1 top lever thumbed over),
+-- arg.old / arg.fresh (which shells show), arg.shellAt = { grip-space offset of each shell from seated },
+-- arg.load (0..1 thumb on the rims).
 Poses.BREAK = {
-	-- canted in, raised and turned so the open breech faces the eye left of centre with the stock off to the right
-	tilt = CFrame.new(-0.04, 0.16, -0.2) * CFrame.Angles(rad(12), rad(38), rad(-22)),
-	flick = CFrame.new(0, 0.05, 0.05) * CFrame.Angles(rad(14), 0, rad(4)), -- throws the hulls out
-	snap = CFrame.new(0, 0.03, 0.03) * CFrame.Angles(rad(16), 0, 0), -- wrist flick that swings the barrels shut
+	tilt = CFrame.new(-0.03, 0.14, -0.12) * CFrame.Angles(rad(-30), rad(24), rad(-16)), -- muzzle down, breech up at you
+	flip = CFrame.new(0, -0.03, -0.03) * CFrame.Angles(rad(-14), 0, rad(-4)), -- the flick down that drops the barrels
+	jolt = CFrame.new(0, 0.03, 0.04) * CFrame.Angles(rad(8), 0, 0), -- throws the hulls out
+	snap = CFrame.new(0, 0.04, 0.03) * CFrame.Angles(rad(22), 0, 0), -- wrist snap that swings the barrels shut
 	pocket = Vector3.new(-0.16, -0.62, 0.3), -- out of view below-left: fresh shells from the belt
-	below = Vector3.new(-0.14, -0.26, 0.06), -- under + left of the breech on the way in and out
-	beside = Vector3.new(-0.1, 0.02, 0), -- the last bit into / out of the breech comes from the left
+	over = Vector3.new(0, 0.2, 0.08), -- above the lined-up spot: the hand comes in over the top
+	lift = Vector3.new(0, 0.06, 0.03), -- off the first chamber before shifting across
+	beside = Vector3.new(-0.2, 0.05, 0.05), -- round the left of the barrels on the way back
 	under = Vector3.new(-0.04, -0.2, 0), -- back under the fore-end before it takes hold
+	hold = Vector3.new(-0.02, 0.07, 0.05), -- first shell, from the hand: between thumb and fingers
+	gap = Vector3.new(0, 0.07, 0.02), -- second shell, from the first, in the same hand
+	roll = 160, -- deg the palm turns about the forearm to come over the top
 }
-local SHELL_OUT = 0.22 -- fresh shells line up this far back from seated
+local SHELL_OUT = 0.22 -- a fresh shell lines up this far back from seated, then slides in
 local EXTRACT = 0.05 -- the extractor lifts the hulls this far before they fly
-local BOUNCE = 0.07 -- the barrels' overshoot past full open
 
--- smooth hand path through keyed points { u, offset }
-local function path(u, keys)
-	for i = 1, #keys - 1 do
-		local a, b = keys[i], keys[i + 1]
+-- keyframe tracks: { u, value } eased in-out between keys (numbers, Vector3s, CFrames)
+local function keyed(u, keys)
+	for i = 2, #keys do
+		local a, b = keys[i - 1], keys[i]
 		if u <= b[1] then
-			return a[2]:Lerp(b[2], smooth(a[1], b[1], u))
+			local t = smooth(a[1], b[1], u)
+			return type(a[2]) == "number" and a[2] + (b[2] - a[2]) * t or a[2]:Lerp(b[2], t)
 		end
 	end
 	return keys[#keys][2]
 end
+
 function Poses.breakAction(u, arg)
 	local k = arg.keys or Poses.BREAK
-	local grip = ID:Lerp(arg.tilt or k.tilt, window(u, 0, 0.1, 0.86, 0.98))
-	grip *= ID:Lerp(k.flick, window(u, 0.15, 0.17, 0.18, 0.25))
-	grip *= ID:Lerp(k.snap, window(u, 0.74, 0.79, 0.8, 0.88))
-	grip *= ID:Lerp(SLAM, window(u, 0.8, 0.81, 0.81, 0.88))
-
-	-- slapped open fast, a bounce off the hinge stop, swung shut by the flick
-	local open = smooth(0.06, 0.12, u) + BOUNCE * math.sin(math.pi * math.clamp((u - 0.12) / 0.06, 0, 1))
-	open *= 1 - smooth(0.76, 0.8, u)
-	local fore = arg.foreAt(math.min(open, 1)) - arg.hand + arg.drop * math.min(open, 1)
-	local breech = arg.breech - arg.hand
-	local seated = breech - arg.boreBack * SHELL_OUT
-	local pos = path(u, {
-		{ 0, fore }, { 0.18, fore }, { 0.3, fore + k.pocket }, { 0.36, fore + k.pocket }, { 0.46, breech + k.below },
-		{ 0.5, breech + k.beside }, { 0.53, breech }, { 0.6, seated }, { 0.63, seated + k.beside }, { 0.67, breech + k.below },
-		{ 0.72, fore + k.under }, { 0.76, fore }, { 1, fore },
+	local tilt = arg.tilt or k.tilt
+	local grip = keyed(u, {
+		{ 0, ID }, { 0.08, tilt }, { 0.11, tilt * k.flip }, { 0.16, tilt }, { 0.18, tilt * k.jolt }, { 0.23, tilt },
+		{ 0.76, tilt }, { 0.8, tilt * k.snap }, { 0.84, k.snap:Lerp(ID, 0.6) * SLAM }, { 0.97, ID },
 	})
+	-- barrels: dropped by the flip with a bounce off the stop, held open, swung shut by the snap
+	local open = keyed(u, { { 0, 0 }, { 0.09, 0 }, { 0.13, 1.07 }, { 0.16, 1 }, { 0.79, 1 }, { 0.82, 0 } })
+	local o = math.min(open, 1)
+	local fore = arg.foreAt(o) - arg.hand + arg.drop * o
 
-	-- old hulls: lifted by the extractor, then flung (ShellsOut cue); fresh ones ride the hand from the pocket in,
-	-- lined up the way they'll sit, until the thumb seats them
-	local old, fresh = u < 0.18, u >= 0.38 and open > 0.02
-	local shellAt = Vector3.zero
+	-- hand spots (offsets from its hold): shell i lined up behind its chamber, then pushed home
+	local back = arg.boreBack * SHELL_OUT
+	local seat2 = arg.seat[2] or arg.seat[1]
+	local h1 = arg.seat[1] + back - k.hold - arg.hand
+	local h2 = seat2 + back - k.hold - k.gap - arg.hand
+	local in1, in2 = h1 - back, h2 - back
+	local pos = keyed(u, {
+		{ 0, fore }, { 0.18, fore }, { 0.29, fore + k.pocket }, { 0.33, fore + k.pocket }, { 0.41, h1 + k.over },
+		{ 0.45, h1 }, { 0.5, in1 }, { 0.53, in1 + k.lift }, { 0.57, h2 + k.lift }, { 0.59, h2 }, { 0.64, in2 },
+		{ 0.67, h2 + k.over }, { 0.72, fore + k.beside }, { 0.76, fore + k.under }, { 0.79, fore }, { 1, fore },
+	})
+	-- palm turned down (about the forearm) while it's out of view, back up on the way under the fore-end
+	local roll = keyed(u, { { 0, 0 }, { 0.25, 0 }, { 0.35, 1 }, { 0.67, 1 }, { 0.75, 0 } })
+	local left = CFrame.new(pos) * CFrame.new(arg.pivot) * CFrame.fromAxisAngle(arg.forearm, rad(k.roll) * roll) * CFrame.new(-arg.pivot)
+
+	-- old hulls: lifted by the extractor, then flung (ShellsOut cue); fresh ones ride the hand from the pocket until
+	-- each is pushed home
+	local old = u < 0.16
+	local shellAt = { Vector3.zero, Vector3.zero }
 	if old then
-		shellAt = arg.boreBack * EXTRACT * smooth(0.12, 0.17, u)
-	elseif u < 0.6 then
-		shellAt = arg.boreBack * SHELL_OUT + (pos - breech)
+		local lift = arg.boreBack * EXTRACT * smooth(0.12, 0.155, u)
+		shellAt = { lift, lift }
+	else
+		if u < 0.5 then
+			shellAt[1] = pos - h1 + back
+		end
+		if u < 0.64 then
+			shellAt[2] = pos - h2 + back
+		end
 	end
-	arg.open, arg.old, arg.fresh, arg.shellAt = open, old, fresh, shellAt
-	arg.lever = window(u, 0.02, 0.06, 0.78, 0.81)
-	arg.load = window(u, 0.47, 0.53, 0.6, 0.66)
-	return grip, CFrame.new(pos), 0, false, false, 0
+	arg.open, arg.old, arg.fresh, arg.shellAt = open, old, u >= 0.3 and open > 0.02, shellAt
+	arg.lever = keyed(u, { { 0, 0 }, { 0.03, 0 }, { 0.07, 1 }, { 0.8, 1 }, { 0.82, 0 } })
+	arg.load = keyed(u, { { 0, 0 }, { 0.43, 0 }, { 0.47, 1 }, { 0.65, 1 }, { 0.69, 0 } })
+	return grip, left, 0, false, false, 0
 end
 
 -- Knife: anticipation (slow wind-up) -> fast arc through the centre -> follow-through -> recover.

@@ -210,11 +210,12 @@ end
 local LEFT = {
 	SMG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- wraps the vertical foregrip from the left
 	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 },
-	-- cups the fore-end low (clip sweep: 0 contact with the index finger hidden); breech = where the hand thumbs the
-	-- shells in (from the open chambers), openDrop = how far it sinks as the fore-end swings down past it
-	Coachgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
-		-- loading: thumb on the rims all the way home (gap <= 0.014), fingers curled off the left barrel (sweep max 0.005)
-		breech = Vector3.new(-0.12, 0.1, 0.08), openDrop = 0.05, loadThumb = Vector3.new(40, -40, -40), loadCurl = 40 },
+	-- cups under the wide fore-end, thumb along the near (left) cheek, fingers wrapping the far side out of view (hold
+	-- optimiser in Play: palm 0.017 off the wood, nothing visible sunk past 0.003); openDrop = how far it sinks as the
+	-- fore-end swings down; loadThumb / loadCurl = the thumb + fingers while it pushes shells in
+	Coachgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.015, -0.176, 0.08), roll = 39,
+		wrist = Vector3.new(-9.5, 23, 13), curl = 10, thumb = Vector3.new(14, 1.4, 15.5),
+		openDrop = 0.05, loadThumb = Vector3.new(40, -40, -40), loadCurl = 40 },
 	-- armoury holds from the Play clip sweep (hand points vs gun parts, max 0.005 at rest, fire and the reload's
 	-- hand-on-mag frame); magDrop = where the reload hand meets the mag, from the mag centre (grip space)
 	Ranger = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.16, 0), roll = 30, -- cups the fore-stock
@@ -235,7 +236,7 @@ local LEFT = {
 	Rattler = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- the angled foregrip
 	-- break-action like the Coachgun (first pass from its values; the gate tunes the fat 40mm barrel's hold + breech)
 	Thumper = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
-		breech = Vector3.new(-0.12, 0.1, 0.08), openDrop = 0.05, loadThumb = Vector3.new(40, -40, -40), loadCurl = 40 },
+		openDrop = 0.05, loadThumb = Vector3.new(40, -40, -40), loadCurl = 40 },
 	-- MG: a vertical foregrip under the handguard front (GunKit, ahead of the belt, below the heat-shield cage) takes
 	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
 	-- offset 0.03 further left than the SMG keeps the thumb off the handguard; magDrop = the reload hand meets the
@@ -487,15 +488,23 @@ for _, name in names do
 		-- the pose works in grip space: where the fore-end hold goes at a given break, and where the shells go in
 		local hingeG = g:PointToObjectSpace(hinge)
 		local hand = g:PointToObjectSpace(gun.model:FindFirstChild("LeftGrip", true).WorldPosition)
-		local port = gun.model:FindFirstChild("EjectionPort", true)
 		local function broken(open, point)
 			return (CFrame.new(hingeG) * CFrame.Angles(-BREAK_ANGLE * open, 0, 0) * CFrame.new(-hingeG)):PointToWorldSpace(point)
 		end
-		local chamber = g:PointToObjectSpace(port.WorldPosition) - Vector3.new(0, 0.055, 0)
-		gun.breakChamber = broken(1, chamber)
+		local seat = {}
+		for i, sh in gun.shells do
+			seat[i] = broken(1, g:PointToObjectSpace(sh.motor.Part1.Position))
+		end
+		-- the held hand and its forearm axis (grip space): the palm turns over about it to load from the top
+		local pivot, forearm = hand, Vector3.zAxis
+		if gun.left and restHand then
+			pivot, forearm = gun.left * restHand, gun.left:VectorToWorldSpace(restHand - restElbow).Unit
+		end
 		gun.breakArg = {
 			hand = hand,
-			breech = gun.breakChamber + (l and l.breech or Vector3.zero),
+			seat = seat,
+			pivot = pivot,
+			forearm = forearm,
 			drop = Vector3.new(0, -(l and l.openDrop or 0), 0),
 			-- the open bore's backward direction (grip space): fresh shells slide in along it
 			boreBack = (CFrame.Angles(-BREAK_ANGLE, 0, 0) * Vector3.zAxis),
@@ -602,7 +611,7 @@ end
 
 -- Studio tuning: player attrs DevHip (CFrame), DevElbow / DevLeft (Vector3), DevRoll / DevYaw / DevTilt (deg), DevWrist / DevThumb
 -- (Vector3 deg) and DevCurl (deg) override the held gun live; DevPoseU (0-1) freezes the current action there (captures,
--- clip sweeps); DevBreech (Vector3) moves a break-action's shell-loading hand, DevLoadThumb (Vector3 deg) / DevLoadCurl (deg)
+-- clip sweeps); a break-action's DevLoadThumb (Vector3 deg) / DevLoadCurl (deg)
 -- set its thumb + finger turn while it loads; DevBreakTilt (CFrame) and DevBreak_<key> (a Poses.BREAK key) retune the reload.
 local dev = {}
 if RunService:IsStudio() then
@@ -611,10 +620,6 @@ if RunService:IsStudio() then
 		dev.hip = player:GetAttribute("DevHip")
 		dev.poseU = player:GetAttribute("DevPoseU")
 		dev.loadThumb, dev.loadCurl = player:GetAttribute("DevLoadThumb"), player:GetAttribute("DevLoadCurl")
-		local breech = player:GetAttribute("DevBreech")
-		if gun and gun.breakArg and breech then
-			gun.breakArg.breech = gun.breakChamber + breech
-		end
 		if gun and gun.breakArg then
 			gun.breakArg.tilt = player:GetAttribute("DevBreakTilt")
 			for key, value in Poses.BREAK do
@@ -633,7 +638,7 @@ if RunService:IsStudio() then
 			gun.loadShown = nil -- a break-action mid-load re-applies its loading hand next frame
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreech", "DevLoadThumb", "DevLoadCurl", "DevBreakTilt" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevLoadThumb", "DevLoadCurl", "DevBreakTilt" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 	for key in Poses.BREAK do
@@ -1038,12 +1043,10 @@ local function update(dt)
 		-- shells only show while the action is open (closed, their rims peeked over the receiver in ADS): the old hulls
 		-- until they fly, the fresh ones from when the hand brings them up; shellAt (grip space) -> barrel space
 		local shown = arg ~= nil and open > 0.02 and (arg.old or arg.fresh)
-		local at = Vector3.zero
-		if shown and arg.shellAt ~= Vector3.zero then
-			at = gun.Barrels.Part1.CFrame:VectorToObjectSpace(gun.gripMark.WorldCFrame:VectorToWorldSpace(arg.shellAt))
-		end
-		for _, sh in gun.shells do
-			sh.motor.C0 = CFrame.new(at) * sh.base
+		local toBarrel = gun.Barrels.Part1.CFrame:ToObjectSpace(gun.gripMark.WorldCFrame)
+		for i, sh in gun.shells do
+			local at = shown and arg.shellAt[i] or Vector3.zero
+			sh.motor.C0 = CFrame.new(toBarrel:VectorToWorldSpace(at)) * sh.base
 			if sh.shown ~= shown then
 				sh.shown = shown
 				for _, p in sh.parts do

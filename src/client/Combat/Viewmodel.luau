@@ -167,7 +167,7 @@ local LEFT = {
 	-- cups the fore-end low (clip sweep: 0 contact with the index finger hidden); breech = where the hand thumbs the
 	-- shells in (from the open chambers), openDrop = how far it sinks as the fore-end swings down past it
 	Coachgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
-		breech = Vector3.new(-0.08, 0.12, 0.14), openDrop = 0.05 },
+		breech = Vector3.new(-0.1, 0.12, 0.08), openDrop = 0.05, loadThumb = Vector3.new(40, -40, -40) }, -- thumb on the rims (gap 0.012)
 	-- MG: a vertical foregrip under the handguard front (GunKit, ahead of the belt, below the heat-shield cage) takes
 	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
 	-- offset 0.03 further left than the SMG keeps the thumb off the handguard; magDrop = the reload hand meets the
@@ -816,6 +816,13 @@ local function update(dt)
 	if gun.Barrels then
 		local arg = action and action.pose == Poses.breakAction and action.arg
 		local open = arg and arg.open or 0
+		-- the thumb turns onto the shell rims while the hand loads the breech
+		local l = LEFT[current]
+		local load = arg and arg.load or 0
+		if l and l.loadThumb and load ~= gun.loadShown then
+			gun.loadShown = load
+			articulate(l.wrist, l.curl, (l.thumb or Vector3.zero) + l.loadThumb * load)
+		end
 		gun.Barrels.C0 = CFrame.new(gun.hingeAt) * CFrame.fromAxisAngle(gun.hingeAxis, -BREAK_ANGLE * open) * CFrame.new(-gun.hingeAt) * gun.BarrelsBase
 		local back, shown = arg and arg.shell or 0, not arg or arg.shown
 		for _, sh in gun.shells do

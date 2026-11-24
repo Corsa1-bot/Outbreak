@@ -93,7 +93,7 @@ local STOCK_EYE = Vector3.new(0.3, 0.22, 0.25)
 local LOAD_TILT = CFrame.new(-0.06, 0.06, 0.05) * CFrame.Angles(rad(10), rad(-8), rad(-32))
 local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true }
 -- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
-local LEFT_HIDE = { Shotgun = { IndexFinger = true }, Coachgun = { IndexFinger = true } }
+local LEFT_HIDE = { Shotgun = { IndexFinger = true } }
 local BREAK_ANGLE = rad(38) -- break-action barrels fully open
 local HAMMER_FALL, LEVER_SWING = rad(-32), rad(40) -- a fired hammer (forward onto the firing pin), the top lever thumbed right
 local CYLINDER_SWING = rad(90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)
@@ -171,23 +171,44 @@ for _, p in arms.model:GetDescendants() do
 	end
 end
 
--- Break-action reload: a plain block hand on one straight sleeve (user: no fingers, no L-shaped arm) stands in for the
--- whole left arm. The sleeve runs to a point off the bottom-left of the screen (camera space).
-local BLOCK_HAND = Vector3.new(0.135, 0.125, 0.16)
-local BLOCK_SLEEVE = 0.11
-local BLOCK_SHOULDER = Vector3.new(-1.15, -0.85, -0.55)
-local BLOCK_SHIFT = Vector3.new(-0.03, 0, 0) -- off the palm (camera space): keeps the chambers in view
-local function armBlock(name, color, material)
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-	p.Color, p.Material, p.Transparency = color, material, 1
-	p.Parent = arms.model
-	return p
+-- Break-action reload: the player's own left arm (sleeve, cuff, watch), held straight, with the hand closed into one
+-- plain glove block instead of posed fingers (user: no fingers, our own arm, no L shape). The arm points at a spot off
+-- the bottom-left of the screen (camera space) while it loads. Studio: DevFist / DevShoulder / DevArmShift (Vector3).
+local FIST_SIZE = Vector3.new(0.17, 0.17, 0.17)
+local FIST_AT = CFrame.new(0, 0, 0.785) -- forearm space, just past the glove cuff
+local ARM_SHOULDER = Vector3.new(-1.25, -0.8, -0.85)
+local ARM_SHIFT = Vector3.new(-0.08, 0.04, 0) -- hand off the held palm (camera space): keeps the chambers in view
+local leftFist, leftSleeve
+do
+	local forearm = arms.LeftArm and arms.LeftArm.Part1
+	if forearm then
+		leftFist = Instance.new("Part")
+		leftFist.Name = "LeftFist"
+		leftFist.Size = FIST_SIZE
+		leftFist.Color, leftFist.Material, leftFist.Transparency = GLOVE, Enum.Material.Leather, 1
+		leftFist.CanCollide, leftFist.CanQuery, leftFist.CanTouch, leftFist.CastShadow, leftFist.Massless = false, false, false, false, true
+		leftFist.CFrame = forearm.CFrame * FIST_AT
+		local m = Instance.new("Motor6D")
+		m.Part0, m.Part1, m.C0 = forearm, leftFist, FIST_AT
+		m.Parent = leftFist
+		leftFist.Parent = arms.model
+		-- more of the same sleeve straight back from the elbow, so the arm runs off the screen
+		leftSleeve = Instance.new("Part")
+		leftSleeve.Name = "LeftSleeve"
+		leftSleeve.Size = Vector3.new(forearm.Size.X, forearm.Size.Y, 1.4)
+		leftSleeve.Color, leftSleeve.Material, leftSleeve.Transparency = forearm.Color, forearm.Material, 1
+		leftSleeve.CanCollide, leftSleeve.CanQuery, leftSleeve.CanTouch, leftSleeve.CastShadow, leftSleeve.Massless = false, false, false, false, true
+		local back = CFrame.new(0, 0, -forearm.Size.Z / 2 - 0.7)
+		leftSleeve.CFrame = forearm.CFrame * back
+		local sm = Instance.new("Motor6D")
+		sm.Part0, sm.Part1, sm.C0 = forearm, leftSleeve, back
+		sm.Parent = leftSleeve
+		leftSleeve.Parent = arms.model
+	end
 end
-local blockHand = armBlock("BlockHand", GLOVE, Enum.Material.Leather)
-local blockSleeve = armBlock("BlockSleeve", arms.LeftArm and arms.LeftArm.Part1.Color or GLOVE, Enum.Material.SmoothPlastic)
-local blockShown = false
+local HAND_PARTS = { Palm = true, BackOfHand = true, BackSeam = true, KnucklePad = true, IndexFinger = true, MiddleFinger = true,
+	RingFinger = true, Thumb = true, ThumbBase = true }
+local fistShown = false
 local hideLeft -- set once `current` exists
 
 local function setFist(on)
@@ -229,11 +250,9 @@ end
 local LEFT = {
 	SMG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- wraps the vertical foregrip from the left
 	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 },
-	-- cups under the wide fore-end, thumb along the near (left) cheek, fingers wrapping the far side out of view (hold
-	-- optimiser in Play: palm 0.017 off the wood, nothing visible sunk past 0.003); openDrop = how far it sinks as the
-	-- fore-end swings down
-	Coachgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.015, -0.176, 0.08), roll = 39,
-		wrist = Vector3.new(-9.5, 23, 13), curl = 10, thumb = Vector3.new(14, 1.4, 15.5),
+	-- palm flat under the wide fore-end, turned sideways so the fingers wrap the far side (user: the hand floated beside
+	-- the wood); openDrop = how far it sinks as the fore-end swings down
+	Coachgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0.13, -0.105, 0.168), roll = 62, yaw = -80,
 		openDrop = 0.05 },
 	-- armoury holds from the Play clip sweep (hand points vs gun parts, max 0.005 at rest, fire and the reload's
 	-- hand-on-mag frame); magDrop = where the reload hand meets the mag, from the mag centre (grip space)
@@ -364,31 +383,28 @@ local function articulate(wrist, curl, thumb)
 	end
 end
 
-local function placeBlockArm(shown, cam)
+-- shown = a break-action reload is playing; w = share of the straight loading pose (0 = the normal hold)
+local function closedArm(shown, w, cam)
 	local m, palm = arms.LeftArm, handJoints.Palm
-	shown = shown and m ~= nil and palm ~= nil and palm.base ~= nil
-	if shown ~= blockShown then
-		blockShown = shown
-		blockHand.Transparency, blockSleeve.Transparency = shown and 0 or 1, shown and 0 or 1
+	shown = shown and m ~= nil and leftFist ~= nil and palm ~= nil and palm.base ~= nil
+	if shown ~= fistShown then
+		fistShown = shown
+		leftFist.Transparency = shown and 0 or 1
 		hideLeft(shown)
-		for _, g in arms.model:GetDescendants() do -- the watch dial shows even on a hidden part
-			if g:IsA("SurfaceGui") then
-				g.Enabled = not shown
-			end
-		end
 	end
-	if not shown then
+	if leftSleeve then
+		leftSleeve.Transparency = shown and w > 0.02 and 0 or 1
+	end
+	if not shown or w <= 0.001 then
 		return
 	end
-	local hold = m.Part0.CFrame * m.C0 * m.C1:Inverse() * palm.base * palm.motor.C1:Inverse()
-	local at = hold.Position + cam:VectorToWorldSpace(BLOCK_SHIFT)
-	local shoulder = cam:PointToWorldSpace(BLOCK_SHOULDER)
-	local dir = (at - shoulder).Unit
-	blockHand.Size = BLOCK_HAND
-	blockHand.CFrame = CFrame.lookAt(at, at + dir, cam.UpVector)
-	local wrist = at - dir * (BLOCK_HAND.Z / 2 - 0.02)
-	blockSleeve.Size = Vector3.new(BLOCK_SLEEVE, BLOCK_SLEEVE, (wrist - shoulder).Magnitude)
-	blockSleeve.CFrame = CFrame.lookAt((wrist + shoulder) / 2, wrist, cam.UpVector)
+	local F = m.Part0.CFrame * m.C0 * m.C1:Inverse()
+	local at = (F * palm.base * palm.motor.C1:Inverse()).Position + cam:VectorToWorldSpace(player:GetAttribute("DevArmShift") or ARM_SHIFT)
+	local dir = (at - cam:PointToWorldSpace(player:GetAttribute("DevShoulder") or ARM_SHOULDER)).Unit
+	-- forearm +Z runs to the hand; the watch side (+Y) stays up
+	local x = cam.UpVector:Cross(dir).Unit
+	local straight = CFrame.fromMatrix(at - dir * FIST_AT.Z, x, dir:Cross(x), dir)
+	m.C0 = m.Part0.CFrame:Inverse() * F:Lerp(straight, w) * m.C1
 end
 
 -- Kit parts keep their palette slot as attr Slot; weapon levels recolour the Furniture (or a modelled wood body).
@@ -634,10 +650,10 @@ for _, name in names do
 end
 
 local current
-function hideLeft(all)
+function hideLeft(hand)
 	local hide = LEFT_HIDE[current]
 	for _, p in leftParts do
-		p.LocalTransparencyModifier = (all or hide and hide[p.Name]) and 1 or 0
+		p.LocalTransparencyModifier = (hand and HAND_PARTS[p.Name] or hide and hide[p.Name]) and 1 or 0
 	end
 end
 local action
@@ -1131,7 +1147,8 @@ local function update(dt)
 			p.LocalTransparencyModifier = aimed and 1 or 0
 		end
 	end
-	placeBlockArm(action ~= nil and action.pose == Poses.breakAction, cam) -- last: after the left arm is posed
+	local breaking = action and action.pose == Poses.breakAction and action.arg
+	closedArm(breaking ~= nil and breaking ~= false, breaking and breaking.straight or 0, cam) -- last: after the left arm is posed
 end
 
 RunService:BindToRenderStep("Viewmodel", Enum.RenderPriority.Camera.Value + 2, update)

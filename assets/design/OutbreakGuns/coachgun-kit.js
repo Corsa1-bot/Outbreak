@@ -50,10 +50,6 @@ const HINGE = [0, 0.0675 + UP, -0.36]; // knuckle centre = Barrels group origin
 // Diamond checkering on a YZ face: thin border frame + two crossed strip sets clipped to the frame.
 function checker(B, p, name, x, s, cy, cz, H, L, n, a) {
   const fw = 0.008, fx = s * (x + 0.0025), sx = s * (x + 0.002);
-  B(p, name + 'FrameTop', 'WalnutWorn', 0.005, fw, L, fx, cy + H / 2 - fw / 2, cz);
-  B(p, name + 'FrameBottom', 'WalnutWorn', 0.005, fw, L, fx, cy - H / 2 + fw / 2, cz);
-  B(p, name + 'FrameFront', 'WalnutWorn', 0.005, H - 2 * fw, fw, fx, cy, cz - L / 2 + fw / 2);
-  B(p, name + 'FrameBack', 'WalnutWorn', 0.005, H - 2 * fw, fw, fx, cy, cz + L / 2 - fw / 2);
   const h2 = H / 2 - fw, l2 = L / 2 - fw;
   [a, -a].forEach((ang, k) => {
     const sa = Math.sin(ang), ca = Math.cos(ang), cmax = l2 * Math.abs(sa) + h2 * ca;
@@ -119,8 +115,6 @@ function Coachgun(THREE) {
   B(h, 'StockHead', 'WalnutDark', 0.20, 0.17, 0.075, 0, 0.125, 0.005);
   B(h, 'StockTaper', 'WalnutDark', 0.155, 0.16, 0.05, 0, 0.123, 0.055);
   B(h, 'Wrist', 'WalnutDark', 0.11, 0.15, 0.08, 0, 0.12, 0.10);
-  for (const [s, n] of SIDES) B(h, 'OilStain' + n, 'OilStain', 0.004, 0.13, 0.055, s * 0.102, 0.125, 0.005);
-  B(h, 'WristTopWear', 'WalnutWorn', 0.045, 0.005, 0.07, 0, 0.1975, 0.10);
   for (const ch of h.children) ch.position.y += UP;
 
   // (final coordinates from here) short guard: bottom at y 0.00, rear tang high on the grip front
@@ -133,15 +127,8 @@ function Coachgun(THREE) {
   // 0.10 nub behind the wrist, top below the wrist top, clear of the first-person camera
   B(st, 'Stub', 'WalnutDark', 0.13, 0.17, 0.10, 0, 0, 0.05);
   B(st, 'ButtEndBlock', 'WalnutDark', 0.115, 0.15, 0.016, 0, 0, 0.108);
-  B(st, 'ButtEdgeTop', 'WalnutWorn', 0.117, 0.006, 0.018, 0, 0.075, 0.108);
-  B(st, 'ButtEdgeBottom', 'WalnutWorn', 0.117, 0.006, 0.018, 0, -0.075, 0.108);
   B(st, 'ButtBand', 'Brass', 0.136, 0.176, 0.012, 0, 0, 0.08);
-  B(st, 'StubTopWear', 'WalnutWorn', 0.05, 0.005, 0.07, 0, 0.0875, 0.04);
   for (const [s, n] of SIDES) {
-    B(st, 'StubEdgeWear' + n, 'WalnutWorn', 0.006, 0.008, 0.07, s * 0.0645, 0.081, 0.04);
-    grain(B, st, 'StubGrain' + n, 0.065, s, s > 0
-      ? [[-0.045, 0.04, 0.06, 0.04, 0.014], [0.035, 0.035, 0.055, -0.05, 0.016]]
-      : [[-0.04, 0.035, 0.055, -0.04, 0.015], [0.03, 0.04, 0.06, 0.05, 0.013]]);
   }
   // pistol grip (not lifted): full block raked like the Pistol, neck into the wrist, steel cap, guard tang
   const gr = G(h, 'GripRake', 0, 0, 0, RAKE);
@@ -149,10 +136,6 @@ function Coachgun(THREE) {
   B(gr, 'GripNeck', 'WalnutDark', 0.10, 0.10, 0.05, 0, 0.11, 0.075);
   B(gr, 'GripCap', 'Steel', 0.104, 0.016, 0.134, 0, -0.168, 0);
   B(gr, 'GuardTang', 'Steel', 0.026, 0.09, 0.012, 0, 0.065, -0.071);
-  B(gr, 'GripFrontGrain1', 'WalnutGrain', 0.012, 0.09, 0.004, 0.02, -0.06, -0.067, 0, 0, 0.04);
-  B(gr, 'GripFrontGrain2', 'WalnutGrain', 0.01, 0.07, 0.004, -0.022, -0.09, -0.067, 0, 0, -0.05);
-  checker(B, gr, 'GripCheckRight', 0.05, 1, -0.085, 0, 0.10, 0.09, 2, 0.75);
-  checker(B, gr, 'GripCheckLeft', 0.05, -1, -0.055, 0, 0.17, 0.09, 2, 1.0);
   // signature brass: capsule inlay on the upper right grip panel, 4 upright tallies + 1 diagonal
   C(gr, 'InlayDiscFront', 'Brass', 0.022, 0.006, 0.053, 0, -0.022, 0, 0, PI / 2);
   C(gr, 'InlayDiscRear', 'Brass', 0.022, 0.006, 0.053, 0, 0.022, 0, 0, PI / 2);
@@ -189,11 +172,6 @@ function Coachgun(THREE) {
   B(b, 'LatchTip', 'Steel', 0.07, 0.045, 0.03, 0, 0.055, -0.982);
   C(b, 'LatchButton', 'SteelDark', 0.013, 0.02, 0, 0.058, -0.999, PI / 2);
   for (const [s, n] of SIDES) {
-    B(b, 'ForeEndLipWear' + n, 'WalnutWorn', 0.026, 0.006, 0.49, s * 0.1175, 0.176, -0.6745);
-    grain(B, b, 'CheekGrain' + n, 0.13, s, s > 0
-      ? [[0.042, -0.675, 0.44, 0.02, 0.014], [0.155, -0.705, 0.38, -0.03, 0.012], [0.095, -0.47, 0.06, 0.12, 0.014], [0.105, -0.88, 0.07, -0.1, 0.013]]
-      : [[0.043, -0.695, 0.41, -0.025, 0.013], [0.156, -0.665, 0.44, 0.02, 0.014], [0.11, -0.465, 0.065, -0.09, 0.016], [0.09, -0.875, 0.06, 0.11, 0.012]]);
-    checker(B, b, 'ForeEndCheck' + n, 0.13, s, 0.10, -0.6745, 0.08, 0.32, 2, 0.42);
   }
   for (const ch of b.children) { ch.position.x -= HINGE0[0]; ch.position.y -= HINGE0[1]; ch.position.z -= HINGE0[2]; }
   b.position.set(...HINGE);

@@ -24,6 +24,12 @@ local CASES = {
 	Ranger = { Vector3.new(0.1, 0.04, 0.04), BRASS },
 	Patriot = { Vector3.new(0.08, 0.035, 0.035), BRASS },
 	Speakeasy = { Vector3.new(0.07, 0.04, 0.04), BRASS },
+	Warden = { Vector3.new(0.06, 0.04, 0.04), BRASS },
+	Longbow = { Vector3.new(0.13, 0.045, 0.045), BRASS },
+	Brigand = { Vector3.new(0.08, 0.035, 0.035), BRASS },
+	Hammer = { Vector3.new(0.11, 0.04, 0.04), BRASS },
+	Mauler = { Vector3.new(0.2, 0.075, 0.075), Color3.fromRGB(142, 42, 34) },
+	Rattler = { Vector3.new(0.07, 0.035, 0.035), BRASS },
 }
 -- reload cue sounds that differ per gun
 local CUE_SOUND = {
@@ -185,6 +191,12 @@ local LAYERS = {
 	Patriot = { "PatriotFire", "SMGBoltClack" },
 	Speakeasy = { "SpeakeasyFire", "SMGBoltClack" },
 	Nova = { "NovaFire" },
+	Warden = { "WardenFire" },
+	Longbow = { "LongbowFire", "LongbowBody" },
+	Brigand = { "BrigandFire", "SMGBoltClack" },
+	Hammer = { "HammerFire", "MGBeltRattle" },
+	Mauler = { "MaulerFire", "ShotgunBody" },
+	Rattler = { "RattlerFire", "SMGBoltClack" },
 	Thumper = { "ThumperFire" },
 	ArcCoil = { "ArcFire" },
 	Gale = { "GaleFire" },

@@ -266,7 +266,7 @@ return {
 		Pattern = { 0.4, -0.3 },
 		MoveMult = 1,
 		AdsSpeed = 1,
-		Fire = "PistolFire",
+		Fire = "WardenFire",
 	},
 	Rattler = {
 		Name = "Rattler",
@@ -291,7 +291,7 @@ return {
 		Pattern = { 0.15, -0.15, 0.25, -0.05, 0.2, -0.25 },
 		MoveMult = 1.05,
 		AdsSpeed = 1.35,
-		Fire = "SMGFire",
+		Fire = "RattlerFire",
 	},
 	Mauler = {
 		Name = "Mauler",
@@ -317,7 +317,7 @@ return {
 		Pattern = { 0.5, -0.4, 0.3 },
 		MoveMult = 0.92,
 		AdsSpeed = 0.85,
-		Fire = "ShotgunFire",
+		Fire = "MaulerFire",
 	},
 	Brigand = {
 		Name = "Brigand",
@@ -342,7 +342,7 @@ return {
 		Pattern = { 0.2, -0.1, 0.25, 0.1, -0.2, 0.3 },
 		MoveMult = 0.95,
 		AdsSpeed = 0.95,
-		Fire = "SMGFire",
+		Fire = "BrigandFire",
 	},
 	Hammer = {
 		Name = "Hammer",
@@ -369,7 +369,7 @@ return {
 		Pattern = { 0.3, 0.35, 0.1, 0.35, -0.15, 0.45, 0.2, -0.1 },
 		MoveMult = 0.82,
 		AdsSpeed = 0.6,
-		Fire = "MGFire",
+		Fire = "HammerFire",
 	},
 	Longbow = {
 		Name = "Longbow",
@@ -396,7 +396,7 @@ return {
 		Pattern = { 0.4 },
 		MoveMult = 0.9,
 		AdsSpeed = 0.55,
-		Fire = "MGFire",
+		Fire = "LongbowFire",
 	},
 	Thumper = {
 		Name = "Thumper",

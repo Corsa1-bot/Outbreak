@@ -120,6 +120,9 @@
   ]
  ],
  "_notes": {
-  "invisible_ok_boxes": "road south tree line (forest beyond, Edge_Trees); drained-pool edge (the drop + sawhorses/tape read as the barrier)"
- }
+  "invisible_ok_boxes": "road south tree line (forest beyond, Edge_Trees); drained-pool edge (the drop + sawhorses/tape read as the barrier)",
+  "board_door": "2.0 studs from a door/window edge: the SMG board sits 2.2 from the shop back door (coffee station on its other side), reviewer-accepted"
+ },
+ "wallbuys": "../../src/shared/Config/WallBuys.luau",
+ "board_door": 2.0
 }

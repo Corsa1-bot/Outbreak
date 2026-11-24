@@ -38,19 +38,34 @@ for i in range(8):
     d.rectangle((x0 + 12, y0 + 12, x0 + 80, y0 + 40), fill=acc2 + (255,))
     barcode(x0 + 168, y0 + 196, 70, 40)
 # ---- poster prints (pictures, no text)
-x0, y0 = cell(0, 2); d.rectangle((x0, y0, x0 + C - 1, y0 + C - 1), fill=(240, 150, 60, 255))
-d.ellipse((x0 + 140, y0 + 40, x0 + 220, y0 + 120), fill=(255, 230, 120, 255))
-d.polygon([(x0, y0 + 256), (x0 + 90, y0 + 110), (x0 + 160, y0 + 200), (x0 + 210, y0 + 150), (x0 + 256, y0 + 256)], fill=(60, 40, 70, 255))
+# coffee ad: steaming paper cup on a warm brown field, with a sleeve band and a lid
+x0, y0 = cell(0, 2); d.rectangle((x0, y0, x0 + C - 1, y0 + C - 1), fill=(120, 70, 40, 255))
+d.ellipse((x0 + 40, y0 + 200, x0 + 216, y0 + 236), fill=(90, 50, 28, 255))                                     # saucer shadow
+d.polygon([(x0 + 80, y0 + 90), (x0 + 176, y0 + 90), (x0 + 162, y0 + 214), (x0 + 94, y0 + 214)], fill=(245, 240, 228, 255))   # cup
+d.rectangle((x0 + 74, y0 + 78, x0 + 182, y0 + 94), fill=(230, 225, 210, 255))                                  # lid
+d.polygon([(x0 + 86, y0 + 130), (x0 + 170, y0 + 130), (x0 + 166, y0 + 166), (x0 + 90, y0 + 166)], fill=(200, 40, 40, 255))   # sleeve
+for k, sx in enumerate((104, 128, 152)):                                                                          # steam
+    pts = [(x0 + sx + 10 * math.sin(t * .9 + k), y0 + 70 - t * 7) for t in range(8)]
+    d.line(pts, fill=(250, 245, 235, 255), width=6)
 x0, y0 = cell(1, 2); d.rectangle((x0, y0, x0 + C - 1, y0 + C - 1), fill=(200, 30, 35, 255))
 d.ellipse((x0 + 48, y0 + 60, x0 + 208, y0 + 150), fill=(230, 160, 60, 255)); d.rectangle((x0 + 44, y0 + 120, x0 + 212, y0 + 140), fill=(90, 50, 30, 255))
 d.rectangle((x0 + 50, y0 + 140, x0 + 206, y0 + 150), fill=(90, 160, 60, 255)); d.ellipse((x0 + 48, y0 + 135, x0 + 208, y0 + 190), fill=(230, 160, 60, 255))
-x0, y0 = cell(2, 2); d.rectangle((x0, y0, x0 + C - 1, y0 + C - 1), fill=(20, 40, 80, 255))
-d.rounded_rectangle((x0 + 30, y0 + 120, x0 + 226, y0 + 170), 20, fill=(220, 220, 230, 255)); d.polygon([(x0 + 70, y0 + 120), (x0 + 100, y0 + 85), (x0 + 170, y0 + 85), (x0 + 200, y0 + 120)], fill=(200, 200, 215, 255))
-for cx in (x0 + 75, x0 + 185): d.ellipse((cx - 22, y0 + 150, cx + 22, y0 + 194), fill=(20, 20, 20, 255))
-for k in range(30): px, py = x0 + R.randint(0, 255), y0 + R.randint(0, 80); d.point((px, py), fill=(255, 255, 255, 255))
-x0, y0 = cell(3, 2); d.rectangle((x0, y0, x0 + C - 1, y0 + C - 1), fill=(250, 220, 40, 255))
-pts = [(x0 + 128 + math.cos(a) * (110 if j % 2 else 50), y0 + 128 + math.sin(a) * (110 if j % 2 else 50)) for j, a in enumerate([k * math.pi / 8 for k in range(16)])]
-d.polygon(pts, fill=(230, 50, 40, 255)); d.ellipse((x0 + 90, y0 + 90, x0 + 166, y0 + 166), fill=(250, 250, 240, 255))
+# hot dog ad: bun + sausage + mustard zigzag on teal, with a red price-burst corner
+x0, y0 = cell(2, 2); d.rectangle((x0, y0, x0 + C - 1, y0 + C - 1), fill=(20, 130, 130, 255))
+d.rounded_rectangle((x0 + 28, y0 + 118, x0 + 228, y0 + 176), 28, fill=(225, 160, 70, 255))                     # bun
+d.rounded_rectangle((x0 + 18, y0 + 108, x0 + 238, y0 + 146), 19, fill=(170, 55, 40, 255))                      # sausage
+d.line([(x0 + 40 + k * 22, y0 + 122 + (k % 2) * 12) for k in range(9)], fill=(250, 210, 40, 255), width=6)     # mustard
+burst = [(x0 + 205 + math.cos(a) * (40 if j % 2 else 24), y0 + 50 + math.sin(a) * (40 if j % 2 else 24)) for j, a in enumerate([k * math.pi / 7 for k in range(14)])]
+d.polygon(burst, fill=(220, 40, 40, 255))
+# cola ad (soda machine + soda shipper): a dark bottle with a white label wave on red, bubbles and an ice-cold blue swoosh
+x0, y0 = cell(3, 2); d.rectangle((x0, y0, x0 + C - 1, y0 + C - 1), fill=(205, 30, 35, 255))
+d.pieslice((x0 - 60, y0 + 150, x0 + 316, y0 + 330), 180, 360, fill=(70, 150, 215, 255))                      # cold swoosh
+bot = [(x0 + 116, y0 + 30), (x0 + 140, y0 + 30), (x0 + 142, y0 + 70), (x0 + 166, y0 + 110), (x0 + 166, y0 + 226),
+       (x0 + 90, y0 + 226), (x0 + 90, y0 + 110), (x0 + 114, y0 + 70)]
+d.polygon(bot, fill=(55, 25, 20, 255)); d.rectangle((x0 + 114, y0 + 22, x0 + 142, y0 + 34), fill=(200, 200, 205, 255))   # bottle + cap
+d.polygon([(x0 + 90, y0 + 140), (x0 + 166, y0 + 128), (x0 + 166, y0 + 168), (x0 + 90, y0 + 180)], fill=(245, 245, 240, 255))  # label
+d.line([(x0 + 96, y0 + 158), (x0 + 128, y0 + 146), (x0 + 160, y0 + 152)], fill=(205, 30, 35, 255), width=6)
+for k in range(9): bx_, by_ = x0 + 30 + (k * 23) % 200, y0 + 40 + (k * 37) % 120; d.ellipse((bx_, by_, bx_ + 10, by_ + 10), outline=(250, 250, 250, 255), width=2)
 # ---- cracks (transparent, white-ish hairlines radiating from an impact point + rings)
 for k, (ix, iy) in enumerate(((0.4, 0.45), (0.65, 0.3))):
     x0, y0 = cell(k, 3); cx, cy = x0 + ix * C, y0 + iy * C
@@ -66,7 +81,9 @@ for k, (ix, iy) in enumerate(((0.4, 0.45), (0.65, 0.3))):
     d.ellipse((cx - 6, cy - 6, cx + 6, cy + 6), fill=(255, 255, 255, 240))
 # ---- flyer (paper + picture + scribble lines + tear-off tabs), clipboard sheet (ruled form with scribbles)
 x0, y0 = cell(2, 3); d.rectangle((x0, y0, x0 + C - 1, y0 + C - 1), fill=(245, 240, 225, 255))
-d.rectangle((x0 + 30, y0 + 20, x0 + 226, y0 + 110), fill=(60, 110, 160, 255)); d.ellipse((x0 + 100, y0 + 40, x0 + 156, y0 + 96), fill=(240, 200, 60, 255))
+d.rectangle((x0 + 70, y0 + 16, x0 + 186, y0 + 116), fill=(200, 196, 186, 255))                                 # missing-person photo
+d.ellipse((x0 + 104, y0 + 30, x0 + 152, y0 + 78), fill=(70, 66, 62, 255)); d.pieslice((x0 + 84, y0 + 74, x0 + 172, y0 + 150), 180, 360, fill=(70, 66, 62, 255))
+d.rectangle((x0 + 30, y0 + 118, x0 + 226, y0 + 128), fill=(200, 30, 30, 255))                                   # red headline bar
 for k in range(4): scribble(x0 + 30, y0 + 135 + k * 18, x0 + 226, y0 + 135 + k * 18, (40, 40, 40, 255), 3)
 for k in range(8): d.line((x0 + k * 32, y0 + 215, x0 + k * 32, y0 + 255), fill=(150, 150, 150, 255), width=2)
 x0, y0 = cell(3, 3); d.rectangle((x0, y0, x0 + C - 1, y0 + C - 1), fill=(250, 250, 248, 255))

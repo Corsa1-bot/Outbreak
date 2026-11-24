@@ -69,7 +69,6 @@ def billboard(seed=1, W=24.0, H=10.0):
     B(P, (W, .2, 1.6), (0, y0 - .2, -.8), 'steel', .02, base=.4)                              # catwalk
     T(P, [V(-W / 2, y0 + .9, -1.5), V(W / 2, y0 + .9, -1.5)], .05, 'steel', 4)
     for k in range(3):                                                                    # three print panels, one torn away
-        if k == 1 and seed % 2: continue
         x0 = -W / 2 + k * W / 3; q = quad(W / 3 - .1, H, 'z', .02, x0 + W / 6, y0 + H / 2)
         P.glow.setdefault('print', MB()).add(q, ls_props4._baked(q, planar_uv(PRINTS[seed % 4], (0, 1), (1, 1), -W / 2, W / 2, y0, y0 + H)))   # one picture per board
     for k in range(2): P.add(at(box((.2, 3, .3), 0), (rng.uniform(-W / 2, W / 2), y0 + H + .8, 0), (0, 0, rng.uniform(-30, 30))), S('steel', base=.35, up=0, jit=0))

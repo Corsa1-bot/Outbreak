@@ -215,7 +215,7 @@
     },
     {
      "name": "Billboard_s1_Glow_print",
-     "tris": 4,
+     "tris": 6,
      "size": [
       23.9,
       10.0,
@@ -229,7 +229,7 @@
      ]
     }
    ],
-   "tris": 216,
+   "tris": 218,
    "collision": "box",
    "size": [
     24.6,
@@ -289,7 +289,7 @@
     },
     {
      "name": "Billboard_s3_Glow_print",
-     "tris": 4,
+     "tris": 6,
      "size": [
       23.9,
       10.0,
@@ -303,7 +303,7 @@
      ]
     }
    ],
-   "tris": 216,
+   "tris": 218,
    "collision": "box",
    "size": [
     24.6,
@@ -1675,11 +1675,11 @@
    "parts": [
     {
      "name": "CoolerBank2_s3",
-     "tris": 2333,
+     "tris": 2457,
      "size": [
-      5.6,
+      5.84,
       8.85,
-      4.7
+      4.81
      ],
      "glow": null,
      "color": null
@@ -1730,23 +1730,23 @@
      ]
     }
    ],
-   "tris": 2615,
+   "tris": 2739,
    "collision": "box",
    "size": [
-    5.6,
+    5.84,
     8.85,
-    4.7
+    4.81
    ]
   },
   "CoolerBank4_s4": {
    "parts": [
     {
      "name": "CoolerBank4_s4",
-     "tris": 4578,
+     "tris": 4702,
      "size": [
-      10.6,
+      10.84,
       8.85,
-      4.7
+      4.81
      ],
      "glow": null,
      "color": null
@@ -1797,12 +1797,12 @@
      ]
     }
    ],
-   "tris": 5054,
+   "tris": 5178,
    "collision": "box",
    "size": [
-    10.6,
+    10.84,
     8.85,
-    4.7
+    4.81
    ]
   },
   "Cruiser_s1": {
@@ -3959,43 +3959,6 @@
     0.35
    ]
   },
-  "Poster_s4": {
-   "parts": [
-    {
-     "name": "Poster_s4",
-     "tris": 48,
-     "size": [
-      2.81,
-      3.72,
-      0.07
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "Poster_s4_Glow_print",
-     "tris": 32,
-     "size": [
-      2.6,
-      3.6,
-      0.31
-     ],
-     "glow": "print",
-     "color": [
-      255,
-      255,
-      255
-     ]
-    }
-   ],
-   "tris": 80,
-   "collision": "none",
-   "size": [
-    2.81,
-    3.72,
-    0.34
-   ]
-  },
   "Poster_s5": {
    "parts": [
     {
@@ -4680,43 +4643,6 @@
     9.0,
     43.0,
     2.4
-   ]
-  },
-  "Slush": {
-   "parts": [
-    {
-     "name": "Slush",
-     "tris": 486,
-     "size": [
-      2.0,
-      2.7,
-      2.1
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "Slush_Glow_display",
-     "tris": 88,
-     "size": [
-      1.5,
-      0.18,
-      0.5
-     ],
-     "glow": "display",
-     "color": [
-      127,
-      214,
-      168
-     ]
-    }
-   ],
-   "tris": 574,
-   "collision": "box",
-   "size": [
-    2.0,
-    2.84,
-    2.1
    ]
   },
   "SpeakerPost": {
@@ -5753,7 +5679,7 @@
   {
    "name": "Static_Walls_0",
    "group": "Static",
-   "tris": 3292,
+   "tris": 3328,
    "size": [
     226.73,
     20.0,
@@ -5773,7 +5699,7 @@
   {
    "name": "Static_Floors_0",
    "group": "Static",
-   "tris": 840,
+   "tris": 1016,
    "size": [
     201.5,
     10.06,

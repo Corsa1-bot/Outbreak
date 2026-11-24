@@ -1,142 +1,123 @@
-# Last Stop: play-test review (review 17, re-walk of Z1/Z2/Z4 + every print-atlas surface, place through PR #263)
+# Last Stop: play-test review (review 18, final print re-check, place through PR #264, atlas v3)
 
-MAP: Last Stop  VERDICT: **FAIL**  (zones walked this round: 3/3 (Z1, Z2, Z4), six-view stops: 11, images: 86; Z3/Z5/Z6/Z7 carried from review 16 and re-checked for atlas prints only)
+MAP: Last Stop  VERDICT: **PASS**  (zones walked this round: 3/3 (Z1, Z5, Z7, plus the Z6 drive-in for the billboard sight line), six-view stops: 4, images: 52; Z2/Z3/Z4/Z6 carried from reviews 16/17)
 
-All three fixes from review 16 are done and look right in Play: the coffee and hot-dog headers, the missing-person flyers, the diner checker running wall to wall, the shop east-wall strip, and the laundry washer.
+Both print classes that failed review 17 are fixed in Play:
+- **Drink fixtures:** the soda shipper header and the motel soda machine now show the cola-bottle ad.
+- **Billboards:** Billboard_s1 and Billboard_s3 print all three panels as one ad.
 
-The FAIL comes from step 2, the atlas sweep. Two print classes still read wrong:
-- **Burger art on drink fixtures.** The soda machine and the soda-bottle shipper both show a burger.
-- **Two roadside billboards with a blank middle third.** The billboards at (176,136) and (-150,-36) have a bare panel through the middle. The (176,136) one is in plain view from the drive-in. This was already there in review 16 and I passed it then; that was a miss.
+The print sweep covered all 36 atlas parts. None shows a placeholder, a product mismatch or a blank panel. Nothing else around the changed props broke.
 
 | Zone | Verdict |
 |---|---|
-| Z1 Shop + garage | **FAIL**: Shipper_s1 header is a burger over a soda-bottle display (C1, same class as the VendPair below) |
-| Z2 Diner + storeroom/power room | PASS |
+| Z1 Shop + garage | PASS (this round): the Shipper_s1 header is the cola ad over the soda bottles; gondola end caps, posters, flyers, coolers and labels all fit |
+| Z2 Diner + storeroom/power room | PASS (carried from review 17; its prints were re-checked this round: clipboard, power-room flyers, Shelving_s3 labels) |
 | Z3 Car wash | PASS (carried; no atlas users) |
-| Z4 Laundry / Lane | PASS |
-| Z5 Motel + pool | **FAIL**: VendPair red soda machine shows a burger picture (C1) |
-| Z6 Drive-in | PASS (concession menu reads well); the billboard below is visible from here |
-| Z7 Back lot / Street + outskirts | **FAIL**: Billboard_s1 and Billboard_s3 prints have a blank middle third (C1) |
+| Z4 Laundry / Lane | PASS (carried from review 17; prints re-checked: Flyers_s5, Spill_s3, the cracked north-window pane) |
+| Z5 Motel + pool | PASS (this round): the VendPair red machine is a cola machine with the bottle ad |
+| Z6 Drive-in | PASS (carried; this round re-checked the six views at dr2 and the concession menu: burger / coffee / cola / hot dog) |
+| Z7 Back lot / Street + outskirts | PASS (this round): Billboard_s1 is a burger and Billboard_s3 a cola ad, each across all three panels; Billboard_s2 is still the hot dog |
 
 E2 and E3 were skipped as asked.
 
-## Step 0: Studio sweep (Edit, `tools/review/sweep.luau` pasted whole)
-`SWEEP HITS: 2 hits (route=2); 836 props, 8 statics, 12 routes`. The two hits are `Buy_Door_CarWash` and `Buy_Door_Diner`, both NoPath. These are the known false alarms: both targets sit behind closed paid doors in Edit.
+## Step 0: Studio sweep (Edit, after Play)
+`tools/review/sweep.luau` sections 1, 2, 4 and 6 (float, clip, rail, terrain) gave `CLEAN: 0 hits; 836 props, 8 statics`.
 
-There are 0 float, clip, wallbuy, rail, window, landing or terrain hits.
-
-In Play I also checked every flyer, poster and clipboard for a gap to the wall (`Structure.Colliders`). All ten are flush, at 0.02 to 0.05.
+The wall-buy, window, landing and route sections were not re-run: PR #264 changed only print UVs and the atlas. Their last result, from review 17, was 2 known NoPath false alarms behind paid doors.
 
 ## How this run was done
-- **TestLock:** "A" was kept for the run and cleared to nil in Edit at the end. My Play is stopped.
+- **TestLock:** "A" was kept for the run and cleared to nil in Edit at the end. My Play is stopped and Studio is in Edit.
+- **Edit check:** all 36 MeshParts with TextureID 101302557179277 were listed (atlas v3 is live).
 - **Setup:**
   - Client fired `Remotes.Party:FireServer("Solo","LastStop")`.
   - Server set DevGod = true and FireRateMult 0.001. A loop kept Health at 1e6 and cleared Zombies.
-  - The 9 Kind=Door/Debris models were sunk with CanCollide/CanQuery off, and all 7 zones were set Open.
+  - The 9 Kind=Door/Debris models were sunk (CanCollide/CanQuery off), and all zones were set Open.
 - **Hiding the player view:** a client RenderStep hid the rig, the camera viewmodel and the ScreenGuis.
-- **Walk:**
-  - Every move was `Humanoid:MoveTo` with a 6 to 8 s limit.
-  - At each stop: `screen_capture` at eye height 4.6, views N/E/S/W plus down 35° and up 30°.
-  - The route: shop, garage, then around the pump islands to the diner, the counter side and the power room, then the laundry and its north door lane. After that the motel gallery to the VendPair, the pool, the drive-in and the concession.
-- **Power:** I pulled the PowerSwitch through its real ProximityPrompt (E), and Power went true. Diner power-on: `1795502071474-g096k3`.
-- **Billboard prints:** the billboards stand outside the walkable area. I judged their art from a camera placed near each board (`bb*c`), and checked what a player sees from the drive-in dr2 spot (139,99) and the street (-29,-52).
+- **Walk:** every move was `Humanoid:MoveTo` with a 6 to 8 s limit. At each stop: `screen_capture` at eye height 4.6, views N(-z)/E/S/W, plus down 35° and up 30°.
+- **Route:**
+  1. Shop: the shipper and the gondolas.
+  2. Out the shop front door, to the diner (west door) and the power room.
+  3. The laundry, then out its north door (gap x 91-99), to the motel VendPair.
+  4. Down the motel gallery to (130,30), through the drive-in gate (gap x 104-114, z 46), to dr2 (139,99).
+  5. Back via the courtyard, laundry and diner to the street (-29,-52) and the back lot (-51,-51).
+- **Billboards:** I judged each from a player spot (the sight line) and from a camera near the board (the art).
 
 Image dir: `C:\Users\yaq\.claude\projects\C--Users-yaq-RobloxProjects-Outbreak--claude-worktrees-lane-a-phase1-7740ec\e94afac8-1914-4a3b-b615-582fc604d938\tool-results\`, files `mcp-Roblox_Studio-blob-<id>.jpg`.
 
-## FAIL findings (fix by class)
+## Print check: every atlas user (36 parts)
 
-### [C1] Burger art on drink fixtures (Z5 + Z1)
-- **Z5, VendPair red machine (132.1, 4.0, -12.6), `VendPair_Glow_print`:** a classic red soda machine (selection buttons, can bin) with a big burger picture. It reads as an unrelated picture.
-  - img `1795502165135-ax6twc`.
-- **Z1, `Shipper_s1` (-12.8, 3.1, 20.2), `Shipper_s1_Glow_print`:** a cardboard floor display stacked with soda bottles, and its header is the burger.
-  - img `1795501582407-kk1xef`.
-- **Fix:** atlas v2 has no drink cell. Add a soda/cola cell (a bottle or can ad), and point both prints' UVs at it.
-- **Same class, checked and fine:** burger on Gondola2D_s2 north, Poster_s3 and the concession menu (food contexts). Coffee cup on Gondola2D_s1 north and the menu. Hot dog on Gondola2D_s1 south and Billboard_s2. CoolerBank labels show drink labels.
+| Zone | Part(s) | Reads as | img |
+|---|---|---|---|
+| Z1 | Shipper_s1 print (header) + label | Cola bottle ad over a bottle display. PASS | `1795502831892-45n206`, `1795502828525-mcp7mg` |
+| Z1 | Gondola2D_s1 / _s2 prints (4 end caps) | S ends: cola (was the starburst) and hot dog. N ends: coffee and burger. PASS | `1795502856459-runkjv`, `1795502857958-omcdlu`, `1795502846992-4w67dw` |
+| Z1 | Gondola2D/2W labels (s1, s2, s5, s6) | Shelf-edge price strips. PASS | `1795502837730-oefwww`, `1795502866124-odxct6` |
+| Z1 | Poster_s1 / _s3 (SW corner) | Torn cola poster and torn burger poster. PASS | `1795502863190-yeskdf`, `1795502838975-gygbpe` |
+| Z1 | Poster_s2 + Flyers_s4 (SE) | Torn hot-dog band poster; missing-person flyers. PASS | `1795502870043-iy61fd` |
+| Z1 | Poster_s5 (NE, by the side door) | Torn burger poster. PASS | `1795502866124-odxct6` |
+| Z1 | CoolerBank2_s3 / 4_s4 labels + cracks | Drink labels and cracked doors. PASS | `1795502876024-1w47u3` |
+| Z1 | BoardedGlass_s1 / _s2 cracks | Cracked boarded front windows. PASS | `1795502835208-x8jcmz` |
+| Z1 | Spill_s1 label | Products spilled on the floor by the gondola. PASS | `1795502837730-oefwww` |
+| Z1 garage | Flyers_s2, Clipboard_s1, Gondola2W_s9 label | Missing-person flyers, a work clipboard, shelf strips. PASS | `1795502895438-p7q9s4`, `1795502882706-xhhnlk`, `1795502884271-raknip` |
+| Z2 | Clipboard_s2, Flyers_s3, Shelving_s3, Pane39_39_s4 | Clipboard; flyers in the power room; box labels; cracked power-room window. PASS | `1795502956987-4bhy4x`, `1795502958636-un63wu`, `1795502962770-fn4w8v` |
+| Z4 | Flyers_s5, Spill_s3, Pane46_55_s3 | Flyers on the island wall; a spill; cracked north window. PASS | `1795502964469-0heza7`, `1795502966001-nzi6a5`, `1795503232576-uq76cr` |
+| Z5 | VendPair print + label | Red cola machine with the bottle ad; snack machine beside it. PASS | `1795503024684-sozfou`, `1795503029450-njzawe` |
+| Z6 | Concession_s1 print | Menu with burger / coffee / cola / hot dog. PASS | `1795503163979-cpt570` |
+| Z7 | Billboard_s3 (176,17.4,136) | Cola ad across all three panels; seen from dr2. PASS | `1795503148761-0xhc47`, `1795503145011-l0192i` |
+| Z7 | Billboard_s1 (-150,18.7,-36) | Burger across all three panels. PASS | `1795503362286-u259s7` |
+| Z7 | Billboard_s2 (250,-80) | Hot dog across all three panels (unchanged). PASS | `1795503382851-uv1glr` |
 
-### [C1] Billboard prints with a blank middle third (Z7, seen from Z6)
-- **What's wrong:** all three billboards share the same geometry (`*_Glow_print` 23.9 x 10). On `Billboard_s3` (176, 17.4, 136) and `Billboard_s1` (-150, 18.7, -36), the middle third of the print is a flat grey-navy panel.
-  - It cuts the starburst (s3) and the burger (s1) exactly in half.
-  - It reads as a missing texture or broken print, not as a torn sheet: the edges are straight, with no ragged paper and no backing boards showing.
-- **`Billboard_s2` (250, -80)** shows the full hot dog across all three panels. Fine.
-- **img:**
-  - s3 close `1795502307877-oyc3nw`; s3 from drive-in dr2 (139,99) `1795502328543-x6omqy`, already visible in review 16's `1795500326856-ooso23`.
-  - s1 close `1795502309710-0vliyy`; from the street (-29,-52) s1 is hidden behind the gate, trees and moon (`1795502330328-fjd91w`).
-  - s2 close `1795502311344-jdxzk9`.
-- **Fix:** remap the middle-third UVs of the s1/s3 print meshes onto the ad, the way s2 is mapped. If a torn board is the intent, make it read torn: ragged paper edge, peeled strip, bare boards.
-
-## Checked and passing this round
-- **Z1 gondola end caps (both gondolas, both ends):**
-  - s1 north is a coffee cup; s1 south is a hot dog; s2 north is a burger; s2 south is a starburst.
-  - No placeholder icon, no car picture. img `1795501550394-33tgxs` (N ends), `1795501549478-vq5727` (S ends), `1795501537261-4c2g84`.
-- **Z1 posters:**
-  - Torn and taped food ads (starburst, burger, maple-leaf/hot-dog band) on the SW, SE and NE walls.
-  - img `1795501577124-5zbglx`, `1795501578940-wmwwyp`, `1795501580857-vsb76t`.
-- **Flyers:** all four sets are now missing-person notices with a silhouette photo and red header. None reads as a placeholder.
-  - shop east wall: `1795501578940-wmwwyp`
-  - garage: `1795501632154-583hio`
-  - power room north wall (73,-6): `1795502020024-rwgjd0`
-  - laundry west wall: `1795502096737-wefnuy`
-  - laundry island wall: `1795502118702-962i9q`
-- **Other atlas users:** clipboards (garage, diner), Shelving_s3 box labels, cooler labels and cracks, glass cracks, Spill labels, and the concession menu (burger / coffee / starburst / hot dog). All PASS.
-  - img `1795502023242-tt3kdv`, `1795501532979-x128gn`, `1795502267663-zwkwsh`.
-- **Shop floor:** the checker runs to the east wall at the Coachgun, with no plain strip (`1795501514046-ss171k`, `1795501522144-yq6wam`). It is wall to wall at every stop.
-- **Diner floor:**
-  - The checker runs to the east wall (jukebox, Grinder, laundry door) with no mid-room edge, power off and on. img `1795501839647-w2e2ir`, `1795501900497-eddr2q`, `1795501905493-swby25`, `1795502071474-g096k3`.
-  - The counter-side edge stops on the power-room threshold line at the x 67.5 partition (`1795502035006-4du523`, `1795502036340-s9p9e9`, `1795501935294-8kpm37`).
-- **Laundry floor:** the checker covers the whole room (`1795502099403-zd6pd4`, `1795502120070-kxt0k0`).
-- **Laundry washer `Washer_s1` (95,-37.5):** it now faces +z, and its porthole reads from the room (`1795502095521-169e7s`, `1795502099403-zd6pd4`).
+## Z1 and Z5 around the changed props
+- **Shop (-7,17):**
+  - The shipper stands on the floor, and the two loose bottles beside it lie flat.
+  - The checker floor runs wall to wall, and the ceiling, doors, wall-buys (Coachgun, Hornet) and posters are intact.
+- **Motel (131,-6):**
+  - The VendPair stands on the walkway against the wall.
+  - The gallery, the pool and the barricades are unchanged.
+  - The black MysteryBox pallet is visible in the W view (a known Lane B note, below).
 
 ## Minor notes (not blocking)
-- **Z2, mystery-box spot pallet:** before power, the diner pallet at (61.5,-20.5) renders as a near-black blob with jagged edges (`1795501858029-6aq6ms`, `1795501839647-w2e2ir`). After power it reads as a pallet (`1795502071474-g096k3`).
-  - Correction to review 16: this is the MysteryBox `ClientFX.MysteryBox.Pallet` at `BoxSpot_Diner` (client, Lane B), not a map pallet at (57,-22).
-  - The courtyard one by the laundry north door is the same class (`1795502147119-ibpgo6`).
-  - Fix: lift the pallet albedo or give it a little emissive.
-- **Starburst ad:** the centre is a blank white oval with no "SALE" or price text (gondola s2 south, Poster_s1, concession menu, Billboard_s3). Adding text would stop it reading as an empty badge.
-- **Z6, concession:** the menu-board header strip is a blank orange bar with no lettering (`1795502267663-zwkwsh`).
-- **Z6, drive-in screen:** still a pale field with a black mountain silhouette and a sign-pole shape (`1795502302661-nhgrvc`). Carried.
-- **Pins:** some red flyer pins sit in the wall between sheets (garage `1795501632154-583hio`). Fine as pins, but they read like stray dots.
+- **Cola ad on wide prints** (gondola s2 south, Billboard_s3): it is cropped to a stubby bottle cut by the blue wave, and is a bit soft up close (`1795502846992-4w67dw`). It still reads as a cola ad.
+  - Like the starburst, the ad has no brand or price text.
+- **Billboard_s1 is not visible from the playable area.** From the street (-29,-52) and the back lot (-51,-51), the gate, fence and trees hide it (`1795503341387-cr8g9l`, `1795503360820-895d28`). This is fine; it only shows from outside.
+- **Empty pool (Z5):** a MoveTo across the pool steps off its low rim and drops the player 3 studs into the pool. The NW steps (99,4) lead back out (`1795503232576-uq76cr`). This is not a block, but a player can fall in by accident.
+- **Carried from review 17:**
+  - The MysteryBox ClientFX pallet renders near-black before power (Lane B). Seen this round at the motel/pool (`1795503034366-vgzsz7`).
+  - The concession header is a blank yellow strip (`1795503163979-cpt570`).
+  - The back of the drive-in screen is black from dr2 (`1795503155178-erseby`).
 
 ## BLOCKED routes
 None. Every stall was a straight-line MoveTo into an expected solid, and I re-routed around each one:
-- the garage compressor corner (-27,-10.7);
-- the pump-island / mystery-box pocket (0.6,-18.6), a known dead-end pocket;
-- the power-room south wall (71,-19.5) (its door is on the west side, from the counter);
-- the diner east wall beside the laundry door (79,-24);
-- the pool edge (125,3);
-- a parked car at (105,69) and (110,96);
-- the concession wall (81.5,81).
+- the shop front wall beside the door (4,9);
+- the laundry north-door jamb (99,-17); the door is the gap x 91-99;
+- the motel stair at (131.5,38);
+- the drive-in fence at z 46 (the gate is the gap x 104-114);
+- the courtyard west fence (91,3);
+- the diner front wall (41.5,-7); its door is on the west side, toward z -20.
 
 ## Captures (blob ids)
 | Stop | Position | N | E | S | W | Down | Up |
 |---|---|---|---|---|---|---|---|
-| Z1 shop s1 | 17,27.5 | 1795501517380-6y4zkp | 1795501514046-ss171k | 1795501518845-p4scd9 | 1795501520413-ok6lsw | 1795501522144-yq6wam | 1795501523778-zf8o2v |
-| Z1 shop s2 coolers | -10,37 | 1795501532979-x128gn | 1795501534077-ioe74o | 1795501535677-6lx8od | 1795501537261-4c2g84 | 1795501538860-qz3aaa | 1795501540292-izszuz |
-| Z1 shop s4 front | 0,14 | 1795501563060-q9c8qy | 1795501564759-4ie2qj | 1795501566342-7d8jm3 | 1795501567878-x5itg6 | 1795501569508-vj8ex8 | 1795501571227-csm8kn |
-| Z1 garage g1 | -51.5,22 | 1795501597140-5epvii | 1795501598857-pi5yov | 1795501600475-rkjs73 | 1795501602057-jomdrj | 1795501603890-9eb4x4 | 1795501605356-lhbjg1 |
-| Z1 garage g2 | -48,2 | 1795501612990-qf4iyp | 1795501614590-9jum6g | 1795501616089-1uiv88 | 1795501617672-eoqm0b | 1795501619542-eseita | 1795501620873-h3wc1x |
-| Z2 diner d1 | 50,-24 | 1795501838065-y3afy6 | 1795501839647-w2e2ir | 1795501841347-gis8cw | 1795501843197-tim6gv | 1795501844847-k2cawg | 1795501846746-rvqdj6 |
-| Z2 diner d2 | 68,-26 | 1795501898711-bmxacd | 1795501900497-eddr2q | 1795501902161-330rdq | 1795501903850-fmfn5f | 1795501905493-swby25 | 1795501907245-9knnj5 |
-| Z2 power room p1 | 73,-12 | 1795502020024-rwgjd0 | 1795502014675-33fkfy | 1795502023242-tt3kdv | 1795501933594-f2kgtm | 1795501935294-8kpm37 | 1795501937062-j78jep |
-| Z4 laundry l1 | 86,-33 | 1795502094087-y19ui3 | 1795502095521-169e7s | 1795502096737-wefnuy | 1795502098037-pb8v7b | 1795502099403-zd6pd4 | 1795502100693-8ehvex |
-| Z4 laundry l3 | 100,-26 | 1795502114752-r7ilqh | 1795502115903-rui4bu | 1795502117405-cwnqmx | 1795502118702-962i9q | 1795502120070-kxt0k0 | 1795502121069-xzetfy |
-| Z4 lane (north door) | 99,-14 | 1795502140002-ouhgd2 | 1795502141901-xp0q4o | 1795502143585-wx4iys | 1795502145285-v7xzaq | 1795502147119-ibpgo6 | 1795502148601-p4tnyi |
+| Z1 shop, shipper | -7,17 | 1795502835208-x8jcmz | 1795502836476-50noo3 | 1795502837730-oefwww | 1795502838975-gygbpe | 1795502840225-2ankvg | 1795502841560-tqwrjh |
+| Z5 motel, VendPair | 131,-6 | 1795503029450-njzawe | 1795503031099-eblyxh | 1795503032750-63l8ts | 1795503034366-vgzsz7 | 1795503036433-9bs9mv | 1795503037984-iib6ur |
+| Z6 drive-in dr2 (Billboard_s3 in view) | 139,99 | 1795503151745-7mgd15 | 1795503153478-im9pch | 1795503155178-erseby | 1795503156860-78zalr | 1795503158931-k3jusb | 1795503160243-mdiksk |
+| Z7 street / back lot | -44,-51 | 1795503368537-7cvln0 | 1795503370403-exy61z | 1795503371969-pei06q | 1795503373720-rppdy7 | 1795503375605-3negft | 1795503376985-qcqvvj |
 
 Extras:
-- gondola ends: S `1795501549478-vq5727`, N `1795501550394-33tgxs`
-- posters: SW `1795501577124-5zbglx`, SE + flyers `1795501578940-wmwwyp`, NE `1795501580857-vsb76t`
-- shipper `1795501582407-kk1xef`
-- garage flyers `1795501632154-583hio`
-- diner box-spot pallet `1795501858029-6aq6ms`
-- partition edge `1795502035006-4du523`, `1795502036340-s9p9e9`
-- diner power on `1795502071474-g096k3`
-- VendPair `1795502165135-ax6twc`
-- concession `1795502267663-zwkwsh`
-- drive-in screen `1795502302661-nhgrvc`
-- billboards: s3 `1795502307877-oyc3nw`, s1 `1795502309710-0vliyy`, s2 `1795502311344-jdxzk9`, s3 from dr2 `1795502328543-x6omqy`, street toward s1 `1795502330328-fjd91w`
+- shipper `1795502828525-mcp7mg`, `1795502831892-45n206`
+- gondola ends: S `1795502856459-runkjv`, N `1795502857958-omcdlu`, s2 S close `1795502846992-4w67dw`
+- posters: SW `1795502863190-yeskdf`, SE `1795502870043-iy61fd`, NE `1795502866124-odxct6`
+- coolers `1795502876024-1w47u3`
+- garage: flyers `1795502895438-p7q9s4`, clipboard `1795502882706-xhhnlk`, shelf `1795502884271-raknip`
+- diner: clipboard `1795502956987-4bhy4x`, power-room flyers `1795502958636-un63wu`, shelving `1795502962770-fn4w8v`
+- laundry: flyers `1795502964469-0heza7`, spill `1795502966001-nzi6a5`
+- VendPair `1795503024684-sozfou`
+- pool `1795503232576-uq76cr`
+- concession `1795503163979-cpt570`
+- billboards: s3 from dr2 `1795503145011-l0192i`, s3 close `1795503148761-0xhc47`, street toward s1 `1795503341387-cr8g9l`, back lot toward s1 `1795503360820-895d28`, s1 close `1795503362286-u259s7`, s2 close `1795503382851-uv1glr`
 
-Carried stops (Z3, Z5, Z6, Z7): see review 16 in git history (`a3eef89..8827f67`, `maps/LastStop/REVIEW.md`).
+Carried stops (Z2, Z4 from review 17; Z3, Z6 from review 16): see git history of `maps/LastStop/REVIEW.md` (`a3eef89`, `e40b942`).
 
-## To fix (builder, one batch)
-1. **Atlas:** add a soda/cola cell. Point `VendPair_Glow_print` (red machine) and `Shipper_s1_Glow_print` (header) at it.
-2. **`Billboard_s1` / `Billboard_s3` print meshes:** map the middle third onto the ad like `Billboard_s2`, or build a real torn-sheet look.
-3. **Optional:** brighten the MysteryBox ClientFX pallet (Lane B), put text in the starburst, and letter the concession header.
+## Optional polish (builder / Lane B, not blocking)
+1. Brighten the MysteryBox ClientFX pallet (Lane B).
+2. Letter the concession header strip, and put brand/price text on the starburst and cola ads.
+3. Consider a pool-rim rail or a visible warning so players don't drop into the empty pool by accident.

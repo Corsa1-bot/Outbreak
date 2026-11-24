@@ -137,9 +137,11 @@ Poses.BREAK = {
 	hold = Vector3.new(0, -0.055, -0.071), -- first shell, from the hand: just down the bore from the palm
 	gap = Vector3.new(-0.075, 0.031, 0.039), -- second shell, from the first: beside it in the fingers, a bit further back
 	roll = 160, -- deg the palm turns about the forearm to come over the top
-	-- the whole gun sits lower + tilts down for the reload (user: the loading arm got stuck at the screen edge):
-	-- position = camera-space drop, rotation = turn about the hip pose; blended in with the break, out after the snap
-	low = CFrame.new(0, -0.12, 0) * CFrame.Angles(rad(-6), 0, 0),
+	-- the whole gun sits lower + further out for the reload (user: the loading arm got stuck at the screen edge; on
+	-- the way in and out over the gun the forearm came within 0.14 of the eye and filled the screen). Position =
+	-- camera-space shift, rotation = turn about the hip pose (a tip-down brought the forearm CLOSER: 0.12); blended
+	-- in with the break, out after the snap. Play trace: nearest arm point 0.29+ through the whole reload
+	low = CFrame.new(0, -0.15, -0.14),
 }
 local SHELL_OUT = 0.22 -- a fresh shell lines up this far back from seated
 local PUSH = 0.1 -- how far the hand starts it in before letting go

@@ -26,7 +26,7 @@ local TEX = {
 }
 local WIND = Vector3.new(0.55, 0, 0.3) -- the one wind everything drifts on (studs/s at terminal speed)
 
-local RANGE = { ash = 110, ground = 130, forest = 190, lamp = 150, ember = 120 }
+local RANGE = { ash = 95, ground = 130, forest = 190, lamp = 150, ember = 120 }
 local SHAFT_NEAR = 12
 local CAP = { forest = 36, ground = 24 } -- nearest emitters kept on (ground counts sheets + puffs)
 
@@ -53,10 +53,10 @@ end
 local ASH_FINE = flip(Fx.emitter({
 	Texture = TEX.ash,
 	Color = ColorSequence.new(Color3.fromRGB(160, 158, 154)), -- grey ash, not white snow
-	Size = sized(0.17, 0.08),
+	Size = sized(0.13, 0.06),
 	Transparency = seq(0, 1, 0.15, 0.25, 0.85, 0.3, 1, 1),
 	Lifetime = NumberRange.new(8, 12),
-	Rate = 400, -- total over the ring boxes (split by footprint)
+	Rate = 280, -- total over the ring boxes (split by footprint)
 	Speed = NumberRange.new(0, 0.3),
 	SpreadAngle = Vector2.new(180, 180),
 	Acceleration = Vector3.new(WIND.X, -0.42, WIND.Z), -- with Drag 1: a steady slow fall drifting downwind
@@ -72,10 +72,10 @@ local ASH_FINE = flip(Fx.emitter({
 local ASH_FLAKE = flip(Fx.emitter({
 	Texture = TEX.ash,
 	Color = ColorSequence.new(Color3.fromRGB(150, 149, 146)),
-	Size = sized(0.3, 0.14),
+	Size = sized(0.22, 0.1),
 	Transparency = seq(0, 1, 0.15, 0.25, 0.85, 0.3, 1, 1),
 	Lifetime = NumberRange.new(14, 20),
-	Rate = 36,
+	Rate = 22,
 	Speed = NumberRange.new(0, 0.2),
 	SpreadAngle = Vector2.new(180, 180),
 	Acceleration = Vector3.new(WIND.X, -0.35, WIND.Z),
@@ -384,6 +384,10 @@ function Mist.start()
 		for _, it in items do
 			if it.kind == "ash" or it.kind == "ember" then
 				local live = on and it.d < RANGE[it.kind]
+				-- the tile round the camera stays off: its flakes spawn at the lens (one fills the view); the ring covers it
+				if it.kind == "ash" and math.abs(it.pos.X - cam.X) < 24 and math.abs(it.pos.Z - cam.Z) < 24 then
+					live = false
+				end
 				for _, e in it.emitters do
 					e.Enabled = live
 				end

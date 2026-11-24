@@ -209,6 +209,7 @@ local LEFT = {
 	-- its vertical foregrip like the MG
 	Brigand = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30 },
 	Hammer = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.09, -0.07, 0.02) },
+	Longbow = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30 }, -- cups the fore-end
 	-- MG: a vertical foregrip under the handguard front (GunKit, ahead of the belt, below the heat-shield cage) takes
 	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
 	-- offset 0.03 further left than the SMG keeps the thumb off the handguard; magDrop = the reload hand meets the

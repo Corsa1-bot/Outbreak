@@ -12,6 +12,7 @@ import { KIT as ArcCoil } from './arccoil-kit.js';
 import { KIT as Gale } from './gale-kit.js';
 import { KIT as Hammer } from './hammer-kit.js';
 import { KIT as Brigand } from './brigand-kit.js';
+import { KIT as Longbow } from './longbow-kit.js';
 
 const LIFT = /^Shell\d+$/;
 
@@ -37,5 +38,5 @@ function lifted(build) {
 }
 
 export const KIT = Object.fromEntries(
-  Object.entries({ ...Coachgun, ...Ranger, ...Patriot, ...Speakeasy, ...MysteryBox, ...Nova, ...ArcCoil, ...Gale, ...Hammer, ...Brigand }).map(([name, build]) => [name, lifted(build)]),
+  Object.entries({ ...Coachgun, ...Ranger, ...Patriot, ...Speakeasy, ...MysteryBox, ...Nova, ...ArcCoil, ...Gale, ...Hammer, ...Brigand, ...Longbow }).map(([name, build]) => [name, lifted(build)]),
 );

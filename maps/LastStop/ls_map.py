@@ -356,7 +356,7 @@ def dress():
     place('checkout()', 15.5, 19.5, E_, 0, 'Shop')
     place('cig_wall()', x1 - .5, 19.5, W_, 0, 'Shop')
     place('coffee_station()', 2.4, z1 - .5, 0, 0, 'Shop')                                 # leaves x 5.5..11.5 clear for the Hornet board
-    place('slush_machine()', 9.0, z1 - 2.4, 0, 3.0, 'Shop') if False else place('slush_machine()', 22.5, 30.0, W_, 0, 'Shop')
+    place('slush_machine()', 9.0, z1 - 2.4, 0, 3.0, 'Shop') if False else place('slush_machine()', 19.0, 30.0, W_, 0, 'Shop')          # off the Coachgun buyer's spot
     place('news_rack()', x0 + 1.2, 12.5, E_, 0, 'Shop')
     for k, x in enumerate((-8, 8)): place('boarded_glass(5, 6.5, %d)' % (k + 1), x, z0, 0, 2.5, 'Shop', 'bglass%d' % k)
     place('gondola(2, 5.2, False, 5, False, .66)', x1 - .6, 44.2, W_, 0, 'Shop', 'gondW1')
@@ -799,7 +799,7 @@ def apocalypse():
     blood('shopWall', 'splat', -24.45, 4.2, 27, 3.5, 3.5, E_, 'Front')                 # bare wall between the garage door and the wall gondola
     blood('foreDrag', 'drag', -8, .06, -33, 4, 10, 70); blood('forePool', 'pool', 8, .06, -22, 6, 5, 0)
     graffiti('garTally', 'NO FUEL\nNO HELP', -61.45, 9.5, 26.6, E_, 5, 2.6, '#e3c84a', -2); blood('garSplat', 'splat', -44, .06, 4, 5, 5, 0)
-    blood('oil1', 'oil', -52, .05, 4, 6, 5, 0); blood('oil2', 'oil', -36, .05, 2, 5, 4.5, 40); blood('oil3', 'oil', 8, .05, -28, 6, 5, 20); blood('garWall', 'splat', -50, 4.5, 29.45, 4, 4, N_, 'Front')
+    blood('oil1', 'oil', -52, .05, 4, 6, 5, 0); blood('oil2', 'oil', -36, .05, 2, 5, 4.5, 40); blood('oil3', 'oil', 8, .05, -28, 6, 5, 20); blood('garWall', 'splat', -51.5, 8.7, 29.45, 3.5, 3.5, N_, 'Front')
     blood('dinWall', 'splat', 40.55, 4.5, -16, 3.2, 3.2, E_, 'Front'); graffiti('dinner', 'DINNER IS SERVED', 79.45, 10.8, -32, W_, 8, 1.8, '#c8262a', -2)
     blood('dinPool', 'pool', 58, .08, -27, 5, 4, 30); blood('dinDrag', 'drag', 47, .08, -21, 3.6, 8, -80)
     blood('backSplat', 'splat', 10, .06, 58, 5, 5, 0); blood('lauPool', 'pool', 95, .08, -27, 4, 3.5, 0)

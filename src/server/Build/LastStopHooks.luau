@@ -113,7 +113,7 @@ return {
 	{ name = "Blood_oil1", kind = "decal", pos = Vector3.new(-52, 0.05, 4), yaw = 0, size = Vector3.new(6, 0.05, 5), attrs = { Face = "Top", Tex = "rbxassetid://126633283993580" } },
 	{ name = "Blood_oil2", kind = "decal", pos = Vector3.new(-36, 0.05, 2), yaw = 40, size = Vector3.new(5, 0.05, 4.5), attrs = { Face = "Top", Tex = "rbxassetid://126633283993580" } },
 	{ name = "Blood_oil3", kind = "decal", pos = Vector3.new(8, 0.05, -28), yaw = 20, size = Vector3.new(6, 0.05, 5), attrs = { Face = "Top", Tex = "rbxassetid://126633283993580" } },
-	{ name = "Blood_garWall", kind = "decal", pos = Vector3.new(-50, 4.5, 29.45), yaw = 0.0, size = Vector3.new(4, 4, 0.05), attrs = { Face = "Front", Tex = "rbxassetid://123329288563384" } },
+	{ name = "Blood_garWall", kind = "decal", pos = Vector3.new(-51.5, 8.7, 29.45), yaw = 0.0, size = Vector3.new(3.5, 3.5, 0.05), attrs = { Face = "Front", Tex = "rbxassetid://123329288563384" } },
 	{ name = "Blood_dinWall", kind = "decal", pos = Vector3.new(40.55, 4.5, -16), yaw = 270.0, size = Vector3.new(3.2, 3.2, 0.05), attrs = { Face = "Front", Tex = "rbxassetid://123329288563384" } },
 	{ name = "Graffiti_dinner", kind = "graffiti", pos = Vector3.new(79.45, 10.8, -32), yaw = 90.0, size = Vector3.new(8, 1.8, 0.05), attrs = { Color = "#c8262a", Rot = -2, Text = "DINNER IS SERVED" } },
 	{ name = "Blood_dinPool", kind = "decal", pos = Vector3.new(58, 0.08, -27), yaw = 30, size = Vector3.new(5, 0.05, 4), attrs = { Face = "Top", Tex = "rbxassetid://113257650686403" } },

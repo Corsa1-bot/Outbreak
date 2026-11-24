@@ -1,145 +1,134 @@
-# Last Stop: play-test review (review 13, TARGETED stop after PR #258)
+# Last Stop: play-test review (review 14, TARGETED final re-check after PR #259)
 
-MAP: Last Stop  VERDICT: **FAIL**  (zones walked this run: Z1, Z3, Z4; the rest are carried from reviews 10-12. Six-view stops: 3, plus 8 readability shots, 24 images in all)
+MAP: Last Stop  VERDICT: **FAIL**  (walked this run: Z1 shop + garage, Z3 car wash; the other zones are carried. Six-view stops: 4, plus 5 readability shots, 30 images)
 
 Scope (vault/preship.md section 4):
-- Z1: the new Coachgun spot, the cooler end caps and the seam between the banks, and the Window_1_4 landing.
-- Z4: the Speakeasy wall and the raised "THEY HEAR YOU".
-- Z3: the Patriot spot past the dryer and the raised "DON'T GO IN".
-- Rays out from all 7 boards, and every decal checked against every board.
+- Z1 shop: the Coachgun on the east wall, read from spawn; the moved Blood_shopWall.
+- Z1 garage: the moved Blood_garWall.
+- Z3: the Patriot board (y 6.4) and the resized "DON'T GO IN".
+- The 7-board ray check and the decal-vs-geometry check.
+- E2/E3 skipped as asked.
 
-**The review-12 fails are fixed:**
-- Coachgun is no longer inside the cooler footprint.
-- The cooler ends are capped and the banks butt together.
-- The Speakeasy board is clean.
+**The review-13 fails are fixed:**
+- Coachgun now reads from spawn: 15/15 sight rays.
+- "DON'T GO IN" is clear of the light strip.
 
-**Two fails remain.** The first is new: "DON'T GO IN" was raised into the car-wash light strip. The second: Coachgun can't be seen from spawn.
+**One new fail:** Blood_garWall was moved onto the garage back wall, but it is half behind ToolChest2_s2.
 
 | Zone | Verdict |
 |---|---|
-| Z1 Shop + garage | **FAIL** (E1). The Coachgun board is flush with nothing in front, and it reads well from the west aisle. It can't be seen from spawn (0 of 15 sight rays). The cooler caps, the bank seam and the Window_1_4 landing all PASS. |
+| Z1 Shop + garage | **FAIL** (C5/A3). The garage blood splat is cut by the blue tool chest, and it can't be seen at all from the garage entrance side. The shop passes: the Coachgun reads from spawn, and Blood_shopWall is clean. |
 | Z2 Diner | PASS (carried from review 11) |
-| Z3 Car wash | **FAIL** (A3/C5). The Glow_wash light strip runs through the middle of Graffiti_dont. The Patriot board PASSes: it reads from the back-lot door and the tunnel. |
-| Z4 Laundry | **PASS**. The Speakeasy board is clean, with "THEY HEAR YOU" 1.05 above it. It reads well. |
+| Z3 Car wash | **PASS**. The Patriot board and "DON'T GO IN" both read from the back-lot door and from the board. No strip crosses either one. |
+| Z4 Laundry | PASS (carried from review 13) |
 | Z5 Motel + pool | PASS (carried from review 11) |
 | Z6 Drive-in | PASS (carried from review 11) |
 | Z7 Back lot / Street | PASS (carried from review 12) |
 
 ## How this run was done
-**Pre-check in Edit.** I ran `tools/review/sweep.luau` in 3 chunks:
-- Float, clip, wallbuy, rail and window: **CLEAN** (838 props).
-- Landing paths: all 19 OK. Terrain: 0 hits.
-- Routes: 2 hits, `Buy_Door_CarWash` and `Buy_Door_Diner`. Both are noise: they sit behind the closed Forecourt door in Edit. I walked those routes in Play with no stall.
+**Edit pre-check.** I ran `tools/review/sweep.luau` sections 1-5:
+- float, clip, wallbuy, rail and window: **CLEAN** (837 props; Poster_s4 is gone)
+- Sections 5b-7 (landing, terrain, routes) weren't re-run because no structure moved.
 
 **Play setup.**
 - TestLock "A" was kept for the run.
 - Client: `Remotes.Party:FireServer("Solo","LastStop")` → Playing.
 - Server loop: DevGod, MaxHealth 1e6, FireRateMult 0.001, Zombies cleared.
-- All zone Models set to Open. 45 Door/Debris/Shutter/Buy instances sunk 60, with CanCollide/CanQuery off.
-- Client: ScreenGuis off. The rig and the camera children are hidden with a RenderStep.
+- All 7 zone Models set to Open. 21 Door/Debris/Shutter models and the Buyables were sunk, with CanCollide/CanQuery off.
+- Client: ScreenGuis off. The rig and the camera children were hidden by a RenderStep.
 
-**Walk:** `Humanoid:MoveTo`, 6 s per waypoint, no BLOCKED.
-- Shop: (0,34) (-4,40) (-12,40) (-19.8,40.5) (-20.5,41.5), then the west aisle (-20.5,36/30/24) and on to (-11.6,40) (-4,40) (2.5,41).
-- Path to the laundry (44 waypoints) → (99.5,-23).
-- Path through the forecourt and the tunnel to the car wash (38 waypoints) → (40.5,42.5).
-- Then the back-lot door (36,45) (30.5,45), back in, and the tunnel (40,40/34/28/20).
+**Walk:** `Humanoid:MoveTo`, with a 6 s limit per waypoint.
+- Shop: (0,26) (10,27) (18.5,27) (8,30) (0,34) (-4,40) (-12,40) (-20,40.5) (-20.5,34) (-20.5,27).
+- Garage: (-21,23) (-27,23) (-34,22) (-42,21) (-50,22).
+- Car wash: a Pathfinding route with 21 waypoints to (40.5,42.5), then (36,45) and (31,45).
+- No stalls.
 
-**Teardown:** loop off, RenderStep unbound, my Play stopped. Edit: TestLock nil, camera Fixed.
+**Teardown:** loop off, RenderStep unbound, my Play stopped. Edit: TestLock nil.
 
 **Image dir:** `C:\Users\yaq\.claude\projects\C--Users-yaq-RobloxProjects-Outbreak--claude-worktrees-lane-a-phase1-7740ec\e94afac8-1914-4a3b-b615-582fc604d938\tool-results\`, files `mcp-Roblox_Studio-blob-<id>.jpg`.
 
 ## Board sweep (Play/Server, all 7 boards)
-- 45 rays (9x5 grid on the board face), 6 out along the face normal: **all 7 clear**.
-- Wall gap: 0.02 for all 7 (flush).
-- Every Decal/SurfaceGui part (38), same side of the wall as the board, against every board rect (needs >= 1.0): only `Graffiti_hear` / Speakeasy is near, at **1.05 (OK)**. `Blood_dinWall` sits behind Ranger on the far side of Wall044, so it's not visible with the board.
-- Note for the gate: review 12's "Coachgun only" result and my first pass here both used a ray grid that ran past the board edges. Use offsets of up to W/2 and H/2, not W and H.
+- Rays out from each board: a 9x5 grid inside the board rect, 6 studs along the face normal. **0/45 blocked on all 7.**
+- Wall gap: 0.01 on six boards, 0.02 on the Coachgun (flush).
+- Coachgun (24.46, 5.4, 28):
+  - CigWall_s6 ends at z 24.65: 1.05 clear of the board's south edge (z 25.7).
+  - Window_1_3 Block/Repair starts at z 33: 2.7 clear of the north edge (z 30.3).
+- Seen from spawn (0, 4.6, 26): **Coachgun 15/15**, SMG 15/15.
+- Decal vs board (coplanar, nearest edge):
+  - Patriot / Graffiti_dont: 1.02
+  - Speakeasy / Graffiti_hear: 1.05
+  - MG / PowerSpray: 3.5
+  - all others: 11.8 or more, or none on that wall
+- Decal vs geometry (AABB on all 38 decal parts against every visible part, CanQuery-off statics and glows included):
+  - **No graffiti or decal touches a Static_Glow strip or trim.**
+  - Graffiti_dont only hits the Static_Roofs AABB, which is noise from the combined mesh; it reads clean on screen.
+  - The remaining hits are the by-design ones from review 13: aisle signs on hangers, Concession signs, PowerSpray around PowerBox, floor blood under props.
+- New check, wall decal occlusion: rays from 7 studs out at eye height, at 0° and ±40°, on 21 wall decals.
+  - **Blood_garWall fails:** 15/25 visible from the front, 20/25 at +40°, 0/25 at -40° (from the entrance side).
+  - Blood_dinWall: 20/25 from the front (DinerCounter_s3 covers its bottom edge). Minor, see below.
+  - All other hits are eye points that land outside the room (Colliders) or under hanging aisle signs: noise.
 
 ## FAIL findings
 
-### [A3 / C5] Z3 Graffiti_dont (46.5, 10.5, 42) has the car-wash light strip through it
-- `Decals.Graffiti_dont` spans y 9.6..11.4, z 39..45 on the east wall face (x 46.42).
-- `Static_Glow_wash_0` (the wash light strip, CanQuery off) spans y 10.37..10.63 and z 7.5..44.5, at x up to 46.46.
-- The white strip crosses "DON'T GO IN" at mid-height for 5.5 studs, so the text reads as struck through. You can see it from the board stop, the back-lot door and the tunnel.
-- Images: `1795497468822-ynbha5` (E), `1795497470322-yvi64x` (U), `1795497561501-ehal2q` (from the back-lot door), `1795497580351-ml5jmd` (tunnel).
-- **Fix:** keep it between the board and the strip. Centre it at y 9.3 (8.4..10.2): that leaves 1.05 above the Patriot top (7.35) and 0.17 under the strip. Or scale it to 1.5 tall at y 9.2. Or move it to the north wall (z 49.5) of the car wash, above the wainscot.
-- Same class elsewhere: I checked all 38 decal parts against every non-collider part, CanQuery-off statics included, by AABB. **This is the only graffiti crossing a strip, trim or glow.**
-  - Gate gap: the 'wallbuys' decal check only compares decals against boards. Add "decal rect vs `Static_Glow_*` / trim meshes". These are CanQuery off, so overlap queries miss them: walk the BaseParts by AABB.
-- The other AABB hits are by design:
-  - aisle signs on their hangers
-  - Sign_hut/menu on Concession
-  - PowerSpray around PowerBox
-  - floor blood under cars and props
-
-### [E1] Z1 WallBuy_Coachgun (-20.5, 5.4, 47.5) can't be seen from spawn
-- The spot itself is clean:
-  - flush (0.02)
-  - nothing within 6 in front
-  - 2.2 from the west wall corner
-  - outside the Window_1_4 Repair box (z 39..45)
-  - CoolerBank2's capped end is 0.7 to the east
-- From spawn (0, 4.6, 26) it gets **0 of 15** sight rays; Gondola2D_s2 blocks it. On the visibility grid it reads fully only from x -24..-18 (the west aisle and the corner). It's partly hidden from the centre aisle (x -14..-12, the cooler end covers "CO"). It's hidden everywhere east of x -10.
-- Images: `1795497303948-v7z1p2` (from spawn, not visible), `1795497377159-qkpixs` (west aisle from z 26, reads well), `1795497305462-x09w75` (centre aisle, "CO" cut off).
-- Spawn already has a readable board: the SMG (8.5, 5.2, 47.5) is 15/15 from spawn. If the lead accepts "the SMG is the spawn gun, the Coachgun is found down the west aisle", this becomes PASS. Your criterion for this stop was "readable from spawn", so I've marked it FAIL.
-- **Fix options:**
-  - Shop east wall x 24.5, z ~30.5 (Wall024): 15/15 from spawn, clear 6 in front, flat wall. Keep 1+ from the window at z ~35; the gate should confirm the door margin.
-  - Or the west wall x -24.5, z ~11 (Wall018): 15/15 from spawn, clear in front. z 8 is blocked, so check the margin.
-- Same class: of the other boards, only the SMG (the spawn zone) needs to read from spawn. The others read from their zone entries (Patriot 15/15 from the back-lot door). Ranger and MG weren't re-walked this run; they were carried PASS.
+### [C5/A3] Z1 garage: Blood_garWall (-50, 4.5, 29.45) is half behind ToolChest2_s2
+- The splat spans x -52..-48 and y 2.5..6.5 on the back wall.
+- ToolChest2_s2 (blue, lid open) spans x -49.25..-45.75, y 0..6.59, z 25.95..28.91. It stands in front of the splat's east 1.25 studs for its full height.
+- From the garage stop (-50,22) the splat's left side is cut by the chest. From the shop door side (-40,22) it can't be seen at all (0/25 rays).
+- Images:
+  - `1795498292671-pn0snb` (N, cut by the chest)
+  - `1795498343820-nmc55a` (from the east, hidden)
+  - `1795498338504-arwoto` (D), `1795498339970-tq9jd0` (U)
+- **Fix:** move it into the open bay between the chests, or above them:
+  - Option 1: centre (-51.5, 4.5, 29.45) at 3.5 x 3.5. That spans x -53.25..-49.75, with 0.5 clear of each chest. It will still be hidden from the far east angle.
+  - Option 2 (better, reads from the entrance): raise it above the chest line. Centre (-51.5, 8.7, 29.45) at 3.5 x 3.5, so y 6.95..10.45, clear of the s2 lid top (6.59). Check the GarageRibs crossbeam height first.
+- Same class elsewhere (wall decal half behind a prop): only Blood_dinWall (40.5, 4.5, -16), where DinerCounter_s3 covers its bottom fifth from the front. That one reads as a smear behind a counter. It's a minor note, not a fail.
+- Gate gap: the 'wallbuys' decal check tests decals against boards, strips and trim, but not props standing in front. Add: rays from 7 studs out at 0° and ±40° on every wall decal, with FAIL below 90% from the front.
 
 ## PASS checks this run
-- **Coolers.** Both banks have full-height grey end caps. Bank A's west end and bank B's east end are closed, with no shelves or bottles showing from the side. Images: `1795497288364-yss4un`, `1795497387778-s6nn42`.
-  - Banks A and B butt at x -11.62 (gap 0.01). The two end posts meet at door level (`1795497378827-knzsn0`).
-- **Window_1_4.**
-  - The r1.8 box at `Inside` (-21.5, 3, 42) hits only the floor.
-  - The Repair box hits only walls and floors.
-  - Pathfinding r1.8 with no jump: Success to (-11.5,3,42), (-15.5,3,42) and (3,3,-12). Image: W `1795497293495-aobfp4`.
-- **Speakeasy.** "THEY HEAR YOU" sits above and right of the board, 1.05 clear, well under the ceiling. Both read cleanly (`1795497422041-9unnp5`, `1795497423691-jz3h8w`).
-- **Patriot.**
-  - From the back-lot door (31,45): 15/15 (`1795497561501-ehal2q`).
-  - From the tunnel: the full board reads from the west lane (x 33-38) from z ~30 north. Down the east lane next to the wall (x 41-44, z < 30), the dryer arch's east post hides the left third at a grazing angle (`1795497563035-mfxy2a`).
-  - The arch (z 36.8..38.2) is 2 off the board edge (z 40.2) and doesn't cover it from the front (`1795497468822-ynbha5`).
+- **Coachgun from spawn.** The eye-height capture `1795498200727-liq8dw` shows the board fully readable across the shop. It sits between the CigWall and Window_1_3 with clear wall on both sides.
+- **Coachgun stop (18.5,28).**
+  - E `1795498213244-95cuq2`: flush, nothing over the board.
+  - N `1795498214993-i0w5v8`, S `1795498216445-9qfkr7`, W `1795498222943-fkcb19`
+  - D `1795498224726-i6d1fv`, U `1795498226409-tg5tbd`: ceiling trim clean above the board.
+- **Blood_shopWall (-24.45, 4.2, 27).** Fully visible: 25/25 from the front, 21/25 at the gondola angle. It's flush, beside the gondola end, not behind it.
+  - W `1795498270557-umue9h`, N `1795498272342-pdm76w`, S `1795498273840-0q75kc`
+  - E `1795498277640-b8a758`, D `1795498279274-1753oz`, U `1795498281007-y80mtp`
+- **Z3 Patriot + "DON'T GO IN".**
+  - Graffiti y 8.57..10.07. Board top 7.55 (1.02 clear). Strip bottom 10.37 (0.30 clear).
+  - Both 15/15 from the back-lot door (31,45), from the board stop (40.5,42.5) and from the west tunnel lane (36,30).
+  - The Patriot now has air above the wainscot cap.
+  - E `1795498361536-939yni`, U `1795498363253-o2nlbe`, N `1795498364851-l8r888`, S `1795498374903-aratbj`, W `1795498376552-378unj`, D `1795498378135-hj9k9o`
+  - back-lot door `1795498386885-iv713d`
 
 ## Minor notes (not blocking)
-- Z1: the two cooler canopies are separate boxes, so a narrow V notch of green wall shows between them at the top (`1795497389560-sdlsbm`). A shared top trim would close it.
-- Z1: the player who buys the Coachgun stands at about (-20.5, 44), right beside the Window_1_4 landing. That's a fair risk, just be aware of it.
-- Z3: the Patriot outline's bottom edge sits about 0.1 above the wainscot cap rail (`1795497535986-mb3oss`). It doesn't clip, but it looks pinched. Raising it to y 6.4 would give it air; recheck the strip gap if the graffiti moves to 8.4..10.2.
-- Z1: Blood_shopWall (-24.5, 4.2, 30) and Z-garage Blood_garWall (-40, 4.5, 29.5) are wall smears half behind wall gondolas. They read as smears behind shelving; this is old.
-- Sweep: the route check flags Buy_Door_CarWash / Buy_Door_Diner as NoPath in Edit. Both sit past the closed Forecourt door, and `zoneAt` returns nil for them, so the "behind a paid door" skip never applies. Both routes walked fine in Play.
-- Carried from reviews 11-12 (not re-checked):
-  - sedan strip 4.96
-  - pickup tail 5.6 off Fence034
-  - Z5 SE doubled post
-  - Drum_red_2 tangent to ToolChest2
-  - DinerPendant2 light at x 60
-  - diner black tiles
-  - stair B navy stringer
-  - invisible collider Fence002
-  - lone washer reads plain
-  - the black skirting gap under the Window_1_4 sill
+- Z1: the countertop Slush machine stands on the floor right under the Coachgun's north half: (21.3..23.3, z 28.95..31.05), 2.84 tall, about 1.2 off the wall.
+  - It doesn't cover the board (the board bottom is at 4.25), but it's a countertop machine on bare floor in the buyer's spot (`1795498224726-i6d1fv`).
+  - Suggest moving it 3+ studs north or onto a counter.
+- Z3: the light strip sits 0.30 above "DON'T GO IN". From the back-lot door it reads as a bar capping the text (`1795498386885-iv713d`). It doesn't cross, but 8.4..9.9 would give it more air.
+- Z3: down the east tunnel lane (42,28), the dryer arch still hides part of both the board (6/15) and the graffiti (4/15). Same as review 13; the west lane reads fully.
+- Z3: the car-wash north wall (z 49.5) has no wainscot band, while the side walls do (`1795498364851-l8r888`). Carried, cosmetic.
+- Z2: Blood_dinWall's bottom fifth is behind DinerCounter_s3 (see the class note above).
+- Carried from review 13: the cooler canopy V notch, the Coachgun-buyer / Window_1_4 note (now moot), the route-check noise on Buy_Door_CarWash/Diner, and the review 11-12 list.
 
 ## BLOCKED routes
-- None. All MoveTo waypoints were reached in under 1 s, and the two path routes (44 and 38 waypoints) had 0 stalls.
+- None. All MoveTo waypoints were reached in under 1 s, and the 21-waypoint car-wash route had 0 stalls.
 
 ## Captures (blob ids)
 | Stop | Position | Views |
 |---|---|---|
-| Z1 Coachgun / Window_1_4 | -20.5,41.5 | N 1795497283063-qwlq0g, E 1795497288364-yss4un, S 1795497291931-vfvrzc, W 1795497293495-aobfp4, D 1795497296428-c6hy2p, U 1795497298113-2n842d |
-| Z1 Coachgun from spawn | 0,26 | 1795497303948-v7z1p2 |
-| Z1 Coachgun from centre aisle | -12,38 | 1795497305462-x09w75 |
-| Z1 Coachgun from west aisle | -20.5,26 | 1795497377159-qkpixs |
-| Z1 cooler seam | -11.6,39.5 | N 1795497378827-knzsn0, U 1795497389560-sdlsbm |
-| Z1 cooler B east end | 2.5,41 | 1795497387778-s6nn42 |
-| Z4 Speakeasy | 99.5,-23 | E 1795497422041-9unnp5, U 1795497423691-jz3h8w, N 1795497427407-in2sym, S 1795497429174-ntzlvo, W 1795497430923-dq46yg, D 1795497432388-m10aou |
-| Z3 Patriot | 40.5,42.5 | E 1795497468822-ynbha5, U 1795497470322-yvi64x, N 1795497530935-fo79g7, S 1795497532653-fmzgzv, W 1795497534301-6zwuwn, D 1795497535986-mb3oss |
-| Z3 Patriot from back-lot door | 31,45 | 1795497561501-ehal2q |
-| Z3 Patriot from tunnel | 40,28 / 35,26 | 1795497563035-mfxy2a, 1795497580351-ml5jmd |
+| Z1 Coachgun from spawn | 0,26 | 1795498200727-liq8dw |
+| Z1 Coachgun | 18.5,28 | E 1795498213244-95cuq2, N 1795498214993-i0w5v8, S 1795498216445-9qfkr7, W 1795498222943-fkcb19, D 1795498224726-i6d1fv, U 1795498226409-tg5tbd |
+| Z1 floor blood drag check | 18.5,29 | 1795498257341-huvpl1 |
+| Z1 Blood_shopWall | -20.5,27 | W 1795498270557-umue9h, N 1795498272342-pdm76w, S 1795498273840-0q75kc, E 1795498277640-b8a758, D 1795498279274-1753oz, U 1795498281007-y80mtp |
+| Z1 garage Blood_garWall | -50,22 | N 1795498292671-pn0snb, E 1795498294389-6l1rhb, S 1795498295856-7lwcq0, W 1795498336688-ip577z, D 1795498338504-arwoto, U 1795498339970-tq9jd0 |
+| Z1 garage from the east | -40,22 | 1795498343820-nmc55a |
+| Z3 Patriot | 40.5,42.5 | E 1795498361536-939yni, U 1795498363253-o2nlbe, N 1795498364851-l8r888, S 1795498374903-aratbj, W 1795498376552-378unj, D 1795498378135-hj9k9o |
+| Z3 from the back-lot door | 31,45 | 1795498386885-iv713d |
+| Z3 from the tunnel (camera inside the curtains, not useful) | 36,26 | 1795498388402-511cxa |
 
 ## To fix (builder)
-1. **FAIL Z3:** move Graffiti_dont off the Glow_wash strip: centre y 9.3 (8.4..10.2), or scale it to 1.5 tall, or put it on the north wall.
-2. **FAIL Z1 (or the lead waives it):** make the Coachgun readable from spawn, for example on the east wall x 24.5, z ~30.5, or west wall x -24.5, z ~11. Otherwise record "SMG = spawn board" in vault/game.md and this zone flips to PASS.
-3. Gate:
-   - check decals against `Static_Glow_*` and trim by AABB (they're CanQuery off)
-   - limit the ray grid to the board rect
-   - route check: treat `zoneAt == nil` targets behind a closed door as skipped
-4. Optional: Patriot y 6.4; a shared cooler canopy trim.
+1. **FAIL Z1 garage:** move Blood_garWall clear of ToolChest2_s2. Best: centre (-51.5, 8.7, 29.45) at 3.5 x 3.5, above the chests. Or (-51.5, 4.5, 29.45) at 3.5 x 3.5 in the bay.
+2. Gate: add a wall-decal occlusion check (rays from 7 out at 0°/±40°, at least 90% visible from the front).
+3. Optional: move the Slush off the floor under the Coachgun; lower "DON'T GO IN" to 8.4..9.9; nudge Blood_dinWall up 0.5.
 
-Re-review scope: Z3 car-wash east wall (the graffiti), and Z1 the Coachgun's new spot if it moves. If both are clean, the verdict is PASS on all 7 zones.
+Re-review scope: the Z1 garage back wall (Blood_garWall) only. If it's clean, the verdict is PASS on all 7 zones.

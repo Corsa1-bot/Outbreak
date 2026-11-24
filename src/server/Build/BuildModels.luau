@@ -24,6 +24,7 @@ local MAT = {
 	Polymer = Enum.Material.SmoothPlastic, Wood = Enum.Material.Wood, Glass = Enum.Material.Glass, Sleeve = Enum.Material.Fabric, Glove = Enum.Material.Leather,
 	Kevlar = Enum.Material.Fabric, Armor = Enum.Material.SmoothPlastic, Visor = Enum.Material.Glass, Vein = Enum.Material.SmoothPlastic,
 	Accent = Enum.Material.SmoothPlastic, Furniture = Enum.Material.SmoothPlastic, Brass = Enum.Material.Metal, ShellRed = Enum.Material.SmoothPlastic,
+	Rope = Enum.Material.Fabric,
 }
 local WOOD_FURNITURE = { Shotgun = true, Coachgun = true } -- the pump gun's stock + fore-end are wood
 -- The kit's default grey-green reads yellow under the room's warm lamps; re-tune just those hexes
@@ -333,7 +334,8 @@ function Build.build()
 		buildProp(name, groups).Parent = weapons
 	end
 	for name, groups in Kit4.Assets do
-		buildProp(name, groups).Parent = weapons
+		-- the box is a prop the client clones per spot (World/MysteryBox), not a weapon
+		buildProp(name, groups).Parent = name == "MysteryBox" and models or weapons
 	end
 	models:SetAttribute("Kit", Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. REV)
 	models.Parent = ReplicatedStorage

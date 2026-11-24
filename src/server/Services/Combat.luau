@@ -300,6 +300,12 @@ local function onFire(player, name, origin, shots)
 			return
 		end
 		dir = dir.Unit
+		-- the muzzle must be on the shooter's side of any wall (no firing area guns through a thin wall)
+		local char = player.Character
+		local head = char and char:FindFirstChild("Head") or root
+		if not Blast.clear(head.Position, origin) then
+			return
+		end
 		local deal = dealer(player, name, cfg)
 		if cfg.Projectile then
 			Blast.launch(player, cfg, name, origin, dir, scale, deal)

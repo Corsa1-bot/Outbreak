@@ -146,6 +146,7 @@ Poses.BREAK = {
 	-- from the fore-end hold's bottom-right elbow (user: 'the reload hand is coming from the RIGHT'). Elbow-left
 	-- (toward the eye) put the forearm over the breech and hid the chambers; this keeps them readable (Play search)
 	reach = Vector3.new(0, -0.6, -0.8),
+	reachBy = 1, -- share of that re-aim (0 = the forearm follows the hand)
 	-- the whole hand (+ arm) turned about the palm for the load (deg about grip X, Y, Z) and a small hand-only shift
 	-- (grip space), both blended with the palm roll: what sets where the wrist sits relative to the gun
 	turn = Vector3.zero,
@@ -218,7 +219,7 @@ function Poses.breakAction(u, arg)
 	end
 	arg.open, arg.old, arg.fresh, arg.shellAt = open, old, u >= 0.3 and open > 0.02, shellAt
 	arg.lever = keyed(u, { { 0, 0 }, { 0.03, 0 }, { 0.07, 1 }, { 0.8, 1 }, { 0.82, 0 } })
-	arg.reach, arg.reachDir = roll, k.reach -- the Viewmodel re-aims the forearm (BREAK.reach) by this much
+	arg.reach, arg.reachDir = roll * k.reachBy, k.reach -- the Viewmodel re-aims the forearm (BREAK.reach) by this much
 	arg.load = keyed(u, { { 0, 0 }, { 0.43, 0 }, { 0.47, 1 }, { 0.65, 1 }, { 0.69, 0 } })
 	-- held through the snap (blending out under it lifted the gun above hip, review A2)
 	arg.low, arg.lowAt = keyed(u, { { 0, 0 }, { 0.1, 1 }, { 0.86, 1 }, { 0.97, 0 } }), k.low

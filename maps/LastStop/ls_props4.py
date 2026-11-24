@@ -768,7 +768,7 @@ def shipper_display(seed=1):
     hy = y + .45; hw = W * .92
     outline = [(-hw / 2, 0), (hw / 2, 0), (hw / 2, .9)] + [(math.cos(a) * hw / 2, .9 + math.sin(a) * .35) for a in [k * math.pi / 8 for k in range(1, 8)]] + [(-hw / 2, .9)]
     hc = prism_z(outline, -.03, .03); at(hc, (0, hy, D / 2 - .05)); P.add(hc, kraft(.5))
-    q = quad(hw * .86, 1.0, 'z', D / 2 - .09, 0, hy + .6); P.glow.setdefault('print', MB()).add(q, planar_uv(PRINTS[seed % 4], (0, 1), (1, 1), -hw * .43, hw * .43, hy + .1, hy + 1.1))
+    q = quad(hw * .86, 1.0, 'z', D / 2 - .09, 0, hy + .6); P.glow.setdefault('print', MB()).add(q, planar_uv(PRINTS[3], (0, 1), (1, 1), -hw * .43, hw * .43, hy + .1, hy + 1.1))   # soda shipper: the cola ad
     for sx in (-1, 1): B(P, (.06, hy - .3, .06), (sx * (hw / 2 - .15), (hy + .3) / 2 + .2, D / 2 - .02), 'cream', 0, base=.34)
     for k in range(2 + seed % 2):                                                # knocked-over facings on the floor in front
         product(P, rng, kinds[0], rng.uniform(-1.1, 1.1), 0, -D / 2 - rng.uniform(.4, 1.0), PROD_COLS[(seed + k) % 8], -1, True)
@@ -951,7 +951,7 @@ def ice_vend_alcove():
     B(P, (2.0, .5, .1), (-2.1, .75, -1.45), 'rubber', .02, base=.18)                          # pickup flap
     B(P, (3.2, 6.4, 2.8), (1.8, 3.2, 0), 'red', .06, base=.5)
     q = quad(2.1, 3.4, 'z', -1.42, 1.55, 4.0)
-    P.glow.setdefault('print', MB()).add(q, _baked(q, planar_uv(PRINTS[1], (0, 1), (1, 1), .5, 2.6, 2.3, 5.7)))   # soda picture
+    P.glow.setdefault('print', MB()).add(q, _baked(q, planar_uv(PRINTS[3], (0, 1), (1, 1), .5, 2.6, 2.3, 5.7)))   # soda picture
     for k in range(6): B(P, (.42, .26, .1), (2.95, 5.0 - k * .42, -1.45), 'steel', .02, base=.8)
     B(P, (.25, .08, .06), (2.95, 2.3, -1.5), 'rubber', 0, base=.1)
     B(P, (1.1, .55, .12), (1.6, .9, -1.45), 'rubber', .02, base=.2)                          # can hatch

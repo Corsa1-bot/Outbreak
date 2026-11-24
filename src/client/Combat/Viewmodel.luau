@@ -345,8 +345,9 @@ local function articulate(wrist, curl, thumb)
 	end
 end
 
--- Break-action load: re-aim the left forearm about the palm toward camera-space `dir` (palm -> elbow) by weight w,
--- turning the hand parts back the other way so the hand stays exactly where the pose put it (the wrist bends).
+-- Break-action load: re-aim the left forearm about the wrist toward camera-space `dir` (wrist -> elbow) by weight w,
+-- turning the hand parts back the other way so the hand stays exactly where the pose put it (the wrist bends). About
+-- the wrist, not the palm: turning about the palm swung the wrist end (+ watch) 0.05 into the stock.
 -- w = 0 puts the hand back on its articulated base.
 local function reachArm(w, dir)
 	local m = arms.LeftArm
@@ -367,7 +368,7 @@ local function reachArm(w, dir)
 	local palmAt = (palm.base * palm.motor.C1:Inverse()).Position
 	local half = Vector3.new(0, 0, forearm.Size.Z / 2)
 	local elbowAt = (half - palmAt).Magnitude > (-half - palmAt).Magnitude and half or -half
-	local P = F:PointToWorldSpace(palmAt)
+	local P = F:PointToWorldSpace(wristPivot or palmAt)
 	local d = (F:PointToWorldSpace(elbowAt) - P).Unit
 	local t = workspace.CurrentCamera.CFrame:VectorToWorldSpace(dir).Unit
 	local axis = d:Cross(t)

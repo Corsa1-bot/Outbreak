@@ -416,7 +416,7 @@ def dress():
     place('price_pylon()', -22, -42, 20, 0, 'Forecourt')
     for x in (-40, 10, 44): place('street_light(6)', x, -44.5, 180, 0, 'Street', 'slight')
     for x in (110, 150): place('street_light(6)', x, -46.6, 0, 0, 'Street', 'slight')                   # arm over the road (180 hit the motel roof)
-    place('semi_wreck(2)', -92, -57, 70, 0, 'Street'); barricade_set(-45, -49, 0)
+    place('semi_wreck(2)', -92, -57, 70, -.3, 'Street'); barricade_set(-45, -49, 0)   # semi: tyres sunk, no corner over the verge dip
     place('car("sedan","blue",11,1,1)', -40, -63, 75, 0, 'Street', 'carA')
     place('car("wagon","cream",12,1,1)', 68, -58, -100, 0, 'Street', 'carB'); barricade_set(100, -57, 90)
     place('car("pickup","red",13,2,1)', -12, -60, 98, 0, 'Street', 'carC')
@@ -491,7 +491,7 @@ def dress():
     place('chainlink(10, 7)', -26, 53, 90, 0, 'BackLot', 'cl10'); place('chainlink(12, 7)', -26, 64, 90, 0, 'BackLot', 'cl12')   # runs into the NW corner (z 70)
     place('dumpster("teal")', -10, 64, 180, 0, 'BackLot'); place('dumpster("blue")', 8, 64.5, 175, 0, 'BackLot')
     place('trash_bags(2, 5)', 15, 63, 0, .15, 'BackLot'); place('trash_bags(3, 3)', -18, 54, 0, .16, 'BackLot')
-    place('car("sedan","red",16,2,1)', 30, 63.2, 80, 0, 'BackLot', 'carF')                    # north side: the lane stays 7+ wide
+    place('car("sedan","red",16,2,1)', 44, 63.2, 80, 0, 'BackLot', 'carF')                    # east of Window_5_2 (players repair it) and the lane stays 7+ wide
     light('WashStrip1', 40, 10.5, 18, 'wash', 14, .6, 5); light('WashStrip2', 40, 10.5, 38, 'wash', 14, .5, 5, flicker=True)
     light('WallPack', 5, 12, 50, 'sodium', 14, .5, 5); light('WallPack3', 40, 8.6, 51.8, 'sodium', 22, .55, 5); place('wall_pack()', 40, 50.5, S_, 9.0, 'BackLot'); light('WallPack2', -14, 9, 66, 'sodium', 12, .4, 5)
     anchor('Zone5_CarWash', 'zone', 'Zones', 20, 7, 40, 0, (90, 14, 66), Zone=5, Open=False)
@@ -526,6 +526,7 @@ def dress():
     COLL.append(((87.5, 15, -16.6), (7.2, 10, .8)))                                       # no walking off the stair-A landing into the laundromat                                   # landing: stair A top -> north gallery (navmesh link)
     place('stair(10, 4.5)', 120.5, 41.0, yaw_of(1, 0), -.24, 'Motel', 'stairB')                      # runs up east onto the east gallery
     COLL.append(((127.6, 3.5, 44.5), (14.4, 7, 2.0)))
+    place('oil_drum("red", 2)', 140.75, 45.3, 15, 0, 'Motel', 'drumS2')   # visual stop in the 2-wide Edge_G2 slot (motel SE corner)
     place('oil_drum("teal", 3)', 121.5, 44.5, 0, 0, 'Motel', 'drumS3'); place('oil_drum("blue", 1)', 133.8, 44.5, 50, 0, 'Motel', 'drumS4')                                        # strip beside the stair-B skirt: no wedging
     for c, sz in (((110, 1.5, POOL[3] + .3), (29, 3, .6)), ((POOL[0] - .3, 1.5, 14), (.6, 3, 25)), ((POOL[1] + .3, 1.5, 14), (.6, 3, 25)),
                   ((115, 1.5, POOL[2] - .3), (19, 3, .6))): FENCE.append((c, sz))              # pool edge (steps gap x 96..105 on the north side)
@@ -556,7 +557,7 @@ def dress():
         for i, x in enumerate(range(90, 156, 12)):
             if (i + j) % 3 == 2 or (i, j) in ((4, 0), (1, 2)) or i == 0: continue                                                # empty bay (no post: budget)
             kind = ['sedan', 'wagon', 'pickup'][(i * 2 + j) % 3]; col = cols[(i + 2 * j) % 5]
-            place('car("%s","%s",%d,%d,2)' % (kind, col, i + j * 7, 2 if (i + j) % 5 == 4 else 1), x, zc - 1, 180 + rng.uniform(-2, 2), 0, 'DriveIn', 'dc_%s_%s_%d' % (kind, col, (i + j) % 2))
+            place('car("%s","%s",%d,%d,2)' % (kind, col, i + j * 7, 2 if (i + j) % 5 == 4 else 1), x, zc - 1 + (1.5 if (i, j) == (1, 0) else 0), 180 + rng.uniform(-2, 2), 0, 'DriveIn', 'dc_%s_%s_%d' % (kind, col, (i + j) % 2))
             if i % 2 == 0: place('speaker_post()', x, zc + 9.4, 0, 0, 'DriveIn', 'spk')           # at the bay head, out of the lanes
     place('concession_hut(1)', 72, 82, 180, 0, 'DriveIn')                                                # hatch faces the screen side
     for k, (x, z) in enumerate(((72, 68.5), (83, 70))): place('picnic_table(%d)' % (k + 1), x, z, 90 * k, 0, 'DriveIn', 'picnic')   # gate + hut clear
@@ -813,7 +814,7 @@ def apocalypse():
     graffiti('helpB', 'HELP US', -8, 8, 48.55, S_, 10, 3, '#d9d9d0', 2)
     graffiti('days', 'DAY 9', 70.3, 6.5, -6.55, N_, 3.0, 1.5, '#d9d9d0', 0)              # beside the pane, clear of the side wall
     # cars: smoke + small fires, headlights still on (two lamps each), flare glow
-    fx('carC', 'Smoke', -12, 3.5, -60); fx('carF', 'Smoke', 30, 3.5, 60); fx('semi', 'Fire', -96, 2.0, -58, 5)
+    fx('carC', 'Smoke', -12, 3.5, -60); fx('carF', 'Smoke', 44, 3.5, 60); fx('semi', 'Fire', -96, 2.0, -58, 5)
     fx('wreck0', 'Fire', -138, 2.0, -61, 4); fx('wreck0s', 'Smoke', -138, 4.0, -61)
     for tag, (x, z, yw, L) in (('carD', (28.5, -37, -20, 16.0)), ('cruiser', (196, -61, 128, 16.0))):
         for sx in (-1, 1):

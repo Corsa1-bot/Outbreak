@@ -113,7 +113,11 @@ local function setLid(v, angle)
 	v.angle = angle
 end
 
+-- a new swing replaces the one in flight (two at once fight and the later-ending one wins)
 local function swingLid(v, to, time)
+	if v.swing then
+		v.swing:Disconnect()
+	end
 	local from, start = v.angle or 0, os.clock()
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
@@ -121,8 +125,10 @@ local function swingLid(v, to, time)
 		setLid(v, from + (to - from) * (1 - (1 - t) ^ 3))
 		if t >= 1 then
 			conn:Disconnect()
+			v.swing = nil
 		end
 	end)
+	v.swing = conn
 end
 
 -- build the visual for a spot: the full crate while Active, else just its pallet
@@ -237,8 +243,13 @@ local function endRoll(spot, sink)
 			roll.model:Destroy()
 		end
 	end
-	if v then
+	-- shut only after a roll really ended (Open calls this to clear a stale roll; closing then shut the fresh
+	-- lid 0.7 s into the open), and not if a new roll has started by the time the delay runs
+	if v and roll then
 		task.delay(sink and 0.8 or 0.2, function()
+			if rolls[spot] or spots[spot] ~= v then
+				return
+			end
 			swingLid(v, 0, 0.5)
 			Sfx.play("BoxClose", spot.Position)
 			TweenService:Create(v.light, TweenInfo.new(0.6), { Brightness = 0.6 }):Play()

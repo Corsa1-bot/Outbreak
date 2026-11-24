@@ -347,7 +347,7 @@ def dress():
     rng = random.Random(7)
     x0, x1, z0, z1 = SHOP
     # ---- Z1 Shop interior
-    place('cooler_bank(3, 3, (2,), (0, 1), (2,))', -16.4, z1 - .5, 0, 0, 'Shop', 'coolerA')     # 3 doors: clear of Window_1_4                # 2 cracked, 1 smashed
+    place('cooler_bank(2, 3, (1,), (0,), (1,))', -15.0, z1 - .5, 0, 0, 'Shop', 'coolerA')     # 2 doors, west edge x -17.6: Window_1_4's landing point keeps 1.8+ (box collision)                # 2 cracked, 1 smashed
     place('glass_shards(4, 1.4, 14)', -15.55, z1 - 4.6, 0, 0, 'Glass', 'shardsC')
     place('cooler_bank(4, 4, (1,), (0, 2), (1,))', -6.2, z1 - .5, 0, 0, 'Shop', 'coolerB')                # 2 cracked, 1 smashed
     place('glass_shards(5, 1.4, 14)', -7.45, z1 - 4.6, 0, 0, 'Glass', 'shardsC')
@@ -491,7 +491,7 @@ def dress():
     place('chainlink(10, 7)', -26, 53, 90, 0, 'BackLot', 'cl10'); place('chainlink(12, 7)', -26, 64, 90, 0, 'BackLot', 'cl12')   # runs into the NW corner (z 70)
     place('dumpster("teal")', -10, 64, 180, 0, 'BackLot'); place('dumpster("blue")', 8, 60.5, 175, 0, 'BackLot')        # 6 clear to the back fence (Window_5_1 route)
     place('trash_bags(2, 5)', 15, 63, 0, .15, 'BackLot'); place('trash_bags(3, 3)', -18, 54, 0, .16, 'BackLot')
-    place('car("sedan","red",16,2,1)', 44, 63.2, 80, 0, 'BackLot', 'carF')                    # east of Window_5_2 (players repair it) and the lane stays 7+ wide
+    place('car("sedan","red",16,2,1)', 44, 61.0, 90, 0, 'BackLot', 'carF')                    # east of Window_5_2 (players repair it) and the lane stays 7+ wide
     light('WashStrip1', 40, 10.5, 18, 'wash', 14, .6, 5); light('WashStrip2', 40, 10.5, 38, 'wash', 14, .5, 5, flicker=True)
     light('WallPack', 5, 12, 50, 'sodium', 14, .5, 5); light('WallPack3', 40, 8.6, 51.8, 'sodium', 22, .55, 5); place('wall_pack()', 40, 50.5, S_, 9.0, 'BackLot'); light('WallPack2', -14, 9, 66, 'sodium', 12, .4, 5)
     anchor('Zone5_CarWash', 'zone', 'Zones', 20, 7, 40, 0, (90, 14, 66), Zone=5, Open=False)
@@ -504,7 +504,7 @@ def dress():
     for k in range(3): place('dryer_stack(1)', 104.2, -36 + k * 2.8, W_, 0, 'Laundry', 'dryer')
     place('laundry_cart()', 92, -21, 20, 0, 'Laundry')
     place('change_machine()', lx0 + 1.3, -20, E_, 0, 'Laundry')
-    for k in range(4): place('washer(%d)' % (k % 2), 90 + k * 2.6, -30.5, 180, 0, 'Laundry', 'washer%d' % (k % 2))
+    for k in range(4): place('washer(%d)' % (k % 2), 90 + k * 2.6, -29.0, 180, 0, 'Laundry', 'washer%d' % (k % 2))   # 6+ aisle to the north-wall washer
     for k, x in enumerate((112, 124)):
         for lvl in (0, 1): place('motel_unit(%d, %s, %d)' % (lvl, k == 1 and lvl == 0, k + lvl * 3), x, MOT_N[3], S_, lvl * MO_L, 'Motel', 'mu%d%d' % (k, lvl))
     for k, z in enumerate((-4, 8, 20, 32)):

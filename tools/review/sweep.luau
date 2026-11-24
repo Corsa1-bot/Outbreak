@@ -193,6 +193,25 @@ for _, w in (level:FindFirstChild("Windows") or Instance.new("Folder")):GetChild
 	end
 end
 
+-- ---------------------------------------------------------------- 5b. window landing: a zombie (radius 1.8) can path from each
+-- window's landing point (3.5 inside) into the room: NoPath = a prop crowds the landing
+do
+	local PFS = game:GetService("PathfindingService")
+	for _, w in (level:FindFirstChild("Windows") or Instance.new("Folder")):GetChildren() do
+		local cf = w:IsA("Model") and w:GetPivot() or (w:IsA("BasePart") and w.CFrame)
+		if not cf then continue end
+		local inside = w:FindFirstChild("Inside", true)
+		local land = inside and (inside:IsA("BasePart") and inside.Position or inside:IsA("Attachment") and inside.WorldPosition) or nil
+		if not land then continue end
+		local inward = Vector3.new(land.X - cf.Position.X, 0, land.Z - cf.Position.Z)
+		if inward.Magnitude < 0.1 then continue end
+		local goal = land + inward.Unit * 8 -- 8 studs further into the room
+		local path = PFS:CreatePath(CFG.agent)
+		local ok = pcall(function() path:ComputeAsync(Vector3.new(land.X, land.Y, land.Z), Vector3.new(goal.X, land.Y, goal.Z)) end)
+		if not ok or path.Status ~= Enum.PathStatus.Success then hit("landing", w.Name, land, "no path for a zombie (r" .. CFG.agent.AgentRadius .. ") from the landing point into the room") end
+	end
+end
+
 -- ---------------------------------------------------------------- 6. terrain poking through floors
 local rpF = RaycastParams.new(); rpF.FilterType = Enum.RaycastFilterType.Include; rpF.FilterDescendantsInstances = floors
 local rpT = RaycastParams.new(); rpT.FilterType = Enum.RaycastFilterType.Include; rpT.FilterDescendantsInstances = { workspace.Terrain }

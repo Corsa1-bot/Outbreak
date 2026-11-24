@@ -842,7 +842,8 @@ def signs():
         gx, gz = _local(215, -36, 200, 0, sd * .86)
         anchor('Sign_gas%d' % sd, 'sign', 'Decals', gx, HT(215, -36) + 39, gz, 200 if sd < 0 else 20, (7.8, 5.8, .05), Text='GAS', Color='#c8262a', Font='GothamBlack')
 
-    anchor('Sign_hut', 'sign', 'Decals', 72, 8.4, 76.0, N_, (6.5, 1.3, .05), Text='SNACK BAR', Color='#e3c84a', Font='GothamBlack')   # wall facing the entrance
+    anchor('Sign_hut', 'sign', 'Decals', 72, 8.4, 76.0, N_, (6.5, 1.3, .05), Text='SNACK BAR', Color='#e3c84a', Font='GothamBlack')
+    anchor('Sign_lightbox', 'sign', 'Decals', 66.8, 7.8, 88.66, S_, (4.8, .6, .05), Text='HOT FOOD  COLD DRINKS', Color='#5a1410', Font='GothamBlack')   # the amber menu lightbox (screen side)   # wall facing the entrance
     anchor('Sign_menu', 'sign', 'Decals', 72, 4.6, 75.98, N_, (4.2, 2.6, .05), Text='HOT DOG  1.50\nNACHOS  1.25\nSODA  .75', Color='#f4efe2', Font='GothamBold')
 
 ground(); buildings(); dress(); outskirts(); apocalypse(); signs()

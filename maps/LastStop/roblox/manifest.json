@@ -4361,7 +4361,7 @@
    "parts": [
     {
      "name": "ScreenTower",
-     "tris": 1822,
+     "tris": 2034,
      "size": [
       66.4,
       39.0,
@@ -4371,7 +4371,7 @@
      "color": null
     }
    ],
-   "tris": 1822,
+   "tris": 2034,
    "collision": "precise",
    "size": [
     66.4,

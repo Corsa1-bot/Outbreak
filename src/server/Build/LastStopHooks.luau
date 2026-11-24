@@ -152,6 +152,7 @@ return {
 	{ name = "Sign_gas-1", kind = "sign", pos = Vector3.new(215.29, 38.7, -35.19), yaw = 200, size = Vector3.new(7.8, 5.8, 0.05), attrs = { Color = "#c8262a", Font = "GothamBlack", Text = "GAS" } },
 	{ name = "Sign_gas1", kind = "sign", pos = Vector3.new(214.71, 38.7, -36.81), yaw = 20, size = Vector3.new(7.8, 5.8, 0.05), attrs = { Color = "#c8262a", Font = "GothamBlack", Text = "GAS" } },
 	{ name = "Sign_hut", kind = "sign", pos = Vector3.new(72, 8.4, 76.0), yaw = 0.0, size = Vector3.new(6.5, 1.3, 0.05), attrs = { Color = "#e3c84a", Font = "GothamBlack", Text = "SNACK BAR" } },
+	{ name = "Sign_lightbox", kind = "sign", pos = Vector3.new(66.8, 7.8, 88.66), yaw = 180.0, size = Vector3.new(4.8, 0.6, 0.05), attrs = { Color = "#5a1410", Font = "GothamBlack", Text = "HOT FOOD  COLD DRINKS" } },
 	{ name = "Sign_menu", kind = "sign", pos = Vector3.new(72, 4.6, 75.98), yaw = 0.0, size = Vector3.new(4.2, 2.6, 0.05), attrs = { Color = "#f4efe2", Font = "GothamBold", Text = "HOT DOG  1.50\nNACHOS  1.25\nSODA  .75" } },
 	{ name = "Wall000", kind = "collider", pos = Vector3.new(-22.25, 7.0, 8), yaw = 0, size = Vector3.new(6.5, 14.0, 1.0), attrs = {  } },
 	{ name = "Wall001", kind = "collider", pos = Vector3.new(-16.0, 1.5, 8), yaw = 0, size = Vector3.new(6.0, 3.0, 1.0), attrs = {  } },

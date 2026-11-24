@@ -157,7 +157,8 @@ Poses.BREAK = {
 	-- the way in and out over the gun the forearm came within 0.14 of the eye and filled the screen). Position =
 	-- camera-space shift, rotation = turn about the hip pose (a tip-down brought the forearm CLOSER: 0.12); blended
 	-- in with the break, out after the snap. Play trace: nearest arm point 0.29+ through the whole reload
-	low = CFrame.new(0, -0.15, -0.14),
+	-- 0.04 further out (was 0.14): squared up for the load from the left, the gun sat small and the chambers edge-on
+	low = CFrame.new(0, -0.15, -0.04),
 }
 local SHELL_OUT = 0.22 -- a fresh shell lines up this far back from seated
 local PUSH = 0.1 -- how far the hand starts it in before letting go

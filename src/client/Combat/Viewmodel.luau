@@ -371,6 +371,11 @@ local function placeBlockArm(shown, cam)
 		blockShown = shown
 		blockHand.Transparency, blockSleeve.Transparency = shown and 0 or 1, shown and 0 or 1
 		hideLeft(shown)
+		for _, g in arms.model:GetDescendants() do -- the watch dial shows even on a hidden part
+			if g:IsA("SurfaceGui") then
+				g.Enabled = not shown
+			end
+		end
 	end
 	if not shown then
 		return

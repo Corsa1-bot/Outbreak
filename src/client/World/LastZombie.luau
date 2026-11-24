@@ -7,35 +7,35 @@ local Theme = require(script.Parent.Parent.UI.Theme)
 local new = require(script.Parent.Parent.UI.New)
 
 local player = Players.LocalPlayer
-local target, highlight, board, arrow
+local target, head, highlight
+
+-- screen-space, tracked by hand: AlwaysOnTop billboards can draw nothing (vault/studio-mcp.md)
+local gui = new("ScreenGui", { Name = "LastZombieArrow", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 1, Enabled = false, Parent = player.PlayerGui })
+local arrow = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(34, 22), BackgroundTransparency = 1, Parent = gui })
+local scale = new("UIScale", { Parent = arrow })
+-- two bars meeting at the bottom, ink outline
+for _, side in { -1, 1 } do
+	new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, side * 6.4, 0.5, 0),
+		Size = UDim2.fromOffset(22, 5),
+		Rotation = side * -45,
+		BackgroundColor3 = Theme.Alert,
+		BorderSizePixel = 0,
+		Parent = arrow,
+	}, { new("UIStroke", { Color = Theme.Ink, Thickness = 1.5, Transparency = 0.2 }) })
+end
 
 local function clear()
 	if highlight then
 		highlight:Destroy()
-		board:Destroy()
 	end
-	target, highlight, board, arrow = nil, nil, nil, nil
-end
-
--- two bars meeting at the bottom, ink outline
-local function chevron(s, parent)
-	local holder = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = parent })
-	for _, side in { -1, 1 } do
-		new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, side * 6.4 * s, 0.5, 0),
-			Size = UDim2.fromOffset(20 * s, 5 * s),
-			Rotation = side * -45,
-			BackgroundColor3 = Theme.Alert,
-			BorderSizePixel = 0,
-			Parent = holder,
-		}, { new("UIStroke", { Color = Theme.Ink, Thickness = 1.5, Transparency = 0.2 }) })
-	end
-	return holder
+	target, head, highlight = nil, nil, nil
+	gui.Enabled = false
 end
 
 local function mark(zombie)
-	local head = zombie:FindFirstChild("Head") or zombie:FindFirstChild("HumanoidRootPart")
+	head = zombie:FindFirstChild("Head") or zombie:FindFirstChild("HumanoidRootPart")
 	if not head then
 		return
 	end
@@ -50,18 +50,6 @@ local function mark(zombie)
 		OutlineTransparency = 0.1,
 		Parent = player.PlayerGui,
 	})
-	local s = math.max(0.5, workspace.CurrentCamera.ViewportSize.Y / 1080)
-	board = new("BillboardGui", {
-		Name = "LastZombieArrow",
-		Adornee = head,
-		Size = UDim2.fromOffset(48 * s, 48 * s),
-		StudsOffsetWorldSpace = Vector3.new(0, 2.4, 0),
-		AlwaysOnTop = true,
-		LightInfluence = 0,
-		ResetOnSpawn = false,
-		Parent = player.PlayerGui, -- billboards don't draw inside a ScreenGui
-	})
-	arrow = chevron(s, board)
 end
 
 local function find()
@@ -79,9 +67,13 @@ local function find()
 end
 
 local acc = 0
-RunService.Heartbeat:Connect(function(dt)
-	if arrow then
-		arrow.Position = UDim2.fromOffset(0, math.sin(os.clock() * 4) * 4) -- slow bob
+RunService:BindToRenderStep("LastZombie", Enum.RenderPriority.Camera.Value + 5, function(dt)
+	if head and head.Parent then
+		local cam = workspace.CurrentCamera
+		local at, onScreen = cam:WorldToViewportPoint(head.Position + Vector3.new(0, 1.6, 0))
+		gui.Enabled = onScreen
+		scale.Scale = math.max(0.6, cam.ViewportSize.Y / 1080)
+		arrow.Position = UDim2.fromOffset(at.X, at.Y - 4 + math.sin(os.clock() * 4) * 4) -- slow bob
 	end
 	acc += dt
 	if acc < 0.25 then
@@ -89,7 +81,7 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	acc = 0
 	local z = find()
-	if z ~= target or (target and (not target.Parent or not board.Adornee or not board.Adornee.Parent)) then
+	if z ~= target or (target and not (head and head.Parent)) then
 		clear()
 		if z then
 			mark(z)

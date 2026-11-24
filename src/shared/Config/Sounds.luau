@@ -17,6 +17,14 @@ return {
 	ShotgunBody = { Id = 9112912936, Volume = 0.4, Pitch = 0.78, Vary = 0.05, VolVary = 0.1, Length = 0.7 },
 	ShotgunPump = { Id = 9112913564, Volume = 0.6, Pitch = 1.05, Vary = 0.05, VolVary = 0.08, Length = 0.55 },
 	ShellIn = { Id = 9113104208, Volume = 0.45, Pitch = 1.35, Vary = 0.06 },
+	-- Area weapons (FX/WeaponFX): launcher thunk + mortar boom, plasma zip + burst, tesla zaps, air cannon blast
+	ThumperFire = { Id = 9112912936, Volume = 0.7, Pitch = 0.6, Vary = 0.04, VolVary = 0.1, Length = 0.5 },
+	ThumperBoom = { Ids = { 9116973611, 9118612665 }, Volume = 1, Pitch = 0.9, Vary = 0.05, VolVary = 0.1, Near = 15, Far = 300 },
+	NovaFire = { Ids = { 9116225555, 9116225257, 9116226663, 9116226332 }, Volume = 0.55, Pitch = 0.9, Vary = 0.05, VolVary = 0.1, Length = 0.6 },
+	NovaHit = { Id = 9120705982, Volume = 0.7, Pitch = 1.05, Vary = 0.06, VolVary = 0.1, Length = 1.2, Near = 10, Far = 160 },
+	ArcFire = { Ids = { 9116276051, 9116275998, 9116276288 }, Volume = 0.8, Pitch = 0.95, Vary = 0.05, VolVary = 0.1 },
+	ArcZap = { Ids = { 9114277757, 9114277402, 9114277338, 9114277623 }, Volume = 0.55, Pitch = 1, Vary = 0.08, VolVary = 0.1, Near = 8, Far = 120 },
+	GaleFire = { Ids = { 9125577419, 9125577695, 9125577719 }, Volume = 0.9, Pitch = 1, Vary = 0.05, VolVary = 0.1, Length = 1.5 },
 	-- Mystery box (World/MysteryBox): lid creak / shut, hum swell, a music-box note per model swap, reveal note, the
 	-- crow (raven caw + wing flaps), chains when it lifts away, the thud when it lands at the next spot
 	BoxOpen = { Id = 9120839174, Volume = 0.6, Pitch = 0.8, Vary = 0.04, Near = 8, Far = 90 },

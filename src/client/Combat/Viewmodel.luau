@@ -330,11 +330,12 @@ local function articulate(wrist, curl, thumb)
 	end
 end
 
--- Kit parts keep their palette slot as attr Slot; weapon levels recolour the Furniture.
+-- Kit parts keep their palette slot as attr Slot; weapon levels recolour the Furniture (or a modelled wood body).
 local function camoParts(model)
 	local list = {}
 	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") and p:GetAttribute("Slot") == "Furniture" then
+		local slot = p:IsA("BasePart") and p:GetAttribute("Slot")
+		if slot == "Furniture" or slot == "WalnutDark" then
 			list[p] = p.Color
 		end
 	end

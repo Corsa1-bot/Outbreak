@@ -11,7 +11,7 @@ local Kit2 = require(script.Parent.ModelKit2)
 local Kit3 = require(script.Parent.GunKit)
 -- ArmouryKit (armoury guns, one Claude Design file per gun): same tool on assets/design/OutbreakGuns/armoury-kit.js
 local Kit4 = require(script.Parent.ArmouryKit)
-local REV = "b5" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b6" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,8 +25,11 @@ local MAT = {
 	Kevlar = Enum.Material.Fabric, Armor = Enum.Material.SmoothPlastic, Visor = Enum.Material.Glass, Vein = Enum.Material.SmoothPlastic,
 	Accent = Enum.Material.SmoothPlastic, Furniture = Enum.Material.SmoothPlastic, Brass = Enum.Material.Metal, ShellRed = Enum.Material.SmoothPlastic,
 	Rope = Enum.Material.Fabric,
+	-- modelled wood (grain strips, worn edges, stain as their own parts) stays flat; Roblox Wood texture read ugly
+	WalnutDark = Enum.Material.SmoothPlastic, WalnutGrain = Enum.Material.SmoothPlastic, WalnutWorn = Enum.Material.SmoothPlastic,
+	OilStain = Enum.Material.SmoothPlastic, SteelWorn = Enum.Material.Metal,
 }
-local WOOD_FURNITURE = { Shotgun = true, Coachgun = true, Ranger = true, Speakeasy = true } -- wood stocks + fore-ends (SmoothPlastic read as orange plastic)
+local WOOD_FURNITURE = { Shotgun = true, Ranger = true, Speakeasy = true } -- wood stocks + fore-ends (SmoothPlastic read as orange plastic)
 -- The kit's default grey-green reads yellow under the room's warm lamps; re-tune just those hexes
 -- (variants that set their own skin colours keep them).
 local building = "" -- asset being built (some tints don't apply to every asset)

@@ -129,10 +129,19 @@ function Rig.weapon(model, arms, hold)
 
 	local gun = { model = model, handle = handle }
 	local owners = {}
-	for _, name in { "Slide", "Mag", "Bolt", "Pump" } do
+	for _, name in { "Slide", "Mag", "Bolt", "Pump", "Barrels" } do
 		local part = model:FindFirstChild(name, true)
 		if part and part:IsA("BasePart") and part ~= handle then
 			gun[name] = motor(handle, part)
+			owners[part] = part
+		end
+	end
+	-- break-action shells sit in the chambers: they swing open with the barrels
+	local barrels = gun.Barrels and gun.Barrels.Part1
+	for _, name in { "Shell1", "Shell2" } do
+		local part = model:FindFirstChild(name, true)
+		if part and part:IsA("BasePart") then
+			gun[name] = motor(barrels or handle, part)
 			owners[part] = part
 		end
 	end

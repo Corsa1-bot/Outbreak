@@ -9,6 +9,8 @@ local Kit = require(script.Parent.ModelKit)
 local Kit2 = require(script.Parent.ModelKit2)
 -- GunKit (wall-buy guns): same tool on assets/design/OutbreakGuns/guns-kit.js
 local Kit3 = require(script.Parent.GunKit)
+-- ArmouryKit (armoury guns, one Claude Design file per gun): same tool on assets/design/OutbreakGuns/armoury-kit.js
+local Kit4 = require(script.Parent.ArmouryKit)
 local REV = "b4" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local Players = game:GetService("Players")
@@ -23,7 +25,7 @@ local MAT = {
 	Kevlar = Enum.Material.Fabric, Armor = Enum.Material.SmoothPlastic, Visor = Enum.Material.Glass, Vein = Enum.Material.SmoothPlastic,
 	Accent = Enum.Material.SmoothPlastic, Furniture = Enum.Material.SmoothPlastic, Brass = Enum.Material.Metal, ShellRed = Enum.Material.SmoothPlastic,
 }
-local WOOD_FURNITURE = { Shotgun = true } -- the pump gun's stock + fore-end are wood
+local WOOD_FURNITURE = { Shotgun = true, Coachgun = true } -- the pump gun's stock + fore-end are wood
 -- The kit's default grey-green reads yellow under the room's warm lamps; re-tune just those hexes
 -- (variants that set their own skin colours keep them).
 local building = "" -- asset being built (some tints don't apply to every asset)
@@ -330,15 +332,18 @@ function Build.build()
 	for name, groups in Kit3.Assets do
 		buildProp(name, groups).Parent = weapons
 	end
-	models:SetAttribute("Kit", Kit.Version .. Kit2.Version .. Kit3.Version .. REV)
+	for name, groups in Kit4.Assets do
+		buildProp(name, groups).Parent = weapons
+	end
+	models:SetAttribute("Kit", Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. REV)
 	models.Parent = ReplicatedStorage
 	return "built " .. #models:GetDescendants()
 end
 
 function Build.ensure()
 	local models = ReplicatedStorage:FindFirstChild("Models")
-	if not models or models:GetAttribute("Kit") ~= Kit.Version .. Kit2.Version .. Kit3.Version .. REV then
-		print("[Outbreak] building Models from kit", Kit.Version .. Kit2.Version .. Kit3.Version .. REV, Build.build())
+	if not models or models:GetAttribute("Kit") ~= Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. REV then
+		print("[Outbreak] building Models from kit", Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. REV, Build.build())
 	end
 end
 

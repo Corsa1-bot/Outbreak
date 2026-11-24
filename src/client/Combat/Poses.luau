@@ -11,6 +11,7 @@ Poses.cues = {
 	reloadLong = { { 0.2, "MagOut" }, { 0.62, "MagIn" } },
 	reloadLongEmpty = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.82, "Slide" } },
 	shellIn = { { 0.62, "ShellIn" } },
+	breakAction = { { 0.07, "BreakOpen" }, { 0.21, "ShellsOut" }, { 0.55, "ShellIn" }, { 0.6, "ShellIn" }, { 0.83, "BreakClose" } },
 	slash = { { 0.3, "Swing" } },
 }
 
@@ -84,6 +85,34 @@ function Poses.reloadLong(u, arg)
 		grip *= ID:Lerp(SLAM, window(u, 0.82, 0.84, 0.84, 0.9))
 	end
 	return grip, CFrame.new(pos), magY, magHidden, locked, 0
+end
+
+-- Break-action (Coachgun): thumb the lever, the barrels drop, the extractor lifts the hulls and flicks them out;
+-- the left hand fetches two fresh shells from below, thumbs them in, then swings the barrels shut. arg (grip space):
+-- foreAt(open) = the fore-end hold at that break, hand = its rest point, breech = where the shells go in.
+-- Writes arg.open (0..1 of the full break), arg.shell (studs back from seated, along the bore), arg.shown.
+local BREAK_TILT = CFrame.new(-0.04, 0.05, 0.05) * CFrame.Angles(rad(12), rad(6), rad(14))
+local POCKET = Vector3.new(-0.12, -0.62, 0.25)
+function Poses.breakAction(u, arg)
+	local grip = ID:Lerp(BREAK_TILT, window(u, 0, 0.12, 0.84, 0.97))
+	grip *= ID:Lerp(SLAM, window(u, 0.84, 0.86, 0.86, 0.94))
+	local open = smooth(0.06, 0.15, u) * (1 - smooth(0.8, 0.86, u))
+	-- the hand rides the fore-end down, leaves for shells, thumbs them in, comes back and lifts the barrels shut
+	local fore = arg.foreAt(open) - arg.hand
+	local away = window(u, 0.17, 0.28, 0.66, 0.76)
+	local dip = window(u, 0.22, 0.32, 0.38, 0.48)
+	local atBreech = window(u, 0.42, 0.5, 0.62, 0.7)
+	local pos = fore * (1 - away) + POCKET * dip + (arg.breech - arg.hand) * atBreech
+	local shell, shown = 0, true
+	if u < 0.22 then
+		shell = 0.05 * smooth(0.12, 0.2, u)
+	elseif u < 0.46 then
+		shown = false
+	else
+		shell = 0.22 * (1 - smooth(0.5, 0.62, u))
+	end
+	arg.open, arg.shell, arg.shown = open, shell, shown
+	return grip, CFrame.new(pos), 0, false, false, 0
 end
 
 -- Knife: anticipation (slow wind-up) -> fast arc through the centre -> follow-through -> recover.

@@ -20,6 +20,7 @@ local CASES = {
 	SMG = { Vector3.new(0.07, 0.035, 0.035), BRASS },
 	MG = { Vector3.new(0.11, 0.04, 0.04), BRASS },
 	Shotgun = { Vector3.new(0.2, 0.075, 0.075), Color3.fromRGB(142, 42, 34) },
+	Coachgun = { Vector3.new(0.2, 0.075, 0.075), Color3.fromRGB(142, 42, 34) },
 }
 -- reload cue sounds that differ per gun
 local CUE_SOUND = {
@@ -176,6 +177,7 @@ local LAYERS = {
 	SMG = { "SMGFire", "SMGBoltClack" },
 	Shotgun = { "ShotgunFire", "ShotgunBody" },
 	MG = { "MGFire", "MGBeltRattle" },
+	Coachgun = { "CoachFire", "ShotgunBody" },
 }
 local INDOOR = { [1] = true, [2] = true, [4] = true } -- shop, garage, diner (as World/Ambience)
 local lastTail = 0
@@ -194,8 +196,9 @@ function GunFX.shot(gun)
 		Sfx.play(INDOOR[Look.zone or 0] and "GunTailIn" or "GunTailOut")
 	end
 	if gun.smoke then
-		gun.smoke:Emit(gun.Pump and 5 or 2)
-		if not gun.Pump then
+		gun.smoke:Emit((gun.Pump or gun.Barrels) and 5 or 2)
+		-- pump and break-action guns keep their hulls until the action opens
+		if not gun.Pump and not gun.Barrels then
 			ejectCasing(gun)
 		end
 	end
@@ -219,6 +222,17 @@ local CUES = {
 	end,
 	Belt = function()
 		Sfx.play("MGBelt")
+	end,
+	BreakOpen = function()
+		Sfx.play("CoachOpen")
+	end,
+	BreakClose = function()
+		Sfx.play("CoachClose")
+	end,
+	-- break-action: the extractor flicks both hulls out of the opened breech
+	ShellsOut = function(gun)
+		ejectCasing(gun)
+		task.delay(0.04, ejectCasing, gun)
 	end,
 	MagIn = function()
 		Sfx.play("MagIn")

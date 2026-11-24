@@ -24,6 +24,7 @@ local MAT = {
 	Polymer = Enum.Material.SmoothPlastic, Wood = Enum.Material.Wood, Glass = Enum.Material.Glass, Sleeve = Enum.Material.Fabric, Glove = Enum.Material.Leather,
 	Kevlar = Enum.Material.Fabric, Armor = Enum.Material.SmoothPlastic, Visor = Enum.Material.Glass, Vein = Enum.Material.SmoothPlastic,
 	Accent = Enum.Material.SmoothPlastic, Furniture = Enum.Material.SmoothPlastic, Brass = Enum.Material.Metal, ShellRed = Enum.Material.SmoothPlastic,
+	Rope = Enum.Material.Fabric,
 }
 local WOOD_FURNITURE = { Shotgun = true, Coachgun = true } -- the pump gun's stock + fore-end are wood
 -- The kit's default grey-green reads yellow under the room's warm lamps; re-tune just those hexes

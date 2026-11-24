@@ -131,10 +131,10 @@ Poses.BREAK = {
 	pocket = Vector3.new(-0.12, -0.6, -0.35),
 	over = Vector3.new(0, 0.116, 0.1), -- back up the bore from the lined-up spot: the hand comes in over the top
 	lift = Vector3.new(0, 0.049, 0.063), -- back up the bore off the first chamber before shifting across
-	beside = Vector3.new(-0.2, 0.05, 0.05), -- round the left of the barrels on the way back
+	beside = Vector3.new(-0.2, 0.05, 0.05), -- round the left of the gun on the way up and back
 	under = Vector3.new(-0.04, -0.2, 0), -- back under the fore-end before it takes hold
 	hold = Vector3.new(0, -0.055, -0.071), -- first shell, from the hand: just down the bore from the palm
-	gap = Vector3.new(0, 0.096, 0.001), -- second shell, from the first: beside it in the fingers, held further back
+	gap = Vector3.new(-0.075, 0.031, 0.039), -- second shell, from the first: beside it in the fingers, a bit further back
 	roll = 160, -- deg the palm turns about the forearm to come over the top
 }
 local SHELL_OUT = 0.22 -- a fresh shell lines up this far back from seated
@@ -174,9 +174,10 @@ function Poses.breakAction(u, arg)
 	local push = arg.boreBack * PUSH
 	local in1, in2 = h1 - push, h2 - push
 	local pos = keyed(u, {
-		{ 0, fore }, { 0.18, fore }, { 0.29, fore + k.pocket }, { 0.33, fore + k.pocket }, { 0.41, h1 + k.over },
-		{ 0.45, h1 }, { 0.49, in1 }, { 0.52, in1 + k.lift }, { 0.56, h2 + k.lift }, { 0.58, h2 }, { 0.62, in2 },
-		{ 0.66, h2 + k.over }, { 0.71, fore + k.beside }, { 0.76, fore + k.under }, { 0.79, fore }, { 1, fore },
+		{ 0, fore }, { 0.18, fore }, { 0.29, fore + k.pocket }, { 0.33, fore + k.pocket }, { 0.38, h1 + k.over + k.beside },
+		{ 0.42, h1 + k.over }, { 0.45, h1 }, { 0.49, in1 }, { 0.52, in1 + k.lift }, { 0.56, h2 + k.lift }, { 0.58, h2 },
+		{ 0.62, in2 }, { 0.65, h2 + k.over }, { 0.69, h2 + k.over + k.beside }, { 0.73, fore + k.beside },
+		{ 0.76, fore + k.under }, { 0.79, fore }, { 1, fore },
 	})
 	-- palm turned down (about the forearm) while it's out of view, back up on the way under the fore-end
 	local roll = keyed(u, { { 0, 0 }, { 0.25, 0 }, { 0.35, 1 }, { 0.67, 1 }, { 0.75, 0 } })

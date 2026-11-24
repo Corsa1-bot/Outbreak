@@ -132,7 +132,7 @@ function Rig.weapon(model, arms, hold)
 
 	local gun = { model = model, handle = handle }
 	local owners = {}
-	for _, name in { "Slide", "Mag", "Bolt", "Pump", "Barrels" } do
+	for _, name in { "Slide", "Mag", "Bolt", "Pump", "Barrels", "Rings" } do
 		local part = model:FindFirstChild(name, true)
 		if part and part:IsA("BasePart") and part ~= handle then
 			gun[name] = motor(handle, part)

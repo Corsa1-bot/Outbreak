@@ -29,6 +29,7 @@ local HIP = {
 	Ranger = CFrame.new(0.3, -0.46, -0.72) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	Patriot = CFrame.new(0.3, -0.48, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	Speakeasy = CFrame.new(0.32, -0.44, -0.78) * CFrame.Angles(rad(2), rad(4), rad(-3)),
+	Nova = CFrame.new(0.32, -0.38, -0.9) * CFrame.Angles(rad(2), rad(4), rad(-2)),
 }
 -- Per-gun feel: ADS eye distance to the rear sight, kick + flash scale, reload cue set.
 local FEEL = {
@@ -39,6 +40,7 @@ local FEEL = {
 	Ranger = { sight = 0.5, kick = 1.4, flash = 1.3 },
 	Patriot = { sight = 0.45, kick = 0.55, flash = 1.1 },
 	Speakeasy = { sight = 0.45, kick = 0.6, flash = 1.2 },
+	Nova = { sight = 0.5, kick = 1.2, flash = 0.6 },
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5,
 		cues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" } }, emptyCues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" }, { 0.82, "Slide" } } },
 }
@@ -341,6 +343,14 @@ for _, name in names do
 		gun.toBolt = rel(bolt, Vector3.new(-0.02, -0.02, 0))
 	end
 	gun.camo = camoParts(gun.model)
+	if gun.Rings then
+		-- wonder emitter rings: spin about the bore, kicked faster by each shot
+		local frame, g = gun.Rings.Part0.CFrame, gun.model:FindFirstChild("Grip", true).WorldCFrame
+		gun.RingsBase = gun.Rings.C0
+		gun.ringAt = frame:PointToObjectSpace(gun.Rings.Part1.Position)
+		gun.ringAxis = frame:VectorToObjectSpace(g.LookVector)
+		gun.ringAngle = 0
+	end
 	if gun.Barrels then
 		-- break-action: the barrels swing about the hinge pin (gun X), the shells slide along the bore in barrel space
 		local g = gun.model:FindFirstChild("Grip", true).WorldCFrame
@@ -827,6 +837,10 @@ local function update(dt)
 	end
 	if gun.Pump then
 		gun.Pump.C0 = gun.PumpBase * CFrame.new(0, 0, pumpZ)
+	end
+	if gun.Rings then
+		gun.ringAngle += dt * (2 + 16 * math.exp(-(now - shotAt) * 3))
+		gun.Rings.C0 = CFrame.new(gun.ringAt) * CFrame.fromAxisAngle(gun.ringAxis, gun.ringAngle) * CFrame.new(-gun.ringAt) * gun.RingsBase
 	end
 	if gun.Barrels then
 		local arg = action and action.pose == Poses.breakAction and action.arg

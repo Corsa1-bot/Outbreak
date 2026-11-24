@@ -4,6 +4,7 @@
 --   Dud {id, gun, pos}: a puff and a clink
 --   Arc {gun, shooter, points}: a jagged bolt origin -> zombie -> zombie..., sparks + smoke on each (Arc Coil)
 --   Gust {gun, shooter, origin, dir, range, deg}: a cone of air streaks and dust (Gale)
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
@@ -138,10 +139,9 @@ function handlers.Projectile(ev)
 		end
 	end)
 	flying[ev.id] = item
-	if ev.gun == "Nova" then
-		Sfx.play("NovaFire", origin)
-	else
-		Sfx.play("ThumperFire", origin)
+	-- the shooter already heard it from the gun (FX/GunFX), everyone else hears it here
+	if ev.shooter ~= Players.LocalPlayer then
+		Sfx.play(ev.gun == "Nova" and "NovaFire" or "ThumperFire", origin)
 	end
 end
 
@@ -232,7 +232,9 @@ end
 
 function handlers.Arc(ev)
 	local pts = ev.points or {}
-	Sfx.play("ArcFire", pts[1])
+	if ev.shooter ~= Players.LocalPlayer then
+		Sfx.play("ArcFire", pts[1])
+	end
 	for i = 1, #pts - 1 do
 		task.delay((i - 1) * 0.05, function()
 			bolt(pts[i], pts[i + 1], 0.35)
@@ -246,7 +248,9 @@ end
 
 function handlers.Gust(ev)
 	local origin, dir = ev.origin, ev.dir.Unit
-	Sfx.play("GaleFire", origin)
+	if ev.shooter ~= Players.LocalPlayer then
+		Sfx.play("GaleFire", origin)
+	end
 	-- streaks fan out along the cone, dust kicks up where it reaches the ground
 	local spread = (ev.deg or 30) / 2
 	local emitter = STREAK:Clone()

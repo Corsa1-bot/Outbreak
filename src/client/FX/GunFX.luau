@@ -184,6 +184,10 @@ local LAYERS = {
 	Ranger = { "RangerFire", "RangerAction" },
 	Patriot = { "PatriotFire", "SMGBoltClack" },
 	Speakeasy = { "SpeakeasyFire", "SMGBoltClack" },
+	Nova = { "NovaFire" },
+	Thumper = { "ThumperFire" },
+	ArcCoil = { "ArcFire" },
+	Gale = { "GaleFire" },
 }
 local INDOOR = { [1] = true, [2] = true, [4] = true } -- shop, garage, diner (as World/Ambience)
 local lastTail = 0
@@ -203,8 +207,9 @@ function GunFX.shot(gun)
 	end
 	if gun.smoke then
 		gun.smoke:Emit((gun.Pump or gun.Barrels) and 5 or 2)
-		-- pump and break-action guns keep their hulls until the action opens
-		if not gun.Pump and not gun.Barrels then
+		-- pump and break-action guns keep their hulls until the action opens; energy weapons have none
+		local cfg = Weapons[gun.name]
+		if not gun.Pump and not gun.Barrels and not cfg.Wonder and not cfg.Projectile then
 			ejectCasing(gun)
 		end
 	end

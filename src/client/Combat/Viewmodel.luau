@@ -44,7 +44,8 @@ local FEEL = {
 	SMG = { sight = 0.45, kick = 0.42, flash = 1.1 },
 	Shotgun = { sight = 0.4, kick = 2.4, flash = 2 },
 	-- punch = recoil shape { up, back, muzzle rise, roll } (default PUNCH): the coach gun bucks up and rolls off right
-	Coachgun = { sight = 0.55, kick = 2.8, flash = 2.2, cues = Poses.cues.breakAction, punch = { 0.8, 3.4, 4.4, -1.8 } },
+	Coachgun = { sight = 0.55, kick = 2.8, flash = 2.2, cues = Poses.cues.breakAction, punch = { 0.8, 3.4, 4.4, -1.8 },
+		noTip = true, fullAds = true }, -- plain brass bead; the stock stays in view while aimed (user)
 	Ranger = { sight = 0.5, kick = 1.4, flash = 1.3 },
 	Patriot = { sight = 0.45, kick = 0.55, flash = 1.1 },
 	Speakeasy = { sight = 0.45, kick = 0.6, flash = 1.2 },
@@ -451,6 +452,10 @@ for _, name in names do
 	local gun = Rig.weapon(model, arms, HOLD[name])
 	gun.name = name
 	gun.feel = FEEL[name] or FEEL.Pistol
+	if gun.feel.noTip and gun.sightTip then
+		gun.sightTip:Destroy()
+		gun.sightTip = nil
+	end
 	local l = LEFT[name]
 	gun.left = l and leftHold(gun, l.elbow, l.offset, l.roll, l.yaw, l.tilt) or nil
 	if gun.left then
@@ -1025,7 +1030,7 @@ local function update(dt)
 	if gun.stock then
 		-- aimed, the stock sits right under the eye and fills the bottom of the screen: hide it all
 		local g = cam:ToObjectSpace(arms.root.CFrame * arms.rootToGrip)
-		local aimed = a > 0.5
+		local aimed = a > 0.5 and not gun.feel.fullAds
 		for _, piece in gun.stock do
 			local c = g:PointToWorldSpace(piece.at)
 			local eye = c.Z > -STOCK_EYE.Z and math.abs(c.X) < STOCK_EYE.X and math.abs(c.Y) < STOCK_EYE.Y

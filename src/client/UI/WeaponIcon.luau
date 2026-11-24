@@ -29,11 +29,16 @@ return function(viewport, name)
 	local cf, size = model:GetBoundingBox()
 	local aspect = viewport.Size.X.Offset / math.max(viewport.Size.Y.Offset, 1)
 	local half = math.tan(math.rad(FOV / 2))
-	local dist = math.max(size.Z / aspect, size.Y) / (2 * half) * 1.08 + size.X / 2
-
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = FOV
-	camera.CFrame = CFrame.lookAt(cf.Position - cf.RightVector * dist, cf.Position)
+	if size.X > size.Z then
+		-- the knife lies along X with its flat side up: seen from above, blade left, edge down (from the side it was a dot)
+		local dist = math.max(size.X / aspect, size.Z) / (2 * half) * 1.08 + size.Y / 2
+		camera.CFrame = CFrame.lookAt(cf.Position + cf.UpVector * dist, cf.Position, cf.LookVector)
+	else
+		local dist = math.max(size.Z / aspect, size.Y) / (2 * half) * 1.08 + size.X / 2
+		camera.CFrame = CFrame.lookAt(cf.Position - cf.RightVector * dist, cf.Position)
+	end
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
 end

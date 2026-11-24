@@ -103,7 +103,8 @@ for _, s in SLOTS do
 		BorderSizePixel = 0,
 		Parent = frame,
 	})
-	local vp = new("ViewportFrame", { Position = UDim2.fromOffset(28, 0), Size = UDim2.fromOffset(72, 32), Parent = frame })
+	-- transparent from the start: an empty slot never gets an icon and showed as a grey box
+	local vp = new("ViewportFrame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(28, 0), Size = UDim2.fromOffset(72, 32), Parent = frame })
 	slots[s.n] = { n = s.n, weapon = s.weapon, fixed = s.weapon, number = number, underline = underline, vp = vp }
 end
 

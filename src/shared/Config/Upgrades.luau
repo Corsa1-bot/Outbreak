@@ -80,9 +80,14 @@ Upgrades.List = {
 	up("LastStand", "Last Stand", "Survival", "Legendary", 1, "Once per round, a killing blow leaves you at 1 HP", { { "LastStand", "add", 1 } }),
 }
 
+-- ammo upgrades show the cartridge instead of their category's icon
+local BULLETS = { HotLoads = true, DeepPockets = true, ExtendedMag = true, Scavenger = true, LastRound = true }
 Upgrades.ById = {}
 for _, u in Upgrades.List do
 	Upgrades.ById[u.Id] = u
+	if BULLETS[u.Id] then
+		u.Icon = "Bullet"
+	end
 end
 
 return Upgrades

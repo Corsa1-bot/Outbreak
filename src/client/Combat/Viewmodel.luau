@@ -14,6 +14,7 @@ local Aim = require(script.Parent.Aim)
 local ViewLight = require(script.Parent.ViewLight)
 local Movement = require(script.Parent.Movement)
 local Settings = require(script.Parent.Parent.Settings)
+local Scope = require(script.Parent.Parent.UI.Scope)
 
 local player = Players.LocalPlayer
 local rad = math.rad
@@ -798,6 +799,16 @@ local function update(dt)
 	end
 
 	local gun = weapons[current]
+	-- scoped in: the lens overlay is the view, the arms + gun get out of it
+	local scoped = Scope.active()
+	if scoped ~= arms.scoped then
+		arms.scoped = scoped
+		for _, p in arms.model:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.LocalTransparencyModifier = scoped and 1 or 0
+			end
+		end
+	end
 	if gun.stock then
 		-- aimed, the stock sits right under the eye and fills the bottom of the screen: hide it all
 		local g = cam:ToObjectSpace(arms.root.CFrame * arms.rootToGrip)

@@ -127,7 +127,9 @@ Poses.BREAK = {
 	tilt = CFrame.new(0.101, 0.127, -0.148) * CFrame.Angles(rad(-10), rad(35), rad(13)),
 	flip = CFrame.new(0, -0.03, -0.03) * CFrame.Angles(rad(-14), 0, rad(-4)), -- the flick down that drops the barrels
 	jolt = CFrame.new(0, 0.015, 0.02) * CFrame.Angles(rad(4), 0, 0), -- throws the hulls out (halved: it popped the gun up 0.3, review A3)
-	snap = CFrame.new(0, 0.02, 0.03) * CFrame.Angles(rad(22), 0, 0), -- wrist snap that swings the barrels shut (lift halved)
+	-- wrist snap that swings the barrels shut: 16 deg with a dip (22 deg about the elbow lifted the gun 0.12 above
+	-- hip at u 0.8, review A2; this peaks 0.05 below it)
+	snap = CFrame.new(0, -0.1, 0.03) * CFrame.Angles(rad(16), 0, 0),
 	-- out of view below for the shells; forward too, since grip "down" leans back toward the face in the tilt
 	pocket = Vector3.new(-0.35, -0.6, -0.35),
 	over = Vector3.new(0, 0.07, 0.06), -- back up the bore from the lined-up spot: the hand comes in over the top

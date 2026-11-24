@@ -48,7 +48,7 @@ const PI = Math.PI;
    Front = -Z. Lid hinges on its back top edge (y 2.56, z 1.2); rotation.x > 0 opens it. */
 function MysteryBox(THREE) {
   const T = tools(THREE, { Furniture: 0x4f5a34, Accent: 0xb88e40 });
-  const { B, C, S, G, X } = T;
+  let { B, C, S, G, X } = T;
   const AX = PI / 2;
   const W = 6.8, D = 2.4, Y0 = 0.35, Y1 = 2.35, HX = W / 2, HZ = D / 2, PH = 0.5;
   const root = G(null, 'MysteryBox');
@@ -188,8 +188,12 @@ function MysteryBox(THREE) {
   }
   qframe(ld, 'QPanelLid', ...r(0, 2.571, 0), 'y');
 
-  // ---- Pallet
+  // ---- Pallet: pale weathered pine (its own tools so only the pallet is lighter); the crate's dark Wood read as a
+  // near-black blob on the bare pallet before power (Last Stop review: Diner + PoolDeck spots)
+  const PT = tools(THREE, { Wood: 0xa88a62 });
   const pa = G(root, 'Pallet');
+  const B0 = B;
+  B = (g, n, slot, ...a) => (slot === 'Wood' ? PT.B : B0)(g, n, slot, ...a);
   [-1.05, 0, 1.05].forEach((z, i) => {
     B(pa, 'Runner' + (i + 1), 'Wood', 7.0, 0.22, 0.3, 0, 0.11, z);
     if (i !== 1) for (const nx of [-1.8, 1.8]) B(pa, 'RunnerNotch' + (i + 1) + (nx < 0 ? 'L' : 'R'), 'Hair', 1.0, 0.1, 0.004, nx, 0.05, z + Math.sign(z) * 0.151);
@@ -202,6 +206,7 @@ function MysteryBox(THREE) {
   B(pa, 'WornChipA', 'SkinDark', 0.18, 0.04, 0.12, -3.3, 0.33, -1.25);
   B(pa, 'WornChipB', 'SkinDark', 0.14, 0.06, 0.04, 1.2, 0.18, -1.2);
   B(pa, 'WornChipC', 'SkinDark', 0.04, 0.08, 0.2, 3.49, 0.12, 0.6);
+  B = B0;
 
   X(root, 'LidHinge', 0, LY, LZ);
   X(root, 'GunRise', 0, Y1, 0);

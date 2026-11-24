@@ -256,6 +256,12 @@ local CUES = {
 	BreakClose = function()
 		Sfx.play("CoachClose")
 	end,
+	BoltUp = function()
+		Sfx.play("BoltUp")
+	end,
+	BoltHome = function()
+		Sfx.play("BoltHome")
+	end,
 	CylinderOut = function()
 		Sfx.play("CylinderOut")
 	end,

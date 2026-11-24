@@ -82,6 +82,15 @@ local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = tr
 local LEFT_HIDE = { Shotgun = { IndexFinger = true }, Coachgun = { IndexFinger = true } }
 local BREAK_ANGLE = rad(38) -- break-action barrels fully open
 local CYLINDER_SWING = rad(80) -- revolver cylinder swung out to the left
+local BOLT_CYCLE, BOLT_LIFT, BOLT_TRAVEL = 0.78, rad(-60), 0.15 -- bolt-action cycle (s), handle turn, draw back
+
+local function window(u, a, b, c, d)
+	local function s(x, y)
+		local t = math.clamp((u - x) / (y - x), 0, 1)
+		return t * t * (3 - 2 * t)
+	end
+	return s(a, b) * (1 - s(c, d))
+end
 local SADDLE_SCALE = 0.7 -- shotgun side-saddle shells (length + diameter) vs the kit's: 0.85 still read big
 
 local Viewmodel = {}
@@ -351,6 +360,17 @@ for _, name in names do
 		gun.toBolt = rel(bolt, Vector3.new(-0.02, -0.02, 0))
 	end
 	gun.camo = camoParts(gun.model)
+	if gun.Bolt and Weapons[name].BoltAction then
+		-- bolt-action: the handle turns about the bore line (through Muzzle, along gun Z) at the bolt's depth
+		local frame, g = gun.Bolt.Part0.CFrame, gun.model:FindFirstChild("Grip", true).WorldCFrame
+		local muzzle = gun.model:FindFirstChild("Muzzle", true)
+		local boltPos = gun.Bolt.Part1.Position
+		local bore = muzzle and muzzle.WorldPosition or boltPos
+		local along = g.ZVector
+		gun.boltAction = true
+		gun.boltPivot = frame:PointToObjectSpace(bore + along * (boltPos - bore):Dot(along))
+		gun.boltAxis = frame:VectorToObjectSpace(along)
+	end
 	if gun.Cylinder then
 		-- revolver: the cylinder swings out about the crane (gun Z axis), the speed loader hides until the reload
 		local frame, g = gun.Cylinder.Part0.CFrame, gun.model:FindFirstChild("Grip", true).WorldCFrame
@@ -658,6 +678,11 @@ function Viewmodel.fire(empty)
 		gun.flash[1].Size = Vector3.new(0.08, 0.08, 0.2 + math.random() * 0.18) * k
 		gun.flash[2].Size = Vector3.new(0.3, 0.05, 0.02) * k * (0.8 + math.random() * 0.4)
 	end
+	if gun.boltAction and not empty then
+		gun.cycleAt = shotAt + 0.15
+		task.delay(0.15, GunFX.cue, "BoltUp", gun)
+		task.delay(0.15 + BOLT_CYCLE * 0.55, GunFX.cue, "BoltHome", gun)
+	end
 	if gun.Pump and not empty then
 		task.delay(0.12, function()
 			if current == gun.name then
@@ -853,7 +878,14 @@ local function update(dt)
 		local z = (slideLock or locked) and SLIDE_BACK or (t < 0.08 and SLIDE_BACK * (1 - t / 0.08) or 0)
 		gun.Slide.C0 = gun.slideBase * CFrame.new(0, 0, z)
 	end
-	if gun.Bolt then
+	if gun.Bolt and gun.boltAction then
+		-- bolt-action: after a shot the handle turns up about the bore, draws back, runs home and turns down
+		local c = (now - (gun.cycleAt or -10)) / BOLT_CYCLE
+		local lift = c >= 0 and c < 1 and window(c, 0, 0.15, 0.78, 0.92) or 0
+		local back = c >= 0 and c < 1 and window(c, 0.15, 0.38, 0.52, 0.74) or 0
+		gun.Bolt.C0 = CFrame.new(gun.boltPivot) * CFrame.fromAxisAngle(gun.boltAxis, BOLT_LIFT * lift) * CFrame.new(-gun.boltPivot)
+			* CFrame.new(gun.boltAxis * BOLT_TRAVEL * back) * gun.BoltBase
+	elseif gun.Bolt then
 		local t, pull = now - shotAt, now - boltPullAt
 		local z = t < 0.06 and BOLT_KICK * (1 - t / 0.06) or 0
 		z = math.max(z, pull < 0.3 and BOLT_PULL * math.sin(math.pi * pull / 0.3) or 0)

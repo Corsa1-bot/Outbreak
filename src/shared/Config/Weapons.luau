@@ -11,7 +11,8 @@
 --   Cone = {Deg, Range, Edge}: hits every zombie inside a Deg-wide cone out to Range; damage follows Falloff, Edge = share at Range
 --   Projectile = {Speed, Arm, Gravity}: a visible round (studs/s, gravity studs/s²); explodes (Splash) only past Arm studs
 --   SelfDamage = flat damage to the shooter caught in his own Splash; Charge = s the trigger winds up before the shot
---   Wonder = wonder weapon (one per player); Scope = scoped ADS overlay; BreakAction = break-open reload (all shells at once)
+--   Wonder = wonder weapon (one per player); Scope = scoped ADS overlay; BreakAction = break-open reload (all shells at once);
+--   BoltAction = the bolt cycles after every shot (client)
 -- Box guns have no Cost (box weights live in Config/Box). Fire names are stand-ins until each gun gets its own set.
 return {
 	-- 2 gun slots + knife; buying with both full replaces the gun in your hands
@@ -374,6 +375,7 @@ return {
 	Longbow = {
 		Name = "Longbow",
 		Scope = true,
+		BoltAction = true, -- the bolt cycles after every shot (client anim)
 		Damage = 450,
 		HeadMult = 1.5,
 		Falloff = { 300, 600, 0.9 },

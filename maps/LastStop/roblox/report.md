@@ -6,7 +6,7 @@
 | Placed props | 836 (952 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 194,178 | hard budget 200,000 (--budget) |
+| Total placed tris | 194,182 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4702 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -25,9 +25,9 @@
 | Barrier_s10 | precise | 734 |
 | Barrier_s10_v001 | precise | 714 |
 | Barrier_s10_v002 | precise | 714 |
-| Billboard_s1 | box | 216 |
+| Billboard_s1 | box | 218 |
 | Billboard_s2 | box | 218 |
-| Billboard_s3 | box | 216 |
+| Billboard_s3 | box | 218 |
 | BoardedGlass_s1 | box | 366 |
 | BoardedGlass_s2 | box | 366 |
 | Booth_s1 | box | 632 |

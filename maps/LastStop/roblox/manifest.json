@@ -215,7 +215,7 @@
     },
     {
      "name": "Billboard_s1_Glow_print",
-     "tris": 4,
+     "tris": 6,
      "size": [
       23.9,
       10.0,
@@ -229,7 +229,7 @@
      ]
     }
    ],
-   "tris": 216,
+   "tris": 218,
    "collision": "box",
    "size": [
     24.6,
@@ -289,7 +289,7 @@
     },
     {
      "name": "Billboard_s3_Glow_print",
-     "tris": 4,
+     "tris": 6,
      "size": [
       23.9,
       10.0,
@@ -303,7 +303,7 @@
      ]
     }
    ],
-   "tris": 216,
+   "tris": 218,
    "collision": "box",
    "size": [
     24.6,

@@ -57,9 +57,15 @@ d.rounded_rectangle((x0 + 18, y0 + 108, x0 + 238, y0 + 146), 19, fill=(170, 55, 
 d.line([(x0 + 40 + k * 22, y0 + 122 + (k % 2) * 12) for k in range(9)], fill=(250, 210, 40, 255), width=6)     # mustard
 burst = [(x0 + 205 + math.cos(a) * (40 if j % 2 else 24), y0 + 50 + math.sin(a) * (40 if j % 2 else 24)) for j, a in enumerate([k * math.pi / 7 for k in range(14)])]
 d.polygon(burst, fill=(220, 40, 40, 255))
-x0, y0 = cell(3, 2); d.rectangle((x0, y0, x0 + C - 1, y0 + C - 1), fill=(250, 220, 40, 255))
-pts = [(x0 + 128 + math.cos(a) * (110 if j % 2 else 50), y0 + 128 + math.sin(a) * (110 if j % 2 else 50)) for j, a in enumerate([k * math.pi / 8 for k in range(16)])]
-d.polygon(pts, fill=(230, 50, 40, 255)); d.ellipse((x0 + 90, y0 + 90, x0 + 166, y0 + 166), fill=(250, 250, 240, 255))
+# cola ad (soda machine + soda shipper): a dark bottle with a white label wave on red, bubbles and an ice-cold blue swoosh
+x0, y0 = cell(3, 2); d.rectangle((x0, y0, x0 + C - 1, y0 + C - 1), fill=(205, 30, 35, 255))
+d.pieslice((x0 - 60, y0 + 150, x0 + 316, y0 + 330), 180, 360, fill=(70, 150, 215, 255))                      # cold swoosh
+bot = [(x0 + 116, y0 + 30), (x0 + 140, y0 + 30), (x0 + 142, y0 + 70), (x0 + 166, y0 + 110), (x0 + 166, y0 + 226),
+       (x0 + 90, y0 + 226), (x0 + 90, y0 + 110), (x0 + 114, y0 + 70)]
+d.polygon(bot, fill=(55, 25, 20, 255)); d.rectangle((x0 + 114, y0 + 22, x0 + 142, y0 + 34), fill=(200, 200, 205, 255))   # bottle + cap
+d.polygon([(x0 + 90, y0 + 140), (x0 + 166, y0 + 128), (x0 + 166, y0 + 168), (x0 + 90, y0 + 180)], fill=(245, 245, 240, 255))  # label
+d.line([(x0 + 96, y0 + 158), (x0 + 128, y0 + 146), (x0 + 160, y0 + 152)], fill=(205, 30, 35, 255), width=6)
+for k in range(9): bx_, by_ = x0 + 30 + (k * 23) % 200, y0 + 40 + (k * 37) % 120; d.ellipse((bx_, by_, bx_ + 10, by_ + 10), outline=(250, 250, 250, 255), width=2)
 # ---- cracks (transparent, white-ish hairlines radiating from an impact point + rings)
 for k, (ix, iy) in enumerate(((0.4, 0.45), (0.65, 0.3))):
     x0, y0 = cell(k, 3); cx, cy = x0 + ix * C, y0 + iy * C

@@ -9,6 +9,7 @@ local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local fit = require(script.Parent.Scale)
 local icon = require(script.Parent.WeaponIcon)
+local bulletIcon = require(script.Parent.BulletIcon)
 local Net = require(script.Parent.Parent.Net)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 
@@ -16,7 +17,8 @@ local player = Players.LocalPlayer
 local CENTER = Enum.TextXAlignment.Center
 local KHAKI_HEX = "#C4BA98"
 -- card icon = upgrade category: weapon silhouettes where we have a model, a big glyph otherwise
-local WEAPON_ICON = { Weapon = "Pistol", Sight = "Pistol", Melee = "Knife", Gore = "Knife" }
+local WEAPON_ICON = { Weapon = "Pistol", Sight = "Pistol", Melee = "Knife" }
+local BULLET_ICON = { Bullet = true, Gore = true } -- ammo + what bullets do to bodies
 local GLYPH = { Economy = "$", Survival = "+" }
 -- rarityRank 1-5 (contract round 4)
 local RARITY = {
@@ -278,9 +280,11 @@ for i = 1, 3 do
 		name = label({ TextSize = 38, TextWrapped = true, Position = UDim2.fromOffset(20, 56), Size = UDim2.fromOffset(360, 90), Parent = button }),
 		image = new("ImageLabel", { BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromOffset(50, 160), Size = UDim2.fromOffset(300, 190), Parent = button }),
 		view = new("ViewportFrame", { Position = UDim2.fromOffset(50, 160), Size = UDim2.fromOffset(300, 190), Parent = button }),
+		bullet = new("Frame", { BackgroundTransparency = 1, Visible = false, Position = UDim2.fromOffset(50, 160), Size = UDim2.fromOffset(300, 190), Parent = button }),
 		glyph = label({ TextSize = 150, Position = UDim2.fromOffset(50, 160), Size = UDim2.fromOffset(300, 190), Parent = button }),
 		desc = label({ FontFace = Theme.Body, TextSize = 30, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(30, 380), Size = UDim2.fromOffset(340, 170), Parent = button }),
 	}
+	bulletIcon(card.bullet, 165)
 	card.flash = new("Frame", {
 		Name = "Flash",
 		Size = UDim2.fromScale(1, 1),
@@ -381,10 +385,12 @@ end)
 
 local function setIcon(card, option)
 	local id = option.icon
-	card.image.Visible, card.view.Visible, card.glyph.Visible = false, false, false
+	card.image.Visible, card.view.Visible, card.glyph.Visible, card.bullet.Visible = false, false, false, false
 	if type(id) == "number" or (type(id) == "string" and id:match("^rbxasset")) then
 		card.image.Image = type(id) == "number" and "rbxassetid://" .. id or id
 		card.image.Visible = true
+	elseif BULLET_ICON[id] then
+		card.bullet.Visible = true
 	elseif WEAPON_ICON[id] then
 		icon(card.view, WEAPON_ICON[id])
 		card.view.Visible = true
@@ -403,7 +409,7 @@ local function blank(card)
 	card.name.TextColor3 = Theme.Dim
 	card.rarity.Text = ""
 	card.desc.Text = ""
-	card.image.Visible, card.view.Visible, card.glyph.Visible = false, false, false
+	card.image.Visible, card.view.Visible, card.glyph.Visible, card.bullet.Visible = false, false, false, false
 	card.tint.BackgroundTransparency = 1
 	card.button.BackgroundColor3 = Theme.Panel
 end

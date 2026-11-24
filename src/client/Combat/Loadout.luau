@@ -75,7 +75,9 @@ end
 local function playing()
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	return not player:GetAttribute("InMenu") and not player:GetAttribute("Choosing")
-		and not player:GetAttribute("InSettings") and not player:GetAttribute("InAdmin") and humanoid ~= nil and humanoid.Health > 0
+		and not player:GetAttribute("InSettings") and not player:GetAttribute("InAdmin")
+		and not player:GetAttribute("CamOverride") and not player:GetAttribute("InResults") -- spectating / death results
+		and humanoid ~= nil and humanoid.Health > 0
 end
 
 local function refreshShown()
@@ -125,7 +127,9 @@ end)
 player:GetAttributeChangedSignal("Weapon"):Connect(function()
 	equip(player:GetAttribute("Weapon"), true)
 end)
-player:GetAttributeChangedSignal("InMenu"):Connect(refreshShown)
+for _, attr in { "InMenu", "CamOverride", "InResults" } do
+	player:GetAttributeChangedSignal(attr):Connect(refreshShown)
+end
 
 local function onCharacter(character)
 	current = nil

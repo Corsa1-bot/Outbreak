@@ -333,7 +333,8 @@ function Build.build()
 		buildProp(name, groups).Parent = weapons
 	end
 	for name, groups in Kit4.Assets do
-		buildProp(name, groups).Parent = weapons
+		-- the box is a prop the client clones per spot (World/MysteryBox), not a weapon
+		buildProp(name, groups).Parent = name == "MysteryBox" and models or weapons
 	end
 	models:SetAttribute("Kit", Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. REV)
 	models.Parent = ReplicatedStorage

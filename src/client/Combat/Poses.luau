@@ -122,9 +122,10 @@ end
 -- arg.load (0..1 thumb on the rims).
 Poses.BREAK = {
 	-- (grip space; the open bore runs back along (0, 0.62, 0.79), "up" off it is (0, 0.79, -0.62))
-	-- turned side-on toward you: the open chambers face the eye ~40 deg off-axis, centre-left, nothing in front of
-	-- them, the stock off the bottom-right (presentation search in Play: chambers at (0.44, 0.6) on screen)
-	tilt = CFrame.new(0.101, 0.127, -0.148) * CFrame.Angles(rad(-10), rad(35), rad(13)),
+	-- squared up (only tipped down) for the load: turned side-on toward the eye the breech sat centre-left, so a left arm
+	-- reaching it from the left covered both chambers; straight, the arm comes in from the left and the chambers read
+	-- (Play search: right chamber 100% on every frame, the left one except while the hand is on it)
+	tilt = CFrame.new(0, 0.127, -0.148) * CFrame.Angles(rad(-10), 0, 0),
 	flip = CFrame.new(0, -0.03, -0.03) * CFrame.Angles(rad(-14), 0, rad(-4)), -- the flick down that drops the barrels
 	jolt = CFrame.new(0, 0.015, 0.02) * CFrame.Angles(rad(4), 0, 0), -- throws the hulls out (halved: it popped the gun up 0.3, review A3)
 	-- wrist snap that swings the barrels shut: 16 deg with a dip (22 deg about the elbow lifted the gun 0.12 above
@@ -142,15 +143,16 @@ Poses.BREAK = {
 	gap = Vector3.new(-0.075, 0.031, 0.039), -- second shell, from the first: beside it in the fingers, a bit further back
 	roll = 160, -- deg the palm turns about the forearm to come over the top
 	-- while the palm is turned for the load the forearm is re-aimed about the wrist toward this camera-space direction
-	-- (wrist -> elbow) with the hand held in place: down and AWAY, so it hangs behind the gun instead of reaching across
-	-- from the fore-end hold's bottom-right elbow (user: 'the reload hand is coming from the RIGHT'). Elbow-left
-	-- (toward the eye) put the forearm over the breech and hid the chambers; this keeps them readable (Play search)
-	reach = Vector3.new(0, -0.6, -0.8),
+	-- (wrist -> elbow) with the hand held in place: down-left and away, so the arm comes in from the LEFT (user: 'the
+	-- reload hand is coming from the RIGHT'). Play gate over the whole reload: every left-arm part <= 0.007 inside the gun
+	reach = Vector3.new(-0.7, -0.5, -0.5),
 	reachBy = 1, -- share of that re-aim (0 = the forearm follows the hand)
 	-- the whole hand (+ arm) turned about the palm for the load (deg about grip X, Y, Z) and a small hand-only shift
 	-- (grip space), both blended with the palm roll: what sets where the wrist sits relative to the gun
-	turn = Vector3.zero,
-	nudge = Vector3.zero,
+	-- turned 90 about the bore (fingers across the chambers, wrist off the gun's left side; palm-down with the fingers
+	-- up the barrels hung the wrist + forearm through the action); the shift clears the sleeve off the dropped barrel
+	turn = Vector3.new(-30, 0, -90),
+	nudge = Vector3.new(-0.07, 0.05, 0.03),
 	-- the whole gun sits lower + further out for the reload (user: the loading arm got stuck at the screen edge; on
 	-- the way in and out over the gun the forearm came within 0.14 of the eye and filled the screen). Position =
 	-- camera-space shift, rotation = turn about the hip pose (a tip-down brought the forearm CLOSER: 0.12); blended

@@ -14,7 +14,7 @@ PPS = 60  # preview pixels per stud
 RED, WHITE, YELLOW, BLOOD, CHALK = (255, 40, 36), (217, 214, 200), (250, 216, 64), (220, 26, 22), (226, 226, 218)
 # the 11 pieces: part name -> size (studs) + pieces (text, style, colour, region x0 y0 x1 y1, slant)
 PIECES = {
-    "PowerSpray": ((6.4, 7), [("POWER", "SPRAY", RED, (0, 0.16, 1, 0.46), -4), ("↓", "SPRAY", RED, (0.18, 0.42, 0.82, 1), 2)]),
+    "PowerSpray": ((6.4, 7), [("POWER", "SPRAY", RED, (0.05, 0.15, 0.95, 0.4), -4), ("↓", "SPRAY", RED, (0.22, 0.4, 0.78, 0.8), 2)]),
     "Graffiti_help": ((5, 2.4), [("HELP", "SPRAY", WHITE, (0, 0, 0.92, 1), -3)]),
     "Graffiti_noway": ((4.4, 2.2), [("NO WAY\nOUT", "SPRAY", RED, (0, 0, 1, 1), 2)]),
     "Graffiti_hear": ((7, 2.0), [("THEY HEAR YOU", "SPRAY", RED, (0, 0, 1, 1), -2)]),
@@ -22,7 +22,7 @@ PIECES = {
     "Graffiti_helpB": ((10, 3), [("HELP US", "SPRAY", WHITE, (0, 0, 1, 1), 2)]),
     "Graffiti_arrow": ((7, 4), [("→ MOTEL", "STENCIL", YELLOW, (0, 0, 1, 0.56), -1), ("SAFE?", "SPRAY", RED, (0.38, 0.54, 0.96, 1), -6)]),
     "Graffiti_garTally": ((5, 2.6), [("NO FUEL\nNO HELP", "STENCIL", YELLOW, (0, 0, 1, 1), -2)]),
-    "Graffiti_dinner": ((8, 1.8), [("DINNER IS SERVED", "BLOOD", BLOOD, (0, 0, 1, 1), -2)]),
+    "Graffiti_dinner": ((11, 2.4), [("DINNER IS SERVED", "BLOOD", BLOOD, (0, 0, 1, 1), -2)]),
     "Graffiti_days": ((3.0, 1.5), [("DAY 9", "BLOOD", BLOOD, (0, 0, 1, 1), -3)]),
     "Graffiti_tally": ((3.5, 1.4), [("|||| |||| |||| ||", "CHALK", CHALK, (0, 0, 1, 1), 0)]),
 }

@@ -91,7 +91,9 @@ end
 -- the left hand fetches two fresh shells from below, thumbs them in, then swings the barrels shut. arg (grip space):
 -- foreAt(open) = the fore-end hold at that break, hand = its rest point, breech = where the shells go in.
 -- Writes arg.open (0..1 of the full break), arg.shell (studs back from seated, along the bore), arg.shown.
-local BREAK_TILT = CFrame.new(-0.04, 0.05, 0.05) * CFrame.Angles(rad(12), rad(6), rad(14))
+-- pushed out and turned muzzle-left + rolled so the dropped barrels hang in profile (review: from the eye the break hid
+-- behind the receiver and the stock filled the screen)
+local BREAK_TILT = CFrame.new(-0.04, -0.03, -0.1) * CFrame.Angles(rad(5), rad(25), rad(30))
 local POCKET = Vector3.new(-0.12, -0.62, 0.25)
 local BREECH_BELOW = Vector3.new(-0.12, -0.25, 0.05)
 local UNDER = Vector3.new(-0.04, -0.2, 0)
@@ -122,10 +124,10 @@ function Poses.breakAction(u, arg)
 	local shell, shown = 0, true
 	if u < 0.22 then
 		shell = 0.05 * smooth(0.12, 0.2, u)
-	elseif u < 0.46 then
-		shown = false
+	elseif u < 0.5 then
+		shown = false -- fresh shells appear once the hand is at the breech
 	else
-		shell = 0.22 * (1 - smooth(0.5, 0.62, u))
+		shell = 0.22 * (1 - smooth(0.53, 0.62, u))
 	end
 	arg.open, arg.shell, arg.shown = open, shell, shown
 	return grip, CFrame.new(pos), 0, false, false, 0

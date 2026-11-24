@@ -15,10 +15,16 @@ local BLOOD, CHALK = Color3.fromRGB(220, 26, 22), Color3.fromRGB(226, 226, 218)
 local JITTER = { SPRAY = { 4, 0.06, 0.05 }, BLOOD = { 5, 0.07, 0.06 }, STENCIL = { 0, 0, 0 }, CHALK = { 2, 0.03, 0.03 } }
 local LONG_DRIPS = { SPRAY = 1, BLOOD = 0.7 } -- width of the long runs hung under letters
 
+-- anchors that need a bigger wall patch than the map gave them: { size, centre } (Last Stop, checked against the wall:
+-- dinner = one line above the diner door (top 9.2), under the ceiling (12.2), clear of the Grinder board at z -24)
+local RESIZE = {
+	Graffiti_dinner = { Vector3.new(11, 2.4, 0.05), Vector3.new(79.45, 10.75, -31.5) },
+}
 -- anchor name -> pieces { text (nil = attrs.Text), style, colour, region, slant }
 local PRESETS = {
-	-- the room's ceiling cuts the part's top 0.7 studs: POWER starts below it
-	PowerSpray = { { "POWER", "SPRAY", RED, { 0, 0.16, 1, 0.46 }, -4 }, { "↓", "SPRAY", RED, { 0.18, 0.42, 0.82, 1 }, 2 } },
+	-- the room's ceiling cuts the part's top 0.7 studs: POWER starts below it; the arrow's tip ends ~0.5 above the fuse
+	-- panel (top y 7.45) so it points at it instead of vanishing behind it
+	PowerSpray = { { "POWER", "SPRAY", RED, { 0.05, 0.15, 0.95, 0.4 }, -4 }, { "↓", "SPRAY", RED, { 0.22, 0.4, 0.78, 0.8 }, 2 } },
 	Graffiti_help = { { nil, "SPRAY", WHITE, { 0, 0, 0.92, 1 }, -3 } }, -- a side wall meets its right end
 	Graffiti_noway = { { "NO WAY\nOUT", "SPRAY", RED, nil, 2 } },
 	Graffiti_hear = { { nil, "SPRAY", RED, nil, -2 } },
@@ -175,6 +181,11 @@ function Graffiti.write(part, text, style, color, opts)
 end
 
 function Graffiti.hook(part, attrs)
+	local resize = RESIZE[part.Name]
+	if resize then
+		part.Size = resize[1]
+		part.CFrame = part.CFrame.Rotation + resize[2]
+	end
 	local gui
 	local pieces = PRESETS[part.Name] or { { nil, "SPRAY", Color3.fromHex(attrs.Color or "#d9d9d0"), nil, attrs.Rot or 0 } }
 	for i, p in pieces do

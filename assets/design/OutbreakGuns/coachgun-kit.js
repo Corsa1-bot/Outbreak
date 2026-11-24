@@ -60,7 +60,7 @@ function Coachgun(THREE) {
   C(h, 'Knuckle', 'Steel', 0.042, 0.13, 0, 0.075, -0.52, 0, 0, AX);
   for (const s of [-1, 1]) C(h, 'HingePin' + (s < 0 ? 'L' : 'R'), 'SteelDark', 0.014, 0.006, s * 0.067, 0.09, -0.505, 0, 0, AX);
   for (const [n, s] of [['L', -1], ['R', 1]]) {
-    C(h, 'Fence' + n, 'Steel', 0.048, 0.05, s * 0.043, 0.16, -0.354, AX);
+    C(h, 'Fence' + n, 'Steel', 0.03, 0.05, s * 0.043, 0.14, -0.354, AX); // review: 0.096 domes filled the ADS view
     C(h, 'FiringPin' + n, 'SteelDark', 0.007, 0.004, s * 0.043, 0.16, -0.379, AX);
     B(h, 'BarSeam' + n, 'SteelDark', 0.004, 0.008, 0.14, s * 0.066, 0.108, -0.45);
     B(h, 'TopBevel' + n, 'SteelDark', 0.008, 0.008, 0.26, s * 0.073, 0.198, -0.235);

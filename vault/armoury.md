@@ -64,6 +64,7 @@ Re-check these in Play with DevShot before shipping.
 ## Gun art rules (2026-11-24, after the user rejected the first armoury pass)
 - User: the Coachgun/Ranger/Patriot/Speakeasy look "skinny", the wood is ugly, the reloads look botty. Pistol + MG are the bar.
 - Design work goes to the `gun-designer` agent (Fable). Reference concept first, user picks A/B, then build.
+- Style: simplistic but detailed, like the MG: chunky clear blocks, readable silhouette, detail from real sub-parts (screws, seams, bands), never fussy or noisy.
 - Thickness: scale every gun's receiver/grip/fore-end/mag cross-sections from the Pistol + MG ratios; the brief states the numbers. Chunky and readable in first person beats realistic slimness.
 - Wood: modelled in Claude Design (grain bands, two-tone panels, worn edges, inlay/checkering as parts), never a plain part with Roblox Wood material.
 - Reloads: real keyframed animations with easing, anticipation and settle (not code tweens between a few poses). Gate adds a "looks alive" check, not just clipping.

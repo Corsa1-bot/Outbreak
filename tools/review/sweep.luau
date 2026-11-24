@@ -20,7 +20,7 @@ local CFG = {
 		"Clipboard", "Pane", "Tape", "Billboard", "SignTower", "WashArch", "Canopy", "Screen", "HazeBox", "PoolLadder", "VendGlass",
 		"DivingBoard", "Pine", "Bush", "DeadTree", "Lift_car", "Planks", "Seal" },
 	floatTol = 0.15, sinkTol = 0.6, clipMin = 0.35,
-	clipOk = { "Chainlink", "Barrier", "Brace", "Static_", "Rail", "Stair", "Frame", "Pane", "Glass", "Decal", "Planks", "Seal", "Shards", "Spill", "Blood", "Pine", "Bush", "Debris" },
+	clipOk = { "Canopy", "Chainlink", "Barrier", "Brace", "Static_", "Rail", "Stair", "Frame", "Pane", "Glass", "Decal", "Planks", "Seal", "Shards", "Spill", "Blood", "Pine", "Bush", "Debris" },
 	rails = { "^Rail" }, railJoin = 0.35,
 	windowFrame = "^WinFrame", windowSill = 2.7, windowTol = 0.15,
 	bounds = { -75, 172, -74, 125 }, terrainStep = 4,
@@ -47,7 +47,8 @@ local struct = level:FindFirstChild(CFG.propsRoot)
 -- prop models = Models whose parts are its own MeshParts (group folders hold them)
 local models, statics, floors = {}, {}, {}
 for _, m in struct:GetDescendants() do
-	if m:IsA("Model") and m:FindFirstChildWhichIsA("BasePart") and not m:FindFirstChildWhichIsA("Model") then
+	local holder = m:IsA("Model") and (m:GetAttribute("Zone") ~= nil or m:GetAttribute("Kind") ~= nil)
+	if m:IsA("Model") and not holder and m:FindFirstChildWhichIsA("BasePart") and not m:FindFirstChildWhichIsA("Model") then
 		if string.match(m.Name, CFG.staticPrefix) then
 			table.insert(statics, m)
 			if anyMatch(m.Name, CFG.floorStatics) then table.insert(floors, m) end
@@ -95,6 +96,8 @@ for _, m in models do
 			end
 		end
 	end
+	local bb = CFG.bounds
+	if wpos and (wpos.X < bb[1] or wpos.X > bb[2] or wpos.Z < bb[3] or wpos.Z > bb[4]) then continue end -- outskirts: terrain voxels, the gate checks them
 	if worst > CFG.floatTol and wpos then hit("float", m:GetFullName():gsub("^Workspace%.Map%.Level1%.Structure%.LastStop%.", ""), wpos, string.format("foot %.2f over the surface", worst)) end
 end
 
@@ -108,7 +111,7 @@ for _, m in models do
 		if not p.CanCollide then continue end
 		for _, o in workspace:GetPartsInPart(p, op) do
 			local om = o:FindFirstAncestorWhichIsA("Model")
-			if not om or om == m or not o.CanCollide or anyMatch(om.Name, CFG.clipOk) or not om:IsDescendantOf(struct) then continue end
+			if not om or om == m or not o.CanCollide or anyMatch(om.Name, CFG.clipOk) or not om:IsDescendantOf(struct) or om:GetAttribute("Kind") or om:GetAttribute("Zone") then continue end
 			local key = (m:GetDebugId() < om:GetDebugId()) and (m:GetDebugId() .. om:GetDebugId()) or (om:GetDebugId() .. m:GetDebugId())
 			if seenPair[key] then continue end
 			-- overlap of the two parts' world AABBs: report only real interpenetration, not touching
@@ -177,8 +180,11 @@ for _, w in (level:FindFirstChild("Windows") or Instance.new("Folder")):GetChild
 	if not wp then continue end
 	local best, bd = nil, math.huge
 	for _, f in frames do
-		local d = (Vector3.new(f:GetPivot().Position.X, 0, f:GetPivot().Position.Z) - Vector3.new(wp.X, 0, wp.Z)).Magnitude
-		if d < bd then best, bd = f, d end
+		local fp = f:GetPivot()
+		local off = fp.Position - wp
+		local d = math.abs(off:Dot(fp.RightVector)) -- along the wall
+		local depth = math.abs(off:Dot(fp.LookVector))
+		if depth < 3 and d < bd then best, bd = f, d end
 	end
 	if best and bd < 3 then
 		local cf, s = best:GetBoundingBox(); local bottom = cf.Position.Y - s.Y / 2

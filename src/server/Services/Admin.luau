@@ -74,7 +74,7 @@ function COMMANDS.give(player, arg)
 	local name = tostring(arg or "")
 	local cfg = Weapons[name]
 	if type(cfg) ~= "table" or not cfg.Mag or not player:GetAttribute("Slot1") then
-		return reply(player, "Usage: /give Pistol|SMG|Shotgun|MG (in a match)", true)
+		return reply(player, "Usage: /give <gun key> (in a match)", true)
 	end
 	local slot = Combat.owns(player, name)
 	if slot then

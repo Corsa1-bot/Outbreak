@@ -71,4 +71,4 @@
 - Reload arms (user, 2026-11-24): KEEP IT SIMPLE and keep it OUR arm. Break-action reload = the player's left arm (sleeve, cuff, watch) held straight, hand parts hidden behind one glove block; posed fingers, an upper arm (L shape) and a swapped-in block arm were all rejected (Viewmodel closedArm).
 - Left-hand holds: the rig's fingers stand ~90 deg off the palm; turn the hand (LEFT yaw) so the finger row wraps the far side, palm normal up under the wood, instead of shoving the hand out to the side.
 - Modelled wood grain / checkering strips don't work (user): plain wood colour, shape does the talking.
-- ADS on a short gun: pitch it about the bead (FEEL.adsPitch) so the eye looks down the top; dead level behind it you see only the butt face.
+- Coachgun ADS (user pick 2026-11-24, after a pitched "down the top" view was rejected): level through the rear notch, sight 0.62, WHOLE stock shown (FEEL.fullAds; a hidden near piece leaves a cut slab), top lever hidden while aimed. Show aim options live before merging.

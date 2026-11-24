@@ -81,9 +81,10 @@ function ArcCoil(THREE) {
   C(h, 'DialGlass', 'Glass', 0.026, 0.002, -0.0845, 0.16, -0.09, 0, 0, AX);
   // Big toggle switch on top
   B(h, 'TogglePlate', 'Steel', 0.07, 0.008, 0.08, 0, 0.234, -0.27);
-  B(h, 'ToggleHousing', 'SteelDark', 0.04, 0.03, 0.045, 0, 0.253, -0.27);
-  C(h, 'ToggleLever', 'Steel', 0.008, 0.07, 0, 0.29, -0.255, 0.35);
-  S(h, 'ToggleKnob', 'ShellRed', 0.014, 0, 0.322, -0.243);
+  // toggle off the centre line (offline sight check: on it the lever + knob crossed the notch -> post line)
+  B(h, 'ToggleHousing', 'SteelDark', 0.04, 0.03, 0.045, 0.045, 0.253, -0.27);
+  C(h, 'ToggleLever', 'Steel', 0.008, 0.07, 0.045, 0.29, -0.255, 0.35);
+  S(h, 'ToggleKnob', 'ShellRed', 0.014, 0.045, 0.322, -0.243);
   C(h, 'ToggleScrewF', 'SteelDark', 0.006, 0.004, 0, 0.24, -0.302);
   C(h, 'ToggleScrewR', 'SteelDark', 0.006, 0.004, 0, 0.24, -0.238);
   // Spark gap (two brass balls on posts)

@@ -90,9 +90,17 @@ function Hammer(THREE) {
   C(h, 'OpticMountScrewA', 'Steel', 0.006, 0.07, 0, 0.338, OZ - 0.025, 0, 0, AX);
   C(h, 'OpticMountScrewB', 'Steel', 0.006, 0.07, 0, 0.338, OZ + 0.025, 0, 0, AX);
   B(h, 'OpticRiser', 'SteelDark', 0.04, 0.02, 0.07, 0, 0.36, OZ);
-  C(h, 'OpticBody', 'Polymer', 0.035, 0.11, 0, OY, OZ, AX);
-  C(h, 'OpticRearRing', 'SteelDark', 0.037, 0.012, 0, OY, OZ + 0.058, AX);
-  C(h, 'OpticHood', 'SteelDark', 0.039, 0.03, 0, OY, OZ - 0.068, AX);
+  // the red-dot body, rear ring and hood are hollow tubes of staves (a solid cylinder on the sight axis filled the
+  // ADS view; offline sight check)
+  const tube = (n, slot, r, len, z, k = 10, t = 0.006) => {
+    for (let i = 0; i < k; i++) {
+      const a = i * 2 * PI / k;
+      B(h, n + (i + 1), slot, 2 * r * Math.sin(PI / k) + 0.002, t, len, Math.sin(a) * (r - t / 2), OY + Math.cos(a) * (r - t / 2), z, 0, 0, -a);
+    }
+  };
+  tube('OpticBody', 'Polymer', 0.035, 0.11, OZ);
+  tube('OpticRearRing', 'SteelDark', 0.037, 0.012, OZ + 0.058);
+  tube('OpticHood', 'SteelDark', 0.039, 0.03, OZ - 0.068);
   C(h, 'OpticLensFront', 'Glass', 0.03, 0.004, 0, OY, OZ - 0.081, AX);
   C(h, 'OpticLensRear', 'Glass', 0.03, 0.004, 0, OY, OZ + 0.064, AX);
   B(h, 'RearSightOptic', 'Glass', 0.01, 0.01, 0.004, 0, OY - 0.005, OZ + 0.062);

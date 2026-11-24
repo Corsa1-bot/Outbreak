@@ -93,16 +93,32 @@ end
 -- Writes arg.open (0..1 of the full break), arg.shell (studs back from seated, along the bore), arg.shown.
 local BREAK_TILT = CFrame.new(-0.04, 0.05, 0.05) * CFrame.Angles(rad(12), rad(6), rad(14))
 local POCKET = Vector3.new(-0.12, -0.62, 0.25)
+local BREECH_BELOW = Vector3.new(0, -0.25, 0.05)
+local UNDER = Vector3.new(-0.04, -0.2, 0)
+
+-- smooth hand path through keyed points { u, offset }
+local function path(u, keys)
+	for i = 1, #keys - 1 do
+		local a, b = keys[i], keys[i + 1]
+		if u <= b[1] then
+			return a[2]:Lerp(b[2], smooth(a[1], b[1], u))
+		end
+	end
+	return keys[#keys][2]
+end
 function Poses.breakAction(u, arg)
 	local grip = ID:Lerp(BREAK_TILT, window(u, 0, 0.12, 0.84, 0.97))
 	grip *= ID:Lerp(SLAM, window(u, 0.84, 0.86, 0.86, 0.94))
 	local open = smooth(0.06, 0.15, u) * (1 - smooth(0.8, 0.86, u))
-	-- the hand rides the fore-end down, leaves for shells, thumbs them in, comes back and lifts the barrels shut
+	-- the hand rides the fore-end down, drops away for shells, comes up into the breech from below-left (clear of
+	-- the barrels), thumbs them in, goes back under the fore-end and lifts the barrels shut (clip sweep keys)
 	local fore = arg.foreAt(open) - arg.hand + arg.drop * open
-	local away = window(u, 0.17, 0.28, 0.66, 0.76)
-	local dip = window(u, 0.22, 0.32, 0.38, 0.48)
-	local atBreech = window(u, 0.42, 0.5, 0.62, 0.7)
-	local pos = fore * (1 - away) + POCKET * dip + (arg.breech - arg.hand) * atBreech
+	local breech = arg.breech - arg.hand
+	local below = breech + BREECH_BELOW
+	local pos = path(u, {
+		{ 0, fore }, { 0.17, fore }, { 0.3, fore + POCKET }, { 0.38, fore + POCKET }, { 0.47, below }, { 0.53, breech },
+		{ 0.62, breech }, { 0.68, below }, { 0.74, fore + UNDER }, { 0.79, fore }, { 1, fore },
+	})
 	local shell, shown = 0, true
 	if u < 0.22 then
 		shell = 0.05 * smooth(0.12, 0.2, u)

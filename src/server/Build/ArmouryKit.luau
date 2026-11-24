@@ -1,5 +1,5 @@
 return {
-	Version = "b815625",
+	Version = "96b8819b",
 	Assets = {
 	Coachgun = {
 		{group="Handle",parts={
@@ -98,10 +98,14 @@ return {
 			{name="BarrelRight",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={1.1,0.11,0.11},cf={0.057,0.24,-0.75,0.5,-0.5,0.5,0.5}},
 			{name="MuzzleWearRight",shape="Cylinder",slot="SteelWorn",color="a9acae",glow=false,size={0.03,0.111,0.111},cf={0.057,0.24,-1.285,0.5,-0.5,0.5,0.5}},
 			{name="BoreRight",shape="Cylinder",slot="Hair",color="1c1a16",glow=false,size={0.004,0.072,0.072},cf={0.057,0.24,-1.301,0.5,-0.5,0.5,0.5}},
+			{name="ChamberLipRight",shape="Cylinder",slot="SteelWorn",color="a9acae",glow=false,size={0.004,0.086,0.086},cf={0.057,0.24,-0.201,0.5,-0.5,0.5,0.5}},
+			{name="ChamberRight",shape="Cylinder",slot="Hair",color="1c1a16",glow=false,size={0.004,0.07,0.07},cf={0.057,0.24,-0.2,0.5,-0.5,0.5,0.5}},
 			{name="BarrelWearRight",shape="Block",slot="SteelWorn",color="a9acae",glow=false,size={0.014,0.003,0.3},cf={0.097,0.28,-1.15,0,0,-0.383,0.924}},
 			{name="BarrelLeft",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={1.1,0.11,0.11},cf={-0.057,0.24,-0.75,0.5,-0.5,0.5,0.5}},
 			{name="MuzzleWearLeft",shape="Cylinder",slot="SteelWorn",color="a9acae",glow=false,size={0.03,0.111,0.111},cf={-0.057,0.24,-1.285,0.5,-0.5,0.5,0.5}},
 			{name="BoreLeft",shape="Cylinder",slot="Hair",color="1c1a16",glow=false,size={0.004,0.072,0.072},cf={-0.057,0.24,-1.301,0.5,-0.5,0.5,0.5}},
+			{name="ChamberLipLeft",shape="Cylinder",slot="SteelWorn",color="a9acae",glow=false,size={0.004,0.086,0.086},cf={-0.057,0.24,-0.201,0.5,-0.5,0.5,0.5}},
+			{name="ChamberLeft",shape="Cylinder",slot="Hair",color="1c1a16",glow=false,size={0.004,0.07,0.07},cf={-0.057,0.24,-0.2,0.5,-0.5,0.5,0.5}},
 			{name="BarrelWearLeft",shape="Block",slot="SteelWorn",color="a9acae",glow=false,size={0.014,0.003,0.3},cf={-0.097,0.28,-1.15,0,0,0.383,0.924}},
 			{name="TopRib",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.04,0.05,1.1},cf={0,0.275,-0.75,0,0,0,1}},
 			{name="BottomRib",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.04,0.05,1.1},cf={0,0.21,-0.75,0,0,0,1}},
@@ -153,14 +157,14 @@ return {
 		{group="LeftGrip",marker={0,0.085,-0.7},rot={0,0,0,1}},
 		{group="EjectionPort",marker={0,0.3,-0.19},rot={0,0,0,1}},
 		{group="Shell1",parts={
-			{name="Shell1Rim",shape="Cylinder",slot="Brass",color="b88e40",glow=false,size={0.006,0.08,0.08},cf={0.057,0.24,-0.203,0.5,-0.5,0.5,0.5}},
-			{name="Shell1Brass",shape="Cylinder",slot="Brass",color="b88e40",glow=false,size={0.03,0.068,0.068},cf={0.057,0.24,-0.221,0.5,-0.5,0.5,0.5}},
-			{name="Shell1Body",shape="Cylinder",slot="ShellRed",color="8e2a22",glow=false,size={0.1,0.066,0.066},cf={0.057,0.24,-0.286,0.5,-0.5,0.5,0.5}}
+			{name="Shell1Rim",shape="Cylinder",slot="Brass",color="b88e40",glow=false,size={0.006,0.08,0.08},cf={0.057,0.24,-0.2,0.5,-0.5,0.5,0.5}},
+			{name="Shell1Brass",shape="Cylinder",slot="Brass",color="b88e40",glow=false,size={0.03,0.068,0.068},cf={0.057,0.24,-0.218,0.5,-0.5,0.5,0.5}},
+			{name="Shell1Body",shape="Cylinder",slot="ShellRed",color="8e2a22",glow=false,size={0.1,0.066,0.066},cf={0.057,0.24,-0.283,0.5,-0.5,0.5,0.5}}
 		},markers={}},
 		{group="Shell2",parts={
-			{name="Shell2Rim",shape="Cylinder",slot="Brass",color="b88e40",glow=false,size={0.006,0.08,0.08},cf={-0.057,0.24,-0.203,0.5,-0.5,0.5,0.5}},
-			{name="Shell2Brass",shape="Cylinder",slot="Brass",color="b88e40",glow=false,size={0.03,0.068,0.068},cf={-0.057,0.24,-0.221,0.5,-0.5,0.5,0.5}},
-			{name="Shell2Body",shape="Cylinder",slot="ShellRed",color="8e2a22",glow=false,size={0.1,0.066,0.066},cf={-0.057,0.24,-0.286,0.5,-0.5,0.5,0.5}}
+			{name="Shell2Rim",shape="Cylinder",slot="Brass",color="b88e40",glow=false,size={0.006,0.08,0.08},cf={-0.057,0.24,-0.2,0.5,-0.5,0.5,0.5}},
+			{name="Shell2Brass",shape="Cylinder",slot="Brass",color="b88e40",glow=false,size={0.03,0.068,0.068},cf={-0.057,0.24,-0.218,0.5,-0.5,0.5,0.5}},
+			{name="Shell2Body",shape="Cylinder",slot="ShellRed",color="8e2a22",glow=false,size={0.1,0.066,0.066},cf={-0.057,0.24,-0.283,0.5,-0.5,0.5,0.5}}
 		},markers={}},
 	},
 	Ranger = {

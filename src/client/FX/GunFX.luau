@@ -143,6 +143,45 @@ local function ejectCasing(gun)
 	keep(casings, MAX_CASINGS, c, CASING_LIFE)
 end
 
+-- a copy of a viewmodel shell (rim, brass, hull welded together) thrown from where it sits
+local function flingHull(parts, i)
+	local hull
+	parts = table.clone(parts)
+	table.sort(parts, function(a, b) -- the hull body (biggest part) carries the physics
+		return a.Size.Magnitude > b.Size.Magnitude
+	end)
+	for _, p in parts do
+		if p.Transparency < 1 then
+			local c = p:Clone()
+			c:ClearAllChildren()
+			c.Anchored, c.CanQuery, c.CanTouch, c.CastShadow = false, false, hull == nil, false
+			c.CanCollide = hull == nil
+			c.Massless = hull ~= nil
+			c.LocalTransparencyModifier = 0
+			c.CFrame = p.CFrame
+			if hull then
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0, weld.Part1 = hull, c
+				weld.Parent = c
+				c.Parent = hull -- goes with the hull when it's cleaned up
+			else
+				hull = c
+				c.CustomPhysicalProperties = PHYS
+				c.Parent = Fx.folder
+			end
+		end
+	end
+	if not hull then
+		return
+	end
+	local cam = workspace.CurrentCamera.CFrame
+	hull.AssemblyLinearVelocity = playerVelocity() + cam.UpVector * (6 + math.random() * 1.5)
+		- cam.LookVector * (2 + math.random()) + cam.RightVector * (i == 1 and 1.6 or 0.6)
+	hull.AssemblyAngularVelocity = cam.RightVector * (12 + math.random() * 6) + cam.LookVector * (math.random() - 0.5) * 8
+	clinks(hull, "ShellClink", 2)
+	keep(casings, MAX_CASINGS, hull, CASING_LIFE)
+end
+
 local function dropMag(gun)
 	local source = gun.Mag and gun.Mag.Part1
 	if not source then
@@ -274,10 +313,16 @@ local CUES = {
 			task.delay(i * 0.02, ejectCasing, gun)
 		end
 	end,
-	-- break-action: the extractor flicks both hulls out of the opened breech
+	-- break-action: the extractor flicks both hulls out of the open chambers, back over the shoulder
 	ShellsOut = function(gun)
-		ejectCasing(gun)
-		task.delay(0.04, ejectCasing, gun)
+		if not gun.shells then
+			ejectCasing(gun)
+			task.delay(0.04, ejectCasing, gun)
+			return
+		end
+		for i, sh in gun.shells do
+			flingHull(sh.parts, i)
+		end
 	end,
 	MagIn = function()
 		Sfx.play("MagIn")

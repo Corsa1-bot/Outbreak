@@ -12,7 +12,7 @@ Poses.cues = {
 	reloadLongEmpty = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.82, "Slide" } },
 	shellIn = { { 0.62, "ShellIn" } },
 	revolver = { { 0.12, "CylinderOut" }, { 0.24, "RevolverEject" }, { 0.58, "ShellIn" }, { 0.7, "CylinderIn" } },
-	breakAction = { { 0.07, "BreakOpen" }, { 0.21, "ShellsOut" }, { 0.55, "ShellIn" }, { 0.6, "ShellIn" }, { 0.83, "BreakClose" } },
+	breakAction = { { 0.07, "BreakOpen" }, { 0.18, "ShellsOut" }, { 0.56, "ShellIn" }, { 0.59, "ShellIn" }, { 0.79, "BreakClose" } },
 	slash = { { 0.3, "Swing" } },
 }
 
@@ -109,18 +109,28 @@ function Poses.revolver(u, arg)
 	return grip, left, 0, false, false, 0
 end
 
--- Break-action (Coachgun): thumb the lever, the barrels drop, the extractor lifts the hulls and flicks them out;
--- the left hand fetches two fresh shells from below, thumbs them in, then swings the barrels shut. arg (grip space):
--- foreAt(open) = the fore-end hold at that break, hand = its rest point, breech = where the shells go in.
--- Writes arg.open (0..1 of the full break), arg.shell (studs back from seated, along the bore), arg.shown.
--- lifted, pushed out and turned side-on (muzzle left) so the dropped barrels hang down-left in full view; picked by a
--- scripted screen-projection search (barrels 230 px on screen, breech mid-left) after review: the break hid behind the receiver
-local BREAK_TILT = CFrame.new(-0.034, 0.187, -0.268) * CFrame.Angles(rad(5.1), rad(50.5), rad(-2.2))
-local POCKET = Vector3.new(-0.12, -0.62, 0.25)
-local BREECH_BELOW = Vector3.new(-0.12, -0.25, 0.05)
-local BESIDE = Vector3.new(-0.1, 0.02, 0) -- the last bit into / out of the breech comes from the left, clear of the receiver
-local SHELL_OUT = 0.22 -- fresh shells start this far back from seated
-local UNDER = Vector3.new(-0.04, -0.2, 0)
+-- Break-action (Coachgun, Thumper), Olympia-style: the gun cants in and the left hand slaps the fore-end down (the
+-- barrels drop and bounce on the hinge stop), a sharp flick throws both hulls back over the shoulder, the hand drops
+-- out of view and comes back up with two fresh shells pinched together, lines them up behind the open chambers and
+-- presses them home, goes back under the fore-end and the gun is snapped shut with an upward wrist flick.
+-- arg (grip space): foreAt(open) = the fore-end hold at that break, hand = its rest point, breech = where the hand
+-- holds the fresh shells lined up behind the chambers, boreBack = the open bore's backward direction, drop = how far
+-- the hand sinks with the fore-end, keys / tilt = Studio overrides of Poses.BREAK.
+-- Writes arg.open (0..1, overshoots on the bounce), arg.lever (0..1 top lever thumbed over), arg.old / arg.fresh
+-- (which shells show), arg.shellAt (grip-space offset of the shells from seated), arg.load (0..1 thumb on the rims).
+Poses.BREAK = {
+	-- canted in, raised and turned so the open breech faces the eye left of centre with the stock off to the right
+	tilt = CFrame.new(-0.04, 0.16, -0.2) * CFrame.Angles(rad(12), rad(38), rad(-22)),
+	flick = CFrame.new(0, 0.05, 0.05) * CFrame.Angles(rad(14), 0, rad(4)), -- throws the hulls out
+	snap = CFrame.new(0, 0.03, 0.03) * CFrame.Angles(rad(16), 0, 0), -- wrist flick that swings the barrels shut
+	pocket = Vector3.new(-0.16, -0.62, 0.3), -- out of view below-left: fresh shells from the belt
+	below = Vector3.new(-0.14, -0.26, 0.06), -- under + left of the breech on the way in and out
+	beside = Vector3.new(-0.1, 0.02, 0), -- the last bit into / out of the breech comes from the left
+	under = Vector3.new(-0.04, -0.2, 0), -- back under the fore-end before it takes hold
+}
+local SHELL_OUT = 0.22 -- fresh shells line up this far back from seated
+local EXTRACT = 0.05 -- the extractor lifts the hulls this far before they fly
+local BOUNCE = 0.07 -- the barrels' overshoot past full open
 
 -- smooth hand path through keyed points { u, offset }
 local function path(u, keys)
@@ -133,29 +143,36 @@ local function path(u, keys)
 	return keys[#keys][2]
 end
 function Poses.breakAction(u, arg)
-	local grip = ID:Lerp(BREAK_TILT, window(u, 0, 0.12, 0.84, 0.97))
-	grip *= ID:Lerp(SLAM, window(u, 0.84, 0.86, 0.86, 0.94))
-	local open = smooth(0.06, 0.15, u) * (1 - smooth(0.8, 0.86, u))
-	-- the hand rides the fore-end down, drops away for shells, comes up into the breech from below-left (clear of
-	-- the barrels), thumbs them in, goes back under the fore-end and lifts the barrels shut (clip sweep keys)
-	local fore = arg.foreAt(open) - arg.hand + arg.drop * open
+	local k = arg.keys or Poses.BREAK
+	local grip = ID:Lerp(arg.tilt or k.tilt, window(u, 0, 0.1, 0.86, 0.98))
+	grip *= ID:Lerp(k.flick, window(u, 0.15, 0.17, 0.18, 0.25))
+	grip *= ID:Lerp(k.snap, window(u, 0.74, 0.79, 0.8, 0.88))
+	grip *= ID:Lerp(SLAM, window(u, 0.8, 0.81, 0.81, 0.88))
+
+	-- slapped open fast, a bounce off the hinge stop, swung shut by the flick
+	local open = smooth(0.06, 0.12, u) + BOUNCE * math.sin(math.pi * math.clamp((u - 0.12) / 0.06, 0, 1))
+	open *= 1 - smooth(0.76, 0.8, u)
+	local fore = arg.foreAt(math.min(open, 1)) - arg.hand + arg.drop * math.min(open, 1)
 	local breech = arg.breech - arg.hand
-	-- the thumb pushes the shells home: the hand travels with them down the open bore
 	local seated = breech - arg.boreBack * SHELL_OUT
-	local below = breech + BREECH_BELOW
 	local pos = path(u, {
-		{ 0, fore }, { 0.17, fore }, { 0.3, fore + POCKET }, { 0.38, fore + POCKET }, { 0.47, below }, { 0.5, breech + BESIDE },
-		{ 0.53, breech }, { 0.62, seated }, { 0.65, seated + BESIDE }, { 0.68, below }, { 0.74, fore + UNDER }, { 0.79, fore }, { 1, fore },
+		{ 0, fore }, { 0.18, fore }, { 0.3, fore + k.pocket }, { 0.36, fore + k.pocket }, { 0.46, breech + k.below },
+		{ 0.5, breech + k.beside }, { 0.53, breech }, { 0.6, seated }, { 0.63, seated + k.beside }, { 0.67, breech + k.below },
+		{ 0.72, fore + k.under }, { 0.76, fore }, { 1, fore },
 	})
-	local shell, shown = 0, true
-	if u < 0.22 then
-		shell = 0.05 * smooth(0.12, 0.2, u)
-	elseif u < 0.5 then
-		shown = false -- fresh shells appear once the hand is at the breech
-	else
-		shell = SHELL_OUT * (1 - smooth(0.53, 0.62, u))
+
+	-- old hulls: lifted by the extractor, then flung (ShellsOut cue); fresh ones ride the hand from the pocket in,
+	-- lined up the way they'll sit, until the thumb seats them
+	local old, fresh = u < 0.18, u >= 0.38 and open > 0.02
+	local shellAt = Vector3.zero
+	if old then
+		shellAt = arg.boreBack * EXTRACT * smooth(0.12, 0.17, u)
+	elseif u < 0.6 then
+		shellAt = arg.boreBack * SHELL_OUT + (pos - breech)
 	end
-	arg.open, arg.shell, arg.shown, arg.load = open, shell, shown, window(u, 0.47, 0.53, 0.62, 0.68)
+	arg.open, arg.old, arg.fresh, arg.shellAt = open, old, fresh, shellAt
+	arg.lever = window(u, 0.02, 0.06, 0.78, 0.81)
+	arg.load = window(u, 0.47, 0.53, 0.6, 0.66)
 	return grip, CFrame.new(pos), 0, false, false, 0
 end
 

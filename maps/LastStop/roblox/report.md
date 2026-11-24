@@ -6,7 +6,7 @@
 | Placed props | 836 (952 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 194,182 | hard budget 200,000 (--budget) |
+| Total placed tris | 194,394 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4702 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -171,7 +171,7 @@
 | Sawhorse_s1 | box | 440 |
 | Sawhorse_s2 | box | 440 |
 | ScreenGlow | none | 90 |
-| ScreenTower | precise | 1822 |
+| ScreenTower | precise | 2034 |
 | SemiWreck_s2 | box | 1016 |
 | Shards_s2 | none | 70 |
 | Shards_s4 | none | 140 |

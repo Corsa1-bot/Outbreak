@@ -185,8 +185,13 @@ def screen_tower(W=64.0, H=30.0):
     """drive-in screen: dull weathered panelled face (unlit; the picture is the separate 'screen_glow' prop the power
     system shows), water stains, braced lattice behind, footings, catwalk + rail, header beam."""
     P = Prop('ScreenTower'); y0 = 8.0; rng = random.Random(4)
-    face = box((W, H, .5), 0); at(face, (0, y0 + H / 2, 0)); P.add(face, SF(lambda c, n: ('cream', .3) if n.z < -.5 else ('steel', .35), up=0))
+    face = box((W, H, .5), 0); at(face, (0, y0 + H / 2, 0)); P.add(face, SF(lambda c, n: ('cream', .3) if n.z < -.5 else ('concrete', .5), up=0))
     for k in range(1, 8): P.add(quad(.12, H - .4, 'z', -.27, -W / 2 + k * W / 8, y0 + H / 2), S('cream', base=.18, up=0, jit=0))
+    # back: weathered panel seams + a perimeter frame, so the back reads as a built screen, not a black slab
+    for k in range(1, 16): P.add(quad(.18, H - .6, 'z', .27, -W / 2 + k * W / 16, y0 + H / 2, flip=True), S('concrete', base=.36, up=0, jit=0))
+    for k in range(1, 4): P.add(quad(W - .6, .18, 'z', .27, 0, y0 + k * H / 4, flip=True), S('concrete', base=.36, up=0, jit=0))
+    for (sx, sy, px, py) in ((W, .5, 0, y0 + .25), (W, .5, 0, y0 + H - .25), (.5, H, -W / 2 + .25, y0 + H / 2), (.5, H, W / 2 - .25, y0 + H / 2)):
+        B(P, (sx, sy, .3), (px, py, .4), 'steel', .03, base=.55)
     for k in range(1, 4): P.add(quad(W - .4, .12, 'z', -.27, 0, y0 + k * H / 4), S('cream', base=.18, up=0, jit=0))
     for k in range(14): P.add(quad(rng.uniform(1.5, 5), rng.uniform(2, 8), 'z', -.28, rng.uniform(-W / 2 + 3, W / 2 - 3), rng.uniform(y0 + 3, y0 + H - 3)), S('dirt', base=.3, up=0, jit=0))
     for k in range(9):

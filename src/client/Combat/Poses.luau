@@ -129,7 +129,7 @@ function Poses.breakAction(u, arg)
 	else
 		shell = 0.22 * (1 - smooth(0.53, 0.62, u))
 	end
-	arg.open, arg.shell, arg.shown = open, shell, shown
+	arg.open, arg.shell, arg.shown, arg.load = open, shell, shown, window(u, 0.47, 0.53, 0.62, 0.68)
 	return grip, CFrame.new(pos), 0, false, false, 0
 end
 

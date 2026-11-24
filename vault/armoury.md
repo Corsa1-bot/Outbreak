@@ -112,6 +112,8 @@ Re-check these in Play with DevShot before shipping.
   - sprint pose, equip/raise.
 - Both hands grip (vault lesson: the gun must sit inside the palm-finger opening). Clip check by sampling hand points in gun OBBs every frame for every state, before the reviewer.
 
+- Reloads are keyframe tracks in `Poses` (`keyed(u, {{u, value}})`): gun turned toward the camera so the action reads (not just tipped down), hands never through the gun (clip sweep in Play, DevPoseU), real holes where rounds go in. Coachgun: muzzle-down flip, one shell per chamber from over the top (2026-11-24, user).
+
 ## Sound rules (the user: quality only, slight pitch change)
 - Licensed Creator Store ProSoundEffects/Roblox only, picked by ear-relevant title and checked in game.
 - Per gun: crack layer (3-4 takes, rotate, never the same take twice in a row), mech layer (bolt, action) and a zone tail.

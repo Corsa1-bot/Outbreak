@@ -28,5 +28,13 @@ When the reviewer (or the user) finds one case, fix the CLASS everywhere: re-run
 - One fix batch per round: collect ALL findings, fix them all, run the gate, upload once (serially), rebuild once.
 - Re-review only what changed: walk the zones a fix touched + every failed zone, with the sweep covering all zones. The full 7-zone walk runs only for the final PASS.
 - Changes that can't affect geometry (colour, light, decals) can be checked with targeted captures, not a full walk.
-</content>
-</invoke>
+
+## 5. How to run (tools on main)
+- Offline gate, after the headless build and BEFORE export/upload:
+  `blender -b maps/<Map>/<map>.blend --python maps/_gate/preship.py -- --config maps/<Map>/preship.json`
+  ~6 s. It writes `maps/<Map>/preship/preship.md` and prints `PRESHIP_OK` / `PRESHIP_FAILED hits=N`.
+  Each map's `preship.json` holds its regexes, buildings, bounds and allow-lists. Every allow entry carries a reason in `_notes`. Never widen a tolerance to get a pass.
+  Add `--only contact,wall_flush` to run single checks.
+  Debug env vars: `PRESHIP_DEBUG_COVER=<collider names>`, `PRESHIP_DEBUG_ROUTE=<anchor name>`, `PRESHIP_DEBUG=1` (prints the leak path).
+- Studio sweep, after the Studio rebuild and BEFORE the walking review: paste `tools/review/sweep.luau` into one execute_luau call (Edit datamodel). It prints `HIT <check> <name> @ (x, y, z)` lines and a `SWEEP CLEAN|HITS` summary.
+- Proof (2026-11-24): on the commit before #207 the gate flagged every class the reviewer later found one round at a time: barricade feet, off-wall posters/flyers/mirror, the roof stub, fence slots and invisible walls, wedges under both stairs, roll-up seams and the diner counter pinch. On main it is clean.

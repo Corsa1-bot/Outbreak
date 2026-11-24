@@ -1,0 +1,125 @@
+{
+ "name": "Last Stop",
+ "setup": "roblox/LastStopSetup.lua",
+ "anchors": "anchors.json",
+ "terrain": "../../src/server/Build/LastStopTerrain.luau",
+ "bounds": [
+  -90,
+  185,
+  -80,
+  140
+ ],
+ "play_bounds": [
+  -75,
+  172,
+  -74,
+  125
+ ],
+ "spawn_zone": "Zone1_Shop",
+ "floor_statics": "^Static_(Ground|Floors|Pool)",
+ "hanging": "(?i)hang|Poster|CeilGrid|Troffer|Pendant|AisleSign|ConvexMirror|ShopLight|PowerBox|PowerLever|FuseGlow|WallPackLamp|NeonOwl|glow|MotelUnit|Rail|Stair|WinFrame|BoardedGlass|lamp-rope|rope|Flyers|Clipboard|Pane|Tape|Billboard|SignTower|WashArch|Canopy|ScreenGlow|ScreenTower|HazeBox|PoolLadder|VendGlass|DivingBoard",
+ "wall_items": "^(Poster|Flyers|Clipboard|ConvexMirror|WallPackLamp)",
+ "foliage": "^(Pine|Bush|PineCard|DeadTree)",
+ "foliage_snapped": true,
+ "foliage_fix": true,
+ "lattice": "(?i)chainlink|barrier|jersey|rail|sawhorse",
+ "cover_colliders": "^Fence",
+ "invisible_ok": "^(Edge_Trees)$",
+ "buildings": [
+  {
+   "name": "Shop",
+   "rect": [
+    -25,
+    25,
+    8,
+    48
+   ],
+   "h": 14
+  },
+  {
+   "name": "Garage",
+   "rect": [
+    -62,
+    -25,
+    -12,
+    30
+   ],
+   "h": 16
+  },
+  {
+   "name": "Diner",
+   "rect": [
+    40,
+    80,
+    -40,
+    -6
+   ],
+   "h": 13
+  },
+  {
+   "name": "CarWash",
+   "rect": [
+    33,
+    47,
+    6,
+    50
+   ],
+   "h": 13
+  },
+  {
+   "name": "Laundry",
+   "rect": [
+    84,
+    106,
+    -40,
+    -16
+   ],
+   "h": 10
+  },
+  {
+   "name": "MotelN",
+   "rect": [
+    106,
+    140,
+    -40,
+    -16
+   ],
+   "h": 20
+  },
+  {
+   "name": "MotelE",
+   "rect": [
+    140,
+    164,
+    -40,
+    44
+   ],
+   "h": 20
+  }
+ ],
+ "narrow_ok": [],
+ "wedge_ok": "",
+ "door_props": "^(DoorPanel|Rollup|Debris|Shutter)",
+ "contact_tol": 0.12,
+ "ground_vmin": 0.2,
+ "panels": "^(Rollup\\d+_0|DoorPanel)",
+ "double_sided": "^(Rollup\\d+_0|DoorPanel|DoorFrame)",
+ "bypass_cells": 60,
+ "invisible_ok_boxes": [
+  [
+   -72,
+   84,
+   -71.5,
+   -67.5
+  ],
+  [
+   94.5,
+   125.5,
+   0.5,
+   27.5
+  ]
+ ],
+ "_notes": {
+  "invisible_ok_boxes": "road south tree line (forest beyond, Edge_Trees); drained-pool edge (the drop + sawhorses/tape read as the barrier)"
+ }
+}

@@ -225,7 +225,7 @@ GS = CFG.get('grid', .5)
 X0, X1, Z0, Z1 = CFG['bounds']; NX = int((X1 - X0) / GS) + 1; NZ = int((Z1 - Z0) / GS) + 1
 def cxz(i, j): return X0 + i * GS, Z0 + j * GS
 def cell(x, z): return int(round((x - X0) / GS)), int(round((z - Z0) / GS))
-NEED_GRID = any(run(n) for n in ('closure', 'walkway', 'wedge', 'fence_cover'))
+NEED_GRID = any(run(n) for n in ('closure', 'walkway', 'wedge', 'fence_cover', 'windows'))
 if NEED_GRID:
     STEP, BODY, HEAD = CFG.get('step', 1.1), CFG.get('body', 3.0), CFG.get('avatar', 5.0)
     FLOOR = [[0.0] * NZ for _ in range(NX)]; MESH = bytearray(NX * NZ); LOWH = bytearray(NX * NZ); LOWH_OWN = {}
@@ -592,13 +592,41 @@ if run('night'):
             hit('night', '%s ground/verge colour too dark (V %.2f < %.2f) under the night Look' % (part, v, vmin))
     log('night', len(HITS['night']))
 
+# ================================================================== 12. window approach: zombies land + players repair here
+if run('windows'):
+    allow = rx(CFG.get('window_ok_props'))
+    is_bar = rx(CFG.get('window_parts', r'(?i)barrier|brace|boarded|plank|winframe|pane|glass|shards|frame|tape|sawhorse|cone|flare'))
+    DEPTH, LAND = CFG.get('window_depth', 4.0), CFG.get('window_land', 3.0)
+    for a in ANCHORS:
+        if a['kind'] != 'window': continue
+        c = Vector(a['pos']); yw = math.radians(a.get('yaw', 0)); W = a['size'][0]
+        out = Vector((-math.sin(yw), 0, -math.cos(yw))); inn = -out; side = Vector((math.cos(yw), 0, -math.sin(yw)))
+        blockers = {}; land_hit = None
+        for k in range(int(DEPTH / .5)):
+            d = .9 + k * .5
+            for m in range(int((W + 1) / .5) + 1):
+                u = -(W + 1) / 2 + m * .5
+                p = c + inn * d + side * u
+                fy = HT(p.x, p.z) if not NEED_GRID else FLOOR[min(max(cell(p.x, p.z)[0], 0), NX - 1)][min(max(cell(p.x, p.z)[1], 0), NZ - 1)]
+                r = BV_GRD.ray_cast(Vector((p.x, fy + .4, p.z)), Vector((0, 1, 0)), 4.0)
+                if r[0] is None: continue
+                o = OWN_GRD[r[2]]; nm = INST[o].name if o >= 0 else 'terrain'
+                if INST[o].static or is_bar(nm) or allow(nm): continue
+                blockers.setdefault(nm, []).append((d, u))
+                if abs(d - LAND) <= 1.0 and abs(u) <= 1.5: land_hit = nm
+        for nm, pts in blockers.items():
+            dmin = min(p[0] for p in pts)
+            what = 'LANDING POINT blocked' if nm == land_hit else 'repair space blocked'
+            hit('windows', '%s: %s by %s (%d samples, nearest %.1f in)' % (a['name'], what, nm, len(pts), dmin), (c.x + inn.x * dmin, 0, c.z + inn.z * dmin))
+    log('windows', len(HITS['windows']))
+
 # ------------------------------------------------------------------ report
 OUT = os.path.abspath(A.out or os.path.join(MAPDIR, 'preship'))
 os.makedirs(OUT, exist_ok=True)
 total = sum(len(v) for v in HITS.values())
 lines = ['# Pre-ship gate: %s' % CFG.get('name', os.path.basename(MAPDIR)), '',
          'Verdict: **%s** (%d hits). Coordinates are Roblox studs.' % ('PASS' if total == 0 else 'FAIL', total), '']
-NAMES = ['contact', 'wall_flush', 'overlap', 'closure', 'fence_cover', 'walkway', 'wedge', 'joins', 'glass', 'panels', 'night']
+NAMES = ['contact', 'wall_flush', 'overlap', 'closure', 'fence_cover', 'walkway', 'wedge', 'joins', 'glass', 'panels', 'night', 'windows']
 for n in NAMES:
     if not run(n): continue
     lines.append('## %s: %d' % (n, len(HITS[n])))

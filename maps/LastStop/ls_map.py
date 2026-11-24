@@ -897,7 +897,7 @@ def atmos_data():
         for x, z in pts:
             ox, oz = grad(x, z); rings.append((ring, x, HT(x, z), z, ox, oz))
     for x in range(-70, 180, 18):                                                   # the hand-placed tree band across the road
-        rings.append((1, x, 0.0, -78, 0.0, -1.0)); rings.append((2, x + 9, 0.0, -90, 0.0, -1.0))   # (z -70..-95) sits inside the road keep
+        rings.append((1, x, 0.0, -72, 0.0, -1.0)); rings.append((2, x + 9, 0.0, -88, 0.0, -1.0))   # ring 1 in FRONT of the first row (z -74)   # (z -70..-95) sits inside the road keep
     ground = []
     def add_ground(x, z, sp):
         if all((x - a_) ** 2 + (z - b_) ** 2 >= sp * sp for _, a_, _y, b_ in ground):

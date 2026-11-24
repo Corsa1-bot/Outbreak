@@ -9,8 +9,8 @@ local Graffiti = {}
 
 local PPS = 50 -- SurfaceGui pixels per stud
 local LIGHT = 0.4 -- lit by the scene, not glowing
-local RED, WHITE, YELLOW = Color3.fromRGB(222, 28, 30), Color3.fromRGB(217, 214, 200), Color3.fromRGB(227, 200, 74)
-local BLOOD, CHALK = Color3.fromRGB(212, 20, 16), Color3.fromRGB(226, 226, 218)
+local RED, WHITE, YELLOW = Color3.fromRGB(255, 40, 36), Color3.fromRGB(217, 214, 200), Color3.fromRGB(250, 216, 64)
+local BLOOD, CHALK = Color3.fromRGB(220, 26, 22), Color3.fromRGB(226, 226, 218)
 -- per letter: rotation deg, size, baseline drift (x cap height); stencil words move together with the card
 local JITTER = { SPRAY = { 4, 0.06, 0.05 }, BLOOD = { 5, 0.07, 0.06 }, STENCIL = { 0, 0, 0 }, CHALK = { 2, 0.03, 0.03 } }
 local LONG_DRIPS = { SPRAY = 1, BLOOD = 0.7 } -- width of the long runs hung under letters
@@ -75,7 +75,7 @@ function Graffiti.write(part, text, style, color, opts)
 		text = string.gsub(text, "||||", "#") -- a five-bar gate
 	end
 	local space, lineH = 0.38 * cap, 1.2 * cap
-	local dripRoom = LONG_DRIPS[style] and 0.45 * cap or 0.12 * cap
+	local dripRoom = LONG_DRIPS[style] and 0.28 * cap or 0.1 * cap
 	local seen, plan = {}, {}
 	for line in string.gmatch(text .. "\n", "(.-)\n") do
 		local row, w = {}, 0
@@ -99,7 +99,7 @@ function Graffiti.write(part, text, style, color, opts)
 		blockW = math.max(blockW, p.w)
 	end
 	local blockH = cap + (#plan - 1) * lineH + dripRoom
-	local k = math.min(rw * 0.92 / blockW, rh * 0.84 / blockH)
+	local k = math.min(rw * 0.92 / blockW, rh * 0.88 / blockH)
 	local x0 = rx0 + (rw - blockW * k) / 2
 	local top = ry0 + (rh - blockH * k) / 2 + 0.04 * cap * k
 	local cx, cy = rx0 + rw / 2, top + (cap + (#plan - 1) * lineH) * k / 2
@@ -118,13 +118,13 @@ function Graffiti.write(part, text, style, color, opts)
 		local baseline = top + (cap + (i - 1) * lineH) * k
 		local drift, wordDy, wordRot = 0, 0, 0
 		if style == "STENCIL" then
-			wordDy, wordRot = rng:NextNumber(-0.04, 0.04) * cap, rng:NextNumber(-1.5, 1.5)
+			wordDy, wordRot = rng:NextNumber(-0.07, 0.07) * cap, rng:NextNumber(-3, 3)
 		end
 		for _, cell in p.row do
 			if not cell then
 				pen += space * k
 				if style == "STENCIL" then -- the card is lifted and set down again for the next word
-					wordDy, wordRot = rng:NextNumber(-0.05, 0.05) * cap, rng:NextNumber(-1.5, 1.5)
+					wordDy, wordRot = rng:NextNumber(-0.08, 0.08) * cap, rng:NextNumber(-3, 3)
 				end
 				continue
 			end

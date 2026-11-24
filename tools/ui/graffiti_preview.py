@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 import spray_font as sf
 
 PPS = 60  # preview pixels per stud
-RED, WHITE, YELLOW, BLOOD, CHALK = (222, 28, 30), (217, 214, 200), (227, 200, 74), (212, 20, 16), (226, 226, 218)
+RED, WHITE, YELLOW, BLOOD, CHALK = (255, 40, 36), (217, 214, 200), (250, 216, 64), (220, 26, 22), (226, 226, 218)
 # the 11 pieces: part name -> size (studs) + pieces (text, style, colour, region x0 y0 x1 y1, slant)
 PIECES = {
     "PowerSpray": ((6.4, 7), [("POWER", "SPRAY", RED, (0, 0, 1, 0.34), -4), ("↓", "SPRAY", RED, (0.18, 0.3, 0.82, 1), 2)]),
@@ -41,7 +41,7 @@ def layout(text, style, data, region, slant, rng):
     if style == "CHALK":
         text = text.replace("||||", "#")
     lines = [list(l) for l in text.split("\n")]
-    space, line_h, drip_room = 0.38 * cap, 1.2 * cap, (0.45 * cap if style in LONG_DRIPS else 0.12 * cap)
+    space, line_h, drip_room = 0.38 * cap, 1.2 * cap, (0.28 * cap if style in LONG_DRIPS else 0.1 * cap)
     seen, plan = {}, []
     for line in lines:
         row, w = [], 0
@@ -58,7 +58,7 @@ def layout(text, style, data, region, slant, rng):
         plan.append((row, w - st["track"]))
     block_w = max(w for _, w in plan)
     block_h = cap + (len(plan) - 1) * line_h + drip_room
-    k = min(rw * 0.92 / block_w, rh * 0.84 / block_h)
+    k = min(rw * 0.92 / block_w, rh * 0.88 / block_h)
     x0 = rx0 + (rw - block_w * k) / 2
     top = ry0 + (rh - block_h * k) / 2 + 0.04 * cap * k  # overshoot room up top
     cx, cy = rx0 + rw / 2, top + (cap + (len(plan) - 1) * line_h) * k / 2
@@ -75,12 +75,12 @@ def layout(text, style, data, region, slant, rng):
         baseline = top + (cap + i * line_h) * k
         drift, word_dy, word_rot = 0.0, 0.0, 0.0
         if style == "STENCIL":
-            word_dy, word_rot = rng.uniform(-0.04, 0.04) * cap, rng.uniform(-1.5, 1.5)
+            word_dy, word_rot = rng.uniform(-0.07, 0.07) * cap, rng.uniform(-3, 3)
         for item in row:
             if item is None:
                 pen += space * k
                 if style == "STENCIL":   # the card is lifted and set down again for the next word
-                    word_dy, word_rot = rng.uniform(-0.05, 0.05) * cap, rng.uniform(-1.5, 1.5)
+                    word_dy, word_rot = rng.uniform(-0.08, 0.08) * cap, rng.uniform(-3, 3)
                 continue
             ch, (si, x, y, l, r, an) = item
             drift = max(-drift_j, min(drift_j, drift + rng.uniform(-0.025, 0.025))) if drift_j else 0

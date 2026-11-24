@@ -22,6 +22,7 @@ BASE = TOP + CAP
 S = 2                        # supersample
 U = CAP * S / 10             # skeleton unit (caps are 10 units tall) in hi-res px
 COLS, ROWS = 8, 6            # 48 cells per 1024 sheet
+ARROWS = "→←↑↓"
 CHARS = list("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?'.,-") + ["→", "←", "↑", "↓", "×"]
 
 # ---------- skeletons: x right, y down, caps 0..10 ----------
@@ -71,10 +72,10 @@ SK = {
     ".": [[(0.2, 9.6), (0.25, 9.9)]],
     ",": [[(0.6, 9.2), (0, 11.4)]],
     "-": [[(0, 5.4), (3.4, 5.2)]],
-    "→": [[(0, 5), (8, 5)], [(5, 1.4), (8.4, 5), (5, 8.6)]],
-    "←": [[(8.4, 5), (0.4, 5)], [(3.4, 1.4), (0, 5), (3.4, 8.6)]],
-    "↑": [[(3.4, 10), (3.4, 0.4)], [(0, 3.6), (3.4, 0), (6.8, 3.6)]],
-    "↓": [[(3.4, 0), (3.4, 9.6)], [(0, 6.4), (3.4, 10), (6.8, 6.4)]],
+    "→": [[(0, 5), (8.4, 5)], [(5.2, 1.6), (8.4, 5)], [(5.2, 8.4), (8.4, 5)]],
+    "←": [[(8.4, 5), (0, 5)], [(3.2, 1.6), (0, 5)], [(3.2, 8.4), (0, 5)]],
+    "↑": [[(3.4, 10), (3.4, 0)], [(0.2, 3.4), (3.4, 0)], [(6.6, 3.4), (3.4, 0)]],
+    "↓": [[(3.4, 0), (3.4, 10)], [(0.2, 6.6), (3.4, 10)], [(6.6, 6.6), (3.4, 10)]],
     "×": [[(0, 0.6), (6.4, 10)], [(6.6, 0), (-0.2, 9.4)]],
     "|": [[(0, 0.4), (0.1, 10)]],
     "#": [[(0, 0.6), (0.1, 9.8)], [(1.9, 0.3), (1.9, 10)], [(3.8, 0.7), (3.9, 9.7)], [(5.7, 0.4), (5.7, 10)], [(-0.9, 8.4), (6.8, 1.6)]],
@@ -96,6 +97,13 @@ def blur(a, sigma):
     return np.fft.irfft2(np.fft.rfft2(A) * G, s=A.shape)[p:-p, p:-p]
 
 
+def field(rng, sigma):
+    """smooth noise as a z-score (blur pads with zeros, so min/max scaling would skew it)"""
+    g = blur(np.random.default_rng(rng.randint(0, 1 << 30)).random((CELL_H * S, CELL_W * S)).astype(np.float32), sigma)
+    m = slice(int(3 * sigma) + 1, -int(3 * sigma) - 1)
+    return (g - g[m, m].mean()) / g[m, m].std()
+
+
 def wave(rng, amp, n=3):
     """smooth 1-D noise: f(t) for t in units"""
     parts = [(rng.uniform(0.5, 1.0) * amp / n * 2, rng.uniform(0.25, 1.1), rng.uniform(0, 6.3)) for _ in range(n)]
@@ -106,6 +114,9 @@ def hand(ch, rng, condense=0.82, lean=(-0.1, 0.16), warp=0.22, overshoot=0.7, ji
     """skeleton -> list of hi-res polylines (quick hand caps: condensed, leaning, wobbly, overshooting ends)"""
     sh = rng.uniform(*lean)
     wx, wy = wave(rng, warp), wave(rng, warp)
+    arrow = ch in ARROWS
+    if arrow:   # every stroke ends on the tip: keep them meeting there
+        jitter = min(jitter, 0.05)
     out = []
     for stroke in SK[ch]:
         # each vertex lands a little off (joins miss or overshoot, like a quick hand)
@@ -119,7 +130,7 @@ def hand(ch, rng, condense=0.82, lean=(-0.1, 0.16), warp=0.22, overshoot=0.7, ji
         pts.append(stroke[-1])
         pts = [(x * condense + sh * (10 - y) + wx(y * 1.3 + x), y + wy(x * 1.7 + y * 0.4)) for x, y in pts]
         if len(pts) > 2 and overshoot:   # a fast flick past the end, a short lead-in at the start
-            for end, k in ((-1, rng.uniform(0.1, overshoot)), (0, rng.uniform(0, overshoot * 0.4))):
+            for end, k in ((-1, 0 if arrow else rng.uniform(0.1, overshoot)), (0, rng.uniform(0, overshoot * 0.4))):
                 a, b = pts[end], pts[end - 1 if end == -1 else 1]
                 d = math.hypot(a[0] - b[0], a[1] - b[1]) or 1
                 e = (a[0] + (a[0] - b[0]) / d * k, a[1] + (a[1] - b[1]) / d * k)
@@ -244,8 +255,7 @@ def spray(ch, rng, width=1.0):
     core = smoothstep(0.2, 0.42, D) * (0.78 + 0.22 * smoothstep(0.4, 1.8, D))
     H = blur(W, halo_s) / (1 / (math.sqrt(2 * math.pi) * halo_s))
     # overspray: faint and patchy, never an even glow
-    patch = blur(np.random.default_rng(rng.randint(0, 1 << 30)).random(W.shape).astype(np.float32), 5)
-    patch = (patch - patch.min()) / (patch.max() - patch.min())
+    patch = np.clip(0.5 + 0.25 * field(rng, 5), 0, 1)
     halo = 0.15 * (1 - np.exp(-1.1 * H)) * (0.3 + 0.9 * patch)
     # speckle mist past the halo
     items = []
@@ -271,8 +281,9 @@ def spray(ch, rng, width=1.0):
             anchors.append((round(x / S), round((y + 0.3 * U) / S)))
     drips = dots(W.shape, run)
     alpha = 1 - (1 - core) * (1 - halo) * (1 - mist) * (1 - drips)
+    value = np.maximum(0.6 + 0.4 * smoothstep(0.3, 0.9, core), drips)
     l, r = ink_bounds(np.asarray(Image.fromarray((core * 255).astype(np.uint8)).resize((CELL_W, CELL_H))) / 255)
-    return to_cell(alpha), l, r, anchors
+    return to_cell(alpha, value), l, r, anchors
 
 
 _bungee = None
@@ -334,18 +345,20 @@ def stencil_mask(ch):
 
 
 def stencil(ch, rng):
-    M = stencil_mask(ch).astype(np.float32)
+    Mb = stencil_mask(ch)
+    M = Mb.astype(np.float32)
     edge = blur(M, 0.9)
-    noise = blur(np.random.default_rng(rng.randint(0, 1 << 30)).random(M.shape).astype(np.float32), 7)
-    noise = (noise - noise.min()) / (noise.max() - noise.min())
+    noise = np.clip(0.5 + 0.25 * field(rng, 7), 0, 1)
     yy = np.arange(M.shape[0])[:, None] / U
     xx = np.arange(M.shape[1])[None, :] / U
     bands = 0.5 + 0.5 * np.sin((yy + xx * rng.uniform(-0.3, 0.3)) * rng.uniform(0.7, 1.1) + rng.uniform(0, 6.3))
-    paint = smoothstep(0.3, 0.7, edge) * np.clip(0.74 + 0.24 * noise + 0.05 * bands, 0, 1)
+    thin = 0.55 * smoothstep(0.9, 1.7, field(rng, 14))   # a few spots where the can ran light
+    paint = smoothstep(0.3, 0.7, edge) * np.clip(0.86 + 0.2 * noise + 0.04 * bands - thin, 0.35, 1)
+    grime = np.clip(0.5 + 0.25 * field(rng, 2), 0, 1)
     # overspray leaking under the card: tight, a little to one side
     dx, dy = rng.choice([-1, 1]) * rng.uniform(1, 3), rng.uniform(-2, 2)
-    leak = np.roll(np.roll(blur(M, 0.28 * U), int(dy), 0), int(dx), 1)
-    leak = 0.2 * np.clip(leak * 1.6, 0, 1) * (1 - M) * (0.15 + noise)
+    leak = np.roll(np.roll(blur(M, 0.42 * U), int(dy), 0), int(dx), 1)
+    leak = 0.36 * np.clip(leak * 1.8, 0, 1) * (1 - M) * (0.3 + noise)
     items = []
     ys, xs = np.where(M > 0)
     if len(ys):
@@ -354,9 +367,18 @@ def stencil(ch, rng):
             r = rng.uniform(0.15, 0.7) * U
             items.append((xs[i] + math.cos(a) * r, ys[i] + math.sin(a) * r, rng.uniform(0.6, 1.5), rng.uniform(0.2, 0.6)))
     mist = dots(M.shape, items) * (1 - M)
-    alpha = 1 - (1 - paint) * (1 - leak) * (1 - mist)
+    # a short run or two where it was over-sprayed, from the bottom edge of the paint
+    run = []
+    bottom = np.argwhere(Mb[:-1] & ~Mb[1:])
+    for _ in range(2):
+        if len(bottom) and rng.random() < 0.4:
+            y, x = bottom[rng.randrange(len(bottom))]
+            drip(run, rng, x, y - 2, rng.uniform(0.12, 0.35) * CAP * S, rng.uniform(1.8, 2.8), CELL_H * S - 4)
+    runs = dots(M.shape, run)
+    alpha = 1 - (1 - paint) * (1 - leak) * (1 - mist) * (1 - runs)
+    value = 0.88 + 0.12 * grime
     l, r = ink_bounds(np.asarray(Image.fromarray((M * 255).astype(np.uint8)).resize((CELL_W, CELL_H))) / 255)
-    return to_cell(alpha), l, r, []
+    return to_cell(alpha, value), l, r, []
 
 
 def blood(ch, rng):
@@ -364,34 +386,34 @@ def blood(ch, rng):
     polys = hand(ch, rng, condense=0.9, lean=(-0.04, 0.06), warp=0.24, overshoot=0.2)
     T = cell()
     run = []
-    fw = 1.45 * U
+    fw = 2.15 * U
     load = 1.0
     ps, ts = [], []
     for poly in polys:
         P, s, turn = resample(poly)
         ps.append(P)
         ts.append(turn)
-        load = rng.uniform(0.85, 1.0) if rng.random() < 0.7 else load * 0.8   # re-dip, or keep going
+        load = rng.uniform(0.9, 1.0) if rng.random() < 0.8 else load * 0.85   # re-dip, or keep going
         lift = rng.uniform(0.3, 0.8) * s[-1] if s[-1] > 6 * U and rng.random() < 0.5 else -1
         d = np.gradient(P, axis=0)
         n = np.stack([-d[:, 1], d[:, 0]], 1) / np.maximum(np.linalg.norm(d, axis=1), 1e-6)[:, None]
-        ridges = [(rng.uniform(-0.5, 0.5), rng.uniform(0.6, 1.0), wave(rng, 0.45)) for _ in range(10)]
+        ridges = [(o, rng.uniform(0.75, 1.0), wave(rng, 0.35)) for o in np.linspace(-0.45, 0.45, 13)]
         items = []
         for i in range(0, len(P), 2):
-            here = load * math.exp(-s[i] / (7 * U))
+            here = max(0.45, load * math.exp(-s[i] / (16 * U)))
             if lift > 0 and abs(s[i] - lift) < 0.35 * U:
                 continue            # the finger came off the wall
             width = fw * (0.65 + 0.45 * here)
             for o, k, nz in ridges:
-                v = k * here + nz(s[i] / U) * 0.6
-                if v > 0.18:
+                v = k * here + nz(s[i] / U) * 0.35
+                if v > 0.12:
                     p = P[i] + n[i] * o * width
-                    items.append((p[0], p[1], width * 0.2, min(1, v)))
+                    items.append((p[0], p[1], width * 0.075, min(1, v)))
         T = np.maximum(T, dots(T.shape, items))
     T = blur(T, 1.2)
-    alpha = np.clip(T * 2.3, 0, 0.97)
+    alpha = np.clip(T * 2.6, 0, 0.98)
     rim = np.clip(T - blur(T, 3.5), 0, 1)
-    value = 1 - 0.32 * np.clip(T, 0, 1) - 0.45 * rim
+    value = 0.7 + 0.3 * np.clip(T * 1.6, 0, 1) - 0.5 * rim   # wet and bright where loaded, darker drying rim
     cand = pools(ps, ts)
     rng.shuffle(cand)
     anchors = []
@@ -402,7 +424,7 @@ def blood(ch, rng):
             anchors.append((round(x / S), round((y + 0.3 * U) / S)))
     D = dots(T.shape, run)
     alpha = 1 - (1 - alpha) * (1 - 0.9 * D)
-    value = value * (1 - D) + 0.7 * D
+    value = value * (1 - D) + 0.8 * D
     l, r = ink_bounds(np.asarray(Image.fromarray((np.clip(T * 1.5, 0, 1) * 255).astype(np.uint8)).resize((CELL_W, CELL_H))) / 255)
     return to_cell(alpha, value), l, r, anchors
 

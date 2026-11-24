@@ -25,12 +25,14 @@ local HIP = {
 	SMG = CFrame.new(0.32, -0.42, -0.8) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	Shotgun = CFrame.new(0.36, -0.5, -0.72) * CFrame.Angles(rad(2), rad(4), rad(-3)), -- low + right: the stock runs off the corner
 	MG = CFrame.new(0.3, -0.46, -0.7) * CFrame.Angles(rad(2), rad(4), rad(-3)),
+	Coachgun = CFrame.new(0.34, -0.47, -0.76) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 }
 -- Per-gun feel: ADS eye distance to the rear sight, kick + flash scale, reload cue set.
 local FEEL = {
 	Pistol = { sight = 0.42, kick = 1, flash = 1 },
 	SMG = { sight = 0.45, kick = 0.42, flash = 1.1 },
 	Shotgun = { sight = 0.4, kick = 2.4, flash = 2 },
+	Coachgun = { sight = 0.4, kick = 2.8, flash = 2.2, cues = Poses.cues.breakAction },
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5,
 		cues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" } }, emptyCues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" }, { 0.82, "Slide" } } },
 }
@@ -64,6 +66,7 @@ local LOAD_TILT = CFrame.new(-0.06, 0.06, 0.05) * CFrame.Angles(rad(10), rad(-8)
 local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true }
 -- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
 local LEFT_HIDE = { Shotgun = { IndexFinger = true } }
+local BREAK_ANGLE = rad(38) -- break-action barrels fully open
 local SADDLE_SCALE = 0.7 -- shotgun side-saddle shells (length + diameter) vs the kit's: 0.85 still read big
 
 local Viewmodel = {}
@@ -160,6 +163,7 @@ end
 local LEFT = {
 	SMG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- wraps the vertical foregrip from the left
 	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 },
+	Coachgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 }, -- cups the fore-end
 	-- MG: a vertical foregrip under the handguard front (GunKit, ahead of the belt, below the heat-shield cage) takes
 	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
 	-- offset 0.03 further left than the SMG keeps the thumb off the handguard; magDrop = the reload hand meets the
@@ -323,6 +327,42 @@ for _, name in names do
 		gun.toBolt = rel(bolt, Vector3.new(-0.02, -0.02, 0))
 	end
 	gun.camo = camoParts(gun.model)
+	if gun.Barrels then
+		-- break-action: the barrels swing about the hinge pin (gun X), the shells slide along the bore in barrel space
+		local g = gun.model:FindFirstChild("Grip", true).WorldCFrame
+		local hinge = gun.model:FindFirstChild("Hinge", true).WorldPosition
+		local frame = gun.Barrels.Part0.CFrame
+		gun.hingeAt, gun.hingeAxis = frame:PointToObjectSpace(hinge), frame:VectorToObjectSpace(g.RightVector)
+		gun.BarrelsBase = gun.Barrels.C0
+		gun.shells = {}
+		for _, n in { "Shell1", "Shell2" } do
+			local m = gun[n]
+			if m then
+				local parts = {}
+				for _, p in { m.Part1, table.unpack(m.Part1:GetDescendants()) } do
+					if p:IsA("BasePart") then
+						table.insert(parts, p)
+					end
+				end
+				table.insert(gun.shells, { motor = m, base = m.C0, back = m.Part0.CFrame:VectorToObjectSpace(g.ZVector), parts = parts, shown = true })
+			end
+		end
+		-- the pose works in grip space: where the fore-end hold goes at a given break, and where the shells go in
+		local hingeG = g:PointToObjectSpace(hinge)
+		local hand = g:PointToObjectSpace(gun.model:FindFirstChild("LeftGrip", true).WorldPosition)
+		local port = gun.model:FindFirstChild("EjectionPort", true)
+		local function broken(open, point)
+			return (CFrame.new(hingeG) * CFrame.Angles(-BREAK_ANGLE * open, 0, 0) * CFrame.new(-hingeG)):PointToWorldSpace(point)
+		end
+		local chamber = g:PointToObjectSpace(port.WorldPosition) - Vector3.new(0, 0.055, 0)
+		gun.breakArg = {
+			hand = hand,
+			breech = broken(1, chamber) + Vector3.new(-0.06, -0.02, 0.15),
+			foreAt = function(open)
+				return broken(open, hand)
+			end,
+		}
+	end
 	-- belt-fed: rounds Round<i>Case/Bullet + Link<i>, 1 = box end .. N = feed tray (their joints, rest C0s)
 	if gun.model:FindFirstChild("Round1Case", true) then
 		gun.belt = {}
@@ -569,6 +609,10 @@ end
 function Viewmodel.reload(dur, empty)
 	slideLock = false
 	local gun = weapons[current]
+	if gun.breakArg then
+		play(Poses.breakAction, dur, gun.breakArg, nil, gun.feel.cues)
+		return
+	end
 	if gun.left and gun.toMag then
 		local cues = empty and (gun.feel.emptyCues or Poses.cues.reloadLongEmpty) or (gun.feel.cues or Poses.cues.reloadLong)
 		play(Poses.reloadLong, dur, { empty = empty, toMag = gun.toMag, toBolt = gun.toBolt }, nil, cues)
@@ -580,7 +624,8 @@ end
 
 function Viewmodel.stopReload()
 	loading.target = 0
-	if action and (action.pose == Poses.reload or action.pose == Poses.reloadLong or action.pose == Poses.shellIn or action.pose == still) then
+	if action and (action.pose == Poses.reload or action.pose == Poses.reloadLong or action.pose == Poses.breakAction
+		or action.pose == Poses.shellIn or action.pose == still) then
 		slideLock = action.pose == Poses.reload and action.arg or false
 		action = nil
 	end
@@ -752,6 +797,21 @@ local function update(dt)
 	end
 	if gun.Pump then
 		gun.Pump.C0 = gun.PumpBase * CFrame.new(0, 0, pumpZ)
+	end
+	if gun.Barrels then
+		local arg = action and action.pose == Poses.breakAction and action.arg
+		local open = arg and arg.open or 0
+		gun.Barrels.C0 = CFrame.new(gun.hingeAt) * CFrame.fromAxisAngle(gun.hingeAxis, -BREAK_ANGLE * open) * CFrame.new(-gun.hingeAt) * gun.BarrelsBase
+		local back, shown = arg and arg.shell or 0, not arg or arg.shown
+		for _, sh in gun.shells do
+			sh.motor.C0 = CFrame.new(sh.back * back) * sh.base
+			if sh.shown ~= shown then
+				sh.shown = shown
+				for _, p in sh.parts do
+					p.LocalTransparencyModifier = shown and 0 or 1
+				end
+			end
+		end
 	end
 	if gun.Mag then
 		gun.Mag.C0 = gun.magBase * CFrame.new(0, magY, 0)

@@ -17,6 +17,10 @@ return {
 	ShotgunBody = { Id = 9112912936, Volume = 0.4, Pitch = 0.78, Vary = 0.05, VolVary = 0.1, Length = 0.7 },
 	ShotgunPump = { Id = 9112913564, Volume = 0.6, Pitch = 1.05, Vary = 0.05, VolVary = 0.08, Length = 0.55 },
 	ShellIn = { Id = 9113104208, Volume = 0.45, Pitch = 1.35, Vary = 0.06 },
+	-- Coachgun: the shotgun takes a tone lower and harder (sawn-off), break-open latch slide, snap shut
+	CoachFire = { Ids = { 9114712923, 9114712545, 9114706610, 9114712875 }, Volume = 0.9, Pitch = 0.9, Vary = 0.05, VolVary = 0.1, Length = 1 },
+	CoachOpen = { Id = 9114004212, Volume = 0.55, Pitch = 0.9, Vary = 0.04, VolVary = 0.08, Length = 0.45 },
+	CoachClose = { Id = 9116722779, Volume = 0.6, Pitch = 0.95, Vary = 0.04, VolVary = 0.08, Length = 0.4 },
 	MGFire = { Ids = { 9116335315, 9114727430, 9113193651, 9118173988 }, Volume = 0.6, Pitch = 0.86, Vary = 0.06, VolVary = 0.1, Length = 0.7 },
 	MGBeltRattle = { Ids = { 9116339838, 9116340734 }, Volume = 0.16, Pitch = 1.25, Vary = 0.1, VolVary = 0.15, Length = 0.22 },
 	GunTailOut = { Ids = { 9114720370, 9114699875, 9114697150 }, Volume = 0.28, Pitch = 0.78, Vary = 0.06, VolVary = 0.15, Delay = 0.14 },

@@ -141,6 +141,9 @@ Poses.BREAK = {
 	hold = Vector3.new(0, -0.055, -0.071), -- first shell, from the hand: just down the bore from the palm
 	gap = Vector3.new(-0.075, 0.031, 0.039), -- second shell, from the first: beside it in the fingers, a bit further back
 	roll = 160, -- deg the palm turns about the forearm to come over the top
+	-- the forearm swung about the palm (deg about grip X, Y, Z) while the palm is turned for the load, so the arm comes
+	-- in from the LEFT of the screen (user: it reached across from the bottom-right elbow of the fore-end hold)
+	swing = Vector3.zero,
 	-- the whole gun sits lower + further out for the reload (user: the loading arm got stuck at the screen edge; on
 	-- the way in and out over the gun the forearm came within 0.14 of the eye and filled the screen). Position =
 	-- camera-space shift, rotation = turn about the hip pose (a tip-down brought the forearm CLOSER: 0.12); blended
@@ -191,7 +194,9 @@ function Poses.breakAction(u, arg)
 	})
 	-- palm turned down (about the forearm) while it's out of view, back up on the way under the fore-end
 	local roll = keyed(u, { { 0, 0 }, { 0.25, 0 }, { 0.35, 1 }, { 0.67, 1 }, { 0.75, 0 } })
-	local left = CFrame.new(pos) * CFrame.new(arg.pivot) * CFrame.fromAxisAngle(arg.forearm, rad(k.roll) * roll) * CFrame.new(-arg.pivot)
+	local sw = k.swing * roll
+	local left = CFrame.new(pos) * CFrame.new(arg.pivot) * CFrame.Angles(rad(sw.X), rad(sw.Y), rad(sw.Z))
+		* CFrame.fromAxisAngle(arg.forearm, rad(k.roll) * roll) * CFrame.new(-arg.pivot)
 
 	-- old hulls: lifted by the extractor, then flung (ShellsOut cue); fresh ones ride the hand from the pocket until
 	-- each is pushed home

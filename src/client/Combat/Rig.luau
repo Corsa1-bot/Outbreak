@@ -179,7 +179,27 @@ function Rig.weapon(model, arms, hold)
 		end
 		return n > 0 and sum / n or nil
 	end
-	local rear, front = average("RearSight"), average("FrontSight")
+	-- the sighting parts themselves first (the line sits on the post / blade / bead tip and the notch tops or
+	-- the aperture drum's top); averaging every RearSight*/FrontSight* part pulled in bases, ears, ladders and
+	-- drum bottoms and dropped the aim point 0.02 below the tip (review: Patriot / Speakeasy / Coachgun)
+	local function pick(sets, prefix)
+		for _, set in sets do
+			local sum, n = Vector3.zero, 0
+			for _, p in model:GetDescendants() do
+				if p:IsA("BasePart") and table.find(set, p.Name) then
+					sum += top(p, 0)
+					n += 1
+				end
+			end
+			if n > 0 then
+				return sum / n
+			end
+		end
+		return average(prefix)
+	end
+	local rear = pick({ { "RearSightLeft", "RearSightRight" }, { "RearSightDrumTop", "RearSightOptic", "RearSightNotch" },
+		{ "RearSight", "RearSightDrum" } }, "RearSight")
+	local front = pick({ { "FrontSightPost", "FrontSightBlade", "FrontSightBead", "FrontSightDot", "FrontSight" } }, "FrontSight")
 	local slide = gun.Slide and gun.Slide.Part1
 	if slide and not (rear and front) then
 		rear = rear or top(slide, -slide.Size.Z / 2)

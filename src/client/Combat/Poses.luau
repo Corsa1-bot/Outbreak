@@ -12,7 +12,7 @@ Poses.cues = {
 	reloadLongEmpty = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.82, "Slide" } },
 	shellIn = { { 0.62, "ShellIn" } },
 	revolver = { { 0.12, "CylinderOut" }, { 0.24, "RevolverEject" }, { 0.58, "ShellIn" }, { 0.7, "CylinderIn" } },
-	breakAction = { { 0.09, "BreakOpen" }, { 0.16, "ShellsOut" }, { 0.49, "ShellIn" }, { 0.63, "ShellIn" }, { 0.81, "BreakClose" } },
+	breakAction = { { 0.09, "BreakOpen" }, { 0.16, "ShellsOut" }, { 0.51, "ShellIn" }, { 0.64, "ShellIn" }, { 0.81, "BreakClose" } },
 	slash = { { 0.3, "Swing" } },
 }
 
@@ -121,20 +121,24 @@ end
 -- arg.old / arg.fresh (which shells show), arg.shellAt = { grip-space offset of each shell from seated },
 -- arg.load (0..1 thumb on the rims).
 Poses.BREAK = {
-	tilt = CFrame.new(-0.03, 0.14, -0.12) * CFrame.Angles(rad(-30), rad(24), rad(-16)), -- muzzle down, breech up at you
+	-- (grip space; the open bore runs back along (0, 0.62, 0.79), "up" off it is (0, 0.79, -0.62))
+	-- muzzle down, raised (the pitch pivots at the elbow and would drop the breech off the bottom of the screen)
+	tilt = CFrame.new(-0.03, 0.3, -0.05) * CFrame.Angles(rad(-30), rad(24), rad(-16)),
 	flip = CFrame.new(0, -0.03, -0.03) * CFrame.Angles(rad(-14), 0, rad(-4)), -- the flick down that drops the barrels
 	jolt = CFrame.new(0, 0.03, 0.04) * CFrame.Angles(rad(8), 0, 0), -- throws the hulls out
 	snap = CFrame.new(0, 0.04, 0.03) * CFrame.Angles(rad(22), 0, 0), -- wrist snap that swings the barrels shut
-	pocket = Vector3.new(-0.16, -0.62, 0.3), -- out of view below-left: fresh shells from the belt
-	over = Vector3.new(0, 0.2, 0.08), -- above the lined-up spot: the hand comes in over the top
-	lift = Vector3.new(0, 0.06, 0.03), -- off the first chamber before shifting across
+	-- out of view below for the shells; forward too, since grip "down" leans back toward the face in the tilt
+	pocket = Vector3.new(-0.12, -0.6, -0.35),
+	over = Vector3.new(0, 0.116, 0.1), -- back up the bore from the lined-up spot: the hand comes in over the top
+	lift = Vector3.new(0, 0.049, 0.063), -- back up the bore off the first chamber before shifting across
 	beside = Vector3.new(-0.2, 0.05, 0.05), -- round the left of the barrels on the way back
 	under = Vector3.new(-0.04, -0.2, 0), -- back under the fore-end before it takes hold
-	hold = Vector3.new(-0.02, 0.07, 0.05), -- first shell, from the hand: between thumb and fingers
-	gap = Vector3.new(0, 0.07, 0.02), -- second shell, from the first, in the same hand
+	hold = Vector3.new(0, -0.055, -0.071), -- first shell, from the hand: just down the bore from the palm
+	gap = Vector3.new(0, 0.096, 0.001), -- second shell, from the first: beside it in the fingers, held further back
 	roll = 160, -- deg the palm turns about the forearm to come over the top
 }
-local SHELL_OUT = 0.22 -- a fresh shell lines up this far back from seated, then slides in
+local SHELL_OUT = 0.22 -- a fresh shell lines up this far back from seated
+local PUSH = 0.1 -- how far the hand starts it in before letting go
 local EXTRACT = 0.05 -- the extractor lifts the hulls this far before they fly
 
 -- keyframe tracks: { u, value } eased in-out between keys (numbers, Vector3s, CFrames)
@@ -161,16 +165,18 @@ function Poses.breakAction(u, arg)
 	local o = math.min(open, 1)
 	local fore = arg.foreAt(o) - arg.hand + arg.drop * o
 
-	-- hand spots (offsets from its hold): shell i lined up behind its chamber, then pushed home
+	-- hand spots (offsets from its hold): shell i lined up behind its chamber, started in by the hand, then let go
+	-- (muzzle down, it slides home on its own)
 	local back = arg.boreBack * SHELL_OUT
 	local seat2 = arg.seat[2] or arg.seat[1]
 	local h1 = arg.seat[1] + back - k.hold - arg.hand
 	local h2 = seat2 + back - k.hold - k.gap - arg.hand
-	local in1, in2 = h1 - back, h2 - back
+	local push = arg.boreBack * PUSH
+	local in1, in2 = h1 - push, h2 - push
 	local pos = keyed(u, {
 		{ 0, fore }, { 0.18, fore }, { 0.29, fore + k.pocket }, { 0.33, fore + k.pocket }, { 0.41, h1 + k.over },
-		{ 0.45, h1 }, { 0.5, in1 }, { 0.53, in1 + k.lift }, { 0.57, h2 + k.lift }, { 0.59, h2 }, { 0.64, in2 },
-		{ 0.67, h2 + k.over }, { 0.72, fore + k.beside }, { 0.76, fore + k.under }, { 0.79, fore }, { 1, fore },
+		{ 0.45, h1 }, { 0.49, in1 }, { 0.52, in1 + k.lift }, { 0.56, h2 + k.lift }, { 0.58, h2 }, { 0.62, in2 },
+		{ 0.66, h2 + k.over }, { 0.71, fore + k.beside }, { 0.76, fore + k.under }, { 0.79, fore }, { 1, fore },
 	})
 	-- palm turned down (about the forearm) while it's out of view, back up on the way under the fore-end
 	local roll = keyed(u, { { 0, 0 }, { 0.25, 0 }, { 0.35, 1 }, { 0.67, 1 }, { 0.75, 0 } })
@@ -184,12 +190,9 @@ function Poses.breakAction(u, arg)
 		local lift = arg.boreBack * EXTRACT * smooth(0.12, 0.155, u)
 		shellAt = { lift, lift }
 	else
-		if u < 0.5 then
-			shellAt[1] = pos - h1 + back
-		end
-		if u < 0.64 then
-			shellAt[2] = pos - h2 + back
-		end
+		local loose = back - push -- where a shell is when the hand lets go
+		shellAt[1] = u < 0.49 and pos - h1 + back or loose * (1 - smooth(0.49, 0.51, u))
+		shellAt[2] = u < 0.62 and pos - h2 + back or loose * (1 - smooth(0.62, 0.64, u))
 	end
 	arg.open, arg.old, arg.fresh, arg.shellAt = open, old, u >= 0.3 and open > 0.02, shellAt
 	arg.lever = keyed(u, { { 0, 0 }, { 0.03, 0 }, { 0.07, 1 }, { 0.8, 1 }, { 0.82, 0 } })

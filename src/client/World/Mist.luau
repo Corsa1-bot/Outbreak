@@ -51,18 +51,18 @@ end
 -- ---------------------------------------------------------------- templates
 local ASH_FINE = flip(Fx.emitter({
 	Texture = TEX.ash,
-	Color = ColorSequence.new(Color3.fromRGB(184, 184, 180)),
-	Size = sized(0.24, 0.1),
-	Transparency = seq(0, 1, 0.2, 0.3, 0.8, 0.35, 1, 1),
+	Color = ColorSequence.new(Color3.fromRGB(150, 150, 146)), -- grey ash, not white snow
+	Size = sized(0.2, 0.08),
+	Transparency = seq(0, 1, 0.2, 0.45, 0.8, 0.5, 1, 1),
 	Lifetime = NumberRange.new(8, 12),
-	Rate = 110,
+	Rate = 52, -- total over the ring boxes (split by footprint)
 	Speed = NumberRange.new(0, 0.3),
 	SpreadAngle = Vector2.new(180, 180),
 	Acceleration = Vector3.new(WIND.X, -0.42, WIND.Z), -- with Drag 1: a steady slow fall drifting downwind
 	Drag = 1,
 	Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-90, 90),
-	LightEmission = 0.2, -- pale specks stay readable against the night sky
+	LightEmission = 0.12, -- specks stay readable against the night sky
 	LightInfluence = 0.3,
 	Shape = Enum.ParticleEmitterShape.Box,
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
@@ -157,9 +157,9 @@ local GROUND_SHEET = flip(Fx.emitter({
 local GROUND_PUFF = flip(Fx.emitter({
 	Texture = TEX.mist,
 	Color = ColorSequence.new(MIST_COLOR),
-	Size = sized(6, 2),
+	Size = sized(9, 3),
 	Squash = NumberSequence.new(-0.55), -- wider than tall
-	Transparency = seq(0, 1, 0.3, 0.7, 0.7, 0.7, 1, 1),
+	Transparency = seq(0, 1, 0.3, 0.6, 0.7, 0.6, 1, 1),
 	Lifetime = NumberRange.new(12, 18),
 	Rate = 1.5,
 	Speed = NumberRange.new(0.05, 0.2),
@@ -243,8 +243,8 @@ local function build(D)
 		add("ember", holder("Embers", CFrame.new(f + Vector3.new(0, 2, 0)), Vector3.new(3, 1, 3)), { EMBER:Clone() })
 	end
 	for _, g in D.Ground do
-		local part = holder("GroundMist", CFrame.new(g.X, g.Y + 0.4, g.Z), Vector3.new(18, 1.2, 18))
-		local puffAt = holder("GroundPuff", CFrame.new(g.X, g.Y + 1.4, g.Z), Vector3.new(16, 1.6, 16))
+		local part = holder("GroundMist", CFrame.new(g.X, g.Y + 0.9, g.Z), Vector3.new(18, 1.2, 18))
+		local puffAt = holder("GroundPuff", CFrame.new(g.X, g.Y + 1.8, g.Z), Vector3.new(16, 1.6, 16))
 		add("ground", part, { GROUND_SHEET:Clone() }, { twin = add("ground", puffAt, { GROUND_PUFF:Clone() }) })
 	end
 	for _, r in D.Forest do
@@ -258,7 +258,7 @@ local function build(D)
 		e.EmissionDirection = Enum.NormalId.Front
 		add("forest", holder("ForestMist", cf, Vector3.new(w, h, w)), { e })
 		if ring == 1 then
-			add("ground", holder("EdgeMist", CFrame.new(x, y + 0.4, z), Vector3.new(20, 1.2, 20)), { GROUND_SHEET:Clone() })
+			add("ground", holder("EdgeMist", CFrame.new(x, y + 0.9, z), Vector3.new(20, 1.2, 20)), { GROUND_SHEET:Clone() })
 		end
 	end
 	for _, s in D.Spawns do
@@ -309,11 +309,25 @@ function Mist.start()
 	end
 	build(D)
 
-	-- fine ash around the camera (the dense close layer)
-	local near = holder("AshNear", CFrame.new(), Vector3.new(32, 16, 32))
-	local nearAsh = ASH_FINE:Clone()
-	nearAsh.Parent = near
-	local nearRate = nearAsh.Rate
+	-- fine ash around the camera (the dense close layer): four boxes in a ring leave an 8x8 column clear round the
+	-- camera, so no flake spawns at the lens (up close the torn flakes read as flat white paper)
+	local ring = {}
+	local RING = {
+		{ Vector3.new(10, 5, 0), Vector3.new(12, 16, 32) },
+		{ Vector3.new(-10, 5, 0), Vector3.new(12, 16, 32) },
+		{ Vector3.new(0, 5, 10), Vector3.new(8, 16, 12) },
+		{ Vector3.new(0, 5, -10), Vector3.new(8, 16, 12) },
+	}
+	local area = 0
+	for _, r in RING do
+		area += r[2].X * r[2].Z
+	end
+	for _, r in RING do
+		local e = ASH_FINE:Clone()
+		e.Rate = ASH_FINE.Rate * r[2].X * r[2].Z / area
+		e.Parent = holder("AshNear", CFrame.new(), r[2])
+		table.insert(ring, { part = e.Parent, offset = r[1], e = e, rate = e.Rate })
+	end
 
 	local on = Settings.get("Particles") ~= false
 	Settings.watch("Particles", function(v)
@@ -340,10 +354,13 @@ function Mist.start()
 		end
 		acc = 0
 		local cam = workspace.CurrentCamera.CFrame.Position
-		near.CFrame = CFrame.new(cam + Vector3.new(0, 5, 0))
 		-- under a roof the close ash thins to a trace (fallout reads as outside)
-		nearAsh.Rate = inRoof(D.Roofs, cam) and nearRate * 0.15 or nearRate
-		nearAsh.Enabled = on
+		local k = inRoof(D.Roofs, cam) and 0.15 or 1
+		for _, r in ring do
+			r.part.CFrame = CFrame.new(cam + r.offset)
+			r.e.Rate = r.rate * k
+			r.e.Enabled = on
+		end
 
 		local power = workspace:GetAttribute("Power") == true
 		for _, it in items do

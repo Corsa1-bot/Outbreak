@@ -21,6 +21,7 @@ local CASES = {
 	MG = { Vector3.new(0.11, 0.04, 0.04), BRASS },
 	Shotgun = { Vector3.new(0.2, 0.075, 0.075), Color3.fromRGB(142, 42, 34) },
 	Coachgun = { Vector3.new(0.2, 0.075, 0.075), Color3.fromRGB(142, 42, 34) },
+	Ranger = { Vector3.new(0.1, 0.04, 0.04), BRASS },
 }
 -- reload cue sounds that differ per gun
 local CUE_SOUND = {
@@ -178,6 +179,7 @@ local LAYERS = {
 	Shotgun = { "ShotgunFire", "ShotgunBody" },
 	MG = { "MGFire", "MGBeltRattle" },
 	Coachgun = { "CoachFire", "ShotgunBody" },
+	Ranger = { "RangerFire", "RangerAction" },
 }
 local INDOOR = { [1] = true, [2] = true, [4] = true } -- shop, garage, diner (as World/Ambience)
 local lastTail = 0

@@ -8,6 +8,7 @@ local Spots = require(ReplicatedStorage.Shared.Config.WallBuys)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
 local Combat = require(script.Parent.Combat)
+local DevPrompt = require(script.Parent.DevPrompt)
 
 local WallBuys = {}
 
@@ -72,6 +73,9 @@ function WallBuys.start()
 		prompt:SetAttribute("Refill", cfg.Refill)
 		prompt.Parent = board
 		prompt.Triggered:Connect(function(player)
+			buy(player, prompt)
+		end)
+		DevPrompt.register(prompt, function(player)
 			buy(player, prompt)
 		end)
 		board.Parent = folder

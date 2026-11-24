@@ -205,10 +205,15 @@ do
 		if not land then continue end
 		local inward = Vector3.new(land.X - cf.Position.X, 0, land.Z - cf.Position.Z)
 		if inward.Magnitude < 0.1 then continue end
-		local goal = land + inward.Unit * 8 -- 8 studs further into the room
-		local path = PFS:CreatePath(CFG.agent)
-		local ok = pcall(function() path:ComputeAsync(Vector3.new(land.X, land.Y, land.Z), Vector3.new(goal.X, land.Y, goal.Z)) end)
-		if not ok or path.Status ~= Enum.PathStatus.Success then hit("landing", w.Name, land, "no path for a zombie (r" .. CFG.agent.AgentRadius .. ") from the landing point into the room") end
+		-- several goals into the room (one may sit on furniture): any success = the landing is usable
+		local f, side = inward.Unit, Vector3.new(-inward.Unit.Z, 0, inward.Unit.X)
+		local ok = false
+		for _, g in { f * 6, f * 6 + side * 4, f * 6 - side * 4, f * 10, f * 4 + side * 6, f * 4 - side * 6 } do
+			local path = PFS:CreatePath(CFG.agent)
+			pcall(function() path:ComputeAsync(land, land + g) end)
+			if path.Status == Enum.PathStatus.Success then ok = true break end
+		end
+		if not ok then hit("landing", w.Name, land, "no path for a zombie (r" .. CFG.agent.AgentRadius .. ") from the landing point into the room") end
 	end
 end
 

@@ -422,7 +422,7 @@ return {
 		Climb = 1.5,
 		MoveMult = 0.95,
 		AdsSpeed = 0.9,
-		Fire = "ShotgunFire",
+		Fire = "ThumperFire",
 	},
 	Nova = {
 		Name = "Nova",
@@ -448,7 +448,7 @@ return {
 		Climb = 0.5,
 		MoveMult = 1,
 		AdsSpeed = 1,
-		Fire = "PistolFire",
+		Fire = "NovaFire",
 	},
 	ArcCoil = {
 		Name = "Arc Coil",
@@ -473,7 +473,7 @@ return {
 		Climb = 0.8,
 		MoveMult = 0.95,
 		AdsSpeed = 0.9,
-		Fire = "MGFire",
+		Fire = "ArcFire",
 	},
 	Gale = {
 		Name = "Gale",
@@ -498,7 +498,7 @@ return {
 		Climb = 1.2,
 		MoveMult = 0.92,
 		AdsSpeed = 0.9,
-		Fire = "ShotgunFire",
+		Fire = "GaleFire",
 	},
 	Knife = {
 		Slot = 3,

@@ -20,6 +20,7 @@ local Cfg = require(ReplicatedStorage.Shared.Config.Box)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
 local Combat = require(script.Parent.Combat)
+local DevPrompt = require(script.Parent.DevPrompt)
 
 local Box = {}
 
@@ -297,13 +298,15 @@ function Box.start()
 	prompt.MaxActivationDistance = Cfg.PromptDistance
 	prompt.RequiresLineOfSight = false
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.Triggered:Connect(function(player)
+	local function trigger(player)
 		if state == "Offer" then
 			take(player)
 		else
 			roll(player)
 		end
-	end)
+	end
+	prompt.Triggered:Connect(trigger)
+	DevPrompt.register(prompt, trigger) -- DevPrompt = "PromptAt" (the live spot's prompt holder)
 	folder.Parent = level
 	Box.reset()
 end

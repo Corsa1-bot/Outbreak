@@ -20,7 +20,8 @@ local Mist = {}
 
 local TEX = {
 	mist = "rbxassetid://80766095500800", -- 1024 Grid2x2 soft fbm puffs (tools/fx/make_mist_textures.py)
-	ash = "rbxassetid://102914450833000", -- 512 Grid2x2 soft motes (ash_soft.png): no hard outline, reads as ash up close
+	-- 512 Grid2x2 torn flakes. Small (<= 0.45) they read as ash; big ones read as paper, soft round motes as glowing snow
+	ash = "rbxassetid://74722404292384",
 	shaft = "rbxassetid://80374982610574", -- soft beam: gaussian across, fading toward the ground
 }
 local WIND = Vector3.new(0.55, 0, 0.3) -- the one wind everything drifts on (studs/s at terminal speed)
@@ -51,37 +52,37 @@ end
 -- ---------------------------------------------------------------- templates
 local ASH_FINE = flip(Fx.emitter({
 	Texture = TEX.ash,
-	Color = ColorSequence.new(Color3.fromRGB(172, 172, 168)), -- grey ash, not white snow
-	Size = sized(0.55, 0.25), -- soft motes fill ~40% of the quad
+	Color = ColorSequence.new(Color3.fromRGB(160, 158, 154)), -- grey ash, not white snow
+	Size = sized(0.17, 0.08),
 	Transparency = seq(0, 1, 0.15, 0.25, 0.85, 0.3, 1, 1),
 	Lifetime = NumberRange.new(8, 12),
-	Rate = 156, -- total over the ring boxes (split by footprint)
+	Rate = 400, -- total over the ring boxes (split by footprint)
 	Speed = NumberRange.new(0, 0.3),
 	SpreadAngle = Vector2.new(180, 180),
 	Acceleration = Vector3.new(WIND.X, -0.42, WIND.Z), -- with Drag 1: a steady slow fall drifting downwind
 	Drag = 1,
 	Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-90, 90),
-	LightEmission = 0.15, -- motes stay readable against the night sky
-	LightInfluence = 0.3,
+	LightEmission = 0.05,
+	LightInfluence = 0.4,
 	Shape = Enum.ParticleEmitterShape.Box,
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 }))
 
 local ASH_FLAKE = flip(Fx.emitter({
 	Texture = TEX.ash,
-	Color = ColorSequence.new(Color3.fromRGB(165, 165, 160)),
-	Size = sized(0.85, 0.3),
+	Color = ColorSequence.new(Color3.fromRGB(150, 149, 146)),
+	Size = sized(0.3, 0.14),
 	Transparency = seq(0, 1, 0.15, 0.25, 0.85, 0.3, 1, 1),
 	Lifetime = NumberRange.new(14, 20),
-	Rate = 12.8,
+	Rate = 36,
 	Speed = NumberRange.new(0, 0.2),
 	SpreadAngle = Vector2.new(180, 180),
 	Acceleration = Vector3.new(WIND.X, -0.35, WIND.Z),
 	Drag = 1,
 	Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-120, 120),
-	LightEmission = 0.1,
+	LightEmission = 0.05,
 	LightInfluence = 0.4,
 	Shape = Enum.ParticleEmitterShape.Box,
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
@@ -142,7 +143,7 @@ local GROUND_SHEET = flip(Fx.emitter({
 	Lifetime = NumberRange.new(16, 22),
 	Rate = 1.2,
 	Speed = NumberRange.new(0.06, 0.12),
-	SpreadAngle = Vector2.new(8, 8),
+	SpreadAngle = Vector2.new(2, 2), -- flat: a tilted sheet cuts into the ground with a hard straight edge
 	Acceleration = WIND * 0.04,
 	Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
 	Rotation = NumberRange.new(0, 360),
@@ -157,7 +158,7 @@ local GROUND_SHEET = flip(Fx.emitter({
 local GROUND_PUFF = flip(Fx.emitter({
 	Texture = TEX.mist,
 	Color = ColorSequence.new(MIST_COLOR),
-	Size = sized(9, 3),
+	Size = sized(7, 2),
 	Squash = NumberSequence.new(-0.55), -- wider than tall
 	Transparency = seq(0, 1, 0.3, 0.5, 0.7, 0.52, 1, 1), -- must still read over grey pavement
 	Lifetime = NumberRange.new(12, 18),
@@ -243,8 +244,8 @@ local function build(D)
 		add("ember", holder("Embers", CFrame.new(f + Vector3.new(0, 2, 0)), Vector3.new(3, 1, 3)), { EMBER:Clone() })
 	end
 	for _, g in D.Ground do
-		local part = holder("GroundMist", CFrame.new(g.X, g.Y + 0.9, g.Z), Vector3.new(18, 1.2, 18))
-		local puffAt = holder("GroundPuff", CFrame.new(g.X, g.Y + 1.8, g.Z), Vector3.new(16, 1.6, 16))
+		local part = holder("GroundMist", CFrame.new(g.X, g.Y + 1, g.Z), Vector3.new(18, 0.6, 18))
+		local puffAt = holder("GroundPuff", CFrame.new(g.X, g.Y + 2.6, g.Z), Vector3.new(16, 0.8, 16))
 		add("ground", part, { GROUND_SHEET:Clone() }, { twin = add("ground", puffAt, { GROUND_PUFF:Clone() }) })
 	end
 	for _, r in D.Forest do

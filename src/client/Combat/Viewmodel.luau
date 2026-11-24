@@ -177,9 +177,15 @@ local LEFT = {
 	Coachgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
 		-- loading: thumb on the rims all the way home (gap <= 0.014), fingers curled off the left barrel (sweep max 0.005)
 		breech = Vector3.new(-0.12, 0.1, 0.08), openDrop = 0.05, loadThumb = Vector3.new(40, -40, -40), loadCurl = 40 },
-	Ranger = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 }, -- cups the fore-stock
-	Patriot = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 }, -- cups the round handguard
-	Speakeasy = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- the SMG's vertical-foregrip hold
+	-- armoury holds from the Play clip sweep (hand points vs gun parts, max 0.005 at rest, fire and the reload's
+	-- hand-on-mag frame); magDrop = where the reload hand meets the mag, from the mag centre (grip space)
+	Ranger = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.16, 0), roll = 30, -- cups the fore-stock
+		magDrop = Vector3.new(0.035, -0.1, 0) },
+	Patriot = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0.02, -0.14, 0.03), roll = 30, -- cups the round handguard
+		magDrop = Vector3.new(0.02, -0.14, 0.03) },
+	-- the SMG's vertical-foregrip hold, fingers curled round it; the reload hand takes the drum from underneath
+	Speakeasy = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.08, -0.07, -0.02), curl = 10,
+		magDrop = Vector3.new(0, -0.22, -0.03) },
 	-- MG: a vertical foregrip under the handguard front (GunKit, ahead of the belt, below the heat-shield cage) takes
 	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
 	-- offset 0.03 further left than the SMG keeps the thumb off the handguard; magDrop = the reload hand meets the

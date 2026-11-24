@@ -264,24 +264,20 @@ M.Ground = {
 	Vector3.new(18.75, 0, -35.5),
 	Vector3.new(18.75, 0, -18.5),
 }
--- outdoor lamps: { name, position, colour, power-gated }
+-- outdoor lamps with a fixture: { name, position, colour, power-gated, light shaft }
 M.Lamps = {
-	{ "CanopyLight1", Vector3.new(-5, 15, -21), Color3.fromHex("#ffad55"), false },
-	{ "CanopyLight2", Vector3.new(11, 15, -21), Color3.fromHex("#ffad55"), false },
-	{ "StreetLight1", Vector3.new(10, 21.5, -51), Color3.fromHex("#ffad55"), false },
-	{ "RoadLamp1", Vector3.new(-45, 4, -49), Color3.fromHex("#ffad55"), false },
-	{ "RoadLamp2", Vector3.new(100, 4, -57), Color3.fromHex("#ffad55"), false },
-	{ "StreetLight2", Vector3.new(-40, 21.5, -51), Color3.fromHex("#ffad55"), false },
-	{ "WallPack", Vector3.new(5, 12, 50), Color3.fromHex("#ffad55"), false },
-	{ "WallPack3", Vector3.new(40, 8.6, 51.8), Color3.fromHex("#ffad55"), false },
-	{ "WallPack2", Vector3.new(-14, 9, 66), Color3.fromHex("#ffad55"), false },
-	{ "PoolLamp", Vector3.new(110, 6, 14), Color3.fromHex("#ffcc88"), true },
-	{ "GalleryLamp", Vector3.new(124, 8.5, -13), Color3.fromHex("#ffcc88"), false },
-	{ "GalleryLamp2", Vector3.new(137.5, 8.5, 20), Color3.fromHex("#ffcc88"), false },
-	{ "VacancySign", Vector3.new(150, 18, -50), Color3.fromHex("#ff3b4a"), false },
-	{ "ConcessionLamp", Vector3.new(72, 9, 73), Color3.fromHex("#ffad55"), false },
-	{ "StreetLight3", Vector3.new(120, 18, 72), Color3.fromHex("#ffad55"), false },
-	{ "StreetLight4", Vector3.new(120, 18, 92), Color3.fromHex("#ffad55"), false },
+	{ "CanopyLight1", Vector3.new(-5, 15, -21), Color3.fromHex("#ffad55"), false, true },
+	{ "CanopyLight2", Vector3.new(11, 15, -21), Color3.fromHex("#ffad55"), false, true },
+	{ "StreetLight1", Vector3.new(10, 21.5, -51), Color3.fromHex("#ffad55"), false, true },
+	{ "RoadLamp1", Vector3.new(-45, 4, -49), Color3.fromHex("#ffad55"), false, false },
+	{ "RoadLamp2", Vector3.new(100, 4, -57), Color3.fromHex("#ffad55"), false, false },
+	{ "StreetLight2", Vector3.new(-40, 21.5, -51), Color3.fromHex("#ffad55"), false, true },
+	{ "WallPack", Vector3.new(5, 12, 50), Color3.fromHex("#ffad55"), false, true },
+	{ "WallPack3", Vector3.new(40, 8.6, 51.8), Color3.fromHex("#ffad55"), false, true },
+	{ "GalleryLamp", Vector3.new(124, 8.5, -13), Color3.fromHex("#ffcc88"), false, true },
+	{ "GalleryLamp2", Vector3.new(137.5, 8.5, 20), Color3.fromHex("#ffcc88"), false, true },
+	{ "VacancySign", Vector3.new(150, 18, -50), Color3.fromHex("#ff3b4a"), false, false },
+	{ "ConcessionLamp", Vector3.new(72, 9, 73), Color3.fromHex("#ffad55"), false, true },
 }
 M.Fires = {
 	Vector3.new(-96, 2, -58),

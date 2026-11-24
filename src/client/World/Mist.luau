@@ -226,18 +226,6 @@ local function inRoof(roofs, p)
 	return false
 end
 
-local function fixtureAt(pos)
-	local op = OverlapParams.new()
-	op.FilterType = Enum.RaycastFilterType.Include
-	op.FilterDescendantsInstances = { workspace:FindFirstChild("Map") or workspace }
-	for _, p in workspace:GetPartBoundsInRadius(pos, 1.6, op) do
-		if p.Transparency < 0.9 then
-			return true
-		end
-	end
-	return false
-end
-
 local function build(D)
 	-- map-wide flakes: 48-stud tiles over the playable area, thin inside roofed buildings
 	local b = D.Bounds
@@ -282,10 +270,7 @@ local function build(D)
 	rp.FilterType = Enum.RaycastFilterType.Include
 	rp.FilterDescendantsInstances = { workspace:FindFirstChild("Map") or workspace, workspace.Terrain }
 	for _, l in D.Lamps do
-		local name, pos, color, gated = l[1], l[2], l[3], l[4]
-		if not fixtureAt(pos) then
-			continue -- a light with nothing visible at it would glow from nowhere
-		end
+		local name, pos, color, gated, shaft = l[1], l[2], l[3], l[4], l[5]
 		local part = holder("LampHalo", CFrame.new(pos), Vector3.new(2, 2, 2))
 		local glow = HALO:Clone()
 		glow.Color = ColorSequence.new(color)
@@ -306,8 +291,8 @@ local function build(D)
 		beam.Segments = 1
 		beam.Enabled = false
 		beam.Parent = part
-		if name:match("^RoadLamp") or name:match("Sign") then
-			beam:Destroy() -- flashers and signs glow but cast no cone
+		if not shaft then
+			beam:Destroy() -- flashers and signs glow but cast no cone (policy: ls_map.py atmos_data)
 			beam = nil
 		end
 		add("lamp", part, { glow }, { beam = beam, gated = gated, name = name })

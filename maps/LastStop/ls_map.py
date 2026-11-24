@@ -911,7 +911,10 @@ def atmos_data():
         for i in range(nx):
             for j in range(nz): add_ground(x0 + (i + .5) * (x1 - x0) / nx, z0 + (j + .5) * (z1 - z0) / nz, 15)
     outdoor = re.compile(r'^(StreetLight|WallPack|PoolLamp|ConcessionLamp|CanopyLight|RoadLamp|GalleryLamp|VacancySign)')
-    lamps = [(a_['name'], a_['pos'], a_['attrs'].get('Color', '#ffad55'), a_['attrs'].get('Power', False)) for a_ in ANCHORS if a_['kind'] == 'light' and outdoor.match(a_['name'])]
+    fill = {'StreetLight3', 'StreetLight4', 'PoolLamp', 'WallPack2'}               # fill lights with no fixture modelled: no halo (it would glow from nowhere)
+    glow_only = re.compile(r'^(RoadLamp|VacancySign)')                              # flashers on sawhorses + the sign: glow, no light cone
+    lamps = [(a_['name'], a_['pos'], a_['attrs'].get('Color', '#ffad55'), a_['attrs'].get('Power', False), not glow_only.match(a_['name']))
+             for a_ in ANCHORS if a_['kind'] == 'light' and outdoor.match(a_['name']) and a_['name'] not in fill]
     fires = [a_['pos'] for a_ in ANCHORS if a_['kind'] == 'fx' and a_['attrs'].get('Kind') == 'Fire']
     spawns = [a_['pos'] for a_ in ANCHORS if a_['kind'] == 'fspawn']
     rooms = [(SHOP, SH_H), (GAR, GA_H), (DIN, DI_H), (WASH, WA_H), (LAUN, MO_L), (MOT_N, 2 * MO_L), (MOT_E, 2 * MO_L)]
@@ -922,8 +925,8 @@ def atmos_data():
     out.append('M.Forest = {\n' + '\n'.join('\t{ %d, %s, %s, %s, %s, %s },' % (r, f(x), f(y), f(z), f(ox), f(oz)) for r, x, y, z, ox, oz in rings) + '\n}')
     out.append('M.Spawns = {\n' + '\n'.join('\tVector3.new(%s, %s, %s),' % tuple(f(v) for v in p_) for p_ in spawns) + '\n}')
     out.append('M.Ground = {\n' + '\n'.join('\tVector3.new(%s, %s, %s),' % (f(x), f(y), f(z)) for _, x, y, z in ground) + '\n}')
-    out.append('-- outdoor lamps: { name, position, colour, power-gated }')
-    out.append('M.Lamps = {\n' + '\n'.join('\t{ "%s", Vector3.new(%s, %s, %s), Color3.fromHex("%s"), %s },' % (n, f(p_[0]), f(p_[1]), f(p_[2]), c, 'true' if pw else 'false') for n, p_, c, pw in lamps) + '\n}')
+    out.append('-- outdoor lamps with a fixture: { name, position, colour, power-gated, light shaft }')
+    out.append('M.Lamps = {\n' + '\n'.join('\t{ "%s", Vector3.new(%s, %s, %s), Color3.fromHex("%s"), %s, %s },' % (n, f(p_[0]), f(p_[1]), f(p_[2]), c, 'true' if pw else 'false', 'true' if sh else 'false') for n, p_, c, pw, sh in lamps) + '\n}')
     out.append('M.Fires = {\n' + '\n'.join('\tVector3.new(%s, %s, %s),' % tuple(f(v) for v in p_) for p_ in fires) + '\n}')
     out.append('-- roofed buildings: { x0, x1, z0, z1, roof y } (ash thins under these)')
     out.append('M.Roofs = {\n' + '\n'.join('\t{ %s, %s, %s, %s, %s },' % (f(r_[0][0]), f(r_[0][1]), f(r_[0][2]), f(r_[0][3]), f(r_[1])) for r_ in rooms) + '\n}')

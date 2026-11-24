@@ -3959,43 +3959,6 @@
     0.35
    ]
   },
-  "Poster_s4": {
-   "parts": [
-    {
-     "name": "Poster_s4",
-     "tris": 48,
-     "size": [
-      2.81,
-      3.72,
-      0.07
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "Poster_s4_Glow_print",
-     "tris": 32,
-     "size": [
-      2.6,
-      3.6,
-      0.31
-     ],
-     "glow": "print",
-     "color": [
-      255,
-      255,
-      255
-     ]
-    }
-   ],
-   "tris": 80,
-   "collision": "none",
-   "size": [
-    2.81,
-    3.72,
-    0.34
-   ]
-  },
   "Poster_s5": {
    "parts": [
     {

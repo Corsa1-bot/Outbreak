@@ -387,26 +387,27 @@ function handlers.Land(ev)
 	end)
 end
 
--- the TAKE prompt is for the buyer only (the server refuses anyone else anyway)
+-- the TAKE prompt is for the buyer only (the server refuses anyone else anyway): Box sets Kind + Buyer on the prompt
 local function watchPrompt(spot)
-	local function update()
-		for _, prompt in spot:GetDescendants() do
-			if prompt:IsA("ProximityPrompt") then
-				local buyer = spot:GetAttribute("Buyer")
-				local take = prompt:GetAttribute("Kind") == "BoxTake"
-				prompt.Enabled = not take or buyer == player.UserId
-			end
+	local function update(prompt)
+		local buyer = prompt:GetAttribute("Buyer") or spot:GetAttribute("Buyer")
+		prompt.Enabled = prompt:GetAttribute("Kind") ~= "BoxTake" or buyer == player.UserId
+	end
+	local function watch(d)
+		if d:IsA("ProximityPrompt") then
+			d:GetAttributeChangedSignal("Kind"):Connect(function()
+				update(d)
+			end)
+			d:GetAttributeChangedSignal("Buyer"):Connect(function()
+				update(d)
+			end)
+			update(d)
 		end
 	end
-	spot:GetAttributeChangedSignal("Buyer"):Connect(update)
-	spot:GetAttributeChangedSignal("State"):Connect(update)
-	spot.DescendantAdded:Connect(function(d)
-		if d:IsA("ProximityPrompt") then
-			d:GetAttributeChangedSignal("Kind"):Connect(update)
-			update()
-		end
-	end)
-	update()
+	for _, d in spot:GetDescendants() do
+		watch(d)
+	end
+	spot.DescendantAdded:Connect(watch)
 end
 
 function MysteryBox.start()

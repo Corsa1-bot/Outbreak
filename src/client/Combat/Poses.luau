@@ -146,6 +146,10 @@ Poses.BREAK = {
 	-- from the fore-end hold's bottom-right elbow (user: 'the reload hand is coming from the RIGHT'). Elbow-left
 	-- (toward the eye) put the forearm over the breech and hid the chambers; this keeps them readable (Play search)
 	reach = Vector3.new(0, -0.6, -0.8),
+	-- the whole hand (+ arm) turned about the palm for the load (deg about grip X, Y, Z) and a small hand-only shift
+	-- (grip space), both blended with the palm roll: what sets where the wrist sits relative to the gun
+	turn = Vector3.zero,
+	nudge = Vector3.zero,
 	-- the whole gun sits lower + further out for the reload (user: the loading arm got stuck at the screen edge; on
 	-- the way in and out over the gun the forearm came within 0.14 of the eye and filled the screen). Position =
 	-- camera-space shift, rotation = turn about the hip pose (a tip-down brought the forearm CLOSER: 0.12); blended
@@ -196,7 +200,9 @@ function Poses.breakAction(u, arg)
 	})
 	-- palm turned down (about the forearm) while it's out of view, back up on the way under the fore-end
 	local roll = keyed(u, { { 0, 0 }, { 0.25, 0 }, { 0.35, 1 }, { 0.67, 1 }, { 0.75, 0 } })
-	local left = CFrame.new(pos) * CFrame.new(arg.pivot) * CFrame.fromAxisAngle(arg.forearm, rad(k.roll) * roll) * CFrame.new(-arg.pivot)
+	local tn = k.turn * roll
+	local left = CFrame.new(pos + k.nudge * roll) * CFrame.new(arg.pivot) * CFrame.Angles(rad(tn.X), rad(tn.Y), rad(tn.Z))
+		* CFrame.fromAxisAngle(arg.forearm, rad(k.roll) * roll) * CFrame.new(-arg.pivot)
 
 	-- old hulls: lifted by the extractor, then flung (ShellsOut cue); fresh ones ride the hand from the pocket until
 	-- each is pushed home

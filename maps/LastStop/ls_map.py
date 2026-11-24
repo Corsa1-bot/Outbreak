@@ -347,7 +347,7 @@ def dress():
     rng = random.Random(7)
     x0, x1, z0, z1 = SHOP
     # ---- Z1 Shop interior
-    place('cooler_bank(2, 3, (1,), (0,), (1,))', -15.0, z1 - .5, 0, 0, 'Shop', 'coolerA')     # 2 doors, west edge x -17.6: Window_1_4's landing point keeps 1.8+ (box collision)                # 2 cracked, 1 smashed
+    place('cooler_bank(2, 3, (1,), (0,), (1,))', -14.55, z1 - .5, 0, 0, 'Shop', 'coolerA')     # 2 doors, west edge x -17.6: Window_1_4's landing point keeps 1.8+ (box collision)                # 2 cracked, 1 smashed
     place('glass_shards(4, 1.4, 14)', -15.55, z1 - 4.6, 0, 0, 'Glass', 'shardsC')
     place('cooler_bank(4, 4, (1,), (0, 2), (1,))', -6.2, z1 - .5, 0, 0, 'Shop', 'coolerB')                # 2 cracked, 1 smashed
     place('glass_shards(5, 1.4, 14)', -7.45, z1 - 4.6, 0, 0, 'Glass', 'shardsC')
@@ -809,8 +809,8 @@ def apocalypse():
     graffiti('noway', 'NO WAY OUT', 22.2, 7.6, 7.45, N_, 4.4, 2.2, '#c8262a', 2)          # shop front, clear of Window_1_2
     graffiti('arrow', '→ MOTEL\nSAFE?', 39.45, 7, -32, W_, 7, 4, '#e3c84a', -2)
     graffiti('tally', '|||| |||| |||| ||', 84.55, 7.3, -23.3, E_, 3.5, 1.4, '#d9d9d0', 0)
-    graffiti('dont', "DON'T GO IN", 46.45, 7.5, 42, W_, 6, 1.8, '#c8262a', 3)          # east wall, past the arches
-    graffiti('hear', 'THEY HEAR YOU', 105.45, 6.0, -21.5, W_, 7, 2.0, '#c8262a', -2)        # laundromat east wall (flat)
+    graffiti('dont', "DON'T GO IN", 46.45, 10.5, 42, W_, 6, 1.8, '#c8262a', 3)          # east wall, past the arches
+    graffiti('hear', 'THEY HEAR YOU', 105.45, 8.6, -21.5, W_, 7, 2.0, '#c8262a', -2)        # laundromat east wall (flat)
     graffiti('helpB', 'HELP US', -8, 8, 48.55, S_, 10, 3, '#d9d9d0', 2)
     graffiti('days', 'DAY 9', 70.3, 6.5, -6.55, N_, 3.0, 1.5, '#d9d9d0', 0)              # beside the pane, clear of the side wall
     # cars: smoke + small fires, headlights still on (two lamps each), flare glow

@@ -633,13 +633,51 @@ if run('windows'):
             hit('windows', '%s: %s by %s (%d samples, nearest %.1f in)' % (a['name'], what, nm, len(pts), dmin), (c.x + inn.x * dmin, 0, c.z + inn.z * dmin))
     log('windows', len(HITS['windows']))
 
+# ================================================================== 13. wall-buy boards: flush, readable, nothing over them
+if run('wallbuys') and CFG.get('wallbuys'):
+    src = open(P(CFG['wallbuys']), encoding='utf8').read()
+    spots = re.findall(r'Weapon = "(\w+)", Pos = Vector3\.new\(([-\d.]+), ([-\d.]+), ([-\d.]+)\), Normal = Vector3\.new\(([-\d.]+), ([-\d.]+), ([-\d.]+)\)', src)
+    BW, BH, READ = CFG.get('board_w', 4.6), CFG.get('board_h', 2.3), CFG.get('board_read', 6.0)
+    BV_WB, OWN_WB = build_bvh([it for it in INST if not is_wall_item(it.name) and (it.static or solid(it))])
+    for nm, x, y, z, nx, ny, nz in spots:
+        p0 = Vector((float(x), float(y), float(z))); n = Vector((float(nx), float(ny), float(nz))).normalized(); t = Vector((0, 1, 0)).cross(n).normalized()
+        # flush: the wall right behind every corner
+        for u in (-BW / 2, 0, BW / 2):
+            for v in (-BH / 2, BH / 2):
+                r = BV_WB.ray_cast(p0 + t * u + Vector((0, v, 0)) + n * .5, -n, 1.0)
+                if r[0] is None or abs(r[3] - .5) > .08:
+                    hit('wallbuys', '%s board not flush at (%.1f, %.1f): %s' % (nm, u, v, 'open' if r[0] is None else '%.2f off' % (r[3] - .5)), p0); break
+        # readable: no prop (collision shape) inside the volume in front of the board out to board_read studs
+        for it in INST:
+            if it.static or is_wall_item(it.name) or re.search(r'_Glow_', it.name): continue
+            pts = [it.lo, it.hi, Vector((it.lo.x, it.lo.y, it.hi.z)), Vector((it.hi.x, it.hi.y, it.lo.z))] if it.kind == 'box' else it.verts
+            inside = 0
+            for v in (pts if it.kind != 'box' else [Vector((xx, yy, zz)) for xx in (it.lo.x, it.hi.x) for yy in (it.lo.y, it.hi.y) for zz in (it.lo.z, it.hi.z)]):
+                d = (v - p0).dot(n); u = (v - p0).dot(t); h = v.y - p0.y
+                if 0.05 < d < READ and abs(u) < BW / 2 and abs(h) < BH / 2: inside += 1
+            if it.kind == 'box':                                            # AABB overlap with the reading box
+                cs = [Vector((xx, yy, zz)) for xx in (it.lo.x, it.hi.x) for yy in (it.lo.y, it.hi.y) for zz in (it.lo.z, it.hi.z)]
+                ds = [(c - p0).dot(n) for c in cs]; us = [(c - p0).dot(t) for c in cs]; hs = [c.y - p0.y for c in cs]
+                inside = int(min(ds) < READ and max(ds) > .05 and min(us) < BW / 2 and max(us) > -BW / 2 and min(hs) < BH / 2 and max(hs) > -BH / 2)
+            if inside: hit('wallbuys', '%s board blocked by %s within %.0f in front' % (nm, it.name, READ), p0)
+        # nothing painted over it, nothing too close to a door / window
+        for a in ANCHORS:
+            c = Vector(a['pos']); off = c - p0
+            if a['kind'] in ('graffiti', 'decal', 'sign') and abs(off.dot(n)) < 1.0:
+                sz = a['size']; hw = max(sz[0], sz[2]) / 2 if len(sz) > 2 else sz[0] / 2; hh = sz[1] / 2
+                if abs(off.dot(t)) < BW / 2 + hw + CFG.get('board_margin', 1.0) and abs(off.y) < BH / 2 + hh + CFG.get('board_margin', 1.0):
+                    hit('wallbuys', '%s board overlapped by %s %s (keep %.0f clear)' % (nm, a['kind'], a['name'], CFG.get('board_margin', 1.0)), p0)
+            if a['kind'] in ('door', 'debris', 'window') and abs(off.dot(n)) < 3 and abs(off.dot(t)) < BW / 2 + a['size'][0] / 2 + CFG.get('board_door', 2.0) and abs(off.y - 0) < 12:
+                hit('wallbuys', '%s board within %.1f of %s' % (nm, CFG.get('board_door', 2.0), a['name']), p0)
+    log('wallbuys', len(HITS['wallbuys']))
+
 # ------------------------------------------------------------------ report
 OUT = os.path.abspath(A.out or os.path.join(MAPDIR, 'preship'))
 os.makedirs(OUT, exist_ok=True)
 total = sum(len(v) for v in HITS.values())
 lines = ['# Pre-ship gate: %s' % CFG.get('name', os.path.basename(MAPDIR)), '',
          'Verdict: **%s** (%d hits). Coordinates are Roblox studs.' % ('PASS' if total == 0 else 'FAIL', total), '']
-NAMES = ['contact', 'wall_flush', 'overlap', 'closure', 'fence_cover', 'walkway', 'wedge', 'joins', 'glass', 'panels', 'night', 'windows']
+NAMES = ['contact', 'wall_flush', 'overlap', 'closure', 'fence_cover', 'walkway', 'wedge', 'joins', 'glass', 'panels', 'night', 'windows', 'wallbuys']
 for n in NAMES:
     if not run(n): continue
     lines.append('## %s: %d' % (n, len(HITS[n])))

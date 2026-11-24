@@ -17,6 +17,17 @@ return {
 	ShotgunBody = { Id = 9112912936, Volume = 0.4, Pitch = 0.78, Vary = 0.05, VolVary = 0.1, Length = 0.7 },
 	ShotgunPump = { Id = 9112913564, Volume = 0.6, Pitch = 1.05, Vary = 0.05, VolVary = 0.08, Length = 0.55 },
 	ShellIn = { Id = 9113104208, Volume = 0.45, Pitch = 1.35, Vary = 0.06 },
+	-- Mystery box (World/MysteryBox): lid creak / shut, hum swell, a music-box note per model swap, reveal note, the
+	-- crow (raven caw + wing flaps), chains when it lifts away, the thud when it lands at the next spot
+	BoxOpen = { Id = 9120839174, Volume = 0.6, Pitch = 0.8, Vary = 0.04, Near = 8, Far = 90 },
+	BoxClose = { Id = 9113466920, Volume = 0.5, Pitch = 0.9, Vary = 0.05, Length = 0.6, Near = 8, Far = 90 },
+	BoxHum = { Id = 9113030112, Volume = 0.45, Pitch = 1.25, Vary = 0.02, Length = 4.6, Near = 8, Far = 70 },
+	BoxTick = { Ids = { 9117042092, 9117040377, 9117043866 }, Volume = 0.3, Pitch = 1.4, Vary = 0.08, Length = 0.25, Near = 6, Far = 60 },
+	BoxReveal = { Id = 9117043866, Volume = 0.55, Pitch = 0.9, Vary = 0.02, Length = 1.4, Near = 8, Far = 80 },
+	CrowCaw = { Ids = { 9118067220, 9118066001, 9118066003 }, Volume = 0.8, Pitch = 1, Vary = 0.06, Near = 10, Far = 140 },
+	CrowFlap = { Ids = { 9113444620, 9113444803 }, Volume = 0.6, Pitch = 1, Vary = 0.08, Near = 8, Far = 90 },
+	ChainLift = { Ids = { 9113763590, 9125434858 }, Volume = 0.6, Pitch = 0.85, Vary = 0.05, Near = 10, Far = 120 },
+	BoxThud = { Ids = { 9126260819, 9125870973 }, Volume = 0.8, Pitch = 0.75, Vary = 0.05, Length = 0.9, Near = 10, Far = 140 },
 	-- Ranger: .223 single-shot cracks pitched down to a heavier marksman report + the op-rod clack
 	RangerFire = { Ids = { 9113188670, 9116335315 }, Volume = 0.75, Pitch = 0.8, Vary = 0.04, VolVary = 0.1, Length = 1 },
 	RangerAction = { Id = 9116357621, Volume = 0.16, Pitch = 1.3, Vary = 0.06, VolVary = 0.1, Length = 0.14 },

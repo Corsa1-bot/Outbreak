@@ -25,9 +25,12 @@ return function(parent, size)
 			Parent = root,
 		}, corner and { new("UICorner", { CornerRadius = UDim.new(0, corner * u) }) } or nil)
 	end
-	-- the round: a blunt nose, its lower half behind the case
-	block(0, 0, 26, 40, TIP, 13)
-	block(0, 20, 26, 17, TIP)
+	-- the round: stacked rounded blocks taper to a point
+	block(0, 0, 8, 24, TIP, 4)
+	block(0, 3, 15, 30, TIP, 7.5)
+	block(0, 9, 21, 28, TIP, 10.5)
+	block(0, 17, 26, 20, TIP, 10)
+	block(0, 27, 26, 10, TIP)
 	-- case, then the groove (a gap) and the rim
 	block(0, 40, 32, 46, TINT, 2)
 	block(0, 89, 26, 3, TINT)

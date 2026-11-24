@@ -474,7 +474,7 @@ def dress():
     place('fuse_glow()', dx1 - .5, -11.7, W_, 0, 'PowerGlow')                                               # lights up with power   # pulled DOWN by Unlocks
     for k in range(3): place('tire_stack(1, %d)' % (k + 9), 72 + k * 2.6, -8.5, 0, 0, 'Diner', 'tire1') if False else None
     place('oil_drum("teal", 3)', 69.6, -16.3, 0, 0, 'Diner'); place('steel_shelving(6, 7, 3)', 74.3, -16.4, 180, 0, 'Diner')
-    place('mop_bucket()', 70.6, -8.2, 20, 0, 'Diner'); place('cable_spool(1)', 75.8, -8.4, 70, 0, 'Diner')
+    place('cable_spool(1)', 75.8, -8.4, 70, 0, 'Diner')
     place('flyer_cluster(3, 3)', 77.6, -6.48, 0, 3.5, 'Diner', 'fly3')           # on wall, clear of the pane
     light('DinerPendant1', 55, 9.8, -16, 'amber', 14, .7, 4, power=True, shadows=True); light('DinerPendant2', 60, 9.8, -35, 'amber', 14, .6, 4, power=True)
     light('DinerEmergency', 74, 11, -12, 'emerg', 10, .6, 4); light('Storeroom', dx1 - 1.2, 8.4, -11.7 - 4.0, 'tube', 12, .7, 4, power=True); light('NeonOwlSign', 60, 18, -44, 'neon', 16, .8, 4, power=True)

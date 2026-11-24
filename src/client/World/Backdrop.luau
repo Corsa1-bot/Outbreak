@@ -6,7 +6,7 @@ local IMAGES = { "rbxassetid://114387198456713", "rbxassetid://122346223258260" 
 local CENTER = Vector3.new(47, 0, 20)
 local RADIUS = Vector3.new(350, 0, 225) -- just outside the pine cards (x -278..370, z -130..168)
 local PANELS = 14 -- even: the two halves alternate
-local BOTTOM = -10
+local BOTTOM = -6
 
 local Backdrop = {}
 

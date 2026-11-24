@@ -62,6 +62,18 @@ local function held(player)
 	return t
 end
 
+-- shipped = in Config/Box.Ready and its model is built (a box gun with no model would hand out a placeholder)
+local ready = {}
+for _, k in Cfg.Ready or {} do
+	ready[k] = true
+end
+local function shipped(name)
+	local models = ReplicatedStorage:FindFirstChild("Models")
+	local weapons = models and models:FindFirstChild("Weapons")
+	return ready[name] == true and weapons ~= nil and weapons:FindFirstChild(name) ~= nil
+end
+Box.shipped = shipped
+
 -- the pool for this buyer: never a gun they hold; at most one wonder per player; a wonder someone holds is out
 local function pool(buyer)
 	local mine = held(buyer)
@@ -84,7 +96,7 @@ local function pool(buyer)
 	end
 	local list, total = {}, 0
 	for name, w in Cfg.Weights do
-		if type(Weapons[name]) == "table" and Weapons[name].Mag and not mine[name] and not (isWonder(name) and (hasWonder or taken[name])) then
+		if type(Weapons[name]) == "table" and Weapons[name].Mag and shipped(name) and not mine[name] and not (isWonder(name) and (hasWonder or taken[name])) then
 			table.insert(list, { name, w })
 			total += w
 		end

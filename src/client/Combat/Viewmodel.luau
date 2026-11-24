@@ -32,7 +32,7 @@ local FEEL = {
 	Pistol = { sight = 0.42, kick = 1, flash = 1 },
 	SMG = { sight = 0.45, kick = 0.42, flash = 1.1 },
 	Shotgun = { sight = 0.4, kick = 2.4, flash = 2 },
-	Coachgun = { sight = 0.4, kick = 2.8, flash = 2.2, cues = Poses.cues.breakAction },
+	Coachgun = { sight = 0.55, kick = 2.8, flash = 2.2, cues = Poses.cues.breakAction },
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5,
 		cues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" } }, emptyCues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" }, { 0.82, "Slide" } } },
 }
@@ -50,6 +50,7 @@ local SPRINT = {
 	Knife = CFrame.new(-0.02, -0.25, 0.1) * CFrame.Angles(rad(-35), rad(12), rad(18)),
 	-- its hip sits lower (stock off the corner), so the sprint drop is smaller or the gun leaves the screen
 	Shotgun = CFrame.new(-0.12, -0.14, 0.16) * CFrame.Angles(rad(-24), rad(45), rad(16)),
+	Coachgun = CFrame.new(-0.1, -0.12, 0.12) * CFrame.Angles(rad(-20), rad(30), rad(16)),
 }
 -- long guns: muzzle down and across the body
 local LONG_SPRINT = CFrame.new(-0.12, -0.24, 0.16) * CFrame.Angles(rad(-24), rad(45), rad(16))
@@ -166,7 +167,7 @@ local LEFT = {
 	-- cups the fore-end low (clip sweep: 0 contact with the index finger hidden); breech = where the hand thumbs the
 	-- shells in (from the open chambers), openDrop = how far it sinks as the fore-end swings down past it
 	Coachgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
-		breech = Vector3.new(-0.19, 0.2, 0.1), openDrop = 0.05 },
+		breech = Vector3.new(-0.08, 0.12, 0.14), openDrop = 0.05 },
 	-- MG: a vertical foregrip under the handguard front (GunKit, ahead of the belt, below the heat-shield cage) takes
 	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
 	-- offset 0.03 further left than the SMG keeps the thumb off the handguard; magDrop = the reload hand meets the
@@ -358,9 +359,10 @@ for _, name in names do
 			return (CFrame.new(hingeG) * CFrame.Angles(-BREAK_ANGLE * open, 0, 0) * CFrame.new(-hingeG)):PointToWorldSpace(point)
 		end
 		local chamber = g:PointToObjectSpace(port.WorldPosition) - Vector3.new(0, 0.055, 0)
+		gun.breakChamber = broken(1, chamber)
 		gun.breakArg = {
 			hand = hand,
-			breech = broken(1, chamber) + (l and l.breech or Vector3.zero),
+			breech = gun.breakChamber + (l and l.breech or Vector3.zero),
 			drop = Vector3.new(0, -(l and l.openDrop or 0), 0),
 			foreAt = function(open)
 				return broken(open, hand)
@@ -464,13 +466,17 @@ end
 
 -- Studio tuning: player attrs DevHip (CFrame), DevElbow / DevLeft (Vector3), DevRoll / DevYaw / DevTilt (deg), DevWrist / DevThumb
 -- (Vector3 deg) and DevCurl (deg) override the held gun live; DevPoseU (0-1) freezes the current action there (captures,
--- clip sweeps).
+-- clip sweeps); DevBreech (Vector3) moves a break-action's shell-loading hand.
 local dev = {}
 if RunService:IsStudio() then
 	local function refresh()
 		local gun = current and weapons[current]
 		dev.hip = player:GetAttribute("DevHip")
 		dev.poseU = player:GetAttribute("DevPoseU")
+		local breech = player:GetAttribute("DevBreech")
+		if gun and gun.breakArg and breech then
+			gun.breakArg.breech = gun.breakChamber + breech
+		end
 		local sight = player:GetAttribute("DevSight")
 		if gun and gun.line and sight then
 			gun.ads = CFrame.new(0, 0, -sight) * gun.line:Inverse()
@@ -482,7 +488,7 @@ if RunService:IsStudio() then
 			articulate(player:GetAttribute("DevWrist") or l.wrist, player:GetAttribute("DevCurl") or l.curl, player:GetAttribute("DevThumb") or l.thumb)
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreech" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 end

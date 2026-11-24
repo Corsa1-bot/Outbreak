@@ -113,8 +113,11 @@ local function sightTip(model, origin, rear, front, fallback)
 	-- top edge flush with the post top, just behind its rear face
 	local centre = frontW - up * (h / 2) - fwd * (depth / 2 + 0.0009)
 	tip.CFrame = CFrame.fromMatrix(centre, right, up, -fwd)
-	local weld = Instance.new("WeldConstraint")
+	-- a fixed-offset Weld: a WeldConstraint snapshots the parts when it first goes live, by which time the motors
+	-- have moved a post that rides a moving group (Coachgun barrels) and the tip ended up 28 studs away
+	local weld = Instance.new("Weld")
 	weld.Part0, weld.Part1 = post, tip
+	weld.C0 = post.CFrame:ToObjectSpace(tip.CFrame)
 	weld.Parent = tip
 	tip.Parent = model
 	return tip

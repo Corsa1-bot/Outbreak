@@ -133,3 +133,82 @@ Image dir: same as above, `...\tool-results\mcp-Roblox_Studio-blob-<id>.jpg`. 14
   - The character moved to about (-15.4, 3.05, 41.9), and the camera turned about 180 deg.
   - MG: a full mag plus two short bursts were fired, with 2 reloads plus 1 auto-reload. The MG is 75/75 and the total reserve readout is 991 -> 902.
   - Shotgun: re-given, mag 5/6.
+
+## 2026-11-24 E2 Coachgun
+
+Setup: Play started by the reviewer, Solo LastStop, DevGod, zombies parked at y 900 (not destroyed), `Combat.give(p, "Coachgun", 2)`. TestLock "B" (the lead's), left as is. First person, FOV 75 (ADS 63), viewport 1437x793, camera levelled.
+Method:
+- Live eye captures.
+- `DevPoseU` freezes for the reload.
+- For the shot (DevPoseU does not freeze the kick: u 0.08 / 0.15 = rest pose) and for every close-up/outside view: a clone of `Camera.Arms` taken on the frame (2nd flash frame for the shot), with the live arms hidden (LTM bind + watch SurfaceGui off) and the camera pinned by a RenderStep bind.
+- Eye-coverage counts: a 10 px raycast grid against the visible viewmodel parts.
+- Shell/hand gaps: closest-point distances between the boxes.
+
+Image dir: same as above (`...\tool-results\mcp-Roblox_Studio-blob-<id>.jpg`).
+
+### Verdict: Coachgun FAIL. Rest PASS, shot PASS, reload u0.12 FAIL, reload u0.55 FAIL, ADS FAIL, sprint FAIL
+
+- **1 Rest: PASS.**
+  - Reads as a sawn-off: thin barrels with a rib and bead, slate receiver with two hammers and a top lever, and a taped wood wrist/stub. The left glove cups the fore-end from below with the wood showing above the fingers, and the watch and sleeve come in from the bottom. The index finger is hidden, as intended.
+  - Coverage: stock wood 55 cells, barrels 55. Lighting is fine.
+  - Info:
+    - From the hip the near barrel hides most of the far one, so it reads as one tube with a rib.
+    - The wood texture on Wrist/StockStub/GripBody looks stretched and blurry this close.
+    - Only a strip of the right glove shows under the wrist.
+  - img: `1795483433933-suivua` (also `1795483408568-1uv8sk`), eye zoom `1795483936194-gl1quj`
+- **2 Shot: PASS.**
+  - Live kick: up 0.20, back 0.24, muzzle up 13 deg, settling in about 0.15 s. The flash shows for 3 frames (~50 ms).
+  - Info: the FlashStar is a flat lime-yellow jagged cutout on the left bore. At zoom it reads cartoonish, but it is too brief to fail the state.
+  - img: frozen eye `1795483547112-yif2df`, zoom `1795483556018-4nb2ph`; DevPoseU tries (no kick, so these do not count) `1795483471181-9pgn1o` / `1795483504714-v1iv24`. `1795483530346-h4edtf` shows two watches: the live watch SurfaceGui ignores LTM. That is a capture artifact.
+- **3 Reload u0.12: FAIL. From the eye the break does not read, and the stock wrist fills the lower right.**
+  - The hinge itself is right: HingeHook sits 0.000 from the hinge pins, and the outside view shows the barrels pivoting about the action.
+  - But BREAK_TILT pulls the gun 0.21 left, 0.19 up and 0.19 toward the eye (Handle at eye (0.12,-0.18,-0.81), rest (0.33,-0.37,-1.01)), and the gun points straight away. The dropped barrels hide behind the receiver, and the only sign of the break is two flat yellow rims poking above the receiver like "eyes".
+  - Coverage from the eye: barrels 10-40 cells against stock wood 511-550 cells, 10x the rest value, about 4.7% of the screen.
+  - Fix in `Poses.luau` BREAK_TILT (`CFrame.new(-0.04,0.05,0.05) * Angles(12,6,14)`):
+    - z +0.05 -> -0.10 (push the gun 0.15 away from the eye) and y +0.05 -> -0.03.
+    - Pitch 12 -> ~5 deg (less lift around the elbow pivot).
+    - Yaw 6 -> ~25 deg muzzle-left and roll 14 -> ~30 deg, same signs, so the open barrels hang in profile left of the receiver with both chamber mouths facing the eye.
+    - Target over the u 0.15-0.8 scrub: stock wood <= ~150 cells, barrels >= ~120 cells.
+  - img: eye `1795483603294-gfjptp`, eye zoom `1795483620791-hxyuez`, outside left `1795483634091-m14alx`
+- **4 Reload u0.55: FAIL. The left hand does not thumb the shells.**
+  - Thumb to Shell2Rim: 0.215 at u 0.55, and never closer than 0.188 (u 0.44-0.66). Thumb to Shell1Rim is 0.288.
+  - The nearest left-hand part is the GloveCuff (wrist), 0.03 from the shells, so the shells slide 0.22 into the chambers with nothing pushing them.
+  - From outside, the glove is open with the fingers splayed up and the thumb pointing up-left, beside the breech: a wave next to two half-seated shells.
+  - From the eye, the forearm is a big olive block covering 940 cells (~8% of the screen), with the shells floating to the right of the hand.
+  - The shells appear at u 0.46, while the hand is still 0.11 away (RingFinger), so they float for 0.46-0.50.
+  - Fix in `Viewmodel.luau`:
+    - LEFT.Coachgun.breech `(-0.19,0.2,0.1)` -> about `(-0.08,0.12,0.14)` (0.11 right, 0.08 down, 0.04 back).
+    - Add LEFT.Coachgun `thumb` (and a `curl` for the fingers) so the thumb pad lies on the rims while `shell` runs 0.22 -> 0. Target: thumb-to-rim gap <= 0.02 for u 0.53-0.62, fingers curled, not splayed.
+    - Show the shells from 0.50, or motor them to the hand until 0.53, so they never float.
+  - img: eye `1795483682940-agwsdx`, eye zoom `1795483699012-jtl25a`, outside front-left `1795483754902-96m816`, outside above-right `1795483762602-5zfd6i`
+- **5 ADS: FAIL. The sight line is right, but the breech is a blob.**
+  - Bead at px (718.5,399.4) with the screen centre at 396.5; the rear posts are at 700.7 / 736.3 (y 411.7), symmetric about the bead. Alignment PASS.
+  - But FenceL/FenceR (Handle, Cylinder 0.05x0.10x0.10) sit 0.39 from the eye, 0.067 under the sight line. Each shows as a ~166 px grey dome, two side by side under the bead, hiding both barrels and the rib.
+  - The red fibre insert is missing (see [A4]).
+  - Fix:
+    - Fence diameter 0.10 -> 0.06, dropped 0.02.
+    - FEEL.Coachgun.sight 0.4 -> ~0.55, so the breech sits further from the eye.
+    - Target: both barrel tops and the rib visible, converging to the bead.
+  - img: `1795483806768-w01pxf` (`1795483860063-lvalsz` = ADS still held, walked into a wall; ignore)
+- **6 Sprint: FAIL (minor).**
+  - Only the front third of the barrels shows, as a tube across the bottom-left edge. Receiver and hands are off-screen.
+  - Coachgun has no SPRINT entry, so it gets LONG_SPRINT (y -0.24, yaw 45) on top of a hip as low as the Shotgun's (-0.47). The Handle goes to eye (0.0,-0.73,-0.68) and the muzzle to x -0.9.
+  - Fix: add `SPRINT.Coachgun = CFrame.new(-0.10, -0.12, 0.12) * CFrame.Angles(rad(-20), rad(30), rad(16))`. That is the Shotgun's smaller drop, with less yaw because the gun is short.
+  - Same class: MG (hip -0.46) also uses LONG_SPRINT and earlier passed with its hand off-screen.
+  - img: `1795483891031-tw2964`, `1795483875364-g945i0`
+- **[A4] SightTip is 28 studs from the bead.**
+  - `Coachgun.SightTip` (neon red insert) is WeldConstraint-welded to `Barrels.FrontSightBead`, but it sits at eye (12.4,-10.6,21.1), under the floor behind the player.
+  - `Rig.luau` sightTip places the tip from `origin:PointToWorldSpace(front)` while the bead lives on the Motor6D-driven Barrels. So the bead has no red insert in ADS, and a stray neon speck rides 28 studs away.
+  - The Pistol was checked and is fine (0.014 from its post). Shotgun/SMG/MG were not checked because they were not owned.
+  - Fix: build the tip in post space, `tip.CFrame = post.CFrame * <offset>`, or create it after the motors have posed the Barrels.
+
+### Cleanup and side effects
+- E2Snap is destroyed, and the E2Pin/E2Watch/E2Samp binds and Camera E2* attrs are removed.
+- The watch SurfaceGui is back on, and the live LTMs are restored: only LeftArm IndexFinger is at 1, re-applied by the slot 1 -> 2 re-equip.
+- DevPoseU is nil, and the camera is Custom.
+- Side effects:
+  - 4 shots fired (Coachgun 2/27).
+  - Coachgun re-given once.
+  - Two short sprints; the first hit the Hornet sign wall.
+  - Pistol briefly equipped.
+- Play was stopped by the reviewer (the reviewer started it). TestLock is left "B".

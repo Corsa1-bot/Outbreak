@@ -122,13 +122,14 @@ end
 -- arg.load (0..1 thumb on the rims).
 Poses.BREAK = {
 	-- (grip space; the open bore runs back along (0, 0.62, 0.79), "up" off it is (0, 0.79, -0.62))
-	-- muzzle down, raised (the pitch pivots at the elbow and would drop the breech off the bottom of the screen)
-	tilt = CFrame.new(-0.03, 0.3, -0.05) * CFrame.Angles(rad(-30), rad(24), rad(-16)),
+	-- turned side-on toward you: the open chambers face the eye ~40 deg off-axis, centre-left, nothing in front of
+	-- them, the stock off the bottom-right (presentation search in Play: chambers at (0.44, 0.6) on screen)
+	tilt = CFrame.new(0.101, 0.127, -0.148) * CFrame.Angles(rad(-10), rad(35), rad(13)),
 	flip = CFrame.new(0, -0.03, -0.03) * CFrame.Angles(rad(-14), 0, rad(-4)), -- the flick down that drops the barrels
 	jolt = CFrame.new(0, 0.03, 0.04) * CFrame.Angles(rad(8), 0, 0), -- throws the hulls out
 	snap = CFrame.new(0, 0.04, 0.03) * CFrame.Angles(rad(22), 0, 0), -- wrist snap that swings the barrels shut
 	-- out of view below for the shells; forward too, since grip "down" leans back toward the face in the tilt
-	pocket = Vector3.new(-0.12, -0.6, -0.35),
+	pocket = Vector3.new(-0.35, -0.6, -0.35),
 	over = Vector3.new(0, 0.116, 0.1), -- back up the bore from the lined-up spot: the hand comes in over the top
 	lift = Vector3.new(0, 0.049, 0.063), -- back up the bore off the first chamber before shifting across
 	beside = Vector3.new(-0.2, 0.05, 0.05), -- round the left of the gun on the way up and back

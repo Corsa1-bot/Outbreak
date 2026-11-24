@@ -911,10 +911,14 @@ def atmos_data():
         for i in range(nx):
             for j in range(nz): add_ground(x0 + (i + .5) * (x1 - x0) / nx, z0 + (j + .5) * (z1 - z0) / nz, 15)
     outdoor = re.compile(r'^(StreetLight|WallPack|PoolLamp|ConcessionLamp|CanopyLight|RoadLamp|GalleryLamp|VacancySign)')
-    fill = {'StreetLight3', 'StreetLight4', 'PoolLamp', 'WallPack2'}               # fill lights with no fixture modelled: no halo (it would glow from nowhere)
+    fill = {'StreetLight1', 'StreetLight2', 'StreetLight3', 'StreetLight4', 'PoolLamp', 'WallPack', 'WallPack2', 'WallPack3', 'ConcessionLamp', 'GalleryLamp', 'GalleryLamp2'}               # fill lights with no fixture modelled: no halo (it would glow from nowhere)
     glow_only = re.compile(r'^(RoadLamp|VacancySign)')                              # flashers on sawhorses + the sign: glow, no light cone
     lamps = [(a_['name'], a_['pos'], a_['attrs'].get('Color', '#ffad55'), a_['attrs'].get('Power', False), not glow_only.match(a_['name']))
              for a_ in ANCHORS if a_['kind'] == 'light' and outdoor.match(a_['name']) and a_['name'] not in fill]
+    # halos + shafts sit on the MODELLED lamp heads (measured in Studio 2026-11-24): the light anchors are 3-13 studs off them, and a
+    # shaft with no lamp on top read as a beam floating in the sky
+    lamps += [('StreetLight%d' % i, (x, 22, z), '#ffad55', False, True) for i, (x, z) in enumerate(((10, -38), (-40, -38), (44, -38), (110, -53.1), (150, -53.1)), 1)]
+    lamps += [('WallPack3', (40, 8.9, 51.2), '#ffad55', False, True), ('GalleryLamp', (125.1, 6.3, -15.5), '#ffcc88', False, False), ('GalleryLamp2', (139.4, 6.3, 21.1), '#ffcc88', False, False)]
     fires = [a_['pos'] for a_ in ANCHORS if a_['kind'] == 'fx' and a_['attrs'].get('Kind') == 'Fire']
     spawns = [a_['pos'] for a_ in ANCHORS if a_['kind'] == 'fspawn']
     rooms = [(SHOP, SH_H), (GAR, GA_H), (DIN, DI_H), (WASH, WA_H), (LAUN, MO_L), (MOT_N, 2 * MO_L), (MOT_E, 2 * MO_L)]

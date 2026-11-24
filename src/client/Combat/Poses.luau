@@ -116,7 +116,7 @@ end
 -- swings the barrels shut.
 -- arg (grip space): foreAt(open) = the fore-end hold at that break, hand = its rest point, seat = { each chamber's
 -- seated shell (open) }, boreBack = the open bore's backward direction, drop = how far the hand sinks with the
--- fore-end, pivot / forearm = the held hand + its forearm axis (the palm turns about it), keys / tilt = Studio
+-- fore-end, pivot / forearm = the held palm + its forearm axis (the palm turns about it and is what holds the shells), keys / tilt = Studio
 -- overrides of Poses.BREAK. Writes arg.open (0..1, overshoots on the bounce), arg.lever (0..1 top lever thumbed over),
 -- arg.old / arg.fresh (which shells show), arg.shellAt = { grip-space offset of each shell from seated },
 -- arg.load (0..1 thumb on the rims).
@@ -169,8 +169,8 @@ function Poses.breakAction(u, arg)
 	-- (muzzle down, it slides home on its own)
 	local back = arg.boreBack * SHELL_OUT
 	local seat2 = arg.seat[2] or arg.seat[1]
-	local h1 = arg.seat[1] + back - k.hold - arg.hand
-	local h2 = seat2 + back - k.hold - k.gap - arg.hand
+	local h1 = arg.seat[1] + back - k.hold - arg.pivot
+	local h2 = seat2 + back - k.hold - k.gap - arg.pivot
 	local push = arg.boreBack * PUSH
 	local in1, in2 = h1 - push, h2 - push
 	local pos = keyed(u, {

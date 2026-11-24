@@ -244,13 +244,15 @@ local LEFT = {
 	MG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.09, -0.07, 0.02), magDrop = Vector3.new(-0.21, -0.06, 0) },
 }
 -- the left hand + forearm in grip space, measured once from the rest pose
-local restHand, restElbow
+local restHand, restElbow, restPalm
 do
 	local hand = arms.model:FindFirstChild("LeftGrip", true)
 	local forearm = arms.LeftArm and arms.LeftArm.Part1
+	local palm = forearm and forearm:FindFirstChild("Palm")
 	if hand and forearm then
 		local g = arms.root.CFrame * arms.rootToGrip
 		restHand, restElbow = g:PointToObjectSpace(hand.WorldPosition), g:PointToObjectSpace(forearm.Position)
+		restPalm = palm and g:PointToObjectSpace(palm.Position) or restHand
 	end
 end
 
@@ -495,10 +497,10 @@ for _, name in names do
 		for i, sh in gun.shells do
 			seat[i] = broken(1, g:PointToObjectSpace(sh.motor.Part1.Position))
 		end
-		-- the held hand and its forearm axis (grip space): the palm turns over about it to load from the top
+		-- the held palm and the forearm axis (grip space): the palm turns over in place to load from the top
 		local pivot, forearm = hand, Vector3.zAxis
 		if gun.left and restHand then
-			pivot, forearm = gun.left * restHand, gun.left:VectorToWorldSpace(restHand - restElbow).Unit
+			pivot, forearm = gun.left * restPalm, gun.left:VectorToWorldSpace(restHand - restElbow).Unit
 		end
 		gun.breakArg = {
 			hand = hand,

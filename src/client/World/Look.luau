@@ -27,12 +27,14 @@ Look.EFFECTS = {
 	Atmosphere = {
 		-- forest fog: dark blue-grey, the tree line fades from ~60-80 studs and the far rows (and the
 		-- horizon) dissolve into haze, so nothing past ~120 reads as a hard edge; the lots stay readable
-		Density = 0.55,
-		Offset = 0.15,
-		Color = Color3.fromRGB(60, 74, 88),
-		Decay = Color3.fromRGB(44, 54, 66),
+		-- 2026-11-24 (fog pass): a touch thicker with a softer, paler horizon so the World/Mist layers blend into
+		-- it; lots + wall-buys stay readable at 30-40 studs
+		Density = 0.6,
+		Offset = 0.22,
+		Color = Color3.fromRGB(72, 84, 96),
+		Decay = Color3.fromRGB(52, 62, 74),
 		Glare = 0,
-		Haze = 2.6,
+		Haze = 3.1,
 	},
 	ColorCorrectionEffect = {
 		Brightness = 0,

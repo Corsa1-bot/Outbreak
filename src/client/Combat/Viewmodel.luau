@@ -33,6 +33,8 @@ local HIP = {
 	Nova = CFrame.new(0.32, -0.38, -0.9) * CFrame.Angles(rad(2), rad(4), rad(-2)),
 	ArcCoil = CFrame.new(0.3, -0.47, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	Gale = CFrame.new(0.3, -0.52, -0.8) * CFrame.Angles(rad(2), rad(4), rad(-3)),
+	-- the revolver is one-handed: the pistol's hip, a touch lower for its longer, heavier frame (gate tunes it)
+	Warden = CFrame.new(0.32, -0.38, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-2)),
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local DEFAULT_HIP = CFrame.new(0.3, -0.46, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3))
@@ -48,6 +50,14 @@ local FEEL = {
 	Nova = { sight = 0.5, kick = 1.2, flash = 0.6 },
 	ArcCoil = { sight = 0.5, kick = 1.6, flash = 0.6 },
 	Gale = { sight = 0.55, kick = 3.2, flash = 0.4 },
+	-- box guns, first pass (the gates tune them): optic guns sit the eye ~0.45 behind the rear lens
+	Hammer = { sight = 0.45, kick = 0.7, flash = 1.6 },
+	Brigand = { sight = 0.45, kick = 0.6, flash = 1.1 },
+	Longbow = { sight = 0.4, kick = 2.6, flash = 1.6 },
+	Warden = { sight = 0.42, kick = 2, flash = 1.4 },
+	Mauler = { sight = 0.45, kick = 2, flash = 2 },
+	Rattler = { sight = 0.45, kick = 0.35, flash = 1 },
+	Thumper = { sight = 0.55, kick = 2.4, flash = 0.8, cues = Poses.cues.breakAction },
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5,
 		cues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" } }, emptyCues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" }, { 0.82, "Slide" } } },
 }
@@ -83,7 +93,7 @@ local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = tr
 -- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
 local LEFT_HIDE = { Shotgun = { IndexFinger = true }, Coachgun = { IndexFinger = true } }
 local BREAK_ANGLE = rad(38) -- break-action barrels fully open
-local CYLINDER_SWING = rad(80) -- revolver cylinder swung out to the left
+local CYLINDER_SWING = rad(90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)
 local BOLT_CYCLE, BOLT_LIFT, BOLT_TRAVEL = 0.78, rad(-60), 0.15 -- bolt-action cycle (s), handle turn, draw back
 
 local function window(u, a, b, c, d)

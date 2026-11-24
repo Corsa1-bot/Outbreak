@@ -28,6 +28,7 @@ local HIP = {
 	Coachgun = CFrame.new(0.34, -0.47, -0.76) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	Ranger = CFrame.new(0.3, -0.46, -0.72) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	Patriot = CFrame.new(0.3, -0.48, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3)),
+	Speakeasy = CFrame.new(0.32, -0.44, -0.78) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 }
 -- Per-gun feel: ADS eye distance to the rear sight, kick + flash scale, reload cue set.
 local FEEL = {
@@ -37,6 +38,7 @@ local FEEL = {
 	Coachgun = { sight = 0.55, kick = 2.8, flash = 2.2, cues = Poses.cues.breakAction },
 	Ranger = { sight = 0.5, kick = 1.4, flash = 1.3 },
 	Patriot = { sight = 0.45, kick = 0.55, flash = 1.1 },
+	Speakeasy = { sight = 0.45, kick = 0.6, flash = 1.2 },
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5,
 		cues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" } }, emptyCues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" }, { 0.82, "Slide" } } },
 }
@@ -175,6 +177,7 @@ local LEFT = {
 		breech = Vector3.new(-0.12, 0.1, 0.08), openDrop = 0.05, loadThumb = Vector3.new(40, -40, -40), loadCurl = 40 },
 	Ranger = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 }, -- cups the fore-stock
 	Patriot = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 }, -- cups the round handguard
+	Speakeasy = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- the SMG's vertical-foregrip hold
 	-- MG: a vertical foregrip under the handguard front (GunKit, ahead of the belt, below the heat-shield cage) takes
 	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
 	-- offset 0.03 further left than the SMG keeps the thumb off the handguard; magDrop = the reload hand meets the

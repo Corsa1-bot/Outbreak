@@ -60,3 +60,4 @@
 - Flicker reads real only when irregular: long random gaps (3 + r²·22 s) broken by stutter/dropout/dim-wobble bursts, each with a buzz at the fixture. FX_* fires wobble continuously and ignore Power.
 - Fire detection by name misses Lane A's car fires (FX_semi, FX_wreck0): an FX_ part holding a light + emitters is a fire; emitters alone = smoke.
 - Wall-buy boards: probe the clear wall with LATERAL rays along the face (depth probes start inside perpendicular walls and miss them), slide the board into the clear span, shrink only if needed, sit it 0.045 off the wall.
+- Box client: event handlers race the client's own timers (the server's Crow lands before the cycle loop ends; Open's stale-roll cleanup scheduled a lid close). Every early exit destroys what it spawned, and delayed visuals re-check state before acting.

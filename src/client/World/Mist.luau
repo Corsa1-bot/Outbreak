@@ -26,7 +26,8 @@ local TEX = {
 local WIND = Vector3.new(0.55, 0, 0.3) -- the one wind everything drifts on (studs/s at terminal speed)
 
 local RANGE = { ash = 110, ground = 130, forest = 190, lamp = 150, ember = 120 }
-local CAP = { forest = 26, ground = 24 } -- nearest emitters kept on (ground counts sheets + puffs)
+local SHAFT_NEAR = 12
+local CAP = { forest = 36, ground = 24 } -- nearest emitters kept on (ground counts sheets + puffs)
 
 local function seq(...)
 	local k = { ... }
@@ -50,11 +51,11 @@ end
 -- ---------------------------------------------------------------- templates
 local ASH_FINE = flip(Fx.emitter({
 	Texture = TEX.ash,
-	Color = ColorSequence.new(Color3.fromRGB(196, 198, 202)),
-	Size = sized(0.2, 0.09),
+	Color = ColorSequence.new(Color3.fromRGB(184, 184, 180)),
+	Size = sized(0.24, 0.1),
 	Transparency = seq(0, 1, 0.2, 0.3, 0.8, 0.35, 1, 1),
 	Lifetime = NumberRange.new(8, 12),
-	Rate = 85,
+	Rate = 110,
 	Speed = NumberRange.new(0, 0.3),
 	SpreadAngle = Vector2.new(180, 180),
 	Acceleration = Vector3.new(WIND.X, -0.42, WIND.Z), -- with Drag 1: a steady slow fall drifting downwind
@@ -69,8 +70,8 @@ local ASH_FINE = flip(Fx.emitter({
 
 local ASH_FLAKE = flip(Fx.emitter({
 	Texture = TEX.ash,
-	Color = ColorSequence.new(Color3.fromRGB(190, 192, 196)),
-	Size = sized(0.42, 0.14),
+	Color = ColorSequence.new(Color3.fromRGB(158, 158, 154)),
+	Size = sized(0.34, 0.12),
 	Transparency = seq(0, 1, 0.15, 0.2, 0.85, 0.25, 1, 1),
 	Lifetime = NumberRange.new(14, 20),
 	Rate = 3.2,
@@ -80,8 +81,8 @@ local ASH_FLAKE = flip(Fx.emitter({
 	Drag = 1,
 	Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-120, 120),
-	LightEmission = 0.12,
-	LightInfluence = 0.35,
+	LightEmission = 0.04,
+	LightInfluence = 0.4,
 	Shape = Enum.ParticleEmitterShape.Box,
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 }))
@@ -111,7 +112,7 @@ local EMBER = flip(Fx.emitter({
 local MIST_COLOR = Color3.fromRGB(98, 111, 128) -- night murk a step lighter than the sky; low LightInfluence so it never goes black
 
 local function forestMist(ring)
-	local alpha = ({ 0.54, 0.48, 0.42 })[ring]
+	local alpha = ({ 0.47, 0.48, 0.42 })[ring]
 	local size = ({ 20, 28, 38 })[ring]
 	return flip(Fx.emitter({
 		Texture = TEX.mist,
@@ -225,6 +226,18 @@ local function inRoof(roofs, p)
 	return false
 end
 
+local function fixtureAt(pos)
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Include
+	op.FilterDescendantsInstances = { workspace:FindFirstChild("Map") or workspace }
+	for _, p in workspace:GetPartBoundsInRadius(pos, 1.6, op) do
+		if p.Transparency < 0.9 then
+			return true
+		end
+	end
+	return false
+end
+
 local function build(D)
 	-- map-wide flakes: 48-stud tiles over the playable area, thin inside roofed buildings
 	local b = D.Bounds
@@ -233,7 +246,7 @@ local function build(D)
 			local part = holder("AshTile", CFrame.new(x, 16, z), Vector3.new(48, 30, 48))
 			local e = ASH_FLAKE:Clone()
 			if inRoof(D.Roofs, Vector3.new(x, 4, z)) then
-				e.Rate *= 0.2
+				e.Rate *= 0.08 -- the tile box reaches under the roof: keep big flakes out of the rooms
 			end
 			add("ash", part, { e })
 		end
@@ -251,7 +264,8 @@ local function build(D)
 		local h = ({ 16, 18, 32 })[ring]
 		local w = ({ 22, 28, 36 })[ring]
 		-- emit back toward the map a little so the murk rolls out of the trees
-		local cf = CFrame.lookAt(Vector3.new(x, y + h / 2, z), Vector3.new(x - ox, y + h / 2, z - oz))
+		local cy = y + (ring == 1 and h * 0.38 or h / 2) -- ring 1 sits low so it veils the trunks of the first row
+		local cf = CFrame.lookAt(Vector3.new(x, cy, z), Vector3.new(x - ox, cy, z - oz))
 		local e = forestMist(ring)
 		e.EmissionDirection = Enum.NormalId.Front
 		add("forest", holder("ForestMist", cf, Vector3.new(w, h, w)), { e })
@@ -269,6 +283,9 @@ local function build(D)
 	rp.FilterDescendantsInstances = { workspace:FindFirstChild("Map") or workspace, workspace.Terrain }
 	for _, l in D.Lamps do
 		local name, pos, color, gated = l[1], l[2], l[3], l[4]
+		if not fixtureAt(pos) then
+			continue -- a light with nothing visible at it would glow from nowhere
+		end
 		local part = holder("LampHalo", CFrame.new(pos), Vector3.new(2, 2, 2))
 		local glow = HALO:Clone()
 		glow.Color = ColorSequence.new(color)
@@ -289,6 +306,10 @@ local function build(D)
 		beam.Segments = 1
 		beam.Enabled = false
 		beam.Parent = part
+		if name:match("^RoadLamp") or name:match("Sign") then
+			beam:Destroy() -- flashers and signs glow but cast no cone
+			beam = nil
+		end
 		add("lamp", part, { glow }, { beam = beam, gated = gated, name = name })
 	end
 end
@@ -308,10 +329,6 @@ function Mist.start()
 	local nearAsh = ASH_FINE:Clone()
 	nearAsh.Parent = near
 	local nearRate = nearAsh.Rate
-
-	local roofParams = RaycastParams.new()
-	roofParams.FilterType = Enum.RaycastFilterType.Include
-	roofParams.FilterDescendantsInstances = { workspace:FindFirstChild("Map") or workspace }
 
 	local on = Settings.get("Particles") ~= false
 	Settings.watch("Particles", function(v)
@@ -340,8 +357,7 @@ function Mist.start()
 		local cam = workspace.CurrentCamera.CFrame.Position
 		near.CFrame = CFrame.new(cam + Vector3.new(0, 5, 0))
 		-- under a roof the close ash thins to a trace (fallout reads as outside)
-		local roof = workspace:Raycast(cam, Vector3.new(0, 40, 0), roofParams)
-		nearAsh.Rate = roof and nearRate * 0.15 or nearRate
+		nearAsh.Rate = inRoof(D.Roofs, cam) and nearRate * 0.15 or nearRate
 		nearAsh.Enabled = on
 
 		local power = workspace:GetAttribute("Power") == true
@@ -371,7 +387,9 @@ function Mist.start()
 			elseif it.kind == "lamp" then
 				local live = on and it.d < RANGE.lamp and (not it.gated or power)
 				it.emitters[1].Enabled = live
-				it.beam.Enabled = live
+				if it.beam then
+					it.beam.Enabled = live and it.d > SHAFT_NEAR -- a camera-facing pane reads flat up close
+				end
 			end
 		end
 	end)

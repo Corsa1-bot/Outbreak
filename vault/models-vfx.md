@@ -21,6 +21,7 @@
 - Flipbooks: framePixel = sheet ÷ grid (1024: Grid4x4 256, Grid8x8 128). Loop+fps; OneShot freezes last frame. Black-backed sheets ok in 3D at LightEmission 1, boxes in UI → alpha copies (`tools/design/make_fx_alpha.py`). Fix additive blowout with Brightness/Rate, not LightEmission.
 - Volume spawn needs emitter on a Part. Fast movers: VelocityInheritance 0.5-0.9. Kill with Rate 0 when a culler toggles Enabled.
 - Perf: EmitterCuller (distance-cull emitters + lights), throttle per-hit pops (e.g. ≤1 per 0.25 s), QualityTier per platform.
+- Night fog/ash (World/Mist): mist colour one step lighter than the sky, LightInfluence ~0.15 (lit mist goes black); a forest wall must start ON the verge in front of the first tree row (rings behind it leave the nearest trees crisp); ash needs LightEmission ~0.2 + size >= 0.2 to read at night; roof checks use enclosed-building rects, not an up-ray (canopies kill the ash); lamp halos only where a visible fixture is, no shaft from flashers/signs or within 12 studs.
 - Library: VFX Studio plugin rbxm (path in resources.md) → `tools/fx/rbxm_dump.py`.
 
 - Boss slam recipe: 22 outward dust bursts in a ring + slow skirt + grit, ForceField shock ring tween (x2), floor-coloured chunks (client physics, Gibs group), jagged crack segments fading at 5-6 s, short PointLight flash, distance-scaled camera kick. Telegraph = dark pool + 40 Neon edge segments + growing ForceField fill (a solid Neon disc looked flat). Client floor raycasts must exclude player characters.

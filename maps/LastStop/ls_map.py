@@ -896,6 +896,8 @@ def atmos_data():
                     pts.append((x, z))
         for x, z in pts:
             ox, oz = grad(x, z); rings.append((ring, x, HT(x, z), z, ox, oz))
+    for x in range(-70, 180, 18):                                                   # the hand-placed tree band across the road
+        rings.append((1, x, 0.0, -78, 0.0, -1.0)); rings.append((2, x + 9, 0.0, -90, 0.0, -1.0))   # (z -70..-95) sits inside the road keep
     ground = []
     def add_ground(x, z, sp):
         if all((x - a_) ** 2 + (z - b_) ** 2 >= sp * sp for _, a_, _y, b_ in ground):
@@ -904,9 +906,10 @@ def atmos_data():
         for z in range(-130, 190, 8):
             d = _dkeep(x, z)
             if 3 < d < 12 and HT(x, z) < -.7: add_ground(x, z, 16)
-    for (x0, x1, z0, z1) in ((-26, 58, 50, 69), (62, 164, 52, 118), (86, 134, -8, 0), (-60, 30, -44, -14)):   # back lot, drive-in, pool deck, forecourt
-        for x in range(int(x0) + 6, int(x1) - 4, 20):
-            for z in range(int(z0) + 6, int(z1) - 4, 20): add_ground(x, z, 18)
+    for (x0, x1, z0, z1) in ((-26, 58, 50, 69), (62, 164, 52, 118), (88, 134, -8, 36), (-60, 30, -44, -10)):   # back lot, drive-in, pool deck + courtyard, forecourt
+        nx, nz = max(1, round((x1 - x0) / 20)), max(1, round((z1 - z0) / 20))       # even grid of cell centres: a shallow rect still gets a row
+        for i in range(nx):
+            for j in range(nz): add_ground(x0 + (i + .5) * (x1 - x0) / nx, z0 + (j + .5) * (z1 - z0) / nz, 15)
     outdoor = re.compile(r'^(StreetLight|WallPack|PoolLamp|ConcessionLamp|CanopyLight|RoadLamp|GalleryLamp|VacancySign)')
     lamps = [(a_['name'], a_['pos'], a_['attrs'].get('Color', '#ffad55'), a_['attrs'].get('Power', False)) for a_ in ANCHORS if a_['kind'] == 'light' and outdoor.match(a_['name'])]
     fires = [a_['pos'] for a_ in ANCHORS if a_['kind'] == 'fx' and a_['attrs'].get('Kind') == 'Fire']

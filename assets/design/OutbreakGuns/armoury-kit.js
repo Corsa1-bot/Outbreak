@@ -5,6 +5,7 @@
 import { KIT as Coachgun } from './coachgun-kit.js';
 import { KIT as Ranger } from './ranger-kit.js';
 import { KIT as Patriot } from './patriot-kit.js';
+import { KIT as Speakeasy } from './speakeasy-kit.js';
 
 const LIFT = /^Shell\d+$/;
 
@@ -30,5 +31,5 @@ function lifted(build) {
 }
 
 export const KIT = Object.fromEntries(
-  Object.entries({ ...Coachgun, ...Ranger, ...Patriot }).map(([name, build]) => [name, lifted(build)]),
+  Object.entries({ ...Coachgun, ...Ranger, ...Patriot, ...Speakeasy }).map(([name, build]) => [name, lifted(build)]),
 );

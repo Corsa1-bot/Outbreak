@@ -22,6 +22,8 @@ return {
 	RangerAction = { Id = 9116357621, Volume = 0.16, Pitch = 1.3, Vary = 0.06, VolVary = 0.1, Length = 0.14 },
 	-- Patriot: short-barrel .223 single-shot cracks (each burst round rotates takes) + a light bolt clack
 	PatriotFire = { Ids = { 9113177810, 9113180776, 9113180934 }, Volume = 0.6, Pitch = 1, Vary = 0.05, VolVary = 0.1, Length = 0.7 },
+	-- Speakeasy: the SMG takes pitched down to a heavy .45 thump
+	SpeakeasyFire = { Ids = { 9114729252, 9114720229, 9114715847, 9114718183 }, Volume = 0.6, Pitch = 0.82, Vary = 0.06, VolVary = 0.1, Length = 0.45 },
 	-- Coachgun: the shotgun takes a tone lower and harder (sawn-off), break-open latch slide, snap shut
 	CoachFire = { Ids = { 9114712923, 9114712545, 9114706610, 9114712875 }, Volume = 0.9, Pitch = 0.9, Vary = 0.05, VolVary = 0.1, Length = 1 },
 	CoachOpen = { Id = 9114004212, Volume = 0.55, Pitch = 0.9, Vary = 0.04, VolVary = 0.08, Length = 0.45 },

@@ -43,7 +43,8 @@ local FEEL = {
 	Pistol = { sight = 0.42, kick = 1, flash = 1 },
 	SMG = { sight = 0.45, kick = 0.42, flash = 1.1 },
 	Shotgun = { sight = 0.4, kick = 2.4, flash = 2 },
-	Coachgun = { sight = 0.55, kick = 2.8, flash = 2.2, cues = Poses.cues.breakAction },
+	-- punch = recoil shape { up, back, muzzle rise, roll } (default PUNCH): the coach gun bucks up and rolls off right
+	Coachgun = { sight = 0.55, kick = 2.8, flash = 2.2, cues = Poses.cues.breakAction, punch = { 0.8, 3.4, 4.4, -1.8 } },
 	Ranger = { sight = 0.5, kick = 1.4, flash = 1.3 },
 	Patriot = { sight = 0.45, kick = 0.55, flash = 1.1 },
 	Speakeasy = { sight = 0.45, kick = 0.6, flash = 1.2 },
@@ -61,6 +62,7 @@ local FEEL = {
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5,
 		cues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" } }, emptyCues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" }, { 0.82, "Slide" } } },
 }
+local PUNCH = { 0.5, 3.2, 3.2, 0 }
 -- How each weapon turns in the right fist (grip space). The arms close around a grip raked 15 deg;
 -- the knife sits a little past that axis so the blade leads forward, edge first.
 local HOLD = {
@@ -93,8 +95,17 @@ local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = tr
 -- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
 local LEFT_HIDE = { Shotgun = { IndexFinger = true }, Coachgun = { IndexFinger = true } }
 local BREAK_ANGLE = rad(38) -- break-action barrels fully open
+local HAMMER_FALL, LEVER_SWING = rad(-32), rad(40) -- a fired hammer (forward onto the firing pin), the top lever thumbed right
 local CYLINDER_SWING = rad(90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)
 local BOLT_CYCLE, BOLT_LIFT, BOLT_TRAVEL = 0.78, rad(-60), 0.15 -- bolt-action cycle (s), handle turn, draw back
+
+-- turn a set of rigged parts (hammer / lever) about their pivot
+local function turn(set, angle)
+	local cf = CFrame.new(set.pivot) * CFrame.fromAxisAngle(set.axis, angle) * CFrame.new(-set.pivot)
+	for _, p in set.parts do
+		p.motor.C0 = cf * p.base
+	end
+end
 
 local function window(u, a, b, c, d)
 	local function s(x, y)
@@ -446,9 +457,33 @@ for _, name in names do
 						table.insert(parts, p)
 					end
 				end
-				table.insert(gun.shells, { motor = m, base = m.C0, back = m.Part0.CFrame:VectorToObjectSpace(g.ZVector), parts = parts, shown = true })
+				table.insert(gun.shells, { motor = m, base = m.C0, parts = parts, shown = true })
 			end
 		end
+		gun.gripMark = gun.model:FindFirstChild("Grip", true)
+		-- hammers (Hammer*Right / Hammer*Left parts) turn about their hub; the top lever (Lever*) about its pivot
+		local h = gun.handle.CFrame
+		local function turning(match, pivot, axis)
+			local list = {}
+			for _, p in gun.model:GetDescendants() do
+				local m = p:IsA("BasePart") and match(p.Name) and p:FindFirstChildOfClass("Motor6D")
+				if m and m.Part0 == gun.handle then
+					table.insert(list, { motor = m, base = m.C0 })
+				end
+			end
+			return #list > 0 and { parts = list, pivot = h:PointToObjectSpace(pivot.Position), axis = h:VectorToObjectSpace(axis), angle = 0, cocked = true } or nil
+		end
+		gun.hammers = {}
+		for i, side in { "Right", "Left" } do -- Shell1 / the right barrel fires first
+			local hub = gun.model:FindFirstChild("HammerHub" .. side, true)
+			gun.hammers[i] = hub and turning(function(n)
+				return n:match("^Hammer") ~= nil and n:find(side, 1, true) ~= nil
+			end, hub, g.RightVector)
+		end
+		local leverPivot = gun.model:FindFirstChild("LeverPivot", true)
+		gun.lever = leverPivot and turning(function(n)
+			return n:match("^Lever") ~= nil
+		end, leverPivot, g.UpVector)
 		-- the pose works in grip space: where the fore-end hold goes at a given break, and where the shells go in
 		local hingeG = g:PointToObjectSpace(hinge)
 		local hand = g:PointToObjectSpace(gun.model:FindFirstChild("LeftGrip", true).WorldPosition)
@@ -467,6 +502,7 @@ for _, name in names do
 			foreAt = function(open)
 				return broken(open, hand)
 			end,
+			keys = table.clone(Poses.BREAK),
 		}
 	end
 	-- belt-fed: rounds Round<i>Case/Bullet + Link<i>, 1 = box end .. N = feed tray (their joints, rest C0s)
@@ -567,7 +603,7 @@ end
 -- Studio tuning: player attrs DevHip (CFrame), DevElbow / DevLeft (Vector3), DevRoll / DevYaw / DevTilt (deg), DevWrist / DevThumb
 -- (Vector3 deg) and DevCurl (deg) override the held gun live; DevPoseU (0-1) freezes the current action there (captures,
 -- clip sweeps); DevBreech (Vector3) moves a break-action's shell-loading hand, DevLoadThumb (Vector3 deg) / DevLoadCurl (deg)
--- set its thumb + finger turn while it loads.
+-- set its thumb + finger turn while it loads; DevBreakTilt (CFrame) and DevBreak_<key> (a Poses.BREAK key) retune the reload.
 local dev = {}
 if RunService:IsStudio() then
 	local function refresh()
@@ -578,6 +614,12 @@ if RunService:IsStudio() then
 		local breech = player:GetAttribute("DevBreech")
 		if gun and gun.breakArg and breech then
 			gun.breakArg.breech = gun.breakChamber + breech
+		end
+		if gun and gun.breakArg then
+			gun.breakArg.tilt = player:GetAttribute("DevBreakTilt")
+			for key, value in Poses.BREAK do
+				gun.breakArg.keys[key] = player:GetAttribute("DevBreak_" .. key) or value
+			end
 		end
 		local sight = player:GetAttribute("DevSight")
 		if gun and gun.line and sight then
@@ -591,8 +633,11 @@ if RunService:IsStudio() then
 			gun.loadShown = nil -- a break-action mid-load re-applies its loading hand next frame
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreech", "DevLoadThumb", "DevLoadCurl" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreech", "DevLoadThumb", "DevLoadCurl", "DevBreakTilt" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
+	end
+	for key in Poses.BREAK do
+		player:GetAttributeChangedSignal("DevBreak_" .. key):Connect(refresh)
 	end
 end
 
@@ -698,9 +743,16 @@ function Viewmodel.fire(empty)
 	local gun = weapons[current]
 	gun.feedAt = shotAt
 	local recoil = (player:GetAttribute("RecoilMult") or 1) * (1 - 0.45 * Aim.amount()) * gun.feel.kick
-	kickPos:impulse(Vector3.new((math.random() - 0.5) * 0.3, 0.5, 3.2) * recoil)
-	kickRot:impulse(Vector3.new(3.2, (math.random() - 0.5) * 1.4, (math.random() - 0.5) * 2) * recoil)
+	local p = gun.feel.punch or PUNCH
+	kickPos:impulse(Vector3.new((math.random() - 0.5) * 0.3, p[1], p[2]) * recoil)
+	kickRot:impulse(Vector3.new(p[3], (math.random() - 0.5) * 1.4, p[4] + (math.random() - 0.5) * 2) * recoil)
 	GunFX.shot(gun)
+	for _, hammer in gun.hammers or {} do
+		if hammer.cocked then
+			hammer.cocked = false -- the barrel that just fired
+			break
+		end
+	end
 	if gun.star then
 		local k = gun.feel.flash
 		gun.star.C0 = gun.starBase * CFrame.Angles(0, 0, math.random() * math.pi)
@@ -983,16 +1035,33 @@ local function update(dt)
 			articulate(l.wrist, (l.curl or 0) + curl * load, (l.thumb or Vector3.zero) + thumb * load)
 		end
 		gun.Barrels.C0 = CFrame.new(gun.hingeAt) * CFrame.fromAxisAngle(gun.hingeAxis, -BREAK_ANGLE * open) * CFrame.new(-gun.hingeAt) * gun.BarrelsBase
-		-- shells only show while the action is open: closed, they sit inside it (their rims peeked over the receiver in ADS)
-		local back, shown = arg and arg.shell or 0, arg ~= nil and arg.shown and (arg.open > 0.02 or back > 0)
+		-- shells only show while the action is open (closed, their rims peeked over the receiver in ADS): the old hulls
+		-- until they fly, the fresh ones from when the hand brings them up; shellAt (grip space) -> barrel space
+		local shown = arg ~= nil and open > 0.02 and (arg.old or arg.fresh)
+		local at = Vector3.zero
+		if shown and arg.shellAt ~= Vector3.zero then
+			at = gun.Barrels.Part1.CFrame:VectorToObjectSpace(gun.gripMark.WorldCFrame:VectorToWorldSpace(arg.shellAt))
+		end
 		for _, sh in gun.shells do
-			sh.motor.C0 = CFrame.new(sh.back * back) * sh.base
+			sh.motor.C0 = CFrame.new(at) * sh.base
 			if sh.shown ~= shown then
 				sh.shown = shown
 				for _, p in sh.parts do
 					p.LocalTransparencyModifier = shown and 0 or 1
 				end
 			end
+		end
+		-- hammers: each falls when its barrel fires (Viewmodel.fire), both cock as the action breaks open; a hammer
+		-- drops in one frame, cocking takes a moment. The lever is thumbed over while the action is open.
+		for _, hammer in gun.hammers do
+			if arg and open > 0.5 then
+				hammer.cocked = true
+			end
+			hammer.angle = hammer.cocked and math.max(hammer.angle - dt * 10, 0) or 1
+			turn(hammer, HAMMER_FALL * hammer.angle)
+		end
+		if gun.lever then
+			turn(gun.lever, LEVER_SWING * (arg and arg.lever or 0))
 		end
 	end
 	if gun.Mag then

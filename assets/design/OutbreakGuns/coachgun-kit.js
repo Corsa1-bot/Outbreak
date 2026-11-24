@@ -166,6 +166,10 @@ function Coachgun(THREE) {
     C(b, 'Barrel' + n, 'SteelDark', 0.055, 1.10, s * 0.057, 0.17, -0.75, PI / 2);
     C(b, 'MuzzleWear' + n, 'SteelWorn', 0.0556, 0.03, s * 0.057, 0.17, -1.285, PI / 2);
     C(b, 'Bore' + n, 'Hair', 0.036, 0.004, s * 0.057, 0.17, -1.3015, PI / 2);
+    // breech end: a polished counterbore ring (the shell rim seats in it) round a dark chamber mouth, so the open
+    // action shows two holes instead of solid barrel faces
+    C(b, 'ChamberLip' + n, 'SteelWorn', 0.043, 0.004, s * 0.057, 0.17, -0.201, PI / 2);
+    C(b, 'Chamber' + n, 'Hair', 0.035, 0.004, s * 0.057, 0.17, -0.2, PI / 2);
     B(b, 'BarrelWear' + n, 'SteelWorn', 0.014, 0.003, 0.30, s * 0.0966, 0.2096, -1.15, 0, 0, -s * PI / 4);
   }
   B(b, 'TopRib', 'SteelDark', 0.04, 0.05, 1.10, 0, 0.205, -0.75);
@@ -197,7 +201,7 @@ function Coachgun(THREE) {
   /* ---------- Shells (rims flush with the breech face) ---------- */
   const sh = G(root, 'Shells');
   [[0.057, 'Shell1'], [-0.057, 'Shell2']].forEach(([x, nm]) => {
-    const s1 = G(sh, nm, x, 0.17 + UP, -0.20);
+    const s1 = G(sh, nm, x, 0.17 + UP, -0.197); // rim face just proud of the chamber mouth
     C(s1, 'Rim', 'Brass', 0.040, 0.006, 0, 0, -0.003, PI / 2);
     C(s1, 'Brass', 'Brass', 0.034, 0.03, 0, 0, -0.021, PI / 2);
     C(s1, 'Body', 'ShellRed', 0.033, 0.10, 0, 0, -0.086, PI / 2);

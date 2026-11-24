@@ -27,6 +27,8 @@ local spread = cfg.Spread
 local reloading = false
 local token = 0
 local streak = 0 -- shots in the current burst (recoil pattern index)
+local bursting = false -- burst guns: a trigger pull fires Burst rounds at Rate, then waits BurstGap
+local burstEnd = -math.huge
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
@@ -207,33 +209,19 @@ function Gun.reloading()
 	return reloading
 end
 
-function Gun.trigger()
-	local now = os.clock()
-	if not Gun.active then
-		return
-	end
-	if not Movement.canFire() and not devAim then
-		-- pulling the trigger drops the sprint; the gun comes up after a short raise
-		Movement.stopSprint()
-		return
-	end
+-- One shot (all pellets). False when it didn't fire (cadence, empty mag).
+local function shoot(now, inBurst)
 	local mag = ammo()
-	if reloading then
-		if not (cfg.ShellTime and mag > 0) then
-			return
-		end
-		Gun.cancel() -- shotgun: fire straight out of the reload
-	end
 	local interval = 1 / (cfg.Rate * mult("FireRateMult"))
-	if now - lastShot < interval or Viewmodel.busy() then
-		return
+	if not inBurst and (now - lastShot < interval or Viewmodel.busy()) then
+		return false
 	end
 	-- held autos keep an even cadence instead of snapping to frame times
 	lastShot = now - lastShot < interval * 1.5 and lastShot + interval or now
 	if mag <= 0 then
 		Viewmodel.dry()
 		Gun.reload()
-		return
+		return false
 	end
 	mag -= 1
 	player:SetAttribute("Mag", mag)
@@ -269,6 +257,51 @@ function Gun.trigger()
 	if mag == 0 then
 		task.delay(0.3, Gun.reload)
 	end
+	return true
+end
+
+function Gun.trigger()
+	local now = os.clock()
+	if not Gun.active then
+		return
+	end
+	if not Movement.canFire() and not devAim then
+		-- pulling the trigger drops the sprint; the gun comes up after a short raise
+		Movement.stopSprint()
+		return
+	end
+	local mag = ammo()
+	if reloading then
+		if not (cfg.ShellTime and mag > 0) then
+			return
+		end
+		Gun.cancel() -- shotgun: fire straight out of the reload
+	end
+	if cfg.Burst then
+		-- one pull = Burst rounds; the next pull waits for BurstGap after the last one
+		if bursting or now - burstEnd < cfg.BurstGap or Viewmodel.busy() then
+			return
+		end
+		bursting = true
+		local aim = devAim -- a Studio DevShot aims the whole burst
+		task.spawn(function()
+			local gun = name
+			for i = 1, cfg.Burst do
+				devAim = aim
+				local fired = name == gun and not reloading and Gun.active and shoot(os.clock(), true)
+				devAim = nil
+				if not fired then
+					break
+				end
+				if i < cfg.Burst then
+					task.wait(1 / (cfg.Rate * mult("FireRateMult")))
+				end
+			end
+			bursting, burstEnd = false, os.clock()
+		end)
+		return
+	end
+	shoot(now)
 end
 
 -- Autos fire while the trigger is held (Loadout calls this every frame).

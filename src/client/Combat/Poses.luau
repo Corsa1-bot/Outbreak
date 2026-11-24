@@ -98,7 +98,7 @@ function Poses.breakAction(u, arg)
 	grip *= ID:Lerp(SLAM, window(u, 0.84, 0.86, 0.86, 0.94))
 	local open = smooth(0.06, 0.15, u) * (1 - smooth(0.8, 0.86, u))
 	-- the hand rides the fore-end down, leaves for shells, thumbs them in, comes back and lifts the barrels shut
-	local fore = arg.foreAt(open) - arg.hand
+	local fore = arg.foreAt(open) - arg.hand + arg.drop * open
 	local away = window(u, 0.17, 0.28, 0.66, 0.76)
 	local dip = window(u, 0.22, 0.32, 0.38, 0.48)
 	local atBreech = window(u, 0.42, 0.5, 0.62, 0.7)

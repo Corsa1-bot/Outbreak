@@ -896,6 +896,7 @@ local function update(dt)
 	local kick = CFrame.new(kp) * CFrame.Angles(kr.X, kr.Y, kr.Z)
 
 	local grip, left, magY, magHidden, locked, pumpZ = ID, ID, 0, false, false, 0
+	local low = 0 -- break-action reload: how far into its lowered, tipped-down screen pose (Poses.BREAK.low)
 	if action then
 		if dev.poseU then
 			action.start = now - dev.poseU * action.dur
@@ -919,6 +920,7 @@ local function update(dt)
 			end
 			grip, left, magY, magHidden, locked, pumpZ = action.pose(u, action.arg)
 			pumpZ = pumpZ or 0
+			low = (action.arg and action.arg.lowAt) and action.arg.low or 0
 		end
 	end
 	if current == "Knife" then
@@ -934,7 +936,12 @@ local function update(dt)
 	local hip = dev.hip or HIP[current] or DEFAULT_HIP
 	local hold = gunNow.ads and hip:Lerp(gunNow.ads, a) or hip
 	hold = hold * ID:Lerp(SPRINT[current] or LONG_SPRINT, sprint) * ID:Lerp(CROUCH, Movement.crouch * (1 - a))
-	arms.root.CFrame = cam * move * breathe * swayCF * hold * kick * ELBOW * grip * ELBOW:Inverse() * arms.rootToGrip:Inverse()
+	local drop, tip = ID, ID
+	if low > 0.001 then
+		local at = action.arg.lowAt
+		drop, tip = ID:Lerp(CFrame.new(at.Position), low), ID:Lerp(at.Rotation, low)
+	end
+	arms.root.CFrame = cam * move * breathe * swayCF * drop * hold * tip * kick * ELBOW * grip * ELBOW:Inverse() * arms.rootToGrip:Inverse()
 	if arms.LeftArm then
 		local g = arms.rootToGrip
 		arms.LeftArm.C0 = g * left * g:Inverse() * arms.base.LeftArm

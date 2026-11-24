@@ -75,7 +75,7 @@ end
 local function playing()
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	return not player:GetAttribute("InMenu") and not player:GetAttribute("Choosing")
-		and not player:GetAttribute("InSettings") and humanoid ~= nil and humanoid.Health > 0
+		and not player:GetAttribute("InSettings") and not player:GetAttribute("InAdmin") and humanoid ~= nil and humanoid.Health > 0
 end
 
 local function refreshShown()

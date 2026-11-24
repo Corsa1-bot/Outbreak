@@ -135,13 +135,17 @@ def floor_rect(m, x0, x1, z0, z1, col, v, y=.02, n=(10, 5, .07)):
     g = FP.box((x1 - x0, .04, z1 - z0), 0); FP.at(g, ((x0 + x1) / 2, y - .02, (z0 + z1) / 2))
     g.normal_update(); bmesh.ops.delete(g, geom=[f for f in g.faces if f.normal.y < .9], context='FACES')
     m.add(g, shade(col, v, 0, n))
-def tiles(m, x0, x1, z0, z1, s, colA, colB, y=.05, jitter=0.0, seed=1):
-    rng = random.Random(seed); nx_ = int((x1 - x0) / s); nz_ = int((z1 - z0) / s)
-    for i in range(nx_):
-        for j in range(nz_):
+def tiles(m, x0, x1, z0, z1, s, colA, colB, y=.05, jitter=0.0, seed=1, origin=None):
+    # checker on a grid anchored at `origin` (default: the rect's corner), clipped to the rect: edge cells are cut,
+    # never dropped (a dropped column left plain strips along walls), and two calls with one origin line up
+    rng = random.Random(seed); ox, oz = origin or (x0, z0)
+    for i in range(math.floor((x0 - ox) / s + 1e-6), math.ceil((x1 - ox) / s - 1e-6)):
+        for j in range(math.floor((z0 - oz) / s + 1e-6), math.ceil((z1 - oz) / s - 1e-6)):
             if (i + j) % 2: continue
+            a0, a1 = max(x0, ox + i * s), min(x1, ox + (i + 1) * s); b0, b1 = max(z0, oz + j * s), min(z1, oz + (j + 1) * s)
+            if a1 - a0 < .05 or b1 - b0 < .05: continue
             col, v = colB
-            qd(m, s, s, 'y', y, x0 + s * (i + .5), z0 + s * (j + .5), col, v + rng.uniform(-jitter, jitter))
+            qd(m, a1 - a0, b1 - b0, 'y', y, (a0 + a1) / 2, (b0 + b1) / 2, col, v + rng.uniform(-jitter, jitter))
 def slab(m, x0, x1, z0, z1, y, t, col, v, down=True):
     bx(m, (x1 - x0, t, z1 - z0), ((x0 + x1) / 2, y + t / 2, (z0 + z1) / 2), col, v, .05, (20, 7, .06), kill_down=False)
 
@@ -219,7 +223,8 @@ def buildings():
     wall(w, 'z', dz1, dx0 - .5, dx1 + .5, DI_H, [WIN(44.5), (74, 4.0, 4.0, 8.0)], out=1, ext=('cream', .62), inn=('cream', .7))
     wall(w, 'x', 68, -18, dz1, DI_H, [DOOR(-12, 7.5)], out=-1, ext=('wall', .5), inn=('wall', .5))           # storeroom
     wall(w, 'z', -18, 68, dx1, DI_H, [], out=-1, ext=('wall', .5), inn=('wall', .5))
-    tiles(fl, dx0 + .5, 68, dz0 + .5, dz1 - .5, 2.0, None, ('rubber', .3))
+    tiles(fl, dx0 + .5, dx1 - .5, dz0 + .5, -18.5, 2.0, None, ('rubber', .3), origin=(dx0 + .5, dz0 + .5))   # dining room, wall to wall
+    tiles(fl, dx0 + .5, 67.5, -18.5, dz1 - .5, 2.0, None, ('rubber', .3), origin=(dx0 + .5, dz0 + .5))   # counter side (storeroom x 68+ has its own floor)
     floor_rect(fl, dx0 + .5, dx1 - .5, dz0 + .5, dz1 - .5, 'cream', .8, .02)
     slab(r, dx0 - 1.5, dx1 + 1.5, dz0 - 1.5, dz1 + 1.5, DI_H, 1.0, 'steel', .4)
     slab(r, dx0 + .5, dx1 - .5, dz0 + .5, dz1 - .5, DI_H - .8, .2, 'cream', .62)                          # diner ceiling
@@ -505,7 +510,7 @@ def dress():
     barrier_window('Window_5_1', -1, 70, S_, 5); barrier_window('Window_5_2', 29, 70, S_, 5)
     # ---- Z6 Laundromat + motel + pool
     lx0, lx1, lz0, lz1 = LAUN
-    place('washer(1)', 95.0, lz0 + 2.5, 0, 0, 'Laundry', 'washer1')                     # the only clear wall between Window_6_1 and 6_2   # clear under Window_6_1 (N22)
+    place('washer(1)', 95.0, lz0 + 2.5, 180, 0, 'Laundry', 'washer1')                     # the only clear wall between Window_6_1 and 6_2   # clear under Window_6_1 (N22)
     for k in range(3): place('dryer_stack(1)', 104.2, -36 + k * 2.8, W_, 0, 'Laundry', 'dryer')
     place('laundry_cart()', 92, -21, 20, 0, 'Laundry')
     place('change_machine()', lx0 + 1.3, -20, E_, 0, 'Laundry')

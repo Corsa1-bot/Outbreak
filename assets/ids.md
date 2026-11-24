@@ -110,3 +110,4 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 | Stencil1 (Bungee shapes, bridges cut by our script) | 137245412410498 | Bungee: SIL Open Font License 1.1 (BergBreakers/UI/fonts/Bungee-OFL.txt) |
 | Blood1 / Blood2 (finger-written, our skeletons) | 92570095019020 / 77657855257415 | ours |
 | Chalk1 (our skeletons + tally gate) | 102395781520285 | ours |
+- Last Stop print atlas v2 (coffee + hot dog prints, missing-person flyer): rbxassetid://135731815632269 (replaces 114267176498698)

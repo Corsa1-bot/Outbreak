@@ -720,13 +720,26 @@ if run('decals'):
             hit('decals', '%s %s only %d%% visible from the room (blocked by %s)' % (a['kind'], a['name'], 100 * vis // tot, ', '.join(sorted(who, key=who.get, reverse=True)[:2])), c)
     log('decals', len(HITS['decals']))
 
+# ================================================================== 15. facing: appliances turn their front (-Z) to the room, not the wall
+if run('facing'):
+    is_app = rx(CFG.get('appliances', r'^(Washer|Dryer|Vend|Cooler|Jukebox|Backbar|Coffee|Slush|IceChest|Change|Arcade|Gondola2W|Workbench|ToolChest)'))
+    BV_F, OWN_F = build_bvh([it for it in INST if it.static and re.match(r'^Static_Walls', it.name)])
+    for it in INST:
+        if it.static or not is_app(it.name): continue
+        front = (it.R @ Vector((0, 0, -1))).normalized(); c = (it.lo + it.hi) / 2
+        half = max(abs((it.hi - it.lo).dot(front)), .5) / 2
+        rf = BV_F.ray_cast(c, front, half + 1.2); rb = BV_F.ray_cast(c, -front, half + 1.2)
+        if rf[0] is not None and (rb[0] is None or rf[3] < rb[3]):
+            hit('facing', '%s faces the wall (front %.1f from it): turn it 180' % (it.name, rf[3] - half), c)
+    log('facing', len(HITS['facing']))
+
 # ------------------------------------------------------------------ report
 OUT = os.path.abspath(A.out or os.path.join(MAPDIR, 'preship'))
 os.makedirs(OUT, exist_ok=True)
 total = sum(len(v) for v in HITS.values())
 lines = ['# Pre-ship gate: %s' % CFG.get('name', os.path.basename(MAPDIR)), '',
          'Verdict: **%s** (%d hits). Coordinates are Roblox studs.' % ('PASS' if total == 0 else 'FAIL', total), '']
-NAMES = ['contact', 'wall_flush', 'overlap', 'closure', 'fence_cover', 'walkway', 'wedge', 'joins', 'glass', 'panels', 'night', 'windows', 'wallbuys', 'decals']
+NAMES = ['contact', 'wall_flush', 'overlap', 'closure', 'fence_cover', 'walkway', 'wedge', 'joins', 'glass', 'panels', 'night', 'windows', 'wallbuys', 'decals', 'facing']
 for n in NAMES:
     if not run(n): continue
     lines.append('## %s: %d' % (n, len(HITS[n])))

@@ -20,7 +20,7 @@ local Mist = {}
 
 local TEX = {
 	mist = "rbxassetid://80766095500800", -- 1024 Grid2x2 soft fbm puffs (tools/fx/make_mist_textures.py)
-	ash = "rbxassetid://107396515153803", -- 512 Grid2x2 soft motes (ash_soft.png): no hard outline, reads as ash up close
+	ash = "rbxassetid://102914450833000", -- 512 Grid2x2 soft motes (ash_soft.png): no hard outline, reads as ash up close
 	shaft = "rbxassetid://80374982610574", -- soft beam: gaussian across, fading toward the ground
 }
 local WIND = Vector3.new(0.55, 0, 0.3) -- the one wind everything drifts on (studs/s at terminal speed)

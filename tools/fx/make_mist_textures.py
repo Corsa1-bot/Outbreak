@@ -69,19 +69,19 @@ Image.fromarray(np.dstack([np.full((h, w), 255)] * 3 + [a * 255]).astype(np.uint
 print('ok', OUT)
 
 # ---- ash_soft: 512, Grid2x2, soft-edged ash (no hard torn outline: up close a flake must read as a soft grey mote)
-#   0 soft round speck, 1 soft lumpy mote, 2 soft elongated flake, 3 a few soft specks
+#   0 soft round speck, 1 soft lumpy mote, 2 soft elongated flake, 3 a second lumpy mote (a speck cluster read as sparkles)
 def soft(n, seed, kind):
     r = np.random.default_rng(seed); y, x = np.mgrid[0:n, 0:n] / n - .5
-    if kind == 3:
+    if kind == 4:
         a = np.zeros((n, n))
         for _ in range(5):
             cx, cy, s = r.uniform(-.3, .3), r.uniform(-.3, .3), r.uniform(.03, .07)
             a = np.maximum(a, np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * s * s)))
     else:
-        sx, sy = (.17, .17) if kind == 0 else ((.2, .15) if kind == 1 else (.24, .09))
+        sx, sy = (.17, .17) if kind == 0 else ((.2, .15) if kind == 1 else ((.24, .09) if kind == 2 else (.15, .19)))
         ang = r.uniform(0, np.pi); xr = x * np.cos(ang) + y * np.sin(ang); yr = -x * np.sin(ang) + y * np.cos(ang)
         a = np.exp(-(xr ** 2 / (2 * sx * sx) + yr ** 2 / (2 * sy * sy)) * 2.2)
-        if kind == 1:
+        if kind in (1, 3):
             a *= .7 + .6 * fbm(n, 4, seed)
     a = np.clip(a / a.max(), 0, 1) ** 1.3
     return a

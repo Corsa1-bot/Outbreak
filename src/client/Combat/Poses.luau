@@ -141,10 +141,11 @@ Poses.BREAK = {
 	hold = Vector3.new(0, -0.055, -0.071), -- first shell, from the hand: just down the bore from the palm
 	gap = Vector3.new(-0.075, 0.031, 0.039), -- second shell, from the first: beside it in the fingers, a bit further back
 	roll = 160, -- deg the palm turns about the forearm to come over the top
-	-- while the palm is turned for the load the forearm is re-aimed about the palm to come from this camera-space
-	-- direction (palm -> elbow: down-left, a little back toward the eye) with the hand held in place (a wrist bend),
-	-- so the arm enters from the LEFT of the screen (user: it reached across from the fore-end hold's bottom-right elbow)
-	reach = Vector3.new(-0.45, -0.85, 0.25),
+	-- while the palm is turned for the load the forearm is re-aimed about the wrist toward this camera-space direction
+	-- (wrist -> elbow) with the hand held in place: down and AWAY, so it hangs behind the gun instead of reaching across
+	-- from the fore-end hold's bottom-right elbow (user: 'the reload hand is coming from the RIGHT'). Elbow-left
+	-- (toward the eye) put the forearm over the breech and hid the chambers; this keeps them readable (Play search)
+	reach = Vector3.new(0, -0.6, -0.8),
 	-- the whole gun sits lower + further out for the reload (user: the loading arm got stuck at the screen edge; on
 	-- the way in and out over the gun the forearm came within 0.14 of the eye and filled the screen). Position =
 	-- camera-space shift, rotation = turn about the hip pose (a tip-down brought the forearm CLOSER: 0.12); blended

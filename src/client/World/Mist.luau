@@ -52,8 +52,8 @@ end
 -- ---------------------------------------------------------------- templates
 local ASH_FINE = flip(Fx.emitter({
 	Texture = TEX.ash,
-	Color = ColorSequence.new(Color3.fromRGB(160, 158, 154)), -- grey ash, not white snow
-	Size = sized(0.13, 0.06),
+	Color = ColorSequence.new(Color3.fromRGB(112, 113, 114)), -- grey ash, not white snow
+	Size = sized(0.11, 0.05),
 	Transparency = seq(0, 1, 0.15, 0.25, 0.85, 0.3, 1, 1),
 	Lifetime = NumberRange.new(8, 12),
 	Rate = 280, -- total over the ring boxes (split by footprint)
@@ -64,14 +64,14 @@ local ASH_FINE = flip(Fx.emitter({
 	Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-90, 90),
 	LightEmission = 0.05,
-	LightInfluence = 0.4,
+	LightInfluence = 0.1, -- the viewmodel key light turned the near flakes tan
 	Shape = Enum.ParticleEmitterShape.Box,
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 }))
 
 local ASH_FLAKE = flip(Fx.emitter({
 	Texture = TEX.ash,
-	Color = ColorSequence.new(Color3.fromRGB(150, 149, 146)),
+	Color = ColorSequence.new(Color3.fromRGB(108, 109, 110)),
 	Size = sized(0.22, 0.1),
 	Transparency = seq(0, 1, 0.15, 0.25, 0.85, 0.3, 1, 1),
 	Lifetime = NumberRange.new(14, 20),
@@ -83,7 +83,7 @@ local ASH_FLAKE = flip(Fx.emitter({
 	Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-120, 120),
 	LightEmission = 0.05,
-	LightInfluence = 0.4,
+	LightInfluence = 0.1, -- the viewmodel key light turned the near flakes tan
 	Shape = Enum.ParticleEmitterShape.Box,
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 }))
@@ -113,7 +113,7 @@ local EMBER = flip(Fx.emitter({
 local MIST_COLOR = Color3.fromRGB(98, 111, 128) -- night murk a step lighter than the sky; low LightInfluence so it never goes black
 
 local function forestMist(ring)
-	local alpha = ({ 0.47, 0.48, 0.42 })[ring]
+	local alpha = ({ 0.38, 0.4, 0.34 })[ring]
 	local size = ({ 20, 28, 38 })[ring]
 	return flip(Fx.emitter({
 		Texture = TEX.mist,

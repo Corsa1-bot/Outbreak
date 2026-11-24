@@ -29,7 +29,7 @@ Look.EFFECTS = {
 		-- horizon) dissolve into haze, so nothing past ~120 reads as a hard edge; the lots stay readable
 		-- 2026-11-24 (fog pass): a touch thicker with a softer, paler horizon so the World/Mist layers blend into
 		-- it; lots + wall-buys stay readable at 30-40 studs
-		Density = 0.6,
+		Density = 0.63,
 		Offset = 0.22,
 		Color = Color3.fromRGB(72, 84, 96),
 		Decay = Color3.fromRGB(52, 62, 74),

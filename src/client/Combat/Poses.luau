@@ -137,6 +137,9 @@ Poses.BREAK = {
 	hold = Vector3.new(0, -0.055, -0.071), -- first shell, from the hand: just down the bore from the palm
 	gap = Vector3.new(-0.075, 0.031, 0.039), -- second shell, from the first: beside it in the fingers, a bit further back
 	roll = 160, -- deg the palm turns about the forearm to come over the top
+	-- the whole gun sits lower + tilts down for the reload (user: the loading arm got stuck at the screen edge):
+	-- position = camera-space drop, rotation = turn about the hip pose; blended in with the break, out after the snap
+	low = CFrame.new(0, -0.12, 0) * CFrame.Angles(rad(-6), 0, 0),
 }
 local SHELL_OUT = 0.22 -- a fresh shell lines up this far back from seated
 local PUSH = 0.1 -- how far the hand starts it in before letting go
@@ -199,6 +202,7 @@ function Poses.breakAction(u, arg)
 	arg.open, arg.old, arg.fresh, arg.shellAt = open, old, u >= 0.3 and open > 0.02, shellAt
 	arg.lever = keyed(u, { { 0, 0 }, { 0.03, 0 }, { 0.07, 1 }, { 0.8, 1 }, { 0.82, 0 } })
 	arg.load = keyed(u, { { 0, 0 }, { 0.43, 0 }, { 0.47, 1 }, { 0.65, 1 }, { 0.69, 0 } })
+	arg.low, arg.lowAt = keyed(u, { { 0, 0 }, { 0.1, 1 }, { 0.8, 1 }, { 0.96, 0 } }), k.low
 	return grip, left, 0, false, false, 0
 end
 

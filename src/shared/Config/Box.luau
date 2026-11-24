@@ -13,7 +13,10 @@ return {
 
 	-- only guns that have SHIPPED can be rolled: listed here AND built in ReplicatedStorage.Models.Weapons.<key>.
 	-- Lane B adds each key once its model + viewmodel pass their gates. Weights below stay the design's.
-	Ready = { "SMG", "Shotgun", "MG", "Coachgun", "Ranger", "Patriot", "Speakeasy" },
+	Ready = {
+		"SMG", "Shotgun", "MG", "Coachgun", "Ranger", "Patriot", "Speakeasy",
+		"Warden", "Rattler", "Mauler", "Brigand", "Hammer", "Longbow", "Thumper", "Nova", "ArcCoil", "Gale",
+	},
 
 	-- box pool: weight per gun key in Config/Weapons (the starter pistol and knife are never rolled)
 	Weights = {

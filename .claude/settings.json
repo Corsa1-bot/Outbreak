@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/scripts/autopush.ps1\""
+            "command": "if command -v powershell >/dev/null 2>&1; then powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/scripts/autopush.ps1\"; else bash \"$CLAUDE_PROJECT_DIR/scripts/autopush.sh\"; fi"
           }
         ]
       }

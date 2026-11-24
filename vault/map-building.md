@@ -3,7 +3,7 @@
 All map / environment work for Outbreak goes through the **roblox-map-builder** skill (scripted headless Blender → Roblox export). Weapons, arms and zombies stay on the Claude Design pipeline (models-vfx.md).
 
 ## Where it is (never in this repo)
-- Installed for every session on this PC: `C:\Users\yaq\.claude\skills\roblox-map-builder` (invoke the skill `roblox-map-builder`; read its `SKILL.md` + the reference it points to for the step you are on).
+- Installed per machine (never in Git): PC `C:\Users\yaq\.claude\skills\roblox-map-builder`, Mac `~/.claude/skills/roblox-map-builder` (invoke the skill `roblox-map-builder`; read its `SKILL.md` + the reference it points to for the step you are on).
 - Proprietary licence: use + modify locally only. **Never copy, commit, push or paste the skill's files (scripts, references, examples) into this repo or anywhere else.** Our own map scripts import its machinery by path (`sys.path.insert(0, <skill>/scripts)` / examples modules), they do not copy it.
 - Security-reviewed 2026-11-22: no network, process spawning, encoded payloads, deletion or Roblox backdoor patterns; Setup modules only destroy their own tagged root.
 - Blender: `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe` (set `BLENDER` to it). Build HEADLESS (`-b --factory-startup`). The Blender MCP is for looking only; never open another .blend in the user's interactive Blender.

@@ -468,13 +468,15 @@ end
 
 -- Studio tuning: player attrs DevHip (CFrame), DevElbow / DevLeft (Vector3), DevRoll / DevYaw / DevTilt (deg), DevWrist / DevThumb
 -- (Vector3 deg) and DevCurl (deg) override the held gun live; DevPoseU (0-1) freezes the current action there (captures,
--- clip sweeps); DevBreech (Vector3) moves a break-action's shell-loading hand.
+-- clip sweeps); DevBreech (Vector3) moves a break-action's shell-loading hand, DevLoadThumb (Vector3 deg) / DevLoadCurl (deg)
+-- set its thumb + finger turn while it loads.
 local dev = {}
 if RunService:IsStudio() then
 	local function refresh()
 		local gun = current and weapons[current]
 		dev.hip = player:GetAttribute("DevHip")
 		dev.poseU = player:GetAttribute("DevPoseU")
+		dev.loadThumb, dev.loadCurl = player:GetAttribute("DevLoadThumb"), player:GetAttribute("DevLoadCurl")
 		local breech = player:GetAttribute("DevBreech")
 		if gun and gun.breakArg and breech then
 			gun.breakArg.breech = gun.breakChamber + breech
@@ -488,9 +490,10 @@ if RunService:IsStudio() then
 			gun.left = leftHold(gun, player:GetAttribute("DevElbow") or l.elbow, player:GetAttribute("DevLeft") or l.offset,
 				player:GetAttribute("DevRoll") or l.roll, player:GetAttribute("DevYaw") or l.yaw, player:GetAttribute("DevTilt") or l.tilt)
 			articulate(player:GetAttribute("DevWrist") or l.wrist, player:GetAttribute("DevCurl") or l.curl, player:GetAttribute("DevThumb") or l.thumb)
+			gun.loadShown = nil -- a break-action mid-load re-applies its loading hand next frame
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreech" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreech", "DevLoadThumb", "DevLoadCurl" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 end
@@ -823,7 +826,8 @@ local function update(dt)
 		local load = arg and arg.load or 0
 		if l and l.loadThumb and load ~= gun.loadShown then
 			gun.loadShown = load
-			articulate(l.wrist, l.curl, (l.thumb or Vector3.zero) + l.loadThumb * load)
+			local thumb, curl = dev.loadThumb or l.loadThumb, dev.loadCurl or l.loadCurl or 0
+			articulate(l.wrist, (l.curl or 0) + curl * load, (l.thumb or Vector3.zero) + thumb * load)
 		end
 		gun.Barrels.C0 = CFrame.new(gun.hingeAt) * CFrame.fromAxisAngle(gun.hingeAxis, -BREAK_ANGLE * open) * CFrame.new(-gun.hingeAt) * gun.BarrelsBase
 		local back, shown = arg and arg.shell or 0, not arg or arg.shown

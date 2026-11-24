@@ -81,6 +81,7 @@ local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = tr
 -- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
 local LEFT_HIDE = { Shotgun = { IndexFinger = true }, Coachgun = { IndexFinger = true } }
 local BREAK_ANGLE = rad(38) -- break-action barrels fully open
+local CYLINDER_SWING = rad(80) -- revolver cylinder swung out to the left
 local SADDLE_SCALE = 0.7 -- shotgun side-saddle shells (length + diameter) vs the kit's: 0.85 still read big
 
 local Viewmodel = {}
@@ -350,6 +351,27 @@ for _, name in names do
 		gun.toBolt = rel(bolt, Vector3.new(-0.02, -0.02, 0))
 	end
 	gun.camo = camoParts(gun.model)
+	if gun.Cylinder then
+		-- revolver: the cylinder swings out about the crane (gun Z axis), the speed loader hides until the reload
+		local frame, g = gun.Cylinder.Part0.CFrame, gun.model:FindFirstChild("Grip", true).WorldCFrame
+		local crane = gun.model:FindFirstChild("Crane", true)
+		gun.CylinderBase = gun.Cylinder.C0
+		gun.craneAt = frame:PointToObjectSpace(crane and crane.WorldPosition or gun.Cylinder.Part1.Position)
+		gun.craneAxis = frame:VectorToObjectSpace(g.LookVector)
+		gun.boreBack = frame:VectorToObjectSpace(g.ZVector)
+		gun.boreUp = frame:VectorToObjectSpace(g.YVector)
+		gun.loaderParts = {}
+		if gun.Loader then
+			gun.LoaderBase = gun.Loader.C0
+			for _, p in { gun.Loader.Part1, table.unpack(gun.Loader.Part1:GetDescendants()) } do
+				if p:IsA("BasePart") then
+					table.insert(gun.loaderParts, p)
+					p.LocalTransparencyModifier = 1
+				end
+			end
+		end
+		gun.revolverArg = {}
+	end
 	if gun.Rings then
 		-- wonder emitter rings: spin about the bore, kicked faster by each shot
 		local frame, g = gun.Rings.Part0.CFrame, gun.model:FindFirstChild("Grip", true).WorldCFrame
@@ -664,6 +686,10 @@ function Viewmodel.reload(dur, empty)
 		play(Poses.breakAction, dur, gun.breakArg, nil, gun.feel.cues)
 		return
 	end
+	if gun.revolverArg then
+		play(Poses.revolver, dur, gun.revolverArg, nil, Poses.cues.revolver)
+		return
+	end
 	if gun.left and gun.toMag then
 		local cues = empty and (gun.feel.emptyCues or Poses.cues.reloadLongEmpty) or (gun.feel.cues or Poses.cues.reloadLong)
 		play(Poses.reloadLong, dur, { empty = empty, toMag = gun.toMag, toBolt = gun.toBolt }, nil, cues)
@@ -676,7 +702,7 @@ end
 function Viewmodel.stopReload()
 	loading.target = 0
 	if action and (action.pose == Poses.reload or action.pose == Poses.reloadLong or action.pose == Poses.breakAction
-		or action.pose == Poses.shellIn or action.pose == still) then
+		or action.pose == Poses.revolver or action.pose == Poses.shellIn or action.pose == still) then
 		slideLock = action.pose == Poses.reload and action.arg or false
 		action = nil
 	end
@@ -861,6 +887,23 @@ local function update(dt)
 	end
 	if gun.Pump then
 		gun.Pump.C0 = gun.PumpBase * CFrame.new(0, 0, pumpZ)
+	end
+	if gun.Cylinder then
+		local arg = action and action.pose == Poses.revolver and action.arg
+		local swing = arg and arg.swing or 0
+		gun.Cylinder.C0 = CFrame.new(gun.craneAt) * CFrame.fromAxisAngle(gun.craneAxis, CYLINDER_SWING * swing) * CFrame.new(-gun.craneAt)
+			* CFrame.new(gun.boreBack * -0.04 * (arg and arg.eject or 0)) * gun.CylinderBase
+		if gun.Loader then
+			local shown = arg and arg.loader == 1
+			local off = arg and arg.loaderOffset or Vector3.zero
+			gun.Loader.C0 = CFrame.new(gun.boreUp * off.Y + gun.boreBack * off.Z) * gun.LoaderBase
+			if shown ~= gun.loaderShown then
+				gun.loaderShown = shown
+				for _, p in gun.loaderParts do
+					p.LocalTransparencyModifier = shown and 0 or 1
+				end
+			end
+		end
 	end
 	if gun.Rings then
 		local winding = now - chargeAt < chargeTime and (now - chargeAt) / chargeTime or 0

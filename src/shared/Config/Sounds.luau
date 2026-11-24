@@ -52,6 +52,9 @@ return {
 	HammerFire = { Ids = { 9116335315, 9114727430, 9113193651, 9118173988 }, Volume = 0.7, Pitch = 0.72, Vary = 0.05, VolVary = 0.1, Length = 0.7 },
 	MaulerFire = { Ids = { 9114712923, 9114712545, 9114706610, 9114712875 }, Volume = 0.8, Pitch = 0.88, Vary = 0.05, VolVary = 0.1, Length = 0.8 },
 	RattlerFire = { Ids = { 9114729252, 9114720229, 9114715847, 9114718183 }, Volume = 0.45, Pitch = 1.2, Vary = 0.06, VolVary = 0.1, Length = 0.3 },
+	-- Warden reload: light click as the cylinder swings out, a snap as it closes
+	CylinderOut = { Id = 9116357621, Volume = 0.3, Pitch = 1.6, Vary = 0.05, Length = 0.2 },
+	CylinderIn = { Id = 9113104208, Volume = 0.45, Pitch = 1.2, Vary = 0.05 },
 	-- Coachgun: the shotgun takes a tone lower and harder (sawn-off), break-open latch slide, snap shut
 	CoachFire = { Ids = { 9114712923, 9114712545, 9114706610, 9114712875 }, Volume = 0.9, Pitch = 0.9, Vary = 0.05, VolVary = 0.1, Length = 1 },
 	CoachOpen = { Id = 9114004212, Volume = 0.55, Pitch = 0.9, Vary = 0.04, VolVary = 0.08, Length = 0.45 },

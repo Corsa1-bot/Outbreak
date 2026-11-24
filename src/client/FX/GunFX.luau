@@ -256,6 +256,18 @@ local CUES = {
 	BreakClose = function()
 		Sfx.play("CoachClose")
 	end,
+	CylinderOut = function()
+		Sfx.play("CylinderOut")
+	end,
+	CylinderIn = function()
+		Sfx.play("CylinderIn")
+	end,
+	-- revolver: the ejector rod dumps all six empties
+	RevolverEject = function(gun)
+		for i = 0, 5 do
+			task.delay(i * 0.02, ejectCasing, gun)
+		end
+	end,
 	-- break-action: the extractor flicks both hulls out of the opened breech
 	ShellsOut = function(gun)
 		ejectCasing(gun)

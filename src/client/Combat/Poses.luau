@@ -11,6 +11,7 @@ Poses.cues = {
 	reloadLong = { { 0.2, "MagOut" }, { 0.62, "MagIn" } },
 	reloadLongEmpty = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.82, "Slide" } },
 	shellIn = { { 0.62, "ShellIn" } },
+	revolver = { { 0.12, "CylinderOut" }, { 0.24, "RevolverEject" }, { 0.58, "ShellIn" }, { 0.7, "CylinderIn" } },
 	breakAction = { { 0.07, "BreakOpen" }, { 0.21, "ShellsOut" }, { 0.55, "ShellIn" }, { 0.6, "ShellIn" }, { 0.83, "BreakClose" } },
 	slash = { { 0.3, "Swing" } },
 }
@@ -85,6 +86,27 @@ function Poses.reloadLong(u, arg)
 		grip *= ID:Lerp(SLAM, window(u, 0.82, 0.84, 0.84, 0.9))
 	end
 	return grip, CFrame.new(pos), magY, magHidden, locked, 0
+end
+
+-- Revolver (Warden): tip the gun in, swing the cylinder out (crane), muzzle up to dump the empties, the left hand
+-- brings a speed loader up from below, seats it, lets go, the cylinder swings shut. Writes arg.swing (0..1 of the
+-- swing-out), arg.loader (0 hidden .. 1 seated, offset back/down while it travels), arg.eject (0..1 rod push).
+local REVOLVER_TILT = CFrame.new(-0.05, 0.06, 0.04) * CFrame.Angles(rad(10), rad(12), rad(28))
+local MUZZLE_UP = CFrame.Angles(rad(38), 0, 0)
+local HAND_LOADER = Vector3.new(0.04, -0.12, 0.08) -- the left hand at the cylinder face, from its rest
+function Poses.revolver(u, arg)
+	local grip = ID:Lerp(REVOLVER_TILT, window(u, 0, 0.1, 0.8, 0.95))
+	grip *= ID:Lerp(MUZZLE_UP, window(u, 0.18, 0.24, 0.3, 0.38))
+	arg.swing = smooth(0.1, 0.18, u) * (1 - smooth(0.66, 0.74, u))
+	arg.eject = window(u, 0.2, 0.24, 0.27, 0.32)
+	-- the loader rides the left hand: below + behind until it reaches the cylinder, pushed in, then gone
+	local travel = 1 - smooth(0.42, 0.54, u)
+	arg.loader = (u > 0.36 and u < 0.62) and 1 or 0
+	arg.loaderOffset = Vector3.new(0, -0.35, 0.12) * travel + Vector3.new(0, 0, 0.04) * (1 - smooth(0.54, 0.6, u))
+	local down = window(u, 0.3, 0.4, 0.44, 0.54)
+	local at = window(u, 0.46, 0.54, 0.6, 0.68)
+	local left = CFrame.new(HAND_DOWN.Position * down + HAND_LOADER * at)
+	return grip, left, 0, false, false, 0
 end
 
 -- Break-action (Coachgun): thumb the lever, the barrels drop, the extractor lifts the hulls and flicks them out;

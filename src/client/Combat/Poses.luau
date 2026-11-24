@@ -91,9 +91,9 @@ end
 -- the left hand fetches two fresh shells from below, thumbs them in, then swings the barrels shut. arg (grip space):
 -- foreAt(open) = the fore-end hold at that break, hand = its rest point, breech = where the shells go in.
 -- Writes arg.open (0..1 of the full break), arg.shell (studs back from seated, along the bore), arg.shown.
--- pushed out and turned muzzle-left + rolled so the dropped barrels hang in profile (review: from the eye the break hid
--- behind the receiver and the stock filled the screen)
-local BREAK_TILT = CFrame.new(-0.04, -0.03, -0.1) * CFrame.Angles(rad(5), rad(25), rad(30))
+-- lifted, pushed out and turned side-on (muzzle left) so the dropped barrels hang down-left in full view; picked by a
+-- scripted screen-projection search (barrels 230 px on screen, breech mid-left) after review: the break hid behind the receiver
+local BREAK_TILT = CFrame.new(-0.034, 0.187, -0.268) * CFrame.Angles(rad(5.1), rad(50.5), rad(-2.2))
 local POCKET = Vector3.new(-0.12, -0.62, 0.25)
 local BREECH_BELOW = Vector3.new(-0.12, -0.25, 0.05)
 local BESIDE = Vector3.new(-0.1, 0.02, 0) -- the last bit into / out of the breech comes from the left, clear of the receiver

@@ -116,3 +116,4 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - Ash flakes flipbook (World/Mist, 512 Grid2x2): rbxassetid://74722404292384 (in use, small sizes only)
 - Ash soft motes flipbook (World/Mist, 512 Grid2x2, ash_soft.png): rbxassetid://102914450833000
 - Light shaft beam texture (World/Mist lamp halos): rbxassetid://80374982610574
+- Forest backdrop halves a/b (World/Backdrop, 1024x512, tools/fx/make_backdrop.py): rbxassetid://114387198456713, rbxassetid://122346223258260

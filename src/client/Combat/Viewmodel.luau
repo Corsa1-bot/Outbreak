@@ -167,7 +167,8 @@ local LEFT = {
 	-- cups the fore-end low (clip sweep: 0 contact with the index finger hidden); breech = where the hand thumbs the
 	-- shells in (from the open chambers), openDrop = how far it sinks as the fore-end swings down past it
 	Coachgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
-		breech = Vector3.new(-0.1, 0.12, 0.08), openDrop = 0.05, loadThumb = Vector3.new(40, -40, -40) }, -- thumb on the rims (gap 0.012)
+		-- loading: thumb on the rims all the way home (gap <= 0.014), fingers curled off the left barrel (sweep max 0.005)
+		breech = Vector3.new(-0.12, 0.1, 0.08), openDrop = 0.05, loadThumb = Vector3.new(40, -40, -40), loadCurl = 40 },
 	-- MG: a vertical foregrip under the handguard front (GunKit, ahead of the belt, below the heat-shield cage) takes
 	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
 	-- offset 0.03 further left than the SMG keeps the thumb off the handguard; magDrop = the reload hand meets the

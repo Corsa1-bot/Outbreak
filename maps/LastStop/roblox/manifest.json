@@ -1671,13 +1671,13 @@
     40.0
    ]
   },
-  "CoolerBank3_s3": {
+  "CoolerBank2_s3": {
    "parts": [
     {
-     "name": "CoolerBank3_s3",
-     "tris": 3190,
+     "name": "CoolerBank2_s3",
+     "tris": 2333,
      "size": [
-      8.1,
+      5.6,
       8.85,
       4.7
      ],
@@ -1685,11 +1685,11 @@
      "color": null
     },
     {
-     "name": "CoolerBank3_s3_Glow_label",
-     "tris": 270,
+     "name": "CoolerBank2_s3_Glow_label",
+     "tris": 254,
      "size": [
-      6.95,
-      5.29,
+      4.43,
+      5.21,
       0.33
      ],
      "glow": "label",
@@ -1700,10 +1700,10 @@
      ]
     },
     {
-     "name": "CoolerBank3_s3_Glow_cooler",
-     "tris": 36,
+     "name": "CoolerBank2_s3_Glow_cooler",
+     "tris": 24,
      "size": [
-      7.55,
+      5.05,
       6.3,
       0.04
      ],
@@ -1715,11 +1715,11 @@
      ]
     },
     {
-     "name": "CoolerBank3_s3_Glow_crack",
-     "tris": 8,
+     "name": "CoolerBank2_s3_Glow_crack",
+     "tris": 4,
      "size": [
-      4.54,
-      3.63,
+      2.17,
+      2.17,
       0.04
      ],
      "glow": "crack",
@@ -1730,10 +1730,10 @@
      ]
     }
    ],
-   "tris": 3504,
+   "tris": 2615,
    "collision": "box",
    "size": [
-    8.1,
+    5.6,
     8.85,
     4.7
    ]

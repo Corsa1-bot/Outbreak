@@ -614,6 +614,19 @@ if run('windows'):
                 if INST[o].static or is_bar(nm) or allow(nm): continue
                 blockers.setdefault(nm, []).append((d, u))
                 if abs(d - LAND) <= 1.0 and abs(u) <= 1.5: land_hit = nm
+        # landing point (zombies drop in here): a disc of radius window_clear around it, tested against each prop's
+        # COLLISION shape: box-fidelity props block with their whole bounding box, not the visual mesh
+        L = c + inn * CFG.get('window_land_at', 3.5); R = CFG.get('window_clear', 1.8)
+        for it in INST:
+            if it.static or not solid(it) or is_bar(it.name) or allow(it.name) or it.hi.y < .4 or it.lo.y > 4.5: continue
+            if it.kind == 'box':
+                dx = max(it.lo.x - L.x, 0, L.x - it.hi.x); dz = max(it.lo.z - L.z, 0, L.z - it.hi.z)
+                d = math.hypot(dx, dz)
+            else:
+                if it.hi.x < L.x - R - 1 or it.lo.x > L.x + R + 1 or it.hi.z < L.z - R - 1 or it.lo.z > L.z + R + 1: continue
+                d = min((math.hypot(v.x - L.x, v.z - L.z) for v in it.verts if .4 <= v.y <= 4.5), default=99)
+            if d < R:
+                hit('windows', '%s: landing point (%.1f, %.1f) only %.2f from %s (%s collision; needs %.1f)' % (a['name'], L.x, L.z, d, it.name, it.kind, R), (L.x, 0, L.z))
         for nm, pts in blockers.items():
             dmin = min(p[0] for p in pts)
             what = 'LANDING POINT blocked' if nm == land_hit else 'repair space blocked'

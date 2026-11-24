@@ -15,6 +15,7 @@ local Zombies = require(script.Parent.Zombies)
 local Combat = require(script.Parent.Combat)
 local Upgrades = require(script.Parent.Upgrades)
 local Unlocks = require(script.Parent.Unlocks)
+local Box = require(script.Parent.Box)
 local Drops = require(script.Parent.Drops)
 
 local GAME_OVER_TIME = 8
@@ -91,6 +92,7 @@ local function runGame()
 	running = true
 	Windows.reset()
 	Unlocks.reset()
+	Box.reset()
 	setState("Playing")
 	workspace:SetAttribute("Round", 0)
 	task.wait(Rounds.FirstDelay)

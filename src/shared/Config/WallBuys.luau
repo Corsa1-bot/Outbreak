@@ -4,4 +4,9 @@ return {
 	{ Weapon = "SMG", Pos = Vector3.new(8.5, 5.2, 47.5), Normal = Vector3.new(0, 0, -1) }, -- shop back wall, x 5.5..11.5 clear (coffee ends 5.5, back-door frame at 13)
 	{ Weapon = "Shotgun", Pos = Vector3.new(-61.5, 5.4, 10), Normal = Vector3.new(1, 0, 0) }, -- garage west wall, facing you as you come in from the shop
 	{ Weapon = "MG", Pos = Vector3.new(79.5, 5.4, -21), Normal = Vector3.new(-1, 0, 0) }, -- diner east wall, across the room from the entry
+	-- armoury (vault/armoury.md); every spot passed the pre-ship wall check (flush, 1.5 clear in front, 3+ off doors/windows)
+	{ Weapon = "Coachgun", Pos = Vector3.new(-8, 5.4, 47.5), Normal = Vector3.new(0, 0, -1) }, -- shop back wall, straight ahead from spawn (front/east walls are glass + shelving)
+	{ Weapon = "Ranger", Pos = Vector3.new(39.5, 5.4, -14), Normal = Vector3.new(-1, 0, 0) }, -- diner west outer wall, long sightline over the pumps
+	{ Weapon = "Patriot", Pos = Vector3.new(46.5, 6.2, 14.5), Normal = Vector3.new(-1, 0, 0) }, -- car wash east wall by the exit, above the trim band
+	{ Weapon = "Speakeasy", Pos = Vector3.new(105.5, 5.4, -23), Normal = Vector3.new(-1, 0, 0) }, -- laundromat east wall, seen as you come in from the pool loop
 }

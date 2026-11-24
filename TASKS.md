@@ -32,6 +32,7 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 
 ## Shared file claims
 - 2026-11-24 Lane B (armoury guns): `src/server/Build/BuildModels.luau` (ArmouryKit loop + wood furniture list) and new `src/server/Build/ArmouryKit.luau` (generated). Lane B keeps these while the armoury guns land.
+- 2026-11-24 Lane A (armoury): `src/shared/Config/WallBuys.luau` (4 new spots), `src/shared/Config/Box.luau` (new), `src/shared/Remotes.luau` (WeaponFX, Box). Release on merge.
 - 2026-11-24 Lane B (graffiti): `src/server/Build/BuildLevel2.luau` graffiti branch + PowerSpray block only, swapped to `Shared.Modules.Graffiti`. Release on merge.
 - 2026-11-21 session settings-death: `src/shared/Remotes.luau` (adds Settings/SaveSettings/Quit/RedeemCode/CodeResult/ReturnToLobby), Menu hookups via `Menu.on` + GameOver handoff only (play-flow owns Menu), `src/server/Services/{PlayerData,Survivors,Match}.luau` small stat hooks, `src/server/Zombie/Damage.luau` kill/headshot counters. New files: `src/client/Settings/**`, `src/client/UI/DeathScreen.luau`, `src/server/Services/{Settings,Codes,RunStats}.luau`, `src/shared/Config/{Settings,Codes,Social}.luau`.
 - `src/shared/Remotes.luau` (Party, PartyEvent), `src/client/UI/Menu.luau`, `src/server/Services/Match.luau` (Match.join): play-flow session (2026-11-21). Menu hookup for other sessions: `Menu.on("SETTINGS", fn)`, `Menu.show(page)`, `Widgets.page(Menu.root, title)`.

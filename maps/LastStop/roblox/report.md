@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 203 | reuse: fewer unique meshes = less memory |
-| Placed props | 838 (956 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 202 | reuse: fewer unique meshes = less memory |
+| Placed props | 837 (954 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 8 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 194,532 | hard budget 200,000 (--budget) |
+| Total placed tris | 194,452 | hard budget 200,000 (--budget) |
 | Largest prop | CoolerBank4_s4 (4658 tris) | <= 20000 per MeshPart |
 | Footprint | x -280..370, z -130..168 | keep under 2,048 from origin for float precision comfort |
 | Palette | LastStop_Palette.png | <= 1024 px |
@@ -157,7 +157,6 @@
 | Poster_s1 | none | 80 |
 | Poster_s2 | none | 80 |
 | Poster_s3 | none | 78 |
-| Poster_s4 | none | 80 |
 | Poster_s5 | none | 80 |
 | PowerBox | precise | 2074 |
 | PowerLever | none | 114 |

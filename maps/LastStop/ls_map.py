@@ -365,6 +365,7 @@ def dress():
     for x in (-17, -7): place('aisle_sign()', x, 31, 90, SH_CEIL, 'ShopCeil', 'asign')
     place('convex_mirror()', -24.45, 8.52, yaw_of(1, 1), SH_CEIL - .4, 'Shop')                  # plates flush in the corner (walls x -24.47, z 8.5)
     for k, (x, z, yw) in enumerate(((-21.5, z0 + .45, 180), (21.8, z0 + .45, 180), (x0 + .45, 13.8, E_), (x1 - .45, 27.5, W_), (23.0, z1 - .45, 0))):
+        if k == 3: continue                                                              # east wall patch is the Coachgun board's (seen from spawn)
         place('poster(2.6, 3.6, %d)' % (k + 1), x, z, yw, 4.2 if k < 4 else 5.8, 'Shop', 'poster%d' % k)   # k=4 clears the wall gondola
     place('ice_chest()', -8.0, z0 - 2.0, 0, 0, 'Shop')
     for i, x in enumerate(range(-21, 25, 8)):
@@ -795,10 +796,10 @@ def fx(tag, kind, x, y, z, size=4.0):
 def apocalypse():
     # blood: floors (Top) and walls (Front = the anchor faces the room)
     blood('shopPool', 'pool', 5, .07, 35.5, 5, 4.5, 20); blood('shopDrag', 'drag', 15, .07, 41, 3.6, 8, 160)
-    blood('shopWall', 'splat', -24.45, 4.2, 30, 3.5, 3.5, E_, 'Front')
+    blood('shopWall', 'splat', -24.45, 4.2, 27, 3.5, 3.5, E_, 'Front')                 # bare wall between the garage door and the wall gondola
     blood('foreDrag', 'drag', -8, .06, -33, 4, 10, 70); blood('forePool', 'pool', 8, .06, -22, 6, 5, 0)
     graffiti('garTally', 'NO FUEL\nNO HELP', -61.45, 9.5, 26.6, E_, 5, 2.6, '#e3c84a', -2); blood('garSplat', 'splat', -44, .06, 4, 5, 5, 0)
-    blood('oil1', 'oil', -52, .05, 4, 6, 5, 0); blood('oil2', 'oil', -36, .05, 2, 5, 4.5, 40); blood('oil3', 'oil', 8, .05, -28, 6, 5, 20); blood('garWall', 'splat', -40, 4.5, 29.45, 4, 4, N_, 'Front')
+    blood('oil1', 'oil', -52, .05, 4, 6, 5, 0); blood('oil2', 'oil', -36, .05, 2, 5, 4.5, 40); blood('oil3', 'oil', 8, .05, -28, 6, 5, 20); blood('garWall', 'splat', -50, 4.5, 29.45, 4, 4, N_, 'Front')
     blood('dinWall', 'splat', 40.55, 4.5, -16, 3.2, 3.2, E_, 'Front'); graffiti('dinner', 'DINNER IS SERVED', 79.45, 10.8, -32, W_, 8, 1.8, '#c8262a', -2)
     blood('dinPool', 'pool', 58, .08, -27, 5, 4, 30); blood('dinDrag', 'drag', 47, .08, -21, 3.6, 8, -80)
     blood('backSplat', 'splat', 10, .06, 58, 5, 5, 0); blood('lauPool', 'pool', 95, .08, -27, 4, 3.5, 0)
@@ -809,7 +810,7 @@ def apocalypse():
     graffiti('noway', 'NO WAY OUT', 22.2, 7.6, 7.45, N_, 4.4, 2.2, '#c8262a', 2)          # shop front, clear of Window_1_2
     graffiti('arrow', '→ MOTEL\nSAFE?', 39.45, 7, -32, W_, 7, 4, '#e3c84a', -2)
     graffiti('tally', '|||| |||| |||| ||', 84.55, 7.3, -23.3, E_, 3.5, 1.4, '#d9d9d0', 0)
-    graffiti('dont', "DON'T GO IN", 46.45, 10.5, 42, W_, 6, 1.8, '#c8262a', 3)          # east wall, past the arches
+    graffiti('dont', "DON'T GO IN", 46.45, 9.32, 42, W_, 6, 1.5, '#c8262a', 3)          # east wall, past the arches
     graffiti('hear', 'THEY HEAR YOU', 105.45, 8.6, -21.5, W_, 7, 2.0, '#c8262a', -2)        # laundromat east wall (flat)
     graffiti('helpB', 'HELP US', -8, 8, 48.55, S_, 10, 3, '#d9d9d0', 2)
     graffiti('days', 'DAY 9', 70.3, 6.5, -6.55, N_, 3.0, 1.5, '#d9d9d0', 0)              # beside the pane, clear of the side wall

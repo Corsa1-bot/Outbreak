@@ -660,6 +660,13 @@ if run('wallbuys') and CFG.get('wallbuys'):
                 ds = [(c - p0).dot(n) for c in cs]; us = [(c - p0).dot(t) for c in cs]; hs = [c.y - p0.y for c in cs]
                 inside = int(min(ds) < READ and max(ds) > .05 and min(us) < BW / 2 and max(us) > -BW / 2 and min(hs) < BH / 2 and max(hs) > -BH / 2)
             if inside: hit('wallbuys', '%s board blocked by %s within %.0f in front' % (nm, it.name, READ), p0)
+        # no poster / flyer / other wall item on the board's patch
+        for it in INST:
+            if it.static or not is_wall_item(it.name): continue
+            c = (it.lo + it.hi) / 2; off = c - p0
+            ext = max(it.hi.x - it.lo.x, it.hi.z - it.lo.z) / 2; eh = (it.hi.y - it.lo.y) / 2
+            if abs(off.dot(n)) < 1.0 and abs(off.dot(t)) < BW / 2 + ext + .3 and abs(off.y) < BH / 2 + eh + .3:
+                hit('wallbuys', '%s board overlapped by wall item %s' % (nm, it.name), p0)
         # nothing painted over it, nothing too close to a door / window
         for a in ANCHORS:
             c = Vector(a['pos']); off = c - p0
@@ -671,13 +678,35 @@ if run('wallbuys') and CFG.get('wallbuys'):
                 hit('wallbuys', '%s board within %.1f of %s' % (nm, CFG.get('board_door', 2.0), a['name']), p0)
     log('wallbuys', len(HITS['wallbuys']))
 
+# ================================================================== 14. decals / graffiti: bare wall behind the whole patch
+if run('decals'):
+    BV_D, OWN_D = build_bvh([it for it in INST if not is_wall_item(it.name)])   # visible geometry incl. glow strips + trims
+    for a in ANCHORS:
+        if a['kind'] not in ('graffiti', 'decal', 'sign'): continue
+        c = Vector(a['pos']); yw = math.radians(a.get('yaw', 0)); sz = a['size']
+        n = Vector((-math.sin(yw), 0, -math.cos(yw))); t = Vector((math.cos(yw), 0, -math.sin(yw)))
+        if a['kind'] == 'decal' and abs(sz[1]) < .2: continue                    # floor decals (blood pools) lie flat
+        bad = {}
+        for u in (-.45, -.25, 0, .25, .45):
+            for v in (-.45, 0, .45):
+                q = c + t * (u * sz[0]) + Vector((0, v * sz[1], 0))
+                for sd in (1, -1):                                           # the face is on whichever side has the wall
+                    r = BV_D.ray_cast(q + n * sd * .6, -n * sd, 1.2)
+                    if r[0] is None: continue
+                    o = OWN_D[r[2]]; nm = INST[o].name if o >= 0 else 'terrain'
+                    if r[3] < .5 and not nm.startswith('Static_Walls'): bad[nm] = bad.get(nm, 0) + 1
+                    break
+        for nm, k in bad.items():
+            if k >= CFG.get('decal_hits', 2): hit('decals', '%s %s is crossed by %s (%d of 15 samples)' % (a['kind'], a['name'], nm, k), c)
+    log('decals', len(HITS['decals']))
+
 # ------------------------------------------------------------------ report
 OUT = os.path.abspath(A.out or os.path.join(MAPDIR, 'preship'))
 os.makedirs(OUT, exist_ok=True)
 total = sum(len(v) for v in HITS.values())
 lines = ['# Pre-ship gate: %s' % CFG.get('name', os.path.basename(MAPDIR)), '',
          'Verdict: **%s** (%d hits). Coordinates are Roblox studs.' % ('PASS' if total == 0 else 'FAIL', total), '']
-NAMES = ['contact', 'wall_flush', 'overlap', 'closure', 'fence_cover', 'walkway', 'wedge', 'joins', 'glass', 'panels', 'night', 'windows', 'wallbuys']
+NAMES = ['contact', 'wall_flush', 'overlap', 'closure', 'fence_cover', 'walkway', 'wedge', 'joins', 'glass', 'panels', 'night', 'windows', 'wallbuys', 'decals']
 for n in NAMES:
     if not run(n): continue
     lines.append('## %s: %d' % (n, len(HITS[n])))

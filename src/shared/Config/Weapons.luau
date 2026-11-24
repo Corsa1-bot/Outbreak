@@ -215,7 +215,7 @@ return {
 		Pattern = { 0.12, -0.08, 0.18 },
 		MoveMult = 0.97,
 		AdsSpeed = 1,
-		Fire = "SMGFire",
+		Fire = "PatriotFire",
 	},
 	Speakeasy = {
 		Name = "Speakeasy",

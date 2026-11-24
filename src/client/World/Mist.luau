@@ -139,7 +139,7 @@ local GROUND_SHEET = flip(Fx.emitter({
 	Texture = TEX.mist,
 	Color = ColorSequence.new(MIST_COLOR),
 	Size = sized(13, 4),
-	Transparency = seq(0, 1, 0.3, 0.52, 0.7, 0.55, 1, 1),
+	Transparency = seq(0, 1, 0.3, 0.6, 0.7, 0.62, 1, 1),
 	Lifetime = NumberRange.new(16, 22),
 	Rate = 1.2,
 	Speed = NumberRange.new(0.06, 0.12),
@@ -158,9 +158,9 @@ local GROUND_SHEET = flip(Fx.emitter({
 local GROUND_PUFF = flip(Fx.emitter({
 	Texture = TEX.mist,
 	Color = ColorSequence.new(MIST_COLOR),
-	Size = sized(7, 2),
+	Size = sized(5.5, 1.5), -- below the eye line: at eye height they wash the whole view out
 	Squash = NumberSequence.new(-0.55), -- wider than tall
-	Transparency = seq(0, 1, 0.3, 0.5, 0.7, 0.52, 1, 1), -- must still read over grey pavement
+	Transparency = seq(0, 1, 0.3, 0.72, 0.7, 0.74, 1, 1), -- must still read over grey pavement
 	Lifetime = NumberRange.new(12, 18),
 	Rate = 1.5,
 	Speed = NumberRange.new(0.05, 0.2),
@@ -245,7 +245,7 @@ local function build(D)
 	end
 	for _, g in D.Ground do
 		local part = holder("GroundMist", CFrame.new(g.X, g.Y + 1, g.Z), Vector3.new(18, 0.6, 18))
-		local puffAt = holder("GroundPuff", CFrame.new(g.X, g.Y + 2.6, g.Z), Vector3.new(16, 0.8, 16))
+		local puffAt = holder("GroundPuff", CFrame.new(g.X, g.Y + 1.7, g.Z), Vector3.new(16, 0.6, 16))
 		add("ground", part, { GROUND_SHEET:Clone() }, { twin = add("ground", puffAt, { GROUND_PUFF:Clone() }) })
 	end
 	for _, r in D.Forest do

@@ -885,7 +885,7 @@ def atmos_data():
         gx = _dkeep(x + e, z) - _dkeep(x - e, z); gz = _dkeep(x, z + e) - _dkeep(x, z - e); n = math.hypot(gx, gz) or 1
         return gx / n, gz / n
     rings = []
-    for ring, (d0, d1, sp) in enumerate(((5, 16, 20), (16, 30, 26), (30, 55, 34)), 1):
+    for ring, (d0, d1, sp) in enumerate(((1, 10, 16), (10, 24, 22), (24, 50, 30)), 1):
         pts = []
         for x in range(-150, 262, 6):
             for z in range(-160, 222, 6):

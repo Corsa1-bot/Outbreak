@@ -26,7 +26,7 @@ local TEX = {
 local WIND = Vector3.new(0.55, 0, 0.3) -- the one wind everything drifts on (studs/s at terminal speed)
 
 local RANGE = { ash = 110, ground = 130, forest = 190, lamp = 150, ember = 120 }
-local CAP = { forest = 30, ground = 24 } -- nearest emitters kept on (ground counts sheets + puffs)
+local CAP = { forest = 26, ground = 24 } -- nearest emitters kept on (ground counts sheets + puffs)
 
 local function seq(...)
 	local k = { ... }
@@ -50,37 +50,38 @@ end
 -- ---------------------------------------------------------------- templates
 local ASH_FINE = flip(Fx.emitter({
 	Texture = TEX.ash,
-	Color = ColorSequence.new(Color3.fromRGB(214, 212, 206)),
-	Size = sized(0.1, 0.06),
+	Color = ColorSequence.new(Color3.fromRGB(196, 198, 202)),
+	Size = sized(0.2, 0.09),
 	Transparency = seq(0, 1, 0.2, 0.3, 0.8, 0.35, 1, 1),
 	Lifetime = NumberRange.new(8, 12),
-	Rate = 38,
+	Rate = 85,
 	Speed = NumberRange.new(0, 0.3),
 	SpreadAngle = Vector2.new(180, 180),
 	Acceleration = Vector3.new(WIND.X, -0.42, WIND.Z), -- with Drag 1: a steady slow fall drifting downwind
 	Drag = 1,
 	Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-90, 90),
-	LightEmission = 0.05,
-	LightInfluence = 1,
+	LightEmission = 0.2, -- pale specks stay readable against the night sky
+	LightInfluence = 0.3,
 	Shape = Enum.ParticleEmitterShape.Box,
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 }))
 
 local ASH_FLAKE = flip(Fx.emitter({
 	Texture = TEX.ash,
-	Color = ColorSequence.new(Color3.fromRGB(206, 204, 198)),
-	Size = sized(0.26, 0.1),
+	Color = ColorSequence.new(Color3.fromRGB(190, 192, 196)),
+	Size = sized(0.42, 0.14),
 	Transparency = seq(0, 1, 0.15, 0.2, 0.85, 0.25, 1, 1),
 	Lifetime = NumberRange.new(14, 20),
-	Rate = 1.6,
+	Rate = 3.2,
 	Speed = NumberRange.new(0, 0.2),
 	SpreadAngle = Vector2.new(180, 180),
 	Acceleration = Vector3.new(WIND.X, -0.35, WIND.Z),
 	Drag = 1,
 	Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-120, 120),
-	LightInfluence = 1,
+	LightEmission = 0.12,
+	LightInfluence = 0.35,
 	Shape = Enum.ParticleEmitterShape.Box,
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 }))
@@ -107,10 +108,10 @@ local EMBER = flip(Fx.emitter({
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 }))
 
-local MIST_COLOR = Color3.fromRGB(168, 178, 186) -- grey-white murk; LightInfluence < 1 keeps it from going black at night
+local MIST_COLOR = Color3.fromRGB(98, 111, 128) -- night murk a step lighter than the sky; low LightInfluence so it never goes black
 
 local function forestMist(ring)
-	local alpha = ({ 0.86, 0.8, 0.74 })[ring]
+	local alpha = ({ 0.54, 0.48, 0.42 })[ring]
 	local size = ({ 20, 28, 38 })[ring]
 	return flip(Fx.emitter({
 		Texture = TEX.mist,
@@ -118,14 +119,14 @@ local function forestMist(ring)
 		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.7, size * 0.15), NumberSequenceKeypoint.new(1, size, size * 0.2) }),
 		Transparency = seq(0, 1, 0.3, alpha, 0.7, alpha, 1, 1),
 		Lifetime = NumberRange.new(18, 26),
-		Rate = ({ 0.32, 0.42, 0.5 })[ring],
+		Rate = ({ 0.9, 1.1, 1.4 })[ring],
 		Speed = NumberRange.new(0.2, 0.5),
 		SpreadAngle = Vector2.new(30, 30),
 		Acceleration = WIND * 0.12,
 		Rotation = NumberRange.new(0, 360),
 		RotSpeed = NumberRange.new(-5, 5), -- the slow roll
-		LightEmission = 0.08,
-		LightInfluence = 0.55,
+		LightEmission = 0,
+		LightInfluence = 0.15,
 		Shape = Enum.ParticleEmitterShape.Box,
 		ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 	}))
@@ -136,17 +137,17 @@ local GROUND_SHEET = flip(Fx.emitter({
 	Texture = TEX.mist,
 	Color = ColorSequence.new(MIST_COLOR),
 	Size = sized(13, 4),
-	Transparency = seq(0, 1, 0.3, 0.78, 0.7, 0.8, 1, 1),
+	Transparency = seq(0, 1, 0.3, 0.6, 0.7, 0.62, 1, 1),
 	Lifetime = NumberRange.new(16, 22),
-	Rate = 0.7,
+	Rate = 1.2,
 	Speed = NumberRange.new(0.06, 0.12),
 	SpreadAngle = Vector2.new(8, 8),
 	Acceleration = WIND * 0.04,
 	Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
 	Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-3, 3),
-	LightEmission = 0.06,
-	LightInfluence = 0.6,
+	LightEmission = 0,
+	LightInfluence = 0.15,
 	Shape = Enum.ParticleEmitterShape.Box,
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 }))
@@ -157,16 +158,16 @@ local GROUND_PUFF = flip(Fx.emitter({
 	Color = ColorSequence.new(MIST_COLOR),
 	Size = sized(6, 2),
 	Squash = NumberSequence.new(-0.55), -- wider than tall
-	Transparency = seq(0, 1, 0.3, 0.86, 0.7, 0.86, 1, 1),
+	Transparency = seq(0, 1, 0.3, 0.7, 0.7, 0.7, 1, 1),
 	Lifetime = NumberRange.new(12, 18),
-	Rate = 0.9,
+	Rate = 1.5,
 	Speed = NumberRange.new(0.05, 0.2),
 	SpreadAngle = Vector2.new(180, 10),
 	Acceleration = WIND * 0.06,
 	Rotation = NumberRange.new(-12, 12),
 	RotSpeed = NumberRange.new(-2, 2),
-	LightEmission = 0.05,
-	LightInfluence = 0.6,
+	LightEmission = 0,
+	LightInfluence = 0.15,
 	Shape = Enum.ParticleEmitterShape.Box,
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 }))
@@ -247,7 +248,7 @@ local function build(D)
 	end
 	for _, r in D.Forest do
 		local ring, x, y, z, ox, oz = r[1], r[2], r[3], r[4], r[5], r[6]
-		local h = ({ 10, 16, 22 })[ring]
+		local h = ({ 16, 18, 32 })[ring]
 		local w = ({ 22, 28, 36 })[ring]
 		-- emit back toward the map a little so the murk rolls out of the trees
 		local cf = CFrame.lookAt(Vector3.new(x, y + h / 2, z), Vector3.new(x - ox, y + h / 2, z - oz))
@@ -260,7 +261,7 @@ local function build(D)
 	end
 	for _, s in D.Spawns do
 		local e = forestMist(3)
-		e.Rate = 1.1
+		e.Rate = 2
 		add("forest", holder("SpawnMist", CFrame.new(s + Vector3.new(0, 7, 0)), Vector3.new(24, 14, 24)), { e, GROUND_SHEET:Clone() })
 	end
 	local rp = RaycastParams.new()
@@ -303,7 +304,7 @@ function Mist.start()
 	build(D)
 
 	-- fine ash around the camera (the dense close layer)
-	local near = holder("AshNear", CFrame.new(), Vector3.new(46, 18, 46))
+	local near = holder("AshNear", CFrame.new(), Vector3.new(32, 16, 32))
 	local nearAsh = ASH_FINE:Clone()
 	nearAsh.Parent = near
 	local nearRate = nearAsh.Rate

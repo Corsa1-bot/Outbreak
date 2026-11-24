@@ -1675,11 +1675,11 @@
    "parts": [
     {
      "name": "CoolerBank2_s3",
-     "tris": 2413,
+     "tris": 2457,
      "size": [
       5.84,
       8.85,
-      4.7
+      4.81
      ],
      "glow": null,
      "color": null
@@ -1730,23 +1730,23 @@
      ]
     }
    ],
-   "tris": 2695,
+   "tris": 2739,
    "collision": "box",
    "size": [
     5.84,
     8.85,
-    4.7
+    4.81
    ]
   },
   "CoolerBank4_s4": {
    "parts": [
     {
      "name": "CoolerBank4_s4",
-     "tris": 4658,
+     "tris": 4702,
      "size": [
       10.84,
       8.85,
-      4.7
+      4.81
      ],
      "glow": null,
      "color": null
@@ -1797,12 +1797,12 @@
      ]
     }
    ],
-   "tris": 5134,
+   "tris": 5178,
    "collision": "box",
    "size": [
     10.84,
     8.85,
-    4.7
+    4.81
    ]
   },
   "Cruiser_s1": {
@@ -4645,43 +4645,6 @@
     2.4
    ]
   },
-  "Slush": {
-   "parts": [
-    {
-     "name": "Slush",
-     "tris": 486,
-     "size": [
-      2.0,
-      2.7,
-      2.1
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "Slush_Glow_display",
-     "tris": 88,
-     "size": [
-      1.5,
-      0.18,
-      0.5
-     ],
-     "glow": "display",
-     "color": [
-      127,
-      214,
-      168
-     ]
-    }
-   ],
-   "tris": 574,
-   "collision": "box",
-   "size": [
-    2.0,
-    2.84,
-    2.1
-   ]
-  },
   "SpeakerPost": {
    "parts": [
     {
@@ -5716,7 +5679,7 @@
   {
    "name": "Static_Walls_0",
    "group": "Static",
-   "tris": 3292,
+   "tris": 3328,
    "size": [
     226.73,
     20.0,

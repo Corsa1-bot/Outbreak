@@ -828,6 +828,7 @@ def cooler_bank(doors=4, seed=3, dead=(2,), cracked=(), smashed=()):
                 P.glow.setdefault('crack', MB()).add(q, _baked(q, planar_uv(cell, (0, 1), (1, 1), cx - cw / 2, cx + cw / 2, cy - cw / 2, cy + cw / 2)))
     for sx in (-1, 1):                                               # steel end caps: no open cabinet ends, shelves hidden
         B(P, (.12, 7.6, 3.15), (sx * (W / 2 + .26), 3.8, -1.55), 'steel', .02, base=.42)
+    B(P, (W + .6, .4, .12), (0, 8.55, -4.6), 'steel', .02, base=.42)   # straight top trim: two banks side by side read as one run
     return P
 ls_props.cooler_bank = cooler_bank
 

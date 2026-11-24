@@ -171,6 +171,25 @@ for _, p in arms.model:GetDescendants() do
 	end
 end
 
+-- Upper arm: the rig stops at the elbow, so a forearm whose elbow end comes on screen (the break-action load from the
+-- left) read as a floating stump. A sleeve from the forearm's elbow end to a shoulder point just behind and off the
+-- bottom-left of the eye, placed every frame, so the arm always runs off the screen edge. Studio: DevShoulder (Vector3,
+-- camera space) moves the shoulder live.
+local SHOULDER = Vector3.new(-0.45, -0.55, 0.05)
+local upperArm
+do
+	local forearm = arms.LeftArm and arms.LeftArm.Part1
+	if forearm then
+		upperArm = Instance.new("Part")
+		upperArm.Name = "UpperArm"
+		upperArm.Anchored, upperArm.CanCollide, upperArm.CanQuery, upperArm.CanTouch = true, false, false, false
+		upperArm.CastShadow, upperArm.Massless = false, true
+		upperArm.Material, upperArm.Color = forearm.Material, forearm.Color
+		upperArm.Size = Vector3.new(forearm.Size.X, forearm.Size.Y, 1)
+		upperArm.Parent = arms.model
+	end
+end
+
 local function setFist(on)
 	for p, t in fistParts do
 		p.Transparency = on and t or 1
@@ -343,6 +362,32 @@ local function articulate(wrist, curl, thumb)
 		j.base = w * cf * j.motor.C1 -- reachArm counter-turns the hand from here
 		j.motor.C0 = j.base
 	end
+end
+
+local function placeUpperArm(cam)
+	local m = arms.LeftArm
+	local palm = handJoints.Palm
+	if not (upperArm and m and palm) then
+		return
+	end
+	local forearm = m.Part1
+	local F = m.Part0.CFrame * m.C0 * m.C1:Inverse()
+	local palmAt = palm.rest.Position
+	local half = Vector3.new(0, 0, forearm.Size.Z / 2)
+	local elbow = F:PointToWorldSpace((half - palmAt).Magnitude > (-half - palmAt).Magnitude and half or -half)
+	local shoulder = cam:PointToWorldSpace(player:GetAttribute("DevShoulder") or SHOULDER)
+	local span = shoulder - elbow
+	local length = span.Magnitude
+	if length < 0.05 then
+		upperArm.Transparency = 1
+		return
+	end
+	local dir = span / length
+	-- tucks 0.04 into the forearm so the joint never gaps; rolled like the forearm so the faces line up
+	upperArm.Size = Vector3.new(upperArm.Size.X, upperArm.Size.Y, length + 0.04)
+	upperArm.CFrame = CFrame.lookAt(elbow + dir * (length / 2 - 0.02), shoulder, F.UpVector)
+	upperArm.Transparency = forearm.Transparency
+	upperArm.LocalTransparencyModifier = forearm.LocalTransparencyModifier
 end
 
 -- Break-action load: re-aim the left forearm about the wrist toward camera-space `dir` (wrist -> elbow) by weight w,
@@ -1138,6 +1183,7 @@ local function update(dt)
 			p.LocalTransparencyModifier = aimed and 1 or 0
 		end
 	end
+	placeUpperArm(workspace.CurrentCamera.CFrame) -- last: after every change to the left arm this frame
 end
 
 RunService:BindToRenderStep("Viewmodel", Enum.RenderPriority.Camera.Value + 2, update)

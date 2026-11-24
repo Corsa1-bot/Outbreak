@@ -65,7 +65,7 @@ local STOCK_EYE = Vector3.new(0.3, 0.22, 0.25)
 local LOAD_TILT = CFrame.new(-0.06, 0.06, 0.05) * CFrame.Angles(rad(10), rad(-8), rad(-32))
 local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true }
 -- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
-local LEFT_HIDE = { Shotgun = { IndexFinger = true } }
+local LEFT_HIDE = { Shotgun = { IndexFinger = true }, Coachgun = { IndexFinger = true } }
 local BREAK_ANGLE = rad(38) -- break-action barrels fully open
 local SADDLE_SCALE = 0.7 -- shotgun side-saddle shells (length + diameter) vs the kit's: 0.85 still read big
 
@@ -163,7 +163,10 @@ end
 local LEFT = {
 	SMG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- wraps the vertical foregrip from the left
 	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 },
-	Coachgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 }, -- cups the fore-end
+	-- cups the fore-end low (clip sweep: 0 contact with the index finger hidden); breech = where the hand thumbs the
+	-- shells in (from the open chambers), openDrop = how far it sinks as the fore-end swings down past it
+	Coachgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
+		breech = Vector3.new(-0.12, 0.16, 0.1), openDrop = 0.05 },
 	-- MG: a vertical foregrip under the handguard front (GunKit, ahead of the belt, below the heat-shield cage) takes
 	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
 	-- offset 0.03 further left than the SMG keeps the thumb off the handguard; magDrop = the reload hand meets the
@@ -357,7 +360,8 @@ for _, name in names do
 		local chamber = g:PointToObjectSpace(port.WorldPosition) - Vector3.new(0, 0.055, 0)
 		gun.breakArg = {
 			hand = hand,
-			breech = broken(1, chamber) + Vector3.new(-0.06, -0.02, 0.15),
+			breech = broken(1, chamber) + (l and l.breech or Vector3.zero),
+			drop = Vector3.new(0, -(l and l.openDrop or 0), 0),
 			foreAt = function(open)
 				return broken(open, hand)
 			end,

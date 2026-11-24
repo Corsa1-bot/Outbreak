@@ -1,289 +1,177 @@
-# Last Stop: play-test review (eighteenth map review, full method, after PR #218)
+# Last Stop: play-test review (nineteenth map review, full method, after PR #219)
 
-MAP: Last Stop  VERDICT: FAIL  (zones walked: 7/7, stops: 48 six-view stops, images: 298)
+MAP: Last Stop  VERDICT: FAIL  (zones walked: 7/7, stops: 37 six-view stops, images: 235)
 
 | Zone | Verdict |
 |---|---|
-| Z1 Shop (store + garage) | **FAIL** (A3: shop posters ×5 sit 0.115 off the wall; A2: the shop front fascia end pokes 0.2 into the garage) |
+| Z1 Shop (store + garage) | **FAIL** (A2: the shop front fascia / front ceiling slab still pokes into the garage as a beige stub; the PR #219 trim to x -25.9 was not far enough) |
 | Z2 Diner + storeroom (power) | PASS (minor only). I pulled the lever myself; fuse box, pendants and owl neon all light. |
-| Z3 Car wash | PASS (minor only). I walked the whole tunnel through the brushes. |
+| Z3 Car wash | PASS (minor only). I walked the whole tunnel through the brushes, both ways. |
 | Z4 Laundry / Lane | PASS. The doorway sill still holds. |
-| Z5 Motel + pool | PASS (minor only). The drums and the no-wedge fix at stairs A/B still hold. |
-| Z6 Drive-in | PASS (minor only). The fence slots are still closed. |
-| Z7 Back lot / Street / outskirts | PASS (minor only). **PR #218 apron fix verified:** no barricade foot or brace floats. |
-| E1 wall-buys | PASS (SMG, Shotgun and MG are each 0.015 off the wall, with no overlaps) |
+| Z5 Motel + pool | PASS (minor only). Drums and the no-wedge blockers at stairs A/B still hold. |
+| Z6 Drive-in | PASS (minor only). Fence slots still closed, screen lit after power. |
+| Z7 Back lot / Street / outskirts | PASS (minor only). Barricade aprons still hold. |
+| E1 wall-buys | PASS (SMG, Shotgun, MG each 0.015 off the wall, no overlaps) |
 
 ## How this run was done
-- **Setup:**
-  - Studio was in Edit with TestLock "A". I kept it at "A" during the run.
-  - Play, then Client `Remotes.Party:FireServer("Solo","LastStop")`.
-  - Server loop every 0.3 s: `DevGod`, MaxHealth/Health 1e6, `workspace.Zombies` cleared, FireRateMult 0.001, Reserve/Mag 0, Points 1e6.
-  - `Open` on every Zone model.
-  - Sank 130 `Door_*`/`Debris_*`/`Shutter_*`/`Buy_*` parts by 60 studs, with CanCollide/CanQuery off.
-  - Client: ScreenGuis off. A RenderStep hid the rig and the camera viewmodel/guis.
-- **Walking:** `Humanoid:MoveTo` with a 6 s timeout per waypoint.
-- **Captures:** screen_capture with camera_position/look_at at eye height (root + 1.6, so y 4.6-4.7, 14.6 on galleries, 4.9-5.0 in the raised car-wash tunnel).
-  - Six views per stop: S (-Z), W (-X), N (+Z), E (+X), D (35° down), U (30° up).
-- **Input watch** (InputBegan logged to a player attribute):
-  - Apart from my two E presses at the lever, foreign input arrived twice: MouseButton1/LeftAlt/Focus around the Z4/Z5 stops, and a short D/R/E/S/A burst late in the run.
-  - Every stop position was read back from the root after its walk, and the cameras were pinned by explicit position, so no capture was affected.
-  - Power was already on by then, so the stray E triggered nothing.
-- **Teardown:** server loop off and binds removed, then I stopped my own Play. In Edit, TestLock is nil and the camera is Fixed.
+- Studio was in Edit with TestLock "A"; kept "A" during the run.
+- Play, then Client `Remotes.Party:FireServer("Solo","LastStop")`.
+- Server loop every 0.3 s: `DevGod`, MaxHealth/Health 1e6, `workspace.Zombies` cleared, FireRateMult 0.001, Reserve/Mag 0, Points 1e6. `Open` on every Zone model. Sank 130 `Door_*`/`Debris_*`/`Shutter_*`/`Buy_*` parts by 60 studs, CanCollide/CanQuery off.
+- Client: ScreenGuis off, RenderStep hid the rig and camera viewmodel/guis. InputBegan logged to a player attribute.
+- Walking: `Humanoid:MoveTo`, 6 s timeout per waypoint. Every stop position was read back from the root.
+- Captures: screen_capture with camera_position/look_at at eye height (root + 1.6; 14.6 on galleries; 4.9-5.0 in the raised car-wash tunnel). Six views per stop: S (-Z), W (-X), N (+Z), E (+X), D (35 deg down), U (30 deg up).
+- Foreign input: MouseButton1/LeftAlt/Focus/W/D/S arrived several times (user in the same client). I waited for quiet (no movement, no input for 8-20 s) before the affected stops; all cameras were pinned by explicit position, so no capture was affected. My own E press at the lever is the only E that triggered anything.
+- Teardown: server loop off, binds removed, stopped my own Play. In Edit: TestLock nil, camera Fixed.
 
 **Image dir:** `C:\Users\yaq\.claude\projects\C--Users-yaq-RobloxProjects-Outbreak--claude-worktrees-lane-a-phase1-7740ec\e94afac8-1914-4a3b-b615-582fc604d938\tool-results\`. Each file is `mcp-Roblox_Studio-blob-<id>.jpg`.
 
-## PR #218 fix verification (back-lot barricades at Window_5_1 / Window_5_2)
-1. **Geometry (Edit + Play raycasts): FIXED.**
-   - `Static_Ground_0_C1` now covers x -6.6..4.6 and x 23.4..34.6, z 70.0..71.8, with top y 0.00 and bottom y -0.60.
-   - Rays at z 70.3-71.8 under both barricades hit `Static_Ground_0_C1` at y 0.00 (terrain at x ±7 off the apron is at -0.49..-0.61).
-   - The outer feet/braces `Barrier_s10_v001_C3`/`C5` (y 0.00..0.55, z 70.25..71.15) now stand on the apron top. **Gap 0.00.** The inner feet stand on `Static_Ground_0_C0` (y 0.00).
-   - Under the apron: terrain at its north edge (z 71.8) is at -0.61 against the apron bottom of -0.60, a 0.01 seam. At the x ends the apron is buried 0.0-0.1. **The slab does not float anywhere.**
-2. **Visual:**
-   - From the back lot (Z7_BAR1_in `1795477298648-b57u10`, Z7_BAR2_in `1795477208316-7akgdf`), both barricades stand on asphalt right up to the fence line, with glass shards at the foot.
-   - From outside, low and high (Z7_BAR1_out `1795477300383-hoepux`, Z7_BAR1_outlow `1795477301995-egsjpl`, Z7_BAR2_out `1795477210341-bcglw1`, Z7_BAR2_outlow `1795477211864-vkw0u0`), the apron reads as a dark asphalt plinth under the barricade.
-     - It sits on the grass, with no daylight under it.
-     - It lines up with the existing dark strip under the chain-link runs on both sides.
-     - Not a floating slab.
-   - Minor, optional: the apron's outer face shows 0.5-0.6 of vertical side above the grass. It looks like a curb. Sloping the terrain up to y -0.1 along z 71.8-73 would soften it.
+## PR #219 fix verification
+1. **Shop posters `Shop/Poster_s1..s5`: FIXED.**
+   - Sheet `Poster_sN_C0` (0.01 thick) now at s1/s2 z 8.52, s3 x -24.48, s4 x 24.48, s5 z 47.48. Back face to wall face = **0.015** on all five (same as the wall-buys). Corner rays to `Structure.Colliders` agree.
+   - The hidden backing `Poster_sN_C1` sits 0.045 inside the wall (invisible, fine).
+   - Edge-on views show them flush: Z1_POSTER_s1_side `1795479482622-pii8m4`, Z1_POSTER_s3_side `1795479484323-7hlxph`.
+2. **Shop roof slab + front fascia vs garage: NOT FIXED.**
+   - `Static_Roofs_0_C7` (fascia, Plaster, y 12.5..15.1, z 6.5..7.1) and `Static_Roofs_0_C5` (ceiling slab, y 12.2..12.5, ends z 7.1) now start at x **-25.90** (was -26.20).
+   - The garage east wall there is `Wall041` x **-25.5..-24.5** (z -12..7.5): its garage-side face is at x -25.5, not -26.0. So both parts still stick **0.40** into the garage.
+   - In Play from inside the garage the beige block is plainly visible high on the dark east wall at the front corner, under the garage ceiling (C4 underside y 14.6): Z1G_stub_check_close `1795479442543-6pt5er`, Z1G_stub_check_far `1795479444041-ffyxs5`, Z1G_B_U `1795478285189-sxw9pd`, Z1G_stub_close `1795478306402-cheqmx`.
+   - From outside the fascia still meets the shop's west corner with no gap (it butts against the garage's exterior wall): Z1_FASCIA_out_corner `1795479431439-7j6b8r`, Z1_FASCIA_out_wide `1795479433122-q5p1aq`. Trimming to x -24.5 keeps that join.
 3. **Earlier fixes still hold:**
-   - **Convex mirror:** in the shop corner, plates C1/C3/C4/C5 seated in `Wall018`/`Wall000`, and it reads as a dome (Z1_MIR_U `1795476146606-vpop71`).
-     - Minor (carried over): Reflectance is still 0 on all parts.
-   - **Strip drums** at both stairs (Z5_SA_W `1795476765221-2gict1`, Z5_SA_D `1795476770746-kswxir`, Z5_DECK_S `1795476940040-nkvojg`).
-   - **No wedge at stair A/B:**
-     - Stair A: MoveTo (85.2, -5) from the strip mouth stopped at the blocker (86.6, -10.8).
-     - Stair B: (126, 44.6) and (132, 44.6) from the foot went up onto the treads (125.4, 6.6, 42.3) and (130.7, 10.0, 42.2).
-   - **Laundry doorway sill:** the DoorFrame8 (80, -30) metal threshold plates C3-C6 (y 0.01-0.06) cover the doorway. No asphalt shows.
-   - **Drive-in fence slots closed:** the fence sweep below finds only 0.53 post seams.
+   - Back-lot barricade aprons: rays at x -5..33, z 70.3-71.6 all hit `Static_Ground_0_C1/C0` at y 0.00; both `Barrier_s10_v001` at z 70.35 have bottom y -0.06 (seated). Low outside views show a dark plinth, no daylight: Z7_BAR1_outlow `1795479193521-n72t4j`, Z7_BAR2_outlow `1795479195239-1639pu`, Z7_BAR1_in `1795479191520-ybffca`.
+   - Convex mirror: in the shop corner, plates seated in `Wall018`/`Wall000` (0.42/0.44 overlap, plates only), reads as a dome (Z1_POSTER_s3_side `1795479484323-7hlxph`). Reflectance still 0 on all 8 parts (minor, carried).
+   - Strip drums: `Drum_red_2_v001` (85.2,-8.6), `Drum_blue_1_v001` (85.2,3.6), `Drum_teal_3_v001` (121.5,44.5), `Drum_blue_1_v002` (133.8,44.5) in their blockers (Z5_SA_W `1795478639846-qxvj0n`, Z5_SA_D `1795478645590-d8t9lk`).
+   - No wedge at stairs A/B: MoveTo (89.7,7.4) from the stair A side stops at the strip blocker (89.3,5.9). (85.2,-5) and (126/132,44.6) send the humanoid UP the treads (86.7,9.5,-4.8), (125.7,6.7,42.3), (131.4,10.6,42.3), never under.
+   - Laundry doorway sill: metal plate across DoorFrame8 (80,-30), no asphalt showing (Z4_L1_D_sill `1795478599422-18s1km`).
+   - Drive-in fence slots closed: the fence sweep finds no unbacked gap (see sweeps).
 
-## Power-on checks (after my lever pull)
-- **Power:** before the pull, `Power` was false. I pressed E on `Buyables.PowerSwitch` (78.8, 4.4, -12) from 5.3 studs, and `Power` was true.
-  - The first press, from 8.5 studs, was out of prompt range (MaxActivationDistance 7).
-- **Fuse box:**
-  - Before: dark (Z2D_PW_E `1795476547522-43df4e`, Z2D_PW_U `1795476551110-64evf5`).
-  - After: indicators and lamp lit (Z2D_ST_E_after `1795476591924-1bri25`, Z2D_ST_U_after `1795476593824-tu3he4`).
-- **Diner pendants:** lit red/amber after, seen through the diner window from the lane (Z4_LANE_S `1795477369973-03qmxn`, Z3_BR18_S `1795477353856-sxhq5k`).
-- **Drive-in screen:** pale grey-blue with a black mountain silhouette, not glare-white (Z6_A_N `1795476974855-gdn1bs`, Z5_G1_N `1795476800961-yfnjwh`, Z6_A_U `1795476979436-cm4t23`).
-- **Owl neon:** lit red with amber eyes and perch, readable from the road (Z7_R3b_E `1795477395306-py808p`, Z7_R3b_U `1795477398321-ggmtcl`).
+## Power-on checks (my own lever pull)
+- `Power` false before. First E press with the camera not on the prompt did nothing; with the camera pinned on `Buyables.PowerSwitch` (78.8,4.4,-12) from 5.0 studs, E turned `Power` true.
+- Fuse box after: indicator lamps lit amber/red, breakers visible, "POWER" arrow above (Z2D_ST_U_after `1795478545994-89w420`, Z2D_ST_E_after `1795478537062-5qa8z5`).
+- Diner pendants lit red/amber (Z2D_MG_W `1795478574559-3vtxiu`, Z4_LANE_S `1795479128204-1ifisj`).
+- Drive-in screen: pale grey-blue with black mountain silhouette, not glare-white (Z6_A_N `1795478873428-1jwoyx`, Z5_G1_N `1795478680102-selv2g`).
+- Owl neon lit red with amber eyes/perch (Z7_R3b_E_owl `1795479283565-820v3z`, Z7_R3b_U_owl `1795479286896-ew9bqd`).
 
 ## Findings (A-E)
 
 ### Z1 Shop + garage: FAIL
-- **[A3] Shop posters `Shop/Poster_s1..s5` are 0.115 off their walls.**
-  - The poster sheet `Poster_sN_C0` (0.01 thick) sits at:
-
-    | Poster | Sheet position | Wall face | Gap |
-    |---|---|---|---|
-    | s1 | z 8.62 | 8.50 | 0.115 |
-    | s2 | z 8.62 | 8.50 | 0.115 |
-    | s3 | x -24.38 | -24.50 | 0.115 |
-    | s4 | x 24.38 | 24.50 | 0.115 |
-    | s5 | z 47.38 | 47.50 | 0.115 |
-
-  - All four corner rays give the same 0.115 to `Structure.Colliders`. That proxy is exact here: `WallBuy_SMG` on the same wall at z 47.5 measures 0.015.
-  - This is over the 0.05 rule. Last run measured 0.051 and logged it as minor. The rebuilt Level1 has the sheets a further 0.06 out.
-  - Fix in the map source: move each poster 0.10 toward its wall (s1/s2 z → 8.52, s3 x → -24.48, s4 x → 24.48, s5 z → 47.48), or set the poster wall offset to 0.005.
-  - img: Z1_MIR_W `1795476139272-lnxfg2`, Z1_F_W `1795476120540-89pw6f`, Z1_POSTER_side `1795477513850-rau6cf`
-- **[A2] The shop front fascia `Static_Roofs_0_C7` (Burlap, x -26.20..26.20, y 12.5..15.1, z 6.5..7.1) runs 0.2 past the shared shop/garage wall into the garage.**
-  - The ceiling slab `Static_Roofs_0_C5` (x -26.20..79.5, y 12.2..12.5, ends z 7.1) does the same.
-  - From inside the garage, a ray from (-34, 6, 18) hits the fascia end face at (-26.19, 13.35, 7.10). It shows as a beige stub high on the dark garage east wall, near the front corner.
-  - Fix in the map source: trim the west end of the shop front fascia and the front ceiling slab to x -25.9 (inside the wall). Or extend the garage east wall cap over them.
-  - img: Z1G_SG_U `1795476218237-ddgxyy`, Z1G_stick_check `1795476242670-l1qrh7`
-- Minor (carried over): the mirror has no reflectance (optional Reflectance 0.3 on C2/C4).
-- Walked: store loop, the SMG wall-buy, the front door, the mirror corner, Door_Garage, the garage, the shotgun wall-buy, Rollup and Shutter. No blocks.
-- Route note: (8, 22) from (19.6, 17.9) stalls on a gondola end at (18.1, 21.2). The aisle via (12, 30) works.
+- **[A2] (-25.7, 12.2-15.1, 6.5-7.1) Shop front fascia `Static_Roofs_0_C7` and front ceiling slab `Static_Roofs_0_C5` still poke 0.40 into the garage.**
+  - Their west end is x -25.90; the garage-side face of the shared wall (`Wall041`, x -25.5..-24.5) is x -25.5.
+  - Shows as a beige block high on the dark garage east wall at the front corner.
+  - Fix in the map source: trim the west end of C7 and C5 to **x -24.5** (the garage wall's exterior face; -24.55 for a hair of overlap). Do not use -25.9/-26.0; the wall face is -25.5.
+  - img: `1795479442543-6pt5er`, `1795479444041-ffyxs5`, `1795478285189-sxw9pd`
+- Minor (new): `Poster_s3` (z 13.06..15.88 on the west wall) ends 0.12 from `DoorFrame8` casing (z 16.0, sticks out 0.25). It reads as jammed against the garage door jamb (`1795479484323-7hlxph`). Optional: move it to z ~13.8.
+- Minor (carried): mirror Reflectance 0.
+- Walked: store loop, SMG wall-buy, front door, mirror corner, Door_Garage, garage, shotgun wall-buy, Rollup and Shutter. No blocks.
 
 ### Z2 Diner + storeroom: PASS (minor only)
-- Lever, fuse box and pendants are verified (see above).
-- Clipboard and flyers are flush (0.010-0.035).
-- `Diner/PowerBox` touches `Wall054` by 0.02 only, which is flush.
-- Minor (carried over): the menu board is still a black panel with blank stripes (Z2D_B_N `1795476527039-55t8ng`).
-- Route note: (42, -34) from the road stalls at the diner's south wall line (40.3, -41.3). The door at (42.6, -23.9) is reached via the forecourt.
+- Lever, fuse box, pendants verified. Clipboards 0.035 off the wall (flush).
+- Minor (carried): menu board is a black panel with blank stripes (Z2D_MG_W `1795478574559-3vtxiu`).
+- Route note: (71.1,-22.3) from (68.1,-15) stalls on the storeroom wall; via (64,-22.5) works.
 
 ### Z3 Car wash: PASS (minor only)
-- **Walked the whole tunnel through the brushes** with no stall:
-  - back lot → (29, 45) → north bay (38.1, 45) → dryer arch (39.8, 40.0)
-  - → 37.5 → brush 31.5 → mitter 28.6 → 26.5 → 22 → south brush 20.0 → 15 → spray 11.5 → z 6 → lane z 4.0.
-- Minor (carried over): the conveyor pads and floor drains are pure black rectangles that read as holes. Lift them to about 55,55,60 (Z3_DRY_D `1795477328410-0kj3v7`, Z3_MIT_D `1795477344774-otcnr7`, Z3_BR18_D `1795477360590-8xgnpd`).
+- **Walked the whole tunnel through the brushes**, no stall: back lot (29,45) -> (38.1,45) -> dryer arch (39.5,40.6) -> z 37.5 / 34.5 / 31.5 / mitter 28.6 / 26.5 / 24 / 22 / south brush 20 / 17 / 15 / spray 11.5 / 8 / 6 -> lane z 4.0, then back north the same way to z 45.
+- Minor (carried): conveyor pads and floor drains are pure black rectangles that read as holes (Z3_DRY_D `1795479067606-87ctka`, Z3_BR_D `1795479102405-87u9ik`). Lift to ~55,55,60.
+- Minor (new): the spray-arch nozzles are pure-black capsules on the tan posts; at eye level they read as holes too (Z3_DRY_W `1795479061955-yp2r7c`, Z3_DRY_E `1795479065521-wg34dy`). Same fix: dark grey, not 0,0,0.
 
 ### Z4 Laundry / Lane: PASS
-- The sill holds.
-- Laundry: cracked glass, blood, spilled bottles, a cart, the locker unit and a clear floor (Z4_L2_D `1795476672035-f05p7h`, Z5_C1_S `1795476685401-hdcevy`).
-- The lane ends at the chain-link (Z4_LANE_E `1795477375156-bu8ldc`).
+- Sill holds; cracked glass, blood, spilled bottles, cart, locker unit, clear floor (Z4_L1_E `1795478597559-a01k0w`, Z5_C1_S `1795478615190-sqd0iw`).
 
 ### Z5 Motel + pool: PASS (minor only)
-- I walked:
-  - stair A up to the north gallery
-  - the north gallery to x 136
-  - the east gallery z -12..39
-  - down stair B
-  - around stair B's south side to (136.2, 40.4)
-  - the courtyard, perk/vending and the pool deck
-- Rails continuous, stairs clear.
-- Minor (carried over): VendGlass has no crack, and the unit windows are flat panels.
-- Route notes:
-  - (92, 7.5) from (96.9, 2.3) runs into the drained pool steps (y 1.4). This is by design.
-  - (92, 0) and (89.7, 7.4) from the stair A strip mouth are blocked by the strip blockers, as intended.
-  - Going round via (97, -2) → (91, -1) → (91.8, 5) works.
+- Walked: stair A up, north gallery to x 136, east gallery z -12..39, down stair B, courtyard, perk/vending. Rails continuous, stairs clear.
+- Minor (carried): VendGlass has no crack; unit windows are flat panels (Z5_PK_S `1795478833548-mni6oj`).
+- Route notes: (125,15) from (122.8,30.9) stalls on the pool's north fence collider `Fence028` (z 26..26.6), by design; round via (130,24) -> (130,10) works.
 
 ### Z6 Drive-in: PASS (minor only)
 - Screen lit, fences continuous, gate pocket OK.
-- Minor (carried over):
-  - `DriveIn/SpeakerPost` (114, 105.4) base is still sunk 0.30. Raise it 0.3.
-  - Plain condiment table and the shuttered snack hut (Z6_H_W `1795477046719-v4b16a`).
-- Route notes:
-  - (130, 62) from (114.5, 59.4) stalls at the car around (122, 68).
-  - (110, 100) from (125.9, 108) stalls at the wagon (117.8, 92.9).
-  - (68, 78) and (82, 78) from the north stall on `Concession_s1` (z 89).
-  - Going round via (88, 92) → (88, 76) → (76, 68) works.
+- Minor (carried): `DriveIn/SpeakerPost` (114,105.4) base sunk 0.30; plain condiment table (Z6_H_S `1795478959759-u4g0pg`).
+- Route notes: (155,105) from (143.5,91.8) stalls at (143.8,103.8) (parked car), reached via (155,105) direct from (150.7,105.3).
 
 ### Z7 Back lot / Street / outskirts: PASS (minor only)
-- The barricade fix is verified (see above).
-- Outskirts:
-  - layered pine line, undergrowth, power poles and a street light
-  - the road barricade with cones, wrecks, and the moon
-  - "MOTEL SAFE?" and "HELP US" graffiti
-  - (Z7_R3b_W `1795477391623-72z5uw`, Z7_R3b_S `1795477389888-d163pv`, Z7_B2_W `1795477228978-i9oryc`)
-- Minor (new): 17 `Forest/PineCard_*` background cards have their bottom edge 0.06-0.42 over the terrain under the whole card base. Those inside 20 studs of the play area are:
-  - (31.6, 84.5), 0.13
-  - (-25.7, 84.3), 0.33
-
-  From the back lot the base is hidden in the undergrowth at night (Z7_PINE_check `1795477473355-jccly0`). Optional: drop each card by its gap + 0.1.
-- Minor (carried over): the verge bushes are faceted, rock-like shapes.
-- Route notes (none trap the player):
-  - pump island at (5.6, -29)
-  - the red sedan wreck in the back lot at (38.9, 65.3), which the Humanoid steps onto at y 3.4
-  - teal dumpster at (-5.5, 61.4)
+- Outskirts: layered pine line, undergrowth, power poles, street lights, road barricade with cones, wrecks, moon, "MOTEL SAFE?" and "HELP US" graffiti (Z7_R3b_W `1795479279715-re42du`, Z7_R3b_N `1795479281697-7khev8`, Z7_B4_S `1795479171502-1d38ze`).
+- Minor (carried, numbers updated): 30 of 303 `Forest/PineCard_*` have their lowest corner above the terrain under it (min gap 0.08-1.49). The two inside 20 studs of the play area: (31.6,84.5) 0.26-1.70 and (-25.7,84.3) 0.83-2.17. From the back lot at night the bases sit in the undergrowth strip and do not read as floating (Z7_PINE_check_w `1795479390562-bj4kxs`). Optional: drop each card by its min gap + 0.1.
+- Route notes (none trap the player): pump island / canopy row at z -13..-18 (MoveTo south from the forecourt stalls at z -13; go round at x 26); teal sedan at (23.4,-29.7).
 
 ## Scripted sweeps (Server, read-only)
-1. **Float / sink** (826 prop models, lowest visible part vs rays to ground):
-   - Intended hits:
-     - wall/ceiling items: flyers, posters, clipboards, pendants, lever, the shop light, ceiling grid, troffer, aisle signs, window frames (bottom 2.70), BoardedGlass, glass panes, tape
-     - embedded chain-link -0.20..-0.50, pump islands -0.30, the drained-pool ladder
-     - bushes in terrain at -0.16..-0.33
-   - At the limit: `TrashCan_s1` ×2 at 0.05, `Chainlink4_np`/`Chainlink12_np` at 0.05, `DeadTree_s2` (32.4, -114.2) at 0.16, which is outside the play area.
+1. **Float / sink** (826 prop models, lowest visible corner vs rays to ground, colliders excluded):
+   - Intended hits only: ceiling grid/troffers, pendants, wall flyers/posters/clipboards, lever, aisle signs, window frames (bottom 2.70), BoardedGlass, glass panes, tape strung between cones, pool ladder (drained pool).
+   - Real props: `TrashCan_s1` x2 at +0.05 (limit), `Billboard_s1` +0.07 (outside), motel units -0.17/-0.18 (into pool deck), stairs -0.24, SpeakerPost -0.24 (minor). **No floating spill, barricade or floor item.**
    - PineCards: see Z7, minor.
-   - `SpeakerPost` at -0.30: minor.
-   - **No floating barricade.**
-2. **Off-wall** (corner rays along the thin axis to `Structure.Colliders`):
+2. **Off-wall** (sheet back face to `Structure.Colliders`):
 
    | Item | Gap |
    |---|---|
-   | flyers ×4 | 0.010 |
-   | clipboards ×2 | 0.035 |
-   | wall-buys ×3 | 0.015 |
-   | **Shop posters ×5** | **0.115 (FAIL A3)** |
+   | Poster_s1..s5 | 0.015 (fixed) |
+   | Flyers_s2..s5 | flush (model -0.003) |
+   | Clipboard_s1/s2 | 0.035 |
+   | WallBuy_SMG / Shotgun / MG | 0.015 |
 
-3. **Clip** (`GetPartsInPart`, 2545 visible prop parts vs Colliders, AABB depth > 0.3), all intended except the fascia above:
-   - chain-link in their fence colliders (0.35)
-   - barricades in their window blockers (0.75)
-   - window frames in their sockets (0.30)
-   - Rollup in the wall ends (0.65-0.77)
-   - drums in the strip blockers
-   - Stair10 in its landing collider
-   - DivingBoard/PoolLadder at the pool edge (0.53/0.60)
-   - mirror plates (0.38)
-   - PowerBox, CigWall and Gondola backs: the true rotated overlap is 0.01-0.11, so flush
-   - power pole, sedan, pines and bushes in the outer road fence `Fence002` (outside the play area)
-   - street light vs `Wall045` (bounding box only)
-4. **Wall-buys:** SMG (8.5, 5.2, 47.46), Shotgun (-61.46, 5.4, 10), MG (79.46, 5.4, -21). Each is 0.015 off the wall, with no visible overlap.
-5. **Rails / fences:**
-   - Every chain-link run seam is 0.53, and each is backed by a Fence collider.
-   - The 10.1 gaps at the back-lot z 70 line (x -1, 29) and the 9.35 gap at the drive-in z 120 line (x 155) are barricaded window slots, backed by Wall111-116 and Wall127-129.
-   - The z 46 x 109 gap is the drive-in gate (`Debris_DriveIn`, a buyable).
-6. **Window sockets:** all 11 window frames are 6.6 frames with the bottom at 2.70, centred on their Window_* sockets. The 6 door frames have their bottom at -0.02.
-7. **Escape flood fill** (collision group "Players", from (3, -12), 2-stud grid, 0.9 spherecast at 2.6, bounds x -90..190 / z -90..140): **5076 cells, reach x -60..164 / z -66..118, 0 outside.**
+3. **Clip** (`GetPartsInPart`, 3083 visible prop parts vs Colliders, AABB depth > 0.3): identical set to last run, all intended (chain-link in fence colliders 0.35, barricades in window blockers 0.75, window frames in sockets 0.30, Rollup in wall ends, drums in strip blockers, Stair10 in landing collider, diving board/ladder at the pool fence, mirror plates, outer road-fence trees/bushes/pole outside the play area). The fascia stub is not in this list because the garage wall's visual mesh has no collider at that height; it is caught by the Play view above.
+4. **Wall-buys:** SMG (8.5,5.2,47.46), Shotgun (-61.46,5.4,10), MG (79.46,5.4,-21): 0.015 off the wall, outlines clear of frames/props (Z2D_MG_E `1795478578095-qkezd4`).
+5. **Rails / fences** (13 chain-link lines): all gaps > 0.6 are backed: x84 0.93/0.96 seams (Fence050/032/041/046), barricade slots 10.1 at x61 z90-100, x84 z29-39, z70 x-6..4 and x24..34, z120 x150.7..160 (Wall111-132). z46 x104..114 is the drive-in gate (`Debris_DriveIn` buyable). x61 z60..70 is the `Debris_DriveInGate` buyable passage.
+6. **Window sockets:** all 11 frames bottom 2.70, centred on their `Window_*` sockets (dxz 0.13-1.00 = socket depth). The 8 outdoor sockets are barricade slots with no frame, by design.
+7. **Escape flood fill** (collision group "Players", from (3,-12), 2-stud grid, 0.9 spherecast at y 2.6, bounds x -90..190 / z -90..140): **5063 cells, reach x -59..163 / z -66..118, 0 outside.**
 
 ## BLOCKED routes
-- **None that trap the player.**
-- The wedge attempts at stairs A and B failed, as intended.
-- Straight-line MoveTo stalls, none of them traps, all resolved by walking around:
-  - shop gondola at (18.1, 21.2)
-  - pump island at (5.6, -29)
-  - diner south wall at (40.3, -41.3)
-  - stair A strip blockers at (89.4, -10.7)
-  - drained pool steps at (96.5, 6.1)
-  - drive-in car at (122.1, 68.4)
-  - drive-in wagon at (117.8, 92.9)
-  - concession hut at (70/80, 89)
-  - back-lot sedan wreck at (38.9, 65.3)
-  - back-lot teal dumpster at (-5.5, 61.4)
+- **None that trap the player.** Stalls, all resolved by walking round: storeroom wall (68.3,-15), pump island/canopy row (z -13), teal sedan (23.4,-29.7), pool north fence (123.5,27.6), drive-in car (143.8,103.8), stair B foot (122.4,41.5, humanoid on lower treads).
 
-## Captures (blob ids; S/W/N/E/D/U = -Z/-X/+Z/+X/35° down/30° up)
+## Captures (blob ids; S/W/N/E/D/U = -Z/-X/+Z/+X/35 deg down/30 deg up)
 | Stop | Position | S | W | N | E | D | U |
 |---|---|---|---|---|---|---|---|
-| Z1_C | 0.2,33.2 | 1795476049128-mowuph | 1795476053721-3x7hv7 | 1795476055283-37bo9u | 1795476056794-yte6fe | 1795476058260-hjx28e | 1795476059896-0c9uq2 |
-| Z1_SMG | 6.5,39.8 | 1795476068045-b3wtof | 1795476069744-68rgef | 1795476071627-iowqz8 | 1795476073143-foihna | 1795476074809-1wierf | 1795476076759-sq4yws |
-| Z1_E | 19.6,17.9 | 1795476086974-drgahl | 1795476088843-wkw7dy | 1795476090395-esqtlz | 1795476091790-6068os | 1795476093640-5yfjma | 1795476095492-zhoo2y |
-| Z1_F (front door) | 0.1,12.0 | 1795476118824-llhaqr | 1795476120540-89pw6f | 1795476122327-5833rf | 1795476123807-gdielk | 1795476125455-88n998 | 1795476127174-7v6gmm |
-| Z1_MIR (mirror corner) | -18.5,13 | 1795476137605-vrf6a9 | 1795476139272-lnxfg2 | 1795476140941-bsdbnb | 1795476142891-g0sfaq | 1795476144605-sexoul | 1795476146606-vpop71 |
-| Z1_W | -13.9,32 | 1795476160155-tyrscr | 1795476161722-9m6u23 | 1795476163723-tb3f4t | 1795476165289-9ptqvd | 1795476166839-71gyrc | 1795476168655-ngjsu4 |
-| Z1G_B | -38.5,19.5 | 1795476182671-7n03da | 1795476184170-arurks | 1795476185719-em3s37 | 1795476187720-ao50qm | 1795476189652-vqk72p | 1795476191087-eu1t7p |
-| Z1G_SG (wall-buy) | -51.3,13.2 | 1795476209186-fbklok | 1795476210770-a0vrk6 | 1795476212686-2a1t0o | 1795476214687-2t9vog | 1795476216603-df1geu | 1795476218237-ddgxyy |
-| Z1G_C (roll-up) | -50.5,-0.4 | 1795476269133-evgm6o | 1795476270850-slzwrd | 1795476272618-5lds8q | 1795476274467-1r3kyw | 1795476276616-bwp0mb | 1795476277982-exr5jb |
-| Z1G_D (Shutter) | -40.8,-4.2 | 1795476286266-pcyk2y | 1795476288049-ezuldg | 1795476289701-v3xpyh | 1795476291416-1vg2t3 | 1795476293448-k74iw1 | 1795476294898-4cw4cz |
-| Z7_WEDGE | -56,-24.8 | 1795476307332-90lmpp | 1795476308982-2bpl8g | 1795476310933-ict0up | 1795476312598-f5grfm | 1795476314851-em149z | 1795476315979-kzdhy6 |
-| Z7_C | -29.9,-39.2 | 1795476326863-0xrqq0 | 1795476328766-xol007 | 1795476330215-n9ywb0 | 1795476331764-w514fi | 1795476333849-7d3ebs | 1795476334835-92b149 |
-| Z7_D | -2.2,-35.7 | 1795476344796-xpxj7s | 1795476346565-wnrq2g | 1795476348281-adgm90 | 1795476349998-up6l4n | 1795476352081-eai8rz | 1795476353548-yy4we5 |
-| Z7_F (forecourt) | 7.3,-4.8 | 1795476390196-t4xltv | 1795476391962-tw6l48 | 1795476393946-sllgvf | 1795476395362-xcv5c4 | 1795476397461-7u7dd0 | 1795476398910-b5kgsg |
-| Z7_E | 23.1,-17.1 | 1795476412061-1we9y6 | 1795476413629-rzg0xn | 1795476415277-8t6si8 | 1795476417027-gcdfu0 | 1795476418928-bbvuac | 1795476420376-gsu281 |
-| Z7_R2 (road) | 9,-53.6 | 1795476430211-rczmov | 1795476431994-391cgp | 1795476433881-18exxw | 1795476435510-yhv05u | 1795476438173-i36hm3 | 1795476438847-av57xs |
-| Z7_R3 (road, pre-power) | 57.3,-48.4 | 1795476450060-aaa89g | 1795476452127-2uubax | 1795476454126-mk0dy8 | 1795476455626-o6p4r5 | 1795476457779-jpx766 | 1795476459227-o9rshe |
-| Z7_REND (east road end) | 72.1,-44 | 1795476470325-iyg43w | 1795476472293-4upm02 | 1795476474258-zek28o | 1795476475857-1ohlug | 1795476478079-xztzby | 1795476479257-0n11ie |
-| Z2D_A (Door_Diner) | 41.6,-24.8 | 1795476504524-uv17b3 | 1795476506256-clyrjb | 1795476508122-y8dfiz | 1795476510023-xuhpb8 | 1795476511789-vctsgg | 1795476513691-jfnifg |
-| Z2D_B (counter end) | 58,-24.5 | 1795476523506-aundms | 1795476525273-ufogr0 | 1795476527039-55t8ng | 1795476528606-r2na33 | 1795476530187-wxqwwx | 1795476532307-byyu0r |
-| Z2D_PW (power, before) | 70.2,-13.5 | 1795476541755-l6w9pn | 1795476543572-a71glu | 1795476545756-fgk40y | 1795476547522-43df4e | 1795476549172-5c6wi7 | 1795476551110-64evf5 |
-| Z2D_ST (storeroom, after) | 73.7,-12.7 | 1795476597322-p6825g | 1795476595555-hzvdfk | 1795476599222-3vrbiv | 1795476591924-1bri25 | 1795476600570-bfd25f | 1795476593824-tu3he4 |
-| Z2D_MG (wall-buy) | 71.1,-22.3 | 1795476610969-tn61lo | 1795476612988-wb4hqg | 1795476614752-p7vobz | 1795476616420-y4613h | 1795476617986-zmhlh9 | 1795476619938-s015nf |
-| Z4_L1 (laundry door, sill) | 84.1,-29.7 | 1795476645618-zwy7t1 | 1795476647418-x37gj7 | 1795476649350-w5o8pv | 1795476651052-w6qnrj | 1795476652886-wucxqd | 1795476654802-9xf375 |
-| Z4_L2 (laundry) | 94.2,-25.4 | 1795476664902-l80c4b | 1795476666368-07v66p | 1795476668099-tp6kjm | 1795476669985-be773s | 1795476672035-f05p7h | 1795476674120-mpckxf |
-| Z5_C1 | 96.5,-14.7 | 1795476685401-hdcevy | 1795476686917-ubxs5k | 1795476688681-3kldbq | 1795476690633-1m4f8s | 1795476692622-88p6to | 1795476693999-lpxyqt |
-| Z5_SA (stair A foot) | 91,6.1 | 1795476763430-kpcgxh | 1795476765221-2gict1 | 1795476766914-ncg1gc | 1795476768764-9rns1q | 1795476770746-kswxir | 1795476772046-z45p30 |
-| Z5_G1 (north gallery) | 99.1,-12.8 (y14.6) | 1795476797828-wv47hn | 1795476799362-cyg3st | 1795476800961-yfnjwh | 1795476803450-2yr6mo | 1795476805030-x7coqw | 1795476806378-f7n1yf |
-| Z5_G3 (east gallery) | 136.8,-3.8 (y14.6) | 1795476829795-203r32 | 1795476831327-vimr7f | 1795476833061-51lqzu | 1795476835128-cpd43y | 1795476836695-10yvxm | 1795476838166-07v6za |
-| Z5_SB (stair B foot) | 119.7,41.2 | 1795476848526-teenmg | 1795476850411-aywhwx | 1795476852296-eby6bm | 1795476853987-fr019e | 1795476855966-zf3jzo | 1795476857492-5ea4ua |
-| Z5_SBE (behind stair B) | 136.2,40.4 | 1795476880458-wv9hmt | 1795476881957-pyf1j8 | 1795476883974-tdpa98 | 1795476886110-ea7894 | 1795476887423-g9pclg | 1795476888955-5qzuzb |
-| Z5_C4 | 123.8,30.7 | 1795476898358-zu49za | 1795476900042-5uk4is | 1795476901874-1g7xvg | 1795476903857-8zo533 | 1795476905791-antn4r | 1795476907408-q29l0a |
-| Z5_PK (perk / vending) | 127,-3.3 | 1795476917240-simlof | 1795476918823-kzat7l | 1795476920574-jvp33t | 1795476922626-k7rf98 | 1795476924424-tpm7a6 | 1795476925878-hswgfx |
-| Z5_DECK (pool deck) | 90.6,18.6 | 1795476940040-nkvojg | 1795476941791-4syf9q | 1795476943523-kl0qv5 | 1795476945340-qy5xnh | 1795476947491-ijhggp | 1795476948555-gm48ei |
-| Z6_A (screen lit) | 108.5,52.1 | 1795476971739-mt3k53 | 1795476973222-cr7lvy | 1795476974855-gdn1bs | 1795476976455-zz7piy | 1795476978393-e4fga0 | 1795476979436-cm4t23 |
-| Z6_SE (corner) | 159.1,55.5 | 1795476997072-mqivct | 1795476998422-kei1zm | 1795476999854-cm2a6u | 1795477001441-yvpo3w | 1795477003557-w5dghg | 1795477004652-ahkgfy |
-| Z6_E (NE) | 154.9,105 | 1795477015252-5nv5ee | 1795477016770-jop8wf | 1795477018507-nq0azu | 1795477020005-eganml | 1795477022119-swmc9i | 1795477023003-cecdy9 |
-| Z6_H (hut) | 92.4,88.5 | 1795477044985-t217kf | 1795477046719-v4b16a | 1795477048235-ks9v4k | 1795477049918-1okcud | 1795477052109-xlmxls | 1795477053185-7d0fk6 |
-| Z6_NW (corner) | 67.8,111.4 | 1795477061770-tu2w8r | 1795477063337-i0qdz4 | 1795477064919-bk70yo | 1795477066553-8bre5x | 1795477068555-du6uzk | 1795477069569-aevomw |
-| Z6_G (gate pocket) | 70.7,64.1 | 1795477135816-7xhjmz | 1795477137516-uitazc | 1795477139268-xwggfb | 1795477140815-61up7v | 1795477142966-a51vik | 1795477144047-jehs32 |
-| Z7_B1 (back lot) | 45.5,59.6 | 1795477152900-uw9jj0 | 1795477154449-ng5jf3 | 1795477156151-niqd67 | 1795477157767-kwmdyr | 1795477159984-5340r4 | 1795477160997-h1hwuu |
-| Z7_B2 (Door_ShopBack) | 18.6,57.4 | 1795477227433-btgboo | 1795477228978-i9oryc | 1795477230678-lpvhsz | 1795477232830-g97rfh | 1795477234698-oo8r24 | 1795477235993-gu6ptv |
-| Z7_B4 (NW corner) | -17,60.2 | 1795477253294-yv8uw7 | 1795477254677-eznkkl | 1795477256343-7p9ptj | 1795477258161-b3qj28 | 1795477260164-z433ut | 1795477261442-3nkwal |
-| Z3_DRY (dryer arch) | 39.8,40 | 1795477321476-2lc6jr | 1795477323024-cy9zxx | 1795477324657-xkl5ai | 1795477326457-ap3xgd | 1795477328410-0kj3v7 | 1795477329941-gmmvsx |
-| Z3_MIT (mitter) | 40,28.6 | 1795477337841-7zirnj | 1795477339690-yng9gx | 1795477341557-e1dgku | 1795477343123-7vuph4 | 1795477344774-otcnr7 | 1795477346157-lwr5bd |
-| Z3_BR18 (south brush) | 40,20 | 1795477353856-sxhq5k | 1795477355556-xgcnyi | 1795477357123-scijop | 1795477358806-l7m97e | 1795477360590-8xgnpd | 1795477362024-b2xkhc |
-| Z4_LANE (past Door_CarWash) | 40,4 | 1795477369973-03qmxn | 1795477371648-q2uuiv | 1795477373489-32e5qk | 1795477375156-bu8ldc | 1795477377008-q876l3 | 1795477378289-rwals1 |
-| Z7_R3b (road, owl lit) | 27.2,-50.5 | 1795477389888-d163pv | 1795477391623-72z5uw | 1795477393540-r0pvs8 | 1795477395306-py808p | 1795477397175-ar0caa | 1795477398321-ggmtcl |
+| Z1_C | -0.3,32.2 | 1795478153545-d0cthv | 1795478154695-rztaot | 1795478156234-z0ud89 | 1795478157715-23ykcd | 1795478158961-jfzphy | 1795478160746-a3nq9a |
+| Z1_SMG | 6,39.5 | 1795478173263-vqfqwn | 1795478174911-6zfdk6 | 1795478176694-hukeqk | 1795478178109-ond8sc | 1795478179675-pspuar | 1795478181509-0szcsw |
+| Z1_E | 19.6,18.6 | 1795478192923-c9nchn | 1795478194710-uag64b | 1795478196194-7mta6s | 1795478197640-6lgsyf | 1795478199456-c13qv8 | 1795478201242-y56yqo |
+| Z1_F (front door) | 0.7,12.1 | 1795478212423-s72ovv | 1795478214191-c3m8we | 1795478215694-6e8l0t | 1795478217176-scqfb5 | 1795478218988-bmynr2 | 1795478220590-oqylbs |
+| Z1_MIR (mirror corner) | -17.7,13 | 1795478232390-78sk2i | 1795478233855-ffeylv | 1795478235557-4mttl1 | 1795478237357-y58wo9 | 1795478238970-mg0msg | 1795478240922-4t1mwg |
+| Z1_W | -13.9,31.3 | 1795478254490-d2eyml | 1795478256070-rnj5pv | 1795478257906-ir7ys2 | 1795478259563-0k64h6 | 1795478261106-83hlgl | 1795478263137-a0ixue |
+| Z1G_B | -37.8,19.5 | 1795478276027-ucj1v5 | 1795478277536-wimx8t | 1795478279202-5n9y9e | 1795478281403-d1wzdn | 1795478283539-w85nmv | 1795478285189-sxw9pd |
+| Z1G_SG (wall-buy) | -50.6,13.5 | 1795478322074-3ll9mn | 1795478323900-kcm77t | 1795478325650-b0wk39 | 1795478327802-pon0ou | 1795478329818-51k2v8 | 1795478331350-bpt28g |
+| Z1G_C (roll-up) | -46.4,-1.3 | 1795478341383-est7ec | 1795478343132-bvzd28 | 1795478345089-qfa059 | 1795478346917-utdnzq | 1795478348815-rtlddg | 1795478350416-boy81u |
+| Z7_SF (outside shop/garage) | -18.8,-10.4 | 1795478365200-eg6gsq | 1795478366898-jwbk9g | 1795478368882-903zsy | 1795478371033-bprn6a | 1795478372921-nr6vn1 | 1795478374449-kjxptc |
+| Z7_C | -30,-39 | 1795478418198-d2xwac | 1795478419999-ql9vxg | 1795478421714-bdhkae | 1795478423607-6yhrju | 1795478426016-bvig6o | 1795478426847-jmkdft |
+| Z7_R2 (road) | 8.3,-53.3 | 1795478441080-75l3qs | 1795478442998-qzw1qc | 1795478444897-0kqjs7 | 1795478446698-uqoc2h | 1795478448882-7al67p | 1795478449961-bp19z1 |
+| Z2D_A (diner) | 48.9,-24.5 | 1795478466363-gmu3f3 | 1795478468346-qe2zio | 1795478469863-sc9umy | 1795478471580-ld2yc8 | 1795478473211-uuls2y | 1795478475250-wp8dss |
+| Z2D_PW (power, before) | 69.6,-13.8 | 1795478488030-qngxgs | 1795478489681-3lx5fh | 1795478491546-uh2vg0 | 1795478493398-9u8x9r | 1795478495162-opuphk | 1795478497178-cv2kha |
+| Z2D_ST (storeroom, after) | 74,-12.2 | 1795478540728-6hzfnu | 1795478538944-l6xkki | 1795478542576-uy1v8w | 1795478537062-5qa8z5 | 1795478544276-2chvu8 | 1795478545994-89w420 |
+| Z2D_MG (wall-buy) | 70.9,-22.3 | 1795478572543-nqa3n5 | 1795478574559-3vtxiu | 1795478576208-grk6u0 | 1795478578095-qkezd4 | 1795478579574-eq0ts4 | 1795478581630-gzejcm |
+| Z4_L1 (laundry door, sill) | 83.5,-29.6 | 1795478592074-iqnla7 | 1795478593690-pl7gef | 1795478595641-1koh94 | 1795478597559-a01k0w | 1795478599422-18s1km | 1795478601524-3jwu4z |
+| Z5_C1 | 96.4,-15.7 | 1795478615190-sqd0iw | 1795478617006-yy4jmt | 1795478618804-fc750z | 1795478620773-rr2z6f | 1795478623026-7z05q1 | 1795478624507-7a6mf8 |
+| Z5_SA (stair A foot) | 91.8,3.8 | 1795478637905-xrgsci | 1795478639846-qxvj0n | 1795478641672-yvyaxg | 1795478643571-tt3goy | 1795478645590-d8t9lk | 1795478647221-kbrzf5 |
+| Z5_G1 (north gallery) | 98.8,-12.8 (y14.6) | 1795478676671-tqsth5 | 1795478678386-cfb76g | 1795478680102-selv2g | 1795478682137-m994x3 | 1795478684023-yhd1fy | 1795478685569-vn4tvq |
+| Z5_G3 (east gallery) | 136.8,-3.9 (y14.6) | 1795478698287-r940am | 1795478699619-77l7e7 | 1795478701768-gi74wu | 1795478703754-oc29op | 1795478705454-f4reod | 1795478707019-qfrfx8 |
+| Z5_SB (stair B foot) | 120.6,41.3 | 1795478721985-drnm5d | 1795478723884-r5cood | 1795478725670-wg00ol | 1795478727386-v96c50 | 1795478729356-nofq95 | 1795478730785-0nu997 |
+| Z5_C4 (pool north) | 123.5,27.6 | 1795478798016-xpui05 | 1795478799749-na02av | 1795478801530-deawso | 1795478803649-4rnius | 1795478805548-gtpopk | 1795478807065-d7hyzq |
+| Z5_PK (perk / vending) | 127.2,-2.7 | 1795478833548-mni6oj | 1795478835215-2p8uuk | 1795478837097-0p10ah | 1795478839164-dbx8jj | 1795478841114-t35vvn | 1795478842632-55brz7 |
+| Z6_A (screen lit) | 108.6,51.2 | 1795478869962-1s5kjs | 1795478871711-y0x5fq | 1795478873428-1jwoyx | 1795478875281-2u6nvq | 1795478877433-ct5vvn | 1795478878679-so11xf |
+| Z6_E (NE) | 155.1,105 | 1795478935327-7sbgw8 | 1795478937059-f4kblv | 1795478938979-jav1o9 | 1795478940778-co33bx | 1795478943046-qhz1fk | 1795478944158-5y69mi |
+| Z6_H (hut) | 92.4,93.9 | 1795478959759-u4g0pg | 1795478961477-ytghrx | 1795478963310-wgjnz3 | 1795478965025-tjpmev | 1795478967244-kzlngv | 1795478968341-zez4b3 |
+| Z6_NW (corner) | 68.9,111.2 | 1795478980507-110pfs | 1795478982210-3q59iw | 1795478984025-w27prd | 1795478985875-t4ezvj | 1795478988145-jm5d7f | 1795478989356-8frp17 |
+| Z6_G (gate pocket) | 70.7,64.1 | 1795479016909-g8ms2j | 1795479018641-erqavr | 1795479020590-zev4k3 | 1795479022290-w4l9t0 | 1795479024511-9vaa0b | 1795479025456-buel58 |
+| Z7_B1 (back lot) | 45.7,59.6 | 1795479038341-dkjclj | 1795479040107-9nim26 | 1795479041642-duzecb | 1795479043379-t5cs7e | 1795479045896-dq1v5o | 1795479046756-lw3vqa |
+| Z3_DRY (dryer arch) | 39.5,40.6 | 1795479060040-mjzlyo | 1795479061955-yp2r7c | 1795479063572-n866k2 | 1795479065521-wg34dy | 1795479067606-87ctka | 1795479069021-b57e1y |
+| Z3_MIT (mitter) | 40,29.4 | 1795479078223-spt448 | 1795479080172-y5se29 | 1795479082256-ahhmlf | 1795479083803-spd9uh | 1795479085905-pjg6uq | 1795479087338-p9i76s |
+| Z3_BR (south brush) | 40,21.1 | 1795479095770-qpp1st | 1795479097503-pb4w1i | 1795479099070-w14uko | 1795479100652-xf5bbw | 1795479102405-87u9ik | 1795479103919-e0n97f |
+| Z4_LANE (past Door_CarWash) | 40,4.7 | 1795479128204-1ifisj | 1795479129935-4s8jus | 1795479131786-zqwwaz | 1795479133686-30dmhr | 1795479135470-wnc955 | 1795479140352-0lhjxn |
+| Z7_B2 (Door_ShopBack) | 18.6,57.4 | 1795479151487-24twth | 1795479152869-sen4k6 | 1795479154688-q4ijlb | 1795479156536-648orm | 1795479158321-vnqv8u | 1795479159918-9khd3a |
+| Z7_B4 (NW corner) | -16.4,59.8 | 1795479171502-1d38ze | 1795479172821-562h98 | 1795479174601-nop03u | 1795479176484-rcb9i3 | 1795479178255-a30yz8 | 1795479179736-nzi0bh |
+| Z7_R3b (road, owl lit) | 27.2,-50.4 | 1795479277633-ore0vo | 1795479279715-re42du | 1795479281697-7khev8 | 1795479283565-820v3z | 1795479285602-r2rtx8 | 1795479286896-ew9bqd |
+
+Z1G_* rows are the garage (zone Z1). Z7_B2_N looks at barricade 2, Z7_B4_E at barricade 1.
 
 **Extra captures:**
-- Z1G_stick_check `1795476242670-l1qrh7`: the fascia stub in the garage.
-- Barricade views:
-  - Z7_BAR1_in `1795477298648-b57u10`, Z7_BAR1_out `1795477300383-hoepux`, Z7_BAR1_outlow `1795477301995-egsjpl`
-  - Z7_BAR2_in `1795477208316-7akgdf`, Z7_BAR2_out `1795477210341-bcglw1`, Z7_BAR2_outlow `1795477211864-vkw0u0`
-- Z7_PINE_check `1795477473355-jccly0` and Z7_PINE_check2 `1795477475022-7j74qa`: the pine-card bases from the back lot.
-- Z1_POSTER_side `1795477513850-rau6cf`: a poster edge-on.
+- Fascia stub in the garage: Z1G_stub_close `1795478306402-cheqmx`, Z1G_stub_check_close `1795479442543-6pt5er`, Z1G_stub_check_far `1795479444041-ffyxs5`.
+- Fascia from outside: Z1_FASCIA_out_corner `1795479431439-7j6b8r`, Z1_FASCIA_out_wide `1795479433122-q5p1aq`.
+- Posters edge-on: `1795479482622-pii8m4`, `1795479484323-7hlxph`.
+- Barricades: Z7_BAR1_in `1795479191520-ybffca`, Z7_BAR1_outlow `1795479193521-n72t4j`, Z7_BAR2_outlow `1795479195239-1639pu`.
+- Pine-card bases: `1795479390562-bj4kxs`, `1795479392328-f0baf3`.
+- Car wash looking back north from the spray arch: `1795479126319-yj5ifb`.
 
-Z1G_* rows are the garage, part of zone Z1.
+Walked through without a six-view stop this run (looked at in passing): forecourt (7.3,-5), diner counter end (58,-24.5), laundry centre (94,-25), pool deck west (91.8,3.8 covered by Z5_SA), drive-in SE corner (145,92), east road end.
 
 ## To fix (builder)
-1. **[A3] Shop posters `Shop/Poster_s1..s5`:** move each 0.10 toward its wall.
-   - s1/s2: z 8.62 → 8.52
-   - s3: x -24.38 → -24.48
-   - s4: x 24.38 → 24.48
-   - s5: z 47.38 → 47.48
-   - Or use a 0.005 wall offset in the poster placement.
-2. **[A2] Shop front fascia `Static_Roofs_0_C7` and front ceiling slab `Static_Roofs_0_C5`:** trim the west end from x -26.20 to -25.9 so it stops inside the shop/garage wall. Today it shows as a beige stub in the garage at (-26.1, 12.2-15.1, 6.5-7.1).
-3. **Minor:**
-   - Mirror C2/C4: Reflectance about 0.3.
-   - `Bins/WheelieBin_red_3` (128, 35) is climbable (not re-tested this run).
+1. **[A2] `Static_Roofs_0_C7` (shop front fascia) and `Static_Roofs_0_C5` (front ceiling slab):** trim the west end from x -25.90 to **x -24.5** (garage wall `Wall041` spans x -25.5..-24.5; its garage-side face is -25.5, so -25.9 still shows 0.4 of beige stub inside the garage at (-25.7, 12.2-15.1, 6.5-7.1)). The outside join with the garage wall stays closed.
+2. **Minor:**
+   - Car-wash pads, drains and spray nozzles: pure black reads as holes; use ~55,55,60.
+   - Poster_s3: move ~0.7 away from the garage door casing (z centre 14.47 -> ~13.8).
+   - Mirror C2/C4: Reflectance ~0.3.
    - Raise `SpeakerPost` 0.3.
-   - Car-wash pads and drains: lift to about 55,55,60.
-   - Fill in the menu board.
-   - VendGlass crack.
-   - Lower the 17 floating `Forest/PineCard_*` bases (0.06-0.42).
-   - Optional: slope the terrain to the barricade aprons' outer face.
+   - Fill in the diner menu board; VendGlass crack.
+   - Lower the 30 floating `Forest/PineCard_*` (min gaps 0.08-1.49), first (31.6,84.5) and (-25.7,84.3).

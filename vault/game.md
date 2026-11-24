@@ -86,3 +86,4 @@
 - 2026-11-21 — Boss "Behemoth" every 5 rounds (tier = round/5; HP 2800 x1.8 per tier x (1 + 0.75 per extra player); horde x0.45 alongside). Tiers: Feral r6, Armoured r8, Bloater r11 (Config/Zombies). Any leg loss = crawler for every type.
 - 2026-11-21 — Admin test commands in live servers: /round N, /spawn, /god, /points (owner, group rank >= 254, Config/Admin list). A zombie that makes no progress for 25 s is relocated; after 3 tries it is removed so a round can never hang.
 - 2026-11-22 — Default FOV 75 (was 80, user). Saved settings keep their own value.
+- 2026-11-24 — Armoury expansion (user): 14 new guns (4 more wall-buys on Last Stop: Coachgun 500, Ranger 750, Patriot 1200, Speakeasy 1750; box-only Warden, Rattler, Mauler, Brigand, Hammer, Longbow, Thumper; wonders Nova, Arc Coil, Gale), mystery box 950 with 5 spots + crow move. Numbers + rules: vault/armoury.md.

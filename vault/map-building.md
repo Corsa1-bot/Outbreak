@@ -84,3 +84,4 @@ Tag every hook `Outbreak_<kind>`.
      - The reviewer can trigger ProximityPrompts with user_keyboard_input "E".
 - Roof slabs/fascias on a shared wall end INSIDE the wall (past its centre, short of the neighbour's inner face, e.g. -25.45 for a wall at -25.5..-24.5); check every roof element against each neighbour volume, not only the cited one (Last Stop shop->garage stub, 2 rounds).
 - Zombie windows need their inside clear: no prop within ~4 studs inside a window span (landing point + repair stance). Cars, booths, washers and workbenches drifted into 7 window boxes on Last Stop; the gate's 'windows' check catches it.
+- Box-collision props block with their whole bounding box: check window landing clearance (1.8 disc) against the collision shape, not the visual mesh (CoolerBank passed the mesh check, failed in Play).

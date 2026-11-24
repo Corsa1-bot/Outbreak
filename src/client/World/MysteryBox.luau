@@ -113,7 +113,11 @@ local function setLid(v, angle)
 	v.angle = angle
 end
 
+-- a new swing replaces the one in flight (two at once fight and the later-ending one wins)
 local function swingLid(v, to, time)
+	if v.swing then
+		v.swing:Disconnect()
+	end
 	local from, start = v.angle or 0, os.clock()
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
@@ -121,8 +125,10 @@ local function swingLid(v, to, time)
 		setLid(v, from + (to - from) * (1 - (1 - t) ^ 3))
 		if t >= 1 then
 			conn:Disconnect()
+			v.swing = nil
 		end
 	end)
+	v.swing = conn
 end
 
 -- build the visual for a spot: the full crate while Active, else just its pallet
@@ -237,8 +243,13 @@ local function endRoll(spot, sink)
 			roll.model:Destroy()
 		end
 	end
-	if v then
+	-- shut only after a roll really ended (Open calls this to clear a stale roll; closing then shut the fresh
+	-- lid 0.7 s into the open), and not if a new roll has started by the time the delay runs
+	if v and roll then
 		task.delay(sink and 0.8 or 0.2, function()
+			if rolls[spot] or spots[spot] ~= v then
+				return
+			end
 			swingLid(v, 0, 0.5)
 			Sfx.play("BoxClose", spot.Position)
 			TweenService:Create(v.light, TweenInfo.new(0.6), { Brightness = 0.6 }):Play()
@@ -290,6 +301,11 @@ function handlers.Open(ev)
 			task.wait(gap)
 		end
 		if rolls[spot] ~= roll then
+			-- ended under us (Take/Expire/Crow): never leave the last cycling gun floating
+			if roll.model then
+				roll.model:Destroy()
+				roll.model = nil
+			end
 			return
 		end
 		if roll.model then
@@ -297,6 +313,7 @@ function handlers.Open(ev)
 			roll.model = nil
 		end
 		if ev.final == "Crow" then
+			roll.crowed = true
 			crow(v, v.rise.Position + Vector3.new(0, 1, 0))
 		else
 			roll.model = floatModel(ev.final)
@@ -328,10 +345,21 @@ function handlers.Expire(ev)
 end
 
 function handlers.Crow(ev)
-	-- the crow already burst out at the end of the roll; the lid stays up while the box leaves
+	-- the crow bursts out at the end of the roll; the server's Crow often lands before the client's cycle loop
+	-- ends, so it clears the last gun and bursts here if the loop hasn't. The lid stays up while the box leaves
 	local spot = spotByName(ev.spot)
-	if spot then
+	local roll = spot and rolls[spot]
+	if roll then
 		rolls[spot] = nil
+		if roll.model then
+			roll.model:Destroy()
+			roll.model = nil
+		end
+		local v = spots[spot]
+		if v and v.rise and not roll.crowed then
+			roll.crowed = true
+			crow(v, v.rise.Position + Vector3.new(0, 1, 0))
+		end
 	end
 end
 

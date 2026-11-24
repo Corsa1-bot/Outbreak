@@ -20,6 +20,7 @@ local Cfg = require(ReplicatedStorage.Shared.Config.Box)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
 local Combat = require(script.Parent.Combat)
+local DevPrompt = require(script.Parent.DevPrompt)
 
 local Box = {}
 
@@ -61,6 +62,18 @@ local function held(player)
 	return t
 end
 
+-- shipped = in Config/Box.Ready and its model is built (a box gun with no model would hand out a placeholder)
+local ready = {}
+for _, k in Cfg.Ready or {} do
+	ready[k] = true
+end
+local function shipped(name)
+	local models = ReplicatedStorage:FindFirstChild("Models")
+	local weapons = models and models:FindFirstChild("Weapons")
+	return ready[name] == true and weapons ~= nil and weapons:FindFirstChild(name) ~= nil
+end
+Box.shipped = shipped
+
 -- the pool for this buyer: never a gun they hold; at most one wonder per player; a wonder someone holds is out
 local function pool(buyer)
 	local mine = held(buyer)
@@ -83,7 +96,7 @@ local function pool(buyer)
 	end
 	local list, total = {}, 0
 	for name, w in Cfg.Weights do
-		if type(Weapons[name]) == "table" and Weapons[name].Mag and not mine[name] and not (isWonder(name) and (hasWonder or taken[name])) then
+		if type(Weapons[name]) == "table" and Weapons[name].Mag and shipped(name) and not mine[name] and not (isWonder(name) and (hasWonder or taken[name])) then
 			table.insert(list, { name, w })
 			total += w
 		end
@@ -297,13 +310,15 @@ function Box.start()
 	prompt.MaxActivationDistance = Cfg.PromptDistance
 	prompt.RequiresLineOfSight = false
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.Triggered:Connect(function(player)
+	local function trigger(player)
 		if state == "Offer" then
 			take(player)
 		else
 			roll(player)
 		end
-	end)
+	end
+	prompt.Triggered:Connect(trigger)
+	DevPrompt.register(prompt, trigger) -- DevPrompt = "PromptAt" (the live spot's prompt holder)
 	folder.Parent = level
 	Box.reset()
 end

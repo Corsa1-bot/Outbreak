@@ -11,6 +11,10 @@ return {
 	Size = Vector3.new(7, 2.6, 2.6), -- the crate's collider (long axis along the spot's X)
 	PromptDistance = 7,
 
+	-- only guns that have SHIPPED can be rolled: listed here AND built in ReplicatedStorage.Models.Weapons.<key>.
+	-- Lane B adds each key once its model + viewmodel pass their gates. Weights below stay the design's.
+	Ready = { "SMG", "Shotgun", "MG", "Coachgun", "Ranger", "Patriot", "Speakeasy" },
+
 	-- box pool: weight per gun key in Config/Weapons (the starter pistol and knife are never rolled)
 	Weights = {
 		SMG = 3, Shotgun = 3, MG = 3, Coachgun = 3, Ranger = 3, Patriot = 3, Speakeasy = 3,

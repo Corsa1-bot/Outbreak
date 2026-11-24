@@ -884,6 +884,28 @@
     8.08
    ]
   },
+  "Chainlink1": {
+   "parts": [
+    {
+     "name": "Chainlink1",
+     "tris": 140,
+     "size": [
+      1.5,
+      7.7,
+      0.35
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 140,
+   "collision": "box",
+   "size": [
+    1.5,
+    7.7,
+    0.35
+   ]
+  },
   "Chainlink10": {
    "parts": [
     {
@@ -1192,26 +1214,26 @@
     0.35
    ]
   },
-  "Chainlink6_nl_v001": {
+  "Chainlink6_np": {
    "parts": [
     {
-     "name": "Chainlink6_nl_v001",
-     "tris": 132,
+     "name": "Chainlink6_np",
+     "tris": 92,
      "size": [
-      6.07,
-      7.7,
-      0.35
+      5.64,
+      6.83,
+      0.14
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 132,
+   "tris": 92,
    "collision": "box",
    "size": [
-    6.07,
-    7.7,
-    0.35
+    5.64,
+    6.83,
+    0.14
    ]
   },
   "Chainlink6_nr": {
@@ -1649,13 +1671,13 @@
     40.0
    ]
   },
-  "CoolerBank4_s3": {
+  "CoolerBank3_s3": {
    "parts": [
     {
-     "name": "CoolerBank4_s3",
-     "tris": 4148,
+     "name": "CoolerBank3_s3",
+     "tris": 3190,
      "size": [
-      10.6,
+      8.1,
       8.85,
       4.7
      ],
@@ -1663,12 +1685,12 @@
      "color": null
     },
     {
-     "name": "CoolerBank4_s3_Glow_label",
-     "tris": 392,
+     "name": "CoolerBank3_s3_Glow_label",
+     "tris": 270,
      "size": [
-      9.42,
-      5.23,
-      0.32
+      6.95,
+      5.29,
+      0.33
      ],
      "glow": "label",
      "color": [
@@ -1678,10 +1700,10 @@
      ]
     },
     {
-     "name": "CoolerBank4_s3_Glow_cooler",
-     "tris": 48,
+     "name": "CoolerBank3_s3_Glow_cooler",
+     "tris": 36,
      "size": [
-      10.05,
+      7.55,
       6.3,
       0.04
      ],
@@ -1693,7 +1715,7 @@
      ]
     },
     {
-     "name": "CoolerBank4_s3_Glow_crack",
+     "name": "CoolerBank3_s3_Glow_crack",
      "tris": 8,
      "size": [
       4.54,
@@ -1708,10 +1730,10 @@
      ]
     }
    ],
-   "tris": 4596,
+   "tris": 3504,
    "collision": "box",
    "size": [
-    10.6,
+    8.1,
     8.85,
     4.7
    ]
@@ -5690,7 +5712,7 @@
      "name": "Workbench_s2",
      "tris": 612,
      "size": [
-      8.0,
+      7.65,
       7.3,
       3.12
      ],
@@ -5701,7 +5723,7 @@
    "tris": 612,
    "collision": "box",
    "size": [
-    8.0,
+    7.65,
     7.3,
     3.13
    ]

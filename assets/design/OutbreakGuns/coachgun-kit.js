@@ -79,10 +79,10 @@ function Coachgun(THREE) {
   }
   B(h, 'BreechFace', 'SteelDark', 0.13, 0.05, 0.006, 0, 0.105, -0.38);
   // standing breech: hides the barrels' rear ends from the eye (review: two grey discs filled the ADS view)
-  B(h, 'StandingBreech', 'Steel', 0.17, 0.1, 0.02, 0, 0.165, -0.37);
-  B(h, 'RibEnd', 'Steel', 0.05, 0.03, 0.05, 0, 0.195, -0.355);
-  B(h, 'RearSightLeft', 'SteelDark', 0.014, 0.0165, 0.02, -0.011, 0.2183, -0.36);
-  B(h, 'RearSightRight', 'SteelDark', 0.014, 0.0165, 0.02, 0.011, 0.2183, -0.36);
+  B(h, 'StandingBreech', 'Steel', 0.17, 0.08, 0.02, 0, 0.155, -0.37); // top under the barrels' top line: rib + barrels show in ADS
+  B(h, 'RibEnd', 'Steel', 0.05, 0.03, 0.05, 0, 0.18, -0.355);
+  B(h, 'RearSightLeft', 'SteelDark', 0.014, 0.0315, 0.02, -0.011, 0.21075, -0.36); // taller down to the lowered rib end, same top
+  B(h, 'RearSightRight', 'SteelDark', 0.014, 0.0315, 0.02, 0.011, 0.21075, -0.36);
   // Tang, top lever (angled right), safety slide
   B(h, 'Tang', 'Steel', 0.06, 0.012, 0.27, 0, 0.206, -0.195);
   C(h, 'TangScrew', 'SteelDark', 0.007, 0.004, 0, 0.213, -0.075);

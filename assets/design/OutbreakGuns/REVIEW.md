@@ -212,3 +212,46 @@ Image dir: same as above (`...\tool-results\mcp-Roblox_Studio-blob-<id>.jpg`).
   - Two short sprints; the first hit the Hornet sign wall.
   - Pistol briefly equipped.
 - Play was stopped by the reviewer (the reviewer started it). TestLock is left "B".
+
+## 2026-11-24 E2 Coachgun re-check
+
+Re-check after #236-#241. Fresh Play started by the reviewer, with the same setup as above. TestLock "B", left as is.
+- Live fixes confirmed in Play: fences 0.05x0.06x0.06, `StandingBreech` present, SightTip is a `Weld` 0.014 from the bead.
+- Method: same as above. DevPoseU scrubs waited 0.15 s or more per step, and the u 0.55 numbers stayed the same across 6 frames and after 1 s.
+
+### Verdict: rest PASS, reload u0.12 PASS, reload u0.3 PASS, reload u0.55 PASS (minor note), ADS FAIL (minor), red insert PASS, sprint PASS
+
+- **Rest: PASS.** Unchanged from above. The shells are hidden while the gun is closed. img `1795484866093-hipo5e`
+- **A1 reload u0.12 / u0.3: PASS.**
+  - The gun is side-on, with the muzzle left (Handle eye (-0.29,-0.12,-0.81)).
+  - The barrels hang down-left and are open 28 deg at u0.12 and 38 deg at u0.3.
+  - At u0.12 both shell rims show at the breech. At u0.3 both empty chambers show, and the left hand is away.
+  - Eye coverage at u 0.12 / 0.2 / 0.3: barrels 119 / 151 / 182 cells (was 10-40).
+  - Info:
+    - Stock wood is still about 500 cells (about 4.4% of the screen), now a stock seen in profile across the centre with the crosshair on it. It reads as a gun, but the blurry wood texture is the biggest surface on screen.
+    - The right sleeve is about 870 cells.
+  - img: u0.12 `1795484878627-cztvrz`, u0.3 `1795484905092-2mq0xi`
+- **A2 reload u0.55: PASS, with a minor note.**
+  - The shells appear at u0.50 with the RingFinger 0.040 away, so they no longer float.
+  - For u 0.53-0.62 the RingFinger touches the shells (0.000), and the thumb stays 0.014 from Shell2's brass.
+  - From the eye, the glove is right at the two red shells, at the breech, and reads as feeding them in. The forearm and watch are still large: LeftArm is about 1060 cells, about 9% of the screen.
+  - Note: the thumb lies along the outside of the left shell's brass (barrel-space x 0.626-0.673, y 0.137-0.250) and points forward toward the muzzle. It is not on the rim faces: rim1 is 0.104 away and rim2 0.054. The outside view shows both yellow rim faces bare.
+  - Optional fix: swing the thumb about 60-70 deg toward the bore axis so its pad sits on the rims, x 0.70 or more.
+  - img: eye `1795484926607-lzt6wh`, outside above `1795484938138-yebdjv`
+- **A3 ADS: FAIL (minor). Better, but the sight picture is still a box.**
+  - Alignment is good: the bead sits between the rear posts on the crosshair.
+  - But the new StandingBreech (0.17x0.10, 0.56 from the eye, top at -0.013) shows as a ~200x200 px grey plate with the two fence discs on it, right under the crosshair.
+  - Its top edge is above the barrels' top line (-0.020 at 0.57), so neither barrel nor the rib shows; only a ~10 px sliver near the bead.
+  - Fix: lower the StandingBreech top by about 0.02 (to <= -0.030 eye-space; height 0.10 -> 0.08, or move it down 0.02), and drop RibEnd (top -0.018) by 0.015. The barrel tops and rib then run from the plate to the bead.
+  - img: `1795484959423-dklfc5`, zoom `1795484989319-j27mdf`
+- **A4 red insert: PASS.** SightTip is 0.014 from the bead, and the zoom shows a red band on the brass bead between the rear posts. img `1795484989319-j27mdf`
+- **A5 sprint: PASS.**
+  - The Handle goes to eye y -0.56..-0.64 (was -0.73), and the muzzle to x -0.45..-0.76 at z -1.65.
+  - The gun lies lowered across the body: barrels, receiver with hammers, wood stub and the left glove at the fore-end all show.
+  - img `1795485022770-k1ylap` (`1795485005852-szwu5j` = run ended at a door)
+
+Cleanup:
+- No E2Snap, binds removed, Camera E2* attrs cleared, DevPoseU nil.
+- LTM 1 only on LeftArm IndexFinger and the shells (hidden while closed, as designed). FOV is back to 75.
+- Side effects: 1 shot plus 1 reload (Coachgun 2/29), and two short sprints.
+- Play was stopped. TestLock is left "B".

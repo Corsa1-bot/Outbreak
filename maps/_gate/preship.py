@@ -698,6 +698,26 @@ if run('decals'):
                     break
         for nm, k in bad.items():
             if k >= CFG.get('decal_hits', 2): hit('decals', '%s %s is crossed by %s (%d of 15 samples)' % (a['kind'], a['name'], nm, k), c)
+        # seen from the room: sight lines from each sample out to 7 studs at 0 and +-40 degrees must be clear of props
+        face = None
+        for sd in (1, -1):                                                  # the room side = the side facing away from a wall
+            r = BV_D.ray_cast(c + n * sd * .6, -n * sd, 1.2)
+            if r[0] is not None and OWN_D[r[2]] >= 0 and INST[OWN_D[r[2]]].name.startswith('Static_Walls'): face = n * sd; break
+        if face is None: continue                                           # mounted on a prop (signs): no wall to read it on
+        vis = tot = 0; who = {}
+        for u in (-.45, -.25, 0, .25, .45):
+            for v in (-.45, 0, .45):
+                q = c + t * (u * sz[0]) + Vector((0, v * sz[1], 0)) + face * .05
+                for ang in (0, 40, -40):
+                    d = Matrix.Rotation(math.radians(ang), 3, 'Y') @ face
+                    rr = BV_D.ray_cast(q, d, CFG.get('decal_view', 7.0)); tot += 1
+                    if rr[0] is None: vis += 1
+                    else:
+                        o = OWN_D[rr[2]]; nm = INST[o].name if o >= 0 else 'terrain'
+                        if nm.startswith('Static_'): vis += 1          # walls / floors at a grazing angle are not 'in front'
+                        else: who[nm] = who.get(nm, 0) + 1
+        if tot and vis / tot < CFG.get('decal_visible', 0.9):
+            hit('decals', '%s %s only %d%% visible from the room (blocked by %s)' % (a['kind'], a['name'], 100 * vis // tot, ', '.join(sorted(who, key=who.get, reverse=True)[:2])), c)
     log('decals', len(HITS['decals']))
 
 # ------------------------------------------------------------------ report

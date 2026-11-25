@@ -12,7 +12,8 @@ local Sfx = require(script.Parent.Parent.FX.Sfx)
 local HEAR = 95 -- studs
 local NEAR = 26 -- from here they are on to you
 local MAX_IDLE = 6
-local MAX_ALL = 9 -- a mob swinging at you: not every swing is a shout
+local MAX_ALL = 7 -- a mob swinging at you: not every swing is a shout
+local SHOUT_EVERY = 0.35 -- seconds between two shouts, over all zombies
 local VOLUME = { idle = 0.62, alert = 0.85, attack = 0.95, hurt = 0.6, death = 0.95 }
 local TAKES = 6 -- idle takes one zombie draws from
 local BEHIND = 15 -- studs: a zombie this close at your back gives itself away
@@ -21,6 +22,7 @@ local FADE = 0.12
 
 local rng = Random.new()
 local live = {} -- zombie -> record
+local shoutAt = 0
 local lastTake = {} -- id -> when it last played anywhere (the same take is never heard twice close together)
 
 local function now()
@@ -127,9 +129,10 @@ local function add(model)
 	end
 	live[model] = rec
 	table.insert(rec.conns, model:GetAttributeChangedSignal("Swing"):Connect(function()
-		if rec.busy > now() or talking() >= MAX_ALL or rng:NextNumber() < 0.35 then
+		if rec.busy > now() or now() - shoutAt < SHOUT_EVERY or talking() >= MAX_ALL or rng:NextNumber() < 0.35 then
 			return
 		end
+		shoutAt = now()
 		local v = set(rec)
 		say(rec, "attack", v.attack, VOLUME.attack, v.Pitch)
 		rec.nextAt = now() + rng:NextNumber(2, 4)

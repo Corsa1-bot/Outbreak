@@ -481,6 +481,124 @@ local function gone(level)
 	end
 end
 
+-- The walled-in lot between the car wash, the diner and the pool (user 2026-11-25): the zombie window in its fence comes out
+-- and a door to buy goes in (a copy of the car wash door in a brick gate). It opens zone 8.
+local GATE = CFrame.new(84, 0, 34)
+local function invisible(parent, name, size, pos, props)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored, p.CanTouch, p.CanQuery, p.Transparency, p.CastShadow = true, false, false, 1, false
+	p.Size, p.Position = size, pos
+	for k, v in props or {} do
+		p[k] = v
+	end
+	p.Parent = parent
+	return p
+end
+local function courtyard(folder, level)
+	local tpl = folder:FindFirstChild("CourtGate")
+	if not tpl or level.Structure:FindFirstChild("Zone8_Courtyard") then
+		return
+	end
+	local here = GATE.Position
+	for _, m in level.Structure.LastStop:GetDescendants() do
+		local n = m:IsA("Model") and m.Name
+		if n and (n:match("^Barrier_s10") or n == "BarrierBrace" or n:match("^Shards")) and (m:GetPivot().Position - here).Magnitude < 6 then
+			m:Destroy()
+		end
+	end
+	local window = level.Windows:FindFirstChild("Window_6_3")
+	if window then
+		window:Destroy()
+	end
+	for _, s in level.Spawns:GetChildren() do
+		if s:GetAttribute("Window") == "Window_6_3" then
+			s:Destroy()
+		end
+	end
+	for _, c in level.Structure.Colliders:GetChildren() do -- the barrier's own boxes
+		if math.abs(c.Position.X - here.X) < 0.6 and c.Position.Z > 29 and c.Position.Z < 39 then
+			c:Destroy()
+		end
+	end
+	-- players can leave through the gate only
+	local edge = level.PlayerWalls:FindFirstChild("Edge_CourtW")
+	if edge then
+		local z0, z1 = edge.Position.Z - edge.Size.Z / 2, edge.Position.Z + edge.Size.Z / 2
+		for i, span in { { z0, 29 }, { 39, z1 } } do
+			local p = edge:Clone()
+			p.Name = "Edge_CourtW" .. i
+			p.Size = Vector3.new(edge.Size.X, edge.Size.Y, span[2] - span[1])
+			p.Position = Vector3.new(edge.Position.X, edge.Position.Y, (span[1] + span[2]) / 2)
+			p.Parent = level.PlayerWalls
+		end
+		for i, e in { { Vector3.new(13.5, 24, 0.6), Vector3.new(54.2, 12, 49.4) }, { Vector3.new(36.5, 24, 0.6), Vector3.new(65.7, 12, -2.4) } } do
+			local p = edge:Clone()
+			p.Name, p.Size, p.Position = "Edge_Lot" .. i, e[1], e[2]
+			p.Parent = level.PlayerWalls
+		end
+		edge:Destroy()
+	end
+	-- door: the car wash one, turned so that its wheel side meets the pool
+	local from = level.Structure.Door_CarWash.Seal.CFrame - Vector3.new(0, 4.5, 0)
+	local to = GATE * CFrame.Angles(0, math.rad(-90), 0)
+	local function moved(inst)
+		local c = inst:Clone()
+		if c:IsA("BasePart") then
+			c.CFrame = to * from:ToObjectSpace(inst.CFrame)
+		else
+			c:PivotTo(to * from:ToObjectSpace(inst:GetPivot()))
+		end
+		return c
+	end
+	local door = Instance.new("Model")
+	door.Name = "Door_Courtyard"
+	for k, v in { Kind = "Door", Cost = 1500 } do
+		door:SetAttribute(k, v)
+	end
+	for _, c in level.Structure.Door_CarWash:GetChildren() do
+		moved(c).Parent = door
+	end
+	door.Parent = level.Structure
+	for _, m in level.Structure.LastStop.Frames:GetChildren() do
+		if m.Name == "DoorFrame8" and (m:GetPivot().Position - from.Position).Magnitude < 2 then
+			local f = moved(m)
+			f.Name = "DoorFrame8_Courtyard"
+			f.Parent = level.Structure.LastStop.Courtyard
+		end
+	end
+	local buy = moved(level.Buyables.Buy_Door_CarWash)
+	buy.Name = "Buy_Door_Courtyard"
+	buy:SetAttribute("Target", "Door_Courtyard")
+	buy:SetAttribute("Opens", 8)
+	buy:FindFirstChildWhichIsA("ProximityPrompt"):SetAttribute("Cost", 1500)
+	buy.Parent = level.Buyables
+	local gate = tpl:Clone()
+	gate:PivotTo(to)
+	for _, p in gate:GetChildren() do
+		p.CanCollide, p.CanQuery = false, false
+	end
+	for _, x in { -4.5, 4.5 } do -- the piers
+		solid(gate, "PierBox", to * CFrame.new(x, 5, 0), Vector3.new(1, 10, 1.4), Enum.Material.Brick)
+	end
+	solid(gate, "PierBox", to * CFrame.new(0, 9.6, 0), Vector3.new(8, 1.2, 1), Enum.Material.Metal)
+	gate.Parent = level.Structure.LastStop.Courtyard
+	-- nobody over the lintel
+	invisible(level.PlayerWalls, "Edge_GateTop", Vector3.new(0.6, 14, 10), here + Vector3.new(-0.6, 17, 0), { CollisionGroup = level.PlayerWalls:GetChildren()[1].CollisionGroup })
+	for i, z in { -1.25, 1.25 } do
+		local holder = invisible(level.Lights, "CourtGateLamp" .. i, Vector3.one * 0.4, (to * CFrame.new(0, 7.2, z)).Position, { CanCollide = false })
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 173, 85), 18, 0.4, false
+		l.Parent = holder
+	end
+	local zone = Instance.new("Model")
+	zone.Name = "Zone8_Courtyard"
+	invisible(zone, "Bounds", Vector3.new(36.4, 14, 53), Vector3.new(65.8, 7, 23.5), { CanCollide = false })
+	zone:SetAttribute("Zone", 8)
+	zone:SetAttribute("Open", false)
+	zone.Parent = level.Structure
+end
+
 -- Wall ends that share a plane with another wall (two colours fighting in one spot), found by comparing every face of the
 -- wall meshes: a thin skin in the colour of the wall that should win. { like (wall mesh), min corner, max corner, outward }
 local P = 0.014
@@ -666,6 +784,7 @@ function Remodel.apply(level: Instance): string
 	box(folder)
 	diner(folder, level)
 	gone(level)
+	courtyard(folder, level)
 	windows(level)
 	seams(level)
 	return "fences " .. n .. " cars " .. cars(folder, level)

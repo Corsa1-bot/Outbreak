@@ -447,3 +447,52 @@ def spill_loot():
     for x, z, yw in ((2.6, .2, 20), (-2.9, .2, 80), (.5, .2, 140), (-.6, -.6, 50)): s.add(at(prism_z([(-.24, -.16), (.22, -.19), (.25, .15), (-.2, .18)], -.006, .006), (x, .03, z), (87, yw, 0)), PAPER)
     s.emit(P)
     return P
+
+
+# ------------------------------------------------------------------ courtyard gate (user 2026-11-25: the barricade becomes a door to buy)
+def court_gate():
+    """brick piers + steel lintel round an 8 x 9 doorway in the chain-link: coping, hazard feet, caged lamps on both sides, a sign,
+    razor wire over the top. Opening along X, front -Z (the pool); the door frame and leaves are the map's own."""
+    P = Prop('CourtGate'); rng = random.Random(3)
+    for sx in (-1, 1):
+        x = sx * 4.55
+        P.add(at(box((1.0, 9.6, 1.3), 0), (x, 4.8, 0)), S('red', base=.16, up=.04, jit=0))
+        for k in range(15):                                                    # brick courses: every other one stands proud, with a vertical joint
+            y = .95 + k * .58
+            for sz in (-1, 1):
+                P.add(quad(1.0, .05, 'z', sz * .655, x, y, flip=sz > 0), C('concrete', .3, 0))
+                P.add(quad(.05, .53, 'z', sz * .655, x + (.18 if k % 2 else -.2), y + .29, flip=sz > 0), C('concrete', .3, 0))
+            if rng.random() < .35:
+                P.add(at(box((.44, .46, .06), 0), (x + rng.choice((-.26, .26)), y + .29, rng.choice((-1, 1)) * .65)), S('red', base=rng.choice((.1, .26)), up=0, jit=0))
+        P.add(at(rbox((1.3, .8, 1.6), .06, 1), (x, .4, 0)), C('concrete', .45, .1))
+        for sz in (-1, 1):
+            for k in range(4): P.add(prism_z([(x - .65 + k * .34, .08), (x - .48 + k * .34, .08), (x - .34 + k * .34, .72), (x - .51 + k * .34, .72)], sz * .805 - .006, sz * .805 + .006), C('yellow', .48, 0))
+        _st = Sub(); _stack(_st, [(0, 1.3, 1.6, .06), (.18, 1.4, 1.7, .08), (.34, 1.2, 1.5, .08), (.62, .3, .4, .06)], C('concrete', .5, .1)); _st.emit(P, (x, 9.55, 0))
+        for sz in (-1, 1):                                                     # caged lamp: arm, plate, lens, four bars
+            z = sz * .68
+            P.add(at(box((.4, .55, .06), 0), (x, 7.2, z)), METAL)
+            P.add(tube([V(x, 7.3, z), V(x, 7.42, z + sz * .4), V(x, 7.2, z + sz * .52)], .05, 4, False, False), METAL, True)
+            P.add(at(lathe([(.26, 0), (.2, .18), (.06, .26), (0, .27)], 8), (x, 7.0, z + sz * .52)), C('steel', .35), True)
+            P.gadd(at(lathe([(0, -.34), (.13, -.28), (.16, 0)], 7), (x, 7.0, z + sz * .52)), 'sodium')
+            for k in range(3):
+                a = k * math.tau / 3 + .4; c, s_ = math.cos(a) * .22, math.sin(a) * .22
+                P.add(tube([V(x + c, 7.02, z + sz * .52 + s_), V(x + c, 6.72, z + sz * .52 + s_), V(x, 6.58, z + sz * .52)], .018, 3, False, False), METAL)
+    P.add(tube([V(4.1, 7.1, .7), V(4.1, 9.3, .7), V(-4.2, 9.3, .7), V(-4.2, 7.1, .7)], .04, 4, False, False), METAL, True)
+    for y, w, h in ((9.12, 1.1, .14), (9.95, 1.1, .14)): P.add(at(box((8.2, h, w), 0), (0, y, 0)), S('steel', base=.34, up=.1, jit=.02))      # I-beam
+    P.add(at(box((8.2, .74, .2), 0), (0, 9.54, 0)), S('steel', base=.26, up=0, jit=.02))
+    for x in (-3, -1, 1, 3):
+        for sz in (-1, 1): P.add(at(box((.1, .74, .4), 0), (x, 9.54, sz * .3)), S('steel', base=.3, up=.05, jit=0))
+    b = Sub()                                                                  # sign on the pool side, hung on two chains' worth of bracket
+    b.add(at(rbox((5.0, 1.0, .14), .04, 1), (0, 0, 0)), C('red', .36)); b.add(at(box((4.7, .72, .05), 0), (0, 0, -.085)), C('cream', .62))
+    b.emit(P, (0, 9.55, -.64))
+    q = Prop('t'); text3d(q, 'COURTYARD', .62, .05, (0, 9.55, -.765), 'red', .36, res=1, bev=0)
+    from ls_props3 import _merge
+    _merge(P, q)
+    coil = [V(-4.9 + t * 9.8, 10.62 + math.sin(t * math.tau * 7) * .36, math.cos(t * math.tau * 7) * .36) for t in [k / 49 for k in range(50)]]
+    P.add(tube(coil, .03, 3, False, False), C('steel', .6, .1))
+    for k in range(0, 49, 4):
+        p = coil[k]; P.add(at(prism_z([(-.12, 0), (0, .025), (.12, 0), (0, -.025)], -.006, .006), tuple(p), (rng.uniform(0, 180), rng.uniform(0, 180), 0)), C('steel', .75, 0))
+    for x in (-4.5, -1.5, 1.5, 4.5): P.add(tube([V(x, 10.0, 0), V(x, 10.3, 0)], .04, 4, False, False), METAL)
+    for k, (x, z, r) in enumerate(((-5.0, -1.2, 8), (-4.1, -1.35, -12), (-4.6, -1.28, 4), (4.6, 1.25, 10))):      # sandbags at the feet
+        P.add(at(rbox((.95, .36, .55), .14, 1), (x, .18 if k != 2 else .5, z), (0, r, 0)), S('dirt', base=.5, up=.15, jit=0), True)
+    return P

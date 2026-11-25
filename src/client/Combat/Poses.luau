@@ -330,27 +330,21 @@ Poses.PISTOL = {
 	tilt = CFrame.new(-0.16, 0.1, -0.24) * CFrame.Angles(rad(14), rad(6), rad(-34)),
 	cock = CFrame.new(0, 0.005, 0.03) * CFrame.Angles(rad(5), 0, 0), -- the slide hits its stop
 	seat = CFrame.new(0, 0.085, 0.01) * CFrame.Angles(rad(9), 0, rad(3)), -- the palm drives the mag home and lifts the gun
-	jam = CFrame.new(0.005, 0.012, 0) * CFrame.Angles(rad(2), rad(-2), rad(3)), -- the mag catches on the way in
-	work = CFrame.new(-0.005, 0.035, 0.005) * CFrame.Angles(rad(5), rad(2), rad(-2)), -- the gun comes up as it is worked in
 	clock = CFrame.new(0, -0.008, -0.03) * CFrame.Angles(rad(-5), 0, 0), -- the slide runs forward
 	pocket = Vector3.new(-0.6, -1.5, 0),
 	down = Vector3.new(-0.2, -1, 0.3), -- where the posed hand goes
 }
-local WIGGLE = Vector3.new(0.014, 0.004, 0.01)
 function Poses.pistol(u, arg)
 	local k = Poses.PISTOL
 	local tilt = k.tilt
 	local grip = keyed(u, {
-		{ 0, ID }, { 0.12, tilt }, { 0.15, tilt }, { 0.175, tilt * k.cock }, { 0.22, tilt }, { 0.37, tilt }, { 0.39, tilt * k.jam }, { 0.43, tilt },
-		{ 0.46, tilt * k.jam * k.work }, { 0.5, tilt * k.work }, { 0.53, tilt * k.work * k.jam }, { 0.57, tilt * k.work },
+		{ 0, ID }, { 0.12, tilt }, { 0.15, tilt }, { 0.175, tilt * k.cock }, { 0.22, tilt }, { 0.56, tilt },
 		{ 0.6, tilt * k.seat }, { 0.68, tilt * k.seat }, { 0.75, tilt }, { 0.78, tilt }, { 0.8, tilt * k.clock }, { 0.85, tilt }, { 0.98, ID },
 	})
 	local line = arg.seat + arg.out * 0.4
 	local hand = keyed(u, {
-		{ 0, k.pocket }, { 0.21, k.pocket }, { 0.33, line }, { 0.37, arg.seat + arg.out * 0.12 }, { 0.39, arg.seat + arg.out * 0.1 },
-		-- it catches: backed off a little, worked in with a wiggle, caught again, then rammed home
-		{ 0.43, arg.seat + arg.out * 0.17 + WIGGLE }, { 0.46, arg.seat + arg.out * 0.08 }, { 0.5, arg.seat + arg.out * 0.11 - WIGGLE },
-		{ 0.53, arg.seat + arg.out * 0.05 + WIGGLE * 0.5 }, { 0.57, arg.seat + arg.out * 0.08 }, { 0.6, arg.seat }, { 0.67, arg.seat },
+		-- up to the well, then one straight push home (the struggle is out for now, user 2026-11-25)
+		{ 0, k.pocket }, { 0.21, k.pocket }, { 0.38, line }, { 0.6, arg.seat }, { 0.67, arg.seat },
 		{ 0.71, arg.seat + arg.out * 0.1 }, { 0.81, k.pocket },
 	})
 	arg.hand, arg.fist = hand, u > 0.14 and u < 0.84
@@ -360,7 +354,7 @@ function Poses.pistol(u, arg)
 	local down = keyed(u, { { 0, Vector3.zero }, { 0.03, Vector3.zero }, { 0.13, k.down }, { 0.84, k.down }, { 0.97, Vector3.zero } })
 	return grip, CFrame.new(down), 0, u >= 0.185 and u < 0.23, false
 end
-Poses.cues.pistol = { { 0.14, "SlideBack" }, { 0.185, "MagOut" }, { 0.375, "MagCatch" }, { 0.525, "MagCatch" }, { 0.59, "MagIn" }, { 0.78, "Slide" } }
+Poses.cues.pistol = { { 0.14, "SlideBack" }, { 0.185, "MagOut" }, { 0.59, "MagIn" }, { 0.78, "Slide" } }
 
 -- One shell into the tube: the block hand comes up from the belt with a shell, pushes it into the loading port and drops
 -- back for the next. Offsets from the belt spot. arg: toPort = belt -> shell lined up behind the port. Writes

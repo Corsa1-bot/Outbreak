@@ -267,7 +267,8 @@ end
 local TUG = CFrame.new(0, -0.015, 0.01) * CFrame.Angles(rad(-3), 0, 0)
 Poses.SWAP = {
 	tilt = CFrame.new(-0.05, 0.12, 0.02) * CFrame.Angles(rad(10), rad(4), rad(-26)), -- gun tilts right, mag well toward the hand
-	boltTilt = CFrame.new(-0.04, 0.08, 0.02) * CFrame.Angles(rad(6), rad(4), rad(-14)),
+	boltTilt = CFrame.new(-0.03, 0.03, 0) * CFrame.Angles(rad(5), rad(4), rad(-14)),
+	slap = CFrame.new(0.03, 0.005, 0) * CFrame.Angles(0, rad(-2), rad(-5)), -- the palm hits the receiver
 	pocket = Vector3.new(-0.35, -0.95, -0.2), -- grip space: out of view, bottom left
 	via = Vector3.new(-0.12, -0.06, -0.05), -- beside the mag on the way in and out
 }
@@ -291,16 +292,19 @@ function Poses.magSwap(u, arg)
 	}
 	arg.bolt = 0
 	if arg.empty then
+		-- a handle on the left is pulled back and let go; one on the right is out of the left hand's straight reach, so the
+		-- bolt stays back until the hand slaps the receiver's left side and it runs home
 		local bolt = arg.bolt0 - arg.rest
-		local back = bolt + Vector3.new(0, 0, arg.boltPull)
+		local back = arg.slap and bolt or bolt + Vector3.new(0, 0, arg.boltPull)
 		local over = bolt + arg.boltVia
-		for _, key in { { 0.65, over }, { 0.7, bolt }, { 0.73, bolt }, { 0.79, back }, { 0.82, back }, { 0.86, back + arg.boltVia }, { 0.95, Vector3.zero } } do
+		local jolt = arg.slap and k.slap or TUG
+		for _, key in { { 0.65, over }, { arg.slap and 0.69 or 0.7, arg.slap and over or bolt }, { 0.73, bolt }, { 0.79, back }, { 0.82, arg.slap and over or back }, { 0.86, back + arg.boltVia }, { 0.95, Vector3.zero } } do
 			table.insert(pos, key)
 		end
-		for _, key in { { 0.58, k.tilt }, { 0.67, k.boltTilt }, { 0.73, k.boltTilt }, { 0.79, k.boltTilt * TUG }, { 0.82, k.boltTilt * TUG }, { 0.84, k.boltTilt * SLAM }, { 0.89, k.boltTilt }, { 1, ID } } do
+		for _, key in { { 0.58, k.tilt }, { 0.67, k.boltTilt }, { 0.73, k.boltTilt }, { arg.slap and 0.755 or 0.79, k.boltTilt * jolt }, { 0.82, k.boltTilt * (arg.slap and ID or jolt) }, { 0.84, k.boltTilt * (arg.slap and ID or SLAM) }, { 0.89, k.boltTilt }, { 1, ID } } do
 			table.insert(grip, key)
 		end
-		arg.bolt = keyed(u, { { 0, 0 }, { 0.73, 0 }, { 0.79, 1 }, { 0.82, 1 }, { 0.835, 0 } })
+		arg.bolt = keyed(u, arg.slap and { { 0, 0 }, { 0.04, 1 }, { 0.73, 1 }, { 0.75, 0 } } or { { 0, 0 }, { 0.73, 0 }, { 0.79, 1 }, { 0.82, 1 }, { 0.835, 0 } })
 	else
 		table.insert(pos, { 0.88, Vector3.zero })
 		table.insert(grip, { 0.82, k.tilt })

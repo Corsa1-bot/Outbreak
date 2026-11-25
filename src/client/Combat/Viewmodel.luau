@@ -286,18 +286,16 @@ local LEFT = {
 }
 -- The simple left arm (user rule 2026-11-25, every wall gun + the pistol's reload; box guns wait for the user): our own
 -- sleeve held straight with one closed block hand, no posed fingers. All grip space: fist = block centre from the
--- gun's LeftGrip; mag = block on the mag; out = the mag's way out; bolt = block from the Bolt part; boltVia = how it
--- comes in to it; belt / port = shotgun loading spots.
-local RIGHT_BOLT = Vector3.new(0.02, 0.075, 0.02) -- over the top of the gun onto a right-side handle
-local OVER = Vector3.new(-0.06, 0.12, 0.02)
+-- gun's LeftGrip; mag = block on the mag; out = the mag's way out; bolt = block from the Bolt part (slap = a spot on the
+-- left of the receiver instead, for right-side bolts); boltVia = how it comes in to it; belt / port = shotgun loading spots.
 local SIMPLE = {
 	SMG = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0, -0.27, -0.36), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
 	Shotgun = { fist = Vector3.new(0, -0.125, 0), belt = Vector3.new(-0.3, -0.6, -0.35), port = Vector3.new(-0.02, -0.03, -0.24) },
-	MG = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(-0.12, -0.27, -0.4), bolt = RIGHT_BOLT, boltVia = OVER },
+	MG = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(-0.12, -0.27, -0.4), slap = Vector3.new(-0.17, 0.12, -0.2) },
 	Coachgun = { fist = Vector3.new(0, -0.1, 0.02) },
-	Ranger = { fist = Vector3.new(0, -0.09, -0.04), mag = Vector3.new(0, -0.17, -0.28), bolt = RIGHT_BOLT, boltVia = OVER },
+	Ranger = { fist = Vector3.new(0, -0.09, -0.04), mag = Vector3.new(0, -0.17, -0.28), slap = Vector3.new(-0.15, 0.15, -0.28) },
 	Patriot = { fist = Vector3.new(0, -0.05, -0.04), mag = Vector3.new(0, -0.31, -0.43), bolt = Vector3.new(-0.05, 0.04, 0.02), boltVia = Vector3.new(-0.08, 0.06, 0) },
-	Speakeasy = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0.01, -0.33, -0.29), bolt = RIGHT_BOLT, boltVia = OVER },
+	Speakeasy = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0.01, -0.33, -0.29), slap = Vector3.new(-0.15, 0.16, -0.28) },
 }
 local DOWN = Vector3.new(0, -1, 0)
 local SHELL_IN_HAND = Vector3.new(0.02, 0.06, -0.12)
@@ -498,8 +496,10 @@ for _, name in names do
 		gun.rest = inGrip(leftMark.WorldPosition) + simple.fist
 		gun.simple = simple
 		if simple.mag and gun.Mag then
-			gun.swapArg = { rest = gun.rest, mag = simple.mag, out = simple.out or DOWN, bolt0 = gun.rest, boltVia = simple.boltVia or OVER, boltPull = BOLT_PULL }
-			if gun.Bolt then
+			gun.swapArg = { rest = gun.rest, mag = simple.mag, out = simple.out or DOWN, bolt0 = gun.rest, boltVia = simple.boltVia or Vector3.new(-0.16, -0.02, 0.02), boltPull = BOLT_PULL, slap = simple.slap ~= nil }
+			if simple.slap then
+				gun.swapArg.bolt0 = simple.slap
+			elseif gun.Bolt then
 				gun.swapArg.bolt0 = inGrip(gun.Bolt.Part1.Position) + simple.bolt
 			end
 		end

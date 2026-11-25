@@ -508,3 +508,152 @@ def box_empty2():
         x, z = rng.uniform(-3.2, 3.2), rng.uniform(-1.25, 1.2); yw = rng.uniform(0, 360)
         P.add(at(prism_z([(-.3, 0), (-.1, .07), (.2, .055), (.32, 0), (.2, -.05), (-.1, -.06)], -.008, .008), (x, .39, z), (90, 0, yw)), S('rubber', base=.14, up=.1, jit=0))
     return P
+
+
+# ------------------------------------------------------------------ drive-in snack bar (user 2026-11-25): trash can, condiment stand
+def _cup(s, c, rot, col, scale=1.0, straw=True):
+    """paper soda cup: tapered wall, stripe, domed lid, straw"""
+    k = scale
+    def put(bm): return at(bm, c, rot)
+    s.add(put(lathe([(0, 0), (.17 * k, 0), (.2 * k, .16 * k)], 8)), S('cream', base=.8, up=0, jit=0), True)
+    s.add(put(lathe([(.2 * k, .16 * k), (.225 * k, .34 * k)], 8)), S(col, base=.55, up=0, jit=0), True)
+    s.add(put(lathe([(.225 * k, .34 * k), (.25 * k, .5 * k)], 8)), S('cream', base=.8, up=0, jit=0), True)
+    s.add(put(lathe([(.275 * k, .5 * k), (.275 * k, .55 * k), (.2 * k, .6 * k), (0, .62 * k)], 8)), S('cream', base=.9, up=0, jit=0), True)
+    if straw: s.add(put(tube([V(.05 * k, .55 * k, 0), V(.09 * k, .92 * k, .02), V(.22 * k, 1.02 * k, .04)], .025 * k, 3, False, False)), S('red', base=.6, up=0, jit=0))
+
+
+def trash_can2():
+    """oil drum bin: rolled hoops, dented and rust-eaten at the foot, painted band, hooded lid with a push flap hanging open,
+    the bag's rim folded over, rubbish pushed up through the mouth and dropped round it"""
+    P = Prop('TrashCan_b'); rng = random.Random(4); n = 14
+    GREEN, LIP = S('teal', base=.42, up=.1, jit=.02), S('teal', base=.56, up=.1, jit=0)
+    prof = [(1.0, 0, 0), (1.04, .07, 0), (1.0, .14, 0), (1.0, .5, 1), (1.0, .92, 1), (1.06, .99, 2), (1.06, 1.08, 2), (1.0, 1.15, 1), (1.0, 1.5, 3), (1.0, 1.95, 3), (1.06, 2.02, 2), (1.06, 2.11, 2), (1.0, 2.18, 1),
+            (1.0, 2.62, 1), (1.05, 2.68, 2), (1.05, 2.76, 2)]
+    def dent(a, y):                                                            # two kicks in the wall
+        d = 0
+        for a0, y0, w, h, k in ((.7, .55, .5, .4, .16), (3.9, 1.65, .55, .35, .12)):
+            da = (a - a0 + math.pi) % math.tau - math.pi
+            d += k * max(0, 1 - (da / w) ** 2) * max(0, 1 - ((y - y0) / h) ** 2)
+        return d
+    rings = [[V(math.sin(a) * (r - dent(a, y)), y, math.cos(a) * (r - dent(a, y))) for a in [k * math.tau / n for k in range(n + 1)]] for r, y, _ in prof]
+    for (r0, y0, k0), (r1, y1, k1), a, b in zip(prof, prof[1:], rings, rings[1:]):
+        kind = max(k0, k1) if not (k0 == 3 and k1 == 3) else 3
+        sh = S('wood', base=.24, up=.08, jit=.05) if kind == 0 or y1 < .6 and kind == 1 else S('cream', base=.62, up=.05, jit=.03) if kind == 3 and k0 == 3 and k1 == 3 else LIP if kind == 2 else GREEN
+        P.add(grid([a, b], False, False, V(0, (y0 + y1) / 2, 0)), sh, True)
+    for a, y, w, h in ((.4, .72, .34, .36), (2.3, .62, .5, .24), (5.1, .7, .28, .44), (3.9, 1.32, .3, .18)):      # rust blooms eaten up the paint
+        pts = [(math.cos(t) * w * rng.uniform(.6, 1), math.sin(t) * h * rng.uniform(.6, 1)) for t in [k * math.tau / 8 for k in range(8)]]
+        bm = bmesh.new()
+        vs = [bm.verts.new((math.sin(a + x) * (1.015 - dent(a + x, y + z)), y + z, math.cos(a + x) * (1.015 - dent(a + x, y + z)))) for x, z in pts]
+        c = bm.verts.new((math.sin(a) * (1.02 - dent(a, y)), y, math.cos(a) * (1.02 - dent(a, y))))
+        for i in range(8):
+            f = bm.faces.new((c, vs[i], vs[(i + 1) % 8])); f.normal_update()
+            if f.normal.dot(V(math.sin(a), 0, math.cos(a))) < 0: f.normal_flip()
+        P.add(bm, S('wood', base=.2, up=0, jit=.04))
+    # the bag: folded over the rim, crumpled edge
+    bag = [[V(math.sin(a) * r, y + (rng.uniform(-.12, .05) if y < 2.6 else rng.uniform(-.02, .03)), math.cos(a) * r) for a in [k * math.tau / 18 for k in range(18)]] for r, y in ((1.1, 2.42), (1.12, 2.72), (1.03, 2.86), (.92, 2.78), (.86, 2.5))]
+    P.add(grid([r + r[:1] for r in bag], False, False, V(0, 2.6, 0)), S('rubber', base=.3, up=.2, jit=.03), True)
+    P.add(at(lathe([(.9, 0), (.5, .1), (0, .14)], 10), (0, 2.5, 0)), S('rubber', base=.1, up=0, jit=0), True)
+    # hooded lid on two straps: a dome with its front cut out, knocked askew
+    s = Sub(); m = 12
+    dome = [(1.12, 0), (1.13, .12), (1.06, .5), (.86, .86), (.5, 1.1), (.16, 1.18)]
+    cols = [k * math.tau / m for k in range(m + 1)]
+    for (r0, y0), (r1, y1) in zip(dome, dome[1:]):
+        for i in range(m):
+            a0, a1 = cols[i], cols[i + 1]; mid = (a0 + a1) / 2
+            if .1 < y0 < .7 and math.cos(mid) < -.6: continue                   # the mouth (-Z)
+            bm = bmesh.new()
+            f = bm.faces.new([bm.verts.new(v) for v in (V(math.sin(a0) * r0, y0, math.cos(a0) * r0), V(math.sin(a1) * r0, y0, math.cos(a1) * r0), V(math.sin(a1) * r1, y1, math.cos(a1) * r1), V(math.sin(a0) * r1, y1, math.cos(a0) * r1))])
+            f.normal_update()
+            if f.normal.dot(f.calc_center_median() - V(0, .3, 0)) < 0: f.normal_flip()
+            s.add(bm, S('steel', base=.46, up=.16, jit=.02), True)
+    s.add(at(lathe([(.16, 0), (.13, .08), (0, .1)], 8), (0, 1.18, 0)), S('steel', base=.6, up=.1, jit=0), True)
+    s.add(at(lathe([(1.15, -.05), (1.17, .02), (1.15, .1)], 14), (0, 0, 0)), S('steel', base=.6, up=.1, jit=0), True)
+    s.add(at(lathe([(.98, -.02), (.4, .02), (.36, .5), (0, .55)], 10), (0, 0, .3)), S('rubber', base=.08, up=0, jit=0), True)   # dark inside
+    fl = [V(math.sin(a) * 1.07, 0, math.cos(a) * 1.07) for a in [math.pi + x for x in (-.8, -.4, 0, .4, .8)]]
+    hinge = grid([[V(v.x, .84, v.z * .86 - .02) for v in fl], [V(v.x * .94, .56, v.z * .62) for v in fl], [V(v.x * .88, .34, v.z * .38) for v in fl]], False, False, V(0, 1.2, .9))
+    s.add(hinge, S('red', base=.42, up=.08, jit=0), True)                       # push flap, jammed open
+    for x in (-.5, .5): s.add(at(lathe([(.06, -.1), (.06, .1)], 6), (x, .86, -.83), (0, 0, 90)), S('steel', base=.7, up=0, jit=0))
+    s.emit(P, (.05, 2.8, 0), [(0, 14, 0), (4, 0, -5)])
+    r = Sub()                                                                  # rubbish through the mouth
+    _cup(r, (.12, 3.02, -.78), (-66, 20, 10), 'red', .9)
+    b = box((.5, .5, .36), 0)
+    for v in b.verts:
+        if v.co.y > 0: v.co.x *= 1.25; v.co.z *= 1.25
+    r.add(at(b, (-.38, 3.06, -.92), (-35, -18, 24)), S('cream', base=.72, up=0, jit=0))
+    for x in (-.12, .12): r.add(at(box((.08, .505, .365), 0), (-.38 + x, 3.06 - x * .4, -.925), (-35, -18, 24)), S('red', base=.5, up=0, jit=0))
+    for k in range(6): r.add(at(lathe([(.06, 0), (.07, .06), (0, .1)], 5), (-.6 + rng.uniform(-.16, .16), 3.28 + rng.uniform(0, .1), -1.2 + rng.uniform(-.1, .1)), (rng.uniform(0, 90), 0, 0)), S('cream', base=.82, up=0, jit=0))
+    r.add(at(prism_z([(-.3, -.1), (-.05, -.22), (.28, -.12), (.32, .1), (.02, .2), (-.26, .12)], -.03, .03), (.5, 2.98, -1.0), (-30, 30, 20)), S('yellow', base=.55, up=0, jit=0))
+    # dropped round it
+    _cup(r, (.9, .2, -1.35), (90, 40, 0), 'blue', .95)
+    r.add(at(lathe([(0, 0), (.15, 0), (.16, .04), (.13, .2), (.16, .36), (.14, .4), (0, .4)], 8), (-.95, .13, -1.15), (90, 60, 0)), S('steel', base=.65, up=.1, jit=0), True)
+    for x, z, yw in ((-.4, -1.5, 20), (1.35, -.5, 70), (-1.4, -.3, 130)):       # wrappers, one boat tray
+        r.add(at(prism_z([(-.26, -.12), (.02, -.2), (.27, -.1), (.2, .14), (-.05, .1), (-.24, .18)], -.012, .012), (x, .04, z), (84, yw, 0)), S('cream', base=.66, up=0, jit=0))
+    tray = grid([[V(x * .32, 0, z * .18) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))], [V(x * .42, .17, z * .27) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))]], True, False, V(0, .6, 0))
+    r.add(at(tray, (-1.25, .19, .75), (180, 35, 0)), S('red', base=.5, up=0, jit=0))
+    r.emit(P, (0, 0, 0))
+    return P
+
+
+def condiments2():
+    """snack-bar condiment stand: panelled cabinet, stainless top with a backsplash, striped awning on two poles; three pump
+    jars in a chilled rail, squeeze bottles, napkin box, cup stack, straws; spills run down the front"""
+    P = Prop('Condiments_b'); rng = random.Random(11)
+    W, D, H = 3.6, 1.7, 2.75
+    s = Sub()
+    _stack(s, [(0, W - .24, D - .24, .04), (.28, W - .24, D - .24, .04)], S('rubber', base=.2, up=0, jit=0), False)               # toe kick
+    _stack(s, [(.26, W, D, .06), (H - .12, W, D, .06)], S('red', base=.4, up=0, jit=.02), False)
+    _stack(s, [(H - .16, W + .22, D + .22, .08), (H - .06, W + .3, D + .3, .1), (H, W + .22, D + .22, .08)], S('steel', base=.7, up=.14, jit=0))
+    z = -D / 2
+    for k, x in enumerate((-.9, .9)):                                          # two doors: frame, beadboard, pull
+        _tray(s, 1.6, 2.0, x, 1.45, z, .05, S('cream', base=.6, up=0, jit=0), .05)
+        _tray(s, 1.24, 1.64, x, 1.45, z - .035, .03, S('cream', base=.72, up=0, jit=0), .03)
+        for j in range(5): s.add(_face(.035, 1.5, x - .5 + j * .25, 1.45, z - .07), S('cream', base=.4, up=0, jit=0))
+        s.add(tube([V(x + (.62 if k == 0 else -.62), 1.75, z - .05), V(x + (.62 if k == 0 else -.62), 1.75, z - .16), V(x + (.62 if k == 0 else -.62), 1.3, z - .16), V(x + (.62 if k == 0 else -.62), 1.3, z - .05)], .035, 4, False, False), CHROME, True)
+    for sx in (-1, 1):                                                         # side panels with a vent
+        for j in range(4): s.add(at(box((.05, .07, .8), 0), (sx * (W / 2 + .01), .7 + j * .18, .1)), S('rubber', base=.3, up=0, jit=0))
+    s.emit(P, (0, 0, 0))
+    b = Sub()                                                                  # backsplash + pump rail
+    b.add(at(rbox((W, .9, .12), .03, 1), (0, H + .44, D / 2 - .1)), S('steel', base=.62, up=.1, jit=0))
+    b.add(at(rbox((2.35, .5, .78), .04, 1), (-.5, H + .22, .3)), S('steel', base=.52, up=.12, jit=0))
+    for x in (-1.28, -.5, .28): b.add(at(lathe([(.34, 0), (.36, .03), (.31, .06)], 10), (x, H + .46, .3)), CHROME, True)
+    for x, col, v in ((-1.28, 'red', .5), (-.5, 'yellow', .72), (.28, 'cream', .85)):   # pump jars: tub, lid, neck, plunger, spout with a drip
+        b.add(at(lathe([(.29, 0), (.3, .5), (.27, .6)], 10), (x, H + .46, .3)), S(col, base=v, up=.06, jit=0), True)
+        b.add(at(lathe([(.31, .56), (.31, .66), (.12, .74), (.1, .9), (.06, .92), (.06, 1.14), (.17, 1.16), (.17, 1.22), (0, 1.25)], 10), (x, H + .46, .3)), CHROME, True)
+        b.add(tube([V(x, H + 1.3, .25), V(x, H + 1.36, -.05), V(x, H + 1.28, -.3), V(x, H + 1.12, -.36)], .055, 5, False, True), CHROME, True)
+        b.add(at(lathe([(0, 0), (.04, .05), (0, .12)], 5), (x, H + .98, -.36)), S(col, base=v, up=0, jit=0))
+        pts = [(math.cos(t) * rng.uniform(.1, .2), math.sin(t) * rng.uniform(.09, .16)) for t in [k * math.tau / 9 for k in range(9)]]
+        b.add(at(prism_z(pts, -.01, .012), (x, H + .012, -.42), (90, 0, 0)), S(col, base=v * .9, up=0, jit=0))
+    for x, col, v, L in ((-1.2, 'red', .42, .55), (-.62, 'yellow', .62, .34), (-1.34, 'red', .42, .3)):       # runs down the front edge
+        b.add(at(prism_z([(-.07, .14), (.07, .14), (.05, -.1), (.035, -L), (0, -L - .07), (-.03, -L), (-.05, -.1)], -.012, .012), (x, H - .16, z - .165)), S(col, base=v, up=0, jit=0))
+    b.emit(P, (0, 0, 0))
+    q = Sub()
+    for x, zz, col, v, rot in ((.86, -.35, 'red', .48, (0, 0, 0)), (1.14, -.5, 'yellow', .7, (0, 0, 0)), (-.1, -.52, 'teal', .6, (0, 0, 90))):    # squeeze bottles, one on its side
+        y = H if rot[0] == 0 else H + .16
+        q.add(at(lathe([(0, 0), (.15, 0), (.16, .04), (.16, .46), (.12, .55)], 9), (x, y, zz), rot), S(col, base=v, up=.05, jit=0), True)
+        q.add(at(lathe([(.125, .54), (.125, .6), (.05, .72), (.02, .86), (0, .87)], 8), (x, y, zz), rot), S(col, base=min(.9, v + .16), up=.05, jit=0), True)
+        q.add(at(lathe([(.163, .16), (.163, .34)], 9), (x, y, zz), rot), S('cream', base=.85, up=0, jit=0), True)
+    q.add(at(rbox((.62, .62, .5), .05, 1), (1.2, H + .31, .22), (0, -12, 0)), CHROME)                                  # napkin box, two pulled out
+    q.add(at(box((.44, .4, .03), 0), (1.15, H + .31, -.04), (0, -12, 0)), S('rubber', base=.14, up=0, jit=0))
+    for yw, rx in ((-12, 24), (4, 40)): q.add(at(prism_z([(-.19, -.16), (.19, -.16), (.15, .18), (.02, .12), (-.14, .2)], -.008, .008), (1.13, H + .28, -.12), (rx, yw, 0)), S('cream', base=.92, up=0, jit=0))
+    for k in range(5): q.add(at(lathe([(.17 + k * .004, 0), (.2 + k * .004, .12)], 8), (-1.42, H + k * .11, -.36)), S('red' if k % 2 else 'cream', base=.6 if k % 2 else .85, up=0, jit=0), True)     # cup stack
+    q.add(at(lathe([(.16, 0), (.17, .46), (.14, .46), (.13, .1), (0, .1)], 8), (.62, H, .05)), S('glass', base=.6, up=0, jit=0), True)
+    for k in range(7):
+        a = k * 2.1
+        q.add(tube([V(.62 + math.cos(a) * .07, H + .1, .05 + math.sin(a) * .07), V(.62 + math.cos(a) * .16, H + .86, .05 + math.sin(a) * .16)], .022, 3, False, True), S('red' if k % 2 else 'cream', base=.55 if k % 2 else .9, up=0, jit=0))
+    for x, zz, yw in ((.3, -1.3, 30), (-1.0, -1.5, 100), (1.5, -1.15, 0)): q.add(at(prism_z([(-.2, -.2), (.2, -.17), (.18, .2), (-.16, .18)], -.008, .008), (x, .03, zz), (87, yw, 0)), S('cream', base=.75, up=0, jit=0))
+    q.emit(P, (0, 0, 0))
+    a = Sub()                                                                  # poles + scalloped awning, sagging at one end
+    for x in (-W / 2 + .12, W / 2 - .12): a.add(tube([V(x, H, D / 2 - .1), V(x, 6.6, D / 2 - .1)], .07, 6, False, True), S('steel', base=.6, up=.1, jit=0), True)
+    n, aw = 8, W + .5
+    for k in range(n):
+        x0, x1 = -aw / 2 + k * aw / n, -aw / 2 + (k + 1) * aw / n; sag = lambda x: -.22 * max(0, x / aw) ** 1.5 * 2
+        sh = S('red', base=.46, up=.1, jit=0) if k % 2 == 0 else S('cream', base=.7, up=.1, jit=0)
+        rows = [[V(x, 6.6 + sag(x) * .3, D / 2 - .05) for x in (x0, x1)], [V(x, 6.3 + sag(x) * .6, -.2) for x in (x0, x1)], [V(x, 5.8 + sag(x), -1.25) for x in (x0, x1)]]
+        a.add(grid(rows, False, False, V((x0 + x1) / 2, 4.5, .4)), sh)
+        a.add(grid([list(r) for r in rows], False, False, V((x0 + x1) / 2, 9, -.6)), S('rubber', base=.5, up=0, jit=0))
+        y0, y1 = 5.8 + sag(x0), 5.8 + sag(x1); xm = (x0 + x1) / 2
+        prof = [(x0, y0), (x1, y1), (x1, y1 - .22), (xm + (x1 - xm) * .6, (y0 + y1) / 2 - .4), (xm, (y0 + y1) / 2 - .46), (xm - (x1 - xm) * .6, (y0 + y1) / 2 - .4), (x0, y0 - .22)]
+        a.add(at(prism_z(prof, -.015, .015), (0, 0, -1.25)), sh)
+    for x in (-W / 2 + .12, W / 2 - .12): a.add(tube([V(x, 5.5, D / 2 - .1), V(x, 5.75 - (.3 if x > 0 else 0), -1.15)], .04, 4, False, False), S('steel', base=.5, up=0, jit=0))
+    a.emit(P, (0, 0, 0))
+    return P

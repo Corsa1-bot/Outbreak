@@ -1,6 +1,6 @@
 -- Edit-time: the remodel kit (maps/LastStop/remodel_export.py -> one uploaded model) put into the built level.
 --   Remodel.assemble(imported)  groups the parts into ServerStorage.RemodelKit models (materials, colours, pivots)
---   Remodel.apply(level)        swaps doors, debris, fences, the back bar, sign letters; places the cracks + ceilings;
+--   Remodel.apply(level)        swaps doors, debris, fences, the back bar, sign letters; takes out what the user wants gone;
 --                               puts the mystery box meshes in ReplicatedStorage.MysteryBoxMesh. Safe to run again.
 -- BuildLevel2.build() calls apply() when the kit is there.
 local CollectionService = game:GetService("CollectionService")
@@ -8,7 +8,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Kit = require(script.Parent.RemodelKit)
-local Spots = require(ReplicatedStorage.Shared.Config.Breakouts).Spots
 
 local DEBRIS_SCALE = 1.22
 local LETTERS = {
@@ -298,52 +297,6 @@ local function letters(folder, level)
 	end
 end
 
-local function cracks(folder, level)
-	local old = level.Structure:FindFirstChild("Cracks")
-	if old then
-		old:Destroy()
-	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { level.Structure }
-	local group = Instance.new("Folder")
-	group.Name = "Cracks"
-	local n = { Crack = 0, Ceiling = 0 }
-	for _, s in Spots do
-		local mid = Vector3.new(s.X, 5, s.Z)
-		n[s.Kind] += 1
-		local crack = s.Kind == "Crack"
-		local hit = workspace:Raycast(mid, Vector3.new(0, crack and -12 or 40, 0), params)
-		local name = crack and "FloorCrack_concrete_s" .. (n.Crack - 1) % 2 + 1 or "CeilBurst_hang_s" .. (n.Ceiling - 1) % 2 + 1
-		local tpl = folder:FindFirstChild(name)
-		local y = hit and hit.Position.Y
-		if hit and not crack then -- the ceiling you see is the tile grid under the slab
-			for _, g in level.Structure:GetDescendants() do
-				if g:IsA("Model") and g.Name:match("^CeilGrid") then
-					local cf, size = g:GetBoundingBox()
-					local d = cf:PointToObjectSpace(Vector3.new(s.X, cf.Position.Y, s.Z))
-					if math.abs(d.X) <= size.X / 2 and math.abs(d.Z) <= size.Z / 2 then
-						y = math.min(y, cf.Position.Y - size.Y / 2)
-					end
-				end
-			end
-		end
-		if hit and tpl then
-			local m = tpl:Clone()
-			m:PivotTo(CFrame.new(s.X, y, s.Z) * CFrame.Angles(0, math.rad(s.Yaw), 0))
-			local host = firstPart(m)
-			for i, tip in Kit.Tips[name] or {} do
-				local a = Instance.new("Attachment")
-				a.Name = "SparkTip" .. i
-				a.Parent = host
-				a.WorldPosition = m:GetPivot():PointToWorldSpace(tip)
-			end
-			m.Parent = group
-		end
-	end
-	group.Parent = level.Structure
-end
-
 local function box(folder)
 	local body, lid = folder:FindFirstChild("MysteryBoxBody"), folder:FindFirstChild("MysteryBoxLid")
 	if not (body and lid) then
@@ -486,15 +439,98 @@ local function pumpSolids(new: Model, cf: CFrame)
 	end
 end
 
--- pieces the user wants out of the starter room (name, about where)
-local GONE = { { "Gondola2W_s6", Vector3.new(-24.4, 0, 33.5) }, { "Shipper_s1", Vector3.new(-13, 0, 19.5) } }
+-- pieces the user wants out: name pattern, about where (nil = all of them)
+local GONE = {
+	{ "^Gondola2W_s6$", Vector3.new(-24.4, 0, 33.5) }, { "^Shipper_s1$", Vector3.new(-13, 0, 19.5) },
+	{ "^WheelieBin_" }, { "^Picnic_s1$", Vector3.new(83, 0, 70) },
+}
 local function gone(level)
-	for _, m in level.Structure.LastStop.Shop:GetChildren() do
-		for _, g in GONE do
-			if m.Name == g[1] and (m:GetPivot().Position - g[2]).Magnitude < 4 then
-				m:Destroy()
-				break
+	for _, m in level.Structure.LastStop:GetDescendants() do
+		if m:IsA("Model") then
+			for _, g in GONE do
+				if m.Name:match(g[1]) and (not g[2] or (m:GetPivot().Position - g[2]).Magnitude < 4) then
+					m:Destroy()
+					break
+				end
 			end
+		elseif m:IsA("BasePart") and m.Name:match("^Sawhorse_s%d_Glow") then -- the amber beacons on the barricades
+			m:Destroy()
+		elseif m:IsA("BasePart") and m.Name:match("^Sawhorse_s%d_C0$") then -- their black cups share a mesh with the feet: plain feet instead
+			local pivot = m.Parent:GetPivot()
+			for _, x in { -2.6, 2.6 } do
+				for _, z in { -1.1, 1.1 } do
+					local foot = Instance.new("Part")
+					foot.Name = "Foot"
+					foot.Anchored, foot.CanCollide, foot.CanQuery, foot.CanTouch = true, false, false, false
+					foot.Size, foot.CFrame = Vector3.new(0.4, 0.12, 0.5), pivot * CFrame.new(x, 0.06, z)
+					foot.Color, foot.Material = m.Color, Enum.Material.SmoothPlastic
+					foot.Parent = m.Parent
+				end
+			end
+			m:Destroy()
+		end
+	end
+	local old = level.Structure:FindFirstChild("Cracks") -- floor holes + torn ceilings: zombies do not come through them any more
+	if old then
+		old:Destroy()
+	end
+end
+
+-- Wall ends that share a plane with another wall (two colours fighting in one spot), found by comparing every face of the
+-- wall meshes: a thin skin in the colour of the wall that should win. { like (wall mesh), min corner, max corner, outward }
+local P = 0.014
+local SEAMS = {
+	{ "C6", Vector3.new(-24.5, 0.5, 29.4), Vector3.new(-24.5, 11.6, 30.65), Vector3.xAxis }, -- the garage wall's end in the shop
+	{ "C6", Vector3.new(-24.5, 9, 39), Vector3.new(-24.5, 11.6, 45), Vector3.xAxis }, -- grey patches on the shop's green walls
+	{ "C6", Vector3.new(24.5, 0.5, 8.5), Vector3.new(24.5, 11.6, 33), -Vector3.xAxis },
+	{ "C6", Vector3.new(24.5, 0.02, 33), Vector3.new(24.5, 3, 39), -Vector3.xAxis },
+	{ "C6", Vector3.new(24.5, 9, 33), Vector3.new(24.5, 11.6, 39), -Vector3.xAxis },
+	{ "C6", Vector3.new(21, 0.5, 47.5), Vector3.new(24.5, 11.6, 47.5), -Vector3.zAxis },
+	{ "C6", Vector3.new(-5.5, 0.5, 8.5), Vector3.new(-4, 11.6, 8.5), Vector3.zAxis },
+	{ "C6", Vector3.new(-4, 9, 8.5), Vector3.new(4, 11.6, 8.5), Vector3.zAxis },
+	{ "C6", Vector3.new(5.5, 0.02, 8.5), Vector3.new(10.5, 2.5, 8.5), Vector3.zAxis },
+	{ "C6", Vector3.new(10.5, 0.5, 8.5), Vector3.new(13, 11.6, 8.5), Vector3.zAxis },
+	{ "C6", Vector3.new(13, 0.02, 8.5), Vector3.new(19, 3, 8.5), Vector3.zAxis },
+	{ "C6", Vector3.new(13, 9, 8.5), Vector3.new(19, 11.6, 8.5), Vector3.zAxis },
+	{ "C6", Vector3.new(19, 0.5, 8.5), Vector3.new(24.5, 11.6, 8.5), Vector3.zAxis },
+	{ "C1", Vector3.new(25.5, 0, 7.97), Vector3.new(25.5, 14, 8.53), Vector3.xAxis }, -- outside corners: shop, diner, wash, laundry
+	{ "C1", Vector3.new(-25.5, 0, 47.47), Vector3.new(-25.5, 14, 48.03), -Vector3.xAxis },
+	{ "C1", Vector3.new(-25.5, 0, 7.97), Vector3.new(-25.5, 14, 8.53), -Vector3.xAxis },
+	{ "C2", Vector3.new(80.5, 0, -40.03), Vector3.new(80.5, 13, -39.47), Vector3.xAxis },
+	{ "C2", Vector3.new(80.5, 0, -6.53), Vector3.new(80.5, 13, -5.97), Vector3.xAxis },
+	{ "C2", Vector3.new(39.5, 0, -40.03), Vector3.new(39.5, 13, -39.47), -Vector3.xAxis },
+	{ "C2", Vector3.new(39.5, 0, -6.53), Vector3.new(39.5, 13, -5.97), -Vector3.xAxis },
+	{ "C3", Vector3.new(47.5, 0, 49.47), Vector3.new(47.5, 13, 50.03), Vector3.xAxis },
+	{ "C3", Vector3.new(47.5, 0, 5.97), Vector3.new(47.5, 13, 6.53), Vector3.xAxis },
+	{ "C3", Vector3.new(32.5, 0, 49.47), Vector3.new(32.5, 13, 50.03), -Vector3.xAxis },
+	{ "C3", Vector3.new(32.5, 0, 5.97), Vector3.new(32.5, 13, 6.53), -Vector3.xAxis },
+	{ "C2", Vector3.new(83.5, 0, -16.53), Vector3.new(83.5, 10, -15.97), -Vector3.xAxis },
+	{ "C2", Vector3.new(83.5, 0, -40.03), Vector3.new(83.5, 10, -39.47), -Vector3.xAxis },
+}
+local function seams(level)
+	local old = level.Structure:FindFirstChild("Seams")
+	if old then
+		old:Destroy()
+	end
+	local group = Instance.new("Folder")
+	group.Name = "Seams"
+	local walls = level.Structure.LastStop.Static.Static_Walls_0
+	for _, s in SEAMS do
+		local like = walls["Static_Walls_0_" .. s[1]]
+		local p = Instance.new("Part")
+		p.Name = "Seam"
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Size = s[3] - s[2] + Vector3.new(math.abs(s[4].X), 0, math.abs(s[4].Z)) * P * 2
+		p.Position = (s[2] + s[3]) / 2
+		p.Color, p.Material = like.Color, like.Material
+		p.Parent = group
+	end
+	group.Parent = level.Structure
+	for _, m in level.Structure.LastStop.Shop:GetChildren() do -- the posters on those walls come forward with the skin
+		local at = m:GetPivot().Position
+		if m.Name:match("^Poster") and not m:GetAttribute("Proud") and (math.abs(at.Z - 8.5) < 0.3 or math.abs(at.Z - 47.5) < 0.3) then
+			m:SetAttribute("Proud", true)
+			m:PivotTo(m:GetPivot() + Vector3.new(0, 0, at.Z < 20 and 0.03 or -0.03))
 		end
 	end
 end
@@ -519,7 +555,8 @@ local function windows(level)
 	end
 end
 
-local DINER = { ["^Booth_s"] = "Booth_b", ["^DinerCounter_s"] = "DinerCounter_b", ["^Jukebox$"] = "JukeboxB", ["^Pendant$"] = "PendantB", ["^PumpStation_s"] = "PumpStation_b" }
+local DINER = { ["^Booth_s"] = "Booth_b", ["^DinerCounter_s"] = "DinerCounter_b", ["^Jukebox$"] = "JukeboxB", ["^Pendant$"] = "PendantB", ["^PumpStation_s"] = "PumpStation_b",
+	["^TrashCan_s1$"] = "TrashCan_b", ["^Condiments$"] = "Condiments_b" }
 local function diner(folder, level)
 	for _, old in level.Structure.LastStop:GetDescendants() do
 		if old:IsA("Model") and not old:GetAttribute("Remodel") then
@@ -531,6 +568,10 @@ local function diner(folder, level)
 						local rel = cf:ToObjectSpace(box)
 						cf *= CFrame.Angles(0, math.pi, 0)
 						box = cf * rel
+					end
+					if name == "Condiments_b" then -- served the snack bar's wall from 3 studs off: back against it, facing out
+						cf = CFrame.lookAt(Vector3.new(82.05, 0, 84), Vector3.new(90, 0, 84))
+						box = cf * CFrame.new(0, size.Y / 2, 0)
 					end
 					local new = swap(folder, old, name, cf)
 					for _, p in new and new:GetChildren() or {} do
@@ -599,11 +640,11 @@ function Remodel.apply(level: Instance): string
 	local n = fences(folder, level)
 	backbar(folder, level)
 	letters(folder, level)
-	cracks(folder, level)
 	box(folder)
 	diner(folder, level)
 	gone(level)
 	windows(level)
+	seams(level)
 	return "fences " .. n .. " cars " .. cars(folder, level)
 end
 

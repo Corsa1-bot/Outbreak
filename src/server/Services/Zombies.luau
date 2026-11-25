@@ -18,8 +18,6 @@ local Windows = require(script.Parent.Windows)
 local Physics = require(script.Parent.Physics)
 local Unlocks = require(script.Parent.Unlocks)
 local Drops = require(script.Parent.Drops)
-local Breakouts = require(script.Parent.Breakouts)
-local BreakoutConfig = require(ReplicatedStorage.Shared.Config.Breakouts)
 
 local rng = Random.new()
 
@@ -140,21 +138,14 @@ local function nearestPlayerDist(pos: Vector3): number
 end
 Zombies.nearestPlayerDist = nearestPlayerDist
 
--- breakouts = nil: windows and ground only (bosses and relocations do not climb out of a crack)
-local function pickSpawn(breakouts: boolean?)
+local function pickSpawn()
 	local spawns, weights, total = {}, {}, 0
 	for _, s in workspace.Map.Level1.Spawns:GetChildren() do
 		local w = s:GetAttribute("Window") and Windows.get(s:GetAttribute("Window"))
 		local usable = Unlocks.isOpen(s:GetAttribute("Zone")) and not (w and w.sealed)
-		if s:GetAttribute("Breakout") then
-			usable = usable and breakouts and Breakouts.active(s)
-		end
 		if usable then
 			local d = nearestPlayerDist(s.Position)
 			local wgt = d == math.huge and 1 or spawnWeight(d)
-			if s:GetAttribute("Breakout") then -- in the same room on purpose: only right on top of someone is off limits
-				wgt = d < BreakoutConfig.MinPlayer and 0 or math.max(wgt, d < 20 and 1 or 0)
-			end
 			table.insert(spawns, s)
 			table.insert(weights, wgt)
 			total += wgt
@@ -198,7 +189,7 @@ local function standAt(point: BasePart, w, height: number): CFrame
 end
 
 local function spawnOne(round: number, kind: string?)
-	local point, w = pickSpawn(true)
+	local point, w = pickSpawn()
 	kind = kind or pickType(round)
 	local t = Config.Types[kind]
 
@@ -238,9 +229,6 @@ local function spawnOne(round: number, kind: string?)
 		relocate = relocate,
 	}
 	task.spawn(function()
-		if point:GetAttribute("Breakout") then
-			Breakouts.enter(point, zombie, root, anim, hum.HipHeight + root.Size.Y / 2)
-		end
 		Brain.run(zombie, w, stats, anim)
 	end)
 	return zombie

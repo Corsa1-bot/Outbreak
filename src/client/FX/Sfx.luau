@@ -8,6 +8,8 @@ local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 local Fx = require(script.Parent.Fx)
 local Settings = require(script.Parent.Parent.Settings)
 
+local MAX_VARY = 0.03 -- pitch changes stay subtle (user)
+
 local Sfx = {}
 
 -- One SoundGroup per volume slider; Master multiplies into each.
@@ -81,7 +83,7 @@ end
 
 function Sfx.now(name, template, cfg, at)
 	local sound = template:Clone()
-	sound.PlaybackSpeed = (cfg.Pitch or 1) + (math.random() * 2 - 1) * (cfg.Vary or 0)
+	sound.PlaybackSpeed = (cfg.Pitch or 1) + (math.random() * 2 - 1) * math.min(cfg.Vary or 0, MAX_VARY)
 	sound.Volume = template.Volume * (1 + (math.random() * 2 - 1) * (cfg.VolVary or 0))
 	local holder
 	if typeof(at) == "Vector3" then

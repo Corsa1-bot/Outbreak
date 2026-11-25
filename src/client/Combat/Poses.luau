@@ -320,11 +320,11 @@ Poses.cues.magSwapEmpty = { { 0.23 * SWAP_EMPTY, "MagPull" }, { 0.655 * SWAP_EMP
 -- the posed hand comes back. arg: seat = block hand with the mag home (grip space), out = the mag's way out, empty.
 -- Writes arg.slide (0..1 back), arg.magAt, arg.fist (block hand shown), arg.hand (its grip-space spot).
 Poses.PISTOL = {
-	tilt = CFrame.new(-0.1, 0.1, -0.02) * CFrame.Angles(rad(16), rad(6), rad(-34)),
+	tilt = CFrame.new(-0.16, 0.1, -0.24) * CFrame.Angles(rad(14), rad(6), rad(-34)),
 	cock = CFrame.new(0, 0.005, 0.03) * CFrame.Angles(rad(5), 0, 0), -- the slide hits its stop
 	seat = CFrame.new(0, 0.03, 0.005) * CFrame.Angles(rad(4), 0, 0), -- the palm drives the mag home
 	clock = CFrame.new(0, -0.008, -0.03) * CFrame.Angles(rad(-5), 0, 0), -- the slide runs forward
-	pocket = Vector3.new(-0.55, -0.85, 0.05),
+	pocket = Vector3.new(-0.6, -1.5, 0),
 	down = Vector3.new(-0.2, -1, 0.3), -- where the posed hand goes
 }
 function Poses.pistol(u, arg)

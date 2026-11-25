@@ -588,7 +588,7 @@ local function courtyard(folder, level)
 	for i, z in { -1.25, 1.25 } do
 		local holder = invisible(level.Lights, "CourtGateLamp" .. i, Vector3.one * 0.4, (to * CFrame.new(0, 7.2, z)).Position, { CanCollide = false })
 		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 173, 85), 20, 0.9, false
+		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 173, 85), 18, 0.4, false
 		l.Parent = holder
 	end
 	local zone = Instance.new("Model")

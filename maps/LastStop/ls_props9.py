@@ -496,3 +496,59 @@ def court_gate():
     for k, (x, z, r) in enumerate(((-5.0, -1.2, 8), (-4.1, -1.35, -12), (-4.6, -1.28, 4), (4.6, 1.25, 10))):      # sandbags at the feet
         P.add(at(rbox((.95, .36, .55), .14, 1), (x, .18 if k != 2 else .5, z), (0, r, 0)), S('dirt', base=.5, up=.15, jit=0), True)
     return P
+
+
+# ------------------------------------------------------------------ poolside seats (user 2026-11-25: the lot is part of the pool)
+def _chair(s, col='cream', v=.62):
+    """stacking garden chair: sloped seat, curved slatted back, arms, splayed legs"""
+    SH = S(col, base=v, up=.12, jit=0)
+    s.add(at(prism_x([(-.72, 1.5), (.62, 1.36), (.62, 1.46), (-.72, 1.6)], -.66, .66), (0, 0, 0)), SH)
+    for k in range(5):
+        x = -.5 + k * .25
+        s.add(prism_x([(.58, 1.4), (.66, 1.4), (1.0, 2.95), (.92, 2.97)], x - .08, x + .08), SH)
+    s.add(at(prism_x([(.86, 2.86), (.98, 2.82), (1.06, 3.1), (.94, 3.12)], -.66, .66), (0, 0, 0)), SH)
+    for sx in (-1, 1):
+        s.add(tube([V(sx * .66, 0, -.82), V(sx * .68, 1.5, -.66), V(sx * .74, 2.2, -.6), V(sx * .74, 2.28, .3), V(sx * .66, 2.2, .78)], .07, 4, False, False), SH)
+        s.add(tube([V(sx * .7, 0, .86), V(sx * .62, 1.45, .56)], .07, 4, False, False), SH)
+
+
+def patio_set():
+    """round table with a furled, torn parasol leaning off true, four plastic chairs (one on its back), a tray of old drinks"""
+    P = Prop('PatioSet'); rng = random.Random(4)
+    P.add(at(lathe([(1.62, 2.62), (1.7, 2.68), (1.66, 2.76), (.1, 2.78)], 14), (0, 0, 0)), C('cream', .6, .12), True)
+    P.add(lathe([(.7, 0), (.66, .1), (.14, .22), (.1, 2.64)], 8), C('steel', .4, .1), True)
+    u = Sub()                                                                  # parasol: pole, half-open canopy with a panel gone, finial
+    u.add(tube([V(0, 2.5, 0), V(0, 8.0, 0)], .07, 5, False, True), C('steel', .6, .1), True)
+    n = 8
+    for k in range(n):
+        if k == 5: continue
+        a0, a1 = k * math.tau / n, (k + 1) * math.tau / n; am = (a0 + a1) / 2
+        pts = lambda r, y, a: V(math.cos(a) * r, y, math.sin(a) * r)
+        sh = C('teal', .5, .12) if k % 2 else C('cream', .66, .12)
+        for side in (1, -1):
+            rows = [[pts(.06, 7.9, a0), pts(.06, 7.9, a1)], [pts(1.3, 7.25, a0), pts(1.3, 7.25, a1)], [pts(2.3, 6.25, a0), pts(2.3, 6.25, a1)], [pts(2.34, 5.95, a0), pts(2.22, 5.8, am) * .5 + pts(2.34, 5.95, a1) * .5]]
+            u.add(grid(rows, False, False, V(0, 5.5, 0) if side > 0 else pts(3, 9.5, am)), sh)
+        u.add(tube([pts(.1, 7.86, a0), pts(1.28, 7.2, a0), pts(2.28, 6.2, a0)], .02, 3, False, False), C('steel', .5))
+    u.add(at(lathe([(.1, 0), (.12, .1), (0, .26)], 6), (0, 7.95, 0)), C('red', .5))
+    u.emit(P, (0, 0, 0), [(0, 0, 4)])
+    for x, z, yaw, tilt in ((0, 2.6, 0, None), (2.7, -.2, 96, None), (-.4, -2.7, 172, None), (-3.0, 1.0, 250, (-88, 0, 0))):
+        c = Sub(); _chair(c)
+        c.emit(P, (x, 0 if tilt is None else 1.06, z), ([tilt] if tilt else []) + [(0, yaw, 0)])
+    put(P, can('red', opened=False), (.6, 2.78, .5), 20); put(P, bottle('cream', ('glass', .6), .9, .16, .8), (-.5, 2.78, -.3), 0)
+    put(P, soda('blue', True), (.1, 2.78, -.8), 40)
+    return P
+
+
+def patio_bench():
+    """park bench: iron ends, five worn slats, one broken"""
+    P = Prop('PatioBench'); W = 5.4
+    for sx in (-1, 1):
+        x = sx * (W / 2 - .35)
+        P.add(tube([V(x, 0, -.62), V(x, 1.35, -.55), V(x, 1.5, .3), V(x, 3.0, .72)], .09, 4, False, True), C('rubber', .4, .1), True)
+        P.add(tube([V(x, 0, .7), V(x, 1.45, .3)], .09, 4, False, False), C('rubber', .4, .1), True)
+        P.add(tube([V(x, 1.4, -.55), V(x, 2.25, -.6), V(x, 2.3, .4)], .07, 4, False, False), C('rubber', .4, .1), True)
+    for k in range(3): P.add(at(box((W, .12, .34), .02), (0, 1.52, -.42 + k * .38), (0, 0, 0)), S('wood', base=.46 - k * .04, up=.14, jit=.03))
+    for k, (y, z) in enumerate(((2.1, .52), (2.6, .66))):
+        if k == 0: P.add(at(box((W * .55, .34, .12), .02), (-W * .22, y, z), (16, 0, 0)), S('wood', base=.42, up=.12, jit=.03)); P.add(at(box((W * .35, .34, .12), .02), (W * .34, y - .22, z - .06), (16, 0, -13)), S('wood', base=.38, up=.12, jit=.03))
+        else: P.add(at(box((W, .34, .12), .02), (0, y, z), (16, 0, 0)), S('wood', base=.44, up=.12, jit=.03))
+    return P

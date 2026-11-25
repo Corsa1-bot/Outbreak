@@ -448,12 +448,16 @@ end
 local GONE = {
 	{ "^Gondola2W_s6$", Vector3.new(-24.4, 0, 33.5) }, { "^Shipper_s1$", Vector3.new(-13, 0, 19.5) },
 	{ "^WheelieBin_" }, { "^Picnic_s1$", Vector3.new(83, 0, 70) },
+	{ "^PumpStation_b$", Vector3.new(13, 0, -16) }, { "^PumpStation_b$", Vector3.new(-7, 0, -16) }, -- the back row: 4 pumps, not 8
 }
 local function gone(level)
 	for _, m in level.Structure.LastStop:GetDescendants() do
 		if m:IsA("Model") then
 			for _, g in GONE do
 				if m.Name:match(g[1]) and (not g[2] or (m:GetPivot().Position - g[2]).Magnitude < 4) then
+					if g[1] == "^PumpStation_b$" then -- the canopy column stays: what bodies and bullets meet
+						solid(level.Structure.LastStop.Forecourt, "ColumnBox", m:GetPivot() * CFrame.new(0, 8, 0), Vector3.new(1.7, 16, 1.7), Enum.Material.Concrete)
+					end
 					m:Destroy()
 					break
 				end
@@ -481,122 +485,190 @@ local function gone(level)
 	end
 end
 
--- The walled-in lot between the car wash, the diner and the pool (user 2026-11-25): the zombie window in its fence comes out
--- and a door to buy goes in (a copy of the car wash door in a brick gate). It opens zone 8.
-local GATE = CFrame.new(84, 0, 34)
-local function invisible(parent, name, size, pos, props)
+-- The lot between the car wash, the diner and the pool is one open space with the pool (user 2026-11-25): its fence, the
+-- zombie window in it and the short-lived buy door are out; seats along the edges, a lamp on the car wash wall.
+local LOT = Vector3.new(84, 0, 34)
+local SEATS = { -- kit model, x, z, yaw
+	{ "PatioSet", 60, 12, 20 }, { "PatioSet", 73, 41, 160 }, { "PatioBench", 49.6, 12, -90 }, { "PatioBench", 49.6, 24, -90 }, { "PatioBench", 66, 47.8, 0 },
+}
+local LOUNGERS = { { 79, 16, -70 }, { 79.5, 22, -96 }, { 78.5, 28.5, -104 } }
+local function invisible(parent, name, size, pos)
 	local p = Instance.new("Part")
 	p.Name = name
-	p.Anchored, p.CanTouch, p.CanQuery, p.Transparency, p.CastShadow = true, false, false, 1, false
+	p.Anchored, p.CanTouch, p.CanQuery, p.CanCollide, p.Transparency, p.CastShadow = true, false, false, false, 1, false
 	p.Size, p.Position = size, pos
-	for k, v in props or {} do
-		p[k] = v
-	end
 	p.Parent = parent
 	return p
 end
-local function courtyard(folder, level)
-	local tpl = folder:FindFirstChild("CourtGate")
-	if not tpl or level.Structure:FindFirstChild("Zone8_Courtyard") then
+local function lot(folder, level)
+	if level.Structure:FindFirstChild("Zone6_Lot") or not folder:FindFirstChild("PatioSet") then
 		return
 	end
-	local here = GATE.Position
-	for _, m in level.Structure.LastStop:GetDescendants() do
-		local n = m:IsA("Model") and m.Name
-		if n and (n:match("^Barrier_s10") or n == "BarrierBrace" or n:match("^Shards")) and (m:GetPivot().Position - here).Magnitude < 6 then
-			m:Destroy()
+	for _, path in { { level.Structure, "Door_Courtyard" }, { level.Structure, "Zone8_Courtyard" }, { level.Buyables, "Buy_Door_Courtyard" }, { level.Windows, "Window_6_3" },
+		{ level.PlayerWalls, "Edge_GateTop" }, { level.PlayerWalls, "Edge_CourtW2" }, { level.Lights, "CourtGateLamp1" }, { level.Lights, "CourtGateLamp2" } } do
+		local x = path[1]:FindFirstChild(path[2])
+		if x then
+			x:Destroy()
 		end
-	end
-	local window = level.Windows:FindFirstChild("Window_6_3")
-	if window then
-		window:Destroy()
 	end
 	for _, s in level.Spawns:GetChildren() do
 		if s:GetAttribute("Window") == "Window_6_3" then
 			s:Destroy()
 		end
 	end
-	for _, c in level.Structure.Colliders:GetChildren() do -- the barrier's own boxes
-		if math.abs(c.Position.X - here.X) < 0.6 and c.Position.Z > 29 and c.Position.Z < 39 then
+	for _, m in level.Structure.LastStop:GetDescendants() do
+		local n = m:IsA("Model") and m.Name
+		if n then
+			local at = m:GetPivot().Position
+			if n == "CourtGate" or n == "DoorFrame8_Courtyard" or (n:match("^Barrier_s10") or n == "BarrierBrace" or n:match("^Shards")) and (at - LOT).Magnitude < 6
+				or n:match("^Chainlink") and math.abs(at.X - LOT.X) < 0.5 and at.Z > 0 and at.Z < 46 then
+				m:Destroy()
+			end
+		end
+	end
+	for _, c in level.Structure.Colliders:GetChildren() do
+		if math.abs(c.Position.X - LOT.X) < 0.6 and c.Position.Z > 0 and c.Position.Z < 46 then
 			c:Destroy()
 		end
 	end
-	-- players can leave through the gate only
-	local edge = level.PlayerWalls:FindFirstChild("Edge_CourtW")
+	-- players: the old line keeps only its stretch beside the stairs' back, the lot's own edges close the rest
+	local edge = level.PlayerWalls:FindFirstChild("Edge_CourtW1") or level.PlayerWalls:FindFirstChild("Edge_CourtW")
 	if edge then
-		local z0, z1 = edge.Position.Z - edge.Size.Z / 2, edge.Position.Z + edge.Size.Z / 2
-		for i, span in { { z0, 29 }, { 39, z1 } } do
-			local p = edge:Clone()
-			p.Name = "Edge_CourtW" .. i
-			p.Size = Vector3.new(edge.Size.X, edge.Size.Y, span[2] - span[1])
-			p.Position = Vector3.new(edge.Position.X, edge.Position.Y, (span[1] + span[2]) / 2)
-			p.Parent = level.PlayerWalls
-		end
+		local z0 = edge.Position.Z - edge.Size.Z / 2
+		edge.Name = "Edge_CourtW"
+		edge.Size = Vector3.new(edge.Size.X, edge.Size.Y, -2.4 - z0)
+		edge.Position = Vector3.new(edge.Position.X, edge.Position.Y, (z0 - 2.4) / 2)
 		for i, e in { { Vector3.new(13.5, 24, 0.6), Vector3.new(54.2, 12, 49.4) }, { Vector3.new(36.5, 24, 0.6), Vector3.new(65.7, 12, -2.4) } } do
-			local p = edge:Clone()
-			p.Name, p.Size, p.Position = "Edge_Lot" .. i, e[1], e[2]
-			p.Parent = level.PlayerWalls
+			if not level.PlayerWalls:FindFirstChild("Edge_Lot" .. i) then
+				local p = edge:Clone()
+				p.Name, p.Size, p.Position = "Edge_Lot" .. i, e[1], e[2]
+				p.Parent = level.PlayerWalls
+			end
 		end
-		edge:Destroy()
 	end
-	-- door: the car wash one, turned so that its wheel side meets the pool
-	local from = level.Structure.Door_CarWash.Seal.CFrame - Vector3.new(0, 4.5, 0)
-	local to = GATE * CFrame.Angles(0, math.rad(-90), 0)
-	local function moved(inst)
-		local c = inst:Clone()
-		if c:IsA("BasePart") then
-			c.CFrame = to * from:ToObjectSpace(inst.CFrame)
+	local pool = level.Structure.LastStop.Pool
+	for _, s in SEATS do
+		local m = folder:FindFirstChild(s[1]):Clone()
+		m:PivotTo(CFrame.new(s[2], 0, s[3]) * CFrame.Angles(0, math.rad(s[4]), 0))
+		for _, p in m:GetChildren() do
+			p.CanCollide, p.CanQuery = false, false
+		end
+		if s[1] == "PatioSet" then -- the table; chairs are looks only, nobody snags on them
+			solid(m, "SeatBox", m:GetPivot() * CFrame.new(0, 1.4, 0), Vector3.new(2.2, 2.8, 2.2), Enum.Material.Metal)
 		else
-			c:PivotTo(to * from:ToObjectSpace(inst:GetPivot()))
+			solid(m, "SeatBox", m:GetPivot() * CFrame.new(0, 0.8, 0), Vector3.new(5.4, 1.6, 1.4), Enum.Material.Wood)
 		end
-		return c
+		m.Parent = pool
 	end
-	local door = Instance.new("Model")
-	door.Name = "Door_Courtyard"
-	for k, v in { Kind = "Door", Cost = 1500 } do
-		door:SetAttribute(k, v)
+	local old = pool:FindFirstChild("Lounger_s1") or pool:FindFirstChild("Lounger_s2")
+	for _, l in old and LOUNGERS or {} do
+		local m = old:Clone()
+		m:PivotTo(CFrame.new(l[1], 0, l[2]) * CFrame.Angles(0, math.rad(l[3]), 0))
+		m.Parent = pool
 	end
-	for _, c in level.Structure.Door_CarWash:GetChildren() do
-		moved(c).Parent = door
-	end
-	door.Parent = level.Structure
-	for _, m in level.Structure.LastStop.Frames:GetChildren() do
-		if m.Name == "DoorFrame8" and (m:GetPivot().Position - from.Position).Magnitude < 2 then
-			local f = moved(m)
-			f.Name = "DoorFrame8_Courtyard"
-			f.Parent = level.Structure.LastStop.Courtyard
+	for _, m in level.Structure.LastStop.BackLot:GetChildren() do
+		if m.Name == "WallPackLamp" then
+			for _, z in { 12, 34 } do
+				local c = m:Clone()
+				c:PivotTo(CFrame.lookAt(Vector3.new(47.55, 8.9, z), Vector3.new(60, 8.9, z)))
+				c.Parent = pool
+				local holder = invisible(level.Lights, "LotLamp" .. z, Vector3.one * 0.4, Vector3.new(50, 8.4, z))
+				local light = Instance.new("PointLight")
+				light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(255, 190, 110), 30, 0.55, false
+				light.Parent = holder
+			end
+			break
 		end
 	end
-	local buy = moved(level.Buyables.Buy_Door_CarWash)
-	buy.Name = "Buy_Door_Courtyard"
-	buy:SetAttribute("Target", "Door_Courtyard")
-	buy:SetAttribute("Opens", 8)
-	buy:FindFirstChildWhichIsA("ProximityPrompt"):SetAttribute("Cost", 1500)
-	buy.Parent = level.Buyables
-	local gate = tpl:Clone()
-	gate:PivotTo(to)
-	for _, p in gate:GetChildren() do
-		p.CanCollide, p.CanQuery = false, false
-	end
-	for _, x in { -4.5, 4.5 } do -- the piers
-		solid(gate, "PierBox", to * CFrame.new(x, 5, 0), Vector3.new(1, 10, 1.4), Enum.Material.Brick)
-	end
-	solid(gate, "PierBox", to * CFrame.new(0, 9.6, 0), Vector3.new(8, 1.2, 1), Enum.Material.Metal)
-	gate.Parent = level.Structure.LastStop.Courtyard
-	-- nobody over the lintel
-	invisible(level.PlayerWalls, "Edge_GateTop", Vector3.new(0.6, 14, 10), here + Vector3.new(-0.6, 17, 0), { CollisionGroup = level.PlayerWalls:GetChildren()[1].CollisionGroup })
-	for i, z in { -1.25, 1.25 } do
-		local holder = invisible(level.Lights, "CourtGateLamp" .. i, Vector3.one * 0.4, (to * CFrame.new(0, 7.2, z)).Position, { CanCollide = false })
-		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 173, 85), 18, 0.4, false
-		l.Parent = holder
-	end
-	local zone = Instance.new("Model")
-	zone.Name = "Zone8_Courtyard"
-	invisible(zone, "Bounds", Vector3.new(36.4, 14, 53), Vector3.new(65.8, 7, 23.5), { CanCollide = false })
-	zone:SetAttribute("Zone", 8)
+	local zone = Instance.new("Model") -- the same zone as the pool: open when the pool is (Look only reads the box)
+	zone.Name = "Zone6_Lot"
+	invisible(zone, "Bounds", Vector3.new(36.4, 14, 53), Vector3.new(65.8, 7, 23.5))
+	zone:SetAttribute("Zone", 6)
 	zone:SetAttribute("Open", false)
 	zone.Parent = level.Structure
+end
+
+-- Fence panels were built a little short of their places (0.5 to 0.7 between two): each end is stretched to its neighbour's
+-- post (or to the panel it runs into), so a run reads as one fence. Done once per panel.
+local function joinFences(level): number
+	local ends, panels = {}, {}
+	for _, m in level.Structure.LastStop:GetDescendants() do
+		if m:IsA("Model") and m.Name:match("^Chainlink") and not m:GetAttribute("Joined") then
+			local pivot = m:GetPivot()
+			local lo, hi = math.huge, -math.huge
+			for _, p in m:GetChildren() do
+				if p:IsA("MeshPart") then
+					local v = { p.CFrame.RightVector * p.Size.X, p.CFrame.UpVector * p.Size.Y, p.CFrame.LookVector * p.Size.Z }
+					local w = 0
+					for _, e in v do
+						w += math.abs(pivot:VectorToObjectSpace(e).X) / 2
+					end
+					local x = pivot:PointToObjectSpace(p.Position).X
+					lo, hi = math.min(lo, x - w), math.max(hi, x + w)
+				end
+			end
+			local tail = m.Name:match("_(n%a)$")
+			local rec = { m = m, pivot = pivot, lo = lo, hi = hi }
+			-- where the post stands (its foot sticks out 0.2), or where the rail stops
+			rec.postL, rec.postR = tail ~= "nl" and tail ~= "np", tail ~= "nr" and tail ~= "np"
+			rec.a, rec.b = rec.postL and lo + 0.2 or lo, rec.postR and hi - 0.2 or hi
+			rec.na, rec.nb = rec.a, rec.b
+			table.insert(panels, rec)
+			table.insert(ends, { rec = rec, side = "a", post = rec.postL })
+			table.insert(ends, { rec = rec, side = "b", post = rec.postR })
+		end
+	end
+	local function at(e)
+		return (e.rec.pivot * CFrame.new(e.rec["n" .. e.side], 0, 0)).Position
+	end
+	local n = 0
+	for pass = 1, 2 do -- ends without a post first: they go to one
+		for _, e in ends do
+			if (pass == 1) == not e.post and not e.done then
+				local here, best, bestD = at(e), nil, 1.9
+				for _, o in ends do
+					if o.rec ~= e.rec and (o.post or pass == 2) then
+						local d = (at(o) - here).Magnitude
+						if d < bestD then
+							best, bestD = at(o), d
+							e.other = o
+						end
+					end
+				end
+				if not best then -- runs into the middle of another panel
+					for _, r in panels do
+						local q = r.pivot:PointToObjectSpace(here)
+						if r ~= e.rec and q.X > r.na and q.X < r.nb and math.abs(q.Z) < 1.2 and math.abs(q.Y) < 2 then
+							best = (r.pivot * CFrame.new(q.X, 0, 0)).Position
+						end
+					end
+				end
+				if best then
+					e.rec["n" .. e.side] = e.rec.pivot:PointToObjectSpace(best).X
+					e.done = true
+					if e.other then
+						e.other.done = true
+					end
+				end
+			end
+		end
+	end
+	for _, r in panels do
+		local k = (r.nb - r.na) / (r.b - r.a)
+		if math.abs(r.na - r.a) > 0.01 or math.abs(r.nb - r.b) > 0.01 then
+			for _, p in r.m:GetChildren() do
+				if p:IsA("BasePart") then
+					local rel = r.pivot:ToObjectSpace(p.CFrame)
+					local axis = math.abs(rel.RightVector.X) > 0.9 and "X" or math.abs(rel.LookVector.X) > 0.9 and "Z" or "Y"
+					p.Size = Vector3.new(p.Size.X * (axis == "X" and k or 1), p.Size.Y * (axis == "Y" and k or 1), p.Size.Z * (axis == "Z" and k or 1))
+					p.CFrame = r.pivot * (rel.Rotation + Vector3.new(r.na + (rel.X - r.a) * k, rel.Y, rel.Z))
+				end
+			end
+			n += 1
+		end
+		r.m:SetAttribute("Joined", true)
+	end
+	return n
 end
 
 -- Wall ends that share a plane with another wall (two colours fighting in one spot), found by comparing every face of the
@@ -784,10 +856,11 @@ function Remodel.apply(level: Instance): string
 	box(folder)
 	diner(folder, level)
 	gone(level)
-	courtyard(folder, level)
+	lot(folder, level)
+	local joined = joinFences(level)
 	windows(level)
 	seams(level)
-	return "fences " .. n .. " cars " .. cars(folder, level)
+	return "fences " .. n .. " joined " .. joined .. " cars " .. cars(folder, level)
 end
 
 return Remodel

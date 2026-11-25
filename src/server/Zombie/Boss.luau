@@ -348,7 +348,7 @@ local function run(model: Model, w, opts)
 		elseif not target then
 			lastMoved = t
 			move.stop()
-		elseif dist >= Config.Charge.Min and dist <= Config.Charge.Max and t - lastCharge >= (enraged and Config.Charge.EnragedEvery or Config.Charge.Every)
+		elseif Config.Charge.On and dist >= Config.Charge.Min and dist <= Config.Charge.Max and t - lastCharge >= (enraged and Config.Charge.EnragedEvery or Config.Charge.Every)
 			and math.abs(target.Position.Y - root.Position.Y) < 5 and Brain.clear(root.Position, target.Position + Vector3.new(0, root.Position.Y - target.Position.Y, 0), standHeight, 1.8) then
 			lastCharge = t
 			lastSlam = math.max(lastSlam, t - 2)

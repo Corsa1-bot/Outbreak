@@ -327,7 +327,7 @@ function WallBuys.start()
 		focus(prompt, false)
 	end)
 	Net.on("WallBuy", function()
-		Sfx.play("BuyGun")
+		Sfx.play("GunGrab") -- the till is World/BuySounds
 	end)
 end
 

@@ -7,6 +7,18 @@ from ls_props6 import *
 BRASS = ('yellow', .5)
 
 
+def _outward(bm):
+    """closed pieces turned inside out (prism_z on some profiles): Blender shows them, Roblox culls them"""
+    if len(bm.faces) > 3 and all(len(e.link_faces) == 2 for e in bm.edges) and bm.calc_volume(signed=True) < 0:
+        bmesh.ops.reverse_faces(bm, faces=list(bm.faces))
+    return bm
+
+
+if not hasattr(Prop, '_add'):
+    Prop._add = Prop.add
+    Prop.add = lambda self, bm, sh, smooth=False: Prop._add(self, _outward(bm), sh, smooth)
+
+
 FONT = 'C:/Windows/Fonts/arialbd.ttf'                                       # plain bold grotesque, like printed shop letters
 
 
@@ -175,6 +187,10 @@ def mystery_box_lid():
             pr = [(z * (1 + g * .6), y * (1 + g) + .06) for z, y in prof]
             P.add(at(prism_x(pr, -.05, .05), (sx * (W / 2 + .04 + k * .05), .03, zc)), S(c, base=b, up=.12, jit=0))
         P.add(at(lathe([(.3, 0), (.3, .06), (.22, .1), (.18, .03), (0, .03)], 12), (sx * (W / 2 + .13), .5, zc), (0, 0, -90 * sx)), S(BRASS[0], base=.5, up=.15, jit=0), True)
+    for k in range(6):                                                         # padded underside in a brass frame, seen when it is open
+        P.add(at(rbox((W / 6 - .16, .1, D - .75), .05, 1), (-W / 2 + .62 + k * (W - .25) / 6, .03, zc)), S('red', base=.12, up=.1, jit=.02, seed=k))
+    for z in (-.22, -D + .22): P.add(at(box((W - .3, .1, .12), .02), (0, .03, z)), S(BRASS[0], base=.45, up=.1, jit=0))
+    for sx in (-1, 1): P.add(at(box((.12, .1, D - .3), .02), (sx * (W / 2 - .14), .03, zc)), S(BRASS[0], base=.45, up=.1, jit=0))
     ridge = [V(x, .97 + .03 * math.sin(x * 3), zc) for x in [-W / 2 + .3 + k * (W - .6) / 10 for k in range(11)]]
     P.add(tube(ridge, .1, 6, True, True), S(BRASS[0], base=.45, up=.2, jit=0), True)
     for xc in (-1.35, 1.35): P.add(at(rbox((.3, .34, .16), .05, 2), (xc, .02, -D - .07)), S(BRASS[0], base=.55, up=.2, jit=0))

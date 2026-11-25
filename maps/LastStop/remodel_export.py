@@ -21,7 +21,7 @@ jobs = [(L.mystery_box_body, (), 9), (L.mystery_box_lid, (), 7), (L.buy_door, (1
 jobs += [(L.barricade, (k,), 10) for k in (1, 2, 3)]
 jobs += [(L.letters, a, 2) for a in (
     ('Letters_aisle0', 'SNACKS  DRINKS', 2.7, .65, .09, 'cream', .85, None, 1, 0), ('Letters_aisle1', 'CANDY  CHIPS', 2.7, .65, .09, 'cream', .85, None, 1, 0),
-    ('Letters_hut', 'SNACK BAR', 6.5, 1.3, .28, 'yellow', .8, None, 2), ('Letters_lightbox', 'HOT FOOD  COLD DRINKS', 4.8, .6, .12, 'red', .5, None, 2, 0),
+    ('Letters_hut', 'SNACK BAR', 6.5, 1.3, .28, 'yellow', .8, None, 1), ('Letters_lightbox', 'HOT FOOD  COLD DRINKS', 4.8, .6, .12, 'red', .5, None, 1, 0),
     ('Letters_gas', 'GAS', 6.4, 3.4, .6, 'red', .55, None, 1, 0))]
 jobs += [(L.chainlink2, (n,) + v, 2) for n, v in FENCE.items()]
 jobs += [(L.floor_crack, (k,), 6) for k in (1, 2)] + [(L.ceiling_burst, (k,), 7) for k in (1, 2)]

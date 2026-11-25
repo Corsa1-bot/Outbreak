@@ -23,6 +23,12 @@ local function tint(name: string, c: Color3, material: string): Color3
 		return Color3.new(math.min(c.R * 1.45, 1), math.min(c.G * 1.45, 1), math.min(c.B * 1.4, 1))
 	elseif name:match("^DoorPanelB") and c.R > 0.4 and c.G < 0.2 then
 		return Color3.fromRGB(176, 40, 36)
+	elseif name:match("^MysteryBox") and material == "Metal" then -- gunmetal, not the palette's green-grey
+		local v = (c.R + c.G + c.B) / 3
+		return Color3.new(v * 0.94, v * 0.96, v * 1.02)
+	elseif name:match("^MysteryBox") and material == "Plastic" and c.G > 0.3 then -- old brass, not bollard yellow
+		local v = c.R / 0.78
+		return Color3.fromRGB(168 * v, 130 * v, 66 * v)
 	elseif name:match("^Debris_") and material == "Rubber" then
 		return Color3.fromRGB(54, 52, 50)
 	elseif name:match("^Debris_") and material == "WoodPlanks" then

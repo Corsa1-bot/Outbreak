@@ -170,7 +170,8 @@ local function run(model: Model, w, opts)
 	local standHeight = hum.HipHeight + root.Size.Y / 2
 	local tall = model:GetExtentsSize().Y
 	local move = Brain.mover(hum, root, 2)
-	local state = w and "Approach" or "Chase"
+	hum.MaxSlopeAngle = 60
+	local state = opts.march and "March" or w and "Approach" or "Chase"
 	local busyUntil, lastSmash, lastSlam, flinchAt, lastDuck = 0, 0, os.clock(), 0, 0
 	local flinchHp = hum.Health
 	local enraged = false
@@ -230,6 +231,17 @@ local function run(model: Model, w, opts)
 		elseif flinchHp - hum.Health >= hum.MaxHealth * Config.HitReactEvery or (weak and t - flinchAt > 1.5) then
 			flinchHp, flinchAt = hum.Health, t
 			act("Hit", Pose.Length.Hit)
+		elseif state == "March" then
+			-- out of the trees, straight to the road
+			hum.WalkSpeed = Config.Speed.Run
+			model:SetAttribute("Running", true)
+			move.go(opts.march)
+			if flat(root.Position, opts.march) < 4 then
+				state = "Chase"
+			elseif t - lastMoved > 5 then
+				root.CFrame += (opts.march - root.Position) * Vector3.new(1, 0, 1)
+				state = "Chase"
+			end
 		elseif state == "Approach" then
 			move.go(w.outside.Position)
 			if flat(root.Position, w.outside.Position) < 4 or t - lastMoved > 6 then

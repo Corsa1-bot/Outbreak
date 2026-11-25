@@ -29,6 +29,12 @@ local function tint(name: string, c: Color3, material: string): Color3
 		return Color3.fromRGB(44, 43, 42)
 	elseif name:match("^Booth_b") and material == "Rubber" or name:match("^DinerCounter_b") and material == "Rubber" then
 		return Color3.fromRGB(46, 44, 42)
+	elseif name:match("^PumpStation_b") and material == "Neon" then -- the palette glow burns out to white at this size
+		return Color3.fromRGB(58, 98, 80)
+	elseif name:match("^PumpStation_b") and (material == "Concrete" or material == "Metal") then
+		local v = (c.R + c.G + c.B) / 3
+		v *= material == "Metal" and 1.2 or 0.9
+		return Color3.new(v, v, v)
 	elseif name:match("^MysteryBox") and material == "Metal" then -- gunmetal, not the palette's green-grey
 		local v = (c.R + c.G + c.B) / 3
 		return Color3.new(v * 0.94, v * 0.96, v * 1.02)
@@ -460,7 +466,7 @@ local function cars(folder, level)
 	return n
 end
 
-local DINER = { ["^Booth_s"] = "Booth_b", ["^DinerCounter_s"] = "DinerCounter_b", ["^Jukebox$"] = "JukeboxB", ["^Pendant$"] = "PendantB" }
+local DINER = { ["^Booth_s"] = "Booth_b", ["^DinerCounter_s"] = "DinerCounter_b", ["^Jukebox$"] = "JukeboxB", ["^Pendant$"] = "PendantB", ["^PumpStation_s"] = "PumpStation_b" }
 local function diner(folder, level)
 	for _, old in level.Structure.LastStop:GetDescendants() do
 		if old:IsA("Model") and not old:GetAttribute("Remodel") then
@@ -483,7 +489,10 @@ local function diner(folder, level)
 							p.Transparency = 0.55 -- the pie dome
 						end
 					end
-					if new and name ~= "PendantB" then
+					if new and name == "PumpStation_b" then -- as wide as the old one at body height, so paths stay the same
+						solid(new, "PumpBox", cf * CFrame.new(0, 2.4, 0), Vector3.new(16.3, 5.4, 3.96))
+						solid(new, "PumpBox", cf * CFrame.new(0, 6.6, 0), Vector3.new(12.9, 3, 2.1))
+					elseif new and name ~= "PendantB" then
 						solid(new, "DinerBox", box, size, Enum.Material.Wood) -- same block as before: paths stay the same
 					end
 					break

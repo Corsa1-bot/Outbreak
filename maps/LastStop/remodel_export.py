@@ -26,7 +26,7 @@ jobs += [(L.letters, a, 2) for a in (
 jobs += [(L.chainlink2, (n,) + v, 2) for n, v in FENCE.items()]
 jobs += [(L.floor_crack, (k,), 6) for k in (1, 2)] + [(L.ceiling_burst, (k,), 7) for k in (1, 2)]
 jobs += [(L.car2, a, 9) for a in (('sedan', 0), ('sedan', 1), ('sedan', 2), ('wagon', 1), ('wagon', 2), ('pickup', 1), ('pickup', 2))]
-jobs += [(L.cruiser2, (), 9), (L.lift2, (), 11), (L.booth2, (), 7), (L.counter2, (), 9), (L.jukebox2, (), 8), (L.pendant2, (), 4)]
+jobs += [(L.cruiser2, (), 9), (L.lift2, (), 11), (L.booth2, (), 7), (L.counter2, (), 9), (L.jukebox2, (), 8), (L.pendant2, (), 4), (L.pumps2, (), 9)]
 MAP['overrides']['CarB_'] = MAP['overrides']['LiftB'] = {'teal': 'CarPaint', 'steel': 'SmoothPlastic'}     # paint = one part, coloured per car in Build/Remodel
 PARTS, CENTRE, TRIS, TIPS, done = {}, {}, {}, {}, []
 

@@ -455,6 +455,11 @@ local function diner(folder, level)
 				if old.Name:match(pattern) then
 					local cf, box, size = old:GetPivot(), old:GetBoundingBox()
 					local powered = old.Name == "Pendant" or old.Name == "Jukebox"
+					if name == "DinerCounter_b" then -- it stood with its stools on the staff side
+						local rel = cf:ToObjectSpace(box)
+						cf *= CFrame.Angles(0, math.pi, 0)
+						box = cf * rel
+					end
 					local new = swap(folder, old, name, cf)
 					for _, p in new and new:GetChildren() or {} do
 						p.CanCollide, p.CanQuery = false, false

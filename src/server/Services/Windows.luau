@@ -18,21 +18,31 @@ local byName = {}
 local repaired = {}
 local holding = {}
 
+-- one tween per plank at a time: a plank nailed back while it was still flying off kept fading out (counted, but invisible)
+local moving = {} -- [plank] = Tween
+local function still(plank: BasePart)
+	if moving[plank] then
+		moving[plank]:Cancel()
+		moving[plank] = nil
+	end
+end
+
 local function showPlank(plank: BasePart, on: boolean)
 	local home = plank:GetAttribute("Home")
+	still(plank)
+	local info, goal
 	if on then
 		plank.CFrame = home * CFrame.new(0, 0, -2) * CFrame.Angles(0.5, 0, 0)
 		plank.Transparency = 0
-		TweenService:Create(plank, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = home }):Play()
+		info, goal = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = home }
 	else
 		local away = home
 			* CFrame.new(rng:NextNumber(-1.5, 1.5), -2.5, -3.5)
 			* CFrame.Angles(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-2, 2))
-		TweenService:Create(plank, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			CFrame = away,
-			Transparency = 1,
-		}):Play()
+		info, goal = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = away, Transparency = 1 }
 	end
+	moving[plank] = TweenService:Create(plank, info, goal)
+	moving[plank]:Play()
 end
 
 local function refresh(w)
@@ -147,6 +157,7 @@ function Windows.reset()
 		w.count = MAX
 		w.climbing = false
 		for _, plank in w.planks do
+			still(plank)
 			plank.CFrame = plank:GetAttribute("Home")
 			plank.Transparency = 0
 		end

@@ -26,6 +26,7 @@ return {
 		Nova = 3, ArcCoil = 1.5, -- Gale is out (user 2026-11-25: scrapped for now)
 	},
 
+	-- FALLBACK only: the live spots are the handles in workspace.Map.BoxSpots (Build/BoxSpots), moved by hand in Studio.
 	-- Last Stop spots: floor point + yaw (the crate's front, the side you stand at, looks along -Z rotated by Yaw).
 	-- Each was checked on the pre-ship gate's walk grid: crate + 3 studs of standing room clear, reachable.
 	Spots = {

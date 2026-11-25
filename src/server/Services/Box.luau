@@ -260,13 +260,39 @@ function Box.reset()
 	for i, s in spots do
 		s.part:SetAttribute("Gun", nil)
 		s.part:SetAttribute("Buyer", nil)
-		if Cfg.Spots[i].Start then
+		if s.start then
 			start = i
 		end
 	end
 	attach(start)
 	setState("Idle")
 	promptIdle()
+end
+
+-- The handles in workspace.Map.BoxSpots (move, turn, copy or delete them in Studio); Config/Box.Spots if there are none.
+-- They are for editing only, so they go away when the game runs.
+local function spotList()
+	local handles = workspace.Map:FindFirstChild("BoxSpots")
+	local list, used = {}, {}
+	for _, m in handles and handles:GetChildren() or {} do
+		local base = m:IsA("Model") and m:FindFirstChild("Handle")
+		if base then
+			local name = m.Name:gsub("%W", "")
+			while used[name] do -- a copied handle keeps its name
+				name ..= "2"
+			end
+			used[name] = true
+			local look = base.CFrame.LookVector
+			table.insert(list, {
+				Name = name, Pos = base.Position - Vector3.new(0, base.Size.Y / 2, 0),
+				Yaw = math.deg(math.atan2(-look.X, -look.Z)), Start = m:GetAttribute("Start") == true,
+			})
+		end
+	end
+	if handles then
+		handles:Destroy()
+	end
+	return #list > 0 and list or Cfg.Spots
 end
 
 function Box.start()
@@ -282,7 +308,8 @@ function Box.start()
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { level.Structure, workspace.Terrain }
-	for i, s in Cfg.Spots do
+	params.RespectCanCollide = true
+	for i, s in spotList() do
 		local hit = workspace:Raycast(s.Pos + Vector3.new(0, 4, 0), Vector3.new(0, -10, 0), params)
 		local y = hit and hit.Position.Y or s.Pos.Y
 		local p = Instance.new("Part")
@@ -297,7 +324,7 @@ function Box.start()
 		at.Position = Vector3.new(0, 2.2, -Cfg.Size.Z / 2 - 0.4)
 		at.Parent = p
 		p.Parent = folder
-		spots[i] = { name = s.Name, part = p }
+		spots[i] = { name = s.Name, part = p, start = s.Start }
 	end
 	collider = Instance.new("Part")
 	collider.Name = "BoxCollider"

@@ -152,13 +152,7 @@ local function clear(model: Model, kind: string)
 	end
 end
 
-local function buy(player, buyable: BasePart, prompt: ProximityPrompt)
-	local cost = prompt:GetAttribute("Cost") or 0
-	local points = player:GetAttribute("Points") or 0
-	if not Survivors.standing(player) or not prompt.Enabled or points < cost then
-		return
-	end
-	player:SetAttribute("Points", points - cost)
+local function open(buyable: BasePart, prompt: ProximityPrompt)
 	prompt.Enabled = false
 	local kind = prompt:GetAttribute("Kind")
 	if kind == "Power" then
@@ -176,6 +170,27 @@ local function buy(player, buyable: BasePart, prompt: ProximityPrompt)
 			if opened == buyable:GetAttribute("Opens") then
 				Windows.seal(name)
 			end
+		end
+	end
+end
+
+local function buy(player, buyable: BasePart, prompt: ProximityPrompt)
+	local cost = prompt:GetAttribute("Cost") or 0
+	local points = player:GetAttribute("Points") or 0
+	if not Survivors.standing(player) or not prompt.Enabled or points < cost then
+		return
+	end
+	player:SetAttribute("Points", points - cost)
+	open(buyable, prompt)
+end
+
+-- Admin /open: every door, the debris and the power, free.
+function Unlocks.openAll()
+	for _, b in level.Buyables:GetChildren() do
+		local prompt = b:FindFirstChildOfClass("ProximityPrompt")
+		local kind = prompt and prompt.Enabled and prompt:GetAttribute("Kind")
+		if kind == "Power" or kind and b:GetAttribute("Target") then
+			open(b, prompt)
 		end
 	end
 end

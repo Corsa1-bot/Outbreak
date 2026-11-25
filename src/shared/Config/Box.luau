@@ -15,7 +15,7 @@ return {
 	-- Lane B adds each key once its model + viewmodel pass their gates. Weights below stay the design's.
 	Ready = {
 		"SMG", "Shotgun", "MG", "Coachgun", "Ranger", "Patriot", "Speakeasy",
-		"Warden", "Rattler", "Mauler", "Brigand", "Hammer", "Longbow", "Thumper", "Nova", "ArcCoil", "Gale",
+		"Warden", "Rattler", "Mauler", "Brigand", "Hammer", "Longbow", "Thumper", "Nova", "ArcCoil",
 	},
 
 	-- box pool: weight per gun key in Config/Weapons (the starter pistol and knife are never rolled)
@@ -23,7 +23,7 @@ return {
 		SMG = 3, Shotgun = 3, MG = 3, Coachgun = 3, Ranger = 3, Patriot = 3, Speakeasy = 3,
 		Warden = 6, Rattler = 6, Mauler = 6, Brigand = 6, Thumper = 6,
 		Hammer = 4, Longbow = 4,
-		Nova = 3, ArcCoil = 1.5, Gale = 1.5,
+		Nova = 3, ArcCoil = 1.5, -- Gale is out (user 2026-11-25: scrapped for now)
 	},
 
 	-- Last Stop spots: floor point + yaw (the crate's front, the side you stand at, looks along -Z rotated by Yaw).

@@ -39,6 +39,12 @@ local CUE_SOUND = {
 
 local GunFX = {}
 
+-- where the held gun's muzzle is drawn (nil when it isn't), for bolts and rounds that must start there
+local held
+function GunFX.muzzleAt()
+	return held and held.muzzle and held.model.Parent and held.muzzle.WorldPosition or nil
+end
+
 local SMOKE = Fx.emitter({
 	Color = ColorSequence.new(Color3.fromRGB(190, 188, 182)),
 	Size = NumberSequence.new(0.08, 0.5),
@@ -113,6 +119,7 @@ function GunFX.setup(gun)
 end
 
 function GunFX.equip(gun)
+	held = gun
 	if gun.name ~= "Knife" then
 		Sfx.play("GunGrab")
 	end
@@ -294,6 +301,13 @@ local CUES = {
 	-- the mag catching on the edge of the well
 	MagCatch = function()
 		Sfx.play("DryFire")
+	end,
+	-- Nova: the spent cell vents, the fresh one spins up
+	Vent = function()
+		Sfx.play("NovaVent")
+	end,
+	PowerUp = function(gun)
+		Sfx.play(gun.name .. "Power")
 	end,
 	SlideBack = function()
 		Sfx.play("BoltUp")

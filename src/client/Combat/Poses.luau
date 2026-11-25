@@ -11,7 +11,9 @@ Poses.cues = {
 	reloadLong = { { 0.2, "MagOut" }, { 0.62, "MagIn" } },
 	reloadLongEmpty = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.82, "Slide" } },
 	shellIn = { { 0.62, "ShellIn" } },
-	revolver = { { 0.12, "CylinderOut" }, { 0.24, "RevolverEject" }, { 0.58, "ShellIn" }, { 0.7, "CylinderIn" } },
+	revolver = { { 0.12, "CylinderOut" }, { 0.24, "RevolverEject" }, { 0.585, "ShellIn" }, { 0.72, "CylinderIn" } },
+	breakSingle = { { 0.09, "BreakOpen" }, { 0.16, "ShellsOut" }, { 0.6, "ShellIn" }, { 0.81, "BreakClose" } },
+	cell = { { 0.14, "Vent" }, { 0.185, "MagOut" }, { 0.59, "MagIn" }, { 0.76, "PowerUp" } },
 	breakAction = { { 0.09, "BreakOpen" }, { 0.16, "ShellsOut" }, { 0.51, "ShellIn" }, { 0.64, "ShellIn" }, { 0.81, "BreakClose" } },
 	slash = { { 0.3, "Swing" } },
 }
@@ -88,25 +90,44 @@ function Poses.reloadLong(u, arg)
 	return grip, CFrame.new(pos), magY, magHidden, locked, 0
 end
 
+-- keyframe tracks: { u, value } eased in-out between keys (numbers, Vector3s, CFrames)
+local function keyed(u, keys)
+	for i = 2, #keys do
+		local a, b = keys[i - 1], keys[i]
+		if u <= b[1] then
+			local t = smooth(a[1], b[1], u)
+			return type(a[2]) == "number" and a[2] + (b[2] - a[2]) * t or a[2]:Lerp(b[2], t)
+		end
+	end
+	return keys[#keys][2]
+end
+
 -- Revolver (Warden): tip the gun in, swing the cylinder out (crane), muzzle up to dump the empties, the left hand
 -- brings a speed loader up from below, seats it, lets go, the cylinder swings shut. Writes arg.swing (0..1 of the
 -- swing-out), arg.loader (0 hidden .. 1 seated, offset back/down while it travels), arg.eject (0..1 rod push).
 local REVOLVER_TILT = CFrame.new(-0.05, 0.06, 0.04) * CFrame.Angles(rad(10), rad(12), rad(28))
 local MUZZLE_UP = CFrame.Angles(rad(38), 0, 0)
-local HAND_LOADER = Vector3.new(0.04, -0.12, 0.08) -- the left hand at the cylinder face, from its rest
+-- The simple left arm (2026-11-25): the posed hand drops off screen, the block hand brings the loader in behind the swung-out
+-- cylinder, pushes it home and leaves. arg.seat = the block hand with the loader seated (grip space).
 function Poses.revolver(u, arg)
 	local grip = ID:Lerp(REVOLVER_TILT, window(u, 0, 0.1, 0.8, 0.95))
 	grip *= ID:Lerp(MUZZLE_UP, window(u, 0.18, 0.24, 0.3, 0.38))
-	arg.swing = smooth(0.1, 0.18, u) * (1 - smooth(0.66, 0.74, u))
+	grip *= ID:Lerp(CFrame.new(0, 0.03, -0.03) * CFrame.Angles(rad(-5), 0, rad(4)), window(u, 0.55, 0.59, 0.62, 0.68)) -- the loader goes home
+	grip *= ID:Lerp(CFrame.Angles(rad(2), rad(-6), rad(-9)), window(u, 0.69, 0.72, 0.73, 0.8)) -- flicked shut
+	arg.swing = smooth(0.1, 0.18, u) * (1 - smooth(0.69, 0.73, u))
 	arg.eject = window(u, 0.2, 0.24, 0.27, 0.32)
-	-- the loader rides the left hand: below + behind until it reaches the cylinder, pushed in, then gone
-	local travel = 1 - smooth(0.42, 0.54, u)
-	arg.loader = (u > 0.36 and u < 0.62) and 1 or 0
-	arg.loaderOffset = Vector3.new(0, -0.35, 0.12) * travel + Vector3.new(0, 0, 0.04) * (1 - smooth(0.54, 0.6, u))
-	local down = window(u, 0.3, 0.4, 0.44, 0.54)
-	local at = window(u, 0.46, 0.54, 0.6, 0.68)
-	local left = CFrame.new(HAND_DOWN.Position * down + HAND_LOADER * at)
-	return grip, left, 0, false, false, 0
+	local pocket = Poses.PISTOL.pocket
+	local seat = arg.seat or Vector3.zero
+	local hand = keyed(u, {
+		{ 0, pocket }, { 0.28, pocket }, { 0.43, seat + Vector3.new(-0.1, -0.08, 0.2) }, { 0.5, seat + Vector3.new(0, 0, 0.1) }, { 0.585, seat }, { 0.63, seat },
+		{ 0.67, seat + Vector3.new(-0.05, -0.02, 0.12) }, { 0.78, pocket },
+	})
+	arg.hand, arg.fist, arg.arm = hand, u > 0.2 and u < 0.78, 1
+	arg.loader = (u > 0.28 and u < 0.64) and 1 or 0
+	arg.loaderOffset = hand - seat
+	local k = Poses.PISTOL
+	local down = keyed(u, { { 0, Vector3.zero }, { 0.03, Vector3.zero }, { 0.13, k.down }, { 0.8, k.down }, { 0.95, Vector3.zero } })
+	return grip, CFrame.new(down), 0, false, false, 0
 end
 
 -- Break-action (Coachgun, Thumper), keyframed. The gun tips muzzle-down and the flip drops the barrels open (they
@@ -152,18 +173,6 @@ local SHELL_OUT = 0.22 -- a fresh shell lines up this far back from seated
 local PUSH = 0.1 -- how far the hand starts it in before letting go
 local EXTRACT = 0.05 -- the extractor lifts the hulls this far before they fly
 
--- keyframe tracks: { u, value } eased in-out between keys (numbers, Vector3s, CFrames)
-local function keyed(u, keys)
-	for i = 2, #keys do
-		local a, b = keys[i - 1], keys[i]
-		if u <= b[1] then
-			local t = smooth(a[1], b[1], u)
-			return type(a[2]) == "number" and a[2] + (b[2] - a[2]) * t or a[2]:Lerp(b[2], t)
-		end
-	end
-	return keys[#keys][2]
-end
-
 function Poses.breakAction(u, arg)
 	local k = arg.keys or Poses.BREAK
 	local tilt = arg.tilt or k.tilt
@@ -190,6 +199,13 @@ function Poses.breakAction(u, arg)
 		{ 0.62, in2 }, { 0.65, h2 + k.over }, { 0.69, h2 + k.over + k.beside }, { 0.73, fore + k.beside },
 		{ 0.76, fore + k.under }, { 0.79, fore }, { 1, fore },
 	})
+	if arg.single then -- one fat round (Thumper): in over the top, pushed home, out
+		pos = keyed(u, {
+			{ 0, fore }, { 0.18, fore }, { 0.29, fore + k.pocket }, { 0.33, fore + k.pocket }, { 0.4, h1 + k.over + k.beside }, { 0.45, h1 + k.over },
+			{ 0.51, h1 }, { 0.6, in1 }, { 0.64, in1 + arg.boreBack * 0.07 }, { 0.69, h1 + k.over + k.beside }, { 0.73, fore + k.beside },
+			{ 0.76, fore + k.under }, { 0.79, fore }, { 1, fore },
+		})
+	end
 	local load = keyed(u, { { 0, 0 }, { 0.25, 0 }, { 0.35, 1 }, { 0.67, 1 }, { 0.75, 0 } })
 	local left = CFrame.new(pos + k.nudge * load)
 	-- the straight loading arm blends in and out while the hand is below the screen
@@ -204,7 +220,8 @@ function Poses.breakAction(u, arg)
 		shellAt = { lift, lift }
 	else
 		local loose = back - push -- where a shell is when the hand lets go
-		shellAt[1] = u < 0.49 and pos - h1 + back or loose * (1 - smooth(0.49, 0.51, u))
+		local let = arg.single and 0.6 or 0.49
+		shellAt[1] = u < let and pos - h1 + back or loose * (1 - smooth(let, let + 0.025, u))
 		shellAt[2] = u < 0.62 and pos - h2 + back or loose * (1 - smooth(0.62, 0.64, u))
 	end
 	arg.open, arg.old, arg.fresh, arg.shellAt = open, old, u >= 0.3 and open > 0.02, shellAt

@@ -11,7 +11,11 @@ local Kit2 = require(script.Parent.ModelKit2)
 local Kit3 = require(script.Parent.GunKit)
 -- ArmouryKit (armoury guns, one Claude Design file per gun): same tool on assets/design/OutbreakGuns/armoury-kit.js
 local Kit4 = require(script.Parent.ArmouryKit)
-local REV = "b10" -- bump when this builder changes how models come out (forces a rebuild at boot)
+-- BoxKit: the box guns after art pass 2 (tools/design/box_guns.py edits the ArmouryKit ones); wins over ArmouryKit
+local Kit5 = require(script.Parent.BoxKit)
+local REV = "b11" -- bump when this builder changes how models come out (forces a rebuild at boot)
+
+local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. REV
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -379,18 +383,19 @@ function Build.build()
 		buildProp(name, groups).Parent = weapons
 	end
 	for name, groups in Kit4.Assets do
+		groups = Kit5.Assets[name] or groups
 		-- the box is a prop the client clones per spot (World/MysteryBox), not a weapon
 		buildProp(name, groups).Parent = name == "MysteryBox" and models or weapons
 	end
-	models:SetAttribute("Kit", Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. REV)
+	models:SetAttribute("Kit", VERSION)
 	models.Parent = ReplicatedStorage
 	return "built " .. #models:GetDescendants()
 end
 
 function Build.ensure()
 	local models = ReplicatedStorage:FindFirstChild("Models")
-	if not models or models:GetAttribute("Kit") ~= Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. REV then
-		print("[Outbreak] building Models from kit", Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. REV, Build.build())
+	if not models or models:GetAttribute("Kit") ~= VERSION then
+		print("[Outbreak] building Models from kit", VERSION, Build.build())
 	end
 end
 

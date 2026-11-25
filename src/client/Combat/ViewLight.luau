@@ -28,9 +28,11 @@ local flashPart, flashLight = lamp("Flash", Color3.fromRGB(255, 190, 120), 3, 10
 flashLight.Enabled = false
 
 -- cf = muzzle world CFrame while the flash shows, nil to turn it off
-function ViewLight.flash(cf)
+local FLASH_COLOR = flashLight.Color
+function ViewLight.flash(cf, color)
 	flashLight.Enabled = cf ~= nil
 	if cf then
+		flashLight.Color = color or FLASH_COLOR
 		flashPart.CFrame = cf
 	end
 end

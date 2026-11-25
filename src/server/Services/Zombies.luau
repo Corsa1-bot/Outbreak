@@ -1,4 +1,5 @@
 -- Zombie spawning and the per-round count (ZombiesLeft).
+local PathfindingService = game:GetService("PathfindingService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Zombies)
@@ -250,16 +251,52 @@ function Zombies.bossTier(round: number): number?
 	return round % BossConfig.Every == 0 and round // BossConfig.Every or nil
 end
 
--- The boss comes in from the road if that's open, else outside a window.
-local function spawnBoss(tier: number, players: number)
-	-- the boss walks out of the forest (Forest spawns, each tied to a plank window it breaks through)
-	local point, w = pickSpawn()
-	for _ = 1, 24 do
-		if point:GetAttribute("Forest") then
-			break
-		end
-		point, w = pickSpawn()
+-- Where the boss comes from: out of the forest when he can walk from there to a player (an opened zone leads outside),
+-- else up to a plank window near them, which he breaks through.
+local function bossSpawn()
+	local target
+	for _, p in Survivors.list() do
+		local _, r = Survivors.standing(p)
+		target = target or r
 	end
+	local forest, windows = {}, {}
+	for _, s in workspace.Map.Level1.Spawns:GetChildren() do
+		if not s:GetAttribute("Breakout") then
+			local w = s:GetAttribute("Window") and Windows.get(s:GetAttribute("Window"))
+			local d = target and (s.Position - target.Position).Magnitude or 0
+			if s:GetAttribute("Forest") then
+				table.insert(forest, { s, d })
+			elseif w and not w.sealed and Unlocks.isOpen(s:GetAttribute("Zone")) then
+				table.insert(windows, { s, d, w })
+			end
+		end
+	end
+	local function closer(a, b)
+		return a[2] < b[2]
+	end
+	table.sort(forest, closer)
+	table.sort(windows, closer)
+	if target then
+		local floor = workspace:Raycast(target.Position, Vector3.new(0, -12, 0))
+		local goal = floor and floor.Position or target.Position
+		for _, f in forest do
+			if f[2] > 45 then -- far enough to be seen coming
+				local path = PathfindingService:CreatePath({ AgentRadius = 2.2, AgentHeight = 5, AgentCanJump = false })
+				local ok = pcall(path.ComputeAsync, path, f[1].Position + Vector3.new(0, 1, 0), goal)
+				if ok and path.Status == Enum.PathStatus.Success then
+					return f[1], nil
+				end
+			end
+		end
+	end
+	if windows[1] then
+		return windows[1][1], windows[1][3]
+	end
+	return pickSpawn()
+end
+
+local function spawnBoss(tier: number, players: number)
+	local point, w = bossSpawn()
 	local boss = BossBrain.spawn({
 		tier = tier,
 		players = players,

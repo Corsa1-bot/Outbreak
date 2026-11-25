@@ -217,7 +217,7 @@ local function dropMag(gun, tossed)
 	if tossed then
 		-- thrown off to the left, tumbling
 		local cam = workspace.CurrentCamera.CFrame
-		mag.AssemblyLinearVelocity = playerVelocity() - cam.RightVector * 7 + cam.LookVector * 2 + Vector3.new(0, 1.5, 0)
+		mag.AssemblyLinearVelocity = playerVelocity() - cam.RightVector * 5 + cam.LookVector * 5 + Vector3.new(0, 5, 0)
 	end
 	mag.AssemblyAngularVelocity = workspace.CurrentCamera.CFrame.RightVector * (math.random() * 4 - 2)
 	clinks(mag, "MagDrop", 2)

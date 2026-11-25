@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local THINK = 0.15 -- how often a zombie re-checks what it can see
 local PLAN_NEAR, PLAN_FAR = 0.6, 1.6 -- seconds between plans (goal within 30 studs / further)
 local RETRY = 1 -- after no path was found
+local ALT_KEEP = 3 -- after a path that only gets close
 local GOAL_MOVED = 5 -- a plan this far off its goal is redone early (not faster than 0.35 s)
 local LOOK_AHEAD = 24 -- studs of path looked along for a straight line
 local TURN = 9 -- how fast the walking direction follows the wanted one
@@ -49,7 +50,7 @@ local function findPath(path, from: Vector3, goal: Vector3)
 	end
 	local way = try(goal)
 	if way then
-		return way
+		return way, false
 	end
 	local back = flatten(from - goal)
 	back = back.Magnitude > 0.1 and back.Unit or Vector3.xAxis
@@ -58,15 +59,15 @@ local function findPath(path, from: Vector3, goal: Vector3)
 		local floor = workspace:Raycast(at + Vector3.new(0, 1, 0), Vector3.new(0, -12, 0), params)
 		way = floor and try(floor.Position)
 		if way then
-			return way
+			return way, true
 		end
 	end
-	return nil
+	return nil, true
 end
 
 function Mover.new(hum: Humanoid, root: BasePart, radius: number?)
 	local m = {
-		hum = hum, root = root, radius = radius or 1.3, goal = nil, moving = false,
+		hum = hum, root = root, radius = radius or math.clamp(root.Size.X / 2 + 0.25, 1.2, 1.7), goal = nil, moving = false,
 		way = nil, index = 1, direct = false, seen = 0, dir = Vector3.zero, aim = nil,
 		planning = false, planned = -10, plannedGoal = nil, failed = false, thinkAt = os.clock() + math.random() * THINK,
 		sideUntil = 0, side = 1,
@@ -122,7 +123,8 @@ function Mover.new(hum: Humanoid, root: BasePart, radius: number?)
 		m.planning, m.planned, m.plannedGoal = true, now, m.goal
 		local goal = m.goal
 		task.spawn(function()
-			local way = findPath(path, root.Position, goal)
+			local way, alt = findPath(path, root.Position, goal)
+			m.alt = alt -- it only leads next to the goal: kept a while (a new try from here would pick another spot)
 			m.planning = false
 			m.failed = way == nil
 			if not way then
@@ -165,7 +167,7 @@ local function think(m, now: number)
 		return
 	end
 	local far = flatten(goal - pos).Magnitude > 30
-	local every = m.failed and RETRY or far and PLAN_FAR or PLAN_NEAR
+	local every = m.failed and RETRY or m.alt and ALT_KEEP or far and PLAN_FAR or PLAN_NEAR
 	local moved = m.plannedGoal and (goal - m.plannedGoal).Magnitude > GOAL_MOVED
 	if not m.planning and plansThisFrame < MAX_PLANS and (now - m.planned > every or (moved or not m.way) and now - m.planned > 0.35) then
 		plansThisFrame += 1

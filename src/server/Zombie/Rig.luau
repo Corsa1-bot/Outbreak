@@ -83,6 +83,7 @@ function Rig.make(kind: string): Model
 	hum.BreakJointsOnDeath = false
 	hum.RequiresNeck = false
 	hum.AutomaticScalingEnabled = false
+	hum.MaxSlopeAngle = 48 -- the sloped hulls of cars and wash drums are not stairs
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	for _, s in { "Climbing", "Swimming", "Jumping", "FallingDown", "Ragdoll", "Seated" } do

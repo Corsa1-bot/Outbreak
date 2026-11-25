@@ -8,7 +8,8 @@ Boss.Titles = { "THE BEHEMOTH", "BEHEMOTH, REBORN", "BEHEMOTH, UNCHAINED" } -- t
 -- Health = Base x Grow^(tier-1) x (1 + PerPlayer x (players-1)).
 -- 2026-11-25 (user: needs more HP): 2800 -> 8500. Body damage per second at level I: Hornet ~340, Grinder ~500, Brigand ~560,
 -- Arc Coil 3600 a shot; so ~20 s of steady fire from a wall gun, weak spot hits are x6. Pistol: weak spot 180, head 60, body 38.
-Boss.Health = { Base = 8500, Grow = 1.8, PerPlayer = 0.75 }
+-- 2026-11-25 (user, with the charge out): -15 %
+Boss.Health = { Base = 7225, Grow = 1.8, PerPlayer = 0.75 }
 Boss.CardTime = 4 -- BOSS ROUND title card before he comes in
 Boss.HordeMult = 0.45 -- normal zombies that come with him (x the round's count)
 
@@ -17,7 +18,8 @@ Boss.RunFrom = 20
 Boss.Commit = 4 -- seconds he sticks with a target before looking for a nearer one
 Boss.Circle = { From = 14, To = 26, Offset = 6, Flip = 1.8 } -- between attacks he prowls round you instead of standing
 -- the charge: paws the ground (a lane shows where), then a straight run; a wall at the end dazes him (your opening)
-Boss.Charge = { Every = 8, EnragedEvery = 5, Min = 12, Max = 60, WindUp = 0.85, Speed = 34, Time = 1.6, Turn = 40, Damage = 60, Width = 5, Stun = 1.8 }
+-- Off (user 2026-11-25: kept for something else later)
+Boss.Charge = { On = false, Every = 8, EnragedEvery = 5, Min = 12, Max = 60, WindUp = 0.85, Speed = 34, Time = 1.6, Turn = 40, Damage = 60, Width = 5, Stun = 1.8 }
 Boss.EnrageAt = 0.4 -- health fraction: roar, +25% speed, slams come faster
 Boss.EnrageSpeed = 1.25
 

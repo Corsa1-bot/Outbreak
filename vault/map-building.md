@@ -88,3 +88,10 @@ Tag every hook `Outbreak_<kind>`.
 - Wall-buy boards: check the whole reading volume (6 studs out) against props' collision shapes, plus graffiti/decals on the same wall. A hollow cooler and a graffiti hid two boards past the flush check.
 - Placeholder-looking prints (generic image icon, unrelated car picture) read as unfinished: every atlas cell must be an in-world ad/label. Appliances face the room (gate 'facing'). Tiled floors clip edge cells instead of dropping them (plain strips along walls).
 - 2026-11-25 — `BuildLevel2.polish(level)`: fixes over the uploaded kit (coplanar washer rings, car wash slots, loose window glass, garage corner pilaster); clone the Build folder before requiring it in Edit (module cache). Studio minimised = screen_capture blank and no rendering: restore it with ShowWindowAsync(h, 4).
+
+## Remodel kit (2026-11-25)
+- Upload without Blender login: `open_cloud_invoke` POST `/assets/v1/assets` (scopes asset:read/write, creator groupId, file in an approved upload folder: `Outbreak-solo/maps/LastStop/out/remodel`). New version of the same asset: PATCH `/assets/v1/assets/<id>`. Never copy a file into another folder to get past the folder check.
+- One GLB for everything: part names `<Model>_C<n>`, centres in `RemodelKit`; `Remodel.assemble` groups them and checks they line up.
+- Blender shows inside-out faces, Roblox culls them: `ls_props7._outward` flips closed pieces with negative volume.
+- What reads in a render goes black on this map: lift dark metal / rubber in `Remodel.tint`; letters need contrast with their board.
+- ProximityPrompt tests: the prompt must be on screen (pin the camera at it) or InputHoldBegin does nothing.

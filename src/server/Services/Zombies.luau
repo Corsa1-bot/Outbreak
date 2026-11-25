@@ -151,8 +151,8 @@ local function pickSpawn(breakouts: boolean?)
 		if usable then
 			local d = nearestPlayerDist(s.Position)
 			local wgt = d == math.huge and 1 or spawnWeight(d)
-			if s:GetAttribute("Breakout") and d < BreakoutConfig.MinPlayer then
-				wgt = 0
+			if s:GetAttribute("Breakout") then -- in the same room on purpose: only right on top of someone is off limits
+				wgt = d < BreakoutConfig.MinPlayer and 0 or math.max(wgt, d < 20 and 1 or 0)
 			end
 			table.insert(spawns, s)
 			table.insert(weights, wgt)

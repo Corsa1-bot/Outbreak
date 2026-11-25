@@ -40,12 +40,17 @@ local function tint(name: string, c: Color3, material: string): Color3
 	elseif name:match("^MysteryBox") and material == "Plastic" and c.G > 0.3 then -- old brass, not bollard yellow
 		local v = c.R / 0.78
 		return Color3.fromRGB(168 * v, 130 * v, 66 * v)
-	elseif (name:match("^TerracePlanters") or name:match("^TerraceFloor")) and (material == "LeafyGrass") then -- leaves, not the palette teal
+	elseif name:match("^TerracePlanters") and material == "SmoothPlastic" then -- leaves, not the palette teal
 		local v = math.max(c.R, c.G, c.B)
-		return Color3.new(v * 0.5, v * 0.86, v * 0.3)
+		return Color3.new(v * 0.52, v * 0.8, v * 0.34)
+	elseif name:match("^TerraceWall") and material == "CeramicTiles" then -- pool tile
+		local v = (c.R + c.G + c.B) / 3
+		return Color3.new(v * 0.38, v * 0.86, v * 0.86)
+	elseif name:match("^TerraceWall") and material == "Concrete" then -- where the mural flaked off: the wall itself
+		return Color3.fromRGB(104, 78, 76)
 	elseif name:match("^PoolBar") and material == "Fabric" then -- thatch: dry straw
 		local v = math.max(c.R, c.G, c.B)
-		return Color3.new(v * 0.74, v * 0.6, v * 0.36)
+		return Color3.new(v * 0.78, v * 0.67, v * 0.44)
 	elseif name:match("^TerraceFloor") and material == "Plastic" and c.G > c.R + 0.1 then -- the painted court
 		return Color3.fromRGB(34, 86, 84)
 	elseif name:match("^Debris_") and material == "Rubber" then

@@ -29,10 +29,11 @@ jobs += [(L.cruiser2, (), 9), (L.lift2, (), 11), (L.booth2, (), 7), (L.counter2,
 jobs += [(L.gondola_a, (), 13), (L.gondola_b, (), 13), (L.gondola_w, (), 12), (L.gondola_w, ('LootGondola_g', True), 10), (L.cooler4, (), 12), (L.cooler2, (), 11), (L.spill_loot, (), 12), (L.life_chair, (), 5), (L.patio_light, (), 9), (L.pump_one, (), 9)]
 jobs += [(f, (), n) for f, n in L.TERRACE]
 MAP['overrides']['LootGondola'] = MAP['overrides']['LootSpill'] = {'steel': 'SmoothPlastic', 'laminate': 'Cardboard'}
-MAP['overrides']['TerraceFloor'] = {'concrete': 'Pavement', 'red': 'Brick', 'blue': 'CeramicTiles', 'cream': 'CeramicTiles', 'dirt': 'Ground'}
-MAP['overrides']['TerracePlanters'] = {'red': 'Brick', 'teal': 'LeafyGrass', 'dirt': 'Ground'}
-MAP['overrides']['PoolBar'] = {'yellow': 'Fabric'}
-MAP['overrides']['TerraceWall'] = {'teal': 'CeramicTiles', 'yellow': 'Plaster', 'red': 'Plaster', 'blue': 'Plaster'}
+MAP['overrides']['TerraceDeck'] = {'wood': 'Wood'}
+MAP['overrides']['TerraceFloor'] = {'concrete': 'Concrete', 'red': 'Brick', 'blue': 'CeramicTiles', 'cream': 'CeramicTiles', 'dirt': 'Ground'}
+MAP['overrides']['TerracePlanters'] = {'red': 'Brick', 'teal': 'SmoothPlastic', 'dirt': 'Ground', 'wood': 'Wood'}
+MAP['overrides']['PoolBar'] = {'yellow': 'Fabric', 'wood': 'Wood'}
+MAP['overrides']['TerraceWall'] = {'tile': 'CeramicTiles', 'dirt': 'Concrete', 'laminate': 'Plaster', 'wood': 'Plaster', 'teal': 'Plaster', 'yellow': 'Plaster', 'red': 'Plaster', 'blue': 'Plaster'}
 MAP['overrides']['FirePit'] = {'concrete': 'Slate'}
 MAP['overrides']['SunBeds'] = {'red': 'Fabric', 'teal': 'Fabric'}
 MAP['overrides']['TrashCan_b'] = {'wood': 'CorrodedMetal'}
@@ -64,7 +65,7 @@ def split(ob, limit):
         uv = bm.loops.layers.uv.active
         for f in bm.faces:
             ax = max(range(3), key=lambda a: abs(f.normal[a])); a2, b2 = [i for i in range(3) if i != ax]
-            for l in f.loops: l[uv].uv = (l.vert.co[a2] / 8, l.vert.co[b2] / 8)
+            for l in f.loops: l[uv].uv = (l.vert.co[a2] / (3.2 if key[0] == 'Brick' else 8), l.vert.co[b2] / (3.2 if key[0] == 'Brick' else 8))
         nm = '%s_C%d' % (ob.name, ci); nme = bpy.data.meshes.new(nm); bm.to_mesh(nme); bm.free()
         m = bpy.data.materials.new(nm); m.diffuse_color = (*[x / 255 for x in key[1]], 1); nme.materials.append(m)
         no = bpy.data.objects.new(nm, nme); sc.collection.objects.link(no); out.append(no)

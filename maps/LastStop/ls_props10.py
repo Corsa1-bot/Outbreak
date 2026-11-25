@@ -73,16 +73,20 @@ def terrace_floor():
             z1 = min(z + s, Z1 - bw); x = bx0 - (s / 2 if j % 2 else 0)
             while x < bx1 - .3:
                 a, b = max(x, bx0), min(x + s, bx1)
-                inside = a >= DECK[0] - .1 and b <= DECK[1] + .1 and z >= DECK[2] - .1 and z1 <= DECK[3] + .1
-                court = b > COURT[0] and a < COURT[1] and z1 > COURT[2] and z < COURT[3]
-                if not inside and not court: slab(a, b, z, z1)
+                inside = a >= DECK[0] - .9 and b <= DECK[1] + .1 and z >= DECK[2] - .1 and z1 <= DECK[3] + .1
+                court = b > 68.66 and a < 77.9 and z1 > COURT[2] and z < COURT[3]
+                if inside: pass
+                elif court:                                                    # the slab's part outside the court
+                    for p0, p1, q0, q1 in ((max(a, 77.9), b, z, z1), (a, min(b, 77.9), z, min(z1, COURT[2])), (a, min(b, 77.9), max(z, COURT[3]), z1)):
+                        if p1 - p0 > .5 and q1 - q0 > .5: slab(p0, p1, q0, q1)
+                else: slab(a, b, z, z1)
                 x += s
             z += s; j += 1
     # the court: smooth slab, painted scoring triangle at both ends, dead lines, numbers as shapes
     cx0, cx1, cz0, cz1 = COURT; cm = (cx0 + cx1) / 2; PAINT, RED_P = C('cream', .7, 0), C('red', .36, 0)
     for k in range(5):
         a, b = cz0 + k * (cz1 - cz0) / 5 + .04, cz0 + (k + 1) * (cz1 - cz0) / 5 - .04
-        flat([(cx0 - 2.4, a), (cx1 + 2.4, a), (cx1 + 2.4, b), (cx0 - 2.4, b)], .052, C('teal', .3 + .03 * (k % 2), 0), P)
+        flat([(68.66, a), (77.9, a), (77.9, b), (68.66, b)], .052, C('teal', .3 + .03 * (k % 2), 0), P)
     def line(x0, z0, x1, z1, w=.16, sh=PAINT):
         d = V(x1 - x0, 0, z1 - z0).normalized(); n = V(-d.z, 0, d.x) * w / 2
         flat([(x0 + n.x, z0 + n.z), (x1 + n.x, z1 + n.z), (x1 - n.x, z1 - n.z), (x0 - n.x, z0 - n.z)], .064, sh, P)
@@ -184,7 +188,7 @@ def mural():
         for r in range(2):
             if rng.random() < .06: continue
             a, b = z0 + (z1 - z0) * k / n + .03, z0 + (z1 - z0) * (k + 1) / n - .03
-            wallpoly([(a, .35 + r * 1.3), (b, .35 + r * 1.3), (b, 1.6 + r * 1.3), (a, 1.6 + r * 1.3)], X + .05, C('teal', .34 + .04 * ((k + r) % 2) + rng.uniform(-.02, .03), 0), P)
+            wallpoly([(a, .35 + r * 1.3), (b, .35 + r * 1.3), (b, 1.6 + r * 1.3), (a, 1.6 + r * 1.3)], X + .05, C('tile', .4 + .05 * ((k + r) % 2) + rng.uniform(-.02, .03), 0), P)
     wbox(P, (.06, 3.0, z1 - z0), (X - .01, 1.5, (z0 + z1) / 2), C('concrete', .24, 0))
     wbox(P, (.22, .22, z1 - z0), (X + .1, 3.05, (z0 + z1) / 2), C('cream', .56, .08))
     wbox(P, (.16, .35, z1 - z0), (X + .08, .17, (z0 + z1) / 2), C('concrete', .3, .05))
@@ -206,7 +210,7 @@ def mural():
             a, b = z0 + .6 + (z1 - 9.6 - z0) * k / m, z0 + .6 + (z1 - 9.6 - z0) * (k + 1) / m; f = lambda z: y + amp * math.sin(z * .62 + i * 1.9)
             wallpoly([(a, max(3.16, f(a) - h)), (b, max(3.16, f(b) - h)), (b, f(b)), (a, f(a))], X + .045 + i * .008, C(col, v, 0), P)
     tz = 13.0                                                                  # a palm on an island
-    wallpoly([(tz - 3.2, 4.7), (tz + 3.2, 4.7), (tz + 1.7, 5.7), (tz - 1.2, 5.9)], X + .04, C('dirt', .5, 0), P)
+    wallpoly([(tz - 3.2, 4.7), (tz + 3.2, 4.7), (tz + 1.7, 5.7), (tz - 1.2, 5.9)], X + .04, C('laminate', .5, 0), P)
     for k in range(5): wallpoly([(tz + .18 * k - .22, 5.6 + k * .95), (tz + .18 * k + .24, 5.6 + k * .95), (tz + .18 * k + .38, 6.55 + k * .95), (tz + .18 * k, 6.55 + k * .95)], X + .05, C('wood', .4 + .05 * (k % 2), 0), P)
     for a in (-160, -130, -60, -20, 20, 60, 120, 165):
         t = math.radians(a); L = 2.5; cx, cy = tz + .95, 10.35
@@ -217,11 +221,11 @@ def mural():
     for _ in range(22):                                                        # flaked off: the red wall shows
         z, y, r = rng.uniform(z0 + 1, z1 - 10), rng.choice((rng.uniform(3.4, 5), rng.uniform(11, 12.1), rng.uniform(3.4, 12))), rng.uniform(.12, .42); pts = []
         for k in range(7): t = k * math.tau / 7; pts.append((z + math.cos(t) * r * rng.uniform(.7, 1.9), y + math.sin(t) * r * rng.uniform(.4, .9)))
-        wallpoly(pts, X + .072, C('red', .17, 0), P)
+        wallpoly(pts, X + .072, C('dirt', .34, 0), P)
     P.add(tube([W3(X + .3, 12.9, 37.6), W3(X + .3, .2, 37.6)], .16, 6, False, False), C('steel', .36), True)        # downpipe
     for y in (2.2, 6.5, 10.8): wbox(P, (.36, .16, .5), (X + .2, y, 37.6), METAL)
     # outdoor shower by the south corner: tiled pier, pipe, rose, drain
-    wbox(P, (1.5, 7.4, .5), (48.3, 3.7, 48.4), C('teal', .4, .05))
+    wbox(P, (1.5, 7.4, .5), (48.3, 3.7, 48.4), C('tile', .42, .02))
     for k in range(4): wbox(P, (1.52, .05, .52), (48.3, 1.4 + k * 1.6, 48.4), C('cream', .6, 0))
     wbox(P, (1.7, .16, .7), (48.3, 7.46, 48.4), C('cream', .6, .1))
     P.add(tube([W3(48.4, 2.6, 48.05), W3(48.4, 6.9, 48.05), W3(48.4, 7.1, 47.7), W3(48.4, 6.9, 47.1)], .06, 5, False, False), CHROME, True)
@@ -250,18 +254,24 @@ def pool_bar():
         for k in range(4):
             a, b, c_, d = lo[k], lo[(k + 1) % 4], hi[(k + 1) % 4], hi[k]; m = 5 if k % 2 == 0 else 3
             for j in range(m):                                                 # each face in strips: shaggy steps
-                p0, p1, q1, q0 = a.lerp(b, j / m), a.lerp(b, (j + 1) / m), d.lerp(c_, (j + 1) / m), d.lerp(c_, j / m); lift = V(0, rng.uniform(-.1, .1), 0)
+                p0, p1, q1, q0 = a.lerp(b, j / m), a.lerp(b, (j + 1) / m), d.lerp(c_, (j + 1) / m), d.lerp(c_, j / m); lift = V(0, 0, 0)
                 bm = bmesh.new(); f = bm.faces.new([bm.verts.new(p) for p in (p0 + lift, p1 + lift, q1, q0)]); f.normal_update()
                 if f.normal.y < 0: f.normal_flip()
-                P.add(bm, S('yellow', base=v + rng.uniform(-.04, .04), up=.08, jit=0))
+                P.add(bm, S('yellow', base=v + rng.uniform(-.05, .05), up=.08, jit=0))
+                h0, h1 = p0.lerp(q0, .5), p1.lerp(q1, .5); nrm = (p1 - p0).cross(q0 - p0).normalized(); nrm = nrm if nrm.y > 0 else -nrm
+                for u in range(teeth):
+                    e0, e1 = h0.lerp(h1, u / teeth) + nrm * .03, h0.lerp(h1, (u + 1) / teeth) + nrm * .03; tip = e0.lerp(e1, rng.uniform(.3, .7)) + (p0 - q0).normalized() * rng.uniform(.35, .6) + nrm * .16
+                    bm = bmesh.new(); f = bm.faces.new([bm.verts.new(p) for p in (e0, e1, tip)]); f.normal_update()
+                    if f.normal.dot(nrm) < 0: f.normal_flip()
+                    P.add(bm, S('yellow', base=min(.9, v + .1), up=.05, jit=0))
                 for u in range(teeth):
                     t0, t1 = j / m + u / (m * teeth), j / m + (u + 1) / (m * teeth); e0, e1 = a.lerp(b, t0) + lift, a.lerp(b, t1) + lift
                     bm = bmesh.new(); f = bm.faces.new([bm.verts.new(p) for p in (e0, e1, e0.lerp(e1, rng.uniform(.3, .7)) - V(0, rng.uniform(.3, .75), 0))]); f.normal_update()
                     out = (e0 + e1) / 2 - W3(cx, (e0.y), cz)
                     if f.normal.dot(out) < 0: f.normal_flip()
                     P.add(bm, S('yellow', base=max(.05, v - .04), up=0, jit=0))
-    tier(wx + 1.7, wz + 1.7, 7.0, wx - .6, wz - .6, 9.2, .1, 3); tier(wx + .2, wz + .2, 8.7, 2.6, .25, 11.2, .14, 2)
-    P.add(tube([W3(cx - 2.9, 11.2, cz), W3(cx + 2.9, 11.2, cz)], .3, 6, True, True), S('yellow', base=.08, up=.04, jit=0), True)
+    tier(wx + 1.7, wz + 1.7, 7.0, wx - .6, wz - .6, 9.2, .2, 3); tier(wx + .2, wz + .2, 8.7, 2.6, .25, 11.2, .26, 2)
+    P.add(tube([W3(cx - 2.9, 11.2, cz), W3(cx + 2.9, 11.2, cz)], .3, 6, True, True), S('yellow', base=.14, up=.04, jit=0), True)
     # dark ceiling so the underside reads
     P.add(quad((wx + 1.6) * 2, (wz + 1.6) * 2, 'y', 7.02, cx - OX, cz - OZ, flip=True), C('wood', .16, 0))
     # counter: front (+Z) and both sides, bamboo-slat face, plank top
@@ -288,10 +298,10 @@ def pool_bar():
         put(P, PICK[nm](), tuple(W3(cx + x, y, cz + wz - .1)), 180 + x * 20, tl or (0, 0, 0))
     for k, x in enumerate((-3.4, -1.2, 1.0, 3.6)):                              # stools: one knocked over
         s = Sub()
-        s.add(lathe([(.62, 2.3), (.64, 2.44), (0, 2.55)], 8), C('red', .3, .12), True)
+        s.add(lathe([(.62, 2.3), (.64, 2.44), (0, 2.55)], 8), C('red', .2, .1), True)
         for j in range(3):
             a = j * math.tau / 3; s.add(tube([V(math.cos(a) * .22, 2.35, math.sin(a) * .22), V(math.cos(a) * .66, 0, math.sin(a) * .66)], .07, 4, False, False), WD(.36))
-        if k == 2: s.emit(P, tuple(W3(cx + x + .4, .62, cz + wz + 2.4)), [(88, 0, 0), (0, 50, 0)])
+        if k == 2: s.emit(P, tuple(W3(cx + x - 1.2, .7, cz + wz + 1.5)), [(90, 0, 0), (0, 205, 0)])
         else: s.emit(P, tuple(W3(cx + x, .06, cz + wz + 1.5)))
     b = Sub()                                                                  # sign hung from the beam
     b.add(prism_z([(-2.4, -.62), (2.3, -.7), (2.45, -.1), (2.35, .62), (-2.3, .7), (-2.48, .2)], -.08, .08), WD(.4))
@@ -379,9 +389,9 @@ def sun_beds():
         for sx in (-1, 1): s.add(tube([V(sx * .85, .95, -2.6), V(sx * .85, .95, 1.0)], .07, 3, True, True), FR)
         for x in (-.85, .85):
             for zz in (-2.2, .8): s.add(tube([V(x, .95, zz), V(x, 0, zz * 1.04)], .06, 3, False, False), FR)
-        for k in range(4): s.add(at(box((1.62, .2, .84), 0), (0, 1.08, -2.1 + k * .88)), C(col if k % 2 else 'cream', .42 if k % 2 else .68, .1))
+        for k in range(4): s.add(at(box((1.62, .2, .84), 0), (0, 1.08, -2.1 + k * .88)), C(col if k % 2 else 'cream', .24 if k % 2 else .54, .1))
         t = math.radians(back)
-        for k in range(3): s.add(at(box((1.62, .2, .8), 0), (0, 1.1 + math.sin(t) * (.45 + k * .84), 1.0 + math.cos(t) * (.45 + k * .84)), (-back, 0, 0)), C(col if k % 2 else 'cream', .42 if k % 2 else .68, .1))
+        for k in range(3): s.add(at(box((1.62, .2, .8), 0), (0, 1.1 + math.sin(t) * (.45 + k * .84), 1.0 + math.cos(t) * (.45 + k * .84)), (-back, 0, 0)), C(col if k % 2 else 'cream', .24 if k % 2 else .54, .1))
         s.emit(P, tuple(W3(80.4, .06 if not down else -.12, z)), [(0, 0, -7 if down else 0), (0, -90 + rng.uniform(-9, 9), 0)])
     bed(12.4, 34, 'teal'); bed(16.0, 52, 'red'); bed(24.6, 8, 'teal', True); bed(28.4, 40, 'red')
     for z in (14.2, 26.5):
@@ -420,7 +430,7 @@ def patio_light():
     P.add(lathe([(.7, 0), (.6, .12), (.12, .22), (.1, 2.64)], 7), C('steel', .4, .1), True)
     u = Sub(); u.add(tube([V(0, 2.5, 0), V(0, 8.2, 0)], .07, 5, False, True), C('steel', .6, .1), True); n = 6; pt = lambda r, y, a: V(math.cos(a) * r, y, math.sin(a) * r)
     for k in range(n):
-        a0, a1 = k * math.tau / n, (k + 1) * math.tau / n; am = (a0 + a1) / 2; sh = C('red', .4, .12) if k % 2 else C('cream', .66, .12)
+        a0, a1 = k * math.tau / n, (k + 1) * math.tau / n; am = (a0 + a1) / 2; sh = C('red', .22, .1) if k % 2 else C('cream', .52, .1)
         for side in (1, -1): u.add(grid([[pt(.06, 8.1, a0), pt(.06, 8.1, a1)], [pt(1.7, 7.5, a0), pt(1.7, 7.5, a1)], [pt(3.1, 6.5, a0), pt(3.1, 6.5, a1)], [pt(3.12, 6.1, a0), pt(3.12, 6.1, a1)]], False, False, V(0, 5.0, 0) if side > 0 else pt(4, 10, am)), sh)
     u.emit(P, (0, 0, 0), [(0, 0, 3)])
     for x, z, yaw, tilt in ((0, 2.7, 4, None), (2.7, -.6, 102, None), (-3.0, .6, 240, (-88, 0, 0))):
@@ -430,7 +440,7 @@ def patio_light():
 
 
 def _chair2(s):
-    SH = S('cream', base=.6, up=.12, jit=0)
+    SH = S('cream', base=.46, up=.12, jit=0)
     s.add(at(prism_x([(-.72, 1.5), (.62, 1.36), (.62, 1.46), (-.72, 1.6)], -.66, .66), (0, 0, 0)), SH)
     for k in range(3): s.add(prism_x([(.58, 1.4), (.66, 1.4), (1.0, 2.95), (.92, 2.97)], -.46 + k * .46 - .13, -.46 + k * .46 + .13), SH)
     s.add(prism_x([(.86, 2.86), (.98, 2.82), (1.06, 3.1), (.94, 3.12)], -.66, .66), SH)

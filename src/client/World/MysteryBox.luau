@@ -191,6 +191,7 @@ local function floatModel(key)
 	end
 	local m = src:Clone()
 	anchorAll(m)
+	m:ScaleTo(1.6) -- real size read tiny over a 7-stud crate
 	m.Parent = Fx.folder
 	return m
 end

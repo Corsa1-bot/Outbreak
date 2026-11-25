@@ -1,6 +1,6 @@
 -- Mystery box light + particles (World/MysteryBox calls these). No discs or cylinders: soft sheets of light leaking from
 -- the lid seams and fanning out of the opening (Beams that fade to nothing), streaked sparks, embers and dust in the
--- light, ribbons wound round the revealed gun.
+-- light, ribbons weaving up past the revealed gun.
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
@@ -156,7 +156,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number)
 		emit(WISP, centre, 12)
 		fx.flash = 1.4
 	end
-	-- two ribbons wind up round the chosen gun, then let go
+	-- two ribbons weave up past the chosen gun, then let go
 	function fx.reveal(at: Vector3, color: Color3?)
 		fx.burst()
 		for k = 0, 1 do
@@ -181,7 +181,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number)
 				end
 				local turn = t * 13 + k * math.pi
 				local r = 1.15 * (1 - t * 0.35)
-				p.CFrame = CFrame.new(at + cf:VectorToWorldSpace(Vector3.new(math.cos(turn) * r * 1.3, -0.9 + 1.9 * t, math.sin(turn) * r * 0.8)))
+				p.CFrame = CFrame.new(at + cf:VectorToWorldSpace(Vector3.new(math.cos(turn) * r * 1.4, -1.1 + 2.8 * t, math.sin(turn) * 0.2)))
 					* CFrame.Angles(0, -turn, 0)
 			end)
 		end

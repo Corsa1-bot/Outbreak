@@ -48,9 +48,6 @@ local function tint(name: string, c: Color3, material: string): Color3
 		return Color3.new(v * 0.38, v * 0.86, v * 0.86)
 	elseif name:match("^TerraceWall") and material == "Concrete" then -- where the mural flaked off: the wall itself
 		return Color3.fromRGB(104, 78, 76)
-	elseif name:match("^PoolBar") and material == "Fabric" then -- thatch: dry straw
-		local v = math.max(c.R, c.G, c.B)
-		return Color3.new(v * 0.78, v * 0.67, v * 0.44)
 	elseif name:match("^TerraceFloor") and material == "Plastic" and c.G > c.R + 0.1 then -- the painted court
 		return Color3.fromRGB(34, 86, 84)
 	elseif name:match("^Debris_") and material == "Rubber" then
@@ -577,21 +574,15 @@ end
 
 -- The pool terrace (maps/LastStop/ls_props10): modelled in place, so every piece shares one pivot. Looks and solids apart.
 local TERRACE_AT = CFrame.new(66, 0, 24)
-local TERRACE_PIECES = { "TerraceFloor", "TerraceDeck", "StringLights", "TerraceWall", "PoolBar", "TerracePlanters", "FirePit", "SunBeds" }
+local TERRACE_PIECES = { "TerraceFloor", "TerraceDeck", "TerraceWall", "TerracePlanters", "SunBeds" }
 local TERRACE_LOOSE = { { "LifeChair", 92.6, 0.13, 30.5, -90 }, { "DeckTable", 54, 0.32, 17, 20 }, { "DeckTable", 54.4, 0.32, 28.6, 160 } }
 local TERRACE_SOLIDS = { -- centre, size, yaw
 	TerraceDeck = {
 		{ Vector3.new(54.1, 0.16, 23), Vector3.new(11.9, 0.32, 26.1) },
-		{ Vector3.new(59.5, 5.6, 10.5), Vector3.new(1.3, 11, 1.3) }, { Vector3.new(59.5, 5.6, 35.5), Vector3.new(1.3, 11, 1.3) },
 	},
-	PoolBar = { { Vector3.new(56, 3.6, 3), Vector3.new(11.6, 7.2, 7.2) } }, -- filled: nobody gets stuck behind the counter
 	TerracePlanters = {
 		{ Vector3.new(68.85, 0.8, -0.9), Vector3.new(8.9, 1.6, 2.3) }, { Vector3.new(79.4, 0.8, -0.9), Vector3.new(8.6, 1.6, 2.3) },
 		{ Vector3.new(55.7, 0.8, 48), Vector3.new(9.6, 1.6, 2.3) }, { Vector3.new(78.3, 0.8, 48), Vector3.new(10.8, 1.6, 2.3) },
-	},
-	FirePit = {
-		{ Vector3.new(66.4, 0.4, 42), Vector3.new(4.2, 0.8, 4.2) }, { Vector3.new(62.6, 0.8, 40.2), Vector3.new(1.4, 1.6, 4.6), -25 },
-		{ Vector3.new(68.5, 0.8, 38.3), Vector3.new(4.6, 1.6, 1.2), -30 }, { Vector3.new(67.9, 0.8, 46), Vector3.new(4.8, 1.6, 1.2), 20 },
 	},
 	SunBeds = {
 		{ Vector3.new(80.4, 0.6, 12.4), Vector3.new(5, 1.2, 1.9) }, { Vector3.new(80.4, 0.6, 16), Vector3.new(5, 1.2, 1.9) },
@@ -599,39 +590,8 @@ local TERRACE_SOLIDS = { -- centre, size, yaw
 	},
 	TerraceWall = { { Vector3.new(48.3, 3.7, 48.4), Vector3.new(1.5, 7.4, 0.6) } },
 }
-local TERRACE_LIGHTS = { -- pos, range, brightness, colour
-	{ Vector3.new(54, 8.6, 16), 26, 0.7 }, { Vector3.new(54, 8.6, 30), 26, 0.7 }, { Vector3.new(56, 5.6, 5), 18, 0.8 },
-	{ Vector3.new(71, 8.4, 4), 24, 0.45 }, { Vector3.new(72, 8.2, 41), 24, 0.45 }, { Vector3.new(70, 9, 23), 26, 0.35 },
-}
-local function firePit(level)
-	local holder = invisible(level.FX, "FX_firepit", Vector3.one * 0.4, Vector3.new(66.4, 0.75, 42))
-	local function emitter(props)
-		local e = Instance.new("ParticleEmitter")
-		for k, v in props do
-			e[k] = v
-		end
-		e.Parent = holder
-	end
-	local function keys(...)
-		local t = {}
-		for i = 1, select("#", ...), 2 do
-			table.insert(t, NumberSequenceKeypoint.new((select(i, ...)), (select(i + 1, ...))))
-		end
-		return NumberSequence.new(t)
-	end
-	emitter({ Name = "Flame", Texture = "rbxasset://textures/particles/fire_main.dds", Rate = 26, Lifetime = NumberRange.new(0.45, 0.95), Speed = NumberRange.new(2.2, 4.4),
-		SpreadAngle = Vector2.new(14, 14), Size = keys(0, 1.5, 0.4, 1.2, 1, 0.15), Transparency = keys(0, 0.3, 0.7, 0.5, 1, 1), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-60, 60),
-		Color = ColorSequence.new(Color3.fromRGB(255, 186, 92), Color3.fromRGB(214, 64, 20)), LightEmission = 0.8, LightInfluence = 0 })
-	emitter({ Name = "Core", Texture = "rbxasset://textures/particles/fire_main.dds", Rate = 12, Lifetime = NumberRange.new(0.3, 0.5), Speed = NumberRange.new(1, 2),
-		Size = keys(0, 0.9, 1, 0.1), Transparency = keys(0, 0.2, 1, 1), Color = ColorSequence.new(Color3.fromRGB(255, 232, 170)), LightEmission = 1, LightInfluence = 0, ZOffset = 0.4 })
-	emitter({ Name = "Embers", Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 7, Lifetime = NumberRange.new(1, 2.4), Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(18, 18),
-		Acceleration = Vector3.new(0.4, 1.4, 0), Drag = 0.6, Size = NumberSequence.new(0.14, 0.03), Color = ColorSequence.new(Color3.fromRGB(255, 150, 60)), LightEmission = 1, LightInfluence = 0 })
-	emitter({ Name = "Haze", Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 3, Lifetime = NumberRange.new(2.5, 4), Speed = NumberRange.new(2, 3), SpreadAngle = Vector2.new(8, 8),
-		Acceleration = Vector3.new(0.4, 0.8, 0.2), Size = keys(0, 0.8, 1, 3.6), Transparency = keys(0, 0.8, 0.4, 0.82, 1, 1), Color = ColorSequence.new(Color3.fromRGB(60, 56, 52)), LightInfluence = 1 })
-	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 150, 62), 22, 1.3, true
-	l.Parent = holder
-end
+-- plain lamps on the walls round it (wall point, facing), each with its light a little way out
+local TERRACE_LAMPS = { { Vector3.new(47.55, 12.4, 14), Vector3.xAxis }, { Vector3.new(47.55, 12.4, 32), Vector3.xAxis }, { Vector3.new(47.55, 9.4, 45), Vector3.xAxis }, { Vector3.new(66, 9.6, -5.45), Vector3.zAxis } }
 local function terrace(folder, level)
 	local pool = level.Structure.LastStop.Pool
 	if not folder:FindFirstChild("TerraceFloor") or pool:FindFirstChild("TerraceFloor") then
@@ -653,12 +613,12 @@ local function terrace(folder, level)
 		m:PivotTo(cf)
 		for _, p in m:GetChildren() do
 			p.CanCollide, p.CanQuery = false, false
-			if name == "TerraceFloor" or name == "TerraceWall" or name == "StringLights" then
+			if name == "TerraceFloor" or name == "TerraceWall" then
 				p.CastShadow = false
 			end
 		end
 		for _, b in TERRACE_SOLIDS[name] or {} do
-			solid(m, "TerraceBox", CFrame.new(b[1]) * CFrame.Angles(0, math.rad(b[3] or 0), 0), b[2], name == "FirePit" and Enum.Material.Slate or Enum.Material.WoodPlanks)
+			solid(m, "TerraceBox", CFrame.new(b[1]) * CFrame.Angles(0, math.rad(b[3] or 0), 0), b[2], Enum.Material.WoodPlanks)
 		end
 		m.Parent = pool
 		return m
@@ -671,13 +631,21 @@ local function terrace(folder, level)
 		local m = place(l[1], cf)
 		solid(m, "TerraceBox", cf * CFrame.new(0, l[1] == "LifeChair" and 2.8 or 1.4, 0), l[1] == "LifeChair" and Vector3.new(2.6, 5.6, 3) or Vector3.new(2.4, 2.8, 2.4), Enum.Material.WoodPlanks)
 	end
-	for i, l in TERRACE_LIGHTS do
-		local holder = invisible(level.Lights, "TerraceLight" .. i, Vector3.one * 0.4, l[1])
+	local pack
+	for _, m in level.Structure.LastStop.BackLot:GetChildren() do
+		pack = pack or m.Name == "WallPackLamp" and m or nil
+	end
+	for i, l in TERRACE_LAMPS do
+		if pack then
+			local c = pack:Clone()
+			c:PivotTo(CFrame.lookAt(l[1], l[1] + l[2]))
+			c.Parent = pool
+		end
+		local holder = invisible(level.Lights, "TerraceLight" .. i, Vector3.one * 0.4, l[1] + l[2] * 3 - Vector3.new(0, 0.8, 0))
 		local light = Instance.new("PointLight")
-		light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(255, 196, 120), l[2], l[3], false
+		light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(255, 206, 148), 34, 0.6, false
 		light.Parent = holder
 	end
-	firePit(level)
 end
 
 -- `name`'s meshes again in every model already placed (a lighter or fixed version), collision as it was

@@ -136,7 +136,7 @@ def terrace_floor():
 
 
 def terrace_deck():
-    """timber deck along the car wash wall: boards (uneven, two sprung, two missing over dark joists), skirt, step nosing, posts with string lights"""
+    """timber deck along the car wash wall: boards (uneven, two sprung, two missing over dark joists), skirt, step nosing"""
     P = Prop('TerraceDeck'); rng = random.Random(8); x0, x1, z0, z1, top = DECK
     P.add(quad(x1 - x0, z1 - z0, 'y', .1, (x0 + x1) / 2 - OX, (z0 + z1) / 2 - OZ), C('rubber', .12, 0))
     n = 13; bw = (x1 - x0) / n
@@ -149,33 +149,6 @@ def terrace_deck():
             P.add(drop_bottom(at(box((xb - xa, .1, b - a - .06), 0), tuple(W3((xa + xb) / 2, top - .05, (a + b) / 2)), tilt), -1) if False else at(box((xb - xa, .1, b - a - .06), 0), tuple(W3((xa + xb) / 2, top - .05, (a + b) / 2)), tilt), S('wood', base=v, up=.08, jit=.02))
     for a in ((x1 + .05, z0, x1 + .05, z1), (x0, z0 - .08, x1 + .1, z0 - .08), (x0, z1 + .05, x1 + .1, z1 + .05)):
         wbox(P, (max(.1, a[2] - a[0]), .28, max(.1, a[3] - a[1])), ((a[0] + a[2]) / 2, .14, (a[1] + a[3]) / 2), S('wood', base=.22, up=.05, jit=.02))
-    for z in (z0 + .5, z1 - .5):                                               # two light poles on the deck's outer corners
-        x = x1 - .5
-        P.add(at(prism_z([(-.17, 0), (.17, 0), (.13, 10.4), (-.13, 10.4)], -.16, .16), tuple(W3(x, top, z))), S('wood', base=.36, up=.08, jit=.02))
-        P.add(at(lathe([(.62, 0), (.74, .5), (.72, 1.0), (.62, 1.02), (.58, .9), (0, .9)], 10), tuple(W3(x, top, z))), S('wood', base=.28, up=.1, jit=.02), True)
-        for y in (.25, .75): P.add(at(lathe([(.7, 0), (.75, .05), (.7, .1)], 10), tuple(W3(x, top + y, z))), METAL, True)
-    return P
-
-
-def string_lights():
-    """catenary runs with bulbs (a few dead), hooks on the wall; one run has come down"""
-    P = Prop('StringLights'); rng = random.Random(4)
-    wallh = [W3(47.75, 10.6, 10.5), W3(47.75, 10.6, 23), W3(47.75, 10.6, 35.5)]
-    pn, ps = W3(59.5, 10.5, 10.5), W3(59.5, 10.5, 35.5); bar = W3(61.2, 9.6, 5.6); pine = W3(83.0, 10.6, -.4); ps2 = W3(83.0, 10.6, 47.4)
-    for p in wallh: P.add(at(box((.3, .3, .3), 0), tuple(p)), METAL)
-    def run(a, b, sag, n, dead=.18):
-        pts = [a.lerp(b, k / 10) - V(0, sag * 4 * (k / 10) * (1 - k / 10), 0) for k in range(11)][::2] if n < 9 else [a.lerp(b, k / 8) - V(0, sag * 4 * (k / 8) * (1 - k / 8), 0) for k in range(9)]
-        P.add(tube(pts, .03, 3, False, False), C('rubber', .24, 0))
-        for k in range(n):
-            t = (k + .5) / n; p = a.lerp(b, t) - V(0, sag * 4 * t * (1 - t), 0)
-            g = lathe([(0, -.42), (.14, -.28), (.03, 0)], 4)
-            if rng.random() < dead: P.add(at(g, tuple(p)), C('glass', .5, 0))
-            else: P.gadd(at(g, tuple(p)), 'amber')
-    run(wallh[0], pn, 1.1, 5); run(pn, wallh[1], 1.3, 6); run(wallh[1], ps, 1.3, 6); run(ps, wallh[2], 1.1, 5)
-    run(pn, ps, 1.6, 10); run(bar, pine, 2.0, 9); run(ps, ps2, 2.2, 10)
-    d = [W3(59.5, 10.2, 35.4), W3(59.9, 6.5, 36.4), W3(60.2, 1.0, 37.2), W3(60.8, .12, 38.2), W3(62.4, .1, 39.4), W3(63.8, .1, 38.9)]   # the fallen one
-    P.add(tube(spline(d, 4), .03, 3, False, False), C('rubber', .24, 0))
-    for p in (d[1], d[3] + V(.4, 0, .5), d[4], d[5]): P.add(at(lathe([(0, -.2), (.12, -.08), (.03, .08)], 4), tuple(p + V(0, .16, 0))), C('glass', .55, 0))
     return P
 
 
@@ -240,108 +213,8 @@ def mural():
     return P
 
 
-def pool_bar():
-    """thatched pool bar in the north-west corner: log posts, two-tier thatch, plank counter with a bullnose, stools, bottle shelf, sign, menu"""
-    P = Prop('PoolBar'); rng = random.Random(6); cx, cz = 56.0, 3.2; wx, wz = 5.2, 3.0
-    WD = lambda v: S('wood', base=v, up=.1, jit=.02)
-    for sx in (-1, 1):
-        for sz in (-1, 1): P.add(tube([W3(cx + sx * wx, 0, cz + sz * wz), W3(cx + sx * wx * 1.0, 4, cz + sz * wz), W3(cx + sx * wx * .97, 7.4, cz + sz * wz * .97)], [.28, .24, .22], 7, False, False), WD(.34), True)
-    for sz in (-1, 1): P.add(tube([W3(cx - wx - .6, 7.2, cz + sz * wz), W3(cx + wx + .6, 7.2, cz + sz * wz)], .17, 6, True, True), WD(.3), True)
-    # thatch: two hip tiers, ragged fringe built as teeth, a lighter sun-bleached top
-    def tier(hx, hz, y0, tx, tz, y1, v, teeth):
-        ring = lambda a, b, y: [W3(cx + x * a, y, cz + z * b) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-        lo, hi = ring(hx, hz, y0), ring(tx, tz, y1)
-        for k in range(4):
-            a, b, c_, d = lo[k], lo[(k + 1) % 4], hi[(k + 1) % 4], hi[k]; m = 5 if k % 2 == 0 else 3
-            for j in range(m):                                                 # each face in strips: shaggy steps
-                p0, p1, q1, q0 = a.lerp(b, j / m), a.lerp(b, (j + 1) / m), d.lerp(c_, (j + 1) / m), d.lerp(c_, j / m); lift = V(0, 0, 0)
-                bm = bmesh.new(); f = bm.faces.new([bm.verts.new(p) for p in (p0 + lift, p1 + lift, q1, q0)]); f.normal_update()
-                if f.normal.y < 0: f.normal_flip()
-                P.add(bm, S('yellow', base=v + rng.uniform(-.05, .05), up=.08, jit=0))
-                h0, h1 = p0.lerp(q0, .5), p1.lerp(q1, .5); nrm = (p1 - p0).cross(q0 - p0).normalized(); nrm = nrm if nrm.y > 0 else -nrm
-                for u in range(teeth):
-                    e0, e1 = h0.lerp(h1, u / teeth) + nrm * .03, h0.lerp(h1, (u + 1) / teeth) + nrm * .03; tip = e0.lerp(e1, rng.uniform(.3, .7)) + (p0 - q0).normalized() * rng.uniform(.35, .6) + nrm * .16
-                    bm = bmesh.new(); f = bm.faces.new([bm.verts.new(p) for p in (e0, e1, tip)]); f.normal_update()
-                    if f.normal.dot(nrm) < 0: f.normal_flip()
-                    P.add(bm, S('yellow', base=min(.9, v + .1), up=.05, jit=0))
-                for u in range(teeth):
-                    t0, t1 = j / m + u / (m * teeth), j / m + (u + 1) / (m * teeth); e0, e1 = a.lerp(b, t0) + lift, a.lerp(b, t1) + lift
-                    bm = bmesh.new(); f = bm.faces.new([bm.verts.new(p) for p in (e0, e1, e0.lerp(e1, rng.uniform(.3, .7)) - V(0, rng.uniform(.3, .75), 0))]); f.normal_update()
-                    out = (e0 + e1) / 2 - W3(cx, (e0.y), cz)
-                    if f.normal.dot(out) < 0: f.normal_flip()
-                    P.add(bm, S('yellow', base=max(.05, v - .04), up=0, jit=0))
-    tier(wx + 1.7, wz + 1.7, 7.0, wx - .6, wz - .6, 9.2, .2, 3); tier(wx + .2, wz + .2, 8.7, 2.6, .25, 11.2, .26, 2)
-    P.add(tube([W3(cx - 2.9, 11.2, cz), W3(cx + 2.9, 11.2, cz)], .3, 6, True, True), S('yellow', base=.14, up=.04, jit=0), True)
-    # dark ceiling so the underside reads
-    P.add(quad((wx + 1.6) * 2, (wz + 1.6) * 2, 'y', 7.02, cx - OX, cz - OZ, flip=True), C('wood', .16, 0))
-    # counter: front (+Z) and both sides, bamboo-slat face, plank top
-    def counter(x0, z0, x1, z1, along):
-        L = (x1 - x0) if along == 'x' else (z1 - z0); m = max(3, round(L / .62))
-        wbox(P, (L if along == 'x' else .5, 3.2, .5 if along == 'x' else L), ((x0 + x1) / 2, 1.6, (z0 + z1) / 2), WD(.2))
-        for k in range(m):
-            t = -L / 2 + (k + .5) * L / m; sg = 1
-            if along == 'x': P.add(at(prism_z([(-.27, 0), (.27, 0), (.27, 3.1), (-.27, 3.1)], 0, .07), tuple(W3((x0 + x1) / 2 + t, .06, z0 + .25))), WD(rng.choice((.36, .42, .48))))
-            else: wbox(P, (.1, 3.0, .52), (x0 + (.27 if x0 > cx else -.27), 1.56, (z0 + z1) / 2 + t), WD(rng.choice((.36, .42, .48))))
-        wbox(P, (L + .5 if along == 'x' else 1.5, .2, 1.5 if along == 'x' else L + .3), ((x0 + x1) / 2, 3.3, (z0 + z1) / 2), WD(.5))
-        wbox(P, (L + .52 if along == 'x' else 1.56, .08, 1.56 if along == 'x' else L + .3), ((x0 + x1) / 2, 3.2, (z0 + z1) / 2), WD(.3))
-    counter(cx - wx + .3, cz + wz - .1, cx + wx - .3, cz + wz - .1, 'x')
-    counter(cx - wx + .1, cz - .6, cx - wx + .1, cz + wz - .9, 'z'); counter(cx + wx - .1, cz - .6, cx + wx - .1, cz + wz - .9, 'z')
-    # back bar: shelves with the few bottles left, cupboard, broken mirror
-    bz = cz - wz + .2
-    wbox(P, (9.4, 3.0, .9), (cx, 1.5, bz), WD(.26)); wbox(P, (9.6, .16, 1.1), (cx, 3.06, bz), WD(.46))
-    for x in (-3.1, 0, 3.1): wbox(P, (2.7, 2.2, .06), (cx + x, 1.5, bz + .47), WD(.36));
-    wbox(P, (9.4, 3.9, .12), (cx, 5.1, bz - .35), WD(.22))
-    for y in (4.2, 5.5): wbox(P, (9.0, .12, .7), (cx, y, bz - .05), WD(.44))
-    for nm, x, y, tl in (('lime', -3.8, 4.26, None), ('cola', -3.2, 4.26, None), ('jar', 3.4, 4.26, None), ('empty', -1.0, 5.56, None), ('lime', 2.8, 5.56, None)):
-        put(P, PICK[nm](), tuple(W3(cx + x, y, bz)), 180, tl or (0, 0, 0))
-    for nm, x, tl, y in (('empty', .9, LAY, 3.56), ('soda', 2.2, None, 3.4), ('crush', 2.7, LAY, 3.55)):
-        put(P, PICK[nm](), tuple(W3(cx + x, y, cz + wz - .1)), 180 + x * 20, tl or (0, 0, 0))
-    for k, x in enumerate((-3.4, -1.2, 1.0, 3.6)):                              # stools: one knocked over
-        s = Sub()
-        s.add(lathe([(.62, 2.3), (.64, 2.44), (0, 2.55)], 8), C('red', .2, .1), True)
-        for j in range(3):
-            a = j * math.tau / 3; s.add(tube([V(math.cos(a) * .22, 2.35, math.sin(a) * .22), V(math.cos(a) * .66, 0, math.sin(a) * .66)], .07, 4, False, False), WD(.36))
-        if k == 2: s.emit(P, tuple(W3(cx + x - 1.2, .7, cz + wz + 1.5)), [(90, 0, 0), (0, 205, 0)])
-        else: s.emit(P, tuple(W3(cx + x, .06, cz + wz + 1.5)))
-    b = Sub()                                                                  # sign hung from the beam
-    b.add(prism_z([(-2.4, -.62), (2.3, -.7), (2.45, -.1), (2.35, .62), (-2.3, .7), (-2.48, .2)], -.08, .08), WD(.4))
-    for x in (-1.8, 1.8): b.add(tube([V(x, .6, 0), V(x, 1.15, 0)], .03, 3, False, False), METAL)
-    b.emit(P, tuple(W3(cx, 5.9, cz + wz + 1.5)), [(0, 0, 3)])
-    q = Prop('t'); text3d(q, 'POOL BAR', .95, .08, (0, 0, 0), 'yellow', .5, res=1, bev=0)
-    o = W3(cx, 5.9, cz + wz + 1.62); a = math.radians(3)
-    for i, (x, y, z) in enumerate(q.solid.V):                                   # turned to face south, hung at the board's angle
-        x, z = -x, -z; q.solid.V[i] = (o.x + x * math.cos(a) - y * math.sin(a), o.y + x * math.sin(a) + y * math.cos(a), o.z + z)
-    _merge(P, q)
-    for x in (-3.6, 3.6): P.add(tube([W3(cx + x, 7.0, cz), W3(cx + x, 6.2, cz)], .03, 3, False, False), METAL); P.add(at(lathe([(.42, 0), (.3, .3), (.1, .42)], 8), tuple(W3(cx + x, 5.8, cz))), S('yellow', base=.22, up=0, jit=0), True); P.gadd(at(lathe([(0, -.1), (.17, .02), (.1, .16)], 6), tuple(W3(cx + x, 5.86, cz))), 'amber')
-    return P
-
-
-def palm(P, x, z, h, seed, lean=(.8, .3), dead=False):
-    """leaning ringed trunk, arching fronds of folded leaf blades, a few brown ones hanging"""
-    rng = random.Random(seed); pts = [W3(x + lean[0] * t * t * 2, t * h, z + lean[1] * t * t * 2) for t in (0, .2, .4, .6, .8, 1)]
-    for i, (a, b) in enumerate(zip(pts, pts[1:])):
-        for j in range(2):
-            p, q = a.lerp(b, j / 2), a.lerp(b, (j + 1) / 2); r = .46 - .2 * (i + j / 2) / 5
-            P.add(tube([p, q], [r * .86, r], 5, False, False), S('wood', base=.3 + .05 * (j % 2), up=.05, jit=.02))
-    top = pts[-1]
-    for k in range(8):
-        a = k * math.tau / 8 + rng.uniform(-.2, .2); up = rng.uniform(.2, .9); L = rng.uniform(3.4, 4.6); brown = dead or k % 4 == 3
-        d = V(math.cos(a), 0, math.sin(a)); n = V(-d.z, 0, d.x); droop = 2.2 if brown else 1.0
-        sp = [top + d * L * t + V(0, up * 2.2 * t - droop * 2.6 * t * t, 0) for t in (0, .3, .62, 1)]
-        wd = (.16, .72, .6, .05)
-        sh = S('dirt' if brown else 'teal', base=.5 if brown else .36 + rng.uniform(-.04, .06), up=.1, jit=0)
-        for sg in (-1, 1):
-            L_ = [p for p in sp]; R_ = [p + n * sg * w - V(0, w * .42, 0) for p, w in zip(sp, wd)]
-            for i in range(3):
-                for flip in (False, True):
-                    bm = bmesh.new(); f = bm.faces.new([bm.verts.new(v) for v in (L_[i], L_[i + 1], R_[i + 1], R_[i])])
-                    f.normal_update()
-                    if (f.normal.y < 0) != flip: f.normal_flip()
-                    P.add(bm, sh)
-
-
 def planters():
-    """raised brick planters along both fences (coping, soil, shrubs gone wild, three palms), rolled towels and a bin of pool rings between"""
+    """raised brick planters along both fences: coping, soil, shrubs and grass gone wild"""
     P = Prop('TerracePlanters'); rng = random.Random(15)
     def bed(x0, x1, z, d=2.2, h=1.45):
         L = x1 - x0; xm = (x0 + x1) / 2
@@ -361,23 +234,6 @@ def planters():
                 a = rng.uniform(0, 180); P.add(at(prism_z([(-.1, 0), (.1, 0), (.26, 1.5), (.02, .9), (-.3, 1.8)], -.005, .005), tuple(W3(x + rng.uniform(-.6, .6), h, z + rng.uniform(-.6, .6))), (rng.uniform(-14, 14), a, 0)), S('teal', base=.44, up=.1, jit=0))
             x += rng.uniform(1.5, 2.6)
     bed(64.5, 73.2, -.9); bed(75.2, 83.6, -.9); bed(51.0, 60.4, 48.0); bed(73.0, 83.6, 48.0)
-    palm(P, 82.2, -.9, 11.5, 2, (.5, .9)); palm(P, 82.2, 48.0, 10.8, 5, (-.5, -.9)); palm(P, 65.6, -.9, 8.6, 9, (-.3, .8), False)
-    return P
-
-
-def fire_pit():
-    """stone fire pit with charred logs, three curved log benches round it, a cooler, marshmallow sticks"""
-    P = Prop('FirePit'); rng = random.Random(3); cx, cz = 66.4, 42.0
-    for k in range(11):
-        a = k * math.tau / 11; s = rng.uniform(.9, 1.1)
-        bm = rbox((.86 * s, .62 * s, .7), .1, 1) if k % 3 == 0 else box((.86 * s, .58 * s, .68), 0); P.add(at(bm, tuple(W3(cx + math.cos(a) * 1.75, .34, cz + math.sin(a) * 1.75)), (rng.uniform(-6, 6), -math.degrees(a) + 90, rng.uniform(-6, 6))), S('concrete', base=rng.uniform(.3, .5), up=.12, jit=0))
-    P.add(at(lathe([(1.5, 0), (.9, .16), (0, .2)], 10), tuple(W3(cx, .08, cz))), C('rubber', .16, 0), True)
-    for a in (10, 75, 140, 215, 300): P.add(tube([W3(cx + math.cos(math.radians(a)) * 1.1, .2, cz + math.sin(math.radians(a)) * 1.1), W3(cx - math.cos(math.radians(a)) * .1, .9, cz - math.sin(math.radians(a)) * .1)], .15, 5, True, True), C('rubber', .24, .06))
-    for mid in (205, 300, 70):                                                  # halved logs on stumps
-        pts = [W3(cx + math.cos(math.radians(mid + d)) * 4.3, 1.28, cz + math.sin(math.radians(mid + d)) * 4.3) for d in (-34, -17, 0, 17, 34)]
-        P.add(tube(pts, .42, 6, True, True, flat=(1, .6)), S('wood', base=.36, up=.14, jit=.02), True)
-        for p in (pts[0].lerp(pts[1], .5), pts[-1].lerp(pts[-2], .5)): P.add(at(lathe([(.44, 0), (.4, 1.15)], 7), (p.x, .05, p.z)), S('wood', base=.24, up=.05, jit=.02), True)
-    s = Sub(); _stack(s, [(0, 1.5, 1.0, .1), (.9, 1.6, 1.1, .1)], C('blue', .42)); _stack(s, [(.9, 1.7, 1.2, .12), (1.14, 1.64, 1.14, .14)], C('cream', .7, .1)); s.emit(P, tuple(W3(cx + 5.4, .06, cz + 2.4)), [(0, 30, 0)])
     return P
 
 
@@ -471,4 +327,4 @@ def pump_one():
     P.add(at(lathe([(.78, 2.35), (.78, 2.6), (.5, 3.05), (0, 3.12)], 7), (-1.55, .5, 0)), S('red', base=.45, up=.15, jit=0), True)
     return P
 
-TERRACE = [(terrace_floor, 12), (terrace_deck, 7), (string_lights, 4), (mural, 14), (pool_bar, 13), (planters, 10), (fire_pit, 8), (sun_beds, 10)]
+TERRACE = [(terrace_floor, 12), (terrace_deck, 4), (mural, 14), (planters, 9), (sun_beds, 10)]

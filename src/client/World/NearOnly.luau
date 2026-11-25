@@ -4,7 +4,7 @@ local RunService = game:GetService("RunService")
 
 local GROUPS = {
 	{ Folder = "Shop", Pattern = "^Loot", Seen = function(at) return (at - Vector3.new(0, 4, 30)).Magnitude < 74 end },
-	{ Folder = "Pool", Pattern = "^PoolBar$|^SunBeds$|^FirePit$|^StringLights$|^DeckTable$|^LifeChair$|^TerraceDeck$", Seen = function(at) return at.X > 10 or at.Y > 14 end },
+	{ Folder = "Pool", Pattern = "^SunBeds$|^DeckTable$|^LifeChair$|^TerraceDeck$", Seen = function(at) return at.X > 10 or at.Y > 14 end },
 }
 
 local NearOnly = {}

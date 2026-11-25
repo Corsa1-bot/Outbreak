@@ -32,9 +32,7 @@ MAP['overrides']['LootGondola'] = MAP['overrides']['LootSpill'] = {'steel': 'Smo
 MAP['overrides']['TerraceDeck'] = {'wood': 'Wood'}
 MAP['overrides']['TerraceFloor'] = {'concrete': 'Concrete', 'red': 'Brick', 'blue': 'CeramicTiles', 'cream': 'CeramicTiles', 'dirt': 'Ground'}
 MAP['overrides']['TerracePlanters'] = {'red': 'Brick', 'teal': 'SmoothPlastic', 'dirt': 'Ground', 'wood': 'Wood'}
-MAP['overrides']['PoolBar'] = {'yellow': 'Fabric', 'wood': 'Wood'}
 MAP['overrides']['TerraceWall'] = {'tile': 'CeramicTiles', 'dirt': 'Concrete', 'laminate': 'Plaster', 'wood': 'Plaster', 'teal': 'Plaster', 'yellow': 'Plaster', 'red': 'Plaster', 'blue': 'Plaster'}
-MAP['overrides']['FirePit'] = {'concrete': 'Slate'}
 MAP['overrides']['SunBeds'] = {'red': 'Fabric', 'teal': 'Fabric'}
 MAP['overrides']['TrashCan_b'] = {'wood': 'CorrodedMetal'}
 MAP['overrides']['CarB_'] = MAP['overrides']['LiftB'] = {'teal': 'CarPaint', 'steel': 'SmoothPlastic'}     # paint = one part, coloured per car in Build/Remodel

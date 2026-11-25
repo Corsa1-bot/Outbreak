@@ -11,7 +11,7 @@ local Kit2 = require(script.Parent.ModelKit2)
 local Kit3 = require(script.Parent.GunKit)
 -- ArmouryKit (armoury guns, one Claude Design file per gun): same tool on assets/design/OutbreakGuns/armoury-kit.js
 local Kit4 = require(script.Parent.ArmouryKit)
-local REV = "b8" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b9" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,7 +33,8 @@ local MAT = {
 -- walnut parts only (user, 2026-11-25). Box guns keep theirs until the user gets to them.
 local PLAIN_WOOD = { SMG = true, Shotgun = true, MG = true, Coachgun = true, Ranger = true, Patriot = true, Speakeasy = true }
 local WALNUT = { ["6b4a2e"] = Color3.fromHex("40322a"), ["8a6a46"] = Color3.fromHex("4e3f33"), ["8a5a36"] = Color3.fromHex("4a3629") } -- muted: anything redder reads as orange plastic under the look
-local DROP = { Shotgun = { StockComb = 0.03 } } -- parts lowered (studs): the comb cut through the camera while aiming
+-- nudges (studs): the Shotgun's comb cut through the camera while aiming; the Speakeasy's notch was narrower than its blade
+local NUDGE = { Shotgun = { StockComb = Vector3.new(0, -0.03, 0) }, Speakeasy = { RearSightLeft = Vector3.new(-0.008, 0, 0), RearSightRight = Vector3.new(0.008, 0, 0) } }
 -- groups swapped out of the design kit. Speakeasy: a straight box mag instead of the drum (user's reference).
 local OVERRIDE = {
 	Speakeasy = {
@@ -77,7 +78,7 @@ end
 
 local function makePart(e, parent: Instance, base: CFrame, scale: Vector3?)
 	local c = e.cf
-	local cf = CFrame.new(c[1], c[2], c[3], c[4], c[5], c[6], c[7]) - Vector3.new(0, DROP[building] and DROP[building][e.name] or 0, 0)
+	local cf = CFrame.new(c[1], c[2], c[3], c[4], c[5], c[6], c[7]) + (NUDGE[building] and NUDGE[building][e.name] or Vector3.zero)
 	local size = Vector3.new(e.size[1], e.size[2], e.size[3])
 	if scale then
 		local r = cf.Rotation

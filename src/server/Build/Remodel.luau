@@ -30,10 +30,10 @@ local function tint(name: string, c: Color3, material: string): Color3
 		local v = c.R / 0.78
 		return Color3.fromRGB(168 * v, 130 * v, 66 * v)
 	elseif name:match("^Debris_") and material == "Rubber" then
-		return Color3.fromRGB(54, 52, 50)
+		return Color3.fromRGB(82, 80, 77)
 	elseif name:match("^Debris_") and material == "WoodPlanks" then
 		return Color3.fromRGB(122, 98, 72)
-	elseif name:match("^Letters_aisle") or name:match("^Letters_hut") then -- on cream / tan boards
+	elseif name:match("^Letters_aisle") then -- on cream / tan boards
 		return name:match("_C0$") and LETTER_FACE or LETTER_SIDE
 	end
 	return c
@@ -49,6 +49,9 @@ local function style(p: MeshPart, info)
 	p.Color = tint(p.Name, Color3.fromRGB(info[2], info[3], info[4]), info[1])
 	if p.Material == Enum.Material.Glass then
 		p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(70, 96, 92), 0.2, 0.3
+	end
+	if p.Name == "Letters_hut_C0" then -- lit faces: the hut wall is dark at night
+		p.Material, p.Color = Enum.Material.Neon, Color3.fromRGB(196, 146, 58)
 	end
 	p.CastShadow = p.Material ~= Enum.Material.Neon and p.Size.Magnitude > 1.5
 end

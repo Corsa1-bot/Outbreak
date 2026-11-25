@@ -221,9 +221,10 @@ function Brain.run(zombie: Model, w, stats, anim)
 				if now - lastSwing >= stats.tearTime then
 					lastSwing = now
 					anim:attack()
+					local win = w -- w turns nil if the window is sealed (or the zombie moved) before the hit lands
 					task.delay(HIT_DELAY, function()
 						if hum.Health > 0 then
-							Windows.tear(w)
+							Windows.tear(win)
 						end
 					end)
 				end

@@ -95,3 +95,7 @@ Tag every hook `Outbreak_<kind>`.
 - Blender shows inside-out faces, Roblox culls them: `ls_props7._outward` flips closed pieces with negative volume.
 - What reads in a render goes black on this map: lift dark metal / rubber in `Remodel.tint`; letters need contrast with their board.
 - ProximityPrompt tests: the prompt must be on screen (pin the camera at it) or InputHoldBegin does nothing.
+
+- After a new upload: `Remodel.assemble`, then `Remodel.refresh(level)` (new meshes into placed models), then `apply`.
+- One paint part per car (`CarPaint`): colours and wrecks are set in Studio, so one mesh serves every car of a kind.
+- Kit `lathe` guesses wrong on open profiles (hubs, stool feet inside out): `ls_props8.lathe` fixes the side by profile direction.

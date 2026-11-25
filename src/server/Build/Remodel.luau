@@ -23,6 +23,12 @@ local function tint(name: string, c: Color3, material: string): Color3
 		return Color3.new(math.min(c.R * 1.45, 1), math.min(c.G * 1.45, 1), math.min(c.B * 1.4, 1))
 	elseif name:match("^DoorPanelB") and c.R > 0.4 and c.G < 0.2 then
 		return Color3.fromRGB(176, 40, 36)
+	elseif name == "CarB_cruiser_l1_Glow_neon" then
+		return Color3.fromRGB(60, 96, 255)
+	elseif (name:match("^CarB_") or name:match("^LiftB")) and material == "Rubber" then
+		return Color3.fromRGB(44, 43, 42)
+	elseif name:match("^Booth_b") and material == "Rubber" or name:match("^DinerCounter_b") and material == "Rubber" then
+		return Color3.fromRGB(46, 44, 42)
 	elseif name:match("^MysteryBox") and material == "Metal" then -- gunmetal, not the palette's green-grey
 		local v = (c.R + c.G + c.B) / 3
 		return Color3.new(v * 0.94, v * 0.96, v * 1.02)
@@ -45,7 +51,10 @@ local Remodel = {}
 
 local function style(p: MeshPart, info)
 	p.Anchored, p.CanTouch, p.CanCollide, p.CanQuery = true, false, false, false
-	p.Material = Enum.Material[info[1]]
+	if info[1] == "CarPaint" then
+		p:SetAttribute("Paint", true)
+	end
+	p.Material = info[1] == "CarPaint" and Enum.Material.SmoothPlastic or Enum.Material[info[1]]
 	p.Color = tint(p.Name, Color3.fromRGB(info[2], info[3], info[4]), info[1])
 	if p.Material == Enum.Material.Glass then
 		p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(70, 96, 92), 0.2, 0.3
@@ -349,6 +358,176 @@ local function box(folder)
 	m.Parent = ReplicatedStorage
 end
 
+-- invisible solid: what bodies and bullets meet (the meshes are looks only)
+local function solid(parent, name, cf, size, material)
+	local box = Instance.new("Part")
+	box.Name = name
+	box.Anchored, box.CanTouch, box.Transparency, box.CastShadow = true, false, 1, false
+	box.Size, box.CFrame = size, cf
+	box.Material = material or Enum.Material.Metal
+	box.Parent = parent
+end
+
+local PAINT = {
+	teal = Color3.fromRGB(48, 96, 94), red = Color3.fromRGB(122, 40, 38), cream = Color3.fromRGB(172, 158, 128),
+	blue = Color3.fromRGB(50, 80, 116), yellow = Color3.fromRGB(168, 132, 56), black = Color3.fromRGB(34, 36, 40),
+}
+local BURNT, RUST = Color3.fromRGB(34, 30, 28), Color3.fromRGB(62, 44, 34)
+
+-- wreck 0 = whole, 1 = flat tyres + dirty, 2 = burnt out (no glass)
+local function carLook(new: Model, colour: string, wreck: number)
+	for _, p in new:GetChildren() do
+		p.CanCollide, p.CanQuery, p.CollisionGroup = false, false, "Default"
+		if p:GetAttribute("Paint") then
+			p.Color = PAINT[colour] or PAINT.teal
+			if wreck == 1 then
+				p.Color = p.Color:Lerp(Color3.fromRGB(88, 80, 66), 0.3)
+			elseif wreck == 2 then
+				p.Color, p.Material = BURNT, Enum.Material.CorrodedMetal
+			end
+		elseif wreck == 2 then
+			if p.Transparency > 0 then
+				p.Transparency, p.CastShadow = 1, false
+			else
+				p.Color = p.Color:Lerp(p.Color.R > 0.4 and RUST or BURNT, 0.75)
+			end
+		end
+	end
+end
+
+local function cars(folder, level)
+	local n = 0
+	for _, old in level.Structure.LastStop:GetDescendants() do
+		if old:IsA("Model") and not old:GetAttribute("Remodel") then
+			local kind, colour, wreck = old.Name:match("^Car_(%a+)_(%a+)_%d+_w(%d)")
+			local name, cf = nil, old:GetPivot()
+			wreck = tonumber(wreck) or 0
+			if kind then
+				local far = old.Parent.Name == "Street" or old.Parent.Name == "Roadside" or old.Parent.Name == "DriveIn" and cf.Position.Z > 80
+				local lod = old.Parent.Name == "Forecourt" and 0 or far and 2 or 1
+				name = ("CarB_%s_l%d"):format(kind, lod)
+				if lod == 0 and not folder:FindFirstChild(name) then
+					name = ("CarB_%s_l1"):format(kind)
+				end
+			elseif old.Name == "Cruiser_s1" then
+				name, kind, colour, wreck = "CarB_cruiser_l1", "sedan", "black", 1
+			end
+			if name then
+				-- a wreck sits low and leans on its flat tyre
+				local lean = wreck > 0 and CFrame.new(0, -0.16, 0) * CFrame.Angles(0, 0, math.rad(n % 2 == 0 and 1.6 or -1.6)) or CFrame.identity
+				local new = swap(folder, old, name, cf * lean)
+				if new then
+					carLook(new, colour, wreck)
+					local long = kind == "pickup" and 18 or 16.8
+					solid(new, "CarBox", cf * CFrame.new(0, 1.55, 0), Vector3.new(6.4, 3.1, long))
+					if kind == "wagon" then
+						solid(new, "CarBox", cf * CFrame.new(0, 3.8, 2.2), Vector3.new(5, 1.8, 10))
+					elseif kind == "pickup" then
+						solid(new, "CarBox", cf * CFrame.new(0, 4, -1.4), Vector3.new(5, 2, 4.6))
+						solid(new, "CarBox", cf * CFrame.new(0, 3.4, 5), Vector3.new(6, 1.2, 8))
+					else
+						solid(new, "CarBox", cf * CFrame.new(0, 3.8, 0.9), Vector3.new(5, 1.7, 7))
+					end
+					n += 1
+				end
+			elseif old.Name == "Lift_car" then
+				local new = swap(folder, old, "LiftB", cf)
+				if new then
+					carLook(new, "teal", 0)
+					solid(new, "LiftBox", cf * CFrame.new(0, 6.2, 0), Vector3.new(6.4, 3.4, 16.8))
+					solid(new, "LiftBox", cf * CFrame.new(0, 8.6, 0.9), Vector3.new(5, 1.7, 7))
+					for _, x in { -5.6, 5.6 } do
+						solid(new, "LiftBox", cf * CFrame.new(x, 6.2, 0), Vector3.new(1.8, 12.4, 2))
+					end
+					solid(new, "LiftBox", cf * CFrame.new(6.55, 3.6, 0.4), Vector3.new(1, 2.6, 1.1))
+				end
+			end
+		end
+	end
+	-- a car left with its lights on: the lit lens (Level1.FX) sits on the new lamps
+	for _, lens in level.FX:GetChildren() do
+		if lens.Name:match("^Headlight_") then
+			for _, m in level.Structure.LastStop:GetDescendants() do
+				local sedan = m:IsA("Model") and (m.Name:match("^CarB_sedan") or m.Name == "CarB_cruiser_l1")
+				local at = sedan and m:GetPivot():PointToObjectSpace(lens.Position)
+				if at and at.Magnitude < 10 then
+					lens.Size = Vector3.new(0.64, 0.4, 0.06)
+					lens.CFrame = m:GetPivot() * CFrame.new(math.sign(at.X) * 2.2, 1.88, -8.36)
+				end
+			end
+		end
+	end
+	return n
+end
+
+local DINER = { ["^Booth_s"] = "Booth_b", ["^DinerCounter_s"] = "DinerCounter_b", ["^Jukebox$"] = "JukeboxB", ["^Pendant$"] = "PendantB" }
+local function diner(folder, level)
+	for _, old in level.Structure.LastStop:GetDescendants() do
+		if old:IsA("Model") and not old:GetAttribute("Remodel") then
+			for pattern, name in DINER do
+				if old.Name:match(pattern) then
+					local cf, box, size = old:GetPivot(), old:GetBoundingBox()
+					local powered = old.Name == "Pendant" or old.Name == "Jukebox"
+					if name == "DinerCounter_b" then -- it stood with its stools on the staff side
+						local rel = cf:ToObjectSpace(box)
+						cf *= CFrame.Angles(0, math.pi, 0)
+						box = cf * rel
+					end
+					local new = swap(folder, old, name, cf)
+					for _, p in new and new:GetChildren() or {} do
+						p.CanCollide, p.CanQuery = false, false
+						if powered and p.Material == Enum.Material.Neon then
+							CollectionService:AddTag(p, "PowerNeon")
+						end
+						if name == "DinerCounter_b" and p.Transparency > 0 then
+							p.Transparency = 0.55 -- the pie dome
+						end
+					end
+					if new and name ~= "PendantB" then
+						solid(new, "DinerBox", box, size, Enum.Material.Wood) -- same block as before: paths stay the same
+					end
+					break
+				end
+			end
+		end
+	end
+end
+
+-- after a new upload + assemble: the new meshes into every model already placed (looks, collision and tags kept)
+function Remodel.refresh(level: Instance): number
+	local folder, n = ServerStorage.RemodelKit, 0
+	for _, m in level.Structure:GetDescendants() do
+		local tpl = m:IsA("Model") and folder:FindFirstChild(m.Name)
+		if tpl then
+			for _, p in tpl:GetChildren() do
+				local old = m:FindFirstChild(p.Name)
+				if old then
+					local new = p:Clone()
+					new.CFrame = m:GetPivot() * p.CFrame
+					for _, prop in { "Color", "Material", "Transparency", "CanCollide", "CanQuery", "CollisionGroup", "CastShadow" } do
+						new[prop] = old[prop]
+					end
+					for _, t in old:GetTags() do
+						CollectionService:AddTag(new, t)
+					end
+					for _, c in old:GetChildren() do
+						c:Clone().Parent = new
+					end
+					if m:GetScale() ~= 1 then
+						local rel = p.CFrame
+						new.Size = p.Size * m:GetScale()
+						new.CFrame = m:GetPivot() * (rel.Rotation + rel.Position * m:GetScale())
+					end
+					old:Destroy()
+					new.Parent = m
+					n += 1
+				end
+			end
+		end
+	end
+	return n
+end
+
 function Remodel.apply(level: Instance): string
 	local folder = ServerStorage:FindFirstChild("RemodelKit")
 	if not folder then
@@ -361,7 +540,8 @@ function Remodel.apply(level: Instance): string
 	letters(folder, level)
 	cracks(folder, level)
 	box(folder)
-	return "fences " .. n
+	diner(folder, level)
+	return "fences " .. n .. " cars " .. cars(folder, level)
 end
 
 return Remodel

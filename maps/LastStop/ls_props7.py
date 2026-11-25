@@ -257,7 +257,7 @@ def barricade(seed=1, W=8.0):
     P.add(at(rbox((2.5, 2.8, .12), .08, 1), (-1.75, 1.7, -.28), (-8, 10, -11)), S('cream', base=.5, up=.15, jit=0))
     P.add(tube(spline([(-1.2, 5.2, -.5), (-1.05, 4.9, -.72), (-.95, 4.3, -.72), (-.95, 3.9, -.5)], 5), .07, 5, True, True), S('steel', base=.75, up=.2, jit=0), True)
     # tyres: lathed, leaning / stacked
-    tyre = lathe([(.55, -.28), (.86, -.34), (1.0, -.2), (1.02, 0), (1.0, .2), (.86, .34), (.55, .28), (.5, 0)], 8, True)
+    tyre = lathe([(.55, -.28), (.86, -.34), (1.0, -.2), (1.02, 0), (1.0, .2), (.86, .34), (.55, .28)], 7, True)
     for loc, rot in (((2.6, .34, -.6), (0, 0, 0)), ((2.75, 1.0, -.55), (4, 0, 3)), ((2.45, 1.66, -.5), (-5, 0, -4)), ((.9, 1.0, -1.15), (78, 18, 0))):
         P.add(at(tyre.copy(), loc, rot), S('rubber', base=.38, up=.2, jit=.02), True)
         P.add(at(lathe([(0, .02), (.3, .06), (.5, .2), (.52, 0), (.5, -.2), (0, -.02)], 8), loc, rot), S('steel', base=.3, up=.1, jit=0), True)
@@ -384,9 +384,9 @@ def backbar2(L=20.0):
     import ls_props2
     P = ls_props2.backbar(L, 4, urns=False); P.name = 'Backbar_b'
     espresso(_Shift(P, (-L / 2 + 2.5, 3.32, -1.15)))
-    for k in range(9):                                                         # plates on the shelf, syrup bottles, tip jar
-        P.add(at(lathe([(0, 0), (.16, .02), (.3, .07), (.29, .09), (.14, .04), (0, .04)], 8), (-L * .25 + .6 + (k // 5) * .75, 6.08 + (k % 5) * .06, -.45)), S('cream', base=.75, up=.2, jit=0), True)
+    for k in range(2):                                                         # plates on the shelf, syrup bottles, tip jar
+        P.add(at(lathe([(0, 0), (.2, 0), (.3, .06), (.24, .08), (.3, .14), (.24, .16), (.3, .22), (.2, .18), (0, .18)], 8), (-L * .25 + .6 + k * .75, 6.06, -.45)), S('cream', base=.75, up=.2, jit=0))
     for k, c in enumerate(('red', 'yellow', 'laminate', 'teal')):
-        P.add(at(lathe([(0, 0), (.17, 0), (.18, .5), (.08, .72), (.06, .9), (.1, .92), (.1, .98), (0, 1)], 8), (-L / 2 + 7.4 + k * .42, 3.32, -.7)), S(c, base=.5, up=.2, jit=0), True)
+        P.add(at(lathe([(0, 0), (.17, 0), (.18, .5), (.08, .72), (.07, .98), (0, 1)], 6), (-L / 2 + 7.4 + k * .42, 3.32, -.7)), S(c, base=.5, up=.2, jit=0), True)
     P.add(at(lathe([(0, 0), (.3, 0), (.32, .55), (.26, .62), (.28, .68), (0, .7)], 10), (-L / 2 + 9.4, 3.32, -1.5)), S('glass', base=.55, up=.1, jit=0), True)
     return P

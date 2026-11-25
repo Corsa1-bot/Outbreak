@@ -86,6 +86,7 @@ local LONG_SPRINT = CFrame.new(-0.12, -0.24, 0.16) * CFrame.Angles(rad(-24), rad
 local CROUCH = CFrame.new(-0.02, -0.035, 0.02) * CFrame.Angles(0, 0, rad(-3))
 local LEFT_AWAY = CFrame.new(-0.3, -1.6, 0.7)
 local SLIDE_BACK = 0.09
+local SLIDE_COCKED = 0.13 -- cocked right back in the reload, so it reads
 local BOLT_KICK, BOLT_PULL = 0.05, 0.13
 local FEED_TIME = 0.07 -- belt advances one link per shot
 -- a stock piece inside this box in front of the eye (camera space, studs) would smear over the near plane:
@@ -1148,7 +1149,7 @@ local function update(dt)
 		local t = now - shotAt
 		local z = (slideLock or locked) and SLIDE_BACK or (t < 0.08 and SLIDE_BACK * (1 - t / 0.08) or 0)
 		if action and action.pose == Poses.pistol then
-			z = SLIDE_BACK * action.arg.slide
+			z = SLIDE_COCKED * action.arg.slide
 		end
 		gun.Slide.C0 = gun.slideBase * CFrame.new(0, 0, z)
 	end

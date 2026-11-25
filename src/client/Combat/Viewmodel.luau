@@ -991,7 +991,7 @@ local function update(dt)
 			end
 			grip, left, magY, magHidden, locked, pumpZ = action.pose(u, action.arg)
 			pumpZ = pumpZ or 0
-			low = (action.arg and action.arg.lowAt) and action.arg.low or 0
+			low = type(action.arg) == "table" and action.arg.lowAt and action.arg.low or 0 -- arg is a number for slashes, a boolean for mag reloads
 		end
 	end
 	if current == "Knife" then

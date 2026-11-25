@@ -47,7 +47,7 @@ local ARC_KIT, NOVA_KIT = Lightning.kit(ARC), Lightning.kit(PLASMA)
 -- Thumper: flash -> fireball flipbooks -> black smoke column, a dust skirt along the ground, sparks, embers, a shock ring
 local T = {
 	flash = Fx.emitter({ Texture = FLARE_TEX, LightEmission = 1, LightInfluence = 0, Brightness = 3, Color = ColorSequence.new(Color3.fromRGB(255, 232, 190)),
-		Size = keys(0, 12, 1, 2), Transparency = keys(0, 0, 1, 1), Lifetime = NumberRange.new(0.08, 0.12), Speed = NumberRange.new(0, 0), Rotation = ANY }),
+		Size = keys(0, 7, 1, 2), Transparency = keys(0, 0.1, 1, 1), Lifetime = NumberRange.new(0.06, 0.09), Speed = NumberRange.new(0, 0), Rotation = ANY }),
 	fire = Fx.emitter({ Texture = "rbxassetid://17703378809", FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.75, LightInfluence = 0, Brightness = 1.3,
 		Color = colors(Color3.fromRGB(255, 226, 170), Color3.fromRGB(255, 150, 56), Color3.fromRGB(120, 48, 20)), Size = keys(0, 4, 0.3, 8, 1, 9.5), Transparency = keys(0, 0, 0.7, 0.2, 1, 1),
 		Lifetime = NumberRange.new(0.45, 0.75), Speed = NumberRange.new(3, 9), SpreadAngle = ALL, Drag = 4, Rotation = ANY, RotSpeed = NumberRange.new(-60, 60) }),
@@ -262,7 +262,7 @@ function handlers.Explode(ev)
 		return
 	end
 	local floor = ground(pos, r * 0.7, Color3.fromRGB(20, 18, 17))
-	Fx.burst(T.flash, pos, up, 2)
+	Fx.burst(T.flash, pos, up, 1)
 	Fx.burst(T.fire, pos, up, 8)
 	Fx.burst(T.flame, pos, up, 5)
 	Fx.burst(T.sparks, pos, up, 34)

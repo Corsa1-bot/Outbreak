@@ -158,7 +158,7 @@ function Brain.run(zombie: Model, w, stats, anim)
 			farSince = nil
 			relocate(now)
 		elseif walking and (still > 8 or still > 2.5 and move.failed and target and math.abs(target.Position.Y - root.Position.Y) > 4)
-			and stats.relocate and not root.Anchored then
+			and stats.relocate and not root.Anchored and not (target and flat(target.Position, root.Position) < 14 and math.abs(target.Position.Y - root.Position.Y) <= REACH_UP) then
 			-- properly wedged: come back in from a spawn point instead (spawns are out of sight)
 			relocate(now)
 		elseif walking and still > 2.5 then

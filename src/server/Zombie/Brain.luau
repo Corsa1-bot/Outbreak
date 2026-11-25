@@ -166,6 +166,10 @@ function Brain.run(zombie: Model, w, stats, anim)
 			move.reset()
 		end
 
+		if w and w.sealed and (state == "Approach" or state == "Tear") then
+			w, state = nil, "Chase" -- sheeted over while it was outside: that outside is open ground now
+			move.reset()
+		end
 		zombie:SetAttribute("State", state)
 		if (root.Position - lastPos).Magnitude > 1 then
 			lastPos, lastMoved = root.Position, now
@@ -217,9 +221,10 @@ function Brain.run(zombie: Model, w, stats, anim)
 				if now - lastSwing >= stats.tearTime then
 					lastSwing = now
 					anim:attack()
+					local win = w -- w turns nil if the window is sealed (or the zombie moved) before the hit lands
 					task.delay(HIT_DELAY, function()
 						if hum.Health > 0 then
-							Windows.tear(w)
+							Windows.tear(win)
 						end
 					end)
 				end

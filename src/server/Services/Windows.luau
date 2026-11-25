@@ -36,12 +36,12 @@ local function showPlank(plank: BasePart, on: boolean)
 end
 
 local function refresh(w)
-	w.prompt.Enabled = w.count < MAX
+	w.prompt.Enabled = w.count < MAX and not w.sealed
 	w.model:SetAttribute("Planks", w.count)
 end
 
 local function repair(player, w)
-	if w.count >= MAX or not Survivors.standing(player) then
+	if w.sealed or w.count >= MAX or not Survivors.standing(player) then
 		return
 	end
 	w.count += 1
@@ -80,7 +80,7 @@ end
 
 -- Pull one plank off. Returns false if the window is already open.
 function Windows.tear(w): boolean
-	if w.count <= 0 then
+	if w.count <= 0 or w.sealed then
 		return false
 	end
 	showPlank(w.planks[w.count], false)
@@ -93,8 +93,57 @@ function Windows.get(name: string)
 	return byName[name]
 end
 
+-- Sheet a window over for good: two bolted metal sheets slam onto its inside. Bullets stop at them (no Barricade tag).
+local SHEETS = { { 1.75, Color3.fromRGB(88, 92, 96), 2 }, { -1.55, Color3.fromRGB(104, 100, 94), -3 } }
+function Windows.seal(name: string)
+	local w = byName[name]
+	if not w or w.sealed then
+		return
+	end
+	w.sealed = true
+	refresh(w)
+	local block = w.model.Block
+	local into = (w.inside.Position - w.outside.Position) * Vector3.new(1, 0, 1)
+	local face = CFrame.lookAt(block.Position + into.Unit * 0.75, block.Position + into)
+	local sheets = Instance.new("Model")
+	sheets.Name = "Sheets"
+	for i, s in SHEETS do
+		local sheet = Instance.new("Part")
+		sheet.Name = "Sheet"
+		sheet.Anchored, sheet.CanTouch = true, false
+		sheet.Size = Vector3.new(7, 3.5, 0.16)
+		sheet.Material, sheet.Color = Enum.Material.CorrodedMetal, s[2]
+		local home = face * CFrame.new(0, s[1], -i * 0.12) * CFrame.Angles(0, 0, math.rad(s[3]))
+		sheet.CFrame = home * CFrame.new(0, 0, -1.6) * CFrame.Angles(math.rad(-25), 0, 0)
+		sheet.Parent = sheets
+		for _, x in { -3.1, 0, 3.1 } do
+			for _, y in { -1.4, 1.4 } do
+				local bolt = Instance.new("Part")
+				bolt.Shape = Enum.PartType.Cylinder
+				bolt.Size = Vector3.new(0.14, 0.26, 0.26)
+				bolt.Color, bolt.Material = Color3.fromRGB(58, 58, 60), Enum.Material.SmoothPlastic
+				bolt.CanCollide, bolt.CanQuery, bolt.CanTouch, bolt.Massless = false, false, false, true
+				bolt.CFrame = sheet.CFrame * CFrame.new(x, y, -0.1) * CFrame.Angles(0, math.rad(90), 0)
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0, weld.Part1 = sheet, bolt
+				weld.Parent = bolt
+				bolt.Parent = sheets
+			end
+		end
+		TweenService:Create(sheet, TweenInfo.new(0.3 + i * 0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = home }):Play()
+	end
+	sheets.Parent = w.model
+	w.model:SetAttribute("Sealed", true)
+end
+
 function Windows.reset()
 	for _, w in byName do
+		w.sealed = false
+		w.model:SetAttribute("Sealed", nil)
+		local sheets = w.model:FindFirstChild("Sheets")
+		if sheets then
+			sheets:Destroy()
+		end
 		w.count = MAX
 		w.climbing = false
 		for _, plank in w.planks do

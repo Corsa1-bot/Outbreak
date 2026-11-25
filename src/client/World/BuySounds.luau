@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 
 local player = Players.LocalPlayer
+local StartPoints = require(game:GetService("ReplicatedStorage").Shared.Config.Points).Start
 local OPEN = {
 	{ "^Door_", { "DoorUnlock", "DoorSwing" } },
 	{ "^Shutter_", { "DoorUnlock", "ShutterRoll" } },
@@ -17,7 +18,8 @@ function BuySounds.start()
 	local last = player:GetAttribute("Points") or 0
 	player:GetAttributeChangedSignal("Points"):Connect(function()
 		local p = player:GetAttribute("Points") or 0
-		if last - p >= 50 and workspace:GetAttribute("GameState") == "Playing" and not player:GetAttribute("InMenu") then
+		local fresh = p == StartPoints and workspace:GetAttribute("Round") == 1 -- a new match sets it back
+		if last - p >= 50 and not fresh and workspace:GetAttribute("GameState") == "Playing" and not player:GetAttribute("InMenu") then
 			Sfx.play("Purchase")
 			Sfx.play("PurchaseCoin")
 		end

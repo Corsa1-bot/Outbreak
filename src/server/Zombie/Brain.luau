@@ -166,6 +166,10 @@ function Brain.run(zombie: Model, w, stats, anim)
 			move.reset()
 		end
 
+		if w and w.sealed and (state == "Approach" or state == "Tear") then
+			w, state = nil, "Chase" -- sheeted over while it was outside: that outside is open ground now
+			move.reset()
+		end
 		zombie:SetAttribute("State", state)
 		if (root.Position - lastPos).Magnitude > 1 then
 			lastPos, lastMoved = root.Position, now

@@ -2,6 +2,8 @@
 -- Prompts live in Level1.Buyables with attrs Kind/Cost/Label (lane B draws them).
 local TweenService = game:GetService("TweenService")
 
+local Windows = require(script.Parent.Windows)
+local WindowConfig = require(game:GetService("ReplicatedStorage").Shared.Config.Windows)
 local Survivors = require(script.Parent.Survivors)
 
 local rng = Random.new()
@@ -169,6 +171,12 @@ local function buy(player, buyable: BasePart, prompt: ProximityPrompt)
 	local zone = zoneModel(buyable:GetAttribute("Opens"))
 	if zone then
 		zone:SetAttribute("Open", true)
+		-- windows whose outside just became player space
+		for name, opened in WindowConfig.Seals do
+			if opened == buyable:GetAttribute("Opens") then
+				Windows.seal(name)
+			end
+		end
 	end
 end
 

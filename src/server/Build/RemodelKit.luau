@@ -292,7 +292,7 @@ M.Parts = {
 	["LootGondola_a_C8"] = { "Cardboard", 154, 110, 88, 0.3459, 2.4180, -0.2723 },
 	["LootGondola_a_C9"] = { "Plastic", 88, 132, 176, 0.7344, 0.5040, 0.1923 },
 	["LootGondola_b_C0"] = { "Plastic", 132, 22, 44, 0.1972, 2.4798, 3.2579 },
-	["LootGondola_b_C1"] = { "SmoothPlastic", 154, 176, 176, 0.0295, 1.2475, 2.8684 },
+	["LootGondola_b_C1"] = { "SmoothPlastic", 154, 176, 176, 0.0295, 1.2439, 3.3171 },
 	["LootGondola_b_C10"] = { "Cardboard", 154, 110, 88, 0.2105, 0.5645, 3.4440 },
 	["LootGondola_b_C11"] = { "Cardboard", 110, 88, 66, -0.4412, 1.6199, 2.9005 },
 	["LootGondola_b_C12"] = { "Plaster", 132, 110, 88, 5.0100, 0.5000, 0.0000 },
@@ -392,7 +392,7 @@ M.Parts = {
 	["TerraceDeck_C1"] = { "Wood", 66, 44, 44, -11.8500, 0.1714, -1.0150 },
 	["TerraceDeck_C2"] = { "Wood", 88, 44, 44, -10.5384, 0.2340, -1.0162 },
 	["TerraceDeck_C3"] = { "Rubber", 22, 22, 22, -11.9000, 0.1000, -1.0000 },
-	["TerraceFloor_C0"] = { "Plastic", 22, 88, 88, 22.3358, 0.3300, -5.2046 },
+	["TerraceFloor_C0"] = { "Plastic", 22, 88, 88, 22.4193, 0.3300, -5.2046 },
 	["TerraceFloor_C1"] = { "Concrete", 88, 88, 88, 28.1900, 0.0850, -6.3900 },
 	["TerraceFloor_C10"] = { "Ground", 66, 66, 44, 22.1900, 0.0625, -6.6600 },
 	["TerraceFloor_C11"] = { "Concrete", 66, 66, 66, -0.3500, 0.0250, -0.4500 },
@@ -442,5 +442,5 @@ M.Tips = {
 	["Debris_b2"] = { Vector3.new(2.575, 2.338, -1.609) },
 	["Debris_b3"] = { Vector3.new(2.575, 2.338, -1.609) },
 }
-M.Tris = { ["MysteryBoxBody"] = 5063, ["MysteryBoxLid"] = 3185, ["DoorPanelB_R"] = 924, ["DoorPanelB_L"] = 924, ["Backbar_b"] = 3707, ["Debris_b1"] = 3386, ["Debris_b2"] = 3386, ["Debris_b3"] = 3386, ["Letters_aisle0"] = 604, ["Letters_aisle1"] = 433, ["Letters_hut"] = 980, ["Letters_lightbox"] = 777, ["Letters_gas"] = 188, ["Chainlink10"] = 328, ["Chainlink13"] = 342, ["Chainlink11"] = 334, ["Chainlink7"] = 316, ["Chainlink5"] = 308, ["Chainlink1"] = 294, ["Chainlink10_nl"] = 242, ["Chainlink6_nl"] = 228, ["Chainlink7_nl"] = 230, ["Chainlink4_nl"] = 218, ["Chainlink3_nl"] = 216, ["Chainlink16_nl"] = 268, ["Chainlink10_nr"] = 242, ["Chainlink6_nr"] = 226, ["Chainlink4_nr"] = 220, ["Chainlink3_nr"] = 216, ["Chainlink6_np"] = 102, ["Chainlink12_np"] = 122, ["Chainlink4_np"] = 90, ["CarB_sedan_l0"] = 3030, ["CarB_sedan_l1"] = 1788, ["CarB_sedan_l2"] = 948, ["CarB_wagon_l1"] = 1916, ["CarB_wagon_l2"] = 948, ["CarB_pickup_l1"] = 1968, ["CarB_pickup_l2"] = 1124, ["CarB_cruiser_l1"] = 2140, ["LiftB"] = 2792, ["Booth_b"] = 848, ["DinerCounter_b"] = 2062, ["JukeboxB"] = 904, ["PendantB"] = 187, ["BoxEmpty"] = 1932, ["TrashCan_b"] = 1412, ["Condiments_b"] = 2373, ["LootGondola_a"] = 8656, ["LootGondola_b"] = 5478, ["LootGondola_w"] = 2789, ["LootGondola_g"] = 2388, ["LootCooler4"] = 5738, ["LootCooler2"] = 2618, ["LootSpill"] = 2358, ["LifeChair"] = 292, ["DeckTable"] = 836, ["PumpOne"] = 810, ["TerraceFloor"] = 1797, ["TerraceDeck"] = 506, ["StringLights"] = 1606, ["TerraceWall"] = 928, ["TerracePlanters"] = 1136, ["SunBeds"] = 1168 }
+M.Tris = { ["MysteryBoxBody"] = 5063, ["MysteryBoxLid"] = 3185, ["DoorPanelB_R"] = 924, ["DoorPanelB_L"] = 924, ["Backbar_b"] = 3707, ["Debris_b1"] = 3386, ["Debris_b2"] = 3386, ["Debris_b3"] = 3386, ["Letters_aisle0"] = 604, ["Letters_aisle1"] = 433, ["Letters_hut"] = 980, ["Letters_lightbox"] = 777, ["Letters_gas"] = 188, ["Chainlink10"] = 328, ["Chainlink13"] = 342, ["Chainlink11"] = 334, ["Chainlink7"] = 316, ["Chainlink5"] = 308, ["Chainlink1"] = 294, ["Chainlink10_nl"] = 242, ["Chainlink6_nl"] = 228, ["Chainlink7_nl"] = 230, ["Chainlink4_nl"] = 218, ["Chainlink3_nl"] = 216, ["Chainlink16_nl"] = 268, ["Chainlink10_nr"] = 242, ["Chainlink6_nr"] = 226, ["Chainlink4_nr"] = 220, ["Chainlink3_nr"] = 216, ["Chainlink6_np"] = 102, ["Chainlink12_np"] = 122, ["Chainlink4_np"] = 90, ["CarB_sedan_l0"] = 3030, ["CarB_sedan_l1"] = 1788, ["CarB_sedan_l2"] = 948, ["CarB_wagon_l1"] = 1916, ["CarB_wagon_l2"] = 948, ["CarB_pickup_l1"] = 1968, ["CarB_pickup_l2"] = 1124, ["CarB_cruiser_l1"] = 2140, ["LiftB"] = 2792, ["Booth_b"] = 848, ["DinerCounter_b"] = 2062, ["JukeboxB"] = 904, ["PendantB"] = 187, ["BoxEmpty"] = 1932, ["TrashCan_b"] = 1412, ["Condiments_b"] = 2373, ["LootGondola_a"] = 8656, ["LootGondola_b"] = 5478, ["LootGondola_w"] = 2789, ["LootGondola_g"] = 2388, ["LootCooler4"] = 5738, ["LootCooler2"] = 2618, ["LootSpill"] = 2358, ["LifeChair"] = 292, ["DeckTable"] = 836, ["PumpOne"] = 810, ["TerraceFloor"] = 1669, ["TerraceDeck"] = 506, ["StringLights"] = 1606, ["TerraceWall"] = 928, ["TerracePlanters"] = 1136, ["SunBeds"] = 1168 }
 return M

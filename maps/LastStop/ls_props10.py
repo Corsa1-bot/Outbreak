@@ -45,6 +45,7 @@ def terrace_floor():
             flat([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], y - .03, WEED, P)
             for _ in range(5):
                 x, z, a = rng.uniform(x0, x1), rng.uniform(z0, z1), rng.uniform(0, 180)
+                if DECK[0] - .2 < x < DECK[1] + .4 and DECK[2] - .3 < z < DECK[3] + .3: continue
                 P.add(at(prism_z([(-.12, 0), (.12, 0), (.2, .5), (0, .3), (-.16, .62)], -.004, .004), tuple(W3(x, .02, z)), (0, a, 0)), C('teal', .34))
         elif r < .13:                                                          # cracked in two or three, pieces a touch apart
             c = rng.uniform(.3, .7); d = rng.uniform(.3, .7); k = .05; xa, xb = x0 + (x1 - x0) * c, x0 + (x1 - x0) * d; xm, zm = (xa + xb) / 2 + rng.uniform(-.5, .5), (z0 + z1) / 2

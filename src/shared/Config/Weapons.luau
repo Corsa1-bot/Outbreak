@@ -35,8 +35,8 @@ return {
 		Mag = 8,
 		Reserve = 80,
 		Rate = 6,
-		Reload = 1.6,
-		ReloadEmpty = 2.0,
+		Reload = 1.9, -- the mag has to be worked in (user)
+		ReloadEmpty = 2.2,
 		Range = 500,
 		Spread = 0.35,
 		AdsSpread = 0.4,

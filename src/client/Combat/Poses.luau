@@ -271,6 +271,7 @@ Poses.SWAP = {
 	slap = CFrame.new(0.03, 0.005, 0) * CFrame.Angles(0, rad(-2), rad(-5)), -- the palm hits the receiver
 	pocket = Vector3.new(-0.35, -0.95, -0.2), -- grip space: out of view, bottom left
 	via = Vector3.new(-0.12, -0.06, -0.05), -- beside the mag on the way in and out
+	toss = Vector3.new(-0.22, -0.12, -0.05), -- the flick that throws the old mag away
 }
 local PULL = 0.28 -- how far the mag slides before the hand swings away
 local SWAP_EMPTY = 0.74 -- an empty reload does the mag in this share of its time, then the bolt
@@ -283,11 +284,11 @@ function Poses.magSwap(u, arg)
 	local at, pocket = arg.mag - arg.rest, k.pocket - arg.rest
 	local via, pulled = at + k.via, at + arg.out * PULL
 	local pos = {
-		{ 0, Vector3.zero }, { 0.04 * s, Vector3.zero }, { 0.12 * s, via }, { 0.18 * s, at }, { 0.23 * s, at }, { 0.31 * s, pulled },
-		{ 0.41 * s, pocket }, { 0.46 * s, pocket }, { 0.57 * s, pulled }, { 0.66 * s, at }, { 0.71 * s, at }, { 0.77 * s, via },
+		{ 0, Vector3.zero }, { 0.04 * s, Vector3.zero }, { 0.11 * s, via }, { 0.16 * s, at }, { 0.19 * s, at }, { 0.26 * s, pulled },
+		{ 0.31 * s, pulled + k.toss }, { 0.38 * s, pocket }, { 0.46 * s, pocket }, { 0.57 * s, pulled }, { 0.66 * s, at }, { 0.71 * s, at }, { 0.77 * s, via },
 	}
 	local grip = {
-		{ 0, ID }, { 0.12 * s, k.tilt }, { 0.23 * s, k.tilt }, { 0.26 * s, k.tilt * TUG }, { 0.33 * s, k.tilt },
+		{ 0, ID }, { 0.11 * s, k.tilt }, { 0.19 * s, k.tilt }, { 0.22 * s, k.tilt * TUG }, { 0.29 * s, k.tilt },
 		{ 0.64 * s, k.tilt }, { 0.665 * s, k.tilt * SLAM }, { 0.73 * s, k.tilt },
 	}
 	arg.bolt = 0
@@ -311,13 +312,15 @@ function Poses.magSwap(u, arg)
 		table.insert(grip, { 0.98, ID })
 	end
 	local p = keyed(u, pos)
-	arg.out1 = u >= 0.23 * s and u < 0.7 * s -- the mag is out: the belt goes with the box
-	arg.magAt = (u >= 0.23 * s and u < 0.66 * s) and p - at or Vector3.zero
+	arg.out1 = u >= 0.19 * s and u < 0.7 * s -- the mag is out: the belt goes with the box
+	arg.magAt = (u >= 0.19 * s and u < 0.66 * s) and p - at or Vector3.zero
+	-- the old mag is thrown away (a falling copy, MagToss), the hand goes empty, and comes back up with a fresh one
+	local gone = u >= 0.3 * s and u < 0.43 * s
 	arg.arm = keyed(u, { { 0, 0 }, { 0.08 * s, 0 }, { 0.2 * s, 1 }, { 0.72 * s, 1 }, { 0.9, 0 } })
-	return keyed(u, grip), CFrame.new(p), 0, false, false, 0
+	return keyed(u, grip), CFrame.new(p), 0, gone, false, 0
 end
-Poses.cues.magSwap = { { 0.23, "MagPull" }, { 0.655, "MagIn" }, { 0.69, "Belt" } }
-Poses.cues.magSwapEmpty = { { 0.23 * SWAP_EMPTY, "MagPull" }, { 0.655 * SWAP_EMPTY, "MagIn" }, { 0.69 * SWAP_EMPTY, "Belt" }, { 0.75, "Slide" } }
+Poses.cues.magSwap = { { 0.19, "MagPull" }, { 0.295, "MagToss" }, { 0.655, "MagIn" }, { 0.69, "Belt" } }
+Poses.cues.magSwapEmpty = { { 0.19 * SWAP_EMPTY, "MagPull" }, { 0.295 * SWAP_EMPTY, "MagToss" }, { 0.655 * SWAP_EMPTY, "MagIn" }, { 0.69 * SWAP_EMPTY, "Belt" }, { 0.75, "Slide" } }
 
 -- Pistol (user): the gun tilts right, the slide cocks back, the left hand brings the mag up and slides it in, the slide
 -- clocks forward. The two-handed grip stays as it is: the posed hand drops off screen, the block hand does the loading,
@@ -326,31 +329,38 @@ Poses.cues.magSwapEmpty = { { 0.23 * SWAP_EMPTY, "MagPull" }, { 0.655 * SWAP_EMP
 Poses.PISTOL = {
 	tilt = CFrame.new(-0.16, 0.1, -0.24) * CFrame.Angles(rad(14), rad(6), rad(-34)),
 	cock = CFrame.new(0, 0.005, 0.03) * CFrame.Angles(rad(5), 0, 0), -- the slide hits its stop
-	seat = CFrame.new(0, 0.03, 0.005) * CFrame.Angles(rad(4), 0, 0), -- the palm drives the mag home
+	seat = CFrame.new(0, 0.085, 0.01) * CFrame.Angles(rad(9), 0, rad(3)), -- the palm drives the mag home and lifts the gun
+	jam = CFrame.new(0.005, 0.012, 0) * CFrame.Angles(rad(2), rad(-2), rad(3)), -- the mag catches on the way in
+	work = CFrame.new(-0.005, 0.035, 0.005) * CFrame.Angles(rad(5), rad(2), rad(-2)), -- the gun comes up as it is worked in
 	clock = CFrame.new(0, -0.008, -0.03) * CFrame.Angles(rad(-5), 0, 0), -- the slide runs forward
 	pocket = Vector3.new(-0.6, -1.5, 0),
 	down = Vector3.new(-0.2, -1, 0.3), -- where the posed hand goes
 }
+local WIGGLE = Vector3.new(0.014, 0.004, 0.01)
 function Poses.pistol(u, arg)
 	local k = Poses.PISTOL
 	local tilt = k.tilt
 	local grip = keyed(u, {
-		{ 0, ID }, { 0.13, tilt }, { 0.17, tilt }, { 0.195, tilt * k.cock }, { 0.25, tilt }, { 0.525, tilt }, { 0.55, tilt * k.seat },
-		{ 0.62, tilt }, { 0.72, tilt }, { 0.745, tilt * k.clock }, { 0.8, tilt }, { 0.97, ID },
+		{ 0, ID }, { 0.12, tilt }, { 0.15, tilt }, { 0.175, tilt * k.cock }, { 0.22, tilt }, { 0.37, tilt }, { 0.39, tilt * k.jam }, { 0.43, tilt },
+		{ 0.46, tilt * k.jam * k.work }, { 0.5, tilt * k.work }, { 0.53, tilt * k.work * k.jam }, { 0.57, tilt * k.work },
+		{ 0.6, tilt * k.seat }, { 0.68, tilt * k.seat }, { 0.75, tilt }, { 0.78, tilt }, { 0.8, tilt * k.clock }, { 0.85, tilt }, { 0.98, ID },
 	})
 	local line = arg.seat + arg.out * 0.4
 	local hand = keyed(u, {
-		{ 0, k.pocket }, { 0.24, k.pocket }, { 0.4, line }, { 0.46, arg.seat + arg.out * 0.2 }, { 0.55, arg.seat }, { 0.61, arg.seat },
-		{ 0.66, arg.seat + arg.out * 0.1 }, { 0.77, k.pocket },
+		{ 0, k.pocket }, { 0.21, k.pocket }, { 0.33, line }, { 0.37, arg.seat + arg.out * 0.12 }, { 0.39, arg.seat + arg.out * 0.1 },
+		-- it catches: backed off a little, worked in with a wiggle, caught again, then rammed home
+		{ 0.43, arg.seat + arg.out * 0.17 + WIGGLE }, { 0.46, arg.seat + arg.out * 0.08 }, { 0.5, arg.seat + arg.out * 0.11 - WIGGLE },
+		{ 0.53, arg.seat + arg.out * 0.05 + WIGGLE * 0.5 }, { 0.57, arg.seat + arg.out * 0.08 }, { 0.6, arg.seat }, { 0.67, arg.seat },
+		{ 0.71, arg.seat + arg.out * 0.1 }, { 0.81, k.pocket },
 	})
-	arg.hand, arg.fist = hand, u > 0.15 and u < 0.8
-	arg.slide = keyed(u, { { 0, arg.empty and 1 or 0 }, { 0.155, arg.empty and 1 or 0 }, { 0.195, 1 }, { 0.725, 1 }, { 0.745, 0 } })
-	arg.magAt = (u > 0.24 and u < 0.55) and hand - arg.seat or Vector3.zero
+	arg.hand, arg.fist = hand, u > 0.14 and u < 0.84
+	arg.slide = keyed(u, { { 0, arg.empty and 1 or 0 }, { 0.135, arg.empty and 1 or 0 }, { 0.175, 1 }, { 0.78, 1 }, { 0.8, 0 } })
+	arg.magAt = (u > 0.21 and u < 0.6) and hand - arg.seat or Vector3.zero
 	arg.arm = 1
-	local down = keyed(u, { { 0, Vector3.zero }, { 0.03, Vector3.zero }, { 0.14, k.down }, { 0.81, k.down }, { 0.95, Vector3.zero } })
-	return grip, CFrame.new(down), 0, u >= 0.21 and u < 0.25, false
+	local down = keyed(u, { { 0, Vector3.zero }, { 0.03, Vector3.zero }, { 0.13, k.down }, { 0.84, k.down }, { 0.97, Vector3.zero } })
+	return grip, CFrame.new(down), 0, u >= 0.185 and u < 0.23, false
 end
-Poses.cues.pistol = { { 0.16, "SlideBack" }, { 0.21, "MagOut" }, { 0.53, "MagIn" }, { 0.725, "Slide" } }
+Poses.cues.pistol = { { 0.14, "SlideBack" }, { 0.185, "MagOut" }, { 0.375, "MagCatch" }, { 0.525, "MagCatch" }, { 0.59, "MagIn" }, { 0.78, "Slide" } }
 
 -- One shell into the tube: the block hand comes up from the belt with a shell, pushes it into the loading port and drops
 -- back for the next. Offsets from the belt spot. arg: toPort = belt -> shell lined up behind the port. Writes

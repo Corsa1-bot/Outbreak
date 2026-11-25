@@ -121,3 +121,14 @@ Re-check these in Play with DevShot before shipping.
 - Each gun class sounds distinct (revolver boom vs AR crack vs LMG thump). Wonder weapons get their own charge/fire/impact set (electric arc, air whoomp, plasma zip).
 </content>
 </invoke>
+## Model bar from the user's reference (2026-11-25, a chunky sci-fi revolver shown in Blender)
+Use these for every new gun and when a current gun gets its art pass ("it all comes together"). Take the method, not the gun.
+- **Layers:** three depths everywhere: a dark body shell, a raised plate over it (~0.01-0.02 proud), a trim rail proud of the plate. Never one flat face.
+- **Two tones + one accent:** near-black gunmetal and a dark grey, then ONE warm accent (brass / tan) on about a fifth of the surface: side plate, grip panel, one block marking. No third colour.
+- **Markings are shapes, not texture:** one bold marking per side (a block with a sawtooth top) cut to the panel, sitting across a panel edge; no wood grain, no noise.
+- **Cut-outs sell depth:** rounded slots (vertical pairs, one long horizontal), recessed holes with a screw inside, a stepped notch at the front of the plate. Slots are real recesses: darker, 0.005+ deep.
+- **Barrel depth:** a heavy barrel block as tall as the receiver, split by a seam line into rear + front sections, bevelled along its top third, muzzle face rounded and slightly proud; the bore is a real hole.
+- **Round against flat:** one smooth round form (the cylinder: bands, flutes, a pill-shaped recess) in a square frame cut-out.
+- **Bevels on every edge** big enough to catch a highlight line; panel seams are thin dark gaps, not lines on top.
+- **Silhouette:** raised rear sight, stepped front sight block, curved hammer spur, beak over the grip, flat grip foot, an angular guard / bar. Readable filled in black.
+- **Grip:** curved dark frame with one inset polished panel (gradient catch-light), not checkering.

@@ -12,6 +12,7 @@ local Poses = require(script.Parent.Poses)
 local GunFX = require(script.Parent.Parent.FX.GunFX)
 local Aim = require(script.Parent.Aim)
 local ViewLight = require(script.Parent.ViewLight)
+local Strap = require(script.Parent.Strap)
 local Movement = require(script.Parent.Movement)
 local Settings = require(script.Parent.Parent.Settings)
 local Scope = require(script.Parent.Parent.UI.Scope)
@@ -42,15 +43,16 @@ local DEFAULT_HIP = CFrame.new(0.3, -0.46, -0.74) * CFrame.Angles(rad(2), rad(4)
 local FEEL = {
 	Pistol = { sight = 0.42, kick = 1, flash = 1 },
 	SMG = { sight = 0.62, kick = 0.42, flash = 1.1, fullAds = true }, -- through the sights with the whole stock in view (user)
-	Shotgun = { sight = 0.4, kick = 2.4, flash = 2 },
+	Shotgun = { sight = 0.62, kick = 2.4, flash = 2, fullAds = true, noTip = true },
 	-- punch = recoil shape { up, back, muzzle rise, roll } (default PUNCH): the coach gun bucks up and rolls off right
 	Coachgun = { sight = 0.62, kick = 2.8, flash = 2.2, cues = Poses.cues.breakAction, punch = { 0.8, 3.4, 4.4, -1.8 },
 		-- plain brass bead; aimed, the eye looks through the rear notch at it with the whole stock in view (user's pick);
 		-- the top lever beside the notch hides while aimed
 		noTip = true, fullAds = true },
-	Ranger = { sight = 0.5, kick = 1.4, flash = 1.3 },
+	-- peep = the eye looks through the rear ring (its aperture), not over the top of it
+	Ranger = { sight = 0.62, kick = 1.4, flash = 1.3, fullAds = true, noTip = true, peep = true },
 	Patriot = { sight = 0.45, kick = 0.55, flash = 1.1 },
-	Speakeasy = { sight = 0.45, kick = 0.6, flash = 1.2 },
+	Speakeasy = { sight = 0.62, kick = 0.6, flash = 1.2, fullAds = true, noTip = true },
 	Nova = { sight = 0.5, kick = 1.2, flash = 0.6 },
 	ArcCoil = { sight = 0.5, kick = 1.6, flash = 0.6 },
 	Gale = { sight = 0.55, kick = 3.2, flash = 0.4 },
@@ -297,7 +299,7 @@ local SIMPLE = {
 	Coachgun = { fist = Vector3.new(0, -0.1, 0.02), reach = BREAK_SHOULDER },
 	Ranger = { fist = Vector3.new(0, -0.09, -0.04), mag = Vector3.new(0, -0.17, -0.28), slap = Vector3.new(-0.15, 0.15, -0.28) },
 	Patriot = { fist = Vector3.new(0, -0.05, -0.04), mag = Vector3.new(0, -0.31, -0.43), slap = Vector3.new(-0.15, 0.14, -0.28) },
-	Speakeasy = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0.01, -0.33, -0.29), slap = Vector3.new(-0.15, 0.16, -0.28) },
+	Speakeasy = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0, -0.29, -0.27), slap = Vector3.new(-0.15, 0.16, -0.28) },
 }
 local DOWN = Vector3.new(0, -1, 0)
 local SHELL_IN_HAND = Vector3.new(0.04, 0.12, -0.14)
@@ -678,6 +680,10 @@ for _, name in names do
 		addFlash(gun)
 		GunFX.setup(gun)
 	end
+	if gun.sight and gun.feel.peep then
+		local hole = gun.model:FindFirstChild("RearSightAperture", true)
+		gun.sight.rear = hole and gun.model:FindFirstChild("Grip", true).WorldCFrame:PointToObjectSpace(hole.Position) or gun.sight.rear
+	end
 	if gun.sight then
 		-- grip offset that puts the sight line on the camera axis, rear sight SIGHT_DISTANCE ahead
 		local line = CFrame.lookAt(gun.sight.rear, gun.sight.front)
@@ -695,7 +701,7 @@ for _, name in names do
 				local at = origin:PointToObjectSpace(p.Position)
 				if p.Name:find("Aperture") then
 					p.Transparency = 1 -- the hole you look through
-				elseif p.Name:match("^RearSightDrum") or not gun.feel.fullAds and (p.Name:match("^RearEar") or p.Name:match("^RearDrum")) then -- full aim view: only the drum goes, its ears stay as the notch
+				elseif p.Name:match("^RearSightDrum") and not gun.feel.peep or not gun.feel.fullAds and (p.Name:match("^RearEar") or p.Name:match("^RearDrum")) then -- full aim view: only the drum goes, its ears stay as the notch
 					table.insert(gun.peep, p)
 				-- Stock* / pistol-grip wood by name too: the shotgun's StockGripNeck + GripBody sit just behind the
 				-- rear sight, right under the eye in ADS
@@ -707,6 +713,7 @@ for _, name in names do
 			end
 		end
 	end
+	gun.strap = Strap.new(gun.model)
 	gun.model.Parent = nil
 	weapons[name] = gun
 end
@@ -1273,6 +1280,9 @@ local function update(dt)
 		for _, p in gun.peep do
 			p.LocalTransparencyModifier = aimed and 1 or 0
 		end
+	end
+	if gun.strap then
+		gun.strap(dt, arms.root.CFrame * arms.rootToGrip, cam, vel)
 	end
 	-- last: the simple left arm
 	local arg = action and type(action.arg) == "table" and action.arg

@@ -268,6 +268,16 @@ M.Parts = {
 	["PendantB_C2"] = { "Metal", 154, 154, 176, -0.0000, -0.0800, 0.0000 },
 	["PendantB_C3"] = { "Rubber", 44, 44, 44, -0.0000, -1.1500, 0.0075 },
 	["PendantB_Glow_amber"] = { "Neon", 255, 204, 136, 0.0119, -2.9400, 0.0000 },
+	["PumpStation_b_C0"] = { "Rubber", 22, 22, 22, 0.0171, 4.1775, 0.0000 },
+	["PumpStation_b_C1"] = { "Metal", 110, 110, 132, -0.0000, 3.5650, 0.0000 },
+	["PumpStation_b_C2"] = { "Metal", 88, 88, 88, -0.0000, 4.0000, 0.0000 },
+	["PumpStation_b_C3"] = { "Plaster", 176, 154, 132, -0.0000, 6.1950, 0.0000 },
+	["PumpStation_b_C4"] = { "Plastic", 154, 44, 44, -0.0000, 5.4250, 0.0000 },
+	["PumpStation_b_C5"] = { "Concrete", 132, 132, 110, -0.0000, 0.6700, 0.0000 },
+	["PumpStation_b_C6"] = { "Metal", 154, 176, 176, -0.0000, 4.0400, 0.0000 },
+	["PumpStation_b_C7"] = { "Plastic", 198, 154, 44, -0.0000, 2.5700, 0.0000 },
+	["PumpStation_b_C8"] = { "Plastic", 44, 88, 132, 1.7668, 2.5750, -0.5000 },
+	["PumpStation_b_Glow_display"] = { "Neon", 127, 214, 168, -0.0000, 6.2500, 0.0000 },
 }
 M.Tips = {
 	["Debris_b1"] = { Vector3.new(2.575, 2.338, -1.609) },
@@ -278,5 +288,5 @@ M.Tips = {
 	["CeilBurst_hang_s1"] = { Vector3.new(0.738, -3.745, 1.759), Vector3.new(-0.55, -4.247, 0.543), Vector3.new(0.638, -3.065, -0.16), Vector3.new(0.895, -2.057, 0.265), Vector3.new(0.022, -3.453, 0.217), Vector3.new(0.159, -3.634, 0.279) },
 	["CeilBurst_hang_s2"] = { Vector3.new(-1.4, -4.016, 1.305), Vector3.new(-0.75, -4.007, -0.189), Vector3.new(0.483, -3.219, 0.462), Vector3.new(0.408, -2.188, 0.784), Vector3.new(-0.232, -3.434, 0.408), Vector3.new(-0.025, -3.575, 0.545) },
 }
-M.Tris = { ["MysteryBoxBody"] = 5225, ["MysteryBoxLid"] = 3185, ["DoorPanelB_R"] = 1132, ["DoorPanelB_L"] = 1132, ["Backbar_b"] = 3707, ["Debris_b1"] = 3452, ["Debris_b2"] = 3452, ["Debris_b3"] = 3452, ["Letters_aisle0"] = 604, ["Letters_aisle1"] = 433, ["Letters_hut"] = 980, ["Letters_lightbox"] = 777, ["Letters_gas"] = 188, ["Chainlink10"] = 328, ["Chainlink13"] = 342, ["Chainlink11"] = 334, ["Chainlink7"] = 316, ["Chainlink5"] = 308, ["Chainlink1"] = 294, ["Chainlink10_nl"] = 242, ["Chainlink6_nl"] = 228, ["Chainlink7_nl"] = 230, ["Chainlink4_nl"] = 218, ["Chainlink3_nl"] = 216, ["Chainlink16_nl"] = 268, ["Chainlink10_nr"] = 242, ["Chainlink6_nr"] = 226, ["Chainlink4_nr"] = 220, ["Chainlink3_nr"] = 216, ["Chainlink6_np"] = 102, ["Chainlink12_np"] = 122, ["Chainlink4_np"] = 90, ["FloorCrack_concrete_s1"] = 1694, ["FloorCrack_concrete_s2"] = 1698, ["CeilBurst_hang_s1"] = 1869, ["CeilBurst_hang_s2"] = 1869, ["CarB_sedan_l0"] = 3030, ["CarB_sedan_l1"] = 1788, ["CarB_sedan_l2"] = 948, ["CarB_wagon_l1"] = 1916, ["CarB_wagon_l2"] = 948, ["CarB_pickup_l1"] = 1968, ["CarB_pickup_l2"] = 1124, ["CarB_cruiser_l1"] = 2140, ["LiftB"] = 2792, ["Booth_b"] = 848, ["DinerCounter_b"] = 2062, ["JukeboxB"] = 904, ["PendantB"] = 187 }
+M.Tris = { ["MysteryBoxBody"] = 5225, ["MysteryBoxLid"] = 3185, ["DoorPanelB_R"] = 1132, ["DoorPanelB_L"] = 1132, ["Backbar_b"] = 3707, ["Debris_b1"] = 3452, ["Debris_b2"] = 3452, ["Debris_b3"] = 3452, ["Letters_aisle0"] = 604, ["Letters_aisle1"] = 433, ["Letters_hut"] = 980, ["Letters_lightbox"] = 777, ["Letters_gas"] = 188, ["Chainlink10"] = 328, ["Chainlink13"] = 342, ["Chainlink11"] = 334, ["Chainlink7"] = 316, ["Chainlink5"] = 308, ["Chainlink1"] = 294, ["Chainlink10_nl"] = 242, ["Chainlink6_nl"] = 228, ["Chainlink7_nl"] = 230, ["Chainlink4_nl"] = 218, ["Chainlink3_nl"] = 216, ["Chainlink16_nl"] = 268, ["Chainlink10_nr"] = 242, ["Chainlink6_nr"] = 226, ["Chainlink4_nr"] = 220, ["Chainlink3_nr"] = 216, ["Chainlink6_np"] = 102, ["Chainlink12_np"] = 122, ["Chainlink4_np"] = 90, ["FloorCrack_concrete_s1"] = 1694, ["FloorCrack_concrete_s2"] = 1698, ["CeilBurst_hang_s1"] = 1869, ["CeilBurst_hang_s2"] = 1869, ["CarB_sedan_l0"] = 3030, ["CarB_sedan_l1"] = 1788, ["CarB_sedan_l2"] = 948, ["CarB_wagon_l1"] = 1916, ["CarB_wagon_l2"] = 948, ["CarB_pickup_l1"] = 1968, ["CarB_pickup_l2"] = 1124, ["CarB_cruiser_l1"] = 2140, ["LiftB"] = 2792, ["Booth_b"] = 848, ["DinerCounter_b"] = 2062, ["JukeboxB"] = 904, ["PendantB"] = 187, ["PumpStation_b"] = 1569 }
 return M

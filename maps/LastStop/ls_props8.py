@@ -331,3 +331,90 @@ def pendant2():
     P.add(lathe([(0, -2.5), (.5, -2.62), (1.03, -3.1)], 9), S('cream', base=.9, up=0, jit=0), True)
     P.gadd(at(lathe([(0, -.28), (.24, -.1), (.16, .24)], 7), (0, -2.92, 0)), 'amber')
     return P
+
+
+# ------------------------------------------------------------------ forecourt (user 2026-11-25: lighter pumps)
+def _tray(s, w, h, x, y, z, t, sh, inn=.04):
+    """plate on a -Z face: front, four bevelled edges, no back"""
+    bm = bmesh.new(); c = V(x, y, z + t)
+    o = [bm.verts.new((x + a * w / 2, y + b * h / 2, z)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    f = [bm.verts.new((x + a * (w / 2 - inn), y + b * (h / 2 - inn), z - t)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for vs in [f] + [(o[k], o[(k + 1) % 4], f[(k + 1) % 4], f[k]) for k in range(4)]:
+        p = bm.faces.new(vs); p.normal_update()
+        if (p.calc_center_median() - c).dot(p.normal) < 0: p.normal_flip()
+    s.add(bm, sh)
+
+
+def _face(w, h, x, y, z):
+    bm = bmesh.new()
+    p = bm.faces.new([bm.verts.new((x + a * w / 2, y + b * h / 2, z)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); p.normal_update()
+    if p.normal.z > 0: p.normal_flip()
+    return bm
+
+
+def _stack(s, rows, sh, top=True):
+    """chamfered box skin through rows of (y, width, depth, corner)"""
+    rings = []
+    for y, w, d, c in rows:
+        a, b = w / 2, d / 2
+        r = [V(a - c, y, -b), V(a, y, -b + c), V(a, y, b - c), V(a - c, y, b), V(-a + c, y, b), V(-a, y, b - c), V(-a, y, -b + c), V(-a + c, y, -b)]
+        rings.append(r + r[:1])
+    s.add(grid(rings, False, top, V(0, (rows[0][0] + rows[-1][0]) / 2, 0)), sh)
+
+
+def _dispenser_face(s):
+    z = -.95
+    for x in (-.86, .86):                                                      # cabinet doors: plate, louvres
+        _tray(s, 1.6, 2.1, x, 1.75, z, .05, S('steel', base=.5, up=0, jit=0))
+        for k in range(3): s.add(_face(1.1, .09, x, 1.05 + k * .24, z - .055), S('rubber', base=.2, up=0, jit=0))
+    _tray(s, 2.7, 1.2, 0, 5.75, z - .05, .09, S('rubber', base=.22, up=0, jit=0))   # price window: dark bezel, two lit rows
+    for y in (6.0, 5.5):
+        s.gadd(_face(1.5, .34, .42, y, z - .145), 'display')
+        s.add(_face(.62, .26, -.85, y, z - .145), S('steel', base=.6, up=0, jit=0))
+    _tray(s, 2.7, .56, 0, 4.76, z - .05, .06, S('steel', base=.4, up=0, jit=0))        # grade buttons
+    for k, col in enumerate(('yellow', 'cream', 'red')): s.add(_face(.7, .36, -.86 + k * .86, 4.76, z - .115), S(col, base=.62, up=0, jit=0))
+    _tray(s, .56, .62, 1.3, 3.5, z + .2, .08, S('rubber', base=.28, up=0, jit=0))      # card slot
+    s.add(_face(.36, .06, 1.3, 3.58, z + .115), S('steel', base=.85, up=0, jit=0))
+    for x in (-1.15, .55):                                                     # boot, nozzle (spout into the boot, body, lever guard), hose
+        _tray(s, .62, 1.0, x, 3.5, z + .2, .16, S('steel', base=.3, up=0, jit=0), .08)
+        s.add(tube([V(x, 3.98, z - .32), V(x, 3.1, z + .0)], .085, 4, False, False), CHROME, True)
+        b = box((.2, .62, .24), 0)
+        for v in b.verts:
+            if v.co.y < 0: v.co.x *= .7; v.co.z *= .7
+        s.add(at(b, (x, 3.95, z - .28), (18, 0, 0)), S('rubber', base=.3, up=.1, jit=0))
+        s.add(tube([V(x, 4.1, z - .42), V(x, 3.76, z - .58), V(x, 3.62, z - .24)], .035, 3, False, False), S('rubber', base=.35, up=0, jit=0))
+        side = 1 if x > 0 else -1
+        s.add(tube([V(x, 4.2, z - .4), V(x + side * .12, 3.3, z - .64), V(x + side * .22, 2.0, z - .7), V(x + side * .34, 1.3, z - .55),
+                    V(x + side * .46, 1.6, z - .3), V(x + side * .48, 2.9, z - .2), V(x + side * .45, 4.1, z + .1)], .08, 3, False, False), DARK, True)
+
+
+def pumps2(L=16.0):
+    """pump island: rounded kerb with a yellow nose stripe, two dispensers (lit price rows, hung nozzles), bollards, bin, squeegee"""
+    P = Prop('PumpStation_b'); W, D = 3.6, 1.9
+    ring = [(math.cos(a) * W / 2 + (L / 2 - W / 2) * (1 if math.cos(a) > 0 else -1), math.sin(a) * W / 2) for a in [(k + .5) * math.tau / 16 for k in range(16)]]
+    def skin(rows, sh, top): P.add(grid([[V(x * (1 + (g - 1) * .25), y, z * g) for x, z in ring + ring[:1]] for y, g in rows], False, top, V(0, .1, 0)), sh)
+    skin([(-.3, 1.0), (.44, 1.0)], S('yellow', base=.5, up=0, jit=0), False)
+    skin([(.44, 1.0), (.5, .965)], S('concrete', base=.62, up=.1, jit=0), True)
+    for x in (-4.5, 4.5):
+        s = Sub()
+        _stack(s, [(0, 3.9, 2.2, .12), (.4, 3.7, 2.0, .12)], S('concrete', base=.5, up=0, jit=0), False)
+        _stack(s, [(.4, W, D, .14), (2.95, W, D, .14), (3.06, W - .1, D - .1, .14)], S('steel', base=.62, up=.1, jit=0))
+        _stack(s, [(3.0, 3.2, 1.5, .12), (4.15, 3.2, 1.5, .12)], S('red', base=.5, up=0, jit=0), False)
+        _stack(s, [(4.05, 3.45, 1.75, .2), (4.2, 3.7, 2.0, .2), (6.5, 3.7, 2.0, .2), (6.62, 3.5, 1.8, .2)], S('cream', base=.62, up=.05, jit=0))
+        _stack(s, [(6.6, 3.6, .9, .16), (7.5, 3.9, .9, .16)], S('red', base=.52, up=.05, jit=0))
+        s.emit(P, (x, .5, 0))
+        for yaw in (0, 180):
+            f = Sub(); _dispenser_face(f)
+            _tray(f, 3.2, .56, 0, 7.06, -.45, .05, S('cream', base=.8, up=0, jit=0))
+            f.emit(P, (x, .5, 0), [(0, yaw, 0)])
+    for x in (-L / 2 + 1, L / 2 - 1):
+        P.add(at(lathe([(.33, 0), (.33, 3.1), (.2, 3.32), (0, 3.36)], 7), (x, .5, 0)), S('yellow', base=.6, up=.2, jit=0), True)
+        P.add(at(lathe([(.345, 2.5), (.345, 2.76)], 7), (x, .5, 0)), S('rubber', base=.3, up=0, jit=0), True)
+    tx = -1.74   # (the canopy column stands on x = 0)                                                                 # bin with a hooded lid, squeegee bucket
+    P.add(at(lathe([(.62, 0), (.72, 2.4)], 7), (tx, .5, .3)), S('steel', base=.42, up=.1, jit=0), True)
+    P.add(at(lathe([(.78, 2.35), (.78, 2.6), (.5, 3.05), (0, 3.12)], 7), (tx, .5, .3)), S('red', base=.45, up=.15, jit=0), True)
+    P.add(at(box((.5, .34, .5), 0), (tx, 3.2, -.05)), S('rubber', base=.2, up=0, jit=0))
+    P.add(at(lathe([(.26, 0), (.34, .55), (.24, .55), (.22, .3), (0, .3)], 7), (1.75, 2.3, -.5)), S('blue', base=.5, up=.1, jit=0), True)
+    P.add(tube([V(1.75, .5, -.5), V(1.75, 2.3, -.5)], .06, 4, False, False), S('steel', base=.5, up=0, jit=0))
+    P.add(tube([V(1.8, 2.5, -.5), V(1.95, 3.7, -.35)], .04, 3, False, True), S('rubber', base=.3, up=0, jit=0))
+    return P

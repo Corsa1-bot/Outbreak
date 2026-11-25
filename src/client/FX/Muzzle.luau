@@ -72,8 +72,7 @@ function Muzzle.charge(gun, time)
 		local start = os.clock()
 		while os.clock() - start < time do
 			list[#list][1]:Emit(1)
-			list[1][1]:Emit(1)
-			task.wait(0.03)
+			task.wait(0.04)
 		end
 	end)
 end

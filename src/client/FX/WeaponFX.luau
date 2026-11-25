@@ -48,8 +48,8 @@ local ARC_KIT, NOVA_KIT = Lightning.kit(ARC), Lightning.kit(PLASMA)
 local T = {
 	flash = Fx.emitter({ Texture = FLARE_TEX, LightEmission = 1, LightInfluence = 0, Brightness = 3, Color = ColorSequence.new(Color3.fromRGB(255, 232, 190)),
 		Size = keys(0, 12, 1, 2), Transparency = keys(0, 0, 1, 1), Lifetime = NumberRange.new(0.08, 0.12), Speed = NumberRange.new(0, 0), Rotation = ANY }),
-	fire = Fx.emitter({ Texture = "rbxassetid://14816565543", FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.9, LightInfluence = 0, Brightness = 2,
-		Color = colors(Color3.fromRGB(255, 240, 200), Color3.fromRGB(255, 190, 110), Color3.fromRGB(150, 80, 50)), Size = keys(0, 4, 0.3, 8, 1, 9.5), Transparency = keys(0, 0, 0.7, 0.2, 1, 1),
+	fire = Fx.emitter({ Texture = "rbxassetid://17703378809", FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.75, LightInfluence = 0, Brightness = 1.3,
+		Color = colors(Color3.fromRGB(255, 226, 170), Color3.fromRGB(255, 150, 56), Color3.fromRGB(120, 48, 20)), Size = keys(0, 4, 0.3, 8, 1, 9.5), Transparency = keys(0, 0, 0.7, 0.2, 1, 1),
 		Lifetime = NumberRange.new(0.45, 0.75), Speed = NumberRange.new(3, 9), SpreadAngle = ALL, Drag = 4, Rotation = ANY, RotSpeed = NumberRange.new(-60, 60) }),
 	flame = Fx.emitter({ Texture = "rbxassetid://13344777062", FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.8, LightInfluence = 0, Brightness = 1.6,
 		Size = keys(0, 2.5, 1, 4.5), Transparency = keys(0, 0.1, 0.7, 0.3, 1, 1), Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(6, 13), SpreadAngle = Vector2.new(75, 75),
@@ -263,8 +263,8 @@ function handlers.Explode(ev)
 	end
 	local floor = ground(pos, r * 0.7, Color3.fromRGB(20, 18, 17))
 	Fx.burst(T.flash, pos, up, 2)
-	Fx.burst(T.fire, pos, up, 9)
-	Fx.burst(T.flame, pos, up, 7)
+	Fx.burst(T.fire, pos, up, 8)
+	Fx.burst(T.flame, pos, up, 5)
 	Fx.burst(T.sparks, pos, up, 34)
 	Fx.burst(T.embers, pos, up, 22)
 	Fx.burst(T.smoke, pos, up, 12)
@@ -352,6 +352,16 @@ function handlers.Gust(ev)
 end
 
 function WeaponFX.start()
+	-- the first blast of a match had no fire: its textures were still loading
+	task.spawn(function()
+		local list = {}
+		for _, set in { T, N, ARC_KIT } do
+			for _, e in set do
+				table.insert(list, e)
+			end
+		end
+		game:GetService("ContentProvider"):PreloadAsync(list)
+	end)
 	Net.on("WeaponFX", function(ev)
 		local fn = type(ev) == "table" and handlers[ev.kind]
 		if fn then

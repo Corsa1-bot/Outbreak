@@ -110,7 +110,7 @@ function Remodel.assemble(imported: Instance): string
 			best, bestErr = rot, err
 		end
 	end
-	assert(bestErr / #found < 0.05, "remodel parts don't line up, mean error " .. bestErr / #found)
+	assert(bestErr / #found < 0.002, "remodel parts don't line up (an older upload?), mean error " .. bestErr / #found)
 	local folder = ServerStorage:FindFirstChild("RemodelKit")
 	if folder then
 		folder:Destroy()

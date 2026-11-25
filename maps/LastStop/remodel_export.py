@@ -29,7 +29,7 @@ jobs += [(L.cruiser2, (), 9), (L.lift2, (), 11), (L.booth2, (), 7), (L.counter2,
 jobs += [(L.gondola_a, (), 13), (L.gondola_b, (), 13), (L.gondola_w, (), 12), (L.gondola_w, ('LootGondola_g', True), 10), (L.cooler4, (), 12), (L.cooler2, (), 11), (L.spill_loot, (), 12), (L.life_chair, (), 5), (L.patio_light, (), 9), (L.pump_one, (), 9)]
 jobs += [(f, (), n) for f, n in L.TERRACE]
 MAP['overrides']['LootGondola'] = MAP['overrides']['LootSpill'] = {'steel': 'SmoothPlastic', 'laminate': 'Cardboard'}
-MAP['overrides']['TerraceDeck'] = {'wood': 'Wood'}
+MAP['overrides']['TerraceDeck'] = MAP['overrides']['StringLights'] = {'wood': 'Wood'}
 MAP['overrides']['TerraceFloor'] = {'concrete': 'Concrete', 'red': 'Brick', 'blue': 'CeramicTiles', 'cream': 'CeramicTiles', 'dirt': 'Ground'}
 MAP['overrides']['TerracePlanters'] = {'red': 'Brick', 'teal': 'SmoothPlastic', 'dirt': 'Ground', 'wood': 'Wood'}
 MAP['overrides']['TerraceWall'] = {'tile': 'CeramicTiles', 'dirt': 'Concrete', 'laminate': 'Plaster', 'wood': 'Plaster', 'teal': 'Plaster', 'yellow': 'Plaster', 'red': 'Plaster', 'blue': 'Plaster'}

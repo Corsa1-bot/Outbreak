@@ -152,6 +152,28 @@ def terrace_deck():
     return P
 
 
+def string_lights():
+    """hanging bulbs over the deck's seats: zigzag from hooks on the wall to two posts on the deck's outer edge, one run between the posts"""
+    P = Prop('StringLights'); rng = random.Random(4); x1 = DECK[1]
+    wallh = [W3(47.75, 10.6, 10.8), W3(47.75, 10.6, 23), W3(47.75, 10.6, 35.2)]; pn, ps = W3(x1 - .5, 10.5, DECK[2] + .5), W3(x1 - .5, 10.5, DECK[3] - .5)
+    for p in wallh: P.add(at(box((.3, .3, .3), 0), tuple(p)), METAL)
+    for z in (DECK[2] + .5, DECK[3] - .5):
+        P.add(at(prism_z([(-.17, 0), (.17, 0), (.13, 10.4), (-.13, 10.4)], -.16, .16), tuple(W3(x1 - .5, DECK[4], z))), S('wood', base=.36, up=.08, jit=.02))
+        P.add(at(lathe([(.62, 0), (.74, .5), (.72, 1.0), (.62, 1.02), (.58, .9), (0, .9)], 9), tuple(W3(x1 - .5, DECK[4], z))), S('wood', base=.28, up=.1, jit=.02), True)
+        for y in (.25, .75): P.add(at(lathe([(.7, 0), (.75, .05), (.7, .1)], 9), tuple(W3(x1 - .5, DECK[4] + y, z))), METAL, True)
+    def run(a, b, sag, n, dead=.12):
+        pts = [a.lerp(b, k / 8) - V(0, sag * 4 * (k / 8) * (1 - k / 8), 0) for k in range(9)]
+        P.add(tube(pts, .03, 3, False, False), C('rubber', .24, 0))
+        for k in range(n):
+            t = (k + .5) / n; p = a.lerp(b, t) - V(0, sag * 4 * t * (1 - t), 0)
+            P.add(at(lathe([(.07, -.14), (.05, .02)], 5), tuple(p)), C('rubber', .24, 0))
+            g = lathe([(0, -.42), (.13, -.3), (.07, -.14)], 5)
+            if rng.random() < dead: P.add(at(g, tuple(p)), C('glass', .5, 0))
+            else: P.gadd(at(g, tuple(p)), 'amber')
+    run(wallh[0], pn, 1.1, 6); run(pn, wallh[1], 1.3, 8); run(wallh[1], ps, 1.3, 8); run(ps, wallh[2], 1.1, 6); run(pn, ps, 1.6, 12)
+    return P
+
+
 def mural():
     """the car wash wall behind the deck: tiled wainscot with a bullnose, a sun-and-waves mural faded and flaking, downpipe, hose bib, towel hooks"""
     P = Prop('TerraceWall'); rng = random.Random(12); X = 47.5
@@ -327,4 +349,4 @@ def pump_one():
     P.add(at(lathe([(.78, 2.35), (.78, 2.6), (.5, 3.05), (0, 3.12)], 7), (-1.55, .5, 0)), S('red', base=.45, up=.15, jit=0), True)
     return P
 
-TERRACE = [(terrace_floor, 12), (terrace_deck, 4), (mural, 14), (planters, 9), (sun_beds, 10)]
+TERRACE = [(terrace_floor, 12), (terrace_deck, 4), (string_lights, 6), (mural, 14), (planters, 9), (sun_beds, 10)]

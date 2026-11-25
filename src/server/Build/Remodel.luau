@@ -574,11 +574,12 @@ end
 
 -- The pool terrace (maps/LastStop/ls_props10): modelled in place, so every piece shares one pivot. Looks and solids apart.
 local TERRACE_AT = CFrame.new(66, 0, 24)
-local TERRACE_PIECES = { "TerraceFloor", "TerraceDeck", "TerraceWall", "TerracePlanters", "SunBeds" }
+local TERRACE_PIECES = { "TerraceFloor", "TerraceDeck", "StringLights", "TerraceWall", "TerracePlanters", "SunBeds" }
 local TERRACE_LOOSE = { { "LifeChair", 92.6, 0.13, 30.5, -90 }, { "DeckTable", 54, 0.32, 17, 20 }, { "DeckTable", 54.4, 0.32, 28.6, 160 } }
 local TERRACE_SOLIDS = { -- centre, size, yaw
 	TerraceDeck = {
 		{ Vector3.new(54.1, 0.16, 23), Vector3.new(11.9, 0.32, 26.1) },
+		{ Vector3.new(59.5, 5.6, 10.5), Vector3.new(1.2, 10.8, 1.2) }, { Vector3.new(59.5, 5.6, 35.5), Vector3.new(1.2, 10.8, 1.2) },
 	},
 	TerracePlanters = {
 		{ Vector3.new(68.85, 0.8, -0.9), Vector3.new(8.9, 1.6, 2.3) }, { Vector3.new(79.4, 0.8, -0.9), Vector3.new(8.6, 1.6, 2.3) },
@@ -590,8 +591,7 @@ local TERRACE_SOLIDS = { -- centre, size, yaw
 	},
 	TerraceWall = { { Vector3.new(48.3, 3.7, 48.4), Vector3.new(1.5, 7.4, 0.6) } },
 }
--- plain lamps on the walls round it (wall point, facing), each with its light a little way out
-local TERRACE_LAMPS = { { Vector3.new(47.55, 12.4, 14), Vector3.xAxis }, { Vector3.new(47.55, 12.4, 32), Vector3.xAxis }, { Vector3.new(47.55, 9.4, 45), Vector3.xAxis }, { Vector3.new(66, 9.6, -5.45), Vector3.zAxis } }
+local TERRACE_LIGHTS = { Vector3.new(54, 8.4, 15), Vector3.new(54, 8.4, 31), Vector3.new(58, 8.6, 23) } -- under the hanging bulbs
 local function terrace(folder, level)
 	local pool = level.Structure.LastStop.Pool
 	if not folder:FindFirstChild("TerraceFloor") or pool:FindFirstChild("TerraceFloor") then
@@ -613,7 +613,7 @@ local function terrace(folder, level)
 		m:PivotTo(cf)
 		for _, p in m:GetChildren() do
 			p.CanCollide, p.CanQuery = false, false
-			if name == "TerraceFloor" or name == "TerraceWall" then
+			if name == "TerraceFloor" or name == "TerraceWall" or name == "StringLights" then
 				p.CastShadow = false
 			end
 		end
@@ -631,19 +631,10 @@ local function terrace(folder, level)
 		local m = place(l[1], cf)
 		solid(m, "TerraceBox", cf * CFrame.new(0, l[1] == "LifeChair" and 2.8 or 1.4, 0), l[1] == "LifeChair" and Vector3.new(2.6, 5.6, 3) or Vector3.new(2.4, 2.8, 2.4), Enum.Material.WoodPlanks)
 	end
-	local pack
-	for _, m in level.Structure.LastStop.BackLot:GetChildren() do
-		pack = pack or m.Name == "WallPackLamp" and m or nil
-	end
-	for i, l in TERRACE_LAMPS do
-		if pack then
-			local c = pack:Clone()
-			c:PivotTo(CFrame.lookAt(l[1], l[1] + l[2]))
-			c.Parent = pool
-		end
-		local holder = invisible(level.Lights, "TerraceLight" .. i, Vector3.one * 0.4, l[1] + l[2] * 3 - Vector3.new(0, 0.8, 0))
+	for i, at in TERRACE_LIGHTS do
+		local holder = invisible(level.Lights, "TerraceLight" .. i, Vector3.one * 0.4, at)
 		local light = Instance.new("PointLight")
-		light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(255, 206, 148), 34, 0.6, false
+		light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(255, 200, 130), 36, 0.6, false
 		light.Parent = holder
 	end
 end

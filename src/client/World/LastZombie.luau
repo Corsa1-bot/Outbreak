@@ -81,7 +81,7 @@ RunService:BindToRenderStep("LastZombie", Enum.RenderPriority.Camera.Value + 5, 
 	end
 	acc = 0
 	local z = find()
-	if z ~= target or (target and not (head and head.Parent)) then
+	if z ~= target or (target and not (head and head.Parent and highlight and highlight.Parent)) then
 		clear()
 		if z then
 			mark(z)

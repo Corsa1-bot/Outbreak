@@ -4,7 +4,7 @@ Rules: vault/armoury.md "Model bar": layers, two tones + one accent, real recess
 import copy, math, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import gunkit
-VERSION = "box5"
+VERSION = "box6"
 ROOT = os.path.join(HERE, "..", "..")
 src = gunkit.load(os.path.join(ROOT, "src", "server", "Build", "ArmouryKit.luau"))
 STEEL, DARK, POLY, GRIP = ("Steel", "7b7e81"), ("SteelDark", "34373a"), ("Polymer", "2a2b29"), ("GripPolymer", "3e4042")
@@ -238,7 +238,8 @@ for k in range(6): g.Z("BarrelGroove%d" % k, (0, .17, -1.51 - k * .035), .008, .
 g.B("BrakeWingL", (-.05, .17, -1.93), (.03, .06, .13), DARK, (0, 18, 0)); g.B("BrakeWingR", (.05, .17, -1.93), (.03, .06, .13), DARK, (0, -18, 0))
 for k in range(5):                                                                         # bolt body flutes + a swept knob arm
     g.B("BoltFlute%d" % k, (.0475, .182, -.26 - k * .02), (.004, .03, .008), BLACK)
-g.B("MagRibF", (0, .01, -.396), (.05, .09, .006), DARK); g.slot(.01, -.345, .07, .03, .0355, (-1, 1))
+k0 = len(g.group("Handle")["parts"]); g.B("MagRibF", (0, .01, -.396), (.05, .09, .006), DARK); g.slot(.01, -.345, .07, .03, .0355, (-1, 1))
+g.group("Mag")["parts"] += g.group("Handle")["parts"][k0:]; del g.group("Handle")["parts"][k0:]     # they ride the mag (they hung in the air in the reload)
 g.cut(r"^Camo.*$")
 for p in [p for gr in g.g for p in gr.get("parts", []) if p["slot"] == "Furniture"]: p["color"] = "3f4532"     # the old olive went lime under the look
 out["Longbow"] = g
@@ -313,6 +314,13 @@ g.Z("MuzzleLip", (0, .2, -.94), .04, .178, DARK, "Barrels")
 g.cut(r"^(Bore|MuzzleFace|BoreDeep|Rifling\d)$", "Barrels"); g.cut("^StockToe$")
 g.Z("MuzzleFace", (0, .2, -.961), .004, .176, STEEL, "Barrels"); g.Z("Bore", (0, .2, -.9625), .004, .136, BLACK, "Barrels")
 g.ring("MuzzleCrown", (0, .2, -.966), .076, 16, (.032, .016, .014), DARK, "Barrels")
+# breech: a real chamber mouth (the round slid into a solid grey disc), rim ring round it; the round's bands stand clear of each other
+g.cut("^(BreechRing|Extractor)$", "Barrels"); g.Z("Breech", (0, .2, -.318), .034, .176, DARK, "Barrels"); g.Z("ChamberMouth", (0, .2, -.3005), .003, .152, BLACK, "Barrels")
+g.ring("BreechLip", (0, .2, -.301), .083, 16, (.034, .014, .006), STEEL, "Barrels")
+g.cut(".*", "Shell1")
+g.Z("Shell1Body", (0, .2, -.43), .14, .126, ("Furniture", "3f4632"), "Shell1"); g.Z("Shell1Rim", (0, .2, -.308), .012, .142, ("Brass", "7c6034"), "Shell1")
+g.Z("Shell1Brass", (0, .2, -.34), .06, .132, ("Brass", "6e5430"), "Shell1"); g.Z("Shell1Primer", (0, .2, -.3015), .003, .03, DARK, "Shell1"); g.Z("Shell1Band", (0, .2, -.43), .022, .131, ("Accent", "94521f"), "Shell1")
+g.O("Shell1Nose", (0, .2, -.5), .126, ("Furniture", "3f4632"), "Shell1"); g.Z("Shell1Fuze", (0, .2, -.562), .02, .05, STEEL, "Shell1")
 out["Thumper"] = g
 
 # ---------------------------------------------------------------- Hammer: boxy vented jacket, skeleton stock, open ammo box, moving belt, irons

@@ -131,6 +131,15 @@ Net.on("Boss", function(e)
 		roar(e.boss)
 	elseif e.kind == "Enrage" then
 		roar(e.boss)
+	elseif e.kind == "ChargeWarn" and typeof(e.from) == "Vector3" then
+		Impacts.lane(e.from, e.dir, e.length, e.width, e.time)
+		local head = typeof(e.boss) == "Instance" and e.boss:FindFirstChild("Head")
+		if head then
+			local s = Sfx.play("BossCharge", head)
+			if s then
+				s.RollOffMaxDistance = 200
+			end
+		end
 	elseif e.kind == "SlamWarn" and typeof(e.pos) == "Vector3" then
 		Impacts.warn(e.pos, e.radius or 16, e.at or workspace:GetServerTimeNow() + 1)
 	elseif e.kind == "Slam" and typeof(e.pos) == "Vector3" then

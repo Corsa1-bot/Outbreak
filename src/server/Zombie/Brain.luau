@@ -105,11 +105,16 @@ function Brain.run(zombie: Model, w, stats, anim)
 		local now = os.clock()
 		if zombie:GetAttribute("Crawler") and not anim.crawling then
 			anim:crawl()
-			hum.HipHeight = 0
+			hum.HipHeight = 0.1
 			hum.WalkSpeed = stats.crawlSpeed or Config.Speeds.Crawl
 			stats.damage = stats.crawlDamage or Config.CrawlerDamage
 			-- the upright root box would still eat shots fired over the body; the lying parts are the hitbox now
 			root.CanQuery = false
+			-- the lying torso held the root off the floor, so the Humanoid never left Freefall and went nowhere: only the
+			-- root box touches the world now (bullets still hit the Ghost body)
+			Physics.set(zombie, "Ghost")
+			root.CollisionGroup, root.CanCollide = "Zombies", true
+			hum:ChangeState(Enum.HumanoidStateType.Running)
 			move.reset()
 		end
 

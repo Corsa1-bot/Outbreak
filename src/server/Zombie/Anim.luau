@@ -115,7 +115,7 @@ function Anim:crawl()
 	local zombie = self.hum.Parent
 	local root = zombie:FindFirstChild("HumanoidRootPart")
 	local chest = zombie:FindFirstChild("UpperTorso")
-	-- HipHeight 0 puts the root's centre half its height off the floor; lower the body so the chest rests on it
+	-- HipHeight ~0 puts the root's centre half its height off the floor; lower the body so the chest rests on it
 	local drop = root.Size.Y / 2 - (chest and chest.Size.Z / 2 or 0.5) - 0.05
 	local prone = CFrame.new(0, -drop, 0) * CFrame.Angles(rad(-84), 0, 0)
 	self.base.Root = self.base.Root * prone

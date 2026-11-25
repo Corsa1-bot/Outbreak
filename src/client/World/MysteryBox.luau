@@ -1,6 +1,6 @@
 -- Mystery box visuals (the server runs the rolls: remote "Box", spots in Workspace.Map.Level1.Box).
 -- Each BoxSpot_<Name> anchor shows the crate (ReplicatedStorage.Models.MysteryBox, built from box-kit.js) while
--- Active, else just its pallet; the live one leaks light at its seams, has a tall faint glow and "?" marks (BoxFX).
+-- Active, else the crow's roost (BoxEmptyMesh); the live one leaks light at its seams, has a tall faint glow and "?" marks (BoxFX).
 -- Open: the lid swings up, gold light spills out, a hum swells and gun models rise ~1.5 and spin while they cycle
 -- (fast -> slow over the event's time). Offer: the last one bobs + spins, the TAKE prompt shows for the buyer only.
 -- Take / Expire: it's gone / sinks back, the lid shuts. Crow: a crow bursts out cawing. Move: the crate lifts away
@@ -139,7 +139,15 @@ local function show(spot)
 	model:PivotTo(spot.CFrame * model:GetPivot())
 	local v = { model = model, angle = 0 }
 	local meshes = ReplicatedStorage:FindFirstChild("MysteryBoxMesh") -- the modelled box (Build/Remodel): replaces the part-built crate
-	if not active then
+	local empty = ReplicatedStorage:FindFirstChild("BoxEmptyMesh")
+	if not active and empty then
+		-- the crow's roost: the crossed-out sign, its nest, the pallet (maps/LastStop/ls_props8 box_empty2)
+		model:Destroy()
+		model = empty:Clone()
+		anchorAll(model)
+		model:PivotTo(spot.CFrame)
+		v.model = model
+	elseif not active then
 		for _, n in { "Crate", "Lid" } do
 			local g = model:FindFirstChild(n)
 			if g then

@@ -20,6 +20,16 @@ M.Parts = {
 	["Booth_b_C4"] = { "Plastic", 176, 132, 22, 1.0300, 2.9300, 0.2000 },
 	["Booth_b_C5"] = { "Wood", 154, 110, 88, -0.0000, 2.5450, 0.0000 },
 	["Booth_b_C6"] = { "Plaster", 198, 176, 154, 1.5785, 2.9500, 0.0000 },
+	["BoxEmpty_C0"] = { "Rubber", 22, 22, 22, -0.4058, 2.7350, 0.4687 },
+	["BoxEmpty_C1"] = { "WoodPlanks", 66, 44, 44, -0.0146, 2.0046, -0.0024 },
+	["BoxEmpty_C2"] = { "WoodPlanks", 88, 66, 44, -0.0146, 2.0220, -0.0024 },
+	["BoxEmpty_C3"] = { "Metal", 88, 88, 88, 0.0211, 2.6335, -0.0049 },
+	["BoxEmpty_C4"] = { "Plastic", 198, 154, 44, -0.4631, 0.5404, -0.2530 },
+	["BoxEmpty_C5"] = { "Plastic", 176, 132, 22, -0.4494, 0.4470, -0.2680 },
+	["BoxEmpty_C6"] = { "Plaster", 176, 176, 154, 1.8003, 2.9077, 0.2330 },
+	["BoxEmpty_C7"] = { "Plastic", 132, 22, 44, 1.8059, 2.9152, 0.1927 },
+	["BoxEmpty_C8"] = { "Glass", 110, 132, 154, -1.1450, 0.6677, 0.2728 },
+	["BoxEmpty_Glow_amber"] = { "Neon", 255, 204, 136, 1.4712, 5.2300, 0.0320 },
 	["CarB_cruiser_l1_C0"] = { "CarPaint", 44, 88, 88, -0.0000, 2.7600, 0.0000 },
 	["CarB_cruiser_l1_C1"] = { "Rubber", 22, 22, 22, -0.0000, 1.7839, -0.3600 },
 	["CarB_cruiser_l1_C2"] = { "SmoothPlastic", 154, 154, 154, -0.0015, 1.8800, -0.1655 },
@@ -288,5 +298,5 @@ M.Tips = {
 	["CeilBurst_hang_s1"] = { Vector3.new(0.738, -3.745, 1.759), Vector3.new(-0.55, -4.247, 0.543), Vector3.new(0.638, -3.065, -0.16), Vector3.new(0.895, -2.057, 0.265), Vector3.new(0.022, -3.453, 0.217), Vector3.new(0.159, -3.634, 0.279) },
 	["CeilBurst_hang_s2"] = { Vector3.new(-1.4, -4.016, 1.305), Vector3.new(-0.75, -4.007, -0.189), Vector3.new(0.483, -3.219, 0.462), Vector3.new(0.408, -2.188, 0.784), Vector3.new(-0.232, -3.434, 0.408), Vector3.new(-0.025, -3.575, 0.545) },
 }
-M.Tris = { ["MysteryBoxBody"] = 5225, ["MysteryBoxLid"] = 3185, ["DoorPanelB_R"] = 1132, ["DoorPanelB_L"] = 1132, ["Backbar_b"] = 3707, ["Debris_b1"] = 3452, ["Debris_b2"] = 3452, ["Debris_b3"] = 3452, ["Letters_aisle0"] = 604, ["Letters_aisle1"] = 433, ["Letters_hut"] = 980, ["Letters_lightbox"] = 777, ["Letters_gas"] = 188, ["Chainlink10"] = 328, ["Chainlink13"] = 342, ["Chainlink11"] = 334, ["Chainlink7"] = 316, ["Chainlink5"] = 308, ["Chainlink1"] = 294, ["Chainlink10_nl"] = 242, ["Chainlink6_nl"] = 228, ["Chainlink7_nl"] = 230, ["Chainlink4_nl"] = 218, ["Chainlink3_nl"] = 216, ["Chainlink16_nl"] = 268, ["Chainlink10_nr"] = 242, ["Chainlink6_nr"] = 226, ["Chainlink4_nr"] = 220, ["Chainlink3_nr"] = 216, ["Chainlink6_np"] = 102, ["Chainlink12_np"] = 122, ["Chainlink4_np"] = 90, ["FloorCrack_concrete_s1"] = 1694, ["FloorCrack_concrete_s2"] = 1698, ["CeilBurst_hang_s1"] = 1869, ["CeilBurst_hang_s2"] = 1869, ["CarB_sedan_l0"] = 3030, ["CarB_sedan_l1"] = 1788, ["CarB_sedan_l2"] = 948, ["CarB_wagon_l1"] = 1916, ["CarB_wagon_l2"] = 948, ["CarB_pickup_l1"] = 1968, ["CarB_pickup_l2"] = 1124, ["CarB_cruiser_l1"] = 2140, ["LiftB"] = 2792, ["Booth_b"] = 848, ["DinerCounter_b"] = 2062, ["JukeboxB"] = 904, ["PendantB"] = 187, ["PumpStation_b"] = 1569 }
+M.Tris = { ["MysteryBoxBody"] = 5225, ["MysteryBoxLid"] = 3185, ["DoorPanelB_R"] = 1132, ["DoorPanelB_L"] = 1132, ["Backbar_b"] = 3707, ["Debris_b1"] = 3452, ["Debris_b2"] = 3452, ["Debris_b3"] = 3452, ["Letters_aisle0"] = 604, ["Letters_aisle1"] = 433, ["Letters_hut"] = 980, ["Letters_lightbox"] = 777, ["Letters_gas"] = 188, ["Chainlink10"] = 328, ["Chainlink13"] = 342, ["Chainlink11"] = 334, ["Chainlink7"] = 316, ["Chainlink5"] = 308, ["Chainlink1"] = 294, ["Chainlink10_nl"] = 242, ["Chainlink6_nl"] = 228, ["Chainlink7_nl"] = 230, ["Chainlink4_nl"] = 218, ["Chainlink3_nl"] = 216, ["Chainlink16_nl"] = 268, ["Chainlink10_nr"] = 242, ["Chainlink6_nr"] = 226, ["Chainlink4_nr"] = 220, ["Chainlink3_nr"] = 216, ["Chainlink6_np"] = 102, ["Chainlink12_np"] = 122, ["Chainlink4_np"] = 90, ["FloorCrack_concrete_s1"] = 1694, ["FloorCrack_concrete_s2"] = 1698, ["CeilBurst_hang_s1"] = 1869, ["CeilBurst_hang_s2"] = 1869, ["CarB_sedan_l0"] = 3030, ["CarB_sedan_l1"] = 1788, ["CarB_sedan_l2"] = 948, ["CarB_wagon_l1"] = 1916, ["CarB_wagon_l2"] = 948, ["CarB_pickup_l1"] = 1968, ["CarB_pickup_l2"] = 1124, ["CarB_cruiser_l1"] = 2140, ["LiftB"] = 2792, ["Booth_b"] = 848, ["DinerCounter_b"] = 2062, ["JukeboxB"] = 904, ["PendantB"] = 187, ["PumpStation_b"] = 1569, ["BoxEmpty"] = 1986 }
 return M

@@ -361,6 +361,16 @@ local function box(folder)
 		c.Parent = m
 	end
 	m.Parent = ReplicatedStorage
+	local empty = folder:FindFirstChild("BoxEmpty") -- the spots the box is not at
+	if empty then
+		local was = ReplicatedStorage:FindFirstChild("BoxEmptyMesh")
+		if was then
+			was:Destroy()
+		end
+		local c = empty:Clone()
+		c.Name = "BoxEmptyMesh"
+		c.Parent = ReplicatedStorage
+	end
 end
 
 -- invisible solid: what bodies and bullets meet (the meshes are looks only)

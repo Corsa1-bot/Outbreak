@@ -29,10 +29,12 @@ return {
 	-- Last Stop spots: floor point + yaw (the crate's front, the side you stand at, looks along -Z rotated by Yaw).
 	-- Each was checked on the pre-ship gate's walk grid: crate + 3 studs of standing room clear, reachable.
 	Spots = {
-		{ Name = "Forecourt", Pos = Vector3.new(3, 0, -21), Yaw = 270, Start = true }, -- by the pumps, the start spot
+		{ Name = "Forecourt", Pos = Vector3.new(8, 0, 5.9), Yaw = 0, Start = true }, -- shop front by the door (it stood between the pumps and walled the lanes off)
+		{ Name = "Garage", Pos = Vector3.new(-56.8, 0, -8), Yaw = 270 },
 		{ Name = "Diner", Pos = Vector3.new(61.5, 0, -20.5), Yaw = 90 }, -- beside the storeroom door (the corridor itself is 5 wide)
-		{ Name = "BackLot", Pos = Vector3.new(-5, 0, 58), Yaw = 0 }, -- open asphalt, faces the shop back door
-		{ Name = "PoolDeck", Pos = Vector3.new(110, 0, -6), Yaw = 180 }, -- motel north deck, faces the pool
+		{ Name = "BackLot", Pos = Vector3.new(-7, 0, 50), Yaw = 180 }, -- against the shop's back wall
+		{ Name = "PoolDeck", Pos = Vector3.new(111, 0, -12.9), Yaw = 180 }, -- motel wall, faces the pool
+		{ Name = "WashLane", Pos = Vector3.new(81.9, 0, 10), Yaw = 90 }, -- courtyard wall on the car wash side
 		{ Name = "DriveIn", Pos = Vector3.new(72, 0, 92), Yaw = 180 }, -- behind the concession hut, faces the screen
 	},
 }

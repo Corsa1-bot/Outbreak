@@ -4,7 +4,7 @@ Rules: vault/armoury.md "Model bar": layers, two tones + one accent, real recess
 import copy, math, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import gunkit
-VERSION = "box2"
+VERSION = "box3"
 ROOT = os.path.join(HERE, "..", "..")
 src = gunkit.load(os.path.join(ROOT, "src", "server", "Build", "ArmouryKit.luau"))
 STEEL, DARK, POLY, GRIP = ("Steel", "7b7e81"), ("SteelDark", "34373a"), ("Polymer", "2a2b29"), ("GripPolymer", "3e4042")
@@ -85,7 +85,7 @@ class Gun:
             a = 2 * math.pi * k / n + start
             self.B("%s%d" % (name, k + 1), (c[0] + math.sin(a) * r, c[1] + math.cos(a) * r, c[2]), size, mat, (0, 0, -math.degrees(a)), group)
 
-    def irons(self, rear, front, gap=.02, post=.013, ears=True, base=.02):
+    def irons(self, rear, front, gap=.028, post=.013, ears=True, base=.02):
         """notch posts at the rear, a hooded post at the front; rear / front = (y of the sight line, z, y of the rail they stand on)"""
         y, z, y0 = rear
         self.B("RearBase", (0, y0 + .008, z), (.06, .02, .05), DARK)
@@ -95,7 +95,7 @@ class Gun:
             self.B("RearPost" + n, (x, (y0 + y) / 2, z), (.018, y - y0, .016), POLY)
             self.B("RearSight" + n, (x, y - .006, z - .001), (.018, .012, .02), DARK)
             self.B("RearWing" + n, (s * (gap / 2 + .023), y - .012, z), (.008, .04, .026), STEEL, (0, 0, s * -10))
-        self.B("RearBridge", (0, y0 + (y - y0) * .28, z), (gap + .02, (y - y0) * .5, .012), POLY)
+        self.B("RearBridge", (0, y0 + (y - y0) * .2, z), (gap + .02, (y - y0) * .4, .012), POLY)
         y, z, y0 = front
         h = y - y0
         self.B("FrontBase", (0, y0 + .008, z), (.046, .022, .05), DARK)
@@ -261,8 +261,8 @@ for k, (x, y, z) in enumerate(((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0,
 for k in range(4):                                                                         # brass cage ribs + back plate
     a = math.radians(45 + 90 * k); x, y = math.sin(a) * .06, jy + math.cos(a) * .06
     g.B("CageRib%d" % k, (x, y, jz + .012), (.014, .008, .13), BRASS, (0, 0, -math.degrees(a)))
-g.Z("CageRing", (0, jy, jz + .03), .01, .126, BRASS); g.Z("CageRingIn", (0, jy, jz + .03), .011, .114, ("Glass", "8a6ab0"))
-g.Z("JarCap", (0, jy, jz + .092), .03, .066, BRASS); g.Z("JarCapKnob", (0, jy, jz + .112), .016, .04, DARK); g.Z("JarValve", (0, jy, jz + .123), .008, .026, RED)
+g.ring("CageRing", (0, jy, jz + .03), .06, 16, (.026, .006, .012), BRASS)
+g.Z("JarCap", (0, jy, jz + .1), .018, .05, BRASS); g.Z("JarCapKnob", (0, jy, jz + .112), .014, .032, DARK)
 g.tube("HoseA", [(-.05, jy - .03, .12), (-.085, jy - .035, .06), (-.09, jy - .04, -.12), (-.088, jy - .03, -.3), (-.062, jy - .02, -.37)], .022, ("Polymer", "26272a"))
 g.tube("HoseB", [(.05, jy - .03, .12), (.085, jy - .035, .06), (.09, jy - .04, -.12), (.088, jy - .03, -.3), (.062, jy - .02, -.37)], .022, ("Polymer", "26272a"))
 for s in (-1, 1):
@@ -272,14 +272,16 @@ out["Nova"] = g
 
 # ---------------------------------------------------------------- Arc Coil: hazard yellow, brighter blue, a stock that is held on
 g = Gun("ArcCoil")
-HAZ = ("Furniture", "a87f1e")
+HAZ = ("Furniture", "7a5f26")
 for gr in g.g:
     for p in gr.get("parts", []):
         if p["glow"]: p["color"] = "38b4ff"
         if p["slot"] == "Accent": p["color"] = "b8702c"
 g.recolor(r"^SidePanel[LR]$", *HAZ)
+g.cut(r".*(Slot|Vent|Louv).*", None, lambda p: abs(abs(p["cf"][0]) - .07) < .012 and p["cf"][2] > -.45)
+g.each(r"^Toggle.*", lambda p: p["cf"].__setitem__(1, p["cf"][1] - .03))
 for s in (-1, 1):                                                                          # hazard stripes on the yellow plate, ceramic insulators
-    for k in range(3): g.B("Stripe%d_%d" % (s, k), (s * .0712, .16, -.34 + k * .05), (.003, .078, .016), BLACK, (28, 0, 0))
+    for k in range(4): g.B("Stripe%d_%d" % (s, k), (s * .0712, .16, -.35 + k * .045), (.003, .09, .018), BLACK, (30, 0, 0))
     for k in range(4): g.X("Insulator%d_%d" % (s, k), (s * .058, .105, -.55 - k * .11), .03, .034, ("Bone", "b9ad90"))
     for k in range(4): g.X("InsulatorCap%d_%d" % (s, k), (s * .074, .105, -.55 - k * .11), .008, .022, BRASS)
 g.B("CageBar", (0, .092, -.71), (.07, .016, .46), HAZ); g.B("CageBarTrim", (0, .081, -.71), (.05, .008, .42), DARK)
@@ -337,7 +339,7 @@ g.B("CoverSpine", (0, .316, -.35), (.06, .016, .26), DARK)
 for k in range(4): g.B("CoverCut%d" % k, (0, .3245, -.27 - k * .055), (.036, .003, .024), BLACK)
 g.B("LoopFoot", (.075, .25, -.545), (.03, .05, .04), DARK); g.rod("LoopArm", (.085, .26, -.545), (.13, .34, -.56), .022, STEEL); g.rod("LoopArmB", (.085, .26, -.7), (.13, .34, -.7), .022, STEEL); g.B("LoopBar", (.133, .345, -.63), (.03, .03, .2), GRIP)
 g.B("LoopFootB", (.075, .25, -.7), (.03, .05, .04), DARK)
-g.irons((.37, -.2, .31), (.37, -1.2, .292), gap=.024, post=.016)
+g.irons((.37, -.2, .31), (.37, -1.2, .292), gap=.034, post=.018)
 # fore grip closer in, under the jacket
 g.cut(r"^(ForegripMount|ForegripScrew|Body|Cap|Groove\d)$"); g.cut(r"^Insert[LR]$", None, lambda p: p["cf"][2] < -.5)
 g.B("ForegripMount", (0, .105, -.78), (.06, .024, .1), DARK); g.B("Foregrip", (0, .02, -.78), (.07, .16, .08), ("Furniture", "3d4045"))
@@ -381,6 +383,12 @@ for n in ("Mauler", "Thumper", "ArcCoil", "Nova"):                              
     for side, s in (("Left", -1), ("Right", 1)): out[n].each("^RearSight%s$" % side, lambda p: p["cf"].__setitem__(0, p["cf"][0] + s * .007))
 def _dot(p): p["size"] = [.002] * 3; p["glow"] = False; p["slot"] = "Polymer"; p["color"] = "17181a"; p["cf"][2] = -.64
 out["Longbow"].each("^FrontSightDot$", _dot)
+# the night look lifts bright brass to lemon yellow: everything warm one step darker
+WARM = {"b88e40": "7c6034", "d9a21b": "8a6420", "9a7434": "6e5430", "8a6a34": "664e2c", "c46a22": "94521f", "a8743a": "855c30"}
+for x in out.values():
+    for gr in x.g:
+        for p in gr.get("parts", []):
+            p["color"] = WARM.get(p["color"], p["color"])
 guns = {n: x.g for n, x in out.items()}
 for n, gr in guns.items():
     print(n, sum(len(q.get("parts", [])) for q in gr))

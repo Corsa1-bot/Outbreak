@@ -35,9 +35,21 @@ local CASES = {
 local CUE_SOUND = {
 	SMG = { Slide = "SMGBolt" },
 	MG = { Slide = "MGBolt", MagOut = "MGBelt", MagPull = "MGBelt" },
+	Hammer = { Slide = "MGBolt", MagPull = "MGBelt" },
+	Rattler = { Slide = "SMGBolt" },
+	Brigand = { Slide = "SMGBolt" },
+	Mauler = { Slide = "MGBolt" },
+	Longbow = { Slide = "BoltUp" },
+	ArcCoil = { Slide = "ArcCoilPower", MagPull = "NovaVent" },
 }
 
 local GunFX = {}
+
+-- where the held gun's muzzle is drawn (nil when it isn't), for bolts and rounds that must start there
+local held
+function GunFX.muzzleAt()
+	return held and held.muzzle and held.model.Parent and held.muzzle.WorldPosition or nil
+end
 
 local SMOKE = Fx.emitter({
 	Color = ColorSequence.new(Color3.fromRGB(190, 188, 182)),
@@ -113,6 +125,7 @@ function GunFX.setup(gun)
 end
 
 function GunFX.equip(gun)
+	held = gun
 	if gun.name ~= "Knife" then
 		Sfx.play("GunGrab")
 	end
@@ -234,15 +247,15 @@ local LAYERS = {
 	Ranger = { "RangerFire", "GunBody", "RangerAction" },
 	Patriot = { "PatriotFire", "SMGBoltClack" },
 	Speakeasy = { "SpeakeasyFire", "GunBody", "SMGBoltClack" },
-	Nova = { "NovaFire" },
-	Warden = { "WardenFire" },
+	Nova = { "NovaFire", "NovaBody" },
+	Warden = { "WardenFire", "GunBody" },
 	Longbow = { "LongbowFire", "LongbowBody" },
-	Brigand = { "BrigandFire", "SMGBoltClack" },
+	Brigand = { "BrigandFire", "GunBody", "SMGBoltClack" },
 	Hammer = { "HammerFire", "GunBody", "MGBeltRattle" },
 	Mauler = { "MaulerFire", "ShotgunBody" },
 	Rattler = { "RattlerFire", "SMGBoltClack" },
-	Thumper = { "ThumperFire" },
-	ArcCoil = { "ArcFire" },
+	Thumper = { "ThumperFire", "GunBody" },
+	ArcCoil = { "ArcFire", "ArcBody" },
 	Gale = { "GaleFire" },
 }
 local INDOOR = { [1] = true, [2] = true, [4] = true } -- shop, garage, diner (as World/Ambience)
@@ -294,6 +307,13 @@ local CUES = {
 	-- the mag catching on the edge of the well
 	MagCatch = function()
 		Sfx.play("DryFire")
+	end,
+	-- Nova: the spent cell vents, the fresh one spins up
+	Vent = function()
+		Sfx.play("NovaVent")
+	end,
+	PowerUp = function(gun)
+		Sfx.play(gun.name .. "Power")
 	end,
 	SlideBack = function()
 		Sfx.play("BoltUp")

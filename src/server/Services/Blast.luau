@@ -141,7 +141,7 @@ end
 function Blast.chain(player: Player, cfg, name: string, origin: Vector3, first: Model, damage: number, deal)
 	local c = cfg.Chain
 	local done = { [first] = true }
-	local points = { origin }
+	local points, bodies = { origin }, { first }
 	local prev
 	for _, z in live() do
 		if z.model == first then
@@ -171,10 +171,11 @@ function Blast.chain(player: Player, cfg, name: string, origin: Vector3, first: 
 		local part = bodyPart(best)
 		deal(part, amount / TORSO_MULT, part.Position, (best.root.Position - prev.root.Position).Unit, "blast")
 		table.insert(points, best.root.Position)
+		table.insert(bodies, best.model)
 		hits += 1
 		prev = best
 	end
-	Remotes.get("WeaponFX"):FireAllClients({ kind = "Arc", gun = name, shooter = player, points = points })
+	Remotes.get("WeaponFX"):FireAllClients({ kind = "Arc", gun = name, shooter = player, points = points, bodies = bodies })
 	return hits
 end
 

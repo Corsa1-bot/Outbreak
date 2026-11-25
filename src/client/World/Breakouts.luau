@@ -3,8 +3,6 @@
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config.Breakouts)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
-local LiveWires = require(script.Parent.LiveWires)
-local CollectionService = game:GetService("CollectionService")
 
 local DUST = Fx.emitter({
 	Texture = "rbxassetid://80766095500800", -- soft puffs (World/Mist)
@@ -50,11 +48,6 @@ local function burst(spot: BasePart)
 		task.wait(Config.Warn / 4)
 	end
 	Fx.burst(DUST, at.Position, normal, 16)
-	for _, m in CollectionService:GetTagged("LiveWires") do
-		if (m:GetPivot().Position - at.Position).Magnitude < 3 then
-			task.spawn(LiveWires.arc, m)
-		end
-	end
 	Sfx.play("Debris", at.Position)
 	chips(at, dir)
 end

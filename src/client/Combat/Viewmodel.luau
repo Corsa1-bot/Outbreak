@@ -10,6 +10,7 @@ local Models = require(script.Parent.Models)
 local Rig = require(script.Parent.Rig)
 local Poses = require(script.Parent.Poses)
 local GunFX = require(script.Parent.Parent.FX.GunFX)
+local Muzzle = require(script.Parent.Parent.FX.Muzzle)
 local Aim = require(script.Parent.Aim)
 local ViewLight = require(script.Parent.ViewLight)
 local Strap = require(script.Parent.Strap)
@@ -53,17 +54,17 @@ local FEEL = {
 	Ranger = { sight = 0.62, kick = 1.4, flash = 1.3, fullAds = true, noTip = true, peep = true },
 	Patriot = { sight = 0.62, kick = 0.55, flash = 1.1, fullAds = true, noTip = true, peep = true },
 	Speakeasy = { sight = 0.62, kick = 0.6, flash = 1.2, fullAds = true, noTip = true },
-	Nova = { sight = 0.5, kick = 1.2, flash = 0.6 },
-	ArcCoil = { sight = 0.5, kick = 1.6, flash = 0.6 },
+	Nova = { sight = 0.5, kick = 1.4, flash = 0.6, noTip = true, reloadCues = Poses.cues.cell },
+	ArcCoil = { sight = 0.62, kick = 2.8, flash = 0.6, fullAds = true, noTip = true },
 	Gale = { sight = 0.55, kick = 3.2, flash = 0.4 },
-	-- box guns, first pass (the gates tune them): optic guns sit the eye ~0.45 behind the rear lens
-	Hammer = { sight = 0.45, kick = 0.7, flash = 1.6 },
-	Brigand = { sight = 0.45, kick = 0.6, flash = 1.1 },
-	Longbow = { sight = 0.4, kick = 2.6, flash = 1.6 },
+	-- box guns: iron sights with the whole stock in view, like the wall guns (user 2026-11-25); the Longbow keeps its scope
+	Hammer = { sight = 0.62, kick = 0.7, flash = 1.6, fullAds = true, noTip = true },
+	Brigand = { sight = 0.62, kick = 0.6, flash = 1.1, fullAds = true, noTip = true },
+	Longbow = { sight = 0.4, kick = 2.6, flash = 1.6, noTip = true },
 	Warden = { sight = 0.42, kick = 2, flash = 1.4 },
-	Mauler = { sight = 0.45, kick = 2, flash = 2 },
-	Rattler = { sight = 0.45, kick = 0.35, flash = 1 },
-	Thumper = { sight = 0.55, kick = 2.4, flash = 0.8, cues = Poses.cues.breakAction },
+	Mauler = { sight = 0.62, kick = 2, flash = 2, fullAds = true, noTip = true },
+	Rattler = { sight = 0.62, kick = 0.35, flash = 1, fullAds = true, noTip = true },
+	Thumper = { sight = 0.62, kick = 2.6, flash = 0.8, cues = Poses.cues.breakSingle, fullAds = true, noTip = true, punch = { 0.7, 3.8, 4, -1 } },
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5 },
 }
 local PUNCH = { 0.5, 3.2, 3.2, 0 }
@@ -101,7 +102,9 @@ local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = tr
 local LEFT_HIDE = { Shotgun = { IndexFinger = true } }
 local BREAK_ANGLE = rad(38) -- break-action barrels fully open
 local HAMMER_FALL, LEVER_SWING = rad(-32), rad(40) -- a fired hammer (forward onto the firing pin), the top lever thumbed right
-local CYLINDER_SWING = rad(90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)
+local CYLINDER_SWING = rad(-90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)
+local BOLT_POSE = CFrame.new(-0.03, -0.03, 0.03) * CFrame.Angles(rad(5), rad(5), rad(16))
+local BOLT_TUG = CFrame.new(0, -0.01, 0.03) * CFrame.Angles(rad(3), 0, rad(3))
 local BOLT_CYCLE, BOLT_LIFT, BOLT_TRAVEL = 0.78, rad(-60), 0.15 -- bolt-action cycle (s), handle turn, draw back
 
 -- turn a set of rigged parts (hammer / lever) about their pivot
@@ -288,7 +291,7 @@ local LEFT = {
 	-- ammo box on its left face (the foregrip pose would put the fingers through the box from its centre)
 	MG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.09, -0.07, 0.02), magDrop = Vector3.new(-0.21, -0.06, 0) },
 }
--- The simple left arm (user rule 2026-11-25, every wall gun + the pistol's reload; box guns wait for the user): our own
+-- The simple left arm (user rule 2026-11-25, every gun; the pistol, Warden and Nova keep the two-handed grip and use it to reload): our own
 -- sleeve held straight with one closed block hand, no posed fingers. All grip space: fist = block centre from the
 -- gun's LeftGrip; mag = block on the mag; out = the mag's way out; bolt = block from the Bolt part (slap = a spot on the
 -- left of the receiver instead, for right-side bolts); boltVia = how it comes in to it; belt / port = shotgun loading spots.
@@ -300,8 +303,18 @@ local SIMPLE = {
 	Ranger = { fist = Vector3.new(0, -0.09, -0.04), mag = Vector3.new(0, -0.17, -0.28), slap = Vector3.new(-0.15, 0.15, -0.28) },
 	Patriot = { fist = Vector3.new(0, -0.05, -0.04), mag = Vector3.new(0, -0.31, -0.43), slap = Vector3.new(-0.15, 0.14, -0.28) },
 	Speakeasy = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0, -0.29, -0.27), slap = Vector3.new(-0.15, 0.16, -0.28) },
+	-- box guns (2026-11-25)
+	Rattler = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0, -0.3, -0.2), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
+	Brigand = { fist = Vector3.new(0, -0.08, 0), mag = Vector3.new(0, -0.27, -0.42), slap = Vector3.new(-0.15, 0.14, -0.28) },
+	Mauler = { fist = Vector3.new(0, -0.095, 0), mag = Vector3.new(0, -0.33, -0.335), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
+	Hammer = { fist = Vector3.new(0, 0, 0), mag = Vector3.new(-0.06, -0.26, -0.38), slap = Vector3.new(-0.175, 0.17, -0.2) },
+	Longbow = { fist = Vector3.new(0, -0.085, 0), mag = Vector3.new(0, -0.14, -0.33), slap = Vector3.new(-0.15, 0.14, -0.2) },
+	ArcCoil = { fist = Vector3.new(0, -0.095, -0.06), mag = Vector3.new(0, -0.17, -0.33), slap = Vector3.new(-0.155, 0.19, -0.25) },
+	Thumper = { fist = Vector3.new(0, -0.11, 0.02), reach = BREAK_SHOULDER },
 }
 local DOWN = Vector3.new(0, -1, 0)
+local GRIP_MAG = { Pistol = false, Nova = Vector3.new(0, 0.963, -0.269) } -- mags inside the grip: the mag's up in grip space (false = read it off the part)
+local LOADER_HAND = Vector3.new(-0.13, -0.1, 0.03) -- the block hand from the Warden's seated loader
 local SHELL_IN_HAND = Vector3.new(0.04, 0.12, -0.14)
 
 -- the left hand + forearm in grip space, measured once from the rest pose
@@ -514,9 +527,9 @@ for _, name in names do
 	if gun.Mag and gripMark then
 		-- grip-space moves of the mag, as a joint offset
 		gun.gripInHandle = gun.Mag.Part0.CFrame:ToObjectSpace(gripMark.WorldCFrame).Rotation
-		if name == "Pistol" then
+		if GRIP_MAG[name] ~= nil then
 			local mag = gun.Mag.Part1
-			local low, up = math.huge, gripMark.WorldCFrame:VectorToObjectSpace(mag.CFrame.UpVector)
+			local low, up = math.huge, GRIP_MAG[name] or gripMark.WorldCFrame:VectorToObjectSpace(mag.CFrame.UpVector)
 			if up.Y < 0 then
 				up = -up
 			end
@@ -550,6 +563,7 @@ for _, name in names do
 		gun.craneAxis = frame:VectorToObjectSpace(g.LookVector)
 		gun.boreBack = frame:VectorToObjectSpace(g.ZVector)
 		gun.boreUp = frame:VectorToObjectSpace(g.YVector)
+		gun.boreRight = frame:VectorToObjectSpace(g.XVector)
 		gun.loaderParts = {}
 		if gun.Loader then
 			gun.LoaderBase = gun.Loader.C0
@@ -560,7 +574,7 @@ for _, name in names do
 				end
 			end
 		end
-		gun.revolverArg = {}
+		gun.revolverArg = { seat = gun.Loader and g:PointToObjectSpace(gun.Loader.Part1.Position) + LOADER_HAND or nil }
 	end
 	if gun.Rings then
 		-- wonder emitter rings: spin about the bore, kicked faster by each shot
@@ -632,6 +646,7 @@ for _, name in names do
 		gun.breakArg = {
 			hand = hand,
 			seat = seat,
+			single = #seat == 1,
 			pivot = pivot,
 			drop = Vector3.new(0, -(l and l.openDrop or 0), 0),
 			-- the open bore's backward direction (grip space): fresh shells slide in along it
@@ -677,7 +692,11 @@ for _, name in names do
 		end
 	end
 	if gun.muzzle then
-		addFlash(gun)
+		if Muzzle.STYLE[name] then
+			Muzzle.setup(gun)
+		else
+			addFlash(gun)
+		end
 		GunFX.setup(gun)
 	end
 	if gun.sight and gun.feel.peep then
@@ -711,6 +730,13 @@ for _, name in names do
 					table.insert(gun.stock, { part = p, at = at })
 				end
 			end
+		end
+	end
+	-- Nova: the specimen in the jar beats, and swells with every shot
+	gun.jar = {}
+	for _, p in gun.model:GetDescendants() do
+		if p:IsA("BasePart") and (p.Name == "JarCore" or p.Name:match("^JarBud")) then
+			gun.jar[p] = p.Size
 		end
 	end
 	gun.strap = Strap.new(gun.model)
@@ -866,14 +892,14 @@ function setMagHidden(gun, hidden)
 end
 
 function setFlash(gun, on)
-	if on == flashOn or not gun.flash then
+	if on == flashOn or not (gun.flash or gun.flashFx) then
 		return
 	end
 	flashOn = on
-	for _, p in gun.flash do
+	for _, p in gun.flash or {} do
 		p.Transparency = on and 0.05 or 1
 	end
-	ViewLight.flash(on and gun.muzzle.WorldCFrame * CFrame.new(0, 0, -0.4) or nil)
+	ViewLight.flash(on and gun.muzzle.WorldCFrame * CFrame.new(0, 0, -0.4) or nil, gun.flashColor)
 end
 
 function Viewmodel.setShown(shown)
@@ -922,6 +948,7 @@ function Viewmodel.fire(empty)
 	kickPos:impulse(Vector3.new((math.random() - 0.5) * 0.3, p[1], p[2]) * recoil)
 	kickRot:impulse(Vector3.new(p[3], (math.random() - 0.5) * 1.4, p[4] + (math.random() - 0.5) * 2) * recoil)
 	GunFX.shot(gun)
+	Muzzle.shot(gun)
 	for _, hammer in gun.hammers or {} do
 		if hammer.cocked then
 			hammer.cocked = false -- the barrel that just fired
@@ -953,6 +980,7 @@ local chargeAt, chargeTime = -1, 0
 function Viewmodel.charge(time)
 	chargeAt, chargeTime = os.clock(), time
 	GunFX.charge(weapons[current])
+	Muzzle.charge(weapons[current], time)
 end
 
 function Viewmodel.dry()
@@ -973,7 +1001,7 @@ function Viewmodel.reload(dur, empty)
 	end
 	if gun.pistolArg then
 		gun.pistolArg.empty = empty
-		play(Poses.pistol, dur, gun.pistolArg, nil, Poses.cues.pistol)
+		play(Poses.pistol, dur, gun.pistolArg, nil, gun.feel.reloadCues or Poses.cues.pistol)
 		return
 	end
 	if gun.swapArg then
@@ -1092,7 +1120,9 @@ local function update(dt)
 			while cue and u >= cue[1] do
 				action.cue += 1
 				GunFX.cue(cue[2], weapons[current])
-				if cue[2] == "Slide" and action.pose ~= Poses.magSwap then
+				if cue[2] == "Slide" and gunNow.boltAction then
+					gunNow.cycleAt = now
+				elseif cue[2] == "Slide" and action.pose ~= Poses.magSwap then
 					boltPullAt = now
 				end
 				cue = action.cues[action.cue]
@@ -1106,6 +1136,13 @@ local function update(dt)
 		left = LEFT_AWAY * left
 	elseif gunNow.left and not gunNow.simple then
 		left = left * gunNow.left
+	end
+	if gunNow.boltAction then
+		-- the gun rolls and dips while the bolt is worked, so it reads
+		local c = (now - (gunNow.cycleAt or -10)) / BOLT_CYCLE
+		if c >= 0 and c < 1 then
+			grip = ID:Lerp(BOLT_POSE, window(c, 0, 0.16, 0.74, 0.98)) * ID:Lerp(BOLT_TUG, window(c, 0.18, 0.36, 0.5, 0.62)) * grip
+		end
 	end
 	local load = math.clamp(loading:update(dt), 0, 1)
 	if load > 0.001 then
@@ -1216,7 +1253,7 @@ local function update(dt)
 		if gun.Loader then
 			local shown = arg and arg.loader == 1
 			local off = arg and arg.loaderOffset or Vector3.zero
-			gun.Loader.C0 = CFrame.new(gun.boreUp * off.Y + gun.boreBack * off.Z) * gun.LoaderBase
+			gun.Loader.C0 = CFrame.new(gun.boreRight * off.X + gun.boreUp * off.Y + gun.boreBack * off.Z) * gun.LoaderBase
 			if shown ~= gun.loaderShown then
 				gun.loaderShown = shown
 				for _, p in gun.loaderParts do
@@ -1224,6 +1261,10 @@ local function update(dt)
 				end
 			end
 		end
+	end
+	for p, size in gun.jar do
+		local beat = 1 + 0.07 * math.sin(now * 3.4) + 0.05 * math.sin(now * 8.1) + 0.5 * math.exp(-(now - shotAt) * 5)
+		p.Size = size * (p.Name == "JarCore" and beat or 2 - beat)
 	end
 	if gun.Rings then
 		local winding = now - chargeAt < chargeTime and (now - chargeAt) / chargeTime or 0
@@ -1303,7 +1344,7 @@ local function update(dt)
 		simpleArm(true, g:PointToWorldSpace(at), reach, cam, gun.simple.reach)
 	else
 		showShell(nil)
-		local loading = action and action.pose == Poses.pistol and arg.fist
+		local loading = action and (action.pose == Poses.pistol or action.pose == Poses.revolver) and arg.fist
 		simpleArm(loading, loading and g:PointToWorldSpace(arg.hand), 1, cam)
 	end
 end

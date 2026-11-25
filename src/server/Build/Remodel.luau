@@ -339,7 +339,6 @@ local function cracks(folder, level)
 				a.WorldPosition = m:GetPivot():PointToWorldSpace(tip)
 			end
 			m.Parent = group
-			CollectionService:AddTag(m, "LiveWires") -- client World/LiveWires
 		end
 	end
 	group.Parent = level.Structure

@@ -295,7 +295,7 @@ local SIMPLE = {
 	MG = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(-0.12, -0.27, -0.4), slap = Vector3.new(-0.17, 0.12, -0.2) },
 	Coachgun = { fist = Vector3.new(0, -0.1, 0.02), reach = BREAK_SHOULDER },
 	Ranger = { fist = Vector3.new(0, -0.09, -0.04), mag = Vector3.new(0, -0.17, -0.28), slap = Vector3.new(-0.15, 0.15, -0.28) },
-	Patriot = { fist = Vector3.new(0, -0.05, -0.04), mag = Vector3.new(0, -0.31, -0.43), bolt = Vector3.new(-0.05, 0.04, 0.02), boltVia = Vector3.new(-0.08, 0.06, 0) },
+	Patriot = { fist = Vector3.new(0, -0.05, -0.04), mag = Vector3.new(0, -0.31, -0.43), slap = Vector3.new(-0.15, 0.14, -0.28) },
 	Speakeasy = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0.01, -0.33, -0.29), slap = Vector3.new(-0.15, 0.16, -0.28) },
 }
 local DOWN = Vector3.new(0, -1, 0)

@@ -15,7 +15,7 @@ Boss.HordeMult = 0.45 -- normal zombies that come with him (x the round's count)
 Boss.Speed = { Walk = 10, Run = 16 } -- runs once a target is beyond RunFrom studs (and always when enraged)
 Boss.RunFrom = 20
 Boss.Commit = 4 -- seconds he sticks with a target before looking for a nearer one
-Boss.Circle = { From = 10, To = 24, Offset = 7, Flip = 2.2 } -- between attacks he prowls round you instead of standing
+Boss.Circle = { From = 14, To = 26, Offset = 6, Flip = 1.8 } -- between attacks he prowls round you instead of standing
 -- the charge: paws the ground (a lane shows where), then a straight run; a wall at the end dazes him (your opening)
 Boss.Charge = { Every = 8, EnragedEvery = 5, Min = 12, Max = 60, WindUp = 0.85, Speed = 34, Time = 1.6, Turn = 40, Damage = 60, Width = 5, Stun = 1.8 }
 Boss.EnrageAt = 0.4 -- health fraction: roar, +25% speed, slams come faster

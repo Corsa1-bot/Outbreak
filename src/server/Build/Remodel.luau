@@ -465,21 +465,21 @@ end
 
 -- Wall ends that share a plane with another wall (two colours fighting in one spot), found by comparing every face of the
 -- wall meshes: a thin skin in the colour of the wall that should win. { like (wall mesh), min corner, max corner, outward }
-local P = 0.025
+local P = 0.014
 local SEAMS = {
-	{ "C6", Vector3.new(-24.5, 0.5, 29.4), Vector3.new(-24.5, 11.1, 30.65), Vector3.xAxis }, -- the garage wall's end in the shop
-	{ "C6", Vector3.new(-24.5, 9, 39), Vector3.new(-24.5, 11.1, 45), Vector3.xAxis }, -- grey patches on the shop's green walls
-	{ "C6", Vector3.new(24.5, 0.5, 8.5), Vector3.new(24.5, 11.1, 33), -Vector3.xAxis },
-	{ "C6", Vector3.new(24.5, 0.5, 33), Vector3.new(24.5, 3, 39), -Vector3.xAxis },
-	{ "C6", Vector3.new(24.5, 9, 33), Vector3.new(24.5, 11.1, 39), -Vector3.xAxis },
-	{ "C6", Vector3.new(21, 0.5, 47.5), Vector3.new(24.5, 11.1, 47.5), -Vector3.zAxis },
-	{ "C6", Vector3.new(-5.5, 0.5, 8.5), Vector3.new(-4, 11.1, 8.5), Vector3.zAxis },
-	{ "C6", Vector3.new(-4, 9, 8.5), Vector3.new(4, 11.1, 8.5), Vector3.zAxis },
-	{ "C6", Vector3.new(5.5, 0.5, 8.5), Vector3.new(10.5, 2.5, 8.5), Vector3.zAxis },
-	{ "C6", Vector3.new(10.5, 0.5, 8.5), Vector3.new(13, 11.1, 8.5), Vector3.zAxis },
-	{ "C6", Vector3.new(13, 0.5, 8.5), Vector3.new(19, 3, 8.5), Vector3.zAxis },
-	{ "C6", Vector3.new(13, 9, 8.5), Vector3.new(19, 11.1, 8.5), Vector3.zAxis },
-	{ "C6", Vector3.new(19, 0.5, 8.5), Vector3.new(24.5, 11.1, 8.5), Vector3.zAxis },
+	{ "C6", Vector3.new(-24.5, 0.5, 29.4), Vector3.new(-24.5, 11.6, 30.65), Vector3.xAxis }, -- the garage wall's end in the shop
+	{ "C6", Vector3.new(-24.5, 9, 39), Vector3.new(-24.5, 11.6, 45), Vector3.xAxis }, -- grey patches on the shop's green walls
+	{ "C6", Vector3.new(24.5, 0.5, 8.5), Vector3.new(24.5, 11.6, 33), -Vector3.xAxis },
+	{ "C6", Vector3.new(24.5, 0.02, 33), Vector3.new(24.5, 3, 39), -Vector3.xAxis },
+	{ "C6", Vector3.new(24.5, 9, 33), Vector3.new(24.5, 11.6, 39), -Vector3.xAxis },
+	{ "C6", Vector3.new(21, 0.5, 47.5), Vector3.new(24.5, 11.6, 47.5), -Vector3.zAxis },
+	{ "C6", Vector3.new(-5.5, 0.5, 8.5), Vector3.new(-4, 11.6, 8.5), Vector3.zAxis },
+	{ "C6", Vector3.new(-4, 9, 8.5), Vector3.new(4, 11.6, 8.5), Vector3.zAxis },
+	{ "C6", Vector3.new(5.5, 0.02, 8.5), Vector3.new(10.5, 2.5, 8.5), Vector3.zAxis },
+	{ "C6", Vector3.new(10.5, 0.5, 8.5), Vector3.new(13, 11.6, 8.5), Vector3.zAxis },
+	{ "C6", Vector3.new(13, 0.02, 8.5), Vector3.new(19, 3, 8.5), Vector3.zAxis },
+	{ "C6", Vector3.new(13, 9, 8.5), Vector3.new(19, 11.6, 8.5), Vector3.zAxis },
+	{ "C6", Vector3.new(19, 0.5, 8.5), Vector3.new(24.5, 11.6, 8.5), Vector3.zAxis },
 	{ "C1", Vector3.new(25.5, 0, 7.97), Vector3.new(25.5, 14, 8.53), Vector3.xAxis }, -- outside corners: shop, diner, wash, laundry
 	{ "C1", Vector3.new(-25.5, 0, 47.47), Vector3.new(-25.5, 14, 48.03), -Vector3.xAxis },
 	{ "C1", Vector3.new(-25.5, 0, 7.97), Vector3.new(-25.5, 14, 8.53), -Vector3.xAxis },
@@ -513,6 +513,13 @@ local function seams(level)
 		p.Parent = group
 	end
 	group.Parent = level.Structure
+	for _, m in level.Structure.LastStop.Shop:GetChildren() do -- the posters on those walls come forward with the skin
+		local at = m:GetPivot().Position
+		if m.Name:match("^Poster") and not m:GetAttribute("Proud") and (math.abs(at.Z - 8.5) < 0.3 or math.abs(at.Z - 47.5) < 0.3) then
+			m:SetAttribute("Proud", true)
+			m:PivotTo(m:GetPivot() + Vector3.new(0, 0, at.Z < 20 and 0.03 or -0.03))
+		end
+	end
 end
 
 -- The window frames share their inner faces with the holes in the wall meshes (flickering triangles): pulled 0.05 in
@@ -548,6 +555,10 @@ local function diner(folder, level)
 						local rel = cf:ToObjectSpace(box)
 						cf *= CFrame.Angles(0, math.pi, 0)
 						box = cf * rel
+					end
+					if name == "Condiments_b" then -- served the snack bar's wall from 3 studs off: back against it, facing out
+						cf = CFrame.lookAt(Vector3.new(82.05, 0, 84), Vector3.new(90, 0, 84))
+						box = cf * CFrame.new(0, size.Y / 2, 0)
 					end
 					local new = swap(folder, old, name, cf)
 					for _, p in new and new:GetChildren() or {} do

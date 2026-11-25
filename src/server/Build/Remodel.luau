@@ -50,7 +50,9 @@ local function style(p: MeshPart, info)
 	if p.Material == Enum.Material.Glass then
 		p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(70, 96, 92), 0.2, 0.3
 	end
-	if p.Name == "Letters_hut_C0" then -- lit faces: the hut wall is dark at night
+	if p.Name == "Letters_hut_C0" then
+		p.Color = Color3.fromRGB(110, 78, 24)
+	elseif p.Name == "Letters_hut_C1" then -- lit faces: the hut wall is dark at night
 		p.Material, p.Color = Enum.Material.Neon, Color3.fromRGB(196, 146, 58)
 	end
 	p.CastShadow = p.Material ~= Enum.Material.Neon and p.Size.Magnitude > 1.5

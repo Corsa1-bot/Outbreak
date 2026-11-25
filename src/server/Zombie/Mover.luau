@@ -73,7 +73,8 @@ function Mover.new(hum: Humanoid, root: BasePart, radius: number?)
 		sideUntil = 0, side = 1,
 	}
 	local path = PathfindingService:CreatePath({
-		AgentRadius = math.max(m.radius, 1.5) + 0.2, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 4,
+		AgentRadius = 1.8, -- doors are ~4 wide: wider agents (the boss) found no way out of rooms
+		 AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 4,
 	})
 	local turn = Instance.new("AlignOrientation")
 	turn.Mode = Enum.OrientationAlignmentMode.OneAttachment

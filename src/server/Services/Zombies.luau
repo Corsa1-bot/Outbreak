@@ -251,9 +251,9 @@ function Zombies.bossTier(round: number): number?
 	return round % BossConfig.Every == 0 and round // BossConfig.Every or nil
 end
 
--- Where the boss comes from: out of the forest across the road once the forecourt is open (he marches straight in over
--- a clear lane: the navmesh stops at the map edge), else up to a plank window near a player, which he breaks through.
-local FOREST_Z, ROAD_Z = -94, -60
+-- Where the boss comes from: out of the forest across the road once the forecourt is open (he runs through the
+-- trees down a clear lane and leaps the roadside fence: the navmesh stops at the map edge), else up to a plank window near a player, which he breaks through.
+local FOREST_Z, FENCE_Z, ROAD_Z = -96, -76, -62
 local function forestLane()
 	local target
 	for _, p in Survivors.list() do
@@ -261,9 +261,9 @@ local function forestLane()
 		target = target or r
 	end
 	local best, entry, bestD = nil, nil, math.huge
-	for x = -50, 76, 6 do
-		local from, to = Vector3.new(x, 5, FOREST_Z), Vector3.new(x, 5, ROAD_Z)
-		if Mover.clear(from, to, 5, 2.4) then
+	for x = -50, 76, 2 do
+		local from, to = Vector3.new(x, 5, FOREST_Z), Vector3.new(x, 5, FENCE_Z)
+		if Mover.clear(from, to, 5, 2.2) and Mover.clear(Vector3.new(x, 5, ROAD_Z), Vector3.new(x, 5, ROAD_Z + 4), 5, 2.2) then
 			local d = target and math.abs(target.Position.X - x) or 0
 			d += rng:NextNumber(0, 30)
 			if d < bestD then
@@ -305,6 +305,7 @@ local function spawnBoss(tier: number, players: number)
 		players = players,
 		window = w,
 		march = entry,
+		landing = entry and Vector3.new(entry.X, 0, ROAD_Z),
 		at = function(height)
 			if from then
 				local at = Vector3.new(from.X, height, from.Z)

@@ -174,6 +174,7 @@ local function run(model: Model, w, opts)
 	local state = opts.march and "March" or w and "Approach" or "Chase"
 	local busyUntil, lastSmash, lastSlam, flinchAt, lastDuck = 0, 0, os.clock(), 0, 0
 	local flinchHp = hum.Health
+	local lastSide = 0
 	local enraged = false
 	local lastPos, lastMoved = root.Position, os.clock()
 
@@ -236,11 +237,18 @@ local function run(model: Model, w, opts)
 			hum.WalkSpeed = Config.Speed.Run
 			model:SetAttribute("Running", true)
 			move.go(opts.march)
-			if flat(root.Position, opts.march) < 4 then
+			if flat(root.Position, opts.march) < 3 or t - lastMoved > 4 then
+				-- over the fence, landing on the road
+				move.stop()
+				face(root, opts.landing)
+				play(model, "Breach")
+				task.wait(0.25)
+				local floor = workspace:Raycast(opts.landing + Vector3.new(0, 6, 0), Vector3.new(0, -20, 0), worldParams(model))
+				local ground = floor and floor.Position or opts.landing
+				leap(root, ground + Vector3.new(0, standHeight, 0), 7, 1)
+				fire({ kind = "Smash", pos = ground, power = 0.9 })
 				state = "Chase"
-			elseif t - lastMoved > 5 then
-				root.CFrame += (opts.march - root.Position) * Vector3.new(1, 0, 1)
-				state = "Chase"
+				lastPos, lastMoved = root.Position, os.clock()
 			end
 		elseif state == "Approach" then
 			move.go(w.outside.Position)
@@ -296,6 +304,9 @@ local function run(model: Model, w, opts)
 			move.go(target.Position)
 			if dist <= Config.Smash.Range * 1.5 then
 				lastMoved = t -- in reach, waiting on the smash cooldown: not stuck
+			elseif t - lastMoved > 3 and t - lastSide > 2 and t - lastMoved < 10 then
+				lastSide = t
+				move.unstick()
 			elseif t - lastMoved > 10 and opts.relocate then
 				-- wedged somewhere: come back in from a spawn
 				local cf, window = opts.relocate()

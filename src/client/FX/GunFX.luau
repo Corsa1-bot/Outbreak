@@ -182,7 +182,7 @@ local function flingHull(parts, i)
 	keep(casings, MAX_CASINGS, hull, CASING_LIFE)
 end
 
-local function dropMag(gun)
+local function dropMag(gun, tossed)
 	local source = gun.Mag and gun.Mag.Part1
 	if not source then
 		return
@@ -214,6 +214,11 @@ local function dropMag(gun)
 	mag.CFrame = source.CFrame
 	mag.Parent = Fx.folder
 	mag.AssemblyLinearVelocity = playerVelocity() - source.CFrame.UpVector * 3
+	if tossed then
+		-- thrown off to the left, tumbling
+		local cam = workspace.CurrentCamera.CFrame
+		mag.AssemblyLinearVelocity = playerVelocity() - cam.RightVector * 7 + cam.LookVector * 2 + Vector3.new(0, 1.5, 0)
+	end
 	mag.AssemblyAngularVelocity = workspace.CurrentCamera.CFrame.RightVector * (math.random() * 4 - 2)
 	clinks(mag, "MagDrop", 2)
 	keep(mags, MAX_MAGS, mag, MAG_LIFE)
@@ -282,6 +287,13 @@ local CUES = {
 	-- the hand takes the mag with it (nothing falls)
 	MagPull = function()
 		Sfx.play("MagOut")
+	end,
+	MagToss = function(gun)
+		dropMag(gun, true)
+	end,
+	-- the mag catching on the edge of the well
+	MagCatch = function()
+		Sfx.play("DryFire")
 	end,
 	SlideBack = function()
 		Sfx.play("BoltUp")

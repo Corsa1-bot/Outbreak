@@ -11,7 +11,7 @@ local Kit2 = require(script.Parent.ModelKit2)
 local Kit3 = require(script.Parent.GunKit)
 -- ArmouryKit (armoury guns, one Claude Design file per gun): same tool on assets/design/OutbreakGuns/armoury-kit.js
 local Kit4 = require(script.Parent.ArmouryKit)
-local REV = "b6" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b7" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,7 +29,29 @@ local MAT = {
 	WalnutDark = Enum.Material.SmoothPlastic, WalnutGrain = Enum.Material.SmoothPlastic, WalnutWorn = Enum.Material.SmoothPlastic,
 	OilStain = Enum.Material.SmoothPlastic, SteelWorn = Enum.Material.Metal,
 }
-local WOOD_FURNITURE = { Shotgun = true, Ranger = true, Speakeasy = true } -- wood stocks + fore-ends (SmoothPlastic read as orange plastic)
+-- Wall guns have no wood texture and no wood detail slivers (grain, worn chips, bevel lines, checkering): flat dark
+-- walnut parts only (user, 2026-11-25). Box guns keep theirs until the user gets to them.
+local PLAIN_WOOD = { SMG = true, Shotgun = true, MG = true, Coachgun = true, Ranger = true, Patriot = true, Speakeasy = true }
+local WALNUT = { ["6b4a2e"] = Color3.fromHex("4a2d1a"), ["8a6a46"] = Color3.fromHex("54331d"), ["8a5a36"] = Color3.fromHex("5a311b") }
+-- groups swapped out of the design kit. Speakeasy: a straight box mag instead of the drum (user's reference).
+local OVERRIDE = {
+	Speakeasy = {
+		Mag = {
+			{ name = "MagBody", shape = "Block", slot = "SteelDark", color = "34373a", size = { 0.058, 0.46, 0.105 }, cf = { 0, -0.115, -0.27, 0, 0, 0, 1 } },
+			{ name = "MagSpine", shape = "Block", slot = "SteelDark", color = "34373a", size = { 0.034, 0.45, 0.014 }, cf = { 0, -0.12, -0.212, 0, 0, 0, 1 } },
+			{ name = "MagNose", shape = "Block", slot = "SteelDark", color = "34373a", size = { 0.04, 0.45, 0.012 }, cf = { 0, -0.12, -0.327, 0, 0, 0, 1 } },
+			{ name = "MagPressL", shape = "Block", slot = "Polymer", color = "2a2b29", size = { 0.003, 0.36, 0.034 }, cf = { -0.029, -0.14, -0.27, 0, 0, 0, 1 } },
+			{ name = "MagPressR", shape = "Block", slot = "Polymer", color = "2a2b29", size = { 0.003, 0.36, 0.034 }, cf = { 0.029, -0.14, -0.27, 0, 0, 0, 1 } },
+			{ name = "MagHole1", shape = "Cylinder", slot = "Brass", color = "b88e40", size = { 0.061, 0.012, 0.012 }, cf = { 0, -0.06, -0.235, 0, 0, 1, 0 } },
+			{ name = "MagHole2", shape = "Cylinder", slot = "Brass", color = "b88e40", size = { 0.061, 0.012, 0.012 }, cf = { 0, -0.16, -0.235, 0, 0, 1, 0 } },
+			{ name = "MagHole3", shape = "Cylinder", slot = "Brass", color = "b88e40", size = { 0.061, 0.012, 0.012 }, cf = { 0, -0.26, -0.235, 0, 0, 1, 0 } },
+			{ name = "MagFloor", shape = "Block", slot = "Steel", color = "7b7e81", size = { 0.066, 0.016, 0.122 }, cf = { 0, -0.352, -0.27, 0, 0, 0, 1 } },
+			{ name = "MagFloorLip", shape = "Block", slot = "Steel", color = "7b7e81", size = { 0.066, 0.024, 0.01 }, cf = { 0, -0.346, -0.336, 0, 0, 0, 1 } },
+			{ name = "MagLips", shape = "Block", slot = "Steel", color = "7b7e81", size = { 0.048, 0.012, 0.09 }, cf = { 0, 0.119, -0.27, 0, 0, 0, 1 } },
+			{ name = "MagRound", shape = "Cylinder", slot = "Brass", color = "b88e40", size = { 0.085, 0.026, 0.026 }, cf = { 0, 0.126, -0.27, 0.5, -0.5, 0.5, 0.5 } },
+		},
+	},
+}
 -- The kit's default grey-green reads yellow under the room's warm lamps; re-tune just those hexes
 -- (variants that set their own skin colours keep them).
 local building = "" -- asset being built (some tints don't apply to every asset)
@@ -81,8 +103,11 @@ local function makePart(e, parent: Instance, base: CFrame, scale: Vector3?)
 	p.Color = tint or Color3.fromHex(e.color)
 	local glow = e.glow and e.slot ~= "Visor" -- the riot visor is tinted glass, not a light
 	p.Material = glow and Enum.Material.Neon or MAT[e.slot] or Enum.Material.SmoothPlastic
-	if e.slot == "Furniture" and WOOD_FURNITURE[building] then
-		p.Material = Enum.Material.Wood
+	if PLAIN_WOOD[building] then
+		if p.Material == Enum.Material.Wood or e.name:match("^Sling") then
+			p.Material = Enum.Material.SmoothPlastic
+		end
+		p.Color = WALNUT[e.color] or p.Color
 	end
 	if glow and e.slot ~= "Eye" then
 		p.Color = p.Color:Lerp(Color3.new(0, 0, 0), 0.3) -- bright Neon blows out in the dark (models-vfx: ~60-70%)
@@ -122,7 +147,17 @@ local function buildProp(name: string, groups)
 		if g.marker then
 			table.insert(markers, { name = g.group, pos = g.marker })
 		elseif #g.parts > 0 then
-			local list = biggestFirst(g.parts)
+			local source = OVERRIDE[name] and OVERRIDE[name][g.group] or g.parts
+			if PLAIN_WOOD[name] then
+				local kept = {}
+				for _, e in source do
+					if e.slot ~= "Wood" and not (e.slot:match("^Walnut") and e.name:match("Grain")) then
+						table.insert(kept, e)
+					end
+				end
+				source = #kept > 0 and kept or source
+			end
+			local list = biggestFirst(source)
 			local main = makePart(list[1], model, CFrame.identity)
 			main.Name = g.group
 			for i = 2, #list do

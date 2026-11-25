@@ -54,6 +54,9 @@ local function repair(player, w)
 	if w.sealed or w.count >= MAX or not Survivors.standing(player) then
 		return
 	end
+	if w.climbing and os.clock() - (w.climbStarted or 0) < 4 then
+		return -- no boards nailed through a zombie halfway over the sill
+	end
 	w.count += 1
 	showPlank(w.planks[w.count], true)
 	refresh(w)

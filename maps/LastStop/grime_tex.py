@@ -89,18 +89,19 @@ class Sheet:
         back = Image.open(os.path.join(OUT, name + '.png')); bg = Image.new('RGBA', back.size, (116, 128, 112, 255)); bg.alpha_composite(back); bg.convert('RGB').save(os.path.join(OUT, name + '_pv.jpg'), quality=88)
 
 
-def floor(name, r, size, seed, furniture, lanes, steps, stains, dirt, film, rings):
+def floor(name, r, size, seed, furniture, lanes, steps, stains, dirt, film, rings, amt=.4):
+    """amt scales everything (user 2026-11-25: the first pass at 1.0 was far too dirty)"""
     s = Sheet(*r, *size, seed)
-    s.put((.16 + .34 * smooth(s.noise(7), .34, .7)) * (.6 + .4 * s.noise(1.2)), film)                      # old grey film all over, patchy
+    s.put((.06 + .14 * smooth(s.noise(7), .45, .75)) * (.6 + .4 * s.noise(1.2)), film)                      # old grey film all over, patchy
     ed = s.edge_dist(r) + (s.noise(2.2) - .5) * 2.4
     for f in furniture: ed = np.minimum(ed, s.rect_dist(f) * 1.25 + (s.noise(1.6) - .5) * 1.4)
-    s.put(smooth(-ed, -2.0, .2) * .72 * (.5 + .5 * smooth(s.noise(.9), .3, .62)), dirt)                       # dirt gathers where nobody walks
-    for pts, w, k in lanes: s.lane(pts, w, k, dirt)
-    for x, z, q, k, col, ring in stains: s.stain(x, z, q, k, col, ring)
-    for _ in range(rings):
-        x, z = s.rng.uniform(r[0] + 1, r[1] - 1), s.rng.uniform(r[2] + 1, r[3] - 1); s.stain(x, z, s.rng.uniform(.35, 1.3), s.rng.uniform(.35, .7), [c * s.rng.uniform(.7, 1.2) for c in dirt], s.rng.choice((0, 0, .7)))
-    for pts, k in steps: s.steps(pts, .95, [c * .8 for c in dirt], k)
-    s.scratches(90, (40, 34, 28), .5); s.specks(420, (58, 48, 38), .5)
+    s.put(smooth(-ed, -1.1, .2) * .6 * amt / .4 * .55 * (.5 + .5 * smooth(s.noise(.9), .3, .62)), dirt)                       # dirt gathers where nobody walks
+    for pts, w, k in lanes: s.lane(pts, w, k * amt, dirt)
+    for x, z, q, k, col, ring in stains[:2]: s.stain(x, z, q * .8, k * .6, col, 0)
+    for _ in range(rings // 5):
+        x, z = s.rng.uniform(r[0] + 1, r[1] - 1), s.rng.uniform(r[2] + 1, r[3] - 1); s.stain(x, z, s.rng.uniform(.35, 1.3), s.rng.uniform(.2, .4), [c * s.rng.uniform(.7, 1.2) for c in dirt], 0)
+    for pts, k in steps: s.steps(pts, .95, [c * .8 for c in dirt], k * amt)
+    s.scratches(30, (40, 34, 28), .35); s.specks(120, (58, 48, 38), .35)
     s.save(name)
 
 

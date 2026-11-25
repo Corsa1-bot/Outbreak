@@ -63,9 +63,10 @@ local function findPath(path, from: Vector3, goal: Vector3)
 	end
 	local back = flatten(from - goal)
 	back = back.Magnitude > 0.1 and back.Unit or Vector3.xAxis
-	for _, spot in { { 4, 0 }, { 5, 70 }, { 5, -70 }, { 6, 180 }, { 9, 0 }, { 9, 120 }, { 9, -120 } } do
+	for _, spot in { { 4, 0 }, { 5.5, 0 }, { 5, 70 }, { 5, -70 }, { 7.5, 0 }, { 6, 180 }, { 10, 0 }, { 8, 60 }, { 8, -60 }, { 9, 120 }, { 9, -120 } } do
 		local at = goal + CFrame.Angles(0, math.rad(spot[2]), 0) * back * spot[1]
-		local floor = workspace:Raycast(at + Vector3.new(0, 1, 0), Vector3.new(0, -12, 0), params)
+		-- from just above the walker's own height: from the player's height this found the roof they stand on
+		local floor = workspace:Raycast(Vector3.new(at.X, math.min(at.Y, from.Y + 1.5) + 1, at.Z), Vector3.new(0, -12, 0), params)
 		way = floor and try(floor.Position)
 		if way then
 			return way, true
@@ -259,6 +260,9 @@ local function step(dt: number)
 				end
 			end
 			aim = flatten(way[m.index].Position)
+			if m.alt and m.index == #way and (pos - aim).Magnitude < 2.2 then
+				aim = flatten(m.goal) -- as close as the path gets: press on up to whatever they stand on
+			end
 		end
 		local d = aim - pos
 		local want = d.Magnitude > 0.4 and d.Unit or Vector3.zero

@@ -23,13 +23,13 @@ return {
 	-- Area weapons (FX/WeaponFX): launcher thunk + mortar boom, plasma zip + burst, tesla zaps, air cannon blast
 	ThumperFire = { Id = 9114659666, Volume = 0.85, Pitch = 0.94, Vary = 0.012, VolVary = 0.05, Length = 0.55 },
 	ThumperBoom = { Ids = { 9116973611, 9118612665 }, Volume = 1, Pitch = 0.9, Vary = 0.05, VolVary = 0.1, Near = 15, Far = 300 },
-	NovaFire = { Ids = { 9117406165, 9117405979 }, Volume = 0.9, Pitch = 1.05, Vary = 0.012, VolVary = 0.05, Length = 0.5 },
+	NovaFire = { Ids = { 9119902088, 9119901851, 9119901727 }, Volume = 0.6, Pitch = 1.0, Vary = 0.02, VolVary = 0.06, Length = 0.42 }, -- 2026-11-25: was too deep
 	NovaHit = { Id = 9120705982, Volume = 0.7, Pitch = 1.05, Vary = 0.06, VolVary = 0.1, Length = 1.2, Near = 10, Far = 160 },
 	ArcFire = { Ids = { 9116276051, 9116275998, 9116276288 }, Volume = 0.85, Pitch = 0.9, Vary = 0.02, VolVary = 0.08 },
 	ArcZap = { Ids = { 9114277757, 9114277402, 9114277338, 9114277623 }, Volume = 0.55, Pitch = 1, Vary = 0.08, VolVary = 0.1, Near = 8, Far = 120 },
 	ArcCoilCharge = { Ids = { 9125980435, 9125980784 }, Volume = 0.6, Pitch = 1.2, Vary = 0.04, Length = 0.35 },
 	-- 2026-11-25 box guns: one recording family each, measured in Play (attack <= 0.06 s, peaks 190-525, levels set by peak)
-	NovaBody = { Id = 9120006280, Volume = 0.4, Pitch = 1.35, Vary = 0.012, VolVary = 0.05, Length = 0.4 },
+	NovaBody = { Ids = { 9114314601, 9114314401 }, Volume = 0.2, Pitch = 1.5, Vary = 0.02, VolVary = 0.06, StartAt = 0.7, Length = 0.28 },
 	NovaVent = { Id = 9118884310, Volume = 0.8, Pitch = 1.05, Vary = 0.02, StartAt = 0.84, Length = 0.9 },
 	NovaPower = { Id = 9119816522, Volume = 0.9, Pitch = 1.4, Vary = 0.02, StartAt = 0.55, Length = 0.9 },
 	ArcBody = { Id = 9119992532, Volume = 1, Pitch = 0.85, Vary = 0.02, VolVary = 0.08 },
@@ -77,6 +77,15 @@ return {
 	GunTailIn = { Id = 9113193651, Volume = 0.045, Pitch = 0.85, Vary = 0.02, VolVary = 0.1, Length = 0.6, Delay = 0.03 },
 	MGBolt = { Id = 9116357355, Volume = 0.55, Pitch = 1, Vary = 0.03 },
 	MGBelt = { Id = 9116340511, Volume = 0.55, Pitch = 1, Vary = 0.03 },
+	-- money + doors (World/BuySounds)
+	Purchase = { Ids = { 9113728756, 9113728625 }, Volume = 0.75, Pitch = 1.04, Vary = 0.02, Group = "UI" },
+	PurchaseCoin = { Id = 9117246569, Volume = 0.5, Pitch = 1.15, Vary = 0.03, Delay = 0.07, Group = "UI" },
+	DoorUnlock = { Id = 9117185722, Volume = 0.6, Pitch = 1, Vary = 0.02, Length = 0.8, Near = 10, Far = 110 },
+	DoorSwing = { Id = 9120301282, Volume = 1, Pitch = 0.85, Vary = 0.02, Near = 12, Far = 140 },
+	ShutterRoll = { Id = 9113560792, Volume = 0.95, Pitch = 1.05, Vary = 0.02, StartAt = 0.62, Length = 2.6, Near = 14, Far = 160 },
+	ChainDrop = { Id = 9113760230, Volume = 0.8, Pitch = 0.95, Vary = 0.02, Near = 10, Far = 110 },
+	DebrisFall = { Id = 9120957463, Volume = 0.6, Pitch = 0.95, Vary = 0.02, Near = 14, Far = 160 },
+	BossCharge = { Id = 9120051054, Volume = 0.7, Pitch = 0.6, Vary = 0.02, StartAt = 0.45, Length = 2.2, Near = 20, Far = 220 },
 	BuyGun = { Id = 9113728625, Volume = 0.5, Pitch = 1, Group = "UI" },
 	GunGrab = { Id = 9114701864, Volume = 0.45, Pitch = 1, Vary = 0.05 },
 	KnifeSwing = { Id = 9126013644, Volume = 0.45, Pitch = 1, Vary = 0.08 },

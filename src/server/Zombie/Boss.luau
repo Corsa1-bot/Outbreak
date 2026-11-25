@@ -98,10 +98,15 @@ local function setup(model: Model, tier: number, players: number)
 	end
 end
 
--- Where a slam would land on `target`, or nil if he can't see/reach it in one leap.
+-- Where a slam would land on `target` (led: where it is running to), or nil if he can't see/reach it in one leap.
 local function slamSpot(model: Model, root: BasePart, target: BasePart, height: number)
 	local params = worldParams(model)
-	local floor = workspace:Raycast(target.Position, Vector3.new(0, -12, 0), params)
+	local lead = target.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * (Config.Slam.Lead or 0)
+	lead = lead.Magnitude > 9 and lead.Unit * 9 or lead
+	if lead.Magnitude > 1 and workspace:Raycast(target.Position, lead, params) then
+		lead = Vector3.zero
+	end
+	local floor = workspace:Raycast(target.Position + lead, Vector3.new(0, -16, 0), params)
 	if not floor then
 		return nil
 	end
@@ -176,12 +181,84 @@ local function run(model: Model, w, opts)
 	local flinchHp = hum.Health
 	local lastSide = 0
 	local enraged = false
+	local lastCharge = os.clock() - 3 -- the first charge comes early
+	local prey, preyUntil = nil, 0
+	local orbit, orbitFlip = math.random() < 0.5 and 1 or -1, 0
 	local lastPos, lastMoved = root.Position, os.clock()
 
 	local function act(anim: string, length: number)
 		move.stop()
 		play(model, anim)
 		busyUntil = os.clock() + length
+	end
+
+	-- a straight run down a telegraphed lane; hurts everyone he runs through once, a wall at the end dazes him
+	local function charge(target: BasePart)
+		local c = Config.Charge
+		move.stop()
+		face(root, target.Position)
+		local dir = (target.Position - root.Position) * Vector3.new(1, 0, 1)
+		dir = dir.Unit
+		play(model, "Charge")
+		fire({ kind = "ChargeWarn", boss = model, from = root.Position - Vector3.new(0, standHeight, 0), dir = dir, length = c.Speed * c.Time, width = c.Width, time = c.WindUp })
+		local start = os.clock()
+		while os.clock() - start < c.WindUp and hum.Health > 0 do
+			if os.clock() - start < c.WindUp * 0.5 then -- follows you for the first half, then he is committed
+				face(root, target.Position)
+				dir = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+			end
+			RunService.Heartbeat:Wait()
+		end
+		if hum.Health <= 0 then
+			return
+		end
+		play(model, "Move")
+		model:SetAttribute("Running", true)
+		model:SetAttribute("Charging", true)
+		hum.WalkSpeed = c.Speed
+		local struck, rammed = {}, false
+		start = os.clock()
+		while hum.Health > 0 and root.Parent do
+			local t = os.clock() - start
+			if t > c.Time then
+				break
+			end
+			local dt = RunService.Heartbeat:Wait()
+			local want = (target.Position - root.Position) * Vector3.new(1, 0, 1)
+			if target.Parent and want.Magnitude > 6 and want.Unit:Dot(dir) > 0.5 then
+				local cross = dir:Cross(want.Unit).Y
+				dir = CFrame.Angles(0, math.clamp(cross, -1, 1) * math.rad(c.Turn) * dt, 0) * dir
+			end
+			hum:Move(dir)
+			for _, p in Survivors.list() do
+				local _, r = Survivors.standing(p)
+				local off = r and r.Position - root.Position
+				if off and not struck[p] and math.abs(off.Y) < Config.Smash.ReachUp and (off * Vector3.new(1, 0, 1)).Magnitude < c.Width and off:Dot(dir) > -1.5 then
+					struck[p] = true
+					Survivors.hurt(p, c.Damage * hit, root.Position)
+				end
+			end
+			local speed = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+			if t > 0.3 and (speed < c.Speed * 0.3 or workspace:Raycast(root.Position, dir * 4.5, worldParams(model))) then
+				rammed = true
+				break
+			end
+			if want.Magnitude > 10 and want.Unit:Dot(dir) < -0.2 then
+				break -- past you: turn round
+			end
+		end
+		hum:Move(Vector3.zero)
+		model:SetAttribute("Charging", nil)
+		if hum.Health <= 0 then
+			return
+		end
+		local front = root.Position + dir * 4 - Vector3.new(0, standHeight - 0.2, 0)
+		fire({ kind = "Smash", pos = front, power = rammed and 1 or 0.5 })
+		if rammed then
+			act("Stun", c.Stun)
+		end
+		move.reset()
+		lastPos, lastMoved = root.Position, os.clock()
 	end
 
 	-- the entrance: roar, nobody can hurt him until it's done
@@ -209,6 +286,16 @@ local function run(model: Model, w, opts)
 		end
 
 		local player, target, dist = Brain.nearest(root.Position)
+		-- he sticks with one victim for a few seconds (no twitching between two players)
+		local _, preyRoot = nil, nil
+		if prey and t < preyUntil and prey.Parent then
+			_, preyRoot = Survivors.standing(prey)
+		end
+		if preyRoot and flat(preyRoot.Position, root.Position) < dist * 1.8 + 6 then
+			player, target, dist = prey, preyRoot, flat(preyRoot.Position, root.Position)
+		else
+			prey, preyUntil = player, t + Config.Commit
+		end
 		local weak = model:GetAttribute("LastHit") == "Weak"
 		model:SetAttribute("LastHit", nil)
 		if (root.Position - lastPos).Magnitude > 1 then
@@ -229,7 +316,7 @@ local function run(model: Model, w, opts)
 			model:SetAttribute("Rage", true)
 			fire({ kind = "Enrage", boss = model })
 			act("Roar", Config.Roar)
-		elseif flinchHp - hum.Health >= hum.MaxHealth * Config.HitReactEvery or (weak and t - flinchAt > 1.5) then
+		elseif flinchHp - hum.Health >= hum.MaxHealth * Config.HitReactEvery or (weak and t - flinchAt > Config.WeakFlinch) then
 			flinchHp, flinchAt = hum.Health, t
 			act("Hit", Pose.Length.Hit)
 		elseif state == "March" then
@@ -261,6 +348,11 @@ local function run(model: Model, w, opts)
 		elseif not target then
 			lastMoved = t
 			move.stop()
+		elseif dist >= Config.Charge.Min and dist <= Config.Charge.Max and t - lastCharge >= (enraged and Config.Charge.EnragedEvery or Config.Charge.Every)
+			and math.abs(target.Position.Y - root.Position.Y) < 5 and Brain.clear(root.Position, target.Position + Vector3.new(0, root.Position.Y - target.Position.Y, 0), standHeight, 1.8) then
+			lastCharge = t
+			lastSlam = math.max(lastSlam, t - 2)
+			charge(target)
 		elseif dist <= Config.Slam.Trigger and dist >= Config.Slam.MinRange
 			and t - lastSlam >= (enraged and Config.Slam.EnragedEvery or Config.Slam.Every) then
 			local landing, apex = slamSpot(model, root, target, tall)
@@ -291,7 +383,7 @@ local function run(model: Model, w, opts)
 				for _, p in Survivors.list() do
 					local _, r = Survivors.standing(p)
 					local off = r and (r.Position - root.Position) * Vector3.new(1, 0, 1)
-					if off and off.Magnitude <= Config.Smash.Range and (off.Magnitude < 3 or fwd:Dot(off.Unit) > Config.Smash.Cone) then
+					if off and off.Magnitude <= Config.Smash.Range and math.abs(r.Position.Y - root.Position.Y) < Config.Smash.ReachUp and (off.Magnitude < 3 or fwd:Dot(off.Unit) > Config.Smash.Cone) then
 						Survivors.hurt(p, Config.Smash.Damage * hit, root.Position)
 					end
 				end
@@ -301,7 +393,17 @@ local function run(model: Model, w, opts)
 			local speed = (dist > Config.RunFrom or enraged) and Config.Speed.Run or Config.Speed.Walk
 			hum.WalkSpeed = speed * (enraged and Config.EnrageSpeed or 1)
 			model:SetAttribute("Running", speed == Config.Speed.Run)
-			move.go(target.Position)
+			local goal = target.Position
+			local ring = Config.Circle
+			if dist > ring.From and dist < ring.To and Brain.clear(root.Position, Vector3.new(goal.X, root.Position.Y, goal.Z), standHeight, 1.8) then
+				-- prowling: curves in from a side, swapping sides every couple of seconds
+				if t > orbitFlip then
+					orbit, orbitFlip = -orbit, t + ring.Flip * (0.7 + math.random() * 0.6)
+				end
+				local to = ((goal - root.Position) * Vector3.new(1, 0, 1)).Unit
+				goal += Vector3.new(-to.Z, 0, to.X) * orbit * ring.Offset
+			end
+			move.go(goal)
 			if dist <= Config.Smash.Range * 1.5 then
 				lastMoved = t -- in reach, waiting on the smash cooldown: not stuck
 			elseif t - lastMoved > 3 and t - lastSide > 2 and t - lastMoved < 10 then

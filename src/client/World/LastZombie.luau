@@ -8,6 +8,8 @@ local new = require(script.Parent.Parent.UI.New)
 
 local player = Players.LocalPlayer
 local target, head, highlight
+local madeAt = 0
+local REMAKE = 1.5 -- a highlight can be dropped when its zombie loses parts (helmet, limbs) or streams in late: made again
 
 -- screen-space, tracked by hand: AlwaysOnTop billboards can draw nothing (vault/studio-mcp.md)
 local gui = new("ScreenGui", { Name = "LastZombieArrow", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 1, Enabled = false, Parent = player.PlayerGui })
@@ -48,8 +50,9 @@ local function mark(zombie)
 		FillTransparency = 0.8,
 		OutlineColor = Theme.Alert,
 		OutlineTransparency = 0.1,
-		Parent = player.PlayerGui,
+		Parent = workspace, -- under PlayerGui it was sometimes not drawn
 	})
+	madeAt = os.clock()
 end
 
 local function find()
@@ -57,13 +60,17 @@ local function find()
 		return nil
 	end
 	local folder = workspace:FindFirstChild("Zombies")
+	local found
 	for _, z in folder and folder:GetChildren() or {} do
 		local hum = z:FindFirstChildOfClass("Humanoid")
 		if hum and hum.Health > 0 and not z:GetAttribute("Boss") then
-			return z
+			if z == target then
+				return z
+			end
+			found = found or z
 		end
 	end
-	return nil
+	return found
 end
 
 local acc = 0
@@ -81,10 +88,17 @@ RunService:BindToRenderStep("LastZombie", Enum.RenderPriority.Camera.Value + 5, 
 	end
 	acc = 0
 	local z = find()
-	if z ~= target or (target and not (head and head.Parent)) then
-		clear()
+	if z ~= target or (target and not (head and head.Parent and highlight and highlight.Parent) or os.clock() - madeAt > REMAKE) then
+		local old = highlight
+		highlight = nil
 		if z then
 			mark(z)
+		end
+		if not z or not highlight then
+			clear()
+		end
+		if old then
+			old:Destroy()
 		end
 	end
 end)

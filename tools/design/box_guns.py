@@ -4,7 +4,7 @@ Rules: vault/armoury.md "Model bar": layers, two tones + one accent, real recess
 import copy, math, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import gunkit
-VERSION = "box5"
+VERSION = "box7"
 ROOT = os.path.join(HERE, "..", "..")
 src = gunkit.load(os.path.join(ROOT, "src", "server", "Build", "ArmouryKit.luau"))
 STEEL, DARK, POLY, GRIP = ("Steel", "7b7e81"), ("SteelDark", "34373a"), ("Polymer", "2a2b29"), ("GripPolymer", "3e4042")
@@ -23,8 +23,9 @@ def quat(rx=0, ry=0, rz=0):
 
 
 class Gun:
-    def __init__(self, name):
+    def __init__(self, name, clean=True):
         self.name, self.g = name, copy.deepcopy(src[name])
+        if not clean: return
         self.cut(r"^(SlingStub|SlingFray|.*Sling(Stub|Fray)|.*Swivel.*|SlingLoopStud|.*Worn.*|.*Wear.*|.*Chip.*)$")
         # swivel loops are unnamed wire pieces
         for gr in self.g:
@@ -238,7 +239,8 @@ for k in range(6): g.Z("BarrelGroove%d" % k, (0, .17, -1.51 - k * .035), .008, .
 g.B("BrakeWingL", (-.05, .17, -1.93), (.03, .06, .13), DARK, (0, 18, 0)); g.B("BrakeWingR", (.05, .17, -1.93), (.03, .06, .13), DARK, (0, -18, 0))
 for k in range(5):                                                                         # bolt body flutes + a swept knob arm
     g.B("BoltFlute%d" % k, (.0475, .182, -.26 - k * .02), (.004, .03, .008), BLACK)
-g.B("MagRibF", (0, .01, -.396), (.05, .09, .006), DARK); g.slot(.01, -.345, .07, .03, .0355, (-1, 1))
+k0 = len(g.group("Handle")["parts"]); g.B("MagRibF", (0, .01, -.396), (.05, .09, .006), DARK); g.slot(.01, -.345, .07, .03, .0355, (-1, 1))
+g.group("Mag")["parts"] += g.group("Handle")["parts"][k0:]; del g.group("Handle")["parts"][k0:]     # they ride the mag (they hung in the air in the reload)
 g.cut(r"^Camo.*$")
 for p in [p for gr in g.g for p in gr.get("parts", []) if p["slot"] == "Furniture"]: p["color"] = "3f4532"     # the old olive went lime under the look
 out["Longbow"] = g
@@ -313,6 +315,13 @@ g.Z("MuzzleLip", (0, .2, -.94), .04, .178, DARK, "Barrels")
 g.cut(r"^(Bore|MuzzleFace|BoreDeep|Rifling\d)$", "Barrels"); g.cut("^StockToe$")
 g.Z("MuzzleFace", (0, .2, -.961), .004, .176, STEEL, "Barrels"); g.Z("Bore", (0, .2, -.9625), .004, .136, BLACK, "Barrels")
 g.ring("MuzzleCrown", (0, .2, -.966), .076, 16, (.032, .016, .014), DARK, "Barrels")
+# breech: a real chamber mouth (the round slid into a solid grey disc), rim ring round it; the round's bands stand clear of each other
+g.cut("^(BreechRing|Extractor)$", "Barrels"); g.Z("Breech", (0, .2, -.318), .034, .176, DARK, "Barrels"); g.Z("ChamberMouth", (0, .2, -.3005), .003, .152, BLACK, "Barrels")
+g.ring("BreechLip", (0, .2, -.301), .083, 16, (.034, .014, .006), STEEL, "Barrels")
+g.cut(".*", "Shell1")
+g.Z("Shell1Body", (0, .2, -.43), .14, .126, ("Furniture", "3f4632"), "Shell1"); g.Z("Shell1Rim", (0, .2, -.308), .012, .142, ("Brass", "7c6034"), "Shell1")
+g.Z("Shell1Brass", (0, .2, -.34), .06, .132, ("Brass", "6e5430"), "Shell1"); g.Z("Shell1Primer", (0, .2, -.3015), .003, .03, DARK, "Shell1"); g.Z("Shell1Band", (0, .2, -.43), .022, .131, ("Accent", "94521f"), "Shell1")
+g.O("Shell1Nose", (0, .2, -.5), .126, ("Furniture", "3f4632"), "Shell1"); g.Z("Shell1Fuze", (0, .2, -.562), .02, .05, STEEL, "Shell1")
 out["Thumper"] = g
 
 # ---------------------------------------------------------------- Hammer: boxy vented jacket, skeleton stock, open ammo box, moving belt, irons
@@ -387,9 +396,21 @@ for n in ("Mauler", "Thumper", "ArcCoil", "Nova"):                              
     for side, s in (("Left", -1), ("Right", 1)): out[n].each("^RearSight%s$" % side, lambda p: p["cf"].__setitem__(0, p["cf"][0] + s * .007))
 def _dot(p): p["size"] = [.002] * 3; p["glow"] = False; p["slot"] = "Polymer"; p["color"] = "17181a"; p["cf"][2] = -.64
 out["Longbow"].each("^FrontSightDot$", _dot)
+# ---------------------------------------------------------------- Ranger + Patriot: a wide rear ring level with the post tip, so the
+# aim is flat and the whole front sight shows through it (user 2026-11-25: only its top showed)
+for n, y, wy in (("Ranger", .285, .276), ("Patriot", .3305, .318)):
+    g = Gun(n, False); z = next(p["cf"][2] for gr in g.g for p in gr.get("parts", []) if p["name"] == "RearSightAperture")
+    g.cut(r"^RearSight(Drum.*|Aperture)$")
+    g.ring("RearSightRing", (0, y, z), .033, 14, (.0165, .008, .018), DARK)
+    g.B("RearSightAperture", (0, y, z), (.05, .05, .004), BLACK)
+    g.each(r"^RearSightWing[LR]$", lambda p: (p["size"].__setitem__(1, .078), p["cf"].__setitem__(1, wy), p["cf"].__setitem__(0, (1 if p["cf"][0] > 0 else -1) * .045)))
+    g.B("RearSightFoot", (0, y - .046, z), (.084, .03, .04), DARK)
+    out[n] = g
+
 # the night look lifts bright brass to lemon yellow: everything warm one step darker
 WARM = {"b88e40": "7c6034", "d9a21b": "8a6420", "9a7434": "6e5430", "8a6a34": "664e2c", "c46a22": "94521f", "a8743a": "855c30"}
 for x in out.values():
+    if x.name in ("Ranger", "Patriot"): continue
     for gr in x.g:
         for p in gr.get("parts", []):
             p["color"] = WARM.get(p["color"], p["color"])

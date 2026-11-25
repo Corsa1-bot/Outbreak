@@ -270,6 +270,29 @@ function Impacts.warn(pos: Vector3, radius: number, landAt: number)
 	end)
 end
 
+-- The charge lane: red chevrons racing away from him down a dark strip, gone as he sets off.
+function Impacts.lane(from: Vector3, dir: Vector3, length: number, width: number, time: number)
+	local hit = floorAt(from)
+	local ground = (hit and hit.Position or from) + Vector3.new(0, 0.06, 0)
+	local base = CFrame.lookAt(ground, ground + dir)
+	local strip = flat("ChargeLane", Vector3.new(width * 1.6, 0.04, length), base * CFrame.new(0, 0, -length / 2), Color3.fromRGB(26, 4, 4))
+	strip.Transparency = 0.65
+	TweenService:Create(strip, TweenInfo.new(time), { Transparency = 0.85 }):Play()
+	task.delay(time, strip.Destroy, strip)
+	local count = math.floor(length / 5)
+	for i = 1, count do
+		local z = -(i - 0.5) * length / count
+		for _, s in { -1, 1 } do
+			local p = flat("ChargeMark", Vector3.new(width * 0.72, 0.05, 0.5), base * CFrame.new(s * width * 0.28, 0.02, z) * CFrame.Angles(0, math.rad(s * 35), 0), ALERT, Enum.Material.Neon)
+			p.Transparency = 1
+			task.delay(time * 0.6 * i / count, function()
+				TweenService:Create(p, TweenInfo.new(0.12), { Transparency = 0.25 }):Play()
+			end)
+			task.delay(time + 0.15, p.Destroy, p)
+		end
+	end
+end
+
 function Impacts.fall(pos: Vector3)
 	local hit = floorAt(pos)
 	local ground = hit and hit.Position or pos

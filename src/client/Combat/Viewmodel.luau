@@ -100,7 +100,8 @@ local LOAD_TILT = CFrame.new(-0.22, 0.2, -0.16) * CFrame.Angles(rad(8), rad(-2),
 local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true }
 -- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
 local LEFT_HIDE = { Shotgun = { IndexFinger = true } }
-local BREAK_ANGLE = rad(38) -- break-action barrels fully open
+local BREAK_ANGLES = { Thumper = rad(62) } -- its fat round has to clear the ladder sight on the way in
+local BREAK_DEFAULT = rad(38) -- break-action barrels fully open
 local HAMMER_FALL, LEVER_SWING = rad(-32), rad(40) -- a fired hammer (forward onto the firing pin), the top lever thumbed right
 local CYLINDER_SWING = rad(-90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)
 local BOLT_POSE = CFrame.new(-0.03, -0.03, 0.03) * CFrame.Angles(rad(5), rad(5), rad(16))
@@ -591,6 +592,7 @@ for _, name in names do
 		local frame = gun.Barrels.Part0.CFrame
 		gun.hingeAt, gun.hingeAxis = frame:PointToObjectSpace(hinge), frame:VectorToObjectSpace(g.RightVector)
 		gun.BarrelsBase = gun.Barrels.C0
+		gun.breakAngle = BREAK_ANGLES[name] or BREAK_DEFAULT
 		gun.shells = {}
 		for _, n in { "Shell1", "Shell2" } do
 			local m = gun[n]
@@ -632,7 +634,7 @@ for _, name in names do
 		local hingeG = g:PointToObjectSpace(hinge)
 		local hand = g:PointToObjectSpace(gun.model:FindFirstChild("LeftGrip", true).WorldPosition)
 		local function broken(open, point)
-			return (CFrame.new(hingeG) * CFrame.Angles(-BREAK_ANGLE * open, 0, 0) * CFrame.new(-hingeG)):PointToWorldSpace(point)
+			return (CFrame.new(hingeG) * CFrame.Angles(-gun.breakAngle * open, 0, 0) * CFrame.new(-hingeG)):PointToWorldSpace(point)
 		end
 		local seat = {}
 		for i, sh in gun.shells do
@@ -650,7 +652,7 @@ for _, name in names do
 			pivot = pivot,
 			drop = Vector3.new(0, -(l and l.openDrop or 0), 0),
 			-- the open bore's backward direction (grip space): fresh shells slide in along it
-			boreBack = (CFrame.Angles(-BREAK_ANGLE, 0, 0) * Vector3.zAxis),
+			boreBack = (CFrame.Angles(-gun.breakAngle, 0, 0) * Vector3.zAxis),
 			foreAt = function(open)
 				return broken(open, hand)
 			end,
@@ -1274,7 +1276,7 @@ local function update(dt)
 	if gun.Barrels then
 		local arg = action and action.pose == Poses.breakAction and action.arg
 		local open = arg and arg.open or 0
-		gun.Barrels.C0 = CFrame.new(gun.hingeAt) * CFrame.fromAxisAngle(gun.hingeAxis, -BREAK_ANGLE * open) * CFrame.new(-gun.hingeAt) * gun.BarrelsBase
+		gun.Barrels.C0 = CFrame.new(gun.hingeAt) * CFrame.fromAxisAngle(gun.hingeAxis, -gun.breakAngle * open) * CFrame.new(-gun.hingeAt) * gun.BarrelsBase
 		-- shells only show while the action is open (closed, their rims peeked over the receiver in ADS): the old hulls
 		-- until they fly, the fresh ones from when the hand brings them up; shellAt (grip space) -> barrel space
 		local shown = arg ~= nil and open > 0.02 and (arg.old or arg.fresh)

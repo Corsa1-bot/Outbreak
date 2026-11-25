@@ -418,3 +418,93 @@ def pumps2(L=16.0):
     P.add(tube([V(1.75, .5, -.5), V(1.75, 2.3, -.5)], .06, 4, False, False), S('steel', base=.5, up=0, jit=0))
     P.add(tube([V(1.8, 2.5, -.5), V(1.95, 3.7, -.35)], .04, 3, False, True), S('rubber', base=.3, up=0, jit=0))
     return P
+
+
+# ------------------------------------------------------------------ where the mystery box is NOT (user 2026-11-25): the crow that carries it
+# off sits on a crossed-out sign over its pallet, beside a nest of stolen shiny things; snapped chains, feathers
+def _loft(s, rings, sh, smooth=True, c0=True, c1=True):
+    mid = sum((sum(r, V(0, 0, 0)) / len(r) for r in rings), V(0, 0, 0)) / len(rings)
+    s.add(grid([r + r[:1] for r in rings], c0, c1, mid), sh, smooth)
+
+
+def _crow(s):
+    """standing crow, feet at the origin, beak -Z, about 1.5 tall"""
+    INK, SHEEN, HORN = S('rubber', base=.16, up=.12, jit=0), S('steel', base=.18, up=.1, jit=0), S('rubber', base=.3, up=.1, jit=0)
+    def ring(c, rx, ry, tilt, n=8):
+        t = math.radians(tilt); up = V(0, math.cos(t), math.sin(t)); out = []
+        for k in range(n):
+            a = math.tau * k / n
+            out.append(V(*c) + V(math.sin(a) * rx, 0, 0) + up * (math.cos(a) * ry))
+        return out
+    _loft(s, [ring((0, .62, .62), .1, .07, 40), ring((0, .68, .42), .25, .2, 35), ring((0, .78, .12), .34, .33, 28), ring((0, .95, -.14), .31, .33, 30),
+              ring((0, 1.14, -.32), .2, .22, 45), ring((0, 1.24, -.37), .17, .17, 60)], INK)
+    _loft(s, [ring((0, 1.2, -.2), .12, .14, 10), ring((0, 1.3, -.32), .19, .2, 5), ring((0, 1.34, -.48), .19, .18, 0), ring((0, 1.31, -.62), .12, .11, 0), ring((0, 1.29, -.67), .085, .075, 0)], INK)
+    _loft(s, [ring((0, 1.3, -.64), .08, .07, 0, 6), ring((0, 1.3, -.82), .06, .055, 0, 6), ring((0, 1.25, -.98), .02, .02, 0, 6)], HORN)                                   # beak, open a crack
+    _loft(s, [ring((0, 1.22, -.62), .06, .03, 0, 6), ring((0, 1.17, -.78), .045, .02, 0, 6), ring((0, 1.13, -.9), .012, .01, 0, 6)], HORN)
+    for sx in (-1, 1):
+        s.gadd(at(lathe([(0, -.035), (.035, 0), (0, .035)], 6), (sx * .165, 1.37, -.53)), 'amber')
+        for k, (y, z, L, w, r) in enumerate(((.98, -.12, .62, .2, 22), (.88, .02, .72, .18, 26), (.78, .16, .8, .15, 30))):                                             # folded wing: three overlapping feathers
+            s.add(at(prism_x([(-L / 2, -w * .3), (-L * .3, -w / 2), (L / 2, -w * .12), (L / 2 + .06, .02), (L * .2, w / 2), (-L * .4, w / 2)], -.035, .035), (sx * (.31 + k * .02), y - .06, z + .12), (r, sx * 6, sx * -8)), SHEEN if k % 2 else INK)
+        s.add(tube([V(sx * .13, .58, .06), V(sx * .15, .3, -.02), V(sx * .15, .03, 0)], .035, 4, False, False), HORN)
+        for a in (-35, 0, 35): s.add(tube([V(sx * .15, .04, 0), V(sx * .15 + math.sin(math.radians(a)) * .16, .02, -math.cos(math.radians(a)) * .16)], .022, 3, False, True), HORN)
+        s.add(tube([V(sx * .15, .04, 0), V(sx * .15, .02, .12)], .022, 3, False, True), HORN)
+    for k in range(5):                                                         # tail fan
+        a = (k - 2) * 9
+        s.add(at(prism_x([(0, -.02), (.62, -.05), (.66, 0), (.6, .03), (0, .03)], -.06, .06), (math.sin(math.radians(a)) * .08, .62 - abs(a) * .002, .56), (26, a, 0)), SHEEN if k % 2 else INK)
+    for k in range(4): s.add(at(box((.05, .02, .16), 0), ((k - 1.5) * .06, 1.05, -.55 + abs(k - 1.5) * .03), (-38, 0, 0)), SHEEN)   # ruffled throat
+
+
+def box_empty2():
+    P = Prop('BoxEmpty'); rng = random.Random(7)
+    WOOD, DKW, RUST = S('wood', base=.34, up=.15, jit=.05), S('wood', base=.2, up=.1, jit=.03), S('steel', base=.3, up=.1, jit=0)
+    for z in (-1.1, 0, 1.1): P.add(at(box((6.8, .26, .3), 0), (0, .14, z)), DKW)
+    for k in range(9):
+        x = -3.1 + k * .775
+        if k == 5: continue
+        if k == 2:                                                             # snapped board
+            P.add(at(box((.6, .09, 1.2), 0), (x, .33, -.66), (4, 3, 0)), WOOD); P.add(at(box((.6, .09, .9), 0), (x + .05, .42, .82), (-14, -5, 3)), WOOD)
+            continue
+        P.add(at(box((.62, .09, 2.6), 0), (x + rng.uniform(-.03, .03), .32, rng.uniform(-.04, .04)), (0, rng.uniform(-1.5, 1.5), 0)), S('wood', base=rng.uniform(.28, .4), up=.15, jit=.04))
+    # stake + crossed-out board
+    s = Sub()
+    s.add(at(box((.3, 3.5, .3), .04), (0, 1.75, 0)), DKW); s.add(at(prism_z([(-.15, 0), (.15, 0), (.06, .22), (-.1, .12)], -.15, .15), (0, 3.48, 0)), DKW)
+    for y, w, r in ((2.95, 2.5, 2), (2.25, 2.3, -3)):
+        e = [(-w / 2, -.33), (w / 2 - .06, -.33), (w / 2, -.1), (w / 2 - .12, .04), (w / 2 - .02, .33), (-w / 2 + .1, .33), (-w / 2 + .02, .12), (-w / 2 + .12, -.05)]
+        s.add(at(prism_z(e, -.06, .06), (0, y, -.22), (0, 0, r)), S('wood', base=.42, up=.12, jit=.04))
+        for x in (-.95, .95): s.add(at(lathe([(.05, 0), (.03, .03)], 5), (x, y, -.285), (-90, 0, 0)), RUST)
+    q = Prop('t'); text3d(q, '?', 1.25, .06, (0, 2.6, -.3), 'cream', .7, res=1, bev=0)
+    s.emit(P, (1.9, .3, .55), [(0, -8, 3)])
+    from ls_props3 import _merge
+    for i, (x, y, z) in enumerate(q.solid.V):                                  # the mark leans with the board
+        a, b = math.radians(-8), math.radians(3)
+        x, y = x * math.cos(b) - y * math.sin(b), x * math.sin(b) + y * math.cos(b)
+        x, z = x * math.cos(a) + z * math.sin(a), -x * math.sin(a) + z * math.cos(a)
+        q.solid.V[i] = (x + 1.9, y + .3, z + .55)
+    _merge(P, q)
+    x_ = Sub()
+    for rz, L in ((34, 2.5),):                                                   # one slap of red paint across it
+        x_.add(at(prism_z([(-L / 2, -.07), (-L * .2, -.1), (L / 2, -.06), (L / 2 + .12, .02), (L * .3, .1), (-L / 2 - .08, .06)], -.02, .02), (0, 2.6, -.36), (0, 0, rz)), S('red', base=.5, up=0, jit=0))
+    x_.emit(P, (1.9, .3, .55), [(0, -8, 3)])
+    c = Sub(); _crow(c); c.emit(P, (1.72, 3.86, .5), [(0, 28, 0)])
+    # nest with the loot
+    nx, nz = -1.35, .1
+    for k in range(22):
+        a = k / 22 * math.tau * 2 + rng.uniform(-.1, .1); rr = rng.uniform(.62, .95); y = .42 + (k % 4) * .07 + rng.uniform(0, .05)
+        P.add(at(box((.05, .05, rng.uniform(.7, 1.1)), 0), (nx + math.cos(a) * rr, y, nz + math.sin(a) * rr * .85), (rng.uniform(-9, 9), math.degrees(-a) + rng.uniform(-18, 18), 0)), S('wood', base=rng.uniform(.14, .3), up=.1, jit=0))
+    P.add(at(lathe([(.75, 0), (.6, .02), (0, .05)], 10), (nx, .4, nz)), S('wood', base=.1, up=0, jit=0))
+    for k in range(6):                                                         # coins, casings, a shard of mirror
+        a = rng.uniform(0, math.tau); rr = rng.uniform(0, .45)
+        P.add(at(lathe([(.15, 0), (.15, .04), (0, .05)], 7), (nx + math.cos(a) * rr, .46 + rng.uniform(0, .08), nz + math.sin(a) * rr), (rng.uniform(-35, 35), 0, rng.uniform(-35, 35))), S('yellow', base=.62, up=.15, jit=0))
+    for k in range(4):
+        a = rng.uniform(0, math.tau); rr = rng.uniform(.1, .5)
+        P.add(at(lathe([(.06, 0), (.06, .26), (0, .27)], 5), (nx + math.cos(a) * rr, .5, nz + math.sin(a) * rr), (80, math.degrees(a), rng.uniform(-20, 20))), S('yellow', base=.48, up=.2, jit=0))
+    P.add(at(prism_z([(-.2, 0), (.22, .05), (.1, .42), (-.12, .3)], -.02, .02), (nx + .2, .5, nz + .25), (-30, 40, 8)), S('glass', base=.75, up=0, jit=0))
+    # snapped chains + the open padlock
+    chain(P, [(-3.3, .45, 1.2), (-2.6, .42, .9), (-2.5, .42, .2), (-2.9, .42, -.5)], .13, 'steel', .4, .36)
+    chain(P, [(3.3, .45, -1.1), (2.8, .42, -.7), (2.1, .42, -.9)], .13, 'steel', .4, .36)
+    P.add(at(rbox((.4, .36, .16), .04, 1), (.7, .42, -1.0), (90, 20, 0)), S('yellow', base=.4, up=.2, jit=0))
+    P.add(tube([V(.62, .42, -1.2), V(.6, .42, -1.45), V(.74, .42, -1.56), V(.9, .42, -1.46)], .045, 5, True, True), RUST, True)
+    for k in range(6):                                                         # feathers
+        x, z = rng.uniform(-3.2, 3.2), rng.uniform(-1.25, 1.2); yw = rng.uniform(0, 360)
+        P.add(at(prism_z([(-.3, 0), (-.1, .07), (.2, .055), (.32, 0), (.2, -.05), (-.1, -.06)], -.008, .008), (x, .39, z), (90, 0, yw)), S('rubber', base=.14, up=.1, jit=0))
+    return P

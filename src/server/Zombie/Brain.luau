@@ -8,9 +8,11 @@ local Services = script.Parent.Parent.Services
 local Survivors = require(Services.Survivors)
 local Windows = require(Services.Windows)
 local Physics = require(Services.Physics)
+local ZombieUtil = require(ReplicatedStorage.Shared.Modules.Zombies)
 
 local TICK = 0.1
 local HIT_DELAY = 0.3
+local REACH_UP = 9 -- studs between your root and theirs that they can still claw at (a car roof is ~5)
 
 local Brain = {}
 
@@ -23,9 +25,17 @@ local function nearest(from: Vector3)
 	for _, p in Survivors.list() do
 		local _, root = Survivors.standing(p) -- downed players are left alone
 		if root then
-			-- flat distance; height gaps count double so nobody gets clawed through a floor
+			-- flat distance; a player up on a car, counter or pump can still be dragged at (they stood there untouchable),
+			-- through a floor or a roof the height gap counts double
 			local dy = math.abs(root.Position.Y - from.Y)
-			local d = flat(root.Position, from) + math.max(0, dy - 3) * 2
+			local d = flat(root.Position, from)
+			if dy > 3 then
+				if dy <= REACH_UP and d < 12 and not ZombieUtil.blocked(from + Vector3.new(0, 1.5, 0), root.Position) then
+					d = math.max(0, d - 2.2)
+				else
+					d += (dy - 3) * 2
+				end
+			end
 			if d < bestDist then
 				best, bestRoot, bestDist = p, root, d
 			end
@@ -61,6 +71,7 @@ end
 
 local function swing(zombie: Model, root: BasePart, anim, damage: number, reach: number)
 	anim:attack()
+	zombie:SetAttribute("Swing", (zombie:GetAttribute("Swing") or 0) + 1) -- client: attack voice
 	task.delay(HIT_DELAY, function()
 		local hum = zombie:FindFirstChildOfClass("Humanoid")
 		if not zombie.Parent or not hum or hum.Health <= 0 then
@@ -77,6 +88,7 @@ end
 Brain.flat = flat
 Brain.nearest = nearest
 Brain.mover = Mover.new
+Brain.clear = Mover.clear
 
 -- stats = { damage, tearTime, crawlSpeed?, crawlDamage?, relocate = function() -> spawnCFrame, window? }
 function Brain.run(zombie: Model, w, stats, anim)
@@ -146,7 +158,7 @@ function Brain.run(zombie: Model, w, stats, anim)
 			farSince = nil
 			relocate(now)
 		elseif walking and (still > 8 or still > 2.5 and move.failed and target and math.abs(target.Position.Y - root.Position.Y) > 4)
-			and stats.relocate and not root.Anchored then
+			and stats.relocate and not root.Anchored and not (target and flat(target.Position, root.Position) < 14 and math.abs(target.Position.Y - root.Position.Y) <= REACH_UP) then
 			-- properly wedged: come back in from a spawn point instead (spawns are out of sight)
 			relocate(now)
 		elseif walking and still > 2.5 then

@@ -13,7 +13,7 @@ local JOINTS = {
 BossPose.Joints = JOINTS
 
 -- Length of each one-shot (seconds). Server timings in Config/Boss match these.
-BossPose.Length = { Smash = 1.7, Slam = 2.35, Roar = 2.2, Hit = 0.45, Death = 3.2, Breach = 1.2 }
+BossPose.Length = { Smash = 1.7, Slam = 2.35, Roar = 2.2, Hit = 0.45, Death = 3.2, Breach = 1.2, Charge = 0.85, Stun = 1.8 }
 
 -- arms/legs as a pair: x same both sides, y/z mirrored
 local function pair(p, joint, x, y, z)
@@ -110,7 +110,23 @@ local BREACH = {
 	{ 1.2, REST },
 }
 
-local CLIPS = { Smash = SMASH, Slam = SLAM, Roar = ROAR, Hit = HIT, Death = DEATH, Breach = BREACH }
+-- pawing the ground: low, one arm raking back twice, head down on the target
+local CHARGE = {
+	{ 0, REST },
+	{ 0.22, pair(pair(pair({ Waist = { -40, 10, 0 }, Neck = { 44, -8, 0 }, Root = { 0, 0, 0, 0, -1.2, 0.5 } }, "Shoulder", -20, 0, 20), "Hip", 46, 0, 4), "Knee", -72, 0, 0) },
+	{ 0.45, pair(pair(pair({ Waist = { -46, -12, 0 }, Neck = { 48, 10, 0 }, Root = { 0, 0, 0, 0, -1.4, 0.9 } }, "Shoulder", 10, 0, 24), "Hip", 52, 0, 4), "Knee", -80, 0, 0) },
+	{ 0.85, pair(pair(pair({ Waist = { -52, 0, 0 }, Neck = { 52, 0, 0 }, Root = { 0, 0, 0, 0, -1.3, 1.1 } }, "Shoulder", -40, 0, 18), "Hip", 50, 0, 4), "Knee", -76, 0, 0) },
+}
+-- dazed after ramming a wall: thrown back, sagging, head swaying
+local STUN = {
+	{ 0, REST },
+	{ 0.18, pair(pair({ Waist = { 26, 0, 0 }, Neck = { 34, 0, 0 }, Root = { 0, 0, 0, 0, 0, 1.2 } }, "Shoulder", 20, 0, 44), "Elbow", 30, 0, 0) },
+	{ 0.6, pair(pair(pair({ Waist = { -34, 8, 6 }, Neck = { 10, 22, 8 }, Root = { 0, 0, 0, 0, -1.1, 0.6 } }, "Shoulder", 34, 0, 6), "Hip", 30, 0, 6), "Knee", -48, 0, 0) },
+	{ 1.1, pair(pair(pair({ Waist = { -36, -8, -6 }, Neck = { 6, -24, -8 }, Root = { 0, 0, 0, 0, -1.2, 0.5 } }, "Shoulder", 36, 0, 8), "Hip", 32, 0, 6), "Knee", -50, 0, 0) },
+	{ 1.8, REST },
+}
+
+local CLIPS = { Charge = CHARGE, Stun = STUN, Smash = SMASH, Slam = SLAM, Roar = ROAR, Hit = HIT, Death = DEATH, Breach = BREACH }
 
 -- Idle breathing / walk-run cycle. phase = stride phase (radians), run = 0..1, move = 0..1 (standing -> moving).
 local function loco(t: number, phase: number, move: number, run: number, rage: number)

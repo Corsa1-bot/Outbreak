@@ -361,6 +361,16 @@ local function box(folder)
 		c.Parent = m
 	end
 	m.Parent = ReplicatedStorage
+	local empty = folder:FindFirstChild("BoxEmpty") -- the spots the box is not at
+	if empty then
+		local was = ReplicatedStorage:FindFirstChild("BoxEmptyMesh")
+		if was then
+			was:Destroy()
+		end
+		local c = empty:Clone()
+		c.Name = "BoxEmptyMesh"
+		c.Parent = ReplicatedStorage
+	end
 end
 
 -- invisible solid: what bodies and bullets meet (the meshes are looks only)
@@ -465,6 +475,50 @@ local function cars(folder, level)
 	return n
 end
 
+local function pumpSolids(new: Model, cf: CFrame)
+	for _, b in {
+		{ Vector3.new(0, 0.25, 0), Vector3.new(16, 0.5, 3.4) }, -- the kerb: a step up
+		{ Vector3.new(-4.5, 4.2, 0), Vector3.new(3.9, 7.8, 2.4) }, { Vector3.new(4.5, 4.2, 0), Vector3.new(3.9, 7.8, 2.4) }, -- the two pumps
+		{ Vector3.new(0, 4, 0), Vector3.new(5.2, 8, 1.8) }, -- column, bin, bucket
+		{ Vector3.new(-7, 2.2, 0), Vector3.new(0.7, 3.5, 0.7) }, { Vector3.new(7, 2.2, 0), Vector3.new(0.7, 3.5, 0.7) }, -- bollards
+	} do
+		solid(new, "PumpBox", cf * CFrame.new(b[1]), b[2])
+	end
+end
+
+-- pieces the user wants out of the starter room (name, about where)
+local GONE = { { "Gondola2W_s6", Vector3.new(-24.4, 0, 33.5) }, { "Shipper_s1", Vector3.new(-13, 0, 19.5) } }
+local function gone(level)
+	for _, m in level.Structure.LastStop.Shop:GetChildren() do
+		for _, g in GONE do
+			if m.Name == g[1] and (m:GetPivot().Position - g[2]).Magnitude < 4 then
+				m:Destroy()
+				break
+			end
+		end
+	end
+end
+
+-- The window frames share their inner faces with the holes in the wall meshes (flickering triangles): pulled 0.05 in
+-- and the sill 0.04 up. Done once per frame.
+local function windows(level)
+	for _, m in level.Structure.LastStop.Frames:GetChildren() do
+		if m.Name:match("^WinFrame") and not m:GetAttribute("Proud") then
+			m:SetAttribute("Proud", true)
+			local pivot = m:GetPivot()
+			for _, p in m:GetChildren() do
+				local rel = pivot:ToObjectSpace(p.CFrame)
+				if p.Size.Y < 0.4 and rel.Y < 0.2 then
+					p.CFrame = pivot * (rel + Vector3.new(0, 0.04, 0))
+				else
+					p.Size *= Vector3.new(0.983, 0.991, 1.02)
+					p.CFrame = pivot * (rel.Rotation + rel.Position * Vector3.new(0.983, 0.991, 1))
+				end
+			end
+		end
+	end
+end
+
 local DINER = { ["^Booth_s"] = "Booth_b", ["^DinerCounter_s"] = "DinerCounter_b", ["^Jukebox$"] = "JukeboxB", ["^Pendant$"] = "PendantB", ["^PumpStation_s"] = "PumpStation_b" }
 local function diner(folder, level)
 	for _, old in level.Structure.LastStop:GetDescendants() do
@@ -488,9 +542,8 @@ local function diner(folder, level)
 							p.Transparency = 0.55 -- the pie dome
 						end
 					end
-					if new and name == "PumpStation_b" then -- as wide as the old one at body height, so paths stay the same
-						solid(new, "PumpBox", cf * CFrame.new(0, 2.4, 0), Vector3.new(16.3, 5.4, 3.96))
-						solid(new, "PumpBox", cf * CFrame.new(0, 6.6, 0), Vector3.new(12.9, 3, 2.1))
+					if new and name == "PumpStation_b" then -- what stands on it, not the whole island (zombies could not get between them)
+						pumpSolids(new, cf)
 					elseif new and name ~= "PendantB" then
 						solid(new, "DinerBox", box, size, Enum.Material.Wood) -- same block as before: paths stay the same
 					end
@@ -549,6 +602,8 @@ function Remodel.apply(level: Instance): string
 	cracks(folder, level)
 	box(folder)
 	diner(folder, level)
+	gone(level)
+	windows(level)
 	return "fences " .. n .. " cars " .. cars(folder, level)
 end
 

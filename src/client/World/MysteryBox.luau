@@ -146,7 +146,7 @@ local function show(spot)
 		model = empty:Clone()
 		anchorAll(model)
 		model:PivotTo(spot.CFrame)
-		v.model = model
+		v.model, v.roost = model, true
 	elseif not active then
 		for _, n in { "Crate", "Lid" } do
 			local g = model:FindFirstChild(n)
@@ -195,9 +195,31 @@ local function show(spot)
 		local crate = model:FindFirstChild("Crate")
 		v.fx = BoxFX.new(spot.CFrame, 7, 2.6, crate and math.max(v.hinge.Position.Y - spot.Position.Y, 1.6) or 2)
 	end
-	model.Parent = Fx.folder
+	model.Parent = not v.roost and Fx.folder or nil -- roosts: only the nearest ones are drawn (nearRoosts)
 	spots[spot] = v
 	return v
+end
+
+-- Triangle budget: a roost is ~2000 triangles, so only the nearest ROOSTS within ROOST_NEAR studs are in the world.
+-- A drawn one keeps its place until another is clearly nearer (ROOST_SWAP), so two at the same distance don't flicker.
+local ROOSTS, ROOST_NEAR, ROOST_SWAP = 2, 95, 8
+local function nearRoosts()
+	local at, list = workspace.CurrentCamera.CFrame.Position, {}
+	for spot, v in spots do
+		if v.roost then
+			local d = (spot.Position - at).Magnitude - (v.model.Parent and ROOST_SWAP or 0)
+			table.insert(list, { v = v, d = d })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.d < b.d
+	end)
+	for i, item in list do
+		local want = i <= ROOSTS and item.d < ROOST_NEAR and Fx.folder or nil
+		if item.v.model.Parent ~= want then
+			item.v.model.Parent = want
+		end
+	end
 end
 
 local function spotByName(name)
@@ -403,6 +425,7 @@ function handlers.Move(ev)
 	if not v then
 		return
 	end
+	v.moving = true -- Active turns false right behind this event: the lift below ends with show()
 	Sfx.play("ChainLift", spot.Position)
 	if v.fx then
 		v.fx.destroy()
@@ -487,7 +510,8 @@ function MysteryBox.start()
 				watchPrompt(spot)
 				spot:GetAttributeChangedSignal("Active"):Connect(function()
 					-- Land/Move animate the change themselves; this catches joins mid-match and resets
-					if not rolls[spot] then
+					local v = spots[spot]
+					if not rolls[spot] and not (v and v.moving and not spot:GetAttribute("Active")) then
 						show(spot)
 					end
 				end)
@@ -504,8 +528,13 @@ function MysteryBox.start()
 			end
 		end)
 		-- the live box breathes: "?" marks and light pulse slowly
+		local roostAt = 0
 		RunService.Heartbeat:Connect(function(dt)
 			local now = os.clock()
+			if now >= roostAt then
+				roostAt = now + 0.3
+				nearRoosts()
+			end
 			local pulse = 0.5 + 0.5 * math.sin(now * 1.6)
 			for spot, v in spots do
 				if v.marks then

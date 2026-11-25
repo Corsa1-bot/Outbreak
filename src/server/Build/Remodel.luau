@@ -29,6 +29,11 @@ local function tint(name: string, c: Color3, material: string): Color3
 		return Color3.fromRGB(44, 43, 42)
 	elseif name:match("^Booth_b") and material == "Rubber" or name:match("^DinerCounter_b") and material == "Rubber" then
 		return Color3.fromRGB(46, 44, 42)
+	elseif name:match("^PumpStation_b") and material == "Neon" then -- the palette glow burns out to white at this size
+		return Color3.fromRGB(38, 92, 66)
+	elseif name:match("^PumpStation_b") and (material == "Concrete" or material == "Metal") then
+		local v = (c.R + c.G + c.B) / 3
+		return Color3.new(v * 0.9, v * 0.91, v * 0.92)
 	elseif name:match("^MysteryBox") and material == "Metal" then -- gunmetal, not the palette's green-grey
 		local v = (c.R + c.G + c.B) / 3
 		return Color3.new(v * 0.94, v * 0.96, v * 1.02)

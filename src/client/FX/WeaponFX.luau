@@ -18,7 +18,7 @@ local Sfx = require(script.Parent.Sfx)
 
 local WeaponFX = {}
 
-local ARC = Color3.fromRGB(60, 176, 255)
+local ARC = Color3.fromRGB(44, 140, 255)
 local PLASMA = Color3.fromRGB(150, 84, 255)
 local PALE = Color3.fromRGB(236, 214, 255)
 local STREAK_TEX, SMOKE_TEX, FLARE_TEX, RING_TEX = "rbxassetid://16171607099", "rbxassetid://13013256540", "rbxassetid://10598374841", "rbxassetid://14674845469"
@@ -177,7 +177,7 @@ local function round(gun)
 		end
 	end
 	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness = gun == "Nova" and PLASMA or Color3.fromRGB(255, 160, 70), gun == "Nova" and 14 or 6, gun == "Nova" and 3 or 1.5
+	l.Color, l.Range, l.Brightness = gun == "Nova" and PLASMA or Color3.fromRGB(255, 160, 70), gun == "Nova" and 10 or 6, gun == "Nova" and 1.4 or 1.2
 	l.Parent = p
 	p.Parent = Fx.folder
 	return p
@@ -240,7 +240,7 @@ function handlers.Explode(ev)
 	if ev.gun == "Nova" then
 		-- snaps inward for a beat, then bursts
 		Fx.burst(N.suck, pos, up, 22)
-		light(pos, PLASMA, r * 2.6, 6, 0.6)
+		light(pos, PLASMA, r * 2.2, 2.2, 0.6)
 		Sfx.play("NovaHit", pos)
 		task.delay(0.07, function()
 			local floor = ground(pos, r * 0.55, Color3.fromRGB(34, 18, 48))
@@ -273,8 +273,8 @@ function handlers.Explode(ev)
 		Fx.burst(T.skirt, floor, up, 18)
 		chunks(floor)
 	end
-	light(pos, Color3.fromRGB(255, 176, 96), r * 3.2, 9, 0.5)
-	task.delay(0.1, light, pos, Color3.fromRGB(255, 110, 40), r * 2, 3, 0.9)
+	light(pos, Color3.fromRGB(255, 176, 96), r * 2.8, 4, 0.5)
+	task.delay(0.1, light, pos, Color3.fromRGB(255, 110, 40), r * 2, 1.6, 0.9)
 	shake(pos, 55, 1.6)
 	Sfx.play("ThumperBoom", pos)
 	Sfx.play("Debris", pos)
@@ -308,13 +308,15 @@ function handlers.Arc(ev)
 			local from = i == 1 and 1 or i
 			Lightning.bolt(function()
 				return at(from), at(i + 1)
-			end, { color = ARC, time = i == 1 and 0.42 or 0.5, width = i == 1 and 1.25 or math.max(0.65, 1.1 - i * 0.06) })
+			end, { color = ARC, time = i == 1 and 0.42 or 0.5, width = i == 1 and 1.25 or math.max(0.65, 1.1 - i * 0.06), lamp = i == 1 })
 			local pos = at(i + 1)
 			local body = bodies[i]
 			Fx.burst(ARC_KIT.flare, pos, Vector3.yAxis, 1)
 			Fx.burst(ARC_KIT.forks, pos, Vector3.yAxis, 5)
 			Fx.burst(ARC_KIT.sparks, pos, Vector3.yAxis, 14)
-			light(pos, ARC, 14, 5, 0.4)
+			if i <= 3 then
+				light(pos, ARC, 10, 1.4, 0.35)
+			end
 			if i <= 6 then
 				Sfx.play("ArcZap", pos)
 			end

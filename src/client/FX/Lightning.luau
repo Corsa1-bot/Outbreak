@@ -71,7 +71,7 @@ local function beam(parent, a0, a1, w0, w1, color, transparency)
 	b.FaceCamera, b.Segments = true, 1
 	b.Width0, b.Width1 = w0, w1
 	b.Color = ColorSequence.new(color)
-	b.LightEmission, b.LightInfluence, b.Brightness = 1, 0, 2
+	b.LightEmission, b.LightInfluence, b.Brightness = 1, 0, 1.4
 	b.Transparency = NumberSequence.new(transparency)
 	b.Parent = parent
 	return b
@@ -140,9 +140,13 @@ function Lightning.bolt(ends, o)
 	local sheet = beam(holder, atts[0], atts[n], 1.3 * width, 1.3 * width, color, 0.35)
 	sheet.Texture, sheet.TextureMode, sheet.TextureLength = ZIGZAG_TEX, Enum.TextureMode.Wrap, 3.2
 	sheet.TextureSpeed = rng:NextNumber(4, 9)
-	local lamp = Instance.new("PointLight")
-	lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = color, 12, 3, false
-	lamp.Parent = atts[math.floor(n / 2)]
+	-- only the first bolt of a chain lights the room: a lamp per hop washed everything white
+	local lamp
+	if o.lamp then
+		lamp = Instance.new("PointLight")
+		lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = color, 14, 0, false
+		lamp.Parent = atts[math.floor(n / 2)]
+	end
 
 	local start, formed = os.clock(), -1
 	local conn
@@ -182,9 +186,11 @@ function Lightning.bolt(ends, o)
 				piece.Enabled = on
 			end
 		end
-		glow.Transparency = NumberSequence.new(1 - 0.55 * life * flash)
-		sheet.Transparency = NumberSequence.new(1 - 0.6 * life)
-		lamp.Brightness = 4 * life * flash
+		glow.Transparency = NumberSequence.new(1 - 0.4 * life * math.min(flash, 1))
+		sheet.Transparency = NumberSequence.new(1 - 0.5 * life)
+		if lamp then
+			lamp.Brightness = 1.8 * life * flash
+		end
 	end)
 end
 

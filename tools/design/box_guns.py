@@ -4,7 +4,7 @@ Rules: vault/armoury.md "Model bar": layers, two tones + one accent, real recess
 import copy, math, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import gunkit
-VERSION = "box3"
+VERSION = "box4"
 ROOT = os.path.join(HERE, "..", "..")
 src = gunkit.load(os.path.join(ROOT, "src", "server", "Build", "ArmouryKit.luau"))
 STEEL, DARK, POLY, GRIP = ("Steel", "7b7e81"), ("SteelDark", "34373a"), ("Polymer", "2a2b29"), ("GripPolymer", "3e4042")
@@ -210,7 +210,10 @@ LENS_F, LENS_R = ("Polymer", "16313f"), ("Polymer", "1a2230")
 g.Z("SunshadeInner", (0, sy, -.645), .03, .078, BLACK); g.ring("Sunshade", (0, sy, -.665), .043, 14, (.021, .008, .07), POLY); g.ring("SunshadeLip", (0, sy, -.702), .0435, 14, (.022, .011, .01), DARK)
 g.Z("LensFront", (0, sy, -.663), .004, .076, LENS_F); g.Z("LensFrontCoat", (.008, sy + .01, -.6655), .002, .044, ("Polymer", "2c5f74")); g.Z("LensFrontGlint", (-.012, sy + .016, -.667), .002, .014, ("Polymer", "8fc3d4"))
 g.ring("EyeCup", (0, sy, .168), .0345, 14, (.017, .008, .05), GRIP); g.ring("EyeLip", (0, sy, .195), .036, 14, (.018, .011, .01), POLY)
-g.Z("LensRear", (0, sy, .152), .004, .062, LENS_R); g.Z("LensRearCoat", (-.006, sy + .008, .1545), .002, .036, ("Polymer", "30506a"))
+g.Z("LensRear", (0, sy, .152), .004, .064, ("Polymer", "22383d")); g.Z("LensRearView", (0, sy, .1545), .002, .05, ("Polymer", "35545a"))
+g.B("ReticleH", (0, sy, .1562), (.05, .0012, .001), BLACK); g.B("ReticleV", (0, sy, .1562), (.0012, .05, .001), BLACK)
+for s in (-1, 1): g.B("ReticlePostH%d" % s, (s * .019, sy, .1563), (.012, .003, .001), BLACK); g.B("ReticlePostV%d" % s, (0, sy + s * .019, .1563), (.003, .012, .001), BLACK)
+g.B("ReticleDot", (0, sy, .1566), (.0026, .0026, .001), ("Glow", "c02a1c"), glow=True)
 for k in range(12):                                                                        # turret knurls, magnification ring ridges
     a = math.radians(30 * k)
     g.B("TurretKnurl%d" % k, (math.sin(a) * .0205, sy + .058, -.24 + math.cos(a) * .0205), (.004, .022, .005), DARK, (0, math.degrees(a), 0))

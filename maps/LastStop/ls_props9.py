@@ -341,7 +341,7 @@ def gondola_w(name='LootGondola_w', garage=False):
     else:
         a = {-1: {0: [('jug', -1.1, .9, 14), ('jug2', -.4, .86, -20)], 1: [('cer0', 1.2, .8, 8), ('cer3', .4, .82, -12)], 2: [('can_r', -1.2, .75, 0), ('can_y', -.75, .7, 0), ('can_b', -1.0, .4, 0)], 3: []}}
         b = {-1: {0: [('soap', .9, .9, -16)], 1: [('chips_r', -1.1, .8, 10), ('chips_y', .9, .8, -14)], 2: [('tray', .6, .64, 6)], 3: [('roll', .4, .6, 0)]}}
-        st = {(-1, 2): 'hang'}
+        st = {}
     W = 3.96
     unit(W, (-1,), a, rng, st, tags=3).emit(P, (-W / 2, 0, 0)); unit(W, (-1,), b, rng, {}, tags=3).emit(P, (W / 2, 0, 0))
     return P

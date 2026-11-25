@@ -35,6 +35,12 @@ local CASES = {
 local CUE_SOUND = {
 	SMG = { Slide = "SMGBolt" },
 	MG = { Slide = "MGBolt", MagOut = "MGBelt", MagPull = "MGBelt" },
+	Hammer = { Slide = "MGBolt", MagPull = "MGBelt" },
+	Rattler = { Slide = "SMGBolt" },
+	Brigand = { Slide = "SMGBolt" },
+	Mauler = { Slide = "MGBolt" },
+	Longbow = { Slide = "BoltUp" },
+	ArcCoil = { Slide = "ArcCoilPower", MagPull = "NovaVent" },
 }
 
 local GunFX = {}
@@ -241,15 +247,15 @@ local LAYERS = {
 	Ranger = { "RangerFire", "GunBody", "RangerAction" },
 	Patriot = { "PatriotFire", "SMGBoltClack" },
 	Speakeasy = { "SpeakeasyFire", "GunBody", "SMGBoltClack" },
-	Nova = { "NovaFire" },
-	Warden = { "WardenFire" },
+	Nova = { "NovaFire", "NovaBody" },
+	Warden = { "WardenFire", "GunBody" },
 	Longbow = { "LongbowFire", "LongbowBody" },
-	Brigand = { "BrigandFire", "SMGBoltClack" },
+	Brigand = { "BrigandFire", "GunBody", "SMGBoltClack" },
 	Hammer = { "HammerFire", "GunBody", "MGBeltRattle" },
 	Mauler = { "MaulerFire", "ShotgunBody" },
 	Rattler = { "RattlerFire", "SMGBoltClack" },
-	Thumper = { "ThumperFire" },
-	ArcCoil = { "ArcFire" },
+	Thumper = { "ThumperFire", "GunBody" },
+	ArcCoil = { "ArcFire", "ArcBody" },
 	Gale = { "GaleFire" },
 }
 local INDOOR = { [1] = true, [2] = true, [4] = true } -- shop, garage, diner (as World/Ambience)

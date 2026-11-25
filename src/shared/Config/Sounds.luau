@@ -21,13 +21,19 @@ return {
 	ShotgunPump = { Id = 9112913564, Volume = 0.6, Pitch = 1.05, Vary = 0.05, VolVary = 0.08, Length = 0.55 },
 	ShellIn = { Id = 9113104208, Volume = 0.45, Pitch = 1.35, Vary = 0.06 },
 	-- Area weapons (FX/WeaponFX): launcher thunk + mortar boom, plasma zip + burst, tesla zaps, air cannon blast
-	ThumperFire = { Id = 9112912936, Volume = 0.7, Pitch = 0.6, Vary = 0.04, VolVary = 0.1, Length = 0.5 },
+	ThumperFire = { Id = 9114659666, Volume = 0.85, Pitch = 0.94, Vary = 0.012, VolVary = 0.05, Length = 0.55 },
 	ThumperBoom = { Ids = { 9116973611, 9118612665 }, Volume = 1, Pitch = 0.9, Vary = 0.05, VolVary = 0.1, Near = 15, Far = 300 },
-	NovaFire = { Ids = { 9116225555, 9116225257, 9116226663, 9116226332 }, Volume = 0.55, Pitch = 0.9, Vary = 0.05, VolVary = 0.1, Length = 0.6 },
+	NovaFire = { Ids = { 9117406165, 9117405979 }, Volume = 0.9, Pitch = 1.05, Vary = 0.012, VolVary = 0.05, Length = 0.5 },
 	NovaHit = { Id = 9120705982, Volume = 0.7, Pitch = 1.05, Vary = 0.06, VolVary = 0.1, Length = 1.2, Near = 10, Far = 160 },
-	ArcFire = { Ids = { 9116276051, 9116275998, 9116276288 }, Volume = 0.8, Pitch = 0.95, Vary = 0.05, VolVary = 0.1 },
+	ArcFire = { Ids = { 9116276051, 9116275998, 9116276288 }, Volume = 0.85, Pitch = 0.9, Vary = 0.02, VolVary = 0.08 },
 	ArcZap = { Ids = { 9114277757, 9114277402, 9114277338, 9114277623 }, Volume = 0.55, Pitch = 1, Vary = 0.08, VolVary = 0.1, Near = 8, Far = 120 },
 	ArcCoilCharge = { Ids = { 9125980435, 9125980784 }, Volume = 0.6, Pitch = 1.2, Vary = 0.04, Length = 0.35 },
+	-- 2026-11-25 box guns: one recording family each, measured in Play (attack <= 0.06 s, peaks 190-525, levels set by peak)
+	NovaBody = { Id = 9120006280, Volume = 0.4, Pitch = 1.35, Vary = 0.012, VolVary = 0.05, Length = 0.4 },
+	NovaVent = { Id = 9118884310, Volume = 0.8, Pitch = 1.05, Vary = 0.02, StartAt = 0.84, Length = 0.9 },
+	NovaPower = { Id = 9119816522, Volume = 0.9, Pitch = 1.4, Vary = 0.02, StartAt = 0.55, Length = 0.9 },
+	ArcBody = { Id = 9119992532, Volume = 1, Pitch = 0.85, Vary = 0.02, VolVary = 0.08 },
+	ArcCoilPower = { Ids = { 9125980435, 9125980784 }, Volume = 0.6, Pitch = 1.05, Vary = 0.02, Length = 0.8 },
 	GaleFire = { Ids = { 9125577419, 9125577695, 9125577719 }, Volume = 0.9, Pitch = 1, Vary = 0.05, VolVary = 0.1, Length = 1.5 },
 	-- Mystery box (World/MysteryBox): lid creak / shut, hum swell, a music-box note per model swap, reveal note, the
 	-- crow (raven caw + wing flaps), chains when it lifts away, the thud when it lands at the next spot
@@ -48,13 +54,13 @@ return {
 	-- Speakeasy: the SMG takes pitched down to a heavy .45 thump
 	SpeakeasyFire = { Ids = { 9117401258, 9117401411, 9117397176, 9117402616 }, Volume = 0.5, Pitch = 0.98, Vary = 0.012, VolVary = 0.05, Length = 0.55 },
 	-- Box guns: each class its own report (revolver boom, sniper crack + body, AR crack, LMG thump, auto-shotgun, fast SMG)
-	WardenFire = { Ids = { 9119297472, 9119297471, 9119297238 }, Volume = 0.85, Pitch = 0.96, Vary = 0.012, VolVary = 0.05, Length = 1.1 },
-	LongbowFire = { Id = 9113188670, Volume = 0.7, Pitch = 0.66, Vary = 0.012, VolVary = 0.05, Length = 1.4 },
+	WardenFire = { Ids = { 9119297472, 9119297471, 9119297238 }, Volume = 0.8, Pitch = 0.94, Vary = 0.012, VolVary = 0.05, Length = 1.2 },
+	LongbowFire = { Id = 9113176986, Volume = 0.62, Pitch = 0.74, Vary = 0.012, VolVary = 0.05, Length = 1.7 },
 	LongbowBody = { Id = 9112912106, Volume = 0.35, Pitch = 0.65, Vary = 0.04, VolVary = 0.1, Length = 0.6 },
-	BrigandFire = { Ids = { 9113180776, 9113180934 }, Volume = 0.6, Pitch = 0.96, Vary = 0.012, VolVary = 0.05, Length = 0.6 },
-	HammerFire = { Ids = { 9114727430, 9114727746 }, Volume = 0.45, Pitch = 0.74, Vary = 0.012, VolVary = 0.05, Length = 0.8 },
-	MaulerFire = { Ids = { 9114716017, 9114705050, 9114723843 }, Volume = 0.9, Pitch = 0.92, Vary = 0.012, VolVary = 0.05, Length = 0.9 },
-	RattlerFire = { Ids = { 9114718333, 9114718571, 9114719032, 9114717159 }, Volume = 0.28, Pitch = 1.15, Vary = 0.012, VolVary = 0.05, Length = 0.35 },
+	BrigandFire = { Ids = { 9113193653, 9113193315, 9113193651 }, Volume = 0.34, Pitch = 0.98, Vary = 0.012, VolVary = 0.05, Length = 0.7 },
+	HammerFire = { Ids = { 9114699520, 9114699308 }, Volume = 0.6, Pitch = 0.92, Vary = 0.012, VolVary = 0.05, Length = 0.45 },
+	MaulerFire = { Ids = { 9112912168, 9112910526, 9112912106 }, Volume = 0.85, Pitch = 0.95, Vary = 0.012, VolVary = 0.05, StartAt = 0.2, Length = 0.7 },
+	RattlerFire = { Ids = { 9114714021, 9114717754 }, Volume = 0.36, Pitch = 1.12, Vary = 0.012, VolVary = 0.05, Length = 0.3 },
 	-- Longbow bolt cycle: up + back, then home
 	BoltUp = { Id = 9116357383, Volume = 0.5, Pitch = 1.15, Vary = 0.04, Length = 0.35 },
 	BoltHome = { Id = 9116357355, Volume = 0.55, Pitch = 1.1, Vary = 0.04, Length = 0.35 },

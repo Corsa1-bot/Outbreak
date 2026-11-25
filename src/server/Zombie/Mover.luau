@@ -1,0 +1,268 @@
+-- Smooth walking for zombies and the boss. The brain sets a goal (go / stop / face); every frame this steers the
+-- Humanoid with Humanoid:Move along a path, aiming at the furthest point of it that is in plain sight, so nobody
+-- overshoots a waypoint and turns back. A new path replaces the old one only once it is ready.
+local PathfindingService = game:GetService("PathfindingService")
+local RunService = game:GetService("RunService")
+
+local THINK = 0.15 -- how often a zombie re-checks what it can see
+local PLAN_NEAR, PLAN_FAR = 0.6, 1.6 -- seconds between plans (goal within 30 studs / further)
+local RETRY = 1 -- after no path was found
+local GOAL_MOVED = 5 -- a plan this far off its goal is redone early (not faster than 0.35 s)
+local LOOK_AHEAD = 24 -- studs of path looked along for a straight line
+local TURN = 9 -- how fast the walking direction follows the wanted one
+local MAX_PLANS = 3 -- path computations started per frame, all zombies together
+local SPACE, PUSH = 3, 0.55 -- keep this far from each other; how hard
+local STEP_OVER = 1 -- lower than this is stepped over, not an obstacle
+
+local Mover = {}
+local active = {}
+local plansThisFrame = 0
+
+local params = RaycastParams.new()
+params.CollisionGroup = "Zombies"
+params.RespectCanCollide = true
+
+local function flatten(v: Vector3): Vector3
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+-- Room for a body to walk straight from a to b (both at standing height `stand` above the floor)?
+local function clear(a: Vector3, b: Vector3, stand: number, radius: number): boolean
+	if math.abs(b.Y - a.Y) > 2.5 then
+		return false -- another floor, or up on something: only a path gets there
+	end
+	local d = flatten(b - a)
+	if d.Magnitude < 0.2 then
+		return true
+	end
+	local tall = math.max(stand * 1.5 - STEP_OVER, 1)
+	local at = a + Vector3.new(0, STEP_OVER - stand + tall / 2, 0)
+	return workspace:Blockcast(CFrame.lookAt(at, at + d), Vector3.new(radius * 2, tall, 0.2), d, params) == nil
+end
+Mover.clear = clear
+
+-- A way to `goal`, or to the nearest floor around it when it can't be reached (a player up on a counter).
+local function findPath(path, from: Vector3, goal: Vector3)
+	local function try(to)
+		local ok = pcall(path.ComputeAsync, path, from, to)
+		return ok and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or nil
+	end
+	local way = try(goal)
+	if way then
+		return way
+	end
+	local back = flatten(from - goal)
+	back = back.Magnitude > 0.1 and back.Unit or Vector3.xAxis
+	for _, spot in { { 4, 0 }, { 5, 70 }, { 5, -70 }, { 6, 180 }, { 9, 0 }, { 9, 120 }, { 9, -120 } } do
+		local at = goal + CFrame.Angles(0, math.rad(spot[2]), 0) * back * spot[1]
+		local floor = workspace:Raycast(at + Vector3.new(0, 1, 0), Vector3.new(0, -12, 0), params)
+		way = floor and try(floor.Position)
+		if way then
+			return way
+		end
+	end
+	return nil
+end
+
+function Mover.new(hum: Humanoid, root: BasePart, radius: number?)
+	local m = {
+		hum = hum, root = root, radius = radius or 1.3, goal = nil, moving = false,
+		way = nil, index = 1, direct = false, seen = 0, dir = Vector3.zero, aim = nil,
+		planning = false, planned = -10, plannedGoal = nil, failed = false, thinkAt = os.clock() + math.random() * THINK,
+		sideUntil = 0, side = 1,
+	}
+	local path = PathfindingService:CreatePath({
+		AgentRadius = math.max(m.radius, 1.5) + 0.2, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 4,
+	})
+	local turn = Instance.new("AlignOrientation")
+	turn.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	turn.Responsiveness, turn.MaxTorque = 14, 1e6
+	turn.Enabled = false
+	local att = Instance.new("Attachment")
+	att.Name = "TurnAttachment"
+	att.Parent = root
+	turn.Attachment0 = att
+	turn.Parent = root
+	m.turn = turn
+
+	function m.reset()
+		m.way, m.direct, m.seen, m.planned, m.aim = nil, false, 0, -10, nil
+	end
+	-- walk to goal (call as often as it moves)
+	function m.go(goal: Vector3)
+		m.goal, m.moving = goal, true
+		if turn.Enabled then
+			turn.Enabled = false
+			hum.AutoRotate = true
+		end
+	end
+	function m.stop()
+		m.moving = false
+	end
+	-- stand and turn smoothly toward pos
+	function m.face(pos: Vector3)
+		m.moving = false
+		local look = flatten(pos - root.Position)
+		if look.Magnitude > 0.2 then
+			turn.CFrame = CFrame.lookAt(Vector3.zero, look)
+			if not turn.Enabled then
+				turn.Enabled = true
+				hum.AutoRotate = false
+			end
+		end
+	end
+	-- wedged: slide off sideways for a moment and plan afresh
+	function m.unstick()
+		m.sideUntil = os.clock() + 0.7
+		m.side = -m.side
+		m.reset()
+	end
+
+	function m.plan(now: number)
+		m.planning, m.planned, m.plannedGoal = true, now, m.goal
+		local goal = m.goal
+		task.spawn(function()
+			local way = findPath(path, root.Position, goal)
+			m.planning = false
+			m.failed = way == nil
+			if not way then
+				return
+			end
+			-- join it where we are now, never behind: the first leg we haven't already passed
+			local pos, i = flatten(root.Position), 1
+			for k = 1, math.min(#way - 1, 5) do
+				local a, b = flatten(way[k].Position), flatten(way[k + 1].Position)
+				if (pos - a):Dot(b - a) > 0 then
+					i = k + 1
+				end
+			end
+			m.way, m.index, m.aim = way, i, nil
+		end)
+	end
+
+	active[m] = true
+	root.Destroying:Once(function()
+		active[m] = nil
+	end)
+	return m
+end
+
+local function think(m, now: number)
+	local pos, goal = m.root.Position, m.goal
+	local stand = math.max(m.hum.HipHeight + m.root.Size.Y / 2, 1)
+	local goalAt = Vector3.new(goal.X, goal.Y, goal.Z)
+	-- straight at it: seen twice running before we leave the path, dropped at once when blocked
+	if clear(pos, goalAt, stand, m.radius) then
+		m.seen += 1
+		if m.seen >= 2 then
+			m.direct = true
+		end
+	else
+		m.seen, m.direct = 0, false
+	end
+	if m.direct then
+		m.aim = nil
+		return
+	end
+	local far = flatten(goal - pos).Magnitude > 30
+	local every = m.failed and RETRY or far and PLAN_FAR or PLAN_NEAR
+	local moved = m.plannedGoal and (goal - m.plannedGoal).Magnitude > GOAL_MOVED
+	if not m.planning and plansThisFrame < MAX_PLANS and (now - m.planned > every or (moved or not m.way) and now - m.planned > 0.35) then
+		plansThisFrame += 1
+		m.plan(now)
+	end
+	-- cut the corner: the furthest point of the path we can walk straight to
+	local way = m.way
+	if not way then
+		return
+	end
+	local pick, run, last = m.index, 0, pos
+	for i = m.index, #way do
+		run += (way[i].Position - last).Magnitude
+		last = way[i].Position
+		if run > LOOK_AHEAD then
+			break
+		end
+		if i > m.index then
+			if not clear(pos, last + Vector3.new(0, stand, 0), stand, m.radius) then
+				break
+			end
+			pick = i
+		end
+	end
+	m.index = pick
+	m.aim = nil
+end
+
+local function separation(m, list): Vector3
+	local push, pos = Vector3.zero, m.root.Position
+	for other in list do
+		if other ~= m and other.hum.Health > 0 then
+			local d = flatten(pos - other.root.Position)
+			local n = d.Magnitude
+			if n < SPACE and math.abs(pos.Y - other.root.Position.Y) < 4 then
+				push += (n > 0.05 and d / n or Vector3.new(math.random() - 0.5, 0, math.random() - 0.5)) * (1 - n / SPACE)
+			end
+		end
+	end
+	return push
+end
+
+local function step(dt: number)
+	plansThisFrame = 0
+	local now = os.clock()
+	for m in active do
+		local hum, root = m.hum, m.root
+		if hum.Health <= 0 or not root.Parent then
+			active[m] = nil
+			m.turn.Enabled = false
+			continue
+		end
+		if not m.moving or root.Anchored or not m.goal then
+			if m.dir ~= Vector3.zero then
+				m.dir = Vector3.zero
+				hum:Move(Vector3.zero)
+			end
+			continue
+		end
+		if now >= m.thinkAt then
+			m.thinkAt = now + THINK
+			think(m, now)
+		end
+		local pos = flatten(root.Position)
+		local way, aim = m.way, nil
+		if m.direct or not way then
+			aim = flatten(m.goal)
+		else
+			-- passed a corner: within reach of it, or beyond it along the next leg
+			while m.index < #way do
+				local at, nextAt = flatten(way[m.index].Position), flatten(way[m.index + 1].Position)
+				if (pos - at).Magnitude < 1.4 or (pos - at):Dot(nextAt - at) > 0 and (pos - at).Magnitude < 3 then
+					m.index += 1
+				else
+					break
+				end
+			end
+			aim = flatten(way[m.index].Position)
+		end
+		local d = aim - pos
+		local want = d.Magnitude > 0.4 and d.Unit or Vector3.zero
+		if now < m.sideUntil and want ~= Vector3.zero then
+			want = (want * 0.3 + Vector3.new(-want.Z, 0, want.X) * m.side).Unit
+		end
+		if want ~= Vector3.zero then
+			want += separation(m, active) * PUSH
+			want = want.Magnitude > 0.05 and want.Unit or Vector3.zero
+		end
+		local k = 1 - math.exp(-TURN * dt)
+		m.dir = m.dir:Lerp(want, k)
+		if want == Vector3.zero and m.dir.Magnitude < 0.05 then
+			m.dir = Vector3.zero
+		end
+		hum:Move(m.dir.Magnitude > 1 and m.dir.Unit or m.dir)
+	end
+end
+
+RunService.Heartbeat:Connect(step)
+
+return Mover

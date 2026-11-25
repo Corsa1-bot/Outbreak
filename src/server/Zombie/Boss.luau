@@ -74,7 +74,7 @@ local function setup(model: Model, tier: number, players: number)
 	model:SetAttribute("Title", Config.Titles[math.min(tier, #Config.Titles)])
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
-			d.CollisionGroup = d == root and "Zombies" or "Ghost"
+			d.CollisionGroup = d == root and "Zombies" or d.Name == "Blocker" and "ZombieBlock" or "Ghost"
 			if d.Name:sub(1, 8) == "WeakSpot" then
 				d.CanQuery = true -- the growth is its own hit box (x WeakMult)
 			elseif d.Name:match("Eye$") then
@@ -169,7 +169,7 @@ local function run(model: Model, w, opts)
 	local hit = 1 + 0.25 * (tier - 1)
 	local standHeight = hum.HipHeight + root.Size.Y / 2
 	local tall = model:GetExtentsSize().Y
-	local move = Brain.mover(hum, root)
+	local move = Brain.mover(hum, root, 2)
 	local state = w and "Approach" or "Chase"
 	local busyUntil, lastSmash, lastSlam, flinchAt, lastDuck = 0, 0, os.clock(), 0, 0
 	local flinchHp = hum.Health
@@ -177,7 +177,7 @@ local function run(model: Model, w, opts)
 	local lastPos, lastMoved = root.Position, os.clock()
 
 	local function act(anim: string, length: number)
-		hum:MoveTo(root.Position)
+		move.stop()
 		play(model, anim)
 		busyUntil = os.clock() + length
 	end
@@ -231,16 +231,16 @@ local function run(model: Model, w, opts)
 			flinchHp, flinchAt = hum.Health, t
 			act("Hit", Pose.Length.Hit)
 		elseif state == "Approach" then
-			move.go(w.outside.Position, { model, workspace.Zombies }, t)
+			move.go(w.outside.Position)
 			if flat(root.Position, w.outside.Position) < 4 or t - lastMoved > 6 then
-				hum:MoveTo(root.Position)
+				move.stop()
 				breach(model, root, w, standHeight)
 				state = "Chase"
 				lastPos, lastMoved = root.Position, os.clock()
 			end
 		elseif not target then
 			lastMoved = t
-			hum:MoveTo(root.Position)
+			move.stop()
 		elseif dist <= Config.Slam.Trigger and dist >= Config.Slam.MinRange
 			and t - lastSlam >= (enraged and Config.Slam.EnragedEvery or Config.Slam.Every) then
 			local landing, apex = slamSpot(model, root, target, tall)
@@ -281,7 +281,7 @@ local function run(model: Model, w, opts)
 			local speed = (dist > Config.RunFrom or enraged) and Config.Speed.Run or Config.Speed.Walk
 			hum.WalkSpeed = speed * (enraged and Config.EnrageSpeed or 1)
 			model:SetAttribute("Running", speed == Config.Speed.Run)
-			move.go(target.Position, { model, workspace.Zombies, target.Parent, workspace:FindFirstChild("Gibs") }, t)
+			move.go(target.Position)
 			if dist <= Config.Smash.Range * 1.5 then
 				lastMoved = t -- in reach, waiting on the smash cooldown: not stuck
 			elseif t - lastMoved > 10 and opts.relocate then

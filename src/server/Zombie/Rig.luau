@@ -126,6 +126,7 @@ function Rig.make(kind: string): Model
 		block.Size = Vector3.new(top - bottom, wide, wide)
 		block.CFrame = CFrame.new(root.Position.X, (top + bottom) / 2, root.Position.Z) * CFrame.Angles(0, 0, math.rad(90))
 		block.Transparency, block.Massless = 1, true
+		block.CanCollide = false -- solid on the clients only (World/ZombieBlock)
 		block.CanQuery, block.CanTouch, block.CastShadow = false, false, false
 		block.CustomPhysicalProperties = PhysicalProperties.new(0.01, 0, 0, 100, 100)
 		local weld = Instance.new("WeldConstraint")

@@ -44,6 +44,8 @@ local function tint(name: string, c: Color3, material: string): Color3
 		return Color3.fromRGB(82, 80, 77)
 	elseif name:match("^Debris_") and material == "WoodPlanks" then
 		return Color3.fromRGB(122, 98, 72)
+	elseif name == "LootCooler4_C7" then -- its header, the same blue as the small cooler's
+		return Color3.fromRGB(44, 88, 132)
 	elseif name:match("^Letters_aisle") then -- on cream / tan boards
 		return name:match("_C0$") and LETTER_FACE or LETTER_SIDE
 	end
@@ -586,6 +588,9 @@ local function diner(folder, level)
 					if name == "Condiments_b" then -- served the snack bar's wall from 3 studs off: back against it, facing out
 						cf = CFrame.lookAt(Vector3.new(82.05, 0, 84), Vector3.new(90, 0, 84))
 						box = cf * CFrame.new(0, size.Y / 2, 0)
+					end
+					if name == "LootSpill" then -- on top of the tiles, clear of the toppled bay
+						cf += Vector3.new(0.6, 0.06, -1.7)
 					end
 					local new = swap(folder, old, name, cf)
 					for _, p in new and new:GetChildren() or {} do

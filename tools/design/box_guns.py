@@ -4,7 +4,7 @@ Rules: vault/armoury.md "Model bar": layers, two tones + one accent, real recess
 import copy, math, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import gunkit
-VERSION = "box6"
+VERSION = "box7"
 ROOT = os.path.join(HERE, "..", "..")
 src = gunkit.load(os.path.join(ROOT, "src", "server", "Build", "ArmouryKit.luau"))
 STEEL, DARK, POLY, GRIP = ("Steel", "7b7e81"), ("SteelDark", "34373a"), ("Polymer", "2a2b29"), ("GripPolymer", "3e4042")
@@ -23,8 +23,9 @@ def quat(rx=0, ry=0, rz=0):
 
 
 class Gun:
-    def __init__(self, name):
+    def __init__(self, name, clean=True):
         self.name, self.g = name, copy.deepcopy(src[name])
+        if not clean: return
         self.cut(r"^(SlingStub|SlingFray|.*Sling(Stub|Fray)|.*Swivel.*|SlingLoopStud|.*Worn.*|.*Wear.*|.*Chip.*)$")
         # swivel loops are unnamed wire pieces
         for gr in self.g:
@@ -395,9 +396,21 @@ for n in ("Mauler", "Thumper", "ArcCoil", "Nova"):                              
     for side, s in (("Left", -1), ("Right", 1)): out[n].each("^RearSight%s$" % side, lambda p: p["cf"].__setitem__(0, p["cf"][0] + s * .007))
 def _dot(p): p["size"] = [.002] * 3; p["glow"] = False; p["slot"] = "Polymer"; p["color"] = "17181a"; p["cf"][2] = -.64
 out["Longbow"].each("^FrontSightDot$", _dot)
+# ---------------------------------------------------------------- Ranger + Patriot: a wide rear ring level with the post tip, so the
+# aim is flat and the whole front sight shows through it (user 2026-11-25: only its top showed)
+for n, y, wy in (("Ranger", .285, .276), ("Patriot", .3305, .318)):
+    g = Gun(n, False); z = next(p["cf"][2] for gr in g.g for p in gr.get("parts", []) if p["name"] == "RearSightAperture")
+    g.cut(r"^RearSight(Drum.*|Aperture)$")
+    g.ring("RearSightRing", (0, y, z), .033, 14, (.0165, .008, .018), DARK)
+    g.B("RearSightAperture", (0, y, z), (.05, .05, .004), BLACK)
+    g.each(r"^RearSightWing[LR]$", lambda p: (p["size"].__setitem__(1, .078), p["cf"].__setitem__(1, wy), p["cf"].__setitem__(0, (1 if p["cf"][0] > 0 else -1) * .045)))
+    g.B("RearSightFoot", (0, y - .046, z), (.084, .03, .04), DARK)
+    out[n] = g
+
 # the night look lifts bright brass to lemon yellow: everything warm one step darker
 WARM = {"b88e40": "7c6034", "d9a21b": "8a6420", "9a7434": "6e5430", "8a6a34": "664e2c", "c46a22": "94521f", "a8743a": "855c30"}
 for x in out.values():
+    if x.name in ("Ranger", "Patriot"): continue
     for gr in x.g:
         for p in gr.get("parts", []):
             p["color"] = WARM.get(p["color"], p["color"])

@@ -132,6 +132,20 @@ function ZombieVoices.start()
 	for _, m in folder:GetChildren() do
 		task.spawn(add, m)
 	end
+	-- every take ready before the first groan
+	task.spawn(function()
+		local list = {}
+		for _, v in Voices do
+			for _, kind in { "idle", "attack", "hurt", "death" } do
+				for _, take in v[kind] do
+					local s = Instance.new("Sound")
+					s.SoundId = "rbxassetid://" .. take[1]
+					table.insert(list, s)
+				end
+			end
+		end
+		game:GetService("ContentProvider"):PreloadAsync(list)
+	end)
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt

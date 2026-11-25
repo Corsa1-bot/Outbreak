@@ -41,7 +41,7 @@ local DEFAULT_HIP = CFrame.new(0.3, -0.46, -0.74) * CFrame.Angles(rad(2), rad(4)
 -- Per-gun feel: ADS eye distance to the rear sight, kick + flash scale, reload cue set.
 local FEEL = {
 	Pistol = { sight = 0.42, kick = 1, flash = 1 },
-	SMG = { sight = 0.45, kick = 0.42, flash = 1.1 },
+	SMG = { sight = 0.62, kick = 0.42, flash = 1.1, fullAds = true }, -- through the sights with the whole stock in view (user)
 	Shotgun = { sight = 0.4, kick = 2.4, flash = 2 },
 	-- punch = recoil shape { up, back, muzzle rise, roll } (default PUNCH): the coach gun bucks up and rolls off right
 	Coachgun = { sight = 0.62, kick = 2.8, flash = 2.2, cues = Poses.cues.breakAction, punch = { 0.8, 3.4, 4.4, -1.8 },
@@ -62,8 +62,7 @@ local FEEL = {
 	Mauler = { sight = 0.45, kick = 2, flash = 2 },
 	Rattler = { sight = 0.45, kick = 0.35, flash = 1 },
 	Thumper = { sight = 0.55, kick = 2.4, flash = 0.8, cues = Poses.cues.breakAction },
-	MG = { sight = 0.3, kick = 0.6, flash = 1.5,
-		cues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" } }, emptyCues = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.7, "Belt" }, { 0.82, "Slide" } } },
+	MG = { sight = 0.3, kick = 0.6, flash = 1.5 },
 }
 local PUNCH = { 0.5, 3.2, 3.2, 0 }
 -- How each weapon turns in the right fist (grip space). The arms close around a grip raked 15 deg;
@@ -87,13 +86,14 @@ local LONG_SPRINT = CFrame.new(-0.12, -0.24, 0.16) * CFrame.Angles(rad(-24), rad
 local CROUCH = CFrame.new(-0.02, -0.035, 0.02) * CFrame.Angles(0, 0, rad(-3))
 local LEFT_AWAY = CFrame.new(-0.3, -1.6, 0.7)
 local SLIDE_BACK = 0.09
+local SLIDE_COCKED = 0.13 -- cocked right back in the reload, so it reads
 local BOLT_KICK, BOLT_PULL = 0.05, 0.13
 local FEED_TIME = 0.07 -- belt advances one link per shot
 -- a stock piece inside this box in front of the eye (camera space, studs) would smear over the near plane:
 -- hidden. At the hip the stock is far below the sight line and leaves the screen at the corner on its own.
 local STOCK_EYE = Vector3.new(0.3, 0.22, 0.25)
 -- the shotgun tilts its loading port toward you while shells go in
-local LOAD_TILT = CFrame.new(-0.06, 0.06, 0.05) * CFrame.Angles(rad(10), rad(-8), rad(-32))
+local LOAD_TILT = CFrame.new(-0.22, 0.2, -0.16) * CFrame.Angles(rad(8), rad(-2), rad(-30))
 local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true }
 -- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
 local LEFT_HIDE = { Shotgun = { IndexFinger = true } }
@@ -179,7 +179,9 @@ end
 -- the bottom-left of the screen (camera space) while it loads. Studio: DevFist / DevShoulder / DevArmShift (Vector3).
 local FIST_SIZE = Vector3.new(0.17, 0.17, 0.17)
 local FIST_AT = CFrame.new(0, 0, 0.785) -- forearm space, just past the glove cuff
-local ARM_SHOULDER = Vector3.new(-1.25, -0.8, -0.85)
+local ARM_SHOULDER = Vector3.new(-1.2, -1.1, -0.8)
+local BREAK_SHOULDER = Vector3.new(-1.25, -0.8, -0.85) -- break-action loading: level, in over the top
+local ARM_HOLD = Vector3.new(-0.75, -1.05, -0.2)
 local ARM_SHIFT = Vector3.new(-0.08, 0.04, 0) -- hand off the held palm (camera space): keeps the chambers in view
 local leftFist, leftSleeve
 do
@@ -211,7 +213,7 @@ do
 end
 local HAND_PARTS = { Palm = true, BackOfHand = true, BackSeam = true, KnucklePad = true, IndexFinger = true, MiddleFinger = true,
 	RingFinger = true, Thumb = true, ThumbBase = true }
-local fistShown = false
+local fistShown = false -- nil = refresh
 local hideLeft -- set once `current` exists
 
 local function setFist(on)
@@ -284,6 +286,22 @@ local LEFT = {
 	-- ammo box on its left face (the foregrip pose would put the fingers through the box from its centre)
 	MG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.09, -0.07, 0.02), magDrop = Vector3.new(-0.21, -0.06, 0) },
 }
+-- The simple left arm (user rule 2026-11-25, every wall gun + the pistol's reload; box guns wait for the user): our own
+-- sleeve held straight with one closed block hand, no posed fingers. All grip space: fist = block centre from the
+-- gun's LeftGrip; mag = block on the mag; out = the mag's way out; bolt = block from the Bolt part (slap = a spot on the
+-- left of the receiver instead, for right-side bolts); boltVia = how it comes in to it; belt / port = shotgun loading spots.
+local SIMPLE = {
+	SMG = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0, -0.27, -0.36), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
+	Shotgun = { fist = Vector3.new(0, -0.125, 0), belt = Vector3.new(-0.3, -0.6, -0.35), port = Vector3.new(-0.04, -0.1, -0.28) },
+	MG = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(-0.12, -0.27, -0.4), slap = Vector3.new(-0.17, 0.12, -0.2) },
+	Coachgun = { fist = Vector3.new(0, -0.1, 0.02), reach = BREAK_SHOULDER },
+	Ranger = { fist = Vector3.new(0, -0.09, -0.04), mag = Vector3.new(0, -0.17, -0.28), slap = Vector3.new(-0.15, 0.15, -0.28) },
+	Patriot = { fist = Vector3.new(0, -0.05, -0.04), mag = Vector3.new(0, -0.31, -0.43), slap = Vector3.new(-0.15, 0.14, -0.28) },
+	Speakeasy = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0.01, -0.33, -0.29), slap = Vector3.new(-0.15, 0.16, -0.28) },
+}
+local DOWN = Vector3.new(0, -1, 0)
+local SHELL_IN_HAND = Vector3.new(0.04, 0.12, -0.14)
+
 -- the left hand + forearm in grip space, measured once from the rest pose
 local restHand, restElbow, restPalm
 do
@@ -386,28 +404,27 @@ local function articulate(wrist, curl, thumb)
 	end
 end
 
--- shown = a break-action reload is playing; w = share of the straight loading pose (0 = the normal hold)
-local function closedArm(shown, w, cam)
-	local m, palm = arms.LeftArm, handJoints.Palm
-	shown = shown and m ~= nil and leftFist ~= nil and palm ~= nil and palm.base ~= nil
+-- The straight arm with the block hand: shown = in use this frame, point = the block's centre (world), load = 0 (holding
+-- the gun: the arm comes up from the bottom left) .. 1 (loading: it reaches in from the side).
+local function simpleArm(shown, point, load, cam, reach)
+	local m = arms.LeftArm
+	shown = shown and m ~= nil and leftFist ~= nil
 	if shown ~= fistShown then
 		fistShown = shown
-		leftFist.Transparency = shown and 0 or 1
+		if leftFist then
+			leftFist.Transparency = shown and 0 or 1
+			leftSleeve.Transparency = shown and 0 or 1
+		end
 		hideLeft(shown)
 	end
-	if leftSleeve then
-		leftSleeve.Transparency = shown and w > 0.02 and 0 or 1
-	end
-	if not shown or w <= 0.001 then
+	if not shown then
 		return
 	end
-	local F = m.Part0.CFrame * m.C0 * m.C1:Inverse()
-	local at = (F * palm.base * palm.motor.C1:Inverse()).Position + cam:VectorToWorldSpace(player:GetAttribute("DevArmShift") or ARM_SHIFT)
-	local dir = (at - cam:PointToWorldSpace(player:GetAttribute("DevShoulder") or ARM_SHOULDER)).Unit
+	local hold = player:GetAttribute("DevShoulderHold") or ARM_HOLD
+	local dir = (point - cam:PointToWorldSpace(hold:Lerp(player:GetAttribute("DevShoulder") or reach or ARM_SHOULDER, load))).Unit
 	-- forearm +Z runs to the hand; the watch side (+Y) stays up
 	local x = cam.UpVector:Cross(dir).Unit
-	local straight = CFrame.fromMatrix(at - dir * FIST_AT.Z, x, dir:Cross(x), dir)
-	m.C0 = m.Part0.CFrame:Inverse() * F:Lerp(straight, w) * m.C1
+	m.C0 = m.Part0.CFrame:Inverse() * CFrame.fromMatrix(point - dir * FIST_AT.Z, x, dir:Cross(x), dir) * m.C1
 end
 
 -- Kit parts keep their palette slot as attr Slot; weapon levels recolour the Furniture (or a modelled wood body).
@@ -471,6 +488,44 @@ for _, name in names do
 		local bolt = gun.model:FindFirstChild("Bolt", true)
 		gun.toMag = rel(magPart, l.magDrop or Vector3.new(0, -0.06, 0))
 		gun.toBolt = rel(bolt, Vector3.new(-0.02, -0.02, 0))
+	end
+	local simple = SIMPLE[name]
+	local gripMark, leftMark = gun.model:FindFirstChild("Grip", true), gun.model:FindFirstChild("LeftGrip", true)
+	local function inGrip(pos)
+		return gripMark.WorldCFrame:PointToObjectSpace(pos)
+	end
+	if simple and gripMark and leftMark then
+		gun.rest = inGrip(leftMark.WorldPosition) + simple.fist
+		gun.simple = simple
+		if simple.mag and gun.Mag then
+			gun.swapArg = { rest = gun.rest, mag = simple.mag, out = simple.out or DOWN, bolt0 = gun.rest, boltVia = simple.boltVia or Vector3.new(-0.16, -0.02, 0.02), boltPull = BOLT_PULL, slap = simple.slap ~= nil }
+			if simple.slap then
+				gun.swapArg.bolt0 = simple.slap
+			elseif gun.Bolt then
+				gun.swapArg.bolt0 = inGrip(gun.Bolt.Part1.Position) + simple.bolt
+			end
+		end
+		if simple.belt then
+			gun.shellArg = { toPort = simple.port - simple.belt }
+		end
+	end
+	if gun.Mag and gripMark then
+		-- grip-space moves of the mag, as a joint offset
+		gun.gripInHandle = gun.Mag.Part0.CFrame:ToObjectSpace(gripMark.WorldCFrame).Rotation
+		if name == "Pistol" then
+			local mag = gun.Mag.Part1
+			local low, up = math.huge, gripMark.WorldCFrame:VectorToObjectSpace(mag.CFrame.UpVector)
+			if up.Y < 0 then
+				up = -up
+			end
+			for _, p in { mag, table.unpack(mag:GetDescendants()) } do
+				if p:IsA("BasePart") then
+					low = math.min(low, inGrip(p.Position).Y - p.Size.Y / 2)
+				end
+			end
+			local bottom = inGrip(mag.Position) + up * ((low - inGrip(mag.Position).Y) / math.max(up.Y, 0.5))
+			gun.pistolArg = { out = -up, seat = bottom - up * 0.05 }
+		end
 	end
 	gun.camo = camoParts(gun.model)
 	if gun.Bolt and Weapons[name].BoltAction then
@@ -640,7 +695,7 @@ for _, name in names do
 				local at = origin:PointToObjectSpace(p.Position)
 				if p.Name:find("Aperture") then
 					p.Transparency = 1 -- the hole you look through
-				elseif p.Name:match("^RearSightDrum") or p.Name:match("^RearEar") or p.Name:match("^RearDrum") then
+				elseif p.Name:match("^RearSightDrum") or not gun.feel.fullAds and (p.Name:match("^RearEar") or p.Name:match("^RearDrum")) then -- full aim view: only the drum goes, its ears stay as the notch
 					table.insert(gun.peep, p)
 				-- Stock* / pistol-grip wood by name too: the shotgun's StockGripNeck + GripBody sit just behind the
 				-- rear sight, right under the eye in ADS
@@ -654,6 +709,40 @@ for _, name in names do
 	end
 	gun.model.Parent = nil
 	weapons[name] = gun
+end
+
+-- the shell the block hand loads into the pump shotgun
+local loadShell, loadShellMotor
+do
+	local function piece(name, color, size, offset)
+		local part = Instance.new("Part")
+		part.Name, part.Shape, part.Size = name, Enum.PartType.Cylinder, size
+		part.Color, part.Material = color, Enum.Material.SmoothPlastic
+		part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow, part.Massless = false, false, false, false, true
+		part.Transparency = 1
+		local m = Instance.new("Motor6D")
+		m.Part0, m.Part1, m.C0 = loadShell or arms.hand, part, offset
+		m.Parent = part
+		part.Parent = arms.model
+		return part, m
+	end
+	loadShell, loadShellMotor = piece("LoadShell", Color3.fromRGB(150, 38, 32), Vector3.new(0.17, 0.066, 0.066), ID)
+	piece("LoadShellBrass", Color3.fromRGB(196, 160, 84), Vector3.new(0.05, 0.072, 0.072), CFrame.new(-0.09, 0, 0))
+end
+local handToGrip = arms.hand.CFrame:ToObjectSpace(arms.grip and arms.grip.WorldCFrame or arms.hand.CFrame)
+local shellShown = false
+local function showShell(at)
+	local shown = at ~= nil
+	if shown ~= shellShown then
+		shellShown = shown
+		for _, part in { loadShell, arms.model.LoadShellBrass } do
+			part.Transparency = shown and 0 or 1
+		end
+	end
+	if at then
+		-- the cylinder's long axis (X) runs to the muzzle, brass to the rear
+		loadShellMotor.C0 = handToGrip * CFrame.new(at) * CFrame.Angles(0, rad(90), 0)
+	end
 end
 
 local current
@@ -749,6 +838,7 @@ local function swap(name)
 	current = name
 	weapons[name].model.Parent = arms.model
 	setFist(name == "Knife")
+	fistShown = nil
 	hideLeft(false)
 	local l = LEFT[name]
 	articulate(l and l.wrist, l and l.curl, l and l.thumb)
@@ -808,7 +898,7 @@ end
 
 function Viewmodel.shellIn(dur)
 	loading.target = 1
-	play(Poses.shellIn, dur, nil, nil, Poses.cues.shellIn)
+	play(Poses.shellIn, dur, weapons[current].shellArg or { toPort = Vector3.zero }, nil, Poses.cues.shellIn)
 end
 
 function Viewmodel.shellEnd()
@@ -874,6 +964,16 @@ function Viewmodel.reload(dur, empty)
 		play(Poses.revolver, dur, gun.revolverArg, nil, Poses.cues.revolver)
 		return
 	end
+	if gun.pistolArg then
+		gun.pistolArg.empty = empty
+		play(Poses.pistol, dur, gun.pistolArg, nil, Poses.cues.pistol)
+		return
+	end
+	if gun.swapArg then
+		gun.swapArg.empty = empty
+		play(Poses.magSwap, dur, gun.swapArg, nil, empty and Poses.cues.magSwapEmpty or Poses.cues.magSwap)
+		return
+	end
 	if gun.left and gun.toMag then
 		local cues = empty and (gun.feel.emptyCues or Poses.cues.reloadLongEmpty) or (gun.feel.cues or Poses.cues.reloadLong)
 		play(Poses.reloadLong, dur, { empty = empty, toMag = gun.toMag, toBolt = gun.toBolt }, nil, cues)
@@ -886,8 +986,9 @@ end
 function Viewmodel.stopReload()
 	loading.target = 0
 	if action and (action.pose == Poses.reload or action.pose == Poses.reloadLong or action.pose == Poses.breakAction
-		or action.pose == Poses.revolver or action.pose == Poses.shellIn or action.pose == still) then
-		slideLock = action.pose == Poses.reload and action.arg or false
+		or action.pose == Poses.revolver or action.pose == Poses.shellIn or action.pose == Poses.magSwap or action.pose == Poses.pistol
+		or action.pose == still) then
+		slideLock = action.pose == Poses.reload and action.arg or action.pose == Poses.pistol and action.arg.empty or false
 		action = nil
 	end
 end
@@ -984,7 +1085,7 @@ local function update(dt)
 			while cue and u >= cue[1] do
 				action.cue += 1
 				GunFX.cue(cue[2], weapons[current])
-				if cue[2] == "Slide" then
+				if cue[2] == "Slide" and action.pose ~= Poses.magSwap then
 					boltPullAt = now
 				end
 				cue = action.cues[action.cue]
@@ -996,7 +1097,7 @@ local function update(dt)
 	end
 	if current == "Knife" then
 		left = LEFT_AWAY * left
-	elseif gunNow.left then
+	elseif gunNow.left and not gunNow.simple then
 		left = left * gunNow.left
 	end
 	local load = math.clamp(loading:update(dt), 0, 1)
@@ -1047,6 +1148,9 @@ local function update(dt)
 	if gun.Slide then
 		local t = now - shotAt
 		local z = (slideLock or locked) and SLIDE_BACK or (t < 0.08 and SLIDE_BACK * (1 - t / 0.08) or 0)
+		if action and action.pose == Poses.pistol then
+			z = SLIDE_COCKED * action.arg.slide
+		end
 		gun.Slide.C0 = gun.slideBase * CFrame.new(0, 0, z)
 	end
 	if gun.Bolt and gun.boltAction then
@@ -1060,6 +1164,9 @@ local function update(dt)
 		local t, pull = now - shotAt, now - boltPullAt
 		local z = t < 0.06 and BOLT_KICK * (1 - t / 0.06) or 0
 		z = math.max(z, pull < 0.3 and BOLT_PULL * math.sin(math.pi * pull / 0.3) or 0)
+		if action and action.pose == Poses.magSwap then
+			z = BOLT_PULL * action.arg.bolt
+		end
 		gun.Bolt.C0 = gun.BoltBase * CFrame.new(0, 0, z)
 	end
 	if gun.belt then
@@ -1079,6 +1186,9 @@ local function update(dt)
 			end
 		end
 		local shown = math.min(player:GetAttribute("Mag") or n, n)
+		if action and action.pose == Poses.magSwap and action.arg.out1 then
+			shown = 0 -- the belt leaves with the box
+		end
 		if shown ~= gun.beltShown then
 			gun.beltShown = shown
 			for i, links in belt do
@@ -1145,7 +1255,12 @@ local function update(dt)
 		end
 	end
 	if gun.Mag then
-		gun.Mag.C0 = gun.magBase * CFrame.new(0, magY, 0)
+		local at = action and (action.pose == Poses.magSwap or action.pose == Poses.pistol) and action.arg.magAt
+		if at then
+			gun.Mag.C0 = CFrame.new(gun.gripInHandle * at) * gun.magBase
+		else
+			gun.Mag.C0 = gun.magBase * CFrame.new(0, magY, 0)
+		end
 		setMagHidden(gun, magHidden)
 	end
 	setFlash(gun, now - shotAt < 0.045)
@@ -1159,8 +1274,28 @@ local function update(dt)
 			p.LocalTransparencyModifier = aimed and 1 or 0
 		end
 	end
-	local breaking = action and action.pose == Poses.breakAction and action.arg
-	closedArm(breaking ~= nil and breaking ~= false, breaking and breaking.straight or 0, cam) -- last: after the left arm is posed
+	-- last: the simple left arm
+	local arg = action and type(action.arg) == "table" and action.arg
+	local g = arms.root.CFrame * arms.rootToGrip
+	if gun.simple then
+		local at, reach, shell = gun.rest, arg and arg.arm or 0, nil
+		if action and action.pose == Poses.breakAction then
+			-- the pose moves the palm's hold; the block hand's own rest blends into it as the arm reaches in
+			reach = arg.straight or 0
+			at = gun.rest:Lerp(arg.pivot + g:VectorToObjectSpace(cam:VectorToWorldSpace(player:GetAttribute("DevArmShift") or ARM_SHIFT)), reach)
+		elseif gun.simple.belt then
+			at = at:Lerp(gun.simple.belt, load)
+			reach = load
+			shell = action and action.pose == Poses.shellIn and arg.shell
+		end
+		at += left.Position
+		showShell(shell and at + SHELL_IN_HAND or nil)
+		simpleArm(true, g:PointToWorldSpace(at), reach, cam, gun.simple.reach)
+	else
+		showShell(nil)
+		local loading = action and action.pose == Poses.pistol and arg.fist
+		simpleArm(loading, loading and g:PointToWorldSpace(arg.hand), 1, cam)
+	end
 end
 
 RunService:BindToRenderStep("Viewmodel", Enum.RenderPriority.Camera.Value + 2, update)

@@ -171,7 +171,7 @@ function ZombieVoices.start()
 	group.Name = "Voices"
 	group.Volume = 1
 	local squash = Instance.new("CompressorSoundEffect") -- nothing jumps out of the mix
-	squash.Threshold, squash.Ratio, squash.Attack, squash.Release, squash.MakeupGain = -22, 8, 0.02, 0.35, 0
+	squash.Threshold, squash.Ratio, squash.Attack, squash.Release, squash.GainMakeup = -22, 8, 0.02, 0.35, 0
 	squash.Parent = group
 	group.Parent = Sfx.groups.SFX
 	local folder = workspace:WaitForChild("Zombies")

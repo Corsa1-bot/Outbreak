@@ -24,7 +24,7 @@ All map / environment work for Outbreak goes through the **roblox-map-builder** 
 8. Hooks: anchors.json → `<Name>Hooks.lua` → our gameplay contract (below). Play-test zombies pathing in every zone.
 
 ## Outbreak-specific rules
-- Budgets tighter than the skill's: whole map ≤ 200k tris (zombies + gore + viewmodel share the phone budget), props ≤ 6k, hero ≤ 20k.
+- Budgets tighter than the skill's: whole map ≤ 230k tris (user raised it from 200k on 2026-11-25 for the remodels) (zombies + gore + viewmodel share the phone budget), props ≤ 6k, hero ≤ 20k.
 - Zombie maps are small and tight: doorways ≥ 6 wide (chokepoints), one kitable loop per map, zombie spawn edges out of player sightlines, nothing may block NavMesh paths (check collision table: dressing that zombies walk past = `none` or `box`).
 - Interiors: roofs/ceilings separate no-collision props if the camera clips; first person means interiors are seen up close: spend triangles at eye height.
 - Lighting: the export's `ApplyLook()` values become Lane B's Look config (Lane B owns Lighting); dark night, never pure black; glow from props (Neon) + few PointLights.

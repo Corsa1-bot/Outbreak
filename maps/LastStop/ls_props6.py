@@ -31,7 +31,7 @@ def spline(ctrl, n=14):
     return out
 
 
-def fray(P, tip, d, r, rng, strands=3, L=.34):
+def fray(P, tip, d, r, rng, strands=2, L=.34):
     """stripped end: pale inner insulation, then copper strands curling apart"""
     d = d.normalized()
     side = d.orthogonal().normalized()
@@ -46,11 +46,11 @@ def fray(P, tip, d, r, rng, strands=3, L=.34):
     P.tips.append([round(v, 3) for v in tip + d * L * .5])
 
 
-Q = .62                                                                                    # sweep resolution (map budget)
+Q = .56                                                                                    # sweep resolution (map budget)
 
 
 def wire(P, ctrl, r, col, rng, n=14, sides=5, end=True, q=Q):                              # q = 1 for spirals (they go zigzag)
-    n, sides = max(8, round(n * q)), 4 if r < .06 else sides
+    n, sides = max(9, round(n * q)), 3 if r < .05 else 4
     pts = spline(ctrl, n)
     T(P, pts, r, col[0], sides, col[1], cap=not end)
     if end: fray(P, pts[-1], pts[-1] - pts[-2], r, rng)
@@ -120,7 +120,7 @@ def _fissure(P, pts, wid, mat, base, rng, heave, reach):
             slab(P, top, bot, SF(lambda c_, nn, t=tone: (mat, t) if nn.y > .6 else ('concrete', t * .62), up=.08))
 
 
-def floor_crack(seed=1, L=9.0, mat='concrete', base=.46, wires=3):
+def floor_crack(seed=1, L=9.0, mat='concrete', base=.46, wires=2):
     """heaved floor crack: a wandering fissure with two branches, lifted slabs, bent rebar, a snapped conduit and wires"""
     rng = random.Random(seed * 13 + 5)
     P = Prop('FloorCrack_%s_s%d' % (mat, seed))
@@ -137,7 +137,7 @@ def floor_crack(seed=1, L=9.0, mat='concrete', base=.46, wires=3):
             br.append(br[-1] + V(math.cos(ang) * .62, 0, math.sin(ang) * .62) + V(rng.uniform(-.12, .12), 0, rng.uniform(-.12, .12)))
             ang += rng.uniform(-.3, .3)
         _fissure(P, br, [.2, .15, .11, .06, .015], mat, base, rng, .12, .34)
-    for q in range(3):                                                                     # bent rebar across the gap
+    for q in range(2):                                                                     # bent rebar across the gap
         j = 3 + q
         c = pts[j] + V(rng.uniform(-.3, .3), 0, 0)
         w = wid[j] + .12
@@ -157,7 +157,7 @@ def floor_crack(seed=1, L=9.0, mat='concrete', base=.46, wires=3):
     c = pts[2] + V(0, .02, 0)                                                              # a loose loop lying over the slabs
     wire(P, [c + V(0, -.08, 0), c + V(-.06, .38, .12), c + V(-.32, .62, .34), c + V(-.75, .58, .5), c + V(-1.1, .42, .3), c + V(-1.14, .38, -.12), c + V(-.82, .46, -.5),
              c + V(-.36, .4, -.86), c + V(.1, .22, -1.2), c + V(.5, .1, -1.62), c + V(.95, .14, -1.78)], .055, ('rubber', .42), rng, 28)
-    for q in range(12):                                                                    # chips
+    for q in range(5):                                                                    # chips
         j = rng.randrange(1, k)
         s = rng.choice((-1, 1))
         r = rng.uniform(.06, .17)

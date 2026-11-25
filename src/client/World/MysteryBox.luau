@@ -138,6 +138,7 @@ local function show(spot)
 	-- the kit was built at the origin (pallet bottom centre), front along -Z: place that on the spot
 	model:PivotTo(spot.CFrame * model:GetPivot())
 	local v = { model = model, angle = 0 }
+	local meshes = ReplicatedStorage:FindFirstChild("MysteryBoxMesh") -- the modelled box (Build/Remodel): replaces the part-built crate
 	if not active then
 		for _, n in { "Crate", "Lid" } do
 			local g = model:FindFirstChild(n)
@@ -151,9 +152,27 @@ local function show(spot)
 			return a and a.WorldCFrame
 		end
 		v.hinge = marker("LidHinge") or spot.CFrame
+		local lightPos = marker("LightAt")
+		if meshes then
+			for name, at in { Crate = v.hinge * CFrame.new(0, -2.05, -1.25), Lid = v.hinge } do
+				local g = model:FindFirstChild(name)
+				if g then
+					g:Destroy()
+				end
+				local m = meshes[name]:Clone()
+				anchorAll(m)
+				m:PivotTo(at)
+				m.Parent = model
+			end
+		end
 		v.rise = marker("GunRise") or spot.CFrame + Vector3.new(0, 2.6, 0)
 		v.lid = lidParts(model, v.hinge)
 		local lightAt = model:FindFirstChild("LightAt", true)
+		if not lightAt then -- it went with the old crate
+			lightAt = Instance.new("Attachment")
+			lightAt.Parent = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+			lightAt.WorldCFrame = lightPos or spot.CFrame + Vector3.new(0, 2, 0)
+		end
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness, light.Shadows = GOLD, 12, 0.6, false
 		light.Parent = lightAt or model.PrimaryPart

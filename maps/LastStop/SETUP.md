@@ -1,7 +1,7 @@
 # Last Stop v2: rebuild + import (Lane A)
 
 1. Build (headless): `blender -b --factory-startup --python ls_map.py -- norender` (previews: drop `norender`; `power` = power-on look).
-2. Export: `blender -b ls_map.blend --python <skill>/scripts/roblox_export.py -- --name LastStop --materials --budget 200000
+2. Export: `blender -b ls_map.blend --python <skill>/scripts/roblox_export.py -- --name LastStop --materials --budget 230000
    --prop-budget 6000 --hero-budget 20000 --hero "ScreenTower|Canopy" --water "(?i)water|lake|river|stream|pond|falls|moat"
    --float-ok "(?i)hang|Poster|CeilGrid|Troffer|Pendant|AisleSign|ConvexMirror|ShopLight|PowerBox|NeonOwl|glow|MotelUnit|Rail|Stair|WinFrame|BoardedGlass|lamp-rope|rope"`
    (`pool` is not water here; wall/ceiling fixtures hang on purpose). Must end `EXPORT_OK`.

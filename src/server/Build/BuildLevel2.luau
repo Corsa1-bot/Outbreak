@@ -11,6 +11,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Setup = require(script.Parent.LastStopSetup)
 local Hooks = require(script.Parent.LastStopHooks)
 local Graffiti = require(ReplicatedStorage.Shared.Modules.Graffiti)
+local Remodel = require(script.Parent.Remodel)
 
 local SILL, TOP = 3, 9
 -- how far out zombies appear for each window (room before walls / fences / other buildings)
@@ -485,6 +486,7 @@ function Build.build()
 
 	level.Parent = map
 	Build.polish(level)
+	Remodel.apply(level)
 
 	-- outskirt bushes sit on the REAL surface: terrain voxels round the generated heights, so snap each one to the
 	-- mean of 5 rays that hit only Terrain + Static_Ground, then sink it a little (no floating edges, no buried bushes)

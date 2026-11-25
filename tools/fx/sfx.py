@@ -35,5 +35,5 @@ for q in sys.argv[2:]:
             desc = (asset.get("description") or "").split("\n")[0][:90]
             print(f"{asset.get('id')} {dur}s {asset.get('title', asset.get('name'))[:50]} | {desc}")
             seen += 1
-            if seen >= 4:
+            if seen >= int(__import__("os").environ.get("N","4")):
                 break

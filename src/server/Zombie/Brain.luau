@@ -145,7 +145,8 @@ function Brain.run(zombie: Model, w, stats, anim)
 			-- leash: a zombie left far behind (players moved to another zone) comes back in from a spawn near them
 			farSince = nil
 			relocate(now)
-		elseif walking and still > 8 and stats.relocate and not root.Anchored then
+		elseif walking and (still > 8 or still > 2.5 and move.failed and target and math.abs(target.Position.Y - root.Position.Y) > 4)
+			and stats.relocate and not root.Anchored then
 			-- properly wedged: come back in from a spawn point instead (spawns are out of sight)
 			relocate(now)
 		elseif walking and still > 2.5 then

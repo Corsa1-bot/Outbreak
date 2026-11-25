@@ -52,6 +52,15 @@ local function findPath(path, from: Vector3, goal: Vector3)
 	if way then
 		return way, false
 	end
+	-- pressed up against furniture we are off the navmesh: start from a step to the side
+	local spin = math.random() * 360
+	for k = 0, 3 do
+		local near = from + CFrame.Angles(0, math.rad(spin + k * 90), 0) * Vector3.new(0, 0, 2.5)
+		local ok = pcall(path.ComputeAsync, path, near, goal)
+		if ok and path.Status == Enum.PathStatus.Success then
+			return path:GetWaypoints(), false
+		end
+	end
 	local back = flatten(from - goal)
 	back = back.Magnitude > 0.1 and back.Unit or Vector3.xAxis
 	for _, spot in { { 4, 0 }, { 5, 70 }, { 5, -70 }, { 6, 180 }, { 9, 0 }, { 9, 120 }, { 9, -120 } } do
@@ -68,13 +77,13 @@ end
 function Mover.new(hum: Humanoid, root: BasePart, radius: number?)
 	local m = {
 		hum = hum, root = root, radius = radius or math.clamp(root.Size.X / 2 + 0.25, 1.2, 1.7), goal = nil, moving = false,
-		way = nil, index = 1, direct = false, seen = 0, dir = Vector3.zero, aim = nil,
+		way = nil, index = 1, direct = false, seen = 0, lost = -10, dir = Vector3.zero, aim = nil,
 		planning = false, planned = -10, plannedGoal = nil, failed = false, thinkAt = os.clock() + math.random() * THINK,
 		sideUntil = 0, side = 1,
 	}
 	local path = PathfindingService:CreatePath({
-		AgentRadius = 1.8, -- doors are ~4 wide: wider agents (the boss) found no way out of rooms
-		 AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 4,
+		-- doors are ~4 wide: wider agents (the boss) found no way out of rooms
+		AgentRadius = 1.8, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 4,
 	})
 	local turn = Instance.new("AlignOrientation")
 	turn.Mode = Enum.OrientationAlignmentMode.OneAttachment
@@ -157,10 +166,13 @@ local function think(m, now: number)
 	-- straight at it: seen twice running before we leave the path, dropped at once when blocked
 	if clear(pos, goalAt, stand, m.radius) then
 		m.seen += 1
-		if m.seen >= 2 then
+		if m.seen >= 2 and now - m.lost > 1.5 then
 			m.direct = true
 		end
 	else
+		if m.direct then
+			m.lost = now -- no flip-flopping between the straight line and the path
+		end
 		m.seen, m.direct = 0, false
 	end
 	if m.direct then

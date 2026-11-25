@@ -92,7 +92,7 @@ local FEED_TIME = 0.07 -- belt advances one link per shot
 -- hidden. At the hip the stock is far below the sight line and leaves the screen at the corner on its own.
 local STOCK_EYE = Vector3.new(0.3, 0.22, 0.25)
 -- the shotgun tilts its loading port toward you while shells go in
-local LOAD_TILT = CFrame.new(-0.06, 0.06, 0.05) * CFrame.Angles(rad(10), rad(-8), rad(-32))
+local LOAD_TILT = CFrame.new(-0.22, 0.2, -0.16) * CFrame.Angles(rad(8), rad(-2), rad(-30))
 local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true }
 -- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
 local LEFT_HIDE = { Shotgun = { IndexFinger = true } }
@@ -178,7 +178,8 @@ end
 -- the bottom-left of the screen (camera space) while it loads. Studio: DevFist / DevShoulder / DevArmShift (Vector3).
 local FIST_SIZE = Vector3.new(0.17, 0.17, 0.17)
 local FIST_AT = CFrame.new(0, 0, 0.785) -- forearm space, just past the glove cuff
-local ARM_SHOULDER = Vector3.new(-1.25, -0.8, -0.85)
+local ARM_SHOULDER = Vector3.new(-1.2, -1.1, -0.8)
+local BREAK_SHOULDER = Vector3.new(-1.25, -0.8, -0.85) -- break-action loading: level, in over the top
 local ARM_HOLD = Vector3.new(-0.75, -1.05, -0.2)
 local ARM_SHIFT = Vector3.new(-0.08, 0.04, 0) -- hand off the held palm (camera space): keeps the chambers in view
 local leftFist, leftSleeve
@@ -292,13 +293,13 @@ local SIMPLE = {
 	SMG = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0, -0.27, -0.36), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
 	Shotgun = { fist = Vector3.new(0, -0.125, 0), belt = Vector3.new(-0.3, -0.6, -0.35), port = Vector3.new(-0.02, -0.03, -0.24) },
 	MG = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(-0.12, -0.27, -0.4), slap = Vector3.new(-0.17, 0.12, -0.2) },
-	Coachgun = { fist = Vector3.new(0, -0.1, 0.02) },
+	Coachgun = { fist = Vector3.new(0, -0.1, 0.02), reach = BREAK_SHOULDER },
 	Ranger = { fist = Vector3.new(0, -0.09, -0.04), mag = Vector3.new(0, -0.17, -0.28), slap = Vector3.new(-0.15, 0.15, -0.28) },
 	Patriot = { fist = Vector3.new(0, -0.05, -0.04), mag = Vector3.new(0, -0.31, -0.43), bolt = Vector3.new(-0.05, 0.04, 0.02), boltVia = Vector3.new(-0.08, 0.06, 0) },
 	Speakeasy = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0.01, -0.33, -0.29), slap = Vector3.new(-0.15, 0.16, -0.28) },
 }
 local DOWN = Vector3.new(0, -1, 0)
-local SHELL_IN_HAND = Vector3.new(0.02, 0.06, -0.12)
+local SHELL_IN_HAND = Vector3.new(0.02, 0.07, -0.15)
 
 -- the left hand + forearm in grip space, measured once from the rest pose
 local restHand, restElbow, restPalm
@@ -404,7 +405,7 @@ end
 
 -- The straight arm with the block hand: shown = in use this frame, point = the block's centre (world), load = 0 (holding
 -- the gun: the arm comes up from the bottom left) .. 1 (loading: it reaches in from the side).
-local function simpleArm(shown, point, load, cam)
+local function simpleArm(shown, point, load, cam, reach)
 	local m = arms.LeftArm
 	shown = shown and m ~= nil and leftFist ~= nil
 	if shown ~= fistShown then
@@ -419,7 +420,7 @@ local function simpleArm(shown, point, load, cam)
 		return
 	end
 	local hold = player:GetAttribute("DevShoulderHold") or ARM_HOLD
-	local dir = (point - cam:PointToWorldSpace(hold:Lerp(player:GetAttribute("DevShoulder") or ARM_SHOULDER, load))).Unit
+	local dir = (point - cam:PointToWorldSpace(hold:Lerp(player:GetAttribute("DevShoulder") or reach or ARM_SHOULDER, load))).Unit
 	-- forearm +Z runs to the hand; the watch side (+Y) stays up
 	local x = cam.UpVector:Cross(dir).Unit
 	m.C0 = m.Part0.CFrame:Inverse() * CFrame.fromMatrix(point - dir * FIST_AT.Z, x, dir:Cross(x), dir) * m.C1
@@ -1288,7 +1289,7 @@ local function update(dt)
 		end
 		at += left.Position
 		showShell(shell and at + SHELL_IN_HAND or nil)
-		simpleArm(true, g:PointToWorldSpace(at), reach, cam)
+		simpleArm(true, g:PointToWorldSpace(at), reach, cam, gun.simple.reach)
 	else
 		showShell(nil)
 		local loading = action and action.pose == Poses.pistol and arg.fist

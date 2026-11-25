@@ -356,7 +356,7 @@ def diner_counter(L=24.0, seed=3):
     pie = cyl(.55, .25, 10); at(pie, (L / 2 - 2.0, H + .15, .2)); P.add(pie, S('laminate', base=.75, up=.2, jit=0), True)
     return P
 
-def backbar(L=20.0, seed=4):
+def backbar(L=20.0, seed=4, urns=True):
     """diner back bar against the wall: lower steel cabinets, coffee urns, shake mixer, cake stand, menu board (blank),
     shelf with mugs. Back on z = 0."""
     P = Prop('Backbar_s%d' % seed); rng = random.Random(seed)
@@ -366,7 +366,7 @@ def backbar(L=20.0, seed=4):
         P.add(quad(2.3, 2.6, 'z', -2.21, x, 1.6), S('steel', base=.5 + .05 * (k % 2), up=0, jit=0))
         P.add(at(box((.8, .06, .08), 0), (x, 2.7, -2.25)), S('steel', base=.85, up=0, jit=0))
     B(P, (L + .2, .14, 2.3), (0, 3.25, -1.1), 'laminate', .04, base=.55)
-    for k in range(2):         # coffee urns
+    for k in range(2 if urns else 0):         # coffee urns
         u = lathe([(.7, 0), (.7, .3), (.6, .4), (.6, 2.0), (.65, 2.1), (.4, 2.4), (.1, 2.5), (0, 2.55)], 10); at(u, (-L / 2 + 2 + k * 1.8, 3.32, -1.2))
         P.add(u, S('steel', base=.8, up=.2, jit=0), True)
         P.add(at(box((.12, .3, .3), .02), (-L / 2 + 2 + k * 1.8, 3.6, -1.95)), S('rubber', base=.3, up=0, jit=0))

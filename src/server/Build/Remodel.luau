@@ -1,0 +1,367 @@
+-- Edit-time: the remodel kit (maps/LastStop/remodel_export.py -> one uploaded model) put into the built level.
+--   Remodel.assemble(imported)  groups the parts into ServerStorage.RemodelKit models (materials, colours, pivots)
+--   Remodel.apply(level)        swaps doors, debris, fences, the back bar, sign letters; places the cracks + ceilings;
+--                               puts the mystery box meshes in ReplicatedStorage.MysteryBoxMesh. Safe to run again.
+-- BuildLevel2.build() calls apply() when the kit is there.
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Kit = require(script.Parent.RemodelKit)
+local Spots = require(ReplicatedStorage.Shared.Config.Breakouts).Spots
+
+local DEBRIS_SCALE = 1.22
+local LETTERS = {
+	Sign_aisle0w = "Letters_aisle0", Sign_aisle0e = "Letters_aisle0", Sign_aisle1w = "Letters_aisle1", Sign_aisle1e = "Letters_aisle1",
+	Sign_hut = "Letters_hut", Sign_lightbox = "Letters_lightbox", ["Sign_gas-1"] = "Letters_gas", Sign_gas1 = "Letters_gas",
+}
+
+-- the map is dark: what read well in the render went black or lost its contrast in Studio
+local LETTER_FACE, LETTER_SIDE = Color3.fromRGB(158, 34, 30), Color3.fromRGB(92, 18, 18)
+local function tint(name: string, c: Color3, material: string): Color3
+	if name:match("^DoorPanelB") and material == "Metal" then
+		return Color3.new(math.min(c.R * 1.45, 1), math.min(c.G * 1.45, 1), math.min(c.B * 1.4, 1))
+	elseif name:match("^DoorPanelB") and c.R > 0.4 and c.G < 0.2 then
+		return Color3.fromRGB(176, 40, 36)
+	elseif name:match("^MysteryBox") and material == "Metal" then -- gunmetal, not the palette's green-grey
+		local v = (c.R + c.G + c.B) / 3
+		return Color3.new(v * 0.94, v * 0.96, v * 1.02)
+	elseif name:match("^MysteryBox") and material == "Plastic" and c.G > 0.3 then -- old brass, not bollard yellow
+		local v = c.R / 0.78
+		return Color3.fromRGB(168 * v, 130 * v, 66 * v)
+	elseif name:match("^Debris_") and material == "Rubber" then
+		return Color3.fromRGB(82, 80, 77)
+	elseif name:match("^Debris_") and material == "WoodPlanks" then
+		return Color3.fromRGB(122, 98, 72)
+	elseif name:match("^Letters_aisle") then -- on cream / tan boards
+		return name:match("_C0$") and LETTER_FACE or LETTER_SIDE
+	end
+	return c
+end
+-- doors whose plain side met the player: the wheel faces where you come from (the prompt side; the shop for ShopBack)
+local FACE_AWAY = { Door_ShopBack = true }
+
+local Remodel = {}
+
+local function style(p: MeshPart, info)
+	p.Anchored, p.CanTouch, p.CanCollide, p.CanQuery = true, false, false, false
+	p.Material = Enum.Material[info[1]]
+	p.Color = tint(p.Name, Color3.fromRGB(info[2], info[3], info[4]), info[1])
+	if p.Material == Enum.Material.Glass then
+		p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(70, 96, 92), 0.2, 0.3
+	end
+	if p.Name == "Letters_hut_C0" then
+		p.Color = Color3.fromRGB(110, 78, 24)
+	elseif p.Name == "Letters_hut_C1" then -- lit faces: the hut wall is dark at night
+		p.Material, p.Color = Enum.Material.Neon, Color3.fromRGB(196, 146, 58)
+	end
+	p.CastShadow = p.Material ~= Enum.Material.Neon and p.Size.Magnitude > 1.5
+end
+
+-- The importer may turn / move / rescale the whole thing: the kit knows where every part's centre belongs.
+function Remodel.assemble(imported: Instance): string
+	local found, at, want = {}, Vector3.zero, Vector3.zero
+	for _, p in imported:GetDescendants() do
+		local info = p:IsA("MeshPart") and Kit.Parts[p.Name]
+		if info then
+			table.insert(found, { p = p, info = info, to = Vector3.new(info[5], info[6], info[7]) })
+		end
+	end
+	assert(#found > 0, "no remodel parts in " .. imported:GetFullName())
+	for _, f in found do
+		at += f.p.Position
+		want += f.to
+	end
+	at /= #found
+	want /= #found
+	local best, bestErr, bestScale = nil, math.huge, 1
+	local a, b = 0, 0
+	for _, f in found do
+		a += (f.p.Position - at).Magnitude
+		b += (f.to - want).Magnitude
+	end
+	bestScale = b / a
+	for k = 0, 3 do
+		local rot = CFrame.Angles(0, k * math.pi / 2, 0)
+		local err = 0
+		for _, f in found do
+			err += (rot * ((f.p.Position - at) * bestScale) - (f.to - want)).Magnitude
+		end
+		if err < bestErr then
+			best, bestErr = rot, err
+		end
+	end
+	assert(bestErr / #found < 0.05, "remodel parts don't line up, mean error " .. bestErr / #found)
+	local folder = ServerStorage:FindFirstChild("RemodelKit")
+	if folder then
+		folder:Destroy()
+	end
+	folder = Instance.new("Folder")
+	folder.Name = "RemodelKit"
+	folder.Parent = ServerStorage
+	for _, f in found do
+		local name = f.p.Name:gsub("_C%d+$", ""):gsub("_Glow_%a+$", "")
+		local m = folder:FindFirstChild(name)
+		if not m then
+			m = Instance.new("Model")
+			m.Name = name
+			m.Parent = folder
+		end
+		local p = f.p:Clone()
+		p:ClearAllChildren()
+		p.Size *= bestScale
+		p.CFrame = CFrame.new(f.to) * best * f.p.CFrame.Rotation
+		style(p, f.info)
+		p.Parent = m
+	end
+	for _, m in folder:GetChildren() do
+		m.WorldPivot = CFrame.new()
+		if m.Name:match("^Chainlink") then
+			for _, p in m:GetChildren() do
+				pcall(function()
+					p.DoubleSided = true -- the wires are one-sided ribbons
+				end)
+			end
+		end
+	end
+	return ("%d parts, %d models, scale %.4f, yaw %d, mean error %.4f"):format(#found, #folder:GetChildren(), bestScale,
+		math.round(math.deg(select(2, best:ToOrientation()))), bestErr / #found)
+end
+
+local function yawOnly(cf: CFrame): CFrame
+	local look = cf.LookVector * Vector3.new(1, 0, 1)
+	return CFrame.lookAt(cf.Position, cf.Position + look)
+end
+
+local function firstPart(m: Instance): BasePart?
+	return m:FindFirstChildWhichIsA("BasePart", true)
+end
+
+-- `name` from the kit at cf, taking the collision settings of the model it replaces
+local function swap(folder: Instance, old: Model, name: string, cf: CFrame, scale: number?): Model?
+	local tpl = folder:FindFirstChild(name)
+	if not tpl then
+		warn("[Remodel] kit is missing " .. name)
+		return nil
+	end
+	local new = tpl:Clone()
+	if scale then
+		new:ScaleTo(scale)
+	end
+	new:PivotTo(cf)
+	local ref = firstPart(old)
+	for _, p in new:GetChildren() do
+		if ref and p.Material ~= Enum.Material.Neon then
+			p.CanCollide, p.CanQuery, p.CollisionGroup = ref.CanCollide, ref.CanQuery, ref.CollisionGroup
+			if CollectionService:HasTag(ref, "BulletPass") then
+				CollectionService:AddTag(p, "BulletPass")
+			end
+		end
+	end
+	new:SetAttribute("Remodel", true)
+	for k, v in old:GetAttributes() do
+		new:SetAttribute(k, v)
+	end
+	new.Parent = old.Parent
+	old:Destroy()
+	return new
+end
+
+local function doors(folder, level)
+	for _, target in level.Structure:GetChildren() do
+		for _, leaf in target:GetChildren() do
+			local side = leaf:IsA("Model") and (leaf.Name:match("^DoorPanel_metal_([LR])$") or leaf.Name:match("^DoorPanelB_([LR])$"))
+			if side and target.Name:match("^Door_") then
+				local cf, buy = leaf:GetPivot(), level.Buyables:FindFirstChild("Buy_" .. target.Name)
+				local to = buy and (buy.Position - target.Seal.Position) * (FACE_AWAY[target.Name] and -1 or 1)
+				if to and cf.LookVector:Dot(to) < 0 then -- same hinge, same free edge, turned round
+					cf *= CFrame.Angles(0, math.pi, 0)
+					side = side == "L" and "R" or "L"
+				end
+				swap(folder, leaf, "DoorPanelB_" .. side, cf)
+			end
+		end
+	end
+end
+
+local function debris(folder, level)
+	for _, target in level.Structure:GetChildren() do
+		local n = target.Name:match("^Debris_")
+		local seal = n and target:FindFirstChild("Seal")
+		local buy = level.Buyables:FindFirstChild("Buy_" .. target.Name)
+		for _, old in target:GetChildren() do
+			local seed = old:IsA("Model") and old.Name:match("^Debris_[sb](%d)$")
+			if seed and seal and buy then
+				-- standing in the opening, its front to the side the buyer stands on
+				local floor = seal.Position - Vector3.new(0, seal.Size.Y / 2, 0)
+				local to = (buy.Position - seal.Position) * Vector3.new(1, 0, 1)
+				local new = swap(folder, old, "Debris_b" .. seed, CFrame.lookAt(floor, floor + to), DEBRIS_SCALE)
+				if new then
+					for _, p in new:GetChildren() do
+						p.CanCollide = false -- the Seal is the wall
+					end
+				end
+			end
+		end
+	end
+end
+
+local function fences(folder, level)
+	local n = 0
+	for _, old in level.Structure.LastStop:GetDescendants() do
+		if old:IsA("Model") and old.Name:match("^Chainlink") and not old:GetAttribute("Remodel") then
+			local name = old.Name:gsub("_v%d+$", "")
+			if folder:FindFirstChild(name) then
+				-- the old collision stays (an invisible box), the new mesh is looks only
+				local cf, size = old:GetBoundingBox()
+				local ref = firstPart(old)
+				local box = Instance.new("Part")
+				box.Name = "FenceBox"
+				box.Anchored, box.CanTouch, box.Transparency, box.CastShadow = true, false, 1, false
+				box.Size, box.CFrame = size, cf
+				box.CanCollide, box.CanQuery, box.CollisionGroup = ref.CanCollide, ref.CanQuery, ref.CollisionGroup
+				if CollectionService:HasTag(ref, "BulletPass") then
+					CollectionService:AddTag(box, "BulletPass")
+				end
+				local new = swap(folder, old, name, old:GetPivot())
+				if new then
+					for _, p in new:GetChildren() do
+						p.CanCollide, p.CanQuery, p.CastShadow = false, false, true
+					end
+					box.Parent = new
+					n += 1
+				end
+			end
+		end
+	end
+	return n
+end
+
+local function backbar(folder, level)
+	for _, old in level.Structure.LastStop:GetDescendants() do
+		if old:IsA("Model") and old.Name:match("^Backbar_[sb]") then
+			local cf = old:GetPivot()
+			local ref = firstPart(old)
+			local collide = ref and ref.CanCollide
+			local new = swap(folder, old, "Backbar_b", cf)
+			if new then
+				for _, p in new:GetChildren() do
+					p.CanCollide, p.CanQuery = false, false
+				end
+				for _, b in { { Vector3.new(20, 3.3, 2.3), Vector3.new(0, 1.65, -1.15) }, { Vector3.new(4.2, 3, 2.2), Vector3.new(-7.5, 4.8, -1.15) } } do
+					local box = Instance.new("Part")
+					box.Name = "BarBox"
+					box.Anchored, box.CanTouch, box.Transparency, box.CastShadow, box.CanCollide = true, false, 1, false, collide == true
+					box.Size, box.CFrame = b[1], cf * CFrame.new(b[2])
+					box.Parent = new
+				end
+			end
+		end
+	end
+end
+
+local function letters(folder, level)
+	local old = level.Structure:FindFirstChild("Letters")
+	if old then
+		old:Destroy()
+	end
+	local group = Instance.new("Folder")
+	group.Name = "Letters"
+	group.Parent = level.Structure
+	for sign, name in LETTERS do
+		local sheet = level.Decals:FindFirstChild(sign)
+		local tpl = folder:FindFirstChild(name)
+		if sheet and tpl then
+			local m = tpl:Clone()
+			m:PivotTo(sheet.CFrame)
+			m.Parent = group
+			local gui = sheet:FindFirstChildOfClass("SurfaceGui")
+			if gui then
+				gui:Destroy()
+			end
+		end
+	end
+end
+
+local function cracks(folder, level)
+	local old = level.Structure:FindFirstChild("Cracks")
+	if old then
+		old:Destroy()
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { level.Structure }
+	local group = Instance.new("Folder")
+	group.Name = "Cracks"
+	local n = { Crack = 0, Ceiling = 0 }
+	for _, s in Spots do
+		local mid = Vector3.new(s.X, 5, s.Z)
+		n[s.Kind] += 1
+		local crack = s.Kind == "Crack"
+		local hit = workspace:Raycast(mid, Vector3.new(0, crack and -12 or 40, 0), params)
+		local name = crack and "FloorCrack_concrete_s" .. (n.Crack - 1) % 2 + 1 or "CeilBurst_hang_s" .. (n.Ceiling - 1) % 2 + 1
+		local tpl = folder:FindFirstChild(name)
+		local y = hit and hit.Position.Y
+		if hit and not crack then -- the ceiling you see is the tile grid under the slab
+			for _, g in level.Structure:GetDescendants() do
+				if g:IsA("Model") and g.Name:match("^CeilGrid") then
+					local cf, size = g:GetBoundingBox()
+					local d = cf:PointToObjectSpace(Vector3.new(s.X, cf.Position.Y, s.Z))
+					if math.abs(d.X) <= size.X / 2 and math.abs(d.Z) <= size.Z / 2 then
+						y = math.min(y, cf.Position.Y - size.Y / 2)
+					end
+				end
+			end
+		end
+		if hit and tpl then
+			local m = tpl:Clone()
+			m:PivotTo(CFrame.new(s.X, y, s.Z) * CFrame.Angles(0, math.rad(s.Yaw), 0))
+			local host = firstPart(m)
+			for i, tip in Kit.Tips[name] or {} do
+				local a = Instance.new("Attachment")
+				a.Name = "SparkTip" .. i
+				a.Parent = host
+				a.WorldPosition = m:GetPivot():PointToWorldSpace(tip)
+			end
+			m.Parent = group
+			CollectionService:AddTag(m, "LiveWires") -- client World/LiveWires
+		end
+	end
+	group.Parent = level.Structure
+end
+
+local function box(folder)
+	local body, lid = folder:FindFirstChild("MysteryBoxBody"), folder:FindFirstChild("MysteryBoxLid")
+	if not (body and lid) then
+		return
+	end
+	local old = ReplicatedStorage:FindFirstChild("MysteryBoxMesh")
+	if old then
+		old:Destroy()
+	end
+	local m = Instance.new("Folder")
+	m.Name = "MysteryBoxMesh"
+	for name, tpl in { Crate = body, Lid = lid } do
+		local c = tpl:Clone()
+		c.Name = name
+		c.Parent = m
+	end
+	m.Parent = ReplicatedStorage
+end
+
+function Remodel.apply(level: Instance): string
+	local folder = ServerStorage:FindFirstChild("RemodelKit")
+	if not folder then
+		return "no RemodelKit"
+	end
+	doors(folder, level)
+	debris(folder, level)
+	local n = fences(folder, level)
+	backbar(folder, level)
+	letters(folder, level)
+	cracks(folder, level)
+	box(folder)
+	return "fences " .. n
+end
+
+return Remodel

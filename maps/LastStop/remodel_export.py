@@ -1,0 +1,102 @@
+# Exports the remodel pieces (ls_props7 + the cracks of ls_props6) as one GLB + src/server/Build/RemodelKit.luau (material +
+# colour per part): blender -b --factory-startup --python remodel_export.py  -> out/remodel/LastStopRemodel.glb
+# One upload; Build/Remodel groups the parts back into models by name (<Model>_C<n> / <Model>_Glow_<key>).
+import sys, os, json
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); os.chdir(HERE)
+import bpy, bmesh, math
+import ls_props7 as L
+from ls_kit import G
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+MAP = json.load(open('material_map.json'))
+OUT = 'out/remodel'; os.makedirs(OUT, exist_ok=True)
+
+FENCE = {}                                  # name: (post distance, left post, right post, arms)
+for n, w in dict(Chainlink10=9.5, Chainlink13=12.7, Chainlink11=11.0, Chainlink7=6.5, Chainlink5=4.5, Chainlink1=1.1).items(): FENCE[n] = (w, True, True, True)
+for n, w in dict(Chainlink10_nl=9.5, Chainlink6_nl=6.0, Chainlink7_nl=6.5, Chainlink4_nl=3.5, Chainlink3_nl=3.1, Chainlink16_nl=15.9).items(): FENCE[n] = (w, False, True, True)
+for n, w in dict(Chainlink10_nr=9.5, Chainlink6_nr=5.7, Chainlink4_nr=4.1, Chainlink3_nr=2.8).items(): FENCE[n] = (w, True, False, True)
+for n, w in dict(Chainlink6_np=6.08, Chainlink12_np=11.48, Chainlink4_np=3.48).items(): FENCE[n] = (w, False, False, False)
+
+jobs = [(L.mystery_box_body, (), 9), (L.mystery_box_lid, (), 7), (L.buy_door, (1,), 7), (L.buy_door, (-1,), 7), (L.backbar2, (), 10)]
+jobs += [(L.barricade, (k,), 10) for k in (1, 2, 3)]
+jobs += [(L.letters, a, 2) for a in (
+    ('Letters_aisle0', 'SNACKS  DRINKS', 2.7, .65, .09, 'cream', .85, None, 1, 0), ('Letters_aisle1', 'CANDY  CHIPS', 2.7, .65, .09, 'cream', .85, None, 1, 0),
+    ('Letters_hut', 'SNACK BAR', 6.5, 1.3, .28, 'yellow', .8, None, 1), ('Letters_lightbox', 'HOT FOOD  COLD DRINKS', 4.8, .6, .12, 'red', .5, None, 1, 0),
+    ('Letters_gas', 'GAS', 6.4, 3.4, .6, 'red', .55, None, 1, 0))]
+jobs += [(L.chainlink2, (n,) + v, 2) for n, v in FENCE.items()]
+jobs += [(L.floor_crack, (k,), 6) for k in (1, 2)] + [(L.ceiling_burst, (k,), 7) for k in (1, 2)]
+PARTS, CENTRE, TRIS, TIPS, done = {}, {}, {}, {}, []
+
+
+def split(ob, limit):
+    me = ob.data; img = me.materials[0].node_tree.nodes['Image Texture'].image
+    w, h = img.size; px = list(img.pixels); uvl = me.uv_layers.active.data
+    over = next((m for k, m in MAP['overrides'].items() if ob.name.startswith(k)), None)
+    groups = {}
+    for p in me.polygons:
+        uv = uvl[p.loop_indices[0]].uv; ci = min(15, int(uv.x * 16))
+        mat = MAP['columns'].get(str(ci), 'SmoothPlastic')
+        if isinstance(over, dict): mat = over.get(MAP['names'][ci], mat)
+        i = (int(min(.999, max(0, uv.y)) * (h - 1)) * w + int(min(.999, max(0, uv.x)) * (w - 1))) * 4
+        groups.setdefault((mat, tuple(min(255, round(px[i + k] * 255 / 22) * 22) for k in range(3))), []).append(p.index)
+    keys = sorted(groups, key=lambda k: -len(groups[k]))
+    while len(keys) > limit:                                               # merge the two closest groups, same material first, small ones first
+        pair = min(((a, b) for i, a in enumerate(keys) for b in keys[:i]),
+                   key=lambda ab: (0 if ab[0][0] == ab[1][0] else 160) + sum(abs(x - y) for x, y in zip(ab[0][1], ab[1][1])) + min(len(groups[ab[0]]), len(groups[ab[1]])) * .05)
+        a, b = sorted(pair, key=lambda k: -len(groups[k]))
+        groups[a] += groups.pop(b); keys.remove(b)
+    out = []
+    for ci, key in enumerate(keys):
+        bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); keep = set(groups[key])
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index not in keep], context='FACES')
+        uv = bm.loops.layers.uv.active
+        for f in bm.faces:
+            ax = max(range(3), key=lambda a: abs(f.normal[a])); a2, b2 = [i for i in range(3) if i != ax]
+            for l in f.loops: l[uv].uv = (l.vert.co[a2] / 8, l.vert.co[b2] / 8)
+        nm = '%s_C%d' % (ob.name, ci); nme = bpy.data.meshes.new(nm); bm.to_mesh(nme); bm.free()
+        m = bpy.data.materials.new(nm); m.diffuse_color = (*[x / 255 for x in key[1]], 1); nme.materials.append(m)
+        no = bpy.data.objects.new(nm, nme); sc.collection.objects.link(no); out.append(no)
+        PARTS[nm] = (key[0], key[1])
+    bpy.data.objects.remove(ob)
+    return out
+
+
+def glow_rgb(key):
+    c = G.GLOW[key]
+    if isinstance(c, str): return tuple(int(c.lstrip('#')[i:i + 2], 16) for i in (0, 2, 4))
+    return tuple(int(round(x * 255)) for x in c) if max(c) <= 1 else tuple(int(x) for x in c)
+
+
+def take(P, lim):
+    before = set(bpy.data.objects)
+    G.to_kit(P, sc.collection)
+    for ob in [o for o in bpy.data.objects if o not in before]:
+        if '_Glow_' in ob.name:
+            PARTS[ob.name] = ('Neon', glow_rgb(ob.name.split('_Glow_')[1]))
+            ob.data.materials.clear(); ob.data.materials.append(bpy.data.materials.new(ob.name)); done.append(ob)
+        else: done.extend(split(ob, lim))
+
+
+for fn, a, lim in jobs:
+    P = fn(*a)
+    TRIS[P.name] = P.tris
+    if getattr(P, 'tips', None): TIPS[P.name] = P.tips
+    take(P, lim)
+P = L.Prop('AxisProbe')                                                     # thin rods out to +X and to -Z (Roblox space), 60 up
+for size, loc in (((4, .2, .2), (2, 60, 0)), ((.2, .2, 2), (0, 60, -1))): P.add(L.at(L.box(size, 0), loc), L.S('red', base=.5))
+take(P, 1)
+for o in done:                                                              # bounding box centres, Roblox space
+    cs = [v.co for v in o.data.vertices]
+    c = [(min(v[k] for v in cs) + max(v[k] for v in cs)) / 2 for k in range(3)]
+    CENTRE[o.name] = (-c[0], c[2], c[1])
+for o in sc.objects: o.select_set(o in done)
+bpy.context.view_layer.objects.active = done[0]
+bpy.ops.export_scene.gltf(filepath=OUT + '/LastStopRemodel.glb', export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_texcoords=True, export_normals=True, export_materials='EXPORT')
+for n, t in TRIS.items(): print('TRI', n, t)
+print('PARTS', len(PARTS), 'UNIQUE', sum(TRIS.values()))
+lua = ['-- generated by maps/LastStop/remodel_export.py: material, colour, centre of every remodel part; spark points of the cracks', 'local M = {}', 'M.Parts = {']
+for n, (m, c) in sorted(PARTS.items()): lua.append('\t["%s"] = { "%s", %d, %d, %d, %.4f, %.4f, %.4f },' % ((n, m) + tuple(c) + CENTRE[n]))
+lua += ['}', 'M.Tips = {']
+for n, t in TIPS.items(): lua.append('\t["%s"] = { %s },' % (n, ', '.join('Vector3.new(%g, %g, %g)' % tuple(p) for p in t)))
+lua += ['}', 'M.Tris = { %s }' % ', '.join('["%s"] = %d' % kv for kv in TRIS.items()), 'return M', '']
+open('../../src/server/Build/RemodelKit.luau', 'w', encoding='utf-8', newline='\n').write('\n'.join(lua))

@@ -477,6 +477,7 @@ end
 local GONE = {
 	{ "^Gondola2W_s6$", Vector3.new(-24.4, 0, 33.5) }, { "^Shipper_s1$", Vector3.new(-13, 0, 19.5) },
 	{ "^WheelieBin_" }, { "^Picnic_s1$", Vector3.new(83, 0, 70) },
+	{ "^Cone_s%d+$" }, { "^Tape%d+$" }, { "^LifeChair$" }, -- user 2026-11-25: cones + barrier tape, lifeguard chair
 }
 local function gone(level)
 	for _, m in level.Structure.LastStop:GetDescendants() do
@@ -578,7 +579,7 @@ end
 -- The pool terrace (maps/LastStop/ls_props10): modelled in place, so every piece shares one pivot. Looks and solids apart.
 local TERRACE_AT = CFrame.new(66, 0, 24)
 local TERRACE_PIECES = { "TerraceFloor", "TerraceDeck", "StringLights", "TerraceWall", "TerracePlanters", "SunBeds" }
-local TERRACE_LOOSE = { { "LifeChair", 92.6, 0.13, 30.5, -90 }, { "DeckTable", 54, 0.32, 17, 20 }, { "DeckTable", 54.4, 0.32, 28.6, 160 } }
+local TERRACE_LOOSE = { { "DeckTable", 54, 0.32, 17, 20 }, { "DeckTable", 54.4, 0.32, 28.6, 160 } }
 local TERRACE_SOLIDS = { -- centre, size, yaw
 	TerraceDeck = {
 		{ Vector3.new(54.1, 0.16, 23), Vector3.new(11.9, 0.32, 26.1) },
@@ -646,8 +647,8 @@ end
 -- maps/LastStop/ls_props11; the soft dirt is painted (maps/LastStop/grime_tex.py), one picture per floor on an invisible sheet.
 local FLOOR_MESHES = { BackGround = "BackLot", GrimeShop = "Shop", GrimeDiner = "Diner" }
 local FLOOR_SHEETS = { -- name, texture, x0, x1, z0, z1, height of the picture
-	{ "Grime_shop", "rbxassetid://105493558604959", -24.5, 24.5, 8.5, 47.5, 0.105 },
-	{ "Grime_diner", "rbxassetid://84648708589645", 40.5, 79.5, -39.5, -6.5, 0.105 },
+	{ "Grime_shop", "rbxassetid://136025838514827", -24.5, 24.5, 8.5, 47.5, 0.105 },
+	{ "Grime_diner", "rbxassetid://75554058621185", 40.5, 79.5, -39.5, -6.5, 0.105 },
 	{ "Grime_lotW", "rbxassetid://70636251755285", -27.6, 16.4, 48.55, 70.2, 0.09 },
 	{ "Grime_lotE", "rbxassetid://82989844897041", 16.4, 60.4, 48.55, 70.2, 0.09 },
 	{ "Grime_alley", "rbxassetid://106475770602329", 25.55, 32.45, 6.2, 48.6, 0.095 },

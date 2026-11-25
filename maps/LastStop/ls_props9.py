@@ -370,9 +370,10 @@ def cooler(doors, name, stock, states, seed=4):
             y = y0 + .15 + i * 1.62
             if (d, i) in states.get('gone', ()): continue
             b = Sub()
-            for k in range(4): b.add(at(box((DW - .14, .025, .03), 0), (0, 0, -.5 - k * .65)), C('steel', .6, .1))
-            for xx in (-1, 1): b.add(at(box((.03, .03, 2.5), 0), (xx * (DW / 2 - .12), -.02, -1.5)), C('steel', .5, .1))
-            b.add(at(box((DW - .14, .1, .04), 0), (0, .03, -2.72)), C('steel', .7, .1))
+            SW = DW - .56
+            for k in range(4): b.add(at(box((SW, .025, .03), 0), (0, 0, -.5 - k * .65)), C('steel', .6, .1))
+            for xx in (-1, 1): b.add(at(box((.03, .03, 2.5), 0), (xx * (SW / 2 - .02), -.02, -1.5)), C('steel', .5, .1))
+            b.add(at(box((SW, .1, .04), 0), (0, .03, -2.62)), C('steel', .7, .1))
             for nm, px, pz, yaw, *tl in stock.get((d, i), []): put(b, PICK[nm](), (px, .02, pz), yaw, tl[0] if tl else (0, 0, 0))
             b.emit(P, (x, y, 0), [(0, 0, 9)] if (d, i) in states.get('hang', ()) else [])
     for d in range(doors + 1):

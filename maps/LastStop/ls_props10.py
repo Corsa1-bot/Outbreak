@@ -276,7 +276,7 @@ def sun_beds():
     for z in (14.2, 26.5):
         P.add(at(lathe([(.5, 0), (.1, .1), (.08, 1.3)], 7), tuple(W3(79.2, .06, z))), C('steel', .4), True); P.add(at(lathe([(.72, 0), (.74, .08), (0, .09)], 10), tuple(W3(79.2, 1.34, z))), C('cream', .62, .1), True)
     put(P, PICK['empty'](), tuple(W3(79.3, 1.43, 14.0)), 20); put(P, PICK['crush'](), tuple(W3(79.0, 1.6, 26.6)), 10, LAY)
-    for x, z, y, rot, col in ((78.6, 20.6, .22, (4, 0, 0), 'red'), (87.4, 24.0, .62, (0, 20, 66), 'yellow')):       # pool rings
+    for x, z, y, rot, col in ((78.6, 20.6, .22, (4, 0, 0), 'red'),):       # pool rings
         R_ = [V(math.cos(a) * 1.0, 0, math.sin(a) * 1.0) for a in [k * math.tau / 10 for k in range(11)]]
         for k in range(10): P.add(at(tube([R_[k], R_[k + 1]], .3, 5, False, False), tuple(W3(x, y + .1, z)), rot), C(col if (k // 2) % 2 else 'cream', .46 if (k // 2) % 2 else .7, .12), True)
     s = Sub()                                                                  # fallen parasol

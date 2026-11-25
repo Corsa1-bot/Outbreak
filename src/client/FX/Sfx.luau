@@ -5,8 +5,11 @@ local SoundService = game:GetService("SoundService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
+local Skips = require(ReplicatedStorage.Shared.Config.SoundSkips)
 local Fx = require(script.Parent.Fx)
 local Settings = require(script.Parent.Parent.Settings)
+
+local MAX_VARY = 0.03 -- pitch changes stay subtle (user)
 
 local Sfx = {}
 
@@ -32,6 +35,7 @@ end)
 setVolumes()
 Sfx.groups = groups
 
+local skip = {} -- template -> seconds of silence at its start
 local templates = {} -- name -> { Sound, ... } (one per take)
 local lastTake = {}
 for name, s in Sounds do
@@ -47,6 +51,7 @@ for name, s in Sounds do
 		sound.RollOffMaxDistance = s.Loop and (s.Far or 40) or (s.Far or 60)
 		sound.Looped = s.Loop == true
 		sound.Parent = group
+		skip[sound] = Skips[id]
 		table.insert(templates[name], sound)
 	end
 end
@@ -81,7 +86,7 @@ end
 
 function Sfx.now(name, template, cfg, at)
 	local sound = template:Clone()
-	sound.PlaybackSpeed = (cfg.Pitch or 1) + (math.random() * 2 - 1) * (cfg.Vary or 0)
+	sound.PlaybackSpeed = (cfg.Pitch or 1) + (math.random() * 2 - 1) * math.min(cfg.Vary or 0, MAX_VARY)
 	sound.Volume = template.Volume * (1 + (math.random() * 2 - 1) * (cfg.VolVary or 0))
 	local holder
 	if typeof(at) == "Vector3" then
@@ -92,7 +97,7 @@ function Sfx.now(name, template, cfg, at)
 	else
 		sound.Parent = at or template.SoundGroup
 	end
-	sound.TimePosition = cfg.StartAt or 0
+	sound.TimePosition = cfg.StartAt or skip[template] or 0
 	sound:Play()
 	if cfg.Length then
 		-- clips with several shots in a row: keep only the first

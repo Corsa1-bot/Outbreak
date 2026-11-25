@@ -67,7 +67,9 @@ local function recycle(p)
 		c:Destroy()
 	end
 	if watch[p] then
-		watch[p]:Disconnect()
+		for _, c in watch[p] do
+			c:Disconnect()
+		end
 		watch[p] = nil
 	end
 	p.Parent = nil
@@ -122,8 +124,8 @@ function Fx.disc(pos, normal, diameter, color, life, stick)
 				recycle(p)
 			end
 		end
-		watch[p] = stick:GetPropertyChangedSignal("Transparency"):Connect(check)
-		stick.AncestryChanged:Once(check)
+		-- every move, not just the first: a severed limb goes into a gib before it is removed
+		watch[p] = { stick:GetPropertyChangedSignal("Transparency"):Connect(check), stick.AncestryChanged:Connect(check) }
 	end
 	p.Parent = folder
 	table.insert(discs, p)

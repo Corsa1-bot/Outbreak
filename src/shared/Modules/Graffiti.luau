@@ -19,12 +19,11 @@ local LONG_DRIPS = { SPRAY = 1, BLOOD = 0.7 } -- width of the long runs hung und
 -- dinner = one line above the diner door (top 9.2), under the ceiling (12.2), clear of the Grinder board at z -24)
 local RESIZE = {
 	Graffiti_dinner = { Vector3.new(11, 2.4, 0.05), Vector3.new(79.45, 10.75, -31.5) },
+	PowerSpray = { Vector3.new(4.2, 3.2, 0.05), Vector3.new(79.46, 9.1, -12) }, -- between the fuse panel (7.45) and the ceiling
 }
 -- anchor name -> pieces { text (nil = attrs.Text), style, colour, region, slant }
 local PRESETS = {
-	-- the room's ceiling cuts the part's top 0.7 studs: POWER starts below it; the arrow's tip ends ~0.5 above the fuse
-	-- panel (top y 7.45) so it points at it instead of vanishing behind it
-	PowerSpray = { { "POWER", "SPRAY", RED, { 0.05, 0.15, 0.95, 0.4 }, -4 }, { "↓", "SPRAY", RED, { 0.22, 0.4, 0.78, 0.8 }, 2 } },
+	PowerSpray = { { "POWER", "SPRAY", RED, { 0.05, 0.02, 0.95, 0.4 }, -4 }, { "↓", "SPRAY", RED, { 0.25, 0.44, 0.75, 0.96 }, 2 } },
 	Graffiti_help = { { nil, "SPRAY", WHITE, { 0, 0, 0.92, 1 }, -3 } }, -- a side wall meets its right end
 	Graffiti_noway = { { "NO WAY\nOUT", "SPRAY", RED, nil, 2 } },
 	Graffiti_hear = { { nil, "SPRAY", RED, nil, -2 } },

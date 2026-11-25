@@ -1,6 +1,6 @@
 -- Mystery box visuals (the server runs the rolls: remote "Box", spots in Workspace.Map.Level1.Box).
 -- Each BoxSpot_<Name> anchor shows the crate (ReplicatedStorage.Models.MysteryBox, built from box-kit.js) while
--- Active, else just its pallet; the live one has a pale light pillar over the roofs and glowing "?" marks.
+-- Active, else just its pallet; the live one leaks light at its seams, has a tall faint glow and "?" marks (BoxFX).
 -- Open: the lid swings up, gold light spills out, a hum swells and gun models rise ~1.5 and spin while they cycle
 -- (fast -> slow over the event's time). Offer: the last one bobs + spins, the TAKE prompt shows for the buyer only.
 -- Take / Expire: it's gone / sinks back, the lid shuts. Crow: a crow bursts out cawing. Move: the crate lifts away
@@ -13,6 +13,8 @@ local TweenService = game:GetService("TweenService")
 local Net = require(script.Parent.Parent.Net)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Fx = require(script.Parent.Parent.FX.Fx)
+local BoxFX = require(script.Parent.BoxFX)
+local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 
 local MysteryBox = {}
 
@@ -38,7 +40,7 @@ local FEATHERS = Fx.emitter({
 	LightInfluence = 1,
 })
 
-local spots = {} -- spot part -> { model, lid = {parts}, hinge, light, pillar, marks, shown }
+local spots = {} -- spot part -> { model, lid = {parts}, hinge, light, fx, marks }
 
 local function anchorAll(model)
 	for _, d in model:GetDescendants() do
@@ -75,20 +77,6 @@ local function mark(panel, centre)
 	t.Parent = gui
 	gui.Parent = panel
 	return t
-end
-
-local function pillar(at)
-	local p = Instance.new("Part")
-	p.Name = "BoxPillar"
-	p.Shape = Enum.PartType.Cylinder
-	p.Size = Vector3.new(90, 1.6, 1.6)
-	p.CFrame = CFrame.new(at + Vector3.new(0, 45, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	p.Material = Enum.Material.Neon
-	p.Color = GOLD
-	p.Transparency = 0.82
-	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-	p.Parent = Fx.folder
-	return p
 end
 
 -- the lid's parts, each with its offset from the hinge, so it can swing as one
@@ -136,8 +124,8 @@ local function show(spot)
 	local old = spots[spot]
 	if old then
 		old.model:Destroy()
-		if old.pillar then
-			old.pillar:Destroy()
+		if old.fx then
+			old.fx.destroy()
 		end
 	end
 	local template = ReplicatedStorage:FindFirstChild("Models") and ReplicatedStorage.Models:FindFirstChild("MysteryBox")
@@ -177,7 +165,8 @@ local function show(spot)
 				table.insert(v.marks, mark(d, centre))
 			end
 		end
-		v.pillar = pillar(spot.Position)
+		local crate = model:FindFirstChild("Crate")
+		v.fx = BoxFX.new(spot.CFrame, 7, 2.6, crate and math.max(v.hinge.Position.Y - spot.Position.Y, 1.6) or 2)
 	end
 	model.Parent = Fx.folder
 	spots[spot] = v
@@ -202,6 +191,7 @@ local function floatModel(key)
 	end
 	local m = src:Clone()
 	anchorAll(m)
+	m:ScaleTo(1.6) -- real size read tiny over a 7-stud crate
 	m.Parent = Fx.folder
 	return m
 end
@@ -251,6 +241,9 @@ local function endRoll(spot, sink)
 				return
 			end
 			swingLid(v, 0, 0.5)
+			if v.fx then
+				v.fx.open(false)
+			end
 			Sfx.play("BoxClose", spot.Position)
 			TweenService:Create(v.light, TweenInfo.new(0.6), { Brightness = 0.6 }):Play()
 		end)
@@ -260,6 +253,10 @@ end
 local function crow(v, at)
 	Sfx.play("CrowCaw", at)
 	Sfx.play("CrowFlap", at)
+	if v.fx then
+		v.fx.burst()
+		v.fx.open(false)
+	end
 	local burst = Instance.new("Attachment")
 	burst.WorldPosition = at
 	burst.Parent = workspace.Terrain
@@ -279,6 +276,9 @@ function handlers.Open(ev)
 	end
 	endRoll(spot)
 	swingLid(v, LID_OPEN, 0.55)
+	if v.fx then
+		v.fx.open(true)
+	end
 	Sfx.play("BoxOpen", spot.Position)
 	Sfx.play("BoxHum", spot.Position)
 	TweenService:Create(v.light, TweenInfo.new(0.5), { Brightness = 2.4 }):Play()
@@ -296,6 +296,9 @@ function handlers.Open(ev)
 			end
 			roll.model = key and floatModel(key)
 			Sfx.play("BoxTick", spot.Position)
+			if v.fx then
+				v.fx.tick()
+			end
 			local gap = 0.08 + 0.32 * (elapsed / total) ^ 2
 			elapsed += gap
 			task.wait(gap)
@@ -318,6 +321,10 @@ function handlers.Open(ev)
 		else
 			roll.model = floatModel(ev.final)
 			Sfx.play("BoxReveal", spot.Position)
+			if v.fx then
+				local cfg = Weapons[ev.final]
+				v.fx.reveal(v.rise.Position + Vector3.new(0, RISE, 0), cfg and cfg.Wonder and Color3.fromRGB(120, 235, 255) or nil)
+			end
 		end
 	end)
 end
@@ -370,9 +377,9 @@ function handlers.Move(ev)
 		return
 	end
 	Sfx.play("ChainLift", spot.Position)
-	if v.pillar then
-		v.pillar:Destroy()
-		v.pillar = nil
+	if v.fx then
+		v.fx.destroy()
+		v.fx = nil
 	end
 	-- rise on its chains into the dark, then a burst of feathers and it's gone
 	local m, start = v.model, os.clock()
@@ -469,8 +476,8 @@ function MysteryBox.start()
 				fn(ev)
 			end
 		end)
-		-- the live box breathes: "?" marks + pillar pulse slowly
-		RunService.Heartbeat:Connect(function()
+		-- the live box breathes: "?" marks and light pulse slowly
+		RunService.Heartbeat:Connect(function(dt)
 			local now = os.clock()
 			local pulse = 0.5 + 0.5 * math.sin(now * 1.6)
 			for spot, v in spots do
@@ -479,8 +486,8 @@ function MysteryBox.start()
 						t.TextTransparency = 0.05 + 0.25 * pulse
 					end
 				end
-				if v.pillar then
-					v.pillar.Transparency = 0.78 + 0.08 * pulse
+				if v.fx then
+					v.fx.step(now, dt)
 				end
 				local roll = rolls[spot]
 				if roll and v.rise then

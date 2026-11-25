@@ -1,15 +1,15 @@
 -- One zombie's mind: walk to its window, tear the planks off, climb in, then hunt the nearest survivor.
-local PathfindingService = game:GetService("PathfindingService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Zombies)
+local Mover = require(script.Parent.Mover)
 local Services = script.Parent.Parent.Services
 local Survivors = require(Services.Survivors)
 local Windows = require(Services.Windows)
 local Physics = require(Services.Physics)
 
-local TICK = 0.2
+local TICK = 0.1
 local HIT_DELAY = 0.3
 
 local Brain = {}
@@ -32,28 +32,6 @@ local function nearest(from: Vector3)
 		end
 	end
 	return best, bestRoot, bestDist
-end
-
--- Walkable straight line? Checked at body width so zombies don't clip door corners.
-local function clearLine(from: Vector3, to: Vector3, ignore: { Instance }): boolean
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = ignore
-	params.RespectCanCollide = true
-	if math.abs(to.Y - from.Y) > 4 then
-		return false -- another floor (motel gallery, stairs): only a path gets there
-	end
-	local side = (to - from) * Vector3.new(1, 0, 1)
-	if side.Magnitude < 0.1 then
-		return true
-	end
-	side = side.Unit:Cross(Vector3.yAxis) * 1.6
-	for _, offset in { Vector3.zero, side, -side } do
-		if workspace:Raycast(from + offset, to - from, params) then
-			return false
-		end
-	end
-	return true
 end
 
 local function vault(zombie: Model, root: BasePart, w, anim)
@@ -95,41 +73,10 @@ local function swing(zombie: Model, root: BasePart, anim, damage: number, reach:
 	end)
 end
 
--- Gets a zombie to a point: straight line when it's clear (body width), else a path that is re-planned
--- every second or when the goal moves. Returns nothing; the caller watches progress.
-local function mover(hum: Humanoid, root: BasePart)
-	local path = PathfindingService:CreatePath({ AgentRadius = 1.8, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 3 })
-	local m = { waypoints = nil, index = 0, planned = 0, goal = nil }
-	function m.reset()
-		m.waypoints = nil
-	end
-	function m.go(goal: Vector3, ignore, now: number)
-		if clearLine(root.Position, goal, ignore) then
-			m.waypoints = nil
-			hum:MoveTo(goal)
-			return
-		end
-		if not m.waypoints or now - m.planned > 1 or (goal - m.goal).Magnitude > 4 then
-			m.planned, m.goal = now, goal
-			local ok = pcall(path.ComputeAsync, path, root.Position, goal)
-			m.waypoints = ok and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or nil
-			m.index = 2
-		end
-		local wp = m.waypoints and m.waypoints[m.index]
-		while wp and flat(root.Position, wp.Position) < 2 do
-			m.index += 1
-			wp = m.waypoints[m.index]
-		end
-		hum:MoveTo(wp and wp.Position or goal)
-	end
-	return m
-end
-
 -- shared with the boss brain
 Brain.flat = flat
 Brain.nearest = nearest
-Brain.clearLine = clearLine
-Brain.mover = mover
+Brain.mover = Mover.new
 
 -- stats = { damage, tearTime, crawlSpeed?, crawlDamage?, relocate = function() -> spawnCFrame, window? }
 function Brain.run(zombie: Model, w, stats, anim)
@@ -137,7 +84,7 @@ function Brain.run(zombie: Model, w, stats, anim)
 	local root = zombie:FindFirstChild("HumanoidRootPart")
 	local state = w and "Approach" or "Chase" -- ground spawns come straight for you
 	local lastSwing = 0
-	local move = mover(hum, root)
+	local move = Mover.new(hum, root)
 	-- each zombie closes in from its own side so a crowd surrounds you instead of stacking
 	local angle = math.random() * math.pi * 2
 	local slot = Vector3.new(math.cos(angle), 0, math.sin(angle)) * 2.4
@@ -158,11 +105,16 @@ function Brain.run(zombie: Model, w, stats, anim)
 		local now = os.clock()
 		if zombie:GetAttribute("Crawler") and not anim.crawling then
 			anim:crawl()
-			hum.HipHeight = 0
+			hum.HipHeight = 0.1
 			hum.WalkSpeed = stats.crawlSpeed or Config.Speeds.Crawl
 			stats.damage = stats.crawlDamage or Config.CrawlerDamage
 			-- the upright root box would still eat shots fired over the body; the lying parts are the hitbox now
 			root.CanQuery = false
+			-- the lying torso held the root off the floor, so the Humanoid never left Freefall and went nowhere: only the
+			-- root box touches the world now (bullets still hit the Ghost body)
+			Physics.set(zombie, "Ghost")
+			root.CollisionGroup, root.CanCollide = "Zombies", true
+			hum:ChangeState(Enum.HumanoidStateType.Running)
 			move.reset()
 		end
 
@@ -178,7 +130,6 @@ function Brain.run(zombie: Model, w, stats, anim)
 
 		local player, target, dist = nearest(root.Position)
 		local reach = Config.AttackRange * (stats.reach or 1)
-		local ignore = { zombie, workspace.Zombies, target and target.Parent, workspace:FindFirstChild("Gibs"), workspace.Map.Level1.PlayerWalls }
 		local walking = state == "Approach" or (state == "Chase" and target and dist > reach * 0.8)
 		if target and dist > 120 then
 			farSince = farSince or now
@@ -194,29 +145,29 @@ function Brain.run(zombie: Model, w, stats, anim)
 			-- leash: a zombie left far behind (players moved to another zone) comes back in from a spawn near them
 			farSince = nil
 			relocate(now)
-		elseif walking and still > 8 and stats.relocate and not root.Anchored then
+		elseif walking and (still > 8 or still > 2.5 and move.failed and target and math.abs(target.Position.Y - root.Position.Y) > 4)
+			and stats.relocate and not root.Anchored then
 			-- properly wedged: come back in from a spawn point instead (spawns are out of sight)
 			relocate(now)
 		elseif walking and still > 2.5 then
-			-- stuck on something: side-step and plan a fresh path, once a second. `still` keeps counting
+			-- stuck on something: slide off it and plan a fresh path, once a second. `still` keeps counting
 			-- toward the relocate above (resetting it here once left zombies side-stepping forever).
 			if now - lastStep > 1 then
 				lastStep = now
-				move.reset()
-				hum:MoveTo(root.Position + Vector3.new(math.random(-5, 5), 0, math.random(-5, 5)))
+				move.unstick()
 			end
 		elseif target and dist <= reach and now - lastSwing >= Config.AttackCooldown and not root.Anchored then
 			lastSwing, lastMoved = now, now
-			hum:MoveTo(root.Position)
+			move.face(target.Position)
 			swing(zombie, root, anim, stats.damage, reach)
 		elseif state == "Approach" then
-			move.go(w.outside.Position, ignore, now)
+			move.go(w.outside.Position)
 			if flat(root.Position, w.outside.Position) < 2.5 then
 				state = "Tear"
 			end
 		elseif state == "Tear" then
 			lastMoved = now
-			root.CFrame = CFrame.lookAt(root.Position, root.Position + w.outside.LookVector * Vector3.new(1, 0, 1))
+			move.face(root.Position + w.outside.LookVector * 5)
 			if w.count > 0 then
 				if now - lastSwing >= stats.tearTime then
 					lastSwing = now
@@ -235,16 +186,16 @@ function Brain.run(zombie: Model, w, stats, anim)
 			end
 		elseif state == "Chase" and target and dist <= reach * 0.8 then
 			lastMoved = now
-			hum:MoveTo(root.Position)
-			root.CFrame = CFrame.lookAt(root.Position, Vector3.new(target.Position.X, root.Position.Y, target.Position.Z))
+			move.face(target.Position)
 		elseif state == "Chase" and target then
-			move.go(target.Position + (dist > 8 and Vector3.zero or slot), ignore, now)
+			move.go(target.Position + (dist > 8 and Vector3.zero or slot))
 		else
 			lastMoved = now -- nobody to chase (everyone down): wait
-			hum:MoveTo(root.Position)
+			move.stop()
 		end
 		task.wait(TICK)
 	end
+	move.stop()
 end
 
 return Brain

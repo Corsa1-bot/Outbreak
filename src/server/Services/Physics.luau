@@ -8,14 +8,15 @@ local Physics = {}
 local function set(model: Instance, group: string)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
-			d.CollisionGroup = group
+			-- a zombie's chest blocker keeps its own group while it is up and about
+			d.CollisionGroup = (d.Name == "Blocker" and group == "Zombies") and "ZombieBlock" or group
 		end
 	end
 end
 Physics.set = set
 
 function Physics.start()
-	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot", "BulletPass" } do
+	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot", "BulletPass", "ZombieBlock" } do
 		PhysicsService:RegisterCollisionGroup(g)
 	end
 	-- "Shot": no parts live in it; player bullet/knife casts use it (RaycastParams.CollisionGroup) so they hit
@@ -27,6 +28,10 @@ function Physics.start()
 	-- the boss's body parts: only its root box collides, so its bulk never snags door frames or ceilings
 	for _, g in { "Default", "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost" } do
 		PhysicsService:CollisionGroupSetCollidable("Ghost", g, false)
+	end
+	-- "ZombieBlock": a narrow column inside each zombie (chest width); it stops players, nothing else
+	for _, g in { "Default", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot", "BulletPass", "ZombieBlock" } do
+		PhysicsService:CollisionGroupSetCollidable("ZombieBlock", g, false)
 	end
 	-- invisible map-edge walls only stop players
 	for _, g in { "Default", "Zombies", "Gibs", "Climbing", "PlayerWall" } do
@@ -42,7 +47,7 @@ function Physics.start()
 	end
 	PhysicsService:CollisionGroupSetCollidable("Players", "Players", false)
 	PhysicsService:CollisionGroupSetCollidable("Zombies", "Zombies", false)
-	-- zombies stop at arm's reach on their own; touching players let them climb onto heads
+	-- only the chest blocker touches players (full bodies let them climb onto heads)
 	PhysicsService:CollisionGroupSetCollidable("Zombies", "Players", false)
 	PhysicsService:CollisionGroupSetCollidable("Gibs", "Players", false)
 	PhysicsService:CollisionGroupSetCollidable("Gibs", "Zombies", false)

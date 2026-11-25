@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Zombies = require(ReplicatedStorage.Shared.Modules.Zombies)
+local Surface = require(ReplicatedStorage.Shared.Modules.Surface)
 local Fx = require(script.Parent.Fx)
 local Blood = require(script.Parent.Blood)
 
@@ -29,14 +30,18 @@ local SPARK = Fx.emitter({
 })
 
 function Impact.hit(result, melee, dir)
-	if Zombies.modelOf(result.Instance) then
-		Blood.hit(result.Position, result.Normal, dir, melee and 1.4 or 1)
+	local body = Zombies.modelOf(result.Instance)
+	if body then
+		local pos, normal = Surface.body(body, result.Position, dir or -result.Normal)
+		Blood.hit(pos or result.Position, normal or result.Normal, dir, (melee and 1.4 or 1) * (body:GetAttribute("Boss") and 2.2 or 1))
 		return
 	end
 	Fx.burst(DUST, result.Position, result.Normal, melee and 4 or 7)
 	if not melee then
 		Fx.burst(SPARK, result.Position, result.Normal, 3)
-		Fx.disc(result.Position, result.Normal, 0.14, Color3.fromRGB(20, 20, 20), 10, result.Instance)
+		if Surface.marks(result.Instance) then
+			Fx.disc(result.Position, result.Normal, 0.14, Color3.fromRGB(20, 20, 20), 10, result.Instance)
+		end
 	end
 end
 

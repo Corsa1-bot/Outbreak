@@ -83,6 +83,7 @@ function Rig.make(kind: string): Model
 	hum.BreakJointsOnDeath = false
 	hum.RequiresNeck = false
 	hum.AutomaticScalingEnabled = false
+	hum.MaxSlopeAngle = 48 -- the sloped hulls of cars and wash drums are not stairs
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	for _, s in { "Climbing", "Swimming", "Jumping", "FallingDown", "Ragdoll", "Seated" } do
@@ -111,6 +112,35 @@ function Rig.make(kind: string): Model
 		if head.Transparency >= 1 then
 			head.Size *= 1.25
 		end
+	end
+	-- chest-wide column players bump into; taller than a jump, so nobody stands on a zombie. Bullets ignore it.
+	local root = zombie:FindFirstChild("HumanoidRootPart")
+	local chest = zombie:FindFirstChild("UpperTorso")
+	if root and chest then
+		local wide = math.clamp(chest.Size.X * 0.75, 1.1, 2.6)
+		local bottom = root.Position.Y - root.Size.Y / 2 - hum.HipHeight + 1.6
+		local top = math.max(root.Position.Y + 3.2, chest.Position.Y + 2)
+		local block = Instance.new("Part")
+		block.Name = "Blocker"
+		block.Shape = Enum.PartType.Cylinder
+		block.Size = Vector3.new(top - bottom, wide, wide)
+		block.CFrame = CFrame.new(root.Position.X, (top + bottom) / 2, root.Position.Z) * CFrame.Angles(0, 0, math.rad(90))
+		block.Transparency, block.Massless = 1, true
+		block.CanCollide = false -- solid on the clients only (World/ZombieBlock)
+		block.CanQuery, block.CanTouch, block.CastShadow = false, false, false
+		block.CustomPhysicalProperties = PhysicalProperties.new(0.01, 0, 0, 100, 100)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = root, block
+		weld.Parent = block
+		block.CollisionGroup = "ZombieBlock"
+		block.Parent = root
+		-- gone once it's dead or down on the floor
+		hum.Died:Once(function()
+			block:Destroy()
+		end)
+		zombie:GetAttributeChangedSignal("Crawler"):Connect(function()
+			block:Destroy()
+		end)
 	end
 	zombie:SetAttribute("Type", kind)
 	return zombie

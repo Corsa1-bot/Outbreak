@@ -3,18 +3,21 @@
 -- StartAt skips into the clip; Length cuts it; Delay starts it later (echo tails); Near/Far = roll-off studs.
 -- Group = SoundGroup under Master (default SFX). Guns layer several entries per shot (FX/GunFX LAYERS).
 return {
-	PistolFire = { Id = 9113029219, Volume = 0.7, Pitch = 1, Vary = 0.04 },
+	PistolFire = { Ids = { 9114688796, 9114689028 }, Volume = 0.36, Pitch = 1, Vary = 0.012, VolVary = 0.05, Length = 0.9 },
 	DryFire = { Id = 9117396530, Volume = 0.5, Pitch = 1.15, Vary = 0.03 },
 	MagOut = { Id = 9113104176, Volume = 0.5, Pitch = 1, Vary = 0.03 },
 	MagIn = { Id = 9113104208, Volume = 0.55, Pitch = 1, Vary = 0.03 },
 	Slide = { Id = 9116357621, Volume = 0.5, Pitch = 1.2, Vary = 0.03 },
 	-- wall guns (PSE; Length cuts multi-shot clips to the first shot)
+	-- 2026-11-25: every gun = one recording family, each clip measured with PlaybackLoudness in Play (attack within 0.03 s,
+	-- peak 250+; three old shotgun / SMG takes were near silent or started 0.5 s late); pitch +-1.2 %, level by peak
+	GunBody = { Id = 9112912936, Volume = 0.16, Pitch = 0.7, Vary = 0.012, VolVary = 0.05, Length = 0.4 },
 	-- 2026-11-23 round 6: crack/body takes + a mechanical layer per gun + an indoor/outdoor tail
-	SMGFire = { Ids = { 9114729252, 9114720229, 9114715847, 9114718183 }, Volume = 0.5, Pitch = 1.05, Vary = 0.06, VolVary = 0.1, Length = 0.45 },
-	SMGBoltClack = { Id = 9116357621, Volume = 0.12, Pitch = 1.7, Vary = 0.07, VolVary = 0.1, Length = 0.12 },
+	SMGFire = { Ids = { 9114718333, 9114718571, 9114719032, 9114717159 }, Volume = 0.32, Pitch = 1.02, Vary = 0.012, VolVary = 0.05, Length = 0.5 },
+	SMGBoltClack = { Id = 9116357621, Volume = 0.1, Pitch = 1.6, Vary = 0.02, VolVary = 0.08, Length = 0.12 },
 	SMGBolt = { Id = 9117889191, Volume = 0.5, Pitch = 1.1, Vary = 0.03, Length = 0.6 },
-	ShotgunFire = { Ids = { 9114712923, 9114712545, 9114706610, 9114712875 }, Volume = 0.8, Pitch = 1, Vary = 0.06, VolVary = 0.1, Length = 0.9 },
-	ShotgunBody = { Id = 9112912936, Volume = 0.4, Pitch = 0.78, Vary = 0.05, VolVary = 0.1, Length = 0.7 },
+	ShotgunFire = { Ids = { 9114716017, 9114705050, 9114723843 }, Volume = 0.95, Pitch = 1, Vary = 0.012, VolVary = 0.05, Length = 1.1 },
+	ShotgunBody = { Id = 9112912936, Volume = 0.42, Pitch = 0.75, Vary = 0.012, VolVary = 0.05, Length = 0.7 },
 	ShotgunPump = { Id = 9112913564, Volume = 0.6, Pitch = 1.05, Vary = 0.05, VolVary = 0.08, Length = 0.55 },
 	ShellIn = { Id = 9113104208, Volume = 0.45, Pitch = 1.35, Vary = 0.06 },
 	-- Area weapons (FX/WeaponFX): launcher thunk + mortar boom, plasma zip + burst, tesla zaps, air cannon blast
@@ -38,20 +41,20 @@ return {
 	ChainLift = { Ids = { 9113763590, 9125434858 }, Volume = 0.6, Pitch = 0.85, Vary = 0.05, Near = 10, Far = 120 },
 	BoxThud = { Ids = { 9126260819, 9125870973 }, Volume = 0.8, Pitch = 0.75, Vary = 0.05, Length = 0.9, Near = 10, Far = 140 },
 	-- Ranger: .223 single-shot cracks pitched down to a heavier marksman report + the op-rod clack
-	RangerFire = { Ids = { 9113188670, 9116335315 }, Volume = 0.75, Pitch = 0.8, Vary = 0.04, VolVary = 0.1, Length = 1 },
+	RangerFire = { Ids = { 9116335036, 9116335175, 9116335315 }, Volume = 0.62, Pitch = 0.82, Vary = 0.012, VolVary = 0.05, Length = 1.1 },
 	RangerAction = { Id = 9116357621, Volume = 0.16, Pitch = 1.3, Vary = 0.06, VolVary = 0.1, Length = 0.14 },
 	-- Patriot: short-barrel .223 single-shot cracks (each burst round rotates takes) + a light bolt clack
-	PatriotFire = { Ids = { 9113177810, 9113180776, 9113180934 }, Volume = 0.6, Pitch = 1, Vary = 0.05, VolVary = 0.1, Length = 0.7 },
+	PatriotFire = { Ids = { 9113176321, 9113176384, 9113176480 }, Volume = 0.36, Pitch = 1, Vary = 0.012, VolVary = 0.05, Length = 0.75 },
 	-- Speakeasy: the SMG takes pitched down to a heavy .45 thump
-	SpeakeasyFire = { Ids = { 9114729252, 9114720229, 9114715847, 9114718183 }, Volume = 0.6, Pitch = 0.82, Vary = 0.06, VolVary = 0.1, Length = 0.45 },
+	SpeakeasyFire = { Ids = { 9117401258, 9117401411, 9117397176, 9117402616 }, Volume = 0.5, Pitch = 0.98, Vary = 0.012, VolVary = 0.05, Length = 0.55 },
 	-- Box guns: each class its own report (revolver boom, sniper crack + body, AR crack, LMG thump, auto-shotgun, fast SMG)
-	WardenFire = { Ids = { 9119297472, 9117396996, 9117402616, 9117397176 }, Volume = 0.85, Pitch = 0.95, Vary = 0.04, VolVary = 0.1, Length = 1 },
-	LongbowFire = { Ids = { 9113188670, 9116335315 }, Volume = 0.95, Pitch = 0.62, Vary = 0.03, VolVary = 0.08, Length = 1.4 },
+	WardenFire = { Ids = { 9119297472, 9119297471, 9119297238 }, Volume = 0.85, Pitch = 0.96, Vary = 0.012, VolVary = 0.05, Length = 1.1 },
+	LongbowFire = { Id = 9113188670, Volume = 0.7, Pitch = 0.66, Vary = 0.012, VolVary = 0.05, Length = 1.4 },
 	LongbowBody = { Id = 9112912106, Volume = 0.35, Pitch = 0.65, Vary = 0.04, VolVary = 0.1, Length = 0.6 },
-	BrigandFire = { Ids = { 9113177786, 9113178230, 9113181642, 9113181639 }, Volume = 0.6, Pitch = 0.95, Vary = 0.05, VolVary = 0.1, Length = 0.6 },
-	HammerFire = { Ids = { 9116335315, 9114727430, 9113193651, 9118173988 }, Volume = 0.7, Pitch = 0.72, Vary = 0.05, VolVary = 0.1, Length = 0.7 },
-	MaulerFire = { Ids = { 9114712923, 9114712545, 9114706610, 9114712875 }, Volume = 0.8, Pitch = 0.88, Vary = 0.05, VolVary = 0.1, Length = 0.8 },
-	RattlerFire = { Ids = { 9114729252, 9114720229, 9114715847, 9114718183 }, Volume = 0.45, Pitch = 1.2, Vary = 0.06, VolVary = 0.1, Length = 0.3 },
+	BrigandFire = { Ids = { 9113180776, 9113180934 }, Volume = 0.6, Pitch = 0.96, Vary = 0.012, VolVary = 0.05, Length = 0.6 },
+	HammerFire = { Ids = { 9114727430, 9114727746 }, Volume = 0.45, Pitch = 0.74, Vary = 0.012, VolVary = 0.05, Length = 0.8 },
+	MaulerFire = { Ids = { 9114716017, 9114705050, 9114723843 }, Volume = 0.9, Pitch = 0.92, Vary = 0.012, VolVary = 0.05, Length = 0.9 },
+	RattlerFire = { Ids = { 9114718333, 9114718571, 9114719032, 9114717159 }, Volume = 0.28, Pitch = 1.15, Vary = 0.012, VolVary = 0.05, Length = 0.35 },
 	-- Longbow bolt cycle: up + back, then home
 	BoltUp = { Id = 9116357383, Volume = 0.5, Pitch = 1.15, Vary = 0.04, Length = 0.35 },
 	BoltHome = { Id = 9116357355, Volume = 0.55, Pitch = 1.1, Vary = 0.04, Length = 0.35 },
@@ -59,13 +62,13 @@ return {
 	CylinderOut = { Id = 9116357621, Volume = 0.3, Pitch = 1.6, Vary = 0.05, Length = 0.2 },
 	CylinderIn = { Id = 9113104208, Volume = 0.45, Pitch = 1.2, Vary = 0.05 },
 	-- Coachgun: the shotgun takes a tone lower and harder (sawn-off), break-open latch slide, snap shut
-	CoachFire = { Ids = { 9114712923, 9114712545, 9114706610, 9114712875 }, Volume = 0.9, Pitch = 0.9, Vary = 0.05, VolVary = 0.1, Length = 1 },
+	CoachFire = { Ids = { 9114708745, 9114712545 }, Volume = 1, Pitch = 0.9, Vary = 0.012, VolVary = 0.05, Length = 1.2 },
 	CoachOpen = { Id = 9114004212, Volume = 0.55, Pitch = 0.9, Vary = 0.04, VolVary = 0.08, Length = 0.45 },
 	CoachClose = { Id = 9116722779, Volume = 0.6, Pitch = 0.95, Vary = 0.04, VolVary = 0.08, Length = 0.4 },
-	MGFire = { Ids = { 9116335315, 9114727430, 9113193651, 9118173988 }, Volume = 0.6, Pitch = 0.86, Vary = 0.06, VolVary = 0.1, Length = 0.7 },
+	MGFire = { Ids = { 9114727430, 9114727746 }, Volume = 0.42, Pitch = 0.84, Vary = 0.012, VolVary = 0.05, Length = 0.8 },
 	MGBeltRattle = { Ids = { 9116339838, 9116340734 }, Volume = 0.16, Pitch = 1.25, Vary = 0.1, VolVary = 0.15, Length = 0.22 },
-	GunTailOut = { Ids = { 9114720370, 9114699875, 9114697150 }, Volume = 0.28, Pitch = 0.78, Vary = 0.06, VolVary = 0.15, Delay = 0.14 },
-	GunTailIn = { Id = 9113193651, Volume = 0.18, Pitch = 0.92, Vary = 0.05, VolVary = 0.12, Length = 0.6, Delay = 0.02 },
+	GunTailOut = { Id = 9114720370, Volume = 0.1, Pitch = 0.8, Vary = 0.02, VolVary = 0.1, Delay = 0.09 },
+	GunTailIn = { Id = 9113193651, Volume = 0.045, Pitch = 0.85, Vary = 0.02, VolVary = 0.1, Length = 0.6, Delay = 0.03 },
 	MGBolt = { Id = 9116357355, Volume = 0.55, Pitch = 1, Vary = 0.03 },
 	MGBelt = { Id = 9116340511, Volume = 0.55, Pitch = 1, Vary = 0.03 },
 	BuyGun = { Id = 9113728625, Volume = 0.5, Pitch = 1, Group = "UI" },

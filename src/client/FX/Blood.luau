@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local Surface = require(game:GetService("ReplicatedStorage").Shared.Modules.Surface)
 local Fx = require(script.Parent.Fx)
 local Sfx = require(script.Parent.Sfx)
 local Net = require(script.Parent.Parent.Net)
@@ -12,7 +13,7 @@ local Blood = {}
 
 local RED = Color3.fromRGB(112, 6, 6)
 local DARK = Color3.fromRGB(62, 2, 2)
-local MAX_DROPS = 60
+local MAX_DROPS = 110
 
 local MIST = Fx.emitter({
 	Color = ColorSequence.new(Color3.fromRGB(124, 8, 8)),
@@ -48,20 +49,61 @@ local EXIT = Fx.emitter({
 	Drag = 3,
 })
 
+local GOUT = Fx.emitter({
+	Color = ColorSequence.new(Color3.fromRGB(140, 8, 6), DARK),
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.4, 1.5), NumberSequenceKeypoint.new(1, 2.1) }),
+	Transparency = NumberSequence.new(0.05, 1),
+	Lifetime = NumberRange.new(0.35, 0.75),
+	Speed = NumberRange.new(7, 17),
+	SpreadAngle = Vector2.new(24, 24),
+	Drag = 4,
+	Acceleration = Vector3.new(0, -28, 0),
+	Rotation = NumberRange.new(0, 360),
+	RotSpeed = NumberRange.new(-90, 90),
+})
+local CHUNK = Fx.emitter({
+	Color = ColorSequence.new(Color3.fromRGB(90, 8, 8), Color3.fromRGB(40, 0, 0)),
+	Size = NumberSequence.new(0.34, 0.16),
+	Transparency = NumberSequence.new(0, 0.4),
+	Lifetime = NumberRange.new(0.6, 1),
+	Speed = NumberRange.new(10, 20),
+	SpreadAngle = Vector2.new(40, 40),
+	Acceleration = Vector3.new(0, -70, 0),
+	Rotation = NumberRange.new(0, 360),
+	RotSpeed = NumberRange.new(-300, 300),
+})
+
 local drops = {}
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
+params.CollisionGroup = "Shot" -- like the bullets: not the walls mesh (its hull fills the window openings), fences, glass
 
 function Blood.mist(pos, normal, scale)
 	Fx.burst(MIST, pos, normal, math.floor(8 * (scale or 1)))
 end
 
+-- filled in below (needs the cast): does the surface carry on at this point?
+local under
+
+-- A stain with a few flecks round it; shrunk / left out where the surface ends, so nothing hangs over an edge.
 function Blood.splat(pos, normal, size, stick)
 	local cf = Fx.facing(pos, normal)
+	local function at(x, z)
+		return pos + cf:VectorToWorldSpace(Vector3.new(x, 0, z))
+	end
+	local r = size * 0.45
+	for _, q in { { r, 0 }, { -r, 0 }, { 0, r }, { 0, -r } } do
+		if not under(at(q[1], q[2]), normal) then
+			size *= 0.45
+			break
+		end
+	end
 	Fx.disc(pos, normal, size, DARK, 20, stick)
 	for i = 1, math.random(1, 3) do
-		local off = cf:VectorToWorldSpace(Vector3.new((math.random() - 0.5) * size * 1.5, 0, (math.random() - 0.5) * size * 1.5))
-		Fx.disc(pos + off + normal * 0.004 * i, normal, size * (0.2 + math.random() * 0.35), DARK, 20, stick)
+		local spot = at((math.random() - 0.5) * size * 1.5, (math.random() - 0.5) * size * 1.5)
+		if under(spot, normal) then
+			Fx.disc(spot + normal * 0.004 * i, normal, size * (0.2 + math.random() * 0.35), DARK, 20, stick)
+		end
 	end
 end
 
@@ -124,13 +166,19 @@ end
 local function cast(origin, dir)
 	for _ = 1, 4 do
 		local hit = workspace:Raycast(origin, dir, params)
-		if not hit or hit.Instance.Transparency < 0.95 then
+		if not hit or Surface.marks(hit.Instance) then
 			return hit
+		elseif hit.Instance.Transparency < 0.95 then
+			return nil -- a prop whose collision isn't its shape: blood there would hang in the air
 		end
 		invisible[hit.Instance] = true
 		params:AddToFilter(hit.Instance)
 	end
 	return nil
+end
+
+function under(pos, normal)
+	return cast(pos + normal * 0.25, normal * -0.4) ~= nil
 end
 
 RunService.Heartbeat:Connect(function(dt)
@@ -164,6 +212,14 @@ function Blood.hit(pos, normal, dir, scale)
 	scale = scale or 1
 	Sfx.play(math.random() < 0.5 and "FleshHit" or "FleshHit2", pos)
 	Blood.mist(pos, normal, 1.3 * scale)
+	if scale > 2 then
+		-- the boss: a thick gout back at the shooter, strings of blood and chunks
+		Fx.burst(GOUT, pos, normal, 14)
+		Fx.burst(CHUNK, pos, (normal + Vector3.yAxis * 0.5).Unit, 5)
+		for _ = 1, 7 do
+			drop(pos, normal * (5 + math.random() * 8) + Vector3.new(math.random() - 0.5, math.random() * 1.2, math.random() - 0.5) * 9)
+		end
+	end
 	params.FilterDescendantsInstances = filter()
 	if dir then
 		Fx.burst(EXIT, pos, dir, math.floor(8 * scale))
@@ -209,14 +265,22 @@ Net.on("Gore", function(info)
 	local normal = typeof(info.normal) == "Vector3" and info.normal.Magnitude > 0 and info.normal.Unit or Vector3.yAxis
 	-- progress = limb damage so far (0..1); wounded limbs bleed more
 	local amount = info.severed and 2 or 0.6 + math.clamp(tonumber(info.progress) or 0.5, 0, 1)
+	local part, stick = info.part, info.part
+	if not info.severed and typeof(info.zombie) == "Instance" then
+		-- the hit is on a hit box: find the body you see
+		local at, n, seen = Surface.body(info.zombie, pos, -normal)
+		stick = seen
+		pos, normal = at or pos, n or normal
+	end
 	Blood.mist(pos, normal, amount)
 	for _ = 1, math.floor(amount * 6) do
 		local scatter = Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5) * 8
 		drop(pos, normal * (4 + math.random() * 6) + scatter)
 	end
-	local part = info.part
+	if typeof(stick) == "Instance" and stick:IsA("BasePart") and stick.Transparency < 0.5 then
+		Fx.disc(pos, normal, 0.22 + math.random() * 0.15, Color3.fromRGB(70, 0, 0), 30, stick)
+	end
 	if typeof(part) == "Instance" and part:IsA("BasePart") then
-		Fx.disc(pos, normal, 0.22 + math.random() * 0.15, Color3.fromRGB(70, 0, 0), 30, part)
 		if info.severed then
 			spray(part, pos, normal)
 			Blood.crunch(pos, normal)

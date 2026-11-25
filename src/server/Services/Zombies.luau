@@ -7,6 +7,7 @@ local ZombieFolder = script.Parent.Parent.Zombie
 local Rig = require(ZombieFolder.Rig)
 local Anim = require(ZombieFolder.Anim)
 local Brain = require(ZombieFolder.Brain)
+local Mover = require(ZombieFolder.Mover)
 local Gore = require(ZombieFolder.Gore)
 local BossBrain = require(ZombieFolder.Boss)
 local BossConfig = require(ReplicatedStorage.Shared.Config.Boss)
@@ -250,21 +251,66 @@ function Zombies.bossTier(round: number): number?
 	return round % BossConfig.Every == 0 and round // BossConfig.Every or nil
 end
 
--- The boss comes in from the road if that's open, else outside a window.
-local function spawnBoss(tier: number, players: number)
-	-- the boss walks out of the forest (Forest spawns, each tied to a plank window it breaks through)
-	local point, w = pickSpawn()
-	for _ = 1, 24 do
-		if point:GetAttribute("Forest") then
-			break
+-- Where the boss comes from: out of the forest across the road once the forecourt is open (he runs through the
+-- trees down a clear lane and leaps the roadside fence: the navmesh stops at the map edge), else up to a plank window near a player, which he breaks through.
+local FOREST_Z, FENCE_Z, ROAD_Z = -96, -76, -62
+local function forestLane()
+	local target
+	for _, p in Survivors.list() do
+		local _, r = Survivors.standing(p)
+		target = target or r
+	end
+	local best, entry, bestD = nil, nil, math.huge
+	for x = -50, 76, 2 do
+		local from, to = Vector3.new(x, 5, FOREST_Z), Vector3.new(x, 5, FENCE_Z)
+		if Mover.clear(from, to, 5, 2.2) and Mover.clear(Vector3.new(x, 5, ROAD_Z), Vector3.new(x, 5, ROAD_Z + 4), 5, 2.2) then
+			local d = target and math.abs(target.Position.X - x) or 0
+			d += rng:NextNumber(0, 30)
+			if d < bestD then
+				best, entry, bestD = from, to, d
+			end
 		end
-		point, w = pickSpawn()
+	end
+	return best, entry
+end
+
+local function bossWindow()
+	local best, bestD
+	for _, s in workspace.Map.Level1.Spawns:GetChildren() do
+		local w = s:GetAttribute("Window") and Windows.get(s:GetAttribute("Window"))
+		if w and not w.sealed and not s:GetAttribute("Forest") and Unlocks.isOpen(s:GetAttribute("Zone")) then
+			local d = nearestPlayerDist(s.Position)
+			if not best or d < bestD then
+				best, bestD = { s, w }, d
+			end
+		end
+	end
+	if best then
+		return best[1], best[2]
+	end
+	return pickSpawn()
+end
+
+local function spawnBoss(tier: number, players: number)
+	local from, entry
+	if Unlocks.isOpen(3) then
+		from, entry = forestLane()
+	end
+	local point, w
+	if not from then
+		point, w = bossWindow()
 	end
 	local boss = BossBrain.spawn({
 		tier = tier,
 		players = players,
 		window = w,
+		march = entry,
+		landing = entry and Vector3.new(entry.X, 0, ROAD_Z),
 		at = function(height)
+			if from then
+				local at = Vector3.new(from.X, height, from.Z)
+				return CFrame.lookAt(at, Vector3.new(entry.X, height, entry.Z))
+			end
 			return standAt(point, w, height)
 		end,
 		relocate = function()

@@ -147,6 +147,43 @@ end
 
 local Build = {}
 
+-- Fixes on top of the uploaded kit (run by build(); safe to run again on the live level: marked with attr Polished).
+function Build.polish(level)
+	local structure = level.Structure
+	for _, p in structure:GetDescendants() do
+		if p:IsA("MeshPart") and not p:GetAttribute("Polished") then
+			local name, m = p.Name, p:FindFirstAncestorOfClass("Model")
+			if name:match("^WinFrame_") and p.Transparency > 0.4 then
+				-- loose glass corners hung in the zombie windows without touching the frame
+				p:Destroy()
+			elseif name:match("^Washer_s%d_C[01467]$") then
+				-- door ring + glass lay in the same plane as the washer's front
+				p.CFrame += m:GetPivot().LookVector * 0.08
+				p:SetAttribute("Polished", true)
+			elseif name == "Conveyor40_C4" then
+				-- drain slots lay in the car wash floor
+				p.CFrame += Vector3.new(0, 0.03, 0)
+				p:SetAttribute("Polished", true)
+			end
+		end
+	end
+	-- the shop's green wall end showed through the garage wall: a pilaster over the corner
+	if not structure:FindFirstChild("GaragePilaster") then
+		local p = Instance.new("Part")
+		p.Name = "GaragePilaster"
+		p.Anchored = true
+		p.Size = Vector3.new(0.5, 12.4, 1.5)
+		p.CFrame = CFrame.new(-25.6, 6.2, 8.1)
+		p.Material, p.Color = Enum.Material.Plaster, Color3.fromRGB(104, 102, 94)
+		p.Parent = structure
+	end
+	local spray = structure:FindFirstChild("PowerSpray")
+	if spray then
+		spray:ClearAllChildren()
+		Graffiti.hook(spray, {})
+	end
+end
+
 function Build.build()
 	pcall(function()
 		game:GetService("PhysicsService"):RegisterCollisionGroup("BulletPass")
@@ -447,6 +484,7 @@ function Build.build()
 	end
 
 	level.Parent = map
+	Build.polish(level)
 
 	-- outskirt bushes sit on the REAL surface: terrain voxels round the generated heights, so snap each one to the
 	-- mean of 5 rays that hit only Terrain + Static_Ground, then sink it a little (no floating edges, no buried bushes)

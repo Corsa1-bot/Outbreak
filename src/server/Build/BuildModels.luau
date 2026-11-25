@@ -11,7 +11,7 @@ local Kit2 = require(script.Parent.ModelKit2)
 local Kit3 = require(script.Parent.GunKit)
 -- ArmouryKit (armoury guns, one Claude Design file per gun): same tool on assets/design/OutbreakGuns/armoury-kit.js
 local Kit4 = require(script.Parent.ArmouryKit)
-local REV = "b9" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b10" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,7 +34,9 @@ local MAT = {
 local PLAIN_WOOD = { SMG = true, Shotgun = true, MG = true, Coachgun = true, Ranger = true, Patriot = true, Speakeasy = true }
 local WALNUT = { ["6b4a2e"] = Color3.fromHex("40322a"), ["8a6a46"] = Color3.fromHex("4e3f33"), ["8a5a36"] = Color3.fromHex("4a3629") } -- muted: anything redder reads as orange plastic under the look
 -- nudges (studs): the Shotgun's comb cut through the camera while aiming; the Speakeasy's notch was narrower than its blade
-local NUDGE = { Shotgun = { StockComb = Vector3.new(0, -0.03, 0) }, Speakeasy = { RearSightLeft = Vector3.new(-0.008, 0, 0), RearSightRight = Vector3.new(0.008, 0, 0) } }
+-- (the rest lift a detail off a face it shared a plane with: z-fighting)
+local NUDGE = { MG = { AmmoLid = Vector3.new(0, 0.012, 0), ChargingSlot = Vector3.new(0.003, 0, 0) },
+	Shotgun = { StockComb = Vector3.new(0, -0.03, 0) }, Speakeasy = { BoltFace = Vector3.new(0.003, 0, 0), RearSightLeft = Vector3.new(-0.008, 0, 0), RearSightRight = Vector3.new(0.008, 0, 0) } }
 -- groups swapped out of the design kit. Speakeasy: a straight box mag instead of the drum (user's reference).
 local OVERRIDE = {
 	Speakeasy = {

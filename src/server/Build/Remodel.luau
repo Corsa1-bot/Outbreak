@@ -40,6 +40,14 @@ local function tint(name: string, c: Color3, material: string): Color3
 	elseif name:match("^MysteryBox") and material == "Plastic" and c.G > 0.3 then -- old brass, not bollard yellow
 		local v = c.R / 0.78
 		return Color3.fromRGB(168 * v, 130 * v, 66 * v)
+	elseif (name:match("^TerracePlanters") or name:match("^TerraceFloor")) and (material == "LeafyGrass") then -- leaves, not the palette teal
+		local v = math.max(c.R, c.G, c.B)
+		return Color3.new(v * 0.5, v * 0.86, v * 0.3)
+	elseif name:match("^PoolBar") and material == "Fabric" then -- thatch: dry straw
+		local v = math.max(c.R, c.G, c.B)
+		return Color3.new(v * 0.74, v * 0.6, v * 0.36)
+	elseif name:match("^TerraceFloor") and material == "Plastic" and c.G > c.R + 0.1 then -- the painted court
+		return Color3.fromRGB(34, 86, 84)
 	elseif name:match("^Debris_") and material == "Rubber" then
 		return Color3.fromRGB(82, 80, 77)
 	elseif name:match("^Debris_") and material == "WoodPlanks" then
@@ -433,14 +441,30 @@ local function cars(folder, level)
 	return n
 end
 
-local function pumpSolids(new: Model, cf: CFrame)
-	for _, b in {
-		{ Vector3.new(0, 0.25, 0), Vector3.new(16, 0.5, 3.4) }, -- the kerb: a step up
-		{ Vector3.new(-4.5, 4.2, 0), Vector3.new(3.9, 7.8, 2.4) }, { Vector3.new(4.5, 4.2, 0), Vector3.new(3.9, 7.8, 2.4) }, -- the two pumps
-		{ Vector3.new(0, 4, 0), Vector3.new(5.2, 8, 1.8) }, -- column, bin, bucket
-		{ Vector3.new(-7, 2.2, 0), Vector3.new(0.7, 3.5, 0.7) }, { Vector3.new(7, 2.2, 0), Vector3.new(0.7, 3.5, 0.7) }, -- bollards
-	} do
-		solid(new, "PumpBox", cf * CFrame.new(b[1]), b[2])
+-- one pump per canopy pillar (user 2026-11-25), on its outer side: the middle of the forecourt stays open
+local PUMPS = { { -7, -16, 180 }, { -7, -26, 180 }, { 13, -16, 0 }, { 13, -26, 0 } }
+local function pumps(folder, level)
+	local tpl, yard = folder:FindFirstChild("PumpOne"), level.Structure.LastStop.Forecourt
+	if not tpl or yard:FindFirstChild("PumpOne") then
+		return
+	end
+	for _, m in yard:GetChildren() do
+		if m.Name:match("^PumpStation") or m.Name == "ColumnBox" then
+			m:Destroy()
+		end
+	end
+	for _, at in PUMPS do
+		local cf = CFrame.new(at[1], 0, at[2]) * CFrame.Angles(0, math.rad(at[3]), 0)
+		local m = tpl:Clone()
+		m:PivotTo(cf)
+		for _, b in {
+			{ Vector3.new(2.5, 0.25, 0), Vector3.new(9.4, 0.5, 3.4) }, -- the kerb: a step up
+			{ Vector3.new(4, 4.2, 0), Vector3.new(3.9, 7.8, 2.4) }, { Vector3.new(0, 8, 0), Vector3.new(1.7, 16, 1.7) }, -- pump, canopy column
+			{ Vector3.new(-1.55, 1.9, 0), Vector3.new(1.3, 2.8, 1.3) }, { Vector3.new(6.55, 2.2, 0), Vector3.new(0.7, 3.5, 0.7) },
+		} do
+			solid(m, "PumpBox", cf * CFrame.new(b[1]), b[2])
+		end
+		m.Parent = yard
 	end
 end
 
@@ -448,16 +472,12 @@ end
 local GONE = {
 	{ "^Gondola2W_s6$", Vector3.new(-24.4, 0, 33.5) }, { "^Shipper_s1$", Vector3.new(-13, 0, 19.5) },
 	{ "^WheelieBin_" }, { "^Picnic_s1$", Vector3.new(83, 0, 70) },
-	{ "^PumpStation_b$", Vector3.new(13, 0, -16) }, { "^PumpStation_b$", Vector3.new(-7, 0, -16) }, -- the back row: 4 pumps, not 8
 }
 local function gone(level)
 	for _, m in level.Structure.LastStop:GetDescendants() do
 		if m:IsA("Model") then
 			for _, g in GONE do
 				if m.Name:match(g[1]) and (not g[2] or (m:GetPivot().Position - g[2]).Magnitude < 4) then
-					if g[1] == "^PumpStation_b$" then -- the canopy column stays: what bodies and bullets meet
-						solid(level.Structure.LastStop.Forecourt, "ColumnBox", m:GetPivot() * CFrame.new(0, 8, 0), Vector3.new(1.7, 16, 1.7), Enum.Material.Concrete)
-					end
 					m:Destroy()
 					break
 				end
@@ -486,12 +506,8 @@ local function gone(level)
 end
 
 -- The lot between the car wash, the diner and the pool is one open space with the pool (user 2026-11-25): its fence, the
--- zombie window in it and the short-lived buy door are out; seats along the edges, a lamp on the car wash wall.
+-- zombie window in it and the short-lived buy door are out. What stands there: terrace().
 local LOT = Vector3.new(84, 0, 34)
-local SEATS = { -- kit model, x, z, yaw
-	{ "PatioSet", 60, 12, 20 }, { "PatioSet", 73, 41, 160 }, { "PatioBench", 49.6, 12, -90 }, { "PatioBench", 49.6, 24, -90 }, { "PatioBench", 66, 47.8, 0 },
-}
-local LOUNGERS = { { 79, 16, -70 }, { 79.5, 22, -96 }, { 78.5, 28.5, -104 } }
 local function invisible(parent, name, size, pos)
 	local p = Instance.new("Part")
 	p.Name = name
@@ -500,8 +516,8 @@ local function invisible(parent, name, size, pos)
 	p.Parent = parent
 	return p
 end
-local function lot(folder, level)
-	if level.Structure:FindFirstChild("Zone6_Lot") or not folder:FindFirstChild("PatioSet") then
+local function lot(level)
+	if level.Structure:FindFirstChild("Zone6_Lot") then
 		return
 	end
 	for _, path in { { level.Structure, "Door_Courtyard" }, { level.Structure, "Zone8_Courtyard" }, { level.Buyables, "Buy_Door_Courtyard" }, { level.Windows, "Window_6_3" },
@@ -546,46 +562,146 @@ local function lot(folder, level)
 			end
 		end
 	end
-	local pool = level.Structure.LastStop.Pool
-	for _, s in SEATS do
-		local m = folder:FindFirstChild(s[1]):Clone()
-		m:PivotTo(CFrame.new(s[2], 0, s[3]) * CFrame.Angles(0, math.rad(s[4]), 0))
-		for _, p in m:GetChildren() do
-			p.CanCollide, p.CanQuery = false, false
-		end
-		if s[1] == "PatioSet" then -- the table; chairs are looks only, nobody snags on them
-			solid(m, "SeatBox", m:GetPivot() * CFrame.new(0, 1.4, 0), Vector3.new(2.2, 2.8, 2.2), Enum.Material.Metal)
-		else
-			solid(m, "SeatBox", m:GetPivot() * CFrame.new(0, 0.8, 0), Vector3.new(5.4, 1.6, 1.4), Enum.Material.Wood)
-		end
-		m.Parent = pool
-	end
-	local old = pool:FindFirstChild("Lounger_s1") or pool:FindFirstChild("Lounger_s2")
-	for _, l in old and LOUNGERS or {} do
-		local m = old:Clone()
-		m:PivotTo(CFrame.new(l[1], 0, l[2]) * CFrame.Angles(0, math.rad(l[3]), 0))
-		m.Parent = pool
-	end
-	for _, m in level.Structure.LastStop.BackLot:GetChildren() do
-		if m.Name == "WallPackLamp" then
-			for _, z in { 12, 34 } do
-				local c = m:Clone()
-				c:PivotTo(CFrame.lookAt(Vector3.new(47.55, 8.9, z), Vector3.new(60, 8.9, z)))
-				c.Parent = pool
-				local holder = invisible(level.Lights, "LotLamp" .. z, Vector3.one * 0.4, Vector3.new(50, 8.4, z))
-				local light = Instance.new("PointLight")
-				light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(255, 190, 110), 30, 0.55, false
-				light.Parent = holder
-			end
-			break
-		end
-	end
 	local zone = Instance.new("Model") -- the same zone as the pool: open when the pool is (Look only reads the box)
 	zone.Name = "Zone6_Lot"
 	invisible(zone, "Bounds", Vector3.new(36.4, 14, 53), Vector3.new(65.8, 7, 23.5))
 	zone:SetAttribute("Zone", 6)
 	zone:SetAttribute("Open", false)
 	zone.Parent = level.Structure
+end
+
+-- The pool terrace (maps/LastStop/ls_props10): modelled in place, so every piece shares one pivot. Looks and solids apart.
+local TERRACE_AT = CFrame.new(66, 0, 24)
+local TERRACE_PIECES = { "TerraceFloor", "TerraceDeck", "StringLights", "TerraceWall", "PoolBar", "TerracePlanters", "FirePit", "SunBeds" }
+local TERRACE_LOOSE = { { "LifeChair", 92.6, 0.13, 30.5, -90 }, { "DeckTable", 54, 0.32, 17, 20 }, { "DeckTable", 54.4, 0.32, 28.6, 160 } }
+local TERRACE_SOLIDS = { -- centre, size, yaw
+	TerraceDeck = {
+		{ Vector3.new(54.1, 0.16, 23), Vector3.new(11.9, 0.32, 26.1) },
+		{ Vector3.new(59.5, 5.6, 10.5), Vector3.new(1.3, 11, 1.3) }, { Vector3.new(59.5, 5.6, 35.5), Vector3.new(1.3, 11, 1.3) },
+	},
+	PoolBar = { { Vector3.new(56, 3.6, 3), Vector3.new(11.6, 7.2, 7.2) } }, -- filled: nobody gets stuck behind the counter
+	TerracePlanters = {
+		{ Vector3.new(68.85, 0.8, -0.9), Vector3.new(8.9, 1.6, 2.3) }, { Vector3.new(79.4, 0.8, -0.9), Vector3.new(8.6, 1.6, 2.3) },
+		{ Vector3.new(55.7, 0.8, 48), Vector3.new(9.6, 1.6, 2.3) }, { Vector3.new(78.3, 0.8, 48), Vector3.new(10.8, 1.6, 2.3) },
+	},
+	FirePit = {
+		{ Vector3.new(66.4, 0.4, 42), Vector3.new(4.2, 0.8, 4.2) }, { Vector3.new(62.6, 0.8, 40.2), Vector3.new(1.4, 1.6, 4.6), -25 },
+		{ Vector3.new(68.5, 0.8, 38.3), Vector3.new(4.6, 1.6, 1.2), -30 }, { Vector3.new(67.9, 0.8, 46), Vector3.new(4.8, 1.6, 1.2), 20 },
+	},
+	SunBeds = {
+		{ Vector3.new(80.4, 0.6, 12.4), Vector3.new(5, 1.2, 1.9) }, { Vector3.new(80.4, 0.6, 16), Vector3.new(5, 1.2, 1.9) },
+		{ Vector3.new(80.4, 0.6, 24.6), Vector3.new(5, 1.2, 1.9) }, { Vector3.new(80.4, 0.6, 28.4), Vector3.new(5, 1.2, 1.9) },
+	},
+	TerraceWall = { { Vector3.new(48.3, 3.7, 48.4), Vector3.new(1.5, 7.4, 0.6) } },
+}
+local TERRACE_LIGHTS = { -- pos, range, brightness, colour
+	{ Vector3.new(54, 8.6, 16), 26, 0.7 }, { Vector3.new(54, 8.6, 30), 26, 0.7 }, { Vector3.new(56, 5.6, 5), 18, 0.8 },
+	{ Vector3.new(71, 8.4, 4), 24, 0.45 }, { Vector3.new(72, 8.2, 41), 24, 0.45 }, { Vector3.new(70, 9, 23), 26, 0.35 },
+}
+local function firePit(level)
+	local holder = invisible(level.FX, "FX_firepit", Vector3.one * 0.4, Vector3.new(66.4, 0.75, 42))
+	local function emitter(props)
+		local e = Instance.new("ParticleEmitter")
+		for k, v in props do
+			e[k] = v
+		end
+		e.Parent = holder
+	end
+	local function keys(...)
+		local t = {}
+		for i = 1, select("#", ...), 2 do
+			table.insert(t, NumberSequenceKeypoint.new((select(i, ...)), (select(i + 1, ...))))
+		end
+		return NumberSequence.new(t)
+	end
+	emitter({ Name = "Flame", Texture = "rbxasset://textures/particles/fire_main.dds", Rate = 26, Lifetime = NumberRange.new(0.45, 0.95), Speed = NumberRange.new(2.2, 4.4),
+		SpreadAngle = Vector2.new(14, 14), Size = keys(0, 1.5, 0.4, 1.2, 1, 0.15), Transparency = keys(0, 0.3, 0.7, 0.5, 1, 1), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-60, 60),
+		Color = ColorSequence.new(Color3.fromRGB(255, 186, 92), Color3.fromRGB(214, 64, 20)), LightEmission = 0.8, LightInfluence = 0 })
+	emitter({ Name = "Core", Texture = "rbxasset://textures/particles/fire_main.dds", Rate = 12, Lifetime = NumberRange.new(0.3, 0.5), Speed = NumberRange.new(1, 2),
+		Size = keys(0, 0.9, 1, 0.1), Transparency = keys(0, 0.2, 1, 1), Color = ColorSequence.new(Color3.fromRGB(255, 232, 170)), LightEmission = 1, LightInfluence = 0, ZOffset = 0.4 })
+	emitter({ Name = "Embers", Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 7, Lifetime = NumberRange.new(1, 2.4), Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(18, 18),
+		Acceleration = Vector3.new(0.4, 1.4, 0), Drag = 0.6, Size = NumberSequence.new(0.14, 0.03), Color = ColorSequence.new(Color3.fromRGB(255, 150, 60)), LightEmission = 1, LightInfluence = 0 })
+	emitter({ Name = "Haze", Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 3, Lifetime = NumberRange.new(2.5, 4), Speed = NumberRange.new(2, 3), SpreadAngle = Vector2.new(8, 8),
+		Acceleration = Vector3.new(0.4, 0.8, 0.2), Size = keys(0, 0.8, 1, 3.6), Transparency = keys(0, 0.8, 0.4, 0.82, 1, 1), Color = ColorSequence.new(Color3.fromRGB(60, 56, 52)), LightInfluence = 1 })
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 150, 62), 22, 1.3, true
+	l.Parent = holder
+end
+local function terrace(folder, level)
+	local pool = level.Structure.LastStop.Pool
+	if not folder:FindFirstChild("TerraceFloor") or pool:FindFirstChild("TerraceFloor") then
+		return
+	end
+	for _, m in pool:GetChildren() do
+		local at = m:GetPivot().Position
+		if m.Name:match("^Patio") or m.Name == "WallPackLamp" or m.Name:match("^Lounger") and at.X < 110 and at.Z > -12 or m.Name == "Lounger_s2" then
+			m:Destroy()
+		end
+	end
+	for _, l in level.Lights:GetChildren() do
+		if l.Name:match("^LotLamp") then
+			l:Destroy()
+		end
+	end
+	local function place(name, cf)
+		local m = folder[name]:Clone()
+		m:PivotTo(cf)
+		for _, p in m:GetChildren() do
+			p.CanCollide, p.CanQuery = false, false
+			if name == "TerraceFloor" or name == "TerraceWall" or name == "StringLights" then
+				p.CastShadow = false
+			end
+		end
+		for _, b in TERRACE_SOLIDS[name] or {} do
+			solid(m, "TerraceBox", CFrame.new(b[1]) * CFrame.Angles(0, math.rad(b[3] or 0), 0), b[2], name == "FirePit" and Enum.Material.Slate or Enum.Material.WoodPlanks)
+		end
+		m.Parent = pool
+		return m
+	end
+	for _, name in TERRACE_PIECES do
+		place(name, TERRACE_AT)
+	end
+	for _, l in TERRACE_LOOSE do
+		local cf = CFrame.new(l[2], l[3], l[4]) * CFrame.Angles(0, math.rad(l[5]), 0)
+		local m = place(l[1], cf)
+		solid(m, "TerraceBox", cf * CFrame.new(0, l[1] == "LifeChair" and 2.8 or 1.4, 0), l[1] == "LifeChair" and Vector3.new(2.6, 5.6, 3) or Vector3.new(2.4, 2.8, 2.4), Enum.Material.WoodPlanks)
+	end
+	for i, l in TERRACE_LIGHTS do
+		local holder = invisible(level.Lights, "TerraceLight" .. i, Vector3.one * 0.4, l[1])
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(255, 196, 120), l[2], l[3], false
+		light.Parent = holder
+	end
+	firePit(level)
+end
+
+-- `name`'s meshes again in every model already placed (a lighter or fixed version), collision as it was
+function Remodel.renew(level: Instance, name: string): number
+	local tpl, n = ServerStorage.RemodelKit:FindFirstChild(name), 0
+	for _, m in level.Structure:GetDescendants() do
+		if tpl and m:IsA("Model") and m.Name == name then
+			local ref = m:FindFirstChildWhichIsA("MeshPart")
+			local collide, query, group, pivot = ref.CanCollide, ref.CanQuery, ref.CollisionGroup, m:GetPivot()
+			for _, p in m:GetChildren() do
+				if p:IsA("MeshPart") then
+					p:Destroy()
+				end
+			end
+			local new = tpl:Clone()
+			if m:GetScale() ~= 1 then
+				new:ScaleTo(m:GetScale())
+			end
+			new:PivotTo(pivot)
+			for _, p in new:GetChildren() do
+				if p.Material ~= Enum.Material.Neon then
+					p.CanCollide, p.CanQuery, p.CollisionGroup = collide, query, group
+				end
+				p.Parent = m
+			end
+			n += 1
+		end
+	end
+	return n
 end
 
 -- Fence panels were built a little short of their places (0.5 to 0.7 between two): each end is stretched to its neighbour's
@@ -750,7 +866,7 @@ local function windows(level)
 	end
 end
 
-local DINER = { ["^Booth_s"] = "Booth_b", ["^DinerCounter_s"] = "DinerCounter_b", ["^Jukebox$"] = "JukeboxB", ["^Pendant$"] = "PendantB", ["^PumpStation_s"] = "PumpStation_b",
+local DINER = { ["^Booth_s"] = "Booth_b", ["^DinerCounter_s"] = "DinerCounter_b", ["^Jukebox$"] = "JukeboxB", ["^Pendant$"] = "PendantB",
 	["^TrashCan_s1$"] = "TrashCan_b", ["^Condiments$"] = "Condiments_b",
 	["^Gondola2D_s1$"] = "LootGondola_a", ["^Gondola2D_s2$"] = "LootGondola_b", ["^Gondola2W_s5$"] = "LootGondola_w", ["^Gondola2W_s9$"] = "LootGondola_g",
 	["^CoolerBank4_s4$"] = "LootCooler4", ["^CoolerBank2_s3$"] = "LootCooler2", ["^Spill_s1$"] = "LootSpill" }
@@ -792,9 +908,7 @@ local function diner(folder, level)
 							p.Transparency = 0.55 -- the pie dome
 						end
 					end
-					if new and name == "PumpStation_b" then -- what stands on it, not the whole island (zombies could not get between them)
-						pumpSolids(new, cf)
-					elseif new and SOLIDS[name] then
+					if new and SOLIDS[name] then
 						for _, b in SOLIDS[name] do
 							solid(new, "DinerBox", cf * CFrame.new(b[1]), b[2])
 						end
@@ -856,7 +970,9 @@ function Remodel.apply(level: Instance): string
 	box(folder)
 	diner(folder, level)
 	gone(level)
-	lot(folder, level)
+	lot(level)
+	terrace(folder, level)
+	pumps(folder, level)
 	local joined = joinFences(level)
 	windows(level)
 	seams(level)

@@ -4,7 +4,7 @@
 import sys, os, json
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); os.chdir(HERE)
 import bpy, bmesh, math
-import ls_props9 as L
+import ls_props10 as L
 from ls_kit import G
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -25,9 +25,15 @@ jobs += [(L.letters, a, 2) for a in (
     ('Letters_gas', 'GAS', 6.4, 3.4, .6, 'red', .55, None, 1, 0))]
 jobs += [(L.chainlink2, (n,) + v, 2) for n, v in FENCE.items()]
 jobs += [(L.car2, a, 9) for a in (('sedan', 0), ('sedan', 1), ('sedan', 2), ('wagon', 1), ('wagon', 2), ('pickup', 1), ('pickup', 2))]
-jobs += [(L.cruiser2, (), 9), (L.lift2, (), 11), (L.booth2, (), 7), (L.counter2, (), 9), (L.jukebox2, (), 8), (L.pendant2, (), 4), (L.pumps2, (), 9), (L.box_empty2, (), 9), (L.trash_can2, (), 9), (L.condiments2, (), 10)]
-jobs += [(L.gondola_a, (), 13), (L.gondola_b, (), 13), (L.gondola_w, (), 12), (L.gondola_w, ('LootGondola_g', True), 10), (L.cooler4, (), 12), (L.cooler2, (), 11), (L.spill_loot, (), 12), (L.patio_set, (), 9), (L.patio_bench, (), 5)]
+jobs += [(L.cruiser2, (), 9), (L.lift2, (), 11), (L.booth2, (), 7), (L.counter2, (), 9), (L.jukebox2, (), 8), (L.pendant2, (), 4), (L.box_empty2, (), 9), (L.trash_can2, (), 9), (L.condiments2, (), 10)]
+jobs += [(L.gondola_a, (), 13), (L.gondola_b, (), 13), (L.gondola_w, (), 12), (L.gondola_w, ('LootGondola_g', True), 10), (L.cooler4, (), 12), (L.cooler2, (), 11), (L.spill_loot, (), 12), (L.life_chair, (), 5), (L.patio_light, (), 9), (L.pump_one, (), 9)]
+jobs += [(f, (), n) for f, n in L.TERRACE]
 MAP['overrides']['LootGondola'] = MAP['overrides']['LootSpill'] = {'steel': 'SmoothPlastic', 'laminate': 'Cardboard'}
+MAP['overrides']['TerraceDeck'] = MAP['overrides']['StringLights'] = {'wood': 'Wood'}
+MAP['overrides']['TerraceFloor'] = {'concrete': 'Concrete', 'red': 'Brick', 'blue': 'CeramicTiles', 'cream': 'CeramicTiles', 'dirt': 'Ground'}
+MAP['overrides']['TerracePlanters'] = {'red': 'Brick', 'teal': 'SmoothPlastic', 'dirt': 'Ground', 'wood': 'Wood'}
+MAP['overrides']['TerraceWall'] = {'tile': 'CeramicTiles', 'dirt': 'Concrete', 'laminate': 'Plaster', 'wood': 'Plaster', 'teal': 'Plaster', 'yellow': 'Plaster', 'red': 'Plaster', 'blue': 'Plaster'}
+MAP['overrides']['SunBeds'] = {'red': 'Fabric', 'teal': 'Fabric'}
 MAP['overrides']['TrashCan_b'] = {'wood': 'CorrodedMetal'}
 MAP['overrides']['CarB_'] = MAP['overrides']['LiftB'] = {'teal': 'CarPaint', 'steel': 'SmoothPlastic'}     # paint = one part, coloured per car in Build/Remodel
 PARTS, CENTRE, TRIS, TIPS, done = {}, {}, {}, {}, []
@@ -57,7 +63,7 @@ def split(ob, limit):
         uv = bm.loops.layers.uv.active
         for f in bm.faces:
             ax = max(range(3), key=lambda a: abs(f.normal[a])); a2, b2 = [i for i in range(3) if i != ax]
-            for l in f.loops: l[uv].uv = (l.vert.co[a2] / 8, l.vert.co[b2] / 8)
+            for l in f.loops: l[uv].uv = (l.vert.co[a2] / (3.2 if key[0] == 'Brick' else 8), l.vert.co[b2] / (3.2 if key[0] == 'Brick' else 8))
         nm = '%s_C%d' % (ob.name, ci); nme = bpy.data.meshes.new(nm); bm.to_mesh(nme); bm.free()
         m = bpy.data.materials.new(nm); m.diffuse_color = (*[x / 255 for x in key[1]], 1); nme.materials.append(m)
         no = bpy.data.objects.new(nm, nme); sc.collection.objects.link(no); out.append(no)

@@ -104,7 +104,7 @@ def chain(P, ctrl, r=.11, col='steel', base=.5, step=.3):
         if d >= step:
             t = (p - last).normalized(); s = t.orthogonal().normalized(); u = t.cross(s)
             if k % 2: s, u = u, s
-            ring = [p + t * math.cos(a) * step * .72 + s * math.sin(a) * r for a in [j * math.tau / 6 for j in range(7)]]
+            ring = [p + t * math.cos(a) * step * .72 + s * math.sin(a) * r for a in [j * math.tau / 5 for j in range(6)]]
             P.add(tube(ring, r * .32, 3, False, False), S(col, base=base, up=.15, jit=0), True)
             d = 0; k += 1
         last = p
@@ -223,9 +223,9 @@ def buy_door(hand=1):
         for k in range(5):                                                      # raised hazard bars across the band
             x = -1.55 + k * .6
             s.add(at(prism_z([(0, -.95), (.32, -.95), (.75, .95), (.43, .95)], -.03, .03), (x - .1, 3.75, -.265)), S('yellow', base=.55, up=.05, jit=0))
-        fr = [V(math.cos(a) * 1.02, 6.5 + math.sin(a) * 1.02, -.22) for a in [k * math.tau / 12 for k in range(13)]]                                                                  # porthole
-        s.add(tube(fr, .13, 5, False, False), S('steel', base=.55, up=.15, jit=0), True)
-        s.add(at(lathe([(.98, .03), (0, .03)], 12), (0, 6.5, -.17), (-90, 0, 0)), S('glass', base=.35, up=0, jit=0))
+        fr = [V(math.cos(a) * 1.02, 6.5 + math.sin(a) * 1.02, -.22) for a in [k * math.tau / 10 for k in range(11)]]                                                                  # porthole
+        s.add(tube(fr, .13, 4, False, False), S('steel', base=.55, up=.15, jit=0), True)
+        s.add(at(lathe([(.98, .03), (0, .03)], 10), (0, 6.5, -.17), (-90, 0, 0)), S('glass', base=.35, up=0, jit=0))
         for k in range(6 if sz < 0 else 0):
             a = k * math.tau / 6 + .2
             s.add(at(lathe([(.07, 0), (.07, .04), (0, .06)], 6), (math.cos(a) * 1.24, 6.5 + math.sin(a) * 1.24, -.17), (-90, 0, 0)), S('steel', base=.75, up=.2, jit=0))
@@ -234,10 +234,10 @@ def buy_door(hand=1):
             s.emit(P, (hx0, 0, 0), [(0, 180, 0)]); continue
         # wheel lock: rim, spokes, hub
         c = V(0, 3.75, -.52)
-        s.add(tube([c + V(math.cos(a) * .62, math.sin(a) * .62, 0) for a in [k * math.tau / 12 for k in range(13)]], .085, 5, False, False), S('steel', base=.7, up=.2, jit=0), True)
+        s.add(tube([c + V(math.cos(a) * .62, math.sin(a) * .62, 0) for a in [k * math.tau / 10 for k in range(11)]], .085, 4, False, False), S('steel', base=.7, up=.2, jit=0), True)
         for k in range(3):
             a = k * math.tau / 3 + .5
-            s.add(tube(spline([tuple(c + V(0, 0, .12)), tuple(c + V(math.cos(a) * .3, math.sin(a) * .3, .06)), tuple(c + V(math.cos(a) * .6, math.sin(a) * .6, 0))], 5), .06, 5, True, True), S('steel', base=.6, up=.2, jit=0), True)
+            s.add(tube(spline([tuple(c + V(0, 0, .12)), tuple(c + V(math.cos(a) * .3, math.sin(a) * .3, .06)), tuple(c + V(math.cos(a) * .6, math.sin(a) * .6, 0))], 3), .06, 4, True, True), S('steel', base=.6, up=.2, jit=0), True)
         s.add(at(lathe([(.24, 0), (.2, .2), (.12, .34), (0, .36)], 8), (c.x, c.y, -.2), (-90, 0, 0)), S('steel', base=.4, up=.2, jit=0), True)
         s.emit(P, (hx0, 0, 0), [])
     for y in (1.0, 4.3, 7.6):                                                  # hinges

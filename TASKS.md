@@ -40,6 +40,9 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - `src/shared/Config/Sounds.luau`: Lane B (round 2), weapon SFX ids.
 - `src/shared/Config/init.luau` (moved from Config.luau): Lane A, done.
 
+## Waiting for upload (Blender add-on login needed)
+- `maps/LastStop/ls_props7.py` (remodels 2026-11-25: MysteryBoxBody 5.1k + Lid 2.6k tris, Barricade 6.6k, BuyDoor 2.3k a leaf, ChainlinkB10 570, Espresso 3.8k, raised signs 1-2k) and `ls_props6.py` (cracks + wires). Render: `remodel_preview.py` (EYE_OUT). Map is 194k of 200k: the fences (63 panels) and extra pieces need the user's OK for ~230k or cuts. Still to model: cars, other diner props.
+
 ## Done
 - 2026-11-25 (user, overnight list): zombie pathing rewrite, crawlers, chest collision, boss forest entrance + blood, floating marks, Patriot aim, Grinder box lid, washer / car wash / window / garage corner / POWER fixes (place v327), gun sound rework, mystery box effects. Path test (round 9, 6 areas, 24 zombies): about 1 reversal per 20 zombie-seconds incl. the player teleporting. Open: Blender remodels + new box model (the upload add-on needs the user's login), a few zombies still wait 2+ s at booths and the courtyard gap (relocated after 8 s).
 - 2026-11-25 (user) wall guns round 2: pistol struggle, plain furniture, thrown mags, Breacher/Ranger/Speakeasy aim + no red tip, floppy Ranger strap, Speakeasy straight mag; the user's model bar is in vault/armoury.md. Not checked: Speakeasy aim photo after its notch was widened, Patriot + Grinder aim (unchanged), phone.

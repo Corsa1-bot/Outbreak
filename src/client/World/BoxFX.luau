@@ -70,6 +70,8 @@ local function sheet(part, a, b, w0, w1, strength, color)
 	beam.Width0, beam.Width1 = w0, w1
 	beam.FaceCamera = true
 	beam.Segments = 12
+	beam.Texture = "rbxassetid://80374982610574" -- the lamp shaft (World/Mist): soft across
+	beam.TextureMode, beam.TextureLength, beam.TextureSpeed = Enum.TextureMode.Stretch, 1, 0
 	beam.LightEmission, beam.LightInfluence = 1, 0
 	beam.Color = ColorSequence.new(color or GOLD, DEEP)
 	beam:SetAttribute("Strength", strength)

@@ -40,7 +40,7 @@ local FEATHERS = Fx.emitter({
 	LightInfluence = 1,
 })
 
-local spots = {} -- spot part -> { model, lid = {parts}, hinge, light, pillar, marks, shown }
+local spots = {} -- spot part -> { model, lid = {parts}, hinge, light, fx, marks }
 
 local function anchorAll(model)
 	for _, d in model:GetDescendants() do
@@ -475,7 +475,7 @@ function MysteryBox.start()
 				fn(ev)
 			end
 		end)
-		-- the live box breathes: "?" marks + pillar pulse slowly
+		-- the live box breathes: "?" marks and light pulse slowly
 		RunService.Heartbeat:Connect(function(dt)
 			local now = os.clock()
 			local pulse = 0.5 + 0.5 * math.sin(now * 1.6)

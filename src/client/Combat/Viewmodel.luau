@@ -51,7 +51,7 @@ local FEEL = {
 		noTip = true, fullAds = true },
 	-- peep = the eye looks through the rear ring (its aperture), not over the top of it
 	Ranger = { sight = 0.62, kick = 1.4, flash = 1.3, fullAds = true, noTip = true, peep = true },
-	Patriot = { sight = 0.45, kick = 0.55, flash = 1.1 },
+	Patriot = { sight = 0.62, kick = 0.55, flash = 1.1, fullAds = true, noTip = true, peep = true },
 	Speakeasy = { sight = 0.62, kick = 0.6, flash = 1.2, fullAds = true, noTip = true },
 	Nova = { sight = 0.5, kick = 1.2, flash = 0.6 },
 	ArcCoil = { sight = 0.5, kick = 1.6, flash = 0.6 },

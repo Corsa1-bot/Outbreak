@@ -34,7 +34,7 @@ local CASES = {
 -- reload cue sounds that differ per gun
 local CUE_SOUND = {
 	SMG = { Slide = "SMGBolt" },
-	MG = { Slide = "MGBolt", MagOut = "MGBelt" },
+	MG = { Slide = "MGBolt", MagOut = "MGBelt", MagPull = "MGBelt" },
 }
 
 local GunFX = {}
@@ -279,6 +279,13 @@ local CUES = {
 		Sfx.play("MagOut")
 		dropMag(gun)
 	end,
+	-- the hand takes the mag with it (nothing falls)
+	MagPull = function()
+		Sfx.play("MagOut")
+	end,
+	SlideBack = function()
+		Sfx.play("BoltUp")
+	end,
 	Pump = function()
 		Sfx.play("ShotgunPump")
 	end,
@@ -286,8 +293,10 @@ local CUES = {
 	ShellIn = function()
 		Sfx.play("ShellIn")
 	end,
-	Belt = function()
-		Sfx.play("MGBelt")
+	Belt = function(gun)
+		if gun and gun.belt then
+			Sfx.play("MGBelt")
+		end
 	end,
 	BreakOpen = function()
 		Sfx.play("CoachOpen")

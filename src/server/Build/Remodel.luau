@@ -63,6 +63,9 @@ local function style(p: MeshPart, info)
 	p.Color = tint(p.Name, Color3.fromRGB(info[2], info[3], info[4]), info[1])
 	if p.Material == Enum.Material.Glass then
 		p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(70, 96, 92), 0.2, 0.3
+		if p.Name:match("^Loot") then
+			p.Color, p.Reflectance, p.Transparency = Color3.fromRGB(150, 186, 190), 0.05, 0.55
+		end
 	end
 	if p.Name == "Letters_hut_C0" then
 		p.Color = Color3.fromRGB(110, 78, 24)
@@ -556,7 +559,18 @@ local function windows(level)
 end
 
 local DINER = { ["^Booth_s"] = "Booth_b", ["^DinerCounter_s"] = "DinerCounter_b", ["^Jukebox$"] = "JukeboxB", ["^Pendant$"] = "PendantB", ["^PumpStation_s"] = "PumpStation_b",
-	["^TrashCan_s1$"] = "TrashCan_b", ["^Condiments$"] = "Condiments_b" }
+	["^TrashCan_s1$"] = "TrashCan_b", ["^Condiments$"] = "Condiments_b",
+	["^Gondola2D_s1$"] = "LootGondola_a", ["^Gondola2D_s2$"] = "LootGondola_b", ["^Gondola2W_s5$"] = "LootGondola_w", ["^Gondola2W_s9$"] = "LootGondola_g",
+	["^CoolerBank4_s4$"] = "LootCooler4", ["^CoolerBank2_s3$"] = "LootCooler2", ["^Spill_s1$"] = "LootSpill" }
+-- what is solid, where one box round the old prop will not do (centre, size in the model's own space)
+local SOLIDS = {
+	LootSpill = {},
+	LootGondola_b = { -- one bay standing, the other on its side
+		{ Vector3.new(2.95, 2.6, 0), Vector3.new(5.7, 5.2, 3.2) }, { Vector3.new(-2.7, 1.55, 0.55), Vector3.new(4.9, 3.1, 1.6) }, { Vector3.new(-2.7, 0.95, 3.2), Vector3.new(4.9, 1.9, 4) },
+	},
+	LootCooler4 = { { Vector3.new(0, 4.3, -1.65), Vector3.new(10.9, 8.6, 3.5) } },
+	LootCooler2 = { { Vector3.new(0, 4.3, -1.65), Vector3.new(5.9, 8.6, 3.5) } },
+}
 local function diner(folder, level)
 	for _, old in level.Structure.LastStop:GetDescendants() do
 		if old:IsA("Model") and not old:GetAttribute("Remodel") then
@@ -585,6 +599,10 @@ local function diner(folder, level)
 					end
 					if new and name == "PumpStation_b" then -- what stands on it, not the whole island (zombies could not get between them)
 						pumpSolids(new, cf)
+					elseif new and SOLIDS[name] then
+						for _, b in SOLIDS[name] do
+							solid(new, "DinerBox", cf * CFrame.new(b[1]), b[2])
+						end
 					elseif new and name ~= "PendantB" then
 						solid(new, "DinerBox", box, size, Enum.Material.Wood) -- same block as before: paths stay the same
 					end

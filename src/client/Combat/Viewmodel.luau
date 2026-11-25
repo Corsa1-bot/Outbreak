@@ -314,7 +314,7 @@ local SIMPLE = {
 }
 local DOWN = Vector3.new(0, -1, 0)
 local GRIP_MAG = { Pistol = false, Nova = Vector3.new(0, 0.963, -0.269) } -- mags inside the grip: the mag's up in grip space (false = read it off the part)
-local LOADER_HAND = Vector3.new(0, 0, 0.13) -- the block hand from the Warden's seated loader
+local LOADER_HAND = Vector3.new(-0.06, -0.09, 0.1) -- the block hand from the Warden's seated loader
 local SHELL_IN_HAND = Vector3.new(0.04, 0.12, -0.14)
 
 -- the left hand + forearm in grip space, measured once from the rest pose

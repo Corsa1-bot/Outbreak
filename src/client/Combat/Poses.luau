@@ -105,7 +105,7 @@ end
 -- Revolver (Warden): tip the gun in, swing the cylinder out (crane), muzzle up to dump the empties, the left hand
 -- brings a speed loader up from below, seats it, lets go, the cylinder swings shut. Writes arg.swing (0..1 of the
 -- swing-out), arg.loader (0 hidden .. 1 seated, offset back/down while it travels), arg.eject (0..1 rod push).
-local REVOLVER_TILT = CFrame.new(-0.12, 0.12, -0.3) * CFrame.Angles(rad(8), rad(10), rad(-16))
+local REVOLVER_TILT = CFrame.new(-0.02, 0.06, -0.16) * CFrame.Angles(rad(14), rad(-16), rad(-26))
 local MUZZLE_UP = CFrame.Angles(rad(38), 0, 0)
 -- The simple left arm (2026-11-25): the posed hand drops off screen, the block hand brings the loader in behind the swung-out
 -- cylinder, pushes it home and leaves. arg.seat = the block hand with the loader seated (grip space).

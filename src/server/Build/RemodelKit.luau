@@ -2,6 +2,13 @@
 local M = {}
 M.Parts = {
 	["AxisProbe_C0"] = { "Plastic", 132, 22, 44, 1.9500, 60.0000, -0.9500 },
+	["BackGround_C0"] = { "Grass", 22, 88, 88, -45.9425, 0.7752, 14.7882 },
+	["BackGround_C1"] = { "Grass", 22, 66, 66, -49.7000, 0.7123, 14.2000 },
+	["BackGround_C2"] = { "Grass", 44, 88, 88, -43.4108, 0.7052, 14.7882 },
+	["BackGround_C3"] = { "Concrete", 88, 88, 88, -23.0250, 0.0600, 13.4250 },
+	["BackGround_C4"] = { "Grass", 22, 88, 66, -45.9785, 0.7212, 15.5620 },
+	["BackGround_C5"] = { "Concrete", 110, 110, 88, -37.0000, 0.1500, -17.9000 },
+	["BackGround_C6"] = { "Concrete", 110, 88, 88, -5.8000, 0.1400, 41.0000 },
 	["Backbar_b_C0"] = { "Rubber", 22, 22, 22, -0.1800, 6.4025, -1.4411 },
 	["Backbar_b_C1"] = { "Plaster", 198, 198, 154, -5.6401, 5.1800, -1.1994 },
 	["Backbar_b_C2"] = { "Metal", 154, 176, 176, -0.0000, 3.1603, -1.1967 },
@@ -217,6 +224,18 @@ M.Parts = {
 	["DoorPanelB_R_C5"] = { "Glass", 44, 66, 88, 1.8100, 6.5000, 0.0000 },
 	["DoorPanelB_R_C6"] = { "Plastic", 132, 22, 44, 1.8100, 3.7500, 0.0000 },
 	["DoorPanelB_R_Glow_emerg"] = { "Neon", 255, 42, 32, 1.8100, 3.7500, -0.1900 },
+	["GrimeDiner_C0"] = { "Rubber", 22, 22, 22, -1.3772, 0.1000, -49.5815 },
+	["GrimeDiner_C1"] = { "Plaster", 176, 154, 132, -2.9324, 0.0989, -54.1502 },
+	["GrimeDiner_C2"] = { "SmoothPlastic", 110, 132, 110, -8.8925, 0.0990, -52.0802 },
+	["GrimeDiner_C3"] = { "SmoothPlastic", 110, 110, 110, -1.5026, 0.0980, -55.7667 },
+	["GrimeDiner_C4"] = { "Concrete", 66, 66, 66, -1.5000, 0.0800, -50.5000 },
+	["GrimeDiner_C5"] = { "SmoothPlastic", 110, 110, 88, -10.0892, 0.0980, -58.2443 },
+	["GrimeShop_C0"] = { "Rubber", 22, 22, 22, -69.9863, 0.1000, -0.6161 },
+	["GrimeShop_C1"] = { "SmoothPlastic", 110, 110, 110, -69.5184, 0.0990, 4.1590 },
+	["GrimeShop_C2"] = { "Plaster", 176, 154, 132, -69.4800, 0.0988, -0.3381 },
+	["GrimeShop_C3"] = { "SmoothPlastic", 110, 110, 88, -67.3097, 0.0980, -0.3154 },
+	["GrimeShop_C4"] = { "Concrete", 66, 66, 66, -67.5000, 0.0800, -2.5000 },
+	["GrimeShop_C5"] = { "SmoothPlastic", 88, 110, 88, -52.1161, 0.0980, -2.6584 },
 	["JukeboxB_C0"] = { "Metal", 154, 176, 176, -0.0000, 2.5310, -0.1878 },
 	["JukeboxB_C1"] = { "Plastic", 154, 44, 44, -0.0000, 2.9034, -1.1027 },
 	["JukeboxB_C2"] = { "Glass", 66, 88, 110, -0.0000, 3.5650, -0.8900 },
@@ -442,5 +461,5 @@ M.Tips = {
 	["Debris_b2"] = { Vector3.new(2.575, 2.338, -1.609) },
 	["Debris_b3"] = { Vector3.new(2.575, 2.338, -1.609) },
 }
-M.Tris = { ["MysteryBoxBody"] = 5063, ["MysteryBoxLid"] = 3185, ["DoorPanelB_R"] = 924, ["DoorPanelB_L"] = 924, ["Backbar_b"] = 3707, ["Debris_b1"] = 3386, ["Debris_b2"] = 3386, ["Debris_b3"] = 3386, ["Letters_aisle0"] = 604, ["Letters_aisle1"] = 433, ["Letters_hut"] = 980, ["Letters_lightbox"] = 777, ["Letters_gas"] = 188, ["Chainlink10"] = 328, ["Chainlink13"] = 342, ["Chainlink11"] = 334, ["Chainlink7"] = 316, ["Chainlink5"] = 308, ["Chainlink1"] = 294, ["Chainlink10_nl"] = 242, ["Chainlink6_nl"] = 228, ["Chainlink7_nl"] = 230, ["Chainlink4_nl"] = 218, ["Chainlink3_nl"] = 216, ["Chainlink16_nl"] = 268, ["Chainlink10_nr"] = 242, ["Chainlink6_nr"] = 226, ["Chainlink4_nr"] = 220, ["Chainlink3_nr"] = 216, ["Chainlink6_np"] = 102, ["Chainlink12_np"] = 122, ["Chainlink4_np"] = 90, ["CarB_sedan_l0"] = 3030, ["CarB_sedan_l1"] = 1788, ["CarB_sedan_l2"] = 948, ["CarB_wagon_l1"] = 1916, ["CarB_wagon_l2"] = 948, ["CarB_pickup_l1"] = 1968, ["CarB_pickup_l2"] = 1124, ["CarB_cruiser_l1"] = 2140, ["LiftB"] = 2792, ["Booth_b"] = 848, ["DinerCounter_b"] = 2062, ["JukeboxB"] = 904, ["PendantB"] = 187, ["BoxEmpty"] = 1932, ["TrashCan_b"] = 1412, ["Condiments_b"] = 2373, ["LootGondola_a"] = 8656, ["LootGondola_b"] = 5478, ["LootGondola_w"] = 2789, ["LootGondola_g"] = 2388, ["LootCooler4"] = 5738, ["LootCooler2"] = 2618, ["LootSpill"] = 2358, ["LifeChair"] = 292, ["DeckTable"] = 836, ["PumpOne"] = 810, ["TerraceFloor"] = 1669, ["TerraceDeck"] = 506, ["StringLights"] = 1606, ["TerraceWall"] = 928, ["TerracePlanters"] = 1136, ["SunBeds"] = 1168 }
+M.Tris = { ["MysteryBoxBody"] = 5063, ["MysteryBoxLid"] = 3185, ["DoorPanelB_R"] = 924, ["DoorPanelB_L"] = 924, ["Backbar_b"] = 3707, ["Debris_b1"] = 3386, ["Debris_b2"] = 3386, ["Debris_b3"] = 3386, ["Letters_aisle0"] = 604, ["Letters_aisle1"] = 433, ["Letters_hut"] = 980, ["Letters_lightbox"] = 777, ["Letters_gas"] = 188, ["Chainlink10"] = 328, ["Chainlink13"] = 342, ["Chainlink11"] = 334, ["Chainlink7"] = 316, ["Chainlink5"] = 308, ["Chainlink1"] = 294, ["Chainlink10_nl"] = 242, ["Chainlink6_nl"] = 228, ["Chainlink7_nl"] = 230, ["Chainlink4_nl"] = 218, ["Chainlink3_nl"] = 216, ["Chainlink16_nl"] = 268, ["Chainlink10_nr"] = 242, ["Chainlink6_nr"] = 226, ["Chainlink4_nr"] = 220, ["Chainlink3_nr"] = 216, ["Chainlink6_np"] = 102, ["Chainlink12_np"] = 122, ["Chainlink4_np"] = 90, ["CarB_sedan_l0"] = 3030, ["CarB_sedan_l1"] = 1788, ["CarB_sedan_l2"] = 948, ["CarB_wagon_l1"] = 1916, ["CarB_wagon_l2"] = 948, ["CarB_pickup_l1"] = 1968, ["CarB_pickup_l2"] = 1124, ["CarB_cruiser_l1"] = 2140, ["LiftB"] = 2792, ["Booth_b"] = 848, ["DinerCounter_b"] = 2062, ["JukeboxB"] = 904, ["PendantB"] = 187, ["BoxEmpty"] = 1932, ["TrashCan_b"] = 1412, ["Condiments_b"] = 2373, ["LootGondola_a"] = 8656, ["LootGondola_b"] = 5478, ["LootGondola_w"] = 2789, ["LootGondola_g"] = 2388, ["LootCooler4"] = 5738, ["LootCooler2"] = 2618, ["LootSpill"] = 2358, ["LifeChair"] = 292, ["DeckTable"] = 836, ["PumpOne"] = 810, ["TerraceFloor"] = 1669, ["TerraceDeck"] = 506, ["StringLights"] = 1606, ["TerraceWall"] = 928, ["TerracePlanters"] = 1136, ["SunBeds"] = 1168, ["BackGround"] = 1728, ["GrimeShop"] = 280, ["GrimeDiner"] = 234 }
 return M

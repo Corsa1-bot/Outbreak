@@ -230,7 +230,7 @@ def cushion(P, w, hgt, d, loc, rot, channels, col=('red', .46)):
     s = Sub(); n = channels * 2
     front = [V(-w / 2 + w * k / n, 0, -d / 2 - (.2 if k % 2 else .02)) for k in range(n + 1)]
     rows = [(0, .12), (.12, 0), (hgt - .14, 0), (hgt, .16)]
-    s.add(grid([[V(p.x, y, p.z + inn) for p in front] for y, inn in rows], out=V(0, hgt / 2, 5)), S(col[0], base=col[1], up=.12, jit=0), True)
+    s.add(grid([[V(p.x, y, -d / 2 + .1) if k in (0, len(rows) - 1) else V(p.x, y, p.z + inn) for p in front] for k, (y, inn) in enumerate(rows)], out=V(0, hgt / 2, 5)), S(col[0], base=col[1], up=.12, jit=0), True)
     s.add(at(rbox((w, hgt, d), .1, 1), (0, hgt / 2, .06)), S(col[0], base=col[1] - .06, up=.1, jit=0))
     s.emit(P, loc, [rot])
 

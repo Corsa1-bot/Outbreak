@@ -372,7 +372,7 @@ local PAINT = {
 	teal = Color3.fromRGB(48, 96, 94), red = Color3.fromRGB(122, 40, 38), cream = Color3.fromRGB(172, 158, 128),
 	blue = Color3.fromRGB(50, 80, 116), yellow = Color3.fromRGB(168, 132, 56), black = Color3.fromRGB(34, 36, 40),
 }
-local BURNT, RUST = Color3.fromRGB(52, 46, 42), Color3.fromRGB(74, 54, 42)
+local BURNT, RUST = Color3.fromRGB(34, 30, 28), Color3.fromRGB(62, 44, 34)
 
 -- wreck 0 = whole, 1 = flat tyres + dirty, 2 = burnt out (no glass)
 local function carLook(new: Model, colour: string, wreck: number)
@@ -444,6 +444,19 @@ local function cars(folder, level)
 			end
 		end
 	end
+	-- a car left with its lights on: the lit lens (Level1.FX) sits on the new lamps
+	for _, lens in level.FX:GetChildren() do
+		if lens.Name:match("^Headlight_") then
+			for _, m in level.Structure.LastStop:GetDescendants() do
+				local sedan = m:IsA("Model") and (m.Name:match("^CarB_sedan") or m.Name == "CarB_cruiser_l1")
+				local at = sedan and m:GetPivot():PointToObjectSpace(lens.Position)
+				if at and at.Magnitude < 10 then
+					lens.Size = Vector3.new(0.64, 0.4, 0.06)
+					lens.CFrame = m:GetPivot() * CFrame.new(math.sign(at.X) * 2.2, 1.88, -8.36)
+				end
+			end
+		end
+	end
 	return n
 end
 
@@ -478,6 +491,41 @@ local function diner(folder, level)
 			end
 		end
 	end
+end
+
+-- after a new upload + assemble: the new meshes into every model already placed (looks, collision and tags kept)
+function Remodel.refresh(level: Instance): number
+	local folder, n = ServerStorage.RemodelKit, 0
+	for _, m in level.Structure:GetDescendants() do
+		local tpl = m:IsA("Model") and folder:FindFirstChild(m.Name)
+		if tpl then
+			for _, p in tpl:GetChildren() do
+				local old = m:FindFirstChild(p.Name)
+				if old then
+					local new = p:Clone()
+					new.CFrame = m:GetPivot() * p.CFrame
+					for _, prop in { "Color", "Material", "Transparency", "CanCollide", "CanQuery", "CollisionGroup", "CastShadow" } do
+						new[prop] = old[prop]
+					end
+					for _, t in old:GetTags() do
+						CollectionService:AddTag(new, t)
+					end
+					for _, c in old:GetChildren() do
+						c:Clone().Parent = new
+					end
+					if m:GetScale() ~= 1 then
+						local rel = p.CFrame
+						new.Size = p.Size * m:GetScale()
+						new.CFrame = m:GetPivot() * (rel.Rotation + rel.Position * m:GetScale())
+					end
+					old:Destroy()
+					new.Parent = m
+					n += 1
+				end
+			end
+		end
+	end
+	return n
 end
 
 function Remodel.apply(level: Instance): string

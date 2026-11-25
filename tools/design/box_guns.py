@@ -4,7 +4,7 @@ Rules: vault/armoury.md "Model bar": layers, two tones + one accent, real recess
 import copy, math, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import gunkit
-VERSION = "box4"
+VERSION = "box5"
 ROOT = os.path.join(HERE, "..", "..")
 src = gunkit.load(os.path.join(ROOT, "src", "server", "Build", "ArmouryKit.luau"))
 STEEL, DARK, POLY, GRIP = ("Steel", "7b7e81"), ("SteelDark", "34373a"), ("Polymer", "2a2b29"), ("GripPolymer", "3e4042")
@@ -193,7 +193,7 @@ g.Z("TopShell", (0, .052, dz), .08, .046, RED, m); g.Z("TopShellBase", (0, .052,
 g.B("DrumLatch", (0, -.004, dz + .09), (.04, .024, .03), STEEL, (0, 0, 0), m)
 g.B("MagSkirtL", (-.058, .022, dz), (.012, .05, .15), DARK); g.B("MagSkirtR", (.058, .022, dz), (.012, .05, .15), DARK)
 g.cut("StockToe")
-g.saw(.165, .2, .12, .045, .051, ("Accent", "8e2a22"))
+g.saw(.165, .12, .08, .03, .051, ("Accent", "5e221e"))
 out["Mauler"] = g
 
 # ---------------------------------------------------------------- Longbow: scope on the rail, real lenses, joined stock, more detail
@@ -240,6 +240,7 @@ for k in range(5):                                                              
     g.B("BoltFlute%d" % k, (.0475, .182, -.26 - k * .02), (.004, .03, .008), BLACK)
 g.B("MagRibF", (0, .01, -.396), (.05, .09, .006), DARK); g.slot(.01, -.345, .07, .03, .0355, (-1, 1))
 g.cut(r"^Camo.*$")
+for p in [p for gr in g.g for p in gr.get("parts", []) if p["slot"] == "Furniture"]: p["color"] = "3f4532"     # the old olive went lime under the look
 out["Longbow"] = g
 
 # ---------------------------------------------------------------- Nova: violet, bone enamel + brass, a caged specimen core on the back

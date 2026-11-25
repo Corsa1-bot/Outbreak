@@ -695,7 +695,7 @@ for _, name in names do
 				local at = origin:PointToObjectSpace(p.Position)
 				if p.Name:find("Aperture") then
 					p.Transparency = 1 -- the hole you look through
-				elseif p.Name:match("^RearSightDrum") or p.Name:match("^RearEar") or p.Name:match("^RearDrum") then
+				elseif p.Name:match("^RearSightDrum") or not gun.feel.fullAds and (p.Name:match("^RearEar") or p.Name:match("^RearDrum")) then -- full aim view: only the drum goes, its ears stay as the notch
 					table.insert(gun.peep, p)
 				-- Stock* / pistol-grip wood by name too: the shotgun's StockGripNeck + GripBody sit just behind the
 				-- rear sight, right under the eye in ADS

@@ -16,12 +16,31 @@ local LETTERS = {
 	Sign_hut = "Letters_hut", Sign_lightbox = "Letters_lightbox", ["Sign_gas-1"] = "Letters_gas", Sign_gas1 = "Letters_gas",
 }
 
+-- the map is dark: what read well in the render went black or lost its contrast in Studio
+local LETTER_FACE, LETTER_SIDE = Color3.fromRGB(158, 34, 30), Color3.fromRGB(92, 18, 18)
+local function tint(name: string, c: Color3, material: string): Color3
+	if name:match("^DoorPanelB") and material == "Metal" then
+		return Color3.new(math.min(c.R * 1.45, 1), math.min(c.G * 1.45, 1), math.min(c.B * 1.4, 1))
+	elseif name:match("^DoorPanelB") and c.R > 0.4 and c.G < 0.2 then
+		return Color3.fromRGB(176, 40, 36)
+	elseif name:match("^Debris_") and material == "Rubber" then
+		return Color3.fromRGB(54, 52, 50)
+	elseif name:match("^Debris_") and material == "WoodPlanks" then
+		return Color3.fromRGB(122, 98, 72)
+	elseif name:match("^Letters_aisle") or name:match("^Letters_hut") then -- on cream / tan boards
+		return name:match("_C0$") and LETTER_FACE or LETTER_SIDE
+	end
+	return c
+end
+-- doors whose plain side met the player: the wheel faces where you come from (the prompt side; the shop for ShopBack)
+local FACE_AWAY = { Door_ShopBack = true }
+
 local Remodel = {}
 
 local function style(p: MeshPart, info)
 	p.Anchored, p.CanTouch, p.CanCollide, p.CanQuery = true, false, false, false
 	p.Material = Enum.Material[info[1]]
-	p.Color = Color3.fromRGB(info[2], info[3], info[4])
+	p.Color = tint(p.Name, Color3.fromRGB(info[2], info[3], info[4]), info[1])
 	if p.Material == Enum.Material.Glass then
 		p.Material, p.Color, p.Reflectance, p.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(70, 96, 92), 0.2, 0.3
 	end
@@ -140,9 +159,15 @@ end
 local function doors(folder, level)
 	for _, target in level.Structure:GetChildren() do
 		for _, leaf in target:GetChildren() do
-			local side = leaf:IsA("Model") and leaf.Name:match("^DoorPanel_metal_([LR])$")
+			local side = leaf:IsA("Model") and (leaf.Name:match("^DoorPanel_metal_([LR])$") or leaf.Name:match("^DoorPanelB_([LR])$"))
 			if side and target.Name:match("^Door_") then
-				swap(folder, leaf, "DoorPanelB_" .. side, leaf:GetPivot())
+				local cf, buy = leaf:GetPivot(), level.Buyables:FindFirstChild("Buy_" .. target.Name)
+				local to = buy and (buy.Position - target.Seal.Position) * (FACE_AWAY[target.Name] and -1 or 1)
+				if to and cf.LookVector:Dot(to) < 0 then -- same hinge, same free edge, turned round
+					cf *= CFrame.Angles(0, math.pi, 0)
+					side = side == "L" and "R" or "L"
+				end
+				swap(folder, leaf, "DoorPanelB_" .. side, cf)
 			end
 		end
 	end
@@ -154,7 +179,7 @@ local function debris(folder, level)
 		local seal = n and target:FindFirstChild("Seal")
 		local buy = level.Buyables:FindFirstChild("Buy_" .. target.Name)
 		for _, old in target:GetChildren() do
-			local seed = old:IsA("Model") and old.Name:match("^Debris_s(%d)$")
+			local seed = old:IsA("Model") and old.Name:match("^Debris_[sb](%d)$")
 			if seed and seal and buy then
 				-- standing in the opening, its front to the side the buyer stands on
 				local floor = seal.Position - Vector3.new(0, seal.Size.Y / 2, 0)
@@ -203,7 +228,7 @@ end
 
 local function backbar(folder, level)
 	for _, old in level.Structure.LastStop:GetDescendants() do
-		if old:IsA("Model") and old.Name:match("^Backbar_s") then
+		if old:IsA("Model") and old.Name:match("^Backbar_[sb]") then
 			local cf = old:GetPivot()
 			local ref = firstPart(old)
 			local collide = ref and ref.CanCollide
@@ -265,9 +290,21 @@ local function cracks(folder, level)
 		local hit = workspace:Raycast(mid, Vector3.new(0, crack and -12 or 40, 0), params)
 		local name = crack and "FloorCrack_concrete_s" .. (n.Crack - 1) % 2 + 1 or "CeilBurst_hang_s" .. (n.Ceiling - 1) % 2 + 1
 		local tpl = folder:FindFirstChild(name)
+		local y = hit and hit.Position.Y
+		if hit and not crack then -- the ceiling you see is the tile grid under the slab
+			for _, g in level.Structure:GetDescendants() do
+				if g:IsA("Model") and g.Name:match("^CeilGrid") then
+					local cf, size = g:GetBoundingBox()
+					local d = cf:PointToObjectSpace(Vector3.new(s.X, cf.Position.Y, s.Z))
+					if math.abs(d.X) <= size.X / 2 and math.abs(d.Z) <= size.Z / 2 then
+						y = math.min(y, cf.Position.Y - size.Y / 2)
+					end
+				end
+			end
+		end
 		if hit and tpl then
 			local m = tpl:Clone()
-			m:PivotTo(CFrame.new(s.X, hit.Position.Y, s.Z) * CFrame.Angles(0, math.rad(s.Yaw), 0))
+			m:PivotTo(CFrame.new(s.X, y, s.Z) * CFrame.Angles(0, math.rad(s.Yaw), 0))
 			local host = firstPart(m)
 			for i, tip in Kit.Tips[name] or {} do
 				local a = Instance.new("Attachment")

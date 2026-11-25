@@ -1,0 +1,333 @@
+# Last Stop v2 prop kit, part 8: remodelled cars + diner (user 2026-11-25). Cars: lofted body (crease, hood crown, cut
+# arches with lips), curved glasshouse you can look into (seats, dash, wheel), curved chrome bumpers, recessed lights.
+# Paint = the 'teal' ramp only, so Build/Remodel can colour each car; wrecks are made in Studio (sunk, burnt, no glass).
+import bpy
+from ls_props7 import *
+
+PAINT = S('teal', base=.5, up=0, jit=0)
+DARK = S('rubber', base=.22, up=0, jit=0)
+CHROME = S('steel', base=.82, up=.12, jit=0)
+
+
+_lathe = lathe
+
+
+def lathe(prof, sides=12, closed=False, rot0=0.0):
+    """kit lathe, faces outward: the profile runs bottom to top on an outer wall (recalc guesses wrong on open ones)"""
+    bm = _lathe(prof, sides, closed, rot0); bm.normal_update(); s = 0
+    for f in bm.faces:
+        c = f.calc_center_median(); rad = V(c.x, 0, c.z); rad = rad.normalized() if rad.length > 1e-6 else V(0, 0, 0)
+        ys = [(v.co.y, math.hypot(v.co.x, v.co.z)) for v in f.verts]
+        for (r0, y0), (r1, y1) in zip(prof, prof[1:]):
+            want = {(round(y0, 3), round(r0, 3)), (round(y1, 3), round(r1, 3))}
+            if {(round(y, 3), round(q, 3)) for y, q in ys} <= want:
+                n = rad * (y1 - y0) + V(0, r0 - r1, 0)
+                s += f.normal.dot(n) * f.calc_area(); break
+    if s < 0: bmesh.ops.reverse_faces(bm, faces=list(bm.faces))
+    return bm
+
+
+def grid(rings, cap0=False, cap1=False, out=None):
+    """skin between rings of equal length (open profiles); faces turned away from `out` (a point inside)"""
+    bm = bmesh.new()
+    R = [[bm.verts.new(p) for p in r] for r in rings]
+    for a, b in zip(R, R[1:]):
+        for i in range(len(a) - 1):
+            try: bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+            except ValueError: pass
+    if cap0: bm.faces.new(R[0])
+    if cap1: bm.faces.new(R[-1])
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    if out is not None:
+        bm.normal_update()
+        s = sum((f.calc_center_median() - out).dot(f.normal) * f.calc_area() for f in bm.faces)
+        if s < 0: bmesh.ops.reverse_faces(bm, faces=list(bm.faces))
+    return bm
+
+
+def lerp_tab(tab, z):
+    for (z0, v0), (z1, v1) in zip(tab, tab[1:]):
+        if z <= z1:
+            t = max(0, min(1, (z - z0) / (z1 - z0)))
+            return v0 + (v1 - v0) * t
+    return tab[-1][1]
+
+
+def wheel2(P, x, y, z, side, lod):
+    r, hw = 1.2, .42
+    n = (12, 8, 7)[lod]
+    prof = [(.72, -hw), (1.16, -hw * .8), (1.2, 0), (1.16, hw * .8), (.74, hw)] if lod < 1 else [(1.15, -hw), (1.2, 0), (1.12, hw), (.74, hw)]
+    hub = [(.76, hw * .92), (.66, hw * .5), (.32, hw * .62), (.2, hw * .95), (0, hw)] if lod < 1 else [(.76, hw * .92), (.6, hw * .5), (.2, hw * .9), (0, hw)] if lod < 2 else [(.76, hw * .92), (.6, hw * .5), (0, hw * .9)]
+    for pr, sh, sm in ((prof, S('rubber', base=.45, up=.1, jit=0), True), (hub, S('steel', base=.72, up=.1, jit=0), False)):
+        P.add(at(at(lathe(pr, n), (0, 0, 0), (0, 0, -90 if side > 0 else 90)), (x, y, z)), sh, sm)
+
+
+def car2(kind='sedan', lod=0):
+    P = Prop('CarB_%s_l%d' % (kind, lod))
+    Ln = {'sedan': 16.4, 'wagon': 16.4, 'pickup': 17.6}[kind]; h = Ln / 2; W = 3.1
+    zf, zr, ar, ay = -h + 3.15, h - 3.4, 1.42, 1.08
+    cowl = -h + 5.1                                                           # base of the windscreen
+    top = [(-h, 2.3), (-h + .35, 2.52), (-h + 2, 2.7), (cowl, 2.86), (h - 3.6, 2.86), (h - 1.2, 2.78), (h - .3, 2.66), (h, 2.5)]
+    wid = [(-h, 2.72), (-h + .3, 2.92), (-h + 1.6, 3.05), (0, W), (h - 1.6, 3.06), (h - .3, 2.94), (h, 2.78)]
+    an = (8, 5, 4)[lod]
+    def arch(zc): return [zc - math.cos(math.pi * k / an) * ar for k in range(an + 1)]
+    zs = sorted(set([round(v, 3) for v in [-h, -h + .3, -h + 1.0] + arch(zf) + [cowl] + ([0] if lod < 2 else []) + arch(zr) + [h - 1.0, h - .3, h]]))
+    def low(z):
+        y = .78 + (.35 * max(0, (abs(z) - (h - .9)) / .9))
+        for zc in (zf, zr):
+            if abs(z - zc) < ar - 1e-3: y = max(y, ay + math.sqrt(ar * ar - (z - zc) ** 2))
+        return y
+    rings = []
+    for z in zs:
+        w, yt, yb = lerp_tab(wid, z), lerp_tab(top, z), low(z)
+        yc = max(1.92, yb + .03)
+        pts = [(w * .955 if yb < 1.2 else w, yb)]
+        if lod == 0: pts.append((w * .99, (yb + yc) / 2))
+        pts += [(w + .035, min(yc, yt - .25)), (w * .985, max(yt - .2, min(yc, yt - .25) + .02)), (w * .9, yt - .02)]
+        if lod < 2: pts.append((w * .5, yt + .05))
+        pts.append((0, yt + .07))
+        rings.append([V(x, y, z) for x, y in pts] + [V(-x, y, z) for x, y in pts[-2::-1]])
+    P.add(grid(rings, True, True, V(0, 1.8, 0)), PAINT, lod < 2)
+    B(P, (5.4, .25, Ln - 1.2), (0, .86, 0), 'rubber', 0, base=.12)
+    for zc in (zf, zr):                                                        # dark wells: inner wall + arch roof, chrome lips
+        P.add(at(box((4.2, 1.75, ar * 2 - .1), 0), (0, 1.7, zc)), S('rubber', base=.1, up=0, jit=0))
+        for sx in (-1, 1):
+            a_ = [math.pi * k / an for k in range(an + 1)]
+            P.add(grid([[V(sx * 2.05, ay + math.sin(a) * ar, zc - math.cos(a) * ar) for a in a_], [V(sx * 3.06, ay + math.sin(a) * ar, zc - math.cos(a) * ar) for a in a_]], out=V(sx * 2.5, 6, zc)), S('rubber', base=.1, up=0, jit=0))
+            if lod < 2: T(P, [V(sx * 3.1, ay + math.sin(a) * (ar + .03), zc - math.cos(a) * (ar + .03)) for a in a_], .07, 'steel', 3, .7, cap=False)
+            wheel2(P, sx * 2.62, 1.2, zc, sx, lod)
+    # ---- glasshouse: belt, shoulder, roof edge
+    if kind == 'sedan': z0, z1, t0, t1, yr = cowl - .1, h - 3.3, cowl + 2.25, h - 5.5, 4.62
+    elif kind == 'wagon': z0, z1, t0, t1, yr = cowl - .1, h - .75, cowl + 2.25, h - 1.5, 4.72
+    else: z0, z1, t0, t1, yr = cowl - .1, cowl + 4.35, cowl + 1.7, cowl + 3.95, 4.95
+    yb = 2.84
+    def loop(x, za, zb, y, bow):
+        m = (za + zb) / 2 + (0 if kind != 'wagon' else -.6)
+        half = [(0, za - bow), (x * .62, za - bow * .7), (x, za + .12), (x + .04, m), (x, zb - .12), (x * .62, zb + bow * .6), (0, zb + bow)]
+        return [V(a, y, z) for a, z in half] + [V(-a, y, z) for a, z in half[-2::-1]]
+    mid = .55
+    L0, L1, L2 = loop(2.82, z0, z1, yb, .3), loop(2.62, z0 + (t0 - z0) * mid, z1 + (t1 - z1) * mid, yb + (yr - yb) * mid, .26), loop(2.28, t0, t1, yr - .06, .18)
+    ctr = V(0, 3.4, (z0 + z1) / 2)
+    P.add(grid([L0, L1, L2] if lod < 2 else [L0, L2], out=ctr), S('glass', base=.42, up=0, jit=0), True)
+    L3 = [V(p.x * .72, yr + .12, (t0 + t1) / 2 + (p.z - (t0 + t1) / 2) * .78) for p in L2]
+    L2o = [V(p.x * 1.03, p.y - .05, (t0 + t1) / 2 + (p.z - (t0 + t1) / 2) * 1.04) for p in L2]
+    P.add(grid([L2o, [V(p.x * .98, yr + .04, p.z) for p in L2], L3], False, True, V(0, 3, (t0 + t1) / 2)), PAINT, lod < 2)
+    n = len(L0)
+    posts = [2, 10, 4, 8] + ([3, 9] if kind != 'pickup' else [])
+    for i in posts:                                                            # A / B / C pillars
+        P.add(tube([L0[i] * 1.005, L1[i] * 1.005, L2[i]] if lod < 2 else [L0[i], L2[i]], .13 if i not in (3, 9) else .1, 4 if lod == 0 else 3, False, False), PAINT)
+    if lod == 0: T(P, [p + V(0, .03, 0) for p in L2o], .05, 'steel', 4, .8, cap=False)                   # drip rail
+    T(P, [p + V(0, .02, 0) for p in L0], .055 if lod < 2 else .07, 'steel', 3, .75, cap=False)                    # belt trim
+    # ---- inside: benches, dash, wheel
+    if lod < 2:
+        seats = [cowl + 2.9] + ([cowl + 5.8] if kind != 'pickup' else [])
+        for z in seats:
+            P.add(at(rbox((4.5, .5, 1.5), .16, 1) if lod == 0 else box((4.5, .5, 1.5), 0), (0, 2.55, z)), S('laminate', base=.35, up=.1, jit=0))
+            P.add(at(rbox((4.5, 1.5, .5), .16, 1) if lod == 0 else box((4.5, 1.5, .5), 0), (0, 3.2, z + .75), (-12, 0, 0)), S('laminate', base=.42, up=.1, jit=0))
+        P.add(at(box((4.8, .4, .7), .0), (0, 2.85, cowl + .85)), DARK)
+        c = V(-1.15, 3.1, cowl + 1.65)
+        P.add(tube([c + V(math.cos(a) * .48, math.sin(a) * .42, math.sin(a) * .2) for a in [k * math.tau / 8 for k in range(9)]], .05, 3, False, False), DARK)
+    # ---- bumpers: curved, wrapped round the corners
+    for s in (-1, 1):
+        z = s * (h + .12); sg = -s
+        pl = [(-3.16, sg * 1.15), (-3.08, sg * .35), (-2.5, sg * .06), (0, -sg * .06), (2.5, sg * .06), (3.08, sg * .35), (3.16, sg * 1.15)]
+        pts = [V(x, 1.12, z + d) for x, d in (pl if lod < 2 else pl[::2])]
+        sec = [V(p.x, 0, 0) for p in pts]
+        P.add(grid([[p + V(0, -.26, 0) for p in pts], [V(p.x * 1.02, p.y - .1, p.z + s * .12) for p in pts], [V(p.x * 1.02, p.y + .12, p.z + s * .12) for p in pts], [p + V(0, .26, 0) for p in pts]], out=V(0, 1.12, 0)), CHROME, False)
+        if lod == 0: T(P, [V(p.x * 1.03, 1.13, p.z + s * .15) for p in pts], .05, 'rubber', 3, .3, cap=False)
+        if lod == 0:
+            for x in (-1.3, 1.3): P.add(at(box((.28, .7, .3), 0), (x, 1.14, z + s * .16)), CHROME)
+        P.add(at(box((1.15, .5, .05), 0), (0, 1.12 if s < 0 else 1.75, s * (h + (.28 if s < 0 else .04)))), S('cream', base=.75, up=0, jit=0))
+    # ---- nose: recessed grille, framed lamps
+    zn = -h - .02
+    P.add(at(box((3.1, .72, .1), 0), (0, 1.86, zn)), S('rubber', base=.08, up=0, jit=0))
+    for k in range((5, 3, 0)[lod]): P.add(at(box((3.0, .045, .08), 0), (0, 1.6 + k * (.13 if lod == 0 else .26), zn - .06)), CHROME)
+    if lod < 2:
+        for y in (1.48, 2.24): P.add(at(box((3.25, .07, .14), 0), (0, y, zn - .05)), CHROME)
+    for sx in (-1, 1):
+        P.add(at(box((.98, .72, .16), 0), (sx * 2.2, 1.88, zn)), CHROME)
+        P.add(at(box((.8, .54, .04), 0), (sx * 2.2, 1.88, zn - .08)), DARK)
+        P.add(at(box((.66, .42, .06), 0), (sx * 2.2, 1.88, zn - .1)), S('cream', base=.9, up=0, jit=0))
+        if lod < 2: P.add(at(box((.5, .22, .06), 0), (sx * 2.2, 1.36, zn + .02)), S('yellow', base=.5, up=0, jit=0))
+        P.add(at(box((1.15, .52, .1), 0), (sx * 2.1, 2.05, h + .02)), S('red', base=.42, up=0, jit=0))
+        if lod == 0: P.add(at(box((.3, .4, .06), 0), (sx * 1.85, 2.05, h + .08)), S('cream', base=.7, up=0, jit=0))
+        # flank: rub strip, seams, handles, mirror
+        if lod < 2:
+            T(P, [V(sx * 3.13, 1.62, z) for z in (zf + ar + .25, 0, zr - ar - .25)], .06, 'steel', 3, .7)
+            doors = (cowl + .6, cowl + 3.2, cowl + 6.0) if kind != 'pickup' else (cowl + .6, cowl + 4.0)
+            for z in doors:
+                if abs(z - zr) > ar + .1 and abs(z - zf) > ar + .1:
+                    w = lerp_tab(wid, z)
+                    P.add(grid([[V(sx * (w * .975 + .012), .95, z + d), V(sx * (w + .05), 1.93, z + d), V(sx * (w * .99 + .02), 2.62, z + d)] for d in (-.03, .03)], out=V(0, 1.8, z)), S('rubber', base=.15, up=0, jit=0))
+            for z in doors[1:]:
+                P.add(at(box((.12, .14, .55), 0), (sx * 3.13, 2.36, z - .55)), CHROME)
+            T(P, spline([(sx * 2.8, 2.95, cowl + 1.0), (sx * 3.05, 3.05, cowl + .95), (sx * 3.25, 3.2, cowl + .95)], 3), .05, 'steel', 3, .6)
+            P.add(at(box((.5, .4, .28), .0 if lod else .06), (sx * 3.35, 3.3, cowl + .95)), PAINT)
+    if lod < 2:
+        for x in (-.9, .9): T(P, [V(x - .6, 2.96, cowl - .25), V(x + .55, 3.22, cowl + .12)], .03, 'rubber', 3, .2)              # wipers
+        T(P, [V(-1.9, .75, h - 1.2), V(-1.9, .72, h + .25)], .12, 'steel', 5, .4)                                                # exhaust
+    if lod == 0:                                                               # hood seams + ornament, fuel cap, aerial
+        for sx in (-1, 1): P.add(grid([[V(sx * x, lerp_tab(top, z) + .045, z) for z in (-h + .5, -h + 2.5, cowl - .5)] for x in (2.3, 2.36)], out=V(0, 0, 0)), DARK)
+        P.add(at(lathe([(.26, 0), (.26, .05), (.2, .08), (0, .08)], 8), (3.07, 2.3, zr + 1.9 if zr + 1.9 < h - .4 else zr), (0, 0, -90)), CHROME)
+        T(P, spline([(2.55, 2.8, cowl - .7), (2.58, 3.8, cowl - .5), (2.5, 4.8, cowl - .2)], 4), .02, 'rubber', 3, .4)
+    if kind == 'pickup':
+        zb0, zb1 = cowl + 4.75, h - .08; m, ln = (zb0 + zb1) / 2, zb1 - zb0
+        for sx in (-1, 1):
+            P.add(at(rbox((.3, 1.15, ln), .1, 1), (sx * 2.88, 3.3, m)), PAINT)
+            if lod < 2: T(P, [V(sx * 2.88, 3.92, zb0 + .1), V(sx * 2.88, 3.92, zb1 - .1)], .09, 'steel', 4, .55)
+        P.add(at(rbox((5.6, 1.15, .28), .1, 1), (0, 3.3, zb1 - .1)), PAINT)
+        P.add(at(rbox((5.6, 1.3, .22), .08, 1), (0, 3.35, zb0)), PAINT)
+        P.add(at(box((5.5, .06, ln), 0), (0, 2.96, m)), DARK)
+        if lod < 2:
+            for k in range(4): P.add(at(box((.18, .07, ln - .3), 0), (-1.8 + k * 1.2, 3.02, m)), S('rubber', base=.5, up=0, jit=0))
+    if kind == 'wagon' and lod < 2:
+        for sx in (-1, 1): T(P, spline([(sx * 1.7, 4.8, t0 + 1), (sx * 1.7, 5.05, t0 + 1.3), (sx * 1.7, 5.05, t1 - 1.3), (sx * 1.7, 4.8, t1 - 1)], 6), .06, 'steel', 4, .8)
+        for z in (t0 + 2.2, t1 - 2.2): T(P, [V(-1.7, 5.05, z), V(1.7, 5.05, z)], .05, 'steel', 4, .8)
+    return P
+
+
+def cruiser2():
+    P = car2('sedan', 1); P.name = 'CarB_cruiser_l1'
+    P.add(at(rbox((4.0, .22, .9), .08, 1), (0, 4.88, -.2)), S('steel', base=.35, up=0, jit=0))
+    for sx, key in ((-1, 'emerg'), (1, 'neon')): P.gadd(at(rbox((1.6, .36, .75), .12, 1), (sx * 1.1, 5.14, -.2)), key)
+    for sx in (-1, 1):
+        P.add(grid([[V(sx * 3.06, .95, z), V(sx * 3.16, 1.93, z), V(sx * 3.09, 2.6, z)] for z in (-1.9, .3, 2.6)], out=V(0, 1.8, 0)), S('cream', base=.9, up=0, jit=0))
+        T(P, spline([(sx * 1.5, .8, -8.4), (sx * 1.5, 1.2, -8.75), (sx * 1.5, 2.1, -8.7), (sx * 1.35, 2.5, -8.5)], 6), .12, 'steel', 5, .35)
+    for y in (1.3, 2.1): T(P, [V(-2.6, y, -8.75), V(2.6, y, -8.75)], .1, 'steel', 5, .35)
+    P.add(at(lathe([(.2, 0), (.22, .25), (.12, .35), (0, .36)], 8), (-2.9, 3.1, -2.6), (-90, 0, 0)), CHROME)
+    return P
+
+
+def lift2(y=4.6):
+    """two-post lift with a sedan up (replaces Lift_car): rounded columns, cable guards, swing arms under the sills"""
+    P = Prop('LiftB')
+    for sx in (-1, 1):
+        x = sx * 5.6
+        P.add(at(rbox((1.8, .3, 2.2), .08, 1), (x, .15, 0)), S('steel', base=.4, up=.1, jit=0))
+        P.add(at(prism_z([(-.5, -.65), (.5, -.65), (.5, .65), (-.5, .65)], -.01, .01), (0, -9, 0)), DARK) if False else None
+        P.add(at(rbox((.95, 12.0, 1.3), .16, 1), (x, 6.2, 0)), S('red', base=.5, up=.05, jit=0))
+        P.add(at(box((.2, 11.6, .5), 0), (x - sx * .42, 6.2, 0)), S('rubber', base=.1, up=0, jit=0))
+        P.add(at(rbox((.7, 2.0, 1.1), .12, 1), (x - sx * .75, y - .2, 0)), S('steel', base=.55, up=.1, jit=0))
+        for k in range(4): bolt(P, x + (-.7 if k % 2 else .7), .3, -.85 if k < 2 else .85, .1)
+        for z in (-1, 1):
+            a, e = V(x - sx * .9, y - .35, z * .3), V(sx * 2.6, y - .2, z * 3.1)
+            P.add(tube([a, a.lerp(e, .5) + V(0, -.03, 0), e], [.26, .22, .18], 5, True, True), S('steel', base=.6, up=.1, jit=0))
+            P.add(at(lathe([(.42, -.2), (.45, .05), (.4, .25), (0, .25)], 8), tuple(e + V(0, .15, 0))), S('rubber', base=.3, up=.1, jit=0))
+    P.add(at(rbox((12.2, .6, .8), .15, 1), (0, 12.4, 0)), S('red', base=.45, up=.05, jit=0))
+    P.add(at(rbox((.9, 1.7, 1.0), .15, 1), (6.55, 3.2, .4)), S('blue', base=.45, up=.1, jit=0))
+    P.add(at(lathe([(.42, 0), (.46, .1), (.46, .8), (.4, .9), (0, .95)], 8), (6.55, 4.05, .4)), S('steel', base=.5, up=.1, jit=0), True)
+    T(P, spline([(6.3, 4.9, .4), (6.2, 8, .7), (5.9, 11.5, .5), (4, 12.0, .4), (0, 11.95, .35), (-5.4, 11.9, .3)], 8), .06, 'rubber', 4, .3)
+    car2_at = car2('sedan', 1)
+    for i, (x, yy, z) in enumerate(car2_at.solid.V): car2_at.solid.V[i] = (x, yy + y - .75, z)
+    P.solid.merge(car2_at.solid)
+    return P
+
+
+# ------------------------------------------------------------------ diner
+def cushion(P, w, hgt, d, loc, rot, channels, col=('red', .46)):
+    """vinyl pad with rounded vertical channels (front face -Z), thickness d"""
+    s = Sub(); n = channels * 2
+    front = [V(-w / 2 + w * k / n, 0, -d / 2 - (.2 if k % 2 else .02)) for k in range(n + 1)]
+    rows = [(0, .12), (.12, 0), (hgt - .14, 0), (hgt, .16)]
+    s.add(grid([[V(p.x, y, p.z + inn) for p in front] for y, inn in rows], out=V(0, hgt / 2, 5)), S(col[0], base=col[1], up=.12, jit=0), True)
+    s.add(at(rbox((w, hgt, d), .1, 1), (0, hgt / 2, .06)), S(col[0], base=col[1] - .06, up=.1, jit=0))
+    s.emit(P, loc, [rot])
+
+
+def booth2():
+    P = Prop('Booth_b')
+    for zs in (-1, 1):
+        z = zs * 3.1; yw = 0 if zs > 0 else 180
+        P.add(at(rbox((5.0, 1.35, 1.75), .1, 1), (0, .78, z)), S('cream', base=.5, up=.05, jit=0))
+        P.add(at(box((5.04, .3, 1.79), 0), (0, .16, z)), S('rubber', base=.3, up=0, jit=0))
+        seat = rbox((5.0, .42, 1.95), .18, 1); P.add(at(seat, (0, 1.62, z - zs * .08)), S('red', base=.5, up=.12, jit=0), True)
+        P.add(at(box((5.04, .08, .06), 0), (0, 1.36, z - zs * .92)), CHROME)
+        cushion(P, 4.9, 2.7, .5, (0, 1.75, z + zs * .68), (0, yw, 0), 6)
+        P.add(tube([V(-2.5, 4.48, z + zs * .74), V(2.5, 4.48, z + zs * .74)], .14, 6, True, True), CHROME, True)
+        for x in (-2.52, 2.52): P.add(at(box((.1, 2.9, .8), 0), (x, 2.95, z + zs * .72)), S('cream', base=.5, up=.05, jit=0))
+    P.add(at(lathe([(.95, 0), (.9, .08), (.3, .16), (.17, .4), (.15, 2.2), (.4, 2.36), (.9, 2.4)], 10), (0, 0, 0)), CHROME, True)
+    top = [(x, zz) for x, zz in [(-2.1, -1.35), (2.1, -1.35), (2.28, -1.15), (2.28, 1.15), (2.1, 1.35), (-2.1, 1.35), (-2.28, 1.15), (-2.28, -1.15)]]
+    for y0, y1, g, sh in ((2.38, 2.52, 1.0, CHROME), (2.52, 2.57, .985, S('laminate', base=.68, up=0, jit=0))):
+        P.add(grid([[V(x * g, y, zz * g) for x, zz in top + top[:1]] for y in (y0, y1)], False, True, V(0, (y0 + y1) / 2, 0)), sh)
+    _table_set(P, 1.45, 2.57, 0)
+    return P
+
+
+def _table_set(P, x, y, z, menu=True):
+    P.add(at(rbox((.5, .62, .42), .08, 1), (x, y + .31, z)), CHROME)
+    P.add(at(box((.36, .08, .44), 0), (x, y + .45, z - .01)), S('cream', base=.9, up=0, jit=0))
+    for k, c in enumerate(('red', 'yellow')):
+        P.add(at(lathe([(.13, 0), (.13, .42), (.06, .52), (.03, .72)], 6), (x - .42 + k * .0, y, z - .22 + k * .42)), S(c, base=.5, up=.2, jit=0), True)
+    if menu: P.add(at(box((.05, .75, .55), 0), (x + .36, y + .38, z), (0, 0, -8)), S('cream', base=.8, up=0, jit=0))
+
+
+def counter2(L=15.0):
+    P = Prop('DinerCounter_b'); H = 3.5
+    B(P, (L, .4, 2.0), (0, .2, .35), 'rubber', 0, base=.4)
+    n = 10; w = L / n
+    front = []
+    for k in range(n * 3 + 1):                                                 # padded front: shallow scallops
+        t = k / 3 % 1
+        front.append(V(-L / 2 + L * k / (n * 3), 0, -.68 - (.0 if k % 3 == 0 else .16)))
+    P.add(grid([[V(p.x, .4, p.z + .1) for p in front], [V(p.x, .62, p.z) for p in front], [V(p.x, 2.95, p.z) for p in front], [V(p.x, 3.15, p.z + .1) for p in front]], out=V(0, 1.8, 6)), S('steel', base=.7, up=.1, jit=0), True)
+    B(P, (L, 2.9, 1.9), (0, 1.8, .4), 'cream', 0, base=.5)
+    for y in (.56, 3.04): P.add(tube([V(-L / 2 - .02, y, -.86), V(L / 2 + .02, y, -.86)], .07, 4, True, True), CHROME)
+    e = [V(-L / 2, 0, 1.4)] + [V(-L / 2 - .12 - math.sin(a) * .25, 0, -.95 - math.cos(a) * .55 + .1) for a in [math.pi / 2 - k * math.pi / 8 for k in range(5)]]
+    edge = e + [V(-p.x, 0, p.z) for p in e[::-1]]
+    P.add(grid([[V(p.x, y, p.z) for p in edge] for y in (H - .2, H - .02)], out=V(0, H - .1, .2)), CHROME, True)
+    P.add(grid([[V(p.x * .995, H - .02, p.z) for p in edge], [V(p.x * .97, H + .05, p.z * .97) for p in edge]], False, True, V(0, 2, 0)), S('red', base=.42, up=0, jit=0))
+    for k in range(6):                                                         # stools: domed seats, flared feet, foot rings
+        x = -L / 2 + 1.6 + k * (L - 3.2) / 5
+        P.add(at(lathe([(.72, 0), (.66, .09), (.14, .3), (.12, 2.05), (.74, 2.24)], 8), (x, 0, -2.35)), CHROME, True)
+        P.add(at(lathe([(.74, 2.22), (.81, 2.34), (.76, 2.54), (.5, 2.66), (0, 2.7)], 8), (x, 0, -2.35)), S('red', base=.5, up=.15, jit=0), True)
+        P.add(tube([V(x + math.cos(a) * .42, .85, -2.35 + math.sin(a) * .42) for a in [j * math.tau / 6 for j in range(7)]], .05, 3, False, False), CHROME)
+    _table_set(P, -3.4, H + .05, -.4); _table_set(P, 3.6, H + .05, -.4)
+    # pie stand under a glass dome, coffee cups, register
+    P.add(at(lathe([(.5, 0), (.12, .08), (.1, .4), (.95, .46), (.95, .52), (0, .52)], 10), (.2, H + .05, .1)), CHROME, True)
+    P.add(at(lathe([(.7, .52), (.74, .7), (.6, .84), (0, .86)], 10), (.2, H + .05, .1)), S('laminate', base=.6, up=.1, jit=0), True)
+    P.add(at(lathe([(.88, .53), (.88, .9), (.7, 1.25), (0, 1.5)], 10), (.2, H + .05, .1)), S('glass', base=.6, up=0, jit=0), True)
+    P.add(at(lathe([(.12, 1.49), (.14, 1.58), (0, 1.66)], 6), (.2, H + .05, .1)), CHROME)
+    for x, z in ((-5.6, -.5), (-5.1, -.2), (5.4, -.5)):
+        P.add(at(lathe([(0, 0), (.2, 0), (.28, .4), (.24, .4), (.16, .05)], 8), (x, H + .05, z)), S('cream', base=.85, up=.1, jit=0), True)
+    cr = V(6.1, H + .05, .55)
+    P.add(at(prism_x([(-.7, 0), (.7, 0), (.7, 1.35), (.3, 1.45), (-.35, .75), (-.7, .6)], -.75, .75), tuple(cr)), S('steel', base=.5, up=.15, jit=0))
+    for r_ in range(3):
+        for c_ in range(4): P.add(at(box((.22, .08, .12), 0), (cr.x - .45 + c_ * .3, cr.y + .68 + r_ * .1, cr.z - .5 + r_ * .13)), S('cream', base=.85, up=0, jit=0))
+    P.add(at(box((1.0, .42, .12), 0), (cr.x, cr.y + 1.55, cr.z + .45)), DARK)
+    P.gadd(at(box((.8, .22, .02), 0), (cr.x, cr.y + 1.56, cr.z + .38)), 'display')
+    return P
+
+
+def jukebox2():
+    P = Prop('JukeboxB'); W, D = 1.55, .85
+    def arch(w, y0, yc, n=8): return [(-w, y0)] + [(-w * math.cos(math.pi * k / n), yc + w * math.sin(math.pi * k / n)) for k in range(n + 1)] + [(w, y0)]
+    P.add(at(prism_z(arch(W, .25, 3.45), -D, D), (0, 0, 0)), S('laminate', base=.4, up=.1, jit=0))
+    P.add(at(rbox((3.3, .4, 1.9), .12, 1), (0, .2, 0)), CHROME)
+    for w, r, key in ((1.42, .075, 'amber'), (1.16, .06, 'neon')):                # two lit tubes round the arch
+        pts = [V(-w, .55, -D - .06)] + [V(-w * math.cos(math.pi * k / 10), 3.45 + w * math.sin(math.pi * k / 10), -D - .06) for k in range(11)] + [V(w, .55, -D - .06)]
+        P.gadd(tube(pts, r, 5, True, True), key)
+        pts2 = [V(p.x * 1.1, p.y if p.y < 3.4 else 3.45 + (p.y - 3.45) * 1.1, p.z + .05) for p in pts]
+        P.add(tube(pts2, .05, 4, False, False), CHROME)
+    P.add(at(prism_z(arch(.98, 2.7, 3.45), -.03, .03), (0, 0, -D - .04)), S('glass', base=.55, up=0, jit=0))
+    P.add(at(box((1.9, .5, .3), 0), (0, 2.95, -D + .02)), S('cream', base=.8, up=0, jit=0))
+    for k in range(5): P.add(at(box((.3, .34, .04), 0), (-.72 + k * .36, 2.97, -D - .14)), S('red' if k % 2 else 'cream', base=.6, up=0, jit=0))
+    P.add(at(rbox((2.3, .42, .55), .1, 1), (0, 2.5, -D - .18), (-18, 0, 0)), CHROME)
+    for k in range(8): P.add(at(box((.14, .06, .16), 0), (-.84 + k * .24, 2.72, -D - .3), (-18, 0, 0)), S('red', base=.6, up=0, jit=0))
+    P.add(at(prism_z([(-.95, .6), (.95, .6), (.95, 1.9), (.6, 2.2), (-.6, 2.2), (-.95, 1.9)], -.04, .04), (0, 0, -D - .03)), S('rubber', base=.15, up=0, jit=0))
+    for k in range(5):                                                          # fan grille
+        a = math.radians(-50 + k * 25)
+        P.add(tube([V(0, .65, -D - .1), V(math.sin(a) * 1.0, .65 + math.cos(a) * 1.35, -D - .1)], .05, 3, False, False), CHROME)
+    P.add(at(lathe([(.3, 0), (.3, .06), (.15, .14), (0, .14)], 10), (0, .75, -D - .08), (-90, 0, 0)), CHROME, True)
+    for sx in (-1, 1): P.add(at(box((.06, 2.6, 1.3), 0), (sx * (W + .01), 1.7, 0)), S('teal', base=.35, up=0, jit=0))
+    return P
+
+
+def pendant2():
+    P = Prop('PendantB')
+    T(P, [V(0, 0, 0), V(0, -2.3, 0)], .03, 'rubber', 3)
+    P.add(at(lathe([(.3, 0), (.26, -.12), (.08, -.16)][::-1], 8), (0, 0, 0)), CHROME)
+    P.add(lathe([(1.04, -3.12), (1.08, -3.04), (.98, -2.86), (.7, -2.58), (.3, -2.34), (.1, -2.12), (0, -2.1)], 9), S('red', base=.5, up=-.1, jit=0), True)
+    P.add(lathe([(0, -2.5), (.5, -2.62), (1.03, -3.1)], 9), S('cream', base=.9, up=0, jit=0), True)
+    P.gadd(at(lathe([(0, -.28), (.24, -.1), (.16, .24)], 7), (0, -2.92, 0)), 'amber')
+    return P

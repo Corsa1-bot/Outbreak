@@ -4,7 +4,7 @@
 import sys, os, json
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); os.chdir(HERE)
 import bpy, bmesh, math
-import ls_props7 as L
+import ls_props8 as L
 from ls_kit import G
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -25,6 +25,9 @@ jobs += [(L.letters, a, 2) for a in (
     ('Letters_gas', 'GAS', 6.4, 3.4, .6, 'red', .55, None, 1, 0))]
 jobs += [(L.chainlink2, (n,) + v, 2) for n, v in FENCE.items()]
 jobs += [(L.floor_crack, (k,), 6) for k in (1, 2)] + [(L.ceiling_burst, (k,), 7) for k in (1, 2)]
+jobs += [(L.car2, a, 9) for a in (('sedan', 0), ('sedan', 1), ('sedan', 2), ('wagon', 1), ('wagon', 2), ('pickup', 1), ('pickup', 2))]
+jobs += [(L.cruiser2, (), 9), (L.lift2, (), 11), (L.booth2, (), 7), (L.counter2, (), 9), (L.jukebox2, (), 8), (L.pendant2, (), 4)]
+MAP['overrides']['CarB_'] = MAP['overrides']['LiftB'] = {'teal': 'CarPaint', 'steel': 'SmoothPlastic'}     # paint = one part, coloured per car in Build/Remodel
 PARTS, CENTRE, TRIS, TIPS, done = {}, {}, {}, {}, []
 
 
@@ -42,7 +45,7 @@ def split(ob, limit):
     keys = sorted(groups, key=lambda k: -len(groups[k]))
     while len(keys) > limit:                                               # merge the two closest groups, same material first, small ones first
         pair = min(((a, b) for i, a in enumerate(keys) for b in keys[:i]),
-                   key=lambda ab: (0 if ab[0][0] == ab[1][0] else 160) + sum(abs(x - y) for x, y in zip(ab[0][1], ab[1][1])) + min(len(groups[ab[0]]), len(groups[ab[1]])) * .05)
+                   key=lambda ab: (0 if ab[0][0] == ab[1][0] else 4000 if 'CarPaint' in (ab[0][0], ab[1][0]) or 'Glass' in (ab[0][0], ab[1][0]) else 160) + sum(abs(x - y) for x, y in zip(ab[0][1], ab[1][1])) + min(len(groups[ab[0]]), len(groups[ab[1]])) * .05)
         a, b = sorted(pair, key=lambda k: -len(groups[k]))
         groups[a] += groups.pop(b); keys.remove(b)
     out = []

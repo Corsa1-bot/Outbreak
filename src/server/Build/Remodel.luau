@@ -42,7 +42,7 @@ local function tint(name: string, c: Color3, material: string): Color3
 		return Color3.fromRGB(168 * v, 130 * v, 66 * v)
 	elseif name:match("^BackGround") and material == "Grass" then -- the same dark grass as the hills behind
 		local v = math.max(c.R, c.G, c.B)
-		return Color3.new(v * 0.66, v * 0.84, v * 0.42)
+		return Color3.new(v * 0.86, v * 1.14, v * 0.52)
 	elseif name:match("^TerracePlanters") and material == "SmoothPlastic" then -- leaves, not the palette teal
 		local v = math.max(c.R, c.G, c.B)
 		return Color3.new(v * 0.52, v * 0.8, v * 0.34)
@@ -646,11 +646,11 @@ end
 -- maps/LastStop/ls_props11; the soft dirt is painted (maps/LastStop/grime_tex.py), one picture per floor on an invisible sheet.
 local FLOOR_MESHES = { BackGround = "BackLot", GrimeShop = "Shop", GrimeDiner = "Diner" }
 local FLOOR_SHEETS = { -- name, texture, x0, x1, z0, z1, height of the picture
-	{ "Grime_shop", "rbxassetid://72593931984543", -24.5, 24.5, 8.5, 47.5, 0.105 },
-	{ "Grime_diner", "rbxassetid://86440345338384", 40.5, 79.5, -39.5, -6.5, 0.105 },
-	{ "Grime_lotW", "rbxassetid://78704415356492", -27.6, 16.4, 48.55, 70.2, 0.09 },
-	{ "Grime_lotE", "rbxassetid://138235741368707", 16.4, 60.4, 48.55, 70.2, 0.09 },
-	{ "Grime_alley", "rbxassetid://81707226624782", 25.55, 32.45, 6.2, 48.6, 0.095 },
+	{ "Grime_shop", "rbxassetid://105493558604959", -24.5, 24.5, 8.5, 47.5, 0.105 },
+	{ "Grime_diner", "rbxassetid://84648708589645", 40.5, 79.5, -39.5, -6.5, 0.105 },
+	{ "Grime_lotW", "rbxassetid://70636251755285", -27.6, 16.4, 48.55, 70.2, 0.09 },
+	{ "Grime_lotE", "rbxassetid://82989844897041", 16.4, 60.4, 48.55, 70.2, 0.09 },
+	{ "Grime_alley", "rbxassetid://106475770602329", 25.55, 32.45, 6.2, 48.6, 0.095 },
 }
 local function floors(folder, level)
 	if not folder:FindFirstChild("BackGround") then
@@ -673,6 +673,7 @@ local function floors(folder, level)
 			old:Destroy()
 		end
 		local sheet = invisible(level.Decals, f[1], Vector3.new(f[4] - f[3], 0.04, f[6] - f[5]), Vector3.new((f[3] + f[4]) / 2, f[7] - 0.02, (f[5] + f[6]) / 2))
+		sheet.CFrame *= CFrame.Angles(0, math.pi, 0) -- a Top decal reads from +X, +Z: this way left = -X, top = -Z
 		local d = Instance.new("Decal")
 		d.Texture, d.Face = f[2], Enum.NormalId.Top
 		d.Parent = sheet

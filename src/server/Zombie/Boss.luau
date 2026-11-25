@@ -239,7 +239,7 @@ local function run(model: Model, w, opts)
 				end
 			end
 			local speed = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
-			if t > 0.3 and speed < c.Speed * 0.3 then
+			if t > 0.3 and (speed < c.Speed * 0.3 or workspace:Raycast(root.Position, dir * 4.5, worldParams(model))) then
 				rammed = true
 				break
 			end

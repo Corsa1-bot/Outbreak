@@ -455,6 +455,19 @@ local function gone(level)
 			end
 		elseif m:IsA("BasePart") and m.Name:match("^Sawhorse_s%d_Glow") then -- the amber beacons on the barricades
 			m:Destroy()
+		elseif m:IsA("BasePart") and m.Name:match("^Sawhorse_s%d_C0$") then -- their black cups share a mesh with the feet: plain feet instead
+			local pivot = m.Parent:GetPivot()
+			for _, x in { -2.6, 2.6 } do
+				for _, z in { -1.1, 1.1 } do
+					local foot = Instance.new("Part")
+					foot.Name = "Foot"
+					foot.Anchored, foot.CanCollide, foot.CanQuery, foot.CanTouch = true, false, false, false
+					foot.Size, foot.CFrame = Vector3.new(0.4, 0.12, 0.5), pivot * CFrame.new(x, 0.06, z)
+					foot.Color, foot.Material = m.Color, Enum.Material.SmoothPlastic
+					foot.Parent = m.Parent
+				end
+			end
+			m:Destroy()
 		end
 	end
 	local old = level.Structure:FindFirstChild("Cracks") -- floor holes + torn ceilings: zombies do not come through them any more

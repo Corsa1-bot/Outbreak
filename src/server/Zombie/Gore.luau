@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Surface = require(ReplicatedStorage.Shared.Modules.Surface)
 local Zombies = require(ReplicatedStorage.Shared.Config.Zombies)
 local Upgrades = require(script.Parent.Parent.Services.Upgrades)
 
@@ -226,7 +227,14 @@ end
 
 -- A dark wound patch where the bullet went in, so you can see a limb getting chewed up.
 local function wound(part: BasePart, pos: Vector3, dir: Vector3, progress: number)
-	if (part:GetAttribute("Wounds") or 0) >= 4 then
+	-- `part` is a hit box; the wound goes on the body you see, or nowhere
+	local model = part:FindFirstAncestorOfClass("Model")
+	local at, normal, seen = Surface.body(model, pos, dir)
+	if not at or not seen then
+		return
+	end
+	pos, dir = at, -normal
+	if (part:GetAttribute("Wounds") or 0) >= (model:GetAttribute("Boss") and 14 or 4) then
 		return
 	end
 	part:SetAttribute("Wounds", (part:GetAttribute("Wounds") or 0) + 1)
@@ -240,7 +248,7 @@ local function wound(part: BasePart, pos: Vector3, dir: Vector3, progress: numbe
 	w.Reflectance = 0.15
 	w.CanCollide, w.CanQuery, w.CanTouch, w.Massless = false, false, false, true
 	w.Parent = part
-	weldTo(w, part)
+	weldTo(w, seen)
 end
 
 -- Armoured zombies: the helmet parts (named Helmet*) come off as one loose piece.

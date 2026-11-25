@@ -34,7 +34,7 @@ return {
 		{ Name = "Diner", Pos = Vector3.new(61.5, 0, -20.5), Yaw = 90 }, -- beside the storeroom door (the corridor itself is 5 wide)
 		{ Name = "BackLot", Pos = Vector3.new(-7, 0, 50), Yaw = 180 }, -- against the shop's back wall
 		{ Name = "PoolDeck", Pos = Vector3.new(111, 0, -12.9), Yaw = 180 }, -- motel wall, faces the pool
-		{ Name = "WashLane", Pos = Vector3.new(81.9, 0, 10), Yaw = 90 }, -- courtyard wall on the car wash side
+		{ Name = "Courtyard", Pos = Vector3.new(86.1, 0.1, 26), Yaw = 270 }, -- far side of the pool
 		{ Name = "DriveIn", Pos = Vector3.new(72, 0, 92), Yaw = 180 }, -- behind the concession hut, faces the screen
 	},
 }

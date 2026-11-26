@@ -15,6 +15,8 @@ return {
 			Helmet = 0.2, -- a helmet takes the first head hit (this much of it gets through), then flies off
 			EyeColor = Color3.fromRGB(150, 210, 255),
 		},
+		-- raised by THE HOLLOW only (FromRound past any game: never picked for a normal spawn)
+		Skeleton = { HealthMult = 0.55, Damage = 35, FromRound = math.huge, Weight = 0, Speed = "Jog", LimbMult = 0.7 },
 		Bloater = {
 			HealthMult = 2.2, Damage = 50, FromRound = 11, Weight = 0.2, Speed = "Walk", LimbMult = 1.2, CrawlDamage = 35,
 			-- pops on death; damage falls off to the edge. Cloud (user 2026-11-26): the same toxic cloud as the Swell's death

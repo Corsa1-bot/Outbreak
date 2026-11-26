@@ -31,6 +31,7 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - [x] Swap placeholders for ReplicatedStorage.Models when A lands them (code ready: `Combat/Models` picks `Models.Weapons.<Name>` / `Models.Arms` by name automatically; verify once A imports)
 
 ## Shared file claims
+- 2026-11-26 Lane A (Hollow necromancer): `src/client/Boss/init.luau` (Summon/Howl dispatch), new `src/client/Boss/Necro.luau`, `src/shared/Modules/BossPose.luau` (Summon + Howl clips), `src/server/Build/BuildModels.luau` + new generated ModelKit4 (Skeleton), `src/server/Services/Zombies.luau` spawnOne/spawnBoss summon only (not the Bloater burst), `src/server/Services/Drops.luau` onKill guard. Release on merge.
 - 2026-11-24 Lane B (armoury guns): `src/server/Build/BuildModels.luau` (ArmouryKit loop + wood furniture list) and new `src/server/Build/ArmouryKit.luau` (generated). Lane B keeps these while the armoury guns land.
 - 2026-11-24 Lane A (armoury): `src/shared/Config/WallBuys.luau` (4 new spots), `src/shared/Config/Box.luau` (new), `src/shared/Remotes.luau` (WeaponFX, Box). Release on merge.
 - 2026-11-24 Lane B (graffiti): `src/server/Build/BuildLevel2.luau` graffiti branch + PowerSpray block only, swapped to `Shared.Modules.Graffiti`. Release on merge.

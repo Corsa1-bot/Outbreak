@@ -13,7 +13,7 @@ local JOINTS = {
 BossPose.Joints = JOINTS
 
 -- Length of each one-shot (seconds). Server timings in Config/Boss match these.
-BossPose.Length = { Smash = 1.7, Slam = 2.35, Roar = 2.2, Hit = 0.45, Death = 3.2, Breach = 1.2, Charge = 0.85, Stun = 1.8, Spit = 1.15, Slash = 1.0 }
+BossPose.Length = { Smash = 1.7, Slam = 2.35, Roar = 2.2, Hit = 0.45, Death = 3.2, Breach = 1.2, Charge = 0.85, Stun = 1.8, Spit = 1.15, Slash = 1.0, Summon = 2.0, Howl = 1.8 }
 
 -- arms/legs as a pair: x same both sides, y/z mirrored
 local function pair(p, joint, x, y, z)
@@ -144,7 +144,27 @@ local SLASH = {
 	{ 1.0, REST },
 }
 
-local CLIPS = { Spit = SPIT, Slash = SLASH, Charge = CHARGE, Stun = STUN, Smash = SMASH, Slam = SLAM, Roar = ROAR, Hit = HIT, Death = DEATH, Breach = BREACH }
+-- summon (Hollow): rears up tall with both scythes raised and the head thrown back (the call), then drives both blades
+-- into the ground at 1.15 (the skeletons rise) and stays bowed over them a moment
+local SUMMON = {
+	{ 0, REST },
+	{ 0.75, pair(pair(pair({ Waist = { 34, 0, 0 }, Neck = { 46, 0, 0 }, Root = { 0, 0, 0, 0, 0.45, 0.5 } }, "Shoulder", 168, 0, 36), "Elbow", 22, 0, 0), "Knee", -4, 0, 0) },
+	{ 0.95, pair(pair(pair({ Waist = { 38, 0, 0 }, Neck = { 50, 0, 0 }, Root = { 0, 0, 0, 0, 0.55, 0.6 } }, "Shoulder", 178, 0, 30), "Elbow", 16, 0, 0), "Knee", -2, 0, 0) },
+	{ 1.15, pair(pair(pair(pair({ Waist = { -58, 0, 0 }, Neck = { 30, 0, 0 }, Root = { 0, 0, 0, 0, -1.6, -0.5 } }, "Shoulder", 92, 0, 18), "Elbow", -4, 0, 0), "Hip", 50, 0, 6), "Knee", -82, 0, 0) },
+	{ 1.6, pair(pair(pair(pair({ Waist = { -52, 0, 0 }, Neck = { 26, 0, 0 }, Root = { 0, 0, 0, 0, -1.4, -0.4 } }, "Shoulder", 86, 0, 20), "Elbow", -2, 0, 0), "Hip", 44, 0, 6), "Knee", -72, 0, 0) },
+	{ 2.0, REST },
+}
+-- howl (Hollow's roar): draws in, hunched with the arms pulled in, then bursts up and open at 0.75 (the blast),
+-- chest out, head thrown forward-up, arms flung back; holds it while the air shakes
+local HOWL = {
+	{ 0, REST },
+	{ 0.55, pair(pair(pair({ Waist = { -36, 0, 0 }, Neck = { -8, 0, 0 }, Root = { 0, 0, 0, 0, -0.8, -0.2 } }, "Shoulder", 30, 0, -6), "Elbow", 70, 0, 0), "Knee", -30, 0, 0) },
+	{ 0.75, pair(pair(pair({ Waist = { 30, 0, 0 }, Neck = { 30, 0, 0 }, Root = { 0, 0, 0, 0, 0.3, 0.7 } }, "Shoulder", -32, 0, 66), "Elbow", 20, 0, 0), "Knee", -4, 0, 0) },
+	{ 1.4, pair(pair(pair({ Waist = { 34, 0, 0 }, Neck = { 34, 0, 0 }, Root = { 0, 0, 0, 0, 0.35, 0.8 } }, "Shoulder", -36, 0, 72), "Elbow", 24, 0, 0), "Knee", -2, 0, 0) },
+	{ 1.8, REST },
+}
+
+local CLIPS = { Summon = SUMMON, Howl = HOWL, Spit = SPIT, Slash = SLASH, Charge = CHARGE, Stun = STUN, Smash = SMASH, Slam = SLAM, Roar = ROAR, Hit = HIT, Death = DEATH, Breach = BREACH }
 
 -- Idle breathing / walk-run cycle. phase = stride phase (radians), run = 0..1, move = 0..1 (standing -> moving).
 local function loco(t: number, phase: number, move: number, run: number, rage: number)
@@ -239,7 +259,7 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?)
 		ctx.duck = blend(ctx.duck, model:GetAttribute("Duck") or 0, dt, 4)
 		local anim = model:GetAttribute("Anim") or "Move"
 		local t = workspace:GetServerTimeNow() - (model:GetAttribute("AnimAt") or 0)
-		ctx.shake = anim == "Roar" and (t > 0.35 and t < 1.9 and 1 or 0) or 0.25 * ctx.rage
+		ctx.shake = anim == "Roar" and (t > 0.35 and t < 1.9 and 1 or 0) or anim == "Howl" and (t > 0.72 and t < 1.45 and 1 or 0) or 0.25 * ctx.rage
 		local pose = BossPose.get(anim, anim == "Move" and os.clock() or t, ctx)
 		for name, cf in pose do
 			local m = motors[name]

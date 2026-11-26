@@ -15,9 +15,11 @@ local Kit4 = require(script.Parent.ArmouryKit)
 local Kit5 = require(script.Parent.BoxKit)
 -- ModelKit3: bosses 2-4 (BossBoulder / BossBloat / BossAbom), same tool on assets/design/OutbreakZombies2/bosses-kit.js
 local Kit6 = require(script.Parent.ModelKit3)
+-- ModelKit4: THE HOLLOW's skeletons (Skeleton), same tool on assets/design/OutbreakZombies2/skeletons-kit.js
+local Kit7 = require(script.Parent.ModelKit4)
 local REV = "b11" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
-local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. REV
+local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. REV
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,6 +38,8 @@ local MAT = {
 	OilStain = Enum.Material.SmoothPlastic, SteelWorn = Enum.Material.Metal,
 	-- Kit6 bosses (Claude Design): THE BOULDER's stone plates
 	Stone = Enum.Material.Slate, StoneDark = Enum.Material.Slate, StoneLight = Enum.Material.Slate,
+	-- Kit7 skeletons: the cold light deep in the eye sockets
+	Soul = Enum.Material.Neon,
 }
 -- Wall guns have no wood texture and no wood detail slivers (grain, worn chips, bevel lines, checkering): flat dark
 -- walnut parts only (user, 2026-11-25). Box guns keep theirs until the user gets to them.
@@ -390,6 +394,9 @@ function Build.build()
 		buildCustom(name, groups).Parent = zombies
 	end
 	for name, groups in Kit6.Assets do
+		buildCustom(name, groups).Parent = zombies
+	end
+	for name, groups in Kit7.Assets do
 		buildCustom(name, groups).Parent = zombies
 	end
 	for name, groups in Kit3.Assets do

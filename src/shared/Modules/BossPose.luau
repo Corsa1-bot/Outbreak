@@ -202,14 +202,19 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 	else
 		add(p, loco(t, ctx.phase or 0, ctx.move or 0, ctx.run or 0, ctx.rage or 0))
 	end
-	-- under a low roof (server attr Roof 0..1) arms raised overhead come down toward shoulder height
+	-- under a low roof (server attr Roof 0..1) raised arms come down to ~45 deg forward (the scythes reach ~4 studs past
+	-- the hands) and the back doesn't arch up
 	local roof = ctx.roof or 0
 	if roof > 0 then
 		for _, j in { "LeftShoulder", "RightShoulder" } do
 			local v = p[j]
-			if v and v[1] > 90 then
-				v[1] -= (v[1] - 90) * roof
+			if v and v[1] > 45 then
+				v[1] -= (v[1] - 45) * roof
 			end
+		end
+		local w = p.Waist
+		if w and w[1] > 0 then
+			w[1] -= w[1] * roof
 		end
 	end
 	local duck = ctx.duck or 0

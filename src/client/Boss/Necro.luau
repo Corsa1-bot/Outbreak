@@ -42,12 +42,12 @@ local dirt = flip(Fx.emitter({
 -- churned grave earth: dark soft puffs lying flat on the floor, rolling outward
 local earth = flip(Fx.emitter({
 	Texture = MIST,
-	Color = ColorSequence.new(Color3.fromRGB(46, 38, 30), Color3.fromRGB(30, 26, 22)),
-	LightInfluence = 1,
-	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 3.2) }),
-	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.25), NumberSequenceKeypoint.new(0.8, 0.45), NumberSequenceKeypoint.new(1, 1) }),
+	Color = ColorSequence.new(Color3.fromRGB(78, 64, 48), Color3.fromRGB(50, 42, 34)),
+	LightInfluence = 0.7,
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 3.8) }),
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.08), NumberSequenceKeypoint.new(0.8, 0.3), NumberSequenceKeypoint.new(1, 1) }),
 	Lifetime = NumberRange.new(1.2, 1.8),
-	Rate = 14,
+	Rate = 26,
 	Speed = NumberRange.new(0.05, 0.1),
 	SpreadAngle = Vector2.new(4, 4),
 	Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
@@ -111,14 +111,14 @@ local breath = flip(Fx.emitter({
 -- the in-breath: soft breath-mist pulled in from all round the head
 local draw = flip(Fx.emitter({
 	Texture = MIST,
-	Color = ColorSequence.new(Color3.fromRGB(158, 170, 180)),
-	LightInfluence = 0.5,
-	LightEmission = 0.08,
-	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 0.4) }),
-	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.35, 0.45), NumberSequenceKeypoint.new(1, 0.9) }),
-	Lifetime = NumberRange.new(0.45, 0.6),
-	Rate = 46,
-	Speed = NumberRange.new(9, 12),
+	Color = ColorSequence.new(Color3.fromRGB(196, 206, 214)),
+	LightInfluence = 0.3,
+	LightEmission = 0.25,
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.4), NumberSequenceKeypoint.new(1, 0.8) }),
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.2), NumberSequenceKeypoint.new(1, 0.7) }),
+	Lifetime = NumberRange.new(0.6, 0.75),
+	Rate = 40,
+	Speed = NumberRange.new(4, 5), -- reaches the mouth at the end of its life instead of shooting through
 	Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-60, 60),
 	Shape = Enum.ParticleEmitterShape.Sphere,
@@ -184,8 +184,8 @@ function Necro.summonWarn(spots: { Vector3 }, at: number)
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness, light.Shadows = SOUL, 9, 0, false
 		light.Parent = host
-		TweenService:Create(light, TweenInfo.new(lead, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Brightness = 2.2 }):Play()
-		task.delay(lead * 0.35, Impacts.cracks, g, Vector3.yAxis, 3.2, Color3.fromRGB(18, 16, 15))
+		TweenService:Create(light, TweenInfo.new(lead, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Brightness = 4 }):Play()
+		task.delay(lead * 0.35, Impacts.cracks, g, Vector3.yAxis, 3.2, Color3.fromRGB(62, 52, 42)) -- earth-dark, not black tape
 		task.delay(lead + RISE_AFTER, function()
 			churn.Enabled, smoke.Enabled = false, false
 			TweenService:Create(light, TweenInfo.new(0.6), { Brightness = 0 }):Play()

@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 
 local Net = require(script.Parent.Parent.Net)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local BoxLift = require(script.Parent.BoxLift)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local BoxFX = require(script.Parent.BoxFX)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
@@ -435,13 +436,16 @@ function handlers.Move(ev)
 	local m, start = v.model, os.clock()
 	local from = m:GetPivot()
 	local lift = math.min((ev.time or 8) * 0.45, 3.5)
+	local fx = BoxLift.start(spot.Position, from, m:GetExtentsSize())
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
 		local t = math.min((os.clock() - start) / lift, 1)
 		local cf = from * CFrame.new(math.sin(t * 9) * 0.15 * t, 22 * t * t, 0) * CFrame.Angles(0, 0, math.sin(t * 7) * 0.08)
 		m:PivotTo(cf)
+		fx.update(cf, t)
 		if t >= 1 then
 			conn:Disconnect()
+			fx.finish(cf.Position)
 			crow(v, cf.Position)
 			show(spot) -- Active is false by now: back to the bare pallet
 		end

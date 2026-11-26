@@ -91,7 +91,15 @@ return {
 	KnifeSwing = { Id = 9126013644, Volume = 0.45, Pitch = 1, Vary = 0.08 },
 	KnifeHit = { Id = 9116197517, Volume = 0.6, Pitch = 1, Vary = 0.06 },
 	ShellClink = { Id = 9113630798, Volume = 0.25, Pitch = 1.1, Vary = 0.15 },
-	MagDrop = { Id = 9125664705, Volume = 0.35, Pitch = 1.2, Vary = 0.08 },
+	-- 2026-11-25: was a ringing metal clatter pitched up (read as breaking glass) -> a dull hit on loose ground
+	MagDrop = { Ids = { 9118768545, 9118767941 }, Volume = 0.3, Pitch = 1.15, Vary = 0.08, Length = 0.5 },
+	-- own jump + landing (World/JumpSounds replaces the Roblox defaults)
+	Jump = { Ids = { 9113824230, 9113817566 }, Volume = 0.3, Pitch = 1.1, Vary = 0.06, VolVary = 0.1, Length = 0.35 },
+	Land = { Ids = { 9118767941, 9118768256, 9118768545 }, Volume = 0.32, Pitch = 0.85, Vary = 0.06, VolVary = 0.1, Length = 0.45 },
+	-- main menu: a soft switch tick on hover, a rifle bolt on click (UI/Menu); dark forest bed (World/Ambience, no birds)
+	MenuHover = { Id = 9119717529, Volume = 0.22, Pitch = 0.8, Vary = 0.04, Group = "UI" },
+	MenuClick = { Id = 9116357355, Volume = 0.45, Pitch = 1.1, Vary = 0.03, Length = 0.35, Group = "UI" },
+	MenuDrone = { Id = 9112775175, Volume = 0.14, Pitch = 0.9, Loop = true, Group = "Ambience" },
 	FleshHit = { Id = 9113511790, Volume = 0.55, Pitch = 1, Vary = 0.12 },
 	FleshHit2 = { Id = 9113511790, Volume = 0.5, Pitch = 0.8, Vary = 0.1 },
 	BodyThud = { Id = 9113511790, Volume = 0.7, Pitch = 0.55, Vary = 0.06 },

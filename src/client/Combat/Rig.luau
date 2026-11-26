@@ -83,10 +83,12 @@ end
 -- block the post's width, covering only its top slice, on the face toward the shooter. Part of the gun
 -- model. Viewmodel fades it in when aiming (sets Transparency).
 local TIP_COVER = 0.25 -- share of the post's height it covers
+local TIP_WIDTH = { Warden = 0.75 } -- user 2026-11-25: the Warden's line read too long for its post
 local function sightTip(model, origin, rear, front, fallback)
 	local post
 	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") and p.Name:sub(1, 10) == "FrontSight" then
+		-- (not the Warden's sloped ramp in front of its post: a tip sized from it ran past the sight)
+		if p:IsA("BasePart") and p.Name:sub(1, 10) == "FrontSight" and p.Name ~= "FrontSightRamp" and p.Name ~= "FrontSightPin" then
 			post = p
 			break
 		end
@@ -106,7 +108,7 @@ local function sightTip(model, origin, rear, front, fallback)
 	local h = height * TIP_COVER
 	local tip = Instance.new("Part")
 	tip.Name = "SightTip"
-	tip.Size = Vector3.new(width + 0.0005, h, 0.002)
+	tip.Size = Vector3.new((TIP_WIDTH[model.Name] or 1) * width + 0.0005, h, 0.002)
 	tip.Material = Enum.Material.Neon
 	tip.Color = Color3.fromRGB(255, 30, 20)
 	tip.CanCollide, tip.CanQuery, tip.CanTouch, tip.Massless, tip.CastShadow = false, false, false, true, false

@@ -149,7 +149,13 @@ function Blast.chain(player: Player, cfg, name: string, origin: Vector3, first: 
 		end
 	end
 	if not prev then
-		return 0
+		-- the first hit usually kills it (2400 vs a few hundred HP) and live() skips the dead: chain on from its body anyway
+		-- (bug 2026-11-25: "no chain reaction")
+		local root = first:FindFirstChild("HumanoidRootPart") or first.PrimaryPart or first:FindFirstChildWhichIsA("BasePart")
+		if not root then
+			return 0
+		end
+		prev = { model = first, root = root }
 	end
 	table.insert(points, prev.root.Position)
 	local hits, amount = 0, damage

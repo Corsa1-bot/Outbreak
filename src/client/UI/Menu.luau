@@ -9,6 +9,7 @@ local new = require(script.Parent.New)
 local fit = require(script.Parent.Scale)
 local commas = require(script.Parent.Commas)
 local text = require(script.Parent.Widgets).text
+local Sfx = require(script.Parent.Parent.FX.Sfx)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -89,6 +90,7 @@ local function button(name, order, primary)
 	})
 
 	b.MouseEnter:Connect(function()
+		Sfx.play("MenuHover")
 		TweenService:Create(label, Theme.Quick, { Position = UDim2.fromOffset(32, 0) }):Play()
 		if not primary then
 			TweenService:Create(b, Theme.Quick, { BackgroundTransparency = 0.88 }):Play()
@@ -109,6 +111,7 @@ for i, name in { "PLAY", "CUSTOMIZE", "SKILLS", "SETTINGS", "SHOP", "QUIT" } do
 	-- Modal frees the mouse while the camera is in first person.
 	b.Modal = name == "PLAY"
 	b.Activated:Connect(function()
+		Sfx.play("MenuClick")
 		if handlers[name] then
 			handlers[name]()
 			return

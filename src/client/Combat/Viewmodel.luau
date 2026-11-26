@@ -566,6 +566,12 @@ for _, name in names do
 		gun.boreUp = frame:VectorToObjectSpace(g.YVector)
 		gun.boreRight = frame:VectorToObjectSpace(g.XVector)
 		gun.loaderParts = {}
+		gun.cylRounds = {} -- the six chambered rounds: gone from the dump until the loader seats new ones
+		for _, p in gun.Cylinder.Part1:GetDescendants() do
+			if p:IsA("BasePart") and (p.Name:match("^BulletTip%d") or p.Name:match("^CaseRim%d") or p.Name:match("^Primer%d")) then
+				table.insert(gun.cylRounds, p)
+			end
+		end
 		if gun.Loader then
 			gun.LoaderBase = gun.Loader.C0
 			for _, p in { gun.Loader.Part1, table.unpack(gun.Loader.Part1:GetDescendants()) } do
@@ -1252,6 +1258,13 @@ local function update(dt)
 		local swing = arg and arg.swing or 0
 		gun.Cylinder.C0 = CFrame.new(gun.craneAt) * CFrame.fromAxisAngle(gun.craneAxis, CYLINDER_SWING * swing) * CFrame.new(-gun.craneAt)
 			* CFrame.new(gun.boreBack * -0.04 * (arg and arg.eject or 0)) * gun.CylinderBase
+		local empty = arg and arg.empty or false
+		if empty ~= gun.cylEmpty then
+			gun.cylEmpty = empty
+			for _, p in gun.cylRounds do
+				p.LocalTransparencyModifier = empty and 1 or 0
+			end
+		end
 		if gun.Loader then
 			local shown = arg and arg.loader == 1
 			local off = arg and arg.loaderOffset or Vector3.zero

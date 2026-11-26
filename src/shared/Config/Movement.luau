@@ -13,4 +13,5 @@ return {
 	AirSpread = 4, -- extra spread (deg) while airborne
 	LandSpread = 2.5, -- extra spread right after landing, fades over LandWindow
 	LandWindow = 0.4,
+	JumpCooldown = 0.75, -- s after landing before the next jump (user 2026-11-25: no jump spam)
 }

@@ -116,6 +116,7 @@ function Poses.revolver(u, arg)
 	grip *= ID:Lerp(CFrame.Angles(rad(2), rad(-6), rad(-9)), window(u, 0.69, 0.72, 0.73, 0.8)) -- flicked shut
 	arg.swing = smooth(0.1, 0.18, u) * (1 - smooth(0.69, 0.73, u))
 	arg.eject = window(u, 0.2, 0.24, 0.27, 0.32)
+	arg.empty = u > 0.25 and u < 0.6 -- empties dumped .. the loader seats the new rounds
 	local pocket = Poses.PISTOL.pocket
 	local seat = arg.seat or Vector3.zero
 	local hand = keyed(u, {

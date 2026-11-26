@@ -57,7 +57,8 @@ local function tint(name: string, c: Color3, material: string): Color3
 		return Color3.fromRGB(82, 80, 77)
 	elseif name:match("^Debris_") and material == "WoodPlanks" then
 		return Color3.fromRGB(122, 98, 72)
-	elseif name == "LootCooler4_C7" then -- its header, the same blue as the small cooler's
+	elseif name:match("^LootCooler4_C") and material == "Plastic" and math.abs(c.R * 255 - 44) < 8 and math.abs(c.G * 255 - 88) < 8 and math.abs(c.B * 255 - 88) < 8 then
+		-- its header (the teal group, whatever number the export gives it), the same blue as the small cooler's
 		return Color3.fromRGB(44, 88, 132)
 	elseif name:match("^Letters_aisle") then -- on cream / tan boards
 		return name:match("_C0$") and LETTER_FACE or LETTER_SIDE

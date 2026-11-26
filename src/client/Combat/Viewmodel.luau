@@ -42,7 +42,7 @@ local HIP = {
 local DEFAULT_HIP = CFrame.new(0.3, -0.46, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3))
 -- Per-gun feel: ADS eye distance to the rear sight, kick + flash scale, reload cue set.
 local FEEL = {
-	Pistol = { sight = 0.42, kick = 1, flash = 1 },
+	Pistol = { sight = 0.42, kick = 1, flash = 1, noTip = true }, -- user 2026-11-26: no red line, the Glock aims by its white dot + U-notch
 	SMG = { sight = 0.62, kick = 0.42, flash = 1.1, fullAds = true }, -- through the sights with the whole stock in view (user)
 	Shotgun = { sight = 0.62, kick = 2.4, flash = 2, fullAds = true, noTip = true },
 	-- punch = recoil shape { up, back, muzzle rise, roll } (default PUNCH): the coach gun bucks up and rolls off right

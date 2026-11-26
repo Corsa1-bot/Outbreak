@@ -202,6 +202,16 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 	else
 		add(p, loco(t, ctx.phase or 0, ctx.move or 0, ctx.run or 0, ctx.rage or 0))
 	end
+	-- under a low roof (server attr Roof 0..1) arms raised overhead come down toward shoulder height
+	local roof = ctx.roof or 0
+	if roof > 0 then
+		for _, j in { "LeftShoulder", "RightShoulder" } do
+			local v = p[j]
+			if v and v[1] > 90 then
+				v[1] -= (v[1] - 90) * roof
+			end
+		end
+	end
 	local duck = ctx.duck or 0
 	if duck > 0 and anim ~= "Death" then
 		add(p, pair(pair({ Waist = { -22 }, Neck = { 16 }, Root = { 0, 0, 0, 0, -1.4, 0 } }, "Hip", 24), "Knee", -38), duck)
@@ -257,6 +267,7 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?)
 		ctx.run = blend(ctx.run, model:GetAttribute("Running") and 1 or 0, dt, 3)
 		ctx.rage = model:GetAttribute("Rage") and 1 or 0
 		ctx.duck = blend(ctx.duck, model:GetAttribute("Duck") or 0, dt, 4)
+		ctx.roof = blend(ctx.roof or 0, model:GetAttribute("Roof") or 0, dt, 4)
 		local anim = model:GetAttribute("Anim") or "Move"
 		local t = workspace:GetServerTimeNow() - (model:GetAttribute("AnimAt") or 0)
 		ctx.shake = anim == "Roar" and (t > 0.35 and t < 1.9 and 1 or 0) or anim == "Howl" and (t > 0.72 and t < 1.45 and 1 or 0) or 0.25 * ctx.rage

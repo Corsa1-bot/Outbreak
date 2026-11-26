@@ -426,10 +426,6 @@ local function run(model: Model, w, opts)
 	local function summon(count: number)
 		local S = Config.Summon
 		local params = worldParams(model)
-		local clearParams = OverlapParams.new() -- nothing solid where a body comes up (a cart hid one)
-		clearParams.FilterType = Enum.RaycastFilterType.Exclude
-		clearParams.FilterDescendantsInstances = params.FilterDescendantsInstances
-		clearParams.RespectCanCollide = true
 		local base = root.Position - Vector3.new(0, standHeight, 0)
 		local spots, turn = {}, math.random() * math.pi * 2
 		for i = 1, count * 3 do
@@ -448,7 +444,10 @@ local function run(model: Model, w, opts)
 				for _, o in spots do
 					apart = apart and (o - (floor and floor.Position or o)).Magnitude > 3.5
 				end
-				local room = floor and #workspace:GetPartBoundsInBox(CFrame.new(floor.Position + Vector3.new(0, 2.6, 0)), Vector3.new(2.4, 4.6, 2.4), clearParams) == 0
+				-- room for a body: a block dropped from head height lands on this floor, not on a prop (a cart hid one).
+				-- (an overlap test hits the floor mesh's own bounding box)
+				local drop = floor and workspace:Blockcast(CFrame.new(floor.Position + Vector3.new(0, 5, 0)), Vector3.new(2.2, 0.4, 2.2), Vector3.new(0, -5.2, 0), params)
+				local room = floor and (not drop or drop.Position.Y <= floor.Position.Y + 0.4)
 				if floor and floor.Normal.Y > 0.7 and apart and room then
 					table.insert(spots, floor.Position)
 				end

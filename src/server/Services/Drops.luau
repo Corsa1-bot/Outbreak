@@ -122,7 +122,8 @@ end
 
 -- Called by Zombies when one dies.
 function Drops.onKill(zombie: Model)
-	if zombie:GetAttribute("Summoned") or os.clock() < blastUntil -- a boss's summons drop nothing (no farming the Hollow) or dropped >= Config.MaxPerRound or workspace:GetAttribute("GameState") ~= "Playing" then
+	-- a boss's summons drop nothing (no farming the Hollow)
+	if zombie:GetAttribute("Summoned") or os.clock() < blastUntil or dropped >= Config.MaxPerRound or workspace:GetAttribute("GameState") ~= "Playing" then
 		return
 	end
 	local roll = rng:NextNumber()

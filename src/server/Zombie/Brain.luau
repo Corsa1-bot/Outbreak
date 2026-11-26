@@ -114,7 +114,7 @@ local function pounce(zombie: Model, root: BasePart, hum: Humanoid, anim, move, 
 		return
 	end
 	landAt = floor.Position + Vector3.new(0, stand, 0)
-	local time = math.clamp(dist / 26, 0.38, 0.62)
+	local time = math.clamp(dist / 30, 0.32, 0.6)
 	move.stop()
 	anim:leap("air")
 	zombie:SetAttribute("Swing", (zombie:GetAttribute("Swing") or 0) + 1) -- the attack voice: a shriek on take-off
@@ -123,12 +123,13 @@ local function pounce(zombie: Model, root: BasePart, hum: Humanoid, anim, move, 
 	zombie:SetAttribute("LeapFrom", from)
 	zombie:SetAttribute("LeapTo", landAt)
 	zombie:SetAttribute("LeapApex", L.Apex)
+	zombie:SetAttribute("LeapDive", L.Dive)
 	zombie:SetAttribute("LeapTime", time)
 	zombie:SetAttribute("LeapAt", t0)
 	while root.Parent and hum.Health > 0 do
 		local a = math.min(1, (workspace:GetServerTimeNow() - t0) / time)
 		local pos = from:Lerp(landAt, a) + Vector3.new(0, 4 * L.Apex * a * (1 - a), 0)
-		root.CFrame = CFrame.lookAt(pos, pos + dir)
+		root.CFrame = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(-math.rad(L.Dive) * math.sin(math.pi * a), 0, 0) -- diving forward
 		if a >= 1 then
 			break
 		end

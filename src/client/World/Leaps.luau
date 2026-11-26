@@ -20,7 +20,7 @@ local function watch(zombie: Instance)
 		local run = (to - from) * Vector3.new(1, 0, 1)
 		live[root] = {
 			from = from, to = to, apex = zombie:GetAttribute("LeapApex") or 3, time = zombie:GetAttribute("LeapTime") or 0.5,
-			at = zombie:GetAttribute("LeapAt"), dir = run.Magnitude > 0.1 and run.Unit or root.CFrame.LookVector,
+			at = zombie:GetAttribute("LeapAt"), dive = math.rad(zombie:GetAttribute("LeapDive") or 0), dir = run.Magnitude > 0.1 and run.Unit or root.CFrame.LookVector,
 		}
 	end)
 end
@@ -43,7 +43,7 @@ function Leaps.start()
 			elseif a >= 0 then
 				a = math.min(a, 1)
 				local pos = l.from:Lerp(l.to, a) + Vector3.new(0, 4 * l.apex * a * (1 - a), 0)
-				root.CFrame = CFrame.lookAt(pos, pos + l.dir)
+				root.CFrame = CFrame.lookAt(pos, pos + l.dir) * CFrame.Angles(-l.dive * math.sin(math.pi * a), 0, 0)
 			end
 		end
 	end)

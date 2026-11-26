@@ -58,22 +58,22 @@ function ToxicCloud.spawn(e)
 	local billow = Fx.emitter({
 		Texture = SMOKE_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 		Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, t.hot), ColorSequenceKeypoint.new(0.35, t.mid), ColorSequenceKeypoint.new(1, t.dark) }),
-		LightEmission = 0.18, LightInfluence = 0.75, Shape = Enum.ParticleEmitterShape.Sphere, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
-		Transparency = seq({ 0, 1 }, { 0.18, 0.5 }, { 0.75, 0.62 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
+		LightEmission = 0.3, LightInfluence = 0.45, Shape = Enum.ParticleEmitterShape.Sphere, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+		Transparency = seq({ 0, 1 }, { 0.15, 0.32 }, { 0.75, 0.45 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
 		RotSpeed = NumberRange.new(-14, 14), Lifetime = NumberRange.new(3.2, 4.4), Speed = NumberRange.new(0.3, 1.2),
 		SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 0.5, 0), Drag = 0.6,
 	})
 	local ground = Fx.emitter({
 		Texture = SMOKE_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
-		Color = ColorSequence.new(t.mid, t.dark), LightEmission = 0.12, LightInfluence = 0.8,
+		Color = ColorSequence.new(t.mid, t.dark), LightEmission = 0.25, LightInfluence = 0.5,
 		Orientation = Enum.ParticleOrientation.VelocityPerpendicular, -- moving up = lying flat on the floor
 		Shape = Enum.ParticleEmitterShape.Sphere, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
-		Transparency = seq({ 0, 1 }, { 0.25, 0.55 }, { 0.7, 0.65 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
+		Transparency = seq({ 0, 1 }, { 0.25, 0.38 }, { 0.7, 0.5 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
 		RotSpeed = NumberRange.new(-8, 8), Lifetime = NumberRange.new(4, 5.5), Speed = NumberRange.new(0.05, 0.15),
 	})
 	local curls = Fx.emitter({
 		Texture = SMOKE_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
-		Color = ColorSequence.new(t.mid, t.dark), LightEmission = 0.2, LightInfluence = 0.7,
+		Color = ColorSequence.new(t.mid, t.dark), LightEmission = 0.3, LightInfluence = 0.5,
 		Shape = Enum.ParticleEmitterShape.Sphere, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
 		Size = seq({ 0, 1 }, { 1, 3.5 }), Transparency = seq({ 0, 1 }, { 0.2, 0.6 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
 		RotSpeed = NumberRange.new(-60, 60), Lifetime = NumberRange.new(1.6, 2.4), Speed = NumberRange.new(1.5, 3),
@@ -99,12 +99,12 @@ function ToxicCloud.spawn(e)
 		floor.Size = Vector3.new(r * 2.2, 0.3, r * 2.2)
 		billow.Size = seq({ 0, r * 0.35 }, { 0.4, r * 0.75 }, { 1, r * 0.95 })
 		ground.Size = seq({ 0, r * 0.7 }, { 1, r * 1.1 })
-		billow.Rate, ground.Rate, curls.Rate, spores.Rate = 4 + r * 0.55, 1.2 + r * 0.12, 3 + r * 0.3, 6 + r * 0.6
+		billow.Rate, ground.Rate, curls.Rate, spores.Rate = 6 + r * 1.1, 1.5 + r * 0.2, 3 + r * 0.4, 6 + r * 0.8
 		glow.Range = r * 1.5
 	end
 	shape(e.r0)
-	billow:Emit(10)
-	ground:Emit(4)
+	billow:Emit(18)
+	ground:Emit(6)
 	local hiss = Sfx.loop("GasHiss", dome)
 	if hiss then
 		hiss.Volume, hiss.PlaybackSpeed = 0.3, 0.55
@@ -120,7 +120,7 @@ function ToxicCloud.spawn(e)
 			shape(radiusAt(e, age))
 		end
 		local fade = math.clamp((age - (life - 4.5)) / 4.5, 0, 1)
-		glow.Brightness = (0.7 + 0.25 * math.sin(age * 2.1)) * (1 - fade) * math.clamp(age / 0.4, 0, 1)
+		glow.Brightness = (0.9 + 0.3 * math.sin(age * 2.1)) * (1 - fade) * math.clamp(age / 0.4, 0, 1)
 		if thinning and billow.Enabled then
 			billow.Enabled, ground.Enabled, curls.Enabled, spores.Enabled = false, false, false, false
 			if hiss then

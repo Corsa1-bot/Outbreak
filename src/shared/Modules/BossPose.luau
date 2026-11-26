@@ -204,7 +204,7 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 	end
 	-- under a low roof (server attr Roof 0..1) raised arms come down to ~45 deg forward (the scythes reach ~4 studs past
 	-- the hands) and the back doesn't arch up
-	local roof = ctx.roof or 0
+	local roof = math.min(1, (ctx.roof or 0) * 1.6) -- a shop ceiling reads ~0.8: that already needs the arms all the way down
 	if roof > 0 then
 		for _, j in { "LeftShoulder", "RightShoulder" } do
 			local v = p[j]

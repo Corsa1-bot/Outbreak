@@ -70,8 +70,8 @@ local clods = Fx.emitter({
 	Rotation = NumberRange.new(0, 360),
 })
 -- the cold light's visible source: an additive glow in the crack centre
-local soul = Fx.emitter({
-	Texture = "rbxasset://textures/particles/sparkles_main.dds",
+local soul = flip(Fx.emitter({
+	Texture = MIST, -- soft (the sparkle texture showed sharp 4-point glints up close)
 	Color = ColorSequence.new(Color3.fromRGB(120, 186, 255)),
 	LightEmission = 1,
 	LightInfluence = 0,
@@ -82,7 +82,7 @@ local soul = Fx.emitter({
 	Speed = NumberRange.new(0.3, 0.8),
 	SpreadAngle = Vector2.new(20, 20),
 	Enabled = true,
-})
+}))
 local RISE_AFTER = 1.6 -- the churn keeps going while it climbs out (Config Summon.Rise)
 
 -- the cold murk that seeps out of the cracks before and while it rises
@@ -125,13 +125,13 @@ local breath = flip(Fx.emitter({
 -- the in-breath: soft breath-mist pulled in from all round the head
 local draw = flip(Fx.emitter({
 	Texture = MIST,
-	Color = ColorSequence.new(Color3.fromRGB(170, 195, 220)), -- blue-grey so it reads against pale ceilings
+	Color = ColorSequence.new(Color3.fromRGB(130, 155, 180)), -- blue-grey, kept under ~190 so shop tubes don't blow it white
 	LightInfluence = 0,
 	LightEmission = 0.5,
 	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 0.6) }),
 	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.05), NumberSequenceKeypoint.new(1, 0.7) }),
 	Lifetime = NumberRange.new(0.6, 0.75),
-	Rate = 100,
+	Rate = 55, -- overlapping near-opaque puffs at 100 stacked into a white flare
 	Speed = NumberRange.new(4, 5), -- reaches the mouth at the end of its life instead of shooting through
 	Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-60, 60),

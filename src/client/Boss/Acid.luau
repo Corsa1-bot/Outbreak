@@ -58,21 +58,21 @@ local function emitters(t)
 	return {
 		-- the gush: fat blobs, stretched along the flight, a little wobble in size (squash and stretch)
 		gob = Fx.emitter(with(blob, {
-			Size = seq({ 0, 0.4 }, { 0.12, 0.85 }, { 0.5, 0.7 }, { 1, 0.75 }), Squash = seq({ 0, -0.3 }, { 0.15, 1 }, { 0.6, 0.5 }, { 1, 0.8 }),
+			Size = seq({ 0, 0.9 }, { 0.12, 1.9 }, { 0.5, 1.5 }, { 1, 1.6 }), Squash = seq({ 0, -0.3 }, { 0.15, 1 }, { 0.6, 0.5 }, { 1, 0.8 }),
 			Transparency = seq({ 0, 0 }, { 0.95, 0 }, { 1, 1 }), Rotation = NumberRange.new(-12, 12),
 		})),
 		-- droplets: many, small, fanned wider
 		drop = Fx.emitter(with(blob, {
-			Size = seq({ 0, 0.2 }, { 1, 0.12 }), Squash = seq({ 0, 0.6 }, { 1, 1.3 }), Transparency = seq({ 0, 0 }, { 0.9, 0.05 }, { 1, 1 }),
+			Size = seq({ 0, 0.45 }, { 1, 0.28 }), Squash = seq({ 0, 0.6 }, { 1, 1.3 }), Transparency = seq({ 0, 0 }, { 0.9, 0.05 }, { 1, 1 }),
 		})),
 		mist = Fx.emitter({
 			Texture = MIST_TEX, Color = ColorSequence.new(t.hot, t.mid), LightEmission = 0.4, LightInfluence = 0.5,
-			Size = seq({ 0, 0.7 }, { 1, 2.8 }), Transparency = seq({ 0, 0.35 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
+			Size = seq({ 0, 1.2 }, { 1, 4.5 }), Transparency = seq({ 0, 0.3 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
 			RotSpeed = NumberRange.new(-60, 60), Lifetime = NumberRange.new(0.3, 0.55), Drag = 4,
 		}),
 		-- the crown: droplets thrown up and out of the hit
 		crown = Fx.emitter(with(blob, {
-			Size = seq({ 0, 0.38 }, { 1, 0.12 }), Squash = seq({ 0, 1.4 }, { 1, 0.3 }), Transparency = seq({ 0, 0 }, { 0.8, 0.05 }, { 1, 1 }),
+			Size = seq({ 0, 0.6 }, { 1, 0.2 }), Squash = seq({ 0, 1.4 }, { 1, 0.3 }), Transparency = seq({ 0, 0 }, { 0.8, 0.05 }, { 1, 1 }),
 			Lifetime = NumberRange.new(0.35, 0.7), Speed = NumberRange.new(8, 19), SpreadAngle = Vector2.new(60, 60),
 			Acceleration = Vector3.new(0, -70, 0),
 		})),
@@ -91,7 +91,7 @@ local function emitters(t)
 		-- bubbles swell on the surface and pop
 		bubble = Fx.emitter({
 			Texture = BUBBLE_TEX, Color = ColorSequence.new(t.hot), LightEmission = 0.5, LightInfluence = 0.4,
-			Size = seq({ 0, 0.05 }, { 0.8, 0.5 }, { 0.93, 0.6 }, { 1, 0.05 }), Transparency = seq({ 0, 0.3 }, { 0.9, 0.05 }, { 1, 1 }),
+			Size = seq({ 0, 0.04 }, { 0.8, 0.32 }, { 0.93, 0.4 }, { 1, 0.04 }), Transparency = seq({ 0, 0.3 }, { 0.9, 0.05 }, { 1, 1 }),
 			Lifetime = NumberRange.new(0.5, 1.3), Speed = NumberRange.new(0, 0.2), Rate = 12,
 			Shape = Enum.ParticleEmitterShape.Cylinder, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 		}),
@@ -162,18 +162,18 @@ function Acid.spit(e)
 	end
 	local pour = math.min(0.26, T * 0.42) -- how long the mouth keeps gushing
 	local streams = {
-		shoot(set.gob, 3.5, 0.97, 1.03, 0.97, 1.02, 70), -- the body of it, tight on the arc
-		shoot(set.drop, 9, 0.88, 1.07, 0.9, 1.04, 150), -- the fan of droplets round it
-		shoot(set.drop, 22, 0.3, 0.6, 0.35, 0.6, 50), -- spilling off the lip, falling short
+		shoot(set.gob, 4, 0.96, 1.03, 0.97, 1.02, 120), -- the body of it, tight on the arc
+		shoot(set.drop, 12, 0.86, 1.08, 0.9, 1.04, 260), -- the fan of droplets round it
+		shoot(set.drop, 24, 0.3, 0.6, 0.35, 0.6, 80), -- spilling off the lip, falling short
 	}
-	streams[1]:Emit(3)
-	streams[2]:Emit(12)
+	streams[1]:Emit(5)
+	streams[2]:Emit(24)
 	local mist = set.mist:Clone()
 	mist.EmissionDirection = Enum.NormalId.Front
 	mist.Speed = NumberRange.new(speed * 0.12, speed * 0.25)
 	mist.SpreadAngle = Vector2.new(25, 25)
 	mist.Parent = mouth
-	mist:Emit(10)
+	mist:Emit(14)
 	light(mouth, t.mid, 8, 0.9)
 	-- a light that rides the front of the gush
 	local lead = part("AcidLead", Vector3.one * 0.2, CFrame.new(from))
@@ -244,11 +244,11 @@ local function pool(at: Vector3, normal: Vector3, size: number, t, life: number,
 	cell(p.stain, 15)
 	p.body = image(lowGui, v.body, t.mid, 0, 2, 1 / 1.2)
 	if not small then
-		local high, highGui = surface(at, normal, size, 0.045, 0.2, 1.35, spin)
+		local high, highGui = surface(at, normal, size, 0.045, 0.3, 1.15, spin)
 		table.insert(p.parts, high)
 		-- a brighter pool inside it: the same shape a few frames behind, so it reads deep in the middle
 		p.core = image(highGui, v.body, t.hot, 0.45, 1, 0.82)
-		p.shine = image(highGui, v.shine, Color3.new(1, 1, 1):Lerp(t.hot, 0.4), 0.4, 2, 1)
+		p.shine = image(highGui, v.shine, Color3.new(1, 1, 1):Lerp(t.hot, 0.5), 0.62, 2, 1)
 		p.phase = math.random(0, 15)
 	end
 	table.insert(live, p)
@@ -270,7 +270,7 @@ RunService.RenderStepped:Connect(function()
 			cell(p.core, k - 5)
 			p.core.ImageTransparency = k < 5.5 and 1 or 0.45 + 0.08 * math.sin(now * 3 + p.phase)
 			cell(p.shine, (math.floor(now * 11) + p.phase) % 16)
-			p.shine.ImageTransparency = 0.4 + 0.6 * math.clamp(dry * 3, 0, 1) + 0.6 * (1 - grow)
+			p.shine.ImageTransparency = 0.62 + 0.38 * math.clamp(dry * 3, 0, 1) + 0.6 * (1 - grow)
 		end
 		if age > p.life + DRY + 2 then
 			for _, part in p.parts do

@@ -34,6 +34,8 @@ local MAT = {
 	-- modelled wood (grain strips, worn edges, stain as their own parts) stays flat; Roblox Wood texture read ugly
 	WalnutDark = Enum.Material.SmoothPlastic, WalnutGrain = Enum.Material.SmoothPlastic, WalnutWorn = Enum.Material.SmoothPlastic,
 	OilStain = Enum.Material.SmoothPlastic, SteelWorn = Enum.Material.Metal,
+	-- Kit6 bosses (Claude Design): THE BOULDER's stone plates
+	Stone = Enum.Material.Slate, StoneDark = Enum.Material.Slate, StoneLight = Enum.Material.Slate,
 }
 -- Wall guns have no wood texture and no wood detail slivers (grain, worn chips, bevel lines, checkering): flat dark
 -- walnut parts only (user, 2026-11-25). Box guns keep theirs until the user gets to them.
@@ -276,8 +278,14 @@ end
 -- Kit2 polish (build-reviewer): only the boils on the belly and the seam ooze glow (rims, drips and the
 -- rest go matte bile green), the riot visor is dark tinted plastic (Glass renders pale), tiny bits cast no shadow.
 local MATTE_BILE = Color3.fromHex("5f7f2c")
-local function finish(p: BasePart, e)
-	if e.slot == "Bile" and not (p.Name:match("^Boil[DB][oe]") and not p.Name:match("Rim$")) and not p.Name:match("Ooze$") then
+local function finish(p: BasePart, e, model: string)
+	if model == "BossBloat" then
+		-- THE SWELL keeps its glowing boils, sacs and ooze; only the drips and drool go matte
+		if e.slot == "Bile" and (p.Name:match("Drip%d*$") or p.Name:match("Drool%d*$")) then
+			p.Material = Enum.Material.SmoothPlastic
+			p.Color = MATTE_BILE
+		end
+	elseif e.slot == "Bile" and not (p.Name:match("^Boil[DB][oe]") and not p.Name:match("Rim$")) and not p.Name:match("Ooze$") then
 		p.Material = Enum.Material.SmoothPlastic
 		p.Color = MATTE_BILE
 	elseif e.slot == "Visor" then
@@ -307,7 +315,7 @@ local function buildCustom(name: string, groups)
 			local body = bodyPart(g.group, size * k, cf, model)
 			for _, e in g.parts do
 				local p = makePart(e, body, cf, k ~= 1 and Vector3.one * k or nil)
-				finish(p, e)
+				finish(p, e, name)
 				local weld = Instance.new("WeldConstraint")
 				weld.Part0, weld.Part1 = body, p
 				weld.Parent = p

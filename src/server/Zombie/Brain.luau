@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Zombies)
 local Mover = require(script.Parent.Mover)
+local LeapPath = require(ReplicatedStorage.Shared.Modules.LeapPath)
 local Services = script.Parent.Parent.Services
 local Survivors = require(Services.Survivors)
 local Windows = require(Services.Windows)
@@ -85,68 +86,63 @@ local function swing(zombie: Model, root: BasePart, anim, damage: number, reach:
 	end)
 end
 
--- A pounce: crouch (the telegraph), then an arc onto where the target is heading, claws out; a hit on landing. The arc
--- is a known curve (from, to, apex, start time, length in attrs Leap*): the server moves the anchored root along it and
--- every client draws the same curve each frame (World/Leaps), so it is smooth on screen, not stepped by replication.
+-- A pounce (Modules/LeapPath): it stumbles forward as if tripping, throws itself low at you, claws, lands crouched. One
+-- timeline: the server moves the anchored root along LeapPath.root, every client draws the root and the joints from the
+-- same curve each frame (World/Leaps, attrs LeapFrom / LeapTo / LeapApex / LeapDive / LeapAir / LeapAt), so it is smooth.
 local function pounce(zombie: Model, root: BasePart, hum: Humanoid, anim, move, target: BasePart, damage: number, reach: number)
 	local L = Config.Leap
-	move.face(target.Position)
-	anim:leap("crouch")
-	task.wait(L.Crouch)
-	if hum.Health <= 0 or not target.Parent or root.Anchored then
-		anim:leap("land")
-		return
-	end
-	local lead = target.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * 0.25
-	local to = target.Position + (lead.Magnitude > 4 and lead.Unit * 4 or lead)
+	local lead = target.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * (LeapPath.Trip + 0.3)
+	local to = target.Position + (lead.Magnitude > 5 and lead.Unit * 5 or lead)
 	local from = root.Position
 	local run = (to - from) * Vector3.new(1, 0, 1)
 	local dir = run.Magnitude > 0.1 and run.Unit or root.CFrame.LookVector
-	local dist = math.max(run.Magnitude - 2, 1) -- land just in front of them, not inside them
-	-- the landing: on the floor under that spot, at our standing height
+	local dist = math.max(run.Magnitude - 2, LeapPath.TripStep + 2) -- land just in front of them, not inside them
 	local stand = hum.HipHeight + root.Size.Y / 2
-	local landAt = from + dir * dist
 	local params = RaycastParams.new()
 	params.CollisionGroup = "ZombieSight"
-	local floor = workspace:Raycast(landAt + Vector3.new(0, 4, 0), Vector3.new(0, -14, 0), params)
+	local floor = workspace:Raycast(from + dir * dist + Vector3.new(0, 4, 0), Vector3.new(0, -14, 0), params)
 	if not floor then
-		anim:leap("land")
 		return
 	end
-	landAt = floor.Position + Vector3.new(0, stand, 0)
-	local time = math.clamp(dist / 30, 0.32, 0.6)
+	local landAt = floor.Position + Vector3.new(0, stand, 0)
+	local air = math.clamp((dist - LeapPath.TripStep) / 30, 0.3, 0.55)
 	move.stop()
-	anim:leap("air")
-	zombie:SetAttribute("Swing", (zombie:GetAttribute("Swing") or 0) + 1) -- the attack voice: a shriek on take-off
+	anim:leap(true)
 	root.Anchored = true
 	local t0 = workspace:GetServerTimeNow()
 	zombie:SetAttribute("LeapFrom", from)
 	zombie:SetAttribute("LeapTo", landAt)
 	zombie:SetAttribute("LeapApex", L.Apex)
 	zombie:SetAttribute("LeapDive", L.Dive)
-	zombie:SetAttribute("LeapTime", time)
+	zombie:SetAttribute("LeapAir", air)
 	zombie:SetAttribute("LeapAt", t0)
+	local shrieked, hit = false, false
+	local length = LeapPath.length(air)
 	while root.Parent and hum.Health > 0 do
-		local a = math.min(1, (workspace:GetServerTimeNow() - t0) / time)
-		local pos = from:Lerp(landAt, a) + Vector3.new(0, 4 * L.Apex * a * (1 - a), 0)
-		root.CFrame = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(-math.rad(L.Dive) * math.sin(math.pi * a), 0, 0) -- diving forward
-		if a >= 1 then
+		local t = workspace:GetServerTimeNow() - t0
+		root.CFrame = LeapPath.root(from, landAt, dir, L.Apex, L.Dive, air, math.min(t, length))
+		if not shrieked and t >= LeapPath.Trip then
+			shrieked = true
+			zombie:SetAttribute("Swing", (zombie:GetAttribute("Swing") or 0) + 1) -- the attack voice as it launches
+		end
+		if not hit and t >= LeapPath.Trip + air then
+			hit = true
+			local player, near, d = nearest(root.Position)
+			if player and d <= reach + 1.5 and math.abs(near.Position.Y - root.Position.Y) < 5 then
+				Survivors.hurt(player, damage * L.DamageMult, root.Position)
+			end
+		end
+		if t >= length then
 			break
 		end
 		RunService.Heartbeat:Wait()
 	end
 	if root.Parent then
+		root.CFrame = CFrame.lookAt(landAt, landAt + dir)
 		root.Anchored = false
 		root.AssemblyLinearVelocity = Vector3.zero
 	end
-	anim:leap("land")
-	if hum.Health > 0 then
-		local player, near, d = nearest(root.Position)
-		if player and d <= reach + 1.5 and math.abs(near.Position.Y - root.Position.Y) < 5 then
-			Survivors.hurt(player, damage * L.DamageMult, root.Position)
-		end
-	end
-	task.wait(0.35) -- back on its feet
+	anim:leap(false)
 	move.reset()
 end
 

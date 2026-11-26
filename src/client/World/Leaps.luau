@@ -1,26 +1,48 @@
--- Zombie pounces drawn smooth (Zombie/Brain pounce): the server moves the anchored root along a known arc and puts it in
--- attrs LeapFrom / LeapTo / LeapApex / LeapTime / LeapAt (server time). Replicated CFrames arrive in steps, so every frame
--- this places the root on the same arc itself; the arc ends where the server's does.
+-- Zombie pounces drawn smooth (Zombie/Brain pounce, Modules/LeapPath): a stumble that turns into a low dive. The server
+-- moves the anchored root along the shared curve; replicated CFrames arrive in steps, so every frame this places the root
+-- on the same curve itself and poses the joints from the shared keyframes (C0 = the joint's rest x the key offset).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local LeapPath = require(ReplicatedStorage.Shared.Modules.LeapPath)
 
 local Leaps = {}
 
-local live = {} -- root -> { from, to, apex, time, at, dir }
+local live = {} -- zombie -> { root, motors, rest, from, to, dir, apex, dive, air, at }
+
+local function motorsOf(zombie: Model)
+	local motors = {}
+	for _, m in zombie:GetDescendants() do
+		if m:IsA("Motor6D") and table.find(LeapPath.JOINTS, m.Name) then
+			motors[m.Name] = m
+		end
+	end
+	return motors
+end
 
 local function watch(zombie: Instance)
 	if not zombie:IsA("Model") then
 		return
 	end
+	local rest -- each joint's C0 at spawn (before any pose)
+	task.defer(function()
+		rest = {}
+		for name, m in motorsOf(zombie) do
+			rest[name] = m.C0
+		end
+	end)
 	zombie:GetAttributeChangedSignal("LeapAt"):Connect(function()
 		local root = zombie:FindFirstChild("HumanoidRootPart")
 		local from, to = zombie:GetAttribute("LeapFrom"), zombie:GetAttribute("LeapTo")
-		if not root or typeof(from) ~= "Vector3" or typeof(to) ~= "Vector3" then
+		if not root or not rest or typeof(from) ~= "Vector3" or typeof(to) ~= "Vector3" then
 			return
 		end
 		local run = (to - from) * Vector3.new(1, 0, 1)
-		live[root] = {
-			from = from, to = to, apex = zombie:GetAttribute("LeapApex") or 3, time = zombie:GetAttribute("LeapTime") or 0.5,
-			at = zombie:GetAttribute("LeapAt"), dive = math.rad(zombie:GetAttribute("LeapDive") or 0), dir = run.Magnitude > 0.1 and run.Unit or root.CFrame.LookVector,
+		live[zombie] = {
+			root = root, motors = motorsOf(zombie), rest = rest, from = from, to = to,
+			dir = run.Magnitude > 0.1 and run.Unit or root.CFrame.LookVector,
+			apex = zombie:GetAttribute("LeapApex") or 1.6, dive = zombie:GetAttribute("LeapDive") or 35,
+			air = zombie:GetAttribute("LeapAir") or 0.45, at = zombie:GetAttribute("LeapAt"),
 		}
 	end)
 end
@@ -36,14 +58,26 @@ function Leaps.start()
 			return
 		end
 		local now = workspace:GetServerTimeNow()
-		for root, l in live do
-			local a = (now - l.at) / l.time
-			if not root.Parent or a > 1.15 then
-				live[root] = nil
-			elseif a >= 0 then
-				a = math.min(a, 1)
-				local pos = l.from:Lerp(l.to, a) + Vector3.new(0, 4 * l.apex * a * (1 - a), 0)
-				root.CFrame = CFrame.lookAt(pos, pos + l.dir) * CFrame.Angles(-l.dive * math.sin(math.pi * a), 0, 0)
+		for zombie, l in live do
+			local t = now - l.at
+			local length = LeapPath.length(l.air)
+			local hum = zombie:FindFirstChildOfClass("Humanoid")
+			if not l.root.Parent or not hum or hum.Health <= 0 or t > length + 0.1 then
+				for name, m in l.motors do
+					if m.Parent and l.rest[name] then
+						m.C0 = l.rest[name]
+					end
+				end
+				live[zombie] = nil
+			elseif t >= 0 then
+				t = math.min(t, length)
+				l.root.CFrame = LeapPath.root(l.from, l.to, l.dir, l.apex, l.dive, l.air, t)
+				for name, offset in LeapPath.joints(l.air, t) do
+					local m = l.motors[name]
+					if m and m.Parent and l.rest[name] then
+						m.C0 = l.rest[name] * offset
+					end
+				end
 			end
 		end
 	end)

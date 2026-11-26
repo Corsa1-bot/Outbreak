@@ -97,7 +97,7 @@ local function setup(model: Model, tier: number, players: number, cfg, kind: str
 		core.Name = "CoreLight"
 		core.Color = LIGHT[kind] or LIGHT.Behemoth
 		core.Range = 14
-		core.Brightness = 1.6
+		core.Brightness = kind == "Behemoth" and 1.6 or 0.6
 		core.Parent = chest
 	end
 end

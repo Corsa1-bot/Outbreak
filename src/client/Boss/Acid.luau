@@ -86,7 +86,7 @@ function Acid.spit(e)
 	-- the glob
 	local core = part("AcidCore", Enum.PartType.Ball, Vector3.one * 0.9, CFrame.new(from), t.hot, Enum.Material.Neon)
 	local shell = part("AcidShell", Enum.PartType.Ball, Vector3.one * 1.6, CFrame.new(from), t.mid, Enum.Material.Glass, 0.45)
-	local glow = light(core, t.mid, 12, 2)
+	local glow = light(core, t.mid, 10, 1.2)
 	local drip, steam = set.drip:Clone(), set.steam:Clone()
 	drip.Parent, steam.Parent = shell, shell
 	local start = os.clock()
@@ -122,18 +122,18 @@ function Acid.splash(at: Vector3, key: string, radius: number, life: number)
 	splash.Parent, puff.Parent = host, host
 	splash:Emit(40)
 	puff:Emit(12)
-	local flash = light(host, t.mid, 22, 4)
+	local flash = light(host, t.mid, 16, 2)
 	TweenService:Create(flash, TweenInfo.new(0.5), { Brightness = 0 }):Play()
 	Sfx.play("BloaterPop", at)
 	task.delay(2, host.Destroy, host)
 	-- the puddle: a sheen + a darker rim, bubbling, steaming, lit from inside; shrinks away at the end
-	local sheen = part("AcidPuddle", Enum.PartType.Cylinder, Vector3.new(0.08, radius * 2, radius * 2), CFrame.new(at + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, 0, math.rad(90)), t.mid, Enum.Material.Neon, 0.55)
+	local sheen = part("AcidPuddle", Enum.PartType.Cylinder, Vector3.new(0.08, radius * 2, radius * 2), CFrame.new(at + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, 0, math.rad(90)), t.mid, Enum.Material.Neon, 0.72)
 	local rim = part("AcidRim", Enum.PartType.Cylinder, Vector3.new(0.06, radius * 2.25, radius * 2.25), CFrame.new(at + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, 0, math.rad(90)), t.dark, Enum.Material.SmoothPlastic, 0.3)
 	local bubbles, fumes = set.bubble:Clone(), set.steam:Clone()
 	bubbles.Parent, fumes.Parent = sheen, sheen
 	bubbles.EmissionDirection, fumes.EmissionDirection = Enum.NormalId.Right, Enum.NormalId.Right -- the cylinder's axis is up
 	fumes.Rate = 10
-	local glow = light(sheen, t.mid, radius * 2.2, 1.2)
+	local glow = light(sheen, t.mid, radius * 1.3, 0.45) -- (was 1.2 x 2.2r: it lit the whole forecourt)
 	local hiss = Sfx.loop("NeonBuzz", sheen)
 	if hiss then
 		hiss.PlaybackSpeed, hiss.Volume = 0.5, 0.35

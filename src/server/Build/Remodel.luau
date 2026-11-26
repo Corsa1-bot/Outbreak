@@ -42,7 +42,13 @@ local function tint(name: string, c: Color3, material: string): Color3
 		return Color3.fromRGB(168 * v, 130 * v, 66 * v)
 	elseif name:match("^BossBloat") and material == "SmoothPlastic" and c.R > 0.25 and c.G > 0.25 and c.B < c.G then -- sallow, sickly skin
 		local v = (c.R + c.G + c.B) / 3
-		return Color3.new(math.min(1, v * 1.25), math.min(1, v * 1.3), v * 0.82)
+		return Color3.new(math.min(1, v * 1.08), math.min(1, v * 1.1), v * 0.82)
+	elseif name:match("^BossBoulder") and material == "Slate" then -- cold grey stone, not brown
+		local v = (c.R + c.G + c.B) / 3
+		return Color3.new(v * 0.96, v * 0.97, v)
+	elseif name:match("^BossBoulder") and material == "SmoothPlastic" and c.R > c.G * 2 then -- dark meat between the stones
+		local v = c.R
+		return Color3.new(v * 0.85, v * 0.36, v * 0.34)
 	elseif name:match("^BackGround") and material == "Grass" then -- the same dark grass as the hills behind
 		local v = math.max(c.R, c.G, c.B)
 		return Color3.new(v * 0.86, v * 1.14, v * 0.52)

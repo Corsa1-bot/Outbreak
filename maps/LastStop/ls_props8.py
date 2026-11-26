@@ -515,17 +515,17 @@ def _cup(s, c, rot, col, scale=1.0, straw=True):
     """paper soda cup: tapered wall, stripe, domed lid, straw"""
     k = scale
     def put(bm): return at(bm, c, rot)
-    s.add(put(lathe([(0, 0), (.17 * k, 0), (.2 * k, .16 * k)], 8)), S('cream', base=.8, up=0, jit=0), True)
-    s.add(put(lathe([(.2 * k, .16 * k), (.225 * k, .34 * k)], 8)), S(col, base=.55, up=0, jit=0), True)
-    s.add(put(lathe([(.225 * k, .34 * k), (.25 * k, .5 * k)], 8)), S('cream', base=.8, up=0, jit=0), True)
-    s.add(put(lathe([(.275 * k, .5 * k), (.275 * k, .55 * k), (.2 * k, .6 * k), (0, .62 * k)], 8)), S('cream', base=.9, up=0, jit=0), True)
+    s.add(put(lathe([(0, 0), (.17 * k, 0), (.2 * k, .16 * k)], 6)), S('cream', base=.8, up=0, jit=0), True)
+    s.add(put(lathe([(.2 * k, .16 * k), (.225 * k, .34 * k)], 6)), S(col, base=.55, up=0, jit=0), True)
+    s.add(put(lathe([(.225 * k, .34 * k), (.25 * k, .5 * k)], 6)), S('cream', base=.8, up=0, jit=0), True)
+    s.add(put(lathe([(.275 * k, .5 * k), (.275 * k, .55 * k), (.2 * k, .6 * k), (0, .62 * k)], 6)), S('cream', base=.9, up=0, jit=0), True)
     if straw: s.add(put(tube([V(.05 * k, .55 * k, 0), V(.09 * k, .92 * k, .02), V(.22 * k, 1.02 * k, .04)], .025 * k, 3, False, False)), S('red', base=.6, up=0, jit=0))
 
 
 def trash_can2():
     """oil drum bin: rolled hoops, dented and rust-eaten at the foot, painted band, hooded lid with a push flap hanging open,
     the bag's rim folded over, rubbish pushed up through the mouth and dropped round it"""
-    P = Prop('TrashCan_b'); rng = random.Random(4); n = 14
+    P = Prop('TrashCan_b'); rng = random.Random(4); n = 11
     GREEN, LIP = S('teal', base=.42, up=.1, jit=.02), S('teal', base=.56, up=.1, jit=0)
     prof = [(1.0, 0, 0), (1.04, .07, 0), (1.0, .14, 0), (1.0, .5, 1), (1.0, .92, 1), (1.06, .99, 2), (1.06, 1.08, 2), (1.0, 1.15, 1), (1.0, 1.5, 3), (1.0, 1.95, 3), (1.06, 2.02, 2), (1.06, 2.11, 2), (1.0, 2.18, 1),
             (1.0, 2.62, 1), (1.05, 2.68, 2), (1.05, 2.76, 2)]
@@ -552,7 +552,7 @@ def trash_can2():
     # the bag: folded over the rim, crumpled edge
     bag = [[V(math.sin(a) * r, y + (rng.uniform(-.12, .05) if y < 2.6 else rng.uniform(-.02, .03)), math.cos(a) * r) for a in [k * math.tau / 18 for k in range(18)]] for r, y in ((1.1, 2.42), (1.12, 2.72), (1.03, 2.86), (.92, 2.78), (.86, 2.5))]
     P.add(grid([r + r[:1] for r in bag], False, False, V(0, 2.6, 0)), S('rubber', base=.3, up=.2, jit=.03), True)
-    P.add(at(lathe([(.9, 0), (.5, .1), (0, .14)], 10), (0, 2.5, 0)), S('rubber', base=.1, up=0, jit=0), True)
+    P.add(at(lathe([(.9, 0), (.5, .1), (0, .14)], 6), (0, 2.5, 0)), S('rubber', base=.1, up=0, jit=0), True)
     # hooded lid on two straps: a dome with its front cut out, knocked askew
     s = Sub(); m = 12
     dome = [(1.12, 0), (1.13, .12), (1.06, .5), (.86, .86), (.5, 1.1), (.16, 1.18)]
@@ -566,9 +566,9 @@ def trash_can2():
             f.normal_update()
             if f.normal.dot(f.calc_center_median() - V(0, .3, 0)) < 0: f.normal_flip()
             s.add(bm, S('steel', base=.46, up=.16, jit=.02), True)
-    s.add(at(lathe([(.16, 0), (.13, .08), (0, .1)], 8), (0, 1.18, 0)), S('steel', base=.6, up=.1, jit=0), True)
+    s.add(at(lathe([(.16, 0), (.13, .08), (0, .1)], 6), (0, 1.18, 0)), S('steel', base=.6, up=.1, jit=0), True)
     s.add(at(lathe([(1.15, -.05), (1.17, .02), (1.15, .1)], 14), (0, 0, 0)), S('steel', base=.6, up=.1, jit=0), True)
-    s.add(at(lathe([(.98, -.02), (.4, .02), (.36, .5), (0, .55)], 10), (0, 0, .3)), S('rubber', base=.08, up=0, jit=0), True)   # dark inside
+    s.add(at(lathe([(.98, -.02), (.4, .02), (.36, .5), (0, .55)], 6), (0, 0, .3)), S('rubber', base=.08, up=0, jit=0), True)   # dark inside
     fl = [V(math.sin(a) * 1.07, 0, math.cos(a) * 1.07) for a in [math.pi + x for x in (-.8, -.4, 0, .4, .8)]]
     hinge = grid([[V(v.x, .84, v.z * .86 - .02) for v in fl], [V(v.x * .94, .56, v.z * .62) for v in fl], [V(v.x * .88, .34, v.z * .38) for v in fl]], False, False, V(0, 1.2, .9))
     s.add(hinge, S('red', base=.42, up=.08, jit=0), True)                       # push flap, jammed open
@@ -585,7 +585,7 @@ def trash_can2():
     r.add(at(prism_z([(-.3, -.1), (-.05, -.22), (.28, -.12), (.32, .1), (.02, .2), (-.26, .12)], -.03, .03), (.5, 2.98, -1.0), (-30, 30, 20)), S('yellow', base=.55, up=0, jit=0))
     # dropped round it
     _cup(r, (.9, .2, -1.35), (90, 40, 0), 'blue', .95)
-    r.add(at(lathe([(0, 0), (.15, 0), (.16, .04), (.13, .2), (.16, .36), (.14, .4), (0, .4)], 8), (-.95, .13, -1.15), (90, 60, 0)), S('steel', base=.65, up=.1, jit=0), True)
+    r.add(at(lathe([(0, 0), (.15, 0), (.16, .04), (.13, .2), (.16, .36), (.14, .4), (0, .4)], 6), (-.95, .13, -1.15), (90, 60, 0)), S('steel', base=.65, up=.1, jit=0), True)
     for x, z, yw in ((-.4, -1.5, 20), (1.35, -.5, 70), (-1.4, -.3, 130)):       # wrappers, one boat tray
         r.add(at(prism_z([(-.26, -.12), (.02, -.2), (.27, -.1), (.2, .14), (-.05, .1), (-.24, .18)], -.012, .012), (x, .04, z), (84, yw, 0)), S('cream', base=.66, up=0, jit=0))
     tray = grid([[V(x * .32, 0, z * .18) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))], [V(x * .42, .17, z * .27) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))]], True, False, V(0, .6, 0))
@@ -615,10 +615,10 @@ def condiments2():
     b = Sub()                                                                  # backsplash + pump rail
     b.add(at(rbox((W, .9, .12), .03, 1), (0, H + .44, D / 2 - .1)), S('steel', base=.62, up=.1, jit=0))
     b.add(at(rbox((2.35, .5, .78), .04, 1), (-.5, H + .22, .3)), S('steel', base=.52, up=.12, jit=0))
-    for x in (-1.28, -.5, .28): b.add(at(lathe([(.34, 0), (.36, .03), (.31, .06)], 10), (x, H + .46, .3)), CHROME, True)
+    for x in (-1.28, -.5, .28): b.add(at(lathe([(.34, 0), (.36, .03), (.31, .06)], 6), (x, H + .46, .3)), CHROME, True)
     for x, col, v in ((-1.28, 'red', .5), (-.5, 'yellow', .72), (.28, 'cream', .85)):   # pump jars: tub, lid, neck, plunger, spout with a drip
-        b.add(at(lathe([(.29, 0), (.3, .5), (.27, .6)], 10), (x, H + .46, .3)), S(col, base=v, up=.06, jit=0), True)
-        b.add(at(lathe([(.31, .56), (.31, .66), (.12, .74), (.1, .9), (.06, .92), (.06, 1.14), (.17, 1.16), (.17, 1.22), (0, 1.25)], 10), (x, H + .46, .3)), CHROME, True)
+        b.add(at(lathe([(.29, 0), (.3, .5), (.27, .6)], 6), (x, H + .46, .3)), S(col, base=v, up=.06, jit=0), True)
+        b.add(at(lathe([(.31, .56), (.31, .66), (.12, .74), (.1, .9), (.06, .92), (.06, 1.14), (.17, 1.16), (.17, 1.22), (0, 1.25)], 6), (x, H + .46, .3)), CHROME, True)
         b.add(tube([V(x, H + 1.3, .25), V(x, H + 1.36, -.05), V(x, H + 1.28, -.3), V(x, H + 1.12, -.36)], .055, 5, False, True), CHROME, True)
         b.add(at(lathe([(0, 0), (.04, .05), (0, .12)], 5), (x, H + .98, -.36)), S(col, base=v, up=0, jit=0))
         pts = [(math.cos(t) * rng.uniform(.1, .2), math.sin(t) * rng.uniform(.09, .16)) for t in [k * math.tau / 9 for k in range(9)]]
@@ -629,14 +629,14 @@ def condiments2():
     q = Sub()
     for x, zz, col, v, rot in ((.86, -.35, 'red', .48, (0, 0, 0)), (1.14, -.5, 'yellow', .7, (0, 0, 0)), (-.1, -.52, 'teal', .6, (0, 0, 90))):    # squeeze bottles, one on its side
         y = H if rot[0] == 0 else H + .16
-        q.add(at(lathe([(0, 0), (.15, 0), (.16, .04), (.16, .46), (.12, .55)], 9), (x, y, zz), rot), S(col, base=v, up=.05, jit=0), True)
-        q.add(at(lathe([(.125, .54), (.125, .6), (.05, .72), (.02, .86), (0, .87)], 8), (x, y, zz), rot), S(col, base=min(.9, v + .16), up=.05, jit=0), True)
-        q.add(at(lathe([(.163, .16), (.163, .34)], 9), (x, y, zz), rot), S('cream', base=.85, up=0, jit=0), True)
+        q.add(at(lathe([(0, 0), (.15, 0), (.16, .04), (.16, .46), (.12, .55)], 6), (x, y, zz), rot), S(col, base=v, up=.05, jit=0), True)
+        q.add(at(lathe([(.125, .54), (.125, .6), (.05, .72), (.02, .86), (0, .87)], 6), (x, y, zz), rot), S(col, base=min(.9, v + .16), up=.05, jit=0), True)
+        q.add(at(lathe([(.163, .16), (.163, .34)], 6), (x, y, zz), rot), S('cream', base=.85, up=0, jit=0), True)
     q.add(at(rbox((.62, .62, .5), .05, 1), (1.2, H + .31, .22), (0, -12, 0)), CHROME)                                  # napkin box, two pulled out
     q.add(at(box((.44, .4, .03), 0), (1.15, H + .31, -.04), (0, -12, 0)), S('rubber', base=.14, up=0, jit=0))
     for yw, rx in ((-12, 24), (4, 40)): q.add(at(prism_z([(-.19, -.16), (.19, -.16), (.15, .18), (.02, .12), (-.14, .2)], -.008, .008), (1.13, H + .28, -.12), (rx, yw, 0)), S('cream', base=.92, up=0, jit=0))
-    for k in range(5): q.add(at(lathe([(.17 + k * .004, 0), (.2 + k * .004, .12)], 8), (-1.42, H + k * .11, -.36)), S('red' if k % 2 else 'cream', base=.6 if k % 2 else .85, up=0, jit=0), True)     # cup stack
-    q.add(at(lathe([(.16, 0), (.17, .46), (.14, .46), (.13, .1), (0, .1)], 8), (.62, H, .05)), S('glass', base=.6, up=0, jit=0), True)
+    for k in range(5): q.add(at(lathe([(.17 + k * .004, 0), (.2 + k * .004, .12)], 6), (-1.42, H + k * .11, -.36)), S('red' if k % 2 else 'cream', base=.6 if k % 2 else .85, up=0, jit=0), True)     # cup stack
+    q.add(at(lathe([(.16, 0), (.17, .46), (.14, .46), (.13, .1), (0, .1)], 6), (.62, H, .05)), S('glass', base=.6, up=0, jit=0), True)
     for k in range(7):
         a = k * 2.1
         q.add(tube([V(.62 + math.cos(a) * .07, H + .1, .05 + math.sin(a) * .07), V(.62 + math.cos(a) * .16, H + .86, .05 + math.sin(a) * .16)], .022, 3, False, True), S('red' if k % 2 else 'cream', base=.55 if k % 2 else .9, up=0, jit=0))

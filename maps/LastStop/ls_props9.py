@@ -71,7 +71,7 @@ def cereal(a='blue', b='yellow', va=.4, vb=.7, kind=0, open_=True, h=1.12):
 
 def can(a='red', b='cream', va=.46, vb=.78, kind=0, r=.2, h=.46, opened=False, dent=False):
     """food tin: rolled rims, ribbed paper label with a band + a round picture, lid peeled back if opened"""
-    s = Sub(); n = 9
+    s = Sub(); n = 6
     s.add(lathe([(r * .9, 0), (r, .02), (r * .96, .06)], n), CHROME, True)
     s.add(lathe([(r * .96, .06), (r * .97, h * .3)], n), C(a, va), True)
     s.add(lathe([(r * .97, h * .3), (r * .97, h * .66)], n), C(b, vb), True)
@@ -84,7 +84,7 @@ def can(a='red', b='cream', va=.46, vb=.78, kind=0, r=.2, h=.46, opened=False, d
 
 
 def soda(a='red', crushed=False, va=.46):
-    s = Sub(); n = 7; r, h = .16, .42
+    s = Sub(); n = 6; r, h = .16, .42
     if crushed: prof = [(0, .02), (.12, 0), (.16, .05), (.11, .12), (.17, .17), (.1, .23), (.15, .27), (.12, .29), (0, .28)]
     else: prof = [(0, .02), (.11, 0), (.16, .06), (.16, .33), (.125, .4), (.125, .42), (0, .41)]
     k = 3 if crushed else 3
@@ -96,17 +96,17 @@ def soda(a='red', crushed=False, va=.46):
 def sixpack(a='blue', n=3):
     s = Sub()
     for k in range(n): put(s, soda(a), ((k % 3 - 1) * .33, 0, (k // 3 - .5) * .33), yaw=k * 40)
-    for k in range(n): s.add(at(lathe([(.135, 0), (.19, .0)], 7), ((k % 3 - 1) * .33, .385, (k // 3 - .5) * .33)), C('glass', .7))
+    for k in range(n): s.add(at(lathe([(.135, 0), (.19, .0)], 6), ((k % 3 - 1) * .33, .385, (k // 3 - .5) * .33)), C('glass', .7))
     return s
 
 
 def bottle(a='red', liquid=('glass', .5), h=1.06, r=.19, va=.46, label=True):
     """2 litre bottle: petal foot, waist, label wrap, ribbed cap"""
-    s = Sub(); n = 8
+    s = Sub(); n = 6
     s.add(lathe([(r * .7, 0), (r * .98, .07), (r, h * .2), (r * .9, h * .26)], n), C(*liquid), True)
     s.add(lathe([(r * .9, h * .26), (r * .92, h * .56)], n), C(a, va) if label else C(*liquid), True)
     s.add(lathe([(r * .92, h * .56), (r, h * .62), (r * .86, h * .76), (r * .4, h * .9), (r * .32, h * .93)], n), C(*liquid), True)
-    s.add(lathe([(r * .4, h * .92), (r * .4, h), (0, h)], 8), C(a if a != 'cream' else 'blue', va), True)
+    s.add(lathe([(r * .4, h * .92), (r * .4, h), (0, h)], 6), C(a if a != 'cream' else 'blue', va), True)
     if label: s.add(at(prism_z([(-.13, -.07), (.12, -.02), (.13, .08), (-.12, .03)], -.015, 0), (0, h * .41, -r * .9)), C('cream', .86))
     return s
 
@@ -115,7 +115,7 @@ def jug(cap='blue', label='blue', v=.82):
     """gallon jug: chamfered body, sloped shoulders, hollow handle, label"""
     s = Sub()
     _stack(s, [(0, .5, .5, .1), (.05, .54, .54, .12), (.5, .54, .54, .12), (.74, .4, .42, .14), (.86, .2, .2, .07), (.9, .18, .18, .06)], C('cream', v))
-    s.add(lathe([(.11, .88), (.11, .98), (0, .985)], 8) if False else at(lathe([(.11, 0), (.11, .1), (0, .105)], 8), (0, .88, 0)), C(cap, .5), True)
+    s.add(lathe([(.11, .88), (.11, .98), (0, .985)], 6) if False else at(lathe([(.11, 0), (.11, .1), (0, .105)], 6), (0, .88, 0)), C(cap, .5), True)
     s.add(tube([V(.1, .84, 0), V(.27, .86, 0), V(.31, .66, 0), V(.27, .46, 0)], .05, 5, False, False), C('cream', v - .06), True)
     _tray(s, .4, .3, 0, .28, -.27, .012, C(label, .5), .015)
     s.add(at(disc(.09, 8, 0, .012), (-.06, .28, -.285)), C('cream', .88))
@@ -123,7 +123,7 @@ def jug(cap='blue', label='blue', v=.82):
 
 
 def jar(a='red', full=True, va=.4):
-    s = Sub(); n = 9
+    s = Sub(); n = 6
     s.add(lathe([(0, .0), (.15, 0), (.18, .04), (.18, .34), (.14, .4)], n), C(a, va) if full else C('glass', .55), True)
     s.add(lathe([(.183, .1), (.183, .27)], n), C('cream', .8), True)
     s.add(lathe([(.155, .39), (.155, .48), (.14, .5), (0, .5)], n), C('yellow', .56), True)
@@ -134,7 +134,7 @@ def soapbox(a='blue'):
     """detergent bottle: shouldered flat body, side handle hole, big cap"""
     s = Sub()
     _stack(s, [(0, .56, .3, .08), (.06, .62, .34, .1), (.5, .62, .34, .1), (.82, .4, .28, .1), (.9, .24, .22, .07)], C(a, .46))
-    s.add(at(lathe([(.11, 0), (.12, .16), (0, .17)], 8), (-.02, .88, 0)), C('yellow', .6), True)
+    s.add(at(lathe([(.11, 0), (.12, .16), (0, .17)], 6), (-.02, .88, 0)), C('yellow', .6), True)
     s.add(tube([V(.1, .88, 0), V(.31, .8, 0), V(.34, .5, 0)], .055, 5, False, False), C(a, .4), True)
     _tray(s, .46, .36, -.02, .3, -.17, .012, C('cream', .84), .02)
     s.add(at(star(.14, 6, 0, .55), (-.02, .3, -.185)), C('red', .5))
@@ -157,7 +157,7 @@ def candytray(a='yellow', bars=2, va=.58):
 
 
 def roll(r=.21, h=.4):
-    s = Sub(); n = 10
+    s = Sub(); n = 6
     s.add(lathe([(.07, 0), (r, 0), (r, h), (.07, h)], n), PAPER, True); s.add(lathe([(.065, h - .002), (.065, .002)], n), CARD_IN)
     return s
 
@@ -220,7 +220,7 @@ def dust(s, W, y, d, sd, rng, n):
     """clean marks where the stock stood"""
     for k in range(n):
         x, z = rng.uniform(-W / 2 + .4, W / 2 - .4), sd * rng.uniform(.4, max(.45, d - .35))
-        if k % 2: s.add(at(lathe([(rng.uniform(.17, .22), 0), (0, .004)], 8), (x, y, z)), C('cream', .62, 0))
+        if k % 2: s.add(at(lathe([(rng.uniform(.17, .22), 0), (0, .004)], 6), (x, y, z)), C('cream', .62, 0))
         else: s.add(quad(rng.uniform(.5, .8), rng.uniform(.25, .36), 'y', y + .004, x, z), C('cream', .6, 0))
 
 
@@ -371,8 +371,8 @@ def cooler(doors, name, stock, states, seed=4):
             if (d, i) in states.get('gone', ()): continue
             b = Sub()
             SW = DW - .56
-            for k in range(4): b.add(at(box((SW, .025, .03), 0), (0, 0, -.5 - k * .65)), C('steel', .6, .1))
-            for xx in (-1, 1): b.add(at(box((.03, .03, 2.5), 0), (xx * (SW / 2 - .02), -.02, -1.5)), C('steel', .5, .1))
+            for k in range(4): b.add(at(quad(SW, .03, 'y', .012), (0, 0, -.5 - k * .65)), C('steel', .6, .1))                  # wire bars: flat strips (budget)
+            for xx in (-1, 1): b.add(at(quad(.03, 2.5, 'y', -.005), (xx * (SW / 2 - .02), 0, -1.5)), C('steel', .5, .1))
             b.add(at(box((SW, .1, .04), 0), (0, .03, -2.62)), C('steel', .7, .1))
             for nm, px, pz, yaw, *tl in stock.get((d, i), []): put(b, PICK[nm](), (px, .02, pz), yaw, tl[0] if tl else (0, 0, 0))
             b.emit(P, (x, y, 0), [(0, 0, 9)] if (d, i) in states.get('hang', ()) else [])
@@ -438,7 +438,7 @@ def spill_loot():
     s.add(at(prism_z(pts, -.004, .008), (.2, .012, -1.5), (90, 0, 0)), C('red', .34, 0))
     for k in range(6):
         a_ = k * 1.1; s.add(at(prism_z([(-.1, 0), (.08, .02), (.02, .2)], -.012, .012), (.2 + math.cos(a_) * rng.uniform(.2, .6), .06, -1.5 + math.sin(a_) * rng.uniform(.15, .5)), (rng.uniform(40, 100), k * 60, 0)), C('glass', .66, 0))
-    s.add(at(lathe([(.155, 0), (.155, .09), (0, .1)], 9), (.75, .0, -1.75)), C('yellow', .56), True)
+    s.add(at(lathe([(.155, 0), (.155, .09), (0, .1)], 6), (.75, .0, -1.75)), C('yellow', .56), True)
     put(s, roll(), (-2.6, .21, 1.6), 30, LAY)                                  # paper unrolled over the floor
     path = [V(-2.6, .02, 1.5), V(-2.0, .02, .9), V(-1.0, .05, 2.4), V(.2, .02, 2.2), V(1.0, .03, 2.8), V(2.3, .02, 2.3), V(3.0, .02, 2.6)]
     pts = spline(path, 15); L_, R_ = [], []

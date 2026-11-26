@@ -1,5 +1,5 @@
 """Starter pistol rebuilt as a Glock-style striker pistol, Warden-level detail (user 2026-11-25: "the Warden's depth
-outshines the starter pistol"). PREVIEW ONLY: writes assets/design/OutbreakGuns/glock-preview.luau (kit format, same
+outshines the starter pistol"). IN GAME since 2026-11-26 (tools/design/box_guns.py copies it into BoxKit). Writes assets/design/OutbreakGuns/glock-preview.luau (kit format, same
 anchors as ModelKit's Pistol: Grip at the origin, Muzzle at (0, .12, -.44), groups Handle / Slide / Mag), not wired in.
 python tools/design/glock_preview.py ; then gun_sheet.py renders it."""
 import math, os, sys
@@ -66,12 +66,12 @@ B("ExtractorBump", (.0535, .158, -.15), (.004, .008, .012), STEEL, group=S)
 # sights: U-notch rear with a white outline, post front with a white dot
 B("RearSightBase", (0, .1985, .07), (.058, .014, .03), DARK, group=S)
 for s in (-1, 1):
-    B("RearSightEar", (s * .021, .214, .07), (.018, .022, .028), DARK, group=S)
+    B("RearSightLeft" if s < 0 else "RearSightRight", (s * .021, .214, .07), (.018, .022, .028), DARK, group=S)   # Rig aims over these two
     B("RearSightOutline", (s * .0115, .214, .0555), (.004, .016, .002), WHITE, group=S)
 B("RearSightOutlineBase", (0, .2045, .0555), (.027, .003, .002), WHITE, group=S)
 B("FrontSightPost", (0, .21, -.405), (.013, .022, .012), DARK, group=S)
 B("FrontSightBase", (0, .195, -.405), (.02, .01, .02), DARK, group=S)
-Z("FrontSightDot", (0, .214, -.3985), .002, .008, WHITE, S)
+Z("FrontDot", (0, .214, -.3985), .002, .008, WHITE, S)
 # rear plate, striker, muzzle
 B("CoverPlate", (0, .132, Z0 + .002), (.07, .07, .004), FRAME_D, group=S)
 Z("StrikerHole", (0, .118, Z0 + .0045), .002, .014, BLACK, S)

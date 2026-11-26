@@ -13,12 +13,26 @@ local Upgrades = require(script.Parent.Parent.Services.Upgrades)
 local Damage = {}
 
 local TORSO = { UpperTorso = true, LowerTorso = true, HumanoidRootPart = true }
+local CORE = { Core = true, CoreSac = true } -- boss cores (the Behemoth's chest, the new bosses' glowing hearts)
 
 function Damage.zone(part: BasePart, pos: Vector3): string
 	if part.Name:sub(1, 8) == "WeakSpot" then
 		return "Weak" -- the boss's glowing growth
-	elseif part.Name == "Head" then
-		return "Head"
+	elseif part.Name == "Head" or CORE[part.Name] then
+		return "Head" -- (user 2026-11-26: a boss's glowing core counts as a headshot)
+	end
+	-- kit-built bosses: the core is cosmetic (no query) inside the chest box, so test the hit point against it
+	if part.Name == "UpperTorso" then
+		for _, c in part:GetChildren() do
+			if CORE[c.Name] and c:IsA("BasePart") then
+				local p = c.CFrame:PointToObjectSpace(pos)
+				local h = c.Size / 2 + Vector3.new(0.6, 0.6, 0.6)
+				-- front half only, any depth (the ray stops on the chest box, in front of the core)
+				if math.abs(p.X) < h.X and math.abs(p.Y) < h.Y and part.CFrame:PointToObjectSpace(pos).Z < 0 then
+					return "Head"
+				end
+			end
+		end
 	end
 	local localPos = part.CFrame:PointToObjectSpace(pos)
 	if part.Name == "UpperTorso" and localPos.Y > part.Size.Y / 2 - 0.5 and math.abs(localPos.X) < part.Size.X * 0.3 then

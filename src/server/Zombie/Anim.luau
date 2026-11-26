@@ -36,8 +36,8 @@ function Anim.new(zombie: Model, running: boolean)
 end
 
 function Anim:_loco(speed: number)
-	if self.crawling then
-		return -- the client drives the crawl cycle (World/Crawlers)
+	if self.crawling or self.leaping then
+		return -- the client drives the crawl cycle (World/Crawlers) / the pounce (World/Leaps)
 	end
 	local moving = speed > 0.5
 	if moving ~= self.moving then
@@ -84,6 +84,22 @@ function Anim:attack()
 			self:pose(waist, CFrame.identity, 0.35)
 		end)
 	end)
+end
+
+-- The pounce (Brain + Modules/LeapPath): the clients pose every joint from the shared keyframes, so here the clips just stop
+-- (and stay stopped) for its length.
+function Anim:leap(on: boolean)
+	self.leaping = on
+	if on then
+		for _, track in self.tracks do
+			track:Stop(0.2) -- the clients' keys fade in over the same time
+		end
+	else
+		-- straight back into the walk (the last keys are its stride), faded in under the stumble's end
+		self.moving = true
+		self.tracks.Idle:Stop(0.1)
+		self.move:Play(0.3)
+	end
 end
 
 -- Hunched reach while vaulting through a window.

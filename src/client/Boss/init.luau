@@ -11,6 +11,7 @@ local Fx = require(script.Parent.FX.Fx)
 local FirstPerson = require(script.Parent.Camera.FirstPerson)
 local Bars = require(script.Bars)
 local Impacts = require(script.Impacts)
+local Acid = require(script.Acid)
 
 local Boss = {}
 local live = {} -- model -> { drive, growl }
@@ -160,12 +161,15 @@ Net.on("Boss", function(e)
 		end
 		Bars.defeated()
 		stopMusic()
+	elseif e.kind == "Spit" and typeof(e.from) == "Vector3" and typeof(e.to) == "Vector3" then
+		Acid.spit(e)
 	elseif e.kind == "Fall" and typeof(e.pos) == "Vector3" then
 		Impacts.fall(e.pos)
 	end
 end)
 
 function Boss.start()
+	Acid.start()
 	local folder = workspace:WaitForChild("Zombies")
 	folder.ChildAdded:Connect(function(z)
 		task.defer(track, z)

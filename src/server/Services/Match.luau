@@ -116,7 +116,9 @@ local function runGame()
 		local count = Rounds.count(round, #Survivors.list())
 		if tier then
 			-- boss round: the client shows the BOSS ROUND card instead of the zombie count
-			local title = BossConfig.Titles[math.min(tier, #BossConfig.Titles)]
+			local kind = BossConfig.lineup(tier)[1]
+			local titles = BossConfig.kind(kind).Titles
+			local title = titles[math.min(tier, #titles)]
 			roundEvent({ kind = "Start", round = round, zombies = math.floor(count * BossConfig.HordeMult) + 1, boss = { tier = tier, title = title } })
 			task.wait(BossConfig.CardTime)
 		else

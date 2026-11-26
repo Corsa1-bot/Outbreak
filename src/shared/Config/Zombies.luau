@@ -26,6 +26,12 @@ return {
 	CrawlerDamage = 30,
 
 	AttackRange = 4,
+	-- leapers (user 2026-11-26): from round FromRound a share of the walking types can pounce from Min..Max studs when the
+	-- way is clear: a short crouch (the telegraph), a low physics arc onto you, a claw on landing
+	Leap = { FromRound = 3, Share = 0.18, ShareGrow = 0.015, ShareMax = 0.33, -- user 2026-11-26: from round 3, rarer
+		 Min = 6, Max = 13, Cooldown = 6, Apex = 0.25, -- an upright surge, not a jump (Mortuus reference: tools/anim/leap.py) -- low and long, body pitched forward (user: "leaping FORWARD not up")
+		 DamageMult = 1.2,
+		Types = { Walker = true, Runner = true, Feral = true } },
 	AttackCooldown = 1.2,
 	TearTime = 1.2,
 

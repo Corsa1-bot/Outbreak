@@ -40,6 +40,18 @@ local function tint(name: string, c: Color3, material: string): Color3
 	elseif name:match("^MysteryBox") and material == "Plastic" and c.G > 0.3 then -- old brass, not bollard yellow
 		local v = c.R / 0.78
 		return Color3.fromRGB(168 * v, 130 * v, 66 * v)
+	elseif name:match("^BossBloat") and material == "SmoothPlastic" and c.R > 0.25 and c.G > 0.25 and c.B < c.G then -- sallow, sickly skin
+		local v = (c.R + c.G + c.B) / 3
+		return Color3.new(math.min(1, v * 1.08), math.min(1, v * 1.1), v * 0.82)
+	elseif name:match("^BossBoulder") and material == "Slate" then -- cold grey stone, not brown
+		local v = (c.R + c.G + c.B) / 3
+		return Color3.new(v * 0.96, v * 0.97, v)
+	elseif name:match("^BossAbom") and material == "SmoothPlastic" and c.R > c.G * 2 then -- raw, dark meat (not toy red)
+		local v = c.R
+		return Color3.new(v * 0.78, v * 0.3, v * 0.3)
+	elseif name:match("^BossBoulder") and material == "SmoothPlastic" and c.R > c.G * 2 then -- dark meat between the stones
+		local v = c.R
+		return Color3.new(v * 0.85, v * 0.36, v * 0.34)
 	elseif name:match("^BackGround") and material == "Grass" then -- the same dark grass as the hills behind
 		local v = math.max(c.R, c.G, c.B)
 		return Color3.new(v * 0.86, v * 1.14, v * 0.52)
@@ -344,6 +356,38 @@ local function box(folder)
 		local c = empty:Clone()
 		c.Name = "BoxEmptyMesh"
 		c.Parent = ReplicatedStorage
+	end
+	-- bosses 2-4 (maps/LastStop/ls_bosses): pieces in root space, grouped per kind; Zombie/Boss dresses the rig with them
+	local kinds = {}
+	for _, m in folder:GetChildren() do
+		local kind = m.Name:match("^Boss(%a+)_%a+$")
+		if kind and m:IsA("Model") then
+			kinds[kind] = kinds[kind] or {}
+			table.insert(kinds[kind], m)
+		end
+	end
+	if next(kinds) then
+		local was = ReplicatedStorage:FindFirstChild("BossMeshes")
+		if was then
+			was:Destroy()
+		end
+		local root = Instance.new("Folder")
+		root.Name = "BossMeshes"
+		for kind, list in kinds do
+			local f = Instance.new("Folder")
+			f.Name = kind
+			for _, m in list do
+				local c = m:Clone()
+				for _, p in c:GetDescendants() do
+					if p:IsA("BasePart") then
+						p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+					end
+				end
+				c.Parent = f
+			end
+			f.Parent = root
+		end
+		root.Parent = ReplicatedStorage
 	end
 	-- the crows that burst off the crate when it moves (World/BoxLift): body + two wings, flapped on the client
 	if folder:FindFirstChild("CrowFly") then

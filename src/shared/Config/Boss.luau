@@ -47,4 +47,59 @@ Boss.HeadMult = 2 -- his head is huge, so plain head hits count less than a zomb
 Boss.Points = { Kill = 1000, Hit = 10, Weak = 20 }
 Boss.Drop = "Legendary" -- guaranteed boost rarity on kill (plus a power-up)
 
+-- 2026-11-26 (user): a boss per 5 rounds up to 20. Kinds override the Behemoth's numbers above (nested tables merge).
+-- Models: Boulder / Bloat / Abom are Blender meshes on the Behemoth's rig (maps/LastStop/ls_bosses -> Build/Remodel
+-- -> ReplicatedStorage.BossMeshes), so they share its animation set (Modules/BossPose: + Spit, Slash).
+Boss.Order = { "Behemoth", "Boulder", "Bloat", { "Behemoth", "Abom" } } -- by tier (round / 5); past the list: the last entry
+Boss.Kinds = {
+	Behemoth = {},
+	-- round 10: a brute grown into a rock crust. Very tough, slow, and it charges you down (the charge was kept for this)
+	Boulder = {
+		Titles = { "THE BOULDER" }, HealthMult = 1.8, Scale = 1.15,
+		Speed = { Walk = 7, Run = 11 }, RunFrom = 26,
+		Charge = { On = true, Every = 6, EnragedEvery = 4, Min = 10, Max = 55, WindUp = 1.0, Speed = 32, Time = 1.8, Turn = 35, Damage = 75, Width = 5.5, Stun = 2.2 },
+		Slam = { Every = 9, EnragedEvery = 7 },
+		Smash = { Damage = 85 },
+	},
+	-- round 15: a gut too big for its body. Lobs acid: a direct hit melts you for a few seconds, the splash leaves a puddle
+	Bloat = {
+		Titles = { "THE SWELL" }, HealthMult = 1.0, Scale = 1.2,
+		Speed = { Walk = 6, Run = 9 }, RunFrom = 30,
+		Spit = { On = true, Color = "Bile", Every = 3.2, EnragedEvery = 2.2, Min = 9, Max = 75, Release = 0.62, Speed = 62, Lob = 0.22,
+			Damage = 30, Splash = 7, Melt = { Time = 3, Dps = 12 }, Puddle = { Radius = 6.5, Time = 6, Dps = 18 } },
+		Slam = { Every = 8, EnragedEvery = 6, Damage = 40 },
+	},
+	-- round 20, after the Behemoth falls (original design): runs you down, slashes with bone scythes, spits violet acid
+	Abom = {
+		Titles = { "THE HOLLOW" }, HealthMult = 0.9, Scale = 1.1,
+		Speed = { Walk = 13, Run = 21 }, RunFrom = 10,
+		Smash = { Anim = "Slash", Damage = 60, Range = 10, Cone = 0.2, Cooldown = 1.0, WindUp = 0.45, Length = 1.0 },
+		Spit = { On = true, Color = "Void", Every = 5, EnragedEvery = 3.5, Min = 14, Max = 70, Release = 0.62, Speed = 70, Lob = 0.18,
+			Damage = 25, Splash = 6, Melt = { Time = 3, Dps = 14 }, Puddle = { Radius = 6, Time = 5, Dps = 20 } },
+		Slam = { Every = 10, EnragedEvery = 7 },
+	},
+}
+
+local function merge(base, over)
+	local out = {}
+	for k, v in base do
+		out[k] = v
+	end
+	for k, v in over do
+		out[k] = (type(v) == "table" and type(base[k]) == "table" and #v == 0) and merge(base[k], v) or v
+	end
+	return out
+end
+
+-- the merged numbers for one kind (Behemoth = the plain table)
+function Boss.kind(name: string)
+	return merge(Boss, Boss.Kinds[name] or {})
+end
+
+-- the kinds a round's boss fight brings, in order (the next one comes when the one before falls)
+function Boss.lineup(tier: number): { string }
+	local pick = Boss.Order[math.min(tier, #Boss.Order)]
+	return type(pick) == "table" and pick or { pick }
+end
+
 return Boss

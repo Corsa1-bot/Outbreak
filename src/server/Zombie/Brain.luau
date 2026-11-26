@@ -1,9 +1,11 @@
 -- One zombie's mind: walk to its window, tear the planks off, climb in, then hunt the nearest survivor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Zombies)
 local Mover = require(script.Parent.Mover)
+local LeapPath = require(ReplicatedStorage.Shared.Modules.LeapPath)
 local Services = script.Parent.Parent.Services
 local Survivors = require(Services.Survivors)
 local Windows = require(Services.Windows)
@@ -84,6 +86,73 @@ local function swing(zombie: Model, root: BasePart, anim, damage: number, reach:
 	end)
 end
 
+-- A pounce (Modules/LeapPath): it stumbles forward as if tripping, throws itself low at you, claws, lands crouched. One
+-- timeline: the server moves the anchored root along LeapPath.root, every client draws the root and the joints from the
+-- same curve each frame (World/Leaps, attrs LeapFrom / LeapTo / LeapApex / LeapDive / LeapAir / LeapAt), so it is smooth.
+local function pounce(zombie: Model, root: BasePart, hum: Humanoid, anim, move, target: BasePart, damage: number, reach: number)
+	local L = Config.Leap
+	local params = RaycastParams.new()
+	params.CollisionGroup = "ZombieSight"
+	local from = root.Position
+	-- where they will be when it lands: led by their run over the wind-up
+	local lead = target.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * (LeapPath.Launch + 0.3)
+	local to = target.Position + (lead.Magnitude > 5 and lead.Unit * 5 or lead)
+	local run = (to - from) * Vector3.new(1, 0, 1)
+	local dir = run.Magnitude > 0.1 and run.Unit or root.CFrame.LookVector
+	-- lands ~3 studs short of them (the claw reaches, the stumble carries it in), after the stride before take-off
+	local reachAt = math.max(run.Magnitude - 2.5, LeapPath.PreFwd + 2)
+	local stand = hum.HipHeight + root.Size.Y / 2
+	local floor = workspace:Raycast(from + dir * reachAt + Vector3.new(0, 4, 0), Vector3.new(0, -14, 0), params)
+	if not floor then
+		return
+	end
+	local landAt = floor.Position + Vector3.new(0, stand, 0)
+	local air = math.clamp((reachAt - LeapPath.PreFwd) / 26, 0.18, 0.38)
+	-- the stumble after landing stops short of a wall
+	local wall = workspace:Raycast(landAt, dir * (LeapPath.PostFwd + 1.5), params)
+	local post = wall and math.clamp((wall.Distance - 1.5) / LeapPath.PostFwd, 0, 1) or 1
+	move.stop()
+	anim:leap(true)
+	root.Anchored = true
+	local t0 = workspace:GetServerTimeNow()
+	zombie:SetAttribute("LeapFrom", from)
+	zombie:SetAttribute("LeapTo", landAt)
+	zombie:SetAttribute("LeapApex", L.Apex)
+	zombie:SetAttribute("LeapAir", air)
+	zombie:SetAttribute("LeapPost", post)
+	zombie:SetAttribute("LeapAt", t0)
+	local shrieked, hit = false, false
+	local length = LeapPath.length(air)
+	local last = root.CFrame
+	while root.Parent and hum.Health > 0 do
+		local t = workspace:GetServerTimeNow() - t0
+		last = LeapPath.root(from, landAt, dir, L.Apex, air, math.min(t, length), post)
+		root.CFrame = last
+		if not shrieked and t >= LeapPath.Launch then
+			shrieked = true
+			zombie:SetAttribute("Swing", (zombie:GetAttribute("Swing") or 0) + 1) -- the attack voice as it launches
+		end
+		if not hit and t >= LeapPath.Launch + air then
+			hit = true
+			local player, near, d = nearest(root.Position)
+			if player and d <= reach + 2 and math.abs(near.Position.Y - root.Position.Y) < 5 then
+				Survivors.hurt(player, damage * L.DamageMult, root.Position)
+			end
+		end
+		if t >= length then
+			break
+		end
+		RunService.Heartbeat:Wait()
+	end
+	if root.Parent then
+		root.CFrame = CFrame.lookAt(last.Position, last.Position + dir)
+		root.Anchored = false
+		root.AssemblyLinearVelocity = dir * hum.WalkSpeed -- walking on, not standing still
+	end
+	anim:leap(false)
+	move.reset()
+end
+
 -- shared with the boss brain
 Brain.flat = flat
 Brain.nearest = nearest
@@ -102,6 +171,7 @@ function Brain.run(zombie: Model, w, stats, anim)
 	local slot = Vector3.new(math.cos(angle), 0, math.sin(angle)) * 2.4
 	local lastPos, lastMoved = root.Position, os.clock()
 	local lastStep = 0
+	local lastLeap = os.clock() - Config.Leap.Cooldown * 0.5
 	local farSince = nil -- when this zombie first got > 120 studs from every player (leash)
 
 	local function relocate(now: number)
@@ -168,6 +238,13 @@ function Brain.run(zombie: Model, w, stats, anim)
 				lastStep = now
 				move.unstick()
 			end
+		elseif stats.leaper and state == "Chase" and target and not anim.crawling and not root.Anchored and now - lastLeap >= Config.Leap.Cooldown
+			and dist >= Config.Leap.Min and dist <= Config.Leap.Max and math.abs(target.Position.Y - root.Position.Y) < 3
+			and hum:GetState() == Enum.HumanoidStateType.Running
+			and Mover.clear(root.Position, Vector3.new(target.Position.X, root.Position.Y, target.Position.Z), hum.HipHeight + root.Size.Y / 2, 1.2) then
+			lastLeap, lastSwing = now, now
+			pounce(zombie, root, hum, anim, move, target, stats.damage, reach)
+			lastLeap, lastPos, lastMoved = os.clock() + math.random() * 2, root.Position, os.clock()
 		elseif target and dist <= reach and now - lastSwing >= Config.AttackCooldown and not root.Anchored then
 			lastSwing, lastMoved = now, now
 			move.face(target.Position)

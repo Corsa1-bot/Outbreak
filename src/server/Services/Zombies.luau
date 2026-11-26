@@ -227,6 +227,8 @@ local function spawnOne(round: number, kind: string?)
 		crawlSpeed = Config.Speeds.Crawl * (t.CrawlMult or 1),
 		crawlDamage = t.CrawlDamage,
 		relocate = relocate,
+		leaper = workspace:GetAttribute("DevLeap") and Config.Leap.Types[kind] or round >= Config.Leap.FromRound and Config.Leap.Types[kind] and rng:NextNumber()
+			< math.min(Config.Leap.ShareMax, Config.Leap.Share + Config.Leap.ShareGrow * (round - Config.Leap.FromRound)),
 	}
 	task.spawn(function()
 		Brain.run(zombie, w, stats, anim)
@@ -279,22 +281,32 @@ local function bossWindow()
 	return pickSpawn()
 end
 
-local function spawnBoss(tier: number, players: number)
+-- lineup = the kinds this fight brings in order (Config/Boss.lineup); the next one bursts up where the last one fell
+local function spawnBoss(tier: number, players: number, lineup: { string }?, at: number?, fellAt: Vector3?)
+	lineup = lineup or BossConfig.lineup(tier)
+	at = at or 1
 	local from, entry
-	if Unlocks.isOpen(3) then
+	if not fellAt and Unlocks.isOpen(3) then
 		from, entry = forestLane()
 	end
 	local point, w
-	if not from then
+	if not from and not fellAt then
 		point, w = bossWindow()
 	end
-	local boss = BossBrain.spawn({
+	local boss
+	boss = BossBrain.spawn({
+		kind = lineup[at],
 		tier = tier,
 		players = players,
 		window = w,
 		march = entry,
 		landing = entry and Vector3.new(entry.X, 0, ROAD_Z),
 		at = function(height)
+			if fellAt then
+				local look = workspace.Map.Level1.PlayerSpawn.Position
+				local pos = fellAt + Vector3.new(0, height, 0)
+				return CFrame.lookAt(pos, Vector3.new(look.X, pos.Y, look.Z))
+			end
 			if from then
 				local at = Vector3.new(from.X, height, from.Z)
 				return CFrame.lookAt(at, Vector3.new(entry.X, height, entry.Z))
@@ -306,6 +318,12 @@ local function spawnBoss(tier: number, players: number)
 			return standAt(p, win, 0) + Vector3.new(0, 6, 0), win
 		end,
 		onDead = function(model)
+			local root = model:FindFirstChild("HumanoidRootPart")
+			if lineup[at + 1] and workspace:GetAttribute("GameState") == "Playing" then
+				-- the next one first, so the round never sees an empty field in between
+				local floor = root and root.Position - Vector3.new(0, model:FindFirstChildOfClass("Humanoid").HipHeight + root.Size.Y / 2, 0)
+				spawnBoss(tier, players, lineup, at + 1, floor or workspace.Map.Level1.PlayerSpawn.Position)
+			end
 			if gone(model) then
 				local root = model:FindFirstChild("HumanoidRootPart")
 				Drops.reward(root and root.Position or workspace.Map.Level1.PlayerSpawn.Position)
@@ -321,7 +339,7 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 	local tier = Zombies.bossTier(round)
 	if tier then
 		toSpawn = math.floor(toSpawn * BossConfig.HordeMult)
-		setLeft(toSpawn + 1)
+		setLeft(toSpawn + #BossConfig.lineup(tier))
 		spawnBoss(tier, players)
 		task.wait(BossConfig.Roar + 1) -- let the entrance land before the horde
 	else
@@ -369,7 +387,11 @@ function Zombies.devSpawn(spec: string): boolean
 		return false
 	elseif kind == "Boss" then
 		setLeft(left + 1)
-		spawnBoss(tonumber(extra) or 1, #Survivors.list())
+		if BossConfig.Kinds[extra] then -- "Boss:Boulder" etc.: that kind alone
+			spawnBoss(1, #Survivors.list(), { extra })
+		else
+			spawnBoss(tonumber(extra) or 1, #Survivors.list())
+		end
 		return true
 	elseif not kind or not Config.Types[kind] then
 		return false

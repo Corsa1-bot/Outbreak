@@ -432,13 +432,19 @@ local function run(model: Model, w, opts)
 			if #spots >= count then
 				break
 			end
-			local a = turn + (i / count) * math.pi * 2 + (math.random() - 0.5) * 0.6
+			-- first pass evenly round the circle, retries between them (a wall can block some directions)
+			local k = (i - 1) % count + ((i - 1) // count) / 3
+			local a = turn + (k / count) * math.pi * 2 + (math.random() - 0.5) * 0.3
 			local r = S.Radius[1] + math.random() * (S.Radius[2] - S.Radius[1])
 			local flat = Vector3.new(math.cos(a), 0, math.sin(a)) * r
 			local chest = base + Vector3.new(0, 3, 0)
 			if not workspace:Raycast(chest, flat, params) then
 				local floor = workspace:Raycast(chest + flat, Vector3.new(0, -8, 0), params)
-				if floor and floor.Normal.Y > 0.7 then
+				local apart = true
+				for _, o in spots do
+					apart = apart and (o - (floor and floor.Position or o)).Magnitude > 3.5
+				end
+				if floor and floor.Normal.Y > 0.7 and apart then
 					table.insert(spots, floor.Position)
 				end
 			end

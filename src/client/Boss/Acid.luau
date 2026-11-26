@@ -167,8 +167,8 @@ local function overlay()
 	edge.Size, edge.BackgroundTransparency, edge.BorderSizePixel = UDim2.fromScale(1, 1), 1, 0
 	edge.Parent = gui
 	-- four soft edges (gradients) make the vignette
-	for _, d in { { UDim2.fromScale(1, 0.35), UDim2.fromScale(0, 0), 90 }, { UDim2.fromScale(1, 0.35), UDim2.fromScale(0, 0.65), 270 },
-		{ UDim2.fromScale(0.3, 1), UDim2.fromScale(0, 0), 0 }, { UDim2.fromScale(0.3, 1), UDim2.fromScale(0.7, 0), 180 } } do
+	for _, d in { { UDim2.fromScale(1, 0.2), UDim2.fromScale(0, 0), 90 }, { UDim2.fromScale(1, 0.2), UDim2.fromScale(0, 0.8), 270 },
+		{ UDim2.fromScale(0.16, 1), UDim2.fromScale(0, 0), 0 }, { UDim2.fromScale(0.16, 1), UDim2.fromScale(0.84, 0), 180 } } do
 		local f = Instance.new("Frame")
 		f.Size, f.Position, f.BorderSizePixel, f.BackgroundColor3 = d[1], d[2], 0, Color3.new(1, 1, 1)
 		local g = Instance.new("UIGradient")
@@ -226,7 +226,7 @@ function Acid.start()
 			local pulse = 0.5 + 0.5 * math.sin(os.clock() * 7)
 			edge.Position = UDim2.fromOffset(0, 0)
 			for _, f in edge:GetChildren() do
-				f.BackgroundTransparency = 0.15 + 0.25 * pulse
+				f.BackgroundTransparency = 0.4 + 0.25 * pulse
 			end
 			for k, r in runs do
 				local grow = (os.clock() * (0.25 + k * 0.04) + k * 0.37) % 1

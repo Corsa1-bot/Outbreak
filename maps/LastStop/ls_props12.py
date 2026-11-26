@@ -4,6 +4,7 @@
 from ls_props11 import *
 import ls_props2 as _P2
 from ls_props8 import _loft
+from ls_props7 import _outward
 
 RUST, RUST_D = S('dirt', base=.36, up=.05, jit=.03), S('dirt', base=.22, up=.03, jit=.02)
 
@@ -130,7 +131,7 @@ def price_pylon():
         P.add(at(box((9.2, .7, .06), 0), (0, HY + .55, zf)), S('red', base=.46, up=0, jit=0))
         P.add(at(box((9.2, .2, .06), 0), (0, HY + 3.6, zf)), S('red', base=.46, up=0, jit=0))
         drop = [(0, 1.2)] + [(math.cos(math.pi / 4 - k * 1.5 * math.pi / 10) * .72, -.15 + math.sin(math.pi / 4 - k * 1.5 * math.pi / 10) * .72) for k in range(11)]
-        r = _Rec(); r.add(prism_z(drop, -.08, 0), S('red', base=.5, up=.05, jit=0)); r.gadd(prism_z([(x * .55, y * .55 - .05) for x, y in drop], -.1, -.08), 'sodium')
+        r = _Rec(); r.add(prism_z(drop, -.08, 0), S('red', base=.5, up=.05, jit=0)); r.gadd(_outward(prism_z([(x * .55, y * .55 - .05) for x, y in drop], -.11, -.095)), 'sodium')     # (inside-out before: Roblox culled half of it)
         r.emit(P, (-3.3, HY + 2.1, zf), [] if sd < 0 else [(0, 180, 0)])
         t = _Rec(); text3d(t, 'FUEL', 1.7, .22, (0, 0, 0), 'red', .45, face=('red', .55), res=1, bev=0)
         t.emit(P, (1.0, HY + 2.1, zf), [] if sd < 0 else [(0, 180, 0)])
@@ -179,7 +180,7 @@ def vacancy_sign():
     # starburst on top
     P.add(at(cyl(.15, 3.0, 6), (-1.0, Y + 6.0, 0)), S('steel', base=.4, up=.1, jit=0))
     P.add(at(star(1.5, 8, .12, .4, .24), (-1.0, Y + 10.0, 0)), S('yellow', base=.55, up=.1, jit=0))
-    P.gadd(at(star(.7, 8, .14, .4, .04), (-1.0, Y + 10.0, 0)), 'amber'); P.gadd(at(star(.7, 8, -.1, .4, .04), (-1.0, Y + 10.0, 0)), 'amber')
+    P.gadd(_outward(at(star(.7, 8, .14, .4, .04), (-1.0, Y + 10.0, 0))), 'amber'); P.gadd(_outward(at(star(.7, 8, -.1, .4, .04), (-1.0, Y + 10.0, 0))), 'amber')
     # VACANCY box under the arrow
     VY = Y - 3.0
     P.add(at(rbox((7.2, 2.2, 1.0), .12, 1), (0, VY, 0)), TEAL_D)

@@ -1010,6 +1010,31 @@ local function noPerch(level)
 	end
 end
 
+-- user 2026-11-25: a dark band flickered just under the pool coping. The ground mesh's skirt round the pool hole lies in the
+-- same planes as the pool walls (x 96 / 124, z 2 / 26, y -0.35 .. 0.1). A thin facing in the wall's own colour, 0.015 proud.
+local function poolFacing(level)
+	local pool = level.Structure.LastStop:FindFirstChild("Pool")
+	local wall = level.Structure.LastStop.Static:FindFirstChild("Static_Pool_C2", true) or level.Structure.LastStop.Static:FindFirstChild("Static_Pool_0_C2", true)
+	if not pool or not wall or pool:FindFirstChild("PoolFacing") then
+		return
+	end
+	local f = Instance.new("Model")
+	f.Name = "PoolFacing"
+	local Y0, Y1, T = -0.45, 0.1, 0.02
+	for _, w in { { Vector3.new(124 - 0.015 - T / 2, 0, 14), Vector3.new(T, 0, 24) }, { Vector3.new(96 + 0.015 + T / 2, 0, 14), Vector3.new(T, 0, 24) },
+		{ Vector3.new(110, 0, 26 - 0.015 - T / 2), Vector3.new(28, 0, T) }, { Vector3.new(110, 0, 2 + 0.015 + T / 2), Vector3.new(28, 0, T) } } do
+		local p = Instance.new("Part")
+		p.Name = "Facing"
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Locked = true, false, false, false, false, true
+		p.Size = Vector3.new(w[2].X, Y1 - Y0, w[2].Z)
+		p.Position = Vector3.new(w[1].X, (Y0 + Y1) / 2, w[1].Z)
+		p.Color, p.Material = wall.Color, wall.Material
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Parent = f
+	end
+	f.Parent = pool
+end
+
 function Remodel.apply(level: Instance): string
 	local folder = ServerStorage:FindFirstChild("RemodelKit")
 	if not folder then
@@ -1028,6 +1053,7 @@ function Remodel.apply(level: Instance): string
 	pumps(folder, level)
 	floors(folder, level)
 	noPerch(level)
+	poolFacing(level)
 	local joined = joinFences(level)
 	windows(level)
 	seams(level)

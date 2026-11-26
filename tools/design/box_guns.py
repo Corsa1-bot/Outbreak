@@ -4,7 +4,7 @@ Rules: vault/armoury.md "Model bar": layers, two tones + one accent, real recess
 import copy, math, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import gunkit
-VERSION = "box8"
+VERSION = "box9"
 ROOT = os.path.join(HERE, "..", "..")
 src = gunkit.load(os.path.join(ROOT, "src", "server", "Build", "ArmouryKit.luau"))
 STEEL, DARK, POLY, GRIP = ("Steel", "7b7e81"), ("SteelDark", "34373a"), ("Polymer", "2a2b29"), ("GripPolymer", "3e4042")
@@ -407,6 +407,11 @@ for n, y, wy in (("Ranger", .285, .276), ("Patriot", .3305, .318)):
     g.each(r"^RearSightWing[LR]$", lambda p: (p["size"].__setitem__(1, .078), p["cf"].__setitem__(1, wy), p["cf"].__setitem__(0, (1 if p["cf"][0] > 0 else -1) * .045)))
     g.B("RearSightFoot", (0, y - .046, z), (.084, .03, .04), DARK)
     out[n] = g
+
+# the starter pistol: the Glock-style rebuild (tools/design/glock_preview.py, user 2026-11-26 "bring the pistol in game")
+class _Kit:
+    def __init__(self, name, g): self.name, self.g = name, g
+out["Pistol"] = _Kit("Pistol", gunkit.load(os.path.join(ROOT, "assets", "design", "OutbreakGuns", "glock-preview.luau"))["Pistol"])
 
 # the night look lifts bright brass to lemon yellow: everything warm one step darker
 WARM = {"b88e40": "7c6034", "d9a21b": "8a6420", "9a7434": "6e5430", "8a6a34": "664e2c", "c46a22": "94521f", "a8743a": "855c30"}

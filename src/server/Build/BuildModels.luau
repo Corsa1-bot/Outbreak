@@ -373,7 +373,7 @@ function Build.build()
 		elseif name == "Arms" then
 			buildProp(name, groups).Parent = models
 		else
-			buildProp(name, groups).Parent = weapons
+			buildProp(name, Kit5.Assets[name] or groups).Parent = weapons -- BoxKit may replace a starter gun too (Pistol)
 		end
 	end
 	for name, groups in Kit2.Assets do

@@ -4,7 +4,7 @@ Rules: vault/armoury.md "Model bar": layers, two tones + one accent, real recess
 import copy, math, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import gunkit
-VERSION = "box7"
+VERSION = "box8"
 ROOT = os.path.join(HERE, "..", "..")
 src = gunkit.load(os.path.join(ROOT, "src", "server", "Build", "ArmouryKit.luau"))
 STEEL, DARK, POLY, GRIP = ("Steel", "7b7e81"), ("SteelDark", "34373a"), ("Polymer", "2a2b29"), ("GripPolymer", "3e4042")
@@ -163,6 +163,7 @@ for k in range(6):
     g.B("FluteFloor%d" % (k + 1), (math.sin(b) * .047, cy[1] + math.cos(b) * .047, -.155), (.02, .006, .1), BLACK, (0, 0, -math.degrees(b)), "Cylinder")
     g.B("StopNotch%d" % (k + 1), (math.sin(a) * .0625, cy[1] + math.cos(a) * .0625, -.081), (.012, .004, .012), BLACK, (0, 0, -math.degrees(a)), "Cylinder")
 g.cut(r"^(Checker.*|.*Grain.*)$")
+g.cut(r"^FrontSightInsert$")                                                          # user 2026-11-25: one red mark (the sight tip), not two
 for gr in g.g:
     for p in gr.get("parts", []):
         if p["color"] in ("7a5636", "5a4532"): p["slot"], p["color"] = WALNUT

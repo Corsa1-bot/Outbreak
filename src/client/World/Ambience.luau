@@ -18,12 +18,14 @@ local HUM_RANGE = 45
 local FOG_RANGE = 160
 local INDOOR = { [1] = true, [2] = true, [4] = true }
 -- { sounds (one picked), min gap, max gap, distance range, only while a game runs }
+-- (6th field: also plays in the main menu, where the user wants a dark forest with no birds)
 local SPARSE = {
 	{ { "Owl", "Crow" }, 40, 90, { 35, 70 } },
 	{ { "DogBark" }, 150, 300, { 80, 140 } },
 	{ { "CarAlarm" }, 200, 400, { 90, 150 } },
 	{ { "MetalCreak" }, 120, 240, { 18, 40 } },
 	{ { "DistantGroan" }, 30, 60, { 30, 45 }, true },
+	{ { "DistantGroan", "MetalCreak" }, 25, 55, { 40, 70 }, false, true },
 }
 local TUBES = { "^ShopTube", "^LaundryTube", "^WashStrip", "^GarageFill", "^Troffer", "^Storeroom" }
 
@@ -139,6 +141,9 @@ function Ambience.start()
 	local bed = Sfx.loop("Crickets")
 	local wind = Sfx.loop("WindLow")
 	local room = Sfx.loop("RoomTone")
+	local drone = Sfx.loop("MenuDrone")
+	local droneVolume = drone and drone.Volume or 0
+	local player = game:GetService("Players").LocalPlayer
 	local bedVolume = bed and bed.Volume or 0
 	local windVolume = wind and wind.Volume or 0
 	local roomVolume = room and room.Volume or 0
@@ -188,15 +193,19 @@ function Ambience.start()
 		acc = 0
 		local cam = workspace.CurrentCamera.CFrame.Position
 
-		local inside = INDOOR[Look.zone or 0]
-		if bed then
-			bed.Volume += ((inside and bedVolume * 0.3 or bedVolume) - bed.Volume) * 0.3
+		local menu = player:GetAttribute("InMenu")
+		local inside = not menu and INDOOR[Look.zone or 0]
+		if bed then -- the crickets read as birds: none in the menu
+			bed.Volume += ((menu and 0 or inside and bedVolume * 0.3 or bedVolume) - bed.Volume) * 0.3
 		end
 		if wind then
-			wind.Volume += ((inside and windVolume * 0.35 or windVolume) - wind.Volume) * 0.3
+			wind.Volume += ((menu and windVolume * 1.4 or inside and windVolume * 0.35 or windVolume) - wind.Volume) * 0.3
 		end
 		if room then
 			room.Volume += ((inside and roomVolume or 0) - room.Volume) * 0.3
+		end
+		if drone then
+			drone.Volume += ((menu and droneVolume or 0) - drone.Volume) * 0.3
 		end
 
 		for inst, sound in hums do
@@ -219,7 +228,8 @@ function Ambience.start()
 		for i, slot in SPARSE do
 			if now > nextAt[i] then
 				nextAt[i] = now + slot[2] + math.random() * (slot[3] - slot[2])
-				if playing or not slot[5] then
+				local menu = player:GetAttribute("InMenu")
+				if (menu and slot[6]) or (not menu and not slot[6] and (playing or not slot[5])) then
 					local names, range = slot[1], slot[4]
 					local a = math.random() * math.pi * 2
 					local d = range[1] + math.random() * (range[2] - range[1])

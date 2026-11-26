@@ -342,6 +342,25 @@ local function box(folder)
 		c.Name = "BoxEmptyMesh"
 		c.Parent = ReplicatedStorage
 	end
+	-- the crows that burst off the crate when it moves (World/BoxLift): body + two wings, flapped on the client
+	if folder:FindFirstChild("CrowFly") then
+		local was = ReplicatedStorage:FindFirstChild("CrowMesh")
+		if was then
+			was:Destroy()
+		end
+		local f = Instance.new("Folder")
+		f.Name = "CrowMesh"
+		for _, n in { "CrowFly", "CrowWingL", "CrowWingR" } do
+			local c = folder[n]:Clone()
+			for _, p in c:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+				end
+			end
+			c.Parent = f
+		end
+		f.Parent = ReplicatedStorage
+	end
 end
 
 -- invisible solid: what bodies and bullets meet (the meshes are looks only)
@@ -963,6 +982,59 @@ function Remodel.refresh(level: Instance): number
 	return n
 end
 
+-- user 2026-11-25: players stood on the back-lot dumpsters where zombies can't reach. A player-only block over each
+-- (PlayerWalls = the PlayerWall group: shots, zombies and their paths pass through).
+local NO_PERCH = { "^Dumpster_" }
+local function noPerch(level)
+	local walls = level:FindFirstChild("PlayerWalls")
+	if not walls then
+		return
+	end
+	for _, m in level.Structure.LastStop:GetDescendants() do
+		if m:IsA("Model") then
+			for _, pat in NO_PERCH do
+				if m.Name:match(pat) and not walls:FindFirstChild("NoPerch_" .. m.Name) then
+					local cf, size = m:GetBoundingBox()
+					local w = Instance.new("Part")
+					w.Name = "NoPerch_" .. m.Name
+					w.Anchored, w.CanQuery, w.CanTouch, w.Transparency, w.CastShadow = true, false, false, 1, false
+					w.Size = Vector3.new(size.X + 0.4, 16, size.Z + 0.4)
+					w.CFrame = cf * CFrame.new(0, 8 - size.Y / 2, 0)
+					local modifier = Instance.new("PathfindingModifier")
+					modifier.PassThrough = true
+					modifier.Parent = w
+					w.Parent = walls
+				end
+			end
+		end
+	end
+end
+
+-- user 2026-11-25: a dark band flickered just under the pool coping. The ground mesh's skirt round the pool hole lies in the
+-- same planes as the pool walls (x 96 / 124, z 2 / 26, y -0.35 .. 0.1). A thin facing in the wall's own colour, 0.015 proud.
+local function poolFacing(level)
+	local pool = level.Structure.LastStop:FindFirstChild("Pool")
+	local wall = level.Structure.LastStop.Static:FindFirstChild("Static_Pool_C2", true) or level.Structure.LastStop.Static:FindFirstChild("Static_Pool_0_C2", true)
+	if not pool or not wall or pool:FindFirstChild("PoolFacing") then
+		return
+	end
+	local f = Instance.new("Model")
+	f.Name = "PoolFacing"
+	local Y0, Y1, T = -0.45, 0.1, 0.02
+	for _, w in { { Vector3.new(124 - 0.015 - T / 2, 0, 14), Vector3.new(T, 0, 24) }, { Vector3.new(96 + 0.015 + T / 2, 0, 14), Vector3.new(T, 0, 24) },
+		{ Vector3.new(110, 0, 26 - 0.015 - T / 2), Vector3.new(28, 0, T) }, { Vector3.new(110, 0, 2 + 0.015 + T / 2), Vector3.new(28, 0, T) } } do
+		local p = Instance.new("Part")
+		p.Name = "Facing"
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Locked = true, false, false, false, false, true
+		p.Size = Vector3.new(w[2].X, Y1 - Y0, w[2].Z)
+		p.Position = Vector3.new(w[1].X, (Y0 + Y1) / 2, w[1].Z)
+		p.Color, p.Material = wall.Color, wall.Material
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Parent = f
+	end
+	f.Parent = pool
+end
+
 function Remodel.apply(level: Instance): string
 	local folder = ServerStorage:FindFirstChild("RemodelKit")
 	if not folder then
@@ -980,6 +1052,8 @@ function Remodel.apply(level: Instance): string
 	terrace(folder, level)
 	pumps(folder, level)
 	floors(folder, level)
+	noPerch(level)
+	poolFacing(level)
 	local joined = joinFences(level)
 	windows(level)
 	seams(level)

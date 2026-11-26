@@ -147,12 +147,22 @@ function Drops.onKill(zombie: Model)
 	end
 end
 
--- Boss kill: a guaranteed top-rarity boost plus a power-up, side by side where he fell.
+-- Boss kill: a guaranteed top-rarity boost, a Full Load (user 2026-11-26: always ammo after a boss) and one other power-up,
+-- side by side where he fell.
 function Drops.reward(at: Vector3)
 	local side = Vector3.new(2.5, 0, 0)
 	Drops.spawn("Boost", rollBoost(), BossConfig.Drop, onGround(at - side))
+	Drops.spawn("PowerUp", "FullLoad", Config.PowerUps.FullLoad.Rarity, onGround(at + Vector3.new(0, 0, 2.5)))
 	local id = rollPowerUp()
-	Drops.spawn("PowerUp", id, Config.PowerUps[id].Rarity, onGround(at + side))
+	for _ = 1, 8 do
+		if id ~= "FullLoad" then
+			break
+		end
+		id = rollPowerUp()
+	end
+	if id ~= "FullLoad" then
+		Drops.spawn("PowerUp", id, Config.PowerUps[id].Rarity, onGround(at + side))
+	end
 end
 
 local function boostEffect(id: string, rarity: string)

@@ -31,6 +31,9 @@ return {
 	Leap = { FromRound = 3, Share = 0.18, ShareGrow = 0.015, ShareMax = 0.33, -- user 2026-11-26: from round 3, rarer
 		 Min = 6, Max = 13, Cooldown = 6, Apex = 0.25, -- an upright surge, not a jump (Mortuus reference: tools/anim/leap.py) -- low and long, body pitched forward (user: "leaping FORWARD not up")
 		 DamageMult = 1.2,
+		 -- the rake only hits a player inside a box ahead of the zombie during the strike (user 2026-11-26: dodgeable):
+		 -- forward reach + StrikeReach, StrikeWidth either side, for StrikeTime s after it lands
+		 StrikeReach = 0.6, StrikeWidth = 1.9, StrikeTime = 0.14,
 		Types = { Walker = true, Runner = true, Feral = true } },
 	AttackCooldown = 1.2,
 	TearTime = 1.2,

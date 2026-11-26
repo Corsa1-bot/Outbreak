@@ -18,28 +18,62 @@ import json, math, os, sys
 # surges at you UPRIGHT, feet on the ground in a long running stride, BOTH ARMS THROWN UP HIGH AND OUT (claws up beside the
 # head), closing ~6 studs in a tenth of a second, then the claws come down on you. Our version: a short dip, the surge
 # (arms rise high + wide, a long stride, a slight lean, barely off the ground), the claws rake down, a stumble step, the walk.
+# v3 2026-11-26 (user: "even more keyframes ... use the R15 parts so the limbs flow at the joints, arm swings, not just arm
+# movement"). Same beats, about twice the keys, and the whole body now works:
+#   Root (hips) twists and rolls with each step, the Waist counter-twists (shoulders against hips), the arms SWING with
+#   the stride (opposite arm to leg) instead of only lifting, wrists cock back on the reach and curl on the rake, ankles
+#   push off and land heel-first. On top, Modules/LeapPath delays every joint a little behind its parent (LAG: overlapping
+#   action / follow-through, "successive breaking of joints"), so a swing ripples shoulder -> elbow -> wrist.
+# Root = (x, y twist, z roll); Wrist x+ = hand cocked back; Ankle x+ = toe up.
+def D(**kw):
+    return kw
+
+
 PRE = [  # (time, root_fwd, root_dy, pitch_deg, joints): the tell, short
     (0.00, 0.00, 0.00, 0, {}),
-    (0.06, 0.25, -0.06, 4, dict(Waist=(-8,), RightHip=(18,), RightKnee=(-20,), LeftHip=(-10,), LeftKnee=(-24,), RightShoulder=(20, 0, -10), LeftShoulder=(24, 0, 10), RightElbow=(30,), LeftElbow=(30,), Neck=(6,))),
-    (0.13, 0.45, -0.22, 8, dict(Waist=(-14,), RightHip=(34,), RightKnee=(-40,), LeftHip=(-6,), LeftKnee=(-46,), RightShoulder=(60, 0, -30), LeftShoulder=(66, 0, 30), RightElbow=(55,), LeftElbow=(55,), Neck=(14,))),
-    (0.20, 0.75, -0.14, 10, dict(Waist=(-10,), RightHip=(20,), RightKnee=(-24,), LeftHip=(-22,), LeftKnee=(-22,), RightShoulder=(110, 0, -42), LeftShoulder=(116, 0, 42), RightElbow=(70,), LeftElbow=(70,), Neck=(18,))),
+    (0.05, 0.18, -0.05, 3, D(Root=(0, 6, -4), Waist=(-4, -6, 0), Neck=(4,), RightHip=(14,), RightKnee=(-16,), LeftHip=(-8,), LeftKnee=(-20,), LeftAnkle=(8,),
+                            RightShoulder=(-12, 0, -6), LeftShoulder=(-8, 0, 6), RightElbow=(20,), LeftElbow=(20,), RightWrist=(-10,), LeftWrist=(-10,))),
+    (0.10, 0.40, -0.20, 7, D(Root=(0, 8, -5), Waist=(-12, -8, 0), Neck=(12,), RightHip=(30,), RightKnee=(-42,), LeftHip=(-6,), LeftKnee=(-48,), RightAnkle=(12,), LeftAnkle=(18,),
+                            RightShoulder=(-25, 0, -14), LeftShoulder=(-20, 0, 14), RightElbow=(45,), LeftElbow=(45,), RightWrist=(-20,), LeftWrist=(-20,))),
+    (0.15, 0.58, -0.18, 9, D(Root=(0, 4, -2), Waist=(-14, -4, 0), Neck=(16,), RightHip=(30,), RightKnee=(-30,), LeftHip=(-16,), LeftKnee=(-34,), RightAnkle=(-10,), LeftAnkle=(6,),
+                            RightShoulder=(60, -10, -28), LeftShoulder=(68, 10, 28), RightElbow=(60,), LeftElbow=(60,), RightWrist=(-10,), LeftWrist=(-10,))),
+    (0.20, 0.75, -0.12, 10, D(Root=(0, -4, 0), Waist=(-10, 4, 0), Neck=(18,), RightHip=(18,), RightKnee=(-20,), LeftHip=(-24,), LeftKnee=(-18,), RightAnkle=(-22,), LeftAnkle=(4,),
+                             RightShoulder=(110, -8, -42), LeftShoulder=(116, 8, 42), RightElbow=(70,), LeftElbow=(70,), RightWrist=(15,), LeftWrist=(15,))),
 ]
 LAUNCH = PRE[-1][0]  # the surge starts here
-AIR = [  # (fraction of the surge 0..1, pitch_deg, joints): upright, arms high and wide, a long running stride
+AIR = [  # (fraction of the surge 0..1, pitch_deg, joints): upright, arms thrown high and wide, a long running stride, the rake
     (0.00, 10, PRE[-1][4]),
-    (0.30, 12, dict(Waist=(-6,), RightHip=(-30,), RightKnee=(-34,), LeftHip=(40,), LeftKnee=(-18,), RightShoulder=(128, 0, -48), LeftShoulder=(134, 0, 48), RightElbow=(80,), LeftElbow=(80,), Neck=(20,))),
-    (0.65, 14, dict(Waist=(-8,), RightHip=(36,), RightKnee=(-16,), LeftHip=(-30,), LeftKnee=(-38,), RightShoulder=(136, 0, -44), LeftShoulder=(140, 0, 44), RightElbow=(72,), LeftElbow=(72,), Neck=(22,))),
-    (1.00, 12, dict(Waist=(-12,), RightHip=(26,), RightKnee=(-30,), LeftHip=(-10,), LeftKnee=(-34,), RightShoulder=(126, 0, -30), LeftShoulder=(130, 0, 30), RightElbow=(55,), LeftElbow=(55,), Neck=(20,))),
+    (0.15, 12, D(Root=(0, -8, 3), Waist=(-6, 8, 0), Neck=(22,), RightHip=(-24,), RightKnee=(-30,), LeftHip=(34,), LeftKnee=(-16,), RightAnkle=(-18,), LeftAnkle=(10,),
+                 RightShoulder=(130, -10, -50), LeftShoulder=(136, 10, 50), RightElbow=(82,), LeftElbow=(82,), RightWrist=(22,), LeftWrist=(22,))),
+    (0.32, 12, D(Root=(0, -6, 4), Waist=(-6, 6, 0), Neck=(22,), RightHip=(-30,), RightKnee=(-36,), LeftHip=(40,), LeftKnee=(-14,), RightAnkle=(-14,), LeftAnkle=(12,),
+                 RightShoulder=(140, -6, -48), LeftShoulder=(144, 6, 48), RightElbow=(78,), LeftElbow=(78,), RightWrist=(25,), LeftWrist=(25,))),
+    (0.50, 13, D(Root=(0, 2, 0), Waist=(-8, -2, 0), Neck=(22,), RightHip=(6,), RightKnee=(-24,), LeftHip=(10,), LeftKnee=(-30,),
+                 RightShoulder=(130, 4, -38), LeftShoulder=(134, -4, 38), RightElbow=(70,), LeftElbow=(70,), RightWrist=(10,), LeftWrist=(10,))),
+    (0.68, 14, D(Root=(0, 8, -4), Waist=(-10, -8, 0), Neck=(22,), RightHip=(36,), RightKnee=(-16,), LeftHip=(-30,), LeftKnee=(-40,), RightAnkle=(10,), LeftAnkle=(-10,),
+                 RightShoulder=(118, 10, -30), LeftShoulder=(122, -10, 30), RightElbow=(62,), LeftElbow=(62,), RightWrist=(-5,), LeftWrist=(-5,))),
+    (0.85, 13, D(Root=(0, 6, -3), Waist=(-12, -6, 0), Neck=(21,), RightHip=(32,), RightKnee=(-24,), LeftHip=(-18,), LeftKnee=(-38,), RightAnkle=(12,), LeftAnkle=(-6,),
+                 RightShoulder=(100, 12, -22), LeftShoulder=(104, -12, 22), RightElbow=(58,), LeftElbow=(58,), RightWrist=(-20,), LeftWrist=(-20,))),
+    (1.00, 12, D(Root=(0, 0, 0), Waist=(-16, 0, 0), Neck=(20,), RightHip=(26,), RightKnee=(-32,), LeftHip=(-10,), LeftKnee=(-34,), RightAnkle=(14,), LeftAnkle=(4,),
+                 RightShoulder=(80, 10, -16), LeftShoulder=(84, -10, 16), RightElbow=(50,), LeftElbow=(50,), RightWrist=(-30,), LeftWrist=(-30,))),
 ]
-POST = [  # (time after the surge, extra fwd, root_dy, pitch_deg, joints): claws rake down, a stumble step, back into the walk
+POST = [  # (time after the surge, extra fwd, root_dy, pitch_deg, joints): claws rake through, follow-through, two stumble steps, the walk
     (0.00, 0.00, 0.00, 12, AIR[-1][2]),
-    (0.10, 0.45, -0.25, 18, dict(Waist=(-30,), RightHip=(30,), RightKnee=(-44,), LeftHip=(-8,), LeftKnee=(-36,), RightShoulder=(70, 0, -10), LeftShoulder=(64, 0, 12), RightElbow=(22,), LeftElbow=(26,), Neck=(26,))),
-    (0.20, 0.80, -0.20, 14, dict(Waist=(-24,), RightHip=(6,), RightKnee=(-34,), LeftHip=(30,), LeftKnee=(-26,), RightShoulder=(30, 0, -6), LeftShoulder=(20, 0, 8), RightElbow=(24,), LeftElbow=(22,), Neck=(18,))),
-    (0.32, 1.20, -0.06, 8, dict(Waist=(-14,), RightHip=(24,), RightKnee=(-16,), LeftHip=(-18,), LeftKnee=(-28,), RightShoulder=(-10,), LeftShoulder=(14,), RightElbow=(16,), LeftElbow=(14,), Neck=(10,))),
-    (0.44, 1.55, 0.00, 3, dict(Waist=(-6,), RightHip=(-8,), RightKnee=(-20,), LeftHip=(12,), LeftKnee=(-8,), RightShoulder=(8,), LeftShoulder=(-6,), RightElbow=(8,), LeftElbow=(8,), Neck=(4,))),
-    (0.54, 1.80, 0.00, 0, {}),
+    (0.07, 0.35, -0.26, 18, D(Root=(0, -4, 2), Waist=(-30, 0, 0), Neck=(26,), RightHip=(30,), RightKnee=(-46,), LeftHip=(-8,), LeftKnee=(-36,), RightAnkle=(18,), LeftAnkle=(8,),
+                             RightShoulder=(40, 8, -10), LeftShoulder=(44, -8, 12), RightElbow=(30,), LeftElbow=(30,), RightWrist=(-36,), LeftWrist=(-36,))),
+    (0.14, 0.65, -0.22, 16, D(Root=(0, -8, 3), Waist=(-28, -6, 0), Neck=(22,), RightHip=(12,), RightKnee=(-38,), LeftHip=(22,), LeftKnee=(-26,), RightAnkle=(10,), LeftAnkle=(-6,),
+                             RightShoulder=(-6, 4, -6), LeftShoulder=(4, -6, 8), RightElbow=(26,), LeftElbow=(26,), RightWrist=(-20,), LeftWrist=(-20,))),
+    (0.22, 0.95, -0.16, 13, D(Root=(0, 10, -3), Waist=(-22, 8, 0), Neck=(16,), RightHip=(-6,), RightKnee=(-30,), LeftHip=(30,), LeftKnee=(-22,), RightAnkle=(-8,), LeftAnkle=(8,),
+                             RightShoulder=(-18, 0, -4), LeftShoulder=(18, 0, 6), RightElbow=(20,), LeftElbow=(28,), RightWrist=(-10,), LeftWrist=(-10,))),
+    (0.31, 1.25, -0.07, 8, D(Root=(0, -8, 3), Waist=(-16, -8, 0), Neck=(11,), RightHip=(24,), RightKnee=(-18,), LeftHip=(-14,), LeftKnee=(-28,), RightAnkle=(8,), LeftAnkle=(-8,),
+                            RightShoulder=(16, 0, -4), LeftShoulder=(-12, 0, 6), RightElbow=(26,), LeftElbow=(16,), RightWrist=(-6,), LeftWrist=(-6,))),
+    (0.40, 1.50, -0.02, 4, D(Root=(0, 4, -1), Waist=(-9, 4, 0), Neck=(6,), RightHip=(-6,), RightKnee=(-18,), LeftHip=(12,), LeftKnee=(-10,), RightAnkle=(-2,), LeftAnkle=(4,),
+                            RightShoulder=(-6,), LeftShoulder=(8,), RightElbow=(12,), LeftElbow=(12,), RightWrist=(-2,), LeftWrist=(-2,))),
+    (0.48, 1.70, 0.00, 1, D(Root=(0, -1, 0), Waist=(-4, -1, 0), Neck=(2,), RightHip=(4,), RightKnee=(-8,), LeftHip=(-2,), LeftKnee=(-10,),
+                           RightShoulder=(4,), LeftShoulder=(-2,), RightElbow=(8,), LeftElbow=(8,))),
+    (0.56, 1.80, 0.00, 0, {}),
 ]
-JOINTS = ["Waist", "Neck", "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow", "RightHip", "LeftHip", "RightKnee", "LeftKnee"]
+JOINTS = ["Root", "Waist", "Neck", "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow", "RightWrist", "LeftWrist",
+          "RightHip", "LeftHip", "RightKnee", "LeftKnee", "RightAnkle", "LeftAnkle"]
 
 
 def ang(j, k):

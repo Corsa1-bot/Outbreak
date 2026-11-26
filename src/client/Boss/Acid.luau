@@ -79,31 +79,96 @@ local function light(parent, color, range, brightness)
 	return l
 end
 
+-- user 2026-11-26: "a ball shooting out instead of a VFX stream". The spit is now a liquid stream: a run of Beams (wet
+-- stream texture, flowing) along the lob arc, head racing ahead, tail leaving the mouth a beat later, so for a moment
+-- the whole arc is one rope of acid; droplets rain off it, a spray bursts from the mouth, steam trails the head.
+local STREAM_TEX = "rbxassetid://77209575844762" -- tools/fx/acid_tex.py acid_stream.png (white, tinted here)
+local SPLAT_TEX = "rbxassetid://113958952775450" -- acid_splat.png
+local POINTS = 9
+
 function Acid.spit(e)
 	local key = TINT[e.color] and e.color or "Bile"
 	local t, set = TINT[key], SETS[key]
 	local from, to, time, lob = e.from, e.to, math.max(e.time or 0.6, 0.15), e.lob or 4
-	-- the glob
-	local core = part("AcidCore", Enum.PartType.Ball, Vector3.one * 0.9, CFrame.new(from), t.hot, Enum.Material.Neon)
-	local shell = part("AcidShell", Enum.PartType.Ball, Vector3.one * 1.6, CFrame.new(from), t.mid, Enum.Material.Glass, 0.45)
-	local glow = light(core, t.mid, 10, 1.2)
+	local function at(a)
+		return from:Lerp(to, a) + Vector3.new(0, 4 * lob * a * (1 - a), 0)
+	end
+	local tailDelay = math.min(0.22, time * 0.45) -- how long the mouth keeps pouring after the head leaves
+	local host = part("AcidStream", nil, Vector3.one * 0.2, CFrame.new(from), t.mid, nil, 1)
+	local atts, beams = {}, {}
+	for i = 1, POINTS do
+		local a = Instance.new("Attachment")
+		a.Parent = host
+		atts[i] = a
+	end
+	for i = 1, POINTS - 1 do
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1 = atts[i], atts[i + 1]
+		b.Texture, b.TextureMode, b.TextureLength, b.TextureSpeed = STREAM_TEX, Enum.TextureMode.Wrap, 2.6, -2.2
+		b.Color = ColorSequence.new(t.mid, t.hot)
+		b.LightEmission, b.LightInfluence = 0.55, 0.35
+		b.FaceCamera, b.Segments = true, 2
+		-- thin at the tail (i = 1), fat at the head
+		local w0, w1 = 0.35 + 0.75 * (i - 1) / (POINTS - 1), 0.35 + 0.75 * i / (POINTS - 1)
+		b.Width0, b.Width1 = w0, w1
+		b.Transparency = NumberSequence.new(0.08)
+		b.Parent = host
+		beams[i] = b
+	end
+	-- the head: droplets, steam and a light that travel with it
+	local headAtt = atts[POINTS]
+	-- (Fx.emitter makes them disabled: the old glob never switched its drips / steam on, so it read as bare balls)
 	local drip, steam = set.drip:Clone(), set.steam:Clone()
-	drip.Parent, steam.Parent = shell, shell
+	drip.Enabled, steam.Enabled = true, true
+	drip.Parent, steam.Parent = headAtt, headAtt
+	local midDrip = set.drip:Clone()
+	midDrip.Rate, midDrip.Enabled = 25, true
+	midDrip.Parent = atts[math.ceil(POINTS / 2)]
+	local glow = light(headAtt, t.mid, 10, 1.1)
+	-- the spray out of the mouth, along the first stretch of the arc
+	local dir0 = (at(0.05) - from).Unit
+	local mouth = part("AcidMouth", nil, Vector3.one * 0.2, CFrame.lookAt(from, from + dir0), t.mid, nil, 1)
+	local spray = set.splash:Clone()
+	spray.EmissionDirection = Enum.NormalId.Front
+	spray.SpreadAngle = Vector2.new(18, 18)
+	spray.Speed = NumberRange.new(8, 16)
+	spray.Rate = 90
+	spray.Enabled = true
+	spray.Parent = mouth
+	spray:Emit(14)
+	local mouthSteam = set.steam:Clone()
+	mouthSteam.Enabled = true
+	mouthSteam.Parent = mouth
+	light(mouth, t.mid, 8, 0.9)
+
 	local start = os.clock()
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
-		local a = math.min((os.clock() - start) / time, 1)
-		local pos = from:Lerp(to, a) + Vector3.new(0, 4 * lob * a * (1 - a), 0)
-		local wob = 1 + 0.12 * math.sin(os.clock() * 30)
-		core.CFrame, shell.CFrame = CFrame.new(pos), CFrame.new(pos)
-		shell.Size = Vector3.new(1.6 * wob, 1.6 / wob, 1.6 * wob)
-		if a >= 1 then
+		local now = os.clock() - start
+		local head = math.min(now / time, 1)
+		local tail = math.clamp((now - tailDelay) / time, 0, 1)
+		head = 1 - (1 - head) ^ 1.15 -- a touch faster off the lip
+		for i = 1, POINTS do
+			local u = tail + (head - tail) * (i - 1) / (POINTS - 1)
+			atts[i].WorldPosition = at(u)
+		end
+		if now > tailDelay * 0.8 then
+			spray.Enabled, mouthSteam.Enabled = false, false
+		end
+		-- the rope thins as the last of it lands
+		local fade = math.clamp((now - time) / tailDelay, 0, 1)
+		for i, b in beams do
+			b.Transparency = NumberSequence.new(0.08 + 0.85 * fade)
+		end
+		if tail >= 1 then
 			conn:Disconnect()
-			drip.Enabled, steam.Enabled = false, false
-			core:Destroy()
-			task.delay(1, shell.Destroy, shell)
-			shell.Transparency = 1
+			drip.Enabled, steam.Enabled, midDrip.Enabled = false, false, false
+			for _, b in beams do
+				b.Enabled = false
+			end
 			glow:Destroy()
+			task.delay(1.2, host.Destroy, host)
+			task.delay(1.2, mouth.Destroy, mouth)
 		end
 	end)
 	task.delay(time, function()
@@ -126,31 +191,46 @@ function Acid.splash(at: Vector3, key: string, radius: number, life: number)
 	TweenService:Create(flash, TweenInfo.new(0.5), { Brightness = 0 }):Play()
 	Sfx.play("BloaterPop", at)
 	task.delay(2, host.Destroy, host)
-	-- the puddle: a sheen + a darker rim, bubbling, steaming, lit from inside; shrinks away at the end
-	local sheen = part("AcidPuddle", Enum.PartType.Cylinder, Vector3.new(0.08, radius * 2, radius * 2), CFrame.new(at + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, 0, math.rad(90)), t.mid, Enum.Material.Neon, 0.72)
-	local rim = part("AcidRim", Enum.PartType.Cylinder, Vector3.new(0.06, radius * 2.25, radius * 2.25), CFrame.new(at + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, 0, math.rad(90)), t.dark, Enum.Material.SmoothPlastic, 0.3)
+	-- the puddle: a splat texture lying on the floor (lobes, flung runs and droplets, a wet highlight), a brighter wet
+	-- core on top, bubbling and steaming, lit from inside; it spreads out fast and shrinks away when spent
+	local size = radius * 3.6 -- the texture's pool fills ~half its square (so ~0.9 x the burn radius), its runs reach the edge
+	local spin = CFrame.Angles(0, math.random() * math.pi * 2, 0)
+	local pool = part("AcidPuddle", nil, Vector3.new(size, 0.05, size), CFrame.new(at + Vector3.new(0, 0.04, 0)) * spin, t.mid, nil, 1)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face, gui.LightInfluence, gui.Brightness = Enum.NormalId.Top, 0.45, 1.4
+	gui.SizingMode, gui.PixelsPerStud = Enum.SurfaceGuiSizingMode.PixelsPerStud, 24
+	gui.Parent = pool
+	local splat = Instance.new("ImageLabel")
+	splat.Image, splat.ImageColor3, splat.BackgroundTransparency = SPLAT_TEX, t.mid, 1
+	splat.Size = UDim2.fromScale(1, 1)
+	splat.Parent = gui
+	local wet = Instance.new("ImageLabel")
+	wet.Image, wet.ImageColor3, wet.ImageTransparency, wet.BackgroundTransparency = SPLAT_TEX, t.hot, 0.55, 1
+	wet.AnchorPoint, wet.Position, wet.Size, wet.Rotation = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.55, 0.55), math.random(0, 359)
+	wet.Parent = gui
+	local fx = part("AcidFumes", nil, Vector3.new(radius * 1.4, 0.1, radius * 1.4), CFrame.new(at + Vector3.new(0, 0.1, 0)), t.mid, nil, 1)
 	local bubbles, fumes = set.bubble:Clone(), set.steam:Clone()
-	bubbles.Parent, fumes.Parent = sheen, sheen
-	bubbles.EmissionDirection, fumes.EmissionDirection = Enum.NormalId.Right, Enum.NormalId.Right -- the cylinder's axis is up
+	bubbles.Parent, fumes.Parent = fx, fx
+	bubbles.EmissionDirection, fumes.EmissionDirection = Enum.NormalId.Top, Enum.NormalId.Top
 	fumes.Rate = 10
-	local glow = light(sheen, t.mid, radius * 1.3, 0.45) -- (was 1.2 x 2.2r: it lit the whole forecourt)
-	local hiss = Sfx.loop("NeonBuzz", sheen)
+	bubbles.Enabled, fumes.Enabled = true, true
+	local glow = light(fx, t.mid, radius * 1.3, 0.45) -- (was 1.2 x 2.2r: it lit the whole forecourt)
+	local hiss = Sfx.loop("NeonBuzz", fx)
 	if hiss then
 		hiss.PlaybackSpeed, hiss.Volume = 0.5, 0.35
 	end
-	for _, p in { sheen, rim } do
-		p.Size = Vector3.new(p.Size.X, 0.2, 0.2)
-		TweenService:Create(p, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = Vector3.new(p.Size.X, (p == rim and radius * 2.25 or radius * 2), (p == rim and radius * 2.25 or radius * 2)) }):Play()
-	end
+	pool.Size = Vector3.new(size * 0.25, 0.05, size * 0.25)
+	TweenService:Create(pool, TweenInfo.new(0.3, Enum.EasingStyle.Quart), { Size = Vector3.new(size, 0.05, size) }):Play()
 	task.delay(life - 0.8, function()
 		bubbles.Enabled, fumes.Enabled = false, false
-		for _, p in { sheen, rim } do
-			TweenService:Create(p, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = Vector3.new(p.Size.X, 0.3, 0.3), Transparency = 1 }):Play()
-		end
+		local out = TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(pool, out, { Size = Vector3.new(size * 0.7, 0.05, size * 0.7) }):Play()
+		TweenService:Create(splat, out, { ImageTransparency = 1 }):Play()
+		TweenService:Create(wet, out, { ImageTransparency = 1 }):Play()
 		TweenService:Create(glow, TweenInfo.new(0.8), { Brightness = 0 }):Play()
 		task.delay(1.6, function()
-			sheen:Destroy()
-			rim:Destroy()
+			pool:Destroy()
+			fx:Destroy()
 		end)
 	end)
 end

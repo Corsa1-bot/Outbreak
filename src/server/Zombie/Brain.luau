@@ -132,11 +132,23 @@ local function pounce(zombie: Model, root: BasePart, hum: Humanoid, anim, move, 
 			shrieked = true
 			zombie:SetAttribute("Swing", (zombie:GetAttribute("Swing") or 0) + 1) -- the attack voice as it launches
 		end
-		if not hit and t >= LeapPath.Launch + air then
-			hit = true
-			local player, near, d = nearest(root.Position)
-			if player and d <= reach + 2 and math.abs(near.Position.Y - root.Position.Y) < 5 then
-				Survivors.hurt(player, damage * L.DamageMult, root.Position)
+		-- the claws only strike what is in front of them NOW (user 2026-11-26: dodge it by getting out of the spot it
+		-- dived at): a box ahead of the zombie, checked against where each player actually is during the rake
+		local strikeAt = LeapPath.Launch + air
+		if not hit and t >= strikeAt - 0.04 and t <= strikeAt + (L.StrikeTime or 0.14) then
+			local fwd = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+			fwd = fwd.Magnitude > 0.1 and fwd.Unit or dir
+			local side = Vector3.new(-fwd.Z, 0, fwd.X)
+			for _, p in Survivors.list() do
+				local _, r = Survivors.standing(p)
+				local off = r and r.Position - root.Position
+				if off then
+					local f, s = off:Dot(fwd), math.abs(off:Dot(side))
+					if f > -0.8 and f < reach + (L.StrikeReach or 0.6) and s < (L.StrikeWidth or 1.9) and math.abs(off.Y) < 3.5 then
+						hit = true
+						Survivors.hurt(p, damage * L.DamageMult, root.Position)
+					end
+				end
 			end
 		end
 		if t >= length then

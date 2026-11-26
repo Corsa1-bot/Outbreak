@@ -50,23 +50,30 @@ Boss.Drop = "Legendary" -- guaranteed boost rarity on kill (plus a power-up)
 -- 2026-11-26 (user): a boss per 5 rounds up to 20. Kinds override the Behemoth's numbers above (nested tables merge).
 -- Models: Boulder / Bloat / Abom are Blender meshes on the Behemoth's rig (maps/LastStop/ls_bosses -> Build/Remodel
 -- -> ReplicatedStorage.BossMeshes), so they share its animation set (Modules/BossPose: + Spit, Slash).
-Boss.Order = { "Behemoth", "Boulder", "Bloat", { "Behemoth", "Abom" } } -- by tier (round / 5); past the list: the last entry
+-- 2026-11-26 (user: "round 20 boss isn't in"): round 20 opened with a Behemoth (its card + model) and the Hollow only came
+-- after it fell, so it read as round 5 again. The Hollow now IS the round-20 boss.
+Boss.Order = { "Behemoth", "Boulder", "Bloat", "Abom" } -- by tier (round / 5); past the list: the last entry
 Boss.Kinds = {
 	Behemoth = {},
 	-- round 10: a brute grown into a rock crust. Very tough, slow, and it charges you down (the charge was kept for this)
 	Boulder = {
 		Titles = { "THE BOULDER" }, HealthMult = 1.8, Scale = 1.15,
 		Speed = { Walk = 7, Run = 11 }, RunFrom = 26,
-		Charge = { On = true, Every = 6, EnragedEvery = 4, Min = 10, Max = 55, WindUp = 1.0, Speed = 32, Time = 1.8, Turn = 35, Damage = 75, Width = 5.5, Stun = 2.2 },
+		-- Stagger (user 2026-11-26): a player he runs down is stunned: Slow x walk speed for Time s (easing back over the
+		-- last third) and takes DamageMult x every hit meanwhile, so the zombies around finish the job
+		Charge = { On = true, Every = 6, EnragedEvery = 4, Min = 10, Max = 55, WindUp = 1.0, Speed = 32, Time = 1.8, Turn = 35, Damage = 60, Width = 5.5, Stun = 2.2,
+			Stagger = { Time = 3, Slow = 0.2, DamageMult = 1.75 } },
 		Slam = { Every = 9, EnragedEvery = 7 },
 		Smash = { Damage = 85 },
 	},
 	-- round 15: a gut too big for its body. Lobs acid: a direct hit melts you for a few seconds, the splash leaves a puddle
+	-- 2026-11-26 (user): too accurate + too tough. Slower glob (dodgeable), weak lead, a range-scaled miss, a tighter direct
+	-- hit; health x1.0 -> x0.75
 	Bloat = {
-		Titles = { "THE SWELL" }, HealthMult = 1.0, Scale = 1.2,
+		Titles = { "THE SWELL" }, HealthMult = 0.75, Scale = 1.2,
 		Speed = { Walk = 6, Run = 9 }, RunFrom = 30,
-		Spit = { On = true, Color = "Bile", Every = 3.2, EnragedEvery = 2.2, Min = 9, Max = 75, Release = 0.62, Speed = 62, Lob = 0.22,
-			Damage = 30, Splash = 7, Melt = { Time = 3, Dps = 12 }, Puddle = { Radius = 6.5, Time = 6, Dps = 18 } },
+		Spit = { On = true, Color = "Bile", Every = 3.6, EnragedEvery = 2.6, Min = 9, Max = 75, Release = 0.62, Speed = 42, Lob = 0.24,
+			LeadShare = 0.3, Miss = 5, Damage = 30, Splash = 4.5, Melt = { Time = 3, Dps = 12 }, Puddle = { Radius = 5.5, Time = 6, Dps = 18 } },
 		Slam = { Every = 8, EnragedEvery = 6, Damage = 40 },
 	},
 	-- round 20, after the Behemoth falls (original design): runs you down, slashes with bone scythes, spits violet acid
@@ -74,8 +81,8 @@ Boss.Kinds = {
 		Titles = { "THE HOLLOW" }, HealthMult = 0.9, Scale = 1.1,
 		Speed = { Walk = 13, Run = 21 }, RunFrom = 10,
 		Smash = { Anim = "Slash", Damage = 60, Range = 10, Cone = 0.2, Cooldown = 1.0, WindUp = 0.45, Length = 1.0 },
-		Spit = { On = true, Color = "Void", Every = 5, EnragedEvery = 3.5, Min = 14, Max = 70, Release = 0.62, Speed = 70, Lob = 0.18,
-			Damage = 25, Splash = 6, Melt = { Time = 3, Dps = 14 }, Puddle = { Radius = 6, Time = 5, Dps = 20 } },
+		Spit = { On = true, Color = "Void", Every = 5, EnragedEvery = 3.5, Min = 14, Max = 70, Release = 0.62, Speed = 50, Lob = 0.2,
+			LeadShare = 0.35, Miss = 4.5, Damage = 25, Splash = 4.5, Melt = { Time = 3, Dps = 14 }, Puddle = { Radius = 6, Time = 5, Dps = 20 } },
 		Slam = { Every = 10, EnragedEvery = 7 },
 	},
 }

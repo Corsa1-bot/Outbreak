@@ -117,4 +117,5 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - Ash soft motes flipbook (World/Mist, 512 Grid2x2, ash_soft.png): rbxassetid://102914450833000
 - Light shaft beam texture (World/Mist lamp halos): rbxassetid://80374982610574
 - Forest backdrop halves a/b (World/Backdrop, 1024x512, tools/fx/make_backdrop.py): rbxassetid://114387198456713, rbxassetid://122346223258260
+- 2026-11-26 boss acid v3 (tools/fx/acid_tex2.py, greyscale, tinted): acid_pool_a 139365179517950, acid_shine_a 84906967882879, acid_pool_b 102655309690027, acid_shine_b 73283352013126, acid_blobs 121478558843828, acid_mist 83635367076619, acid_bubble 137365852993189
 - 2026-11-26 boss acid (tools/fx/acid_tex.py, white, tinted in game): acid_stream rbxassetid://77209575844762 (Beam texture), acid_splat rbxassetid://113958952775450 (puddle decal)

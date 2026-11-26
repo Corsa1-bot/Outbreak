@@ -16,10 +16,11 @@ local TORSO = { UpperTorso = true, LowerTorso = true, HumanoidRootPart = true }
 local CORE = { Core = true, CoreSac = true } -- boss cores (the Behemoth's chest, the new bosses' glowing hearts)
 
 function Damage.zone(part: BasePart, pos: Vector3): string
-	if part.Name:sub(1, 8) == "WeakSpot" then
-		return "Weak" -- the boss's glowing growth
-	elseif part.Name == "Head" or CORE[part.Name] then
-		return "Head" -- (user 2026-11-26: a boss's glowing core counts as a headshot)
+	-- user 2026-11-26: every boss's glowing core (the middle of the chest) is its weak point: x WeakMult on top of a headshot
+	if part.Name:sub(1, 8) == "WeakSpot" or CORE[part.Name] then
+		return "Weak"
+	elseif part.Name == "Head" then
+		return "Head"
 	end
 	-- kit-built bosses: the core is cosmetic (no query) inside the chest box, so test the hit point against it
 	if part.Name == "UpperTorso" then
@@ -29,7 +30,7 @@ function Damage.zone(part: BasePart, pos: Vector3): string
 				local h = c.Size / 2 + Vector3.new(0.6, 0.6, 0.6)
 				-- front half only, any depth (the ray stops on the chest box, in front of the core)
 				if math.abs(p.X) < h.X and math.abs(p.Y) < h.Y and part.CFrame:PointToObjectSpace(pos).Z < 0 then
-					return "Head"
+					return "Weak"
 				end
 			end
 		end

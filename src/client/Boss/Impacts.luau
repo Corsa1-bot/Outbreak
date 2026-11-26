@@ -195,6 +195,8 @@ local function loud(name: string, pos: Vector3, range: number)
 	end
 end
 
+Impacts.cracks = cracks -- (Boss/Necro: cracks where a skeleton breaks out)
+
 function Impacts.slam(pos: Vector3, radius: number, concuss: number, time: number)
 	local hit = floorAt(pos)
 	local ground = hit and hit.Position or pos

@@ -338,6 +338,8 @@ local function run(model: Model, w, opts)
 					Survivors.hurt(p, c.Damage * hit, root.Position)
 					if c.Stagger then
 						-- run down: stunned (crawling pace, blurred, ears ringing) and takes extra damage until it wears off
+						p:SetAttribute("StunPower", nil)
+						p:SetAttribute("StunTint", nil)
 						p:SetAttribute("StunnedMult", c.Stagger.DamageMult)
 						p:SetAttribute("StunnedSlow", c.Stagger.Slow)
 						p:SetAttribute("StunnedUntil", workspace:GetServerTimeNow() + c.Stagger.Time)
@@ -485,10 +487,15 @@ local function run(model: Model, w, opts)
 				local d = r and (r.Position - mouth).Magnitude
 				if d and d < H.Range and not ZombieUtil.blocked(mouth, r.Position) then
 					Survivors.hurt(p, H.Damage * hit * (1 - 0.5 * d / H.Range), mouth)
-					p:SetAttribute("StunnedMult", 1)
-					p:SetAttribute("StunnedSlow", H.Slow)
-					p:SetAttribute("StunnedUntil", workspace:GetServerTimeNow() + H.Time)
-					p:SetAttribute("HowlHit", workspace:GetServerTimeNow())
+					-- the stun lands a beat after the blast so the roar itself is seen; softer and colder than a run-down
+					task.delay(H.StunDelay or 0.25, function()
+						p:SetAttribute("StunnedMult", 1)
+						p:SetAttribute("StunnedSlow", H.Slow)
+						p:SetAttribute("StunPower", H.StunPower)
+						p:SetAttribute("StunTint", "Cold")
+						p:SetAttribute("StunnedUntil", workspace:GetServerTimeNow() + H.Time)
+						p:SetAttribute("HowlHit", workspace:GetServerTimeNow())
+					end)
 				end
 			end
 		end)
@@ -517,6 +524,8 @@ local function run(model: Model, w, opts)
 			local up = workspace:Raycast(root.Position, Vector3.new(0, 14, 0), worldParams(model, false))
 			local clear = up and up.Position.Y - (root.Position.Y - standHeight) or 99
 			model:SetAttribute("Duck", math.floor(math.clamp((tall + 0.4 - clear) / 2.5, 0, 1) * 10) / 10)
+			-- arms over the head need ~4 more studs: under a lower roof the overhead poses keep them down (BossPose)
+			model:SetAttribute("Roof", math.floor(math.clamp((tall + 4 - clear) / 4, 0, 1) * 10) / 10)
 		end
 		if t < busyUntil then
 			task.wait(TICK)
@@ -640,7 +649,8 @@ local function run(model: Model, w, opts)
 				for _, p in Survivors.list() do
 					local _, r = Survivors.standing(p)
 					local off = r and (r.Position - root.Position) * Vector3.new(1, 0, 1)
-					if off and off.Magnitude <= Config.Smash.Range and math.abs(r.Position.Y - root.Position.Y) < Config.Smash.ReachUp and (off.Magnitude < 3 or fwd:Dot(off.Unit) > Config.Smash.Cone) then
+					if off and off.Magnitude <= Config.Smash.Range and math.abs(r.Position.Y - root.Position.Y) < Config.Smash.ReachUp and (off.Magnitude < 3 or fwd:Dot(off.Unit) > Config.Smash.Cone)
+						and not ZombieUtil.blocked(root.Position + Vector3.new(0, 2, 0), r.Position) then -- never through a wall
 						Survivors.hurt(p, Config.Smash.Damage * hit, root.Position)
 					end
 				end

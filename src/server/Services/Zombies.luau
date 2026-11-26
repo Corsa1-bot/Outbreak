@@ -258,9 +258,12 @@ local function spawnOne(round: number, kind: string?, rise)
 			local from, start = zombie:GetPivot(), os.clock()
 			while hum.Health > 0 and zombie.Parent do
 				local a = math.min(1, (os.clock() - start) / rise.Rise)
-				-- jerky climb: fast, a stall, fast again (dragging itself out)
+				-- jerky climb: fast, a stall, fast again (dragging itself out), pitched forward over the edge of the hole and
+				-- lurching side to side, straightening up as it gets its feet out
 				local k = a < 0.5 and a * 1.4 or 0.7 + (a - 0.5) * 0.6
-				zombie:PivotTo(from + Vector3.new(0, rise.Depth * math.min(k, 1), 0))
+				local lean = (1 - a) ^ 1.5
+				local tilt = CFrame.Angles(math.rad(-38 * lean), 0, math.rad(14 * lean * math.sin(a * 19)))
+				zombie:PivotTo((from + Vector3.new(0, rise.Depth * math.min(k, 1), 0)) * tilt)
 				if a >= 1 then
 					break
 				end

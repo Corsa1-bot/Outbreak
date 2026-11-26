@@ -89,10 +89,11 @@ Boss.Kinds = {
 		-- arms up, scythes driven into the ground at Release; the skeletons claw up out of it over Rise s. Never more than
 		-- MaxAlive of its skeletons standing; they fall apart when it dies. The first raise comes early.
 		Summon = { On = true, Kind = "Skeleton", Every = 14, EnragedEvery = 10, Count = 3, EnragedCount = 5, MaxAlive = 8,
-			Radius = { 5, 9 }, Release = 1.15, Rise = 1.4, Depth = 5 },
+			Radius = { 7, 11 }, Release = 1.15, Rise = 1.6, Depth = 5 },
 		-- the roar: drawn-in breath, then a blast at Release. Anyone within Range it can see takes Damage (down to half at
 		-- the edge) and is slowed to Slow x for Time s (Concussion's stun path: blur, ringing ears, legs easing back)
-		Howl = { On = true, Every = 11, EnragedEvery = 8, Max = 26, Release = 0.75, Range = 30, Damage = 22, Slow = 0.45, Time = 2.6 },
+		Howl = { On = true, Every = 11, EnragedEvery = 8, Max = 26, Release = 0.75, Range = 30, Damage = 22, Slow = 0.45, Time = 2.6,
+			StunDelay = 0.25, StunPower = 0.45 },
 		Slam = { Every = 10, EnragedEvery = 7 },
 	},
 }

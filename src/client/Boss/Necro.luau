@@ -39,6 +39,38 @@ local dirt = flip(Fx.emitter({
 	Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-40, 40),
 }))
+-- churned grave earth: dark soft puffs lying flat on the floor, rolling outward
+local earth = flip(Fx.emitter({
+	Texture = MIST,
+	Color = ColorSequence.new(Color3.fromRGB(46, 38, 30), Color3.fromRGB(30, 26, 22)),
+	LightInfluence = 1,
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 3.2) }),
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.25), NumberSequenceKeypoint.new(0.8, 0.45), NumberSequenceKeypoint.new(1, 1) }),
+	Lifetime = NumberRange.new(1.2, 1.8),
+	Rate = 14,
+	Speed = NumberRange.new(0.05, 0.1),
+	SpreadAngle = Vector2.new(4, 4),
+	Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+	Rotation = NumberRange.new(0, 360),
+	RotSpeed = NumberRange.new(-25, 25),
+	Shape = Enum.ParticleEmitterShape.Box,
+	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+	Enabled = true,
+}))
+-- clods of earth flung up and falling back
+local clods = Fx.emitter({
+	Texture = "rbxasset://textures/particles/sparkles_main.dds",
+	Color = ColorSequence.new(Color3.fromRGB(56, 46, 36)),
+	LightInfluence = 1,
+	Size = NumberSequence.new(0.3, 0.12),
+	Lifetime = NumberRange.new(0.8, 1.3),
+	Speed = NumberRange.new(10, 18),
+	SpreadAngle = Vector2.new(40, 40),
+	Acceleration = Vector3.new(0, -60, 0),
+	Rotation = NumberRange.new(0, 360),
+})
+local RISE_AFTER = 1.6 -- the churn keeps going while it climbs out (Config Summon.Rise)
+
 -- the cold murk that seeps out of the cracks before and while it rises
 local seep = flip(Fx.emitter({
 	Texture = MIST,
@@ -46,9 +78,9 @@ local seep = flip(Fx.emitter({
 	LightInfluence = 0.3,
 	LightEmission = 0.15,
 	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 3.6) }),
-	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(1, 1) }),
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.35), NumberSequenceKeypoint.new(1, 1) }),
 	Lifetime = NumberRange.new(1.4, 2.2),
-	Rate = 9,
+	Rate = 16,
 	Enabled = true,
 	Speed = NumberRange.new(0.6, 1.8),
 	SpreadAngle = Vector2.new(35, 35),
@@ -76,20 +108,24 @@ local breath = flip(Fx.emitter({
 	RotSpeed = NumberRange.new(-60, 60),
 	EmissionDirection = Enum.NormalId.Front,
 }))
--- the in-breath: specks pulled into the mouth
-local draw = Fx.emitter({
-	Texture = "rbxasset://textures/particles/sparkles_main.dds",
-	Color = ColorSequence.new(Color3.fromRGB(150, 160, 170)),
+-- the in-breath: soft breath-mist pulled in from all round the head
+local draw = flip(Fx.emitter({
+	Texture = MIST,
+	Color = ColorSequence.new(Color3.fromRGB(158, 170, 180)),
 	LightInfluence = 0.5,
-	Size = NumberSequence.new(0.12, 0.04),
-	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.3), NumberSequenceKeypoint.new(1, 0.8) }),
-	Lifetime = NumberRange.new(0.5, 0.7),
-	Rate = 60,
+	LightEmission = 0.08,
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 0.4) }),
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.35, 0.45), NumberSequenceKeypoint.new(1, 0.9) }),
+	Lifetime = NumberRange.new(0.45, 0.6),
+	Rate = 46,
+	Speed = NumberRange.new(9, 12),
+	Rotation = NumberRange.new(0, 360),
+	RotSpeed = NumberRange.new(-60, 60),
+	Shape = Enum.ParticleEmitterShape.Sphere,
+	ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
+	ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
 	Enabled = true,
-	Speed = NumberRange.new(-12, -8),
-	SpreadAngle = Vector2.new(70, 70),
-	EmissionDirection = Enum.NormalId.Front,
-})
+}))
 -- dust kicked off the floor by the blast
 local kick = flip(Fx.emitter({
 	Texture = MIST,
@@ -133,34 +169,27 @@ local function felt(pos: Vector3, range: number): number
 end
 
 -- ---------------------------------------------------------------- the raise
--- Before: a dark patch of churned earth spreading under each spot, a cold glow in its cracks, murk seeping up.
+-- Before: earth churning (dark soft puffs laid flat on the floor, spreading), cracks running out, a cold light
+-- welling up through them and murk seeping out. All of it lets go once the skeleton is out.
 function Necro.summonWarn(spots: { Vector3 }, at: number)
 	local lead = math.max(0.2, at - workspace:GetServerTimeNow())
 	for _, spot in spots do
 		local g = floor(spot)
-		local patch = part("Grave", Vector3.new(0.06, 0.5, 0.5), CFrame.new(g + Vector3.new(0, 0.03, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(34, 28, 24))
-		patch.Shape = Enum.PartType.Cylinder
-		patch.Transparency = 0.15
-		TweenService:Create(patch, TweenInfo.new(lead, Enum.EasingStyle.Quad), { Size = Vector3.new(0.06, 4.6, 4.6) }):Play()
-		local glow = part("GraveGlow", Vector3.new(0.05, 0.4, 0.4), patch.CFrame + Vector3.new(0, 0.02, 0), SOUL, Enum.Material.Neon)
-		glow.Shape = Enum.PartType.Cylinder
-		glow.Transparency = 0.6
-		TweenService:Create(glow, TweenInfo.new(lead, Enum.EasingStyle.Quad), { Size = Vector3.new(0.05, 1.6, 1.6), Transparency = 0.35 }):Play()
-		local light = Instance.new("PointLight")
-		light.Color, light.Range, light.Brightness = SOUL, 8, 0
-		light.Parent = glow
-		TweenService:Create(light, TweenInfo.new(lead), { Brightness = 1.4 }):Play()
+		local host = part("Grave", Vector3.new(3.2, 0.4, 3.2), CFrame.new(g + Vector3.new(0, 0.25, 0)), Color3.new())
+		host.Transparency = 1
+		local churn = earth:Clone()
+		churn.Parent = host
 		local smoke = seep:Clone()
-		smoke.Parent = patch
-		task.delay(lead + 1.4, function()
-			smoke.Enabled = false
-			TweenService:Create(glow, TweenInfo.new(0.8), { Transparency = 1 }):Play()
-			TweenService:Create(light, TweenInfo.new(0.8), { Brightness = 0 }):Play()
-			TweenService:Create(patch, TweenInfo.new(4), { Transparency = 1 }):Play()
-			task.delay(4.2, function()
-				patch:Destroy()
-				glow:Destroy()
-			end)
+		smoke.Parent = host
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness, light.Shadows = SOUL, 9, 0, false
+		light.Parent = host
+		TweenService:Create(light, TweenInfo.new(lead, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Brightness = 2.2 }):Play()
+		task.delay(lead * 0.35, Impacts.cracks, g, Vector3.yAxis, 3.2, Color3.fromRGB(18, 16, 15))
+		task.delay(lead + RISE_AFTER, function()
+			churn.Enabled, smoke.Enabled = false, false
+			TweenService:Create(light, TweenInfo.new(0.6), { Brightness = 0 }):Play()
+			task.delay(2.5, host.Destroy, host)
 		end)
 	end
 end
@@ -170,11 +199,15 @@ function Necro.summon(spots: { Vector3 }, rise: number)
 	for i, spot in spots do
 		task.delay((i - 1) * 0.06, function()
 			local g = floor(spot)
-			Impacts.smash(g, 0.45)
-			Fx.burst(dirt, g + Vector3.new(0, 0.3, 0), Vector3.yAxis, 14)
-			task.delay(rise * 0.45, Fx.burst, dirt, g + Vector3.new(0, 0.3, 0), Vector3.yAxis, 8)
-			for _ = 1, 6 do
-				local s = rng:NextNumber(0.12, 0.3)
+			Fx.burst(dirt, g + Vector3.new(0, 0.3, 0), Vector3.yAxis, 16)
+			Fx.burst(clods, g + Vector3.new(0, 0.3, 0), Vector3.yAxis, 22)
+			-- earth keeps pouring off it the whole way up
+			for k = 1, 4 do
+				task.delay(rise * k / 5, Fx.burst, dirt, g + Vector3.new(0, 0.3 + k * 0.6, 0), Vector3.yAxis, 5)
+				task.delay(rise * k / 5, Fx.burst, clods, g + Vector3.new(0, 0.3 + k * 0.8, 0), Vector3.yAxis, 8)
+			end
+			for _ = 1, 10 do
+				local s = rng:NextNumber(0.22, 0.45)
 				local chip = Instance.new("Part")
 				chip.Name = "BoneChip"
 				chip.Size = Vector3.new(s, s * 0.5, s * 1.6)
@@ -211,17 +244,28 @@ local function mouthAttach(boss: Model): Attachment?
 	return a
 end
 
--- the breath drawn in before the blast
+-- the breath drawn in before the blast: mist pulled into the head from a 6-stud sphere round it
 function Necro.howlWarn(boss: Model, at: number)
-	local a = mouthAttach(boss)
-	if not a then
+	local head = boss and boss:FindFirstChild("Head")
+	if not head then
 		return
 	end
+	local ball = Instance.new("Part")
+	ball.Name = "Inhale"
+	ball.Shape = Enum.PartType.Ball
+	ball.Size = Vector3.one * 6
+	ball.Transparency = 1
+	ball.CanCollide, ball.CanQuery, ball.CanTouch, ball.Massless = false, false, false, true
+	ball.CFrame = head.CFrame
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1 = head, ball
+	weld.Parent = ball
+	ball.Parent = Fx.folder
 	local e = draw:Clone()
-	e.Parent = a
+	e.Parent = ball
 	task.delay(math.max(0.1, at - workspace:GetServerTimeNow()), function()
 		e.Enabled = false
-		task.delay(0.8, a.Destroy, a)
+		task.delay(0.7, ball.Destroy, ball)
 	end)
 end
 
@@ -230,13 +274,13 @@ local function ripple(pos: Vector3, radius: number)
 	local shell = part("Howl", Vector3.one * 2, CFrame.new(pos), Color3.fromRGB(214, 226, 236), Enum.Material.ForceField)
 	shell.Shape = Enum.PartType.Ball
 	shell.Transparency = 0.05
-	TweenService:Create(shell, TweenInfo.new(0.55, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = Vector3.one * radius * 1.4, Transparency = 1 }):Play()
-	task.delay(0.6, shell.Destroy, shell)
+	TweenService:Create(shell, TweenInfo.new(0.95, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = Vector3.one * radius * 1.4, Transparency = 1 }):Play()
+	task.delay(1, shell.Destroy, shell)
 	local g = floor(pos - Vector3.new(0, 4, 0))
 	local ring = part("HowlRing", Vector3.new(0.5, 2, 2), CFrame.new(g + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(230, 236, 240), Enum.Material.ForceField)
 	ring.Shape = Enum.PartType.Cylinder
-	TweenService:Create(ring, TweenInfo.new(0.7, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = Vector3.new(0.3, radius * 2, radius * 2), Transparency = 1 }):Play()
-	task.delay(0.75, ring.Destroy, ring)
+	TweenService:Create(ring, TweenInfo.new(1.1, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = Vector3.new(0.3, radius * 2, radius * 2), Transparency = 1 }):Play()
+	task.delay(1.15, ring.Destroy, ring)
 	return g
 end
 
@@ -277,7 +321,7 @@ local function overlay()
 		{ UDim2.fromScale(0.22, 1), UDim2.fromScale(0, 0), 0 }, { UDim2.fromScale(0.22, 1), UDim2.fromScale(0.78, 0), 180 } } do
 		local f = Instance.new("Frame")
 		f.Size, f.Position, f.BorderSizePixel = d[1], d[2], 0
-		f.BackgroundColor3 = Color3.fromRGB(14, 22, 30)
+		f.BackgroundColor3 = Color3.fromRGB(26, 58, 96)
 		f.BackgroundTransparency = 1
 		local grad = Instance.new("UIGradient")
 		grad.Rotation = d[3]
@@ -314,7 +358,7 @@ function Necro.start()
 		-- closes in hard, then breathes with the ringing as it lets go
 		local k = (1 - a) ^ 1.3 * (0.85 + 0.15 * math.sin(os.clock() * 9))
 		for _, f in frames do
-			f.BackgroundTransparency = 1 - 0.85 * k
+			f.BackgroundTransparency = 1 - 0.75 * k
 		end
 	end)
 end

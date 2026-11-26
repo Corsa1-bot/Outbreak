@@ -34,6 +34,8 @@ end
 
 local Concussion = {}
 local power, length, started = 0, 1, -99
+local WARM, COLD = Color3.fromRGB(255, 226, 210), Color3.fromRGB(196, 218, 255)
+local tint = WARM
 local ring
 local nextSway = 0
 
@@ -44,6 +46,7 @@ function Concussion.hit(p: number, time: number)
 		return -- already worse off
 	end
 	power, length, started = p, time * (0.5 + 0.5 * p), os.clock()
+	tint = WARM
 	FirstPerson.kick(-9 * p, (math.random() - 0.5) * 6 * p, (math.random() - 0.5) * 10 * p)
 	if ring then
 		ring:Destroy()
@@ -67,9 +70,13 @@ local function onStun()
 	if left <= 0 then
 		return
 	end
+	-- StunPower / StunTint: the Hollow's roar stuns softer (you still see the fight) and cold
+	local p = player:GetAttribute("StunPower") or 1
 	stunFrom, stunUntil = os.clock(), os.clock() + left
-	Concussion.hit(1, left / 0.9 + 0.3)
-	FirstPerson.kick(-14, (math.random() - 0.5) * 10, (math.random() < 0.5 and -1 or 1) * 12)
+	power = 0 -- a fresh stun replaces whatever was fading
+	Concussion.hit(p, left / 0.9 + 0.3)
+	tint = player:GetAttribute("StunTint") == "Cold" and COLD or WARM
+	FirstPerson.kick(-14 * p, (math.random() - 0.5) * 10 * p, (math.random() < 0.5 and -1 or 1) * 12 * p)
 end
 player:GetAttributeChangedSignal("StunnedUntil"):Connect(onStun)
 
@@ -107,7 +114,7 @@ RunService.RenderStepped:Connect(function()
 	grade.Saturation = -0.6 * k
 	grade.Contrast = -0.2 * k
 	grade.Brightness = 0.35 * flash * power
-	grade.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 226, 210), k)
+	grade.TintColor = Color3.new(1, 1, 1):Lerp(tint, math.min(1, k * (tint == COLD and 2 or 1)))
 	for _, eq in muffle do
 		eq.HighGain = -40 * k
 		eq.MidGain = -14 * k

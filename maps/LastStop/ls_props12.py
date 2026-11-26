@@ -9,6 +9,16 @@ from ls_props7 import _outward
 RUST, RUST_D = S('dirt', base=.36, up=.05, jit=.03), S('dirt', base=.22, up=.03, jit=.02)
 
 
+def _facing(pts, z):
+    """a flat polygon in the X-Y plane at depth z, facing -z, fanned from its centre (no folds, no back)"""
+    bm = bmesh.new(); cx, cy = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+    c = bm.verts.new((cx, cy, z)); vs = [bm.verts.new((x, y, z)) for x, y in pts]
+    for i in range(len(vs)):
+        f = bm.faces.new((c, vs[i], vs[(i + 1) % len(vs)])); f.normal_update()
+        if f.normal.z > 0: f.normal_flip()
+    return bm
+
+
 class _Rec(Sub):
     """a Sub that text3d / other prop builders can write into, emitted later with a turn"""
     pass
@@ -131,7 +141,7 @@ def price_pylon():
         P.add(at(box((9.2, .7, .06), 0), (0, HY + .55, zf)), S('red', base=.46, up=0, jit=0))
         P.add(at(box((9.2, .2, .06), 0), (0, HY + 3.6, zf)), S('red', base=.46, up=0, jit=0))
         drop = [(0, 1.2)] + [(math.cos(math.pi / 4 - k * 1.5 * math.pi / 10) * .72, -.15 + math.sin(math.pi / 4 - k * 1.5 * math.pi / 10) * .72) for k in range(11)]
-        r = _Rec(); r.add(prism_z(drop, -.08, 0), S('red', base=.5, up=.05, jit=0)); r.gadd(_outward(prism_z([(x * .55, y * .55 - .05) for x, y in drop], -.11, -.095)), 'sodium')     # (inside-out before: Roblox culled half of it)
+        r = _Rec(); r.add(prism_z(drop, -.08, 0), S('red', base=.5, up=.05, jit=0)); r.gadd(_facing([(x * .55, y * .55 - .05) for x, y in drop], -.1), 'sodium')     # one flat face toward the viewer (a prism showed half culled)
         r.emit(P, (-3.3, HY + 2.1, zf), [] if sd < 0 else [(0, 180, 0)])
         t = _Rec(); text3d(t, 'FUEL', 1.7, .22, (0, 0, 0), 'red', .45, face=('red', .55), res=1, bev=0)
         t.emit(P, (1.0, HY + 2.1, zf), [] if sd < 0 else [(0, 180, 0)])

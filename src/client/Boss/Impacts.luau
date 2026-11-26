@@ -87,6 +87,21 @@ local function flat(name, size, cf, color, material)
 	return p
 end
 
+-- the next crack segment from `at` to `to` stays on this floor: no wall in the way, floor under its end at the same level
+-- (review 2026-11-26: slam cracks ran straight through walls)
+local function onFloor(at: Vector3, to: Vector3): boolean
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { workspace:FindFirstChild("Zombies"), Fx.folder, workspace.CurrentCamera }
+	params.RespectCanCollide = true
+	local lift = Vector3.new(0, 0.35, 0)
+	if workspace:Raycast(at + lift, to - at, params) then
+		return false
+	end
+	local floor = workspace:Raycast(to + Vector3.new(0, 1.5, 0), Vector3.new(0, -2.5, 0), params)
+	return floor ~= nil and math.abs(floor.Position.Y - at.Y) < 0.4 and floor.Normal.Y > 0.8
+end
+
 -- Jagged dark cracks running out from the impact, lying on the floor, fading out after a while.
 local function cracks(pos: Vector3, normal: Vector3, radius: number, color: Color3)
 	local up = normal
@@ -102,6 +117,9 @@ local function cracks(pos: Vector3, normal: Vector3, radius: number, color: Colo
 			local len = rng:NextNumber(1.2, 2.6)
 			dir = (dir + Vector3.new(rng:NextNumber(-0.45, 0.45), 0, rng:NextNumber(-0.45, 0.45))).Unit
 			local to = at + dir * len
+			if not onFloor(at, to) then
+				break
+			end
 			local mid = (at + to) / 2 + up * 0.03
 			local c = flat("Crack", Vector3.new(width, 0.04, len + width * 0.6), CFrame.lookAt(mid, mid + dir, up), color)
 			fadeOut(c, 5 + rng:NextNumber(0, 1.5), 2.5)
@@ -109,9 +127,11 @@ local function cracks(pos: Vector3, normal: Vector3, radius: number, color: Colo
 			if rng:NextNumber() < 0.35 then
 				local side = (dir:Cross(up) * (rng:NextNumber() < 0.5 and 1 or -1) + dir * 0.4).Unit
 				local sl = rng:NextNumber(0.6, 1.3)
-				local smid = to + side * sl / 2 + up * 0.03
-				local s = flat("Crack", Vector3.new(width * 0.6, 0.04, sl), CFrame.lookAt(smid, smid + side, up), color)
-				fadeOut(s, 5, 2.5)
+				if onFloor(to, to + side * sl) then
+					local smid = to + side * sl / 2 + up * 0.03
+					local s = flat("Crack", Vector3.new(width * 0.6, 0.04, sl), CFrame.lookAt(smid, smid + side, up), color)
+					fadeOut(s, 5, 2.5)
+				end
 			end
 			at, done = to, done + len
 			width *= 0.78
@@ -124,11 +144,13 @@ local function cracks(pos: Vector3, normal: Vector3, radius: number, color: Colo
 	fadeOut(crater, 6, 2.5)
 end
 
--- Chunks of whatever the floor is made of, thrown up and bouncing.
+-- Chunks of whatever the floor is made of, thrown up and bouncing. (review 2026-11-26: plain blocks lying about read as
+-- "a debris cube left on the floor": most are wedges now so they read as broken rubble, and they clear sooner)
+local RUBBLE = { "WedgePart", "CornerWedgePart", "WedgePart", "Part" }
 local function chunks(pos: Vector3, count: number, power: number, color: Color3, material: Enum.Material)
 	for _ = 1, count do
 		local s = rng:NextNumber(0.25, 0.75)
-		local p = Instance.new("Part")
+		local p = Instance.new(RUBBLE[rng:NextInteger(1, #RUBBLE)])
 		p.Name = "Chunk"
 		p.Size = Vector3.new(s, s * rng:NextNumber(0.5, 0.9), s * rng:NextNumber(0.7, 1.2))
 		p.CFrame = CFrame.new(pos + Vector3.new(rng:NextNumber(-1.5, 1.5), 0.6, rng:NextNumber(-1.5, 1.5))) * CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0)
@@ -141,9 +163,9 @@ local function chunks(pos: Vector3, count: number, power: number, color: Color3,
 		out = out.Magnitude > 0.05 and out.Unit or Vector3.xAxis
 		p.AssemblyLinearVelocity = out * rng:NextNumber(10, 22) * power + Vector3.new(0, rng:NextNumber(18, 34) * power, 0)
 		p.AssemblyAngularVelocity = rng:NextUnitVector() * rng:NextNumber(6, 14)
-		task.delay(rng:NextNumber(2.5, 3.5), function()
-			TweenService:Create(p, TweenInfo.new(0.6), { Size = p.Size * 0.1, Transparency = 1 }):Play()
-			task.delay(0.7, p.Destroy, p)
+		task.delay(rng:NextNumber(1.6, 2.4), function()
+			TweenService:Create(p, TweenInfo.new(0.5), { Size = p.Size * 0.1, Transparency = 1 }):Play()
+			task.delay(0.6, p.Destroy, p)
 		end)
 	end
 end
@@ -216,9 +238,10 @@ function Impacts.slam(pos: Vector3, radius: number, concuss: number, time: numbe
 	task.delay(0.25, loud, "Debris", ground, 90)
 	local k = felt(ground, concuss * 2.2)
 	FirstPerson.kick(-14 * k, (rng:NextNumber() - 0.5) * 8 * k, (rng:NextNumber() - 0.5) * 12 * k)
+	-- (review 2026-11-26: right next to it, the old 0.35..1 power was near-blinding; you should still see him)
 	local c = felt(ground, concuss)
 	if c > 0 then
-		Concussion.hit(0.35 + 0.65 * c, time)
+		Concussion.hit(0.25 + 0.45 * c, time)
 	end
 end
 

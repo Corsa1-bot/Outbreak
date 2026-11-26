@@ -110,10 +110,11 @@ RunService.RenderStepped:Connect(function()
 	-- k: the hit's strength now; the first beat is a white flash, then everything eases back
 	local k = power * (1 - a) ^ 1.6
 	local flash = math.max(0, 1 - a * 8)
-	blur.Size = (Settings.get("MotionBlur") == false and 8 or 20) * k
-	grade.Saturation = -0.6 * k
-	grade.Contrast = -0.2 * k
-	grade.Brightness = 0.35 * flash * power
+	-- (2026-11-26: was blur 20 + a 0.35 white flash, near-blinding at full power; you must still see the fight)
+	blur.Size = (Settings.get("MotionBlur") == false and 6 or 11) * k
+	grade.Saturation = -0.45 * k
+	grade.Contrast = -0.15 * k
+	grade.Brightness = 0.18 * flash * power
 	grade.TintColor = Color3.new(1, 1, 1):Lerp(tint, math.min(1, k * (tint == COLD and 2 or 1)))
 	for _, eq in muffle do
 		eq.HighGain = -40 * k

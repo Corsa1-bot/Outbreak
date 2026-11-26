@@ -26,7 +26,7 @@ jobs += [(L.letters, a, 2) for a in (
 jobs += [(L.chainlink2, (n,) + v, 2) for n, v in FENCE.items()]
 jobs += [(L.car2, a, 9) for a in (('sedan', 0), ('sedan', 1), ('sedan', 2), ('wagon', 1), ('wagon', 2), ('pickup', 1), ('pickup', 2))]
 jobs += [(L.cruiser2, (), 9), (L.lift2, (), 11), (L.booth2, (), 7), (L.counter2, (), 9), (L.jukebox2, (), 8), (L.pendant2, (), 4), (L.box_empty2, (), 9), (L.trash_can2, (), 9), (L.condiments2, (), 10)]
-jobs += [(L.gondola_a, (), 13), (L.gondola_b, (), 13), (L.gondola_w, (), 12), (L.gondola_w, ('LootGondola_g', True), 10), (L.cooler4, (), 14), (L.cooler2, (), 13), (L.spill_loot, (), 12), (L.patio_light, (), 9), (L.pump_one, (), 9)]
+jobs += [(L.gondola_a, (), 13), (L.gondola_b, (), 13), (L.gondola_w, (), 12), (L.gondola_w, ('LootGondola_g', True), 10), (L.cooler4, (), 17), (L.cooler2, (), 13), (L.spill_loot, (), 12), (L.patio_light, (), 9), (L.pump_one, (), 9)]
 jobs += [(f, (), n) for f, n in L.TERRACE + L.FLOORS + L.PARTS12]
 MAP['overrides']['LootGondola'] = MAP['overrides']['LootSpill'] = {'steel': 'SmoothPlastic', 'laminate': 'Cardboard'}
 MAP['overrides']['BackGround'] = {'teal': 'Grass', 'concrete': 'Concrete'}

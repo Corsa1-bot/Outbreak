@@ -1,0 +1,14 @@
+Outbreak (Roblox co-op first-person zombie wave game, dark night gas station, late 80s / early 90s feel). Build ONE new MELEE weapon as a 3D primitive kit in a NEW file `hawk-kit.js`. Format: copy the whole of `armoury2-base.js` (PAL, tools(), PI, RAKE) verbatim at the top, then one function `Hawk(THREE)` that returns the root Group named 'Hawk', then a scene. Our converter turns every Box/Cylinder/Sphere into a Roblox Part, so:
+- Geometry: ONLY the B / C / S helpers (Box, Cylinder with equal radii, Sphere). No other geometry, no CSG, no textures, no mesh scaling. Curves are built from short rotated segments. Materials ONLY by PAL slot name.
+- 1 unit = 1 stud, Y up. Origin = centre of the RIGHT hand's grip on the handle; the handle runs along Z and the business end points -Z; the cutting edge faces -Y (down) and the spine/back +Y. Our current knife for scale: handle 0.27 long, radius 0.038-0.046, blade 0.09 tall x 0.02 thick, tip at z = -0.675.
+- Art rules (the user's bar): chunky and readable in first person, never skinny. Three depths (body, raised plate, trim). Two tones + ONE accent. Detail from real sub-parts (rivets, pins, wraps, bevels, an edge bevel strip in a lighter slot so the edge catches light), never noise. Worn but loved: a little edge wear, one or two small Blood spatters at most.
+- Slot: KNIFE-SLOT replacement (one-handed, quick chops).
+
+HAWK (~70-100 parts): a TACTICAL TOMAHAWK, our own design: chop and hook. Overall ~1.05 long. Here the handle runs from the grip toward -Z and the head sits at the far end: handle end (knob) at z = +0.18, head at z = -0.80.
+- Handle (Polymer, ~0.06 x 0.08 oval section built from boxes + cylinders) with a paracord wrap (Paracord, a run of thin tilted rings) over the grip half z = -0.20..+0.15, a flared knob (SteelDark) at the end with a lanyard hole.
+- Head (SteelDark body with a raised Steel cheek plate, one bold sawtooth marking in Accent 0xd9a21b): a bearded axe blade on the -Y side (~0.30 tall from the handle, 0.24 long edge along Z, built from stepped boxes so the beard sweeps back), the edge as a BladeEdge bevel strip; a back spike on the +Y side (~0.20 long, tapering, built from 3 stepped boxes); three bolts through the head into the handle; two cut-out lightening holes (dark recesses) in the head.
+- Groups: Handle and Head. Markers: Grip (0,0,0), Tip (middle of the edge), Spike (the spike point).
+
+After building, add a scene: dark background, slow turntable, the weapon side-on (edge down, tip left), a 1-stud grid floor and our knife's size as a grey reference bar (0.85 long) beside it; plus two close-ups of the head (edge bevel, spike, lashing) and the paracord wrap.
+
+Go ahead and build it now, in this order: copy the base, Hawk(), then the scene. End the file with `export const KIT = { Hawk };`. Don't stop after copying the base.

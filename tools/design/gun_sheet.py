@@ -68,7 +68,7 @@ for name in names:
     sc.render.resolution_x, sc.render.resolution_y = 1000, 520
     for v in VIEWS:
         d = {"L": (1, 0, .05), "Q": (.75, .95, .55), "F": (.8, -.75, .3), "R": (-1, 0, .05), "B": (.05, 1, .14)}[v]
-        cam.type = "ORTHO" if v in "LR" else "PERSP"; cam.ortho_scale = max((hi - lo).y * 1.08, (hi - lo).z * 2.05); cam.lens = 60
+        cam.type = "ORTHO" if v in "LR" else "PERSP"; cam.ortho_scale = float(os.environ["ORTHO"]) if os.environ.get("ORTHO") else max((hi - lo).y * 1.08, (hi - lo).z * 2.05); cam.lens = 60  # ORTHO: a fixed scale for size lineups
         co.location = mid + Vector(d).normalized() * span * 1.75
         co.rotation_euler = (mid - co.location).to_track_quat("-Z", "Y").to_euler()
         sc.render.filepath = os.path.join(out, "%s_%s.png" % (name, v)); bpy.ops.render.render(write_still=True)

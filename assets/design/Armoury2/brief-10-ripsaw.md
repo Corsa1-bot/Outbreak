@@ -1,0 +1,19 @@
+Outbreak (Roblox co-op first-person zombie wave game, dark night gas station, late 80s / early 90s feel). Build ONE new MELEE weapon as a 3D primitive kit in a NEW file `ripsaw-kit.js`. Format: copy the whole of `armoury2-base.js` (PAL, tools(), PI, RAKE) verbatim at the top, then one function `Ripsaw(THREE)` that returns the root Group named 'Ripsaw', then a scene. Our converter turns every Box/Cylinder/Sphere into a Roblox Part, so:
+- Geometry: ONLY the B / C / S helpers (Box, Cylinder with equal radii, Sphere). No other geometry, no CSG, no textures, no mesh scaling. Curves are built from short rotated segments. Materials ONLY by PAL slot name.
+- 1 unit = 1 stud, Y up. Origin = centre of the RIGHT hand's grip on the handle; the handle runs along Z and the business end points -Z; the cutting edge faces -Y (down) and the spine/back +Y. Our current knife for scale: handle 0.27 long, radius 0.038-0.046, blade 0.09 tall x 0.02 thick, tip at z = -0.675.
+- Art rules (the user's bar): chunky and readable in first person, never skinny. Three depths (body, raised plate, trim). Two tones + ONE accent. Detail from real sub-parts (rivets, pins, wraps, bevels, an edge bevel strip in a lighter slot so the edge catches light), never noise. Worn but loved: a little edge wear, one or two small Blood spatters at most.
+- Slot: MAIN-SLOT melee (two-handed, held to grind: continuous damage).
+
+RIPSAW (~200-280 parts): a PETROL CHAINSAW, our own design (no real brand), loud and heavy. The RIGHT hand on the rear trigger handle at the origin, the left hand on the wrap-around top handle; the bar points -Z.
+- Engine body (Orange 0xd8661c shell over a Polymer charcoal base; two tones + steel) ~0.34 wide x 0.36 tall x 0.62 long from z = +0.10 to -0.52, centre y = 0.05: a top cover with a raised plate and vent slots (dark recesses), an air-filter cover with a twist knob, a fuel cap (Polymer, knurled ring) and an oil cap, a bold sawtooth marking (Polymer) on each side.
+- Rear handle: a closed loop (Polymer) around the origin with a throttle trigger (Orange) and a throttle lockout lever on top; the right hand closes around it like our Pistol grip (0.09 x 0.28 x 0.12 area).
+- Wrap-around front handle (SteelDark tube radius 0.022, built from segments) arching over the body at z = -0.30 and down the left side; a CHAIN BRAKE hand guard (Polymer plate) standing in front of it.
+- Pull-start on the right side: recoil housing with a T-handle (Rubber) on a short cord.
+- Muffler (SteelDark) on the front-right with a perforated heat shield (rows of dark recesses), a spark-arrestor screen.
+- Bar (Steel, 0.022 thick x 0.15 tall) from z = -0.52 to -1.75, with two rivets, a lighter wear strip along the edge, a rounded nose with a sprocket (SteelDark cylinder + small teeth).
+- Chain group: the chain running around the bar: alternating cutter teeth (SteelWorn, small L-shaped boxes) and tie straps along the top and bottom runs (~2 per 0.1) and around the nose; a few teeth with Blood.
+- Groups: Handle (everything fixed), Chain (moves), Brake (the chain-brake guard). Markers: Grip (0,0,0), LeftGrip (on the front handle top centre), Tip (bar nose), Exhaust (muffler outlet).
+
+After building, add a scene: dark background, slow turntable, the weapon side-on (edge down, tip left), a 1-stud grid floor and our knife's size as a grey reference bar (0.85 long) beside it; plus two close-ups of the chain bar nose (teeth + sprocket) and the engine side (pull start, muffler).
+
+Go ahead and build it now, in this order: copy the base, Ripsaw(), then the scene. End the file with `export const KIT = { Ripsaw };`. Don't stop after copying the base.

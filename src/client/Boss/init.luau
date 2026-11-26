@@ -12,6 +12,7 @@ local FirstPerson = require(script.Parent.Camera.FirstPerson)
 local Bars = require(script.Bars)
 local Impacts = require(script.Impacts)
 local Acid = require(script.Acid)
+local Necro = require(script.Necro)
 
 local Boss = {}
 local live = {} -- model -> { drive, growl }
@@ -163,6 +164,14 @@ Net.on("Boss", function(e)
 		stopMusic()
 	elseif e.kind == "Spit" and typeof(e.from) == "Vector3" and typeof(e.to) == "Vector3" then
 		Acid.spit(e)
+	elseif e.kind == "SummonWarn" and type(e.spots) == "table" then
+		Necro.summonWarn(e.spots, e.at or workspace:GetServerTimeNow() + 1)
+	elseif e.kind == "Summon" and type(e.spots) == "table" then
+		Necro.summon(e.spots, e.rise or 1.4)
+	elseif e.kind == "HowlWarn" and typeof(e.boss) == "Instance" then
+		Necro.howlWarn(e.boss, e.at or workspace:GetServerTimeNow() + 0.7)
+	elseif e.kind == "Howl" and typeof(e.pos) == "Vector3" then
+		Necro.howl(e.boss, e.pos, e.radius or 30)
 	elseif e.kind == "Fall" and typeof(e.pos) == "Vector3" then
 		Impacts.fall(e.pos)
 	end
@@ -170,6 +179,7 @@ end)
 
 function Boss.start()
 	Acid.start()
+	Necro.start()
 	local folder = workspace:WaitForChild("Zombies")
 	folder.ChildAdded:Connect(function(z)
 		task.defer(track, z)

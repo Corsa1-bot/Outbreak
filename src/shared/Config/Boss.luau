@@ -76,13 +76,21 @@ Boss.Kinds = {
 			LeadShare = 0.3, Miss = 5, Damage = 30, Splash = 4.5, Melt = { Time = 3, Dps = 12 }, Puddle = { Radius = 5.5, Time = 6, Dps = 18 } },
 		Slam = { Every = 8, EnragedEvery = 6, Damage = 40 },
 	},
-	-- round 20, after the Behemoth falls (original design): runs you down, slashes with bone scythes, spits violet acid
+	-- round 20 (original design): runs you down and slashes with bone scythes. 2026-11-26 (user): a NECROMANCER now, no
+	-- acid: raises a ring of skeletons round itself and roars (damage + slow + a screen hit on whoever it reaches).
+	-- Health 0.9 -> 0.8: the skeletons soak fire meanwhile.
 	Abom = {
-		Titles = { "THE HOLLOW" }, HealthMult = 0.9, Scale = 1.1,
+		Titles = { "THE HOLLOW" }, HealthMult = 0.8, Scale = 1.1,
 		Speed = { Walk = 13, Run = 21 }, RunFrom = 10,
 		Smash = { Anim = "Slash", Damage = 60, Range = 10, Cone = 0.2, Cooldown = 1.0, WindUp = 0.45, Length = 1.0 },
-		Spit = { On = true, Color = "Void", Every = 5, EnragedEvery = 3.5, Min = 14, Max = 70, Release = 0.62, Speed = 50, Lob = 0.2,
-			LeadShare = 0.35, Miss = 4.5, Damage = 25, Splash = 4.5, Melt = { Time = 3, Dps = 14 }, Puddle = { Radius = 6, Time = 5, Dps = 20 } },
+		Spit = { On = false },
+		-- arms up, scythes driven into the ground at Release; the skeletons claw up out of it over Rise s. Never more than
+		-- MaxAlive of its skeletons standing; they fall apart when it dies. The first raise comes early.
+		Summon = { On = true, Kind = "Skeleton", Every = 14, EnragedEvery = 10, Count = 3, EnragedCount = 5, MaxAlive = 8,
+			Radius = { 5, 9 }, Release = 1.15, Rise = 1.4, Depth = 5 },
+		-- the roar: drawn-in breath, then a blast at Release. Anyone within Range it can see takes Damage (down to half at
+		-- the edge) and is slowed to Slow x for Time s (Concussion's stun path: blur, ringing ears, legs easing back)
+		Howl = { On = true, Every = 11, EnragedEvery = 8, Max = 26, Release = 0.75, Range = 30, Damage = 22, Slow = 0.45, Time = 2.6 },
 		Slam = { Every = 10, EnragedEvery = 7 },
 	},
 }

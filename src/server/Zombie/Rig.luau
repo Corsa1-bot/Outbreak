@@ -13,6 +13,7 @@ local LOOK = {
 	Armoured = { shirt = Color3.fromRGB(30, 34, 44), pants = Color3.fromRGB(26, 28, 34), h = 1.05, w = 1.15, d = 1.1 },
 	Bloater = { shirt = Color3.fromRGB(96, 104, 70), pants = Color3.fromRGB(50, 48, 40), h = 1, w = 1.6, d = 1.6 },
 	Boss = { shirt = Color3.fromRGB(60, 40, 36), pants = Color3.fromRGB(40, 36, 34), h = 2, w = 2, d = 1.8 },
+	Skeleton = { shirt = Color3.fromRGB(176, 168, 146), pants = Color3.fromRGB(150, 142, 122), h = 1, w = 0.8, d = 0.8, skin = Color3.fromRGB(190, 182, 160) },
 }
 local Types = require(ReplicatedStorage.Shared.Config.Zombies).Types
 
@@ -41,9 +42,10 @@ end
 local function placeholder(kind: string): Model
 	local look = LOOK[kind]
 	local desc = Instance.new("HumanoidDescription")
-	desc.HeadColor = SKIN
-	desc.LeftArmColor = SKIN
-	desc.RightArmColor = SKIN
+	local skin = look.skin or SKIN
+	desc.HeadColor = skin
+	desc.LeftArmColor = skin
+	desc.RightArmColor = skin
 	desc.TorsoColor = look.shirt
 	desc.LeftLegColor = look.pants
 	desc.RightLegColor = look.pants

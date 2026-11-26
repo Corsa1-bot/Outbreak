@@ -268,6 +268,19 @@ local function run(model: Model, w, opts)
 	local enraged = false
 	local lastCharge = os.clock() - 3 -- the first charge comes early
 	local lastSpit = os.clock() - 1
+	local lastSummon = os.clock() - (Config.Summon and Config.Summon.Every or 0) + 4 -- the first raise comes early
+	local lastHowl = os.clock() - 3
+	local raised = {} -- its standing skeletons: they fall apart when it dies
+	hum.Died:Once(function()
+		for z in raised do
+			local zh = z:FindFirstChildOfClass("Humanoid")
+			if zh and zh.Health > 0 then
+				task.delay(0.3 + math.random() * 0.8, function()
+					zh.Health = 0
+				end)
+			end
+		end
+	end)
 	local prey, preyUntil = nil, 0
 	local orbit, orbitFlip = math.random() < 0.5 and 1 or -1, 0
 	local lastPos, lastMoved = root.Position, os.clock()
@@ -406,6 +419,88 @@ local function run(model: Model, w, opts)
 		end)
 	end
 
+	-- necromancer (Hollow): rears up and drives its scythes into the ground; a ring of skeletons claws up round it
+	local function summon(count: number)
+		local S = Config.Summon
+		local params = worldParams(model)
+		local base = root.Position - Vector3.new(0, standHeight, 0)
+		local spots, turn = {}, math.random() * math.pi * 2
+		for i = 1, count * 3 do
+			if #spots >= count then
+				break
+			end
+			local a = turn + (i / count) * math.pi * 2 + (math.random() - 0.5) * 0.6
+			local r = S.Radius[1] + math.random() * (S.Radius[2] - S.Radius[1])
+			local flat = Vector3.new(math.cos(a), 0, math.sin(a)) * r
+			local chest = base + Vector3.new(0, 3, 0)
+			if not workspace:Raycast(chest, flat, params) then
+				local floor = workspace:Raycast(chest + flat, Vector3.new(0, -8, 0), params)
+				if floor and floor.Normal.Y > 0.7 then
+					table.insert(spots, floor.Position)
+				end
+			end
+		end
+		if #spots == 0 then
+			return
+		end
+		act("Summon", Pose.Length.Summon)
+		fire({ kind = "SummonWarn", boss = model, spots = spots, at = now() + S.Release })
+		task.delay(S.Release, function()
+			if hum.Health <= 0 or not root.Parent or not opts.summon then
+				return
+			end
+			fire({ kind = "Summon", boss = model, spots = spots, rise = S.Rise })
+			for _, at in spots do
+				local face = CFrame.lookAt(at, at + (at - base) * Vector3.new(1, 0, 1))
+				local z = opts.summon(S.Kind, face, S)
+				if z then
+					raised[z] = true
+					z.Destroying:Once(function()
+						raised[z] = nil
+					end)
+					local zh = z:FindFirstChildOfClass("Humanoid")
+					zh.Died:Once(function()
+						raised[z] = nil
+					end)
+				end
+			end
+		end)
+	end
+
+	-- the roar: breath drawn in, then a blast. Whoever it reaches (in range, in sight) is hurt, slowed and stunned
+	local function howl()
+		local H = Config.Howl
+		act("Howl", Pose.Length.Howl)
+		fire({ kind = "HowlWarn", boss = model, at = now() + H.Release })
+		task.delay(H.Release, function()
+			if hum.Health <= 0 or not root.Parent then
+				return
+			end
+			local head = model:FindFirstChild("Head")
+			local mouth = head and head.Position or root.Position + Vector3.new(0, 4, 0)
+			fire({ kind = "Howl", boss = model, pos = mouth, radius = H.Range })
+			for _, p in Survivors.list() do
+				local _, r = Survivors.standing(p)
+				local d = r and (r.Position - mouth).Magnitude
+				if d and d < H.Range and not ZombieUtil.blocked(mouth, r.Position) then
+					Survivors.hurt(p, H.Damage * hit * (1 - 0.5 * d / H.Range), mouth)
+					p:SetAttribute("StunnedMult", 1)
+					p:SetAttribute("StunnedSlow", H.Slow)
+					p:SetAttribute("StunnedUntil", workspace:GetServerTimeNow() + H.Time)
+					p:SetAttribute("HowlHit", workspace:GetServerTimeNow())
+				end
+			end
+		end)
+	end
+
+	local function standing(): number
+		local n = 0
+		for _ in raised do
+			n += 1
+		end
+		return n
+	end
+
 	-- the entrance: roar, nobody can hurt him until it's done
 	model:SetAttribute("Invulnerable", true)
 	act("Roar", Config.Roar)
@@ -498,6 +593,16 @@ local function run(model: Model, w, opts)
 			lastCharge = t
 			lastSlam = math.max(lastSlam, t - 2)
 			charge(target)
+		elseif Config.Summon and Config.Summon.On and t - lastSummon >= (enraged and Config.Summon.EnragedEvery or Config.Summon.Every)
+			and standing() < Config.Summon.MaxAlive then
+			lastSummon = t
+			lastHowl = math.max(lastHowl, t - Config.Howl.Every + 3)
+			summon(math.min(enraged and Config.Summon.EnragedCount or Config.Summon.Count, Config.Summon.MaxAlive - standing()))
+		elseif Config.Howl and Config.Howl.On and dist <= Config.Howl.Max and t - lastHowl >= (enraged and Config.Howl.EnragedEvery or Config.Howl.Every)
+			and not ZombieUtil.blocked(root.Position + Vector3.new(0, 3, 0), target.Position) then
+			lastHowl = t
+			lastSlam = math.max(lastSlam, t - 2)
+			howl()
 		elseif Config.Spit and Config.Spit.On and dist >= Config.Spit.Min and dist <= Config.Spit.Max
 			and t - lastSpit >= (enraged and Config.Spit.EnragedEvery or Config.Spit.Every)
 			and not ZombieUtil.blocked(root.Position + Vector3.new(0, 3, 0), target.Position) then

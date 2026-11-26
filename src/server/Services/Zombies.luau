@@ -188,8 +188,13 @@ local function standAt(point: BasePart, w, height: number): CFrame
 	return CFrame.lookAt(at, Vector3.new(facing.X, at.Y, facing.Z)) - Vector3.new(0, at.Y - height, 0)
 end
 
-local function spawnOne(round: number, kind: string?)
-	local point, w = pickSpawn()
+-- rise = { at: CFrame on the floor, Rise: seconds, Depth: studs } for a boss's summon: it claws up out of the ground
+-- there (anchored meanwhile) and only then starts hunting
+local function spawnOne(round: number, kind: string?, rise)
+	local point, w
+	if not rise then
+		point, w = pickSpawn()
+	end
 	kind = kind or pickType(round)
 	local t = Config.Types[kind]
 
@@ -206,10 +211,19 @@ local function spawnOne(round: number, kind: string?)
 	if t.Helmet then
 		zombie:SetAttribute("Helmet", true)
 	end
-	zombie:PivotTo(standAt(point, w, hum.HipHeight + root.Size.Y / 2))
+	local stand = hum.HipHeight + root.Size.Y / 2
+	if rise then
+		zombie:SetAttribute("Summoned", true)
+		root.Anchored = true
+		zombie:PivotTo(rise.at + Vector3.new(0, stand - rise.Depth, 0))
+	else
+		zombie:PivotTo(standAt(point, w, stand))
+	end
 	Physics.set(zombie, "Zombies")
 	zombie.Parent = folder
-	root:SetNetworkOwner(nil)
+	if not rise then
+		root:SetNetworkOwner(nil)
+	end
 	track(zombie)
 
 	local anim = Anim.new(zombie, speed ~= "Walk")
@@ -231,6 +245,26 @@ local function spawnOne(round: number, kind: string?)
 			< math.min(Config.Leap.ShareMax, Config.Leap.Share + Config.Leap.ShareGrow * (round - Config.Leap.FromRound)),
 	}
 	task.spawn(function()
+		if rise then
+			zombie:SetAttribute("Rising", true)
+			local from, start = zombie:GetPivot(), os.clock()
+			while hum.Health > 0 and zombie.Parent do
+				local a = math.min(1, (os.clock() - start) / rise.Rise)
+				-- jerky climb: fast, a stall, fast again (dragging itself out)
+				local k = a < 0.5 and a * 1.4 or 0.7 + (a - 0.5) * 0.6
+				zombie:PivotTo(from + Vector3.new(0, rise.Depth * math.min(k, 1), 0))
+				if a >= 1 then
+					break
+				end
+				task.wait()
+			end
+			zombie:SetAttribute("Rising", nil)
+			if hum.Health <= 0 or not zombie.Parent then
+				return
+			end
+			root.Anchored = false
+			root:SetNetworkOwner(nil)
+		end
 		Brain.run(zombie, w, stats, anim)
 	end)
 	return zombie
@@ -316,6 +350,14 @@ local function spawnBoss(tier: number, players: number, lineup: { string }?, at:
 		relocate = function()
 			local p, win = pickSpawn()
 			return standAt(p, win, 0) + Vector3.new(0, 6, 0), win
+		end,
+		-- a necromancer's summon: counted like any zombie this round (the round waits for it; it dies with the boss)
+		summon = function(kind, cf, S)
+			if workspace:GetAttribute("GameState") ~= "Playing" then
+				return nil
+			end
+			setLeft(left + 1)
+			return spawnOne(math.max(1, workspace:GetAttribute("Round") or 1), kind, { at = cf, Rise = S.Rise, Depth = S.Depth })
 		end,
 		onDead = function(model)
 			local root = model:FindFirstChild("HumanoidRootPart")

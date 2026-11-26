@@ -84,6 +84,58 @@ local function swing(zombie: Model, root: BasePart, anim, damage: number, reach:
 	end)
 end
 
+-- A pounce: crouch (the telegraph), then a real physics arc (server-owned, so clients see it interpolated and smooth)
+-- onto where the target is heading, claws out; a hit on landing. Returns once it is back on its feet.
+local function pounce(zombie: Model, root: BasePart, hum: Humanoid, anim, move, target: BasePart, damage: number, reach: number)
+	local L = Config.Leap
+	move.face(target.Position)
+	anim:leap("crouch")
+	task.wait(L.Crouch)
+	if hum.Health <= 0 or not target.Parent or root.Anchored then
+		anim:leap("land")
+		return
+	end
+	local lead = target.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * 0.25
+	local to = target.Position + (lead.Magnitude > 4 and lead.Unit * 4 or lead)
+	local from = root.Position
+	local run = (to - from) * Vector3.new(1, 0, 1)
+	local dist = math.max(run.Magnitude - 2, 1) -- land just in front of them, not inside them
+	local dir = run.Magnitude > 0.1 and run.Unit or root.CFrame.LookVector
+	local g = workspace.Gravity
+	local dy = math.clamp(to.Y - from.Y, -4, L.Apex - 0.5)
+	local vy = math.sqrt(2 * g * L.Apex)
+	local time = vy / g + math.sqrt(2 * (L.Apex - dy) / g)
+	local speed = dist / time
+	move.stop()
+	anim:leap("air")
+	zombie:SetAttribute("Swing", (zombie:GetAttribute("Swing") or 0) + 1) -- the attack voice: a shriek on take-off
+	local walk = hum.WalkSpeed
+	hum.WalkSpeed = speed -- the Humanoid's air control holds this speed along the move direction
+	hum:ChangeState(Enum.HumanoidStateType.Jumping)
+	root.AssemblyLinearVelocity = dir * speed + Vector3.new(0, vy, 0)
+	local start, landed = os.clock(), false
+	while os.clock() - start < time + 0.5 and hum.Health > 0 and root.Parent do
+		hum:Move(dir)
+		local s = hum:GetState()
+		if os.clock() - start > time * 0.5 and (s == Enum.HumanoidStateType.Landed or s == Enum.HumanoidStateType.Running) then
+			landed = true
+			break
+		end
+		task.wait()
+	end
+	hum:Move(Vector3.zero)
+	hum.WalkSpeed = walk
+	anim:leap("land")
+	if hum.Health > 0 and landed then
+		local player, near, d = nearest(root.Position)
+		if player and d <= reach + 1.5 and math.abs(near.Position.Y - root.Position.Y) < 5 then
+			Survivors.hurt(player, damage * L.DamageMult, root.Position)
+		end
+	end
+	task.wait(0.35) -- back on its feet
+	move.reset()
+end
+
 -- shared with the boss brain
 Brain.flat = flat
 Brain.nearest = nearest
@@ -102,6 +154,7 @@ function Brain.run(zombie: Model, w, stats, anim)
 	local slot = Vector3.new(math.cos(angle), 0, math.sin(angle)) * 2.4
 	local lastPos, lastMoved = root.Position, os.clock()
 	local lastStep = 0
+	local lastLeap = os.clock() - Config.Leap.Cooldown * 0.5
 	local farSince = nil -- when this zombie first got > 120 studs from every player (leash)
 
 	local function relocate(now: number)
@@ -168,6 +221,13 @@ function Brain.run(zombie: Model, w, stats, anim)
 				lastStep = now
 				move.unstick()
 			end
+		elseif stats.leaper and state == "Chase" and target and not anim.crawling and not root.Anchored and now - lastLeap >= Config.Leap.Cooldown
+			and dist >= Config.Leap.Min and dist <= Config.Leap.Max and math.abs(target.Position.Y - root.Position.Y) < 3
+			and hum:GetState() == Enum.HumanoidStateType.Running
+			and Mover.clear(root.Position, Vector3.new(target.Position.X, root.Position.Y, target.Position.Z), hum.HipHeight + root.Size.Y / 2, 1.2) then
+			lastLeap, lastSwing = now, now
+			pounce(zombie, root, hum, anim, move, target, stats.damage, reach)
+			lastLeap, lastPos, lastMoved = os.clock() + math.random() * 2, root.Position, os.clock()
 		elseif target and dist <= reach and now - lastSwing >= Config.AttackCooldown and not root.Anchored then
 			lastSwing, lastMoved = now, now
 			move.face(target.Position)

@@ -86,6 +86,40 @@ function Anim:attack()
 	end)
 end
 
+-- The pounce (Brain): "crouch" coils down (the tell), "air" throws the arms out ahead with the legs tucked, "land" settles.
+-- Joint tweens replicate smoothly with the physics arc.
+function Anim:leap(phase: string)
+	if phase == "crouch" then
+		self.move:Stop(0.1)
+		self:pose("Waist", CFrame.Angles(rad(-32), 0, 0), 0.3, Enum.EasingStyle.Quad)
+		self:pose("Neck", CFrame.Angles(rad(28), 0, 0), 0.3)
+		self:pose("RightShoulder", CFrame.Angles(rad(-25), 0, rad(-20)), 0.3)
+		self:pose("LeftShoulder", CFrame.Angles(rad(-25), 0, rad(20)), 0.3)
+		self:pose("RightHip", CFrame.Angles(rad(45), 0, 0), 0.3)
+		self:pose("LeftHip", CFrame.Angles(rad(45), 0, 0), 0.3)
+		self:pose("RightKnee", CFrame.Angles(rad(-70), 0, 0), 0.3)
+		self:pose("LeftKnee", CFrame.Angles(rad(-70), 0, 0), 0.3)
+	elseif phase == "air" then
+		self:pose("Waist", CFrame.Angles(rad(-18), 0, 0), 0.12, Enum.EasingStyle.Quad)
+		self:pose("Neck", CFrame.Angles(rad(20), 0, 0), 0.12)
+		self:pose("RightShoulder", CFrame.Angles(rad(150), 0, rad(-18)), 0.12, Enum.EasingStyle.Quad)
+		self:pose("LeftShoulder", CFrame.Angles(rad(150), 0, rad(18)), 0.12, Enum.EasingStyle.Quad)
+		self:pose("RightElbow", CFrame.Angles(rad(20), 0, 0), 0.12)
+		self:pose("LeftElbow", CFrame.Angles(rad(20), 0, 0), 0.12)
+		self:pose("RightHip", CFrame.Angles(rad(70), 0, 0), 0.15)
+		self:pose("LeftHip", CFrame.Angles(rad(25), 0, 0), 0.15)
+		self:pose("RightKnee", CFrame.Angles(rad(-95), 0, 0), 0.15)
+		self:pose("LeftKnee", CFrame.Angles(rad(-60), 0, 0), 0.15)
+	else
+		for _, j in { "Waist", "Neck", "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow", "RightHip", "LeftHip", "RightKnee", "LeftKnee" } do
+			self:pose(j, CFrame.identity, 0.28, Enum.EasingStyle.Quad)
+		end
+		if self.moving then
+			self.move:Play(0.2)
+		end
+	end
+end
+
 -- Hunched reach while vaulting through a window.
 function Anim:climb(on: boolean)
 	if on then

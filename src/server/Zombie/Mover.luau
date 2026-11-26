@@ -20,7 +20,7 @@ local active = {}
 local plansThisFrame = 0
 
 local params = RaycastParams.new()
-params.CollisionGroup = "Zombies"
+params.CollisionGroup = "ZombieSight" -- the world + the props zombies may brush through (Modules/ZombiePass): sight still sees them
 params.RespectCanCollide = true
 
 local function flatten(v: Vector3): Vector3

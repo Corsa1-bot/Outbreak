@@ -2,6 +2,7 @@
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local BulletPass = require(game:GetService("ReplicatedStorage").Shared.Modules.BulletPass)
+local ZombiePass = require(game:GetService("ReplicatedStorage").Shared.Modules.ZombiePass)
 
 local Physics = {}
 
@@ -16,7 +17,7 @@ end
 Physics.set = set
 
 function Physics.start()
-	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot", "BulletPass", "ZombieBlock" } do
+	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot", "BulletPass", "ZombieBlock", "ZombiePass", "PassAll", "ZombieSight" } do
 		PhysicsService:RegisterCollisionGroup(g)
 	end
 	-- "Shot": no parts live in it; player bullet/knife casts use it (RaycastParams.CollisionGroup) so they hit
@@ -41,6 +42,22 @@ function Physics.start()
 	PhysicsService:CollisionGroupSetCollidable("BulletPass", "PlayerWall", false)
 	PhysicsService:CollisionGroupSetCollidable("BulletPass", "Ghost", false)
 	BulletPass.apply(workspace.Map.Level1.Structure)
+	-- props zombies slip through when they clip them (Modules/ZombiePass): ZombiePass = Default without Zombies, PassAll =
+	-- BulletPass without Zombies; ZombieSight = what the walkers' sight casts meet (the world + those props, no bodies)
+	for _, g in { "Zombies", "Ghost", "ZombieBlock" } do
+		PhysicsService:CollisionGroupSetCollidable("ZombiePass", g, false)
+		PhysicsService:CollisionGroupSetCollidable("PassAll", g, false)
+	end
+	for _, g in { "Shot", "PlayerWall" } do
+		PhysicsService:CollisionGroupSetCollidable("PassAll", g, false)
+	end
+	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot", "ZombieBlock", "ZombieSight" } do
+		PhysicsService:CollisionGroupSetCollidable("ZombieSight", g, false)
+	end
+	local lastStop = workspace.Map.Level1.Structure:FindFirstChild("LastStop")
+	if lastStop then
+		ZombiePass.apply(lastStop)
+	end
 	local walls = workspace.Map.Level1:FindFirstChild("PlayerWalls")
 	if walls then
 		set(walls, "PlayerWall")

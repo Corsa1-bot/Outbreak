@@ -148,6 +148,38 @@ local function face(root: BasePart, pos: Vector3)
 	end
 end
 
+-- Wedged: hop 6-10 studs along the path (or toward the target) onto open floor he can see from above. True if he went.
+local function hop(model: Model, root: BasePart, move, target: BasePart, standHeight: number): boolean
+	local params = worldParams(model)
+	local aimAt = target.Position
+	if move.way and move.way[math.min(move.index + 1, #move.way)] then
+		aimAt = move.way[math.min(move.index + 1, #move.way)].Position
+	end
+	local dir = (aimAt - root.Position) * Vector3.new(1, 0, 1)
+	if dir.Magnitude < 0.5 then
+		return false
+	end
+	dir = dir.Unit
+	for _, k in { 9, 7, 5 } do
+		for _, turn in { 0, 30, -30 } do
+			local d = CFrame.Angles(0, math.rad(turn), 0) * dir
+			local over = root.Position + Vector3.new(0, 6, 0)
+			if not workspace:Raycast(over, d * k, params) then
+				local floor = workspace:Raycast(over + d * k, Vector3.new(0, -20, 0), params)
+				if floor and floor.Normal.Y > 0.7 and math.abs(floor.Position.Y - (root.Position.Y - standHeight)) < 6 then
+					play(model, "Breach")
+					task.wait(0.2)
+					leap(root, floor.Position + Vector3.new(0, standHeight, 0), 3.5, 0.6)
+					fire({ kind = "Smash", pos = floor.Position, power = 0.45 })
+					move.reset()
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
 -- Rip every plank off a window and squeeze through it.
 local function breach(model: Model, root: BasePart, w, standHeight: number)
 	face(root, root.Position + w.outside.LookVector)
@@ -406,7 +438,11 @@ local function run(model: Model, w, opts)
 			move.go(goal)
 			if dist <= Config.Smash.Range * 1.5 then
 				lastMoved = t -- in reach, waiting on the smash cooldown: not stuck
-			elseif t - lastMoved > 3 and t - lastSide > 2 and t - lastMoved < 10 then
+			elseif t - lastMoved > 5 and t - lastSide > 1.5 and t - lastMoved < 10 and hop(model, root, move, target, standHeight) then
+				-- still wedged after sliding off: a short leap over whatever holds him, along his path (user: "gets stuck a lot")
+				lastSide = t
+				lastPos, lastMoved = root.Position, os.clock()
+			elseif t - lastMoved > 2.5 and t - lastSide > 1.5 and t - lastMoved < 10 then
 				lastSide = t
 				move.unstick()
 			elseif t - lastMoved > 10 and opts.relocate then

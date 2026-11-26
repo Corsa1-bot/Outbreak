@@ -18,6 +18,7 @@ local Windows = require(script.Parent.Windows)
 local Physics = require(script.Parent.Physics)
 local Unlocks = require(script.Parent.Unlocks)
 local Drops = require(script.Parent.Drops)
+local Gas = require(script.Parent.Gas)
 
 local rng = Random.new()
 
@@ -96,6 +97,13 @@ local function burst(zombie: Model, b)
 		if d and d < b.Radius and not ZombieUtil.blocked(pos, r.Position) then
 			Survivors.hurt(p, b.Damage * math.max(0.3, 1 - d / b.Radius), pos)
 		end
+	end
+	if b.Cloud then
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { workspace.Zombies }
+		local floor = workspace:Raycast(pos, Vector3.new(0, -8, 0), params)
+		Gas.cloud(floor and floor.Position or pos - Vector3.new(0, 2.5, 0), b.Cloud, "Bile")
 	end
 end
 

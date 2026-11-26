@@ -42,7 +42,7 @@ Boss.Slam = {
 Boss.Roar = 2.2
 Boss.HitReactEvery = 0.2 -- flinch each time this fraction of health goes
 Boss.WeakFlinch = 5 -- seconds between weak-spot flinches (1.5 kept him frozen)
-Boss.WeakMult = 3 -- on top of the head multiplier, for the WeakSpot growth
+Boss.WeakMult = 3 -- on top of the head multiplier: the WeakSpot growth and every boss's glowing core (Zombie/Damage)
 Boss.HeadMult = 2 -- his head is huge, so plain head hits count less than a zombie's x4
 Boss.Points = { Kill = 1000, Hit = 10, Weak = 20 }
 Boss.Drop = "Legendary" -- guaranteed boost rarity on kill (plus a power-up)

@@ -1,7 +1,13 @@
--- Boss acid (Bloat: bile green, Abomination: violet). Layers per vault/models-vfx.md:
---   the glob: a bright core in a wet translucent shell, dripping and steaming along a lobbed arc, a light that moves with it
---   the hit: droplets flung out (they fall), a steam burst, a flash
---   the puddle: a wet sheen on the floor that bubbles and steams, lit from inside, shrinking away when it is spent
+-- Boss acid v3 (Swell: bile green, Hollow: violet). User 2026-11-26: the spit is "not a line coming out, it's a spread
+-- splash", and the pool was "not the quality I expect, research first". Method (vault/models-vfx.md, liquid VFX):
+--   the spit: a gush of liquid, not a rope. Dome-shaded blobs, stretched along their flight (VelocityParallel + Squash),
+--     thrown on the server's exact arc (speed + gravity that land on the same spot), fanned into a cone by spread angle
+--     and speed range; fine droplets fan wider, some spill off the lip and fall short, mist round the mouth
+--   the hit: a crown of droplets thrown up and out, a burst of fumes, a flash; the gush keeps landing for a beat
+--   the pool: an erosion flipbook (spreads in from the impact keeping its lobed edge, dries out the same way) with
+--     baked wet shading + meniscus rim, a brighter inner pool, a looping caustic shine so the surface moves, a dark
+--     wet stain under it that lingers, bubbles that pop, rising fumes, a light inside; snapped to the ground
+--     (raycast); stray drops make small pools round it
 --   on you (Melting attr, server time): a sizzling tinted edge on the screen with runs dripping down, pulsing
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -13,7 +19,14 @@ local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Acid = {}
 
 local SMOKE_TEX = "rbxassetid://13013256540" -- Grid4x4 smoke flipbook
-local SPARK_TEX = "rbxasset://textures/particles/sparkles_main.dds"
+-- tools/fx/acid_tex2.py (greyscale, tinted here)
+local BLOB_TEX = "rbxassetid://121478558843828" -- 2x2 dome-shaded blobs
+local MIST_TEX = "rbxassetid://83635367076619"
+local BUBBLE_TEX = "rbxassetid://137365852993189"
+local POOLS = { -- 4x4 sheets: body = erosion frames 0 (a small core) .. 15 (spread), shine = a 16-frame loop
+	{ body = "rbxassetid://139365179517950", shine = "rbxassetid://84906967882879" },
+	{ body = "rbxassetid://102655309690027", shine = "rbxassetid://73283352013126" },
+}
 local TINT = {
 	Bile = { hot = Color3.fromRGB(200, 255, 110), mid = Color3.fromRGB(130, 220, 50), dark = Color3.fromRGB(46, 84, 20) },
 	Void = { hot = Color3.fromRGB(236, 200, 255), mid = Color3.fromRGB(170, 80, 255), dark = Color3.fromRGB(58, 18, 92) },
@@ -27,46 +40,68 @@ local function seq(...)
 	return NumberSequence.new(list)
 end
 
+local function with(base, extra)
+	local out = table.clone(base)
+	for k, v in extra do
+		out[k] = v
+	end
+	return out
+end
+
 local function emitters(t)
+	local blob = {
+		Texture = BLOB_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Loop,
+		FlipbookFramerate = NumberRange.new(0), FlipbookStartRandom = true, -- each blob keeps one of the four shapes
+		Orientation = Enum.ParticleOrientation.VelocityParallel, Color = ColorSequence.new(t.hot, t.mid),
+		LightEmission = 0.3, LightInfluence = 0.6, Brightness = 1.4,
+	}
 	return {
-		drip = Fx.emitter({
-			Texture = SPARK_TEX, Color = ColorSequence.new(t.hot, t.mid), LightEmission = 0.8, LightInfluence = 0.2,
-			Size = seq({ 0, 0.22 }, { 1, 0.05 }), Transparency = seq({ 0, 0 }, { 0.8, 0.2 }, { 1, 1 }),
-			Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(0.5, 2), SpreadAngle = Vector2.new(180, 180),
-			Acceleration = Vector3.new(0, -40, 0), Rate = 40,
+		-- the gush: fat blobs, stretched along the flight, a little wobble in size (squash and stretch)
+		gob = Fx.emitter(with(blob, {
+			Size = seq({ 0, 0.4 }, { 0.12, 0.85 }, { 0.5, 0.7 }, { 1, 0.75 }), Squash = seq({ 0, -0.3 }, { 0.15, 1 }, { 0.6, 0.5 }, { 1, 0.8 }),
+			Transparency = seq({ 0, 0 }, { 0.95, 0 }, { 1, 1 }), Rotation = NumberRange.new(-12, 12),
+		})),
+		-- droplets: many, small, fanned wider
+		drop = Fx.emitter(with(blob, {
+			Size = seq({ 0, 0.2 }, { 1, 0.12 }), Squash = seq({ 0, 0.6 }, { 1, 1.3 }), Transparency = seq({ 0, 0 }, { 0.9, 0.05 }, { 1, 1 }),
+		})),
+		mist = Fx.emitter({
+			Texture = MIST_TEX, Color = ColorSequence.new(t.hot, t.mid), LightEmission = 0.4, LightInfluence = 0.5,
+			Size = seq({ 0, 0.7 }, { 1, 2.8 }), Transparency = seq({ 0, 0.35 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-60, 60), Lifetime = NumberRange.new(0.3, 0.55), Drag = 4,
 		}),
+		-- the crown: droplets thrown up and out of the hit
+		crown = Fx.emitter(with(blob, {
+			Size = seq({ 0, 0.38 }, { 1, 0.12 }), Squash = seq({ 0, 1.4 }, { 1, 0.3 }), Transparency = seq({ 0, 0 }, { 0.8, 0.05 }, { 1, 1 }),
+			Lifetime = NumberRange.new(0.35, 0.7), Speed = NumberRange.new(8, 19), SpreadAngle = Vector2.new(60, 60),
+			Acceleration = Vector3.new(0, -70, 0),
+		})),
 		steam = Fx.emitter({
 			Texture = SMOKE_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 			Color = ColorSequence.new(t.mid, t.dark), LightEmission = 0.25, LightInfluence = 0.5,
-			Size = seq({ 0, 0.6 }, { 1, 2.4 }), Transparency = seq({ 0, 0.6 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
-			Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(0.5, 1.5), Acceleration = Vector3.new(0, 3, 0), Rate = 16,
-		}),
-		splash = Fx.emitter({
-			Texture = SPARK_TEX, Color = ColorSequence.new(t.hot, t.mid), LightEmission = 0.9, LightInfluence = 0.2,
-			Size = seq({ 0, 0.35 }, { 1, 0.08 }), Transparency = seq({ 0, 0 }, { 0.7, 0.15 }, { 1, 1 }),
-			Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(10, 22), SpreadAngle = Vector2.new(70, 70),
-			Acceleration = Vector3.new(0, -60, 0), Drag = 1,
+			Size = seq({ 0, 0.6 }, { 1, 2.6 }), Transparency = seq({ 0, 0.65 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
+			Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(0.5, 1.5), Acceleration = Vector3.new(0, 3, 0), Rate = 10,
 		}),
 		puff = Fx.emitter({
 			Texture = SMOKE_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 			Color = ColorSequence.new(t.mid, t.dark), LightEmission = 0.3, LightInfluence = 0.4,
-			Size = seq({ 0, 2 }, { 1, 6 }), Transparency = seq({ 0, 0.35 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
-			Lifetime = NumberRange.new(0.9, 1.5), Speed = NumberRange.new(4, 9), SpreadAngle = Vector2.new(80, 80), Drag = 2,
+			Size = seq({ 0, 1.5 }, { 1, 5 }), Transparency = seq({ 0, 0.45 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
+			Lifetime = NumberRange.new(0.8, 1.3), Speed = NumberRange.new(3, 7), SpreadAngle = Vector2.new(80, 80), Drag = 2,
 		}),
+		-- bubbles swell on the surface and pop
 		bubble = Fx.emitter({
-			Texture = SPARK_TEX, Color = ColorSequence.new(t.hot), LightEmission = 0.7, LightInfluence = 0.3,
-			Size = seq({ 0, 0.05 }, { 0.6, 0.3 }, { 1, 0.4 }), Transparency = seq({ 0, 0.2 }, { 0.85, 0.2 }, { 1, 1 }),
-			Lifetime = NumberRange.new(0.4, 0.9), Speed = NumberRange.new(0.2, 1), SpreadAngle = Vector2.new(10, 10), Rate = 18,
+			Texture = BUBBLE_TEX, Color = ColorSequence.new(t.hot), LightEmission = 0.5, LightInfluence = 0.4,
+			Size = seq({ 0, 0.05 }, { 0.8, 0.5 }, { 0.93, 0.6 }, { 1, 0.05 }), Transparency = seq({ 0, 0.3 }, { 0.9, 0.05 }, { 1, 1 }),
+			Lifetime = NumberRange.new(0.5, 1.3), Speed = NumberRange.new(0, 0.2), Rate = 12,
 			Shape = Enum.ParticleEmitterShape.Cylinder, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 		}),
 	}
 end
 local SETS = { Bile = emitters(TINT.Bile), Void = emitters(TINT.Void) }
 
-local function part(name, shape, size, cf, color, material, transparency)
+local function part(name, size, cf)
 	local p = Instance.new("Part")
-	p.Name, p.Shape, p.Size, p.CFrame = name, shape or Enum.PartType.Block, size, cf
-	p.Color, p.Material, p.Transparency = color, material or Enum.Material.SmoothPlastic, transparency or 0
+	p.Name, p.Size, p.CFrame, p.Transparency = name, size, cf, 1
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Parent = Fx.folder
 	return p
@@ -79,111 +114,89 @@ local function light(parent, color, range, brightness)
 	return l
 end
 
--- user 2026-11-26: "a ball shooting out instead of a VFX stream". The spit is now a liquid stream: a run of Beams (wet
--- stream texture, flowing) along the lob arc, head racing ahead, tail leaving the mouth a beat later, so for a moment
--- the whole arc is one rope of acid; droplets rain off it, a spray bursts from the mouth, steam trails the head.
-local STREAM_TEX = "rbxassetid://77209575844762" -- tools/fx/acid_tex.py acid_stream.png (white, tinted here)
-local SPLAT_TEX = "rbxassetid://113958952775450" -- acid_splat.png
--- One stretch of the lob arc as a single curved Beam: the arc is a parabola (a quadratic Bezier), and any piece of it is
--- one too, which a Beam's cubic curve draws exactly: control points = the ends pushed along the arc's tangent by a third
--- of the piece. One continuous rope (Segments) instead of a chain of short beams that read as a dotted line.
-local function orient(att: Attachment, pos: Vector3, along: Vector3)
-	local x = along.Magnitude > 1e-4 and along.Unit or Vector3.xAxis
-	local up = math.abs(x.Y) > 0.98 and Vector3.zAxis or Vector3.yAxis
-	local y = (up - x * x:Dot(up)).Unit
-	att.WorldCFrame = CFrame.fromMatrix(pos, x, y)
+-- the floor under a point (not zombies, players or effects): position + normal
+local function ground(p: Vector3): (Vector3?, Vector3?)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.IgnoreWater = true
+	local skip = { Fx.folder }
+	local zs = workspace:FindFirstChild("Zombies")
+	if zs then
+		table.insert(skip, zs)
+	end
+	for _, pl in Players:GetPlayers() do
+		if pl.Character then
+			table.insert(skip, pl.Character)
+		end
+	end
+	params.FilterDescendantsInstances = skip
+	local hit = workspace:Raycast(p + Vector3.new(0, 2.5, 0), Vector3.new(0, -8, 0), params)
+	if hit then
+		return hit.Position, hit.Normal
+	end
+	return nil, nil
 end
 
 function Acid.spit(e)
 	local key = TINT[e.color] and e.color or "Bile"
 	local t, set = TINT[key], SETS[key]
-	local from, to, time, lob = e.from, e.to, math.max(e.time or 0.6, 0.15), e.lob or 4
-	local function at(a)
-		return from:Lerp(to, a) + Vector3.new(0, 4 * lob * a * (1 - a), 0)
+	local from, to, T, lob = e.from, e.to, math.max(e.time or 0.6, 0.15), e.lob or 4
+	-- The server's arc (Zombie/Boss) is from:Lerp(to, a) + up * 4*lob*a*(1-a) with a = time/T: a throw under gravity
+	-- g = 8*lob/T^2 at launch velocity v0 = (to - from)/T + up * 4*lob/T. Particles given that speed and gravity fly the
+	-- same arc to the same spot; the spread angle and speed range fan the gush out round it.
+	local g = 8 * lob / (T * T)
+	local v0 = (to - from) / T + Vector3.new(0, 4 * lob / T, 0)
+	local speed = v0.Magnitude
+	local mouth = part("AcidMouth", Vector3.one * 0.2, CFrame.lookAt(from, from + v0))
+	local function shoot(template, spread, lo, hi, lifeLo, lifeHi, rate)
+		local em = template:Clone()
+		em.EmissionDirection = Enum.NormalId.Front
+		em.SpreadAngle = Vector2.new(spread, spread)
+		em.Speed = NumberRange.new(speed * lo, speed * hi)
+		em.Acceleration = Vector3.new(0, -g, 0)
+		em.Lifetime = NumberRange.new(T * lifeLo, T * lifeHi)
+		em.Rate = rate
+		em.Enabled = true
+		em.Parent = mouth
+		return em
 	end
-	local function slope(a) -- d at / da
-		return (to - from) + Vector3.new(0, 4 * lob * (1 - 2 * a), 0)
-	end
-	local tailDelay = math.min(0.22, time * 0.45) -- how long the mouth keeps pouring after the head leaves
-	local host = part("AcidStream", nil, Vector3.one * 0.2, CFrame.new(from), t.mid, nil, 1)
-	local tailAtt, headAtt, midAtt = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Attachment")
-	tailAtt.Parent, headAtt.Parent, midAtt.Parent = host, host, host
-	local function beam(width0, width1, color, emission, length, speed, alpha)
-		local b = Instance.new("Beam")
-		b.Attachment0, b.Attachment1 = tailAtt, headAtt
-		b.Texture, b.TextureMode, b.TextureLength, b.TextureSpeed = STREAM_TEX, Enum.TextureMode.Wrap, length, speed
-		b.Color, b.LightEmission, b.LightInfluence = color, emission, 0.35
-		b.FaceCamera, b.Segments = true, 24
-		b.Width0, b.Width1 = width0, width1 -- thin where it leaves the mouth, fat at the head
-		b.Transparency = NumberSequence.new(alpha)
-		b.Parent = host
-		return b
-	end
-	-- a wet body and a brighter, faster core inside it
-	local beams = {
-		beam(0.35, 1.05, ColorSequence.new(t.mid, t.hot), 0.5, 2.6, -2.2, 0.08),
-		beam(0.12, 0.42, ColorSequence.new(t.hot), 0.9, 1.7, -3.6, 0.3),
+	local pour = math.min(0.26, T * 0.42) -- how long the mouth keeps gushing
+	local streams = {
+		shoot(set.gob, 3.5, 0.97, 1.03, 0.97, 1.02, 70), -- the body of it, tight on the arc
+		shoot(set.drop, 9, 0.88, 1.07, 0.9, 1.04, 150), -- the fan of droplets round it
+		shoot(set.drop, 22, 0.3, 0.6, 0.35, 0.6, 50), -- spilling off the lip, falling short
 	}
-	-- the head: droplets, steam and a light that travel with it
-	-- (Fx.emitter makes them disabled: the old glob never switched its drips / steam on, so it read as bare balls)
-	local drip, steam = set.drip:Clone(), set.steam:Clone()
-	drip.Enabled, steam.Enabled = true, true
-	drip.Parent, steam.Parent = headAtt, headAtt
-	local midDrip = set.drip:Clone()
-	midDrip.Rate, midDrip.Enabled = 25, true
-	midDrip.Parent = midAtt
-	local glow = light(headAtt, t.mid, 10, 1.1)
-	-- the spray out of the mouth, along the first stretch of the arc
-	local dir0 = (at(0.05) - from).Unit
-	local mouth = part("AcidMouth", nil, Vector3.one * 0.2, CFrame.lookAt(from, from + dir0), t.mid, nil, 1)
-	local spray = set.splash:Clone()
-	spray.EmissionDirection = Enum.NormalId.Front
-	spray.SpreadAngle = Vector2.new(18, 18)
-	spray.Speed = NumberRange.new(8, 16)
-	spray.Rate = 90
-	spray.Enabled = true
-	spray.Parent = mouth
-	spray:Emit(14)
-	local mouthSteam = set.steam:Clone()
-	mouthSteam.Enabled = true
-	mouthSteam.Parent = mouth
+	streams[1]:Emit(3)
+	streams[2]:Emit(12)
+	local mist = set.mist:Clone()
+	mist.EmissionDirection = Enum.NormalId.Front
+	mist.Speed = NumberRange.new(speed * 0.12, speed * 0.25)
+	mist.SpreadAngle = Vector2.new(25, 25)
+	mist.Parent = mouth
+	mist:Emit(10)
 	light(mouth, t.mid, 8, 0.9)
-
+	-- a light that rides the front of the gush
+	local lead = part("AcidLead", Vector3.one * 0.2, CFrame.new(from))
+	local glow = light(lead, t.mid, 10, 1.1)
 	local start = os.clock()
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
-		local now = os.clock() - start
-		local head = math.min(now / time, 1)
-		local tail = math.clamp((now - tailDelay) / time, 0, 1)
-		head = 1 - (1 - head) ^ 1.15 -- a touch faster off the lip
-		local span = math.max(head - tail, 1e-3)
-		local s0, s1 = slope(tail), slope(head)
-		orient(tailAtt, at(tail), s0)
-		orient(headAtt, at(head), s1)
-		for _, b in beams do
-			b.CurveSize0, b.CurveSize1 = s0.Magnitude * span / 3, s1.Magnitude * span / 3
-		end
-		midAtt.WorldPosition = at((tail + head) / 2)
-		if now > tailDelay * 0.8 then
-			spray.Enabled, mouthSteam.Enabled = false, false
-		end
-		-- the rope thins as the last of it lands
-		local fade = math.clamp((now - time) / tailDelay, 0, 1)
-		beams[1].Transparency = NumberSequence.new(0.08 + 0.9 * fade)
-		beams[2].Transparency = NumberSequence.new(0.3 + 0.7 * fade)
-		if tail >= 1 then
+		local a = math.min((os.clock() - start) / T, 1)
+		lead.Position = from:Lerp(to, a) + Vector3.new(0, 4 * lob * a * (1 - a), 0)
+		if a >= 1 then
 			conn:Disconnect()
-			drip.Enabled, steam.Enabled, midDrip.Enabled = false, false, false
-			for _, b in beams do
-				b.Enabled = false
-			end
 			glow:Destroy()
-			task.delay(1.2, host.Destroy, host)
-			task.delay(1.2, mouth.Destroy, mouth)
+			lead:Destroy()
 		end
 	end)
-	task.delay(time, function()
-		Acid.splash(to, key, e.radius or 6, e.puddle or 5)
+	task.delay(pour, function()
+		for _, s in streams do
+			s.Enabled = false
+		end
+	end)
+	task.delay(T * 1.1 + 0.3, mouth.Destroy, mouth)
+	task.delay(T, function()
+		Acid.splash(to, key, e.radius or 6, e.puddle or 5, pour)
 	end)
 	local s = Sfx.play("GasHiss", from)
 	if s then
@@ -191,89 +204,135 @@ function Acid.spit(e)
 	end
 end
 
-function Acid.splash(at: Vector3, key: string, radius: number, life: number)
+-- the pools ---------------------------------------------------------------------------------------------------------------
+local FRAME = 256
+local GROW, DRY = 0.32, 1.3 -- erosion in / out seconds
+local live = {}
+
+local function cell(img: ImageLabel, k: number)
+	k = math.clamp(math.floor(k + 0.5), 0, 15)
+	img.ImageRectOffset = Vector2.new((k % 4) * FRAME, (k // 4) * FRAME)
+end
+
+local function surface(at, normal, size, lift, influence, brightness, spin)
+	local p = part("AcidPool", Vector3.new(size, 0.05, size), Fx.facing(at + normal * lift, normal) * spin)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face, gui.LightInfluence, gui.Brightness = Enum.NormalId.Top, influence, brightness
+	gui.SizingMode, gui.PixelsPerStud = Enum.SurfaceGuiSizingMode.PixelsPerStud, 24
+	gui.Parent = p
+	return p, gui
+end
+
+local function image(gui, tex, color, transparency, z, scale)
+	local img = Instance.new("ImageLabel")
+	img.Image, img.ImageColor3, img.ImageTransparency, img.BackgroundTransparency = tex, color, transparency, 1
+	img.ImageRectSize = Vector2.new(FRAME, FRAME)
+	img.AnchorPoint, img.Position, img.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(scale, scale)
+	img.ZIndex = z
+	img.Parent = gui
+	return img
+end
+
+-- one pool on the floor. small: a stray drop's pool (no shine, no core)
+local function pool(at: Vector3, normal: Vector3, size: number, t, life: number, small: boolean?)
+	local v = POOLS[math.random(#POOLS)]
+	local spin = CFrame.Angles(0, math.random() * math.pi * 2, 0)
+	local low, lowGui = surface(at, normal, size * 1.2, 0.02, 0.85, 1, spin)
+	local p = { parts = { low }, born = os.clock(), life = math.max(life - DRY * 0.5, GROW) } -- half dried when the burn stops
+	-- the burnt wet ground under it: the spread shape, dark, a bit bigger; it stays a moment after the acid dries
+	p.stain = image(lowGui, v.body, Color3.fromRGB(12, 14, 9), 1, 1, 1)
+	cell(p.stain, 15)
+	p.body = image(lowGui, v.body, t.mid, 0, 2, 1 / 1.2)
+	if not small then
+		local high, highGui = surface(at, normal, size, 0.045, 0.2, 1.35, spin)
+		table.insert(p.parts, high)
+		-- a brighter pool inside it: the same shape a few frames behind, so it reads deep in the middle
+		p.core = image(highGui, v.body, t.hot, 0.45, 1, 0.82)
+		p.shine = image(highGui, v.shine, Color3.new(1, 1, 1):Lerp(t.hot, 0.4), 0.4, 2, 1)
+		p.phase = math.random(0, 15)
+	end
+	table.insert(live, p)
+	return p
+end
+
+RunService.RenderStepped:Connect(function()
+	local now = os.clock()
+	for i = #live, 1, -1 do
+		local p = live[i]
+		local age = now - p.born
+		local grow = math.clamp(age / GROW, 0, 1)
+		local dry = math.clamp((age - p.life) / DRY, 0, 1)
+		local k = 15 * (1 - (1 - grow) ^ 2) * (1 - dry) -- spreads fast, settles; dries out back down the frames
+		cell(p.body, k)
+		p.body.ImageTransparency = dry > 0.92 and 1 or 0
+		p.stain.ImageTransparency = 1 - 0.4 * grow * (1 - math.clamp((age - p.life - DRY) / 2, 0, 1))
+		if p.core then
+			cell(p.core, k - 5)
+			p.core.ImageTransparency = k < 5.5 and 1 or 0.45 + 0.08 * math.sin(now * 3 + p.phase)
+			cell(p.shine, (math.floor(now * 11) + p.phase) % 16)
+			p.shine.ImageTransparency = 0.4 + 0.6 * math.clamp(dry * 3, 0, 1) + 0.6 * (1 - grow)
+		end
+		if age > p.life + DRY + 2 then
+			for _, part in p.parts do
+				part:Destroy()
+			end
+			table.remove(live, i)
+		end
+	end
+end)
+
+function Acid.splash(at: Vector3, key: string, radius: number, life: number, pour: number?)
 	local t, set = TINT[key], SETS[key]
-	local host = part("AcidHit", nil, Vector3.one * 0.2, CFrame.new(at + Vector3.new(0, 0.3, 0)), t.mid, nil, 1)
-	local splash, puff = set.splash:Clone(), set.puff:Clone()
-	splash.Parent, puff.Parent = host, host
-	splash:Emit(40)
-	puff:Emit(12)
+	local floor, normal = ground(at)
+	at, normal = floor or at, normal or Vector3.yAxis
+	-- the hit: a crown of droplets, fumes, a flash; the rest of the gush keeps landing for `pour` seconds
+	local host = part("AcidHit", Vector3.one * 0.2, Fx.facing(at + normal * 0.3, normal))
+	local crown, puff, mist = set.crown:Clone(), set.puff:Clone(), set.mist:Clone()
+	crown.Parent, puff.Parent, mist.Parent = host, host, host
+	mist.Speed, mist.SpreadAngle = NumberRange.new(6, 12), Vector2.new(75, 75)
+	crown:Emit(34)
+	puff:Emit(8)
+	mist:Emit(8)
+	for i = 1, 2 do
+		task.delay((pour or 0.2) * i / 2.5, function()
+			crown:Emit(14)
+		end)
+	end
 	local flash = light(host, t.mid, 16, 2)
 	TweenService:Create(flash, TweenInfo.new(0.5), { Brightness = 0 }):Play()
 	Sfx.play("BloaterPop", at)
+	local splat = Sfx.play("FleshHit", at)
+	if splat then
+		splat.PlaybackSpeed = 0.7
+	end
 	task.delay(2, host.Destroy, host)
-	-- the puddle (user 2026-11-26: "a single mesh looks too basic, use multiple so it looks animated"): a stack of splat
-	-- layers in one floor canvas, each its own tint, size and turn, splashing out one after another, then each slowly
-	-- turning its own way and breathing in and out so the edges churn; a bright wet core shimmers on top, and small
-	-- satellite splats land around it. Bubbling, steaming, lit from inside; everything shrinks away when spent.
-	local size = radius * 3.6 -- the texture's pool fills ~half its square (so ~0.9 x the burn radius), its runs reach the edge
-	local canvas = size * 1.35 -- room round the pool for the satellites
-	local spin = CFrame.Angles(0, math.random() * math.pi * 2, 0)
-	local pool = part("AcidPuddle", nil, Vector3.new(canvas, 0.05, canvas), CFrame.new(at + Vector3.new(0, 0.04, 0)) * spin, t.mid, nil, 1)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face, gui.LightInfluence, gui.Brightness = Enum.NormalId.Top, 0.45, 1.4
-	gui.SizingMode, gui.PixelsPerStud = Enum.SurfaceGuiSizingMode.PixelsPerStud, 20
-	gui.Parent = pool
-	local k = size / canvas -- the pool's share of the canvas
-	-- { colour, scale (of the pool), transparency, turn speed deg/s, breathe amount, delay s, x, y (canvas 0..1) }
-	local specs = {
-		{ t.dark, 1.08, 0.2, 3, 0.03, 0, 0.5, 0.5 },
-		{ t.mid, 0.95, 0.08, -5, 0.04, 0.04, 0.5, 0.5 },
-		{ t.mid, 0.72, 0.18, 8, 0.05, 0.09, 0.5 + (math.random() - 0.5) * 0.06, 0.5 + (math.random() - 0.5) * 0.06 },
-		{ t.hot, 0.5, 0.45, -11, 0.07, 0.14, 0.5, 0.5 },
-		{ t.hot, 0.28, 0.35, 16, 0.1, 0.2, 0.5 + (math.random() - 0.5) * 0.1, 0.5 + (math.random() - 0.5) * 0.1 },
-	}
-	for i = 1, 5 do -- satellites thrown out of the hit
-		local a, d = math.random() * math.pi * 2, 0.3 + math.random() * 0.12
-		table.insert(specs, { t.mid, 0.12 + math.random() * 0.12, 0.15, (math.random() - 0.5) * 20, 0.06, 0.06 + i * 0.03,
-			0.5 + math.cos(a) * d, 0.5 + math.sin(a) * d })
-	end
-	local layers = {}
-	for i, s in specs do
-		local img = Instance.new("ImageLabel")
-		img.Image, img.ImageColor3, img.ImageTransparency, img.BackgroundTransparency = SPLAT_TEX, s[1], s[3], 1
-		img.AnchorPoint, img.Position, img.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(s[7], s[8]), UDim2.fromScale(0, 0)
-		img.Rotation, img.ZIndex = math.random(0, 359), i
-		img.Parent = gui
-		layers[i] = { img = img, s = s, phase = math.random() * math.pi * 2 }
-	end
-	local born, dying = os.clock(), nil
-	local churn = RunService.RenderStepped:Connect(function(dt)
-		local now = os.clock() - born
-		local shrink = dying and math.clamp((os.clock() - dying) / 0.8, 0, 1) or 0
-		for _, l in layers do
-			local s = l.s
-			local grow = math.clamp((now - s[6]) / 0.3, 0, 1)
-			grow = 1 - (1 - grow) ^ 4 -- splashes out fast, settles
-			local breathe = 1 + s[5] * math.sin(now * 2.2 + l.phase)
-			local scale = s[2] * k * grow * breathe * (1 - 0.3 * shrink * shrink)
-			l.img.Size = UDim2.fromScale(scale, scale)
-			l.img.Rotation += s[4] * dt
-			-- the wet core shimmers
-			local shimmer = s[1] == t.hot and 0.12 * math.sin(now * 6 + l.phase) or 0
-			l.img.ImageTransparency = math.clamp(s[3] + shimmer + (1 - s[3]) * shrink, 0, 1)
+
+	-- the pool: its body (no runs) is ~0.3 of the canvas across from the middle, so 3 x radius covers the burn radius
+	local size = radius * 3
+	pool(at, normal, size, t, life)
+	-- stray drops of the fan land round it
+	for _ = 1, math.random(4, 6) do
+		local a, d = math.random() * math.pi * 2, size * (0.32 + math.random() * 0.22)
+		local spot = at + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+		local f, n = ground(spot)
+		if f then
+			task.delay(0.05 + math.random() * 0.3, pool, f, n, size * (0.14 + math.random() * 0.14), t, life * 0.7, true)
 		end
-	end)
-	local fx = part("AcidFumes", nil, Vector3.new(radius * 1.4, 0.1, radius * 1.4), CFrame.new(at + Vector3.new(0, 0.1, 0)), t.mid, nil, 1)
+	end
+	-- bubbling, steaming, lit from inside
+	local fx = part("AcidFumes", Vector3.new(radius * 1.4, 0.1, radius * 1.4), Fx.facing(at + normal * 0.1, normal))
 	local bubbles, fumes = set.bubble:Clone(), set.steam:Clone()
 	bubbles.Parent, fumes.Parent = fx, fx
-	bubbles.EmissionDirection, fumes.EmissionDirection = Enum.NormalId.Top, Enum.NormalId.Top
-	fumes.Rate = 10
 	bubbles.Enabled, fumes.Enabled = true, true
-	local glow = light(fx, t.mid, radius * 1.3, 0.45) -- (was 1.2 x 2.2r: it lit the whole forecourt)
+	local glow = light(fx, t.mid, radius * 1.3, 0.45)
 	local hiss = Sfx.loop("NeonBuzz", fx)
 	if hiss then
 		hiss.PlaybackSpeed, hiss.Volume = 0.5, 0.35
 	end
-	task.delay(life - 0.8, function()
+	task.delay(life, function()
 		bubbles.Enabled, fumes.Enabled = false, false
-		dying = os.clock()
-		TweenService:Create(glow, TweenInfo.new(0.8), { Brightness = 0 }):Play()
-		task.delay(1.6, function()
-			churn:Disconnect()
-			pool:Destroy()
-			fx:Destroy()
-		end)
+		TweenService:Create(glow, TweenInfo.new(DRY), { Brightness = 0 }):Play()
+		task.delay(DRY + 1.5, fx.Destroy, fx)
 	end)
 end
 

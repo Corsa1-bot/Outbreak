@@ -426,6 +426,10 @@ local function run(model: Model, w, opts)
 	local function summon(count: number)
 		local S = Config.Summon
 		local params = worldParams(model)
+		local clearParams = OverlapParams.new() -- nothing solid where a body comes up (a cart hid one)
+		clearParams.FilterType = Enum.RaycastFilterType.Exclude
+		clearParams.FilterDescendantsInstances = params.FilterDescendantsInstances
+		clearParams.RespectCanCollide = true
 		local base = root.Position - Vector3.new(0, standHeight, 0)
 		local spots, turn = {}, math.random() * math.pi * 2
 		for i = 1, count * 3 do
@@ -444,7 +448,8 @@ local function run(model: Model, w, opts)
 				for _, o in spots do
 					apart = apart and (o - (floor and floor.Position or o)).Magnitude > 3.5
 				end
-				if floor and floor.Normal.Y > 0.7 and apart then
+				local room = floor and #workspace:GetPartBoundsInBox(CFrame.new(floor.Position + Vector3.new(0, 2.6, 0)), Vector3.new(2.4, 4.6, 2.4), clearParams) == 0
+				if floor and floor.Normal.Y > 0.7 and apart and room then
 					table.insert(spots, floor.Position)
 				end
 			end

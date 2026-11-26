@@ -46,6 +46,9 @@ local function tint(name: string, c: Color3, material: string): Color3
 	elseif name:match("^BossBoulder") and material == "Slate" then -- cold grey stone, not brown
 		local v = (c.R + c.G + c.B) / 3
 		return Color3.new(v * 0.96, v * 0.97, v)
+	elseif name:match("^BossAbom") and material == "SmoothPlastic" and c.R > c.G * 2 then -- raw, dark meat (not toy red)
+		local v = c.R
+		return Color3.new(v * 0.78, v * 0.3, v * 0.3)
 	elseif name:match("^BossBoulder") and material == "SmoothPlastic" and c.R > c.G * 2 then -- dark meat between the stones
 		local v = c.R
 		return Color3.new(v * 0.85, v * 0.36, v * 0.34)

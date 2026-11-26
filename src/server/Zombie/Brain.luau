@@ -91,21 +91,26 @@ end
 -- same curve each frame (World/Leaps, attrs LeapFrom / LeapTo / LeapApex / LeapDive / LeapAir / LeapAt), so it is smooth.
 local function pounce(zombie: Model, root: BasePart, hum: Humanoid, anim, move, target: BasePart, damage: number, reach: number)
 	local L = Config.Leap
-	local lead = target.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * (LeapPath.Trip + 0.3)
-	local to = target.Position + (lead.Magnitude > 5 and lead.Unit * 5 or lead)
-	local from = root.Position
-	local run = (to - from) * Vector3.new(1, 0, 1)
-	local dir = run.Magnitude > 0.1 and run.Unit or root.CFrame.LookVector
-	local dist = math.max(run.Magnitude - 2, LeapPath.TripStep + 2) -- land just in front of them, not inside them
-	local stand = hum.HipHeight + root.Size.Y / 2
 	local params = RaycastParams.new()
 	params.CollisionGroup = "ZombieSight"
-	local floor = workspace:Raycast(from + dir * dist + Vector3.new(0, 4, 0), Vector3.new(0, -14, 0), params)
+	local from = root.Position
+	-- where they will be when it lands: led by their run over the wind-up
+	local lead = target.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * (LeapPath.Launch + 0.3)
+	local to = target.Position + (lead.Magnitude > 5 and lead.Unit * 5 or lead)
+	local run = (to - from) * Vector3.new(1, 0, 1)
+	local dir = run.Magnitude > 0.1 and run.Unit or root.CFrame.LookVector
+	-- lands ~3 studs short of them (the claw reaches, the stumble carries it in), after the stride before take-off
+	local reachAt = math.max(run.Magnitude - 3, LeapPath.PreFwd + 2)
+	local stand = hum.HipHeight + root.Size.Y / 2
+	local floor = workspace:Raycast(from + dir * reachAt + Vector3.new(0, 4, 0), Vector3.new(0, -14, 0), params)
 	if not floor then
 		return
 	end
 	local landAt = floor.Position + Vector3.new(0, stand, 0)
-	local air = math.clamp((dist - LeapPath.TripStep) / 30, 0.3, 0.55)
+	local air = math.clamp((reachAt - LeapPath.PreFwd) / 22, 0.32, 0.55)
+	-- the stumble after landing stops short of a wall
+	local wall = workspace:Raycast(landAt, dir * (LeapPath.PostFwd + 1.5), params)
+	local post = wall and math.clamp((wall.Distance - 1.5) / LeapPath.PostFwd, 0, 1) or 1
 	move.stop()
 	anim:leap(true)
 	root.Anchored = true
@@ -113,22 +118,24 @@ local function pounce(zombie: Model, root: BasePart, hum: Humanoid, anim, move, 
 	zombie:SetAttribute("LeapFrom", from)
 	zombie:SetAttribute("LeapTo", landAt)
 	zombie:SetAttribute("LeapApex", L.Apex)
-	zombie:SetAttribute("LeapDive", L.Dive)
 	zombie:SetAttribute("LeapAir", air)
+	zombie:SetAttribute("LeapPost", post)
 	zombie:SetAttribute("LeapAt", t0)
 	local shrieked, hit = false, false
 	local length = LeapPath.length(air)
+	local last = root.CFrame
 	while root.Parent and hum.Health > 0 do
 		local t = workspace:GetServerTimeNow() - t0
-		root.CFrame = LeapPath.root(from, landAt, dir, L.Apex, L.Dive, air, math.min(t, length))
-		if not shrieked and t >= LeapPath.Trip then
+		last = LeapPath.root(from, landAt, dir, L.Apex, air, math.min(t, length), post)
+		root.CFrame = last
+		if not shrieked and t >= LeapPath.Launch then
 			shrieked = true
 			zombie:SetAttribute("Swing", (zombie:GetAttribute("Swing") or 0) + 1) -- the attack voice as it launches
 		end
-		if not hit and t >= LeapPath.Trip + air then
+		if not hit and t >= LeapPath.Launch + air then
 			hit = true
 			local player, near, d = nearest(root.Position)
-			if player and d <= reach + 1.5 and math.abs(near.Position.Y - root.Position.Y) < 5 then
+			if player and d <= reach + 2 and math.abs(near.Position.Y - root.Position.Y) < 5 then
 				Survivors.hurt(player, damage * L.DamageMult, root.Position)
 			end
 		end
@@ -138,9 +145,9 @@ local function pounce(zombie: Model, root: BasePart, hum: Humanoid, anim, move, 
 		RunService.Heartbeat:Wait()
 	end
 	if root.Parent then
-		root.CFrame = CFrame.lookAt(landAt, landAt + dir)
+		root.CFrame = CFrame.lookAt(last.Position, last.Position + dir)
 		root.Anchored = false
-		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyLinearVelocity = dir * hum.WalkSpeed -- walking on, not standing still
 	end
 	anim:leap(false)
 	move.reset()

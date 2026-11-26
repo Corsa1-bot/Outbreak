@@ -41,7 +41,7 @@ local function watch(zombie: Instance)
 		live[zombie] = {
 			root = root, motors = motorsOf(zombie), rest = rest, from = from, to = to,
 			dir = run.Magnitude > 0.1 and run.Unit or root.CFrame.LookVector,
-			apex = zombie:GetAttribute("LeapApex") or 1.6, dive = zombie:GetAttribute("LeapDive") or 35,
+			apex = zombie:GetAttribute("LeapApex") or 1.6, post = zombie:GetAttribute("LeapPost") or 1,
 			air = zombie:GetAttribute("LeapAir") or 0.45, at = zombie:GetAttribute("LeapAt"),
 		}
 	end)
@@ -71,11 +71,14 @@ function Leaps.start()
 				live[zombie] = nil
 			elseif t >= 0 then
 				t = math.min(t, length)
-				l.root.CFrame = LeapPath.root(l.from, l.to, l.dir, l.apex, l.dive, l.air, t)
+				l.root.CFrame = LeapPath.root(l.from, l.to, l.dir, l.apex, l.air, t, l.post)
+				-- the keys take over from the walk over 0.2 s and hand back to it over the last 0.3 s
+				local w = math.min(1, t / 0.2, (length - t) / 0.3)
+				w = w * w * (3 - 2 * w)
 				for name, offset in LeapPath.joints(l.air, t) do
 					local m = l.motors[name]
 					if m and m.Parent and l.rest[name] then
-						m.C0 = l.rest[name] * offset
+						m.C0 = l.rest[name] * CFrame.identity:Lerp(offset, w)
 					end
 				end
 			end

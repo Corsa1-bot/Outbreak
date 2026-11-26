@@ -92,11 +92,13 @@ function Anim:leap(on: boolean)
 	self.leaping = on
 	if on then
 		for _, track in self.tracks do
-			track:Stop(0.08)
+			track:Stop(0.2) -- the clients' keys fade in over the same time
 		end
 	else
-		self.moving = false
-		self.tracks.Idle:Play(0.2)
+		-- straight back into the walk (the last keys are its stride), faded in under the stumble's end
+		self.moving = true
+		self.tracks.Idle:Stop(0.1)
+		self.move:Play(0.3)
 	end
 end
 

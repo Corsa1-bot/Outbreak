@@ -28,7 +28,8 @@ return {
 	AttackRange = 4,
 	-- leapers (user 2026-11-26): from round FromRound a share of the walking types can pounce from Min..Max studs when the
 	-- way is clear: a short crouch (the telegraph), a low physics arc onto you, a claw on landing
-	Leap = { FromRound = 5, Share = 0.22, ShareGrow = 0.03, ShareMax = 0.45, Min = 8, Max = 17, Cooldown = 6, Crouch = 0.38, Apex = 1.6, Dive = 38, -- low and long, body pitched forward (user: "leaping FORWARD not up")
+	Leap = { FromRound = 3, Share = 0.1, ShareGrow = 0.015, ShareMax = 0.25, -- user 2026-11-26: from round 3, rarer
+		 Min = 8, Max = 17, Cooldown = 6, Crouch = 0.38, Apex = 1.6, Dive = 38, -- low and long, body pitched forward (user: "leaping FORWARD not up")
 		 DamageMult = 1.2,
 		Types = { Walker = true, Runner = true, Feral = true } },
 	AttackCooldown = 1.2,

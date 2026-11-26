@@ -13,9 +13,11 @@ local Kit3 = require(script.Parent.GunKit)
 local Kit4 = require(script.Parent.ArmouryKit)
 -- BoxKit: the box guns after art pass 2 (tools/design/box_guns.py edits the ArmouryKit ones); wins over ArmouryKit
 local Kit5 = require(script.Parent.BoxKit)
+-- ModelKit3: bosses 2-4 (BossBoulder / BossBloat / BossAbom), same tool on assets/design/OutbreakZombies2/bosses-kit.js
+local Kit6 = require(script.Parent.ModelKit3)
 local REV = "b11" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
-local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. REV
+local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. REV
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -377,6 +379,9 @@ function Build.build()
 		end
 	end
 	for name, groups in Kit2.Assets do
+		buildCustom(name, groups).Parent = zombies
+	end
+	for name, groups in Kit6.Assets do
 		buildCustom(name, groups).Parent = zombies
 	end
 	for name, groups in Kit3.Assets do

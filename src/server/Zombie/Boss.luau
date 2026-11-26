@@ -590,9 +590,12 @@ end
 function Boss.spawn(opts)
 	local kind = opts.kind or "Behemoth"
 	opts.cfg = Config.kind(kind)
-	local model = Rig.make("Boss")
+	-- the Claude Design model (ModelKit3: Boss<Kind>, its own proportions) when it is there, else the Behemoth rig dressed
+	local models = ReplicatedStorage:FindFirstChild("Models")
+	local own = kind ~= "Behemoth" and models and models:FindFirstChild("Zombies") and models.Zombies:FindFirstChild("Boss" .. kind)
+	local model = Rig.make(own and "Boss" .. kind or "Boss")
 	model.Name = "Boss"
-	if kind ~= "Behemoth" then
+	if kind ~= "Behemoth" and not own then
 		if dress(model, kind) and opts.cfg.Scale and opts.cfg.Scale ~= 1 then
 			model:ScaleTo(opts.cfg.Scale)
 		end

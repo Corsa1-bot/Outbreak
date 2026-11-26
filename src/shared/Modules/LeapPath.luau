@@ -23,7 +23,7 @@ function LeapPath.root(from: Vector3, to: Vector3, dir: Vector3, apex: number, d
 	if t < trip then
 		-- the stumble: lurches ahead, dips as the knee buckles, pitches forward
 		local u = t / trip
-		local pos = from + dir * step * smooth(u) - Vector3.new(0, 0.55 * math.sin(math.pi * math.min(u * 1.15, 1)), 0)
+		local pos = from + dir * step * smooth(u) - Vector3.new(0, 0.25 * math.sin(math.pi * math.min(u * 1.15, 1)), 0)
 		return CFrame.lookAt(pos, pos + dir) * CFrame.Angles(-rad(22) * smooth(u), 0, 0)
 	end
 	local a = math.min((t - trip) / air, 1)

@@ -1,6 +1,7 @@
 -- One zombie's mind: walk to its window, tear the planks off, climb in, then hunt the nearest survivor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Zombies)
 local Mover = require(script.Parent.Mover)
@@ -84,8 +85,9 @@ local function swing(zombie: Model, root: BasePart, anim, damage: number, reach:
 	end)
 end
 
--- A pounce: crouch (the telegraph), then a real physics arc (server-owned, so clients see it interpolated and smooth)
--- onto where the target is heading, claws out; a hit on landing. Returns once it is back on its feet.
+-- A pounce: crouch (the telegraph), then an arc onto where the target is heading, claws out; a hit on landing. The arc
+-- is a known curve (from, to, apex, start time, length in attrs Leap*): the server moves the anchored root along it and
+-- every client draws the same curve each frame (World/Leaps), so it is smooth on screen, not stepped by replication.
 local function pounce(zombie: Model, root: BasePart, hum: Humanoid, anim, move, target: BasePart, damage: number, reach: number)
 	local L = Config.Leap
 	move.face(target.Position)
@@ -99,34 +101,45 @@ local function pounce(zombie: Model, root: BasePart, hum: Humanoid, anim, move, 
 	local to = target.Position + (lead.Magnitude > 4 and lead.Unit * 4 or lead)
 	local from = root.Position
 	local run = (to - from) * Vector3.new(1, 0, 1)
-	local dist = math.max(run.Magnitude - 2, 1) -- land just in front of them, not inside them
 	local dir = run.Magnitude > 0.1 and run.Unit or root.CFrame.LookVector
-	local g = workspace.Gravity
-	local dy = math.clamp(to.Y - from.Y, -4, L.Apex - 0.5)
-	local vy = math.sqrt(2 * g * L.Apex)
-	local time = vy / g + math.sqrt(2 * (L.Apex - dy) / g)
-	local speed = dist / time
+	local dist = math.max(run.Magnitude - 2, 1) -- land just in front of them, not inside them
+	-- the landing: on the floor under that spot, at our standing height
+	local stand = hum.HipHeight + root.Size.Y / 2
+	local landAt = from + dir * dist
+	local params = RaycastParams.new()
+	params.CollisionGroup = "ZombieSight"
+	local floor = workspace:Raycast(landAt + Vector3.new(0, 4, 0), Vector3.new(0, -14, 0), params)
+	if not floor then
+		anim:leap("land")
+		return
+	end
+	landAt = floor.Position + Vector3.new(0, stand, 0)
+	local time = math.clamp(dist / 26, 0.38, 0.62)
 	move.stop()
 	anim:leap("air")
 	zombie:SetAttribute("Swing", (zombie:GetAttribute("Swing") or 0) + 1) -- the attack voice: a shriek on take-off
-	local walk = hum.WalkSpeed
-	hum.WalkSpeed = speed -- the Humanoid's air control holds this speed along the move direction
-	hum:ChangeState(Enum.HumanoidStateType.Jumping)
-	root.AssemblyLinearVelocity = dir * speed + Vector3.new(0, vy, 0)
-	local start, landed = os.clock(), false
-	while os.clock() - start < time + 0.5 and hum.Health > 0 and root.Parent do
-		hum:Move(dir)
-		local s = hum:GetState()
-		if os.clock() - start > time * 0.5 and (s == Enum.HumanoidStateType.Landed or s == Enum.HumanoidStateType.Running) then
-			landed = true
+	root.Anchored = true
+	local t0 = workspace:GetServerTimeNow()
+	zombie:SetAttribute("LeapFrom", from)
+	zombie:SetAttribute("LeapTo", landAt)
+	zombie:SetAttribute("LeapApex", L.Apex)
+	zombie:SetAttribute("LeapTime", time)
+	zombie:SetAttribute("LeapAt", t0)
+	while root.Parent and hum.Health > 0 do
+		local a = math.min(1, (workspace:GetServerTimeNow() - t0) / time)
+		local pos = from:Lerp(landAt, a) + Vector3.new(0, 4 * L.Apex * a * (1 - a), 0)
+		root.CFrame = CFrame.lookAt(pos, pos + dir)
+		if a >= 1 then
 			break
 		end
-		task.wait()
+		RunService.Heartbeat:Wait()
 	end
-	hum:Move(Vector3.zero)
-	hum.WalkSpeed = walk
+	if root.Parent then
+		root.Anchored = false
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
 	anim:leap("land")
-	if hum.Health > 0 and landed then
+	if hum.Health > 0 then
 		local player, near, d = nearest(root.Position)
 		if player and d <= reach + 1.5 and math.abs(near.Position.Y - root.Position.Y) < 5 then
 			Survivors.hurt(player, damage * L.DamageMult, root.Position)

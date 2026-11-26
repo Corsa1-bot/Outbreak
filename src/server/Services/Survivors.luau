@@ -131,7 +131,8 @@ local function goDown(player, hum, root)
 	prompt.Parent = root
 end
 
-function Survivors.hurt(player, damage: number, from: Vector3)
+-- quiet: no PlayerHurt (no blood screen / hit marker), for damage over time that has its own screen (Services/Gas)
+function Survivors.hurt(player, damage: number, from: Vector3, quiet: boolean?)
 	local hum, root = Survivors.standing(player)
 	if not hum then
 		return
@@ -148,7 +149,9 @@ function Survivors.hurt(player, damage: number, from: Vector3)
 		lastStandUsed[player] = true
 		damage = hum.Health - 1
 	end
-	Remotes.get("PlayerHurt"):FireClient(player, { damage = damage, from = from })
+	if not quiet then
+		Remotes.get("PlayerHurt"):FireClient(player, { damage = damage, from = from })
+	end
 	if damage >= hum.Health then
 		goDown(player, hum, root)
 	else

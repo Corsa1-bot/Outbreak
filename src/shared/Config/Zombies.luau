@@ -19,7 +19,9 @@ return {
 		Skeleton = { HealthMult = 0.55, Damage = 35, FromRound = math.huge, Weight = 0, Speed = "Jog", LimbMult = 0.7 },
 		Bloater = {
 			HealthMult = 2.2, Damage = 50, FromRound = 11, Weight = 0.2, Speed = "Walk", LimbMult = 1.2, CrawlDamage = 35,
-			Burst = { Radius = 10, Damage = 45, Delay = 0.35 }, -- pops on death; damage falls off to the edge
+			-- pops on death; damage falls off to the edge. Cloud (user 2026-11-26): the same toxic cloud as the Swell's death
+			-- after the blast, smaller (Services/Gas: swells Radius0 -> Radius over Grow s, gone at Time s)
+			Burst = { Radius = 11, Damage = 45, Delay = 0.35, Cloud = { Radius0 = 4, Radius = 10, Grow = 5, Time = 10, Dps = 5 } },
 			EyeColor = Color3.fromRGB(170, 255, 90),
 		},
 	},

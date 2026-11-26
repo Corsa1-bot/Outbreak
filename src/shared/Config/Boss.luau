@@ -75,6 +75,8 @@ Boss.Kinds = {
 		Spit = { On = true, Color = "Bile", Every = 3.6, EnragedEvery = 2.6, Min = 9, Max = 75, Release = 0.62, Speed = 42, Lob = 0.24,
 			LeadShare = 0.3, Miss = 5, Damage = 30, Splash = 4.5, Melt = { Time = 3, Dps = 12 }, Puddle = { Radius = 5.5, Time = 6, Dps = 18 } },
 		Slam = { Every = 8, EnragedEvery = 6, Damage = 40 },
+		-- user 2026-11-26: it dies in a toxic cloud that swells slowly and is gone after 10 s (Services/Gas)
+		DeathCloud = { Radius0 = 7, Radius = 20, Grow = 6, Time = 10, Dps = 8 },
 	},
 	-- round 20 (original design): runs you down and slashes with bone scythes. 2026-11-26 (user): a NECROMANCER now, no
 	-- acid: raises a ring of skeletons round itself and roars (damage + slow + a screen hit on whoever it reaches).

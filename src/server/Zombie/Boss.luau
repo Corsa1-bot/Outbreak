@@ -13,6 +13,7 @@ local Rig = require(script.Parent.Rig)
 local Brain = require(script.Parent.Brain)
 local Services = script.Parent.Parent.Services
 local Survivors = require(Services.Survivors)
+local Gas = require(Services.Gas)
 local Windows = require(Services.Windows)
 
 local TICK = 0.1
@@ -733,6 +734,9 @@ function Boss.spawn(opts)
 		root.Anchored = true
 		play(model, "Death")
 		fire({ kind = "Dead", boss = model, pos = root.Position })
+		if opts.cfg.DeathCloud then
+			Gas.cloud(root.Position - Vector3.new(0, hum.HipHeight + root.Size.Y / 2, 0), opts.cfg.DeathCloud, opts.cfg.Spit and opts.cfg.Spit.Color)
+		end
 		task.delay(2.2, function()
 			fire({ kind = "Fall", pos = root.Position + root.CFrame.LookVector * 4 - Vector3.new(0, hum.HipHeight, 0) })
 		end)

@@ -227,7 +227,7 @@ local function spawnOne(round: number, kind: string?)
 		crawlSpeed = Config.Speeds.Crawl * (t.CrawlMult or 1),
 		crawlDamage = t.CrawlDamage,
 		relocate = relocate,
-		leaper = round >= Config.Leap.FromRound and Config.Leap.Types[kind] and rng:NextNumber()
+		leaper = workspace:GetAttribute("DevLeap") and Config.Leap.Types[kind] or round >= Config.Leap.FromRound and Config.Leap.Types[kind] and rng:NextNumber()
 			< math.min(Config.Leap.ShareMax, Config.Leap.Share + Config.Leap.ShareGrow * (round - Config.Leap.FromRound)),
 	}
 	task.spawn(function()

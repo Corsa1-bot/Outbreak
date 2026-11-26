@@ -456,6 +456,33 @@ local function run(model: Model, w, opts)
 		if #spots == 0 then
 			return
 		end
+		-- (review 2026-11-26: against a wall the scythes went through it) face the most open way unless the way he faces is
+		-- open, and step off any wall closer than 3.5 studs
+		local chest = root.Position
+		local best, bestD, push = nil, -1, Vector3.zero
+		for i = 0, 11 do
+			local a = i / 12 * math.pi * 2
+			local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+			local hit = workspace:Raycast(chest, dir * 10, params)
+			local d = hit and (hit.Position - chest).Magnitude or 10
+			if d > bestD then
+				best, bestD = dir, d
+			end
+			if d < 3.5 then
+				push -= dir * (3.5 - d)
+			end
+		end
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local ahead = look.Magnitude > 0.1 and workspace:Raycast(chest, look.Unit * 10, params)
+		local facing = (look.Magnitude > 0.1 and not (ahead and (ahead.Position - chest).Magnitude < 7)) and look.Unit or best
+		if push.Magnitude > 3 then
+			push = push.Unit * 3
+		end
+		if push.Magnitude > 0.05 and workspace:Raycast(chest, push + push.Unit * 1.5, params) then
+			push = Vector3.zero
+		end
+		local at = chest + push
+		root.CFrame = CFrame.lookAt(at, at + facing)
 		act("Summon", Pose.Length.Summon)
 		fire({ kind = "SummonWarn", boss = model, spots = spots, at = now() + S.Release })
 		task.delay(S.Release, function()

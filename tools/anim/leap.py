@@ -14,31 +14,30 @@ Root: forward travel (studs) and height offset per key; the flight part is a sep
 """
 import json, math, os, sys
 
-PRE = [  # (time, root_fwd, root_dy, pitch_deg, joints)
+# 2026-11-26 v2, from Mortuus (official gameplay trailer, 0:10.34-0:10.50, stepped at 0.04 s): the zombie does not jump. It
+# surges at you UPRIGHT, feet on the ground in a long running stride, BOTH ARMS THROWN UP HIGH AND OUT (claws up beside the
+# head), closing ~6 studs in a tenth of a second, then the claws come down on you. Our version: a short dip, the surge
+# (arms rise high + wide, a long stride, a slight lean, barely off the ground), the claws rake down, a stumble step, the walk.
+PRE = [  # (time, root_fwd, root_dy, pitch_deg, joints): the tell, short
     (0.00, 0.00, 0.00, 0, {}),
-    (0.07, 0.35, 0.05, 4, dict(Waist=(-6,), RightHip=(22,), RightKnee=(-18,), LeftHip=(-16,), LeftKnee=(-22,), RightShoulder=(-18,), LeftShoulder=(20,), Neck=(4,))),
-    (0.14, 0.85, 0.10, 8, dict(Waist=(-10,), RightHip=(34,), RightKnee=(-8,), LeftHip=(-26,), LeftKnee=(-30,), RightShoulder=(-28,), LeftShoulder=(30,), RightElbow=(14,), LeftElbow=(20,), Neck=(6,))),
-    (0.21, 1.25, -0.10, 14, dict(Waist=(-22,), RightHip=(30,), RightKnee=(-28,), LeftHip=(-20,), LeftKnee=(-42,), RightShoulder=(-30,), LeftShoulder=(-10,), RightElbow=(22,), LeftElbow=(24,), Neck=(14,))),
-    (0.28, 1.45, -0.42, 20, dict(Waist=(-34,), RightHip=(44,), RightKnee=(-62,), LeftHip=(10,), LeftKnee=(-70,), RightShoulder=(-38,), LeftShoulder=(-36,), RightElbow=(28,), LeftElbow=(28,), Neck=(24,))),
-    (0.34, 1.55, -0.48, 22, dict(Waist=(-38,), RightHip=(50,), RightKnee=(-72,), LeftHip=(18,), LeftKnee=(-78,), RightShoulder=(-42,), LeftShoulder=(-40,), RightElbow=(30,), LeftElbow=(30,), Neck=(28,))),
-    (0.40, 1.80, -0.20, 26, dict(Waist=(-20,), RightHip=(18,), RightKnee=(-30,), LeftHip=(-26,), LeftKnee=(-14,), RightShoulder=(70,), LeftShoulder=(60,), RightElbow=(26,), LeftElbow=(30,), Neck=(30,))),
+    (0.06, 0.25, -0.06, 4, dict(Waist=(-8,), RightHip=(18,), RightKnee=(-20,), LeftHip=(-10,), LeftKnee=(-24,), RightShoulder=(20, 0, -10), LeftShoulder=(24, 0, 10), RightElbow=(30,), LeftElbow=(30,), Neck=(6,))),
+    (0.13, 0.45, -0.22, 8, dict(Waist=(-14,), RightHip=(34,), RightKnee=(-40,), LeftHip=(-6,), LeftKnee=(-46,), RightShoulder=(60, 0, -30), LeftShoulder=(66, 0, 30), RightElbow=(55,), LeftElbow=(55,), Neck=(14,))),
+    (0.20, 0.75, -0.14, 10, dict(Waist=(-10,), RightHip=(20,), RightKnee=(-24,), LeftHip=(-22,), LeftKnee=(-22,), RightShoulder=(110, 0, -42), LeftShoulder=(116, 0, 42), RightElbow=(70,), LeftElbow=(70,), Neck=(18,))),
 ]
-LAUNCH = PRE[-1][0]  # the arc starts here
-AIR = [  # (fraction of the flight 0..1, pitch_deg, joints): poses through the air
-    (0.00, 26, PRE[-1][4]),
-    (0.25, 34, dict(Waist=(-6,), RightHip=(-24,), RightKnee=(-26,), LeftHip=(-12,), LeftKnee=(-50,), RightShoulder=(118, 0, -8), LeftShoulder=(112, 0, 10), RightElbow=(10,), LeftElbow=(16,), Neck=(36,))),
-    (0.55, 36, dict(Waist=(-4,), RightHip=(-18,), RightKnee=(-34,), LeftHip=(-6,), LeftKnee=(-58,), RightShoulder=(124, 0, -12), LeftShoulder=(120, 0, 14), RightElbow=(8,), LeftElbow=(12,), Neck=(34,))),
-    (0.80, 24, dict(Waist=(-14,), RightHip=(22,), RightKnee=(-38,), LeftHip=(30,), LeftKnee=(-44,), RightShoulder=(92, 0, -16), LeftShoulder=(96, 0, 18), RightElbow=(30,), LeftElbow=(26,), Neck=(30,))),
-    (1.00, 14, dict(Waist=(-24,), RightHip=(42,), RightKnee=(-56,), LeftHip=(46,), LeftKnee=(-58,), RightShoulder=(72, 0, -18), LeftShoulder=(76, 0, 20), RightElbow=(30,), LeftElbow=(28,), Neck=(28,))),
+LAUNCH = PRE[-1][0]  # the surge starts here
+AIR = [  # (fraction of the surge 0..1, pitch_deg, joints): upright, arms high and wide, a long running stride
+    (0.00, 10, PRE[-1][4]),
+    (0.30, 12, dict(Waist=(-6,), RightHip=(-30,), RightKnee=(-34,), LeftHip=(40,), LeftKnee=(-18,), RightShoulder=(128, 0, -48), LeftShoulder=(134, 0, 48), RightElbow=(80,), LeftElbow=(80,), Neck=(20,))),
+    (0.65, 14, dict(Waist=(-8,), RightHip=(36,), RightKnee=(-16,), LeftHip=(-30,), LeftKnee=(-38,), RightShoulder=(136, 0, -44), LeftShoulder=(140, 0, 44), RightElbow=(72,), LeftElbow=(72,), Neck=(22,))),
+    (1.00, 12, dict(Waist=(-12,), RightHip=(26,), RightKnee=(-30,), LeftHip=(-10,), LeftKnee=(-34,), RightShoulder=(126, 0, -30), LeftShoulder=(130, 0, 30), RightElbow=(55,), LeftElbow=(55,), Neck=(20,))),
 ]
-POST = [  # (time after landing, extra fwd, root_dy, pitch_deg, joints): absorb, stumble two steps, back to the walk
-    (0.00, 0.00, 0.00, 14, AIR[-1][2]),
-    (0.08, 0.30, -0.55, 18, dict(Waist=(-34,), RightHip=(56,), RightKnee=(-82,), LeftHip=(50,), LeftKnee=(-78,), RightShoulder=(50, 0, -20), LeftShoulder=(56, 0, 22), RightElbow=(34,), LeftElbow=(30,), Neck=(30,))),
-    (0.18, 0.62, -0.40, 16, dict(Waist=(-30,), RightHip=(38,), RightKnee=(-60,), LeftHip=(10,), LeftKnee=(-62,), RightShoulder=(30, 0, -16), LeftShoulder=(-10, 0, 18), RightElbow=(26,), LeftElbow=(30,), Neck=(26,))),
-    (0.30, 1.10, -0.12, 12, dict(Waist=(-22,), RightHip=(-14,), RightKnee=(-26,), LeftHip=(34,), LeftKnee=(-20,), RightShoulder=(20,), LeftShoulder=(-20,), RightElbow=(22,), LeftElbow=(18,), Neck=(18,))),
-    (0.42, 1.55, -0.04, 8, dict(Waist=(-14,), RightHip=(28,), RightKnee=(-16,), LeftHip=(-22,), LeftKnee=(-30,), RightShoulder=(-16,), LeftShoulder=(18,), RightElbow=(16,), LeftElbow=(16,), Neck=(10,))),
-    (0.54, 1.95, 0.00, 4, dict(Waist=(-8,), RightHip=(-12,), RightKnee=(-24,), LeftHip=(16,), LeftKnee=(-10,), RightShoulder=(10,), LeftShoulder=(-10,), RightElbow=(10,), LeftElbow=(10,), Neck=(4,))),
-    (0.66, 2.30, 0.00, 0, {}),
+POST = [  # (time after the surge, extra fwd, root_dy, pitch_deg, joints): claws rake down, a stumble step, back into the walk
+    (0.00, 0.00, 0.00, 12, AIR[-1][2]),
+    (0.10, 0.45, -0.25, 18, dict(Waist=(-30,), RightHip=(30,), RightKnee=(-44,), LeftHip=(-8,), LeftKnee=(-36,), RightShoulder=(70, 0, -10), LeftShoulder=(64, 0, 12), RightElbow=(22,), LeftElbow=(26,), Neck=(26,))),
+    (0.20, 0.80, -0.20, 14, dict(Waist=(-24,), RightHip=(6,), RightKnee=(-34,), LeftHip=(30,), LeftKnee=(-26,), RightShoulder=(30, 0, -6), LeftShoulder=(20, 0, 8), RightElbow=(24,), LeftElbow=(22,), Neck=(18,))),
+    (0.32, 1.20, -0.06, 8, dict(Waist=(-14,), RightHip=(24,), RightKnee=(-16,), LeftHip=(-18,), LeftKnee=(-28,), RightShoulder=(-10,), LeftShoulder=(14,), RightElbow=(16,), LeftElbow=(14,), Neck=(10,))),
+    (0.44, 1.55, 0.00, 3, dict(Waist=(-6,), RightHip=(-8,), RightKnee=(-20,), LeftHip=(12,), LeftKnee=(-8,), RightShoulder=(8,), LeftShoulder=(-6,), RightElbow=(8,), LeftElbow=(8,), Neck=(4,))),
+    (0.54, 1.80, 0.00, 0, {}),
 ]
 JOINTS = ["Waist", "Neck", "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow", "RightHip", "LeftHip", "RightKnee", "LeftKnee"]
 
@@ -82,7 +81,7 @@ def sample(keys, t, get):
     return [cr(*(get(x)[n] for x in (a, b, c, d)), u) for n in range(len(get(b)))]
 
 
-def pose_at(t, air, dist, apex=1.6):
+def pose_at(t, air, dist, apex=0.25):
     """(root fwd, root up, pitch, {joint: (x,y,z)}) at t for a leap of `dist` studs (launch to landing) taking `air` s"""
     land = LAUNCH + air
     if t <= LAUNCH:
@@ -90,7 +89,7 @@ def pose_at(t, air, dist, apex=1.6):
         js = {n: sample(PRE, t, lambda k, n=n: ang(k[4], n)) for n in JOINTS}
     elif t <= land:
         a = (t - LAUNCH) / air
-        e = 0.25 * a + 0.75 * a * a                                   # picks up speed off the ground, arrives hard
+        e = 1 - (1 - a) * (1 - a) * (1 - 0.35 * a)                   # bursts off the mark, eases into the grab
         fwd = PRE[-1][1] + dist * e
         dy = PRE[-1][2] * (1 - a) + 4 * apex * a * (1 - a)
         pitch = sample(AIR, a, lambda k: [k[1]])[0]
@@ -104,7 +103,7 @@ def pose_at(t, air, dist, apex=1.6):
 
 
 # ---------------------------------------------------------------- Blender strip: a blocky R15 walker posed at each step
-def strip(out, air=0.42, dist=9.0):
+def strip(out, air=0.3, dist=6.0):
     import bpy
     from mathutils import Matrix, Vector
     bpy.ops.wm.read_factory_settings(use_empty=True)

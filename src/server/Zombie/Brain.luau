@@ -100,14 +100,14 @@ local function pounce(zombie: Model, root: BasePart, hum: Humanoid, anim, move, 
 	local run = (to - from) * Vector3.new(1, 0, 1)
 	local dir = run.Magnitude > 0.1 and run.Unit or root.CFrame.LookVector
 	-- lands ~3 studs short of them (the claw reaches, the stumble carries it in), after the stride before take-off
-	local reachAt = math.max(run.Magnitude - 3, LeapPath.PreFwd + 2)
+	local reachAt = math.max(run.Magnitude - 2.5, LeapPath.PreFwd + 2)
 	local stand = hum.HipHeight + root.Size.Y / 2
 	local floor = workspace:Raycast(from + dir * reachAt + Vector3.new(0, 4, 0), Vector3.new(0, -14, 0), params)
 	if not floor then
 		return
 	end
 	local landAt = floor.Position + Vector3.new(0, stand, 0)
-	local air = math.clamp((reachAt - LeapPath.PreFwd) / 22, 0.32, 0.55)
+	local air = math.clamp((reachAt - LeapPath.PreFwd) / 26, 0.18, 0.38)
 	-- the stumble after landing stops short of a wall
 	local wall = workspace:Raycast(landAt, dir * (LeapPath.PostFwd + 1.5), params)
 	local post = wall and math.clamp((wall.Distance - 1.5) / LeapPath.PostFwd, 0, 1) or 1

@@ -68,7 +68,7 @@ function LeapPath.root(from: Vector3, land: Vector3, dir: Vector3, apex: number,
 	elseif t <= launch + air then
 		local a = (t - launch) / air
 		local start = from + dir * LeapPath.PreFwd
-		local e = 0.25 * a + 0.75 * a * a -- picks up speed off the ground, arrives hard
+		local e = 1 - (1 - a) * (1 - a) * (1 - 0.35 * a) -- bursts off the mark, eases into the grab
 		local x, z = start.X + (land.X - start.X) * e, start.Z + (land.Z - start.Z) * e
 		local y = start.Y + (land.Y - start.Y) * a + Keys.Pre[#Keys.Pre].dy * (1 - a) + 4 * apex * a * (1 - a)
 		pos = Vector3.new(x, y, z)

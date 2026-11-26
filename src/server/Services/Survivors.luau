@@ -138,6 +138,9 @@ function Survivors.hurt(player, damage: number, from: Vector3)
 	end
 	lastHurt[player] = os.clock()
 	damage *= Upgrades.stat(player, "DamageTakenMult")
+	if (player:GetAttribute("StunnedUntil") or 0) > workspace:GetServerTimeNow() then
+		damage *= player:GetAttribute("StunnedMult") or 1 -- run down by the Boulder (Zombie/Boss charge): every hit hurts more
+	end
 	if player:GetAttribute("DevGod") then -- server-set only (Studio command bar or admin /god)
 		return
 	end

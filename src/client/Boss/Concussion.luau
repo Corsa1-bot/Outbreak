@@ -58,8 +58,36 @@ function Concussion.hit(p: number, time: number)
 	end
 end
 
+-- Stunned (server attrs StunnedUntil / StunnedSlow: run down by the Boulder's charge): a full-strength concussion plus
+-- legs at StunnedSlow x speed for most of it, easing back over the last third
+local stunFrom, stunUntil = 0, 0
+local function onStun()
+	local untilAt = player:GetAttribute("StunnedUntil") or 0
+	local left = untilAt - workspace:GetServerTimeNow()
+	if left <= 0 then
+		return
+	end
+	stunFrom, stunUntil = os.clock(), os.clock() + left
+	Concussion.hit(1, left / 0.9 + 0.3)
+	FirstPerson.kick(-14, (math.random() - 0.5) * 10, (math.random() < 0.5 and -1 or 1) * 12)
+end
+player:GetAttributeChangedSignal("StunnedUntil"):Connect(onStun)
+
+local function stunSlow(): number
+	local now = os.clock()
+	if now >= stunUntil then
+		return 1
+	end
+	local slow = player:GetAttribute("StunnedSlow") or 0.2
+	local a = (now - stunFrom) / math.max(stunUntil - stunFrom, 0.01)
+	local back = math.clamp((a - 0.67) / 0.33, 0, 1) -- full stun for two thirds, then the legs come back
+	return slow + (1 - slow) * back * back
+end
+
 RunService.RenderStepped:Connect(function()
 	if power <= 0 then
+		local s = stunSlow()
+		player:SetAttribute("SlowMult", s < 1 and s or nil)
 		return
 	end
 	local a = (os.clock() - started) / length
@@ -87,7 +115,7 @@ RunService.RenderStepped:Connect(function()
 	if ring then
 		ring.Volume = 0.35 * (0.4 + 0.6 * power) * (1 - a) ^ 0.7
 	end
-	player:SetAttribute("SlowMult", 1 - 0.5 * k)
+	player:SetAttribute("SlowMult", math.min(1 - 0.5 * k, stunSlow()))
 	-- the aim drifts: soft random kicks the camera spring smooths into a sway
 	if os.clock() >= nextSway then
 		nextSway = os.clock() + 0.14

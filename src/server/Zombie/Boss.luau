@@ -322,6 +322,12 @@ local function run(model: Model, w, opts)
 				if off and not struck[p] and math.abs(off.Y) < Config.Smash.ReachUp and (off * Vector3.new(1, 0, 1)).Magnitude < c.Width and off:Dot(dir) > -1.5 then
 					struck[p] = true
 					Survivors.hurt(p, c.Damage * hit, root.Position)
+					if c.Stagger then
+						-- run down: stunned (crawling pace, blurred, ears ringing) and takes extra damage until it wears off
+						p:SetAttribute("StunnedMult", c.Stagger.DamageMult)
+						p:SetAttribute("StunnedSlow", c.Stagger.Slow)
+						p:SetAttribute("StunnedUntil", workspace:GetServerTimeNow() + c.Stagger.Time)
+					end
 				end
 			end
 			local speed = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
@@ -360,8 +366,16 @@ local function run(model: Model, w, opts)
 			local from = (head and head.Position or root.Position + Vector3.new(0, 4, 0)) + root.CFrame.LookVector * 2
 			local dist = (target.Position - from).Magnitude
 			local time = math.max(dist / S.Speed, 0.25)
-			local lead = target.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * time * 0.6
-			local aim = target.Position + (lead.Magnitude > 8 and lead.Unit * 8 or lead)
+			-- not a sniper (user 2026-11-26: "super accurate, impossible"): half-hearted lead, then a miss that grows with range,
+			-- so a player who keeps moving usually only catches the edge of the puddle
+			local lead = target.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * time * (S.LeadShare or 0.6)
+			local aim = target.Position + (lead.Magnitude > 6 and lead.Unit * 6 or lead)
+			local miss = S.Miss or 0
+			if miss > 0 then
+				local a = math.random() * math.pi * 2
+				local r = miss * (0.35 + 0.65 * math.sqrt(math.random())) * math.clamp(dist / 30, 0.6, 1.4)
+				aim += Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+			end
 			local floor = workspace:Raycast(aim + Vector3.new(0, 3, 0), Vector3.new(0, -12, 0), worldParams(model))
 			local to = floor and floor.Position or aim - Vector3.new(0, 2.5, 0)
 			local P = S.Puddle

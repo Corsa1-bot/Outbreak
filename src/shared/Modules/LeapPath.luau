@@ -13,7 +13,16 @@ LeapPath.Launch = Keys.Launch
 LeapPath.PreFwd = Keys.Pre[#Keys.Pre].fwd -- studs covered before take-off
 LeapPath.PostFwd = Keys.Post[#Keys.Post].fwd -- studs stumbled after landing
 LeapPath.PostTime = Keys.Post[#Keys.Post].t
-LeapPath.JOINTS = { "Waist", "Neck", "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow", "RightHip", "LeftHip", "RightKnee", "LeftKnee" }
+LeapPath.JOINTS = { "Root", "Waist", "Neck", "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow", "RightWrist", "LeftWrist",
+	"RightHip", "LeftHip", "RightKnee", "LeftKnee", "RightAnkle", "LeftAnkle" }
+-- Overlapping action / follow-through (user 2026-11-26: limbs flowing at the joints): each joint plays the keys a little
+-- later than the one it hangs from, more for the light ends of a chain, so a swing ripples hips -> waist -> shoulder ->
+-- elbow -> wrist and hip -> knee -> ankle instead of every part snapping at once. Seconds.
+LeapPath.LAG = {
+	Root = 0, Waist = 0.018, Neck = 0.05,
+	RightShoulder = 0.03, LeftShoulder = 0.03, RightElbow = 0.06, LeftElbow = 0.06, RightWrist = 0.09, LeftWrist = 0.09,
+	RightHip = 0, LeftHip = 0, RightKnee = 0.025, LeftKnee = 0.025, RightAnkle = 0.05, LeftAnkle = 0.05,
+}
 
 local rad = math.rad
 
@@ -42,14 +51,22 @@ local function field(keys, t, name)
 	return cr(a[name], b[name], c[name], d[name], u)
 end
 
-local function jointsOf(keys, t)
+local ZERO = { 0, 0, 0 }
+local function jointOf(keys, t, j): CFrame
 	local a, b, c, d, u = seg(keys, t)
-	local out = {}
-	for _, j in LeapPath.JOINTS do
-		local A, B, C, D = a.j[j], b.j[j], c.j[j], d.j[j]
-		out[j] = CFrame.Angles(rad(cr(A[1], B[1], C[1], D[1], u)), rad(cr(A[2], B[2], C[2], D[2], u)), rad(cr(A[3], B[3], C[3], D[3], u)))
+	local A, B, C, D = a.j[j] or ZERO, b.j[j] or ZERO, c.j[j] or ZERO, d.j[j] or ZERO
+	return CFrame.Angles(rad(cr(A[1], B[1], C[1], D[1], u)), rad(cr(A[2], B[2], C[2], D[2], u)), rad(cr(A[3], B[3], C[3], D[3], u)))
+end
+
+-- one joint at time t of the whole move (Pre / Air / Post picked by t)
+local function jointAt(air: number, t: number, j: string): CFrame
+	local launch = LeapPath.Launch
+	if t <= launch then
+		return jointOf(Keys.Pre, math.max(t, 0), j)
+	elseif t <= launch + air then
+		return jointOf(Keys.Air, (t - launch) / air, j)
 	end
-	return out
+	return jointOf(Keys.Post, t - launch - air, j)
 end
 
 function LeapPath.length(air: number): number
@@ -82,15 +99,13 @@ function LeapPath.root(from: Vector3, land: Vector3, dir: Vector3, apex: number,
 	return CFrame.lookAt(pos, pos + dir) * CFrame.Angles(-rad(pitch), 0, 0)
 end
 
--- { joint = offset CFrame } at t (applied as C0 = rest x offset)
+-- { joint = offset CFrame } at t (applied as C0 = rest x offset), each joint sampled LAG[j] seconds late
 function LeapPath.joints(air: number, t: number)
-	local launch = LeapPath.Launch
-	if t <= launch then
-		return jointsOf(Keys.Pre, t)
-	elseif t <= launch + air then
-		return jointsOf(Keys.Air, (t - launch) / air)
+	local out = {}
+	for _, j in LeapPath.JOINTS do
+		out[j] = jointAt(air, t - (LeapPath.LAG[j] or 0), j)
 	end
-	return jointsOf(Keys.Post, t - launch - air)
+	return out
 end
 
 return LeapPath

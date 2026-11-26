@@ -23,17 +23,17 @@ function LeapPath.root(from: Vector3, to: Vector3, dir: Vector3, apex: number, d
 	if t < trip then
 		-- the stumble: lurches ahead, dips as the knee buckles, pitches forward
 		local u = t / trip
-		local pos = from + dir * step * smooth(u) - Vector3.new(0, 0.25 * math.sin(math.pi * math.min(u * 1.15, 1)), 0)
+		local pos = from + dir * step * u ^ 1.5 - Vector3.new(0, 0.25 * math.sin(math.pi * math.min(u * 1.15, 1)), 0)
 		return CFrame.lookAt(pos, pos + dir) * CFrame.Angles(-rad(22) * smooth(u), 0, 0)
 	end
 	local a = math.min((t - trip) / air, 1)
-	local pos = start:Lerp(to, a) + Vector3.new(0, 4 * apex * a * (1 - a), 0)
+	local pos = start:Lerp(to, 0.25 * a + 0.75 * a * a) + Vector3.new(0, 4 * apex * a * (1 - a), 0) -- picks up the stumble's speed, arrives hard
 	-- pitch: from the stumble's lean into the dive, then level for the landing
 	local pitch = rad(22) + (rad(dive) - rad(22)) * math.sin(math.pi * math.min(a * 1.4, 1) / 2) * (1 - smooth((a - 0.7) / 0.3))
 	if a >= 1 then
-		local k = 1 - smooth((t - trip - air) / LeapPath.Recover)
-		pitch = rad(14) * k
-		pos -= Vector3.new(0, 0.6 * k, 0) -- crouched on landing, rising
+		local r = math.clamp((t - trip - air) / LeapPath.Recover, 0, 1)
+		pitch = rad(22) * (1 - smooth(r))
+		pos -= Vector3.new(0, 0.55 * math.sin(math.pi * math.min(r * 1.6, 1)) * (1 - smooth(r)), 0) -- sinks into the landing, rises
 	end
 	return CFrame.lookAt(pos, pos + dir) * CFrame.Angles(-pitch, 0, 0)
 end

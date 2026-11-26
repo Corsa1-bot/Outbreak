@@ -31,6 +31,9 @@ GLOW = {
     'screen':  ('#a3b4c4', 0.3, 'drive-in screen after power (Z7 only)'),
     'emerg':   ('#ff2a20', 2.0, 'emergency / exit lights, power off'),
     'display': ('#7fd6a8', 1.2, 'pump + register screens, small'),
+    'core':    ('#ff5a1e', 2.4, 'boss cores: Boulder ember'),
+    'bile':    ('#9be03c', 2.0, 'Bloat boss bile'),
+    'void':    ('#b45cff', 2.4, 'Abomination core + veins'),
 }
 SUN = ('#7f93b8', 'moon key: cool, dim, high')
 AMBIENT = ('#141a22', 'never pure black')

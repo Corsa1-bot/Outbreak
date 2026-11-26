@@ -62,26 +62,30 @@ local function hurtAround(pos: Vector3, radius: number, damage: number)
 	end
 end
 
-local function setup(model: Model, tier: number, players: number)
+local LIGHT = { Behemoth = Color3.fromRGB(255, 96, 40), Boulder = Color3.fromRGB(255, 110, 40), Bloat = Color3.fromRGB(150, 235, 70),
+	Abom = Color3.fromRGB(180, 90, 255) }
+
+local function setup(model: Model, tier: number, players: number, cfg, kind: string)
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	local root = model:FindFirstChild("HumanoidRootPart")
-	local h = Config.Health
-	local hp = math.floor(h.Base * h.Grow ^ (tier - 1) * (1 + h.PerPlayer * (players - 1)))
+	local h = cfg.Health
+	local hp = math.floor(h.Base * h.Grow ^ (tier - 1) * (1 + h.PerPlayer * (players - 1)) * (cfg.HealthMult or 1))
 	hum.MaxHealth, hum.Health = hp, hp
-	hum.WalkSpeed = Config.Speed.Walk
+	hum.WalkSpeed = cfg.Speed.Walk
 	model:SetAttribute("MaxHealth", hp)
 	model:SetAttribute("Boss", tier)
-	model:SetAttribute("Title", Config.Titles[math.min(tier, #Config.Titles)])
+	model:SetAttribute("BossKind", kind)
+	model:SetAttribute("Title", cfg.Titles[math.min(tier, #cfg.Titles)])
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CollisionGroup = d == root and "Zombies" or d.Name == "Blocker" and "ZombieBlock" or "Ghost"
 			if d.Name:sub(1, 8) == "WeakSpot" then
 				d.CanQuery = true -- the growth is its own hit box (x WeakMult)
-			elseif d.Name:match("Eye$") then
+			elseif d.Name:match("Eye$") and kind == "Behemoth" then
 				d.Color = Color3.fromRGB(255, 110, 50)
 			end
 		elseif d:IsA("PointLight") then
-			d.Color = Color3.fromRGB(255, 110, 50)
+			d.Color = LIGHT[kind] or LIGHT.Behemoth
 			d.Range = 9
 		end
 	end
@@ -91,11 +95,59 @@ local function setup(model: Model, tier: number, players: number)
 	if chest then
 		local core = Instance.new("PointLight")
 		core.Name = "CoreLight"
-		core.Color = Color3.fromRGB(255, 96, 40)
+		core.Color = LIGHT[kind] or LIGHT.Behemoth
 		core.Range = 14
 		core.Brightness = 1.6
 		core.Parent = chest
 	end
+end
+
+-- The other kinds wear Blender meshes on the Behemoth's rig (ReplicatedStorage.BossMeshes.<Kind>, from Build/Remodel):
+-- every piece was modelled in root space with the rig at rest, so it goes on at root * its offset, welded to its body part.
+-- Names drive hit zones (Zombie/Damage): a piece's glow on the chest becomes "Core" (counts as a headshot), the rest
+-- take their body part's name.
+local KEEP = { HumanoidRootPart = true, Blocker = true, Head = true, UpperTorso = true, LowerTorso = true }
+for _, side in { "Left", "Right" } do
+	for _, part in { "UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg", "Foot" } do
+		KEEP[side .. part] = true
+	end
+end
+local function dress(model: Model, kind: string): boolean
+	local meshes = ReplicatedStorage:FindFirstChild("BossMeshes")
+	meshes = meshes and meshes:FindFirstChild(kind)
+	if not meshes then
+		return false
+	end
+	local root = model:FindFirstChild("HumanoidRootPart")
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and not KEEP[d.Name] then
+			d:Destroy()
+		elseif d:IsA("Decal") or d:IsA("PointLight") then
+			d:Destroy()
+		end
+	end
+	for _, piece in meshes:GetChildren() do
+		local partName = piece.Name:match("^Boss%a+_(%a+)$")
+		local body = partName and model:FindFirstChild(partName)
+		if body then
+			local pivot = piece:GetPivot()
+			for _, mp in piece:GetChildren() do
+				if mp:IsA("BasePart") then
+					local c = mp:Clone()
+					c.CFrame = root.CFrame * pivot:ToObjectSpace(mp.CFrame)
+					c.Anchored, c.CanCollide, c.CanTouch, c.Massless, c.CanQuery = false, false, false, true, true
+					c.CastShadow = c.Size.Magnitude > 2
+					local glow = c.Material == Enum.Material.Neon
+					c.Name = glow and partName == "UpperTorso" and "Core" or partName
+					local weld = Instance.new("WeldConstraint")
+					weld.Part0, weld.Part1 = body, c
+					weld.Parent = c
+					c.Parent = body
+				end
+			end
+		end
+	end
+	return true
 end
 
 -- Where a slam would land on `target` (led: where it is running to), or nil if he can't see/reach it in one leap.
@@ -200,6 +252,7 @@ local function breach(model: Model, root: BasePart, w, standHeight: number)
 end
 
 local function run(model: Model, w, opts)
+	local Config = opts.cfg -- the kind's merged numbers (Config/Boss.kind)
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	local root = model:FindFirstChild("HumanoidRootPart")
 	local tier = opts.tier
@@ -214,6 +267,7 @@ local function run(model: Model, w, opts)
 	local lastSide = 0
 	local enraged = false
 	local lastCharge = os.clock() - 3 -- the first charge comes early
+	local lastSpit = os.clock() - 1
 	local prey, preyUntil = nil, 0
 	local orbit, orbitFlip = math.random() < 0.5 and 1 or -1, 0
 	local lastPos, lastMoved = root.Position, os.clock()
@@ -291,6 +345,51 @@ local function run(model: Model, w, opts)
 		end
 		move.reset()
 		lastPos, lastMoved = root.Position, os.clock()
+	end
+
+	-- acid: rears back, lobs a glob where you are heading; a hit melts you for a few seconds, the splash leaves a burning puddle
+	local function spit(target: BasePart)
+		local S = Config.Spit
+		face(root, target.Position)
+		act("Spit", Pose.Length.Spit)
+		task.delay(S.Release, function()
+			if hum.Health <= 0 or not root.Parent then
+				return
+			end
+			local head = model:FindFirstChild("Head")
+			local from = (head and head.Position or root.Position + Vector3.new(0, 4, 0)) + root.CFrame.LookVector * 2
+			local dist = (target.Position - from).Magnitude
+			local time = math.max(dist / S.Speed, 0.25)
+			local lead = target.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * time * 0.6
+			local aim = target.Position + (lead.Magnitude > 8 and lead.Unit * 8 or lead)
+			local floor = workspace:Raycast(aim + Vector3.new(0, 3, 0), Vector3.new(0, -12, 0), worldParams(model))
+			local to = floor and floor.Position or aim - Vector3.new(0, 2.5, 0)
+			local P = S.Puddle
+			fire({ kind = "Spit", from = from, to = to, time = time, lob = math.clamp(dist * S.Lob, 2, 14), color = S.Color, radius = P.Radius, puddle = P.Time })
+			task.wait(time)
+			for _, p in Survivors.list() do
+				local _, r = Survivors.standing(p)
+				local off = r and (r.Position - to)
+				if off and (off * Vector3.new(1, 0, 1)).Magnitude < S.Splash and math.abs(off.Y) < 6 and not ZombieUtil.blocked(to + Vector3.new(0, 1, 0), r.Position) then
+					Survivors.hurt(p, S.Damage * hit, to)
+					Boss.melt(p, S.Melt, S.Color)
+				end
+			end
+			-- the puddle burns whoever stands in it
+			local start = os.clock()
+			while os.clock() - start < P.Time do
+				task.wait(0.5)
+				for _, p in Survivors.list() do
+					local _, r = Survivors.standing(p)
+					local off = r and (r.Position - to)
+					if off and (off * Vector3.new(1, 0, 1)).Magnitude < P.Radius and off.Y < 6 and off.Y > -1 then
+						Survivors.hurt(p, P.Dps * 0.5, r.Position)
+						p:SetAttribute("Melting", workspace:GetServerTimeNow() + 0.7)
+						p:SetAttribute("MeltColor", S.Color)
+					end
+				end
+			end
+		end)
 	end
 
 	-- the entrance: roar, nobody can hurt him until it's done
@@ -385,6 +484,12 @@ local function run(model: Model, w, opts)
 			lastCharge = t
 			lastSlam = math.max(lastSlam, t - 2)
 			charge(target)
+		elseif Config.Spit and Config.Spit.On and dist >= Config.Spit.Min and dist <= Config.Spit.Max
+			and t - lastSpit >= (enraged and Config.Spit.EnragedEvery or Config.Spit.Every)
+			and not ZombieUtil.blocked(root.Position + Vector3.new(0, 3, 0), target.Position) then
+			lastSpit = t
+			lastSlam = math.max(lastSlam, t - 2)
+			spit(target)
 		elseif dist <= Config.Slam.Trigger and dist >= Config.Slam.MinRange
 			and t - lastSlam >= (enraged and Config.Slam.EnragedEvery or Config.Slam.Every) then
 			local landing, apex = slamSpot(model, root, target, tall)
@@ -405,7 +510,7 @@ local function run(model: Model, w, opts)
 		elseif dist <= Config.Smash.Range and t - lastSmash >= Config.Smash.Cooldown / (enraged and 1.4 or 1) then
 			lastSmash, lastMoved = t, t
 			face(root, target.Position)
-			act("Smash", Config.Smash.Length)
+			act(Config.Smash.Anim or "Smash", Config.Smash.Length)
 			task.delay(Config.Smash.WindUp, function()
 				if hum.Health <= 0 or not root.Parent then
 					return
@@ -458,13 +563,43 @@ local function run(model: Model, w, opts)
 	end
 end
 
+-- Acid melt on a player: Dps for Time seconds (a new hit extends it, never stacks). Melting / MeltColor attrs for the client.
+local melting = {}
+function Boss.melt(player: Player, melt, color: string?)
+	local untilAt = os.clock() + melt.Time
+	player:SetAttribute("Melting", workspace:GetServerTimeNow() + melt.Time)
+	player:SetAttribute("MeltColor", color)
+	if melting[player] then
+		melting[player] = math.max(melting[player], untilAt)
+		return
+	end
+	melting[player] = untilAt
+	task.spawn(function()
+		while melting[player] and os.clock() < melting[player] and player.Parent do
+			task.wait(0.5)
+			local _, r = Survivors.standing(player)
+			if r then
+				Survivors.hurt(player, melt.Dps * 0.5, r.Position)
+			end
+		end
+		melting[player] = nil
+	end)
+end
+
 -- opts = { tier, players, at: CFrame?, window?, relocate, onDead(model) }. Returns the model.
 function Boss.spawn(opts)
+	local kind = opts.kind or "Behemoth"
+	opts.cfg = Config.kind(kind)
 	local model = Rig.make("Boss")
 	model.Name = "Boss"
+	if kind ~= "Behemoth" then
+		if dress(model, kind) and opts.cfg.Scale and opts.cfg.Scale ~= 1 then
+			model:ScaleTo(opts.cfg.Scale)
+		end
+	end
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	local root = model:FindFirstChild("HumanoidRootPart")
-	setup(model, opts.tier, opts.players)
+	setup(model, opts.tier, opts.players, opts.cfg, kind)
 	model:PivotTo(opts.at(hum.HipHeight + root.Size.Y / 2))
 	play(model, "Move")
 	model.Parent = workspace.Zombies

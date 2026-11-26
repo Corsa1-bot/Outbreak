@@ -13,7 +13,7 @@ local JOINTS = {
 BossPose.Joints = JOINTS
 
 -- Length of each one-shot (seconds). Server timings in Config/Boss match these.
-BossPose.Length = { Smash = 1.7, Slam = 2.35, Roar = 2.2, Hit = 0.45, Death = 3.2, Breach = 1.2, Charge = 0.85, Stun = 1.8 }
+BossPose.Length = { Smash = 1.7, Slam = 2.35, Roar = 2.2, Hit = 0.45, Death = 3.2, Breach = 1.2, Charge = 0.85, Stun = 1.8, Spit = 1.15, Slash = 1.0 }
 
 -- arms/legs as a pair: x same both sides, y/z mirrored
 local function pair(p, joint, x, y, z)
@@ -126,7 +126,25 @@ local STUN = {
 	{ 1.8, REST },
 }
 
-local CLIPS = { Charge = CHARGE, Stun = STUN, Smash = SMASH, Slam = SLAM, Roar = ROAR, Hit = HIT, Death = DEATH, Breach = BREACH }
+-- spit (Bloat, Abomination): rears back with the throat swelling, then thrusts the head forward and down at 0.62 (the glob)
+local SPIT = {
+	{ 0, REST },
+	{ 0.5, pair(pair({ Waist = { 24, 0, 0 }, Neck = { 40, 0, 0 }, Root = { 0, 0, 0, 0, 0.15, 0.45 } }, "Shoulder", -18, 0, 26), "Elbow", 26, 0, 0) },
+	{ 0.62, pair(pair({ Waist = { -34, 0, 0 }, Neck = { -6, 0, 0 }, Root = { 0, 0, 0, 0, -0.4, -0.6 } }, "Shoulder", 10, 0, 14), "Elbow", 18, 0, 0) },
+	{ 0.85, pair(pair({ Waist = { -28, 0, 0 }, Neck = { 2, 0, 0 }, Root = { 0, 0, 0, 0, -0.3, -0.45 } }, "Shoulder", 8, 0, 12), "Elbow", 18, 0, 0) },
+	{ 1.15, REST },
+}
+-- slash (Abomination): the right scythe comes across from high right to low left, the body twisting into it; hit at 0.45
+local SLASH = {
+	{ 0, REST },
+	{ 0.3, { Waist = { 6, 34, 0 }, Neck = { 10, -20, 0 }, RightShoulder = { 150, 0, 50 }, RightElbow = { 40, 0, 0 }, LeftShoulder = { 30, 0, -20 }, Root = { 0, 0, 0, 0, 0.1, 0.3 } } },
+	{ 0.45, { Waist = { -26, -36, 0 }, Neck = { 22, 18, 0 }, RightShoulder = { 70, 0, -30 }, RightElbow = { 6, 0, 0 }, LeftShoulder = { -10, 0, -18 }, Root = { 0, 0, 0, 0, -0.5, -0.7 },
+		RightHip = { 30, 0, 0 }, RightKnee = { -40, 0, 0 } } },
+	{ 0.7, { Waist = { -24, -30, 0 }, Neck = { 20, 14, 0 }, RightShoulder = { 60, 0, -28 }, RightElbow = { 8, 0, 0 }, Root = { 0, 0, 0, 0, -0.45, -0.6 }, RightHip = { 26, 0, 0 }, RightKnee = { -34, 0, 0 } } },
+	{ 1.0, REST },
+}
+
+local CLIPS = { Spit = SPIT, Slash = SLASH, Charge = CHARGE, Stun = STUN, Smash = SMASH, Slam = SLAM, Roar = ROAR, Hit = HIT, Death = DEATH, Breach = BREACH }
 
 -- Idle breathing / walk-run cycle. phase = stride phase (radians), run = 0..1, move = 0..1 (standing -> moving).
 local function loco(t: number, phase: number, move: number, run: number, rage: number)

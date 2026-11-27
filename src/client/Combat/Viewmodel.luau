@@ -1168,7 +1168,7 @@ end
 
 -- Hit-stop: the swing holds still for `sec` on contact (weight); stick = a long hold, then the blade yanks free.
 local freezeUntil, yankAt, stuckAt = 0, -10, -10
-local YANK_TIME = 0.34
+local YANK_TIME = 0.42
 function Viewmodel.hitstop(sec)
 	freezeUntil = math.max(freezeUntil, os.clock() + sec)
 end
@@ -1313,8 +1313,8 @@ local function update(dt)
 	end
 	local y = (now - yankAt) / YANK_TIME
 	if y > 0 and y < 1 then
-		-- it tears free: a fast pull back and up (ease-out, first 30 %), then it eases home (smoothstep)
-		local k = y < 0.3 and 1 - (1 - y / 0.3) ^ 3 or 1 - smooth((y - 0.3) / 0.7)
+		-- it tears free: a fast pull back and up (ease-out, first 40 %), then it eases home (smoothstep)
+		local k = y < 0.4 and 1 - (1 - y / 0.4) ^ 3 or 1 - smooth((y - 0.4) / 0.6)
 		grip = CFrame.new(0, 0.04 * k, 0.18 * k) * CFrame.Angles(rad(16 * k), 0, rad(-5 * k)) * grip
 	end
 	local load = math.clamp(loading:update(dt), 0, 1)

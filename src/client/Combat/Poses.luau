@@ -270,7 +270,7 @@ local function swapSpec(o)
 			local wind = h + V(-0.09, -0.06, 0.05)
 			local B, BR = o.boltTilt and o.boltTilt[1] or V(-0.03, 0.03, 0), o.boltTilt and o.boltTilt[2] or V(5, 4, -14)
 			for _, k in { { 0.76, wind + V(-0.04, -0.05, 0) }, { 0.81, wind, stop = true }, { 0.835, h - V(-0.012, 0, 0) }, { 0.85, h, stop = true },
-				{ 0.89, h + V(-0.08, -0.05, 0.04) }, { 0.95, DROP }, { 1, Z } } do
+				{ 0.89, h + V(-0.17, 0.02, 0.04) }, { 0.94, V(-0.2, -0.12, 0.06) }, { 0.97, DROP }, { 1, Z } } do -- out left, round the mag well
 				table.insert(hand, k)
 			end
 			for _, k in { key(0.79, B, BR, true), key(0.835, B, BR, true), key(0.85, B + V(0.012, 0.004, 0), BR + V(0, -2, -6)), -- the palm hits
@@ -286,7 +286,8 @@ local function swapSpec(o)
 			local beside = h + (o.handleVia or V(-0.1, 0.02, 0))
 			local back = h + V(0, 0, o.charge == "slide" and 0.12 or (arg.boltPull or 0.1))
 			local B, BR = o.boltTilt and o.boltTilt[1] or V(-0.03, 0.03, 0), o.boltTilt and o.boltTilt[2] or V(5, 4, -14)
-			for _, k in { { 0.76, beside }, { 0.8, h, stop = true }, { 0.86, back, stop = true }, { 0.885, back + V(-0.05, -0.02, 0.03) },
+			for _, k in { { 0.64, (via + beside) / 2 + V(-0.12, -0.02, 0) }, -- out round the seated mag (Mauler drum: 0.05 in)
+				{ 0.76, beside }, { 0.8, h, stop = true }, { 0.86, back, stop = true }, { 0.885, back + V(-0.05, -0.02, 0.03) },
 				{ 0.92, beside + V(0, -0.05, 0.05) }, { 0.96, DROP }, { 1, Z } } do
 				table.insert(hand, k)
 			end
@@ -320,16 +321,16 @@ local SMG_TILT = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }
 local RIFLE_TILT = { V(-0.05, 0.1, 0.02), V(8, 4, -22) }
 local HEAVY_TILT = { V(-0.04, 0.08, 0.02), V(6, 3, -17) }
 Poses.RELOAD.SMG = swapSpec({ tilt = SMG_TILT, pull = 0.26, charge = "bolt", magGap = 0.05 })
-Poses.RELOAD.Rattler = swapSpec({ tilt = SMG_TILT, pull = 0.26, charge = "bolt", magGap = 0.05 })
-Poses.RELOAD.Speakeasy = swapSpec({ tilt = SMG_TILT, pull = 0.2, charge = "slap", magGap = 0.06 }) -- the drum
-Poses.RELOAD.Ranger = swapSpec({ tilt = RIFLE_TILT, pull = 0.24, charge = "slap", magGap = 0.06, seat = { V(0, 0.04, 0.012), V(8, 0, 2.5) } })
-Poses.RELOAD.Patriot = swapSpec({ tilt = RIFLE_TILT, pull = 0.26, charge = "slap", magGap = 0.06 })
-Poses.RELOAD.Brigand = swapSpec({ tilt = RIFLE_TILT, pull = 0.26, charge = "slap", magGap = 0.06 })
+Poses.RELOAD.Rattler = swapSpec({ tilt = SMG_TILT, pull = 0.26, charge = "bolt", magGap = 0.08 })
+Poses.RELOAD.Speakeasy = swapSpec({ tilt = SMG_TILT, pull = 0.2, charge = "slap", magGap = 0.09, handle = V(-0.045, 0, 0) }) -- the drum
+Poses.RELOAD.Ranger = swapSpec({ tilt = RIFLE_TILT, pull = 0.24, charge = "slap", magGap = 0.06, handle = V(-0.04, 0, 0), seat = { V(0, 0.04, 0.012), V(8, 0, 2.5) } })
+Poses.RELOAD.Patriot = swapSpec({ tilt = RIFLE_TILT, pull = 0.26, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
+Poses.RELOAD.Brigand = swapSpec({ tilt = RIFLE_TILT, pull = 0.26, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
 Poses.RELOAD.ArcCoil = swapSpec({ tilt = RIFLE_TILT, pull = 0.22, charge = "slap", magGap = 0.06 })
 Poses.RELOAD.Mauler = swapSpec({ tilt = RIFLE_TILT, pull = 0.22, charge = "bolt", magGap = 0.08, -- the drum shotgun
 	seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })
-Poses.RELOAD.MG = swapSpec({ tilt = HEAVY_TILT, pull = 0.2, charge = "slap", magGap = 0.08, seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
-Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_TILT, pull = 0.2, charge = "slap", magGap = 0.08, seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
+Poses.RELOAD.MG = swapSpec({ tilt = HEAVY_TILT, pull = 0.2, charge = "slap", magGap = 0.08, handle = V(-0.06, 0, 0), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
+Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_TILT, pull = 0.2, charge = "slap", magGap = 0.08, handle = V(-0.05, 0, 0), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
 -- Vandal: a long stick mag out of the raked grip, then the top slide hauled back from its left side (charging)
 Poses.RELOAD.Vandal = swapSpec({ tilt = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }, pull = 0.34, charge = "slide", magGap = 0.03,
 	handle = V(-0.055, 0.01, 0), handleVia = V(-0.1, 0.06, 0.02), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })

@@ -46,10 +46,17 @@ local CUE_SOUND = {
 	Mauler = { Slide = "MGBolt" },
 	Longbow = { Slide = "BoltUp" },
 	ArcCoil = { Slide = "ArcCoilPower", MagPull = "NovaVent" },
-	Kestrel = { Slide = "SMGBolt" },
-	Bulwark = { Slide = "MGBolt" },
+	-- (placeholders until their own takes land: the charge back / home on the old bolt sounds)
+	Vandal = { BoltBack = "BoltUp", BoltRelease = "SMGBolt" },
+	Kestrel = { Slide = "SMGBolt", BoltBack = "BoltUp", BoltRelease = "SMGBolt" },
+	Bulwark = { Slide = "MGBolt", BoltBack = "BoltUp", BoltRelease = "MGBolt" },
 	Quarrel = { Slide = "QuarrelLoad", MagIn = "QuarrelLoad" },
+	-- feel pass: each step of the keyframed reloads (Poses.RELOAD) has its own take, on the keyframe it belongs to
+	Sovereign = { MagRelease = "SovereignMagRelease", MagOut = "SovereignMagOut", MagCatch = "SovereignMagCatch", MagIn = "SovereignMagIn",
+		SlideRelease = "SovereignSlide" },
 }
+-- the dry click when the mag is empty, per gun (default DryFire)
+local DRY = { Sovereign = "SovereignDry" }
 
 local GunFX = {}
 
@@ -267,7 +274,7 @@ local LAYERS = {
 	ArcCoil = { "ArcFire", "ArcBody" },
 	Gale = { "GaleFire" },
 	-- Armoury II: the closest licensed sets for now
-	Sovereign = { "WardenFire", "GunBody" },
+	Sovereign = { "SovereignFire", "SovereignBody" },
 	Vandal = { "RattlerFire", "SMGBoltClack" },
 	Kestrel = { "BrigandFire", "GunBody", "SMGBoltClack" },
 	Bulwark = { "RangerFire", "GunBody" },
@@ -303,8 +310,8 @@ function GunFX.charge(gun)
 	Sfx.play(gun.name .. "Charge")
 end
 
-function GunFX.dry()
-	Sfx.play("DryFire")
+function GunFX.dry(gun)
+	Sfx.play(gun and DRY[gun.name] or "DryFire")
 end
 
 local CUES = {

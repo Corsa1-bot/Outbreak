@@ -60,6 +60,19 @@ return {
 	-- Quarrel crossbow (Pro Sound Effects 'Crossbow Movement Latches 13'): short + high = the string release, full = cocking
 	QuarrelFire = { Id = 9114004483, Volume = 0.7, Pitch = 1.3, Vary = 0.03, VolVary = 0.08, Length = 0.45 },
 	QuarrelLoad = { Id = 9114004483, Volume = 0.55, Pitch = 1, Vary = 0.02, VolVary = 0.05, Length = 1.4 },
+	-- Armoury II feel pass (2026-11-27, Lane B): each gun its own report + reload steps + dry click (PSE, StartAt measured in Play)
+	-- Sovereign .50: S&W .357 Magnum big-crack takes (not the Warden's), pitched down for the bigger round
+	SovereignFire = { Ids = { 9119296692, 9119295553, 9119297787 }, Volume = 0.85, Pitch = 0.84, Vary = 0.012, VolVary = 0.05, Length = 1.3 },
+	SovereignBody = { Id = 9112912936, Volume = 0.2, Pitch = 0.58, Vary = 0.012, VolVary = 0.05, Length = 0.45 },
+	SovereignMagRelease = { Id = 9117396716, Volume = 0.45, Pitch = 0.9, Vary = 0.03, Length = 0.15 },
+	SovereignMagOut = { Id = 9113104337, Volume = 0.55, Pitch = 0.88, Vary = 0.03, Length = 0.4 },
+	SovereignMagCatch = { Id = 9117396968, Volume = 0.3, Pitch = 0.95, Vary = 0.03, Length = 0.12 },
+	SovereignMagIn = { Id = 9113104208, Volume = 0.65, Pitch = 0.86, Vary = 0.03, Length = 0.45 },
+	SovereignSlide = { Id = 9116357348, Volume = 0.6, Pitch = 1.05, Vary = 0.03, Length = 0.5 },
+	SovereignDry = { Id = 9117396968, Volume = 0.5, Pitch = 0.85, Vary = 0.03, Length = 0.15 },
+	-- the round landing: heavy wall hits (Bullet Impact, deep thud into wall) and a meaty layer on the flesh hit
+	HeavyImpact = { Ids = { 9113632382, 9113632067, 9113632523 }, Volume = 0.45, Pitch = 1, Vary = 0.05, VolVary = 0.1, Length = 0.6, Near = 8, Far = 90 },
+	HeavyBodyHit = { Id = 9119062782, Volume = 0.4, Pitch = 0.9, Vary = 0.05, VolVary = 0.1, Length = 0.35, Near = 8, Far = 90 },
 	BrigandFire = { Ids = { 9113193653, 9113193315, 9113193651 }, Volume = 0.34, Pitch = 0.98, Vary = 0.012, VolVary = 0.05, Length = 0.7 },
 	HammerFire = { Ids = { 9114699520, 9114699308 }, Volume = 0.6, Pitch = 0.92, Vary = 0.012, VolVary = 0.05, Length = 0.45 },
 	MaulerFire = { Ids = { 9112912168, 9112910526, 9112912106 }, Volume = 0.85, Pitch = 0.95, Vary = 0.012, VolVary = 0.05, StartAt = 0.2, Length = 0.7 },

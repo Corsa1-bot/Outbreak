@@ -80,12 +80,13 @@ local FEEL = {
 	Thumper = { sight = 0.62, kick = 2.6, flash = 0.8, cues = Poses.cues.breakSingle, fullAds = true, noTip = true, punch = { 0.7, 3.8, 4, -1 } },
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5 },
 	-- Armoury II (first pass): Kestrel looks through its hollow carry optic, Bulwark through its rear aperture
-	Vandal = { sight = 0.55, kick = 0.4, flash = 1, fullAds = true, noTip = true },
-	Kestrel = { sight = 0.45, kick = 0.6, flash = 1.1, noTip = true },
-	Bulwark = { sight = 0.62, kick = 1.3, flash = 1.4, fullAds = true, noTip = true, peep = true },
+	Vandal = { sight = 0.55, kick = 0.4, flash = 1, fullAds = true, noTip = true, aim = { roll = 6, dip = 0.03, settle = 0.6 } },
+	Kestrel = { sight = 0.45, kick = 0.6, flash = 1.1, noTip = true, aim = { roll = 5, dip = 0.035, settle = 0.8 } },
+	Bulwark = { sight = 0.62, kick = 1.3, flash = 1.4, fullAds = true, noTip = true, peep = true, aim = { roll = 6, dip = 0.045, settle = 1.2 } },
 	-- the hand cannon bucks hard (bigger muzzle rise than the pistol); the crossbow has no flash and aims through its scope
-	Sovereign = { sight = 0.42, kick = 2.4, flash = 1.7, noTip = true, punch = { 0.7, 3.6, 5, -1 } },
-	Quarrel = { sight = 0.4, kick = 1.2, flash = 0, noTip = true },
+	-- aim = the aim-in: roll (deg) + dip (studs) at mid-raise, settle = the arrival dip-and-recover
+	Sovereign = { sight = 0.42, kick = 2.4, flash = 1.7, noTip = true, punch = { 0.7, 3.6, 5, -1 }, aim = { roll = 8, dip = 0.04, settle = 1.1 } },
+	Quarrel = { sight = 0.4, kick = 1.2, flash = 0, noTip = true, aim = { roll = 4, dip = 0.03, settle = 0.6 } },
 }
 local PUNCH = { 0.5, 3.2, 3.2, 0 }
 -- How each weapon turns in the right fist (grip space). The arms close around a grip raked 15 deg;
@@ -1073,7 +1074,7 @@ end
 
 function Viewmodel.dry()
 	kickPos:impulse(Vector3.new(0, 0, 0.8))
-	GunFX.dry()
+	GunFX.dry(weapons[current])
 end
 
 function Viewmodel.reload(dur, empty)
@@ -1087,14 +1088,20 @@ function Viewmodel.reload(dur, empty)
 		play(Poses.revolver, dur, gun.revolverArg, nil, Poses.cues.revolver)
 		return
 	end
+	-- feel pass: a gun with its own keyframed reload (Poses.RELOAD) runs it through the pistol / mag-swap machinery
+	local spec = Poses.RELOAD[gun.name]
 	if gun.pistolArg then
 		gun.pistolArg.empty = empty
-		play(Poses.pistol, dur, gun.pistolArg, nil, gun.feel.reloadCues or Poses.cues.pistol)
+		gun.pistolArg.track = spec and spec(gun.pistolArg, empty) or nil
+		local cues = gun.pistolArg.track and gun.pistolArg.track.cues or gun.feel.reloadCues or Poses.cues.pistol
+		play(Poses.pistol, dur, gun.pistolArg, nil, cues)
 		return
 	end
 	if gun.swapArg then
 		gun.swapArg.empty = empty
-		play(Poses.magSwap, dur, gun.swapArg, nil, empty and Poses.cues.magSwapEmpty or Poses.cues.magSwap)
+		gun.swapArg.track = spec and spec(gun.swapArg, empty) or nil
+		local cues = gun.swapArg.track and gun.swapArg.track.cues or (empty and Poses.cues.magSwapEmpty or Poses.cues.magSwap)
+		play(Poses.magSwap, dur, gun.swapArg, nil, cues)
 		return
 	end
 	if gun.left and gun.toMag then
@@ -1256,6 +1263,19 @@ local function update(dt)
 
 	local hip = dev.hip or HIP[gunNow.name] or HIP[current] or DEFAULT_HIP -- gunNow.name: the knife slot's pick
 	local hold = gunNow.ads and hip:Lerp(gunNow.ads, a) or hip
+	-- aim-in feel (FEEL.aim): the gun rolls in and dips a touch on its way up (an arc, zero at hip and on the sights, so
+	-- the sight line stays exact), then settles on arrival (a small dip-and-recover on the kick springs)
+	local aimFeel = gunNow.feel.aim
+	if aimFeel and gunNow.ads then
+		local arc = math.sin(math.pi * a)
+		hold = hold * CFrame.new(0, -aimFeel.dip * arc, 0) * CFrame.Angles(0, 0, rad(aimFeel.roll) * arc)
+		local was = gunNow.aimWas or 0
+		if a > 0.9 and was <= 0.9 then
+			kickRot:impulse(Vector3.new(-0.5, 0, 0.3) * aimFeel.settle)
+			kickPos:impulse(Vector3.new(0, -0.16, 0.12) * aimFeel.settle)
+		end
+		gunNow.aimWas = a
+	end
 	hold = hold * ID:Lerp(SPRINT[current] or LONG_SPRINT, sprint) * ID:Lerp(CROUCH, Movement.crouch * (1 - a))
 	local drop, tip = ID, ID
 	if low > 0.001 then
@@ -1304,6 +1324,8 @@ local function update(dt)
 		local z = (slideLock or locked) and SLIDE_BACK or (t < 0.08 and SLIDE_BACK * (1 - t / 0.08) or 0)
 		if action and action.pose == Poses.pistol then
 			z = SLIDE_COCKED * action.arg.slide
+		elseif action and action.pose == Poses.magSwap and action.arg.slide then
+			z = SLIDE_COCKED * action.arg.slide -- a keyframed charge on the top slide (Vandal)
 		end
 		gun.Slide.C0 = gun.slideBase * CFrame.new(0, 0, z)
 	end

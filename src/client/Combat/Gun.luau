@@ -252,7 +252,7 @@ local function shoot(now, inBurst)
 	-- shotgun: impacts from a few pellets only (8 blood pops at once is noise)
 	for i, result in results do
 		if result and i <= 3 then
-			Impact.hit(result, false, shots[i][1])
+			Impact.hit(result, false, shots[i][1], name)
 		end
 	end
 	if mag == 0 then

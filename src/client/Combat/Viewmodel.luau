@@ -1332,7 +1332,12 @@ local function update(dt)
 	local hold = gunNow.ads and hip:Lerp(gunNow.ads, a) or hip
 	-- aim-in feel (FEEL.aim): the gun rolls in and dips a touch on its way up (an arc, zero at hip and on the sights, so
 	-- the sight line stays exact), then settles on arrival (a small dip-and-recover on the kick springs)
+	-- (every gun: its own FEEL.aim, else a default whose settle follows its kick; the approved Coachgun keeps its plain raise)
 	local aimFeel = gunNow.feel.aim
+	if not aimFeel and gunNow.feel ~= FEEL.Coachgun and gunNow.name ~= "Knife" then
+		aimFeel = { roll = 6, dip = 0.035, settle = math.clamp((gunNow.feel.kick or 1) * 0.5, 0.45, 1.3) }
+		gunNow.feel.aim = aimFeel
+	end
 	if aimFeel and gunNow.ads then
 		local arc = math.sin(math.pi * a)
 		hold = hold * CFrame.new(0, -aimFeel.dip * arc, 0) * CFrame.Angles(0, 0, rad(aimFeel.roll) * arc)

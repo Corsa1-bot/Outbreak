@@ -401,8 +401,15 @@ local CUES = {
 	end,
 }
 
+-- the keyframed reloads' step names fall back to a gun's older cue (its own Slide sound, the generic bolt-up) when it
+-- has no take of its own for that step
+local ALIAS = { BoltRelease = "Slide", BoltBack = "SlideBack", SlideRelease = "Slide" }
+
 function GunFX.cue(name, gun)
 	local own = gun and CUE_SOUND[gun.name] and CUE_SOUND[gun.name][name]
+	if not own and not CUES[name] and ALIAS[name] then
+		return GunFX.cue(ALIAS[name], gun)
+	end
 	if own then
 		Sfx.play(own)
 		if name == "MagOut" then

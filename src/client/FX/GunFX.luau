@@ -46,10 +46,20 @@ local CUE_SOUND = {
 	Mauler = { Slide = "MGBolt" },
 	Longbow = { Slide = "BoltUp" },
 	ArcCoil = { Slide = "ArcCoilPower", MagPull = "NovaVent" },
-	Kestrel = { Slide = "SMGBolt" },
-	Bulwark = { Slide = "MGBolt" },
-	Quarrel = { Slide = "QuarrelLoad", MagIn = "QuarrelLoad" },
+	Vandal = { MagPull = "VandalMagOut", MagIn = "VandalMagIn", BoltBack = "VandalChargeBack", BoltRelease = "VandalChargeHome",
+		MagCatch = "VandalDry" },
+	Kestrel = { MagPull = "KestrelMagOut", MagIn = "KestrelMagIn", BoltBack = "KestrelBoltBack", BoltRelease = "KestrelBoltHome",
+		MagCatch = "KestrelDry" },
+	Bulwark = { MagPull = "BulwarkMagOut", MagIn = "BulwarkMagIn", BoltBack = "BulwarkBoltBack", BoltRelease = "BulwarkBoltHome",
+		MagCatch = "BulwarkDry" },
+	Quarrel = { DrawGrab = "QuarrelDrawGrab", Cock = "QuarrelCock", Latch = "QuarrelLatch", BoltDraw = "QuarrelBoltDraw",
+		BoltRail = "QuarrelBoltRail", BoltSeat = "QuarrelBoltSeat" },
+	-- feel pass: each step of the keyframed reloads (Poses.RELOAD) has its own take, on the keyframe it belongs to
+	Sovereign = { MagRelease = "SovereignMagRelease", MagOut = "SovereignMagOut", MagCatch = "SovereignMagCatch", MagIn = "SovereignMagIn",
+		SlideRelease = "SovereignSlide" },
 }
+-- the dry click when the mag is empty, per gun (default DryFire)
+local DRY = { Sovereign = "SovereignDry", Vandal = "VandalDry", Kestrel = "KestrelDry", Bulwark = "BulwarkDry", Quarrel = "QuarrelDry" }
 
 local GunFX = {}
 
@@ -267,10 +277,10 @@ local LAYERS = {
 	ArcCoil = { "ArcFire", "ArcBody" },
 	Gale = { "GaleFire" },
 	-- Armoury II: the closest licensed sets for now
-	Sovereign = { "WardenFire", "GunBody" },
-	Vandal = { "RattlerFire", "SMGBoltClack" },
-	Kestrel = { "BrigandFire", "GunBody", "SMGBoltClack" },
-	Bulwark = { "RangerFire", "GunBody" },
+	Sovereign = { "SovereignFire", "SovereignBody" },
+	Vandal = { "VandalFire", "SMGBoltClack" },
+	Kestrel = { "KestrelFire", "GunBody", "SMGBoltClack" },
+	Bulwark = { "BulwarkFire", "GunBody" },
 	Quarrel = { "QuarrelFire" },
 }
 local INDOOR = { [1] = true, [2] = true, [4] = true } -- shop, garage, diner (as World/Ambience)
@@ -303,8 +313,8 @@ function GunFX.charge(gun)
 	Sfx.play(gun.name .. "Charge")
 end
 
-function GunFX.dry()
-	Sfx.play("DryFire")
+function GunFX.dry(gun)
+	Sfx.play(gun and DRY[gun.name] or "DryFire")
 end
 
 local CUES = {

@@ -1,0 +1,62 @@
+# Reload study (Anim Lab)
+
+Reference: CoD MW2 (2022) "All Weapon Reload Animations in 20 Minutes" (YouTube fPuF5Fv8QLM, 19:51, 480p). Motion only:
+no assets, no sounds (the user's CoD rips are never uploaded). Read frames in the built-in browser with in-page canvas
+contact sheets (seek, drawImage, grid with timestamps), screenshots only, nothing saved.
+Video order per gun: Tactical (only when different) - Empty - Empty + Fast Hands - special mag. The capture holds the
+camera still (palm trees never move), so camera motion below is ours to add, small.
+
+## Our gun -> reference (mm:ss)
+- Pistol / Sovereign: P890 0:14, .50 GS 1:00 (hand cannon), 9mm Daemon 0:00. Warden: Basilisk 1:30.
+- SMG / Rattler / Vandal: MX9 4:08, Vaznev-9K 7:08, Lachmann Sub 8:03, VEL 46 6:01.
+- Ranger / Patriot / Brigand / ArcCoil: M4 11:38, Kastov 762 7:36, M13B 11:07. Kestrel (bullpup): FR Avancer 4:37.
+  Bulwark: Lachmann-762 8:59, TAQ-V 12:42.
+- MG / Hammer (belt): RAAL MG 16:51, Sakin MG38 16:34. Mag LMG: RPK 7:46.
+- Shotgun (tube): Bryson 800 3:28. Mauler (drum): KV Broadside 6:49. Coachgun: Lockwood 300 2:42 (ours is approved: hands off).
+- Longbow: SP-R 208 14:01, MCPR-300 15:13. Quarrel: Crossbow 17:24. Thumper: SPW 40MM 17:28, RPG-7 17:49.
+
+## What every CoD reload does (the grammar)
+1. **Anticipation** (0.05-0.1 s): the support hand leaves first and the gun dips a hair before the big move.
+2. **Presentation**: one big, fast turn (0.2-0.3 s) that shows the action to the eye: muzzle up 35-50 deg, the gun
+   yawed/rolled so the mag well or port faces the support hand, lifted toward centre-right. It overshoots and settles
+   (~0.1 s). Ours tilt 20-35 deg and read flat next to it.
+3. **Old mag**: pistols and ARs DROP it (the release, it falls on its own: no hand); the .50 GS FLICKS it out with a wrist
+   snap of the gun (it flies sideways). AKs and SMG tacs grab, pull, toss. Either way the hand is never idle.
+4. **Travel**: the hand dips off screen (bottom-left) and is back with the fresh mag in ~0.3 s. The gun holds still
+   (a slow drift, not frozen).
+5. **Line-up beat**: the mag stops in the mouth of the well for ~0.05-0.08 s (a real stop), then goes in.
+6. **Seat**: a palm push / slap: the gun bucks UP 2-4 deg and back, a short bounce.
+7. **Action** (empty only): pistol = overhand rack, the gun turns muzzle-LEFT and comes closer so the hand runs over the
+   top; AR = palm slap on the bolt catch on the left of the receiver; SMG (MX9) = hand up over the top to the handle;
+   AK = handle on the right. The release makes the gun jolt (recoil-like, 0.05 s).
+8. **Return**: fast (0.25-0.35 s, ~15% of the reload), past the hold and back (overshoot ~3-5 deg), settled.
+
+## Timings (fractions of the reload)
+- Pistol tac, P890 1.7 s: dip 0-0.05 | turn up + roll 0.05-0.18, overshoot to 0.22 | mag drops 0.22-0.3 | hand away
+  0.25-0.45 | fresh mag rises 0.45-0.62 | line-up 0.62-0.68 | in + palm 0.68-0.8 (gun bucks) | return 0.8-0.95 | settle.
+- Pistol empty, P890 1.9 s / .50 GS 2.4 s: same to the seat (~0.6), then the gun swings the other way (muzzle left,
+  closer) 0.6-0.7, hand over the top racks 0.7-0.8, gun snaps back upright with an overshoot 0.8-0.95.
+- AR empty, M4 2.7 s: hand off + turn 0-0.2 (muzzle up ~50 deg) | mag falls 0.2 | new mag 0.3-0.55 | in 0.55-0.62 | slap
+  the bolt catch 0.62-0.7 | return 0.75-0.95.
+- SMG empty, MX9 2.6 s: like the AR; the hand goes up over the top to the handle at 0.7.
+- AK tac, Kastov 762: grab + pull with a forward rock 0-0.25, toss down 0.3, fresh mag rocks in nose-first 0.45-0.6.
+- Belt LMG, RAAL ~6 s: lift + turn, cover UP (big arm move), box out/in (gun dips), belt laid, cover SLAM (gun jolts
+  down), return.
+- Pump, Bryson 800: gun rolled port-to-the-hand; one shell per ~0.75 s: up from below 0.3 s, thumb push 0.15 s (gun
+  bobs down a little each push), hand drops 0.25 s.
+- Bolt rifle, SP-R: the gun stands almost vertical, right side out, rounds go in the port one by one.
+- 40 mm, SPW: muzzle straight up, hand brings the round from below, push, slap shut, gun drops back.
+
+## What survives OUR style (simple straight arm, one block fist, no fingers)
+- Keep: anticipation dip, the big presentation turn (bigger than ours now), overshoot + settle on every big move, the
+  line-up stop, the seat buck, the release jolt, the fast return past the hold.
+- Keep: pistols drop the mag on their own (no hand needed); a wrist flick throws it for the hand cannon.
+- Keep: the pistol's empty rack as an OVERHAND block-fist pull along the slide with the gun turned muzzle-left (reads far
+  better than an invisible thumb release); the fist must stay off the eye (near-plane rule, models-vfx.md).
+- Drop: finger work (thumb on release, finger-flicks, cover latches). Use a gun motion instead (flick, buck).
+- Drop: hand-over-hand mag swaps (two mags in one hand).
+- Camera (ours to add, tiny): a 0.5-1 deg roll with the presentation, a 0.3-0.6 deg dip on the seat and on the release.
+
+## Passes log
+- 2026-11-27 pass 1: index + pistol (P890, .50 GS), AR (M4, Kastov 762), SMG (MX9), RAAL belt, Bryson pump, SP-R, SPW.
+  Next: the prototype (pistol family) in the Blender review loop.

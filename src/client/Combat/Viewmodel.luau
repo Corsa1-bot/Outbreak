@@ -667,7 +667,8 @@ for _, name in names do
 		local bore = muzzle and muzzle.WorldPosition or boltPos
 		local along = g.ZVector
 		gun.boltAction = true
-		gun.knob = gun.model:FindFirstChild("Knob", true) -- the right hand takes it each cycle
+		-- the right hand takes it each cycle (the kit's Knob ball is welded into the Bolt part; its ring marks the centre)
+		gun.knob = gun.model:FindFirstChild("Knob", true) or gun.model:FindFirstChild("KnobRingA", true)
 		gun.boltPivot = frame:PointToObjectSpace(bore + along * (boltPos - bore):Dot(along))
 		gun.boltAxis = frame:VectorToObjectSpace(along)
 	end

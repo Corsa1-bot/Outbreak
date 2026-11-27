@@ -50,8 +50,10 @@ function Hawk(THREE) {
   const root = G(null, 'Hawk');
   const handle = G(root, 'Handle');
   const head = G(root, 'Head');
+  const AX = [0, 0, PI / 2];
+  const SIDES = [[1, 'R'], [-1, 'L']];
 
-  // Box along a line in the YZ plane (at fixed x). off = shift along the line's +normal.
+  // Box along a line in the YZ plane (at fixed x). off = shift along the line's +normal (left of travel: up for -Z travel).
   const seg = (p, name, m, t, h, y1, z1, y2, z2, off = 0, ext = 0, x = 0) => {
     const dy = y2 - y1, dz = z2 - z1, len = Math.hypot(dy, dz), a = Math.atan2(dy, -dz);
     return B(p, name, m, t, h, len + ext, x, (y1 + y2) / 2 + Math.cos(a) * off, (z1 + z2) / 2 + Math.sin(a) * off, a, 0, 0);
@@ -65,19 +67,24 @@ function Hawk(THREE) {
     return g;
   };
 
-  // ── HANDLE: oval polymer shaft, tang reveal, scale rivets ──────────────────
+  // ── HANDLE: oval polymer shaft, raised spine strips top + bottom, two recessed screws by the head, swell before the wrap
   rrect(handle, 'Shaft', 'Polymer', 0.06, 0.08, 1.01, 0.02, 0, 0, -0.355); // z -0.86..+0.15
-  B(handle, 'Tang_Spine', 'SteelDark', 0.018, 0.008, 0.52, 0, 0.041, -0.46);
-  B(handle, 'Tang_Belly', 'SteelDark', 0.018, 0.008, 0.52, 0, -0.041, -0.46);
-  [-0.30, -0.62].forEach((z, i) => C(handle, 'Scale_Rivet' + (i + 1), 'Steel', 0.009, 0.064, 0, 0, z, 0, 0, PI / 2));
+  for (const [s, k] of [[1, 'Top'], [-1, 'Bottom']]) B(handle, 'Spine_' + k, 'SteelDark', 0.024, 0.01, 0.45, 0, s * 0.043, -0.485);
+  B(handle, 'Spine_Wear', 'SteelWorn', 0.016, 0.003, 0.06, 0, 0.0485, -0.3);
+  C(handle, 'Scale_Rivet1', 'Steel', 0.009, 0.064, 0, 0, -0.30, ...AX);
+  [-0.66, -0.61].forEach((z, i) => {
+    C(handle, 'HeadScrew' + (i + 1) + '_Hole', 'Rubber', 0.011, 0.064, 0, 0, z, ...AX);
+    C(handle, 'HeadScrew' + (i + 1), 'Steel', 0.0065, 0.067, 0, 0, z, ...AX);
+  });
+  C(handle, 'Swell', 'Polymer', 0.047, 0.055, 0, 0, -0.2325, PI / 2);
 
   // paracord: tilted turns over the grip half, bound at both ends, tucked tail
   const wrap = G(handle, 'Wrap');
-  C(wrap, 'Paracord_Bind1', 'Paracord', 0.044, 0.012, 0, 0, -0.205, PI / 2);
+  C(wrap, 'Paracord_Bind1', 'Paracord', 0.044, 0.012, 0, 0, -0.199, PI / 2);
   C(wrap, 'Paracord_Bind2', 'Paracord', 0.044, 0.012, 0, 0, 0.142, PI / 2);
-  for (let i = 0; i < 15; i++) C(wrap, 'Paracord_Turn' + (i + 1), 'Paracord', 0.042, 0.017, 0, 0, -0.188 + i * 0.32 / 14, PI / 2 + 0.2);
-  B(wrap, 'Paracord_Tail', 'Paracord', 0.012, 0.01, 0.034, 0, -0.05, -0.224, -0.35, 0, 0);
-  B(wrap, 'Paracord_TailKnot', 'Paracord', 0.015, 0.013, 0.012, 0, -0.058, -0.243);
+  for (let i = 0; i < 15; i++) C(wrap, 'Paracord_Turn' + (i + 1), 'Paracord', 0.042, 0.017, 0, 0, -0.182 + i * 0.314 / 14, PI / 2 + 0.2);
+  B(wrap, 'Paracord_Tail', 'Paracord', 0.012, 0.01, 0.034, 0, -0.05, -0.19, -0.35, 0, 0);
+  B(wrap, 'Paracord_TailKnot', 'Paracord', 0.015, 0.013, 0.012, 0, -0.058, -0.209);
 
   // flared knob with grommeted lanyard hole
   rrect(handle, 'Knob', 'SteelDark', 0.088, 0.13, 0.028, 0.024, 0, -0.015, 0.162);
@@ -86,7 +93,7 @@ function Hawk(THREE) {
   C(handle, 'Lanyard_Hole', 'Rubber', 0.0065, 0.094, 0, -0.05, 0.162, 0, 0, PI / 2);
   B(handle, 'Knob_Wear', 'SteelWorn', 0.034, 0.004, 0.02, 0, -0.0795, 0.163);
 
-  // ── HEAD: eye socket, bearded blade, back spike ────────────────────────────
+  // ── HEAD: eye socket + bolts
   rrect(head, 'Eye', 'SteelDark', 0.074, 0.10, 0.16, 0.018, 0, 0, -0.80); // z -0.88..-0.72
   B(head, 'Eye_StrikeFace', 'SteelWorn', 0.05, 0.07, 0.004, 0, 0, -0.881);
   B(head, 'Eye_Cheek', 'Steel', 0.080, 0.058, 0.13, 0, 0, -0.80);
@@ -95,49 +102,68 @@ function Hawk(THREE) {
     B(head, 'Bolt' + (i + 1) + '_Socket', 'Rubber', 0.0895, 0.0075, 0.0075, 0, 0, z, PI / 4, 0, 0);
   });
 
+  // ── BLADE (SteelDark 0.026): smooth front line, overlapped BladeEdge strip beard -> toe, beard swept back on a bowed curve to a hook point
   B(head, 'Blade_Neck', 'SteelDark', 0.046, 0.035, 0.11, 0, -0.06, -0.815);
-  // stepped body: each band reaches further back toward the hand -> beard + hook throat
-  [[-0.045, -0.10, -0.865, -0.765], [-0.10, -0.15, -0.875, -0.755], [-0.15, -0.195, -0.885, -0.735], [-0.195, -0.235, -0.895, -0.695]]
-    .forEach(([y0, y1, z0, z1], i) => B(head, 'Blade_Step' + (i + 1), 'SteelDark', 0.026, y0 - y1, z1 - z0, 0, (y0 + y1) / 2, (z0 + z1) / 2));
-  // edge polyline, beard tip -> toe; BladeEdge bevel strip below, body fill up to the steps
-  const E = [[-0.645, -0.272], [-0.69, -0.301], [-0.755, -0.314], [-0.815, -0.313], [-0.86, -0.300], [-0.90, -0.278]];
+  const E = [[-0.638, -0.286], [-0.672, -0.304], [-0.715, -0.315], [-0.762, -0.318], [-0.81, -0.313], [-0.855, -0.299], [-0.895, -0.276]];
   const eh = 0.032;
   for (let i = 0; i < E.length - 1; i++) {
     const [z1, y1] = E[i], [z2, y2] = E[i + 1], a = Math.atan2(y2 - y1, -(z2 - z1));
-    seg(head, 'Edge' + (i + 1), 'BladeEdge', 0.014, eh, y1, z1, y2, z2, eh / 2, 0.006);
-    const hf = (-0.228 - (y1 + y2) / 2) / Math.cos(a) - eh;
-    seg(head, 'Blade_Fill' + (i + 1), 'SteelDark', 0.025, hf, y1, z1, y2, z2, eh + hf / 2 - 0.001, 0.002);
+    seg(head, 'Edge' + (i + 1), 'BladeEdge', 0.014, eh, y1, z1, y2, z2, eh / 2, 0.012);
+    if (i === 0) continue; // the hook point is closed by the first beard segment
+    const hf = (-0.235 - (y1 + y2) / 2) / Math.cos(a) - eh;
+    seg(head, 'Blade_Fill' + i, 'SteelDark', 0.025, hf, y1, z1, y2, z2, eh + hf / 2 - 0.001, 0.004);
   }
-  B(head, 'Blade_Toe', 'SteelDark', 0.025, 0.024, 0.036, 0, -0.245, -0.884);
-  // raised cheek plate (both faces) + lightening holes + sawtooth marking (-X face)
-  B(head, 'Cheek_Upper', 'Steel', 0.032, 0.07, 0.10, 0, -0.115, -0.812);
-  B(head, 'Cheek_Lower', 'Steel', 0.032, 0.07, 0.134, 0, -0.185, -0.809);
-  [-0.835, -0.79].forEach((z, i) => {
-    C(head, 'Hole' + (i + 1) + '_Chamfer', 'SteelWorn', 0.0195, 0.0335, 0, -0.115, z, 0, 0, PI / 2);
-    C(head, 'Hole' + (i + 1), 'Rubber', 0.016, 0.035, 0, -0.115, z, 0, 0, PI / 2);
-  });
+  // beard back edge: 5 segments on a bowed curve from the neck down to the hook point (listed top -> bottom so +normal points into the blade)
+  const Q = [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => [-0.653 - 0.097 * t - 0.07 * t * (1 - t), -0.258 + 0.193 * t]).reverse();
+  const QD = [0.04, 0.045, 0.045, 0.045, 0.03];
   for (let i = 0; i < 5; i++) {
-    const z1 = -0.866 + i * 0.0228, z2 = z1 + 0.0228, y1 = i % 2 ? -0.198 : -0.172, y2 = i % 2 ? -0.172 : -0.198;
-    seg(head, 'Sawtooth' + (i + 1), 'Accent', 0.002, 0.012, y1, z1, y2, z2, 0, 0.008, -0.017);
+    const [z1, y1] = Q[i], [z2, y2] = Q[i + 1];
+    seg(head, 'Beard' + (i + 1), 'SteelDark', 0.026, QD[i], y1, z1, y2, z2, QD[i] / 2, 0.004);
   }
-  // back spike: 3 tapering steps raked toward the hand, light-catching edge strips front/back
-  const sp = G(head, 'SpikeArm', 0, 0.045, -0.80, 0.2);
-  B(sp, 'Spike_Base', 'SteelDark', 0.05, 0.045, 0.10, 0, 0.0025, 0);
-  [[0.032, 0.066, 0.02, 0.095], [0.026, 0.046, 0.095, 0.16], [0.020, 0.028, 0.16, 0.225]].forEach(([w, d, y0, y1], i) => {
-    const h = y1 - y0, yc = (y0 + y1) / 2, n = 'Spike' + (i + 1);
-    B(sp, n, 'SteelDark', w, h, d, 0, yc, 0);
-    B(sp, n + '_EdgeF', 'BladeEdge', w * 0.5, h, 0.008, 0, yc, -d / 2);
-    B(sp, n + '_EdgeB', 'BladeEdge', w * 0.5, h, 0.008, 0, yc, d / 2);
+  // body bands sit inside the beard curve and the front line
+  [[-0.045, -0.105, -0.8785, -0.752], [-0.105, -0.175, -0.8865, -0.7435], [-0.175, -0.21, -0.8915, -0.714], [-0.21, -0.245, -0.895, -0.6922]]
+    .forEach(([y0, y1, z0, z1], i) => B(head, 'Blade_Body' + (i + 1), 'SteelDark', 0.026, y0 - y1, z1 - z0, 0, (y0 + y1) / 2, (z0 + z1) / 2));
+  seg(head, 'Blade_Front', 'SteelDark', 0.026, 0.03, -0.268, -0.899, -0.045, -0.872, 0.015, 0.004);
+
+  // raised Steel cheek plate each side (0.008 proud) with square pockets: Steel rim + dark hole 0.0055 deep; gold sawtooth on the plate
+  for (const [s, k] of SIDES) {
+    const x = s * 0.0168, pw = 0.0085;
+    B(head, 'CheekPlate_Top' + k, 'Steel', pw, 0.015, 0.108, x, -0.0875, -0.812);
+    B(head, 'CheekPlate_Low' + k, 'Steel', pw, 0.075, 0.108, x, -0.1725, -0.812);
+    B(head, 'CheekPlate_Front' + k, 'Steel', pw, 0.04, 0.01, x, -0.115, -0.861);
+    B(head, 'CheekPlate_Mid' + k, 'Steel', pw, 0.04, 0.008, x, -0.115, -0.812);
+    B(head, 'CheekPlate_Rear' + k, 'Steel', pw, 0.04, 0.01, x, -0.115, -0.763);
+    B(head, 'Mark' + k, 'Accent', 0.003, 0.02, 0.088, s * 0.0222, -0.19, -0.812);
+    [-0.842, -0.812, -0.782].forEach((z, i) => B(head, 'MarkTooth' + k + i, 'Accent', 0.003, 0.016, 0.016, s * 0.0222, -0.18, z, PI / 4));
+  }
+  [-0.836, -0.788].forEach((z, i) => {
+    C(head, 'Hole' + (i + 1) + '_Rim', 'Steel', 0.0195, 0.029, 0, -0.115, z, ...AX);
+    C(head, 'Hole' + (i + 1), 'Rubber', 0.0155, 0.031, 0, -0.115, z, ...AX);
   });
-  B(sp, 'Spike_Tip', 'SteelWorn', 0.016, 0.016, 0.016, 0, 0.226, 0, PI / 4, 0, 0);
-  X(sp, 'Spike', 0, 0.237, 0);
+
+  // ── BACK SPIKE: square-section taper. Front/back plates converge to the point (side profile), side plates narrow the width;
+  //    BladeEdge ridge along the top (head-end) edge, worn tip curling down toward the hand.
+  const sp = G(head, 'SpikeArm', 0, 0.045, -0.80, 0.2);
+  B(sp, 'Spike_Collar', 'SteelDark', 0.044, 0.03, 0.07, 0, 0, 0);
+  const plate = (n, m, w, t, [y1, z1], [y2, z2], inward) => {
+    const dy = y2 - y1, dz = z2 - z1, rx = Math.atan2(dz, dy), nz = Math.cos(rx), ny = -Math.sin(rx); // box +Z after rx
+    const o = inward * t / 2;
+    return B(sp, n, m, w, Math.hypot(dy, dz), t, 0, (y1 + y2) / 2 + ny * o, (z1 + z2) / 2 + nz * o, rx);
+  };
+  const T = [0.19, 0.012];
+  plate('Spike_Front', 'SteelDark', 0.024, 0.01, [0.005, -0.03], T, 1);
+  plate('Spike_Back', 'SteelDark', 0.024, 0.01, [0.005, 0.03], T, -1);
+  for (const [s, k] of SIDES) B(sp, 'Spike_Side' + k, 'SteelDark', 0.006, 0.1, 0.024, s * 0.012, 0.055, 0.006, 0, 0, s * 0.06);
+  B(sp, 'Spike_Edge', 'BladeEdge', 0.01, Math.hypot(0.185, 0.042), 0.01, 0, 0.0975, -0.009, Math.atan2(0.042, 0.185), PI / 4, 0);
+  B(sp, 'Spike_Tip', 'SteelWorn', 0.016, 0.03, 0.012, 0, 0.198, 0.0206, 0.8);
+  X(sp, 'Spike', 0, 0.2088, 0.0314);
 
   // one small dried spatter, -X face near the beard
-  B(head, 'Blood_Spatter', 'Blood', 0.0012, 0.012, 0.018, -0.0136, -0.25, -0.735, 0.4, 0, 0);
-  B(head, 'Blood_Drop1', 'Blood', 0.0012, 0.006, 0.006, -0.0136, -0.234, -0.752);
-  B(head, 'Blood_Drop2', 'Blood', 0.0012, 0.004, 0.004, -0.0136, -0.264, -0.714);
+  B(head, 'Blood_Spatter', 'Blood', 0.0012, 0.012, 0.018, -0.0142, -0.25, -0.735, 0.4, 0, 0);
+  B(head, 'Blood_Drop1', 'Blood', 0.0012, 0.006, 0.006, -0.0142, -0.234, -0.752);
+  B(head, 'Blood_Drop2', 'Blood', 0.0012, 0.004, 0.004, -0.0142, -0.262, -0.716);
 
-  X(head, 'Tip', 0, -0.3135, -0.785);
+  X(head, 'Tip', 0, -0.318, -0.765);
   X(root, 'Grip', 0, 0, 0);
   return root;
 }

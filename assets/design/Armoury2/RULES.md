@@ -34,10 +34,10 @@ Dark background, slow turntable, the weapon side-on (guns: right side to camera,
 | 4 | Vandal | full-auto machine pistol, wire stock, gold selector | wall ~750 | done (210) |
 | 5 | Quarrel | compound hunting crossbow, glowing charge bolt | box special | done (227) |
 | 6 | Knuckler | WWI-style trench knife, bronze knuckle guard | knife slot | done after 1 fix (102) |
-| 7 | Hawk | tactical tomahawk | knife slot | first pass, needs polish (95) |
+| 7 | Hawk | tactical tomahawk | knife slot | done after 1 polish (113) |
 | 8 | Tsukiyo | long katana, moon motif, saya | main melee | done (465), the hero piece |
-| 9 | Firebreak | the station's red fire axe | main melee | TO BUILD (brief-09) |
-| 10 | Ripsaw | petrol chainsaw | main melee | TO BUILD (brief-10) |
-| 11 | Sovereign | .50 hand cannon (90s Israeli .50 shape), replaces Spool | box | first pass, needs fix (187) |
+| 9 | Firebreak | the station's red fire axe | main melee | done after 1 fix (177) |
+| 10 | Ripsaw | petrol chainsaw | main melee | done (262) |
+| 11 | Sovereign | .50 hand cannon (90s Israeli .50 shape), replaces Spool | box | done after 1 fix (195) |
 
 Reference kits in this project show the bar: `tsukiyo-kit.js` (melee), `vandal-kit.js` (pistol-scale gun).

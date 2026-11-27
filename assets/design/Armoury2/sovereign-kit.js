@@ -41,7 +41,7 @@ function tools(THREE, over = {}) {
 const PI = Math.PI;
 const RAKE = -0.26; // pistol-grip rake about X, same as our Pistol
 
-// SOVEREIGN: .50 box hand cannon. Origin = pistol-grip centre. Muzzle face -Z at z -0.622, beavertail tip +Z at ~+0.29.
+// SOVEREIGN: .50 box hand cannon. Origin = pistol-grip centre. Barrel face -Z at z -0.672 (bore disc -0.6765), hammer spur +Z at ~+0.25.
 function Sovereign(THREE) {
   const { B, C, S, G, X } = tools(THREE, { Silver: 0xb9bdc0 });
   const root = G(null, 'Sovereign');
@@ -54,127 +54,133 @@ function Sovereign(THREE) {
     C(p, n, 'Steel', r * 0.6, 0.004, f + s * 0.0015, y, z, ...AX);
   };
 
-  // ── Fixed barrel (Silver, z -0.10..-0.62): wide top + narrow lower box + tilted slope strips = flat-topped triangle
-  B(H, 'BarrelTop', 'Silver', 0.085, 0.05, 0.51, 0, 0.15, -0.355);
-  B(H, 'BarrelLow', 'Silver', 0.06, 0.045, 0.51, 0, 0.1025, -0.355);
+  // ── Fixed barrel (Silver, z -0.10..-0.672). Cross-section: 0.07 crown, 45° chamfers out to 0.09 upper flanks (flutes, mark),
+  //    SteelWorn 45° bevel strips stepping in to a 0.06 lower half. Reads as a flat-topped triangle with a light line each side.
+  const FZ = -0.672, BL = 0.572, BZ = -0.386;
+  B(H, 'BarrelTop', 'Silver', 0.09, 0.04, BL, 0, 0.145, BZ);
+  B(H, 'BarrelCrown', 'Silver', 0.07, 0.012, BL, 0, 0.169, BZ);
+  B(H, 'BarrelLow', 'Silver', 0.06, 0.05, BL, 0, 0.103, BZ);
   for (const [s, k] of SIDES) {
-    B(H, 'BarrelSlope' + k, 'Silver', 0.008, 0.047, 0.51, s * 0.0325, 0.1025, -0.355, 0, 0, -s * 0.27);
-    B(H, 'BarrelBevel' + k, 'Silver', 0.012, 0.012, 0.51, s * 0.0425, 0.175, -0.355, 0, 0, PI / 4);
-    [0.132, 0.145, 0.158].forEach((y, i) => B(H, 'Flute' + k + i, 'Rubber', 0.004, 0.009, 0.3, s * 0.0425, y, -0.39));
-    B(H, 'BarrelMark' + k, 'Gold', 0.004, 0.03, 0.08, s * 0.0445, 0.145, -0.17);
-    [-0.0267, 0, 0.0267].forEach((dz, i) => B(H, 'BarrelMarkTooth' + k + i, 'Gold', 0.004, 0.014, 0.014, s * 0.0445, 0.16, -0.17 + dz, PI / 4));
+    B(H, 'BarrelBevel' + k, 'SteelWorn', 0.012, 0.021, BL, s * 0.0333, 0.1217, BZ, 0, 0, -s * PI / 4);
+    B(H, 'BarrelChamfer' + k, 'Silver', 0.01, 0.014, BL, s * 0.0365, 0.1665, BZ, 0, 0, s * PI / 4);
+    [0.133, 0.145, 0.157].forEach((y, i) => B(H, 'Flute' + k + i, 'Rubber', 0.004, 0.006, 0.4, s * 0.0445, y, -0.43));
+    B(H, 'BarrelMark' + k, 'Gold', 0.004, 0.026, 0.09, s * 0.0455, 0.141, -0.165);
+    [-0.03, -0.01, 0.01, 0.03].forEach((dz, i) => B(H, 'BarrelMarkTooth' + k + i, 'Gold', 0.004, 0.012, 0.012, s * 0.0455, 0.154, -0.165 + dz, PI / 4));
   }
-  B(H, 'Rail', 'SteelDark', 0.04, 0.015, 0.5, 0, 0.1825, -0.355);
-  for (let i = 0; i < 8; i++) B(H, 'RailSlot' + i, 'Rubber', 0.042, 0.006, 0.012, 0, 0.188, -0.14 - i * 0.055);
-  B(H, 'FrontSightBase', 'SteelDark', 0.03, 0.006, 0.03, 0, 0.193, -0.59);
-  B(H, 'FrontSightBlade', 'Silver', 0.012, 0.019, 0.022, 0, SLN - 0.0095, -0.59);
-  // squared muzzle face: frame around a dark square recess, chamfered lip, black bore disc 0.004 deep
-  const MZ = -0.616;
-  B(H, 'MuzzleFaceTop', 'Silver', 0.087, 0.022, 0.012, 0, 0.166, MZ);
-  B(H, 'MuzzleFaceLow', 'Silver', 0.062, 0.017, 0.012, 0, 0.0865, MZ);
-  for (const [s, k] of SIDES) {
-    B(H, 'MuzzleFace' + k, 'Silver', 0.0115, 0.06, 0.012, s * 0.036, BY, MZ, 0, 0, -s * 0.27);
-    B(H, 'MuzzleChamfer' + k, 'Silver', 0.008, 0.06, 0.008, s * 0.03, BY, -0.622, 0, PI / 4);
-  }
-  B(H, 'MuzzleChamferTop', 'Silver', 0.06, 0.008, 0.008, 0, 0.155, -0.622, PI / 4);
-  B(H, 'MuzzleChamferLow', 'Silver', 0.06, 0.008, 0.008, 0, 0.095, -0.622, PI / 4);
-  B(H, 'MuzzleRecess', 'SteelDark', 0.062, 0.062, 0.004, 0, BY, -0.612);
-  C(H, 'MuzzleBore', 'Rubber', 0.03, 0.004, 0, BY, -0.616, ...AZ);
-  B(H, 'MuzzleWear', 'SteelWorn', 0.087, 0.005, 0.005, 0, 0.177, -0.622, PI / 4);
-  B(H, 'BarrelSeam', 'Rubber', 0.092, 0.102, 0.004, 0, 0.13, -0.1);
+  B(H, 'Rail', 'SteelDark', 0.04, 0.015, 0.55, 0, 0.1825, -0.385);
+  for (let i = 0; i < 8; i++) B(H, 'RailSlot' + i, 'Rubber', 0.042, 0.006, 0.012, 0, 0.188, -0.14 - i * 0.065);
+  B(H, 'FrontSightBase', 'SteelDark', 0.03, 0.006, 0.03, 0, 0.193, -0.635);
+  B(H, 'FrontSightBlade', 'Silver', 0.012, 0.019, 0.022, 0, SLN - 0.0095, -0.635);
+  // squared muzzle face: SteelWorn chamfer ring catching the light around the black bore disc
+  C(H, 'MuzzleChamfer', 'SteelWorn', 0.034, 0.004, 0, BY, FZ - 0.001, ...AZ);
+  C(H, 'MuzzleBore', 'Rubber', 0.03, 0.004, 0, BY, FZ - 0.0025, ...AZ);
+  B(H, 'MuzzleWear', 'SteelWorn', 0.07, 0.005, 0.005, 0, 0.175, FZ, PI / 4);
+  B(H, 'BarrelSeam', 'Rubber', 0.094, 0.1, 0.004, 0, 0.128, -0.1);
 
-  // ── Frame (SteelDark): rear block under the slide, gas housing forward to z -0.60, gas piston strip
-  B(H, 'FrameRear', 'SteelDark', 0.09, 0.05, 0.33, 0, 0.055, 0.025);
-  B(H, 'GasHousing', 'SteelDark', 0.07, 0.035, 0.46, 0, 0.0525, -0.37);
-  C(H, 'GasPiston', 'Steel', 0.012, 0.44, 0, 0.075, -0.37, ...AZ);
-  B(H, 'GasHousingSeam', 'Rubber', 0.074, 0.033, 0.003, 0, 0.0525, -0.16);
-  B(H, 'GasHousingCap', 'SteelDark', 0.074, 0.039, 0.01, 0, 0.0525, -0.605);
-  C(H, 'GasPlug', 'Steel', 0.01, 0.006, 0, 0.0525, -0.612, ...AZ);
+  // ── Frame (SteelDark): rear block under the slide, gas housing forward to z -0.665, gas piston strip under the barrel
+  B(H, 'FrameRear', 'SteelDark', 0.104, 0.05, 0.31, 0, 0.055, 0.015);
+  B(H, 'SlideSeam', 'Rubber', 0.106, 0.003, 0.31, 0, 0.0805, 0.015);
+  B(H, 'GasHousing', 'SteelDark', 0.056, 0.035, 0.515, 0, 0.0525, -0.3975);
+  C(H, 'GasPiston', 'Steel', 0.012, 0.5, 0, 0.075, -0.4, ...AZ);
+  B(H, 'GasHousingSeam', 'Rubber', 0.06, 0.033, 0.003, 0, 0.0525, -0.2);
+  B(H, 'GasHousingCap', 'SteelDark', 0.06, 0.039, 0.01, 0, 0.0525, -0.66);
+  C(H, 'GasPlug', 'Steel', 0.01, 0.006, 0, 0.0525, -0.667, ...AZ);
   for (const [s, k] of SIDES) {
-    B(H, 'GasHousingPlate' + k, 'SteelDark', 0.006, 0.022, 0.38, s * 0.038, 0.0525, -0.38);
-    screw(H, 'GasScrewF' + k, s * 0.041, 0.0525, -0.52, s);
-    screw(H, 'GasScrewR' + k, s * 0.041, 0.0525, -0.24, s);
-    B(H, 'FrameBevel' + k, 'SteelDark', 0.01, 0.01, 0.33, s * 0.045, 0.03, 0.025, 0, 0, PI / 4);
-    B(H, 'HammerEar' + k, 'SteelDark', 0.012, 0.04, 0.04, s * 0.025, 0.095, 0.175);
+    B(H, 'GasHousingPlate' + k, 'SteelDark', 0.006, 0.022, 0.4, s * 0.03, 0.0525, -0.42);
+    screw(H, 'GasScrewF' + k, s * 0.033, 0.0525, -0.6, s);
+    screw(H, 'GasScrewR' + k, s * 0.033, 0.0525, -0.24, s);
+    B(H, 'FrameBevel' + k, 'SteelDark', 0.01, 0.01, 0.31, s * 0.052, 0.03, 0.015, 0, 0, PI / 4);
+    B(H, 'FramePlate' + k, 'SteelDark', 0.004, 0.026, 0.12, s * 0.053, 0.055, 0.1);
+    B(H, 'HammerEar' + k, 'SteelDark', 0.012, 0.04, 0.045, s * 0.025, 0.095, 0.19);
   }
   // left-side controls: slide stop, takedown, mag release (small raised plates)
-  B(H, 'SlideStop', 'SteelDark', 0.005, 0.012, 0.07, -0.0475, 0.07, -0.03);
-  B(H, 'SlideStopTab', 'SteelWorn', 0.007, 0.016, 0.014, -0.049, 0.07, 0.0);
-  B(H, 'Takedown', 'SteelDark', 0.005, 0.016, 0.025, -0.0475, 0.05, -0.12);
-  C(H, 'MagReleaseRing', 'Rubber', 0.015, 0.004, -0.045, 0.045, -0.08, ...AX);
-  C(H, 'MagRelease', 'SteelDark', 0.011, 0.008, -0.048, 0.045, -0.08, ...AX);
-  C(H, 'TriggerPin', 'Steel', 0.005, 0.094, 0, 0.045, -0.045, ...AX);
-  // tall beavertail + cocked gold hammer with a ringed spur
-  B(H, 'Beavertail', 'SteelDark', 0.075, 0.028, 0.11, 0, 0.05, 0.235, -0.2);
-  B(H, 'BeavertailTip', 'SteelDark', 0.075, 0.012, 0.012, 0, 0.06, 0.29, PI / 4);
-  B(H, 'BeavertailWear', 'SteelWorn', 0.05, 0.003, 0.05, 0, 0.066, 0.25, -0.2);
-  C(H, 'HammerPin', 'Steel', 0.006, 0.062, 0, 0.088, 0.17, ...AX);
-  B(H, 'Hammer', 'Gold', 0.03, 0.06, 0.02, 0, 0.111, 0.189, 0.7);
-  C(H, 'HammerSpur', 'Gold', 0.016, 0.024, 0, 0.135, 0.21, ...AX);
-  C(H, 'HammerSpurHole', 'Rubber', 0.007, 0.026, 0, 0.135, 0.21, ...AX);
+  B(H, 'SlideStop', 'SteelDark', 0.005, 0.012, 0.07, -0.0545, 0.07, -0.03);
+  B(H, 'SlideStopTab', 'SteelWorn', 0.007, 0.016, 0.014, -0.056, 0.07, 0.0);
+  B(H, 'Takedown', 'SteelDark', 0.005, 0.018, 0.02, -0.0545, 0.06, -0.128);
+  C(H, 'MagReleaseRing', 'Rubber', 0.015, 0.004, -0.053, 0.046, -0.075, ...AX);
+  C(H, 'MagRelease', 'SteelDark', 0.011, 0.008, -0.055, 0.046, -0.075, ...AX);
+  C(H, 'TriggerPin', 'Steel', 0.005, 0.108, 0, 0.045, -0.108, ...AX);
 
-  // ── Squared trigger guard (flat front, finger hook) + gold trigger
-  B(H, 'GuardFront', 'SteelDark', 0.045, 0.11, 0.02, 0, -0.02, -0.23);
-  B(H, 'GuardBottom', 'SteelDark', 0.045, 0.02, 0.19, 0, -0.075, -0.135);
-  B(H, 'GuardHook', 'SteelDark', 0.045, 0.018, 0.022, 0, -0.085, -0.249);
-  for (const [s, k] of SIDES) B(H, 'GuardPlate' + k, 'SteelDark', 0.004, 0.008, 0.16, s * 0.0245, -0.075, -0.13);
-  B(H, 'GuardWear', 'SteelWorn', 0.035, 0.04, 0.004, 0, -0.03, -0.2405);
-  B(H, 'Trigger', 'Gold', 0.02, 0.065, 0.018, 0, 0, -0.11, 0.15);
-  B(H, 'TriggerShoe', 'Gold', 0.022, 0.025, 0.02, 0, -0.033, -0.105, -0.2);
-  B(H, 'TriggerSlot', 'Rubber', 0.03, 0.004, 0.05, 0, 0.029, -0.11);
+  // ── Short beavertail: frame tang under the hammer, then two segments curving down over the web of the hand (~0.05 behind)
+  B(H, 'FrameTang', 'SteelDark', 0.08, 0.04, 0.05, 0, 0.06, 0.19);
+  B(H, 'Beavertail', 'SteelDark', 0.08, 0.02, 0.03, 0, 0.065, 0.215, 0.4);
+  B(H, 'BeavertailTip', 'SteelDark', 0.08, 0.016, 0.018, 0, 0.054, 0.229, 1.1);
+  B(H, 'BeavertailWear', 'SteelWorn', 0.05, 0.003, 0.022, 0, 0.0747, 0.219, 0.4);
+  // one clean cocked hammer: gold body + flat spur with a dark hole through it, cocked back 30°
+  C(H, 'HammerPin', 'Steel', 0.006, 0.064, 0, 0.088, 0.185, ...AX);
+  const HP = G(H, 'HammerPivot', 0, 0.088, 0.185, PI / 6);
+  B(HP, 'Hammer', 'Gold', 0.03, 0.06, 0.022, 0, 0.026, 0);
+  B(HP, 'HammerSpur', 'Gold', 0.03, 0.028, 0.044, 0, 0.066, 0.008);
+  C(HP, 'HammerSpurHole', 'Rubber', 0.008, 0.032, 0, 0.066, 0.012, ...AX);
+  [-0.004, 0.008, 0.02].forEach((z, i) => B(HP, 'HammerSpurGroove' + i, 'Rubber', 0.031, 0.003, 0.004, 0, 0.0795, z));
 
-  // ── Grip: wrap-around rubber on a SteelDark grip frame (top narrows to 0.08 inside the frame/slide band)
+  // ── Closed squared trigger guard: flat front, flat bottom, joined to the frame in front and the grip behind; hook at the lower front
+  B(H, 'GuardFront', 'SteelDark', 0.05, 0.125, 0.02, 0, -0.0225, -0.225);
+  B(H, 'GuardBottom', 'SteelDark', 0.05, 0.02, 0.21, 0, -0.075, -0.13);
+  B(H, 'GuardRearWeb', 'SteelDark', 0.05, 0.03, 0.03, 0, -0.07, -0.05, RAKE);
+  B(H, 'GuardFillet', 'SteelDark', 0.05, 0.014, 0.014, 0, -0.065, -0.215, PI / 4);
+  B(H, 'GuardHook', 'SteelDark', 0.05, 0.024, 0.03, 0, -0.08, -0.248);
+  B(H, 'GuardHookTip', 'SteelDark', 0.05, 0.022, 0.012, 0, -0.058, -0.257);
+  B(H, 'GuardHookNotch', 'Rubber', 0.046, 0.016, 0.016, 0, -0.06, -0.243);
+  for (const [s, k] of SIDES) B(H, 'GuardPlate' + k, 'SteelDark', 0.004, 0.008, 0.17, s * 0.026, -0.075, -0.135);
+  B(H, 'GuardWear', 'SteelWorn', 0.036, 0.04, 0.004, 0, -0.025, -0.2355);
+  B(H, 'Trigger', 'Gold', 0.02, 0.065, 0.018, 0, -0.005, -0.12, 0.15);
+  B(H, 'TriggerShoe', 'Gold', 0.022, 0.025, 0.02, 0, -0.035, -0.113, -0.2);
+  B(H, 'TriggerSlot', 'Rubber', 0.03, 0.004, 0.05, 0, 0.029, -0.12);
+
+  // ── Grip: 0.10 x 0.30 x 0.135 wrap-around rubber (raked). Full width from y -0.215 to 0.05; the top 0.035 narrows to 0.086
+  //    and tucks up inside the frame. Stippled side panels, 3 finger grooves, backstrap + seam.
   const GP = G(H, 'PistolGrip', 0, 0, 0, RAKE);
-  B(GP, 'GripRubber', 'Rubber', 0.1, 0.19, 0.135, 0, -0.055, 0);
-  B(GP, 'GripFrame', 'SteelDark', 0.08, 0.11, 0.12, 0, 0.095, 0);
+  B(GP, 'GripRubber', 'Rubber', 0.1, 0.265, 0.135, 0, -0.0825, 0);
+  B(GP, 'GripRubberTop', 'Rubber', 0.086, 0.035, 0.13, 0, 0.0675, 0);
   for (const [s, k] of SIDES) {
-    B(GP, 'GripPanel' + k, 'Rubber', 0.008, 0.15, 0.1, s * 0.054, -0.06, 0.005);
+    B(GP, 'GripPanel' + k, 'Rubber', 0.008, 0.19, 0.095, s * 0.052, -0.1, 0.01);
     for (let r = 0; r < 7; r++) for (let c = 0; c < 4; c++)
-      B(GP, 'Stipple' + k + r + c, 'Rubber', 0.004, 0.012, 0.012, s * 0.06, -0.06 + (r - 3) * 0.018, 0.005 + (c - 1.5) * 0.02);
+      B(GP, 'Stipple' + k + r + c, 'Rubber', 0.004, 0.012, 0.012, s * 0.0575, -0.1 + (r - 3) * 0.023, 0.01 + (c - 1.5) * 0.02);
   }
-  [0, -0.045, -0.09, -0.135].forEach((y, i) => C(GP, 'FrontStrapRidge' + i, 'Rubber', 0.011, 0.096, 0, y, -0.0675, ...AX));
-  B(GP, 'Backstrap', 'Rubber', 0.07, 0.17, 0.008, 0, -0.06, 0.07);
-  B(GP, 'BackstrapSeam', 'SteelDark', 0.072, 0.003, 0.01, 0, 0.026, 0.07);
+  [-0.08, -0.122, -0.164, -0.206].forEach((y, i) => C(GP, 'FrontStrapRidge' + i, 'Rubber', 0.01, 0.096, 0, y, -0.0675, ...AX));
+  B(GP, 'Backstrap', 'Rubber', 0.07, 0.2, 0.008, 0, -0.105, 0.07);
+  B(GP, 'BackstrapSeam', 'SteelDark', 0.072, 0.003, 0.01, 0, 0.0, 0.07);
 
-  // ── Slide (moves): Silver body, SteelDark top strip + Silver rib, angled rear serrations, port, notch sight, ambi safety
+  // ── Slide (moves): Silver body z -0.10..0.17, SteelDark top strip + Silver rib, angled rear serrations, port, notch sight, ambi safety
   const SL = G(root, 'Slide');
-  B(SL, 'SlideBody', 'Silver', 0.09, 0.1, 0.26, 0, 0.13, 0.03);
-  B(SL, 'SlideTopStrip', 'SteelDark', 0.06, 0.01, 0.24, 0, 0.185, 0.03);
-  B(SL, 'SlideTopRib', 'Silver', 0.02, 0.004, 0.2, 0, 0.192, 0.02);
+  B(SL, 'SlideBody', 'Silver', 0.09, 0.1, 0.27, 0, 0.13, 0.035);
+  B(SL, 'SlideTopStrip', 'SteelDark', 0.06, 0.01, 0.25, 0, 0.185, 0.035);
+  B(SL, 'SlideTopRib', 'Silver', 0.02, 0.004, 0.19, 0, 0.192, 0.015);
   for (const [s, k] of SIDES) {
-    B(SL, 'SlideBevel' + k, 'Silver', 0.012, 0.012, 0.26, s * 0.045, 0.18, 0.03, 0, 0, PI / 4);
-    B(SL, 'SlideWear' + k, 'SteelWorn', 0.013, 0.013, 0.08, s * 0.0455, 0.18, 0.11, 0, 0, PI / 4);
-    [0.045, 0.06, 0.075, 0.09, 0.105, 0.12].forEach((z, i) => B(SL, 'Serration' + k + i, 'Rubber', 0.006, 0.085, 0.008, s * 0.045, 0.13, z, 0.3));
-    C(SL, 'SafetyHub' + k, 'Gold', 0.013, 0.006, s * 0.048, 0.155, 0.145, ...AX);
-    B(SL, 'SafetyPaddle' + k, 'Gold', 0.006, 0.016, 0.04, s * 0.05, 0.145, 0.16, 0.5);
+    B(SL, 'SlideBevel' + k, 'Silver', 0.012, 0.012, 0.27, s * 0.045, 0.18, 0.035, 0, 0, PI / 4);
+    B(SL, 'SlideWear' + k, 'SteelWorn', 0.013, 0.013, 0.08, s * 0.0455, 0.18, 0.12, 0, 0, PI / 4);
+    for (let i = 0; i < 7; i++) B(SL, 'Serration' + k + i, 'Rubber', 0.006, 0.06, 0.008, s * 0.045, 0.115, 0.04 + i * 0.015, 0.3);
+    C(SL, 'SafetyHub' + k, 'Gold', 0.013, 0.006, s * 0.048, 0.16, 0.15, ...AX);
+    B(SL, 'SafetyPaddle' + k, 'Gold', 0.006, 0.016, 0.04, s * 0.051, 0.152, 0.165, 0.5);
   }
-  C(SL, 'SafetyPin', 'Steel', 0.008, 0.11, 0, 0.155, 0.145, ...AX);
-  B(SL, 'RearSightLeft', 'SteelDark', 0.018, 0.025, 0.02, -0.016, SLN - 0.0125, 0.14);
-  B(SL, 'RearSightRight', 'SteelDark', 0.018, 0.025, 0.02, 0.016, SLN - 0.0125, 0.14);
-  B(SL, 'EjectionPortRecess', 'Rubber', 0.006, 0.05, 0.1, 0.0445, 0.14, -0.03);
-  B(SL, 'PortCase', 'Brass', 0.004, 0.022, 0.05, 0.046, 0.135, -0.04);
-  B(SL, 'Extractor', 'SteelWorn', 0.004, 0.008, 0.04, 0.0465, 0.155, 0.035);
+  C(SL, 'SafetyPin', 'Steel', 0.007, 0.112, 0, 0.16, 0.15, ...AX);
+  B(SL, 'RearSightLeft', 'SteelDark', 0.018, 0.025, 0.02, -0.016, SLN - 0.0125, 0.15);
+  B(SL, 'RearSightRight', 'SteelDark', 0.018, 0.025, 0.02, 0.016, SLN - 0.0125, 0.15);
+  B(SL, 'EjectionPortRecess', 'Rubber', 0.006, 0.05, 0.1, 0.0445, 0.14, -0.035);
+  B(SL, 'PortCase', 'Brass', 0.004, 0.022, 0.05, 0.046, 0.135, -0.045);
+  B(SL, 'Extractor', 'SteelWorn', 0.004, 0.008, 0.04, 0.0465, 0.155, 0.03);
 
-  // ── Mag: 7-round .50, flush in the grip (raked), base pad 0.01 proud, left witness slot with one brass round
+  // ── Mag: 7-round .50, full grip length (raked), base pad 0.012 proud, left witness slot with one brass round
   const MG = G(root, 'Mag');
   const MR = G(MG, 'MagRake', 0, 0, 0, RAKE);
-  B(MR, 'MagBody', 'SteelDark', 0.06, 0.26, 0.1, 0, -0.02, 0);
-  B(MR, 'MagBasePad', 'Rubber', 0.095, 0.014, 0.125, 0, -0.153, 0);
-  B(MR, 'MagBaseSeam', 'SteelDark', 0.097, 0.003, 0.127, 0, -0.1455, 0);
-  B(MR, 'WitnessSlot', 'SteelDark', 0.003, 0.07, 0.016, -0.0515, -0.09, -0.052);
-  C(MR, 'WitnessSlotTop', 'SteelDark', 0.008, 0.003, -0.0515, -0.055, -0.052, ...AX);
-  C(MR, 'WitnessSlotLow', 'SteelDark', 0.008, 0.003, -0.0515, -0.125, -0.052, ...AX);
-  B(MR, 'WitnessRound', 'Brass', 0.002, 0.012, 0.012, -0.0525, -0.11, -0.052);
+  B(MR, 'MagBody', 'SteelDark', 0.06, 0.29, 0.1, 0, -0.07, 0);
+  B(MR, 'MagBasePad', 'Rubber', 0.102, 0.0125, 0.137, 0, -0.2208, 0);
+  B(MR, 'MagFloorPlate', 'SteelDark', 0.104, 0.003, 0.139, 0, -0.2155, 0);
+  B(MR, 'WitnessSlot', 'SteelDark', 0.003, 0.07, 0.016, -0.0515, -0.14, -0.053);
+  C(MR, 'WitnessSlotTop', 'SteelDark', 0.008, 0.003, -0.0515, -0.105, -0.053, ...AX);
+  C(MR, 'WitnessSlotLow', 'SteelDark', 0.008, 0.003, -0.0515, -0.175, -0.053, ...AX);
+  B(MR, 'WitnessRound', 'Brass', 0.002, 0.014, 0.012, -0.0525, -0.155, -0.053);
 
   // ── Markers
   X(root, 'Grip', 0, 0, 0);
-  X(root, 'Muzzle', 0, BY, -0.622);
-  X(root, 'LeftGrip', -0.07, -0.095, 0.02);
-  X(root, 'EjectionPort', 0.05, 0.14, -0.03);
+  X(root, 'Muzzle', 0, BY, FZ - 0.0045);
+  X(root, 'LeftGrip', -0.075, -0.14, 0.035);
+  X(root, 'EjectionPort', 0.05, 0.14, -0.035);
   return root;
 }
 
-// ── Scene: turntable + optic and magazine close-ups. mountScene(THREE, hostElement, { RoomEnvironment }?)
+// ── Scene: turntable + barrel and slide-rear close-ups. mountScene(THREE, hostElement, { RoomEnvironment }?)
 export function mountScene(THREE, host, { RoomEnvironment } = {}) {
   if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
   Object.assign(host.style, { overflow: 'hidden', background: '#131518' });
@@ -201,24 +207,24 @@ export function mountScene(THREE, host, { RoomEnvironment } = {}) {
 
   // main turntable
   const main = stage(0x131518);
-  const FLOOR = -0.22;
+  const FLOOR = -0.26;
   const grid = new THREE.GridHelper(6, 6, 0x4b5057, 0x2b2f34); grid.position.y = FLOOR; main.add(grid);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.5 }));
   floor.rotation.x = -PI / 2; floor.position.y = FLOOR - 0.001; floor.receiveShadow = true; main.add(floor);
   const spin = new THREE.Group(); main.add(spin);
-  const gun = Sovereign(THREE); gun.position.z = 0.17; spin.add(gun); // pivot on the gun's length centre
+  const gun = Sovereign(THREE); gun.position.z = 0.213; spin.add(gun); // pivot on the gun's length centre
   const parts = prep(gun);
   // grey grip reference block beside the grip (0.3 to the left), same height/rake
   const ref = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.28, 0.12), new THREE.MeshStandardMaterial({ color: 0x8e8e8e, roughness: 0.9 }));
-  ref.name = 'RefBlock'; ref.position.set(-0.3, 0, 0.17); ref.rotation.x = RAKE; ref.castShadow = true; spin.add(ref);
+  ref.name = 'RefBlock'; ref.position.set(-0.3, 0, 0.213); ref.rotation.x = RAKE; ref.castShadow = true; spin.add(ref);
   const camMain = new THREE.PerspectiveCamera(28, 1, 0.05, 50);
   camMain.position.set(3.7, 0.6, 0); camMain.lookAt(0, 0.08, 0);
 
   // close-ups (static second instance)
   const close = stage(0x0f1114);
   const gun2 = Sovereign(THREE); prep(gun2); close.add(gun2);
-  const camRecv = new THREE.PerspectiveCamera(34, 1, 0.02, 20);
-  const camBipod = new THREE.PerspectiveCamera(34, 1, 0.02, 20);
+  const camBarrel = new THREE.PerspectiveCamera(34, 1, 0.02, 20);
+  const camRear = new THREE.PerspectiveCamera(34, 1, 0.02, 20);
   const back = new THREE.PointLight(0xffd6a0, 0.8, 1.5, 1.5); back.position.set(-0.45, 0.35, -0.1); close.add(back);
 
   // labels
@@ -228,7 +234,7 @@ export function mountScene(THREE, host, { RoomEnvironment } = {}) {
     host.appendChild(d); return d;
   };
   const lMain = lab(`Sovereign · box hand cannon · .50\n${parts} parts · 1-stud grid · grey = grip ref`);
-  const lA = lab('Barrel · profile · flutes · muzzle'), lB = lab('Slide rear · safety · hammer');
+  const lA = lab('Barrel · profile · flutes · rail · muzzle'), lB = lab('Slide rear · serrations · safety · hammer');
   const lines = [0, 1].map(() => { const d = document.createElement('div'); Object.assign(d.style, { position: 'absolute', background: '#2a2e33', pointerEvents: 'none' }); host.appendChild(d); return d; });
 
   let W = 1, Hh = 1, L;
@@ -259,15 +265,15 @@ export function mountScene(THREE, host, { RoomEnvironment } = {}) {
         const tv = Math.tan(17 * PI / 180), d = 1.15 * Math.max(hh / tv, hw / (tv * (w / h)));
         const n = Math.hypot(...dir); cam.position.set(t[0] + dir[0] / n * d, t[1] + dir[1] / n * d, t[2] + dir[2] / n * d); cam.lookAt(...t);
       };
-      fit(camRecv, L.a, [0, 0.12, -0.4], [0.6 + sw, 0.35, -0.7], 0.32, 0.13);
-      fit(camBipod, L.b, [0, 0.11, 0.14], [0.55 + sw, 0.4, 0.7], 0.17, 0.12);
+      fit(camBarrel, L.a, [0, 0.12, -0.5], [0.65 + sw, 0.3, -0.75], 0.26, 0.12);
+      fit(camRear, L.b, [0, 0.12, 0.17], [0.6 + sw, 0.35, 0.7], 0.14, 0.1);
     }
-    { // fit the full 1.95-stud length + ref block in any aspect
+    { // fit the ~0.93-stud gun + ref block in any aspect
       const [, , w, h] = L.main, tv = Math.tan(14 * PI / 180);
-      const d = Math.max(0.36 / tv, 0.62 / (tv * (w / h)));
-      camMain.position.set(d, 0.6 * d / 3.7 + 0.02, 0); camMain.lookAt(0, 0.02, 0);
+      const d = Math.max(0.34 / tv, 0.62 / (tv * (w / h)));
+      camMain.position.set(d, 0.6 * d / 3.7 - 0.01, 0); camMain.lookAt(0, -0.01, 0);
     }
-    draw(main, camMain, L.main); draw(close, camRecv, L.a); draw(close, camBipod, L.b);
+    draw(main, camMain, L.main); draw(close, camBarrel, L.a); draw(close, camRear, L.b);
     raf = requestAnimationFrame(tick);
   };
   tick();

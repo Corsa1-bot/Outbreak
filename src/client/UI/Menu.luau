@@ -43,13 +43,16 @@ local bg = new("Frame", {
 		Color = ColorSequence.new(Color3.fromRGB(20, 21, 24), Theme.Ink),
 	}),
 })
+-- everything that is laid out sits in the safe area, not on the bleeding backdrop (parented to the backdrop, the home
+-- columns and every page sat 120 px up-left, title cut off, on a PC too)
+local root = new("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui })
 
 -- Left: title + buttons
 local left = new("Frame", {
 	Position = UDim2.fromScale(0.04, 0.07),
 	Size = UDim2.fromOffset(520, 700),
 	BackgroundTransparency = 1,
-	Parent = bg,
+	Parent = root,
 })
 fit(left)
 
@@ -135,7 +138,7 @@ local right = new("Frame", {
 	Position = UDim2.fromScale(0.96, 0.07),
 	Size = UDim2.fromOffset(560, 720),
 	BackgroundTransparency = 1,
-	Parent = bg,
+	Parent = root,
 })
 fit(right)
 
@@ -232,7 +235,7 @@ end
 player:SetAttribute("InMenu", true)
 
 Menu.gui = gui
-Menu.root = bg
+Menu.root = root -- the safe area: pages go in here
 Menu.home = left -- home-screen column (hidden on pages); small extras can sit under the buttons
 Menu.landing = nil -- page shown when the menu opens (nil = home)
 

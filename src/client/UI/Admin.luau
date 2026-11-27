@@ -160,7 +160,7 @@ local function panel()
 	-- one GIVE button per gun, folded away behind GUNS so the panel stays short
 	local keys = {}
 	for key, cfg in Weapons do
-		if type(cfg) == "table" and cfg.Mag then
+		if type(cfg) == "table" and (cfg.Mag or cfg.Melee or cfg.KnifeSlot) then -- guns, main-slot melee, knife-slot picks
 			table.insert(keys, key)
 		end
 	end

@@ -31,6 +31,8 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 - [x] Swap placeholders for ReplicatedStorage.Models when A lands them (code ready: `Combat/Models` picks `Models.Weapons.<Name>` / `Models.Arms` by name automatically; verify once A imports)
 
 ## Shared file claims
+- 2026-11-27 Lane A (Armoury II melee): `src/client/Combat/{Knife,Loadout,Viewmodel,Poses,Melee}.luau`, `src/client/UI/{WeaponCard,Admin}.luau`, `src/client/FX/GunFX.luau` (equip sound), `src/shared/Config/{Weapons,Box}.luau` (additive), `src/server/Build/BuildModels.luau` (MeleeKit loop), new `src/shared/Modules/KnifeSlot.luau`, `src/server/Build/MeleeKit.luau`. Release on merge.
+- 2026-11-27 Lane B (Armoury II guns: Sovereign, Vandal, Kestrel, Bulwark, Quarrel): `src/shared/Config/Weapons.luau` (5 new entries, additive), `src/shared/Config/Box.luau` (Ready + Weights: Kestrel, Bulwark, Quarrel only), `src/shared/Config/Sounds.luau` (new gun sound keys, additive), `assets/design/OutbreakGuns/*` + `src/server/Build/ArmouryKit.luau` (generated). Release on merge.
 - 2026-11-24 Lane B (armoury guns): `src/server/Build/BuildModels.luau` (ArmouryKit loop + wood furniture list) and new `src/server/Build/ArmouryKit.luau` (generated). Lane B keeps these while the armoury guns land.
 - 2026-11-24 Lane A (armoury): `src/shared/Config/WallBuys.luau` (4 new spots), `src/shared/Config/Box.luau` (new), `src/shared/Remotes.luau` (WeaponFX, Box). Release on merge.
 - 2026-11-24 Lane B (graffiti): `src/server/Build/BuildLevel2.luau` graffiti branch + PowerSpray block only, swapped to `Shared.Modules.Graffiti`. Release on merge.

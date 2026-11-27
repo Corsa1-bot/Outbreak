@@ -1,5 +1,5 @@
 -- Small ENTER CODE + JOIN GROUP box under the menu buttons (same logic as the death screen, UI/Redeem).
--- Built twice: the PC home's (under the buttons) and the phone home's (bottom right, bigger taps and text).
+-- Built twice: the PC home's (under the buttons) and the phone home's (behind its CODES button, bigger taps and text).
 local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local W = require(script.Parent.Widgets)
@@ -58,8 +58,15 @@ end
 local panel = build(Menu.home, UDim2.fromOffset(0, 724), {
 	w = 470, h = 116, pad = 14, box = 286, button = 142, row = 40, hgap = 14, gap = 10, text = 18, status = 16, sy = 66, sh = 36,
 })
-build(Menu.phoneHome, UDim2.fromOffset(420, 236), {
-	w = 340, h = 122, pad = 10, box = 186, button = 124, row = 47, hgap = 10, gap = 8, text = 18, status = 15, sy = 65, sh = 47, wrap = true,
+-- phone: hidden until CODES is tapped, then laid over the bottom of the map card
+local phoneBox = build(Menu.phoneHome, UDim2.fromOffset(400, 236), {
+	w = 360, h = 122, pad = 10, box = 196, button = 134, row = 47, hgap = 10, gap = 8, text = 18, status = 15, sy = 65, sh = 47, wrap = true,
 })
+phoneBox.Visible = false
+phoneBox.BackgroundTransparency = 0.05
+phoneBox.ZIndex = 2
+Menu.on("CODES", function()
+	phoneBox.Visible = not phoneBox.Visible
+end)
 
 return panel

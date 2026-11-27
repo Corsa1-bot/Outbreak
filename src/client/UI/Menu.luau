@@ -9,6 +9,7 @@ local new = require(script.Parent.New)
 local fit = require(script.Parent.Scale)
 local phoneFit = require(script.Parent.PhoneFit)
 local Device = require(script.Parent.Device)
+local PlayConfig = require(game:GetService("ReplicatedStorage").Shared.Config.Play)
 local commas = require(script.Parent.Commas)
 local text = require(script.Parent.Widgets).text
 local Sfx = require(script.Parent.Parent.FX.Sfx)
@@ -196,7 +197,8 @@ new("Frame", {
 })
 
 -- Phone home (phone pass 2026-11-27): its own layout on a 760x360 canvas (PhoneFit), not the 1080p one shrunk.
--- Left: title, a big PLAY, a 2x2 grid of short labels, QUIT. Right: level / money / kills, the codes box (MenuCodes).
+-- Left: title, one big PLAY, a 2x2 grid of short labels, QUIT + CODES. Right: level / money / kills over a big card
+-- of the map (screenshot, name, stars) so the screen has a picture instead of empty dark.
 -- Every tap target is 50+ px tall, text 16+ px. Shown instead of left/right when Device.phone().
 local phoneHome = new("Frame", { Name = "PhoneHome", BackgroundTransparency = 1, Visible = false, Parent = root })
 phoneFit(phoneHome, 760, 360)
@@ -227,7 +229,7 @@ local function tile(name, label, x, y, w, h, size, primary, ghost)
 		new("UIStroke", {
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			Color = Theme.Text,
-			Transparency = if primary then 1 else 0.8,
+			Transparency = if primary or ghost then 1 else 0.8, -- ghost (QUIT, CODES): text only, the least weight
 		}),
 	})
 	local color = if primary then Theme.Ink else Theme.Text
@@ -267,41 +269,56 @@ tile("SETTINGS", "SETTINGS", 0, 240, 176, 56, 24)
 tile("SHOP", "SHOP", 184, 240, 176, 56, 24)
 local _, quitLabel = tile("QUIT", "QUIT", 0, 308, 140, 50, 20, false, true)
 quitLabel.TextColor3 = Theme.Dim
+-- codes live behind a button on a phone (MenuCodes wires CODES to show its box over the map card)
+local _, codesLabel = tile("CODES", "CODES", 150, 308, 140, 50, 20, false, true)
+codesLabel.TextColor3 = Theme.Dim
 
-local phoneLevel = text({
-	TextSize = 26,
-	TextXAlignment = Enum.TextXAlignment.Right,
-	Position = UDim2.fromOffset(420, 0),
-	Size = UDim2.fromOffset(340, 32),
-	Parent = phoneHome,
-})
-local phoneMoney = text({
-	TextSize = 40,
-	TextColor3 = Theme.Money,
-	TextXAlignment = Enum.TextXAlignment.Right,
-	Position = UDim2.fromOffset(420, 32),
-	Size = UDim2.fromOffset(340, 46),
-	Parent = phoneHome,
-})
+-- right: level + money on one line, the kills bar under it, then the map you'll drop into, big
+local RIGHT = Enum.TextXAlignment.Right
+local phoneLevel = text({ TextSize = 22, TextXAlignment = LEFT, Position = UDim2.fromOffset(400, 4), Size = UDim2.fromOffset(160, 36), Parent = phoneHome })
+local phoneMoney = text({ TextSize = 36, TextColor3 = Theme.Money, TextXAlignment = RIGHT, Position = UDim2.fromOffset(540, 0), Size = UDim2.fromOffset(220, 42), Parent = phoneHome })
 new("UIStroke", { Color = Theme.Ink, Thickness = 2, Transparency = 0.2, Parent = phoneMoney })
 local phoneBar = new("Frame", {
-	Position = UDim2.fromOffset(500, 86),
-	Size = UDim2.fromOffset(260, 5),
+	Position = UDim2.fromOffset(400, 48),
+	Size = UDim2.fromOffset(360, 4),
 	BackgroundColor3 = Theme.Text,
 	BackgroundTransparency = 0.86,
 	BorderSizePixel = 0,
 	Parent = phoneHome,
 })
 local phoneFill = new("Frame", { BackgroundColor3 = Theme.Khaki, BorderSizePixel = 0, Parent = phoneBar })
-local phoneKills = text({
-	FontFace = Theme.Body,
-	TextSize = 16,
-	TextColor3 = Theme.Dim,
-	TextXAlignment = Enum.TextXAlignment.Right,
-	Position = UDim2.fromOffset(420, 94),
-	Size = UDim2.fromOffset(340, 22),
+local phoneKills = text({ FontFace = Theme.Body, TextSize = 15, TextColor3 = Theme.Dim, TextXAlignment = RIGHT, Position = UDim2.fromOffset(400, 54), Size = UDim2.fromOffset(360, 20), Parent = phoneHome })
+
+local map = PlayConfig.Maps[1]
+local art = new("ImageLabel", {
+	Name = "MapArt",
+	Image = map.Image or "",
+	ScaleType = Enum.ScaleType.Crop,
+	Position = UDim2.fromOffset(400, 90),
+	Size = UDim2.fromOffset(360, 268),
+	BackgroundColor3 = Theme.Panel,
+	BorderSizePixel = 0,
 	Parent = phoneHome,
+}, {
+	new("UIStroke", { Color = Theme.Khaki, Transparency = 0.75 }),
 })
+new("Frame", {
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.fromScale(0, 1),
+	Size = UDim2.fromScale(1, 0.6),
+	BackgroundColor3 = Theme.Ink,
+	BorderSizePixel = 0,
+	Parent = art,
+}, {
+	new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(1, 0.05) }),
+})
+text({ Text = "MAP", FontFace = Theme.Body, TextSize = 15, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.new(0, 16, 1, -78), Size = UDim2.fromOffset(200, 18), Parent = art })
+text({ Text = map.Name or "", TextSize = 36, TextXAlignment = LEFT, Position = UDim2.new(0, 14, 1, -60), Size = UDim2.fromOffset(240, 44), Parent = art })
+local stars = ""
+for i = 1, PlayConfig.MaxDifficulty do
+	stars ..= if i <= (map.Difficulty or 1) then "★" else '<font transparency="0.6">★</font>'
+end
+text({ Text = stars, RichText = true, TextSize = 18, TextColor3 = Theme.Khaki, TextXAlignment = RIGHT, Position = UDim2.new(1, -176, 1, -50), Size = UDim2.fromOffset(160, 24), Parent = art })
 
 local function refresh()
 	local level = player:GetAttribute("Level") or 1

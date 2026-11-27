@@ -1,46 +1,65 @@
 -- Small ENTER CODE + JOIN GROUP box under the menu buttons (same logic as the death screen, UI/Redeem).
+-- Built twice: the PC home's (under the buttons) and the phone home's (bottom right, bigger taps and text).
 local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local W = require(script.Parent.Widgets)
 local Menu = require(script.Parent.Menu)
 local Redeem = require(script.Parent.Redeem)
 
-local panel = W.panel({
-	Name = "Codes",
-	Position = UDim2.fromOffset(0, 724),
-	Size = UDim2.fromOffset(470, 116),
-	BackgroundTransparency = 0.35,
-	Parent = Menu.home,
-})
-local box = new("TextBox", {
-	PlaceholderText = "ENTER CODE",
-	PlaceholderColor3 = Theme.Dim,
-	Text = "",
-	ClearTextOnFocus = false,
-	FontFace = Theme.Font,
-	TextSize = 20,
-	TextColor3 = Theme.Text,
-	BackgroundColor3 = Theme.Ink,
-	BackgroundTransparency = 0.2,
-	BorderSizePixel = 0,
-	Position = UDim2.fromOffset(14, 14),
-	Size = UDim2.fromOffset(286, 40),
-	Parent = panel,
-}, { new("UIStroke", { Color = Theme.Text, Transparency = 0.8, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
-local redeem = W.button({ Text = "REDEEM", TextSize = 18, Size = UDim2.fromOffset(142, 40), Position = UDim2.fromOffset(314, 14), Parent = panel })
-local status = W.text({
-	Text = "",
-	FontFace = Theme.Body,
-	TextSize = 16,
-	TextColor3 = Theme.Dim,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromOffset(16, 66),
-	Size = UDim2.fromOffset(284, 36),
-	Parent = panel,
-})
-local join, joinLabel = W.button({ Text = "JOIN GROUP", TextSize = 18, Size = UDim2.fromOffset(142, 40), Position = UDim2.fromOffset(314, 64), Parent = panel })
+-- s = sizes: panel w/h, pad, box width, button width, row height, gaps (h/v), text, status text + its box
+local function build(parent, at, s)
+	local panel = W.panel({
+		Name = "Codes",
+		Position = at,
+		Size = UDim2.fromOffset(s.w, s.h),
+		BackgroundTransparency = 0.35,
+		Parent = parent,
+	})
+	local bx = s.pad + s.box + s.hgap
+	local box = new("TextBox", {
+		PlaceholderText = "ENTER CODE",
+		PlaceholderColor3 = Theme.Dim,
+		Text = "",
+		ClearTextOnFocus = false,
+		FontFace = Theme.Font,
+		TextSize = s.text + 2,
+		TextColor3 = Theme.Text,
+		BackgroundColor3 = Theme.Ink,
+		BackgroundTransparency = 0.2,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(s.pad, s.pad),
+		Size = UDim2.fromOffset(s.box, s.row),
+		Parent = panel,
+	}, { new("UIStroke", { Color = Theme.Text, Transparency = 0.8, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+	local redeem = W.button({ Text = "REDEEM", TextSize = s.text, Size = UDim2.fromOffset(s.button, s.row), Position = UDim2.fromOffset(bx, s.pad), Parent = panel })
+	local status = W.text({
+		Text = "",
+		FontFace = Theme.Body,
+		TextSize = s.status,
+		TextColor3 = Theme.Dim,
+		TextWrapped = s.wrap,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromOffset(s.pad + 2, s.sy),
+		Size = UDim2.fromOffset(s.box - 2, s.sh),
+		Parent = panel,
+	})
+	local join, joinLabel = W.button({
+		Text = "JOIN GROUP",
+		TextSize = s.text,
+		Size = UDim2.fromOffset(s.button, s.row),
+		Position = UDim2.fromOffset(bx, s.pad + s.row + s.gap),
+		Parent = panel,
+	})
+	Redeem.code(box, redeem, status)
+	Redeem.group(join, joinLabel)
+	return panel
+end
 
-Redeem.code(box, redeem, status)
-Redeem.group(join, joinLabel)
+local panel = build(Menu.home, UDim2.fromOffset(0, 724), {
+	w = 470, h = 116, pad = 14, box = 286, button = 142, row = 40, hgap = 14, gap = 10, text = 18, status = 16, sy = 66, sh = 36,
+})
+build(Menu.phoneHome, UDim2.fromOffset(420, 236), {
+	w = 340, h = 122, pad = 10, box = 186, button = 124, row = 47, hgap = 10, gap = 8, text = 18, status = 15, sy = 65, sh = 47, wrap = true,
+})
 
 return panel

@@ -7,6 +7,8 @@ local TweenService = game:GetService("TweenService")
 local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local fit = require(script.Parent.Scale)
+local phoneFit = require(script.Parent.PhoneFit)
+local Device = require(script.Parent.Device)
 local commas = require(script.Parent.Commas)
 local text = require(script.Parent.Widgets).text
 local Sfx = require(script.Parent.Parent.FX.Sfx)
@@ -109,23 +111,32 @@ local function button(name, order, primary)
 	return b, label
 end
 
--- Wired buttons run their handler; the rest flash COMING SOON.
+-- Wired buttons run their handler; the rest flash COMING SOON. (shared by the PC and phone homes)
+local function press(name, label, color, soon)
+	Sfx.play("MenuClick")
+	if handlers[name] then
+		handlers[name]()
+		return
+	end
+	-- (remember the real label once, so a second tap during the flash doesn't keep "SOON")
+	if not label:GetAttribute("Plain") then
+		label:SetAttribute("Plain", label.Text)
+	end
+	local was = label:GetAttribute("Plain")
+	label.Text = soon
+	label.TextColor3 = Theme.Dim
+	task.delay(1.1, function()
+		label.Text = was
+		label.TextColor3 = color
+	end)
+end
+
 for i, name in { "PLAY", "CUSTOMIZE", "SKILLS", "SETTINGS", "SHOP", "QUIT" } do
 	local b, label = button(name, i, name == "PLAY")
 	-- Modal frees the mouse while the camera is in first person.
 	b.Modal = name == "PLAY"
 	b.Activated:Connect(function()
-		Sfx.play("MenuClick")
-		if handlers[name] then
-			handlers[name]()
-			return
-		end
-		label.Text = "COMING SOON"
-		label.TextColor3 = Theme.Dim
-		task.delay(1.1, function()
-			label.Text = name
-			label.TextColor3 = if name == "PLAY" then Theme.Ink else Theme.Text
-		end)
+		press(name, label, if name == "PLAY" then Theme.Ink else Theme.Text, "COMING SOON")
 	end)
 end
 
@@ -181,6 +192,121 @@ new("Frame", {
 	new("UIStroke", { Color = Theme.Text, Transparency = 0.88, Thickness = 1 }),
 })
 
+-- Phone home (phone pass 2026-11-27): its own layout on a 760x360 canvas (PhoneFit), not the 1080p one shrunk.
+-- Left: title, a big PLAY, a 2x2 grid of short labels, QUIT. Right: level / money / kills, the codes box (MenuCodes).
+-- Every tap target is 50+ px tall, text 16+ px. Shown instead of left/right when Device.phone().
+local safe = new("Frame", {
+	Name = "Safe", -- the safe area inside the bleeding backdrop: phone layouts sit in here
+	Position = UDim2.fromOffset(120, 120),
+	Size = UDim2.new(1, -240, 1, -240),
+	BackgroundTransparency = 1,
+	Parent = bg,
+})
+local phoneHome = new("Frame", { Name = "PhoneHome", BackgroundTransparency = 1, Visible = false, Parent = safe })
+phoneFit(phoneHome, 760, 360)
+
+text({ Text = "OUTBREAK", TextSize = 62, TextXAlignment = LEFT, Size = UDim2.fromOffset(380, 66), Parent = phoneHome })
+new("Frame", {
+	Position = UDim2.fromOffset(4, 70),
+	Size = UDim2.fromOffset(56, 4),
+	BackgroundColor3 = Theme.Red,
+	BorderSizePixel = 0,
+	Parent = phoneHome,
+})
+
+-- a tile: khaki fill (primary) or a dark panel with a faint outline; it dips while the finger is down
+local function tile(name, label, x, y, w, h, size, primary)
+	local b = new("TextButton", {
+		Name = name,
+		Text = "",
+		AutoButtonColor = false,
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(w, h),
+		BackgroundColor3 = if primary then Theme.Khaki else Theme.Panel,
+		BackgroundTransparency = if primary then 0 else 0.25,
+		BorderSizePixel = 0,
+		Modal = primary,
+		Parent = phoneHome,
+	}, {
+		new("UIStroke", {
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Color = Theme.Text,
+			Transparency = if primary then 1 else 0.8,
+		}),
+	})
+	local color = if primary then Theme.Ink else Theme.Text
+	local t = text({
+		Text = label,
+		TextSize = size,
+		TextColor3 = color,
+		TextXAlignment = if primary then LEFT else Enum.TextXAlignment.Center,
+		Position = UDim2.fromOffset(if primary then 22 else 0, 0),
+		Size = UDim2.new(1, if primary then -22 else 0, 1, 0),
+		Parent = b,
+	})
+	local rest = b.BackgroundColor3
+	b.MouseButton1Down:Connect(function()
+		b.BackgroundColor3 = if primary then Theme.Text else Theme.Khaki
+		b.BackgroundTransparency = if primary then 0 else 0.75
+	end)
+	local function up()
+		TweenService:Create(b, Theme.Quick, {
+			BackgroundColor3 = rest,
+			BackgroundTransparency = if primary then 0 else 0.25,
+		}):Play()
+	end
+	b.MouseButton1Up:Connect(up)
+	b.MouseLeave:Connect(up)
+	b.Activated:Connect(function()
+		press(name, t, color, "SOON")
+	end)
+	return b, t
+end
+
+tile("PLAY", "PLAY", 0, 90, 360, 76, 40, true)
+tile("CUSTOMIZE", "LOADOUT", 0, 176, 176, 56, 24)
+tile("SKILLS", "SKILLS", 184, 176, 176, 56, 24)
+tile("SETTINGS", "SETTINGS", 0, 240, 176, 56, 24)
+tile("SHOP", "SHOP", 184, 240, 176, 56, 24)
+local quit, quitLabel = tile("QUIT", "QUIT", 0, 308, 140, 50, 20)
+quit.BackgroundTransparency = 1
+quitLabel.TextColor3 = Theme.Dim
+
+local phoneLevel = text({
+	TextSize = 26,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Position = UDim2.fromOffset(420, 0),
+	Size = UDim2.fromOffset(340, 32),
+	Parent = phoneHome,
+})
+local phoneMoney = text({
+	TextSize = 40,
+	TextColor3 = Theme.Money,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Position = UDim2.fromOffset(420, 32),
+	Size = UDim2.fromOffset(340, 46),
+	Parent = phoneHome,
+})
+new("UIStroke", { Color = Theme.Ink, Thickness = 2, Transparency = 0.2, Parent = phoneMoney })
+local phoneBar = new("Frame", {
+	Position = UDim2.fromOffset(500, 86),
+	Size = UDim2.fromOffset(260, 5),
+	BackgroundColor3 = Theme.Text,
+	BackgroundTransparency = 0.86,
+	BorderSizePixel = 0,
+	Parent = phoneHome,
+})
+local phoneFill = new("Frame", { BackgroundColor3 = Theme.Khaki, BorderSizePixel = 0, Parent = phoneBar })
+local phoneKills = text({
+	FontFace = Theme.Body,
+	TextSize = 16,
+	TextColor3 = Theme.Dim,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Position = UDim2.fromOffset(420, 94),
+	Size = UDim2.fromOffset(340, 22),
+	Parent = phoneHome,
+})
+
 local function refresh()
 	local level = player:GetAttribute("Level") or 1
 	local kills = player:GetAttribute("Kills") or 0
@@ -189,6 +315,10 @@ local function refresh()
 	killsText.Text = ("%s / %s KILLS"):format(commas(kills), commas(goal))
 	fill.Size = UDim2.fromScale(math.clamp(kills / goal, 0, 1), 1)
 	moneyText.Text = "$" .. commas(player:GetAttribute("Money") or 0)
+	phoneLevel.Text = levelText.Text
+	phoneMoney.Text = moneyText.Text
+	phoneKills.Text = killsText.Text
+	phoneFill.Size = fill.Size
 end
 for _, name in { "Level", "Kills", "KillsGoal", "Money" } do
 	player:GetAttributeChangedSignal(name):Connect(refresh)
@@ -234,6 +364,8 @@ player:SetAttribute("InMenu", true)
 Menu.gui = gui
 Menu.root = bg
 Menu.home = left -- home-screen column (hidden on pages); small extras can sit under the buttons
+Menu.phoneHome = phoneHome -- the phone home's 760x360 canvas (extras: the codes box at the bottom right)
+Menu.safe = safe -- safe-area frame inside the backdrop, for phone page layouts
 Menu.landing = nil -- page shown when the menu opens (nil = home)
 
 function Menu.on(name, fn)
@@ -241,13 +373,22 @@ function Menu.on(name, fn)
 end
 
 local current
+-- the home is the PC columns or the phone canvas, by device (re-picked when the device flips)
+local function home()
+	local phone = Device.phone()
+	left.Visible = current == nil and not phone
+	right.Visible = current == nil and not phone
+	phoneHome.Visible = current == nil and phone
+end
+Device.changed(home)
+home()
+
 function Menu.show(page)
 	if current then
 		current.Visible = false
 	end
 	current = page
-	left.Visible = page == nil
-	right.Visible = page == nil
+	home()
 	if page then
 		page.Visible = true
 		local content = page:FindFirstChild("Content")

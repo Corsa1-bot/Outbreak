@@ -11,7 +11,8 @@ function Device.touch()
 	if not UserInputService.TouchEnabled then
 		return false
 	end
-	if not UserInputService.KeyboardEnabled then
+	-- (Studio's device simulator reports touch AND a keyboard; a real phone has no keyboard)
+	if not UserInputService.KeyboardEnabled or game:GetService("RunService"):IsStudio() then
 		return true
 	end
 	return UserInputService:GetLastInputType() == Enum.UserInputType.Touch

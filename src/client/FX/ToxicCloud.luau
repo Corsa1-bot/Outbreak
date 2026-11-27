@@ -20,7 +20,10 @@ local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 
 local ToxicCloud = {}
 
-local SMOKE_TEX = "rbxassetid://13013256540" -- Grid4x4 smoke flipbook
+-- each layer its own sheet (user 2026-11-27: one smoke flipbook was doing every effect). All Grid4x4.
+local BILLOW_TEX = "rbxassetid://13346862770" -- soft photographic billows (VFX plugin library "Smoke 2")
+local FOG_TEX = "rbxassetid://89816655384560" -- low textured fog for the floor layer
+local WISP_TEX = "rbxassetid://13013256540" -- thin curling wisps (the gun smoke sheet) for the curls off the edge
 local SPARK_TEX = "rbxasset://textures/particles/sparkles_main.dds"
 local TINT = {
 	Bile = { hot = Color3.fromRGB(196, 240, 90), mid = Color3.fromRGB(122, 170, 52), dark = Color3.fromRGB(58, 74, 30) },
@@ -56,7 +59,7 @@ function ToxicCloud.spawn(e)
 	local dome = holder(Vector3.one, CFrame.new(pos))
 	local floor = holder(Vector3.one, CFrame.new(pos + Vector3.new(0, 0.4, 0)))
 	local billow = Fx.emitter({
-		Texture = SMOKE_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+		Texture = BILLOW_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 		Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, t.hot), ColorSequenceKeypoint.new(0.35, t.mid), ColorSequenceKeypoint.new(1, t.dark) }),
 		LightEmission = 0.3, LightInfluence = 0.45, Shape = Enum.ParticleEmitterShape.Sphere, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 		Transparency = seq({ 0, 1 }, { 0.15, 0.32 }, { 0.75, 0.45 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
@@ -64,7 +67,7 @@ function ToxicCloud.spawn(e)
 		SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 0.5, 0), Drag = 0.6,
 	})
 	local ground = Fx.emitter({
-		Texture = SMOKE_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+		Texture = FOG_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 		Color = ColorSequence.new(t.mid, t.dark), LightEmission = 0.25, LightInfluence = 0.5,
 		Orientation = Enum.ParticleOrientation.VelocityPerpendicular, -- moving up = lying flat on the floor
 		Shape = Enum.ParticleEmitterShape.Sphere, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
@@ -72,7 +75,7 @@ function ToxicCloud.spawn(e)
 		RotSpeed = NumberRange.new(-8, 8), Lifetime = NumberRange.new(4, 5.5), Speed = NumberRange.new(0.05, 0.15),
 	})
 	local curls = Fx.emitter({
-		Texture = SMOKE_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+		Texture = WISP_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 		Color = ColorSequence.new(t.mid, t.dark), LightEmission = 0.3, LightInfluence = 0.5,
 		Shape = Enum.ParticleEmitterShape.Sphere, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
 		Size = seq({ 0, 1 }, { 1, 3.5 }), Transparency = seq({ 0, 1 }, { 0.2, 0.6 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),

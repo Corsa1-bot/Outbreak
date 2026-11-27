@@ -17,6 +17,12 @@ import { KIT as Warden } from './warden-kit.js';
 import { KIT as Mauler } from './mauler-kit.js';
 import { KIT as Rattler } from './rattler-kit.js';
 import { KIT as Thumper } from './thumper-kit.js';
+// Armoury II (design/armoury2 kits, own palette + tools per file)
+import { KIT as Kestrel } from './kestrel-kit.js';
+import { KIT as Bulwark } from './bulwark-kit.js';
+import { KIT as Vandal } from './vandal-kit.js';
+import { KIT as Sovereign } from './sovereign-kit.js';
+import { KIT as Quarrel } from './quarrel-kit.js';
 
 const LIFT = /^Shell\d+$/;
 
@@ -42,5 +48,5 @@ function lifted(build) {
 }
 
 export const KIT = Object.fromEntries(
-  Object.entries({ ...Coachgun, ...Ranger, ...Patriot, ...Speakeasy, ...MysteryBox, ...Nova, ...ArcCoil, ...Gale, ...Hammer, ...Brigand, ...Longbow, ...Warden, ...Mauler, ...Rattler, ...Thumper }).map(([name, build]) => [name, lifted(build)]),
+  Object.entries({ ...Coachgun, ...Ranger, ...Patriot, ...Speakeasy, ...MysteryBox, ...Nova, ...ArcCoil, ...Gale, ...Hammer, ...Brigand, ...Longbow, ...Warden, ...Mauler, ...Rattler, ...Thumper, ...Kestrel, ...Bulwark, ...Vandal, ...Sovereign, ...Quarrel }).map(([name, build]) => [name, lifted(build)]),
 );

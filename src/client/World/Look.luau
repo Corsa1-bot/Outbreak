@@ -56,7 +56,8 @@ Look.LIGHTS = {
 	CanopyLight = { 1, 16 },
 	DinerPendant = { 0.9, 12 },
 	DinerEmergency = { 0.35, 12 },
-	StreetLight = { 1, 16 },
+	-- the heads hang 21 studs up: at range 16 the pool never reached the road (2026-11-27, with the lights moved under the heads)
+	StreetLight = { 0.9, 27 },
 	StationSign = { 0.6, 10 },
 	NeonOwlSign = { 0.8, 14 },
 	Jukebox = { 0.6, 8 },

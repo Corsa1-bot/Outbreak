@@ -4,6 +4,8 @@ local TweenService = game:GetService("TweenService")
 local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local fit = require(script.Parent.Scale)
+local phoneFit = require(script.Parent.PhoneFit)
+local Device = require(script.Parent.Device)
 
 local W = {}
 
@@ -104,6 +106,47 @@ function W.page(parent, title)
 	})
 	local back = W.button({ Text = "BACK", Size = UDim2.fromOffset(200, 56), Position = UDim2.fromOffset(90, 950), Parent = content })
 	return page, content, back, titleLabel
+end
+
+-- A page's phone layout (phone pass 2026-11-27): a 760x360 canvas (UI/PhoneFit) with BACK + title in its top
+-- bar, shown instead of the 1080p `content` while Device.phone(). `bleed` = how far the page runs past the safe area
+-- (Menu.root bleeds 120 px). Returns canvas, back button, title label.
+function W.phone(page, content, title, bleed)
+	bleed = bleed or 0
+	local holder = new("Frame", {
+		Name = "Phone",
+		Position = UDim2.fromOffset(bleed, bleed),
+		Size = UDim2.new(1, -2 * bleed, 1, -2 * bleed),
+		BackgroundTransparency = 1,
+		Parent = page,
+	})
+	local canvas = new("Frame", { Name = "Canvas", BackgroundTransparency = 1, Parent = holder })
+	phoneFit(canvas, 760, 360)
+	local back = W.button({ Text = "BACK", TextSize = 20, Size = UDim2.fromOffset(96, 48), Parent = canvas })
+	local titleLabel = W.text({
+		Name = "Title",
+		Text = title,
+		TextSize = 40,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromOffset(112, 0),
+		Size = UDim2.fromOffset(420, 48),
+		Parent = canvas,
+	})
+	new("Frame", {
+		Position = UDim2.fromOffset(114, 50),
+		Size = UDim2.fromOffset(44, 4),
+		BackgroundColor3 = Theme.Red,
+		BorderSizePixel = 0,
+		Parent = canvas,
+	})
+	local function pick()
+		local phone = Device.phone()
+		content.Visible = not phone
+		holder.Visible = phone
+	end
+	Device.changed(pick)
+	pick()
+	return canvas, back, titleLabel
 end
 
 -- One row slot: dark panel with a faint outline (lists, cards).

@@ -45,13 +45,16 @@ local bg = new("Frame", {
 		Color = ColorSequence.new(Color3.fromRGB(20, 21, 24), Theme.Ink),
 	}),
 })
+-- everything that is laid out sits in the safe area, not on the bleeding backdrop (on a PC the two only differ by
+-- the 120 px bleed, which pushed the home columns and pages off the top-left corner)
+local root = new("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui })
 
 -- Left: title + buttons
 local left = new("Frame", {
 	Position = UDim2.fromScale(0.04, 0.07),
 	Size = UDim2.fromOffset(520, 700),
 	BackgroundTransparency = 1,
-	Parent = bg,
+	Parent = root,
 })
 fit(left)
 
@@ -146,7 +149,7 @@ local right = new("Frame", {
 	Position = UDim2.fromScale(0.96, 0.07),
 	Size = UDim2.fromOffset(560, 720),
 	BackgroundTransparency = 1,
-	Parent = bg,
+	Parent = root,
 })
 fit(right)
 
@@ -195,14 +198,7 @@ new("Frame", {
 -- Phone home (phone pass 2026-11-27): its own layout on a 760x360 canvas (PhoneFit), not the 1080p one shrunk.
 -- Left: title, a big PLAY, a 2x2 grid of short labels, QUIT. Right: level / money / kills, the codes box (MenuCodes).
 -- Every tap target is 50+ px tall, text 16+ px. Shown instead of left/right when Device.phone().
-local safe = new("Frame", {
-	Name = "Safe", -- the safe area inside the bleeding backdrop: phone layouts sit in here
-	Position = UDim2.fromOffset(120, 120),
-	Size = UDim2.new(1, -240, 1, -240),
-	BackgroundTransparency = 1,
-	Parent = bg,
-})
-local phoneHome = new("Frame", { Name = "PhoneHome", BackgroundTransparency = 1, Visible = false, Parent = safe })
+local phoneHome = new("Frame", { Name = "PhoneHome", BackgroundTransparency = 1, Visible = false, Parent = root })
 phoneFit(phoneHome, 760, 360)
 
 text({ Text = "OUTBREAK", TextSize = 62, TextXAlignment = LEFT, Size = UDim2.fromOffset(380, 66), Parent = phoneHome })
@@ -362,10 +358,9 @@ end
 player:SetAttribute("InMenu", true)
 
 Menu.gui = gui
-Menu.root = bg
+Menu.root = root -- the safe area: pages go in here
 Menu.home = left -- home-screen column (hidden on pages); small extras can sit under the buttons
 Menu.phoneHome = phoneHome -- the phone home's 760x360 canvas (extras: the codes box at the bottom right)
-Menu.safe = safe -- safe-area frame inside the backdrop, for phone page layouts
 Menu.landing = nil -- page shown when the menu opens (nil = home)
 
 function Menu.on(name, fn)

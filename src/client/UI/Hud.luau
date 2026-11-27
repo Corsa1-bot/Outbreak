@@ -13,6 +13,8 @@ local gui = new("ScreenGui", {
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	Parent = player:WaitForChild("PlayerGui"),
 })
+-- inside the device's safe area (phone notch / rounded corners); a PC has no insets, so nothing moves there
+gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 
 local function sync()
 	gui.Enabled = not player:GetAttribute("InMenu") and not player:GetAttribute("CamOverride")

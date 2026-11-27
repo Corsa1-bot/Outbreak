@@ -52,7 +52,7 @@ local CUE_SOUND = {
 		MagCatch = "KestrelDry" },
 	Bulwark = { MagPull = "BulwarkMagOut", MagIn = "BulwarkMagIn", BoltBack = "BulwarkBoltBack", BoltRelease = "BulwarkBoltHome",
 		MagCatch = "BulwarkDry" },
-	Quarrel = { DrawGrab = "QuarrelDrawGrab", Cock = "QuarrelCock", Latch = "QuarrelLatch", BoltDraw = "QuarrelBoltDraw",
+	Quarrel = { Tip = "QuarrelDrawGrab", DrawGrab = "QuarrelDrawGrab", Cock = "QuarrelCock", Latch = "QuarrelLatch", BoltDraw = "QuarrelBoltDraw",
 		BoltRail = "QuarrelBoltRail", BoltSeat = "QuarrelBoltSeat" },
 	-- feel pass: each step of the keyframed reloads (Poses.RELOAD) has its own take, on the keyframe it belongs to
 	Sovereign = { MagRelease = "SovereignMagRelease", MagOut = "SovereignMagOut", MagCatch = "SovereignMagCatch", MagIn = "SovereignMagIn",

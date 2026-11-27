@@ -1,5 +1,5 @@
 -- Admin test tools (only for players the server marked Admin = true; the server re-checks every command):
--- chat commands /round N, /spawn Spec, /god, /points N, /ammo, /give Key, /level N, and a small ADMIN panel on
+-- chat commands /round N, /spawn Spec, /god, /points N, /ammo, /give Key, /level N, /money N, and a small ADMIN panel on
 -- the left edge in a match. F2 or ` opens/closes it and frees the mouse (first person locks it, so the tab
 -- can't be clicked otherwise).
 local Players = game:GetService("Players")
@@ -27,7 +27,7 @@ Net.on("Admin", function(e)
 end)
 
 local function chatCommands()
-	for _, spec in { { "round", "/round" }, { "spawn", "/spawn" }, { "god", "/god" }, { "points", "/points" }, { "ammo", "/ammo" }, { "give", "/give" }, { "level", "/level" } } do
+	for _, spec in { { "round", "/round" }, { "spawn", "/spawn" }, { "god", "/god" }, { "points", "/points" }, { "ammo", "/ammo" }, { "give", "/give" }, { "level", "/level" }, { "money", "/money" } } do
 		local cmd = Instance.new("TextChatCommand")
 		cmd.Name = "Admin_" .. spec[1]
 		cmd.PrimaryAlias = spec[2]

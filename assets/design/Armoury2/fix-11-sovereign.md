@@ -1,0 +1,8 @@
+Read RULES.md first. `sovereign-kit.js` in this project is a first pass of our .50 hand cannon (brief: brief-11-sovereign.md). I rendered it side-on next to our Pistol and it is not at our bar yet. One fix pass in sovereign-kit.js (same groups, markers, origin, colours and rules):
+1. GRIP TOO SHORT: it came out ~0.19 tall, so the gun barely looks bigger than our Pistol. Make the rubber grip 0.30 tall x 0.10 wide x 0.135 deep (raked with RAKE), its top tucked under the rear of the frame, and lengthen the Mag group to match (base pad flush at the new bottom, 0.01 proud). Move the stippled side panels, finger grooves and the witness slot down with it. Side-on, the grip must be at least as tall as the slide + barrel stack.
+2. TRIGGER GUARD: it is an open L. Build a CLOSED squared loop: flat front face, flat bottom, joined to the frame at the front and back of the loop, the small finger hook at the lower front corner, the gold trigger inside it.
+3. BEAVERTAIL sticks out like a tail. Shorten it to ~0.05 behind the grip, curving down over the web of the hand.
+4. HAMMER reads as two gold rings. Make one clean cocked hammer: a gold body 0.03 wide with a flat spur on top, a dark round hole through the spur, cocked back at ~30 degrees.
+5. BARREL PROFILE: the triangular cross-section does not read. Make the barrel's lower half clearly narrower than the top (top 0.09 wide, bottom 0.06) with a SteelWorn 45-degree bevel strip running the full length along each lower edge, so a light line shows in side and three-quarter views; keep the rail, flutes and gold sawtooth plate.
+6. Overall it should read ~1.4x our Pistol: ~0.92 long, ~0.42 tall from the rail to the mag base.
+Keep it ~160-200 parts. Update sovereign-viewer, then tell me the part count.

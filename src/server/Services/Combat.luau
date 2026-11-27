@@ -441,7 +441,7 @@ local function comboIndex(player, name: string, cfg, move): number
 	return move == 1 and 1 or nextI
 end
 
--- One swing of a main-slot melee: hits ={ {part, pos}, ... } the client's cut found (up to cfg.Hits zombies, one
+-- One swing of a main-slot melee: hits = { {part, pos}, ... } the client's cut found (up to cfg.Hits zombies, one
 -- part each), move = index into cfg.Moves. Each hit is checked: a live zombie, within reach (to the part's nearest
 -- point), in front, no wall between. Head hits may lodge the blade (Stick) or, on a Big swing, throw the head off.
 -- The player hears back on the Knife remote: { kind = "Stick" | "Sever", pos }.

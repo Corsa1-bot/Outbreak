@@ -698,8 +698,8 @@ return {
 		MoveMult = 1,
 		Moves = {
 			{ Name = "KatanaDiag", Time = 0.55, Hit = 0.2 },
-			{ Name = "KatanaDiag", Time = 0.55, Hit = 0.2, Mirror = true },
 			{ Name = "KatanaFlat", Time = 0.62, Hit = 0.25, Mult = 1.15, Big = true },
+			{ Name = "KatanaDiag", Time = 0.55, Hit = 0.2 }, -- (a mirrored return cut ran off the bottom right)
 			{ Name = "KatanaThrust", Time = 0.45, Hit = 0.14, Mult = 0.6, OneHand = true },
 		},
 		ComboReset = 0.9,

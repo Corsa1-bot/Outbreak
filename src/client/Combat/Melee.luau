@@ -116,17 +116,23 @@ local function inArc(cam: CFrame)
 	for _, zombie in folder:GetChildren() do
 		local hum = zombie:FindFirstChildOfClass("Humanoid")
 		if hum and hum.Health > 0 then
-			local best, bestPos, bestDist = nil, nil, cfg.Range
+			local best, bestPos, bestDist, bestOff = nil, nil, nil, math.huge
 			for _, part in zombie:GetDescendants() do
-				if part:IsA("BasePart") and part.Transparency < 1 then
+				-- the body boxes (invisible, queryable; the skin rides on them) so the server knows head from arm
+				if part:IsA("BasePart") and part.CanQuery and part.Name ~= "HumanoidRootPart" and part.Name ~= "Blocker" then
 					local inside = part.CFrame:PointToObjectSpace(cam.Position)
 					local half = part.Size / 2
 					local p = part.CFrame:PointToWorldSpace(Vector3.new(
 						math.clamp(inside.X, -half.X, half.X), math.clamp(inside.Y, -half.Y, half.Y), math.clamp(inside.Z, -half.Z, half.Z)))
 					local to = p - cam.Position
 					local d = to.Magnitude
-					if d < bestDist and (d < 1.5 or to.Unit:Dot(cam.LookVector) > cosArc) then
-						best, bestPos, bestDist = part, p, d
+					if d < cfg.Range and (d < 1.5 or to.Unit:Dot(cam.LookVector) > cosArc) then
+						-- the part the crosshair is on (aim at the head, cut the head), not whatever reaches out nearest
+						local c = part.Position - cam.Position
+						local off = (c - cam.LookVector * math.max(0, c:Dot(cam.LookVector))).Magnitude
+						if off < bestOff then
+							best, bestPos, bestDist, bestOff = part, p, d, off
+						end
 					end
 				end
 			end

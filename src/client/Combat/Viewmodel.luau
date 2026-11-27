@@ -287,9 +287,6 @@ end
 -- the elbow sitting `elbow` (grip space, unit-ish) back from the hand. A grip-space transform applied to the
 -- left arm like the pose offsets. `offset` nudges the palm off the marker (under the handguard, not in it).
 local LEFT = {
-	-- Armoury II two-handed melee: the left hand on the kit's LeftGrip (first pass; DevLeft / DevRoll tune)
-	Tsukiyo = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.zero, roll = 120 }, -- a fist under the right hand
-	Ripsaw = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.04, 0) },
 	SMG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- wraps the vertical foregrip from the left
 	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 },
 	-- palm flat under the wide fore-end, turned sideways so the fingers wrap the far side (user: the hand floated beside
@@ -358,6 +355,9 @@ local SIMPLE = {
 	Quarrel = { fist = Vector3.new(0, -0.08, 0) },
 	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft)
 	Firebreak = { fist = Vector3.zero },
+	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
+	Tsukiyo = { fist = Vector3.zero }, -- under the right hand on the long grip
+	Ripsaw = { fist = Vector3.new(0, -0.04, 0) }, -- on the front bar
 }
 local DOWN = Vector3.new(0, -1, 0)
 local GRIP_MAG = { Pistol = false, Sovereign = false, Nova = Vector3.new(0, 0.963, -0.269) } -- mags inside the grip: the mag's up in grip space (false = read it off the part)

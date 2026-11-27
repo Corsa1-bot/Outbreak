@@ -448,6 +448,9 @@ local function onMelee(player, name, hits, move)
 	for _, h in hits do
 		local hit, hitPos = type(h) == "table" and h[1], type(h) == "table" and h[2]
 		if typeof(hit) == "Instance" and hit:IsA("BasePart") and hit:IsDescendantOf(workspace.Zombies) then
+			if not Gore.piece(hit) and hit.Parent:IsA("BasePart") and Gore.piece(hit.Parent) then
+				hit = hit.Parent -- a skin part (Skull, Hoodie...) counts as the body part it rides on
+			end
 			local zombie = Damage.zombieOf(hit)
 			local hum = zombie and zombie:FindFirstChildOfClass("Humanoid")
 			if hum and hum.Health > 0 and not seen[zombie] then

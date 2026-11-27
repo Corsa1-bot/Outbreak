@@ -45,8 +45,10 @@ E. Weapons + feel
 - E1 Wall-buy outlines don't clip into walls, frames or props; readable from the zone entry; eye height.
 - E2 Viewmodel: stocks shown, no fingers through the gun, nothing oversized.
 - E3 Sounds: iconic per gun, pitch/volume varied per shot, ambient sparse and not annoying.
+- E4 Left hand is the simple block fist on every weapon, melee too (no posed fingers).
 
 ## Feedback log (one line per round: what the user caught that review missed)
 - 2026-11-23 r5: floating spills, crude shop stacks, missing glass, compressor unreadable, see-through roller doors, doors into unwalkable rooms, grass under floors, car in a building, grass bumps, floating barriers, rails cutting the gallery, bullets stopped by decor.
 - 2026-11-23 r6: floor items still floating/random, fridge glass + cracks still missing, Hornet board off-wall and in a door, window frames dropped, overcrowded shop (car-picture display, blue kiosk), empty land past the car park, flat tree line, diner booth hood glitch, seat blocking the diner door by the Grinder, stray laundromat table, rail gaps, boring outskirts, wall-buy outlines clipping, not enough apocalypse dressing, weak power-on moment, gun sounds repetitive, birds annoying.
 - 2026-11-23 r7 (process): reviewing takes too long and delays maps. ~19 rounds, mostly script-findable classes, so the pre-ship gate (preship.md) now catches them before upload.
+- 2026-11-27 melee feel: left hand must be the simplified block fist on melee too (Tsukiyo / Ripsaw had the posed hand).

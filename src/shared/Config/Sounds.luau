@@ -165,6 +165,7 @@ return {
 	MeleeYank = { Id = 9116197790, Volume = 0.6, Pitch = 0.72, Vary = 0.03 },
 	-- the Ripsaw's engine: one take of a running saw, looped between StartAt and StartAt + Length (Combat/Melee) and
 	-- pitched up while it grinds
-	RipsawEngine = { Id = 9113764695, Volume = 0.3, Pitch = 1, StartAt = 0.9, Length = 1.4 },
+	-- (PSE Chainsaw Sputtering 2: its steady running stretch, 2.6-4.2 s, measured by PlaybackLoudness in Play)
+	RipsawEngine = { Id = 9113765579, Volume = 0.45, Pitch = 1, StartAt = 2.6, Length = 1.6 },
 	RipsawStart = { Id = 9125435827, Volume = 0.45, Pitch = 1, Vary = 0.02 },
 }

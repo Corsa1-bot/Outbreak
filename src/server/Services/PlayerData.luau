@@ -1,4 +1,5 @@
--- Saved progression: Money, Level, Kills (+ KillsGoal attr), redeemed codes. No session lock yet (phase 1).
+-- Saved progression: Money, Level, Kills (+ KillsGoal attr), redeemed codes, and the Customise screen's unlocks:
+-- Owned (keys bought in Config/Shop), Loadout {Gun, Knife} and one-off Flags (AdminGrant). No session lock yet (phase 1).
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +10,9 @@ local Levels = require(ReplicatedStorage.Shared.Config.Levels)
 local store = DataStoreService:GetDataStore("PlayerData_v1")
 local PlayerData = {}
 local codes = {} -- player -> { [code] = true }
+local owned = {} -- player -> { [key] = true }
+local loadout = {} -- player -> { Gun = key?, Knife = key? }
+local flags = {} -- player -> { [name] = true }
 
 local function key(player)
 	return "u" .. player.UserId
@@ -37,6 +41,9 @@ function PlayerData.save(player)
 		Level = player:GetAttribute("Level"),
 		Kills = player:GetAttribute("Kills"),
 		Codes = codes[player],
+		Owned = owned[player],
+		Loadout = loadout[player],
+		Flags = flags[player],
 	}
 	pcall(store.SetAsync, store, key(player), data)
 end
@@ -63,6 +70,31 @@ function PlayerData.addCode(player, code: string)
 	end
 end
 
+function PlayerData.owns(player, key: string): boolean
+	return owned[player] ~= nil and owned[player][key] == true
+end
+
+function PlayerData.grant(player, key: string)
+	if owned[player] then
+		owned[player][key] = true
+	end
+end
+
+-- the saved Customise picks (a table you may write: Gun/Knife keys)
+function PlayerData.loadout(player)
+	return loadout[player]
+end
+
+function PlayerData.flag(player, name: string): boolean
+	return flags[player] ~= nil and flags[player][name] == true
+end
+
+function PlayerData.setFlag(player, name: string)
+	if flags[player] then
+		flags[player][name] = true
+	end
+end
+
 function PlayerData.addMoney(player, amount: number)
 	player:SetAttribute("Money", player:GetAttribute("Money") + amount)
 end
@@ -83,6 +115,9 @@ local function onJoin(player)
 	player:SetAttribute("Kills", data.Kills)
 	player:SetAttribute("KillsGoal", Levels.killsGoal(data.Level))
 	codes[player] = type(data.Codes) == "table" and data.Codes or {}
+	owned[player] = type(data.Owned) == "table" and data.Owned or {}
+	loadout[player] = type(data.Loadout) == "table" and data.Loadout or {}
+	flags[player] = type(data.Flags) == "table" and data.Flags or {}
 	player:SetAttribute("Loaded", true)
 end
 
@@ -94,6 +129,9 @@ function PlayerData.start()
 	Players.PlayerRemoving:Connect(function(player)
 		PlayerData.save(player)
 		codes[player] = nil
+		owned[player] = nil
+		loadout[player] = nil
+		flags[player] = nil
 	end)
 	game:BindToClose(function()
 		for _, p in Players:GetPlayers() do

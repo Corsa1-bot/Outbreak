@@ -152,11 +152,24 @@ function Combat.fill(player, name: string)
 	setAmmo(player, name, math.max(mag, Combat.magSize(player, name)), math.max(reserve, Combat.reserveSize(player, name)))
 end
 
--- Round start: the starter pistol's reserve tops up (wall guns need a refill buy or Full Load).
+-- The gun this player spawns with: their Customise pick (attr StartGun, set by Services/Shop) once that gun is
+-- built in Config/Weapons, else the default pistol. Fixed per match in attr Starter by Combat.loadout.
+function Combat.startGun(player): string
+	local key = player:GetAttribute("StartGun")
+	return if type(key) == "string" and gun(key) then key else Weapons.Start
+end
+
+local function starter(player): string
+	local key = player:GetAttribute("Starter")
+	return if type(key) == "string" and gun(key) then key else Weapons.Start
+end
+
+-- Round start: the starter gun's reserve tops up (wall guns need a refill buy or Full Load).
 function Combat.refill(player)
-	if Combat.owns(player, Weapons.Start) then
-		local mag, reserve = ammoOf(player, Weapons.Start)
-		setAmmo(player, Weapons.Start, mag, math.max(reserve, Combat.reserveSize(player, Weapons.Start)))
+	local start = starter(player)
+	if Combat.owns(player, start) then
+		local mag, reserve = ammoOf(player, start)
+		setAmmo(player, start, mag, math.max(reserve, Combat.reserveSize(player, start)))
 	end
 end
 
@@ -182,7 +195,9 @@ function Combat.loadout(player)
 		player:SetAttribute("Slot" .. i, "")
 	end
 	player:SetAttribute("Weapon", "")
-	Combat.give(player, Weapons.Start, 1)
+	local start = Combat.startGun(player)
+	player:SetAttribute("Starter", start)
+	Combat.give(player, start, 1)
 end
 
 local function addKill(player, name)
@@ -507,12 +522,13 @@ local function onEquip(player, slot)
 	Combat.equip(player, name)
 end
 
--- Going down: out comes the pistol if you still carry it, else your first gun (never the knife).
+-- Going down: out comes the starter gun if you still carry it, else your first gun (never the knife).
 local function onDowned(player)
 	if not player:GetAttribute("Downed") then
 		return
 	end
-	local name = Combat.owns(player, Weapons.Start) and Weapons.Start or player:GetAttribute("Slot1")
+	local start = starter(player)
+	local name = Combat.owns(player, start) and start or player:GetAttribute("Slot1")
 	if not gun(name) and gun(player:GetAttribute("Slot2")) then
 		name = player:GetAttribute("Slot2") -- a blade in slot 1: the other slot's gun
 	end

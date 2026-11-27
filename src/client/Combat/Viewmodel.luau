@@ -1278,7 +1278,11 @@ local function update(dt)
 				p.LocalTransparencyModifier = scoped and 1 or 0
 			end
 		end
-		gun.arrowShown = nil -- re-hide an empty crossbow's bolt below
+		if not scoped then
+			-- the blanket reset un-hid the posed left hand behind the block fist (it sat in the fore-end after scoping)
+			hideLeft(fistShown == true)
+		end
+		gun.arrowShown = nil -- the crossbow's bolt is set again below (hidden while scoped or empty)
 	end
 	if gun.stock then
 		-- aimed, the stock sits right under the eye and fills the bottom of the screen: hide it all
@@ -1353,6 +1357,7 @@ local function update(dt)
 		if action and player:GetAttribute("Reloading") then
 			loaded = (now - action.start) / action.dur > 0.5
 		end
+		loaded = loaded and not arms.scoped -- the scope overlay is the view: no bolt floating in the lens
 		if loaded ~= gun.arrowShown then
 			gun.arrowShown = loaded
 			for _, p in gun.arrowParts do

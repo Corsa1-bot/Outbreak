@@ -132,3 +132,4 @@ Use these for every new gun and when a current gun gets its art pass ("it all co
 - **Bevels on every edge** big enough to catch a highlight line; panel seams are thin dark gaps, not lines on top.
 - **Silhouette:** raised rear sight, stepped front sight block, curved hammer spur, beak over the grip, flat grip foot, an angular guard / bar. Readable filled in black.
 - **Grip:** curved dark frame with one inset polished panel (gradient catch-light), not checkering.
+- Scoped guns (Scope = true): the scope toggle blanket-sets LocalTransparencyModifier on every arms part; anything a gun hides itself (posed hand behind the block fist, a crossbow's bolt) must be re-applied after it. Quarrel showed both hands + a bolt in the lens until fixed (2026-11-27).

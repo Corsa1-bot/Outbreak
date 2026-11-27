@@ -322,6 +322,9 @@ local LEFT = {
 	Kestrel = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.12, 0), roll = 30 }, -- under the handguard
 	Bulwark = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30 }, -- cups the handguard
 	Quarrel = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.12, 0), roll = 30 }, -- under the fore-end
+	-- the support hand of the pistol hold moved onto the kit's LeftGrip (elbow = the rest forearm's own line, so the hand
+	-- only shifts); a touch low so the index finger rides under the trigger guard, not in it (Play: 0.01 in)
+	Sovereign = { elbow = Vector3.new(-0.451, -0.419, 0.788), offset = Vector3.new(-0.035, -0.02, -0.055) },
 	-- break-action like the Coachgun (first pass from its values; the gate tunes the fat 40mm barrel's hold + breech)
 	Thumper = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
 		openDrop = 0.05 },

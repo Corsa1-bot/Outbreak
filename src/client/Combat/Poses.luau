@@ -169,7 +169,8 @@ Poses.RELOAD = {}
 do
 	local T, TR = V(-0.16, 0.1, -0.24), V(14, 6, -34)
 	Poses.RELOAD.Sovereign = function(arg, empty)
-		local S, O = arg.seat, arg.out
+		-- the block's face sits 0.01 under the seat (Play: at the seat the fist was 0.019 into the grip on the overshoot)
+		local S, O = arg.seat + arg.out * 0.012, arg.out
 		local P = Poses.PISTOL.pocket
 		local grip = {
 			key(0, Z, Z),
@@ -203,7 +204,7 @@ do
 		local line = S + O * 0.4 + V(-0.05, 0, 0.05)
 		local hand = {
 			{ 0, P }, { 0.24, P, stop = true }, { 0.36, line }, { 0.46, S + O * 0.16 }, { 0.52, S + O * 0.1, stop = true },
-			{ 0.585, S - O * 0.012 }, { 0.61, S, stop = true }, { 0.65, S }, { 0.69, S + O * 0.1 + V(-0.04, 0, 0.03) },
+			{ 0.585, S - O * 0.006 }, { 0.61, S, stop = true }, { 0.65, S }, { 0.69, S + O * 0.1 + V(-0.04, 0, 0.03) },
 			{ empty and 0.8 or 0.78, P },
 		}
 		return {
@@ -211,6 +212,7 @@ do
 			hand = hand,
 			fist = { { 0, false }, { 0.16, true }, { empty and 0.8 or 0.78, false } },
 			slide = empty and { { 0, 1 }, { 0.716, 1, stop = true }, { 0.73, 0 } } or { { 0, 0 }, { 1, 0 } },
+			seatGap = O * 0.012,
 			magOut = 0.2, -- the old mag drops here (MagOut cue); the new one rides the hand from magTake until magHome
 			magTake = 0.24,
 			magHome = 0.61,
@@ -370,7 +372,7 @@ local function pistolTrack(u, arg)
 	local hand = track(u, t.hand)
 	arg.hand, arg.fist = hand, step(u, t.fist)
 	arg.slide = track(u, t.slide)
-	arg.magAt = (u >= t.magTake and u < t.magHome) and hand - arg.seat or Vector3.zero
+	arg.magAt = (u >= t.magTake and u < t.magHome) and hand - arg.seat - (t.seatGap or Vector3.zero) or Vector3.zero
 	arg.arm = 1
 	return gripTrack(u, t.grip), CFrame.new(track(u, t.down)), 0, u >= t.magOut and u < t.magTake, false
 end

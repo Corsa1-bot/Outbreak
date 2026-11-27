@@ -20,6 +20,12 @@ local Knife = {}
 local last = -math.huge
 local side = -1
 local combo = 0
+-- each knife-slot pick sounds like itself (Config/Sounds): the trench knife's light flick and stab, the tomahawk's
+-- thicker swish and wet hack
+local PICK = {
+	Knuckler = { whoosh = "MeleeWhooshLight", hit = "MeleeHitStab" },
+	Hawk = { whoosh = "HawkWhoosh", hit = "HawkHit" },
+}
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
@@ -93,13 +99,13 @@ function Knife.slash()
 	end
 	last = now
 	side = -side
-	-- knife-slot picks (Knuckler / Hawk) swing their own moves in turn (MeleeMoves), with their own sounds
+	-- knife-slot picks (Knuckler / Hawk) swing their own moves in turn (MeleeMoves), with their own sounds (PICK)
 	local move = cfg.Moves and cfg.Moves[(combo % #cfg.Moves) + 1]
 	combo += 1
 	local hitDelay = move and move.Hit or cfg.HitDelay
 	Viewmodel.slash(move and move.Time or cfg.Swing, move and 1 or side, move and move.Name)
 	if move then
-		task.delay(math.max(0, hitDelay - 0.08), Sfx.play, "MeleeWhooshLight")
+		task.delay(math.max(0, hitDelay - 0.08), Sfx.play, (PICK[cfg.Name] or PICK.Knuckler).whoosh)
 	end
 	-- wind-up: tiny pull the other way, then the punch lands with the arc
 	FirstPerson.kick(0.5, -0.8 * side, 1.2 * side)
@@ -137,7 +143,7 @@ function Knife.slash()
 		end
 		if hit and Zombies.modelOf(hit) then
 			if move then
-				Sfx.play(move.Punch and "MeleePunch" or cfg.Name == "Hawk" and "MeleeHitBlade" or "MeleeHitStab")
+				Sfx.play(move.Punch and "MeleePunch" or (PICK[cfg.Name] or PICK.Knuckler).hit)
 				if hit.Name == "Head" then
 					Sfx.play("MeleeHead")
 				end

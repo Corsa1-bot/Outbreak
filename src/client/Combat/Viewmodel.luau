@@ -1167,14 +1167,20 @@ function Viewmodel.swing(move, dur, side, oneHand)
 end
 
 -- Hit-stop: the swing holds still for `sec` on contact (weight); stick = a long hold, then the blade yanks free.
-local freezeUntil, yankAt = 0, -10
-local YANK_TIME = 0.26
+local freezeUntil, yankAt, stuckAt = 0, -10, -10
+local YANK_TIME = 0.34
 function Viewmodel.hitstop(sec)
 	freezeUntil = math.max(freezeUntil, os.clock() + sec)
 end
 function Viewmodel.stick(hold)
 	Viewmodel.hitstop(hold)
-	yankAt = os.clock() + hold
+	stuckAt = os.clock()
+	yankAt = stuckAt + hold
+end
+-- smoothstep / ease-out for the yank's keys
+local function smooth(t)
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
 end
 
 -- Ripsaw: leans in and shakes while the chain grinds
@@ -1296,11 +1302,20 @@ local function update(dt)
 		grip = CFrame.new((math.random() - 0.5) * j, (math.random() - 0.5) * j + 0.012 * wob, -0.13 * grindAmt)
 			* CFrame.Angles(rad(-6 * grindAmt + (math.random() - 0.5) * 2.5 * grindAmt + 1.5 * wob), rad(1.2 * wob), rad((math.random() - 0.5) * 2 * grindAmt)) * grip
 	end
+	local stuck = now - stuckAt
+	if stuck > 0 and now < yankAt then
+		-- lodged: the blade won't come, the arms strain (a fine shake) and give one short tug that it resists
+		local t = stuck / math.max(yankAt - stuckAt, 0.01)
+		local tug = smooth((t - 0.35) / 0.25) * (1 - smooth((t - 0.6) / 0.25)) * 0.035
+		local shake = 0.004 * smooth(t / 0.3)
+		grip = CFrame.new(math.sin(now * 47) * shake, math.sin(now * 61) * shake, tug)
+			* CFrame.Angles(rad(4 * tug / 0.035), 0, rad(math.sin(now * 53) * 0.8 * smooth(t / 0.3))) * grip
+	end
 	local y = (now - yankAt) / YANK_TIME
 	if y > 0 and y < 1 then
-		-- the lodged blade tears free: a sharp tug back and up, then it eases home
-		local k = math.sin(math.pi * y) * (1 - y * 0.4)
-		grip = CFrame.new(0, 0.03 * k, 0.16 * k) * CFrame.Angles(rad(14 * k), 0, rad(-4 * k)) * grip
+		-- it tears free: a fast pull back and up (ease-out, first 30 %), then it eases home (smoothstep)
+		local k = y < 0.3 and 1 - (1 - y / 0.3) ^ 3 or 1 - smooth((y - 0.3) / 0.7)
+		grip = CFrame.new(0, 0.04 * k, 0.18 * k) * CFrame.Angles(rad(16 * k), 0, rad(-5 * k)) * grip
 	end
 	local load = math.clamp(loading:update(dt), 0, 1)
 	if load > 0.001 then

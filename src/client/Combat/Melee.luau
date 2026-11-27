@@ -30,7 +30,7 @@ local combo, lastEnd = 0, -math.huge -- which of cfg.Moves comes next; the combo
 local FEEL = {
 	Tsukiyo = { whoosh = "MeleeWhooshBlade", hit = "MeleeHitBlade", kick = 1 },
 	Firebreak = { whoosh = "MeleeWhooshHeavy", hit = "MeleeHitHeavy", kick = 1.8 },
-	Ripsaw = { hit = "MeleeHitBlade", kick = 0.2 },
+	Ripsaw = { hit = "RipsawHit", kick = 0.2 }, -- its swing is the engine (rev)
 }
 
 -- Ripsaw engine: one running take looped between StartAt and StartAt + Length; idles low, revs while grinding
@@ -205,7 +205,11 @@ local function cut(weapon, move)
 	end
 	if not cfg.Hold then
 		-- weight: the swing holds on contact, the view jolts with it (heavier weapons more)
-		Viewmodel.hitstop(cfg.HitStop or 0.06)
+		-- a head hit that may lodge (Stick, not a Big swing) holds a touch longer, so the server's Stick lands on the
+		-- contact pose instead of snapping back out of the follow-through
+		local m = move and cfg.Moves and cfg.Moves[move]
+		local mayStick = head and (cfg.Stick or 0) > 0 and not (m and m.Big)
+		Viewmodel.hitstop(mayStick and math.max(cfg.HitStop or 0.06, 0.14) or cfg.HitStop or 0.06)
 		local k = feel.kick
 		FirstPerson.kick(-2.4 * k, 1.4 * side * k, -3 * side * k)
 	end

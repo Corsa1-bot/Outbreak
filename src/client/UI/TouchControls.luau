@@ -112,11 +112,14 @@ local function layout()
 	local k = math.max(52, F * 0.6)
 	local ky = fy - F / 2 - k / 2 - gap
 	put("Knife", k, fx, ky)
-	put("Swap", k, rx, ry - r / 2 - k / 2 - gap)
+	local sy = ry - r / 2 - k / 2 - gap
+	put("Swap", k, rx, sy)
 	local m = math.max(48, F * 0.55)
 	put("Run", m, ax, ky)
 	put("Crouch", m, ax, ky - k / 2 - m / 2 - gap)
-	put("Settings", math.max(48, F * 0.5), size.X - math.max(48, F * 0.5) / 2 - 12, size.Y * 0.42)
+	-- settings above SWAP (Play, iPhone 14: at 42 % height it overlapped SWAP), under the weapon card
+	local g = math.max(48, F * 0.5)
+	put("Settings", g, rx, sy - k / 2 - g / 2 - gap)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 layout()

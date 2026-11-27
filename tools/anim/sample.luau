@@ -1,0 +1,35 @@
+-- Anim Lab: samples a reload straight from Poses.luau, so Blender plays the game's own keys.
+-- sample(Poses, job) -> { gun, empty, dur, cues, frames = { { u, grip (12 CFrame numbers), left (3), magHidden, hand (3),
+-- fist, slide, magAt (3), arm }, ... } }. job = { gun, kind = "pistol" | "magSwap" | "tracked", arg, empty, n, dur }.
+-- Run: lune run tools/anim/sample_lune.luau <jobs.json> > samples.json (or paste into Studio's command bar).
+local function r(x)
+	return math.floor(x * 10000 + 0.5) / 10000
+end
+local function v3(v)
+	return v and { r(v.X), r(v.Y), r(v.Z) } or false -- false, not nil: a nil would cut the row short
+end
+local function cf(c)
+	local t = { c:GetComponents() }
+	for i, x in t do
+		t[i] = r(x)
+	end
+	return t
+end
+
+return function(Poses, job)
+	local arg = job.arg
+	arg.empty = job.empty
+	local spec = Poses.RELOAD[job.gun]
+	arg.track = spec and spec(arg, job.empty) or nil
+	local frames = {}
+	for i = 0, job.n do
+		local u = i / job.n
+		local grip, left, _, hidden = Poses[job.kind](u, arg)
+		table.insert(frames, { r(u), cf(grip), v3(left.Position), hidden == true, v3(arg.hand), arg.fist == true, r(arg.slide or 0), v3(arg.magAt), r(arg.arm or 0) })
+	end
+	local cues = {}
+	for _, c in (arg.track and arg.track.cues or {}) do
+		table.insert(cues, { r(c[1]), c[2] })
+	end
+	return { gun = job.gun, empty = job.empty, dur = job.dur, frames = frames, cues = cues }
+end

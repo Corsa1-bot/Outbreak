@@ -57,6 +57,30 @@ camera still (palm trees never move), so camera motion below is ours to add, sma
 - Drop: hand-over-hand mag swaps (two mags in one hand).
 - Camera (ours to add, tiny): a 0.5-1 deg roll with the presentation, a 0.3-0.6 deg dip on the seat and on the release.
 
+## Review loop (Blender)
+- `tools/anim/sample.luau` samples a reload straight from Poses.luau (grip CFrame, posed-left offset, block hand, slide,
+  magAt, cues per u). Run it with Lune (`tools/anim/sample_lune.luau jobs.json`) or paste it into Studio's command bar
+  with a CLONE of the Poses module (require caches). Blender plays exactly those numbers.
+- `tools/anim/review.py` (blender -b --factory-startup --python ... -- samples.json i outdir): our arms (ModelKit Arms) +
+  the gun (BoxKit > ArmouryKit > GunKit > ModelKit, like BuildModels) in camera space, vertical FOV 75, near plane 0.1,
+  composed like Viewmodel.update (hip * ELBOW * grip * ELBOW^-1; slide, mag, posed left arm, the straight block arm).
+  Constants are read out of Viewmodel.luau, so the scene follows the game. Also traces the muzzle / fist on screen and the
+  straight arm's nearest on-screen depth (vault rule: >= 0.25 from the eye).
+- `tools/anim/sheet.py`: 15-frame contact sheet (u, seconds, cues, muzzle + fist paths) + curves (turn, shift, fist
+  height, slide) + "arm nearest the eye". Sheets go to `assets/anim-review/<gun>/vN-<tac|empty>.png`, one per pass.
+- Pose picking: render the held frame for 6 candidates side by side, pick, then the whole clip. A rotation about the grip
+  (not the elbow) = position d - R*d + offset with d = -ELBOW (grip keys are applied about ELBOW).
+- Read every sheet for: the action hidden (behind the right wrist/sleeve), no anticipation, mechanical spacing (curves
+  with flat ramps), holds that freeze (no drift), the arm crossing the eye, and the return (fast, past the hold, settle).
+
 ## Passes log
 - 2026-11-27 pass 1: index + pistol (P890, .50 GS), AR (M4, Kastov 762), SMG (MX9), RAAL belt, Bryson pump, SP-R, SPW.
   Next: the prototype (pistol family) in the Blender review loop.
+- 2026-11-27 pistol (Pistol + Sovereign share RELOAD.Sovereign), v1 = game: the turn was mostly roll (-34) so the eye saw
+  the back of the slide; no anticipation; the mag well and the fist sat behind the right sleeve all through the load; the
+  empty slide release was an invisible thumb. v2: presentation lifted 0.25 and pitched 30 / yawed 25 / rolled 35 ABOUT THE
+  GRIP (left side + grip read), anticipation dip, flick, drift, buck; rack added: the arm crossed the eye (nearest 0.2).
+  v3: rack pose muzzle-LEFT, out and low (CoD does muzzle-left too), fist on the slide's left side: arm >= 0.57. v4: roll
+  45, the fresh mag comes in from the left of the grip. Lesson: a rigid right wrist means the grip bottom sits behind the
+  right sleeve from the eye whatever the turn; only the approach reads, the seat stays half hidden (as in v1). Rolling
+  muzzle-up-left showed the slide's back (and the user's rule is "tilts right").

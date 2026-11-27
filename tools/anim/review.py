@@ -1,0 +1,240 @@
+"""Anim Lab review scene: our first-person viewmodel (kit arms + kit gun) driven by a reload sampled from Poses.luau.
+blender -b --factory-startup --python tools/anim/review.py -- <samples.json> <index> <out dir>
+samples.json = tools/anim/sample.luau output (a list of reloads); index picks one. Writes <out dir>/f_###.png per frame
+(tools/anim/sheet.py makes the contact sheet + preview). Camera = the player's (Roblox camera space, vertical FOV 75). Composition mirrors
+Viewmodel.update: G = hip * ELBOW * grip * ELBOW^-1; slide / mag / posed left arm / straight block arm on top of it."""
+import sys, os, re, json, math
+import bpy
+from mathutils import Matrix, Vector, Quaternion
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "tools", "design"))
+import gunkit
+
+args = sys.argv[sys.argv.index("--") + 1:]
+samples, index, out = json.load(open(args[0])), int(args[1]), args[2]
+clip = samples[index]
+gun_name = clip["gun"]
+os.makedirs(out, exist_ok=True)
+VM = open(os.path.join(ROOT, "src", "client", "Combat", "Viewmodel.luau"), encoding="utf-8").read()
+BUILD = os.path.join(ROOT, "src", "server", "Build")
+
+# --- Roblox CFrame helpers (4x4 mathutils matrices in Roblox space) ---
+def T(x, y, z):
+    return Matrix.Translation((x, y, z))
+
+def angles(rx, ry, rz):  # CFrame.Angles = Rx * Ry * Rz
+    return Matrix.Rotation(rx, 4, "X") @ Matrix.Rotation(ry, 4, "Y") @ Matrix.Rotation(rz, 4, "Z")
+
+def cframe12(c):
+    x, y, z, *r = c
+    return Matrix(((r[0], r[1], r[2], x), (r[3], r[4], r[5], y), (r[6], r[7], r[8], z), (0, 0, 0, 1)))
+
+def kitcf(c):  # x, y, z, qx, qy, qz, qw
+    m = Quaternion((c[6], c[3], c[4], c[5])).normalized().to_matrix().to_4x4()
+    m.translation = Vector(c[:3])
+    return m
+
+NUM = r"(-?[\d.]+)"
+def lua_cframe(expr):
+    """CFrame.new(a, b, c) [* CFrame.Angles(rad(x), rad(y), rad(z))] -> Matrix"""
+    m = re.search(r"CFrame\.new\(%s, %s, %s\)" % (NUM, NUM, NUM), expr)
+    out = T(*map(float, m.groups())) if m else Matrix.Identity(4)
+    a = re.search(r"CFrame\.Angles\(rad\(%s\), rad\(%s\), rad\(%s\)\)" % (NUM, NUM, NUM), expr)
+    if a:
+        out = out @ angles(*(math.radians(float(v)) for v in a.groups()))
+    return out
+
+def vm_line(pattern):
+    return re.search(pattern, VM).group(1)
+
+HIP = lua_cframe(vm_line(r"\n\t%s = (CFrame[^\n]*)" % gun_name) if re.search(r"\n\t%s = CFrame" % gun_name, VM)
+                 else vm_line(r"local DEFAULT_HIP = (CFrame[^\n]*)"))
+ELBOW = lua_cframe(vm_line(r"local ELBOW = (CFrame[^\n]*)"))
+vec = lambda name: Vector(map(float, re.search(r"local %s = Vector3\.new\(%s, %s, %s\)" % (name, NUM, NUM, NUM), VM).groups()))
+ARM_SHOULDER, ARM_HOLD = vec("ARM_SHOULDER"), vec("ARM_HOLD")
+FIST = vec("FIST_SIZE")
+FIST_AT = float(re.search(r"local FIST_AT = CFrame\.new\(0, 0, %s\)" % NUM, VM).group(1))
+SLIDE_COCKED = float(re.search(r"local SLIDE_COCKED = %s" % NUM, VM).group(1))
+GLOVE = tuple(int(v) for v in re.search(r"local GLOVE = Color3\.fromRGB\((\d+), (\d+), (\d+)\)", VM).groups())
+HAND_PARTS = set(re.findall(r"(\w+) = true", re.search(r"local HAND_PARTS = \{([^}]*)\}", VM).group(1)))
+TINT = {"6c7862": (86, 100, 92), "485241": (58, 70, 64), "69665a": (82, 80, 74), "7b7e81": (66, 68, 72)}
+
+# --- kits (BuildModels order: BoxKit wins, then ArmouryKit, then ModelKit) ---
+def kit(name):
+    for f in ("BoxKit", "ArmouryKit", "GunKit", "ModelKit"):
+        g = gunkit.load(os.path.join(BUILD, f + ".luau"))
+        if name in g:
+            return g[name]
+    raise SystemExit("no kit for " + name)
+
+arms, gunk = kit("Arms"), kit(gun_name)
+markers = lambda groups: {g["group"]: Vector(g["marker"]) for g in groups if "marker" in g}
+def biggest(parts):
+    return max(parts, key=lambda p: p["size"][0] * p["size"][1] * p["size"][2])
+
+# --- scene ---
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+P = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # Roblox (x, y, z) -> Blender (x, -z, y)
+PI = P.inverted()
+mats = {}
+
+def lin(c):
+    return tuple(((v / 255) / 12.92 if v / 255 <= .04045 else ((v / 255 + .055) / 1.055) ** 2.4) for v in c)
+
+def material(rgb, metal):
+    key = (rgb, metal)
+    if key not in mats:
+        m = bpy.data.materials.new("m%d" % len(mats))
+        m.diffuse_color = (*lin(rgb), 1)
+        m.metallic = 0.5 if metal else 0
+        m.roughness = 0.45 if metal else 0.7
+        mats[key] = m
+    return mats[key]
+
+def make(p, rgb=None):
+    s = p["size"]
+    if p["shape"] == "Cylinder":
+        bpy.ops.mesh.primitive_cylinder_add(radius=.5, depth=1, vertices=20, rotation=(0, math.pi / 2, 0))
+        bpy.ops.object.transform_apply(rotation=True)
+    elif p["shape"] == "Ball":
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=.5, segments=16, ring_count=10)
+    else:
+        bpy.ops.mesh.primitive_cube_add(size=1)
+    o = bpy.context.object
+    for v in o.data.vertices:  # bake the size (Roblox axes), so the object matrix is a pure rigid transform
+        v.co = Vector((v.co.x * s[0], v.co.y * s[1], v.co.z * s[2]))
+    col = rgb or TINT.get(p["color"]) or tuple(int(p["color"][i:i + 2], 16) for i in (0, 2, 4))
+    o.data.materials.append(material(col, p["slot"] in ("Steel", "SteelDark", "Brass", "SteelWorn")))
+    o.name = p["name"]
+    o.rotation_mode = "QUATERNION"
+    return o
+
+def place(o, m):  # m = Roblox camera-space matrix
+    o.matrix_world = P @ m  # vertices are in Roblox part axes
+
+parts = []  # (object, kind, rest matrix in its frame)
+gm = markers(gunk)
+grip0 = T(*gm.get("Grip", Vector()))
+slide_main = None
+for g in gunk:
+    if "parts" not in g:
+        continue
+    kind = g["group"] if g["group"] in ("Slide", "Mag") else "gun"
+    if kind == "Slide":
+        slide_main = grip0.inverted() @ kitcf(biggest(g["parts"])["cf"])
+    for p in g["parts"]:
+        parts.append((make(p), kind, grip0.inverted() @ kitcf(p["cf"])))
+
+am = markers(arms)
+rgrip = T(*am["RightGrip"])
+left_group = next(g for g in arms if g.get("group") == "LeftArm")
+fore = biggest(left_group["parts"])
+fore_rest = rgrip.inverted() @ kitcf(fore["cf"])
+for g in arms:
+    if "parts" not in g or g["group"] in ("Root", "RightFist"):
+        continue
+    for p in g["parts"]:
+        if p["name"] == "WatchGlass":
+            continue
+        rgb = GLOVE if p["slot"] == "Glove" else None
+        rest = rgrip.inverted() @ kitcf(p["cf"])
+        if g["group"] == "LeftArm":
+            parts.append((make(p, rgb), "posed", rest))
+            if p["name"] not in HAND_PARTS:
+                parts.append((make(p, rgb), "straight", fore_rest.inverted() @ rest))
+        else:
+            parts.append((make(p, rgb), "right", rest))
+fist = make({"name": "LeftFist", "shape": "Block", "size": list(FIST), "color": "000000", "slot": "Glove"}, GLOVE)
+parts.append((fist, "straight", T(0, 0, FIST_AT)))
+fs = fore["size"]
+sleeve_rgb = TINT.get(fore["color"]) or tuple(int(fore["color"][i:i + 2], 16) for i in (0, 2, 4))
+sleeve = make({"name": "LeftSleeve", "shape": "Block", "size": [fs[0], fs[1], 1.4], "color": fore["color"], "slot": "Sleeve"}, sleeve_rgb)
+parts.append((sleeve, "straight", T(0, 0, -fs[2] / 2 - 0.7)))
+
+# Sovereign-style two-handed holds: Viewmodel.leftHold (LEFT[gun] elbow/offset), applied to the posed left arm
+left_hold = Matrix.Identity(4)
+lm = re.search(r"\n\t%s = \{ elbow = Vector3\.new\(%s, %s, %s\), offset = Vector3\.new\(%s, %s, %s\)" % ((gun_name,) + (NUM,) * 6), VM)
+if lm and "LeftGrip" in gm:
+    v = list(map(float, lm.groups()))
+    elbow, offset = Vector(v[:3]), Vector(v[3:])
+    rest_hand, rest_elbow = am["LeftGrip"] - am["RightGrip"], fore_rest.translation
+    target = gm["LeftGrip"] - gm.get("Grip", Vector()) + offset
+    frm, to = (rest_hand - rest_elbow).normalized(), -elbow.normalized()
+    axis = frm.cross(to)
+    turn = Matrix.Rotation(math.acos(max(-1, min(1, frm.dot(to)))), 4, axis.normalized()) if axis.length > 1e-4 else Matrix.Identity(4)
+    left_hold = T(*target) @ turn @ T(*(-rest_hand))
+
+# camera + light
+cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
+sc.collection.objects.link(cam)
+cam.data.sensor_fit = "VERTICAL"
+cam.data.angle_y = math.radians(75)
+cam.data.clip_start = 0.1  # Roblox near plane
+cam.matrix_world = Matrix.Rotation(math.pi / 2, 4, "X")  # looks along Blender +Y (Roblox -Z), up +Z
+sc.camera = cam
+sc.render.engine = "BLENDER_WORKBENCH"
+sh = sc.display.shading
+sh.light, sh.color_type = "STUDIO", "MATERIAL"
+sh.show_shadows, sh.shadow_intensity = True, 0.35
+sh.show_cavity = True
+sc.display.shading.show_specular_highlight = True
+sc.world = bpy.data.worlds.new("W")
+sc.render.resolution_x, sc.render.resolution_y = 640, 360
+sc.render.film_transparent = False
+sh.background_type = "VIEWPORT"
+sh.background_color = (0.32, 0.43, 0.58)
+
+# --- drive it ---
+def frame_mats(f):
+    u, grip, left, hidden, hand, fist_on, slide, mag_at, arm = f
+    G = HIP @ ELBOW @ cframe12(grip) @ ELBOW.inverted()
+    slide_m = G @ slide_main @ T(0, 0, SLIDE_COCKED * slide) @ slide_main.inverted() if slide_main else G
+    mag_m = G @ T(*(mag_at or (0, 0, 0)))
+    posed = G @ T(*left) @ left_hold
+    straight = None
+    if fist_on and hand:
+        point = (G @ Vector((*hand, 1))).to_3d()
+        shoulder = ARM_HOLD.lerp(ARM_SHOULDER, arm)
+        d = (point - shoulder).normalized()
+        x = Vector((0, 1, 0)).cross(d).normalized()
+        y = d.cross(x)
+        pos = point - d * FIST_AT
+        straight = Matrix(((x.x, y.x, d.x, pos.x), (x.y, y.y, d.y, pos.y), (x.z, y.z, d.z, pos.z), (0, 0, 0, 1)))
+    return {"gun": G, "right": G, "Slide": slide_m, "Mag": mag_m, "posed": posed, "straight": straight}, hidden, fist_on
+
+from bpy_extras.object_utils import world_to_camera_view
+muzzle = gm.get("Muzzle", Vector()) - gm.get("Grip", Vector())
+def screen(m_point):  # Roblox camera-space point -> (x, y) in 0..1 from the top left
+    v = world_to_camera_view(sc, cam, (P @ Vector((*m_point, 1))).to_3d())
+    return [round(v.x, 4), round(1 - v.y, 4), round(v.z, 3)]
+frames = clip["frames"]
+trace = []
+for i, f in enumerate(frames):
+    ms, hidden, fist_on = frame_mats(f)
+    for o, kind, rest in parts:
+        frame = ms[kind]
+        if frame is not None:
+            place(o, frame @ rest)
+        o.hide_render = frame is None or (kind == "Mag" and hidden) or (kind == "posed" and fist_on)
+    G = ms["gun"]
+    tr = {"muzzle": screen((G @ Vector((*muzzle, 1))).to_3d()), "grip": screen(G.translation)}
+    if ms["straight"] is not None:
+        tr["fist"] = screen((ms["straight"] @ Vector((0, 0, FIST_AT, 1))).to_3d())
+        tr["elbow"] = screen((ms["straight"] @ Vector((0, 0, -fs[2] / 2, 1))).to_3d())
+        # nearest on-screen point of the straight arm (fist to sleeve end): the vault rule wants >= 0.25 from the eye
+        near = 9
+        for k in range(41):
+            z = FIST_AT - (FIST_AT + fs[2] / 2 + 1.4) * k / 40
+            for dx, dy in ((0, 0), (0.16, 0.16), (-0.16, 0.16), (0.16, -0.16), (-0.16, -0.16)):
+                q = (ms["straight"] @ Vector((dx, dy, z, 1))).to_3d()
+                v = screen(q)
+                if v[2] > 0 and 0 <= v[0] <= 1 and 0 <= v[1] <= 1:
+                    near = min(near, -q.z)
+        tr["armDepth"] = round(near, 3)
+    trace.append(tr)
+    sc.render.filepath = os.path.join(out, "f_%03d.png" % i)
+    bpy.ops.render.render(write_still=True)
+json.dump(trace, open(os.path.join(out, "trace.json"), "w"))
+print("ANIMLAB done", len(frames), "frames ->", out)

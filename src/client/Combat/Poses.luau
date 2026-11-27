@@ -473,7 +473,9 @@ function Poses.breakAction(u, arg)
 	local seat2 = arg.seat[2] or arg.seat[1]
 	local h1 = arg.seat[1] + back - k.hold - arg.pivot
 	local h2 = seat2 + back - k.hold - k.gap - arg.pivot
-	local push = arg.boreBack * PUSH
+	-- one fat round (Thumper): a shorter push, the block fist went 0.037 into the receiver behind the 40mm chamber (Play scan
+	-- 2026-11-27); the Coachgun keeps its own
+	local push = arg.boreBack * (arg.single and 0.06 or PUSH)
 	local in1, in2 = h1 - push, h2 - push
 	local pos = keyed(u, {
 		{ 0, fore }, { 0.18, fore }, { 0.29, fore + k.pocket }, { 0.33, fore + k.pocket }, { 0.38, h1 + k.over + k.beside },
@@ -482,8 +484,11 @@ function Poses.breakAction(u, arg)
 		{ 0.76, fore + k.under }, { 0.79, fore }, { 1, fore },
 	})
 	if arg.single then -- one fat round (Thumper): in over the top, pushed home, out
+		-- (the flip turns the gun under the block fist, which keeps the arm's angle: its corner went 0.04 into the fat fore-end's
+		-- belly, Play scan 2026-11-27; the hand dips through it)
+		local dip = Vector3.new(0, -0.05, 0.01)
 		pos = keyed(u, {
-			{ 0, fore }, { 0.18, fore }, { 0.29, fore + k.pocket }, { 0.33, fore + k.pocket }, { 0.4, h1 + k.over + k.beside }, { 0.45, h1 + k.over },
+			{ 0, fore }, { 0.08, fore }, { 0.12, fore + dip }, { 0.18, fore + dip * 0.4 }, { 0.29, fore + k.pocket }, { 0.33, fore + k.pocket }, { 0.4, h1 + k.over + k.beside }, { 0.45, h1 + k.over },
 			{ 0.51, h1 }, { 0.6, in1 }, { 0.64, in1 + arg.boreBack * 0.07 }, { 0.69, h1 + k.over + k.beside }, { 0.73, fore + k.beside },
 			{ 0.76, fore + k.under }, { 0.79, fore }, { 1, fore },
 		})

@@ -329,8 +329,9 @@ local LEFT = {
 	-- only shifts); 0.035 low so the index finger rides under the trigger guard, not in it (Play search: clean)
 	Sovereign = { elbow = Vector3.new(-0.451, -0.419, 0.788), offset = Vector3.new(-0.035, -0.035, -0.055) },
 	-- break-action like the Coachgun (first pass from its values; the gate tunes the fat 40mm barrel's hold + breech)
+	-- openDrop 0.09: with the fat fore-end tipped open the block fist sat 0.03-0.04 in its belly at 0.05 (Play scan 2026-11-27)
 	Thumper = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
-		openDrop = 0.05 },
+		openDrop = 0.09 },
 	-- MG: a vertical foregrip under the handguard front (GunKit, ahead of the belt, below the heat-shield cage) takes
 	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
 	-- offset 0.03 further left than the SMG keeps the thumb off the handguard; magDrop = the reload hand meets the

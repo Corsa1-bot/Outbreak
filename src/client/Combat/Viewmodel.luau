@@ -281,7 +281,8 @@ do
 end
 local rightParts = {}
 for _, p in arms.model:GetDescendants() do
-	if p:IsA("BasePart") and p:FindFirstAncestor("RightArm") then
+	-- the forearm part itself too (it isn't its own ancestor), or it stays up beside the bolt arm
+	if p:IsA("BasePart") and (p.Name == "RightArm" or p:FindFirstAncestor("RightArm")) then
 		table.insert(rightParts, p)
 	end
 end
@@ -301,7 +302,9 @@ local function boltHand(gun, c, cam, scoped)
 	-- from the grip to beside the knob (the fist sits on its right side) and back
 	local reach = Poses.track(c, BOLT_KEYS.reach)
 	local knob = gun.knob.Position + gun.handle.CFrame.RightVector * 0.075
-	local grip = arms.grip and arms.grip.WorldPosition or knob
+	-- leaves / meets the grip just off its right side (a block fist on the grip point sits inside the grip)
+	local hand = gun.handle.CFrame
+	local grip = arms.grip and arms.grip.WorldPosition + hand.RightVector * 0.05 + hand.UpVector * 0.02 or knob
 	local point = grip:Lerp(knob, reach)
 	local shoulder = cam:PointToWorldSpace(BOLT_SHOULDER)
 	local dir = (point - shoulder).Unit

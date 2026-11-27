@@ -200,3 +200,7 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
   - Heads-up: the 2nd account's Claude Design shows **80% of the weekly limit used (resets Thu Nov 26)**; Lane B shares that account.
   - Rojo serve had stopped; restarted from the main checkout (background), plugin reconnected by the user.
 
+
+## 2026-11-27 Lead: Customise / Loadout + money unlocks (merged)
+- `Config/Shop.luau` (items, prices, skin groups, AdminGrant 100k), `Services/Shop.luau` (remote `Shop`: buy/equip; attrs Owned, StartGun, StartKnife), PlayerData Owned/Loadout/Flags, `UI/Customize.luau` (CUSTOMIZE button), Admin `/money N`.
+- Contract for the Armoury II lanes: `Combat.startGun(player)` spawns the StartGun once it exists in Config/Weapons (attr Starter = this match's start gun, used by refill + downed). Lane A: the knife slot follows attr StartKnife ("Knife"/"Knuckler"/"Hawk").

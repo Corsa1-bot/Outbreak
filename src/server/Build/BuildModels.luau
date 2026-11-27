@@ -17,9 +17,11 @@ local Kit5 = require(script.Parent.BoxKit)
 local Kit6 = require(script.Parent.ModelKit3)
 -- ModelKit4: THE HOLLOW's skeletons (Skeleton), same tool on assets/design/OutbreakZombies2/skeletons-kit.js
 local Kit7 = require(script.Parent.ModelKit4)
+-- MeleeKit: Armoury II melee (Knuckler, Hawk, Tsukiyo, Firebreak, Ripsaw), same tool on assets/design/Armoury2/melee-kit.mjs
+local KitMelee = require(script.Parent.MeleeKit)
 local REV = "b11" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
-local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. REV
+local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. REV
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,7 +42,12 @@ local MAT = {
 	Stone = Enum.Material.Slate, StoneDark = Enum.Material.Slate, StoneLight = Enum.Material.Slate,
 	-- Kit7 skeletons: the cold light deep in the eye sockets
 	Soul = Enum.Material.Neon,
+	-- MeleeKit blades + fittings (the rest of its slots stay SmoothPlastic)
+	BladeSteel = Enum.Material.Metal, BladeEdge = Enum.Material.Metal, Hamon = Enum.Material.Metal, Silver = Enum.Material.Metal,
+	Gold = Enum.Material.Metal, Ito = Enum.Material.Fabric, Paracord = Enum.Material.Fabric, Tape = Enum.Material.Fabric,
 }
+-- design groups that stay out of the game model (Tsukiyo's scabbard is shown beside the sword in the viewer only)
+local DROP = { Tsukiyo = { Saya = true } }
 -- Wall guns have no wood texture and no wood detail slivers (grain, worn chips, bevel lines, checkering): flat dark
 -- walnut parts only (user, 2026-11-25). Box guns keep theirs until the user gets to them.
 local PLAIN_WOOD = { SMG = true, Shotgun = true, MG = true, Coachgun = true, Ranger = true, Patriot = true, Speakeasy = true }
@@ -160,7 +167,9 @@ local function buildProp(name: string, groups)
 	model.Name = name
 	local mains, markers = {}, {}
 	for _, g in groups do
-		if g.marker then
+		if DROP[name] and DROP[name][g.group] then
+			continue
+		elseif g.marker then
 			table.insert(markers, { name = g.group, pos = g.marker })
 		elseif #g.parts > 0 then
 			local source = OVERRIDE[name] and OVERRIDE[name][g.group] or g.parts
@@ -406,6 +415,9 @@ function Build.build()
 		groups = Kit5.Assets[name] or groups
 		-- the box is a prop the client clones per spot (World/MysteryBox), not a weapon
 		buildProp(name, groups).Parent = name == "MysteryBox" and models or weapons
+	end
+	for name, groups in KitMelee.Assets do
+		buildProp(name, groups).Parent = weapons
 	end
 	models:SetAttribute("Kit", VERSION)
 	models.Parent = ReplicatedStorage

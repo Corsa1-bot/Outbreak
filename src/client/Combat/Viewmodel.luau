@@ -17,6 +17,7 @@ local Strap = require(script.Parent.Strap)
 local Movement = require(script.Parent.Movement)
 local Settings = require(script.Parent.Parent.Settings)
 local Scope = require(script.Parent.Parent.UI.Scope)
+local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 
 local player = Players.LocalPlayer
 local rad = math.rad
@@ -39,6 +40,12 @@ local HIP = {
 	Warden = CFrame.new(0.32, -0.38, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-2)),
 	-- Armoury II (first pass; Kestrel + Bulwark take the long-gun default)
 	Vandal = CFrame.new(0.32, -0.4, -0.82) * CFrame.Angles(rad(2), rad(4), rad(-3)),
+	-- Armoury II melee (first pass; Studio DevHip tunes). Knife-slot picks follow the knife's hold.
+	Knuckler = CFrame.new(0.38, -0.42, -0.75) * CFrame.Angles(rad(-30), rad(12), rad(-15)),
+	Hawk = CFrame.new(0.4, -0.46, -0.8) * CFrame.Angles(rad(-38), rad(12), rad(-15)),
+	Tsukiyo = CFrame.new(0.42, -0.62, -0.95) * CFrame.Angles(rad(-12), rad(14), rad(-22)),
+	Firebreak = CFrame.new(0.42, -0.6, -0.9) * CFrame.Angles(rad(-20), rad(10), rad(-15)),
+	Ripsaw = CFrame.new(0.34, -0.55, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local DEFAULT_HIP = CFrame.new(0.3, -0.46, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3))
@@ -78,6 +85,11 @@ local PUNCH = { 0.5, 3.2, 3.2, 0 }
 -- the knife sits a little past that axis so the blade leads forward, edge first.
 local HOLD = {
 	Knife = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0),
+	-- melee handles run along Z like the knife's: the same turn lays them along the fist
+	Knuckler = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0),
+	Hawk = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0),
+	Tsukiyo = CFrame.Angles(rad(55), 0, 0),
+	Firebreak = CFrame.Angles(rad(55), 0, 0),
 }
 -- Action poses rotate around the elbow (grip space), so the forearm stays low instead of
 -- swinging up through the camera.
@@ -265,6 +277,10 @@ end
 -- the elbow sitting `elbow` (grip space, unit-ish) back from the hand. A grip-space transform applied to the
 -- left arm like the pose offsets. `offset` nudges the palm off the marker (under the handguard, not in it).
 local LEFT = {
+	-- Armoury II two-handed melee: the left hand on the kit's LeftGrip (first pass; DevLeft / DevRoll tune)
+	Tsukiyo = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.zero, roll = 30 },
+	Firebreak = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.zero, roll = 30 },
+	Ripsaw = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.04, 0) },
 	SMG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- wraps the vertical foregrip from the left
 	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 },
 	-- palm flat under the wide fore-end, turned sideways so the fingers wrap the far side (user: the hand floated beside
@@ -472,7 +488,7 @@ end
 
 local names = {}
 for name, c in Weapons do
-	if type(c) == "table" and (c.Mag or name == "Knife") then
+	if type(c) == "table" and (c.Mag or c.Melee or c.KnifeSlot) then
 		table.insert(names, name)
 	end
 end
@@ -767,6 +783,7 @@ for _, name in names do
 	weapons[name] = gun
 end
 
+
 -- the shell the block hand loads into the pump shotgun
 local loadShell, loadShellMotor
 do
@@ -816,6 +833,30 @@ local magHiddenNow = false
 local flashOn = false
 local boltPullAt = -1
 local loading = Spring.new(0, 9, 1)
+
+-- the knife slot holds whichever knife StartKnife names (Knife / Knuckler / Hawk); `current` stays "Knife"
+local knives = { Knife = weapons.Knife }
+for name, c in Weapons do
+	if type(c) == "table" and c.KnifeSlot and weapons[name] then
+		knives[name] = weapons[name]
+	end
+end
+local function pickKnife()
+	local k = knives[KnifeSlot.key(player)] or knives.Knife
+	if weapons.Knife == k then
+		return
+	end
+	local out = current == "Knife" and weapons.Knife.model.Parent ~= nil
+	if out then
+		weapons.Knife.model.Parent = nil
+	end
+	weapons.Knife = k
+	if out then
+		k.model.Parent = arms.model
+	end
+end
+player:GetAttributeChangedSignal("StartKnife"):Connect(pickKnife)
+task.defer(pickKnife)
 
 local function paintLevel(gun)
 	local level = Weapons.Levels[player:GetAttribute("Level_" .. gun.name) or 1]
@@ -893,7 +934,7 @@ local function swap(name)
 	end
 	current = name
 	weapons[name].model.Parent = arms.model
-	setFist(name == "Knife")
+	setFist(name == "Knife" or KnifeSlot.isMelee(name)) -- melee handles sit in the closed fist like the knife
 	fistShown = nil
 	hideLeft(false)
 	local l = LEFT[name]
@@ -1066,6 +1107,17 @@ function Viewmodel.slash(dur, side)
 	end, Poses.cues.slash)
 end
 
+-- Main-slot melee swing (Combat/Melee): the weapon's keyed swing (Poses.MELEE), side 1 / -1 mirrors it.
+function Viewmodel.swing(dur, side)
+	play(Poses.melee, dur, { keys = Poses.MELEE[current] or Poses.MELEE.Tsukiyo, side = side or 1 }, nil, Poses.cues.slash)
+end
+
+-- Ripsaw: leans in and shakes while the chain grinds
+local grindOn, grindAmt = false, 0
+function Viewmodel.grind(on)
+	grindOn = on
+end
+
 local function update(dt)
 	if not arms.model.Parent or not current then
 		lastCam = nil
@@ -1167,12 +1219,18 @@ local function update(dt)
 			grip = ID:Lerp(BOLT_POSE, window(c, 0, 0.16, 0.74, 0.98)) * ID:Lerp(BOLT_TUG, window(c, 0.18, 0.36, 0.5, 0.62)) * grip
 		end
 	end
+	grindAmt += ((grindOn and 1 or 0) - grindAmt) * math.min(1, dt * 12)
+	if grindAmt > 0.01 then
+		local j = 0.012 * grindAmt
+		grip = CFrame.new((math.random() - 0.5) * j, (math.random() - 0.5) * j, -0.08 * grindAmt)
+			* CFrame.Angles(rad(-4 * grindAmt + (math.random() - 0.5) * 1.5 * grindAmt), 0, 0) * grip
+	end
 	local load = math.clamp(loading:update(dt), 0, 1)
 	if load > 0.001 then
 		grip = ID:Lerp(LOAD_TILT, load) * grip
 	end
 
-	local hip = dev.hip or HIP[current] or DEFAULT_HIP
+	local hip = dev.hip or HIP[gunNow.name] or HIP[current] or DEFAULT_HIP -- gunNow.name: the knife slot's pick
 	local hold = gunNow.ads and hip:Lerp(gunNow.ads, a) or hip
 	hold = hold * ID:Lerp(SPRINT[current] or LONG_SPRINT, sprint) * ID:Lerp(CROUCH, Movement.crouch * (1 - a))
 	local drop, tip = ID, ID

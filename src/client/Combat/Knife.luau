@@ -3,7 +3,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local cfg = require(ReplicatedStorage.Shared.Config.Weapons).Knife
+local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Net = require(script.Parent.Parent.Net)
 local Viewmodel = require(script.Parent.Viewmodel)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
@@ -14,6 +14,7 @@ local Zombies = require(ReplicatedStorage.Shared.Modules.Zombies)
 
 local player = Players.LocalPlayer
 local STOP_SHORT = 2.5
+local cfg = KnifeSlot.cfg(player) -- the slot-3 knife's stats follow StartKnife (Knife / Knuckler / Hawk)
 
 local Knife = {}
 local last = -math.huge
@@ -81,6 +82,7 @@ end
 
 function Knife.slash()
 	local now = os.clock()
+	cfg = KnifeSlot.cfg(player)
 	if now - last < cfg.Cooldown then
 		return
 	end

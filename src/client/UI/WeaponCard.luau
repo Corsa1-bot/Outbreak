@@ -8,6 +8,7 @@ local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local fit = require(script.Parent.Scale)
 local icon = require(script.Parent.WeaponIcon)
+local KnifeSlot = require(game:GetService("ReplicatedStorage").Shared.Modules.KnifeSlot)
 local Weapons = require(game:GetService("ReplicatedStorage").Shared.Config.Weapons)
 local gui = require(script.Parent.Hud)
 
@@ -117,8 +118,13 @@ local function magSize(name)
 	return math.floor(cfg.Mag * (level.Mag or 1)) + math.floor((player:GetAttribute("MagAdd") or 0) * cfg.Mag / Weapons.Pistol.Mag + 0.5)
 end
 
+-- what the slot-3 knife really is (StartKnife: Knife / Knuckler / Hawk)
+local function shown(name)
+	return name == "Knife" and KnifeSlot.key(player) or name
+end
+
 local function refreshTitle()
-	local cfg = Weapons[current]
+	local cfg = Weapons[shown(current)]
 	local level = Weapons.Levels[player:GetAttribute("Level_" .. tostring(current)) or 1]
 	local name = type(cfg) == "table" and cfg.Name or tostring(current)
 	title.Text = name:upper() .. (level and level.Name and ('  <font color="#C4BA98">' .. level.Name .. "</font>") or "")
@@ -127,7 +133,16 @@ end
 local function refreshAmmo()
 	local cfg = Weapons[current]
 	local gun = type(cfg) == "table" and cfg.Mag ~= nil
-	ammo.Visible = gun
+	local fuel = type(cfg) == "table" and cfg.Fuel ~= nil -- the Ripsaw's tank, as a percentage
+	ammo.Visible = gun or fuel
+	if fuel then
+		local f = math.floor(player:GetAttribute("Fuel_" .. current) or 0)
+		mag.Text = tostring(f)
+		reserve.Text = "% FUEL"
+		low.Visible = f <= 25
+		mag.TextColor3 = f == 0 and Theme.Red or Theme.Text
+		return
+	end
 	if not gun then
 		low.Visible = false
 		return
@@ -155,10 +170,10 @@ local function refreshSlots()
 	for _, s in slots do
 		local name = s.fixed or player:GetAttribute("Slot" .. s.n)
 		name = name ~= "" and name or nil
-		if name ~= s.weapon or not s.drawn then
-			s.weapon, s.drawn = name, true
+		if name ~= s.weapon or not s.drawn or (name and shown(name) ~= s.drawnAs) then
+			s.weapon, s.drawn, s.drawnAs = name, true, name and shown(name)
 			if name then
-				icon(s.vp, name)
+				icon(s.vp, shown(name))
 			else
 				s.vp:ClearAllChildren()
 			end
@@ -173,7 +188,7 @@ local function refreshWeapon()
 		return
 	end
 	current = name
-	icon(view, name)
+	icon(view, shown(name))
 	refreshTitle()
 	paintSlots()
 	refreshAmmo()
@@ -181,7 +196,17 @@ end
 for _, attr in { "Slot1", "Slot2" } do
 	player:GetAttributeChangedSignal(attr):Connect(refreshSlots)
 end
+player:GetAttributeChangedSignal("StartKnife"):Connect(function()
+	refreshSlots()
+	if current == "Knife" then
+		icon(view, shown(current))
+		refreshTitle()
+	end
+end)
 player.AttributeChanged:Connect(function(attr)
+	if attr == "Fuel_" .. tostring(current) then
+		refreshAmmo()
+	end
 	if attr:sub(1, 6) == "Level_" then
 		refreshTitle()
 		refreshAmmo()

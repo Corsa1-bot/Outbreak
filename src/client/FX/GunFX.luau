@@ -134,7 +134,8 @@ end
 
 function GunFX.equip(gun)
 	held = gun
-	if gun.name ~= "Knife" then
+	local c = Weapons[gun.name]
+	if not (type(c) == "table" and (c.KnifeSlot or c.Melee)) then -- no gun-grab rattle for blades
 		Sfx.play("GunGrab")
 	end
 end

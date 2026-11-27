@@ -79,11 +79,17 @@ end
 function COMMANDS.give(player, arg)
 	local name = tostring(arg or "")
 	local cfg = Weapons[name]
-	if type(cfg) ~= "table" or not cfg.Mag or not player:GetAttribute("Slot1") then
-		return reply(player, "Usage: /give <gun key> (in a match)", true)
+	if type(cfg) ~= "table" or not (cfg.Mag or cfg.Melee or cfg.KnifeSlot) or not player:GetAttribute("Slot1") then
+		return reply(player, "Usage: /give <weapon key> (in a match)", true)
+	end
+	if cfg.KnifeSlot then
+		player:SetAttribute("StartKnife", name) -- the knife slot carries it from now on (Shared.Modules.KnifeSlot)
+		return reply(player, "Knife slot: " .. cfg.Name)
 	end
 	local slot = Combat.owns(player, name)
-	if slot then
+	if slot and cfg.Melee then
+		Combat.equip(player, name)
+	elseif slot then
 		Combat.fill(player, name)
 	else
 		local empty = (player:GetAttribute("Slot2") or "") == "" and 2 or (Combat.owns(player, player:GetAttribute("Weapon")) or 1)

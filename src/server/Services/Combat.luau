@@ -9,6 +9,7 @@ local Survivors = require(script.Parent.Survivors)
 local Upgrades = require(script.Parent.Upgrades)
 local Damage = require(script.Parent.Parent.Zombie.Damage)
 local Blast = require(script.Parent.Blast)
+local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 
 local Combat = {}
 local last = {}
@@ -17,6 +18,13 @@ local function gun(name)
 	local cfg = Weapons[name]
 	return type(cfg) == "table" and cfg.Mag and cfg or nil
 end
+
+-- main-slot melee (Config/Weapons Melee): sits in a gun slot, no ammo; the Ripsaw runs on Fuel_<key>
+local function melee(name)
+	local cfg = Weapons[name]
+	return type(cfg) == "table" and cfg.Melee and cfg or nil
+end
+local fuelUsed = {} -- player -> os.clock() of the last grind (Regen waits RegenDelay after it)
 
 local function stamp(player, key: string, gap: number): boolean
 	local t = last[player] or {}
@@ -118,13 +126,18 @@ function Combat.give(player, name: string, slot: number)
 		if player:GetAttribute("Weapon") == old then
 			player:SetAttribute("Weapon", "") -- dropped: nothing to park
 		end
-		for _, k in { "Mag_", "Reserve_", "Kills_", "Level_" } do
+		for _, k in { "Mag_", "Reserve_", "Kills_", "Level_", "Fuel_" } do
 			player:SetAttribute(k .. old, nil)
 		end
 	end
 	player:SetAttribute("Slot" .. slot, name)
-	player:SetAttribute("Mag_" .. name, Combat.magSize(player, name))
-	player:SetAttribute("Reserve_" .. name, Combat.reserveSize(player, name))
+	local m = melee(name)
+	if m then
+		player:SetAttribute("Fuel_" .. name, m.Fuel) -- nil for the blades
+	else
+		player:SetAttribute("Mag_" .. name, Combat.magSize(player, name))
+		player:SetAttribute("Reserve_" .. name, Combat.reserveSize(player, name))
+	end
 	Combat.equip(player, name)
 end
 
@@ -153,13 +166,15 @@ function Combat.fillAmmo(player)
 		local name = player:GetAttribute("Slot" .. i)
 		if gun(name) then
 			Combat.fill(player, name)
+		elseif melee(name) and melee(name).Fuel then
+			player:SetAttribute("Fuel_" .. name, melee(name).Fuel)
 		end
 	end
 end
 
 function Combat.loadout(player)
 	for name in Weapons do
-		for _, k in { "Mag_", "Reserve_", "Kills_", "Level_" } do
+		for _, k in { "Mag_", "Reserve_", "Kills_", "Level_", "Fuel_" } do
 			player:SetAttribute(k .. name, nil)
 		end
 	end
@@ -176,6 +191,10 @@ local function addKill(player, name)
 	local level = player:GetAttribute("Level_" .. name) or 1
 	local nextLevel = Weapons.Levels[level + 1]
 	if nextLevel and kills >= nextLevel.Kills then
+		if not gun(name) then
+			player:SetAttribute("Level_" .. name, level + 1) -- melee levels up its damage + camo only
+			return
+		end
 		local before = Combat.magSize(player, name)
 		player:SetAttribute("Level_" .. name, level + 1)
 		local mag, reserve = ammoOf(player, name)
@@ -352,8 +371,63 @@ local function onFire(player, name, origin, shots)
 	end
 end
 
-local function onKnife(player, hit, hitPos)
-	local cfg = Weapons.Knife
+-- One swing of a main-slot melee: hits = { {part, pos}, ... } the client's cut found (up to cfg.Hits zombies, one
+-- part each). Each is checked: a live zombie, within reach (to the part's nearest point), in front, no wall between.
+local function onMelee(player, name, hits)
+	local cfg = melee(name)
+	if not cfg or type(hits) ~= "table" or #hits > cfg.Hits then
+		return
+	end
+	local _, root = Survivors.standing(player) -- downed: guns only
+	if not root or player:GetAttribute("Weapon") ~= name or not stamp(player, "melee", cfg.Cooldown * 0.75) then
+		return
+	end
+	if cfg.Fuel then
+		local fuel = player:GetAttribute("Fuel_" .. name) or 0
+		if fuel <= 0 then
+			return
+		end
+		player:SetAttribute("Fuel_" .. name, math.max(0, fuel - cfg.Burn * cfg.Cooldown))
+		fuelUsed[player] = os.clock()
+	end
+	local head = player.Character:FindFirstChild("Head") or root
+	local params = mapParams()
+	local damage = cfg.Damage * (Combat.level(player, name).Damage or 1) * Upgrades.stat(player, "DamageMult")
+	local seen = {}
+	for _, h in hits do
+		local hit, hitPos = type(h) == "table" and h[1], type(h) == "table" and h[2]
+		if typeof(hit) == "Instance" and hit:IsA("BasePart") and hit:IsDescendantOf(workspace.Zombies) then
+			local zombie = Damage.zombieOf(hit)
+			local hum = zombie and zombie:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 and not seen[zombie] then
+				seen[zombie] = true
+				local inside = hit.CFrame:PointToObjectSpace(head.Position)
+				local half = hit.Size / 2
+				local nearest = hit.CFrame:PointToWorldSpace(Vector3.new(
+					math.clamp(inside.X, -half.X, half.X), math.clamp(inside.Y, -half.Y, half.Y), math.clamp(inside.Z, -half.Z, half.Z)))
+				local to = nearest - head.Position
+				local flat = to * Vector3.new(1, 0, 1)
+				local front = flat.Magnitude < 2 or flat.Unit:Dot(root.CFrame.LookVector) > -0.2
+				if to.Magnitude <= cfg.Range + 4 and front and not workspace:Raycast(head.Position, to * 0.95, params) then
+					local pos = typeof(hitPos) == "Vector3" and (hitPos - nearest).Magnitude < hit.Size.Magnitude + 2 and hitPos or nearest
+					local dir = flat.Magnitude > 0.01 and flat.Unit or root.CFrame.LookVector
+					Damage.apply(player, hit, damage, "knife", pos, dir)
+					if hum.Health <= 0 then
+						addKill(player, name)
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Knife remote: (hit, hitPos) for the slot-3 knife (its stats follow StartKnife), or (hits, nil, name) for a main-slot
+-- melee swing (onMelee).
+local function onKnife(player, hit, hitPos, name)
+	if name ~= nil then
+		return onMelee(player, name, hit)
+	end
+	local cfg = KnifeSlot.cfg(player)
 	local _, root = Survivors.standing(player) -- downed: guns only
 	if not root or not stamp(player, "knife", cfg.Cooldown * 0.8) then
 		return
@@ -439,6 +513,9 @@ local function onDowned(player)
 		return
 	end
 	local name = Combat.owns(player, Weapons.Start) and Weapons.Start or player:GetAttribute("Slot1")
+	if not gun(name) and gun(player:GetAttribute("Slot2")) then
+		name = player:GetAttribute("Slot2") -- a blade in slot 1: the other slot's gun
+	end
 	if player:GetAttribute("Weapon") ~= name then
 		Combat.equip(player, name)
 	end
@@ -461,6 +538,24 @@ function Combat.start()
 	end
 	Players.PlayerRemoving:Connect(function(p)
 		last[p] = nil
+		fuelUsed[p] = nil
+	end)
+	-- the Ripsaw's tank refills while it idles
+	task.spawn(function()
+		while true do
+			local dt = task.wait(0.25)
+			local now = os.clock()
+			for _, p in Players:GetPlayers() do
+				for i = 1, Weapons.GunSlots do
+					local name = p:GetAttribute("Slot" .. i)
+					local cfg = melee(name)
+					local fuel = cfg and cfg.Fuel and p:GetAttribute("Fuel_" .. name)
+					if fuel and fuel < cfg.Fuel and now - (fuelUsed[p] or 0) > cfg.RegenDelay then
+						p:SetAttribute("Fuel_" .. name, math.min(cfg.Fuel, fuel + cfg.Regen * dt))
+					end
+				end
+			end
+		end
 	end)
 end
 

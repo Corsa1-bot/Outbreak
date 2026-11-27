@@ -144,7 +144,14 @@ local HAMMER_FALL, LEVER_SWING = rad(-32), rad(40) -- a fired hammer (forward on
 local CYLINDER_SWING = rad(-90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)
 local BOLT_POSE = CFrame.new(-0.03, -0.03, 0.03) * CFrame.Angles(rad(5), rad(5), rad(16))
 local BOLT_TUG = CFrame.new(0, -0.01, 0.03) * CFrame.Angles(rad(3), 0, rad(3))
-local BOLT_CYCLE, BOLT_LIFT, BOLT_TRAVEL = 0.78, rad(-60), 0.15 -- bolt-action cycle (s), handle turn, draw back
+local BOLT_CYCLE, BOLT_LIFT, BOLT_TRAVEL = 0.92, rad(-60), 0.15 -- bolt-action cycle (s), handle turn, draw back
+-- the cycle, keyed (u of BOLT_CYCLE): the right hand leaves the grip for the knob, lifts it, hauls it back, runs it home,
+-- turns it down, goes back to the grip (user 2026-11-27: the right hand pulls the bolt after each shot, simple)
+local BOLT_KEYS = {
+	reach = { { 0, 0 }, { 0.2, 1, stop = true }, { 0.8, 1, stop = true }, { 1, 0 } },
+	lift = { { 0, 0 }, { 0.2, 0, stop = true }, { 0.27, 1.08 }, { 0.31, 1, stop = true }, { 0.72, 1, stop = true }, { 0.8, 0 } },
+	back = { { 0, 0 }, { 0.31, 0, stop = true }, { 0.45, 1.04 }, { 0.48, 1, stop = true }, { 0.53, 1, stop = true }, { 0.66, -0.03 }, { 0.7, 0, stop = true } },
+}
 
 -- turn a set of rigged parts (hammer / lever) about their pivot
 local function turn(set, angle)
@@ -255,6 +262,55 @@ do
 		leftSleeve.Parent = arms.model
 	end
 end
+-- bolt-action cycle: the right hand as the same simple straight arm + block fist (the posed right arm hides; the gun
+-- rests on the left hand). Anchored, placed each frame from a shoulder off the bottom-right of the screen.
+local BOLT_SHOULDER = Vector3.new(0.95, -1.15, -0.45) -- camera space
+local boltFist, boltArm
+do
+	local forearm = arms.RightArm and arms.RightArm.Part1
+	if forearm then
+		local function block(name, size, color, material)
+			local b = Instance.new("Part")
+			b.Name, b.Size, b.Color, b.Material, b.Transparency = name, size, color, material, 1
+			b.Anchored, b.CanCollide, b.CanQuery, b.CanTouch, b.CastShadow = true, false, false, false, false
+			b.Parent = arms.model
+			return b
+		end
+		boltFist = block("RightBoltFist", FIST_SIZE, GLOVE, Enum.Material.Leather)
+		boltArm = block("RightBoltArm", Vector3.new(forearm.Size.X, forearm.Size.Y, 1.7), forearm.Color, forearm.Material)
+	end
+end
+local rightParts = {}
+for _, p in arms.model:GetDescendants() do
+	if p:IsA("BasePart") and p:FindFirstAncestor("RightArm") then
+		table.insert(rightParts, p)
+	end
+end
+local boltShown = false
+local function boltHand(gun, c, cam, scoped)
+	local on = boltFist ~= nil and c > 0.02 and c < 0.98 and not scoped and gun.knob ~= nil
+	if on ~= boltShown then
+		boltShown = on
+		boltFist.Transparency, boltArm.Transparency = on and 0 or 1, on and 0 or 1
+		for _, p in rightParts do
+			p.LocalTransparencyModifier = on and 1 or 0
+		end
+	end
+	if not on then
+		return
+	end
+	-- from the grip to beside the knob (the fist sits on its right side) and back
+	local reach = Poses.track(c, BOLT_KEYS.reach)
+	local knob = gun.knob.Position + gun.handle.CFrame.RightVector * 0.075
+	local grip = arms.grip and arms.grip.WorldPosition or knob
+	local point = grip:Lerp(knob, reach)
+	local shoulder = cam:PointToWorldSpace(BOLT_SHOULDER)
+	local dir = (point - shoulder).Unit
+	boltFist.CFrame = CFrame.lookAt(point, point + dir)
+	local mid = point - dir * (FIST_SIZE.Z / 2 + boltArm.Size.Z / 2)
+	boltArm.CFrame = CFrame.lookAt(mid, mid + dir)
+end
+
 local HAND_PARTS = { Palm = true, BackOfHand = true, BackSeam = true, KnucklePad = true, IndexFinger = true, MiddleFinger = true,
 	RingFinger = true, Thumb = true, ThumbBase = true }
 local fistShown = false -- nil = refresh
@@ -612,6 +668,7 @@ for _, name in names do
 		local bore = muzzle and muzzle.WorldPosition or boltPos
 		local along = g.ZVector
 		gun.boltAction = true
+		gun.knob = gun.model:FindFirstChild("Knob", true) -- the right hand takes it each cycle
 		gun.boltPivot = frame:PointToObjectSpace(bore + along * (boltPos - bore):Dot(along))
 		gun.boltAxis = frame:VectorToObjectSpace(along)
 	end
@@ -1071,8 +1128,8 @@ function Viewmodel.fire(empty)
 	end
 	if gun.boltAction and not empty then
 		gun.cycleAt = shotAt + 0.15
-		task.delay(0.15, GunFX.cue, "BoltUp", gun)
-		task.delay(0.15 + BOLT_CYCLE * 0.55, GunFX.cue, "BoltHome", gun)
+		task.delay(0.15 + BOLT_CYCLE * 0.3, GunFX.cue, "BoltUp", gun)
+		task.delay(0.15 + BOLT_CYCLE * 0.68, GunFX.cue, "BoltHome", gun)
 	end
 	if gun.Pump and not empty then
 		task.delay(0.12, function()
@@ -1298,7 +1355,7 @@ local function update(dt)
 		-- the gun rolls and dips while the bolt is worked, so it reads
 		local c = (now - (gunNow.cycleAt or -10)) / BOLT_CYCLE
 		if c >= 0 and c < 1 then
-			grip = ID:Lerp(BOLT_POSE, window(c, 0, 0.16, 0.74, 0.98)) * ID:Lerp(BOLT_TUG, window(c, 0.18, 0.36, 0.5, 0.62)) * grip
+			grip = ID:Lerp(BOLT_POSE, window(c, 0, 0.18, 0.8, 0.98)) * ID:Lerp(BOLT_TUG, window(c, 0.3, 0.44, 0.5, 0.62)) * grip
 		end
 	end
 	grindAmt += ((grindOn and 1 or 0) - grindAmt) * math.min(1, dt * 10)
@@ -1405,10 +1462,11 @@ local function update(dt)
 	if gun.Bolt and gun.boltAction then
 		-- bolt-action: after a shot the handle turns up about the bore, draws back, runs home and turns down
 		local c = (now - (gun.cycleAt or -10)) / BOLT_CYCLE
-		local lift = c >= 0 and c < 1 and window(c, 0, 0.15, 0.78, 0.92) or 0
-		local back = c >= 0 and c < 1 and window(c, 0.15, 0.38, 0.52, 0.74) or 0
+		local lift = c >= 0 and c < 1 and Poses.track(c, BOLT_KEYS.lift) or 0
+		local back = c >= 0 and c < 1 and Poses.track(c, BOLT_KEYS.back) or 0
 		gun.Bolt.C0 = CFrame.new(gun.boltPivot) * CFrame.fromAxisAngle(gun.boltAxis, BOLT_LIFT * lift) * CFrame.new(-gun.boltPivot)
 			* CFrame.new(gun.boltAxis * BOLT_TRAVEL * back) * gun.BoltBase
+		boltHand(gun, c, cam, arms.scoped)
 	elseif gun.Bolt then
 		local t, pull = now - shotAt, now - boltPullAt
 		local z = t < 0.06 and BOLT_KICK * (1 - t / 0.06) or 0

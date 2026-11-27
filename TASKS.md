@@ -8,6 +8,15 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
 | A — server, world, zombies, ALL 3D models | Desktop Claude (main account) | `src/server/`, `src/shared/Config/{Zombies,Rounds,Points,Levels}`, `src/shared/Remotes.luau` | Workspace.Map, Workspace.Zombies, ServerStorage, ReplicatedStorage.Models |
 | B — client: menu, HUD, first person, weapons feel, screen FX | Desktop Claude (main account; 2nd account paused 2026-11-21) | `src/client/`, `src/shared/Config/Weapons.luau`, `src/shared/Modules/` | none (UI built in code) |
 
+## Merge gate (user, 2026-11-27: "Yes, add the gate") — every lane, every PR
+Before opening a PR, loop until it passes; put the results in the PR body:
+1. **Play-check** the change on your served branch (Rojo sync confirmed with execute_luau first).
+2. **Clip scan** for anything with viewmodel / weapon / hand motion: frame scan of every changed reload, swing or hold; fix until only block-corner grazes remain (< ~0.03).
+3. **playtest-reviewer** agent on the changed feature(s): fix every FAIL, then RE-RUN it until PASS. List any finding you left on purpose, and why.
+4. **PC unchanged**: if you touched UI, Play the PC menu + HUD and compare with main (the #355 menu shift slipped through without this).
+5. Console clean (no new errors or warnings from our scripts).
+Still list "not checked" honestly (sounds by ear, 2+ players, phone…). The lead merges only PRs that state all five.
+
 ## Phase 1 — Lane A
 - [x] Remotes.luau + Config tables (Zombies, Rounds, Points, Levels) per contract
 - [x] Blender starter room script → Workspace.Map.StarterRoom (spawn, 4 windows with 6 planks each, zombie spawn points outside) — built as Parts from the Blender box dump, see report

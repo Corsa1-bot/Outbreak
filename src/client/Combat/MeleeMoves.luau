@@ -1,0 +1,206 @@
+-- Melee swing poses (feel pass 2026-11-27, Dead Island-style TIMING only): every move eases into a wind-up, snaps
+-- through a fast strike, follows through past the target, recovers and overshoots a touch before it settles.
+-- Keys are { u (0..1 of the move's Time), pos (grip space, studs), rot (deg: X pitch +tip up, Y yaw +left, Z roll) }
+-- and are joined by a time-scaled Hermite spline (C1-smooth, no linear snaps), rotated about Viewmodel's ELBOW.
+-- Config/Weapons <weapon>.Moves names the move per swing; Hit there is when contact lands (here: the key after the
+-- fast strike segment). side = -1 mirrors a move (left-to-right instead of right-to-left).
+local rad = math.rad
+
+local function K(u, px, py, pz, rx, ry, rz)
+	return { u = u, p = Vector3.new(px, py, pz), r = Vector3.new(rx, ry, rz) }
+end
+
+local MeleeMoves = {}
+
+-- FIRE AXE: hauled up overhead (a little dip first), a heavy chop down through the target, the head carries on low,
+-- then comes back up and settles.
+MeleeMoves.AxeOverhead = {
+	K(0, 0, 0, 0, 0, 0, 0),
+	K(0.12, 0.02, -0.03, 0.02, -6, 0, 3), -- a little dip
+	K(0.3, 0.22, 0.28, -0.08, 8, -5, -18), -- cocked up over the right shoulder, head off the top
+	K(0.4, 0.25, 0.33, -0.1, 13, -6, -21), -- the top: a beat of weight
+	K(0.44, 0.12, 0.33, -0.12, -15, 2, 0),
+	K(0.47, 0, 0.3, -0.12, -50, 10, 22), -- contact: the head lands on the crosshair
+	K(0.57, -0.05, -0.4, -0.15, -62, 12, 26), -- carries on down out of the bottom
+	K(0.74, 0, -0.1, -0.05, -16, 4, 8),
+	K(0.88, 0, 0.02, 0.01, 4, 0, -2),
+	K(1, 0, 0, 0, 0, 0, 0),
+}
+-- a flat cleave: laid over on its side, swept from the right across to the left
+MeleeMoves.AxeCleave = {
+	K(0, 0, 0, 0, 0, 0, 0),
+	K(0.1, 0.03, -0.02, 0.02, -3, -3, 2),
+	K(0.3, 0.22, 0.4, 0.05, -5, 15, -75), -- drawn back to the right
+	K(0.37, 0.24, 0.42, 0.06, -5, 10, -78),
+	K(0.42, 0, 0.35, -0.05, -5, 80, -75), -- contact: the head crosses the crosshair
+	K(0.5, -0.45, 0.25, -0.3, -8, 115, -75), -- out past the left
+	K(0.66, -0.25, 0.1, -0.1, -5, 60, -40),
+	K(0.86, 0.015, 0, 0.01, 2, -3, 3),
+	K(1, 0, 0, 0, 0, 0, 0),
+}
+-- one hand: a short, quick chop off the wrist
+MeleeMoves.AxeJab = {
+	K(0, 0, 0, 0, 0, 0, 0),
+	K(0.14, 0.1, 0.15, 0, 10, -5, -10),
+	K(0.22, 0.11, 0.17, 0, 12, -5, -11),
+	K(0.28, 0, 0.3, -0.12, -38, 8, 15), -- contact
+	K(0.4, 0, 0.05, -0.1, -48, 8, 18),
+	K(0.68, 0, -0.03, -0.03, -8, 1, 2),
+	K(0.85, 0, 0.01, 0.01, 2, 0, 0),
+	K(1, 0, 0, 0, 0, 0, 0),
+}
+
+-- KATANA: a fast diagonal draw from high right to low left (twice in the combo, round a flat cut)
+MeleeMoves.KatanaDiag = {
+	K(0, 0, 0, 0, 0, 0, 0),
+	K(0.1, 0.03, 0.02, 0.03, 4, -4, -4),
+	K(0.26, 0.25, 0.3, -0.05, 10, -10, -35), -- raised to the right, the edge laid over
+	K(0.33, 0.27, 0.33, -0.06, 12, -12, -38),
+	K(0.37, 0, 0.25, -0.15, -35, 15, 30), -- contact: across the crosshair
+	K(0.46, -0.3, 0.12, -0.15, -50, 30, 50), -- out low to the left
+	K(0.6, -0.28, 0.08, -0.12, -48, 28, 48),
+	K(0.82, 0.01, 0, 0, 3, -2, -2),
+	K(1, 0, 0, 0, 0, 0, 0),
+}
+-- a flat horizontal cut across the view, the blade laid on its side (the Firebreak's cleave path)
+MeleeMoves.KatanaFlat = {
+	K(0, 0, 0, 0, 0, 0, 0),
+	K(0.12, 0.03, -0.02, 0.02, -3, -3, 2),
+	K(0.3, 0.22, 0.4, 0.05, -5, 15, -75),
+	K(0.36, 0.24, 0.42, 0.06, -5, 10, -78),
+	K(0.4, 0, 0.35, -0.05, -5, 80, -75), -- contact
+	K(0.48, -0.45, 0.25, -0.3, -8, 115, -75),
+	K(0.66, -0.25, 0.1, -0.1, -5, 60, -40),
+	K(0.86, 0.015, 0, 0.01, 2, -3, 3),
+	K(1, 0, 0, 0, 0, 0, 0),
+}
+-- one hand: a straight thrust, the left hand off the grip
+MeleeMoves.KatanaThrust = {
+	K(0, 0, 0, 0, 0, 0, 0),
+	K(0.15, 0.06, 0.06, 0.12, 6, 0, 0),
+	K(0.24, 0.07, 0.06, 0.14, 7, 0, 0),
+	K(0.31, -0.06, 0.18, -0.55, -30, 8, 4), -- contact
+	K(0.42, -0.07, 0.17, -0.57, -32, 9, 4),
+	K(0.7, 0, 0.02, -0.08, -5, 1, 0),
+	K(0.85, 0, 0, 0.01, 1, 0, 0),
+	K(1, 0, 0, 0, 0, 0, 0),
+}
+
+-- TOMAHAWK: a quick overhead chop (the Firebreak's, shorter), and a hook that bites then pulls back toward you
+MeleeMoves.HawkChop = {
+	K(0, 0, 0, 0, 0, 0, 0),
+	K(0.1, 0.02, -0.02, 0.02, -4, 0, 2),
+	K(0.27, 0.2, 0.25, -0.06, 8, -5, -16),
+	K(0.32, 0.22, 0.28, -0.07, 11, -6, -18),
+	K(0.355, 0, 0.28, -0.12, -45, 8, 18), -- contact
+	K(0.46, -0.04, -0.3, -0.14, -55, 10, 22),
+	K(0.7, 0, -0.08, -0.04, -14, 3, 6),
+	K(0.86, 0, 0.02, 0.01, 3, 0, -1),
+	K(1, 0, 0, 0, 0, 0, 0),
+}
+MeleeMoves.HawkHook = {
+	K(0, 0, 0, 0, 0, 0, 0),
+	K(0.16, 0.2, 0.3, 0.03, -5, 15, -70), -- laid over, drawn back right
+	K(0.24, 0.22, 0.32, 0.04, -5, 12, -72),
+	K(0.3, 0, 0.3, -0.1, -5, 70, -70), -- contact: the beard bites
+	K(0.4, -0.08, 0.28, -0.12, -5, 75, -70),
+	K(0.55, -0.04, 0.22, 0.15, 0, 50, -60), -- the pull back toward you
+	K(0.7, -0.02, 0.08, 0.05, 0, 20, -25),
+	K(0.88, 0, 0, 0, 1, -1, 0),
+	K(1, 0, 0, 0, 0, 0, 0),
+}
+
+-- TRENCH KNIFE: a straight stab, and a punch that turns the knuckle guard into the face
+MeleeMoves.KnuckleStab = {
+	K(0, 0, 0, 0, 0, 0, 0),
+	K(0.12, 0.02, -0.02, 0.1, 8, 0, -4),
+	K(0.24, 0.03, -0.03, 0.14, 10, 0, -5),
+	K(0.31, -0.04, 0.02, -0.4, -8, 6, 0), -- contact
+	K(0.42, -0.05, 0.02, -0.42, -9, 6, 0),
+	K(0.7, 0, 0, -0.06, -2, 1, 0),
+	K(0.86, 0, 0, 0.01, 1, 0, 0),
+	K(1, 0, 0, 0, 0, 0, 0),
+}
+MeleeMoves.KnucklePunch = {
+	K(0, 0, 0, 0, 0, 0, 0),
+	K(0.14, 0.06, -0.05, 0.12, 25, 10, -35),
+	K(0.26, 0.07, -0.06, 0.15, 28, 10, -40),
+	K(0.33, -0.1, 0.06, -0.42, 40, 5, -80), -- contact
+	K(0.43, -0.11, 0.06, -0.44, 42, 5, -82),
+	K(0.7, -0.02, 0.01, -0.06, 8, 1, -15),
+	K(0.87, 0, 0, 0.01, -1, 0, 2),
+	K(1, 0, 0, 0, 0, 0, 0),
+}
+
+-- Hermite through the keys with monotone tangents (Fritsch-Carlson style, per axis): a key where an axis turns
+-- round stops dead, otherwise the harmonic mean of the two slopes, so a fast strike never swings past its keys
+-- (overshoot / settle are keys of their own). Still at both ends.
+local function mono(d0, d1)
+	if d0 * d1 <= 0 then
+		return 0
+	end
+	return 2 * d0 * d1 / (d0 + d1)
+end
+local function tangent(keys, i, field)
+	local a, k, b = keys[i - 1], keys[i], keys[i + 1]
+	if not a or not b then
+		return Vector3.zero
+	end
+	local d0 = (k[field] - a[field]) / (k.u - a.u)
+	local d1 = (b[field] - k[field]) / (b.u - k.u)
+	return Vector3.new(mono(d0.X, d1.X), mono(d0.Y, d1.Y), mono(d0.Z, d1.Z))
+end
+
+function MeleeMoves.sample(keys, u: number): (Vector3, Vector3)
+	u = math.clamp(u, 0, 1)
+	for i = 2, #keys do
+		local a, b = keys[i - 1], keys[i]
+		if u <= b.u then
+			local h = b.u - a.u
+			local t = h > 0 and (u - a.u) / h or 1
+			local t2, t3 = t * t, t * t * t
+			local h00, h10, h01, h11 = 2 * t3 - 3 * t2 + 1, t3 - 2 * t2 + t, -2 * t3 + 3 * t2, t3 - t2
+			local p = a.p * h00 + tangent(keys, i - 1, "p") * (h10 * h) + b.p * h01 + tangent(keys, i, "p") * (h11 * h)
+			local r = a.r * h00 + tangent(keys, i - 1, "r") * (h10 * h) + b.r * h01 + tangent(keys, i, "r") * (h11 * h)
+			return p, r
+		end
+	end
+	local last = keys[#keys]
+	return last.p, last.r
+end
+
+-- Viewmodel action pose: arg = { keys, side }
+function MeleeMoves.pose(u: number, arg)
+	local p, r = MeleeMoves.sample(arg.keys, u)
+	local side = arg.side or 1
+	local grip = CFrame.new(p.X * side, p.Y, p.Z) * CFrame.Angles(rad(r.X), rad(r.Y * side), rad(r.Z * side))
+	return grip, CFrame.identity, 0, false, false
+end
+
+-- Studio tuning: LocalPlayer attr DevKeys = "Name|u,px,py,pz,rx,ry,rz;..." replaces that move live (with DevPoseU
+-- freezing a swing at one u, a pose can be shaped without restarting Play)
+local RunService = game:GetService("RunService")
+if RunService:IsStudio() and RunService:IsClient() then
+	local player = game:GetService("Players").LocalPlayer
+	player:GetAttributeChangedSignal("DevKeys"):Connect(function()
+		local s = player:GetAttribute("DevKeys")
+		if type(s) ~= "string" then
+			return
+		end
+		local name, body = s:match("^(%w+)|(.+)$")
+		if not name then
+			return
+		end
+		local keys = {}
+		for row in body:gmatch("[^;]+") do
+			local n = {}
+			for v in row:gmatch("[^,]+") do
+				table.insert(n, tonumber(v) or 0)
+			end
+			table.insert(keys, K(n[1], n[2], n[3], n[4], n[5], n[6], n[7]))
+		end
+		MeleeMoves[name] = keys
+	end)
+end
+
+return MeleeMoves

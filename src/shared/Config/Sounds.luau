@@ -194,4 +194,23 @@ return {
 	NeonOn = { Ids = { 9117072474, 9117073106 }, Volume = 0.4, Vary = 0.06, Near = 20, Far = 160 },
 	LightFlicker = { Ids = { 9119583835, 9113284432 }, Volume = 0.22, Vary = 0.12, VolVary = 0.2, Near = 6, Far = 50, Group = "Ambience" },
 	FlickerBuzz = { Ids = { 9114236564, 9117073106 }, Volume = 0.14, Pitch = 1.2, Vary = 0.1, VolVary = 0.2, Length = 0.5, Near = 6, Far = 45, Group = "Ambience" },
+
+	-- Armoury II melee feel (Lane A, 2026-11-27; PSE via tools/fx/sfx.py): a whoosh per weight, a hit per kind, a crunch
+	-- layer on heads, a wet burst when a head / limb flies, the yank of a lodged blade, an air tail on a miss
+	MeleeWhooshLight = { Ids = { 9113454821, 9113454836 }, Volume = 0.45, Pitch = 1.15, Vary = 0.03, Length = 0.32 },
+	MeleeWhooshBlade = { Ids = { 9126229255, 9126229488, 9126229280 }, Volume = 0.5, Pitch = 1.08, Vary = 0.03, Length = 0.5 },
+	MeleeWhooshHeavy = { Ids = { 9120728815, 9120728883, 9120729007, 9120729339 }, Volume = 0.7, Pitch = 0.78, Vary = 0.03, Length = 0.7 },
+	MeleeMiss = { Id = 9120734010, Volume = 0.16, Pitch = 1.25, Vary = 0.03, Length = 0.45 },
+	MeleeHitBlade = { Ids = { 9116482367, 9116484222, 9116484665 }, Volume = 0.65, Pitch = 1.12, Vary = 0.03, VolVary = 0.08, Length = 0.6 },
+	MeleeHitHeavy = { Ids = { 9116481543, 9116483571, 9116482130 }, Volume = 0.85, Pitch = 0.82, Vary = 0.03, VolVary = 0.08, Length = 0.7 },
+	MeleeHitStab = { Ids = { 9116197520, 9116197517, 9116197790 }, Volume = 0.6, Pitch = 1, Vary = 0.03 },
+	MeleePunch = { Ids = { 9113520613, 9113520892 }, Volume = 0.7, Pitch = 0.88, Vary = 0.03 },
+	MeleeHead = { Ids = { 9113542694, 9113542645, 9113542363 }, Volume = 0.6, Pitch = 0.9, Vary = 0.03 },
+	MeleeSever = { Ids = { 9114788214, 9114788263 }, Volume = 0.75, Pitch = 0.88, Vary = 0.03 },
+	MeleeYank = { Id = 9116197790, Volume = 0.6, Pitch = 0.72, Vary = 0.03 },
+	-- the Ripsaw's engine: one take of a running saw, looped between StartAt and StartAt + Length (Combat/Melee) and
+	-- pitched up while it grinds
+	-- (PSE Chainsaw Sputtering 2: its steady running stretch, 2.6-4.2 s, measured by PlaybackLoudness in Play)
+	RipsawEngine = { Id = 9113765579, Volume = 0.45, Pitch = 1, StartAt = 2.6, Length = 1.6 },
+	RipsawStart = { Id = 9125435827, Volume = 0.45, Pitch = 1, Vary = 0.02 },
 }

@@ -660,6 +660,8 @@ return {
 		Swing = 0.38,
 		HitDelay = 0.12,
 		LungeTime = 0.08,
+		-- swings in turn (client feel only; Combat/MeleeMoves has the poses): Hit = s to contact
+		Moves = { { Name = "KnuckleStab", Time = 0.42, Hit = 0.13 }, { Name = "KnucklePunch", Time = 0.45, Hit = 0.15, Punch = true } },
 	},
 	Hawk = { -- tomahawk: slower chops that hit harder and reach further
 		KnifeSlot = true,
@@ -671,12 +673,17 @@ return {
 		Swing = 0.62,
 		HitDelay = 0.22,
 		LungeTime = 0.1,
+		Moves = { { Name = "HawkChop", Time = 0.62, Hit = 0.22 }, { Name = "HawkHook", Time = 0.7, Hit = 0.21 } },
 	},
 	-- MAIN-SLOT melee (Melee): take a gun slot, no ammo, mystery box only (Config/Box). Click to swing; Hold = keep
 	-- swinging while held (the Ripsaw grinds). Damage per zombie per swing (x weapon level x DamageMult), Cooldown = s
 	-- between swings, Range = studs from the eye, Arc = half-angle (deg) of the cut, Hits = most zombies one swing cuts,
 	-- HitDelay = s from the click to the cut, Lunge = studs the swing carries you to the target. Kills are melee kills.
 	-- Fuel (Ripsaw): attr Fuel_<key> 0..Fuel, Burn per s grinding, Regen per s after RegenDelay s idle; Full Load fills it.
+	-- Moves (feel pass 2026-11-27): the swings in turn, starting over after ComboReset s idle. Time = s per swing (the
+	-- server's gap), Hit = s to contact, Mult = damage share, Big = a heavy swing (a killing blow throws the head / limb off
+	-- hard; on a live zombie an arm can come off), OneHand = the left hand lets go. Stick = chance a head hit (not Big)
+	-- lodges the blade: it holds, then yanks free. HitStop = s the swing freezes on contact.
 	Tsukiyo = { -- the long katana: fast, long-reach slashes
 		Melee = true,
 		Name = "Tsukiyo",
@@ -689,6 +696,15 @@ return {
 		HitDelay = 0.14,
 		Lunge = 2,
 		MoveMult = 1,
+		Moves = {
+			{ Name = "KatanaDiag", Time = 0.55, Hit = 0.2 },
+			{ Name = "KatanaFlat", Time = 0.62, Hit = 0.25, Mult = 1.15, Big = true },
+			{ Name = "KatanaDiag", Time = 0.55, Hit = 0.2 }, -- (a mirrored return cut ran off the bottom right)
+			{ Name = "KatanaThrust", Time = 0.45, Hit = 0.14, Mult = 0.6, OneHand = true },
+		},
+		ComboReset = 0.9,
+		Stick = 0.25,
+		HitStop = 0.06,
 	},
 	Firebreak = { -- the station's fire axe: a heavy overhead cleave through a crowd
 		Melee = true,
@@ -702,6 +718,14 @@ return {
 		HitDelay = 0.34,
 		Lunge = 1.5,
 		MoveMult = 0.94,
+		Moves = {
+			{ Name = "AxeOverhead", Time = 1, Hit = 0.47, Big = true },
+			{ Name = "AxeCleave", Time = 0.85, Hit = 0.36, Mult = 0.85 },
+			{ Name = "AxeJab", Time = 0.5, Hit = 0.14, Mult = 0.45, OneHand = true },
+		},
+		ComboReset = 1,
+		Stick = 0.35,
+		HitStop = 0.1,
 	},
 	Ripsaw = { -- petrol chainsaw: hold to grind (Damage per tick, Cooldown = tick: 900/s) until the tank runs dry
 		Melee = true,
@@ -720,5 +744,6 @@ return {
 		Regen = 8,
 		RegenDelay = 1.2,
 		MoveMult = 0.9,
+		HitStop = 0,
 	},
 }

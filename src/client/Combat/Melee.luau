@@ -1,7 +1,9 @@
 -- Main-slot melee (Config/Weapons Melee: Tsukiyo, Firebreak, Ripsaw). A swing finds up to Hits zombies inside its
 -- arc (Range from the eye, Arc half-angle, a clear line to each) and sends them on the Knife remote as
--- (hits, nil, name); the server checks every one (Services/Combat onMelee). Hold weapons (Ripsaw) keep cutting at
--- Cooldown ticks while the button is down and the tank has fuel.
+-- (hits, nil, name, move); the server checks every one (Services/Combat onMelee). Swings follow cfg.Moves in turn
+-- (MeleeMoves poses, whoosh before contact, hit-stop + kick on contact, a miss tail otherwise) and keep coming while
+-- the button is held. Hold weapons (Ripsaw) grind at Cooldown ticks while held and the tank has fuel; its engine idles
+-- while it is out and revs while held.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,6 +24,54 @@ local Melee = { held = false }
 local last = -math.huge
 local side = -1
 local name, cfg
+local combo, lastEnd = 0, -math.huge -- which of cfg.Moves comes next; the combo starts over after ComboReset s idle
+
+-- per weapon: whoosh + hit sounds, camera kick scale (Config/Sounds)
+local FEEL = {
+	Tsukiyo = { whoosh = "MeleeWhooshBlade", hit = "MeleeHitBlade", kick = 1 },
+	Firebreak = { whoosh = "MeleeWhooshHeavy", hit = "MeleeHitHeavy", kick = 1.8 },
+	Ripsaw = { hit = "MeleeHitBlade", kick = 0.2 },
+}
+
+-- Ripsaw engine: one running take looped between StartAt and StartAt + Length; idles low, revs while grinding
+local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
+local engine, engineConn
+local function stopEngine()
+	if engineConn then
+		engineConn:Disconnect()
+		engineConn = nil
+	end
+	if engine then
+		engine:Destroy()
+		engine = nil
+	end
+end
+local function startEngine()
+	stopEngine()
+	local e = Sounds.RipsawEngine
+	if not e then
+		return
+	end
+	Sfx.play("RipsawStart")
+	engine = Instance.new("Sound")
+	engine.Name = "RipsawEngine"
+	engine.SoundId = "rbxassetid://" .. e.Id
+	engine.Volume = 0
+	engine.Looped = true
+	engine.SoundGroup = Sfx.groups.SFX
+	engine.Parent = Sfx.groups.SFX
+	engine.TimePosition = e.StartAt
+	engine:Play()
+	local rev = 0
+	engineConn = RunService.Heartbeat:Connect(function(dt)
+		if engine.TimePosition > e.StartAt + e.Length or engine.TimePosition < e.StartAt then
+			engine.TimePosition = e.StartAt
+		end
+		rev += ((Melee.held and 1 or 0) - rev) * math.min(1, dt * 6)
+		engine.PlaybackSpeed = e.Pitch * (0.82 + 0.38 * rev)
+		engine.Volume = e.Volume * (0.55 + 0.9 * rev)
+	end)
+end
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
@@ -40,8 +90,14 @@ function Melee.set(weapon: string?)
 	else
 		name, cfg = nil, nil
 	end
+	combo = 0
 	Melee.held = false
 	Viewmodel.grind(false)
+	if cfg and cfg.Fuel then
+		startEngine()
+	else
+		stopEngine()
+	end
 end
 
 function Melee.active(): boolean
@@ -60,17 +116,23 @@ local function inArc(cam: CFrame)
 	for _, zombie in folder:GetChildren() do
 		local hum = zombie:FindFirstChildOfClass("Humanoid")
 		if hum and hum.Health > 0 then
-			local best, bestPos, bestDist = nil, nil, cfg.Range
+			local best, bestPos, bestDist, bestOff = nil, nil, nil, math.huge
 			for _, part in zombie:GetDescendants() do
-				if part:IsA("BasePart") and part.Transparency < 1 then
+				-- the body boxes (invisible, queryable; the skin rides on them) so the server knows head from arm
+				if part:IsA("BasePart") and part.CanQuery and part.Name ~= "HumanoidRootPart" and part.Name ~= "Blocker" then
 					local inside = part.CFrame:PointToObjectSpace(cam.Position)
 					local half = part.Size / 2
 					local p = part.CFrame:PointToWorldSpace(Vector3.new(
 						math.clamp(inside.X, -half.X, half.X), math.clamp(inside.Y, -half.Y, half.Y), math.clamp(inside.Z, -half.Z, half.Z)))
 					local to = p - cam.Position
 					local d = to.Magnitude
-					if d < bestDist and (d < 1.5 or to.Unit:Dot(cam.LookVector) > cosArc) then
-						best, bestPos, bestDist = part, p, d
+					if d < cfg.Range and (d < 1.5 or to.Unit:Dot(cam.LookVector) > cosArc) then
+						-- the part the crosshair is on (aim at the head, cut the head), not whatever reaches out nearest
+						local c = part.Position - cam.Position
+						local off = (c - cam.LookVector * math.max(0, c:Dot(cam.LookVector))).Magnitude
+						if off < bestOff then
+							best, bestPos, bestDist, bestOff = part, p, d, off
+						end
 					end
 				end
 			end
@@ -115,31 +177,44 @@ local function lunge(root, goal: Vector3)
 	end)
 end
 
-local function cut(weapon)
+local function cut(weapon, move)
 	local cam = camera()
 	local hits, sent = inArc(cam), {}
 	for i = 1, math.min(#hits, cfg.Hits) do
 		table.insert(sent, { hits[i][1], hits[i][2] })
 	end
-	Net.fire("Knife", sent, nil, weapon)
-	if #sent > 0 then
-		for _, h in sent do
-			Impact.hit({ Instance = h[1], Position = h[2], Normal = -cam.LookVector }, true, cam.LookVector)
-		end
-		local s = Sfx.play("KnifeHit")
-		if s and cfg.Hold then
-			s.PlaybackSpeed *= 0.7
-		end
+	Net.fire("Knife", sent, nil, weapon, move)
+	local feel = FEEL[weapon] or FEEL.Tsukiyo
+	if #sent == 0 then
 		if not cfg.Hold then
-			FirstPerson.kick(-2.2, 1.2 * side, -2.5 * side)
+			Sfx.play("MeleeMiss")
 		end
+		return 0
+	end
+	local head = false
+	for _, h in sent do
+		Impact.hit({ Instance = h[1], Position = h[2], Normal = -cam.LookVector }, true, cam.LookVector)
+		head = head or h[1].Name == "Head"
+	end
+	local s = Sfx.play(feel.hit)
+	if s and cfg.Hold then
+		s.Volume *= 0.5
+	end
+	if head and not cfg.Hold then
+		Sfx.play("MeleeHead")
+	end
+	if not cfg.Hold then
+		-- weight: the swing holds on contact, the view jolts with it (heavier weapons more)
+		Viewmodel.hitstop(cfg.HitStop or 0.06)
+		local k = feel.kick
+		FirstPerson.kick(-2.4 * k, 1.4 * side * k, -3 * side * k)
 	end
 	return #sent
 end
 
 local function swing()
 	local now = os.clock()
-	if not cfg or now - last < cfg.Cooldown then
+	if not cfg or now < lastEnd - 0.04 then -- a swing plays out (a press during it is caught by step while held)
 		return
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -150,29 +225,65 @@ local function swing()
 		Viewmodel.grind(false)
 		return
 	end
-	last = now
 	local weapon = name
 	if cfg.Hold then
+		if now - last < cfg.Cooldown then
+			return
+		end
+		last = now
 		Viewmodel.grind(true)
-		FirstPerson.kick(0.15, (math.random() - 0.5) * 0.3, (math.random() - 0.5) * 0.4)
+		FirstPerson.kick(0.25, (math.random() - 0.5) * 0.5, (math.random() - 0.5) * 0.7)
 		cut(weapon)
 		return
 	end
-	side = -side
-	Viewmodel.swing(cfg.Swing, side)
-	FirstPerson.kick(0.8, -1 * side, 1.5 * side) -- wind-up
+	if now - lastEnd > (cfg.ComboReset or 1) then
+		combo = 0
+	end
+	combo = combo % #cfg.Moves + 1
+	local index = combo
+	local move = cfg.Moves[index]
+	last = now
+	lastEnd = now + move.Time
+	side = move.Mirror and -1 or 1
+	Viewmodel.swing(move.Name, move.Time, side, move.OneHand)
+	local feel = FEEL[weapon] or FEEL.Tsukiyo
+	-- wind-up: the view leans into it
+	FirstPerson.kick(0.6 * feel.kick, -0.6 * side, 1 * side)
 	local first = inArc(camera())[1]
 	if first and cfg.Lunge > 0 then
-		task.delay(math.max(0, cfg.HitDelay - 0.1), lunge, root, first[2])
+		task.delay(math.max(0, move.Hit - 0.1), lunge, root, first[2])
 	end
-	task.delay(cfg.HitDelay, function()
+	task.delay(math.max(0, move.Hit - 0.09), function()
+		if name == weapon then
+			Sfx.play(move.OneHand and "MeleeWhooshLight" or feel.whoosh)
+		end
+	end)
+	task.delay(move.Hit, function()
 		if name ~= weapon then
 			return -- swapped away mid-swing
 		end
-		FirstPerson.kick(-1.8, 3 * side, -4.5 * side)
-		cut(weapon)
+		cut(weapon, index)
 	end)
 end
+
+-- what the server decided about a hit (Services/Combat onMelee): a lodged blade, or a head / limb thrown off
+Net.on("Knife", function(info)
+	if type(info) ~= "table" or not cfg then
+		return
+	end
+	if info.kind == "Stick" then
+		Viewmodel.stick(0.3)
+		FirstPerson.kick(-1, 0.4, 1.5)
+		task.delay(0.3, function()
+			Sfx.play("MeleeYank")
+			FirstPerson.kick(2.2, -0.6, -2)
+		end)
+	elseif info.kind == "Sever" then
+		Sfx.play("MeleeSever")
+		Viewmodel.hitstop(0.08)
+		FirstPerson.kick(-3, 1.5 * side, -4 * side)
+	end
+end)
 
 function Melee.press()
 	Melee.held = true
@@ -192,6 +303,8 @@ function Melee.step()
 		else
 			Viewmodel.grind(false)
 		end
+	elseif cfg and Melee.held then
+		swing() -- held down: the combo carries on swing after swing
 	end
 end
 
@@ -202,9 +315,9 @@ if RunService:IsStudio() then
 			return
 		end
 		player:SetAttribute("DevSwing", nil)
-		devCam, last = cf, -math.huge
+		devCam, last = cf, -math.huge -- the combo carries on between dev swings (lastEnd kept)
 		swing()
-		task.delay(cfg.HitDelay + 0.05, function()
+		task.delay(1.2, function()
 			if devCam == cf then
 				devCam = nil
 			end

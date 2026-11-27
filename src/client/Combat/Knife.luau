@@ -19,6 +19,7 @@ local cfg = KnifeSlot.cfg(player) -- the slot-3 knife's stats follow StartKnife 
 local Knife = {}
 local last = -math.huge
 local side = -1
+local combo = 0
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
@@ -92,16 +93,23 @@ function Knife.slash()
 	end
 	last = now
 	side = -side
-	Viewmodel.slash(cfg.Swing, side)
+	-- knife-slot picks (Knuckler / Hawk) swing their own moves in turn (MeleeMoves), with their own sounds
+	local move = cfg.Moves and cfg.Moves[(combo % #cfg.Moves) + 1]
+	combo += 1
+	local hitDelay = move and move.Hit or cfg.HitDelay
+	Viewmodel.slash(move and move.Time or cfg.Swing, move and 1 or side, move and move.Name)
+	if move then
+		task.delay(math.max(0, hitDelay - 0.08), Sfx.play, "MeleeWhooshLight")
+	end
 	-- wind-up: tiny pull the other way, then the punch lands with the arc
 	FirstPerson.kick(0.5, -0.8 * side, 1.2 * side)
 
 	local goal = target(root)
 	if goal then
-		task.delay(cfg.HitDelay - cfg.LungeTime, lunge, root, goal)
+		task.delay(math.max(0, hitDelay - cfg.LungeTime), lunge, root, goal)
 	end
 
-	task.delay(cfg.HitDelay, function()
+	task.delay(hitDelay, function()
 		FirstPerson.kick(-1.4, 2.6 * side, -4 * side)
 		local cam = camera()
 		params.FilterDescendantsInstances = { player.Character, workspace.CurrentCamera, Fx.folder }
@@ -128,8 +136,18 @@ function Knife.slash()
 			Impact.hit(result, true, cam.LookVector)
 		end
 		if hit and Zombies.modelOf(hit) then
-			Sfx.play("KnifeHit")
+			if move then
+				Sfx.play(move.Punch and "MeleePunch" or cfg.Name == "Hawk" and "MeleeHitBlade" or "MeleeHitStab")
+				if hit.Name == "Head" then
+					Sfx.play("MeleeHead")
+				end
+				Viewmodel.hitstop(0.045)
+			else
+				Sfx.play("KnifeHit")
+			end
 			FirstPerson.kick(-1.6, 0.6 * side, -1.5 * side)
+		elseif move then
+			Sfx.play("MeleeMiss")
 		end
 	end)
 end

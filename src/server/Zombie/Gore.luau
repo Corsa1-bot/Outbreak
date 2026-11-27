@@ -23,6 +23,12 @@ local SOFT = "rbxasset://textures/particles/smoke_main.dds"
 local rng = Random.new()
 
 local Gore = {}
+Gore.lastGib = nil -- the piece the latest sever threw (main-slot melee flings it harder: Services/Combat)
+
+-- which body piece a hit part belongs to ("Head", "LeftUpperArm", ...), or nil
+function Gore.piece(part: BasePart): string?
+	return PIECE[part.Name]
+end
 
 local function gibFolder()
 	local f = workspace:FindFirstChild("Gibs")
@@ -191,6 +197,7 @@ function Gore.sever(zombie: Model, pieceName: string, dir: Vector3)
 	bleed(piece, at, -out, 0.5)
 
 	pcall(piece.SetNetworkOwner, piece, nil)
+	Gore.lastGib = piece
 	local mass = piece.AssemblyMass
 	local kick = dir * rng:NextNumber(18, 30) + Vector3.new(0, rng:NextNumber(12, 20), 0) + out * 8
 	piece:ApplyImpulse(kick * mass)
@@ -340,6 +347,9 @@ function Gore.hit(zombie: Model, part: BasePart, damage: number, killing: boolea
 		return false
 	end
 	local cut = killing or progress >= 1
+	if cut and pieceName == "Head" and zombie:GetAttribute("KeepHead") then
+		cut = false -- a melee blade is lodged in it (Services/Combat): it yanks free instead
+	end
 	if cut then
 		Gore.sever(zombie, pieceName, dir)
 		return pieceName == "Head"

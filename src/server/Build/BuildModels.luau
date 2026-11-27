@@ -19,7 +19,7 @@ local Kit6 = require(script.Parent.ModelKit3)
 local Kit7 = require(script.Parent.ModelKit4)
 -- MeleeKit: Armoury II melee (Knuckler, Hawk, Tsukiyo, Firebreak, Ripsaw), same tool on assets/design/Armoury2/melee-kit.mjs
 local KitMelee = require(script.Parent.MeleeKit)
-local REV = "b11" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b12" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. REV
 
@@ -48,6 +48,14 @@ local MAT = {
 }
 -- design groups that stay out of the game model (Tsukiyo's scabbard is shown beside the sword in the viewer only)
 local DROP = { Tsukiyo = { Saya = true } }
+-- melee grips read skinny in first person (user 2026-11-27): the Handle group's cross-section grows by k about the
+-- haft line (kit x = 0, y = 0, along Z) for parts centred at z >= zMin (the hands' end, not inside the head); skip = names
+local THICK = {
+	Knuckler = { k = 1.3, zMin = -0.12 },
+	Hawk = { k = 1.35, zMin = -0.45, skip = "^HeadScrew" },
+	Tsukiyo = { k = 1.25, zMin = 0.03 },
+	Firebreak = { k = 1.4, zMin = -2 },
+}
 -- Wall guns have no wood texture and no wood detail slivers (grain, worn chips, bevel lines, checkering): flat dark
 -- walnut parts only (user, 2026-11-25). Box guns keep theirs until the user gets to them.
 local PLAIN_WOOD = { SMG = true, Shotgun = true, MG = true, Coachgun = true, Ranger = true, Patriot = true, Speakeasy = true }
@@ -183,10 +191,17 @@ local function buildProp(name: string, groups)
 				source = #kept > 0 and kept or source
 			end
 			local list = biggestFirst(source)
-			local main = makePart(list[1], model, CFrame.identity)
+			local th = g.group == "Handle" and THICK[name]
+			local function thick(e)
+				if th and e.cf[3] >= th.zMin and not (th.skip and e.name:match(th.skip)) then
+					return Vector3.new(th.k, th.k, 1)
+				end
+				return nil
+			end
+			local main = makePart(list[1], model, CFrame.identity, thick(list[1]))
 			main.Name = g.group
 			for i = 2, #list do
-				makePart(list[i], main, CFrame.identity)
+				makePart(list[i], main, CFrame.identity, thick(list[i]))
 			end
 			mains[g.group] = main
 			if g.group == "RightFist" then -- hidden until the knife is out (lane B toggles it)

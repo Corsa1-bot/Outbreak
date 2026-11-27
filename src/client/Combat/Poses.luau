@@ -387,39 +387,6 @@ end
 
 local LOWERED = CFrame.new(0.05, -0.55, 0.25) * CFrame.Angles(rad(-40), 0, rad(12))
 
--- Main-slot melee swings (Viewmodel.swing): keyframes like SLASH, around the elbow, mirrored by arg.side.
--- Kept simple (user rule): wind-up, the cut, a short follow-through, back to the hold.
-Poses.MELEE = {
-	-- katana: drawn up and back on the right, a fast diagonal cut down and across the view
-	Tsukiyo = {
-		{ u = 0, pos = Vector3.zero, rot = Vector3.zero },
-		{ u = 0.26, pos = Vector3.new(0.1, 0.18, 0.08), rot = Vector3.new(30, -22, -28), ease = "inout" },
-		{ u = 0.4, pos = Vector3.new(-0.18, -0.12, -0.25), rot = Vector3.new(-38, 42, 48), ease = "in" },
-		{ u = 0.58, pos = Vector3.new(-0.24, -0.18, -0.2), rot = Vector3.new(-44, 50, 54), ease = "out" },
-		{ u = 1, pos = Vector3.zero, rot = Vector3.zero, ease = "inout" },
-	},
-	-- fire axe: hauled up overhead, a heavy chop straight down
-	Firebreak = {
-		{ u = 0, pos = Vector3.zero, rot = Vector3.zero },
-		{ u = 0.36, pos = Vector3.new(0.02, 0.22, 0.14), rot = Vector3.new(48, -6, -8), ease = "inout" },
-		{ u = 0.48, pos = Vector3.new(0, -0.2, -0.28), rot = Vector3.new(-55, 6, 6), ease = "in" },
-		{ u = 0.66, pos = Vector3.new(0, -0.24, -0.24), rot = Vector3.new(-58, 6, 6), ease = "out" },
-		{ u = 1, pos = Vector3.zero, rot = Vector3.zero, ease = "inout" },
-	},
-}
-
-function Poses.melee(u, arg)
-	local keys, side = arg.keys, arg.side or 1
-	for i = 2, #keys do
-		local a, b = keys[i - 1], keys[i]
-		if u <= b.u then
-			local t = EASE[b.ease]((u - a.u) / (b.u - a.u))
-			return slashKey(a, side):Lerp(slashKey(b, side), t), ID, 0, false, false
-		end
-	end
-	return ID, ID, 0, false, false
-end
-
 function Poses.equip(u)
 	return LOWERED:Lerp(ID, 1 - (1 - u) ^ 3), ID, 0, false, false
 end

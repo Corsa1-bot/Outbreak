@@ -12,14 +12,15 @@ end
 
 local MeleeMoves = {}
 
--- FIRE AXE: hauled up overhead (a little dip first), a heavy chop down through the target, the head carries on low,
--- then comes back up and settles.
+-- FIRE AXE: hauled up over the right shoulder (a little dip first), a heavy chop down through the target, the head
+-- carries on low, then comes back up and settles. Every strike spends 3+ frames in view (review: a strike that
+-- crossed the screen in one frame read as a pop): the peak sits ~0.08 before contact with a key between.
 MeleeMoves.AxeOverhead = {
 	K(0, 0, 0, 0, 0, 0, 0),
 	K(0.12, 0.02, -0.03, 0.02, -6, 0, 3), -- a little dip
-	K(0.3, 0.22, 0.28, -0.08, 8, -5, -18), -- cocked up over the right shoulder, head off the top
-	K(0.4, 0.25, 0.33, -0.1, 13, -6, -21), -- the top: a beat of weight
-	K(0.44, 0.12, 0.33, -0.12, -15, 2, 0),
+	K(0.3, 0.18, 0.22, -0.08, 6, -4, -16), -- cocked up over the right shoulder
+	K(0.38, 0.2, 0.26, -0.1, 10, -5, -19), -- the top: a beat of weight
+	K(0.43, 0.1, 0.3, -0.12, -14, 2, 0),
 	K(0.47, 0, 0.3, -0.12, -50, 10, 22), -- contact: the head lands on the crosshair
 	K(0.57, -0.05, -0.4, -0.15, -62, 12, 26), -- carries on down out of the bottom
 	K(0.74, 0, -0.1, -0.05, -16, 4, 8),
@@ -30,22 +31,24 @@ MeleeMoves.AxeOverhead = {
 MeleeMoves.AxeCleave = {
 	K(0, 0, 0, 0, 0, 0, 0),
 	K(0.1, 0.03, -0.02, 0.02, -3, -3, 2),
-	K(0.3, 0.22, 0.4, 0.05, -5, 15, -75), -- drawn back to the right
-	K(0.37, 0.24, 0.42, 0.06, -5, 10, -78),
+	K(0.27, 0.16, 0.28, -0.02, -5, 15, -72), -- drawn back to the right, kept low and in (the sleeve stays down)
+	K(0.33, 0.17, 0.3, -0.02, -5, 12, -75),
+	K(0.38, 0.09, 0.33, -0.04, -5, 48, -75),
 	K(0.42, 0, 0.35, -0.05, -5, 80, -75), -- contact: the head crosses the crosshair
 	K(0.5, -0.45, 0.25, -0.3, -8, 115, -75), -- out past the left
 	K(0.66, -0.25, 0.1, -0.1, -5, 60, -40),
 	K(0.86, 0.015, 0, 0.01, 2, -3, 3),
 	K(1, 0, 0, 0, 0, 0, 0),
 }
--- one hand: a short, quick chop off the wrist
+-- one hand: a short, quick chop off the wrist (hand and forearm kept in view)
 MeleeMoves.AxeJab = {
 	K(0, 0, 0, 0, 0, 0, 0),
-	K(0.14, 0.1, 0.15, 0, 10, -5, -10),
-	K(0.22, 0.11, 0.17, 0, 12, -5, -11),
-	K(0.28, 0, 0.3, -0.12, -38, 8, 15), -- contact
-	K(0.4, 0, 0.05, -0.1, -48, 8, 18),
-	K(0.68, 0, -0.03, -0.03, -8, 1, 2),
+	K(0.12, 0.1, 0.17, 0, 10, -5, -10),
+	K(0.17, 0.11, 0.19, 0, 12, -5, -11),
+	K(0.23, 0.05, 0.32, -0.1, -14, 2, 2),
+	K(0.28, 0, 0.4, -0.2, -36, 8, 15), -- contact
+	K(0.4, 0, 0.2, -0.18, -46, 8, 18),
+	K(0.68, 0, -0.02, -0.03, -8, 1, 2),
 	K(0.85, 0, 0.01, 0.01, 2, 0, 0),
 	K(1, 0, 0, 0, 0, 0, 0),
 }
@@ -54,8 +57,9 @@ MeleeMoves.AxeJab = {
 MeleeMoves.KatanaDiag = {
 	K(0, 0, 0, 0, 0, 0, 0),
 	K(0.1, 0.03, 0.02, 0.03, 4, -4, -4),
-	K(0.26, 0.25, 0.3, -0.05, 10, -10, -35), -- raised to the right, the edge laid over
-	K(0.33, 0.27, 0.33, -0.06, 12, -12, -38),
+	K(0.22, 0.22, 0.32, -0.05, 9, -9, -32), -- raised to the right, the edge laid over (above the HUD corner)
+	K(0.28, 0.24, 0.35, -0.06, 11, -11, -36),
+	K(0.33, 0.12, 0.31, -0.1, -12, 2, -3),
 	K(0.37, 0, 0.25, -0.15, -35, 15, 30), -- contact: across the crosshair
 	K(0.46, -0.3, 0.12, -0.15, -50, 30, 50), -- out low to the left
 	K(0.6, -0.28, 0.08, -0.12, -48, 28, 48),
@@ -66,11 +70,12 @@ MeleeMoves.KatanaDiag = {
 MeleeMoves.KatanaFlat = {
 	K(0, 0, 0, 0, 0, 0, 0),
 	K(0.12, 0.03, -0.02, 0.02, -3, -3, 2),
-	K(0.3, 0.22, 0.4, 0.05, -5, 15, -75),
-	K(0.36, 0.24, 0.42, 0.06, -5, 10, -78),
-	K(0.4, 0, 0.35, -0.05, -5, 80, -75), -- contact
-	K(0.48, -0.45, 0.25, -0.3, -8, 115, -75),
-	K(0.66, -0.25, 0.1, -0.1, -5, 60, -40),
+	K(0.26, 0.18, 0.28, 0.0, -5, 15, -75),
+	K(0.31, 0.19, 0.3, 0.0, -5, 12, -78),
+	K(0.36, 0.09, 0.32, -0.03, -5, 48, -76),
+	K(0.4, 0, 0.32, -0.05, -5, 80, -75), -- contact
+	K(0.48, -0.45, 0.2, -0.3, -8, 115, -75), -- (the tip left the top edge at 0.25 up)
+	K(0.66, -0.25, 0.08, -0.1, -5, 60, -40),
 	K(0.86, 0.015, 0, 0.01, 2, -3, 3),
 	K(1, 0, 0, 0, 0, 0, 0),
 }
@@ -86,12 +91,14 @@ MeleeMoves.KatanaThrust = {
 	K(1, 0, 0, 0, 0, 0, 0),
 }
 
--- TOMAHAWK: a quick overhead chop (the Firebreak's, shorter), and a hook that bites then pulls back toward you
+-- TOMAHAWK: a quick overhead chop (the Firebreak's, shorter, the head in view all the way down), and a hook that
+-- bites side-on, carries through to the left and pulls back toward you
 MeleeMoves.HawkChop = {
 	K(0, 0, 0, 0, 0, 0, 0),
 	K(0.1, 0.02, -0.02, 0.02, -4, 0, 2),
-	K(0.27, 0.2, 0.25, -0.06, 8, -5, -16),
-	K(0.32, 0.22, 0.28, -0.07, 11, -6, -18),
+	K(0.22, 0.15, 0.13, -0.06, 4, -4, -12),
+	K(0.27, 0.16, 0.15, -0.07, 6, -5, -14), -- cocked, head just inside the top right
+	K(0.31, 0.08, 0.22, -0.1, -16, 2, 2),
 	K(0.355, 0, 0.28, -0.12, -45, 8, 18), -- contact
 	K(0.46, -0.04, -0.3, -0.14, -55, 10, 22),
 	K(0.7, 0, -0.08, -0.04, -14, 3, 6),
@@ -100,34 +107,37 @@ MeleeMoves.HawkChop = {
 }
 MeleeMoves.HawkHook = {
 	K(0, 0, 0, 0, 0, 0, 0),
-	K(0.16, 0.2, 0.3, 0.03, -5, 15, -70), -- laid over, drawn back right
-	K(0.24, 0.22, 0.32, 0.04, -5, 12, -72),
-	K(0.3, 0, 0.3, -0.1, -5, 70, -70), -- contact: the beard bites
-	K(0.4, -0.08, 0.28, -0.12, -5, 75, -70),
-	K(0.55, -0.04, 0.22, 0.15, 0, 50, -60), -- the pull back toward you
-	K(0.7, -0.02, 0.08, 0.05, 0, 20, -25),
+	K(0.12, 0.2, 0.16, 0.02, -12, -5, -12), -- drawn back to the right
+	K(0.19, 0.22, 0.18, 0.03, -13, -8, -13),
+	K(0.25, 0.11, 0.15, -0.16, -18, 24, -11),
+	K(0.3, 0, 0.12, -0.3, -22, 55, -10), -- contact: the beard bites, blade side-on at the crosshair
+	K(0.4, -0.2, 0.08, -0.28, -24, 80, -10), -- carries through to the left
+	K(0.55, -0.08, 0.06, 0.1, -10, 45, -8), -- the pull back toward you
+	K(0.7, -0.02, 0.03, 0.04, -3, 15, -3),
 	K(0.88, 0, 0, 0, 1, -1, 0),
 	K(1, 0, 0, 0, 0, 0, 0),
 }
 
--- TRENCH KNIFE: a straight stab, and a punch that turns the knuckle guard into the face
+-- TRENCH KNIFE: a straight stab and a punch that turns the knuckle guard into the face, both up through the crosshair
 MeleeMoves.KnuckleStab = {
 	K(0, 0, 0, 0, 0, 0, 0),
 	K(0.12, 0.02, -0.02, 0.1, 8, 0, -4),
-	K(0.24, 0.03, -0.03, 0.14, 10, 0, -5),
-	K(0.31, -0.04, 0.02, -0.4, -8, 6, 0), -- contact
-	K(0.42, -0.05, 0.02, -0.42, -9, 6, 0),
-	K(0.7, 0, 0, -0.06, -2, 1, 0),
+	K(0.22, 0.03, -0.02, 0.14, 10, 0, -5),
+	K(0.27, -0.03, 0.08, -0.16, 3, 3, -2),
+	K(0.31, -0.1, 0.18, -0.42, -2, 8, 0), -- contact
+	K(0.42, -0.11, 0.18, -0.44, -3, 8, 0),
+	K(0.7, -0.01, 0.03, -0.06, -1, 1, 0),
 	K(0.86, 0, 0, 0.01, 1, 0, 0),
 	K(1, 0, 0, 0, 0, 0, 0),
 }
 MeleeMoves.KnucklePunch = {
 	K(0, 0, 0, 0, 0, 0, 0),
-	K(0.14, 0.06, -0.05, 0.12, 25, 10, -35),
-	K(0.26, 0.07, -0.06, 0.15, 28, 10, -40),
-	K(0.33, -0.1, 0.06, -0.42, 40, 5, -80), -- contact
-	K(0.43, -0.11, 0.06, -0.44, 42, 5, -82),
-	K(0.7, -0.02, 0.01, -0.06, 8, 1, -15),
+	K(0.12, 0.06, -0.05, 0.12, 25, 10, -35),
+	K(0.22, 0.07, -0.06, 0.15, 28, 10, -40),
+	K(0.28, -0.03, 0.08, -0.15, 34, 7, -60),
+	K(0.33, -0.14, 0.2, -0.42, 40, 5, -80), -- contact
+	K(0.43, -0.15, 0.2, -0.44, 42, 5, -82),
+	K(0.7, -0.03, 0.04, -0.06, 8, 1, -15),
 	K(0.87, 0, 0, 0.01, -1, 0, 2),
 	K(1, 0, 0, 0, 0, 0, 0),
 }

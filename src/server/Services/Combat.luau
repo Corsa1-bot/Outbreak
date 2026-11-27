@@ -520,6 +520,9 @@ local function onMelee(player, name, hits, move)
 							gib:ApplyImpulse((dir * 45 + Vector3.new(0, 22, 0)) * gib.AssemblyMass)
 							Remotes.get("Knife"):FireClient(player, { kind = "Sever", pos = pos, head = piece == "Head" })
 						end
+					elseif not boss and Gore.lastGib and Gore.lastGib.Parent then
+						-- a killing cut took something off anyway (Gore): the player still hears and feels it
+						Remotes.get("Knife"):FireClient(player, { kind = "Sever", pos = pos, head = piece == "Head" })
 					end
 				end
 			end

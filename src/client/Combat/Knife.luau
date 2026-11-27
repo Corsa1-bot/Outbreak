@@ -20,6 +20,12 @@ local Knife = {}
 local last = -math.huge
 local side = -1
 local combo = 0
+-- each knife-slot pick sounds like itself (Config/Sounds): the trench knife's light flick and stab, the tomahawk's
+-- thicker swish and wet hack
+local PICK = {
+	Knuckler = { whoosh = "MeleeWhooshLight", hit = "MeleeHitStab" },
+	Hawk = { whoosh = "HawkWhoosh", hit = "HawkHit" },
+}
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
@@ -93,13 +99,13 @@ function Knife.slash()
 	end
 	last = now
 	side = -side
-	-- knife-slot picks (Knuckler / Hawk) swing their own moves in turn (MeleeMoves), with their own sounds
+	-- knife-slot picks (Knuckler / Hawk) swing their own moves in turn (MeleeMoves), with their own sounds (PICK)
 	local move = cfg.Moves and cfg.Moves[(combo % #cfg.Moves) + 1]
 	combo += 1
 	local hitDelay = move and move.Hit or cfg.HitDelay
 	Viewmodel.slash(move and move.Time or cfg.Swing, move and 1 or side, move and move.Name)
 	if move then
-		task.delay(math.max(0, hitDelay - 0.08), Sfx.play, "MeleeWhooshLight")
+		task.delay(math.max(0, hitDelay - 0.08), Sfx.play, (PICK[cfg.Name] or PICK.Knuckler).whoosh)
 	end
 	-- wind-up: tiny pull the other way, then the punch lands with the arc
 	FirstPerson.kick(0.5, -0.8 * side, 1.2 * side)
@@ -131,13 +137,35 @@ function Knife.slash()
 		end
 		local hit = result and result.Instance or (goal and goal.Parent and goal)
 		local pos = result and result.Position or (hit and hit.Position)
+		-- the fat sphere touches whatever reaches out first (an arm, the invisible root): cut the body box the
+		-- crosshair is on instead, so aiming at the head takes the head (main-slot melee does the same)
+		local model = hit and Zombies.modelOf(hit)
+		if model then
+			local best, bestOff = nil, math.huge
+			for _, part in model:GetDescendants() do
+				if part:IsA("BasePart") and part.CanQuery and part.Name ~= "HumanoidRootPart" and part.Name ~= "Blocker" then
+					local c = part.Position - cam.Position
+					local along = c:Dot(cam.LookVector)
+					local off = (c - cam.LookVector * math.max(0, along)).Magnitude
+					if along > -1 and c.Magnitude < reach.Magnitude + 2.5 and off < bestOff then
+						best, bestOff = part, off
+					end
+				end
+			end
+			if best and best ~= hit then
+				hit = best
+				local inside = best.CFrame:PointToObjectSpace(cam.Position + cam.LookVector * math.max(0, (best.Position - cam.Position):Dot(cam.LookVector)))
+				local half = best.Size / 2
+				pos = best.CFrame:PointToWorldSpace(Vector3.new(math.clamp(inside.X, -half.X, half.X), math.clamp(inside.Y, -half.Y, half.Y), math.clamp(inside.Z, -half.Z, half.Z)))
+			end
+		end
 		Net.fire("Knife", hit, pos)
 		if result then
 			Impact.hit(result, true, cam.LookVector)
 		end
 		if hit and Zombies.modelOf(hit) then
 			if move then
-				Sfx.play(move.Punch and "MeleePunch" or cfg.Name == "Hawk" and "MeleeHitBlade" or "MeleeHitStab")
+				Sfx.play(move.Punch and "MeleePunch" or (PICK[cfg.Name] or PICK.Knuckler).hit)
 				if hit.Name == "Head" then
 					Sfx.play("MeleeHead")
 				end

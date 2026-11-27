@@ -40,7 +40,7 @@ local gui = new("ScreenGui", {
 	Enabled = false,
 	Parent = player:WaitForChild("PlayerGui"),
 })
-gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets -- below Roblox's top bar, inside the notch (only shown on touch)
 
 local IDLE, PRESSED = 0.35, 0.1
 local buttons = {}

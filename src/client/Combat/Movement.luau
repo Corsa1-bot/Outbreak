@@ -51,6 +51,22 @@ function Movement.stopSprint()
 	wantSprint = false
 end
 
+-- touch buttons (UI/TouchControls): sprint and crouch as toggles
+function Movement.toggleSprint()
+	wantSprint = not wantSprint
+	crouchToggle = false
+end
+function Movement.toggleCrouch()
+	crouchToggle = not crouchToggle
+	wantSprint = false
+end
+function Movement.sprintOn()
+	return wantSprint
+end
+function Movement.crouchOn()
+	return crouchToggle or crouchHeld
+end
+
 -- extra spread (deg): big in the air, fading after a landing
 function Movement.spreadPenalty()
 	if airborne then

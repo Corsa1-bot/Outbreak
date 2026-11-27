@@ -14,6 +14,13 @@ local holder = new("Frame", {
 	Parent = gui,
 })
 fit(holder)
+-- no keyboard: the touch controls have a settings button instead (and the weapon card takes this corner)
+local Device = require(script.Parent.Device)
+local function show()
+	holder.Visible = not Device.touch()
+end
+Device.changed(show)
+show()
 
 local key = new("TextLabel", {
 	AnchorPoint = Vector2.new(1, 0),

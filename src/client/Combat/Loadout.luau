@@ -86,22 +86,54 @@ local function refreshShown()
 	Viewmodel.setShown(playing())
 end
 
+local Loadout = {}
+
+-- the trigger: shoot / swing / slash; release() lets go of a held auto or a charged swing (also the touch FIRE button)
+function Loadout.press()
+	if not playing() then
+		return
+	end
+	if current == "Knife" and not downed() then
+		Knife.slash()
+	elseif Melee.active() then
+		if not downed() then
+			Melee.press()
+		end
+	else
+		Gun.held = true
+		Gun.trigger()
+	end
+end
+function Loadout.release()
+	Gun.held = false
+	Melee.release()
+end
+function Loadout.reload()
+	if playing() then
+		Gun.reload()
+	end
+end
+function Loadout.knife()
+	if playing() and not downed() then
+		Gun.cancel()
+		Melee.release()
+		Knife.slash()
+	end
+end
+function Loadout.swap()
+	if playing() then
+		swapNext(1)
+	end
+end
+Loadout.playing = playing
+
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed or not playing() then
 		return
 	end
 	local key = input.KeyCode
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or key == Key.ButtonR2 then
-		if current == "Knife" and not downed() then
-			Knife.slash()
-		elseif Melee.active() then
-			if not downed() then
-				Melee.press()
-			end
-		else
-			Gun.held = true
-			Gun.trigger()
-		end
+		Loadout.press()
 	elseif key == Settings.key("KeyReload") or key == Key.ButtonX then
 		Gun.reload()
 	elseif (key == Settings.key("KeyKnife") or key == Key.ButtonR1) and not downed() then
@@ -121,8 +153,7 @@ end)
 
 UserInputService.InputEnded:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Key.ButtonR2 then
-		Gun.held = false
-		Melee.release()
+		Loadout.release()
 	end
 end)
 
@@ -169,4 +200,4 @@ RunService.RenderStepped:Connect(function(dt)
 	Crosshair.set(Gun.parts, current == "Knife" or Melee.active(), on, Aim.amount())
 end)
 
-return {}
+return Loadout

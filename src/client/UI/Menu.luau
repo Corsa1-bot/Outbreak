@@ -23,13 +23,17 @@ local gui = new("ScreenGui", {
 	IgnoreGuiInset = true,
 	ResetOnSpawn = false,
 	DisplayOrder = 10,
-	ScreenInsets = Enum.ScreenInsets.None,
+	-- buttons + pages inside the device safe area (a phone notch sat over the left button column); the backdrop below
+	-- bleeds past it (ClipToDeviceSafeArea off) so no game shows in the notch strip. A PC has no insets.
+	ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+	ClipToDeviceSafeArea = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	Parent = playerGui,
 })
 
 local bg = new("Frame", {
-	Size = UDim2.fromScale(1, 1),
+	Position = UDim2.fromOffset(-120, -120),
+	Size = UDim2.new(1, 240, 1, 240),
 	BackgroundColor3 = Color3.new(1, 1, 1),
 	BorderSizePixel = 0,
 	Parent = gui,

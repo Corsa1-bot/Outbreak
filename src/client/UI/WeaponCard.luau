@@ -25,6 +25,18 @@ local box = new("Frame", {
 })
 fit(box)
 
+-- a phone: the bottom-right corner is the jump button + the touch FIRE cluster, so the card goes top-right
+local Device = require(script.Parent.Device)
+local function place()
+	if Device.touch() then
+		box.AnchorPoint, box.Position = Vector2.new(1, 0), UDim2.fromScale(0.97, 0.03)
+	else
+		box.AnchorPoint, box.Position = Vector2.new(1, 1), UDim2.fromScale(0.97, 0.955)
+	end
+end
+Device.changed(place)
+place()
+
 local low = new("TextLabel", {
 	Text = "LOW",
 	FontFace = Theme.Font,

@@ -169,9 +169,9 @@ Poses.RELOAD = {}
 do
 	local T, TR = V(-0.16, 0.1, -0.24), V(14, 6, -34)
 	Poses.RELOAD.Sovereign = function(arg, empty)
-		-- the block hand holds the mag 0.035 lower than the plain pistol pose (Play sweep: the fist sat 0.02 into the mag it
+		-- the block hand holds the mag 0.055 lower than the plain pistol pose (Play sweep: the fist sat 0.02 into the mag it
 		-- carried and into the grip at the seat)
-		local S, O = arg.seat + arg.out * 0.035, arg.out
+		local S, O = arg.seat + arg.out * 0.055, arg.out
 		local P = Poses.PISTOL.pocket
 		local grip = {
 			key(0, Z, Z),
@@ -213,7 +213,7 @@ do
 			hand = hand,
 			fist = { { 0, false }, { 0.16, true }, { empty and 0.8 or 0.78, false } },
 			slide = empty and { { 0, 1 }, { 0.716, 1, stop = true }, { 0.73, 0 } } or { { 0, 0 }, { 1, 0 } },
-			seatGap = O * 0.035,
+			seatGap = O * 0.055,
 			magOut = 0.2, -- the old mag drops here (MagOut cue); the new one rides the hand from magTake until magHome
 			magTake = 0.24,
 			magHome = 0.61,
@@ -270,7 +270,7 @@ local function swapSpec(o)
 			local back = h + V(0, 0, o.charge == "slide" and 0.12 or (arg.boltPull or 0.1))
 			local B, BR = o.boltTilt and o.boltTilt[1] or V(-0.03, 0.03, 0), o.boltTilt and o.boltTilt[2] or V(5, 4, -14)
 			for _, k in { { 0.76, beside }, { 0.8, h, stop = true }, { 0.86, back, stop = true }, { 0.885, back + V(-0.05, -0.02, 0.03) },
-				{ 0.92, beside + V(0, -0.05, 0.05) }, { 1, Z } } do
+				{ 0.92, beside + V(0, -0.05, 0.05) }, { 0.96, DROP }, { 1, Z } } do
 				table.insert(hand, k)
 			end
 			for _, k in { key(0.79, B, BR, true), key(0.855, B + V(0, -0.012, 0.018), BR + V(-3, 0, 0)), key(0.87, B + V(0, -0.01, 0.015), BR + V(-3, 0, 0), true),
@@ -298,14 +298,14 @@ local function swapSpec(o)
 end
 Poses.swapSpec = swapSpec
 -- Vandal: a long stick mag out of the raked grip, then the top slide hauled back from its left side (charging)
-Poses.RELOAD.Vandal = swapSpec({ tilt = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }, pull = 0.34, charge = "slide", magGap = 0.025,
-	handle = V(-0.035, 0.01, 0), handleVia = V(-0.1, 0.06, 0.02), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
+Poses.RELOAD.Vandal = swapSpec({ tilt = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }, pull = 0.34, charge = "slide", magGap = 0.03,
+	handle = V(-0.055, 0.01, 0), handleVia = V(-0.1, 0.06, 0.02), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
 -- Kestrel (bullpup): the gun rolls further and lifts so the well behind the grip shows; the hand goes back under the stock
 Poses.RELOAD.Kestrel = swapSpec({ tilt = { V(-0.06, 0.14, 0.05), V(12, 8, -30) }, pull = 0.24, via = V(-0.12, -0.08, 0.03),
-	magGap = 0.035, charge = "bolt", seat = { V(0, 0.035, 0.015), V(7, 0, 2) } })
+	magGap = 0.07, charge = "bolt", seat = { V(0, 0.035, 0.015), V(7, 0, 2) } })
 -- Bulwark (7.62): the fresh mag comes in nose-forward and rocks back into the well; a heavier buck; side charging handle
 Poses.RELOAD.Bulwark = swapSpec({ tilt = { V(-0.05, 0.1, 0.02), V(8, 4, -22) }, pull = 0.26, enter = V(-0.02, -0.03, -0.08),
-	magGap = 0.045, handle = V(-0.045, 0, 0), charge = "bolt", seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })
+	magGap = 0.085, handle = V(-0.07, 0, 0), charge = "bolt", seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })
 
 -- Quarrel (crossbow, always empty): the gun tips up, the block hand takes the draw at the front of the rail and hauls it
 -- back to the latch (heavy, the gun tugs; the latch clicks and the gun jolts), drops under the gun to the quiver, draws a
@@ -337,7 +337,7 @@ do
 				{ 0, Z }, { 0.04, Z, stop = true }, { 0.075, V(-0.06, -0.08, 0.02) }, { 0.12, at(DRAW + V(-0.08, -0.04, 0.04)) }, { 0.16, at(DRAW), stop = true },
 				{ 0.22, at(DRAW + (LATCH - DRAW) * 0.2) }, { 0.34, at(LATCH + V(0, 0, 0.01)) }, { 0.37, at(LATCH), stop = true },
 				{ 0.43, at(UNDER) }, { 0.5, at(QUIVER), stop = true }, { 0.53, at(QUIVER + V(0, -0.04, 0.05)) },
-				{ 0.6, at(ON + ahead + V(-0.07, -0.06, 0)) }, { 0.67, at(ON + ahead), stop = true },
+				{ 0.6, at(ON + ahead + V(-0.12, -0.08, 0)) }, { 0.67, at(ON + ahead), stop = true },
 				{ 0.77, at(ON + V(0, 0, 0.012)) }, { 0.8, at(ON), stop = true }, { 0.86, at(ON + V(-0.05, -0.05, 0.05)) }, { 0.95, Z },
 			},
 			arm = { { 0, 0 }, { 0.06, 0 }, { 0.14, 1 }, { 0.88, 1 }, { 0.97, 0 } },

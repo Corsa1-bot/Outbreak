@@ -18,6 +18,7 @@ local Movement = require(script.Parent.Movement)
 local Settings = require(script.Parent.Parent.Settings)
 local Scope = require(script.Parent.Parent.UI.Scope)
 local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
+local MeleeMoves = require(script.Parent.MeleeMoves)
 
 local player = Players.LocalPlayer
 local rad = math.rad
@@ -1082,22 +1083,35 @@ end
 
 -- Knife swing (side 1 forehand, -1 backhand); from another weapon it shows the knife
 -- for the swing, then swaps back.
-function Viewmodel.slash(dur, side)
+function Viewmodel.slash(dur, side, move)
 	quickBack = quickBack or (current ~= "Knife" and current) or nil
 	local back = quickBack
 	if back then
 		swap("Knife")
 	end
-	play(Poses.slash, dur, side, back and function()
+	local keys = move and MeleeMoves[move] -- knife-slot picks have their own swings (Knuckler / Hawk)
+	play(keys and MeleeMoves.pose or Poses.slash, dur, keys and { keys = keys, side = side } or side, back and function()
 		quickBack = nil
 		swap(back)
 		play(Poses.equip, 0.25)
-	end, Poses.cues.slash)
+	end, not keys and Poses.cues.slash or nil) -- the picks time their own whoosh (Combat/Knife)
 end
 
--- Main-slot melee swing (Combat/Melee): the weapon's keyed swing (Poses.MELEE), side 1 / -1 mirrors it.
-function Viewmodel.swing(dur, side)
-	play(Poses.melee, dur, { keys = Poses.MELEE[current] or Poses.MELEE.Tsukiyo, side = side or 1 }, nil, Poses.cues.slash)
+-- Main-slot melee swing (Combat/Melee): a keyed move from MeleeMoves; side -1 mirrors it, oneHand lets the left go.
+function Viewmodel.swing(move, dur, side, oneHand)
+	local keys = MeleeMoves[move] or MeleeMoves.KatanaDiag
+	play(MeleeMoves.pose, dur, { keys = keys, side = side or 1, oneHand = oneHand == true })
+end
+
+-- Hit-stop: the swing holds still for `sec` on contact (weight); stick = a long hold, then the blade yanks free.
+local freezeUntil, yankAt = 0, -10
+local YANK_TIME = 0.26
+function Viewmodel.hitstop(sec)
+	freezeUntil = math.max(freezeUntil, os.clock() + sec)
+end
+function Viewmodel.stick(hold)
+	Viewmodel.hitstop(hold)
+	yankAt = os.clock() + hold
 end
 
 -- Ripsaw: leans in and shakes while the chain grinds
@@ -1171,6 +1185,9 @@ local function update(dt)
 		if dev.poseU then
 			action.start = now - dev.poseU * action.dur
 		end
+		if now < freezeUntil then
+			action.start += dt -- hit-stop: the pose holds
+		end
 		local u = (now - action.start) / action.dur
 		if u >= 1 then
 			local done = action.done
@@ -1195,7 +1212,8 @@ local function update(dt)
 			low = type(action.arg) == "table" and action.arg.lowAt and action.arg.low or 0 -- arg is a number for slashes, a boolean for mag reloads
 		end
 	end
-	if current == "Knife" then
+	local oneHand = action ~= nil and type(action.arg) == "table" and action.arg.oneHand == true
+	if current == "Knife" or oneHand then
 		left = LEFT_AWAY * left
 	elseif gunNow.left and not gunNow.simple then
 		left = left * gunNow.left
@@ -1207,11 +1225,19 @@ local function update(dt)
 			grip = ID:Lerp(BOLT_POSE, window(c, 0, 0.16, 0.74, 0.98)) * ID:Lerp(BOLT_TUG, window(c, 0.18, 0.36, 0.5, 0.62)) * grip
 		end
 	end
-	grindAmt += ((grindOn and 1 or 0) - grindAmt) * math.min(1, dt * 12)
+	grindAmt += ((grindOn and 1 or 0) - grindAmt) * math.min(1, dt * 10)
 	if grindAmt > 0.01 then
-		local j = 0.012 * grindAmt
-		grip = CFrame.new((math.random() - 0.5) * j, (math.random() - 0.5) * j, -0.08 * grindAmt)
-			* CFrame.Angles(rad(-4 * grindAmt + (math.random() - 0.5) * 1.5 * grindAmt), 0, 0) * grip
+		-- pushed in, buzzing (fast jitter) and bucking (a slower wobble as the chain bites)
+		local j = 0.02 * grindAmt
+		local wob = math.sin(now * 23) * grindAmt
+		grip = CFrame.new((math.random() - 0.5) * j, (math.random() - 0.5) * j + 0.012 * wob, -0.13 * grindAmt)
+			* CFrame.Angles(rad(-6 * grindAmt + (math.random() - 0.5) * 2.5 * grindAmt + 1.5 * wob), rad(1.2 * wob), rad((math.random() - 0.5) * 2 * grindAmt)) * grip
+	end
+	local y = (now - yankAt) / YANK_TIME
+	if y > 0 and y < 1 then
+		-- the lodged blade tears free: a sharp tug back and up, then it eases home
+		local k = math.sin(math.pi * y) * (1 - y * 0.4)
+		grip = CFrame.new(0, 0.03 * k, 0.16 * k) * CFrame.Angles(rad(14 * k), 0, rad(-4 * k)) * grip
 	end
 	local load = math.clamp(loading:update(dt), 0, 1)
 	if load > 0.001 then
@@ -1404,7 +1430,7 @@ local function update(dt)
 	-- last: the simple left arm
 	local arg = action and type(action.arg) == "table" and action.arg
 	local g = arms.root.CFrame * arms.rootToGrip
-	if gun.simple then
+	if gun.simple and not oneHand then
 		local at, reach, shell = gun.rest, arg and arg.arm or 0, nil
 		if action and action.pose == Poses.breakAction then
 			-- the pose moves the palm's hold; the block hand's own rest blends into it as the arm reaches in

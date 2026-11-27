@@ -8,6 +8,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
 local Upgrades = require(script.Parent.Upgrades)
 local Damage = require(script.Parent.Parent.Zombie.Damage)
+local Gore = require(script.Parent.Parent.Zombie.Gore)
 local Blast = require(script.Parent.Blast)
 local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 
@@ -386,15 +387,49 @@ local function onFire(player, name, origin, shots)
 	end
 end
 
+-- A blade lodged in a head (Config Stick): the zombie is held a moment, then the blade yanks free: it jerks toward
+-- the player and bleeds. Works on a corpse too (the head stays on: Gore KeepHead).
+local function lodge(player, zombie, head: BasePart, pos: Vector3)
+	local root = zombie:FindFirstChild("HumanoidRootPart")
+	local hum = zombie:FindFirstChildOfClass("Humanoid")
+	local alive = hum and hum.Health > 0
+	if alive and root then
+		root.Anchored = true
+	end
+	task.delay(0.32, function()
+		local char = player.Character
+		local from = char and char:FindFirstChild("HumanoidRootPart")
+		if not (head.Parent and from) then
+			if root then
+				root.Anchored = false
+			end
+			return
+		end
+		local toward = ((from.Position - head.Position) * Vector3.new(1, 0, 1))
+		toward = toward.Magnitude > 0.01 and toward.Unit or Vector3.zAxis
+		if alive and root and root.Parent then
+			root.CFrame += toward * 0.6
+			root.Anchored = false
+		else
+			pcall(head.SetNetworkOwner, head, nil)
+			head:ApplyImpulse((toward * 30 + Vector3.new(0, 8, 0)) * head.AssemblyMass)
+		end
+		Remotes.get("Gore"):FireAllClients({ zombie = zombie, part = head, pos = pos, normal = toward, severed = false, progress = 0.9 })
+	end)
+end
+
 -- One swing of a main-slot melee: hits = { {part, pos}, ... } the client's cut found (up to cfg.Hits zombies, one
--- part each). Each is checked: a live zombie, within reach (to the part's nearest point), in front, no wall between.
-local function onMelee(player, name, hits)
+-- part each), move = index into cfg.Moves. Each hit is checked: a live zombie, within reach (to the part's nearest
+-- point), in front, no wall between. Head hits may lodge the blade (Stick) or, on a Big swing, throw the head off.
+-- The player hears back on the Knife remote: { kind = "Stick" | "Sever", pos }.
+local function onMelee(player, name, hits, move)
 	local cfg = melee(name)
 	if not cfg or type(hits) ~= "table" or #hits > cfg.Hits then
 		return
 	end
+	local m = cfg.Moves and cfg.Moves[type(move) == "number" and move or 0]
 	local _, root = Survivors.standing(player) -- downed: guns only
-	if not root or player:GetAttribute("Weapon") ~= name or not stamp(player, "melee", cfg.Cooldown * 0.75) then
+	if not root or player:GetAttribute("Weapon") ~= name or not stamp(player, "melee", (m and m.Time or cfg.Cooldown) * 0.7) then
 		return
 	end
 	if cfg.Fuel then
@@ -407,8 +442,9 @@ local function onMelee(player, name, hits)
 	end
 	local head = player.Character:FindFirstChild("Head") or root
 	local params = mapParams()
-	local damage = cfg.Damage * (Combat.level(player, name).Damage or 1) * Upgrades.stat(player, "DamageMult")
-	local seen = {}
+	local damage = cfg.Damage * (m and m.Mult or 1) * (Combat.level(player, name).Damage or 1) * Upgrades.stat(player, "DamageMult")
+	local big = m ~= nil and m.Big == true
+	local seen, stuck = {}, false
 	for _, h in hits do
 		local hit, hitPos = type(h) == "table" and h[1], type(h) == "table" and h[2]
 		if typeof(hit) == "Instance" and hit:IsA("BasePart") and hit:IsDescendantOf(workspace.Zombies) then
@@ -426,9 +462,34 @@ local function onMelee(player, name, hits)
 				if to.Magnitude <= cfg.Range + 4 and front and not workspace:Raycast(head.Position, to * 0.95, params) then
 					local pos = typeof(hitPos) == "Vector3" and (hitPos - nearest).Magnitude < hit.Size.Magnitude + 2 and hitPos or nearest
 					local dir = flat.Magnitude > 0.01 and flat.Unit or root.CFrame.LookVector
+					local piece = Gore.piece(hit)
+					local boss = zombie:GetAttribute("Boss") ~= nil
+					local lodged = piece == "Head" and not big and not boss and not stuck and math.random() < (cfg.Stick or 0)
+					if lodged then
+						zombie:SetAttribute("KeepHead", true)
+					end
+					Gore.lastGib = nil
 					Damage.apply(player, hit, damage, "knife", pos, dir)
-					if hum.Health <= 0 then
+					zombie:SetAttribute("KeepHead", nil)
+					local killed = hum.Health <= 0
+					if killed then
 						addKill(player, name)
+					end
+					if lodged then
+						stuck = true
+						lodge(player, zombie, hit, pos)
+						Remotes.get("Knife"):FireClient(player, { kind = "Stick", pos = pos })
+					elseif big and not boss then
+						local gib = Gore.lastGib
+						if not gib and not killed and piece and piece:match("Arm$") and math.random() < 0.5 then
+							Gore.sever(zombie, piece, dir) -- a heavy blow takes the arm off a live one
+							gib = Gore.lastGib
+						end
+						if gib and gib.Parent then
+							-- thrown off hard, away from the swing
+							gib:ApplyImpulse((dir * 45 + Vector3.new(0, 22, 0)) * gib.AssemblyMass)
+							Remotes.get("Knife"):FireClient(player, { kind = "Sever", pos = pos, head = piece == "Head" })
+						end
 					end
 				end
 			end
@@ -438,9 +499,9 @@ end
 
 -- Knife remote: (hit, hitPos) for the slot-3 knife (its stats follow StartKnife), or (hits, nil, name) for a main-slot
 -- melee swing (onMelee).
-local function onKnife(player, hit, hitPos, name)
+local function onKnife(player, hit, hitPos, name, move)
 	if name ~= nil then
-		return onMelee(player, name, hit)
+		return onMelee(player, name, hit, move)
 	end
 	local cfg = KnifeSlot.cfg(player)
 	local _, root = Survivors.standing(player) -- downed: guns only

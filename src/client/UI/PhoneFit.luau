@@ -31,9 +31,24 @@ return function(canvas: GuiObject, w: number, h: number)
 	local entry = { canvas = canvas, w = w, h = h, scale = Instance.new("UIScale") }
 	entry.scale.Parent = canvas
 	table.insert(fits, entry)
-	canvas:GetPropertyChangedSignal("Parent"):Connect(function()
+	-- refit whenever the parent's real size changes (a ScreenGui that was disabled at build time reports a stale size
+	-- until it opens)
+	local watched
+	local function watch()
+		if watched then
+			watched:Disconnect()
+			watched = nil
+		end
+		local parent = canvas.Parent
+		if parent and parent:IsA("GuiBase2d") then
+			watched = parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+				apply(entry)
+			end)
+		end
 		apply(entry)
-	end)
+	end
+	canvas:GetPropertyChangedSignal("Parent"):Connect(watch)
+	watch()
 	canvas:GetPropertyChangedSignal("Visible"):Connect(function()
 		apply(entry)
 	end)

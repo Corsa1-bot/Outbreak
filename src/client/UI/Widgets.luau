@@ -112,16 +112,7 @@ end
 -- bar, shown instead of the 1080p `content` while Device.phone(). `bleed` = how far the page runs past the safe area
 -- (Menu.root bleeds 120 px). Returns canvas, back button, title label.
 function W.phone(page, content, title, bleed)
-	bleed = bleed or 0
-	local holder = new("Frame", {
-		Name = "Phone",
-		Position = UDim2.fromOffset(bleed, bleed),
-		Size = UDim2.new(1, -2 * bleed, 1, -2 * bleed),
-		BackgroundTransparency = 1,
-		Parent = page,
-	})
-	local canvas = new("Frame", { Name = "Canvas", BackgroundTransparency = 1, Parent = holder })
-	phoneFit(canvas, 760, 360)
+	local canvas = W.phoneCanvas(page, content, bleed)
 	local back = W.button({ Text = "BACK", TextSize = 20, Size = UDim2.fromOffset(96, 48), Parent = canvas })
 	local titleLabel = W.text({
 		Name = "Title",
@@ -139,6 +130,21 @@ function W.phone(page, content, title, bleed)
 		BorderSizePixel = 0,
 		Parent = canvas,
 	})
+	return canvas, back, titleLabel
+end
+
+-- Just the switching 760x360 canvas (no top bar), for pages laid out their own way (death screen).
+function W.phoneCanvas(page, content, bleed)
+	bleed = bleed or 0
+	local holder = new("Frame", {
+		Name = "Phone",
+		Position = UDim2.fromOffset(bleed, bleed),
+		Size = UDim2.new(1, -2 * bleed, 1, -2 * bleed),
+		BackgroundTransparency = 1,
+		Parent = page,
+	})
+	local canvas = new("Frame", { Name = "Canvas", BackgroundTransparency = 1, Parent = holder })
+	phoneFit(canvas, 760, 360)
 	local function pick()
 		local phone = Device.phone()
 		content.Visible = not phone
@@ -146,7 +152,7 @@ function W.phone(page, content, title, bleed)
 	end
 	Device.changed(pick)
 	pick()
-	return canvas, back, titleLabel
+	return canvas
 end
 
 -- One row slot: dark panel with a faint outline (lists, cards).

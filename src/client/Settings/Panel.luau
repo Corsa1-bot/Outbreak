@@ -15,6 +15,7 @@ local new = require(UI.New)
 local fit = require(UI.Scale)
 local Reticle = require(UI.Reticle)
 local Menu = require(UI.Menu)
+local W = require(UI.Widgets)
 
 local player = Players.LocalPlayer
 local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
@@ -59,12 +60,16 @@ local gui = new("ScreenGui", {
 	ResetOnSpawn = false,
 	DisplayOrder = 40,
 	Enabled = false,
-	ScreenInsets = Enum.ScreenInsets.None,
+	-- laid out inside the device safe area (the phone layout must clear the notch); the opaque backdrop bleeds past
+	-- it. A PC has no insets.
+	ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+	ClipToDeviceSafeArea = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	Parent = player:WaitForChild("PlayerGui"),
 })
 new("Frame", {
-	Size = UDim2.fromScale(1, 1),
+	Position = UDim2.fromOffset(-120, -120),
+	Size = UDim2.new(1, 240, 1, 240),
 	BackgroundColor3 = Theme.Ink,
 	BackgroundTransparency = 0, -- opaque: nothing behind (menu, HUD) shows through
 	BorderSizePixel = 0,
@@ -184,32 +189,49 @@ local function keyName(name)
 end
 
 -- row builders ---------------------------------------------------------------
+-- Every size comes from a layout L: PC (the 1080p page) or PHONE (the 760x360 canvas, 44+ px controls). Rows are
+-- built once per layout; both follow the same Settings values.
+
+local PC = {
+	rowW = ROW_W, x = CONTROL_X, rowH = 54, labelX = 16, label = 24, cy = 9, ch = 36, text = 20,
+	trackW = 360, trackY = 17, trackH = 20, valueX = 390, valueW = 110, value = 22,
+	toggleW = 90, arrow = 40, choiceW = 240, swatch = 32, swatchStep = 40, swatchY = 11, hexX = 340, hexW = 160,
+	keyW = 240, codeW = 700, codeH = 42, codeText = 16, copyX = 732, btnW = 150, applyX = 898, codeStatus = 18, codeStatusW = 1000, codeRowH = 84,
+	info = 20, soon = 16, soonW = 140, soonH = 28, soonY = 13, headH = 66, head = 20, headY = 28, knob = 16,
+}
+local PHONE = {
+	rowW = 752, x = 300, rowH = 52, labelX = 8, label = 18, cy = 4, ch = 44, text = 18,
+	trackW = 300, trackY = 4, trackH = 44, valueX = 316, valueW = 92, value = 18,
+	toggleW = 84, arrow = 48, choiceW = 196, swatch = 44, swatchStep = 52, swatchY = 48, hexX = 432, hexW = 120, colorRowH = 100,
+	keyW = 0, codeW = 420, codeH = 44, codeText = 15, copyX = 436, btnW = 150, applyX = 598, codeStatus = 15, codeStatusW = 744, codeRowH = 76,
+	info = 15, soon = 15, soonW = 140, soonH = 30, soonY = 11, headH = 52, head = 18, headY = 20, knob = 22,
+}
 
 local order = 0
-local function rowFrame(parent, height)
+local function rowFrame(parent, L, height)
 	order += 1
 	return new("Frame", {
 		LayoutOrder = order,
-		Size = UDim2.fromOffset(ROW_W, height or 54),
+		Size = UDim2.fromOffset(L.rowW, height or L.rowH),
 		BackgroundTransparency = 1,
 		Parent = parent,
 	})
 end
 
-local function label(row, f)
-	text({ Text = row.label, TextSize = 24, Position = UDim2.fromOffset(16, 0), Size = UDim2.fromOffset(CONTROL_X - 32, 54), Parent = f })
+local function label(row, f, L)
+	text({ Text = row.label, TextSize = L.label, Position = UDim2.fromOffset(L.labelX, 0), Size = UDim2.fromOffset(L.x - 2 * L.labelX, L.rowH), Parent = f })
 end
 
 local listening -- key row waiting for a key: {id, button}
 
 local builders = {}
 
-function builders.slider(row, f)
+function builders.slider(row, f, L)
 	local track = new("TextButton", {
 		Text = "",
 		AutoButtonColor = false,
-		Position = UDim2.fromOffset(CONTROL_X, 17),
-		Size = UDim2.fromOffset(360, 20),
+		Position = UDim2.fromOffset(L.x, L.trackY),
+		Size = UDim2.fromOffset(L.trackW, L.trackH),
 		BackgroundTransparency = 1,
 		Parent = f,
 	})
@@ -226,15 +248,15 @@ function builders.slider(row, f)
 	local knob = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0, 0.5),
-		Size = UDim2.fromOffset(16, 16),
+		Size = UDim2.fromOffset(L.knob, L.knob),
 		BackgroundColor3 = Theme.Khaki,
 		BorderSizePixel = 0,
 		Parent = track,
 	})
 	local value = box({
-		Position = UDim2.fromOffset(CONTROL_X + 390, 9),
-		Size = UDim2.fromOffset(110, 36),
-		TextSize = 22,
+		Position = UDim2.fromOffset(L.x + L.valueX, L.cy),
+		Size = UDim2.fromOffset(L.valueW, L.ch),
+		TextSize = L.value,
 		Parent = f,
 	})
 
@@ -277,10 +299,10 @@ function builders.slider(row, f)
 	end)
 end
 
-function builders.toggle(row, f)
+function builders.toggle(row, f, L)
 	local holder = new("Frame", {
-		Position = UDim2.fromOffset(CONTROL_X, 9),
-		Size = UDim2.fromOffset(180, 36),
+		Position = UDim2.fromOffset(L.x, L.cy),
+		Size = UDim2.fromOffset(L.toggleW * 2, L.ch),
 		BackgroundTransparency = 1,
 		Parent = f,
 	})
@@ -288,9 +310,9 @@ function builders.toggle(row, f)
 	for i, name in { "OFF", "ON" } do
 		segs[name] = button({
 			Text = name,
-			TextSize = 20,
-			Position = UDim2.fromOffset((i - 1) * 90, 0),
-			Size = UDim2.fromOffset(90, 36),
+			TextSize = L.text,
+			Position = UDim2.fromOffset((i - 1) * L.toggleW, 0),
+			Size = UDim2.fromOffset(L.toggleW, L.ch),
 			Parent = holder,
 		})
 		segs[name].Activated:Connect(function()
@@ -307,21 +329,21 @@ function builders.toggle(row, f)
 	end)
 end
 
-function builders.choice(row, f)
+function builders.choice(row, f, L)
 	local function step(d)
 		local i = table.find(row.options, Settings.get(row.id)) or 1
 		Settings.set(row.id, row.options[(i - 1 + d) % #row.options + 1])
 	end
-	local prev = button({ Text = "<", TextSize = 22, Position = UDim2.fromOffset(CONTROL_X, 9), Size = UDim2.fromOffset(40, 36), Parent = f })
+	local prev = button({ Text = "<", TextSize = L.text + 2, Position = UDim2.fromOffset(L.x, L.cy), Size = UDim2.fromOffset(L.arrow, L.ch), Parent = f })
 	local name = text({
 		FontFace = Theme.Font,
-		TextSize = 20,
+		TextSize = L.text,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(CONTROL_X + 40, 9),
-		Size = UDim2.fromOffset(240, 36),
+		Position = UDim2.fromOffset(L.x + L.arrow, L.cy),
+		Size = UDim2.fromOffset(L.choiceW, L.ch),
 		Parent = f,
 	})
-	local nxt = button({ Text = ">", TextSize = 22, Position = UDim2.fromOffset(CONTROL_X + 280, 9), Size = UDim2.fromOffset(40, 36), Parent = f })
+	local nxt = button({ Text = ">", TextSize = L.text + 2, Position = UDim2.fromOffset(L.x + L.arrow + L.choiceW, L.cy), Size = UDim2.fromOffset(L.arrow, L.ch), Parent = f })
 	prev.Activated:Connect(function()
 		step(-1)
 	end)
@@ -333,13 +355,18 @@ function builders.choice(row, f)
 	end)
 end
 
-function builders.color(row, f)
+-- PC: swatches + hex box beside the label. Phone (L.colorRowH): a second line of 44 px swatches + the hex box.
+function builders.color(row, f, L)
+	local x0 = if L.colorRowH then L.labelX else L.x
+	if L.colorRowH then
+		f.Size = UDim2.fromOffset(L.rowW, L.colorRowH)
+	end
 	local swatches = {}
 	for i, preset in Config.ColorPresets do
 		local s = button({
 			Text = "",
-			Position = UDim2.fromOffset(CONTROL_X + (i - 1) * 40, 11),
-			Size = UDim2.fromOffset(32, 32),
+			Position = UDim2.fromOffset(x0 + (i - 1) * L.swatchStep, L.swatchY),
+			Size = UDim2.fromOffset(L.swatch, L.swatch),
 			BackgroundColor3 = Color3.fromHex(preset[2]),
 			BackgroundTransparency = 0,
 			Parent = f,
@@ -351,9 +378,9 @@ function builders.color(row, f)
 		end)
 	end
 	local hex = box({
-		Position = UDim2.fromOffset(CONTROL_X + 340, 9),
-		Size = UDim2.fromOffset(160, 36),
-		TextSize = 22,
+		Position = UDim2.fromOffset(x0 + L.hexX, if L.colorRowH then L.swatchY else L.cy),
+		Size = UDim2.fromOffset(L.hexW, if L.colorRowH then L.swatch else L.ch),
+		TextSize = L.value,
 		Parent = f,
 	})
 	hex.FocusLost:Connect(function()
@@ -371,11 +398,11 @@ function builders.color(row, f)
 	end)
 end
 
-function builders.key(row, f)
+function builders.key(row, f, L)
 	local b = button({
-		TextSize = 20,
-		Position = UDim2.fromOffset(CONTROL_X, 9),
-		Size = UDim2.fromOffset(240, 36),
+		TextSize = L.text,
+		Position = UDim2.fromOffset(L.x, L.cy),
+		Size = UDim2.fromOffset(L.keyW, L.ch),
 		Parent = f,
 	})
 	local function refresh()
@@ -396,29 +423,29 @@ function builders.key(row, f)
 	Settings.watch(row.id, refresh)
 end
 
-function builders.code(row, f)
+function builders.code(row, f, L)
 	local field = box({
-		Position = UDim2.fromOffset(16, 6),
-		Size = UDim2.fromOffset(700, 42),
-		TextSize = 16,
+		Position = UDim2.fromOffset(L.labelX, 6),
+		Size = UDim2.fromOffset(L.codeW, L.codeH),
+		TextSize = L.codeText,
 		TextXAlignment = LEFT,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = f,
 	})
 	new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), Parent = field })
-	local copy = button({ Text = "COPY", TextSize = 20, Position = UDim2.fromOffset(732, 6), Size = UDim2.fromOffset(150, 42), Parent = f })
+	local copy = button({ Text = "COPY", TextSize = L.text, Position = UDim2.fromOffset(L.copyX, 6), Size = UDim2.fromOffset(L.btnW, L.codeH), Parent = f })
 	local apply = button({
 		Text = "APPLY",
-		TextSize = 20,
-		Position = UDim2.fromOffset(898, 6),
-		Size = UDim2.fromOffset(150, 42),
+		TextSize = L.text,
+		Position = UDim2.fromOffset(L.applyX, 6),
+		Size = UDim2.fromOffset(L.btnW, L.codeH),
 		BackgroundColor3 = Theme.Khaki,
 		BackgroundTransparency = 0,
 		TextColor3 = Theme.Ink,
 		Parent = f,
 	})
-	local status = text({ TextSize = 18, TextColor3 = Theme.Dim, Position = UDim2.fromOffset(16, 52), Size = UDim2.fromOffset(1000, 24), Parent = f })
-	f.Size = UDim2.fromOffset(ROW_W, 84)
+	local status = text({ Text = "", TextSize = L.codeStatus, TextColor3 = Theme.Dim, Position = UDim2.fromOffset(L.labelX, L.codeH + 10), Size = UDim2.fromOffset(L.codeStatusW, 24), Parent = f })
+	f.Size = UDim2.fromOffset(L.rowW, L.codeRowH)
 
 	local function refresh()
 		if not field:IsFocused() then
@@ -431,13 +458,13 @@ function builders.code(row, f)
 		end
 	end)
 	refresh()
-	-- Roblox can't write the clipboard: select the code so Ctrl+C copies it
+	-- Roblox can't write the clipboard: select the code so Ctrl+C (a long-press on a phone) copies it
 	copy.Activated:Connect(function()
 		field.Text = Code.encode()
 		field:CaptureFocus()
 		field.SelectionStart = 1
 		field.CursorPosition = #field.Text + 1
-		status.Text = "Selected. Press Ctrl+C to copy."
+		status.Text = if L == PHONE then "Selected. Long-press to copy." else "Selected. Press Ctrl+C to copy."
 	end)
 	apply.Activated:Connect(function()
 		local ok = Code.apply(field.Text)
@@ -447,32 +474,32 @@ function builders.code(row, f)
 	end)
 end
 
-function builders.info(row, f)
-	text({ Text = row.label, TextSize = 20, TextColor3 = Theme.Dim, TextWrapped = true, Position = UDim2.fromOffset(16, 0), Size = UDim2.fromOffset(ROW_W - 32, 54), Parent = f })
+function builders.info(row, f, L)
+	text({ Text = row.label, TextSize = L.info, TextColor3 = Theme.Dim, TextWrapped = true, Position = UDim2.fromOffset(L.labelX, 0), Size = UDim2.fromOffset(L.rowW - 2 * L.labelX, L.rowH), Parent = f })
 end
 
-function builders.soon(row, f)
-	label(row, f)
+function builders.soon(row, f, L)
+	label(row, f, L)
 	f:FindFirstChildOfClass("TextLabel").TextColor3 = Theme.Dim
 	local tag = text({
 		Text = "COMING SOON",
 		FontFace = Theme.Font,
-		TextSize = 16,
+		TextSize = L.soon,
 		TextColor3 = Theme.Khaki,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(CONTROL_X, 13),
-		Size = UDim2.fromOffset(140, 28),
+		Position = UDim2.fromOffset(L.x, L.soonY),
+		Size = UDim2.fromOffset(L.soonW, L.soonH),
 		Parent = f,
 	})
 	new("UIStroke", { Color = Theme.Khaki, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = tag })
 end
 
-local function header(name, parent)
-	local f = rowFrame(parent, 66)
-	text({ Text = name, FontFace = Theme.Font, TextSize = 20, TextColor3 = Theme.Khaki, Position = UDim2.fromOffset(16, 28), Size = UDim2.fromOffset(600, 28), Parent = f })
+local function header(name, parent, L)
+	local f = rowFrame(parent, L, L.headH)
+	text({ Text = name, FontFace = Theme.Font, TextSize = L.head, TextColor3 = Theme.Khaki, Position = UDim2.fromOffset(L.labelX, L.headY), Size = UDim2.fromOffset(600, 28), Parent = f })
 	new("Frame", {
-		Position = UDim2.fromOffset(16, 60),
-		Size = UDim2.fromOffset(ROW_W - 32, 1),
+		Position = UDim2.fromOffset(L.labelX, L.headH - 6),
+		Size = UDim2.fromOffset(L.rowW - 2 * L.labelX, 1),
 		BackgroundColor3 = Theme.Text,
 		BackgroundTransparency = 0.9,
 		BorderSizePixel = 0,
@@ -480,48 +507,102 @@ local function header(name, parent)
 	})
 end
 
+-- phone canvas (phone pass 2026-11-27): top bar SETTINGS / RESET TAB / CLOSE, a tab strip, the rows scrolling under
+-- it. No key binds (no keyboard) and no crosshair preview on a phone.
+local phone = W.phoneCanvas(gui, root)
+text({ Text = "SETTINGS", FontFace = Theme.Font, TextSize = 40, Size = UDim2.fromOffset(300, 48), Parent = phone })
+local phoneReset = button({ Text = "RESET TAB", TextSize = 16, Position = UDim2.fromOffset(512, 0), Size = UDim2.fromOffset(116, 48), Parent = phone })
+local phoneClose = button({
+	Text = "CLOSE",
+	TextSize = 22,
+	Modal = true,
+	Position = UDim2.fromOffset(640, 0),
+	Size = UDim2.fromOffset(120, 48),
+	BackgroundColor3 = Theme.Khaki,
+	BackgroundTransparency = 0,
+	TextColor3 = Theme.Ink,
+	Parent = phone,
+})
+local phoneTabBar = new("Frame", {
+	Position = UDim2.fromOffset(0, 54),
+	Size = UDim2.fromOffset(760, 46),
+	BackgroundTransparency = 1,
+	Parent = phone,
+}, {
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 22), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+new("Frame", { Position = UDim2.fromOffset(0, 101), Size = UDim2.fromOffset(760, 1), BackgroundColor3 = Theme.Text, BackgroundTransparency = 0.88, BorderSizePixel = 0, Parent = phone })
+local phonePages, phoneTabButtons = {}, {}
+
 for i, tab in Config.Tabs do
 	pages[tab] = page(tab)
-	local b = button({
-		Text = tab,
-		TextSize = 28,
-		LayoutOrder = i,
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 48),
+	phonePages[tab] = new("ScrollingFrame", {
+		Name = tab,
+		Position = UDim2.fromOffset(0, 104),
+		Size = UDim2.fromOffset(760, 256),
 		BackgroundTransparency = 1,
-		Parent = tabBar,
-	})
-	new("Frame", {
-		Name = "Under",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, 3),
-		BackgroundColor3 = Theme.Khaki,
 		BorderSizePixel = 0,
-		Parent = b,
+		ScrollBarThickness = 4,
+		ScrollBarImageColor3 = Theme.Khaki,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		Visible = false,
+		Parent = phone,
+	}, {
+		new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }),
+		new("UIPadding", { PaddingBottom = UDim.new(0, 20) }),
 	})
-	tabButtons[tab] = b
-end
-
-for _, row in Config.Rows do
-	local parent = pages[row.tab]
-	if row.head then
-		header(row.head, parent)
-	else
-		local f = rowFrame(parent)
-		if row.kind ~= "info" and row.kind ~= "code" and row.kind ~= "soon" then
-			label(row, f)
-			f.MouseEnter:Connect(function()
-				f.BackgroundTransparency = 0.95
-			end)
-			f.MouseLeave:Connect(function()
-				f.BackgroundTransparency = 1
-			end)
-			f.BackgroundColor3 = Theme.Text
-		end
-		builders[row.kind](row, f)
+	for _, set in { { tabBar, tabButtons, 28, 48, 3 }, { phoneTabBar, phoneTabButtons, 20, 46, 3 } } do
+		local b = button({
+			Text = tab,
+			TextSize = set[3],
+			LayoutOrder = i,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromOffset(0, set[4]),
+			BackgroundTransparency = 1,
+			Parent = set[1],
+		})
+		new("Frame", {
+			Name = "Under",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = UDim2.new(1, 0, 0, set[5]),
+			BackgroundColor3 = Theme.Khaki,
+			BorderSizePixel = 0,
+			Parent = b,
+		})
+		set[2][tab] = b
 	end
 end
+
+local function buildRows(pageSet, L)
+	for _, row in Config.Rows do
+		local parent = pageSet[row.tab]
+		-- the phone skips key binds and the mouse/keyboard line (no keyboard on a phone)
+		local skip = L == PHONE and (row.kind == "key" or (row.kind == "info" and row.tab == "CONTROLS"))
+		if skip then
+			continue
+		elseif row.head then
+			header(row.head, parent, L)
+		else
+			local f = rowFrame(parent, L)
+			if row.kind ~= "info" and row.kind ~= "code" and row.kind ~= "soon" then
+				label(row, f, L)
+				f.MouseEnter:Connect(function()
+					f.BackgroundTransparency = 0.95
+				end)
+				f.MouseLeave:Connect(function()
+					f.BackgroundTransparency = 1
+				end)
+				f.BackgroundColor3 = Theme.Text
+			end
+			builders[row.kind](row, f, L)
+		end
+	end
+end
+buildRows(pages, PC)
+buildRows(phonePages, PHONE)
 
 -- crosshair preview ----------------------------------------------------------
 
@@ -607,37 +688,46 @@ end
 
 local function selectTab(tab)
 	current = tab
-	for name, p in pages do
-		p.Visible = name == tab
+	for _, set in { pages, phonePages } do
+		for name, p in set do
+			p.Visible = name == tab
+		end
 	end
-	for name, b in tabButtons do
-		b.TextColor3 = name == tab and Theme.Text or Theme.Dim
-		b.Under.Visible = name == tab
+	for _, set in { tabButtons, phoneTabButtons } do
+		for name, b in set do
+			b.TextColor3 = name == tab and Theme.Text or Theme.Dim
+			b.Under.Visible = name == tab
+		end
 	end
 	local crosshair = tab == "CROSSHAIR"
 	for _, c in side:GetChildren() do
 		c.Visible = crosshair == (c ~= note)
 	end
-	if crosshair and gui.Enabled and not previewConn then
+	local live = crosshair and gui.Enabled and root.Visible -- (no preview on the phone layout)
+	if live and not previewConn then
 		previewConn = RunService.RenderStepped:Connect(renderPreview)
-	elseif not (crosshair and gui.Enabled) and previewConn then
+	elseif not live and previewConn then
 		previewConn:Disconnect()
 		previewConn = nil
 	end
 end
-for tab, b in tabButtons do
-	b.Activated:Connect(function()
-		selectTab(tab)
-	end)
+for _, set in { tabButtons, phoneTabButtons } do
+	for tab, b in set do
+		b.Activated:Connect(function()
+			selectTab(tab)
+		end)
+	end
 end
 
-resetTab.Activated:Connect(function()
+local function reset()
 	for _, row in Config.Rows do
 		if row.id and row.tab == current then
 			Settings.set(row.id, row.default)
 		end
 	end
-end)
+end
+resetTab.Activated:Connect(reset)
+phoneReset.Activated:Connect(reset)
 
 function Panel.isOpen()
 	return gui.Enabled
@@ -669,6 +759,7 @@ function Panel.close()
 end
 
 close.Activated:Connect(Panel.close)
+phoneClose.Activated:Connect(Panel.close)
 Menu.on("SETTINGS", Panel.open)
 
 UserInputService.InputBegan:Connect(function(input, processed)

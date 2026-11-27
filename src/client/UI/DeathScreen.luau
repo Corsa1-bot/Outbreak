@@ -16,6 +16,7 @@ local W = require(script.Parent.Widgets)
 local Redeem = require(script.Parent.Redeem)
 local Menu = require(script.Parent.Menu)
 local Net = require(script.Parent.Parent.Net)
+local Device = require(script.Parent.Device)
 
 local player = Players.LocalPlayer
 local LEFT = Enum.TextXAlignment.Left
@@ -40,7 +41,10 @@ local gui = new("ScreenGui", {
 	ResetOnSpawn = false,
 	DisplayOrder = 30,
 	Enabled = false,
-	ScreenInsets = Enum.ScreenInsets.None,
+	-- laid out inside the device safe area (the phone layout must clear the notch); the dim backdrop bleeds past it.
+	-- A PC has no insets.
+	ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+	ClipToDeviceSafeArea = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	Parent = player:WaitForChild("PlayerGui"),
 })
@@ -50,7 +54,8 @@ local gui = new("ScreenGui", {
 local results = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = gui })
 -- dark on the left where the text sits, the map shows through on the right
 new("Frame", {
-	Size = UDim2.fromScale(1, 1),
+	Position = UDim2.fromOffset(-120, -120),
+	Size = UDim2.new(1, 240, 1, 240),
 	BackgroundColor3 = Theme.Ink,
 	BorderSizePixel = 0,
 	Parent = results,
@@ -160,6 +165,64 @@ Redeem.group(join, joinLabel)
 local back = W.button({ Text = "RETURN TO LOBBY", Primary = true, TextSize = 30, Size = UDim2.fromOffset(460, 76), Position = UDim2.fromOffset(120, 900), Parent = content })
 local autoText = W.text({ Text = "", FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(604, 924), Size = UDim2.fromOffset(600, 30), Parent = content })
 
+-- phone results (phone pass 2026-11-27): 760x360 canvas. YOU DIED, the five run stats in one row, one code row
+-- (code / REDEEM / JOIN GROUP), RETURN TO LOBBY. The coming-soon list stays on the PC layout.
+local phone = W.phoneCanvas(results, content)
+W.text({ Text = "GAME OVER", TextSize = 16, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Size = UDim2.fromOffset(300, 20), Parent = phone })
+W.text({ Text = "YOU DIED!", TextSize = 60, TextXAlignment = LEFT, Position = UDim2.fromOffset(-2, 18), Size = UDim2.fromOffset(500, 66), Parent = phone })
+new("Frame", { Position = UDim2.fromOffset(2, 86), Size = UDim2.fromOffset(44, 4), BackgroundColor3 = Theme.Red, BorderSizePixel = 0, Parent = phone })
+local phoneStats = {}
+for i, stat in STATS do
+	local x = (i - 1) * 154
+	phoneStats[stat[1]] = W.text({
+		Text = "0",
+		TextSize = 36,
+		TextXAlignment = LEFT,
+		TextColor3 = stat[1] == "RunMoney" and Theme.Money or Theme.Text,
+		Position = UDim2.fromOffset(x, 106),
+		Size = UDim2.fromOffset(146, 42),
+		Parent = phone,
+	})
+	W.text({
+		Text = if stat[1] == "RunRounds" then "ROUNDS" elseif stat[1] == "RunPoints" then "POINTS" elseif stat[1] == "RunMoney" then "BANKED" else stat[2],
+		FontFace = Theme.Body,
+		TextSize = 15,
+		TextColor3 = Theme.Dim,
+		TextXAlignment = LEFT,
+		Position = UDim2.fromOffset(x + 1, 148),
+		Size = UDim2.fromOffset(146, 20),
+		Parent = phone,
+	})
+	if i > 1 then
+		new("Frame", { Position = UDim2.fromOffset(x - 10, 112), Size = UDim2.fromOffset(1, 52), BackgroundColor3 = Theme.Text, BackgroundTransparency = 0.85, BorderSizePixel = 0, Parent = phone })
+	end
+end
+local phoneCode = new("TextBox", {
+	PlaceholderText = "ENTER CODE",
+	PlaceholderColor3 = Theme.Dim,
+	Text = "",
+	ClearTextOnFocus = false,
+	FontFace = Theme.Font,
+	TextSize = 22,
+	TextColor3 = Theme.Text,
+	BackgroundColor3 = Theme.Ink,
+	BackgroundTransparency = 0.1,
+	BorderSizePixel = 0,
+	Position = UDim2.fromOffset(0, 196),
+	Size = UDim2.fromOffset(300, 52),
+	Parent = phone,
+}, { new("UIStroke", { Color = Theme.Text, Transparency = 0.75, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+local phoneRedeem = W.button({ Text = "REDEEM", TextSize = 20, Size = UDim2.fromOffset(140, 52), Position = UDim2.fromOffset(312, 196), Parent = phone })
+local phoneJoin, phoneJoinLabel = W.button({ Text = "JOIN GROUP", TextSize = 20, Size = UDim2.fromOffset(170, 52), Position = UDim2.fromOffset(464, 196), Parent = phone })
+local phoneCodeStatus = W.text({ Text = "", FontFace = Theme.Body, TextSize = 15, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(2, 252), Size = UDim2.fromOffset(632, 20), Parent = phone })
+Redeem.code(phoneCode, phoneRedeem, phoneCodeStatus)
+Redeem.group(phoneJoin, phoneJoinLabel)
+local phoneBack = W.button({ Text = "RETURN TO LOBBY", Primary = true, TextSize = 26, Size = UDim2.fromOffset(330, 62), Position = UDim2.fromOffset(0, 292), Parent = phone })
+local phoneAuto = W.text({ Text = "", FontFace = Theme.Body, TextSize = 16, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(348, 292), Size = UDim2.fromOffset(412, 62), Parent = phone })
+autoText:GetPropertyChangedSignal("Text"):Connect(function()
+	phoneAuto.Text = autoText.Text
+end)
+
 -- spectate ------------------------------------------------------------------
 
 local spectate = new("Frame", {
@@ -173,7 +236,7 @@ local spectate = new("Frame", {
 fit(spectate)
 W.text({ Text = "YOU DIED!", TextSize = 72, Size = UDim2.fromOffset(900, 80), Parent = spectate })
 local watching = W.text({ Text = "", TextSize = 28, TextColor3 = Theme.Khaki, Position = UDim2.fromOffset(0, 84), Size = UDim2.fromOffset(900, 36), Parent = spectate })
-W.text({
+local hint = W.text({
 	Text = "YOU'RE BACK NEXT ROUND IF YOUR TEAM SURVIVES   ·   CLICK / ARROWS: NEXT PLAYER",
 	FontFace = Theme.Body,
 	TextSize = 20,
@@ -182,6 +245,18 @@ W.text({
 	Size = UDim2.fromOffset(900, 28),
 	Parent = spectate,
 })
+-- phones: the spectate banner only reaches ~0.6x, so its lines grow and the hint says TAP
+local function spectateLook()
+	local phone = Device.phone()
+	watching.TextSize = if phone then 40 else 28
+	watching.Size = UDim2.fromOffset(900, if phone then 48 else 36)
+	hint.Position = UDim2.fromOffset(0, if phone then 136 else 124)
+	hint.TextSize = if phone then 30 else 20
+	hint.Size = UDim2.fromOffset(900, if phone then 40 else 28)
+	hint.Text = if phone then "BACK NEXT ROUND IF YOUR TEAM SURVIVES  ·  TAP: NEXT PLAYER" else "YOU'RE BACK NEXT ROUND IF YOUR TEAM SURVIVES   ·   CLICK / ARROWS: NEXT PLAYER"
+end
+Device.changed(spectateLook)
+spectateLook()
 
 -- camera ---------------------------------------------------------------------
 
@@ -288,6 +363,7 @@ local function countUp()
 		for _, stat in STATS do
 			local v = math.floor((player:GetAttribute(stat[1]) or 0) * e + 0.5)
 			statLabels[stat[1]].Text = (stat[1] == "RunMoney" and "+$" or "") .. commas(v)
+			phoneStats[stat[1]].Text = statLabels[stat[1]].Text
 		end
 		if a >= 1 then
 			break
@@ -323,6 +399,7 @@ local function showResults()
 	orbit = mapOrbit()
 	takeCamera(true)
 	codeStatus.Text = ""
+	phoneCodeStatus.Text = ""
 	content.Position = UDim2.new(0.5, 0, 0.5, 30)
 	TweenService:Create(content, TweenInfo.new(0.8, Enum.EasingStyle.Quint), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
 	task.spawn(countUp)
@@ -352,7 +429,7 @@ local function closeResults()
 	player:SetAttribute("InResults", false)
 end
 
-back.Activated:Connect(function()
+local function returnToLobby()
 	if mode ~= "results" then
 		return
 	end
@@ -368,7 +445,9 @@ back.Activated:Connect(function()
 		end
 		closeResults()
 	end
-end)
+end
+back.Activated:Connect(returnToLobby)
+phoneBack.Activated:Connect(returnToLobby)
 
 UserInputService.InputBegan:Connect(function(input, processed)
 	if mode ~= "spectate" or processed then

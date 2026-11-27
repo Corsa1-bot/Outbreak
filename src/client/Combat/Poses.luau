@@ -300,6 +300,57 @@ Poses.RELOAD.Kestrel = swapSpec({ tilt = { V(-0.06, 0.14, 0.05), V(12, 8, -30) }
 Poses.RELOAD.Bulwark = swapSpec({ tilt = { V(-0.05, 0.1, 0.02), V(8, 4, -22) }, pull = 0.26, enter = V(-0.02, -0.03, -0.08),
 	charge = "bolt", seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })
 
+-- Quarrel (crossbow, always empty): the gun tips up, the block hand takes the draw at the front of the rail and hauls it
+-- back to the latch (heavy, the gun tugs; the latch clicks and the gun jolts), drops under the gun to the quiver, draws a
+-- bolt (the Arrow group rides the hand), brings it up nose-first, lays it on the rail and slides it back into the latch,
+-- returns to the fore-end. Spots in grip space from the kit (rail top y 0.18, latch z -0.12, quiver on the right).
+-- Writes arg.arrow (bolt shown), arg.arrowAt (its offset from seated, grip space), arg.arm.
+do
+	local T, TR = V(0, 0.06, 0.08), V(14, 4, -12)
+	local DRAW, LATCH = V(-0.08, 0.17, -0.66), V(-0.08, 0.17, -0.2)
+	local QUIVER, UNDER = V(0.1, -0.08, -0.42), V(-0.02, -0.22, -0.45)
+	local ON = V(-0.06, 0.2, -0.62) -- the hand on the bolt shaft when it is seated
+	Poses.RELOAD.Quarrel = function(arg)
+		local r = arg.rest
+		local function at(p)
+			return p - r
+		end
+		local ahead = V(0, 0.02, -0.26)
+		return {
+			grip = {
+				key(0, Z, Z), key(0.06, T * 0.5, TR * 0.45), key(0.12, T * 1.1, TR * 1.1), key(0.16, T, TR, true),
+				key(0.2, T, TR), key(0.33, T + V(0, -0.02, -0.02), TR + V(-5, 0, 1)), -- leaning into the draw
+				key(0.36, T + V(0, 0.015, 0.012), TR + V(5, 0, 1.5)), -- the latch catches: a jolt
+				key(0.4, T, TR, true), key(0.48, T + V(0.02, 0, 0), TR + V(0, 0, 10)), -- rolls a little so the quiver shows
+				key(0.56, T, TR), key(0.78, T, TR, true), key(0.8, T + V(0, 0.008, 0.006), TR + V(3, 0, 0)), -- the bolt clicks home
+				key(0.84, T, TR), key(0.93, T * -0.08, TR * -0.08), key(1, Z, Z),
+			},
+			hand = {
+				{ 0, Z }, { 0.04, Z, stop = true }, { 0.1, at(DRAW + V(-0.06, -0.08, 0.04)) }, { 0.16, at(DRAW), stop = true },
+				{ 0.22, at(DRAW + (LATCH - DRAW) * 0.2) }, { 0.34, at(LATCH + V(0, 0, 0.01)) }, { 0.37, at(LATCH), stop = true },
+				{ 0.43, at(UNDER) }, { 0.5, at(QUIVER), stop = true }, { 0.53, at(QUIVER + V(0, -0.04, 0.05)) },
+				{ 0.6, at(ON + ahead + V(-0.07, -0.06, 0)) }, { 0.67, at(ON + ahead), stop = true },
+				{ 0.77, at(ON + V(0, 0, 0.012)) }, { 0.8, at(ON), stop = true }, { 0.86, at(ON + V(-0.05, -0.05, 0.05)) }, { 0.95, Z },
+			},
+			arm = { { 0, 0 }, { 0.06, 0 }, { 0.14, 1 }, { 0.88, 1 }, { 0.97, 0 } },
+			arrowIn = 0.5, -- drawn from the quiver
+			arrowHome = 0.8, -- seated
+			on = ON - r,
+			cues = { { 0.16, "DrawGrab" }, { 0.2, "Cock" }, { 0.36, "Latch" }, { 0.5, "BoltDraw" }, { 0.67, "BoltRail" }, { 0.79, "BoltSeat" } },
+		}
+	end
+end
+
+-- a free keyframed reload (no mag machinery): the Quarrel
+function Poses.tracked(u, arg)
+	local t = arg.track
+	local p = track(u, t.hand)
+	arg.arm = track(u, t.arm)
+	arg.arrow = u >= t.arrowIn
+	arg.arrowAt = (u >= t.arrowIn and u < t.arrowHome) and p - t.on or Vector3.zero
+	return gripTrack(u, t.grip), CFrame.new(p), 0, false, false, 0
+end
+
 -- the mag-swap reload from its tracks (Poses.magSwap with arg.track)
 local function swapTrack(u, arg)
 	local t = arg.track

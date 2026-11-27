@@ -41,6 +41,9 @@ local HIP = {
 	-- Armoury II (first pass; Kestrel + Bulwark take the long-gun default)
 	Vandal = CFrame.new(0.32, -0.4, -0.82) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	-- the hand cannon: the pistol's two-handed hold, a touch lower + further out for its long slide
+	-- bullpup: the action sits behind the grip, so the default hip put the stock under the eye (review: too big at the
+	-- hip); held further out and lower
+	Kestrel = CFrame.new(0.34, -0.5, -0.95) * CFrame.Angles(rad(2), rad(5), rad(-3)),
 	Sovereign = CFrame.new(0.32, -0.38, -0.88) * CFrame.Angles(rad(2), rad(4), rad(-2)),
 	Quarrel = CFrame.new(0.3, -0.48, -0.8) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	-- Armoury II melee (first pass; Studio DevHip tunes). Knife-slot picks follow the knife's hold.
@@ -81,7 +84,7 @@ local FEEL = {
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5 },
 	-- Armoury II (first pass): Kestrel looks through its hollow carry optic, Bulwark through its rear aperture
 	Vandal = { sight = 0.55, kick = 0.4, flash = 1, fullAds = true, noTip = true, aim = { roll = 6, dip = 0.03, settle = 0.6 } },
-	Kestrel = { sight = 0.45, kick = 0.6, flash = 1.1, noTip = true, aim = { roll = 5, dip = 0.035, settle = 0.8 } },
+	Kestrel = { sight = 0.32, kick = 0.6, flash = 1.1, noTip = true, aim = { roll = 5, dip = 0.035, settle = 0.8 } },
 	Bulwark = { sight = 0.62, kick = 1.3, flash = 1.4, fullAds = true, noTip = true, peep = true, aim = { roll = 6, dip = 0.045, settle = 1.2 } },
 	-- the hand cannon bucks hard (bigger muzzle rise than the pistol); the crossbow has no flash and aims through its scope
 	-- aim = the aim-in: roll (deg) + dip (studs) at mid-raise, settle = the arrival dip-and-recover
@@ -745,7 +748,12 @@ for _, name in names do
 			end
 		end
 	end
-	-- a crossbow's loaded bolt: its parts hide while the chamber is empty (the hand brings a new one mid-reload)
+	-- a crossbow's loaded bolt: its parts hide while the chamber is empty (the hand brings a new one mid-reload); with an
+	-- Arrow motor (Rig) the reload hand carries it from the quiver to the rail
+	if gun.Arrow and gripMark then
+		gun.ArrowBase = gun.Arrow.C0
+		gun.arrowGrip = gun.Arrow.Part0.CFrame:ToObjectSpace(gripMark.WorldCFrame).Rotation
+	end
 	local arrow = name == "Quarrel" and gun.model:FindFirstChild("Arrow", true)
 	if arrow then
 		gun.arrowParts = {}
@@ -1104,6 +1112,14 @@ function Viewmodel.reload(dur, empty)
 		play(Poses.magSwap, dur, gun.swapArg, nil, cues)
 		return
 	end
+	if spec and gun.rest then
+		local arg = gun.trackArg or {}
+		arg.rest, arg.empty = gun.rest, empty
+		arg.track = spec(arg, empty)
+		gun.trackArg = arg
+		play(Poses.tracked, dur, arg, nil, arg.track.cues)
+		return
+	end
 	if gun.left and gun.toMag then
 		local cues = empty and (gun.feel.emptyCues or Poses.cues.reloadLongEmpty) or (gun.feel.cues or Poses.cues.reloadLong)
 		play(Poses.reloadLong, dur, { empty = empty, toMag = gun.toMag, toBolt = gun.toBolt }, nil, cues)
@@ -1117,6 +1133,7 @@ function Viewmodel.stopReload()
 	loading.target = 0
 	if action and (action.pose == Poses.reload or action.pose == Poses.reloadLong or action.pose == Poses.breakAction
 		or action.pose == Poses.revolver or action.pose == Poses.shellIn or action.pose == Poses.magSwap or action.pose == Poses.pistol
+		or action.pose == Poses.tracked
 		or action.pose == still) then
 		slideLock = action.pose == Poses.reload and action.arg or action.pose == Poses.pistol and action.arg.empty or false
 		action = nil
@@ -1376,7 +1393,9 @@ local function update(dt)
 	end
 	if gun.arrowParts then
 		local loaded = (player:GetAttribute("Mag") or 1) > 0
-		if action and player:GetAttribute("Reloading") then
+		if action and action.pose == Poses.tracked then
+			loaded = action.arg.arrow
+		elseif action and player:GetAttribute("Reloading") then
 			loaded = (now - action.start) / action.dur > 0.5
 		end
 		loaded = loaded and not arms.scoped -- the scope overlay is the view: no bolt floating in the lens
@@ -1386,6 +1405,10 @@ local function update(dt)
 				p.LocalTransparencyModifier = loaded and 0 or 1
 			end
 		end
+	end
+	if gun.ArrowBase then
+		local at = action and action.pose == Poses.tracked and action.arg.arrowAt
+		gun.Arrow.C0 = at and CFrame.new(gun.arrowGrip * at) * gun.ArrowBase or gun.ArrowBase
 	end
 	if gun.Pump then
 		gun.Pump.C0 = gun.PumpBase * CFrame.new(0, 0, pumpZ)

@@ -33,6 +33,9 @@ local SPARK = Fx.emitter({
 -- the round landing, per gun (feel pass): world = the hit on walls / floor, body = a layer on top of the flesh hit
 local SOUND = {
 	Sovereign = { world = "HeavyImpact", body = "HeavyBodyHit" },
+	Bulwark = { world = "HeavyImpact", body = "HeavyBodyHit" },
+	Vandal = { world = "LightImpact" },
+	Kestrel = { world = "LightImpact" },
 }
 
 -- gun = the firing gun's name (sound per gun), nil for knives / melee

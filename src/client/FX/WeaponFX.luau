@@ -284,6 +284,9 @@ function handlers.Explode(ev)
 	light(pos, Color3.fromRGB(255, 176, 96), r * 2.8, 4, 0.5)
 	task.delay(0.1, light, pos, Color3.fromRGB(255, 110, 40), r * 2, 1.6, 0.9)
 	shake(pos, 55, 1.6)
+	if ev.gun == "Quarrel" then
+		Sfx.play("QuarrelHit", pos) -- the bolt strikes, then its charge goes off
+	end
 	Sfx.play("ThumperBoom", pos)
 	Sfx.play("Debris", pos)
 end

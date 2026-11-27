@@ -1,5 +1,5 @@
 return {
-	Version = "9f6dbf2",
+	Version = "2c0b83e",
 	Assets = {
 	Coachgun = {
 		{group="Handle",parts={
@@ -2952,10 +2952,10 @@ return {
 			{name="ProngTip1",shape="Block",slot="SteelWorn",color="9a9c9e",glow=false,size={0.023,0.023,0.006},cf={-0.021,0.138,-1.148,0,0,0.966,-0.259}},
 			{name="Prong2",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.022,0.022,0.09},cf={0.021,0.138,-1.105,0,0,-0.259,0.966}},
 			{name="ProngTip2",shape="Block",slot="SteelWorn",color="9a9c9e",glow=false,size={0.023,0.023,0.006},cf={0.021,0.138,-1.148,0,0,-0.259,0.966}},
-			{name="OpticBodyTop",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.07,0.03,0.6},cf={0,0.415,-0.25,0,0,0,1}},
-			{name="OpticBodyBottom",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.07,0.03,0.6},cf={0,0.325,-0.25,0,0,0,1}},
-			{name="OpticBodySideR",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.018,0.06,0.6},cf={0.026,0.37,-0.25,0,0,0,1}},
-			{name="OpticBodySideL",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.018,0.06,0.6},cf={-0.026,0.37,-0.25,0,0,0,1}},
+			{name="OpticBodyTop",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.1,0.016,0.6},cf={0,0.422,-0.25,0,0,0,1}},
+			{name="OpticBodyBottom",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.1,0.016,0.6},cf={0,0.318,-0.25,0,0,0,1}},
+			{name="OpticBodySideR",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.012,0.09,0.6},cf={0.048,0.37,-0.25,0,0,0,1}},
+			{name="OpticBodySideL",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.012,0.09,0.6},cf={-0.048,0.37,-0.25,0,0,0,1}},
 			{name="ScopeTube0",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.03,0.006,0.56},cf={0,0.412,-0.25,0,0,0,1}},
 			{name="ScopeTube1",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.03,0.006,0.56},cf={0.025,0.404,-0.25,0,0,-0.309,0.951}},
 			{name="ScopeTube2",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.03,0.006,0.56},cf={0.04,0.383,-0.25,0,0,-0.588,0.809}},

@@ -11,7 +11,7 @@
 --   Cone = {Deg, Range, Edge}: hits every zombie inside a Deg-wide cone out to Range; damage follows Falloff, Edge = share at Range
 --   Projectile = {Speed, Arm, Gravity}: a visible round (studs/s, gravity studs/s²); explodes (Splash) only past Arm studs
 --   SelfDamage = flat damage to the shooter caught in his own Splash; Charge = s the trigger winds up before the shot
---   Wonder = wonder weapon (one per player); Scope = scoped ADS overlay; BreakAction = break-open reload (all shells at once);
+--   Wonder = wonder weapon (one per player); Scope = scoped ADS overlay (ScopeZoom = its zoom, default 6); BreakAction = break-open reload (all shells at once);
 --   BoltAction = the bolt cycles after every shot (client)
 -- Box guns have no Cost (box weights live in Config/Box). Fire names are stand-ins until each gun gets its own set.
 return {
@@ -533,6 +533,8 @@ return {
 	},
 	Quarrel = {
 		Name = "Quarrel", -- compound crossbow, explosive bolts
+		Scope = true, -- hunting scope: the lens overlay at 3x
+		ScopeZoom = 3,
 		Projectile = { Speed = 170, Arm = 4, Gravity = 22 },
 		Damage = 900, -- direct hit
 		Splash = { Radius = 7, Damage = 300, Edge = 0.3 },

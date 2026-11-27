@@ -40,6 +40,9 @@ local HIP = {
 	Warden = CFrame.new(0.32, -0.38, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-2)),
 	-- Armoury II (first pass; Kestrel + Bulwark take the long-gun default)
 	Vandal = CFrame.new(0.32, -0.4, -0.82) * CFrame.Angles(rad(2), rad(4), rad(-3)),
+	-- the hand cannon: the pistol's two-handed hold, a touch lower + further out for its long slide
+	Sovereign = CFrame.new(0.32, -0.38, -0.88) * CFrame.Angles(rad(2), rad(4), rad(-2)),
+	Quarrel = CFrame.new(0.3, -0.48, -0.8) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	-- Armoury II melee (first pass; Studio DevHip tunes). Knife-slot picks follow the knife's hold.
 	Knuckler = CFrame.new(0.38, -0.42, -0.75) * CFrame.Angles(rad(-30), rad(12), rad(-15)),
 	Hawk = CFrame.new(0.4, -0.46, -0.8) * CFrame.Angles(rad(-38), rad(12), rad(-15)),
@@ -79,6 +82,9 @@ local FEEL = {
 	Vandal = { sight = 0.55, kick = 0.4, flash = 1, fullAds = true, noTip = true },
 	Kestrel = { sight = 0.45, kick = 0.6, flash = 1.1, noTip = true },
 	Bulwark = { sight = 0.62, kick = 1.3, flash = 1.4, fullAds = true, noTip = true, peep = true },
+	-- the hand cannon bucks hard (bigger muzzle rise than the pistol); the crossbow has no flash and aims through its scope
+	Sovereign = { sight = 0.42, kick = 2.4, flash = 1.7, noTip = true, punch = { 0.7, 3.6, 5, -1 } },
+	Quarrel = { sight = 0.4, kick = 1.2, flash = 0, noTip = true },
 }
 local PUNCH = { 0.5, 3.2, 3.2, 0 }
 -- How each weapon turns in the right fist (grip space). The arms close around a grip raked 15 deg;
@@ -101,6 +107,7 @@ local SPRINT = {
 	-- its hip sits lower (stock off the corner), so the sprint drop is smaller or the gun leaves the screen
 	Shotgun = CFrame.new(-0.12, -0.14, 0.16) * CFrame.Angles(rad(-24), rad(45), rad(16)),
 	Coachgun = CFrame.new(-0.1, -0.12, 0.12) * CFrame.Angles(rad(-20), rad(30), rad(16)),
+	Sovereign =CFrame.new(-0.08, -0.22, 0.12) * CFrame.Angles(rad(-28), rad(38), rad(24)), -- the pistol's sprint
 }
 -- long guns: muzzle down and across the body
 local LONG_SPRINT = CFrame.new(-0.12, -0.24, 0.16) * CFrame.Angles(rad(-24), rad(45), rad(16))
@@ -309,6 +316,7 @@ local LEFT = {
 	Vandal = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- the front grip
 	Kestrel = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.12, 0), roll = 30 }, -- under the handguard
 	Bulwark = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30 }, -- cups the handguard
+	Quarrel = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.12, 0), roll = 30 }, -- under the fore-end
 	-- break-action like the Coachgun (first pass from its values; the gate tunes the fat 40mm barrel's hold + breech)
 	Thumper = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
 		openDrop = 0.05 },
@@ -343,9 +351,12 @@ local SIMPLE = {
 	Kestrel = { fist = Vector3.new(0, -0.08, 0), mag = Vector3.new(0, -0.2, 0.26), bolt = Vector3.new(-0.05, 0, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
 	Bulwark = { fist = Vector3.new(0, -0.1, 0), mag = Vector3.new(0, -0.25, -0.23), bolt = Vector3.new(-0.05, 0, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
 	Vandal = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0, -0.43, 0.05), out = Vector3.new(0, -0.966, 0.259), slap = Vector3.new(-0.1, 0.14, -0.2) },
+	-- the crossbow reloads with the plain long-gun reload: the hand dips under the rail to the quiver and back; the
+	-- loaded bolt (Arrow group) hides while the chamber is empty
+	Quarrel = { fist = Vector3.new(0, -0.08, 0) },
 }
 local DOWN = Vector3.new(0, -1, 0)
-local GRIP_MAG = { Pistol = false, Nova = Vector3.new(0, 0.963, -0.269) } -- mags inside the grip: the mag's up in grip space (false = read it off the part)
+local GRIP_MAG = { Pistol = false, Sovereign = false, Nova = Vector3.new(0, 0.963, -0.269) } -- mags inside the grip: the mag's up in grip space (false = read it off the part)
 local LOADER_HAND = Vector3.new(-0.13, -0.1, 0.03) -- the block hand from the Warden's seated loader
 local SHELL_IN_HAND = Vector3.new(0.04, 0.12, -0.14)
 
@@ -727,6 +738,16 @@ for _, name in names do
 		for _, p in { gun.Mag.Part1, table.unpack(gun.Mag.Part1:GetDescendants()) } do
 			if p:IsA("BasePart") then
 				gun.magParts[p] = p.Transparency
+			end
+		end
+	end
+	-- a crossbow's loaded bolt: its parts hide while the chamber is empty (the hand brings a new one mid-reload)
+	local arrow = name == "Quarrel" and gun.model:FindFirstChild("Arrow", true)
+	if arrow then
+		gun.arrowParts = {}
+		for _, p in { arrow, table.unpack(arrow:GetDescendants()) } do
+			if p:IsA("BasePart") then
+				table.insert(gun.arrowParts, p)
 			end
 		end
 	end
@@ -1254,6 +1275,7 @@ local function update(dt)
 				p.LocalTransparencyModifier = scoped and 1 or 0
 			end
 		end
+		gun.arrowShown = nil -- re-hide an empty crossbow's bolt below
 	end
 	if gun.stock then
 		-- aimed, the stock sits right under the eye and fills the bottom of the screen: hide it all
@@ -1320,6 +1342,18 @@ local function update(dt)
 				for _, l in links do
 					l.part.LocalTransparencyModifier = i <= n - shown and 1 or 0
 				end
+			end
+		end
+	end
+	if gun.arrowParts then
+		local loaded = (player:GetAttribute("Mag") or 1) > 0
+		if action and player:GetAttribute("Reloading") then
+			loaded = (now - action.start) / action.dur > 0.5
+		end
+		if loaded ~= gun.arrowShown then
+			gun.arrowShown = loaded
+			for _, p in gun.arrowParts do
+				p.LocalTransparencyModifier = loaded and 0 or 1
 			end
 		end
 	end

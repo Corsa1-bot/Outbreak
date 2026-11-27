@@ -83,3 +83,4 @@ Night roadside stop on an empty highway: gas station shop + service garage + pum
 - 2026-11-24 (user): no open car doors, no mop bucket / wet-floor sign anywhere on the map.
 - 2026-11-25 windows vs open ground: only Window_1_1, 1_2, 4_1, 4_2, 4_3 (outside = forecourt, zone 3) and 1_3 (zone 5) have outsides players can walk to; they get sealed when that zone opens (zombies then come from the other windows and the open ground; floor / ceiling breakouts were removed, user 2026-11-25).
 - Street lamps (2026-11-27): the heads hang 21 studs up (glow y 22.08); a light under them needs range ~27 to pool on the road. StreetLight1/2 were 13 studs out in the road (z -51 vs -38).
+- Drive-in lot fill lights (StreetLight3/4, 18 up, no fixture): own Look entries { 0.75, 22 }; the street-lamp 27 flooded the lot (2026-11-27).

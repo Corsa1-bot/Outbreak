@@ -58,6 +58,10 @@ Look.LIGHTS = {
 	DinerEmergency = { 0.35, 12 },
 	-- the heads hang 21 studs up: at range 16 the pool never reached the road (2026-11-27, with the lights moved under the heads)
 	StreetLight = { 0.9, 27 },
+	-- the drive-in lot's two fill lights hang lower (18) with no fixture: at 27 they flooded the whole lot an even warm
+	-- brown (Play 2026-11-27); 22 keeps two pools with dark between
+	StreetLight3 = { 0.75, 22 },
+	StreetLight4 = { 0.75, 22 },
 	StationSign = { 0.6, 10 },
 	NeonOwlSign = { 0.8, 14 },
 	Jukebox = { 0.6, 8 },

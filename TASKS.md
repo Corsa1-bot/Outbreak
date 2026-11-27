@@ -201,6 +201,8 @@ Full ownership rules + remotes/attributes: `vault/contract.md`. Update this file
   - Rojo serve had stopped; restarted from the main checkout (background), plugin reconnected by the user.
 
 
+- 2026-11-27 Lane B open-item sweep (Play, main): **closed** — (1) 2026-11-23 'SMG/MG ADS stock hiding not seen by eye': MG aimed hides its 7 stock parts (seen); the SMG keeps its stock in view by the later user rule (FEEL fullAds). (2) 'shotgun finger in ADS': the shotgun now holds with the block fist, posed fingers all hidden. (3) 2026-11-22 'arms/gun read near-black in the darker look': glove, sleeve and gun read in the darkest forecourt spot at night (street-lamp A/B captures, lamps off). Also done today: street lamps under their heads (#348, #351), Thumper reload clips (#353), Armoury II feel pass (#346) + reload eye frames (#352).
+
 ## 2026-11-27 Lead: Customise / Loadout + money unlocks (merged)
 - `Config/Shop.luau` (items, prices, skin groups, AdminGrant 100k), `Services/Shop.luau` (remote `Shop`: buy/equip; attrs Owned, StartGun, StartKnife), PlayerData Owned/Loadout/Flags, `UI/Customize.luau` (CUSTOMIZE button), Admin `/money N`.
 - Contract for the Armoury II lanes: `Combat.startGun(player)` spawns the StartGun once it exists in Config/Weapons (attr Starter = this match's start gun, used by refill + downed). Lane A: the knife slot follows attr StartKnife ("Knife"/"Knuckler"/"Hawk").

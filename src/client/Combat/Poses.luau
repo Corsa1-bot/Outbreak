@@ -464,7 +464,9 @@ function Poses.breakAction(u, arg)
 	})
 	-- barrels: dropped by the flip with a bounce off the stop, held open, swung shut by the snap
 	local open = keyed(u, { { 0, 0 }, { 0.09, 0 }, { 0.13, 1.07 }, { 0.16, 1 }, { 0.79, 1 }, { 0.82, 0 } })
-	local o = math.min(open, 1)
+	-- the Thumper's hand rides the barrels' bounce too (capped, its fat fore-end swung 0.04 past the fist; the Coachgun keeps
+	-- the cap)
+	local o = arg.single and open or math.min(open, 1)
 	local fore = arg.foreAt(o) - arg.hand + arg.drop * o
 
 	-- hand spots (offsets from its hold): shell i lined up behind its chamber, started in by the hand, then let go

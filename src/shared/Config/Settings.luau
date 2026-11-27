@@ -48,6 +48,9 @@ return {
 		{ tab = "CONTROLS", id = "AdsMode", kind = "choice", label = "Aim down sights", default = "HOLD", options = { "HOLD", "TOGGLE" } },
 		{ tab = "CONTROLS", id = "SprintMode", kind = "choice", label = "Sprint", default = "HOLD", options = { "HOLD", "TOGGLE" } },
 		{ tab = "CONTROLS", id = "CrouchMode", kind = "choice", label = "Crouch key", default = "TOGGLE", options = { "TOGGLE", "HOLD" } },
+		-- touch only (UI/TouchControls): fire while the crosshair is on a zombie; on by default (phones have the fewest
+		-- buttons; CoD Mobile's simple mode ships it on)
+		{ tab = "CONTROLS", id = "TouchAutoFire", kind = "toggle", label = "Auto-fire on touch", default = true },
 		{ tab = "CONTROLS", head = "KEYBINDS" },
 		{ tab = "CONTROLS", id = "KeySprint", kind = "key", label = "Sprint", default = "LeftShift" },
 		{ tab = "CONTROLS", id = "KeyCrouch", kind = "key", label = "Crouch", default = "C" },

@@ -15,7 +15,10 @@ local Settings = require(script.Parent.Parent.Settings)
 local player = Players.LocalPlayer
 local Key = Enum.KeyCode
 
-local Movement = { sprint = 0, crouch = 0 }
+-- autoSprint (set by UI/TouchControls on touch devices): sprint while the stick is pushed all the way forward;
+-- firing (touch FIRE / auto-fire) drops it, like a trigger pull does on PC
+local Movement = { sprint = 0, crouch = 0, autoSprint = false, firing = false }
+local fullPush = 0 -- s the stick has been held at full forward
 
 local wantSprint, crouchToggle, crouchHeld = false, false, false
 local sprinting = false
@@ -137,6 +140,13 @@ RunService.RenderStepped:Connect(function(dt)
 	local cam = workspace.CurrentCamera.CFrame
 	local flat = Vector3.new(cam.LookVector.X, 0, cam.LookVector.Z)
 	local forward = hum.MoveDirection.Magnitude > 0.1 and (flat.Magnitude < 0.05 or hum.MoveDirection:Dot(flat.Unit) > 0.5)
+	if Movement.autoSprint then
+		-- touch: the stick at (nearly) full push, forward, for a beat = sprint; easing off, aiming or firing stops it
+		local full = forward and hum.MoveDirection.Magnitude > 0.9 and flat.Magnitude > 0.05
+			and hum.MoveDirection.Unit:Dot(flat.Unit) > 0.8
+		fullPush = full and fullPush + dt or 0
+		wantSprint = fullPush > 0.25 and not Movement.firing
+	end
 	local nowSprinting = wantSprint and forward and not downed and not Aim.held and not Movement.crouched()
 	if sprinting and not nowSprinting then
 		sprintEnded = os.clock()

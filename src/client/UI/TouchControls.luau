@@ -1,21 +1,35 @@
--- Touch controls (phone / tablet, no keyboard): FIRE (hold), AIM (toggle), RELOAD, KNIFE, SWAP, RUN, CROUCH and a
--- settings button. Movement + jump stay Roblox's own (thumbstick bottom-left, jump bottom-right); looking = drag
--- anywhere else (the default touch camera). The cluster is laid out around the jump button in real pixels, so every
--- target stays >= 48 px and nothing sits on the thumbstick side. Shown only while playing on a touch device.
+-- Touch controls (phone / tablet, no keyboard), the user-approved simple layout (2026-11-27, after a look at CoD Mobile's
+-- simple mode, PUBG / Fortnite / Free Fire and Rivals): four buttons around Roblox's own jump button, the rest automatic.
+--   FIRE   tap = a shot, hold = full auto (with the knife out: a slash)
+--   AIM    tap = aim in / out
+--   WEAPON tap = next weapon (gun 1 > gun 2 > knife), hold = reload (a dry mag reloads by itself, as on PC)
+--   KNIFE  only while a zombie is within KNIFE_RANGE: a quick stab
+--   CROUCH a small toggle, up and away from the fire thumb
+--   gear   settings, beside the weapon card (top-right)
+-- Automatic: sprint when the stick is pushed all the way forward (Movement.autoSprint); auto-fire while the crosshair
+-- is on a zombie (setting TouchAutoFire, on by default). Movement + jump = Roblox's thumbstick and jump button;
+-- looking = drag anywhere else. Sizes in real pixels (all >= 44), laid out around the jump button.
 local Players = game:GetService("Players")
-local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Zombies = require(ReplicatedStorage.Shared.Modules.Zombies)
 local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local Device = require(script.Parent.Device)
+local Hud = require(script.Parent.Hud)
 local Combat = script.Parent.Parent.Combat
 local Loadout = require(Combat.Loadout)
 local Aim = require(Combat.Aim)
 local Movement = require(Combat.Movement)
+local Settings = require(script.Parent.Parent.Settings)
+local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Panel = require(script.Parent.Parent.Settings.Panel)
 
 local player = Players.LocalPlayer
+local KNIFE_RANGE = 7 -- studs from the player to a zombie's root
+local HOLD_RELOAD = 0.45 -- s on WEAPON before it reloads instead of swapping
+local AUTO_RANGE = 220 -- studs the auto-fire looks along the crosshair
 
 local gui = new("ScreenGui", {
 	Name = "Touch",
@@ -28,15 +42,16 @@ local gui = new("ScreenGui", {
 })
 gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 
--- a round button; held = true for press/release (FIRE), else tapped
+local IDLE, PRESSED = 0.35, 0.1
 local buttons = {}
+-- a round button; onPress(input) when a finger lands, onRelease() when that finger lifts (even off the button)
 local function button(id, label, onPress, onRelease)
 	local b = new("TextButton", {
 		Name = id,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		AutoButtonColor = false,
 		BackgroundColor3 = Theme.Ink,
-		BackgroundTransparency = 0.35,
+		BackgroundTransparency = IDLE,
 		BorderSizePixel = 0,
 		FontFace = Theme.Font,
 		Text = label,
@@ -46,21 +61,20 @@ local function button(id, label, onPress, onRelease)
 	}, {
 		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
 		new("UIStroke", { Color = Theme.Text, Transparency = 0.45, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
-		new("UIPadding", { PaddingLeft = UDim.new(0.2, 0), PaddingRight = UDim.new(0.2, 0), PaddingTop = UDim.new(0.3, 0), PaddingBottom = UDim.new(0.3, 0) }),
-		new("UITextSizeConstraint", { MinTextSize = 11, MaxTextSize = 22 }),
+		new("UIPadding", { PaddingLeft = UDim.new(0.18, 0), PaddingRight = UDim.new(0.18, 0), PaddingTop = UDim.new(0.3, 0), PaddingBottom = UDim.new(0.3, 0) }),
+		new("UITextSizeConstraint", { MinTextSize = 10, MaxTextSize = 22 }),
 	})
-	-- track the finger itself: a thumb that slides off the button still lets go when it lifts
 	b.InputBegan:Connect(function(input)
 		if input.UserInputType ~= Enum.UserInputType.Touch and input.UserInputType ~= Enum.UserInputType.MouseButton1 then
 			return
 		end
-		b.BackgroundTransparency = 0.1
-		onPress()
+		b.BackgroundTransparency = PRESSED
+		onPress(input)
 		local conn
 		conn = input:GetPropertyChangedSignal("UserInputState"):Connect(function()
 			if input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel then
 				conn:Disconnect()
-				b.BackgroundTransparency = 0.35
+				b.BackgroundTransparency = IDLE
 				if onRelease then
 					onRelease()
 				end
@@ -71,69 +85,157 @@ local function button(id, label, onPress, onRelease)
 	return b
 end
 
-button("Fire", "FIRE", Loadout.press, Loadout.release)
+-- FIRE: the finger holds the trigger (auto-fire holds it too, see below)
+local fingerFire = false
+button("Fire", "FIRE", function()
+	fingerFire = true
+	Movement.firing = true
+	Loadout.press()
+end, function()
+	fingerFire = false
+	Movement.firing = false
+	Loadout.release()
+end)
+
 button("Aim", "AIM", function()
 	Aim.held = not Aim.held
 end)
-button("Reload", "RELOAD", Loadout.reload)
-button("Knife", "KNIFE", Loadout.knife)
-button("Swap", "SWAP", Loadout.swap)
-button("Run", "RUN", Movement.toggleSprint)
+
+-- WEAPON: tap = swap, hold = reload (fires at the threshold while still held, so the reload starts at once)
+local weaponDown, weaponReloaded = nil, false
+local weapon = button("Weapon", "SWAP", function()
+	weaponDown, weaponReloaded = os.clock(), false
+end, function()
+	if weaponDown and not weaponReloaded then
+		Loadout.swap()
+	end
+	weaponDown = nil
+end)
+local fill = new("Frame", {
+	Name = "Hold",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.fromScale(0.5, 1),
+	Size = UDim2.fromScale(1, 0),
+	BackgroundColor3 = Theme.Red,
+	BackgroundTransparency = 0.35,
+	BorderSizePixel = 0,
+	ZIndex = 0,
+	Parent = weapon,
+}, { new("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+local hint = new("TextLabel", {
+	Name = "Hint",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 1, 2),
+	Size = UDim2.new(1.4, 0, 0, 14),
+	BackgroundTransparency = 1,
+	FontFace = Theme.Body,
+	Text = "HOLD: RELOAD",
+	TextColor3 = Theme.Text,
+	TextTransparency = 0.35,
+	TextStrokeTransparency = 0.6,
+	TextScaled = true,
+	Parent = weapon,
+})
+
+button("Knife", "KNIFE", function()
+	Loadout.knife()
+end)
 button("Crouch", "CROUCH", Movement.toggleCrouch)
-button("Settings", "SETTINGS", function()
+button("Settings", "⚙", function()
 	Panel.open()
 end)
 
 -- Roblox's touch jump button (TouchGui): 70 px on a short side <= 500, else 120; its frame sits at
 -- (1, -1.5 * size - 10, 1, -size - 20). The cluster goes left of and above it, in the safe area's pixels.
+local function put(id, d, x, y)
+	local b = buttons[id]
+	b.Size = UDim2.fromOffset(d, d)
+	b.Position = UDim2.fromOffset(x, y)
+end
 local function layout()
 	local size = gui.AbsoluteSize
 	if size.X < 1 then
 		return
 	end
-	local short = math.min(size.X, size.Y)
-	local J = short <= 500 and 70 or 120
-	local jx, jy = size.X - J - 10, size.Y - J / 2 - 20 -- jump button centre
-	local F = math.clamp(J * 1.25, 84, 140) -- FIRE
+	local J = math.min(size.X, size.Y) <= 500 and 70 or 120
+	local jx, jy = size.X - J - 10, size.Y - J / 2 - 20 -- jump centre
+	local F = math.clamp(J * 1.3, 88, 150)
 	local gap = math.max(10, F * 0.12)
-	local function put(id, d, x, y)
-		local b = buttons[id]
-		b.Size = UDim2.fromOffset(d, d)
-		b.Position = UDim2.fromOffset(x, y)
-	end
+	-- FIRE left of jump, a little higher; AIM left of FIRE; WEAPON above jump
 	local fx, fy = jx - J / 2 - F / 2 - gap, jy - F * 0.3
 	put("Fire", F, fx, fy)
-	local r = math.max(52, F * 0.62)
-	local rx, ry = jx, jy - J / 2 - r / 2 - gap
-	put("Reload", r, rx, ry)
-	local a = math.max(56, F * 0.7)
+	local a = math.max(60, F * 0.7)
 	local ax, ay = fx - F / 2 - a / 2 - gap, jy
 	put("Aim", a, ax, ay)
-	local k = math.max(52, F * 0.6)
-	local ky = fy - F / 2 - k / 2 - gap
-	put("Knife", k, fx, ky)
-	local sy = ry - r / 2 - k / 2 - gap
-	put("Swap", k, rx, sy)
-	local m = math.max(48, F * 0.55)
-	put("Run", m, ax, ky)
-	put("Crouch", m, ax, ky - k / 2 - m / 2 - gap)
-	-- settings above SWAP (Play, iPhone 14: at 42 % height it overlapped SWAP), under the weapon card
-	local g = math.max(48, F * 0.5)
-	put("Settings", g, rx, sy - k / 2 - g / 2 - gap)
+	local w = math.max(60, F * 0.68)
+	local wx, wy = jx, jy - J / 2 - w / 2 - gap - 6
+	put("Weapon", w, wx, wy)
+	-- KNIFE (contextual) above FIRE, where the thumb slides up to it
+	local k = math.max(58, F * 0.66)
+	put("Knife", k, fx, fy - F / 2 - k / 2 - gap)
+	-- CROUCH small, above AIM: off the fire thumb's path
+	local c = math.max(44, F * 0.5)
+	put("Crouch", c, ax - a * 0.15, ay - a / 2 - c / 2 - gap * 3)
+	-- gear beside the weapon card (top-right; the HUD shares this safe area)
+	local card = Hud:FindFirstChild("Weapon")
+	local g = 44
+	if card then
+		local p = card.AbsolutePosition - gui.AbsolutePosition
+		put("Settings", g, p.X - g / 2 - 8, p.Y + g / 2 + 4)
+	else
+		put("Settings", g, size.X - 220, 34)
+	end
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 layout()
 
--- shown while playing on a touch device; downed = pistol only (no knife / run / crouch); lit = toggled on
+-- the crosshair on a live zombie (auto-fire)
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Exclude
+local function onZombie()
+	local cam = workspace.CurrentCamera
+	params.FilterDescendantsInstances = { player.Character, cam }
+	local hit = workspace:Raycast(cam.CFrame.Position, cam.CFrame.LookVector * AUTO_RANGE, params)
+	local body = hit and Zombies.modelOf(hit.Instance)
+	local hum = body and body:FindFirstChildOfClass("Humanoid")
+	return hum ~= nil and hum.Health > 0
+end
+
+-- a zombie within knife reach of the player
+local function zombieClose()
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local folder = workspace:FindFirstChild("Zombies")
+	if not (root and folder) then
+		return false
+	end
+	for _, z in folder:GetChildren() do
+		local r = z:FindFirstChild("HumanoidRootPart")
+		local hum = z:FindFirstChildOfClass("Humanoid")
+		if r and hum and hum.Health > 0 and (r.Position - root.Position).Magnitude < KNIFE_RANGE then
+			return true
+		end
+	end
+	return false
+end
+
 local function playing()
 	return Loadout.playing() and not player:GetAttribute("InMenu") and not player:GetAttribute("Choosing")
 		and not player:GetAttribute("InSettings") and not player:GetAttribute("InAdmin")
 end
+
+local autoFiring = false
+local nextScan, close = 0, false
 RunService.RenderStepped:Connect(function()
-	local on = Device.touch() and playing()
+	local touch = Device.touch()
+	Movement.autoSprint = touch
+	local on = touch and playing()
 	if gui.Enabled ~= on then
 		gui.Enabled = on
-		if not on then
+		if on then
+			layout()
+		else
+			fingerFire, autoFiring, weaponDown = false, false, nil
+			Movement.firing = false
 			Loadout.release()
 		end
 	end
@@ -141,17 +243,51 @@ RunService.RenderStepped:Connect(function()
 		return
 	end
 	local downed = player:GetAttribute("Downed") == true
-	buttons.Knife.Visible = not downed
-	buttons.Run.Visible = not downed
+	local name = player:GetAttribute("Weapon") or ""
+	local knife = name == "Knife"
+
+	-- the knife button only while a zombie is in reach (checked 10x a second)
+	local now = os.clock()
+	if now >= nextScan then
+		nextScan = now + 0.1
+		close = zombieClose()
+	end
+	buttons.Knife.Visible = close and not downed and not knife
 	buttons.Crouch.Visible = not downed
 	buttons.Aim.TextColor3 = Aim.held and Theme.Red or Theme.Text
-	buttons.Run.TextColor3 = Movement.sprintOn() and Theme.Red or Theme.Text
 	buttons.Crouch.TextColor3 = Movement.crouchOn() and Theme.Red or Theme.Text
-end)
 
--- the settings panel opens over a touch-only HUD (no [P] key there)
-GuiService.MenuOpened:Connect(function()
-	Loadout.release()
+	-- WEAPON: the held gun's name; the hold bar fills toward a reload
+	weapon.Text = name ~= "" and name:upper() or "SWAP"
+	hint.Visible = not knife
+	if weaponDown and not weaponReloaded then
+		local t = (now - weaponDown) / HOLD_RELOAD
+		fill.Size = UDim2.fromScale(1, math.clamp(t, 0, 1))
+		if t >= 1 then
+			weaponReloaded = true
+			Loadout.reload()
+		end
+	else
+		fill.Size = UDim2.fromScale(1, 0)
+	end
+
+	-- auto-fire: hold the trigger while the crosshair is on a live zombie (guns only; the finger on FIRE wins)
+	-- (guns only: melee swings + the knife stay on the finger; not while empty / reloading, or it dry-clicks)
+	local cfg = Weapons[name]
+	local gun = type(cfg) == "table" and cfg.Mag ~= nil and not knife
+	local loaded = (player:GetAttribute("Mag") or 0) > 0 and not player:GetAttribute("Reloading")
+	local want = Settings.get("TouchAutoFire") and gun and loaded and not fingerFire and onZombie()
+	if want then
+		Loadout.press() -- semi-autos re-fire at their own rate (the gun's cadence check), autos stay held
+		autoFiring = true
+		Movement.firing = true
+	elseif autoFiring then
+		autoFiring = false
+		if not fingerFire then
+			Movement.firing = false
+			Loadout.release()
+		end
+	end
 end)
 
 return gui

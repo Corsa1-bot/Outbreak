@@ -288,7 +288,9 @@ for _, p in arms.model:GetDescendants() do
 end
 local boltShown = false
 local function boltHand(gun, c, cam, scoped)
-	local on = boltFist ~= nil and c > 0.02 and c < 0.98 and not scoped and gun.knob ~= nil
+	-- the block fist takes over once it is a third of the way off the grip (nearer, it would sit inside the grip)
+	local reach = c > 0 and c < 1 and Poses.track(c, BOLT_KEYS.reach) or 0
+	local on = boltFist ~= nil and reach > 0.33 and not scoped and gun.knob ~= nil
 	if on ~= boltShown then
 		boltShown = on
 		boltFist.Transparency, boltArm.Transparency = on and 0 or 1, on and 0 or 1
@@ -300,8 +302,7 @@ local function boltHand(gun, c, cam, scoped)
 		return
 	end
 	-- from the grip to beside the knob (the fist sits on its right side) and back
-	local reach = Poses.track(c, BOLT_KEYS.reach)
-	local knob = gun.knob.Position + gun.handle.CFrame.RightVector * 0.075
+	local knob = gun.knob.Position + gun.handle.CFrame.RightVector * 0.075 + gun.handle.CFrame.UpVector * 0.03
 	-- leaves / meets the grip just off its right side (a block fist on the grip point sits inside the grip)
 	local hand = gun.handle.CFrame
 	local grip = arms.grip and arms.grip.WorldPosition + hand.RightVector * 0.05 + hand.UpVector * 0.02 or knob

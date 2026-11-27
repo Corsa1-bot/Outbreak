@@ -53,7 +53,8 @@ local HIP = {
 	Hawk = CFrame.new(0.42, -0.5, -0.95) * CFrame.Angles(rad(8), rad(-25), rad(-10)),
 	Tsukiyo = CFrame.new(0.4, -0.55, -0.95) * CFrame.Angles(rad(-5), rad(5), rad(-35)),
 	Firebreak = CFrame.new(0.42, -0.68, -1) * CFrame.Angles(0, rad(-10), rad(-25)),
-	Ripsaw = CFrame.new(0.5, -0.62, -0.75) * CFrame.Angles(rad(10), rad(10), rad(-4)),
+	-- turned bar-left so the bar and the orange engine read either side of the left forearm (review: only an arm showed)
+	Ripsaw = CFrame.new(0.72, -0.48, -1) * CFrame.Angles(rad(6), rad(28), rad(-6)),
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local DEFAULT_HIP = CFrame.new(0.3, -0.46, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3))
@@ -129,7 +130,11 @@ local FEED_TIME = 0.07 -- belt advances one link per shot
 local STOCK_EYE = Vector3.new(0.3, 0.22, 0.25)
 -- the shotgun tilts its loading port toward you while shells go in
 local LOAD_TILT = CFrame.new(-0.22, 0.2, -0.16) * CFrame.Angles(rad(8), rad(-2), rad(-30))
-local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true }
+-- the posed right hand the closed fist replaces: every piece of the articulated glove (it gained fingers, tips, a heel and
+-- seams after this list was first written, so those stood through the fist on every melee and the knife)
+local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = true, RightHand = true, Heel = true, Web = true,
+	ThumbBase = true, KnucklePad = true, BackSeam = true, IndexBase = true, IndexFinger = true, MiddleFinger = true,
+	MiddleTip = true, RingFinger = true, RingTip = true, PinkyFinger = true, PinkyTip = true }
 -- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
 local LEFT_HIDE = { Shotgun = { IndexFinger = true } }
 local BREAK_ANGLES = { Thumper = rad(62) } -- its fat round has to clear the ladder sight on the way in

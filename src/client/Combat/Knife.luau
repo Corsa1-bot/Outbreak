@@ -137,6 +137,28 @@ function Knife.slash()
 		end
 		local hit = result and result.Instance or (goal and goal.Parent and goal)
 		local pos = result and result.Position or (hit and hit.Position)
+		-- the fat sphere touches whatever reaches out first (an arm, the invisible root): cut the body box the
+		-- crosshair is on instead, so aiming at the head takes the head (main-slot melee does the same)
+		local model = hit and Zombies.modelOf(hit)
+		if model then
+			local best, bestOff = nil, math.huge
+			for _, part in model:GetDescendants() do
+				if part:IsA("BasePart") and part.CanQuery and part.Name ~= "HumanoidRootPart" and part.Name ~= "Blocker" then
+					local c = part.Position - cam.Position
+					local along = c:Dot(cam.LookVector)
+					local off = (c - cam.LookVector * math.max(0, along)).Magnitude
+					if along > -1 and c.Magnitude < reach.Magnitude + 2.5 and off < bestOff then
+						best, bestOff = part, off
+					end
+				end
+			end
+			if best and best ~= hit then
+				hit = best
+				local inside = best.CFrame:PointToObjectSpace(cam.Position + cam.LookVector * math.max(0, (best.Position - cam.Position):Dot(cam.LookVector)))
+				local half = best.Size / 2
+				pos = best.CFrame:PointToWorldSpace(Vector3.new(math.clamp(inside.X, -half.X, half.X), math.clamp(inside.Y, -half.Y, half.Y), math.clamp(inside.Z, -half.Z, half.Z)))
+			end
+		end
 		Net.fire("Knife", hit, pos)
 		if result then
 			Impact.hit(result, true, cam.LookVector)

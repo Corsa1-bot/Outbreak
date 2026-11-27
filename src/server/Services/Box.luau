@@ -96,7 +96,7 @@ local function pool(buyer)
 	end
 	local list, total = {}, 0
 	for name, w in Cfg.Weights do
-		if type(Weapons[name]) == "table" and Weapons[name].Mag and shipped(name) and not mine[name] and not (isWonder(name) and (hasWonder or taken[name])) then
+		if type(Weapons[name]) == "table" and (Weapons[name].Mag or Weapons[name].Melee) and shipped(name) and not mine[name] and not (isWonder(name) and (hasWonder or taken[name])) then
 			table.insert(list, { name, w })
 			total += w
 		end

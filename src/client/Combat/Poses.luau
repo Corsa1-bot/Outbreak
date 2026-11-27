@@ -260,10 +260,27 @@ local function swapSpec(o)
 			key(0.7 * s, T - SP * 0.25, TR - SR * 0.25), key(0.74 * s, T, TR, true),
 		}
 		local cues = { { 0.17 * s, "MagGrab" }, { 0.2 * s, "MagRelease" }, { 0.24 * s, "MagPull" }, { 0.3 * s, "MagToss" },
-			{ 0.615 * s, "MagCatch" }, { 0.655 * s, "MagIn" } }
+			{ 0.615 * s, "MagCatch" }, { 0.655 * s, "MagIn" }, { 0.69 * s, "Belt" } }
 		local t = { magHand = at, hand = hand, grip = grip, cues = cues, magOff = 0.2 * s, tossAt = 0.3 * s, newAt = 0.45 * s, magHome = 0.66 * s,
 			arm = empty and { { 0, 0 }, { 0.08 * s, 0 }, { 0.2 * s, 1 }, { 0.93, 1 }, { 1, 0 } } or { { 0, 0 }, { 0.08 * s, 0 }, { 0.2 * s, 1 }, { 0.72 * s, 1 }, { 0.9, 0 } } }
-		if empty then
+		if empty and o.charge == "slap" then
+			-- the bolt sat locked back the whole reload; the block hand comes up the receiver's side and slaps the release:
+			-- the bolt slams home, the gun jolts (older rifles / MGs whose handle is out of the left hand's straight reach)
+			local h = arg.bolt0 - arg.rest + (o.handle or Z)
+			local wind = h + V(-0.09, -0.06, 0.05)
+			local B, BR = o.boltTilt and o.boltTilt[1] or V(-0.03, 0.03, 0), o.boltTilt and o.boltTilt[2] or V(5, 4, -14)
+			for _, k in { { 0.76, wind + V(-0.04, -0.05, 0) }, { 0.81, wind, stop = true }, { 0.835, h - V(-0.012, 0, 0) }, { 0.85, h, stop = true },
+				{ 0.89, h + V(-0.08, -0.05, 0.04) }, { 0.95, DROP }, { 1, Z } } do
+				table.insert(hand, k)
+			end
+			for _, k in { key(0.79, B, BR, true), key(0.835, B, BR, true), key(0.85, B + V(0.012, 0.004, 0), BR + V(0, -2, -6)), -- the palm hits
+				key(0.87, B + V(0, 0.016, -0.02), BR + V(5, 0, 1.5)), -- the bolt slams home
+				key(0.91, B + V(0, -0.004, 0.004), BR + V(-1.5, 0, -0.5)), key(0.95, B * 0.3, BR * 0.3), key(1, Z, Z) } do
+				table.insert(grip, k)
+			end
+			t.bolt = { { 0, 0 }, { 0.04, 1 }, { 0.846, 1, stop = true }, { 0.86, 0 } }
+			table.insert(cues, { 0.846, "BoltRelease" })
+		elseif empty then
 			-- the charging handle: approach beside it, take it, haul it back, let it fly
 			local h = arg.bolt0 - arg.rest + (o.handle or Z) -- (o.handle: off the receiver, Play sweep)
 			local beside = h + (o.handleVia or V(-0.1, 0.02, 0))
@@ -297,6 +314,22 @@ local function swapSpec(o)
 	end
 end
 Poses.swapSpec = swapSpec
+-- the older arsenal (feel pass 2, 2026-11-27): the same builder by class; mag gaps start at the Armoury II values and
+-- are tuned by the Play frame scan
+local SMG_TILT = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }
+local RIFLE_TILT = { V(-0.05, 0.1, 0.02), V(8, 4, -22) }
+local HEAVY_TILT = { V(-0.04, 0.08, 0.02), V(6, 3, -17) }
+Poses.RELOAD.SMG = swapSpec({ tilt = SMG_TILT, pull = 0.26, charge = "bolt", magGap = 0.05 })
+Poses.RELOAD.Rattler = swapSpec({ tilt = SMG_TILT, pull = 0.26, charge = "bolt", magGap = 0.05 })
+Poses.RELOAD.Speakeasy = swapSpec({ tilt = SMG_TILT, pull = 0.2, charge = "slap", magGap = 0.06 }) -- the drum
+Poses.RELOAD.Ranger = swapSpec({ tilt = RIFLE_TILT, pull = 0.24, charge = "slap", magGap = 0.06, seat = { V(0, 0.04, 0.012), V(8, 0, 2.5) } })
+Poses.RELOAD.Patriot = swapSpec({ tilt = RIFLE_TILT, pull = 0.26, charge = "slap", magGap = 0.06 })
+Poses.RELOAD.Brigand = swapSpec({ tilt = RIFLE_TILT, pull = 0.26, charge = "slap", magGap = 0.06 })
+Poses.RELOAD.ArcCoil = swapSpec({ tilt = RIFLE_TILT, pull = 0.22, charge = "slap", magGap = 0.06 })
+Poses.RELOAD.Mauler = swapSpec({ tilt = RIFLE_TILT, pull = 0.22, charge = "bolt", magGap = 0.08, -- the drum shotgun
+	seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })
+Poses.RELOAD.MG = swapSpec({ tilt = HEAVY_TILT, pull = 0.2, charge = "slap", magGap = 0.08, seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
+Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_TILT, pull = 0.2, charge = "slap", magGap = 0.08, seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
 -- Vandal: a long stick mag out of the raked grip, then the top slide hauled back from its left side (charging)
 Poses.RELOAD.Vandal = swapSpec({ tilt = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }, pull = 0.34, charge = "slide", magGap = 0.03,
 	handle = V(-0.055, 0.01, 0), handleVia = V(-0.1, 0.06, 0.02), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
@@ -372,6 +405,8 @@ local function swapTrack(u, arg)
 	return gripTrack(u, t.grip), CFrame.new(p), 0, u >= t.tossAt and u < t.newAt, false, 0
 end
 
+Poses.RELOAD.Pistol = Poses.RELOAD.Sovereign -- the same pistol hold + tilt; the mag + seat come from each gun's own spots
+
 -- a pistol-family reload from its tracks (Poses.pistol with arg.track)
 local function pistolTrack(u, arg)
 	local t = arg.track
@@ -400,15 +435,16 @@ function Poses.revolver(u, arg)
 	arg.empty = u > 0.25 and u < 0.6 -- empties dumped .. the loader seats the new rounds
 	local pocket = Poses.PISTOL.pocket
 	local seat = arg.seat or Vector3.zero
-	local hand = keyed(u, {
-		{ 0, pocket }, { 0.28, pocket }, { 0.43, seat + Vector3.new(-0.1, -0.08, 0.2) }, { 0.5, seat + Vector3.new(0, 0, 0.1) }, { 0.585, seat }, { 0.63, seat },
+	local hand = track(u, {
+		{ 0, pocket }, { 0.28, pocket, stop = true }, { 0.43, seat + Vector3.new(-0.1, -0.08, 0.2) }, { 0.5, seat + Vector3.new(0, 0, 0.1) },
+		{ 0.565, seat - Vector3.new(0, 0, 0.012) }, { 0.585, seat, stop = true }, { 0.63, seat, stop = true }, -- driven home past the seat, settles
 		{ 0.67, seat + Vector3.new(-0.05, -0.02, 0.12) }, { 0.78, pocket },
 	})
 	arg.hand, arg.fist, arg.arm = hand, u > 0.2 and u < 0.78, 1
 	arg.loader = (u > 0.28 and u < 0.64) and 1 or 0
 	arg.loaderOffset = hand - seat
 	local k = Poses.PISTOL
-	local down = keyed(u, { { 0, Vector3.zero }, { 0.03, Vector3.zero }, { 0.13, k.down }, { 0.8, k.down }, { 0.95, Vector3.zero } })
+	local down = track(u, { { 0, Vector3.zero }, { 0.03, Vector3.zero, stop = true }, { 0.13, k.down, stop = true }, { 0.8, k.down, stop = true }, { 0.95, Vector3.zero } })
 	return grip, CFrame.new(down), 0, false, false, 0
 end
 
@@ -671,7 +707,7 @@ Poses.cues.pistol = { { 0.14, "SlideBack" }, { 0.185, "MagOut" }, { 0.59, "MagIn
 -- arg.shell (0 = hidden, else how far the shell still has to go, 1 = in the hand).
 function Poses.shellIn(u, arg)
 	local lined, home = arg.toPort + Vector3.new(0, -0.05, 0.12), arg.toPort
-	local p = keyed(u, { { 0, Vector3.zero }, { 0.08, Vector3.zero }, { 0.4, lined }, { 0.6, home }, { 0.68, home }, { 0.95, Vector3.zero } })
+	local p = track(u, { { 0, Vector3.zero }, { 0.08, Vector3.zero, stop = true }, { 0.4, lined }, { 0.6, home, stop = true }, { 0.68, home, stop = true }, { 0.95, Vector3.zero } })
 	arg.shell = u > 0.05 and u < 0.6
 	local push = window(u, 0.55, 0.61, 0.61, 0.75)
 	return CFrame.new(0, 0.012 * push, -0.012 * push) * CFrame.Angles(rad(1.5 * push), 0, 0), CFrame.new(p), 0, false, false, 0

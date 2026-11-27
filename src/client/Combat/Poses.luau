@@ -464,9 +464,7 @@ function Poses.breakAction(u, arg)
 	})
 	-- barrels: dropped by the flip with a bounce off the stop, held open, swung shut by the snap
 	local open = keyed(u, { { 0, 0 }, { 0.09, 0 }, { 0.13, 1.07 }, { 0.16, 1 }, { 0.79, 1 }, { 0.82, 0 } })
-	-- the Thumper's hand rides the barrels' bounce too (capped, its fat fore-end swung 0.04 past the fist; the Coachgun keeps
-	-- the cap)
-	local o = arg.single and open or math.min(open, 1)
+	local o = math.min(open, 1)
 	local fore = arg.foreAt(o) - arg.hand + arg.drop * o
 
 	-- hand spots (offsets from its hold): shell i lined up behind its chamber, started in by the hand, then let go
@@ -486,8 +484,11 @@ function Poses.breakAction(u, arg)
 		{ 0.76, fore + k.under }, { 0.79, fore }, { 1, fore },
 	})
 	if arg.single then -- one fat round (Thumper): in over the top, pushed home, out
+		-- (the flip turns the gun under the block fist, which keeps the arm's angle: its corner went 0.04 into the fat fore-end's
+		-- belly, Play scan 2026-11-27; the hand dips through it)
+		local dip = Vector3.new(0, -0.05, 0.01)
 		pos = keyed(u, {
-			{ 0, fore }, { 0.18, fore }, { 0.29, fore + k.pocket }, { 0.33, fore + k.pocket }, { 0.4, h1 + k.over + k.beside }, { 0.45, h1 + k.over },
+			{ 0, fore }, { 0.08, fore }, { 0.12, fore + dip }, { 0.18, fore + dip * 0.4 }, { 0.29, fore + k.pocket }, { 0.33, fore + k.pocket }, { 0.4, h1 + k.over + k.beside }, { 0.45, h1 + k.over },
 			{ 0.51, h1 }, { 0.6, in1 }, { 0.64, in1 + arg.boreBack * 0.07 }, { 0.69, h1 + k.over + k.beside }, { 0.73, fore + k.beside },
 			{ 0.76, fore + k.under }, { 0.79, fore }, { 1, fore },
 		})

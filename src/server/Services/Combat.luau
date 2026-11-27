@@ -418,7 +418,30 @@ local function lodge(player, zombie, head: BasePart, pos: Vector3)
 	end)
 end
 
--- One swing of a main-slot melee: hits = { {part, pos}, ... } the client's cut found (up to cfg.Hits zombies, one
+-- The server keeps the combo (a client can't pick the best Mult / Big move every swing). Every swing reaches here at its
+-- contact (misses too), so from the last one's contact time: idle past ComboReset after it ended = move 1, else the
+-- next move. Within 0.15 s of that line (ping jitter) the client's own pick between the two is taken.
+local combos = {} -- [player] = { name, i, at }
+local function comboIndex(player, name: string, cfg, move): number
+	local n = #cfg.Moves
+	local st = combos[player]
+	if not st or st.name ~= name or not cfg.Moves[st.i] then
+		return 1
+	end
+	local nextI = st.i % n + 1
+	local prev, nxt = cfg.Moves[st.i], cfg.Moves[nextI]
+	-- contact-to-contact gap minus the two contacts' offsets = the idle between the last swing's end and this one's start
+	local idle = (os.clock() - st.at) - prev.Time + prev.Hit - nxt.Hit
+	local reset = cfg.ComboReset or 1
+	if idle > reset + 0.15 then
+		return 1
+	elseif idle < reset - 0.15 then
+		return nextI
+	end
+	return move == 1 and 1 or nextI
+end
+
+-- One swing of a main-slot melee: hits ={ {part, pos}, ... } the client's cut found (up to cfg.Hits zombies, one
 -- part each), move = index into cfg.Moves. Each hit is checked: a live zombie, within reach (to the part's nearest
 -- point), in front, no wall between. Head hits may lodge the blade (Stick) or, on a Big swing, throw the head off.
 -- The player hears back on the Knife remote: { kind = "Stick" | "Sever", pos }.
@@ -427,10 +450,14 @@ local function onMelee(player, name, hits, move)
 	if not cfg or type(hits) ~= "table" or #hits > cfg.Hits then
 		return
 	end
-	local m = cfg.Moves and cfg.Moves[type(move) == "number" and move or 0]
+	local index = cfg.Moves and comboIndex(player, name, cfg, move)
+	local m = index and cfg.Moves[index]
 	local _, root = Survivors.standing(player) -- downed: guns only
 	if not root or player:GetAttribute("Weapon") ~= name or not stamp(player, "melee", (m and m.Time or cfg.Cooldown) * 0.7) then
 		return
+	end
+	if index then
+		combos[player] = { name = name, i = index, at = os.clock() }
 	end
 	if cfg.Fuel then
 		local fuel = player:GetAttribute("Fuel_" .. name) or 0
@@ -619,6 +646,7 @@ function Combat.start()
 	Players.PlayerRemoving:Connect(function(p)
 		last[p] = nil
 		fuelUsed[p] = nil
+		combos[p] = nil
 	end)
 	-- the Ripsaw's tank refills while it idles
 	task.spawn(function()

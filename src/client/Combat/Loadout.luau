@@ -10,6 +10,7 @@ local Net = require(script.Parent.Parent.Net)
 local Viewmodel = require(script.Parent.Viewmodel)
 local Gun = require(script.Parent.Gun)
 local Knife = require(script.Parent.Knife)
+local Melee = require(script.Parent.Melee)
 local Crosshair = require(script.Parent.Parent.UI.Crosshair)
 local Aim = require(script.Parent.Aim)
 local Settings = require(script.Parent.Parent.Settings)
@@ -54,6 +55,7 @@ local function equip(name, fromServer)
 	end
 	current = name
 	Gun.set(name)
+	Melee.set(name) -- main-slot melee (Tsukiyo / Firebreak / Ripsaw); off for guns + the knife
 	player:SetAttribute("Weapon", name)
 	if not fromServer then
 		Net.fire("Equip", slot)
@@ -92,6 +94,10 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or key == Key.ButtonR2 then
 		if current == "Knife" and not downed() then
 			Knife.slash()
+		elseif Melee.active() then
+			if not downed() then
+				Melee.press()
+			end
 		else
 			Gun.held = true
 			Gun.trigger()
@@ -100,6 +106,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		Gun.reload()
 	elseif (key == Settings.key("KeyKnife") or key == Key.ButtonR1) and not downed() then
 		Gun.cancel()
+		Melee.release()
 		Knife.slash()
 	elseif key == Settings.key("KeySlot1") then
 		equip(slotWeapon(1))
@@ -115,6 +122,7 @@ end)
 UserInputService.InputEnded:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Key.ButtonR2 then
 		Gun.held = false
+		Melee.release()
 	end
 end)
 
@@ -138,6 +146,7 @@ local function onCharacter(character)
 	humanoid.Died:Connect(function()
 		Gun.cancel()
 		Gun.held = false
+		Melee.release()
 		refreshShown()
 	end)
 	refreshShown()
@@ -152,10 +161,12 @@ RunService.RenderStepped:Connect(function(dt)
 	Aim.blocked = not on
 	if not on then
 		Gun.held = false
+		Melee.release()
 	end
 	Gun.spread(dt)
 	Gun.step()
-	Crosshair.set(Gun.parts, current == "Knife", on, Aim.amount())
+	Melee.step()
+	Crosshair.set(Gun.parts, current == "Knife" or Melee.active(), on, Aim.amount())
 end)
 
 return {}

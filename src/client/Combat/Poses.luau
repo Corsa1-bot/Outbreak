@@ -169,8 +169,9 @@ Poses.RELOAD = {}
 do
 	local T, TR = V(-0.16, 0.1, -0.24), V(14, 6, -34)
 	Poses.RELOAD.Sovereign = function(arg, empty)
-		-- the block's face sits 0.01 under the seat (Play: at the seat the fist was 0.019 into the grip on the overshoot)
-		local S, O = arg.seat + arg.out * 0.012, arg.out
+		-- the block hand holds the mag 0.035 lower than the plain pistol pose (Play sweep: the fist sat 0.02 into the mag it
+		-- carried and into the grip at the seat)
+		local S, O = arg.seat + arg.out * 0.035, arg.out
 		local P = Poses.PISTOL.pocket
 		local grip = {
 			key(0, Z, Z),
@@ -212,7 +213,7 @@ do
 			hand = hand,
 			fist = { { 0, false }, { 0.16, true }, { empty and 0.8 or 0.78, false } },
 			slide = empty and { { 0, 1 }, { 0.716, 1, stop = true }, { 0.73, 0 } } or { { 0, 0 }, { 1, 0 } },
-			seatGap = O * 0.012,
+			seatGap = O * 0.035,
 			magOut = 0.2, -- the old mag drops here (MagOut cue); the new one rides the hand from magTake until magHome
 			magTake = 0.24,
 			magHome = 0.61,
@@ -231,10 +232,13 @@ end
 --   { pos, rot }; charge = "bolt" (a handle on the Bolt group, pulled straight back) or "slide" (the top slide:
 --   arg.slide); enter = extra offset of the fresh mag's line-up (a rock-in comes in nose-forward); early = the mag
 --   share of the time on an empty reload.
+local DROP = V(-0.04, -0.07, 0.03) -- off the grip, down and out, before the hand travels
 local function swapSpec(o)
 	return function(arg, empty)
 		local s = empty and (o.early or 0.7) or 1
-		local at, out = arg.mag - arg.rest, arg.out
+		-- the hand holds the mag gap lower than its spot (Play sweep: the fist sat 0.02-0.04 into the mag it carried)
+		local out = arg.out
+		local at = arg.mag - arg.rest + out * (o.magGap or 0.03)
 		local via = at + (o.via or V(-0.12, -0.06, -0.05))
 		local pulled = at + out * (o.pull or 0.28)
 		local pocket = Poses.SWAP.pocket - arg.rest
@@ -242,7 +246,7 @@ local function swapSpec(o)
 		local T, TR = o.tilt[1], o.tilt[2]
 		local SP, SR = o.seat and o.seat[1] or V(0, 0.035, 0.01), o.seat and o.seat[2] or V(7, 0, 2)
 		local hand = {
-			{ 0, Z }, { 0.05 * s, Z, stop = true }, { 0.12 * s, via }, { 0.17 * s, at, stop = true },
+			{ 0, Z }, { 0.05 * s, Z, stop = true }, { 0.085 * s, DROP }, { 0.12 * s, via }, { 0.17 * s, at, stop = true },
 			{ 0.2 * s, at + out * 0.025 }, -- the thumb on the release: a little tug
 			{ 0.27 * s, pulled }, { 0.315 * s, pulled + Poses.SWAP.toss }, { 0.4 * s, pocket }, { 0.47 * s, pocket, stop = true },
 			{ 0.56 * s, enter }, { 0.62 * s, at + out * 0.07, stop = true }, -- in the well's mouth, a beat
@@ -257,11 +261,11 @@ local function swapSpec(o)
 		}
 		local cues = { { 0.17 * s, "MagGrab" }, { 0.2 * s, "MagRelease" }, { 0.24 * s, "MagPull" }, { 0.3 * s, "MagToss" },
 			{ 0.615 * s, "MagCatch" }, { 0.655 * s, "MagIn" } }
-		local t = { hand = hand, grip = grip, cues = cues, magOff = 0.2 * s, tossAt = 0.3 * s, newAt = 0.45 * s, magHome = 0.66 * s,
+		local t = { magHand = at, hand = hand, grip = grip, cues = cues, magOff = 0.2 * s, tossAt = 0.3 * s, newAt = 0.45 * s, magHome = 0.66 * s,
 			arm = empty and { { 0, 0 }, { 0.08 * s, 0 }, { 0.2 * s, 1 }, { 0.93, 1 }, { 1, 0 } } or { { 0, 0 }, { 0.08 * s, 0 }, { 0.2 * s, 1 }, { 0.72 * s, 1 }, { 0.9, 0 } } }
 		if empty then
 			-- the charging handle: approach beside it, take it, haul it back, let it fly
-			local h = arg.bolt0 - arg.rest
+			local h = arg.bolt0 - arg.rest + (o.handle or Z) -- (o.handle: off the receiver, Play sweep)
 			local beside = h + (o.handleVia or V(-0.1, 0.02, 0))
 			local back = h + V(0, 0, o.charge == "slide" and 0.12 or (arg.boltPull or 0.1))
 			local B, BR = o.boltTilt and o.boltTilt[1] or V(-0.03, 0.03, 0), o.boltTilt and o.boltTilt[2] or V(5, 4, -14)
@@ -284,6 +288,7 @@ local function swapSpec(o)
 			table.insert(cues, { 0.86, "BoltBack" })
 			table.insert(cues, { 0.874, "BoltRelease" })
 		else
+			table.insert(hand, { 0.81, DROP }) -- off the side and up under the grip again (not through the handguard)
 			table.insert(hand, { 0.88, Z })
 			table.insert(grip, key(0.86, T * -0.06, TR * -0.06)) -- back to the hold, past it
 			table.insert(grip, key(0.96, Z, Z))
@@ -293,14 +298,14 @@ local function swapSpec(o)
 end
 Poses.swapSpec = swapSpec
 -- Vandal: a long stick mag out of the raked grip, then the top slide hauled back from its left side (charging)
-Poses.RELOAD.Vandal = swapSpec({ tilt = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }, pull = 0.34, charge = "slide",
-	handleVia = V(-0.1, 0.06, 0.02), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
+Poses.RELOAD.Vandal = swapSpec({ tilt = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }, pull = 0.34, charge = "slide", magGap = 0.025,
+	handle = V(-0.035, 0.01, 0), handleVia = V(-0.1, 0.06, 0.02), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
 -- Kestrel (bullpup): the gun rolls further and lifts so the well behind the grip shows; the hand goes back under the stock
 Poses.RELOAD.Kestrel = swapSpec({ tilt = { V(-0.06, 0.14, 0.05), V(12, 8, -30) }, pull = 0.24, via = V(-0.12, -0.08, 0.03),
-	charge = "bolt", seat = { V(0, 0.035, 0.015), V(7, 0, 2) } })
+	magGap = 0.035, charge = "bolt", seat = { V(0, 0.035, 0.015), V(7, 0, 2) } })
 -- Bulwark (7.62): the fresh mag comes in nose-forward and rocks back into the well; a heavier buck; side charging handle
 Poses.RELOAD.Bulwark = swapSpec({ tilt = { V(-0.05, 0.1, 0.02), V(8, 4, -22) }, pull = 0.26, enter = V(-0.02, -0.03, -0.08),
-	charge = "bolt", seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })
+	magGap = 0.045, handle = V(-0.045, 0, 0), charge = "bolt", seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })
 
 -- Quarrel (crossbow, always empty): the gun tips up, the block hand takes the draw at the front of the rail and hauls it
 -- back to the latch (heavy, the gun tugs; the latch clicks and the gun jolts), drops under the gun to the quiver, draws a
@@ -308,10 +313,11 @@ Poses.RELOAD.Bulwark = swapSpec({ tilt = { V(-0.05, 0.1, 0.02), V(8, 4, -22) }, 
 -- returns to the fore-end. Spots in grip space from the kit (rail top y 0.18, latch z -0.12, quiver on the right).
 -- Writes arg.arrow (bolt shown), arg.arrowAt (its offset from seated, grip space), arg.arm.
 do
-	local T, TR = V(0, 0.06, 0.08), V(14, 4, -12)
-	local DRAW, LATCH = V(-0.08, 0.17, -0.66), V(-0.08, 0.17, -0.2)
-	local QUIVER, UNDER = V(0.1, -0.08, -0.42), V(-0.02, -0.22, -0.45)
-	local ON = V(-0.06, 0.2, -0.62) -- the hand on the bolt shaft when it is seated
+	-- (Play: tipped up and held high, the arm reaching the front of the rail crossed the whole screen; lower and turned in)
+	local T, TR = V(-0.04, -0.04, 0.06), V(10, 10, -16)
+	local DRAW, LATCH = V(-0.13, 0.17, -0.66), V(-0.13, 0.17, -0.2) -- left of the rail (Play: 0.028 into it)
+	local QUIVER, UNDER = V(0.13, -0.12, -0.42), V(-0.02, -0.3, -0.45) -- (under the trigger box)
+	local ON = V(-0.1, 0.2, -0.62) -- the hand on the bolt shaft when it is seated
 	Poses.RELOAD.Quarrel = function(arg)
 		local r = arg.rest
 		local function at(p)
@@ -328,7 +334,7 @@ do
 				key(0.84, T, TR), key(0.93, T * -0.08, TR * -0.08), key(1, Z, Z),
 			},
 			hand = {
-				{ 0, Z }, { 0.04, Z, stop = true }, { 0.1, at(DRAW + V(-0.06, -0.08, 0.04)) }, { 0.16, at(DRAW), stop = true },
+				{ 0, Z }, { 0.04, Z, stop = true }, { 0.075, V(-0.06, -0.08, 0.02) }, { 0.12, at(DRAW + V(-0.08, -0.04, 0.04)) }, { 0.16, at(DRAW), stop = true },
 				{ 0.22, at(DRAW + (LATCH - DRAW) * 0.2) }, { 0.34, at(LATCH + V(0, 0, 0.01)) }, { 0.37, at(LATCH), stop = true },
 				{ 0.43, at(UNDER) }, { 0.5, at(QUIVER), stop = true }, { 0.53, at(QUIVER + V(0, -0.04, 0.05)) },
 				{ 0.6, at(ON + ahead + V(-0.07, -0.06, 0)) }, { 0.67, at(ON + ahead), stop = true },
@@ -361,7 +367,7 @@ local function swapTrack(u, arg)
 	arg.slide = t.slide and track(u, t.slide) or nil
 	arg.out1 = u >= t.magOff and u < t.magHome
 	local inHand = (u >= t.magOff and u < t.tossAt) or (u >= t.newAt and u < t.magHome)
-	arg.magAt = inHand and p - (arg.mag - arg.rest) or Vector3.zero
+	arg.magAt = inHand and p - t.magHand or Vector3.zero
 	arg.arm = track(u, t.arm)
 	return gripTrack(u, t.grip), CFrame.new(p), 0, u >= t.tossAt and u < t.newAt, false, 0
 end

@@ -43,7 +43,7 @@ local HIP = {
 	-- the hand cannon: the pistol's two-handed hold, a touch lower + further out for its long slide
 	-- bullpup: the action sits behind the grip, so the default hip put the stock under the eye (review: too big at the
 	-- hip); held further out and lower
-	Kestrel = CFrame.new(0.34, -0.5, -0.95) * CFrame.Angles(rad(2), rad(5), rad(-3)),
+	Kestrel = CFrame.new(0.3, -0.56, -1.15) * CFrame.Angles(rad(3), rad(8), rad(-3)),
 	Sovereign = CFrame.new(0.32, -0.38, -0.88) * CFrame.Angles(rad(2), rad(4), rad(-2)),
 	Quarrel = CFrame.new(0.3, -0.48, -0.8) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	-- Armoury II melee (first pass; Studio DevHip tunes). Knife-slot picks follow the knife's hold.
@@ -323,8 +323,8 @@ local LEFT = {
 	Bulwark = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30 }, -- cups the handguard
 	Quarrel = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.12, 0), roll = 30 }, -- under the fore-end
 	-- the support hand of the pistol hold moved onto the kit's LeftGrip (elbow = the rest forearm's own line, so the hand
-	-- only shifts); a touch low so the index finger rides under the trigger guard, not in it (Play: 0.01 in)
-	Sovereign = { elbow = Vector3.new(-0.451, -0.419, 0.788), offset = Vector3.new(-0.035, -0.02, -0.055) },
+	-- only shifts); 0.035 low so the index finger rides under the trigger guard, not in it (Play search: clean)
+	Sovereign = { elbow = Vector3.new(-0.451, -0.419, 0.788), offset = Vector3.new(-0.035, -0.035, -0.055) },
 	-- break-action like the Coachgun (first pass from its values; the gate tunes the fat 40mm barrel's hold + breech)
 	Thumper = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
 		openDrop = 0.05 },

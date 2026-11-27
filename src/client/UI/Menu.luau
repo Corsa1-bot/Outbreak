@@ -211,7 +211,7 @@ new("Frame", {
 })
 
 -- a tile: khaki fill (primary) or a dark panel with a faint outline; it dips while the finger is down
-local function tile(name, label, x, y, w, h, size, primary)
+local function tile(name, label, x, y, w, h, size, primary, ghost)
 	local b = new("TextButton", {
 		Name = name,
 		Text = "",
@@ -219,7 +219,7 @@ local function tile(name, label, x, y, w, h, size, primary)
 		Position = UDim2.fromOffset(x, y),
 		Size = UDim2.fromOffset(w, h),
 		BackgroundColor3 = if primary then Theme.Khaki else Theme.Panel,
-		BackgroundTransparency = if primary then 0 else 0.25,
+		BackgroundTransparency = if primary then 0 elseif ghost then 1 else 0.25,
 		BorderSizePixel = 0,
 		Modal = primary,
 		Parent = phoneHome,
@@ -241,6 +241,7 @@ local function tile(name, label, x, y, w, h, size, primary)
 		Parent = b,
 	})
 	local rest = b.BackgroundColor3
+	local restT = b.BackgroundTransparency
 	b.MouseButton1Down:Connect(function()
 		b.BackgroundColor3 = if primary then Theme.Text else Theme.Khaki
 		b.BackgroundTransparency = if primary then 0 else 0.75
@@ -248,7 +249,7 @@ local function tile(name, label, x, y, w, h, size, primary)
 	local function up()
 		TweenService:Create(b, Theme.Quick, {
 			BackgroundColor3 = rest,
-			BackgroundTransparency = if primary then 0 else 0.25,
+			BackgroundTransparency = restT,
 		}):Play()
 	end
 	b.MouseButton1Up:Connect(up)
@@ -264,8 +265,7 @@ tile("CUSTOMIZE", "LOADOUT", 0, 176, 176, 56, 24)
 tile("SKILLS", "SKILLS", 184, 176, 176, 56, 24)
 tile("SETTINGS", "SETTINGS", 0, 240, 176, 56, 24)
 tile("SHOP", "SHOP", 184, 240, 176, 56, 24)
-local quit, quitLabel = tile("QUIT", "QUIT", 0, 308, 140, 50, 20)
-quit.BackgroundTransparency = 1
+local _, quitLabel = tile("QUIT", "QUIT", 0, 308, 140, 50, 20, false, true)
 quitLabel.TextColor3 = Theme.Dim
 
 local phoneLevel = text({

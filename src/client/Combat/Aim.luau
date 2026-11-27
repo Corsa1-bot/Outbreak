@@ -44,7 +44,7 @@ end)
 function Aim.zoom()
 	local held = Weapons[player:GetAttribute("Weapon")]
 	if type(held) == "table" and held.Scope then
-		return SCOPE_ZOOM
+		return held.ScopeZoom or SCOPE_ZOOM
 	end
 	local sight = player:GetAttribute("Sight")
 	if type(sight) ~= "string" then

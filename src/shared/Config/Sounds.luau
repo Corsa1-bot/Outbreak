@@ -57,6 +57,9 @@ return {
 	WardenFire = { Ids = { 9119297472, 9119297471, 9119297238 }, Volume = 0.8, Pitch = 0.94, Vary = 0.012, VolVary = 0.05, Length = 1.2 },
 	LongbowFire = { Id = 9113176986, Volume = 0.62, Pitch = 0.74, Vary = 0.012, VolVary = 0.05, Length = 1.7 },
 	LongbowBody = { Id = 9112912106, Volume = 0.35, Pitch = 0.65, Vary = 0.04, VolVary = 0.1, Length = 0.6 },
+	-- Quarrel crossbow (Pro Sound Effects 'Crossbow Movement Latches 13'): short + high = the string release, full = cocking
+	QuarrelFire = { Id = 9114004483, Volume = 0.7, Pitch = 1.3, Vary = 0.03, VolVary = 0.08, Length = 0.45 },
+	QuarrelLoad = { Id = 9114004483, Volume = 0.55, Pitch = 1, Vary = 0.02, VolVary = 0.05, Length = 1.4 },
 	BrigandFire = { Ids = { 9113193653, 9113193315, 9113193651 }, Volume = 0.34, Pitch = 0.98, Vary = 0.012, VolVary = 0.05, Length = 0.7 },
 	HammerFire = { Ids = { 9114699520, 9114699308 }, Volume = 0.6, Pitch = 0.92, Vary = 0.012, VolVary = 0.05, Length = 0.45 },
 	MaulerFire = { Ids = { 9112912168, 9112910526, 9112912106 }, Volume = 0.85, Pitch = 0.95, Vary = 0.012, VolVary = 0.05, StartAt = 0.2, Length = 0.7 },

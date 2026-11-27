@@ -16,6 +16,7 @@ return {
 	Ready = {
 		"SMG", "Shotgun", "MG", "Coachgun", "Ranger", "Patriot", "Speakeasy",
 		"Warden", "Rattler", "Mauler", "Brigand", "Hammer", "Longbow", "Thumper", "Nova", "ArcCoil",
+		"Kestrel", "Bulwark", "Quarrel", -- Armoury II
 		"Tsukiyo", "Firebreak", "Ripsaw", -- Armoury II main-slot melee (Lane A)
 	},
 
@@ -25,6 +26,7 @@ return {
 		Warden = 6, Rattler = 6, Mauler = 6, Brigand = 6, Thumper = 6,
 		Hammer = 4, Longbow = 4,
 		Nova = 3, ArcCoil = 1.5, -- Gale is out (user 2026-11-25: scrapped for now)
+		Kestrel = 6, Bulwark = 6, Quarrel = 4, -- Armoury II (2026-11-27)
 		Tsukiyo = 4, Firebreak = 5, Ripsaw = 3, -- main-slot melee (lead 2026-11-27)
 	},
 

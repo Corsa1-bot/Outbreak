@@ -40,10 +40,11 @@ local HIP = {
 	Warden = CFrame.new(0.32, -0.38, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-2)),
 	-- Armoury II melee (first pass; Studio DevHip tunes). Knife-slot picks follow the knife's hold.
 	Knuckler = CFrame.new(0.38, -0.42, -0.75) * CFrame.Angles(rad(-30), rad(12), rad(-15)),
-	Hawk = CFrame.new(0.4, -0.46, -0.8) * CFrame.Angles(rad(-38), rad(12), rad(-15)),
-	Tsukiyo = CFrame.new(0.42, -0.62, -0.95) * CFrame.Angles(rad(-12), rad(14), rad(-22)),
-	Firebreak = CFrame.new(0.42, -0.6, -0.9) * CFrame.Angles(rad(-20), rad(10), rad(-15)),
-	Ripsaw = CFrame.new(0.34, -0.55, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-3)),
+	-- tuned in Play 2026-11-27: hafts stand up so the heads show side-on (with HOLD's turn about the haft)
+	Hawk = CFrame.new(0.42, -0.5, -0.95) * CFrame.Angles(rad(8), rad(-25), rad(-10)),
+	Tsukiyo = CFrame.new(0.4, -0.55, -0.95) * CFrame.Angles(rad(-5), rad(5), rad(-35)),
+	Firebreak = CFrame.new(0.42, -0.68, -1) * CFrame.Angles(0, rad(-10), rad(-25)),
+	Ripsaw = CFrame.new(0.5, -0.62, -0.75) * CFrame.Angles(rad(10), rad(10), rad(-4)),
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local DEFAULT_HIP = CFrame.new(0.3, -0.46, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3))
@@ -79,11 +80,12 @@ local PUNCH = { 0.5, 3.2, 3.2, 0 }
 -- the knife sits a little past that axis so the blade leads forward, edge first.
 local HOLD = {
 	Knife = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0),
-	-- melee handles run along Z like the knife's: the same turn lays them along the fist
+	-- melee handles run along Z like the knife's: the same turn lays them along the fist; heads and blades also turn
+	-- 90 deg about the haft so their flat side faces the camera (edge-on they read as a thin line)
 	Knuckler = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0),
-	Hawk = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0),
-	Tsukiyo = CFrame.Angles(rad(55), 0, 0),
-	Firebreak = CFrame.Angles(rad(55), 0, 0),
+	Hawk = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(90)),
+	Tsukiyo = CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(90)),
+	Firebreak = CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(90)),
 }
 -- Action poses rotate around the elbow (grip space), so the forearm stays low instead of
 -- swinging up through the camera.
@@ -272,8 +274,7 @@ end
 -- left arm like the pose offsets. `offset` nudges the palm off the marker (under the handguard, not in it).
 local LEFT = {
 	-- Armoury II two-handed melee: the left hand on the kit's LeftGrip (first pass; DevLeft / DevRoll tune)
-	Tsukiyo = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.zero, roll = 30 },
-	Firebreak = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.zero, roll = 30 },
+	Tsukiyo = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.zero, roll = 120 }, -- a fist under the right hand
 	Ripsaw = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.04, 0) },
 	SMG = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- wraps the vertical foregrip from the left
 	Shotgun = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.1, 0), roll = 30 },
@@ -328,6 +329,8 @@ local SIMPLE = {
 	Longbow = { fist = Vector3.new(0, -0.085, 0), mag = Vector3.new(0, -0.14, -0.33), slap = Vector3.new(-0.15, 0.14, -0.2) },
 	ArcCoil = { fist = Vector3.new(0, -0.095, -0.06), mag = Vector3.new(0, -0.17, -0.33), slap = Vector3.new(-0.155, 0.19, -0.25) },
 	Thumper = { fist = Vector3.new(0, -0.11, 0.02), reach = BREAK_SHOULDER },
+	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft)
+	Firebreak = { fist = Vector3.zero },
 }
 local DOWN = Vector3.new(0, -1, 0)
 local GRIP_MAG = { Pistol = false, Nova = Vector3.new(0, 0.963, -0.269) } -- mags inside the grip: the mag's up in grip space (false = read it off the part)

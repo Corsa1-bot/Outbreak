@@ -473,7 +473,9 @@ function Poses.breakAction(u, arg)
 	local seat2 = arg.seat[2] or arg.seat[1]
 	local h1 = arg.seat[1] + back - k.hold - arg.pivot
 	local h2 = seat2 + back - k.hold - k.gap - arg.pivot
-	local push = arg.boreBack * PUSH
+	-- one fat round (Thumper): a shorter push, the block fist went 0.037 into the receiver behind the 40mm chamber (Play scan
+	-- 2026-11-27); the Coachgun keeps its own
+	local push = arg.boreBack * (arg.single and 0.06 or PUSH)
 	local in1, in2 = h1 - push, h2 - push
 	local pos = keyed(u, {
 		{ 0, fore }, { 0.18, fore }, { 0.29, fore + k.pocket }, { 0.33, fore + k.pocket }, { 0.38, h1 + k.over + k.beside },

@@ -16,6 +16,7 @@ return {
 	Ready = {
 		"SMG", "Shotgun", "MG", "Coachgun", "Ranger", "Patriot", "Speakeasy",
 		"Warden", "Rattler", "Mauler", "Brigand", "Hammer", "Longbow", "Thumper", "Nova", "ArcCoil",
+		"Kestrel", "Bulwark", "Quarrel", -- Armoury II
 	},
 
 	-- box pool: weight per gun key in Config/Weapons (the starter pistol and knife are never rolled)
@@ -24,6 +25,7 @@ return {
 		Warden = 6, Rattler = 6, Mauler = 6, Brigand = 6, Thumper = 6,
 		Hammer = 4, Longbow = 4,
 		Nova = 3, ArcCoil = 1.5, -- Gale is out (user 2026-11-25: scrapped for now)
+		Kestrel = 6, Bulwark = 6, Quarrel = 4, -- Armoury II (2026-11-27)
 	},
 
 	-- FALLBACK only: the live spots are the handles in workspace.Map.BoxSpots (Build/BoxSpots), moved by hand in Studio.

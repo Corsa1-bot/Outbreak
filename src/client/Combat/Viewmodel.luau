@@ -37,6 +37,8 @@ local HIP = {
 	Gale = CFrame.new(0.3, -0.52, -0.8) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	-- the revolver is one-handed: the pistol's hip, a touch lower for its longer, heavier frame (gate tunes it)
 	Warden = CFrame.new(0.32, -0.38, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-2)),
+	-- Armoury II (first pass; Kestrel + Bulwark take the long-gun default)
+	Vandal = CFrame.new(0.32, -0.4, -0.82) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local DEFAULT_HIP = CFrame.new(0.3, -0.46, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3))
@@ -66,6 +68,10 @@ local FEEL = {
 	Rattler = { sight = 0.62, kick = 0.35, flash = 1, fullAds = true, noTip = true },
 	Thumper = { sight = 0.62, kick = 2.6, flash = 0.8, cues = Poses.cues.breakSingle, fullAds = true, noTip = true, punch = { 0.7, 3.8, 4, -1 } },
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5 },
+	-- Armoury II (first pass): Kestrel looks through its hollow carry optic, Bulwark through its rear aperture
+	Vandal = { sight = 0.55, kick = 0.4, flash = 1, fullAds = true, noTip = true },
+	Kestrel = { sight = 0.45, kick = 0.6, flash = 1.1, noTip = true },
+	Bulwark = { sight = 0.62, kick = 1.3, flash = 1.4, fullAds = true, noTip = true, peep = true },
 }
 local PUNCH = { 0.5, 3.2, 3.2, 0 }
 -- How each weapon turns in the right fist (grip space). The arms close around a grip raked 15 deg;
@@ -283,6 +289,10 @@ local LEFT = {
 	Longbow = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30 }, -- cups the fore-end
 	Mauler = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30 }, -- cups the handguard
 	Rattler = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- the angled foregrip
+	-- Armoury II
+	Vandal = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(-0.06, -0.07, 0.02) }, -- the front grip
+	Kestrel = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.12, 0), roll = 30 }, -- under the handguard
+	Bulwark = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30 }, -- cups the handguard
 	-- break-action like the Coachgun (first pass from its values; the gate tunes the fat 40mm barrel's hold + breech)
 	Thumper = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
 		openDrop = 0.05 },
@@ -312,6 +322,11 @@ local SIMPLE = {
 	Longbow = { fist = Vector3.new(0, -0.085, 0), mag = Vector3.new(0, -0.14, -0.33), slap = Vector3.new(-0.15, 0.14, -0.2) },
 	ArcCoil = { fist = Vector3.new(0, -0.095, -0.06), mag = Vector3.new(0, -0.17, -0.33), slap = Vector3.new(-0.155, 0.19, -0.25) },
 	Thumper = { fist = Vector3.new(0, -0.11, 0.02), reach = BREAK_SHOULDER },
+	-- Armoury II: mag spots from each kit's Mag bounds (bottom + a little up). Kestrel is a bullpup (mag behind the grip);
+	-- the Vandal's long mag sits in the raked grip and drops out along it, its empty reload slaps the slide's left side
+	Kestrel = { fist = Vector3.new(0, -0.08, 0), mag = Vector3.new(0, -0.2, 0.26), bolt = Vector3.new(-0.05, 0, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
+	Bulwark = { fist = Vector3.new(0, -0.1, 0), mag = Vector3.new(0, -0.25, -0.23), bolt = Vector3.new(-0.05, 0, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
+	Vandal = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0, -0.43, 0.05), out = Vector3.new(0, -0.966, 0.259), slap = Vector3.new(-0.1, 0.14, -0.2) },
 }
 local DOWN = Vector3.new(0, -1, 0)
 local GRIP_MAG = { Pistol = false, Nova = Vector3.new(0, 0.963, -0.269) } -- mags inside the grip: the mag's up in grip space (false = read it off the part)

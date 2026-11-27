@@ -165,6 +165,13 @@ local function round(gun)
 			e.Enabled = true
 			e.Parent = p
 		end
+	elseif gun == "Quarrel" then
+		-- a slim dark crossbow bolt (explosive head glows faintly), a thin quick streak, no smoke
+		p.Size, p.Color, p.Material = Vector3.new(0.05, 0.05, 0.75), Color3.fromRGB(40, 38, 34), Enum.Material.SmoothPlastic
+		a0.Position, a1.Position = Vector3.new(0, 0.025, 0), Vector3.new(0, -0.025, 0)
+		trail.Lifetime, trail.LightInfluence = 0.12, 1
+		trail.Color = ColorSequence.new(Color3.fromRGB(170, 166, 158))
+		trail.Transparency, trail.WidthScale = NumberSequence.new(0.6, 1), NumberSequence.new(1, 0.3)
 	else
 		p.Size, p.Color, p.Material = Vector3.new(0.2, 0.2, 0.36), Color3.fromRGB(62, 66, 54), Enum.Material.SmoothPlastic
 		trail.Lifetime, trail.LightInfluence = 0.3, 1
@@ -177,7 +184,8 @@ local function round(gun)
 		end
 	end
 	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness = gun == "Nova" and PLASMA or Color3.fromRGB(255, 160, 70), gun == "Nova" and 10 or 6, gun == "Nova" and 1.4 or 1.2
+	l.Color, l.Range, l.Brightness = gun == "Nova" and PLASMA or Color3.fromRGB(255, 160, 70), gun == "Nova" and 10 or gun == "Quarrel" and 3 or 6,
+		gun == "Nova" and 1.4 or gun == "Quarrel" and 0.6 or 1.2
 	l.Parent = p
 	p.Parent = Fx.folder
 	return p
@@ -206,7 +214,7 @@ function handlers.Projectile(ev)
 	flying[ev.id] = item
 	-- the shooter already heard it from the gun (FX/GunFX), everyone else hears it here
 	if ev.shooter ~= Players.LocalPlayer then
-		Sfx.play(ev.gun == "Nova" and "NovaFire" or "ThumperFire", origin)
+		Sfx.play(ev.gun == "Nova" and "NovaFire" or ev.gun == "Quarrel" and "QuarrelFire" or "ThumperFire", origin)
 	end
 end
 

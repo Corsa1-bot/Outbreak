@@ -30,6 +30,11 @@ local CASES = {
 	Hammer = { Vector3.new(0.11, 0.04, 0.04), BRASS },
 	Mauler = { Vector3.new(0.2, 0.075, 0.075), Color3.fromRGB(142, 42, 34) },
 	Rattler = { Vector3.new(0.07, 0.035, 0.035), BRASS },
+	-- Armoury II
+	Sovereign = { Vector3.new(0.08, 0.05, 0.05), BRASS },
+	Vandal = { Vector3.new(0.07, 0.035, 0.035), BRASS },
+	Kestrel = { Vector3.new(0.08, 0.035, 0.035), BRASS },
+	Bulwark = { Vector3.new(0.11, 0.04, 0.04), BRASS },
 }
 -- reload cue sounds that differ per gun
 local CUE_SOUND = {
@@ -41,6 +46,9 @@ local CUE_SOUND = {
 	Mauler = { Slide = "MGBolt" },
 	Longbow = { Slide = "BoltUp" },
 	ArcCoil = { Slide = "ArcCoilPower", MagPull = "NovaVent" },
+	Kestrel = { Slide = "SMGBolt" },
+	Bulwark = { Slide = "MGBolt" },
+	Quarrel = { Slide = "QuarrelLoad", MagIn = "QuarrelLoad" },
 }
 
 local GunFX = {}
@@ -257,6 +265,12 @@ local LAYERS = {
 	Thumper = { "ThumperFire", "GunBody" },
 	ArcCoil = { "ArcFire", "ArcBody" },
 	Gale = { "GaleFire" },
+	-- Armoury II: the closest licensed sets for now
+	Sovereign = { "WardenFire", "GunBody" },
+	Vandal = { "RattlerFire", "SMGBoltClack" },
+	Kestrel = { "BrigandFire", "GunBody", "SMGBoltClack" },
+	Bulwark = { "RangerFire", "GunBody" },
+	Quarrel = { "QuarrelFire" },
 }
 local INDOOR = { [1] = true, [2] = true, [4] = true } -- shop, garage, diner (as World/Ambience)
 local lastTail = 0

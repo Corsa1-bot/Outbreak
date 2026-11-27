@@ -42,6 +42,9 @@ local HIP = {
 	-- Armoury II (first pass; Kestrel + Bulwark take the long-gun default)
 	Vandal = CFrame.new(0.32, -0.4, -0.82) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	-- the hand cannon: the pistol's two-handed hold, a touch lower + further out for its long slide
+	-- bullpup: the action sits behind the grip, so the default hip put the stock under the eye (review: too big at the
+	-- hip); held further out and lower
+	Kestrel = CFrame.new(0.3, -0.56, -1.15) * CFrame.Angles(rad(3), rad(8), rad(-3)),
 	Sovereign = CFrame.new(0.32, -0.38, -0.88) * CFrame.Angles(rad(2), rad(4), rad(-2)),
 	Quarrel = CFrame.new(0.3, -0.48, -0.8) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	-- Armoury II melee (first pass; Studio DevHip tunes). Knife-slot picks follow the knife's hold.
@@ -81,12 +84,13 @@ local FEEL = {
 	Thumper = { sight = 0.62, kick = 2.6, flash = 0.8, cues = Poses.cues.breakSingle, fullAds = true, noTip = true, punch = { 0.7, 3.8, 4, -1 } },
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5 },
 	-- Armoury II (first pass): Kestrel looks through its hollow carry optic, Bulwark through its rear aperture
-	Vandal = { sight = 0.55, kick = 0.4, flash = 1, fullAds = true, noTip = true },
-	Kestrel = { sight = 0.45, kick = 0.6, flash = 1.1, noTip = true },
-	Bulwark = { sight = 0.62, kick = 1.3, flash = 1.4, fullAds = true, noTip = true, peep = true },
+	Vandal = { sight = 0.55, kick = 0.4, flash = 1, fullAds = true, noTip = true, aim = { roll = 6, dip = 0.03, settle = 0.6 } },
+	Kestrel = { sight = 0.32, kick = 0.6, flash = 1.1, noTip = true, aim = { roll = 5, dip = 0.035, settle = 0.8 } },
+	Bulwark = { sight = 0.62, kick = 1.3, flash = 1.4, fullAds = true, noTip = true, peep = true, aim = { roll = 6, dip = 0.045, settle = 1.2 } },
 	-- the hand cannon bucks hard (bigger muzzle rise than the pistol); the crossbow has no flash and aims through its scope
-	Sovereign = { sight = 0.42, kick = 2.4, flash = 1.7, noTip = true, punch = { 0.7, 3.6, 5, -1 } },
-	Quarrel = { sight = 0.4, kick = 1.2, flash = 0, noTip = true },
+	-- aim = the aim-in: roll (deg) + dip (studs) at mid-raise, settle = the arrival dip-and-recover
+	Sovereign = { sight = 0.42, kick = 2.4, flash = 1.7, noTip = true, punch = { 0.7, 3.6, 5, -1 }, aim = { roll = 8, dip = 0.04, settle = 1.1 } },
+	Quarrel = { sight = 0.4, kick = 1.2, flash = 0, noTip = true, aim = { roll = 4, dip = 0.03, settle = 0.6 } },
 }
 local PUNCH = { 0.5, 3.2, 3.2, 0 }
 -- How each weapon turns in the right fist (grip space). The arms close around a grip raked 15 deg;
@@ -316,6 +320,9 @@ local LEFT = {
 	Kestrel = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.12, 0), roll = 30 }, -- under the handguard
 	Bulwark = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30 }, -- cups the handguard
 	Quarrel = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.12, 0), roll = 30 }, -- under the fore-end
+	-- the support hand of the pistol hold moved onto the kit's LeftGrip (elbow = the rest forearm's own line, so the hand
+	-- only shifts); 0.035 low so the index finger rides under the trigger guard, not in it (Play search: clean)
+	Sovereign = { elbow = Vector3.new(-0.451, -0.419, 0.788), offset = Vector3.new(-0.035, -0.035, -0.055) },
 	-- break-action like the Coachgun (first pass from its values; the gate tunes the fat 40mm barrel's hold + breech)
 	Thumper = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
 		openDrop = 0.05 },
@@ -352,7 +359,7 @@ local SIMPLE = {
 	Vandal = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0, -0.43, 0.05), out = Vector3.new(0, -0.966, 0.259), slap = Vector3.new(-0.1, 0.14, -0.2) },
 	-- the crossbow reloads with the plain long-gun reload: the hand dips under the rail to the quiver and back; the
 	-- loaded bolt (Arrow group) hides while the chamber is empty
-	Quarrel = { fist = Vector3.new(0, -0.08, 0) },
+	Quarrel = { fist = Vector3.new(0, -0.1, 0) }, -- (Play scan: at -0.08 the block's corner sat in the fore-end)
 	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft)
 	Firebreak = { fist = Vector3.zero },
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
@@ -745,7 +752,12 @@ for _, name in names do
 			end
 		end
 	end
-	-- a crossbow's loaded bolt: its parts hide while the chamber is empty (the hand brings a new one mid-reload)
+	-- a crossbow's loaded bolt: its parts hide while the chamber is empty (the hand brings a new one mid-reload); with an
+	-- Arrow motor (Rig) the reload hand carries it from the quiver to the rail
+	if gun.Arrow and gripMark then
+		gun.ArrowBase = gun.Arrow.C0
+		gun.arrowGrip = gun.Arrow.Part0.CFrame:ToObjectSpace(gripMark.WorldCFrame).Rotation
+	end
 	local arrow = name == "Quarrel" and gun.model:FindFirstChild("Arrow", true)
 	if arrow then
 		gun.arrowParts = {}
@@ -1074,7 +1086,7 @@ end
 
 function Viewmodel.dry()
 	kickPos:impulse(Vector3.new(0, 0, 0.8))
-	GunFX.dry()
+	GunFX.dry(weapons[current])
 end
 
 function Viewmodel.reload(dur, empty)
@@ -1088,14 +1100,28 @@ function Viewmodel.reload(dur, empty)
 		play(Poses.revolver, dur, gun.revolverArg, nil, Poses.cues.revolver)
 		return
 	end
+	-- feel pass: a gun with its own keyframed reload (Poses.RELOAD) runs it through the pistol / mag-swap machinery
+	local spec = Poses.RELOAD[gun.name]
 	if gun.pistolArg then
 		gun.pistolArg.empty = empty
-		play(Poses.pistol, dur, gun.pistolArg, nil, gun.feel.reloadCues or Poses.cues.pistol)
+		gun.pistolArg.track = spec and spec(gun.pistolArg, empty) or nil
+		local cues = gun.pistolArg.track and gun.pistolArg.track.cues or gun.feel.reloadCues or Poses.cues.pistol
+		play(Poses.pistol, dur, gun.pistolArg, nil, cues)
 		return
 	end
 	if gun.swapArg then
 		gun.swapArg.empty = empty
-		play(Poses.magSwap, dur, gun.swapArg, nil, empty and Poses.cues.magSwapEmpty or Poses.cues.magSwap)
+		gun.swapArg.track = spec and spec(gun.swapArg, empty) or nil
+		local cues = gun.swapArg.track and gun.swapArg.track.cues or (empty and Poses.cues.magSwapEmpty or Poses.cues.magSwap)
+		play(Poses.magSwap, dur, gun.swapArg, nil, cues)
+		return
+	end
+	if spec and gun.rest then
+		local arg = gun.trackArg or {}
+		arg.rest, arg.empty = gun.rest, empty
+		arg.track = spec(arg, empty)
+		gun.trackArg = arg
+		play(Poses.tracked, dur, arg, nil, arg.track.cues)
 		return
 	end
 	if gun.left and gun.toMag then
@@ -1111,6 +1137,7 @@ function Viewmodel.stopReload()
 	loading.target = 0
 	if action and (action.pose == Poses.reload or action.pose == Poses.reloadLong or action.pose == Poses.breakAction
 		or action.pose == Poses.revolver or action.pose == Poses.shellIn or action.pose == Poses.magSwap or action.pose == Poses.pistol
+		or action.pose == Poses.tracked
 		or action.pose == still) then
 		slideLock = action.pose == Poses.reload and action.arg or action.pose == Poses.pistol and action.arg.empty or false
 		action = nil
@@ -1282,6 +1309,19 @@ local function update(dt)
 
 	local hip = dev.hip or HIP[gunNow.name] or HIP[current] or DEFAULT_HIP -- gunNow.name: the knife slot's pick
 	local hold = gunNow.ads and hip:Lerp(gunNow.ads, a) or hip
+	-- aim-in feel (FEEL.aim): the gun rolls in and dips a touch on its way up (an arc, zero at hip and on the sights, so
+	-- the sight line stays exact), then settles on arrival (a small dip-and-recover on the kick springs)
+	local aimFeel = gunNow.feel.aim
+	if aimFeel and gunNow.ads then
+		local arc = math.sin(math.pi * a)
+		hold = hold * CFrame.new(0, -aimFeel.dip * arc, 0) * CFrame.Angles(0, 0, rad(aimFeel.roll) * arc)
+		local was = gunNow.aimWas or 0
+		if a > 0.9 and was <= 0.9 then
+			kickRot:impulse(Vector3.new(-0.5, 0, 0.3) * aimFeel.settle)
+			kickPos:impulse(Vector3.new(0, -0.16, 0.12) * aimFeel.settle)
+		end
+		gunNow.aimWas = a
+	end
 	hold = hold * ID:Lerp(SPRINT[current] or LONG_SPRINT, sprint) * ID:Lerp(CROUCH, Movement.crouch * (1 - a))
 	local drop, tip = ID, ID
 	if low > 0.001 then
@@ -1330,6 +1370,8 @@ local function update(dt)
 		local z = (slideLock or locked) and SLIDE_BACK or (t < 0.08 and SLIDE_BACK * (1 - t / 0.08) or 0)
 		if action and action.pose == Poses.pistol then
 			z = SLIDE_COCKED * action.arg.slide
+		elseif action and action.pose == Poses.magSwap and action.arg.slide then
+			z = SLIDE_COCKED * action.arg.slide -- a keyframed charge on the top slide (Vandal)
 		end
 		gun.Slide.C0 = gun.slideBase * CFrame.new(0, 0, z)
 	end
@@ -1380,7 +1422,9 @@ local function update(dt)
 	end
 	if gun.arrowParts then
 		local loaded = (player:GetAttribute("Mag") or 1) > 0
-		if action and player:GetAttribute("Reloading") then
+		if action and action.pose == Poses.tracked then
+			loaded = action.arg.arrow
+		elseif action and player:GetAttribute("Reloading") then
 			loaded = (now - action.start) / action.dur > 0.5
 		end
 		loaded = loaded and not arms.scoped -- the scope overlay is the view: no bolt floating in the lens
@@ -1390,6 +1434,10 @@ local function update(dt)
 				p.LocalTransparencyModifier = loaded and 0 or 1
 			end
 		end
+	end
+	if gun.ArrowBase then
+		local at = action and action.pose == Poses.tracked and action.arg.arrowAt
+		gun.Arrow.C0 = at and CFrame.new(gun.arrowGrip * at) * gun.ArrowBase or gun.ArrowBase
 	end
 	if gun.Pump then
 		gun.Pump.C0 = gun.PumpBase * CFrame.new(0, 0, pumpZ)

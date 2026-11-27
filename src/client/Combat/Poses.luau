@@ -102,6 +102,287 @@ local function keyed(u, keys)
 	return keys[#keys][2]
 end
 
+-- Feel pass (user 2026-11-27: "SMOOTH, MANY KEYFRAMES"): tracks that keep moving THROUGH their keys (cubic Hermite,
+-- tangents from the neighbours) instead of stopping at each one; a key with stop = true is a real stop (a hit, a beat),
+-- the first and last keys ease in/out. Overshoot-and-settle is written out as keys (past the spot, back onto it).
+-- keys = { { u, value [, value2] }, ... }; f = which value (2 or 3); values: numbers or Vector3s.
+local function tangent(keys, i, f)
+	local k = keys[i]
+	if k.stop or i == 1 or i == #keys then
+		return k[f] * 0
+	end
+	local a, b = keys[i - 1], keys[i + 1]
+	return (b[f] - a[f]) / (b[1] - a[1])
+end
+local function track(u, keys, f)
+	f = f or 2
+	local n = #keys
+	if u <= keys[1][1] then
+		return keys[1][f]
+	elseif u >= keys[n][1] then
+		return keys[n][f]
+	end
+	for i = 2, n do
+		local b = keys[i]
+		if u <= b[1] then
+			local a = keys[i - 1]
+			local h = b[1] - a[1]
+			local s = (u - a[1]) / h
+			local s2, s3 = s * s, s * s * s
+			return a[f] * (2 * s3 - 3 * s2 + 1) + tangent(keys, i - 1, f) * (h * (s3 - 2 * s2 + s))
+				+ b[f] * (3 * s2 - 2 * s3) + tangent(keys, i, f) * (h * (s3 - s2))
+		end
+	end
+	return keys[n][f]
+end
+Poses.track = track
+-- grip keys: { u, position (grip space, studs), rotation (degrees X/Y/Z) }
+local function gripTrack(u, keys)
+	local p, r = track(u, keys, 2), track(u, keys, 3)
+	return CFrame.new(p) * CFrame.Angles(rad(r.X), rad(r.Y), rad(r.Z))
+end
+Poses.gripTrack = gripTrack
+-- the last value whose key u has been reached (on/off states)
+local function step(u, keys)
+	local v = keys[1][2]
+	for _, k in keys do
+		if u >= k[1] then
+			v = k[2]
+		end
+	end
+	return v
+end
+local V = Vector3.new
+local Z = Vector3.zero
+local function key(u, p, r, stop)
+	return { u, p, r, stop = stop }
+end
+
+-- Per-gun keyframed reloads (feel pass). Each builds its tracks from the gun's measured spots (arg) once per reload:
+-- grip (the gun, about the elbow), hand (the block hand, grip space), slide / bolt (0..1 back), magAt windows, cues.
+-- Poses.pistol / Poses.magSwap run them when arg.track is set, so every Viewmodel consumer of those poses still works.
+Poses.RELOAD = {}
+
+-- Sovereign (.50 hand cannon): tip it in, the thumb drops the mag (a flick, it falls), the block hand brings the fresh
+-- one up, lines it up, drives it home (the gun bucks up off the palm and settles); empty: the thumb hits the slide
+-- release, the slide slams home and the gun jolts; back to the hold past centre and settle.
+do
+	local T, TR = V(-0.16, 0.1, -0.24), V(14, 6, -34)
+	Poses.RELOAD.Sovereign = function(arg, empty)
+		-- the block hand holds the mag 0.055 lower than the plain pistol pose (Play sweep: the fist sat 0.02 into the mag it
+		-- carried and into the grip at the seat)
+		local S, O = arg.seat + arg.out * 0.055, arg.out
+		local P = Poses.PISTOL.pocket
+		local grip = {
+			key(0, Z, Z),
+			key(0.07, V(-0.09, 0.05, -0.13), V(6, 3, -19)),
+			key(0.13, V(-0.17, 0.112, -0.255), V(16.5, 6.5, -37.5)), -- swings past the tilt
+			key(0.17, T, TR),
+			key(0.195, T + V(0, 0.012, 0.01), TR + V(6, 0, 1.5)), -- the flick that drops the mag
+			key(0.235, T, TR, true),
+			key(0.5, T, TR),
+			key(0.545, T + V(0, -0.012, 0), TR + V(-2.5, 0, 0)), -- braces for the push
+			key(0.59, T + V(0, 0.06, 0.012), TR + V(10, 0, 3)), -- the palm drives it home: the gun bucks up
+			key(0.63, T + V(0, -0.01, -0.004), TR + V(-2.5, 0, -0.8)),
+			key(0.67, T, TR, true),
+		}
+		if empty then
+			for _, k in {
+				key(0.715, T, TR, true),
+				key(0.732, T + V(0, -0.02, 0.028), TR + V(-7, 1, -2.5)), -- the slide slams home
+				key(0.77, T + V(0, 0.006, -0.006), TR + V(2, 0, 0.8)),
+				key(0.8, T, TR),
+				key(0.91, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), -- back to the hold, past it
+				key(1, Z, Z),
+			} do
+				table.insert(grip, k)
+			end
+		else
+			for _, k in { key(0.8, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), key(0.9, Z, Z) } do
+				table.insert(grip, k)
+			end
+		end
+		local line = S + O * 0.4 + V(-0.05, 0, 0.05)
+		local hand = {
+			{ 0, P }, { 0.24, P, stop = true }, { 0.36, line }, { 0.46, S + O * 0.16 }, { 0.52, S + O * 0.1, stop = true },
+			{ 0.585, S - O * 0.006 }, { 0.61, S, stop = true }, { 0.65, S }, { 0.69, S + O * 0.1 + V(-0.04, 0, 0.03) },
+			{ empty and 0.8 or 0.78, P },
+		}
+		return {
+			grip = grip,
+			hand = hand,
+			fist = { { 0, false }, { 0.16, true }, { empty and 0.8 or 0.78, false } },
+			slide = empty and { { 0, 1 }, { 0.716, 1, stop = true }, { 0.73, 0 } } or { { 0, 0 }, { 1, 0 } },
+			seatGap = O * 0.055,
+			magOut = 0.2, -- the old mag drops here (MagOut cue); the new one rides the hand from magTake until magHome
+			magTake = 0.24,
+			magHome = 0.61,
+			down = { { 0, Z }, { 0.03, Z }, { 0.13, Poses.PISTOL.down }, { empty and 0.84 or 0.8, Poses.PISTOL.down }, { empty and 0.97 or 0.93, Z } },
+			cues = empty and { { 0.18, "MagRelease" }, { 0.2, "MagOut" }, { 0.52, "MagCatch" }, { 0.585, "MagIn" }, { 0.716, "SlideRelease" } }
+				or { { 0.18, "MagRelease" }, { 0.2, "MagOut" }, { 0.52, "MagCatch" }, { 0.585, "MagIn" } },
+		}
+	end
+end
+
+-- Mag-fed long guns (feel pass): one builder, tuned per gun. The gun tilts in (past, settle), the block hand goes beside
+-- the mag, takes it, thumbs the release (a tug), pulls it out and flicks it away, drops out of view, comes back with the
+-- fresh one lined up under the well, enters it, drives it home past the seat (the gun bucks) and settles; empty: the
+-- hand goes to the charging handle, hauls it back (the gun tugs), lets it fly (the gun jolts), returns. o (per gun):
+--   tilt = { pos, rot } the reload tilt; pull = how far the mag slides out before the flick; seat = the gun's buck
+--   { pos, rot }; charge = "bolt" (a handle on the Bolt group, pulled straight back) or "slide" (the top slide:
+--   arg.slide); enter = extra offset of the fresh mag's line-up (a rock-in comes in nose-forward); early = the mag
+--   share of the time on an empty reload.
+local DROP = V(-0.04, -0.07, 0.03) -- off the grip, down and out, before the hand travels
+local function swapSpec(o)
+	return function(arg, empty)
+		local s = empty and (o.early or 0.7) or 1
+		-- the hand holds the mag gap lower than its spot (Play sweep: the fist sat 0.02-0.04 into the mag it carried)
+		local out = arg.out
+		local at = arg.mag - arg.rest + out * (o.magGap or 0.03)
+		local via = at + (o.via or V(-0.12, -0.06, -0.05))
+		local pulled = at + out * (o.pull or 0.28)
+		local pocket = Poses.SWAP.pocket - arg.rest
+		local enter = at + out * 0.22 + (o.enter or V(-0.03, 0, 0.02))
+		local T, TR = o.tilt[1], o.tilt[2]
+		local SP, SR = o.seat and o.seat[1] or V(0, 0.035, 0.01), o.seat and o.seat[2] or V(7, 0, 2)
+		local hand = {
+			{ 0, Z }, { 0.05 * s, Z, stop = true }, { 0.085 * s, DROP }, { 0.12 * s, via }, { 0.17 * s, at, stop = true },
+			{ 0.2 * s, at + out * 0.025 }, -- the thumb on the release: a little tug
+			{ 0.27 * s, pulled }, { 0.315 * s, pulled + Poses.SWAP.toss }, { 0.4 * s, pocket }, { 0.47 * s, pocket, stop = true },
+			{ 0.56 * s, enter }, { 0.62 * s, at + out * 0.07, stop = true }, -- in the well's mouth, a beat
+			{ 0.655 * s, at - out * 0.014 }, { 0.69 * s, at, stop = true }, { 0.74 * s, via },
+		}
+		local grip = {
+			key(0, Z, Z), key(0.07 * s, T * 0.5, TR * 0.45), key(0.13 * s, T * 1.08, TR * 1.1), key(0.18 * s, T, TR, true),
+			key(0.21 * s, T + V(0, -0.015, 0.01), TR + V(-3, 0, 0)), key(0.25 * s, T, TR), -- the tug as it comes free
+			key(0.3 * s, T + V(0.006, 0, 0), TR + V(0, 0, -2.5)), key(0.36 * s, T, TR), -- the flick
+			key(0.62 * s, T, TR, true), key(0.66 * s, T + SP, TR + SR), -- driven home: the gun bucks up
+			key(0.7 * s, T - SP * 0.25, TR - SR * 0.25), key(0.74 * s, T, TR, true),
+		}
+		local cues = { { 0.17 * s, "MagGrab" }, { 0.2 * s, "MagRelease" }, { 0.24 * s, "MagPull" }, { 0.3 * s, "MagToss" },
+			{ 0.615 * s, "MagCatch" }, { 0.655 * s, "MagIn" } }
+		local t = { magHand = at, hand = hand, grip = grip, cues = cues, magOff = 0.2 * s, tossAt = 0.3 * s, newAt = 0.45 * s, magHome = 0.66 * s,
+			arm = empty and { { 0, 0 }, { 0.08 * s, 0 }, { 0.2 * s, 1 }, { 0.93, 1 }, { 1, 0 } } or { { 0, 0 }, { 0.08 * s, 0 }, { 0.2 * s, 1 }, { 0.72 * s, 1 }, { 0.9, 0 } } }
+		if empty then
+			-- the charging handle: approach beside it, take it, haul it back, let it fly
+			local h = arg.bolt0 - arg.rest + (o.handle or Z) -- (o.handle: off the receiver, Play sweep)
+			local beside = h + (o.handleVia or V(-0.1, 0.02, 0))
+			local back = h + V(0, 0, o.charge == "slide" and 0.12 or (arg.boltPull or 0.1))
+			local B, BR = o.boltTilt and o.boltTilt[1] or V(-0.03, 0.03, 0), o.boltTilt and o.boltTilt[2] or V(5, 4, -14)
+			for _, k in { { 0.76, beside }, { 0.8, h, stop = true }, { 0.86, back, stop = true }, { 0.885, back + V(-0.05, -0.02, 0.03) },
+				{ 0.92, beside + V(0, -0.05, 0.05) }, { 0.96, DROP }, { 1, Z } } do
+				table.insert(hand, k)
+			end
+			for _, k in { key(0.79, B, BR, true), key(0.855, B + V(0, -0.012, 0.018), BR + V(-3, 0, 0)), key(0.87, B + V(0, -0.01, 0.015), BR + V(-3, 0, 0), true),
+				key(0.885, B + V(0, 0.02, -0.025), BR + V(6, 0, 2)), -- the bolt slams home: the gun jolts
+				key(0.92, B + V(0, -0.004, 0.004), BR + V(-1.5, 0, -0.5)), key(0.95, B * 0.3, BR * 0.3), key(1, Z, Z) } do
+				table.insert(grip, k)
+			end
+			local pull = { { 0, 0 }, { 0.8, 0, stop = true }, { 0.86, 1, stop = true }, { 0.871, 1, stop = true }, { 0.885, 0 } }
+			if o.charge == "slide" then
+				t.slide = pull
+			else
+				t.bolt = pull
+			end
+			table.insert(cues, { 0.8, "BoltGrab" })
+			table.insert(cues, { 0.86, "BoltBack" })
+			table.insert(cues, { 0.874, "BoltRelease" })
+		else
+			table.insert(hand, { 0.81, DROP }) -- off the side and up under the grip again (not through the handguard)
+			table.insert(hand, { 0.88, Z })
+			table.insert(grip, key(0.86, T * -0.06, TR * -0.06)) -- back to the hold, past it
+			table.insert(grip, key(0.96, Z, Z))
+		end
+		return t
+	end
+end
+Poses.swapSpec = swapSpec
+-- Vandal: a long stick mag out of the raked grip, then the top slide hauled back from its left side (charging)
+Poses.RELOAD.Vandal = swapSpec({ tilt = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }, pull = 0.34, charge = "slide", magGap = 0.03,
+	handle = V(-0.055, 0.01, 0), handleVia = V(-0.1, 0.06, 0.02), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
+-- Kestrel (bullpup): the gun rolls further and lifts so the well behind the grip shows; the hand goes back under the stock
+Poses.RELOAD.Kestrel = swapSpec({ tilt = { V(-0.06, 0.14, 0.05), V(12, 8, -30) }, pull = 0.24, via = V(-0.12, -0.08, 0.03),
+	magGap = 0.1, charge = "bolt", seat = { V(0, 0.035, 0.015), V(7, 0, 2) } })
+-- Bulwark (7.62): the fresh mag comes in nose-forward and rocks back into the well; a heavier buck; side charging handle
+Poses.RELOAD.Bulwark = swapSpec({ tilt = { V(-0.05, 0.1, 0.02), V(8, 4, -22) }, pull = 0.26, enter = V(-0.02, -0.03, -0.08),
+	magGap = 0.12, handle = V(-0.07, 0, 0), charge = "bolt", seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })
+
+-- Quarrel (crossbow, always empty): the gun tips up, the block hand takes the draw at the front of the rail and hauls it
+-- back to the latch (heavy, the gun tugs; the latch clicks and the gun jolts), drops under the gun to the quiver, draws a
+-- bolt (the Arrow group rides the hand), brings it up nose-first, lays it on the rail and slides it back into the latch,
+-- returns to the fore-end. Spots in grip space from the kit (rail top y 0.18, latch z -0.12, quiver on the right).
+-- Writes arg.arrow (bolt shown), arg.arrowAt (its offset from seated, grip space), arg.arm.
+do
+	-- (Play: tipped up and held high, the arm reaching the front of the rail crossed the whole screen; lower and turned in)
+	local T, TR = V(-0.04, -0.04, 0.06), V(10, 10, -16)
+	local DRAW, LATCH = V(-0.13, 0.17, -0.66), V(-0.13, 0.17, -0.2) -- left of the rail (Play: 0.028 into it)
+	local QUIVER, UNDER = V(0.13, -0.12, -0.42), V(-0.02, -0.3, -0.45) -- (under the trigger box)
+	local ON = V(-0.1, 0.2, -0.62) -- the hand on the bolt shaft when it is seated
+	Poses.RELOAD.Quarrel = function(arg)
+		local r = arg.rest
+		local function at(p)
+			return p - r
+		end
+		local ahead = V(0, 0.02, -0.26)
+		return {
+			grip = {
+				key(0, Z, Z), key(0.06, T * 0.5, TR * 0.45), key(0.12, T * 1.1, TR * 1.1), key(0.16, T, TR, true),
+				key(0.2, T, TR), key(0.33, T + V(0, -0.02, -0.02), TR + V(-5, 0, 1)), -- leaning into the draw
+				key(0.36, T + V(0, 0.015, 0.012), TR + V(5, 0, 1.5)), -- the latch catches: a jolt
+				key(0.4, T, TR, true), key(0.48, T + V(0.02, 0, 0), TR + V(0, 0, 10)), -- rolls a little so the quiver shows
+				key(0.56, T, TR), key(0.78, T, TR, true), key(0.8, T + V(0, 0.008, 0.006), TR + V(3, 0, 0)), -- the bolt clicks home
+				key(0.84, T, TR), key(0.93, T * -0.08, TR * -0.08), key(1, Z, Z),
+			},
+			hand = {
+				{ 0, Z }, { 0.04, Z, stop = true }, { 0.075, V(-0.06, -0.08, 0.02) }, { 0.12, at(DRAW + V(-0.08, -0.04, 0.04)) }, { 0.16, at(DRAW), stop = true },
+				{ 0.22, at(DRAW + (LATCH - DRAW) * 0.2) }, { 0.34, at(LATCH + V(0, 0, 0.01)) }, { 0.37, at(LATCH), stop = true },
+				{ 0.43, at(UNDER) }, { 0.5, at(QUIVER), stop = true }, { 0.53, at(QUIVER + V(0, -0.04, 0.05)) },
+				{ 0.6, at(ON + ahead + V(-0.12, -0.08, 0)) }, { 0.67, at(ON + ahead), stop = true },
+				{ 0.77, at(ON + V(0, 0, 0.012)) }, { 0.8, at(ON), stop = true }, { 0.86, at(ON + V(-0.05, -0.05, 0.05)) }, { 0.95, Z },
+			},
+			arm = { { 0, 0 }, { 0.06, 0 }, { 0.14, 1 }, { 0.88, 1 }, { 0.97, 0 } },
+			arrowIn = 0.5, -- drawn from the quiver
+			arrowHome = 0.8, -- seated
+			on = ON - r,
+			cues = { { 0.16, "DrawGrab" }, { 0.2, "Cock" }, { 0.36, "Latch" }, { 0.5, "BoltDraw" }, { 0.67, "BoltRail" }, { 0.79, "BoltSeat" } },
+		}
+	end
+end
+
+-- a free keyframed reload (no mag machinery): the Quarrel
+function Poses.tracked(u, arg)
+	local t = arg.track
+	local p = track(u, t.hand)
+	arg.arm = track(u, t.arm)
+	arg.arrow = u >= t.arrowIn
+	arg.arrowAt = (u >= t.arrowIn and u < t.arrowHome) and p - t.on or Vector3.zero
+	return gripTrack(u, t.grip), CFrame.new(p), 0, false, false, 0
+end
+
+-- the mag-swap reload from its tracks (Poses.magSwap with arg.track)
+local function swapTrack(u, arg)
+	local t = arg.track
+	local p = track(u, t.hand)
+	arg.bolt = t.bolt and track(u, t.bolt) or 0
+	arg.slide = t.slide and track(u, t.slide) or nil
+	arg.out1 = u >= t.magOff and u < t.magHome
+	local inHand = (u >= t.magOff and u < t.tossAt) or (u >= t.newAt and u < t.magHome)
+	arg.magAt = inHand and p - t.magHand or Vector3.zero
+	arg.arm = track(u, t.arm)
+	return gripTrack(u, t.grip), CFrame.new(p), 0, u >= t.tossAt and u < t.newAt, false, 0
+end
+
+-- a pistol-family reload from its tracks (Poses.pistol with arg.track)
+local function pistolTrack(u, arg)
+	local t = arg.track
+	local hand = track(u, t.hand)
+	arg.hand, arg.fist = hand, step(u, t.fist)
+	arg.slide = track(u, t.slide)
+	arg.magAt = (u >= t.magTake and u < t.magHome) and hand - arg.seat - (t.seatGap or Vector3.zero) or Vector3.zero
+	arg.arm = 1
+	return gripTrack(u, t.grip), CFrame.new(track(u, t.down)), 0, u >= t.magOut and u < t.magTake, false
+end
+
 -- Revolver (Warden): tip the gun in, swing the cylinder out (crane), muzzle up to dump the empties, the left hand
 -- brings a speed loader up from below, seats it, lets go, the cylinder swings shut. Writes arg.swing (0..1 of the
 -- swing-out), arg.loader (0 hidden .. 1 seated, offset back/down while it travels), arg.eject (0..1 rod push).
@@ -298,6 +579,9 @@ local SWAP_EMPTY = 0.74 -- an empty reload does the mag in this share of its tim
 -- pushes it home; empty adds a bolt pull. arg (grip space): rest = the hold, mag = hand on the mag, bolt = hand on the
 -- bolt, out = the mag's way out, empty. Writes arg.magAt (mag offset), arg.bolt (0..1 pulled), arg.arm (0..1 loading arm).
 function Poses.magSwap(u, arg)
+	if arg.track then
+		return swapTrack(u, arg)
+	end
 	local k, s = Poses.SWAP, arg.empty and SWAP_EMPTY or 1
 	local at, pocket = arg.mag - arg.rest, k.pocket - arg.rest
 	local via, pulled = at + k.via, at + arg.out * PULL
@@ -353,6 +637,9 @@ Poses.PISTOL = {
 	down = Vector3.new(-0.2, -1, 0.3), -- where the posed hand goes
 }
 function Poses.pistol(u, arg)
+	if arg.track then
+		return pistolTrack(u, arg)
+	end
 	local k = Poses.PISTOL
 	local tilt = k.tilt
 	local grip = keyed(u, {

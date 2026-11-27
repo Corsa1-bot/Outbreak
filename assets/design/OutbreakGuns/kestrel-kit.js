@@ -143,9 +143,11 @@ function Kestrel(THREE) {
       B(H, n + i, m, 2 * r * Math.sin(PI / k) + 0.002, t, len, Math.sin(a) * (r - t / 2), OY + Math.cos(a) * (r - t / 2), z, 0, 0, -a);
     }
   };
-  B(H, 'OpticBodyTop', 'Polymer', 0.07, 0.03, 0.6, 0, OY + 0.045, -0.25);
-  B(H, 'OpticBodyBottom', 'Polymer', 0.07, 0.03, 0.6, 0, OY - 0.045, -0.25);
-  for (const [s, k] of SIDES) B(H, 'OpticBodySide' + k, 'Polymer', 0.018, 0.06, 0.6, s * 0.026, OY, -0.25);
+  // housing walls pushed out to the tube (Play 2026-11-27: at +-0.026 / +-0.03 they left a 0.034 x 0.06 window, a tunnel
+  // in the aimed view)
+  B(H, 'OpticBodyTop', 'Polymer', 0.1, 0.016, 0.6, 0, OY + 0.052, -0.25);
+  B(H, 'OpticBodyBottom', 'Polymer', 0.1, 0.016, 0.6, 0, OY - 0.052, -0.25);
+  for (const [s, k] of SIDES) B(H, 'OpticBodySide' + k, 'Polymer', 0.012, 0.09, 0.6, s * 0.048, OY, -0.25);
   tube('ScopeTube', 'SteelDark', 0.045, 0.56, -0.25);
   tube('ObjectiveBell', 'Polymer', 0.052, 0.04, -0.53);
   C(H, 'ObjectiveLens', 'Glass', 0.041, 0.004, 0, OY, -0.551, ...AZ);

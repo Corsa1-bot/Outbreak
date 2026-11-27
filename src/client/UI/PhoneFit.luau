@@ -2,7 +2,14 @@
 -- (W x H, laid out for a ~390 px tall landscape phone) instead of the 1080p one. phoneFit(canvas, W, H) centres the
 -- canvas in its parent (the safe area) and scales it to fill it, so tap targets and text keep their designed size
 -- from a small Android (0.85x) to a Pro Max (1.2x).
+-- The canvas stays below Roblox's top bar (its menu / chat buttons own the top-left 58 px band on a phone), so a
+-- BACK button or title in the canvas's top-left corner is never under them.
+local GuiService = game:GetService("GuiService")
 local MIN, MAX = 0.8, 1.4
+
+local function topbar()
+	return GuiService.TopbarInset.Height
+end
 
 local fits = {}
 
@@ -15,14 +22,18 @@ local function apply(entry)
 	if size.X < 1 or size.Y < 1 then
 		return
 	end
-	entry.scale.Scale = math.clamp(math.min(size.X / entry.w, size.Y / entry.h), MIN, MAX)
+	local top = topbar()
+	entry.canvas.Position = UDim2.new(0.5, 0, 0.5, top / 2)
+	entry.scale.Scale = math.clamp(math.min(size.X / entry.w, (size.Y - top) / entry.h), MIN, MAX)
 end
 
-workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+local function applyAll()
 	for _, entry in fits do
 		task.defer(apply, entry)
 	end
-end)
+end
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(applyAll)
+GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(applyAll)
 
 return function(canvas: GuiObject, w: number, h: number)
 	canvas.AnchorPoint = Vector2.new(0.5, 0.5)

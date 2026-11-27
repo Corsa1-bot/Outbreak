@@ -25,6 +25,7 @@ function Invite.build(gui, onAccept)
 		BackgroundTransparency = 0.05,
 		Position = UDim2.fromOffset(640, 40),
 		Size = UDim2.fromOffset(540, 170),
+		Visible = false, -- hidden while parked off-screen (on a phone the menu draws past the safe area, so it peeked in)
 		Parent = corner,
 	})
 	new("Frame", { Size = UDim2.new(0, 6, 1, 0), BackgroundColor3 = Theme.Khaki, BorderSizePixel = 0, Parent = card })
@@ -39,7 +40,13 @@ function Invite.build(gui, onAccept)
 	local function hide(id)
 		if current == id then
 			current = nil
-			TweenService:Create(card, Theme.Fade, { Position = UDim2.fromOffset(640, 40) }):Play()
+			local out = TweenService:Create(card, Theme.Fade, { Position = UDim2.fromOffset(640, 40) })
+			out.Completed:Connect(function(state)
+				if state == Enum.PlaybackState.Completed and not current then
+					card.Visible = false
+				end
+			end)
+			out:Play()
 		end
 	end
 	accept.Activated:Connect(function()
@@ -57,6 +64,7 @@ function Invite.build(gui, onAccept)
 		who.Text = (data.from or "?"):upper() .. " INVITED YOU"
 		what.Text = if data.mode == "Coop" then "CO-OP PARTY" else "PARTY"
 		avatar.Image = ("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150"):format(data.fromId or 0)
+		card.Visible = true
 		TweenService:Create(card, Theme.Fade, { Position = UDim2.fromOffset(36, 40) }):Play()
 		timer.Size = UDim2.new(1, 0, 0, 3)
 		TweenService:Create(timer, TweenInfo.new(Play.InviteTime, Enum.EasingStyle.Linear), { Size = UDim2.new(0, 0, 0, 3) }):Play()

@@ -63,7 +63,7 @@ local phoneBox = build(Menu.phoneHome, UDim2.fromOffset(400, 236), {
 	w = 360, h = 122, pad = 10, box = 196, button = 134, row = 47, hgap = 10, gap = 8, text = 18, status = 15, sy = 65, sh = 47, wrap = true,
 })
 phoneBox.Visible = false
-phoneBox.BackgroundTransparency = 0.05
+phoneBox.BackgroundTransparency = 0
 phoneBox.ZIndex = 2
 Menu.on("CODES", function()
 	phoneBox.Visible = not phoneBox.Visible

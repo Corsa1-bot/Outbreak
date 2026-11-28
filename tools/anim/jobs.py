@@ -63,3 +63,69 @@ if __name__ == "__main__":
             jobs.append({"gun": name, "kind": "magSwap", "empty": empty, "n": 48, "dur": dur, "arg": arg(name)})
     json.dump(jobs, open(sys.argv[1], "w"))
     print(len(jobs), "jobs")
+
+
+# --- break-action (Coachgun / Thumper): Viewmodel's gun.breakArg + gun.rest, for tools/anim/sample_lune.luau ---
+import math
+import numpy as np
+
+def _rot(axis, a):
+    axis = np.asarray(axis, float) / np.linalg.norm(axis)
+    x, y, z = axis
+    c, s, C = math.cos(a), math.sin(a), 1 - math.cos(a)
+    return np.array([[c + x * x * C, x * y * C - z * s, x * z * C + y * s], [y * x * C + z * s, c + y * y * C, y * z * C - x * s],
+                     [z * x * C - y * s, z * y * C + x * s, c + z * z * C]])
+
+def _yxz(rx, ry, rz):  # CFrame.fromEulerAnglesYXZ = Ry * Rx * Rz
+    return _rot((0, 1, 0), ry) @ _rot((1, 0, 0), rx) @ _rot((0, 0, 1), rz)
+
+def left_entry(name):
+    block = VM[VM.index("local LEFT = {"):]
+    m = re.search(r"\n\t%s = \{([^\n]*(?:\n\t\t[^\n]*)?)\}" % name, block)
+    e = {}
+    for k, x, y, z in re.findall(r"(\w+) = Vector3\.new\(%s, %s, %s\)" % (NUM, NUM, NUM), m.group(1)):
+        e[k] = np.array([float(x), float(y), float(z)])
+    for k, v in re.findall(r"(roll|yaw|tilt|openDrop) = %s" % NUM, m.group(1)):
+        e[k] = float(v)
+    return e
+
+def break_arg(name):
+    g, s = kit(name), simple(name)
+    arms = kit("Arms")
+    am = {x["group"]: np.array(x["marker"]) for x in arms if "marker" in x}
+    left = next(x for x in arms if x.get("group") == "LeftArm")["parts"]
+    fore = max(left, key=lambda p: p["size"][0] * p["size"][1] * p["size"][2])
+    palm = next(p for p in left if p["name"] == "Palm")
+    rest_hand = am["LeftGrip"] - am["RightGrip"]
+    rest_elbow = np.array(fore["cf"][:3]) - am["RightGrip"]
+    rest_palm = np.array(palm["cf"][:3]) - am["RightGrip"]
+    marks = {x["group"]: np.array(x["marker"]) for x in g if "marker" in x}
+    grip = marks.get("Grip", np.zeros(3))
+    hinge, hand = marks["Hinge"] - grip, marks["LeftGrip"] - grip
+    angle = math.radians(float(re.search(r"%s = rad\(%s\)" % (name, NUM), VM[VM.index("local BREAK_ANGLES"):]).group(1))) \
+        if re.search(r"local BREAK_ANGLES = \{[^}]*%s = " % name, VM) else math.radians(float(re.search(r"local BREAK_DEFAULT = rad\(%s\)" % NUM, VM).group(1)))
+    def broken(open_, p):
+        return hinge + _rot((1, 0, 0), -angle * open_) @ (p - hinge)
+    seats = []
+    for n in ("Shell1", "Shell2"):
+        sh = next((x for x in g if x.get("group") == n), None)
+        if sh:
+            b = max(sh["parts"], key=lambda p: p["size"][0] * p["size"][1] * p["size"][2])
+            seats.append(list(broken(1, np.array(b["cf"][:3]) - grip)))
+    e = left_entry(name)
+    frm = (rest_hand - rest_elbow) / np.linalg.norm(rest_hand - rest_elbow)
+    to = -e["elbow"] / np.linalg.norm(e["elbow"])
+    ax = np.cross(frm, to)
+    turn = _rot(ax, math.acos(max(-1, min(1, frm @ to)))) if np.linalg.norm(ax) > 1e-4 else np.eye(3)
+    turn = _yxz(math.radians(e.get("tilt", 0)), math.radians(e.get("yaw", 0)), math.radians(e.get("roll", 0))) @ turn
+    target = hand + e["offset"]
+    pivot = target + turn @ (rest_palm - rest_hand)  # gun.left * restPalm
+    return {"hinge": list(hinge), "breakAngle": angle, "hand": list(hand), "seats": seats, "pivot": list(pivot),
+            "drop": [0, -e.get("openDrop", 0), 0], "rest": list(hand + np.array(s["fist"])), "out": [0, -1, 0]}
+
+def break_jobs(path, names):
+    jobs = []
+    for name in names:
+        tac, _ = times(name)
+        jobs.append({"gun": name, "kind": "breakAction", "empty": True, "n": 64, "dur": tac, "arg": break_arg(name)})
+    json.dump(jobs, open(path, "w"), default=float)

@@ -379,6 +379,18 @@ for i, f in enumerate(frames):
                     worst[key] = (g, a.name + "x" + b.name)
         for k, v in worst.items():
             tr[k] = [round(v[0], 3), v[1]]
+        # the mag vs the right arm (Kestrel review K2: a bullpup well behind the right wrist, the mag went into the glove)
+        mr = (9.0, "")
+        for a, ka, ra in parts:
+            if ka != "Mag" or a.hide_render:
+                continue
+            for b, kb, rb in parts:
+                if kb != "right" or b.hide_render:
+                    continue
+                g = sat_gap(ms["Mag"] @ ra, Vector(a["half"]), ms["right"] @ rb, Vector(b["half"]))
+                if g < mr[0]:
+                    mr = (g, a.name + "x" + b.name)
+        tr["magRight"] = [round(mr[0], 3), mr[1]]
         # the block fist vs the right arm and the gun (reviewer E2: it sank into the right cuff at the seat)
         fist_m = ms["straight"] @ T(0, 0, FIST_AT)
         worst = (0.0, "")

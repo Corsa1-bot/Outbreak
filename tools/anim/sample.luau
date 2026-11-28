@@ -25,7 +25,11 @@ return function(Poses, job)
 	for i = 0, job.n do
 		local u = i / job.n
 		local grip, left, _, hidden = Poses[job.kind](u, arg)
-		table.insert(frames, { r(u), cf(grip), v3(left.Position), hidden == true, v3(arg.hand), arg.fist == true, r(arg.slide or 0), v3(arg.magAt), r(arg.arm or 0), r(arg.bolt or 0) })
+		local row = { r(u), cf(grip), v3(left.Position), hidden == true, v3(arg.hand), arg.fist == true, r(arg.slide or 0), v3(arg.magAt), r(arg.arm or 0), r(arg.bolt or 0) }
+		if job.kind == "revolver" then -- cylinder swing, ejector, empty chambers, loader shown, loader offset (grip space)
+			table.insert(row, { r(arg.swing or 0), r(arg.eject or 0), arg.empty == true, (arg.loader or 0) == 1, v3(arg.loaderOffset), arg.loaderFull ~= false })
+		end
+		table.insert(frames, row)
 	end
 	local cues = {}
 	for _, c in (arg.track and arg.track.cues or {}) do

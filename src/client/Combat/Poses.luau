@@ -11,7 +11,7 @@ Poses.cues = {
 	reloadLong = { { 0.2, "MagOut" }, { 0.62, "MagIn" } },
 	reloadLongEmpty = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.82, "Slide" } },
 	shellIn = { { 0.62, "ShellIn" } },
-	revolver = { { 0.12, "CylinderOut" }, { 0.24, "RevolverEject" }, { 0.585, "ShellIn" }, { 0.72, "CylinderIn" } },
+	revolver = { { 0.12, "CylinderOut" }, { 0.27, "RevolverEject" }, { 0.585, "ShellIn" }, { 0.71, "CylinderIn" } },
 	breakSingle = { { 0.09, "BreakOpen" }, { 0.16, "ShellsOut" }, { 0.6, "ShellIn" }, { 0.81, "BreakClose" } },
 	cell = { { 0.14, "Vent" }, { 0.185, "MagOut" }, { 0.59, "MagIn" }, { 0.76, "PowerUp" } },
 	breakAction = { { 0.09, "BreakOpen" }, { 0.16, "ShellsOut" }, { 0.51, "ShellIn" }, { 0.64, "ShellIn" }, { 0.81, "BreakClose" } },
@@ -539,30 +539,49 @@ end
 -- Revolver (Warden): tip the gun in, swing the cylinder out (crane), muzzle up to dump the empties, the left hand
 -- brings a speed loader up from below, seats it, lets go, the cylinder swings shut. Writes arg.swing (0..1 of the
 -- swing-out), arg.loader (0 hidden .. 1 seated, offset back/down while it travels), arg.eject (0..1 rod push).
-local REVOLVER_TILT = CFrame.new(-0.16, 0.07, -0.2) * CFrame.Angles(rad(14), rad(-14), rad(-24))
-local MUZZLE_UP = CFrame.Angles(rad(38), 0, 0)
 -- The simple left arm (2026-11-25): the posed hand drops off screen, the block hand brings the loader in behind the swung-out
 -- cylinder, pushes it home and leaves. arg.seat = the block hand with the loader seated (grip space).
+-- Anim Lab pass (CoD Basilisk 1:30 + the pistol grammar): keyframed gun instead of tween windows: a dip first, tipped in past the
+-- pose, a wrist flick as the cylinder swings out, muzzle up to dump the empties but pushed OUT (the old flip swung the gun into
+-- the camera), back down for the loader, which is brought in low (the old route put 14 % of the screen under the arm), the gun
+-- bucks as the loader seats, a flick shut, back past the hold and settle.
+local RT, RR = V(-0.24, -0.06, -0.38), V(14, -14, -24) -- the tilt (was REVOLVER_TILT)
+local REV_DROP = V(0, -1, 0.55) -- the posed hand, further down than the pistol's while the block hand works
+local REV_POCKET = V(-0.1, -0.6, 0.3) -- the loader hand's pocket, below the frame (the muzzle-up dump lifts grip space)
 function Poses.revolver(u, arg)
-	local grip = ID:Lerp(REVOLVER_TILT, window(u, 0, 0.1, 0.8, 0.95))
-	grip *= ID:Lerp(MUZZLE_UP, window(u, 0.18, 0.24, 0.3, 0.38))
-	grip *= ID:Lerp(CFrame.new(0, 0.03, -0.03) * CFrame.Angles(rad(-5), 0, rad(4)), window(u, 0.55, 0.59, 0.62, 0.68)) -- the loader goes home
-	grip *= ID:Lerp(CFrame.Angles(rad(2), rad(-6), rad(-9)), window(u, 0.69, 0.72, 0.73, 0.8)) -- flicked shut
+	local grip = gripTrack(u, {
+		key(0, Z, Z), key(0.04, V(0.01, -0.015, 0.01), V(-3, 2, 3)), -- anticipation
+		key(0.1, RT * 1.06, RR * 1.08), key(0.13, RT, RR, true),
+		key(0.155, RT + V(0.004, 0, 0), RR + V(2, -3, -7)), key(0.19, RT, RR), -- the flick that throws the cylinder out
+		key(0.24, RT + V(0, 0.02, -0.07), RR + V(28, 0, 0)), key(0.27, RT + V(0, 0.025, -0.08), RR + V(33, 0, 1)), -- muzzle up, out
+		key(0.295, RT + V(0, 0.015, -0.06), RR + V(25, 0, -1)), -- the jolt that dumps the empties
+		key(0.36, RT, RR, true), key(0.5, RT + V(0.003, -0.003, 0), RR + V(1, 0, -1)), -- a drift while the loader comes
+		key(0.55, RT + V(0, -0.01, 0), RR + V(-2, 0, 0)), key(0.585, RT + V(0, 0.03, -0.03), RR + V(-5, 0, 4)), -- the loader goes home
+		key(0.62, RT, RR, true), key(0.69, RT, RR),
+		key(0.71, RT + V(0, 0, 0), RR + V(2, -6, -9)), key(0.74, RT + V(0, 0.004, 0), RR + V(-1, 1, 2)), key(0.77, RT, RR, true), -- flicked shut
+		key(0.88, RT * -0.06, RR * -0.06), key(0.96, Z, Z),
+	})
 	arg.swing = smooth(0.1, 0.18, u) * (1 - smooth(0.69, 0.73, u))
-	arg.eject = window(u, 0.2, 0.24, 0.27, 0.32)
-	arg.empty = u > 0.25 and u < 0.6 -- empties dumped .. the loader seats the new rounds
-	local pocket = Poses.PISTOL.pocket
+	arg.eject = window(u, 0.25, 0.28, 0.3, 0.34)
+	arg.empty = u > 0.265 and u < 0.6 -- empties dumped (just before the RevolverEject cue: no doubled rims) .. the loader seats
+	-- below the frame (Warden review A2/#4: the pistol pocket rides up into view with the tipped gun, so the loader
+	-- popped in and out in plain sight); the empty loader leaves with the hand, its rounds stay in the cylinder
+	local pocket = Poses.PISTOL.pocket + REV_POCKET
 	local seat = arg.seat or Vector3.zero
 	local hand = track(u, {
-		{ 0, pocket }, { 0.28, pocket, stop = true }, { 0.43, seat + Vector3.new(-0.1, -0.08, 0.2) }, { 0.5, seat + Vector3.new(0, 0, 0.1) },
+		{ 0, pocket }, { 0.3, pocket, stop = true }, { 0.43, seat + Vector3.new(-0.1, -0.14, 0.12) }, { 0.5, seat + Vector3.new(0, -0.02, 0.1) },
 		{ 0.565, seat - Vector3.new(0, 0, 0.012) }, { 0.585, seat, stop = true }, { 0.63, seat, stop = true }, -- driven home past the seat, settles
-		{ 0.67, seat + Vector3.new(-0.05, -0.02, 0.12) }, { 0.78, pocket },
+		{ 0.67, seat + Vector3.new(-0.05, -0.04, 0.12) }, { 0.78, pocket },
 	})
-	arg.hand, arg.fist, arg.arm = hand, u > 0.2 and u < 0.78, 1
-	arg.loader = (u > 0.28 and u < 0.64) and 1 or 0
+	-- the block hand + loader exist only from below the frame (u 0.33, Blender trace: fist y 1.12) until they're gone
+	-- again (0.75+): the dump's muzzle-up tip carries the pocket into view before that
+	arg.hand, arg.fist, arg.arm = hand, u > 0.33 and u < 0.8, 1
+	arg.loader = (u > 0.33 and u < 0.8) and 1 or 0
+	arg.loaderFull = u < 0.6 -- the rounds are the cylinder's from the seat on
 	arg.loaderOffset = hand - seat
 	local k = Poses.PISTOL
-	local down = track(u, { { 0, Vector3.zero }, { 0.03, Vector3.zero, stop = true }, { 0.13, k.down, stop = true }, { 0.8, k.down, stop = true }, { 0.95, Vector3.zero } })
+	-- the posed hand drops deeper than the pistol's (Warden review N1: the muzzle-up dump lifted it, fingers and all, into view)
+	local down = track(u, { { 0, Vector3.zero }, { 0.03, Vector3.zero, stop = true }, { 0.13, k.down + REV_DROP, stop = true }, { 0.8, k.down + REV_DROP, stop = true }, { 0.95, Vector3.zero } })
 	return grip, CFrame.new(down), 0, false, false, 0
 end
 

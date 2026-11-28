@@ -147,6 +147,9 @@ local BREAK_ANGLES = { Thumper = rad(62) } -- its fat round has to clear the lad
 local BREAK_DEFAULT = rad(38) -- break-action barrels fully open
 local HAMMER_FALL, LEVER_SWING = rad(-32), rad(40) -- a fired hammer (forward onto the firing pin), the top lever thumbed right
 local CYLINDER_SWING = rad(-90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)
+local LOADER_TURN = 30 -- deg about the bore: the kit loader's rounds onto the chambers
+local CYLINDER_OUT = -0.03 -- swung out this much further off the frame (grip X; Warden review A3: its rims and the loader sat
+-- 0.01 in the frame); the loader and its seat go with it. A turn past 90 only slid the rear band along the frame.
 -- while the bolt is worked the gun goes out and up, muzzle left, so its right side (knob + the hand) faces the eye
 -- and the haul back stays on screen (review 2026-11-28: it sat low and centred, the hand behind the scope / off-screen)
 local BOLT_POSE = CFrame.new(-0.02, 0.08, -0.15) * CFrame.Angles(rad(6), rad(15), rad(10))
@@ -722,23 +725,29 @@ for _, name in names do
 		gun.boreBack = frame:VectorToObjectSpace(g.ZVector)
 		gun.boreUp = frame:VectorToObjectSpace(g.YVector)
 		gun.boreRight = frame:VectorToObjectSpace(g.XVector)
-		gun.loaderParts = {}
+		gun.loaderParts, gun.loaderRounds = {}, {}
 		gun.cylRounds = {} -- the six chambered rounds: gone from the dump until the loader seats new ones
 		for _, p in gun.Cylinder.Part1:GetDescendants() do
 			if p:IsA("BasePart") and (p.Name:match("^BulletTip%d") or p.Name:match("^CaseRim%d") or p.Name:match("^Primer%d")) then
 				table.insert(gun.cylRounds, p)
 			end
 		end
+		gun.cylOut = CFrame.new(gun.boreRight * CYLINDER_OUT)
+		-- the kit's loader holds its rounds 30 deg off the chambers (review N2: they went into the face between them, then snapped):
+		-- turned about the bore through its own centre
+		local loaderAt = gun.Loader and (gun.Loader.C0 * gun.Loader.C1:Inverse()).Position
+		gun.loaderTurn = loaderAt and CFrame.new(loaderAt) * CFrame.fromAxisAngle(gun.craneAxis, math.rad(LOADER_TURN)) * CFrame.new(-loaderAt) or CFrame.new()
 		if gun.Loader then
 			gun.LoaderBase = gun.Loader.C0
 			for _, p in { gun.Loader.Part1, table.unpack(gun.Loader.Part1:GetDescendants()) } do
 				if p:IsA("BasePart") then
-					table.insert(gun.loaderParts, p)
+					-- its rounds stay in the cylinder when the empty loader leaves with the hand (Warden review A2)
+					table.insert((p.Name:match("^RoundCase") or p.Name:match("^RoundTip")) and gun.loaderRounds or gun.loaderParts, p)
 					p.LocalTransparencyModifier = 1
 				end
 			end
 		end
-		gun.revolverArg = { seat = gun.Loader and g:PointToObjectSpace(gun.Loader.Part1.Position) + LOADER_HAND or nil }
+		gun.revolverArg = { seat = gun.Loader and g:PointToObjectSpace(gun.Loader.Part1.Position) + LOADER_HAND + Vector3.new(CYLINDER_OUT, 0, 0) or nil }
 	end
 	if gun.Rings then
 		-- wonder emitter rings: spin about the bore, kicked faster by each shot
@@ -1617,7 +1626,7 @@ local function update(dt)
 	if gun.Cylinder then
 		local arg = action and action.pose == Poses.revolver and action.arg
 		local swing = arg and arg.swing or 0
-		gun.Cylinder.C0 = CFrame.new(gun.craneAt) * CFrame.fromAxisAngle(gun.craneAxis, CYLINDER_SWING * swing) * CFrame.new(-gun.craneAt)
+		gun.Cylinder.C0 = CFrame.new(gun.boreRight * CYLINDER_OUT * swing) * CFrame.new(gun.craneAt) * CFrame.fromAxisAngle(gun.craneAxis, CYLINDER_SWING * swing) * CFrame.new(-gun.craneAt)
 			* CFrame.new(gun.boreBack * -0.04 * (arg and arg.eject or 0)) * gun.CylinderBase
 		local empty = arg and arg.empty or false
 		if empty ~= gun.cylEmpty then
@@ -1628,12 +1637,16 @@ local function update(dt)
 		end
 		if gun.Loader then
 			local shown = arg and arg.loader == 1
+			local full = shown and arg.loaderFull ~= false
 			local off = arg and arg.loaderOffset or Vector3.zero
-			gun.Loader.C0 = CFrame.new(gun.boreRight * off.X + gun.boreUp * off.Y + gun.boreBack * off.Z) * gun.LoaderBase
-			if shown ~= gun.loaderShown then
-				gun.loaderShown = shown
+			gun.Loader.C0 = gun.cylOut * CFrame.new(gun.boreRight * off.X + gun.boreUp * off.Y + gun.boreBack * off.Z) * gun.loaderTurn * gun.LoaderBase
+			if shown ~= gun.loaderShown or full ~= gun.loaderFull then
+				gun.loaderShown, gun.loaderFull = shown, full
 				for _, p in gun.loaderParts do
 					p.LocalTransparencyModifier = shown and 0 or 1
+				end
+				for _, p in gun.loaderRounds do
+					p.LocalTransparencyModifier = full and 0 or 1
 				end
 			end
 		end

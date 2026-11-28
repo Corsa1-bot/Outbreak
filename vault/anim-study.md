@@ -116,3 +116,20 @@ camera still (palm trees never move), so camera motion below is ours to add, sma
 - Parked: Kestrel redesign (claude/anim-kestrel-slip: the gun slips in the hand); Gale scrapped (user).
 - Open for the user: the pistol family's RIGHT glove cuff sits on the mag/cell axis under the grip (Pistol mag 0.059 through it, 0.036 at rest; Nova cell 0.058, 0.021 at rest; Sovereign shares the builder) - only moving the approved right-hand hold fixes it (or the slip rig). Shotgun hull spawns at ~25-45% of the rear stroke (smoke vs review); Eject ~0.03 later if wanted.
 - Gate kit that worked: Lune byte-identity for every shared-code change (sample_lune: Coachgun, Pistol/Sovereign); Play every-frame E10 sweeps (arm vs gun, round/cell vs gun AND vs both arms); E11 videos (video_capture -> vidframes.py -> numeric-sorted sheets; FOV override when the fist leaves the 2.4:1 viewport); playtest-reviewer on the FINAL build.
+
+## Melee rest holds (Lane B, 2026-11-28; user: "holding almost all of them apart from knife super awkward")
+Reference: Dead Island 2 "All Melee Weapons Showcase" (YouTube h3dMb2pM9Xs; crowbar 2:53, cleaver 4:12, axe 6:26,
+fire axe 9:59, katana 10:22, sledgehammer 18:10), idle frames only, read in browser contact sheets, nothing saved.
+- One hand (crowbar, cleaver, axe): the fist sits LOW RIGHT (~65 % across, bottom 15 % of the screen), forearm in from
+  the bottom-right corner, wrist cocked so the weapon leans UP and INWARD 30-45 deg off vertical; the head / blade sits
+  in the upper-right quarter, side-on, edge toward the centre. Nothing crosses the crosshair at rest.
+- Two-hand heavy (sledge, fire axe two-hand): hands APART on the haft (lower hand at the bottom edge, upper hand a
+  forearm's length up), haft near vertical leaning a little right, head up right of centre; both forearms in from the
+  bottom (left one from the bottom-centre / left, crossing toward the haft).
+- Katana: both fists together on the long grip, low centre-right; the blade goes UP and ACROSS to the upper left
+  (~40 deg off vertical), the edge forward, the tip high in the left half. Reads long and clean, never covers the
+  crosshair.
+- Knuckles / short blade: fist forward and low right, knuckles toward the target, blade tip forward-left.
+- Chainsaw (no DI2 one; L4D2 / Back 4 Blood grammar): body low right, bar forward and a little down/left toward the
+  centre, right hand on the rear grip, left hand over the top wrap handle with its forearm in from the bottom-left.
+- Our twist: block fists (no fingers), a slow breathing sway the swings start from; heads bigger than DI2's.

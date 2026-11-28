@@ -466,7 +466,7 @@ local SIMPLE = {
 	Firebreak = { fist = Vector3.new(-0.12, 0, 0), hold = Vector3.new(-1.7, -1.5, 0.05) }, -- fist 0.12 off the haft axis (still wraps it): the wrist / watch strap behind it lay in the haft
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
 	Tsukiyo = { fist = Vector3.zero }, -- under the right hand on the long grip
-	Ripsaw = { fist = Vector3.new(0, 0.05, 0), away = true }, -- left arm off the top handle so the bar and body read
+	Ripsaw = { fist = Vector3.new(0, 0.05, 0) }, -- left block fist over the top handle (user 2026-11-28: DI2-style two-hand hold)
 }
 local DOWN = Vector3.new(0, -1, 0)
 local GRIP_MAG = { Pistol = false, Sovereign = false, Nova = Vector3.new(0, 0.963, -0.269) } -- mags inside the grip: the mag's up in grip space (false = read it off the part)
@@ -671,6 +671,7 @@ for _, name in names do
 	if simple and gripMark and leftMark then
 		gun.rest = inGrip(leftMark.WorldPosition) + simple.fist
 		gun.simple = simple
+		gun.leftLocal = gripMark.WorldCFrame:PointToObjectSpace(leftMark.WorldPosition) -- LeftGrip in the weapon's own grip frame (DevHold)
 		if simple.mag and gun.Mag then
 			gun.swapArg = { rest = gun.rest, mag = simple.mag, out = simple.out or DOWN, bolt0 = gun.rest, boltVia = simple.boltVia or Vector3.new(-0.16, -0.02, 0.02), boltPull = BOLT_PULL, slap = simple.slap ~= nil }
 			if simple.slap then
@@ -1050,6 +1051,11 @@ if RunService:IsStudio() then
 		dev.boltC = player:GetAttribute("DevBoltC") -- 0-1: freezes the bolt cycle there
 		dev.boltOn = player:GetAttribute("DevBoltOn")
 		dev.boltShoulder = player:GetAttribute("DevBoltShoulder") -- Vector3 (camera space)
+		-- melee: DevHold (CFrame) = the weapon's turn in the fist, DevRestFist (Vector3) = the left block fist off LeftGrip
+		dev.hold = player:GetAttribute("DevHold")
+		if gun and gun.leftLocal then
+			gun.rest = (dev.hold or HOLD[gun.name] or ID) * gun.leftLocal + (player:GetAttribute("DevRestFist") or gun.simple.fist)
+		end
 		if gun and gun.breakArg then
 			gun.breakArg.tilt = player:GetAttribute("DevBreakTilt")
 			for key, value in Poses.BREAK do
@@ -1067,7 +1073,7 @@ if RunService:IsStudio() then
 			articulate(player:GetAttribute("DevWrist") or l.wrist, player:GetAttribute("DevCurl") or l.curl, player:GetAttribute("DevThumb") or l.thumb)
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt", "DevBoltPose", "DevBoltGrab", "DevBoltC", "DevBoltOn", "DevBoltShoulder" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt", "DevBoltPose", "DevBoltGrab", "DevBoltC", "DevBoltOn", "DevBoltShoulder", "DevHold", "DevRestFist" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 	for key in Poses.BREAK do
@@ -1464,10 +1470,11 @@ local function update(dt)
 	-- a melee swing's twist about the haft (MeleeMoves tw): C1 = grip * hold^-1, so turning the weapon about its own
 	-- haft at the grip is C1 * hold * Rz(-tw) * hold^-1
 	local holdCF = HOLD[gunNow.name]
-	if gunNow.hold and holdCF and (gunNow.twisted or 0) ~= twistNow then
+	local turnCF = dev.hold or holdCF -- Studio DevHold retunes the turn in the fist live
+	if gunNow.hold and holdCF and ((gunNow.twisted or 0) ~= twistNow or gunNow.turnedBy ~= turnCF) then
 		gunNow.holdC1 = gunNow.holdC1 or gunNow.hold.C1
-		gunNow.twisted = twistNow
-		gunNow.hold.C1 = gunNow.holdC1 * holdCF * CFrame.Angles(0, 0, rad(-twistNow)) * holdCF:Inverse()
+		gunNow.twisted, gunNow.turnedBy = twistNow, turnCF
+		gunNow.hold.C1 = gunNow.holdC1 * holdCF * CFrame.Angles(0, 0, rad(-twistNow)) * turnCF:Inverse()
 	end
 
 	local hip = dev.hip or HIP[gunNow.name] or HIP[current] or DEFAULT_HIP -- gunNow.name: the knife slot's pick

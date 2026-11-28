@@ -17,16 +17,16 @@ local MeleeMoves = {}
 -- FIRE AXE: hauled up over the right shoulder (a little dip first), a heavy chop down through the target, the head
 -- carries on low, then comes back up and settles. Every strike spends 3+ frames in view (review: a strike that
 -- crossed the screen in one frame read as a pop): the peak sits ~0.08 before contact with a key between.
-MeleeMoves.AxeOverhead = {
+MeleeMoves.AxeOverhead = { -- from the upright rest (2026-11-28): edge twisted +40 into the down-left cut at contact
 	K(0, 0, 0, 0, 0, 0, 0),
-	K(0.12, 0.02, -0.03, 0.02, -6, 0, 3), -- a little dip
-	K(0.3, 0.18, 0.22, -0.08, 6, -4, -16), -- cocked up over the right shoulder
-	K(0.38, 0.2, 0.26, -0.1, 10, -5, -19), -- the top: a beat of weight
-	K(0.43, 0.1, 0.3, -0.12, -14, 2, 0),
-	K(0.47, 0, 0.3, -0.12, -50, 10, 22), -- contact: the head lands on the crosshair
-	K(0.57, -0.05, -0.4, -0.15, -62, 12, 26), -- carries on down out of the bottom
-	K(0.74, 0, -0.1, -0.05, -16, 4, 8),
-	K(0.88, 0, 0.02, 0.01, 4, 0, -2),
+	K(0.12, 0.02, -0.03, 0.02, -4, 0, 2), -- a little dip
+	K(0.3, 0.12, 0.26, 0.04, 8, -6, -12), -- hauled up and back over the right shoulder, head just inside the top right
+	K(0.38, 0.14, 0.3, 0.05, 10, -7, -14), -- the top: a beat of weight
+	K(0.43, 0.07, 0.3, -0.06, -10, 0, 2, 20),
+	K(0.47, 0, 0.22, -0.12, -26, 8, 18, 40), -- contact: the head on the crosshair, edge leading down-left
+	K(0.55, -0.08, -0.18, -0.12, -50, 12, 26, 40), -- carries on down to the low left
+	K(0.74, 0, -0.06, -0.04, -14, 3, 7, 10),
+	K(0.88, 0, 0.01, 0.01, 3, 0, -1),
 	K(1, 0, 0, 0, 0, 0, 0),
 }
 -- a flat cleave: laid over on its side, swept from the right across to the left

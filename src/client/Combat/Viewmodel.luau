@@ -822,6 +822,7 @@ for _, name in names do
 			seat = seat,
 			single = #seat == 1,
 			pivot = pivot,
+			rest = gun.rest, -- the resting block fist (the single-round pose moves the fist as offsets from it)
 			drop = Vector3.new(0, -(l and l.openDrop or 0), 0),
 			-- the open bore's backward direction (grip space): fresh shells slide in along it
 			boreBack = (CFrame.Angles(-gun.breakAngle, 0, 0) * Vector3.zAxis),
@@ -1723,7 +1724,8 @@ local function update(dt)
 		if action and action.pose == Poses.breakAction then
 			-- the pose moves the palm's hold; the block hand's own rest blends into it as the arm reaches in
 			reach = arg.straight or 0
-			at = gun.rest:Lerp(arg.pivot + g:VectorToObjectSpace(cam:VectorToWorldSpace(player:GetAttribute("DevArmShift") or ARM_SHIFT)), reach)
+			-- (the single-round pose keeps the fist in one space, offsets from rest: there straight only moves the shoulder)
+			at = arg.single and gun.rest or gun.rest:Lerp(arg.pivot + g:VectorToObjectSpace(cam:VectorToWorldSpace(player:GetAttribute("DevArmShift") or ARM_SHIFT)), reach)
 		elseif gun.simple.belt then
 			at = at:Lerp(gun.simple.belt, load)
 			reach = load

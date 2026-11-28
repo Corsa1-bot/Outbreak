@@ -625,15 +625,17 @@ Poses.BREAK = {
 	-- in with the break, out after the snap. Play trace: nearest arm point 0.29+ through the whole reload
 	-- 0.28 low (was 0.15): the loading hand stays under the crosshair (user: lower on screen)
 	low = CFrame.new(0, -0.28, -0.04),
-	-- Thumper (one fat 40 mm round, its own pass: Poses.thumper). Grip-space load pose about the elbow: muzzle up 15,
-	-- a touch right, canted 30 toward the left hand so the open chamber faces up-left at the incoming fist
-	thTP = Vector3.new(0.01, 0, -0.05),
-	thTR = Vector3.new(15, -10, 30),
-	thLow = CFrame.new(0.03, -0.22, -0.05), -- lowered (the fist at the breech ran the sleeve level across the screen)
+	-- Thumper (one fat 40 mm round, its own pass: Poses.thumper). Grip-space load pose about the elbow: the gun turns
+	-- muzzle-left 35 and tips down a touch so its LEFT side faces the eye and the open breech stands beside the receiver,
+	-- its bore up (Play 2026-11-28: canted muzzle-up, the bore pointed at the eye and the tall receiver hid the breech and
+	-- the case behind it); thTP keeps the grip where it was (the turn is about the elbow)
+	thTP = Vector3.new(0.32, 0.06, -0.12),
+	thTR = Vector3.new(-6, 35, 0),
+	thLow = CFrame.new(0.02, -0.18, -0.08), -- lowered: the eye looks down onto the breech
 	-- the block fist holds / pushes a round from behind its rim's left edge: thRim back from the round's centre along the
 	-- bore (the 40 mm case's rim is 0.125 behind its centre), thHold to the side (clear of the receiver's breech face)
 	thRim = 0.2,
-	thHold = Vector3.new(-0.1, 0.015, -0.02), -- (up and forward a touch: the corner grazed the receiver face)
+	thHold = Vector3.new(-0.1, 0.03, -0.045), -- (up and forward a touch: the corner grazed the receiver face)
 	thExtract = 0.1, -- the extractor lifts the spent case this far as the barrel drops
 	thShort = 0.08, -- the push stops with the round this far out
 	thSide = Vector3.new(-0.1, 0.04, 0.02), -- the approach to the breech: in from the left (offsets from the target)
@@ -648,7 +650,7 @@ local PUSH = 0.1 -- how far the hand starts it in before letting go
 local EXTRACT = 0.05 -- the extractor lifts the hulls this far before they fly
 
 -- Thumper (one fat 40 mm round), Anim Lab pass from the CoD study (SPW 40MM / RPG-7, vault/anim-study.md): a dip, then
--- the gun swings up and cants toward the left hand (past, settle) while the flick drops the barrel open; the block fist
+-- the gun swings muzzle-left to show its left side (past, settle) while the flick drops the barrel open; the block fist
 -- hooks the spent case off the extractor, draws it out and flicks it away left (our twist: no ejector, the hand throws
 -- it), drops for a fresh round, brings it up on an arc, lines it up behind the chamber (a beat), thumbs it home (the
 -- gun gives), slaps the barrel shut from underneath (the gun jolts up) and rides the fore-end back to the hold.
@@ -707,7 +709,7 @@ local function thumper(u, arg)
 			{ 0.32, out + k.thToss },
 			{ 0.39, k.thPocket, stop = true },
 			{ 0.41, k.thPocket },
-			{ 0.48, line + k.thSide * 1.6 + V(0, -0.2, 0.02) }, -- up on an arc from the lower left, the round shown
+			{ 0.48, line + k.thSide * 1.6 + V(0, -0.06, 0.02) }, -- up on an arc from the lower left, the round shown (in at the line-up's height: lower, its nose swept the hinge)
 			{ 0.53, line, stop = true }, -- lined up behind the chamber, a beat
 			{ 0.565, line },
 			{ 0.61, home, stop = true }, -- thumbed in
@@ -727,7 +729,8 @@ local function thumper(u, arg)
 	local old = u < 0.295
 	local shellAt = { Vector3.zero }
 	if old then
-		shellAt[1] = u < 0.18 and bb * k.thExtract * smooth(0.11, 0.14, u) or held(pos)
+		-- (lifted once the barrel is fully open: the open bore's direction mid-swing pushed it into the frame)
+		shellAt[1] = u < 0.18 and bb * k.thExtract * smooth(0.145, 0.175, u) or held(pos)
 	elseif u < 0.61 then
 		shellAt[1] = held(pos)
 	else -- let go: it slides the last of the way home

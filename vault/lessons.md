@@ -18,5 +18,6 @@
 - Melee sounds must feel punchy and DIFFERENT per weapon: layered whoosh + weapon impact + flesh + zombie reaction, depth (heavier on big swings/lodges), onset exactly at contact; the default knife's sounds stay. (user, 2026-11-28)
 - Pistol reload mag-in (v4): the new mag slid diagonally into the grip and read as mesh clipping, not a mag going in. Line it up UNDER the well with a visible gap, then straight up the well axis; make the mag distinct (lighter tone / baseplate lip); clip-scan mag vs grip, not just the hand. (2026-11-28)
 - Clip scans report EVERY contact per frame, not just the worst; a max-per-frame scan hid the Kestrel fist-into-strap contact. (2026-11-28)
+- Never hand the user a confirmation mid-task (2026-11-28). Use a path that needs none, or hold it for the end-of-batch list.
 - Clip scans cover the whole visible arm (fist, cuff, watch), resting hold included: the Mauler's wrist sat 0.10 inside its drum while every fist-only scan was clean. (lead, 2026-11-28)
 - Judge reload timing from a real-time video (a full-speed video_capture of each reload in the gate), not frozen frames: the Shotgun's end pump racked before the hand got there and only showed at full speed. (lead, 2026-11-28)

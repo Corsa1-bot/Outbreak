@@ -26,16 +26,32 @@ local side = -1
 local name, cfg
 local combo, lastEnd = 0, -math.huge -- which of cfg.Moves comes next; the combo starts over after ComboReset s idle
 
--- per weapon: whoosh + hit sounds, camera kick scale (Config/Sounds)
+-- per weapon sounds (Config/Sounds; melee sound pass 2026-11-28: each melee its own whoosh, flesh hit, head / lodge
+-- hit, a layer under it, and the old shared sound as a fallback) + camera kick scale. Every hit also gets a zombie pain
+-- from where it landed; a swing into a wall hits the wall (metal / wood by material) instead of whiffing.
 local FEEL = {
-	Tsukiyo = { whoosh = "MeleeWhooshBlade", hit = "MeleeHitBlade", kick = 1 },
-	Firebreak = { whoosh = "MeleeWhooshHeavy", hit = "MeleeHitHeavy", kick = 1.8 },
-	Ripsaw = { hit = "RipsawHit", kick = 0.2 }, -- its swing is the engine (rev)
+	Tsukiyo = { whoosh = "TsukiWhistle", hit = "TsukiSlice", head = "TsukiLodge", layer = "GoreSplat", kick = 1,
+		old = { whoosh = "MeleeWhooshBlade", hit = "MeleeHitBlade" } },
+	Firebreak = { whoosh = "FirebreakWhoosh", hit = "FirebreakHit", head = "FirebreakHead", layer = "BoneCrack", kick = 1.8,
+		old = { whoosh = "MeleeWhooshHeavy", hit = "MeleeHitHeavy" } },
+	Ripsaw = { hit = "RipGrind", layer = "RipsawHit", kick = 0.2, old = { hit = "RipsawHit" } }, -- its swing is the engine
 }
+local HARD_METAL = { [Enum.Material.Metal] = true, [Enum.Material.DiamondPlate] = true, [Enum.Material.CorrodedMetal] = true, [Enum.Material.Foil] = true }
+
+-- play a melee sound, falling back to the older shared one while a new one isn't in Config/Sounds
+local function sound(feel, key, at)
+	local s = feel[key] and Sfx.play(feel[key], at)
+	if not s and feel.old and feel.old[key] then
+		s = Sfx.play(feel.old[key], at)
+	end
+	return s
+end
+local painAt = 0 -- zombie pain: at most one every 0.35 s (the Ripsaw grinds 9 ticks a second)
 
 -- Ripsaw engine: one running take looped between StartAt and StartAt + Length; idles low, revs while grinding
 local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 local engine, engineConn
+local engineLoad = 0
 local function stopEngine()
 	if engineConn then
 		engineConn:Disconnect()
@@ -68,7 +84,9 @@ local function startEngine()
 			engine.TimePosition = e.StartAt
 		end
 		rev += ((Melee.held and 1 or 0) - rev) * math.min(1, dt * 6)
-		engine.PlaybackSpeed = e.Pitch * (0.82 + 0.38 * rev)
+		engineLoad = math.max(0, engineLoad - dt * 3)
+		-- load-down: the chain biting flesh drags the engine's pitch down, it climbs back as it frees
+		engine.PlaybackSpeed = e.Pitch * (0.82 + 0.38 * rev) * (1 - 0.16 * engineLoad)
 		engine.Volume = e.Volume * (0.55 + 0.9 * rev)
 	end)
 end
@@ -185,9 +203,17 @@ local function cut(weapon, move)
 	end
 	Net.fire("Knife", sent, nil, weapon, move)
 	local feel = FEEL[weapon] or FEEL.Tsukiyo
+	local m = move and cfg.Moves and cfg.Moves[move]
 	if #sent == 0 then
 		if not cfg.Hold then
-			Sfx.play("MeleeMiss")
+			-- a wall in reach: the blade hits it (metal rings, the rest thuds); otherwise the swing whiffs
+			params.FilterDescendantsInstances = { player.Character, workspace.CurrentCamera, Fx.folder }
+			local ray = workspace:Raycast(cam.Position, cam.LookVector * cfg.Range, params)
+			if ray and not Zombies.modelOf(ray.Instance) then
+				Sfx.play(HARD_METAL[ray.Material] and "HardMetal" or "HardWood", ray.Position)
+			else
+				Sfx.play("MeleeMiss")
+			end
 		end
 		return 0
 	end
@@ -196,12 +222,27 @@ local function cut(weapon, move)
 		Impact.hit({ Instance = h[1], Position = h[2], Normal = -cam.LookVector }, true, cam.LookVector)
 		head = head or h[1].Name == "Head"
 	end
-	local s = Sfx.play(feel.hit)
+	-- the hit: the weapon's own impact (a head gets its heavier lodge / crunch take), a layer under it, the zombie's pain
+	local s = head and not cfg.Hold and feel.head and Sfx.play(feel.head) or sound(feel, "hit")
 	if s and cfg.Hold then
-		s.Volume *= 0.5
+		s.Volume *= 0.6
+	elseif s and m and m.Big then
+		-- depth: a big swing lands lower and heavier
+		s.PlaybackSpeed *= 0.93
+		s.Volume *= 1.15
 	end
-	if head and not cfg.Hold then
+	if feel.layer and (not cfg.Hold or math.random() < 0.35) then
+		Sfx.play(feel.layer)
+	end
+	if head and not cfg.Hold and not feel.head then
 		Sfx.play("MeleeHead")
+	end
+	if cfg.Hold then
+		engineLoad = 1
+	end
+	if os.clock() - painAt > 0.35 then
+		painAt = os.clock()
+		Sfx.play("ZombiePain", sent[1][2])
 	end
 	if not cfg.Hold then
 		-- weight: the swing holds on contact, the view jolts with it (heavier weapons more)
@@ -259,7 +300,14 @@ local function swing()
 	end
 	task.delay(math.max(0, move.Hit - 0.09), function()
 		if name == weapon then
-			Sfx.play(move.OneHand and "MeleeWhooshLight" or feel.whoosh)
+			if move.OneHand then
+				Sfx.play("MeleeWhooshLight")
+			else
+				local w = sound(feel, "whoosh")
+				if w and move.Big then
+					w.PlaybackSpeed *= 0.92
+				end
+			end
 		end
 	end)
 	task.delay(move.Hit, function()
@@ -280,6 +328,7 @@ Net.on("Knife", function(info)
 		FirstPerson.kick(-1, 0.4, 1.5)
 		task.delay(0.3, function()
 			Sfx.play("MeleeYank")
+			Sfx.play("WetPull") -- the wet tear as it comes free
 			FirstPerson.kick(2.2, -0.6, -2)
 		end)
 	elseif info.kind == "Sever" then

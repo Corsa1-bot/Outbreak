@@ -259,11 +259,11 @@ do
 	-- close to the body, small angles. The old mag drops free (a small tip, no throw), the fresh one lines up under the well
 	-- with a gap and goes straight up, the gun bucks; empty: the block fist goes up the grip's left side to the slide stop,
 	-- presses it, the slide snaps home (the gun jolts). Tac is the same minus the release (its slide is already forward).
-	local T5, TR5 = V(-0.181, -0.001, -0.269), V(32, 20, -45) -- v5's load pose: lifted and turned about the grip
-	-- the block fist on the slide stop from below and behind, its top edge on the lever (SlideStop at (-0.048, 0.081, -0.122));
-	-- level with it the fist and sleeve covered the slide as it snapped home
-	local STOP = V(-0.14, -0.02, -0.05)
+	-- (keys in Poses.PISTOL: load = v5's pose, lifted and turned about the grip; stop = the block fist on the slide stop
+	-- from below and behind, its top edge on the lever (SlideStop at (-0.048, 0.081, -0.122)): level with it the fist and
+	-- sleeve covered the slide as it snapped home)
 	Poses.RELOAD.Pistol = function(arg, empty)
+		local T5, TR5, STOP = Poses.PISTOL.load, Poses.PISTOL.loadTurn, Poses.PISTOL.stop
 		local S, O = arg.seat + arg.out * 0.055, arg.out -- (v5) the fist under the baseplate
 		local P = Poses.PISTOL.pocket
 		local s = empty and 0.86 or 1 -- an empty reload does the mag in this share, then the release
@@ -1059,6 +1059,10 @@ Poses.PISTOL = {
 	clock = CFrame.new(0, -0.008, -0.03) * CFrame.Angles(rad(-5), 0, 0), -- the slide runs forward
 	pocket = Vector3.new(-0.6, -1.5, 0),
 	down = Vector3.new(-0.2, -1, 0.3), -- where the posed hand goes
+	-- Pistol v9 (Poses.RELOAD.Pistol): the load pose and the slide-stop spot
+	load = Vector3.new(-0.181, -0.001, -0.269),
+	loadTurn = Vector3.new(32, 20, -45),
+	stop = Vector3.new(-0.14, -0.02, -0.05),
 }
 function Poses.pistol(u, arg)
 	if arg.track then

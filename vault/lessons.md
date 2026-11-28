@@ -21,3 +21,4 @@
 - Never hand the user a confirmation mid-task (2026-11-28). Use a path that needs none, or hold it for the end-of-batch list.
 - Clip scans cover the whole visible arm (fist, cuff, watch), resting hold included: the Mauler's wrist sat 0.10 inside its drum while every fist-only scan was clean. (lead, 2026-11-28)
 - Judge reload timing from a real-time video (a full-speed video_capture of each reload in the gate), not frozen frames: the Shotgun's end pump racked before the hand got there and only showed at full speed. (lead, 2026-11-28)
+- Melee rest holds read awkward: pose them like Dead Island 2 viewmodels (user, 2026-11-28).

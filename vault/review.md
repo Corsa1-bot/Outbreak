@@ -53,6 +53,7 @@ E. Weapons + feel
 - E9 Longbow: after every shot the RIGHT hand visibly cycles the bolt on the right side (the hand must actually show).
 - E10 Clip scans cover the whole visible arm (fist, cuff, watch, sleeve), the resting hold included, not just the fist (the Mauler's wrist sat 0.10 inside its drum while every fist scan was clean).
 - E11 Judge reload timing from a real-time video (video_capture of each reload at full speed), not frozen frames: frozen DevPoseU frames converge and hide sequencing bugs (the Shotgun's end pump racked before the hand reached it).
+- E12 Melee rest holds read like a Dead Island 2 viewmodel: fist low right with its forearm in from the bottom right, the weapon side-on with the edge in; one hand leans up and in (head upper right), two-handers stand upright with the hands apart, the katana runs up and across, the chainsaw low with the bar out ahead. A stick held straight up, or one big forearm with the hand off screen, is a FAIL.
 
 F. UI
 - F1 A UI change leaves the PC layout unchanged: home columns, title and pages sit fully on screen at 1080p and smaller windows (#355 shifted the menu 120 px up-left).
@@ -68,3 +69,4 @@ F. UI
 - 2026-11-28 pistol reload v4: the new mag looked like a mesh clipping into the gun, not a separate mag going in. → E6.
 - 2026-11-28 specials review (lead relay): the Mauler's left wrist (GloveCuff) sat inside its drum at the resting hold and on the tac return; only the fist had been scanned. → E10.
 - 2026-11-28 rest-layer review (lead relay): the Shotgun's end pump racked with no hand on it, visible only in real time; every PR had said "not checked: full speed". → E11.
+- 2026-11-28 melee holds (user, lead relay): every melee but the knife was held "super awkward" (Firebreak: only the left forearm on screen; Hawk: a stick held straight up; Ripsaw one-handed). → E12.

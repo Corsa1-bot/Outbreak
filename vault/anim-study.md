@@ -133,3 +133,9 @@ fire axe 9:59, katana 10:22, sledgehammer 18:10), idle frames only, read in brow
 - Chainsaw (no DI2 one; L4D2 / Back 4 Blood grammar): body low right, bar forward and a little down/left toward the
   centre, right hand on the rear grip, left hand over the top wrap handle with its forearm in from the bottom-left.
 - Our twist: block fists (no fingers), a slow breathing sway the swings start from; heads bigger than DI2's.
+- Pass 1 (Lane B, 2026-11-28): offline loop tools/anim/melee_solve.py (camera-space grip spot + haft / forearm / edge
+  directions -> HIP + HOLD + SIMPLE fist) -> tools/anim/melee.py (Blender render of the BUILT melee from
+  tools/anim/melee_dump/*.txt + whole-arm SAT scan, fist-round-handle wraps split out, off-screen contacts flagged) ->
+  assets/anim-review/melee/<weapon>.png. Kept swings as keyed: every contact still lands on / beside the crosshair from
+  the new rests. Left over: the left cuff grazes the butt in the flat cuts' wind-ups (AxeCleave 0.12, KatanaFlat 0.10,
+  ~0.06 s): a fixed left shoulder can't follow a weapon laid on its side.

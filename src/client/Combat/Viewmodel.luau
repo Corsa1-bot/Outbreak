@@ -47,16 +47,19 @@ local HIP = {
 	Kestrel = CFrame.new(0.3, -0.56, -1.15) * CFrame.Angles(rad(3), rad(8), rad(-3)),
 	Sovereign = CFrame.new(0.32, -0.38, -0.88) * CFrame.Angles(rad(2), rad(4), rad(-2)),
 	Quarrel = CFrame.new(0.3, -0.48, -0.8) * CFrame.Angles(rad(2), rad(4), rad(-3)),
-	-- Armoury II melee (first pass; Studio DevHip tunes). Knife-slot picks follow the knife's hold.
-	Knuckler = CFrame.new(0.38, -0.42, -0.75) * CFrame.Angles(rad(-30), rad(12), rad(-15)),
-	-- tuned in Play 2026-11-27: hafts stand up so the heads show side-on (with HOLD's turn about the haft)
-	Hawk = CFrame.new(0.42, -0.5, -0.95) * CFrame.Angles(rad(8), rad(-25), rad(-10)),
-	Tsukiyo = CFrame.new(0.4, -0.55, -0.95) * CFrame.Angles(rad(-5), rad(5), rad(-35)),
-	-- rests upright (user): haft near vertical, right of centre, head up in the upper right, edge in; the left block fist
-	-- holds mid-haft with its forearm in from the bottom left (Dead Island 2 two-hander spacing, our block hands)
-	Firebreak = CFrame.new(0.5, -0.86, -1) * CFrame.Angles(rad(4), rad(-12), rad(-12)),
-	-- turned bar-left so the bar and the orange engine read either side of the left forearm (review: only an arm showed)
-	Ripsaw = CFrame.new(0.72, -0.48, -1) * CFrame.Angles(rad(6), rad(28), rad(-6)),
+	-- Armoury II melee rest holds (2026-11-28, user: "holding almost all of them apart from knife super awkward"; Dead
+	-- Island 2 viewmodels, vault/anim-study.md). Solved + checked offline (tools/anim/melee_solve.py -> melee.py renders
+	-- and a whole-arm clip scan): the fist low right with its forearm in from the bottom right, the weapon side-on, edge in.
+	-- One hand: leaning up and in, head / blade in the upper right; the Knuckler's knuckle guard shows beside the blade
+	Knuckler = CFrame.new(0.38, -0.42, -0.85) * CFrame.Angles(rad(56), rad(14), rad(154)),
+	Hawk = CFrame.new(0.7, -0.58, -1.2) * CFrame.Angles(rad(14), rad(-6), rad(18)),
+	-- the katana: blade up and across to the upper left, both fists on the long grip low right
+	Tsukiyo = CFrame.new(0.7, -0.68, -1.5) * CFrame.Angles(rad(-11), rad(-7), rad(22)),
+	-- rests upright (user): haft near vertical leaning a little right (over the right shoulder), head up in the upper
+	-- right, edge in; right fist up the haft, the left block fist low by the knob (hands apart, DI2 two-hander)
+	Firebreak = CFrame.new(0.68, -0.62, -1.6) * CFrame.Angles(rad(6), rad(19), rad(-13)),
+	-- low and forward, the bar out ahead to the left and a little down, right hand on the rear grip, left on the loop
+	Ripsaw = CFrame.new(0.62, -0.55, -1.15) * CFrame.Angles(rad(45), rad(4), rad(118)),
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local twistNow = 0 -- this frame's melee twist about the haft (deg)
@@ -104,12 +107,15 @@ local HOLD = {
 	Knife = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0),
 	-- melee handles run along Z like the knife's: the same turn lays them along the fist; heads and blades also turn
 	-- 90 deg about the haft so their flat side faces the camera (edge-on they read as a thin line)
-	Knuckler = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0),
-	Hawk = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(-90)), -- edge in, spike out
-	Tsukiyo = CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(90)),
+	-- (melee rest pass 2026-11-28: the turn round the handle sets the haft-to-forearm angle, Rz turns the edge in, a
+	-- CFrame.new along the haft slides the fist up it (Firebreak) or down onto the butt (no pommel in the wrist cuff))
+	Knuckler = CFrame.Angles(rad(1), 0, 0) * CFrame.Angles(0, 0, rad(158)) * CFrame.new(0, 0, -0.13),
+	Hawk = CFrame.Angles(rad(69), 0, 0) * CFrame.Angles(0, 0, rad(-84)) * CFrame.new(0, 0, -0.1), -- edge in, spike out
+	Tsukiyo = CFrame.Angles(rad(85), 0, 0) * CFrame.Angles(0, 0, rad(-95)),
 	-- axe edges (kit -Y) turn IN toward the crosshair, pick / spike out (user 2026-11-27: "facing the wrong way";
 	-- with +90 the edge pointed away to the right). Hawk above too.
-	Firebreak = CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(-90)),
+	Firebreak = CFrame.Angles(rad(97), 0, 0) * CFrame.Angles(0, 0, rad(-54)) * CFrame.new(0, 0, 0.45),
+	Ripsaw = CFrame.Angles(rad(70), 0, 0) * CFrame.Angles(0, 0, rad(-143)) * CFrame.new(0, 0, -0.12),
 }
 -- Action poses rotate around the elbow (grip space), so the forearm stays low instead of
 -- swinging up through the camera.
@@ -463,10 +469,11 @@ local SIMPLE = {
 	Quarrel = { fist = Vector3.new(0, -0.1, 0) }, -- (Play scan: at -0.08 the block's corner sat in the fore-end)
 	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft); hold = where its
 	-- straight forearm comes from at rest (camera space): low left, so it crosses diagonally instead of filling the bottom
-	Firebreak = { fist = Vector3.new(-0.12, 0, 0), hold = Vector3.new(-1.7, -1.5, 0.05) }, -- fist 0.12 off the haft axis (still wraps it): the wrist / watch strap behind it lay in the haft
+	-- (fist = grip-space offset off LeftGrip; hold = where the straight forearm comes from, camera space)
+	Firebreak = { fist = Vector3.new(-0.089, -0.538, -0.131), hold = Vector3.new(-1.2, -1.4, -0.8) }, -- low on the haft by the knob, 0.11 off its axis (the cuff clears the tape wrap)
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
-	Tsukiyo = { fist = Vector3.zero }, -- under the right hand on the long grip
-	Ripsaw = { fist = Vector3.new(0, 0.05, 0) }, -- left block fist over the top handle (user 2026-11-28: DI2-style two-hand hold)
+	Tsukiyo = { fist = Vector3.new(-0.11, 0.051, 0.005), hold = Vector3.new(-0.9, -1.5, -0.6) }, -- by the pommel, under the right hand
+	Ripsaw = { fist = Vector3.new(0.11, 0.103, 0.284), hold = Vector3.new(-0.6, -1.6, -0.8) }, -- on the left side of the loop handle (on its top the cuff sat in the body)
 }
 local DOWN = Vector3.new(0, -1, 0)
 local GRIP_MAG = { Pistol = false, Sovereign = false, Nova = Vector3.new(0, 0.963, -0.269) } -- mags inside the grip: the mag's up in grip space (false = read it off the part)

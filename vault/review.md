@@ -44,7 +44,7 @@ D. World
 E. Weapons + feel
 - E1 Wall-buy outlines don't clip into walls, frames or props; readable from the zone entry; eye height.
 - E2 Viewmodel: stocks shown, no fingers through the gun, nothing oversized.
-- E3 Sounds: iconic per gun, pitch/volume varied per shot, ambient sparse and not annoying.
+- E3 Sounds: iconic per gun, pitch/volume varied per shot, ambient sparse and not annoying. Melee: each weapon its own miss whoosh, flesh hit, hard-surface hit and head/lodge hit, layered with a zombie reaction, onset exactly at contact (default knife unchanged).
 - E4 Left hand is the simple block fist on every weapon, melee too (no posed fingers).
 - E5 Knife (slot 3) right hand keeps its posed, detailed grip (the pre-#349 look); every other melee right hand is the block fist.
 - E6 Mag reloads: the new mag reads as a SEPARATE part (lighter body, baseplate lip outside), lines up under the well with a gap, then goes straight up the well axis; it never slides through the grip or frame (clip-scan the mag vs every gun part, not just the hand).

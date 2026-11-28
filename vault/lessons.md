@@ -15,3 +15,4 @@
 - Don't copy another game 1:1: always add our own twist. (2026-11-27)
 - Mobile is parked until the user says so (branches lane-a/phone-menu, claude-b/touch-simple). (2026-11-27)
 - Knife (slot 3): the right hand keeps its posed, detailed grip — don't simplify it (user, 2026-11-27)
+- Melee sounds must feel punchy and DIFFERENT per weapon: layered whoosh + weapon impact + flesh + zombie reaction, depth (heavier on big swings/lodges), onset exactly at contact; the default knife's sounds stay. (user, 2026-11-28)

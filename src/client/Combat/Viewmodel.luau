@@ -147,8 +147,9 @@ local CYLINDER_SWING = rad(-90) -- revolver cylinder swung out to the left (the 
 local BOLT_POSE = CFrame.new(-0.02, 0.08, -0.15) * CFrame.Angles(rad(6), rad(15), rad(10))
 local BOLT_TUG = CFrame.new(0, -0.01, 0.03) * CFrame.Angles(rad(3), 0, rad(3))
 local BOLT_CYCLE, BOLT_LIFT, BOLT_TRAVEL = 0.92, rad(-60), 0.15 -- bolt-action cycle (s), handle turn, draw back
-local BOLT_GRAB = Vector3.new(0.075, 0.03, 0) -- where the fist sits off the knob (gun right, up, back)
-local BOLT_ON = 0.12 -- the block fist takes over this far along its reach off the grip (still behind the gun there)
+local BOLT_GRAB = Vector3.new(0.13, 0.05, 0) -- where the fist sits off the knob (gun right, up, back): over its outside, clear of the stock
+local BOLT_ON = 0.04 -- the block arm fades in from here along its reach off the grip (over BOLT_FADE)
+local BOLT_FADE = 0.22
 -- the cycle, keyed (u of BOLT_CYCLE): the right hand leaves the grip for the knob, lifts it, hauls it back, runs it home,
 -- turns it down, goes back to the grip (user 2026-11-27: the right hand pulls the bolt after each shot, simple)
 local BOLT_KEYS = {
@@ -268,7 +269,7 @@ do
 end
 -- bolt-action cycle: the right hand as the same simple straight arm + block fist (the posed right arm hides; the gun
 -- rests on the left hand). Anchored, placed each frame from a shoulder off the bottom-right of the screen.
-local BOLT_SHOULDER = Vector3.new(0.95, -1.15, -0.45) -- camera space
+local BOLT_SHOULDER = Vector3.new(1.2, -1.0, -0.35) -- camera space (wide right: the arm clears the thumbhole stock)
 local boltFist, boltArm
 do
 	local forearm = arms.RightArm and arms.RightArm.Part1
@@ -291,30 +292,42 @@ for _, p in arms.model:GetDescendants() do
 		table.insert(rightParts, p)
 	end
 end
-local boltShown = false
+local boltFade = 0
 local dev -- (Studio tuning, below)
 local function boltHand(gun, c, cam, scoped)
-	-- the block fist takes over once it is a third of the way off the grip (nearer, it would sit inside the grip)
+	-- the posed right hand and the block arm cross-fade as the hand leaves the grip (and back), and the block arm starts
+	-- along the posed forearm, so nothing pops (review 2026-11-28: a sleeve block appeared bottom-right at the swap)
 	local reach = c > 0 and c < 1 and Poses.track(c, BOLT_KEYS.reach) or 0
-	local on = boltFist ~= nil and reach > (dev.boltOn or BOLT_ON) and not scoped and gun.knob ~= nil
-	if on ~= boltShown then
-		boltShown = on
-		boltFist.Transparency, boltArm.Transparency = on and 0 or 1, on and 0 or 1
+	local on = boltFist ~= nil and not scoped and gun.knob ~= nil
+	local fade = on and math.clamp((reach - (dev.boltOn or BOLT_ON)) / BOLT_FADE, 0, 1) or 0
+	fade = fade * fade * (3 - 2 * fade)
+	if fade ~= boltFade then
+		boltFade = fade
+		boltFist.Transparency, boltArm.Transparency = 1 - fade, 1 - fade
 		for _, p in rightParts do
-			p.LocalTransparencyModifier = on and 1 or 0
+			p.LocalTransparencyModifier = fade
 		end
 	end
-	if not on then
+	if fade <= 0 then
 		return
 	end
-	-- from the grip to beside the knob (the fist sits on its right side) and back
-	local g = dev.boltGrab or BOLT_GRAB
-	local knob = gun.knob.Position + gun.handle.CFrame:VectorToWorldSpace(Vector3.new(g.X, g.Y, g.Z))
-	-- leaves / meets the grip just off its right side (a block fist on the grip point sits inside the grip)
+	-- from beside the grip to over the knob's outside (the fist holds it from the right) and back
 	local hand = gun.handle.CFrame
-	local grip = arms.grip and arms.grip.WorldPosition + hand.RightVector * 0.05 + hand.UpVector * 0.02 or knob
+	local g = dev.boltGrab or BOLT_GRAB
+	local knob = gun.knob.Position + hand:VectorToWorldSpace(Vector3.new(g.X, g.Y, g.Z))
+	local grip = arms.grip and arms.grip.WorldPosition + hand.RightVector * 0.1 + hand.UpVector * 0.03 or knob
 	local point = grip:Lerp(knob, reach)
-	local shoulder = cam:PointToWorldSpace(BOLT_SHOULDER)
+	-- the shoulder: from where the posed forearm comes from, out to the wide right one as the hand goes
+	local forearm = arms.RightArm and arms.RightArm.Part1
+	local wide = cam:PointToWorldSpace(BOLT_SHOULDER)
+	local shoulder = wide
+	if forearm then
+		local along = forearm.CFrame.LookVector
+		if along:Dot(point - forearm.Position) < 0 then
+			along = -along
+		end
+		shoulder = (point - along * 1.4):Lerp(wide, math.clamp(reach * 1.6, 0, 1))
+	end
 	local dir = (point - shoulder).Unit
 	boltFist.CFrame = CFrame.lookAt(point, point + dir)
 	local mid = point - dir * (FIST_SIZE.Z / 2 + boltArm.Size.Z / 2)

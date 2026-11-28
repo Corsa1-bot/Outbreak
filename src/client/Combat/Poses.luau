@@ -295,25 +295,27 @@ do
 			{ 0.6 * s, S + O * 0.1 }, { 0.645 * s, S - O * 0.008 }, { 0.665 * s, S, stop = true }, { 0.7 * s, S },
 		}
 		local slide, fistOff, back, cues = { { 0, 0 }, { 1, 0 } }, 0.84, 0.84, {
-			{ 0.22 * s, "MagRelease" }, { 0.24 * s, "MagOut" }, { 0.56 * s, "MagCatch" }, { 0.645 * s, "MagIn" },
+			{ 0.17 * s, "MagRelease" }, { 0.24 * s, "MagOut" }, { 0.56 * s, "MagCatch" }, { 0.645 * s, "MagIn" },
 		}
 		do
+			-- after the seat settles (0.74 * s = 0.636) and the hand has left: the thumb's press leads the snap (review: the
+			-- snap came under the palm and read as its slap)
 			for _, k in {
-				key(0.625, T5 + V(0, -0.006, 0), TR5 + V(-1.5, 0, 1.5), true), -- the thumb presses the release: a twitch
-				key(0.645, T5 + o.slam[1], TR5 + o.slam[2]), -- the slide slams home: the gun jolts back and up
-				key(0.685, T5 + V(0, -0.004, -0.004), TR5 + V(-1.5, 0, -0.5)),
-				key(o.settle, T5, TR5),
-				key(0.84, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), -- back to the hold, past it
-				key(0.93, Z, Z),
+				key(0.665, T5 + V(0, -0.006, 0), TR5 + V(-1.5, 0, 1.5), true), -- the thumb presses the release: a twitch
+				key(0.685, T5 + o.slam[1], TR5 + o.slam[2]), -- the slide slams home: the gun jolts back and up
+				key(0.725, T5 + V(0, -0.004, -0.004), TR5 + V(-1.5, 0, -0.5)),
+				key(0.685 + o.settle, T5, TR5),
+				key(0.88, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), -- back to the hold, past it
+				key(0.96, Z, Z),
 			} do
 				table.insert(grip, k)
 			end
-			for _, k in { { 0.66, S + V(-0.12, -0.04, -0.07) }, { 0.78, P } } do -- the hand leaves down-left, forward
+			for _, k in { { 0.635, S + V(-0.12, -0.04, -0.07) }, { 0.76, P } } do -- the hand leaves down-left, forward, first
 				table.insert(hand, k)
 			end
-			slide = empty and { { 0, 1 }, { 0.63, 1, stop = true }, { 0.645, 0 } } or slide
-			fistOff, back = 0.8, 0.8
-			table.insert(cues, { 0.63, "SlideRelease" })
+			slide = empty and { { 0, 1 }, { 0.665, 1, stop = true }, { 0.685, 0 } } or slide
+			fistOff, back = 0.78, 0.8
+			table.insert(cues, { 0.665, "SlideRelease" })
 		end
 		return {
 			grip = grip,
@@ -322,6 +324,8 @@ do
 			slide = slide,
 			seatGap = O * 0.055 + HOLD,
 			magOut = 0.24 * s, -- the old mag drops free here (MagOut cue); the new one rides the hand from magTake until magHome
+			-- the released mag first slides down the well (its fall was gone in 3 frames, review), then drops free
+			drop = { 0.17 * s, 0.24 * s, O * 0.2 },
 			magTake = 0.28 * s,
 			magHome = 0.665 * s,
 			down = { { 0, Z }, { 0.03, Z }, { 0.13, Poses.PISTOL.down }, { back, Poses.PISTOL.down }, { back + 0.11, Z } },
@@ -331,14 +335,14 @@ do
 	end
 	Poses.RELOAD.Pistol = releaseSpec({
 		line = 0.39, -- (the pose: Poses.PISTOL.load / loadTurn) the mags are 0.30-0.34 long
-		buck = { V(0, 0.04, 0.01), V(6, 0, 2) }, slam = { V(0, 0.014, 0.018), V(5, 0, 2.5) }, settle = 0.72,
+		buck = { V(0, 0.04, 0.01), V(6, 0, 2) }, slam = { V(0, 0.014, 0.018), V(5, 0, 2.5) }, settle = 0.075,
 	})
 	-- Sovereign (hand cannon) v9: the Pistol's reload with the weight of the Desert Eagle references (MWII 2022, CS2, BF4,
 	-- Insurgency Sandstorm; vault/anim-study.md): the gun stays low and close, the heavy mag drops free, the palm SLAPS the
 	-- fresh one home (a bigger buck), the heavy slide slams harder and the gun takes longer to settle
 	Poses.RELOAD.Sovereign = releaseSpec({
 		line = 0.36, -- its mag is 0.30 long
-		buck = { V(0, 0.055, 0.014), V(8, 0, 2.5) }, slam = { V(0, 0.02, 0.026), V(7, 0, 3.2) }, settle = 0.75,
+		buck = { V(0, 0.055, 0.014), V(8, 0, 2.5) }, slam = { V(0, 0.02, 0.026), V(7, 0, 3.2) }, settle = 0.105,
 	})
 	-- Nova (wonder pistol: a power cell in the grip, no slide): the pistol's reload (ref P890 / .50 GS), always the tac
 	-- one, with our own beats: the dip is a vent (the spent cell hisses before the flick throws it), and once the fresh
@@ -648,7 +652,9 @@ local function pistolTrack(u, arg)
 	local hand = track(u, t.hand)
 	arg.hand, arg.fist = hand, step(u, t.fist)
 	arg.slide = track(u, t.slide)
-	arg.magAt = (u >= t.magTake and u < t.magHome) and hand - arg.seat - (t.seatGap or Vector3.zero) or Vector3.zero
+	arg.magAt = (u >= t.magTake and u < t.magHome) and hand - arg.seat - (t.seatGap or Vector3.zero)
+		or (t.drop and u >= t.drop[1] and u < t.magOut) and t.drop[3] * smooth(t.drop[1], t.drop[2], u)
+		or Vector3.zero
 	arg.arm = 1
 	return gripTrack(u, t.grip), CFrame.new(track(u, t.down)), 0, u >= t.magOut and u < t.magTake, false
 end
@@ -1069,7 +1075,7 @@ Poses.PISTOL = {
 	-- Pistol v9 (Poses.RELOAD.Pistol): the load pose and the slide-stop spot
 	-- v5's turn, lower: at v5's height the gun rose to the eye line (grip 0.09 under the crosshair) and the release
 	-- brought the left fist to the crosshair, its forearm across the middle of the screen (Play 2026-11-28)
-	load = Vector3.new(-0.17, -0.15, -0.26),
+	load = Vector3.new(-0.17, -0.09, -0.26), -- (at -0.15 the fresh mag lined up at the bottom 5% of the screen, review H1)
 	loadTurn = Vector3.new(32, 20, -45),
 }
 function Poses.pistol(u, arg)

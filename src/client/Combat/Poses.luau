@@ -741,7 +741,8 @@ local function thumper(u, arg)
 	-- the shoulder only: the high loading shoulder for the breech work, the normal one again as the hand goes under the
 	-- fore-end (level from the high one, the cuff ran 0.04 into the fore-end's belly as it rode it shut)
 	arg.straight = keyed(u, { { 0, 0 }, { 0.05, 0 }, { 0.13, 1 }, { 0.68, 1 }, { 0.74, 0 } })
-	arg.low, arg.lowAt = keyed(u, { { 0, 0 }, { 0.1, 1 }, { 0.8, 1 }, { 0.94, 0 } }), k.thLow
+	-- the gun comes back up through the slap (held low, the slap from under played below the screen: E11 video f168-172)
+	arg.low, arg.lowAt = keyed(u, { { 0, 0 }, { 0.1, 1 }, { 0.68, 1 }, { 0.8, 0 } }), k.thLow
 	return grip, CFrame.new(pos), 0, false, false, 0
 end
 

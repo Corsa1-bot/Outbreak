@@ -52,15 +52,15 @@ local HIP = {
 	-- The business end points OUT into the world like the plain knife's blade: grip->head . camera look 0.70-0.84 (the
 	-- knife 0.92), the edge facing away; the fist low right, its forearm in from the bottom right. Solved + checked offline
 	-- (tools/anim/melee_solve.py -> melee.py renders, dot check, whole-arm clip scan).
-	Knuckler = CFrame.new(0.910, -0.608, -1.425) * CFrame.Angles(rad(87), rad(10), rad(121)),
-	Hawk = CFrame.new(0.696, -0.705, -1.276) * CFrame.Angles(rad(37), rad(-28), rad(35)),
+	Knuckler = CFrame.new(0.760, -0.508, -1.190) * CFrame.Angles(rad(70), rad(-55), rad(91)),
+	Hawk = CFrame.new(0.640, -0.648, -1.172) * CFrame.Angles(rad(-13), rad(2), rad(3)),
 	-- the katana: blade up and out ahead, the right fist low on the grip by the pommel, the left above it by the guard
-	Tsukiyo = CFrame.new(0.417, -0.976, -1.354) * CFrame.Angles(rad(8), rad(33), rad(-31)),
+	Tsukiyo = CFrame.new(0.303, -0.783, -0.981) * CFrame.Angles(rad(48), rad(60), rad(-70)),
 	-- head up and out ahead, haft leaning right (DI2 fire axe / sledge), edge forward and in; right fist up the haft, the
 	-- left block fist low by the knob (hands apart, DI2 two-hander)
-	Firebreak = CFrame.new(0.384, -0.806, -1.716) * CFrame.Angles(rad(-26), rad(-8), rad(-55)),
+	Firebreak = CFrame.new(0.384, -0.806, -1.716) * CFrame.Angles(rad(6), rad(15), rad(-58)),
 	-- low and forward, the bar out ahead toward the centre, right hand on the rear grip, left on the side of the loop
-	Ripsaw = CFrame.new(0.172, -1.211, -1.052) * CFrame.Angles(rad(84), rad(-54), rad(100)),
+	Ripsaw = CFrame.new(0.185, -1.075, -1.130) * CFrame.Angles(rad(67), rad(-54), rad(80)),
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local twistNow = 0 -- this frame's melee twist about the haft (deg)
@@ -110,8 +110,8 @@ local HOLD = {
 	-- 90 deg about the haft so their flat side faces the camera (edge-on they read as a thin line)
 	-- (melee rest pass 2026-11-28: the turn round the handle sets the haft-to-forearm angle, Rz turns the edge in, a
 	-- CFrame.new along the haft slides the fist up it (Firebreak) or down onto the butt (no pommel in the wrist cuff))
-	Knuckler = CFrame.Angles(rad(30), 0, 0) * CFrame.Angles(0, 0, rad(-124)) * CFrame.new(0, 0, -0.19), -- the pommel down in the fist (off the wrist cuff)
-	Hawk = CFrame.Angles(rad(49), 0, 0) * CFrame.Angles(0, 0, rad(-59)) * CFrame.new(0, 0, -0.13), -- edge forward, spike back
+	Knuckler = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(-124)) * CFrame.new(0, 0, -0.05), -- the handle square across the fist, the fist on the grip (review 2026-11-28: it sat under the pommel)
+	Hawk = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(-59)) * CFrame.new(0, 0, -0.05), -- the handle square across the fist; edge in, spike back
 	Tsukiyo = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(13)), -- right fist at the guard, the left below it by the pommel (DI2 katana)
 	-- axe edges (kit -Y) turn IN toward the crosshair, pick / spike out (user 2026-11-27: "facing the wrong way";
 	-- with +90 the edge pointed away to the right). Hawk above too.
@@ -512,7 +512,7 @@ local SIMPLE = {
 	Knuckler = { fist = Vector3.zero, guard = Vector3.new(-0.66, -0.56, -1.3), hold = Vector3.new(-1.0, -1.9, -0.2) },
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
 	Tsukiyo = { fist = Vector3.new(-0.078, -0.150, -0.078), hold = Vector3.new(-1.3, -1.2, -0.3) }, -- on the tsuka below the right fist (DI2 order); whole-arm clean at rest, carried through the cuts
-	Ripsaw = { fist = Vector3.new(0.166, 0.162, 0.223), hold = Vector3.new(-0.6, -1.7, -0.6) }, -- on the left side of the loop handle (on its top the cuff sat in the body)
+	Ripsaw = { fist = Vector3.new(0.226, 0.162, 0.223), hold = Vector3.new(-0.6, -1.7, -0.6) }, -- on the left side of the loop handle (on its top the cuff sat in the body)
 }
 local DOWN = Vector3.new(0, -1, 0)
 local GRIP_MAG = { Pistol = false, Sovereign = false, Nova = Vector3.new(0, 0.963, -0.269) } -- mags inside the grip: the mag's up in grip space (false = read it off the part)

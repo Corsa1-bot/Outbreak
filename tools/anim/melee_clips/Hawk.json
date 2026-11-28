@@ -72,7 +72,8 @@
       0.35,
       0.95
      ],
-     "note": "follow-through low"
+     "note": "follow-through low",
+     "rollRange": 120
     },
     {
      "u": 0.7,
@@ -84,7 +85,8 @@
       0.6,
       0.6
      ],
-     "note": "recovery"
+     "note": "recovery",
+     "rollRange": 120
     },
     {
      "u": 0.86,
@@ -163,7 +165,8 @@
       0.2,
       0.6
      ],
-     "note": "carried left"
+     "note": "carried left",
+     "rollRange": 120
     },
     {
      "u": 0.55,
@@ -175,7 +178,8 @@
       0.4,
       0.6
      ],
-     "note": "pulled back"
+     "note": "pulled back",
+     "rollRange": 120
     },
     {
      "u": 0.75,
@@ -187,7 +191,8 @@
       0.63,
       0.5
      ],
-     "note": "recovery"
+     "note": "recovery",
+     "rollRange": 120
     },
     {
      "u": 1,

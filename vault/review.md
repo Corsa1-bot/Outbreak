@@ -60,6 +60,7 @@ E. Weapons + feel
 - E16 Melee/weapon front points away from the camera, into the world: tools/anim/melee_dotcheck.luau (in Play) or melee.py tipDot / edgeDot, tip . look 0.1-0.5 at rest and at swing start / end (never <= 0, never into the screen), edge . look > 0; and the review sheet puts each weapon beside a real first-person reference frame of the same weapon type (side by side, not from memory).
 - E17 Melee poses are a 2D landmark match per key to ONE time-aligned reference frame: grip x/y, tip x/y, haft / blade angle and visible length (% of screen height) within ~5 %, printed on the sheet, with our render overlaid at 50 % on the reference (same aspect) for rest + contact; the weapon lies across the view at the reference scale (rig closer, arms not shrunk).
 - E18 Melee holds are checked against the user's own reference screenshots (vault/anim-study.md 'user melee refs') by 2D landmarks: grip, tip, angle, length, hands shown; the user's refs beat any other reference.
+- E19 Melee frame gate (hard): `python tools/anim/melee_gate.py` passes - every move at u step 0.005 (the game's own sampler via Lune): 0.05 <= tip . look <= 0.5 and <= 30 deg turn per frame at full speed; no forearm / sleeve end floating mid-view (the melee sleeves run past the elbow; the arm rises from below the screen).
 
 F. UI
 - F1 A UI change leaves the PC layout unchanged: home columns, title and pages sit fully on screen at 1080p and smaller windows (#355 shifted the menu 120 px up-left).
@@ -80,3 +81,4 @@ F. UI
 - 2026-11-28 melee holds pass 2 (user, lead relay): "why is the front of the weapons facing the player instead of outward": the rests stood the weapons up (Firebreak head tilted back at the lens, tip . look -0.14); no dot check, no reference frame beside them. → E16.
 - 2026-11-28 melee blender-v1 (lead review): tip . look 0.7-0.9 pointed the weapons into the screen (katana a needle, axe tiny over the crosshair), weapons half the reference size, half the reference strip blank. → E17, E16 range 0.1-0.5.
 - 2026-11-28 melee holds (user screenshots via Anim Lab): axe one-handed mid-haft at ~40 deg, katana near-vertical out past the top, knuckler blade up-left + left guard hand, chainsaw bar upright right of centre: our holds followed lead/DI2 picks instead. → E18.
+- 2026-11-28 melee gate v3 (reviewer FAIL 0/5): floating forearm boxes, one-frame flips (KatanaFlat 159 deg, HawkChop 105 deg) a 0.02-step scan missed, grips under the pommel, no Ripsaw left hand. → E19.

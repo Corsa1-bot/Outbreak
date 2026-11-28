@@ -1,5 +1,5 @@
 """Lane B: a melee REST hold from 2D landmarks on a reference frame (review E17).
-python tools/anim/melee_rest2d.py <Weapon> gx,gy tx,ty td [face=x,y,z [facew=w]] [--write]
+python tools/anim/melee_rest2d.py <Weapon> gx,gy tx,ty td [face=x,y,z [facew=w]] [fore=x,y,z [forew=w]] [--write]
 Solves the fist (depth from the visible length) and turns the fist so the weapon's real tip (melee_2d.HEAD through the
 current HOLD) lands on the reference tip; the roll about that line is searched so the right forearm comes in from the
 bottom right (melee_author.forearm_cost) and the edge faces away (edge . look > 0). Prints / writes Viewmodel HIP[Weapon]."""
@@ -22,7 +22,7 @@ def align(a, b):
     return np.eye(3) + vx + vx @ vx * ((1 - c) / (s * s))
 
 
-def rest(weapon, grip, tip, td, face=None, facew=1.0):
+def rest(weapon, grip, tip, td, face=None, facew=1.0, fore=None, forew=2.0):
     hold = ma.cf(ma.table_expr("HOLD", weapon) or "")
     h = (hold @ np.array([*m2.HEAD[weapon], 1.0]))[:3]  # the tip in arm-grip space
     L = float(np.linalg.norm(h))
@@ -42,10 +42,11 @@ def rest(weapon, grip, tip, td, face=None, facew=1.0):
         Grot = Rroll @ R0
         W = Grot @ hold[:3, :3]
         edge = W @ np.array([0, -1.0, 0])
+        fc = 0.0 if fore is None else forew * (1 - (Grot @ ma.FORE_G).dot(ms.unit(fore)))  # the forearm's way in (camera)
         if face is not None:  # the edge / underside faces this camera-space way (Ripsaw: the chain toward the centre)
-            c = ma.forearm_cost(Grot, fist) + facew * (1 - edge.dot(ms.unit(face)))
+            c = ma.forearm_cost(Grot, fist) + fc + facew * (1 - edge.dot(ms.unit(face)))
         else:
-            c = ma.forearm_cost(Grot, fist) + 0.8 * max(0.0, -(-edge[2])) + 0.3 * (1 - (-edge[2]))
+            c = ma.forearm_cost(Grot, fist) + fc + 0.8 * max(0.0, -(-edge[2])) + 0.3 * (1 - (-edge[2]))
         if best is None or c < best[0]:
             best = (c, deg, Grot, W)
     _, deg, Grot, W = best
@@ -63,8 +64,10 @@ if __name__ == "__main__":
     td = float(sys.argv[4])
     fa = [a[5:] for a in sys.argv if a.startswith("face=")]
     fw = [float(a[6:]) for a in sys.argv if a.startswith("facew=")]
+    fo = [[float(x) for x in a[5:].split(",")] for a in sys.argv if a.startswith("fore=")]
+    fow = [float(a[6:]) for a in sys.argv if a.startswith("forew=")]
     line, fist, tipp, tipdot, edgedot, lm, Grot = rest(w, g, t, td, [float(x) for x in fa[0].split(",")] if fa else None,
-                                                     fw[0] if fw else 1.0)
+                                                     fw[0] if fw else 1.0, fo[0] if fo else None, fow[0] if fow else 2.0)
     print("HIP %s = %s," % (w, line))
     print("fist", np.round(fist, 3), "tip", np.round(tipp, 3), "tip.look %.2f edge.look %.2f" % (tipdot, edgedot))
     print("ours", lm, " ref", m2.ref_landmarks(g, t), " forearm", np.round(Grot @ ma.FORE_G, 2))

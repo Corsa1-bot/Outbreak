@@ -18,6 +18,7 @@ import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import melee_solve as ms  # Rx / Ry / Rz / rot / euler_xyz / unit / VM
+import melee_2d as m2  # TAN_V / ASPECT (the sleeve-end screen test)
 
 VM_PATH = os.path.join(ROOT, "src", "client", "Combat", "Viewmodel.luau")
 MM_PATH = os.path.join(ROOT, "src", "client", "Combat", "MeleeMoves.luau")
@@ -58,8 +59,8 @@ def frame(axis, face):
 
 
 CONT = 1.5  # roll continuity weight (per 180 deg of turn from the previous key)
-TIP_FLOOR, TIP_CEIL = 0.12, 0.45  # the least tip . look a filled key may have (lead 2026-11-28: >= 0.05 on every frame)
-RATE = 20.0  # average turn per frame (60 fps, the move's Time) a gap between two keys may ask for
+TIP_FLOOR, TIP_CEIL = 0.12, 0.42  # the least tip . look a filled key may have (lead 2026-11-28: >= 0.05 on every frame)
+RATE = 16.0  # average turn per frame (60 fps, the move's Time) a gap between two keys may ask for
 MOVES = {m.group(1): (float(m.group(2)), float(m.group(3))) for m in re.finditer(
     r'\{ Name = "(\w+)", Time = ([\d.]+), Hit = ([\d.]+)', open(os.path.join(ROOT, "src", "shared", "Config", "Weapons.luau"), encoding="utf-8").read())}
 
@@ -134,8 +135,14 @@ def forearm_cost(Grot, fist):
     elbow = fist - d * 0.85
     c = 0.6 * (1 - d.dot(ms.unit(np.array([-0.3, 0.35, -0.88]))))
     c += 4 * max(0.0, 0.75 - (-elbow[2]))  # elbow nearer the eye than 0.75: the sleeve fills the screen
-    c += 1.5 * max(0.0, elbow[1] - fist[1])  # elbow above the fist
-    c += 2 * max(0.0, d[2])  # pointing back at the camera
+    c += 4 * max(0.0, elbow[1] - fist[1])  # elbow above the fist (the sleeve slab over the crosshair, review 2026-11-28)
+    c += 6 * max(0.0, d[2])  # pointing back at the camera (the long melee sleeve then runs off INTO the scene)
+    c += 4 * max(0.0, 0.35 - d[1])  # the arm rises from below the screen: a level forearm sends its sleeve back past the eye
+    # the melee sleeve's far end (Viewmodel SLEEVE_RIGHT past the elbow) must be off the screen, never a cut-off box
+    end = fist - d * (0.85 + 2.4)
+    if end[2] < -0.05:
+        sx, sy = abs(end[0] / -end[2]) / (m2.TAN_V * m2.ASPECT), abs(end[1] / -end[2]) / m2.TAN_V
+        c += 3 * max(0.0, 1 - max(sx, sy))
     return c
 
 
@@ -266,7 +273,6 @@ def solve(weapon, write=True):
             solved.append((k["u"], G, k.get("note", ""), ls))
             report.append((name, k["u"], k.get("note", ""), round(tipdot, 2), "roll %+d" % r0,
                            "forearm %s" % np.round(Grot @ FORE_G, 2)))
-        solved = retime(name, solved, hip)
         # the sampler blends the XYZ angles component-wise, which strays far off the shortest turn between keys that are
         # far apart: fill every gap wider than FILL_DEG with keys ON the shortest turn (slerp; fist + left slide linear)
         full = []
@@ -291,16 +297,19 @@ def solve(weapon, write=True):
                     lm = la + (lb - la) * t
                     full.append((u0 + (u - u0) * t, Gm, "", list(lm) if (ls0 or ls) else None))
             full.append((u, G, note, ls))
+        full = retime(name, full, hip)  # after the fill: time follows the turn actually written
         # Euler form per key: the sampler blends the XYZ angles component-wise, so of each key's equivalent forms
         # (the two XYZ solutions, each angle +-360) take the path with the least total angle change from rest to rest
-        # (a greedy pick left the Hawk hook's recovery at (166, -171, -165) next to the rest's (0, 0, 0): a spin)
-        cands = []
-        for u, G, note, ls in full:
+        # (a greedy pick left the Hawk hook's recovery at (166, -171, -165) next to the rest's (0, 0, 0): a spin).
+        # Near gimbal lock (Y ~ +-90) a small turn needs big angle changes and the blend wanders off the shortest turn:
+        # check each gap's blended midpoint against the slerp midpoint and split the gap until they agree.
+        def Kof(G):
+            return np.eye(4) if G is None else np.linalg.inv(ELBOW) @ np.linalg.inv(hip) @ G @ ELBOW
+
+        def forms(G):
             if G is None:
-                cands.append([np.zeros(3)])
-                continue
-            K = np.linalg.inv(ELBOW) @ np.linalg.inv(hip) @ G @ ELBOW
-            e = np.array(ms.euler_xyz(K[:3, :3]))
+                return [np.zeros(3)]
+            e = np.array(ms.euler_xyz(Kof(G)[:3, :3]))
             alt = np.array([e[0] + 180, 180 - e[1], e[2] + 180])
             cs = []
             for base in (e, alt):
@@ -309,23 +318,51 @@ def solve(weapon, write=True):
                     for dy in (-360, 0, 360):
                         for dz in (-360, 0, 360):
                             cs.append(base + np.array([dx, dy, dz]))
-            cands.append(cs)
-        cost = [np.zeros(len(cands[0]))]
-        back = [None]
-        for i in range(1, len(cands)):
-            D = np.array([[np.abs(c - d).sum() for d in cands[i - 1]] for c in cands[i]]) + cost[-1][None, :]
-            back.append(D.argmin(1))
-            cost.append(D.min(1) + np.array([0.02 * np.abs(c).sum() for c in cands[i]]))
-        pick = [int(np.argmin(cost[-1]))]
-        for i in range(len(cands) - 1, 0, -1):
-            pick.append(int(back[i][pick[-1]]))
-        pick.reverse()
-        for (u, G, note, ls), cs, j in zip(full, cands, pick):
+            return cs
+
+        def eul(e):
+            return ms.Rx(math.radians(e[0])) @ ms.Ry(math.radians(e[1])) @ ms.Rz(math.radians(e[2]))
+
+        for _ in range(8):
+            cands = [forms(G) for (_, G, _, _) in full]
+            cost, back = [np.zeros(len(cands[0]))], [None]
+            for i in range(1, len(cands)):
+                D = np.array([[np.abs(c - d).sum() for d in cands[i - 1]] for c in cands[i]]) + cost[-1][None, :]
+                back.append(D.argmin(1))
+                cost.append(D.min(1) + np.array([0.02 * np.abs(c).sum() for c in cands[i]]))
+            pick = [int(np.argmin(cost[-1]))]
+            for i in range(len(cands) - 1, 0, -1):
+                pick.append(int(back[i][pick[-1]]))
+            pick.reverse()
+            chosen = [cs[j] for cs, j in zip(cands, pick)]
+            split = []
+            for i in range(1, len(full)):
+                Ka, Kb = Kof(full[i - 1][1]), Kof(full[i][1])
+                mid_true = slerp(Ka[:3, :3], Kb[:3, :3], 0.5)
+                mid_blend = eul((chosen[i - 1] + chosen[i]) / 2)
+                if rot_angle(mid_true, mid_blend) > 5 and full[i][0] - full[i - 1][0] > 0.004:
+                    split.append(i)
+            if not split:
+                break
+            for i in reversed(split):
+                (u0, G0, _, l0), (u1, G1, _, l1) = full[i - 1], full[i]
+                A, B = (hip if G0 is None else G0), (hip if G1 is None else G1)
+                Gm = np.eye(4)
+                Gm[:3, :3] = slerp(A[:3, :3], B[:3, :3], 0.5)
+                Gm[:3, 3] = (A[:3, 3] + B[:3, 3]) / 2
+                h = Gm[:3, :3] @ hold[:3, :3] @ np.array([0, 0, -1.0])
+                tz = min(max(-h[2], TIP_FLOOR), TIP_CEIL)
+                if abs(tz + h[2]) > 1e-4:  # same 0.12-0.45 tip band as the fill keys
+                    xy = np.array([h[0], h[1], 0.0])
+                    want = xy / max(np.linalg.norm(xy), 1e-6) * math.sqrt(1 - tz ** 2) + np.array([0, 0, -tz])
+                    Gm[:3, :3] = _align(h, want) @ Gm[:3, :3]
+                lm = None if not (l0 or l1) else list((np.array(l0 or [0, 0, 0], float) + np.array(l1 or [0, 0, 0], float)) / 2)
+                full.insert(i, ((u0 + u1) / 2, Gm, "", lm))
+        for (u, G, note, ls), e in zip(full, chosen):
             if G is None:
                 lines.append((u, [0, 0, 0], [0, 0, 0], note or "rest", None))
                 continue
-            K = np.linalg.inv(ELBOW) @ np.linalg.inv(hip) @ G @ ELBOW
-            lines.append((round(u, 4), list(K[:3, 3]), list(cs[j]), note, ls))
+            lines.append((round(u, 4), list(Kof(G)[:3, 3]), list(e), note, ls))
         out[name] = (mv, lines)
     if write:
         mm = open(MM_PATH, encoding="utf-8").read()

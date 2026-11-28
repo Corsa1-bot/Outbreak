@@ -191,8 +191,7 @@
       0.6
      ],
      "note": "follow-through left",
-     "rollRange": 20,
-     "roll": -55
+     "rollRange": 120
     },
     {
      "u": 0.64,
@@ -205,7 +204,7 @@
       0.68
      ],
      "note": "carried left",
-     "rollRange": 75
+     "rollRange": 120
     },
     {
      "u": 0.8,
@@ -217,7 +216,8 @@
       0.6,
       0.5
      ],
-     "note": "recovery"
+     "note": "recovery",
+     "rollRange": 120
     },
     {
      "u": 1,

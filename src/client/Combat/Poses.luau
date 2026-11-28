@@ -269,7 +269,10 @@ do
 	-- always the empty reload's animation) with our own beats: the dip is a vent (the spent cell hisses before it drops),
 	-- the fresh cell lines up its own length + 0.05 under the well, and where the Pistol's slide clicks home the core
 	-- powers up in the hand: a fine hum, then back past the hold
+	-- its own pose, lower and pitched less (on the Pistol's the long gun's muzzle rose to y +0.25 over the crosshair, Play)
+	local NOVA_LOAD, NOVA_TURN = V(-0.17, -0.2, -0.26), V(24, 18, -45)
 	local novaBase = releaseSpec({
+		load = NOVA_LOAD, loadTurn = NOVA_TURN,
 		line = 0.13 + 0.05, -- the cell is 0.13 long
 		-- the short cell seats high in the grip, among the right hand's ring and pinky: the fist palms its front-left corner
 		-- (the Pistol's hold sat 0.07-0.09 in the right fingers/cuff at the seat, Play sweep 2026-11-28)
@@ -279,7 +282,7 @@ do
 	})
 	Poses.RELOAD.Nova = function(arg)
 		local t = novaBase(arg, false) -- (no slide)
-		local T, TR = Poses.PISTOL.load, Poses.PISTOL.loadTurn
+		local T, TR = NOVA_LOAD, NOVA_TURN
 		local grip = {}
 		for _, g in t.grip do
 			if g[1] < 0.64 then -- up to the seat settling (0.636)
@@ -471,7 +474,9 @@ Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear 
 -- (user 2026-11-28: no wide profile turn. Its original small tilt (10, 4, -26) hid the mag going in and out of the
 -- grip behind the right forearm, so it takes the pistol family's close turn about the grip (the user-approved pistol
 -- look); the line-up, straight mag path and wrap stay; every reload plays the empty one)
-local vandal = swapSpec({ tilt = { V(-0.12, -0.02, -0.15), V(28, 18, -40) }, boltTilt = RIFLE_SLAP, clear = 0.255, lineup = 0.13, early = 0.82, wrap = V(-0.04, -0.14, 0.04), charge = "slide", magGap = 0.03, -- (Anim Lab; ref X13 Auto 0:43)
+-- (the tilt lower and pitched less than the pistols': the long receiver's muzzle rose to y +0.23 over the crosshair, Play
+-- 2026-11-28; the roll still shows the grip mag past the right forearm)
+local vandal = swapSpec({ tilt = { V(-0.12, -0.12, -0.15), V(21, 18, -40) }, boltTilt = RIFLE_SLAP, clear = 0.255, lineup = 0.13, early = 0.82, wrap = V(-0.04, -0.14, 0.04), charge = "slide", magGap = 0.03, -- (Anim Lab; ref X13 Auto 0:43)
 	handle = V(-0.055, 0.01, 0), handleVia = V(-0.08, -0.05, 0.03), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
 Poses.RELOAD.Vandal = function(arg)
 	return vandal(arg, true)

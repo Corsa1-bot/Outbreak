@@ -633,7 +633,7 @@ Poses.BREAK = {
 	-- the block fist holds / pushes a round from behind its rim's left edge: thRim back from the round's centre along the
 	-- bore (the 40 mm case's rim is 0.125 behind its centre), thHold to the side (clear of the receiver's breech face)
 	thRim = 0.2,
-	thHold = Vector3.new(-0.1, 0, 0),
+	thHold = Vector3.new(-0.1, 0.015, -0.02), -- (up and forward a touch: the corner grazed the receiver face)
 	thExtract = 0.1, -- the extractor lifts the spent case this far as the barrel drops
 	thShort = 0.08, -- the push stops with the round this far out
 	thSide = Vector3.new(-0.1, 0.04, 0.02), -- the approach to the breech: in from the left (offsets from the target)
@@ -732,7 +732,9 @@ local function thumper(u, arg)
 	end
 	arg.open, arg.old, arg.fresh, arg.shellAt = open, old, u >= 0.4 and open > 0.02, shellAt
 	arg.lever = keyed(u, { { 0, 0 }, { 0.03, 0 }, { 0.07, 1 }, { 0.76, 1 }, { 0.78, 0 } })
-	arg.straight = keyed(u, { { 0, 0 }, { 0.05, 0 }, { 0.13, 1 }, { 0.86, 1 }, { 0.95, 0 } }) -- the shoulder only
+	-- the shoulder only: the high loading shoulder for the breech work, the normal one again as the hand goes under the
+	-- fore-end (level from the high one, the cuff ran 0.04 into the fore-end's belly as it rode it shut)
+	arg.straight = keyed(u, { { 0, 0 }, { 0.05, 0 }, { 0.13, 1 }, { 0.68, 1 }, { 0.74, 0 } })
 	arg.low, arg.lowAt = keyed(u, { { 0, 0 }, { 0.1, 1 }, { 0.8, 1 }, { 0.94, 0 } }), k.thLow
 	return grip, CFrame.new(pos), 0, false, false, 0
 end

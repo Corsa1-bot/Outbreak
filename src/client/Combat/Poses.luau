@@ -177,7 +177,8 @@ do
 	local RK, RKR = V(0.297, 0.067, -0.374), V(5, 25, 20) -- the rack pose: muzzle left, out and low (arm >= 0.55 from the eye)
 	-- RACK = the block fist on the rear serrations of the LOCKED-back slide (left side, grip space), per gun: the slides differ
 	-- in length (Play review: one spot sat on the front of the Sovereign's short slide)
-	local function pistolSpec(RACK)
+	-- LINE = how far under the well the fresh mag lines up (its length + a 0.05 gap; the Pistol's mags are 0.30-0.34 long)
+	local function pistolSpec(RACK, LINE)
 		return function(arg, empty)
 			-- the block fist holds the mag by its baseplate from the front-left (Play reviews: under it, it sank into the right
 			-- cuff; 0.12 below, it left the mag and the screen)
@@ -201,7 +202,7 @@ do
 			-- the fresh mag comes up from the left, stops square under the well with a 0.05 gap (its top clear of the grip: the
 			-- mags are 0.30-0.34 long, tools/anim/clipscan.py), then goes straight up the well axis, a touch past the seat and
 			-- back (user 2026-11-28: a mag that slid in sideways read as mesh clipping into the grip)
-			local under = S + O * 0.39
+			local under = S + O * (LINE or 0.39)
 			local hand = {
 				{ 0, P }, { 0.28 * s, P, stop = true }, { 0.43 * s, under + O * 0.12 + V(-0.14, 0, 0.04) },
 				{ 0.52 * s, under, stop = true }, -- lined up under the well, a beat
@@ -254,6 +255,35 @@ do
 	end
 	Poses.RELOAD.Sovereign = pistolSpec(V(-0.17, 0.16, 0.21))
 	Poses.RELOAD.Pistol = pistolSpec(V(-0.18, 0.16, 0.15))
+	-- Nova (wonder pistol: a power cell in the grip, no slide): the pistol's reload (ref P890 / .50 GS), always the tac
+	-- one, with our own beats: the dip is a vent (the spent cell hisses before the flick throws it), and once the fresh
+	-- cell is home the core spins up in the hand: a fine hum (small fast rolls) before it goes back past the hold
+	local pistolTac = pistolSpec(Z, 0.13 + 0.05) -- the cell is 0.13 long (at the Pistol's 0.39 it hung 0.26 under the well, review)
+	Poses.RELOAD.Nova = function(arg)
+		local t = pistolTac(arg, false)
+		local grip = {}
+		for _, g in t.grip do
+			if g[1] < 0.74 then
+				table.insert(grip, g)
+			end
+		end
+		for _, g in {
+			key(0.74, T, TR, true),
+			key(0.762, T + V(0, 0.004, 0), TR + V(0.6, 0, 1.6)), -- the hum
+			key(0.782, T + V(0, -0.003, 0), TR + V(-0.5, 0, -1.3)),
+			key(0.8, T + V(0, 0.002, 0), TR + V(0.3, 0, 0.9)),
+			key(0.818, T, TR + V(0, 0, -0.4)),
+			key(0.835, T, TR, true),
+			key(0.91, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), -- back to the hold, past it
+			key(0.98, Z, Z),
+		} do
+			table.insert(grip, g)
+		end
+		t.grip = grip
+		-- Vent on the dip (a hiss + a puff off the side vents); PowerUp swells the core (Viewmodel) as the gun hums
+		t.cues = { { 0.05, "Vent" }, { 0.24, "MagOut" }, { 0.645, "MagIn" }, { 0.75, "PowerUp" } }
+		return t
+	end
 end
 
 -- Mag-fed long guns (feel pass): one builder, tuned per gun. The gun tilts in (past, settle), the block hand goes beside

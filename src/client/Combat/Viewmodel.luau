@@ -987,6 +987,7 @@ end
 local action
 local quickBack
 local shotAt = -1
+local powerAt = -9 -- Nova: the fresh cell's PowerUp swells the core
 local slideLock = false
 local magHiddenNow = false
 local flashOn = false
@@ -1400,6 +1401,9 @@ local function update(dt)
 			while cue and u >= cue[1] do
 				action.cue += 1
 				GunFX.cue(cue[2], weapons[current])
+				if cue[2] == "PowerUp" then
+					powerAt = now
+				end
 				if cue[2] == "Slide" and gunNow.boltAction then
 					gunNow.cycleAt = now
 				elseif cue[2] == "Slide" and action.pose ~= Poses.magSwap then
@@ -1656,6 +1660,7 @@ local function update(dt)
 	end
 	for p, size in gun.jar do
 		local beat = 1 + 0.07 * math.sin(now * 3.4) + 0.05 * math.sin(now * 8.1) + 0.5 * math.exp(-(now - shotAt) * 5)
+			+ 0.9 * math.exp(-(now - powerAt) * 3.5) * (0.75 + 0.25 * math.sin((now - powerAt) * 40)) -- the power-up: a big swell that hums
 		p.Size = size * (p.Name == "JarCore" and beat or 2 - beat)
 	end
 	if gun.Rings then

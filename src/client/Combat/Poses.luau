@@ -254,7 +254,85 @@ do
 		end
 	end
 	Poses.RELOAD.Sovereign = pistolSpec(V(-0.17, 0.16, 0.21))
-	Poses.RELOAD.Pistol = pistolSpec(V(-0.18, 0.16, 0.15))
+	-- Pistol v9 (user 2026-11-28: v8's profile turn swung the gun out on a straight right arm; wanted the empty-mag reload
+	-- with the slide-release click). Back to the approved v5 structure and pose (assets/anim-review/pistol/v5-vs-v8.png):
+	-- close to the body, small angles. The old mag drops free (a small tip, no throw), the fresh one lines up under the well
+	-- with a gap and goes straight up, the gun bucks; empty: the block fist goes up the grip's left side to the slide stop,
+	-- presses it, the slide snaps home (the gun jolts). Tac is the same minus the release (its slide is already forward).
+	local T5, TR5 = V(-0.181, -0.001, -0.269), V(32, 20, -45) -- v5's load pose: lifted and turned about the grip
+	-- the block fist on the slide stop from below and behind, its top edge on the lever (SlideStop at (-0.048, 0.081, -0.122));
+	-- level with it the fist and sleeve covered the slide as it snapped home
+	local STOP = V(-0.14, -0.02, -0.05)
+	Poses.RELOAD.Pistol = function(arg, empty)
+		local S, O = arg.seat + arg.out * 0.055, arg.out -- (v5) the fist under the baseplate
+		local P = Poses.PISTOL.pocket
+		local s = empty and 0.86 or 1 -- an empty reload does the mag in this share, then the release
+		local grip = {
+			key(0, Z, Z),
+			key(0.05 * s, V(0.01, -0.02, 0.012), V(-3, 0, 4)), -- anticipation: dips and rolls the other way
+			key(0.12 * s, T5 * 0.62, TR5 * 0.6),
+			key(0.17 * s, T5 * 1.07, TR5 * 1.08), -- swings past the pose
+			key(0.21 * s, T5, TR5, true),
+			key(0.235 * s, T5 + V(0, 0.006, 0.004), TR5 + V(3, 0, 1)), -- a small tip as the release drops the mag free
+			key(0.28 * s, T5, TR5, true),
+			key(0.5 * s, T5 + V(0.004, -0.004, 0), TR5 + V(1, 0, -1)), -- a slow drift while the hand fetches
+			key(0.59 * s, T5 + V(0, -0.012, 0), TR5 + V(-2.5, 0, 0)), -- braces for the push
+			key(0.66 * s, T5 + V(0, 0.04, 0.01), TR5 + V(6, 0, 2)), -- the palm drives it home: the gun bucks up
+			key(0.7 * s, T5 + V(0, -0.01, -0.004), TR5 + V(-2.5, 0, -0.8)),
+			key(0.74 * s, T5, TR5, true),
+		}
+		local under = S + O * 0.39 -- lined up square under the well with a 0.05 gap (the mags are 0.30-0.34 long)
+		local hand = {
+			{ 0, P }, { 0.28 * s, P, stop = true }, { 0.43 * s, under + O * 0.12 + V(-0.14, 0, 0.04) },
+			{ 0.52 * s, under, stop = true }, -- lined up under the well, a beat
+			{ 0.6 * s, S + O * 0.1 }, { 0.645 * s, S - O * 0.008 }, { 0.665 * s, S, stop = true }, { 0.7 * s, S },
+		}
+		local slide, fistOff, back, cues = { { 0, 0 }, { 1, 0 } }, 0.84, 0.84, {
+			{ 0.22 * s, "MagRelease" }, { 0.24 * s, "MagOut" }, { 0.56 * s, "MagCatch" }, { 0.645 * s, "MagIn" },
+		}
+		if empty then
+			for _, k in {
+				key(0.69, T5 + V(0, 0.004, 0), TR5 + V(0, 0, 1.5)), -- turns a touch to the hand for the release
+				key(0.715, T5 + V(0, -0.006, 0), TR5 + V(-1.5, 0, 1.5), true), -- the press
+				key(0.735, T5 + V(0, 0.014, 0.018), TR5 + V(5, 0, 2.5)), -- the slide slams home: the gun jolts back and up
+				key(0.775, T5 + V(0, -0.004, -0.004), TR5 + V(-1.5, 0, -0.5)),
+				key(0.8, T5, TR5),
+				key(0.9, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), -- back to the hold, past it
+				key(0.97, Z, Z),
+			} do
+				table.insert(grip, k)
+			end
+			for _, k in {
+				{ 0.62, S + V(-0.1, 0.03, 0) }, -- off the baseplate, up the grip's left side
+				{ 0.67, STOP + V(-0.035, 0.03, 0.01) },
+				{ 0.69, STOP, stop = true }, -- on the slide stop, a beat
+				{ 0.715, STOP + V(0.008, -0.02, 0), stop = true }, -- presses it down: the slide snaps forward
+				{ 0.76, STOP + V(-0.08, -0.04, 0.03) }, { 0.86, P },
+			} do
+				table.insert(hand, k)
+			end
+			slide = { { 0, 1 }, { 0.715, 1, stop = true }, { 0.73, 0 } }
+			fistOff, back = 0.86, 0.86
+			table.insert(cues, { 0.715, "SlideRelease" })
+		else
+			table.insert(grip, key(0.86, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6))) -- back to the hold, past it
+			table.insert(grip, key(0.95, Z, Z))
+			table.insert(hand, { 0.74, S + O * 0.1 + V(-0.04, 0, 0.03) })
+			table.insert(hand, { 0.84, P })
+		end
+		return {
+			grip = grip,
+			hand = hand,
+			fist = { { 0, false }, { 0.18 * s, true }, { fistOff, false } },
+			slide = slide,
+			seatGap = O * 0.055,
+			magOut = 0.24 * s, -- the old mag drops free here (MagOut cue); the new one rides the hand from magTake until magHome
+			magTake = 0.28 * s,
+			magHome = 0.665 * s,
+			down = { { 0, Z }, { 0.03, Z }, { 0.13, Poses.PISTOL.down }, { back, Poses.PISTOL.down }, { back + 0.11, Z } },
+			cues = cues,
+		}
+	end
 	-- Nova (wonder pistol: a power cell in the grip, no slide): the pistol's reload (ref P890 / .50 GS), always the tac
 	-- one, with our own beats: the dip is a vent (the spent cell hisses before the flick throws it), and once the fresh
 	-- cell is home the core spins up in the hand: a fine hum (small fast rolls) before it goes back past the hold

@@ -347,9 +347,14 @@ local function swapSpec(o)
 			local beside = h + (o.handleVia or V(-0.1, 0.02, 0))
 			local back = h + V(0, 0, o.charge == "slide" and 0.12 or (arg.boltPull or 0.1))
 			local B, BR = o.boltTilt and o.boltTilt[1] or V(-0.03, 0.03, 0), o.boltTilt and o.boltTilt[2] or V(5, 4, -14)
-			for _, k in { { 0.64, (via + beside) / 2 + (o.wrap or V(-0.12, -0.02, 0)) }, -- out round the seated mag (Mauler drum: 0.05 in)
+			local keys = { { 0.64, (via + beside) / 2 + (o.wrap or V(-0.12, -0.02, 0)) }, -- out round the seated mag (Mauler drum: 0.05 in)
 				{ 0.76, beside }, { 0.8, h, stop = true }, { 0.86, back, stop = true }, { 0.885, back + V(-0.05, -0.02, 0.03) },
-				{ 0.92, beside + V(0, -0.05, 0.05) }, { 0.96, DROP }, { 1, Z } } do
+				{ 0.92, beside + V(0, -0.05, 0.05) }, { 0.96, DROP }, { 1, Z } }
+			if o.backVia then
+				-- back round the seated mag too (Play gate: the Mauler's fist cut its drum's front corner 0.07 at u 0.94)
+				table.insert(keys, 7, { 0.94, o.backVia })
+			end
+			for _, k in keys do
 				table.insert(hand, k)
 			end
 			for _, k in { key(0.79, B, BR, true), key(0.855, B + V(0, -0.012, 0.018), BR + V(-3, 0, 0)), key(0.87, B + V(0, -0.01, 0.015), BR + V(-3, 0, 0), true),
@@ -397,7 +402,7 @@ Poses.RELOAD.Ranger = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early 
 Poses.RELOAD.Patriot = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early = 0.93, clear = 0.13, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
 Poses.RELOAD.Brigand = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early = 0.93, clear = 0.14, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
 Poses.RELOAD.ArcCoil = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, early = 0.93, charge = "slap", magGap = 0.06, handle = V(-0.04, 0, 0) }) -- the cell (Anim Lab)
-Poses.RELOAD.Mauler = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, clear = 0.07, early = 0.82, wrap = V(-0.04, -0.14, 0.04), handle = V(-0.03, -0.01, 0), charge = "bolt", magGap = 0.08, -- the drum shotgun (Anim Lab; ref KV Broadside 6:49)
+Poses.RELOAD.Mauler = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, clear = 0.07, early = 0.82, wrap = V(-0.04, -0.14, 0.04), backVia = V(-0.27, 0.205, 0.075), handle = V(-0.03, -0.01, 0), charge = "bolt", magGap = 0.08, -- the drum shotgun (Anim Lab; ref KV Broadside 6:49)
 	seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })
 -- belt LMGs (Anim Lab: Grinder = M60/MG-style, Hammer = M60/MG42-like; refs RAAL MG 16:51, MG38 16:34): the box swap with the
 -- clear path (the belt hides while the box is out), HEAVY_LAB pick (~7 %), the slap pose low and out

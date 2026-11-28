@@ -16,3 +16,4 @@ Read ONLY the file your task needs. Add lessons to the right file in one terse l
 - [armoury.md](armoury.md): weapons roster + balance table, wall-buys per zone, mystery box rules/model, gun anim + sound rules. Any weapon or box work.
 - [preship.md](preship.md): offline + Studio-sweep gate that must be clean before upload / before the Play reviewer; fix by class; review rounds. Every map build.
 - [review.md](review.md): play-test review method + checklist built from the user's feedback (playtest-reviewer agent). Before reporting ANY map/visual work done.
+- [anim-study.md](anim-study.md): CoD reload study (beats, timings, what survives our simple arm) + Anim Lab Blender review loop. Any reload/viewmodel anim work.

@@ -301,6 +301,24 @@ for i, f in enumerate(frames):
                 if g < best[0]:
                     best = (g, o.name)
         tr["fistMag"] = [round(best[0], 3), best[1]]
+        # the rest of the straight arm (cuff, watch, sleeve) vs the mag and the gun: a wrist can sit inside a drum while
+        # the fist is fine (specials review: the Mauler's GloveCuff 0.10 into its drum at the resting hold)
+        worst = {"armMag": (9.0, ""), "armGun": (9.0, ""), "fistGun": (9.0, "")}
+        for a, ka, ra in parts:
+            if ka != "straight" or a.hide_render:
+                continue
+            am_ = ms["straight"] @ ra
+            for b, kb, rb in parts:
+                if kb not in ("Mag", "gun", "Slide", "Bolt") or b.hide_render:
+                    continue
+                g = sat_gap(am_, Vector(a["half"]), ms[kb] @ rb, Vector(b["half"]))
+                key = "fistGun" if a.name.startswith("LeftFist") else ("armMag" if kb == "Mag" else "armGun")
+                if key == "fistGun" and kb == "Mag":
+                    continue
+                if g < worst[key][0]:
+                    worst[key] = (g, a.name + "x" + b.name)
+        for k, v in worst.items():
+            tr[k] = [round(v[0], 3), v[1]]
     trace.append(tr)
     sc.render.filepath = os.path.join(out, "f_%03d.png" % i)
     bpy.ops.render.render(write_still=True)

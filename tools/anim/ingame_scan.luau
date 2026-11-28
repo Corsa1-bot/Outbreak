@@ -6,6 +6,8 @@
 -- (the hand's own hold, the seated mag in the right grip hand). 'side' = the mag's offset off the WELL axis: the gun's
 -- MagWell part's up when it has one (a curved mag body is canted; its own UpVector is not the well).
 -- Slap/rack beats: also run _G.animSlap({u...}) - a short or misplaced hit shows no contact at all.
+-- The header's 'rest contacts' are NOT automatically fine: a fist wrapping its foregrip is by design, but any arm:* (cuff,
+-- watch, sleeve) contact there is a finding in the resting hold itself (review E10: the Mauler's wrist sat in its drum).
 -- Traps: don't set FireRateMult tiny (a burst gun's loop then sleeps for hours); a tac reload needs a real R keypress
 -- (execute_luau's require is a separate module copy, Gun.reload there does nothing); 'fist max step' ~0 = no reload played.
 local p = game.Players.LocalPlayer
@@ -16,7 +18,7 @@ task.wait(8)
 Net.fire("Admin", "god")
 task.wait(0.5)
 
-_G.animPrep = function(gunName, keep)
+_G.animPrep = function(gunName, keep, gapT) -- gapT: seconds between shots (charge guns like the ArcCoil need ~0.8)
 	p:SetAttribute("DevPoseU", nil)
 	Net.fire("Admin", "give", gunName)
 	task.wait(3)
@@ -25,7 +27,7 @@ _G.animPrep = function(gunName, keep)
 			break
 		end
 		p:SetAttribute("DevShot", workspace.CurrentCamera.CFrame * CFrame.new(0, -2, -5 - i * 0.01))
-		task.wait(0.3)
+		task.wait(gapT or 0.3)
 	end
 	task.wait(0.4)
 	if (keep or 0) == 0 and p:GetAttribute("Reloading") ~= true then
@@ -69,7 +71,7 @@ _G.animAll = function(refU, lo, hi, step)
 	local handle = gun:FindFirstChild("Handle", true) or gun.PrimaryPart
 	local fist = arms:FindFirstChild("LeftFist")
 	local leftNode = arms:FindFirstChild("LeftArm", true)
-	local well = gun:FindFirstChild("MagWell", true)
+	local well = gun:FindFirstChild("MagWell", true) or gun:FindFirstChild("CellWell", true) -- a cylinder cell's own up is sideways
 	local function shown(x)
 		return x.Transparency < 1 and x.LocalTransparencyModifier < 1
 	end
@@ -90,6 +92,13 @@ _G.animAll = function(refU, lo, hi, step)
 		if d:IsA("BasePart") and not d:IsDescendantOf(gun) and d ~= fist and d.Name ~= "LeftSleeve" and d ~= leftNode
 			and not d:IsDescendantOf(leftNode) and d.Name ~= "Root" then
 			table.insert(rightParts, d)
+		end
+	end
+	-- the rest of the visible left arm (sleeve, cuff, watch): review E10, a wrist can sit in a drum while the fist is clean
+	local armParts = {}
+	for _, d in { arms:FindFirstChild("LeftSleeve"), leftNode, table.unpack(leftNode and leftNode:GetDescendants() or {}) } do
+		if d and d:IsA("BasePart") then
+			table.insert(armParts, d)
 		end
 	end
 	local function frame(u)
@@ -148,6 +157,26 @@ _G.animAll = function(refU, lo, hi, step)
 					local dd = depth(fist, g)
 					if dd > 0.002 then
 						hits["fist/R:" .. g.Name] = dd
+					end
+				end
+			end
+		end
+		for _, a in armParts do
+			if shown(a) then
+				for _, g in gunParts do
+					if shown(g) then
+						local dd = depth(a, g)
+						if dd > 0.002 then
+							hits["arm:" .. a.Name .. "/gun:" .. g.Name] = dd
+						end
+					end
+				end
+				for m in magSet do
+					if shown(m) then
+						local dd = depth(a, m)
+						if dd > 0.002 then
+							hits["arm:" .. a.Name .. "/mag:" .. m.Name] = dd
+						end
 					end
 				end
 			end

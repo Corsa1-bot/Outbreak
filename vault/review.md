@@ -51,6 +51,7 @@ E. Weapons + feel
 - E7 Sights: guns ship on iron sights you can aim through (front post inside the rear aperture/notch); optics only as upgrades. Scopes (Longbow, Bulwark) are smooth circles: no block segments with gaps.
 - E8 Melee read: the head/blade faces the way it cuts, edge forward; no haft that reads too long or head too small (Firebreak, Hawk). Firebreak rests upright: haft vertical, head up.
 - E9 Longbow: after every shot the RIGHT hand visibly cycles the bolt on the right side (the hand must actually show).
+- E10 Clip scans cover the whole visible arm (fist, cuff, watch, sleeve), the resting hold included, not just the fist (the Mauler's wrist sat 0.10 inside its drum while every fist scan was clean).
 
 F. UI
 - F1 A UI change leaves the PC layout unchanged: home columns, title and pages sit fully on screen at 1080p and smaller windows (#355 shifted the menu 120 px up-left).
@@ -64,3 +65,4 @@ F. UI
 - 2026-11-27 melee feel: left hand must be the simplified block fist on melee too (Tsukiyo / Ripsaw had the posed hand).
 - 2026-11-27 bug list: Bulwark scope blocky with gaps, Kestrel had an optic (iron-sight rule), Firebreak facing wrong + too long / small head, Longbow needs a right-hand bolt per shot, Quarrel reload redo, admin panel wouldn't scroll, PC menu shifted after #355, one smoke flipbook reused everywhere, knife right hand over-simplified by #349. → E5-E9, F1-F3.
 - 2026-11-28 pistol reload v4: the new mag looked like a mesh clipping into the gun, not a separate mag going in. → E6.
+- 2026-11-28 specials review (lead relay): the Mauler's left wrist (GloveCuff) sat inside its drum at the resting hold and on the tac return; only the fist had been scanned. → E10.

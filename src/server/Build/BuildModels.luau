@@ -19,7 +19,7 @@ local Kit6 = require(script.Parent.ModelKit3)
 local Kit7 = require(script.Parent.ModelKit4)
 -- MeleeKit: Armoury II melee (Knuckler, Hawk, Tsukiyo, Firebreak, Ripsaw), same tool on assets/design/Armoury2/melee-kit.mjs
 local KitMelee = require(script.Parent.MeleeKit)
-local REV = "b18" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b19" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. REV
 
@@ -107,7 +107,8 @@ local NUDGE = { MG = { AmmoLid = Vector3.new(0, 0.012, 0), ChargingSlot = Vector
 -- Ranger: its mag body matched the dark well, so the reload's line-up gap didn't read (reviewer, rifles v5); same class
 -- fixed on the SMGs (Rattler's mag = its well's hex, Hornet's curved 3-piece body barely lighter)
 local RECOLOR = { Pistol = { MagBody = "60646a" }, Sovereign = { MagBody = "54585d" }, Ranger = { MagBody = "62666b" },
-	SMG = { MagBody1 = "62666b", MagBody2 = "62666b", MagBody3 = "62666b", MagBody4 = "62666b" }, Rattler = { MagBody = "62666b" }, Speakeasy = { MagBody = "62666b" } }
+	SMG = { MagBody1 = "62666b", MagBody2 = "62666b", MagBody3 = "62666b", MagBody4 = "62666b" }, Rattler = { MagBody = "62666b" }, Speakeasy = { MagBody = "62666b" },
+	Vandal = { MagBody = "62666b" }, Mauler = { MagBody = "62666b" } }
 -- groups swapped out of the design kit. Speakeasy: a straight box mag instead of the drum (user's reference).
 local OVERRIDE = {
 	Speakeasy = {

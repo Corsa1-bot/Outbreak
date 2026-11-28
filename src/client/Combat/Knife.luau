@@ -23,8 +23,8 @@ local combo = 0
 -- each knife-slot pick sounds like itself (Config/Sounds): the trench knife's light flick and stab, the tomahawk's
 -- thicker swish and wet hack
 local PICK = {
-	Knuckler = { whoosh = "MeleeWhooshLight", hit = "MeleeHitStab" },
-	Hawk = { whoosh = "HawkWhoosh", hit = "HawkHit" },
+	Knuckler = { whoosh = "MeleeWhooshLight", hit = "MeleeHitStab", punch = "KnuckPunch" },
+	Hawk = { whoosh = "HawkWhoosh", hit = "HawkHit", layer = "GoreSplat" },
 }
 
 local params = RaycastParams.new()
@@ -165,10 +165,20 @@ function Knife.slash()
 		end
 		if hit and Zombies.modelOf(hit) then
 			if move then
-				Sfx.play(move.Punch and "MeleePunch" or (PICK[cfg.Name] or PICK.Knuckler).hit)
+				-- the picks (Knuckler / Hawk) sound like themselves, with the zombie's pain on top (the default knife below
+				-- keeps its own sound, user 2026-11-28)
+				local pick = PICK[cfg.Name] or PICK.Knuckler
+				local s = move.Punch and pick.punch and Sfx.play(pick.punch)
+				if not s then
+					Sfx.play(move.Punch and "MeleePunch" or pick.hit)
+				end
+				if pick.layer then
+					Sfx.play(pick.layer)
+				end
 				if hit.Name == "Head" then
 					Sfx.play("MeleeHead")
 				end
+				Sfx.play("ZombiePain", pos)
 				Viewmodel.hitstop(0.045)
 			else
 				Sfx.play("KnifeHit")

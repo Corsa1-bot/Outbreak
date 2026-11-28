@@ -68,8 +68,10 @@ def swing_from(weapon):
         return None
     i = VM.index("\nlocal SWING_FROM = {")
     j = VM.index("\n}", i)
-    m = re.search(r"\n\t%s = \{ hip = (CFrame.*?),\s*hold = (CFrame.*?) \}," % weapon, VM[i:j], re.S)
-    return (lua_cframe(m.group(1)), lua_cframe(m.group(2))) if m else None
+    m = re.search(r"\n\t%s = \{ hip = (CFrame.*?),\s*hold = (CFrame.*?)(?:,\s*hand = (CFrame.*?))? \}," % weapon, VM[i:j], re.S)
+    if not m:
+        return None
+    return (lua_cframe(m.group(1)), lua_cframe(m.group(2)), lua_cframe(m.group(3)) if m.group(3) else None)
 
 
 _sw = re.search(r"local SWING_IN, SWING_OUT = %s, %s" % (NUM, NUM), VM)
@@ -333,10 +335,12 @@ for shot in shots:
         sf = None if shot.get("noSwingFrom") else swing_from(name)
         if sf:  # Viewmodel: ease from the rest into the #369 path (weapon = old hip * E * K * E^-1 * old hold) and back
             u = shot.get("u", 0)
+            hand = lua_cframe(shot["swingHand"]) if shot.get("swingHand") else (sf[2] or hold)  # the grip on the handle mid-swing
             A = ELBOW.inverted() @ hip.inverted() @ sf[0] @ ELBOW
-            C = ELBOW.inverted() @ sf[1] @ hold.inverted() @ ELBOW
+            C = ELBOW.inverted() @ sf[1] @ hand.inverted() @ ELBOW
             w = smooth(u / SWING_IN) * (1 - smooth((u - 1 + SWING_OUT) / SWING_OUT))
             pose = cf_lerp(Matrix.Identity(4), A @ pose @ C, w)
+            hold = cf_lerp(hold, hand, w)
         one = shot.get("oneHand", False)
     G = hip @ ELBOW @ pose @ ELBOW.inverted()
     W = G @ hold @ Matrix.Rotation(math.radians(tw), 4, "Z")

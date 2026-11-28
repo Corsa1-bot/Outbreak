@@ -1,0 +1,374 @@
+{
+ "weapon": "Tsukiyo",
+ "moves": {
+  "KatanaDiag": {
+   "time": 0.55,
+   "hit": 0.2,
+   "reach": 1.2,
+   "ref": "DI2 katana diagonal: raised high right, cut down across the centre to the low left",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.1,
+     "fist": [
+      0.6,
+      -0.65,
+      -1.15
+     ],
+     "aim": [
+      0.5,
+      0.4,
+      -2.4
+     ],
+     "note": "anticipation"
+    },
+    {
+     "u": 0.22,
+     "fist": [
+      0.6,
+      -0.32,
+      -0.95
+     ],
+     "aim": [
+      1.0,
+      0.7,
+      -1.4
+     ],
+     "note": "raised high right",
+     "leftShift": [
+      0,
+      -0.1,
+      0
+     ]
+    },
+    {
+     "u": 0.3,
+     "fist": [
+      0.45,
+      -0.35,
+      -1.0
+     ],
+     "aim": [
+      0.55,
+      0.35,
+      -2.4
+     ],
+     "note": "strike",
+     "maxLead": 70,
+     "rollRange": 30,
+     "leftShift": [
+      0,
+      -0.1,
+      0
+     ]
+    },
+    {
+     "u": 0.364,
+     "fist": [
+      0.25,
+      -0.5,
+      -1.05
+     ],
+     "aim": [
+      -0.25,
+      0.1,
+      -2.4
+     ],
+     "note": "contact: blade across the crosshair",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.46,
+     "fist": [
+      0.22,
+      -0.68,
+      -1.05
+     ],
+     "aim": [
+      -0.6,
+      -0.6,
+      -2.0
+     ],
+     "note": "follow-through low left",
+     "rollRange": 75
+    },
+    {
+     "u": 0.6,
+     "fist": [
+      0.25,
+      -0.72,
+      -1.05
+     ],
+     "aim": [
+      -0.5,
+      -0.7,
+      -1.9
+     ],
+     "note": "held low left",
+     "rollRange": 75
+    },
+    {
+     "u": 0.82,
+     "fist": [
+      0.55,
+      -0.65,
+      -1.15
+     ],
+     "aim": [
+      0.45,
+      0.4,
+      -2.4
+     ],
+     "note": "recovery"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  },
+  "KatanaFlat": {
+   "time": 0.62,
+   "hit": 0.25,
+   "reach": 1.2,
+   "ref": "DI2 katana flat cut: drawn out right, swept level across, out left",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.12,
+     "fist": [
+      0.62,
+      -0.62,
+      -1.15
+     ],
+     "aim": [
+      0.55,
+      0.35,
+      -2.4
+     ],
+     "note": "anticipation"
+    },
+    {
+     "u": 0.26,
+     "fist": [
+      0.62,
+      -0.45,
+      -0.95
+     ],
+     "aim": [
+      1.2,
+      0.1,
+      -1.6
+     ],
+     "note": "drawn out right",
+     "leftShift": [
+      -0.07,
+      -0.07,
+      -0.035
+     ]
+    },
+    {
+     "u": 0.31,
+     "fist": [
+      0.55,
+      -0.45,
+      -1.0
+     ],
+     "aim": [
+      1.0,
+      0.0,
+      -2.1
+     ],
+     "note": "accelerating",
+     "maxLead": 70,
+     "rollRange": 30,
+     "leftShift": [
+      -0.07,
+      -0.07,
+      -0.035
+     ]
+    },
+    {
+     "u": 0.36,
+     "fist": [
+      0.45,
+      -0.42,
+      -1.0
+     ],
+     "aim": [
+      0.6,
+      -0.1,
+      -2.4
+     ],
+     "note": "sweep",
+     "maxLead": 70,
+     "rollRange": 30,
+     "leftShift": [
+      -0.035,
+      -0.035,
+      -0.018
+     ]
+    },
+    {
+     "u": 0.403,
+     "fist": [
+      0.3,
+      -0.5,
+      -1.05
+     ],
+     "aim": [
+      -0.3,
+      -0.05,
+      -2.4
+     ],
+     "note": "contact: level across the crosshair",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.48,
+     "fist": [
+      0.22,
+      -0.58,
+      -1.05
+     ],
+     "aim": [
+      -0.75,
+      -0.25,
+      -2.0
+     ],
+     "note": "out to the left",
+     "rollRange": 75
+    },
+    {
+     "u": 0.66,
+     "fist": [
+      0.28,
+      -0.64,
+      -1.05
+     ],
+     "aim": [
+      -0.6,
+      -0.4,
+      -1.9
+     ],
+     "note": "held left",
+     "rollRange": 75
+    },
+    {
+     "u": 0.86,
+     "fist": [
+      0.55,
+      -0.62,
+      -1.15
+     ],
+     "aim": [
+      0.45,
+      0.35,
+      -2.4
+     ],
+     "note": "recovery"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  },
+  "KatanaThrust": {
+   "time": 0.45,
+   "hit": 0.14,
+   "reach": 1.2,
+   "ref": "one-hand thrust straight down the centre line",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.15,
+     "fist": [
+      0.6,
+      -0.6,
+      -0.85
+     ],
+     "aim": [
+      0.3,
+      -0.3,
+      -2.0
+     ],
+     "note": "drawn back"
+    },
+    {
+     "u": 0.24,
+     "fist": [
+      0.6,
+      -0.6,
+      -0.84
+     ],
+     "aim": [
+      0.3,
+      -0.3,
+      -2.0
+     ],
+     "note": "held"
+    },
+    {
+     "u": 0.311,
+     "fist": [
+      0.3,
+      -0.4,
+      -1.1
+     ],
+     "aim": [
+      0.02,
+      0.0,
+      -1.9
+     ],
+     "note": "contact: point on the crosshair",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.42,
+     "fist": [
+      0.29,
+      -0.4,
+      -1.12
+     ],
+     "aim": [
+      0.02,
+      0.0,
+      -1.9
+     ],
+     "note": "hold"
+    },
+    {
+     "u": 0.7,
+     "fist": [
+      0.45,
+      -0.5,
+      -1.1
+     ],
+     "aim": [
+      0.3,
+      0.3,
+      -2.4
+     ],
+     "note": "recovery"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  }
+ }
+}

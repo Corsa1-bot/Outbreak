@@ -64,7 +64,6 @@ local HIP = {
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local twistNow = 0 -- this frame's melee twist about the haft (deg)
-local swingW = 0 -- this frame's weight of a melee swing's #369 path (SWING_FROM)
 local DEFAULT_HIP = CFrame.new(0.3, -0.46, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3))
 -- Per-gun feel: ADS eye distance to the rear sight, kick + flash scale, reload cue set.
 local FEEL = {
@@ -119,23 +118,6 @@ local HOLD = {
 	Firebreak = CFrame.Angles(rad(92), 0, 0) * CFrame.Angles(0, 0, rad(-20)) * CFrame.new(0, 0, 0.4),
 	Ripsaw = CFrame.Angles(rad(54), 0, 0) * CFrame.Angles(0, 0, rad(-154)) * CFrame.new(0, 0, -0.12),
 }
--- The melee swings (MeleeMoves, gated in #369) were keyed from the old rest holds. The rests now point the weapon out
--- into the world (2026-11-28), so a swing eases out of the rest into its approved path over SWING_IN of the move and
--- back over SWING_OUT: the WEAPON travels exactly the #369 path (contact on the crosshair, edge leading), while the fist
--- keeps the new rest's grip on it (Viewmodel: grip = A * keys * C, A / C below). hip / hold = the #369 rest it was keyed from.
-local SWING_FROM = {
-	Knuckler = { hip = CFrame.new(0.38, -0.42, -0.75) * CFrame.Angles(rad(-30), rad(12), rad(-15)),
-		hold = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0),
-		hand = CFrame.Angles(rad(105), 0, 0) * CFrame.Angles(0, 0, rad(90)) * CFrame.new(0, 0, -0.13) }, -- (the punch's forearm sat across 32 % of the screen)
-	Hawk = { hip = CFrame.new(0.42, -0.5, -0.95) * CFrame.Angles(rad(8), rad(-25), rad(-10)),
-		hold = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(-90)) },
-	Tsukiyo = { hip = CFrame.new(0.4, -0.55, -0.95) * CFrame.Angles(rad(-5), rad(5), rad(-35)),
-		hold = CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(90)),
-		hand = CFrame.Angles(rad(105), 0, 0) * CFrame.Angles(0, 0, rad(90)) * CFrame.new(0, 0, -0.58) }, -- (the diagonal's forearm sat across 43 %)
-	Firebreak = { hip = CFrame.new(0.5, -0.86, -1) * CFrame.Angles(rad(4), rad(-12), rad(-12)),
-		hold = CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(-90)) },
-}
-local SWING_IN, SWING_OUT = 0.12, 0.15
 -- Action poses rotate around the elbow (grip space), so the forearm stays low instead of
 -- swinging up through the camera.
 local ELBOW = CFrame.new(0.1, -0.35, 0.6)
@@ -151,6 +133,7 @@ local SPRINT = {
 -- long guns: muzzle down and across the body
 local LONG_SPRINT = CFrame.new(-0.12, -0.24, 0.16) * CFrame.Angles(rad(-24), rad(45), rad(16))
 local CROUCH = CFrame.new(-0.02, -0.035, 0.02) * CFrame.Angles(0, 0, rad(-3))
+local GRIND_PUSH = CFrame.new(-0.046, 0.129, -0.252) * CFrame.Angles(rad(12.9), rad(3.5), rad(3.8)) -- Ripsaw grinding (grip keys space)
 local LEFT_AWAY = CFrame.new(-0.3, -1.6, 0.7)
 local SLIDE_BACK = 0.09
 local SLIDE_COCKED = 0.13 -- cocked right back in the reload, so it reads
@@ -489,7 +472,7 @@ local SIMPLE = {
 	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft); hold = where its
 	-- straight forearm comes from at rest (camera space): low left, so it crosses diagonally instead of filling the bottom
 	-- (fist = grip-space offset off LeftGrip; hold = where the straight forearm comes from, camera space)
-	Firebreak = { fist = Vector3.new(0.049, -0.633, -0.035), hold = Vector3.new(-1.2, -1.4, -0.4) }, -- low on the haft by the knob, 0.11 off its axis toward the shoulder
+	Firebreak = { fist = Vector3.new(0.049, -0.753, -0.035), hold = Vector3.new(-1.2, -1.8, -0.4) }, -- low on the haft by the knob, 0.11 off its axis toward the shoulder
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
 	Tsukiyo = { fist = Vector3.new(0.025, 0.296, -0.215), hold = Vector3.new(-0.9, -1.5, -0.3) }, -- above the right fist, by the guard
 	Ripsaw = { fist = Vector3.new(0.166, 0.162, 0.223), hold = Vector3.new(-0.6, -1.7, -0.6) }, -- on the left side of the loop handle (on its top the cuff sat in the body)
@@ -667,16 +650,6 @@ for _, name in names do
 	end
 	local gun = Rig.weapon(model, arms, HOLD[name])
 	gun.name = name
-	local from = SWING_FROM[name]
-	if from and HIP[name] then
-		-- keys K about the elbow from the old rest: weapon = hipOld * E * K * E^-1 * holdOld. The same weapon from the new
-		-- rest: hipNew * E * (A * K * C) * E^-1 * holdNew
-		gun.swingA = ELBOW:Inverse() * HIP[name]:Inverse() * from.hip * ELBOW
-		-- hand (optional) = the grip the fist turns to on the handle mid-swing (default: the rest's), so the forearm
-		-- stays off the lens on the #369 path
-		gun.swingHand = from.hand or HOLD[name] or ID
-		gun.swingC = ELBOW:Inverse() * from.hold * gun.swingHand:Inverse() * ELBOW
-	end
 	gun.feel = FEEL[name] or FEEL.Pistol
 	if gun.feel.noTip and gun.sightTip then
 		gun.sightTip:Destroy()
@@ -1423,7 +1396,6 @@ local function update(dt)
 
 	local grip, left, magY, magHidden, locked, pumpZ = ID, ID, 0, false, false, 0
 	twistNow = 0
-	swingW = 0
 	local low = 0 -- break-action reload: how far into its lowered, tipped-down screen pose (Poses.BREAK.low)
 	if action then
 		if dev.poseU then
@@ -1456,11 +1428,6 @@ local function update(dt)
 			end
 			grip, left, magY, magHidden, locked, pumpZ = action.pose(u, action.arg)
 			pumpZ = pumpZ or 0
-			if action.pose == MeleeMoves.pose and gunNow.swingA then
-				-- ease from the rest into the swing's #369 path and back (SWING_FROM)
-				swingW = smooth(u / SWING_IN) * (1 - smooth((u - 1 + SWING_OUT) / SWING_OUT))
-				grip = ID:Lerp(gunNow.swingA * grip * gunNow.swingC, swingW)
-			end
 			twistNow = action.pose == MeleeMoves.pose and MeleeMoves.twist or 0
 			low = type(action.arg) == "table" and action.arg.lowAt and action.arg.low or 0 -- arg is a number for slashes, a boolean for mag reloads
 		end
@@ -1486,8 +1453,11 @@ local function update(dt)
 		-- pushed in, buzzing (fast jitter) and bucking (a slower wobble as the chain bites)
 		local j = 0.02 * grindAmt
 		local wob = math.sin(now * 23) * grindAmt
-		grip = CFrame.new((math.random() - 0.5) * j, (math.random() - 0.5) * j + 0.012 * wob, -0.13 * grindAmt)
-			* CFrame.Angles(rad(-6 * grindAmt + (math.random() - 0.5) * 2.5 * grindAmt + 1.5 * wob), rad(1.2 * wob), rad((math.random() - 0.5) * 2 * grindAmt)) * grip
+		-- the push-saw (2026-11-28): driven forward and down into the target, the bar dipping (GRIND_PUSH, solved in
+		-- camera space: fist (0.47, -0.74, -1.38), bar 0.25 lower), with the buzz and buck on top
+		grip = CFrame.new((math.random() - 0.5) * j, (math.random() - 0.5) * j + 0.012 * wob, 0)
+			* CFrame.Angles(rad((math.random() - 0.5) * 2.5 * grindAmt + 1.5 * wob), rad(1.2 * wob), rad((math.random() - 0.5) * 2 * grindAmt))
+			* ID:Lerp(GRIND_PUSH, grindAmt) * grip
 	end
 	local stuck = now - stuckAt
 	if stuck > 0 and now < yankAt then
@@ -1513,9 +1483,6 @@ local function update(dt)
 	-- haft at the grip is C1 * hold * Rz(-tw) * hold^-1
 	local holdCF = HOLD[gunNow.name]
 	local turnCF = dev.hold or holdCF -- Studio DevHold retunes the turn in the fist live
-	if turnCF and swingW > 0 and gunNow.swingHand then
-		turnCF = turnCF:Lerp(gunNow.swingHand, swingW) -- the fist turns on the handle to its swing grip
-	end
 	if gunNow.hold and holdCF and ((gunNow.twisted or 0) ~= twistNow or gunNow.turnedBy ~= turnCF) then
 		gunNow.holdC1 = gunNow.holdC1 or gunNow.hold.C1
 		gunNow.twisted, gunNow.turnedBy = twistNow, turnCF
@@ -1779,9 +1746,6 @@ local function update(dt)
 	local g = arms.root.CFrame * arms.rootToGrip
 	if gun.simple and not oneHand then
 		local at, reach, shell = gun.rest, arg and arg.arm or 0, nil
-		if swingW > 0 and gun.swingHand and gun.leftLocal then
-			at = at:Lerp(gun.swingHand * gun.leftLocal + gun.simple.fist, swingW) -- the left fist stays on its spot of the handle
-		end
 		if action and action.pose == Poses.breakAction then
 			-- the pose moves the palm's hold; the block hand's own rest blends into it as the arm reaches in
 			reach = arg.straight or 0

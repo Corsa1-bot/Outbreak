@@ -1,0 +1,227 @@
+{
+ "weapon": "Knuckler",
+ "moves": {
+  "KnuckleStab": {
+   "time": 0.42,
+   "hit": 0.13,
+   "reach": 0.5,
+   "ref": "DI2 knife jab: a short cock, the arm drives straight out, the tip on the crosshair",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.12,
+     "fist": [
+      0.45,
+      -0.48,
+      -0.7
+     ],
+     "aim": [
+      0.3,
+      -0.15,
+      -1.4
+     ],
+     "note": "cocked back"
+    },
+    {
+     "u": 0.22,
+     "fist": [
+      0.42,
+      -0.46,
+      -0.72
+     ],
+     "aim": [
+      0.26,
+      -0.14,
+      -1.45
+     ],
+     "note": "held"
+    },
+    {
+     "u": 0.27,
+     "fist": [
+      0.32,
+      -0.4,
+      -1.0
+     ],
+     "aim": [
+      0.1,
+      -0.05,
+      -1.55
+     ],
+     "note": "drive",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.31,
+     "fist": [
+      0.25,
+      -0.35,
+      -1.1
+     ],
+     "aim": [
+      0.0,
+      0.0,
+      -1.6
+     ],
+     "note": "contact: arm out, tip on the crosshair",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.42,
+     "fist": [
+      0.24,
+      -0.35,
+      -1.12
+     ],
+     "aim": [
+      0.0,
+      0.0,
+      -1.6
+     ],
+     "note": "hold"
+    },
+    {
+     "u": 0.7,
+     "fist": [
+      0.35,
+      -0.38,
+      -0.92
+     ],
+     "aim": [
+      0.24,
+      0.0,
+      -1.6
+     ],
+     "note": "recovery"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  },
+  "KnucklePunch": {
+   "time": 0.45,
+   "hit": 0.15,
+   "reach": 0.5,
+   "ref": "guard punch: the knuckle guard driven into the crosshair",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.12,
+     "fist": [
+      0.5,
+      -0.55,
+      -0.7
+     ],
+     "aim": [
+      0.45,
+      0.0,
+      -1.1
+     ],
+     "note": "cocked low"
+    },
+    {
+     "u": 0.22,
+     "fist": [
+      0.5,
+      -0.56,
+      -0.68
+     ],
+     "aim": [
+      0.46,
+      0.0,
+      -1.1
+     ],
+     "note": "held"
+    },
+    {
+     "u": 0.28,
+     "fist": [
+      0.3,
+      -0.38,
+      -1.0
+     ],
+     "aim": [
+      0.2,
+      0.25,
+      -1.3
+     ],
+     "note": "drive",
+     "face": [
+      0,
+      -0.2,
+      -1
+     ],
+     "maxLead": 0
+    },
+    {
+     "u": 0.333,
+     "fist": [
+      0.08,
+      -0.14,
+      -1.28
+     ],
+     "aim": [
+      0.0,
+      0.35,
+      -1.5
+     ],
+     "note": "contact: knuckle guard on the crosshair",
+     "face": [
+      0,
+      -0.2,
+      -1
+     ],
+     "maxLead": 0
+    },
+    {
+     "u": 0.43,
+     "fist": [
+      0.08,
+      -0.15,
+      -1.27
+     ],
+     "aim": [
+      0.0,
+      0.34,
+      -1.5
+     ],
+     "note": "hold",
+     "face": [
+      0,
+      -0.2,
+      -1
+     ],
+     "maxLead": 0
+    },
+    {
+     "u": 0.7,
+     "fist": [
+      0.33,
+      -0.36,
+      -0.95
+     ],
+     "aim": [
+      0.22,
+      0.05,
+      -1.6
+     ],
+     "note": "recovery"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  }
+ }
+}

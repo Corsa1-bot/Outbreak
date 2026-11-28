@@ -63,7 +63,7 @@ if __name__ == "__main__":
     hold = opt.get("hold")
     if hold is None:
         i = VM.index("\nlocal HOLD = {")
-        m = re.compile(r"\n\t%s = (CFrame[^\n]*?),?\s*(--[^\n]*)?\n" % weapon).search(VM, i, VM.index("\n}", i))
+        m = re.compile(r"\n\t%s = (CFrame[^\n]*?),?\s*(--[^\n]*)?\n" % weapon).search(VM, i, VM.index("\n}", i) + 1)  # +1: the last entry's newline
         hold = m.group(1) if m else ""
     if "fore" in opt:
         # keep the fist's own turn round the handle (HOLD's first part, Rx(55): the haft runs up-forward out of the fist)

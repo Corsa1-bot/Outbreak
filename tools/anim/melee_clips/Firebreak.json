@@ -1,0 +1,347 @@
+{
+ "weapon": "Firebreak",
+ "moves": {
+  "AxeOverhead": {
+   "time": 1.0,
+   "hit": 0.47,
+   "reach": 1.15,
+   "ref": "DI2 fire axe heavy: lifted over the right shoulder, down through the centre, out the bottom, rises back",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.1,
+     "fist": [
+      0.64,
+      -0.7,
+      -1.25
+     ],
+     "aim": [
+      1.1,
+      -0.1,
+      -2.0
+     ],
+     "note": "anticipation: a small dip"
+    },
+    {
+     "u": 0.27,
+     "fist": [
+      0.55,
+      -0.2,
+      -1.0
+     ],
+     "aim": [
+      0.8,
+      1.0,
+      -1.4
+     ],
+     "note": "lifting"
+    },
+    {
+     "u": 0.38,
+     "fist": [
+      0.5,
+      -0.15,
+      -0.9
+     ],
+     "aim": [
+      0.7,
+      0.9,
+      -0.5
+     ],
+     "note": "wind-up peak: head up and back over the right shoulder"
+    },
+    {
+     "u": 0.43,
+     "fist": [
+      0.35,
+      -0.35,
+      -1.0
+     ],
+     "aim": [
+      0.1,
+      0.6,
+      -2.1
+     ],
+     "note": "strike: coming over",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.47,
+     "fist": [
+      0.25,
+      -0.6,
+      -1.0
+     ],
+     "aim": [
+      0.0,
+      0.0,
+      -2.2
+     ],
+     "note": "contact: head on the crosshair",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.56,
+     "fist": [
+      0.1,
+      -0.95,
+      -0.95
+     ],
+     "aim": [
+      -0.3,
+      -0.9,
+      -2.2
+     ],
+     "note": "follow-through: down out of the bottom"
+    },
+    {
+     "u": 0.72,
+     "fist": [
+      0.4,
+      -0.95,
+      -1.1
+     ],
+     "aim": [
+      0.7,
+      -0.6,
+      -2.2
+     ],
+     "note": "recovery: rising from below"
+    },
+    {
+     "u": 0.87,
+     "fist": [
+      0.6,
+      -0.66,
+      -1.28
+     ],
+     "aim": [
+      1.15,
+      -0.04,
+      -2.1
+     ],
+     "note": "settle"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  },
+  "AxeCleave": {
+   "time": 0.85,
+   "hit": 0.36,
+   "reach": 1.15,
+   "ref": "DI2 fire axe side swing: laid over to the right, swept across the centre to the left",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.1,
+     "fist": [
+      0.66,
+      -0.64,
+      -1.25
+     ],
+     "aim": [
+      1.2,
+      -0.05,
+      -2.0
+     ],
+     "note": "anticipation"
+    },
+    {
+     "u": 0.27,
+     "fist": [
+      0.75,
+      -0.25,
+      -0.85
+     ],
+     "aim": [
+      1.6,
+      -0.1,
+      -1.0
+     ],
+     "note": "drawn back: laid over to the right"
+    },
+    {
+     "u": 0.36,
+     "fist": [
+      0.55,
+      -0.25,
+      -0.95
+     ],
+     "aim": [
+      1.2,
+      -0.1,
+      -2.0
+     ],
+     "note": "accelerating",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.42,
+     "fist": [
+      0.3,
+      -0.55,
+      -1.0
+     ],
+     "aim": [
+      0.0,
+      -0.05,
+      -2.2
+     ],
+     "note": "contact: head on the crosshair",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.5,
+     "fist": [
+      0.2,
+      -0.62,
+      -1.05
+     ],
+     "aim": [
+      -0.75,
+      -0.25,
+      -1.9
+     ],
+     "note": "follow-through to the left",
+     "rollRange": 75
+    },
+    {
+     "u": 0.64,
+     "fist": [
+      0.22,
+      -0.7,
+      -1.05
+     ],
+     "aim": [
+      -0.7,
+      -0.45,
+      -1.75
+     ],
+     "note": "carried left, low",
+     "rollRange": 75
+    },
+    {
+     "u": 0.8,
+     "fist": [
+      0.45,
+      -0.68,
+      -1.2
+     ],
+     "aim": [
+      0.6,
+      -0.2,
+      -2.2
+     ],
+     "note": "recovery"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  },
+  "AxeJab": {
+   "time": 0.5,
+   "hit": 0.14,
+   "reach": 1.15,
+   "ref": "short two-handed chop: cocked up, down onto the crosshair",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.12,
+     "fist": [
+      0.6,
+      -0.45,
+      -1.15
+     ],
+     "aim": [
+      0.95,
+      0.5,
+      -1.6
+     ],
+     "note": "cocked"
+    },
+    {
+     "u": 0.2,
+     "fist": [
+      0.4,
+      -0.45,
+      -1.05
+     ],
+     "aim": [
+      0.4,
+      0.55,
+      -2.1
+     ],
+     "note": "strike",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.28,
+     "fist": [
+      0.25,
+      -0.6,
+      -1.0
+     ],
+     "aim": [
+      0.0,
+      0.0,
+      -2.2
+     ],
+     "note": "contact",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.4,
+     "fist": [
+      0.2,
+      -0.85,
+      -1.0
+     ],
+     "aim": [
+      -0.15,
+      -0.7,
+      -2.2
+     ],
+     "note": "follow-through"
+    },
+    {
+     "u": 0.65,
+     "fist": [
+      0.5,
+      -0.68,
+      -1.25
+     ],
+     "aim": [
+      1.0,
+      -0.2,
+      -2.1
+     ],
+     "note": "recovery"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  }
+ }
+}

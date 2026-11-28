@@ -107,17 +107,28 @@ local function burst(zombie: Model, b)
 	end
 end
 
+-- each death step on its own: one that errors is logged and the rest still run (a drop error once skipped the
+-- burst, the corpse cleanup and the ragdoll, #384)
+local function step(what: string, fn, ...)
+	local ok, err = pcall(fn, ...)
+	if not ok then
+		warn("[Zombies] onDeath " .. what .. " failed:", err)
+	end
+end
+
 local function onDeath(zombie: Model)
-	gone(zombie)
-	Drops.onKill(zombie)
+	task.delay(Config.CorpseTime, function()
+		zombie:Destroy()
+	end)
+	step("gone", gone, zombie)
+	step("drop", Drops.onKill, zombie)
 	local t = Config.Types[zombie.Name]
 	if t and t.Burst then
 		task.delay(t.Burst.Delay, burst, zombie, t.Burst)
 	end
-	task.delay(Config.CorpseTime, function()
-		zombie:Destroy()
+	step("ragdoll", function()
+		Gore.ragdoll(zombie, zombie:GetAttribute("KillDir"), zombie:FindFirstChild(zombie:GetAttribute("KillPart") or ""))
 	end)
-	Gore.ragdoll(zombie, zombie:GetAttribute("KillDir"), zombie:FindFirstChild(zombie:GetAttribute("KillPart") or ""))
 end
 
 -- A spawn point in a zone the players have opened (window zombies + the forecourt road/tree-line edges).

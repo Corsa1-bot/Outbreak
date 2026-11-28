@@ -633,12 +633,12 @@ Poses.BREAK = {
 	-- the block fist holds / pushes a round from behind its rim's left edge: thRim back from the round's centre along the
 	-- bore (the 40 mm case's rim is 0.125 behind its centre), thHold to the side (clear of the receiver's breech face)
 	thRim = 0.2,
-	thHold = Vector3.new(-0.08, 0, 0),
-	thExtract = 0.08, -- the extractor lifts the spent case this far as the barrel drops
-	thShort = 0.06, -- the push stops with the round this far out
+	thHold = Vector3.new(-0.1, 0, 0),
+	thExtract = 0.1, -- the extractor lifts the spent case this far as the barrel drops
+	thShort = 0.08, -- the push stops with the round this far out
 	thSide = Vector3.new(-0.1, 0.04, 0.02), -- the approach to the breech: in from the left (offsets from the target)
 	thToss = Vector3.new(-0.24, -0.02, 0.1), -- the flick that throws the spent case out to the left
-	thClear = Vector3.new(-0.17, 0.01, 0.08), -- off the fore-end as the flick drops it, out to the left
+	thClear = Vector3.new(-0.22, 0.02, 0.1), -- off the fore-end as the flick drops it, out to the left
 	thPocket = Vector3.new(-0.3, -0.42, -0.05), -- off screen, lower left (offset from the resting fist)
 	thUnder = Vector3.new(-0.02, -0.09, 0.03), -- under the open fore-end, before the slap that shuts it
 }
@@ -708,8 +708,10 @@ local function thumper(u, arg)
 			{ 0.53, line, stop = true }, -- lined up behind the chamber, a beat
 			{ 0.565, line },
 			{ 0.61, home, stop = true }, -- thumbed in
-			{ 0.64, home + bb * 0.05 },
-			{ 0.7, under + k.thSide * 0.5 },
+			{ 0.64, home + bb * 0.06 + V(-0.08, 0, 0) },
+			-- out to the left of the breech first, then down the side (straight down, it cut through the hinge)
+			{ 0.67, home + bb * 0.08 + V(-0.22, -0.02, 0.02) },
+			{ 0.705, under + V(-0.2, 0.04, 0) },
 			{ 0.735, under, stop = true },
 			{ 0.755, fore(1) }, -- the slap
 		})

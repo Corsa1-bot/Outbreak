@@ -452,7 +452,7 @@ local SIMPLE = {
 	Hammer = { fist = Vector3.new(0, 0, 0), mag = Vector3.new(-0.06, -0.26, -0.38), slap = Vector3.new(-0.175, 0.17, -0.2) },
 	Longbow = { fist = Vector3.new(0, -0.085, 0), mag = Vector3.new(0, -0.14, -0.33), slap = Vector3.new(-0.15, 0.14, -0.2) },
 	ArcCoil = { fist = Vector3.new(0, -0.095, -0.06), mag = Vector3.new(0, -0.17, -0.33), slap = Vector3.new(-0.155, 0.19, -0.25) },
-	Thumper = { fist = Vector3.new(0, -0.11, 0.02), reach = BREAK_SHOULDER },
+	Thumper = { fist = Vector3.new(0, -0.14, 0.02), reach = BREAK_SHOULDER }, -- 0.03 lower: off the fat fore-end's belly (0.021 in, E10)
 	-- Armoury II: mag spots from each kit's Mag bounds (bottom + a little up). Kestrel is a bullpup (mag behind the grip);
 	-- the Vandal's long mag sits in the raked grip and drops out along it, its empty reload slaps the slide's left side
 	Kestrel = { fist = Vector3.new(0, -0.08, 0), mag = Vector3.new(0, -0.2, 0.26), bolt = Vector3.new(-0.05, 0, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },

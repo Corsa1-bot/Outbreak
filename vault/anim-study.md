@@ -173,3 +173,12 @@ fire axe 9:59, katana 10:22, sledgehammer 18:10), idle frames only, read in brow
 - Tsukiyo (katana, DI2): fist at the bottom edge 0.61,0.97, blade near-vertical (66 deg) out past the top (tip 0.86,-0.02), td 0.1 (tip.look 0.16): the fist ~1.35 out so the tsuba stays small.
 - Knuckler (DI2 military-knife stance): right fist 0.73,0.78, blade up-left to 0.59,0.49 at the horizon (131 deg), td 0.3; left hand up as a guard low left (block fist, SIMPLE guard = camera point (-0.66,-0.56,-1.3)).
 - Ripsaw (BO1 chainsaw, 9:16 crop = middle 31.6 % of a 16:9 frame): bar upright just right of centre, nose 0.54,0.24, rear grip below the frame (0.56,1.25), td 0.25, chain underside toward the centre (face=-1,0,0).
+- Long guns in a pistol-style reload (Vandal, Nova; Play 2026-11-28): on the Pistol's pitch (~30) the long body's muzzle rises
+  over the crosshair. LOWERING the gun hides the hands' work below the screen; cut the PITCH instead (~0.01 y per degree at
+  the muzzle), keep the grip at its old height (y about -0.2) and pull z back (less pitch pushes the grip out). Measure grip +
+  muzzle in camera space at u 0.25/0.45/0.6 and the fist/mag screen Y before the video.
+- The turn pivots about the ELBOW (~1.37 behind the grip): 1 deg of pitch moves the whole gun ~0.024, so "raise + pitch down"
+  cancels. A long grip mag (Vandal) held low hangs its line-up off-screen whatever the pose: line-up gap 0.05 and the gun
+  MEETS the fresh mag (o.meet on claude/anim-vandal-nova-v9, held for the user: up + tipped for the line-up beat). A short cell under a pistol grip
+  hides behind the right forearm: line it up a touch forward-left (o.lineOff), it slides onto the axis going up.
+  Offline check: ANIMLAB_TRACE_ONLY=1 review.py -> trace.json muzzle/grip/fist/mag screen positions (tune before Play).

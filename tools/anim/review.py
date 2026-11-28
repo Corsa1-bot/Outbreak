@@ -243,6 +243,24 @@ def arm_cover(F, aspect):
                         centre += 8 <= i < 16 and 4 <= j < 10
                         break
     return [round(hit / 336 * 100, 1), centre]
+def sat_gap(ma, ha, mb, hb):
+    """separation of two oriented boxes (matrix, half extents): > 0 apart, < 0 overlapping (SAT, all 15 axes)"""
+    ra, rb = ma.to_3x3(), mb.to_3x3()
+    A = [ra.col[i].normalized() for i in range(3)]
+    B = [rb.col[i].normalized() for i in range(3)]
+    d = mb.translation - ma.translation
+    axes = A + B + [a.cross(b) for a in A for b in B]
+    sep = -9.0
+    for ax in axes:
+        if ax.length < 1e-6:
+            continue
+        ax = ax.normalized()
+        pa = sum(ha[i] * abs(ax.dot(A[i])) for i in range(3))
+        pb = sum(hb[i] * abs(ax.dot(B[i])) for i in range(3))
+        sep = max(sep, abs(d.dot(ax)) - pa - pb)
+    return sep
+
+
 muzzle = gm.get("Muzzle", Vector()) - gm.get("Grip", Vector())
 def screen(m_point):  # Roblox camera-space point -> (x, y) in 0..1 from the top left
     v = world_to_camera_view(sc, cam, (P @ Vector((*m_point, 1))).to_3d())
@@ -273,6 +291,16 @@ for i, f in enumerate(frames):
                     near = min(near, -q.z)
         tr["armDepth"] = round(near, 3)
         tr["cover"] = {k: arm_cover(ms["straight"], a) for k, a in (("16:9", 16 / 9), ("21:9", 21 / 9))}
+        # the fist vs the mag it carries: SAT gap to the nearest visible mag part (negative = overlap). A carried mag
+        # must sit ON the fist (LMG review: the Hammer's box floated 0.03 off it, touching only at a corner)
+        fm = ms["straight"] @ T(0, 0, FIST_AT)
+        best = (9.0, "")
+        for o, kind, rest in parts:
+            if kind == "Mag" and not o.hide_render:
+                g = sat_gap(fm, Vector(FIST) / 2, ms["Mag"] @ rest, Vector(o["half"]))
+                if g < best[0]:
+                    best = (g, o.name)
+        tr["fistMag"] = [round(best[0], 3), best[1]]
     trace.append(tr)
     sc.render.filepath = os.path.join(out, "f_%03d.png" % i)
     bpy.ops.render.render(write_still=True)

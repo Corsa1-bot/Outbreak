@@ -301,7 +301,7 @@ local function swapSpec(o)
 			-- out along the well until it's clear, then the flick; the fresh one stops square under the well with a gap (a
 			-- beat), goes straight up, a hair past the seat (the gun bucks) and settles. The gun drifts while the hand fetches.
 			local clear = at + out * (o.clear + 0.03)
-			local under = at + out * (o.clear + 0.05)
+			local under = at + out * (o.clear + (o.lineup or 0.05)) -- o.lineup: a deeper beat where a big box hides the gap
 			hand = {
 				{ 0, Z }, { 0.05 * s, Z, stop = true }, { 0.085 * s, DROP }, { 0.12 * s, via }, { 0.17 * s, at, stop = true },
 				{ 0.2 * s, at + out * 0.025 }, -- the thumb on the release: a little tug
@@ -403,9 +403,11 @@ Poses.RELOAD.Mauler = swapSpec({ tilt = RIFLE_TILT, pull = 0.22, charge = "bolt"
 -- clear path (the belt hides while the box is out), HEAVY_LAB pick (~7 %), the slap pose low and out
 -- slap target (Play gate): MG on the receiver wall just behind the belt exit (it hit the belt rounds 0.022 deep, 0.056 short
 -- of the receiver); Hammer 0.007 in so the fist lands on its feed guide (it stopped 0.005 short)
+-- box carry (reviewer): the MG's tan box hid its 0.10 line-up gap from the eye -> lineup 0.1 (~0.15 under); the Hammer's
+-- shorter box left the fist 0.03 under it -> magGap 0.05
 local HEAVY_LAB = { V(-0.08, 0.04, -0.1), V(20, 12, -30) }
-Poses.RELOAD.MG = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, early = 0.93, charge = "slap", magGap = 0.08, handle = V(-0.036, 0.014, 0.03), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
-Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, early = 0.93, charge = "slap", magGap = 0.08, handle = V(-0.043, 0, 0), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
+Poses.RELOAD.MG = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, lineup = 0.1, early = 0.93, charge = "slap", magGap = 0.08, handle = V(-0.036, 0.014, 0.03), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
+Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, early = 0.93, charge = "slap", magGap = 0.05, handle = V(-0.043, 0, 0), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
 -- Vandal: a long stick mag out of the raked grip, then the top slide hauled back from its left side (charging)
 Poses.RELOAD.Vandal = swapSpec({ tilt = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }, pull = 0.34, charge = "slide", magGap = 0.03,
 	handle = V(-0.055, 0.01, 0), handleVia = V(-0.1, 0.06, 0.02), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })

@@ -59,7 +59,10 @@ def frame(axis, face):
 
 
 CONT = 1.5  # roll continuity weight (per 180 deg of turn from the previous key)
-TIP_FLOOR, TIP_CEIL = 0.12, 0.42  # the least tip . look a filled key may have (lead 2026-11-28: >= 0.05 on every frame)
+FORE_UP = -9.0  # (off: rolling single in-between frames broke continuity) an in-between frame's forearm never falls toward the hand (melee_gate: elbow not above the hand)
+DEPTH_BAND = 0.2  # a key's fist stays within the rest's depth x (1 +- this) (lead 2026-11-28: +-25 %)
+SCALES = [0.6, 0.75, 0.9, 1.0, 1.15, 1.3, 1.5, 1.75, 2.0, 2.5]  # on-screen length stretches tried per key
+TIP_FLOOR, TIP_CEIL = 0.12, 0.35  # the least tip . look a filled key may have (lead 2026-11-28: >= 0.05 on every frame)
 RATE = 16.0  # average turn per frame (60 fps, the move's Time) a gap between two keys may ask for
 MOVES = {m.group(1): (float(m.group(2)), float(m.group(3))) for m in re.finditer(
     r'\{ Name = "(\w+)", Time = ([\d.]+), Hit = ([\d.]+)', open(os.path.join(ROOT, "src", "shared", "Config", "Weapons.luau"), encoding="utf-8").read())}
@@ -102,6 +105,31 @@ def retime(name, solved, hip):
 FILL_DEG = 25.0  # widest turn between two written keys
 
 
+def settle(R, hold):
+    """an in-between (fill / split) frame: tilt the haft into the TIP_FLOOR-TIP_CEIL band about the fist, then roll it
+    about the haft the least that brings the forearm up from below the screen (FORE_UP), as melee_gate checks"""
+    h = R @ hold[:3, :3] @ np.array([0, 0, -1.0])
+    tz = min(max(-h[2], TIP_FLOOR), TIP_CEIL)
+    if abs(tz + h[2]) > 1e-4:
+        xy = np.array([h[0], h[1], 0.0])
+        want = xy / max(np.linalg.norm(xy), 1e-6) * math.sqrt(1 - tz ** 2) + np.array([0, 0, -tz])
+        R = _align(h, want) @ R
+        h = R @ hold[:3, :3] @ np.array([0, 0, -1.0])
+    if (R @ FORE_G)[1] < FORE_UP:
+        best = None
+        for deg in sorted(range(-90, 91, 3), key=abs):
+            t = math.radians(deg)
+            Kx = np.array([[0, -h[2], h[1]], [h[2], 0, -h[0]], [-h[1], h[0], 0]])
+            Rr = (np.eye(3) + math.sin(t) * Kx + (1 - math.cos(t)) * Kx @ Kx) @ R
+            y = (Rr @ FORE_G)[1]
+            if y >= FORE_UP:
+                return Rr
+            if best is None or y > best[0]:
+                best = (y, Rr)
+        R = best[1]
+    return R
+
+
 def rot_angle(A, B):
     return math.degrees(math.acos(max(-1.0, min(1.0, (np.trace(A.T @ B) - 1) / 2))))
 
@@ -142,7 +170,7 @@ def forearm_cost(Grot, fist):
     end = fist - d * (0.85 + 2.4)
     if end[2] < -0.05:
         sx, sy = abs(end[0] / -end[2]) / (m2.TAN_V * m2.ASPECT), abs(end[1] / -end[2]) / m2.TAN_V
-        c += 3 * max(0.0, 1 - max(sx, sy))
+        c += 8 * max(0.0, 1.12 - max(sx, sy))  # (melee_gate: the end must clear the frame by 5 %)
     return c
 
 
@@ -165,12 +193,30 @@ def solve(weapon, write=True):
     rest_W = hip[:3, :3] @ hold[:3, :3]
     rest_fist = hip[:3, 3]
     rest_axis = rest_W @ np.array([0, 0, -1.0])
+    rest_depth = -hip[2, 3]
     out = {}
     report = []
     import melee_2d as m2
     L2d = float(np.linalg.norm((hold @ np.array([*m2.HEAD[weapon], 1.0]))[:3]))  # fist -> tip, arm-grip space
     for name, mv in clip["moves"].items():
         keys = mv["keys"]
+        # a landmark-interpolated, fully solved key between every two posed keys (forearm cost + roll continuity at the
+        # midpoint too, instead of only a slerped in-between): the arm keeps rising from below through fast sweeps
+        dense = []
+        for i, k in enumerate(keys):
+            if i and "g2" in k and "g2" in keys[i - 1] and k["u"] - keys[i - 1]["u"] > 0.03:
+                a, b = keys[i - 1], k
+                mid = {"u": round((a["u"] + b["u"]) / 2, 4), "note": "", "mid": True,
+                       "g2": [(a["g2"][j] + b["g2"][j]) / 2 for j in (0, 1)], "t2": [(a["t2"][j] + b["t2"][j]) / 2 for j in (0, 1)],
+                       "rollRange": max(a.get("rollRange", 45), b.get("rollRange", 45))}
+                if "td" in a and "td" in b:
+                    mid["td"] = (a["td"] + b["td"]) / 2
+                la, lb = a.get("leftDrop"), b.get("leftDrop")
+                if la or lb:
+                    mid["leftDrop"] = [((la or [0, 0, 0])[j] + (lb or [0, 0, 0])[j]) / 2 for j in range(3)]
+                dense.append(mid)
+            dense.append(k)
+        keys = dense
         # 2D landmark keys (review E17): "g2" / "t2" = grip / tip as screen fractions on the key's reference frame,
         # "td" = tip . look (default 0.3); solved to a camera-space fist + aim point at the weapon's real length
         for k in keys:
@@ -180,18 +226,27 @@ def solve(weapon, write=True):
                 h = (hold @ np.array([*m2.HEAD[weapon], 1.0]))[:3]
                 best = None
                 tds = [k["td"]] if "td" in k else [x / 20 for x in range(2, 10)]  # 0.10-0.45: deeper foreshortens the head to a stub (review E16)
-                for td in tds:
-                    sol = m2.solve2d(k["g2"], k["t2"], L2d, td)
-                    if sol is None:
-                        continue
-                    fist, tipp = sol
-                    R0 = _align(h, tipp - fist)
-                    a = ms.unit(tipp - fist)
-                    Kx = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
-                    c = min(forearm_cost((np.eye(3) + math.sin(t) * Kx + (1 - math.cos(t)) * Kx @ Kx) @ R0, fist)
-                            for t in np.radians(np.arange(0, 360, 10)))
-                    if best is None or c < best[0]:
-                        best = (c, td, sol)
+                # the hand stays at the rest's distance (+-DEPTH_BAND): a key whose landmarks would push it far out (a
+                # small, receding weapon, review 2026-11-28) or in close is stretched / shrunk on screen along its own
+                # line from the grip instead, so a follow-through runs on off the screen edge at full size
+                g2, t2 = np.array(k["g2"], float), np.array(k["t2"], float)
+                for sc in SCALES:
+                    t2s = g2 + (t2 - g2) * sc
+                    for td in tds:
+                        sol = m2.solve2d(list(g2), list(t2s), L2d, td)
+                        if sol is None:
+                            continue
+                        fist, tipp = sol
+                        R0 = _align(h, tipp - fist)
+                        a = ms.unit(tipp - fist)
+                        Kx = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+                        c = min(forearm_cost((np.eye(3) + math.sin(t) * Kx + (1 - math.cos(t)) * Kx @ Kx) @ R0, fist)
+                                for t in np.radians(np.arange(0, 360, 10)))
+                        ratio = -fist[2] / rest_depth
+                        c += 20 * max(0.0, abs(math.log(ratio)) - math.log(1 + DEPTH_BAND)) + 0.5 * abs(math.log(sc))
+                        c += 1.0 * td  # side-on reads at full length (E20); deeper only when the arm needs it
+                        if best is None or c < best[0]:
+                            best = (c, td, sol)
                 if best is None:
                     raise SystemExit("%s %s u %g: no 2D solution" % (weapon, name, k["u"]))
                 k["td_used"] = best[1]
@@ -272,7 +327,7 @@ def solve(weapon, write=True):
                 ls = [float(v) for v in k["leftDrop"]]  # camera space (Viewmodel applies it in camera space)
             solved.append((k["u"], G, k.get("note", ""), ls))
             report.append((name, k["u"], k.get("note", ""), round(tipdot, 2), "roll %+d" % r0,
-                           "forearm %s" % np.round(Grot @ FORE_G, 2)))
+                           "forearm %s depth x%.2f" % (np.round(Grot @ FORE_G, 2), -fist[2] / rest_depth)))
         # the sampler blends the XYZ angles component-wise, which strays far off the shortest turn between keys that are
         # far apart: fill every gap wider than FILL_DEG with keys ON the shortest turn (slerp; fist + left slide linear)
         full = []
@@ -285,13 +340,7 @@ def solve(weapon, write=True):
                     t = j / (n + 1)
                     Gm = np.eye(4)
                     Gm[:3, :3] = slerp(A[:3, :3], B[:3, :3], t)
-                    h = Gm[:3, :3] @ hold[:3, :3] @ np.array([0, 0, -1.0])
-                    tz = min(max(-h[2], TIP_FLOOR), TIP_CEIL)
-                    if abs(tz + h[2]) > 1e-4:  # the shortest turn can swing the front toward the camera (or deep into
-                        # the screen, a stub): tilt the haft back into the 0.12-0.45 band about the fist
-                        xy = np.array([h[0], h[1], 0.0])
-                        want = xy / max(np.linalg.norm(xy), 1e-6) * math.sqrt(1 - tz ** 2) + np.array([0, 0, -tz])
-                        Gm[:3, :3] = _align(h, want) @ Gm[:3, :3]
+                    Gm[:3, :3] = settle(Gm[:3, :3], hold)
                     Gm[:3, 3] = A[:3, 3] + (B[:3, 3] - A[:3, 3]) * t
                     la, lb = np.array(ls0 or [0, 0, 0], float), np.array(ls or [0, 0, 0], float)
                     lm = la + (lb - la) * t
@@ -350,12 +399,7 @@ def solve(weapon, write=True):
                 Gm = np.eye(4)
                 Gm[:3, :3] = slerp(A[:3, :3], B[:3, :3], 0.5)
                 Gm[:3, 3] = (A[:3, 3] + B[:3, 3]) / 2
-                h = Gm[:3, :3] @ hold[:3, :3] @ np.array([0, 0, -1.0])
-                tz = min(max(-h[2], TIP_FLOOR), TIP_CEIL)
-                if abs(tz + h[2]) > 1e-4:  # same 0.12-0.45 tip band as the fill keys
-                    xy = np.array([h[0], h[1], 0.0])
-                    want = xy / max(np.linalg.norm(xy), 1e-6) * math.sqrt(1 - tz ** 2) + np.array([0, 0, -tz])
-                    Gm[:3, :3] = _align(h, want) @ Gm[:3, :3]
+                Gm[:3, :3] = settle(Gm[:3, :3], hold)
                 lm = None if not (l0 or l1) else list((np.array(l0 or [0, 0, 0], float) + np.array(l1 or [0, 0, 0], float)) / 2)
                 full.insert(i, ((u0 + u1) / 2, Gm, "", lm))
         for (u, G, note, ls), e in zip(full, chosen):

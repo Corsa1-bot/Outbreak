@@ -33,3 +33,4 @@
 - Melee holds match the USER's own reference screenshots first (axe: one hand mid-haft, head right below the horizon ~40 deg; katana near-vertical from the bottom edge out past the top; knuckler blade up-left at the horizon + left guard hand; chainsaw bar upright right of centre); a lead/DI2 pick never overrides them. (user via Anim Lab, 2026-11-28)
 - Check a merge's FULL output for conflicts (git diff --name-only --diff-filter=U), never tail it: a truncated tail let lessons.md / anim-study.md commit with conflict markers. (2026-11-28)
 - Animation frame checks sample at the game's frame rate (melee: u step 0.005 through Lune), never 0.02: one-frame flips hide between coarse samples. (reviewer via lead, 2026-11-28)
+- Melee follow-throughs sweep off a screen edge at the rest's distance; a weapon that recedes and shrinks after contact reads wrong (DI2/CoD never do it). (lead, 2026-11-28)

@@ -439,7 +439,7 @@ local LEFT = {
 -- left of the receiver instead, for right-side bolts); boltVia = how it comes in to it; belt / port = shotgun loading spots.
 local SIMPLE = {
 	SMG = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0, -0.27, -0.36), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
-	Shotgun = { fist = Vector3.new(0, -0.125, 0), belt = Vector3.new(-0.3, -0.6, -0.35), port = Vector3.new(0, -0.01, -0.26) }, -- port + SHELL_IN_HAND unchanged: the shell still enters the port at the same spot
+	Shotgun = { fist = Vector3.new(0, -0.125, 0), belt = Vector3.new(-0.3, -0.6, -0.35), port = Vector3.new(0, -0.08, -0.3) }, -- port + SHELL_IN_HAND unchanged: the shell still enters the port at the same spot (and the fist stays under the trigger guard)
 	MG = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(-0.12, -0.27, -0.4), slap = Vector3.new(-0.17, 0.12, -0.2) },
 	Coachgun = { fist = Vector3.new(0, -0.1, 0.02), reach = BREAK_SHOULDER },
 	Ranger = { fist = Vector3.new(0, -0.09, -0.04), mag = Vector3.new(0, -0.17, -0.28), slap = Vector3.new(-0.15, 0.15, -0.28) },
@@ -471,7 +471,7 @@ local SIMPLE = {
 local DOWN = Vector3.new(0, -1, 0)
 local GRIP_MAG = { Pistol = false, Sovereign = false, Nova = Vector3.new(0, 0.963, -0.269) } -- mags inside the grip: the mag's up in grip space (false = read it off the part)
 local LOADER_HAND = Vector3.new(-0.13, -0.1, 0.03) -- the block hand from the Warden's seated loader
-local SHELL_IN_HAND = Vector3.new(0, 0.03, -0.16) -- brass end against the fist's front face (review: it perched on the knuckle at (0.04, 0.12, -0.14))
+local SHELL_IN_HAND = Vector3.new(0, 0.1, -0.12) -- brass end sunk in the fist's top (held), the red body up and ahead where the eye sees it (review: at (0.04, 0.12, -0.14) it perched on the knuckle; at (0, 0.03, -0.16) the fist hid 80 % of it)
 
 -- the left hand + forearm in grip space, measured once from the rest pose
 local restHand, restElbow, restPalm

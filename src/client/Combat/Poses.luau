@@ -735,17 +735,20 @@ end
 
 -- Pump-action: snap the fore-end back (the left hand rides with it), spent shell out, slam forward.
 local PUMP_TRAVEL = 0.17
+-- the hand rides 0.11 of the stroke (the fist slides along the fore-end) and dips: riding the full 0.17 put the glove cuff
+-- 0.057 into the receiver and the watch strap into the saddle at pump-back (review E10)
+local PUMP_HAND = Vector3.new(0, -0.015, PUMP_TRAVEL - 0.06)
 function Poses.pump(u)
 	local back = smooth(0, 0.38, u) * (1 - smooth(0.5, 0.82, u))
 	local grip = ID:Lerp(CFrame.new(0, -0.02, 0.03) * CFrame.Angles(rad(4), 0, rad(-3)), window(u, 0, 0.3, 0.6, 1))
-	return grip, CFrame.new(0, 0, PUMP_TRAVEL * back), 0, false, false, PUMP_TRAVEL * back
+	return grip, CFrame.new(PUMP_HAND * back), 0, false, false, PUMP_TRAVEL * back
 end
 -- the shell reload's closing pump: the hand is still coming back from the belt, so the stroke waits for it to land (rest-
 -- layer review S1: it racked with no hand on it, seen only at full speed)
 function Poses.pumpLoad(u)
 	local back = smooth(0.4, 0.62, u) * (1 - smooth(0.68, 0.9, u))
 	local grip = ID:Lerp(CFrame.new(0, -0.02, 0.03) * CFrame.Angles(rad(4), 0, rad(-3)), window(u, 0.4, 0.58, 0.75, 1))
-	return grip, CFrame.new(0, 0, PUMP_TRAVEL * back), 0, false, false, PUMP_TRAVEL * back
+	return grip, CFrame.new(PUMP_HAND * back), 0, false, false, PUMP_TRAVEL * back
 end
 Poses.cues.pumpLoad = { { 0.42, "Pump" }, { 0.62, "Eject" } }
 
@@ -856,7 +859,7 @@ function Poses.shellIn(u, arg)
 	-- Anim Lab (CoD Bryson 800 3:28): the hand arcs up from under the gun (not a straight line), lines the shell up behind
 	-- the port (a beat), thumbs it a hair past home and back while the gun bobs down with the push and settles, then arcs
 	-- down for the next one
-	local lined, home = arg.toPort + Vector3.new(-0.02, -0.12, 0.03), arg.toPort -- lined up BELOW the port with a gap (review: 0.07 back butted the trigger guard; 0.12 back put the fist on the right pinky)
+	local lined, home = arg.toPort + Vector3.new(-0.02, -0.18, 0.05), arg.toPort -- lined up BELOW the port with a gap, a push long enough to read (review: 0.07 back butted the trigger guard; 0.12 back put the fist on the right pinky; 0.12 below moved 8 px)
 	local push = (home - lined).Unit
 	local p = track(u, {
 		{ 0, Vector3.zero }, { 0.06, Vector3.zero, stop = true }, { 0.2, arg.toPort * 0.45 + Vector3.new(-0.03, -0.08, 0.04) },

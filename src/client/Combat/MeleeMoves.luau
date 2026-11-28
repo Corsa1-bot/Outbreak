@@ -17,14 +17,15 @@ local MeleeMoves = {}
 -- FIRE AXE: hauled up over the right shoulder (a little dip first), a heavy chop down through the target, the head
 -- carries on low, then comes back up and settles. Every strike spends 3+ frames in view (review: a strike that
 -- crossed the screen in one frame read as a pop): the peak sits ~0.08 before contact with a key between.
-MeleeMoves.AxeOverhead = { -- from the upright rest (2026-11-28): edge twisted +40 into the down-left cut at contact
+MeleeMoves.AxeOverhead = { -- from the upright rest (2026-11-28): edge twisted +40 into the down-left cut at contact;
+	-- the wind-up stays in frame (review: the head left the top right) and contact comes in close so the head reads big
 	K(0, 0, 0, 0, 0, 0, 0),
 	K(0.12, 0.02, -0.03, 0.02, -4, 0, 2), -- a little dip
-	K(0.3, 0.12, 0.26, 0.04, 8, -6, -12), -- hauled up and back over the right shoulder, head just inside the top right
-	K(0.38, 0.14, 0.3, 0.05, 10, -7, -14), -- the top: a beat of weight
-	K(0.43, 0.07, 0.3, -0.06, -10, 0, 2, 20),
-	K(0.47, 0, 0.22, -0.12, -26, 8, 18, 40), -- contact: the head on the crosshair, edge leading down-left
-	K(0.55, -0.08, -0.18, -0.12, -50, 12, 26, 40), -- carries on down to the low left
+	K(0.3, 0.08, 0.12, -0.06, 6, -4, -10), -- hauled up and back over the right shoulder
+	K(0.38, 0.1, 0.15, -0.07, 8, -5, -12), -- the top: a beat of weight, head inside the top right
+	K(0.43, 0.05, 0.2, -0.05, -10, 0, 2, 20),
+	K(0.47, 0, 0.18, -0.02, -26, 8, 18, 40), -- contact: the head on the crosshair, edge leading down-left
+	K(0.55, -0.08, -0.2, -0.06, -50, 12, 26, 40), -- carries on down to the low left
 	K(0.74, 0, -0.06, -0.04, -14, 3, 7, 10),
 	K(0.88, 0, 0.01, 0.01, 3, 0, -1),
 	K(1, 0, 0, 0, 0, 0, 0),
@@ -33,9 +34,9 @@ MeleeMoves.AxeOverhead = { -- from the upright rest (2026-11-28): edge twisted +
 MeleeMoves.AxeCleave = {
 	K(0, 0, 0, 0, 0, 0, 0),
 	K(0.1, 0.03, -0.02, 0.02, -3, -3, 2),
-	K(0.27, 0.16, 0.28, -0.02, -5, 15, -72, 40), -- drawn back to the right, kept low and in (the sleeve stays down)
-	K(0.33, 0.17, 0.3, -0.02, -5, 12, -75, 50),
-	K(0.38, 0.09, 0.33, -0.04, -5, 48, -75, 60),
+	K(0.27, 0.02, 0.42, -0.02, -5, 30, -72, 40), -- drawn back to the right, high (the pick stays off the HUD weapon panel)
+	K(0.33, 0.03, 0.44, -0.02, -5, 26, -75, 50),
+	K(0.38, 0.03, 0.4, -0.04, -5, 52, -75, 60),
 	K(0.42, 0, 0.35, -0.05, -5, 80, -75, 80), -- contact: the head crosses the crosshair, edge leading left (probed 2026-11-28)
 	K(0.5, -0.45, 0.25, -0.3, -8, 115, -75, 80), -- out past the left
 	K(0.66, -0.25, 0.1, -0.1, -5, 60, -40, 30),
@@ -43,13 +44,14 @@ MeleeMoves.AxeCleave = {
 	K(1, 0, 0, 0, 0, 0, 0),
 }
 -- one hand: a short, quick chop off the wrist (hand and forearm kept in view)
-MeleeMoves.AxeJab = { -- from the upright rest (2026-11-28): a short one-handed chop, edge leading down-left (tw 40)
+MeleeMoves.AxeJab = { -- from the upright rest (2026-11-28): a short one-handed chop, edge leading down-left (tw 40),
+	-- cocked low enough to stay in frame, contact in close
 	K(0, 0, 0, 0, 0, 0, 0),
-	K(0.12, 0.1, 0.18, 0.02, 6, -4, -8),
-	K(0.17, 0.11, 0.2, 0.02, 8, -4, -9), -- cocked
-	K(0.23, 0.05, 0.24, -0.08, -10, 2, 2, 20),
-	K(0.28, 0, 0.2, -0.14, -26, 8, 16, 40), -- contact: on the crosshair
-	K(0.4, -0.04, -0.12, -0.12, -44, 10, 22, 40),
+	K(0.12, 0.08, 0.08, 0.03, 6, -4, -8),
+	K(0.17, 0.09, 0.1, 0.03, 8, -4, -9), -- cocked
+	K(0.23, 0.04, 0.18, -0.02, -10, 2, 2, 20),
+	K(0.28, 0, 0.16, -0.04, -26, 8, 16, 40), -- contact: on the crosshair
+	K(0.4, -0.04, -0.12, -0.06, -44, 10, 22, 40),
 	K(0.68, 0, -0.03, -0.03, -10, 2, 4, 10),
 	K(0.85, 0, 0.01, 0.01, 2, 0, 0),
 	K(1, 0, 0, 0, 0, 0, 0),

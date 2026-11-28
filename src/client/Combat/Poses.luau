@@ -477,9 +477,15 @@ Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear 
 -- stick mag + its gap read beside the right forearm instead of under it
 Poses.RELOAD.Vandal = swapSpec({ tilt = { V(0.275, 0.289, -0.767), V(20, 60, -30) }, boltTilt = RIFLE_SLAP, clear = 0.255, lineup = 0.13, early = 0.82, wrap = V(-0.04, -0.14, 0.04), charge = "slide", magGap = 0.03, -- (Anim Lab; ref X13 Auto 0:43)
 	handle = V(-0.055, 0.01, 0), handleVia = V(-0.08, -0.05, 0.03), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
--- Kestrel (bullpup): the gun rolls further and lifts so the well behind the grip shows; the hand goes back under the stock
-Poses.RELOAD.Kestrel = swapSpec({ tilt = { V(-0.06, 0.14, 0.05), V(12, 8, -30) }, pull = 0.24, via = V(-0.12, -0.08, 0.03),
+-- Kestrel (bullpup): the gun rolls further and lifts so the well behind the grip shows; the hand goes back under the stock.
+-- (user 2026-11-28: likes this reload, but the right arm was in the way: tilted more (roll -30 -> -52, more yaw,
+-- lifted), more of the flank shows; the pitch kept at 12 (18 lifted the muzzle further over the crosshair); every reload
+-- plays the empty one)
+local kestrel = swapSpec({ tilt = { V(-0.04, 0.2, 0.04), V(12, 12, -52) }, pull = 0.24, via = V(-0.12, -0.08, 0.03),
 	magGap = 0.1, charge = "bolt", seat = { V(0, 0.035, 0.015), V(7, 0, 2) } })
+Poses.RELOAD.Kestrel = function(arg)
+	return kestrel(arg, true)
+end
 -- Bulwark (7.62): the fresh mag comes in nose-forward and rocks back into the well; a heavier buck; side charging handle
 Poses.RELOAD.Bulwark = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, clear = 0.065, lineup = 0.1, early = 0.82, wrap = V(-0.04, -0.14, 0.04),
 	-- (Anim Lab: straight in, no rock-in (review E6); ref Lachmann-762 8:59. lineup 0.1 + a lighter mag: review B1, the gap was a

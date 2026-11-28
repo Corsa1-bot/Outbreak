@@ -103,7 +103,9 @@ def simple(weapon):
         return None
     fist = Vector(map(float, m.groups()[:3])) if m.group(1) else Vector()
     h = re.search(r"hold = Vector3\.new\(%s, %s, %s\)" % (NUM, NUM, NUM), m.group(4))
-    return {"fist": fist, "hold": Vector(map(float, h.groups())) if h else None, "away": "away = true" in m.group(4)}
+    gd = re.search(r"guard = Vector3\.new\(%s, %s, %s\)" % (NUM, NUM, NUM), m.group(4))
+    return {"fist": fist, "hold": Vector(map(float, h.groups())) if h else None, "away": "away = true" in m.group(4),
+            "guard": Vector(map(float, gd.groups())) if gd else None}
 
 
 # --- MeleeMoves: the keys + the same monotone Hermite as MeleeMoves.sample ---
@@ -361,7 +363,14 @@ for shot in shots:
                 o.hide_render = True
     # the straight left arm (SIMPLE weapons, not one-handed)
     straight = None
-    if sp and not sp["away"] and not one and "LeftGrip" in marks:
+    if sp and sp.get("guard") is not None and not one:  # a camera-space guard fist (Viewmodel SIMPLE guard)
+        point = sp["guard"].copy()
+        d = (point - (sp["hold"] or ARM_HOLD)).normalized()
+        x = Vector((0, 1, 0)).cross(d).normalized()
+        y = d.cross(x)
+        pos = point - d * FIST_AT
+        straight = Matrix(((x.x, y.x, d.x, pos.x), (x.y, y.y, d.y, pos.y), (x.z, y.z, d.z, pos.z), (0, 0, 0, 1)))
+    elif sp and not sp["away"] and not one and "LeftGrip" in marks:
         lshift = Vector(shot.get("lshift", (0, 0, 0)))  # grip space, on top of the rest (a move's left-hand key)
         if shot.get("move") and not shot.get("nolkey"):
             pass

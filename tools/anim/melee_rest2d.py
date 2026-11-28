@@ -1,5 +1,5 @@
 """Lane B: a melee REST hold from 2D landmarks on a reference frame (review E17).
-python tools/anim/melee_rest2d.py <Weapon> gx,gy tx,ty td [--write]
+python tools/anim/melee_rest2d.py <Weapon> gx,gy tx,ty td [face=x,y,z] [--write]
 Solves the fist (depth from the visible length) and turns the fist so the weapon's real tip (melee_2d.HEAD through the
 current HOLD) lands on the reference tip; the roll about that line is searched so the right forearm comes in from the
 bottom right (melee_author.forearm_cost) and the edge faces away (edge . look > 0). Prints / writes Viewmodel HIP[Weapon]."""
@@ -22,7 +22,7 @@ def align(a, b):
     return np.eye(3) + vx + vx @ vx * ((1 - c) / (s * s))
 
 
-def rest(weapon, grip, tip, td):
+def rest(weapon, grip, tip, td, face=None):
     hold = ma.cf(ma.table_expr("HOLD", weapon) or "")
     h = (hold @ np.array([*m2.HEAD[weapon], 1.0]))[:3]  # the tip in arm-grip space
     L = float(np.linalg.norm(h))
@@ -42,7 +42,10 @@ def rest(weapon, grip, tip, td):
         Grot = Rroll @ R0
         W = Grot @ hold[:3, :3]
         edge = W @ np.array([0, -1.0, 0])
-        c = ma.forearm_cost(Grot, fist) + 0.8 * max(0.0, -(-edge[2])) + 0.3 * (1 - (-edge[2]))
+        if face is not None:  # the edge / underside faces this camera-space way (Ripsaw: the chain toward the centre)
+            c = ma.forearm_cost(Grot, fist) + 1.0 * (1 - edge.dot(ms.unit(face)))
+        else:
+            c = ma.forearm_cost(Grot, fist) + 0.8 * max(0.0, -(-edge[2])) + 0.3 * (1 - (-edge[2]))
         if best is None or c < best[0]:
             best = (c, deg, Grot, W)
     _, deg, Grot, W = best
@@ -58,7 +61,8 @@ if __name__ == "__main__":
     g = [float(x) for x in sys.argv[2].split(",")]
     t = [float(x) for x in sys.argv[3].split(",")]
     td = float(sys.argv[4])
-    line, fist, tipp, tipdot, edgedot, lm, Grot = rest(w, g, t, td)
+    fa = [a[5:] for a in sys.argv if a.startswith("face=")]
+    line, fist, tipp, tipdot, edgedot, lm, Grot = rest(w, g, t, td, [float(x) for x in fa[0].split(",")] if fa else None)
     print("HIP %s = %s," % (w, line))
     print("fist", np.round(fist, 3), "tip", np.round(tipp, 3), "tip.look %.2f edge.look %.2f" % (tipdot, edgedot))
     print("ours", lm, " ref", m2.ref_landmarks(g, t), " forearm", np.round(Grot @ ma.FORE_G, 2))

@@ -116,7 +116,26 @@ camera still (palm trees never move), so camera motion below is ours to add, sma
 - Parked: Kestrel redesign (claude/anim-kestrel-slip: the gun slips in the hand); Gale scrapped (user).
 - Open for the user: the pistol family's RIGHT glove cuff sits on the mag/cell axis under the grip (Pistol mag 0.059 through it, 0.036 at rest; Nova cell 0.058, 0.021 at rest; Sovereign shares the builder) - only moving the approved right-hand hold fixes it (or the slip rig). Shotgun hull spawns at ~25-45% of the rear stroke (smoke vs review); Eject ~0.03 later if wanted.
 - Gate kit that worked: Lune byte-identity for every shared-code change (sample_lune: Coachgun, Pistol/Sovereign); Play every-frame E10 sweeps (arm vs gun, round/cell vs gun AND vs both arms); E11 videos (video_capture -> vidframes.py -> numeric-sorted sheets; FOV override when the fist leaves the 2.4:1 viewport); playtest-reviewer on the FINAL build.
-<<<<<<< HEAD
+## Desert Eagle research (Sovereign, 2026-11-28; user: "you didnt research into it like i asked")
+Source: "Desert Eagle - Reload Animations in 125 Different Games" (YouTube d96arQkDohE, PC Gaming Videos, chapters per game);
+read in the built-in browser with canvas contact sheets (motion only, nothing saved). Times = video time.
+- MWII 2022 (2:22; the first part is akimbo, single gun from 147.4): 147.75 the gun goes muzzle-UP + rolled, close and right
+  of centre, slide locked; 148.1 tips muzzle up-left to show its left side while the left hand brings the mag from below;
+  148.45 the palm pushes the mag home (gun ~45 deg, centre-right); 148.8 swings back up for the slide release. The gun never
+  leaves the lower-right quarter.
+- CS2 (6:10, 370-372.4): the closest to the user's ask. The gun barely leaves the hip: a small tilt (muzzle up-left ~30,
+  rolled to show its left side); 370.9 the mag drops free; 371.2 the left hand brings the fresh mag from below; 371.5 palms it
+  home under the grip; 371.8 slide release; 372.1-372.4 settles back to the hip.
+- Battlefield 4 (0:19, 19.8-23.3): turned ~90 muzzle-left, held centre-right; the flat left palm SLAPS the mag home from
+  below (20.8-21.3); then rocks muzzle-up for the slide (22.3-22.8).
+- Insurgency Sandstorm (2:05, 126.4-129.7): low right, turned a little muzzle-left (left side shown); mag drops; the left
+  hand brings the new mag up into the grip; the gun stays low and close.
+- MW2019 (0:06): akimbo (both guns dip below the frame for the swap) - not our case.
+Grammar for a hand cannon: the gun stays LOW-RIGHT and CLOSE; a modest tilt muzzle-left/up (30-45) rolled to show the
+left side + grip; the heavy mag DROPS free (no throw); the fresh mag comes up from below and is PALMED/SLAPPED home (a
+heavier buck than a pistol); empty: a slide-release click (thumb) and a jolt as the heavy slide slams, then a settle.
+Ours (Sovereign = hand cannon): Pistol v9's structure (user-approved v5 look) with the hand-cannon weight: a palm slap +
+bigger buck at the seat, a heavier slide jolt, a slightly longer settle; tilt kept small (no profile turn, no extended arm).
 
 ## Melee rest holds (Lane B, 2026-11-28; user: "holding almost all of them apart from knife super awkward")
 Reference: Dead Island 2 "All Melee Weapons Showcase" (YouTube h3dMb2pM9Xs; crowbar 2:53, cleaver 4:12, axe 6:26,
@@ -147,25 +166,10 @@ fire axe 9:59, katana 10:22, sledgehammer 18:10), idle frames only, read in brow
   eases each swing from the new rest into its unchanged #369 weapon path (A * keys * C); where that path put the forearm
   across the lens (Tsukiyo diagonal 43 %, Knuckler punch 32 %) the fist turns on the handle to a searched swing grip
   (`hand`). Gate numbers come from melee.py tipDot / edgeDot and tools/anim/melee_dotcheck.luau in Play.
-=======
-## Desert Eagle research (Sovereign, 2026-11-28; user: "you didnt research into it like i asked")
-Source: "Desert Eagle - Reload Animations in 125 Different Games" (YouTube d96arQkDohE, PC Gaming Videos, chapters per game);
-read in the built-in browser with canvas contact sheets (motion only, nothing saved). Times = video time.
-- MWII 2022 (2:22; the first part is akimbo, single gun from 147.4): 147.75 the gun goes muzzle-UP + rolled, close and right
-  of centre, slide locked; 148.1 tips muzzle up-left to show its left side while the left hand brings the mag from below;
-  148.45 the palm pushes the mag home (gun ~45 deg, centre-right); 148.8 swings back up for the slide release. The gun never
-  leaves the lower-right quarter.
-- CS2 (6:10, 370-372.4): the closest to the user's ask. The gun barely leaves the hip: a small tilt (muzzle up-left ~30,
-  rolled to show its left side); 370.9 the mag drops free; 371.2 the left hand brings the fresh mag from below; 371.5 palms it
-  home under the grip; 371.8 slide release; 372.1-372.4 settles back to the hip.
-- Battlefield 4 (0:19, 19.8-23.3): turned ~90 muzzle-left, held centre-right; the flat left palm SLAPS the mag home from
-  below (20.8-21.3); then rocks muzzle-up for the slide (22.3-22.8).
-- Insurgency Sandstorm (2:05, 126.4-129.7): low right, turned a little muzzle-left (left side shown); mag drops; the left
-  hand brings the new mag up into the grip; the gun stays low and close.
-- MW2019 (0:06): akimbo (both guns dip below the frame for the swap) - not our case.
-Grammar for a hand cannon: the gun stays LOW-RIGHT and CLOSE; a modest tilt muzzle-left/up (30-45) rolled to show the
-left side + grip; the heavy mag DROPS free (no throw); the fresh mag comes up from below and is PALMED/SLAPPED home (a
-heavier buck than a pistol); empty: a slide-release click (thumb) and a jolt as the heavy slide slams, then a settle.
-Ours (Sovereign = hand cannon): Pistol v9's structure (user-approved v5 look) with the hand-cannon weight: a palm slap +
-bigger buck at the seat, a heavier slide jolt, a slightly longer settle; tilt kept small (no profile turn, no extended arm).
->>>>>>> origin/main
+
+## User melee refs (2026-11-28, user screenshots via Anim Lab; outside the repo: scratchpad ref3 / shared notes melee/v3-userref)
+16:9 frame fractions (0,0 top left) — melee_rest2d.py inputs; these beat any other reference (review E18).
+- Firebreak (fire axe, DI2): ONE hand mid-haft, grip 0.58,0.81 -> head centre 0.72,0.58 (42 deg, length 0.34), head right of centre just below the horizon, handle runs on below the fist; td 0.3, HOLD slide 0.75. Left arm away.
+- Tsukiyo (katana, DI2): fist at the bottom edge 0.61,0.97, blade near-vertical (66 deg) out past the top (tip 0.86,-0.02), td 0.1 (tip.look 0.16): the fist ~1.35 out so the tsuba stays small.
+- Knuckler (DI2 military-knife stance): right fist 0.73,0.78, blade up-left to 0.59,0.49 at the horizon (131 deg), td 0.3; left hand up as a guard low left (block fist, SIMPLE guard = camera point (-0.66,-0.56,-1.3)).
+- Ripsaw (BO1 chainsaw, 9:16 crop = middle 31.6 % of a 16:9 frame): bar upright just right of centre, nose 0.54,0.24, rear grip below the frame (0.56,1.25), td 0.25, chain underside toward the centre (face=-1,0,0).

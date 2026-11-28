@@ -59,6 +59,7 @@ E. Weapons + feel
 - E15 Melee rest holds read like a Dead Island 2 viewmodel: fist low right with its forearm in from the bottom right, the weapon side-on with the edge in; one hand leans up and in (head upper right), two-handers stand upright with the hands apart, the katana runs up and across, the chainsaw low with the bar out ahead. A stick held straight up, or one big forearm with the hand off screen, is a FAIL.
 - E16 Melee/weapon front points away from the camera, into the world: tools/anim/melee_dotcheck.luau (in Play) or melee.py tipDot / edgeDot, tip . look 0.1-0.5 at rest and at swing start / end (never <= 0, never into the screen), edge . look > 0; and the review sheet puts each weapon beside a real first-person reference frame of the same weapon type (side by side, not from memory).
 - E17 Melee poses are a 2D landmark match per key to ONE time-aligned reference frame: grip x/y, tip x/y, haft / blade angle and visible length (% of screen height) within ~5 %, printed on the sheet, with our render overlaid at 50 % on the reference (same aspect) for rest + contact; the weapon lies across the view at the reference scale (rig closer, arms not shrunk).
+- E18 Melee holds are checked against the user's own reference screenshots (vault/anim-study.md 'user melee refs') by 2D landmarks: grip, tip, angle, length, hands shown; the user's refs beat any other reference.
 
 F. UI
 - F1 A UI change leaves the PC layout unchanged: home columns, title and pages sit fully on screen at 1080p and smaller windows (#355 shifted the menu 120 px up-left).
@@ -78,3 +79,4 @@ F. UI
 - 2026-11-28 melee holds (user, lead relay): every melee but the knife was held "super awkward" (Firebreak: only the left forearm on screen; Hawk: a stick held straight up; Ripsaw one-handed). → E15.
 - 2026-11-28 melee holds pass 2 (user, lead relay): "why is the front of the weapons facing the player instead of outward": the rests stood the weapons up (Firebreak head tilted back at the lens, tip . look -0.14); no dot check, no reference frame beside them. → E16.
 - 2026-11-28 melee blender-v1 (lead review): tip . look 0.7-0.9 pointed the weapons into the screen (katana a needle, axe tiny over the crosshair), weapons half the reference size, half the reference strip blank. → E17, E16 range 0.1-0.5.
+- 2026-11-28 melee holds (user screenshots via Anim Lab): axe one-handed mid-haft at ~40 deg, katana near-vertical out past the top, knuckler blade up-left + left guard hand, chainsaw bar upright right of centre: our holds followed lead/DI2 picks instead. → E18.

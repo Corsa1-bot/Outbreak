@@ -52,15 +52,15 @@ local HIP = {
 	-- The business end points OUT into the world like the plain knife's blade: grip->head . camera look 0.70-0.84 (the
 	-- knife 0.92), the edge facing away; the fist low right, its forearm in from the bottom right. Solved + checked offline
 	-- (tools/anim/melee_solve.py -> melee.py renders, dot check, whole-arm clip scan).
-	Knuckler = CFrame.new(0.522, -0.464, -1.008) * CFrame.Angles(rad(83), rad(-40), rad(111)),
+	Knuckler = CFrame.new(0.910, -0.608, -1.425) * CFrame.Angles(rad(87), rad(10), rad(121)),
 	Hawk = CFrame.new(0.696, -0.705, -1.276) * CFrame.Angles(rad(37), rad(-28), rad(35)),
 	-- the katana: blade up and out ahead, the right fist low on the grip by the pommel, the left above it by the guard
-	Tsukiyo = CFrame.new(-0.160, -0.505, -1.175) * CFrame.Angles(rad(-23), rad(36), rad(-13)),
+	Tsukiyo = CFrame.new(0.417, -0.976, -1.354) * CFrame.Angles(rad(8), rad(33), rad(-31)),
 	-- head up and out ahead, haft leaning right (DI2 fire axe / sledge), edge forward and in; right fist up the haft, the
 	-- left block fist low by the knob (hands apart, DI2 two-hander)
-	Firebreak = CFrame.new(0.266, -0.460, -1.499) * CFrame.Angles(rad(-3), rad(29), rad(-43)),
+	Firebreak = CFrame.new(0.282, -0.593, -1.262) * CFrame.Angles(rad(36), rad(30), rad(-78)),
 	-- low and forward, the bar out ahead toward the centre, right hand on the rear grip, left on the side of the loop
-	Ripsaw = CFrame.new(0.885, -0.724, -1.475) * CFrame.Angles(rad(97), rad(11), rad(115)),
+	Ripsaw = CFrame.new(0.172, -1.211, -1.052) * CFrame.Angles(rad(84), rad(-54), rad(100)),
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local twistNow = 0 -- this frame's melee twist about the haft (deg)
@@ -115,7 +115,7 @@ local HOLD = {
 	Tsukiyo = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(13)), -- right fist at the guard, the left below it by the pommel (DI2 katana)
 	-- axe edges (kit -Y) turn IN toward the crosshair, pick / spike out (user 2026-11-27: "facing the wrong way";
 	-- with +90 the edge pointed away to the right). Hawk above too.
-	Firebreak = CFrame.Angles(rad(92), 0, 0) * CFrame.Angles(0, 0, rad(-20)) * CFrame.new(0, 0, 0.4),
+	Firebreak = CFrame.Angles(rad(92), 0, 0) * CFrame.Angles(0, 0, rad(-20)) * CFrame.new(0, 0, 0.75), -- the fist mid-haft (user ref: the handle runs on below the hand)
 	Ripsaw = CFrame.Angles(rad(54), 0, 0) * CFrame.Angles(0, 0, rad(-154)) * CFrame.new(0, 0, -0.12),
 }
 -- Action poses rotate around the elbow (grip space), so the forearm stays low instead of
@@ -472,7 +472,10 @@ local SIMPLE = {
 	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft); hold = where its
 	-- straight forearm comes from at rest (camera space): low left, so it crosses diagonally instead of filling the bottom
 	-- (fist = grip-space offset off LeftGrip; hold = where the straight forearm comes from, camera space)
-	Firebreak = { fist = Vector3.new(0.049, -0.753, -0.035), hold = Vector3.new(-1.2, -1.8, -0.4) }, -- low on the haft by the knob, 0.11 off its axis toward the shoulder
+	Firebreak = { fist = Vector3.new(0.049, -0.753, -0.035), hold = Vector3.new(-1.2, -1.8, -0.4), away = true }, -- one hand mid-haft (user ref 2026-11-28); the left arm drops out of view
+	-- the Knuckler's left: a raised guard fist low left (user ref: knife stance, left hand up as a guard); guard = the
+	-- fist's point in CAMERA space, hold = where its straight forearm comes from (camera space)
+	Knuckler = { fist = Vector3.zero, guard = Vector3.new(-0.66, -0.56, -1.3), hold = Vector3.new(-1.0, -1.9, -0.2) },
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
 	Tsukiyo = { fist = Vector3.new(-0.078, -0.150, -0.078), hold = Vector3.new(-1.3, -1.2, -0.3) }, -- on the tsuka below the right fist (DI2 order); whole-arm clean at rest, carried through the cuts
 	Ripsaw = { fist = Vector3.new(0.166, 0.162, 0.223), hold = Vector3.new(-0.6, -1.7, -0.6) }, -- on the left side of the loop handle (on its top the cuff sat in the body)
@@ -677,7 +680,9 @@ for _, name in names do
 	local function inGrip(pos)
 		return armGrip:PointToObjectSpace(pos)
 	end
-	if simple and gripMark and leftMark then
+	if simple and simple.guard then
+		gun.simple = simple -- a camera-space guard fist: no LeftGrip on the weapon
+	elseif simple and gripMark and leftMark then
 		gun.rest = inGrip(leftMark.WorldPosition) + simple.fist
 		gun.simple = simple
 		gun.leftLocal = gripMark.WorldCFrame:PointToObjectSpace(leftMark.WorldPosition) -- LeftGrip in the weapon's own grip frame (DevHold)
@@ -1749,7 +1754,10 @@ local function update(dt)
 	-- last: the simple left arm
 	local arg = action and type(action.arg) == "table" and action.arg
 	local g = arms.root.CFrame * arms.rootToGrip
-	if gun.simple and not oneHand then
+	if gun.simple and gun.simple.guard and not oneHand then
+		showShell(nil)
+		simpleArm(true, cam:PointToWorldSpace(gun.simple.guard), 0, cam, nil, gun.simple.hold)
+	elseif gun.simple and not oneHand then
 		local at, reach, shell = gun.rest, arg and arg.arm or 0, nil
 		if action and action.pose == Poses.breakAction then
 			-- the pose moves the palm's hold; the block hand's own rest blends into it as the arm reaches in

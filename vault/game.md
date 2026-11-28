@@ -92,3 +92,4 @@
 - 2026-11-25 — Boss: forecourt (zone 3) open = runs out of the trees down a clear lane and leaps the roadside fence (the navmesh stops at the map edge); else the nearest unsealed plank window. `/open` opens every zone (admin).
 - 2026-11-26 (user): THE HOLLOW (r20) is a necromancer: no acid; raises rings of Skeletons (Claude Design `skeletons-kit.js` -> ModelKit4; MaxAlive 8, counted in the round, die with it, no drops) and roars (Config.Boss Kinds.Abom.Howl: damage + StunnedSlow stun + cold edge vignette, client `Boss/Necro`). Purple TINT.Void kept until the user picks a new colour.
 - 2026-11-27 (user): the left hand is ALWAYS the simplified block fist (Viewmodel SIMPLE), melee included (Firebreak, Tsukiyo, Ripsaw); never the posed detailed hand.
+- Melee holds follow the user's screenshots (2026-11-28): Firebreak one-handed at rest and in swings (left arm away); Knuckler shows a left guard fist; katana near-vertical from the bottom edge; Ripsaw bar upright.

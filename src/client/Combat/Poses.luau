@@ -268,7 +268,9 @@ do
 		local HOLD = V(-0.05, 0, -0.05)
 		local S, O = arg.seat + arg.out * 0.055 + HOLD, arg.out
 		local P = Poses.PISTOL.pocket
-		local s = empty and 0.86 or 1 -- an empty reload does the mag in this share, then the release
+		-- every reload plays the empty reload's animation (user 2026-11-28); only the slide follows the real gun (a tac
+		-- reload's slide is already forward: the thumb's click and the jolt still play)
+		local s = 0.86 -- the mag in this share, then the release
 		local grip = {
 			key(0, Z, Z),
 			key(0.05 * s, V(0.01, -0.02, 0.012), V(-3, 0, 4)), -- anticipation: dips and rolls the other way
@@ -292,7 +294,7 @@ do
 		local slide, fistOff, back, cues = { { 0, 0 }, { 1, 0 } }, 0.84, 0.84, {
 			{ 0.22 * s, "MagRelease" }, { 0.24 * s, "MagOut" }, { 0.56 * s, "MagCatch" }, { 0.645 * s, "MagIn" },
 		}
-		if empty then
+		do
 			for _, k in {
 				key(0.625, T5 + V(0, -0.006, 0), TR5 + V(-1.5, 0, 1.5), true), -- the thumb presses the release: a twitch
 				key(0.645, T5 + V(0, 0.014, 0.018), TR5 + V(5, 0, 2.5)), -- the slide slams home: the gun jolts back and up
@@ -306,14 +308,9 @@ do
 			for _, k in { { 0.66, S + V(-0.12, -0.04, -0.07) }, { 0.78, P } } do -- the hand leaves down-left, forward
 				table.insert(hand, k)
 			end
-			slide = { { 0, 1 }, { 0.63, 1, stop = true }, { 0.645, 0 } }
+			slide = empty and { { 0, 1 }, { 0.63, 1, stop = true }, { 0.645, 0 } } or slide
 			fistOff, back = 0.8, 0.8
 			table.insert(cues, { 0.63, "SlideRelease" })
-		else
-			table.insert(grip, key(0.86, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6))) -- back to the hold, past it
-			table.insert(grip, key(0.95, Z, Z))
-			table.insert(hand, { 0.74, S + O * 0.1 + V(-0.04, 0, 0.03) })
-			table.insert(hand, { 0.84, P })
 		end
 		return {
 			grip = grip,

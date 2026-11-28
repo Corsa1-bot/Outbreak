@@ -25,3 +25,4 @@
 - No wide gun turns or extended arms in reloads: the gun stays close to the body, small angles, the right arm never reaches out (Pistol/Sovereign v8 turned the gun out in profile on a straight arm). (user via lead, 2026-11-28)
 - When a reviewer FAIL pushes the look far from what the user approved, hold it for the user instead of drifting (the pistol went v5 -> v8 one reviewer fix at a time, away from the approved v5). (user via lead, 2026-11-28)
 - Research means real game references for that exact gun (e.g. the Desert Eagle in several games), logged with sources and keyframes in vault/anim-study.md before changing ours. (user via lead, 2026-11-28)
+- Reloads always play the empty-reload animation, tac or empty (keep the difference only in timing/ammo). (user, 2026-11-28)

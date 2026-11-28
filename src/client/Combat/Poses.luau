@@ -263,7 +263,10 @@ do
 	-- (Poses.PISTOL.load / loadTurn: v5's pose, turned about the grip, lower)
 	Poses.RELOAD.Pistol = function(arg, empty)
 		local T5, TR5 = Poses.PISTOL.load, Poses.PISTOL.loadTurn
-		local S, O = arg.seat + arg.out * 0.055, arg.out -- (v5) the fist under the baseplate
+		-- (v5) the fist under the baseplate, a touch front-left (HOLD: right under it, it sat 0.07 in the right glove cuff
+		-- while the mag went home; seatGap carries the same offset so the mag still moves only along the well)
+		local HOLD = V(-0.05, 0, -0.05)
+		local S, O = arg.seat + arg.out * 0.055 + HOLD, arg.out
 		local P = Poses.PISTOL.pocket
 		local s = empty and 0.86 or 1 -- an empty reload does the mag in this share, then the release
 		local grip = {
@@ -300,7 +303,7 @@ do
 			} do
 				table.insert(grip, k)
 			end
-			for _, k in { { 0.66, S + V(-0.12, -0.04, -0.03) }, { 0.78, P } } do -- the hand leaves down-left
+			for _, k in { { 0.66, S + V(-0.12, -0.04, -0.07) }, { 0.78, P } } do -- the hand leaves down-left, forward
 				table.insert(hand, k)
 			end
 			slide = { { 0, 1 }, { 0.63, 1, stop = true }, { 0.645, 0 } }
@@ -317,7 +320,7 @@ do
 			hand = hand,
 			fist = { { 0, false }, { 0.18 * s, true }, { fistOff, false } },
 			slide = slide,
-			seatGap = O * 0.055,
+			seatGap = O * 0.055 + HOLD,
 			magOut = 0.24 * s, -- the old mag drops free here (MagOut cue); the new one rides the hand from magTake until magHome
 			magTake = 0.28 * s,
 			magHome = 0.665 * s,

@@ -171,13 +171,15 @@ Poses.RELOAD = {}
 -- block fist takes the slide from its left side (CoD racks it; the old thumb release didn't read), hauls it back (the gun
 -- tugs), lets it fly (the gun jolts), back to the hold. All grip keys are numbers (Blender review: tools/anim).
 do
-	local T, TR = V(-0.181, -0.001, -0.269), V(32, 20, -45) -- the load pose: lifted 0.25 and turned about the grip
+	-- the load pose, turned about the grip: muzzle left (yaw 60) and tilted right, so the grip and the well show in profile
+	-- (Play review 2026-11-28: at yaw 20 the well sat on the right glove cuff and the fresh mag vanished into the sleeve)
+	local T, TR = V(0.295, 0.069, -0.447), V(20, 60, -30)
 	local RK, RKR = V(0.297, 0.067, -0.374), V(5, 25, 20) -- the rack pose: muzzle left, out and low (arm >= 0.55 from the eye)
-	local RACK = V(-0.19, 0.15, 0.02) -- the block fist on the slide's left side (Play scan: at (-0.11, 0.12) it sank 0.056 into SlideLip)
+	local RACK = V(-0.18, 0.2, -0.04) -- the block fist on the rear of the slide's left side (Play scans: closer sank into SlideLip)
 	Poses.RELOAD.Sovereign = function(arg, empty)
 		-- the block hand holds the mag 0.055 lower than the plain pistol pose (Play sweep: the fist sat 0.02 into the mag it
 		-- carried and into the grip at the seat)
-		local S, O = arg.seat + arg.out * 0.055, arg.out
+		local S, O = arg.seat + arg.out * 0.12 + V(-0.1, -0.02, 0.03), arg.out
 		local P = Poses.PISTOL.pocket
 		local s = empty and 0.82 or 1 -- an empty reload does the mag in this share, then the rack
 		local grip = {
@@ -219,8 +221,8 @@ do
 				table.insert(grip, k)
 			end
 			for _, k in {
-				{ 0.64, S + O * 0.12 + V(-0.1, 0, 0.02) }, { 0.69, RACK + V(-0.05, -0.03, -0.05) }, { 0.715, RACK, stop = true },
-				{ 0.765, RACK + V(0, 0, 0.1), stop = true }, { 0.8, RACK + V(-0.08, -0.05, 0.2) }, { 0.9, P },
+				{ 0.64, S + V(-0.14, 0, -0.02) }, { 0.69, RACK + V(-0.05, -0.03, -0.05) }, { 0.715, RACK, stop = true },
+				{ 0.765, RACK + V(0, 0, 0.02), stop = true }, { 0.8, RACK + V(-0.08, -0.05, 0.12) }, { 0.9, P }, -- the fist moves with the slide (it only has 0.02 left)
 			} do
 				table.insert(hand, k)
 			end
@@ -231,7 +233,7 @@ do
 		else
 			table.insert(grip, key(0.86, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6))) -- back to the hold, past it
 			table.insert(grip, key(0.95, Z, Z))
-			table.insert(hand, { 0.74, S + O * 0.1 + V(-0.04, 0, 0.03) })
+			table.insert(hand, { 0.74, S + V(-0.12, -0.03, -0.02) }) -- out to the left first (straight down cut the right cuff)
 			table.insert(hand, { 0.84, P })
 		end
 		return {
@@ -239,7 +241,7 @@ do
 			hand = hand,
 			fist = { { 0, false }, { 0.18 * s, true }, { fistOff, false } },
 			slide = slide,
-			seatGap = O * 0.055,
+			seatGap = O * 0.12 + V(-0.1, -0.02, 0.03),
 			magOut = 0.24 * s, -- the old mag drops here (MagOut cue); the new one rides the hand from magTake until magHome
 			magTake = 0.28 * s,
 			magHome = 0.665 * s,

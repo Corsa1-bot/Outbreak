@@ -69,7 +69,7 @@ end
 -- server's toxic cloud (Services/Gas -> FX/ToxicCloud) swells where it stood.
 local BLOB_TEX = "rbxassetid://121478558843828" -- tools/fx/acid_tex2.py: 2x2 dome-shaded blobs
 local SPLAT_TEX = "rbxassetid://139365179517950" -- acid_pool_a: frame 15 (bottom right) is a whole splat
-local SMOKE_TEX = "rbxassetid://13013256540"
+local SMOKE_TEX = "rbxassetid://13346862770" -- soft photographic billows (Grid4x4): the bile blast cloud
 local HOT, DARK = Color3.fromRGB(205, 240, 100), Color3.fromRGB(62, 80, 28)
 local FLESH = { Color3.fromRGB(122, 62, 52), Color3.fromRGB(90, 42, 36), Color3.fromRGB(146, 166, 66), Color3.fromRGB(78, 94, 38) }
 

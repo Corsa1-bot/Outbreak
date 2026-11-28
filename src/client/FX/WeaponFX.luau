@@ -23,6 +23,8 @@ local PLASMA = Color3.fromRGB(150, 84, 255)
 local PALE = Color3.fromRGB(236, 214, 255)
 local STREAK_TEX, SMOKE_TEX, FLARE_TEX, RING_TEX = "rbxassetid://16171607099", "rbxassetid://13013256540", "rbxassetid://10598374841", "rbxassetid://14674845469"
 local GRID4, ONESHOT = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot
+-- the launch / impact clouds read heavier on dense photographic puffs; the trail, wake and singe keep the thin wisps
+local PUFF_TEX, GRID8 = "rbxassetid://13012348654", Enum.ParticleFlipbookLayout.Grid8x8
 local ANY = NumberRange.new(0, 360)
 local ALL = Vector2.new(180, 180)
 local rng = Random.new()
@@ -57,7 +59,7 @@ local T = {
 	smoke = Fx.emitter({ Texture = "rbxassetid://126533699507957", FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightInfluence = 1,
 		Color = colors(Color3.fromRGB(120, 78, 48), Color3.fromRGB(48, 45, 43), Color3.fromRGB(34, 33, 33)), Size = keys(0, 3, 0.3, 7, 1, 11), Transparency = keys(0, 0.15, 0.5, 0.45, 1, 1),
 		Lifetime = NumberRange.new(1.8, 3), Speed = NumberRange.new(4, 11), SpreadAngle = Vector2.new(80, 80), Drag = 3, Acceleration = Vector3.new(0, 4, 0), Rotation = ANY, RotSpeed = NumberRange.new(-25, 25) }),
-	skirt = Fx.emitter({ Texture = SMOKE_TEX, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightInfluence = 1, Color = ColorSequence.new(Color3.fromRGB(120, 110, 98)),
+	skirt = Fx.emitter({ Texture = PUFF_TEX, FlipbookLayout = GRID8, FlipbookMode = ONESHOT, LightInfluence = 1, Color = ColorSequence.new(Color3.fromRGB(120, 110, 98)),
 		Size = keys(0, 1.5, 1, 5), Transparency = keys(0, 0.35, 1, 1), Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(24, 34), SpreadAngle = Vector2.new(0, 180), Drag = 5,
 		EmissionDirection = Enum.NormalId.Front, Rotation = ANY }),
 	sparks = Fx.emitter({ Texture = STREAK_TEX, LightEmission = 1, LightInfluence = 0, Brightness = 3, Color = colors(Color3.fromRGB(255, 240, 200), Color3.fromRGB(255, 130, 40)),
@@ -91,7 +93,7 @@ local N = {
 		Lifetime = NumberRange.new(0.26, 0.34), Speed = NumberRange.new(0.02, 0.02), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Rotation = ANY }),
 	halo = Fx.emitter({ Texture = "rbxassetid://112751320641739", FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 1, LightInfluence = 0, Brightness = 3, Color = ColorSequence.new(PALE, PLASMA),
 		Size = keys(0, 4, 1, 9), Transparency = keys(0, 0, 1, 0.6), Lifetime = NumberRange.new(0.3, 0.45), Speed = NumberRange.new(0, 0), Rotation = ANY }),
-	cloud = Fx.emitter({ Texture = SMOKE_TEX, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.55, LightInfluence = 0.1,
+	cloud = Fx.emitter({ Texture = PUFF_TEX, FlipbookLayout = GRID8, FlipbookMode = ONESHOT, LightEmission = 0.55, LightInfluence = 0.1,
 		Color = colors(Color3.fromRGB(214, 160, 255), Color3.fromRGB(120, 60, 210), Color3.fromRGB(38, 14, 70)), Size = keys(0, 2, 0.3, 4.4, 1, 6.5), Transparency = keys(0, 0.15, 0.6, 0.5, 1, 1),
 		Lifetime = NumberRange.new(0.5, 1), Speed = NumberRange.new(5, 12), SpreadAngle = ALL, Drag = 5, Rotation = ANY, RotSpeed = NumberRange.new(-60, 60) }),
 	shards = Fx.emitter({ Texture = STREAK_TEX, LightEmission = 1, LightInfluence = 0, Brightness = 3, Color = colors(Color3.new(1, 1, 1), PLASMA), Size = keys(0, 0.3, 1, 0), Squash = NumberSequence.new(1.9),

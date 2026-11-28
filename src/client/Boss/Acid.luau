@@ -18,7 +18,10 @@ local Sfx = require(script.Parent.Parent.FX.Sfx)
 
 local Acid = {}
 
-local SMOKE_TEX = "rbxassetid://13013256540" -- Grid4x4 smoke flipbook
+local SMOKE_TEX = "rbxassetid://13013256540" -- Grid4x4 thin smoke wisps
+-- own sheets per layer (user 2026-11-27: one smoke flipbook did every effect), all Grid4x4 from the VFX library
+local MIST_TEX = "rbxassetid://15398191874" -- soft curling mist: the hissing steam
+local BILLOW_TEX = "rbxassetid://13346862770" -- soft photographic billows: the acid puff
 -- tools/fx/acid_tex2.py (greyscale, tinted here)
 local BLOB_TEX = "rbxassetid://121478558843828" -- 2x2 dome-shaded blobs
 local MIST_TEX = "rbxassetid://83635367076619"
@@ -77,13 +80,13 @@ local function emitters(t)
 			Acceleration = Vector3.new(0, -70, 0),
 		})),
 		steam = Fx.emitter({
-			Texture = SMOKE_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+			Texture = MIST_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 			Color = ColorSequence.new(t.mid, t.dark), LightEmission = 0.25, LightInfluence = 0.5,
 			Size = seq({ 0, 0.6 }, { 1, 2.6 }), Transparency = seq({ 0, 0.65 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
 			Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(0.5, 1.5), Acceleration = Vector3.new(0, 3, 0), Rate = 10,
 		}),
 		puff = Fx.emitter({
-			Texture = SMOKE_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+			Texture = BILLOW_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 			Color = ColorSequence.new(t.mid, t.dark), LightEmission = 0.3, LightInfluence = 0.4,
 			Size = seq({ 0, 1.5 }, { 1, 5 }), Transparency = seq({ 0, 0.45 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
 			Lifetime = NumberRange.new(0.8, 1.3), Speed = NumberRange.new(3, 7), SpreadAngle = Vector2.new(80, 80), Drag = 2,

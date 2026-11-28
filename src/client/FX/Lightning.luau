@@ -56,7 +56,7 @@ function Lightning.kit(color: Color3)
 			Acceleration = Vector3.new(0, -46, 0), Drag = 1,
 		}),
 		smoke = Fx.emitter({
-			Texture = "rbxassetid://13013256540", FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+			Texture = "rbxassetid://15398191874", FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4 --[[ soft mist: the ozone haze ]], FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 			Color = ColorSequence.new(Color3.fromRGB(96, 104, 116)), LightInfluence = 1,
 			Size = keys(0, 1, 1, 3.4), Transparency = keys(0, 0.55, 1, 1),
 			Lifetime = NumberRange.new(0.9, 1.6), Speed = NumberRange.new(1, 2.4), SpreadAngle = Vector2.new(35, 35),

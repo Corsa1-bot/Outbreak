@@ -14,7 +14,7 @@ local Settings = require(script.Parent.Parent.Settings)
 
 local BoxLift = {}
 
-local SMOKE_TEX = "rbxassetid://13013256540" -- Grid4x4 smoke flipbook
+local SMOKE_TEX = "rbxassetid://13012348654" -- Grid8x8 dense photographic puffs (its own sheet, user 2026-11-27)
 local FLAKE_TEX = "rbxassetid://74722404292384" -- Grid2x2 torn flakes (World/Mist ash)
 local SPARK_TEX = "rbxasset://textures/particles/sparkles_main.dds"
 local GOLD, DEEP = Color3.fromRGB(255, 206, 128), Color3.fromRGB(255, 138, 52)
@@ -32,7 +32,7 @@ end
 
 local function smoke(props)
 	props.Texture = SMOKE_TEX
-	props.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+	props.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid8x8
 	props.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
 	props.Rotation = props.Rotation or NumberRange.new(0, 360)
 	props.RotSpeed = props.RotSpeed or NumberRange.new(-25, 25)

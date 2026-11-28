@@ -271,7 +271,7 @@ do
 	-- powers up in the hand: a fine hum, then back past the hold
 	-- its own pose, lower, closer and pitched less (on the Pistol's the long gun's muzzle rose to y +0.25 over the crosshair,
 	-- Play 2026-11-28; now just under it, the grip no further out)
-	local NOVA_LOAD, NOVA_TURN = V(-0.17, -0.26, -0.17), V(24, 18, -45)
+	local NOVA_LOAD, NOVA_TURN = V(-0.17, 0.03, -0.17), V(14, 18, -45)
 	local novaBase = releaseSpec({
 		load = NOVA_LOAD, loadTurn = NOVA_TURN,
 		line = 0.13 + 0.05, -- the cell is 0.13 long
@@ -477,7 +477,7 @@ Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear 
 -- look); the line-up, straight mag path and wrap stay; every reload plays the empty one)
 -- (the tilt lower, closer and pitched less: the long receiver's muzzle rose to y +0.23 over the crosshair, Play 2026-11-28;
 -- now just under it with the grip as close as before; the roll still shows the grip mag past the right forearm)
-local vandal = swapSpec({ tilt = { V(-0.12, -0.18, -0.08), V(21, 18, -40) }, boltTilt = RIFLE_SLAP, clear = 0.255, lineup = 0.13, early = 0.82, wrap = V(-0.04, -0.14, 0.04), charge = "slide", magGap = 0.03, -- (Anim Lab; ref X13 Auto 0:43)
+local vandal = swapSpec({ tilt = { V(-0.12, 0.11, -0.08), V(11, 18, -40) }, boltTilt = RIFLE_SLAP, clear = 0.255, lineup = 0.13, early = 0.82, wrap = V(-0.04, -0.14, 0.04), charge = "slide", magGap = 0.03, -- (Anim Lab; ref X13 Auto 0:43)
 	handle = V(-0.055, 0.01, 0), handleVia = V(-0.08, -0.05, 0.03), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
 Poses.RELOAD.Vandal = function(arg)
 	return vandal(arg, true)

@@ -252,7 +252,7 @@ do
 			}
 		end
 	end
-	Poses.RELOAD.Sovereign = pistolSpec(V(-0.18, 0.16, 0.21))
+	Poses.RELOAD.Sovereign = pistolSpec(V(-0.17, 0.16, 0.21))
 	Poses.RELOAD.Pistol = pistolSpec(V(-0.18, 0.16, 0.15))
 end
 

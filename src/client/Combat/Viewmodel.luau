@@ -86,7 +86,8 @@ local FEEL = {
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5 },
 	-- Armoury II (first pass): Kestrel looks through its hollow carry optic, Bulwark through its rear aperture
 	Vandal = { sight = 0.55, kick = 0.4, flash = 1, fullAds = true, noTip = true, aim = { roll = 6, dip = 0.03, settle = 0.6 } },
-	Kestrel = { sight = 0.32, kick = 0.6, flash = 1.1, noTip = true, aim = { roll = 5, dip = 0.035, settle = 0.8 } },
+	-- irons (user 2026-11-27: no optics until the upgrades): the eye looks through the rear ring (peep) at the front post
+	Kestrel = { sight = 0.5, kick = 0.6, flash = 1.1, noTip = true, peep = true, aim = { roll = 5, dip = 0.035, settle = 0.8 } },
 	Bulwark = { sight = 0.62, kick = 1.3, flash = 1.4, fullAds = true, noTip = true, peep = true, aim = { roll = 6, dip = 0.045, settle = 1.2 } },
 	-- the hand cannon bucks hard (bigger muzzle rise than the pistol); the crossbow has no flash and aims through its scope
 	-- aim = the aim-in: roll (deg) + dip (studs) at mid-raise, settle = the arrival dip-and-recover

@@ -269,7 +269,7 @@ do
 end
 -- bolt-action cycle: the right hand as the same simple straight arm + block fist (the posed right arm hides; the gun
 -- rests on the left hand). Anchored, placed each frame from a shoulder off the bottom-right of the screen.
-local BOLT_SHOULDER = Vector3.new(1.1, -1.35, -0.3) -- camera space (wide right and low: the arm clears the thumbhole stock)
+local BOLT_SHOULDER = Vector3.new(1.25, -1.2, -0.45) -- camera space (wide right, low, forward: the arm clears the stock, <10% of the screen)
 local BOLT_RISE = Vector3.new(0.75, -2.4, 0.05) -- camera space: where the arm rises from as it fades in (below the screen)
 local boltFist, boltArm
 do

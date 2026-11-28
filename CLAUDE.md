@@ -1,6 +1,8 @@
 # Outbreak (Roblox, co-op zombie wave survival)
 
 ## Vault
+- **Read `vault/lessons.md` first, every task** (short: one line per user correction). Then `TASKS.md` (## Merge gate, ## Process) before any Studio work or PR.
+- Every user correction: add one line to `vault/lessons.md` AND, if a reviewer could have caught it, a checklist line + feedback-log line in `vault/review.md`, in the same turn. Subagents (playtest-reviewer, tester, builder…) read `vault/lessons.md` too.
 - `vault/MEMORY.md` indexes the build vault. Read `vault/rules.md` before your first task, then ONLY the topic file the task needs.
 - When you learn a lesson or the user decides something, add one terse line to the right vault file (UI ideas → `vault/ui.md` ideas log, decisions → `vault/game.md`, new asset ids → `assets/ids.md`). Commit it with your branch.
 

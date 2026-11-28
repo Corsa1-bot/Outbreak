@@ -78,12 +78,19 @@ local function panel()
 		Size = UDim2.fromOffset(84, 22),
 		Parent = gui,
 	})
-	body = new("Frame", {
+	-- a scrolling list (user 2026-11-27: "cant scroll down on admin command"): from under the tab to near the screen
+	-- bottom, the canvas grows with the buttons (GUNS + unfolds ~40 more); mouse wheel / scrollbar / touch drag
+	body = new("ScrollingFrame", {
 		Visible = false,
 		AnchorPoint = Vector2.new(0, 0),
 		Position = UDim2.new(0, 0, 0.5, -136),
-		Size = UDim2.fromOffset(240, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.new(0, 252, 0.5, 120), -- to 16 px above the bottom edge
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 8,
+		ScrollBarImageColor3 = Theme.Khaki,
+		VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar,
 		BackgroundColor3 = Theme.Ink,
 		BackgroundTransparency = 0.15,
 		BorderSizePixel = 0,

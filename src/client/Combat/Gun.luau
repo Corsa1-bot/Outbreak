@@ -149,8 +149,8 @@ local function finishReload(mine)
 	player:SetAttribute("Reserve", r - take)
 end
 
--- Shotgun: one shell per ShellTime until full / out / interrupted (server-counted); pump at the end if it was empty.
-local function shellReload(mine, empty)
+-- Shotgun: one shell per ShellTime until full / out / interrupted (server-counted); the closing pump at the end.
+local function shellReload(mine)
 	local speed = mult("ReloadMult")
 	Viewmodel.shellStart(cfg.ReloadStart * speed)
 	task.wait(cfg.ReloadStart * speed)
@@ -169,8 +169,9 @@ local function shellReload(mine, empty)
 	if mine ~= token then
 		return
 	end
-	Viewmodel.shellEnd(empty)
-	if empty then
+	-- every reload plays the empty one (user 2026-11-28): the closing pump after the shells, tac or empty
+	Viewmodel.shellEnd(true)
+	do
 		local t = cfg.ReloadEnd * speed + 0.15 -- the hand lands on the pump before it racks (rest-layer review S1)
 		Viewmodel.pump(t, true)
 		task.wait(t)
@@ -191,7 +192,7 @@ function Gun.reload()
 	local empty = mag == 0
 	Net.fire("Reload", name)
 	if cfg.ShellTime then
-		task.spawn(shellReload, mine, empty)
+		task.spawn(shellReload, mine)
 		return
 	end
 	local time = (empty and cfg.ReloadEmpty or cfg.Reload) * mult("ReloadMult")
@@ -342,6 +343,13 @@ if game:GetService("RunService"):IsStudio() then
 		devAim, lastShot = cf, -math.huge
 		Gun.trigger()
 		devAim = nil
+	end)
+	-- Studio test hook: LocalPlayer attr DevReload = true starts a reload (a tac one when the mag isn't empty; Anim Lab gates)
+	player:GetAttributeChangedSignal("DevReload"):Connect(function()
+		if player:GetAttribute("DevReload") == true then
+			player:SetAttribute("DevReload", nil)
+			Gun.reload()
+		end
 	end)
 end
 

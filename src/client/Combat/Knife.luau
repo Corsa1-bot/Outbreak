@@ -178,7 +178,6 @@ function Knife.slash()
 				if hit.Name == "Head" then
 					Sfx.play("MeleeHead")
 				end
-				Sfx.play("ZombiePain", pos)
 				Viewmodel.hitstop(0.045)
 			else
 				Sfx.play("KnifeHit")

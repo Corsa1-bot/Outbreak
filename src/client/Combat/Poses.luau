@@ -12,7 +12,10 @@ Poses.cues = {
 	reloadLongEmpty = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.82, "Slide" } },
 	shellIn = { { 0.6, "ShellIn" } },
 	revolver = { { 0.12, "CylinderOut" }, { 0.27, "RevolverEject" }, { 0.585, "ShellIn" }, { 0.71, "CylinderIn" } },
-	breakSingle = { { 0.08, "BreakOpen" }, { 0.29, "CaseToss" }, { 0.6, "ShellIn" }, { 0.695, "BreakClose" } },
+	-- Thumper (#381 keys): lever 0.03-0.07, barrel drops 0.08-0.12, rim hooked 0.18-0.2, flick 0.29, round thumbed in
+	-- 0.565-0.61 and slides home by 0.635, snaps shut 0.67-0.695, palm back on the fore-end 0.86 (Lane A sound pass 3)
+	breakSingle = { { 0.04, "Latch" }, { 0.1, "BreakOpen" }, { 0.2, "CaseOut" }, { 0.29, "CaseToss" }, { 0.565, "ShellIn" },
+		{ 0.632, "Seat" }, { 0.69, "BreakClose" }, { 0.855, "Slap" } },
 	cell = { { 0.14, "Vent" }, { 0.185, "MagOut" }, { 0.59, "MagIn" }, { 0.76, "PowerUp" } },
 	breakAction = { { 0.09, "BreakOpen" }, { 0.16, "ShellsOut" }, { 0.51, "ShellIn" }, { 0.64, "ShellIn" }, { 0.81, "BreakClose" } },
 	slash = { { 0.3, "Swing" } },

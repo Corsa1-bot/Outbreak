@@ -38,6 +38,9 @@ local CASES = {
 }
 -- reload cue sounds that differ per gun
 local CUE_SOUND = {
+	-- Thumper break-open reload, one take per step (Poses.cues.breakSingle; 2026-11-28 user: the old one was off)
+	Thumper = { Latch = "ThumperLatch", BreakOpen = "ThumperOpen", CaseOut = "ThumperCaseOut", ShellIn = "ThumperRoundIn",
+		Seat = "ThumperSeat", BreakClose = "ThumperClose", Slap = "ThumperSlap" },
 	SMG = { Slide = "SMGBolt" },
 	MG = { Slide = "MGBolt", MagOut = "MGBelt", MagPull = "MGBelt" },
 	Hammer = { Slide = "MGBolt", MagPull = "MGBelt" },
@@ -288,7 +291,7 @@ local LAYERS = {
 	ArcCoil = { "ArcFire", "ArcBody" },
 	Gale = { "GaleFire" },
 	-- Armoury II: the closest licensed sets for now
-	Sovereign = { "SovereignFire", "SovereignBody" },
+	Sovereign = { "SovereignFire", "SovereignBoom", "SovereignClack", "SovereignTail" }, -- 2026-11-28 .50: crack + boom + slide + tail
 	Vandal = { "VandalFire", "SMGBoltClack" },
 	Kestrel = { "KestrelFire", "GunBody", "SMGBoltClack" },
 	Bulwark = { "BulwarkFire", "GunBody" },
@@ -440,7 +443,8 @@ local CUES = {
 			flingHull(sh.parts, i)
 		end
 	end,
-	CaseToss = function(gun) -- the hand flicks the spent case away (Thumper)
+	CaseToss = function(gun) -- the hand flicks the spent case away (Thumper); the empty aluminium case clatters down
+		Sfx.play("ThumperCaseLand")
 		for i, sh in gun.shells or {} do
 			flingHull(sh.parts, i, true)
 		end

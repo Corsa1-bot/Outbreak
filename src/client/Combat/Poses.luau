@@ -10,7 +10,7 @@ Poses.cues = {
 	pump = { { 0.05, "Pump" }, { 0.4, "Eject" } },
 	reloadLong = { { 0.2, "MagOut" }, { 0.62, "MagIn" } },
 	reloadLongEmpty = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.82, "Slide" } },
-	shellIn = { { 0.62, "ShellIn" } },
+	shellIn = { { 0.6, "ShellIn" } },
 	revolver = { { 0.12, "CylinderOut" }, { 0.27, "RevolverEject" }, { 0.585, "ShellIn" }, { 0.71, "CylinderIn" } },
 	breakSingle = { { 0.09, "BreakOpen" }, { 0.16, "ShellsOut" }, { 0.6, "ShellIn" }, { 0.81, "BreakClose" } },
 	cell = { { 0.14, "Vent" }, { 0.185, "MagOut" }, { 0.59, "MagIn" }, { 0.76, "PowerUp" } },
@@ -735,11 +735,22 @@ end
 
 -- Pump-action: snap the fore-end back (the left hand rides with it), spent shell out, slam forward.
 local PUMP_TRAVEL = 0.17
+-- the hand rides 0.11 of the stroke (the fist slides along the fore-end) and dips: riding the full 0.17 put the glove cuff
+-- 0.057 into the receiver and the watch strap into the saddle at pump-back (review E10)
+local PUMP_HAND = Vector3.new(0, -0.015, PUMP_TRAVEL - 0.06)
 function Poses.pump(u)
 	local back = smooth(0, 0.38, u) * (1 - smooth(0.5, 0.82, u))
 	local grip = ID:Lerp(CFrame.new(0, -0.02, 0.03) * CFrame.Angles(rad(4), 0, rad(-3)), window(u, 0, 0.3, 0.6, 1))
-	return grip, CFrame.new(0, 0, PUMP_TRAVEL * back), 0, false, false, PUMP_TRAVEL * back
+	return grip, CFrame.new(PUMP_HAND * back), 0, false, false, PUMP_TRAVEL * back
 end
+-- the shell reload's closing pump: the hand is still coming back from the belt, so the stroke waits for it to land (rest-
+-- layer review S1: it racked with no hand on it, seen only at full speed)
+function Poses.pumpLoad(u)
+	local back = smooth(0.4, 0.62, u) * (1 - smooth(0.68, 0.9, u))
+	local grip = ID:Lerp(CFrame.new(0, -0.02, 0.03) * CFrame.Angles(rad(4), 0, rad(-3)), window(u, 0.4, 0.58, 0.75, 1))
+	return grip, CFrame.new(PUMP_HAND * back), 0, false, false, PUMP_TRAVEL * back
+end
+Poses.cues.pumpLoad = { { 0.42, "Pump" }, { 0.62, "Eject" } }
 
 -- The simple left arm (user rules 2026-11-25: every reload uses the LEFT hand; the left arm is the straight arm with the
 -- block hand everywhere). These poses move the block hand only: `left` is its offset (grip space) from the gun's hold.
@@ -845,11 +856,24 @@ Poses.cues.pistol = { { 0.14, "SlideBack" }, { 0.185, "MagOut" }, { 0.59, "MagIn
 -- back for the next. Offsets from the belt spot. arg: toPort = belt -> shell lined up behind the port. Writes
 -- arg.shell (0 = hidden, else how far the shell still has to go, 1 = in the hand).
 function Poses.shellIn(u, arg)
-	local lined, home = arg.toPort + Vector3.new(0, -0.05, 0.12), arg.toPort
-	local p = track(u, { { 0, Vector3.zero }, { 0.08, Vector3.zero, stop = true }, { 0.4, lined }, { 0.6, home, stop = true }, { 0.68, home, stop = true }, { 0.95, Vector3.zero } })
+	-- Anim Lab (CoD Bryson 800 3:28): the hand arcs up from under the gun (not a straight line), lines the shell up behind
+	-- the port (a beat), thumbs it a hair past home and back while the gun bobs down with the push and settles, then arcs
+	-- down for the next one
+	local lined, home = arg.toPort + Vector3.new(-0.02, -0.18, 0.05), arg.toPort -- lined up BELOW the port with a gap, a push long enough to read (review: 0.07 back butted the trigger guard; 0.12 back put the fist on the right pinky; 0.12 below moved 8 px)
+	local push = (home - lined).Unit
+	local p = track(u, {
+		{ 0, Vector3.zero }, { 0.06, Vector3.zero, stop = true }, { 0.2, arg.toPort * 0.45 + Vector3.new(-0.03, -0.08, 0.04) },
+		{ 0.38, lined }, { 0.45, lined + push * 0.01, stop = true }, -- lined up behind the port, a beat
+		{ 0.57, home + push * 0.008 }, { 0.61, home, stop = true }, { 0.68, home, stop = true },
+		{ 0.8, arg.toPort * 0.5 + Vector3.new(-0.05, -0.1, 0.05) }, { 0.95, Vector3.zero },
+	})
 	arg.shell = u > 0.05 and u < 0.6
-	local push = window(u, 0.55, 0.61, 0.61, 0.75)
-	return CFrame.new(0, 0.012 * push, -0.012 * push) * CFrame.Angles(rad(1.5 * push), 0, 0), CFrame.new(p), 0, false, false, 0
+	local grip = gripTrack(u, {
+		key(0, Z, Z), key(0.3, V(0, 0.004, 0), V(0, 0, 1.5)), key(0.5, Z, Z),
+		key(0.59, V(0, -0.014, 0.01), V(-3, 0, -1)), -- the push bobs the gun down
+		key(0.67, V(0, 0.004, -0.003), V(0.8, 0, 0.3)), key(0.78, Z, Z),
+	})
+	return grip, CFrame.new(p), 0, false, false, 0
 end
 
 local LOWERED = CFrame.new(0.05, -0.55, 0.25) * CFrame.Angles(rad(-40), 0, rad(12))

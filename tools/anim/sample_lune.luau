@@ -6,7 +6,13 @@ local roblox = require("@lune/roblox")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
 
-local env = { CFrame = roblox.CFrame, Vector3 = roblox.Vector3 }
+-- Poses.luau reads a few services at load (the Quarrel's Studio tuning): a stub is enough offline
+local stubGame = {
+	GetService = function(_, name)
+		return name == "RunService" and { IsStudio = function() return false end } or { LocalPlayer = nil }
+	end,
+}
+local env = { CFrame = roblox.CFrame, Vector3 = roblox.Vector3, game = stubGame }
 local function load(path)
 	return luau.load(fs.readFile(path), { debugName = path, environment = env })()
 end

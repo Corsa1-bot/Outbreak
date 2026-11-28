@@ -101,10 +101,10 @@ local HOLD = {
 	-- melee handles run along Z like the knife's: the same turn lays them along the fist; heads and blades also turn
 	-- 90 deg about the haft so their flat side faces the camera (edge-on they read as a thin line)
 	Knuckler = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0),
-	Hawk = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(90)),
+	Hawk = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(-90)), -- edge in, spike out
 	Tsukiyo = CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(90)),
-	-- the Firebreak's edge (kit -Y) turns IN toward the crosshair and the pick out (user 2026-11-27: "facing the wrong
-	-- way" with +90 the edge pointed away to the right)
+	-- axe edges (kit -Y) turn IN toward the crosshair, pick / spike out (user 2026-11-27: "facing the wrong way";
+	-- with +90 the edge pointed away to the right). Hawk above too.
 	Firebreak = CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(-90)),
 }
 -- Action poses rotate around the elbow (grip space), so the forearm stays low instead of

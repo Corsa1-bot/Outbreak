@@ -23,3 +23,4 @@
 - Judge reload timing from a real-time video (a full-speed video_capture of each reload in the gate), not frozen frames: the Shotgun's end pump racked before the hand got there and only showed at full speed. (lead, 2026-11-28)
 - Melee rest holds read awkward: pose them like Dead Island 2 viewmodels (user, 2026-11-28).
 - Melee/weapon front points away from the camera, into the world (dot check: grip->head . camera look > 0.5, edge facing away); the reviewer must compare against a real first-person reference frame side by side. (user via lead, 2026-11-28)
+- Melee pose = 2D landmark match to a reference frame (grip, tip, angle, length); the weapon lies ACROSS the view, tip.look 0.1-0.5 (0.7+ points it into the screen and foreshortens it to a stub). (lead review, 2026-11-28)

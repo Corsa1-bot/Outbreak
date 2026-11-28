@@ -52,15 +52,15 @@ local HIP = {
 	-- The business end points OUT into the world like the plain knife's blade: grip->head . camera look 0.70-0.84 (the
 	-- knife 0.92), the edge facing away; the fist low right, its forearm in from the bottom right. Solved + checked offline
 	-- (tools/anim/melee_solve.py -> melee.py renders, dot check, whole-arm clip scan).
-	Knuckler = CFrame.new(0.4, -0.42, -0.85) * CFrame.Angles(rad(28), rad(-16), rad(86)),
-	Hawk = CFrame.new(0.6, -0.6, -1.05) * CFrame.Angles(rad(-8), rad(6), rad(2)),
+	Knuckler = CFrame.new(0.522, -0.464, -1.008) * CFrame.Angles(rad(83), rad(-40), rad(111)),
+	Hawk = CFrame.new(0.696, -0.705, -1.276) * CFrame.Angles(rad(37), rad(-28), rad(35)),
 	-- the katana: blade up and out ahead, the right fist low on the grip by the pommel, the left above it by the guard
-	Tsukiyo = CFrame.new(0.58, -0.62, -1.2) * CFrame.Angles(rad(-34), rad(31), rad(-1)),
+	Tsukiyo = CFrame.new(-0.160, -0.505, -1.175) * CFrame.Angles(rad(-23), rad(36), rad(-13)),
 	-- head up and out ahead, haft leaning right (DI2 fire axe / sledge), edge forward and in; right fist up the haft, the
 	-- left block fist low by the knob (hands apart, DI2 two-hander)
-	Firebreak = CFrame.new(0.6, -0.62, -1.3) * CFrame.Angles(rad(-26), rad(44), rad(-37)),
+	Firebreak = CFrame.new(0.237, -0.410, -1.336) * CFrame.Angles(rad(-5), rad(21), rad(-73)),
 	-- low and forward, the bar out ahead toward the centre, right hand on the rear grip, left on the side of the loop
-	Ripsaw = CFrame.new(0.58, -0.68, -1.1) * CFrame.Angles(rad(49), rad(8), rad(137)),
+	Ripsaw = CFrame.new(0.885, -0.724, -1.475) * CFrame.Angles(rad(97), rad(11), rad(115)),
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local twistNow = 0 -- this frame's melee twist about the haft (deg)
@@ -112,7 +112,7 @@ local HOLD = {
 	-- CFrame.new along the haft slides the fist up it (Firebreak) or down onto the butt (no pommel in the wrist cuff))
 	Knuckler = CFrame.Angles(rad(30), 0, 0) * CFrame.Angles(0, 0, rad(-124)) * CFrame.new(0, 0, -0.19), -- the pommel down in the fist (off the wrist cuff)
 	Hawk = CFrame.Angles(rad(49), 0, 0) * CFrame.Angles(0, 0, rad(-59)) * CFrame.new(0, 0, -0.13), -- edge forward, spike back
-	Tsukiyo = CFrame.Angles(rad(71), 0, 0) * CFrame.Angles(0, 0, rad(13)) * CFrame.new(0, 0, -0.58), -- the right fist low on the tsuka
+	Tsukiyo = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(13)), -- right fist at the guard, the left below it by the pommel (DI2 katana)
 	-- axe edges (kit -Y) turn IN toward the crosshair, pick / spike out (user 2026-11-27: "facing the wrong way";
 	-- with +90 the edge pointed away to the right). Hawk above too.
 	Firebreak = CFrame.Angles(rad(92), 0, 0) * CFrame.Angles(0, 0, rad(-20)) * CFrame.new(0, 0, 0.4),
@@ -474,7 +474,7 @@ local SIMPLE = {
 	-- (fist = grip-space offset off LeftGrip; hold = where the straight forearm comes from, camera space)
 	Firebreak = { fist = Vector3.new(0.049, -0.753, -0.035), hold = Vector3.new(-1.2, -1.8, -0.4) }, -- low on the haft by the knob, 0.11 off its axis toward the shoulder
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
-	Tsukiyo = { fist = Vector3.new(0.025, 0.296, -0.215), hold = Vector3.new(-0.9, -1.5, -0.3) }, -- above the right fist, by the guard
+	Tsukiyo = { fist = Vector3.new(0.000, 0.250, -0.000), hold = Vector3.new(-0.9, -1.5, -0.3) }, -- on the tsuka by the pommel, below the right fist (DI2)
 	Ripsaw = { fist = Vector3.new(0.166, 0.162, 0.223), hold = Vector3.new(-0.6, -1.7, -0.6) }, -- on the left side of the loop handle (on its top the cuff sat in the body)
 }
 local DOWN = Vector3.new(0, -1, 0)

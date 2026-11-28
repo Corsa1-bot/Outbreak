@@ -70,10 +70,20 @@ def forearm_cost(Grot, fist):
     d = Grot @ FORE_G
     elbow = fist - d * 0.85
     c = 0.6 * (1 - d.dot(ms.unit(np.array([-0.3, 0.35, -0.88]))))
-    c += 3 * max(0.0, 0.5 - (-elbow[2]))  # elbow nearer the eye than 0.5: a huge sleeve
+    c += 4 * max(0.0, 0.75 - (-elbow[2]))  # elbow nearer the eye than 0.75: the sleeve fills the screen
     c += 1.5 * max(0.0, elbow[1] - fist[1])  # elbow above the fist
     c += 2 * max(0.0, d[2])  # pointing back at the camera
     return c
+
+
+def _align(a, b):
+    a, b = ms.unit(a), ms.unit(b)
+    v = np.cross(a, b)
+    s, c = np.linalg.norm(v), float(a.dot(b))
+    if s < 1e-9:
+        return np.eye(3)
+    vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + vx + vx @ vx * ((1 - c) / (s * s))
 
 
 def solve(weapon, write=True):
@@ -87,9 +97,36 @@ def solve(weapon, write=True):
     rest_axis = rest_W @ np.array([0, 0, -1.0])
     out = {}
     report = []
+    import melee_2d as m2
+    L2d = float(np.linalg.norm((hold @ np.array([*m2.HEAD[weapon], 1.0]))[:3]))  # fist -> tip, arm-grip space
     for name, mv in clip["moves"].items():
         keys = mv["keys"]
-        L = mv.get("reach", 1.0)
+        # 2D landmark keys (review E14): "g2" / "t2" = grip / tip as screen fractions on the key's reference frame,
+        # "td" = tip . look (default 0.3); solved to a camera-space fist + aim point at the weapon's real length
+        for k in keys:
+            if "g2" in k:
+                # the depth (tip . look) is free within 0.1-0.6 unless the key fixes "td": the landmarks match at any
+                # depth, so take the one whose best roll leaves the right forearm smallest / most natural
+                h = (hold @ np.array([*m2.HEAD[weapon], 1.0]))[:3]
+                best = None
+                tds = [k["td"]] if "td" in k else [x / 20 for x in range(2, 13)]
+                for td in tds:
+                    sol = m2.solve2d(k["g2"], k["t2"], L2d, td)
+                    if sol is None:
+                        continue
+                    fist, tipp = sol
+                    R0 = _align(h, tipp - fist)
+                    a = ms.unit(tipp - fist)
+                    Kx = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+                    c = min(forearm_cost((np.eye(3) + math.sin(t) * Kx + (1 - math.cos(t)) * Kx @ Kx) @ R0, fist)
+                            for t in np.radians(np.arange(0, 360, 10)))
+                    if best is None or c < best[0]:
+                        best = (c, td, sol)
+                if best is None:
+                    raise SystemExit("%s %s u %g: no 2D solution" % (weapon, name, k["u"]))
+                k["td_used"] = best[1]
+                k["fist"], k["aim"] = [float(v) for v in best[2][0]], [float(v) for v in best[2][1]]
+        L = L2d if any("g2" in k for k in keys) else mv.get("reach", 1.0)
         # head points (fist + L * axis) for the motion direction
         pts = []
         for k in keys:

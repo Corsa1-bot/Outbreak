@@ -140,3 +140,8 @@ bigger buck at the seat, a heavier slide jolt, a slightly longer settle; tilt ke
   over the crosshair. LOWERING the gun hides the hands' work below the screen; cut the PITCH instead (~0.01 y per degree at
   the muzzle), keep the grip at its old height (y about -0.2) and pull z back (less pitch pushes the grip out). Measure grip +
   muzzle in camera space at u 0.25/0.45/0.6 and the fist/mag screen Y before the video.
+- The turn pivots about the ELBOW (~1.37 behind the grip): 1 deg of pitch moves the whole gun ~0.024, so "raise + pitch down"
+  cancels. A long grip mag (Vandal) held low hangs its line-up off-screen whatever the pose: line-up gap 0.05 and the gun
+  MEETS the fresh mag (o.meet: up + tipped for the line-up beat, back down for the seat). A short cell under a pistol grip
+  hides behind the right forearm: line it up a touch forward-left (o.lineOff), it slides onto the axis going up.
+  Offline check: ANIMLAB_TRACE_ONLY=1 review.py -> trace.json muzzle/grip/fist/mag screen positions (tune before Play).

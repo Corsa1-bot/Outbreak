@@ -5,6 +5,7 @@
 -- Reports EVERY contact per frame (vault/lessons: not just the worst), minus the contacts the rest pose already has
 -- (the hand's own hold, the seated mag in the right grip hand). 'side' = the mag's offset off the WELL axis: the gun's
 -- MagWell part's up when it has one (a curved mag body is canted; its own UpVector is not the well).
+-- Slap/rack beats: also run _G.animSlap({u...}) - a short or misplaced hit shows no contact at all.
 -- Traps: don't set FireRateMult tiny (a burst gun's loop then sleeps for hours); a tac reload needs a real R keypress
 -- (execute_luau's require is a separate module copy, Gun.reload there does nothing); 'fist max step' ~0 = no reload played.
 local p = game.Players.LocalPlayer
@@ -123,6 +124,13 @@ _G.animAll = function(refU, lo, hi, step)
 							end
 						end
 					end
+					-- the fist vs the mag group too: a belt hanging out of a box (the MG slap hit its rounds 0.022 deep)
+					if fist and shown(fist) then
+						local dd = depth(fist, m)
+						if dd > 0.002 then
+							hits["fist/mag:" .. m.Name] = dd
+						end
+					end
 				end
 			end
 		end
@@ -190,6 +198,62 @@ _G.animAll = function(refU, lo, hi, step)
 end
 
 -- results land in _G.animRes so an MCP timeout can't lose them
+-- a hit that must LAND (slap, rack): the fist's nearest parts + gap (negative = overlap) at these u on the running
+-- reload. A contact scan can't see a slap that falls short, or one that lands on the wrong part.
+local function gap(a, b)
+	local ca, cb = a.CFrame, b.CFrame
+	local ha, hb = a.Size / 2, b.Size / 2
+	local ra = { ca.RightVector, ca.UpVector, ca.LookVector }
+	local rb = { cb.RightVector, cb.UpVector, cb.LookVector }
+	local axes = { ra[1], ra[2], ra[3], rb[1], rb[2], rb[3] }
+	for i = 1, 3 do
+		for j = 1, 3 do
+			local c = ra[i]:Cross(rb[j])
+			if c.Magnitude > 1e-4 then
+				table.insert(axes, c.Unit)
+			end
+		end
+	end
+	local d, sep = cb.Position - ca.Position, -9
+	for _, ax in axes do
+		local pa = ha.X * math.abs(ax:Dot(ra[1])) + ha.Y * math.abs(ax:Dot(ra[2])) + ha.Z * math.abs(ax:Dot(ra[3]))
+		local pb = hb.X * math.abs(ax:Dot(rb[1])) + hb.Y * math.abs(ax:Dot(rb[2])) + hb.Z * math.abs(ax:Dot(rb[3]))
+		sep = math.max(sep, math.abs(d:Dot(ax)) - pa - pb)
+	end
+	return sep
+end
+_G.animSlap = function(us)
+	local arms = workspace.Camera.Arms
+	local gun = arms:FindFirstChildWhichIsA("Model")
+	local fist = arms:FindFirstChild("LeftFist")
+	local mag = gun:FindFirstChild("Mag", true)
+	local out = {}
+	for _, u in us do
+		p:SetAttribute("DevPoseU", u)
+		RS.RenderStepped:Wait()
+		RS.RenderStepped:Wait()
+		RS.RenderStepped:Wait()
+		local rows = {}
+		for _, g in gun:GetDescendants() do
+			if g:IsA("BasePart") and g.Transparency < 1 then
+				local s = gap(fist, g)
+				if s < 0.06 then
+					table.insert(rows, { s, g.Name .. (mag and g:IsDescendantOf(mag) and "[mag]" or "") })
+				end
+			end
+		end
+		table.sort(rows, function(a, b)
+			return a[1] < b[1]
+		end)
+		local t = {}
+		for i = 1, math.min(#rows, 4) do
+			table.insert(t, string.format("%s %.3f", rows[i][2], rows[i][1]))
+		end
+		table.insert(out, string.format("u %.3f | %s", u, table.concat(t, "; ")))
+	end
+	return table.concat(out, "\n")
+end
+
 _G.animRes = {}
 _G.animRun = function(gunName, keep)
 	_G.animRes = {}

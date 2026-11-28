@@ -856,7 +856,7 @@ function Poses.shellIn(u, arg)
 	-- Anim Lab (CoD Bryson 800 3:28): the hand arcs up from under the gun (not a straight line), lines the shell up behind
 	-- the port (a beat), thumbs it a hair past home and back while the gun bobs down with the push and settles, then arcs
 	-- down for the next one
-	local lined, home = arg.toPort + Vector3.new(0, -0.05, 0.12), arg.toPort
+	local lined, home = arg.toPort + Vector3.new(-0.02, -0.06, 0.07), arg.toPort -- (0.12 back put the fist on the right pinky)
 	local push = (home - lined).Unit
 	local p = track(u, {
 		{ 0, Vector3.zero }, { 0.06, Vector3.zero, stop = true }, { 0.2, arg.toPort * 0.45 + Vector3.new(-0.03, -0.08, 0.04) },

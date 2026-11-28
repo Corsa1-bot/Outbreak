@@ -163,65 +163,97 @@ end
 -- Poses.pistol / Poses.magSwap run them when arg.track is set, so every Viewmodel consumer of those poses still works.
 Poses.RELOAD = {}
 
--- Sovereign (.50 hand cannon): tip it in, the thumb drops the mag (a flick, it falls), the block hand brings the fresh
--- one up, lines it up, drives it home (the gun bucks up off the palm and settles); empty: the thumb hits the slide
--- release, the slide slams home and the gun jolts; back to the hold past centre and settle.
+-- Pistol family (Pistol, Sovereign), Anim Lab pass from the CoD study (vault/anim-study.md, sheets in assets/anim-review/pistol):
+-- a dip the other way first (anticipation), then the gun swings up past its pose and settles, tilted right AND lifted and
+-- pitched up about the grip so its left side and grip read (the old tilt showed the back of the slide); a wrist flick
+-- throws the old mag; the gun drifts while the block hand fetches the fresh one, lines it up under the well (a beat),
+-- drives it home (the gun bucks) and leaves; back past the hold and settle. Empty: the gun turns muzzle-left and low so the
+-- block fist takes the slide from its left side (CoD racks it; the old thumb release didn't read), hauls it back (the gun
+-- tugs), lets it fly (the gun jolts), back to the hold. All grip keys are numbers (Blender review: tools/anim).
 do
-	local T, TR = V(-0.16, 0.1, -0.24), V(14, 6, -34)
-	Poses.RELOAD.Sovereign = function(arg, empty)
-		-- the block hand holds the mag 0.055 lower than the plain pistol pose (Play sweep: the fist sat 0.02 into the mag it
-		-- carried and into the grip at the seat)
-		local S, O = arg.seat + arg.out * 0.055, arg.out
-		local P = Poses.PISTOL.pocket
-		local grip = {
-			key(0, Z, Z),
-			key(0.07, V(-0.09, 0.05, -0.13), V(6, 3, -19)),
-			key(0.13, V(-0.17, 0.112, -0.255), V(16.5, 6.5, -37.5)), -- swings past the tilt
-			key(0.17, T, TR),
-			key(0.195, T + V(0, 0.012, 0.01), TR + V(6, 0, 1.5)), -- the flick that drops the mag
-			key(0.235, T, TR, true),
-			key(0.5, T, TR),
-			key(0.545, T + V(0, -0.012, 0), TR + V(-2.5, 0, 0)), -- braces for the push
-			key(0.59, T + V(0, 0.06, 0.012), TR + V(10, 0, 3)), -- the palm drives it home: the gun bucks up
-			key(0.63, T + V(0, -0.01, -0.004), TR + V(-2.5, 0, -0.8)),
-			key(0.67, T, TR, true),
-		}
-		if empty then
-			for _, k in {
-				key(0.715, T, TR, true),
-				key(0.732, T + V(0, -0.02, 0.028), TR + V(-7, 1, -2.5)), -- the slide slams home
-				key(0.77, T + V(0, 0.006, -0.006), TR + V(2, 0, 0.8)),
-				key(0.8, T, TR),
-				key(0.91, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), -- back to the hold, past it
-				key(1, Z, Z),
-			} do
-				table.insert(grip, k)
+	-- the load pose, turned about the grip: muzzle left (yaw 60) and tilted right, so the grip and the well show in profile
+	-- (Play review 2026-11-28: at yaw 20 the well sat on the right glove cuff and the fresh mag vanished into the sleeve)
+	local T, TR = V(0.275, 0.289, -0.767), V(20, 60, -30)
+	local RK, RKR = V(0.297, 0.067, -0.374), V(5, 25, 20) -- the rack pose: muzzle left, out and low (arm >= 0.55 from the eye)
+	-- RACK = the block fist on the rear serrations of the LOCKED-back slide (left side, grip space), per gun: the slides differ
+	-- in length (Play review: one spot sat on the front of the Sovereign's short slide)
+	local function pistolSpec(RACK)
+		return function(arg, empty)
+			-- the block fist holds the mag by its baseplate from the front-left (Play reviews: under it, it sank into the right
+			-- cuff; 0.12 below, it left the mag and the screen)
+			local S, O = arg.seat + arg.out * 0.09 + V(-0.06, 0, -0.08), arg.out
+			local P = Poses.PISTOL.pocket
+			local s = empty and 0.82 or 1 -- an empty reload does the mag in this share, then the rack
+			local grip = {
+				key(0, Z, Z),
+				key(0.05 * s, V(0.01, -0.02, 0.012), V(-3, 0, 4)), -- anticipation: dips and rolls the other way
+				key(0.12 * s, T * 0.62, TR * 0.6),
+				key(0.17 * s, T * 1.07, TR * 1.08), -- swings past the pose
+				key(0.21 * s, T, TR, true),
+				key(0.235 * s, T + V(0, 0.014, 0.01), TR + V(6, 0, 2.5)), -- the wrist flick that throws the mag out
+				key(0.28 * s, T, TR, true),
+				key(0.5 * s, T + V(0.004, -0.004, 0), TR + V(1, 0, -1)), -- a slow drift while the hand fetches
+				key(0.59 * s, T + V(0, -0.012, 0), TR + V(-2.5, 0, 0)), -- braces for the push
+				key(0.66 * s, T + V(0, 0.04, 0.01), TR + V(6, 0, 2)), -- the palm drives it home: the gun bucks up
+				key(0.7 * s, T + V(0, -0.01, -0.004), TR + V(-2.5, 0, -0.8)),
+				key(0.74 * s, T, TR, true),
+			}
+			-- the fresh mag comes up from the left, stops square under the well with a 0.05 gap (its top clear of the grip: the
+			-- mags are 0.30-0.34 long, tools/anim/clipscan.py), then goes straight up the well axis, a touch past the seat and
+			-- back (user 2026-11-28: a mag that slid in sideways read as mesh clipping into the grip)
+			local under = S + O * 0.39
+			local hand = {
+				{ 0, P }, { 0.28 * s, P, stop = true }, { 0.43 * s, under + O * 0.12 + V(-0.14, 0, 0.04) },
+				{ 0.52 * s, under, stop = true }, -- lined up under the well, a beat
+				{ 0.6 * s, S + O * 0.1 }, { 0.645 * s, S - O * 0.003 }, { 0.665 * s, S, stop = true }, { 0.7 * s, S },
+			}
+			local slide, fistOff, back, cues = { { 0, 0 }, { 1, 0 } }, 0.84, 0.84, {
+				{ 0.22 * s, "MagRelease" }, { 0.24 * s, "MagOut" }, { 0.56 * s, "MagCatch" }, { 0.645 * s, "MagIn" },
+			}
+			if empty then
+				for _, k in {
+					key(0.66, RK * 0.9 + T * 0.1, RKR * 0.9 + TR * 0.1), key(0.7, RK, RKR, true),
+					key(0.75, RK + V(0, -0.01, 0.025), RKR + V(-3, 0, -1)), -- the haul tugs the gun back
+					key(0.765, RK + V(0, -0.01, 0.025), RKR + V(-3, 0, -1), true),
+					key(0.785, RK + V(0, 0.02, -0.028), RKR + V(6, 1, 2.5)), -- the slide slams home: the gun jolts
+					key(0.82, RK + V(0, -0.004, 0.004), RKR + V(-1.5, 0, -0.5)), key(0.85, RK, RKR),
+					key(0.93, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), -- back to the hold, past it
+					key(1, Z, Z),
+				} do
+					table.insert(grip, k)
+				end
+				for _, k in {
+					{ 0.64, S + V(-0.14, 0, -0.02) }, { 0.69, RACK + V(-0.05, -0.03, -0.05) }, { 0.715, RACK, stop = true },
+					{ 0.765, RACK + V(0, 0, 0.02), stop = true }, { 0.8, RACK + V(-0.08, -0.05, 0.12) }, { 0.9, P }, -- the fist moves with the slide (it only has 0.02 left)
+				} do
+					table.insert(hand, k)
+				end
+				slide = { { 0, 1 }, { 0.715, 1, stop = true }, { 0.765, 1.15, stop = true }, { 0.78, 0 } }
+				fistOff, back = 0.9, 0.86
+				table.insert(cues, { 0.74, "SlideBack" })
+				table.insert(cues, { 0.768, "SlideRelease" })
+			else
+				table.insert(grip, key(0.86, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6))) -- back to the hold, past it
+				table.insert(grip, key(0.95, Z, Z))
+				table.insert(hand, { 0.74, S + V(-0.12, -0.03, -0.02) }) -- out to the left first (straight down cut the right cuff)
+				table.insert(hand, { 0.84, P })
 			end
-		else
-			for _, k in { key(0.8, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), key(0.9, Z, Z) } do
-				table.insert(grip, k)
-			end
+			return {
+				grip = grip,
+				hand = hand,
+				fist = { { 0, false }, { 0.18 * s, true }, { fistOff, false } },
+				slide = slide,
+				seatGap = O * 0.09 + V(-0.06, 0, -0.08),
+				magOut = 0.24 * s, -- the old mag drops here (MagOut cue); the new one rides the hand from magTake until magHome
+				magTake = 0.28 * s,
+				magHome = 0.665 * s,
+				down = { { 0, Z }, { 0.03, Z }, { 0.13, Poses.PISTOL.down }, { back, Poses.PISTOL.down }, { back + 0.11, Z } },
+				cues = cues,
+			}
 		end
-		local line = S + O * 0.4 + V(-0.05, 0, 0.05)
-		local hand = {
-			{ 0, P }, { 0.24, P, stop = true }, { 0.36, line }, { 0.46, S + O * 0.16 }, { 0.52, S + O * 0.1, stop = true },
-			{ 0.585, S - O * 0.006 }, { 0.61, S, stop = true }, { 0.65, S }, { 0.69, S + O * 0.1 + V(-0.04, 0, 0.03) },
-			{ empty and 0.8 or 0.78, P },
-		}
-		return {
-			grip = grip,
-			hand = hand,
-			fist = { { 0, false }, { 0.16, true }, { empty and 0.8 or 0.78, false } },
-			slide = empty and { { 0, 1 }, { 0.716, 1, stop = true }, { 0.73, 0 } } or { { 0, 0 }, { 1, 0 } },
-			seatGap = O * 0.055,
-			magOut = 0.2, -- the old mag drops here (MagOut cue); the new one rides the hand from magTake until magHome
-			magTake = 0.24,
-			magHome = 0.61,
-			down = { { 0, Z }, { 0.03, Z }, { 0.13, Poses.PISTOL.down }, { empty and 0.84 or 0.8, Poses.PISTOL.down }, { empty and 0.97 or 0.93, Z } },
-			cues = empty and { { 0.18, "MagRelease" }, { 0.2, "MagOut" }, { 0.52, "MagCatch" }, { 0.585, "MagIn" }, { 0.716, "SlideRelease" } }
-				or { { 0.18, "MagRelease" }, { 0.2, "MagOut" }, { 0.52, "MagCatch" }, { 0.585, "MagIn" } },
-		}
 	end
+	Poses.RELOAD.Sovereign = pistolSpec(V(-0.18, 0.16, 0.21))
+	Poses.RELOAD.Pistol = pistolSpec(V(-0.18, 0.16, 0.15))
 end
 
 -- Mag-fed long guns (feel pass): one builder, tuned per gun. The gun tilts in (past, settle), the block hand goes beside
@@ -436,7 +468,6 @@ local function swapTrack(u, arg)
 	return gripTrack(u, t.grip), CFrame.new(p), 0, u >= t.tossAt and u < t.newAt, false, 0
 end
 
-Poses.RELOAD.Pistol = Poses.RELOAD.Sovereign -- the same pistol hold + tilt; the mag + seat come from each gun's own spots
 
 -- a pistol-family reload from its tracks (Poses.pistol with arg.track)
 local function pistolTrack(u, arg)

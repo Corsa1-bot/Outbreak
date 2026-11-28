@@ -341,44 +341,73 @@ Poses.RELOAD.Kestrel = swapSpec({ tilt = { V(-0.06, 0.14, 0.05), V(12, 8, -30) }
 Poses.RELOAD.Bulwark = swapSpec({ tilt = { V(-0.05, 0.1, 0.02), V(8, 4, -22) }, pull = 0.26, enter = V(-0.02, -0.03, -0.08),
 	magGap = 0.12, handle = V(-0.07, 0, 0), charge = "bolt", seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })
 
--- Quarrel (crossbow, always empty): the gun tips up, the block hand takes the draw at the front of the rail and hauls it
--- back to the latch (heavy, the gun tugs; the latch clicks and the gun jolts), drops under the gun to the quiver, draws a
--- bolt (the Arrow group rides the hand), brings it up nose-first, lays it on the rail and slides it back into the latch,
--- returns to the fore-end. Spots in grip space from the kit (rail top y 0.18, latch z -0.12, quiver on the right).
--- Writes arg.arrow (bolt shown), arg.arrowAt (its offset from seated, grip space), arg.arm.
+-- Quarrel (crossbow, always empty), recreated from the user's reference (MW2 crossbow reload, 0:10-0:14) with our own
+-- twist (the spare comes off the bow's own quiver): the bow swings up and rolls right so the rail faces the player (past
+-- it, settles), sitting low and left so the left arm stays off the crosshair; the left hand goes under the fore-end to
+-- the quiver (front-right, under the rail), draws a spare bolt back out of its clips, swings it under and up the left
+-- side, lays it on the rail and slides it into the latch (a click, the bow nods), goes back under the fore-end, and the
+-- bow rolls back down (past the hold, settles). No string pull: it cocks itself. Review 2026-11-28: no bolt popping
+-- in mid-screen, the hand clears the rail, an eased seat. Spots in grip space from the kit (bolt axis y 0.172, seated
+-- shaft centre z -0.685; spare shafts at x 0.1 +-0.017, y +-0.017, centre z -0.425). Studio: player attrs
+-- DevQuarrel_<name> (Vector3) override SPOTS on the next reload. Writes arg.arrow, arg.arrowAt, arg.arm, arg.spare.
 do
-	-- (Play: tipped up and held high, the arm reaching the front of the rail crossed the whole screen; lower and turned in)
-	local T, TR = V(-0.04, -0.04, 0.06), V(10, 10, -16)
-	local DRAW, LATCH = V(-0.13, 0.17, -0.66), V(-0.13, 0.17, -0.2) -- left of the rail (Play: 0.028 into it)
-	local QUIVER, UNDER = V(0.13, -0.12, -0.42), V(-0.02, -0.3, -0.45) -- (under the trigger box)
-	local ON = V(-0.1, 0.2, -0.62) -- the hand on the bolt shaft when it is seated
+	local SPOTS = {
+		T = V(-0.17, -0.26, 0.02), TR = V(10, 10, -46), -- tipped up a little, rolled right, low: the rail toward the eye, limbs + arm under the crosshair
+		SEAT = V(0, 0.172, -0.685), -- the loaded bolt's centre
+		SPARE = V(0.117, 0.017, -0.425), -- the spare it takes (upper-outer of the four)
+		HOLD_Q = V(0.03, -0.125, 0.05), -- the fist off the bolt at the quiver: under it, nock side
+		-- the fist off the bolt on the rail: at its tail, above-left, BEHIND the cocked string's V (the forearm runs back
+		-- from there, so it never crosses the string; review round 3: the string cut through the cuff)
+		HOLD_R = V(-0.19, 0.08, 0.66),
+		DRAW = V(0, -0.01, 0.24), -- drawn back out of the clips
+		UNDER = V(-0.21, -0.48, 0.2), -- swung under the bow (below the grip)
+		SIDE = V(-0.25, -0.06, 0.0), -- up the left side (outside the limb), level with the rail: the glove stays under the crosshair
+		AHEAD = V(0, 0.035, -0.06), -- laid on the rail ahead of its seat, nose a touch high (the tail hold stays behind the string)
+		FORE = V(0.01, -0.17, 0.02), -- the hand straight down off the fore-end (from its hold)
+	}
+	local player = game:GetService("Players").LocalPlayer
+	local studio = game:GetService("RunService"):IsStudio()
 	Poses.RELOAD.Quarrel = function(arg)
-		local r = arg.rest
-		local function at(p)
-			return p - r
+		local s = {}
+		for k, v in SPOTS do
+			s[k] = studio and player and player:GetAttribute("DevQuarrel_" .. k) or v
 		end
-		local ahead = V(0, 0.02, -0.26)
+		local T, TR = s.T, s.TR
+		local r = arg.rest
+		local take = s.SPARE - s.SEAT -- the bolt (offset from its seat) as it leaves the quiver
+		local function hand(off, hold) -- the fist holding the bolt at seat offset `off`, from the hold point
+			return s.SEAT + off + hold - r
+		end
+		local arrow = {
+			{ 0.28, take }, { 0.36, take + s.DRAW, stop = true }, -- drawn back out of the clips
+			{ 0.45, s.UNDER }, { 0.52, s.SIDE }, -- under the bow and up its left side
+			{ 0.57, s.AHEAD, stop = true }, { 0.63, V(0, 0, -0.012) }, { 0.67, Vector3.zero, stop = true }, -- on the rail, slid home
+		}
+		local function holdAt(u)
+			return s.HOLD_Q:Lerp(s.HOLD_R, math.clamp((u - 0.38) / 0.14, 0, 1))
+		end
+		local handKeys = { { 0, Z }, { 0.04, Z, stop = true }, { 0.11, s.FORE }, { 0.19, hand(take + V(0.02, -0.12, 0.08), s.HOLD_Q) },
+			{ 0.26, hand(take, s.HOLD_Q), stop = true } } -- on the spare: a beat to take it
+		arrow[1].stop = true
+		for _, k in arrow do
+			table.insert(handKeys, { k[1], hand(k[2], holdAt(k[1])), stop = k.stop })
+		end
+		for _, k in { { 0.73, hand(V(-0.12, -0.06, 0.0), s.HOLD_R) }, { 0.79, s.FORE * 0.8 }, { 0.87, Z, stop = true } } do
+			table.insert(handKeys, k)
+		end
 		return {
 			grip = {
-				key(0, Z, Z), key(0.06, T * 0.5, TR * 0.45), key(0.12, T * 1.1, TR * 1.1), key(0.16, T, TR, true),
-				key(0.2, T, TR), key(0.33, T + V(0, -0.02, -0.02), TR + V(-5, 0, 1)), -- leaning into the draw
-				key(0.36, T + V(0, 0.015, 0.012), TR + V(5, 0, 1.5)), -- the latch catches: a jolt
-				key(0.4, T, TR, true), key(0.48, T + V(0.02, 0, 0), TR + V(0, 0, 10)), -- rolls a little so the quiver shows
-				key(0.56, T, TR), key(0.78, T, TR, true), key(0.8, T + V(0, 0.008, 0.006), TR + V(3, 0, 0)), -- the bolt clicks home
-				key(0.84, T, TR), key(0.93, T * -0.08, TR * -0.08), key(1, Z, Z),
+				key(0, Z, Z), key(0.07, T * 0.35, TR * 0.3), key(0.16, T * 1.06, TR * 1.08), key(0.23, T, TR, true), -- swung + rolled, past it, settles
+				key(0.57, T, TR), key(0.6, T + V(0, -0.006, 0.004), TR + V(-2, 0, 1)), -- the bolt laid on the rail
+				key(0.67, T, TR, true), key(0.7, T + V(0, 0.008, 0.006), TR + V(3, 0, 1.5)), -- clicked into the latch: a nod
+				key(0.74, T, TR, true), key(0.89, T * 0.12, TR * 0.1), key(0.95, T * -0.04, TR * -0.04), key(1, Z, Z), -- rolled back down, past the hold
 			},
-			hand = {
-				{ 0, Z }, { 0.04, Z, stop = true }, { 0.075, V(-0.06, -0.08, 0.02) }, { 0.12, at(DRAW + V(-0.08, -0.04, 0.04)) }, { 0.16, at(DRAW), stop = true },
-				{ 0.22, at(DRAW + (LATCH - DRAW) * 0.2) }, { 0.34, at(LATCH + V(0, 0, 0.01)) }, { 0.37, at(LATCH), stop = true },
-				{ 0.43, at(UNDER) }, { 0.5, at(QUIVER), stop = true }, { 0.53, at(QUIVER + V(0, -0.04, 0.05)) },
-				{ 0.6, at(ON + ahead + V(-0.12, -0.08, 0)) }, { 0.67, at(ON + ahead), stop = true },
-				{ 0.77, at(ON + V(0, 0, 0.012)) }, { 0.8, at(ON), stop = true }, { 0.86, at(ON + V(-0.05, -0.05, 0.05)) }, { 0.95, Z },
-			},
-			arm = { { 0, 0 }, { 0.06, 0 }, { 0.14, 1 }, { 0.88, 1 }, { 0.97, 0 } },
-			arrowIn = 0.5, -- drawn from the quiver
-			arrowHome = 0.8, -- seated
-			on = ON - r,
-			cues = { { 0.16, "DrawGrab" }, { 0.2, "Cock" }, { 0.36, "Latch" }, { 0.5, "BoltDraw" }, { 0.67, "BoltRail" }, { 0.79, "BoltSeat" } },
+			hand = handKeys,
+			arrowTrack = arrow,
+			arm = { { 0, 0 }, { 0.06, 0 }, { 0.2, 1 }, { 0.78, 1 }, { 0.92, 0 } },
+			arrowIn = 0.28, -- the spare becomes the loaded bolt
+			arrowHome = 0.67, -- seated
+			cues = { { 0.12, "Tip" }, { 0.3, "BoltDraw" }, { 0.57, "BoltRail" }, { 0.66, "BoltSeat" }, { 0.84, "Latch" } },
 		}
 	end
 end
@@ -389,7 +418,8 @@ function Poses.tracked(u, arg)
 	local p = track(u, t.hand)
 	arg.arm = track(u, t.arm)
 	arg.arrow = u >= t.arrowIn
-	arg.arrowAt = (u >= t.arrowIn and u < t.arrowHome) and p - t.on or Vector3.zero
+	arg.spare = u >= t.arrowIn -- the spare it took is gone from the quiver for the rest of the reload
+	arg.arrowAt = (u >= t.arrowIn and u < t.arrowHome) and track(u, t.arrowTrack) or Vector3.zero
 	return gripTrack(u, t.grip), CFrame.new(p), 0, false, false, 0
 end
 

@@ -463,7 +463,7 @@ local SIMPLE = {
 	Firebreak = { fist = Vector3.new(-0.12, 0, 0), hold = Vector3.new(-1.7, -1.5, 0.05) }, -- fist 0.12 off the haft axis (still wraps it): the wrist / watch strap behind it lay in the haft
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
 	Tsukiyo = { fist = Vector3.zero }, -- under the right hand on the long grip
-	Ripsaw = { fist = Vector3.new(0, 0.05, 0), hold = Vector3.new(-1.4, -1.55, -0.1) }, -- on the front bar, high (the watch buckle sat in the body); forearm in from the low left so the body shows beside it
+	Ripsaw = { fist = Vector3.new(0, 0.05, 0), away = true }, -- left arm off the top handle so the bar and body read
 }
 local DOWN = Vector3.new(0, -1, 0)
 local GRIP_MAG = { Pistol = false, Sovereign = false, Nova = Vector3.new(0, 0.963, -0.269) } -- mags inside the grip: the mag's up in grip space (false = read it off the part)
@@ -1402,6 +1402,9 @@ local function update(dt)
 		end
 	end
 	local oneHand = action ~= nil and type(action.arg) == "table" and action.arg.oneHand == true
+	-- SIMPLE away: held from the rear grip alone, the left arm drops out of view (the Ripsaw: an arm on its top handle
+	-- crossed the bar and body from every angle, review pass 3)
+	oneHand = oneHand or (gunNow.simple ~= nil and gunNow.simple.away == true)
 	if current == "Knife" or oneHand then
 		left = LEFT_AWAY * left
 	elseif gunNow.left and not gunNow.simple then

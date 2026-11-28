@@ -453,7 +453,7 @@ for shot in shots:
           # the front points OUT into the world (user 2026-11-28): grip->tip (weapon -Z) and the edge normal (weapon -Y)
           # dotted with the camera's look (-Z); the gate wants tip > 0.5 at rest + swing start/end, edge > 0
           "tipDot": round(-(W.to_3x3() @ Vector((0, 0, -1))).z, 3), "edgeDot": round(-(W.to_3x3() @ Vector((0, -1, 0))).z, 3),
-          "lm": lm2d(G @ FLEX, hold, tw, name),  # 2D landmarks (review E17): grip / tip screen fractions, angle, length
+          "lm": lm2d(G @ FLEX, hold, tw, name),  # 2D landmarks (review E18): grip / tip screen fractions, angle, length
           "lfTouch": max([h[0] for h in hits + wraps if h[1] == "L_Fist"] or [0]),  # the left fist still on the haft?
           "contacts": hits[:40], "wraps": len(wraps), "wrapMax": max([w[0] for w in wraps] or [0])}
     for mk in ("Tip", "EdgeMid", "Pick"):  # the edge / blade spots (contact should put the edge on the crosshair)

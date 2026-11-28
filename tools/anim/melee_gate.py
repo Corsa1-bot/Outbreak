@@ -1,6 +1,6 @@
 """Lane B melee frame gate (lead 2026-11-28): every melee move sampled at u step 0.005 exactly as the game (Lune,
 melee_dense.luau), composed like Viewmodel (camera <- HIP * ELBOW * K * ELBOW^-1 = arm grip; weapon = grip * HOLD * Rz(tw)).
-Hard gates per frame (E19, E20): 0.05 <= tip . look <= 0.5 (the weapon's front never faces the player, nor points so far in that
+Hard gates per frame (E20, E21): 0.05 <= tip . look <= 0.5 (the weapon's front never faces the player, nor points so far in that
 it foreshortens to a stub) and the weapon's turn per frame at
 full speed (60 fps, the move's Time) <= MAX_DEG; while the weapon is on screen its visible length (grip -> tip on screen)
 >= MIN_SIZE x the rest's (it never shrinks off into the distance); while the right fist is on screen its forearm + melee

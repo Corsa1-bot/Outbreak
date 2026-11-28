@@ -319,14 +319,14 @@ def solve(weapon, write=True):
                 dense.append(mid)
             dense.append(k)
         keys = dense
-        # 2D landmark keys (review E17): "g2" / "t2" = grip / tip as screen fractions on the key's reference frame,
+        # 2D landmark keys (review E18): "g2" / "t2" = grip / tip as screen fractions on the key's reference frame,
         # "td" = tip . look (default 0.3); solved to a camera-space fist + aim point at the weapon's real length
         for k in keys:
             if "g2" in k:
                 # the depth (tip . look) is free within 0.1-0.45 unless the key fixes "td": the landmarks match at any
                 # depth, so take the one whose best roll leaves the right forearm smallest / most natural
                 best = None
-                tds = [k["td"]] if "td" in k else [x / 20 for x in range(2, 10)]  # 0.10-0.45: deeper foreshortens the head to a stub (review E16)
+                tds = [k["td"]] if "td" in k else [x / 20 for x in range(2, 10)]  # 0.10-0.45: deeper foreshortens the head to a stub (review E17)
                 # the hand stays at the rest's distance (+-DEPTH_BAND): a key whose landmarks would push it far out (a
                 # small, receding weapon, review 2026-11-28) or in close is stretched / shrunk on screen along its own
                 # line from the grip instead, so a follow-through runs on off the screen edge at full size
@@ -345,7 +345,7 @@ def solve(weapon, write=True):
                         Kx = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
                         ratio = -fist[2] / rest_depth
                         c0 = 20 * max(0.0, abs(math.log(ratio)) - math.log(1 + DEPTH_BAND)) + 0.5 * abs(math.log(sc))
-                        c0 += 2.0 * td  # side-on reads at full length (E20); deeper only when the arm needs it
+                        c0 += 2.0 * td  # side-on reads at full length (E21); deeper only when the arm needs it
                         for wf in flexes:
                             h = bend(wf) @ (hold @ np.array([*m2.HEAD[weapon], 1.0]))[:3]
                             R0 = _align(h, tipp - fist)

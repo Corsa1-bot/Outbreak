@@ -168,7 +168,7 @@ fire axe 9:59, katana 10:22, sledgehammer 18:10), idle frames only, read in brow
   (`hand`). Gate numbers come from melee.py tipDot / edgeDot and tools/anim/melee_dotcheck.luau in Play.
 
 ## User melee refs (2026-11-28, user screenshots via Anim Lab; outside the repo: scratchpad ref3 / shared notes melee/v3-userref)
-16:9 frame fractions (0,0 top left) — melee_rest2d.py inputs; these beat any other reference (review E18).
+16:9 frame fractions (0,0 top left) — melee_rest2d.py inputs; these beat any other reference (review E19).
 - Firebreak (fire axe, DI2): ONE hand mid-haft, grip 0.58,0.81 -> head centre 0.72,0.58 (42 deg, length 0.34), head right of centre just below the horizon, handle runs on below the fist; td 0.2, face=1,0,-1 (head side-on, edge right), HOLD slide 0.55. Left arm away.
 - Tsukiyo (katana, DI2): fist at the bottom edge 0.61,0.97, blade near-vertical (66 deg) out past the top (tip 0.86,-0.02), td 0.1 (tip.look 0.16): the fist ~1.35 out so the tsuba stays small.
 - Knuckler (DI2 military-knife stance): right fist 0.73,0.78, blade up-left to 0.59,0.49 at the horizon (131 deg), td 0.3; left hand up as a guard low left (block fist, SIMPLE guard = camera point (-0.66,-0.56,-1.3)).
@@ -179,6 +179,6 @@ fire axe 9:59, katana 10:22, sledgehammer 18:10), idle frames only, read in brow
   muzzle in camera space at u 0.25/0.45/0.6 and the fist/mag screen Y before the video.
 - The turn pivots about the ELBOW (~1.37 behind the grip): 1 deg of pitch moves the whole gun ~0.024, so "raise + pitch down"
   cancels. A long grip mag (Vandal) held low hangs its line-up off-screen whatever the pose: line-up gap 0.05 and the gun
-  MEETS the fresh mag (o.meet on claude/anim-vandal-nova-v9, held for the user: up + tipped for the line-up beat). A short cell under a pistol grip
+  MEETS the fresh mag (o.meet, the user picked this "close and low" option C: up + tipped for the line-up beat, back down for the seat). A short cell under a pistol grip
   hides behind the right forearm: line it up a touch forward-left (o.lineOff), it slides onto the axis going up.
   Offline check: ANIMLAB_TRACE_ONLY=1 review.py -> trace.json muzzle/grip/fist/mag screen positions (tune before Play).

@@ -1,14 +1,25 @@
 """Anim Lab before/after sheet (review E13: improve, don't remake): two review.py renders of the same reload side by side at
 the same u values, so a structural replacement shows at a glance.
 python tools/anim/beforeafter.py <out.png> "<title>" <before frames dir> "<before label>" <after frames dir> "<after label>" u1 u2 ...
+(any number of <frames dir> "<label>" rows before the u values: options sheets for the user)
 Frame dirs hold review.py's f_###.png for n steps (u = i / n, n read from the frame count - 1)."""
 import sys, os
 from PIL import Image, ImageDraw, ImageFont
 
 a = sys.argv[1:]
 out, title = a[0], a[1]
-rows = [(a[2], a[3]), (a[4], a[5])]
-us = [float(x) for x in a[6:]]
+def isnum(x):
+    try:
+        float(x)
+        return True
+    except ValueError:
+        return False
+k = 2
+rows = []
+while k + 1 < len(a) and not isnum(a[k]):
+    rows.append((a[k], a[k + 1]))
+    k += 2
+us = [float(x) for x in a[k:]]
 
 def frames(d):
     fs = sorted((f for f in os.listdir(d) if f.startswith("f_") and f.endswith(".png")), key=lambda f: int(f[2:-4]))

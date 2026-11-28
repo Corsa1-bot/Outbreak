@@ -1,4 +1,4 @@
-"""Lane B: a melee REST hold from 2D landmarks on a reference frame (review E17).
+"""Lane B: a melee REST hold from 2D landmarks on a reference frame (review E18).
 python tools/anim/melee_rest2d.py <Weapon> gx,gy tx,ty td [face=x,y,z [facew=w]] [fore=x,y,z [forew=w]] [--write]
 Solves the fist (depth from the visible length) and turns the fist so the weapon's real tip (melee_2d.HEAD through the
 current HOLD) lands on the reference tip; the roll about that line is searched so the right forearm comes in from the

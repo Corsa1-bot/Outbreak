@@ -641,6 +641,7 @@ Poses.BREAK = {
 	thClear = Vector3.new(-0.22, 0.02, 0.1), -- off the fore-end as the flick drops it, out to the left
 	thPocket = Vector3.new(-0.3, -0.42, -0.05), -- off screen, lower left (offset from the resting fist)
 	thUnder = Vector3.new(-0.02, -0.09, 0.03), -- under the open fore-end, before the slap that shuts it
+	thRide = Vector3.new(0, -0.03, 0.025), -- the hand rides the closing fore-end this much low and back (its rear caught the watch)
 }
 local SHELL_OUT = 0.22 -- a fresh shell lines up this far back from seated
 local PUSH = 0.1 -- how far the hand starts it in before letting go
@@ -690,8 +691,10 @@ local function thumper(u, arg)
 	local line = home + bb * 0.16 -- lined up behind the chamber
 	local under = fore(1) + k.thUnder
 	local pos
-	if u < 0.05 or u >= 0.755 then
-		pos = fore(o) -- on the fore-end: until the flick, and from the slap that shuts it
+	if u < 0.05 then
+		pos = fore(o) -- on the fore-end until the flick
+	elseif u >= 0.755 then -- from the slap it rides the fore-end shut, a touch low, then settles on the hold
+		pos = fore(o) + k.thRide * ((0.6 + 0.4 * smooth(0.755, 0.775, u)) * (1 - smooth(0.82, 0.9, u)))
 	else
 		pos = track(u, {
 			{ 0.05, Z },
@@ -713,7 +716,7 @@ local function thumper(u, arg)
 			{ 0.67, home + bb * 0.08 + V(-0.22, -0.02, 0.02) },
 			{ 0.705, under + V(-0.2, 0.04, 0) },
 			{ 0.735, under, stop = true },
-			{ 0.755, fore(1) }, -- the slap
+			{ 0.755, fore(1) + k.thRide * 0.6 }, -- the slap
 		})
 	end
 	-- the round rides ahead of the fist along the bore: the spent case from the hook to the flick, the fresh one from the

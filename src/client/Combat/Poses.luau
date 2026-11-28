@@ -173,7 +173,7 @@ Poses.RELOAD = {}
 do
 	local T, TR = V(-0.181, -0.001, -0.269), V(32, 20, -45) -- the load pose: lifted 0.25 and turned about the grip
 	local RK, RKR = V(0.297, 0.067, -0.374), V(5, 25, 20) -- the rack pose: muzzle left, out and low (arm >= 0.55 from the eye)
-	local RACK = V(-0.11, 0.12, 0.02) -- the block fist on the slide's left side
+	local RACK = V(-0.15, 0.13, 0.02) -- the block fist on the slide's left side (Play scan: at x -0.11 it sank 0.056 into SlideLip)
 	Poses.RELOAD.Sovereign = function(arg, empty)
 		-- the block hand holds the mag 0.055 lower than the plain pistol pose (Play sweep: the fist sat 0.02 into the mag it
 		-- carried and into the grip at the seat)

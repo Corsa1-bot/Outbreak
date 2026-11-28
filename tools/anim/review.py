@@ -190,6 +190,9 @@ sh.background_type = "VIEWPORT"
 sh.background_color = (0.32, 0.43, 0.58)
 
 # --- drive it ---
+BELT = re.compile(r"^Link\d+|^Round\d+(Case|Bullet)")
+
+
 def frame_mats(f):
     u, grip, left, hidden, hand, fist_on, slide, mag_at, arm = f[:9]
     bolt = f[9] if len(f) > 9 else 0
@@ -240,6 +243,24 @@ def arm_cover(F, aspect):
                         centre += 8 <= i < 16 and 4 <= j < 10
                         break
     return [round(hit / 336 * 100, 1), centre]
+def sat_gap(ma, ha, mb, hb):
+    """separation of two oriented boxes (matrix, half extents): > 0 apart, < 0 overlapping (SAT, all 15 axes)"""
+    ra, rb = ma.to_3x3(), mb.to_3x3()
+    A = [ra.col[i].normalized() for i in range(3)]
+    B = [rb.col[i].normalized() for i in range(3)]
+    d = mb.translation - ma.translation
+    axes = A + B + [a.cross(b) for a in A for b in B]
+    sep = -9.0
+    for ax in axes:
+        if ax.length < 1e-6:
+            continue
+        ax = ax.normalized()
+        pa = sum(ha[i] * abs(ax.dot(A[i])) for i in range(3))
+        pb = sum(hb[i] * abs(ax.dot(B[i])) for i in range(3))
+        sep = max(sep, abs(d.dot(ax)) - pa - pb)
+    return sep
+
+
 muzzle = gm.get("Muzzle", Vector()) - gm.get("Grip", Vector())
 def screen(m_point):  # Roblox camera-space point -> (x, y) in 0..1 from the top left
     v = world_to_camera_view(sc, cam, (P @ Vector((*m_point, 1))).to_3d())
@@ -248,11 +269,12 @@ frames = clip["frames"]
 trace = []
 for i, f in enumerate(frames):
     ms, hidden, fist_on = frame_mats(f)
+    out_now = bool(f[7]) and any(abs(x) > 1e-4 for x in f[7])  # the box is out: the belt goes with it (Viewmodel arg.out1)
     for o, kind, rest in parts:
         frame = ms[kind]
         if frame is not None:
             place(o, frame @ rest)
-        o.hide_render = frame is None or (kind == "Mag" and hidden) or (kind == "posed" and fist_on)
+        o.hide_render = frame is None or (kind == "Mag" and (hidden or (out_now and BELT.match(o.name) is not None))) or (kind == "posed" and fist_on)
     G = ms["gun"]
     tr = {"muzzle": screen((G @ Vector((*muzzle, 1))).to_3d()), "grip": screen(G.translation)}
     if ms["straight"] is not None:
@@ -269,6 +291,16 @@ for i, f in enumerate(frames):
                     near = min(near, -q.z)
         tr["armDepth"] = round(near, 3)
         tr["cover"] = {k: arm_cover(ms["straight"], a) for k, a in (("16:9", 16 / 9), ("21:9", 21 / 9))}
+        # the fist vs the mag it carries: SAT gap to the nearest visible mag part (negative = overlap). A carried mag
+        # must sit ON the fist (LMG review: the Hammer's box floated 0.03 off it, touching only at a corner)
+        fm = ms["straight"] @ T(0, 0, FIST_AT)
+        best = (9.0, "")
+        for o, kind, rest in parts:
+            if kind == "Mag" and not o.hide_render:
+                g = sat_gap(fm, Vector(FIST) / 2, ms["Mag"] @ rest, Vector(o["half"]))
+                if g < best[0]:
+                    best = (g, o.name)
+        tr["fistMag"] = [round(best[0], 3), best[1]]
     trace.append(tr)
     sc.render.filepath = os.path.join(out, "f_%03d.png" % i)
     bpy.ops.render.render(write_still=True)

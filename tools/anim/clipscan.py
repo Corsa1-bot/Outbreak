@@ -23,6 +23,7 @@ def quat(q):
                      [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
 
 
+BELT = re.compile(r"^Link\d+$|^Round\d+(Case|Bullet)$")
 HIDDEN = re.compile(r"^Sling\d|^SlingBuckle$|^SlingKeeper$")  # Combat/Strap hides these and draws its own rope
 
 
@@ -62,7 +63,8 @@ def depth(a, b):
 if __name__ == "__main__":
     clip = json.load(open(sys.argv[1]))[int(sys.argv[2])]
     groups = kit(clip["gun"])
-    mag = boxes(groups, lambda g: g == "Mag")
+    # the belt (Link<i>, Round<i>Case/Bullet) hides while the box is out (Viewmodel: arg.out1), so only the box itself can clip
+    mag = [m for m in boxes(groups, lambda g: g == "Mag") if not BELT.match(m[0])]
     gun = boxes(groups, lambda g: g not in ("Mag",))
     seat = np.array(clip.get("out") or [0, -0.9659, 0.2588])
     up = -seat / np.linalg.norm(seat)

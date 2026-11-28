@@ -1,0 +1,92 @@
+# Reload study (Anim Lab)
+
+Reference: CoD MW2 (2022) "All Weapon Reload Animations in 20 Minutes" (YouTube fPuF5Fv8QLM, 19:51, 480p). Motion only:
+no assets, no sounds (the user's CoD rips are never uploaded). Read frames in the built-in browser with in-page canvas
+contact sheets (seek, drawImage, grid with timestamps), screenshots only, nothing saved.
+Video order per gun: Tactical (only when different) - Empty - Empty + Fast Hands - special mag. The capture holds the
+camera still (palm trees never move), so camera motion below is ours to add, small.
+
+## Our gun -> reference (mm:ss)
+- Pistol / Sovereign: P890 0:14, .50 GS 1:00 (hand cannon), 9mm Daemon 0:00. Warden: Basilisk 1:30.
+- SMG / Rattler / Vandal: MX9 4:08, Vaznev-9K 7:08, Lachmann Sub 8:03, VEL 46 6:01.
+- Ranger / Patriot / Brigand / ArcCoil: M4 11:38, Kastov 762 7:36, M13B 11:07. Kestrel (bullpup): FR Avancer 4:37.
+  Bulwark: Lachmann-762 8:59, TAQ-V 12:42.
+- MG / Hammer (belt): RAAL MG 16:51, Sakin MG38 16:34. Mag LMG: RPK 7:46.
+- Shotgun (tube): Bryson 800 3:28. Mauler (drum): KV Broadside 6:49. Coachgun: Lockwood 300 2:42 (ours is approved: hands off).
+- Longbow: SP-R 208 14:01, MCPR-300 15:13. Quarrel: Crossbow 17:24. Thumper: SPW 40MM 17:28, RPG-7 17:49.
+
+## What every CoD reload does (the grammar)
+1. **Anticipation** (0.05-0.1 s): the support hand leaves first and the gun dips a hair before the big move.
+2. **Presentation**: one big, fast turn (0.2-0.3 s) that shows the action to the eye: muzzle up 35-50 deg, the gun
+   yawed/rolled so the mag well or port faces the support hand, lifted toward centre-right. It overshoots and settles
+   (~0.1 s). Ours tilt 20-35 deg and read flat next to it.
+3. **Old mag**: pistols and ARs DROP it (the release, it falls on its own: no hand); the .50 GS FLICKS it out with a wrist
+   snap of the gun (it flies sideways). AKs and SMG tacs grab, pull, toss. Either way the hand is never idle.
+4. **Travel**: the hand dips off screen (bottom-left) and is back with the fresh mag in ~0.3 s. The gun holds still
+   (a slow drift, not frozen).
+5. **Line-up beat**: the mag stops in the mouth of the well for ~0.05-0.08 s (a real stop), then goes in.
+6. **Seat**: a palm push / slap: the gun bucks UP 2-4 deg and back, a short bounce.
+7. **Action** (empty only): pistol = overhand rack, the gun turns muzzle-LEFT and comes closer so the hand runs over the
+   top; AR = palm slap on the bolt catch on the left of the receiver; SMG (MX9) = hand up over the top to the handle;
+   AK = handle on the right. The release makes the gun jolt (recoil-like, 0.05 s).
+8. **Return**: fast (0.25-0.35 s, ~15% of the reload), past the hold and back (overshoot ~3-5 deg), settled.
+
+## Timings (fractions of the reload)
+- Pistol tac, P890 1.7 s: dip 0-0.05 | turn up + roll 0.05-0.18, overshoot to 0.22 | mag drops 0.22-0.3 | hand away
+  0.25-0.45 | fresh mag rises 0.45-0.62 | line-up 0.62-0.68 | in + palm 0.68-0.8 (gun bucks) | return 0.8-0.95 | settle.
+- Pistol empty, P890 1.9 s / .50 GS 2.4 s: same to the seat (~0.6), then the gun swings the other way (muzzle left,
+  closer) 0.6-0.7, hand over the top racks 0.7-0.8, gun snaps back upright with an overshoot 0.8-0.95.
+- AR empty, M4 2.7 s: hand off + turn 0-0.2 (muzzle up ~50 deg) | mag falls 0.2 | new mag 0.3-0.55 | in 0.55-0.62 | slap
+  the bolt catch 0.62-0.7 | return 0.75-0.95.
+- SMG empty, MX9 2.6 s: like the AR; the hand goes up over the top to the handle at 0.7.
+- AK tac, Kastov 762: grab + pull with a forward rock 0-0.25, toss down 0.3, fresh mag rocks in nose-first 0.45-0.6.
+- Belt LMG, RAAL ~6 s: lift + turn, cover UP (big arm move), box out/in (gun dips), belt laid, cover SLAM (gun jolts
+  down), return.
+- Pump, Bryson 800: gun rolled port-to-the-hand; one shell per ~0.75 s: up from below 0.3 s, thumb push 0.15 s (gun
+  bobs down a little each push), hand drops 0.25 s.
+- Bolt rifle, SP-R: the gun stands almost vertical, right side out, rounds go in the port one by one.
+- 40 mm, SPW: muzzle straight up, hand brings the round from below, push, slap shut, gun drops back.
+
+## What survives OUR style (simple straight arm, one block fist, no fingers)
+- Keep: anticipation dip, the big presentation turn (bigger than ours now), overshoot + settle on every big move, the
+  line-up stop, the seat buck, the release jolt, the fast return past the hold.
+- Keep: pistols drop the mag on their own (no hand needed); a wrist flick throws it for the hand cannon.
+- Keep: the pistol's empty rack as an OVERHAND block-fist pull along the slide with the gun turned muzzle-left (reads far
+  better than an invisible thumb release); the fist must stay off the eye (near-plane rule, models-vfx.md).
+- Drop: finger work (thumb on release, finger-flicks, cover latches). Use a gun motion instead (flick, buck).
+- Drop: hand-over-hand mag swaps (two mags in one hand).
+- Camera (ours to add, tiny): a 0.5-1 deg roll with the presentation, a 0.3-0.6 deg dip on the seat and on the release.
+
+## Review loop (Blender)
+- `tools/anim/sample.luau` samples a reload straight from Poses.luau (grip CFrame, posed-left offset, block hand, slide,
+  magAt, cues per u). Run it with Lune (`tools/anim/sample_lune.luau jobs.json`) or paste it into Studio's command bar
+  with a CLONE of the Poses module (require caches). Blender plays exactly those numbers.
+- `tools/anim/review.py` (blender -b --factory-startup --python ... -- samples.json i outdir): our arms (ModelKit Arms) +
+  the gun (BoxKit > ArmouryKit > GunKit > ModelKit, like BuildModels) in camera space, vertical FOV 75, near plane 0.1,
+  composed like Viewmodel.update (hip * ELBOW * grip * ELBOW^-1; slide, mag, posed left arm, the straight block arm).
+  Constants are read out of Viewmodel.luau, so the scene follows the game. Also traces the muzzle / fist on screen and the
+  straight arm's nearest on-screen depth (vault rule: >= 0.25 from the eye).
+- `tools/anim/sheet.py`: 15-frame contact sheet (u, seconds, cues, muzzle + fist paths) + curves (turn, shift, fist
+  height, slide) + "arm nearest the eye". Sheets go to `assets/anim-review/<gun>/vN-<tac|empty>.png`, one per pass.
+- Pose picking: render the held frame for 6 candidates side by side, pick, then the whole clip. A rotation about the grip
+  (not the elbow) = position d - R*d + offset with d = -ELBOW (grip keys are applied about ELBOW).
+- Read every sheet for: the action hidden (behind the right wrist/sleeve), no anticipation, mechanical spacing (curves
+  with flat ramps), holds that freeze (no drift), the arm crossing the eye, and the return (fast, past the hold, settle).
+
+## Passes log
+- 2026-11-27 pass 1: index + pistol (P890, .50 GS), AR (M4, Kastov 762), SMG (MX9), RAAL belt, Bryson pump, SP-R, SPW.
+  Next: the prototype (pistol family) in the Blender review loop.
+- 2026-11-27 pistol (Pistol + Sovereign share RELOAD.Sovereign), v1 = game: the turn was mostly roll (-34) so the eye saw
+  the back of the slide; no anticipation; the mag well and the fist sat behind the right sleeve all through the load; the
+  empty slide release was an invisible thumb. v2: presentation lifted 0.25 and pitched 30 / yawed 25 / rolled 35 ABOUT THE
+  GRIP (left side + grip read), anticipation dip, flick, drift, buck; rack added: the arm crossed the eye (nearest 0.2).
+  v3: rack pose muzzle-LEFT, out and low (CoD does muzzle-left too), fist on the slide's left side: arm >= 0.57. v4: roll
+  45, the fresh mag comes in from the left of the grip. Lesson: a rigid right wrist means the grip bottom sits behind the
+  right sleeve from the eye whatever the turn; only the approach reads, the seat stays half hidden (as in v1). Rolling
+  muzzle-up-left showed the slide's back (and the user's rule is "tilts right").
+- Lune 0.11.1 (`~/.tools/bin/lune.exe`, user-approved 2026-11-28) runs Poses.luau offline for the Anim Lab sampler; Studio isn't needed to evaluate keys.
+- 2026-11-28 pistol v5 (user on v4: 'great', but the mag-in read as mesh clipping): the fresh mag now stops square under the well 0.39 out (mags 0.30-0.34 long + 0.05 gap) and goes straight up the axis; lighter mag body (BuildModels RECOLOR), dark baseplate as the lip. `tools/anim/clipscan.py` (mag OBBs vs gun parts, overlap allowed only with no sideways offset) caught v4 (MagBody 0.07 into MagWell while 0.06 sideways); v5 clean, Pistol + Sovereign, tac + empty.
+- 2026-11-28 pistol Play gate (TestLock ANIM, Outbreak-studio on the branch): in-game scan (mag parts vs gun parts, block fist vs gun parts, every u at 0.01) found what offline couldn't: the rack fist (rotated with the arm) sank 0.056 into the Pistol's SlideLip at the haul -> RACK (-0.19, 0.15); the seat overshoot pushed the fist 0.007 into the fatter Sovereign grip -> 0.003. Final: no mag clips, fist <= 0.005, fist >= 0.63 from the eye, Pistol + Sovereign, tac + empty; console clean. Sheets v6. Lesson: the offline clip scan covers the mag; the block fist's orientation comes from the arm, so scan the fist in Play (or add the arm frame to clipscan).
+- 2026-11-28 pistol v7 (playtest-reviewer FAIL on v6): from the eye the well sat on the right glove cuff, so the fresh mag vanished into the sleeve and the seated block fist sank 0.08 into the cuff; the rack fist slid 0.10 while the slide moved 0.02. Fix: the load pose turned muzzle-LEFT (yaw 60, still rolled right) = the gun in profile, the mag + gap readable; the fist holds the mag from its lower-left (seat gap 0.12 + side offset, folded into seatGap so the mag still moves only along the well); exits left first; RACK on the upper rear of the slide, moving only with the slide (0.02). Offline: review.py fistHit (fist vs right arm + gun) reproduces the reviewer's 0.08 -> now <= 0.008.
+- 2026-11-28 pistol v8 (reviewer FAIL on v7: the fist sat 0.12 under the mag and off screen while it went in, still in the right cuff at the seat, the rack on the slide's middle): the gun further out + up (fist + mag on screen from u 0.46), the fist touching the baseplate from its front-left (gap 0.09 + V(-0.06,0,-0.08)), RACK on the slide's rear (z +0.1, y 0.2). Offline: fist vs right arm/gun 0, cover <= 10.7 %.
+- 2026-11-28 pistol v8 reviewer: Pistol PASS; Sovereign FAIL only on the rack (one spot sat on the front of its short slide, the slide being locked 0.13 back). v9: pistolSpec(RACK) per gun on the LOCKED slide's rear serrations (Pistol z 0.15, Sovereign z 0.21, y 0.16).

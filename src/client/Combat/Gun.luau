@@ -169,10 +169,11 @@ local function shellReload(mine, empty)
 	if mine ~= token then
 		return
 	end
-	Viewmodel.shellEnd()
+	Viewmodel.shellEnd(empty)
 	if empty then
-		Viewmodel.pump(cfg.ReloadEnd * speed)
-		task.wait(cfg.ReloadEnd * speed)
+		local t = cfg.ReloadEnd * speed + 0.15 -- the hand lands on the pump before it racks (rest-layer review S1)
+		Viewmodel.pump(t, true)
+		task.wait(t)
 	end
 	if mine == token then
 		reloading = false

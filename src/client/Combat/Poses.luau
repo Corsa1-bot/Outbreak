@@ -740,6 +740,14 @@ function Poses.pump(u)
 	local grip = ID:Lerp(CFrame.new(0, -0.02, 0.03) * CFrame.Angles(rad(4), 0, rad(-3)), window(u, 0, 0.3, 0.6, 1))
 	return grip, CFrame.new(0, 0, PUMP_TRAVEL * back), 0, false, false, PUMP_TRAVEL * back
 end
+-- the shell reload's closing pump: the hand is still coming back from the belt, so the stroke waits for it to land (rest-
+-- layer review S1: it racked with no hand on it, seen only at full speed)
+function Poses.pumpLoad(u)
+	local back = smooth(0.4, 0.62, u) * (1 - smooth(0.68, 0.9, u))
+	local grip = ID:Lerp(CFrame.new(0, -0.02, 0.03) * CFrame.Angles(rad(4), 0, rad(-3)), window(u, 0.4, 0.58, 0.75, 1))
+	return grip, CFrame.new(0, 0, PUMP_TRAVEL * back), 0, false, false, PUMP_TRAVEL * back
+end
+Poses.cues.pumpLoad = { { 0.42, "Pump" }, { 0.62, "Eject" } }
 
 -- The simple left arm (user rules 2026-11-25: every reload uses the LEFT hand; the left arm is the straight arm with the
 -- block hand everywhere). These poses move the block hand only: `left` is its offset (grip space) from the gun's hold.

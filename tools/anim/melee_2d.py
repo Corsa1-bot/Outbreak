@@ -1,4 +1,4 @@
-"""Lane B melee 2D landmark match (review E14, lead 2026-11-28): a pose is matched to ONE reference frame by screen
+"""Lane B melee 2D landmark match (review E17, lead 2026-11-28): a pose is matched to ONE reference frame by screen
 landmarks: the grip (the right hand's centre) and the tip (head centre / blade tip) as fractions of a 16:9 frame (0,0 =
 top left), which also fix the haft angle and the visible length. The weapon lies ACROSS the view: tip . look = td in
 0.1-0.5 (the head a little further away than the hand), so the length on screen sets how near the rig is.

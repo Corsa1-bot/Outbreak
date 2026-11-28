@@ -101,7 +101,7 @@ def solve(weapon, write=True):
     L2d = float(np.linalg.norm((hold @ np.array([*m2.HEAD[weapon], 1.0]))[:3]))  # fist -> tip, arm-grip space
     for name, mv in clip["moves"].items():
         keys = mv["keys"]
-        # 2D landmark keys (review E14): "g2" / "t2" = grip / tip as screen fractions on the key's reference frame,
+        # 2D landmark keys (review E17): "g2" / "t2" = grip / tip as screen fractions on the key's reference frame,
         # "td" = tip . look (default 0.3); solved to a camera-space fist + aim point at the weapon's real length
         for k in keys:
             if "g2" in k:

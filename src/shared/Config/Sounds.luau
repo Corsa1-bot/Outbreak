@@ -61,9 +61,12 @@ return {
 	QuarrelFire = { Id = 9114001369, Volume = 0.75, Pitch = 1, Vary = 0.03, VolVary = 0.08, Length = 0.8 },
 	QuarrelLoad = { Id = 9114004483, Volume = 0.55, Pitch = 1, Vary = 0.02, VolVary = 0.05, Length = 1.4 },
 	-- Armoury II feel pass (2026-11-27, Lane B): each gun its own report + reload steps + dry click (PSE, StartAt measured in Play)
-	-- Sovereign .50: S&W .357 Magnum big-crack takes (not the Warden's), pitched down for the bigger round
-	SovereignFire = { Ids = { 9119296692, 9119295553, 9119297787 }, Volume = 0.85, Pitch = 0.84, Vary = 0.012, VolVary = 0.05, Length = 1.3 },
-	SovereignBody = { Id = 9112912936, Volume = 0.2, Pitch = 0.58, Vary = 0.012, VolVary = 0.05, Length = 0.45 },
+	-- Sovereign .50 (pass 3, user: poor; a Desert Eagle .50 as the listening reference): the S&W .357 Big Crack takes
+	-- (licensed) for the crack, our sub boom for the chest thump, a heavy slide clack, a long outdoor tail with slap-back
+	SovereignFire = { Ids = { 9119297472, 9119297471, 9119296692 }, Volume = 0.9, Pitch = 0.9, Vary = 0.012, VolVary = 0.05, Length = 0.7 },
+	SovereignBoom = { Ids = { 130701525665392, 120157181628670 }, Volume = 0.8, Pitch = 1, Vary = 0.02, VolVary = 0.05 },
+	SovereignClack = { Id = 9116357621, Volume = 0.22, Pitch = 1.3, Vary = 0.03, Length = 0.12, Delay = 0.07 },
+	SovereignTail = { Ids = { 108020703318289, 80524522249034 }, Volume = 0.45, Pitch = 1, Vary = 0.03, VolVary = 0.08, Delay = 0.02 },
 	SovereignMagRelease = { Id = 9117396716, Volume = 0.45, Pitch = 0.9, Vary = 0.03, Length = 0.15 },
 	SovereignMagOut = { Id = 9113104337, Volume = 0.55, Pitch = 0.88, Vary = 0.03, Length = 0.4 },
 	SovereignMagCatch = { Id = 9117396968, Volume = 0.3, Pitch = 0.95, Vary = 0.03, Length = 0.12 },
@@ -213,14 +216,14 @@ return {
 	HawkHit = { Ids = { 84033718244412, 90384604058870 }, Volume = 0.7, Pitch = 1, Vary = 0.03, VolVary = 0.08 }, -- 2026-11-28 own cut
 	RipsawHit = { Id = 9113734496, Volume = 0.6, Pitch = 1, Vary = 0.03, Length = 0.35 },
 	MeleeYank ={ Id = 9116197790, Volume = 0.6, Pitch = 0.72, Vary = 0.03 },
-	-- the Ripsaw's engine: one take of a running saw, looped between StartAt and StartAt + Length (Combat/Melee) and
-	-- pitched up while it grinds
-	-- (PSE Chainsaw Sputtering 2: its steady running stretch, 2.6-4.2 s, measured by PlaybackLoudness in Play)
-	RipsawEngine = { Id = 9113765579, Volume = 0.45, Pitch = 1, StartAt = 2.6, Length = 1.6 },
+	-- the Ripsaw's engine (pass 3): seamless idle + full-rev loops from one two-stroke saw recording (Sonniss GDC 2024),
+	-- crossfaded by the trigger in Combat/Melee
+	RipIdle = { Id = 111370523236096, Volume = 0.32, Pitch = 1 },
+	RipRev = { Id = 72792694324729, Volume = 0.5, Pitch = 1 },
 	RipsawStart = { Id = 9125435827, Volume = 0.45, Pitch = 1, Vary = 0.02 },
 	-- melee sound pass 2 (Lane A, 2026-11-28): own cuts layered from CC0 Kenney / rubberduck + Sonniss GDC 2024 (licence
 	-- in C:/Users/yaq/Audio/SFX/SOURCES.txt; raw packs never in the repo), uploaded private to the group. Combat/Melee FEEL
-	FirebreakWhoosh = { Id = 105840534416377, Volume = 0.6, Pitch = 1, Vary = 0.04, VolVary = 0.08 },
+	FirebreakWhoosh = { Ids = { 116408188004469, 75685115662481, 104273695835345 }, Volume = 0.75, Pitch = 1, Vary = 0.03, VolVary = 0.08 }, -- pass 3: heavy low axe swoosh
 	FirebreakHit = { Ids = { 96763536654559, 98427667251787, 132344639965968 }, Volume = 0.85, Pitch = 1, Vary = 0.03, VolVary = 0.08 },
 	FirebreakHead = { Ids = { 118106456941356, 133742144619826 }, Volume = 0.9, Pitch = 1, Vary = 0.03, VolVary = 0.06 },
 	TsukiWhistle = { Id = 76335598551048, Volume = 0.5, Pitch = 1, Vary = 0.04, VolVary = 0.08 },
@@ -234,5 +237,14 @@ return {
 	WetPull = { Ids = { 123060189960772, 73695048869115 }, Volume = 0.5, Pitch = 1, Vary = 0.04 },
 	HardMetal = { Ids = { 127337943127501, 125351970469090 }, Volume = 0.6, Pitch = 1, Vary = 0.05, VolVary = 0.08, Near = 8, Far = 90 },
 	HardWood = { Ids = { 91282954800492, 99411203281079 }, Volume = 0.6, Pitch = 1, Vary = 0.05, VolVary = 0.08, Near = 8, Far = 90 },
-	ZombiePain = { Ids = { 78915596587217, 105965143632551, 107231123274038, 100908592826857 }, Volume = 0.55, Pitch = 1, Vary = 0.06, VolVary = 0.1, Near = 8, Far = 100 },
+	-- Thumper reload (pass 3, re-timed to the #381 animation; Kenney / rubberduck CC0 + a Sonniss scrape, each cut to start on
+	-- its transient): lever, barrel drops open, case drawn, the empty clatters down, round slid in, seats, snaps shut, palm slap
+	ThumperLatch = { Id = 114480482887414, Volume = 0.45, Pitch = 1, Vary = 0.03 },
+	ThumperOpen = { Id = 75165330015600, Volume = 0.6, Pitch = 1, Vary = 0.03, VolVary = 0.06 },
+	ThumperCaseOut = { Id = 80090679920285, Volume = 0.45, Pitch = 1, Vary = 0.04 },
+	ThumperCaseLand = { Id = 75295819663242, Volume = 0.4, Pitch = 1, Vary = 0.06, VolVary = 0.1, Delay = 0.38 },
+	ThumperRoundIn = { Id = 91845164699447, Volume = 0.5, Pitch = 1, Vary = 0.03, Length = 0.15 },
+	ThumperSeat = { Id = 124995752868922, Volume = 0.6, Pitch = 1, Vary = 0.03 },
+	ThumperClose = { Id = 106950824016777, Volume = 0.75, Pitch = 1, Vary = 0.03, VolVary = 0.06 },
+	ThumperSlap = { Id = 112475469215131, Volume = 0.4, Pitch = 1, Vary = 0.04 },
 }

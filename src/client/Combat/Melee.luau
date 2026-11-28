@@ -27,8 +27,8 @@ local name, cfg
 local combo, lastEnd = 0, -math.huge -- which of cfg.Moves comes next; the combo starts over after ComboReset s idle
 
 -- per weapon sounds (Config/Sounds; melee sound pass 2026-11-28: each melee its own whoosh, flesh hit, head / lodge
--- hit, a layer under it, and the old shared sound as a fallback) + camera kick scale. Every hit also gets a zombie pain
--- from where it landed; a swing into a wall hits the wall (metal / wood by material) instead of whiffing.
+-- hit, a layer under it, and the old shared sound as a fallback) + camera kick scale. A swing into a wall hits the wall
+-- (metal / wood by material) instead of whiffing. No pain vocal on hits (user 2026-11-28): the zombies' own voices do it.
 local FEEL = {
 	Tsukiyo = { whoosh = "TsukiWhistle", hit = "TsukiSlice", head = "TsukiLodge", layer = "GoreSplat", kick = 1,
 		old = { whoosh = "MeleeWhooshBlade", hit = "MeleeHitBlade" } },
@@ -46,48 +46,55 @@ local function sound(feel, key, at)
 	end
 	return s
 end
-local painAt = 0 -- zombie pain: at most one every 0.35 s (the Ripsaw grinds 9 ticks a second)
 
--- Ripsaw engine: one running take looped between StartAt and StartAt + Length; idles low, revs while grinding
+-- Ripsaw engine (2026-11-28 pass 3, user: the old run loop was terrible): two seamless loops cut from one recorded
+-- two-stroke saw, the idle and the full rev, both always running and crossfaded (equal power) by the trigger; a small
+-- pitch bend rides the rev up, and the chain biting flesh drags it down (engineLoad).
 local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
-local engine, engineConn
+local engines, engineConn = {}, nil
 local engineLoad = 0
 local function stopEngine()
 	if engineConn then
 		engineConn:Disconnect()
 		engineConn = nil
 	end
-	if engine then
-		engine:Destroy()
-		engine = nil
+	for _, s in engines do
+		s:Destroy()
 	end
+	engines = {}
+end
+local function loopOf(key)
+	local e = Sounds[key]
+	local s = Instance.new("Sound")
+	s.Name = key
+	s.SoundId = "rbxassetid://" .. e.Id
+	s.Volume = 0
+	s.Looped = true
+	s.SoundGroup = Sfx.groups.SFX
+	s.Parent = Sfx.groups.SFX
+	s:Play()
+	return s, e
 end
 local function startEngine()
 	stopEngine()
-	local e = Sounds.RipsawEngine
-	if not e then
+	if not (Sounds.RipIdle and Sounds.RipRev) then
 		return
 	end
 	Sfx.play("RipsawStart")
-	engine = Instance.new("Sound")
-	engine.Name = "RipsawEngine"
-	engine.SoundId = "rbxassetid://" .. e.Id
-	engine.Volume = 0
-	engine.Looped = true
-	engine.SoundGroup = Sfx.groups.SFX
-	engine.Parent = Sfx.groups.SFX
-	engine.TimePosition = e.StartAt
-	engine:Play()
+	local idle, ie = loopOf("RipIdle")
+	local revS, re = loopOf("RipRev")
+	engines = { idle, revS }
 	local rev = 0
 	engineConn = RunService.Heartbeat:Connect(function(dt)
-		if engine.TimePosition > e.StartAt + e.Length or engine.TimePosition < e.StartAt then
-			engine.TimePosition = e.StartAt
-		end
-		rev += ((Melee.held and 1 or 0) - rev) * math.min(1, dt * 6)
+		-- revs up quicker than it drops back, like a throttle
+		local want = Melee.held and 1 or 0
+		rev += (want - rev) * math.min(1, dt * (want > rev and 7 or 3.5))
 		engineLoad = math.max(0, engineLoad - dt * 3)
-		-- load-down: the chain biting flesh drags the engine's pitch down, it climbs back as it frees
-		engine.PlaybackSpeed = e.Pitch * (0.82 + 0.38 * rev) * (1 - 0.16 * engineLoad)
-		engine.Volume = e.Volume * (0.55 + 0.9 * rev)
+		local bend = 1 - 0.1 * engineLoad
+		idle.PlaybackSpeed = ie.Pitch * (1 + 0.12 * rev) * bend
+		revS.PlaybackSpeed = re.Pitch * (0.9 + 0.1 * rev) * bend
+		idle.Volume = ie.Volume * math.cos(rev * math.pi / 2)
+		revS.Volume = re.Volume * math.sin(rev * math.pi / 2)
 	end)
 end
 
@@ -239,10 +246,6 @@ local function cut(weapon, move)
 	end
 	if cfg.Hold then
 		engineLoad = 1
-	end
-	if os.clock() - painAt > 0.35 then
-		painAt = os.clock()
-		Sfx.play("ZombiePain", sent[1][2])
 	end
 	if not cfg.Hold then
 		-- weight: the swing holds on contact, the view jolts with it (heavier weapons more)

@@ -472,7 +472,7 @@ local SIMPLE = {
 	-- (fist = grip-space offset off LeftGrip; hold = where the straight forearm comes from, camera space)
 	Firebreak = { fist = Vector3.new(-0.089, -0.538, -0.131), hold = Vector3.new(-1.2, -1.4, -0.8) }, -- low on the haft by the knob, 0.11 off its axis (the cuff clears the tape wrap)
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
-	Tsukiyo = { fist = Vector3.new(-0.11, 0.051, 0.005), hold = Vector3.new(-0.9, -1.5, -0.6) }, -- by the pommel, under the right hand
+	Tsukiyo = { fist = Vector3.new(0, -0.059, 0.005), hold = Vector3.new(-0.9, -1.5, -0.6) }, -- by the pommel, under the right hand (offline sweep: the cuff clear of the tsuka in every swing frame)
 	Ripsaw = { fist = Vector3.new(0.11, 0.103, 0.284), hold = Vector3.new(-0.6, -1.6, -0.8) }, -- on the left side of the loop handle (on its top the cuff sat in the body)
 }
 local DOWN = Vector3.new(0, -1, 0)

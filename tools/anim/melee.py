@@ -86,8 +86,8 @@ def moves():
             name = m.group(1); out[name] = []; continue
         k = re.match(r"\s*K\(([^)]*)\)", line)
         if name and k:
-            v = [float(x) for x in k.group(1).split(",")] + [0]
-            out[name].append({"u": v[0], "p": Vector(v[1:4]), "r": Vector(v[4:7]), "t": v[7]})
+            v = [float(x) for x in k.group(1).split(",")] + [0, 0, 0, 0]
+            out[name].append({"u": v[0], "p": Vector(v[1:4]), "r": Vector(v[4:7]), "t": v[7], "l": Vector(v[8:11])})
         elif line.startswith("}"):
             name = None
     return out
@@ -118,14 +118,14 @@ def sample(keys, u):
             t2, t3 = t * t, t * t * t
             h00, h10, h01, h11 = 2 * t3 - 3 * t2 + 1, t3 - 2 * t2 + t, -2 * t3 + 3 * t2, t3 - t2
             res = []
-            for f in ("p", "r", "t"):
+            for f in ("p", "r", "t", "l"):
                 va = [a[f]] if f == "t" else list(a[f])
                 vb = [b[f]] if f == "t" else list(b[f])
                 ta, tb = tangent(keys, i - 1, f), tangent(keys, i, f)
                 res.append([va[j] * h00 + ta[j] * h10 * h + vb[j] * h01 + tb[j] * h11 * h for j in range(len(va))])
-            return Vector(res[0]), Vector(res[1]), res[2][0]
+            return Vector(res[0]), Vector(res[1]), res[2][0], Vector(res[3])
     k = keys[-1]
-    return k["p"], k["r"], k["t"]
+    return k["p"], k["r"], k["t"], k["l"]
 
 
 # --- the built weapon (Studio dump) ---
@@ -296,10 +296,11 @@ for shot in shots:
         sp["hold"] = Vector(shot["shoulder"])
     if sp and shot.get("away") is not None:
         sp["away"] = shot["away"]
-    tw, pose, one = 0.0, Matrix.Identity(4), False
+    tw, pose, one, lkey = 0.0, Matrix.Identity(4), False, Vector()
     if shot.get("move"):
         side = shot.get("side", 1)
-        p, r, tw = sample(MOVES[shot["move"]], shot.get("u", 0))
+        p, r, tw, lkey = sample(MOVES[shot["move"]], shot.get("u", 0))
+        lkey = Vector((lkey.x * side, lkey.y, lkey.z))
         tw *= side
         pose = T(p.x * side, p.y, p.z) @ angles(math.radians(r.x), math.radians(r.y * side), math.radians(r.z * side))
         one = shot.get("oneHand", False)
@@ -315,7 +316,10 @@ for shot in shots:
     # the straight left arm (SIMPLE weapons, not one-handed)
     straight = None
     if sp and not sp["away"] and not one and "LeftGrip" in marks:
-        point = (G @ ((hold @ marks["LeftGrip"].to_4d()).to_3d() + sp["fist"]).to_4d()).to_3d()
+        lshift = Vector(shot.get("lshift", (0, 0, 0)))  # grip space, on top of the rest (a move's left-hand key)
+        if shot.get("move") and not shot.get("nolkey"):
+            lshift = lshift + lkey  # the move's own keyed left-hand shift (MeleeMoves K ... lx, ly, lz)
+        point = (G @ ((hold @ marks["LeftGrip"].to_4d()).to_3d() + sp["fist"] + lshift).to_4d()).to_3d()
         shoulder = sp["hold"] or ARM_HOLD
         d = (point - shoulder).normalized()
         x = Vector((0, 1, 0)).cross(d).normalized()
@@ -373,6 +377,7 @@ for shot in shots:
                     break
     tr = {"label": shot["label"], "grip": screen(G.translation), "far": screen(far[0].translation), "farPart": far[2],
           "cover": {k: round(v / 576 * 100, 1) for k, v in cover.items()}, "crosshair": sorted(set(centre)),
+          "lfTouch": max([h[0] for h in hits + wraps if h[1] == "L_Fist"] or [0]),  # the left fist still on the haft?
           "contacts": hits[:40], "wraps": len(wraps), "wrapMax": max([w[0] for w in wraps] or [0])}
     for mk in ("Tip", "EdgeMid", "Pick"):  # the edge / blade spots (contact should put the edge on the crosshair)
         if mk in marks:
@@ -380,7 +385,8 @@ for shot in shots:
     if straight is not None:
         tr["leftFist"] = screen((straight @ Vector((0, 0, FIST_AT, 1))).to_3d())
     trace.append(tr)
-    sc.render.filepath = os.path.join(out, shot["label"] + ".png")
-    bpy.ops.render.render(write_still=True)
+    if not shot.get("norender"):  # searches only want the trace
+        sc.render.filepath = os.path.join(out, shot["label"] + ".png")
+        bpy.ops.render.render(write_still=True)
 json.dump(trace, open(os.path.join(out, "trace.json"), "w"), indent=1)
 print("MELEE done", len(shots), "->", out)

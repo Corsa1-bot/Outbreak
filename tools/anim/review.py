@@ -121,6 +121,8 @@ gm = markers(gunk)
 grip0 = T(*gm.get("Grip", Vector()))
 slide_main = bolt_main = None
 CYLINDER_SWING = math.radians(float(re.search(r"local CYLINDER_SWING = rad\(%s\)" % NUM, VM).group(1)))
+_co = re.search(r"local CYLINDER_OUT = %s" % NUM, VM)
+CYLINDER_OUT = float(_co.group(1)) if _co else 0.0  # swung out this much further off the frame (grip X); the loader goes with it
 BOLT_PULL = float(re.search(r"local BOLT_KICK, BOLT_PULL = %s, %s" % (NUM, NUM), VM).group(2))
 for g in gunk:
     if "parts" not in g:
@@ -241,10 +243,10 @@ def frame_mats(f):
         sh1 = G @ T(*(brk[5] or (0, 0, 0))) @ rot
         sh2 = G @ T(*(brk[6] or (0, 0, 0))) @ rot
     if len(f) > 10 and clip.get("kind") == "revolver":  # revolver: the cylinder swings about the crane (bore axis), the ejector pushes, the loader rides the hand
-        swing, eject, _, _, off = f[10]
+        swing, eject, _, _, off = f[10][:5]
         c = gm.get("Crane", Vector()) - gm.get("Grip", Vector())
-        cyl_m = G @ T(*c) @ Matrix.Rotation(CYLINDER_SWING * swing, 4, Vector((0, 0, -1))) @ T(*(-c)) @ T(0, 0, -0.04 * eject)
-        load_m = G @ T(*(off or (0, 0, 0)))
+        cyl_m = G @ T(CYLINDER_OUT * swing, 0, 0) @ T(*c) @ Matrix.Rotation(CYLINDER_SWING * swing, 4, Vector((0, 0, -1))) @ T(*(-c)) @ T(0, 0, -0.04 * eject)
+        load_m = G @ T(CYLINDER_OUT, 0, 0) @ T(*(off or (0, 0, 0)))
     return {"gun": G, "right": G, "Slide": slide_m, "Mag": mag_m, "Bolt": bolt_m, "Cylinder": cyl_m, "Loader": load_m, "Barrels": bar_m, "Shell1": sh1, "Shell2": sh2, "posed": posed, "straight": straight}, hidden, fist_on
 
 from bpy_extras.object_utils import world_to_camera_view
@@ -332,7 +334,7 @@ for i, f in enumerate(frames):
             b = f[10]
             o.hide_render = not (b[0] > 0.02 and (b[3] or b[4]))
             continue
-        o.hide_render = frame is None or (rev is not None and ((kind == "Loader" and not rev[3]) or (o.get("round") and rev[2]))) or (kind == "Mag" and (hidden or (out_now and BELT.match(o.name) is not None))) or (kind == "posed" and fist_on)
+        o.hide_render = frame is None or (rev is not None and ((kind == "Loader" and (not rev[3] or (re.match(r"^Round(Case|Tip)", o.name) is not None and len(rev) > 5 and not rev[5]))) or (o.get("round") and rev[2]))) or (kind == "Mag" and (hidden or (out_now and BELT.match(o.name) is not None))) or (kind == "posed" and fist_on)
     G = ms["gun"]
     tr = {"muzzle": screen((G @ Vector((*muzzle, 1))).to_3d()), "grip": screen(G.translation)}
     if ms["straight"] is not None:
@@ -386,6 +388,23 @@ for i, f in enumerate(frames):
                 if d2 > worst[0]:
                     worst = (d2, kind2 + ":" + o2.name)
         tr["fistHit"] = [round(worst[0], 3), worst[1]]
+    # a revolver's swung-out cylinder and its loader vs the frame (Warden review A3: rims 0.009, loader 0.014 into it);
+    # the crane is hinged to the frame by design
+    if clip.get("kind") == "revolver":
+        worst = {"loaderGun": (9.0, ""), "cylGun": (9.0, "")}
+        for a, ka, ra in parts:
+            if ka not in ("Loader", "Cylinder") or a.hide_render or a.name.startswith("Crane"):
+                continue
+            am_ = ms[ka] @ ra
+            key = "loaderGun" if ka == "Loader" else "cylGun"
+            for b, kb, rb in parts:
+                if kb != "gun" or b.hide_render:
+                    continue
+                g = sat_gap(am_, Vector(a["half"]), ms["gun"] @ rb, Vector(b["half"]))
+                if g < worst[key][0]:
+                    worst[key] = (g, a.name + "x" + b.name)
+        for k, v in worst.items():
+            tr[k] = [round(v[0], 3), v[1]]
     trace.append(tr)
     sc.render.filepath = os.path.join(out, "f_%03d.png" % i)
     bpy.ops.render.render(write_still=True)

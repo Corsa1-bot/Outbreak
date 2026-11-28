@@ -257,13 +257,12 @@ do
 	-- Pistol v9 (user 2026-11-28: v8's profile turn swung the gun out on a straight right arm; wanted the empty-mag reload
 	-- with the slide-release click). Back to the approved v5 structure and pose (assets/anim-review/pistol/v5-vs-v8.png):
 	-- close to the body, small angles. The old mag drops free (a small tip, no throw), the fresh one lines up under the well
-	-- with a gap and goes straight up, the gun bucks; empty: the block fist goes up the grip's left side to the slide stop,
-	-- presses it, the slide snaps home (the gun jolts). Tac is the same minus the release (its slide is already forward).
-	-- (keys in Poses.PISTOL: load = v5's pose, lifted and turned about the grip; stop = the block fist on the slide stop
-	-- from below and behind, its top edge on the lever (SlideStop at (-0.048, 0.081, -0.122)): level with it the fist and
-	-- sleeve covered the slide as it snapped home)
+	-- with a gap and goes straight up, the gun bucks; empty: the left hand leaves and the right thumb clicks the slide
+	-- release: the gun twitches with the press, the slide snaps home, the gun jolts (a block fist on the slide stop ran into
+	-- the right hand's fingers wrapping the grip, or covered the slide). Tac is the same minus the release.
+	-- (Poses.PISTOL.load / loadTurn: v5's pose, turned about the grip, lower)
 	Poses.RELOAD.Pistol = function(arg, empty)
-		local T5, TR5, STOP = Poses.PISTOL.load, Poses.PISTOL.loadTurn, Poses.PISTOL.stop
+		local T5, TR5 = Poses.PISTOL.load, Poses.PISTOL.loadTurn
 		local S, O = arg.seat + arg.out * 0.055, arg.out -- (v5) the fist under the baseplate
 		local P = Poses.PISTOL.pocket
 		local s = empty and 0.86 or 1 -- an empty reload does the mag in this share, then the release
@@ -292,28 +291,21 @@ do
 		}
 		if empty then
 			for _, k in {
-				key(0.69, T5 + V(0, 0.004, 0), TR5 + V(0, 0, 1.5)), -- turns a touch to the hand for the release
-				key(0.715, T5 + V(0, -0.006, 0), TR5 + V(-1.5, 0, 1.5), true), -- the press
-				key(0.735, T5 + V(0, 0.014, 0.018), TR5 + V(5, 0, 2.5)), -- the slide slams home: the gun jolts back and up
-				key(0.775, T5 + V(0, -0.004, -0.004), TR5 + V(-1.5, 0, -0.5)),
-				key(0.8, T5, TR5),
-				key(0.9, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), -- back to the hold, past it
-				key(0.97, Z, Z),
+				key(0.625, T5 + V(0, -0.006, 0), TR5 + V(-1.5, 0, 1.5), true), -- the thumb presses the release: a twitch
+				key(0.645, T5 + V(0, 0.014, 0.018), TR5 + V(5, 0, 2.5)), -- the slide slams home: the gun jolts back and up
+				key(0.685, T5 + V(0, -0.004, -0.004), TR5 + V(-1.5, 0, -0.5)),
+				key(0.72, T5, TR5),
+				key(0.84, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), -- back to the hold, past it
+				key(0.93, Z, Z),
 			} do
 				table.insert(grip, k)
 			end
-			for _, k in {
-				{ 0.62, S + V(-0.1, 0.03, -0.07) }, -- off the baseplate forward, up the grip's left side (straight up it ran 0.08 into the right cuff)
-				{ 0.67, STOP + V(-0.035, 0.03, 0.01) },
-				{ 0.69, STOP, stop = true }, -- on the slide stop, a beat
-				{ 0.715, STOP + V(0.008, -0.02, 0), stop = true }, -- presses it down: the slide snaps forward
-				{ 0.76, STOP + V(-0.08, -0.04, 0.03) }, { 0.86, P },
-			} do
+			for _, k in { { 0.66, S + V(-0.12, -0.04, -0.03) }, { 0.78, P } } do -- the hand leaves down-left
 				table.insert(hand, k)
 			end
-			slide = { { 0, 1 }, { 0.715, 1, stop = true }, { 0.73, 0 } }
-			fistOff, back = 0.86, 0.86
-			table.insert(cues, { 0.715, "SlideRelease" })
+			slide = { { 0, 1 }, { 0.63, 1, stop = true }, { 0.645, 0 } }
+			fistOff, back = 0.8, 0.8
+			table.insert(cues, { 0.63, "SlideRelease" })
 		else
 			table.insert(grip, key(0.86, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6))) -- back to the hold, past it
 			table.insert(grip, key(0.95, Z, Z))
@@ -1064,7 +1056,6 @@ Poses.PISTOL = {
 	-- brought the left fist to the crosshair, its forearm across the middle of the screen (Play 2026-11-28)
 	load = Vector3.new(-0.17, -0.15, -0.26),
 	loadTurn = Vector3.new(32, 20, -45),
-	stop = Vector3.new(-0.14, -0.02, -0.05),
 }
 function Poses.pistol(u, arg)
 	if arg.track then

@@ -1,6 +1,6 @@
 """Anim Lab: frames out of a Studio video_capture (review E11: judge reload timing at full speed, not from frozen frames).
 blender -b --factory-startup --python tools/anim/vidframes.py -- <video.mp4> <outdir> [n=16] [first last]  (a frame range: every frame)
-Blender's own ffmpeg reads the mp4 through the sequencer; writes n evenly spaced frames as f_XX.png plus fps.txt."""
+Blender's own ffmpeg reads the mp4 through the sequencer; writes n evenly spaced frames as f_XXX.png (3 digits: they sort) plus fps.txt."""
 import sys, os
 import bpy
 
@@ -24,7 +24,7 @@ sc.frame_start, sc.frame_end = 1, total
 frames = list(range(int(a[3]), int(a[4]) + 1)) if len(a) > 4 else [1 + round(i * (total - 1) / max(1, n - 1)) for i in range(n)]
 for i, f in enumerate(frames):
     sc.frame_set(f)
-    sc.render.filepath = os.path.join(out, "f_%02d.png" % i)
+    sc.render.filepath = os.path.join(out, "f_%03d.png" % i)
     bpy.ops.render.render(write_still=True)
 open(os.path.join(out, "fps.txt"), "w").write("%s %s" % (fps, total))
 print("VIDFRAMES", total, "frames at", fps, "fps ->", out)

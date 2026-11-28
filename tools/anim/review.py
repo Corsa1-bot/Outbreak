@@ -417,7 +417,11 @@ for i, f in enumerate(frames):
                     worst[key] = (g, a.name + "x" + b.name)
         for k, v in worst.items():
             tr[k] = [round(v[0], 3), v[1]]
+    if ms.get("Mag") is not None:
+        tr["mag"] = screen(ms["Mag"].translation)  # the mag's origin on screen (is the mag work in view?)
     trace.append(tr)
+    if os.environ.get("ANIMLAB_TRACE_ONLY"):  # numbers only (pose tuning): skip the renders
+        continue
     sc.render.filepath = os.path.join(out, "f_%03d.png" % i)
     bpy.ops.render.render(write_still=True)
 json.dump(trace, open(os.path.join(out, "trace.json"), "w"))

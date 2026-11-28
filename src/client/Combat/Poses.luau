@@ -397,16 +397,6 @@ local function swapSpec(o)
 			t.hand, t.grip, t.cues = hand, grip, cues
 			t.magOff, t.tossAt, t.newAt, t.magHome = 0.2 * s, 0.35 * s, 0.45 * s, 0.7 * s
 		end
-		if o.fetch then
-			-- o.fetch = u (x s) the hand reaches the mag's side: it leaves the hold at once, dips (clear of the trigger guard) and
-			-- reaches the mag's side over a longer stretch. A mag far
-			-- from the hold (the Kestrel's, behind the grip) made the dip-then-reach a pop: 0.36 of the screen in 0.05 s
-			local h = { { 0, Z }, { 0.05 * s, o.fetchDip or DROP }, { o.fetch * s, via }, { 0.17 * s, at, stop = true } } -- (the dip clears the trigger guard)
-			for k = 6, #t.hand do
-				table.insert(h, t.hand[k])
-			end
-			t.hand = h
-		end
 		if empty and o.charge == "slap" then
 			-- the bolt sat locked back the whole reload; the block hand comes up the receiver's side and slaps the release:
 			-- the bolt slams home, the gun jolts (older rifles / MGs whose handle is out of the left hand's straight reach)
@@ -463,6 +453,17 @@ local function swapSpec(o)
 			table.insert(hand, { 0.88, Z })
 			table.insert(grip, key(0.86, T * -0.06, TR * -0.06)) -- back to the hold, past it
 			table.insert(grip, key(0.96, Z, Z))
+		end
+		if o.fetch then
+			-- (last, after the charge keys: run before them, it dropped the whole bolt charge, #397)
+			-- o.fetch = u (x s) the hand reaches the mag's side: it leaves the hold at once, dips (clear of the trigger guard) and
+			-- reaches the mag's side over a longer stretch. A mag far
+			-- from the hold (the Kestrel's, behind the grip) made the dip-then-reach a pop: 0.36 of the screen in 0.05 s
+			local h = { { 0, Z }, { 0.05 * s, o.fetchDip or DROP }, { o.fetch * s, via }, { 0.17 * s, at, stop = true } } -- (the dip clears the trigger guard)
+			for k = 6, #t.hand do
+				table.insert(h, t.hand[k])
+			end
+			t.hand = h
 		end
 		return t
 	end

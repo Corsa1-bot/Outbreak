@@ -19,7 +19,7 @@ local Kit6 = require(script.Parent.ModelKit3)
 local Kit7 = require(script.Parent.ModelKit4)
 -- MeleeKit: Armoury II melee (Knuckler, Hawk, Tsukiyo, Firebreak, Ripsaw), same tool on assets/design/Armoury2/melee-kit.mjs
 local KitMelee = require(script.Parent.MeleeKit)
-local REV = "b12" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b13" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. REV
 
@@ -64,6 +64,9 @@ local WALNUT = { ["6b4a2e"] = Color3.fromHex("40322a"), ["8a6a46"] = Color3.from
 -- (the rest lift a detail off a face it shared a plane with: z-fighting)
 local NUDGE = { MG = { AmmoLid = Vector3.new(0, 0.012, 0), ChargingSlot = Vector3.new(0.003, 0, 0) },
 	Shotgun = { StockComb = Vector3.new(0, -0.03, 0) }, Speakeasy = { BoltFace = Vector3.new(0.003, 0, 0), RearSightLeft = Vector3.new(-0.008, 0, 0), RearSightRight = Vector3.new(0.008, 0, 0) } }
+-- parts recoloured by name (hex): the pistols' mag body a lighter metal than the grip, so a fresh mag reads as its own part
+-- going into the well (user 2026-11-28: it read as mesh clipping into the grip); the dark baseplate stays as its lip
+local RECOLOR = { Pistol = { MagBody = "60646a" }, Sovereign = { MagBody = "54585d" } }
 -- groups swapped out of the design kit. Speakeasy: a straight box mag instead of the drum (user's reference).
 local OVERRIDE = {
 	Speakeasy = {
@@ -132,6 +135,10 @@ local function makePart(e, parent: Instance, base: CFrame, scale: Vector3?)
 		tint = nil
 	end
 	p.Color = tint or Color3.fromHex(e.color)
+	local recolor = RECOLOR[building] and RECOLOR[building][e.name]
+	if recolor then
+		p.Color = Color3.fromHex(recolor)
+	end
 	local glow = e.glow and e.slot ~= "Visor" -- the riot visor is tinted glass, not a light
 	p.Material = glow and Enum.Material.Neon or MAT[e.slot] or Enum.Material.SmoothPlastic
 	if PLAIN_WOOD[building] then

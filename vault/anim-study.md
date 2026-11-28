@@ -85,3 +85,4 @@ camera still (palm trees never move), so camera motion below is ours to add, sma
   right sleeve from the eye whatever the turn; only the approach reads, the seat stays half hidden (as in v1). Rolling
   muzzle-up-left showed the slide's back (and the user's rule is "tilts right").
 - Lune 0.11.1 (`~/.tools/bin/lune.exe`, user-approved 2026-11-28) runs Poses.luau offline for the Anim Lab sampler; Studio isn't needed to evaluate keys.
+- 2026-11-28 pistol v5 (user on v4: 'great', but the mag-in read as mesh clipping): the fresh mag now stops square under the well 0.39 out (mags 0.30-0.34 long + 0.05 gap) and goes straight up the axis; lighter mag body (BuildModels RECOLOR), dark baseplate as the lip. `tools/anim/clipscan.py` (mag OBBs vs gun parts, overlap allowed only with no sideways offset) caught v4 (MagBody 0.07 into MagWell while 0.06 sideways); v5 clean, Pistol + Sovereign, tac + empty.

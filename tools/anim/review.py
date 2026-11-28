@@ -58,6 +58,10 @@ FIST_AT = float(re.search(r"local FIST_AT = CFrame\.new\(0, 0, %s\)" % NUM, VM).
 SLIDE_COCKED = float(re.search(r"local SLIDE_COCKED = %s" % NUM, VM).group(1))
 GLOVE = tuple(int(v) for v in re.search(r"local GLOVE = Color3\.fromRGB\((\d+), (\d+), (\d+)\)", VM).groups())
 HAND_PARTS = set(re.findall(r"(\w+) = true", re.search(r"local HAND_PARTS = \{([^}]*)\}", VM).group(1)))
+BM = open(os.path.join(BUILD, "BuildModels.luau"), encoding="utf-8").read()
+_rc = re.search(r"\nlocal RECOLOR = \{(.*?)\n", BM)
+_rg = re.search(r"%s = \{([^}]*)\}" % gun_name, _rc.group(1)) if _rc else None
+RECOLOR = dict(re.findall(r'(\w+) = "([0-9a-f]{6})"', _rg.group(1))) if _rg else {}  # BuildModels per-part recolours
 TINT = {"6c7862": (86, 100, 92), "485241": (58, 70, 64), "69665a": (82, 80, 74), "7b7e81": (66, 68, 72)}
 
 # --- kits (BuildModels order: BoxKit wins, then ArmouryKit, then ModelKit) ---
@@ -121,6 +125,9 @@ slide_main = None
 for g in gunk:
     if "parts" not in g:
         continue
+    for p in g["parts"]:
+        if p["name"] in RECOLOR:
+            p["color"] = RECOLOR[p["name"]]
     kind = g["group"] if g["group"] in ("Slide", "Mag") else "gun"
     if kind == "Slide":
         slide_main = grip0.inverted() @ kitcf(biggest(g["parts"])["cf"])

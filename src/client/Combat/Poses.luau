@@ -166,7 +166,7 @@ Poses.RELOAD = {}
 -- Pistol family (Pistol, Sovereign), Anim Lab pass from the CoD study (vault/anim-study.md, sheets in assets/anim-review/pistol):
 -- a dip the other way first (anticipation), then the gun swings up past its pose and settles, tilted right AND lifted and
 -- pitched up about the grip so its left side and grip read (the old tilt showed the back of the slide); a wrist flick
--- throws the old mag; the gun drifts while the block hand fetches the fresh one, lines it up in the well's mouth (a beat),
+-- throws the old mag; the gun drifts while the block hand fetches the fresh one, lines it up under the well (a beat),
 -- drives it home (the gun bucks) and leaves; back past the hold and settle. Empty: the gun turns muzzle-left and low so the
 -- block fist takes the slide from its left side (CoD racks it; the old thumb release didn't read), hauls it back (the gun
 -- tugs), lets it fly (the gun jolts), back to the hold. All grip keys are numbers (Blender review: tools/anim).
@@ -194,14 +194,17 @@ do
 			key(0.7 * s, T + V(0, -0.01, -0.004), TR + V(-2.5, 0, -0.8)),
 			key(0.74 * s, T, TR, true),
 		}
-		local line = S + O * 0.3 + V(-0.14, 0, 0.04) -- from the left of the grip: under it, the right wrist hides the hand
+		-- the fresh mag comes up from the left, stops square under the well with a 0.05 gap (its top clear of the grip: the
+		-- mags are 0.30-0.34 long, tools/anim/clipscan.py), then goes straight up the well axis, a touch past the seat and
+		-- back (user 2026-11-28: a mag that slid in sideways read as mesh clipping into the grip)
+		local under = S + O * 0.39
 		local hand = {
-			{ 0, P }, { 0.28 * s, P, stop = true }, { 0.43 * s, line }, { 0.52 * s, S + O * 0.16 },
-			{ 0.58 * s, S + O * 0.1, stop = true }, -- in the well's mouth, a beat
-			{ 0.645 * s, S - O * 0.006 }, { 0.665 * s, S, stop = true }, { 0.7 * s, S },
+			{ 0, P }, { 0.28 * s, P, stop = true }, { 0.43 * s, under + O * 0.12 + V(-0.14, 0, 0.04) },
+			{ 0.52 * s, under, stop = true }, -- lined up under the well, a beat
+			{ 0.6 * s, S + O * 0.1 }, { 0.645 * s, S - O * 0.008 }, { 0.665 * s, S, stop = true }, { 0.7 * s, S },
 		}
 		local slide, fistOff, back, cues = { { 0, 0 }, { 1, 0 } }, 0.84, 0.84, {
-			{ 0.22 * s, "MagRelease" }, { 0.24 * s, "MagOut" }, { 0.58 * s, "MagCatch" }, { 0.645 * s, "MagIn" },
+			{ 0.22 * s, "MagRelease" }, { 0.24 * s, "MagOut" }, { 0.56 * s, "MagCatch" }, { 0.645 * s, "MagIn" },
 		}
 		if empty then
 			for _, k in {

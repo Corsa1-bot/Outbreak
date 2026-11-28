@@ -139,3 +139,10 @@ fire axe 9:59, katana 10:22, sledgehammer 18:10), idle frames only, read in brow
   assets/anim-review/melee/<weapon>.png. Kept swings as keyed: every contact still lands on / beside the crosshair from
   the new rests. Left over: the left cuff grazes the butt in the flat cuts' wind-ups (AxeCleave 0.12, KatanaFlat 0.10,
   ~0.06 s): a fixed left shoulder can't follow a weapon laid on its side.
+- Pass 2 (2026-11-28, user: "why is the front of the weapons facing the player instead of outward"): pass 1 stood the
+  weapons up (grip->head . camera look: Firebreak -0.14, Hawk 0.16, Tsukiyo 0.31; the approved plain knife 0.92). DI2
+  frames side by side (fire axe, sledge, axe, hunting knife, katana) all run the weapon up AND away from a low-right fist.
+  New rests 0.70-0.84, edges away. The #369 swings already pointed out at contact (0.6-0.96), so Viewmodel SWING_FROM
+  eases each swing from the new rest into its unchanged #369 weapon path (A * keys * C); where that path put the forearm
+  across the lens (Tsukiyo diagonal 43 %, Knuckler punch 32 %) the fist turns on the handle to a searched swing grip
+  (`hand`). Gate numbers come from melee.py tipDot / edgeDot and tools/anim/melee_dotcheck.luau in Play.

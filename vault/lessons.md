@@ -21,3 +21,7 @@
 - Never hand the user a confirmation mid-task (2026-11-28). Use a path that needs none, or hold it for the end-of-batch list.
 - Clip scans cover the whole visible arm (fist, cuff, watch), resting hold included: the Mauler's wrist sat 0.10 inside its drum while every fist-only scan was clean. (lead, 2026-11-28)
 - Judge reload timing from a real-time video (a full-speed video_capture of each reload in the gate), not frozen frames: the Shotgun's end pump racked before the hand got there and only showed at full speed. (lead, 2026-11-28)
+- Improve, don't remake: keep each reload's original structure (beats, path, pose) and layer the new learning in (more keyframes, easing, line-up beat, readable mag); never replace a reload wholesale. (user via lead, 2026-11-28)
+- No wide gun turns or extended arms in reloads: the gun stays close to the body, small angles, the right arm never reaches out (Pistol/Sovereign v8 turned the gun out in profile on a straight arm). (user via lead, 2026-11-28)
+- When a reviewer FAIL pushes the look far from what the user approved, hold it for the user instead of drifting (the pistol went v5 -> v8 one reviewer fix at a time, away from the approved v5). (user via lead, 2026-11-28)
+- Research means real game references for that exact gun (e.g. the Desert Eagle in several games), logged with sources and keyframes in vault/anim-study.md before changing ours. (user via lead, 2026-11-28)

@@ -397,6 +397,15 @@ local function swapSpec(o)
 			t.hand, t.grip, t.cues = hand, grip, cues
 			t.magOff, t.tossAt, t.newAt, t.magHome = 0.2 * s, 0.35 * s, 0.45 * s, 0.7 * s
 		end
+		if o.fetch then
+			-- o.fetch = u (x s) the hand reaches the mag's side: one eased path from the hold (no dip first). A mag far
+			-- from the hold (the Kestrel's, behind the grip) made the dip-then-reach a pop: 0.36 of the screen in 0.05 s
+			local h = { { 0, Z }, { o.fetch * s, via }, { 0.17 * s, at, stop = true } }
+			for k = 6, #t.hand do
+				table.insert(h, t.hand[k])
+			end
+			t.hand = h
+		end
 		if empty and o.charge == "slap" then
 			-- the bolt sat locked back the whole reload; the block hand comes up the receiver's side and slaps the release:
 			-- the bolt slams home, the gun jolts (older rifles / MGs whose handle is out of the left hand's straight reach)
@@ -507,7 +516,7 @@ end
 -- (user 2026-11-28: likes this reload, but the right arm was in the way: tilted more (roll -30 -> -52, more yaw,
 -- lifted), more of the flank shows; the pitch kept at 12 (18 lifted the muzzle further over the crosshair); every reload
 -- plays the empty one)
-local kestrel = swapSpec({ tilt = { V(-0.04, 0.2, 0.04), V(12, 12, -52) }, pull = 0.24, via = V(-0.12, -0.08, 0.03),
+local kestrel = swapSpec({ tilt = { V(-0.04, 0.2, 0.04), V(12, 12, -52) }, pull = 0.24, via = V(-0.12, -0.08, 0.03), fetch = 0.13,
 	magGap = 0.1, charge = "bolt", seat = { V(0, 0.035, 0.015), V(7, 0, 2) } })
 Poses.RELOAD.Kestrel = function(arg)
 	return kestrel(arg, true)

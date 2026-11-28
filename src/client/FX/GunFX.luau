@@ -37,7 +37,14 @@ local CASES = {
 	Bulwark = { Vector3.new(0.11, 0.04, 0.04), BRASS },
 }
 -- reload cue sounds that differ per gun
+-- dropped mags, hulls and casings: the Gibs group meets the world but not the players or zombies (Services/Physics), so a
+-- dropped mag falls to the floor instead of resting on the player's own invisible root part in view (review N1)
+local DEBRIS = "Gibs"
+
 local CUE_SOUND = {
+	-- Thumper break-open reload, one take per step (Poses.cues.breakSingle; 2026-11-28 user: the old one was off)
+	Thumper = { Latch = "ThumperLatch", BreakOpen = "ThumperOpen", CaseOut = "ThumperCaseOut", ShellIn = "ThumperRoundIn",
+		Seat = "ThumperSeat", BreakClose = "ThumperClose", Slap = "ThumperSlap" },
 	SMG = { Slide = "SMGBolt" },
 	MG = { Slide = "MGBolt", MagOut = "MGBelt", MagPull = "MGBelt" },
 	Hammer = { Slide = "MGBolt", MagPull = "MGBelt" },
@@ -173,6 +180,7 @@ local function ejectCasing(gun)
 	c.CanQuery = false
 	c.CastShadow = false
 	c.CustomPhysicalProperties = PHYS
+	c.CollisionGroup = DEBRIS
 	c.CFrame = CFrame.new(from) * cam.Rotation * CFrame.Angles(0, math.rad(90), 0)
 	c.Parent = Fx.folder
 	c.AssemblyLinearVelocity = playerVelocity()
@@ -197,6 +205,7 @@ local function flingHull(parts, i, toss)
 			c:ClearAllChildren()
 			c.Anchored, c.CanQuery, c.CanTouch, c.CastShadow = false, false, hull == nil, false
 			c.CanCollide = hull == nil
+			c.CollisionGroup = DEBRIS
 			c.Massless = hull ~= nil
 			c.LocalTransparencyModifier = 0
 			c.CFrame = p.CFrame
@@ -242,6 +251,7 @@ local function dropMag(gun, tossed)
 			p.CanQuery = false
 			p.CanTouch = p == mag
 			p.CanCollide = p == mag
+			p.CollisionGroup = DEBRIS
 			p.Massless = p ~= mag
 			if gun.magParts then
 				p.Transparency = gun.magParts[source] or 0
@@ -288,7 +298,7 @@ local LAYERS = {
 	ArcCoil = { "ArcFire", "ArcBody" },
 	Gale = { "GaleFire" },
 	-- Armoury II: the closest licensed sets for now
-	Sovereign = { "SovereignFire", "SovereignBody" },
+	Sovereign = { "SovereignFire", "SovereignBoom", "SovereignClack", "SovereignTail" }, -- 2026-11-28 .50: crack + boom + slide + tail
 	Vandal = { "VandalFire", "SMGBoltClack" },
 	Kestrel = { "KestrelFire", "GunBody", "SMGBoltClack" },
 	Bulwark = { "BulwarkFire", "GunBody" },
@@ -440,7 +450,8 @@ local CUES = {
 			flingHull(sh.parts, i)
 		end
 	end,
-	CaseToss = function(gun) -- the hand flicks the spent case away (Thumper)
+	CaseToss = function(gun) -- the hand flicks the spent case away (Thumper); the empty aluminium case clatters down
+		Sfx.play("ThumperCaseLand")
 		for i, sh in gun.shells or {} do
 			flingHull(sh.parts, i, true)
 		end

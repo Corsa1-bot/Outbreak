@@ -404,7 +404,7 @@ Poses.RELOAD.Mauler = swapSpec({ tilt = RIFLE_TILT, pull = 0.22, charge = "bolt"
 -- slap target (Play gate): MG on the receiver wall just behind the belt exit (it hit the belt rounds 0.022 deep, 0.056 short
 -- of the receiver); Hammer 0.007 in so the fist lands on its feed guide (it stopped 0.005 short)
 local HEAVY_LAB = { V(-0.08, 0.04, -0.1), V(20, 12, -30) }
-Poses.RELOAD.MG = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, early = 0.93, charge = "slap", magGap = 0.08, handle = V(0, 0, 0.025), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
+Poses.RELOAD.MG = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, early = 0.93, charge = "slap", magGap = 0.08, handle = V(-0.036, 0.014, 0.03), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
 Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, early = 0.93, charge = "slap", magGap = 0.08, handle = V(-0.043, 0, 0), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
 -- Vandal: a long stick mag out of the raked grip, then the top slide hauled back from its left side (charging)
 Poses.RELOAD.Vandal = swapSpec({ tilt = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }, pull = 0.34, charge = "slide", magGap = 0.03,

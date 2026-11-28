@@ -726,7 +726,7 @@ local function thumper(u, arg)
 	local function held(p)
 		return R + p - bb * k.thRim - k.thHold - seat
 	end
-	local old = u < 0.295
+	local old = u < 0.29 -- hidden on the CaseToss frame (its flying copy spawns there: two cases showed for a frame)
 	local shellAt = { Vector3.zero }
 	if old then
 		-- (lifted once the barrel is fully open: the open bore's direction mid-swing pushed it into the frame)

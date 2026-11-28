@@ -1455,8 +1455,17 @@ local function update(dt)
 			end
 		end
 	end
+	-- just after a tracked reload ends the Mag attribute catches up a frame late: hold the bolt (and the taken spare)
+	-- until it does or a shot goes (review 2026-11-28: the bolt blinked out for a frame at the end)
+	local justLoaded = false
+	if gun.arrowParts then
+		if action and action.pose == Poses.tracked then
+			gun.reloadHeld = now
+		end
+		justLoaded = action == nil and gun.reloadHeld ~= nil and now - gun.reloadHeld < 0.3 and (gun.feedAt or -1) < gun.reloadHeld
+	end
 	if gun.spareParts then
-		local gone = action ~= nil and action.pose == Poses.tracked and action.arg.spare == true
+		local gone = (action ~= nil and action.pose == Poses.tracked and action.arg.spare == true) or justLoaded
 		if gone ~= gun.spareGone then
 			gun.spareGone = gone
 			for _, p in gun.spareParts do
@@ -1465,7 +1474,7 @@ local function update(dt)
 		end
 	end
 	if gun.arrowParts then
-		local loaded = (player:GetAttribute("Mag") or 1) > 0
+		local loaded = (player:GetAttribute("Mag") or 1) > 0 or justLoaded
 		if action and action.pose == Poses.tracked then
 			loaded = action.arg.arrow
 		elseif action and player:GetAttribute("Reloading") then

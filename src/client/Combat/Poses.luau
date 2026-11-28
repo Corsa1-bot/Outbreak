@@ -186,7 +186,7 @@ do
 		local T5, TR5 = o.load or Poses.PISTOL.load, o.loadTurn or Poses.PISTOL.loadTurn
 		-- (v5) the fist under the baseplate, a touch front-left (HOLD: right under it, it sat 0.07 in the right glove cuff
 		-- while the mag went home; seatGap carries the same offset so the mag still moves only along the well)
-		local HOLD = V(-0.05, 0, -0.05)
+		local HOLD = o.hold or V(-0.05, 0, -0.05)
 		local S, O = arg.seat + arg.out * 0.055 + HOLD, arg.out
 		local P = Poses.PISTOL.pocket
 		-- every reload plays the empty reload's animation (user 2026-11-28); only the slide follows the real gun (a tac
@@ -271,6 +271,9 @@ do
 	-- powers up in the hand: a fine hum, then back past the hold
 	local novaBase = releaseSpec({
 		line = 0.13 + 0.05, -- the cell is 0.13 long
+		-- the short cell seats high in the grip, among the right hand's ring and pinky: the fist palms its front-left corner
+		-- (the Pistol's hold sat 0.07-0.09 in the right fingers/cuff at the seat, Play sweep 2026-11-28)
+		hold = V(-0.11, 0, -0.08),
 		buck = { V(0, 0.04, 0.01), V(6, 0, 2) }, slam = { V(0, 0.014, 0.018), V(5, 0, 2.5) }, settle = 0.075,
 	})
 	Poses.RELOAD.Nova = function(arg)

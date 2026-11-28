@@ -374,6 +374,24 @@ local function swapSpec(o)
 				key(0.62 * s, T + V(0, -0.01, 0), TR + V(-2, 0, 0)), key(0.68 * s, T + SP, TR + SR), -- braces, driven home: the buck
 				key(0.72 * s, T - SP * 0.25, TR - SR * 0.25), key(0.76 * s, T, TR, true),
 			}
+			if o.meet then
+				-- o.meet = { pos, rot }: the gun comes up and tips to meet the fresh mag while the hand lines it up, then
+				-- settles back into its low pose as the palm drives it home (a long grip mag low and close hung its
+				-- line-up off the bottom of the screen, Play review 2026-11-28)
+				local M, MR = o.meet[1], o.meet[2]
+				local met = {}
+				for _, k in grip do
+					if k[1] < 0.42 * s or k[1] > 0.66 * s then -- (the fetch drift and the brace give way to the meet)
+						table.insert(met, k)
+					end
+					if math.abs(k[1] - 0.4 * s) < 1e-6 then
+						table.insert(met, key(0.5 * s, T + M * 0.75, TR + MR * 0.75)) -- up to meet it as the hand comes back
+						table.insert(met, key(0.6 * s, T + M, TR + MR, true)) -- the line-up beat
+						table.insert(met, key(0.645 * s, T + M * 0.35 + V(0, -0.01, 0), TR + MR * 0.35 + V(-2, 0, 0))) -- braces, down
+					end
+				end
+				grip = met
+			end
 			cues = { { 0.17 * s, "MagGrab" }, { 0.2 * s, "MagRelease" }, { 0.25 * s, "MagPull" }, { 0.35 * s, "MagToss" },
 				{ 0.62 * s, "MagCatch" }, { 0.675 * s, "MagIn" }, { 0.7 * s, "Belt" } }
 			t.hand, t.grip, t.cues = hand, grip, cues
@@ -475,8 +493,16 @@ Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear 
 -- Vandal: a long stick mag out of the raked grip, then the top slide hauled back from its left side (charging)
 -- Vandal v3 (review V1: the line-up gap sat behind the right cuff): the pistol family's profile turn, muzzle left, so the
 -- stick mag + its gap read beside the right forearm instead of under it
-Poses.RELOAD.Vandal = swapSpec({ tilt = { V(0.275, 0.289, -0.767), V(20, 60, -30) }, boltTilt = RIFLE_SLAP, clear = 0.255, lineup = 0.13, early = 0.82, wrap = V(-0.04, -0.14, 0.04), charge = "slide", magGap = 0.03, -- (Anim Lab; ref X13 Auto 0:43)
+-- (user 2026-11-28: no wide profile turn. Its original small tilt (10, 4, -26) hid the mag going in and out of the
+-- grip behind the right forearm, so it takes the pistol family's close turn about the grip (the user-approved pistol
+-- look); the line-up, straight mag path and wrap stay; every reload plays the empty one)
+-- (the tilt lower, closer and pitched less: the long receiver's muzzle rose to y +0.23 over the crosshair, Play 2026-11-28;
+-- now just under it with the grip as close as before; the roll still shows the grip mag past the right forearm)
+local vandal = swapSpec({ tilt = { V(-0.12, 0.14, 0.01), V(7, 18, -40) }, boltTilt = RIFLE_SLAP, clear = 0.255, lineup = 0.05, meet = { V(0, 0.1, 0.04), V(12, 0, -4) }, early = 0.82, wrap = V(-0.04, -0.14, 0.04), charge = "slide", magGap = 0.03, -- (Anim Lab; ref X13 Auto 0:43)
 	handle = V(-0.055, 0.01, 0), handleVia = V(-0.08, -0.05, 0.03), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
+Poses.RELOAD.Vandal = function(arg)
+	return vandal(arg, true)
+end
 -- Kestrel (bullpup): the gun rolls further and lifts so the well behind the grip shows; the hand goes back under the stock.
 -- (user 2026-11-28: likes this reload, but the right arm was in the way: tilted more (roll -30 -> -52, more yaw,
 -- lifted), more of the flank shows; the pitch kept at 12 (18 lifted the muzzle further over the crosshair); every reload

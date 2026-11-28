@@ -721,7 +721,7 @@ return {
 		Moves = {
 			{ Name = "AxeOverhead", Time = 1, Hit = 0.47, Big = true },
 			{ Name = "AxeCleave", Time = 0.85, Hit = 0.36, Mult = 0.85 },
-			{ Name = "AxeJab", Time = 0.5, Hit = 0.14, Mult = 0.45, OneHand = true },
+			{ Name = "AxeJab", Time = 0.5, Hit = 0.14, Mult = 0.45 }, -- two hands: the left fist stays on the haft in view (review: one-handed it floated)
 		},
 		ComboReset = 1,
 		Stick = 0.35,

@@ -44,11 +44,11 @@ MeleeMoves.AxeCleave = {
 	K(1, 0, 0, 0, 0, 0, 0),
 }
 -- one hand: a short, quick chop off the wrist (hand and forearm kept in view)
-MeleeMoves.AxeJab = { -- from the upright rest (2026-11-28): a short one-handed chop, edge leading down-left (tw 40),
+MeleeMoves.AxeJab = { -- from the upright rest (2026-11-28): a short two-handed chop, edge leading down-left (tw 40),
 	-- cocked low enough to stay in frame, contact in close
 	K(0, 0, 0, 0, 0, 0, 0),
-	K(0.12, 0.08, 0.08, 0.03, 6, -4, -8),
-	K(0.17, 0.09, 0.1, 0.03, 8, -4, -9), -- cocked
+	K(0.12, 0.06, 0.0, 0.05, 4, -4, -8),
+	K(0.17, 0.07, 0.02, 0.05, 6, -4, -9), -- cocked, low enough to clear the top edge
 	K(0.23, 0.04, 0.18, -0.02, -14, 4, 4, 20),
 	K(0.28, 0, 0.16, -0.04, -30, 16, 16, 40), -- contact: on the crosshair
 	K(0.4, -0.04, -0.12, -0.06, -56, 22, 22, 40),

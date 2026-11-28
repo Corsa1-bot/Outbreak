@@ -52,7 +52,9 @@ local HIP = {
 	-- tuned in Play 2026-11-27: hafts stand up so the heads show side-on (with HOLD's turn about the haft)
 	Hawk = CFrame.new(0.42, -0.5, -0.95) * CFrame.Angles(rad(8), rad(-25), rad(-10)),
 	Tsukiyo = CFrame.new(0.4, -0.55, -0.95) * CFrame.Angles(rad(-5), rad(5), rad(-35)),
-	Firebreak = CFrame.new(0.34, -0.9, -1) * CFrame.Angles(rad(4), rad(-8), rad(-8)), -- rests upright: haft near vertical, head up (user)
+	-- rests upright (user): haft near vertical, right of centre, head up in the upper right, edge in; the left block fist
+	-- holds mid-haft with its forearm in from the bottom left (Dead Island 2 two-hander spacing, our block hands)
+	Firebreak = CFrame.new(0.5, -0.86, -1) * CFrame.Angles(rad(4), rad(-12), rad(-12)),
 	-- turned bar-left so the bar and the orange engine read either side of the left forearm (review: only an arm showed)
 	Ripsaw = CFrame.new(0.72, -0.48, -1) * CFrame.Angles(rad(6), rad(28), rad(-6)),
 }
@@ -380,8 +382,9 @@ local SIMPLE = {
 	-- the crossbow reloads with the plain long-gun reload: the hand dips under the rail to the quiver and back; the
 	-- loaded bolt (Arrow group) hides while the chamber is empty
 	Quarrel = { fist = Vector3.new(0, -0.1, 0) }, -- (Play scan: at -0.08 the block's corner sat in the fore-end)
-	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft)
-	Firebreak = { fist = Vector3.zero },
+	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft); hold = where its
+	-- straight forearm comes from at rest (camera space): low left, so it crosses diagonally instead of filling the bottom
+	Firebreak = { fist = Vector3.zero, hold = Vector3.new(-1.15, -1.35, -0.35) },
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
 	Tsukiyo = { fist = Vector3.zero }, -- under the right hand on the long grip
 	Ripsaw = { fist = Vector3.new(0, -0.04, 0) }, -- on the front bar
@@ -495,7 +498,7 @@ end
 
 -- The straight arm with the block hand: shown = in use this frame, point = the block's centre (world), load = 0 (holding
 -- the gun: the arm comes up from the bottom left) .. 1 (loading: it reaches in from the side).
-local function simpleArm(shown, point, load, cam, reach)
+local function simpleArm(shown, point, load, cam, reach, holdAt)
 	local m = arms.LeftArm
 	shown = shown and m ~= nil and leftFist ~= nil
 	if shown ~= fistShown then
@@ -509,7 +512,7 @@ local function simpleArm(shown, point, load, cam, reach)
 	if not shown then
 		return
 	end
-	local hold = player:GetAttribute("DevShoulderHold") or ARM_HOLD
+	local hold = player:GetAttribute("DevShoulderHold") or holdAt or ARM_HOLD
 	local dir = (point - cam:PointToWorldSpace(hold:Lerp(player:GetAttribute("DevShoulder") or reach or ARM_SHOULDER, load))).Unit
 	-- forearm +Z runs to the hand; the watch side (+Y) stays up
 	local x = cam.UpVector:Cross(dir).Unit
@@ -1600,7 +1603,7 @@ local function update(dt)
 		end
 		at += left.Position
 		showShell(shell and at + SHELL_IN_HAND or nil)
-		simpleArm(true, g:PointToWorldSpace(at), reach, cam, gun.simple.reach)
+		simpleArm(true, g:PointToWorldSpace(at), reach, cam, gun.simple.reach, gun.simple.hold)
 	else
 		showShell(nil)
 		local loading = action and (action.pose == Poses.pistol or action.pose == Poses.revolver) and arg.fist

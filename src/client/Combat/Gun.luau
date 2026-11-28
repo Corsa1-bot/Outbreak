@@ -344,6 +344,13 @@ if game:GetService("RunService"):IsStudio() then
 		Gun.trigger()
 		devAim = nil
 	end)
+	-- Studio test hook: LocalPlayer attr DevReload = true starts a reload (a tac one when the mag isn't empty; Anim Lab gates)
+	player:GetAttributeChangedSignal("DevReload"):Connect(function()
+		if player:GetAttribute("DevReload") == true then
+			player:SetAttribute("DevReload", nil)
+			Gun.reload()
+		end
+	end)
 end
 
 return Gun

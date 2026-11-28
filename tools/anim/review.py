@@ -116,11 +116,12 @@ parts = []  # (object, kind, rest matrix in its frame)
 gm = markers(gunk)
 grip0 = T(*gm.get("Grip", Vector()))
 slide_main = bolt_main = None
+CYLINDER_SWING = math.radians(float(re.search(r"local CYLINDER_SWING = rad\(%s\)" % NUM, VM).group(1)))
 BOLT_PULL = float(re.search(r"local BOLT_KICK, BOLT_PULL = %s, %s" % (NUM, NUM), VM).group(2))
 for g in gunk:
     if "parts" not in g:
         continue
-    kind = g["group"] if g["group"] in ("Slide", "Mag", "Bolt") else "gun"
+    kind = g["group"] if g["group"] in ("Slide", "Mag", "Bolt", "Cylinder", "Loader") else "gun"
     if kind == "Slide":
         slide_main = grip0.inverted() @ kitcf(biggest(g["parts"])["cf"])
     if kind == "Bolt":
@@ -128,7 +129,10 @@ for g in gunk:
     for p in g["parts"]:
         if re.match(r"^Sling\d|^SlingBuckle$|^SlingKeeper$", p["name"]):
             continue  # Combat/Strap hides the kit sling and draws its own rope
-        parts.append((make(p), kind, grip0.inverted() @ kitcf(p["cf"])))
+        o = make(p)
+        if kind == "Cylinder" and re.match(r"^BulletTip\d|^CaseRim\d|^Primer\d", p["name"]):
+            o["round"] = True  # a chambered round: gone while the cylinder is dumped
+        parts.append((o, kind, grip0.inverted() @ kitcf(p["cf"])))
 
 am = markers(arms)
 rgrip = T(*am["RightGrip"])
@@ -212,7 +216,13 @@ def frame_mats(f):
         pos = point - d * FIST_AT
         straight = Matrix(((x.x, y.x, d.x, pos.x), (x.y, y.y, d.y, pos.y), (x.z, y.z, d.z, pos.z), (0, 0, 0, 1)))
     bolt_m = G @ bolt_main @ T(0, 0, BOLT_PULL * bolt) @ bolt_main.inverted() if bolt_main else G
-    return {"gun": G, "right": G, "Slide": slide_m, "Mag": mag_m, "Bolt": bolt_m, "posed": posed, "straight": straight}, hidden, fist_on
+    cyl_m = load_m = G
+    if len(f) > 10:  # revolver: the cylinder swings about the crane (bore axis), the ejector pushes, the loader rides the hand
+        swing, eject, _, _, off = f[10]
+        c = gm.get("Crane", Vector()) - gm.get("Grip", Vector())
+        cyl_m = G @ T(*c) @ Matrix.Rotation(CYLINDER_SWING * swing, 4, Vector((0, 0, -1))) @ T(*(-c)) @ T(0, 0, -0.04 * eject)
+        load_m = G @ T(*(off or (0, 0, 0)))
+    return {"gun": G, "right": G, "Slide": slide_m, "Mag": mag_m, "Bolt": bolt_m, "Cylinder": cyl_m, "Loader": load_m, "posed": posed, "straight": straight}, hidden, fist_on
 
 from bpy_extras.object_utils import world_to_camera_view
 
@@ -274,7 +284,8 @@ for i, f in enumerate(frames):
         frame = ms[kind]
         if frame is not None:
             place(o, frame @ rest)
-        o.hide_render = frame is None or (kind == "Mag" and (hidden or (out_now and BELT.match(o.name) is not None))) or (kind == "posed" and fist_on)
+        rev = f[10] if len(f) > 10 else None
+        o.hide_render = frame is None or (rev is not None and ((kind == "Loader" and not rev[3]) or (o.get("round") and rev[2]))) or (kind == "Mag" and (hidden or (out_now and BELT.match(o.name) is not None))) or (kind == "posed" and fist_on)
     G = ms["gun"]
     tr = {"muzzle": screen((G @ Vector((*muzzle, 1))).to_3d()), "grip": screen(G.translation)}
     if ms["straight"] is not None:

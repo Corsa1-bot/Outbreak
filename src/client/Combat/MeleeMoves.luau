@@ -21,8 +21,8 @@ MeleeMoves.AxeOverhead = { -- from the upright rest (2026-11-28): edge twisted +
 	-- the wind-up stays in frame (review: the head left the top right) and contact comes in close so the head reads big
 	K(0, 0, 0, 0, 0, 0, 0),
 	K(0.12, 0.02, -0.03, 0.02, -4, 0, 2), -- a little dip
-	K(0.3, 0.08, 0.12, -0.06, 6, -4, -10), -- hauled up and back over the right shoulder
-	K(0.38, 0.1, 0.15, -0.07, 8, -5, -12), -- the top: a beat of weight, head inside the top right
+	K(0.3, 0.08, 0.07, -0.06, 6, -4, -10), -- hauled up and back over the right shoulder
+	K(0.38, 0.1, 0.1, -0.07, 8, -5, -12), -- the top: a beat of weight, head inside the top right
 	K(0.43, 0.05, 0.2, -0.05, -10, 0, 2, 20),
 	K(0.47, 0, 0.18, -0.02, -26, 8, 18, 40), -- contact: the head on the crosshair, edge leading down-left
 	K(0.55, -0.08, -0.2, -0.06, -50, 12, 26, 40), -- carries on down to the low left

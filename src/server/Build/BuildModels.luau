@@ -19,7 +19,7 @@ local Kit6 = require(script.Parent.ModelKit3)
 local Kit7 = require(script.Parent.ModelKit4)
 -- MeleeKit: Armoury II melee (Knuckler, Hawk, Tsukiyo, Firebreak, Ripsaw), same tool on assets/design/Armoury2/melee-kit.mjs
 local KitMelee = require(script.Parent.MeleeKit)
-local REV = "b13g" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b13h" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. REV
 
@@ -63,7 +63,7 @@ local THICK = {
 -- `leftGrip` (shaped z) moves the left hand's marker: the Firebreak's left fist sits ~38% up the haft (Dead Island 2's
 -- two-hand spacing, vault/models-vfx.md) instead of ~26%.
 local SHAPE = {
-	Firebreak = { headAt = -2.1, haft = 0.62, head = 1.4, butt = 0.8, leftGrip = -0.6 },
+	Firebreak = { headAt = -2.1, haft = 0.55, head = 1.55, butt = 0.8, leftGrip = -0.55 },
 	Hawk = { headAt = -0.62, haft = 0.85, head = 1.25 },
 }
 local function shapePos(sh, v: Vector3): (Vector3, boolean)

@@ -19,7 +19,7 @@ local Kit6 = require(script.Parent.ModelKit3)
 local Kit7 = require(script.Parent.ModelKit4)
 -- MeleeKit: Armoury II melee (Knuckler, Hawk, Tsukiyo, Firebreak, Ripsaw), same tool on assets/design/Armoury2/melee-kit.mjs
 local KitMelee = require(script.Parent.MeleeKit)
-local REV = "b13" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b14" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. REV
 
@@ -59,13 +59,14 @@ local THICK = {
 -- melee proportions (user 2026-11-27: "too long, the head not big enough"): along the haft (kit -Z from the grip at
 -- z = 0) parts between the hand and headAt move in by `haft` (lengths along Z shrink with them); parts past headAt
 -- (the head, the ferrule under it) grow by `head` about the head's base, which slides in with the haft. Markers too.
+-- `butt` pulls the end behind the hand (z > 0) in the same way (the Firebreak's knob grazed the sleeve in swings).
 local SHAPE = {
-	Firebreak = { headAt = -2.1, haft = 0.62, head = 1.4 },
+	Firebreak = { headAt = -2.1, haft = 0.62, head = 1.4, butt = 0.8 },
 	Hawk = { headAt = -0.62, haft = 0.85, head = 1.25 },
 }
 local function shapePos(sh, v: Vector3): (Vector3, boolean)
 	if v.Z >= 0 then
-		return v, false
+		return Vector3.new(v.X, v.Y, v.Z * (sh.butt or 1)), false
 	elseif v.Z > sh.headAt then
 		return Vector3.new(v.X, v.Y, v.Z * sh.haft), false
 	end
@@ -79,9 +80,10 @@ local function shaped(sh, e)
 	local size = Vector3.new(e.size[1], e.size[2], e.size[3])
 	if inHead then
 		size *= sh.head
-	elseif cf.Position.Z < 0 then
+	elseif cf.Position.Z < 0 or sh.butt then
+		local k = if cf.Position.Z < 0 then sh.haft else sh.butt
 		local function f(a: Vector3)
-			return math.sqrt(1 - a.Z * a.Z + (sh.haft * a.Z) ^ 2)
+			return math.sqrt(1 - a.Z * a.Z + (k * a.Z) ^ 2)
 		end
 		size = Vector3.new(size.X * f(cf.RightVector), size.Y * f(cf.UpVector), size.Z * f(cf.LookVector))
 	end

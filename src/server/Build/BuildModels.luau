@@ -19,7 +19,7 @@ local Kit6 = require(script.Parent.ModelKit3)
 local Kit7 = require(script.Parent.ModelKit4)
 -- MeleeKit: Armoury II melee (Knuckler, Hawk, Tsukiyo, Firebreak, Ripsaw), same tool on assets/design/Armoury2/melee-kit.mjs
 local KitMelee = require(script.Parent.MeleeKit)
-local REV = "b14" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b15" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. REV
 
@@ -56,6 +56,44 @@ local THICK = {
 	Tsukiyo = { k = 1.25, zMin = 0.03 },
 	Firebreak = { k = 1.4, zMin = -2 },
 }
+-- melee proportions (user 2026-11-27: "too long, the head not big enough"): along the haft (kit -Z from the grip at
+-- z = 0) parts between the hand and headAt move in by `haft` (lengths along Z shrink with them); parts past headAt
+-- (the head, the ferrule under it) grow by `head` about the head's base, which slides in with the haft. Markers too.
+-- `butt` pulls the end behind the hand (z > 0) in the same way (the Firebreak's knob grazed the sleeve in swings).
+-- `leftGrip` (shaped z) moves the left hand's marker: the Firebreak's left fist sits ~38% up the haft (Dead Island 2's
+-- two-hand spacing, vault/models-vfx.md) instead of ~26%.
+local SHAPE = {
+	Firebreak = { headAt = -2.1, haft = 0.55, head = 1.55, butt = 0.8, leftGrip = -0.55 },
+	Hawk = { headAt = -0.62, haft = 0.85, head = 1.25 },
+}
+local function shapePos(sh, v: Vector3): (Vector3, boolean)
+	if v.Z >= 0 then
+		return Vector3.new(v.X, v.Y, v.Z * (sh.butt or 1)), false
+	elseif v.Z > sh.headAt then
+		return Vector3.new(v.X, v.Y, v.Z * sh.haft), false
+	end
+	local base = Vector3.new(0, 0, sh.headAt)
+	return base * sh.haft + (v - base) * sh.head, true
+end
+local function shaped(sh, e)
+	local c = e.cf
+	local cf = CFrame.new(c[1], c[2], c[3], c[4], c[5], c[6], c[7])
+	local pos, inHead = shapePos(sh, cf.Position)
+	local size = Vector3.new(e.size[1], e.size[2], e.size[3])
+	if inHead then
+		size *= sh.head
+	elseif cf.Position.Z < 0 or sh.butt then
+		local k = if cf.Position.Z < 0 then sh.haft else sh.butt
+		local function f(a: Vector3)
+			return math.sqrt(1 - a.Z * a.Z + (k * a.Z) ^ 2)
+		end
+		size = Vector3.new(size.X * f(cf.RightVector), size.Y * f(cf.UpVector), size.Z * f(cf.LookVector))
+	end
+	local copy = table.clone(e)
+	copy.cf = { pos.X, pos.Y, pos.Z, c[4], c[5], c[6], c[7] }
+	copy.size = { size.X, size.Y, size.Z }
+	return copy
+end
 -- Wall guns have no wood texture and no wood detail slivers (grain, worn chips, bevel lines, checkering): flat dark
 -- walnut parts only (user, 2026-11-25). Box guns keep theirs until the user gets to them.
 local PLAIN_WOOD = { SMG = true, Shotgun = true, MG = true, Coachgun = true, Ranger = true, Patriot = true, Speakeasy = true }
@@ -185,7 +223,14 @@ local function buildProp(name: string, groups)
 		if DROP[name] and DROP[name][g.group] then
 			continue
 		elseif g.marker then
-			table.insert(markers, { name = g.group, pos = g.marker })
+			local pos = g.marker
+			if SHAPE[name] and g.group == "LeftGrip" and SHAPE[name].leftGrip then
+				pos = { pos[1], pos[2], SHAPE[name].leftGrip }
+			elseif SHAPE[name] then
+				local v = shapePos(SHAPE[name], Vector3.new(pos[1], pos[2], pos[3]))
+				pos = { v.X, v.Y, v.Z }
+			end
+			table.insert(markers, { name = g.group, pos = pos })
 		elseif #g.parts > 0 then
 			local source = OVERRIDE[name] and OVERRIDE[name][g.group] or g.parts
 			if PLAIN_WOOD[name] then
@@ -205,10 +250,14 @@ local function buildProp(name: string, groups)
 				end
 				return nil
 			end
-			local main = makePart(list[1], model, CFrame.identity, thick(list[1]))
+			local sh = SHAPE[name]
+			local function put(e, parent)
+				return makePart(if sh then shaped(sh, e) else e, parent, CFrame.identity, thick(e))
+			end
+			local main = put(list[1], model)
 			main.Name = g.group
 			for i = 2, #list do
-				makePart(list[i], main, CFrame.identity, thick(list[i]))
+				put(list[i], main)
 			end
 			mains[g.group] = main
 			if g.group == "RightFist" then -- hidden until the knife is out (lane B toggles it)
@@ -220,7 +269,12 @@ local function buildProp(name: string, groups)
 				end
 			end
 			for _, m in g.markers do
-				table.insert(markers, { name = m.name, pos = m.pos, owner = g.group })
+				local pos = m.pos
+				if SHAPE[name] then
+					local v = shapePos(SHAPE[name], Vector3.new(pos[1], pos[2], pos[3]))
+					pos = { v.X, v.Y, v.Z }
+				end
+				table.insert(markers, { name = m.name, pos = pos, owner = g.group })
 			end
 		end
 	end

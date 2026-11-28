@@ -52,11 +52,14 @@ local HIP = {
 	-- tuned in Play 2026-11-27: hafts stand up so the heads show side-on (with HOLD's turn about the haft)
 	Hawk = CFrame.new(0.42, -0.5, -0.95) * CFrame.Angles(rad(8), rad(-25), rad(-10)),
 	Tsukiyo = CFrame.new(0.4, -0.55, -0.95) * CFrame.Angles(rad(-5), rad(5), rad(-35)),
-	Firebreak = CFrame.new(0.42, -0.68, -1) * CFrame.Angles(0, rad(-10), rad(-25)),
+	-- rests upright (user): haft near vertical, right of centre, head up in the upper right, edge in; the left block fist
+	-- holds mid-haft with its forearm in from the bottom left (Dead Island 2 two-hander spacing, our block hands)
+	Firebreak = CFrame.new(0.5, -0.86, -1) * CFrame.Angles(rad(4), rad(-12), rad(-12)),
 	-- turned bar-left so the bar and the orange engine read either side of the left forearm (review: only an arm showed)
 	Ripsaw = CFrame.new(0.72, -0.48, -1) * CFrame.Angles(rad(6), rad(28), rad(-6)),
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
+local twistNow = 0 -- this frame's melee twist about the haft (deg)
 local DEFAULT_HIP = CFrame.new(0.3, -0.46, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3))
 -- Per-gun feel: ADS eye distance to the rear sight, kick + flash scale, reload cue set.
 local FEEL = {
@@ -102,9 +105,11 @@ local HOLD = {
 	-- melee handles run along Z like the knife's: the same turn lays them along the fist; heads and blades also turn
 	-- 90 deg about the haft so their flat side faces the camera (edge-on they read as a thin line)
 	Knuckler = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0),
-	Hawk = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(90)),
+	Hawk = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(-90)), -- edge in, spike out
 	Tsukiyo = CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(90)),
-	Firebreak = CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(90)),
+	-- axe edges (kit -Y) turn IN toward the crosshair, pick / spike out (user 2026-11-27: "facing the wrong way";
+	-- with +90 the edge pointed away to the right). Hawk above too.
+	Firebreak = CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(-90)),
 }
 -- Action poses rotate around the elbow (grip space), so the forearm stays low instead of
 -- swinging up through the camera.
@@ -191,7 +196,7 @@ for _, p in arms.model:GetDescendants() do
 	end
 end
 
--- Knife hold: a simple closed fist (Arms.RightFist) replaces the detailed right hand.
+-- Melee hold: a simple closed fist (Arms.RightFist) replaces the detailed right hand (not on the plain knife: wantsFist).
 local fistParts, handParts = {}, {}
 local fist = arms.model:FindFirstChild("RightFist", true)
 if not fist then
@@ -336,6 +341,16 @@ local HAND_PARTS = { Palm = true, BackOfHand = true, BackSeam = true, KnucklePad
 local fistShown = false -- nil = refresh
 local hideLeft -- set once `current` exists
 
+-- the plain knife (slot 3 holding StartKnife "Knife") keeps the posed, detailed right hand on its handle (user
+-- 2026-11-27: "when holding knife with right hand dont simplify it"); every other melee (Knuckler / Hawk in the slot,
+-- the main-slot melees) closes into the block fist
+local function wantsFist(name)
+	if name == "Knife" then
+		return KnifeSlot.key(player) ~= "Knife"
+	end
+	return KnifeSlot.isMelee(name)
+end
+
 local function setFist(on)
 	for p, t in fistParts do
 		p.Transparency = on and t or 1
@@ -443,11 +458,12 @@ local SIMPLE = {
 	-- the crossbow reloads with the plain long-gun reload: the hand dips under the rail to the quiver and back; the
 	-- loaded bolt (Arrow group) hides while the chamber is empty
 	Quarrel = { fist = Vector3.new(0, -0.1, 0) }, -- (Play scan: at -0.08 the block's corner sat in the fore-end)
-	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft)
-	Firebreak = { fist = Vector3.zero },
+	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft); hold = where its
+	-- straight forearm comes from at rest (camera space): low left, so it crosses diagonally instead of filling the bottom
+	Firebreak = { fist = Vector3.new(-0.12, 0, 0), hold = Vector3.new(-1.7, -1.5, 0.05) }, -- fist 0.12 off the haft axis (still wraps it): the wrist / watch strap behind it lay in the haft
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
 	Tsukiyo = { fist = Vector3.zero }, -- under the right hand on the long grip
-	Ripsaw = { fist = Vector3.new(0, -0.04, 0) }, -- on the front bar
+	Ripsaw = { fist = Vector3.new(0, 0.05, 0), away = true }, -- left arm off the top handle so the bar and body read
 }
 local DOWN = Vector3.new(0, -1, 0)
 local GRIP_MAG = { Pistol = false, Sovereign = false, Nova = Vector3.new(0, 0.963, -0.269) } -- mags inside the grip: the mag's up in grip space (false = read it off the part)
@@ -558,7 +574,7 @@ end
 
 -- The straight arm with the block hand: shown = in use this frame, point = the block's centre (world), load = 0 (holding
 -- the gun: the arm comes up from the bottom left) .. 1 (loading: it reaches in from the side).
-local function simpleArm(shown, point, load, cam, reach)
+local function simpleArm(shown, point, load, cam, reach, holdAt)
 	local m = arms.LeftArm
 	shown = shown and m ~= nil and leftFist ~= nil
 	if shown ~= fistShown then
@@ -572,7 +588,7 @@ local function simpleArm(shown, point, load, cam, reach)
 	if not shown then
 		return
 	end
-	local hold = player:GetAttribute("DevShoulderHold") or ARM_HOLD
+	local hold = player:GetAttribute("DevShoulderHold") or holdAt or ARM_HOLD
 	local dir = (point - cam:PointToWorldSpace(hold:Lerp(player:GetAttribute("DevShoulder") or reach or ARM_SHOULDER, load))).Unit
 	-- forearm +Z runs to the hand; the watch side (+Y) stays up
 	local x = cam.UpVector:Cross(dir).Unit
@@ -643,8 +659,11 @@ for _, name in names do
 	end
 	local simple = SIMPLE[name]
 	local gripMark, leftMark = gun.model:FindFirstChild("Grip", true), gun.model:FindFirstChild("LeftGrip", true)
+	-- grip space = the ARM's grip frame: a melee's Grip attachment carries its HOLD turn (weapon grip = arm grip * hold),
+	-- so without taking the hold back out the Firebreak's left fist sat 0.6 off round the haft, off its LeftGrip
+	local armGrip = gripMark and gripMark.WorldCFrame * (HOLD[name] or ID):Inverse()
 	local function inGrip(pos)
-		return gripMark.WorldCFrame:PointToObjectSpace(pos)
+		return armGrip:PointToObjectSpace(pos)
 	end
 	if simple and gripMark and leftMark then
 		gun.rest = inGrip(leftMark.WorldPosition) + simple.fist
@@ -982,6 +1001,7 @@ local function pickKnife()
 	weapons.Knife = k
 	if out then
 		k.model.Parent = arms.model
+		setFist(wantsFist("Knife"))
 	end
 end
 player:GetAttributeChangedSignal("StartKnife"):Connect(pickKnife)
@@ -1069,7 +1089,7 @@ local function swap(name)
 	end
 	current = name
 	weapons[name].model.Parent = arms.model
-	setFist(name == "Knife" or KnifeSlot.isMelee(name)) -- melee handles sit in the closed fist like the knife
+	setFist(wantsFist(name)) -- melee handles sit in the closed fist; the plain knife keeps the posed hand
 	fistShown = nil
 	hideLeft(false)
 	local l = LEFT[name]
@@ -1347,6 +1367,7 @@ local function update(dt)
 	local kick = CFrame.new(kp) * CFrame.Angles(kr.X, kr.Y, kr.Z)
 
 	local grip, left, magY, magHidden, locked, pumpZ = ID, ID, 0, false, false, 0
+	twistNow = 0
 	local low = 0 -- break-action reload: how far into its lowered, tipped-down screen pose (Poses.BREAK.low)
 	if action then
 		if dev.poseU then
@@ -1376,10 +1397,14 @@ local function update(dt)
 			end
 			grip, left, magY, magHidden, locked, pumpZ = action.pose(u, action.arg)
 			pumpZ = pumpZ or 0
+			twistNow = action.pose == MeleeMoves.pose and MeleeMoves.twist or 0
 			low = type(action.arg) == "table" and action.arg.lowAt and action.arg.low or 0 -- arg is a number for slashes, a boolean for mag reloads
 		end
 	end
 	local oneHand = action ~= nil and type(action.arg) == "table" and action.arg.oneHand == true
+	-- SIMPLE away: held from the rear grip alone, the left arm drops out of view (the Ripsaw: an arm on its top handle
+	-- crossed the bar and body from every angle, review pass 3)
+	oneHand = oneHand or (gunNow.simple ~= nil and gunNow.simple.away == true)
 	if current == "Knife" or oneHand then
 		left = LEFT_AWAY * left
 	elseif gunNow.left and not gunNow.simple then
@@ -1418,6 +1443,15 @@ local function update(dt)
 	local load = math.clamp(loading:update(dt), 0, 1)
 	if load > 0.001 then
 		grip = ID:Lerp(LOAD_TILT, load) * grip
+	end
+
+	-- a melee swing's twist about the haft (MeleeMoves tw): C1 = grip * hold^-1, so turning the weapon about its own
+	-- haft at the grip is C1 * hold * Rz(-tw) * hold^-1
+	local holdCF = HOLD[gunNow.name]
+	if gunNow.hold and holdCF and (gunNow.twisted or 0) ~= twistNow then
+		gunNow.holdC1 = gunNow.holdC1 or gunNow.hold.C1
+		gunNow.twisted = twistNow
+		gunNow.hold.C1 = gunNow.holdC1 * holdCF * CFrame.Angles(0, 0, rad(-twistNow)) * holdCF:Inverse()
 	end
 
 	local hip = dev.hip or HIP[gunNow.name] or HIP[current] or DEFAULT_HIP -- gunNow.name: the knife slot's pick
@@ -1683,7 +1717,7 @@ local function update(dt)
 		end
 		at += left.Position
 		showShell(shell and at + SHELL_IN_HAND or nil)
-		simpleArm(true, g:PointToWorldSpace(at), reach, cam, gun.simple.reach)
+		simpleArm(true, g:PointToWorldSpace(at), reach, cam, gun.simple.reach, gun.simple.hold)
 	else
 		showShell(nil)
 		local loading = action and (action.pose == Poses.pistol or action.pose == Poses.revolver) and arg.fist

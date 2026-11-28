@@ -6,8 +6,10 @@
 -- fast strike segment). side = -1 mirrors a move (left-to-right instead of right-to-left).
 local rad = math.rad
 
-local function K(u, px, py, pz, rx, ry, rz)
-	return { u = u, p = Vector3.new(px, py, pz), r = Vector3.new(rx, ry, rz) }
+-- tw (deg, optional) twists the weapon about its own haft at the grip, on top of the hold: the arm path stays the
+-- same while the edge turns to lead the cut (Viewmodel applies MeleeMoves.twist to the held melee each frame)
+local function K(u, px, py, pz, rx, ry, rz, tw)
+	return { u = u, p = Vector3.new(px, py, pz), r = Vector3.new(rx, ry, rz), t = Vector3.new(tw or 0, 0, 0) }
 end
 
 local MeleeMoves = {}
@@ -15,40 +17,42 @@ local MeleeMoves = {}
 -- FIRE AXE: hauled up over the right shoulder (a little dip first), a heavy chop down through the target, the head
 -- carries on low, then comes back up and settles. Every strike spends 3+ frames in view (review: a strike that
 -- crossed the screen in one frame read as a pop): the peak sits ~0.08 before contact with a key between.
-MeleeMoves.AxeOverhead = {
+MeleeMoves.AxeOverhead = { -- from the upright rest (2026-11-28): edge twisted +40 into the down-left cut at contact;
+	-- the wind-up stays in frame (review: the head left the top right) and contact comes in close so the head reads big
 	K(0, 0, 0, 0, 0, 0, 0),
-	K(0.12, 0.02, -0.03, 0.02, -6, 0, 3), -- a little dip
-	K(0.3, 0.18, 0.22, -0.08, 6, -4, -16), -- cocked up over the right shoulder
-	K(0.38, 0.2, 0.26, -0.1, 10, -5, -19), -- the top: a beat of weight
-	K(0.43, 0.1, 0.3, -0.12, -14, 2, 0),
-	K(0.47, 0, 0.3, -0.12, -50, 10, 22), -- contact: the head lands on the crosshair
-	K(0.57, -0.05, -0.4, -0.15, -62, 12, 26), -- carries on down out of the bottom
-	K(0.74, 0, -0.1, -0.05, -16, 4, 8),
-	K(0.88, 0, 0.02, 0.01, 4, 0, -2),
+	K(0.12, 0.02, -0.03, 0.02, -4, 0, 2), -- a little dip
+	K(0.3, 0.08, 0.07, -0.06, 6, -4, -10), -- hauled up and back over the right shoulder
+	K(0.38, 0.1, 0.1, -0.07, 8, -5, -12), -- the top: a beat of weight, head inside the top right
+	K(0.43, 0.05, 0.2, -0.05, -10, 0, 2, 20),
+	K(0.47, 0, 0.18, -0.02, -26, 8, 18, 40), -- contact: the head on the crosshair, edge leading down-left
+	K(0.55, -0.08, -0.2, -0.06, -50, 12, 26, 40), -- carries on down to the low left
+	K(0.74, 0, -0.06, -0.04, -14, 3, 7, 10),
+	K(0.88, 0, 0.01, 0.01, 3, 0, -1),
 	K(1, 0, 0, 0, 0, 0, 0),
 }
 -- a flat cleave: laid over on its side, swept from the right across to the left
 MeleeMoves.AxeCleave = {
 	K(0, 0, 0, 0, 0, 0, 0),
 	K(0.1, 0.03, -0.02, 0.02, -3, -3, 2),
-	K(0.27, 0.16, 0.28, -0.02, -5, 15, -72), -- drawn back to the right, kept low and in (the sleeve stays down)
-	K(0.33, 0.17, 0.3, -0.02, -5, 12, -75),
-	K(0.38, 0.09, 0.33, -0.04, -5, 48, -75),
-	K(0.42, 0, 0.35, -0.05, -5, 80, -75), -- contact: the head crosses the crosshair
-	K(0.5, -0.45, 0.25, -0.3, -8, 115, -75), -- out past the left
-	K(0.66, -0.25, 0.1, -0.1, -5, 60, -40),
+	K(0.27, 0.02, 0.42, -0.02, -5, 30, -72, 40), -- drawn back to the right, high (the pick stays off the HUD weapon panel)
+	K(0.33, 0.03, 0.44, -0.02, -5, 26, -75, 50),
+	K(0.38, 0.03, 0.38, -0.04, -5, 52, -75, 60),
+	K(0.42, 0, 0.3, -0.05, -5, 74, -75, 80), -- contact: the head crosses the crosshair, edge leading left (probed 2026-11-28)
+	K(0.5, -0.45, 0.2, -0.3, -8, 125, -75, 80), -- out past the left
+	K(0.66, -0.25, 0.1, -0.1, -5, 60, -40, 30),
 	K(0.86, 0.015, 0, 0.01, 2, -3, 3),
 	K(1, 0, 0, 0, 0, 0, 0),
 }
 -- one hand: a short, quick chop off the wrist (hand and forearm kept in view)
-MeleeMoves.AxeJab = {
+MeleeMoves.AxeJab = { -- from the upright rest (2026-11-28): a short two-handed chop, edge leading down-left (tw 40),
+	-- cocked low enough to stay in frame, contact in close
 	K(0, 0, 0, 0, 0, 0, 0),
-	K(0.12, 0.1, 0.17, 0, 10, -5, -10),
-	K(0.17, 0.11, 0.19, 0, 12, -5, -11),
-	K(0.23, 0.05, 0.32, -0.1, -14, 2, 2),
-	K(0.28, 0, 0.4, -0.2, -36, 8, 15), -- contact
-	K(0.4, 0, 0.2, -0.18, -46, 8, 18),
-	K(0.68, 0, -0.02, -0.03, -8, 1, 2),
+	K(0.12, 0.06, 0.0, 0.05, 4, -4, -8),
+	K(0.17, 0.07, 0.02, 0.05, 6, -4, -9), -- cocked, low enough to clear the top edge
+	K(0.23, 0.04, 0.18, -0.02, -14, 4, 4, 20),
+	K(0.28, 0, 0.16, -0.04, -30, 16, 16, 40), -- contact: on the crosshair
+	K(0.4, -0.04, -0.12, -0.06, -56, 22, 22, 40),
+	K(0.68, 0, -0.03, -0.03, -10, 2, 4, 10),
 	K(0.85, 0, 0.01, 0.01, 2, 0, 0),
 	K(1, 0, 0, 0, 0, 0, 0),
 }
@@ -93,14 +97,14 @@ MeleeMoves.KatanaThrust = {
 
 -- TOMAHAWK: a quick overhead chop (the Firebreak's, shorter, the head in view all the way down), and a hook that
 -- bites side-on, carries through to the left and pulls back toward you
-MeleeMoves.HawkChop = {
+MeleeMoves.HawkChop = { -- edge leads down-left (tw 40), contact on the crosshair (2026-11-28 probe: it landed low right)
 	K(0, 0, 0, 0, 0, 0, 0),
 	K(0.1, 0.02, -0.02, 0.02, -4, 0, 2),
 	K(0.22, 0.15, 0.13, -0.06, 4, -4, -12),
 	K(0.27, 0.16, 0.15, -0.07, 6, -5, -14), -- cocked, head just inside the top right
-	K(0.31, 0.08, 0.22, -0.1, -16, 2, 2),
-	K(0.355, 0, 0.28, -0.12, -45, 8, 18), -- contact
-	K(0.46, -0.04, -0.3, -0.14, -55, 10, 22),
+	K(0.31, 0.06, 0.3, -0.1, -14, 6, 2, 20),
+	K(0.355, 0, 0.38, -0.12, -32, 22, 18, 40), -- contact
+	K(0.46, -0.06, -0.3, -0.14, -55, 14, 22, 40),
 	K(0.7, 0, -0.08, -0.04, -14, 3, 6),
 	K(0.86, 0, 0.02, 0.01, 3, 0, -1),
 	K(1, 0, 0, 0, 0, 0, 0),
@@ -172,22 +176,26 @@ function MeleeMoves.sample(keys, u: number): (Vector3, Vector3)
 			local h00, h10, h01, h11 = 2 * t3 - 3 * t2 + 1, t3 - 2 * t2 + t, -2 * t3 + 3 * t2, t3 - t2
 			local p = a.p * h00 + tangent(keys, i - 1, "p") * (h10 * h) + b.p * h01 + tangent(keys, i, "p") * (h11 * h)
 			local r = a.r * h00 + tangent(keys, i - 1, "r") * (h10 * h) + b.r * h01 + tangent(keys, i, "r") * (h11 * h)
-			return p, r
+			local tw = a.t * h00 + tangent(keys, i - 1, "t") * (h10 * h) + b.t * h01 + tangent(keys, i, "t") * (h11 * h)
+			return p, r, tw.X
 		end
 	end
 	local last = keys[#keys]
-	return last.p, last.r
+	return last.p, last.r, last.t.X
 end
+
+MeleeMoves.twist = 0 -- the current swing's twist about the haft (deg), read by Viewmodel
 
 -- Viewmodel action pose: arg = { keys, side }
 function MeleeMoves.pose(u: number, arg)
-	local p, r = MeleeMoves.sample(arg.keys, u)
+	local p, r, tw = MeleeMoves.sample(arg.keys, u)
 	local side = arg.side or 1
+	MeleeMoves.twist = tw * side
 	local grip = CFrame.new(p.X * side, p.Y, p.Z) * CFrame.Angles(rad(r.X), rad(r.Y * side), rad(r.Z * side))
 	return grip, CFrame.identity, 0, false, false
 end
 
--- Studio tuning: LocalPlayer attr DevKeys = "Name|u,px,py,pz,rx,ry,rz;..." replaces that move live (with DevPoseU
+-- Studio tuning: LocalPlayer attr DevKeys = "Name|u,px,py,pz,rx,ry,rz[,tw];..." replaces that move live (with DevPoseU
 -- freezing a swing at one u, a pose can be shaped without restarting Play)
 local RunService = game:GetService("RunService")
 if RunService:IsStudio() and RunService:IsClient() then
@@ -207,7 +215,7 @@ if RunService:IsStudio() and RunService:IsClient() then
 			for v in row:gmatch("[^,]+") do
 				table.insert(n, tonumber(v) or 0)
 			end
-			table.insert(keys, K(n[1], n[2], n[3], n[4], n[5], n[6], n[7]))
+			table.insert(keys, K(n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8]))
 		end
 		MeleeMoves[name] = keys
 	end)

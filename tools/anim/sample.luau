@@ -1,7 +1,7 @@
 -- Anim Lab: samples a reload straight from Poses.luau, so Blender plays the game's own keys.
 -- sample(Poses, job) -> { gun, empty, dur, cues, frames = { { u, grip (12 CFrame numbers), left (3), magHidden, hand (3),
 -- fist, slide, magAt (3), arm }, ... } }. job = { gun, kind = "pistol" | "magSwap" | "tracked", arg, empty, n, dur }.
--- Run: lune run tools/anim/sample_lune.luau <jobs.json> > samples.json (or paste into Studio's command bar).
+-- Run: ~/.tools/bin/lune run tools/anim/sample_lune.luau <jobs.json> > samples.json (Lune 0.11.1, user-approved 2026-11-28).
 local function r(x)
 	return math.floor(x * 10000 + 0.5) / 10000
 end

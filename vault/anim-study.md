@@ -84,3 +84,4 @@ camera still (palm trees never move), so camera motion below is ours to add, sma
   45, the fresh mag comes in from the left of the grip. Lesson: a rigid right wrist means the grip bottom sits behind the
   right sleeve from the eye whatever the turn; only the approach reads, the seat stays half hidden (as in v1). Rolling
   muzzle-up-left showed the slide's back (and the user's rule is "tilts right").
+- Lune 0.11.1 (`~/.tools/bin/lune.exe`, user-approved 2026-11-28) runs Poses.luau offline for the Anim Lab sampler; Studio isn't needed to evaluate keys.

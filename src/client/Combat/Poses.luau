@@ -629,8 +629,11 @@ Poses.BREAK = {
 	-- a touch right, canted 30 toward the left hand so the open chamber faces up-left at the incoming fist
 	thTP = Vector3.new(0.01, 0, -0.05),
 	thTR = Vector3.new(15, -10, 30),
-	thLow = CFrame.new(0, -0.12, -0.02), -- lowered less than the Coachgun: the canted breech has to read
-	thRim = 0.135, -- the block fist sits this far behind the round's base (along the bore) when it holds or pushes it
+	thLow = CFrame.new(0.03, -0.22, -0.05), -- lowered (the fist at the breech ran the sleeve level across the screen)
+	-- the block fist holds / pushes a round from behind its rim's left edge: thRim back from the round's centre along the
+	-- bore (the 40 mm case's rim is 0.125 behind its centre), thHold to the side (clear of the receiver's breech face)
+	thRim = 0.2,
+	thHold = Vector3.new(-0.1, 0, 0),
 	thSide = Vector3.new(-0.1, 0.04, 0.02), -- the approach to the breech: in from the left (offsets from the target)
 	thToss = Vector3.new(-0.24, -0.02, 0.1), -- the flick that throws the spent case out to the left
 	thClear = Vector3.new(-0.17, 0.01, 0.08), -- off the fore-end as the flick drops it, out to the left
@@ -676,9 +679,9 @@ local function thumper(u, arg)
 		return arg.foreAt(at) - arg.hand + arg.drop * at
 	end
 	-- spots, offsets from the resting fist: the fist sits k.thRim behind a round's base, along the bore
-	local grab = seat + bb * (EXTRACT + k.thRim) - R -- on the spent case's rim (the extractor lifted it)
-	local out = grab + bb * 0.13 -- the case drawn clear of the chamber
-	local home = seat + bb * k.thRim - R -- the fresh round seated
+	local grab = seat + bb * (EXTRACT + k.thRim) + k.thHold - R -- on the spent case's rim (the extractor lifted it)
+	local out = grab + bb * 0.16 -- the case drawn clear of the chamber
+	local home = seat + bb * k.thRim + k.thHold - R -- the fresh round seated
 	local line = home + bb * 0.16 -- lined up behind the chamber
 	local under = fore(1) + k.thUnder
 	local pos
@@ -709,7 +712,7 @@ local function thumper(u, arg)
 	-- the round rides ahead of the fist along the bore: the spent case from the hook to the flick, the fresh one from the
 	-- pocket until it's home (grip-space offset from seated)
 	local function held(p)
-		return R + p - bb * k.thRim - seat
+		return R + p - bb * k.thRim - k.thHold - seat
 	end
 	local old = u < 0.295
 	local shellAt = { Vector3.zero }

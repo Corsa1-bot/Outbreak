@@ -52,7 +52,7 @@ local HIP = {
 	-- tuned in Play 2026-11-27: hafts stand up so the heads show side-on (with HOLD's turn about the haft)
 	Hawk = CFrame.new(0.42, -0.5, -0.95) * CFrame.Angles(rad(8), rad(-25), rad(-10)),
 	Tsukiyo = CFrame.new(0.4, -0.55, -0.95) * CFrame.Angles(rad(-5), rad(5), rad(-35)),
-	Firebreak = CFrame.new(0.42, -0.68, -1) * CFrame.Angles(0, rad(-10), rad(-25)),
+	Firebreak = CFrame.new(0.34, -0.9, -1) * CFrame.Angles(rad(4), rad(-8), rad(-8)), -- rests upright: haft near vertical, head up (user)
 	-- turned bar-left so the bar and the orange engine read either side of the left forearm (review: only an arm showed)
 	Ripsaw = CFrame.new(0.72, -0.48, -1) * CFrame.Angles(rad(6), rad(28), rad(-6)),
 }
@@ -580,8 +580,11 @@ for _, name in names do
 	end
 	local simple = SIMPLE[name]
 	local gripMark, leftMark = gun.model:FindFirstChild("Grip", true), gun.model:FindFirstChild("LeftGrip", true)
+	-- grip space = the ARM's grip frame: a melee's Grip attachment carries its HOLD turn (weapon grip = arm grip * hold),
+	-- so without taking the hold back out the Firebreak's left fist sat 0.6 off round the haft, off its LeftGrip
+	local armGrip = gripMark and gripMark.WorldCFrame * (HOLD[name] or ID):Inverse()
 	local function inGrip(pos)
-		return gripMark.WorldCFrame:PointToObjectSpace(pos)
+		return armGrip:PointToObjectSpace(pos)
 	end
 	if simple and gripMark and leftMark then
 		gun.rest = inGrip(leftMark.WorldPosition) + simple.fist

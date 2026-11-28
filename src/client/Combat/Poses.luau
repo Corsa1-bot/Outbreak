@@ -303,7 +303,7 @@ do
 				table.insert(grip, k)
 			end
 			for _, k in {
-				{ 0.62, S + V(-0.1, 0.03, 0) }, -- off the baseplate, up the grip's left side
+				{ 0.62, S + V(-0.1, 0.03, -0.07) }, -- off the baseplate forward, up the grip's left side (straight up it ran 0.08 into the right cuff)
 				{ 0.67, STOP + V(-0.035, 0.03, 0.01) },
 				{ 0.69, STOP, stop = true }, -- on the slide stop, a beat
 				{ 0.715, STOP + V(0.008, -0.02, 0), stop = true }, -- presses it down: the slide snaps forward

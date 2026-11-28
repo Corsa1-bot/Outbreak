@@ -368,6 +368,7 @@ for shot in shots:
         point = (G @ ((hold @ marks["LeftGrip"].to_4d()).to_3d() + sp["fist"] + lshift).to_4d()).to_3d()
         if shot.get("move") and not shot.get("nolkey"):
             point = point + lkey  # the move's keyed left-hand slide is in CAMERA space (Viewmodel)
+        point = point + Vector(shot.get("lcam", (0, 0, 0)))  # a trial camera-space left slide (search tools)
         shoulder = sp["hold"] or ARM_HOLD
         if not shot.get("fixedShoulder"):  # Viewmodel carryShoulder: the shoulder rides with the right hand
             shoulder = (G @ (hip.inverted() @ shoulder.to_4d())).to_3d()

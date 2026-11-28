@@ -20,12 +20,7 @@
       0.6,
       0.05
      ],
-     "note": "anticipation",
-     "leftDrop": [
-      0,
-      -0.45,
-      0.1
-     ]
+     "note": "anticipation"
     },
     {
      "u": 0.22,
@@ -37,12 +32,7 @@
       1.0,
       0.05
      ],
-     "note": "raised high right",
-     "leftDrop": [
-      -0.05,
-      -1.4,
-      0.3
-     ]
+     "note": "raised high right"
     },
     {
      "u": 0.3,
@@ -56,12 +46,7 @@
      ],
      "note": "strike",
      "maxLead": 70,
-     "rollRange": 30,
-     "leftDrop": [
-      -0.05,
-      -1.4,
-      0.3
-     ]
+     "rollRange": 30
     },
     {
      "u": 0.364,
@@ -75,12 +60,7 @@
      ],
      "note": "contact (DI2 632.4)",
      "maxLead": 70,
-     "rollRange": 30,
-     "leftDrop": [
-      -0.05,
-      -1.4,
-      0.3
-     ]
+     "rollRange": 30
     },
     {
      "u": 0.46,
@@ -132,12 +112,7 @@
      ],
      "note": "recovery",
      "rollRange": 90,
-     "maxLead": 10,
-     "leftDrop": [
-      0,
-      -0.35,
-      0.05
-     ]
+     "maxLead": 10
     },
     {
      "u": 1,
@@ -164,12 +139,7 @@
       0.6,
       0.06
      ],
-     "note": "anticipation",
-     "leftDrop": [
-      0,
-      -0.45,
-      0.1
-     ]
+     "note": "anticipation"
     },
     {
      "u": 0.26,
@@ -181,12 +151,7 @@
       1.0,
       0.45
      ],
-     "note": "drawn out right",
-     "leftDrop": [
-      -0.05,
-      -1.4,
-      0.3
-     ]
+     "note": "drawn out right"
     },
     {
      "u": 0.31,
@@ -200,12 +165,7 @@
      ],
      "note": "accelerating",
      "maxLead": 70,
-     "rollRange": 30,
-     "leftDrop": [
-      -0.05,
-      -1.4,
-      0.3
-     ]
+     "rollRange": 30
     },
     {
      "u": 0.36,
@@ -219,12 +179,7 @@
      ],
      "note": "sweep",
      "maxLead": 70,
-     "rollRange": 30,
-     "leftDrop": [
-      -0.05,
-      -1.4,
-      0.3
-     ]
+     "rollRange": 30
     },
     {
      "u": 0.403,
@@ -238,12 +193,7 @@
      ],
      "note": "contact: level across the centre",
      "maxLead": 70,
-     "rollRange": 30,
-     "leftDrop": [
-      -0.05,
-      -1.4,
-      0.3
-     ]
+     "rollRange": 30
     },
     {
      "u": 0.48,
@@ -295,12 +245,7 @@
      ],
      "note": "recovery",
      "rollRange": 90,
-     "maxLead": 10,
-     "leftDrop": [
-      0,
-      -0.35,
-      0.05
-     ]
+     "maxLead": 10
     },
     {
      "u": 1,

@@ -22,62 +22,62 @@ local MeleeMoves = {}
 -- crossed the screen in one frame read as a pop): the peak sits ~0.08 before contact with a key between.
 MeleeMoves.AxeOverhead = { -- authored in camera space (tools/anim/melee_clips/Firebreak.json, melee_author.py): DI2 fire axe heavy (597.5 rest, 607.33 wind-up, 607.43 strike, 607.48 contact, 616 recovery)
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.1, 0.382, 0.095, -0.218, 1.4, 20.5, 2.2), -- anticipation
-	K(0.27, -0.073, 0.466, -0.056, -0.5, 19.8, 33.3), -- lifting
-	K(0.38, -0.330, 0.313, 0.265, 13.3, 30.5, 1.5), -- wind-up: hands up high, haft across the top (DI2 607.33)
-	K(0.43, 0.091, -0.187, -0.292, 0.7, 20.9, 24.1), -- strike (DI2 607.43)
-	K(0.47, 0.206, -1.025, -1.201, 0.6, -27.4, 35.7), -- contact (DI2 607.48)
-	K(0.56, 2.773, -2.082, -4.625, -17.1, -11.9, 1.2), -- follow-through below the screen
-	K(0.72, 1.233, -0.420, -1.384, -22.1, 12.0, 28.5), -- recovery rising from the bottom left (DI2 616)
-	K(0.87, 0.313, 0.073, -0.233, -1.9, 19.1, 2.9), -- settle
+	K(0.1, 0.095, -0.212, -0.128, 19.3, 16.4, -29.0), -- anticipation
+	K(0.27, -0.124, 0.365, 0.058, 13.4, 17.0, 2.7), -- lifting
+	K(0.38, -0.473, 0.322, 0.327, 33.3, 18.9, -27.5), -- wind-up: hands up high, haft across the top (DI2 607.33)
+	K(0.43, -0.351, -0.270, -0.218, 15.3, 10.6, -6.7), -- strike (DI2 607.43)
+	K(0.47, -0.564, -0.981, -1.214, -11.1, -30.5, -0.0), -- contact (DI2 607.48)
+	K(0.56, 1.526, -2.968, -4.554, -16.4, -7.8, -30.4), -- follow-through below the screen
+	K(0.72, 0.692, -0.987, -1.272, -8.2, 19.7, -3.5), -- recovery rising from the bottom left (DI2 616)
+	K(0.87, 0.214, 0.011, -0.077, -3.7, 19.7, -0.1), -- settle
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 -- a flat cleave: laid over on its side, swept from the right across to the left
 MeleeMoves.AxeCleave = { -- authored in camera space (tools/anim/melee_clips/Firebreak.json, melee_author.py): side cleave right to left
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.1, 0.399, 0.153, -0.203, 3.3, 25.1, 4.3), -- anticipation
-	K(0.27, 0.401, 0.714, 0.087, 11.8, 33.3, 4.0), -- drawn back right
-	K(0.36, 0.175, 0.550, -0.029, -5.2, 9.1, 5.8), -- accelerating
-	K(0.42, 0.413, 1.388, -1.483, -25.7, -29.0, 104.3), -- contact: head across the centre
-	K(0.5, -0.219, 0.105, -0.256, 20.0, -23.5, 147.2), -- follow-through left
-	K(0.64, 0.103, -0.087, -0.296, 31.8, 2.1, 153.8), -- carried left
-	K(0.8, 0.231, -0.060, -0.264, -11.1, 9.4, 3.3), -- recovery
+	K(0.1, 0.022, -0.127, -0.040, 17.2, 8.0, -26.1), -- anticipation
+	K(0.27, 0.322, 0.312, 0.290, 30.5, 16.3, -25.2), -- drawn back right
+	K(0.36, 0.060, 0.297, 0.140, 4.3, 3.3, -25.2), -- accelerating
+	K(0.42, 0.866, 0.993, -1.178, -33.1, -18.7, 71.8), -- contact: head across the centre
+	K(0.5, -0.437, 0.019, -0.149, 21.2, -31.9, 120.9), -- follow-through left
+	K(0.64, -0.278, -0.209, -0.212, 35.9, -18.5, 131.5), -- carried left
+	K(0.8, -0.265, -0.147, -0.172, -7.6, -22.5, 2.2), -- recovery
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 -- one hand: a short, quick chop off the wrist (hand and forearm kept in view)
 MeleeMoves.AxeJab = { -- authored in camera space (tools/anim/melee_clips/Firebreak.json, melee_author.py): short chop, contact = DI2 607.48
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.12, 0.119, 0.519, -0.092, -8.2, 17.7, 31.0), -- cocked
-	K(0.2, -0.123, -0.018, -0.255, -8.6, -4.0, 21.8), -- strike
-	K(0.28, 0.205, -1.026, -1.202, 0.7, -27.5, 35.8), -- contact (DI2 607.48)
-	K(0.4, 1.989, -1.766, -3.957, -15.1, -15.9, 14.4), -- follow-through
-	K(0.65, 0.375, -0.079, -0.298, -11.7, 17.0, 4.0), -- recovery
+	K(0.12, -0.045, 0.302, 0.087, 6.2, 7.4, -1.2), -- cocked
+	K(0.2, -0.454, -0.019, -0.176, -5.4, -6.2, -9.6), -- strike
+	K(0.28, -0.565, -0.981, -1.215, -11.1, -30.7, -0.0), -- contact (DI2 607.48)
+	K(0.4, 1.276, -2.458, -3.970, -6.8, 20.8, -17.3), -- follow-through
+	K(0.65, 0.195, -0.175, -0.193, -11.3, 20.4, 1.1), -- recovery
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 
 -- KATANA: a fast diagonal draw from high right to low left (twice in the combo, round a flat cut)
 MeleeMoves.KatanaDiag = { -- authored in camera space (tools/anim/melee_clips/Tsukiyo.json, melee_author.py): DI2 katana (623 rest, 632.4 mid-cut)
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.1, 0.096, -0.129, -0.570, 17.7, -25.4, 3.3, 0, 0.000, -0.450, 0.100), -- anticipation
-	K(0.22, 0.156, 0.382, -0.034, 29.7, -15.3, -29.2, 0, -0.050, -1.400, 0.300), -- raised high right
-	K(0.3, 0.179, 0.283, -0.199, 33.5, 9.7, -30.1, 0, -0.050, -1.400, 0.300), -- strike
-	K(0.364, -0.090, 0.278, -0.459, 28.0, 3.3, -33.6, 0, -0.050, -1.400, 0.300), -- contact (DI2 632.4)
+	K(0.1, 0.096, -0.129, -0.570, 17.7, -25.4, 3.3), -- anticipation
+	K(0.22, 0.156, 0.382, -0.034, 29.7, -15.3, -29.2), -- raised high right
+	K(0.3, 0.179, 0.283, -0.199, 33.5, 9.7, -30.1), -- strike
+	K(0.364, -0.090, 0.278, -0.459, 28.0, 3.3, -33.6), -- contact (DI2 632.4)
 	K(0.46, 0.320, 0.860, -0.804, 14.2, -52.4, 113.1, 0, -0.050, -1.400, 0.300), -- follow-through down-left
 	K(0.6, 0.409, 0.455, -0.837, 49.3, -37.8, 142.5, 0, -0.050, -1.400, 0.300), -- held low
-	K(0.82, 0.500, -0.047, -0.944, 17.0, 1.6, 7.4, 0, 0.000, -0.350, 0.050), -- recovery
+	K(0.82, 0.500, -0.047, -0.944, 17.0, 1.6, 7.4), -- recovery
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 -- a flat horizontal cut across the view, the blade laid on its side (the Firebreak's cleave path)
 MeleeMoves.KatanaFlat = { -- authored in camera space (tools/anim/melee_clips/Tsukiyo.json, melee_author.py): flat cut right to left
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.12, 0.064, -0.114, -0.627, 17.8, -25.1, 1.9, 0, 0.000, -0.450, 0.100), -- anticipation
-	K(0.26, 0.310, 0.465, -0.017, 11.8, -23.6, -55.3, 0, -0.050, -1.400, 0.300), -- drawn out right
-	K(0.31, 0.427, 0.162, -0.197, 43.6, 9.6, -50.2, 0, -0.050, -1.400, 0.300), -- accelerating
-	K(0.36, 0.791, 0.332, -0.667, 38.1, 29.4, -51.2, 0, -0.050, -1.400, 0.300), -- sweep
-	K(0.403, 1.329, 1.694, -1.700, -63.2, -2.1, 57.8, 0, -0.050, -1.400, 0.300), -- contact: level across the centre
+	K(0.12, 0.064, -0.114, -0.627, 17.8, -25.1, 1.9), -- anticipation
+	K(0.26, 0.310, 0.465, -0.017, 11.8, -23.6, -55.3), -- drawn out right
+	K(0.31, 0.427, 0.162, -0.197, 43.6, 9.6, -50.2), -- accelerating
+	K(0.36, 0.791, 0.332, -0.667, 38.1, 29.4, -51.2), -- sweep
+	K(0.403, 1.329, 1.694, -1.700, -63.2, -2.1, 57.8), -- contact: level across the centre
 	K(0.48, 0.583, 0.665, -0.899, 40.4, -32.9, 118.3, 0, -0.050, -1.400, 0.300), -- out left
 	K(0.66, 0.809, 0.481, -1.152, 52.4, -25.2, 128.6, 0, -0.050, -1.400, 0.300), -- held left, low
-	K(0.86, 0.455, -0.055, -0.939, 17.6, -2.6, 7.4, 0, 0.000, -0.350, 0.050), -- recovery
+	K(0.86, 0.455, -0.055, -0.939, 17.6, -2.6, 7.4), -- recovery
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 -- one hand: a straight thrust, the left hand off the grip

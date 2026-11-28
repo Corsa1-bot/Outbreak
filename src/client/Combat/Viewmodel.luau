@@ -58,7 +58,7 @@ local HIP = {
 	Tsukiyo = CFrame.new(-0.160, -0.505, -1.175) * CFrame.Angles(rad(-23), rad(36), rad(-13)),
 	-- head up and out ahead, haft leaning right (DI2 fire axe / sledge), edge forward and in; right fist up the haft, the
 	-- left block fist low by the knob (hands apart, DI2 two-hander)
-	Firebreak = CFrame.new(0.237, -0.410, -1.336) * CFrame.Angles(rad(-5), rad(21), rad(-73)),
+	Firebreak = CFrame.new(0.266, -0.460, -1.499) * CFrame.Angles(rad(-3), rad(29), rad(-43)),
 	-- low and forward, the bar out ahead toward the centre, right hand on the rear grip, left on the side of the loop
 	Ripsaw = CFrame.new(0.885, -0.724, -1.475) * CFrame.Angles(rad(97), rad(11), rad(115)),
 }
@@ -474,7 +474,7 @@ local SIMPLE = {
 	-- (fist = grip-space offset off LeftGrip; hold = where the straight forearm comes from, camera space)
 	Firebreak = { fist = Vector3.new(0.049, -0.753, -0.035), hold = Vector3.new(-1.2, -1.8, -0.4) }, -- low on the haft by the knob, 0.11 off its axis toward the shoulder
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
-	Tsukiyo = { fist = Vector3.new(-0.078, 0.250, -0.018), hold = Vector3.new(-1.3, -1.2, -0.3) }, -- on the tsuka below the right fist (DI2 order); whole-arm clean at rest, carried through the cuts
+	Tsukiyo = { fist = Vector3.new(-0.078, -0.150, -0.078), hold = Vector3.new(-1.3, -1.2, -0.3) }, -- on the tsuka below the right fist (DI2 order); whole-arm clean at rest, carried through the cuts
 	Ripsaw = { fist = Vector3.new(0.166, 0.162, 0.223), hold = Vector3.new(-0.6, -1.7, -0.6) }, -- on the left side of the loop handle (on its top the cuff sat in the body)
 }
 local DOWN = Vector3.new(0, -1, 0)

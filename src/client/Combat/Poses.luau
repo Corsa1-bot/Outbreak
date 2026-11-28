@@ -210,7 +210,7 @@ do
 		local hand = {
 			{ 0, P }, { 0.28 * s, P, stop = true }, { 0.43 * s, under + O * 0.12 + V(-0.14, 0, 0.04) },
 			{ 0.52 * s, under, stop = true }, -- lined up under the well, a beat
-			{ 0.6 * s, S + O * 0.1 }, { 0.645 * s, S - O * 0.008 }, { 0.665 * s, S, stop = true }, { 0.7 * s, S },
+			{ 0.6 * s, S + O * 0.1 }, { 0.645 * s, S - O * 0.008 }, { 0.665 * s, S, stop = true }, { 0.7 * s, S + (o.off or Z) },
 		}
 		local slide, fistOff, back, cues = { { 0, 0 }, { 1, 0 } }, 0.84, 0.84, {
 			{ 0.17 * s, "MagRelease" }, { 0.24 * s, "MagOut" }, { 0.56 * s, "MagCatch" }, { 0.645 * s, "MagIn" },
@@ -274,6 +274,7 @@ do
 		-- the short cell seats high in the grip, among the right hand's ring and pinky: the fist palms its front-left corner
 		-- (the Pistol's hold sat 0.07-0.09 in the right fingers/cuff at the seat, Play sweep 2026-11-28)
 		hold = V(-0.11, 0, -0.08),
+		off = V(-0.07, -0.05, -0.05), -- and eases off the base once it's home (the buck lifted the right cuff into it)
 		buck = { V(0, 0.04, 0.01), V(6, 0, 2) }, slam = { V(0, 0.014, 0.018), V(5, 0, 2.5) }, settle = 0.075,
 	})
 	Poses.RELOAD.Nova = function(arg)

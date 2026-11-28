@@ -773,6 +773,13 @@ for _, name in names do
 				table.insert(gun.arrowParts, p)
 			end
 		end
+		-- the spare the reload hand draws off the quiver (Poses.RELOAD.Quarrel SPARE: shaft 3 + its vanes)
+		gun.spareParts = {}
+		for _, p in gun.model:GetDescendants() do
+			if p:IsA("BasePart") and (p.Name == "SpareShaft3" or p.Name:match("^SpareVane%a*3%d$")) then
+				table.insert(gun.spareParts, p)
+			end
+		end
 	end
 	if gun.muzzle then
 		if Muzzle.STYLE[name] then
@@ -1376,6 +1383,7 @@ local function update(dt)
 			hideLeft(fistShown == true)
 		end
 		gun.arrowShown = nil -- the crossbow's bolt is set again below (hidden while scoped or empty)
+		gun.spareGone = nil -- (and the quiver spare it draws)
 	end
 	if gun.stock then
 		-- aimed, the stock sits right under the eye and fills the bottom of the screen: hide it all
@@ -1444,6 +1452,15 @@ local function update(dt)
 				for _, l in links do
 					l.part.LocalTransparencyModifier = i <= n - shown and 1 or 0
 				end
+			end
+		end
+	end
+	if gun.spareParts then
+		local gone = action ~= nil and action.pose == Poses.tracked and action.arg.spare == true
+		if gone ~= gun.spareGone then
+			gun.spareGone = gone
+			for _, p in gun.spareParts do
+				p.LocalTransparencyModifier = gone and 1 or 0
 			end
 		end
 	end

@@ -458,9 +458,10 @@ Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear 
 -- Vandal: a long stick mag out of the raked grip, then the top slide hauled back from its left side (charging)
 -- Vandal v3 (review V1: the line-up gap sat behind the right cuff): the pistol family's profile turn, muzzle left, so the
 -- stick mag + its gap read beside the right forearm instead of under it
--- (user 2026-11-28: no wide profile turn - its original small tilt back; the line-up, straight mag path and wrap stay;
--- every reload plays the empty one)
-local vandal = swapSpec({ tilt = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }, boltTilt = RIFLE_SLAP, clear = 0.255, lineup = 0.13, early = 0.82, wrap = V(-0.04, -0.14, 0.04), charge = "slide", magGap = 0.03, -- (Anim Lab; ref X13 Auto 0:43)
+-- (user 2026-11-28: no wide profile turn. Its original small tilt (10, 4, -26) hid the mag going in and out of the
+-- grip behind the right forearm, so it takes the pistol family's close turn about the grip (the user-approved pistol
+-- look); the line-up, straight mag path and wrap stay; every reload plays the empty one)
+local vandal = swapSpec({ tilt = { V(-0.12, -0.02, -0.15), V(28, 18, -40) }, boltTilt = RIFLE_SLAP, clear = 0.255, lineup = 0.13, early = 0.82, wrap = V(-0.04, -0.14, 0.04), charge = "slide", magGap = 0.03, -- (Anim Lab; ref X13 Auto 0:43)
 	handle = V(-0.055, 0.01, 0), handleVia = V(-0.08, -0.05, 0.03), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
 Poses.RELOAD.Vandal = function(arg)
 	return vandal(arg, true)

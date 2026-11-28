@@ -256,7 +256,7 @@ do
 			}
 		end
 	end
-	Poses.RELOAD.Sovereign = pistolSpec(V(-0.17, 0.16, 0.21))
+	-- (Sovereign: below, on the Pistol v9 builder)
 	-- Pistol v9 (user 2026-11-28: v8's profile turn swung the gun out on a straight right arm; wanted the empty-mag reload
 	-- with the slide-release click). Back to the approved v5 structure and pose (assets/anim-review/pistol/v5-vs-v8.png):
 	-- close to the body, small angles. The old mag drops free (a small tip, no throw), the fresh one lines up under the well
@@ -339,6 +339,16 @@ do
 	Poses.RELOAD.Pistol = releaseSpec({
 		line = 0.39, -- (the pose: Poses.PISTOL.load / loadTurn) the mags are 0.30-0.34 long
 		buck = { V(0, 0.04, 0.01), V(6, 0, 2) }, slam = { V(0, 0.014, 0.018), V(5, 0, 2.5) }, settle = 0.075,
+	})
+	-- Sovereign (hand cannon) v9: the Pistol's reload with the weight of the Desert Eagle references (MWII 2022, CS2, BF4,
+	-- Insurgency Sandstorm; vault/anim-study.md): the gun stays low and close, the heavy mag drops free, the palm SLAPS the
+	-- fresh one home (a bigger buck), the heavy slide slams harder and the gun takes longer to settle
+	Poses.RELOAD.Sovereign = releaseSpec({
+		-- its own pose: lower and pitched less than the Pistol's (on the Pistol's, the long gun's muzzle rose to the crosshair
+		-- and its locked-back slide filled the lower right, Play 2026-11-28)
+		load = V(-0.17, -0.17, -0.26), loadTurn = V(26, 18, -45),
+		line = 0.36, -- its mag is 0.30 long
+		buck = { V(0, 0.055, 0.014), V(8, 0, 2.5) }, slam = { V(0, 0.02, 0.026), V(7, 0, 3.2) }, settle = 0.105,
 	})
 	-- Nova (wonder pistol: a power cell in the grip, no slide): the pistol's reload (ref P890 / .50 GS), always the tac
 	-- one, with our own beats: the dip is a vent (the spent cell hisses before the flick throws it), and once the fresh

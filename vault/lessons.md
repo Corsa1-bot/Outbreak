@@ -10,7 +10,7 @@
 - After any Rojo change, check the user's Studio really has the expected code (the user hit the pre-#357 menu). (2026-11-27)
 - The user plays in Roblox Player and Studio: never take Studio focus while they're active; stop only a Play you started. (2026-11-27)
 - Turn Studio's Device Simulator OFF after a phone check. (2026-11-27)
-- Melee: main-slot head hits stick-and-pull or dismember; slot-3 knives don't. Firebreak/Hawk read too long with small heads: shorter haft, bigger head. (2026-11-27)
+- Melee: main-slot head hits stick-and-pull or dismember; slot-3 knives don't. Firebreak/Hawk read too long with small heads: shorter haft, bigger head; axe edges face in toward the crosshair. The Firebreak RESTS UPRIGHT (haft near vertical, head up, in view), two-handed with Dead Island 2-style hand spacing, our block fists. (2026-11-27)
 - Longbow: after each shot the RIGHT hand cycles the bolt on the right (the one exception to the left-hand rule). (2026-11-27)
 - Don't copy another game 1:1: always add our own twist. (2026-11-27)
 - Mobile is parked until the user says so (branches lane-a/phone-menu, claude-b/touch-simple). (2026-11-27)

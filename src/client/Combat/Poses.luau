@@ -358,11 +358,11 @@ do
 		HOLD_Q = V(0.03, -0.125, 0.05), -- the fist off the bolt at the quiver: under it, nock side
 		-- the fist off the bolt on the rail: at its tail, above-left, BEHIND the cocked string's V (the forearm runs back
 		-- from there, so it never crosses the string; review round 3: the string cut through the cuff)
-		HOLD_R = V(-0.14, 0.09, 0.6),
+		HOLD_R = V(-0.14, 0.09, 0.66),
 		DRAW = V(0, -0.01, 0.24), -- drawn back out of the clips
 		UNDER = V(-0.21, -0.48, 0.2), -- swung under the bow (below the grip)
 		SIDE = V(-0.25, -0.02, 0.0), -- up the left side (outside the limb), level with the rail: the glove stays under the crosshair
-		AHEAD = V(0, 0.035, -0.1), -- laid on the rail ahead of its seat, nose a touch high
+		AHEAD = V(0, 0.035, -0.06), -- laid on the rail ahead of its seat, nose a touch high (the tail hold stays behind the string)
 		FORE = V(0.01, -0.17, 0.02), -- the hand straight down off the fore-end (from its hold)
 	}
 	local player = game:GetService("Players").LocalPlayer

@@ -358,10 +358,10 @@ do
 		HOLD_Q = V(0.03, -0.125, 0.05), -- the fist off the bolt at the quiver: under it, nock side
 		-- the fist off the bolt on the rail: at its tail, above-left, BEHIND the cocked string's V (the forearm runs back
 		-- from there, so it never crosses the string; review round 3: the string cut through the cuff)
-		HOLD_R = V(-0.14, 0.09, 0.66),
+		HOLD_R = V(-0.19, 0.08, 0.66),
 		DRAW = V(0, -0.01, 0.24), -- drawn back out of the clips
 		UNDER = V(-0.21, -0.48, 0.2), -- swung under the bow (below the grip)
-		SIDE = V(-0.25, -0.02, 0.0), -- up the left side (outside the limb), level with the rail: the glove stays under the crosshair
+		SIDE = V(-0.25, -0.06, 0.0), -- up the left side (outside the limb), level with the rail: the glove stays under the crosshair
 		AHEAD = V(0, 0.035, -0.06), -- laid on the rail ahead of its seat, nose a touch high (the tail hold stays behind the string)
 		FORE = V(0.01, -0.17, 0.02), -- the hand straight down off the fore-end (from its hold)
 	}
@@ -392,7 +392,7 @@ do
 		for _, k in arrow do
 			table.insert(handKeys, { k[1], hand(k[2], holdAt(k[1])), stop = k.stop })
 		end
-		for _, k in { { 0.73, hand(V(-0.12, 0.02, 0.0), s.HOLD_R) }, { 0.79, s.FORE * 0.8 }, { 0.87, Z, stop = true } } do
+		for _, k in { { 0.73, hand(V(-0.12, -0.06, 0.0), s.HOLD_R) }, { 0.79, s.FORE * 0.8 }, { 0.87, Z, stop = true } } do
 			table.insert(handKeys, k)
 		end
 		return {

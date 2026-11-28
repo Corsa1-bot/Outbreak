@@ -1463,6 +1463,23 @@ local function update(dt)
 		gunNow.twisted = twistNow
 		gunNow.hold.C1 = gunNow.holdC1 * holdCF * CFrame.Angles(0, 0, rad(-twistNow)) * holdCF:Inverse()
 	end
+	-- a reload's slip (Poses swapSpec o.slip): the right hand loosens and the gun slides in it, grip space. Only while one
+	-- is live; otherwise C1 is its rig value, untouched (the resting hold and ADS stay byte-identical). gun grip = hand grip
+	-- * slip, so C1 = handleToGrip * slip^-1 * handleToGrip^-1 * C1 (rig: C1 = handleToGrip * hold^-1)
+	local slipArg = action and type(action.arg) == "table" and action.arg.slip
+	if gunNow.hold and not holdCF and (slipArg or gunNow.slipC1) then
+		if slipArg then
+			if not gunNow.slipC1 then
+				local gripAt = gunNow.model:FindFirstChild("Grip", true)
+				gunNow.slipC1 = gunNow.hold.C1
+				gunNow.handleToGrip = gripAt and gunNow.hold.Part1.CFrame:ToObjectSpace(gripAt.WorldCFrame) or CFrame.identity
+			end
+			gunNow.hold.C1 = gunNow.handleToGrip * slipArg:Inverse() * gunNow.handleToGrip:Inverse() * gunNow.slipC1
+		else
+			gunNow.hold.C1 = gunNow.slipC1
+			gunNow.slipC1 = nil
+		end
+	end
 
 	local hip = dev.hip or HIP[gunNow.name] or HIP[current] or DEFAULT_HIP -- gunNow.name: the knife slot's pick
 	local hold = gunNow.ads and hip:Lerp(gunNow.ads, a) or hip
@@ -1712,12 +1729,15 @@ local function update(dt)
 			p.LocalTransparencyModifier = aimed and 1 or 0
 		end
 	end
-	if gun.strap then
-		gun.strap(dt, arms.root.CFrame * arms.rootToGrip, cam, vel)
-	end
-	-- last: the simple left arm
+	-- last: the simple left arm (in the gun's frame: a reload's slip moves the gun in the loosened right hand)
 	local arg = action and type(action.arg) == "table" and action.arg
 	local g = arms.root.CFrame * arms.rootToGrip
+	if arg and arg.slip and gun.slipC1 then
+		g *= arg.slip
+	end
+	if gun.strap then
+		gun.strap(dt, g, cam, vel)
+	end
 	if gun.simple and not oneHand then
 		local at, reach, shell = gun.rest, arg and arg.arm or 0, nil
 		if action and action.pose == Poses.breakAction then

@@ -381,6 +381,14 @@ local function swapSpec(o)
 			table.insert(grip, key(0.86, T * -0.06, TR * -0.06)) -- back to the hold, past it
 			table.insert(grip, key(0.96, Z, Z))
 		end
+		if o.slip then
+			-- the right hand loosens and the gun slides in it for the reload only (Kestrel: its bullpup well sits under the
+			-- right wrist, no gun pose cleared it - lead OK). Grip space; exactly identity before the fade-in and after the
+			-- fade-out, so the resting hold and ADS never see it
+			local P, R = o.slip[1], o.slip[2]
+			local outAt = empty and 0.9 or 0.78
+			t.slip = { key(0, Z, Z), key(0.05 * s, Z, Z, true), key(0.17 * s, P, R, true), key(outAt, P, R, true), key(outAt + 0.08, Z, Z, true) }
+		end
 		return t
 	end
 end
@@ -523,6 +531,7 @@ local function swapTrack(u, arg)
 	local inHand = (u >= t.magOff and u < t.tossAt) or (u >= t.newAt and u < t.magHome)
 	arg.magAt = inHand and p - t.magHand or Vector3.zero
 	arg.arm = track(u, t.arm)
+	arg.slip = t.slip and gripTrack(u, t.slip) or nil -- the gun's slide in the loosened right hand (grip space)
 	return gripTrack(u, t.grip), CFrame.new(p), 0, u >= t.tossAt and u < t.newAt, false, 0
 end
 

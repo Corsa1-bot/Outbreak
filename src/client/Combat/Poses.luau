@@ -372,6 +372,10 @@ local function swapSpec(o)
 			table.insert(cues, { 0.86, "BoltBack" })
 			table.insert(cues, { 0.874, "BoltRelease" })
 		else
+			if o.tacVia then
+				-- in front of a seated drum before rising to the hold (specials review: the Mauler's tac return cut its corner)
+				table.insert(hand, { 0.775, o.tacVia })
+			end
 			table.insert(hand, { 0.81, DROP }) -- off the side and up under the grip again (not through the handguard)
 			table.insert(hand, { 0.88, Z })
 			table.insert(grip, key(0.86, T * -0.06, TR * -0.06)) -- back to the hold, past it
@@ -402,7 +406,7 @@ Poses.RELOAD.Ranger = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early 
 Poses.RELOAD.Patriot = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early = 0.93, clear = 0.13, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
 Poses.RELOAD.Brigand = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early = 0.93, clear = 0.14, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
 Poses.RELOAD.ArcCoil = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, early = 0.93, charge = "slap", magGap = 0.06, handle = V(-0.04, 0, 0) }) -- the cell (Anim Lab)
-Poses.RELOAD.Mauler = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, clear = 0.07, early = 0.82, wrap = V(-0.04, -0.14, 0.04), backVia = V(-0.27, 0.205, 0.075), handle = V(-0.03, -0.01, 0), charge = "bolt", magGap = 0.08, -- the drum shotgun (Anim Lab; ref KV Broadside 6:49)
+Poses.RELOAD.Mauler = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, clear = 0.07, early = 0.82, wrap = V(-0.04, -0.14, 0.04), backVia = V(-0.16, 0.205, 0.195), tacVia = V(0.01, -0.385, 0.185), handle = V(-0.03, -0.01, 0), charge = "bolt", magGap = 0.08, -- the drum shotgun (Anim Lab; ref KV Broadside 6:49)
 	seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })
 -- belt LMGs (Anim Lab: Grinder = M60/MG-style, Hammer = M60/MG42-like; refs RAAL MG 16:51, MG38 16:34): the box swap with the
 -- clear path (the belt hides while the box is out), HEAVY_LAB pick (~7 %), the slap pose low and out
@@ -414,7 +418,9 @@ local HEAVY_LAB = { V(-0.08, 0.04, -0.1), V(20, 12, -30) }
 Poses.RELOAD.MG = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, lineup = 0.1, early = 0.93, charge = "slap", magGap = 0.08, handle = V(-0.036, 0.014, 0.03), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
 Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, early = 0.93, charge = "slap", magGap = 0.05, handle = V(-0.043, 0, 0), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
 -- Vandal: a long stick mag out of the raked grip, then the top slide hauled back from its left side (charging)
-Poses.RELOAD.Vandal = swapSpec({ tilt = SMG_LAB, boltTilt = RIFLE_SLAP, clear = 0.255, early = 0.82, wrap = V(-0.04, -0.14, 0.04), charge = "slide", magGap = 0.03, -- (Anim Lab; ref X13 Auto 0:43)
+-- Vandal v3 (review V1: the line-up gap sat behind the right cuff): the pistol family's profile turn, muzzle left, so the
+-- stick mag + its gap read beside the right forearm instead of under it
+Poses.RELOAD.Vandal = swapSpec({ tilt = { V(0.275, 0.289, -0.767), V(20, 60, -30) }, boltTilt = RIFLE_SLAP, clear = 0.255, lineup = 0.13, early = 0.82, wrap = V(-0.04, -0.14, 0.04), charge = "slide", magGap = 0.03, -- (Anim Lab; ref X13 Auto 0:43)
 	handle = V(-0.055, 0.01, 0), handleVia = V(-0.08, -0.05, 0.03), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
 -- Kestrel (bullpup): the gun rolls further and lifts so the well behind the grip shows; the hand goes back under the stock
 Poses.RELOAD.Kestrel = swapSpec({ tilt = { V(-0.06, 0.14, 0.05), V(12, 8, -30) }, pull = 0.24, via = V(-0.12, -0.08, 0.03),

@@ -406,7 +406,7 @@ Poses.RELOAD.Ranger = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early 
 Poses.RELOAD.Patriot = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early = 0.93, clear = 0.13, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
 Poses.RELOAD.Brigand = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early = 0.93, clear = 0.14, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
 Poses.RELOAD.ArcCoil = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, early = 0.93, charge = "slap", magGap = 0.06, handle = V(-0.04, 0, 0) }) -- the cell (Anim Lab)
-Poses.RELOAD.Mauler = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, clear = 0.07, early = 0.82, wrap = V(-0.04, -0.14, 0.04), backVia = V(-0.16, 0.205, 0.195), tacVia = V(0.01, -0.385, 0.185), handle = V(-0.03, -0.01, 0), charge = "bolt", magGap = 0.08, -- the drum shotgun (Anim Lab; ref KV Broadside 6:49)
+Poses.RELOAD.Mauler = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, clear = 0.07, early = 0.82, wrap = V(-0.08, -0.14, 0.04), backVia = V(-0.16, 0.205, 0.195), tacVia = V(0.01, -0.385, 0.185), handle = V(-0.03, -0.01, 0), charge = "bolt", magGap = 0.08, -- the drum shotgun (Anim Lab; ref KV Broadside 6:49)
 	seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })
 -- belt LMGs (Anim Lab: Grinder = M60/MG-style, Hammer = M60/MG42-like; refs RAAL MG 16:51, MG38 16:34): the box swap with the
 -- clear path (the belt hides while the box is out), HEAVY_LAB pick (~7 %), the slap pose low and out

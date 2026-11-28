@@ -145,6 +145,8 @@ local CYLINDER_SWING = rad(-90) -- revolver cylinder swung out to the left (the 
 local BOLT_POSE = CFrame.new(-0.03, -0.03, 0.03) * CFrame.Angles(rad(5), rad(5), rad(16))
 local BOLT_TUG = CFrame.new(0, -0.01, 0.03) * CFrame.Angles(rad(3), 0, rad(3))
 local BOLT_CYCLE, BOLT_LIFT, BOLT_TRAVEL = 0.92, rad(-60), 0.15 -- bolt-action cycle (s), handle turn, draw back
+local BOLT_GRAB = Vector3.new(0.075, 0.03, 0) -- where the fist sits off the knob (gun right, up, back)
+local BOLT_ON = 0.33 -- the block fist takes over this far along its reach off the grip
 -- the cycle, keyed (u of BOLT_CYCLE): the right hand leaves the grip for the knob, lifts it, hauls it back, runs it home,
 -- turns it down, goes back to the grip (user 2026-11-27: the right hand pulls the bolt after each shot, simple)
 local BOLT_KEYS = {
@@ -288,10 +290,11 @@ for _, p in arms.model:GetDescendants() do
 	end
 end
 local boltShown = false
+local dev -- (Studio tuning, below)
 local function boltHand(gun, c, cam, scoped)
 	-- the block fist takes over once it is a third of the way off the grip (nearer, it would sit inside the grip)
 	local reach = c > 0 and c < 1 and Poses.track(c, BOLT_KEYS.reach) or 0
-	local on = boltFist ~= nil and reach > 0.33 and not scoped and gun.knob ~= nil
+	local on = boltFist ~= nil and reach > (dev.boltOn or BOLT_ON) and not scoped and gun.knob ~= nil
 	if on ~= boltShown then
 		boltShown = on
 		boltFist.Transparency, boltArm.Transparency = on and 0 or 1, on and 0 or 1
@@ -303,7 +306,8 @@ local function boltHand(gun, c, cam, scoped)
 		return
 	end
 	-- from the grip to beside the knob (the fist sits on its right side) and back
-	local knob = gun.knob.Position + gun.handle.CFrame.RightVector * 0.075 + gun.handle.CFrame.UpVector * 0.03
+	local g = dev.boltGrab or BOLT_GRAB
+	local knob = gun.knob.Position + gun.handle.CFrame:VectorToWorldSpace(Vector3.new(g.X, g.Y, g.Z))
 	-- leaves / meets the grip just off its right side (a block fist on the grip point sits inside the grip)
 	local hand = gun.handle.CFrame
 	local grip = arms.grip and arms.grip.WorldPosition + hand.RightVector * 0.05 + hand.UpVector * 0.02 or knob
@@ -983,12 +987,17 @@ end
 -- (Vector3 deg) and DevCurl (deg) override the held gun live; DevPoseU (0-1) freezes the current action there (captures,
 -- clip sweeps); a break-action's DevLoadThumb (Vector3 deg) / DevLoadCurl (deg)
 -- set its thumb + finger turn while it loads; DevBreakTilt (CFrame) and DevBreak_<key> (a Poses.BREAK key) retune the reload.
-local dev = {}
+-- Bolt-actions: DevBoltC (0-1) freezes the cycle, DevBoltPose (CFrame) / DevBoltGrab (Vector3) / DevBoltOn retune it.
+dev = {}
 if RunService:IsStudio() then
 	local function refresh()
 		local gun = current and weapons[current]
 		dev.hip = player:GetAttribute("DevHip")
 		dev.poseU = player:GetAttribute("DevPoseU")
+		dev.boltPose = player:GetAttribute("DevBoltPose") -- CFrame: the gun's pose while the bolt is worked
+		dev.boltGrab = player:GetAttribute("DevBoltGrab") -- Vector3: the fist off the knob (gun right, up, back)
+		dev.boltC = player:GetAttribute("DevBoltC") -- 0-1: freezes the bolt cycle there
+		dev.boltOn = player:GetAttribute("DevBoltOn")
 		if gun and gun.breakArg then
 			gun.breakArg.tilt = player:GetAttribute("DevBreakTilt")
 			for key, value in Poses.BREAK do
@@ -1006,7 +1015,7 @@ if RunService:IsStudio() then
 			articulate(player:GetAttribute("DevWrist") or l.wrist, player:GetAttribute("DevCurl") or l.curl, player:GetAttribute("DevThumb") or l.thumb)
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt", "DevBoltPose", "DevBoltGrab", "DevBoltC", "DevBoltOn" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 	for key in Poses.BREAK do
@@ -1358,9 +1367,9 @@ local function update(dt)
 	end
 	if gunNow.boltAction then
 		-- the gun rolls and dips while the bolt is worked, so it reads
-		local c = (now - (gunNow.cycleAt or -10)) / BOLT_CYCLE
+		local c = dev.boltC or (now - (gunNow.cycleAt or -10)) / BOLT_CYCLE
 		if c >= 0 and c < 1 then
-			grip = ID:Lerp(BOLT_POSE, window(c, 0, 0.18, 0.8, 0.98)) * ID:Lerp(BOLT_TUG, window(c, 0.3, 0.44, 0.5, 0.62)) * grip
+			grip = ID:Lerp(dev.boltPose or BOLT_POSE, window(c, 0, 0.18, 0.8, 0.98)) * ID:Lerp(BOLT_TUG, window(c, 0.3, 0.44, 0.5, 0.62)) * grip
 		end
 	end
 	grindAmt += ((grindOn and 1 or 0) - grindAmt) * math.min(1, dt * 10)
@@ -1466,7 +1475,7 @@ local function update(dt)
 	end
 	if gun.Bolt and gun.boltAction then
 		-- bolt-action: after a shot the handle turns up about the bore, draws back, runs home and turns down
-		local c = (now - (gun.cycleAt or -10)) / BOLT_CYCLE
+		local c = dev.boltC or (now - (gun.cycleAt or -10)) / BOLT_CYCLE
 		local lift = c >= 0 and c < 1 and Poses.track(c, BOLT_KEYS.lift) or 0
 		local back = c >= 0 and c < 1 and Poses.track(c, BOLT_KEYS.back) or 0
 		gun.Bolt.C0 = CFrame.new(gun.boltPivot) * CFrame.fromAxisAngle(gun.boltAxis, BOLT_LIFT * lift) * CFrame.new(-gun.boltPivot)

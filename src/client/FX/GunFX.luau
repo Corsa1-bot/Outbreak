@@ -140,6 +140,15 @@ function GunFX.setup(gun)
 	gun.wisp = WISP:Clone()
 	gun.wisp.Parent = gun.muzzle
 	gun.port = gun.model:FindFirstChild("EjectionPort", true)
+	-- Nova: the reload's vent puffs off its side vents (VentL2), out to the left
+	local vent = gun.model:FindFirstChild("VentL2", true)
+	if vent and vent:IsA("BasePart") then
+		local at = Instance.new("Attachment")
+		at.CFrame = CFrame.fromMatrix(Vector3.zero, Vector3.zAxis, -Vector3.xAxis) -- emits along the part's -X (its left)
+		at.Parent = vent
+		gun.vent = SMOKE:Clone()
+		gun.vent.Parent = at
+	end
 end
 
 function GunFX.equip(gun)
@@ -337,8 +346,11 @@ local CUES = {
 		Sfx.play("DryFire")
 	end,
 	-- Nova: the spent cell vents, the fresh one spins up
-	Vent = function()
+	Vent = function(gun)
 		Sfx.play("NovaVent")
+		if gun and gun.vent then
+			gun.vent:Emit(12)
+		end
 	end,
 	PowerUp = function(gun)
 		Sfx.play(gun.name .. "Power")

@@ -36,21 +36,21 @@ MeleeMoves.AxeCleave = {
 	K(0.27, 0.16, 0.28, -0.02, -5, 15, -72, 40), -- drawn back to the right, kept low and in (the sleeve stays down)
 	K(0.33, 0.17, 0.3, -0.02, -5, 12, -75, 50),
 	K(0.38, 0.09, 0.33, -0.04, -5, 48, -75, 60),
-	K(0.42, 0, 0.35, -0.05, -5, 80, -75, 80), -- contact: the head crosses the crosshair, edge leading left (DRAFT tw)
+	K(0.42, 0, 0.35, -0.05, -5, 80, -75, 80), -- contact: the head crosses the crosshair, edge leading left (probed 2026-11-28)
 	K(0.5, -0.45, 0.25, -0.3, -8, 115, -75, 80), -- out past the left
 	K(0.66, -0.25, 0.1, -0.1, -5, 60, -40, 30),
 	K(0.86, 0.015, 0, 0.01, 2, -3, 3),
 	K(1, 0, 0, 0, 0, 0, 0),
 }
 -- one hand: a short, quick chop off the wrist (hand and forearm kept in view)
-MeleeMoves.AxeJab = {
+MeleeMoves.AxeJab = { -- from the upright rest (2026-11-28): a short one-handed chop, edge leading down-left (tw 40)
 	K(0, 0, 0, 0, 0, 0, 0),
-	K(0.12, 0.1, 0.17, 0, 10, -5, -10),
-	K(0.17, 0.11, 0.19, 0, 12, -5, -11),
-	K(0.23, 0.05, 0.32, -0.1, -14, 2, 2, 20),
-	K(0.28, 0, 0.4, -0.2, -36, 8, 15, 40), -- contact (DRAFT tw: edge down into the chop)
-	K(0.4, 0, 0.2, -0.18, -46, 8, 18, 40),
-	K(0.68, 0, -0.02, -0.03, -8, 1, 2),
+	K(0.12, 0.1, 0.18, 0.02, 6, -4, -8),
+	K(0.17, 0.11, 0.2, 0.02, 8, -4, -9), -- cocked
+	K(0.23, 0.05, 0.24, -0.08, -10, 2, 2, 20),
+	K(0.28, 0, 0.2, -0.14, -26, 8, 16, 40), -- contact: on the crosshair
+	K(0.4, -0.04, -0.12, -0.12, -44, 10, 22, 40),
+	K(0.68, 0, -0.03, -0.03, -10, 2, 4, 10),
 	K(0.85, 0, 0.01, 0.01, 2, 0, 0),
 	K(1, 0, 0, 0, 0, 0, 0),
 }
@@ -95,14 +95,14 @@ MeleeMoves.KatanaThrust = {
 
 -- TOMAHAWK: a quick overhead chop (the Firebreak's, shorter, the head in view all the way down), and a hook that
 -- bites side-on, carries through to the left and pulls back toward you
-MeleeMoves.HawkChop = {
+MeleeMoves.HawkChop = { -- edge leads down-left (tw 40), contact on the crosshair (2026-11-28 probe: it landed low right)
 	K(0, 0, 0, 0, 0, 0, 0),
 	K(0.1, 0.02, -0.02, 0.02, -4, 0, 2),
 	K(0.22, 0.15, 0.13, -0.06, 4, -4, -12),
 	K(0.27, 0.16, 0.15, -0.07, 6, -5, -14), -- cocked, head just inside the top right
-	K(0.31, 0.08, 0.3, -0.1, -16, 2, 2, 20),
-	K(0.355, 0, 0.38, -0.12, -40, 8, 18, 40), -- contact (DRAFT: raised 0.1, it landed low; tw edge down)
-	K(0.46, -0.04, -0.3, -0.14, -55, 10, 22, 40),
+	K(0.31, 0.06, 0.3, -0.1, -14, 6, 2, 20),
+	K(0.355, 0, 0.38, -0.12, -32, 22, 18, 40), -- contact
+	K(0.46, -0.06, -0.3, -0.14, -55, 14, 22, 40),
 	K(0.7, 0, -0.08, -0.04, -14, 3, 6),
 	K(0.86, 0, 0.02, 0.01, 3, 0, -1),
 	K(1, 0, 0, 0, 0, 0, 0),

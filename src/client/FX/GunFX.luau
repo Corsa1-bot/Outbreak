@@ -428,6 +428,7 @@ local CUES = {
 				c.CanQuery = false
 				c.CastShadow = false
 				c.CustomPhysicalProperties = PHYS
+				c.CollisionGroup = DEBRIS -- (the world, not players / zombies: like the other casings, #389)
 				-- a cylinder part's axis is its X: lay it along the bore, sitting where the round's rim was
 				c.CFrame = CFrame.fromMatrix(rim.Position + back * case[1].X * 0.5, back, g.YVector)
 				c.Parent = Fx.folder

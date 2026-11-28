@@ -143,7 +143,7 @@ local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = tr
 	MiddleTip = true, RingFinger = true, RingTip = true, PinkyFinger = true, PinkyTip = true }
 -- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
 local LEFT_HIDE = { Shotgun = { IndexFinger = true } }
-local BREAK_ANGLES = { Thumper = rad(62) } -- its fat round has to clear the ladder sight on the way in
+local BREAK_ANGLES = { Thumper = rad(75) } -- opened wide: the fat round goes in past the ladder sight, the block fist clear of the receiver face
 local BREAK_DEFAULT = rad(38) -- break-action barrels fully open
 local HAMMER_FALL, LEVER_SWING = rad(-32), rad(40) -- a fired hammer (forward onto the firing pin), the top lever thumbed right
 local CYLINDER_SWING = rad(-90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)

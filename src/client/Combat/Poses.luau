@@ -12,7 +12,7 @@ Poses.cues = {
 	reloadLongEmpty = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.82, "Slide" } },
 	shellIn = { { 0.6, "ShellIn" } },
 	revolver = { { 0.12, "CylinderOut" }, { 0.27, "RevolverEject" }, { 0.585, "ShellIn" }, { 0.71, "CylinderIn" } },
-	breakSingle = { { 0.07, "BreakOpen" }, { 0.29, "CaseToss" }, { 0.6, "ShellIn" }, { 0.765, "BreakClose" } },
+	breakSingle = { { 0.08, "BreakOpen" }, { 0.29, "CaseToss" }, { 0.6, "ShellIn" }, { 0.765, "BreakClose" } },
 	cell = { { 0.14, "Vent" }, { 0.185, "MagOut" }, { 0.59, "MagIn" }, { 0.76, "PowerUp" } },
 	breakAction = { { 0.09, "BreakOpen" }, { 0.16, "ShellsOut" }, { 0.51, "ShellIn" }, { 0.64, "ShellIn" }, { 0.81, "BreakClose" } },
 	slash = { { 0.3, "Swing" } },
@@ -633,7 +633,9 @@ Poses.BREAK = {
 	-- the block fist holds / pushes a round from behind its rim's left edge: thRim back from the round's centre along the
 	-- bore (the 40 mm case's rim is 0.125 behind its centre), thHold to the side (clear of the receiver's breech face)
 	thRim = 0.2,
-	thHold = Vector3.new(-0.1, 0, 0),
+	thHold = Vector3.new(-0.08, 0, 0),
+	thExtract = 0.08, -- the extractor lifts the spent case this far as the barrel drops
+	thShort = 0.06, -- the push stops with the round this far out
 	thSide = Vector3.new(-0.1, 0.04, 0.02), -- the approach to the breech: in from the left (offsets from the target)
 	thToss = Vector3.new(-0.24, -0.02, 0.1), -- the flick that throws the spent case out to the left
 	thClear = Vector3.new(-0.17, 0.01, 0.08), -- off the fore-end as the flick drops it, out to the left
@@ -668,29 +670,32 @@ local function thumper(u, arg)
 		key(0.64, TP, TR, true),
 		key(0.735, TP + V(0, -0.006, 0), TR + V(-1.5, 0, 0)), -- braces for the slap
 		key(0.77, TP + V(0, 0.022, 0.01), TR + V(6, 0, 1.5)), -- the slap from under swings it shut: the gun jolts up
-		key(0.81, TP, TR),
-		key(0.93, V(0.006, -0.008, 0.008), V(-2.5, 0.4, -1.6)), -- back to the hold, past it
+		-- straight on back up while the hand rides the fore-end (held canted, the forearm ran through the receiver, u 0.8)
+		key(0.81, TP * 0.5, TR * 0.45),
+		key(0.89, V(0.006, -0.008, 0.008), V(-2.5, 0.4, -1.6)), -- back to the hold, past it
+		key(0.97, Z, Z),
 		key(1, Z, Z),
 	})
 	-- the barrel: the flick drops it open (it bounces off the stop), the slap swings it shut
-	local open = keyed(u, { { 0, 0 }, { 0.07, 0 }, { 0.11, 1.07 }, { 0.14, 1 }, { 0.755, 1 }, { 0.785, 0 } })
+	local open = keyed(u, { { 0, 0 }, { 0.08, 0 }, { 0.12, 1.07 }, { 0.15, 1 }, { 0.755, 1 }, { 0.785, 0 } })
 	local o = math.min(open, 1)
 	local function fore(at)
 		return arg.foreAt(at) - arg.hand + arg.drop * at
 	end
 	-- spots, offsets from the resting fist: the fist sits k.thRim behind a round's base, along the bore
-	local grab = seat + bb * (EXTRACT + k.thRim) + k.thHold - R -- on the spent case's rim (the extractor lifted it)
-	local out = grab + bb * 0.16 -- the case drawn clear of the chamber
-	local home = seat + bb * k.thRim + k.thHold - R -- the fresh round seated
+	local grab = seat + bb * (k.thExtract + k.thRim) + k.thHold - R -- on the spent case's rim (the extractor lifted it)
+	local out = grab + bb * 0.14 -- the case drawn clear of the chamber
+	-- the push stops with the round thShort out (the block fist can't follow it into the breech), it slides home itself
+	local home = seat + bb * (k.thRim + k.thShort) + k.thHold - R
 	local line = home + bb * 0.16 -- lined up behind the chamber
 	local under = fore(1) + k.thUnder
 	local pos
-	if u < 0.07 or u >= 0.755 then
-		pos = fore(o) -- on the fore-end: until the flick drops it, and from the slap that shuts it
+	if u < 0.05 or u >= 0.755 then
+		pos = fore(o) -- on the fore-end: until the flick, and from the slap that shuts it
 	else
 		pos = track(u, {
-			{ 0.07, Z },
-			{ 0.1, k.thClear }, -- lets go and steps out left of the dropping fore-end
+			{ 0.05, Z },
+			{ 0.09, k.thClear }, -- lets go and steps out left before the flick drops the fore-end
 			{ 0.15, grab + k.thSide },
 			{ 0.18, grab, stop = true }, -- hooks the rim (a beat)
 			{ 0.2, grab },
@@ -702,7 +707,7 @@ local function thumper(u, arg)
 			{ 0.48, line + k.thSide * 1.6 + V(0, -0.2, 0.02) }, -- up on an arc from the lower left, the round shown
 			{ 0.53, line, stop = true }, -- lined up behind the chamber, a beat
 			{ 0.565, line },
-			{ 0.61, home, stop = true }, -- thumbed home
+			{ 0.61, home, stop = true }, -- thumbed in
 			{ 0.64, home + bb * 0.05 },
 			{ 0.7, under + k.thSide * 0.5 },
 			{ 0.735, under, stop = true },
@@ -717,14 +722,16 @@ local function thumper(u, arg)
 	local old = u < 0.295
 	local shellAt = { Vector3.zero }
 	if old then
-		shellAt[1] = u < 0.18 and bb * EXTRACT * smooth(0.1, 0.13, u) or held(pos)
+		shellAt[1] = u < 0.18 and bb * k.thExtract * smooth(0.11, 0.14, u) or held(pos)
 	elseif u < 0.61 then
 		shellAt[1] = held(pos)
+	else -- let go: it slides the last of the way home
+		shellAt[1] = bb * k.thShort * (1 - smooth(0.61, 0.635, u))
 	end
 	arg.open, arg.old, arg.fresh, arg.shellAt = open, old, u >= 0.4 and open > 0.02, shellAt
 	arg.lever = keyed(u, { { 0, 0 }, { 0.03, 0 }, { 0.07, 1 }, { 0.76, 1 }, { 0.78, 0 } })
-	arg.straight = keyed(u, { { 0, 0 }, { 0.08, 0 }, { 0.16, 1 }, { 0.7, 1 }, { 0.755, 0 } }) -- the shoulder only
-	arg.low, arg.lowAt = keyed(u, { { 0, 0 }, { 0.1, 1 }, { 0.82, 1 }, { 0.96, 0 } }), k.thLow
+	arg.straight = keyed(u, { { 0, 0 }, { 0.05, 0 }, { 0.13, 1 }, { 0.86, 1 }, { 0.95, 0 } }) -- the shoulder only
+	arg.low, arg.lowAt = keyed(u, { { 0, 0 }, { 0.1, 1 }, { 0.8, 1 }, { 0.94, 0 } }), k.thLow
 	return grip, CFrame.new(pos), 0, false, false, 0
 end
 

@@ -460,7 +460,7 @@ local SIMPLE = {
 	Quarrel = { fist = Vector3.new(0, -0.1, 0) }, -- (Play scan: at -0.08 the block's corner sat in the fore-end)
 	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft); hold = where its
 	-- straight forearm comes from at rest (camera space): low left, so it crosses diagonally instead of filling the bottom
-	Firebreak = { fist = Vector3.zero, hold = Vector3.new(-1.15, -1.35, -0.35) },
+	Firebreak = { fist = Vector3.new(-0.07, 0, 0), hold = Vector3.new(-1.15, -1.35, -0.35) }, -- fist a touch left of the haft axis: the watch strap cleared it
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
 	Tsukiyo = { fist = Vector3.zero }, -- under the right hand on the long grip
 	Ripsaw = { fist = Vector3.new(0, -0.04, 0), hold = Vector3.new(-0.55, -1.9, -0.45) }, -- on the front bar; forearm up steep from below so the bar + body read

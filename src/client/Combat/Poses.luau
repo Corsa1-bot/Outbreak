@@ -546,6 +546,7 @@ end
 -- the camera), back down for the loader, which is brought in low (the old route put 14 % of the screen under the arm), the gun
 -- bucks as the loader seats, a flick shut, back past the hold and settle.
 local RT, RR = V(-0.24, -0.06, -0.38), V(14, -14, -24) -- the tilt (was REVOLVER_TILT)
+local REV_POCKET = V(-0.1, -0.6, 0.3) -- the loader hand's pocket, below the frame (the muzzle-up dump lifts grip space)
 function Poses.revolver(u, arg)
 	local grip = gripTrack(u, {
 		key(0, Z, Z), key(0.04, V(0.01, -0.015, 0.01), V(-3, 2, 3)), -- anticipation
@@ -562,15 +563,20 @@ function Poses.revolver(u, arg)
 	arg.swing = smooth(0.1, 0.18, u) * (1 - smooth(0.69, 0.73, u))
 	arg.eject = window(u, 0.25, 0.28, 0.3, 0.34)
 	arg.empty = u > 0.28 and u < 0.6 -- empties dumped .. the loader seats the new rounds
-	local pocket = Poses.PISTOL.pocket
+	-- below the frame (Warden review A2/#4: the pistol pocket rides up into view with the tipped gun, so the loader
+	-- popped in and out in plain sight); the empty loader leaves with the hand, its rounds stay in the cylinder
+	local pocket = Poses.PISTOL.pocket + REV_POCKET
 	local seat = arg.seat or Vector3.zero
 	local hand = track(u, {
 		{ 0, pocket }, { 0.3, pocket, stop = true }, { 0.43, seat + Vector3.new(-0.1, -0.14, 0.12) }, { 0.5, seat + Vector3.new(0, -0.02, 0.1) },
 		{ 0.565, seat - Vector3.new(0, 0, 0.012) }, { 0.585, seat, stop = true }, { 0.63, seat, stop = true }, -- driven home past the seat, settles
 		{ 0.67, seat + Vector3.new(-0.05, -0.04, 0.12) }, { 0.78, pocket },
 	})
-	arg.hand, arg.fist, arg.arm = hand, u > 0.2 and u < 0.78, 1
-	arg.loader = (u > 0.3 and u < 0.64) and 1 or 0
+	-- the block hand + loader exist only from below the frame (u 0.33, Blender trace: fist y 1.12) until they're gone
+	-- again (0.75+): the dump's muzzle-up tip carries the pocket into view before that
+	arg.hand, arg.fist, arg.arm = hand, u > 0.33 and u < 0.8, 1
+	arg.loader = (u > 0.33 and u < 0.8) and 1 or 0
+	arg.loaderFull = u < 0.6 -- the rounds are the cylinder's from the seat on
 	arg.loaderOffset = hand - seat
 	local k = Poses.PISTOL
 	local down = track(u, { { 0, Vector3.zero }, { 0.03, Vector3.zero, stop = true }, { 0.13, k.down, stop = true }, { 0.8, k.down, stop = true }, { 0.95, Vector3.zero } })

@@ -373,10 +373,45 @@ local CUES = {
 	CylinderIn = function()
 		Sfx.play("CylinderIn")
 	end,
-	-- revolver: the ejector rod dumps all six empties
+	-- revolver: the ejector rod dumps all six empties out of the BACK of the swung-out cylinder, each from its own
+	-- chamber (Warden review A1: they used to fly out of the muzzle like a pistol's brass)
 	RevolverEject = function(gun)
-		for i = 0, 5 do
-			task.delay(i * 0.02, ejectCasing, gun)
+		local rims = {}
+		for _, p in gun.cylRounds or {} do
+			if p.Name:match("^CaseRim%d") then
+				table.insert(rims, p)
+			end
+		end
+		local grip = gun.model:FindFirstChild("Grip", true)
+		if #rims == 0 or not grip then
+			for i = 0, 5 do
+				task.delay(i * 0.02, ejectCasing, gun)
+			end
+			return
+		end
+		local g = grip.WorldCFrame
+		local back = g.ZVector -- out of the cylinder's rear face (the muzzle is up: it points down)
+		local case = CASES[gun.name] or CASES.Pistol
+		for i, rim in rims do
+			task.delay((i - 1) * 0.012, function()
+				local c = Instance.new("Part")
+				c.Name = "Casing"
+				c.Shape = Enum.PartType.Cylinder
+				c.Size = case[1]
+				c.Color = case[2]
+				c.Material = Enum.Material.Metal
+				c.CanQuery = false
+				c.CastShadow = false
+				c.CustomPhysicalProperties = PHYS
+				-- a cylinder part's axis is its X: lay it along the bore, sitting where the round's rim was
+				c.CFrame = CFrame.fromMatrix(rim.Position + back * case[1].X * 0.5, back, g.YVector)
+				c.Parent = Fx.folder
+				c.AssemblyLinearVelocity = playerVelocity() + back * (2.5 + math.random() * 1.5)
+					+ g.XVector * (math.random() - 0.5) * 1.2 + g.YVector * (math.random() - 0.5) * 1.2
+				c.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 12
+				clinks(c, "ShellClink", 2)
+				keep(casings, MAX_CASINGS, c, CASING_LIFE)
+			end)
 		end
 	end,
 	-- break-action: the extractor flicks both hulls out of the open chambers, back over the shoulder

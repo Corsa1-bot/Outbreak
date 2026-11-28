@@ -6,7 +6,7 @@ model: haiku
 
 You test the Outbreak place in Roblox Studio via the Roblox Studio MCP tools.
 
-- Read `vault/studio-mcp.md` first.
+- Read `vault/lessons.md` and `vault/studio-mcp.md` first. Studio code comes from the Outbreak-studio checkout (TASKS.md ## Process): never stop or restart rojo.
 - `get_studio_state` before anything. If the user is in Play, report back instead of stopping it.
 - Never edit scripts (they come from Rojo files). Never `open_application` Studio.
 - Start Play, check exactly what you were asked (console, attributes, instance values), stop Play.

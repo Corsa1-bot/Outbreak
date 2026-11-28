@@ -3,7 +3,7 @@ python tools/anim/clipscan.py <samples.json> <index>
 A mag may only overlap the gun while it sits square in the well column (no sideways offset from the well axis): any
 overlap with a sideways offset is a clip (it reads as mesh cutting through the grip). Also prints the mag's length
 along the well axis (what the reload's line-up gap needs)."""
-import sys, os, re, json
+import sys, os, json
 import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -25,17 +25,12 @@ def quat(q):
                      [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
 
 
-HIDDEN = re.compile(r"^Sling\d|^SlingBuckle$|^SlingKeeper$")  # Combat/Strap hides these and draws its own rope
-
-
 def boxes(groups, want):
     grip = next((np.array(g["marker"]) for g in groups if g.get("group") == "Grip"), np.zeros(3))
     out = []
     for g in groups:
         if "parts" in g and want(g["group"]):
             for p in g["parts"]:
-                if HIDDEN.match(p["name"]):
-                    continue
                 out.append((p["name"], np.array(p["cf"][:3]) - grip, quat(p["cf"][3:]), np.array(p["size"]) / 2))
     return out
 
@@ -71,8 +66,6 @@ if __name__ == "__main__":
     ext = [c @ up + sum(h[i] * abs(r[:, i] @ up) for i in range(3)) for _, c, r, h in mag]
     low = [c @ up - sum(h[i] * abs(r[:, i] @ up) for i in range(3)) for _, c, r, h in mag]
     print("%s mag length along the well: %.3f" % (clip["gun"], max(ext) - min(low)))
-    clear = next(k / 200 for k in range(200) if not any(depth((m[0], m[1] - up * k / 200, m[2], m[3]), g) > 0.001 for m in mag for g in gun))
-    print("%s mag clears the gun %.3f out along the well" % (clip["gun"], clear))
     bad = []
     for f in clip["frames"]:
         at = f[7]

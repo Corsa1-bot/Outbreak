@@ -113,7 +113,6 @@ def make(p, rgb=None):
     o.data.materials.append(material(col, p["slot"] in ("Steel", "SteelDark", "Brass", "SteelWorn")))
     o.name = p["name"]
     o.rotation_mode = "QUATERNION"
-    o["half"] = [s[0] / 2, s[1] / 2, s[2] / 2]
     return o
 
 def place(o, m):  # m = Roblox camera-space matrix
@@ -122,22 +121,17 @@ def place(o, m):  # m = Roblox camera-space matrix
 parts = []  # (object, kind, rest matrix in its frame)
 gm = markers(gunk)
 grip0 = T(*gm.get("Grip", Vector()))
-slide_main = bolt_main = None
-BOLT_PULL = float(re.search(r"local BOLT_KICK, BOLT_PULL = %s, %s" % (NUM, NUM), VM).group(2))
+slide_main = None
 for g in gunk:
     if "parts" not in g:
         continue
     for p in g["parts"]:
         if p["name"] in RECOLOR:
             p["color"] = RECOLOR[p["name"]]
-    kind = g["group"] if g["group"] in ("Slide", "Mag", "Bolt") else "gun"
+    kind = g["group"] if g["group"] in ("Slide", "Mag") else "gun"
     if kind == "Slide":
         slide_main = grip0.inverted() @ kitcf(biggest(g["parts"])["cf"])
-    if kind == "Bolt":
-        bolt_main = grip0.inverted() @ kitcf(biggest(g["parts"])["cf"])
     for p in g["parts"]:
-        if re.match(r"^Sling\d|^SlingBuckle$|^SlingKeeper$", p["name"]):
-            continue  # Combat/Strap hides the kit sling and draws its own rope
         parts.append((make(p), kind, grip0.inverted() @ kitcf(p["cf"])))
 
 am = markers(arms)
@@ -201,10 +195,7 @@ sh.background_color = (0.32, 0.43, 0.58)
 
 # --- drive it ---
 def frame_mats(f):
-    u, grip, left, hidden, hand, fist_on, slide, mag_at, arm = f[:9]
-    bolt = f[9] if len(f) > 9 else 0
-    if clip.get("kind") == "magSwap":  # the simple arm is always out: the block fist at the hold + the pose's offset
-        fist_on, hand = True, [clip["rest"][i] + left[i] for i in range(3)]
+    u, grip, left, hidden, hand, fist_on, slide, mag_at, arm = f
     G = HIP @ ELBOW @ cframe12(grip) @ ELBOW.inverted()
     slide_m = G @ slide_main @ T(0, 0, SLIDE_COCKED * slide) @ slide_main.inverted() if slide_main else G
     mag_m = G @ T(*(mag_at or (0, 0, 0)))
@@ -218,38 +209,9 @@ def frame_mats(f):
         y = d.cross(x)
         pos = point - d * FIST_AT
         straight = Matrix(((x.x, y.x, d.x, pos.x), (x.y, y.y, d.y, pos.y), (x.z, y.z, d.z, pos.z), (0, 0, 0, 1)))
-    bolt_m = G @ bolt_main @ T(0, 0, BOLT_PULL * bolt) @ bolt_main.inverted() if bolt_main else G
-    return {"gun": G, "right": G, "Slide": slide_m, "Mag": mag_m, "Bolt": bolt_m, "posed": posed, "straight": straight}, hidden, fist_on
+    return {"gun": G, "right": G, "Slide": slide_m, "Mag": mag_m, "posed": posed, "straight": straight}, hidden, fist_on
 
 from bpy_extras.object_utils import world_to_camera_view
-
-ARM_BOXES = [(rest, Vector(o["half"])) for o, kind, rest in parts if kind == "straight"]
-def arm_cover(F, aspect):
-    """vault baseline: a 24x14 ray grid vs the straight arm's boxes -> (% of cells hit, hits in the 48 centre cells)"""
-    t = math.tan(math.radians(75) / 2)
-    boxes = [((F @ rest).inverted(), h) for rest, h in ARM_BOXES]
-    hit = centre = 0
-    for i in range(24):
-        for j in range(14):
-            d = Vector((((i + 0.5) / 24 * 2 - 1) * t * aspect, (1 - (j + 0.5) / 14 * 2) * t, -1))
-            for inv, h in boxes:
-                o, v = inv @ Vector((0, 0, 0)), inv.to_3x3() @ d
-                lo, hi = 0.0, 1e9
-                for k in range(3):
-                    if abs(v[k]) < 1e-9:
-                        if abs(o[k]) > h[k]:
-                            break
-                        continue
-                    a, b = (-h[k] - o[k]) / v[k], (h[k] - o[k]) / v[k]
-                    lo, hi = max(lo, min(a, b)), min(hi, max(a, b))
-                    if lo > hi:
-                        break
-                else:
-                    if hi > 0.1:  # past the near plane
-                        hit += 1
-                        centre += 8 <= i < 16 and 4 <= j < 10
-                        break
-    return [round(hit / 336 * 100, 1), centre]
 muzzle = gm.get("Muzzle", Vector()) - gm.get("Grip", Vector())
 def screen(m_point):  # Roblox camera-space point -> (x, y) in 0..1 from the top left
     v = world_to_camera_view(sc, cam, (P @ Vector((*m_point, 1))).to_3d())
@@ -278,7 +240,6 @@ for i, f in enumerate(frames):
                 if v[2] > 0 and 0 <= v[0] <= 1 and 0 <= v[1] <= 1:
                     near = min(near, -q.z)
         tr["armDepth"] = round(near, 3)
-        tr["cover"] = {k: arm_cover(ms["straight"], a) for k, a in (("16:9", 16 / 9), ("21:9", 21 / 9))}
     trace.append(tr)
     sc.render.filepath = os.path.join(out, "f_%03d.png" % i)
     bpy.ops.render.render(write_still=True)

@@ -288,35 +288,6 @@ local function swapSpec(o)
 			{ 0.615 * s, "MagCatch" }, { 0.655 * s, "MagIn" }, { 0.69 * s, "Belt" } }
 		local t = { magHand = at, hand = hand, grip = grip, cues = cues, magOff = 0.2 * s, tossAt = 0.3 * s, newAt = 0.45 * s, magHome = 0.66 * s,
 			arm = empty and { { 0, 0 }, { 0.08 * s, 0 }, { 0.2 * s, 1 }, { 0.93, 1 }, { 1, 0 } } or { { 0, 0 }, { 0.08 * s, 0 }, { 0.2 * s, 1 }, { 0.72 * s, 1 }, { 0.9, 0 } } }
-		if o.clear then
-			-- Anim Lab path (CoD study, review E6), per gun via o.clear = how far out along the well the mag is clear of the
-			-- gun (tools/anim/clipscan.py): a dip the other way first, the gun swings past its pose; the old mag comes STRAIGHT
-			-- out along the well until it's clear, then the flick; the fresh one stops square under the well with a gap (a
-			-- beat), goes straight up, a hair past the seat (the gun bucks) and settles. The gun drifts while the hand fetches.
-			local clear = at + out * (o.clear + 0.03)
-			local under = at + out * (o.clear + 0.05)
-			hand = {
-				{ 0, Z }, { 0.05 * s, Z, stop = true }, { 0.085 * s, DROP }, { 0.12 * s, via }, { 0.17 * s, at, stop = true },
-				{ 0.2 * s, at + out * 0.025 }, -- the thumb on the release: a little tug
-				{ 0.25 * s, at + out * o.clear * 0.55 }, { 0.29 * s, clear }, { 0.31 * s, clear + out * 0.02 }, -- straight out
-				{ 0.35 * s, clear + out * 0.02 + Poses.SWAP.toss }, { 0.42 * s, pocket }, { 0.48 * s, pocket, stop = true },
-				{ 0.56 * s, under + V(-0.1, -0.06, 0.02) }, { 0.6 * s, under, stop = true }, -- lined up under the well, a beat
-				{ 0.645 * s, at + out * 0.06 }, { 0.675 * s, at - out * 0.004 }, { 0.7 * s, at, stop = true }, { 0.74 * s, via },
-			}
-			grip = {
-				key(0, Z, Z), key(0.05 * s, T * -0.08 + V(0, -0.01, 0), TR * -0.1), -- anticipation: a dip, a roll the other way
-				key(0.12 * s, T * 0.6, TR * 0.6), key(0.17 * s, T * 1.08, TR * 1.1), key(0.21 * s, T, TR, true),
-				key(0.24 * s, T + V(0, -0.015, 0.01), TR + V(-3, 0, 0)), key(0.29 * s, T, TR), -- the tug as it comes free
-				key(0.35 * s, T + V(0.006, 0, 0), TR + V(0, 0, -2.5)), key(0.4 * s, T, TR), -- the flick
-				key(0.55 * s, T + V(0.004, -0.004, 0), TR + V(1, 0, -1)), -- a slow drift while the hand fetches
-				key(0.62 * s, T + V(0, -0.01, 0), TR + V(-2, 0, 0)), key(0.68 * s, T + SP, TR + SR), -- braces, driven home: the buck
-				key(0.72 * s, T - SP * 0.25, TR - SR * 0.25), key(0.76 * s, T, TR, true),
-			}
-			cues = { { 0.17 * s, "MagGrab" }, { 0.2 * s, "MagRelease" }, { 0.25 * s, "MagPull" }, { 0.35 * s, "MagToss" },
-				{ 0.62 * s, "MagCatch" }, { 0.675 * s, "MagIn" }, { 0.7 * s, "Belt" } }
-			t.hand, t.grip, t.cues = hand, grip, cues
-			t.magOff, t.tossAt, t.newAt, t.magHome = 0.2 * s, 0.35 * s, 0.45 * s, 0.7 * s
-		end
 		if empty and o.charge == "slap" then
 			-- the bolt sat locked back the whole reload; the block hand comes up the receiver's side and slaps the release:
 			-- the bolt slams home, the gun jolts (older rifles / MGs whose handle is out of the left hand's straight reach)
@@ -377,13 +348,9 @@ local HEAVY_TILT = { V(-0.04, 0.08, 0.02), V(6, 3, -17) }
 Poses.RELOAD.SMG = swapSpec({ tilt = SMG_TILT, pull = 0.26, charge = "bolt", magGap = 0.05 })
 Poses.RELOAD.Rattler = swapSpec({ tilt = SMG_TILT, pull = 0.26, charge = "bolt", magGap = 0.08 })
 Poses.RELOAD.Speakeasy = swapSpec({ tilt = SMG_TILT, pull = 0.2, charge = "slap", magGap = 0.09, handle = V(-0.045, 0, 0) }) -- the drum
--- rifles (Anim Lab, CoD M4 / M16 / EBR-14 study): lifted and turned so the mag well faces the eye (Blender pick, arm cover
--- 9-11 %, the hand at the well kept low and out); clear = the mag's way out of the well before it may move sideways (clipscan)
-local RIFLE_LAB = { V(-0.06, 0.05, -0.1), V(20, 10, -30) }
-local RIFLE_SLAP = { V(0, -0.05, -0.1), V(8, 0, 5) } -- the slap: left side a touch down, low and out (the old 13 % arm cover -> 8 %)
-Poses.RELOAD.Ranger = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early = 0.93, clear = 0.115, charge = "slap", magGap = 0.06, handle = V(-0.04, 0, 0), seat = { V(0, 0.04, 0.012), V(8, 0, 2.5) } })
-Poses.RELOAD.Patriot = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early = 0.93, clear = 0.13, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
-Poses.RELOAD.Brigand = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early = 0.93, clear = 0.14, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
+Poses.RELOAD.Ranger = swapSpec({ tilt = RIFLE_TILT, pull = 0.24, charge = "slap", magGap = 0.06, handle = V(-0.04, 0, 0), seat = { V(0, 0.04, 0.012), V(8, 0, 2.5) } })
+Poses.RELOAD.Patriot = swapSpec({ tilt = RIFLE_TILT, pull = 0.26, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
+Poses.RELOAD.Brigand = swapSpec({ tilt = RIFLE_TILT, pull = 0.26, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
 Poses.RELOAD.ArcCoil = swapSpec({ tilt = RIFLE_TILT, pull = 0.22, charge = "slap", magGap = 0.06 })
 Poses.RELOAD.Mauler = swapSpec({ tilt = RIFLE_TILT, pull = 0.22, charge = "bolt", magGap = 0.08, -- the drum shotgun
 	seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })

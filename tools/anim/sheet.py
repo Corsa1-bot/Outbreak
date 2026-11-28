@@ -90,9 +90,6 @@ for col, s in series.items():
         d.line(pts, fill=col, width=2)
 d.text((4, Y(hi) - 7), "%.0f" % hi, fill=(160, 160, 160), font=font)
 d.text((4, Y(lo) - 7), "%.0f" % lo, fill=(160, 160, 160), font=font)
-cov = max(((t.get("cover") or {}).get(k, [0, 0])[0], (t.get("cover") or {}).get(k, [0, 0])[1], k, i) for t in trace for k in ("16:9", "21:9") for i in [trace.index(t)])
-d.text((TW * COLS - 760, 8), "arm cover peak %.1f%% (%d centre cells) %s at u %.2f" % (cov[0], cov[1], cov[2], frames[cov[3]][0]),
-       fill=(255, 90, 90) if cov[0] > 11 else (160, 220, 160), font=font)
 worst = min((t.get("armDepth", 9), i) for i, t in enumerate(trace))
 d.text((TW * COLS - 330, 8), "arm nearest the eye: %.2f (u %.2f)" % (worst[0], frames[worst[1]][0]) if worst[0] < 9 else "",
        fill=(255, 90, 90) if worst[0] < 0.25 else (160, 220, 160), font=font)

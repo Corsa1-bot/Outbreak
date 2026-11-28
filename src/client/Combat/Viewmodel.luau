@@ -322,7 +322,7 @@ local function boltHand(gun, c, cam, scoped)
 	-- the shoulder: the arm rises from below the screen while it fades in (review round 3: a block slab faded in over
 	-- the stock read as a pop), then swings out to the wide shoulder; back down the same way as it fades out
 	local swing = math.clamp(fade * 1.4 - 0.4, 0, 1)
-	local shoulder = cam:PointToWorldSpace(BOLT_RISE:Lerp(BOLT_SHOULDER, swing * swing * (3 - 2 * swing)))
+	local shoulder = cam:PointToWorldSpace(BOLT_RISE:Lerp(dev.boltShoulder or BOLT_SHOULDER, swing * swing * (3 - 2 * swing)))
 	local dir = (point - shoulder).Unit
 	boltFist.CFrame = CFrame.lookAt(point, point + dir)
 	local mid = point - dir * (FIST_SIZE.Z / 2 + boltArm.Size.Z / 2)
@@ -997,7 +997,7 @@ end
 -- (Vector3 deg) and DevCurl (deg) override the held gun live; DevPoseU (0-1) freezes the current action there (captures,
 -- clip sweeps); a break-action's DevLoadThumb (Vector3 deg) / DevLoadCurl (deg)
 -- set its thumb + finger turn while it loads; DevBreakTilt (CFrame) and DevBreak_<key> (a Poses.BREAK key) retune the reload.
--- Bolt-actions: DevBoltC (0-1) freezes the cycle, DevBoltPose (CFrame) / DevBoltGrab (Vector3) / DevBoltOn retune it.
+-- Bolt-actions: DevBoltC (0-1) freezes the cycle, DevBoltPose (CFrame) / DevBoltGrab / DevBoltShoulder (Vector3) / DevBoltOn retune it.
 dev = {}
 if RunService:IsStudio() then
 	local function refresh()
@@ -1008,6 +1008,7 @@ if RunService:IsStudio() then
 		dev.boltGrab = player:GetAttribute("DevBoltGrab") -- Vector3: the fist off the knob (gun right, up, back)
 		dev.boltC = player:GetAttribute("DevBoltC") -- 0-1: freezes the bolt cycle there
 		dev.boltOn = player:GetAttribute("DevBoltOn")
+		dev.boltShoulder = player:GetAttribute("DevBoltShoulder") -- Vector3 (camera space)
 		if gun and gun.breakArg then
 			gun.breakArg.tilt = player:GetAttribute("DevBreakTilt")
 			for key, value in Poses.BREAK do
@@ -1025,7 +1026,7 @@ if RunService:IsStudio() then
 			articulate(player:GetAttribute("DevWrist") or l.wrist, player:GetAttribute("DevCurl") or l.curl, player:GetAttribute("DevThumb") or l.thumb)
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt", "DevBoltPose", "DevBoltGrab", "DevBoltC", "DevBoltOn" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt", "DevBoltPose", "DevBoltGrab", "DevBoltC", "DevBoltOn", "DevBoltShoulder" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 	for key in Poses.BREAK do

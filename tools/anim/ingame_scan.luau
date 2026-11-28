@@ -6,6 +6,8 @@
 -- (the hand's own hold, the seated mag in the right grip hand). 'side' = the mag's offset off the WELL axis: the gun's
 -- MagWell part's up when it has one (a curved mag body is canted; its own UpVector is not the well).
 -- Slap/rack beats: also run _G.animSlap({u...}) - a short or misplaced hit shows no contact at all.
+-- The header's 'rest contacts' are NOT automatically fine: a fist wrapping its foregrip is by design, but any arm:* (cuff,
+-- watch, sleeve) contact there is a finding in the resting hold itself (review E10: the Mauler's wrist sat in its drum).
 -- Traps: don't set FireRateMult tiny (a burst gun's loop then sleeps for hours); a tac reload needs a real R keypress
 -- (execute_luau's require is a separate module copy, Gun.reload there does nothing); 'fist max step' ~0 = no reload played.
 local p = game.Players.LocalPlayer
@@ -92,6 +94,13 @@ _G.animAll = function(refU, lo, hi, step)
 			table.insert(rightParts, d)
 		end
 	end
+	-- the rest of the visible left arm (sleeve, cuff, watch): review E10, a wrist can sit in a drum while the fist is clean
+	local armParts = {}
+	for _, d in { arms:FindFirstChild("LeftSleeve"), leftNode, table.unpack(leftNode and leftNode:GetDescendants() or {}) } do
+		if d and d:IsA("BasePart") then
+			table.insert(armParts, d)
+		end
+	end
 	local function frame(u)
 		p:SetAttribute("DevPoseU", u)
 		RS.RenderStepped:Wait()
@@ -148,6 +157,26 @@ _G.animAll = function(refU, lo, hi, step)
 					local dd = depth(fist, g)
 					if dd > 0.002 then
 						hits["fist/R:" .. g.Name] = dd
+					end
+				end
+			end
+		end
+		for _, a in armParts do
+			if shown(a) then
+				for _, g in gunParts do
+					if shown(g) then
+						local dd = depth(a, g)
+						if dd > 0.002 then
+							hits["arm:" .. a.Name .. "/gun:" .. g.Name] = dd
+						end
+					end
+				end
+				for m in magSet do
+					if shown(m) then
+						local dd = depth(a, m)
+						if dd > 0.002 then
+							hits["arm:" .. a.Name .. "/mag:" .. m.Name] = dd
+						end
 					end
 				end
 			end

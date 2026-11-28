@@ -255,10 +255,11 @@ local ARM_SHOULDER = Vector3.new(-1.2, -1.1, -0.8)
 local BREAK_SHOULDER = Vector3.new(-1.25, -0.8, -0.85) -- break-action loading: level, in over the top
 local ARM_HOLD = Vector3.new(-0.75, -1.05, -0.2)
 local ARM_SHIFT = Vector3.new(-0.08, 0.04, 0) -- hand off the held palm (camera space): keeps the chambers in view
-local leftFist, leftSleeve
+local leftFist, leftSleeve, leftForeZ
 do
 	local forearm = arms.LeftArm and arms.LeftArm.Part1
 	if forearm then
+		leftForeZ = forearm.Size.Z
 		leftFist = Instance.new("Part")
 		leftFist.Name = "LeftFist"
 		leftFist.Size = FIST_SIZE
@@ -307,6 +308,39 @@ for _, p in arms.model:GetDescendants() do
 	-- the forearm part itself too (it isn't its own ancestor), or it stays up beside the bolt arm
 	if p:IsA("BasePart") and (p.Name == "RightArm" or p:FindFirstAncestor("RightArm")) then
 		table.insert(rightParts, p)
+	end
+end
+-- melee only: both forearm sleeves run on back past the elbow, so a swing never leaves a cut-off sleeve box floating
+-- mid-view (review 2026-11-28: katana cuts, axe wind-up, Hawk); guns keep their arms exactly as before (the right
+-- extension stays hidden, the left sleeve keeps its 1.4)
+local SLEEVE_GUN, SLEEVE_MELEE, SLEEVE_RIGHT = 1.4, 3.2, 2.4
+local rightSleeve
+do
+	local fore = rightMain and (rightMain.Name == "Sleeve" and rightMain or rightMain:FindFirstChild("Sleeve", true) or rightMain)
+	local grip = arms.model:FindFirstChild("RightGrip", true)
+	if fore and grip then
+		local toGrip = fore.CFrame:PointToObjectSpace(grip.WorldPosition)
+		local back = CFrame.new(0, 0, (toGrip.Z > 0 and -1 or 1) * (fore.Size.Z / 2 + SLEEVE_RIGHT / 2)) -- away from the hand
+		rightSleeve = Instance.new("Part")
+		rightSleeve.Name = "RightSleeve"
+		rightSleeve.Size = Vector3.new(fore.Size.X, fore.Size.Y, SLEEVE_RIGHT)
+		rightSleeve.Color, rightSleeve.Material, rightSleeve.Transparency = fore.Color, fore.Material, 1
+		rightSleeve.CanCollide, rightSleeve.CanQuery, rightSleeve.CanTouch, rightSleeve.CastShadow, rightSleeve.Massless = false, false, false, false, true
+		rightSleeve.CFrame = fore.CFrame * back
+		local m = Instance.new("Motor6D")
+		m.Part0, m.Part1, m.C0 = fore, rightSleeve, back
+		m.Parent = rightSleeve
+		rightSleeve.Parent = arms.model
+	end
+end
+local function meleeSleeves(on)
+	if leftSleeve and leftForeZ then
+		local len = on and SLEEVE_MELEE or SLEEVE_GUN
+		leftSleeve.Size = Vector3.new(leftSleeve.Size.X, leftSleeve.Size.Y, len)
+		leftSleeve:FindFirstChildOfClass("Motor6D").C0 = CFrame.new(0, 0, -leftForeZ / 2 - len / 2)
+	end
+	if rightSleeve then
+		rightSleeve.Transparency = on and 0 or 1
 	end
 end
 local boltFade = 0
@@ -1127,6 +1161,7 @@ local function swap(name)
 	current = name
 	weapons[name].model.Parent = arms.model
 	setFist(wantsFist(name)) -- melee handles sit in the closed fist; the plain knife keeps the posed hand
+	meleeSleeves(wantsFist(name))
 	fistShown = nil
 	hideLeft(false)
 	local l = LEFT[name]
@@ -1780,6 +1815,11 @@ local function update(dt)
 		if gun.carryShoulder then
 			holdAt = cam:PointToObjectSpace(g:PointToWorldSpace(gun.carryShoulder))
 			holdAt = Vector3.new(holdAt.X, math.min(holdAt.Y, -1.2), holdAt.Z) -- kept below the screen: the arm rises from the bottom
+		end
+		if action and action.pose == MeleeMoves.pose and holdAt then
+			-- the keyed left slide moves the whole arm (shoulder too): a hand dropped below the shoulder would stand its
+			-- sleeve up across the view (review 2026-11-28, katana follow-through)
+			holdAt += left.Position
 		end
 		simpleArm(true, g:PointToWorldSpace(at), reach, cam, gun.simple.reach, holdAt)
 	else

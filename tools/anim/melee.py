@@ -244,7 +244,14 @@ for g in arms:
             ARM.append((make("R_" + p["name"], p["shape"], p["size"], rgb), "right", rest))
 ARM.append((make("L_Fist", "Block", list(FIST), GLOVE), "straight", T(0, 0, FIST_AT)))
 fs = fore["size"]
-ARM.append((make("L_Sleeve", "Block", [fs[0], fs[1], 1.4], hexrgb(fore["color"])), "straight", T(0, 0, -fs[2] / 2 - 0.7)))
+# melee sleeves (Viewmodel SLEEVE_MELEE / SLEEVE_RIGHT): the arms run on back past the elbow, never a cut-off box mid-view
+SLEEVE_MELEE, SLEEVE_RIGHT = (float(re.search(r"local SLEEVE_GUN, SLEEVE_MELEE, SLEEVE_RIGHT = [\d.]+, ([\d.]+), ([\d.]+)", VM).group(i)) for i in (1, 2))
+ARM.append((make("L_Sleeve", "Block", [fs[0], fs[1], SLEEVE_MELEE], hexrgb(fore["color"])), "straight", T(0, 0, -fs[2] / 2 - SLEEVE_MELEE / 2)))
+rs = next(p for g in arms if g.get("group") == "RightArm" for p in g["parts"] if p["name"] == "Sleeve")
+rs_rest = rgrip.inverted() @ kitcf(rs["cf"])
+to_grip = rs_rest.inverted() @ Vector((0, 0, 0))
+ARM.append((make("R_SleeveExt", "Block", [rs["size"][0], rs["size"][1], SLEEVE_RIGHT], hexrgb(rs["color"])), "right",
+            rs_rest @ T(0, 0, (-1 if to_grip.z > 0 else 1) * (rs["size"][2] / 2 + SLEEVE_RIGHT / 2))))
 
 WEAPONS = {}
 
@@ -382,6 +389,8 @@ for shot in shots:
         if not shot.get("fixedShoulder"):  # Viewmodel carryShoulder: the shoulder rides with the right hand
             shoulder = (G @ (hip.inverted() @ shoulder.to_4d())).to_3d()
             shoulder.y = min(shoulder.y, shot.get("shoulderMaxY", -1.2))  # kept below the screen: the arm rises from the bottom
+        if shot.get("move") and not shot.get("nolkey"):
+            shoulder = shoulder + lkey  # the keyed left slide moves the whole arm, shoulder too (Viewmodel)
         d = (point - shoulder).normalized()
         x = Vector((0, 1, 0)).cross(d).normalized()
         y = d.cross(x)

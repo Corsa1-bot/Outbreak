@@ -57,6 +57,69 @@ def frame(axis, face):
     return np.column_stack([X, Y, Z])
 
 
+CONT = 1.5  # roll continuity weight (per 180 deg of turn from the previous key)
+TIP_FLOOR, TIP_CEIL = 0.12, 0.45  # the least tip . look a filled key may have (lead 2026-11-28: >= 0.05 on every frame)
+RATE = 20.0  # average turn per frame (60 fps, the move's Time) a gap between two keys may ask for
+MOVES = {m.group(1): (float(m.group(2)), float(m.group(3))) for m in re.finditer(
+    r'\{ Name = "(\w+)", Time = ([\d.]+), Hit = ([\d.]+)', open(os.path.join(ROOT, "src", "shared", "Config", "Weapons.luau"), encoding="utf-8").read())}
+
+
+def retime(name, solved, hip):
+    """spread the keys in time so no gap turns faster than RATE deg/frame on average: the contact key (u nearest
+    Hit / Time) and both ends stay put; each side of contact keeps its length, the slow gaps give time to the fast ones"""
+    if name not in MOVES or len(solved) < 3:
+        return solved
+    T, hit = MOVES[name]
+    du_frame = 1 / (60 * T)
+    us = [k[0] for k in solved]
+    c = min(range(len(us)), key=lambda i: abs(us[i] - hit / T))
+    Gs = [hip if k[1] is None else k[1] for k in solved]
+    need = [rot_angle(Gs[i][:3, :3], Gs[i + 1][:3, :3]) / RATE * du_frame for i in range(len(us) - 1)]
+    new = list(us)
+    for lo, hi in ((0, c), (c, len(us) - 1)):
+        idx = list(range(lo, hi))
+        if not idx:
+            continue
+        total = us[hi] - us[lo]
+        gaps = [us[i + 1] - us[i] for i in idx]
+        if sum(need[i] for i in idx) > total:
+            print("  %s: %.3f of turn time needed in %.3f (u %.2f-%.2f): re-pose" % (name, sum(need[i] for i in idx), total, us[lo], us[hi]))
+            sc = [need[i] / sum(need[j] for j in idx) * total for i in idx]
+        else:
+            a, b = 0.0, 1.0  # scale the gaps by s, floor each at its need, so they sum to the total
+            for _ in range(60):
+                s = (a + b) / 2
+                if sum(max(need[i], g * s) for i, g in zip(idx, gaps)) > total:
+                    b = s
+                else:
+                    a = s
+            sc = [max(need[i], g * a) for i, g in zip(idx, gaps)]
+            sc = [x * total / sum(sc) for x in sc]
+        for k, i in enumerate(idx[:-1]):
+            new[i + 1] = new[i] + sc[k]
+    return [(round(new[i], 4),) + tuple(solved[i][1:]) for i in range(len(solved))]
+FILL_DEG = 25.0  # widest turn between two written keys
+
+
+def rot_angle(A, B):
+    return math.degrees(math.acos(max(-1.0, min(1.0, (np.trace(A.T @ B) - 1) / 2))))
+
+
+def slerp(A, B, t):
+    R = A.T @ B
+    ang = math.acos(max(-1.0, min(1.0, (np.trace(R) - 1) / 2)))
+    if ang < 1e-6:
+        return A.copy()
+    if math.pi - ang < 1e-4:  # 180 deg: axis from the symmetric part
+        w, v = np.linalg.eigh((R + R.T) / 2)
+        ax = v[:, np.argmax(w)]
+    else:
+        ax = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]]) / (2 * math.sin(ang))
+    a = ang * t
+    Kx = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+    return A @ (np.eye(3) + math.sin(a) * Kx + (1 - math.cos(a)) * Kx @ Kx)
+
+
 def rotate_about(v, axis, deg):
     a = ms.unit(axis)
     t = math.radians(deg)
@@ -105,11 +168,11 @@ def solve(weapon, write=True):
         # "td" = tip . look (default 0.3); solved to a camera-space fist + aim point at the weapon's real length
         for k in keys:
             if "g2" in k:
-                # the depth (tip . look) is free within 0.1-0.6 unless the key fixes "td": the landmarks match at any
+                # the depth (tip . look) is free within 0.1-0.45 unless the key fixes "td": the landmarks match at any
                 # depth, so take the one whose best roll leaves the right forearm smallest / most natural
                 h = (hold @ np.array([*m2.HEAD[weapon], 1.0]))[:3]
                 best = None
-                tds = [k["td"]] if "td" in k else [x / 20 for x in range(2, 13)]
+                tds = [k["td"]] if "td" in k else [x / 20 for x in range(2, 10)]  # 0.10-0.45: deeper foreshortens the head to a stub (review E16)
                 for td in tds:
                     sol = m2.solve2d(k["g2"], k["t2"], L2d, td)
                     if sol is None:
@@ -136,6 +199,8 @@ def solve(weapon, write=True):
                 f = np.array(k["fist"], float)
                 pts.append(f + L * ms.unit(np.array(k["aim"], float) - f))
         lines, prev = [], None
+        prevW = rest_W  # roll continuity (review 2026-11-28: independent rolls flipped the blade 100+ deg between keys)
+        solved = []  # (u, G 4x4 or None for a rest key, note, left slide)
 
         def transport(W, axis):  # the shortest turn taking W's haft onto `axis` (no twist about it)
             a0 = W @ np.array([0, 0, -1.0])
@@ -159,8 +224,8 @@ def solve(weapon, write=True):
             bwd[j] = W
         for i, k in enumerate(keys):
             if k.get("rest"):
-                lines.append((k["u"], [0, 0, 0], [0, 0, 0], k.get("note", "rest"), None))
-                prev = np.zeros(3)
+                solved.append((k["u"], None, k.get("note", "rest"), None))
+                prevW = rest_W
                 report.append((name, k["u"], "rest", round(float(-(rest_W @ np.array([0, 0, -1.0]))[2]), 2), "", ""))
                 continue
             fist = np.array(k["fist"], float)
@@ -187,28 +252,80 @@ def solve(weapon, write=True):
                 fr = rotate_about(edge0, axis, lead + k.get("roll", 0) + r0)
                 W = frame(axis, fr)
                 Grot = W @ Hrot_inv
-                c = forearm_cost(Grot, fist) + abs(r0) / 150
+                c = forearm_cost(Grot, fist) + abs(r0) / 150 + CONT * rot_angle(prevW, W) / 180
                 if best is None or c < best[0]:
                     best = (c, lead + r0, Grot, W)
             _, r0, Grot, W = best
+            prevW = W
             G = np.eye(4)
             G[:3, :3], G[:3, 3] = Grot, fist
-            K = np.linalg.inv(ELBOW) @ np.linalg.inv(hip) @ G @ ELBOW
-            e = np.array(ms.euler_xyz(K[:3, :3]))
-            # the sampler interpolates the angles component-wise: take the smaller of the two XYZ solutions (keys are
-            # turns off the rest, well under 180), each angle wrapped into -180..180
-            alt = np.array([e[0] + 180, 180 - e[1], e[2] + 180])
-            cand = [((c + 180) % 360) - 180 for c in (e, alt)]
-            e = min(cand, key=lambda c: np.abs(c).sum() + (0 if prev is None else 0.3 * np.abs(c - prev).sum()))
-            prev = e
-            p = K[:3, 3]
             tipdot = float(-(W @ np.array([0, 0, -1.0]))[2])
             ls = k.get("leftShift")
             if "leftDrop" in k:  # camera-space slide of the left fist (off the grip, down out of view) -> grip space
                 ls = [float(v) for v in k["leftDrop"]]  # camera space (Viewmodel applies it in camera space)
-            lines.append((k["u"], list(p), list(e), k.get("note", ""), ls))
+            solved.append((k["u"], G, k.get("note", ""), ls))
             report.append((name, k["u"], k.get("note", ""), round(tipdot, 2), "roll %+d" % r0,
                            "forearm %s" % np.round(Grot @ FORE_G, 2)))
+        solved = retime(name, solved, hip)
+        # the sampler blends the XYZ angles component-wise, which strays far off the shortest turn between keys that are
+        # far apart: fill every gap wider than FILL_DEG with keys ON the shortest turn (slerp; fist + left slide linear)
+        full = []
+        for i, (u, G, note, ls) in enumerate(solved):
+            if i:
+                u0, G0, _, ls0 = solved[i - 1]
+                A, B = (hip if G0 is None else G0), (hip if G is None else G)
+                n = int(math.ceil(rot_angle(A[:3, :3], B[:3, :3]) / FILL_DEG)) - 1
+                for j in range(1, n + 1):
+                    t = j / (n + 1)
+                    Gm = np.eye(4)
+                    Gm[:3, :3] = slerp(A[:3, :3], B[:3, :3], t)
+                    h = Gm[:3, :3] @ hold[:3, :3] @ np.array([0, 0, -1.0])
+                    tz = min(max(-h[2], TIP_FLOOR), TIP_CEIL)
+                    if abs(tz + h[2]) > 1e-4:  # the shortest turn can swing the front toward the camera (or deep into
+                        # the screen, a stub): tilt the haft back into the 0.12-0.45 band about the fist
+                        xy = np.array([h[0], h[1], 0.0])
+                        want = xy / max(np.linalg.norm(xy), 1e-6) * math.sqrt(1 - tz ** 2) + np.array([0, 0, -tz])
+                        Gm[:3, :3] = _align(h, want) @ Gm[:3, :3]
+                    Gm[:3, 3] = A[:3, 3] + (B[:3, 3] - A[:3, 3]) * t
+                    la, lb = np.array(ls0 or [0, 0, 0], float), np.array(ls or [0, 0, 0], float)
+                    lm = la + (lb - la) * t
+                    full.append((u0 + (u - u0) * t, Gm, "", list(lm) if (ls0 or ls) else None))
+            full.append((u, G, note, ls))
+        # Euler form per key: the sampler blends the XYZ angles component-wise, so of each key's equivalent forms
+        # (the two XYZ solutions, each angle +-360) take the path with the least total angle change from rest to rest
+        # (a greedy pick left the Hawk hook's recovery at (166, -171, -165) next to the rest's (0, 0, 0): a spin)
+        cands = []
+        for u, G, note, ls in full:
+            if G is None:
+                cands.append([np.zeros(3)])
+                continue
+            K = np.linalg.inv(ELBOW) @ np.linalg.inv(hip) @ G @ ELBOW
+            e = np.array(ms.euler_xyz(K[:3, :3]))
+            alt = np.array([e[0] + 180, 180 - e[1], e[2] + 180])
+            cs = []
+            for base in (e, alt):
+                base = ((base + 180) % 360) - 180
+                for dx in (-360, 0, 360):
+                    for dy in (-360, 0, 360):
+                        for dz in (-360, 0, 360):
+                            cs.append(base + np.array([dx, dy, dz]))
+            cands.append(cs)
+        cost = [np.zeros(len(cands[0]))]
+        back = [None]
+        for i in range(1, len(cands)):
+            D = np.array([[np.abs(c - d).sum() for d in cands[i - 1]] for c in cands[i]]) + cost[-1][None, :]
+            back.append(D.argmin(1))
+            cost.append(D.min(1) + np.array([0.02 * np.abs(c).sum() for c in cands[i]]))
+        pick = [int(np.argmin(cost[-1]))]
+        for i in range(len(cands) - 1, 0, -1):
+            pick.append(int(back[i][pick[-1]]))
+        pick.reverse()
+        for (u, G, note, ls), cs, j in zip(full, cands, pick):
+            if G is None:
+                lines.append((u, [0, 0, 0], [0, 0, 0], note or "rest", None))
+                continue
+            K = np.linalg.inv(ELBOW) @ np.linalg.inv(hip) @ G @ ELBOW
+            lines.append((round(u, 4), list(K[:3, 3]), list(cs[j]), note, ls))
         out[name] = (mv, lines)
     if write:
         mm = open(MM_PATH, encoding="utf-8").read()

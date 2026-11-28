@@ -12,7 +12,7 @@ Poses.cues = {
 	reloadLongEmpty = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.82, "Slide" } },
 	shellIn = { { 0.6, "ShellIn" } },
 	revolver = { { 0.12, "CylinderOut" }, { 0.27, "RevolverEject" }, { 0.585, "ShellIn" }, { 0.71, "CylinderIn" } },
-	breakSingle = { { 0.08, "BreakOpen" }, { 0.29, "CaseToss" }, { 0.6, "ShellIn" }, { 0.705, "BreakClose" } },
+	breakSingle = { { 0.08, "BreakOpen" }, { 0.29, "CaseToss" }, { 0.6, "ShellIn" }, { 0.695, "BreakClose" } },
 	cell = { { 0.14, "Vent" }, { 0.185, "MagOut" }, { 0.59, "MagIn" }, { 0.76, "PowerUp" } },
 	breakAction = { { 0.09, "BreakOpen" }, { 0.16, "ShellsOut" }, { 0.51, "ShellIn" }, { 0.64, "ShellIn" }, { 0.81, "BreakClose" } },
 	slash = { { 0.3, "Swing" } },
@@ -670,8 +670,8 @@ local function thumper(u, arg)
 		key(0.55, TP + V(0, -0.006, 0), TR + V(-1.5, 0, 0)),
 		key(0.59, TP + V(0.008, -0.014, -0.006), TR + V(-3, 0, -2)), -- the thumb drives it home: the gun gives
 		key(0.635, TP, TR, true),
-		key(0.68, TP + V(0, -0.012, 0.004), TR + V(-2.5, 0, -1)), -- the press on the breech pushes the gun down a touch
-		key(0.71, TP + V(0, 0.02, 0.008), TR + V(5, 0, 1.5)), -- the barrel snaps shut: the gun jolts up
+		key(0.67, TP + V(0, -0.012, 0.004), TR + V(-2.5, 0, -1)), -- the press on the breech pushes the gun down a touch
+		key(0.7, TP + V(0, 0.02, 0.008), TR + V(5, 0, 1.5)), -- the barrel snaps shut: the gun jolts up
 		key(0.75, TP * 0.6, TR * 0.55), -- straight on back up while the hand goes round to the fore-end
 		key(0.88, V(0.006, -0.008, 0.008), V(-2.5, 0.4, -1.6)), -- back to the hold, past it
 		key(0.96, Z, Z),
@@ -682,10 +682,10 @@ local function thumper(u, arg)
 	local open
 	if u < 0.635 then
 		open = keyed(u, { { 0, 0 }, { 0.08, 0 }, { 0.12, 1.07 }, { 0.15, 1 }, { 0.635, 1 } })
-	elseif u < 0.68 then
-		open = 1 - 0.5 * smooth(0.635, 0.68, u)
+	elseif u < 0.67 then
+		open = 1 - 0.35 * smooth(0.635, 0.67, u)
 	else
-		open = 0.5 * math.max(0, 1 - (u - 0.68) / 0.025)
+		open = 0.65 * math.max(0, 1 - (u - 0.67) / 0.025)
 	end
 	local o = math.min(open, 1)
 	-- a spot held on the open barrel, carried as the barrel closes to o (the fist presses the breech end down)
@@ -702,17 +702,19 @@ local function thumper(u, arg)
 	-- the push stops with the round thShort out (the block fist can't follow it into the breech), it slides home itself
 	local home = seat + bb * (k.thRim + k.thShort) + k.thHold - R
 	local line = home + bb * 0.22 -- lined up behind the chamber, a clear gap before its mouth (0.16 left none, review)
-	local press = home + bb * 0.02 -- on the breech end, over the seated round
+	-- on the breech end, over the seated round; it rides only a third of the way (further, the fist ran into the ladder
+	-- sight and the cuff into the breech as it neared the receiver)
+	local press = home + bb * 0.06
 	local pos
 	if u < 0.05 then
 		pos = fore(o) -- on the fore-end until the flick
-	elseif u >= 0.635 and u < 0.68 then
-		pos = ride(press, o) -- presses the breech end down, riding it half way
-	elseif u >= 0.68 then -- lets go (the barrel snaps shut) and goes round the left of the gun to the fore-end
-		local off = ride(press, 0.5)
+	elseif u >= 0.635 and u < 0.67 then
+		pos = ride(press, o) -- presses the breech end down, riding it a third of the way
+	elseif u >= 0.67 then -- lets go (the barrel snaps shut) and goes round the left of the gun to the fore-end
+		local off = ride(press, 0.65)
 		pos = track(u, {
-			{ 0.68, off },
-			{ 0.7, off + V(-0.1, 0.08, 0.04) }, -- off it, up and left
+			{ 0.67, off },
+			{ 0.69, off + V(-0.1, 0.08, 0.04) }, -- off it, up and left
 			{ 0.765, V(-0.22, 0, 0.02) }, -- beside the gun
 			{ 0.81, V(-0.06, -0.05, 0.02) },
 			{ 0.86, Z, stop = true }, -- the fore-end hold

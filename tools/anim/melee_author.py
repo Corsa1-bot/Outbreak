@@ -203,7 +203,10 @@ def solve(weapon, write=True):
             prev = e
             p = K[:3, 3]
             tipdot = float(-(W @ np.array([0, 0, -1.0]))[2])
-            lines.append((k["u"], list(p), list(e), k.get("note", ""), k.get("leftShift")))
+            ls = k.get("leftShift")
+            if "leftDrop" in k:  # camera-space slide of the left fist (off the grip, down out of view) -> grip space
+                ls = [float(v) for v in k["leftDrop"]]  # camera space (Viewmodel applies it in camera space)
+            lines.append((k["u"], list(p), list(e), k.get("note", ""), ls))
             report.append((name, k["u"], k.get("note", ""), round(tipdot, 2), "roll %+d" % r0,
                            "forearm %s" % np.round(Grot @ FORE_G, 2)))
         out[name] = (mv, lines)

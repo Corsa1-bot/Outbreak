@@ -8,8 +8,8 @@ local rad = math.rad
 
 -- tw (deg, optional) twists the weapon about its own haft at the grip, on top of the hold: the arm path stays the
 -- same while the edge turns to lead the cut (Viewmodel applies MeleeMoves.twist to the held melee each frame)
--- lx, ly, lz (optional, grip space) shift a two-hander's left block fist off its rest spot for the key (its straight
--- forearm comes from a fixed shoulder, so a wind-up can run the wrist cuff into the grip)
+-- lx, ly, lz (optional, CAMERA space, studs) slide a two-hander's left block fist off its rest spot for the key (the
+-- katana's left hand slips off the tsuka and down out of view through a cut, its straight forearm can't follow)
 local function K(u, px, py, pz, rx, ry, rz, tw, lx, ly, lz)
 	return { u = u, p = Vector3.new(px, py, pz), r = Vector3.new(rx, ry, rz), t = Vector3.new(tw or 0, 0, 0),
 		l = Vector3.new(lx or 0, ly or 0, lz or 0) }
@@ -58,26 +58,26 @@ MeleeMoves.AxeJab = { -- authored in camera space (tools/anim/melee_clips/Firebr
 -- KATANA: a fast diagonal draw from high right to low left (twice in the combo, round a flat cut)
 MeleeMoves.KatanaDiag = { -- authored in camera space (tools/anim/melee_clips/Tsukiyo.json, melee_author.py): DI2 katana (623 rest, 632.4 mid-cut)
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.1, 0.075, -0.128, -0.576, 17.8, -27.4, 3.3), -- anticipation
-	K(0.22, 0.162, 0.379, -0.035, 30.0, -14.8, -29.1), -- raised high right
-	K(0.3, 0.179, 0.283, -0.199, 33.5, 9.7, -30.1), -- strike
-	K(0.364, -0.229, 0.354, -0.405, 19.2, -9.8, -34.1), -- contact (DI2 632.4)
-	K(0.46, 1.119, 0.414, -1.123, -43.9, 110.4, -68.0), -- follow-through down-left
-	K(0.6, 1.205, 0.590, -1.043, -146.6, 69.5, 36.4), -- held low
-	K(0.82, 0.536, -0.040, -0.950, 16.6, 5.2, 7.5), -- recovery
+	K(0.1, 0.096, -0.129, -0.570, 17.7, -25.4, 3.3, 0, 0.000, -0.450, 0.100), -- anticipation
+	K(0.22, 0.156, 0.382, -0.034, 29.7, -15.3, -29.2, 0, -0.050, -1.400, 0.300), -- raised high right
+	K(0.3, 0.179, 0.283, -0.199, 33.5, 9.7, -30.1, 0, -0.050, -1.400, 0.300), -- strike
+	K(0.364, -0.090, 0.278, -0.459, 28.0, 3.3, -33.6, 0, -0.050, -1.400, 0.300), -- contact (DI2 632.4)
+	K(0.46, 0.320, 0.860, -0.804, 14.2, -52.4, 113.1, 0, -0.050, -1.400, 0.300), -- follow-through down-left
+	K(0.6, 0.409, 0.455, -0.837, 49.3, -37.8, 142.5, 0, -0.050, -1.400, 0.300), -- held low
+	K(0.82, 0.500, -0.047, -0.944, 17.0, 1.6, 7.4, 0, 0.000, -0.350, 0.050), -- recovery
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 -- a flat horizontal cut across the view, the blade laid on its side (the Firebreak's cleave path)
 MeleeMoves.KatanaFlat = { -- authored in camera space (tools/anim/melee_clips/Tsukiyo.json, melee_author.py): flat cut right to left
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.12, 0.064, -0.114, -0.627, 17.8, -25.1, 1.9), -- anticipation
-	K(0.26, 0.310, 0.465, -0.017, 11.8, -23.6, -55.3), -- drawn out right
-	K(0.31, 0.427, 0.162, -0.197, 43.6, 9.6, -50.2), -- accelerating
-	K(0.36, 0.791, 0.332, -0.667, 38.1, 29.4, -51.2), -- sweep
-	K(0.403, 1.329, 1.694, -1.700, -63.2, -2.1, 57.8), -- contact: level across the centre
-	K(0.48, 0.583, 0.665, -0.899, 40.4, -32.9, 118.3), -- out left
-	K(0.66, 0.809, 0.481, -1.152, 52.4, -25.2, 128.6), -- held left, low
-	K(0.86, 0.455, -0.055, -0.939, 17.6, -2.6, 7.4), -- recovery
+	K(0.12, 0.064, -0.114, -0.627, 17.8, -25.1, 1.9, 0, 0.000, -0.450, 0.100), -- anticipation
+	K(0.26, 0.310, 0.465, -0.017, 11.8, -23.6, -55.3, 0, -0.050, -1.400, 0.300), -- drawn out right
+	K(0.31, 0.427, 0.162, -0.197, 43.6, 9.6, -50.2, 0, -0.050, -1.400, 0.300), -- accelerating
+	K(0.36, 0.791, 0.332, -0.667, 38.1, 29.4, -51.2, 0, -0.050, -1.400, 0.300), -- sweep
+	K(0.403, 1.329, 1.694, -1.700, -63.2, -2.1, 57.8, 0, -0.050, -1.400, 0.300), -- contact: level across the centre
+	K(0.48, 0.583, 0.665, -0.899, 40.4, -32.9, 118.3, 0, -0.050, -1.400, 0.300), -- out left
+	K(0.66, 0.809, 0.481, -1.152, 52.4, -25.2, 128.6, 0, -0.050, -1.400, 0.300), -- held left, low
+	K(0.86, 0.455, -0.055, -0.939, 17.6, -2.6, 7.4, 0, 0.000, -0.350, 0.050), -- recovery
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 -- one hand: a straight thrust, the left hand off the grip

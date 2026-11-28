@@ -20,7 +20,12 @@
       0.6,
       0.05
      ],
-     "note": "anticipation"
+     "note": "anticipation",
+     "leftDrop": [
+      0,
+      -0.45,
+      0.1
+     ]
     },
     {
      "u": 0.22,
@@ -32,7 +37,12 @@
       1.0,
       0.05
      ],
-     "note": "raised high right"
+     "note": "raised high right",
+     "leftDrop": [
+      -0.05,
+      -1.4,
+      0.3
+     ]
     },
     {
      "u": 0.3,
@@ -46,7 +56,12 @@
      ],
      "note": "strike",
      "maxLead": 70,
-     "rollRange": 30
+     "rollRange": 30,
+     "leftDrop": [
+      -0.05,
+      -1.4,
+      0.3
+     ]
     },
     {
      "u": 0.364,
@@ -60,35 +75,50 @@
      ],
      "note": "contact (DI2 632.4)",
      "maxLead": 70,
-     "rollRange": 30
+     "rollRange": 30,
+     "leftDrop": [
+      -0.05,
+      -1.4,
+      0.3
+     ]
     },
     {
      "u": 0.46,
      "g2": [
-      0.48,
-      0.76
+      0.5,
+      0.7
      ],
      "t2": [
-      0.22,
-      0.92
+      0.2,
+      0.76
      ],
      "note": "follow-through down-left",
      "rollRange": 90,
-     "maxLead": 10
+     "maxLead": 10,
+     "leftDrop": [
+      -0.05,
+      -1.4,
+      0.3
+     ]
     },
     {
      "u": 0.6,
      "g2": [
       0.5,
-      0.8
+      0.74
      ],
      "t2": [
-      0.26,
-      0.98
+      0.22,
+      0.82
      ],
      "note": "held low",
      "rollRange": 90,
-     "maxLead": 10
+     "maxLead": 10,
+     "leftDrop": [
+      -0.05,
+      -1.4,
+      0.3
+     ]
     },
     {
      "u": 0.82,
@@ -102,7 +132,12 @@
      ],
      "note": "recovery",
      "rollRange": 90,
-     "maxLead": 10
+     "maxLead": 10,
+     "leftDrop": [
+      0,
+      -0.35,
+      0.05
+     ]
     },
     {
      "u": 1,
@@ -129,7 +164,12 @@
       0.6,
       0.06
      ],
-     "note": "anticipation"
+     "note": "anticipation",
+     "leftDrop": [
+      0,
+      -0.45,
+      0.1
+     ]
     },
     {
      "u": 0.26,
@@ -141,7 +181,12 @@
       1.0,
       0.45
      ],
-     "note": "drawn out right"
+     "note": "drawn out right",
+     "leftDrop": [
+      -0.05,
+      -1.4,
+      0.3
+     ]
     },
     {
      "u": 0.31,
@@ -155,7 +200,12 @@
      ],
      "note": "accelerating",
      "maxLead": 70,
-     "rollRange": 30
+     "rollRange": 30,
+     "leftDrop": [
+      -0.05,
+      -1.4,
+      0.3
+     ]
     },
     {
      "u": 0.36,
@@ -169,7 +219,12 @@
      ],
      "note": "sweep",
      "maxLead": 70,
-     "rollRange": 30
+     "rollRange": 30,
+     "leftDrop": [
+      -0.05,
+      -1.4,
+      0.3
+     ]
     },
     {
      "u": 0.403,
@@ -183,7 +238,12 @@
      ],
      "note": "contact: level across the centre",
      "maxLead": 70,
-     "rollRange": 30
+     "rollRange": 30,
+     "leftDrop": [
+      -0.05,
+      -1.4,
+      0.3
+     ]
     },
     {
      "u": 0.48,
@@ -197,7 +257,12 @@
      ],
      "note": "out left",
      "rollRange": 90,
-     "maxLead": 10
+     "maxLead": 10,
+     "leftDrop": [
+      -0.05,
+      -1.4,
+      0.3
+     ]
     },
     {
      "u": 0.66,
@@ -211,7 +276,12 @@
      ],
      "note": "held left, low",
      "rollRange": 90,
-     "maxLead": 10
+     "maxLead": 10,
+     "leftDrop": [
+      -0.05,
+      -1.4,
+      0.3
+     ]
     },
     {
      "u": 0.86,
@@ -225,7 +295,12 @@
      ],
      "note": "recovery",
      "rollRange": 90,
-     "maxLead": 10
+     "maxLead": 10,
+     "leftDrop": [
+      0,
+      -0.35,
+      0.05
+     ]
     },
     {
      "u": 1,

@@ -1761,7 +1761,12 @@ local function update(dt)
 			reach = load
 			shell = action and action.pose == Poses.shellIn and arg.shell
 		end
-		at += left.Position
+		if action and action.pose == MeleeMoves.pose then
+			-- a melee key's left-hand slide (MeleeMoves lx, ly, lz) is in CAMERA space: "down out of view" stays down
+			at += g:VectorToObjectSpace(cam:VectorToWorldSpace(left.Position))
+		else
+			at += left.Position
+		end
 		showShell(shell and at + SHELL_IN_HAND or nil)
 		local holdAt = gun.simple.hold
 		if gun.carryShoulder then

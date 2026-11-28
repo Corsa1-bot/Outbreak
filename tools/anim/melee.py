@@ -364,8 +364,10 @@ for shot in shots:
     if sp and not sp["away"] and not one and "LeftGrip" in marks:
         lshift = Vector(shot.get("lshift", (0, 0, 0)))  # grip space, on top of the rest (a move's left-hand key)
         if shot.get("move") and not shot.get("nolkey"):
-            lshift = lshift + lkey  # the move's own keyed left-hand shift (MeleeMoves K ... lx, ly, lz)
+            pass
         point = (G @ ((hold @ marks["LeftGrip"].to_4d()).to_3d() + sp["fist"] + lshift).to_4d()).to_3d()
+        if shot.get("move") and not shot.get("nolkey"):
+            point = point + lkey  # the move's keyed left-hand slide is in CAMERA space (Viewmodel)
         shoulder = sp["hold"] or ARM_HOLD
         if not shot.get("fixedShoulder"):  # Viewmodel carryShoulder: the shoulder rides with the right hand
             shoulder = (G @ (hip.inverted() @ shoulder.to_4d())).to_3d()

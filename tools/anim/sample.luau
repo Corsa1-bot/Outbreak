@@ -26,6 +26,10 @@ return function(Poses, job)
 		local u = i / job.n
 		local grip, left, _, hidden = Poses[job.kind](u, arg)
 		local row = { r(u), cf(grip), v3(left.Position), hidden == true, v3(arg.hand), arg.fist == true, r(arg.slide or 0), v3(arg.magAt), r(arg.arm or 0), r(arg.bolt or 0) }
+		if job.kind == "breakAction" then -- open, straight, low, old, fresh, shellAt 1 / 2 (grip space), lever
+			local sa = arg.shellAt or {}
+			table.insert(row, { r(arg.open or 0), r(arg.straight or 0), r(arg.low or 0), arg.old == true, arg.fresh == true, v3(sa[1]), v3(sa[2]), r(arg.lever or 0) })
+		end
 		if job.kind == "revolver" then -- cylinder swing, ejector, empty chambers, loader shown, loader offset (grip space)
 			table.insert(row, { r(arg.swing or 0), r(arg.eject or 0), arg.empty == true, (arg.loader or 0) == 1, v3(arg.loaderOffset), arg.loaderFull ~= false })
 		end

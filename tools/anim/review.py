@@ -54,9 +54,12 @@ def vm_line(pattern):
 HIP = lua_cframe(vm_line(r"\n\t%s = (CFrame[^\n]*)" % gun_name) if re.search(r"\n\t%s = CFrame" % gun_name, VM)
                  else vm_line(r"local DEFAULT_HIP = (CFrame[^\n]*)"))
 ELBOW = lua_cframe(vm_line(r"local ELBOW = (CFrame[^\n]*)"))
+POSES = open(os.path.join(ROOT, "src", "client", "Combat", "Poses.luau"), encoding="utf-8").read()
+BREAK_LOW = lua_cframe(re.search(r"\n\tlow = (CFrame\.new\([^)]*\))", POSES).group(1))
 LOAD_TILT = lua_cframe(vm_line(r"local LOAD_TILT = (CFrame[^\n]*)"))
 vec = lambda name: Vector(map(float, re.search(r"local %s = Vector3\.new\(%s, %s, %s\)" % (name, NUM, NUM, NUM), VM).groups()))
 ARM_SHOULDER, ARM_HOLD = vec("ARM_SHOULDER"), vec("ARM_HOLD")
+ARM_SHIFT, BREAK_SHOULDER = vec("ARM_SHIFT"), vec("BREAK_SHOULDER")
 FIST = vec("FIST_SIZE")
 FIST_AT = float(re.search(r"local FIST_AT = CFrame\.new\(0, 0, %s\)" % NUM, VM).group(1))
 SLIDE_COCKED = float(re.search(r"local SLIDE_COCKED = %s" % NUM, VM).group(1))
@@ -122,7 +125,7 @@ BOLT_PULL = float(re.search(r"local BOLT_KICK, BOLT_PULL = %s, %s" % (NUM, NUM),
 for g in gunk:
     if "parts" not in g:
         continue
-    kind = g["group"] if g["group"] in ("Slide", "Mag", "Bolt", "Cylinder", "Loader") else "gun"
+    kind = g["group"] if g["group"] in ("Slide", "Mag", "Bolt", "Cylinder", "Loader", "Barrels", "Shell1", "Shell2") else "gun"
     if kind == "Slide":
         slide_main = grip0.inverted() @ kitcf(biggest(g["parts"])["cf"])
     if kind == "Bolt":
@@ -201,17 +204,28 @@ BELT = re.compile(r"^Link\d+|^Round\d+(Case|Bullet)")
 def frame_mats(f):
     u, grip, left, hidden, hand, fist_on, slide, mag_at, arm = f[:9]
     bolt = f[9] if len(f) > 9 else 0
+    brk = f[10] if clip.get("kind") == "breakAction" else None
+    if brk:  # break-action: the block fist from its hold to the held palm (+ ARM_SHIFT, camera space) as the arm reaches in
+        open_, reach, low = brk[0], brk[1], brk[2]
+        drop = Matrix.Translation(BREAK_LOW.translation * low)
+        G0 = drop @ HIP @ ELBOW @ cframe12(grip) @ ELBOW.inverted()
+        shift = G0.to_3x3().inverted() @ ARM_SHIFT
+        rest_v, piv = Vector(clip["rest"]), Vector(clip["pivot"])
+        hand = list(rest_v.lerp(piv + shift, reach) + Vector(left))
+        fist_on, arm = True, reach
     if clip.get("kind") in ("magSwap", "shellIn"):  # the simple arm is always out: the block fist at the hold (belt) + offset
         fist_on, hand = True, [clip["rest"][i] + left[i] for i in range(3)]
     tilt = LOAD_TILT if clip.get("kind") == "shellIn" else Matrix.Identity(4)  # Viewmodel: the shotgun tilts its port in while loading
     G = HIP @ ELBOW @ tilt @ cframe12(grip) @ ELBOW.inverted()
+    if brk:
+        G = G0
     slide_m = G @ slide_main @ T(0, 0, SLIDE_COCKED * slide) @ slide_main.inverted() if slide_main else G
     mag_m = G @ T(*(mag_at or (0, 0, 0)))
     posed = G @ T(*left) @ left_hold
     straight = None
     if fist_on and hand:
         point = (G @ Vector((*hand, 1))).to_3d()
-        shoulder = ARM_HOLD.lerp(ARM_SHOULDER, arm)
+        shoulder = ARM_HOLD.lerp(BREAK_SHOULDER if brk else ARM_SHOULDER, arm)
         d = (point - shoulder).normalized()
         x = Vector((0, 1, 0)).cross(d).normalized()
         y = d.cross(x)
@@ -219,12 +233,19 @@ def frame_mats(f):
         straight = Matrix(((x.x, y.x, d.x, pos.x), (x.y, y.y, d.y, pos.y), (x.z, y.z, d.z, pos.z), (0, 0, 0, 1)))
     bolt_m = G @ bolt_main @ T(0, 0, BOLT_PULL * bolt) @ bolt_main.inverted() if bolt_main else G
     cyl_m = load_m = G
-    if len(f) > 10:  # revolver: the cylinder swings about the crane (bore axis), the ejector pushes, the loader rides the hand
+    bar_m = sh1 = sh2 = G
+    if brk:
+        h = gm["Hinge"] - gm.get("Grip", Vector())
+        rot = T(*h) @ Matrix.Rotation(-clip["breakAngle"] * brk[0], 4, "X") @ T(*(-h))
+        bar_m = G @ rot
+        sh1 = G @ T(*(brk[5] or (0, 0, 0))) @ rot
+        sh2 = G @ T(*(brk[6] or (0, 0, 0))) @ rot
+    if len(f) > 10 and clip.get("kind") == "revolver":  # revolver: the cylinder swings about the crane (bore axis), the ejector pushes, the loader rides the hand
         swing, eject, _, _, off = f[10]
         c = gm.get("Crane", Vector()) - gm.get("Grip", Vector())
         cyl_m = G @ T(*c) @ Matrix.Rotation(CYLINDER_SWING * swing, 4, Vector((0, 0, -1))) @ T(*(-c)) @ T(0, 0, -0.04 * eject)
         load_m = G @ T(*(off or (0, 0, 0)))
-    return {"gun": G, "right": G, "Slide": slide_m, "Mag": mag_m, "Bolt": bolt_m, "Cylinder": cyl_m, "Loader": load_m, "posed": posed, "straight": straight}, hidden, fist_on
+    return {"gun": G, "right": G, "Slide": slide_m, "Mag": mag_m, "Bolt": bolt_m, "Cylinder": cyl_m, "Loader": load_m, "Barrels": bar_m, "Shell1": sh1, "Shell2": sh2, "posed": posed, "straight": straight}, hidden, fist_on
 
 from bpy_extras.object_utils import world_to_camera_view
 
@@ -286,7 +307,11 @@ for i, f in enumerate(frames):
         frame = ms[kind]
         if frame is not None:
             place(o, frame @ rest)
-        rev = f[10] if len(f) > 10 else None
+        rev = f[10] if len(f) > 10 and clip.get("kind") == "revolver" else None
+        if clip.get("kind") == "breakAction" and kind in ("Shell1", "Shell2"):
+            b = f[10]
+            o.hide_render = not (b[0] > 0.02 and (b[3] or b[4]))
+            continue
         o.hide_render = frame is None or (rev is not None and ((kind == "Loader" and not rev[3]) or (o.get("round") and rev[2]))) or (kind == "Mag" and (hidden or (out_now and BELT.match(o.name) is not None))) or (kind == "posed" and fist_on)
     G = ms["gun"]
     tr = {"muzzle": screen((G @ Vector((*muzzle, 1))).to_3d()), "grip": screen(G.translation)}

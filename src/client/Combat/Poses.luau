@@ -1060,7 +1060,9 @@ Poses.PISTOL = {
 	pocket = Vector3.new(-0.6, -1.5, 0),
 	down = Vector3.new(-0.2, -1, 0.3), -- where the posed hand goes
 	-- Pistol v9 (Poses.RELOAD.Pistol): the load pose and the slide-stop spot
-	load = Vector3.new(-0.181, -0.001, -0.269),
+	-- v5's turn, lower: at v5's height the gun rose to the eye line (grip 0.09 under the crosshair) and the release
+	-- brought the left fist to the crosshair, its forearm across the middle of the screen (Play 2026-11-28)
+	load = Vector3.new(-0.17, -0.15, -0.26),
 	loadTurn = Vector3.new(32, 20, -45),
 	stop = Vector3.new(-0.14, -0.02, -0.05),
 }

@@ -93,7 +93,12 @@ local function dropSpot(zombie: Model): Vector3?
 				best, bestDist = w, d
 			end
 		end
-		pos = best.Inside.Position + best.Inside.LookVector * 3
+		if best then
+			-- 3 studs inward, along Outside -> Inside on the flat (Inside is a Part: no LookVector, and its facing isn't set)
+			local inward = best.Inside.Position - best.Outside.Position
+			inward = Vector3.new(inward.X, 0, inward.Z)
+			pos = best.Inside.Position + (inward.Magnitude > 0.01 and inward.Unit * 3 or Vector3.zero)
+		end
 	end
 	return onGround(pos)
 end

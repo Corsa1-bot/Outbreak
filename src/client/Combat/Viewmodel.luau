@@ -1241,9 +1241,10 @@ function Viewmodel.reload(dur, empty)
 		return
 	end
 	if gun.swapArg then
-		gun.swapArg.empty = empty
-		gun.swapArg.track = spec and spec(gun.swapArg, empty) or nil
-		local cues = gun.swapArg.track and gun.swapArg.track.cues or (empty and Poses.cues.magSwapEmpty or Poses.cues.magSwap)
+		-- every reload plays the empty one (user 2026-11-28): the charge / slap after the mag, tac or empty
+		gun.swapArg.empty = true
+		gun.swapArg.track = spec and spec(gun.swapArg, true) or nil
+		local cues = gun.swapArg.track and gun.swapArg.track.cues or Poses.cues.magSwapEmpty
 		play(Poses.magSwap, dur, gun.swapArg, nil, cues)
 		return
 	end

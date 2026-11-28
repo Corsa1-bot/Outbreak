@@ -107,7 +107,7 @@ local NUDGE = { MG = { AmmoLid = Vector3.new(0, 0.012, 0), ChargingSlot = Vector
 -- Ranger: its mag body matched the dark well, so the reload's line-up gap didn't read (reviewer, rifles v5); same class
 -- fixed on the SMGs (Rattler's mag = its well's hex, Hornet's curved 3-piece body barely lighter)
 local RECOLOR = { Pistol = { MagBody = "60646a" }, Sovereign = { MagBody = "54585d" }, Ranger = { MagBody = "62666b" },
-	SMG = { MagBody1 = "62666b", MagBody2 = "62666b", MagBody3 = "62666b" }, Rattler = { MagBody = "62666b" }, Speakeasy = { MagBody = "62666b" } }
+	SMG = { MagBody1 = "62666b", MagBody2 = "62666b", MagBody3 = "62666b", MagBody4 = "62666b" }, Rattler = { MagBody = "62666b" }, Speakeasy = { MagBody = "62666b" } }
 -- groups swapped out of the design kit. Speakeasy: a straight box mag instead of the drum (user's reference).
 local OVERRIDE = {
 	Speakeasy = {

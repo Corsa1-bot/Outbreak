@@ -121,7 +121,8 @@ def break_arg(name):
     target = hand + e["offset"]
     pivot = target + turn @ (rest_palm - rest_hand)  # gun.left * restPalm
     return {"hinge": list(hinge), "breakAngle": angle, "hand": list(hand), "seats": seats, "pivot": list(pivot),
-            "drop": [0, -e.get("openDrop", 0), 0], "rest": list(hand + np.array(s["fist"])), "out": [0, -1, 0]}
+            "drop": [0, -e.get("openDrop", 0), 0], "rest": list(hand + np.array(s["fist"])), "out": [0, -1, 0],
+            "single": len(seats) == 1}
 
 def break_jobs(path, names):
     jobs = []

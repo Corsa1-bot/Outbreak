@@ -176,7 +176,7 @@ local function ejectCasing(gun)
 end
 
 -- a copy of a viewmodel shell (rim, brass, hull welded together) thrown from where it sits
-local function flingHull(parts, i)
+local function flingHull(parts, i, toss)
 	local hull
 	parts = table.clone(parts)
 	table.sort(parts, function(a, b) -- the hull body (biggest part) carries the physics
@@ -207,8 +207,10 @@ local function flingHull(parts, i)
 		return
 	end
 	local cam = workspace.CurrentCamera.CFrame
-	hull.AssemblyLinearVelocity = playerVelocity() + cam.UpVector * (6 + math.random() * 1.5)
-		- cam.LookVector * (2 + math.random()) + cam.RightVector * (i == 1 and 1.6 or 0.6)
+	hull.AssemblyLinearVelocity = toss -- flicked out of the hand (Thumper): away to the left, low, tumbling
+			and playerVelocity() + cam.UpVector * (2.5 + math.random()) - cam.RightVector * (5 + math.random() * 1.5) - cam.LookVector * 0.5
+		or playerVelocity() + cam.UpVector * (6 + math.random() * 1.5)
+			- cam.LookVector * (2 + math.random()) + cam.RightVector * (i == 1 and 1.6 or 0.6)
 	hull.AssemblyAngularVelocity = cam.RightVector * (12 + math.random() * 6) + cam.LookVector * (math.random() - 0.5) * 8
 	clinks(hull, "ShellClink", 2)
 	keep(casings, MAX_CASINGS, hull, CASING_LIFE)
@@ -424,6 +426,11 @@ local CUES = {
 		end
 		for i, sh in gun.shells do
 			flingHull(sh.parts, i)
+		end
+	end,
+	CaseToss = function(gun) -- the hand flicks the spent case away (Thumper)
+		for i, sh in gun.shells or {} do
+			flingHull(sh.parts, i, true)
 		end
 	end,
 	MagIn = function()

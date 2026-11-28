@@ -8,11 +8,8 @@ local rad = math.rad
 
 -- tw (deg, optional) twists the weapon about its own haft at the grip, on top of the hold: the arm path stays the
 -- same while the edge turns to lead the cut (Viewmodel applies MeleeMoves.twist to the held melee each frame)
--- lx, ly, lz (optional, grip space) shift the two-hander's left block fist off its rest hold for the move (its straight
--- forearm comes from a fixed shoulder, so a weapon laid on its side would run the wrist cuff into the butt)
-local function K(u, px, py, pz, rx, ry, rz, tw, lx, ly, lz)
-	return { u = u, p = Vector3.new(px, py, pz), r = Vector3.new(rx, ry, rz), t = Vector3.new(tw or 0, 0, 0),
-		l = Vector3.new(lx or 0, ly or 0, lz or 0) }
+local function K(u, px, py, pz, rx, ry, rz, tw)
+	return { u = u, p = Vector3.new(px, py, pz), r = Vector3.new(rx, ry, rz), t = Vector3.new(tw or 0, 0, 0) }
 end
 
 local MeleeMoves = {}
@@ -34,16 +31,15 @@ MeleeMoves.AxeOverhead = { -- from the upright rest (2026-11-28): edge twisted +
 	K(1, 0, 0, 0, 0, 0, 0),
 }
 -- a flat cleave: laid over on its side, swept from the right across to the left
-MeleeMoves.AxeCleave = { -- (rest pass 2026-11-28: the left fist shifts 0.22 off its knob hold while the axe lies on its
-	-- side, or the wrist cuff ran into the knob from the wind-up to the recovery; offline sweep tools/anim/melee.py)
+MeleeMoves.AxeCleave = {
 	K(0, 0, 0, 0, 0, 0, 0),
 	K(0.1, 0.03, -0.02, 0.02, -3, -3, 2),
-	K(0.27, 0.02, 0.42, -0.02, -5, 30, -72, 40, 0.156, -0.156, 0), -- drawn back to the right, high (the pick stays off the HUD weapon panel)
-	K(0.33, 0.03, 0.44, -0.02, -5, 26, -75, 50, 0.156, -0.156, 0),
-	K(0.38, 0.03, 0.38, -0.04, -5, 52, -75, 60, 0.156, -0.156, 0),
-	K(0.42, 0, 0.3, -0.05, -5, 74, -75, 80, 0.156, -0.156, 0), -- contact: the head crosses the crosshair, edge leading left (probed 2026-11-28)
-	K(0.5, -0.45, 0.2, -0.3, -8, 125, -75, 80, 0.156, -0.156, 0), -- out past the left
-	K(0.66, -0.25, 0.1, -0.1, -5, 60, -40, 30, 0.156, -0.156, 0),
+	K(0.27, 0.02, 0.42, -0.02, -5, 30, -72, 40), -- drawn back to the right, high (the pick stays off the HUD weapon panel)
+	K(0.33, 0.03, 0.44, -0.02, -5, 26, -75, 50),
+	K(0.38, 0.03, 0.38, -0.04, -5, 52, -75, 60),
+	K(0.42, 0, 0.3, -0.05, -5, 74, -75, 80), -- contact: the head crosses the crosshair, edge leading left (probed 2026-11-28)
+	K(0.5, -0.45, 0.2, -0.3, -8, 125, -75, 80), -- out past the left
+	K(0.66, -0.25, 0.1, -0.1, -5, 60, -40, 30),
 	K(0.86, 0.015, 0, 0.01, 2, -3, 3),
 	K(1, 0, 0, 0, 0, 0, 0),
 }
@@ -181,26 +177,25 @@ function MeleeMoves.sample(keys, u: number): (Vector3, Vector3)
 			local p = a.p * h00 + tangent(keys, i - 1, "p") * (h10 * h) + b.p * h01 + tangent(keys, i, "p") * (h11 * h)
 			local r = a.r * h00 + tangent(keys, i - 1, "r") * (h10 * h) + b.r * h01 + tangent(keys, i, "r") * (h11 * h)
 			local tw = a.t * h00 + tangent(keys, i - 1, "t") * (h10 * h) + b.t * h01 + tangent(keys, i, "t") * (h11 * h)
-			local l = a.l * h00 + tangent(keys, i - 1, "l") * (h10 * h) + b.l * h01 + tangent(keys, i, "l") * (h11 * h)
-			return p, r, tw.X, l
+			return p, r, tw.X
 		end
 	end
 	local last = keys[#keys]
-	return last.p, last.r, last.t.X, last.l
+	return last.p, last.r, last.t.X
 end
 
 MeleeMoves.twist = 0 -- the current swing's twist about the haft (deg), read by Viewmodel
 
 -- Viewmodel action pose: arg = { keys, side }
 function MeleeMoves.pose(u: number, arg)
-	local p, r, tw, l = MeleeMoves.sample(arg.keys, u)
+	local p, r, tw = MeleeMoves.sample(arg.keys, u)
 	local side = arg.side or 1
 	MeleeMoves.twist = tw * side
 	local grip = CFrame.new(p.X * side, p.Y, p.Z) * CFrame.Angles(rad(r.X), rad(r.Y * side), rad(r.Z * side))
-	return grip, CFrame.new(l.X * side, l.Y, l.Z), 0, false, false -- left = the simple fist's shift (Viewmodel)
+	return grip, CFrame.identity, 0, false, false
 end
 
--- Studio tuning: LocalPlayer attr DevKeys = "Name|u,px,py,pz,rx,ry,rz[,tw[,lx,ly,lz]];..." replaces that move live (with DevPoseU
+-- Studio tuning: LocalPlayer attr DevKeys = "Name|u,px,py,pz,rx,ry,rz[,tw];..." replaces that move live (with DevPoseU
 -- freezing a swing at one u, a pose can be shaped without restarting Play)
 local RunService = game:GetService("RunService")
 if RunService:IsStudio() and RunService:IsClient() then
@@ -220,7 +215,7 @@ if RunService:IsStudio() and RunService:IsClient() then
 			for v in row:gmatch("[^,]+") do
 				table.insert(n, tonumber(v) or 0)
 			end
-			table.insert(keys, K(n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11]))
+			table.insert(keys, K(n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8]))
 		end
 		MeleeMoves[name] = keys
 	end)

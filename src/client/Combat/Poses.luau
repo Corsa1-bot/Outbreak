@@ -254,6 +254,34 @@ do
 	end
 	Poses.RELOAD.Sovereign = pistolSpec(V(-0.17, 0.16, 0.21))
 	Poses.RELOAD.Pistol = pistolSpec(V(-0.18, 0.16, 0.15))
+	-- Nova (wonder pistol: a power cell in the grip, no slide): the pistol's reload (ref P890 / .50 GS), always the tac
+	-- one, with our own beats: the dip is a vent (the spent cell hisses before the flick throws it), and once the fresh
+	-- cell is home the core spins up in the hand: a fine hum (small fast rolls) before it goes back past the hold
+	local pistolTac = pistolSpec(Z)
+	Poses.RELOAD.Nova = function(arg)
+		local t = pistolTac(arg, false)
+		local grip = {}
+		for _, g in t.grip do
+			if g[1] < 0.74 then
+				table.insert(grip, g)
+			end
+		end
+		for _, g in {
+			key(0.74, T, TR, true),
+			key(0.762, T + V(0, 0.004, 0), TR + V(0.6, 0, 1.6)), -- the hum
+			key(0.782, T + V(0, -0.003, 0), TR + V(-0.5, 0, -1.3)),
+			key(0.8, T + V(0, 0.002, 0), TR + V(0.3, 0, 0.9)),
+			key(0.818, T, TR + V(0, 0, -0.4)),
+			key(0.835, T, TR, true),
+			key(0.91, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), -- back to the hold, past it
+			key(0.98, Z, Z),
+		} do
+			table.insert(grip, g)
+		end
+		t.grip = grip
+		t.cues = { { 0.1, "Vent" }, { 0.24, "MagOut" }, { 0.645, "MagIn" }, { 0.75, "PowerUp" } }
+		return t
+	end
 end
 
 -- Mag-fed long guns (feel pass): one builder, tuned per gun. The gun tilts in (past, settle), the block hand goes beside

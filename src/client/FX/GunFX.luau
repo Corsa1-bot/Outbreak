@@ -37,6 +37,10 @@ local CASES = {
 	Bulwark = { Vector3.new(0.11, 0.04, 0.04), BRASS },
 }
 -- reload cue sounds that differ per gun
+-- dropped mags, hulls and casings: the Gibs group meets the world but not the players or zombies (Services/Physics), so a
+-- dropped mag falls to the floor instead of resting on the player's own invisible root part in view (review N1)
+local DEBRIS = "Gibs"
+
 local CUE_SOUND = {
 	-- Thumper break-open reload, one take per step (Poses.cues.breakSingle; 2026-11-28 user: the old one was off)
 	Thumper = { Latch = "ThumperLatch", BreakOpen = "ThumperOpen", CaseOut = "ThumperCaseOut", ShellIn = "ThumperRoundIn",
@@ -176,6 +180,7 @@ local function ejectCasing(gun)
 	c.CanQuery = false
 	c.CastShadow = false
 	c.CustomPhysicalProperties = PHYS
+	c.CollisionGroup = DEBRIS
 	c.CFrame = CFrame.new(from) * cam.Rotation * CFrame.Angles(0, math.rad(90), 0)
 	c.Parent = Fx.folder
 	c.AssemblyLinearVelocity = playerVelocity()
@@ -200,6 +205,7 @@ local function flingHull(parts, i, toss)
 			c:ClearAllChildren()
 			c.Anchored, c.CanQuery, c.CanTouch, c.CastShadow = false, false, hull == nil, false
 			c.CanCollide = hull == nil
+			c.CollisionGroup = DEBRIS
 			c.Massless = hull ~= nil
 			c.LocalTransparencyModifier = 0
 			c.CFrame = p.CFrame
@@ -245,6 +251,7 @@ local function dropMag(gun, tossed)
 			p.CanQuery = false
 			p.CanTouch = p == mag
 			p.CanCollide = p == mag
+			p.CollisionGroup = DEBRIS
 			p.Massless = p ~= mag
 			if gun.magParts then
 				p.Transparency = gun.magParts[source] or 0
@@ -421,6 +428,7 @@ local CUES = {
 				c.CanQuery = false
 				c.CastShadow = false
 				c.CustomPhysicalProperties = PHYS
+				c.CollisionGroup = DEBRIS -- (the world, not players / zombies: like the other casings, #389)
 				-- a cylinder part's axis is its X: lay it along the bore, sitting where the round's rim was
 				c.CFrame = CFrame.fromMatrix(rim.Position + back * case[1].X * 0.5, back, g.YVector)
 				c.Parent = Fx.folder

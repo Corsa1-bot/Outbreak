@@ -690,7 +690,7 @@ local function thumper(u, arg)
 	local out = grab + bb * 0.14 -- the case drawn clear of the chamber
 	-- the push stops with the round thShort out (the block fist can't follow it into the breech), it slides home itself
 	local home = seat + bb * (k.thRim + k.thShort) + k.thHold - R
-	local line = home + bb * 0.16 -- lined up behind the chamber
+	local line = home + bb * 0.22 -- lined up behind the chamber, a clear gap before its mouth (0.16 left none, review)
 	local under = fore(1) + k.thUnder
 	local pos
 	if u < 0.05 then
@@ -713,10 +713,11 @@ local function thumper(u, arg)
 			{ 0.53, line, stop = true }, -- lined up behind the chamber, a beat
 			{ 0.565, line },
 			{ 0.61, home, stop = true }, -- thumbed in
-			{ 0.64, home + bb * 0.06 + V(-0.08, 0, 0) },
+			{ 0.635, home + bb * 0.06 + V(-0.08, 0, 0) },
 			-- out to the left of the breech first, then down the side (straight down, it cut through the hinge)
-			{ 0.67, home + bb * 0.08 + V(-0.22, -0.02, 0.02) },
-			{ 0.705, under + V(-0.2, 0.04, 0) },
+			{ 0.66, home + bb * 0.08 + V(-0.22, -0.02, 0.02) },
+			{ 0.69, under + V(-0.2, 0.04, 0) },
+			{ 0.715, under, stop = true }, -- under the fore-end, in view, a beat before the slap
 			{ 0.735, under, stop = true },
 			{ 0.755, fore(1) + k.thRide * 0.6 }, -- the slap
 		})
@@ -741,8 +742,8 @@ local function thumper(u, arg)
 	-- the shoulder only: the high loading shoulder for the breech work, the normal one again as the hand goes under the
 	-- fore-end (level from the high one, the cuff ran 0.04 into the fore-end's belly as it rode it shut)
 	arg.straight = keyed(u, { { 0, 0 }, { 0.05, 0 }, { 0.13, 1 }, { 0.68, 1 }, { 0.74, 0 } })
-	-- the gun comes back up through the slap (held low, the slap from under played below the screen: E11 video f168-172)
-	arg.low, arg.lowAt = keyed(u, { { 0, 0 }, { 0.1, 1 }, { 0.68, 1 }, { 0.8, 0 } }), k.thLow
+	-- the gun is back up before the slap (held low, the slap from under played below the screen: E11 video, review)
+	arg.low, arg.lowAt = keyed(u, { { 0, 0 }, { 0.1, 1 }, { 0.6, 1 }, { 0.72, 0 } }), k.thLow
 	return grip, CFrame.new(pos), 0, false, false, 0
 end
 

@@ -54,6 +54,7 @@ E. Weapons + feel
 - E10 Clip scans cover the whole visible arm (fist, cuff, watch, sleeve), the resting hold included, not just the fist (the Mauler's wrist sat 0.10 inside its drum while every fist scan was clean).
 - E11 Judge reload timing from a real-time video (video_capture of each reload at full speed), not frozen frames: frozen DevPoseU frames converge and hide sequencing bugs (the Shotgun's end pump racked before the hand reached it).
 - E12 Melee rest holds read like a Dead Island 2 viewmodel: fist low right with its forearm in from the bottom right, the weapon side-on with the edge in; one hand leans up and in (head upper right), two-handers stand upright with the hands apart, the katana runs up and across, the chainsaw low with the bar out ahead. A stick held straight up, or one big forearm with the hand off screen, is a FAIL.
+- E13 Melee/weapon front points away from the camera, into the world: tools/anim/melee_dotcheck.luau (in Play) or melee.py tipDot / edgeDot, tip . look > 0.5 at rest and at swing start / end, edge . look > 0; and the review sheet puts each weapon beside a real first-person reference frame of the same weapon type (side by side, not from memory).
 
 F. UI
 - F1 A UI change leaves the PC layout unchanged: home columns, title and pages sit fully on screen at 1080p and smaller windows (#355 shifted the menu 120 px up-left).
@@ -70,3 +71,4 @@ F. UI
 - 2026-11-28 specials review (lead relay): the Mauler's left wrist (GloveCuff) sat inside its drum at the resting hold and on the tac return; only the fist had been scanned. → E10.
 - 2026-11-28 rest-layer review (lead relay): the Shotgun's end pump racked with no hand on it, visible only in real time; every PR had said "not checked: full speed". → E11.
 - 2026-11-28 melee holds (user, lead relay): every melee but the knife was held "super awkward" (Firebreak: only the left forearm on screen; Hawk: a stick held straight up; Ripsaw one-handed). → E12.
+- 2026-11-28 melee holds pass 2 (user, lead relay): "why is the front of the weapons facing the player instead of outward": the rests stood the weapons up (Firebreak head tilted back at the lens, tip . look -0.14); no dot check, no reference frame beside them. → E13.

@@ -60,6 +60,33 @@ def vec(name):
 
 
 ELBOW = lua_cframe(re.search(r"local ELBOW = (CFrame[^\n]*)", VM).group(1))
+
+
+def swing_from(weapon):
+    """Viewmodel SWING_FROM[weapon] = { hip, hold } (the rest the #369 swings were keyed from), or None"""
+    if "\nlocal SWING_FROM = {" not in VM:
+        return None
+    i = VM.index("\nlocal SWING_FROM = {")
+    j = VM.index("\n}", i)
+    m = re.search(r"\n\t%s = \{ hip = (CFrame.*?),\s*hold = (CFrame.*?) \}," % weapon, VM[i:j], re.S)
+    return (lua_cframe(m.group(1)), lua_cframe(m.group(2))) if m else None
+
+
+_sw = re.search(r"local SWING_IN, SWING_OUT = %s, %s" % (NUM, NUM), VM)
+SWING_IN, SWING_OUT = (float(_sw.group(1)), float(_sw.group(2))) if _sw else (0.12, 0.15)
+
+
+def cf_lerp(a, b, t):  # CFrame:Lerp (slerp the rotation, lerp the position)
+    q = a.to_quaternion().slerp(b.to_quaternion(), t).to_matrix().to_4x4()
+    q.translation = a.translation.lerp(b.translation, t)
+    return q
+
+
+def smooth(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
 ARM_HOLD = vec("ARM_HOLD")
 FIST = vec("FIST_SIZE")
 FIST_AT = float(re.search(r"local FIST_AT = CFrame\.new\(0, 0, %s\)" % NUM, VM).group(1))
@@ -303,6 +330,13 @@ for shot in shots:
         lkey = Vector((lkey.x * side, lkey.y, lkey.z))
         tw *= side
         pose = T(p.x * side, p.y, p.z) @ angles(math.radians(r.x), math.radians(r.y * side), math.radians(r.z * side))
+        sf = None if shot.get("noSwingFrom") else swing_from(name)
+        if sf:  # Viewmodel: ease from the rest into the #369 path (weapon = old hip * E * K * E^-1 * old hold) and back
+            u = shot.get("u", 0)
+            A = ELBOW.inverted() @ hip.inverted() @ sf[0] @ ELBOW
+            C = ELBOW.inverted() @ sf[1] @ hold.inverted() @ ELBOW
+            w = smooth(u / SWING_IN) * (1 - smooth((u - 1 + SWING_OUT) / SWING_OUT))
+            pose = cf_lerp(Matrix.Identity(4), A @ pose @ C, w)
         one = shot.get("oneHand", False)
     G = hip @ ELBOW @ pose @ ELBOW.inverted()
     W = G @ hold @ Matrix.Rotation(math.radians(tw), 4, "Z")
@@ -377,6 +411,9 @@ for shot in shots:
                     break
     tr = {"label": shot["label"], "grip": screen(G.translation), "far": screen(far[0].translation), "farPart": far[2],
           "cover": {k: round(v / 576 * 100, 1) for k, v in cover.items()}, "crosshair": sorted(set(centre)),
+          # the front points OUT into the world (user 2026-11-28): grip->tip (weapon -Z) and the edge normal (weapon -Y)
+          # dotted with the camera's look (-Z); the gate wants tip > 0.5 at rest + swing start/end, edge > 0
+          "tipDot": round(-(W.to_3x3() @ Vector((0, 0, -1))).z, 3), "edgeDot": round(-(W.to_3x3() @ Vector((0, -1, 0))).z, 3),
           "lfTouch": max([h[0] for h in hits + wraps if h[1] == "L_Fist"] or [0]),  # the left fist still on the haft?
           "contacts": hits[:40], "wraps": len(wraps), "wrapMax": max([w[0] for w in wraps] or [0])}
     for mk in ("Tip", "EdgeMid", "Pick"):  # the edge / blade spots (contact should put the edge on the crosshair)

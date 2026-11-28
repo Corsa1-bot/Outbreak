@@ -30,6 +30,9 @@ return function(Poses, job)
 			local sa = arg.shellAt or {}
 			table.insert(row, { r(arg.open or 0), r(arg.straight or 0), r(arg.low or 0), arg.old == true, arg.fresh == true, v3(sa[1]), v3(sa[2]), r(arg.lever or 0) })
 		end
+		if job.kind == "magSwap" and arg.slip then -- the gun's slide in the loosened right hand (grip space)
+			table.insert(row, cf(arg.slip))
+		end
 		if job.kind == "revolver" then -- cylinder swing, ejector, empty chambers, loader shown, loader offset (grip space)
 			table.insert(row, { r(arg.swing or 0), r(arg.eject or 0), arg.empty == true, (arg.loader or 0) == 1, v3(arg.loaderOffset), arg.loaderFull ~= false })
 		end

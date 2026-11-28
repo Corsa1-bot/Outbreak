@@ -221,6 +221,9 @@ def frame_mats(f):
     G = HIP @ ELBOW @ tilt @ cframe12(grip) @ ELBOW.inverted()
     if brk:
         G = G0
+    GR = G  # the right hand's grip; a reload's slip (Kestrel) moves the gun in the loosened hand: gun grip = GR @ slip
+    if clip.get("kind") == "magSwap" and len(f) > 10 and f[10]:
+        G = GR @ cframe12(f[10])
     slide_m = G @ slide_main @ T(0, 0, SLIDE_COCKED * slide) @ slide_main.inverted() if slide_main else G
     mag_m = G @ T(*(mag_at or (0, 0, 0)))
     posed = G @ T(*left) @ left_hold
@@ -247,7 +250,7 @@ def frame_mats(f):
         c = gm.get("Crane", Vector()) - gm.get("Grip", Vector())
         cyl_m = G @ T(CYLINDER_OUT * swing, 0, 0) @ T(*c) @ Matrix.Rotation(CYLINDER_SWING * swing, 4, Vector((0, 0, -1))) @ T(*(-c)) @ T(0, 0, -0.04 * eject)
         load_m = G @ T(CYLINDER_OUT, 0, 0) @ T(*(off or (0, 0, 0)))
-    return {"gun": G, "right": G, "Slide": slide_m, "Mag": mag_m, "Bolt": bolt_m, "Cylinder": cyl_m, "Loader": load_m, "Barrels": bar_m, "Shell1": sh1, "Shell2": sh2, "posed": posed, "straight": straight}, hidden, fist_on
+    return {"gun": G, "right": GR, "Slide": slide_m, "Mag": mag_m, "Bolt": bolt_m, "Cylinder": cyl_m, "Loader": load_m, "Barrels": bar_m, "Shell1": sh1, "Shell2": sh2, "posed": posed, "straight": straight}, hidden, fist_on
 
 from bpy_extras.object_utils import world_to_camera_view
 

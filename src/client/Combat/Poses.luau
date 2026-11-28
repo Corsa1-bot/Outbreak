@@ -352,7 +352,7 @@ Poses.RELOAD.Bulwark = swapSpec({ tilt = { V(-0.05, 0.1, 0.02), V(8, 4, -22) }, 
 -- DevQuarrel_<name> (Vector3) override SPOTS on the next reload. Writes arg.arrow, arg.arrowAt, arg.arm, arg.spare.
 do
 	local SPOTS = {
-		T = V(-0.1, -0.24, 0.02), TR = V(10, 10, -46), -- tipped up a little, rolled right, low: the rail toward the eye, limbs + arm under the crosshair
+		T = V(-0.17, -0.26, 0.02), TR = V(10, 10, -46), -- tipped up a little, rolled right, low: the rail toward the eye, limbs + arm under the crosshair
 		SEAT = V(0, 0.172, -0.685), -- the loaded bolt's centre
 		SPARE = V(0.117, 0.017, -0.425), -- the spare it takes (upper-outer of the four)
 		HOLD_Q = V(0.03, -0.125, 0.05), -- the fist off the bolt at the quiver: under it, nock side

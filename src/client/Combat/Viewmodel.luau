@@ -823,6 +823,7 @@ for _, name in names do
 			single = #seat == 1,
 			pivot = pivot,
 			rest = gun.rest, -- the resting block fist (the single-round pose moves the fist as offsets from it)
+			hinge = hingeG, -- (grip space) the single-round pose carries the pressing fist round it as the barrel shuts
 			drop = Vector3.new(0, -(l and l.openDrop or 0), 0),
 			-- the open bore's backward direction (grip space): fresh shells slide in along it
 			boreBack = (CFrame.Angles(-gun.breakAngle, 0, 0) * Vector3.zAxis),

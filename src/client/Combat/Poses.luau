@@ -12,7 +12,7 @@ Poses.cues = {
 	reloadLongEmpty = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.82, "Slide" } },
 	shellIn = { { 0.6, "ShellIn" } },
 	revolver = { { 0.12, "CylinderOut" }, { 0.27, "RevolverEject" }, { 0.585, "ShellIn" }, { 0.71, "CylinderIn" } },
-	breakSingle = { { 0.08, "BreakOpen" }, { 0.29, "CaseToss" }, { 0.6, "ShellIn" }, { 0.765, "BreakClose" } },
+	breakSingle = { { 0.08, "BreakOpen" }, { 0.29, "CaseToss" }, { 0.6, "ShellIn" }, { 0.705, "BreakClose" } },
 	cell = { { 0.14, "Vent" }, { 0.185, "MagOut" }, { 0.59, "MagIn" }, { 0.76, "PowerUp" } },
 	breakAction = { { 0.09, "BreakOpen" }, { 0.16, "ShellsOut" }, { 0.51, "ShellIn" }, { 0.64, "ShellIn" }, { 0.81, "BreakClose" } },
 	slash = { { 0.3, "Swing" } },
@@ -642,8 +642,6 @@ Poses.BREAK = {
 	thToss = Vector3.new(-0.2, -0.1, -0.14), -- the flick that throws the spent case away: camera left and down (grip left points at the eye in the turn)
 	thClear = Vector3.new(-0.22, 0.02, 0.1), -- off the fore-end as the flick drops it, out to the left
 	thPocket = Vector3.new(-0.3, -0.58, -0.05), -- off screen, lower left (offset from the resting fist)
-	thUnder = Vector3.new(-0.02, -0.09, 0.03), -- under the open fore-end, before the slap that shuts it
-	thRide = Vector3.new(0, -0.03, 0.025), -- the hand rides the closing fore-end this much low and back (its rear caught the watch)
 }
 local SHELL_OUT = 0.22 -- a fresh shell lines up this far back from seated
 local PUSH = 0.1 -- how far the hand starts it in before letting go
@@ -653,7 +651,8 @@ local EXTRACT = 0.05 -- the extractor lifts the hulls this far before they fly
 -- the gun swings muzzle-left to show its left side (past, settle) while the flick drops the barrel open; the block fist
 -- hooks the spent case off the extractor, draws it out and flicks it away left (our twist: no ejector, the hand throws
 -- it), drops for a fresh round, brings it up on an arc, lines it up behind the chamber (a beat), thumbs it home (the
--- gun gives), slaps the barrel shut from underneath (the gun jolts up) and rides the fore-end back to the hold.
+-- gun gives), then presses the raised breech end down: it rides it part way and lets go, the barrel snaps shut (the
+-- gun jolts up) and the hand goes back round the left to the fore-end (a slap from under played below the screen).
 -- The fist works in one space here, offsets from its resting spot (arg.rest); arg.straight only moves the shoulder.
 local function thumper(u, arg)
 	local k = arg.keys or Poses.BREAK
@@ -670,18 +669,30 @@ local function thumper(u, arg)
 		key(0.45, TP + V(0.004, -0.004, 0), TR + V(1, 0, -1)), -- a slow drift while the hand fetches
 		key(0.55, TP + V(0, -0.006, 0), TR + V(-1.5, 0, 0)),
 		key(0.59, TP + V(0.008, -0.014, -0.006), TR + V(-3, 0, -2)), -- the thumb drives it home: the gun gives
-		key(0.64, TP, TR, true),
-		key(0.735, TP + V(0, -0.006, 0), TR + V(-1.5, 0, 0)), -- braces for the slap
-		key(0.77, TP + V(0, 0.022, 0.01), TR + V(6, 0, 1.5)), -- the slap from under swings it shut: the gun jolts up
-		-- straight on back up while the hand rides the fore-end (held canted, the forearm ran through the receiver, u 0.8)
-		key(0.81, TP * 0.5, TR * 0.45),
-		key(0.89, V(0.006, -0.008, 0.008), V(-2.5, 0.4, -1.6)), -- back to the hold, past it
+		key(0.635, TP, TR, true),
+		key(0.68, TP + V(0, -0.012, 0.004), TR + V(-2.5, 0, -1)), -- the press on the breech pushes the gun down a touch
+		key(0.71, TP + V(0, 0.02, 0.008), TR + V(5, 0, 1.5)), -- the barrel snaps shut: the gun jolts up
+		key(0.75, TP * 0.6, TR * 0.55), -- straight on back up while the hand goes round to the fore-end
+		key(0.88, V(0.006, -0.008, 0.008), V(-2.5, 0.4, -1.6)), -- back to the hold, past it
+		key(0.96, Z, Z),
 		key(0.97, Z, Z),
 		key(1, Z, Z),
 	})
-	-- the barrel: the flick drops it open (it bounces off the stop), the slap swings it shut
-	local open = keyed(u, { { 0, 0 }, { 0.08, 0 }, { 0.12, 1.07 }, { 0.15, 1 }, { 0.755, 1 }, { 0.785, 0 } })
+	-- the barrel: the flick drops it open (it bounces off the stop); the press rides it half way, then it snaps shut
+	local open
+	if u < 0.635 then
+		open = keyed(u, { { 0, 0 }, { 0.08, 0 }, { 0.12, 1.07 }, { 0.15, 1 }, { 0.635, 1 } })
+	elseif u < 0.68 then
+		open = 1 - 0.5 * smooth(0.635, 0.68, u)
+	else
+		open = 0.5 * math.max(0, 1 - (u - 0.68) / 0.025)
+	end
 	local o = math.min(open, 1)
+	-- a spot held on the open barrel, carried as the barrel closes to o (the fist presses the breech end down)
+	local angle = math.atan2(bb.Y, bb.Z)
+	local function ride(spot, at)
+		return arg.hinge + CFrame.Angles(angle * (1 - at), 0, 0):VectorToWorldSpace(R + spot - arg.hinge) - R
+	end
 	local function fore(at)
 		return arg.foreAt(at) - arg.hand + arg.drop * at
 	end
@@ -691,12 +702,22 @@ local function thumper(u, arg)
 	-- the push stops with the round thShort out (the block fist can't follow it into the breech), it slides home itself
 	local home = seat + bb * (k.thRim + k.thShort) + k.thHold - R
 	local line = home + bb * 0.22 -- lined up behind the chamber, a clear gap before its mouth (0.16 left none, review)
-	local under = fore(1) + k.thUnder
+	local press = home + bb * 0.02 -- on the breech end, over the seated round
 	local pos
 	if u < 0.05 then
 		pos = fore(o) -- on the fore-end until the flick
-	elseif u >= 0.755 then -- from the slap it rides the fore-end shut, a touch low, then settles on the hold
-		pos = fore(o) + k.thRide * ((0.6 + 0.4 * smooth(0.755, 0.775, u)) * (1 - smooth(0.82, 0.9, u)))
+	elseif u >= 0.635 and u < 0.68 then
+		pos = ride(press, o) -- presses the breech end down, riding it half way
+	elseif u >= 0.68 then -- lets go (the barrel snaps shut) and goes round the left of the gun to the fore-end
+		local off = ride(press, 0.5)
+		pos = track(u, {
+			{ 0.68, off },
+			{ 0.7, off + V(-0.1, 0.08, 0.04) }, -- off it, up and left
+			{ 0.765, V(-0.22, 0, 0.02) }, -- beside the gun
+			{ 0.81, V(-0.06, -0.05, 0.02) },
+			{ 0.86, Z, stop = true }, -- the fore-end hold
+			{ 1, Z },
+		})
 	else
 		pos = track(u, {
 			{ 0.05, Z },
@@ -712,14 +733,8 @@ local function thumper(u, arg)
 			{ 0.48, line + k.thSide * 1.6 + V(0, -0.06, 0.02) }, -- up on an arc from the lower left, the round shown (in at the line-up's height: lower, its nose swept the hinge)
 			{ 0.53, line, stop = true }, -- lined up behind the chamber, a beat
 			{ 0.565, line },
-			{ 0.61, home, stop = true }, -- thumbed in
-			{ 0.635, home + bb * 0.06 + V(-0.08, 0, 0) },
-			-- out to the left of the breech first, then down the side (straight down, it cut through the hinge)
-			{ 0.66, home + bb * 0.08 + V(-0.22, -0.02, 0.02) },
-			{ 0.69, under + V(-0.2, 0.04, 0) },
-			{ 0.715, under, stop = true }, -- under the fore-end, in view, a beat before the slap
-			{ 0.735, under, stop = true },
-			{ 0.755, fore(1) + k.thRide * 0.6 }, -- the slap
+			{ 0.61, home, stop = true }, -- thumbed in (the round slides the last of the way)
+			{ 0.635, press }, -- onto the breech end
 		})
 	end
 	-- the round rides ahead of the fist along the bore: the spent case from the hook to the flick, the fresh one from the
@@ -738,12 +753,11 @@ local function thumper(u, arg)
 		shellAt[1] = bb * k.thShort * (1 - smooth(0.61, 0.635, u))
 	end
 	arg.open, arg.old, arg.fresh, arg.shellAt = open, old, u >= 0.4 and open > 0.02, shellAt
-	arg.lever = keyed(u, { { 0, 0 }, { 0.03, 0 }, { 0.07, 1 }, { 0.76, 1 }, { 0.78, 0 } })
+	arg.lever = keyed(u, { { 0, 0 }, { 0.03, 0 }, { 0.07, 1 }, { 0.7, 1 }, { 0.72, 0 } })
 	-- the shoulder only: the high loading shoulder for the breech work, the normal one again as the hand goes under the
 	-- fore-end (level from the high one, the cuff ran 0.04 into the fore-end's belly as it rode it shut)
-	arg.straight = keyed(u, { { 0, 0 }, { 0.05, 0 }, { 0.13, 1 }, { 0.68, 1 }, { 0.74, 0 } })
-	-- the gun is back up before the slap (held low, the slap from under played below the screen: E11 video, review)
-	arg.low, arg.lowAt = keyed(u, { { 0, 0 }, { 0.1, 1 }, { 0.6, 1 }, { 0.72, 0 } }), k.thLow
+	arg.straight = keyed(u, { { 0, 0 }, { 0.05, 0 }, { 0.13, 1 }, { 0.74, 1 }, { 0.84, 0 } })
+	arg.low, arg.lowAt = keyed(u, { { 0, 0 }, { 0.1, 1 }, { 0.7, 1 }, { 0.86, 0 } }), k.thLow
 	return grip, CFrame.new(pos), 0, false, false, 0
 end
 

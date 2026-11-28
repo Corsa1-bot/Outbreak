@@ -190,6 +190,9 @@ sh.background_type = "VIEWPORT"
 sh.background_color = (0.32, 0.43, 0.58)
 
 # --- drive it ---
+BELT = re.compile(r"^Link\d+|^Round\d+(Case|Bullet)")
+
+
 def frame_mats(f):
     u, grip, left, hidden, hand, fist_on, slide, mag_at, arm = f[:9]
     bolt = f[9] if len(f) > 9 else 0
@@ -248,11 +251,12 @@ frames = clip["frames"]
 trace = []
 for i, f in enumerate(frames):
     ms, hidden, fist_on = frame_mats(f)
+    out_now = bool(f[7]) and any(abs(x) > 1e-4 for x in f[7])  # the box is out: the belt goes with it (Viewmodel arg.out1)
     for o, kind, rest in parts:
         frame = ms[kind]
         if frame is not None:
             place(o, frame @ rest)
-        o.hide_render = frame is None or (kind == "Mag" and hidden) or (kind == "posed" and fist_on)
+        o.hide_render = frame is None or (kind == "Mag" and (hidden or (out_now and BELT.match(o.name) is not None))) or (kind == "posed" and fist_on)
     G = ms["gun"]
     tr = {"muzzle": screen((G @ Vector((*muzzle, 1))).to_3d()), "grip": screen(G.translation)}
     if ms["straight"] is not None:

@@ -399,8 +399,11 @@ Poses.RELOAD.Brigand = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early
 Poses.RELOAD.ArcCoil = swapSpec({ tilt = RIFLE_TILT, pull = 0.22, charge = "slap", magGap = 0.06 })
 Poses.RELOAD.Mauler = swapSpec({ tilt = RIFLE_TILT, pull = 0.22, charge = "bolt", magGap = 0.08, -- the drum shotgun
 	seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })
-Poses.RELOAD.MG = swapSpec({ tilt = HEAVY_TILT, pull = 0.2, charge = "slap", magGap = 0.08, handle = V(-0.06, 0, 0), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
-Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_TILT, pull = 0.2, charge = "slap", magGap = 0.08, handle = V(-0.05, 0, 0), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
+-- belt LMGs (Anim Lab: Grinder = M60/MG-style, Hammer = M60/MG42-like; refs RAAL MG 16:51, MG38 16:34): the box swap with the
+-- clear path (the belt hides while the box is out), HEAVY_LAB pick (~7 %), the slap pose low and out
+local HEAVY_LAB = { V(-0.08, 0.04, -0.1), V(20, 12, -30) }
+Poses.RELOAD.MG = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, early = 0.93, charge = "slap", magGap = 0.08, handle = V(-0.06, 0, 0), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
+Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, early = 0.93, charge = "slap", magGap = 0.08, handle = V(-0.05, 0, 0), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
 -- Vandal: a long stick mag out of the raked grip, then the top slide hauled back from its left side (charging)
 Poses.RELOAD.Vandal = swapSpec({ tilt = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }, pull = 0.34, charge = "slide", magGap = 0.03,
 	handle = V(-0.055, 0.01, 0), handleVia = V(-0.1, 0.06, 0.02), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })

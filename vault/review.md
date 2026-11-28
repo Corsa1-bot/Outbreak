@@ -46,9 +46,21 @@ E. Weapons + feel
 - E2 Viewmodel: stocks shown, no fingers through the gun, nothing oversized.
 - E3 Sounds: iconic per gun, pitch/volume varied per shot, ambient sparse and not annoying.
 - E4 Left hand is the simple block fist on every weapon, melee too (no posed fingers).
+- E5 Knife (slot 3) right hand keeps its posed, detailed grip (the pre-#349 look); every other melee right hand is the block fist.
+- E6 Mag reloads: the new mag reads as a SEPARATE part (lighter body, baseplate lip outside), lines up under the well with a gap, then goes straight up the well axis; it never slides through the grip or frame (clip-scan the mag vs every gun part, not just the hand).
+- E7 Sights: guns ship on iron sights you can aim through (front post inside the rear aperture/notch); optics only as upgrades. Scopes (Longbow, Bulwark) are smooth circles: no block segments with gaps.
+- E8 Melee read: the head/blade faces the way it cuts, edge forward; no haft that reads too long or head too small (Firebreak, Hawk).
+- E9 Longbow: after every shot the RIGHT hand visibly cycles the bolt on the right side (the hand must actually show).
+
+F. UI
+- F1 A UI change leaves the PC layout unchanged: home columns, title and pages sit fully on screen at 1080p and smaller windows (#355 shifted the menu 120 px up-left).
+- F2 Every list scrolls to its last item (mouse wheel + drag), e.g. the admin panel.
+- F3 Effects: each kind of effect reads as its own thing (gun wisps vs rolling gas vs steam vs dust); no one flipbook reused where it looks wrong.
 
 ## Feedback log (one line per round: what the user caught that review missed)
 - 2026-11-23 r5: floating spills, crude shop stacks, missing glass, compressor unreadable, see-through roller doors, doors into unwalkable rooms, grass under floors, car in a building, grass bumps, floating barriers, rails cutting the gallery, bullets stopped by decor.
 - 2026-11-23 r6: floor items still floating/random, fridge glass + cracks still missing, Hornet board off-wall and in a door, window frames dropped, overcrowded shop (car-picture display, blue kiosk), empty land past the car park, flat tree line, diner booth hood glitch, seat blocking the diner door by the Grinder, stray laundromat table, rail gaps, boring outskirts, wall-buy outlines clipping, not enough apocalypse dressing, weak power-on moment, gun sounds repetitive, birds annoying.
 - 2026-11-23 r7 (process): reviewing takes too long and delays maps. ~19 rounds, mostly script-findable classes, so the pre-ship gate (preship.md) now catches them before upload.
 - 2026-11-27 melee feel: left hand must be the simplified block fist on melee too (Tsukiyo / Ripsaw had the posed hand).
+- 2026-11-27 bug list: Bulwark scope blocky with gaps, Kestrel had an optic (iron-sight rule), Firebreak facing wrong + too long / small head, Longbow needs a right-hand bolt per shot, Quarrel reload redo, admin panel wouldn't scroll, PC menu shifted after #355, one smoke flipbook reused everywhere, knife right hand over-simplified by #349. → E5-E9, F1-F3.
+- 2026-11-28 pistol reload v4: the new mag looked like a mesh clipping into the gun, not a separate mag going in. → E6.

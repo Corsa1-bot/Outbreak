@@ -86,7 +86,8 @@ local FEEL = {
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5 },
 	-- Armoury II (first pass): Kestrel looks through its hollow carry optic, Bulwark through its rear aperture
 	Vandal = { sight = 0.55, kick = 0.4, flash = 1, fullAds = true, noTip = true, aim = { roll = 6, dip = 0.03, settle = 0.6 } },
-	Kestrel = { sight = 0.32, kick = 0.6, flash = 1.1, noTip = true, aim = { roll = 5, dip = 0.035, settle = 0.8 } },
+	-- irons (user 2026-11-27: no optics until the upgrades): the eye looks through the rear ring (peep) at the front post
+	Kestrel = { sight = 0.5, kick = 0.6, flash = 1.1, noTip = true, peep = true, aim = { roll = 5, dip = 0.035, settle = 0.8 } },
 	Bulwark = { sight = 0.62, kick = 1.3, flash = 1.4, fullAds = true, noTip = true, peep = true, aim = { roll = 6, dip = 0.045, settle = 1.2 } },
 	-- the hand cannon bucks hard (bigger muzzle rise than the pistol); the crossbow has no flash and aims through its scope
 	-- aim = the aim-in: roll (deg) + dip (studs) at mid-raise, settle = the arrival dip-and-recover
@@ -141,9 +142,21 @@ local BREAK_ANGLES = { Thumper = rad(62) } -- its fat round has to clear the lad
 local BREAK_DEFAULT = rad(38) -- break-action barrels fully open
 local HAMMER_FALL, LEVER_SWING = rad(-32), rad(40) -- a fired hammer (forward onto the firing pin), the top lever thumbed right
 local CYLINDER_SWING = rad(-90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)
-local BOLT_POSE = CFrame.new(-0.03, -0.03, 0.03) * CFrame.Angles(rad(5), rad(5), rad(16))
+-- while the bolt is worked the gun goes out and up, muzzle left, so its right side (knob + the hand) faces the eye
+-- and the haul back stays on screen (review 2026-11-28: it sat low and centred, the hand behind the scope / off-screen)
+local BOLT_POSE = CFrame.new(-0.02, 0.08, -0.15) * CFrame.Angles(rad(6), rad(15), rad(10))
 local BOLT_TUG = CFrame.new(0, -0.01, 0.03) * CFrame.Angles(rad(3), 0, rad(3))
-local BOLT_CYCLE, BOLT_LIFT, BOLT_TRAVEL = 0.78, rad(-60), 0.15 -- bolt-action cycle (s), handle turn, draw back
+local BOLT_CYCLE, BOLT_LIFT, BOLT_TRAVEL = 0.92, rad(-60), 0.15 -- bolt-action cycle (s), handle turn, draw back
+local BOLT_GRAB = Vector3.new(0.13, 0.05, 0) -- where the fist sits off the knob (gun right, up, back): over its outside, clear of the stock
+local BOLT_ON = 0.02 -- the block arm fades in from this c (and out by 1 - this) over BOLT_FADE of the cycle (~0.14 s)
+local BOLT_FADE = 0.15
+-- the cycle, keyed (u of BOLT_CYCLE): the right hand leaves the grip for the knob, lifts it, hauls it back, runs it home,
+-- turns it down, goes back to the grip (user 2026-11-27: the right hand pulls the bolt after each shot, simple)
+local BOLT_KEYS = {
+	reach = { { 0, 0 }, { 0.2, 1, stop = true }, { 0.8, 1, stop = true }, { 1, 0 } },
+	lift = { { 0, 0 }, { 0.2, 0, stop = true }, { 0.27, 1.08 }, { 0.31, 1, stop = true }, { 0.72, 1, stop = true }, { 0.8, 0 } },
+	back = { { 0, 0 }, { 0.31, 0, stop = true }, { 0.45, 1.04 }, { 0.48, 1, stop = true }, { 0.53, 1, stop = true }, { 0.66, -0.03 }, { 0.7, 0, stop = true } },
+}
 
 -- turn a set of rigged parts (hammer / lever) about their pivot
 local function turn(set, angle)
@@ -254,6 +267,70 @@ do
 		leftSleeve.Parent = arms.model
 	end
 end
+-- bolt-action cycle: the right hand as the same simple straight arm + block fist (the posed right arm hides; the gun
+-- rests on the left hand). Anchored, placed each frame from a shoulder off the bottom-right of the screen.
+local BOLT_SHOULDER = Vector3.new(1.25, -1.2, -0.45) -- camera space (wide right, low, forward: the arm clears the stock, <10% of the screen)
+local BOLT_RISE = Vector3.new(0.75, -2.4, 0.05) -- camera space: where the arm rises from as it fades in (below the screen)
+local boltFist, boltArm
+do
+	local forearm = arms.RightArm and arms.RightArm.Part1
+	if forearm then
+		local function block(name, size, color, material)
+			local b = Instance.new("Part")
+			b.Name, b.Size, b.Color, b.Material, b.Transparency = name, size, color, material, 1
+			b.Anchored, b.CanCollide, b.CanQuery, b.CanTouch, b.CastShadow = true, false, false, false, false
+			b.Parent = arms.model
+			return b
+		end
+		boltFist = block("RightBoltFist", FIST_SIZE, GLOVE, Enum.Material.Leather)
+		boltArm = block("RightBoltArm", Vector3.new(forearm.Size.X, forearm.Size.Y, 1.7), forearm.Color, forearm.Material)
+	end
+end
+local rightParts = {}
+for _, p in arms.model:GetDescendants() do
+	-- the forearm part itself too (it isn't its own ancestor), or it stays up beside the bolt arm
+	if p:IsA("BasePart") and (p.Name == "RightArm" or p:FindFirstAncestor("RightArm")) then
+		table.insert(rightParts, p)
+	end
+end
+local boltFade = 0
+local dev -- (Studio tuning, below)
+local function boltHand(gun, c, cam, scoped)
+	-- the posed right hand and the block arm cross-fade as the hand leaves the grip (and back), and the block arm starts
+	-- along the posed forearm, so nothing pops (review 2026-11-28: a sleeve block appeared bottom-right at the swap)
+	local reach = c > 0 and c < 1 and Poses.track(c, BOLT_KEYS.reach) or 0
+	local on = boltFist ~= nil and not scoped and gun.knob ~= nil
+	local start = dev.boltOn or BOLT_ON
+	local fade = on and math.clamp(math.min(c - start, 1 - start - c) / BOLT_FADE, 0, 1) or 0
+	fade = fade * fade * (3 - 2 * fade)
+	if fade ~= boltFade then
+		boltFade = fade
+		boltFist.Transparency, boltArm.Transparency = 1 - fade, 1 - fade
+		for _, p in rightParts do
+			p.LocalTransparencyModifier = fade
+		end
+	end
+	if fade <= 0 then
+		return
+	end
+	-- from beside the grip to over the knob's outside (the fist holds it from the right) and back
+	local hand = gun.handle.CFrame
+	local g = dev.boltGrab or BOLT_GRAB
+	local knob = gun.knob.Position + hand:VectorToWorldSpace(Vector3.new(g.X, g.Y, g.Z))
+	local grip = arms.grip and arms.grip.WorldPosition + hand.RightVector * 0.14 + hand.UpVector * 0.03 or knob
+	-- while it fades in the fist comes up from below the screen to its path (and drops back as it fades out)
+	local up = fade * fade * (3 - 2 * fade)
+	local point = grip:Lerp(knob, reach) - cam.UpVector * (0.5 * (1 - up)) -- (cam is the camera CFrame)
+	-- the shoulder: the arm rises from below the screen while it fades in (review round 3: a block slab faded in over
+	-- the stock read as a pop), then swings out to the wide shoulder; back down the same way as it fades out
+	local swing = math.clamp(fade * 1.4 - 0.4, 0, 1)
+	local shoulder = cam:PointToWorldSpace(BOLT_RISE:Lerp(dev.boltShoulder or BOLT_SHOULDER, swing * swing * (3 - 2 * swing)))
+	local dir = (point - shoulder).Unit
+	boltFist.CFrame = CFrame.lookAt(point, point + dir)
+	local mid = point - dir * (FIST_SIZE.Z / 2 + boltArm.Size.Z / 2)
+	boltArm.CFrame = CFrame.lookAt(mid, mid + dir)
+end
+
 local HAND_PARTS = { Palm = true, BackOfHand = true, BackSeam = true, KnucklePad = true, IndexFinger = true, MiddleFinger = true,
 	RingFinger = true, Thumb = true, ThumbBase = true }
 local fistShown = false -- nil = refresh
@@ -611,6 +688,8 @@ for _, name in names do
 		local bore = muzzle and muzzle.WorldPosition or boltPos
 		local along = g.ZVector
 		gun.boltAction = true
+		-- the right hand takes it each cycle (the kit's Knob ball is welded into the Bolt part; its ring marks the centre)
+		gun.knob = gun.model:FindFirstChild("Knob", true) or gun.model:FindFirstChild("KnobRingA", true)
 		gun.boltPivot = frame:PointToObjectSpace(bore + along * (boltPos - bore):Dot(along))
 		gun.boltAxis = frame:VectorToObjectSpace(along)
 	end
@@ -772,6 +851,13 @@ for _, name in names do
 				table.insert(gun.arrowParts, p)
 			end
 		end
+		-- the spare the reload hand draws off the quiver (Poses.RELOAD.Quarrel SPARE: shaft 3 + its vanes)
+		gun.spareParts = {}
+		for _, p in gun.model:GetDescendants() do
+			if p:IsA("BasePart") and (p.Name == "SpareShaft3" or p.Name:match("^SpareVane%a*3%d$")) then
+				table.insert(gun.spareParts, p)
+			end
+		end
 	end
 	if gun.muzzle then
 		if Muzzle.STYLE[name] then
@@ -920,12 +1006,18 @@ end
 -- (Vector3 deg) and DevCurl (deg) override the held gun live; DevPoseU (0-1) freezes the current action there (captures,
 -- clip sweeps); a break-action's DevLoadThumb (Vector3 deg) / DevLoadCurl (deg)
 -- set its thumb + finger turn while it loads; DevBreakTilt (CFrame) and DevBreak_<key> (a Poses.BREAK key) retune the reload.
-local dev = {}
+-- Bolt-actions: DevBoltC (0-1) freezes the cycle, DevBoltPose (CFrame) / DevBoltGrab / DevBoltShoulder (Vector3) / DevBoltOn retune it.
+dev = {}
 if RunService:IsStudio() then
 	local function refresh()
 		local gun = current and weapons[current]
 		dev.hip = player:GetAttribute("DevHip")
 		dev.poseU = player:GetAttribute("DevPoseU")
+		dev.boltPose = player:GetAttribute("DevBoltPose") -- CFrame: the gun's pose while the bolt is worked
+		dev.boltGrab = player:GetAttribute("DevBoltGrab") -- Vector3: the fist off the knob (gun right, up, back)
+		dev.boltC = player:GetAttribute("DevBoltC") -- 0-1: freezes the bolt cycle there
+		dev.boltOn = player:GetAttribute("DevBoltOn")
+		dev.boltShoulder = player:GetAttribute("DevBoltShoulder") -- Vector3 (camera space)
 		if gun and gun.breakArg then
 			gun.breakArg.tilt = player:GetAttribute("DevBreakTilt")
 			for key, value in Poses.BREAK do
@@ -943,7 +1035,7 @@ if RunService:IsStudio() then
 			articulate(player:GetAttribute("DevWrist") or l.wrist, player:GetAttribute("DevCurl") or l.curl, player:GetAttribute("DevThumb") or l.thumb)
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt", "DevBoltPose", "DevBoltGrab", "DevBoltC", "DevBoltOn", "DevBoltShoulder" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 	for key in Poses.BREAK do
@@ -1070,8 +1162,8 @@ function Viewmodel.fire(empty)
 	end
 	if gun.boltAction and not empty then
 		gun.cycleAt = shotAt + 0.15
-		task.delay(0.15, GunFX.cue, "BoltUp", gun)
-		task.delay(0.15 + BOLT_CYCLE * 0.55, GunFX.cue, "BoltHome", gun)
+		task.delay(0.15 + BOLT_CYCLE * 0.3, GunFX.cue, "BoltUp", gun)
+		task.delay(0.15 + BOLT_CYCLE * 0.68, GunFX.cue, "BoltHome", gun)
 	end
 	if gun.Pump and not empty then
 		task.delay(0.12, function()
@@ -1295,9 +1387,9 @@ local function update(dt)
 	end
 	if gunNow.boltAction then
 		-- the gun rolls and dips while the bolt is worked, so it reads
-		local c = (now - (gunNow.cycleAt or -10)) / BOLT_CYCLE
+		local c = dev.boltC or (now - (gunNow.cycleAt or -10)) / BOLT_CYCLE
 		if c >= 0 and c < 1 then
-			grip = ID:Lerp(BOLT_POSE, window(c, 0, 0.16, 0.74, 0.98)) * ID:Lerp(BOLT_TUG, window(c, 0.18, 0.36, 0.5, 0.62)) * grip
+			grip = ID:Lerp(dev.boltPose or BOLT_POSE, window(c, 0, 0.18, 0.8, 0.98)) * ID:Lerp(BOLT_TUG, window(c, 0.3, 0.44, 0.5, 0.62)) * grip
 		end
 	end
 	grindAmt += ((grindOn and 1 or 0) - grindAmt) * math.min(1, dt * 10)
@@ -1375,6 +1467,7 @@ local function update(dt)
 			hideLeft(fistShown == true)
 		end
 		gun.arrowShown = nil -- the crossbow's bolt is set again below (hidden while scoped or empty)
+		gun.spareGone = nil -- (and the quiver spare it draws)
 	end
 	if gun.stock then
 		-- aimed, the stock sits right under the eye and fills the bottom of the screen: hide it all
@@ -1403,11 +1496,12 @@ local function update(dt)
 	end
 	if gun.Bolt and gun.boltAction then
 		-- bolt-action: after a shot the handle turns up about the bore, draws back, runs home and turns down
-		local c = (now - (gun.cycleAt or -10)) / BOLT_CYCLE
-		local lift = c >= 0 and c < 1 and window(c, 0, 0.15, 0.78, 0.92) or 0
-		local back = c >= 0 and c < 1 and window(c, 0.15, 0.38, 0.52, 0.74) or 0
+		local c = dev.boltC or (now - (gun.cycleAt or -10)) / BOLT_CYCLE
+		local lift = c >= 0 and c < 1 and Poses.track(c, BOLT_KEYS.lift) or 0
+		local back = c >= 0 and c < 1 and Poses.track(c, BOLT_KEYS.back) or 0
 		gun.Bolt.C0 = CFrame.new(gun.boltPivot) * CFrame.fromAxisAngle(gun.boltAxis, BOLT_LIFT * lift) * CFrame.new(-gun.boltPivot)
 			* CFrame.new(gun.boltAxis * BOLT_TRAVEL * back) * gun.BoltBase
+		boltHand(gun, c, cam, arms.scoped)
 	elseif gun.Bolt then
 		local t, pull = now - shotAt, now - boltPullAt
 		local z = t < 0.06 and BOLT_KICK * (1 - t / 0.06) or 0
@@ -1446,8 +1540,26 @@ local function update(dt)
 			end
 		end
 	end
+	-- just after a tracked reload ends the Mag attribute catches up a frame late: hold the bolt (and the taken spare)
+	-- until it does or a shot goes (review 2026-11-28: the bolt blinked out for a frame at the end)
+	local justLoaded = false
 	if gun.arrowParts then
-		local loaded = (player:GetAttribute("Mag") or 1) > 0
+		if action and action.pose == Poses.tracked then
+			gun.reloadHeld = now
+		end
+		justLoaded = action == nil and gun.reloadHeld ~= nil and now - gun.reloadHeld < 0.3 and (gun.feedAt or -1) < gun.reloadHeld
+	end
+	if gun.spareParts then
+		local gone = (action ~= nil and action.pose == Poses.tracked and action.arg.spare == true) or justLoaded
+		if gone ~= gun.spareGone then
+			gun.spareGone = gone
+			for _, p in gun.spareParts do
+				p.LocalTransparencyModifier = gone and 1 or 0
+			end
+		end
+	end
+	if gun.arrowParts then
+		local loaded = (player:GetAttribute("Mag") or 1) > 0 or justLoaded
 		if action and action.pose == Poses.tracked then
 			loaded = action.arg.arrow
 		elseif action and player:GetAttribute("Reloading") then

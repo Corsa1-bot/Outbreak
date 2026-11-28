@@ -110,12 +110,16 @@ function Bulwark(THREE) {
   const RY = SL - 0.025, RZ = 0.12;
   B(H, 'RearSightBase', 'SteelDark', 0.07, 0.02, 0.05, 0, 0.3, RZ);
   B(H, 'RearSightStem', 'SteelDark', 0.016, 0.014, 0.012, 0, 0.316, RZ);
-  for (let i = 0; i < 6; i++) {
-    const a = PI / 2 + i * PI / 3;
-    B(H, 'RearSightDrum' + i, 'Steel', 0.022, 0.012, 0.012, 0.019 * Math.cos(a), RY + 0.019 * Math.sin(a), RZ, 0, 0, a + PI / 2);
-  }
-  B(H, 'RearSightApertureTop', 'Rubber', 0.016, 0.007, 0.003, 0, RY + 0.0075, RZ);
-  B(H, 'RearSightApertureLow', 'Rubber', 0.016, 0.007, 0.003, 0, RY - 0.0075, RZ);
+  // a round ring, not six blocks with gaps (user 2026-11-27): 20 segments, each a touch longer than its chord so they
+  // overlap; a thin inner ring makes the round aperture you look through
+  const ring = (name, m, r, t, d, n) => {
+    for (let i = 0; i < n; i++) {
+      const a = PI / 2 + i * 2 * PI / n;
+      B(H, name + i, m, 2 * r * Math.sin(PI / n) * 1.18, t, d, r * Math.cos(a), RY + r * Math.sin(a), RZ, 0, 0, a + PI / 2);
+    }
+  };
+  ring('RearSightDrum', 'Steel', 0.019, 0.01, 0.012, 20);
+  ring('RearSightAperture', 'Rubber', 0.0125, 0.004, 0.004, 16);
   // Outbreak: the aim line runs through the aperture centre (Rig picks RearSightNotch; top = RY)
   B(H, 'RearSightNotch', 'Glass', 0.004, 0.004, 0.002, 0, RY - 0.002, RZ);
   for (const [s, k] of SIDES) B(H, 'RearSightEar' + k, 'Steel', 0.01, 0.055, 0.045, s * 0.034, 0.3375, RZ);

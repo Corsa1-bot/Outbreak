@@ -57,6 +57,7 @@ local HIP = {
 	Ripsaw = CFrame.new(0.72, -0.48, -1) * CFrame.Angles(rad(6), rad(28), rad(-6)),
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
+local twistNow = 0 -- this frame's melee twist about the haft (deg)
 local DEFAULT_HIP = CFrame.new(0.3, -0.46, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3))
 -- Per-gun feel: ADS eye distance to the rear sight, kick + flash scale, reload cue set.
 local FEEL = {
@@ -1269,6 +1270,7 @@ local function update(dt)
 	local kick = CFrame.new(kp) * CFrame.Angles(kr.X, kr.Y, kr.Z)
 
 	local grip, left, magY, magHidden, locked, pumpZ = ID, ID, 0, false, false, 0
+	twistNow = 0
 	local low = 0 -- break-action reload: how far into its lowered, tipped-down screen pose (Poses.BREAK.low)
 	if action then
 		if dev.poseU then
@@ -1298,6 +1300,7 @@ local function update(dt)
 			end
 			grip, left, magY, magHidden, locked, pumpZ = action.pose(u, action.arg)
 			pumpZ = pumpZ or 0
+			twistNow = action.pose == MeleeMoves.pose and MeleeMoves.twist or 0
 			low = type(action.arg) == "table" and action.arg.lowAt and action.arg.low or 0 -- arg is a number for slashes, a boolean for mag reloads
 		end
 	end
@@ -1340,6 +1343,15 @@ local function update(dt)
 	local load = math.clamp(loading:update(dt), 0, 1)
 	if load > 0.001 then
 		grip = ID:Lerp(LOAD_TILT, load) * grip
+	end
+
+	-- a melee swing's twist about the haft (MeleeMoves tw): C1 = grip * hold^-1, so turning the weapon about its own
+	-- haft at the grip is C1 * hold * Rz(-tw) * hold^-1
+	local holdCF = HOLD[gunNow.name]
+	if gunNow.hold and holdCF and (gunNow.twisted or 0) ~= twistNow then
+		gunNow.holdC1 = gunNow.holdC1 or gunNow.hold.C1
+		gunNow.twisted = twistNow
+		gunNow.hold.C1 = gunNow.holdC1 * holdCF * CFrame.Angles(0, 0, rad(-twistNow)) * holdCF:Inverse()
 	end
 
 	local hip = dev.hip or HIP[gunNow.name] or HIP[current] or DEFAULT_HIP -- gunNow.name: the knife slot's pick

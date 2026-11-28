@@ -6,8 +6,10 @@
 -- fast strike segment). side = -1 mirrors a move (left-to-right instead of right-to-left).
 local rad = math.rad
 
-local function K(u, px, py, pz, rx, ry, rz)
-	return { u = u, p = Vector3.new(px, py, pz), r = Vector3.new(rx, ry, rz) }
+-- tw (deg, optional) twists the weapon about its own haft at the grip, on top of the hold: the arm path stays the
+-- same while the edge turns to lead the cut (Viewmodel applies MeleeMoves.twist to the held melee each frame)
+local function K(u, px, py, pz, rx, ry, rz, tw)
+	return { u = u, p = Vector3.new(px, py, pz), r = Vector3.new(rx, ry, rz), t = Vector3.new(tw or 0, 0, 0) }
 end
 
 local MeleeMoves = {}
@@ -172,22 +174,26 @@ function MeleeMoves.sample(keys, u: number): (Vector3, Vector3)
 			local h00, h10, h01, h11 = 2 * t3 - 3 * t2 + 1, t3 - 2 * t2 + t, -2 * t3 + 3 * t2, t3 - t2
 			local p = a.p * h00 + tangent(keys, i - 1, "p") * (h10 * h) + b.p * h01 + tangent(keys, i, "p") * (h11 * h)
 			local r = a.r * h00 + tangent(keys, i - 1, "r") * (h10 * h) + b.r * h01 + tangent(keys, i, "r") * (h11 * h)
-			return p, r
+			local tw = a.t * h00 + tangent(keys, i - 1, "t") * (h10 * h) + b.t * h01 + tangent(keys, i, "t") * (h11 * h)
+			return p, r, tw.X
 		end
 	end
 	local last = keys[#keys]
-	return last.p, last.r
+	return last.p, last.r, last.t.X
 end
+
+MeleeMoves.twist = 0 -- the current swing's twist about the haft (deg), read by Viewmodel
 
 -- Viewmodel action pose: arg = { keys, side }
 function MeleeMoves.pose(u: number, arg)
-	local p, r = MeleeMoves.sample(arg.keys, u)
+	local p, r, tw = MeleeMoves.sample(arg.keys, u)
 	local side = arg.side or 1
+	MeleeMoves.twist = tw * side
 	local grip = CFrame.new(p.X * side, p.Y, p.Z) * CFrame.Angles(rad(r.X), rad(r.Y * side), rad(r.Z * side))
 	return grip, CFrame.identity, 0, false, false
 end
 
--- Studio tuning: LocalPlayer attr DevKeys = "Name|u,px,py,pz,rx,ry,rz;..." replaces that move live (with DevPoseU
+-- Studio tuning: LocalPlayer attr DevKeys = "Name|u,px,py,pz,rx,ry,rz[,tw];..." replaces that move live (with DevPoseU
 -- freezing a swing at one u, a pose can be shaped without restarting Play)
 local RunService = game:GetService("RunService")
 if RunService:IsStudio() and RunService:IsClient() then
@@ -207,7 +213,7 @@ if RunService:IsStudio() and RunService:IsClient() then
 			for v in row:gmatch("[^,]+") do
 				table.insert(n, tonumber(v) or 0)
 			end
-			table.insert(keys, K(n[1], n[2], n[3], n[4], n[5], n[6], n[7]))
+			table.insert(keys, K(n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8]))
 		end
 		MeleeMoves[name] = keys
 	end)

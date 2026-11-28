@@ -352,14 +352,14 @@ Poses.RELOAD.Bulwark = swapSpec({ tilt = { V(-0.05, 0.1, 0.02), V(8, 4, -22) }, 
 -- DevQuarrel_<name> (Vector3) override SPOTS on the next reload. Writes arg.arrow, arg.arrowAt, arg.arm, arg.spare.
 do
 	local SPOTS = {
-		T = V(-0.12, -0.14, 0.02), TR = V(10, 10, -46), -- tipped up a little, rolled right, low and left: the rail toward the eye
+		T = V(-0.1, -0.24, 0.02), TR = V(10, 10, -46), -- tipped up a little, rolled right, low: the rail toward the eye, limbs + arm under the crosshair
 		SEAT = V(0, 0.172, -0.685), -- the loaded bolt's centre
 		SPARE = V(0.117, 0.017, -0.425), -- the spare it takes (upper-outer of the four)
 		HOLD_Q = V(0.03, -0.125, 0.05), -- the fist off the bolt at the quiver: under it, nock side
 		HOLD_R = V(-0.11, 0.11, 0.085), -- the fist off the bolt on the rail: above-left, nock side (fist + cuff clear of the rail)
 		DRAW = V(0, -0.01, 0.24), -- drawn back out of the clips
 		UNDER = V(-0.21, -0.48, 0.2), -- swung under the bow (below the grip)
-		SIDE = V(-0.25, 0.05, 0.0), -- up the left side (outside the limb)
+		SIDE = V(-0.25, -0.02, 0.0), -- up the left side (outside the limb), level with the rail: the glove stays under the crosshair
 		AHEAD = V(0, 0.035, -0.1), -- laid on the rail ahead of its seat, nose a touch high
 		FORE = V(0.01, -0.17, 0.02), -- the hand straight down off the fore-end (from its hold)
 	}

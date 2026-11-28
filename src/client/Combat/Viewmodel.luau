@@ -1257,8 +1257,9 @@ function Viewmodel.reload(dur, empty)
 		return
 	end
 	if gun.left and gun.toMag then
-		local cues = empty and (gun.feel.emptyCues or Poses.cues.reloadLongEmpty) or (gun.feel.cues or Poses.cues.reloadLong)
-		play(Poses.reloadLong, dur, { empty = empty, toMag = gun.toMag, toBolt = gun.toBolt }, nil, cues)
+		-- (the Gale) every reload plays the empty one too, the charge after the mag (user 2026-11-28; audit review A1)
+		local cues = gun.feel.emptyCues or Poses.cues.reloadLongEmpty
+		play(Poses.reloadLong, dur, { empty = true, toMag = gun.toMag, toBolt = gun.toBolt }, nil, cues)
 		return
 	end
 	local cues = gun.feel.cues or (empty and Poses.cues.reloadEmpty or Poses.cues.reload)

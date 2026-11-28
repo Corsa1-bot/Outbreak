@@ -65,28 +65,30 @@
     {
      "u": 0.46,
      "g2": [
-      0.42,
-      0.75
+      0.48,
+      0.76
      ],
      "t2": [
-      0.12,
-      0.88
+      0.22,
+      0.92
      ],
-     "note": "follow-through low left",
-     "rollRange": 75
+     "note": "follow-through down-left",
+     "rollRange": 90,
+     "maxLead": 10
     },
     {
      "u": 0.6,
      "g2": [
-      0.43,
-      0.78
+      0.5,
+      0.8
      ],
      "t2": [
-      0.15,
-      0.95
+      0.26,
+      0.98
      ],
-     "note": "held low left",
-     "rollRange": 75
+     "note": "held low",
+     "rollRange": 90,
+     "maxLead": 10
     },
     {
      "u": 0.82,
@@ -98,7 +100,9 @@
       0.55,
       0.1
      ],
-     "note": "recovery"
+     "note": "recovery",
+     "rollRange": 90,
+     "maxLead": 10
     },
     {
      "u": 1,
@@ -184,28 +188,30 @@
     {
      "u": 0.48,
      "g2": [
-      0.45,
+      0.5,
       0.68
      ],
      "t2": [
-      0.1,
-      0.55
+      0.18,
+      0.62
      ],
      "note": "out left",
-     "rollRange": 75
+     "rollRange": 90,
+     "maxLead": 10
     },
     {
      "u": 0.66,
      "g2": [
-      0.46,
+      0.5,
       0.72
      ],
      "t2": [
-      0.12,
-      0.62
+      0.2,
+      0.7
      ],
-     "note": "held left",
-     "rollRange": 75
+     "note": "held left, low",
+     "rollRange": 90,
+     "maxLead": 10
     },
     {
      "u": 0.86,
@@ -217,7 +223,9 @@
       0.55,
       0.1
      ],
-     "note": "recovery"
+     "note": "recovery",
+     "rollRange": 90,
+     "maxLead": 10
     },
     {
      "u": 1,

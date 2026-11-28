@@ -367,6 +367,9 @@ for shot in shots:
             lshift = lshift + lkey  # the move's own keyed left-hand shift (MeleeMoves K ... lx, ly, lz)
         point = (G @ ((hold @ marks["LeftGrip"].to_4d()).to_3d() + sp["fist"] + lshift).to_4d()).to_3d()
         shoulder = sp["hold"] or ARM_HOLD
+        if not shot.get("fixedShoulder"):  # Viewmodel carryShoulder: the shoulder rides with the right hand
+            shoulder = (G @ (hip.inverted() @ shoulder.to_4d())).to_3d()
+            shoulder.y = min(shoulder.y, shot.get("shoulderMaxY", -1.2))  # kept below the screen: the arm rises from the bottom
         d = (point - shoulder).normalized()
         x = Vector((0, 1, 0)).cross(d).normalized()
         y = d.cross(x)

@@ -58,26 +58,26 @@ MeleeMoves.AxeJab = { -- authored in camera space (tools/anim/melee_clips/Firebr
 -- KATANA: a fast diagonal draw from high right to low left (twice in the combo, round a flat cut)
 MeleeMoves.KatanaDiag = { -- authored in camera space (tools/anim/melee_clips/Tsukiyo.json, melee_author.py): DI2 katana (623 rest, 632.4 mid-cut)
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.1, 0.084, -0.129, -0.573, 17.8, -26.5, 3.3), -- anticipation
-	K(0.22, 0.133, 0.395, -0.029, 28.4, -17.5, -29.5), -- raised high right
+	K(0.1, 0.075, -0.128, -0.576, 17.8, -27.4, 3.3), -- anticipation
+	K(0.22, 0.162, 0.379, -0.035, 30.0, -14.8, -29.1), -- raised high right
 	K(0.3, 0.179, 0.283, -0.199, 33.5, 9.7, -30.1), -- strike
-	K(0.364, -0.111, 0.288, -0.448, 26.6, 1.3, -33.5), -- contact (DI2 632.4)
-	K(0.46, 0.786, 0.447, -1.240, -5.4, 116.7, -101.6), -- follow-through low left
-	K(0.6, -0.340, 0.408, -0.600, 36.0, -57.8, 141.8), -- held low left
-	K(0.82, 0.417, -0.060, -0.937, 18.1, -6.2, 7.5), -- recovery
+	K(0.364, -0.229, 0.354, -0.405, 19.2, -9.8, -34.1), -- contact (DI2 632.4)
+	K(0.46, 1.119, 0.414, -1.123, -43.9, 110.4, -68.0), -- follow-through down-left
+	K(0.6, 1.205, 0.590, -1.043, -146.6, 69.5, 36.4), -- held low
+	K(0.82, 0.536, -0.040, -0.950, 16.6, 5.2, 7.5), -- recovery
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 -- a flat horizontal cut across the view, the blade laid on its side (the Firebreak's cleave path)
 MeleeMoves.KatanaFlat = { -- authored in camera space (tools/anim/melee_clips/Tsukiyo.json, melee_author.py): flat cut right to left
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.12, 0.062, -0.114, -0.627, 17.8, -25.3, 1.9), -- anticipation
-	K(0.26, 0.308, 0.469, -0.016, 11.4, -23.9, -55.5), -- drawn out right
+	K(0.12, 0.064, -0.114, -0.627, 17.8, -25.1, 1.9), -- anticipation
+	K(0.26, 0.310, 0.465, -0.017, 11.8, -23.6, -55.3), -- drawn out right
 	K(0.31, 0.427, 0.162, -0.197, 43.6, 9.6, -50.2), -- accelerating
 	K(0.36, 0.791, 0.332, -0.667, 38.1, 29.4, -51.2), -- sweep
-	K(0.403, 1.371, 1.709, -1.766, -69.6, 1.9, 57.8), -- contact: level across the centre
-	K(0.48, 0.262, 0.782, -0.899, 11.2, -36.2, 95.6), -- out left
-	K(0.66, 0.362, 0.338, -0.940, 50.1, -28.6, 120.6), -- held left
-	K(0.86, 0.353, -0.068, -0.939, 18.9, -12.3, 7.6), -- recovery
+	K(0.403, 1.329, 1.694, -1.700, -63.2, -2.1, 57.8), -- contact: level across the centre
+	K(0.48, 0.583, 0.665, -0.899, 40.4, -32.9, 118.3), -- out left
+	K(0.66, 0.809, 0.481, -1.152, 52.4, -25.2, 128.6), -- held left, low
+	K(0.86, 0.455, -0.055, -0.939, 17.6, -2.6, 7.4), -- recovery
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 -- one hand: a straight thrust, the left hand off the grip

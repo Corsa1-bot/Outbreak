@@ -474,7 +474,7 @@ local SIMPLE = {
 	-- (fist = grip-space offset off LeftGrip; hold = where the straight forearm comes from, camera space)
 	Firebreak = { fist = Vector3.new(0.049, -0.753, -0.035), hold = Vector3.new(-1.2, -1.8, -0.4) }, -- low on the haft by the knob, 0.11 off its axis toward the shoulder
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
-	Tsukiyo = { fist = Vector3.new(0.000, 0.250, -0.000), hold = Vector3.new(-0.9, -1.5, -0.3) }, -- on the tsuka by the pommel, below the right fist (DI2)
+	Tsukiyo = { fist = Vector3.new(-0.078, 0.250, -0.018), hold = Vector3.new(-1.3, -1.2, -0.3) }, -- on the tsuka below the right fist (DI2 order); whole-arm clean at rest, carried through the cuts
 	Ripsaw = { fist = Vector3.new(0.166, 0.162, 0.223), hold = Vector3.new(-0.6, -1.7, -0.6) }, -- on the left side of the loop handle (on its top the cuff sat in the body)
 }
 local DOWN = Vector3.new(0, -1, 0)
@@ -681,6 +681,11 @@ for _, name in names do
 		gun.rest = inGrip(leftMark.WorldPosition) + simple.fist
 		gun.simple = simple
 		gun.leftLocal = gripMark.WorldCFrame:PointToObjectSpace(leftMark.WorldPosition) -- LeftGrip in the weapon's own grip frame (DevHold)
+		if Weapons[name].Melee and HIP[name] then
+			-- two-handed melee: the left arm's shoulder rides with the right hand (grip space, from the rest hold), so the
+			-- two-hand hold stays rigid through a swing instead of the left sleeve crossing the right (2026-11-28)
+			gun.carryShoulder = HIP[name]:PointToObjectSpace(simple.hold or ARM_HOLD)
+		end
 		if simple.mag and gun.Mag then
 			gun.swapArg = { rest = gun.rest, mag = simple.mag, out = simple.out or DOWN, bolt0 = gun.rest, boltVia = simple.boltVia or Vector3.new(-0.16, -0.02, 0.02), boltPull = BOLT_PULL, slap = simple.slap ~= nil }
 			if simple.slap then
@@ -1758,7 +1763,12 @@ local function update(dt)
 		end
 		at += left.Position
 		showShell(shell and at + SHELL_IN_HAND or nil)
-		simpleArm(true, g:PointToWorldSpace(at), reach, cam, gun.simple.reach, gun.simple.hold)
+		local holdAt = gun.simple.hold
+		if gun.carryShoulder then
+			holdAt = cam:PointToObjectSpace(g:PointToWorldSpace(gun.carryShoulder))
+			holdAt = Vector3.new(holdAt.X, math.min(holdAt.Y, -1.2), holdAt.Z) -- kept below the screen: the arm rises from the bottom
+		end
+		simpleArm(true, g:PointToWorldSpace(at), reach, cam, gun.simple.reach, holdAt)
 	else
 		showShell(nil)
 		local loading = action and (action.pose == Poses.pistol or action.pose == Poses.revolver) and arg.fist

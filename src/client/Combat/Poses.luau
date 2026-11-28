@@ -265,32 +265,31 @@ do
 	-- powers up in the hand: a fine hum, then back past the hold
 	local novaBase = releaseSpec({
 		line = 0.13 + 0.05, -- the cell is 0.13 long
-		buck = { V(0, 0.04, 0.01), V(6, 0, 2) }, slam = { V(0, 0.014, 0.018), V(5, 0, 2.5) }, settle = 0.72,
+		buck = { V(0, 0.04, 0.01), V(6, 0, 2) }, slam = { V(0, 0.014, 0.018), V(5, 0, 2.5) }, settle = 0.075,
 	})
 	Poses.RELOAD.Nova = function(arg)
 		local t = novaBase(arg, false) -- (no slide)
 		local T, TR = Poses.PISTOL.load, Poses.PISTOL.loadTurn
 		local grip = {}
 		for _, g in t.grip do
-			if g[1] < 0.615 then
+			if g[1] < 0.64 then -- up to the seat settling (0.636)
 				table.insert(grip, g)
 			end
 		end
 		for _, g in {
-			key(0.645, T, TR, true),
 			key(0.665, T + V(0, 0.004, 0), TR + V(0.6, 0, 1.6)), -- the core powers up: the gun hums
 			key(0.685, T + V(0, -0.003, 0), TR + V(-0.5, 0, -1.3)),
 			key(0.705, T + V(0, 0.002, 0), TR + V(0.3, 0, 0.9)),
 			key(0.725, T, TR + V(0, 0, -0.4)),
-			key(0.745, T, TR, true),
-			key(0.85, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), -- back to the hold, past it
-			key(0.94, Z, Z),
+			key(0.75, T, TR, true),
+			key(0.87, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), -- back to the hold, past it
+			key(0.96, Z, Z),
 		} do
 			table.insert(grip, g)
 		end
 		t.grip = grip
 		-- Vent on the dip (a hiss + a puff off the side vent); PowerUp swells the core (Viewmodel) as the gun hums
-		t.cues = { { 0.05, "Vent" }, { 0.2064, "MagOut" }, { 0.5547, "MagIn" }, { 0.655, "PowerUp" } }
+		t.cues = { { 0.05, "Vent" }, { 0.1462, "MagRelease" }, { 0.2064, "MagOut" }, { 0.5547, "MagIn" }, { 0.655, "PowerUp" } }
 		return t
 	end
 end

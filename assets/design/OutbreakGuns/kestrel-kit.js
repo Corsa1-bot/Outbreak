@@ -135,39 +135,25 @@ function Kestrel(THREE) {
     B(H, 'ProngTip' + i, 'SteelWorn', 0.023, 0.023, 0.006, x, y, -1.148, 0, 0, a);
   }
 
-  // ── Built-in carry-handle optic (z -0.55..+0.05)
-  // Outbreak: the optic is hollow along the aim line (walls + stave tubes); solid, it filled the ADS view
-  const tube = (n, m, r, len, z, k = 10, t = 0.006) => {
-    for (let i = 0; i < k; i++) {
-      const a = i * 2 * PI / k;
-      B(H, n + i, m, 2 * r * Math.sin(PI / k) + 0.002, t, len, Math.sin(a) * (r - t / 2), OY + Math.cos(a) * (r - t / 2), z, 0, 0, -a);
-    }
-  };
-  // housing walls pushed out to the tube (Play 2026-11-27: at +-0.026 / +-0.03 they left a 0.034 x 0.06 window, a tunnel
-  // in the aimed view)
-  B(H, 'OpticBodyTop', 'Polymer', 0.1, 0.016, 0.6, 0, OY + 0.052, -0.25);
-  B(H, 'OpticBodyBottom', 'Polymer', 0.1, 0.016, 0.6, 0, OY - 0.052, -0.25);
-  for (const [s, k] of SIDES) B(H, 'OpticBodySide' + k, 'Polymer', 0.012, 0.09, 0.6, s * 0.048, OY, -0.25);
-  tube('ScopeTube', 'SteelDark', 0.045, 0.56, -0.25);
-  tube('ObjectiveBell', 'Polymer', 0.052, 0.04, -0.53);
-  C(H, 'ObjectiveLens', 'Glass', 0.041, 0.004, 0, OY, -0.551, ...AZ);
-  tube('OcularRing', 'Polymer', 0.049, 0.03, 0.045);
-  C(H, 'OcularLens', 'Glass', 0.04, 0.004, 0, OY, 0.061, ...AZ);
-  for (let i = 0; i < 6; i++) {
-    const a = i * PI / 3;
-    B(H, 'Eyecup' + i, 'Rubber', 0.05, 0.014, 0.05, 0.044 * Math.cos(a), OY + 0.044 * Math.sin(a), 0.085, 0, 0, a + PI / 2);
+  // ── Iron sights (user 2026-11-27: guns ship on irons, optics come later as upgrades). CoD-style bullpup irons
+  // (FAMAS carry handle / AUG-L85 flip-ups): a low carry bar on the two posts, a round rear aperture at the back by the
+  // cheek, a hooded front post at the front; the aim line runs through the aperture centre to the post tip at RY.
+  const RY = 0.375, RZ = 0.02, FZ = -0.47;
+  B(H, 'CarryBar', 'Polymer', 0.05, 0.02, 0.5, 0, 0.335, -0.23);
+  B(H, 'CarryBarGrip', 'Rubber', 0.052, 0.006, 0.2, 0, 0.347, -0.23);
+  // rear aperture: base, round ring (overlapping segments, no gaps), guard ears; RearSightNotch = the aim marker
+  B(H, 'RearSightBase', 'SteelDark', 0.05, 0.02, 0.036, 0, 0.352, RZ);
+  for (let i = 0; i < 18; i++) {
+    const a = PI / 2 + i * 2 * PI / 18;
+    B(H, 'RearSightDrum' + i, 'SteelDark', 2 * 0.016 * Math.sin(PI / 18) * 1.18, 0.008, 0.01, 0.016 * Math.cos(a), RY + 0.016 * Math.sin(a), RZ, 0, 0, a + PI / 2);
   }
-  // aim line: tops of both at OY + 0.005
-  B(H, 'RearSightOptic', 'Glass', 0.01, 0.01, 0.004, 0, OY, 0.058);
-  S(H, 'FrontSightDot', 'Glow', 0.006, 0, OY - 0.001, -0.547);
-  B(H, 'OpticTopPlate', 'Furniture', 0.05, 0.01, 0.48, 0, 0.435, -0.25);
-  B(H, 'OpticTopRail', 'Polymer', 0.022, 0.008, 0.42, 0, 0.444, -0.25);
-  B(H, 'NotchBase', 'Polymer', 0.05, 0.03, 0.02, 0, 0.445, 0.02);
-  B(H, 'NotchPostL', 'Polymer', 0.016, 0.014, 0.02, -0.017, 0.467, 0.02);
-  B(H, 'NotchPostR', 'Polymer', 0.016, 0.014, 0.02, 0.017, 0.467, 0.02);
-  B(H, 'FrontBlade', 'Polymer', 0.01, 0.016, 0.014, 0, 0.448, -0.47);
-  B(H, 'FrontBladeTip', 'Accent', 0.011, 0.006, 0.015, 0, 0.459, -0.47);
-  B(H, 'OpticEdgeWear', 'SteelWorn', 0.006, 0.006, 0.16, 0.035, 0.43, -0.25, 0, 0, PI / 4);
+  for (const [s2, k] of SIDES) B(H, 'RearSightEar' + k, 'Polymer', 0.008, 0.05, 0.03, s2 * 0.028, 0.37, RZ);
+  B(H, 'RearSightNotch', 'Glass', 0.004, 0.004, 0.002, 0, RY - 0.002, RZ);
+  // front post in its hood
+  B(H, 'FrontSightBase', 'SteelDark', 0.04, 0.02, 0.03, 0, 0.352, FZ);
+  B(H, 'FrontSightPost', 'SteelDark', 0.007, RY - 0.362, 0.008, 0, (RY + 0.362) / 2, FZ);
+  for (const [s2, k] of SIDES) B(H, 'FrontSightEar' + k, 'Polymer', 0.007, 0.045, 0.026, s2 * 0.021, 0.372, FZ);
+  B(H, 'FrontSightHood', 'Polymer', 0.05, 0.006, 0.026, 0, 0.397, FZ);
   for (const [s, k] of SIDES) B(H, 'OpticBevel' + k, 'Polymer', 0.012, 0.012, 0.56, s * 0.035, 0.31, -0.25, 0, 0, PI / 4);
   B(H, 'OpticFrontPost', 'Polymer', 0.07, 0.12, 0.08, 0, 0.26, -0.5);
   B(H, 'OpticRearPost', 'Polymer', 0.07, 0.05, 0.1, 0, 0.29, 0);

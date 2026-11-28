@@ -210,7 +210,7 @@ return {
 	-- each melee its own swing + hit: Tsukiyo Blade, Firebreak Heavy, Knuckler Light + Stab / Punch, Hawk below, Ripsaw
 	-- RipsawHit (a wet tear while the chain bites). StartAt: where the take's first hit begins (measured in Play)
 	HawkWhoosh = { Ids = { 9113305311, 9113305333, 9113305619 }, Volume = 0.5, Pitch = 1.15, Vary = 0.03, Length = 0.4 },
-	HawkHit = { Ids = { 9114484128, 9114485852 }, Volume = 0.7, Pitch = 0.95, Vary = 0.03, VolVary = 0.08, Length = 0.45 },
+	HawkHit = { Ids = { 84033718244412, 90384604058870 }, Volume = 0.7, Pitch = 1, Vary = 0.03, VolVary = 0.08 }, -- 2026-11-28 own cut
 	RipsawHit = { Id = 9113734496, Volume = 0.6, Pitch = 1, Vary = 0.03, Length = 0.35 },
 	MeleeYank ={ Id = 9116197790, Volume = 0.6, Pitch = 0.72, Vary = 0.03 },
 	-- the Ripsaw's engine: one take of a running saw, looped between StartAt and StartAt + Length (Combat/Melee) and
@@ -218,4 +218,21 @@ return {
 	-- (PSE Chainsaw Sputtering 2: its steady running stretch, 2.6-4.2 s, measured by PlaybackLoudness in Play)
 	RipsawEngine = { Id = 9113765579, Volume = 0.45, Pitch = 1, StartAt = 2.6, Length = 1.6 },
 	RipsawStart = { Id = 9125435827, Volume = 0.45, Pitch = 1, Vary = 0.02 },
+	-- melee sound pass 2 (Lane A, 2026-11-28): own cuts layered from CC0 Kenney / rubberduck + Sonniss GDC 2024 (licence
+	-- in C:/Users/yaq/Audio/SFX/SOURCES.txt; raw packs never in the repo), uploaded private to the group. Combat/Melee FEEL
+	FirebreakWhoosh = { Id = 105840534416377, Volume = 0.6, Pitch = 1, Vary = 0.04, VolVary = 0.08 },
+	FirebreakHit = { Ids = { 96763536654559, 98427667251787, 132344639965968 }, Volume = 0.85, Pitch = 1, Vary = 0.03, VolVary = 0.08 },
+	FirebreakHead = { Ids = { 118106456941356, 133742144619826 }, Volume = 0.9, Pitch = 1, Vary = 0.03, VolVary = 0.06 },
+	TsukiWhistle = { Id = 76335598551048, Volume = 0.5, Pitch = 1, Vary = 0.04, VolVary = 0.08 },
+	TsukiSlice = { Ids = { 120089578990133, 125358485954792, 123061635646061 }, Volume = 0.7, Pitch = 1, Vary = 0.03, VolVary = 0.08 },
+	TsukiLodge = { Id = 114033010822302, Volume = 0.75, Pitch = 1, Vary = 0.03 },
+	KnuckPunch = { Ids = { 96302593095757, 120066899087415 }, Volume = 0.75, Pitch = 1, Vary = 0.04, VolVary = 0.08 },
+	RipGrind = { Ids = { 79013315437411, 103203167015056 }, Volume = 0.55, Pitch = 1, Vary = 0.04, VolVary = 0.1 },
+	-- shared layers under a hit
+	GoreSplat = { Ids = { 108122207952821, 83086069592867 }, Volume = 0.4, Pitch = 1, Vary = 0.05, VolVary = 0.1 },
+	BoneCrack = { Ids = { 134090623691127, 90733153407556 }, Volume = 0.45, Pitch = 1, Vary = 0.05, VolVary = 0.1 },
+	WetPull = { Ids = { 123060189960772, 73695048869115 }, Volume = 0.5, Pitch = 1, Vary = 0.04 },
+	HardMetal = { Ids = { 127337943127501, 125351970469090 }, Volume = 0.6, Pitch = 1, Vary = 0.05, VolVary = 0.08, Near = 8, Far = 90 },
+	HardWood = { Ids = { 91282954800492, 99411203281079 }, Volume = 0.6, Pitch = 1, Vary = 0.05, VolVary = 0.08, Near = 8, Far = 90 },
+	ZombiePain = { Ids = { 78915596587217, 105965143632551, 107231123274038, 100908592826857 }, Volume = 0.55, Pitch = 1, Vary = 0.06, VolVary = 0.1, Near = 8, Far = 100 },
 }

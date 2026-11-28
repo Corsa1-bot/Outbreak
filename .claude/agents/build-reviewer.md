@@ -7,7 +7,7 @@ model: sonnet
 
 You review Roblox builds for Outbreak. You do not build; you inspect and judge.
 
-Read `vault/building.md` (the checklist) first. Then for the area you are given:
+Read `vault/lessons.md` and `vault/building.md` (the checklist) first. Then for the area you are given:
 
 1. **Capture** 3-4 screenshots: player eye height (~5 studs) inside the area, one from ~40 studs away, one close-up of the main prop. Use `screen_capture` with camera_position/look_at_position, then make sure `workspace.CurrentCamera.CameraType` is back to `Fixed` (Edit default), never left Scriptable.
 2. **Measure** with `execute_luau` (Edit, read-only): part count + MeshPart triangle estimate per prop, parts not Anchored, parts whose bottom floats >0.05 studs above whatever is under them (raycast down), coplanar overlapping faces of different colour (z-fighting), materials/colours used vs the palette, any Script/Sound inside props, tagged instances still present (CollectionService tags listed in the checklist).

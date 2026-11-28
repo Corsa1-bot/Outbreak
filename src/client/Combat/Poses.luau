@@ -259,6 +259,9 @@ do
 	-- Insurgency Sandstorm; vault/anim-study.md): the gun stays low and close, the heavy mag drops free, the palm SLAPS the
 	-- fresh one home (a bigger buck), the heavy slide slams harder and the gun takes longer to settle
 	Poses.RELOAD.Sovereign = releaseSpec({
+		-- its own pose: lower and pitched less than the Pistol's (on the Pistol's, the long gun's muzzle rose to the crosshair
+		-- and its locked-back slide filled the lower right, Play 2026-11-28)
+		load = V(-0.17, -0.17, -0.26), loadTurn = V(26, 18, -45),
 		line = 0.36, -- its mag is 0.30 long
 		buck = { V(0, 0.055, 0.014), V(8, 0, 2.5) }, slam = { V(0, 0.02, 0.026), V(7, 0, 3.2) }, settle = 0.105,
 	})

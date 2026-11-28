@@ -16,7 +16,7 @@ task.wait(8)
 Net.fire("Admin", "god")
 task.wait(0.5)
 
-_G.animPrep = function(gunName, keep)
+_G.animPrep = function(gunName, keep, gapT) -- gapT: seconds between shots (charge guns like the ArcCoil need ~0.8)
 	p:SetAttribute("DevPoseU", nil)
 	Net.fire("Admin", "give", gunName)
 	task.wait(3)
@@ -25,7 +25,7 @@ _G.animPrep = function(gunName, keep)
 			break
 		end
 		p:SetAttribute("DevShot", workspace.CurrentCamera.CFrame * CFrame.new(0, -2, -5 - i * 0.01))
-		task.wait(0.3)
+		task.wait(gapT or 0.3)
 	end
 	task.wait(0.4)
 	if (keep or 0) == 0 and p:GetAttribute("Reloading") ~= true then
@@ -69,7 +69,7 @@ _G.animAll = function(refU, lo, hi, step)
 	local handle = gun:FindFirstChild("Handle", true) or gun.PrimaryPart
 	local fist = arms:FindFirstChild("LeftFist")
 	local leftNode = arms:FindFirstChild("LeftArm", true)
-	local well = gun:FindFirstChild("MagWell", true)
+	local well = gun:FindFirstChild("MagWell", true) or gun:FindFirstChild("CellWell", true) -- a cylinder cell's own up is sideways
 	local function shown(x)
 		return x.Transparency < 1 and x.LocalTransparencyModifier < 1
 	end

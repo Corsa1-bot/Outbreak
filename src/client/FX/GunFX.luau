@@ -303,7 +303,8 @@ function GunFX.shot(gun)
 		gun.smoke:Emit((gun.Pump or gun.Barrels) and 5 or 2)
 		-- pump and break-action guns keep their hulls until the action opens; energy weapons have none
 		local cfg = Weapons[gun.name]
-		if not gun.Pump and not gun.Barrels and not cfg.Wonder and not cfg.Projectile then
+		-- (a revolver keeps its empties in the cylinder until the reload dumps them: Warden review)
+		if not gun.Pump and not gun.Barrels and not gun.Cylinder and not cfg.Wonder and not cfg.Projectile then
 			ejectCasing(gun)
 		end
 	end

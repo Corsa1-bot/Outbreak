@@ -546,6 +546,7 @@ end
 -- the camera), back down for the loader, which is brought in low (the old route put 14 % of the screen under the arm), the gun
 -- bucks as the loader seats, a flick shut, back past the hold and settle.
 local RT, RR = V(-0.24, -0.06, -0.38), V(14, -14, -24) -- the tilt (was REVOLVER_TILT)
+local REV_DROP = V(0, -0.7, 0.4) -- the posed hand, further down than the pistol's while the block hand works
 local REV_POCKET = V(-0.1, -0.6, 0.3) -- the loader hand's pocket, below the frame (the muzzle-up dump lifts grip space)
 function Poses.revolver(u, arg)
 	local grip = gripTrack(u, {
@@ -562,7 +563,7 @@ function Poses.revolver(u, arg)
 	})
 	arg.swing = smooth(0.1, 0.18, u) * (1 - smooth(0.69, 0.73, u))
 	arg.eject = window(u, 0.25, 0.28, 0.3, 0.34)
-	arg.empty = u > 0.28 and u < 0.6 -- empties dumped .. the loader seats the new rounds
+	arg.empty = u > 0.265 and u < 0.6 -- empties dumped (just before the RevolverEject cue: no doubled rims) .. the loader seats
 	-- below the frame (Warden review A2/#4: the pistol pocket rides up into view with the tipped gun, so the loader
 	-- popped in and out in plain sight); the empty loader leaves with the hand, its rounds stay in the cylinder
 	local pocket = Poses.PISTOL.pocket + REV_POCKET
@@ -579,7 +580,8 @@ function Poses.revolver(u, arg)
 	arg.loaderFull = u < 0.6 -- the rounds are the cylinder's from the seat on
 	arg.loaderOffset = hand - seat
 	local k = Poses.PISTOL
-	local down = track(u, { { 0, Vector3.zero }, { 0.03, Vector3.zero, stop = true }, { 0.13, k.down, stop = true }, { 0.8, k.down, stop = true }, { 0.95, Vector3.zero } })
+	-- the posed hand drops deeper than the pistol's (Warden review N1: the muzzle-up dump lifted it, fingers and all, into view)
+	local down = track(u, { { 0, Vector3.zero }, { 0.03, Vector3.zero, stop = true }, { 0.13, k.down + REV_DROP, stop = true }, { 0.8, k.down + REV_DROP, stop = true }, { 0.95, Vector3.zero } })
 	return grip, CFrame.new(down), 0, false, false, 0
 end
 

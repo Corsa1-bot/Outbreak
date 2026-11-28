@@ -147,6 +147,7 @@ local BREAK_ANGLES = { Thumper = rad(62) } -- its fat round has to clear the lad
 local BREAK_DEFAULT = rad(38) -- break-action barrels fully open
 local HAMMER_FALL, LEVER_SWING = rad(-32), rad(40) -- a fired hammer (forward onto the firing pin), the top lever thumbed right
 local CYLINDER_SWING = rad(-90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)
+local LOADER_TURN = 30 -- deg about the bore: the kit loader's rounds onto the chambers
 local CYLINDER_OUT = -0.03 -- swung out this much further off the frame (grip X; Warden review A3: its rims and the loader sat
 -- 0.01 in the frame); the loader and its seat go with it. A turn past 90 only slid the rear band along the frame.
 -- while the bolt is worked the gun goes out and up, muzzle left, so its right side (knob + the hand) faces the eye
@@ -732,6 +733,10 @@ for _, name in names do
 			end
 		end
 		gun.cylOut = CFrame.new(gun.boreRight * CYLINDER_OUT)
+		-- the kit's loader holds its rounds 30 deg off the chambers (review N2: they went into the face between them, then snapped):
+		-- turned about the bore through its own centre
+		local loaderAt = gun.Loader and (gun.Loader.C0 * gun.Loader.C1:Inverse()).Position
+		gun.loaderTurn = loaderAt and CFrame.new(loaderAt) * CFrame.fromAxisAngle(gun.craneAxis, math.rad(LOADER_TURN)) * CFrame.new(-loaderAt) or CFrame.new()
 		if gun.Loader then
 			gun.LoaderBase = gun.Loader.C0
 			for _, p in { gun.Loader.Part1, table.unpack(gun.Loader.Part1:GetDescendants()) } do
@@ -1634,7 +1639,7 @@ local function update(dt)
 			local shown = arg and arg.loader == 1
 			local full = shown and arg.loaderFull ~= false
 			local off = arg and arg.loaderOffset or Vector3.zero
-			gun.Loader.C0 = gun.cylOut * CFrame.new(gun.boreRight * off.X + gun.boreUp * off.Y + gun.boreBack * off.Z) * gun.LoaderBase
+			gun.Loader.C0 = gun.cylOut * CFrame.new(gun.boreRight * off.X + gun.boreUp * off.Y + gun.boreBack * off.Z) * gun.loaderTurn * gun.LoaderBase
 			if shown ~= gun.loaderShown or full ~= gun.loaderFull then
 				gun.loaderShown, gun.loaderFull = shown, full
 				for _, p in gun.loaderParts do

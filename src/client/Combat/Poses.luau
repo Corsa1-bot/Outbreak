@@ -546,7 +546,7 @@ end
 -- the camera), back down for the loader, which is brought in low (the old route put 14 % of the screen under the arm), the gun
 -- bucks as the loader seats, a flick shut, back past the hold and settle.
 local RT, RR = V(-0.24, -0.06, -0.38), V(14, -14, -24) -- the tilt (was REVOLVER_TILT)
-local REV_DROP = V(0, -0.7, 0.4) -- the posed hand, further down than the pistol's while the block hand works
+local REV_DROP = V(0, -1, 0.55) -- the posed hand, further down than the pistol's while the block hand works
 local REV_POCKET = V(-0.1, -0.6, 0.3) -- the loader hand's pocket, below the frame (the muzzle-up dump lifts grip space)
 function Poses.revolver(u, arg)
 	local grip = gripTrack(u, {

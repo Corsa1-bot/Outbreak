@@ -201,7 +201,7 @@ do
 		local hand = {
 			{ 0, P }, { 0.28 * s, P, stop = true }, { 0.43 * s, under + O * 0.12 + V(-0.14, 0, 0.04) },
 			{ 0.52 * s, under, stop = true }, -- lined up under the well, a beat
-			{ 0.6 * s, S + O * 0.1 }, { 0.645 * s, S - O * 0.008 }, { 0.665 * s, S, stop = true }, { 0.7 * s, S },
+			{ 0.6 * s, S + O * 0.1 }, { 0.645 * s, S - O * 0.003 }, { 0.665 * s, S, stop = true }, { 0.7 * s, S },
 		}
 		local slide, fistOff, back, cues = { { 0, 0 }, { 1, 0 } }, 0.84, 0.84, {
 			{ 0.22 * s, "MagRelease" }, { 0.24 * s, "MagOut" }, { 0.56 * s, "MagCatch" }, { 0.645 * s, "MagIn" },

@@ -143,7 +143,7 @@ local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = tr
 	MiddleTip = true, RingFinger = true, RingTip = true, PinkyFinger = true, PinkyTip = true }
 -- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
 local LEFT_HIDE = { Shotgun = { IndexFinger = true } }
-local BREAK_ANGLES = { Thumper = rad(62) } -- its fat round has to clear the ladder sight on the way in
+local BREAK_ANGLES = { Thumper = rad(75) } -- opened wide: the fat round goes in past the ladder sight, the block fist clear of the receiver face
 local BREAK_DEFAULT = rad(38) -- break-action barrels fully open
 local HAMMER_FALL, LEVER_SWING = rad(-32), rad(40) -- a fired hammer (forward onto the firing pin), the top lever thumbed right
 local CYLINDER_SWING = rad(-90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)
@@ -452,7 +452,7 @@ local SIMPLE = {
 	Hammer = { fist = Vector3.new(0, 0, 0), mag = Vector3.new(-0.06, -0.26, -0.38), slap = Vector3.new(-0.175, 0.17, -0.2) },
 	Longbow = { fist = Vector3.new(0, -0.085, 0), mag = Vector3.new(0, -0.14, -0.33), slap = Vector3.new(-0.15, 0.14, -0.2) },
 	ArcCoil = { fist = Vector3.new(0, -0.095, -0.06), mag = Vector3.new(0, -0.17, -0.33), slap = Vector3.new(-0.155, 0.19, -0.25) },
-	Thumper = { fist = Vector3.new(0, -0.11, 0.02), reach = BREAK_SHOULDER },
+	Thumper = { fist = Vector3.new(0, -0.14, 0.02), reach = BREAK_SHOULDER }, -- 0.03 lower: off the fat fore-end's belly (0.021 in, E10)
 	-- Armoury II: mag spots from each kit's Mag bounds (bottom + a little up). Kestrel is a bullpup (mag behind the grip);
 	-- the Vandal's long mag sits in the raked grip and drops out along it, its empty reload slaps the slide's left side
 	Kestrel = { fist = Vector3.new(0, -0.08, 0), mag = Vector3.new(0, -0.2, 0.26), bolt = Vector3.new(-0.05, 0, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
@@ -822,6 +822,8 @@ for _, name in names do
 			seat = seat,
 			single = #seat == 1,
 			pivot = pivot,
+			rest = gun.rest, -- the resting block fist (the single-round pose moves the fist as offsets from it)
+			hinge = hingeG, -- (grip space) the single-round pose carries the pressing fist round it as the barrel shuts
 			drop = Vector3.new(0, -(l and l.openDrop or 0), 0),
 			-- the open bore's backward direction (grip space): fresh shells slide in along it
 			boreBack = (CFrame.Angles(-gun.breakAngle, 0, 0) * Vector3.zAxis),
@@ -1723,7 +1725,8 @@ local function update(dt)
 		if action and action.pose == Poses.breakAction then
 			-- the pose moves the palm's hold; the block hand's own rest blends into it as the arm reaches in
 			reach = arg.straight or 0
-			at = gun.rest:Lerp(arg.pivot + g:VectorToObjectSpace(cam:VectorToWorldSpace(player:GetAttribute("DevArmShift") or ARM_SHIFT)), reach)
+			-- (the single-round pose keeps the fist in one space, offsets from rest: there straight only moves the shoulder)
+			at = arg.single and gun.rest or gun.rest:Lerp(arg.pivot + g:VectorToObjectSpace(cam:VectorToWorldSpace(player:GetAttribute("DevArmShift") or ARM_SHIFT)), reach)
 		elseif gun.simple.belt then
 			at = at:Lerp(gun.simple.belt, load)
 			reach = load

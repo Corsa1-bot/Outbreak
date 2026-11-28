@@ -169,7 +169,7 @@ fire axe 9:59, katana 10:22, sledgehammer 18:10), idle frames only, read in brow
 
 ## User melee refs (2026-11-28, user screenshots via Anim Lab; outside the repo: scratchpad ref3 / shared notes melee/v3-userref)
 16:9 frame fractions (0,0 top left) — melee_rest2d.py inputs; these beat any other reference (review E18).
-- Firebreak (fire axe, DI2): ONE hand mid-haft, grip 0.58,0.81 -> head centre 0.72,0.58 (42 deg, length 0.34), head right of centre just below the horizon, handle runs on below the fist; td 0.3, HOLD slide 0.75. Left arm away.
+- Firebreak (fire axe, DI2): ONE hand mid-haft, grip 0.58,0.81 -> head centre 0.72,0.58 (42 deg, length 0.34), head right of centre just below the horizon, handle runs on below the fist; td 0.2, face=1,0,-1 (head side-on, edge right), HOLD slide 0.55. Left arm away.
 - Tsukiyo (katana, DI2): fist at the bottom edge 0.61,0.97, blade near-vertical (66 deg) out past the top (tip 0.86,-0.02), td 0.1 (tip.look 0.16): the fist ~1.35 out so the tsuba stays small.
 - Knuckler (DI2 military-knife stance): right fist 0.73,0.78, blade up-left to 0.59,0.49 at the horizon (131 deg), td 0.3; left hand up as a guard low left (block fist, SIMPLE guard = camera point (-0.66,-0.56,-1.3)).
 - Ripsaw (BO1 chainsaw, 9:16 crop = middle 31.6 % of a 16:9 frame): bar upright just right of centre, nose 0.54,0.24, rear grip below the frame (0.56,1.25), td 0.25, chain underside toward the centre (face=-1,0,0).

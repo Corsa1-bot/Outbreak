@@ -58,7 +58,7 @@ local HIP = {
 	Tsukiyo = CFrame.new(0.417, -0.976, -1.354) * CFrame.Angles(rad(8), rad(33), rad(-31)),
 	-- head up and out ahead, haft leaning right (DI2 fire axe / sledge), edge forward and in; right fist up the haft, the
 	-- left block fist low by the knob (hands apart, DI2 two-hander)
-	Firebreak = CFrame.new(0.282, -0.593, -1.262) * CFrame.Angles(rad(36), rad(30), rad(-78)),
+	Firebreak = CFrame.new(0.384, -0.806, -1.716) * CFrame.Angles(rad(-26), rad(-8), rad(-55)),
 	-- low and forward, the bar out ahead toward the centre, right hand on the rear grip, left on the side of the loop
 	Ripsaw = CFrame.new(0.172, -1.211, -1.052) * CFrame.Angles(rad(84), rad(-54), rad(100)),
 }
@@ -115,7 +115,7 @@ local HOLD = {
 	Tsukiyo = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(13)), -- right fist at the guard, the left below it by the pommel (DI2 katana)
 	-- axe edges (kit -Y) turn IN toward the crosshair, pick / spike out (user 2026-11-27: "facing the wrong way";
 	-- with +90 the edge pointed away to the right). Hawk above too.
-	Firebreak = CFrame.Angles(rad(92), 0, 0) * CFrame.Angles(0, 0, rad(-20)) * CFrame.new(0, 0, 0.75), -- the fist mid-haft (user ref: the handle runs on below the hand)
+	Firebreak = CFrame.Angles(rad(92), 0, 0) * CFrame.Angles(0, 0, rad(-20)) * CFrame.new(0, 0, 0.55), -- the fist mid-haft (user ref: the handle runs on below the hand)
 	Ripsaw = CFrame.Angles(rad(54), 0, 0) * CFrame.Angles(0, 0, rad(-154)) * CFrame.new(0, 0, -0.12),
 }
 -- Action poses rotate around the elbow (grip space), so the forearm stays low instead of

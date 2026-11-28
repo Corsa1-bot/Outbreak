@@ -133,8 +133,8 @@
       0.72
      ],
      "t2": [
-      0.8,
-      0.55
+      0.75,
+      0.6
      ],
      "note": "anticipation"
     },
@@ -145,10 +145,12 @@
       0.62
      ],
      "t2": [
-      1.05,
-      0.45
+      0.99,
+      0.5
      ],
-     "note": "drawn back right"
+     "note": "drawn back right",
+     "rollRange": 15,
+     "maxLead": 15
     },
     {
      "u": 0.36,
@@ -179,6 +181,20 @@
      "rollRange": 30
     },
     {
+     "u": 0.46,
+     "note": "tip-look fill",
+     "g2": [
+      0.5,
+      0.72
+     ],
+     "t2": [
+      0.335,
+      0.56
+     ],
+     "rollRange": 30,
+     "maxLead": 70
+    },
+    {
      "u": 0.5,
      "g2": [
       0.45,
@@ -189,7 +205,8 @@
       0.6
      ],
      "note": "follow-through left",
-     "rollRange": 75
+     "rollRange": 20,
+     "roll": -55
     },
     {
      "u": 0.64,
@@ -205,6 +222,19 @@
      "rollRange": 75
     },
     {
+     "u": 0.7,
+     "note": "tip-look fill",
+     "g2": [
+      0.462,
+      0.769
+     ],
+     "t2": [
+      0.35,
+      0.613
+     ],
+     "rollRange": 75
+    },
+    {
      "u": 0.8,
      "g2": [
       0.5,
@@ -212,7 +242,7 @@
      ],
      "t2": [
       0.6,
-      0.43
+      0.5
      ],
      "note": "recovery"
     },

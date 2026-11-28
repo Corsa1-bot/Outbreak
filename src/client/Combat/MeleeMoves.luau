@@ -22,62 +22,76 @@ local MeleeMoves = {}
 -- crossed the screen in one frame read as a pop): the peak sits ~0.08 before contact with a key between.
 MeleeMoves.AxeOverhead = { -- authored in camera space (tools/anim/melee_clips/Firebreak.json, melee_author.py): DI2 fire axe heavy (597.5 rest, 607.33 wind-up, 607.43 strike, 607.48 contact, 616 recovery)
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.1, 0.087, -0.012, -0.178, 8.2, 15.0, 3.6), -- anticipation
-	K(0.27, -0.415, 0.438, -0.135, -13.4, 14.8, 21.0), -- lifting
-	K(0.38, -0.716, 0.225, -0.155, 14.2, 24.8, -1.3), -- wind-up: hands up high, haft across the top (DI2 607.33)
-	K(0.43, -0.616, -0.182, -0.191, 2.1, -14.9, 14.0), -- strike (DI2 607.43)
-	K(0.47, -0.307, -0.777, -0.598, -15.1, -46.5, 13.1), -- contact (DI2 607.48)
-	K(0.56, 2.304, -2.051, -1.397, -23.1, -25.6, -23.5), -- follow-through below the screen
-	K(0.72, 0.560, -0.447, -0.259, -27.5, 15.0, -3.5), -- recovery rising from the bottom left (DI2 616)
-	K(0.87, 0.113, 0.318, -0.132, -21.3, 10.0, 23.8), -- settle
+	K(0.1, 0.248, 0.037, 0.127, 1.4, 50.2, -15.4), -- anticipation
+	K(0.27, 0.139, 0.542, 0.375, -15.9, 63.1, 25.0), -- lifting
+	K(0.38, -1.010, 0.844, 0.982, -40.7, -57.4, -38.3), -- wind-up: hands up high, haft across the top (DI2 607.33)
+	K(0.43, 0.003, -0.095, 0.448, -5.9, 53.4, 7.4), -- strike (DI2 607.43)
+	K(0.47, -0.502, -0.927, 0.051, -18.4, 6.1, 25.8), -- contact (DI2 607.48)
+	K(0.56, -0.503, -3.051, -3.087, -34.1, 17.2, 1.1), -- follow-through below the screen
+	K(0.72, 0.002, -0.779, -0.435, -22.3, 13.5, 21.4), -- recovery rising from the bottom left (DI2 616)
+	K(0.87, -0.363, 0.030, 0.400, 5.4, -24.6, 20.0), -- settle
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 -- a flat cleave: laid over on its side, swept from the right across to the left
 MeleeMoves.AxeCleave = { -- authored in camera space (tools/anim/melee_clips/Firebreak.json, melee_author.py): side cleave right to left
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.1, 0.042, 0.046, -0.154, 7.6, 19.6, 4.0), -- anticipation
-	K(0.27, -0.221, 0.392, 0.083, 12.1, 24.0, 0.4), -- drawn back right
-	K(0.36, -0.241, 0.450, -0.109, 2.3, -21.2, 2.1), -- accelerating
-	K(0.42, 0.182, 1.070, -0.706, -64.5, -47.1, 53.5), -- contact: head across the centre
-	K(0.5, -0.867, 0.539, -0.602, -84.4, -68.9, 51.3), -- follow-through left
-	K(0.64, -0.887, 0.461, -0.618, -92.7, -73.2, 46.7), -- carried left
-	K(0.8, -0.127, -0.002, -0.162, -7.1, -21.9, 29.7), -- recovery
+	K(0.1, 0.013, 0.354, 0.262, -18.2, 18.3, -10.9), -- anticipation
+	K(0.27, 0.390, 0.889, 0.313, -0.7, 31.8, -18.6), -- drawn back right
+	K(0.36, 0.326, 0.525, 0.188, -13.6, 51.7, -4.1), -- accelerating
+	K(0.42, -0.093, 0.904, -0.904, -30.7, 9.1, 107.5), -- contact: head across the centre
+	K(0.46, -0.333, 0.749, -0.226, -37.0, -8.1, 119.9), -- tip-look fill
+	K(0.5, 0.114, -0.140, 0.249, 53.0, 34.3, 103.1), -- follow-through left
+	K(0.64, 0.212, -0.252, 0.085, 75.4, 41.3, 92.7), -- carried left
+	K(0.7, -0.145, -0.114, -0.764, 14.0, 18.6, 103.6), -- tip-look fill
+	K(0.8, -0.007, 0.111, 0.289, -27.6, 17.2, 20.9), -- recovery
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 -- one hand: a short, quick chop off the wrist (hand and forearm kept in view)
 MeleeMoves.AxeJab = { -- authored in camera space (tools/anim/melee_clips/Firebreak.json, melee_author.py): short chop, contact = DI2 607.48
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.12, -0.146, 0.511, -0.160, -14.2, 11.6, 22.0), -- cocked
-	K(0.2, -0.336, -0.023, -0.351, -6.1, -13.3, 12.9), -- strike
-	K(0.28, -0.273, -0.762, -0.578, -16.3, -42.7, 12.4), -- contact (DI2 607.48)
-	K(0.4, 2.131, -1.727, -1.331, -18.6, 15.1, -10.2), -- follow-through
-	K(0.65, 0.244, 0.128, -0.198, -23.6, 8.1, 28.8), -- recovery
+	K(0.12, 0.143, 0.517, 0.277, -8.7, 43.6, 18.0), -- cocked
+	K(0.2, -0.109, 0.067, 0.315, -20.1, 39.7, 16.3), -- strike
+	K(0.28, -0.502, -0.927, 0.051, -18.4, 6.1, 25.8), -- contact (DI2 607.48)
+	K(0.4, -0.668, -2.479, -2.398, -31.5, 16.1, 13.0), -- follow-through
+	K(0.65, -0.322, -0.225, 0.322, 4.1, -19.9, 24.7), -- recovery
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 
 -- KATANA: a fast diagonal draw from high right to low left (twice in the combo, round a flat cut)
 MeleeMoves.KatanaDiag = { -- authored in camera space (tools/anim/melee_clips/Tsukiyo.json, melee_author.py): DI2 katana (623 rest, 632.4 mid-cut)
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.1, -0.574, 0.081, -0.549, -7.1, -25.5, 3.9), -- anticipation
-	K(0.22, -0.656, 0.776, -0.298, 4.4, -24.2, -27.4), -- raised high right
+	K(0.1, -0.612, 0.077, -0.560, -6.8, -29.3, 4.0), -- anticipation
+	K(0.22, -0.640, 0.768, -0.295, 5.2, -22.6, -27.0), -- raised high right
 	K(0.3, -0.591, 0.605, -0.399, 8.5, 3.4, -27.6), -- strike
 	K(0.364, -0.828, 0.484, -0.663, 3.2, -3.2, -31.6), -- contact (DI2 632.4)
-	K(0.46, -0.369, 0.931, -1.206, -21.2, -61.1, 104.1, 0, -0.050, -1.400, 0.300), -- follow-through down-left
-	K(0.6, -0.328, 0.580, -1.060, 20.7, -50.6, 142.7, 0, -0.050, -1.400, 0.300), -- held low
-	K(0.82, 0.007, 0.007, -0.205, 1.4, -0.5, -1.3), -- recovery
+	K(0.46, -0.355, 0.803, -1.118, 4.1, -54.8, 125.6, 0, -0.050, -1.400, 0.300), -- follow-through down-left
+	K(0.6, -0.202, 0.395, -0.979, 36.5, -31.3, 153.2, 0, -0.050, -1.400, 0.300), -- held low
+	K(0.65, 2.063, -0.179, -2.837, 18.8, -36.6, 105.6, 0, -0.038, -1.082, 0.232), -- tip-look fill
+	K(0.665, 2.484, -0.246, -3.054, 1.9, -37.1, 79.8, 0, -0.035, -0.986, 0.211), -- tip-look fill
+	K(0.68, 2.681, -0.234, -2.992, -16.0, -25.8, 54.0, 0, -0.032, -0.891, 0.191), -- tip-look fill
+	K(0.7, 2.656, -0.125, -2.611, -33.2, 10.5, 36.1, 0, -0.027, -0.764, 0.164), -- tip-look fill
+	K(0.715, 2.282, -0.139, -2.152, -26.7, 18.9, 29.0, 0, -0.024, -0.668, 0.144), -- tip-look fill
+	K(0.73, 1.854, -0.143, -1.718, -18.7, 20.9, 22.1, 0, -0.020, -0.573, 0.123), -- tip-look fill
+	K(0.82, 0.267, 0.004, -0.312, 2.1, 26.3, -1.5), -- recovery
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 -- a flat horizontal cut across the view, the blade laid on its side (the Firebreak's cleave path)
 MeleeMoves.KatanaFlat = { -- authored in camera space (tools/anim/melee_clips/Tsukiyo.json, melee_author.py): flat cut right to left
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.12, -0.603, 0.068, -0.611, -6.8, -25.6, 2.6), -- anticipation
-	K(0.26, -0.471, 0.841, -0.292, -11.9, -29.8, -54.7), -- drawn out right
+	K(0.12, -0.619, 0.067, -0.616, -6.8, -27.3, 2.7), -- anticipation
+	K(0.26, -0.493, 0.870, -0.305, -15.3, -31.8, -56.5), -- drawn out right
 	K(0.31, -0.347, 0.502, -0.319, 18.5, 3.8, -46.6, 0, -0.050, 0.000, 0.000), -- accelerating
 	K(0.36, 0.072, 0.471, -0.771, 11.9, 23.3, -47.8), -- sweep
-	K(0.403, 0.757, 1.293, -2.208, -88.2, -3.9, 51.3), -- contact: level across the centre
-	K(0.48, -0.117, 0.729, -1.156, 11.5, -41.7, 118.3, 0, -0.050, -1.400, 0.300), -- out left
-	K(0.66, 0.146, 0.411, -1.269, 29.6, -30.7, 133.4, 0, -0.050, -1.400, 0.300), -- held left, low
-	K(0.86, -0.027, 0.008, -0.201, 1.4, -3.6, -1.3), -- recovery
+	K(0.403, 0.737, 1.295, -2.183, -85.9, -5.8, 51.5), -- contact: level across the centre
+	K(0.44, 0.597, 1.283, -2.125, -99.9, -6.7, 48.5, 0, -0.024, -0.673, 0.144), -- tip-look fill
+	K(0.46, 0.851, 0.906, -2.296, -147.5, 28.3, 54.9, 0, -0.037, -1.037, 0.222), -- tip-look fill
+	K(0.48, -0.095, 0.659, -1.141, 19.5, -38.1, 123.4, 0, -0.050, -1.400, 0.300), -- out left
+	K(0.66, 0.144, 0.415, -1.270, 29.2, -30.9, 133.3, 0, -0.050, -1.400, 0.300), -- held left, low
+	K(0.71, 1.539, 0.067, -2.294, 5.1, -37.7, 83.8, 0, -0.038, -1.050, 0.225), -- tip-look fill
+	K(0.725, 1.807, 0.040, -2.342, -10.1, -30.9, 61.1, 0, -0.034, -0.945, 0.203), -- tip-look fill
+	K(0.74, 2.027, 0.112, -2.244, -29.0, -6.9, 42.0, 0, -0.030, -0.840, 0.180), -- tip-look fill
+	K(0.76, 1.759, -0.019, -1.823, -19.4, -1.2, 30.8, 0, -0.025, -0.700, 0.150), -- tip-look fill
+	K(0.86, 0.195, 0.004, -0.268, 1.9, 18.3, -1.4), -- recovery
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 -- one hand: a straight thrust, the left hand off the grip
@@ -95,13 +109,15 @@ MeleeMoves.KatanaThrust = { -- authored in camera space (tools/anim/melee_clips/
 -- bites side-on, carries through to the left and pulls back toward you
 MeleeMoves.HawkChop = { -- authored in camera space (tools/anim/melee_clips/Hawk.json, melee_author.py): DI2 axe (387 rest, 384.87 raised) + fire axe contact 607.48
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.1, 0.168, -0.075, -0.071, -4.5, 35.6, -30.6), -- anticipation
-	K(0.22, 0.514, 0.782, -0.511, 54.5, 69.1, -56.8), -- wind-up: raised beside the head (DI2 384.87)
-	K(0.3, -0.168, 0.754, -0.137, 2.6, 19.5, 20.0), -- strike
+	K(0.1, 0.168, -0.074, -0.070, -4.5, 35.6, -30.6), -- anticipation
+	K(0.22, 0.514, 0.782, -0.510, 54.3, 69.0, -56.5), -- wind-up: raised beside the head (DI2 384.87)
+	K(0.235, 0.106, 0.657, -0.247, 48.0, -15.4, 48.9), -- tip-look fill
+	K(0.25, 0.161, 0.677, -0.299, 28.2, 14.0, 15.6), -- tip-look fill
+	K(0.3, -0.160, 0.754, -0.143, 2.0, 21.2, 18.7), -- strike
 	K(0.355, -1.281, 1.128, 0.704, -40.8, -7.2, -0.2), -- contact
-	K(0.46, -5.961, -1.581, 0.889, -50.9, -24.8, 9.6), -- follow-through low
-	K(0.7, -0.411, 0.212, 0.307, -19.4, -15.3, 19.1), -- recovery
-	K(0.86, -0.095, 0.074, 0.059, -6.1, -13.7, 17.3), -- settle
+	K(0.46, -5.959, -1.581, 0.890, -50.9, -24.6, 9.4), -- follow-through low
+	K(0.7, -0.410, 0.212, 0.307, -19.4, -15.2, 18.9), -- recovery
+	K(0.86, -0.094, 0.074, 0.059, -6.1, -13.6, 17.2), -- settle
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 MeleeMoves.HawkHook = { -- authored in camera space (tools/anim/melee_clips/Hawk.json, melee_author.py): side hook right to left

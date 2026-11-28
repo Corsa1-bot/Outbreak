@@ -173,13 +173,13 @@ Poses.RELOAD = {}
 do
 	-- the load pose, turned about the grip: muzzle left (yaw 60) and tilted right, so the grip and the well show in profile
 	-- (Play review 2026-11-28: at yaw 20 the well sat on the right glove cuff and the fresh mag vanished into the sleeve)
-	local T, TR = V(0.295, 0.069, -0.447), V(20, 60, -30)
+	local T, TR = V(0.275,0.289,-0.767), V(20, 60, -30)
 	local RK, RKR = V(0.297, 0.067, -0.374), V(5, 25, 20) -- the rack pose: muzzle left, out and low (arm >= 0.55 from the eye)
-	local RACK = V(-0.18, 0.2, -0.04) -- the block fist on the rear of the slide's left side (Play scans: closer sank into SlideLip)
+	local RACK = V(-0.18, 0.2, 0.1) -- the block fist on the rear of the slide's left side (Play scans: closer sank into SlideLip)
 	Poses.RELOAD.Sovereign = function(arg, empty)
 		-- the block hand holds the mag 0.055 lower than the plain pistol pose (Play sweep: the fist sat 0.02 into the mag it
 		-- carried and into the grip at the seat)
-		local S, O = arg.seat + arg.out * 0.12 + V(-0.1, -0.02, 0.03), arg.out
+		local S, O = arg.seat + arg.out * 0.09 + V(-0.06, 0, -0.08), arg.out
 		local P = Poses.PISTOL.pocket
 		local s = empty and 0.82 or 1 -- an empty reload does the mag in this share, then the rack
 		local grip = {
@@ -241,7 +241,7 @@ do
 			hand = hand,
 			fist = { { 0, false }, { 0.18 * s, true }, { fistOff, false } },
 			slide = slide,
-			seatGap = O * 0.12 + V(-0.1, -0.02, 0.03),
+			seatGap = O * 0.09 + V(-0.06, 0, -0.08),
 			magOut = 0.24 * s, -- the old mag drops here (MagOut cue); the new one rides the hand from magTake until magHome
 			magTake = 0.28 * s,
 			magHome = 0.665 * s,

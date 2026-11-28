@@ -14,3 +14,4 @@
 - Longbow: after each shot the RIGHT hand cycles the bolt on the right (the one exception to the left-hand rule). (2026-11-27)
 - Don't copy another game 1:1: always add our own twist. (2026-11-27)
 - Mobile is parked until the user says so (branches lane-a/phone-menu, claude-b/touch-simple). (2026-11-27)
+- Knife (slot 3): the right hand keeps its posed, detailed grip — don't simplify it (user, 2026-11-27)

@@ -178,7 +178,7 @@ for _, p in arms.model:GetDescendants() do
 	end
 end
 
--- Knife hold: a simple closed fist (Arms.RightFist) replaces the detailed right hand.
+-- Melee hold: a simple closed fist (Arms.RightFist) replaces the detailed right hand (not on the plain knife: wantsFist).
 local fistParts, handParts = {}, {}
 local fist = arms.model:FindFirstChild("RightFist", true)
 if not fist then
@@ -258,6 +258,16 @@ local HAND_PARTS = { Palm = true, BackOfHand = true, BackSeam = true, KnucklePad
 	RingFinger = true, Thumb = true, ThumbBase = true }
 local fistShown = false -- nil = refresh
 local hideLeft -- set once `current` exists
+
+-- the plain knife (slot 3 holding StartKnife "Knife") keeps the posed, detailed right hand on its handle (user
+-- 2026-11-27: "when holding knife with right hand dont simplify it"); every other melee (Knuckler / Hawk in the slot,
+-- the main-slot melees) closes into the block fist
+local function wantsFist(name)
+	if name == "Knife" then
+		return KnifeSlot.key(player) ~= "Knife"
+	end
+	return KnifeSlot.isMelee(name)
+end
 
 local function setFist(on)
 	for p, t in fistParts do
@@ -896,6 +906,7 @@ local function pickKnife()
 	weapons.Knife = k
 	if out then
 		k.model.Parent = arms.model
+		setFist(wantsFist("Knife"))
 	end
 end
 player:GetAttributeChangedSignal("StartKnife"):Connect(pickKnife)
@@ -977,7 +988,7 @@ local function swap(name)
 	end
 	current = name
 	weapons[name].model.Parent = arms.model
-	setFist(name == "Knife" or KnifeSlot.isMelee(name)) -- melee handles sit in the closed fist like the knife
+	setFist(wantsFist(name)) -- melee handles sit in the closed fist; the plain knife keeps the posed hand
 	fistShown = nil
 	hideLeft(false)
 	local l = LEFT[name]

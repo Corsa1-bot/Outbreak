@@ -142,11 +142,13 @@ local BREAK_ANGLES = { Thumper = rad(62) } -- its fat round has to clear the lad
 local BREAK_DEFAULT = rad(38) -- break-action barrels fully open
 local HAMMER_FALL, LEVER_SWING = rad(-32), rad(40) -- a fired hammer (forward onto the firing pin), the top lever thumbed right
 local CYLINDER_SWING = rad(-90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)
-local BOLT_POSE = CFrame.new(-0.03, -0.03, 0.03) * CFrame.Angles(rad(5), rad(5), rad(16))
+-- while the bolt is worked the gun goes out and up, muzzle left, so its right side (knob + the hand) faces the eye
+-- and the haul back stays on screen (review 2026-11-28: it sat low and centred, the hand behind the scope / off-screen)
+local BOLT_POSE = CFrame.new(-0.02, 0.08, -0.15) * CFrame.Angles(rad(6), rad(15), rad(10))
 local BOLT_TUG = CFrame.new(0, -0.01, 0.03) * CFrame.Angles(rad(3), 0, rad(3))
 local BOLT_CYCLE, BOLT_LIFT, BOLT_TRAVEL = 0.92, rad(-60), 0.15 -- bolt-action cycle (s), handle turn, draw back
 local BOLT_GRAB = Vector3.new(0.075, 0.03, 0) -- where the fist sits off the knob (gun right, up, back)
-local BOLT_ON = 0.33 -- the block fist takes over this far along its reach off the grip
+local BOLT_ON = 0.12 -- the block fist takes over this far along its reach off the grip (still behind the gun there)
 -- the cycle, keyed (u of BOLT_CYCLE): the right hand leaves the grip for the knob, lifts it, hauls it back, runs it home,
 -- turns it down, goes back to the grip (user 2026-11-27: the right hand pulls the bolt after each shot, simple)
 local BOLT_KEYS = {

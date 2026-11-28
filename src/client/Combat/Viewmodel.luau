@@ -326,7 +326,9 @@ local function boltHand(gun, c, cam, scoped)
 		if along:Dot(point - forearm.Position) < 0 then
 			along = -along
 		end
-		shoulder = (point - along * 1.4):Lerp(wide, math.clamp(reach * 1.6, 0, 1))
+		-- it swings out only once it has fully faded in (both arms agree while they overlap)
+		local swing = math.clamp((reach - (dev.boltOn or BOLT_ON) - BOLT_FADE) / 0.35, 0, 1)
+		shoulder = (point - along * 1.4):Lerp(wide, swing * swing * (3 - 2 * swing))
 	end
 	local dir = (point - shoulder).Unit
 	boltFist.CFrame = CFrame.lookAt(point, point + dir)

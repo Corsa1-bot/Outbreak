@@ -642,6 +642,7 @@ Poses.BREAK = {
 	thToss = Vector3.new(-0.2, -0.1, -0.14), -- the flick that throws the spent case away: camera left and down (grip left points at the eye in the turn)
 	thClear = Vector3.new(-0.22, 0.02, 0.1), -- off the fore-end as the flick drops it, out to the left
 	thPocket = Vector3.new(-0.3, -0.58, -0.05), -- off screen, lower left (offset from the resting fist)
+	thPress = Vector3.new(0, 0.013, -0.05), -- the press on the breech end, along the open barrel's top (off the ladder sight)
 }
 local SHELL_OUT = 0.22 -- a fresh shell lines up this far back from seated
 local PUSH = 0.1 -- how far the hand starts it in before letting go
@@ -704,7 +705,7 @@ local function thumper(u, arg)
 	local line = home + bb * 0.22 -- lined up behind the chamber, a clear gap before its mouth (0.16 left none, review)
 	-- on the breech end, over the seated round; it rides only a third of the way (further, the fist ran into the ladder
 	-- sight and the cuff into the breech as it neared the receiver)
-	local press = home + bb * 0.06
+	local press = home + bb * 0.06 + k.thPress
 	local pos
 	if u < 0.05 then
 		pos = fore(o) -- on the fore-end until the flick

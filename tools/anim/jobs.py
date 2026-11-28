@@ -7,17 +7,15 @@ import sys, os, re, json
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "design"))
 import gunkit
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kits
+kit = kits.load  # BuildModels' view of a kit (OVERRIDE / RECOLOR / DROP)
 
 VM = open(os.path.join(ROOT, "src", "client", "Combat", "Viewmodel.luau"), encoding="utf-8").read()
 WEAPONS = open(os.path.join(ROOT, "src", "shared", "Config", "Weapons.luau"), encoding="utf-8").read()
 NUM = r"(-?[\d.]+)"
 
 
-def kit(name):
-    for f in ("BoxKit", "ArmouryKit", "GunKit", "ModelKit"):
-        g = gunkit.load(os.path.join(ROOT, "src", "server", "Build", f + ".luau"))
-        if name in g:
-            return g[name]
 
 
 def simple(name):

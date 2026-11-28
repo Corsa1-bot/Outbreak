@@ -347,7 +347,7 @@ local function swapSpec(o)
 			local beside = h + (o.handleVia or V(-0.1, 0.02, 0))
 			local back = h + V(0, 0, o.charge == "slide" and 0.12 or (arg.boltPull or 0.1))
 			local B, BR = o.boltTilt and o.boltTilt[1] or V(-0.03, 0.03, 0), o.boltTilt and o.boltTilt[2] or V(5, 4, -14)
-			for _, k in { { 0.64, (via + beside) / 2 + V(-0.12, -0.02, 0) }, -- out round the seated mag (Mauler drum: 0.05 in)
+			for _, k in { { 0.64, (via + beside) / 2 + (o.wrap or V(-0.12, -0.02, 0)) }, -- out round the seated mag (Mauler drum: 0.05 in)
 				{ 0.76, beside }, { 0.8, h, stop = true }, { 0.86, back, stop = true }, { 0.885, back + V(-0.05, -0.02, 0.03) },
 				{ 0.92, beside + V(0, -0.05, 0.05) }, { 0.96, DROP }, { 1, Z } } do
 				table.insert(hand, k)
@@ -381,13 +381,18 @@ Poses.swapSpec = swapSpec
 local SMG_TILT = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }
 local RIFLE_TILT = { V(-0.05, 0.1, 0.02), V(8, 4, -22) }
 local HEAVY_TILT = { V(-0.04, 0.08, 0.02), V(6, 3, -17) }
-Poses.RELOAD.SMG = swapSpec({ tilt = SMG_TILT, pull = 0.26, charge = "bolt", magGap = 0.05 })
-Poses.RELOAD.Rattler = swapSpec({ tilt = SMG_TILT, pull = 0.26, charge = "bolt", magGap = 0.08 })
-Poses.RELOAD.Speakeasy = swapSpec({ tilt = SMG_TILT, pull = 0.2, charge = "slap", magGap = 0.09, handle = V(-0.045, 0, 0) }) -- the drum
+-- SMGs (Anim Lab: Hornet = MP5, Rattler = MAC/Vector-like, Speakeasy = Thompson-like; refs Lachmann Sub 8:03, MX9 4:08):
+-- lifted and turned so the well faces the eye (Blender pick, arm cover ~8 %); early = the mag share of an empty reload, so
+-- the charge follows the seat (a handle pull starts at 0.64, the slap at 0.76)
+-- the charge / slap pose (Anim Lab): left side a touch down, low and out (the old one put 13-15 % of the screen under the arm)
+local RIFLE_SLAP = { V(0, -0.05, -0.1), V(8, 0, 5) }
+local SMG_LAB = { V(-0.08, 0.08, -0.06), V(24, 12, -34) }
+Poses.RELOAD.SMG = swapSpec({ tilt = SMG_LAB, boltTilt = RIFLE_SLAP, wrap = V(-0.04, -0.14, 0.04), clear = 0.08, early = 0.82, charge = "bolt", magGap = 0.05 })
+Poses.RELOAD.Rattler = swapSpec({ tilt = SMG_LAB, boltTilt = RIFLE_SLAP, wrap = V(-0.04, -0.14, 0.04), handleVia = V(-0.08, -0.07, 0.03), clear = 0.04, early = 0.82, charge = "bolt", magGap = 0.08 })
+Poses.RELOAD.Speakeasy = swapSpec({ tilt = SMG_LAB, boltTilt = RIFLE_SLAP, clear = 0.1, early = 0.93, charge = "slap", magGap = 0.09, handle = V(-0.045, 0, 0) }) -- the box mag (BuildModels OVERRIDE)
 -- rifles (Anim Lab, CoD M4 / M16 / EBR-14 study): lifted and turned so the mag well faces the eye (Blender pick, arm cover
 -- 9-11 %, the hand at the well kept low and out); clear = the mag's way out of the well before it may move sideways (clipscan)
 local RIFLE_LAB = { V(-0.06, 0.05, -0.1), V(20, 10, -30) }
-local RIFLE_SLAP = { V(0, -0.05, -0.1), V(8, 0, 5) } -- the slap: left side a touch down, low and out (the old 13 % arm cover -> 8 %)
 Poses.RELOAD.Ranger = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early = 0.93, clear = 0.115, charge = "slap", magGap = 0.06, handle = V(-0.04, 0, 0), seat = { V(0, 0.04, 0.012), V(8, 0, 2.5) } })
 Poses.RELOAD.Patriot = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early = 0.93, clear = 0.13, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
 Poses.RELOAD.Brigand = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early = 0.93, clear = 0.14, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })

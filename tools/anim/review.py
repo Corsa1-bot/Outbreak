@@ -10,6 +10,9 @@ from mathutils import Matrix, Vector, Quaternion
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tools", "design"))
 import gunkit
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kits
+kit = kits.load  # BuildModels' view of a kit (OVERRIDE / RECOLOR / DROP)
 
 args = sys.argv[sys.argv.index("--") + 1:]
 samples, index, out = json.load(open(args[0])), int(args[1]), args[2]
@@ -58,19 +61,9 @@ FIST_AT = float(re.search(r"local FIST_AT = CFrame\.new\(0, 0, %s\)" % NUM, VM).
 SLIDE_COCKED = float(re.search(r"local SLIDE_COCKED = %s" % NUM, VM).group(1))
 GLOVE = tuple(int(v) for v in re.search(r"local GLOVE = Color3\.fromRGB\((\d+), (\d+), (\d+)\)", VM).groups())
 HAND_PARTS = set(re.findall(r"(\w+) = true", re.search(r"local HAND_PARTS = \{([^}]*)\}", VM).group(1)))
-BM = open(os.path.join(BUILD, "BuildModels.luau"), encoding="utf-8").read()
-_rc = re.search(r"\nlocal RECOLOR = \{(.*?)\n", BM)
-_rg = re.search(r"%s = \{([^}]*)\}" % gun_name, _rc.group(1)) if _rc else None
-RECOLOR = dict(re.findall(r'(\w+) = "([0-9a-f]{6})"', _rg.group(1))) if _rg else {}  # BuildModels per-part recolours
 TINT = {"6c7862": (86, 100, 92), "485241": (58, 70, 64), "69665a": (82, 80, 74), "7b7e81": (66, 68, 72)}
 
 # --- kits (BuildModels order: BoxKit wins, then ArmouryKit, then ModelKit) ---
-def kit(name):
-    for f in ("BoxKit", "ArmouryKit", "GunKit", "ModelKit"):
-        g = gunkit.load(os.path.join(BUILD, f + ".luau"))
-        if name in g:
-            return g[name]
-    raise SystemExit("no kit for " + name)
 
 arms, gunk = kit("Arms"), kit(gun_name)
 markers = lambda groups: {g["group"]: Vector(g["marker"]) for g in groups if "marker" in g}
@@ -127,9 +120,6 @@ BOLT_PULL = float(re.search(r"local BOLT_KICK, BOLT_PULL = %s, %s" % (NUM, NUM),
 for g in gunk:
     if "parts" not in g:
         continue
-    for p in g["parts"]:
-        if p["name"] in RECOLOR:
-            p["color"] = RECOLOR[p["name"]]
     kind = g["group"] if g["group"] in ("Slide", "Mag", "Bolt") else "gun"
     if kind == "Slide":
         slide_main = grip0.inverted() @ kitcf(biggest(g["parts"])["cf"])

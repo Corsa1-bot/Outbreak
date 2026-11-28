@@ -836,7 +836,7 @@ function Poses.pumpLoad(u)
 	local grip = ID:Lerp(CFrame.new(0, -0.02, 0.03) * CFrame.Angles(rad(4), 0, rad(-3)), window(u, 0.4, 0.58, 0.75, 1))
 	return grip, CFrame.new(PUMP_HAND * back), 0, false, false, PUMP_TRAVEL * back
 end
-Poses.cues.pumpLoad = { { 0.42, "Pump" }, { 0.62, "Eject" } }
+Poses.cues.pumpLoad = { { 0.42, "Pump" }, { 0.5, "Eject" } } -- the hull flies mid rear stroke (it showed ~0.1 s after the stroke, review v4)
 
 -- The simple left arm (user rules 2026-11-25: every reload uses the LEFT hand; the left arm is the straight arm with the
 -- block hand everywhere). These poses move the block hand only: `left` is its offset (grip space) from the gun's hold.

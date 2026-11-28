@@ -1144,26 +1144,27 @@ end
 
 -- true while the gun can't shoot yet (shotgun pumping)
 function Viewmodel.busy()
-	return action ~= nil and action.pose == Poses.pump
+	return action ~= nil and (action.pose == Poses.pump or action.pose == Poses.pumpLoad)
 end
 
-function Viewmodel.pump(dur)
-	play(Poses.pump, dur, nil, nil, Poses.cues.pump)
+function Viewmodel.pump(dur, afterLoad)
+	-- afterLoad: the shell reload's closing pump waits for the hand coming back from the belt
+	play(afterLoad and Poses.pumpLoad or Poses.pump, dur, nil, nil, afterLoad and Poses.cues.pumpLoad or Poses.cues.pump)
 end
 
 -- shotgun shell-by-shell reload: tilt in, one shellIn per shell, tilt out
 function Viewmodel.shellStart(dur)
-	loading.target = 1
+	loading.target, loading.speed = 1, 9
 	play(still, dur)
 end
 
 function Viewmodel.shellIn(dur)
-	loading.target = 1
+	loading.target, loading.speed = 1, 9
 	play(Poses.shellIn, dur, weapons[current].shellArg or { toPort = Vector3.zero }, nil, Poses.cues.shellIn)
 end
 
-function Viewmodel.shellEnd()
-	loading.target = 0
+function Viewmodel.shellEnd(fast)
+	loading.target, loading.speed = 0, fast and 18 or 9 -- fast: a closing pump is next, the hand hurries back to it
 end
 
 function Viewmodel.fire(empty)
@@ -1331,7 +1332,7 @@ local function update(dt)
 	lastCam = cam
 	local gunNow = weapons[current]
 	-- the shotgun stays on the sights while it pumps
-	local free = action == nil or action.pose == Poses.pump
+	local free = action == nil or action.pose == Poses.pump or action.pose == Poses.pumpLoad
 	local a = Aim.update(dt, gunNow.ads ~= nil and free and not Movement.sprinting())
 	local sprint = Movement.sprint
 	local steady = 1 - 0.75 * a

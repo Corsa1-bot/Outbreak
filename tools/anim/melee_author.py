@@ -58,12 +58,16 @@ def frame(axis, face):
     return np.column_stack([X, Y, Z])
 
 
+FLEXES = [(x, y) for x in range(-70, 71, 10) for y in range(-60, 61, 20)]  # wrist bends tried (deg about the fist's X, Y)
+GRIP_CLEAR = 0.04  # the deepest weapon-into-cuff overlap a bend may make (melee_gate / E10: 0.045)
+BUTT_MIN = 50  # deg: the handle's butt end stays this far off the forearm (a bend that drives it into the cuff clips)
+FLEX_COST = 0.006  # per deg: a straight wrist unless a bend buys a better arm
 CONT = 1.5  # roll continuity weight (per 180 deg of turn from the previous key)
 FORE_UP = -9.0  # (off: rolling single in-between frames broke continuity) an in-between frame's forearm never falls toward the hand (melee_gate: elbow not above the hand)
 DEPTH_BAND = 0.2  # a key's fist stays within the rest's depth x (1 +- this) (lead 2026-11-28: +-25 %)
 SCALES = [0.6, 0.75, 0.9, 1.0, 1.15, 1.3, 1.5, 1.75, 2.0, 2.5]  # on-screen length stretches tried per key
-TIP_FLOOR, TIP_CEIL = 0.12, 0.35  # the least tip . look a filled key may have (lead 2026-11-28: >= 0.05 on every frame)
-RATE = 16.0  # average turn per frame (60 fps, the move's Time) a gap between two keys may ask for
+TIP_FLOOR, TIP_CEIL = 0.16, 0.35  # the least tip . look a filled key may have (lead 2026-11-28: >= 0.05 on every frame)
+RATE = 15.0  # average turn per frame (60 fps, the move's Time) a gap between two keys may ask for
 MOVES = {m.group(1): (float(m.group(2)), float(m.group(3))) for m in re.finditer(
     r'\{ Name = "(\w+)", Time = ([\d.]+), Hit = ([\d.]+)', open(os.path.join(ROOT, "src", "shared", "Config", "Weapons.luau"), encoding="utf-8").read())}
 
@@ -77,8 +81,9 @@ def retime(name, solved, hip):
     du_frame = 1 / (60 * T)
     us = [k[0] for k in solved]
     c = min(range(len(us)), key=lambda i: abs(us[i] - hit / T))
-    Gs = [hip if k[1] is None else k[1] for k in solved]
-    need = [rot_angle(Gs[i][:3, :3], Gs[i + 1][:3, :3]) / RATE * du_frame for i in range(len(us) - 1)]
+    # the WEAPON's turn (arm grip and wrist bend together)
+    Gs = [(hip if k[1] is None else k[1])[:3, :3] @ bend(k[4] if len(k) > 4 else (0, 0)) for k in solved]
+    need = [rot_angle(Gs[i], Gs[i + 1]) / RATE * du_frame for i in range(len(us) - 1)]
     new = list(us)
     for lo, hi in ((0, c), (c, len(us) - 1)):
         idx = list(range(lo, hi))
@@ -103,6 +108,100 @@ def retime(name, solved, hip):
             new[i + 1] = new[i] + sc[k]
     return [(round(new[i], 4),) + tuple(solved[i][1:]) for i in range(len(solved))]
 FILL_DEG = 25.0  # widest turn between two written keys
+
+
+def bend(wf):
+    """the wrist bend rotation (wf = (about X, about Y) deg)"""
+    return ms.Rx(math.radians(wf[0])) @ ms.Ry(math.radians(wf[1]))
+
+
+def flexed(hold, wf):
+    """the hold with the wrist bend in front of it (weapon = grip * Rx * Ry * hold)"""
+    F = np.eye(4)
+    F[:3, :3] = bend(wf)
+    return F @ hold
+
+
+_GRIP_CACHE = {}
+ARM_NEAR = ("GloveCuff", "CuffTrim", "SleeveRollLip", "SleeveRoll", "Sleeve", "FoldBand1", "FoldBand2", "SleeveSeam",
+            "TacStrap", "TacBuckle", "WristCuff")
+
+
+def _obb_depth(A, ha, B, hb):
+    """SAT overlap depth of two boxes (3x4 [R | c], half sizes); 0 when apart"""
+    ax, bx = [A[:3, i] for i in range(3)], [B[:3, i] for i in range(3)]
+    d = B[:3, 3] - A[:3, 3]
+    axes = ax + bx + [np.cross(u, v) for u in ax for v in bx]
+    best = 9.0
+    for n in axes:
+        ln = np.linalg.norm(n)
+        if ln < 1e-6:
+            continue
+        n = n / ln
+        pa = sum(ha[i] * abs(n.dot(ax[i])) for i in range(3))
+        pb = sum(hb[i] * abs(n.dot(bx[i])) for i in range(3))
+        o = pa + pb - abs(d.dot(n))
+        if o <= 0:
+            return 0.0
+        best = min(best, o)
+    return best
+
+
+def _grip_parts(weapon):
+    """the weapon's parts near its Grip (melee_dump, weapon space) and the right forearm's non-hand parts (Arms kit,
+    arm-grip space)"""
+    if weapon in _GRIP_CACHE:
+        return _GRIP_CACHE[weapon]
+    wparts = []
+    for line in open(os.path.join(ROOT, "tools", "anim", "melee_dump", weapon + ".txt"), encoding="utf-8"):
+        f = line.rstrip("\n").split("|")
+        if len(f) == 5 and f[0] != "A":
+            c = list(map(float, f[3].split(",")))
+            M = np.array([[c[3], c[4], c[5], c[0]], [c[6], c[7], c[8], c[1]], [c[9], c[10], c[11], c[2]], [0, 0, 0, 1.0]])
+            if np.linalg.norm(M[:3, 3]) < 1.0:
+                wparts.append((M, np.array(list(map(float, f[2].split(",")))) / 2))
+    sys.path.insert(0, os.path.join(ROOT, "tools", "design"))
+    import kits
+    arm = []
+    for g in kits.load("Arms"):
+        if g.get("group") == "RightArm":
+            for q in g["parts"]:
+                if q["name"] in ARM_NEAR:
+                    c = q["cf"]
+                    w, x, y, z = c[6], c[3], c[4], c[5]
+                    n = math.sqrt(w * w + x * x + y * y + z * z)
+                    w, x, y, z = w / n, x / n, y / n, z / n
+                    R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                                  [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                                  [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+                    M = np.eye(4)
+                    M[:3, :3], M[:3, 3] = R, c[:3]
+                    arm.append((M, np.array(q["size"]) / 2))
+    _GRIP_CACHE[weapon] = (wparts, arm, {})
+    return _GRIP_CACHE[weapon]
+
+
+def grip_ok(weapon, hold, wf):
+    """no weapon part near the grip cuts into the right cuff / sleeve under this wrist bend (the bend turns wide parts,
+    a tsuba or a handle wrap, into the wrist: review 2026-11-28)"""
+    wparts, arm, memo = _grip_parts(weapon)
+    if wf in memo:
+        return memo[wf]
+    F = np.eye(4)
+    F[:3, :3] = bend(wf)
+    worst = 0.0
+    for M, h in wparts:
+        Wm = F @ hold @ M
+        for A, ha in arm:
+            if np.linalg.norm(Wm[:3, 3] - A[:3, 3]) < 1.2:
+                worst = max(worst, _obb_depth(A, ha, Wm, h))
+    memo[wf] = worst < GRIP_CLEAR
+    return memo[wf]
+
+
+def butt_ok(hold, wf):
+    butt = bend(wf) @ hold[:3, :3] @ np.array([0, 0, 1.0])
+    return math.degrees(math.acos(max(-1.0, min(1.0, butt.dot(-FORE_G))))) >= BUTT_MIN
 
 
 def settle(R, hold):
@@ -166,6 +265,9 @@ def forearm_cost(Grot, fist):
     c += 4 * max(0.0, elbow[1] - fist[1])  # elbow above the fist (the sleeve slab over the crosshair, review 2026-11-28)
     c += 6 * max(0.0, d[2])  # pointing back at the camera (the long melee sleeve then runs off INTO the scene)
     c += 4 * max(0.0, 0.35 - d[1])  # the arm rises from below the screen: a level forearm sends its sleeve back past the eye
+    # never end-on into the lens with its near end in view (melee_gate: axis . look <= 0.7 unless it rises from below)
+    if elbow[2] < -0.05 and m2.screen(elbow)[1] < 1.05:
+        c += 16 * max(0.0, -d[2] - 0.58)
     # the melee sleeve's far end (Viewmodel SLEEVE_RIGHT past the elbow) must be off the screen, never a cut-off box
     end = fist - d * (0.85 + 2.4)
     if end[2] < -0.05:
@@ -223,13 +325,15 @@ def solve(weapon, write=True):
             if "g2" in k:
                 # the depth (tip . look) is free within 0.1-0.45 unless the key fixes "td": the landmarks match at any
                 # depth, so take the one whose best roll leaves the right forearm smallest / most natural
-                h = (hold @ np.array([*m2.HEAD[weapon], 1.0]))[:3]
                 best = None
                 tds = [k["td"]] if "td" in k else [x / 20 for x in range(2, 10)]  # 0.10-0.45: deeper foreshortens the head to a stub (review E16)
                 # the hand stays at the rest's distance (+-DEPTH_BAND): a key whose landmarks would push it far out (a
                 # small, receding weapon, review 2026-11-28) or in close is stretched / shrunk on screen along its own
                 # line from the grip instead, so a follow-through runs on off the screen edge at full size
                 g2, t2 = np.array(k["g2"], float), np.array(k["t2"], float)
+                # the wrist bend (wf, about the fist's X) is searched too: it lets an edge lead a sideways cut while
+                # the forearm still rises from below (a straight wrist is preferred)
+                flexes = [tuple(k["wf"])] if "wf" in k else [f for f in FLEXES if butt_ok(hold, f) and grip_ok(weapon, hold, f)]
                 for sc in SCALES:
                     t2s = g2 + (t2 - g2) * sc
                     for td in tds:
@@ -237,19 +341,22 @@ def solve(weapon, write=True):
                         if sol is None:
                             continue
                         fist, tipp = sol
-                        R0 = _align(h, tipp - fist)
                         a = ms.unit(tipp - fist)
                         Kx = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
-                        c = min(forearm_cost((np.eye(3) + math.sin(t) * Kx + (1 - math.cos(t)) * Kx @ Kx) @ R0, fist)
-                                for t in np.radians(np.arange(0, 360, 10)))
                         ratio = -fist[2] / rest_depth
-                        c += 20 * max(0.0, abs(math.log(ratio)) - math.log(1 + DEPTH_BAND)) + 0.5 * abs(math.log(sc))
-                        c += 1.0 * td  # side-on reads at full length (E20); deeper only when the arm needs it
-                        if best is None or c < best[0]:
-                            best = (c, td, sol)
+                        c0 = 20 * max(0.0, abs(math.log(ratio)) - math.log(1 + DEPTH_BAND)) + 0.5 * abs(math.log(sc))
+                        c0 += 2.0 * td  # side-on reads at full length (E20); deeper only when the arm needs it
+                        for wf in flexes:
+                            h = bend(wf) @ (hold @ np.array([*m2.HEAD[weapon], 1.0]))[:3]
+                            R0 = _align(h, tipp - fist)
+                            c = c0 + FLEX_COST * (abs(wf[0]) + abs(wf[1])) + min(
+                                forearm_cost((np.eye(3) + math.sin(t) * Kx + (1 - math.cos(t)) * Kx @ Kx) @ R0, fist)
+                                for t in np.radians(np.arange(0, 360, 10)))
+                            if best is None or c < best[0]:
+                                best = (c, td, sol, wf)
                 if best is None:
                     raise SystemExit("%s %s u %g: no 2D solution" % (weapon, name, k["u"]))
-                k["td_used"] = best[1]
+                k["td_used"], k["wf_used"] = best[1], best[3]
                 k["fist"], k["aim"] = [float(v) for v in best[2][0]], [float(v) for v in best[2][1]]
         L = L2d if any("g2" in k for k in keys) else mv.get("reach", 1.0)
         # head points (fist + L * axis) for the motion direction
@@ -261,6 +368,7 @@ def solve(weapon, write=True):
                 f = np.array(k["fist"], float)
                 pts.append(f + L * ms.unit(np.array(k["aim"], float) - f))
         lines, prev = [], None
+        prevWF = (0.0, 0.0)
         prevW = rest_W  # roll continuity (review 2026-11-28: independent rolls flipped the blade 100+ deg between keys)
         solved = []  # (u, G 4x4 or None for a rest key, note, left slide)
 
@@ -286,8 +394,8 @@ def solve(weapon, write=True):
             bwd[j] = W
         for i, k in enumerate(keys):
             if k.get("rest"):
-                solved.append((k["u"], None, k.get("note", "rest"), None))
-                prevW = rest_W
+                solved.append((k["u"], None, k.get("note", "rest"), None, (0.0, 0.0)))
+                prevW, prevWF = rest_W, (0.0, 0.0)
                 report.append((name, k["u"], "rest", round(float(-(rest_W @ np.array([0, 0, -1.0]))[2]), 2), "", ""))
                 continue
             fist = np.array(k["fist"], float)
@@ -310,42 +418,47 @@ def solve(weapon, write=True):
                 lead = max(-k.get("maxLead", 20), min(k.get("maxLead", 20), lead))
             best = None
             rolls = range(-k.get("rollRange", 45), k.get("rollRange", 45) + 1, 5) if k.get("autoRoll", True) else [0]
+            flexes = [tuple(k["wf"])] if "wf" in k else [f for f in FLEXES if butt_ok(hold, f) and grip_ok(weapon, hold, f)]
             for r0 in rolls:
                 fr = rotate_about(edge0, axis, lead + k.get("roll", 0) + r0)
                 W = frame(axis, fr)
-                Grot = W @ Hrot_inv
-                c = forearm_cost(Grot, fist) + abs(r0) / 150 + CONT * rot_angle(prevW, W) / 180
-                if best is None or c < best[0]:
-                    best = (c, lead + r0, Grot, W)
-            _, r0, Grot, W = best
-            prevW = W
+                cw = abs(r0) / 150 + CONT * rot_angle(prevW, W) / 180
+                for wf in flexes:  # the wrist bend: the same weapon pose from a better arm (edge-led sideways cuts)
+                    Grot = W @ (bend(wf) @ hold[:3, :3]).T
+                    c = cw + forearm_cost(Grot, fist) + FLEX_COST * (abs(wf[0]) + abs(wf[1])) + 0.004 * (abs(wf[0] - prevWF[0]) + abs(wf[1] - prevWF[1]))
+                    if best is None or c < best[0]:
+                        best = (c, lead + r0, Grot, W, wf)
+            _, r0, Grot, W, wf = best
+            k["wf_used"] = wf
+            prevW, prevWF = W, wf
             G = np.eye(4)
             G[:3, :3], G[:3, 3] = Grot, fist
             tipdot = float(-(W @ np.array([0, 0, -1.0]))[2])
             ls = k.get("leftShift")
             if "leftDrop" in k:  # camera-space slide of the left fist (off the grip, down out of view) -> grip space
                 ls = [float(v) for v in k["leftDrop"]]  # camera space (Viewmodel applies it in camera space)
-            solved.append((k["u"], G, k.get("note", ""), ls))
+            solved.append((k["u"], G, k.get("note", ""), ls, tuple(k.get("wf_used", (0, 0)))))
             report.append((name, k["u"], k.get("note", ""), round(tipdot, 2), "roll %+d" % r0,
-                           "forearm %s depth x%.2f" % (np.round(Grot @ FORE_G, 2), -fist[2] / rest_depth)))
+                           "forearm %s depth x%.2f wrist %s" % (np.round(Grot @ FORE_G, 2), -fist[2] / rest_depth, tuple(k.get("wf_used", (0, 0))))))
         # the sampler blends the XYZ angles component-wise, which strays far off the shortest turn between keys that are
         # far apart: fill every gap wider than FILL_DEG with keys ON the shortest turn (slerp; fist + left slide linear)
         full = []
-        for i, (u, G, note, ls) in enumerate(solved):
+        for i, (u, G, note, ls, wf) in enumerate(solved):
             if i:
-                u0, G0, _, ls0 = solved[i - 1]
+                u0, G0, _, ls0, wf0 = solved[i - 1]
                 A, B = (hip if G0 is None else G0), (hip if G is None else G)
-                n = int(math.ceil(rot_angle(A[:3, :3], B[:3, :3]) / FILL_DEG)) - 1
+                n = int(math.ceil(rot_angle(A[:3, :3] @ bend(wf0), B[:3, :3] @ bend(wf)) / FILL_DEG)) - 1
                 for j in range(1, n + 1):
                     t = j / (n + 1)
                     Gm = np.eye(4)
                     Gm[:3, :3] = slerp(A[:3, :3], B[:3, :3], t)
-                    Gm[:3, :3] = settle(Gm[:3, :3], hold)
+                    wm = (wf0[0] + (wf[0] - wf0[0]) * t, wf0[1] + (wf[1] - wf0[1]) * t)
+                    Gm[:3, :3] = settle(Gm[:3, :3], flexed(hold, wm))
                     Gm[:3, 3] = A[:3, 3] + (B[:3, 3] - A[:3, 3]) * t
                     la, lb = np.array(ls0 or [0, 0, 0], float), np.array(ls or [0, 0, 0], float)
                     lm = la + (lb - la) * t
-                    full.append((u0 + (u - u0) * t, Gm, "", list(lm) if (ls0 or ls) else None))
-            full.append((u, G, note, ls))
+                    full.append((u0 + (u - u0) * t, Gm, "", list(lm) if (ls0 or ls) else None, wm))
+            full.append((u, G, note, ls, wf))
         full = retime(name, full, hip)  # after the fill: time follows the turn actually written
         # Euler form per key: the sampler blends the XYZ angles component-wise, so of each key's equivalent forms
         # (the two XYZ solutions, each angle +-360) take the path with the least total angle change from rest to rest
@@ -373,7 +486,7 @@ def solve(weapon, write=True):
             return ms.Rx(math.radians(e[0])) @ ms.Ry(math.radians(e[1])) @ ms.Rz(math.radians(e[2]))
 
         for _ in range(8):
-            cands = [forms(G) for (_, G, _, _) in full]
+            cands = [forms(G) for (_, G, _, _, _) in full]
             cost, back = [np.zeros(len(cands[0]))], [None]
             for i in range(1, len(cands)):
                 D = np.array([[np.abs(c - d).sum() for d in cands[i - 1]] for c in cands[i]]) + cost[-1][None, :]
@@ -394,27 +507,32 @@ def solve(weapon, write=True):
             if not split:
                 break
             for i in reversed(split):
-                (u0, G0, _, l0), (u1, G1, _, l1) = full[i - 1], full[i]
+                (u0, G0, _, l0, w0), (u1, G1, _, l1, w1) = full[i - 1], full[i]
                 A, B = (hip if G0 is None else G0), (hip if G1 is None else G1)
                 Gm = np.eye(4)
                 Gm[:3, :3] = slerp(A[:3, :3], B[:3, :3], 0.5)
                 Gm[:3, 3] = (A[:3, 3] + B[:3, 3]) / 2
-                Gm[:3, :3] = settle(Gm[:3, :3], hold)
+                wm = ((w0[0] + w1[0]) / 2, (w0[1] + w1[1]) / 2)
+                Gm[:3, :3] = settle(Gm[:3, :3], flexed(hold, wm))
                 lm = None if not (l0 or l1) else list((np.array(l0 or [0, 0, 0], float) + np.array(l1 or [0, 0, 0], float)) / 2)
-                full.insert(i, ((u0 + u1) / 2, Gm, "", lm))
-        for (u, G, note, ls), e in zip(full, chosen):
+                full.insert(i, ((u0 + u1) / 2, Gm, "", lm, wm))
+        for (u, G, note, ls, wf), e in zip(full, chosen):
             if G is None:
-                lines.append((u, [0, 0, 0], [0, 0, 0], note or "rest", None))
+                lines.append((u, [0, 0, 0], [0, 0, 0], note or "rest", None, (0.0, 0.0)))
                 continue
-            lines.append((round(u, 4), list(Kof(G)[:3, 3]), list(e), note, ls))
+            lines.append((round(u, 4), list(Kof(G)[:3, 3]), list(e), note, ls, wf))
         out[name] = (mv, lines)
     if write:
         mm = open(MM_PATH, encoding="utf-8").read()
         for name, (mv, lines) in out.items():
             body = ["MeleeMoves.%s = { -- authored in camera space (tools/anim/melee_clips/%s.json, melee_author.py)%s" % (
                 name, weapon, (": " + mv["ref"]) if mv.get("ref") else "")]
-            for u, p, r, note, ls in lines:
-                extra = ", 0, %.3f, %.3f, %.3f" % tuple(ls) if ls else ""  # tw 0, then the left fist's shift (grip space)
+            for u, p, r, note, ls, wf in lines:
+                # tw 0, then the left fist's camera-space slide, then the wrist bend
+                bent = abs(wf[0]) > 0.05 or abs(wf[1]) > 0.05
+                extra = ", 0, %.3f, %.3f, %.3f" % tuple(ls or [0, 0, 0]) if (ls or bent) else ""
+                if bent:
+                    extra += ", %.1f, %.1f" % tuple(wf)
                 body.append("\tK(%s, %s, %s, %s, %s, %s, %s%s),%s" % (
                     ("%g" % u), *("%.3f" % v for v in p), *("%.1f" % v for v in r), extra, (" -- " + note) if note else ""))
             body.append("}")

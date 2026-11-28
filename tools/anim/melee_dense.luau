@@ -15,8 +15,8 @@ for _, name in { "AxeOverhead", "AxeCleave", "AxeJab", "HawkChop", "HawkHook", "
 	local rows, n = {}, math.floor(1 / step + 0.5)
 	for i = 0, n do
 		local u = i / n
-		local p, r, tw, l = MM.sample(MM[name], u)
-		table.insert(rows, { u, { p.X, p.Y, p.Z }, { r.X, r.Y, r.Z }, tw or 0, { l.X, l.Y, l.Z } })
+		local p, r, tw, l, wf, wy = MM.sample(MM[name], u)
+		table.insert(rows, { u, { p.X, p.Y, p.Z }, { r.X, r.Y, r.Z }, tw or 0, { l.X, l.Y, l.Z }, wf or 0, wy or 0 })
 	end
 	out[name] = rows
 end

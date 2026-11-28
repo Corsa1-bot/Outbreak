@@ -46,7 +46,7 @@
      ],
      "note": "strike",
      "maxLead": 70,
-     "rollRange": 30
+     "rollRange": 60
     },
     {
      "u": 0.355,
@@ -60,7 +60,7 @@
      ],
      "note": "contact",
      "maxLead": 70,
-     "rollRange": 30
+     "rollRange": 60
     },
     {
      "u": 0.46,

@@ -14,8 +14,8 @@ local out = {}
 for name, hit in hits do
 	local rows = {}
 	for _, u in { 0, 0.25, hit, 0.75, 1 } do
-		local p, r, tw, l = MM.sample(MM[name], u)
-		table.insert(rows, { u = u, p = { p.X, p.Y, p.Z }, r = { r.X, r.Y, r.Z }, l = { l.X, l.Y, l.Z } })
+		local p, r, tw, l, wf, wy = MM.sample(MM[name], u)
+		table.insert(rows, { u = u, p = { p.X, p.Y, p.Z }, r = { r.X, r.Y, r.Z }, l = { l.X, l.Y, l.Z }, wf = wf or 0 })
 	end
 	out[name] = rows
 end

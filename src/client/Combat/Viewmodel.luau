@@ -64,6 +64,7 @@ local HIP = {
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local twistNow = 0 -- this frame's melee twist about the haft (deg)
+local flexNow, flexYNow = 0, 0 -- this frame's melee wrist bend (deg, the weapon turned in the fist about its X, Y)
 local DEFAULT_HIP = CFrame.new(0.3, -0.46, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3))
 -- Per-gun feel: ADS eye distance to the rear sight, kick + flash scale, reload cue set.
 local FEEL = {
@@ -1441,6 +1442,7 @@ local function update(dt)
 
 	local grip, left, magY, magHidden, locked, pumpZ = ID, ID, 0, false, false, 0
 	twistNow = 0
+	flexNow, flexYNow = 0, 0
 	local low = 0 -- break-action reload: how far into its lowered, tipped-down screen pose (Poses.BREAK.low)
 	if action then
 		if dev.poseU then
@@ -1474,6 +1476,8 @@ local function update(dt)
 			grip, left, magY, magHidden, locked, pumpZ = action.pose(u, action.arg)
 			pumpZ = pumpZ or 0
 			twistNow = action.pose == MeleeMoves.pose and MeleeMoves.twist or 0
+			flexNow = action.pose == MeleeMoves.pose and MeleeMoves.flex or 0
+			flexYNow = action.pose == MeleeMoves.pose and MeleeMoves.flexY or 0
 			low = type(action.arg) == "table" and action.arg.lowAt and action.arg.low or 0 -- arg is a number for slashes, a boolean for mag reloads
 		end
 	end
@@ -1525,13 +1529,15 @@ local function update(dt)
 	end
 
 	-- a melee swing's twist about the haft (MeleeMoves tw): C1 = grip * hold^-1, so turning the weapon about its own
-	-- haft at the grip is C1 * hold * Rz(-tw) * hold^-1
+	-- haft at the grip is C1 * hold * Rz(-tw) * hold^-1; the wrist bend (MeleeMoves wf) turns all of it about the fist's
+	-- X then Y first (weapon = grip * Rx(wf) * Ry(wy) * hold * Rz(tw)), so C1 gains Ry(-wy) * Rx(-wf) on the right
 	local holdCF = HOLD[gunNow.name]
 	local turnCF = dev.hold or holdCF -- Studio DevHold retunes the turn in the fist live
-	if gunNow.hold and holdCF and ((gunNow.twisted or 0) ~= twistNow or gunNow.turnedBy ~= turnCF) then
+	if gunNow.hold and holdCF and ((gunNow.twisted or 0) ~= twistNow or (gunNow.flexed or 0) ~= flexNow or (gunNow.flexedY or 0) ~= flexYNow or gunNow.turnedBy ~= turnCF) then
 		gunNow.holdC1 = gunNow.holdC1 or gunNow.hold.C1
-		gunNow.twisted, gunNow.turnedBy = twistNow, turnCF
+		gunNow.twisted, gunNow.flexed, gunNow.flexedY, gunNow.turnedBy = twistNow, flexNow, flexYNow, turnCF
 		gunNow.hold.C1 = gunNow.holdC1 * holdCF * CFrame.Angles(0, 0, rad(-twistNow)) * turnCF:Inverse()
+			* CFrame.Angles(0, rad(-flexYNow), 0) * CFrame.Angles(rad(-flexNow), 0, 0)
 	end
 
 	local hip = dev.hip or HIP[gunNow.name] or HIP[current] or DEFAULT_HIP -- gunNow.name: the knife slot's pick
@@ -1805,6 +1811,8 @@ local function update(dt)
 			shell = action and action.pose == Poses.shellIn and arg.shell
 		end
 		if action and action.pose == MeleeMoves.pose then
+			-- the wrist bend turns the haft about the fist: the left hand's spot on it turns with it
+			at = CFrame.Angles(rad(flexNow), 0, 0) * CFrame.Angles(0, rad(flexYNow), 0) * at
 			-- a melee key's left-hand slide (MeleeMoves lx, ly, lz) is in CAMERA space: "down out of view" stays down
 			at += g:VectorToObjectSpace(cam:VectorToWorldSpace(left.Position))
 		else

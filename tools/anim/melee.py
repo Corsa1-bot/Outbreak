@@ -117,8 +117,8 @@ def moves():
             name = m.group(1); out[name] = []; continue
         k = re.match(r"\s*K\(([^)]*)\)", line)
         if name and k:
-            v = [float(x) for x in k.group(1).split(",")] + [0, 0, 0, 0]
-            out[name].append({"u": v[0], "p": Vector(v[1:4]), "r": Vector(v[4:7]), "t": v[7], "l": Vector(v[8:11])})
+            v = [float(x) for x in k.group(1).split(",")] + [0, 0, 0, 0, 0, 0]
+            out[name].append({"u": v[0], "p": Vector(v[1:4]), "r": Vector(v[4:7]), "t": v[7], "l": Vector(v[8:11]), "w": v[11], "y": v[12]})
         elif line.startswith("}"):
             name = None
     return out
@@ -135,7 +135,8 @@ def tangent(keys, i, f):
     if i == 0 or i == len(keys) - 1:
         return [0, 0, 0]
     a, k, b = keys[i - 1], keys[i], keys[i + 1]
-    va, vk, vb = [a[f]] if f == "t" else a[f], [k[f]] if f == "t" else k[f], [b[f]] if f == "t" else b[f]
+    sc = f in ("t", "w", "y")
+    va, vk, vb = [a[f]] if sc else a[f], [k[f]] if sc else k[f], [b[f]] if sc else b[f]
     return [mono((vk[j] - va[j]) / (k["u"] - a["u"]), (vb[j] - vk[j]) / (b["u"] - k["u"])) for j in range(len(va))]
 
 
@@ -149,14 +150,14 @@ def sample(keys, u):
             t2, t3 = t * t, t * t * t
             h00, h10, h01, h11 = 2 * t3 - 3 * t2 + 1, t3 - 2 * t2 + t, -2 * t3 + 3 * t2, t3 - t2
             res = []
-            for f in ("p", "r", "t", "l"):
-                va = [a[f]] if f == "t" else list(a[f])
-                vb = [b[f]] if f == "t" else list(b[f])
+            for f in ("p", "r", "t", "l", "w", "y"):
+                va = [a[f]] if f in ("t", "w", "y") else list(a[f])
+                vb = [b[f]] if f in ("t", "w", "y") else list(b[f])
                 ta, tb = tangent(keys, i - 1, f), tangent(keys, i, f)
                 res.append([va[j] * h00 + ta[j] * h10 * h + vb[j] * h01 + tb[j] * h11 * h for j in range(len(va))])
-            return Vector(res[0]), Vector(res[1]), res[2][0], Vector(res[3])
+            return Vector(res[0]), Vector(res[1]), res[2][0], Vector(res[3]), res[4][0], res[5][0]
     k = keys[-1]
-    return k["p"], k["r"], k["t"], k["l"]
+    return k["p"], k["r"], k["t"], k["l"], k["w"], k["y"]
 
 
 # --- the built weapon (Studio dump) ---
@@ -342,10 +343,11 @@ for shot in shots:
         sp["hold"] = Vector(shot["shoulder"])
     if sp and shot.get("away") is not None:
         sp["away"] = shot["away"]
-    tw, pose, one, lkey = 0.0, Matrix.Identity(4), False, Vector()
+    tw, pose, one, lkey, wf, wy = 0.0, Matrix.Identity(4), False, Vector(), 0.0, 0.0
     if shot.get("move"):
         side = shot.get("side", 1)
-        p, r, tw, lkey = sample(MOVES[shot["move"]], shot.get("u", 0))
+        p, r, tw, lkey, wf, wy = sample(MOVES[shot["move"]], shot.get("u", 0))
+        wy *= side
         lkey = Vector((lkey.x * side, lkey.y, lkey.z))
         tw *= side
         pose = T(p.x * side, p.y, p.z) @ angles(math.radians(r.x), math.radians(r.y * side), math.radians(r.z * side))
@@ -360,7 +362,8 @@ for shot in shots:
             hold = cf_lerp(hold, hand, w)
         one = shot.get("oneHand", False)
     G = hip @ ELBOW @ pose @ ELBOW.inverted()
-    W = G @ hold @ Matrix.Rotation(math.radians(tw), 4, "Z")
+    FLEX = Matrix.Rotation(math.radians(wf), 4, "X") @ Matrix.Rotation(math.radians(wy), 4, "Y")  # the wrist bend (MeleeMoves wf, wy)
+    W = G @ FLEX @ hold @ Matrix.Rotation(math.radians(tw), 4, "Z")
     for o, p in wparts:
         o.matrix_world = P @ W @ p["m"]
         o.hide_render = False
@@ -381,7 +384,7 @@ for shot in shots:
         lshift = Vector(shot.get("lshift", (0, 0, 0)))  # grip space, on top of the rest (a move's left-hand key)
         if shot.get("move") and not shot.get("nolkey"):
             pass
-        point = (G @ ((hold @ marks["LeftGrip"].to_4d()).to_3d() + sp["fist"] + lshift).to_4d()).to_3d()
+        point = (G @ FLEX @ ((hold @ marks["LeftGrip"].to_4d()).to_3d() + sp["fist"] + lshift).to_4d()).to_3d()
         if shot.get("move") and not shot.get("nolkey"):
             point = point + lkey  # the move's keyed left-hand slide is in CAMERA space (Viewmodel)
         point = point + Vector(shot.get("lcam", (0, 0, 0)))  # a trial camera-space left slide (search tools)
@@ -450,7 +453,7 @@ for shot in shots:
           # the front points OUT into the world (user 2026-11-28): grip->tip (weapon -Z) and the edge normal (weapon -Y)
           # dotted with the camera's look (-Z); the gate wants tip > 0.5 at rest + swing start/end, edge > 0
           "tipDot": round(-(W.to_3x3() @ Vector((0, 0, -1))).z, 3), "edgeDot": round(-(W.to_3x3() @ Vector((0, -1, 0))).z, 3),
-          "lm": lm2d(G, hold, tw, name),  # 2D landmarks (review E17): grip / tip screen fractions, angle, length
+          "lm": lm2d(G @ FLEX, hold, tw, name),  # 2D landmarks (review E17): grip / tip screen fractions, angle, length
           "lfTouch": max([h[0] for h in hits + wraps if h[1] == "L_Fist"] or [0]),  # the left fist still on the haft?
           "contacts": hits[:40], "wraps": len(wraps), "wrapMax": max([w[0] for w in wraps] or [0])}
     for mk in ("Tip", "EdgeMid", "Pick"):  # the edge / blade spots (contact should put the edge on the crosshair)

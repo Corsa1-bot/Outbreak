@@ -140,6 +140,15 @@ function GunFX.setup(gun)
 	gun.wisp = WISP:Clone()
 	gun.wisp.Parent = gun.muzzle
 	gun.port = gun.model:FindFirstChild("EjectionPort", true)
+	-- Nova: the reload's vent puffs off its side vents (VentL2), rising off the gun (out to its left it billowed at
+	-- the eye in the turned load pose and hid the cell dropping out, Play video)
+	local vent = gun.model:FindFirstChild("VentL2", true)
+	if vent and vent:IsA("BasePart") then
+		local at = Instance.new("Attachment")
+		at.Parent = vent
+		gun.vent = SMOKE:Clone()
+		gun.vent.Parent = at
+	end
 end
 
 function GunFX.equip(gun)
@@ -176,7 +185,7 @@ local function ejectCasing(gun)
 end
 
 -- a copy of a viewmodel shell (rim, brass, hull welded together) thrown from where it sits
-local function flingHull(parts, i)
+local function flingHull(parts, i, toss)
 	local hull
 	parts = table.clone(parts)
 	table.sort(parts, function(a, b) -- the hull body (biggest part) carries the physics
@@ -207,8 +216,10 @@ local function flingHull(parts, i)
 		return
 	end
 	local cam = workspace.CurrentCamera.CFrame
-	hull.AssemblyLinearVelocity = playerVelocity() + cam.UpVector * (6 + math.random() * 1.5)
-		- cam.LookVector * (2 + math.random()) + cam.RightVector * (i == 1 and 1.6 or 0.6)
+	hull.AssemblyLinearVelocity = toss -- flicked out of the hand (Thumper): away to the left, low, tumbling
+			and playerVelocity() + cam.UpVector * (2.5 + math.random()) - cam.RightVector * (5 + math.random() * 1.5) - cam.LookVector * 0.5
+		or playerVelocity() + cam.UpVector * (6 + math.random() * 1.5)
+			- cam.LookVector * (2 + math.random()) + cam.RightVector * (i == 1 and 1.6 or 0.6)
 	hull.AssemblyAngularVelocity = cam.RightVector * (12 + math.random() * 6) + cam.LookVector * (math.random() - 0.5) * 8
 	clinks(hull, "ShellClink", 2)
 	keep(casings, MAX_CASINGS, hull, CASING_LIFE)
@@ -303,7 +314,8 @@ function GunFX.shot(gun)
 		gun.smoke:Emit((gun.Pump or gun.Barrels) and 5 or 2)
 		-- pump and break-action guns keep their hulls until the action opens; energy weapons have none
 		local cfg = Weapons[gun.name]
-		if not gun.Pump and not gun.Barrels and not cfg.Wonder and not cfg.Projectile then
+		-- (a revolver keeps its empties in the cylinder until the reload dumps them: Warden review)
+		if not gun.Pump and not gun.Barrels and not gun.Cylinder and not cfg.Wonder and not cfg.Projectile then
 			ejectCasing(gun)
 		end
 	end
@@ -334,8 +346,11 @@ local CUES = {
 		Sfx.play("DryFire")
 	end,
 	-- Nova: the spent cell vents, the fresh one spins up
-	Vent = function()
+	Vent = function(gun)
 		Sfx.play("NovaVent")
+		if gun and gun.vent then
+			gun.vent:Emit(6)
+		end
 	end,
 	PowerUp = function(gun)
 		Sfx.play(gun.name .. "Power")
@@ -373,10 +388,45 @@ local CUES = {
 	CylinderIn = function()
 		Sfx.play("CylinderIn")
 	end,
-	-- revolver: the ejector rod dumps all six empties
+	-- revolver: the ejector rod dumps all six empties out of the BACK of the swung-out cylinder, each from its own
+	-- chamber (Warden review A1: they used to fly out of the muzzle like a pistol's brass)
 	RevolverEject = function(gun)
-		for i = 0, 5 do
-			task.delay(i * 0.02, ejectCasing, gun)
+		local rims = {}
+		for _, p in gun.cylRounds or {} do
+			if p.Name:match("^CaseRim%d") then
+				table.insert(rims, p)
+			end
+		end
+		local grip = gun.model:FindFirstChild("Grip", true)
+		if #rims == 0 or not grip then
+			for i = 0, 5 do
+				task.delay(i * 0.02, ejectCasing, gun)
+			end
+			return
+		end
+		local g = grip.WorldCFrame
+		local back = g.ZVector -- out of the cylinder's rear face (the muzzle is up: it points down)
+		local case = CASES[gun.name] or CASES.Pistol
+		for i, rim in rims do
+			task.delay((i - 1) * 0.012, function()
+				local c = Instance.new("Part")
+				c.Name = "Casing"
+				c.Shape = Enum.PartType.Cylinder
+				c.Size = case[1]
+				c.Color = case[2]
+				c.Material = Enum.Material.Metal
+				c.CanQuery = false
+				c.CastShadow = false
+				c.CustomPhysicalProperties = PHYS
+				-- a cylinder part's axis is its X: lay it along the bore, sitting where the round's rim was
+				c.CFrame = CFrame.fromMatrix(rim.Position + back * case[1].X * 0.5, back, g.YVector)
+				c.Parent = Fx.folder
+				c.AssemblyLinearVelocity = playerVelocity() + back * (2.5 + math.random() * 1.5)
+					+ g.XVector * (math.random() - 0.5) * 1.2 + g.YVector * (math.random() - 0.5) * 1.2
+				c.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 12
+				clinks(c, "ShellClink", 2)
+				keep(casings, MAX_CASINGS, c, CASING_LIFE)
+			end)
 		end
 	end,
 	-- break-action: the extractor flicks both hulls out of the open chambers, back over the shoulder
@@ -388,6 +438,11 @@ local CUES = {
 		end
 		for i, sh in gun.shells do
 			flingHull(sh.parts, i)
+		end
+	end,
+	CaseToss = function(gun) -- the hand flicks the spent case away (Thumper)
+		for i, sh in gun.shells or {} do
+			flingHull(sh.parts, i, true)
 		end
 	end,
 	MagIn = function()

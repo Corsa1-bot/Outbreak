@@ -44,13 +44,15 @@ D. World
 E. Weapons + feel
 - E1 Wall-buy outlines don't clip into walls, frames or props; readable from the zone entry; eye height.
 - E2 Viewmodel: stocks shown, no fingers through the gun, nothing oversized.
-- E3 Sounds: iconic per gun, pitch/volume varied per shot, ambient sparse and not annoying.
+- E3 Sounds: iconic per gun, pitch/volume varied per shot, ambient sparse and not annoying. Melee: each weapon its own miss whoosh, flesh hit, hard-surface hit and head/lodge hit, layered with a zombie reaction, onset exactly at contact (default knife unchanged).
 - E4 Left hand is the simple block fist on every weapon, melee too (no posed fingers).
 - E5 Knife (slot 3) right hand keeps its posed, detailed grip (the pre-#349 look); every other melee right hand is the block fist.
 - E6 Mag reloads: the new mag reads as a SEPARATE part (lighter body, baseplate lip outside), lines up under the well with a gap, then goes straight up the well axis; it never slides through the grip or frame (clip-scan the mag vs every gun part, not just the hand).
 - E7 Sights: guns ship on iron sights you can aim through (front post inside the rear aperture/notch); optics only as upgrades. Scopes (Longbow, Bulwark) are smooth circles: no block segments with gaps.
-- E8 Melee read: the head/blade faces the way it cuts, edge forward; no haft that reads too long or head too small (Firebreak, Hawk).
+- E8 Melee read: the head/blade faces the way it cuts, edge forward; no haft that reads too long or head too small (Firebreak, Hawk). Firebreak rests upright: haft vertical, head up.
 - E9 Longbow: after every shot the RIGHT hand visibly cycles the bolt on the right side (the hand must actually show).
+- E10 Clip scans cover the whole visible arm (fist, cuff, watch, sleeve), the resting hold included, not just the fist (the Mauler's wrist sat 0.10 inside its drum while every fist scan was clean).
+- E11 Judge reload timing from a real-time video (video_capture of each reload at full speed), not frozen frames: frozen DevPoseU frames converge and hide sequencing bugs (the Shotgun's end pump racked before the hand reached it).
 
 F. UI
 - F1 A UI change leaves the PC layout unchanged: home columns, title and pages sit fully on screen at 1080p and smaller windows (#355 shifted the menu 120 px up-left).
@@ -64,3 +66,5 @@ F. UI
 - 2026-11-27 melee feel: left hand must be the simplified block fist on melee too (Tsukiyo / Ripsaw had the posed hand).
 - 2026-11-27 bug list: Bulwark scope blocky with gaps, Kestrel had an optic (iron-sight rule), Firebreak facing wrong + too long / small head, Longbow needs a right-hand bolt per shot, Quarrel reload redo, admin panel wouldn't scroll, PC menu shifted after #355, one smoke flipbook reused everywhere, knife right hand over-simplified by #349. → E5-E9, F1-F3.
 - 2026-11-28 pistol reload v4: the new mag looked like a mesh clipping into the gun, not a separate mag going in. → E6.
+- 2026-11-28 specials review (lead relay): the Mauler's left wrist (GloveCuff) sat inside its drum at the resting hold and on the tac return; only the fist had been scanned. → E10.
+- 2026-11-28 rest-layer review (lead relay): the Shotgun's end pump racked with no hand on it, visible only in real time; every PR had said "not checked: full speed". → E11.

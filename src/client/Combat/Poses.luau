@@ -10,9 +10,9 @@ Poses.cues = {
 	pump = { { 0.05, "Pump" }, { 0.4, "Eject" } },
 	reloadLong = { { 0.2, "MagOut" }, { 0.62, "MagIn" } },
 	reloadLongEmpty = { { 0.2, "MagOut" }, { 0.62, "MagIn" }, { 0.82, "Slide" } },
-	shellIn = { { 0.62, "ShellIn" } },
-	revolver = { { 0.12, "CylinderOut" }, { 0.24, "RevolverEject" }, { 0.585, "ShellIn" }, { 0.72, "CylinderIn" } },
-	breakSingle = { { 0.09, "BreakOpen" }, { 0.16, "ShellsOut" }, { 0.6, "ShellIn" }, { 0.81, "BreakClose" } },
+	shellIn = { { 0.6, "ShellIn" } },
+	revolver = { { 0.12, "CylinderOut" }, { 0.27, "RevolverEject" }, { 0.585, "ShellIn" }, { 0.71, "CylinderIn" } },
+	breakSingle = { { 0.08, "BreakOpen" }, { 0.29, "CaseToss" }, { 0.6, "ShellIn" }, { 0.695, "BreakClose" } },
 	cell = { { 0.14, "Vent" }, { 0.185, "MagOut" }, { 0.59, "MagIn" }, { 0.76, "PowerUp" } },
 	breakAction = { { 0.09, "BreakOpen" }, { 0.16, "ShellsOut" }, { 0.51, "ShellIn" }, { 0.64, "ShellIn" }, { 0.81, "BreakClose" } },
 	slash = { { 0.3, "Swing" } },
@@ -177,7 +177,8 @@ do
 	local RK, RKR = V(0.297, 0.067, -0.374), V(5, 25, 20) -- the rack pose: muzzle left, out and low (arm >= 0.55 from the eye)
 	-- RACK = the block fist on the rear serrations of the LOCKED-back slide (left side, grip space), per gun: the slides differ
 	-- in length (Play review: one spot sat on the front of the Sovereign's short slide)
-	local function pistolSpec(RACK)
+	-- LINE = how far under the well the fresh mag lines up (its length + a 0.05 gap; the Pistol's mags are 0.30-0.34 long)
+	local function pistolSpec(RACK, LINE)
 		return function(arg, empty)
 			-- the block fist holds the mag by its baseplate from the front-left (Play reviews: under it, it sank into the right
 			-- cuff; 0.12 below, it left the mag and the screen)
@@ -201,7 +202,7 @@ do
 			-- the fresh mag comes up from the left, stops square under the well with a 0.05 gap (its top clear of the grip: the
 			-- mags are 0.30-0.34 long, tools/anim/clipscan.py), then goes straight up the well axis, a touch past the seat and
 			-- back (user 2026-11-28: a mag that slid in sideways read as mesh clipping into the grip)
-			local under = S + O * 0.39
+			local under = S + O * (LINE or 0.39)
 			local hand = {
 				{ 0, P }, { 0.28 * s, P, stop = true }, { 0.43 * s, under + O * 0.12 + V(-0.14, 0, 0.04) },
 				{ 0.52 * s, under, stop = true }, -- lined up under the well, a beat
@@ -252,8 +253,37 @@ do
 			}
 		end
 	end
-	Poses.RELOAD.Sovereign = pistolSpec(V(-0.18, 0.16, 0.21))
+	Poses.RELOAD.Sovereign = pistolSpec(V(-0.17, 0.16, 0.21))
 	Poses.RELOAD.Pistol = pistolSpec(V(-0.18, 0.16, 0.15))
+	-- Nova (wonder pistol: a power cell in the grip, no slide): the pistol's reload (ref P890 / .50 GS), always the tac
+	-- one, with our own beats: the dip is a vent (the spent cell hisses before the flick throws it), and once the fresh
+	-- cell is home the core spins up in the hand: a fine hum (small fast rolls) before it goes back past the hold
+	local pistolTac = pistolSpec(Z, 0.13 + 0.05) -- the cell is 0.13 long (at the Pistol's 0.39 it hung 0.26 under the well, review)
+	Poses.RELOAD.Nova = function(arg)
+		local t = pistolTac(arg, false)
+		local grip = {}
+		for _, g in t.grip do
+			if g[1] < 0.74 then
+				table.insert(grip, g)
+			end
+		end
+		for _, g in {
+			key(0.74, T, TR, true),
+			key(0.762, T + V(0, 0.004, 0), TR + V(0.6, 0, 1.6)), -- the hum
+			key(0.782, T + V(0, -0.003, 0), TR + V(-0.5, 0, -1.3)),
+			key(0.8, T + V(0, 0.002, 0), TR + V(0.3, 0, 0.9)),
+			key(0.818, T, TR + V(0, 0, -0.4)),
+			key(0.835, T, TR, true),
+			key(0.91, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), -- back to the hold, past it
+			key(0.98, Z, Z),
+		} do
+			table.insert(grip, g)
+		end
+		t.grip = grip
+		-- Vent on the dip (a hiss + a puff off the side vents); PowerUp swells the core (Viewmodel) as the gun hums
+		t.cues = { { 0.05, "Vent" }, { 0.24, "MagOut" }, { 0.645, "MagIn" }, { 0.75, "PowerUp" } }
+		return t
+	end
 end
 
 -- Mag-fed long guns (feel pass): one builder, tuned per gun. The gun tilts in (past, settle), the block hand goes beside
@@ -270,7 +300,7 @@ local function swapSpec(o)
 		local s = empty and (o.early or 0.7) or 1
 		-- the hand holds the mag gap lower than its spot (Play sweep: the fist sat 0.02-0.04 into the mag it carried)
 		local out = arg.out
-		local at = arg.mag - arg.rest + out * (o.magGap or 0.03)
+		local at = arg.mag - arg.rest + out * (o.magGap or 0.03) + (o.side or Z) -- o.side: the fist takes the mag from that side (clear of the right hand)
 		local via = at + (o.via or V(-0.12, -0.06, -0.05))
 		local pulled = at + out * (o.pull or 0.28)
 		local pocket = Poses.SWAP.pocket - arg.rest
@@ -295,6 +325,35 @@ local function swapSpec(o)
 			{ 0.615 * s, "MagCatch" }, { 0.655 * s, "MagIn" }, { 0.69 * s, "Belt" } }
 		local t = { magHand = at, hand = hand, grip = grip, cues = cues, magOff = 0.2 * s, tossAt = 0.3 * s, newAt = 0.45 * s, magHome = 0.66 * s,
 			arm = empty and { { 0, 0 }, { 0.08 * s, 0 }, { 0.2 * s, 1 }, { 0.93, 1 }, { 1, 0 } } or { { 0, 0 }, { 0.08 * s, 0 }, { 0.2 * s, 1 }, { 0.72 * s, 1 }, { 0.9, 0 } } }
+		if o.clear then
+			-- Anim Lab path (CoD study, review E6), per gun via o.clear = how far out along the well the mag is clear of the
+			-- gun (tools/anim/clipscan.py): a dip the other way first, the gun swings past its pose; the old mag comes STRAIGHT
+			-- out along the well until it's clear, then the flick; the fresh one stops square under the well with a gap (a
+			-- beat), goes straight up, a hair past the seat (the gun bucks) and settles. The gun drifts while the hand fetches.
+			local clear = at + out * (o.clear + 0.03)
+			local under = at + out * (o.clear + (o.lineup or 0.05)) -- o.lineup: a deeper beat where a big box hides the gap
+			hand = {
+				{ 0, Z }, { 0.05 * s, Z, stop = true }, { 0.085 * s, DROP }, { 0.12 * s, via }, { 0.17 * s, at, stop = true },
+				{ 0.2 * s, at + out * 0.025 }, -- the thumb on the release: a little tug
+				{ 0.25 * s, at + out * o.clear * 0.55 }, { 0.29 * s, clear }, { 0.31 * s, clear + out * 0.02 }, -- straight out
+				{ 0.35 * s, clear + out * 0.02 + Poses.SWAP.toss }, { 0.42 * s, pocket }, { 0.48 * s, pocket, stop = true },
+				{ 0.56 * s, under + V(-0.1, -0.06, 0.02) }, { 0.6 * s, under, stop = true }, -- lined up under the well, a beat
+				{ 0.645 * s, at + out * 0.06 }, { 0.675 * s, at - out * 0.004 }, { 0.7 * s, at, stop = true }, { 0.74 * s, via },
+			}
+			grip = {
+				key(0, Z, Z), key(0.05 * s, T * -0.08 + V(0, -0.01, 0), TR * -0.1), -- anticipation: a dip, a roll the other way
+				key(0.12 * s, T * 0.6, TR * 0.6), key(0.17 * s, T * 1.08, TR * 1.1), key(0.21 * s, T, TR, true),
+				key(0.24 * s, T + V(0, -0.015, 0.01), TR + V(-3, 0, 0)), key(0.29 * s, T, TR), -- the tug as it comes free
+				key(0.35 * s, T + V(0.006, 0, 0), TR + V(0, 0, -2.5)), key(0.4 * s, T, TR), -- the flick
+				key(0.55 * s, T + V(0.004, -0.004, 0), TR + V(1, 0, -1)), -- a slow drift while the hand fetches
+				key(0.62 * s, T + V(0, -0.01, 0), TR + V(-2, 0, 0)), key(0.68 * s, T + SP, TR + SR), -- braces, driven home: the buck
+				key(0.72 * s, T - SP * 0.25, TR - SR * 0.25), key(0.76 * s, T, TR, true),
+			}
+			cues = { { 0.17 * s, "MagGrab" }, { 0.2 * s, "MagRelease" }, { 0.25 * s, "MagPull" }, { 0.35 * s, "MagToss" },
+				{ 0.62 * s, "MagCatch" }, { 0.675 * s, "MagIn" }, { 0.7 * s, "Belt" } }
+			t.hand, t.grip, t.cues = hand, grip, cues
+			t.magOff, t.tossAt, t.newAt, t.magHome = 0.2 * s, 0.35 * s, 0.45 * s, 0.7 * s
+		end
 		if empty and o.charge == "slap" then
 			-- the bolt sat locked back the whole reload; the block hand comes up the receiver's side and slaps the release:
 			-- the bolt slams home, the gun jolts (older rifles / MGs whose handle is out of the left hand's straight reach)
@@ -318,9 +377,14 @@ local function swapSpec(o)
 			local beside = h + (o.handleVia or V(-0.1, 0.02, 0))
 			local back = h + V(0, 0, o.charge == "slide" and 0.12 or (arg.boltPull or 0.1))
 			local B, BR = o.boltTilt and o.boltTilt[1] or V(-0.03, 0.03, 0), o.boltTilt and o.boltTilt[2] or V(5, 4, -14)
-			for _, k in { { 0.64, (via + beside) / 2 + V(-0.12, -0.02, 0) }, -- out round the seated mag (Mauler drum: 0.05 in)
+			local keys = { { 0.64, (via + beside) / 2 + (o.wrap or V(-0.12, -0.02, 0)) }, -- out round the seated mag (Mauler drum: 0.05 in)
 				{ 0.76, beside }, { 0.8, h, stop = true }, { 0.86, back, stop = true }, { 0.885, back + V(-0.05, -0.02, 0.03) },
-				{ 0.92, beside + V(0, -0.05, 0.05) }, { 0.96, DROP }, { 1, Z } } do
+				{ 0.92, beside + V(0, -0.05, 0.05) }, { 0.96, DROP }, { 1, Z } }
+			if o.backVia then
+				-- back round the seated mag too (Play gate: the Mauler's fist cut its drum's front corner 0.07 at u 0.94)
+				table.insert(keys, 7, { 0.94, o.backVia })
+			end
+			for _, k in keys do
 				table.insert(hand, k)
 			end
 			for _, k in { key(0.79, B, BR, true), key(0.855, B + V(0, -0.012, 0.018), BR + V(-3, 0, 0)), key(0.87, B + V(0, -0.01, 0.015), BR + V(-3, 0, 0), true),
@@ -338,6 +402,10 @@ local function swapSpec(o)
 			table.insert(cues, { 0.86, "BoltBack" })
 			table.insert(cues, { 0.874, "BoltRelease" })
 		else
+			if o.tacVia then
+				-- in front of a seated drum before rising to the hold (specials review: the Mauler's tac return cut its corner)
+				table.insert(hand, { 0.775, o.tacVia })
+			end
 			table.insert(hand, { 0.81, DROP }) -- off the side and up under the grip again (not through the handguard)
 			table.insert(hand, { 0.88, Z })
 			table.insert(grip, key(0.86, T * -0.06, TR * -0.06)) -- back to the hold, past it
@@ -352,25 +420,45 @@ Poses.swapSpec = swapSpec
 local SMG_TILT = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }
 local RIFLE_TILT = { V(-0.05, 0.1, 0.02), V(8, 4, -22) }
 local HEAVY_TILT = { V(-0.04, 0.08, 0.02), V(6, 3, -17) }
-Poses.RELOAD.SMG = swapSpec({ tilt = SMG_TILT, pull = 0.26, charge = "bolt", magGap = 0.05 })
-Poses.RELOAD.Rattler = swapSpec({ tilt = SMG_TILT, pull = 0.26, charge = "bolt", magGap = 0.08 })
-Poses.RELOAD.Speakeasy = swapSpec({ tilt = SMG_TILT, pull = 0.2, charge = "slap", magGap = 0.09, handle = V(-0.045, 0, 0) }) -- the drum
-Poses.RELOAD.Ranger = swapSpec({ tilt = RIFLE_TILT, pull = 0.24, charge = "slap", magGap = 0.06, handle = V(-0.04, 0, 0), seat = { V(0, 0.04, 0.012), V(8, 0, 2.5) } })
-Poses.RELOAD.Patriot = swapSpec({ tilt = RIFLE_TILT, pull = 0.26, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
-Poses.RELOAD.Brigand = swapSpec({ tilt = RIFLE_TILT, pull = 0.26, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
-Poses.RELOAD.ArcCoil = swapSpec({ tilt = RIFLE_TILT, pull = 0.22, charge = "slap", magGap = 0.06 })
-Poses.RELOAD.Mauler = swapSpec({ tilt = RIFLE_TILT, pull = 0.22, charge = "bolt", magGap = 0.08, -- the drum shotgun
+-- SMGs (Anim Lab: Hornet = MP5, Rattler = MAC/Vector-like, Speakeasy = Thompson-like; refs Lachmann Sub 8:03, MX9 4:08):
+-- lifted and turned so the well faces the eye (Blender pick, arm cover ~8 %); early = the mag share of an empty reload, so
+-- the charge follows the seat (a handle pull starts at 0.64, the slap at 0.76)
+-- the charge / slap pose (Anim Lab): left side a touch down, low and out (the old one put 13-15 % of the screen under the arm)
+local RIFLE_SLAP = { V(0, -0.05, -0.1), V(8, 0, 5) }
+local SMG_LAB = { V(-0.08, 0.08, -0.06), V(24, 12, -34) }
+Poses.RELOAD.SMG = swapSpec({ tilt = SMG_LAB, boltTilt = RIFLE_SLAP, wrap = V(-0.04, -0.14, 0.04), clear = 0.08, early = 0.82, charge = "bolt", magGap = 0.05 })
+Poses.RELOAD.Rattler = swapSpec({ tilt = SMG_LAB, boltTilt = RIFLE_SLAP, wrap = V(-0.04, -0.14, 0.04), handleVia = V(-0.08, -0.07, 0.03), clear = 0.04, early = 0.82, charge = "bolt", magGap = 0.08 })
+Poses.RELOAD.Speakeasy = swapSpec({ tilt = SMG_LAB, boltTilt = RIFLE_SLAP, clear = 0.1, early = 0.93, charge = "slap", magGap = 0.09, handle = V(-0.045, 0, 0) }) -- the box mag (BuildModels OVERRIDE)
+-- rifles (Anim Lab, CoD M4 / M16 / EBR-14 study): lifted and turned so the mag well faces the eye (Blender pick, arm cover
+-- 9-11 %, the hand at the well kept low and out); clear = the mag's way out of the well before it may move sideways (clipscan)
+local RIFLE_LAB = { V(-0.06, 0.05, -0.1), V(20, 10, -30) }
+Poses.RELOAD.Ranger = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early = 0.93, clear = 0.115, charge = "slap", magGap = 0.06, handle = V(-0.04, 0, 0), seat = { V(0, 0.04, 0.012), V(8, 0, 2.5) } })
+Poses.RELOAD.Patriot = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early = 0.93, clear = 0.13, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
+Poses.RELOAD.Brigand = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, early = 0.93, clear = 0.14, charge = "slap", magGap = 0.09, handle = V(-0.04, 0, 0) })
+Poses.RELOAD.ArcCoil = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, early = 0.93, charge = "slap", magGap = 0.06, handle = V(-0.04, 0, 0) }) -- the cell (Anim Lab)
+Poses.RELOAD.Mauler = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, clear = 0.07, early = 0.82, wrap = V(-0.08, -0.14, 0.04), backVia = V(-0.16, 0.205, 0.195), tacVia = V(0.01, -0.385, 0.185), handle = V(-0.03, -0.01, 0), charge = "bolt", magGap = 0.08, -- the drum shotgun (Anim Lab; ref KV Broadside 6:49)
 	seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })
-Poses.RELOAD.MG = swapSpec({ tilt = HEAVY_TILT, pull = 0.2, charge = "slap", magGap = 0.08, handle = V(-0.06, 0, 0), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
-Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_TILT, pull = 0.2, charge = "slap", magGap = 0.08, handle = V(-0.05, 0, 0), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
+-- belt LMGs (Anim Lab: Grinder = M60/MG-style, Hammer = M60/MG42-like; refs RAAL MG 16:51, MG38 16:34): the box swap with the
+-- clear path (the belt hides while the box is out), HEAVY_LAB pick (~7 %), the slap pose low and out
+-- slap target (Play gate): MG on the receiver wall just behind the belt exit (it hit the belt rounds 0.022 deep, 0.056 short
+-- of the receiver); Hammer 0.007 in so the fist lands on its feed guide (it stopped 0.005 short)
+-- box carry (reviewer): the MG's tan box hid its 0.10 line-up gap from the eye -> lineup 0.1 (~0.15 under); the Hammer's
+-- shorter box left the fist 0.03 under it -> magGap 0.05
+local HEAVY_LAB = { V(-0.08, 0.04, -0.1), V(20, 12, -30) }
+Poses.RELOAD.MG = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, lineup = 0.1, early = 0.93, charge = "slap", magGap = 0.08, handle = V(-0.036, 0.014, 0.03), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
+Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear = 0.05, early = 0.93, charge = "slap", magGap = 0.05, handle = V(-0.043, 0, 0), seat = { V(0, 0.05, 0.015), V(9, 0, 3) } })
 -- Vandal: a long stick mag out of the raked grip, then the top slide hauled back from its left side (charging)
-Poses.RELOAD.Vandal = swapSpec({ tilt = { V(-0.05, 0.12, 0.02), V(10, 4, -26) }, pull = 0.34, charge = "slide", magGap = 0.03,
-	handle = V(-0.055, 0.01, 0), handleVia = V(-0.1, 0.06, 0.02), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
+-- Vandal v3 (review V1: the line-up gap sat behind the right cuff): the pistol family's profile turn, muzzle left, so the
+-- stick mag + its gap read beside the right forearm instead of under it
+Poses.RELOAD.Vandal = swapSpec({ tilt = { V(0.275, 0.289, -0.767), V(20, 60, -30) }, boltTilt = RIFLE_SLAP, clear = 0.255, lineup = 0.13, early = 0.82, wrap = V(-0.04, -0.14, 0.04), charge = "slide", magGap = 0.03, -- (Anim Lab; ref X13 Auto 0:43)
+	handle = V(-0.055, 0.01, 0), handleVia = V(-0.08, -0.05, 0.03), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
 -- Kestrel (bullpup): the gun rolls further and lifts so the well behind the grip shows; the hand goes back under the stock
 Poses.RELOAD.Kestrel = swapSpec({ tilt = { V(-0.06, 0.14, 0.05), V(12, 8, -30) }, pull = 0.24, via = V(-0.12, -0.08, 0.03),
 	magGap = 0.1, charge = "bolt", seat = { V(0, 0.035, 0.015), V(7, 0, 2) } })
 -- Bulwark (7.62): the fresh mag comes in nose-forward and rocks back into the well; a heavier buck; side charging handle
-Poses.RELOAD.Bulwark = swapSpec({ tilt = { V(-0.05, 0.1, 0.02), V(8, 4, -22) }, pull = 0.26, enter = V(-0.02, -0.03, -0.08),
+Poses.RELOAD.Bulwark = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, clear = 0.065, lineup = 0.1, early = 0.82, wrap = V(-0.04, -0.14, 0.04),
+	-- (Anim Lab: straight in, no rock-in (review E6); ref Lachmann-762 8:59. lineup 0.1 + a lighter mag: review B1, the gap was a
+	-- dark-on-dark sliver)
 	magGap = 0.12, handle = V(-0.07, 0, 0), charge = "bolt", seat = { V(0, 0.045, 0.012), V(9, 0, 2.5) } })
 
 -- Quarrel (crossbow, always empty), recreated from the user's reference (MW2 crossbow reload, 0:10-0:14) with our own
@@ -483,30 +571,49 @@ end
 -- Revolver (Warden): tip the gun in, swing the cylinder out (crane), muzzle up to dump the empties, the left hand
 -- brings a speed loader up from below, seats it, lets go, the cylinder swings shut. Writes arg.swing (0..1 of the
 -- swing-out), arg.loader (0 hidden .. 1 seated, offset back/down while it travels), arg.eject (0..1 rod push).
-local REVOLVER_TILT = CFrame.new(-0.16, 0.07, -0.2) * CFrame.Angles(rad(14), rad(-14), rad(-24))
-local MUZZLE_UP = CFrame.Angles(rad(38), 0, 0)
 -- The simple left arm (2026-11-25): the posed hand drops off screen, the block hand brings the loader in behind the swung-out
 -- cylinder, pushes it home and leaves. arg.seat = the block hand with the loader seated (grip space).
+-- Anim Lab pass (CoD Basilisk 1:30 + the pistol grammar): keyframed gun instead of tween windows: a dip first, tipped in past the
+-- pose, a wrist flick as the cylinder swings out, muzzle up to dump the empties but pushed OUT (the old flip swung the gun into
+-- the camera), back down for the loader, which is brought in low (the old route put 14 % of the screen under the arm), the gun
+-- bucks as the loader seats, a flick shut, back past the hold and settle.
+local RT, RR = V(-0.24, -0.06, -0.38), V(14, -14, -24) -- the tilt (was REVOLVER_TILT)
+local REV_DROP = V(0, -1, 0.55) -- the posed hand, further down than the pistol's while the block hand works
+local REV_POCKET = V(-0.1, -0.6, 0.3) -- the loader hand's pocket, below the frame (the muzzle-up dump lifts grip space)
 function Poses.revolver(u, arg)
-	local grip = ID:Lerp(REVOLVER_TILT, window(u, 0, 0.1, 0.8, 0.95))
-	grip *= ID:Lerp(MUZZLE_UP, window(u, 0.18, 0.24, 0.3, 0.38))
-	grip *= ID:Lerp(CFrame.new(0, 0.03, -0.03) * CFrame.Angles(rad(-5), 0, rad(4)), window(u, 0.55, 0.59, 0.62, 0.68)) -- the loader goes home
-	grip *= ID:Lerp(CFrame.Angles(rad(2), rad(-6), rad(-9)), window(u, 0.69, 0.72, 0.73, 0.8)) -- flicked shut
+	local grip = gripTrack(u, {
+		key(0, Z, Z), key(0.04, V(0.01, -0.015, 0.01), V(-3, 2, 3)), -- anticipation
+		key(0.1, RT * 1.06, RR * 1.08), key(0.13, RT, RR, true),
+		key(0.155, RT + V(0.004, 0, 0), RR + V(2, -3, -7)), key(0.19, RT, RR), -- the flick that throws the cylinder out
+		key(0.24, RT + V(0, 0.02, -0.07), RR + V(28, 0, 0)), key(0.27, RT + V(0, 0.025, -0.08), RR + V(33, 0, 1)), -- muzzle up, out
+		key(0.295, RT + V(0, 0.015, -0.06), RR + V(25, 0, -1)), -- the jolt that dumps the empties
+		key(0.36, RT, RR, true), key(0.5, RT + V(0.003, -0.003, 0), RR + V(1, 0, -1)), -- a drift while the loader comes
+		key(0.55, RT + V(0, -0.01, 0), RR + V(-2, 0, 0)), key(0.585, RT + V(0, 0.03, -0.03), RR + V(-5, 0, 4)), -- the loader goes home
+		key(0.62, RT, RR, true), key(0.69, RT, RR),
+		key(0.71, RT + V(0, 0, 0), RR + V(2, -6, -9)), key(0.74, RT + V(0, 0.004, 0), RR + V(-1, 1, 2)), key(0.77, RT, RR, true), -- flicked shut
+		key(0.88, RT * -0.06, RR * -0.06), key(0.96, Z, Z),
+	})
 	arg.swing = smooth(0.1, 0.18, u) * (1 - smooth(0.69, 0.73, u))
-	arg.eject = window(u, 0.2, 0.24, 0.27, 0.32)
-	arg.empty = u > 0.25 and u < 0.6 -- empties dumped .. the loader seats the new rounds
-	local pocket = Poses.PISTOL.pocket
+	arg.eject = window(u, 0.25, 0.28, 0.3, 0.34)
+	arg.empty = u > 0.265 and u < 0.6 -- empties dumped (just before the RevolverEject cue: no doubled rims) .. the loader seats
+	-- below the frame (Warden review A2/#4: the pistol pocket rides up into view with the tipped gun, so the loader
+	-- popped in and out in plain sight); the empty loader leaves with the hand, its rounds stay in the cylinder
+	local pocket = Poses.PISTOL.pocket + REV_POCKET
 	local seat = arg.seat or Vector3.zero
 	local hand = track(u, {
-		{ 0, pocket }, { 0.28, pocket, stop = true }, { 0.43, seat + Vector3.new(-0.1, -0.08, 0.2) }, { 0.5, seat + Vector3.new(0, 0, 0.1) },
+		{ 0, pocket }, { 0.3, pocket, stop = true }, { 0.43, seat + Vector3.new(-0.1, -0.14, 0.12) }, { 0.5, seat + Vector3.new(0, -0.02, 0.1) },
 		{ 0.565, seat - Vector3.new(0, 0, 0.012) }, { 0.585, seat, stop = true }, { 0.63, seat, stop = true }, -- driven home past the seat, settles
-		{ 0.67, seat + Vector3.new(-0.05, -0.02, 0.12) }, { 0.78, pocket },
+		{ 0.67, seat + Vector3.new(-0.05, -0.04, 0.12) }, { 0.78, pocket },
 	})
-	arg.hand, arg.fist, arg.arm = hand, u > 0.2 and u < 0.78, 1
-	arg.loader = (u > 0.28 and u < 0.64) and 1 or 0
+	-- the block hand + loader exist only from below the frame (u 0.33, Blender trace: fist y 1.12) until they're gone
+	-- again (0.75+): the dump's muzzle-up tip carries the pocket into view before that
+	arg.hand, arg.fist, arg.arm = hand, u > 0.33 and u < 0.8, 1
+	arg.loader = (u > 0.33 and u < 0.8) and 1 or 0
+	arg.loaderFull = u < 0.6 -- the rounds are the cylinder's from the seat on
 	arg.loaderOffset = hand - seat
 	local k = Poses.PISTOL
-	local down = track(u, { { 0, Vector3.zero }, { 0.03, Vector3.zero, stop = true }, { 0.13, k.down, stop = true }, { 0.8, k.down, stop = true }, { 0.95, Vector3.zero } })
+	-- the posed hand drops deeper than the pistol's (Warden review N1: the muzzle-up dump lifted it, fingers and all, into view)
+	local down = track(u, { { 0, Vector3.zero }, { 0.03, Vector3.zero, stop = true }, { 0.13, k.down + REV_DROP, stop = true }, { 0.8, k.down + REV_DROP, stop = true }, { 0.95, Vector3.zero } })
 	return grip, CFrame.new(down), 0, false, false, 0
 end
 
@@ -548,12 +655,149 @@ Poses.BREAK = {
 	-- in with the break, out after the snap. Play trace: nearest arm point 0.29+ through the whole reload
 	-- 0.28 low (was 0.15): the loading hand stays under the crosshair (user: lower on screen)
 	low = CFrame.new(0, -0.28, -0.04),
+	-- Thumper (one fat 40 mm round, its own pass: Poses.thumper). Grip-space load pose about the elbow: the gun turns
+	-- muzzle-left 35 and tips down a touch so its LEFT side faces the eye and the open breech stands beside the receiver,
+	-- its bore up (Play 2026-11-28: canted muzzle-up, the bore pointed at the eye and the tall receiver hid the breech and
+	-- the case behind it); thTP keeps the grip where it was (the turn is about the elbow)
+	thTP = Vector3.new(0.32, 0.06, -0.12),
+	thTR = Vector3.new(-6, 35, 0),
+	thLow = CFrame.new(0.02, -0.12, -0.08), -- lowered: the eye looks down onto the breech (0.18 sank it off the screen while the hand fetched)
+	-- the block fist holds / pushes a round from behind its rim's left edge: thRim back from the round's centre along the
+	-- bore (the 40 mm case's rim is 0.125 behind its centre), thHold to the side (clear of the receiver's breech face)
+	thRim = 0.2,
+	thHold = Vector3.new(-0.1, 0.03, -0.045), -- (up and forward a touch: the corner grazed the receiver face)
+	thExtract = 0.1, -- the extractor lifts the spent case this far as the barrel drops
+	thShort = 0.08, -- the push stops with the round this far out
+	thSide = Vector3.new(-0.1, 0.04, 0.02), -- the approach to the breech: in from the left (offsets from the target)
+	thToss = Vector3.new(-0.2, -0.1, -0.14), -- the flick that throws the spent case away: camera left and down (grip left points at the eye in the turn)
+	thClear = Vector3.new(-0.22, 0.02, 0.1), -- off the fore-end as the flick drops it, out to the left
+	thPocket = Vector3.new(-0.3, -0.58, -0.05), -- off screen, lower left (offset from the resting fist)
+	thPress = Vector3.new(0, 0.013, -0.05), -- the press on the breech end, along the open barrel's top (off the ladder sight)
 }
 local SHELL_OUT = 0.22 -- a fresh shell lines up this far back from seated
 local PUSH = 0.1 -- how far the hand starts it in before letting go
 local EXTRACT = 0.05 -- the extractor lifts the hulls this far before they fly
 
+-- Thumper (one fat 40 mm round), Anim Lab pass from the CoD study (SPW 40MM / RPG-7, vault/anim-study.md): a dip, then
+-- the gun swings muzzle-left to show its left side (past, settle) while the flick drops the barrel open; the block fist
+-- hooks the spent case off the extractor, draws it out and flicks it away left (our twist: no ejector, the hand throws
+-- it), drops for a fresh round, brings it up on an arc, lines it up behind the chamber (a beat), thumbs it home (the
+-- gun gives), then presses the raised breech end down: it rides it part way and lets go, the barrel snaps shut (the
+-- gun jolts up) and the hand goes back round the left to the fore-end (a slap from under played below the screen).
+-- The fist works in one space here, offsets from its resting spot (arg.rest); arg.straight only moves the shoulder.
+local function thumper(u, arg)
+	local k = arg.keys or Poses.BREAK
+	local bb, seat, R = arg.boreBack, arg.seat[1], arg.rest
+	local TP, TR = k.thTP, k.thTR
+	local grip = gripTrack(u, {
+		key(0, Z, Z),
+		key(0.04, V(0, -0.012, 0.01), V(-2.5, 0, -2)), -- anticipation: dips and rolls the other way
+		key(0.09, TP * 0.6, TR * 0.55),
+		key(0.14, TP * 1.08, TR * 1.1), -- swings past the pose (the flick that drops the barrel)
+		key(0.19, TP, TR, true),
+		key(0.23, TP + V(-0.006, 0.004, 0.004), TR + V(0, 0, 2)), -- the case comes out: the gun tugs toward the hand
+		key(0.28, TP, TR),
+		key(0.45, TP + V(0.004, -0.004, 0), TR + V(1, 0, -1)), -- a slow drift while the hand fetches
+		key(0.55, TP + V(0, -0.006, 0), TR + V(-1.5, 0, 0)),
+		key(0.59, TP + V(0.008, -0.014, -0.006), TR + V(-3, 0, -2)), -- the thumb drives it home: the gun gives
+		key(0.635, TP, TR, true),
+		key(0.67, TP + V(0, -0.012, 0.004), TR + V(-2.5, 0, -1)), -- the press on the breech pushes the gun down a touch
+		key(0.7, TP + V(0, 0.02, 0.008), TR + V(5, 0, 1.5)), -- the barrel snaps shut: the gun jolts up
+		key(0.75, TP * 0.6, TR * 0.55), -- straight on back up while the hand goes round to the fore-end
+		key(0.88, V(0.006, -0.008, 0.008), V(-2.5, 0.4, -1.6)), -- back to the hold, past it
+		key(0.96, Z, Z),
+		key(0.97, Z, Z),
+		key(1, Z, Z),
+	})
+	-- the barrel: the flick drops it open (it bounces off the stop); the press rides it half way, then it snaps shut
+	local open
+	if u < 0.635 then
+		open = keyed(u, { { 0, 0 }, { 0.08, 0 }, { 0.12, 1.07 }, { 0.15, 1 }, { 0.635, 1 } })
+	elseif u < 0.67 then
+		open = 1 - 0.35 * smooth(0.635, 0.67, u)
+	else
+		open = 0.65 * math.max(0, 1 - (u - 0.67) / 0.025)
+	end
+	local o = math.min(open, 1)
+	-- a spot held on the open barrel, carried as the barrel closes to o (the fist presses the breech end down)
+	local angle = math.atan2(bb.Y, bb.Z)
+	local function ride(spot, at)
+		return arg.hinge + CFrame.Angles(angle * (1 - at), 0, 0):VectorToWorldSpace(R + spot - arg.hinge) - R
+	end
+	local function fore(at)
+		return arg.foreAt(at) - arg.hand + arg.drop * at
+	end
+	-- spots, offsets from the resting fist: the fist sits k.thRim behind a round's base, along the bore
+	local grab = seat + bb * (k.thExtract + k.thRim) + k.thHold - R -- on the spent case's rim (the extractor lifted it)
+	local out = grab + bb * 0.14 -- the case drawn clear of the chamber
+	-- the push stops with the round thShort out (the block fist can't follow it into the breech), it slides home itself
+	local home = seat + bb * (k.thRim + k.thShort) + k.thHold - R
+	local line = home + bb * 0.22 -- lined up behind the chamber, a clear gap before its mouth (0.16 left none, review)
+	-- on the breech end, over the seated round; it rides only a third of the way (further, the fist ran into the ladder
+	-- sight and the cuff into the breech as it neared the receiver)
+	local press = home + bb * 0.06 + k.thPress
+	local pos
+	if u < 0.05 then
+		pos = fore(o) -- on the fore-end until the flick
+	elseif u >= 0.635 and u < 0.67 then
+		pos = ride(press, o) -- presses the breech end down, riding it a third of the way
+	elseif u >= 0.67 then -- lets go (the barrel snaps shut) and goes round the left of the gun to the fore-end
+		local off = ride(press, 0.65)
+		pos = track(u, {
+			{ 0.67, off },
+			{ 0.69, off + V(-0.1, 0.08, 0.04) }, -- off it, up and left
+			{ 0.765, V(-0.22, 0, 0.02) }, -- beside the gun
+			{ 0.81, V(-0.06, -0.05, 0.02) },
+			{ 0.86, Z, stop = true }, -- the fore-end hold
+			{ 1, Z },
+		})
+	else
+		pos = track(u, {
+			{ 0.05, Z },
+			{ 0.09, k.thClear }, -- lets go and steps out left before the flick drops the fore-end
+			{ 0.15, grab + k.thSide },
+			{ 0.18, grab, stop = true }, -- hooks the rim (a beat)
+			{ 0.2, grab },
+			{ 0.26, out },
+			{ 0.29, out + k.thToss * 0.6 }, -- the flick: the case flies (CaseToss)
+			{ 0.32, out + k.thToss },
+			{ 0.39, k.thPocket, stop = true },
+			{ 0.41, k.thPocket },
+			{ 0.48, line + k.thSide * 1.6 + V(0, -0.06, 0.02) }, -- up on an arc from the lower left, the round shown (in at the line-up's height: lower, its nose swept the hinge)
+			{ 0.53, line, stop = true }, -- lined up behind the chamber, a beat
+			{ 0.565, line },
+			{ 0.61, home, stop = true }, -- thumbed in (the round slides the last of the way)
+			{ 0.635, press }, -- onto the breech end
+		})
+	end
+	-- the round rides ahead of the fist along the bore: the spent case from the hook to the flick, the fresh one from the
+	-- pocket until it's home (grip-space offset from seated)
+	local function held(p)
+		return R + p - bb * k.thRim - k.thHold - seat
+	end
+	local old = u < 0.29 -- hidden on the CaseToss frame (its flying copy spawns there: two cases showed for a frame)
+	local shellAt = { Vector3.zero }
+	if old then
+		-- (lifted once the barrel is fully open: the open bore's direction mid-swing pushed it into the frame)
+		shellAt[1] = u < 0.18 and bb * k.thExtract * smooth(0.145, 0.175, u) or held(pos)
+	elseif u < 0.61 then
+		shellAt[1] = held(pos)
+	else -- let go: it slides the last of the way home
+		shellAt[1] = bb * k.thShort * (1 - smooth(0.61, 0.635, u))
+	end
+	arg.open, arg.old, arg.fresh, arg.shellAt = open, old, u >= 0.4 and open > 0.02, shellAt
+	arg.lever = keyed(u, { { 0, 0 }, { 0.03, 0 }, { 0.07, 1 }, { 0.7, 1 }, { 0.72, 0 } })
+	-- the shoulder only: the high loading shoulder for the breech work, the normal one again as the hand goes under the
+	-- fore-end (level from the high one, the cuff ran 0.04 into the fore-end's belly as it rode it shut)
+	arg.straight = keyed(u, { { 0, 0 }, { 0.05, 0 }, { 0.13, 1 }, { 0.74, 1 }, { 0.84, 0 } })
+	arg.low, arg.lowAt = keyed(u, { { 0, 0 }, { 0.1, 1 }, { 0.7, 1 }, { 0.86, 0 } }), k.thLow
+	return grip, CFrame.new(pos), 0, false, false, 0
+end
+
 function Poses.breakAction(u, arg)
+	if arg.single then
+		return thumper(u, arg)
+	end
 	local k = arg.keys or Poses.BREAK
 	local tilt = arg.tilt or k.tilt
 	local grip = keyed(u, {
@@ -571,9 +815,7 @@ function Poses.breakAction(u, arg)
 	local seat2 = arg.seat[2] or arg.seat[1]
 	local h1 = arg.seat[1] + back - k.hold - arg.pivot
 	local h2 = seat2 + back - k.hold - k.gap - arg.pivot
-	-- one fat round (Thumper): a shorter push, the block fist went 0.037 into the receiver behind the 40mm chamber (Play scan
-	-- 2026-11-27); the Coachgun keeps its own
-	local push = arg.boreBack * (arg.single and 0.06 or PUSH)
+	local push = arg.boreBack * PUSH
 	local in1, in2 = h1 - push, h2 - push
 	local pos = keyed(u, {
 		{ 0, fore }, { 0.18, fore }, { 0.29, fore + k.pocket }, { 0.33, fore + k.pocket }, { 0.38, h1 + k.over + k.beside },
@@ -581,16 +823,6 @@ function Poses.breakAction(u, arg)
 		{ 0.62, in2 }, { 0.65, h2 + k.over }, { 0.69, h2 + k.over + k.beside }, { 0.73, fore + k.beside },
 		{ 0.76, fore + k.under }, { 0.79, fore }, { 1, fore },
 	})
-	if arg.single then -- one fat round (Thumper): in over the top, pushed home, out
-		-- (the flip turns the gun under the block fist, which keeps the arm's angle: its corner went 0.04 into the fat fore-end's
-		-- belly, Play scan 2026-11-27; the hand dips through it)
-		local dip = Vector3.new(0, -0.05, 0.01)
-		pos = keyed(u, {
-			{ 0, fore }, { 0.08, fore }, { 0.12, fore + dip }, { 0.18, fore + dip * 0.4 }, { 0.29, fore + k.pocket }, { 0.33, fore + k.pocket }, { 0.4, h1 + k.over + k.beside }, { 0.45, h1 + k.over },
-			{ 0.51, h1 }, { 0.6, in1 }, { 0.64, in1 + arg.boreBack * 0.07 }, { 0.69, h1 + k.over + k.beside }, { 0.73, fore + k.beside },
-			{ 0.76, fore + k.under }, { 0.79, fore }, { 1, fore },
-		})
-	end
 	local load = keyed(u, { { 0, 0 }, { 0.25, 0 }, { 0.35, 1 }, { 0.67, 1 }, { 0.75, 0 } })
 	local left = CFrame.new(pos + k.nudge * load)
 	-- the straight loading arm blends in and out while the hand is below the screen
@@ -605,7 +837,7 @@ function Poses.breakAction(u, arg)
 		shellAt = { lift, lift }
 	else
 		local loose = back - push -- where a shell is when the hand lets go
-		local let = arg.single and 0.6 or 0.49
+		local let = 0.49
 		shellAt[1] = u < let and pos - h1 + back or loose * (1 - smooth(let, let + 0.025, u))
 		shellAt[2] = u < 0.62 and pos - h2 + back or loose * (1 - smooth(0.62, 0.64, u))
 	end
@@ -658,11 +890,22 @@ end
 
 -- Pump-action: snap the fore-end back (the left hand rides with it), spent shell out, slam forward.
 local PUMP_TRAVEL = 0.17
+-- the hand rides 0.11 of the stroke (the fist slides along the fore-end) and dips: riding the full 0.17 put the glove cuff
+-- 0.057 into the receiver and the watch strap into the saddle at pump-back (review E10)
+local PUMP_HAND = Vector3.new(0, -0.015, PUMP_TRAVEL - 0.06)
 function Poses.pump(u)
 	local back = smooth(0, 0.38, u) * (1 - smooth(0.5, 0.82, u))
 	local grip = ID:Lerp(CFrame.new(0, -0.02, 0.03) * CFrame.Angles(rad(4), 0, rad(-3)), window(u, 0, 0.3, 0.6, 1))
-	return grip, CFrame.new(0, 0, PUMP_TRAVEL * back), 0, false, false, PUMP_TRAVEL * back
+	return grip, CFrame.new(PUMP_HAND * back), 0, false, false, PUMP_TRAVEL * back
 end
+-- the shell reload's closing pump: the hand is still coming back from the belt, so the stroke waits for it to land (rest-
+-- layer review S1: it racked with no hand on it, seen only at full speed)
+function Poses.pumpLoad(u)
+	local back = smooth(0.4, 0.62, u) * (1 - smooth(0.68, 0.9, u))
+	local grip = ID:Lerp(CFrame.new(0, -0.02, 0.03) * CFrame.Angles(rad(4), 0, rad(-3)), window(u, 0.4, 0.58, 0.75, 1))
+	return grip, CFrame.new(PUMP_HAND * back), 0, false, false, PUMP_TRAVEL * back
+end
+Poses.cues.pumpLoad = { { 0.42, "Pump" }, { 0.5, "Eject" } } -- the hull flies mid rear stroke (it showed ~0.1 s after the stroke, review v4)
 
 -- The simple left arm (user rules 2026-11-25: every reload uses the LEFT hand; the left arm is the straight arm with the
 -- block hand everywhere). These poses move the block hand only: `left` is its offset (grip space) from the gun's hold.
@@ -768,11 +1011,24 @@ Poses.cues.pistol = { { 0.14, "SlideBack" }, { 0.185, "MagOut" }, { 0.59, "MagIn
 -- back for the next. Offsets from the belt spot. arg: toPort = belt -> shell lined up behind the port. Writes
 -- arg.shell (0 = hidden, else how far the shell still has to go, 1 = in the hand).
 function Poses.shellIn(u, arg)
-	local lined, home = arg.toPort + Vector3.new(0, -0.05, 0.12), arg.toPort
-	local p = track(u, { { 0, Vector3.zero }, { 0.08, Vector3.zero, stop = true }, { 0.4, lined }, { 0.6, home, stop = true }, { 0.68, home, stop = true }, { 0.95, Vector3.zero } })
+	-- Anim Lab (CoD Bryson 800 3:28): the hand arcs up from under the gun (not a straight line), lines the shell up behind
+	-- the port (a beat), thumbs it a hair past home and back while the gun bobs down with the push and settles, then arcs
+	-- down for the next one
+	local lined, home = arg.toPort + Vector3.new(-0.02, -0.18, 0.05), arg.toPort -- lined up BELOW the port with a gap, a push long enough to read (review: 0.07 back butted the trigger guard; 0.12 back put the fist on the right pinky; 0.12 below moved 8 px)
+	local push = (home - lined).Unit
+	local p = track(u, {
+		{ 0, Vector3.zero }, { 0.06, Vector3.zero, stop = true }, { 0.2, arg.toPort * 0.45 + Vector3.new(-0.03, -0.08, 0.04) },
+		{ 0.38, lined }, { 0.45, lined + push * 0.01, stop = true }, -- lined up behind the port, a beat
+		{ 0.57, home + push * 0.008 }, { 0.61, home, stop = true }, { 0.68, home, stop = true },
+		{ 0.8, arg.toPort * 0.5 + Vector3.new(-0.05, -0.1, 0.05) }, { 0.95, Vector3.zero },
+	})
 	arg.shell = u > 0.05 and u < 0.6
-	local push = window(u, 0.55, 0.61, 0.61, 0.75)
-	return CFrame.new(0, 0.012 * push, -0.012 * push) * CFrame.Angles(rad(1.5 * push), 0, 0), CFrame.new(p), 0, false, false, 0
+	local grip = gripTrack(u, {
+		key(0, Z, Z), key(0.3, V(0, 0.004, 0), V(0, 0, 1.5)), key(0.5, Z, Z),
+		key(0.59, V(0, -0.014, 0.01), V(-3, 0, -1)), -- the push bobs the gun down
+		key(0.67, V(0, 0.004, -0.003), V(0.8, 0, 0.3)), key(0.78, Z, Z),
+	})
+	return grip, CFrame.new(p), 0, false, false, 0
 end
 
 local LOWERED = CFrame.new(0.05, -0.55, 0.25) * CFrame.Angles(rad(-40), 0, rad(12))

@@ -56,6 +56,7 @@ E. Weapons + feel
 - E12 Reloads keep the gun close: small turns, no wide profile swing, the right (gun) arm never extends out; compare against the user-approved version side by side (pistol v5-vs-v8 sheet).
 - E13 Improve, don't remake: a reload change keeps the original structure; the PR shows a before/after sheet at the same u values (old main vs new) so a structural replacement is visible.
 - E14 A reviewer fix that moves the look far from the user-approved one is held for the user, not shipped (the pistol drifted v5 -> v8 one FAIL at a time).
+- E15 A local reload tweak (one beat) is diffed against the previous version of the SAME gun over the whole reload (Lune samples): only the intended u-range may change (Kestrel #396 meant to change u<0.12 and silently dropped its bolt charge, #397).
 
 F. UI
 - F1 A UI change leaves the PC layout unchanged: home columns, title and pages sit fully on screen at 1080p and smaller windows (#355 shifted the menu 120 px up-left).

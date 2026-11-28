@@ -249,6 +249,26 @@ def frame_mats(f):
 
 from bpy_extras.object_utils import world_to_camera_view
 
+def obb_depth(ma, ha, mb, hb):
+    """SAT overlap depth of two boxes (matrices + half sizes), 0 = apart"""
+    ra, rb = ma.to_3x3(), mb.to_3x3()
+    A = [ra.col[i].normalized() for i in range(3)]
+    B = [rb.col[i].normalized() for i in range(3)]
+    d = mb.translation - ma.translation
+    axes = A + B + [a.cross(b) for a in A for b in B]
+    best = 9.0
+    for ax in axes:
+        if ax.length < 1e-6:
+            continue
+        ax = ax.normalized()
+        pa = sum(ha[i] * abs(ax.dot(A[i])) for i in range(3))
+        pb = sum(hb[i] * abs(ax.dot(B[i])) for i in range(3))
+        o = pa + pb - abs(d.dot(ax))
+        if o <= 0:
+            return 0.0
+        best = min(best, o)
+    return best
+
 ARM_BOXES = [(rest, Vector(o["half"])) for o, kind, rest in parts if kind == "straight"]
 def arm_cover(F, aspect):
     """vault baseline: a 24x14 ray grid vs the straight arm's boxes -> (% of cells hit, hits in the 48 centre cells)"""
@@ -357,6 +377,15 @@ for i, f in enumerate(frames):
                     worst[key] = (g, a.name + "x" + b.name)
         for k, v in worst.items():
             tr[k] = [round(v[0], 3), v[1]]
+        # the block fist vs the right arm and the gun (reviewer E2: it sank into the right cuff at the seat)
+        fist_m = ms["straight"] @ T(0, 0, FIST_AT)
+        worst = (0.0, "")
+        for o2, kind2, rest2 in parts:
+            if kind2 in ("right", "gun", "Slide", "Barrels") and ms.get(kind2) is not None:
+                d2 = obb_depth(fist_m, FIST / 2, ms[kind2] @ rest2, Vector(o2["half"]))
+                if d2 > worst[0]:
+                    worst = (d2, kind2 + ":" + o2.name)
+        tr["fistHit"] = [round(worst[0], 3), worst[1]]
     trace.append(tr)
     sc.render.filepath = os.path.join(out, "f_%03d.png" % i)
     bpy.ops.render.render(write_still=True)

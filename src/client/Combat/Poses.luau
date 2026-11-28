@@ -424,7 +424,7 @@ Poses.RELOAD.Vandal = swapSpec({ tilt = { V(0.275, 0.289, -0.767), V(20, 60, -30
 	handle = V(-0.055, 0.01, 0), handleVia = V(-0.08, -0.05, 0.03), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
 -- Kestrel (bullpup): the gun rolls further and lifts so the well behind the grip shows; the hand goes back under the stock
 Poses.RELOAD.Kestrel = swapSpec({ tilt = { V(-0.06, 0.14, 0.05), V(12, 8, -30) }, boltTilt = RIFLE_SLAP, clear = 0.09, early = 0.82,
-	wrap = V(-0.04, -0.14, 0.04), via = V(-0.12, -0.08, 0.03), -- (Anim Lab: the clear path; ref FR Avancer 4:37)
+	wrap = V(-0.04, -0.14, 0.04), via = V(-0.12, -0.08, 0.03), side = V(-0.07, 0, 0), -- (Anim Lab: the clear path, the fist on the mag's left: the right hand's strap sits behind the bullpup well; ref FR Avancer 4:37)
 	magGap = 0.1, charge = "bolt", seat = { V(0, 0.035, 0.015), V(7, 0, 2) } })
 -- Bulwark (7.62): a heavier buck; side charging handle
 Poses.RELOAD.Bulwark = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, clear = 0.065, early = 0.82, wrap = V(-0.04, -0.14, 0.04),
@@ -848,7 +848,7 @@ function Poses.shellIn(u, arg)
 	-- Anim Lab (CoD Bryson 800 3:28): the hand arcs up from under the gun (not a straight line), lines the shell up behind
 	-- the port (a beat), thumbs it a hair past home and back while the gun bobs down with the push and settles, then arcs
 	-- down for the next one
-	local lined, home = arg.toPort + Vector3.new(0, -0.05, 0.12), arg.toPort
+	local lined, home = arg.toPort + Vector3.new(-0.02, -0.06, 0.07), arg.toPort -- (0.12 back put the fist on the right pinky)
 	local push = (home - lined).Unit
 	local p = track(u, {
 		{ 0, Vector3.zero }, { 0.06, Vector3.zero, stop = true }, { 0.2, arg.toPort * 0.45 + Vector3.new(-0.03, -0.08, 0.04) },

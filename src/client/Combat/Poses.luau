@@ -253,7 +253,7 @@ do
 			}
 		end
 	end
-	Poses.RELOAD.Sovereign = pistolSpec(V(-0.17, 0.16, 0.21))
+	-- (Sovereign: below, on the Pistol v9 builder)
 	-- Pistol v9 (user 2026-11-28: v8's profile turn swung the gun out on a straight right arm; wanted the empty-mag reload
 	-- with the slide-release click). Back to the approved v5 structure and pose (assets/anim-review/pistol/v5-vs-v8.png):
 	-- close to the body, small angles. The old mag drops free (a small tip, no throw), the fresh one lines up under the well
@@ -261,8 +261,11 @@ do
 	-- release: the gun twitches with the press, the slide snaps home, the gun jolts (a block fist on the slide stop ran into
 	-- the right hand's fingers wrapping the grip, or covered the slide). Tac is the same minus the release.
 	-- (Poses.PISTOL.load / loadTurn: v5's pose, turned about the grip, lower)
-	Poses.RELOAD.Pistol = function(arg, empty)
-		local T5, TR5 = Poses.PISTOL.load, Poses.PISTOL.loadTurn
+	-- o (per gun): load / loadTurn = the pose, line = the line-up depth (mag length + 0.05), buck / slam = the seat's and the
+	-- slide's jolt (position, turn), settle = when the gun is back on the load pose after the slam
+	local function releaseSpec(o)
+		return function(arg, empty)
+		local T5, TR5 = o.load or Poses.PISTOL.load, o.loadTurn or Poses.PISTOL.loadTurn
 		-- (v5) the fist under the baseplate, a touch front-left (HOLD: right under it, it sat 0.07 in the right glove cuff
 		-- while the mag went home; seatGap carries the same offset so the mag still moves only along the well)
 		local HOLD = V(-0.05, 0, -0.05)
@@ -281,11 +284,11 @@ do
 			key(0.28 * s, T5, TR5, true),
 			key(0.5 * s, T5 + V(0.004, -0.004, 0), TR5 + V(1, 0, -1)), -- a slow drift while the hand fetches
 			key(0.59 * s, T5 + V(0, -0.012, 0), TR5 + V(-2.5, 0, 0)), -- braces for the push
-			key(0.66 * s, T5 + V(0, 0.04, 0.01), TR5 + V(6, 0, 2)), -- the palm drives it home: the gun bucks up
+			key(0.66 * s, T5 + o.buck[1], TR5 + o.buck[2]), -- the palm drives it home: the gun bucks up
 			key(0.7 * s, T5 + V(0, -0.01, -0.004), TR5 + V(-2.5, 0, -0.8)),
 			key(0.74 * s, T5, TR5, true),
 		}
-		local under = S + O * 0.39 -- lined up square under the well with a 0.05 gap (the mags are 0.30-0.34 long)
+		local under = S + O * o.line -- lined up square under the well with a 0.05 gap
 		local hand = {
 			{ 0, P }, { 0.28 * s, P, stop = true }, { 0.43 * s, under + O * 0.12 + V(-0.14, 0, 0.04) },
 			{ 0.52 * s, under, stop = true }, -- lined up under the well, a beat
@@ -297,9 +300,9 @@ do
 		do
 			for _, k in {
 				key(0.625, T5 + V(0, -0.006, 0), TR5 + V(-1.5, 0, 1.5), true), -- the thumb presses the release: a twitch
-				key(0.645, T5 + V(0, 0.014, 0.018), TR5 + V(5, 0, 2.5)), -- the slide slams home: the gun jolts back and up
+				key(0.645, T5 + o.slam[1], TR5 + o.slam[2]), -- the slide slams home: the gun jolts back and up
 				key(0.685, T5 + V(0, -0.004, -0.004), TR5 + V(-1.5, 0, -0.5)),
-				key(0.72, T5, TR5),
+				key(o.settle, T5, TR5),
 				key(0.84, V(0.008, -0.006, 0.008), V(-2.2, 0.4, 1.6)), -- back to the hold, past it
 				key(0.93, Z, Z),
 			} do
@@ -324,7 +327,19 @@ do
 			down = { { 0, Z }, { 0.03, Z }, { 0.13, Poses.PISTOL.down }, { back, Poses.PISTOL.down }, { back + 0.11, Z } },
 			cues = cues,
 		}
+		end
 	end
+	Poses.RELOAD.Pistol = releaseSpec({
+		line = 0.39, -- (the pose: Poses.PISTOL.load / loadTurn) the mags are 0.30-0.34 long
+		buck = { V(0, 0.04, 0.01), V(6, 0, 2) }, slam = { V(0, 0.014, 0.018), V(5, 0, 2.5) }, settle = 0.72,
+	})
+	-- Sovereign (hand cannon) v9: the Pistol's reload with the weight of the Desert Eagle references (MWII 2022, CS2, BF4,
+	-- Insurgency Sandstorm; vault/anim-study.md): the gun stays low and close, the heavy mag drops free, the palm SLAPS the
+	-- fresh one home (a bigger buck), the heavy slide slams harder and the gun takes longer to settle
+	Poses.RELOAD.Sovereign = releaseSpec({
+		line = 0.36, -- its mag is 0.30 long
+		buck = { V(0, 0.055, 0.014), V(8, 0, 2.5) }, slam = { V(0, 0.02, 0.026), V(7, 0, 3.2) }, settle = 0.75,
+	})
 	-- Nova (wonder pistol: a power cell in the grip, no slide): the pistol's reload (ref P890 / .50 GS), always the tac
 	-- one, with our own beats: the dip is a vent (the spent cell hisses before the flick throws it), and once the fresh
 	-- cell is home the core spins up in the hand: a fine hum (small fast rolls) before it goes back past the hold

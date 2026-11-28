@@ -53,6 +53,9 @@ E. Weapons + feel
 - E9 Longbow: after every shot the RIGHT hand visibly cycles the bolt on the right side (the hand must actually show).
 - E10 Clip scans cover the whole visible arm (fist, cuff, watch, sleeve), the resting hold included, not just the fist (the Mauler's wrist sat 0.10 inside its drum while every fist scan was clean).
 - E11 Judge reload timing from a real-time video (video_capture of each reload at full speed), not frozen frames: frozen DevPoseU frames converge and hide sequencing bugs (the Shotgun's end pump racked before the hand reached it).
+- E12 Reloads keep the gun close: small turns, no wide profile swing, the right (gun) arm never extends out; compare against the user-approved version side by side (pistol v5-vs-v8 sheet).
+- E13 Improve, don't remake: a reload change keeps the original structure; the PR shows a before/after sheet at the same u values (old main vs new) so a structural replacement is visible.
+- E14 A reviewer fix that moves the look far from the user-approved one is held for the user, not shipped (the pistol drifted v5 -> v8 one FAIL at a time).
 
 F. UI
 - F1 A UI change leaves the PC layout unchanged: home columns, title and pages sit fully on screen at 1080p and smaller windows (#355 shifted the menu 120 px up-left).
@@ -68,3 +71,4 @@ F. UI
 - 2026-11-28 pistol reload v4: the new mag looked like a mesh clipping into the gun, not a separate mag going in. → E6.
 - 2026-11-28 specials review (lead relay): the Mauler's left wrist (GloveCuff) sat inside its drum at the resting hold and on the tac return; only the fist had been scanned. → E10.
 - 2026-11-28 rest-layer review (lead relay): the Shotgun's end pump racked with no hand on it, visible only in real time; every PR had said "not checked: full speed". → E11.
+- 2026-11-28 user tested the reloads (lead relay): Pistol + Sovereign angles too wide, the arm extends out too much, wanted the empty-mag drop + slide-release reload; no real Desert Eagle research; Kestrel arm in the way; reloads were remade, not improved. → E12-E14.

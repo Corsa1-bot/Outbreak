@@ -136,3 +136,7 @@ left side + grip; the heavy mag DROPS free (no throw); the fresh mag comes up fr
 heavier buck than a pistol); empty: a slide-release click (thumb) and a jolt as the heavy slide slams, then a settle.
 Ours (Sovereign = hand cannon): Pistol v9's structure (user-approved v5 look) with the hand-cannon weight: a palm slap +
 bigger buck at the seat, a heavier slide jolt, a slightly longer settle; tilt kept small (no profile turn, no extended arm).
+- Long guns in a pistol-style reload (Vandal, Nova; Play 2026-11-28): on the Pistol's pitch (~30) the long body's muzzle rises
+  over the crosshair. LOWERING the gun hides the hands' work below the screen; cut the PITCH instead (~0.01 y per degree at
+  the muzzle), keep the grip at its old height (y about -0.2) and pull z back (less pitch pushes the grip out). Measure grip +
+  muzzle in camera space at u 0.25/0.45/0.6 and the fist/mag screen Y before the video.

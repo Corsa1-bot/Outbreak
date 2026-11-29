@@ -614,8 +614,8 @@ do
 			return s.SEAT + off + hold - r
 		end
 		local arrow = {
-			{ 0.28, take }, { 0.34, take + s.DRAW, stop = true }, -- drawn back out of the clips (0.34: the carry under the bow gets the time, E16)
-			{ 0.45, s.UNDER }, { 0.52, s.SIDE }, -- under the bow and up its left side
+			{ 0.28, take }, { 0.36, take + s.DRAW, stop = true }, -- drawn back out of the clips
+			{ 0.47, s.UNDER }, { 0.535, s.SIDE }, -- under the bow and up its left side (0.47 / 0.535: the carry under eased, E16)
 			{ 0.57, s.AHEAD, stop = true }, { 0.63, V(0, 0, -0.012) }, { 0.67, Vector3.zero, stop = true }, -- on the rail, slid home
 		}
 		local function holdAt(u)
@@ -720,7 +720,10 @@ function Poses.revolver(u, arg)
 	local hand = track(u, {
 		{ 0, pocket }, { 0.3, pocket, stop = true }, { 0.43, seat + Vector3.new(-0.1, -0.14, 0.12) }, { 0.5, seat + Vector3.new(0, -0.02, 0.1) },
 		{ 0.565, seat - Vector3.new(0, 0, 0.012) }, { 0.585, seat, stop = true }, { 0.63, seat, stop = true }, -- driven home past the seat, settles
-		{ 0.67, seat + Vector3.new(-0.05, -0.04, 0.12) }, { 0.78, pocket },
+		-- (the on-screen first third of the way out slowly, the rest below the frame: hand-speed gate E16)
+		{ 0.67, seat + Vector3.new(-0.05, -0.04, 0.12) },
+		{ 0.73, seat + Vector3.new(-0.05, -0.04, 0.12) + (pocket - seat - Vector3.new(-0.05, -0.04, 0.12)) * 0.35, stop = true },
+		{ 0.79, pocket },
 	})
 	-- the block hand + loader exist only from below the frame (u 0.33, Blender trace: fist y 1.12) until they're gone
 	-- again (0.75+): the dump's muzzle-up tip carries the pocket into view before that

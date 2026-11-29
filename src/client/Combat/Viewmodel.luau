@@ -1165,8 +1165,7 @@ local function swap(name)
 	weapons[name].model.Parent = arms.model
 	setFist(wantsFist(name)) -- melee handles sit in the closed fist; the plain knife keeps the posed hand
 	meleeSleeves(wantsFist(name))
-	fistShown = nil
-	leftGone = false -- (hideLeft below resets the arm; the next frame hides it again for a one-handed melee)
+	fistShown = nil -- (leftGone is kept: leaving a one-handed melee, the next frame restores the watch dial)
 	hideLeft(false)
 	local l = LEFT[name]
 	articulate(l and l.wrist, l and l.curl, l and l.thumb)

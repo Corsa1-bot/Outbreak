@@ -1165,7 +1165,7 @@ local function swap(name)
 	setFist(wantsFist(name)) -- melee handles sit in the closed fist; the plain knife keeps the posed hand
 	meleeSleeves(wantsFist(name))
 	fistShown = nil
-	leftGone = nil -- re-applied by the next frame (hideLeft below resets the arm)
+	leftGone = false -- (hideLeft below resets the arm; the next frame hides it again for a one-handed melee)
 	hideLeft(false)
 	local l = LEFT[name]
 	articulate(l and l.wrist, l and l.curl, l and l.thumb)
@@ -1841,16 +1841,16 @@ local function update(dt)
 	end
 	-- a one-handed melee (SIMPLE away): the posed left arm rides with the swinging rig, so it rose into the lower-left
 	-- corner in the Firebreak's overhead wind-up (review 2026-11-29): hide it outright while that melee is out
+	-- (every frame: simpleArm's hideLeft re-shows the arm whenever a swing starts or ends)
 	local leftOff = gun.simple ~= nil and gun.simple.away == true
-	if leftOff ~= leftGone then
-		leftGone = leftOff
+	if leftOff then
 		for _, p in leftParts do
-			p.LocalTransparencyModifier = leftOff and 1 or 0
+			p.LocalTransparencyModifier = 1
 		end
-		if not leftOff then
-			hideLeft(fistShown == true)
-		end
+	elseif leftGone then
+		hideLeft(fistShown == true)
 	end
+	leftGone = leftOff
 end
 
 RunService:BindToRenderStep("Viewmodel", Enum.RenderPriority.Camera.Value + 2, update)

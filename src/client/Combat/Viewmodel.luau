@@ -241,12 +241,10 @@ if rightMain then
 end
 
 local leftParts = {}
-local leftGuis = {} -- the watch dial (SurfaceGui): LocalTransparencyModifier doesn't hide it
+local leftGuis = {} -- SurfaceGui -> its own Enabled (FX/Watch adds the dial after this loads; LocalTransparencyModifier doesn't hide it)
 for _, p in arms.model:GetDescendants() do
 	if p:IsA("BasePart") and p:FindFirstAncestor("LeftArm") then
 		table.insert(leftParts, p)
-	elseif p:IsA("SurfaceGui") and p:FindFirstAncestor("LeftArm") then
-		leftGuis[p] = p.Enabled
 	end
 end
 
@@ -1850,14 +1848,22 @@ local function update(dt)
 		for _, p in leftParts do
 			p.LocalTransparencyModifier = 1
 		end
-		for gui in leftGuis do
-			gui.Enabled = false -- (review 2026-11-29: the watch dial floated alone in the Firebreak wind-up)
+		for _, p in leftParts do
+			for _, gui in p:GetChildren() do
+				if gui:IsA("SurfaceGui") then
+					if leftGuis[gui] == nil then
+						leftGuis[gui] = gui.Enabled
+					end
+					gui.Enabled = false -- (review 2026-11-29: the watch dial floated alone in the Firebreak wind-up)
+				end
+			end
 		end
 	elseif leftGone then
 		hideLeft(fistShown == true)
 		for gui, on in leftGuis do
 			gui.Enabled = on
 		end
+		table.clear(leftGuis)
 	end
 	leftGone = leftOff
 end

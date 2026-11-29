@@ -293,7 +293,15 @@ function WeaponTidy.run(model: Instance): (number, number)
 		end
 	end
 	local trims = clipTrims(parts)
-	local fights = unfight(parts)
+	-- making one part proud can line it up with a third: repeat until none are left (up to 8 passes; most settle in 3-5)
+	local fights = 0
+	for _ = 1, 8 do
+		local n = unfight(parts)
+		fights += n
+		if n == 0 then
+			break
+		end
+	end
 	return trims, fights
 end
 

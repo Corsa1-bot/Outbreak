@@ -238,6 +238,18 @@ function FIX.Knife(model: Instance)
 	end
 end
 
+-- Knuckler (user 2026-11-29, still glitching after #404, ss7): the red washer between guard and blade was wider than
+-- both and showed as a loose red line along the guard's edge, and the bow's side trims sat half outside the bow as thin
+-- slivers along its lower edge. Both go.
+function FIX.Knuckler(model: Instance)
+	for _, n in { "Washer", "BowTrimL", "BowTrimR" } do
+		local p = model:FindFirstChild(n, true)
+		if p then
+			p:Destroy()
+		end
+	end
+end
+
 -- Firebreak: the white edge ran past the blade's slanted ends and its corner caps jutted out diagonally. The caps go,
 -- and each edge bevel ends where the slanted end bars cross it.
 function FIX.Firebreak(model: Instance)

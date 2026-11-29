@@ -27,3 +27,11 @@
 - When a reviewer FAIL pushes the look far from what the user approved, hold it for the user instead of drifting (the pistol went v5 -> v8 one reviewer fix at a time, away from the approved v5). (user via lead, 2026-11-28)
 - Research means real game references for that exact gun (e.g. the Desert Eagle in several games), logged with sources and keyframes in vault/anim-study.md before changing ours. (user via lead, 2026-11-28)
 - Reloads always play the empty-reload animation, tac or empty (keep the difference only in timing/ammo). (user, 2026-11-28)
+- Melee rest holds read awkward: pose them like Dead Island 2 viewmodels (user, 2026-11-28).
+- Melee/weapon front points away from the camera, into the world (dot check: grip->head . camera look > 0.5, edge facing away); the reviewer must compare against a real first-person reference frame side by side. (user via lead, 2026-11-28)
+- Melee pose = 2D landmark match to a reference frame (grip, tip, angle, length); the weapon lies ACROSS the view, tip.look 0.1-0.5 (0.7+ points it into the screen and foreshortens it to a stub). (lead review, 2026-11-28)
+- Melee holds match the USER's own reference screenshots first (axe: one hand mid-haft, head right below the horizon ~40 deg; katana near-vertical from the bottom edge out past the top; knuckler blade up-left at the horizon + left guard hand; chainsaw bar upright right of centre); a lead/DI2 pick never overrides them. (user via Anim Lab, 2026-11-28)
+- Check a merge's FULL output for conflicts (git diff --name-only --diff-filter=U), never tail it: a truncated tail let lessons.md / anim-study.md commit with conflict markers. (2026-11-28)
+- Animation frame checks sample at the game's frame rate (melee: u step 0.005 through Lune), never 0.02: one-frame flips hide between coarse samples. (reviewer via lead, 2026-11-28)
+- Melee follow-throughs sweep off a screen edge at the rest's distance; a weapon that recedes and shrinks after contact reads wrong (DI2/CoD never do it). (lead, 2026-11-28)
+- Hiding arm parts with LocalTransparencyModifier leaves their SurfaceGuis / Decals (the watch dial) showing; hide those too, and make visibility scans count GUIs, not just parts. (reviewer, 2026-11-29)

@@ -136,6 +136,43 @@ left side + grip; the heavy mag DROPS free (no throw); the fresh mag comes up fr
 heavier buck than a pistol); empty: a slide-release click (thumb) and a jolt as the heavy slide slams, then a settle.
 Ours (Sovereign = hand cannon): Pistol v9's structure (user-approved v5 look) with the hand-cannon weight: a palm slap +
 bigger buck at the seat, a heavier slide jolt, a slightly longer settle; tilt kept small (no profile turn, no extended arm).
+
+## Melee rest holds (Lane B, 2026-11-28; user: "holding almost all of them apart from knife super awkward")
+Reference: Dead Island 2 "All Melee Weapons Showcase" (YouTube h3dMb2pM9Xs; crowbar 2:53, cleaver 4:12, axe 6:26,
+fire axe 9:59, katana 10:22, sledgehammer 18:10), idle frames only, read in browser contact sheets, nothing saved.
+- One hand (crowbar, cleaver, axe): the fist sits LOW RIGHT (~65 % across, bottom 15 % of the screen), forearm in from
+  the bottom-right corner, wrist cocked so the weapon leans UP and INWARD 30-45 deg off vertical; the head / blade sits
+  in the upper-right quarter, side-on, edge toward the centre. Nothing crosses the crosshair at rest.
+- Two-hand heavy (sledge, fire axe two-hand): hands APART on the haft (lower hand at the bottom edge, upper hand a
+  forearm's length up), haft near vertical leaning a little right, head up right of centre; both forearms in from the
+  bottom (left one from the bottom-centre / left, crossing toward the haft).
+- Katana: both fists together on the long grip, low centre-right; the blade goes UP and ACROSS to the upper left
+  (~40 deg off vertical), the edge forward, the tip high in the left half. Reads long and clean, never covers the
+  crosshair.
+- Knuckles / short blade: fist forward and low right, knuckles toward the target, blade tip forward-left.
+- Chainsaw (no DI2 one; L4D2 / Back 4 Blood grammar): body low right, bar forward and a little down/left toward the
+  centre, right hand on the rear grip, left hand over the top wrap handle with its forearm in from the bottom-left.
+- Our twist: block fists (no fingers), a slow breathing sway the swings start from; heads bigger than DI2's.
+- Pass 1 (Lane B, 2026-11-28): offline loop tools/anim/melee_solve.py (camera-space grip spot + haft / forearm / edge
+  directions -> HIP + HOLD + SIMPLE fist) -> tools/anim/melee.py (Blender render of the BUILT melee from
+  tools/anim/melee_dump/*.txt + whole-arm SAT scan, fist-round-handle wraps split out, off-screen contacts flagged) ->
+  assets/anim-review/melee/<weapon>.png. Kept swings as keyed: every contact still lands on / beside the crosshair from
+  the new rests. Left over: the left cuff grazes the butt in the flat cuts' wind-ups (AxeCleave 0.12, KatanaFlat 0.10,
+  ~0.06 s): a fixed left shoulder can't follow a weapon laid on its side.
+- Pass 2 (2026-11-28, user: "why is the front of the weapons facing the player instead of outward"): pass 1 stood the
+  weapons up (grip->head . camera look: Firebreak -0.14, Hawk 0.16, Tsukiyo 0.31; the approved plain knife 0.92). DI2
+  frames side by side (fire axe, sledge, axe, hunting knife, katana) all run the weapon up AND away from a low-right fist.
+  New rests 0.70-0.84, edges away. The #369 swings already pointed out at contact (0.6-0.96), so Viewmodel SWING_FROM
+  eases each swing from the new rest into its unchanged #369 weapon path (A * keys * C); where that path put the forearm
+  across the lens (Tsukiyo diagonal 43 %, Knuckler punch 32 %) the fist turns on the handle to a searched swing grip
+  (`hand`). Gate numbers come from melee.py tipDot / edgeDot and tools/anim/melee_dotcheck.luau in Play.
+
+## User melee refs (2026-11-28, user screenshots via Anim Lab; outside the repo: scratchpad ref3 / shared notes melee/v3-userref)
+16:9 frame fractions (0,0 top left) — melee_rest2d.py inputs; these beat any other reference (review E19).
+- Firebreak (fire axe, DI2): ONE hand mid-haft, grip 0.58,0.81 -> head centre 0.72,0.58 (42 deg, length 0.34), head right of centre just below the horizon, handle runs on below the fist; td 0.2, face=1,0,-1 (head side-on, edge right), HOLD slide 0.55. Left arm away.
+- Tsukiyo (katana, DI2): fist at the bottom edge 0.61,0.97, blade near-vertical (66 deg) out past the top (tip 0.86,-0.02), td 0.1 (tip.look 0.16): the fist ~1.35 out so the tsuba stays small.
+- Knuckler (DI2 military-knife stance): right fist 0.73,0.78, blade up-left to 0.59,0.49 at the horizon (131 deg), td 0.3; left hand up as a guard low left (block fist, SIMPLE guard = camera point (-0.66,-0.56,-1.3)).
+- Ripsaw (BO1 chainsaw, 9:16 crop = middle 31.6 % of a 16:9 frame): bar upright just right of centre, nose 0.54,0.24, rear grip below the frame (0.56,1.25), td 0.25, chain underside toward the centre (face=-1,0,0).
 - Long guns in a pistol-style reload (Vandal, Nova; Play 2026-11-28): on the Pistol's pitch (~30) the long body's muzzle rises
   over the crosshair. LOWERING the gun hides the hands' work below the screen; cut the PITCH instead (~0.01 y per degree at
   the muzzle), keep the grip at its old height (y about -0.2) and pull z back (less pitch pushes the grip out). Measure grip +

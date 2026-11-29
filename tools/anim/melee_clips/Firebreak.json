@@ -1,0 +1,308 @@
+{
+ "weapon": "Firebreak",
+ "moves": {
+  "AxeOverhead": {
+   "time": 1.0,
+   "hit": 0.47,
+   "ref": "DI2 fire axe heavy (597.5 rest, 607.33 wind-up, 607.43 strike, 607.48 contact, 616 recovery)",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.1,
+     "g2": [
+      0.58,
+      0.74
+     ],
+     "t2": [
+      0.77,
+      0.58
+     ],
+     "note": "anticipation"
+    },
+    {
+     "u": 0.27,
+     "g2": [
+      0.62,
+      0.45
+     ],
+     "t2": [
+      0.8,
+      0.1
+     ],
+     "note": "lifting"
+    },
+    {
+     "u": 0.38,
+     "g2": [
+      0.72,
+      0.28
+     ],
+     "t2": [
+      1.05,
+      0.12
+     ],
+     "note": "wind-up: hands up high, haft across the top (DI2 607.33)",
+     "td": 0.1
+    },
+    {
+     "u": 0.43,
+     "g2": [
+      0.47,
+      0.62
+     ],
+     "t2": [
+      0.68,
+      0.32
+     ],
+     "note": "strike (DI2 607.43)",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.47,
+     "g2": [
+      0.3,
+      0.85
+     ],
+     "t2": [
+      0.42,
+      0.58
+     ],
+     "note": "contact (DI2 607.48)",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.56,
+     "g2": [
+      0.3,
+      1.45
+     ],
+     "t2": [
+      0.38,
+      1.18
+     ],
+     "note": "follow-through below the screen"
+    },
+    {
+     "u": 0.72,
+     "g2": [
+      0.42,
+      1.2
+     ],
+     "t2": [
+      0.52,
+      0.88
+     ],
+     "note": "recovery rising from the bottom left (DI2 616)"
+    },
+    {
+     "u": 0.87,
+     "g2": [
+      0.56,
+      0.71
+     ],
+     "t2": [
+      0.67,
+      0.4
+     ],
+     "note": "settle"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  },
+  "AxeCleave": {
+   "time": 0.85,
+   "hit": 0.36,
+   "ref": "side cleave right to left",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.1,
+     "g2": [
+      0.6,
+      0.72
+     ],
+     "t2": [
+      0.75,
+      0.6
+     ],
+     "note": "anticipation"
+    },
+    {
+     "u": 0.27,
+     "g2": [
+      0.8,
+      0.62
+     ],
+     "t2": [
+      0.99,
+      0.5
+     ],
+     "note": "drawn back right",
+     "rollRange": 15,
+     "maxLead": 15
+    },
+    {
+     "u": 0.36,
+     "g2": [
+      0.66,
+      0.76
+     ],
+     "t2": [
+      0.66,
+      0.38
+     ],
+     "note": "accelerating",
+     "maxLead": 70,
+     "rollRange": 60
+    },
+    {
+     "u": 0.42,
+     "g2": [
+      0.55,
+      0.82
+     ],
+     "t2": [
+      0.33,
+      0.82
+     ],
+     "note": "contact: head across the centre",
+     "maxLead": 70,
+     "rollRange": 60
+    },
+    {
+     "u": 0.5,
+     "g2": [
+      0.45,
+      0.74
+     ],
+     "t2": [
+      0.22,
+      0.6
+     ],
+     "note": "follow-through left",
+     "rollRange": 120
+    },
+    {
+     "u": 0.64,
+     "g2": [
+      0.44,
+      0.78
+     ],
+     "t2": [
+      0.2,
+      0.68
+     ],
+     "note": "carried left",
+     "rollRange": 120
+    },
+    {
+     "u": 0.8,
+     "g2": [
+      0.5,
+      0.75
+     ],
+     "t2": [
+      0.6,
+      0.5
+     ],
+     "note": "recovery",
+     "rollRange": 120
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  },
+  "AxeJab": {
+   "time": 0.5,
+   "hit": 0.14,
+   "ref": "short chop, contact = DI2 607.48",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.12,
+     "g2": [
+      0.62,
+      0.55
+     ],
+     "t2": [
+      0.76,
+      0.25
+     ],
+     "note": "cocked"
+    },
+    {
+     "u": 0.2,
+     "g2": [
+      0.48,
+      0.62
+     ],
+     "t2": [
+      0.62,
+      0.38
+     ],
+     "note": "strike",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.28,
+     "g2": [
+      0.3,
+      0.85
+     ],
+     "t2": [
+      0.42,
+      0.58
+     ],
+     "note": "contact (DI2 607.48)",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.4,
+     "g2": [
+      0.3,
+      0.98
+     ],
+     "t2": [
+      0.38,
+      0.85
+     ],
+     "note": "follow-through"
+    },
+    {
+     "u": 0.65,
+     "g2": [
+      0.5,
+      0.78
+     ],
+     "t2": [
+      0.6,
+      0.46
+     ],
+     "note": "recovery"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  }
+ }
+}

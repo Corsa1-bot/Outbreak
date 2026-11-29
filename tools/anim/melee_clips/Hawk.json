@@ -1,0 +1,204 @@
+{
+ "weapon": "Hawk",
+ "moves": {
+  "HawkChop": {
+   "time": 0.62,
+   "hit": 0.22,
+   "ref": "DI2 axe (387 rest, 384.87 raised) + fire axe contact 607.48",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.1,
+     "g2": [
+      0.71,
+      0.88
+     ],
+     "t2": [
+      0.67,
+      0.52
+     ],
+     "note": "anticipation"
+    },
+    {
+     "u": 0.22,
+     "g2": [
+      0.62,
+      0.45
+     ],
+     "t2": [
+      0.4,
+      0.05
+     ],
+     "note": "wind-up: raised beside the head (DI2 384.87)"
+    },
+    {
+     "u": 0.3,
+     "g2": [
+      0.5,
+      0.6
+     ],
+     "t2": [
+      0.42,
+      0.35
+     ],
+     "note": "strike",
+     "maxLead": 70,
+     "rollRange": 60
+    },
+    {
+     "u": 0.355,
+     "g2": [
+      0.3,
+      0.85
+     ],
+     "t2": [
+      0.42,
+      0.58
+     ],
+     "note": "contact",
+     "maxLead": 70,
+     "rollRange": 60
+    },
+    {
+     "u": 0.46,
+     "g2": [
+      0.3,
+      1.05
+     ],
+     "t2": [
+      0.35,
+      0.95
+     ],
+     "note": "follow-through low",
+     "rollRange": 120
+    },
+    {
+     "u": 0.7,
+     "g2": [
+      0.6,
+      0.95
+     ],
+     "t2": [
+      0.6,
+      0.6
+     ],
+     "note": "recovery",
+     "rollRange": 120
+    },
+    {
+     "u": 0.86,
+     "g2": [
+      0.69,
+      0.87
+     ],
+     "t2": [
+      0.65,
+      0.5
+     ],
+     "note": "settle"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  },
+  "HawkHook": {
+   "time": 0.7,
+   "hit": 0.21,
+   "ref": "side hook right to left",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.12,
+     "g2": [
+      0.85,
+      0.75
+     ],
+     "t2": [
+      1.0,
+      0.45
+     ],
+     "note": "drawn back right"
+    },
+    {
+     "u": 0.2,
+     "g2": [
+      0.72,
+      0.72
+     ],
+     "t2": [
+      0.75,
+      0.45
+     ],
+     "note": "accelerating",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.3,
+     "g2": [
+      0.55,
+      0.7
+     ],
+     "t2": [
+      0.45,
+      0.52
+     ],
+     "note": "contact: across the centre",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.4,
+     "g2": [
+      0.4,
+      0.72
+     ],
+     "t2": [
+      0.2,
+      0.6
+     ],
+     "note": "carried left",
+     "rollRange": 120
+    },
+    {
+     "u": 0.55,
+     "g2": [
+      0.5,
+      0.8
+     ],
+     "t2": [
+      0.4,
+      0.6
+     ],
+     "note": "pulled back",
+     "rollRange": 120
+    },
+    {
+     "u": 0.75,
+     "g2": [
+      0.66,
+      0.84
+     ],
+     "t2": [
+      0.63,
+      0.5
+     ],
+     "note": "recovery",
+     "rollRange": 120
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  }
+ }
+}

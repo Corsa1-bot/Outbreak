@@ -14,7 +14,7 @@ def load(path):
     for line in open(path, encoding="utf-8"):
         m = re.match(r"^\t([A-Za-z]\w*) = \{", line)
         if m and m.group(1) not in ("Assets",):
-            gun = guns.setdefault(m.group(1), []); continue
+            gun, group = guns.setdefault(m.group(1), []), None; continue  # a new model: its parts never join the last one's group
         if gun is None:
             continue
         m = re.search(r'\{group="(\w+)",parts=\{', line)
@@ -22,7 +22,7 @@ def load(path):
             group = {"group": m.group(1), "parts": [], "markers": []}; gun.append(group)
         for m in re.finditer(r'\{group="(\w+)",marker=\{([^}]*)\}', line):
             gun.append({"group": m.group(1), "marker": _num(m.group(2))})
-        for m in re.finditer(r'\{name="([^"]+)",shape="(\w+)",slot="(\w+)",color="(\w+)",glow=(\w+),size=\{([^}]*)\},cf=\{([^}]*)\}\}', line):
+        for m in [] if group is None else re.finditer(r'\{name="([^"]+)",shape="(\w+)",slot="(\w+)",color="(\w+)",glow=(\w+),size=\{([^}]*)\},cf=\{([^}]*)\}\}', line):
             group["parts"].append({"name": m.group(1), "shape": m.group(2), "slot": m.group(3), "color": m.group(4), "glow": m.group(5) == "true",
                                    "size": _num(m.group(6)), "cf": _num(m.group(7))})
         for m in re.finditer(r'\{name="([^"]+)",pos=\{([^}]*)\}\}', line):

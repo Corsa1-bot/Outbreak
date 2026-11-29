@@ -3,6 +3,27 @@
 -- and (pump guns) how far the pump is pulled back.
 local Poses = {}
 
+-- the Thumper's retime (hand-speed gate E16; poses unchanged): { new u, #381 u } knots, linear between. The trip below
+-- the frame for the fresh round (#381 0.32-0.48): its visible way down and up ~2.5x the time, the wait below half; the
+-- start 16 % and the load and close after it 23 % quicker (in
+-- 0.07 each way the hand crossed 0.42 of the screen per 0.05 s, the worst of every gun)
+local THUMPER_TIME = { { 0, 0 }, { 0.27, 0.32 }, { 0.4, 0.375 }, { 0.45, 0.41 }, { 0.6, 0.48 }, { 1, 1 } }
+local function retime(knots, u, from, to) -- from/to: 1 = new u, 2 = #381 u
+	for i = 2, #knots do
+		local a, b = knots[i - 1], knots[i]
+		if u <= b[from] or i == #knots then
+			return a[to] + (b[to] - a[to]) * (u - a[from]) / (b[from] - a[from])
+		end
+	end
+	return u
+end
+local function thumperCues(cues)
+	for _, c in cues do
+		c[1] = math.floor(retime(THUMPER_TIME, c[1], 2, 1) * 1000 + 0.5) / 1000
+	end
+	return cues
+end
+
 -- Moments (u) where sounds/physics fire; Viewmodel calls GunFX.cue(name) when u crosses them.
 Poses.cues = {
 	reload = { { 0.12, "MagOut" }, { 0.68, "MagIn" } },
@@ -14,8 +35,8 @@ Poses.cues = {
 	revolver = { { 0.12, "CylinderOut" }, { 0.27, "RevolverEject" }, { 0.585, "ShellIn" }, { 0.71, "CylinderIn" } },
 	-- Thumper (#381 keys): lever 0.03-0.07, barrel drops 0.08-0.12, rim hooked 0.18-0.2, flick 0.29, round thumbed in
 	-- 0.565-0.61 and slides home by 0.635, snaps shut 0.67-0.695, palm back on the fore-end 0.86 (Lane A sound pass 3)
-	breakSingle = { { 0.04, "Latch" }, { 0.1, "BreakOpen" }, { 0.2, "CaseOut" }, { 0.29, "CaseToss" }, { 0.565, "ShellIn" },
-		{ 0.632, "Seat" }, { 0.69, "BreakClose" }, { 0.855, "Slap" } },
+	breakSingle = thumperCues({ { 0.04, "Latch" }, { 0.1, "BreakOpen" }, { 0.2, "CaseOut" }, { 0.29, "CaseToss" }, { 0.565, "ShellIn" },
+		{ 0.632, "Seat" }, { 0.69, "BreakClose" }, { 0.855, "Slap" } }), -- (#381 times, retimed: THUMPER_TIME)
 	cell = { { 0.14, "Vent" }, { 0.185, "MagOut" }, { 0.59, "MagIn" }, { 0.76, "PowerUp" } },
 	breakAction = { { 0.09, "BreakOpen" }, { 0.16, "ShellsOut" }, { 0.51, "ShellIn" }, { 0.64, "ShellIn" }, { 0.81, "BreakClose" } },
 	slash = { { 0.3, "Swing" } },
@@ -784,6 +805,7 @@ local EXTRACT = 0.05 -- the extractor lifts the hulls this far before they fly
 -- gun jolts up) and the hand goes back round the left to the fore-end (a slap from under played below the screen).
 -- The fist works in one space here, offsets from its resting spot (arg.rest); arg.straight only moves the shoulder.
 local function thumper(u, arg)
+	u = retime(THUMPER_TIME, u, 1, 2) -- every track below is #381's, read at the retimed u
 	local k = arg.keys or Poses.BREAK
 	local bb, seat, R = arg.boreBack, arg.seat[1], arg.rest
 	local TP, TR = k.thTP, k.thTR

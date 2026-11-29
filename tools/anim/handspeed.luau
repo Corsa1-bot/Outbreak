@@ -159,12 +159,22 @@ _G.animHandSpeed = function(gun, kind)
 				if d > jump then
 					jump, jat = d, a[1]
 				end
+				-- frames further apart than the window (a throttled Studio under 20 fps): the move scaled to a 0.05 s rate,
+				-- else no pair fits a window and a slow Studio reads 0 (a false pass)
+				local dt = b[1] - a[1]
+				if dt > WINDOW and not (off(a) and off(b)) then
+					local ds = math.sqrt((b[2] - a[2]) ^ 2 + (b[3] - a[3]) ^ 2) * WINDOW / dt
+					if ds > worst then
+						worst, wat = ds, a[1]
+					end
+				end
 			end
 		end
 	end
-	return string.format("%-10s %-5s %s worst %.3f/0.05s at %.2fs (%s) | jump %.3f studs at %.2fs (%s) | %.2fs, mag %s->%s",
+	local fps = #samples / math.max(samples[#samples] and samples[#samples][1] - samples[1][1] or 1, 1e-3)
+	return string.format("%-10s %-5s %s worst %.3f/0.05s at %.2fs (%s) | jump %.3f studs at %.2fs (%s) | %.2fs, mag %s->%s | %d fps",
 		gun, kind, worst > LIMIT and "FAIL" or "ok  ", worst, wat - start, phase(wat), jump, jat - start, phase(jat), dur,
-		tostring(mag0), tostring(p:GetAttribute("Mag")))
+		tostring(mag0), tostring(p:GetAttribute("Mag")), fps)
 end
 
 _G.animHandSpeedAll = function(list)

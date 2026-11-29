@@ -730,9 +730,9 @@ function Poses.revolver(u, arg)
 	arg.loaderOffset = hand - seat
 	local k = Poses.PISTOL
 	-- the posed hand drops deeper than the pistol's (Warden review N1: the muzzle-up dump lifted it, fingers and all, into view)
-	-- (it rises from below the frame and eases into the hold: in 0.15 straight up it crossed the screen bottom at 0.41 of
-	-- the screen per 0.05 s, hand-speed gate E16)
-	local down = track(u, { { 0, Vector3.zero }, { 0.03, Vector3.zero, stop = true }, { 0.13, k.down + REV_DROP, stop = true }, { 0.8, k.down + REV_DROP, stop = true }, { 0.88, (k.down + REV_DROP) * 0.3 }, { 0.985, Vector3.zero } })
+	-- (down and back up eased, the way down done before the dump tips the gun up: straight down in 0.1 / up in 0.15 it
+	-- crossed the screen bottom at 0.29 / 0.41 of the screen per 0.05 s, hand-speed gate E16)
+	local down = track(u, { { 0, Vector3.zero }, { 0.02, Vector3.zero, stop = true }, { 0.12, (k.down + REV_DROP) * 0.55 }, { 0.2, k.down + REV_DROP, stop = true }, { 0.8, k.down + REV_DROP, stop = true }, { 0.88, (k.down + REV_DROP) * 0.3 }, { 0.985, Vector3.zero } })
 	return grip, CFrame.new(down), 0, false, false, 0
 end
 

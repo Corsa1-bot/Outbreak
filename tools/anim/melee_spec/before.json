@@ -1,0 +1,23 @@
+[
+ {
+  "label": "before_Firebreak",
+  "weapon": "Firebreak"
+ },
+ {
+  "label": "before_Tsukiyo",
+  "weapon": "Tsukiyo"
+ },
+ {
+  "label": "before_Ripsaw",
+  "weapon": "Ripsaw",
+  "away": true
+ },
+ {
+  "label": "before_Hawk",
+  "weapon": "Hawk"
+ },
+ {
+  "label": "before_Knuckler",
+  "weapon": "Knuckler"
+ }
+]

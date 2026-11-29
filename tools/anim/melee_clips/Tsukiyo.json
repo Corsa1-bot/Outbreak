@@ -1,0 +1,336 @@
+{
+ "weapon": "Tsukiyo",
+ "moves": {
+  "KatanaDiag": {
+   "time": 0.55,
+   "hit": 0.2,
+   "ref": "DI2 katana (623 rest, 632.4 mid-cut)",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.1,
+     "g2": [
+      0.47,
+      0.8
+     ],
+     "t2": [
+      0.6,
+      0.05
+     ],
+     "note": "anticipation"
+    },
+    {
+     "u": 0.22,
+     "g2": [
+      0.62,
+      0.55
+     ],
+     "t2": [
+      1.0,
+      0.05
+     ],
+     "note": "raised high right"
+    },
+    {
+     "u": 0.3,
+     "g2": [
+      0.55,
+      0.55
+     ],
+     "t2": [
+      0.85,
+      0.12
+     ],
+     "note": "strike",
+     "maxLead": 70,
+     "rollRange": 30
+    },
+    {
+     "u": 0.364,
+     "g2": [
+      0.47,
+      0.57
+     ],
+     "t2": [
+      0.77,
+      0.21
+     ],
+     "note": "contact (DI2 632.4)",
+     "maxLead": 70,
+     "rollRange": 30,
+     "leftDrop": [
+      0,
+      -0.05,
+      0
+     ]
+    },
+    {
+     "u": 0.46,
+     "g2": [
+      0.35,
+      0.92
+     ],
+     "t2": [
+      0.72,
+      1.25
+     ],
+     "note": "follow-through: the blade swings down through the cut and out the bottom",
+     "leftDrop": [
+      -0.7,
+      -1.4,
+      0.3
+     ]
+    },
+    {
+     "u": 0.6,
+     "g2": [
+      0.28,
+      1.15
+     ],
+     "t2": [
+      0.62,
+      1.5
+     ],
+     "note": "held low",
+     "leftDrop": [
+      -0.7,
+      -1.4,
+      0.3
+     ]
+    },
+    {
+     "u": 0.82,
+     "g2": [
+      0.62,
+      1.12
+     ],
+     "t2": [
+      0.85,
+      0.25
+     ],
+     "note": "recovery from below"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  },
+  "KatanaFlat": {
+   "time": 0.62,
+   "hit": 0.25,
+   "ref": "flat cut right to left",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.12,
+     "g2": [
+      0.62,
+      0.95
+     ],
+     "t2": [
+      0.88,
+      0.05
+     ],
+     "note": "anticipation"
+    },
+    {
+     "u": 0.26,
+     "g2": [
+      0.66,
+      0.66
+     ],
+     "t2": [
+      1.05,
+      0.12
+     ],
+     "note": "drawn out right"
+    },
+    {
+     "u": 0.31,
+     "g2": [
+      0.62,
+      0.74
+     ],
+     "t2": [
+      0.98,
+      0.15
+     ],
+     "note": "accelerating",
+     "maxLead": 70,
+     "rollRange": 60,
+     "leftDrop": [
+      -0.05,
+      0,
+      0
+     ]
+    },
+    {
+     "u": 0.36,
+     "g2": [
+      0.56,
+      0.74
+     ],
+     "t2": [
+      0.55,
+      -0.1
+     ],
+     "note": "sweep",
+     "maxLead": 70,
+     "rollRange": 60
+    },
+    {
+     "u": 0.403,
+     "g2": [
+      0.5,
+      0.64
+     ],
+     "t2": [
+      0.1,
+      0.78
+     ],
+     "note": "contact: level across the centre",
+     "maxLead": 70,
+     "rollRange": 60
+    },
+    {
+     "u": 0.48,
+     "g2": [
+      0.4,
+      0.72
+     ],
+     "t2": [
+      0.08,
+      0.6
+     ],
+     "note": "out left",
+     "rollRange": 120,
+     "maxLead": 10,
+     "leftDrop": [
+      -0.05,
+      -1.4,
+      0.3
+     ]
+    },
+    {
+     "u": 0.66,
+     "g2": [
+      0.35,
+      0.8
+     ],
+     "t2": [
+      0.0,
+      0.72
+     ],
+     "note": "held left, low",
+     "rollRange": 120,
+     "maxLead": 10,
+     "leftDrop": [
+      -0.05,
+      -1.4,
+      0.3
+     ]
+    },
+    {
+     "u": 0.86,
+     "g2": [
+      0.62,
+      1.12
+     ],
+     "t2": [
+      0.85,
+      0.25
+     ],
+     "note": "recovery from below"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  },
+  "KatanaThrust": {
+   "time": 0.45,
+   "hit": 0.14,
+   "ref": "one-hand thrust",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.15,
+     "g2": [
+      0.6,
+      0.86
+     ],
+     "t2": [
+      0.5,
+      0.25
+     ],
+     "note": "drawn back"
+    },
+    {
+     "u": 0.24,
+     "g2": [
+      0.6,
+      0.86
+     ],
+     "t2": [
+      0.5,
+      0.26
+     ],
+     "note": "held"
+    },
+    {
+     "u": 0.311,
+     "g2": [
+      0.66,
+      0.98
+     ],
+     "t2": [
+      0.45,
+      0.33
+     ],
+     "note": "contact: point driven in toward the crosshair",
+     "td": 0.45
+    },
+    {
+     "u": 0.42,
+     "g2": [
+      0.66,
+      0.98
+     ],
+     "t2": [
+      0.45,
+      0.33
+     ],
+     "note": "hold",
+     "td": 0.45
+    },
+    {
+     "u": 0.7,
+     "g2": [
+      0.47,
+      0.75
+     ],
+     "t2": [
+      0.56,
+      0.15
+     ],
+     "note": "recovery"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  }
+ }
+}

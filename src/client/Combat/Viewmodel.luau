@@ -383,6 +383,35 @@ local function boltHand(gun, c, cam, scoped)
 	boltArm.CFrame = CFrame.lookAt(mid, mid + dir)
 end
 
+-- a reload's right hand (Poses swapSpec o.rightOff): the posed right arm cross-fades to the same simple straight arm as
+-- the bolt cycle, its fist kept beside the grip and its forearm in from the wide right shoulder, so it no longer hangs
+-- down behind the grip over a bullpup's mag well (Kestrel, user 2026-11-29). Called every frame (0 restores the arm)
+local gripFade = 0
+local function gripHand(fade, cam, scoped)
+	if not boltFist or scoped then
+		fade = 0
+	end
+	fade = fade * fade * (3 - 2 * fade)
+	if fade ~= gripFade then
+		gripFade = fade
+		boltFist.Transparency, boltArm.Transparency = 1 - fade, 1 - fade
+		for _, p in rightParts do
+			p.LocalTransparencyModifier = fade
+		end
+	end
+	if fade <= 0 then
+		return
+	end
+	local grip = arms.grip and arms.grip.WorldCFrame or arms.hand.CFrame
+	local point = grip.Position + grip.RightVector * 0.14 + grip.UpVector * 0.03 - cam.UpVector * (0.5 * (1 - fade))
+	local swing = math.clamp(fade * 1.4 - 0.4, 0, 1)
+	local shoulder = cam:PointToWorldSpace(BOLT_RISE:Lerp(BOLT_SHOULDER, swing * swing * (3 - 2 * swing)))
+	local dir = (point - shoulder).Unit
+	boltFist.CFrame = CFrame.lookAt(point, point + dir)
+	local mid = point - dir * (FIST_SIZE.Z / 2 + boltArm.Size.Z / 2)
+	boltArm.CFrame = CFrame.lookAt(mid, mid + dir)
+end
+
 local HAND_PARTS = { Palm = true, BackOfHand = true, BackSeam = true, KnucklePad = true, IndexFinger = true, MiddleFinger = true,
 	RingFinger = true, Thumb = true, ThumbBase = true }
 local fistShown = false -- nil = refresh
@@ -1617,6 +1646,9 @@ local function update(dt)
 			z = SLIDE_COCKED * action.arg.slide -- a keyframed charge on the top slide (Vandal)
 		end
 		gun.Slide.C0 = gun.slideBase * CFrame.new(0, 0, z)
+	end
+	if not gun.boltAction then
+		gripHand(action and action.pose == Poses.magSwap and action.arg.rightOff or 0, cam, arms.scoped)
 	end
 	if gun.Bolt and gun.boltAction then
 		-- bolt-action: after a shot the handle turns up about the bore, draws back, runs home and turns down

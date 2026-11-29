@@ -490,6 +490,10 @@ local function swapSpec(o)
 			table.insert(grip, key(0.86, T * -0.06, TR * -0.06)) -- back to the hold, past it
 			table.insert(grip, key(0.96, Z, Z))
 		end
+		-- o.rightOff = { u, 0..1 } keys: the posed right arm gives way to a simple straight arm from the wide right shoulder,
+		-- its fist still on the grip (Viewmodel gripHand), so the forearm no longer hangs over a mag well behind the grip
+		-- (the bullpup Kestrel, user 2026-11-29: "arm in way of mag being reloaded in")
+		t.rightOff = o.rightOff
 		if o.viaAt == false then
 			-- no stop beside the seated mag on the way to the charge: straight from the seat into the charge path (the
 			-- Vandal's seat-to-via-to-wrap chain jerked 0.2 of the screen in 0.05 s, hand-speed gate E22)
@@ -566,6 +570,7 @@ end
 -- lifted), more of the flank shows; the pitch kept at 12 (18 lifted the muzzle further over the crosshair); every reload
 -- plays the empty one)
 local kestrel = swapSpec({ tilt = { V(-0.04, 0.2, 0.04), V(12, 12, -52) }, pull = 0.24, via = V(-0.12, -0.08, 0.03), fetch = 0.13, fetchDip = V(-0.07, -0.13, 0.05), leaveAt = 0.44, chargeReturn = V(0, -0.12, 0.08),
+	rightOff = { { 0, 0 }, { 0.06, 0, stop = true }, { 0.16, 1, stop = true }, { 0.56, 1, stop = true }, { 0.66, 0 } }, -- (the right arm off the well for the mag)
 	magGap = 0.1, charge = "bolt", seat = { V(0, 0.035, 0.015), V(7, 0, 2) } })
 Poses.RELOAD.Kestrel = function(arg)
 	return kestrel(arg, true)
@@ -668,6 +673,7 @@ local function swapTrack(u, arg)
 	local inHand = (u >= t.magOff and u < t.tossAt) or (u >= t.newAt and u < t.magHome)
 	arg.magAt = inHand and p - t.magHand or Vector3.zero
 	arg.arm = track(u, t.arm)
+	arg.rightOff = t.rightOff and track(u, t.rightOff) or 0 -- (Viewmodel: the right hand's simple arm, 0..1)
 	return gripTrack(u, t.grip), CFrame.new(p), 0, u >= t.tossAt and u < t.newAt, false, 0
 end
 

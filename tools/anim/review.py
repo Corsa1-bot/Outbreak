@@ -337,6 +337,11 @@ for i, f in enumerate(frames):
         o.hide_render = frame is None or (rev is not None and ((kind == "Loader" and (not rev[3] or (re.match(r"^Round(Case|Tip)", o.name) is not None and len(rev) > 5 and not rev[5]))) or (o.get("round") and rev[2]))) or (kind == "Mag" and (hidden or (out_now and BELT.match(o.name) is not None))) or (kind == "posed" and fist_on)
     G = ms["gun"]
     tr = {"muzzle": screen((G @ Vector((*muzzle, 1))).to_3d()), "grip": screen(G.translation)}
+    # the visible left hand (the block fist when it's out, else the posed hand): tools/anim/handspeed.py, review E16
+    if ms["straight"] is not None and fist_on:
+        tr["lhand"] = screen((ms["straight"] @ Vector((0, 0, FIST_AT, 1))).to_3d())
+    elif ms["posed"] is not None:
+        tr["lhand"] = screen(ms["posed"].translation)
     if ms["straight"] is not None:
         tr["fist"] = screen((ms["straight"] @ Vector((0, 0, FIST_AT, 1))).to_3d())
         tr["elbow"] = screen((ms["straight"] @ Vector((0, 0, -fs[2] / 2, 1))).to_3d())

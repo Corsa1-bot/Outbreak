@@ -166,7 +166,126 @@ local function unfight(parts: { BasePart }): number
 	return n
 end
 
+-- Shapes boxes can't make cleanly, per weapon (run before the class passes). Model space = gun space (built at identity).
+local function wedge(name: string, like: BasePart, a: Vector3, b: Vector3, c: Vector3, thick: Vector3): WedgePart
+	-- right triangle a (the right angle), b, c in a plane; thick = the plane's normal * thickness
+	local w = Instance.new("WedgePart")
+	w.Name = name
+	local vy, vz = (b - a), (a - c)
+	w.Size = Vector3.new(thick.Magnitude, vy.Magnitude, vz.Magnitude)
+	local uy, uz = vy.Unit, vz.Unit
+	w.CFrame = CFrame.fromMatrix(a + (c - a) / 2 + (b - a) / 2, uy:Cross(uz), uy, uz)
+	w.Color, w.Material, w.Transparency = like.Color, like.Material, like.Transparency
+	w.CanCollide, w.CanQuery, w.CanTouch, w.Massless = false, false, false, true
+	w.TopSurface, w.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	w:SetAttribute("Slot", like:GetAttribute("Slot"))
+	w.Parent = like.Parent
+	return w
+end
+
+local FIX = {}
+
+-- Knife: the clip point was two thin bars crossing in an X, each poking past the other (the "extended edges" at the
+-- tip). Now one clean triangle from the blade's end to the point (two wedges), with the edge highlight laid inside it.
+function FIX.Knife(model: Instance)
+	local blade = model:FindFirstChild("Blade", true)
+	local clip, belly, bevel = model:FindFirstChild("BladeClip", true), model:FindFirstChild("BladeBelly", true), model:FindFirstChild("BellyBevel", true)
+	if not (blade and clip and belly) then
+		return
+	end
+	local cf, h = blade.CFrame, blade.Size / 2
+	local along = cf.LookVector -- the blade's long axis (Z), towards the handle or the tip
+	local across = cf.UpVector -- its width (Y)
+	local normal = cf.RightVector -- its thickness (X)
+	-- the tip: the far end of the two old bars from the blade
+	local function farEnd(p: BasePart): Vector3
+		local best, bd = nil, -math.huge
+		for _, s in { 1, -1 } do
+			local e = p.Position + p.CFrame.LookVector * s * p.Size.Z / 2
+			local d = (e - blade.Position).Magnitude
+			if d > bd then
+				best, bd = e, d
+			end
+		end
+		return best
+	end
+	local tip = (farEnd(clip) + farEnd(belly)) / 2
+	-- the blade's end nearest the tip, its centre and its two corners (on the blade's mid-plane)
+	local s = (tip - cf.Position):Dot(along) > 0 and 1 or -1
+	local base = cf.Position + along * s * h.Z
+	local tipC = base + along * s * (tip - base):Dot(along * s) -- the point, centred on the blade's axis
+	local up, down = base + across * h.Y, base - across * h.Y
+	local thick = normal * blade.Size.X
+	wedge("TipUpper", blade, base, up, tipC, thick)
+	wedge("TipLower", blade, base, down, tipC, thick)
+	-- the edge highlight: the old belly bevel sat on whichever side the edge bevel runs on
+	local edge = model:FindFirstChild("EdgeBevel", true)
+	if bevel then
+		local side = edge and ((edge.Position - cf.Position):Dot(across) > 0 and up or down) or up
+		local dir = (tipC - side).Unit
+		local inward = (base - side).Unit
+		local len = (tipC - side).Magnitude
+		local w = bevel.Size.Y
+		bevel.Size = Vector3.new(blade.Size.X + 0.004, w, len * 0.82)
+		local mid = side + dir * len * 0.45 + inward * (w / 2 + 0.002)
+		bevel.CFrame = CFrame.lookAt(mid, mid + dir, normal) * CFrame.Angles(0, 0, math.rad(90))
+	end
+	clip:Destroy()
+	belly:Destroy()
+	local fill = model:FindFirstChild("BladeFill", true)
+	if fill then
+		fill:Destroy() -- inside the new tip now
+	end
+end
+
+-- Firebreak: the white edge ran past the blade's slanted ends and its corner caps jutted out diagonally. The caps go,
+-- and each edge bevel ends where the slanted end bars cross it.
+function FIX.Firebreak(model: Instance)
+	for _, n in { "Edge_CornerToe", "Edge_CornerHeel" } do
+		local p = model:FindFirstChild(n, true)
+		if p then
+			p:Destroy()
+		end
+	end
+	local bars = {}
+	for _, n in { "Blade_EndToe", "Blade_EndHeel" } do
+		local p = model:FindFirstChild(n, true)
+		if p then
+			table.insert(bars, p)
+		end
+	end
+	for _, n in { "Edge_BevelL", "Edge_BevelR" } do
+		local e = model:FindFirstChild(n, true)
+		if e and #bars == 2 then
+			local axis = e.CFrame.LookVector
+			-- where the bevel's centre line meets each bar's mid-plane (the bar's thin side faces along its RightVector
+			-- or LookVector; use the axis most aligned with the bevel)
+			local ends = {}
+			for _, bar in bars do
+				local n2 = bar.CFrame.LookVector
+				for _, v in { bar.CFrame.RightVector, bar.CFrame.UpVector } do
+					if math.abs(v:Dot(axis)) > math.abs(n2:Dot(axis)) then
+						n2 = v
+					end
+				end
+				local t = (bar.Position - e.Position):Dot(n2) / axis:Dot(n2)
+				table.insert(ends, t)
+			end
+			table.sort(ends)
+			local a, b = ends[1], ends[2]
+			if b - a > 0.1 and b - a < e.Size.Z + 0.05 then
+				local cf = e.CFrame
+				e.Size = Vector3.new(e.Size.X, e.Size.Y, b - a)
+				e.CFrame = cf.Rotation + (cf.Position + axis * (a + b) / 2)
+			end
+		end
+	end
+end
+
 function WeaponTidy.run(model: Instance): (number, number)
+	if FIX[model.Name] then
+		FIX[model.Name](model)
+	end
 	local parts = {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and d.Transparency < 0.5 then

@@ -60,7 +60,7 @@ local HIP = {
 	-- left block fist low by the knob (hands apart, DI2 two-hander)
 	Firebreak = CFrame.new(0.384, -0.806, -1.716) * CFrame.Angles(rad(6), rad(15), rad(-58)),
 	-- low and forward, the bar out ahead toward the centre, right hand on the rear grip, left on the side of the loop
-	Ripsaw = CFrame.new(0.185, -1.075, -1.130) * CFrame.Angles(rad(67), rad(-54), rad(80)),
+	Ripsaw = CFrame.new(0.318, -0.970, -0.972) * CFrame.Angles(rad(101), rad(-53), rad(121)),
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local twistNow = 0 -- this frame's melee twist about the haft (deg)
@@ -386,6 +386,7 @@ local HAND_PARTS = { Palm = true, BackOfHand = true, BackSeam = true, KnucklePad
 	RingFinger = true, Thumb = true, ThumbBase = true }
 local fistShown = false -- nil = refresh
 local hideLeft -- set once `current` exists
+local leftGone = false -- the posed left arm hidden outright (one-handed melee)
 
 -- the plain knife (slot 3 holding StartKnife "Knife") keeps the posed, detailed right hand on its handle (user
 -- 2026-11-27: "when holding knife with right hand dont simplify it"); every other melee (Knuckler / Hawk in the slot,
@@ -513,7 +514,7 @@ local SIMPLE = {
 	Knuckler = { fist = Vector3.zero, guard = Vector3.new(-0.66, -0.56, -1.3), hold = Vector3.new(-1.0, -1.9, -0.2) },
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
 	Tsukiyo = { fist = Vector3.new(-0.078, -0.150, -0.078), hold = Vector3.new(-1.3, -1.2, -0.3) }, -- on the tsuka below the right fist (DI2 order); whole-arm clean at rest, carried through the cuts
-	Ripsaw = { fist = Vector3.new(0.226, 0.162, 0.223), hold = Vector3.new(-0.6, -1.7, -0.6) }, -- on the left side of the loop handle (on its top the cuff sat in the body)
+	Ripsaw = { fist = Vector3.new(0.226, 0.162, 0.223), hold = Vector3.new(-1.3, -1.6, -0.5) }, -- the left arm in from the lower left, clear of the engine (review 2026-11-29) -- on the left side of the loop handle (on its top the cuff sat in the body)
 }
 local DOWN = Vector3.new(0, -1, 0)
 local GRIP_MAG = { Pistol = false, Sovereign = false, Nova = Vector3.new(0, 0.963, -0.269) } -- mags inside the grip: the mag's up in grip space (false = read it off the part)
@@ -1164,6 +1165,7 @@ local function swap(name)
 	setFist(wantsFist(name)) -- melee handles sit in the closed fist; the plain knife keeps the posed hand
 	meleeSleeves(wantsFist(name))
 	fistShown = nil
+	leftGone = nil -- re-applied by the next frame (hideLeft below resets the arm)
 	hideLeft(false)
 	local l = LEFT[name]
 	articulate(l and l.wrist, l and l.curl, l and l.thumb)
@@ -1836,6 +1838,18 @@ local function update(dt)
 		showShell(nil)
 		local loading = action and (action.pose == Poses.pistol or action.pose == Poses.revolver) and arg.fist
 		simpleArm(loading, loading and g:PointToWorldSpace(arg.hand), 1, cam)
+	end
+	-- a one-handed melee (SIMPLE away): the posed left arm rides with the swinging rig, so it rose into the lower-left
+	-- corner in the Firebreak's overhead wind-up (review 2026-11-29): hide it outright while that melee is out
+	local leftOff = gun.simple ~= nil and gun.simple.away == true
+	if leftOff ~= leftGone then
+		leftGone = leftOff
+		for _, p in leftParts do
+			p.LocalTransparencyModifier = leftOff and 1 or 0
+		end
+		if not leftOff then
+			hideLeft(fistShown == true)
+		end
 	end
 end
 

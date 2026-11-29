@@ -86,3 +86,4 @@ F. UI
 - 2026-11-28 melee gate v3 (reviewer FAIL 0/5): floating forearm boxes, one-frame flips (KatanaFlat 159 deg, HawkChop 105 deg) a 0.02-step scan missed, grips under the pommel, no Ripsaw left hand. → E20.
 - 2026-11-28 melee v4 (lead review): after contact the weapons flew away and shrank (AxeOverhead u .50-.75 a tiny axe with no arm; KatanaDiag a small sword mid-screen) and the forearm's back end showed mid-view. → E21.
 - 2026-11-28 melee v5 (lead review): AxeOverhead wind-up peak showed the forearm end-on, a box face filling the top-right quarter; sideways cuts could not lead with the edge on a rigid wrist. → E21 (end-on, cover, wrist bend).
+- 2026-11-29 melee v6 (reviewer): the posed left arm of a one-handed melee rode the swing up into view (Firebreak wind-up); KatanaDiag slid along its blade (a pull-back, not a cut) and let go before the cut; KatanaThrust pointed straight up; Ripsaw dead centre and small. → E21, E19.

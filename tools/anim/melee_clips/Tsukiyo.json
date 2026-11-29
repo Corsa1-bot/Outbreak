@@ -60,21 +60,26 @@
      ],
      "note": "contact (DI2 632.4)",
      "maxLead": 70,
-     "rollRange": 30
+     "rollRange": 30,
+     "leftDrop": [
+      0,
+      -0.05,
+      0
+     ]
     },
     {
      "u": 0.46,
      "g2": [
-      0.2,
-      1.0
+      0.35,
+      0.92
      ],
      "t2": [
-      0.48,
-      0.66
+      0.72,
+      1.25
      ],
-     "note": "follow-through down-left, off the bottom-left edge",
+     "note": "follow-through: the blade swings down through the cut and out the bottom",
      "leftDrop": [
-      -0.05,
+      -0.7,
       -1.4,
       0.3
      ]
@@ -82,16 +87,16 @@
     {
      "u": 0.6,
      "g2": [
-      0.1,
+      0.28,
       1.15
      ],
      "t2": [
-      0.35,
-      0.85
+      0.62,
+      1.5
      ],
      "note": "held low",
      "leftDrop": [
-      -0.05,
+      -0.7,
       -1.4,
       0.3
      ]
@@ -262,49 +267,49 @@
     {
      "u": 0.15,
      "g2": [
-      0.55,
-      0.85
+      0.6,
+      0.86
      ],
      "t2": [
-      0.6,
-      0.3
+      0.5,
+      0.25
      ],
      "note": "drawn back"
     },
     {
      "u": 0.24,
      "g2": [
-      0.55,
-      0.85
+      0.6,
+      0.86
      ],
      "t2": [
-      0.6,
-      0.31
+      0.5,
+      0.26
      ],
      "note": "held"
     },
     {
      "u": 0.311,
      "g2": [
-      0.47,
-      0.62
+      0.66,
+      0.98
      ],
      "t2": [
-      0.5,
-      0.35
+      0.45,
+      0.33
      ],
-     "note": "contact: point driven in",
+     "note": "contact: point driven in toward the crosshair",
      "td": 0.45
     },
     {
      "u": 0.42,
      "g2": [
-      0.47,
-      0.62
+      0.66,
+      0.98
      ],
      "t2": [
-      0.5,
-      0.35
+      0.45,
+      0.33
      ],
      "note": "hold",
      "td": 0.45

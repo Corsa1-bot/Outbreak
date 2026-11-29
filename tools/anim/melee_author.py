@@ -313,9 +313,10 @@ def solve(weapon, write=True):
                        "rollRange": max(a.get("rollRange", 45), b.get("rollRange", 45))}
                 if "td" in a and "td" in b:
                     mid["td"] = (a["td"] + b["td"]) / 2
-                la, lb = a.get("leftDrop"), b.get("leftDrop")
-                if la or lb:
-                    mid["leftDrop"] = [((la or [0, 0, 0])[j] + (lb or [0, 0, 0])[j]) / 2 for j in range(3)]
+                # the left hand keeps the earlier key's slide to the midpoint: it lets go only after contact, between
+                # the midpoint and the key that drops it (review 2026-11-29: it left the katana before the cut landed)
+                if a.get("leftDrop"):
+                    mid["leftDrop"] = list(a["leftDrop"])
                 dense.append(mid)
             dense.append(k)
         keys = dense

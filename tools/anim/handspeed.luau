@@ -7,8 +7,10 @@
 -- Each row: worst 0.05 s screen move (x by width, y by height), when (s from the reload start) and the phase
 -- (start / mid / end = the first 25 %, the middle, the last 25 % of the reload; blend = after Reloading clears), the
 -- biggest one-frame jump in studs, and whether the mag refilled. Frames where the hand is hidden don't count, and a
--- move between two frames both off-screen (x or y outside -0.1..1.1) doesn't count either (nobody sees it).
-local LIMIT, WINDOW, HOLD_AFTER = 0.15, 0.05, 0.5
+-- move or jump between two frames both off-screen (x or y outside -0.1..1.1) doesn't count either (nobody sees it: the
+-- block fist handing over to the posed hand below the frame, #401).
+-- _G.animHandSpeedAll runs each reload RUNS times and gates the worst run (one run varies +-0.03-0.05, #401).
+local LIMIT, WINDOW, HOLD_AFTER, RUNS = 0.15, 0.05, 0.5, 3
 local p = game.Players.LocalPlayer
 local Net = require(p.PlayerScripts.Client.Net)
 local RS = game:GetService("RunService")
@@ -156,7 +158,7 @@ _G.animHandSpeed = function(gun, kind)
 			local b = samples[i + 1]
 			if b and b[2] then
 				local d = (b[4] - a[4]).Magnitude
-				if d > jump then
+				if d > jump and not (off(a) and off(b)) then
 					jump, jat = d, a[1]
 				end
 				-- frames further apart than the window (a throttled Studio under 20 fps): the move scaled to a 0.05 s rate,
@@ -174,7 +176,7 @@ _G.animHandSpeed = function(gun, kind)
 	local fps = #samples / math.max(samples[#samples] and samples[#samples][1] - samples[1][1] or 1, 1e-3)
 	return string.format("%-10s %-5s %s worst %.3f/0.05s at %.2fs (%s) | jump %.3f studs at %.2fs (%s) | %.2fs, mag %s->%s | %d fps",
 		gun, kind, worst > LIMIT and "FAIL" or "ok  ", worst, wat - start, phase(wat), jump, jat - start, phase(jat), dur,
-		tostring(mag0), tostring(p:GetAttribute("Mag")), fps)
+		tostring(mag0), tostring(p:GetAttribute("Mag")), fps), worst
 end
 
 _G.animHandSpeedAll = function(list)
@@ -190,8 +192,24 @@ _G.animHandSpeedAll = function(list)
 	local rows = {}
 	for _, gun in list do
 		for _, kind in { "tac", "empty" } do
-			local ok, row = pcall(_G.animHandSpeed, gun, kind)
-			table.insert(rows, ok and row or (gun .. " " .. kind .. " ERROR " .. tostring(row)))
+			-- RUNS times, the worst run is the row (its FAIL / ok), with every run's worst after it
+			local best, bestW, all = nil, -1, {}
+			for _ = 1, RUNS do
+				local ok, row, w = pcall(_G.animHandSpeed, gun, kind)
+				if not ok then
+					best = gun .. " " .. kind .. " ERROR " .. tostring(row)
+					break
+				end
+				if not w then -- skipped (single-round mag, not equipped, no reload): once is enough
+					best = row
+					break
+				end
+				table.insert(all, string.format("%.3f", w))
+				if w > bestW then
+					best, bestW = row, w
+				end
+			end
+			table.insert(rows, best .. (#all > 1 and " | runs " .. table.concat(all, " ") or ""))
 		end
 	end
 	return table.concat(rows, "\n")

@@ -1,4 +1,4 @@
--- Anim Lab hand-speed gate (review E16): no visible left hand may move more than LIMIT of the screen in any 0.05 s, from
+-- Anim Lab hand-speed gate (review E22): no visible left hand may move more than LIMIT of the screen in any 0.05 s, from
 -- the reload's start to HOLD_AFTER s after it ends (so the blend back to the hold counts: #397, the Kestrel's fist
 -- snapped 0.76 studs in one frame when its reload action ended). Paste into the Studio MCP execute_luau (Client
 -- datamodel) during a Solo Play with the zombies parked; scripts only (DevShot / DevReload, Gun.luau Studio hooks).

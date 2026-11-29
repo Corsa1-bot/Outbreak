@@ -1,4 +1,4 @@
-"""Anim Lab offline hand-speed gate (review E16), the offline twin of tools/anim/handspeed.luau: reads review.py's
+"""Anim Lab offline hand-speed gate (review E22), the offline twin of tools/anim/handspeed.luau: reads review.py's
 trace.json ("lhand" = the visible left hand on screen, 0..1 from the top left) for a reload sampled over <dur> seconds
 and reports the worst screen move in any 0.05 s (x by width, y by height) against LIMIT, plus the u where it happens.
 Moves between two points both off screen (outside -0.1..1.1) don't count. The blend after the action ends is NOT in an

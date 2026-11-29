@@ -3,7 +3,7 @@
 -- and (pump guns) how far the pump is pulled back.
 local Poses = {}
 
--- the Thumper's retime (hand-speed gate E16; poses kept, the rise arc from the shallower pocket reshaped): { new u, #381 u } knots, linear between. The trip below
+-- the Thumper's retime (hand-speed gate E22; poses kept, the rise arc from the shallower pocket reshaped): { new u, #381 u } knots, linear between. The trip below
 -- the frame for the fresh round (#381 0.32-0.48, with a shallower pocket, thPocketDepth) a third more time, the load
 -- and close after it 14 % quicker (in
 -- 0.07 each way the hand crossed 0.42 of the screen per 0.05 s, the worst of every gun)
@@ -209,7 +209,7 @@ do
 		-- while the mag went home; seatGap carries the same offset so the mag still moves only along the well)
 		local HOLD = o.hold or V(-0.05, 0, -0.05)
 		-- the posed hand only needs to get out of the frame (it hides behind the block fist from 0.18 * s): a shorter way down,
-		-- eased, so it never crosses the screen bottom fast (hand-speed gate E16)
+		-- eased, so it never crosses the screen bottom fast (hand-speed gate E22)
 		local D = Poses.PISTOL.down * 0.7
 		local S, O = arg.seat + arg.out * 0.055 + HOLD, arg.out
 		local P = Poses.PISTOL.pocket
@@ -234,7 +234,7 @@ do
 		-- silhouette; it slides onto the axis as it goes up)
 		local under = S + O * o.line + (o.lineOff or Z)
 		local hand = {
-			{ 0, P }, { 0.28 * s, P, stop = true }, { 0.36 * s, P + (under + O * 0.12 + V(-0.14, 0, 0.04) - P) * 0.55 }, -- (below the frame fast, then into view slowly: E16)
+			{ 0, P }, { 0.28 * s, P, stop = true }, { 0.36 * s, P + (under + O * 0.12 + V(-0.14, 0, 0.04) - P) * 0.55 }, -- (below the frame fast, then into view slowly: E22)
 			{ 0.43 * s, under + O * 0.12 + V(-0.14, 0, 0.04) },
 			{ 0.52 * s, under, stop = true }, -- lined up under the well, a beat
 			{ 0.6 * s, S + O * 0.1 }, { 0.645 * s, S - O * 0.008 }, { 0.665 * s, S, stop = true }, { 0.7 * s, S + (o.off or Z) },
@@ -255,7 +255,7 @@ do
 			} do
 				table.insert(grip, k)
 			end
-			-- (the on-screen first half of the way out slowly, the rest below the frame: hand-speed gate E16)
+			-- (the on-screen first half of the way out slowly, the rest below the frame: hand-speed gate E22)
 			local EXIT = S + V(-0.12, -0.04, -0.07)
 			for _, k in { { 0.635, EXIT }, { 0.75, EXIT + (P - EXIT) * 0.62, stop = true }, { 0.8, P } } do -- the hand leaves down-left, forward, first
 				table.insert(hand, k)
@@ -276,8 +276,8 @@ do
 			magTake = 0.28 * s,
 			magHome = 0.665 * s,
 			-- the posed hand rises from below the frame and eases into the hold over the last stretch (hand-speed gate, review
-			-- E16: straight up in 0.11 it crossed the bottom of the screen at 0.2-0.25 of the screen per 0.05 s)
-			-- (the on-screen part of the way down / back up taken slowly, the rest below the frame: hand-speed gate E16)
+			-- E22: straight up in 0.11 it crossed the bottom of the screen at 0.2-0.25 of the screen per 0.05 s)
+			-- (the on-screen part of the way down / back up taken slowly, the rest below the frame: hand-speed gate E22)
 			down = { { 0, Z }, { 0.02, Z, stop = true }, { 0.15, D, stop = true }, { back, D },
 				{ back + 0.07, D * 0.4, stop = true }, { math.min(back + 0.17, 0.995), Z } }, -- (at the hold only the last 40 % shows)
 			cues = cues,
@@ -393,7 +393,7 @@ local function swapSpec(o)
 				{ 0.2 * s, at + out * 0.025 }, -- the thumb on the release: a little tug
 				{ 0.25 * s, at + out * o.clear * 0.55 }, { 0.29 * s, clear }, { 0.31 * s, clear + out * 0.02 }, -- straight out
 				{ 0.35 * s, clear + out * 0.02 + Poses.SWAP.toss }, { (o.pocketAt or 0.42) * s, pocket }, { (o.leaveAt or 0.48) * s, pocket, stop = true },
-				{ ((o.lineAt or 0.6) - 0.04) * s, under + V(-0.1, -0.06, 0.02) }, { (o.lineAt or 0.6) * s, under, stop = true }, -- lined up under the well, a beat (o.lineAt: E16)
+				{ ((o.lineAt or 0.6) - 0.04) * s, under + V(-0.1, -0.06, 0.02) }, { (o.lineAt or 0.6) * s, under, stop = true }, -- lined up under the well, a beat (o.lineAt: E22)
 				{ 0.645 * s, at + out * 0.06 }, { 0.675 * s, at - out * 0.004 }, { 0.7 * s, at, stop = true }, { (o.viaAt or 0.74) * s, via },
 			}
 			grip = {
@@ -456,7 +456,7 @@ local function swapSpec(o)
 				{ 0.92, beside + V(0, -0.05, 0.05) }, { 0.96, DROP }, { 1, Z } }
 			if o.chargeReturn then
 				-- one smooth way from the let-go back to the hold (low past the gun) instead of beside-then-dip (a long way
-				-- back, as on the bullpup Kestrel, dropped 0.25 of the screen in 0.05 s: hand-speed gate E16)
+				-- back, as on the bullpup Kestrel, dropped 0.25 of the screen in 0.05 s: hand-speed gate E22)
 				keys[6], keys[7], keys[8] = { 0.935, beside + o.chargeReturn }, { 1, Z }, nil
 			end
 			if o.backVia then
@@ -492,7 +492,7 @@ local function swapSpec(o)
 		end
 		if o.viaAt == false then
 			-- no stop beside the seated mag on the way to the charge: straight from the seat into the charge path (the
-			-- Vandal's seat-to-via-to-wrap chain jerked 0.2 of the screen in 0.05 s, hand-speed gate E16)
+			-- Vandal's seat-to-via-to-wrap chain jerked 0.2 of the screen in 0.05 s, hand-speed gate E22)
 			for i, k in t.hand do
 				if k[2] == via and k[1] > 0.5 * s then
 					table.remove(t.hand, i)
@@ -526,8 +526,8 @@ local HEAVY_TILT = { V(-0.04, 0.08, 0.02), V(6, 3, -17) }
 -- the charge / slap pose (Anim Lab): left side a touch down, low and out (the old one put 13-15 % of the screen under the arm)
 local RIFLE_SLAP = { V(0, -0.05, -0.1), V(8, 0, 5) }
 local SMG_LAB = { V(-0.08, 0.08, -0.06), V(24, 12, -34) }
-Poses.RELOAD.SMG = swapSpec({ tilt = SMG_LAB, boltTilt = RIFLE_SLAP, wrap = V(-0.04, -0.14, 0.04), clear = 0.08, early = 0.82, charge = "bolt", magGap = 0.05, pocketAt = 0.45 }) -- (pocketAt: the toss-to-pocket exit eased, E16)
-Poses.RELOAD.Rattler = swapSpec({ tilt = SMG_LAB, boltTilt = RIFLE_SLAP, wrap = V(-0.04, -0.14, 0.04), handleVia = V(-0.08, -0.07, 0.03), clear = 0.04, early = 0.82, charge = "bolt", magGap = 0.08, fetch = 0.13 }) -- (fetch: E16)
+Poses.RELOAD.SMG = swapSpec({ tilt = SMG_LAB, boltTilt = RIFLE_SLAP, wrap = V(-0.04, -0.14, 0.04), clear = 0.08, early = 0.82, charge = "bolt", magGap = 0.05, pocketAt = 0.45 }) -- (pocketAt: the toss-to-pocket exit eased, E22)
+Poses.RELOAD.Rattler = swapSpec({ tilt = SMG_LAB, boltTilt = RIFLE_SLAP, wrap = V(-0.04, -0.14, 0.04), handleVia = V(-0.08, -0.07, 0.03), clear = 0.04, early = 0.82, charge = "bolt", magGap = 0.08, fetch = 0.13 }) -- (fetch: E22)
 Poses.RELOAD.Speakeasy = swapSpec({ tilt = SMG_LAB, boltTilt = RIFLE_SLAP, clear = 0.1, early = 0.93, charge = "slap", magGap = 0.09, handle = V(-0.045, 0, 0) }) -- the box mag (BuildModels OVERRIDE)
 -- rifles (Anim Lab, CoD M4 / M16 / EBR-14 study): lifted and turned so the mag well faces the eye (Blender pick, arm cover
 -- 9-11 %, the hand at the well kept low and out); clear = the mag's way out of the well before it may move sideways (clipscan)
@@ -555,7 +555,7 @@ Poses.RELOAD.Hammer = swapSpec({ tilt = HEAVY_LAB, boltTilt = RIFLE_SLAP, clear 
 -- look); the line-up, straight mag path and wrap stay; every reload plays the empty one)
 -- (the tilt lower, closer and pitched less: the long receiver's muzzle rose to y +0.23 over the crosshair, Play 2026-11-28;
 -- now just under it with the grip as close as before; the roll still shows the grip mag past the right forearm)
-local vandal = swapSpec({ tilt = { V(-0.12, 0.14, 0.01), V(7, 18, -40) }, boltTilt = RIFLE_SLAP, fetch = 0.13, leaveAt = 0.44, viaAt = false, -- (fetch, leaveAt, viaAt: E16)
+local vandal = swapSpec({ tilt = { V(-0.12, 0.14, 0.01), V(7, 18, -40) }, boltTilt = RIFLE_SLAP, fetch = 0.13, leaveAt = 0.44, viaAt = false, -- (fetch, leaveAt, viaAt: E22)
 	 clear = 0.255, lineup = 0.05, meet = { V(0, 0.1, 0.04), V(12, 0, -4) }, early = 0.82, wrap = V(-0.04, -0.14, 0.04), charge = "slide", magGap = 0.03, -- (Anim Lab; ref X13 Auto 0:43)
 	handle = V(-0.055, 0.01, 0), handleVia = V(-0.08, -0.05, 0.03), seat = { V(0, 0.03, 0.01), V(6, 0, 2) } })
 Poses.RELOAD.Vandal = function(arg)
@@ -615,7 +615,7 @@ do
 		end
 		local arrow = {
 			{ 0.28, take }, { 0.36, take + s.DRAW, stop = true }, -- drawn back out of the clips
-			{ 0.47, s.UNDER }, { 0.535, s.SIDE }, -- under the bow and up its left side (0.47 / 0.535: the carry under eased, E16)
+			{ 0.47, s.UNDER }, { 0.535, s.SIDE }, -- under the bow and up its left side (0.47 / 0.535: the carry under eased, E22)
 			{ 0.57, s.AHEAD, stop = true }, { 0.63, V(0, 0, -0.012) }, { 0.67, Vector3.zero, stop = true }, -- on the rail, slid home
 		}
 		local function holdAt(u)
@@ -720,7 +720,7 @@ function Poses.revolver(u, arg)
 	local hand = track(u, {
 		{ 0, pocket }, { 0.3, pocket, stop = true }, { 0.43, seat + Vector3.new(-0.1, -0.14, 0.12) }, { 0.5, seat + Vector3.new(0, -0.02, 0.1) },
 		{ 0.565, seat - Vector3.new(0, 0, 0.012) }, { 0.585, seat, stop = true }, { 0.63, seat, stop = true }, -- driven home past the seat, settles
-		-- (the on-screen first third of the way out slowly, the rest below the frame: hand-speed gate E16)
+		-- (the on-screen first third of the way out slowly, the rest below the frame: hand-speed gate E22)
 		{ 0.67, seat + Vector3.new(-0.05, -0.04, 0.12) },
 		{ 0.73, seat + Vector3.new(-0.05, -0.04, 0.12) + (pocket - seat - Vector3.new(-0.05, -0.04, 0.12)) * 0.35, stop = true },
 		{ 0.79, pocket },
@@ -734,7 +734,7 @@ function Poses.revolver(u, arg)
 	local k = Poses.PISTOL
 	-- the posed hand drops deeper than the pistol's (Warden review N1: the muzzle-up dump lifted it, fingers and all, into view)
 	-- (down and back up eased, the way down done before the dump tips the gun up: straight down in 0.1 / up in 0.15 it
-	-- crossed the screen bottom at 0.29 / 0.41 of the screen per 0.05 s, hand-speed gate E16)
+	-- crossed the screen bottom at 0.29 / 0.41 of the screen per 0.05 s, hand-speed gate E22)
 	local down = track(u, { { 0, Vector3.zero }, { 0.02, Vector3.zero, stop = true }, { 0.12, (k.down + REV_DROP) * 0.55 }, { 0.2, k.down + REV_DROP, stop = true }, { 0.8, k.down + REV_DROP, stop = true }, { 0.88, (k.down + REV_DROP) * 0.3 }, { 0.985, Vector3.zero } })
 	return grip, CFrame.new(down), 0, false, false, 0
 end
@@ -794,7 +794,7 @@ Poses.BREAK = {
 	thToss = Vector3.new(-0.2, -0.1, -0.14), -- the flick that throws the spent case away: camera left and down (grip left points at the eye in the turn)
 	thClear = Vector3.new(-0.22, 0.02, 0.1), -- off the fore-end as the flick drops it, out to the left
 	thPocket = Vector3.new(-0.3, -0.58, -0.05), -- off screen, lower left (offset from the resting fist)
-	thPocketDepth = 0.5, -- (how deep: the fist still clears the frame, hand-speed gate E16)
+	thPocketDepth = 0.5, -- (how deep: the fist still clears the frame, hand-speed gate E22)
 	thPress = Vector3.new(0, 0.013, -0.05), -- the press on the breech end, along the open barrel's top (off the ladder sight)
 }
 local SHELL_OUT = 0.22 -- a fresh shell lines up this far back from seated
@@ -885,7 +885,7 @@ local function thumper(u, arg)
 			{ 0.26, out },
 			{ 0.29, out + k.thToss * 0.6 }, -- the flick: the case flies (CaseToss)
 			{ 0.32, out + k.thToss },
-			-- (the pocket shallower, still below the frame: a shorter way down and back up, hand-speed gate E16)
+			-- (the pocket shallower, still below the frame: a shorter way down and back up, hand-speed gate E22)
 			{ 0.39, k.thPocket * (k.thPocketDepth or 1), stop = true },
 			{ 0.41, k.thPocket * (k.thPocketDepth or 1) },
 			{ 0.48, line + k.thSide * 1.6 + V(0, -0.06, 0.02) }, -- up on an arc from the lower left, the round shown (in at the line-up's height: lower, its nose swept the hinge)

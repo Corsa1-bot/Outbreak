@@ -54,18 +54,33 @@ _G.animHandSpeed = function(gun, kind)
 	end
 	Net.fire("Admin", "give", gun)
 	task.wait(3)
+	if p:GetAttribute("Weapon") ~= gun then -- an owned gun is only refilled by /give (the start Pistol): equip its slot
+		for slot = 1, 2 do
+			if p:GetAttribute("Slot" .. slot) == gun then
+				Net.fire("Equip", slot)
+				task.wait(1.5)
+			end
+		end
+	end
+	if p:GetAttribute("Weapon") ~= gun then
+		return string.format("%-10s %-5s NOT EQUIPPED (%s)", gun, kind, tostring(p:GetAttribute("Weapon")))
+	end
 	level()
 	local cfg = Weapons[gun] or {}
 	if kind == "tac" then
 		if (cfg.Mag or 1) < 2 then
 			return string.format("%-10s tac   - (single-round mag: tac = empty)", gun)
 		end
-		shoot(0)
-		task.wait(1.3)
-		shoot(1)
-		task.wait(1.3)
+		local full = p:GetAttribute("Mag")
+		for i = 1, (cfg.Mag or 1) >= 4 and 2 or 1 do -- small mags: one round (two emptied the Coachgun / Gale)
+			shoot(i)
+			task.wait(1.3)
+		end
 		while p:GetAttribute("Reloading") do
 			task.wait(0.1)
+		end
+		if p:GetAttribute("Mag") == full then
+			return string.format("%-10s tac   - (no shot fired by DevShot: a charge gun?)", gun)
 		end
 		level()
 	end

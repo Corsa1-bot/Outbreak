@@ -4,7 +4,7 @@
   "AxeOverhead": {
    "time": 1.0,
    "hit": 0.47,
-   "ref": "DI2 fire axe heavy (597.5 rest, 607.33 wind-up, 607.43 strike, 607.48 contact, 616 recovery)",
+   "ref": "vertical overhead chop: the head lifted high above the crosshair, straight down through it, out the bottom (user 2026-11-29: more swing angles than just from the right)",
    "keys": [
     {
      "u": 0,
@@ -13,101 +13,101 @@
     {
      "u": 0.1,
      "g2": [
-      0.58,
-      0.74
+      0.6,
+      0.78
      ],
      "t2": [
-      0.77,
-      0.58
+      0.72,
+      0.52
      ],
      "note": "anticipation"
     },
     {
      "u": 0.27,
      "g2": [
-      0.62,
-      0.45
+      0.58,
+      0.58
      ],
      "t2": [
-      0.8,
-      0.1
+      0.6,
+      0.2
      ],
      "note": "lifting"
     },
     {
      "u": 0.38,
      "g2": [
-      0.72,
-      0.28
+      0.55,
+      0.44
      ],
      "t2": [
-      1.05,
-      0.12
+      0.52,
+      0.04
      ],
-     "note": "wind-up: hands up high, haft across the top (DI2 607.33)",
+     "note": "wind-up: head high above the crosshair",
      "td": 0.1
     },
     {
      "u": 0.43,
      "g2": [
-      0.47,
-      0.62
+      0.52,
+      0.6
      ],
      "t2": [
-      0.68,
-      0.32
+      0.5,
+      0.24
      ],
-     "note": "strike (DI2 607.43)",
+     "note": "strike straight down",
      "maxLead": 70,
      "rollRange": 30
     },
     {
      "u": 0.47,
      "g2": [
-      0.3,
-      0.85
+      0.5,
+      0.76
      ],
      "t2": [
-      0.42,
-      0.58
+      0.5,
+      0.46
      ],
-     "note": "contact (DI2 607.48)",
+     "note": "contact through the crosshair",
      "maxLead": 70,
      "rollRange": 30
     },
     {
      "u": 0.56,
      "g2": [
-      0.3,
-      1.45
+      0.5,
+      1.42
      ],
      "t2": [
-      0.38,
-      1.18
+      0.5,
+      1.15
      ],
      "note": "follow-through below the screen"
     },
     {
      "u": 0.72,
      "g2": [
-      0.42,
-      1.2
+      0.5,
+      1.18
      ],
      "t2": [
-      0.52,
-      0.88
+      0.58,
+      0.86
      ],
-     "note": "recovery rising from the bottom left (DI2 616)"
+     "note": "recovery rising from below"
     },
     {
      "u": 0.87,
      "g2": [
-      0.56,
-      0.71
+      0.57,
+      0.78
      ],
      "t2": [
-      0.67,
-      0.4
+      0.69,
+      0.5
      ],
      "note": "settle"
     },
@@ -236,7 +236,7 @@
   "AxeJab": {
    "time": 0.5,
    "hit": 0.14,
-   "ref": "short chop, contact = DI2 607.48",
+   "ref": "backhand: drawn across to the lower left, the head rising left-to-right through the target and out past the right edge (user 2026-11-29)",
    "keys": [
     {
      "u": 0,
@@ -245,64 +245,63 @@
     {
      "u": 0.12,
      "g2": [
-      0.62,
-      0.55
+      0.48,
+      0.86
      ],
      "t2": [
-      0.76,
-      0.25
+      0.4,
+      0.52
      ],
-     "note": "cocked"
+     "note": "drawn across to the left, head up"
     },
     {
      "u": 0.2,
      "g2": [
-      0.48,
-      0.62
+      0.5,
+      0.8
      ],
      "t2": [
-      0.62,
-      0.38
+      0.5,
+      0.44
      ],
-     "note": "strike",
-     "maxLead": 70,
-     "rollRange": 30
+     "note": "accelerating",
+     "rollRange": 150
     },
     {
      "u": 0.28,
      "g2": [
-      0.3,
-      0.85
+      0.6,
+      0.7
      ],
      "t2": [
-      0.42,
-      0.58
+      0.8,
+      0.46
      ],
-     "note": "contact (DI2 607.48)",
-     "maxLead": 70,
-     "rollRange": 30
+     "note": "contact: head rising left to right",
+     "rollRange": 150
     },
     {
      "u": 0.4,
      "g2": [
-      0.3,
-      0.98
+      0.82,
+      0.58
      ],
      "t2": [
-      0.38,
-      0.85
+      1.06,
+      0.34
      ],
-     "note": "follow-through"
+     "note": "follow-through out past the right edge",
+     "rollRange": 150
     },
     {
      "u": 0.65,
      "g2": [
-      0.5,
-      0.78
+      0.72,
+      0.8
      ],
      "t2": [
-      0.6,
-      0.46
+      0.9,
+      0.56
      ],
      "note": "recovery"
     },

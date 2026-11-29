@@ -95,6 +95,7 @@ FIST_AT = float(re.search(r"local FIST_AT = CFrame\.new\(0, 0, %s\)" % NUM, VM).
 GLOVE = tuple(int(v) for v in re.search(r"local GLOVE = Color3\.fromRGB\((\d+), (\d+), (\d+)\)", VM).groups())
 HAND_PARTS = set(re.findall(r"(\w+) = true", re.search(r"local HAND_PARTS = \{([^}]*)\}", VM).group(1)))
 DETAIL_HAND = set(re.findall(r"(\w+) = true", re.search(r"local DETAIL_HAND = \{([^}]*)\}", VM, re.S).group(1)))
+HAND_SCALE = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", re.search(r"local HAND_SCALE = \{([^}]*)\}", VM).group(1))}
 DETAILED = set(re.findall(r"(\w+) = true", re.search(r"local DETAILED_HAND = \{([^}]*)\}", VM).group(1)))  # melees on the posed hand
 
 
@@ -282,7 +283,7 @@ sh = sc.display.shading
 sh.light, sh.color_type = "STUDIO", "MATERIAL"
 sh.show_shadows, sh.shadow_intensity, sh.show_cavity = True, 0.35, True
 sc.world = bpy.data.worlds.new("W")
-sc.render.resolution_x, sc.render.resolution_y = 640, 360
+sc.render.resolution_x, sc.render.resolution_y = (640, 360) if not os.environ.get("MELEE_HI") else (1920, 1080)  # MELEE_HI=1: close-up reads (grips)
 sh.background_type = "VIEWPORT"
 sh.background_color = (0.32, 0.43, 0.58)
 from bpy_extras.object_utils import world_to_camera_view
@@ -406,11 +407,17 @@ for shot in shots:
         straight = Matrix(((x.x, y.x, d.x, pos.x), (x.y, y.y, d.y, pos.y), (x.z, y.z, d.z, pos.z), (0, 0, 0, 1)))
     detailed = name in DETAILED
     frames = {"right": G, "straight": straight, "rhand": G if detailed else None, "rfist": None if detailed else G}
+    hk = HAND_SCALE.get(name, 1.0) if detailed else 1.0  # Viewmodel HAND_SCALE: the detailed hand grown about the grip
     for o, kind, rest in ARM:
         f = frames[kind]
         o.hide_render = f is None
         if f is not None:
-            o.matrix_world = P @ f @ rest
+            if kind == "rhand" and hk != 1.0:
+                r2 = rest.copy()
+                r2.translation = rest.translation * hk
+                o.matrix_world = P @ f @ r2 @ Matrix.Scale(hk, 4)
+            else:
+                o.matrix_world = P @ f @ rest
     # contacts: every arm box vs every weapon box (and left vs right), deeper than 0.005
     boxes_w = [(W @ p["m"], Vector(o["half"]), p["name"]) for o, p in wparts]
     boxes_a = [(frames[k] @ rest, Vector(o["half"]), o.name, k) for o, k, rest in ARM if frames[k] is not None]

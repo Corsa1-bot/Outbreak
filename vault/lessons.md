@@ -38,3 +38,5 @@
 - Weapon models: trims end on their host, no coplanar same-facing faces, tips from wedges not crossing bars; Build/WeaponTidy enforces the first two at build (2026-11-29)
 - Melee right hand: Knife, Firebreak, Hawk and Knuckler grip with the posed, detailed hand ("detail" = gripped round the handle like the pistol); Tsukiyo / Ripsaw keep the block fist; the left is always the block fist and the Knuckler shows none. (user via lead, 2026-11-29)
 - A long haft in the posed hand sits on its pistol-grip line (Rx 75-90); the knife's Rx 55 drives a long handle into the wrist cuff. (2026-11-29)
+- Re-solving a melee rest must keep the user-approved reference overlay (Firebreak = the user's axe shot); check it against the ref every time, and size the detailed hand to the other hands on screen. (user via lead, 2026-11-29)
+- Melee combos cycle visibly different swing directions (diagonal chop, overhead vertical, backhand); grips match the real object (Knuckler D-guard over the fingers, blade past the thumb); hafts stand up at rest. (user via lead, 2026-11-29)

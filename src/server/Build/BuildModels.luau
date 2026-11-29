@@ -19,7 +19,9 @@ local Kit6 = require(script.Parent.ModelKit3)
 local Kit7 = require(script.Parent.ModelKit4)
 -- MeleeKit: Armoury II melee (Knuckler, Hawk, Tsukiyo, Firebreak, Ripsaw), same tool on assets/design/Armoury2/melee-kit.mjs
 local KitMelee = require(script.Parent.MeleeKit)
-local REV = "b20" -- bump when this builder changes how models come out (forces a rebuild at boot)
+-- every weapon gets a clean-up pass by class (trims cut to their host, z-fighting faces made proud) + per-weapon shape fixes
+local WeaponTidy = require(script.Parent.WeaponTidy)
+local REV = "b21" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. REV
 
@@ -476,7 +478,9 @@ function Build.build()
 		elseif name == "Arms" then
 			buildProp(name, groups).Parent = models
 		else
-			buildProp(name, Kit5.Assets[name] or groups).Parent = weapons -- BoxKit may replace a starter gun too (Pistol)
+			local m = buildProp(name, Kit5.Assets[name] or groups) -- BoxKit may replace a starter gun too (Pistol)
+			WeaponTidy.run(m)
+			m.Parent = weapons
 		end
 	end
 	for name, groups in Kit2.Assets do
@@ -489,15 +493,23 @@ function Build.build()
 		buildCustom(name, groups).Parent = zombies
 	end
 	for name, groups in Kit3.Assets do
-		buildProp(name, groups).Parent = weapons
+		local m = buildProp(name, groups)
+		WeaponTidy.run(m)
+		m.Parent = weapons
 	end
 	for name, groups in Kit4.Assets do
 		groups = Kit5.Assets[name] or groups
 		-- the box is a prop the client clones per spot (World/MysteryBox), not a weapon
-		buildProp(name, groups).Parent = name == "MysteryBox" and models or weapons
+		local m = buildProp(name, groups)
+		if name ~= "MysteryBox" then
+			WeaponTidy.run(m)
+		end
+		m.Parent = name == "MysteryBox" and models or weapons
 	end
 	for name, groups in KitMelee.Assets do
-		buildProp(name, groups).Parent = weapons
+		local m = buildProp(name, groups)
+		WeaponTidy.run(m)
+		m.Parent = weapons
 	end
 	models:SetAttribute("Kit", VERSION)
 	models.Parent = ReplicatedStorage

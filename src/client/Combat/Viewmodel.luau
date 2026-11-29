@@ -52,13 +52,13 @@ local HIP = {
 	-- The business end points OUT into the world like the plain knife's blade: grip->head . camera look 0.70-0.84 (the
 	-- knife 0.92), the edge facing away; the fist low right, its forearm in from the bottom right. Solved + checked offline
 	-- (tools/anim/melee_solve.py -> melee.py renders, dot check, whole-arm clip scan).
-	Knuckler = CFrame.new(0.760, -0.508, -1.190) * CFrame.Angles(rad(70), rad(-55), rad(91)),
-	Hawk = CFrame.new(0.640, -0.648, -1.172) * CFrame.Angles(rad(-13), rad(2), rad(3)),
+	Knuckler = CFrame.new(0.760, -0.508, -1.190) * CFrame.Angles(rad(71), rad(-40), rad(92)),
+	Hawk = CFrame.new(0.485, -0.682, -1.269) * CFrame.Angles(rad(-7), rad(-10), rad(-51)),
 	-- the katana: blade up and out ahead, the right fist low on the grip by the pommel, the left above it by the guard
 	Tsukiyo = CFrame.new(0.303, -0.783, -0.981) * CFrame.Angles(rad(48), rad(60), rad(-70)),
 	-- head up and out ahead, haft leaning right (DI2 fire axe / sledge), edge forward and in; right fist up the haft, the
 	-- left block fist low by the knob (hands apart, DI2 two-hander)
-	Firebreak = CFrame.new(0.384, -0.806, -1.716) * CFrame.Angles(rad(6), rad(15), rad(-58)),
+	Firebreak = CFrame.new(0.450, -0.760, -1.650) * CFrame.Angles(rad(31), rad(27), rad(-67)),
 	-- low and forward, the bar out ahead toward the centre, right hand on the rear grip, left on the side of the loop
 	Ripsaw = CFrame.new(0.318, -0.970, -0.972) * CFrame.Angles(rad(101), rad(-53), rad(121)),
 }
@@ -111,12 +111,12 @@ local HOLD = {
 	-- 90 deg about the haft so their flat side faces the camera (edge-on they read as a thin line)
 	-- (melee rest pass 2026-11-28: the turn round the handle sets the haft-to-forearm angle, Rz turns the edge in, a
 	-- CFrame.new along the haft slides the fist up it (Firebreak) or down onto the butt (no pommel in the wrist cuff))
-	Knuckler = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(-124)) * CFrame.new(0, 0, -0.05), -- the handle square across the fist, the fist on the grip (review 2026-11-28: it sat under the pommel)
-	Hawk = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(-59)) * CFrame.new(0, 0, -0.05), -- the handle square across the fist; edge in, spike back
+	Knuckler = CFrame.Angles(rad(75), 0, 0) * CFrame.Angles(0, 0, rad(-124)) * CFrame.new(0, 0, -0.05), -- in the posed hand along its pistol-grip line (Rx 75, raked 15)
+	Hawk = CFrame.Angles(rad(75), 0, 0) * CFrame.Angles(0, 0, rad(-59)) * CFrame.new(0, 0, -0.05), -- in the posed hand along its pistol-grip line (Rx 75); edge in, spike back
 	Tsukiyo = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(13)), -- right fist at the guard, the left below it by the pommel (DI2 katana)
 	-- axe edges (kit -Y) turn IN toward the crosshair, pick / spike out (user 2026-11-27: "facing the wrong way";
 	-- with +90 the edge pointed away to the right). Hawk above too.
-	Firebreak = CFrame.Angles(rad(92), 0, 0) * CFrame.Angles(0, 0, rad(-20)) * CFrame.new(0, 0, 0.55), -- the fist mid-haft (user ref: the handle runs on below the hand)
+	Firebreak = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(-20)) * CFrame.new(0, 0, 0.55), -- the haft square across the posed hand (Rx 75 put the long haft into the wrist cuff) -- the fist mid-haft (user ref: the handle runs on below the hand)
 	Ripsaw = CFrame.Angles(rad(54), 0, 0) * CFrame.Angles(0, 0, rad(-154)) * CFrame.new(0, 0, -0.12),
 }
 -- Action poses rotate around the elbow (grip space), so the forearm stays low instead of
@@ -392,7 +392,17 @@ local leftGone = false -- the posed left arm hidden outright (one-handed melee)
 -- the plain knife (slot 3 holding StartKnife "Knife") keeps the posed, detailed right hand on its handle (user
 -- 2026-11-27: "when holding knife with right hand dont simplify it"); every other melee (Knuckler / Hawk in the slot,
 -- the main-slot melees) closes into the block fist
+-- the Firebreak, Hawk and Knuckler grip with the posed, detailed right hand too (user 2026-11-29: "right hand detailed ...
+-- like how its gripped around the pistol"); their handles sit in its fingers along the pistol-grip line (HOLD Rx 75, raked 15)
+local DETAILED_HAND = { Firebreak = true, Hawk = true, Knuckler = true }
 local function wantsFist(name)
+	if name == "Knife" then
+		local key = KnifeSlot.key(player)
+		return key ~= "Knife" and not DETAILED_HAND[key]
+	end
+	return KnifeSlot.isMelee(name) and not DETAILED_HAND[name]
+end
+local function isMeleeView(name) -- a melee in the hand (the long melee sleeves), whichever right hand holds it
 	if name == "Knife" then
 		return KnifeSlot.key(player) ~= "Knife"
 	end
@@ -509,10 +519,8 @@ local SIMPLE = {
 	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft); hold = where its
 	-- straight forearm comes from at rest (camera space): low left, so it crosses diagonally instead of filling the bottom
 	-- (fist = grip-space offset off LeftGrip; hold = where the straight forearm comes from, camera space)
-	Firebreak = { fist = Vector3.new(0.049, -0.753, -0.035), hold = Vector3.new(-1.2, -1.8, -0.4), away = true }, -- one hand mid-haft (user ref 2026-11-28); the left arm drops out of view
-	-- the Knuckler's left: a raised guard fist low left (user ref: knife stance, left hand up as a guard); guard = the
-	-- fist's point in CAMERA space, hold = where its straight forearm comes from (camera space)
-	Knuckler = { fist = Vector3.zero, guard = Vector3.new(-0.66, -0.56, -1.3), hold = Vector3.new(-1.0, -1.9, -0.2) },
+	Firebreak = { fist = Vector3.new(-0.120, -0.720, 0.080), hold = Vector3.new(-1.6, -1.4, -0.5) }, -- two hands (user 2026-11-29): the left block fist on the knob, its arm in from the lower left
+	-- (the Knuckler shows no left hand: user 2026-11-29)
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
 	Tsukiyo = { fist = Vector3.new(-0.078, -0.150, -0.078), hold = Vector3.new(-1.3, -1.2, -0.3) }, -- on the tsuka below the right fist (DI2 order); whole-arm clean at rest, carried through the cuts
 	Ripsaw = { fist = Vector3.new(0.226, 0.162, 0.223), hold = Vector3.new(-1.3, -1.6, -0.5) }, -- the left arm in from the lower left, clear of the engine (review 2026-11-29) -- on the left side of the loop handle (on its top the cuff sat in the body)
@@ -708,6 +716,30 @@ for _, name in names do
 		local bolt = gun.model:FindFirstChild("Bolt", true)
 		gun.toMag = rel(magPart, l.magDrop or Vector3.new(0, -0.06, 0))
 		gun.toBolt = rel(bolt, Vector3.new(-0.02, -0.02, 0))
+	end
+	-- the Ripsaw's chain: each link (Cutter / CutterTop / Tie, numbered round the bar) steps on to the next link's spot
+	-- while the trigger is held (user 2026-11-29: "the ridges moving around when holding it down")
+	local chainSets = {}
+	for _, p in gun.model:GetDescendants() do
+		local kind, n = p.Name:match("^(Cutter)(%d+)$")
+		if not kind then
+			kind, n = p.Name:match("^(CutterTop)(%d+)$")
+		end
+		if not kind then
+			kind, n = p.Name:match("^(Tie)(%d+)$")
+		end
+		local m = kind and p:IsA("BasePart") and p:FindFirstChildOfClass("Motor6D")
+		if m then
+			chainSets[kind] = chainSets[kind] or {}
+			table.insert(chainSets[kind], { n = tonumber(n), motor = m, c0 = m.C0 })
+		end
+	end
+	for _, set in chainSets do
+		table.sort(set, function(a, b)
+			return a.n < b.n
+		end)
+		gun.chain = gun.chain or {}
+		table.insert(gun.chain, set)
 	end
 	local simple = SIMPLE[name]
 	local gripMark, leftMark = gun.model:FindFirstChild("Grip", true), gun.model:FindFirstChild("LeftGrip", true)
@@ -1071,6 +1103,7 @@ local function pickKnife()
 	if out then
 		k.model.Parent = arms.model
 		setFist(wantsFist("Knife"))
+		meleeSleeves(isMeleeView("Knife"))
 	end
 end
 player:GetAttributeChangedSignal("StartKnife"):Connect(pickKnife)
@@ -1164,7 +1197,7 @@ local function swap(name)
 	current = name
 	weapons[name].model.Parent = arms.model
 	setFist(wantsFist(name)) -- melee handles sit in the closed fist; the plain knife keeps the posed hand
-	meleeSleeves(wantsFist(name))
+	meleeSleeves(isMeleeView(name))
 	fistShown = nil -- (leftGone is kept: leaving a one-handed melee, the next frame restores the watch dial)
 	hideLeft(false)
 	local l = LEFT[name]
@@ -1381,6 +1414,8 @@ end
 
 -- Ripsaw: leans in and shakes while the chain grinds
 local grindOn, grindAmt = false, 0
+local chainPhase = 0
+local CHAIN_SPEED = 28 -- links per second along the bar
 function Viewmodel.grind(on)
 	grindOn = on
 end
@@ -1502,6 +1537,18 @@ local function update(dt)
 		end
 	end
 	grindAmt += ((grindOn and 1 or 0) - grindAmt) * math.min(1, dt * 10)
+	if gunNow.chain and grindAmt > 0.01 then
+		-- the chain runs round the bar (CHAIN_SPEED links a second at full grind), each link eased between two link spots
+		chainPhase = (chainPhase + dt * CHAIN_SPEED * grindAmt) % 1000
+		local step, f = math.floor(chainPhase), chainPhase % 1
+		for _, set in gunNow.chain do
+			local n = #set
+			for i, link in set do
+				local a, b = set[(i - 1 + step) % n + 1], set[(i + step) % n + 1]
+				link.motor.C0 = a.c0:Lerp(b.c0, f)
+			end
+		end
+	end
 	if grindAmt > 0.01 then
 		-- pushed in, buzzing (fast jitter) and bucking (a slower wobble as the chain bites)
 		local j = 0.02 * grindAmt

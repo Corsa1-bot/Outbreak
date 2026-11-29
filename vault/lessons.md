@@ -35,3 +35,5 @@
 - Animation frame checks sample at the game's frame rate (melee: u step 0.005 through Lune), never 0.02: one-frame flips hide between coarse samples. (reviewer via lead, 2026-11-28)
 - Melee follow-throughs sweep off a screen edge at the rest's distance; a weapon that recedes and shrinks after contact reads wrong (DI2/CoD never do it). (lead, 2026-11-28)
 - Hiding arm parts with LocalTransparencyModifier leaves their SurfaceGuis / Decals (the watch dial) showing; hide those too, and make visibility scans count GUIs, not just parts. (reviewer, 2026-11-29)
+- Melee right hand: Knife, Firebreak, Hawk and Knuckler grip with the posed, detailed hand ("detail" = gripped round the handle like the pistol); Tsukiyo / Ripsaw keep the block fist; the left is always the block fist and the Knuckler shows none. (user via lead, 2026-11-29)
+- A long haft in the posed hand sits on its pistol-grip line (Rx 75-90); the knife's Rx 55 drives a long handle into the wrist cuff. (2026-11-29)

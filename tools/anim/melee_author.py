@@ -59,6 +59,9 @@ def frame(axis, face):
 
 
 FLEXES = [(x, y) for x in range(-70, 71, 10) for y in range(-60, 61, 20)]  # wrist bends tried (deg about the fist's X, Y)
+NO_BEND = [(0, 0)]
+# the posed, detailed right hand (Viewmodel DETAILED_HAND) holds the handle in its fingers: no wrist bend for those
+DETAILED = set(re.findall(r"(\w+) = true", re.search(r"local DETAILED_HAND = \{([^}]*)\}", open(VM_PATH, encoding="utf-8").read()).group(1)))
 GRIP_CLEAR = 0.04  # the deepest weapon-into-cuff overlap a bend may make (melee_gate / E10: 0.045)
 BUTT_MIN = 50  # deg: the handle's butt end stays this far off the forearm (a bend that drives it into the cuff clips)
 FLEX_COST = 0.006  # per deg: a straight wrist unless a bend buys a better arm
@@ -334,7 +337,7 @@ def solve(weapon, write=True):
                 g2, t2 = np.array(k["g2"], float), np.array(k["t2"], float)
                 # the wrist bend (wf, about the fist's X) is searched too: it lets an edge lead a sideways cut while
                 # the forearm still rises from below (a straight wrist is preferred)
-                flexes = [tuple(k["wf"])] if "wf" in k else [f for f in FLEXES if butt_ok(hold, f) and grip_ok(weapon, hold, f)]
+                flexes = [tuple(k["wf"])] if "wf" in k else (NO_BEND if weapon in DETAILED else [f for f in FLEXES if butt_ok(hold, f) and grip_ok(weapon, hold, f)])
                 for sc in SCALES:
                     t2s = g2 + (t2 - g2) * sc
                     for td in tds:
@@ -419,7 +422,7 @@ def solve(weapon, write=True):
                 lead = max(-k.get("maxLead", 20), min(k.get("maxLead", 20), lead))
             best = None
             rolls = range(-k.get("rollRange", 45), k.get("rollRange", 45) + 1, 5) if k.get("autoRoll", True) else [0]
-            flexes = [tuple(k["wf"])] if "wf" in k else [f for f in FLEXES if butt_ok(hold, f) and grip_ok(weapon, hold, f)]
+            flexes = [tuple(k["wf"])] if "wf" in k else (NO_BEND if weapon in DETAILED else [f for f in FLEXES if butt_ok(hold, f) and grip_ok(weapon, hold, f)])
             for r0 in rolls:
                 fr = rotate_about(edge0, axis, lead + k.get("roll", 0) + r0)
                 W = frame(axis, fr)

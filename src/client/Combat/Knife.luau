@@ -10,6 +10,7 @@ local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Impact = require(script.Parent.Parent.FX.Impact)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local AimPart = require(script.Parent.AimPart)
 local Zombies = require(ReplicatedStorage.Shared.Modules.Zombies)
 
 local player = Players.LocalPlayer
@@ -141,22 +142,9 @@ function Knife.slash()
 		-- crosshair is on instead, so aiming at the head takes the head (main-slot melee does the same)
 		local model = hit and Zombies.modelOf(hit)
 		if model then
-			local best, bestOff = nil, math.huge
-			for _, part in model:GetDescendants() do
-				if part:IsA("BasePart") and part.CanQuery and part.Name ~= "HumanoidRootPart" and part.Name ~= "Blocker" then
-					local c = part.Position - cam.Position
-					local along = c:Dot(cam.LookVector)
-					local off = (c - cam.LookVector * math.max(0, along)).Magnitude
-					if along > -1 and c.Magnitude < reach.Magnitude + 2.5 and off < bestOff then
-						best, bestOff = part, off
-					end
-				end
-			end
+			local best, at = AimPart.pick(model, cam, reach.Magnitude + 2.5)
 			if best and best ~= hit then
-				hit = best
-				local inside = best.CFrame:PointToObjectSpace(cam.Position + cam.LookVector * math.max(0, (best.Position - cam.Position):Dot(cam.LookVector)))
-				local half = best.Size / 2
-				pos = best.CFrame:PointToWorldSpace(Vector3.new(math.clamp(inside.X, -half.X, half.X), math.clamp(inside.Y, -half.Y, half.Y), math.clamp(inside.Z, -half.Z, half.Z)))
+				hit, pos = best, at
 			end
 		end
 		Net.fire("Knife", hit, pos)

@@ -15,6 +15,7 @@ local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Impact = require(script.Parent.Parent.FX.Impact)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local AimPart = require(script.Parent.AimPart)
 local Zombies = require(ReplicatedStorage.Shared.Modules.Zombies)
 
 local player = Players.LocalPlayer
@@ -141,26 +142,39 @@ local function inArc(cam: CFrame)
 	for _, zombie in folder:GetChildren() do
 		local hum = zombie:FindFirstChildOfClass("Humanoid")
 		if hum and hum.Health > 0 then
-			local best, bestPos, bestDist, bestOff = nil, nil, nil, math.huge
-			for _, part in zombie:GetDescendants() do
-				-- the body boxes (invisible, queryable; the skin rides on them) so the server knows head from arm
-				if part:IsA("BasePart") and part.CanQuery and part.Name ~= "HumanoidRootPart" and part.Name ~= "Blocker" then
-					local inside = part.CFrame:PointToObjectSpace(cam.Position)
-					local half = part.Size / 2
-					local p = part.CFrame:PointToWorldSpace(Vector3.new(
-						math.clamp(inside.X, -half.X, half.X), math.clamp(inside.Y, -half.Y, half.Y), math.clamp(inside.Z, -half.Z, half.Z)))
-					local to = p - cam.Position
-					local d = to.Magnitude
-					if d < cfg.Range and (d < 1.5 or to.Unit:Dot(cam.LookVector) > cosArc) then
-						-- the part the crosshair is on (aim at the head, cut the head), not whatever reaches out nearest
-						local c = part.Position - cam.Position
-						local off = (c - cam.LookVector * math.max(0, c:Dot(cam.LookVector))).Magnitude
-						if off < bestOff then
-							best, bestPos, bestDist, bestOff = part, p, d, off
+			-- in the cut at all: any body box (invisible, queryable; the skin rides on them) within reach and the arc
+			local inCut = false
+			for _, part in AimPart.bodies(zombie) do
+				local inside = part.CFrame:PointToObjectSpace(cam.Position)
+				local half = part.Size / 2
+				local p = part.CFrame:PointToWorldSpace(Vector3.new(
+					math.clamp(inside.X, -half.X, half.X), math.clamp(inside.Y, -half.Y, half.Y), math.clamp(inside.Z, -half.Z, half.Z)))
+				local to = p - cam.Position
+				local d = to.Magnitude
+				if d < cfg.Range and (d < 1.5 or to.Unit:Dot(cam.LookVector) > cosArc) then
+					inCut = true
+					break
+				end
+			end
+			-- which part: the one the crosshair is on (aim at an arm, take the arm, AimPart), else the nearest in the cut
+			local best, bestPos
+			if inCut then
+				best, bestPos = AimPart.pick(zombie, cam, cfg.Range + 1)
+				if not best then
+					local bestD = math.huge
+					for _, part in AimPart.bodies(zombie) do
+						local inside = part.CFrame:PointToObjectSpace(cam.Position)
+						local half = part.Size / 2
+						local p = part.CFrame:PointToWorldSpace(Vector3.new(
+							math.clamp(inside.X, -half.X, half.X), math.clamp(inside.Y, -half.Y, half.Y), math.clamp(inside.Z, -half.Z, half.Z)))
+						local d = (p - cam.Position).Magnitude
+						if d < bestD then
+							best, bestPos, bestD = part, p, d
 						end
 					end
 				end
 			end
+			local bestDist = bestPos and (bestPos - cam.Position).Magnitude
 			-- nothing solid between the eye and the cut (no swinging through a wall)
 			if best and not workspace:Raycast(cam.Position, (bestPos - cam.Position) * 0.95, params) then
 				table.insert(found, { best, bestPos, bestDist })

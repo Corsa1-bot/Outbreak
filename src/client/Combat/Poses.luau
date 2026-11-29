@@ -615,8 +615,8 @@ do
 		end
 		local arrow = {
 			{ 0.28, take }, { 0.36, take + s.DRAW, stop = true }, -- drawn back out of the clips
-			{ 0.47, s.UNDER }, { 0.535, s.SIDE }, -- under the bow and up its left side (0.47 / 0.535: the carry under eased, E16)
-			{ 0.57, s.AHEAD, stop = true }, { 0.63, V(0, 0, -0.012) }, { 0.67, Vector3.zero, stop = true }, -- on the rail, slid home
+			{ 0.47, s.UNDER }, { 0.545, s.SIDE }, -- under the bow and up its left side (later keys: the carry eased, E16)
+			{ 0.585, s.AHEAD, stop = true }, { 0.635, V(0, 0, -0.012) }, { 0.67, Vector3.zero, stop = true }, -- on the rail, slid home
 		}
 		local function holdAt(u)
 			return s.HOLD_Q:Lerp(s.HOLD_R, math.clamp((u - 0.38) / 0.14, 0, 1))
@@ -633,7 +633,7 @@ do
 		return {
 			grip = {
 				key(0, Z, Z), key(0.07, T * 0.35, TR * 0.3), key(0.16, T * 1.06, TR * 1.08), key(0.23, T, TR, true), -- swung + rolled, past it, settles
-				key(0.57, T, TR), key(0.6, T + V(0, -0.006, 0.004), TR + V(-2, 0, 1)), -- the bolt laid on the rail
+				key(0.585, T, TR), key(0.61, T + V(0, -0.006, 0.004), TR + V(-2, 0, 1)), -- the bolt laid on the rail
 				key(0.67, T, TR, true), key(0.7, T + V(0, 0.008, 0.006), TR + V(3, 0, 1.5)), -- clicked into the latch: a nod
 				key(0.74, T, TR, true), key(0.89, T * 0.12, TR * 0.1), key(0.95, T * -0.04, TR * -0.04), key(1, Z, Z), -- rolled back down, past the hold
 			},
@@ -642,7 +642,7 @@ do
 			arm = { { 0, 0 }, { 0.06, 0 }, { 0.2, 1 }, { 0.78, 1 }, { 0.92, 0 } },
 			arrowIn = 0.28, -- the spare becomes the loaded bolt
 			arrowHome = 0.67, -- seated
-			cues = { { 0.12, "Tip" }, { 0.3, "BoltDraw" }, { 0.57, "BoltRail" }, { 0.66, "BoltSeat" }, { 0.84, "Latch" } },
+			cues = { { 0.12, "Tip" }, { 0.3, "BoltDraw" }, { 0.585, "BoltRail" }, { 0.66, "BoltSeat" }, { 0.84, "Latch" } },
 		}
 	end
 end
@@ -735,7 +735,7 @@ function Poses.revolver(u, arg)
 	-- the posed hand drops deeper than the pistol's (Warden review N1: the muzzle-up dump lifted it, fingers and all, into view)
 	-- (down and back up eased, the way down done before the dump tips the gun up: straight down in 0.1 / up in 0.15 it
 	-- crossed the screen bottom at 0.29 / 0.41 of the screen per 0.05 s, hand-speed gate E16)
-	local down = track(u, { { 0, Vector3.zero }, { 0.02, Vector3.zero, stop = true }, { 0.12, (k.down + REV_DROP) * 0.55 }, { 0.2, k.down + REV_DROP, stop = true }, { 0.8, k.down + REV_DROP, stop = true }, { 0.88, (k.down + REV_DROP) * 0.3 }, { 0.985, Vector3.zero } })
+	local down = track(u, { { 0, Vector3.zero }, { 0.02, Vector3.zero, stop = true }, { 0.12, (k.down + REV_DROP) * 0.55 }, { 0.2, k.down + REV_DROP, stop = true }, { 0.8, k.down + REV_DROP, stop = true }, { 0.88, (k.down + REV_DROP) * 0.3, stop = true }, { 0.985, Vector3.zero } })
 	return grip, CFrame.new(down), 0, false, false, 0
 end
 

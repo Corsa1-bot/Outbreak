@@ -34,3 +34,4 @@
 - Check a merge's FULL output for conflicts (git diff --name-only --diff-filter=U), never tail it: a truncated tail let lessons.md / anim-study.md commit with conflict markers. (2026-11-28)
 - Animation frame checks sample at the game's frame rate (melee: u step 0.005 through Lune), never 0.02: one-frame flips hide between coarse samples. (reviewer via lead, 2026-11-28)
 - Melee follow-throughs sweep off a screen edge at the rest's distance; a weapon that recedes and shrinks after contact reads wrong (DI2/CoD never do it). (lead, 2026-11-28)
+- Hiding arm parts with LocalTransparencyModifier leaves their SurfaceGuis / Decals (the watch dial) showing; hide those too, and make visibility scans count GUIs, not just parts. (reviewer, 2026-11-29)

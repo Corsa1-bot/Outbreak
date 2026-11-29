@@ -53,12 +53,12 @@ local HIP = {
 	-- knife 0.92), the edge facing away; the fist low right, its forearm in from the bottom right. Solved + checked offline
 	-- (tools/anim/melee_solve.py -> melee.py renders, dot check, whole-arm clip scan).
 	Knuckler = CFrame.new(0.760, -0.508, -1.190) * CFrame.Angles(rad(71), rad(-40), rad(92)),
-	Hawk = CFrame.new(0.485, -0.682, -1.269) * CFrame.Angles(rad(-7), rad(-10), rad(-51)),
+	Hawk = CFrame.new(0.522, -0.661, -1.196) * CFrame.Angles(rad(3), rad(1), rad(-26)),
 	-- the katana: blade up and out ahead, the right fist low on the grip by the pommel, the left above it by the guard
 	Tsukiyo = CFrame.new(0.303, -0.783, -0.981) * CFrame.Angles(rad(48), rad(60), rad(-70)),
 	-- head up and out ahead, haft leaning right (DI2 fire axe / sledge), edge forward and in; right fist up the haft, the
 	-- left block fist low by the knob (hands apart, DI2 two-hander)
-	Firebreak = CFrame.new(0.450, -0.760, -1.650) * CFrame.Angles(rad(31), rad(27), rad(-67)),
+	Firebreak = CFrame.new(0.384, -0.806, -1.716) * CFrame.Angles(rad(31), rad(25), rad(-69)),
 	-- low and forward, the bar out ahead toward the centre, right hand on the rear grip, left on the side of the loop
 	Ripsaw = CFrame.new(0.318, -0.970, -0.972) * CFrame.Angles(rad(101), rad(-53), rad(121)),
 }
@@ -111,7 +111,7 @@ local HOLD = {
 	-- 90 deg about the haft so their flat side faces the camera (edge-on they read as a thin line)
 	-- (melee rest pass 2026-11-28: the turn round the handle sets the haft-to-forearm angle, Rz turns the edge in, a
 	-- CFrame.new along the haft slides the fist up it (Firebreak) or down onto the butt (no pommel in the wrist cuff))
-	Knuckler = CFrame.Angles(rad(75), 0, 0) * CFrame.Angles(0, 0, rad(-124)) * CFrame.new(0, 0, -0.05), -- in the posed hand along its pistol-grip line (Rx 75, raked 15)
+	Knuckler = CFrame.Angles(rad(75), 0, 0) * CFrame.new(0, 0, -0.05), -- the D-guard (weapon -Y) over the fingers, blade out past the thumb (user 2026-11-29: it was held the wrong way round: Rz -124 put the guard beside the wrist)
 	Hawk = CFrame.Angles(rad(75), 0, 0) * CFrame.Angles(0, 0, rad(-59)) * CFrame.new(0, 0, -0.05), -- in the posed hand along its pistol-grip line (Rx 75); edge in, spike back
 	Tsukiyo = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(13)), -- right fist at the guard, the left below it by the pommel (DI2 katana)
 	-- axe edges (kit -Y) turn IN toward the crosshair, pick / spike out (user 2026-11-27: "facing the wrong way";
@@ -237,6 +237,30 @@ if rightMain then
 		if p:IsA("BasePart") and DETAIL_HAND[p.Name] then
 			handParts[p] = p.Transparency
 		end
+	end
+end
+-- the detailed hand grown about the grip for a melee held far out (user 2026-11-29: the Firebreak's right hand read
+-- too small next to the near left block fist); every other weapon keeps it at 1
+local HAND_SCALE = { Firebreak = 1.35 }
+local handBase = {}
+do
+	local grip = arms.model:FindFirstChild("RightGrip", true)
+	for p in handParts do
+		local m = p:FindFirstChildOfClass("Motor6D")
+		if m and m.Part0 and grip then
+			handBase[p] = { size = p.Size, motor = m, c0 = m.C0, at = m.Part0.CFrame:PointToObjectSpace(grip.WorldPosition) }
+		end
+	end
+end
+local handScaleNow = 1
+local function handScale(k)
+	if k == handScaleNow then
+		return
+	end
+	handScaleNow = k
+	for p, b in handBase do
+		p.Size = b.size * k
+		b.motor.C0 = CFrame.new(b.at + (b.c0.Position - b.at) * k) * b.c0.Rotation
 	end
 end
 
@@ -1134,6 +1158,7 @@ local function pickKnife()
 		k.model.Parent = arms.model
 		setFist(wantsFist("Knife"))
 		meleeSleeves(isMeleeView("Knife"))
+		handScale(HAND_SCALE[KnifeSlot.key(player)] or 1)
 	end
 end
 player:GetAttributeChangedSignal("StartKnife"):Connect(pickKnife)
@@ -1228,6 +1253,7 @@ local function swap(name)
 	weapons[name].model.Parent = arms.model
 	setFist(wantsFist(name)) -- melee handles sit in the closed fist; the plain knife keeps the posed hand
 	meleeSleeves(isMeleeView(name))
+	handScale(HAND_SCALE[name == "Knife" and KnifeSlot.key(player) or name] or 1)
 	fistShown = nil -- (leftGone is kept: leaving a one-handed melee, the next frame restores the watch dial)
 	hideLeft(false)
 	local l = LEFT[name]

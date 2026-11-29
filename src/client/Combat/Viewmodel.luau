@@ -403,7 +403,8 @@ local function gripHand(fade, cam, scoped)
 		return
 	end
 	local grip = arms.grip and arms.grip.WorldCFrame or arms.hand.CFrame
-	local point = grip.Position + grip.RightVector * 0.14 + grip.UpVector * 0.03 - cam.UpVector * (0.5 * (1 - fade))
+	-- (0.18 right of the grip: at 0.14 the forearm grazed the right of the mag well, 0.05)
+	local point = grip.Position + grip.RightVector * 0.18 + grip.UpVector * 0.03 - cam.UpVector * (0.5 * (1 - fade))
 	local swing = math.clamp(fade * 1.4 - 0.4, 0, 1)
 	local shoulder = cam:PointToWorldSpace(BOLT_RISE:Lerp(BOLT_SHOULDER, swing * swing * (3 - 2 * swing)))
 	local dir = (point - shoulder).Unit

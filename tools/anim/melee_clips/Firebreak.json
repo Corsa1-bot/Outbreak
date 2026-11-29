@@ -120,104 +120,112 @@
   "AxeCleave": {
    "time": 0.85,
    "hit": 0.36,
-   "ref": "side cleave right to left",
+   "ref": "diagonal chop off the right shoulder (the overhead lower and from the side), down-left through the centre and out the bottom (user 2026-11-29: the level sweep left read as a weird left motion)",
    "keys": [
     {
      "u": 0,
      "rest": true
     },
     {
-     "u": 0.1,
+     "u": 0.089,
      "g2": [
-      0.6,
-      0.72
+      0.62,
+      0.76
      ],
      "t2": [
-      0.75,
-      0.6
+      0.8,
+      0.56
      ],
      "note": "anticipation"
     },
     {
-     "u": 0.27,
+     "u": 0.241,
      "g2": [
-      0.8,
-      0.62
+      0.7,
+      0.58
      ],
      "t2": [
-      0.99,
-      0.5
+      0.9,
+      0.3
      ],
-     "note": "drawn back right",
-     "rollRange": 15,
-     "maxLead": 15
+     "note": "drawn back to the right shoulder"
     },
     {
-     "u": 0.36,
+     "u": 0.34,
      "g2": [
-      0.66,
-      0.76
+      0.8,
+      0.48
      ],
      "t2": [
-      0.66,
-      0.38
+      1.06,
+      0.3
      ],
-     "note": "accelerating",
+     "note": "wind-up: haft across the right shoulder",
+     "td": 0.1
+    },
+    {
+     "u": 0.384,
+     "g2": [
+      0.58,
+      0.68
+     ],
+     "t2": [
+      0.8,
+      0.45
+     ],
+     "note": "strike",
      "maxLead": 70,
-     "rollRange": 60
+     "rollRange": 30
     },
     {
      "u": 0.42,
      "g2": [
-      0.55,
-      0.82
+      0.4,
+      0.86
      ],
      "t2": [
-      0.33,
-      0.82
+      0.58,
+      0.62
      ],
-     "note": "contact: head across the centre",
+     "note": "contact: chopping down-left through the centre",
      "maxLead": 70,
-     "rollRange": 60
+     "rollRange": 30
     },
     {
-     "u": 0.5,
+     "u": 0.518,
      "g2": [
-      0.45,
-      0.74
+      0.34,
+      1.42
      ],
      "t2": [
-      0.22,
-      0.6
+      0.44,
+      1.16
      ],
-     "note": "follow-through left",
-     "rollRange": 120
+     "note": "follow-through below the screen"
     },
     {
-     "u": 0.64,
+     "u": 0.694,
      "g2": [
       0.44,
-      0.78
+      1.2
      ],
      "t2": [
-      0.2,
-      0.68
+      0.54,
+      0.88
      ],
-     "note": "carried left",
-     "rollRange": 120
+     "note": "recovery rising from the bottom left"
     },
     {
-     "u": 0.8,
+     "u": 0.858,
      "g2": [
-      0.5,
-      0.75
+      0.58,
+      0.72
      ],
      "t2": [
-      0.6,
-      0.5
+      0.69,
+      0.42
      ],
-     "note": "recovery",
-     "rollRange": 120
+     "note": "settle"
     },
     {
      "u": 1,

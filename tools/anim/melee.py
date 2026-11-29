@@ -95,6 +95,7 @@ FIST_AT = float(re.search(r"local FIST_AT = CFrame\.new\(0, 0, %s\)" % NUM, VM).
 GLOVE = tuple(int(v) for v in re.search(r"local GLOVE = Color3\.fromRGB\((\d+), (\d+), (\d+)\)", VM).groups())
 HAND_PARTS = set(re.findall(r"(\w+) = true", re.search(r"local HAND_PARTS = \{([^}]*)\}", VM).group(1)))
 DETAIL_HAND = set(re.findall(r"(\w+) = true", re.search(r"local DETAIL_HAND = \{([^}]*)\}", VM, re.S).group(1)))
+DETAILED = set(re.findall(r"(\w+) = true", re.search(r"local DETAILED_HAND = \{([^}]*)\}", VM).group(1)))  # melees on the posed hand
 
 
 def simple(weapon):
@@ -241,7 +242,11 @@ for g in arms:
         if g["group"] == "LeftArm":
             if p["name"] not in HAND_PARTS:
                 ARM.append((make("L_" + p["name"], p["shape"], p["size"], rgb), "straight", fore_rest.inverted() @ rest))
-        elif g["group"] == "RightFist" or p["name"] not in DETAIL_HAND:
+        elif g["group"] == "RightFist":
+            ARM.append((make("R_" + p["name"], p["shape"], p["size"], rgb), "rfist", rest))
+        elif p["name"] in DETAIL_HAND:  # the posed, detailed gripping hand (Viewmodel DETAILED_HAND melees)
+            ARM.append((make("R_" + p["name"], p["shape"], p["size"], rgb), "rhand", rest))
+        else:
             ARM.append((make("R_" + p["name"], p["shape"], p["size"], rgb), "right", rest))
 ARM.append((make("L_Fist", "Block", list(FIST), GLOVE), "straight", T(0, 0, FIST_AT)))
 fs = fore["size"]
@@ -399,7 +404,8 @@ for shot in shots:
         y = d.cross(x)
         pos = point - d * FIST_AT
         straight = Matrix(((x.x, y.x, d.x, pos.x), (x.y, y.y, d.y, pos.y), (x.z, y.z, d.z, pos.z), (0, 0, 0, 1)))
-    frames = {"right": G, "straight": straight}
+    detailed = name in DETAILED
+    frames = {"right": G, "straight": straight, "rhand": G if detailed else None, "rfist": None if detailed else G}
     for o, kind, rest in ARM:
         f = frames[kind]
         o.hide_render = f is None
@@ -419,7 +425,9 @@ for shot in shots:
                 # 0.22 of the fist's centre (a handle segment through it). Everything else (cuffs, sleeves, the fist vs
                 # a head / guard / body) is a contact to fix.
                 wrap = False
-                if na in ("R_FistBlock", "R_Knuckles", "L_Fist"):  # the part runs THROUGH the fist (a handle / haft)
+                if na[2:] in DETAIL_HAND and na.startswith("R_"):
+                    wrap = True  # the detailed fingers closed round the handle: the hold itself
+                elif na in ("R_FistBlock", "R_Knuckles", "L_Fist"):  # the part runs THROUGH the fist (a handle / haft)
                     q = mb.inverted() @ ma.translation
                     ax = sorted(range(3), key=lambda k: hb[k])
                     wrap = all(abs(q[k]) < hb[k] + 0.07 for k in ax[:2]) and abs(q[ax[2]]) < hb[ax[2]] + 0.02
@@ -428,7 +436,7 @@ for shot in shots:
                 (wraps if wrap else hits).append([round(dpt, 3), na, nb] + ([] if seen else ["offscreen"]))
         if ka == "straight":
             for mb, hb, nb, kb in boxes_a:
-                if kb == "right":
+                if kb in ("right", "rfist", "rhand"):
                     dpt = sat(ma, ha, mb, hb)
                     if dpt > 0.005:
                         hits.append([round(dpt, 3), na, nb])

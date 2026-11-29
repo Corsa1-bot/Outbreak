@@ -45,8 +45,8 @@ E. Weapons + feel
 - E1 Wall-buy outlines don't clip into walls, frames or props; readable from the zone entry; eye height.
 - E2 Viewmodel: stocks shown, no fingers through the gun, nothing oversized.
 - E3 Sounds: iconic per gun, pitch/volume varied per shot, ambient sparse and not annoying. Melee: each weapon its own miss whoosh, flesh hit, hard-surface hit and head/lodge hit, layered with a zombie reaction, onset exactly at contact (default knife unchanged).
-- E4 Left hand is the simple block fist on every weapon, melee too (no posed fingers).
-- E5 Knife (slot 3) right hand keeps its posed, detailed grip (the pre-#349 look); every other melee right hand is the block fist.
+- E4 Left hand is the simple block fist on every weapon, melee too (no posed fingers); the Knuckler shows no left hand at all (user 2026-11-29).
+- E5 Right hand on the Knife, Firebreak, Hawk and Knuckler is the posed, detailed gripping hand wrapped round the handle (like the pistol grip; handle along the hand's pistol-grip line, HOLD Rx 75-90, no wrist bend); the Tsukiyo and Ripsaw keep the block fist (user 2026-11-29).
 - E6 Mag reloads: the new mag reads as a SEPARATE part (lighter body, baseplate lip outside), lines up under the well with a gap, then goes straight up the well axis; it never slides through the grip or frame (clip-scan the mag vs every gun part, not just the hand).
 - E7 Sights: guns ship on iron sights you can aim through (front post inside the rear aperture/notch); optics only as upgrades. Scopes (Longbow, Bulwark) are smooth circles: no block segments with gaps.
 - E8 Melee read: the head/blade faces the way it cuts, edge forward; no haft that reads too long or head too small (Firebreak, Hawk). Firebreak rests upright: haft vertical, head up.
@@ -91,3 +91,4 @@ F. UI
 - 2026-11-29 melee v6 (reviewer): the posed left arm of a one-handed melee rode the swing up into view (Firebreak wind-up); KatanaDiag slid along its blade (a pull-back, not a cut) and let go before the cut; KatanaThrust pointed straight up; Ripsaw dead centre and small. → E21, E19.
 - 2026-11-29 melee v7 (reviewer): hiding the one-handed melee's left arm by LocalTransparencyModifier left its watch dial (a SurfaceGui) floating alone in the wind-up; part-count scans missed it. → E10 (hide / scan SurfaceGuis + Decals with the arm).
 - 2026-11-29 weapon meshes (user): extended edges on the knife tip + Firebreak edge, z-fighting / poking parts on the backs of the Sovereign, Pistol, Vandal, Warden, Knuckler handle, Ripsaw blade joint, Rattler sight, Grinder (MG), Hammer; no review looked at the weapon models close up. → E23.
+- 2026-11-29 melee tweaks (user via lead): the Firebreak wanted two hands (right detailed, left block), a natural second swing instead of the level sweep left; the Hawk angle was off; the Knuckler showed a left hand; the right hand on the Firebreak / Hawk / Knuckler should be the detailed gripping hand; the Ripsaw chain should run while held. → E4, E5.

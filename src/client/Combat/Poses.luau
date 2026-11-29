@@ -4,10 +4,10 @@
 local Poses = {}
 
 -- the Thumper's retime (hand-speed gate E16; poses unchanged): { new u, #381 u } knots, linear between. The trip below
--- the frame for the fresh round (#381 0.32-0.48): its visible way down and up ~2.5x the time, the wait below half; the
--- start 16 % and the load and close after it 23 % quicker (in
+-- the frame for the fresh round (#381 0.32-0.48; below the frame its way is squashed, thPocketDepth) gets the time on its
+-- visible way down and up; the start 6 % and the load and close after it 16 % quicker (in
 -- 0.07 each way the hand crossed 0.42 of the screen per 0.05 s, the worst of every gun)
-local THUMPER_TIME = { { 0, 0 }, { 0.27, 0.32 }, { 0.4, 0.375 }, { 0.45, 0.41 }, { 0.6, 0.48 }, { 1, 1 } }
+local THUMPER_TIME = { { 0, 0 }, { 0.3, 0.32 }, { 0.395, 0.375 }, { 0.45, 0.432 }, { 0.565, 0.48 }, { 1, 1 } }
 local function retime(knots, u, from, to) -- from/to: 1 = new u, 2 = #381 u
 	for i = 2, #knots do
 		local a, b = knots[i - 1], knots[i]
@@ -791,6 +791,7 @@ Poses.BREAK = {
 	thToss = Vector3.new(-0.2, -0.1, -0.14), -- the flick that throws the spent case away: camera left and down (grip left points at the eye in the turn)
 	thClear = Vector3.new(-0.22, 0.02, 0.1), -- off the fore-end as the flick drops it, out to the left
 	thPocket = Vector3.new(-0.3, -0.58, -0.05), -- off screen, lower left (offset from the resting fist)
+	thPocketDepth = 0.5, -- (how deep: the fist still clears the frame, hand-speed gate E16)
 	thPress = Vector3.new(0, 0.013, -0.05), -- the press on the breech end, along the open barrel's top (off the ladder sight)
 }
 local SHELL_OUT = 0.22 -- a fresh shell lines up this far back from seated
@@ -872,7 +873,7 @@ local function thumper(u, arg)
 			{ 1, Z },
 		})
 	else
-		pos = track(u, {
+		local keys = {
 			{ 0.05, Z },
 			{ 0.09, k.thClear }, -- lets go and steps out left before the flick drops the fore-end
 			{ 0.15, grab + k.thSide },
@@ -888,7 +889,16 @@ local function thumper(u, arg)
 			{ 0.565, line },
 			{ 0.61, home, stop = true }, -- thumbed in (the round slides the last of the way)
 			{ 0.635, press }, -- onto the breech end
-		})
+		}
+		pos = track(u, keys)
+		-- below the frame (#381 u 0.375-0.432: the fist is off the bottom of the screen) the same way, squashed toward the
+		-- line between where it leaves and re-enters the frame: on screen nothing changes, the trip down there is
+		-- shorter, so the retime can give the visible way down and up the time (hand-speed gate E16)
+		local out0, in0 = 0.375, 0.432
+		if u > out0 and u < in0 then
+			local c = track(out0, keys):Lerp(track(in0, keys), (u - out0) / (in0 - out0))
+			pos = c + (pos - c) * (k.thPocketDepth or 1)
+		end
 	end
 	-- the round rides ahead of the fist along the bore: the spent case from the hook to the flick, the fresh one from the
 	-- pocket until it's home (grip-space offset from seated)

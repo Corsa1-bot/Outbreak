@@ -570,7 +570,7 @@ end
 -- lifted), more of the flank shows; the pitch kept at 12 (18 lifted the muzzle further over the crosshair); every reload
 -- plays the empty one)
 local kestrel = swapSpec({ tilt = { V(-0.04, 0.2, 0.04), V(12, 12, -52) }, pull = 0.24, via = V(-0.12, -0.08, 0.03), fetch = 0.13, fetchDip = V(-0.07, -0.13, 0.05), leaveAt = 0.44, chargeReturn = V(0, -0.12, 0.08),
-	rightOff = { { 0, 0 }, { 0.06, 0 }, { 0.16, 1 }, { 0.56, 1 }, { 0.66, 0 } }, -- (the right arm off the well for the mag)
+	rightOff = { { 0, 0 }, { 0.06, 0, stop = true }, { 0.16, 1, stop = true }, { 0.56, 1, stop = true }, { 0.66, 0 } }, -- (the right arm off the well for the mag)
 	magGap = 0.1, charge = "bolt", seat = { V(0, 0.035, 0.015), V(7, 0, 2) } })
 Poses.RELOAD.Kestrel = function(arg)
 	return kestrel(arg, true)

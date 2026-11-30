@@ -1,0 +1,120 @@
+"""Lane B: custom closed right-hand grips for the melees on the detailed hand (user 2026-11-30: "fingers are sticking out
+it should just have a 'grip' feel ... create custom grips for each so it fits nicely").
+The posed pistol hand runs its index finger and thumb straight forward (trigger finger, thumb along the frame). Here, per
+weapon, the index, middle and ring fingers become bars wrapped round THAT handle (at its radius, on the handle's
+line through the fist: Viewmodel HOLD Rx), and the thumb lies across the front of the fingers: a closed fist. The
+Karambit's index finger goes through its ring instead.
+python tools/anim/grips.py  -> tools/anim/grips.json (kit space, for melee.py) and the GRIPS table in Viewmodel.luau
+(palm space: the runtime places each finger off the Palm part, so the RightGrip attachment's own turn doesn't matter)."""
+import os, re, json, math
+import numpy as np
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+VM = os.path.join(ROOT, "src", "client", "Combat", "Viewmodel.luau")
+
+FINGER = (0.15, 0.04, 0.045)  # kit MiddleFinger / RingFinger (along X across the front, width, depth)
+THUMB = (0.11, 0.035, 0.032)
+GAP = 0.004
+# weapon: HOLD Rx (deg: the handle's line through the fist), handle radius at the fist, finger slots along the handle
+# (s: + toward the top of the fist), and an optional ring slot for the index finger (s, through the handle's axis)
+SPEC = {
+    "Firebreak": {"rx": 90, "r": 0.053, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},
+    "Hawk": {"rx": 75, "r": 0.06, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},
+    "Karambit": {"rx": -105, "r": 0.035, "s": [None, -0.012, -0.054], "thumb_s": -0.03, "ring_s": 0.08, "pinky_s": -0.096},
+}
+PALM = (np.array([0.065, -0.018, 0.01]), (-0.13, 0.0, 0.0, 0.992))  # kit Palm cf (position, quaternion x y z w)
+
+
+def quat(q):
+    x, y, z, w = q
+    n = math.sqrt(x * x + y * y + z * z + w * w)
+    x, y, z, w = x / n, y / n, z / n, w / n
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def cf(R, p):
+    M = np.eye(4)
+    M[:3, :3], M[:3, 3] = R, p
+    return M
+
+
+def grip(spec):
+    t = math.radians(spec["rx"])
+    a = np.array([0.0, -math.sin(t), math.cos(t)])  # the handle's line in grip space (Viewmodel HOLD Rx * weapon z)
+    if a[1] < 0:
+        a = -a  # "up" the fist
+    f = np.array([0.0, a[2], -a[1]])  # in front of the handle (-z side), square to it
+    x = np.array([1.0, 0, 0])
+    R = np.column_stack([x, a, np.cross(x, a)])
+    r = spec["r"]
+    d = r + FINGER[2] / 2 + GAP  # finger block centre, in front of the handle
+    out = {}
+    fold = lambda M: (M, (0.02, 0.02, 0.02))  # a part folded away inside the block it belongs to
+    slots = [v for v in spec["s"] if v is not None] + ([spec["pinky_s"]] if "pinky_s" in spec else [])
+    lo, hi = min(slots) - FINGER[1] / 2, max(slots) + FINGER[1] / 2
+    mid, span = (lo + hi) / 2, hi - lo
+    # the wrapped fingers: ONE block across the front, from the palm side to the handle's far side (separate bars seen
+    # from the thumb side read as fingers sticking out); their tips ONE block curling back round the far side
+    x0, x1 = -(r + 0.012), r + 0.03
+    block = cf(R, (x0 + x1) / 2 * x + mid * a + d * f)
+    out["MiddleFinger"] = (block, (x1 - x0, span, FINGER[2]))
+    tips = cf(R, (x0 + 0.015) * x + mid * a + (d / 2) * f)
+    out["MiddleTip"] = (tips, (0.03, span, d + FINGER[2] / 2))
+    for n in ("RingFinger", "PinkyFinger"):
+        out[n] = fold(block)
+    for n in ("RingTip", "PinkyTip"):
+        out[n] = fold(tips)
+    # the palm, the back of the hand and its seam on the near (+x) side of the handle; the heel behind it; the web on top
+    pal = mid + 0.01
+    out["Palm"] = (cf(R, (r + 0.022) * x + pal * a), (0.04, max(0.2, span + 0.06), 0.13))
+    out["BackOfHand"] = (cf(R, (r + 0.052) * x + pal * a), (0.03, max(0.17, span + 0.03), 0.11))
+    out["BackSeam"] = (cf(R, (r + 0.069) * x + pal * a), (0.006, max(0.15, span), 0.01))
+    out["KnucklePad"] = (cf(R, (r + 0.045) * x + mid * a + 0.7 * d * f), (0.035, span, 0.04))
+    out["Heel"] = (cf(R, 0.01 * x + pal * a - (r + 0.02) * f), (2 * r + 0.03, max(0.12, span), 0.04))
+    out["Web"] = (cf(R, 0.01 * x + (hi + 0.025) * a), (0.09, 0.04, 0.05))
+    if "ring_s" in spec:  # the Karambit: the index finger through the ring, on the handle's axis
+        out["IndexFinger"] = (cf(R, 0.0 * x + spec["ring_s"] * a), (2 * r + 0.07, 0.03, 0.034))
+        out["Web"] = (cf(R, 0.01 * x + (hi + 0.02) * a - 0.02 * f), (0.07, 0.03, 0.04))
+    else:
+        out["IndexFinger"] = fold(block)
+    # the knuckle and the thumb's root tucked into the fist; the thumb across the front of the fingers (a closed fist)
+    out["IndexBase"] = fold(block)
+    thumb = cf(R, 0.005 * x + spec["thumb_s"] * a + (d + FINGER[2] / 2) * f)  # half sunk in the fingers' front: one fist
+    out["Thumb"] = (thumb, (2 * r, THUMB[1], THUMB[2]))  # inside the fist's width: no end standing off its side
+    out["ThumbBase"] = fold(thumb)
+    return out
+
+
+def main():
+    data = {w: {n: {"cf": [float(v) for v in list(M[:3, 3]) + list(M[:3, :3].flatten())], "size": list(sz)}
+                for n, (M, sz) in grip(s).items()} for w, s in SPEC.items()}
+    json.dump(data, open(os.path.join(ROOT, "tools", "anim", "grips.json"), "w"), indent=1)
+    P = cf(quat(PALM[1]), PALM[0])
+    Pi = np.linalg.inv(P)
+    lines = ["local GRIPS = { -- tools/anim/grips.py (generated): per melee, the closed right-hand grip's finger boxes in Palm space"]
+    for w, parts in data.items():
+        lines.append("\t%s = {" % w)
+        for n, v in parts.items():
+            M = np.eye(4)
+            M[:3, 3] = v["cf"][:3]
+            M[:3, :3] = np.array(v["cf"][3:]).reshape(3, 3)
+            L = Pi @ M
+            comps = list(L[:3, 3]) + list(L[:3, :3].flatten())
+            lines.append("\t\t%s = { cf = CFrame.new(%s), size = Vector3.new(%s) }," % (
+                n, ", ".join("%.4f" % c for c in comps), ", ".join("%.3f" % c for c in v["size"])))
+        lines.append("\t},")
+    lines.append("}")
+    s = open(VM, encoding="utf-8").read()
+    block = "\n".join(lines)
+    if "local GRIPS = {" in s:
+        s = re.sub(r"local GRIPS = \{.*?\n\}", lambda m: block, s, count=1, flags=re.S)
+    else:
+        s = s.replace("local HAND_SCALE = ", block + "\nlocal HAND_SCALE = ", 1)
+    open(VM, "w", encoding="utf-8", newline="\n").write(s)
+    print("grips:", ", ".join("%s %d parts" % (w, len(p)) for w, p in data.items()))
+
+
+if __name__ == "__main__":
+    main()

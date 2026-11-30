@@ -50,12 +50,12 @@
     {
      "u": 0.38,
      "g2": [
-      0.66,
-      0.45
+      0.68,
+      0.52
      ],
      "t2": [
-      0.76,
-      -0.2
+      0.78,
+      -0.12
      ],
      "note": "held: the weight creeps back",
      "td": 0.1
@@ -63,16 +63,16 @@
     {
      "u": 0.43,
      "g2": [
-      0.56,
-      0.56
+      0.57,
+      0.63
      ],
      "t2": [
-      0.53,
-      0.14
+      0.54,
+      0.2
      ],
      "note": "strike straight down",
      "maxLead": 70,
-     "rollRange": 30
+     "rollRange": 90
     },
     {
      "u": 0.47,
@@ -86,7 +86,7 @@
      ],
      "note": "contact through the crosshair",
      "maxLead": 70,
-     "rollRange": 30
+     "rollRange": 90
     },
     {
      "u": 0.55,

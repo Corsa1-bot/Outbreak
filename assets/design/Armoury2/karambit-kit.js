@@ -78,7 +78,6 @@ function Karambit(THREE) {
     bar(ring, 'Ring' + (i + 1), 'SteelDark', 0.04, 0.024, 0.048 * Math.sin(a1), rc + 0.048 * Math.cos(a1), 0.048 * Math.sin(a2), rc + 0.048 * Math.cos(a2), 0, 0.008);
     bar(ring, 'Liner' + (i + 1), 'Brass', 0.03, 0.004, 0.0375 * Math.sin(a1), rc + 0.0375 * Math.cos(a1), 0.0375 * Math.sin(a2), rc + 0.0375 * Math.cos(a2), 0, 0.006);
   }
-  B(ring, 'RingWear', 'SteelWorn', 0.041, 0.006, 0.03, 0, 0, rc + 0.056);
 
   // --- Blade: a claw. The spine runs on a circle (radius RS, centre below the bolster) from the bolster's top edge,
   // round and down for ~100 deg; the blade tapers to the point; the edge is the inside of the curve.

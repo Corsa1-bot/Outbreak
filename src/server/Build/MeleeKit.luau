@@ -1,5 +1,5 @@
 return {
-	Version = "1b41b4a8",
+	Version = "e1ac75f5",
 	Assets = {
 	Karambit = {
 		{group="Handle",parts={
@@ -43,8 +43,7 @@ return {
 			{name="Ring13",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.04,0.024,0.029},cf={0,-0.029,0.187,-0.434,0,0,0.901}},
 			{name="Liner13",shape="Block",slot="Brass",color="b88e40",glow=false,size={0.03,0.004,0.023},cf={0,-0.023,0.179,-0.434,0,0,0.901}},
 			{name="Ring14",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.04,0.024,0.029},cf={0,-0.01,0.196,-0.623,0,0,0.782}},
-			{name="Liner14",shape="Block",slot="Brass",color="b88e40",glow=false,size={0.03,0.004,0.023},cf={0,-0.008,0.186,-0.623,0,0,0.782}},
-			{name="RingWear",shape="Block",slot="SteelWorn",color="9a9c9e",glow=false,size={0.041,0.006,0.03},cf={0,0,0.206,0,0,0,1}}
+			{name="Liner14",shape="Block",slot="Brass",color="b88e40",glow=false,size={0.03,0.004,0.023},cf={0,-0.008,0.186,-0.623,0,0,0.782}}
 		},markers={}},
 		{group="Blade",parts={
 			{name="Blade1",shape="Block",slot="BladeSteel",color="aeb4ba",glow=false,size={0.018,0.067,0.03},cf={0,-0.005,-0.128,-0.036,0,0,0.999}},

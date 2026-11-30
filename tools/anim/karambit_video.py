@@ -57,6 +57,8 @@ SWINGS = {
     ]),
 }
 
+INSPECT_SLOW = 1.35  # the inspect plays 1.35x the video's cycle (user 2026-11-30: "just slow it down"; Knife INSPECT_TIME)
+
 # the inspect: the arm's path (the knife's flips round the ring are MeleeMoves.inspectSpin); t2 sets the hand's turn
 INSPECT = (0.5, 3.8, "PoLxoSm76P0 0.5-4.3 s (Blender): up with a flip, a flip at the top, sways right and down, back up, a flip, presented, the wrist turns it over for a long look (handle up, claw lower left), turned away, swung low left with a spin, caught claw up, back to rest", [
     (0.50, None, None, "rest", {}),
@@ -75,6 +77,7 @@ INSPECT = (0.5, 3.8, "PoLxoSm76P0 0.5-4.3 s (Blender): up with a flip, a flip at
     (3.53, (0.60, 0.72), (0.50, 0.88), "look", {"roll": -110, "td": 0.3, "rollRange": 180, "r2": [0.66, 0.50]}),
     (3.87, (0.48, 0.70), (0.47, 0.95), "swung low left, spinning", {}),
     (4.04, (0.70, 0.62), (0.73, 0.42), "caught, claw up", {}),
+    (4.12, (0.70, 0.63), (0.73, 0.43), "settles on the catch (eases back to rest over >= 0.2 s, no snap)", {}),
     (4.30, None, None, "rest", {}),
 ])
 
@@ -103,7 +106,7 @@ def main():
                 k["rollRange"] = 180
         clip["moves"][name] = {"time": T, "hit": hit, "keepTime": True, "noMid": True, "ref": "the user's video " + ref, "keys": keys}
     t0, T, ref, rows = INSPECT
-    clip["moves"]["KarambitInspect"] = {"time": T, "hit": 0, "keepTime": True, "noMid": True, "ref": "the user's inspect video " + ref, "keys": keys_of(t0, T, rows)}
+    clip["moves"]["KarambitInspect"] = {"time": T * INSPECT_SLOW, "hit": 0, "keepTime": True, "noMid": True, "ref": "the user's inspect video " + ref, "keys": keys_of(t0, T, rows)}
     json.dump(clip, open(CLIP, "w", encoding="utf-8", newline="\n"), indent=1)
     print("Karambit.json:", ", ".join("%s %d keys" % (n, len(m["keys"])) for n, m in clip["moves"].items()))
 

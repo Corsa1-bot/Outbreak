@@ -97,7 +97,7 @@ local function lunge(root, goal)
 end
 
 -- Inspect / flourish (the Karambit in the knife slot, user 2026-11-30): the user's video, one cycle (MeleeMoves.inspectSpin)
-local INSPECT_TIME = 3.8
+local INSPECT_TIME = 3.8 * 1.35 -- the video's cycle, slowed (user 2026-11-30: "just slow it down")
 function Knife.inspect()
 	if KnifeSlot.key(player) ~= "Karambit" then
 		return

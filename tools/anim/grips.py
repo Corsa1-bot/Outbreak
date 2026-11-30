@@ -93,37 +93,61 @@ def grip(spec):
     return out
 
 
+FORE = np.array([-0.166, 0.412, -0.726])  # the right forearm, sleeve -> grip (grip space; melee_author FORE_G)
+CUFF_Z = 0.139  # the glove cuff's front end, behind the grip along the forearm
+
+
+def fist_frame():
+    """the straight hand's frame (user 2026-11-30: "a simple hand ... without this weird bend in the joint so its
+    straight"): z back along the forearm (to the wrist, as the kit Palm's z), x the back of the hand (the kit Palm's x
+    square to the forearm), y = z x x the knuckle line"""
+    z = -FORE / np.linalg.norm(FORE)
+    x = np.array([1.0, 0, 0]) - z[0] * z
+    x /= np.linalg.norm(x)
+    return np.column_stack([x, np.cross(z, x), z])
+
+
+def fist(spec):
+    """the simple closed fist, straight in line with the forearm (no wrist bend whatever the handle's angle): one
+    solid fist from the glove cuff to past the grip, holding the handle INSIDE it (the handle passes through: no gap
+    on any frame), a plate on the back of the hand, the knuckle ridge, the curled fingers' band and the thumb across
+    them; the Karambit keeps its index finger through the ring"""
+    Rf = fist_frame()
+    at = lambda x, y, z: Rf @ np.array([x, y, z])
+    hx, hy, back, front = 0.078, 0.092, CUFF_Z, -0.08  # half thickness / knuckle half width / wrist end / knuckle end
+    cx, cy, cz, hz = 0.006, -0.012, (back + front) / 2, (back - front) / 2  # (the cuff's axis sits 0.017, -0.033 off)
+    out = {}
+    body = cf(Rf, at(cx, cy, cz))
+    out["Palm"] = (body, (2 * hx, 2 * hy, 2 * hz))
+    out["BackOfHand"] = (cf(Rf, at(cx + hx + 0.006, cy, cz + 0.01)), (0.014, 2 * hy - 0.03, 2 * hz - 0.05))
+    out["BackSeam"] = (cf(Rf, at(cx + hx + 0.014, cy, cz + 0.01)), (0.006, 2 * hy - 0.06, 0.01))
+    out["KnucklePad"] = (cf(Rf, at(cx + hx - 0.025, cy, front - 0.004)), (0.05, 2 * hy - 0.01, 0.026))
+    out["MiddleFinger"] = (cf(Rf, at(cx - hx - 0.005, cy - 0.006, front + 0.045)), (0.016, 2 * hy - 0.02, 0.085))
+    out["Thumb"] = (cf(Rf, at(cx - hx - 0.012, cy + hy - 0.03, front + 0.06)), (0.026, 0.036, 0.1))
+    for n in ("RingFinger", "PinkyFinger", "MiddleTip", "RingTip", "PinkyTip", "Heel", "Web", "IndexBase", "ThumbBase", "IndexFinger"):
+        out[n] = (body, (0.02, 0.02, 0.02))  # folded away inside the fist
+    if "ring_s" in spec:  # the Karambit: the index finger through the ring (and the web up to it)
+        old = grip(spec)
+        out["IndexFinger"], out["Web"] = old["IndexFinger"], old["Web"]
+    return out
+
+
 def open_grip(spec):
-    """the inspect's open hand (Karambit ring spin): the index finger stays through the ring as the axle; the other
-    fingers, the thumb and the heel lie flat on the palm side (+x), out of the plane the knife turns in (x ~ 0)"""
-    out = grip(spec)
-    t = math.radians(spec["rx"])
-    a = np.array([0.0, -math.sin(t), math.cos(t)])
-    if a[1] < 0:
-        a = -a
-    f = np.array([0.0, a[2], -a[1]])
-    x = np.array([1.0, 0, 0])
-    R = np.column_stack([x, a, np.cross(x, a)])
-    r = spec["r"]
-    side = r + 0.045  # beside the palm's outer face
-    fingers = cf(R, side * x + (-0.11) * a + 0.01 * f)
-    out["MiddleFinger"] = (fingers, (0.03, 0.15, 0.09))  # extended, flat, down past the heel of the hand
-    for n in ("RingFinger", "PinkyFinger", "MiddleTip", "RingTip", "PinkyTip", "KnucklePad", "Web"):
-        out[n] = (fingers, (0.02, 0.02, 0.02))
-    out["Thumb"] = (cf(R, side * x + (spec["ring_s"] + 0.02) * a - 0.05 * f), (0.03, 0.1, 0.035))
-    out["ThumbBase"] = (cf(R, side * x + (spec["ring_s"] - 0.03) * a - 0.04 * f), (0.035, 0.045, 0.05))
-    out["Heel"] = (cf(R, side * x + 0.0 * a - (r + 0.02) * f), (0.03, 0.12, 0.04))
-    # the index finger straightened forward off the knuckles: the axle the knife spins on (the ring 0.07 out at its tip,
-    # Viewmodel spin frame), the spin plane in front of the hand, clear of the wrist
-    # the index finger stays curled through the ring: the axle the knife flips round (user video PoLxoSm76P0)
-    closed = grip(spec)
-    out["IndexFinger"], out["IndexBase"] = closed["IndexFinger"], closed["IndexBase"]
+    """the inspect's open hand (Karambit ring spin): the index finger stays through the ring as the axle; the fist's
+    bulk eases off toward the back of the hand, out of the plane the knife flips in"""
+    out = fist(spec)
+    Rf = fist_frame()
+    for n in ("Palm", "BackOfHand", "BackSeam", "KnucklePad", "MiddleFinger", "Thumb"):
+        M, sz = out[n]
+        M = M.copy()
+        M[:3, 3] = M[:3, 3] + Rf[:, 0] * 0.05
+        out[n] = (M, sz)
     return out
 
 
 def main():
     data = {w: {n: {"cf": [float(v) for v in list(M[:3, 3]) + list(M[:3, :3].flatten())], "size": list(sz)}
-                for n, (M, sz) in grip(s).items()} for w, s in SPEC.items()}
+                for n, (M, sz) in fist(s).items()} for w, s in SPEC.items()}
     data["KarambitOpen"] = {n: {"cf": [float(v) for v in list(M[:3, 3]) + list(M[:3, :3].flatten())], "size": list(sz)}
                             for n, (M, sz) in open_grip(SPEC["Karambit"]).items()}
     json.dump(data, open(os.path.join(ROOT, "tools", "anim", "grips.json"), "w"), indent=1)

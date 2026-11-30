@@ -238,53 +238,43 @@ function FIX.Knife(model: Instance)
 	end
 end
 
--- Karambit (user 2026-11-30, a fade like their reference): the blade and the ring get our own fade, a colour per
--- segment from deep purple at the root through magenta to violet at the point (and round the ring), with our own
--- smoky ribbon overlay (assets/ids.md: procedural, made with ffmpeg) on both flats at a random offset per part.
+-- Karambit (user 2026-11-30, Claude Design kit from brief-12-karambit.md): the design colours the fade itself (recoloured
+-- BladeSteel / Hamon / Silver / Gold bands, purple -> magenta -> violet); here every fade-coloured part of the blade and
+-- the ring gets our own smoky ribbon overlay (assets/ids.md: procedural, made with ffmpeg) on its two flat faces (the
+-- ones facing the knife's sides, model X), at a random offset per part so the wisps don't repeat.
 local FADE_SMOKE = "rbxassetid://101323368417873"
-local FADE = { Color3.fromHex("3b1a7a"), Color3.fromHex("8a1d8c"), Color3.fromHex("c2186f"), Color3.fromHex("9b1f9e"), Color3.fromHex("4c1f93") }
-local function fadeAt(t: number): Color3
-	t = math.clamp(t, 0, 1) * (#FADE - 1)
-	local i = math.min(#FADE - 2, math.floor(t)) -- t = 1 must lerp the last pair, not index past the end
-	return FADE[i + 1]:Lerp(FADE[i + 2], t - i)
+local FADE_SLOTS = { BladeSteel = true, Hamon = true, Silver = true, Gold = true, Accent = true, Brass = true }
+local function isFade(p: BasePart): boolean
+	local c = p.Color
+	-- purple / magenta / violet: red and blue both well above green
+	return FADE_SLOTS[p:GetAttribute("Slot") or ""] == true and c.R > c.G + 0.12 and c.B > c.G + 0.08
 end
+local FACES = {
+	{ Enum.NormalId.Right, Vector3.xAxis }, { Enum.NormalId.Left, -Vector3.xAxis },
+	{ Enum.NormalId.Top, Vector3.yAxis }, { Enum.NormalId.Bottom, -Vector3.yAxis },
+	{ Enum.NormalId.Back, Vector3.zAxis }, { Enum.NormalId.Front, -Vector3.zAxis },
+}
 function FIX.Karambit(model: Instance)
 	local rng = Random.new(7)
-	local function paint(p: BasePart, t: number)
-		p.Color = fadeAt(t):Lerp(Color3.fromHex("d42a8a"), rng:NextNumber(0, 0.12)) -- a little mottling
-		p.Material = Enum.Material.SmoothPlastic
-		p.Reflectance = 0.06
-		for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
-			local tx = Instance.new("Texture")
-			tx.Texture = FADE_SMOKE
-			tx.Face = face
-			tx.StudsPerTileU, tx.StudsPerTileV = 0.42, 0.42
-			tx.OffsetStudsU, tx.OffsetStudsV = rng:NextNumber(0, 0.42), rng:NextNumber(0, 0.42)
-			tx.Transparency = 0.15
-			tx.Parent = p
-		end
-	end
-	local blades, rings = {}, {}
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
-			local n = tonumber(d.Name:match("^Blade(%d+)$"))
-			local r = tonumber(d.Name:match("^Ring(%d+)$"))
-			if n then
-				blades[n] = d
-			elseif r then
-				rings[r] = d
-			elseif d.Name == "Root" then
-				paint(d, 0)
-			elseif d.Name == "RingNeck" then
-				paint(d, 0.85)
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and p:IsA("Part") and p.Shape == Enum.PartType.Block and isFade(p) then
+			-- one finish for the whole fade (Metal rendered the purples near black at night; Accent came out plastic)
+			p.Material = Enum.Material.SmoothPlastic
+			p.Reflectance = 0.08
+			-- the two faces whose normals run closest to the knife's side (model X)
+			for _, f in FACES do
+				local n = p.CFrame:VectorToWorldSpace(f[2])
+				if math.abs(n.X) > 0.7 then
+					local tx = Instance.new("Texture")
+					tx.Texture = FADE_SMOKE
+					tx.Face = f[1]
+					tx.StudsPerTileU, tx.StudsPerTileV = 0.42, 0.42
+					tx.OffsetStudsU, tx.OffsetStudsV = rng:NextNumber(0, 0.42), rng:NextNumber(0, 0.42)
+					tx.Transparency = 0.15
+					tx.Parent = p
+				end
 			end
 		end
-	end
-	for n, p in blades do
-		paint(p, (n - 1) / math.max(1, #blades - 1))
-	end
-	for r, p in rings do
-		paint(p, 0.55 + 0.45 * math.abs(math.sin(r / #rings * math.pi)))
 	end
 end
 

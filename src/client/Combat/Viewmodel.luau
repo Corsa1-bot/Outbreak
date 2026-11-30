@@ -361,7 +361,9 @@ end
 -- nothing sticking out (user 2026-11-30); every other weapon gets the posed pistol hand back
 local gripBase = {}
 do
-	local palm = arms.model:FindFirstChild("Palm", true)
+	-- the RIGHT hand's own palm (the left arm has a Palm too: the first one found sat the whole closed grip ~0.17 off
+	-- its handle, the knife floating in front of the fist, user 2026-11-30)
+	local palm = rightMain and rightMain:FindFirstChild("Palm", true)
 	for p in handParts do
 		local m = p:FindFirstChildOfClass("Motor6D")
 		if m and m.Part0 and palm then

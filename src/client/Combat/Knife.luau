@@ -209,6 +209,13 @@ function Knife.slash()
 end
 
 if RunService:IsStudio() then
+	-- Studio only: LocalPlayer attr DevInspect = true plays the inspect (checks without a key press)
+	player:GetAttributeChangedSignal("DevInspect"):Connect(function()
+		if player:GetAttribute("DevInspect") == true then
+			player:SetAttribute("DevInspect", nil)
+			Knife.inspect()
+		end
+	end)
 	player:GetAttributeChangedSignal("DevSlash"):Connect(function()
 		local cf = player:GetAttribute("DevSlash")
 		if typeof(cf) ~= "CFrame" then

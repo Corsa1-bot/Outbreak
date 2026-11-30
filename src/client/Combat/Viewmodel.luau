@@ -52,7 +52,7 @@ local HIP = {
 	-- The business end points OUT into the world like the plain knife's blade: grip->head . camera look 0.70-0.84 (the
 	-- knife 0.92), the edge facing away; the fist low right, its forearm in from the bottom right. Solved + checked offline
 	-- (tools/anim/melee_solve.py -> melee.py renders, dot check, whole-arm clip scan).
-	Knuckler = CFrame.new(0.760, -0.508, -1.190) * CFrame.Angles(rad(71), rad(-40), rad(92)),
+	Karambit = CFrame.new(0.760, -0.508, -1.190) * CFrame.Angles(rad(71), rad(-40), rad(92)),
 	Hawk = CFrame.new(0.522, -0.661, -1.196) * CFrame.Angles(rad(3), rad(1), rad(-26)),
 	-- the katana: blade up and out ahead, the right fist low on the grip by the pommel, the left above it by the guard
 	Tsukiyo = CFrame.new(0.303, -0.783, -0.981) * CFrame.Angles(rad(48), rad(60), rad(-70)),
@@ -111,7 +111,7 @@ local HOLD = {
 	-- 90 deg about the haft so their flat side faces the camera (edge-on they read as a thin line)
 	-- (melee rest pass 2026-11-28: the turn round the handle sets the haft-to-forearm angle, Rz turns the edge in, a
 	-- CFrame.new along the haft slides the fist up it (Firebreak) or down onto the butt (no pommel in the wrist cuff))
-	Knuckler = CFrame.Angles(rad(75), 0, 0) * CFrame.new(0, 0, -0.05), -- the D-guard (weapon -Y) over the fingers, blade out past the thumb (user 2026-11-29: it was held the wrong way round: Rz -124 put the guard beside the wrist)
+	Karambit = CFrame.Angles(rad(75), 0, 0) * CFrame.new(0, 0, -0.05), -- the Knuckler's hold for now; Lane B re-poses the karambit (reverse grip, finger in the ring)
 	Hawk = CFrame.Angles(rad(75), 0, 0) * CFrame.Angles(0, 0, rad(-59)) * CFrame.new(0, 0, -0.05), -- in the posed hand along its pistol-grip line (Rx 75); edge in, spike back
 	Tsukiyo = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(13)), -- right fist at the guard, the left below it by the pommel (DI2 katana)
 	-- axe edges (kit -Y) turn IN toward the crosshair, pick / spike out (user 2026-11-27: "facing the wrong way";
@@ -448,7 +448,7 @@ local leftGone = false -- the posed left arm hidden outright (one-handed melee)
 -- the main-slot melees) closes into the block fist
 -- the Firebreak, Hawk and Knuckler grip with the posed, detailed right hand too (user 2026-11-29: "right hand detailed ...
 -- like how its gripped around the pistol"); their handles sit in its fingers along the pistol-grip line (HOLD Rx 75, raked 15)
-local DETAILED_HAND = { Firebreak = true, Hawk = true, Knuckler = true }
+local DETAILED_HAND = { Firebreak = true, Hawk = true, Karambit = true }
 local function wantsFist(name)
 	if name == "Knife" then
 		local key = KnifeSlot.key(player)
@@ -1137,7 +1137,7 @@ local flashOn = false
 local boltPullAt = -1
 local loading = Spring.new(0, 9, 1)
 
--- the knife slot holds whichever knife StartKnife names (Knife / Knuckler / Hawk); `current` stays "Knife"
+-- the knife slot holds whichever knife StartKnife names (Knife / Karambit / Hawk); `current` stays "Knife"
 local knives = { Knife = weapons.Knife }
 for name, c in Weapons do
 	if type(c) == "table" and c.KnifeSlot and weapons[name] then
@@ -1437,7 +1437,7 @@ function Viewmodel.slash(dur, side, move)
 	if back then
 		swap("Knife")
 	end
-	local keys = move and MeleeMoves[move] -- knife-slot picks have their own swings (Knuckler / Hawk)
+	local keys = move and MeleeMoves[move] -- knife-slot picks have their own swings (Karambit / Hawk)
 	play(keys and MeleeMoves.pose or Poses.slash, dur, keys and { keys = keys, side = side } or side, back and function()
 		quickBack = nil
 		swap(back)

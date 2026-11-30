@@ -1,5 +1,6 @@
 -- Saved progression: Money, Level, Kills (+ KillsGoal attr), redeemed codes, and the Customise screen's unlocks:
 -- Owned (keys bought in Config/Shop), Loadout {Gun, Knife} and one-off Flags (AdminGrant). No session lock yet (phase 1).
+local RENAMED = { Knuckler = "Karambit" } -- old weapon key -> new (saves keep working)
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -117,6 +118,23 @@ local function onJoin(player)
 	codes[player] = type(data.Codes) == "table" and data.Codes or {}
 	owned[player] = type(data.Owned) == "table" and data.Owned or {}
 	loadout[player] = type(data.Loadout) == "table" and data.Loadout or {}
+	-- renamed weapons (2026-11-30: the Knuckler became the Karambit): an old save owns / carries the new key
+	for old, new in RENAMED do
+		local o = owned[player]
+		if o[old] ~= nil then
+			o[new], o[old] = o[old], nil
+		end
+		for i, k in o do
+			if k == old then
+				o[i] = new
+			end
+		end
+		for slot, k in loadout[player] do
+			if k == old then
+				loadout[player][slot] = new
+			end
+		end
+	end
 	flags[player] = type(data.Flags) == "table" and data.Flags or {}
 	player:SetAttribute("Loaded", true)
 end

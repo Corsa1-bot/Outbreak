@@ -15,7 +15,7 @@ return {
 		{ Key = "Vandal", Slot = "Gun", Price = 7500, Name = "VANDAL", Blurb = "Full-auto machine pistol with a wire stock." },
 		{ Key = "Sovereign", Slot = "Gun", Price = 15000, Name = "SOVEREIGN", Blurb = ".50 hand cannon. Seven rounds, huge hits." },
 		{ Key = "Knife", Slot = "Knife", Price = 0, Name = "KNIFE", Blurb = "Standard combat knife." },
-		{ Key = "Knuckler", Slot = "Knife", Price = 5000, Name = "KNUCKLER", Blurb = "Trench knife with a knuckle guard: stab and punch." },
+		{ Key = "Karambit", Slot = "Knife", Price = 5000, Name = "KARAMBIT", Blurb = "Hooked claw blade with a finger ring: fast ripping cuts." },
 		{ Key = "Hawk", Slot = "Knife", Price = 9000, Name = "HAWK", Blurb = "Tomahawk: slower chops that hit harder." },
 	},
 
@@ -35,6 +35,6 @@ return {
 		{ Name = "HEAVY", Keys = { "MG", "Hammer" } },
 		{ Name = "SNIPERS", Keys = { "Longbow" } },
 		{ Name = "SPECIALS", Keys = { "Thumper", "Quarrel", "ArcCoil" } },
-		{ Name = "MELEE", Keys = { "Knife", "Knuckler", "Hawk", "Tsukiyo", "Firebreak", "Ripsaw" } },
+		{ Name = "MELEE", Keys = { "Knife", "Karambit", "Hawk", "Tsukiyo", "Firebreak", "Ripsaw" } },
 	},
 }

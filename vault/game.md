@@ -94,3 +94,4 @@
 - 2026-11-27 (user): the left hand is ALWAYS the simplified block fist (Viewmodel SIMPLE), melee included (Firebreak, Tsukiyo, Ripsaw); never the posed detailed hand.
 - 2026-11-28 (user): reloads: every reload plays the EMPTY reload (all guns); no wide profile turn / extended arm; the Vandal is option C, canted close and low (assets/anim-review/vandal/options.png).
 - Melee holds follow the user's screenshots (2026-11-28): Firebreak one-handed at rest and in swings (left arm away); Knuckler shows a left guard fist; katana near-vertical from the bottom edge; Ripsaw bar upright.
+- 2026-11-30 (user): the Knuckler is replaced by a KARAMBIT (knife slot, same stats/price/sounds): claw blade, short handle, finger ring at the pommel; key Karambit, old saves map Knuckler -> Karambit (PlayerData RENAMED). Kit: assets/design/Armoury2/karambit-kit.js.

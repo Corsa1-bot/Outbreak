@@ -210,7 +210,7 @@ return {
 	MeleePunch = { Ids = { 9113520613, 9113520892 }, Volume = 0.7, Pitch = 0.88, Vary = 0.03 },
 	MeleeHead = { Ids = { 9113542694, 9113542645, 9113542363 }, Volume = 0.6, Pitch = 0.9, Vary = 0.03 },
 	MeleeSever = { Ids = { 9114788214, 9114788263 }, Volume = 0.75, Pitch = 0.88, Vary = 0.03 },
-	-- each melee its own swing + hit: Tsukiyo Blade, Firebreak Heavy, Knuckler Light + Stab / Punch, Hawk below, Ripsaw
+	-- each melee its own swing + hit: Tsukiyo Blade, Firebreak Heavy, Karambit (was Knuckler) Light + Stab / Punch, Hawk below, Ripsaw
 	-- RipsawHit (a wet tear while the chain bites). StartAt: where the take's first hit begins (measured in Play)
 	HawkWhoosh = { Ids = { 9113305311, 9113305333, 9113305619 }, Volume = 0.5, Pitch = 1.15, Vary = 0.03, Length = 0.4 },
 	HawkHit = { Ids = { 84033718244412, 90384604058870 }, Volume = 0.7, Pitch = 1, Vary = 0.03, VolVary = 0.08 }, -- 2026-11-28 own cut

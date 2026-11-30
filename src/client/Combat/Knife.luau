@@ -89,6 +89,21 @@ local function lunge(root, goal)
 	end)
 end
 
+-- Inspect / flourish (the Karambit in the knife slot, user 2026-11-30): the ring spin round the index finger
+function Knife.inspect()
+	if KnifeSlot.key(player) ~= "Karambit" then
+		return
+	end
+	if Viewmodel.inspect("KarambitInspect", 1.8) then
+		local keys = MeleeCam.keys.KarambitInspect
+		if keys then
+			FirstPerson.path(function(u)
+				return MeleeCam.sample(keys, u)
+			end, 1.8)
+		end
+	end
+end
+
 function Knife.slash()
 	local now = os.clock()
 	cfg = KnifeSlot.cfg(player)

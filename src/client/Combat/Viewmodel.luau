@@ -52,7 +52,7 @@ local HIP = {
 	-- The business end points OUT into the world like the plain knife's blade: grip->head . camera look 0.70-0.84 (the
 	-- knife 0.92), the edge facing away; the fist low right, its forearm in from the bottom right. Solved + checked offline
 	-- (tools/anim/melee_solve.py -> melee.py renders, dot check, whole-arm clip scan).
-	Karambit = CFrame.new(0.225, -0.235, -0.588) * CFrame.Angles(rad(76), rad(-29), rad(71)),
+	Karambit = CFrame.new(0.285, -0.297, -0.745) * CFrame.Angles(rad(74), rad(-50), rad(70)),
 	Hawk = CFrame.new(0.600, -0.389, -0.666) * CFrame.Angles(rad(28), rad(40), rad(-33)),
 	-- the katana: blade up and out ahead, the right fist low on the grip by the pommel, the left above it by the guard
 	Tsukiyo = CFrame.new(0.303, -0.783, -0.981) * CFrame.Angles(rad(48), rad(60), rad(-70)),
@@ -65,6 +65,7 @@ local HIP = {
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local twistNow = 0 -- this frame's melee twist about the haft (deg)
 local flexNow, flexYNow = 0, 0 -- this frame's melee wrist bend (deg, the weapon turned in the fist about its X, Y)
+local spinNow, spinBlendNow = 0, 0 -- this frame's inspect ring spin (deg) and how far out on the fingertip (0-1)
 local DEFAULT_HIP = CFrame.new(0.3, -0.46, -0.74) * CFrame.Angles(rad(2), rad(4), rad(-3))
 -- Per-gun feel: ADS eye distance to the rear sight, kick + flash scale, reload cue set.
 local FEEL = {
@@ -111,7 +112,7 @@ local HOLD = {
 	-- 90 deg about the haft so their flat side faces the camera (edge-on they read as a thin line)
 	-- (melee rest pass 2026-11-28: the turn round the handle sets the haft-to-forearm angle, Rz turns the edge in, a
 	-- CFrame.new along the haft slides the fist up it (Firebreak) or down onto the butt (no pommel in the wrist cuff))
-	Karambit = CFrame.Angles(rad(-105), 0, 0) * CFrame.Angles(0, 0, rad(180)) * CFrame.new(0, 0, -0.07), -- reverse grip (user video 2026-11-30): the claw out of the pinky side curling forward, the ring at the index finger (the knife slid back so the ring meets it)
+	Karambit = CFrame.Angles(rad(-80), 0, 0) * CFrame.Angles(0, 0, rad(180)) * CFrame.new(0, 0, -0.10), -- (v2 model: the fist high on the handle, the ring at the index finger) reverse grip (user video 2026-11-30): the claw out of the pinky side curling forward, the ring at the index finger (the knife slid back so the ring meets it)
 	Hawk = CFrame.Angles(rad(75), 0, 0) * CFrame.Angles(0, 0, rad(61)) * CFrame.new(0, 0, -0.05), -- in the posed hand along its pistol-grip line (Rx 75); edge in, spike back (Rz 1: the user screenshot 2026-11-30, head side-on, edge left)
 	Tsukiyo = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(13)), -- right fist at the guard, the left below it by the pommel (DI2 katana)
 	-- axe edges (kit -Y) turn IN toward the crosshair, pick / spike out (user 2026-11-27: "facing the wrong way";
@@ -279,22 +280,40 @@ local GRIPS = { -- tools/anim/grips.py (generated): per melee, the closed right-
 		ThumbBase = { cf = CFrame.new(-0.0600, 0.0168, -0.1140, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.020, 0.020, 0.020) },
 	},
 	Karambit = {
-		MiddleFinger = { cf = CFrame.new(-0.0560, -0.0341, -0.0665, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.112, 0.124, 0.045) },
-		MiddleTip = { cf = CFrame.new(-0.0970, -0.0341, -0.0357, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.030, 0.124, 0.084) },
-		RingFinger = { cf = CFrame.new(-0.0560, -0.0341, -0.0665, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.020, 0.020, 0.020) },
-		PinkyFinger = { cf = CFrame.new(-0.0560, -0.0341, -0.0665, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.020, 0.020, 0.020) },
-		RingTip = { cf = CFrame.new(-0.0970, -0.0341, -0.0357, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.020, 0.020, 0.020) },
-		PinkyTip = { cf = CFrame.new(-0.0970, -0.0341, -0.0357, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.020, 0.020, 0.020) },
-		Palm = { cf = CFrame.new(-0.0080, -0.0240, -0.0050, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.040, 0.200, 0.130) },
-		BackOfHand = { cf = CFrame.new(0.0220, -0.0240, -0.0050, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.030, 0.170, 0.110) },
-		BackSeam = { cf = CFrame.new(0.0390, -0.0240, -0.0050, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.006, 0.150, 0.010) },
-		KnucklePad = { cf = CFrame.new(0.0150, -0.0341, -0.0480, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.035, 0.124, 0.040) },
-		Heel = { cf = CFrame.new(-0.0550, -0.0240, 0.0500, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.100, 0.124, 0.040) },
-		Web = { cf = CFrame.new(-0.0550, 0.0480, 0.0149, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.070, 0.030, 0.040) },
-		IndexFinger = { cf = CFrame.new(-0.0650, 0.1000, -0.0051, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.140, 0.030, 0.034) },
-		IndexBase = { cf = CFrame.new(-0.0560, -0.0341, -0.0665, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.020, 0.020, 0.020) },
-		Thumb = { cf = CFrame.new(-0.0600, -0.0101, -0.0890, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.070, 0.035, 0.032) },
-		ThumbBase = { cf = CFrame.new(-0.0600, -0.0101, -0.0890, 1.0000, 0.0000, 0.0000, 0.0000, 1.0000, 0.0012, 0.0000, -0.0012, 1.0000), size = Vector3.new(0.020, 0.020, 0.020) },
+		MiddleFinger = { cf = CFrame.new(-0.0560, -0.0010, -0.0881, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.122, 0.124, 0.045) },
+		MiddleTip = { cf = CFrame.new(-0.1020, -0.0150, -0.0579, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.030, 0.124, 0.089) },
+		RingFinger = { cf = CFrame.new(-0.0560, -0.0010, -0.0881, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
+		PinkyFinger = { cf = CFrame.new(-0.0560, -0.0010, -0.0881, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
+		RingTip = { cf = CFrame.new(-0.1020, -0.0150, -0.0579, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
+		PinkyTip = { cf = CFrame.new(-0.1020, -0.0150, -0.0579, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
+		Palm = { cf = CFrame.new(-0.0030, -0.0199, -0.0236, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.040, 0.200, 0.130) },
+		BackOfHand = { cf = CFrame.new(0.0270, -0.0199, -0.0236, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.030, 0.170, 0.110) },
+		BackSeam = { cf = CFrame.new(0.0440, -0.0199, -0.0236, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.006, 0.150, 0.010) },
+		KnucklePad = { cf = CFrame.new(0.0200, -0.0094, -0.0700, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.035, 0.124, 0.040) },
+		Heel = { cf = CFrame.new(-0.0550, -0.0452, 0.0308, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.110, 0.124, 0.040) },
+		Web = { cf = CFrame.new(-0.0550, 0.0369, 0.0249, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.070, 0.030, 0.040) },
+		IndexFinger = { cf = CFrame.new(-0.0650, 0.1159, 0.0021, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.150, 0.030, 0.034) },
+		IndexBase = { cf = CFrame.new(-0.0560, -0.0010, -0.0881, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
+		Thumb = { cf = CFrame.new(-0.0600, 0.0303, -0.0984, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.080, 0.035, 0.032) },
+		ThumbBase = { cf = CFrame.new(-0.0600, 0.0303, -0.0984, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
+	},
+	KarambitOpen = {
+		MiddleFinger = { cf = CFrame.new(0.0200, -0.0756, -0.0605, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.030, 0.150, 0.090) },
+		MiddleTip = { cf = CFrame.new(0.0200, -0.0756, -0.0605, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
+		RingFinger = { cf = CFrame.new(0.0200, -0.0756, -0.0605, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
+		PinkyFinger = { cf = CFrame.new(0.0200, -0.0756, -0.0605, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
+		RingTip = { cf = CFrame.new(0.0200, -0.0756, -0.0605, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
+		PinkyTip = { cf = CFrame.new(0.0200, -0.0756, -0.0605, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
+		Palm = { cf = CFrame.new(-0.0030, -0.0199, -0.0236, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.040, 0.200, 0.130) },
+		BackOfHand = { cf = CFrame.new(0.0270, -0.0199, -0.0236, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.030, 0.170, 0.110) },
+		BackSeam = { cf = CFrame.new(0.0440, -0.0199, -0.0236, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.006, 0.150, 0.010) },
+		KnucklePad = { cf = CFrame.new(0.0200, -0.0756, -0.0605, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
+		Heel = { cf = CFrame.new(0.0200, -0.0053, 0.0494, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.030, 0.120, 0.040) },
+		Web = { cf = CFrame.new(0.0200, -0.0756, -0.0605, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
+		IndexFinger = { cf = CFrame.new(-0.0650, 0.1328, -0.0342, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.032, 0.030, 0.100) },
+		IndexBase = { cf = CFrame.new(-0.0650, 0.1117, 0.0112, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.040, 0.040, 0.040) },
+		Thumb = { cf = CFrame.new(0.0200, 0.0986, 0.0867, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.030, 0.100, 0.035) },
+		ThumbBase = { cf = CFrame.new(0.0200, 0.0575, 0.0565, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.035, 0.045, 0.050) },
 	},
 }
 local HAND_SCALE = {} -- (Firebreak 1.35 while it sat 1.7 out; its fist is close again since 2026-11-30)
@@ -891,6 +910,17 @@ for _, name in names do
 	local armGrip = gripMark and gripMark.WorldCFrame * (HOLD[name] or ID):Inverse()
 	local function inGrip(pos)
 		return armGrip:PointToObjectSpace(pos)
+	end
+	-- the inspect's ring spin (Karambit): the ring point and the spin frame in grip space (MeleeMoves.inspectSpin)
+	local ringMark = gun.model:FindFirstChild("Ring", true)
+	if ringMark and ringMark:IsA("Attachment") and armGrip and HOLD[name] then
+		local h = HOLD[name]:VectorToWorldSpace(Vector3.xAxis) -- the ring's hole axis
+		local az = HOLD[name]:VectorToWorldSpace(Vector3.zAxis)
+		if az.Y < 0 then
+			az = -az
+		end
+		local fwd = Vector3.new(0, az.Z, -az.Y).Unit -- forward off the knuckles, away from the wrist (tools/anim/grips.py f)
+		gun.ring = { at = inGrip(ringMark.WorldPosition), fwd = fwd, align = h:Cross(fwd).Unit }
 	end
 	if simple and simple.guard then
 		gun.simple = simple -- a camera-space guard fist: no LeftGrip on the weapon
@@ -1536,6 +1566,16 @@ function Viewmodel.slash(dur, side, move)
 	end, not keys and Poses.cues.slash or nil) -- the picks time their own whoosh (Combat/Knife)
 end
 
+-- Knife-slot inspect (Karambit): the keyed raise (MeleeMoves.KarambitInspect) with the ring spin on the index finger
+function Viewmodel.inspect(move, dur)
+	local keys = MeleeMoves[move]
+	if not keys or action then
+		return false
+	end
+	play(MeleeMoves.pose, dur, { keys = keys, side = 1, spin = MeleeMoves.inspectSpin })
+	return true
+end
+
 -- Main-slot melee swing (Combat/Melee): a keyed move from MeleeMoves; side -1 mirrors it, oneHand lets the left go.
 function Viewmodel.swing(move, dur, side, oneHand)
 	local keys = MeleeMoves[move] or MeleeMoves.KatanaDiag
@@ -1629,6 +1669,7 @@ local function update(dt)
 	local grip, left, magY, magHidden, locked, pumpZ = ID, ID, 0, false, false, 0
 	twistNow = 0
 	flexNow, flexYNow = 0, 0
+	spinNow, spinBlendNow = 0, 0
 	local low = 0 -- break-action reload: how far into its lowered, tipped-down screen pose (Poses.BREAK.low)
 	if action then
 		if dev.poseU then
@@ -1664,6 +1705,8 @@ local function update(dt)
 			twistNow = action.pose == MeleeMoves.pose and MeleeMoves.twist or 0
 			flexNow = action.pose == MeleeMoves.pose and MeleeMoves.flex or 0
 			flexYNow = action.pose == MeleeMoves.pose and MeleeMoves.flexY or 0
+			spinNow = action.pose == MeleeMoves.pose and MeleeMoves.spin or 0
+			spinBlendNow = action.pose == MeleeMoves.pose and MeleeMoves.spinBlend or 0
 			low = type(action.arg) == "table" and action.arg.lowAt and action.arg.low or 0 -- arg is a number for slashes, a boolean for mag reloads
 		end
 	end
@@ -1731,11 +1774,29 @@ local function update(dt)
 	-- X then Y first (weapon = grip * Rx(wf) * Ry(wy) * hold * Rz(tw)), so C1 gains Ry(-wy) * Rx(-wf) on the right
 	local holdCF = HOLD[gunNow.name]
 	local turnCF = dev.hold or holdCF -- Studio DevHold retunes the turn in the fist live
-	if gunNow.hold and holdCF and ((gunNow.twisted or 0) ~= twistNow or (gunNow.flexed or 0) ~= flexNow or (gunNow.flexedY or 0) ~= flexYNow or gunNow.turnedBy ~= turnCF) then
+	if not gunNow.ring then
+		spinNow, spinBlendNow = 0, 0
+	end
+	if gunNow.hold and holdCF and ((gunNow.twisted or 0) ~= twistNow or (gunNow.flexed or 0) ~= flexNow or (gunNow.flexedY or 0) ~= flexYNow or gunNow.turnedBy ~= turnCF
+		or (gunNow.spun or 0) ~= spinNow or (gunNow.spunOut or 0) ~= spinBlendNow) then
 		gunNow.holdC1 = gunNow.holdC1 or gunNow.hold.C1
 		gunNow.twisted, gunNow.flexed, gunNow.flexedY, gunNow.turnedBy = twistNow, flexNow, flexYNow, turnCF
-		gunNow.hold.C1 = gunNow.holdC1 * holdCF * CFrame.Angles(0, 0, rad(-twistNow)) * turnCF:Inverse()
+		gunNow.spun, gunNow.spunOut = spinNow, spinBlendNow
+		local c1 = gunNow.holdC1 * holdCF * CFrame.Angles(0, 0, rad(-twistNow)) * turnCF:Inverse()
 			* CFrame.Angles(0, rad(-flexYNow), 0) * CFrame.Angles(rad(-flexNow), 0, 0)
+		if spinBlendNow > 0 then
+			-- weapon = grip * SPIN * flex * hold: the ring slides out to the fingertip, the knife turns its hole onto the
+			-- straightened finger and spins about it (C1 gains SPIN^-1 on the right)
+			local r = gunNow.ring
+			local spin = CFrame.new(r.at + r.fwd * (0.07 * spinBlendNow)) * CFrame.fromAxisAngle(r.fwd, rad(spinNow))
+				* CFrame.fromAxisAngle(r.align, rad(90 * spinBlendNow)) * CFrame.new(-r.at)
+			c1 = c1 * spin:Inverse()
+		end
+		gunNow.hold.C1 = c1
+	end
+	-- the inspect opens the hand (GRIPS <name>Open) while the knife is out on the fingertip
+	if gunNow.ring and GRIPS[gunNow.name .. "Open"] then
+		handGrip(spinBlendNow > 0.02 and gunNow.name .. "Open" or gunNow.name)
 	end
 
 	local hip = dev.hip or HIP[gunNow.name] or HIP[current] or DEFAULT_HIP -- gunNow.name: the knife slot's pick

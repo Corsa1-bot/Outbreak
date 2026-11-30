@@ -196,3 +196,4 @@ fire axe 9:59, katana 10:22, sledgehammer 18:10), idle frames only, read in brow
 - Hook (5.8-7.0 s): the arm reaches up-left, the claw hooks in, a fast pull back down to the right.
 - Stab (26.2-27.4 s): drawn back low right, a straight drive forward into the centre.
 - Ours: HOLD Rx -105 * Rz 180 (the claw curls forward: Rz 200+ turned its tip toward the camera, tip.look < 0.05), slid back 0.07 so the ring meets the index finger; no left hand; MeleeCam keys small.
+- Karambit fancy set + inspect (2026-11-30, v2 model #414): MeleeMoves.inspectSpin (slide out 0.18-0.28, two turns 0.28-0.74 eased, back 0.74-0.84); Viewmodel weapon = grip * SPIN * flex * hold with SPIN = T(ring + 0.07 fwd * b) * Rot(fwd, spin) * Rot(hole x fwd, 90 b) * T(-ring); GRIPS KarambitOpen while out; melee.py shots spin / spinOut / grip render it. The forearm must reach into the scene (roll -110 at the inspect keys) or the spin plane lies flat.

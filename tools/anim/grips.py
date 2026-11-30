@@ -20,7 +20,7 @@ GAP = 0.004
 SPEC = {
     "Firebreak": {"rx": 90, "r": 0.053, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},
     "Hawk": {"rx": 75, "r": 0.06, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},
-    "Karambit": {"rx": -105, "r": 0.035, "s": [None, -0.012, -0.054], "thumb_s": -0.03, "ring_s": 0.08, "pinky_s": -0.096},
+    "Karambit": {"rx": -80, "r": 0.04, "s": [None, -0.012, -0.054], "thumb_s": -0.03, "ring_s": 0.09, "ring_f": 0.034, "pinky_s": -0.096},  # v2 (#414): ring 0.035 in front of the axis
 }
 PALM = (np.array([0.065, -0.018, 0.01]), (-0.13, 0.0, 0.0, 0.992))  # kit Palm cf (position, quaternion x y z w)
 
@@ -75,7 +75,7 @@ def grip(spec):
     out["Heel"] = (cf(R, 0.01 * x + pal * a - (r + 0.02) * f), (2 * r + 0.03, max(0.12, span), 0.04))
     out["Web"] = (cf(R, 0.01 * x + (hi + 0.025) * a), (0.09, 0.04, 0.05))
     if "ring_s" in spec:  # the Karambit: the index finger through the ring, on the handle's axis
-        out["IndexFinger"] = (cf(R, 0.0 * x + spec["ring_s"] * a), (2 * r + 0.07, 0.03, 0.034))
+        out["IndexFinger"] = (cf(R, 0.0 * x + spec["ring_s"] * a + spec.get("ring_f", 0) * f), (2 * r + 0.07, 0.03, 0.034))
         out["Web"] = (cf(R, 0.01 * x + (hi + 0.02) * a - 0.02 * f), (0.07, 0.03, 0.04))
     else:
         out["IndexFinger"] = fold(block)
@@ -87,9 +87,38 @@ def grip(spec):
     return out
 
 
+def open_grip(spec):
+    """the inspect's open hand (Karambit ring spin): the index finger stays through the ring as the axle; the other
+    fingers, the thumb and the heel lie flat on the palm side (+x), out of the plane the knife turns in (x ~ 0)"""
+    out = grip(spec)
+    t = math.radians(spec["rx"])
+    a = np.array([0.0, -math.sin(t), math.cos(t)])
+    if a[1] < 0:
+        a = -a
+    f = np.array([0.0, a[2], -a[1]])
+    x = np.array([1.0, 0, 0])
+    R = np.column_stack([x, a, np.cross(x, a)])
+    r = spec["r"]
+    side = r + 0.045  # beside the palm's outer face
+    fingers = cf(R, side * x + (-0.11) * a + 0.01 * f)
+    out["MiddleFinger"] = (fingers, (0.03, 0.15, 0.09))  # extended, flat, down past the heel of the hand
+    for n in ("RingFinger", "PinkyFinger", "MiddleTip", "RingTip", "PinkyTip", "KnucklePad", "Web"):
+        out[n] = (fingers, (0.02, 0.02, 0.02))
+    out["Thumb"] = (cf(R, side * x + (spec["ring_s"] + 0.02) * a - 0.05 * f), (0.03, 0.1, 0.035))
+    out["ThumbBase"] = (cf(R, side * x + (spec["ring_s"] - 0.03) * a - 0.04 * f), (0.035, 0.045, 0.05))
+    out["Heel"] = (cf(R, side * x + 0.0 * a - (r + 0.02) * f), (0.03, 0.12, 0.04))
+    # the index finger straightened forward off the knuckles: the axle the knife spins on (the ring 0.07 out at its tip,
+    # Viewmodel spin frame), the spin plane in front of the hand, clear of the wrist
+    out["IndexFinger"] = (cf(R, spec["ring_s"] * a + (spec.get("ring_f", 0) + 0.04) * f), (0.032, 0.03, 0.1))
+    out["IndexBase"] = (cf(R, spec["ring_s"] * a + (spec.get("ring_f", 0) - 0.01) * f), (0.04, 0.04, 0.04))
+    return out
+
+
 def main():
     data = {w: {n: {"cf": [float(v) for v in list(M[:3, 3]) + list(M[:3, :3].flatten())], "size": list(sz)}
                 for n, (M, sz) in grip(s).items()} for w, s in SPEC.items()}
+    data["KarambitOpen"] = {n: {"cf": [float(v) for v in list(M[:3, 3]) + list(M[:3, :3].flatten())], "size": list(sz)}
+                            for n, (M, sz) in open_grip(SPEC["Karambit"]).items()}
     json.dump(data, open(os.path.join(ROOT, "tools", "anim", "grips.json"), "w"), indent=1)
     P = cf(quat(PALM[1]), PALM[0])
     Pi = np.linalg.inv(P)

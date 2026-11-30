@@ -56,6 +56,14 @@ MeleeCam.keys = {
 		{ 0.7, -0.1, 0.3, -0.3 },
 		{ 1, 0, 0, 0 },
 	},
+	-- the inspect: the view tips down a touch to the hand and follows the spin a little
+	KarambitInspect = {
+		{ 0, 0, 0, 0 },
+		{ 0.2, -1.2, 0.4, 0.4 },
+		{ 0.5, -1.6, 0.8, 1.0 },
+		{ 0.8, -1.2, 0.4, 0.3 },
+		{ 1, 0, 0, 0 },
+	},
 	KarambitHook = {
 		{ 0, 0, 0, 0 },
 		{ 0.15, 0.6, 0.6, -0.6 },

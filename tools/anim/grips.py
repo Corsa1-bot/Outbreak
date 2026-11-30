@@ -21,7 +21,7 @@ SPEC = {
     "Knife": {"rx": 55, "r": 0.046, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},  # the plain knife (user 2026-11-30: a simple grip, no loose fingers)
     "Firebreak": {"rx": 90, "r": 0.053, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},
     "Hawk": {"rx": 75, "r": 0.06, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},
-    "Karambit": {"rx": -80, "r": 0.04, "s": [None, -0.012, -0.054], "thumb_s": -0.03, "ring_s": 0.09, "ring_f": 0.034, "pinky_s": -0.096},  # v2 (#414): ring 0.035 in front of the axis
+    "Karambit": {"rx": -80, "r": 0.04, "s": [None, 0.005, -0.056], "thumb_s": -0.02, "ring_s": 0.103, "ring_f": 0.032, "pinky_s": -0.114},  # Claude Design model (0629e5e): fingers in the three grooves, the ring 0.032 in front of the axis
 }
 PALM = (np.array([0.065, -0.018, 0.01]), (-0.13, 0.0, 0.0, 0.992))  # kit Palm cf (position, quaternion x y z w)
 

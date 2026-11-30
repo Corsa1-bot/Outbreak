@@ -65,6 +65,7 @@ DETAILED = set(re.findall(r"(\w+) = true", re.search(r"local DETAILED_HAND = \{(
 GRIP_CLEAR = 0.04  # the deepest weapon-into-cuff overlap a bend may make (melee_gate / E10: 0.045)
 BUTT_MIN = 50  # deg: the handle's butt end stays this far off the forearm (a bend that drives it into the cuff clips)
 FLEX_COST = 0.006  # per deg: a straight wrist unless a bend buys a better arm
+RING_W = 3.0  # a key's r2 (the handle's screen direction) against the forearm cost: the video's handle wins
 CONT = 1.5  # roll continuity weight (per 180 deg of turn from the previous key)
 FORE_UP = -9.0  # (off: rolling single in-between frames broke continuity) an in-between frame's forearm never falls toward the hand (melee_gate: elbow not above the hand)
 DEPTH_BAND = 0.2  # a key's fist stays within the rest's depth x (1 +- this) (lead 2026-11-28: +-25 %)
@@ -251,6 +252,29 @@ def slerp(A, B, t):
     return A @ (np.eye(3) + math.sin(a) * Kx + (1 - math.cos(a)) * Kx @ Kx)
 
 
+def fore_turn(A, B, t):
+    """A -> B (arm grips, camera space) for a fast flip copied from a video: the forearm swings the short way from one
+    direction to the other while the hand turns ABOUT it (the wrist's roll, as a real flip of the claw), both evenly:
+    an even turn every frame, the forearm still rising from below throughout (a plain slerp swung the haft through the
+    lens, and the in-between's settle then re-rolled it all in one frame)"""
+    R = B @ A.T
+    f = A @ FORE_G
+    f = f / np.linalg.norm(f)
+    w = math.sqrt(max(0.0, 1 + np.trace(R))) / 2
+    if w > 1e-6:
+        v = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]]) / (4 * w)
+    else:  # 180 deg: the axis from the symmetric part
+        ev, vec = np.linalg.eigh((R + np.eye(3)) / 2)
+        v = vec[:, np.argmax(ev)]
+    th = 2 * math.atan2(v.dot(f), w)
+    th = (th + math.pi) % (2 * math.pi) - math.pi
+    def about(ax, a):
+        Kx = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+        return np.eye(3) + math.sin(a) * Kx + (1 - math.cos(a)) * Kx @ Kx
+    Sw = R @ about(f, th).T
+    return slerp(np.eye(3), Sw, t) @ about(f, th * t) @ A
+
+
 def rotate_about(v, axis, deg):
     a = ms.unit(axis)
     t = math.radians(deg)
@@ -302,6 +326,20 @@ def solve(weapon, write=True):
     out = {}
     report = []
     import melee_2d as m2
+    # a key's "r2" (the ring's screen spot, e.g. the Karambit's finger ring read off a video): the roll about the haft is
+    # picked so the handle (grip -> ring) points the same way on screen (RING_W per 180 deg off)
+    ring = next((np.array(list(map(float, l.split("|")[2].split(",")))) for l in open(os.path.join(ROOT, "tools", "anim", "melee_dump", weapon + ".txt"), encoding="utf-8") if l.startswith("A|Ring|")), None)
+
+    def ring_cost(k, Grot, fist, wf):
+        if "r2" not in k or ring is None:
+            return 0.0
+        rp = fist + Grot @ (flexed(hold, wf) @ np.array([*ring, 1.0]))[:3]
+        if rp[2] > -0.05:
+            return RING_W
+        g, r = m2.screen(fist), m2.screen(rp)
+        a = math.atan2(r[1] - g[1], (r[0] - g[0]) * m2.ASPECT)
+        b = math.atan2(k["r2"][1] - k["g2"][1], (k["r2"][0] - k["g2"][0]) * m2.ASPECT)
+        return RING_W * abs((a - b + math.pi) % (2 * math.pi) - math.pi) / math.pi
     L2d = float(np.linalg.norm((hold @ np.array([*m2.HEAD[weapon], 1.0]))[:3]))  # fist -> tip, arm-grip space
     for name, mv in clip["moves"].items():
         keys = mv["keys"]
@@ -309,7 +347,8 @@ def solve(weapon, write=True):
         # midpoint too, instead of only a slerped in-between): the arm keeps rising from below through fast sweeps
         dense = []
         for i, k in enumerate(keys):
-            if i and "g2" in k and "g2" in keys[i - 1] and k["u"] - keys[i - 1]["u"] > 0.03:
+            # (a move keyed on every video frame, "noMid", takes the shortest turn between its frames instead: the slerp fill)
+            if i and "g2" in k and "g2" in keys[i - 1] and k["u"] - keys[i - 1]["u"] > 0.03 and not mv.get("noMid"):
                 a, b = keys[i - 1], k
                 mid = {"u": round((a["u"] + b["u"]) / 2, 4), "note": "", "mid": True,
                        "g2": [(a["g2"][j] + b["g2"][j]) / 2 for j in (0, 1)], "t2": [(a["t2"][j] + b["t2"][j]) / 2 for j in (0, 1)],
@@ -431,7 +470,7 @@ def solve(weapon, write=True):
                 cw = abs(r0) / 150 + CONT * rot_angle(prevW, W) / 180
                 for wf in flexes:  # the wrist bend: the same weapon pose from a better arm (edge-led sideways cuts)
                     Grot = W @ (bend(wf) @ hold[:3, :3]).T
-                    c = cw + forearm_cost(Grot, fist) + FLEX_COST * (abs(wf[0]) + abs(wf[1])) + 0.004 * (abs(wf[0] - prevWF[0]) + abs(wf[1] - prevWF[1]))
+                    c = cw + forearm_cost(Grot, fist) + ring_cost(k, Grot, fist, wf) + FLEX_COST * (abs(wf[0]) + abs(wf[1])) + 0.004 * (abs(wf[0] - prevWF[0]) + abs(wf[1] - prevWF[1]))
                     if best is None or c < best[0]:
                         best = (c, lead + r0, Grot, W, wf)
             _, r0, Grot, W, wf = best
@@ -454,18 +493,34 @@ def solve(weapon, write=True):
                 u0, G0, _, ls0, wf0 = solved[i - 1]
                 A, B = (hip if G0 is None else G0), (hip if G is None else G)
                 n = int(math.ceil(rot_angle(A[:3, :3] @ bend(wf0), B[:3, :3] @ bend(wf)) / FILL_DEG)) - 1
-                for j in range(1, n + 1):
-                    t = j / (n + 1)
+                # a video move (noMid): a one-frame gap is the wrist's even roll (fore_turn); a longer gap takes whichever
+                # of the roll, the plain slerp and the settled slerp keeps the tip in band with the evenest turn (a settle can re-roll one
+                # in-between all at once: a pop)
+                ts = [j / (n + 1) for j in range(1, n + 1)]
+                wms = [(wf0[0] + (wf[0] - wf0[0]) * t, wf0[1] + (wf[1] - wf0[1]) * t) for t in ts]
+                roll = [fore_turn(A[:3, :3], B[:3, :3], t) for t in ts]
+                if mv.get("noMid") and (u - u0) * mv.get("time", 1) <= 0.04:
+                    rots = roll
+                else:
+                    rots = [settle(slerp(A[:3, :3], B[:3, :3], t), flexed(hold, w)) for t, w in zip(ts, wms)]
+                    if mv.get("noMid") and n:
+                        def score(Rs):
+                            seq = [A[:3, :3]] + Rs + [B[:3, :3]]
+                            steps = [rot_angle(seq[k], seq[k + 1]) for k in range(len(seq) - 1)]
+                            tips = [-(R @ flexed(hold, w)[:3, :3] @ np.array([0, 0, -1.0]))[2] for R, w in zip(Rs, wms)]
+                            return 10 * max(0.0, max(tips) - 0.5) + max(steps) / max(1e-6, sum(steps) / len(steps))
+                        plain = [slerp(A[:3, :3], B[:3, :3], t) for t in ts]
+                        rots = min((rots, roll, plain), key=score)
+                for j, (t, wm, R) in enumerate(zip(ts, wms, rots)):
                     Gm = np.eye(4)
-                    Gm[:3, :3] = slerp(A[:3, :3], B[:3, :3], t)
-                    wm = (wf0[0] + (wf[0] - wf0[0]) * t, wf0[1] + (wf[1] - wf0[1]) * t)
-                    Gm[:3, :3] = settle(Gm[:3, :3], flexed(hold, wm))
+                    Gm[:3, :3] = R
                     Gm[:3, 3] = A[:3, 3] + (B[:3, 3] - A[:3, 3]) * t
                     la, lb = np.array(ls0 or [0, 0, 0], float), np.array(ls or [0, 0, 0], float)
                     lm = la + (lb - la) * t
                     full.append((u0 + (u - u0) * t, Gm, "", list(lm) if (ls0 or ls) else None, wm))
             full.append((u, G, note, ls, wf))
-        full = retime(name, full, hip)  # after the fill: time follows the turn actually written
+        if not mv.get("keepTime"):  # (a move copied frame by frame from a video keeps the video's timing)
+            full = retime(name, full, hip)  # after the fill: time follows the turn actually written
         # Euler form per key: the sampler blends the XYZ angles component-wise, so of each key's equivalent forms
         # (the two XYZ solutions, each angle +-360) take the path with the least total angle change from rest to rest
         # (a greedy pick left the Hawk hook's recovery at (166, -171, -165) next to the rest's (0, 0, 0): a spin).
@@ -508,7 +563,7 @@ def solve(weapon, write=True):
                 Ka, Kb = Kof(full[i - 1][1]), Kof(full[i][1])
                 mid_true = slerp(Ka[:3, :3], Kb[:3, :3], 0.5)
                 mid_blend = eul((chosen[i - 1] + chosen[i]) / 2)
-                if rot_angle(mid_true, mid_blend) > 5 and full[i][0] - full[i - 1][0] > 0.004:
+                if rot_angle(mid_true, mid_blend) > 5 and full[i][0] - full[i - 1][0] > (0.001 if mv.get("noMid") else 0.004):
                     split.append(i)
             if not split:
                 break
@@ -516,10 +571,10 @@ def solve(weapon, write=True):
                 (u0, G0, _, l0, w0), (u1, G1, _, l1, w1) = full[i - 1], full[i]
                 A, B = (hip if G0 is None else G0), (hip if G1 is None else G1)
                 Gm = np.eye(4)
-                Gm[:3, :3] = slerp(A[:3, :3], B[:3, :3], 0.5)
                 Gm[:3, 3] = (A[:3, 3] + B[:3, 3]) / 2
                 wm = ((w0[0] + w1[0]) / 2, (w0[1] + w1[1]) / 2)
-                Gm[:3, :3] = settle(Gm[:3, :3], flexed(hold, wm))
+                # (a video move's in-betweens are already close and even: the plain slerp, no settle re-roll)
+                Gm[:3, :3] = slerp(A[:3, :3], B[:3, :3], 0.5) if mv.get("noMid") else settle(slerp(A[:3, :3], B[:3, :3], 0.5), flexed(hold, wm))
                 lm = None if not (l0 or l1) else list((np.array(l0 or [0, 0, 0], float) + np.array(l1 or [0, 0, 0], float)) / 2)
                 full.insert(i, ((u0 + u1) / 2, Gm, "", lm, wm))
         for (u, G, note, ls, wf), e in zip(full, chosen):

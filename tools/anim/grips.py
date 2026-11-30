@@ -78,7 +78,9 @@ def grip(spec):
     out["Heel"] = (cf(R, 0.01 * x + pal * a - (r + 0.02 * k) * f), (2 * r + 0.03 * k, max(0.12, span), 0.04 * k))
     out["Web"] = (cf(R, 0.01 * x + (hi + 0.025) * a), (0.09, 0.04, 0.05))
     if "ring_s" in spec:  # the Karambit: the index finger through the ring, on the handle's axis
-        out["IndexFinger"] = (cf(R, 0.0 * x + spec["ring_s"] * a + spec.get("ring_f", 0) * f), (2 * r + 0.07, 0.03, 0.034))
+        # thick and long enough to fill the ring's hole and stand out of both sides of it: the finger reads as THROUGH
+        # the ring (user 2026-11-30: "have the hand kind of in the knife so its not just floating")
+        out["IndexFinger"] = (cf(R, -0.01 * x + spec["ring_s"] * a + spec.get("ring_f", 0) * f), (2 * r + 0.1, 0.044, 0.044))
         out["Web"] = (cf(R, 0.01 * x + (hi + 0.02) * a - 0.02 * f), (0.07, 0.03, 0.04))
     else:
         out["IndexFinger"] = fold(block)

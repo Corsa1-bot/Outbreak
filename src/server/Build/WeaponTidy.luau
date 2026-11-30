@@ -245,7 +245,7 @@ local FADE_SMOKE = "rbxassetid://101323368417873"
 local FADE = { Color3.fromHex("3b1a7a"), Color3.fromHex("8a1d8c"), Color3.fromHex("c2186f"), Color3.fromHex("9b1f9e"), Color3.fromHex("4c1f93") }
 local function fadeAt(t: number): Color3
 	t = math.clamp(t, 0, 1) * (#FADE - 1)
-	local i = math.min(#FADE - 1, math.floor(t))
+	local i = math.min(#FADE - 2, math.floor(t)) -- t = 1 must lerp the last pair, not index past the end
 	return FADE[i + 1]:Lerp(FADE[i + 2], t - i)
 end
 function FIX.Karambit(model: Instance)
@@ -334,7 +334,11 @@ end
 
 function WeaponTidy.run(model: Instance): (number, number)
 	if FIX[model.Name] then
-		FIX[model.Name](model)
+		-- a cosmetic fix must never stop the server booting (a karambit fade bug took down Main, 2026-11-30)
+		local ok, err = pcall(FIX[model.Name], model)
+		if not ok then
+			warn("[WeaponTidy] FIX." .. model.Name .. " failed:", err)
+		end
 	end
 	local parts = {}
 	for _, d in model:GetDescendants() do

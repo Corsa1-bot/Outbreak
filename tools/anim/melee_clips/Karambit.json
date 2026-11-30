@@ -14,7 +14,7 @@
      "rest": true
     },
     {
-     "u": 0.07,
+     "u": 0.11,
      "g2": [
       0.62,
       1.5
@@ -23,11 +23,11 @@
       0.74,
       1.4
      ],
-     "note": "video 0.07 s: dipped below the screen",
+     "note": "video 0.11 s: dipped below the screen (lowered over ~6 frames, not dropped)",
      "rollRange": 180
     },
     {
-     "u": 0.105,
+     "u": 0.145,
      "g2": [
       0.54,
       1.52
@@ -36,11 +36,11 @@
       0.54,
       1.7
      ],
-     "note": "video 0.10 s: below: the claw turning through down (unseen)",
+     "note": "video 0.14 s: below: the claw turning through down (unseen)",
      "rollRange": 180
     },
     {
-     "u": 0.14,
+     "u": 0.18,
      "g2": [
       0.45,
       1.5
@@ -49,11 +49,11 @@
       0.27,
       1.47
      ],
-     "note": "video 0.14 s: below: the claw turned over to the left (unseen)",
+     "note": "video 0.18 s: below: the claw turned over to the left (unseen)",
      "rollRange": 180
     },
     {
-     "u": 0.25,
+     "u": 0.285,
      "g2": [
       0.52,
       0.78
@@ -62,7 +62,7 @@
       0.36,
       0.74
      ],
-     "note": "video 0.25 s: contact: rising across, the claw out left",
+     "note": "video 0.28 s: contact: rising across, the claw out left",
      "r2": [
       0.56,
       0.73
@@ -70,7 +70,7 @@
      "rollRange": 180
     },
     {
-     "u": 0.33,
+     "u": 0.36,
      "g2": [
       0.78,
       0.6
@@ -79,11 +79,11 @@
       0.68,
       0.54
      ],
-     "note": "video 0.33 s: up right, the claw trailing",
+     "note": "video 0.36 s: up right, the claw trailing",
      "rollRange": 180
     },
     {
-     "u": 0.45,
+     "u": 0.47,
      "g2": [
       1.62,
       0.72
@@ -92,11 +92,11 @@
       1.48,
       0.64
      ],
-     "note": "video 0.45 s: off right, the claw still trailing",
+     "note": "video 0.47 s: off right, the claw still trailing",
      "rollRange": 20
     },
     {
-     "u": 0.52,
+     "u": 0.53,
      "g2": [
       1.65,
       1.1
@@ -105,7 +105,7 @@
       1.65,
       1.28
      ],
-     "note": "video 0.52 s: off right, the claw turning through down (unseen)",
+     "note": "video 0.53 s: off right, the claw turning through down (unseen)",
      "rollRange": 180
     },
     {
@@ -166,7 +166,7 @@
      "rest": true
     },
     {
-     "u": 0.06,
+     "u": 0.09,
      "g2": [
       0.7,
       1.5
@@ -175,11 +175,11 @@
       0.82,
       1.4
      ],
-     "note": "video 0.06 s: dipped below the screen",
+     "note": "video 0.09 s: dipped below the screen (lowered over ~6 frames, not dropped)",
      "rollRange": 180
     },
     {
-     "u": 0.1,
+     "u": 0.13,
      "g2": [
       0.68,
       1.52
@@ -188,11 +188,11 @@
       0.68,
       1.7
      ],
-     "note": "video 0.10 s: below: the claw turning through down (unseen)",
+     "note": "video 0.13 s: below: the claw turning through down (unseen)",
      "rollRange": 180
     },
     {
-     "u": 0.14,
+     "u": 0.17,
      "g2": [
       0.66,
       1.48
@@ -201,11 +201,11 @@
       0.54,
       1.58
      ],
-     "note": "video 0.14 s: below: the claw turned down left (unseen)",
+     "note": "video 0.17 s: below: the claw turned down left (unseen)",
      "rollRange": 180
     },
     {
-     "u": 0.22,
+     "u": 0.24,
      "g2": [
       0.665,
       0.66
@@ -214,7 +214,7 @@
       0.54,
       0.8
      ],
-     "note": "video 0.22 s: risen: ring up, claw down left",
+     "note": "video 0.24 s: risen: ring up, claw down left",
      "r2": [
       0.66,
       0.59
@@ -222,7 +222,7 @@
      "rollRange": 180
     },
     {
-     "u": 0.3,
+     "u": 0.31,
      "g2": [
       0.66,
       0.6
@@ -231,7 +231,7 @@
       0.52,
       0.67
      ],
-     "note": "video 0.30 s: hooking",
+     "note": "video 0.31 s: hooking",
      "r2": [
       0.66,
       0.52

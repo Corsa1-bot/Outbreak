@@ -256,7 +256,15 @@ function FIX.Knife(model: Instance)
 	local like = edge or bevel
 	if like then
 		local width = edge and math.min(edge.Size.X, edge.Size.Y) or 0.012
-		edgeStrip("TipEdge", like, side, tipC, base, math.max(width, 0.01), normal * (blade.Size.X + 0.004))
+		-- start a hair OUTSIDE the edge and a little back (under the straight bevel's end): lying exactly on the edge its
+		-- outer face shared the tip wedge's slanted face and z-fought along the whole tip (user 2026-11-30, after #423);
+		-- tilted like this it only meets that face at the point
+		local along2 = (tipC - side).Unit
+		local out = (side - base) - along2 * (side - base):Dot(along2)
+		out = out.Magnitude > 1e-6 and out.Unit or across
+		local from = side + out * 0.0012 - along2 * 0.004
+		-- a touch thinner than the straight bevel (blade + 0.004) so their flats don't share a plane where they overlap
+		edgeStrip("TipEdge", like, from, tipC, base, math.max(width, 0.01), normal * (blade.Size.X + 0.0034))
 	end
 	if bevel then
 		bevel:Destroy()

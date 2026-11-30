@@ -648,11 +648,11 @@ return {
 	},
 
 	-- Armoury II melee (Lane A, assets/design/Armoury2). KNIFE-SLOT picks (KnifeSlot): player attr StartKnife =
-	-- "Knife" | "Knuckler" | "Hawk" (Customise screen, admin /give) swaps the slot-3 knife's stats + model; the slot,
+	-- "Knife" | "Karambit" | "Hawk" (Customise screen, admin /give) swaps the slot-3 knife's stats + model; the slot,
 	-- quick-knife key and Knife remote stay "Knife" (Shared.Modules.KnifeSlot). Same fields as the Knife.
-	Knuckler = { -- trench knife + knuckle guard: quick stab-and-punch, short reach
+	Karambit = { -- the claw (replaced the Knuckler, user 2026-11-30; saves map "Knuckler" here, PlayerData): quick hooked cuts, short reach
 		KnifeSlot = true,
-		Name = "Knuckler",
+		Name = "Karambit",
 		Damage = 150,
 		Range = 5.5,
 		Lunge = 1.6,

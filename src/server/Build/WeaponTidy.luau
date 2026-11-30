@@ -309,10 +309,12 @@ function FIX.Karambit(model: Instance)
 			local up = b.CFrame.UpVector
 			local sgn = (e.Position - b.Position):Dot(up) >= 0 and 1 or -1
 			local d = up * sgn
-			local he = math.clamp(b.Size.Y * 0.4, 0.005, 0.011)
+			-- straddles the edge a hair (0.0035 past the blade's face) so the segments' chord corners never show as teeth
+			-- beyond the white, and runs a little longer so neighbours overlap at the joints
+			local he = math.clamp(b.Size.Y * 0.4, 0.006, 0.012)
 			local off = (e.Position - b.Position):Dot(d)
-			e.Size = Vector3.new(b.Size.X + 0.0012, he, e.Size.Z)
-			e.CFrame = e.CFrame + d * ((b.Size.Y / 2 - he / 2) - off)
+			e.Size = Vector3.new(b.Size.X + 0.0012, he, e.Size.Z + 0.006)
+			e.CFrame = e.CFrame + d * ((b.Size.Y / 2 + 0.0035 - he / 2) - off)
 		end
 	end
 	for i in blades do
@@ -340,7 +342,7 @@ function FIX.Karambit(model: Instance)
 		local spine, edgeC = endC - toEdge * h.Y, endC + toEdge * h.Y
 		local thick = cf.RightVector * lb.Size.X
 		triangle("Point", lb, spine, edgeC, tipAt, thick)
-		edgeStrip("PointEdge", lastE, edgeC, tipAt, spine, math.min(lastE.Size.Y, (spine - edgeC).Magnitude * 0.45), cf.RightVector * (lb.Size.X + 0.0012))
+		edgeStrip("PointEdge", lastE, edgeC + toEdge * 0.0035, tipAt, spine, math.min(lastE.Size.Y, (spine - edgeC).Magnitude * 0.45), cf.RightVector * (lb.Size.X + 0.0012))
 	end
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") and p:IsA("Part") and p.Shape == Enum.PartType.Block and isFade(p) then

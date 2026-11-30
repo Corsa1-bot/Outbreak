@@ -720,6 +720,7 @@ local SIMPLE = {
 	-- the plain knife: one hand, the right (user 2026-11-30 "only show 1 hand with the knife"): the left arm away through the
 	-- hold and both swings
 	Knife = { fist = Vector3.zero, hold = Vector3.new(-1.0, -1.4, -0.2), away = true },
+	Karambit = { fist = Vector3.zero, hold = Vector3.new(-1.0, -1.4, -0.2), away = true }, -- one hand: the left arm (glove, watch, sleeve) hidden every frame (user 2026-11-30: "when swinging you can see arm parts around screen")
 	-- the Firebreak: two hands apart (user 2026-11-30 "No, two hands", after the one-handed video round): the left block
 	-- fist on the tape below the detailed right hand, its forearm in from the bottom edge
 	Firebreak = { fist = Vector3.new(-0.120, -0.450, -0.040), hold = Vector3.new(-1.6, -1.4, -0.5) },

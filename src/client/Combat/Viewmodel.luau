@@ -940,6 +940,8 @@ for _, name in names do
 	end
 	if simple and simple.guard then
 		gun.simple = simple -- a camera-space guard fist: no LeftGrip on the weapon
+	elseif simple and simple.away and not leftMark then
+		gun.simple = simple -- one hand on a weapon without a LeftGrip (the plain knife): the left arm hidden every frame
 	elseif simple and gripMark and leftMark then
 		gun.rest = inGrip(leftMark.WorldPosition) + simple.fist
 		gun.simple = simple

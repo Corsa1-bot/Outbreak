@@ -21,7 +21,7 @@ local Kit7 = require(script.Parent.ModelKit4)
 local KitMelee = require(script.Parent.MeleeKit)
 -- every weapon gets a clean-up pass by class (trims cut to their host, z-fighting faces made proud) + per-weapon shape fixes
 local WeaponTidy = require(script.Parent.WeaponTidy)
-local REV = "b26" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b27" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. REV
 

@@ -1,50 +1,41 @@
-# Lessons (read at the start of every task; one line per user correction; newest at the bottom)
+# Lessons (read at the start of every task; one line per user correction; add new lines at the bottom of their section)
 
-- Reloads: the LEFT hand does every reload; simple left arm (straight sleeve, closed block hand, no fingers); simple poses, SMOOTH motion with MANY keyframes. (2026-11-25)
-- The Coachgun reload and ADS are user-approved: don't change them. (2026-11-24)
-- Never use or upload the user's Call of Duty sound rips. Licensed packs / our own only.
-- Guns ship on IRON SIGHTS; optics only later as upgrades. Kept scopes: Longbow, Bulwark (a smooth circle, not blocks with gaps). (2026-11-27)
+## Studio / process
+- Restarting rojo drops the Studio plugin and needs a click: use the Outbreak-studio checkout, never restart rojo, and confirm the user's Studio really has the expected code after any Rojo change (the user hit the pre-#357 menu). (2026-11-27)
+- The user plays in Roblox Player and Studio: never take Studio focus while they're active; stop only a Play you started, and turn the Device Simulator OFF after a phone check. (2026-11-27)
+- Visual work is screenshot-first: one piece + a screenshot for the user's OK before building the rest (5 phone pages were built before the first was approved). (2026-11-27)
+- Never hand the user a confirmation mid-task: use a path that needs none, or hold it for the end-of-batch list. (2026-11-28)
+- When a reviewer FAIL pushes the look away from what the user approved, hold it for the user instead of drifting (the pistol went v5 -> v8 one fix at a time). (user via lead, 2026-11-28)
+- Check a merge's FULL output for conflicts (git diff --name-only --diff-filter=U), never tail it: a truncated tail committed lessons.md / anim-study.md with conflict markers. (2026-11-28)
+
+## Design
+- Don't copy another game 1:1: always add our own twist. Mobile is parked until the user says so (branches lane-a/phone-menu, claude-b/touch-simple). (2026-11-27)
+- Weapon models: trims end on their host, no coplanar same-facing faces, tips from wedges not crossing bars; Build/WeaponTidy enforces the first two at build. (2026-11-29)
+
+## UI
 - A UI change must leave the PC layout unchanged: Play the PC menu + HUD before the PR (#355 shifted the menu 120 px and nobody saw it). (2026-11-27)
-- Visual work: one piece + a screenshot for the user's OK before building the rest (5 phone pages were built before the first was approved). (2026-11-27)
-- Restarting rojo drops the Studio plugin and needs a click: use the Outbreak-studio checkout, never restart rojo. (2026-11-27)
-- After any Rojo change, check the user's Studio really has the expected code (the user hit the pre-#357 menu). (2026-11-27)
-- The user plays in Roblox Player and Studio: never take Studio focus while they're active; stop only a Play you started. (2026-11-27)
-- Turn Studio's Device Simulator OFF after a phone check. (2026-11-27)
-- Melee: main-slot head hits stick-and-pull or dismember; slot-3 knives don't. Firebreak/Hawk read too long with small heads: shorter haft, bigger head; axe edges face in toward the crosshair. The Firebreak RESTS UPRIGHT (haft near vertical, head up, in view), two-handed with Dead Island 2-style hand spacing, our block fists. (2026-11-27)
-- Longbow: after each shot the RIGHT hand cycles the bolt on the right (the one exception to the left-hand rule). (2026-11-27)
-- Don't copy another game 1:1: always add our own twist. (2026-11-27)
-- Mobile is parked until the user says so (branches lane-a/phone-menu, claude-b/touch-simple). (2026-11-27)
-- Knife (slot 3): the right hand keeps its posed, detailed grip — don't simplify it (user, 2026-11-27)
-- Melee sounds must feel punchy and DIFFERENT per weapon: layered whoosh + weapon impact + flesh + zombie reaction, depth (heavier on big swings/lodges), onset exactly at contact; the default knife's sounds stay. (user, 2026-11-28)
-- Pistol reload mag-in (v4): the new mag slid diagonally into the grip and read as mesh clipping, not a mag going in. Line it up UNDER the well with a visible gap, then straight up the well axis; make the mag distinct (lighter tone / baseplate lip); clip-scan mag vs grip, not just the hand. (2026-11-28)
-- Clip scans report EVERY contact per frame, not just the worst; a max-per-frame scan hid the Kestrel fist-into-strap contact. (2026-11-28)
-- Never hand the user a confirmation mid-task (2026-11-28). Use a path that needs none, or hold it for the end-of-batch list.
-- Clip scans cover the whole visible arm (fist, cuff, watch), resting hold included: the Mauler's wrist sat 0.10 inside its drum while every fist-only scan was clean. (lead, 2026-11-28)
-- Judge reload timing from a real-time video (a full-speed video_capture of each reload in the gate), not frozen frames: the Shotgun's end pump racked before the hand got there and only showed at full speed. (lead, 2026-11-28)
-- Melee/gun sounds: user liked the flesh + Firebreak hits; rejected the Firebreak swing, the zombie death vocals, the Ripsaw run loop, the Sovereign shot and the Thumper reload (2026-11-28)
-- Improve, don't remake: keep each reload's original structure (beats, path, pose) and layer the new learning in (more keyframes, easing, line-up beat, readable mag); never replace a reload wholesale. (user via lead, 2026-11-28)
-- No wide gun turns or extended arms in reloads: the gun stays close to the body, small angles, the right arm never reaches out (Pistol/Sovereign v8 turned the gun out in profile on a straight arm). (user via lead, 2026-11-28)
-- When a reviewer FAIL pushes the look far from what the user approved, hold it for the user instead of drifting (the pistol went v5 -> v8 one reviewer fix at a time, away from the approved v5). (user via lead, 2026-11-28)
-- Research means real game references for that exact gun (e.g. the Desert Eagle in several games), logged with sources and keyframes in vault/anim-study.md before changing ours. (user via lead, 2026-11-28)
-- Reloads always play the empty-reload animation, tac or empty (keep the difference only in timing/ammo). (user, 2026-11-28)
-- Melee rest holds read awkward: pose them like Dead Island 2 viewmodels (user, 2026-11-28).
-- Melee/weapon front points away from the camera, into the world (dot check: grip->head . camera look > 0.5, edge facing away); the reviewer must compare against a real first-person reference frame side by side. (user via lead, 2026-11-28)
-- Melee pose = 2D landmark match to a reference frame (grip, tip, angle, length); the weapon lies ACROSS the view, tip.look 0.1-0.5 (0.7+ points it into the screen and foreshortens it to a stub). (lead review, 2026-11-28)
-- Melee holds match the USER's own reference screenshots first (axe: one hand mid-haft, head right below the horizon ~40 deg; katana near-vertical from the bottom edge out past the top; knuckler blade up-left at the horizon + left guard hand; chainsaw bar upright right of centre); a lead/DI2 pick never overrides them. (user via Anim Lab, 2026-11-28)
-- Check a merge's FULL output for conflicts (git diff --name-only --diff-filter=U), never tail it: a truncated tail let lessons.md / anim-study.md commit with conflict markers. (2026-11-28)
-- Animation frame checks sample at the game's frame rate (melee: u step 0.005 through Lune), never 0.02: one-frame flips hide between coarse samples. (reviewer via lead, 2026-11-28)
-- Melee follow-throughs sweep off a screen edge at the rest's distance; a weapon that recedes and shrinks after contact reads wrong (DI2/CoD never do it). (lead, 2026-11-28)
-- Hiding arm parts with LocalTransparencyModifier leaves their SurfaceGuis / Decals (the watch dial) showing; hide those too, and make visibility scans count GUIs, not just parts. (reviewer, 2026-11-29)
-- Weapon models: trims end on their host, no coplanar same-facing faces, tips from wedges not crossing bars; Build/WeaponTidy enforces the first two at build (2026-11-29)
-- Melee right hand: Knife, Firebreak, Hawk and Knuckler grip with the posed, detailed hand ("detail" = gripped round the handle like the pistol); Tsukiyo / Ripsaw keep the block fist; the left is always the block fist and the Knuckler shows none. (user via lead, 2026-11-29)
-- A long haft in the posed hand sits on its pistol-grip line (Rx 75-90); the knife's Rx 55 drives a long handle into the wrist cuff. (2026-11-29)
-- Re-solving a melee rest must keep the user-approved reference overlay (Firebreak = the user's axe shot); check it against the ref every time, and size the detailed hand to the other hands on screen. (user via lead, 2026-11-29)
-- Melee combos cycle visibly different swing directions (diagonal chop, overhead vertical, backhand); grips match the real object (Knuckler D-guard over the fingers, blade past the thumb); hafts stand up at rest. (user via lead, 2026-11-29)
-- Firebreak reference = the user's video (YouTube oxlSfnAg40M, 2026-11-30), over DI2 / the axe shot: one hand low on the haft (left arm away), haft near vertical at the right edge, head at the top; swings heavy: a sink, a lift, a held cock, a fast strike, the follow-through held, a slow recovery; the camera moves with the swing (Combat/MeleeCam keys per move). (user via lead, 2026-11-30)
-- Hawk rest = the user's screenshot (2026-11-30): fist on the end of the handle bottom right, haft near vertical, the big head running off the top right, side-on, edge left; big and close. (user via lead, 2026-11-30)
-- Karambit (replaces the Knuckler) follows the user's video (YouTube 3jTjra0vEqM): reverse grip, claw out of the pinky side, index finger in the ring, no left hand; slash right to left, reach-and-hooking pull, forward stab. (user via lead, 2026-11-30)
-- A one-handed main-slot melee needs its SIMPLE entry with away = true (that flag is what hides the posed left arm); deleting the entry left the Firebreak's left arm in view (smoke on #410, 2026-11-30).
-- Firebreak is TWO-HANDED (user 2026-11-30 "No, two hands", after the one-handed video round): the video's hold angle, heavy swings and camera keys, plus the left block fist on the tape below the detailed right hand, its forearm in from the bottom edge. (user via lead, 2026-11-30)
-- Judge a melee head's facing against the VIEW RAY to the head, not the camera's forward axis: a head in the top-right corner with its edge along -look still reads side-on (wide cheek) in a 70-75 deg view. Match the ref's foreshortening (Hawk / Firebreak: edge receding into the scene, slightly left). (user via lead, 2026-11-30)
-- Melee right hands are CUSTOM closed grips per weapon (tools/anim/grips.py -> Viewmodel GRIPS): one finger block wrapped at that handle's radius, tips curled round the far side, thumb sunk across the front, palm/heel/web re-seated; no pistol trigger finger or thumb sticking out; Karambit index through the ring. Hawk ~15 % smaller on screen. (user via lead, 2026-11-30)
-- Karambit v2 (#414) hold: reverse grip at Rx -80 (the pistol's -105 rake put the blade root in the wrist cuff), index through the ring, closed grip; fancy set = flick-slash with a back-flick, reach-and-rip hook, feint stab; inspect (F, Settings KeyInspect) = the ring spin: the index straightens, the knife slides to its tip and spins twice in front of the hand. A ring spin about the curled finger (the knife's own hole axis) sweeps the wrist; spin about the extended finger with the forearm reaching into the scene so the wheel faces the eye. (user via lead, 2026-11-30)
+
+## Weapons / sound
+- Guns ship on IRON SIGHTS; optics only later as upgrades. Kept scopes: Longbow, Bulwark (a smooth circle, not blocks with gaps). (2026-11-27)
+- Never use or upload the user's Call of Duty sound rips: licensed packs / our own only. Melee sounds are punchy and DIFFERENT per weapon (layered whoosh + impact + flesh + zombie reaction, onset at contact); kept: the default knife, flesh and Firebreak hits; rejected: Firebreak swing, zombie death vocals, Ripsaw run loop, Sovereign shot, Thumper reload. (user, 2026-11-28)
+
+## Animation: reloads
+- The LEFT hand does every reload with the simple left arm (straight sleeve, closed block hand, no fingers); simple poses, SMOOTH motion with MANY keyframes. Exception: the Longbow's RIGHT hand cycles the bolt after each shot. (2026-11-25, 2026-11-27)
+- The Coachgun reload and ADS are user-approved: don't change them. (2026-11-24)
+- Improve, don't remake: keep each reload's structure (beats, path, pose) and layer in more keyframes, easing, a line-up beat, a readable mag; always play the empty-reload animation (tac vs empty differ only in timing/ammo). (user, 2026-11-28)
+- Keep the gun close to the body with small angles, the right arm never reaching out; a mag goes in lined up UNDER the well with a visible gap, then straight up the well axis, and reads distinct (lighter tone / baseplate lip). (user via lead, 2026-11-28)
+- Research = real game references for that exact gun, logged with sources and keyframes in vault/anim-study.md before changing ours. (user via lead, 2026-11-28)
+
+## Animation: checks
+- Clip scans report EVERY contact per frame over the whole visible arm (fist, cuff, watch) and the mag vs grip, resting hold included (the Mauler wrist and Kestrel strap hid from narrower scans). (lead, 2026-11-28)
+- Judge timing from a full-speed video_capture of each reload and sample frames at game rate (melee u step 0.005), never frozen or coarse frames: the Shotgun pump and one-frame flips only show that way. (reviewer via lead, 2026-11-28)
+- Hiding arm parts with LocalTransparencyModifier leaves their SurfaceGuis / Decals (the watch dial) showing: hide those too, and count GUIs in visibility scans. (reviewer, 2026-11-29)
+
+## Animation: melee
+- Holds match the USER's own reference (screenshot/video) first, checked against it on every re-solve; no lead/DI2 pick overrides it. Firebreak = the user's video (oxlSfnAg40M) but TWO-HANDED: left block fist on the tape below the detailed right hand; Hawk = the user's screenshot (fist on the handle end bottom right, head off the top right, ~15 % smaller); Karambit (replaced the Knuckler) = the user's video (3jTjra0vEqM), details in anim-study.md. (user via lead, 2026-11-30)
+- The weapon lies ACROSS the view (tip.look 0.1-0.5, front into the world), hafts stand up at rest; judge a head's facing on the VIEW RAY to the head, matching the ref's foreshortening. (user via lead, 2026-11-30)
+- Right hands are CUSTOM closed grips per weapon (tools/anim/grips.py -> Viewmodel GRIPS): fingers wrapped at the handle's radius, thumb across the front, nothing sticking out; Tsukiyo / Ripsaw keep the block fist, the left is always the block fist. A long haft sits on the pistol-grip line (Rx 75-90). (user via lead, 2026-11-30)
+- A one-handed main-slot melee needs its SIMPLE entry with away = true (that flag hides the posed left arm); deleting the entry left the Firebreak's left arm in view. (2026-11-30)
+- Swings are heavy and readable: combos cycle different directions (diagonal, overhead, backhand), a sink, lift, held cock, fast strike, held follow-through off a screen edge (never receding), slow recovery, camera moving with the swing (Combat/MeleeCam). (user via lead, 2026-11-30)
+- Karambit v2 (#414): reverse grip at Rx -80 (the pistol's -105 rake put the blade root in the wrist cuff), index through the ring. The inspect ring spin turns about the EXTENDED finger with the forearm reaching into the scene; spinning about the curled finger sweeps the wrist. (user via lead, 2026-11-30)
+- Main-slot head hits stick-and-pull or dismember; slot-3 knives don't. (2026-11-27)

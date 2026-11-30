@@ -58,7 +58,7 @@ local HIP = {
 	Tsukiyo = CFrame.new(0.303, -0.783, -0.981) * CFrame.Angles(rad(48), rad(60), rad(-70)),
 	-- head up and out ahead, haft leaning right (DI2 fire axe / sledge), edge forward and in; right fist up the haft, the
 	-- left block fist low by the knob (hands apart, DI2 two-hander)
-	Firebreak = CFrame.new(0.776, -0.476, -0.862) * CFrame.Angles(rad(46), rad(65), rad(-58)),
+	Firebreak = CFrame.new(0.733, -0.137, -0.895) * CFrame.Angles(rad(45), rad(59), rad(-58)),
 	-- low and forward, the bar out ahead toward the centre, right hand on the rear grip, left on the side of the loop
 	Ripsaw = CFrame.new(0.318, -0.970, -0.972) * CFrame.Angles(rad(101), rad(-53), rad(121)),
 }
@@ -116,7 +116,7 @@ local HOLD = {
 	Tsukiyo = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(13)), -- right fist at the guard, the left below it by the pommel (DI2 katana)
 	-- axe edges (kit -Y) turn IN toward the crosshair, pick / spike out (user 2026-11-27: "facing the wrong way";
 	-- with +90 the edge pointed away to the right). Hawk above too.
-	Firebreak = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(-20)) * CFrame.new(0, 0, 0.31), -- the haft square across the posed hand (Rx 75 put the long haft into the wrist cuff); one hand low, just above the tape rings (user video 2026-11-30; on the rings they cut through the posed fingers)
+	Firebreak = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(-20)) * CFrame.new(0, 0, 0.55), -- the haft square across the posed hand (Rx 75 put the long haft into the wrist cuff); the right fist mid-haft, the left block fist below it on the tape (two hands apart: user 2026-11-30 "No, two hands"), the video's hold angle
 	Ripsaw = CFrame.Angles(rad(54), 0, 0) * CFrame.Angles(0, 0, rad(-154)) * CFrame.new(0, 0, -0.12),
 }
 -- Action poses rotate around the elbow (grip space), so the forearm stays low instead of
@@ -573,9 +573,9 @@ local SIMPLE = {
 	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft); hold = where its
 	-- straight forearm comes from at rest (camera space): low left, so it crosses diagonally instead of filling the bottom
 	-- (fist = grip-space offset off LeftGrip; hold = where the straight forearm comes from, camera space)
-	-- the Firebreak is one-handed again, its fist low on the haft (the user's reference video 2026-11-30): `away` hides the
-	-- posed left arm every frame (without an entry it stayed in view: smoke on #410 counted 9 left-arm parts at idle)
-	Firebreak = { fist = Vector3.new(0, -0.7, 0), hold = Vector3.new(-1.2, -1.8, -0.4), away = true },
+	-- the Firebreak: two hands apart (user 2026-11-30 "No, two hands", after the one-handed video round): the left block
+	-- fist on the tape below the detailed right hand, its forearm in from the bottom edge
+	Firebreak = { fist = Vector3.new(-0.120, -0.450, -0.040), hold = Vector3.new(-1.6, -1.4, -0.5) },
 	-- (the Knuckler shows no left hand: user 2026-11-29)
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
 	Tsukiyo = { fist = Vector3.new(-0.078, -0.150, -0.078), hold = Vector3.new(-1.3, -1.2, -0.3) }, -- on the tsuka below the right fist (DI2 order); whole-arm clean at rest, carried through the cuts

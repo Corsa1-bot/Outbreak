@@ -25,7 +25,7 @@ ARM_R = 0.16  # the sleeve's half width (Arms kit Sleeve 0.32)
 SLEEVE_BACK = 0.85 + float(re.search(r"local SLEEVE_GUN, SLEEVE_MELEE, SLEEVE_RIGHT = [\d.]+, [\d.]+, ([\d.]+)", open(ma.VM_PATH, encoding="utf-8").read()).group(1))
 WEAPON = {"KnifeSwing": "Knife", "Axe": "Firebreak", "Hawk": "Hawk", "Karambit": "Karambit", "Katana": "Tsukiyo"}
 TIME = {"KnifeSwing1": 0.5, "KnifeSwing2": 0.6, "AxeOverhead": 1.0, "AxeCleave": 0.85, "AxeJab": 0.5, "HawkChop": 0.62, "HawkHook": 0.7, "KarambitSlash": 0.7,
-        "KarambitHook": 0.93, "KarambitStab": 0.75, "KarambitInspect": 3.8, "KatanaDiag": 0.55, "KatanaFlat": 0.62, "KatanaThrust": 0.45}
+        "KarambitHook": 0.93, "KarambitStab": 0.75, "KarambitInspect": 3.8 * 1.35, "KatanaDiag": 0.55, "KatanaFlat": 0.62, "KatanaThrust": 0.45}
 LUNE = os.path.expanduser("~/.tools/bin/lune")
 data = json.loads(subprocess.run([LUNE, "run", "tools/anim/melee_dense.luau", "0.005"], cwd=ma.ROOT, capture_output=True,
                                  text=True, check=True).stdout)

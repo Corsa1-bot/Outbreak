@@ -505,7 +505,7 @@
    ]
   },
   "KarambitInspect": {
-   "time": 3.8,
+   "time": 5.13,
    "hit": 0,
    "keepTime": true,
    "noMid": true,
@@ -722,6 +722,18 @@
       0.42
      ],
      "note": "video 4.04 s: caught, claw up"
+    },
+    {
+     "u": 0.9526,
+     "g2": [
+      0.7,
+      0.63
+     ],
+     "t2": [
+      0.73,
+      0.43
+     ],
+     "note": "video 4.12 s: settles on the catch (eases back to rest over >= 0.2 s, no snap)"
     },
     {
      "u": 1,

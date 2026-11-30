@@ -96,6 +96,7 @@ GLOVE = tuple(int(v) for v in re.search(r"local GLOVE = Color3\.fromRGB\((\d+), 
 HAND_PARTS = set(re.findall(r"(\w+) = true", re.search(r"local HAND_PARTS = \{([^}]*)\}", VM).group(1)))
 DETAIL_HAND = set(re.findall(r"(\w+) = true", re.search(r"local DETAIL_HAND = \{([^}]*)\}", VM, re.S).group(1)))
 HAND_SCALE = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", re.search(r"local HAND_SCALE = \{([^}]*)\}", VM).group(1))}
+GRIPS = json.load(open(os.path.join(ROOT, "tools", "anim", "grips.json")))  # tools/anim/grips.py: the closed right-hand grips
 DETAILED = set(re.findall(r"(\w+) = true", re.search(r"local DETAILED_HAND = \{([^}]*)\}", VM).group(1)))  # melees on the posed hand
 
 
@@ -408,19 +409,41 @@ for shot in shots:
     detailed = name in DETAILED
     frames = {"right": G, "straight": straight, "rhand": G if detailed else None, "rfist": None if detailed else G}
     hk = HAND_SCALE.get(name, 1.0) if detailed else 1.0  # Viewmodel HAND_SCALE: the detailed hand grown about the grip
+    gp = GRIPS.get(name, {}) if detailed else {}
+    over = {}  # object name -> (grip-space matrix, half size): the closed grip's re-seated fingers
+    for n, v in gp.items():
+        M = Matrix.Identity(4)
+        c = v["cf"]
+        for i in range(3):
+            M[i][3] = c[i]
+            for j in range(3):
+                M[i][j] = c[3 + i * 3 + j]
+        over["R_" + n] = (M, Vector(v["size"]) / 2)
+    if os.environ.get("GRIP_DEBUG"):
+        print("GRIPDBG", name, detailed, sorted(over), sorted(o.name for o, k, r in ARM if k == "rhand"))
     for o, kind, rest in ARM:
         f = frames[kind]
         o.hide_render = f is None
         if f is not None:
-            if kind == "rhand" and hk != 1.0:
+            if kind == "rhand" and o.name in over:
+                M, half = over[o.name]
+                o.matrix_world = P @ f @ M @ Matrix.Diagonal((half.x / o["half"][0], half.y / o["half"][1], half.z / o["half"][2], 1))
+            elif kind == "rhand" and hk != 1.0:
                 r2 = rest.copy()
                 r2.translation = rest.translation * hk
                 o.matrix_world = P @ f @ r2 @ Matrix.Scale(hk, 4)
             else:
                 o.matrix_world = P @ f @ rest
+    if os.environ.get("GRIP_DEBUG"):
+        for o, k, rest in ARM:
+            if k in ("rhand", "right") and not o.hide_render:
+                v = world_to_camera_view(sc, cam, o.matrix_world.translation)
+                print("PART", shot["label"], o.name, round(v.x, 3), round(1 - v.y, 3), [round(c, 3) for c in o.dimensions])
     # contacts: every arm box vs every weapon box (and left vs right), deeper than 0.005
     boxes_w = [(W @ p["m"], Vector(o["half"]), p["name"]) for o, p in wparts]
-    boxes_a = [(frames[k] @ rest, Vector(o["half"]), o.name, k) for o, k, rest in ARM if frames[k] is not None]
+    boxes_a = [(frames[k] @ (over[o.name][0] if k == "rhand" and o.name in over else rest),
+                over[o.name][1] if k == "rhand" and o.name in over else Vector(o["half"]), o.name, k)
+               for o, k, rest in ARM if frames[k] is not None]
     hits, wraps = [], []
     for ma, ha, na, ka in boxes_a:
         for mb, hb, nb in boxes_w:

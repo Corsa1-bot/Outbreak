@@ -243,6 +243,24 @@ end
 -- the detailed hand grown about the grip for a melee held far out (user 2026-11-29: the Firebreak's right hand read
 -- too small next to the near left block fist); every other weapon keeps it at 1
 local GRIPS = { -- tools/anim/grips.py (generated): per melee, the closed right-hand grip's finger boxes in Palm space
+	Knife = {
+		MiddleFinger = { cf = CFrame.new(-0.0560, -0.0472, -0.0577, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.134, 0.166, 0.045) },
+		MiddleTip = { cf = CFrame.new(-0.1080, -0.0347, -0.0236, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.030, 0.166, 0.095) },
+		RingFinger = { cf = CFrame.new(-0.0560, -0.0472, -0.0577, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.020, 0.020, 0.020) },
+		PinkyFinger = { cf = CFrame.new(-0.0560, -0.0472, -0.0577, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.020, 0.020, 0.020) },
+		RingTip = { cf = CFrame.new(-0.1080, -0.0347, -0.0236, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.020, 0.020, 0.020) },
+		PinkyTip = { cf = CFrame.new(-0.1080, -0.0347, -0.0236, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.020, 0.020, 0.020) },
+		Palm = { cf = CFrame.new(0.0030, -0.0129, 0.0070, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.040, 0.226, 0.130) },
+		BackOfHand = { cf = CFrame.new(0.0330, -0.0129, 0.0070, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.030, 0.196, 0.110) },
+		BackSeam = { cf = CFrame.new(0.0500, -0.0129, 0.0070, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.006, 0.166, 0.010) },
+		KnucklePad = { cf = CFrame.new(0.0260, -0.0397, -0.0373, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.035, 0.166, 0.040) },
+		Heel = { cf = CFrame.new(-0.0550, 0.0097, 0.0690, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.122, 0.166, 0.040) },
+		Web = { cf = CFrame.new(-0.0550, 0.0791, -0.0266, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.090, 0.040, 0.050) },
+		IndexFinger = { cf = CFrame.new(-0.0560, -0.0472, -0.0577, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.020, 0.020, 0.020) },
+		IndexBase = { cf = CFrame.new(-0.0560, -0.0472, -0.0577, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.020, 0.020, 0.020) },
+		Thumb = { cf = CFrame.new(-0.0600, -0.0154, -0.0932, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.092, 0.035, 0.032) },
+		ThumbBase = { cf = CFrame.new(-0.0600, -0.0154, -0.0932, 1.0000, 0.0000, 0.0000, 0.0000, 0.9393, 0.3431, 0.0000, -0.3431, 0.9393), size = Vector3.new(0.020, 0.020, 0.020) },
+	},
 	Firebreak = {
 		MiddleFinger = { cf = CFrame.new(-0.0560, -0.0030, -0.0934, 1.0000, 0.0000, 0.0000, 0.0000, 0.9662, -0.2577, 0.0000, 0.2577, 0.9662), size = Vector3.new(0.148, 0.166, 0.045) },
 		MiddleTip = { cf = CFrame.new(-0.1150, -0.0133, -0.0550, 1.0000, 0.0000, 0.0000, 0.0000, 0.9662, -0.2577, 0.0000, 0.2577, 0.9662), size = Vector3.new(0.030, 0.166, 0.102) },
@@ -679,9 +697,9 @@ local SIMPLE = {
 	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft); hold = where its
 	-- straight forearm comes from at rest (camera space): low left, so it crosses diagonally instead of filling the bottom
 	-- (fist = grip-space offset off LeftGrip; hold = where the straight forearm comes from, camera space)
-	-- the plain knife (user ref 2026-11-30 knife_hold_ss1): the left block fist up as a guard at the lower left, its forearm
-	-- in from the bottom-left corner; it stays there through both swings (ss2, ss3)
-	Knife = { fist = Vector3.zero, guard = Vector3.new(-0.39, -0.37, -0.9), hold = Vector3.new(-1.0, -1.4, -0.2) },
+	-- the plain knife: one hand, the right (user 2026-11-30 "only show 1 hand with the knife"): the left arm away through the
+	-- hold and both swings
+	Knife = { fist = Vector3.zero, hold = Vector3.new(-1.0, -1.4, -0.2), away = true },
 	-- the Firebreak: two hands apart (user 2026-11-30 "No, two hands", after the one-handed video round): the left block
 	-- fist on the tape below the detailed right hand, its forearm in from the bottom edge
 	Firebreak = { fist = Vector3.new(-0.120, -0.450, -0.040), hold = Vector3.new(-1.6, -1.4, -0.5) },

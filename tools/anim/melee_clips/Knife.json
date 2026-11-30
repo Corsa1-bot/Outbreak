@@ -95,7 +95,7 @@
   "KnifeSwing2": {
    "time": 0.5,
    "hit": 0.17,
-   "ref": "the user's knife refs (knife_swing2_slash_ss3): raised up right, a slash down to the bottom left, the right forearm crossing from the bottom centre down-left, back",
+   "ref": "the user's knife refs (knife_swing2_slash_ss3): raised up right, a slash down to the bottom left, the right forearm crossing from the bottom centre down-left (one hand: the left arm away), back",
    "keys": [
     {
      "u": 0,
@@ -125,12 +125,7 @@
      ],
      "note": "slashing",
      "maxLead": 70,
-     "rollRange": 60,
-     "leftDrop": [
-      -0.15,
-      -0.7,
-      0.1
-     ]
+     "rollRange": 60
     },
     {
      "u": 0.34,
@@ -144,12 +139,7 @@
      ],
      "note": "contact: down-left through the centre",
      "maxLead": 70,
-     "rollRange": 60,
-     "leftDrop": [
-      -0.15,
-      -0.7,
-      0.1
-     ]
+     "rollRange": 60
     },
     {
      "u": 0.45,
@@ -161,12 +151,7 @@
       0.1,
       1.12
      ],
-     "note": "at the bottom left (ss3)",
-     "leftDrop": [
-      -0.15,
-      -0.7,
-      0.1
-     ]
+     "note": "at the bottom left (ss3)"
     },
     {
      "u": 0.62,
@@ -178,12 +163,7 @@
       0.08,
       1.15
      ],
-     "note": "held",
-     "leftDrop": [
-      -0.15,
-      -0.7,
-      0.1
-     ]
+     "note": "held"
     },
     {
      "u": 0.82,

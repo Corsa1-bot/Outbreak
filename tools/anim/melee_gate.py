@@ -49,6 +49,9 @@ def angles(r):
 bad = 0
 for move, rows in data.items():
     w = next(v for k, v in WEAPON.items() if move.startswith(k))
+    if not ma.table_expr("HIP", w):  # a weapon renamed / not posed yet (the Knuckler -> Karambit, 2026-11-30)
+        print("%-13s %-9s SKIP (no Viewmodel HIP entry yet)" % (move, w))
+        continue
     hip, hold = ma.cf(ma.table_expr("HIP", w)), ma.cf(ma.table_expr("HOLD", w) or "")
     E = ma.ELBOW[:3, :3]
     prevW, worst_rate, min_tip, max_tip, fails = None, (0, 0), (9, 0), (-9, 0), []

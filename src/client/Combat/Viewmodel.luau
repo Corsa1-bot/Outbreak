@@ -573,7 +573,9 @@ local SIMPLE = {
 	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft); hold = where its
 	-- straight forearm comes from at rest (camera space): low left, so it crosses diagonally instead of filling the bottom
 	-- (fist = grip-space offset off LeftGrip; hold = where the straight forearm comes from, camera space)
-	-- (the Firebreak is one-handed again, its fist at the knob end: the user's reference video 2026-11-30)
+	-- the Firebreak is one-handed again, its fist low on the haft (the user's reference video 2026-11-30): `away` hides the
+	-- posed left arm every frame (without an entry it stayed in view: smoke on #410 counted 9 left-arm parts at idle)
+	Firebreak = { fist = Vector3.new(0, -0.7, 0), hold = Vector3.new(-1.2, -1.8, -0.4), away = true },
 	-- (the Knuckler shows no left hand: user 2026-11-29)
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
 	Tsukiyo = { fist = Vector3.new(-0.078, -0.150, -0.078), hold = Vector3.new(-1.3, -1.2, -0.3) }, -- on the tsuka below the right fist (DI2 order); whole-arm clean at rest, carried through the cuts

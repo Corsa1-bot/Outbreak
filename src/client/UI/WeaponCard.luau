@@ -130,7 +130,7 @@ local function magSize(name)
 	return math.floor(cfg.Mag * (level.Mag or 1)) + math.floor((player:GetAttribute("MagAdd") or 0) * cfg.Mag / Weapons.Pistol.Mag + 0.5)
 end
 
--- what the slot-3 knife really is (StartKnife: Knife / Knuckler / Hawk)
+-- what the slot-3 knife really is (StartKnife: Knife / Karambit / Hawk)
 local function shown(name)
 	return name == "Knife" and KnifeSlot.key(player) or name
 end

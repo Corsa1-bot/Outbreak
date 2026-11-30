@@ -17,11 +17,11 @@ local Kit5 = require(script.Parent.BoxKit)
 local Kit6 = require(script.Parent.ModelKit3)
 -- ModelKit4: THE HOLLOW's skeletons (Skeleton), same tool on assets/design/OutbreakZombies2/skeletons-kit.js
 local Kit7 = require(script.Parent.ModelKit4)
--- MeleeKit: Armoury II melee (Knuckler, Hawk, Tsukiyo, Firebreak, Ripsaw), same tool on assets/design/Armoury2/melee-kit.mjs
+-- MeleeKit: Armoury II melee (Karambit, Hawk, Tsukiyo, Firebreak, Ripsaw), same tool on assets/design/Armoury2/melee-kit.mjs
 local KitMelee = require(script.Parent.MeleeKit)
 -- every weapon gets a clean-up pass by class (trims cut to their host, z-fighting faces made proud) + per-weapon shape fixes
 local WeaponTidy = require(script.Parent.WeaponTidy)
-local REV = "b22" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b23" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. REV
 
@@ -53,7 +53,6 @@ local DROP = { Tsukiyo = { Saya = true } }
 -- melee grips read skinny in first person (user 2026-11-27): the Handle group's cross-section grows by k about the
 -- haft line (kit x = 0, y = 0, along Z) for parts centred at z >= zMin (the hands' end, not inside the head); skip = names
 local THICK = {
-	Knuckler = { k = 1.3, zMin = -0.12 },
 	Hawk = { k = 1.35, zMin = -0.45, skip = "^HeadScrew" },
 	Tsukiyo = { k = 1.25, zMin = 0.03 },
 	Firebreak = { k = 1.4, zMin = -2 },

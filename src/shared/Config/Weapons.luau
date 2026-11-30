@@ -703,7 +703,7 @@ return {
 			{ Name = "KatanaDiag", Time = 0.55, Hit = 0.2 }, -- (a mirrored return cut ran off the bottom right)
 			{ Name = "KatanaThrust", Time = 0.45, Hit = 0.14, Mult = 0.6, OneHand = true },
 		},
-		ComboReset = 0.9,
+		ComboReset = 0.35, -- (user 2026-11-30: the next swing only within ~0.35 s of the last one ending, else swing 1 again)
 		Stick = 0.25,
 		HitStop = 0.06,
 	},
@@ -724,7 +724,7 @@ return {
 			{ Name = "AxeCleave", Time = 0.85, Hit = 0.36, Mult = 0.85 },
 			{ Name = "AxeJab", Time = 0.5, Hit = 0.14, Mult = 0.45 }, -- two hands: the left fist stays on the haft in view (review: one-handed it floated)
 		},
-		ComboReset = 1,
+		ComboReset = 0.35,
 		Stick = 0.35,
 		HitStop = 0.1,
 	},

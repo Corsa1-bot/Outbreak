@@ -22,6 +22,8 @@ local Knife = {}
 local last = -math.huge
 local side = -1
 local combo = 0
+local lastEnd = -math.huge -- the knife slot's combo starts over unless the next click comes within COMBO_RESET of the last
+local COMBO_RESET = 0.35 -- swing's end (user 2026-11-30: "the full 2 swings ... only if in continuous swing"; as Melee / Combat)
 -- each knife-slot pick sounds like itself (Config/Sounds): the trench knife's light flick and stab, the tomahawk's
 -- thicker swish and wet hack
 local PICK = {
@@ -32,7 +34,7 @@ local PICK = {
 -- the plain knife's own two-swing combo (user refs 2026-11-30: a smooth swing right across the screen out the bottom
 -- right, then a slash down to the bottom left; MeleeMoves KnifeSwing1/2). Client feel only: Time / Hit keep the knife's
 -- Swing 0.5 / HitDelay 0.17, and its own "Swing" cue (the default knife's sounds stay)
-local KNIFE_MOVES = { { Name = "KnifeSwing1", Time = 0.5, Hit = 0.17 }, { Name = "KnifeSwing2", Time = 0.5, Hit = 0.17 } }
+local KNIFE_MOVES = { { Name = "KnifeSwing1", Time = 0.5, Hit = 0.17 }, { Name = "KnifeSwing2", Time = 0.6, Hit = 0.2 } }
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
@@ -124,8 +126,12 @@ function Knife.slash()
 	side = -side
 	-- knife-slot picks (Karambit / Hawk) swing their own moves in turn (MeleeMoves), with their own sounds (PICK)
 	local moves = cfg.Moves or (cfg.Name == "Knife" and KNIFE_MOVES) or nil
+	if now - lastEnd > COMBO_RESET then
+		combo = 0
+	end
 	local move = moves and moves[(combo % #moves) + 1]
 	combo += 1
+	lastEnd = now + (move and move.Time or cfg.Swing)
 	local hitDelay = move and move.Hit or cfg.HitDelay
 	local plain = cfg.Name == "Knife"
 	Viewmodel.slash(move and move.Time or cfg.Swing, move and 1 or side, move and move.Name, plain)

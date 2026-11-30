@@ -8,7 +8,7 @@ local src = fs.readFile("src/client/Combat/MeleeMoves.luau")
 src = src:gsub("%-%- Studio tuning: LocalPlayer attr DevKeys.-\nreturn MeleeMoves", "return MeleeMoves")
 local env = setmetatable({ Vector3 = roblox.Vector3, CFrame = roblox.CFrame, math = math }, { __index = _G })
 local MM = luau.load(src, { debugName = "MeleeMoves", environment = env })()
-local hits = { KnifeSwing1 = 0.34, KnifeSwing2 = 0.34, AxeOverhead = 0.47, AxeCleave = 0.36 / 0.85, AxeJab = 0.14 / 0.5, HawkChop = 0.22 / 0.62, HawkHook = 0.21 / 0.7,
+local hits = { KnifeSwing1 = 0.34, KnifeSwing2 = 0.333, AxeOverhead = 0.47, AxeCleave = 0.36 / 0.85, AxeJab = 0.14 / 0.5, HawkChop = 0.22 / 0.62, HawkHook = 0.21 / 0.7,
 	KarambitSlash = 0.13 / 0.42, KarambitHook = 0.19 / 0.48, KarambitStab = 0.15 / 0.45, KarambitInspect = 0.5, KatanaDiag = 0.2 / 0.55, KatanaFlat = 0.25 / 0.62, KatanaThrust = 0.14 / 0.45 }
 local out = {}
 for name, hit in hits do

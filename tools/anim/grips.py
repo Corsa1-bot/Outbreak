@@ -18,7 +18,7 @@ GAP = 0.004
 # weapon: HOLD Rx (deg: the handle's line through the fist), handle radius at the fist, finger slots along the handle
 # (s: + toward the top of the fist), and an optional ring slot for the index finger (s, through the handle's axis)
 SPEC = {
-    "Knife": {"rx": 55, "r": 0.046, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},  # the plain knife (user 2026-11-30: a simple grip, no loose fingers)
+    "Knife": {"rx": 55, "r": 0.046, "thick": 1.45, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},  # the plain knife (user 2026-11-30: a simple grip, no loose fingers)
     "Firebreak": {"rx": 90, "r": 0.053, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},
     "Hawk": {"rx": 75, "r": 0.06, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},
     "Karambit": {"rx": -80, "r": 0.04, "s": [None, 0.005, -0.056], "thumb_s": -0.02, "ring_s": 0.103, "ring_f": 0.032, "pinky_s": -0.114},  # Claude Design model (0629e5e): fingers in the three grooves, the ring 0.032 in front of the axis
@@ -50,7 +50,9 @@ def grip(spec):
     x = np.array([1.0, 0, 0])
     R = np.column_stack([x, a, np.cross(x, a)])
     r = spec["r"]
-    d = r + FINGER[2] / 2 + GAP  # finger block centre, in front of the handle
+    k = spec.get("thick", 1.0)  # a fuller fist (the plain knife, user 2026-11-30: "the grip needs to be a bit thicker")
+    fd = FINGER[2] * k  # finger block depth
+    d = r + fd / 2 + GAP  # finger block centre, in front of the handle
     out = {}
     fold = lambda M: (M, (0.02, 0.02, 0.02))  # a part folded away inside the block it belongs to
     slots = [v for v in spec["s"] if v is not None] + ([spec["pinky_s"]] if "pinky_s" in spec else [])
@@ -58,22 +60,22 @@ def grip(spec):
     mid, span = (lo + hi) / 2, hi - lo
     # the wrapped fingers: ONE block across the front, from the palm side to the handle's far side (separate bars seen
     # from the thumb side read as fingers sticking out); their tips ONE block curling back round the far side
-    x0, x1 = -(r + 0.012), r + 0.03
+    x0, x1 = -(r + 0.012 * k), r + 0.03 * k
     block = cf(R, (x0 + x1) / 2 * x + mid * a + d * f)
-    out["MiddleFinger"] = (block, (x1 - x0, span, FINGER[2]))
-    tips = cf(R, (x0 + 0.015) * x + mid * a + (d / 2) * f)
-    out["MiddleTip"] = (tips, (0.03, span, d + FINGER[2] / 2))
+    out["MiddleFinger"] = (block, (x1 - x0, span, fd))
+    tips = cf(R, (x0 + 0.015 * k) * x + mid * a + (d / 2) * f)
+    out["MiddleTip"] = (tips, (0.03 * k, span, d + fd / 2))
     for n in ("RingFinger", "PinkyFinger"):
         out[n] = fold(block)
     for n in ("RingTip", "PinkyTip"):
         out[n] = fold(tips)
     # the palm, the back of the hand and its seam on the near (+x) side of the handle; the heel behind it; the web on top
     pal = mid + 0.01
-    out["Palm"] = (cf(R, (r + 0.022) * x + pal * a), (0.04, max(0.2, span + 0.06), 0.13))
-    out["BackOfHand"] = (cf(R, (r + 0.052) * x + pal * a), (0.03, max(0.17, span + 0.03), 0.11))
-    out["BackSeam"] = (cf(R, (r + 0.069) * x + pal * a), (0.006, max(0.15, span), 0.01))
-    out["KnucklePad"] = (cf(R, (r + 0.045) * x + mid * a + 0.7 * d * f), (0.035, span, 0.04))
-    out["Heel"] = (cf(R, 0.01 * x + pal * a - (r + 0.02) * f), (2 * r + 0.03, max(0.12, span), 0.04))
+    out["Palm"] = (cf(R, (r + 0.002 + 0.02 * k) * x + pal * a), (0.04 * k, max(0.2, span + 0.06), 0.13 * k))
+    out["BackOfHand"] = (cf(R, (r + 0.002 + 0.04 * k + 0.015 * k) * x + pal * a), (0.03 * k, max(0.17, span + 0.03), 0.11 * k))
+    out["BackSeam"] = (cf(R, (r + 0.002 + 0.07 * k) * x + pal * a), (0.006, max(0.15, span), 0.01))
+    out["KnucklePad"] = (cf(R, (r + 0.045 * k) * x + mid * a + 0.7 * d * f), (0.035 * k, span, 0.04 * k))
+    out["Heel"] = (cf(R, 0.01 * x + pal * a - (r + 0.02 * k) * f), (2 * r + 0.03 * k, max(0.12, span), 0.04 * k))
     out["Web"] = (cf(R, 0.01 * x + (hi + 0.025) * a), (0.09, 0.04, 0.05))
     if "ring_s" in spec:  # the Karambit: the index finger through the ring, on the handle's axis
         out["IndexFinger"] = (cf(R, 0.0 * x + spec["ring_s"] * a + spec.get("ring_f", 0) * f), (2 * r + 0.07, 0.03, 0.034))
@@ -82,8 +84,8 @@ def grip(spec):
         out["IndexFinger"] = fold(block)
     # the knuckle and the thumb's root tucked into the fist; the thumb across the front of the fingers (a closed fist)
     out["IndexBase"] = fold(block)
-    thumb = cf(R, 0.005 * x + spec["thumb_s"] * a + (d + FINGER[2] / 2) * f)  # half sunk in the fingers' front: one fist
-    out["Thumb"] = (thumb, (2 * r, THUMB[1], THUMB[2]))  # inside the fist's width: no end standing off its side
+    thumb = cf(R, 0.005 * x + spec["thumb_s"] * a + (d + fd / 2) * f)  # half sunk in the fingers' front: one fist
+    out["Thumb"] = (thumb, (2 * r, THUMB[1] * k, THUMB[2] * k))  # inside the fist's width: no end standing off its side
     out["ThumbBase"] = fold(thumb)
     return out
 

@@ -432,7 +432,7 @@ local function comboIndex(player, name: string, cfg, move): number
 	local prev, nxt = cfg.Moves[st.i], cfg.Moves[nextI]
 	-- contact-to-contact gap minus the two contacts' offsets = the idle between the last swing's end and this one's start
 	local idle = (os.clock() - st.at) - prev.Time + prev.Hit - nxt.Hit
-	local reset = cfg.ComboReset or 1
+	local reset = cfg.ComboReset or 0.35 -- (user 2026-11-30: a click after a pause starts the combo over)
 	if idle > reset + 0.15 then
 		return 1
 	elseif idle < reset - 0.15 then

@@ -93,75 +93,77 @@
    ]
   },
   "KnifeSwing2": {
-   "time": 0.5,
-   "hit": 0.17,
-   "ref": "the user's knife refs (knife_swing2_slash_ss3): raised up right, a slash down to the bottom left, the right forearm crossing from the bottom centre down-left (one hand: the left arm away), back",
+   "time": 0.6,
+   "hit": 0.2,
+   "ref": "the user's knife refs + game study (2026-11-30: CS / CoD / Valorant backhand): the knife cocked tip-up at the upper right, the wrist rolls it through a diagonal cut down to the bottom left so the blade turns ~120 deg and the edge leads the cut, one hand, back",
    "keys": [
     {
      "u": 0,
      "rest": true
     },
     {
-     "u": 0.12,
+     "u": 0.14,
      "g2": [
-      0.76,
-      0.58
+      0.78,
+      0.56
      ],
      "t2": [
-      0.6,
-      0.42
+      0.66,
+      0.36
      ],
-     "note": "raised up right"
+     "note": "cocked at the upper right, tip up-left",
+     "rollRange": 20
     },
     {
-     "u": 0.26,
+     "u": 0.24,
      "g2": [
-      0.6,
+      0.66,
       0.6
      ],
      "t2": [
-      0.42,
-      0.6
+      0.49,
+      0.5
      ],
-     "note": "slashing",
-     "maxLead": 70,
-     "rollRange": 60
+     "note": "cutting: the wrist rolls, edge leading",
+     "maxLead": 35,
+     "rollRange": 20
     },
     {
      "u": 0.34,
      "g2": [
-      0.46,
-      0.72
+      0.52,
+      0.7
      ],
      "t2": [
-      0.3,
-      0.82
+      0.34,
+      0.7
      ],
-     "note": "contact: down-left through the centre",
-     "maxLead": 70,
-     "rollRange": 60
+     "note": "contact: blade sweeping left through the centre",
+     "maxLead": 35,
+     "rollRange": 20
     },
     {
      "u": 0.45,
      "g2": [
-      0.28,
-      0.95
+      0.3,
+      0.92
      ],
      "t2": [
-      0.1,
-      1.12
+      0.15,
+      1.02
      ],
-     "note": "at the bottom left (ss3)"
+     "note": "follow-through: blade down-left at the bottom left",
+     "rollRange": 20
     },
     {
      "u": 0.62,
      "g2": [
-      0.26,
-      0.98
+      0.28,
+      0.96
      ],
      "t2": [
-      0.08,
-      1.15
+      0.12,
+      1.07
      ],
      "note": "held"
     },

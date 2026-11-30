@@ -189,3 +189,10 @@ fire axe 9:59, katana 10:22, sledgehammer 18:10), idle frames only, read in brow
 - Heavy overhead (1.7-3.0 s, 5.8-6.7 s, 14 s, 19 s): the fist rises, the axe cocks back over the head (the arm crosses the view, haft up-right off the top), held ~0.4 s, a very fast chop down (< 0.1 s), the axe stays below the frame ~0.3 s, recovers from the bottom right.
 - Camera: the horizon rolls / dips several degrees with the swings. Ours (Combat/MeleeCam): <= 4 deg, eased.
 - Our rig: the haft is square across the posed fist (no wrist bend), so a haft laid past ~45 deg left forces the forearm in from above; the fist goes down past the bottom edge there instead (as in the video).
+
+## Karambit video (user ref 2026-11-30: YouTube 3jTjra0vEqM "FPS Knife Animation Pack 2 - Karambit Knife", 77 s; contact sheets, muted, nothing saved)
+- Idle (0 s, 9 s, 18 s): right fist low right (~0.65,0.8), forearm in from the bottom right, reverse grip: the claw curls out of the pinky side to the right and down, the ring at the index finger.
+- Slash (4.8-5.4 s, 14.2-15.3 s, 23.4 s): cocked to the right edge, the arm drives across right to left at chest height, claw hooked under the fist, ends centre-left, back.
+- Hook (5.8-7.0 s): the arm reaches up-left, the claw hooks in, a fast pull back down to the right.
+- Stab (26.2-27.4 s): drawn back low right, a straight drive forward into the centre.
+- Ours: HOLD Rx -105 * Rz 180 (the claw curls forward: Rz 200+ turned its tip toward the camera, tip.look < 0.05), slid back 0.07 so the ring meets the index finger; no left hand; MeleeCam keys small.

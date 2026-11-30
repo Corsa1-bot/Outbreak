@@ -661,7 +661,8 @@ return {
 		HitDelay = 0.12,
 		LungeTime = 0.08,
 		-- swings in turn (client feel only; Combat/MeleeMoves has the poses): Hit = s to contact
-		Moves = { { Name = "KnuckleStab", Time = 0.42, Hit = 0.13 }, { Name = "KnucklePunch", Time = 0.45, Hit = 0.15, Punch = true } },
+		-- (Lane B 2026-11-30, the user's karambit video: a slash right to left, a reach-and-hooking pull, a forward stab)
+		Moves = { { Name = "KarambitSlash", Time = 0.42, Hit = 0.13 }, { Name = "KarambitHook", Time = 0.48, Hit = 0.19 }, { Name = "KarambitStab", Time = 0.45, Hit = 0.15 } },
 	},
 	Hawk = { -- tomahawk: slower chops that hit harder and reach further
 		KnifeSlot = true,

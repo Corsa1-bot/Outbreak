@@ -1,0 +1,258 @@
+{
+ "weapon": "Karambit",
+ "moves": {
+  "KarambitSlash": {
+   "time": 0.42,
+   "hit": 0.13,
+   "ref": "the user's karambit video (3jTjra0vEqM ~4.8-5.4 s / 14.2-15.3 s / 23.4 s): cocked to the right, the arm drives across right to left at chest height with the claw hooked under the fist, out to the left, back",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.12,
+     "g2": [
+      0.82,
+      0.7
+     ],
+     "t2": [
+      0.98,
+      0.78
+     ],
+     "note": "wind-up: cocked right"
+    },
+    {
+     "u": 0.24,
+     "g2": [
+      0.62,
+      0.56
+     ],
+     "t2": [
+      0.74,
+      0.68
+     ],
+     "note": "strike",
+     "maxLead": 70,
+     "rollRange": 60
+    },
+    {
+     "u": 0.31,
+     "g2": [
+      0.46,
+      0.52
+     ],
+     "t2": [
+      0.57,
+      0.65
+     ],
+     "note": "contact: across the centre right to left",
+     "maxLead": 70,
+     "rollRange": 60
+    },
+    {
+     "u": 0.42,
+     "g2": [
+      0.28,
+      0.58
+     ],
+     "t2": [
+      0.37,
+      0.72
+     ],
+     "note": "follow-through out left",
+     "rollRange": 90
+    },
+    {
+     "u": 0.62,
+     "g2": [
+      0.5,
+      0.76
+     ],
+     "t2": [
+      0.66,
+      0.85
+     ],
+     "note": "recovery"
+    },
+    {
+     "u": 0.82,
+     "g2": [
+      0.62,
+      0.77
+     ],
+     "t2": [
+      0.8,
+      0.85
+     ],
+     "note": "settle"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  },
+  "KarambitHook": {
+   "time": 0.48,
+   "hit": 0.19,
+   "ref": "the user's karambit video (~5.8-7.0 s): the arm reaches up-left, the claw hooks in and the fist pulls back hard down to the right",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.15,
+     "g2": [
+      0.42,
+      0.44
+     ],
+     "t2": [
+      0.55,
+      0.55
+     ],
+     "note": "reach up-left, claw down",
+     "rollRange": 90
+    },
+    {
+     "u": 0.3,
+     "g2": [
+      0.46,
+      0.48
+     ],
+     "t2": [
+      0.57,
+      0.61
+     ],
+     "note": "hooked in",
+     "rollRange": 90
+    },
+    {
+     "u": 0.4,
+     "g2": [
+      0.58,
+      0.62
+     ],
+     "t2": [
+      0.71,
+      0.73
+     ],
+     "note": "contact: the pull",
+     "maxLead": 70,
+     "rollRange": 90
+    },
+    {
+     "u": 0.52,
+     "g2": [
+      0.78,
+      0.9
+     ],
+     "t2": [
+      0.94,
+      0.99
+     ],
+     "note": "pulled back down right",
+     "rollRange": 90
+    },
+    {
+     "u": 0.76,
+     "g2": [
+      0.7,
+      0.8
+     ],
+     "t2": [
+      0.86,
+      0.88
+     ],
+     "note": "recovery"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  },
+  "KarambitStab": {
+   "time": 0.45,
+   "hit": 0.15,
+   "ref": "the user's karambit video (~26.2-27.4 s): drawn back low right, a straight drive forward into the centre, held, back",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.14,
+     "g2": [
+      0.74,
+      0.86
+     ],
+     "t2": [
+      0.9,
+      0.92
+     ],
+     "note": "drawn back low right"
+    },
+    {
+     "u": 0.26,
+     "g2": [
+      0.58,
+      0.62
+     ],
+     "t2": [
+      0.63,
+      0.76
+     ],
+     "note": "drive",
+     "maxLead": 70,
+     "rollRange": 60
+    },
+    {
+     "u": 0.33,
+     "g2": [
+      0.52,
+      0.55
+     ],
+     "t2": [
+      0.55,
+      0.69
+     ],
+     "note": "contact: into the centre",
+     "maxLead": 70,
+     "rollRange": 60,
+     "td": 0.35
+    },
+    {
+     "u": 0.45,
+     "g2": [
+      0.53,
+      0.57
+     ],
+     "t2": [
+      0.57,
+      0.71
+     ],
+     "note": "held",
+     "td": 0.35
+    },
+    {
+     "u": 0.7,
+     "g2": [
+      0.62,
+      0.72
+     ],
+     "t2": [
+      0.78,
+      0.82
+     ],
+     "note": "recovery"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  }
+ }
+}

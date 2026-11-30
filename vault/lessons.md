@@ -39,3 +39,5 @@
 - Swings are heavy and readable: combos cycle different directions (diagonal, overhead, backhand), a sink, lift, held cock, fast strike, held follow-through off a screen edge (never receding), slow recovery, camera moving with the swing (Combat/MeleeCam). (user via lead, 2026-11-30)
 - Karambit v2 (#414): reverse grip at Rx -80 (the pistol's -105 rake put the blade root in the wrist cuff), index through the ring. The inspect ring spin turns about the EXTENDED finger with the forearm reaching into the scene; spinning about the curled finger sweeps the wrist. (user via lead, 2026-11-30)
 - Main-slot head hits stick-and-pull or dismember; slot-3 knives don't. (2026-11-27)
+- A build-time model fix must never stop the server boot: #414's karambit fade indexed past its colour list at t = 1 and crashed boot; before any build/boot change PR, start Play once and read the server console + check the menu (2026-11-30)
+- Weapon models come from Claude Design (assets/design/Armoury2 brief -> kit -> kit_to_parts), not hand-written kits; the user asked why the karambit wasn't (2026-11-30)

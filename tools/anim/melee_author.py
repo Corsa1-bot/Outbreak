@@ -316,8 +316,8 @@ def solve(weapon, write=True):
                        "rollRange": max(a.get("rollRange", 45), b.get("rollRange", 45))}
                 if "td" in a and "td" in b:
                     mid["td"] = (a["td"] + b["td"]) / 2
-                if "roll" in a and "roll" in b:  # a held, turned pose (the karambit inspect's look) keeps its turn between keys
-                    mid["roll"] = (a["roll"] + b["roll"]) / 2
+                if "roll" in a or "roll" in b:  # a held, turned pose (the karambit inspect's look) keeps its turn between keys,
+                    mid["roll"] = (a.get("roll", 0) + b.get("roll", 0)) / 2  # and eases into / out of it (no forearm flip)
                 # the left hand keeps the earlier key's slide to the midpoint: it lets go only after contact, between
                 # the midpoint and the key that drops it (review 2026-11-29: it left the katana before the cut landed)
                 if a.get("leftDrop"):

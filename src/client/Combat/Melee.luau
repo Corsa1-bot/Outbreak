@@ -299,7 +299,7 @@ local function swing()
 		cut(weapon)
 		return
 	end
-	if now - lastEnd > (cfg.ComboReset or 1) then
+	if now - lastEnd > (cfg.ComboReset or 0.35) then
 		combo = 0
 	end
 	combo = combo % #cfg.Moves + 1

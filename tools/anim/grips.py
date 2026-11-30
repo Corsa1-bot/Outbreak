@@ -21,7 +21,7 @@ SPEC = {
     "Knife": {"rx": 55, "r": 0.046, "thick": 1.45, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},  # the plain knife (user 2026-11-30: a simple grip, no loose fingers)
     "Firebreak": {"rx": 90, "r": 0.053, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},
     "Hawk": {"rx": 75, "r": 0.06, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},
-    "Karambit": {"rx": -80, "r": 0.04, "s": [None, 0.005, -0.056], "thumb_s": -0.02, "ring_s": 0.103, "ring_f": 0.032, "pinky_s": -0.114},  # Claude Design model (0629e5e): fingers in the three grooves, the ring 0.032 in front of the axis
+    "Karambit": {"rx": -80, "r": 0.04, "s": [None, 0.005, -0.056], "thumb_s": -0.02, "ring_s": 0.103, "ring_f": 0.032, "pinky_s": -0.114, "hx": 0.031},  # Claude Design model (0629e5e): fingers in the three grooves, the ring 0.032 in front of the axis
 }
 PALM = (np.array([0.065, -0.018, 0.01]), (-0.13, 0.0, 0.0, 0.992))  # kit Palm cf (position, quaternion x y z w)
 
@@ -71,10 +71,11 @@ def grip(spec):
         out[n] = fold(tips)
     # the palm, the back of the hand and its seam on the near (+x) side of the handle; the heel behind it; the web on top
     pal = mid + 0.01
-    out["Palm"] = (cf(R, (r + 0.002 + 0.02 * k) * x + pal * a), (0.04 * k, max(0.2, span + 0.06), 0.13 * k))
-    out["BackOfHand"] = (cf(R, (r + 0.002 + 0.04 * k + 0.015 * k) * x + pal * a), (0.03 * k, max(0.17, span + 0.03), 0.11 * k))
-    out["BackSeam"] = (cf(R, (r + 0.002 + 0.07 * k) * x + pal * a), (0.006, max(0.15, span), 0.01))
-    out["KnucklePad"] = (cf(R, (r + 0.045 * k) * x + mid * a + 0.7 * d * f), (0.035 * k, span, 0.04 * k))
+    hx = spec.get("hx", r)  # the handle's half thickness toward the palm (a flat handle: the Karambit's scales 0.031)
+    out["Palm"] = (cf(R, (hx + 0.002 + 0.02 * k) * x + pal * a), (0.04 * k, max(0.2, span + 0.06), 0.13 * k))
+    out["BackOfHand"] = (cf(R, (hx + 0.002 + 0.04 * k + 0.015 * k) * x + pal * a), (0.03 * k, max(0.17, span + 0.03), 0.11 * k))
+    out["BackSeam"] = (cf(R, (hx + 0.002 + 0.07 * k) * x + pal * a), (0.006, max(0.15, span), 0.01))
+    out["KnucklePad"] = (cf(R, (hx + 0.045 * k) * x + mid * a + 0.7 * d * f), (0.035 * k, span, 0.04 * k))
     out["Heel"] = (cf(R, 0.01 * x + pal * a - (r + 0.02 * k) * f), (2 * r + 0.03 * k, max(0.12, span), 0.04 * k))
     out["Web"] = (cf(R, 0.01 * x + (hi + 0.025) * a), (0.09, 0.04, 0.05))
     if "ring_s" in spec:  # the Karambit: the index finger through the ring, on the handle's axis

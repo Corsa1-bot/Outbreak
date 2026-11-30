@@ -370,6 +370,16 @@ for shot in shots:
         one = shot.get("oneHand", False)
     G = hip @ ELBOW @ pose @ ELBOW.inverted()
     FLEX = Matrix.Rotation(math.radians(wf), 4, "X") @ Matrix.Rotation(math.radians(wy), 4, "Y")  # the wrist bend (MeleeMoves wf, wy)
+    if shot.get("spinOut") and "Ring" in marks:  # the inspect's ring spin (Viewmodel: grip * SPIN * flex * hold)
+        ring = (hold @ Vector((*marks["Ring"], 1))).to_3d()
+        h = (hold.to_3x3() @ Vector((1, 0, 0))).normalized()
+        az = (hold.to_3x3() @ Vector((0, 0, 1))).normalized()
+        if az.y < 0:
+            az = -az
+        fwd = Vector((0, az.z, -az.y)).normalized()
+        b = shot["spinOut"]
+        SP = T(*(ring + fwd * 0.07 * b)) @ Matrix.Rotation(math.radians(shot.get("spin", 0)), 4, fwd)             @ Matrix.Rotation(math.radians(90 * b), 4, h.cross(fwd).normalized()) @ T(*(-ring))
+        FLEX = SP @ FLEX
     W = G @ FLEX @ hold @ Matrix.Rotation(math.radians(tw), 4, "Z")
     for o, p in wparts:
         o.matrix_world = P @ W @ p["m"]
@@ -409,7 +419,7 @@ for shot in shots:
     detailed = name in DETAILED
     frames = {"right": G, "straight": straight, "rhand": G if detailed else None, "rfist": None if detailed else G}
     hk = HAND_SCALE.get(name, 1.0) if detailed else 1.0  # Viewmodel HAND_SCALE: the detailed hand grown about the grip
-    gp = GRIPS.get(name, {}) if detailed else {}
+    gp = GRIPS.get(shot.get("grip") or name, {}) if detailed else {}  # shot "grip": a variant (KarambitOpen)
     over = {}  # object name -> (grip-space matrix, half size): the closed grip's re-seated fingers
     for n, v in gp.items():
         M = Matrix.Identity(4)

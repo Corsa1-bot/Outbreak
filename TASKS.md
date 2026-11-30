@@ -54,6 +54,7 @@ Still list "not checked" honestly (sounds by ear, 2+ players, phone…). The lea
 - [x] Swap placeholders for ReplicatedStorage.Models when A lands them (code ready: `Combat/Models` picks `Models.Weapons.<Name>` / `Models.Arms` by name automatically; verify once A imports)
 
 ## Shared file claims
+- 2026-11-30 Lane B (karambit fancy set, branch `claude-b/karambit-fancy`): `src/shared/Config/Settings.luau` one CONTROLS line (KeyInspect, default F). Release on merge.
 - 2026-11-30 Lane B (karambit moves, branch `claude-b/karambit`): `src/shared/Config/Weapons.luau` Karambit `Moves` line only (KarambitSlash / KarambitHook / KarambitStab from the user's video). Release on merge.
 - 2026-11-29 Lane A (weapon mesh fix, branch `lane-a/weapon-mesh-fix`): `src/server/Build/BuildModels.luau` (WeaponTidy hook + REV b21) and new `src/server/Build/WeaponTidy.luau`. Release on merge.
 - 2026-11-28 Anim Lab (claude/anim-* class branches, one PR each): `src/client/Combat/Poses.luau` swapSpec + RELOAD lines + `src/server/Build/BuildModels.luau` RECOLOR table (mag bodies lighter than their wells: the line-up gap must read; Ranger, SMGs, Vandal, Mauler, now Bulwark) and REV (b20 on claude/anim-bulwark). Also `src/client/Combat/Viewmodel.luau` SIMPLE.Mauler (its resting hold put the left wrist in the drum; lead OK, Lane B idle). Warden: Viewmodel revolver bits (CYLINDER_OUT, loader rounds) + `src/client/FX/GunFX.luau` RevolverEject (empties out of the cylinder, not the muzzle). Release when the reload pass is done.

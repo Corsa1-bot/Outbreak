@@ -140,6 +140,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		Gun.cancel()
 		Melee.release()
 		Knife.slash()
+	elseif key == Settings.key("KeyInspect") and current == "Knife" and not downed() then
+		Knife.inspect()
 	elseif key == Settings.key("KeySlot1") then
 		equip(slotWeapon(1))
 	elseif key == Settings.key("KeySlot2") then

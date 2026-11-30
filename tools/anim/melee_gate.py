@@ -19,7 +19,7 @@ ARM_R = 0.16  # the sleeve's half width (Arms kit Sleeve 0.32)
 SLEEVE_BACK = 0.85 + float(re.search(r"local SLEEVE_GUN, SLEEVE_MELEE, SLEEVE_RIGHT = [\d.]+, [\d.]+, ([\d.]+)", open(ma.VM_PATH, encoding="utf-8").read()).group(1))
 WEAPON = {"Axe": "Firebreak", "Hawk": "Hawk", "Karambit": "Karambit", "Katana": "Tsukiyo"}
 TIME = {"AxeOverhead": 1.0, "AxeCleave": 0.85, "AxeJab": 0.5, "HawkChop": 0.62, "HawkHook": 0.7, "KarambitSlash": 0.42,
-        "KarambitHook": 0.48, "KarambitStab": 0.45, "KatanaDiag": 0.55, "KatanaFlat": 0.62, "KatanaThrust": 0.45}
+        "KarambitHook": 0.48, "KarambitStab": 0.45, "KarambitInspect": 1.8, "KatanaDiag": 0.55, "KatanaFlat": 0.62, "KatanaThrust": 0.45}
 LUNE = os.path.expanduser("~/.tools/bin/lune")
 data = json.loads(subprocess.run([LUNE, "run", "tools/anim/melee_dense.luau", "0.005"], cwd=ma.ROOT, capture_output=True,
                                  text=True, check=True).stdout)
@@ -80,7 +80,9 @@ for move, rows in data.items():
         size = m2.landmarks(fist, tp)["length"] if fist[2] < -0.05 and tp[2] < -0.05 else None
         if rest_len is None:
             rest_len = size
-        if size is not None and (onscreen(fist) or onscreen(tp)) and size < MIN_SIZE * rest_len:
+        # (an inspect presents the weapon and spins it off the grip, MeleeMoves.inspectSpin: the in-grip length isn't
+        # what shows, so the no-shrinking-follow-through rule is for swings only)
+        if size is not None and "Inspect" not in move and (onscreen(fist) or onscreen(tp)) and size < MIN_SIZE * rest_len:
             fails.append("u %.3f size %.2f of rest" % (u, size / rest_len))
         d = G @ ma.FORE_G
         elbow = fist - d * 0.85

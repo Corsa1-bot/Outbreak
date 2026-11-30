@@ -4,33 +4,47 @@
   "KarambitSlash": {
    "time": 0.42,
    "hit": 0.13,
-   "ref": "the user's karambit video (3jTjra0vEqM ~4.8-5.4 s / 14.2-15.3 s / 23.4 s): cocked to the right, the arm drives across right to left at chest height with the claw hooked under the fist, out to the left, back",
+   "ref": "the user's karambit video + flair (user 2026-11-30 'fancy move set'): a wrist flick up, cocked high right, a fast diagonal cut down-left through the centre, a small back-flick, back",
    "keys": [
     {
      "u": 0,
      "rest": true
     },
     {
-     "u": 0.12,
+     "u": 0.08,
      "g2": [
-      0.82,
-      0.7
+      0.72,
+      0.64
+     ],
+     "t2": [
+      0.9,
+      0.56
+     ],
+     "note": "flick up",
+     "rollRange": 90
+    },
+    {
+     "u": 0.18,
+     "g2": [
+      0.8,
+      0.5
      ],
      "t2": [
       0.98,
-      0.78
+      0.44
      ],
-     "note": "wind-up: cocked right"
+     "note": "cocked high right",
+     "rollRange": 90
     },
     {
-     "u": 0.24,
+     "u": 0.26,
      "g2": [
-      0.62,
-      0.56
+      0.6,
+      0.5
      ],
      "t2": [
-      0.74,
-      0.68
+      0.72,
+      0.64
      ],
      "note": "strike",
      "maxLead": 70,
@@ -40,52 +54,53 @@
      "u": 0.31,
      "g2": [
       0.46,
-      0.52
+      0.56
      ],
      "t2": [
-      0.57,
-      0.65
+      0.52,
+      0.74
      ],
-     "note": "contact: across the centre right to left",
+     "note": "contact: diagonal through the centre",
      "maxLead": 70,
      "rollRange": 60
     },
     {
-     "u": 0.42,
+     "u": 0.4,
      "g2": [
-      0.28,
-      0.58
-     ],
-     "t2": [
-      0.37,
+      0.32,
       0.72
      ],
-     "note": "follow-through out left",
+     "t2": [
+      0.33,
+      0.9
+     ],
+     "note": "follow-through low left",
      "rollRange": 90
     },
     {
-     "u": 0.62,
+     "u": 0.55,
      "g2": [
-      0.5,
-      0.76
+      0.44,
+      0.66
      ],
      "t2": [
-      0.66,
-      0.85
+      0.6,
+      0.62
      ],
-     "note": "recovery"
+     "note": "back-flick",
+     "rollRange": 120
     },
     {
-     "u": 0.82,
+     "u": 0.76,
      "g2": [
-      0.62,
-      0.77
+      0.6,
+      0.74
      ],
      "t2": [
-      0.8,
-      0.85
+      0.78,
+      0.82
      ],
-     "note": "settle"
+     "note": "recovery"
     },
     {
      "u": 1,
@@ -96,7 +111,7 @@
   "KarambitHook": {
    "time": 0.48,
    "hit": 0.19,
-   "ref": "the user's karambit video (~5.8-7.0 s): the arm reaches up-left, the claw hooks in and the fist pulls back hard down to the right",
+   "ref": "the user's karambit video (~5.8-7.0 s) + flair: a reach up-left, the claw turns in, a ripping pull down to the right, a flourish back",
    "keys": [
     {
      "u": 0,
@@ -105,67 +120,67 @@
     {
      "u": 0.15,
      "g2": [
-      0.42,
-      0.44
+      0.52,
+      0.5
      ],
      "t2": [
-      0.55,
-      0.55
+      0.66,
+      0.6
      ],
-     "note": "reach up-left, claw down",
-     "rollRange": 90
+     "note": "reach up-left"
     },
     {
-     "u": 0.3,
+     "u": 0.28,
      "g2": [
-      0.46,
-      0.48
+      0.54,
+      0.52
      ],
      "t2": [
-      0.57,
-      0.61
+      0.6,
+      0.67
      ],
-     "note": "hooked in",
-     "rollRange": 90
+     "note": "the claw turns in",
+     "rollRange": 60
     },
     {
      "u": 0.4,
      "g2": [
-      0.58,
-      0.62
+      0.62,
+      0.64
      ],
      "t2": [
-      0.71,
-      0.73
+      0.74,
+      0.75
      ],
      "note": "contact: the pull",
      "maxLead": 70,
-     "rollRange": 90
+     "rollRange": 60
     },
     {
-     "u": 0.52,
+     "u": 0.5,
      "g2": [
-      0.78,
-      0.9
+      0.8,
+      0.92
      ],
      "t2": [
-      0.94,
-      0.99
+      0.96,
+      1.0
      ],
-     "note": "pulled back down right",
+     "note": "ripped down right",
      "rollRange": 90
     },
     {
-     "u": 0.76,
+     "u": 0.7,
      "g2": [
-      0.7,
+      0.72,
+      0.78
+     ],
+     "t2": [
+      0.9,
       0.8
      ],
-     "t2": [
-      0.86,
-      0.88
-     ],
-     "note": "recovery"
+     "note": "flourish back",
+     "rollRange": 120
     },
     {
      "u": 1,
@@ -176,33 +191,58 @@
   "KarambitStab": {
    "time": 0.45,
    "hit": 0.15,
-   "ref": "the user's karambit video (~26.2-27.4 s): drawn back low right, a straight drive forward into the centre, held, back",
+   "ref": "the user's karambit video (~26.2-27.4 s) + flair: drawn back, a short feint, pulled back, the real drive into the centre, held, back",
    "keys": [
     {
      "u": 0,
      "rest": true
     },
     {
-     "u": 0.14,
+     "u": 0.1,
      "g2": [
-      0.74,
-      0.86
+      0.76,
+      0.88
      ],
      "t2": [
-      0.9,
-      0.92
+      0.92,
+      0.94
      ],
      "note": "drawn back low right"
     },
     {
-     "u": 0.26,
+     "u": 0.18,
      "g2": [
-      0.58,
-      0.62
+      0.62,
+      0.7
      ],
      "t2": [
-      0.63,
-      0.76
+      0.7,
+      0.82
+     ],
+     "note": "feint",
+     "rollRange": 60
+    },
+    {
+     "u": 0.24,
+     "g2": [
+      0.72,
+      0.82
+     ],
+     "t2": [
+      0.86,
+      0.9
+     ],
+     "note": "pulled back"
+    },
+    {
+     "u": 0.3,
+     "g2": [
+      0.56,
+      0.6
+     ],
+     "t2": [
+      0.6,
+      0.74
      ],
      "note": "drive",
      "maxLead": 70,
@@ -247,6 +287,87 @@
       0.82
      ],
      "note": "recovery"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  },
+  "KarambitInspect": {
+   "time": 1.8,
+   "hit": 0,
+   "ref": "inspect / flourish (user 2026-11-30): the fist comes up into view, the knife spins twice round the index finger in the ring (Viewmodel spin, MeleeMoves.inspectSpin) and lands back in the grip, back down",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.12,
+     "g2": [
+      0.62,
+      0.62
+     ],
+     "t2": [
+      0.78,
+      0.72
+     ],
+     "note": "up into view"
+    },
+    {
+     "u": 0.25,
+     "g2": [
+      0.6,
+      0.74
+     ],
+     "t2": [
+      0.72,
+      0.84
+     ],
+     "note": "presented",
+     "roll": -110,
+     "td": 0.3
+    },
+    {
+     "u": 0.5,
+     "g2": [
+      0.6,
+      0.74
+     ],
+     "t2": [
+      0.72,
+      0.84
+     ],
+     "note": "spinning",
+     "roll": -110,
+     "td": 0.3
+    },
+    {
+     "u": 0.75,
+     "g2": [
+      0.6,
+      0.74
+     ],
+     "t2": [
+      0.72,
+      0.84
+     ],
+     "note": "caught",
+     "roll": -110,
+     "td": 0.3
+    },
+    {
+     "u": 0.86,
+     "g2": [
+      0.62,
+      0.64
+     ],
+     "t2": [
+      0.79,
+      0.74
+     ],
+     "note": "turned to look"
     },
     {
      "u": 1,

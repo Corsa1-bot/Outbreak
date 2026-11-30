@@ -219,60 +219,99 @@ MeleeMoves.HawkHook = { -- authored in camera space (tools/anim/melee_clips/Hawk
 }
 
 -- TRENCH KNIFE: a straight stab and a punch that turns the knuckle guard into the face, both up through the crosshair
-MeleeMoves.KarambitSlash = { -- authored in camera space (tools/anim/melee_clips/Karambit.json, melee_author.py): the user's karambit video (3jTjra0vEqM ~4.8-5.4 s / 14.2-15.3 s / 23.4 s): cocked to the right, the arm drives across right to left at chest height with the claw hooked under the fist, out to the left, back
+MeleeMoves.KarambitSlash = { -- authored in camera space (tools/anim/melee_clips/Karambit.json, melee_author.py): the user's karambit video + flair (user 2026-11-30 'fancy move set'): a wrist flick up, cocked high right, a fast diagonal cut down-left through the centre, a small back-flick, back
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.0411, -0.043, -0.299, -0.215, 15.4, -6.4, 2.5),
-	K(0.0823, -0.068, -0.567, -0.469, 31.4, -11.9, 6.6), -- wind-up: cocked right
-	K(0.0945, -0.148, -0.361, -0.398, 26.4, -13.2, 6.1),
-	K(0.1273, -0.054, -0.222, -0.347, 21.1, -1.0, 4.3),
-	K(0.1601, 0.045, -0.073, -0.324, 16.1, 11.4, 3.9), -- strike
-	K(0.1981, -0.134, -0.021, -0.259, 16.6, -4.1, 4.2),
-	K(0.2351, -0.283, 0.051, -0.224, 17.2, -18.4, 8.8),
-	K(0.2721, -0.157, 0.142, -0.178, 14.1, -4.4, 3.7),
-	K(0.31, -0.001, 0.246, -0.163, 11.2, 10.8, 2.9), -- contact: across the centre right to left
-	K(0.3513, -0.211, 0.303, -0.067, 10.7, -4.9, 3.0),
-	K(0.3927, -0.367, 0.385, 0.006, 9.9, -18.7, 10.1),
-	K(0.4453, -0.416, 0.545, 0.134, 5.4, -24.1, 10.6), -- follow-through out left
-	K(0.5409, -0.345, 0.210, 0.031, 17.6, -15.5, 8.0),
-	K(0.6366, -0.286, -0.084, -0.070, 25.9, -13.6, 6.1), -- recovery
-	K(0.7322, -0.201, -0.188, -0.150, 29.3, -12.4, 9.4),
-	K(0.8278, -0.195, -0.294, -0.214, 30.1, -13.0, 6.7), -- settle
-	K(0.9139, -0.107, -0.161, -0.088, 14.7, -6.9, 2.5),
+	K(0.033, -0.032, -0.184, -0.217, 18.0, -2.6, 1.3),
+	K(0.0658, -0.057, -0.319, -0.482, 36.1, -4.6, 2.6),
+	K(0.099, -0.066, -0.392, -0.772, 54.4, -6.0, 5.8), -- flick up
+	K(0.1122, -0.030, -0.399, -0.911, 51.8, 0.6, 4.1),
+	K(0.1145, -0.007, -0.374, -1.022, 51.0, -0.4, 4.0), -- cocked high right
+	K(0.1462, -0.101, -0.164, -0.627, 34.4, -6.0, 2.9),
+	K(0.1749, -0.031, -0.005, -0.425, 21.6, 3.4, 3.2),
+	K(0.2039, 0.050, 0.191, -0.259, 8.1, 12.0, 7.1), -- strike
+	K(0.2299, -0.119, 0.249, -0.111, 3.8, 0.2, 0.6),
+	K(0.2559, -0.264, 0.350, 0.013, -2.4, -12.7, 0.8),
+	K(0.283, -0.139, 0.462, 0.115, -9.7, 0.2, -1.7),
+	K(0.31, 0.012, 0.591, 0.179, -18.1, 12.2, 2.5), -- contact: diagonal through the centre
+	K(0.348, -0.200, 0.657, 0.324, -23.3, 1.0, -4.3),
+	K(0.3861, -0.385, 0.755, 0.428, -31.0, -11.2, -4.4),
+	K(0.4305, -0.405, 0.879, 0.514, -41.3, -3.9, -17.0),
+	K(0.4749, -0.396, 0.998, 0.582, -49.7, 5.3, -28.1), -- follow-through low left
+	K(0.54, -0.412, 0.731, 0.570, -29.7, -5.0, -18.1),
+	K(0.6021, -0.394, 0.455, 0.461, -7.5, -11.2, -9.5),
+	K(0.6654, -0.308, 0.225, 0.270, 15.6, -13.1, 3.3),
+	K(0.7112, -0.280, 0.072, 0.051, 31.7, -7.5, 2.0),
+	K(0.7561, -0.242, -0.026, -0.194, 48.0, -2.5, 3.7), -- back-flick
+	K(0.813, -0.191, -0.126, -0.172, 37.0, -7.4, 5.7),
+	K(0.8699, -0.159, -0.222, -0.174, 26.7, -7.3, 5.2), -- recovery
+	K(0.935, -0.090, -0.125, -0.075, 13.3, -3.8, 1.1),
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 
-MeleeMoves.KarambitStab = { -- authored in camera space (tools/anim/melee_clips/Karambit.json, melee_author.py): the user's karambit video (~26.2-27.4 s): drawn back low right, a straight drive forward into the centre, held, back
+MeleeMoves.KarambitStab = { -- authored in camera space (tools/anim/melee_clips/Karambit.json, melee_author.py): the user's karambit video (~26.2-27.4 s) + flair: drawn back, a short feint, pulled back, the real drive into the centre, held, back
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.0364, -0.079, -0.284, -0.110, 16.1, -8.2, 4.2),
-	K(0.0728, -0.130, -0.536, -0.264, 33.1, -14.8, 10.8), -- drawn back low right
-	K(0.1, -0.176, -0.250, -0.165, 19.9, -16.6, 11.9),
-	K(0.1408, -0.149, -0.052, -0.089, 5.3, -5.1, 0.1),
-	K(0.1817, -0.087, 0.151, -0.055, -6.9, 8.8, -8.4), -- drive
-	K(0.2172, -0.205, 0.256, -0.014, -11.6, -7.3, -2.4),
-	K(0.2534, -0.322, 0.349, -0.008, -15.0, -23.3, 4.5),
-	K(0.2917, -0.266, 0.368, -0.006, -16.0, -8.5, -8.0),
-	K(0.33, -0.216, 0.365, -0.020, -13.8, 6.2, -20.2), -- contact: into the centre
-	K(0.3917, -0.390, 0.400, -0.018, -17.9, -17.4, -13.2),
-	K(0.4515, -0.361, 0.363, -0.018, -15.0, -17.8, -12.3), -- held
-	K(0.5139, -0.320, 0.155, -0.061, -0.3, -19.9, -0.6),
-	K(0.5762, -0.252, -0.028, -0.130, 14.6, -19.0, 11.4),
-	K(0.7008, -0.226, -0.251, -0.225, 27.7, -17.5, 10.6), -- recovery
-	K(0.8504, -0.125, -0.135, -0.094, 13.3, -9.4, 4.2),
+	K(0.0263, -0.042, -0.295, -0.158, 14.0, -4.6, 1.0),
+	K(0.053, -0.064, -0.560, -0.346, 28.3, -8.9, 5.1), -- drawn back low right
+	K(0.072, -0.142, -0.326, -0.208, 17.7, -8.9, 1.3),
+	K(0.1001, -0.202, -0.005, -0.041, 2.1, -9.8, 2.1), -- feint
+	K(0.1223, -0.179, -0.279, -0.183, 14.0, -6.6, 1.3),
+	K(0.137, -0.126, -0.439, -0.280, 22.1, -8.4, 1.8), -- pulled back
+	K(0.1645, -0.202, -0.075, -0.098, 7.9, -14.3, 2.1),
+	K(0.1979, -0.117, 0.170, 0.006, -6.1, -1.8, -1.4),
+	K(0.2313, -0.003, 0.435, 0.050, -20.4, 10.2, 1.6), -- drive
+	K(0.2546, -0.176, 0.469, 0.089, -21.2, -1.5, -4.2),
+	K(0.278, -0.324, 0.523, 0.097, -23.8, -14.2, -3.4),
+	K(0.304, -0.232, 0.526, 0.102, -22.5, -0.7, -8.6),
+	K(0.33, -0.147, 0.511, 0.086, -19.9, 12.6, -14.1), -- contact: into the centre
+	K(0.39, -0.334, 0.534, 0.108, -22.4, -6.9, -16.8),
+	K(0.45, -0.302, 0.492, 0.106, -19.6, -7.5, -16.4), -- held
+	K(0.5125, -0.294, 0.263, 0.044, -6.0, -11.2, -7.3),
+	K(0.575, -0.261, 0.053, -0.048, 8.2, -12.7, 2.4),
+	K(0.7, -0.164, -0.178, -0.173, 22.2, -11.1, 4.2), -- recovery
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
-MeleeMoves.KarambitHook = { -- authored in camera space (tools/anim/melee_clips/Karambit.json, melee_author.py): the user's karambit video (~5.8-7.0 s): the arm reaches up-left, the claw hooks in and the fist pulls back hard down to the right
+
+MeleeMoves.KarambitInspect = { -- authored in camera space (tools/anim/melee_clips/Karambit.json, melee_author.py): inspect / flourish (user 2026-11-30): the fist comes up into view, the knife spins twice round the index finger in the ring (Viewmodel spin, MeleeMoves.inspectSpin) and lands back in the grip, back down
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.075, -0.171, 0.119, -0.114, 11.2, -8.9, 4.2),
-	K(0.15, -0.303, 0.255, -0.250, 23.3, -16.0, 12.4), -- reach up-left, claw down
-	K(0.225, -0.340, 0.238, -0.222, 18.6, -18.1, 6.0),
-	K(0.3, -0.290, 0.237, -0.176, 15.9, -21.8, 12.5), -- hooked in
-	K(0.35, -0.272, 0.067, -0.207, 18.8, -17.3, 8.8),
-	K(0.4, -0.231, -0.101, -0.232, 21.5, -13.0, 5.1), -- contact: the pull
-	K(0.46, -0.168, -0.357, -0.227, 26.6, -15.7, 12.9),
-	K(0.52, -0.125, -0.622, -0.219, 29.4, -15.3, 13.3), -- pulled back down right
-	K(0.64, -0.157, -0.523, -0.226, 27.4, -13.4, 6.4),
-	K(0.76, -0.162, -0.427, -0.253, 30.4, -16.1, 10.7), -- recovery
-	K(0.88, -0.094, -0.226, -0.107, 14.7, -8.8, 4.2),
+	K(0.12, -0.151, -0.087, -0.259, 22.9, -9.7, 4.5), -- up into view
+	K(0.185, -0.221, -0.138, -0.179, 19.3, -9.4, 1.3),
+	K(0.2012, 0.046, -0.117, -0.210, 19.0, 14.4, 2.6),
+	K(0.2175, 0.269, -0.060, -0.332, 18.1, 38.2, 4.3),
+	K(0.2338, 0.412, 0.023, -0.520, 15.1, 61.9, 7.9),
+	K(0.25, 0.453, 0.119, -0.739, -18.3, 84.7, 41.8), -- presented
+	K(0.2812, 0.419, 0.012, -0.492, 14.9, 62.4, 5.2),
+	K(0.3125, 0.281, -0.069, -0.272, 16.5, 39.0, -0.3),
+	K(0.3438, 0.061, -0.110, -0.119, 15.5, 15.6, -4.0),
+	K(0.375, -0.203, -0.105, -0.057, 13.1, -7.6, -8.0),
+	K(0.4167, 0.074, -0.109, -0.125, 15.6, 16.8, -3.8),
+	K(0.4583, 0.300, -0.062, -0.293, 16.5, 41.4, 0.2),
+	K(0.5, 0.432, 0.027, -0.529, 14.0, 66.0, 6.6), -- spinning
+	K(0.5312, 0.343, -0.043, -0.347, 16.4, 47.6, 1.3),
+	K(0.5625, 0.196, -0.092, -0.198, 16.2, 29.1, -1.9),
+	K(0.5938, 0.007, -0.113, -0.097, 15.1, 10.7, -4.8),
+	K(0.625, -0.204, -0.105, -0.057, 13.1, -7.7, -8.0),
+	K(0.6667, 0.003, -0.113, -0.096, 15.1, 10.3, -4.8),
+	K(0.7083, 0.188, -0.093, -0.192, 16.2, 28.3, -2.0),
+	K(0.75, 0.334, -0.047, -0.336, 16.4, 46.3, 1.1), -- caught
+	K(0.7683, 0.188, -0.094, -0.239, 17.4, 28.7, 2.1),
+	K(0.7867, 0.009, -0.134, -0.185, 18.6, 11.2, 3.3),
+	K(0.805, -0.189, -0.162, -0.181, 20.2, -6.3, 4.9),
+	K(0.86, -0.205, -0.143, -0.269, 23.7, -9.6, 4.6), -- turned to look
+	K(0.93, -0.112, -0.082, -0.124, 11.8, -4.9, 0.7),
+	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
+}
+MeleeMoves.KarambitHook = { -- authored in camera space (tools/anim/melee_clips/Karambit.json, melee_author.py): the user's karambit video (~5.8-7.0 s) + flair: a reach up-left, the claw turns in, a ripping pull down to the right, a flourish back
+	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
+	K(0.15, -0.207, 0.181, -0.163, 20.9, -9.9, 4.3), -- reach up-left
+	K(0.215, -0.269, 0.262, -0.074, 7.6, -10.8, 2.7),
+	K(0.28, -0.287, 0.437, 0.022, -11.7, -10.4, -3.3), -- the claw turns in
+	K(0.34, -0.209, 0.184, -0.060, 3.7, -14.6, 1.5),
+	K(0.4, -0.227, -0.082, -0.195, 15.1, -9.9, 3.7), -- contact: the pull
+	K(0.45, -0.136, -0.358, -0.269, 19.8, -9.6, 1.3),
+	K(0.5, -0.065, -0.713, -0.378, 24.2, -4.9, 5.5), -- ripped down right
+	K(0.6, -0.097, -0.609, -0.420, 30.7, -7.2, 5.5),
+	K(0.7, -0.111, -0.491, -0.461, 36.8, -8.7, 5.5), -- flourish back
+	K(0.85, -0.066, -0.271, -0.207, 18.3, -4.7, 1.5),
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 
@@ -318,11 +357,30 @@ end
 MeleeMoves.twist = 0 -- the current swing's twist about the haft (deg), read by Viewmodel
 MeleeMoves.flex = 0 -- the current swing's wrist bend (deg, about the fist's X), read by Viewmodel
 MeleeMoves.flexY = 0 -- and about the fist's Y (deg; mirrored swings flip it)
+MeleeMoves.spin = 0 -- the inspect's ring spin (deg about the extended index finger), read by Viewmodel
+MeleeMoves.spinBlend = 0 -- 0 = in the grip, 1 = out on the fingertip, its hole along the finger
+
+local function smooth01(t)
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+-- the Karambit inspect (user 2026-11-30): the index finger straightens, the knife slides out to its tip and turns onto
+-- it, spins twice facing the eye (ease in, fast, ease out) and comes back into the closed grip
+function MeleeMoves.inspectSpin(u: number): (number, number)
+	local blend = smooth01((u - 0.18) / 0.1) * (1 - smooth01((u - 0.74) / 0.1))
+	local spin = 720 * smooth01((u - 0.28) / 0.46)
+	return spin % 720, blend
+end
 
 -- Viewmodel action pose: arg = { keys, side }
 function MeleeMoves.pose(u: number, arg)
 	local p, r, tw, l, wf, wy = MeleeMoves.sample(arg.keys, u)
 	local side = arg.side or 1
+	if arg.spin then
+		MeleeMoves.spin, MeleeMoves.spinBlend = arg.spin(u)
+	else
+		MeleeMoves.spin, MeleeMoves.spinBlend = 0, 0
+	end
 	MeleeMoves.twist = tw * side
 	MeleeMoves.flex = wf
 	MeleeMoves.flexY = wy * side

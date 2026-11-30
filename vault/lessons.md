@@ -44,3 +44,4 @@
 - Hawk rest = the user's screenshot (2026-11-30): fist on the end of the handle bottom right, haft near vertical, the big head running off the top right, side-on, edge left; big and close. (user via lead, 2026-11-30)
 - Karambit (replaces the Knuckler) follows the user's video (YouTube 3jTjra0vEqM): reverse grip, claw out of the pinky side, index finger in the ring, no left hand; slash right to left, reach-and-hooking pull, forward stab. (user via lead, 2026-11-30)
 - A one-handed main-slot melee needs its SIMPLE entry with away = true (that flag is what hides the posed left arm); deleting the entry left the Firebreak's left arm in view (smoke on #410, 2026-11-30).
+- Firebreak is TWO-HANDED (user 2026-11-30 "No, two hands", after the one-handed video round): the video's hold angle, heavy swings and camera keys, plus the left block fist on the tape below the detailed right hand, its forearm in from the bottom edge. (user via lead, 2026-11-30)

@@ -289,20 +289,20 @@ MeleeMoves.KnifeSwing1 = { -- authored in camera space (tools/anim/melee_clips/K
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 
-MeleeMoves.KnifeSwing2 = { -- authored in camera space (tools/anim/melee_clips/Knife.json, melee_author.py): the user's knife refs (knife_swing2_slash_ss3): raised up right, a slash down to the bottom left, the right forearm crossing from the bottom centre down-left, back
+MeleeMoves.KnifeSwing2 = { -- authored in camera space (tools/anim/melee_clips/Knife.json, melee_author.py): the user's knife refs (knife_swing2_slash_ss3): raised up right, a slash down to the bottom left, the right forearm crossing from the bottom centre down-left (one hand: the left arm away), back
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 	K(0.06, -0.024, -0.100, 0.001, -10.6, 8.8, -5.1),
 	K(0.12, -0.097, -0.209, -0.010, -19.8, 15.3, -14.0), -- raised up right
 	K(0.19, -0.149, -0.135, -0.142, -5.5, 6.6, -7.8),
-	K(0.225, -0.112, -0.073, -0.228, 1.5, 0.2, 1.0, 0, -0.075, -0.350, 0.050),
-	K(0.26, -0.153, -0.022, -0.326, 9.6, -10.1, 4.3, 0, -0.150, -0.700, 0.100), -- slashing
-	K(0.3, -0.202, 0.141, -0.405, 20.7, -18.2, 10.9, 0, -0.150, -0.700, 0.100),
-	K(0.34, -0.181, 0.314, -0.509, 32.0, -22.0, 14.9, 0, -0.150, -0.700, 0.100), -- contact: down-left through the centre
-	K(0.395, -0.132, 0.644, -0.497, 36.0, -17.8, 12.1, 0, -0.150, -0.700, 0.100),
-	K(0.45, 0.044, 0.837, -0.519, 40.0, -17.5, 12.4, 0, -0.150, -0.700, 0.100), -- at the bottom left (ss3)
-	K(0.535, 0.051, 0.869, -0.512, 40.1, -17.5, 12.4, 0, -0.150, -0.700, 0.100),
-	K(0.62, 0.059, 0.900, -0.505, 40.1, -17.4, 12.3, 0, -0.150, -0.700, 0.100), -- held
-	K(0.72, -0.142, 0.694, -0.189, 22.9, -14.0, 7.9, 0, -0.150, -0.700, 0.100),
+	K(0.225, -0.112, -0.073, -0.228, 1.5, 0.2, 1.0),
+	K(0.26, -0.153, -0.022, -0.326, 9.6, -10.1, 4.3), -- slashing
+	K(0.3, -0.202, 0.141, -0.405, 20.7, -18.2, 10.9),
+	K(0.34, -0.181, 0.314, -0.509, 32.0, -22.0, 14.9), -- contact: down-left through the centre
+	K(0.395, -0.132, 0.644, -0.497, 36.0, -17.8, 12.1),
+	K(0.45, 0.044, 0.837, -0.519, 40.0, -17.5, 12.4), -- at the bottom left (ss3)
+	K(0.535, 0.051, 0.869, -0.512, 40.1, -17.5, 12.4),
+	K(0.62, 0.059, 0.900, -0.505, 40.1, -17.4, 12.3), -- held
+	K(0.72, -0.142, 0.694, -0.189, 22.9, -14.0, 7.9),
 	K(0.82, -0.204, 0.396, 0.082, 3.0, -4.9, 0.4), -- back
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }

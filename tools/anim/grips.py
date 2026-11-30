@@ -18,6 +18,7 @@ GAP = 0.004
 # weapon: HOLD Rx (deg: the handle's line through the fist), handle radius at the fist, finger slots along the handle
 # (s: + toward the top of the fist), and an optional ring slot for the index finger (s, through the handle's axis)
 SPEC = {
+    "Knife": {"rx": 55, "r": 0.046, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},  # the plain knife (user 2026-11-30: a simple grip, no loose fingers)
     "Firebreak": {"rx": 90, "r": 0.053, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},
     "Hawk": {"rx": 75, "r": 0.06, "s": [0.018, -0.024, -0.066], "thumb_s": -0.003, "pinky_s": -0.108},
     "Karambit": {"rx": -80, "r": 0.04, "s": [None, -0.012, -0.054], "thumb_s": -0.03, "ring_s": 0.09, "ring_f": 0.034, "pinky_s": -0.096},  # v2 (#414): ring 0.035 in front of the axis

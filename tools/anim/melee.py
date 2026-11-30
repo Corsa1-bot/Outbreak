@@ -373,12 +373,8 @@ for shot in shots:
     if shot.get("spinOut") and "Ring" in marks:  # the inspect's ring spin (Viewmodel: grip * SPIN * flex * hold)
         ring = (hold @ Vector((*marks["Ring"], 1))).to_3d()
         h = (hold.to_3x3() @ Vector((1, 0, 0))).normalized()
-        az = (hold.to_3x3() @ Vector((0, 0, 1))).normalized()
-        if az.y < 0:
-            az = -az
-        fwd = Vector((0, az.z, -az.y)).normalized()
         b = shot["spinOut"]
-        SP = T(*(ring + fwd * 0.07 * b)) @ Matrix.Rotation(math.radians(shot.get("spin", 0)), 4, fwd)             @ Matrix.Rotation(math.radians(90 * b), 4, h.cross(fwd).normalized()) @ T(*(-ring))
+        SP = T(*(ring + h * 0.05 * b)) @ Matrix.Rotation(math.radians(shot.get("spin", 0)), 4, h) @ T(*(-ring))
         FLEX = SP @ FLEX
     W = G @ FLEX @ hold @ Matrix.Rotation(math.radians(tw), 4, "Z")
     for o, p in wparts:
@@ -392,7 +388,9 @@ for shot in shots:
     straight = None
     if sp and sp.get("guard") is not None and not one:  # a camera-space guard fist (Viewmodel SIMPLE guard)
         point = sp["guard"].copy()
-        d = (point - (sp["hold"] or ARM_HOLD)).normalized()
+        slide = Vector((lkey.x, lkey.y, lkey.z)) if shot.get("move") else Vector()  # a move's keyed left slide (camera space)
+        point = point + slide
+        d = (point - ((sp["hold"] or ARM_HOLD) + slide)).normalized()
         x = Vector((0, 1, 0)).cross(d).normalized()
         y = d.cross(x)
         pos = point - d * FIST_AT
@@ -416,7 +414,7 @@ for shot in shots:
         y = d.cross(x)
         pos = point - d * FIST_AT
         straight = Matrix(((x.x, y.x, d.x, pos.x), (x.y, y.y, d.y, pos.y), (x.z, y.z, d.z, pos.z), (0, 0, 0, 1)))
-    detailed = name in DETAILED
+    detailed = name in DETAILED or name == "Knife"  # the plain knife keeps the posed hand (Viewmodel wantsFist)
     frames = {"right": G, "straight": straight, "rhand": G if detailed else None, "rfist": None if detailed else G}
     hk = HAND_SCALE.get(name, 1.0) if detailed else 1.0  # Viewmodel HAND_SCALE: the detailed hand grown about the grip
     gp = GRIPS.get(shot.get("grip") or name, {}) if detailed else {}  # shot "grip": a variant (KarambitOpen)

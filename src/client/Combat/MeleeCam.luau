@@ -46,6 +46,24 @@ MeleeCam.keys = {
 		{ 0.72, -0.6, 0.2, -0.2 },
 		{ 1, 0, 0, 0 },
 	},
+	-- the plain knife (user refs 2026-11-30): the view follows the swing right, and rolls with the slash down-left (ss3
+	-- shows the horizon tipped)
+	KnifeSwing1 = {
+		{ 0, 0, 0, 0 },
+		{ 0.12, 0.3, 0.6, -0.6 },
+		{ 0.34, -0.4, -1.4, 1.6 },
+		{ 0.48, -0.6, -1.6, 1.8 },
+		{ 0.75, -0.2, -0.4, 0.4 },
+		{ 1, 0, 0, 0 },
+	},
+	KnifeSwing2 = {
+		{ 0, 0, 0, 0 },
+		{ 0.12, 0.6, -0.6, 0.8 },
+		{ 0.34, -0.8, 1.0, -2.2 },
+		{ 0.48, -1.2, 1.2, -3.0 },
+		{ 0.75, -0.4, 0.4, -1.0 },
+		{ 1, 0, 0, 0 },
+	},
 	-- Karambit (knife slot, the user's video): small and quick: the view follows the slash left, the hook's pull right,
 	-- the stab dips in
 	KarambitSlash = {

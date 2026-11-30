@@ -25,7 +25,7 @@ end
 
 -- gun names: top-level Weapons entries ("\tName = {") whose body has no "Melee = true", minus the knife-slot melees
 -- (KnifeSlot: Karambit / Hawk; the plain Knife stays in, it must not change either) and the Levels table
-local SKIP = { Karambit = true, Knuckler = true, Hawk = true, Levels = true }
+local SKIP = { Karambit = true, Knuckler = true, Hawk = true, Levels = true, Knife = true } -- (the plain knife re-keyed by the user 2026-11-30)
 local weapons = fs.readFile("src/shared/Config/Weapons.luau")
 local guns = {}
 for name, body in weapons:gmatch("\n\t(%w+) = (%b{})") do

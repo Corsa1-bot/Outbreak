@@ -109,8 +109,9 @@ def open_grip(spec):
     out["Heel"] = (cf(R, side * x + 0.0 * a - (r + 0.02) * f), (0.03, 0.12, 0.04))
     # the index finger straightened forward off the knuckles: the axle the knife spins on (the ring 0.07 out at its tip,
     # Viewmodel spin frame), the spin plane in front of the hand, clear of the wrist
-    out["IndexFinger"] = (cf(R, spec["ring_s"] * a + (spec.get("ring_f", 0) + 0.04) * f), (0.032, 0.03, 0.1))
-    out["IndexBase"] = (cf(R, spec["ring_s"] * a + (spec.get("ring_f", 0) - 0.01) * f), (0.04, 0.04, 0.04))
+    # the index finger stays curled through the ring: the axle the knife flips round (user video PoLxoSm76P0)
+    closed = grip(spec)
+    out["IndexFinger"], out["IndexBase"] = closed["IndexFinger"], closed["IndexBase"]
     return out
 
 

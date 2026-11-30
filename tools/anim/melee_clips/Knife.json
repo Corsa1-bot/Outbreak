@@ -1,0 +1,207 @@
+{
+ "weapon": "Knife",
+ "moves": {
+  "KnifeSwing1": {
+   "time": 0.5,
+   "hit": 0.17,
+   "ref": "the user's knife refs (2026-11-30, knife_hold_ss1 -> knife_swing1_end_ss2): cocked a touch left, a smooth swing right across the screen and out the bottom right, back to the hold",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.12,
+     "g2": [
+      0.6,
+      0.66
+     ],
+     "t2": [
+      0.36,
+      0.58
+     ],
+     "note": "cocked left"
+    },
+    {
+     "u": 0.26,
+     "g2": [
+      0.72,
+      0.62
+     ],
+     "t2": [
+      0.52,
+      0.52
+     ],
+     "note": "swinging right",
+     "maxLead": 70,
+     "rollRange": 60
+    },
+    {
+     "u": 0.34,
+     "g2": [
+      0.84,
+      0.72
+     ],
+     "t2": [
+      0.68,
+      0.56
+     ],
+     "note": "contact: right of centre",
+     "maxLead": 70,
+     "rollRange": 60
+    },
+    {
+     "u": 0.45,
+     "g2": [
+      1.05,
+      1.05
+     ],
+     "t2": [
+      1.0,
+      0.85
+     ],
+     "note": "out the bottom right (ss2)"
+    },
+    {
+     "u": 0.62,
+     "g2": [
+      1.1,
+      1.15
+     ],
+     "t2": [
+      1.05,
+      0.95
+     ],
+     "note": "held off screen"
+    },
+    {
+     "u": 0.82,
+     "g2": [
+      0.8,
+      0.9
+     ],
+     "t2": [
+      0.58,
+      0.8
+     ],
+     "note": "back up"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  },
+  "KnifeSwing2": {
+   "time": 0.5,
+   "hit": 0.17,
+   "ref": "the user's knife refs (knife_swing2_slash_ss3): raised up right, a slash down to the bottom left, the right forearm crossing from the bottom centre down-left, back",
+   "keys": [
+    {
+     "u": 0,
+     "rest": true
+    },
+    {
+     "u": 0.12,
+     "g2": [
+      0.76,
+      0.58
+     ],
+     "t2": [
+      0.6,
+      0.42
+     ],
+     "note": "raised up right"
+    },
+    {
+     "u": 0.26,
+     "g2": [
+      0.6,
+      0.6
+     ],
+     "t2": [
+      0.42,
+      0.6
+     ],
+     "note": "slashing",
+     "maxLead": 70,
+     "rollRange": 60,
+     "leftDrop": [
+      -0.15,
+      -0.7,
+      0.1
+     ]
+    },
+    {
+     "u": 0.34,
+     "g2": [
+      0.46,
+      0.72
+     ],
+     "t2": [
+      0.3,
+      0.82
+     ],
+     "note": "contact: down-left through the centre",
+     "maxLead": 70,
+     "rollRange": 60,
+     "leftDrop": [
+      -0.15,
+      -0.7,
+      0.1
+     ]
+    },
+    {
+     "u": 0.45,
+     "g2": [
+      0.28,
+      0.95
+     ],
+     "t2": [
+      0.1,
+      1.12
+     ],
+     "note": "at the bottom left (ss3)",
+     "leftDrop": [
+      -0.15,
+      -0.7,
+      0.1
+     ]
+    },
+    {
+     "u": 0.62,
+     "g2": [
+      0.26,
+      0.98
+     ],
+     "t2": [
+      0.08,
+      1.15
+     ],
+     "note": "held",
+     "leftDrop": [
+      -0.15,
+      -0.7,
+      0.1
+     ]
+    },
+    {
+     "u": 0.82,
+     "g2": [
+      0.55,
+      0.85
+     ],
+     "t2": [
+      0.36,
+      0.8
+     ],
+     "note": "back"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ]
+  }
+ }
+}

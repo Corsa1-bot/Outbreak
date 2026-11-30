@@ -316,6 +316,8 @@ def solve(weapon, write=True):
                        "rollRange": max(a.get("rollRange", 45), b.get("rollRange", 45))}
                 if "td" in a and "td" in b:
                     mid["td"] = (a["td"] + b["td"]) / 2
+                if "roll" in a and "roll" in b:  # a held, turned pose (the karambit inspect's look) keeps its turn between keys
+                    mid["roll"] = (a["roll"] + b["roll"]) / 2
                 # the left hand keeps the earlier key's slide to the midpoint: it lets go only after contact, between
                 # the midpoint and the key that drops it (review 2026-11-29: it left the katana before the cut landed)
                 if a.get("leftDrop"):
@@ -337,7 +339,7 @@ def solve(weapon, write=True):
                 g2, t2 = np.array(k["g2"], float), np.array(k["t2"], float)
                 # the wrist bend (wf, about the fist's X) is searched too: it lets an edge lead a sideways cut while
                 # the forearm still rises from below (a straight wrist is preferred)
-                flexes = [tuple(k["wf"])] if "wf" in k else (NO_BEND if weapon in DETAILED else [f for f in FLEXES if butt_ok(hold, f) and grip_ok(weapon, hold, f)])
+                flexes = [tuple(k["wf"])] if "wf" in k else (NO_BEND if weapon in DETAILED or weapon == "Knife" else [f for f in FLEXES if butt_ok(hold, f) and grip_ok(weapon, hold, f)])
                 for sc in SCALES:
                     t2s = g2 + (t2 - g2) * sc
                     for td in tds:
@@ -422,7 +424,7 @@ def solve(weapon, write=True):
                 lead = max(-k.get("maxLead", 20), min(k.get("maxLead", 20), lead))
             best = None
             rolls = range(-k.get("rollRange", 45), k.get("rollRange", 45) + 1, 5) if k.get("autoRoll", True) else [0]
-            flexes = [tuple(k["wf"])] if "wf" in k else (NO_BEND if weapon in DETAILED else [f for f in FLEXES if butt_ok(hold, f) and grip_ok(weapon, hold, f)])
+            flexes = [tuple(k["wf"])] if "wf" in k else (NO_BEND if weapon in DETAILED or weapon == "Knife" else [f for f in FLEXES if butt_ok(hold, f) and grip_ok(weapon, hold, f)])
             for r0 in rolls:
                 fr = rotate_about(edge0, axis, lead + k.get("roll", 0) + r0)
                 W = frame(axis, fr)

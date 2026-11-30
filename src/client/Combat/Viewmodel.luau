@@ -26,7 +26,7 @@ local ID = CFrame.identity
 
 local HIP = {
 	Pistol = CFrame.new(0.32, -0.36, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-2)),
-	Knife = CFrame.new(0.38, -0.42, -0.75) * CFrame.Angles(rad(-30), rad(12), rad(-15)),
+	Knife = CFrame.new(0.486, -0.391, -1.060) * CFrame.Angles(rad(84), rad(26), rad(99)),
 	SMG = CFrame.new(0.32, -0.42, -0.8) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	Shotgun = CFrame.new(0.36, -0.5, -0.72) * CFrame.Angles(rad(2), rad(4), rad(-3)), -- low + right: the stock runs off the corner
 	MG = CFrame.new(0.3, -0.46, -0.7) * CFrame.Angles(rad(2), rad(4), rad(-3)),
@@ -310,8 +310,8 @@ local GRIPS = { -- tools/anim/grips.py (generated): per melee, the closed right-
 		KnucklePad = { cf = CFrame.new(0.0200, -0.0756, -0.0605, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
 		Heel = { cf = CFrame.new(0.0200, -0.0053, 0.0494, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.030, 0.120, 0.040) },
 		Web = { cf = CFrame.new(0.0200, -0.0756, -0.0605, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
-		IndexFinger = { cf = CFrame.new(-0.0650, 0.1328, -0.0342, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.032, 0.030, 0.100) },
-		IndexBase = { cf = CFrame.new(-0.0650, 0.1117, 0.0112, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.040, 0.040, 0.040) },
+		IndexFinger = { cf = CFrame.new(-0.0650, 0.1159, 0.0021, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.150, 0.030, 0.034) },
+		IndexBase = { cf = CFrame.new(-0.0560, -0.0010, -0.0881, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.020, 0.020, 0.020) },
 		Thumb = { cf = CFrame.new(0.0200, 0.0986, 0.0867, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.030, 0.100, 0.035) },
 		ThumbBase = { cf = CFrame.new(0.0200, 0.0575, 0.0565, 1.0000, 0.0000, 0.0000, 0.0000, 0.9068, -0.4215, 0.0000, 0.4215, 0.9068), size = Vector3.new(0.035, 0.045, 0.050) },
 	},
@@ -679,6 +679,9 @@ local SIMPLE = {
 	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft); hold = where its
 	-- straight forearm comes from at rest (camera space): low left, so it crosses diagonally instead of filling the bottom
 	-- (fist = grip-space offset off LeftGrip; hold = where the straight forearm comes from, camera space)
+	-- the plain knife (user ref 2026-11-30 knife_hold_ss1): the left block fist up as a guard at the lower left, its forearm
+	-- in from the bottom-left corner; it stays there through both swings (ss2, ss3)
+	Knife = { fist = Vector3.zero, guard = Vector3.new(-0.39, -0.37, -0.9), hold = Vector3.new(-1.0, -1.4, -0.2) },
 	-- the Firebreak: two hands apart (user 2026-11-30 "No, two hands", after the one-handed video round): the left block
 	-- fist on the tape below the detailed right hand, its forearm in from the bottom edge
 	Firebreak = { fist = Vector3.new(-0.120, -0.450, -0.040), hold = Vector3.new(-1.6, -1.4, -0.5) },
@@ -915,12 +918,7 @@ for _, name in names do
 	local ringMark = gun.model:FindFirstChild("Ring", true)
 	if ringMark and ringMark:IsA("Attachment") and armGrip and HOLD[name] then
 		local h = HOLD[name]:VectorToWorldSpace(Vector3.xAxis) -- the ring's hole axis
-		local az = HOLD[name]:VectorToWorldSpace(Vector3.zAxis)
-		if az.Y < 0 then
-			az = -az
-		end
-		local fwd = Vector3.new(0, az.Z, -az.Y).Unit -- forward off the knuckles, away from the wrist (tools/anim/grips.py f)
-		gun.ring = { at = inGrip(ringMark.WorldPosition), fwd = fwd, align = h:Cross(fwd).Unit }
+		gun.ring = { at = inGrip(ringMark.WorldPosition), axis = h.Unit }
 	end
 	if simple and simple.guard then
 		gun.simple = simple -- a camera-space guard fist: no LeftGrip on the weapon
@@ -1552,7 +1550,7 @@ end
 
 -- Knife swing (side 1 forehand, -1 backhand); from another weapon it shows the knife
 -- for the swing, then swaps back.
-function Viewmodel.slash(dur, side, move)
+function Viewmodel.slash(dur, side, move, ownCues)
 	quickBack = quickBack or (current ~= "Knife" and current) or nil
 	local back = quickBack
 	if back then
@@ -1563,7 +1561,7 @@ function Viewmodel.slash(dur, side, move)
 		quickBack = nil
 		swap(back)
 		play(Poses.equip, 0.25)
-	end, not keys and Poses.cues.slash or nil) -- the picks time their own whoosh (Combat/Knife)
+	end, (not keys or ownCues) and Poses.cues.slash or nil) -- the picks time their own whoosh (Combat/Knife); the plain knife keeps its cue
 end
 
 -- Knife-slot inspect (Karambit): the keyed raise (MeleeMoves.KarambitInspect) with the ring spin on the index finger
@@ -1785,11 +1783,11 @@ local function update(dt)
 		local c1 = gunNow.holdC1 * holdCF * CFrame.Angles(0, 0, rad(-twistNow)) * turnCF:Inverse()
 			* CFrame.Angles(0, rad(-flexYNow), 0) * CFrame.Angles(rad(-flexNow), 0, 0)
 		if spinBlendNow > 0 then
-			-- weapon = grip * SPIN * flex * hold: the ring slides out to the fingertip, the knife turns its hole onto the
-			-- straightened finger and spins about it (C1 gains SPIN^-1 on the right)
+			-- weapon = grip * SPIN * flex * hold: the knife flips round the index finger in its ring (the hole's axis),
+			-- worked 0.05 out along the finger while the hand is open (C1 gains SPIN^-1 on the right)
 			local r = gunNow.ring
-			local spin = CFrame.new(r.at + r.fwd * (0.07 * spinBlendNow)) * CFrame.fromAxisAngle(r.fwd, rad(spinNow))
-				* CFrame.fromAxisAngle(r.align, rad(90 * spinBlendNow)) * CFrame.new(-r.at)
+			local spin = CFrame.new(r.at + r.axis * (0.05 * spinBlendNow)) * CFrame.fromAxisAngle(r.axis, rad(spinNow))
+				* CFrame.new(-r.at)
 			c1 = c1 * spin:Inverse()
 		end
 		gunNow.hold.C1 = c1
@@ -2059,7 +2057,9 @@ local function update(dt)
 	local g = arms.root.CFrame * arms.rootToGrip
 	if gun.simple and gun.simple.guard and not oneHand then
 		showShell(nil)
-		simpleArm(true, cam:PointToWorldSpace(gun.simple.guard), 0, cam, nil, gun.simple.hold)
+		-- a keyed move can take the guard arm away whole (the plain knife's slash, user ref ss3: only the right arm)
+		local slide = action and action.pose == MeleeMoves.pose and MeleeMoves.leftSlide or Vector3.zero
+		simpleArm(true, cam:PointToWorldSpace(gun.simple.guard + slide), 0, cam, nil, (gun.simple.hold or ARM_HOLD) + slide)
 	elseif gun.simple and not oneHand then
 		local at, reach, shell = gun.rest, arg and arg.arm or 0, nil
 		if action and action.pose == Poses.breakAction then

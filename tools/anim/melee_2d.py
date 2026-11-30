@@ -13,7 +13,8 @@ HEAD = {
     "Firebreak": (0, -0.085, -1.527),  # between the Tip (edge) and Pick markers: the head's centre
     "Hawk": (0, -0.047, -0.685),
     "Tsukiyo": (0, 0.164, -2.55),  # the blade tip
-    "Karambit": (0, -0.215, -0.405),  # the claw's Tip attachment
+    "Karambit": (0, -0.215, -0.405),
+    "Knife": (0, 0, -0.675),  # the plain knife's Tip  # the claw's Tip attachment
     "Ripsaw": (0, -0.02, -1.75),  # the bar's nose
 }
 

@@ -52,7 +52,7 @@ local HIP = {
 	-- The business end points OUT into the world like the plain knife's blade: grip->head . camera look 0.70-0.84 (the
 	-- knife 0.92), the edge facing away; the fist low right, its forearm in from the bottom right. Solved + checked offline
 	-- (tools/anim/melee_solve.py -> melee.py renders, dot check, whole-arm clip scan).
-	Karambit = CFrame.new(0.760, -0.508, -1.190) * CFrame.Angles(rad(71), rad(-40), rad(92)),
+	Karambit = CFrame.new(0.225, -0.235, -0.588) * CFrame.Angles(rad(76), rad(-29), rad(71)),
 	Hawk = CFrame.new(0.511, -0.331, -0.568) * CFrame.Angles(rad(60), rad(56), rad(-66)),
 	-- the katana: blade up and out ahead, the right fist low on the grip by the pommel, the left above it by the guard
 	Tsukiyo = CFrame.new(0.303, -0.783, -0.981) * CFrame.Angles(rad(48), rad(60), rad(-70)),
@@ -111,7 +111,7 @@ local HOLD = {
 	-- 90 deg about the haft so their flat side faces the camera (edge-on they read as a thin line)
 	-- (melee rest pass 2026-11-28: the turn round the handle sets the haft-to-forearm angle, Rz turns the edge in, a
 	-- CFrame.new along the haft slides the fist up it (Firebreak) or down onto the butt (no pommel in the wrist cuff))
-	Karambit = CFrame.Angles(rad(75), 0, 0) * CFrame.new(0, 0, -0.05), -- the Knuckler's hold for now; Lane B re-poses the karambit (reverse grip, finger in the ring)
+	Karambit = CFrame.Angles(rad(-105), 0, 0) * CFrame.Angles(0, 0, rad(180)) * CFrame.new(0, 0, -0.07), -- reverse grip (user video 2026-11-30): the claw out of the pinky side curling forward, the ring at the index finger (the knife slid back so the ring meets it)
 	Hawk = CFrame.Angles(rad(75), 0, 0) * CFrame.Angles(0, 0, rad(1)) * CFrame.new(0, 0, -0.05), -- in the posed hand along its pistol-grip line (Rx 75); edge in, spike back (Rz 1: the user screenshot 2026-11-30, head side-on, edge left)
 	Tsukiyo = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(13)), -- right fist at the guard, the left below it by the pommel (DI2 katana)
 	-- axe edges (kit -Y) turn IN toward the crosshair, pick / spike out (user 2026-11-27: "facing the wrong way";

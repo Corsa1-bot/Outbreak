@@ -7,6 +7,7 @@ local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Net = require(script.Parent.Parent.Net)
 local Viewmodel = require(script.Parent.Viewmodel)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
+local MeleeCam = require(script.Parent.MeleeCam)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Impact = require(script.Parent.Parent.FX.Impact)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
@@ -108,8 +109,15 @@ function Knife.slash()
 	if move then
 		task.delay(math.max(0, hitDelay - 0.08), Sfx.play, (PICK[cfg.Name] or PICK.Karambit).whoosh)
 	end
-	-- wind-up: tiny pull the other way, then the punch lands with the arc
-	FirstPerson.kick(0.5, -0.8 * side, 1.2 * side)
+	-- the view moves with a keyed move (MeleeCam: Hawk, Karambit); else a tiny wind-up pull, then the arc's punch
+	local camKeys = move and MeleeCam.keys[move.Name]
+	if camKeys then
+		FirstPerson.path(function(u)
+			return MeleeCam.sample(camKeys, u)
+		end, move.Time)
+	else
+		FirstPerson.kick(0.5, -0.8 * side, 1.2 * side)
+	end
 
 	local goal = target(root)
 	if goal then

@@ -661,8 +661,9 @@ return {
 		HitDelay = 0.12,
 		LungeTime = 0.08,
 		-- swings in turn (client feel only; Combat/MeleeMoves has the poses): Hit = s to contact
-		-- (Lane B 2026-11-30, the user's karambit video: a slash right to left, a reach-and-hooking pull, a forward stab)
-		Moves = { { Name = "KarambitSlash", Time = 0.42, Hit = 0.13 }, { Name = "KarambitHook", Time = 0.48, Hit = 0.19 }, { Name = "KarambitStab", Time = 0.45, Hit = 0.15 } },
+		-- (Lane B 2026-11-30, the user's karambit video Cod83-AX3WA frame by frame, its own timing: the swing runs on past
+		-- Cooldown off screen and back, a click after Cooldown cuts it)
+		Moves = { { Name = "KarambitSlash", Time = 0.7, Hit = 0.11 }, { Name = "KarambitHook", Time = 0.93, Hit = 0.38 }, { Name = "KarambitStab", Time = 0.75, Hit = 0.17 } },
 	},
 	Hawk = { -- tomahawk: slower chops that hit harder and reach further
 		KnifeSlot = true,

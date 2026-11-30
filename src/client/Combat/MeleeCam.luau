@@ -64,14 +64,14 @@ MeleeCam.keys = {
 		{ 0.75, -0.4, 0.4, -1.0 },
 		{ 1, 0, 0, 0 },
 	},
-	-- Karambit (knife slot, the user's video): small and quick: the view follows the slash left, the hook's pull right,
-	-- the stab dips in
+	-- Karambit (knife slot, the user's video Cod83-AX3WA, its timing): small: the view leans left with the dip and follows
+	-- the sweep right; the stab slot's big cut across to the left; the hook held, then pulled down
 	KarambitSlash = {
 		{ 0, 0, 0, 0 },
-		{ 0.12, 0.3, -0.8, 0.8 },
-		{ 0.31, -0.3, 1.0, -1.2 },
-		{ 0.42, -0.4, 1.2, -1.2 },
-		{ 0.7, -0.1, 0.3, -0.3 },
+		{ 0.1, 0.3, 0.8, -0.8 },
+		{ 0.16, -0.3, -1, 1.2 },
+		{ 0.24, -0.4, -1.2, 1.2 },
+		{ 0.5, -0.1, -0.3, 0.3 },
 		{ 1, 0, 0, 0 },
 	},
 	-- the inspect: the view tips down a touch to the hand and follows the spin a little
@@ -84,18 +84,20 @@ MeleeCam.keys = {
 	},
 	KarambitHook = {
 		{ 0, 0, 0, 0 },
-		{ 0.15, 0.6, 0.6, -0.6 },
-		{ 0.4, -0.6, -0.8, 1.0 },
-		{ 0.52, -0.8, -1.0, 1.0 },
-		{ 0.78, -0.2, -0.2, 0.2 },
+		{ 0.07, 0.6, 0.2, -0.2 },
+		{ 0.35, 0.6, 0.4, -0.4 },
+		{ 0.41, -0.8, -0.6, 0.8 },
+		{ 0.47, -1, -0.6, 0.6 },
+		{ 0.75, -0.2, -0.1, 0.1 },
 		{ 1, 0, 0, 0 },
 	},
 	KarambitStab = {
 		{ 0, 0, 0, 0 },
-		{ 0.14, 0.4, -0.2, 0.3 },
-		{ 0.33, -1.0, 0.2, -0.4 },
-		{ 0.45, -1.0, 0.2, -0.3 },
-		{ 0.75, -0.2, 0, 0 },
+		{ 0.09, 0.4, -0.4, 0.4 },
+		{ 0.18, 0.8, -0.6, 0.6 },
+		{ 0.23, -1, 1, -1.2 },
+		{ 0.31, -1, 1.2, -1 },
+		{ 0.6, -0.2, 0.2, 0 },
 		{ 1, 0, 0, 0 },
 	},
 	HawkHook = {

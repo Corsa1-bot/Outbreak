@@ -15,11 +15,17 @@ import melee_solve as ms
 import melee_2d as m2
 
 MAX_DEG, MIN_TIP, MAX_TIP, MIN_SIZE, MAX_ENDON, MAX_COVER = 30.0, 0.05, 0.5, 0.6, 0.7, 0.20
+# the Karambit copies the user's videos frame by frame (lead 2026-11-30: "the user's video wins over our 30 deg/frame turn
+# gate"): its claw flips (the wrist rolling the claw over in one 30 fps video frame, melee_author fore_turn) may turn up
+# to FLIP_DEG per frame, evenly (no pops); mid-flip the claw sweeps through pointing into the screen, as in the video, so
+# those frames skip the tip <= MAX_TIP and size rules (never facing the player: tip >= MIN_TIP still holds). No pops: a
+# sample over MAX_DEG may not turn more than POP x both its neighbours (a spike, not a flip spread over its frames)
+VIDEO_FLIPS, FLIP_DEG, POP = {"KarambitSlash", "KarambitHook", "KarambitStab", "KarambitInspect"}, 135.0, 1.8
 ARM_R = 0.16  # the sleeve's half width (Arms kit Sleeve 0.32)
 SLEEVE_BACK = 0.85 + float(re.search(r"local SLEEVE_GUN, SLEEVE_MELEE, SLEEVE_RIGHT = [\d.]+, [\d.]+, ([\d.]+)", open(ma.VM_PATH, encoding="utf-8").read()).group(1))
 WEAPON = {"KnifeSwing": "Knife", "Axe": "Firebreak", "Hawk": "Hawk", "Karambit": "Karambit", "Katana": "Tsukiyo"}
-TIME = {"KnifeSwing1": 0.5, "KnifeSwing2": 0.6, "AxeOverhead": 1.0, "AxeCleave": 0.85, "AxeJab": 0.5, "HawkChop": 0.62, "HawkHook": 0.7, "KarambitSlash": 0.42,
-        "KarambitHook": 0.48, "KarambitStab": 0.45, "KarambitInspect": 3.8, "KatanaDiag": 0.55, "KatanaFlat": 0.62, "KatanaThrust": 0.45}
+TIME = {"KnifeSwing1": 0.5, "KnifeSwing2": 0.6, "AxeOverhead": 1.0, "AxeCleave": 0.85, "AxeJab": 0.5, "HawkChop": 0.62, "HawkHook": 0.7, "KarambitSlash": 0.7,
+        "KarambitHook": 0.93, "KarambitStab": 0.75, "KarambitInspect": 3.8, "KatanaDiag": 0.55, "KatanaFlat": 0.62, "KatanaThrust": 0.45}
 LUNE = os.path.expanduser("~/.tools/bin/lune")
 data = json.loads(subprocess.run([LUNE, "run", "tools/anim/melee_dense.luau", "0.005"], cwd=ma.ROOT, capture_output=True,
                                  text=True, check=True).stdout)
@@ -64,7 +70,7 @@ for move, rows in data.items():
         x, y = m2.screen(q)
         return -m <= x <= 1 + m and -m <= y <= 1 + m
 
-    rest_len, worst_cov = None, (0, 0)
+    rest_len, worst_cov, rates = None, (0, 0), []
     for u, p, r, tw, l, wf, wy in rows:
         K = np.eye(4)
         K[:3, :3], K[:3, 3] = angles(r), p
@@ -74,6 +80,14 @@ for move, rows in data.items():
         W = G @ FX @ hold[:3, :3] @ ms.Rz(math.radians(tw))
         tip = float(-(W @ np.array([0, 0, -1.0]))[2])
         fist = G4[:3, 3]
+        rate = 0.0
+        if prevW is not None:
+            dd = prevW.T @ W
+            rate = math.degrees(math.acos(max(-1, min(1, (np.trace(dd) - 1) / 2)))) * du_frame / 0.005
+        flip = move in VIDEO_FLIPS and rate > MAX_DEG
+        rates.append((u, rate))
+        if os.environ.get("GATE_TRACE") == move:  # GATE_TRACE=<move>: per-sample turn and tip
+            print("  u %.3f turn %5.1f tip %.2f%s" % (u, rate, tip, " flip" if flip else ""))
         F4 = np.eye(4)
         F4[:3, :3] = FX
         tp = (G4 @ F4 @ hold @ np.array([*(ms.Rz(math.radians(tw)) @ head[:3]), 1.0]))[:3]
@@ -82,7 +96,7 @@ for move, rows in data.items():
             rest_len = size
         # (an inspect presents the weapon and spins it off the grip, MeleeMoves.inspectSpin: the in-grip length isn't
         # what shows, so the no-shrinking-follow-through rule is for swings only)
-        if size is not None and "Inspect" not in move and (onscreen(fist) or onscreen(tp)) and size < MIN_SIZE * rest_len:
+        if size is not None and "Inspect" not in move and not flip and (onscreen(fist) or onscreen(tp)) and size < MIN_SIZE * rest_len:
             fails.append("u %.3f size %.2f of rest" % (u, size / rest_len))
         d = G @ ma.FORE_G
         elbow = fist - d * 0.85
@@ -104,18 +118,20 @@ for move, rows in data.items():
             min_tip = (tip, u)
         if tip > max_tip[0]:
             max_tip = (tip, u)
-        if tip < MIN_TIP or tip > MAX_TIP:
+        if tip < MIN_TIP or (tip > MAX_TIP and not flip):
             fails.append("u %.3f tip %.2f" % (u, tip))
         if prevW is not None:
-            d = prevW.T @ W
-            ang = math.degrees(math.acos(max(-1, min(1, (np.trace(d) - 1) / 2))))
-            rate = ang * du_frame / 0.005
             if rate > worst_rate[0]:
                 worst_rate = (rate, u)
-            if rate > MAX_DEG:
+            if rate > (FLIP_DEG if move in VIDEO_FLIPS else MAX_DEG):
                 fails.append("u %.3f turn %.0f deg/frame" % (u, rate))
         prevW = W
+    if move in VIDEO_FLIPS:  # (a spike between the samples next to it, 0.005 u: an even flip ramps through its frames)
+        for i in range(1, len(rates) - 1):
+            u, r = rates[i]
+            if r > MAX_DEG and r > POP * max(rates[i - 1][1], rates[i + 1][1]):
+                fails.append("u %.3f pop %.0f deg/frame" % (u, r))
     bad += len(fails)
     print("%-13s %-9s tip %.2f-%.2f  max turn %4.1f deg/frame @%.3f  cover %2.0f%% @%.2f  %s" % (
-        move, w, min_tip[0], max_tip[0], worst_rate[0], worst_rate[1], worst_cov[0] * 100, worst_cov[1], ("FAIL " + "; ".join(fails[:6]) + (" ..." if len(fails) > 6 else "")) if fails else "ok"))
+        move, w, min_tip[0], max_tip[0], worst_rate[0], worst_rate[1], worst_cov[0] * 100, worst_cov[1], ("FAIL " + "; ".join(fails[:int(os.environ.get("GATE_N", 6))]) + (" ..." if len(fails) > 6 else "")) if fails else "ok"))
 sys.exit(1 if bad else 0)

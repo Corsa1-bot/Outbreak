@@ -94,3 +94,4 @@
 - 2026-11-27 (user): the left hand is ALWAYS the simplified block fist (Viewmodel SIMPLE), melee included (Firebreak, Tsukiyo, Ripsaw); never the posed detailed hand.
 - 2026-11-28 (user): reloads: every reload plays the EMPTY reload (all guns); no wide profile turn / extended arm; the Vandal is option C, canted close and low (assets/anim-review/vandal/options.png).
 - Melee holds follow the user's screenshots (2026-11-28): Firebreak one-handed at rest and in swings (left arm away); Knuckler shows a left guard fist; katana near-vertical from the bottom edge; Ripsaw bar upright.
+- 2026-11-30 (user): the karambit replaces the Knuckler (Lane A model; Lane B moves from the user's video 3jTjra0vEqM: reverse grip, index finger in the ring, slashes / hooking pulls / stab; no left hand). The Firebreak follows the user's video oxlSfnAg40M (one hand, heavy swings, camera motion).

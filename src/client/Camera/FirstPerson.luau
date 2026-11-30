@@ -44,13 +44,40 @@ function FirstPerson.kick(pitch, yaw, roll)
 	kick:impulse(v * 2 * kick.speed)
 end
 
+-- A keyed offset played over `duration` s (melee swings: Combat/MeleeCam): sampler(u) -> Vector3 degrees (pitch, yaw,
+-- roll) on top of the kick spring, applied the same way (pitch / yaw as deltas, so the view returns when it ends at 0).
+-- A new path replaces the old one where it stands (the old one's offset blends out over 0.12 s).
+local path, pathT0, pathDur, pathFrom, pathLast = nil, 0, 1, Vector3.zero, Vector3.zero
+function FirstPerson.path(sampler, duration: number)
+	pathFrom = pathLast
+	path, pathT0, pathDur = sampler, os.clock(), math.max(duration, 0.05)
+end
+
+local function pathOffset(): Vector3
+	if not path then
+		pathLast = pathLast * 0.8 -- an interrupted path settles back
+		return pathLast
+	end
+	local t = os.clock() - pathT0
+	local u = t / pathDur
+	if u >= 1 then
+		path = nil
+		pathLast = Vector3.zero
+		return pathLast
+	end
+	local v = path(u) * math.rad(1) * Settings.get("Shake")
+	local blend = math.clamp(t / 0.12, 0, 1)
+	pathLast = pathFrom:Lerp(v, blend) -- (a fresh swing starts where the last one was)
+	return pathLast
+end
+
 -- Permanent upward drift (degrees), e.g. recoil climb.
 function FirstPerson.climb(pitch)
 	climb += math.rad(pitch)
 end
 
 RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, function(dt)
-	local p = kick:update(dt)
+	local p = kick:update(dt) + pathOffset()
 	local d = p - applied
 	applied = p
 	-- sensitivity: hip x the ADS multiplier, blended by aim amount
@@ -64,7 +91,7 @@ RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, 
 	end
 	-- CamOverride: the death screen drives the camera (spectate / results orbit)
 	if inMenu or player:GetAttribute("CamOverride") then
-		climb, lastPitch = 0, nil
+		climb, lastPitch, path = 0, nil, nil
 		return
 	end
 	local camera = workspace.CurrentCamera

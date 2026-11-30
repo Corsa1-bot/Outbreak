@@ -53,12 +53,12 @@ local HIP = {
 	-- knife 0.92), the edge facing away; the fist low right, its forearm in from the bottom right. Solved + checked offline
 	-- (tools/anim/melee_solve.py -> melee.py renders, dot check, whole-arm clip scan).
 	Knuckler = CFrame.new(0.760, -0.508, -1.190) * CFrame.Angles(rad(71), rad(-40), rad(92)),
-	Hawk = CFrame.new(0.522, -0.661, -1.196) * CFrame.Angles(rad(3), rad(1), rad(-26)),
+	Hawk = CFrame.new(0.511, -0.331, -0.568) * CFrame.Angles(rad(60), rad(56), rad(-66)),
 	-- the katana: blade up and out ahead, the right fist low on the grip by the pommel, the left above it by the guard
 	Tsukiyo = CFrame.new(0.303, -0.783, -0.981) * CFrame.Angles(rad(48), rad(60), rad(-70)),
 	-- head up and out ahead, haft leaning right (DI2 fire axe / sledge), edge forward and in; right fist up the haft, the
 	-- left block fist low by the knob (hands apart, DI2 two-hander)
-	Firebreak = CFrame.new(0.384, -0.806, -1.716) * CFrame.Angles(rad(31), rad(25), rad(-69)),
+	Firebreak = CFrame.new(0.776, -0.476, -0.862) * CFrame.Angles(rad(46), rad(65), rad(-58)),
 	-- low and forward, the bar out ahead toward the centre, right hand on the rear grip, left on the side of the loop
 	Ripsaw = CFrame.new(0.318, -0.970, -0.972) * CFrame.Angles(rad(101), rad(-53), rad(121)),
 }
@@ -112,11 +112,11 @@ local HOLD = {
 	-- (melee rest pass 2026-11-28: the turn round the handle sets the haft-to-forearm angle, Rz turns the edge in, a
 	-- CFrame.new along the haft slides the fist up it (Firebreak) or down onto the butt (no pommel in the wrist cuff))
 	Knuckler = CFrame.Angles(rad(75), 0, 0) * CFrame.new(0, 0, -0.05), -- the D-guard (weapon -Y) over the fingers, blade out past the thumb (user 2026-11-29: it was held the wrong way round: Rz -124 put the guard beside the wrist)
-	Hawk = CFrame.Angles(rad(75), 0, 0) * CFrame.Angles(0, 0, rad(-59)) * CFrame.new(0, 0, -0.05), -- in the posed hand along its pistol-grip line (Rx 75); edge in, spike back
+	Hawk = CFrame.Angles(rad(75), 0, 0) * CFrame.Angles(0, 0, rad(1)) * CFrame.new(0, 0, -0.05), -- in the posed hand along its pistol-grip line (Rx 75); edge in, spike back (Rz 1: the user screenshot 2026-11-30, head side-on, edge left)
 	Tsukiyo = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(13)), -- right fist at the guard, the left below it by the pommel (DI2 katana)
 	-- axe edges (kit -Y) turn IN toward the crosshair, pick / spike out (user 2026-11-27: "facing the wrong way";
 	-- with +90 the edge pointed away to the right). Hawk above too.
-	Firebreak = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(-20)) * CFrame.new(0, 0, 0.55), -- the haft square across the posed hand (Rx 75 put the long haft into the wrist cuff) -- the fist mid-haft (user ref: the handle runs on below the hand)
+	Firebreak = CFrame.Angles(rad(90), 0, 0) * CFrame.Angles(0, 0, rad(-20)) * CFrame.new(0, 0, 0.31), -- the haft square across the posed hand (Rx 75 put the long haft into the wrist cuff); one hand low, just above the tape rings (user video 2026-11-30; on the rings they cut through the posed fingers)
 	Ripsaw = CFrame.Angles(rad(54), 0, 0) * CFrame.Angles(0, 0, rad(-154)) * CFrame.new(0, 0, -0.12),
 }
 -- Action poses rotate around the elbow (grip space), so the forearm stays low instead of
@@ -241,7 +241,7 @@ if rightMain then
 end
 -- the detailed hand grown about the grip for a melee held far out (user 2026-11-29: the Firebreak's right hand read
 -- too small next to the near left block fist); every other weapon keeps it at 1
-local HAND_SCALE = { Firebreak = 1.35 }
+local HAND_SCALE = {} -- (Firebreak 1.35 while it sat 1.7 out; its fist is close again since 2026-11-30)
 local handBase = {}
 do
 	local grip = arms.model:FindFirstChild("RightGrip", true)
@@ -573,7 +573,7 @@ local SIMPLE = {
 	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft); hold = where its
 	-- straight forearm comes from at rest (camera space): low left, so it crosses diagonally instead of filling the bottom
 	-- (fist = grip-space offset off LeftGrip; hold = where the straight forearm comes from, camera space)
-	Firebreak = { fist = Vector3.new(-0.120, -0.720, 0.080), hold = Vector3.new(-1.6, -1.4, -0.5) }, -- two hands (user 2026-11-29): the left block fist on the knob, its arm in from the lower left
+	-- (the Firebreak is one-handed again, its fist at the knob end: the user's reference video 2026-11-30)
 	-- (the Knuckler shows no left hand: user 2026-11-29)
 	-- every two-handed melee takes the block fist too (user 2026-11-27: the left hand is always the simplified one)
 	Tsukiyo = { fist = Vector3.new(-0.078, -0.150, -0.078), hold = Vector3.new(-1.3, -1.2, -0.3) }, -- on the tsuka below the right fist (DI2 order); whole-arm clean at rest, carried through the cuts

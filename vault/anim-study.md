@@ -182,3 +182,10 @@ fire axe 9:59, katana 10:22, sledgehammer 18:10), idle frames only, read in brow
   MEETS the fresh mag (o.meet, the user picked this "close and low" option C: up + tipped for the line-up beat, back down for the seat). A short cell under a pistol grip
   hides behind the right forearm: line it up a touch forward-left (o.lineOff), it slides onto the axis going up.
   Offline check: ANIMLAB_TRACE_ONLY=1 review.py -> trace.json muzzle/grip/fist/mag screen positions (tune before Play).
+
+## Firebreak video (user ref 2026-11-30: YouTube oxlSfnAg40M "FPP Melee Animset - Tweaking For More Powerful Attacks", 24 s, 720p; browser contact sheets, muted, nothing saved)
+- Rest (8.5 s, 10.4 s, 13.0 s): one hand low on a long haft at the bottom right, haft near vertical (leans a little right going up) along the right edge, head at / over the top.
+- Forehand (10.9-11.5 s, 20.4-21.0 s): the fist lifts, the haft stands up and tips toward the centre (head into view), whips right to left across the middle in ~0.2 s, ends laid out left with the fist at the bottom edge, held ~0.3 s, rises back.
+- Heavy overhead (1.7-3.0 s, 5.8-6.7 s, 14 s, 19 s): the fist rises, the axe cocks back over the head (the arm crosses the view, haft up-right off the top), held ~0.4 s, a very fast chop down (< 0.1 s), the axe stays below the frame ~0.3 s, recovers from the bottom right.
+- Camera: the horizon rolls / dips several degrees with the swings. Ours (Combat/MeleeCam): <= 4 deg, eased.
+- Our rig: the haft is square across the posed fist (no wrist bend), so a haft laid past ~45 deg left forces the forearm in from above; the fist goes down past the bottom edge there instead (as in the video).

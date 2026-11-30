@@ -12,6 +12,7 @@ local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Net = require(script.Parent.Parent.Net)
 local Viewmodel = require(script.Parent.Viewmodel)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
+local MeleeCam = require(script.Parent.MeleeCam)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Impact = require(script.Parent.Parent.FX.Impact)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
@@ -309,8 +310,17 @@ local function swing()
 	side = move.Mirror and -1 or 1
 	Viewmodel.swing(move.Name, move.Time, side, move.OneHand)
 	local feel = FEEL[weapon] or FEEL.Tsukiyo
-	-- wind-up: the view leans into it
-	FirstPerson.kick(0.6 * feel.kick, -0.6 * side, 1 * side)
+	-- the view moves with the swing: a keyed path where the move has one (MeleeCam, user 2026-11-30: heavy swings move
+	-- the camera), else the wind-up lean
+	local camKeys = MeleeCam.keys[move.Name]
+	if camKeys then
+		local mirror = Vector3.new(1, side, side)
+		FirstPerson.path(function(u)
+			return MeleeCam.sample(camKeys, u) * mirror
+		end, move.Time)
+	else
+		FirstPerson.kick(0.6 * feel.kick, -0.6 * side, 1 * side)
+	end
 	local first = inArc(camera())[1]
 	if first and cfg.Lunge > 0 then
 		task.delay(math.max(0, move.Hit - 0.1), lunge, root, first[2])

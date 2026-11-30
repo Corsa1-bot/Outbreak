@@ -62,7 +62,10 @@ local function clipTrims(parts: { BasePart }): number
 				return a.size < b.size
 			end)
 			local thin, long = ax[1], ax[3]
-			if thin.size <= THIN and long.size >= LONG * thin.size and long.size > 0.06 then
+			-- edge highlights count however short (the Hawk's bit edge is a chain of 0.05 strips whose end ones overhung the
+			-- bit's corners; user 2026-11-30: the white edge must follow the blade's outline)
+			local edgeStrip = p:GetAttribute("Slot") == "BladeEdge" and long.size > 0.03
+			if thin.size <= THIN and long.size >= LONG * thin.size and (long.size > 0.06 or edgeStrip) then
 				local hosts = {}
 				for _, q in parts do
 					if q ~= p and volume(q) > volume(p) then
@@ -183,6 +186,23 @@ local function wedge(name: string, like: BasePart, a: Vector3, b: Vector3, c: Ve
 	return w
 end
 
+-- a triangle p, q, r in a plane as two right-angled wedges (split at the foot of r on p-q)
+local function triangle(name: string, like: BasePart, p: Vector3, q: Vector3, r: Vector3, thick: Vector3)
+	local pq = q - p
+	local f = p + pq * math.clamp((r - p):Dot(pq) / pq:Dot(pq), 0.02, 0.98)
+	wedge(name .. "A", like, f, p, r, thick)
+	wedge(name .. "B", like, f, q, r, thick)
+end
+
+-- an edge highlight that runs ON the cutting edge from `from` to the point `to` and tapers to nothing there: a thin
+-- right-angled wedge, `width` wide at `from`, lying inside the blade (toward `inside`)
+local function edgeStrip(name: string, like: BasePart, from: Vector3, to: Vector3, inside: Vector3, width: number, thick: Vector3)
+	local dir = (to - from).Unit
+	local perp = inside - from
+	perp = (perp - dir * perp:Dot(dir)).Unit
+	return wedge(name, like, from, from + perp * width, to, thick)
+end
+
 local FIX = {}
 
 -- Knife: the clip point was two thin bars crossing in an X, each poking past the other (the "extended edges" at the
@@ -218,17 +238,28 @@ function FIX.Knife(model: Instance)
 	local thick = normal * blade.Size.X
 	wedge("TipUpper", blade, base, up, tipC, thick)
 	wedge("TipLower", blade, base, down, tipC, thick)
-	-- the edge highlight: the old belly bevel sat on whichever side the edge bevel runs on
+	-- the edge highlight: one strip ON the cutting edge from the blade's end to the point, tapering to nothing there
+	-- (user 2026-11-30: the old bar stuck out square past the tip and didn't cover the edge)
 	local edge = model:FindFirstChild("EdgeBevel", true)
+	local side = edge and ((edge.Position - cf.Position):Dot(across) > 0 and up or down) or up
+	if edge then
+		-- the straight edge bevel stops at the blade's end, where the tip strip takes over
+		local e = edge.CFrame
+		local axis = e.LookVector
+		local far = (tipC - e.Position):Dot(axis) > 0 and 1 or -1
+		local over = (e.Position + axis * far * edge.Size.Z / 2 - base):Dot(along * s)
+		if over > 0 and over < edge.Size.Z * 0.5 then
+			edge.Size = Vector3.new(edge.Size.X, edge.Size.Y, edge.Size.Z - over)
+			edge.CFrame = e - axis * far * over / 2
+		end
+	end
+	local like = edge or bevel
+	if like then
+		local width = edge and math.min(edge.Size.X, edge.Size.Y) or 0.012
+		edgeStrip("TipEdge", like, side, tipC, base, math.max(width, 0.01), normal * (blade.Size.X + 0.004))
+	end
 	if bevel then
-		local side = edge and ((edge.Position - cf.Position):Dot(across) > 0 and up or down) or up
-		local dir = (tipC - side).Unit
-		local inward = (base - side).Unit
-		local len = (tipC - side).Magnitude
-		local w = bevel.Size.Y
-		bevel.Size = Vector3.new(blade.Size.X + 0.004, w, len * 0.82)
-		local mid = side + dir * len * 0.45 + inward * (w / 2 + 0.002)
-		bevel.CFrame = CFrame.lookAt(mid, mid + dir, normal) * CFrame.Angles(0, 0, math.rad(90))
+		bevel:Destroy()
 	end
 	clip:Destroy()
 	belly:Destroy()
@@ -256,6 +287,63 @@ local FACES = {
 }
 function FIX.Karambit(model: Instance)
 	local rng = Random.new(7)
+	-- the edge: each segment's white strip narrower and flush inside the blade's cutting edge (it was 0.019 tall, half the
+	-- blade near the tip, and stood out past the edge); then one clean point: the design's three loose point pieces go,
+	-- a triangle from the last blade segment's end to the Tip marker takes their place, with the edge strip run to the point
+	local blades, edges = {}, {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local b = tonumber(d.Name:match("^Blade(%d+)$"))
+			local e = tonumber(d.Name:match("^Edge(%d+)$"))
+			if b then
+				blades[b] = d
+			elseif e then
+				edges[e] = d
+			end
+		end
+	end
+	local last, lastE = -1, nil
+	for i, e in edges do
+		local b = blades[i]
+		if b then
+			local up = b.CFrame.UpVector
+			local sgn = (e.Position - b.Position):Dot(up) >= 0 and 1 or -1
+			local d = up * sgn
+			-- straddles the edge a hair (0.0035 past the blade's face) so the segments' chord corners never show as teeth
+			-- beyond the white, and runs a little longer so neighbours overlap at the joints
+			local he = math.clamp(b.Size.Y * 0.4, 0.006, 0.012)
+			local off = (e.Position - b.Position):Dot(d)
+			e.Size = Vector3.new(b.Size.X + 0.0012, he, e.Size.Z + 0.006)
+			e.CFrame = e.CFrame + d * ((b.Size.Y / 2 + 0.0035 - he / 2) - off)
+		end
+	end
+	for i in blades do
+		last = math.max(last, i)
+	end
+	local tipAt
+	for _, d in model:GetDescendants() do
+		if d:IsA("Attachment") and d.Name == "Tip" then
+			tipAt = d.WorldPosition
+		end
+	end
+	local lb = blades[last]
+	lastE = edges[last]
+	if lb and tipAt and lastE then
+		for _, n in { "PointSpine", "PointEdge", "PointCore" } do
+			local p = model:FindFirstChild(n, true)
+			if p then
+				p:Destroy()
+			end
+		end
+		local cf, h = lb.CFrame, lb.Size / 2
+		local far = (tipAt - cf.Position):Dot(cf.LookVector) > 0 and 1 or -1
+		local endC = cf.Position + cf.LookVector * far * (h.Z - 0.003)
+		local toEdge = cf.UpVector * ((lastE.Position - cf.Position):Dot(cf.UpVector) >= 0 and 1 or -1)
+		local spine, edgeC = endC - toEdge * h.Y, endC + toEdge * h.Y
+		local thick = cf.RightVector * lb.Size.X
+		triangle("Point", lb, spine, edgeC, tipAt, thick)
+		edgeStrip("PointEdge", lastE, edgeC + toEdge * 0.0035, tipAt, spine, math.min(lastE.Size.Y, (spine - edgeC).Magnitude * 0.45), cf.RightVector * (lb.Size.X + 0.0012))
+	end
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") and p:IsA("Part") and p.Shape == Enum.PartType.Block and isFade(p) then
 			-- one finish for the whole fade (Metal rendered the purples near black at night; Accent came out plastic)

@@ -14,18 +14,19 @@ import melee_author as ma
 import melee_solve as ms
 import melee_2d as m2
 
+MAX_SPEED = 0.3  # the right fist's screen speed (screen heights per frame) while on screen: no jumps (approved swings <= 0.28)
 MAX_DEG, MIN_TIP, MAX_TIP, MIN_SIZE, MAX_ENDON, MAX_COVER = 30.0, 0.05, 0.5, 0.6, 0.7, 0.20
 # the Karambit copies the user's videos frame by frame (lead 2026-11-30: "the user's video wins over our 30 deg/frame turn
 # gate"): its claw flips (the wrist rolling the claw over in one 30 fps video frame, melee_author fore_turn) may turn up
 # to FLIP_DEG per frame, evenly (no pops); mid-flip the claw sweeps through pointing into the screen, as in the video, so
 # those frames skip the tip <= MAX_TIP and size rules (never facing the player: tip >= MIN_TIP still holds). No pops: a
 # sample over MAX_DEG may not turn more than POP x both its neighbours (a spike, not a flip spread over its frames)
-VIDEO_FLIPS, FLIP_DEG, POP = {"KarambitSlash", "KarambitHook", "KarambitStab", "KarambitInspect"}, 135.0, 1.8
+VIDEO_FLIPS, FLIP_DEG, POP = {"KarambitInspect"}, 135.0, 1.8  # (the swings: no exemption, user 2026-11-30 "when swinging the animations bug a little")
 ARM_R = 0.16  # the sleeve's half width (Arms kit Sleeve 0.32)
 SLEEVE_BACK = 0.85 + float(re.search(r"local SLEEVE_GUN, SLEEVE_MELEE, SLEEVE_RIGHT = [\d.]+, [\d.]+, ([\d.]+)", open(ma.VM_PATH, encoding="utf-8").read()).group(1))
 WEAPON = {"KnifeSwing": "Knife", "Axe": "Firebreak", "Hawk": "Hawk", "Karambit": "Karambit", "Katana": "Tsukiyo"}
-TIME = {"KnifeSwing1": 0.5, "KnifeSwing2": 0.6, "AxeOverhead": 1.0, "AxeCleave": 0.85, "AxeJab": 0.5, "HawkChop": 0.62, "HawkHook": 0.7, "KarambitSlash": 0.7,
-        "KarambitHook": 0.93, "KarambitStab": 0.75, "KarambitInspect": 3.8 * 1.35, "KatanaDiag": 0.55, "KatanaFlat": 0.62, "KatanaThrust": 0.45}
+TIME = {"KnifeSwing1": 0.5, "KnifeSwing2": 0.6, "AxeOverhead": 1.0, "AxeCleave": 0.85, "AxeJab": 0.5, "HawkChop": 0.62, "HawkHook": 0.7, "KarambitSlash": 0.84,
+        "KarambitHook": 1.12, "KarambitStab": 0.9, "KarambitInspect": 3.8 * 1.35, "KatanaDiag": 0.55, "KatanaFlat": 0.62, "KatanaThrust": 0.45}
 LUNE = os.path.expanduser("~/.tools/bin/lune")
 data = json.loads(subprocess.run([LUNE, "run", "tools/anim/melee_dense.luau", "0.005"], cwd=ma.ROOT, capture_output=True,
                                  text=True, check=True).stdout)
@@ -70,7 +71,7 @@ for move, rows in data.items():
         x, y = m2.screen(q)
         return -m <= x <= 1 + m and -m <= y <= 1 + m
 
-    rest_len, worst_cov, rates = None, (0, 0), []
+    rest_len, worst_cov, rates, prev_sp, worst_sp = None, (0, 0), [], None, (0, 0)
     for u, p, r, tw, l, wf, wy in rows:
         K = np.eye(4)
         K[:3, :3], K[:3, 3] = angles(r), p
@@ -85,9 +86,22 @@ for move, rows in data.items():
             dd = prevW.T @ W
             rate = math.degrees(math.acos(max(-1, min(1, (np.trace(dd) - 1) / 2)))) * du_frame / 0.005
         flip = move in VIDEO_FLIPS and rate > MAX_DEG
+        # frames where neither the fist nor the weapon's tip is on screen can't be seen: no turn / tip / size rules (a
+        # karambit swing turns its claw over while the hand dips below the screen, as in the user's video)
+        unseen = not (onscreen(fist, 0.05) or (tp[2] < -0.05 and onscreen(tp, 0.05)))
+        flip = flip or unseen
         rates.append((u, rate))
+        # the hand's speed on screen (screen heights per frame) while it is on screen at either end of the step
+        sp_now = m2.screen(fist) if fist[2] < -0.05 else None
+        if sp_now and prev_sp and (onscreen(fist) or prev_on):
+            v = math.hypot((sp_now[0] - prev_sp[0]) * m2.ASPECT, sp_now[1] - prev_sp[1]) * du_frame / 0.005
+            if v > worst_sp[0]:
+                worst_sp = (v, u)
+            if v > MAX_SPEED and "Inspect" not in move:
+                fails.append("u %.3f hand %.2f screen/frame" % (u, v))
+        prev_sp, prev_on = sp_now, onscreen(fist)
         if os.environ.get("GATE_TRACE") == move:  # GATE_TRACE=<move>: per-sample turn and tip
-            print("  u %.3f turn %5.1f tip %.2f%s" % (u, rate, tip, " flip" if flip else ""))
+            print("  u %.3f turn %5.1f tip %.2f%s fist %s tipAt %s" % (u, rate, tip, " flip" if flip else "", [round(v, 2) for v in m2.screen(fist)] if fist[2] < 0 else "behind", [round(v, 2) for v in m2.screen(tp)] if tp[2] < 0 else "behind"))
         F4 = np.eye(4)
         F4[:3, :3] = FX
         tp = (G4 @ F4 @ hold @ np.array([*(ms.Rz(math.radians(tw)) @ head[:3]), 1.0]))[:3]
@@ -123,7 +137,7 @@ for move, rows in data.items():
         if prevW is not None:
             if rate > worst_rate[0]:
                 worst_rate = (rate, u)
-            if rate > (FLIP_DEG if move in VIDEO_FLIPS else MAX_DEG):
+            if rate > (FLIP_DEG if move in VIDEO_FLIPS else MAX_DEG) and not unseen:
                 fails.append("u %.3f turn %.0f deg/frame" % (u, rate))
         prevW = W
     if move in VIDEO_FLIPS:  # (a spike between the samples next to it, 0.005 u: an even flip ramps through its frames)
@@ -132,6 +146,6 @@ for move, rows in data.items():
             if r > MAX_DEG and r > POP * max(rates[i - 1][1], rates[i + 1][1]):
                 fails.append("u %.3f pop %.0f deg/frame" % (u, r))
     bad += len(fails)
-    print("%-13s %-9s tip %.2f-%.2f  max turn %4.1f deg/frame @%.3f  cover %2.0f%% @%.2f  %s" % (
-        move, w, min_tip[0], max_tip[0], worst_rate[0], worst_rate[1], worst_cov[0] * 100, worst_cov[1], ("FAIL " + "; ".join(fails[:int(os.environ.get("GATE_N", 6))]) + (" ..." if len(fails) > 6 else "")) if fails else "ok"))
+    print("%-13s %-9s tip %.2f-%.2f  max turn %4.1f deg/frame @%.3f  hand %.2f/frame @%.3f  cover %2.0f%% @%.2f  %s" % (
+        move, w, min_tip[0], max_tip[0], worst_rate[0], worst_rate[1], worst_sp[0], worst_sp[1], worst_cov[0] * 100, worst_cov[1], ("FAIL " + "; ".join(fails[:int(os.environ.get("GATE_N", 6))]) + (" ..." if len(fails) > 6 else "")) if fails else "ok"))
 sys.exit(1 if bad else 0)

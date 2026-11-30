@@ -496,27 +496,33 @@ def solve(weapon, write=True):
                 # a video move (noMid): a one-frame gap is the wrist's even roll (fore_turn); a longer gap takes whichever
                 # of the roll, the plain slerp and the settled slerp keeps the tip in band with the evenest turn (a settle can re-roll one
                 # in-between all at once: a pop)
+                # "easeEnd": the last gap (into the rest) eases out: the pose follows smoothstep in time, at least 10
+                # in-betweens, so it settles into the exact rest with no step (karambit inspect, user 2026-11-30)
+                eased = mv.get("easeEnd") and i == len(solved) - 1
+                if eased:
+                    n = max(n, 10)
                 ts = [j / (n + 1) for j in range(1, n + 1)]
-                wms = [(wf0[0] + (wf[0] - wf0[0]) * t, wf0[1] + (wf[1] - wf0[1]) * t) for t in ts]
-                roll = [fore_turn(A[:3, :3], B[:3, :3], t) for t in ts]
-                if mv.get("noMid") and (u - u0) * mv.get("time", 1) <= 0.04:
+                ps = [t * t * (3 - 2 * t) for t in ts] if eased else ts  # the pose's fraction at each in-between
+                wms = [(wf0[0] + (wf[0] - wf0[0]) * t, wf0[1] + (wf[1] - wf0[1]) * t) for t in ps]
+                roll = [fore_turn(A[:3, :3], B[:3, :3], t) for t in ps]
+                if mv.get("noMid") and (u - u0) * mv.get("time", 1) <= 0.04 and not mv.get("bestFill"):
                     rots = roll
                 else:
-                    rots = [settle(slerp(A[:3, :3], B[:3, :3], t), flexed(hold, w)) for t, w in zip(ts, wms)]
+                    rots = [settle(slerp(A[:3, :3], B[:3, :3], t), flexed(hold, w)) for t, w in zip(ps, wms)]
                     if mv.get("noMid") and n:
                         def score(Rs):
                             seq = [A[:3, :3]] + Rs + [B[:3, :3]]
                             steps = [rot_angle(seq[k], seq[k + 1]) for k in range(len(seq) - 1)]
                             tips = [-(R @ flexed(hold, w)[:3, :3] @ np.array([0, 0, -1.0]))[2] for R, w in zip(Rs, wms)]
                             return 10 * max(0.0, max(tips) - 0.5) + max(steps) / max(1e-6, sum(steps) / len(steps))
-                        plain = [slerp(A[:3, :3], B[:3, :3], t) for t in ts]
+                        plain = [slerp(A[:3, :3], B[:3, :3], t) for t in ps]
                         rots = min((rots, roll, plain), key=score)
-                for j, (t, wm, R) in enumerate(zip(ts, wms, rots)):
+                for j, (t, pt, wm, R) in enumerate(zip(ts, ps, wms, rots)):
                     Gm = np.eye(4)
                     Gm[:3, :3] = R
-                    Gm[:3, 3] = A[:3, 3] + (B[:3, 3] - A[:3, 3]) * t
+                    Gm[:3, 3] = A[:3, 3] + (B[:3, 3] - A[:3, 3]) * pt
                     la, lb = np.array(ls0 or [0, 0, 0], float), np.array(ls or [0, 0, 0], float)
-                    lm = la + (lb - la) * t
+                    lm = la + (lb - la) * pt
                     full.append((u0 + (u - u0) * t, Gm, "", list(lm) if (ls0 or ls) else None, wm))
             full.append((u, G, note, ls, wf))
         if not mv.get("keepTime"):  # (a move copied frame by frame from a video keeps the video's timing)

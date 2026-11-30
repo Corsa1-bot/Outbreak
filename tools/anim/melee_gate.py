@@ -17,9 +17,9 @@ import melee_2d as m2
 MAX_DEG, MIN_TIP, MAX_TIP, MIN_SIZE, MAX_ENDON, MAX_COVER = 30.0, 0.05, 0.5, 0.6, 0.7, 0.20
 ARM_R = 0.16  # the sleeve's half width (Arms kit Sleeve 0.32)
 SLEEVE_BACK = 0.85 + float(re.search(r"local SLEEVE_GUN, SLEEVE_MELEE, SLEEVE_RIGHT = [\d.]+, [\d.]+, ([\d.]+)", open(ma.VM_PATH, encoding="utf-8").read()).group(1))
-WEAPON = {"Axe": "Firebreak", "Hawk": "Hawk", "Karambit": "Karambit", "Katana": "Tsukiyo"}
-TIME = {"AxeOverhead": 1.0, "AxeCleave": 0.85, "AxeJab": 0.5, "HawkChop": 0.62, "HawkHook": 0.7, "KarambitSlash": 0.42,
-        "KarambitHook": 0.48, "KarambitStab": 0.45, "KarambitInspect": 1.8, "KatanaDiag": 0.55, "KatanaFlat": 0.62, "KatanaThrust": 0.45}
+WEAPON = {"KnifeSwing": "Knife", "Axe": "Firebreak", "Hawk": "Hawk", "Karambit": "Karambit", "Katana": "Tsukiyo"}
+TIME = {"KnifeSwing1": 0.5, "KnifeSwing2": 0.5, "AxeOverhead": 1.0, "AxeCleave": 0.85, "AxeJab": 0.5, "HawkChop": 0.62, "HawkHook": 0.7, "KarambitSlash": 0.42,
+        "KarambitHook": 0.48, "KarambitStab": 0.45, "KarambitInspect": 3.8, "KatanaDiag": 0.55, "KatanaFlat": 0.62, "KatanaThrust": 0.45}
 LUNE = os.path.expanduser("~/.tools/bin/lune")
 data = json.loads(subprocess.run([LUNE, "run", "tools/anim/melee_dense.luau", "0.005"], cwd=ma.ROOT, capture_output=True,
                                  text=True, check=True).stdout)

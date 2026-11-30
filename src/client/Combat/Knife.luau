@@ -29,6 +29,11 @@ local PICK = {
 	Hawk = { whoosh = "HawkWhoosh", hit = "HawkHit", layer = "GoreSplat" },
 }
 
+-- the plain knife's own two-swing combo (user refs 2026-11-30: a smooth swing right across the screen out the bottom
+-- right, then a slash down to the bottom left; MeleeMoves KnifeSwing1/2). Client feel only: Time / Hit keep the knife's
+-- Swing 0.5 / HitDelay 0.17, and its own "Swing" cue (the default knife's sounds stay)
+local KNIFE_MOVES = { { Name = "KnifeSwing1", Time = 0.5, Hit = 0.17 }, { Name = "KnifeSwing2", Time = 0.5, Hit = 0.17 } }
+
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
 params.CollisionGroup = "Shot" -- also hits the boss's Ghost-group body (Services/Physics)
@@ -89,17 +94,18 @@ local function lunge(root, goal)
 	end)
 end
 
--- Inspect / flourish (the Karambit in the knife slot, user 2026-11-30): the ring spin round the index finger
+-- Inspect / flourish (the Karambit in the knife slot, user 2026-11-30): the user's video, one cycle (MeleeMoves.inspectSpin)
+local INSPECT_TIME = 3.8
 function Knife.inspect()
 	if KnifeSlot.key(player) ~= "Karambit" then
 		return
 	end
-	if Viewmodel.inspect("KarambitInspect", 1.8) then
+	if Viewmodel.inspect("KarambitInspect", INSPECT_TIME) then
 		local keys = MeleeCam.keys.KarambitInspect
 		if keys then
 			FirstPerson.path(function(u)
 				return MeleeCam.sample(keys, u)
-			end, 1.8)
+			end, INSPECT_TIME)
 		end
 	end
 end
@@ -117,11 +123,13 @@ function Knife.slash()
 	last = now
 	side = -side
 	-- knife-slot picks (Karambit / Hawk) swing their own moves in turn (MeleeMoves), with their own sounds (PICK)
-	local move = cfg.Moves and cfg.Moves[(combo % #cfg.Moves) + 1]
+	local moves = cfg.Moves or (cfg.Name == "Knife" and KNIFE_MOVES) or nil
+	local move = moves and moves[(combo % #moves) + 1]
 	combo += 1
 	local hitDelay = move and move.Hit or cfg.HitDelay
-	Viewmodel.slash(move and move.Time or cfg.Swing, move and 1 or side, move and move.Name)
-	if move then
+	local plain = cfg.Name == "Knife"
+	Viewmodel.slash(move and move.Time or cfg.Swing, move and 1 or side, move and move.Name, plain)
+	if move and not plain then
 		task.delay(math.max(0, hitDelay - 0.08), Sfx.play, (PICK[cfg.Name] or PICK.Karambit).whoosh)
 	end
 	-- the view moves with a keyed move (MeleeCam: Hawk, Karambit); else a tiny wind-up pull, then the arc's punch
@@ -201,6 +209,13 @@ function Knife.slash()
 end
 
 if RunService:IsStudio() then
+	-- Studio only: LocalPlayer attr DevInspect = true plays the inspect (checks without a key press)
+	player:GetAttributeChangedSignal("DevInspect"):Connect(function()
+		if player:GetAttribute("DevInspect") == true then
+			player:SetAttribute("DevInspect", nil)
+			Knife.inspect()
+		end
+	end)
 	player:GetAttributeChangedSignal("DevSlash"):Connect(function()
 		local cf = player:GetAttribute("DevSlash")
 		if typeof(cf) ~= "CFrame" then

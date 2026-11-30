@@ -11,7 +11,7 @@ src = src:gsub("%-%- Studio tuning: LocalPlayer attr DevKeys.-\nreturn MeleeMove
 local env = setmetatable({ Vector3 = roblox.Vector3, CFrame = roblox.CFrame, math = math }, { __index = _G })
 local MM = luau.load(src, { debugName = "MeleeMoves", environment = env })()
 local out = {}
-for _, name in { "AxeOverhead", "AxeCleave", "AxeJab", "HawkChop", "HawkHook", "KarambitSlash", "KarambitHook", "KarambitStab", "KarambitInspect", "KatanaDiag", "KatanaFlat", "KatanaThrust" } do
+for _, name in { "KnifeSwing1", "KnifeSwing2", "AxeOverhead", "AxeCleave", "AxeJab", "HawkChop", "HawkHook", "KarambitSlash", "KarambitHook", "KarambitStab", "KarambitInspect", "KatanaDiag", "KatanaFlat", "KatanaThrust" } do
 	local rows, n = {}, math.floor(1 / step + 0.5)
 	for i = 0, n do
 		local u = i / n

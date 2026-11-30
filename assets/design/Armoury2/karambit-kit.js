@@ -99,22 +99,22 @@ function Karambit(THREE) {
 
   // --- Blade: a deep crescent. The spine runs on a circle (radius RS) from the handle's top front, curving down for
   // ~80 deg; the blade is widest near its root and tapers to a fine point; the edge is the inside of the curve.
-  const RS = 0.3, y0 = 0.04, z0 = -0.11, cy = y0 - RS, A = 1.42, SEG = 16;
+  const RS = 0.3, y0 = 0.04, z0 = -0.11, cy = y0 - RS, A = 1.42, SEG = 28;
   const at = (r, a) => [cy + r * Math.cos(a), z0 - r * Math.sin(a)];
   const h = (a) => 0.004 + 0.112 * (1 - Math.pow(a / A, 2.2)) * (1 + 0.12 * Math.sin((PI * a) / A));
   for (let i = 0; i < SEG; i++) {
     const a1 = (i / SEG) * A, a2 = ((i + 1) / SEG) * A, hm = (h(a1) + h(a2)) / 2;
     const p1 = at(RS - hm / 2, a1), p2 = at(RS - hm / 2, a2);
-    bar(BL, 'Blade' + (i + 1), 'BladeSteel', 0.016, hm, p1[0], p1[1], p2[0], p2[1], 0, 0.008);
+    bar(BL, 'Blade' + (i + 1), 'BladeSteel', 0.016, hm, p1[0], p1[1], p2[0], p2[1], 0, 0.003);
   }
   // the root: blade steel down into the handle's front so nothing gaps at the joint
   B(BL, 'Root', 'BladeSteel', 0.016, 0.1, 0.03, 0, y0 - 0.05, -0.1);
   // the silver edge line along the inside of the curve, both faces
-  const EDGE = 14;
+  const EDGE = 26;
   for (let i = 0; i < EDGE; i++) {
     const a1 = 0.02 + (i / EDGE) * (A - 0.05), a2 = 0.02 + ((i + 1) / EDGE) * (A - 0.05);
-    const p1 = at(RS - h(a1) + 0.004, a1), p2 = at(RS - h(a2) + 0.004, a2);
-    bar(BL, 'Edge' + (i + 1), 'BladeEdge', 0.0185, 0.008, p1[0], p1[1], p2[0], p2[1], 0, 0.004);
+    const p1 = at(RS - h(a1) + 0.0015, a1), p2 = at(RS - h(a2) + 0.0015, a2);
+    bar(BL, 'Edge' + (i + 1), 'BladeEdge', 0.0185, 0.011, p1[0], p1[1], p2[0], p2[1], 0, 0.004);
   }
   // a fine silver tip, like the reference's bare point
   const t1 = at(RS - h(A - 0.12) / 2, A - 0.12), t2 = at(RS - h(A) / 2, A);

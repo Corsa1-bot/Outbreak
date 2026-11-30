@@ -4,7 +4,7 @@
   "AxeOverhead": {
    "time": 1.0,
    "hit": 0.47,
-   "ref": "vertical overhead chop: the head lifted high above the crosshair, straight down through it, out the bottom (user 2026-11-29: more swing angles than just from the right)",
+   "ref": "the user's video (oxlSfnAg40M ~2.0-3.0 s / 6.0-7.0 s): a dip, the axe lifted and cocked over the right shoulder, held, a fast chop straight down through the crosshair, the follow-through held below the screen (the weight), a slow recovery up the right edge",
    "keys": [
     {
      "u": 0,
@@ -13,49 +13,62 @@
     {
      "u": 0.1,
      "g2": [
-      0.6,
-      0.78
+      0.85,
+      0.93
      ],
      "t2": [
-      0.72,
-      0.52
+      0.95,
+      0.17
      ],
-     "note": "anticipation"
+     "note": "anticipation: a small sink"
     },
     {
-     "u": 0.27,
+     "u": 0.24,
      "g2": [
-      0.58,
-      0.58
+      0.78,
+      0.64
      ],
      "t2": [
-      0.6,
-      0.2
+      0.9,
+      -0.08
      ],
      "note": "lifting"
     },
     {
-     "u": 0.38,
+     "u": 0.34,
      "g2": [
-      0.55,
-      0.44
+      0.68,
+      0.48
      ],
      "t2": [
-      0.52,
-      0.04
+      0.8,
+      -0.16
      ],
-     "note": "wind-up: head high above the crosshair",
+     "note": "cocked over the right shoulder",
+     "td": 0.1
+    },
+    {
+     "u": 0.38,
+     "g2": [
+      0.66,
+      0.45
+     ],
+     "t2": [
+      0.76,
+      -0.2
+     ],
+     "note": "held: the weight creeps back",
      "td": 0.1
     },
     {
      "u": 0.43,
      "g2": [
-      0.52,
-      0.6
+      0.56,
+      0.56
      ],
      "t2": [
-      0.5,
-      0.24
+      0.53,
+      0.14
      ],
      "note": "strike straight down",
      "maxLead": 70,
@@ -64,50 +77,62 @@
     {
      "u": 0.47,
      "g2": [
-      0.5,
-      0.76
+      0.52,
+      0.8
      ],
      "t2": [
       0.5,
-      0.46
+      0.45
      ],
      "note": "contact through the crosshair",
      "maxLead": 70,
      "rollRange": 30
     },
     {
-     "u": 0.56,
+     "u": 0.55,
      "g2": [
       0.5,
-      1.42
+      1.4
      ],
      "t2": [
       0.5,
-      1.15
+      1.12
      ],
      "note": "follow-through below the screen"
     },
     {
-     "u": 0.72,
+     "u": 0.66,
      "g2": [
-      0.5,
-      1.18
+      0.56,
+      1.36
      ],
      "t2": [
-      0.58,
-      0.86
+      0.62,
+      1.08
      ],
-     "note": "recovery rising from below"
+     "note": "held below: the weight"
     },
     {
-     "u": 0.87,
+     "u": 0.8,
      "g2": [
-      0.57,
-      0.78
+      0.76,
+      1.08
      ],
      "t2": [
-      0.69,
+      0.86,
       0.5
+     ],
+     "note": "recovery rising up the right"
+    },
+    {
+     "u": 0.92,
+     "g2": [
+      0.83,
+      0.9
+     ],
+     "t2": [
+      0.9,
+      0.12
      ],
      "note": "settle"
     },
@@ -120,58 +145,58 @@
   "AxeCleave": {
    "time": 0.85,
    "hit": 0.36,
-   "ref": "diagonal chop off the right shoulder (the overhead lower and from the side), down-left through the centre and out the bottom (user 2026-11-29: the level sweep left read as a weird left motion)",
+   "ref": "the user's video (oxlSfnAg40M ~10.9-11.5 s / 20.4-21.0 s): the haft stands up, tips back right, whips across right to left through the crosshair and is held laid out to the left, then rises back",
    "keys": [
     {
      "u": 0,
      "rest": true
     },
     {
-     "u": 0.089,
+     "u": 0.1,
      "g2": [
-      0.62,
-      0.76
+      0.86,
+      0.91
      ],
      "t2": [
-      0.8,
-      0.56
+      0.95,
+      0.16
      ],
-     "note": "anticipation"
+     "note": "anticipation: a small sink"
     },
     {
-     "u": 0.241,
-     "g2": [
-      0.7,
-      0.58
-     ],
-     "t2": [
-      0.9,
-      0.3
-     ],
-     "note": "drawn back to the right shoulder"
-    },
-    {
-     "u": 0.34,
+     "u": 0.22,
      "g2": [
       0.8,
-      0.48
+      0.72
      ],
      "t2": [
-      1.06,
-      0.3
+      0.84,
+      0.0
      ],
-     "note": "wind-up: haft across the right shoulder",
+     "note": "stood up"
+    },
+    {
+     "u": 0.32,
+     "g2": [
+      0.82,
+      0.66
+     ],
+     "t2": [
+      1.02,
+      0.06
+     ],
+     "note": "wind-up: tipped back right",
      "td": 0.1
     },
     {
-     "u": 0.384,
+     "u": 0.38,
      "g2": [
-      0.58,
-      0.68
+      0.76,
+      0.8
      ],
      "t2": [
-      0.8,
-      0.45
+      0.66,
+      0.24
      ],
      "note": "strike",
      "maxLead": 70,
@@ -180,50 +205,74 @@
     {
      "u": 0.42,
      "g2": [
-      0.4,
-      0.86
+      0.68,
+      1.03
      ],
      "t2": [
-      0.58,
-      0.62
+      0.46,
+      0.4
      ],
-     "note": "contact: chopping down-left through the centre",
+     "note": "contact: across the crosshair right to left",
      "maxLead": 70,
      "rollRange": 30
     },
     {
-     "u": 0.518,
+     "u": 0.5,
      "g2": [
-      0.34,
-      1.42
+      0.56,
+      1.08
      ],
      "t2": [
-      0.44,
-      1.16
+      0.14,
+      0.66
      ],
-     "note": "follow-through below the screen"
+     "note": "follow-through laid out left, the fist down past the bottom edge"
     },
     {
-     "u": 0.694,
+     "u": 0.62,
      "g2": [
-      0.44,
-      1.2
+      0.52,
+      1.1
      ],
      "t2": [
-      0.54,
+      0.1,
+      0.7
+     ],
+     "note": "held left: the weight"
+    },
+    {
+     "u": 0.72,
+     "g2": [
+      0.66,
+      1.12
+     ],
+     "t2": [
+      0.6,
+      0.5
+     ],
+     "note": "recovery: the haft rises"
+    },
+    {
+     "u": 0.82,
+     "g2": [
+      0.78,
+      0.98
+     ],
+     "t2": [
+      0.84,
+      0.26
+     ],
+     "note": "recovery"
+    },
+    {
+     "u": 0.92,
+     "g2": [
+      0.82,
       0.88
      ],
-     "note": "recovery rising from the bottom left"
-    },
-    {
-     "u": 0.858,
-     "g2": [
-      0.58,
-      0.72
-     ],
      "t2": [
-      0.69,
-      0.42
+      0.89,
+      0.11
      ],
      "note": "settle"
     },
@@ -236,7 +285,7 @@
   "AxeJab": {
    "time": 0.5,
    "hit": 0.14,
-   "ref": "backhand: drawn across to the lower left, the head rising left-to-right through the target and out past the right edge (user 2026-11-29)",
+   "ref": "backhand (the light third swing): drawn across to the lower left, the head rising left to right through the target and out past the right edge",
    "keys": [
     {
      "u": 0,
@@ -245,24 +294,25 @@
     {
      "u": 0.12,
      "g2": [
-      0.48,
-      0.86
+      0.56,
+      1.06
      ],
      "t2": [
-      0.4,
-      0.52
+      0.34,
+      0.5
      ],
-     "note": "drawn across to the left, head up"
+     "note": "drawn across to the lower left (the fist below the edge), head up",
+     "td": 0.15
     },
     {
      "u": 0.2,
      "g2": [
-      0.5,
-      0.8
+      0.56,
+      0.95
      ],
      "t2": [
       0.5,
-      0.44
+      0.32
      ],
      "note": "accelerating",
      "rollRange": 150
@@ -271,11 +321,11 @@
      "u": 0.28,
      "g2": [
       0.6,
-      0.7
+      0.72
      ],
      "t2": [
-      0.8,
-      0.46
+      0.82,
+      0.36
      ],
      "note": "contact: head rising left to right",
      "rollRange": 150
@@ -283,12 +333,12 @@
     {
      "u": 0.4,
      "g2": [
-      0.82,
-      0.58
+      0.84,
+      0.62
      ],
      "t2": [
-      1.06,
-      0.34
+      1.12,
+      0.3
      ],
      "note": "follow-through out past the right edge",
      "rollRange": 150
@@ -296,12 +346,12 @@
     {
      "u": 0.65,
      "g2": [
-      0.72,
+      0.84,
       0.8
      ],
      "t2": [
-      0.9,
-      0.56
+      0.95,
+      0.12
      ],
      "note": "recovery"
     },

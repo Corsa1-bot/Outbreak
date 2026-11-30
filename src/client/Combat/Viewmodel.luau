@@ -1419,8 +1419,13 @@ local function swap(name)
 	articulate(l and l.wrist, l and l.curl, l and l.thumb)
 end
 
+-- a melee swing clicked while the last one still plays starts from where the arm is, blended into the new move over
+-- MELEE_BLEND (user 2026-11-30: "when swinging the animations bug a little": the combo snapped to the rest pose)
+local MELEE_BLEND = 0.1
+local lastGrip = CFrame.identity
 local function play(pose, dur, arg, done, cues)
-	action = { pose = pose, start = os.clock(), dur = dur, arg = arg, done = done, cues = cues, cue = 1 }
+	local from = action and action.pose == MeleeMoves.pose and pose == MeleeMoves.pose and lastGrip or nil
+	action = { pose = pose, start = os.clock(), dur = dur, arg = arg, done = done, cues = cues, cue = 1, from = from }
 end
 
 function setMagHidden(gun, hidden)
@@ -1740,6 +1745,14 @@ local function update(dt)
 			end
 			grip, left, magY, magHidden, locked, pumpZ = action.pose(u, action.arg)
 			pumpZ = pumpZ or 0
+			if action.from then
+				local b = (now - action.start) / MELEE_BLEND
+				if b < 1 then
+					grip = action.from:Lerp(grip, b * b * (3 - 2 * b))
+				else
+					action.from = nil
+				end
+			end
 			twistNow = action.pose == MeleeMoves.pose and MeleeMoves.twist or 0
 			flexNow = action.pose == MeleeMoves.pose and MeleeMoves.flex or 0
 			flexYNow = action.pose == MeleeMoves.pose and MeleeMoves.flexY or 0
@@ -1748,6 +1761,7 @@ local function update(dt)
 			low = type(action.arg) == "table" and action.arg.lowAt and action.arg.low or 0 -- arg is a number for slashes, a boolean for mag reloads
 		end
 	end
+	lastGrip = grip
 	local oneHand = action ~= nil and type(action.arg) == "table" and action.arg.oneHand == true
 	-- SIMPLE away: held from the rear grip alone, the left arm drops out of view (the Ripsaw: an arm on its top handle
 	-- crossed the bar and body from every angle, review pass 3)

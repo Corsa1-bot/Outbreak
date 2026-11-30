@@ -407,7 +407,9 @@ end
 local leftParts = {}
 local leftGuis = {} -- SurfaceGui -> its own Enabled (FX/Watch adds the dial after this loads; LocalTransparencyModifier doesn't hide it)
 for _, p in arms.model:GetDescendants() do
-	if p:IsA("BasePart") and p:FindFirstAncestor("LeftArm") then
+	-- (the LeftArm part itself too: it isn't its own ancestor, and it showed at the far right of the knife's swing 1,
+	-- user 2026-11-30 "part of left arm is visible on far right of screen")
+	if p:IsA("BasePart") and (p.Name == "LeftArm" or p:FindFirstAncestor("LeftArm")) then
 		table.insert(leftParts, p)
 	end
 end

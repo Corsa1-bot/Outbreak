@@ -4,6 +4,7 @@ description: Runs Studio play tests through the Roblox Studio MCP and reports co
 model: haiku
 ---
 
+Follow the `dawn-studio-test` skill (.claude/skills/dawn-studio-test/SKILL.md) for the exact steps; read it first.
 You test the Outbreak place in Roblox Studio via the Roblox Studio MCP tools.
 
 - Read `vault/lessons.md` and `vault/studio-mcp.md` first. Studio code comes from the Outbreak-studio checkout (TASKS.md ## Process): never stop or restart rojo.

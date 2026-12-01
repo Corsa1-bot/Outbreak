@@ -1,0 +1,41 @@
+---
+name: dawn-studio-test
+description: Test a DAWN change in Roblox Studio Play through the Studio MCP (join a match, god mode, spawn/clear zombies or bosses, Dev hooks, measure numbers, take clean captures). Use after any gameplay, UI, zombie, boss, skin or ability change, before reporting it done.
+---
+
+# DAWN Studio Play testing
+
+Full trap list: `vault/studio-mcp.md`. This is the working order.
+
+## Before
+1. `list_roblox_studios` (the id changes after reconnects), `get_studio_state`. If it's in Play and you didn't start it,
+   the user may be playing: probe the client camera for 6 s; if it moves, ASK before stopping.
+2. Point Studio's Rojo checkout at your branch: `git -C ../Outbreak-studio checkout -q --detach --force <branch>`
+   (commit first). Edit: `workspace:SetAttribute("TestLock", "<what>")`.
+
+## In Play
+- Join: Client `require(game.ReplicatedStorage.Shared.Remotes).get("Party"):FireServer("Solo","LastStop")`, wait ~14 s,
+  check `workspace:GetAttribute("GameState") == "Playing"`.
+- Server: `player:SetAttribute("DevGod", true)`; clear zombies with a `_G.__noZ` loop; `/open` via Admin remote opens
+  the map (bosses/zombies can't reach locked zones; don't call that "stuck").
+- Spawns: `workspace:SetAttribute("DevSpawn", "Walker" | "Boss:Behemoth" ...)` (only while Playing).
+- Hooks (client attrs): `DevAbility`, `DevShot`, `DevSlash`, `SkinPreview`; Admin remote `("give"|"skin"|"credits", arg)`.
+- execute_luau is a separate VM: `require` gives a fresh module copy. Drive the live game through attrs/remotes.
+  Server modules are fine for Damage.apply / Blast calls.
+
+## Camera + captures
+- execute_luau resets the camera to Fixed on return: set `CameraType = Custom` in `task.delay(0.5, ...)`.
+- Clean shot: hide ScreenGuis, `BindToRenderStep("ShowCam", 2000, ...)` with a Scriptable CFrame, remove `Arms`
+  from the camera, then screen_capture. Re-enabling ALL ScreenGuis shows hidden menus: only re-enable what you hid.
+- Crop/zoom captures with PIL before judging small details.
+
+## Measuring (numbers, not vibes)
+- Mouse input leaks into Play: bind `MouseDeltaSensitivity = 0` at Camera-5 before any camera/pitch measurement.
+- Smoothness: per-frame position delta at `RenderPriority.Last`; report stalled frames / 120.
+- Anything longer than ~60 s: `task.spawn` it on the server writing to `_G.__log`, read it with short calls
+  (a long execute_luau times out and drops the connection).
+- Simulated keys are unreliable (weapon switch didn't register): prefer attrs and remotes.
+
+## After
+Stop Play, `TestLock` nil, Studio checkout back to `origin/main` after merging. Check `get_console_output` is clean
+apart from the known lines (StudioAccessToApisNotAllowed / NoSave: Studio never saves data; DetailPlacer; 203785492).

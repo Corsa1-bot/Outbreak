@@ -1,0 +1,25 @@
+---
+name: dawn-sound-pick
+description: Find and set up licensed sound effects for DAWN (Creator Store search, loudness-envelope check in Studio, Config/Sounds entry). Use when a sound is missing, annoying, wrong, or a new action needs one.
+---
+
+# DAWN sound picking
+
+## Find
+`cd tools/fx && N=6 python sfx.py <max seconds> "query one" "query two"` (licensed ProSoundEffects / Roblox only).
+Read the descriptions; look up an existing id's title via
+`https://apis.roblox.com/toolbox-service/v1/items/details?assetIds=<id>` to learn what a disliked sound actually is.
+
+## Check before choosing (you can't listen)
+In Studio Play, Client context: play each candidate at Volume 0.01, log `PlaybackLoudness / 0.01 / 10` every 0.1 s.
+- One sustained block = a single yell / whoosh. Pulses = grunts, laughs, multiple hits: reject.
+- Peak late in the clip = needs `StartAt`. A second hit later = cut with `Length`.
+
+## Set up
+`src/shared/Config/Sounds.luau`: `Name = { Ids = {...}, Volume, Pitch, Vary <= 0.03, VolVary, StartAt, Length, Group }`.
+Play with `Sfx.play(name, at?)`. UI cues go in `Group = "UI"`. Keep the user's comment on why the sound changed.
+
+## User taste (learned)
+- Annoying: turbine / jet wind-ups, axe-on-concrete cracks, plain blade whooshes on abilities.
+- Wanted: deep muffled stomps for bosses, breathy air bursts for dashes, the MONSTER roar for the player scream
+  (a human yell on top was hated), quiet announcer.

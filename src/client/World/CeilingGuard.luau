@@ -1,9 +1,9 @@
 -- Ceilings you can't jump through (user 2026-12-01: "players can jump up and noclip through certain ceilings").
--- The suspended ceiling grids (CeilGrid*) are visual only (no collision), and the roof meshes above them are thin
--- (0.3 studs) so a hard jump, a slam hop or a dash up a slope can tunnel through. Every physics step, before the
--- step, the local character's head is cast up against the grids and the roofs; when it is about to reach one (with
--- this step's rise) the upward speed is stopped, and a head already in it is put back under. Client side, own
--- character only (its physics are the client's).
+-- The grid ceilings get solid slabs on the server (Services/CeilingCaps); this covers the rooms with only a roof
+-- mesh overhead, which is thin (0.3 studs) so a hard jump or a slam hop can tunnel through it. Every physics step,
+-- before the step, the local character's head is cast up against the roofs; when it is about to reach one (with this
+-- step's rise) the upward speed is stopped, and a head already in it is put back under. Client side, own character
+-- only (its physics are the client's). (Not the grids themselves: they are lattices, rays go through the holes.)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -18,7 +18,7 @@ local function rebuild()
 	local map = workspace:FindFirstChild("Map")
 	if map then
 		for _, d in map:GetDescendants() do
-			if d:IsA("Model") and (d.Name:find("^CeilGrid") or d.Name:find("^Static_Roofs")) then
+			if d:IsA("Model") and d.Name:find("^Static_Roofs") then
 				table.insert(list, d)
 			end
 		end
@@ -35,7 +35,7 @@ function CeilingGuard.start()
 	-- a map rebuilt or streamed in later: refresh the list
 	local pending = false
 	workspace.DescendantAdded:Connect(function(d)
-		if not pending and d:IsA("Model") and (d.Name:find("^CeilGrid") or d.Name:find("^Static_Roofs")) then
+		if not pending and d:IsA("Model") and d.Name:find("^Static_Roofs") then
 			pending = true
 			task.delay(1, function()
 				pending = false

@@ -1443,6 +1443,8 @@ local bob = Spring.new(0, 8, 1)
 local fall = Spring.new(0, 12, 0.45)
 local strafe = Spring.new(Vector3.zero, 8, 0.8)
 local bobT = 0
+local quickW = 0 -- quick-knife: how far below the screen (0 = up)
+local calm = 1 -- melee sway: 1 at rest, 0 under a swing (eased)
 local lastCam
 local wasGrounded = true
 
@@ -1471,11 +1473,16 @@ end
 
 -- a melee swing clicked while the last one still plays starts from where the arm is, blended into the new move over
 -- MELEE_BLEND (user 2026-11-30: "when swinging the animations bug a little": the combo snapped to the rest pose)
-local MELEE_BLEND = 0.1
+local MELEE_BLEND = 0.12
 local lastGrip = CFrame.identity
 local function play(pose, dur, arg, done, cues)
 	local from = action and action.pose == MeleeMoves.pose and pose == MeleeMoves.pose and lastGrip or nil
+	-- a quick-knife chained onto a quick-knife keeps its drop-out off (the knife stays up between them)
+	local quick = action and action.quick and pose == MeleeMoves.pose
 	action = { pose = pose, start = os.clock(), dur = dur, arg = arg, done = done, cues = cues, cue = 1, from = from }
+	if quick then
+		action.quick, action.quickIn = true, false
+	end
 end
 
 function setMagHidden(gun, hidden)
@@ -1645,18 +1652,35 @@ end
 
 -- Knife swing (side 1 forehand, -1 backhand); from another weapon it shows the knife
 -- for the swing, then swaps back.
+-- Quick-knife (V from a gun, user 2026-12-01 "feels clunky"): the knife no longer pops in at the hold and the gun pops
+-- back over it; it rises in from below the screen over QUICK_IN while the swing starts, and the swing's return drops
+-- out below the screen instead of settling at the hold, then the gun's equip brings the gun up (camera space, QUICK_LOW)
+local QUICK_IN, QUICK_OUT = 0.11, 0.32 -- s rising in; the share of the move's end spent dropping out
+local QUICK_LOW = CFrame.new(0.08, -0.75, 0.15) * CFrame.Angles(rad(-35), 0, rad(-12))
 function Viewmodel.slash(dur, side, move, ownCues)
+	local fresh = quickBack == nil and current ~= "Knife"
 	quickBack = quickBack or (current ~= "Knife" and current) or nil
 	local back = quickBack
-	if back then
+	if fresh then
 		swap("Knife")
 	end
 	local keys = move and MeleeMoves[move] -- knife-slot picks have their own swings (Karambit / Hawk)
 	play(keys and MeleeMoves.pose or Poses.slash, dur, keys and { keys = keys, side = side } or side, back and function()
 		quickBack = nil
+		quickW = 0
 		swap(back)
 		play(Poses.equip, 0.25)
 	end, (not keys or ownCues) and Poses.cues.slash or nil) -- the picks time their own whoosh (Combat/Knife); the plain knife keeps its cue
+	if back then
+		action.quick = true
+		if fresh then
+			action.quickIn, action.from = true, nil
+			quickW = 1
+		end
+	end
+end
+function Viewmodel.knifeOut(): boolean
+	return current == "Knife"
 end
 
 -- Knife-slot inspect (Karambit): the keyed raise (MeleeMoves.KarambitInspect) with the ring spin on the index finger
@@ -1926,6 +1950,37 @@ local function update(dt)
 	if low > 0.001 then
 		local at = action.arg.lowAt
 		drop, tip = ID:Lerp(CFrame.new(at.Position), low), ID:Lerp(at.Rotation, low)
+	end
+	local qWant = 0
+	if action and action.quick then
+		-- quick-knife: in from below, out below (QUICK_LOW, camera space); eased so a V chained onto the last one's
+		-- drop-out rises back instead of jumping
+		local el = now - action.start
+		if action.quickIn then
+			qWant = 1 - smooth(el / QUICK_IN)
+		end
+		qWant = math.max(qWant, smooth((el / action.dur - (1 - QUICK_OUT)) / QUICK_OUT))
+	end
+	quickW = qWant > quickW and qWant or quickW + (qWant - quickW) * math.min(1, dt * 22)
+	if quickW > 0.001 then
+		drop = drop * ID:Lerp(QUICK_LOW, quickW)
+	end
+	if isMeleeView(current) or current == "Knife" then
+		-- melee sway (user 2026-12-01: "a little sway ... staying still/moving"): standing, a slow figure-eight drift and
+		-- roll; walking, the blade swings with the stride (bobT) on top of the bob; it fades out under a swing
+		calm += ((action == nil and 1 or 0) - calm) * math.min(1, dt * (action == nil and 4 or 12))
+		local k = calm * steady
+		local m = math.min(speed / 16, 1.4) * Settings.get("Bob")
+		local st = bobT
+		drop = CFrame.new(
+			(math.sin(now * 0.9) * 0.012 + math.cos(st) * 0.022 * m) * k,
+			(math.sin(now * 1.8) * 0.007 - math.abs(math.sin(st)) * 0.012 * m) * k,
+			0
+		) * CFrame.Angles(
+			rad((math.sin(now * 1.8 + 0.6) * 0.9 + math.sin(st * 2) * 1.2 * m) * k),
+			rad((math.sin(now * 0.7) * 0.8 + math.cos(st) * 1.5 * m) * k),
+			rad((math.sin(now * 0.9 + 1.1) * 1.4 + math.cos(st) * 2.6 * m) * k)
+		) * drop
 	end
 	arms.root.CFrame = cam * move * breathe * swayCF * drop * hold * tip * kick * ELBOW * grip * ELBOW:Inverse() * arms.rootToGrip:Inverse()
 	if arms.LeftArm then

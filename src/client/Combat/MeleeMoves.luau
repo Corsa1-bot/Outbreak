@@ -272,40 +272,30 @@ MeleeMoves.KarambitStab = { -- authored in camera space (tools/anim/melee_clips/
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 
-MeleeMoves.KnifeSwing1 = { -- authored in camera space (tools/anim/melee_clips/Knife.json, melee_author.py): the user's knife refs (2026-11-30, knife_hold_ss1 -> knife_swing1_end_ss2): cocked a touch left, a smooth swing right across the screen and out the bottom right, back to the hold
+-- The plain knife's two swings, swift + clean (user 2026-12-01: "smooth but could be smoother, needs to be swift"): the
+-- 11-30 paths (tools/anim/melee_clips/Knife.json) pruned to their beats so no key turns back on itself (the old
+-- in-between keys wobbled 10-15 deg inside 50 ms), and retimed so the cut lands early and the return to the hold is
+-- the long, soft part. Each move runs longer than the knife's Cooldown: the next click starts during the return and
+-- blends out of it (Combat/Knife Chain), so a run of slashes flows instead of settling at the hold between cuts.
+MeleeMoves.KnifeSwing1 = { -- a touch of a cock left, a fast swing right across the screen, out the bottom right, back
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.12, -0.053, 0.126, -0.182, -1.0, -4.4, -0.0), -- cocked left
-	K(0.19, 0.027, -0.045, -0.151, -2.4, 10.8, -10.9),
-	K(0.26, -0.070, -0.256, -0.079, -2.6, 21.5, -19.6), -- swinging right
-	K(0.3, -0.035, -0.278, 0.100, -10.2, 19.1, -17.4),
-	K(0.34, -0.124, -0.406, 0.318, -14.5, 28.0, -25.3), -- contact: right of centre
-	K(0.395, -0.198, -0.345, 0.780, -34.3, 20.1, -16.6),
-	K(0.4225, -0.215, -0.278, 0.976, -49.0, 18.7, -9.4),
-	K(0.45, -0.306, -0.216, 1.155, -62.3, 12.9, -7.6), -- out the bottom right (ss2)
-	K(0.535, -0.308, -0.277, 1.293, -61.5, 18.1, -11.5),
-	K(0.62, -0.336, -0.318, 1.432, -61.7, 18.1, -11.5), -- held off screen
-	K(0.67, -0.245, -0.294, 1.211, -42.8, 10.9, -4.5),
-	K(0.72, -0.228, -0.296, 0.938, -23.2, -0.5, -2.4),
-	K(0.82, -0.220, -0.202, 0.486, -3.4, -9.6, 3.6), -- back up
+	K(0.07, -0.053, 0.126, -0.182, -1.0, -4.4, -0.0), -- cocked left
+	K(0.15, -0.070, -0.256, -0.079, -2.6, 21.5, -19.6), -- swinging right
+	K(0.22, -0.124, -0.406, 0.318, -14.5, 28.0, -25.3), -- contact: right of centre
+	K(0.31, -0.306, -0.216, 1.155, -62.3, 12.9, -7.6), -- out the bottom right
+	K(0.42, -0.336, -0.318, 1.432, -61.7, 18.1, -11.5), -- carried off screen
+	K(0.66, -0.220, -0.202, 0.486, -3.4, -9.6, 3.6), -- back up
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 
-MeleeMoves.KnifeSwing2 = { -- authored in camera space (tools/anim/melee_clips/Knife.json, melee_author.py): the user's knife refs + game study (2026-11-30: CS / CoD / Valorant backhand): the knife cocked tip-up at the upper right, the wrist rolls it through a diagonal cut down to the bottom left so the blade turns ~120 deg and the edge leads the cut, one hand, back
+MeleeMoves.KnifeSwing2 = { -- cocked tip-up at the upper right, the wrist rolls it down through a diagonal cut to the bottom left, back
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.07, -0.045, -0.033, 0.030, -18.4, 3.6, -1.2),
-	K(0.14, -0.128, -0.057, 0.001, -36.7, 5.3, -5.4), -- cocked at the upper right, tip up-left
-	K(0.19, -0.118, -0.022, -0.055, -22.7, -1.1, -1.9),
-	K(0.215, -0.018, -0.046, -0.121, -15.0, 14.8, -9.4),
-	K(0.24, -0.011, -0.087, -0.203, -3.3, 26.1, -23.8), -- cutting: the wrist rolls, edge leading
-	K(0.265, -0.020, 0.037, -0.201, -3.6, 14.4, -9.2),
-	K(0.29, -0.123, 0.126, -0.203, 0.5, -2.0, -1.7),
-	K(0.34, -0.125, 0.271, -0.288, 10.9, -14.4, 7.5), -- contact: blade sweeping left through the centre
-	K(0.395, -0.146, 0.594, -0.345, 22.1, -18.4, 11.2),
-	K(0.45, -0.096, 0.921, -0.429, 33.0, -18.1, 12.0), -- follow-through: blade down-left at the bottom left
-	K(0.535, -0.047, 0.919, -0.428, 33.4, -18.0, 12.0),
-	K(0.62, -0.164, 1.083, -0.379, 33.8, -18.2, 12.2), -- held
-	K(0.72, -0.075, 0.647, -0.176, 18.2, -14.5, 8.0),
-	K(0.82, -0.169, 0.389, 0.073, 3.1, 0.6, -3.5), -- back
+	K(0.1, -0.128, -0.057, 0.001, -36.7, 5.3, -5.4), -- cocked at the upper right, tip up-left
+	K(0.19, -0.011, -0.087, -0.203, -3.3, 26.1, -23.8), -- the wrist rolls, edge leading
+	K(0.27, -0.125, 0.271, -0.288, 10.9, -14.4, 7.5), -- contact: sweeping left through the centre
+	K(0.36, -0.096, 0.921, -0.429, 33.0, -18.1, 12.0), -- follow-through: bottom left
+	K(0.47, -0.164, 1.083, -0.379, 33.8, -18.2, 12.2), -- carried off
+	K(0.72, -0.169, 0.389, 0.073, 3.1, 0.6, -3.5), -- back
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 

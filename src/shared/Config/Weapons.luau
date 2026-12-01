@@ -641,9 +641,9 @@ return {
 		Damage = 150,
 		Range = 6,
 		Lunge = 1.5,
-		Cooldown = 0.6,
-		Swing = 0.5,
-		HitDelay = 0.17,
+		Cooldown = 0.42, -- user 2026-12-01 "needs to be swift": the swings chain through their returns (Combat/Knife)
+		Swing = 0.55,
+		HitDelay = 0.12,
 		LungeTime = 0.09,
 	},
 

@@ -73,3 +73,12 @@
 - Neon cylinders are solid discs (a "ring" on the floor became a white disc under the camera); rings = ForceField cylinders.
 - Pale amber/yellow neon reads lime under the maps' grading; use deep orange (235,70,15)/(255,130,40).
 - Studio never saves (StudioAccessToApisNotAllowed -> NoSave): "my unlocks aren't permanent" in Studio is that, not the code.
+
+## 2026-12-01 fixes (#439)
+- Splash measured to a zombie's ROOT missed bosses: a shell bursting on a 12-stud body is ~5 studs from its root. The
+  struck zombie now takes the full centre share; bosses are measured from their surface (Blast reach()).
+- CeilGrid ceilings are lattice MeshParts with holes and no collision: rays slip through the bars. The shop gets one
+  invisible solid slab (Services/CeilingCaps, 0.9 under the grid so the eye stays below). CanQuery can't be off on a
+  colliding part. Thin roof meshes: client World/CeilingGuard stops upward speed before the head reaches them.
+- Box spots are hand-placed handles in the place (workspace.Map.BoxSpots); moving one = Edit + save_place, plus the
+  Config/Box fallback.

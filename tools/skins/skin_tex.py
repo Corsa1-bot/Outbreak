@@ -99,6 +99,46 @@ class G:
         self.link(self.add(cv, seed), comb.inputs[2])
         return comb.outputs[0], self.add(sv, seed * 0.7), sep.outputs[0], sep.outputs[1]
 
+    # base u, v (0..1 across the tile)
+    def uv(self):
+        tc = self.node("ShaderNodeTexCoord")
+        sep = self.node("ShaderNodeSeparateXYZ")
+        self.link(tc.outputs["UV"], sep.inputs[0])
+        return sep.outputs[0], sep.outputs[1]
+
+    # the 4D torus point for any (u, v) sockets: Ru / Rv set how many features fit across / down the tile
+    def torus_uv(self, u, v, Ru, Rv=None, seed=0.0):
+        Rv = Ru if Rv is None else Rv
+        a, b = self.mul(u, TAU), self.mul(v, TAU)
+        comb = self.node("ShaderNodeCombineXYZ")
+        self.link(self.mul(self.math("COSINE", a), Ru), comb.inputs[0])
+        self.link(self.mul(self.math("SINE", a), Ru), comb.inputs[1])
+        self.link(self.add(self.mul(self.math("COSINE", b), Rv), seed), comb.inputs[2])
+        return comb.outputs[0], self.add(self.mul(self.math("SINE", b), Rv), seed * 0.7)
+
+    def frac(self, x):
+        return self.math("FRACT", x)
+
+    def quant(self, x, k):
+        """x snapped down to steps of 1/k (k an integer: still seamless)"""
+        return self.math("DIVIDE", self.math("FLOOR", self.mul(x, k)), k)
+
+    def sin01(self, x):
+        """0.5 + 0.5 sin(2 pi x)"""
+        return self.add(self.mul(self.math("SINE", self.mul(x, TAU)), 0.5), 0.5)
+
+    def ramp(self, fac, stops, constant=False):
+        nd = self.node("ShaderNodeValToRGB")
+        cr = nd.color_ramp
+        cr.interpolation = "CONSTANT" if constant else "LINEAR"
+        while len(cr.elements) < len(stops):
+            cr.elements.new(0.5)
+        for el, (pos, col) in zip(cr.elements, stops):
+            el.position = pos
+            el.color = (*srgb_to_lin(col), 1)
+        self.link(self.val(fac), nd.inputs["Fac"])
+        return nd.outputs["Color"]
+
     def voronoi(self, vec, w, feature="F1", randomness=1.0, out="Distance"):
         nd = self.node("ShaderNodeTexVoronoi", voronoi_dimensions="4D", feature=feature)
         self.link(vec, nd.inputs["Vector"])
@@ -126,29 +166,10 @@ def srgb_to_lin(c):
     return out
 
 
-# ---------------------------------------------------------------- skins
-# each returns (color socket, hole socket 0..1: 1 = cut out, the gun's glow shows)
-def neon_lattice(g):
-    """test skin: black carbon with a double-line pink lattice cut out (the neon shows through), a painted halo"""
-    vec, w, u, v = g.torus(0.95)
-    edge = g.voronoi(vec, w, "DISTANCE_TO_EDGE", randomness=0.25)
-    inner = g.smooth(edge, 0.026, 0.018)  # the main line (1 on the line)
-    band = g.mul(g.smooth(edge, 0.052, 0.060), g.smooth(edge, 0.080, 0.072))  # the second, thinner line beside it
-    hole = g.math("MAXIMUM", inner, band)
-    # carbon base: a fine diagonal weave under soft noise
-    vec2, w2, _, _ = g.torus(46.0, 3.0)
-    grain = g.noise(vec2, w2, detail=2.0, rough=0.4)
-    vec3, w3, _, _ = g.torus(5.0, 9.0)
-    cloud = g.noise(vec3, w3, detail=6.0, rough=0.6)
-    base = g.mix(g.smooth(grain, 0.35, 0.65), g.rgb((10, 9, 14)), g.rgb((24, 20, 30)))
-    base = g.mix(g.mul(g.smooth(cloud, 0.45, 0.7), 0.5), base, g.rgb((34, 18, 36)))
-    # the painted glow round the lines (the cut-outs themselves glow in game)
-    halo = g.mul(g.smooth(edge, 0.10, 0.0), 0.32)
-    col = g.addc(halo, base, g.rgb((255, 70, 190)))
-    return col, hole
+# ---------------------------------------------------------------- skins (tools/skins/recipes.py)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from recipes import SKINS  # noqa: E402
 
-
-SKINS = {"neon_lattice": neon_lattice}
 
 
 # ---------------------------------------------------------------- render
@@ -199,7 +220,7 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:]
     key, outdir = argv[0], argv[1]
     size = int(argv[2]) if len(argv) > 2 else 1024
-    for k in (SKINS if key == "all" else [key]):
+    for k in (SKINS if key == "all" else key.split(",")):
         render(k, outdir, size)
 
 

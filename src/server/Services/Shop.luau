@@ -1,10 +1,14 @@
 -- Customise screen server side (Config/Shop): buy-once unlocks paid with saved Money, the starter gun/knife picks,
 -- and the one-off admin money grant. Client -> Shop:FireServer("buy", {keys}) | ("equip", "Gun"|"Knife", key).
--- Server -> Shop:FireClient(player, {ok, text}). State the client reads: attrs Owned ("k1,k2,..."), StartGun, StartKnife, Money.
+--   ("buySkin", key, "Money"|"Credits") | ("skin", gun, key|"None") (weapon skins, Config/Skins).
+-- Server -> Shop:FireClient(player, {ok, text}). State the client reads: attrs Owned ("k1,k2,...", skins as "Skin:<Key>"),
+-- StartGun, StartKnife, Money, Credits, Skin_<gun>.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Shop)
+local SkinConfig = require(ReplicatedStorage.Shared.Config.Skins)
+local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local Admin = require(script.Parent.Admin)
@@ -17,6 +21,11 @@ for _, it in Config.Starters do
 end
 for _, it in Config.Abilities do
 	ITEMS[it.Key] = it
+end
+-- weapon skins: owned keys are "Skin:<Key>" (Config/Skins); Price in Money (nil = not for Money), Credits in Credits
+local SKINS = {}
+for _, s in SkinConfig.List do
+	SKINS[s.Key] = s
 end
 
 local last = {}
@@ -44,8 +53,21 @@ local function publish(player)
 		end
 	end
 	table.sort(list)
+	for key in SKINS do
+		if PlayerData.owns(player, "Skin:" .. key) then
+			table.insert(list, "Skin:" .. key)
+		end
+	end
 	player:SetAttribute("Owned", table.concat(list, ","))
 	local picks = PlayerData.loadout(player) or {}
+	-- the skin on each gun (attr Skin_<gun>, Combat/Viewmodel puts it on)
+	local skins = type(picks.Skins) == "table" and picks.Skins or {}
+	for name, cfg in Weapons do
+		if type(cfg) == "table" and cfg.Mag then
+			local k = skins[name]
+			player:SetAttribute("Skin_" .. name, if k and SKINS[k] and PlayerData.owns(player, "Skin:" .. k) then k else nil)
+		end
+	end
 	for slot, default in Config.Defaults do
 		local key = picks[slot]
 		local it = key and ITEMS[key]
@@ -99,6 +121,48 @@ local function buy(player, keys)
 	reply(player, true, "UNLOCKED FOR $" .. commas(total))
 end
 
+-- a skin bought with Money or Credits (Exclusive: Credits only)
+local function buySkin(player, key, currency)
+	local s = type(key) == "string" and SKINS[key]
+	if not s or (currency ~= "Money" and currency ~= "Credits") then
+		return reply(player, false, "UNKNOWN SKIN")
+	end
+	if PlayerData.owns(player, "Skin:" .. key) then
+		return reply(player, true, "ALREADY OWNED")
+	end
+	local price = currency == "Money" and s.Price or s.Credits
+	if not price then
+		return reply(player, false, s.Name .. " IS CREDITS ONLY")
+	end
+	local have = player:GetAttribute(currency) or 0
+	if price > have then
+		return reply(player, false, currency == "Money" and "NOT ENOUGH MONEY" or "NOT ENOUGH CREDITS")
+	end
+	player:SetAttribute(currency, have - price)
+	PlayerData.grant(player, "Skin:" .. key)
+	publish(player)
+	task.spawn(PlayerData.save, player)
+	reply(player, true, s.Name .. " UNLOCKED")
+end
+
+-- put an owned skin on a gun ("None" takes it off)
+local function equipSkin(player, gun, key)
+	local picks = PlayerData.loadout(player)
+	local cfg = type(gun) == "string" and Weapons[gun]
+	if not picks or type(cfg) ~= "table" or not cfg.Mag then
+		return
+	end
+	picks.Skins = type(picks.Skins) == "table" and picks.Skins or {}
+	if key == "None" then
+		picks.Skins[gun] = nil
+	elseif type(key) == "string" and SKINS[key] and PlayerData.owns(player, "Skin:" .. key) then
+		picks.Skins[gun] = key
+	else
+		return
+	end
+	publish(player)
+end
+
 local function equip(player, slot, key)
 	local it = type(key) == "string" and ITEMS[key]
 	local picks = PlayerData.loadout(player)
@@ -141,6 +205,10 @@ function Shop.start()
 			buy(player, a)
 		elseif action == "equip" then
 			equip(player, a, b)
+		elseif action == "buySkin" then
+			buySkin(player, a, b)
+		elseif action == "skin" then
+			equipSkin(player, a, b)
 		end
 	end)
 	local function watch(player)

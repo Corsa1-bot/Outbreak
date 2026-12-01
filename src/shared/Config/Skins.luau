@@ -1,31 +1,59 @@
--- Weapon skins (user 2026-12-01): bought once, then usable on any gun. Each is one seamless tile made in Blender
--- (tools/skins/skin_tex.py) and wrapped onto every part of a gun by Shared/Modules/Skin.
---   Texture   uploaded image id (RGBA: alpha 0 = a cut-out where the part's own colour shows)
---   Glow      the colour the skinned parts take under the cut-outs (Neon: they glow); nil = no cut-outs
---   Base      the parts' colour + material when there is no glow (shows only at texture edges / seams)
---   Trim      the plain colour of tiny parts (screws, ridges: a pattern on them is noise)
---   Tile      the tile's size as a share of the gun's height (its middle dimension), so the cells are the same size
---             on a pistol and an MG
--- Rarity order: Basic, Uncommon, Unique, Epic, Legendary, Exclusive. The full set of 20 comes after the test skin.
+-- Weapon skins (user 2026-12-01): bought once, then usable on any gun (chosen per gun on the Customise screen). Each is
+-- one seamless tile made in Blender (tools/skins/skin_tex.py + recipes.py, renders in tools/skins/out) and wrapped onto
+-- each gun by Shared/Modules/Skin: its biggest panels take the pattern, the next tier the Accent colour, the rest
+-- keeps the gun's own finish.
+--   File      the tile's file in tools/skins/out (Texture = its uploaded image id)
+--   Glow      the colour the patterned parts take under the cut-outs (Neon: they glow); nil = no cut-outs
+--   Accent    the solid colour of the second tier of parts
+--   Tile      the tile's size as a share of the gun's height (its middle dimension): same cell size on every gun
+--   Price     in Money; Credits = the price in Credits (bought with Robux later). Exclusive: Credits only.
+local R = {
+	Basic = { Name = "BASIC", Color = Color3.fromRGB(196, 196, 196), Price = 2500, Credits = 60 },
+	Uncommon = { Name = "UNCOMMON", Color = Color3.fromRGB(96, 206, 110), Price = 6000, Credits = 150 },
+	Unique = { Name = "UNIQUE", Color = Color3.fromRGB(80, 160, 255), Price = 14000, Credits = 300 },
+	Epic = { Name = "EPIC", Color = Color3.fromRGB(186, 92, 255), Price = 30000, Credits = 600 },
+	Legendary = { Name = "LEGENDARY", Color = Color3.fromRGB(255, 186, 50), Price = 75000, Credits = 1500 },
+	Exclusive = { Name = "EXCLUSIVE", Color = Color3.fromRGB(255, 64, 88), Price = nil, Credits = 2500 },
+}
+
+local function skin(key, name, rarity, file, texture, opts)
+	local s = { Key = key, Name = name, Rarity = rarity, File = file, Texture = texture, Price = R[rarity].Price, Credits = R[rarity].Credits }
+	for k, v in opts do
+		s[k] = v
+	end
+	return s
+end
+
+local rgb = Color3.fromRGB
 return {
-	Rarities = {
-		{ Name = "BASIC", Color = Color3.fromRGB(200, 200, 200) },
-		{ Name = "UNCOMMON", Color = Color3.fromRGB(90, 200, 110) },
-		{ Name = "UNIQUE", Color = Color3.fromRGB(80, 160, 255) },
-		{ Name = "EPIC", Color = Color3.fromRGB(190, 90, 255) },
-		{ Name = "LEGENDARY", Color = Color3.fromRGB(255, 190, 60) },
-		{ Name = "EXCLUSIVE", Color = Color3.fromRGB(255, 70, 90) },
-	},
+	Rarities = R,
+	Order = { "Basic", "Uncommon", "Unique", "Epic", "Legendary", "Exclusive" },
 	List = {
-		{
-			Key = "NeonLattice",
-			Name = "NEON LATTICE",
-			Rarity = "EPIC",
-			Price = 0, -- test skin
-			Texture = 121180241127884, -- tools/skins/out/neon_lattice.png
-			Glow = Color3.fromRGB(255, 60, 190),
-			Trim = Color3.fromRGB(16, 12, 20),
-			Tile = 1.1,
-		},
+		-- BASIC: plain patterns, no glow
+		skin("UrbanCamo", "URBAN CAMO", "Basic", "urban_camo", 0, { Accent = rgb(46, 48, 52), Tile = 1.2 }),
+		skin("DesertTiger", "DESERT TIGER", "Basic", "desert_tiger", 0, { Accent = rgb(92, 66, 38), Tile = 1.2 }),
+		skin("Woodland", "WOODLAND", "Basic", "woodland", 0, { Accent = rgb(44, 52, 32), Tile = 1.2 }),
+		skin("CarbonFibre", "CARBON FIBRE", "Basic", "carbon_fibre", 0, { Accent = rgb(26, 26, 30), Tile = 0.8 }),
+		skin("ArcticDigital", "ARCTIC DIGITAL", "Basic", "arctic_digital", 0, { Accent = rgb(70, 78, 88), Tile = 1.1 }),
+		-- UNCOMMON: richer patterns, no glow
+		skin("SpiderWeb", "SPIDER WEB", "Uncommon", "spider_web", 0, { Accent = rgb(30, 4, 8), Tile = 1.1 }),
+		skin("RustBucket", "RUST BUCKET", "Uncommon", "rust_bucket", 0, { Accent = rgb(70, 40, 24), Tile = 1.1 }),
+		skin("Hazard", "HAZARD", "Uncommon", "hazard", 0, { Accent = rgb(24, 22, 20), Tile = 1.4 }),
+		skin("CobaltRipple", "COBALT RIPPLE", "Uncommon", "cobalt_ripple", 0, { Accent = rgb(14, 26, 70), Tile = 1.2 }),
+		skin("Bloodstain", "BLOODSTAIN", "Uncommon", "bloodstain", 0, { Accent = rgb(70, 8, 10), Tile = 1.2 }),
+		-- UNIQUE: glowing cut-outs
+		skin("ToxicCells", "TOXIC CELLS", "Unique", "toxic_cells", 0, { Glow = rgb(110, 255, 60), Accent = rgb(12, 28, 12), Tile = 1.1 }),
+		skin("Circuit", "CIRCUIT", "Unique", "circuit", 0, { Glow = rgb(60, 230, 255), Accent = rgb(8, 30, 26), Tile = 1.3 }),
+		skin("DragonScale", "DRAGON SCALE", "Unique", "dragon_scale", 0, { Glow = rgb(255, 180, 60), Accent = rgb(60, 8, 8), Tile = 1.0 }),
+		skin("Marble", "BLACK MARBLE", "Unique", "marble", 0, { Glow = rgb(255, 196, 90), Accent = rgb(16, 16, 18), Tile = 1.2 }),
+		skin("Frostbite", "FROSTBITE", "Unique", "frostbite", 0, { Glow = rgb(110, 210, 255), Accent = rgb(60, 100, 140), Tile = 1.2 }),
+		-- EPIC
+		skin("NeonLattice", "NEON LATTICE", "Epic", "neon_lattice", 121180241127884, { Glow = rgb(255, 60, 190), Accent = rgb(16, 12, 20), Tile = 1.1 }),
+		skin("Inferno", "INFERNO", "Epic", "inferno", 0, { Glow = rgb(255, 120, 30), Accent = rgb(20, 14, 12), Tile = 1.1 }),
+		skin("Galaxy", "GALAXY", "Epic", "galaxy", 0, { Glow = rgb(210, 180, 255), Accent = rgb(14, 8, 30), Tile = 1.2 }),
+		-- LEGENDARY
+		skin("Prism", "PRISM", "Legendary", "prism", 0, { Glow = rgb(235, 235, 255), Accent = rgb(30, 22, 48), Tile = 1.2 }),
+		-- EXCLUSIVE (Credits only)
+		skin("Outbreak", "OUTBREAK", "Exclusive", "outbreak", 0, { Glow = rgb(120, 255, 50), Accent = rgb(12, 14, 12), Tile = 1.1 }),
 	},
 }

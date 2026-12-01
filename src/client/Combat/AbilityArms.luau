@@ -12,11 +12,11 @@ local GLOVE = Color3.fromRGB(104, 97, 80)
 local KNUCKLE = Color3.fromRGB(84, 78, 64)
 local SHOULDER = { L = Vector3.new(-0.78, -1.05, 0.55), R = Vector3.new(0.78, -1.05, 0.55) }
 
-local sleeveColor, sleeveMaterial, width = Color3.fromRGB(70, 74, 62), Enum.Material.Fabric, 0.17
+local sleeveColor, sleeveMaterial, width = Color3.fromRGB(70, 74, 62), Enum.Material.Fabric, 0.2
 do
 	local s = Viewmodel.arms:FindFirstChild("LeftSleeve", true) or Viewmodel.arms:FindFirstChild("RightSleeve", true)
 	if s and s:IsA("BasePart") then
-		sleeveColor, sleeveMaterial, width = s.Color, s.Material, math.max(s.Size.X, s.Size.Y)
+		sleeveColor, sleeveMaterial = s.Color, s.Material
 	end
 end
 
@@ -31,17 +31,24 @@ local function block(name: string, size: Vector3, color: Color3, material: Enum.
 	return b
 end
 
-local FIST = Vector3.new(0.21, 0.19, 0.22)
+-- the fist: a palm block, two rows of four finger blocks round its front (knuckles over, curled fingers under) and the
+-- thumb across the bottom; the sleeve tapers to a glove cuff at the wrist (a fat sleeve and a plain cube read as a log)
+local FIST = Vector3.new(0.17, 0.15, 0.16)
+local FINGER = Vector3.new(0.039, 0.05, 0.055)
 local arms = {}
 for _, side in { "L", "R" } do
-	arms[side] = {
+	local a = {
 		sleeve = block(side .. "Sleeve", Vector3.new(width, width, 1), sleeveColor, sleeveMaterial),
-		cuff = block(side .. "Cuff", Vector3.new(width * 1.12, width * 1.12, 0.09), GLOVE, Enum.Material.Leather),
+		cuff = block(side .. "Cuff", Vector3.new(0.19, 0.19, 0.1), GLOVE, Enum.Material.Leather),
 		fist = block(side .. "Fist", FIST, GLOVE, Enum.Material.Leather),
-		knuckle = block(side .. "Knuckle", Vector3.new(0.2, 0.06, 0.05), KNUCKLE, Enum.Material.Leather),
-		thumb = block(side .. "Thumb", Vector3.new(0.06, 0.07, 0.13), GLOVE, Enum.Material.Leather),
+		thumb = block(side .. "Thumb", Vector3.new(0.11, 0.045, 0.05), KNUCKLE, Enum.Material.Leather),
+		fingers = {},
 		sign = side == "L" and -1 or 1,
 	}
+	for i = 1, 8 do
+		a.fingers[i] = block(side .. "Finger" .. i, FINGER, i <= 4 and KNUCKLE or GLOVE, Enum.Material.Leather)
+	end
+	arms[side] = a
 end
 
 local shown = false
@@ -66,7 +73,7 @@ function AbilityArms.pose(weight: number, left: CFrame, right: CFrame)
 		local a = arms[side]
 		local f = hide * fistCF
 		local s = SHOULDER[side]
-		local wrist = f * CFrame.new(0, 0, FIST.Z * 0.5 + 0.02)
+		local wrist = f * CFrame.new(0, 0, FIST.Z * 0.5 + 0.04)
 		local along = wrist.Position - s
 		local len = along.Magnitude
 		local dir = len > 1e-3 and along / len or Vector3.new(0, 0, -1)
@@ -76,8 +83,16 @@ function AbilityArms.pose(weight: number, left: CFrame, right: CFrame)
 		a.sleeve.CFrame = cam * armCF
 		a.cuff.CFrame = cam * CFrame.lookAt(wrist.Position - dir * 0.04, wrist.Position + dir, up)
 		a.fist.CFrame = cam * f
-		a.knuckle.CFrame = cam * f * CFrame.new(0, FIST.Y * 0.3, -FIST.Z * 0.5 - 0.015)
-		a.thumb.CFrame = cam * f * CFrame.new(-a.sign * (FIST.X * 0.5 + 0.02), -0.02, -0.02)
+		for i, fp in a.fingers do
+			local col = (i - 1) % 4
+			local x = (col - 1.5) * (FINGER.X + 0.003)
+			if i <= 4 then -- the knuckle row, proud of the front top edge
+				fp.CFrame = cam * f * CFrame.new(x, FIST.Y * 0.5 - FINGER.Y * 0.5 + 0.004, -FIST.Z * 0.5 - FINGER.Z * 0.35)
+			else -- the curled fingers, tucked under along the front
+				fp.CFrame = cam * f * CFrame.new(x, -FIST.Y * 0.5 + FINGER.Y * 0.5 + 0.01, -FIST.Z * 0.5 - FINGER.Z * 0.15)
+			end
+		end
+		a.thumb.CFrame = cam * f * CFrame.new(-a.sign * 0.02, -FIST.Y * 0.5 - 0.01, -FIST.Z * 0.5 + 0.01) * CFrame.Angles(0, -a.sign * 0.35, 0)
 	end
 end
 

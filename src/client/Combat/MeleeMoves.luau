@@ -438,6 +438,14 @@ function MeleeMoves.sample(keys, u: number): (Vector3, Vector3)
 	return last.p, last.r, last.t.X, last.l, last.t.Y, last.t.Z
 end
 
+-- V (quick-knife from a gun, user 2026-12-01: "swings across ... then doesnt come back up ... a slash off screen"): where
+-- each knife-slot swing stops (u, just past the cut while it still travels) and the camera-space throw that carries it off
+-- the screen from there (Viewmodel QUICK_EXIT); the knife slot itself still plays the whole move, return included
+MeleeMoves.OFF = {
+	KnifeSwing1 = { u = 0.3, exit = Vector3.new(0.8, -0.9, 0.15) }, -- travelling right: on off the right edge and down
+	KnifeSwing2 = { u = 0.32, exit = Vector3.new(-0.6, -1.0, 0.15) }, -- travelling down-left: on off the bottom left
+}
+
 MeleeMoves.twist = 0 -- the current swing's twist about the haft (deg), read by Viewmodel
 MeleeMoves.flex = 0 -- the current swing's wrist bend (deg, about the fist's X), read by Viewmodel
 MeleeMoves.flexY = 0 -- and about the fist's Y (deg; mirrored swings flip it)

@@ -1340,6 +1340,7 @@ function hideLeft(hand)
 end
 local action
 local quickBack
+local endQuick -- (below Viewmodel.slash)
 local shotAt = -1
 local powerAt = -9 -- Nova: the fresh cell's PowerUp swells the core
 local slideLock = false
@@ -1530,12 +1531,14 @@ function Viewmodel.busy()
 end
 
 function Viewmodel.pump(dur, afterLoad)
+	endQuick()
 	-- afterLoad: the shell reload's closing pump waits for the hand coming back from the belt
 	play(afterLoad and Poses.pumpLoad or Poses.pump, dur, nil, nil, afterLoad and Poses.cues.pumpLoad or Poses.cues.pump)
 end
 
 -- shotgun shell-by-shell reload: tilt in, one shellIn per shell, tilt out
 function Viewmodel.shellStart(dur)
+	endQuick()
 	loading.target, loading.speed = 1, 9
 	play(still, dur)
 end
@@ -1550,6 +1553,7 @@ function Viewmodel.shellEnd(fast)
 end
 
 function Viewmodel.fire(empty)
+	endQuick()
 	shotAt = os.clock()
 	slideLock = empty
 	local gun = weapons[current]
@@ -1589,17 +1593,20 @@ end
 -- a Charge gun winds up: its rings spin up and the charge whine plays
 local chargeAt, chargeTime = -1, 0
 function Viewmodel.charge(time)
+	endQuick()
 	chargeAt, chargeTime = os.clock(), time
 	GunFX.charge(weapons[current])
 	Muzzle.charge(weapons[current], time)
 end
 
 function Viewmodel.dry()
+	endQuick()
 	kickPos:impulse(Vector3.new(0, 0, 0.8))
 	GunFX.dry(weapons[current])
 end
 
 function Viewmodel.reload(dur, empty)
+	endQuick()
 	slideLock = false
 	local gun = weapons[current]
 	if gun.breakArg then
@@ -1663,6 +1670,7 @@ end
 -- out below the screen instead of settling at the hold, then the gun's equip brings the gun up (camera space, QUICK_LOW)
 local QUICK_IN, QUICK_OUT = 0.11, 0.32 -- s rising in; the share of the move's end spent dropping out
 local QUICK_LOW = CFrame.new(0.08, -0.75, 0.15) * CFrame.Angles(rad(-35), 0, rad(-12))
+local QUICK_EXIT = 0.12 -- s: the V slash thrown on off the screen after its cut (MeleeMoves.OFF)
 function Viewmodel.slash(dur, side, move, ownCues)
 	local fresh = quickBack == nil and current ~= "Knife"
 	quickBack = quickBack or (current ~= "Knife" and current) or nil
@@ -1679,10 +1687,22 @@ function Viewmodel.slash(dur, side, move, ownCues)
 	end, (not keys or ownCues) and Poses.cues.slash or nil) -- the picks time their own whoosh (Combat/Knife); the plain knife keeps its cue
 	if back then
 		action.quick = true
+		-- V is a slash off the screen (user 2026-12-01: "doesnt come back up ... like a slash off screen"): the move ends
+		-- where the blade has left the view (MeleeMoves.OFF) and the gun comes straight back up
+		action.cut = keys and MeleeMoves.OFF[move] or nil
 		if fresh then
 			action.quickIn, action.from = true, nil
 			quickW = 1
 		end
+	end
+end
+-- the quick-knife put away at once (a gun action while it is out: user 2026-12-01, V then R reloaded with the knife in
+-- the hands because the reload replaced the swing that was going to swap the gun back)
+function endQuick()
+	if quickBack then
+		local back = quickBack
+		quickBack, quickW, action = nil, 0, nil
+		swap(back)
 	end
 end
 function Viewmodel.knifeOut(): boolean
@@ -1802,7 +1822,14 @@ local function update(dt)
 			action.start += dt -- hit-stop: the pose holds
 		end
 		local u = (now - action.start) / action.dur
-		if u >= 1 then
+		local cutDone = false
+		if action.cut and u >= action.cut.u then
+			-- quick-knife exit: the pose holds at the cut while the knife is thrown on off the screen (below)
+			action.exitAt = action.exitAt or now
+			u = action.cut.u
+			cutDone = now - action.exitAt >= QUICK_EXIT
+		end
+		if u >= 1 or cutDone then
 			local done = action.done
 			action = nil
 			if done then
@@ -1965,7 +1992,17 @@ local function update(dt)
 		if action.quickIn then
 			qWant = 1 - smooth(el / QUICK_IN)
 		end
-		qWant = math.max(qWant, smooth((el / action.dur - (1 - QUICK_OUT)) / QUICK_OUT))
+		if action.cut then
+			if action.exitAt then
+				-- thrown on along the swing's travel, fast first (ease-out) so it carries the swing's speed off the screen
+				local e = math.clamp((now - action.exitAt) / QUICK_EXIT, 0, 1)
+				local k = 1 - (1 - e) * (1 - e)
+				local x = action.cut.exit
+				drop = drop * CFrame.new(x * k) * CFrame.Angles(rad(x.Y * -40 * k), 0, rad(x.X * -25 * k))
+			end
+		else
+			qWant = math.max(qWant, smooth((el / action.dur - (1 - QUICK_OUT)) / QUICK_OUT))
+		end
 	end
 	quickW = qWant > quickW and qWant or quickW + (qWant - quickW) * math.min(1, dt * 22)
 	if quickW > 0.001 then

@@ -34,7 +34,12 @@ local PICK = {
 -- the plain knife's own two-swing combo (user refs 2026-11-30: a smooth swing right across the screen out the bottom
 -- right, then a slash down to the bottom left; MeleeMoves KnifeSwing1/2). Client feel only: Time / Hit keep the knife's
 -- Swing 0.5 / HitDelay 0.17, and its own "Swing" cue (the default knife's sounds stay)
-local KNIFE_MOVES = { { Name = "KnifeSwing1", Time = 0.5, Hit = 0.17 }, { Name = "KnifeSwing2", Time = 0.6, Hit = 0.2 } }
+-- 2026-12-01 (user: "swift", "clunky going back into its default position before slicing again"): the cut lands at
+-- ~0.12-0.16 s and each move outlasts the 0.42 s Cooldown, so the next slash starts during the return and blends out of
+-- it (Viewmodel play: from = the current pose) instead of settling at the hold first
+local KNIFE_MOVES = { { Name = "KnifeSwing1", Time = 0.55, Hit = 0.12 }, { Name = "KnifeSwing2", Time = 0.58, Hit = 0.157 } }
+local BUFFER = 0.2 -- a click this close to the cooldown's end is kept and swung the moment it ends (no lost clicks)
+local queued = false
 
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
@@ -116,6 +121,14 @@ function Knife.slash()
 	local now = os.clock()
 	cfg = KnifeSlot.cfg(player)
 	if now - last < cfg.Cooldown then
+		local wait = cfg.Cooldown - (now - last)
+		if wait <= BUFFER and not queued then
+			queued = true
+			task.delay(wait + 0.005, function()
+				queued = false
+				Knife.slash()
+			end)
+		end
 		return
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -126,8 +139,8 @@ function Knife.slash()
 	side = -side
 	-- knife-slot picks (Karambit / Hawk) swing their own moves in turn (MeleeMoves), with their own sounds (PICK)
 	local moves = cfg.Moves or (cfg.Name == "Knife" and KNIFE_MOVES) or nil
-	if now - lastEnd > COMBO_RESET then
-		combo = 0
+	if now - lastEnd > COMBO_RESET or not Viewmodel.knifeOut() then
+		combo = 0 -- a quick-knife from a gun always opens with the first swing
 	end
 	local move = moves and moves[(combo % #moves) + 1]
 	combo += 1

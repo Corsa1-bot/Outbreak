@@ -2,16 +2,16 @@
  "weapon": "Knife",
  "moves": {
   "KnifeSwing1": {
-   "time": 0.5,
-   "hit": 0.17,
-   "ref": "the user's knife refs (2026-11-30, knife_hold_ss1 -> knife_swing1_end_ss2): cocked a touch left, a smooth swing right across the screen and out the bottom right, back to the hold",
+   "time": 0.55,
+   "hit": 0.121,
+   "ref": "the user's knife refs (2026-11-30, knife_hold_ss1 -> knife_swing1_end_ss2): cocked a touch left, a smooth swing right across the screen and out the bottom right, back to the hold | 2026-12-01 retimed swift (user: \"needs to be swift\"): the cut lands early, the return is the long soft part",
    "keys": [
     {
      "u": 0,
      "rest": true
     },
     {
-     "u": 0.12,
+     "u": 0.07,
      "g2": [
       0.6,
       0.66
@@ -20,10 +20,12 @@
       0.36,
       0.58
      ],
-     "note": "cocked left"
+     "note": "cocked left",
+     "rollRange": 20,
+     "maxLead": 20
     },
     {
-     "u": 0.26,
+     "u": 0.15,
      "g2": [
       0.72,
       0.62
@@ -33,11 +35,11 @@
       0.52
      ],
      "note": "swinging right",
-     "maxLead": 70,
-     "rollRange": 60
+     "maxLead": 20,
+     "rollRange": 20
     },
     {
-     "u": 0.34,
+     "u": 0.22,
      "g2": [
       0.84,
       0.72
@@ -47,11 +49,11 @@
       0.56
      ],
      "note": "contact: right of centre",
-     "maxLead": 70,
-     "rollRange": 60
+     "maxLead": 20,
+     "rollRange": 20
     },
     {
-     "u": 0.45,
+     "u": 0.31,
      "g2": [
       1.05,
       1.05
@@ -60,10 +62,12 @@
       1.0,
       0.85
      ],
-     "note": "out the bottom right (ss2)"
+     "note": "out the bottom right (ss2)",
+     "rollRange": 20,
+     "maxLead": 20
     },
     {
-     "u": 0.62,
+     "u": 0.42,
      "g2": [
       1.1,
       1.15
@@ -72,10 +76,12 @@
       1.05,
       0.95
      ],
-     "note": "held off screen"
+     "note": "held off screen",
+     "rollRange": 20,
+     "maxLead": 20
     },
     {
-     "u": 0.82,
+     "u": 0.66,
      "g2": [
       0.8,
       0.9
@@ -84,25 +90,28 @@
       0.58,
       0.8
      ],
-     "note": "back up"
+     "note": "back up",
+     "rollRange": 20,
+     "maxLead": 20
     },
     {
      "u": 1,
      "rest": true
     }
-   ]
+   ],
+   "noMid": true
   },
   "KnifeSwing2": {
-   "time": 0.6,
-   "hit": 0.2,
-   "ref": "the user's knife refs + game study (2026-11-30: CS / CoD / Valorant backhand): the knife cocked tip-up at the upper right, the wrist rolls it through a diagonal cut down to the bottom left so the blade turns ~120 deg and the edge leads the cut, one hand, back",
+   "time": 0.58,
+   "hit": 0.157,
+   "ref": "the user's knife refs + game study (2026-11-30: CS / CoD / Valorant backhand): the knife cocked tip-up at the upper right, the wrist rolls it through a diagonal cut down to the bottom left so the blade turns ~120 deg and the edge leads the cut, one hand, back | 2026-12-01 retimed swift (user: \"needs to be swift\"): the cut lands early, the return is the long soft part",
    "keys": [
     {
      "u": 0,
      "rest": true
     },
     {
-     "u": 0.14,
+     "u": 0.1,
      "g2": [
       0.78,
       0.56
@@ -112,10 +121,11 @@
       0.36
      ],
      "note": "cocked at the upper right, tip up-left",
-     "rollRange": 20
+     "rollRange": 20,
+     "maxLead": 0
     },
     {
-     "u": 0.24,
+     "u": 0.19,
      "g2": [
       0.66,
       0.6
@@ -125,11 +135,11 @@
       0.5
      ],
      "note": "cutting: the wrist rolls, edge leading",
-     "maxLead": 35,
+     "maxLead": 0,
      "rollRange": 20
     },
     {
-     "u": 0.34,
+     "u": 0.27,
      "g2": [
       0.52,
       0.7
@@ -139,11 +149,11 @@
       0.7
      ],
      "note": "contact: blade sweeping left through the centre",
-     "maxLead": 35,
+     "maxLead": 0,
      "rollRange": 20
     },
     {
-     "u": 0.45,
+     "u": 0.36,
      "g2": [
       0.3,
       0.92
@@ -153,10 +163,11 @@
       1.02
      ],
      "note": "follow-through: blade down-left at the bottom left",
-     "rollRange": 20
+     "rollRange": 20,
+     "maxLead": 0
     },
     {
-     "u": 0.62,
+     "u": 0.47,
      "g2": [
       0.28,
       0.96
@@ -165,10 +176,12 @@
       0.12,
       1.07
      ],
-     "note": "held"
+     "note": "held",
+     "rollRange": 20,
+     "maxLead": 0
     },
     {
-     "u": 0.82,
+     "u": 0.72,
      "g2": [
       0.55,
       0.85
@@ -177,13 +190,16 @@
       0.36,
       0.8
      ],
-     "note": "back"
+     "note": "back",
+     "rollRange": 20,
+     "maxLead": 0
     },
     {
      "u": 1,
      "rest": true
     }
-   ]
+   ],
+   "noMid": true
   }
  }
 }

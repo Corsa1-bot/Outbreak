@@ -98,9 +98,8 @@ function AbilityFX.slam(at: Vector3, radius: number)
 	tween(dome, 0.55, { Size = Vector3.one * radius * 2.1, Transparency = 1 })
 	task.delay(0.6, dome.Destroy, dome)
 	-- a flat neon force ring hugging the floor, outracing the dust
-	local ring = part("SlamRing", Vector3.new(0.12, 2, 2), base * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.pi / 2), AMBER, Enum.Material.Neon)
+	local ring = part("SlamRing", Vector3.new(0.12, 2, 2), base * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.pi / 2), AMBER, Enum.Material.ForceField)
 	ring.Shape = Enum.PartType.Cylinder
-	ring.Transparency = 0.2
 	tween(ring, 0.42, { Size = Vector3.new(0.05, radius * 2.2, radius * 2.2), Transparency = 1 })
 	task.delay(0.45, ring.Destroy, ring)
 	local inner = part("SlamDisc", Vector3.new(0.1, 1, 1), base * CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0, math.pi / 2), HOT, Enum.Material.Neon)
@@ -156,7 +155,7 @@ end
 local function waveRing(mouth: Vector3, look: Vector3, i: number)
 	-- a thin ring facing along the look, rolling forward and widening (a sound wave you can see)
 	local cf = CFrame.lookAt(mouth, mouth + look)
-	local r = part("ScreamWave", Vector3.new(0.08, 1.2, 1.2), cf * CFrame.new(0, 0, -1.2) * CFrame.Angles(0, math.pi / 2, 0), WAVE, Enum.Material.ForceField)
+	local r = part("ScreamWave", Vector3.new(0.08, 1.2, 1.2), cf * CFrame.new(0, 0, -3) * CFrame.Angles(0, math.pi / 2, 0), WAVE, Enum.Material.ForceField)
 	r.Shape = Enum.PartType.Cylinder
 	r.Transparency = 0
 	local reach = 14 + (i % 3) * 3
@@ -167,9 +166,8 @@ end
 local function floorPulse(center: Vector3, radius: number)
 	local hit = floorRay(center)
 	local g = hit and hit.Position or center - Vector3.new(0, 3, 0)
-	local ring = part("ScreamFloor", Vector3.new(0.1, 2, 2), CFrame.new(g + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2), WAVE, Enum.Material.Neon)
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Transparency = 0.55
+	local ring = part("ScreamFloor", Vector3.new(0.1, 2, 2), CFrame.new(g + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2), WAVE, Enum.Material.ForceField)
+	ring.Shape = Enum.PartType.Cylinder -- (ForceField: only the rim glows; a Neon cylinder is a solid disc under you)
 	tween(ring, 0.8, { Size = Vector3.new(0.05, radius * 2, radius * 2), Transparency = 1 })
 	task.delay(0.85, ring.Destroy, ring)
 	local shell = part("ScreamShell", Vector3.one * 2, CFrame.new(center), WAVE, Enum.Material.ForceField)
@@ -253,13 +251,12 @@ local function makeSwirl(zombie: Model, head: BasePart, untilT: number)
 	end
 	local s = { head = head, untilT = untilT, parts = {}, phase = rng:NextNumber(0, math.pi * 2), born = os.clock() }
 	for k = 1, SWIRL_N do
-		local p = part("StunSpark", Vector3.one * 0.32, head.CFrame, k % 2 == 0 and HOT or Color3.fromRGB(255, 240, 150), Enum.Material.Neon)
+		local p = part("StunSpark", Vector3.one * 0.18, head.CFrame, k % 2 == 0 and HOT or Color3.fromRGB(255, 240, 150), Enum.Material.Neon)
 		p.Shape = Enum.PartType.Ball
 		s.parts[k] = p
 	end
-	local ring = part("StunRing", Vector3.new(0.06, 2.2, 2.2), head.CFrame, Color3.fromRGB(255, 236, 160), Enum.Material.Neon)
+	local ring = part("StunRing", Vector3.new(0.04, 2, 2), head.CFrame, Color3.fromRGB(255, 220, 120), Enum.Material.ForceField)
 	ring.Shape = Enum.PartType.Cylinder
-	ring.Transparency = 0.7
 	s.ring = ring
 	swirls[zombie] = s
 end
@@ -317,14 +314,14 @@ RunService.RenderStepped:Connect(function()
 		-- grows in, shrinks out over the last 0.3 s
 		local grow = math.min(1, (t - s.born) / 0.2, (s.untilT - now) / 0.3)
 		local top = s.head.Position + Vector3.new(0, s.head.Size.Y * 0.5 + 0.9, 0)
-		local r = 1.1 * grow
+		local r = 0.85 * grow
 		for k, p in s.parts do
 			local a = s.phase + t * 5.5 + (k / SWIRL_N) * math.pi * 2
 			p.CFrame = CFrame.new(top + Vector3.new(math.cos(a) * r, math.sin(a * 2 + k) * 0.12, math.sin(a) * r))
-			p.Size = Vector3.one * 0.32 * grow
+			p.Size = Vector3.one * 0.18 * grow
 		end
 		s.ring.CFrame = CFrame.new(top) * CFrame.Angles(math.sin(t * 3 + s.phase) * 0.18, 0, math.pi / 2 + math.cos(t * 2.6 + s.phase) * 0.18)
-		s.ring.Size = Vector3.new(0.06, 2.2 * grow, 2.2 * grow)
+		s.ring.Size = Vector3.new(0.04, 2 * grow, 2 * grow)
 	end
 end)
 

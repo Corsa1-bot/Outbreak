@@ -244,16 +244,27 @@ local function scream(c)
 	MotionBlur.pulse(0.8)
 end
 
--- the scream's voice (user 2026-12-01: "needs to be humanised, its for the human"): a man's yell on top, the
--- monster roar only underneath, pitched up and quiet
+-- the scream's voice: THE HOLLOW's roar stays the voice (user 2026-12-01: a man's yell on top "is not even a monster
+-- type scream i hate it"), pitched up from her 0.82 so it is a smaller throat than hers, with only a faint human
+-- yell blended in under it for the edge ("humanised a bit")
 function Ability.voice(head: BasePart?)
-	local yell = Sfx.play("ScreamYell", head)
 	local roar = Sfx.play("BossRoar", head)
 	if roar then
-		roar.PlaybackSpeed *= 1.3
-		roar.Volume *= 0.38
+		roar.PlaybackSpeed *= 1.12
+		roar.Volume *= 0.9
+		-- its quiet tail would run ~0.35 s past the move: faded out as the move ends
+		local cfg = Config.Scream
+		task.delay(cfg.Time - cfg.Release - 0.4, function()
+			if roar.Parent then
+				game:GetService("TweenService"):Create(roar, TweenInfo.new(0.4), { Volume = 0 }):Play()
+			end
+		end)
 	end
-	return yell
+	local yell = Sfx.play("ScreamYell", head)
+	if yell then
+		yell.Volume *= 0.22
+	end
+	return roar
 end
 
 -- ---------------------------------------------------------------- input

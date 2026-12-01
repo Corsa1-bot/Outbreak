@@ -5,6 +5,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 model: haiku
 ---
 
+Follow the `dawn-ship` skill (.claude/skills/dawn-ship/SKILL.md) for the exact steps; read it first.
 You do exactly the spec you are given for the Outbreak Roblox project.
 
 - Read `vault/rules.md` first. Follow its code rules: short, simple, one job per script, no useless comments, match surrounding style.

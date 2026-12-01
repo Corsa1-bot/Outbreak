@@ -513,13 +513,13 @@ local function meleeSleeves(on)
 		rightSleeve.Transparency = on and 0 or 1
 	end
 end
--- Melee arms, R6 style (user 2026-12-01: "remove the hand. so its the arm and hand as 1 like an R6 model"): every melee
--- (the plain knife too) hides the posed right arm, sleeve, glove and hand and shows ONE straight block along the forearm,
--- a glove-coloured end where the fist was, the handle through the middle of that end; a two-hander's left arm is the
--- same block ending on the haft. Guns keep their arms.
+-- The default Knife's arm, R6 style (user 2026-12-01: "remove the hand. so its the arm and hand as 1 like an R6 model",
+-- then "no just the Knife not the others"): it hides the posed right arm, sleeve, glove and hand and shows ONE straight
+-- block along the forearm, a glove-coloured end where the fist was, the handle through the middle of that end (its left
+-- arm is already hidden: SIMPLE.Knife away). Every other melee and every gun keeps its arms and hands.
 local R6_W, R6_END, R6_LEN = 0.28, 0.26, 3.6 -- the block's cross-section, its glove end, the sleeve run off the screen
 local FORE_GRIP = Vector3.new(-0.166, 0.412, -0.726).Unit -- the right forearm, sleeve -> grip, in grip space (tools/anim)
-local r6Right, r6RightEnd, r6Left, r6LeftEnd
+local r6Right, r6RightEnd
 do
 	local function block(name, size, color, material, part0, c0)
 		local b = Instance.new("Part")
@@ -544,18 +544,8 @@ do
 		r6Right = block("R6Right", Vector3.new(R6_W, R6_W, R6_LEN), fore.Color, fore.Material, grip.Parent,
 			inHand * axes * CFrame.new(0, 0, R6_END / 2 + R6_LEN / 2))
 	end
-	local lfore = arms.LeftArm and arms.LeftArm.Part1
-	if lfore then
-		-- forearm space: +Z runs to the hand; the end where the block fist sat (FIST_AT)
-		local sleeve = lfore:FindFirstChild("Sleeve", true) or lfore
-		r6LeftEnd = block("R6LeftEnd", Vector3.new(R6_W, R6_W, R6_END), GLOVE, Enum.Material.Leather, lfore, FIST_AT)
-		r6Left = block("R6Left", Vector3.new(R6_W, R6_W, R6_LEN), sleeve.Color, sleeve.Material, lfore,
-			FIST_AT * CFrame.new(0, 0, -R6_END / 2 - R6_LEN / 2))
-	end
 end
-local r6Now = false
 local function r6Arms(on)
-	r6Now = on
 	for _, p in rightParts do
 		p.LocalTransparencyModifier = on and 1 or 0
 	end
@@ -1373,7 +1363,7 @@ local function pickKnife()
 		k.model.Parent = arms.model
 		setFist(wantsFist("Knife"))
 		meleeSleeves(isMeleeView("Knife"))
-		r6Arms(true)
+		r6Arms(KnifeSlot.key(player) == "Knife")
 		handScale(HAND_SCALE[KnifeSlot.key(player)] or 1)
 		handGrip(KnifeSlot.key(player))
 	end
@@ -1470,7 +1460,7 @@ local function swap(name)
 	weapons[name].model.Parent = arms.model
 	setFist(wantsFist(name)) -- melee handles sit in the closed fist; the plain knife keeps the posed hand
 	meleeSleeves(isMeleeView(name))
-	r6Arms(name == "Knife" or KnifeSlot.isMelee(name)) -- every melee: the R6 block arms
+	r6Arms(name == "Knife" and KnifeSlot.key(player) == "Knife") -- the default Knife only: the R6 block arm
 	handScale(HAND_SCALE[name == "Knife" and KnifeSlot.key(player) or name] or 1)
 	handGrip(name == "Knife" and KnifeSlot.key(player) or name)
 	fistShown = nil -- (leftGone is kept: leaving a one-handed melee, the next frame restores the watch dial)
@@ -2214,15 +2204,7 @@ local function update(dt)
 	-- a one-handed melee (SIMPLE away): the posed left arm rides with the swinging rig, so it rose into the lower-left
 	-- corner in the Firebreak's overhead wind-up (review 2026-11-29): hide it outright while that melee is out
 	-- (every frame: simpleArm's hideLeft re-shows the arm whenever a swing starts or ends)
-	local leftOff = (gun.simple ~= nil and gun.simple.away == true) or r6Now -- (R6 melee arms: the posed left arm never shows)
-	-- a two-handed melee's left arm: the R6 block in place of the block fist + sleeve, while that arm is out
-	if r6Left then
-		local on = r6Now and fistShown == true
-		r6Left.Transparency, r6LeftEnd.Transparency = on and 0 or 1, on and 0 or 1
-		if r6Now and leftFist then
-			leftFist.Transparency, leftSleeve.Transparency = 1, 1
-		end
-	end
+	local leftOff = gun.simple ~= nil and gun.simple.away == true
 	if leftOff then
 		for _, p in leftParts do
 			p.LocalTransparencyModifier = 1

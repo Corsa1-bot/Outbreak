@@ -47,7 +47,8 @@ end
 -- a face's texture axes (part space): u to the right and v down as seen from outside, and its width / height
 local function faceAxes(face: Enum.NormalId, size: Vector3)
 	local n = Vector3.FromNormalId(face)
-	local up = (face == Enum.NormalId.Top and Vector3.new(0, 0, -1)) or (face == Enum.NormalId.Bottom and Vector3.new(0, 0, 1)) or Vector3.yAxis
+	-- (measured in Studio with a quadrant test image: sides have up = +Y; the top face's up is +Z, so its u runs -X)
+	local up = (face == Enum.NormalId.Top and Vector3.new(0, 0, 1)) or (face == Enum.NormalId.Bottom and Vector3.new(0, 0, -1)) or Vector3.yAxis
 	local right = (-n):Cross(up)
 	local w = math.abs(right:Dot(size))
 	local h = math.abs(up:Dot(size))
@@ -111,8 +112,9 @@ function Skin.apply(model: Model, key: string?)
 					t.Texture = id
 					t.Face = face
 					t.StudsPerTileU, t.StudsPerTileV = tile, tile
-					t.OffsetStudsU = -(corner:Dot(uG) % tile)
-					t.OffsetStudsV = -(corner:Dot(vG) % tile)
+					-- (sign measured on a split block: a positive offset of the corner's own coordinate is seamless)
+					t.OffsetStudsU = corner:Dot(uG) % tile
+					t.OffsetStudsV = corner:Dot(vG) % tile
 					t.Transparency = p.Transparency
 					t.Parent = p
 					table.insert(s.textures, t)

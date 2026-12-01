@@ -19,7 +19,7 @@ local page, content, back = W.page(Menu.root, "SKILLS")
 
 -- ── layout (1920 x 1080 content) ──────────────────────────────────────────────────────────────────────────────
 local COL_X = { 300, 720, 1140 } -- branch centres
-local TIER_Y = { 830, 690, 550, 410, 270 } -- tier 1 at the bottom, the keystone at the top
+local TIER_Y = { 770, 640, 510, 380, 250 } -- tier 1 at the bottom, the keystone at the top
 local SIDE = 110 -- side nodes' offset from the branch centre
 local NODE = 66
 local KEY = 62 -- keystone diamond (before its 45 degree turn)
@@ -132,9 +132,9 @@ end
 
 -- branch names under each column
 for bi, br in Tree.Branches do
-	new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(COL_X[bi], 884), Size = UDim2.fromOffset(150, 4), BackgroundColor3 = br.Color, BorderSizePixel = 0, Parent = area })
-	W.text({ Text = br.Name, TextSize = 30, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(COL_X[bi], 894), Size = UDim2.fromOffset(300, 34), Parent = area })
-	W.text({ Text = br.Blurb, FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(COL_X[bi], 928), Size = UDim2.fromOffset(300, 22), Parent = area })
+	new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(COL_X[bi], 846), Size = UDim2.fromOffset(150, 4), BackgroundColor3 = br.Color, BorderSizePixel = 0, Parent = area })
+	W.text({ Text = br.Name, TextSize = 30, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(COL_X[bi], 856), Size = UDim2.fromOffset(300, 34), Parent = area })
+	W.text({ Text = br.Blurb, FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(COL_X[bi], 890), Size = UDim2.fromOffset(300, 22), Parent = area })
 end
 
 -- ── the card on the right ─────────────────────────────────────────────────────────────────────────────────────

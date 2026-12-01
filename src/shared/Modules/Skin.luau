@@ -42,15 +42,15 @@ local state = setmetatable({}, { __mode = "k" })
 -- nothing bright to mirror, so every face of a polished skin also carries a soft white highlight band (SHEEN) that
 -- sweeps along the metal; its base offset is the face's own spot in gun space, so the band runs across the whole
 -- weapon as one sheen. Client only, one loop for all of them.
-local SHEEN = "rbxassetid://104427704696927"
-local SHEEN_SPEED = 0.35 -- tiles a second
+local SHEEN = "rbxassetid://98551930641826"
+local SHEEN_SPEED = 0.6 -- tiles a second
 local sheens = setmetatable({}, { __mode = "k" }) -- Texture -> { u0, tile }
 if RunService:IsClient() then
 	RunService.RenderStepped:Connect(function()
 		local t = os.clock() * SHEEN_SPEED
 		for tex, d in sheens do
 			if tex.Parent then
-				tex.OffsetStudsU = (d.u0 + t * d.tile) % (d.tile * 2.5)
+				tex.OffsetStudsU = (d.u0 + t * d.tile) % (d.tile * 1.6)
 			else
 				sheens[tex] = nil
 			end
@@ -194,9 +194,9 @@ function Skin.apply(model: Model, key: string?)
 							sh.Texture = SHEEN
 							sh.Face = face
 							sh.Color3 = finish.Sheen or Color3.new(1, 1, 1)
-							sh.StudsPerTileU, sh.StudsPerTileV = tile * 2.5, tile * 2.5
-							sh.OffsetStudsV = corner:Dot(vG) % (tile * 2.5)
-							sh.OffsetStudsU = corner:Dot(uG) % (tile * 2.5)
+							sh.StudsPerTileU, sh.StudsPerTileV = tile * 1.6, tile * 1.6
+							sh.OffsetStudsV = corner:Dot(vG) % (tile * 1.6)
+							sh.OffsetStudsU = corner:Dot(uG) % (tile * 1.6)
 							sh.Transparency = p.Transparency
 							sh.ZIndex = 2
 							sh.Parent = p

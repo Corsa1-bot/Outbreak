@@ -164,7 +164,9 @@ return {
 	ScreamYell = { Ids = { 9125651408, 9125652432 }, Volume = 0.75, Pitch = 0.88, Vary = 0.02 }, -- one sustained yell each (measured: 0.5-0.75 s at full)
 	BossSlam = { Id = 9118613863, Volume = 1, Pitch = 0.85, Vary = 0.05 },
 	BossBoom = { Id = 9125404320, Volume = 0.9, Pitch = 1, Vary = 0.04 },
-	BossSmash = { Id = 9113225476, Volume = 0.9, Pitch = 0.7, Vary = 0.06 },
+	-- (user 2026-12-02: the boss's jump / hit noise "is kind of annoying": it was an axe cracking into concrete) a deep
+	-- muffled stomp instead, quieter
+	BossSmash = { Ids = { 9116477065, 9114036511 }, Volume = 0.6, Pitch = 0.9, Vary = 0.04 },
 	BossStep = { Id = 9116478399, Volume = 0.7, Pitch = 0.9, Vary = 0.08 },
 	BossGrowl = { Id = 9125467848, Volume = 0.6, Pitch = 0.85, Vary = 0.06 },
 	BossDeath = { Id = 9113970887, Volume = 1, Pitch = 0.6, Vary = 0.03 },

@@ -47,17 +47,21 @@ def woodland(g):
 
 def carbon_fibre(g):
     u, v = g.uv()
-    k = 40
+    k = 14
     cu, cv = g.math("FLOOR", g.mul(u, k)), g.math("FLOOR", g.mul(v, k))
     par = g.math("MODULO", g.add(cu, cv), 2.0)
-    hu = g.math("POWER", g.math("SINE", g.mul(g.frac(g.mul(u, k)), math.pi)), 2.0)
-    hv = g.math("POWER", g.math("SINE", g.mul(g.frac(g.mul(v, k)), math.pi)), 2.0)
+    hu = g.math("POWER", g.math("SINE", g.mul(g.frac(g.mul(u, k)), math.pi)), 1.5)
+    hv = g.math("POWER", g.math("SINE", g.mul(g.frac(g.mul(v, k)), math.pi)), 1.5)
+    # each square: a woven bundle lit along its own direction, with fine fibres
     h = g.add(g.mul(par, hu), g.mul(g.math("SUBTRACT", 1.0, par), hv))
+    fib = g.add(g.mul(par, g.sin01(g.mul(v, k * 9))), g.mul(g.math("SUBTRACT", 1.0, par), g.sin01(g.mul(u, k * 9))))
     vec, w = g.torus_uv(u, v, 1.0, 1.0, 5.0)
     sheen = g.noise(vec, w, detail=2.0)
-    col = g.mix(g.mul(h, 0.85), g.rgb((16, 16, 18)), g.rgb((66, 68, 74)))
-    col = g.addc(g.mul(g.smooth(sheen, 0.5, 0.75), 0.18), col, g.rgb((120, 130, 150)))
+    col = g.mix(g.mul(h, 0.9), g.rgb((10, 10, 12)), g.rgb((84, 88, 96)))
+    col = g.mix(g.mul(fib, 0.18), col, g.rgb((6, 6, 8)))
+    col = g.addc(g.mul(g.smooth(sheen, 0.5, 0.8), 0.22), col, g.rgb((130, 140, 165)))
     return col, _zero(g)
+
 
 
 def arctic_digital(g):
@@ -128,20 +132,18 @@ def cobalt_ripple(g):
     return col, _zero(g)
 
 
-def bloodstain(g):
+def copper_patina(g):
+    """weathered copper: warm metal with green-blue verdigris creeping over it"""
     u, v = g.uv()
-    vec, w = g.torus_uv(u, v, 6, 6, 1.0)
-    steel = g.noise(vec, w, detail=8.0, rough=0.7)
-    col = g.mix(g.smooth(steel, 0.35, 0.7), g.rgb((118, 122, 126)), g.rgb((168, 172, 176)))
-    vec2, w2 = g.torus_uv(u, v, 1.4, 1.4, 8.0)
-    blob = g.noise(vec2, w2, detail=7.0, rough=0.72, distort=0.4)
-    vec3, w3 = g.torus_uv(u, v, 10.0, 0.6, 3.0)
-    drip = g.noise(vec3, w3, detail=3.0)
-    blood = g.math("MAXIMUM", g.smooth(blob, 0.6, 0.63), g.mul(g.smooth(drip, 0.7, 0.73), g.smooth(blob, 0.5, 0.58)))
-    vec4, w4 = g.torus_uv(u, v, 5, 5, 2.0)
-    dry = g.noise(vec4, w4, detail=5.0)
-    bcol = g.mix(g.smooth(dry, 0.4, 0.7), g.rgb((120, 8, 10)), g.rgb((60, 4, 6)))
-    return g.mix(blood, col, bcol), _zero(g)
+    vec, w = g.torus_uv(u, v, 8, 8, 1.0)
+    grain = g.noise(vec, w, detail=8.0, rough=0.7)
+    metal = g.ramp(grain, [(0.0, (120, 60, 30)), (0.5, (184, 100, 52)), (1.0, (230, 150, 90))])
+    vec2, w2 = g.torus_uv(u, v, 1.3, 1.3, 6.0)
+    patch = g.noise(vec2, w2, detail=7.0, rough=0.65, distort=0.3)
+    vec3, w3 = g.torus_uv(u, v, 5, 5, 2.0)
+    speck = g.noise(vec3, w3, detail=6.0)
+    pat = g.ramp(speck, [(0.0, (40, 120, 100)), (0.5, (80, 170, 140)), (1.0, (140, 210, 180))])
+    return g.mix(g.smooth(patch, 0.5, 0.56), metal, pat), _zero(g)
 
 
 # ---------------------------------------------------------------- UNIQUE (glow)
@@ -151,55 +153,76 @@ def toxic_cells(g):
     edge = g.voronoi(vec, w, "DISTANCE_TO_EDGE", randomness=0.8)
     vec2, w2 = g.torus_uv(u, v, 3, 3, 5.0)
     bub = g.noise(vec2, w2, detail=5.0)
-    base = g.mix(g.smooth(bub, 0.4, 0.7), g.rgb((8, 22, 10)), g.rgb((22, 48, 18)))
-    col = g.addc(g.mul(g.smooth(edge, 0.12, 0.0), 0.45), base, g.rgb((120, 255, 60)))
-    return col, g.smooth(edge, 0.03, 0.02)
+    vec3, w3 = g.torus_uv(u, v, 5.0, 5.0, 8.0)
+    spot = g.voronoi(vec3, w3, "F1", randomness=1.0)
+    base = g.mix(g.smooth(bub, 0.4, 0.7), g.rgb((6, 18, 8)), g.rgb((18, 40, 14)))
+    base = g.mix(g.mul(g.smooth(spot, 0.18, 0.08), 0.6), base, g.rgb((40, 90, 20)))
+    col = g.addc(g.mul(g.smooth(edge, 0.07, 0.0), 0.3), base, g.rgb((120, 255, 60)))
+    return col, g.smooth(edge, 0.026, 0.017)
+
 
 
 def circuit(g):
     u, v = g.uv()
-    k = 24
+    k = 12
     qu, qv = g.quant(u, k), g.quant(v, k)
     vecr, wr = g.torus_uv(qu, qv, 3.0, 3.0, 2.0)
-    pickH = g.smooth(g.noise(vecr, wr, detail=0.0), 0.5, 0.53)
+    pickH = g.smooth(g.noise(vecr, wr, detail=0.0), 0.5, 0.52)
     vecc, wc = g.torus_uv(qu, qv, 3.0, 3.0, 7.0)
-    pickV = g.smooth(g.noise(vecc, wc, detail=0.0), 0.52, 0.55)
+    pickV = g.smooth(g.noise(vecc, wc, detail=0.0), 0.52, 0.54)
     fy = g.frac(g.mul(v, k))
     fx = g.frac(g.mul(u, k))
-    lineH = g.mul(g.mul(g.smooth(fy, 0.42, 0.46), g.smooth(fy, 0.58, 0.54)), pickH)
-    lineV = g.mul(g.mul(g.smooth(fx, 0.42, 0.46), g.smooth(fx, 0.58, 0.54)), pickV)
+    lineH = g.mul(g.mul(g.smooth(fy, 0.44, 0.47), g.smooth(fy, 0.56, 0.53)), pickH)
+    lineV = g.mul(g.mul(g.smooth(fx, 0.44, 0.47), g.smooth(fx, 0.56, 0.53)), pickV)
     dx = g.math("ABSOLUTE", g.math("SUBTRACT", fx, 0.5))
     dy = g.math("ABSOLUTE", g.math("SUBTRACT", fy, 0.5))
-    pad = g.mul(g.mul(g.smooth(dx, 0.2, 0.16), g.smooth(dy, 0.2, 0.16)), g.mul(pickH, pickV))
+    ring = g.math("SQRT", g.add(g.mul(dx, dx), g.mul(dy, dy)))
+    pad = g.mul(g.mul(g.smooth(ring, 0.17, 0.14), g.smooth(ring, 0.06, 0.09)), g.math("MAXIMUM", pickH, pickV))
     hole = g.math("MAXIMUM", g.math("MAXIMUM", lineH, lineV), pad)
     vec, w = g.torus_uv(u, v, 4, 4, 1.0)
     board = g.noise(vec, w, detail=4.0)
-    col = g.mix(g.smooth(board, 0.4, 0.7), g.rgb((6, 26, 22)), g.rgb((14, 42, 34)))
-    halo = g.mul(g.math("MAXIMUM", g.mul(g.smooth(fy, 0.3, 0.45), g.smooth(fy, 0.7, 0.55)), 0.0), 0.0)
-    return g.addc(halo, col, g.rgb((0, 0, 0))), hole
+    col = g.mix(g.smooth(board, 0.4, 0.7), g.rgb((6, 24, 20)), g.rgb((12, 40, 32)))
+    glow = g.mul(g.math("MAXIMUM", g.mul(g.smooth(fy, 0.3, 0.46), g.smooth(fy, 0.7, 0.54)), g.mul(g.smooth(fx, 0.3, 0.46), g.smooth(fx, 0.7, 0.54))), 0.0)
+    col = g.addc(g.mul(g.math("MAXIMUM", g.mul(g.smooth(fy, 0.36, 0.47), g.smooth(fy, 0.64, 0.53)), 0.0), g.math("MAXIMUM", pickH, 0.0)), col, g.rgb((0, 60, 70)))
+    return g.addc(glow, col, g.rgb((0, 0, 0))), hole
+
 
 
 def dragon_scale(g):
     u, v = g.uv()
-    vec, w = g.torus_uv(u, v, 1.6, 1.6, 2.0)
-    f1 = g.voronoi(vec, w, "F1", randomness=0.15)
-    edge = g.voronoi(vec, w, "DISTANCE_TO_EDGE", randomness=0.15)
-    col = g.ramp(g.smooth(f1, 0.0, 0.55), [(0.0, (190, 36, 22)), (0.6, (110, 14, 12)), (1.0, (40, 4, 6))])
-    col = g.addc(g.mul(g.smooth(edge, 0.08, 0.0), 0.5), col, g.rgb((230, 170, 60)))
-    return col, g.smooth(edge, 0.022, 0.014)
+    # overlapping scales: rows of round cells, each shaded dark at its lower rim, a thin gold seam between
+    k = 9
+    row = g.math("FLOOR", g.mul(v, k))
+    shift = g.mul(g.math("MODULO", row, 2.0), 0.5)
+    cx = g.frac(g.add(g.mul(u, k), shift))
+    cy = g.frac(g.mul(v, k))
+    dx = g.math("SUBTRACT", cx, 0.5)
+    dy = g.math("SUBTRACT", cy, 0.15)
+    d = g.math("SQRT", g.add(g.mul(dx, dx), g.mul(g.mul(dy, dy), 0.8)))
+    col = g.ramp(g.smooth(d, 0.1, 0.78), [(0.0, (220, 52, 28)), (0.55, (130, 16, 14)), (1.0, (34, 4, 6))])
+    vec, w = g.torus_uv(u, v, 4, 4, 3.0)
+    n = g.noise(vec, w, detail=6.0)
+    col = g.mix(g.mul(g.smooth(n, 0.5, 0.8), 0.3), col, g.rgb((255, 120, 60)))
+    rim = g.mul(g.smooth(d, 0.66, 0.7), g.smooth(d, 0.78, 0.74))
+    return col, rim
+
 
 
 def marble(g):
     u, v = g.uv()
-    vec, w = g.torus_uv(u, v, 0.9, 0.9, 3.0)
-    n = g.noise(vec, w, detail=6.0, rough=0.6, distort=0.8)
-    vein = g.math("ABSOLUTE", g.math("SINE", g.mul(n, 22.0)))
+    vec, w = g.torus_uv(u, v, 0.7, 0.7, 3.0)
+    n = g.noise(vec, w, detail=5.0, rough=0.55, distort=0.6)
+    vein = g.math("ABSOLUTE", g.math("SINE", g.mul(n, 14.0)))
     vec2, w2 = g.torus_uv(u, v, 2.0, 2.0, 8.0)
     cloud = g.noise(vec2, w2, detail=5.0)
-    col = g.mix(g.smooth(cloud, 0.4, 0.7), g.rgb((12, 12, 14)), g.rgb((40, 38, 44)))
-    col = g.mix(g.mul(g.smooth(vein, 0.2, 0.05), 0.6), col, g.rgb((90, 84, 70)))
-    col = g.addc(g.mul(g.smooth(vein, 0.12, 0.0), 0.5), col, g.rgb((230, 180, 80)))
-    return col, g.smooth(vein, 0.045, 0.02)
+    vec3, w3 = g.torus_uv(u, v, 1.6, 1.6, 5.0)
+    n2 = g.noise(vec3, w3, detail=6.0, distort=0.8)
+    vein2 = g.math("ABSOLUTE", g.math("SINE", g.mul(n2, 20.0)))
+    col = g.mix(g.smooth(cloud, 0.4, 0.7), g.rgb((10, 10, 12)), g.rgb((36, 34, 40)))
+    col = g.mix(g.mul(g.smooth(vein2, 0.06, 0.02), 0.5), col, g.rgb((120, 116, 110)))
+    col = g.addc(g.mul(g.smooth(vein, 0.2, 0.0), 0.55), col, g.rgb((230, 180, 80)))
+    return col, g.smooth(vein, 0.07, 0.035)
+
 
 
 def frostbite(g):
@@ -210,10 +233,10 @@ def frostbite(g):
     e2 = g.voronoi(vec2, w2, "DISTANCE_TO_EDGE", randomness=1.0)
     vec3, w3 = g.torus_uv(u, v, 5, 5, 1.0)
     frost = g.noise(vec3, w3, detail=8.0, rough=0.7)
-    col = g.ramp(frost, [(0.0, (120, 170, 210)), (0.5, (180, 215, 240)), (1.0, (236, 246, 255))])
-    col = g.mix(g.mul(g.smooth(e2, 0.025, 0.01), 0.6), col, g.rgb((70, 130, 190)))
-    col = g.addc(g.mul(g.smooth(e1, 0.1, 0.0), 0.4), col, g.rgb((80, 200, 255)))
-    return col, g.smooth(e1, 0.022, 0.012)
+    col = g.ramp(frost, [(0.0, (90, 140, 190)), (0.5, (160, 200, 235)), (1.0, (230, 244, 255))])
+    col = g.mix(g.mul(g.smooth(e2, 0.03, 0.01), 0.75), col, g.rgb((40, 90, 150)))
+    col = g.mix(g.mul(g.smooth(e1, 0.06, 0.02), 0.8), col, g.rgb((20, 60, 120)))
+    return col, g.smooth(e1, 0.026, 0.014)
 
 
 # ---------------------------------------------------------------- EPIC
@@ -255,55 +278,65 @@ def galaxy(g):
     neb = g.noise(vec, w, detail=6.0, rough=0.6, distort=0.5)
     vec2, w2 = g.torus_uv(u, v, 1.6, 1.6, 7.0)
     neb2 = g.noise(vec2, w2, detail=5.0, rough=0.55)
-    col = g.ramp(neb, [(0.0, (4, 4, 14)), (0.45, (30, 12, 70)), (0.6, (120, 40, 170)), (0.75, (230, 90, 200))])
-    col = g.addc(g.mul(g.smooth(neb2, 0.55, 0.8), 0.45), col, g.rgb((40, 120, 255)))
-    vec3, w3 = g.torus_uv(u, v, 9.0, 9.0, 4.0)
+    col = g.ramp(neb, [(0.0, (3, 3, 12)), (0.45, (26, 10, 64)), (0.6, (110, 36, 160)), (0.75, (230, 90, 200))])
+    col = g.addc(g.mul(g.smooth(neb2, 0.55, 0.8), 0.4), col, g.rgb((40, 120, 255)))
+    vec3, w3 = g.torus_uv(u, v, 6.0, 6.0, 4.0)
     star = g.voronoi(vec3, w3, "F1", randomness=1.0)
-    vec4, w4 = g.torus_uv(u, v, 3.5, 3.5, 11.0)
+    vec4, w4 = g.torus_uv(u, v, 2.2, 2.2, 11.0)
     big = g.voronoi(vec4, w4, "F1", randomness=1.0)
-    stars = g.math("MAXIMUM", g.smooth(star, 0.06, 0.035), g.smooth(big, 0.07, 0.045))
-    col = g.mix(g.mul(g.smooth(star, 0.12, 0.04), 0.6), col, g.rgb((255, 255, 255)))
+    stars = g.math("MAXIMUM", g.smooth(star, 0.11, 0.07), g.smooth(big, 0.13, 0.08))
+    col = g.addc(g.mul(g.math("MAXIMUM", g.smooth(star, 0.25, 0.08), g.smooth(big, 0.3, 0.1)), 0.5), col, g.rgb((200, 200, 255)))
     return col, stars
 
 
 # ---------------------------------------------------------------- LEGENDARY
 def prism(g):
     u, v = g.uv()
-    vec, w = g.torus_uv(u, v, 0.9, 0.9, 5.0)
-    n = g.noise(vec, w, detail=3.0, distort=0.4)
-    hue = g.frac(g.add(g.mul(g.add(u, v), 2.0), g.mul(n, 1.2)))
+    # holographic foil: hue swims with two noise layers over a dark base, cut into shards that catch the light
+    vec, w = g.torus_uv(u, v, 0.7, 0.7, 5.0)
+    n = g.noise(vec, w, detail=3.0, distort=0.6)
+    vec2, w2 = g.torus_uv(u, v, 1.8, 1.8, 9.0)
+    n2 = g.noise(vec2, w2, detail=4.0)
+    hue = g.frac(g.add(g.mul(n, 2.4), g.mul(n2, 0.8)))
     hsv = g.node("ShaderNodeCombineColor", mode="HSV")
     g.link(hue, hsv.inputs[0])
-    hsv.inputs[1].default_value = 0.7
-    hsv.inputs[2].default_value = 0.95
-    d = g.math("ABSOLUTE", g.math("SUBTRACT", g.frac(g.mul(g.math("SUBTRACT", u, v), 12.0)), 0.5))
-    col = g.mix(g.mul(g.smooth(d, 0.2, 0.5), 0.35), hsv.outputs[0], g.rgb((30, 20, 50)))
-    vec2, w2 = g.torus_uv(u, v, 7.0, 7.0, 2.0)
-    spark = g.voronoi(vec2, w2, "F1", randomness=1.0)
-    hole = g.math("MAXIMUM", g.smooth(d, 0.03, 0.012), g.smooth(spark, 0.045, 0.03))
+    hsv.inputs[1].default_value = 0.85
+    g.link(g.add(g.mul(g.smooth(n2, 0.3, 0.7), 0.45), 0.5), hsv.inputs[2])
+    vec3, w3 = g.torus_uv(u, v, 1.4, 1.4, 2.0)
+    shard = g.voronoi(vec3, w3, "DISTANCE_TO_EDGE", randomness=1.0)
+    col = g.mix(g.mul(g.smooth(shard, 0.05, 0.0), 0.7), hsv.outputs[0], g.rgb((12, 8, 24)))
+    vec4, w4 = g.torus_uv(u, v, 6.0, 6.0, 7.0)
+    spark = g.voronoi(vec4, w4, "F1", randomness=1.0)
+    hole = g.math("MAXIMUM", g.smooth(shard, 0.014, 0.007), g.smooth(spark, 0.06, 0.04))
     return col, hole
 
 
 # ---------------------------------------------------------------- EXCLUSIVE
 def outbreak(g):
+    """a biohazard leak: black resin, thin branching acid veins (cut out: they glow) and drifting spores; no red"""
     u, v = g.uv()
-    vec, w = g.torus_uv(u, v, 0.95, 0.95, 4.0)
-    warp = g.noise(vec, w, detail=4.0)
-    vec2, w2 = g.torus_uv(u, v, 1.3, 1.3, 2.0)
-    vein = g.voronoi(vec2, g.add(w2, g.mul(warp, 1.0)), "DISTANCE_TO_EDGE", randomness=1.0)
-    vec3, w3 = g.torus_uv(u, v, 1.5, 1.5, 9.0)
-    blood = g.noise(vec3, w3, detail=7.0, rough=0.7, distort=0.3)
-    col = g.mix(g.smooth(warp, 0.3, 0.7), g.rgb((8, 10, 8)), g.rgb((24, 28, 22)))
-    col = g.mix(g.smooth(blood, 0.62, 0.65), col, g.rgb((110, 6, 8)))
-    col = g.addc(g.mul(g.smooth(vein, 0.13, 0.0), 0.55), col, g.rgb((120, 255, 50)))
-    return col, g.smooth(vein, 0.03, 0.018)
+    vec, w = g.torus_uv(u, v, 0.9, 0.9, 2.0)
+    warp = g.noise(vec, w, detail=3.0)
+    vein = g.voronoi(vec, g.add(w, g.mul(warp, 1.4)), "DISTANCE_TO_EDGE", randomness=1.0)
+    vec2, w2 = g.torus_uv(u, v, 2.0, 2.0, 7.0)
+    vein2 = g.voronoi(vec2, g.add(w2, g.mul(warp, 1.0)), "DISTANCE_TO_EDGE", randomness=1.0)
+    vec3, w3 = g.torus_uv(u, v, 5.0, 5.0, 4.0)
+    spore = g.voronoi(vec3, w3, "F1", randomness=1.0)
+    vec4, w4 = g.torus_uv(u, v, 3.0, 3.0, 9.0)
+    resin = g.noise(vec4, w4, detail=6.0, rough=0.6)
+    col = g.mix(g.smooth(resin, 0.3, 0.75), g.rgb((4, 8, 8)), g.rgb((16, 30, 26)))
+    col = g.addc(g.mul(g.smooth(vein, 0.09, 0.0), 0.4), col, g.rgb((150, 255, 40)))
+    col = g.addc(g.mul(g.smooth(vein2, 0.04, 0.0), 0.3), col, g.rgb((60, 220, 160)))
+    hole = g.math("MAXIMUM", g.smooth(vein, 0.016, 0.009), g.smooth(spore, 0.07, 0.05))
+    return col, hole
+
 
 
 SKINS = {
     "urban_camo": urban_camo, "desert_tiger": desert_tiger, "woodland": woodland, "carbon_fibre": carbon_fibre,
     "arctic_digital": arctic_digital,
     "spider_web": spider_web, "rust_bucket": rust_bucket, "hazard": hazard, "cobalt_ripple": cobalt_ripple,
-    "bloodstain": bloodstain,
+    "copper_patina": copper_patina,
     "toxic_cells": toxic_cells, "circuit": circuit, "dragon_scale": dragon_scale, "marble": marble,
     "frostbite": frostbite,
     "neon_lattice": neon_lattice, "inferno": inferno, "galaxy": galaxy,

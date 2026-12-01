@@ -2,6 +2,7 @@
 -- one seamless tile made in Blender (tools/skins/skin_tex.py + recipes.py, renders in tools/skins/out) and wrapped onto
 -- each gun by Shared/Modules/Skin: its biggest panels take the pattern, the next tier the Accent colour, the rest
 -- keeps the gun's own finish.
+-- NO blood / gore / flesh in any tile: a blood-splatter tile got the account a Roblox moderation warning (2026-12-01).
 --   File      the tile's file in tools/skins/out (Texture = its uploaded image id)
 --   Glow      the colour the patterned parts take under the cut-outs (Neon: they glow); nil = no cut-outs
 --   Accent    the solid colour of the second tier of parts
@@ -40,7 +41,7 @@ return {
 		skin("RustBucket", "RUST BUCKET", "Uncommon", "rust_bucket", 0, { Accent = rgb(70, 40, 24), Tile = 1.1 }),
 		skin("Hazard", "HAZARD", "Uncommon", "hazard", 0, { Accent = rgb(24, 22, 20), Tile = 1.4 }),
 		skin("CobaltRipple", "COBALT RIPPLE", "Uncommon", "cobalt_ripple", 0, { Accent = rgb(14, 26, 70), Tile = 1.2 }),
-		skin("Bloodstain", "BLOODSTAIN", "Uncommon", "bloodstain", 0, { Accent = rgb(70, 8, 10), Tile = 1.2 }),
+		skin("CopperPatina", "COPPER PATINA", "Uncommon", "copper_patina", 0, { Accent = rgb(60, 40, 28), Tile = 1.2 }),
 		-- UNIQUE: glowing cut-outs
 		skin("ToxicCells", "TOXIC CELLS", "Unique", "toxic_cells", 0, { Glow = rgb(110, 255, 60), Accent = rgb(12, 28, 12), Tile = 1.1 }),
 		skin("Circuit", "CIRCUIT", "Unique", "circuit", 0, { Glow = rgb(60, 230, 255), Accent = rgb(8, 30, 26), Tile = 1.3 }),
@@ -54,6 +55,6 @@ return {
 		-- LEGENDARY
 		skin("Prism", "PRISM", "Legendary", "prism", 0, { Glow = rgb(235, 235, 255), Accent = rgb(30, 22, 48), Tile = 1.2 }),
 		-- EXCLUSIVE (Credits only)
-		skin("Outbreak", "OUTBREAK", "Exclusive", "outbreak", 0, { Glow = rgb(120, 255, 50), Accent = rgb(12, 14, 12), Tile = 1.1 }),
+		skin("Outbreak", "OUTBREAK", "Exclusive", "outbreak", 0, { Glow = rgb(150, 255, 40), Accent = rgb(8, 16, 14), Tile = 1.1 }),
 	},
 }

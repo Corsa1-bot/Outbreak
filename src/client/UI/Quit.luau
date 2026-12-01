@@ -33,7 +33,7 @@ local box = W.panel({
 	Parent = gui,
 })
 fit(box)
-W.text({ Text = "LEAVE OUTBREAK?", TextSize = 56, Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 64), Parent = box })
+W.text({ Text = "LEAVE DAWN?", TextSize = 56, Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 64), Parent = box })
 W.text({
 	Text = "Your money, levels and settings are saved.",
 	FontFace = Theme.Body,

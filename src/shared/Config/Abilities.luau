@@ -35,6 +35,12 @@ return {
 		Time = 2.9, -- s the whole move (you move slowly meanwhile); 1.4 + 1.5 so it lasts as long as the voice (user 2026-12-01)
 		Radius = 24, -- THE HOLLOW's reaches 30
 		Damage = 70, -- at the centre, half at the edge
-		Stun = 2.8, -- s every zombie it reaches stands staggered
+		Stun = 2.8, -- (the first blast) s staggered at least
+		-- the roar keeps working where you look (user 2026-12-02): every Pulse s while it lasts, zombies in a Cone
+		-- (half-angle, degrees) in front of you within Radius are hit (damage once each) and stay stunned until After s
+		-- past the end of the scream
+		Pulse = 0.25,
+		Cone = 55,
+		After = 3,
 	},
 }

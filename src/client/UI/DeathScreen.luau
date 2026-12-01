@@ -116,7 +116,7 @@ for i, stat in STATS do
 end
 
 -- coming soon list (two columns)
-W.text({ Text = "COMING TO OUTBREAK", TextSize = 22, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(120, 470), Size = UDim2.fromOffset(600, 30), Parent = content })
+W.text({ Text = "COMING TO DAWN", TextSize = 22, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(120, 470), Size = UDim2.fromOffset(600, 30), Parent = content })
 for i, line in COMING_SOON do
 	local col, row = (i - 1) // 5, (i - 1) % 5
 	W.text({

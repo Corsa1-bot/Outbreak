@@ -199,7 +199,10 @@ return {
 	PowerSparks = { Ids = { 9116275293, 9116276288, 9116272073 }, Volume = 0.75, Vary = 0.06, VolVary = 0.1, Near = 8, Far = 120 },
 	PowerArc = { Ids = { 9114237487, 9114236564 }, Volume = 0.45, Vary = 0.05, Length = 1.6, Near = 8, Far = 90 },
 	BreakerClunk = { Ids = { 9125626478, 9119716652 }, Volume = 0.9, Pitch = 0.85, Vary = 0.03, Near = 10, Far = 150 },
-	PowerUpHum = { Id = 9113030112, Volume = 0.35, Pitch = 0.55, Length = 4.5 },
+	-- (user 2026-12-02: the old turbine wind-up "sounds like a jet flying off") a slow electrical swell instead
+	PowerUpHum = { Id = 9125784811, Volume = 0.4, Pitch = 0.9, Length = 4 },
+	-- drop pickups (UI/DropPopup): a bell ding, and the announcer for power-ups (Announce<Id>, filled in once uploaded)
+	PickupDing = { Id = 9126073001, Volume = 0.45, Pitch = 1, Vary = 0.02, Group = "UI" },
 	NeonOn = { Ids = { 9117072474, 9117073106 }, Volume = 0.4, Vary = 0.06, Near = 20, Far = 160 },
 	LightFlicker = { Ids = { 9119583835, 9113284432 }, Volume = 0.22, Vary = 0.12, VolVary = 0.2, Near = 6, Far = 50, Group = "Ambience" },
 	FlickerBuzz = { Ids = { 9114236564, 9117073106 }, Volume = 0.14, Pitch = 1.2, Vary = 0.1, VolVary = 0.2, Length = 0.5, Near = 6, Far = 45, Group = "Ambience" },

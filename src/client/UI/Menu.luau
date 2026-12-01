@@ -56,7 +56,7 @@ local left = new("Frame", {
 })
 fit(left)
 
-text({ Text = "OUTBREAK", TextSize = 132, TextXAlignment = LEFT, Size = UDim2.fromOffset(520, 140), Parent = left })
+text({ Text = "DAWN", TextSize = 132, TextXAlignment = LEFT, Size = UDim2.fromOffset(520, 140), Parent = left })
 new("Frame", {
 	Position = UDim2.fromOffset(6, 150),
 	Size = UDim2.fromOffset(84, 5),

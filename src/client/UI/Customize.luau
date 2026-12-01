@@ -16,6 +16,7 @@ local Menu = require(script.Parent.Menu)
 local icon = require(script.Parent.WeaponIcon)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Net = require(script.Parent.Parent.Net)
+local Settings = require(script.Parent.Parent.Settings)
 local Shop = require(ReplicatedStorage.Shared.Config.Shop)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 
@@ -220,9 +221,9 @@ for gi, g in Shop.SkinGroups do
 	end)
 end
 
--- ── Section 3: abilities (priced, not built yet) ─────────────────────────────────────────────────────────────
+-- ── Section 3: abilities (all built: user 2026-12-01 "remove coming soon on abilities") ──────────────────────
 local abilityBody, abilitySub = section(3, "ABILITIES")
-abilitySub.Text = "Coming soon."
+abilitySub.Text = "One on your ability key. Click the equipped one again to take it off."
 local abilityRow = row(abilityBody)
 for i, it in Shop.Abilities do
 	tile(abilityRow, it, "Ability").b.LayoutOrder = i
@@ -253,7 +254,27 @@ local knifeName = txt({ TextSize = 34, TextXAlignment = LEFT, Position = UDim2.f
 local knifeBlurb = txt({ FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = LEFT, TextWrapped = true, Position = UDim2.fromOffset(28, 622), Size = UDim2.fromOffset(394, 48), Parent = card })
 new("Frame", { Position = UDim2.fromOffset(28, 690), Size = UDim2.fromOffset(394, 1), BackgroundColor3 = Theme.Text, BackgroundTransparency = 0.85, BorderSizePixel = 0, Parent = card })
 W.text({ Text = "ABILITIES", FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 706), Size = UDim2.fromOffset(394, 24), Parent = card })
-W.text({ Text = "NONE YET", TextSize = 30, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 730), Size = UDim2.fromOffset(394, 40), Parent = card })
+-- the ability on your key (user 2026-12-01: "show ability selected that player has on right")
+local abilityName = txt({ TextSize = 34, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 730), Size = UDim2.fromOffset(394, 42), Parent = card })
+local abilityBlurb = txt({ FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = LEFT, TextWrapped = true, Position = UDim2.fromOffset(28, 772), Size = UDim2.fromOffset(394, 48), Parent = card })
+local function drawAbility()
+	local key = player:GetAttribute("StartAbility")
+	local it
+	for _, a in Shop.Abilities do
+		if a.Key == key then
+			it = a
+		end
+	end
+	if it then
+		abilityName.Text = it.Name .. "  [" .. Settings.key("KeyAbility").Name:upper() .. "]"
+		abilityName.TextColor3 = Theme.Text
+		abilityBlurb.Text = it.Blurb or ""
+	else
+		abilityName.Text = "NONE"
+		abilityName.TextColor3 = Theme.Dim
+		abilityBlurb.Text = "Buy one below and it goes on your ability key."
+	end
+end
 
 local function itemOf(key)
 	for _, it in Shop.Starters do
@@ -306,6 +327,7 @@ local function refresh()
 
 	startSub.Text = ("%s + %s"):format(itemOf(gun) and itemOf(gun).Name or gun, itemOf(knife) and itemOf(knife).Name or knife)
 	drawCard(gun, knife)
+	drawAbility()
 
 	for _, t in tiles do
 		local it = t.item

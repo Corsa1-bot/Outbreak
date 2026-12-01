@@ -62,17 +62,34 @@ local function bodyPart(z)
 	return z.model:FindFirstChild("UpperTorso") or z.root
 end
 
+-- a big body's reach from its root (bosses: half their widest side, cached), so splash is measured from its surface
+-- (bug 2026-12-01: Nova / special shots on bosses "arent registered": the shell burst on a 12-stud boss's body, far
+-- outside the 6-stud radius from his root, and only the direct hit landed)
+local reachOf = setmetatable({}, { __mode = "k" })
+local function reach(model: Model): number
+	local r = reachOf[model]
+	if not r then
+		local size = model:GetExtentsSize()
+		r = model:GetAttribute("Boss") ~= nil and math.max(size.X, size.Z) * 0.45 or 0
+		reachOf[model] = r
+	end
+	return r
+end
+
 -- Splash: Damage at the centre, falling linearly to Edge x Damage at Radius; walls block it. The shooter takes
--- SelfDamage (flat) if caught in it.
-function Blast.splash(player: Player, cfg, pos: Vector3, scale: number, deal)
+-- SelfDamage (flat) if caught in it. struck = the zombie the shell burst on: always takes the full centre share.
+function Blast.splash(player: Player, cfg, pos: Vector3, scale: number, deal, struck: Model?)
 	local s = cfg.Splash
 	if not s then
 		return 0
 	end
 	local hits = 0
 	for _, z in live() do
-		local d = (z.root.Position - pos).Magnitude
-		if d <= s.Radius and clear(pos, z.root.Position) then
+		local d = math.max(0, (z.root.Position - pos).Magnitude - reach(z.model))
+		if z.model == struck then
+			d = 0
+		end
+		if d <= s.Radius and (z.model == struck or clear(pos, z.root.Position)) then
 			local share = 1 - (1 - s.Edge) * math.clamp(d / s.Radius, 0, 1)
 			local part = bodyPart(z)
 			deal(part, s.Damage * share * scale / TORSO_MULT, part.Position, (z.root.Position - pos).Unit, "blast")
@@ -113,12 +130,17 @@ function Blast.launch(player: Player, cfg, name: string, origin: Vector3, dir: V
 			if r then
 				travelled += r.Distance
 				local armed = travelled >= (P.Arm or 0)
+				local struck
 				if r == rz then
+					struck = r.Instance
+					while struck and struck.Parent ~= workspace.Zombies do
+						struck = struck.Parent
+					end
 					deal(r.Instance, cfg.Damage * scale, r.Position, step.Unit, "bullet")
 				end
 				if armed then
 					local at = r.Position + r.Normal * 0.3
-					Blast.splash(player, cfg, at, scale, deal)
+					Blast.splash(player, cfg, at, scale, deal, struck)
 					Remotes.get("WeaponFX"):FireAllClients({ kind = "Explode", id = id, gun = name, pos = at, radius = cfg.Splash and cfg.Splash.Radius or 0 })
 				else
 					Remotes.get("WeaponFX"):FireAllClients({ kind = "Dud", id = id, gun = name, pos = r.Position })
@@ -194,8 +216,8 @@ function Blast.cone(player: Player, cfg, name: string, origin: Vector3, dir: Vec
 	local hits = 0
 	for _, z in live() do
 		local to = z.root.Position - origin
-		local d = to.Magnitude
-		if d > 0.1 and d <= c.Range and to.Unit:Dot(dir) >= cosHalf and clear(origin, z.root.Position) then
+		local d = math.max(0.2, to.Magnitude - reach(z.model)) -- (bosses: from their surface)
+		if to.Magnitude > 0.1 and d <= c.Range and to.Unit:Dot(dir) >= cosHalf and clear(origin, z.root.Position) then
 			local share = 1 - (1 - f[3]) * math.clamp((d - f[1]) / math.max(f[2] - f[1], 0.01), 0, 1)
 			local part = bodyPart(z)
 			local push = (to.Unit + Vector3.new(0, 0.45, 0)).Unit

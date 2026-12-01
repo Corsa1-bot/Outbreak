@@ -1,31 +1,194 @@
--- SKILLS page: coming soon for now.
+-- SKILLS page: the skill tree (user 2026-12-02, design A). Three branches stand side by side, each climbing from its
+-- core node at the bottom to a keystone diamond at the top (Config/SkillTree); dotted gold lines link the synergies
+-- between branches. Click a node: the card on the right shows what it does. Design only for now: there are no skill
+-- points yet, so every core node shows as available, the rest as locked, and LEARN stays greyed out.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
 local Theme = require(script.Parent.Theme)
+local new = require(script.Parent.New)
 local W = require(script.Parent.Widgets)
 local Menu = require(script.Parent.Menu)
+local Sfx = require(script.Parent.Parent.FX.Sfx)
+local Tree = require(ReplicatedStorage.Shared.Config.SkillTree)
+
+local LEFT = Enum.TextXAlignment.Left
+local GOLD = Theme.Money
 
 local page, content, back = W.page(Menu.root, "SKILLS")
 
-local box = W.panel({ Position = UDim2.fromOffset(90, 240), Size = UDim2.fromOffset(900, 300), Parent = content })
-W.text({
-	Text = "COMING SOON",
-	TextSize = 72,
-	TextColor3 = Theme.Khaki,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromOffset(40, 40),
-	Size = UDim2.fromOffset(820, 90),
-	Parent = box,
-})
-W.text({
-	Text = "Spend what you earn on skills that stay with you between runs.",
-	FontFace = Theme.Body,
-	TextSize = 26,
-	TextColor3 = Theme.Dim,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	TextWrapped = true,
-	Position = UDim2.fromOffset(40, 150),
-	Size = UDim2.fromOffset(820, 80),
-	Parent = box,
-})
+-- ── layout (1920 x 1080 content) ──────────────────────────────────────────────────────────────────────────────
+local COL_X = { 300, 720, 1140 } -- branch centres
+local TIER_Y = { 830, 690, 550, 410, 270 } -- tier 1 at the bottom, the keystone at the top
+local SIDE = 110 -- side nodes' offset from the branch centre
+local NODE = 66
+local KEY = 62 -- keystone diamond (before its 45 degree turn)
+
+local area = new("Frame", { Size = UDim2.fromOffset(1340, 1080), BackgroundTransparency = 1, Parent = content })
+local function at(bi, node)
+	return Vector2.new(COL_X[bi] + node.Col * SIDE, TIER_Y[node.Tier])
+end
+
+-- skill points, top right of the tree
+W.text({ Text = "SKILL POINTS", FontFace = Theme.Body, TextSize = 22, TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(1040, 92), Size = UDim2.fromOffset(240, 26), Parent = area })
+W.text({ Text = "0", TextSize = 56, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(1040, 112), Size = UDim2.fromOffset(240, 62), Parent = area })
+
+-- a straight line between two points (a thin rotated frame)
+local function line(a: Vector2, b: Vector2, color: Color3, thick: number, transp: number, z: number)
+	local d = b - a
+	return new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset((a.X + b.X) / 2, (a.Y + b.Y) / 2),
+		Size = UDim2.fromOffset(d.Magnitude, thick),
+		Rotation = math.deg(math.atan2(d.Y, d.X)),
+		BackgroundColor3 = color,
+		BackgroundTransparency = transp,
+		BorderSizePixel = 0,
+		ZIndex = z,
+		Parent = area,
+	})
+end
+-- dotted: small squares along the line
+local function dotted(a: Vector2, b: Vector2, color: Color3)
+	local d = b - a
+	local n = math.floor(d.Magnitude / 18)
+	for i = 1, n - 1 do
+		local p = a + d * (i / n)
+		new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(p.X, p.Y), Size = UDim2.fromOffset(6, 6),
+			Rotation = 45, BackgroundColor3 = color, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 1, Parent = area,
+		})
+	end
+end
+
+-- ── the tree ──────────────────────────────────────────────────────────────────────────────────────────────────
+local spot = {} -- node key -> { pos, branch, node, ui }
+for bi, br in Tree.Branches do
+	for _, node in br.Nodes do
+		spot[node.Key] = { pos = at(bi, node), branch = br, node = node }
+	end
+end
+
+-- links inside each branch
+for _, s in spot do
+	for _, from in s.node.From do
+		local f = spot[from]
+		if f then
+			line(f.pos, s.pos, Theme.Text, 4, 0.82, 1)
+		end
+	end
+end
+-- synergies between branches
+for _, syn in Tree.Synergies do
+	local a, b = spot[syn.A], spot[syn.B]
+	if a and b then
+		dotted(a.pos, b.pos, GOLD)
+	end
+end
+
+local selected
+local draw
+
+local function makeNode(s)
+	local node, br = s.node, s.branch
+	local keystone = node.Tier == 5
+	local available = node.Tier == 1
+	local size = keystone and KEY or NODE
+	local b = new("TextButton", {
+		Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(s.pos.X, s.pos.Y),
+		Size = UDim2.fromOffset(size, size), Rotation = keystone and 45 or 0,
+		BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, ZIndex = 3, Parent = area,
+	}, {
+		new("UICorner", { CornerRadius = keystone and UDim.new(0, 6) or UDim.new(0.5, 0) }),
+	})
+	local stroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Thickness = 3, Parent = b })
+	local scale = new("UIScale", { Parent = b })
+	-- the core: a small dot of the branch colour in the middle (a lit node); locked nodes stay hollow
+	local dot = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.34, 0.34),
+		BackgroundColor3 = keystone and GOLD or br.Color, BorderSizePixel = 0, ZIndex = 4, Parent = b,
+	}, { new("UICorner", { CornerRadius = keystone and UDim.new(0, 3) or UDim.new(0.5, 0) }) })
+	local label = W.text({
+		Text = node.Name, TextSize = 18, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(s.pos.X, s.pos.Y + size / 2 + (keystone and 18 or 8)),
+		Size = UDim2.fromOffset(200, 22), ZIndex = 3, Parent = area,
+	})
+	s.ui = { b = b, stroke = stroke, scale = scale, dot = dot, label = label, keystone = keystone, available = available }
+	b.MouseEnter:Connect(function()
+		Sfx.play("MenuHover")
+		TweenService:Create(scale, Theme.Quick, { Scale = 1.12 }):Play()
+	end)
+	b.MouseLeave:Connect(function()
+		TweenService:Create(scale, Theme.Quick, { Scale = 1 }):Play()
+	end)
+	b.Activated:Connect(function()
+		Sfx.play("MenuClick")
+		selected = node.Key
+		draw()
+	end)
+end
+for _, s in spot do
+	makeNode(s)
+end
+
+-- branch names under each column
+for bi, br in Tree.Branches do
+	new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(COL_X[bi], 884), Size = UDim2.fromOffset(150, 4), BackgroundColor3 = br.Color, BorderSizePixel = 0, Parent = area })
+	W.text({ Text = br.Name, TextSize = 30, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(COL_X[bi], 894), Size = UDim2.fromOffset(300, 34), Parent = area })
+	W.text({ Text = br.Blurb, FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(COL_X[bi], 928), Size = UDim2.fromOffset(300, 22), Parent = area })
+end
+
+-- ── the card on the right ─────────────────────────────────────────────────────────────────────────────────────
+local card = W.panel({ Position = UDim2.fromOffset(1380, 56), Size = UDim2.fromOffset(450, 870), Parent = content })
+local tag = new("Frame", { Position = UDim2.fromOffset(28, 30), Size = UDim2.fromOffset(6, 40), BorderSizePixel = 0, Parent = card })
+local branchText = W.text({ Text = "", FontFace = Theme.Body, TextSize = 20, TextXAlignment = LEFT, Position = UDim2.fromOffset(46, 28), Size = UDim2.fromOffset(370, 22), Parent = card })
+local tierText = W.text({ Text = "", FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(46, 50), Size = UDim2.fromOffset(370, 22), Parent = card })
+local nameText = W.text({ Text = "", TextSize = 46, TextXAlignment = LEFT, TextScaled = false, Position = UDim2.fromOffset(28, 86), Size = UDim2.fromOffset(394, 56), Parent = card })
+local descText = W.text({ Text = "", FontFace = Theme.Body, TextSize = 24, TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Position = UDim2.fromOffset(28, 152), Size = UDim2.fromOffset(394, 120), Parent = card })
+local stateText = W.text({ Text = "", FontFace = Theme.Body, TextSize = 20, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 280), Size = UDim2.fromOffset(394, 26), Parent = card })
+local learn, learnLabel = W.button({ Text = "LEARN  ·  1 SP", Primary = true, TextSize = 26, Position = UDim2.fromOffset(28, 320), Size = UDim2.fromOffset(394, 60), Parent = card })
+learn:SetAttribute("Disabled", true)
+W.text({ Text = "Skill points arrive in a coming update.", FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 388), Size = UDim2.fromOffset(394, 22), Parent = card })
+
+new("Frame", { Position = UDim2.fromOffset(28, 432), Size = UDim2.fromOffset(394, 1), BackgroundColor3 = Theme.Text, BackgroundTransparency = 0.85, BorderSizePixel = 0, Parent = card })
+W.text({ Text = "SYNERGIES", FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 448), Size = UDim2.fromOffset(394, 22), Parent = card })
+for i, syn in Tree.Synergies do
+	local y = 476 + (i - 1) * 92
+	new("Frame", { Position = UDim2.fromOffset(28, y + 10), Size = UDim2.fromOffset(10, 10), Rotation = 45, BackgroundColor3 = GOLD, BorderSizePixel = 0, Parent = card })
+	W.text({ Text = syn.Name, TextSize = 24, TextColor3 = GOLD, TextXAlignment = LEFT, Position = UDim2.fromOffset(50, y), Size = UDim2.fromOffset(372, 30), Parent = card })
+	W.text({ Text = spot[syn.A].node.Name .. "  +  " .. spot[syn.B].node.Name, FontFace = Theme.Body, TextSize = 17, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(50, y + 30), Size = UDim2.fromOffset(372, 22), Parent = card })
+	W.text({ Text = syn.Text, FontFace = Theme.Body, TextSize = 19, TextXAlignment = LEFT, TextWrapped = true, Position = UDim2.fromOffset(50, y + 52), Size = UDim2.fromOffset(372, 26), Parent = card })
+end
+
+local respec = W.button({ Text = "RESPEC", TextSize = 22, Position = UDim2.fromOffset(28, 790), Size = UDim2.fromOffset(394, 52), Parent = card })
+respec:SetAttribute("Disabled", true)
+
+-- ── draw ──────────────────────────────────────────────────────────────────────────────────────────────────────
+function draw()
+	for key, s in spot do
+		local u = s.ui
+		local sel = key == selected
+		u.stroke.Color = if sel then GOLD elseif u.keystone then GOLD elseif u.available then s.branch.Color else Theme.Dim
+		u.stroke.Transparency = if sel or u.available then 0 elseif u.keystone then 0.35 else 0.45
+		u.stroke.Thickness = if sel then 4 else 3
+		u.dot.BackgroundTransparency = if u.available then 0 elseif u.keystone then 0.55 else 1
+		u.label.TextColor3 = if sel then GOLD elseif u.available or u.keystone then Theme.Text else Theme.Dim
+	end
+	local s = spot[selected]
+	local node, br = s.node, s.branch
+	tag.BackgroundColor3 = br.Color
+	branchText.Text = br.Name
+	branchText.TextColor3 = br.Color
+	tierText.Text = if node.Tier == 5 then "KEYSTONE  ·  ONE ACROSS ALL BRANCHES" else "TIER " .. node.Tier
+	nameText.Text = node.Name
+	nameText.TextColor3 = if node.Tier == 5 then GOLD else Theme.Text
+	descText.Text = (node.Text:gsub("^KEYSTONE%. ", ""))
+	stateText.Text = if s.ui.available then "AVAILABLE" else "LOCKED  ·  LEARN THE NODE BELOW IT FIRST"
+	stateText.TextColor3 = if s.ui.available then br.Color else Theme.Dim
+	learnLabel.Text = "LEARN  ·  1 SP"
+end
+
+selected = Tree.Branches[1].Nodes[1].Key
+draw()
 
 back.Activated:Connect(function()
 	Menu.show(nil)

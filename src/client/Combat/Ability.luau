@@ -94,8 +94,9 @@ local function drive(root: BasePart)
 	lv.RelativeTo = Enum.ActuatorRelativeTo.World
 	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
 	lv.PrimaryTangentAxis, lv.SecondaryTangentAxis = Vector3.xAxis, Vector3.zAxis
+	-- (Plane mode takes MaxPlanarAxesForce, not MaxAxesForce: the per-axis limit on the wrong one left it with no force)
 	lv.ForceLimitMode = Enum.ForceLimitMode.PerAxis
-	lv.MaxAxesForce = Vector3.new(1e5, 0, 1e5)
+	lv.MaxPlanarAxesForce = Vector2.new(1e5, 1e5)
 	lv.Parent = root
 	return lv
 end

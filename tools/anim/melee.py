@@ -275,8 +275,9 @@ for _w, _f in R6_FORE.items():
     _ax = Matrix(((_x.x, _y.x, _z.x, 0), (_x.y, _y.y, _z.y, 0), (_x.z, _y.z, _z.z, 0), (0, 0, 0, 1)))
     if _w in R6_HANG:
         _ax = Matrix.Identity(4)  # (its frame is the fist -> shoulder line, set per shot)
-    ARM.append((make("R6_End_" + _w, "Block", [_r6[0], _r6[0], _r6[1]], GLOVE), "r6" + _w, _ax))
-    ARM.append((make("R6_Arm_" + _w, "Block", [_r6[0], _r6[0], _r6[2]], hexrgb(rs["color"])), "r6" + _w, _ax @ T(0, 0, _r6[1] / 2 + _r6[2] / 2)))
+    _wd = _r6[0] * {"Hawk": 0.9}.get(_w, 1.0)  # Viewmodel R6_THIN
+    ARM.append((make("R6_End_" + _w, "Block", [_wd, _wd, _r6[1]], GLOVE), "r6" + _w, _ax))
+    ARM.append((make("R6_Arm_" + _w, "Block", [_wd, _wd, _r6[2]], hexrgb(rs["color"])), "r6" + _w, _ax @ T(0, 0, _r6[1] / 2 + _r6[2] / 2)))
 
 WEAPONS = {}
 

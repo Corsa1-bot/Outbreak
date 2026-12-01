@@ -529,6 +529,7 @@ local FORE_GRIP = Vector3.new(0.989, 0.102, 0.107).Unit
 -- user 2026-12-01 "hawk needs the r6 hand holding it in its current position")
 local R6_FORE = { Knife = FORE_GRIP, Hawk = Vector3.new(-0.166, 0.412, -0.726).Unit }
 local R6_HANG = { Hawk = 1.6 } -- (R6_SHOULDER below) how far back along the rest line the shoulder sits
+local R6_THIN = { Hawk = 0.9 } -- the block's cross-section per weapon (user 2026-12-01: the Hawk's arm ~10 % thinner)
 local r6Right, r6RightEnd
 local r6Line -- (fg) lays both blocks along a weapon's line
 local r6Grip -- the right grip attachment the blocks hang from
@@ -576,6 +577,9 @@ end
 local function r6Arms(on, key)
 	if on and r6Line then
 		r6Line(R6_FORE[key] or FORE_GRIP)
+		local w = R6_W * (R6_THIN[key] or 1)
+		r6RightEnd.Size = Vector3.new(w, w, R6_END)
+		r6Right.Size = Vector3.new(w, w, R6_LEN)
 	end
 	for _, p in rightParts do
 		p.LocalTransparencyModifier = on and 1 or 0

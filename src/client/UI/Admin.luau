@@ -27,7 +27,7 @@ Net.on("Admin", function(e)
 end)
 
 local function chatCommands()
-	for _, spec in { { "round", "/round" }, { "spawn", "/spawn" }, { "god", "/god" }, { "points", "/points" }, { "ammo", "/ammo" }, { "give", "/give" }, { "level", "/level" }, { "money", "/money" } } do
+	for _, spec in { { "round", "/round" }, { "spawn", "/spawn" }, { "god", "/god" }, { "points", "/points" }, { "ammo", "/ammo" }, { "give", "/give" }, { "level", "/level" }, { "money", "/money" }, { "credits", "/credits" }, { "skin", "/skin" } } do
 		local cmd = Instance.new("TextChatCommand")
 		cmd.Name = "Admin_" .. spec[1]
 		cmd.PrimaryAlias = spec[2]
@@ -185,6 +185,30 @@ local function panel()
 	end
 	button(body, "GUNS +", 12, function()
 		for _, b in guns do
+			b.Visible = not b.Visible
+		end
+	end)
+
+	-- SKINS +: put any skin on the weapon in your hands (or none), unlocked for you (user 2026-12-02: "admin panel add the
+	-- option to swap skins"); server: /skin <Key|None>
+	local SkinCfg = require(game:GetService("ReplicatedStorage").Shared.Config.Skins)
+	local skinButtons = {}
+	local none = button(body, "NO SKIN", 100, function()
+		send("skin", "None")
+	end)
+	none.BackgroundColor3 = Theme.Ink
+	none.Visible = false
+	table.insert(skinButtons, none)
+	for i, sk in SkinCfg.List do
+		local b = button(body, sk.Name, 100 + i, function()
+			send("skin", sk.Key)
+		end)
+		b.BackgroundColor3 = Theme.Ink
+		b.Visible = false
+		table.insert(skinButtons, b)
+	end
+	button(body, "SKINS +", 13, function()
+		for _, b in skinButtons do
 			b.Visible = not b.Visible
 		end
 	end)

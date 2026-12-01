@@ -752,14 +752,16 @@ local function run(model: Model, w, opts)
 			move.go(goal)
 			if dist <= Config.Smash.Range * 1.5 then
 				lastMoved = t -- in reach, waiting on the smash cooldown: not stuck
-			elseif t - lastMoved > 5 and t - lastSide > 1.5 and t - lastMoved < 10 and hop(model, root, move, target, standHeight) then
+			-- (user 2026-12-02: "bosses get stuck a lot") sooner at every step: slide off at 1.5 s, hop at 3 s, come back in
+			-- from a spawn at 7 s (was 2.5 / 5 / 10)
+			elseif t - lastMoved > 3 and t - lastSide > 1 and t - lastMoved < 7 and hop(model, root, move, target, standHeight) then
 				-- still wedged after sliding off: a short leap over whatever holds him, along his path (user: "gets stuck a lot")
 				lastSide = t
 				lastPos, lastMoved = root.Position, os.clock()
-			elseif t - lastMoved > 2.5 and t - lastSide > 1.5 and t - lastMoved < 10 then
+			elseif t - lastMoved > 1.5 and t - lastSide > 1 and t - lastMoved < 7 then
 				lastSide = t
 				move.unstick()
-			elseif t - lastMoved > 10 and opts.relocate then
+			elseif t - lastMoved > 7 and opts.relocate then
 				-- wedged somewhere: come back in from a spawn
 				local cf, window = opts.relocate()
 				root.CFrame = cf

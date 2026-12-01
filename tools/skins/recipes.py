@@ -332,6 +332,191 @@ def outbreak(g):
 
 
 
+
+# ---------------------------------------------------------------- 2026-12-02 set: CS / Valorant-style finishes (original)
+def sunset_fade(g):
+    """a fade: amber -> hot pink -> violet, cycling smoothly across the tile (wraps), with a metallic grain"""
+    u, v = g.uv()
+    x = g.add(g.mul(u, 1.0), g.mul(v, 1.0))
+    vec, w = g.torus_uv(u, v, 0.8, 0.8, 3.0)
+    n = g.noise(vec, w, detail=2.0)
+    f = g.sin01(g.add(x, g.mul(n, 0.25)))
+    col = g.ramp(f, [(0.0, (255, 196, 64)), (0.35, (255, 92, 150)), (0.7, (140, 60, 220)), (1.0, (70, 40, 160))])
+    vec2, w2 = g.torus_uv(u, v, 40, 2.0, 5.0)
+    grain = g.noise(vec2, w2, detail=3.0)
+    col = g.addc(g.mul(g.smooth(grain, 0.55, 0.8), 0.18), col, g.rgb((255, 255, 255)))
+    return col, _zero(g)
+
+
+def heat_treated(g):
+    """case-hardened steel: dark polished steel with deep blue, violet and straw-gold heat patches"""
+    u, v = g.uv()
+    vec, w = g.torus_uv(u, v, 1.3, 1.3, 2.0)
+    n = g.noise(vec, w, detail=6.0, rough=0.6, distort=0.5)
+    vec2, w2 = g.torus_uv(u, v, 2.6, 2.6, 7.0)
+    n2 = g.noise(vec2, w2, detail=5.0, rough=0.55)
+    col = g.ramp(n, [(0.0, (20, 46, 140)), (0.42, (50, 90, 190)), (0.47, (104, 108, 118)), (0.53, (128, 132, 140)), (0.58, (214, 162, 60)), (0.66, (130, 60, 140)), (1.0, (20, 46, 140))])
+    col = g.mix(g.mul(g.smooth(n2, 0.5, 0.78), 0.3), col, g.rgb((110, 114, 122)))
+    vec3, w3 = g.torus_uv(u, v, 30, 1.5, 9.0)
+    grain = g.noise(vec3, w3, detail=3.0)
+    col = g.addc(g.mul(g.smooth(grain, 0.6, 0.85), 0.12), col, g.rgb((255, 255, 255)))
+    return col, _zero(g)
+
+
+
+def damascus(g):
+    """folded steel: wavy layered bands, bright and dark"""
+    u, v = g.uv()
+    vec, w = g.torus_uv(u, v, 1.0, 1.0, 4.0)
+    n = g.noise(vec, w, detail=4.0, rough=0.55, distort=0.4)
+    s = g.sin01(g.add(g.mul(v, 9), g.mul(n, 3.0)))
+    col = g.ramp(s, [(0.0, (46, 48, 54)), (0.45, (96, 100, 108)), (0.55, (190, 194, 200)), (1.0, (60, 62, 70))])
+    return col, _zero(g)
+
+
+def glitch(g):
+    """digital glitch: black with magenta / cyan blocks shifted along rows and scanlines; the brightest bars glow"""
+    u, v = g.uv()
+    rows = 24
+    row = g.quant(v, rows)
+    vecr, wr = g.torus_uv(row, row, 3.0, 3.0, 4.0)
+    shift = g.noise(vecr, wr, detail=0.0)
+    uu = g.frac(g.add(u, g.mul(g.math("SUBTRACT", shift, 0.5), 0.6)))
+    qu = g.quant(uu, 12)
+    vec, w = g.torus_uv(qu, row, 2.5, 2.5, 9.0)
+    pick = g.noise(vec, w, detail=0.0)
+    mag = g.smooth(pick, 0.58, 0.6)
+    cya = g.smooth(pick, 0.42, 0.4)
+    col = g.mix(mag, g.rgb((10, 8, 16)), g.rgb((255, 40, 180)))
+    col = g.mix(cya, col, g.rgb((40, 230, 255)))
+    scan = g.sin01(g.mul(v, rows * 4))
+    col = g.mix(g.mul(g.smooth(scan, 0.7, 0.9), 0.35), col, g.rgb((0, 0, 0)))
+    hole = g.mul(g.smooth(pick, 0.66, 0.68), g.smooth(scan, 0.4, 0.2))
+    return col, hole
+
+
+def gilded_tiger(g):
+    """polished gold with burnt-orange tiger stripes"""
+    u, v = g.uv()
+    vec, w = g.torus_uv(u, v, 1.2, 1.2, 2.0)
+    warp = g.noise(vec, w, detail=4.0, rough=0.55)
+    vec2, w2 = g.torus_uv(u, v, 3.0, 3.0, 7.0)
+    width = g.noise(vec2, w2, detail=2.0)
+    s = g.add(g.sin01(g.add(g.mul(u, 5), g.mul(warp, 2.2))), g.mul(width, 0.35))
+    gold = g.ramp(warp, [(0.0, (180, 130, 40)), (0.5, (236, 190, 80)), (1.0, (255, 226, 140))])
+    col = g.mix(g.smooth(s, 0.8, 0.87), gold, g.rgb((170, 70, 20)))
+    col = g.mix(g.mul(g.smooth(s, 0.92, 0.96), 0.85), col, g.rgb((80, 30, 10)))
+    return col, _zero(g)
+
+
+def oil_slick(g):
+    """black metal with a thin oily rainbow film over it"""
+    u, v = g.uv()
+    vec, w = g.torus_uv(u, v, 0.9, 0.9, 6.0)
+    n = g.noise(vec, w, detail=4.0, distort=0.5)
+    vec2, w2 = g.torus_uv(u, v, 2.0, 2.0, 2.0)
+    n2 = g.noise(vec2, w2, detail=3.0)
+    hue = g.frac(g.add(g.mul(n, 2.4), g.mul(n2, 0.7)))
+    hsv = g.node("ShaderNodeCombineColor", mode="HSV")
+    g.link(hue, hsv.inputs[0])
+    hsv.inputs[1].default_value = 0.9
+    g.link(g.add(g.mul(g.smooth(n2, 0.45, 0.8), 0.55), 0.12), hsv.inputs[2])
+    film = g.smooth(n, 0.38, 0.62)
+    col = g.mix(film, g.rgb((10, 10, 14)), hsv.outputs[0])
+    return col, _zero(g)
+
+
+
+def sentinel(g):
+    """clean sci-fi armour: white panels, black bands, an orange stripe, thin panel lines and dots"""
+    u, v = g.uv()
+    k = 3
+    fv = g.frac(g.mul(g.add(v, g.mul(u, 0.35)), k))  # bands across the tile, slanted
+    black = g.mul(g.smooth(fv, 0.58, 0.6), g.smooth(fv, 0.82, 0.8))
+    orange = g.mul(g.smooth(fv, 0.64, 0.66), g.smooth(fv, 0.72, 0.7))
+    col = g.mix(black, g.rgb((232, 232, 228)), g.rgb((22, 22, 26)))
+    col = g.mix(orange, col, g.rgb((255, 120, 30)))
+    fu = g.frac(g.mul(u, 6))
+    line = g.mul(g.smooth(g.math("ABSOLUTE", g.math("SUBTRACT", fu, 0.5)), 0.49, 0.495), g.math("SUBTRACT", 1.0, black))
+    col = g.mix(g.mul(line, 0.7), col, g.rgb((120, 120, 124)))
+    vec, w = g.torus_uv(u, v, 1.2, 1.2, 8.0)
+    wear = g.noise(vec, w, detail=6.0)
+    col = g.mix(g.mul(g.smooth(wear, 0.7, 0.75), 0.4), col, g.rgb((150, 150, 150)))
+    return col, _zero(g)
+
+
+def ronin(g):
+    """red lacquer with black ink-brush waves and gold flecks"""
+    u, v = g.uv()
+    vec, w = g.torus_uv(u, v, 0.9, 0.9, 3.0)
+    n = g.noise(vec, w, detail=4.0, rough=0.5, distort=0.3)
+    s = g.sin01(g.add(g.mul(g.add(u, g.mul(v, 0.5)), 3), g.mul(n, 1.8)))
+    ink = g.mul(g.smooth(s, 0.82, 0.88), g.smooth(s, 0.98, 0.94))
+    lac = g.ramp(n, [(0.0, (120, 10, 14)), (0.5, (190, 24, 28)), (1.0, (150, 14, 20))])
+    col = g.mix(ink, lac, g.rgb((14, 10, 10)))
+    vec2, w2 = g.torus_uv(u, v, 7.0, 7.0, 9.0)
+    fleck = g.voronoi(vec2, w2, "F1", randomness=1.0)
+    col = g.mix(g.smooth(fleck, 0.05, 0.03), col, g.rgb((240, 196, 90)))
+    return col, _zero(g)
+
+
+def vanguard(g):
+    """navy tech plating in big panels, a thin orange trim inside each, glowing cyan seams between"""
+    u, v = g.uv()
+    fu = g.frac(g.mul(u, 2))
+    fv = g.frac(g.mul(g.add(v, g.mul(g.quant(u, 2), 0.5)), 2))
+    du = g.math("ABSOLUTE", g.math("SUBTRACT", fu, 0.5))
+    dv = g.math("ABSOLUTE", g.math("SUBTRACT", fv, 0.5))
+    seam = g.math("MAXIMUM", g.smooth(du, 0.488, 0.495), g.smooth(dv, 0.488, 0.495))
+    edge = g.math("MAXIMUM", du, dv)
+    trim = g.mul(g.smooth(edge, 0.43, 0.437), g.smooth(edge, 0.452, 0.445))
+    vec, w = g.torus_uv(u, v, 3, 3, 4.0)
+    tone = g.noise(vec, w, detail=3.0)
+    col = g.mix(g.smooth(tone, 0.4, 0.7), g.rgb((14, 22, 50)), g.rgb((26, 40, 80)))
+    col = g.mix(trim, col, g.rgb((255, 130, 30)))
+    col = g.mix(g.mul(g.smooth(edge, 0.3, 0.42), 0.25), col, g.rgb((40, 60, 110)))
+    return col, seam
+
+
+
+def spectre(g):
+    """dark violet smoke, ghost veins only where the smoke is brightest"""
+    u, v = g.uv()
+    vec, w = g.torus_uv(u, v, 0.9, 0.9, 5.0)
+    smoke = g.noise(vec, w, detail=7.0, rough=0.62, distort=0.6)
+    vec2, w2 = g.torus_uv(u, v, 0.8, 0.8, 2.0)
+    vein = g.voronoi(vec2, g.add(w2, g.mul(smoke, 1.6)), "DISTANCE_TO_EDGE", randomness=1.0)
+    col = g.ramp(smoke, [(0.0, (4, 2, 10)), (0.45, (22, 8, 44)), (0.62, (70, 30, 120)), (0.8, (130, 80, 200)), (1.0, (20, 10, 40))])
+    mask = g.smooth(smoke, 0.5, 0.62)
+    col = g.addc(g.mul(g.mul(g.smooth(vein, 0.06, 0.0), mask), 0.5), col, g.rgb((190, 130, 255)))
+    return col, g.mul(g.smooth(vein, 0.014, 0.008), mask)
+
+
+
+def brushed(g):
+    """a light brushed-metal streak overlay (the Chrome / Gold finishes): mostly see-through, the part's shine shows"""
+    u, v = g.uv()
+    vec, w = g.torus_uv(u, v, 60, 1.5, 3.0)
+    st = g.noise(vec, w, detail=3.0)
+    col = g.mix(g.smooth(st, 0.4, 0.7), g.rgb((120, 120, 120)), g.rgb((255, 255, 255)))
+    # mostly holes: only faint streaks stay
+    return col, g.smooth(st, 0.62, 0.5)
+
+
+def dawnbreaker(g):
+    """EXCLUSIVE: daybreak. Night blue warming to gold, sun rays fanning across, glowing gold crack-light"""
+    u, v = g.uv()
+    vec, w = g.torus_uv(u, v, 0.8, 0.8, 7.0)
+    n = g.noise(vec, w, detail=3.0)
+    sky = g.sin01(g.add(v, g.mul(n, 0.2)))
+    col = g.ramp(sky, [(0.0, (10, 16, 48)), (0.35, (60, 30, 110)), (0.6, (230, 90, 60)), (0.85, (255, 190, 80)), (1.0, (255, 236, 170))])
+    rays = g.sin01(g.add(g.mul(g.add(u, g.mul(v, 0.3)), 8), g.mul(n, 0.6)))
+    col = g.addc(g.mul(g.mul(g.smooth(rays, 0.7, 0.95), g.smooth(sky, 0.4, 0.9)), 0.35), col, g.rgb((255, 220, 140)))
+    vec2, w2 = g.torus_uv(u, v, 1.2, 1.2, 3.0)
+    crack = g.voronoi(vec2, g.add(w2, g.mul(n, 0.8)), "DISTANCE_TO_EDGE", randomness=1.0)
+    col = g.addc(g.mul(g.smooth(crack, 0.07, 0.0), 0.5), col, g.rgb((255, 200, 90)))
+    return col, g.smooth(crack, 0.018, 0.01)
+
 SKINS = {
     "urban_camo": urban_camo, "desert_tiger": desert_tiger, "woodland": woodland, "carbon_fibre": carbon_fibre,
     "arctic_digital": arctic_digital,
@@ -342,4 +527,8 @@ SKINS = {
     "neon_lattice": neon_lattice, "inferno": inferno, "galaxy": galaxy,
     "prism": prism,
     "outbreak": outbreak,
+    # 2026-12-02
+    "sunset_fade": sunset_fade, "heat_treated": heat_treated, "damascus": damascus, "glitch": glitch,
+    "gilded_tiger": gilded_tiger, "oil_slick": oil_slick, "sentinel": sentinel, "ronin": ronin, "vanguard": vanguard,
+    "spectre": spectre, "brushed": brushed, "dawnbreaker": dawnbreaker,
 }

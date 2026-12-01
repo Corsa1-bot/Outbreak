@@ -130,7 +130,7 @@ local function buySkin(player, key, currency)
 	if PlayerData.owns(player, "Skin:" .. key) then
 		return reply(player, true, "ALREADY OWNED")
 	end
-	local price = currency == "Money" and s.Price or s.Credits
+	local price = if currency == "Money" then s.Price else s.Credits -- (not and/or: a nil Money price fell through to the Credits number)
 	if not price then
 		return reply(player, false, s.Name .. " IS CREDITS ONLY")
 	end

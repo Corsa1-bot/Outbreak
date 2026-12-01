@@ -176,12 +176,10 @@ for i, it in Shop.Starters do
 	end
 end
 
--- ── Section 2a: the skin shop (Config/Skins; user 2026-12-02). Clicking a skin selects it; the bar under the grid
--- buys it with the BUY buttons in the bar above the grid (Money, or Credits; Exclusive is Credits only). Never
--- bought on a click alone.
+-- ── Weapon skins (Config/Skins). Bought on the SHOP page (UI/SkinShop; user 2026-12-02: "skins will be bought in the
+-- shop area not in loadout"); here each weapon gets one of the skins you own.
 local SkinCfg = require(ReplicatedStorage.Shared.Config.Skins)
 local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
-local CREDIT = Color3.fromRGB(120, 210, 255)
 local SKIN_BY = {}
 for _, sk in SkinCfg.List do
 	SKIN_BY[sk.Key] = sk
@@ -196,65 +194,10 @@ local function swatch(parent, sk, size: UDim2, z: number?)
 	})
 end
 
-local shopBody, shopSub = section(2, "SKIN SHOP")
-shopSub.Text = "Buy a skin once and use it on any weapon. Click a skin, then BUY."
-new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = shopBody })
-local grid = new("Frame", { LayoutOrder = 1, Size = UDim2.fromOffset(960, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = shopBody }, {
-	new("UIGridLayout", { CellSize = UDim2.fromOffset(TILE.X, TILE.Y + 50), CellPadding = UDim2.fromOffset(GAP, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
-})
--- the purchase bar (above the grid): the selected skin, its rarity, and BUY $X / BUY N CREDITS (or OWNED)
-local bar = W.panel({ LayoutOrder = 0, Size = UDim2.fromOffset(960, 64), Parent = shopBody }) -- above the grid: in view as you pick
-local barSwatch = new("ImageLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(48, 48), BorderSizePixel = 0, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(48, 48), Parent = bar })
-local barName = txt({ TextSize = 26, TextXAlignment = LEFT, Position = UDim2.fromOffset(68, 6), Size = UDim2.fromOffset(380, 30), Parent = bar })
-local barLine = txt({ FontFace = Theme.Body, TextSize = 17, TextXAlignment = LEFT, Position = UDim2.fromOffset(68, 36), Size = UDim2.fromOffset(380, 22), Parent = bar })
-local buyMoney, buyMoneyLabel = W.button({ Text = "BUY", Primary = true, TextSize = 22, Position = UDim2.fromOffset(470, 10), Size = UDim2.fromOffset(230, 44), Parent = bar })
-local buyCredits, buyCreditsLabel = W.button({ Text = "BUY", TextSize = 22, Position = UDim2.fromOffset(714, 10), Size = UDim2.fromOffset(230, 44), Parent = bar })
-buyCredits.BackgroundColor3 = CREDIT
-buyCredits.BackgroundTransparency = 0
-buyCreditsLabel.TextColor3 = Theme.Ink
-
-local shopCards = {}
-local picked = SkinCfg.List[1].Key -- the skin shown in the bar
-for i, sk in SkinCfg.List do
-	local rar = SkinCfg.Rarities[sk.Rarity]
-	local b = new("TextButton", { LayoutOrder = i, Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Parent = grid })
-	local card = W.panel({ Size = UDim2.fromOffset(TILE.X, TILE.Y), ClipsDescendants = true, Parent = b })
-	local stroke = card:FindFirstChildOfClass("UIStroke")
-	swatch(card, sk, UDim2.fromScale(1, 1))
-	new("Frame", { Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = rar.Color, BorderSizePixel = 0, ZIndex = 3, Parent = card })
-	local tagBg = new("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.fromOffset(70, 20), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.2, BorderSizePixel = 0, ZIndex = 3, Parent = card })
-	local tag = txt({ TextSize = 14, TextColor3 = Theme.Text, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = tagBg })
-	local nameText = W.text({ Text = sk.Name, TextSize = 18, TextXAlignment = LEFT, Position = UDim2.fromOffset(0, TILE.Y + 4), Size = UDim2.fromOffset(TILE.X, 22), Parent = b })
-	txt({ Text = rar.Name, FontFace = Theme.Body, TextSize = 15, TextColor3 = rar.Color, TextXAlignment = LEFT, Position = UDim2.fromOffset(0, TILE.Y + 26), Size = UDim2.fromOffset(TILE.X, 18), Parent = b })
-	shopCards[i] = { sk = sk, card = card, stroke = stroke, tag = tag, name = nameText, rar = rar }
-	b.MouseEnter:Connect(function()
-		Sfx.play("MenuHover")
-	end)
-	b.Activated:Connect(function()
-		Sfx.play("MenuClick")
-		picked = sk.Key
-		drawSkins()
-	end)
-end
-buyMoney.Activated:Connect(function()
-	local sk = SKIN_BY[picked]
-	if sk and sk.Price and not ownedSet()["Skin:" .. sk.Key] then
-		Sfx.play("MenuClick")
-		Net.fire("Shop", "buySkin", sk.Key, "Money")
-	end
-end)
-buyCredits.Activated:Connect(function()
-	local sk = SKIN_BY[picked]
-	if sk and not ownedSet()["Skin:" .. sk.Key] then
-		Sfx.play("MenuClick")
-		Net.fire("Shop", "buySkin", sk.Key, "Credits")
-	end
-end)
-
 -- ── Section 2b: each weapon's skin (as before: a drop-down per weapon group). Open a group, click a weapon, then pick
 -- one of your skins for it (or NONE) in the row that opens under it. The weapon pictures wear their skins.
-local wsBody, wsSub = section(3, "WEAPON SKINS")
-wsSub.Text = "Open a group, click a weapon, then pick a skin you own for it."
+local wsBody, wsSub = section(2, "WEAPON SKINS")
+wsSub.Text = "Open a group, click a weapon, then pick a skin you own for it. Skins are bought in the SHOP."
 new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = wsBody })
 local skinIconDone = {} -- viewport -> "weapon|skin" drawn
 local function drawSkinIcon(vp: ViewportFrame, key: string)
@@ -347,29 +290,6 @@ end
 
 drawSkins = function()
 	local set = ownedSet()
-	-- the shop
-	for _, c in shopCards do
-		local sk = c.sk
-		local owned = set["Skin:" .. sk.Key] == true
-		local sel = picked == sk.Key
-		c.tag.Text = if owned then "OWNED" elseif sk.Price then "$" .. commas(sk.Price) else commas(sk.Credits) .. " C"
-		c.stroke.Color = if sel then GOLD else c.rar.Color
-		c.stroke.Thickness = if sel then 3 else 1.5
-		c.stroke.Transparency = if sel then 0 else 0.35
-		c.name.TextColor3 = if owned or sel then Theme.Text else Theme.Dim
-	end
-	local sk = SKIN_BY[picked]
-	local owned = sk and set["Skin:" .. sk.Key] == true
-	local rar = SkinCfg.Rarities[sk.Rarity]
-	barSwatch.Image = skinImage(sk)
-	barSwatch.BackgroundColor3 = sk.Glow or sk.Accent or Theme.Ink
-	barName.Text = sk.Name
-	barLine.Text = rar.Name .. (if owned then "  ·  OWNED: PUT IT ON A WEAPON BELOW" elseif not sk.Price then "  ·  CREDITS ONLY" else "")
-	barLine.TextColor3 = rar.Color
-	buyMoney.Visible = not owned and sk.Price ~= nil
-	buyMoneyLabel.Text = if sk.Price then "BUY  $" .. commas(sk.Price) else ""
-	buyCredits.Visible = not owned
-	buyCreditsLabel.Text = "BUY  " .. commas(sk.Credits) .. " CREDITS"
 	-- each weapon's skin
 	for _, gr in groups do
 		local skinned = 0
@@ -407,12 +327,15 @@ drawSkins = function()
 					choice(gr.picker, i, s, cur == s.Key, openWeapon)
 				end
 			end
+			if #gr.picker:GetChildren() <= 2 then
+				txt({ LayoutOrder = 99, Text = "NO SKINS YET: BUY THEM IN THE SHOP", FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, Size = UDim2.fromOffset(420, 84), Parent = gr.picker })
+			end
 		end
 	end
 end
 
 -- ── Section 3: abilities (all built: user 2026-12-01 "remove coming soon on abilities") ──────────────────────
-local abilityBody, abilitySub = section(4, "ABILITIES")
+local abilityBody, abilitySub = section(3, "ABILITIES")
 abilitySub.Text = "One on your ability key. Click the equipped one again to take it off."
 local abilityRow = row(abilityBody)
 for i, it in Shop.Abilities do

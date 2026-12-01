@@ -276,6 +276,18 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?)
 		local anim = model:GetAttribute("Anim") or "Move"
 		local t = workspace:GetServerTimeNow() - (model:GetAttribute("AnimAt") or 0)
 		ctx.shake = anim == "Roar" and (t > 0.35 and t < 1.9 and 1 or 0) or anim == "Howl" and (t > 0.72 and t < 1.45 and 1 or 0) or 0.25 * ctx.rage
+		local hold = anim == "Howl" and (model:GetAttribute("HowlHold") or 0) or 0
+		if hold > 0 then
+			-- the scream held (THE HOLLOW, user 2026-12-01: 5 s standing screaming): the clip runs to its blast pose, drifts
+			-- slowly through the blast keys (0.85 -> 1.3) for `hold` s with the tremble on, then plays out its recovery
+			ctx.shake = (t > 0.72 and t < 1.45 + hold) and 1 or 0
+			if t > 0.85 and t < 0.85 + hold then
+				local f = (t - 0.85) / hold
+				t = 0.85 + 0.45 * f * f * (3 - 2 * f)
+			elseif t >= 0.85 + hold then
+				t = 1.3 + (t - 0.85 - hold)
+			end
+		end
 		local pose = BossPose.get(anim, anim == "Move" and os.clock() or t, ctx)
 		for name, cf in pose do
 			local m = motors[name]

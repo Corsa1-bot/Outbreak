@@ -510,7 +510,9 @@ local function run(model: Model, w, opts)
 	-- the roar: breath drawn in, then a blast. Whoever it reaches (in range, in sight) is hurt, slowed and stunned
 	local function howl()
 		local H = Config.Howl
-		act("Howl", Pose.Length.Howl)
+		local hold = H.Hold or 0
+		model:SetAttribute("HowlHold", hold) -- (BossPose holds the scream pose this long)
+		act("Howl", Pose.Length.Howl + hold)
 		fire({ kind = "HowlWarn", boss = model, at = now() + H.Release })
 		task.delay(H.Release, function()
 			if hum.Health <= 0 or not root.Parent then
@@ -518,7 +520,47 @@ local function run(model: Model, w, opts)
 			end
 			local head = model:FindFirstChild("Head")
 			local mouth = head and head.Position or root.Position + Vector3.new(0, 4, 0)
-			fire({ kind = "Howl", boss = model, pos = mouth, radius = H.Range })
+			fire({ kind = "Howl", boss = model, pos = mouth, radius = H.Range, hold = hold })
+			if hold > 0 then
+				-- held: she stays where she is, turning toward her target only by TurnRate deg/s, and the scream keeps
+				-- catching whoever is still in Range (stun only; the damage was the blast)
+				task.spawn(function()
+					local t0, lastPulse = os.clock(), os.clock()
+					while os.clock() - t0 < hold and hum.Health > 0 and root.Parent do
+						local dt = task.wait(0.05)
+						local _, target = Brain.nearest(root.Position)
+						if target then
+							local want = (target.Position - root.Position) * Vector3.new(1, 0, 1)
+							local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+							if want.Magnitude > 0.5 and look.Magnitude > 0.1 then
+								local a = math.atan2(-want.X, -want.Z) - math.atan2(-look.X, -look.Z)
+								a = (a + math.pi) % (2 * math.pi) - math.pi
+								local step = math.clamp(a, -math.rad(H.TurnRate or 8) * dt, math.rad(H.TurnRate or 8) * dt)
+								root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, step, 0) * root.CFrame.Rotation
+							end
+						end
+						root.AssemblyLinearVelocity = Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
+						if os.clock() - lastPulse >= (H.Pulse or 1) then
+							lastPulse = os.clock()
+							local h2 = model:FindFirstChild("Head")
+							local m2 = h2 and h2.Position or mouth
+							fire({ kind = "HowlPulse", boss = model, pos = m2, radius = H.Range })
+							for _, p in Survivors.list() do
+								local _, r = Survivors.standing(p)
+								local d = r and (r.Position - m2).Magnitude
+								if d and d < H.Range and not ZombieUtil.blocked(m2, r.Position) then
+									p:SetAttribute("StunnedMult", 1)
+									p:SetAttribute("StunnedSlow", H.Slow)
+									p:SetAttribute("StunPower", H.StunPower * 0.7)
+									p:SetAttribute("StunTint", "Cold")
+									p:SetAttribute("StunnedUntil", math.max(p:GetAttribute("StunnedUntil") or 0, workspace:GetServerTimeNow() + 1.4))
+									p:SetAttribute("HowlHit", workspace:GetServerTimeNow())
+								end
+							end
+						end
+					end
+				end)
+			end
 			for _, p in Survivors.list() do
 				local _, r = Survivors.standing(p)
 				local d = r and (r.Position - mouth).Magnitude

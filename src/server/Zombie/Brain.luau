@@ -212,6 +212,15 @@ function Brain.run(zombie: Model, w, stats, anim)
 			move.reset()
 		end
 
+		-- staggered by a player's ground slam / scream (Services/Abilities): stands, no swings, until it wears off
+		local stunned = zombie:GetAttribute("StunnedUntil")
+		if stunned and workspace:GetServerTimeNow() < stunned then
+			move.stop()
+			lastMoved, lastSwing = now, now
+			task.wait(TICK)
+			continue
+		end
+
 		if w and w.sealed and (state == "Approach" or state == "Tear") then
 			w, state = nil, "Chase" -- sheeted over while it was outside: that outside is open ground now
 			move.reset()

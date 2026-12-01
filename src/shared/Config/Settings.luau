@@ -50,10 +50,11 @@ return {
 		{ tab = "CONTROLS", id = "CrouchMode", kind = "choice", label = "Crouch key", default = "TOGGLE", options = { "TOGGLE", "HOLD" } },
 		{ tab = "CONTROLS", head = "KEYBINDS" },
 		{ tab = "CONTROLS", id = "KeySprint", kind = "key", label = "Sprint", default = "LeftShift" },
-		{ tab = "CONTROLS", id = "KeyCrouch", kind = "key", label = "Crouch", default = "C" },
+		{ tab = "CONTROLS", id = "KeyCrouch", kind = "key", label = "Crouch", default = "Z" }, -- (C went to the ability, user 2026-12-01)
 		{ tab = "CONTROLS", id = "KeyCrouchHold", kind = "key", label = "Crouch (always hold)", default = "LeftControl" },
 		{ tab = "CONTROLS", id = "KeyReload", kind = "key", label = "Reload", default = "R" },
 		{ tab = "CONTROLS", id = "KeyKnife", kind = "key", label = "Quick knife", default = "V" },
+		{ tab = "CONTROLS", id = "KeyAbility", kind = "key", label = "Ability (Customise: slide / dash / slam / scream)", default = "C" },
 		{ tab = "CONTROLS", id = "KeyInspect", kind = "key", label = "Inspect (karambit)", default = "F" },
 		{ tab = "CONTROLS", id = "KeySlot1", kind = "key", label = "Gun slot 1", default = "One" },
 		{ tab = "CONTROLS", id = "KeySlot2", kind = "key", label = "Gun slot 2", default = "Two" },

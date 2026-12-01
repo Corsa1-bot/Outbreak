@@ -302,18 +302,34 @@ local function ripple(pos: Vector3, radius: number)
 	return g
 end
 
-function Necro.howl(boss: Model, pos: Vector3, radius: number)
+function Necro.howl(boss: Model, pos: Vector3, radius: number, hold: number?)
 	local g = ripple(pos, radius)
 	task.delay(0.12, ripple, pos, radius * 0.7)
-	-- the plume rides the head while the pose holds the blast
+	-- the plume rides the head while the pose holds the blast (and the whole held scream, user 2026-12-01)
 	local a = mouthAttach(boss)
 	if a then
 		local e = breath:Clone()
 		e.Parent = a
-		task.delay(0.65, function()
+		task.delay(0.65 + (hold or 0), function()
 			e.Enabled = false
 			task.delay(1.5, a.Destroy, a)
 		end)
+	end
+	if hold and hold > 0 then
+		-- the scream goes on: the roar keeps sounding under the pulses (Necro.pulse), fading out at the end
+		local head = boss and boss:FindFirstChild("Head")
+		for i = 1, math.floor(hold / 1.6) do
+			task.delay(i * 1.6 - 0.3, function()
+				if boss and boss.Parent then
+					local s2 = Sfx.play("BossRoar", head or pos)
+					if s2 then
+						s2.PlaybackSpeed *= 0.78 + 0.05 * (i % 2)
+						s2.Volume *= 0.75 - 0.12 * i
+						s2.RollOffMaxDistance, s2.RollOffMinDistance = 320, 24
+					end
+				end
+			end)
+		end
 	end
 	for i = 1, 16 do
 		local ang = (i / 16) * math.pi * 2
@@ -327,6 +343,18 @@ function Necro.howl(boss: Model, pos: Vector3, radius: number)
 	end
 	local k = felt(pos, radius * 2.5)
 	FirstPerson.kick(-6 * k, (rng:NextNumber() - 0.5) * 4 * k, (rng:NextNumber() - 0.5) * 8 * k)
+end
+
+-- one beat of the held scream: a smaller ripple and dust off the floor, the air shaking where you stand
+function Necro.pulse(boss: Model, pos: Vector3, radius: number)
+	local g = ripple(pos, radius * 0.75)
+	for i = 1, 10 do
+		local ang = (i / 10) * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
+		local out = Vector3.new(math.cos(ang), 0.06, math.sin(ang))
+		Fx.burst(kick, g + out * 2 + Vector3.new(0, 0.5, 0), out, 1)
+	end
+	local k = felt(pos, radius * 2)
+	FirstPerson.kick(-1.6 * k, (rng:NextNumber() - 0.5) * 2 * k, (rng:NextNumber() - 0.5) * 3 * k)
 end
 
 -- ---------------------------------------------------------------- hit: a cold grip on the screen edges

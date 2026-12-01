@@ -171,7 +171,9 @@ Net.on("Boss", function(e)
 	elseif e.kind == "HowlWarn" and typeof(e.boss) == "Instance" then
 		Necro.howlWarn(e.boss, e.at or workspace:GetServerTimeNow() + 0.7)
 	elseif e.kind == "Howl" and typeof(e.pos) == "Vector3" then
-		Necro.howl(e.boss, e.pos, e.radius or 30)
+		Necro.howl(e.boss, e.pos, e.radius or 30, e.hold)
+	elseif e.kind == "HowlPulse" and typeof(e.pos) == "Vector3" then
+		Necro.pulse(e.boss, e.pos, e.radius or 30)
 	elseif e.kind == "Fall" and typeof(e.pos) == "Vector3" then
 		Impacts.fall(e.pos)
 	end

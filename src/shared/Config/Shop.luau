@@ -2,12 +2,12 @@
 -- Buy once, keep forever: every item shows a gold price banner until it is owned. Price 0 = owned by everyone.
 -- Starter: Slot "Gun" = the gun you spawn with (slot 1), Slot "Knife" = what sits in the knife slot (slot 3).
 -- The server sets player attrs StartGun / StartKnife; a key not built yet in Config/Weapons falls back to the default.
--- Abilities: Soon = shown with a price but not buyable yet (none of them are built).
+-- Abilities: bought once, then one equipped at a time (Slot "Ability"; "None" = nothing on the key). Config/Abilities.
 return {
 	-- given once to every admin (Services/Admin.is) on their first join after this shipped
 	AdminGrant = 100000,
 
-	Defaults = { Gun = "Pistol", Knife = "Knife" },
+	Defaults = { Gun = "Pistol", Knife = "Knife", Ability = "None" },
 
 	-- in screen order: guns first, then knives
 	Starters = {
@@ -20,10 +20,10 @@ return {
 	},
 
 	Abilities = {
-		{ Key = "Slide", Price = 8000, Name = "SLIDE", Blurb = "Sprint and crouch to slide under grabs.", Soon = true },
-		{ Key = "Dash", Price = 10000, Name = "DASH", Blurb = "A quick burst in any direction.", Soon = true },
-		{ Key = "GroundSlam", Price = 18000, Name = "GROUND SLAM", Blurb = "Drop from a jump and knock the crowd back.", Soon = true },
-		{ Key = "Scream", Price = 22000, Name = "SCREAM", Blurb = "A roar that staggers every zombie near you.", Soon = true },
+		{ Key = "Slide", Slot = "Ability", Price = 8000, Name = "SLIDE", Blurb = "A low, fast slide along the floor." },
+		{ Key = "Dash", Slot = "Ability", Price = 10000, Name = "DASH", Blurb = "A quick burst in any direction." },
+		{ Key = "GroundSlam", Slot = "Ability", Price = 18000, Name = "GROUND SLAM", Blurb = "Leap and slam down: the crowd round you is thrown back." },
+		{ Key = "Scream", Slot = "Ability", Price = 22000, Name = "SCREAM", Blurb = "A roar that staggers every zombie near you." },
 	},
 
 	-- skin picker: every weapon, grouped. No skins exist yet; the screen says so per weapon.

@@ -13,7 +13,9 @@ local Settings = require(script.Parent.Parent.Settings)
 local player = Players.LocalPlayer
 local MAX_PITCH = math.rad(80)
 
-local FirstPerson = {}
+-- extraFov (deg, added to the FOV) and extraRoll (rad, absolute tilt) are driven every frame by Combat/Ability (the
+-- slide's lean and speed push, the dash's punch)
+local FirstPerson = { extraFov = 0, extraRoll = 0 }
 
 local kick = Spring.new(Vector3.zero, 16, 0.6)
 local applied = Vector3.zero
@@ -102,13 +104,13 @@ RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, 
 		local target = math.clamp(lastPitch - (pitch - lastPitch), -MAX_PITCH, MAX_PITCH)
 		extra = target - pitch
 	end
-	camera.CFrame *= CFrame.Angles(d.X + climb + extra, d.Y, 0) * CFrame.Angles(0, 0, p.Z)
+	camera.CFrame *= CFrame.Angles(d.X + climb + extra, d.Y, 0) * CFrame.Angles(0, 0, p.Z + FirstPerson.extraRoll * Settings.get("Shake"))
 	lastPitch = math.asin(math.clamp(camera.CFrame.LookVector.Y, -1, 1))
 	climb = 0
 	-- aim zoom: narrow the view by the sight's magnification, blended by aim amount
 	local fov = Settings.get("Fov")
 	local zoomed = 2 * math.deg(math.atan(math.tan(math.rad(fov / 2)) / Aim.zoom()))
-	camera.FieldOfView = fov + (zoomed - fov) * Aim.amount()
+	camera.FieldOfView = fov + (zoomed - fov) * Aim.amount() + FirstPerson.extraFov
 end)
 
 return FirstPerson

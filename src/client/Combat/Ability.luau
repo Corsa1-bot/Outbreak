@@ -290,6 +290,9 @@ RunService.RenderStepped:Connect(function(dt)
 			if lv then
 				lv.PlaneVelocity = Vector2.new(active.dir.X * speed, active.dir.Z * speed)
 			end
+			if root and hum.FloorMaterial ~= Enum.Material.Air and root.AssemblyLinearVelocity.Y > 3 then
+				root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, 3, root.AssemblyLinearVelocity.Z) -- no hops off floor clutter
+			end
 			want.drop = cfg.Drop * env
 			want.fov = 11 * env * (speed / active.v0)
 			want.roll = -rad(4.5) * env
@@ -311,8 +314,11 @@ RunService.RenderStepped:Connect(function(dt)
 			if lv then
 				lv.PlaneVelocity = Vector2.new(active.dir.X * speed, active.dir.Z * speed)
 			end
-			if active.air and root then
-				root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, math.max(root.AssemblyLinearVelocity.Y, -2), root.AssemblyLinearVelocity.Z)
+			if root and u < 1 then
+				-- in the air: height held; on the ground: kept on it (at ~90 studs/s any lip of debris launched you, 22 up)
+				local vy = root.AssemblyLinearVelocity.Y
+				vy = active.air and math.max(vy, -2) or math.min(vy, 3)
+				root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, vy, root.AssemblyLinearVelocity.Z)
 			end
 			-- the punch outlasts the move: in over 0.05 s, out over 0.4 s after it
 			local env = math.min(outQuad(t / 0.05), smooth((cfg.Time + 0.4 - t) / 0.45))

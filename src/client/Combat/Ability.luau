@@ -250,8 +250,8 @@ function Ability.voice(head: BasePart?)
 	local yell = Sfx.play("ScreamYell", head)
 	local roar = Sfx.play("BossRoar", head)
 	if roar then
-		roar.PlaybackSpeed *= 1.45
-		roar.Volume *= 0.32
+		roar.PlaybackSpeed *= 1.3
+		roar.Volume *= 0.38
 	end
 	return yell
 end

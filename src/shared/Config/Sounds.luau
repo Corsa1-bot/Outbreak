@@ -159,9 +159,9 @@ return {
 	-- player abilities (user 2026-12-01 round 2): the dash = a thin breathy air burst on top of a fast rush of air and a
 	-- cloth whump underneath (a wind-dash feel of our own); the scream = a human yell over the roar, pitched up and quiet
 	DashHiss = { Ids = { 9116428382, 9116428000, 9116428910 }, Volume = 0.55, Pitch = 1.12, Vary = 0.03, VolVary = 0.06, Length = 0.55 },
-	DashRush = { Ids = { 9113080188, 9113080104, 9113080102 }, Volume = 0.5, Pitch = 1.3, Vary = 0.03, VolVary = 0.06, Length = 0.8 },
-	DashThump = { Ids = { 9113843192, 9113843128 }, Volume = 0.5, Pitch = 0.92, Vary = 0.03, Length = 0.5 },
-	ScreamYell = { Ids = { 9120416724 }, Volume = 1, Pitch = 0.95, Vary = 0.02 },
+	DashRush = { Ids = { 9113080188, 9113080104, 9113080102 }, Volume = 0.45, Pitch = 1.3, Vary = 0.03, VolVary = 0.06, StartAt = 0.5, Length = 0.75 }, -- (the pass-by peaks 0.6 s in: start there)
+	DashThump = { Ids = { 9113843192, 9113843128 }, Volume = 0.45, Pitch = 0.92, Vary = 0.03, Length = 0.32 }, -- (first whump only)
+	ScreamYell = { Ids = { 9125651408, 9125652432 }, Volume = 0.75, Pitch = 0.88, Vary = 0.02 }, -- one sustained yell each (measured: 0.5-0.75 s at full)
 	BossSlam = { Id = 9118613863, Volume = 1, Pitch = 0.85, Vary = 0.05 },
 	BossBoom = { Id = 9125404320, Volume = 0.9, Pitch = 1, Vary = 0.04 },
 	BossSmash = { Id = 9113225476, Volume = 0.9, Pitch = 0.7, Vary = 0.06 },

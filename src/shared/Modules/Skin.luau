@@ -7,6 +7,7 @@
 -- Only part of each gun is skinned (see apply: panels / accent / its own finish). Left alone: glass, neon, see-through parts and the named bits that must keep their look (sights, lenses, the Nova's
 -- jar, muzzle flash). A part hidden later (a mag during a reload) hides its textures with it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Skins)
 
@@ -36,6 +37,26 @@ local FACES = { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enu
 
 -- per model: { [part] = { color, material, textures = {...}, conns = {...} } }
 local state = setmetatable({}, { __mode = "k" })
+
+-- Chrome / Gold shine (user 2026-12-02: "the gold and chrome need to shine"). On the night maps Reflectance alone has
+-- nothing bright to mirror, so every face of a polished skin also carries a soft white highlight band (SHEEN) that
+-- sweeps along the metal; its base offset is the face's own spot in gun space, so the band runs across the whole
+-- weapon as one sheen. Client only, one loop for all of them.
+local SHEEN = "rbxassetid://104427704696927"
+local SHEEN_SPEED = 0.35 -- tiles a second
+local sheens = setmetatable({}, { __mode = "k" }) -- Texture -> { u0, tile }
+if RunService:IsClient() then
+	RunService.RenderStepped:Connect(function()
+		local t = os.clock() * SHEEN_SPEED
+		for tex, d in sheens do
+			if tex.Parent then
+				tex.OffsetStudsU = (d.u0 + t * d.tile) % (d.tile * 2.5)
+			else
+				sheens[tex] = nil
+			end
+		end
+	end)
+end
 
 local function skipped(p: BasePart): boolean
 	if SKIP_MAT[p.Material] or p.Transparency >= 0.5 or p:GetAttribute("NoSkin") then
@@ -162,8 +183,26 @@ function Skin.apply(model: Model, key: string?)
 						t.OffsetStudsU = (corner:Dot(uG) + shiftU) % tile
 						t.OffsetStudsV = (corner:Dot(vG) + shiftV) % tile
 						t.Transparency = p.Transparency
+						if finish then
+							t.Color3 = finish.Streak or finish.Color -- the brushed streaks in the metal's own colour, never grey
+						end
 						t.Parent = p
 						table.insert(s.textures, t)
+						if finish then
+							-- the sweeping highlight (one long tile, so a single band crosses the weapon at a time)
+							local sh = Instance.new("Texture")
+							sh.Texture = SHEEN
+							sh.Face = face
+							sh.Color3 = finish.Sheen or Color3.new(1, 1, 1)
+							sh.StudsPerTileU, sh.StudsPerTileV = tile * 2.5, tile * 2.5
+							sh.OffsetStudsV = corner:Dot(vG) % (tile * 2.5)
+							sh.OffsetStudsU = corner:Dot(uG) % (tile * 2.5)
+							sh.Transparency = p.Transparency
+							sh.ZIndex = 2
+							sh.Parent = p
+							table.insert(s.textures, sh)
+							sheens[sh] = { u0 = corner:Dot(uG), tile = tile }
+						end
 					end
 				end
 				-- hidden with the part (a mag during the reload, the arms' hide toggles)

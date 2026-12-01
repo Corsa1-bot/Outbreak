@@ -1334,12 +1334,15 @@ for _, name in names do
 	weapons[name] = gun
 end
 
--- weapon skins (Config/Skins, Shared/Modules/Skin): player attr Skin_<gun> = the skin on that gun; Studio preview attr
--- SkinPreview = one skin on every gun
+-- weapon skins (Config/Skins, Shared/Modules/Skin): player attr Skin_<gun> = the skin on that gun. Studio preview: the
+-- player attr SkinPreview, or the Workspace attr SkinPreview set in Edit (so a plain Play shows it) = one skin on every gun
 local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
+local function preview()
+	return player:GetAttribute("SkinPreview") or (RunService:IsStudio() and workspace:GetAttribute("SkinPreview")) or nil
+end
 local function skinAll()
 	for name, gun in weapons do
-		Skin.apply(gun.model, player:GetAttribute("Skin_" .. name) or player:GetAttribute("SkinPreview"))
+		Skin.apply(gun.model, player:GetAttribute("Skin_" .. name) or preview())
 	end
 end
 player.AttributeChanged:Connect(function(attr)
@@ -1347,6 +1350,7 @@ player.AttributeChanged:Connect(function(attr)
 		skinAll()
 	end
 end)
+workspace:GetAttributeChangedSignal("SkinPreview"):Connect(skinAll)
 skinAll()
 
 

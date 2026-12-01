@@ -1340,8 +1340,10 @@ local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
 local function preview()
 	return player:GetAttribute("SkinPreview") or (RunService:IsStudio() and workspace:GetAttribute("SkinPreview")) or nil
 end
+-- (a snapshot: the knife slot later swaps weapons.Knife for the picked knife, which would get two skins)
+local skinTargets = table.clone(weapons)
 local function skinAll()
-	for name, gun in weapons do
+	for name, gun in skinTargets do
 		Skin.apply(gun.model, player:GetAttribute("Skin_" .. name) or preview())
 	end
 end

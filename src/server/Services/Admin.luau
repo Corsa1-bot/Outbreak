@@ -140,6 +140,12 @@ function COMMANDS.credits(player, arg)
 	reply(player, (n > 0 and "+" or "-") .. math.abs(n) .. " credits")
 end
 
+-- /skin <Key|None>: the skin on the weapon in your hands (the admin panel's SKINS buttons)
+function COMMANDS.skin(player, arg)
+	local ok, text = require(script.Parent.Shop).adminSkin(player, tostring(arg or "None"))
+	reply(player, text, not ok)
+end
+
 function Admin.start()
 	local remote = Remotes.get("Admin")
 	local function check(player)

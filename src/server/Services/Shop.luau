@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Shop)
 local SkinConfig = require(ReplicatedStorage.Shared.Config.Skins)
+local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
@@ -26,6 +27,11 @@ end
 local SKINS = {}
 for _, s in SkinConfig.List do
 	SKINS[s.Key] = s
+end
+-- every weapon with a first-person model takes a skin: guns, main-slot melee, knife-slot picks
+local function skinnable(name)
+	local cfg = type(name) == "string" and Weapons[name]
+	return type(cfg) == "table" and (cfg.Mag or cfg.Melee or cfg.KnifeSlot) and true or false
 end
 
 local last = {}
@@ -62,8 +68,8 @@ local function publish(player)
 	local picks = PlayerData.loadout(player) or {}
 	-- the skin on each gun (attr Skin_<gun>, Combat/Viewmodel puts it on)
 	local skins = type(picks.Skins) == "table" and picks.Skins or {}
-	for name, cfg in Weapons do
-		if type(cfg) == "table" and cfg.Mag then
+	for name in Weapons do
+		if skinnable(name) then
 			local k = skins[name]
 			player:SetAttribute("Skin_" .. name, if k and SKINS[k] and PlayerData.owns(player, "Skin:" .. k) then k else nil)
 		end
@@ -148,8 +154,7 @@ end
 -- put an owned skin on a gun ("None" takes it off)
 local function equipSkin(player, gun, key)
 	local picks = PlayerData.loadout(player)
-	local cfg = type(gun) == "string" and Weapons[gun]
-	if not picks or type(cfg) ~= "table" or not cfg.Mag then
+	if not picks or not skinnable(gun) then
 		return
 	end
 	picks.Skins = type(picks.Skins) == "table" and picks.Skins or {}
@@ -161,6 +166,25 @@ local function equipSkin(player, gun, key)
 		return
 	end
 	publish(player)
+end
+
+-- admin panel (Services/Admin /skin): put any skin (unlocked for them) on the weapon in their hands, or none
+function Shop.adminSkin(player, key)
+	local gun = player:GetAttribute("Weapon")
+	if gun == "Knife" then
+		gun = KnifeSlot.key(player) -- the knife slot holds the picked knife (Knife / Karambit / Hawk)
+	end
+	if not skinnable(gun) then
+		return false, "Hold a weapon first"
+	end
+	if key ~= "None" and not SKINS[key] then
+		return false, "Unknown skin " .. tostring(key)
+	end
+	if key ~= "None" then
+		PlayerData.grant(player, "Skin:" .. key)
+	end
+	equipSkin(player, gun, key)
+	return true, (key == "None" and "No skin" or SKINS[key].Name) .. " on the " .. gun
 end
 
 local function equip(player, slot, key)

@@ -2,203 +2,246 @@
  "weapon": "Hawk",
  "moves": {
   "HawkChop": {
-   "time": 0.62,
+   "time": 0.9,
    "hit": 0.22,
-   "ref": "DI2 axe (387 rest, 384.87 raised) + fire axe contact 607.48",
+   "ref": "a tomahawk chop: wind-up over the right shoulder, the head arcs down through the crosshair | 2026-12-01 rework (user: \"not smooth at all and kind of defying physics\"): one clean arc, the head leads through contact and carries on off the screen, recovery from below; runs past the Cooldown so swings chain",
    "keys": [
     {
-     "u": 0,
+     "u": 0.0,
      "rest": true
     },
     {
-     "u": 0.1,
+     "u": 0.0667,
      "g2": [
-      0.8,
-      0.93
+      0.86,
+      0.95
      ],
      "t2": [
-      0.8,
-      0.32
+      0.9,
+      0.4
      ],
-     "note": "anticipation"
+     "note": "anticipation: a small dip, the head tips back",
+     "rollRange": 25,
+     "maxLead": 25
     },
     {
-     "u": 0.22,
+     "u": 0.1667,
      "g2": [
-      0.62,
-      0.45
+      0.8,
+      0.62
      ],
      "t2": [
-      0.4,
-      0.05
+      0.98,
+      0.1
      ],
-     "note": "wind-up: raised beside the head (DI2 384.87)"
+     "note": "wind-up: raised and cocked back over the right shoulder",
+     "rollRange": 25,
+     "maxLead": 25
     },
     {
-     "u": 0.3,
+     "u": 0.2111,
      "g2": [
-      0.55,
+      0.66,
       0.66
      ],
      "t2": [
-      0.45,
-      0.4
+      0.58,
+      0.3
      ],
-     "note": "strike",
-     "maxLead": 70,
-     "rollRange": 60
+     "note": "strike: the head arcs over the top",
+     "rollRange": 40,
+     "maxLead": 60
     },
     {
-     "u": 0.355,
-     "g2": [
-      0.3,
-      0.85
-     ],
-     "t2": [
-      0.42,
-      0.58
-     ],
-     "note": "contact",
-     "maxLead": 70,
-     "rollRange": 60
-    },
-    {
-     "u": 0.46,
-     "g2": [
-      0.32,
-      1.4
-     ],
-     "t2": [
-      0.34,
-      1.12
-     ],
-     "note": "follow-through below the screen",
-     "rollRange": 120
-    },
-    {
-     "u": 0.7,
-     "g2": [
-      0.68,
-      0.98
-     ],
-     "t2": [
-      0.7,
-      0.46
-     ],
-     "note": "recovery",
-     "rollRange": 120
-    },
-    {
-     "u": 0.86,
-     "g2": [
-      0.81,
-      0.9
-     ],
-     "t2": [
-      0.84,
-      0.2
-     ],
-     "note": "settle"
-    },
-    {
-     "u": 1,
-     "rest": true
-    }
-   ]
-  },
-  "HawkHook": {
-   "time": 0.7,
-   "hit": 0.21,
-   "ref": "side hook right to left",
-   "keys": [
-    {
-     "u": 0,
-     "rest": true
-    },
-    {
-     "u": 0.12,
-     "g2": [
-      0.85,
-      0.75
-     ],
-     "t2": [
-      1.0,
-      0.45
-     ],
-     "note": "drawn back right"
-    },
-    {
-     "u": 0.2,
-     "g2": [
-      0.72,
-      0.72
-     ],
-     "t2": [
-      0.75,
-      0.45
-     ],
-     "note": "accelerating",
-     "maxLead": 70,
-     "rollRange": 30
-    },
-    {
-     "u": 0.3,
+     "u": 0.2444,
      "g2": [
       0.58,
-      0.88
-     ],
-     "t2": [
-      0.46,
-      0.44
-     ],
-     "note": "contact: across the centre",
-     "maxLead": 70,
-     "rollRange": 30
-    },
-    {
-     "u": 0.4,
-     "g2": [
-      0.44,
-      1.08
-     ],
-     "t2": [
-      0.18,
-      0.6
-     ],
-     "note": "carried left, the fist down past the bottom edge",
-     "rollRange": 120
-    },
-    {
-     "u": 0.55,
-     "g2": [
-      0.55,
-      0.97
+      0.82
      ],
      "t2": [
       0.5,
-      0.42
+      0.57
      ],
-     "note": "pulled back",
-     "rollRange": 120
+     "note": "contact: the head through the crosshair, coming down",
+     "rollRange": 40,
+     "maxLead": 60
     },
     {
-     "u": 0.75,
+     "u": 0.2889,
      "g2": [
-      0.75,
-      0.9
+      0.48,
+      1.02
      ],
      "t2": [
-      0.78,
-      0.3
+      0.37,
+      0.86
      ],
-     "note": "recovery",
-     "rollRange": 120
+     "note": "follow-through: carried on down-left",
+     "rollRange": 40,
+     "maxLead": 60
     },
     {
-     "u": 1,
+     "u": 0.3444,
+     "g2": [
+      0.42,
+      1.3
+     ],
+     "t2": [
+      0.31,
+      1.16
+     ],
+     "note": "off the bottom left",
+     "rollRange": 40,
+     "maxLead": 60
+    },
+    {
+     "u": 0.6667,
+     "g2": [
+      0.75,
+      1.1
+     ],
+     "t2": [
+      0.8,
+      0.62
+     ],
+     "note": "recovery: back up from below on the right",
+     "rollRange": 25,
+     "maxLead": 25
+    },
+    {
+     "u": 0.8667,
+     "g2": [
+      0.82,
+      0.92
+     ],
+     "t2": [
+      0.8,
+      0.36
+     ],
+     "note": "settle",
+     "rollRange": 25,
+     "maxLead": 25
+    },
+    {
+     "u": 1.0,
      "rest": true
     }
-   ]
+   ],
+   "noMid": true
+  },
+  "HawkHook": {
+   "time": 0.95,
+   "hit": 0.21,
+   "ref": "a side hook right to left across the centre | 2026-12-01 rework (user: \"not smooth at all and kind of defying physics\"): one clean arc, the head leads through contact and carries on off the screen, recovery from below; runs past the Cooldown so swings chain",
+   "keys": [
+    {
+     "u": 0.0,
+     "rest": true
+    },
+    {
+     "u": 0.0737,
+     "g2": [
+      0.9,
+      0.8
+     ],
+     "t2": [
+      1.02,
+      0.42
+     ],
+     "note": "drawn back right",
+     "rollRange": 25,
+     "maxLead": 25
+    },
+    {
+     "u": 0.1474,
+     "g2": [
+      0.78,
+      0.76
+     ],
+     "t2": [
+      0.74,
+      0.45
+     ],
+     "note": "accelerating",
+     "rollRange": 40,
+     "maxLead": 60
+    },
+    {
+     "u": 0.2211,
+     "g2": [
+      0.63,
+      0.8
+     ],
+     "t2": [
+      0.48,
+      0.6
+     ],
+     "note": "contact: across the centre",
+     "rollRange": 40,
+     "maxLead": 60
+    },
+    {
+     "u": 0.2737,
+     "g2": [
+      0.46,
+      0.92
+     ],
+     "t2": [
+      0.28,
+      0.78
+     ],
+     "note": "carried on left",
+     "rollRange": 40,
+     "maxLead": 60
+    },
+    {
+     "u": 0.3263,
+     "g2": [
+      0.34,
+      1.1
+     ],
+     "t2": [
+      0.12,
+      0.98
+     ],
+     "note": "off the left",
+     "rollRange": 40,
+     "maxLead": 60
+    },
+    {
+     "u": 0.6526,
+     "g2": [
+      0.7,
+      1.05
+     ],
+     "t2": [
+      0.7,
+      0.55
+     ],
+     "note": "recovery: up from below",
+     "rollRange": 25,
+     "maxLead": 25
+    },
+    {
+     "u": 0.8421,
+     "g2": [
+      0.82,
+      0.91
+     ],
+     "t2": [
+      0.79,
+      0.36
+     ],
+     "note": "settle",
+     "rollRange": 25,
+     "maxLead": 25
+    },
+    {
+     "u": 1.0,
+     "rest": true
+    }
+   ],
+   "noMid": true
   }
  }
 }

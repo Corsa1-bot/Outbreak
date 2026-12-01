@@ -5,7 +5,8 @@
 -- NO blood / gore / flesh in any tile: a blood-splatter tile got the account a Roblox moderation warning (2026-12-01).
 --   File      the tile's file in tools/skins/out (Texture = its uploaded image id)
 --   Glow      the colour the patterned parts take under the cut-outs (Neon: they glow); nil = no cut-outs
---   Finish    { Color, Reflectance }: a polished metal (Chrome / Gold): the parts shine for real under a faint brushed streak
+--   Finish    { Color, Reflectance, Streak, Sheen }: a polished metal (Chrome / Gold): real Reflectance, brushed streaks
+--             tinted Streak, and a highlight band in Sheen sweeping along the weapon (Shared/Modules/Skin)
 --   Accent    the solid colour of the second tier of parts
 --   Tile      the tile's size as a share of the gun's height (its middle dimension): same cell size on every gun
 --   Price     in Money; Credits = the price in Credits (bought with Robux later). Exclusive: Credits only.
@@ -65,8 +66,8 @@ return {
 		skin("Glitch", "GLITCH", "Epic", "glitch", 118665159236782, { Glow = rgb(255, 40, 180), Accent = rgb(10, 8, 16), Tile = 1.1 }),
 		skin("Sentinel", "SENTINEL", "Epic", "sentinel", 123205063683291, { Accent = rgb(22, 22, 26), Tile = 1.4 }),
 		skin("Spectre", "SPECTRE", "Epic", "spectre", 105953834354854, { Glow = rgb(180, 120, 255), Accent = rgb(14, 8, 26), Tile = 1.1 }),
-		skin("Chrome", "CHROME", "Epic", "brushed", 112125382358493, { Finish = { Color = rgb(210, 214, 220), Reflectance = 0.55 }, Accent = rgb(40, 42, 48), Tile = 1.0 }),
-		skin("Gold", "GOLD", "Legendary", "brushed", 112125382358493, { Finish = { Color = rgb(222, 176, 60), Reflectance = 0.35 }, Accent = rgb(60, 44, 16), Tile = 1.0 }),
+		skin("Chrome", "CHROME", "Epic", "brushed", 112125382358493, { Finish = { Color = rgb(236, 240, 246), Reflectance = 0.7, Streak = rgb(255, 255, 255), Sheen = rgb(255, 255, 255) }, Accent = rgb(60, 64, 72), Tile = 1.0 }),
+		skin("Gold", "GOLD", "Legendary", "brushed", 112125382358493, { Finish = { Color = rgb(255, 200, 70), Reflectance = 0.45, Streak = rgb(255, 236, 160), Sheen = rgb(255, 246, 210) }, Accent = rgb(110, 76, 20), Tile = 1.0 }),
 		-- EXCLUSIVE (Credits only)
 		-- (2026-12-02: reworked for the new name; the key stays "Outbreak" so it stays owned)
 		skin("Outbreak", "DAWNBREAKER", "Exclusive", "dawnbreaker", 91063411633585, { Glow = rgb(255, 200, 90), Accent = rgb(20, 16, 40), Tile = 1.2 }),

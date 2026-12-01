@@ -177,44 +177,48 @@ MeleeMoves.KatanaThrust = { -- authored in camera space (tools/anim/melee_clips/
 
 -- TOMAHAWK: a quick overhead chop (the Firebreak's, shorter, the head in view all the way down), and a hook that
 -- bites side-on, carries through to the left and pulls back toward you
-MeleeMoves.HawkChop = { -- authored in camera space (tools/anim/melee_clips/Hawk.json, melee_author.py): DI2 axe (387 rest, 384.87 raised) + fire axe contact 607.48
+MeleeMoves.HawkChop = { -- authored in camera space (tools/anim/melee_clips/Hawk.json, melee_author.py): a tomahawk chop: wind-up over the right shoulder, the head arcs down through the crosshair | 2026-12-01 rework (user: "not smooth at all and kind of defying physics"): one clean arc, the head leads through contact and carries on off the screen, recovery from below; runs past the Cooldown so swings chain
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.0292, 0.179, -0.002, -0.013, -5.4, 14.7, -3.9),
-	K(0.0583, 0.387, -0.036, -0.094, -7.9, 30.8, -2.2), -- anticipation
-	K(0.1, 0.248, 0.414, -0.293, -34.5, 29.6, 15.1),
-	K(0.1436, 0.099, 0.879, -0.582, -56.9, 17.4, 29.2), -- wind-up: raised beside the head (DI2 384.87)
-	K(0.1608, 0.080, 0.702, -0.571, -54.6, 18.8, 27.9),
-	K(0.1779, 0.067, 0.492, -0.553, -50.9, 22.9, 22.2), -- strike
-	K(0.2115, -0.005, 0.166, -0.589, -33.5, 31.8, 8.2),
-	K(0.2451, -0.135, -0.153, -0.668, -12.7, 36.2, -9.5),
-	K(0.2817, -0.376, -0.305, -0.653, -3.1, 17.6, -13.5),
-	K(0.3184, -0.624, -0.455, -0.714, 4.7, -1.3, -14.3),
-	K(0.355, -0.856, -0.595, -0.849, 12.7, -20.2, -12.5), -- contact
-	K(0.3975, -0.582, -0.746, -0.750, 11.2, 3.3, -15.9),
-	K(0.4401, -0.296, -0.907, -0.769, 13.0, 26.9, -16.3),
-	K(0.4897, -0.168, -0.864, -0.512, -7.0, 31.3, -3.0), -- follow-through below the screen
-	K(0.6031, 0.073, -0.620, -0.380, -7.0, 27.3, -1.9),
-	K(0.7165, 0.222, -0.236, -0.240, -3.9, 31.8, -8.3), -- recovery
-	K(0.7921, 0.279, -0.127, -0.160, -4.0, 28.2, -4.3),
-	K(0.8677, 0.270, -0.026, -0.075, -3.1, 23.8, -3.9), -- settle
+	K(0.0545, 0.122, -0.051, 0.072, -0.4, 0.0, -0.1), -- anticipation: a small dip, the head tips back
+	K(0.0953, 0.048, -0.031, -0.118, 10.4, 8.6, -10.6),
+	K(0.1361, -0.032, 0.010, -0.333, 22.7, 17.0, -21.8), -- wind-up: raised and cocked back over the right shoulder
+	K(0.1631, 0.146, 0.069, -0.370, 10.4, 35.8, -18.8),
+	K(0.1902, 0.289, 0.177, -0.451, -11.3, 50.7, -7.6),
+	K(0.2172, 0.378, 0.317, -0.573, -46.0, 56.9, 15.3), -- strike: the head arcs over the top
+	K(0.2444, 0.345, 0.176, -0.632, -60.9, 52.8, 23.8), -- contact: the head through the crosshair, coming down
+	K(0.2861, 0.164, 0.190, -0.731, -87.5, 39.5, 33.8), -- follow-through: carried on down-left
+	K(0.3109, 0.063, 0.200, -0.642, -76.7, 22.6, 33.8),
+	K(0.3356, -0.066, 0.157, -0.544, -66.7, 6.0, 36.9),
+	K(0.3604, -0.204, 0.055, -0.446, -55.8, -9.8, 43.0),
+	K(0.3851, -0.336, -0.106, -0.362, -42.1, -24.0, 52.6), -- off the bottom left
+	K(0.4607, -0.298, -0.153, -0.195, -32.7, -25.3, 39.4),
+	K(0.5363, -0.261, -0.213, -0.082, -22.3, -25.7, 26.9),
+	K(0.6118, -0.222, -0.272, -0.024, -10.9, -25.5, 15.6),
+	K(0.6874, -0.177, -0.315, -0.017, 1.8, -24.8, 5.6), -- recovery: back up from below on the right
+	K(0.875, -0.083, 0.033, 0.059, -4.7, -22.3, 15.5), -- settle
+	K(0.9375, -0.036, 0.021, 0.038, -3.1, -11.0, 7.8),
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
-MeleeMoves.HawkHook = { -- authored in camera space (tools/anim/melee_clips/Hawk.json, melee_author.py): side hook right to left
+MeleeMoves.HawkHook = { -- authored in camera space (tools/anim/melee_clips/Hawk.json, melee_author.py): a side hook right to left across the centre | 2026-12-01 rework (user: "not smooth at all and kind of defying physics"): one clean arc, the head leads through contact and carries on off the screen, recovery from below; runs past the Cooldown so swings chain
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.06, 0.065, -0.065, -0.100, 12.0, 7.1, -16.8),
-	K(0.12, 0.137, -0.139, -0.288, 31.6, 11.2, -27.6), -- drawn back right
-	K(0.16, 0.142, -0.119, -0.349, 24.6, 26.0, -24.4),
-	K(0.2, 0.214, -0.024, -0.369, 7.4, 36.4, -17.4), -- accelerating
-	K(0.225, 0.222, 0.035, -0.331, -8.5, 36.4, -9.3),
-	K(0.25, 0.214, 0.109, -0.320, -24.2, 34.5, -1.6),
-	K(0.3, 0.205, 0.178, -0.464, -47.3, 38.5, 19.4), -- contact: across the centre
-	K(0.35, 0.091, 0.163, -0.484, -55.2, 19.2, 25.0),
-	K(0.4, -0.038, 0.114, -0.551, -60.1, 12.2, 31.9), -- carried left, the fist down past the bottom edge
-	K(0.475, 0.077, -0.012, -0.441, -43.7, 18.9, 23.3),
-	K(0.55, 0.067, -0.110, -0.361, -23.1, 27.7, 8.8), -- pulled back
-	K(0.65, 0.237, -0.154, -0.281, -12.0, 31.3, -2.6),
-	K(0.75, 0.296, -0.098, -0.188, -2.7, 30.7, -5.9), -- recovery
-	K(0.875, 0.133, -0.031, -0.060, -3.3, 14.6, -5.5),
+	K(0.0369, 0.135, -0.050, -0.055, 10.4, 9.6, -9.9),
+	K(0.0737, 0.235, -0.086, -0.132, 22.6, 17.0, -21.8), -- drawn back right
+	K(0.0983, 0.337, -0.022, -0.180, 14.0, 34.2, -20.6),
+	K(0.1228, 0.415, 0.079, -0.259, -1.0, 49.2, -13.9),
+	K(0.1474, 0.459, 0.208, -0.366, -27.8, 59.3, 3.4), -- accelerating
+	K(0.1842, 0.434, 0.356, -0.444, -60.5, 51.7, 19.9),
+	K(0.2211, 0.378, 0.499, -0.649, -87.2, 39.9, 33.7), -- contact: across the centre
+	K(0.2707, 0.065, 0.407, -0.886, -100.5, 30.3, 34.7), -- carried on left
+	K(0.2942, -0.092, 0.453, -0.844, -90.5, 13.4, 36.6),
+	K(0.3177, -0.268, 0.446, -0.778, -80.2, -2.9, 41.4),
+	K(0.3412, -0.446, 0.379, -0.699, -68.1, -18.1, 49.4),
+	K(0.3647, -0.608, 0.254, -0.617, -52.2, -30.8, 61.8), -- off the left
+	K(0.4416, -0.446, 0.163, -0.387, -40.6, -25.4, 50.5),
+	K(0.5185, -0.325, 0.037, -0.211, -28.5, -22.1, 38.6),
+	K(0.5955, -0.246, -0.097, -0.098, -16.0, -21.3, 26.4),
+	K(0.6724, -0.205, -0.214, -0.048, -3.7, -22.8, 14.2), -- recovery: up from below
+	K(0.8511, -0.058, 0.055, 0.063, -5.7, -22.1, 17.0), -- settle
+	K(0.9255, -0.029, 0.025, 0.037, -3.0, -11.4, 8.3),
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 
@@ -444,6 +448,11 @@ end
 MeleeMoves.OFF = {
 	KnifeSwing1 = { u = 0.3, exit = Vector3.new(0.8, -0.9, 0.15) }, -- travelling right: on off the right edge and down
 	KnifeSwing2 = { u = 0.32, exit = Vector3.new(-0.6, -1.0, 0.15) }, -- travelling down-left: on off the bottom left
+	KarambitSlash = { u = 0.46, exit = Vector3.new(0.75, -0.55, 0.1) }, -- whipping out the right edge
+	KarambitHook = { u = 0.47, exit = Vector3.new(0.3, -1.0, 0.1) }, -- ripping down off the bottom
+	KarambitStab = { u = 0.5, exit = Vector3.new(0.4, -0.95, 0.1) }, -- pulled out down to the bottom right
+	HawkChop = { u = 0.3, exit = Vector3.new(-0.4, -1.0, 0.1) }, -- chopped on down off the bottom left
+	HawkHook = { u = 0.29, exit = Vector3.new(-0.9, -0.45, 0.1) }, -- hooked on off the left
 }
 
 MeleeMoves.twist = 0 -- the current swing's twist about the haft (deg), read by Viewmodel

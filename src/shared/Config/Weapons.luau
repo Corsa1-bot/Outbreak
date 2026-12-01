@@ -671,11 +671,11 @@ return {
 		Damage = 260,
 		Range = 6.5,
 		Lunge = 1.8,
-		Cooldown = 0.85,
-		Swing = 0.62,
+		Cooldown = 0.75, -- (2026-12-01 rework: the moves run past it so a click chains out of the recovery)
+		Swing = 0.9,
 		HitDelay = 0.22,
 		LungeTime = 0.1,
-		Moves = { { Name = "HawkChop", Time = 0.62, Hit = 0.22 }, { Name = "HawkHook", Time = 0.7, Hit = 0.21 } },
+		Moves = { { Name = "HawkChop", Time = 0.9, Hit = 0.22 }, { Name = "HawkHook", Time = 0.95, Hit = 0.21 } },
 	},
 	-- MAIN-SLOT melee (Melee): take a gun slot, no ammo, mystery box only (Config/Box). Click to swing; Hold = keep
 	-- swinging while held (the Ripsaw grinds). Damage per zombie per swing (x weapon level x DamageMult), Cooldown = s

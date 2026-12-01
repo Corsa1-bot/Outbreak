@@ -525,7 +525,21 @@ local R6_W, R6_END, R6_LEN = 0.28, 0.26, 3.6 -- the block's cross-section, its g
 -- the block's line, sleeve -> grip, in grip space: fitted with the knife's hold (2026-12-01) so the block runs from the handle
 -- down to the bottom right toward the camera like the user's screenshot (the posed forearm's line was -0.166, 0.412, -0.726)
 local FORE_GRIP = Vector3.new(0.989, 0.102, 0.107).Unit
+-- every R6-armed melee and its block's line (the Hawk keeps its posed forearm's line, so it sits where its arm was:
+-- user 2026-12-01 "hawk needs the r6 hand holding it in its current position")
+local R6_FORE = { Knife = FORE_GRIP, Hawk = Vector3.new(-0.166, 0.412, -0.726).Unit }
+local R6_HANG = { Hawk = 1.6 } -- (R6_SHOULDER below) how far back along the rest line the shoulder sits
 local r6Right, r6RightEnd
+local r6Line -- (fg) lays both blocks along a weapon's line
+local r6Grip -- the right grip attachment the blocks hang from
+-- R6 arms hung from the shoulder (the Hawk, user 2026-12-01 "defying physics"): the block runs from the fist to a fixed
+-- camera-space shoulder off the bottom right every frame instead of turning with the handle, so a swing can turn the
+-- weapon any way and the arm still comes up from below. The shoulder sits on the posed forearm's line at rest (1.6 back),
+-- so the hold looks as it did.
+local R6_SHOULDER = {}
+for name, back in R6_HANG do
+	R6_SHOULDER[name] = HIP[name].Position - HIP[name]:VectorToWorldSpace(R6_FORE[name]) * back
+end
 do
 	local function block(name, size, color, material, part0, c0)
 		local b = Instance.new("Part")
@@ -549,9 +563,20 @@ do
 		r6RightEnd = block("R6RightEnd", Vector3.new(R6_W, R6_W, R6_END), GLOVE, Enum.Material.Leather, grip.Parent, inHand * axes)
 		r6Right = block("R6Right", Vector3.new(R6_W, R6_W, R6_LEN), fore.Color, fore.Material, grip.Parent,
 			inHand * axes * CFrame.new(0, 0, R6_END / 2 + R6_LEN / 2))
+		r6Grip = grip
+		r6Line = function(fg)
+			local z2 = -fg
+			local x2 = (Vector3.xAxis - z2 * z2.X).Unit
+			local a2 = CFrame.fromMatrix(Vector3.zero, x2, z2:Cross(x2), z2)
+			r6RightEnd:FindFirstChildOfClass("Motor6D").C0 = inHand * a2
+			r6Right:FindFirstChildOfClass("Motor6D").C0 = inHand * a2 * CFrame.new(0, 0, R6_END / 2 + R6_LEN / 2)
+		end
 	end
 end
-local function r6Arms(on)
+local function r6Arms(on, key)
+	if on and r6Line then
+		r6Line(R6_FORE[key] or FORE_GRIP)
+	end
 	for _, p in rightParts do
 		p.LocalTransparencyModifier = on and 1 or 0
 	end
@@ -1370,7 +1395,7 @@ local function pickKnife()
 		k.model.Parent = arms.model
 		setFist(wantsFist("Knife"))
 		meleeSleeves(isMeleeView("Knife"))
-		r6Arms(KnifeSlot.key(player) == "Knife")
+		r6Arms(R6_FORE[KnifeSlot.key(player)] ~= nil, KnifeSlot.key(player))
 		handScale(HAND_SCALE[KnifeSlot.key(player)] or 1)
 		handGrip(KnifeSlot.key(player))
 	end
@@ -1469,7 +1494,8 @@ local function swap(name)
 	weapons[name].model.Parent = arms.model
 	setFist(wantsFist(name)) -- melee handles sit in the closed fist; the plain knife keeps the posed hand
 	meleeSleeves(isMeleeView(name))
-	r6Arms(name == "Knife" and KnifeSlot.key(player) == "Knife") -- the default Knife only: the R6 block arm
+	local r6Key = name == "Knife" and KnifeSlot.key(player) or name
+	r6Arms(R6_FORE[r6Key] ~= nil, r6Key) -- the R6 block arm (R6_FORE: the plain Knife, the Hawk)
 	handScale(HAND_SCALE[name == "Knife" and KnifeSlot.key(player) or name] or 1)
 	handGrip(name == "Knife" and KnifeSlot.key(player) or name)
 	fistShown = nil -- (leftGone is kept: leaving a one-handed melee, the next frame restores the watch dial)
@@ -2026,6 +2052,17 @@ local function update(dt)
 		) * drop
 	end
 	arms.root.CFrame = cam * move * breathe * swayCF * drop * hold * tip * kick * ELBOW * grip * ELBOW:Inverse() * arms.rootToGrip:Inverse()
+	local shoulder = R6_SHOULDER[gunNow.name]
+	if shoulder and r6Grip and r6Grip.Parent then
+		-- the R6 block from the fist to the shoulder (+Z of the blocks runs fist -> shoulder)
+		local body = cam * move * breathe * swayCF * drop
+		local fist = r6Grip.WorldPosition
+		local to = body:PointToWorldSpace(shoulder) - fist
+		local cf = CFrame.lookAt(fist, fist - to)
+		local p0 = r6Grip.Parent.CFrame:Inverse()
+		r6RightEnd:FindFirstChildOfClass("Motor6D").C0 = p0 * cf
+		r6Right:FindFirstChildOfClass("Motor6D").C0 = p0 * cf * CFrame.new(0, 0, R6_END / 2 + R6_LEN / 2)
+	end
 	if arms.LeftArm then
 		local g = arms.rootToGrip
 		arms.LeftArm.C0 = g * left * g:Inverse() * arms.base.LeftArm

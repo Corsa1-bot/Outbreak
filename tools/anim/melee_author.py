@@ -281,7 +281,12 @@ def rotate_about(v, axis, deg):
     return v * math.cos(t) + np.cross(a, v) * math.sin(t) + a * a.dot(v) * (1 - math.cos(t))
 
 
+NO_FOREARM = False  # (set per weapon in solve: an R6 arm hung from the shoulder, Viewmodel R6_SHOULDER, is never wrong)
+
+
 def forearm_cost(Grot, fist):
+    if NO_FOREARM:
+        return 0.0
     """the right forearm runs forward INTO the scene from off the bottom right (like every DI2 frame): elbow =
     fist - 0.85 * dir. Penalised: an elbow close to the eye (the sleeve fills the screen), above the fist, or a forearm
     pointing back at the camera."""
@@ -314,7 +319,8 @@ def _align(a, b):
 
 
 def solve(weapon, write=True):
-    global FORE_G
+    global FORE_G, NO_FOREARM
+    NO_FOREARM = weapon == "Hawk"  # its R6 arm runs from the fist to the shoulder (Viewmodel R6_SHOULDER), whatever the roll
     if weapon == "Knife":  # the plain knife's R6 block arm (Viewmodel FORE_GRIP, user 2026-12-01), not the posed forearm
         FORE_G = ms.unit(np.array([float(v) for v in re.search(r"local FORE_GRIP = Vector3\.new\(([^)]*)\)", VM).group(1).split(",")]))
     clip = json.load(open(os.path.join(ROOT, "tools", "anim", "melee_clips", weapon + ".json"), encoding="utf-8"))

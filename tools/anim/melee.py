@@ -265,12 +265,18 @@ ARM.append((make("R_SleeveExt", "Block", [rs["size"][0], rs["size"][1], SLEEVE_R
 # round the grip; the posed right arm and hand are hidden for it
 _fg = Vector(tuple(float(v) for v in re.search(r"local FORE_GRIP = Vector3\.new\(([^)]*)\)", VM).group(1).split(","))).normalized()
 _r6 = [float(v) for v in re.search(r"local R6_W, R6_END, R6_LEN = ([\d.]+), ([\d.]+), ([\d.]+)", VM).groups()]
-_z = -_fg
-_x = (Vector((1, 0, 0)) - _z * _z.x).normalized()
-_y = _z.cross(_x)
-R6_AXES = Matrix(((_x.x, _y.x, _z.x, 0), (_x.y, _y.y, _z.y, 0), (_x.z, _y.z, _z.z, 0), (0, 0, 0, 1)))
-ARM.append((make("R6_End", "Block", [_r6[0], _r6[0], _r6[1]], GLOVE), "r6", R6_AXES))
-ARM.append((make("R6_Arm", "Block", [_r6[0], _r6[0], _r6[2]], hexrgb(rs["color"])), "r6", R6_AXES @ T(0, 0, _r6[1] / 2 + _r6[2] / 2)))
+# (Viewmodel R6_FORE: the Knife along FORE_GRIP, the Hawk along its posed forearm's line)
+R6_FORE = {"Knife": _fg, "Hawk": Vector((-0.166, 0.412, -0.726)).normalized()}
+R6_HANG = {"Hawk": 1.6}  # Viewmodel R6_SHOULDER: hung from a shoulder this far back along the rest line
+for _w, _f in R6_FORE.items():
+    _z = -_f
+    _x = (Vector((1, 0, 0)) - _z * _z.x).normalized()
+    _y = _z.cross(_x)
+    _ax = Matrix(((_x.x, _y.x, _z.x, 0), (_x.y, _y.y, _z.y, 0), (_x.z, _y.z, _z.z, 0), (0, 0, 0, 1)))
+    if _w in R6_HANG:
+        _ax = Matrix.Identity(4)  # (its frame is the fist -> shoulder line, set per shot)
+    ARM.append((make("R6_End_" + _w, "Block", [_r6[0], _r6[0], _r6[1]], GLOVE), "r6" + _w, _ax))
+    ARM.append((make("R6_Arm_" + _w, "Block", [_r6[0], _r6[0], _r6[2]], hexrgb(rs["color"])), "r6" + _w, _ax @ T(0, 0, _r6[1] / 2 + _r6[2] / 2)))
 
 WEAPONS = {}
 
@@ -426,9 +432,18 @@ for shot in shots:
         pos = point - d * FIST_AT
         straight = Matrix(((x.x, y.x, d.x, pos.x), (x.y, y.y, d.y, pos.y), (x.z, y.z, d.z, pos.z), (0, 0, 0, 1)))
     detailed = name in DETAILED or name == "Knife"  # the plain knife keeps the posed hand (Viewmodel wantsFist)
-    frames = {"right": G, "straight": straight, "rhand": G if detailed else None, "rfist": None if detailed else G, "r6": None}
-    if name == "Knife":  # R6 arm: the block, no posed arm or hand
-        frames.update({"right": None, "rhand": None, "rfist": None, "r6": G})
+    frames = {"right": G, "straight": straight, "rhand": G if detailed else None, "rfist": None if detailed else G}
+    for _w in R6_FORE:
+        frames["r6" + _w] = None
+    if name in R6_FORE:  # R6 arm: the block, no posed arm or hand
+        frames.update({"right": None, "rhand": None, "rfist": None, "r6" + name: G})
+        if name in R6_HANG:  # from the fist to the shoulder (Viewmodel R6_SHOULDER), +Z toward the shoulder
+            sh = (hip.translation - hip.to_3x3() @ R6_FORE[name] * R6_HANG[name])
+            fp = G.translation
+            zz = (sh - fp).normalized()
+            xx = Vector((0, 1, 0)).cross(zz).normalized()
+            yy = zz.cross(xx)
+            frames["r6" + name] = Matrix(((xx.x, yy.x, zz.x, fp.x), (xx.y, yy.y, zz.y, fp.y), (xx.z, yy.z, zz.z, fp.z), (0, 0, 0, 1)))
     hk = HAND_SCALE.get(name, 1.0) if detailed else 1.0  # Viewmodel HAND_SCALE: the detailed hand grown about the grip
     gp = GRIPS.get(shot.get("grip") or name, {}) if detailed else {}  # shot "grip": a variant (KarambitOpen)
     over = {}  # object name -> (grip-space matrix, half size): the closed grip's re-seated fingers

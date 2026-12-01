@@ -25,7 +25,7 @@ return {
 		SMG = 3, Shotgun = 3, MG = 3, Coachgun = 3, Ranger = 3, Patriot = 3, Speakeasy = 3,
 		Warden = 6, Rattler = 6, Mauler = 6, Brigand = 6, Thumper = 6,
 		Hammer = 4, Longbow = 4,
-		Nova = 3, ArcCoil = 1.5, -- Gale is out (user 2026-11-25: scrapped for now)
+		Nova = 1.5, ArcCoil = 1.5, -- specials: rare (user 2026-12-01 "nova should be special"); Gale is out (2026-11-25)
 		Kestrel = 6, Bulwark = 6, Quarrel = 4, -- Armoury II (2026-11-27)
 		Tsukiyo = 4, Firebreak = 5, Ripsaw = 3, -- main-slot melee (lead 2026-11-27)
 	},
@@ -34,7 +34,7 @@ return {
 	-- Last Stop spots: floor point + yaw (the crate's front, the side you stand at, looks along -Z rotated by Yaw).
 	-- Each was checked on the pre-ship gate's walk grid: crate + 3 studs of standing room clear, reachable.
 	Spots = {
-		{ Name = "Forecourt", Pos = Vector3.new(8, 0, 5.9), Yaw = 0, Start = true }, -- shop front by the door (it stood between the pumps and walled the lanes off)
+		{ Name = "Forecourt", Pos = Vector3.new(45.4, 0, 0.3), Yaw = 90, Start = true }, -- user 2026-12-01: the alley mouth between the diner and the car wash, backed onto the chain-link (Chainlink11, x 47.6), facing the forecourt
 		{ Name = "Garage", Pos = Vector3.new(-56.8, 0, -8), Yaw = 270 },
 		{ Name = "Diner", Pos = Vector3.new(61.5, 0, -20.5), Yaw = 90 }, -- beside the storeroom door (the corridor itself is 5 wide)
 		{ Name = "BackLot", Pos = Vector3.new(-7, 0, 50), Yaw = 180 }, -- against the shop's back wall

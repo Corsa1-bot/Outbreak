@@ -404,8 +404,8 @@ return {
 		Name = "Thumper",
 		BreakAction = true,
 		Projectile = { Speed = 110, Arm = 6, Gravity = 40 },
-		Damage = 600, -- direct hit
-		Splash = { Radius = 10, Damage = 400, Edge = 0.3 },
+		Damage = 1200, -- direct hit
+		Splash = { Radius = 14, Damage = 1500, Edge = 0.4 }, -- user 2026-12-01 "high splash damage" (was 10 / 400 / 0.3)
 		SelfDamage = 15,
 		HeadMult = 1,
 		Mag = 1,
@@ -562,8 +562,8 @@ return {
 		Name = "Nova",
 		Wonder = true,
 		Projectile = { Speed = 220, Arm = 0, Gravity = 0 },
-		Damage = 450,
-		Splash = { Radius = 6, Damage = 300, Edge = 0.3 },
+		Damage = 700,
+		Splash = { Radius = 10, Damage = 850, Edge = 0.4 }, -- user 2026-12-01 "high splash damage" (was 6 / 300 / 0.3)
 		SelfDamage = 10,
 		HeadMult = 1,
 		Mag = 20,

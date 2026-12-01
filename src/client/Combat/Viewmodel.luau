@@ -65,12 +65,6 @@ local HIP = {
 	-- low and forward, the bar out ahead toward the centre, right hand on the rear grip, left on the side of the loop
 	Ripsaw = CFrame.new(0.318, -0.970, -0.972) * CFrame.Angles(rad(101), rad(-53), rad(121)),
 }
--- swing keys authored against an older hold keep their on-screen path: the swing's turn about the elbow is carried
--- through the old hold's frame (new hold^-1 * old hold). The plain knife's swings (MeleeMoves KnifeSwing1/2) were
--- authored on its 11-30 hold
-local KEY_FRAME = {
-	Knife = HIP.Knife:Inverse() * (CFrame.new(0.486, -0.391, -1.060) * CFrame.Angles(rad(84), rad(26), rad(99))),
-}
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local twistNow = 0 -- this frame's melee twist about the haft (deg)
 local flexNow, flexYNow = 0, 0 -- this frame's melee wrist bend (deg, the weapon turned in the fist about its X, Y)
@@ -116,7 +110,8 @@ local PUNCH = { 0.5, 3.2, 3.2, 0 }
 -- How each weapon turns in the right fist (grip space). The arms close around a grip raked 15 deg;
 -- the knife sits a little past that axis so the blade leads forward, edge first.
 local HOLD = {
-	Knife = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0),
+	-- (turned over about its own length, edge up and saw teeth under: user 2026-12-01 picked "B: flip it over")
+	Knife = CFrame.new(0, 0, -0.01) * CFrame.Angles(rad(55), 0, 0) * CFrame.Angles(0, 0, rad(180)),
 	-- melee handles run along Z like the knife's: the same turn lays them along the fist; heads and blades also turn
 	-- 90 deg about the haft so their flat side faces the camera (edge-on they read as a thin line)
 	-- (melee rest pass 2026-11-28: the turn round the handle sets the haft-to-forearm angle, Rz turns the edge in, a
@@ -1993,12 +1988,7 @@ local function update(dt)
 			rad((math.sin(now * 0.9 + 1.1) * 1.4 + math.cos(st) * 2.6 * m) * k)
 		) * drop
 	end
-	local swingCF = ELBOW * grip * ELBOW:Inverse()
-	local keyFrame = KEY_FRAME[gunNow.name]
-	if keyFrame and dev.hip == nil then
-		swingCF = keyFrame * swingCF * keyFrame:Inverse()
-	end
-	arms.root.CFrame = cam * move * breathe * swayCF * drop * hold * tip * kick * swingCF * arms.rootToGrip:Inverse()
+	arms.root.CFrame = cam * move * breathe * swayCF * drop * hold * tip * kick * ELBOW * grip * ELBOW:Inverse() * arms.rootToGrip:Inverse()
 	if arms.LeftArm then
 		local g = arms.rootToGrip
 		arms.LeftArm.C0 = g * left * g:Inverse() * arms.base.LeftArm

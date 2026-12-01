@@ -314,6 +314,9 @@ def _align(a, b):
 
 
 def solve(weapon, write=True):
+    global FORE_G
+    if weapon == "Knife":  # the plain knife's R6 block arm (Viewmodel FORE_GRIP, user 2026-12-01), not the posed forearm
+        FORE_G = ms.unit(np.array([float(v) for v in re.search(r"local FORE_GRIP = Vector3\.new\(([^)]*)\)", VM).group(1).split(",")]))
     clip = json.load(open(os.path.join(ROOT, "tools", "anim", "melee_clips", weapon + ".json"), encoding="utf-8"))
     hip = cf(table_expr("HIP", weapon))
     hold = cf(table_expr("HOLD", weapon) or "")

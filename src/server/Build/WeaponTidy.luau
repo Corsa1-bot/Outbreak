@@ -65,7 +65,10 @@ local function clipTrims(parts: { BasePart }): number
 			-- edge highlights count however short (the Hawk's bit edge is a chain of 0.05 strips whose end ones overhung the
 			-- bit's corners; user 2026-11-30: the white edge must follow the blade's outline)
 			local edgeStrip = p:GetAttribute("Slot") == "BladeEdge" and long.size > 0.03
-			if thin.size <= THIN and long.size >= LONG * thin.size and (long.size > 0.06 or edgeStrip) then
+			-- a guard bar is a body of its own, not a strip laid on one: cut back to the handle it left the knife's ball
+			-- tips floating off both ends (user 2026-12-01: "floating balls without the connection on each side")
+			local guard = p.Name == "CrossGuard"
+			if not guard and thin.size <= THIN and long.size >= LONG * thin.size and (long.size > 0.06 or edgeStrip) then
 				local hosts = {}
 				for _, q in parts do
 					if q ~= p and volume(q) > volume(p) then

@@ -233,7 +233,7 @@ local function fillList(list, empty)
 					invite(id, b)
 				end
 			elseif inGame then
-				status, action, fn = "PLAYING OUTBREAK", "JOIN", function()
+				status, action, fn = "PLAYING DAWN", "JOIN", function()
 					Net.fire("Party", "Follow", f.GameId)
 				end
 			else

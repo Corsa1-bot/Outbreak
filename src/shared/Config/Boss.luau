@@ -24,7 +24,8 @@ Boss.EnrageAt = 0.4 -- health fraction: roar, +25% speed, slams come faster
 Boss.EnrageSpeed = 1.25
 
 -- Damage is x (1 + 0.25 x (tier-1)).
-Boss.Smash = { Damage = 70, Range = 9, Cone = 0.35, Cooldown = 1.6, WindUp = 0.85, Length = 1.7, ReachUp = 10 }
+-- (user 2026-12-02: "bosses need a bigger hit radius, can hit you from further away") Range 9 -> 13, a wider arc
+Boss.Smash = { Damage = 70, Range = 13, Cone = 0.15, Cooldown = 1.6, WindUp = 0.85, Length = 1.7, ReachUp = 10 }
 Boss.Slam = {
 	Every = 5, -- seconds between slams, if someone is within Trigger
 	EnragedEvery = 3.5,
@@ -84,7 +85,7 @@ Boss.Kinds = {
 	Abom = {
 		Titles = { "THE HOLLOW" }, HealthMult = 0.8, Scale = 1.1,
 		Speed = { Walk = 13, Run = 21 }, RunFrom = 10,
-		Smash = { Anim = "Slash", Damage = 60, Range = 10, Cone = 0.2, Cooldown = 1.0, WindUp = 0.45, Length = 1.0 },
+		Smash = { Anim = "Slash", Damage = 60, Range = 13, Cone = 0.15, Cooldown = 1.0, WindUp = 0.45, Length = 1.0 },
 		Spit = { On = false },
 		-- arms up, scythes driven into the ground at Release; the skeletons claw up out of it over Rise s. Never more than
 		-- MaxAlive of its skeletons standing; they fall apart when it dies. The first raise comes early.

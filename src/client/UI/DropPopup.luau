@@ -1,5 +1,6 @@
--- Top-left under the round counter: the drop you (or the team) just picked up.
--- Icon on the left, NAME in big caps in its rarity colour, the effect line under it. Slides in, auto-hides.
+-- Centred at the top of the screen (user 2026-12-02: "instead of it being far left have it centered at the top and
+-- slightly larger"): the drop you (or the team) just picked up. The icon spinning above, NAME in big caps in its rarity
+-- colour, the effect line under it. Drops in from above with a pickup ding and (power-ups) the announcer's voice.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -13,50 +14,52 @@ local gui = require(script.Parent.Hud)
 local Net = require(script.Parent.Parent.Net)
 
 local HOLD = 3.4
-local LEFT = Enum.TextXAlignment.Left
+local CENTER = Enum.TextXAlignment.Center
+local Sfx = require(script.Parent.Parent.FX.Sfx)
 
 local group = new("Frame", {
 	Name = "DropPopup",
-	Position = UDim2.fromScale(0.03, 0.045),
-	Size = UDim2.fromOffset(760, 300),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 60),
+	Size = UDim2.fromOffset(900, 260),
 	BackgroundTransparency = 1,
 	Parent = gui,
 })
 fit(group)
 
 local item = new("Frame", {
-	Position = UDim2.fromOffset(0, 168),
-	Size = UDim2.fromOffset(760, 104),
+	Position = UDim2.fromOffset(0, 0),
+	Size = UDim2.fromOffset(900, 250),
 	BackgroundTransparency = 1,
 	Visible = false,
 	Parent = group,
 })
 local view = new("ViewportFrame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromOffset(48, 52),
-	Size = UDim2.fromOffset(96, 96),
+	Position = UDim2.fromOffset(450, 64),
+	Size = UDim2.fromOffset(124, 124),
 	Parent = item,
 })
 local function label(props)
 	local l = new("TextLabel", props)
-	l.TextXAlignment = LEFT
+	l.TextXAlignment = CENTER
 	l.BackgroundTransparency = 1
 	new("UIStroke", { Color = Theme.Ink, Thickness = 1.5, Transparency = 0.45, Parent = l })
 	return l
 end
 local name = label({
 	FontFace = Theme.Font,
-	TextSize = 50,
-	Position = UDim2.fromOffset(112, 4),
-	Size = UDim2.fromOffset(640, 58),
+	TextSize = 64,
+	Position = UDim2.fromOffset(0, 128),
+	Size = UDim2.fromOffset(900, 70),
 	Parent = item,
 })
 local desc = label({
 	FontFace = Theme.Body,
-	TextSize = 22,
+	TextSize = 27,
 	TextColor3 = Theme.Text,
-	Position = UDim2.fromOffset(114, 62),
-	Size = UDim2.fromOffset(640, 28),
+	Position = UDim2.fromOffset(0, 198),
+	Size = UDim2.fromOffset(900, 34),
 	Parent = item,
 })
 
@@ -80,12 +83,17 @@ local function show(data)
 	desc.Text = data.desc
 
 	item.Visible = true
-	item.Position = UDim2.fromOffset(-60, 168)
-	view.Size = UDim2.fromOffset(40, 40)
+	item.Position = UDim2.fromOffset(0, -40)
+	view.Size = UDim2.fromOffset(50, 50)
 	fade(1, TweenInfo.new(0))
 	fade(0, TweenInfo.new(0.2))
-	TweenService:Create(item, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(0, 168) }):Play()
-	TweenService:Create(view, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(96, 96) }):Play()
+	TweenService:Create(item, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(0, 0) }):Play()
+	TweenService:Create(view, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(124, 124) }):Play()
+	-- the pickup ding, and for a power-up the announcer calling it out (Config/Sounds Announce<Id>, quiet)
+	Sfx.play("PickupDing")
+	if data.kind == "PowerUp" then
+		task.delay(0.15, Sfx.play, "Announce" .. tostring(data.id))
+	end
 	-- quick white flash on the name, then its rarity colour
 	local colour = name.TextColor3
 	name.TextColor3 = Color3.new(1, 1, 1)

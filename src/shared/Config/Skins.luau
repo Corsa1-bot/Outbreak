@@ -5,6 +5,7 @@
 -- NO blood / gore / flesh in any tile: a blood-splatter tile got the account a Roblox moderation warning (2026-12-01).
 --   File      the tile's file in tools/skins/out (Texture = its uploaded image id)
 --   Glow      the colour the patterned parts take under the cut-outs (Neon: they glow); nil = no cut-outs
+--   Finish    { Color, Reflectance }: a polished metal (Chrome / Gold): the parts shine for real under a faint brushed streak
 --   Accent    the solid colour of the second tier of parts
 --   Tile      the tile's size as a share of the gun's height (its middle dimension): same cell size on every gun
 --   Price     in Money; Credits = the price in Credits (bought with Robux later). Exclusive: Credits only.
@@ -45,7 +46,6 @@ return {
 		-- UNIQUE: glowing cut-outs
 		skin("ToxicCells", "TOXIC CELLS", "Unique", "toxic_cells", 124452844385194, { Glow = rgb(110, 255, 60), Accent = rgb(12, 28, 12), Tile = 1.1 }),
 		skin("Circuit", "CIRCUIT", "Unique", "circuit", 118870420223588, { Glow = rgb(60, 230, 255), Accent = rgb(8, 30, 26), Tile = 1.3 }),
-		skin("DragonScale", "DRAGON SCALE", "Unique", "dragon_scale", 136306937459471, { Glow = rgb(255, 180, 60), Accent = rgb(60, 8, 8), Tile = 1.0 }),
 		skin("Marble", "BLACK MARBLE", "Unique", "marble", 91322527807237, { Glow = rgb(255, 196, 90), Accent = rgb(16, 16, 18), Tile = 1.2 }),
 		skin("Frostbite", "FROSTBITE", "Unique", "frostbite", 100934643310048, { Glow = rgb(110, 210, 255), Accent = rgb(60, 100, 140), Tile = 1.2 }),
 		-- EPIC
@@ -54,7 +54,21 @@ return {
 		skin("Galaxy", "GALAXY", "Epic", "galaxy", 73507713374318, { Glow = rgb(210, 180, 255), Accent = rgb(14, 8, 30), Tile = 1.2 }),
 		-- LEGENDARY
 		skin("Prism", "PRISM", "Legendary", "prism", 133040157975115, { Glow = rgb(235, 235, 255), Accent = rgb(30, 22, 48), Tile = 1.2 }),
+		-- 2026-12-02 set (user: "unique skins, look at CS:GO and Valorant skins", a CHROME and a GOLD, 10 more)
+		skin("Damascus", "DAMASCUS", "Uncommon", "damascus", 98039116176412, { Accent = rgb(30, 32, 36), Tile = 1.0 }),
+		skin("HeatTreated", "HEAT TREATED", "Unique", "heat_treated", 130632677622801, { Accent = rgb(40, 42, 48), Tile = 1.2 }),
+		skin("GildedTiger", "GILDED TIGER", "Unique", "gilded_tiger", 118637908104529, { Accent = rgb(60, 26, 8), Tile = 1.2 }),
+		skin("OilSlick", "OIL SLICK", "Unique", "oil_slick", 123180286396817, { Accent = rgb(12, 12, 16), Tile = 1.1 }),
+		skin("Ronin", "RONIN", "Unique", "ronin", 106886575942231, { Accent = rgb(20, 14, 14), Tile = 1.2 }),
+		skin("Vanguard", "VANGUARD", "Unique", "vanguard", 122251478144787, { Glow = rgb(60, 220, 255), Accent = rgb(255, 120, 30), Tile = 1.4 }),
+		skin("SunsetFade", "SUNSET FADE", "Epic", "sunset_fade", 79532642276934, { Accent = rgb(40, 20, 70), Tile = 1.6 }),
+		skin("Glitch", "GLITCH", "Epic", "glitch", 118665159236782, { Glow = rgb(255, 40, 180), Accent = rgb(10, 8, 16), Tile = 1.1 }),
+		skin("Sentinel", "SENTINEL", "Epic", "sentinel", 123205063683291, { Accent = rgb(22, 22, 26), Tile = 1.4 }),
+		skin("Spectre", "SPECTRE", "Epic", "spectre", 105953834354854, { Glow = rgb(180, 120, 255), Accent = rgb(14, 8, 26), Tile = 1.1 }),
+		skin("Chrome", "CHROME", "Epic", "brushed", 112125382358493, { Finish = { Color = rgb(210, 214, 220), Reflectance = 0.55 }, Accent = rgb(40, 42, 48), Tile = 1.0 }),
+		skin("Gold", "GOLD", "Legendary", "brushed", 112125382358493, { Finish = { Color = rgb(222, 176, 60), Reflectance = 0.35 }, Accent = rgb(60, 44, 16), Tile = 1.0 }),
 		-- EXCLUSIVE (Credits only)
-		skin("Outbreak", "OUTBREAK", "Exclusive", "outbreak", 117998120411842, { Glow = rgb(150, 255, 40), Accent = rgb(8, 16, 14), Tile = 1.1 }),
+		-- (2026-12-02: reworked for the new name; the key stays "Outbreak" so it stays owned)
+		skin("Outbreak", "DAWNBREAKER", "Exclusive", "dawnbreaker", 91063411633585, { Glow = rgb(255, 200, 90), Accent = rgb(20, 16, 40), Tile = 1.2 }),
 	},
 }

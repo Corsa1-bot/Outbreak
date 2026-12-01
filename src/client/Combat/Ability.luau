@@ -457,7 +457,13 @@ RunService.RenderStepped:Connect(function(dt)
 			local cfg = Config.Scream
 			if not active.released and t >= cfg.Release then
 				active.released = true
+				active.pulseAt = t + cfg.Pulse
 				scream(c)
+			end
+			-- the roar works where you look while it lasts (Services/Abilities ScreamPulse)
+			if active.released and t >= (active.pulseAt or math.huge) and t < cfg.Time - 0.2 and root then
+				active.pulseAt = t + cfg.Pulse
+				Remotes.get("Ability"):FireServer("ScreamPulse", root.Position, workspace.CurrentCamera.CFrame.LookVector)
 			end
 			local env = envelope(t, cfg.Time, 0.25, 0.4)
 			-- the gun goes away; the fists come up to the chest on the breath in, then are flung out and down to

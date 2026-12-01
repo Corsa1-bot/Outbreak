@@ -23,11 +23,14 @@ local SKIP_MAT = {
 	[Enum.Material.Neon] = true,
 	[Enum.Material.ForceField] = true,
 }
-local SKIP_NAME = { "Lens", "Reticle", "Sight", "Dot", "Flash", "Muzzle", "Jar", "Glow", "Tip", "Laser" }
+-- (not "Tip": the knife's blade tip is TipUpper / TipLower / TipEdge, and it stayed bare: "missing skin part at the top")
+local SKIP_NAME = { "Lens", "Reticle", "Sight", "Dot", "Flash", "Muzzle", "Jar", "Glow", "Laser" }
 
 local TINY = 0.14 -- parts whose longest side is under this share of the tile keep their own finish
-local PANELS = 0.62 -- share of the gun's panel area (largest parts first) that takes the pattern
-local ACCENTS = 0.2 -- the next share takes the skin's solid Accent colour; the rest keeps the gun's own finish
+local PANELS = 0.78 -- share of the gun's panel area (largest parts first) that takes the pattern (0.62 left gaps)
+local ACCENTS = 0.14
+local LONG = 0.4 -- a part at least this share of the weapon's length always takes the pattern (blade spine, slide
+-- chamfers: left bare they ran as bare stripes through the skin) -- the next share takes the skin's solid Accent colour; the rest keeps the gun's own finish
 
 local FACES = { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Top, Enum.NormalId.Bottom }
 
@@ -71,7 +74,7 @@ local function clear(model: Model)
 			c:Disconnect()
 		end
 		if p.Parent then
-			p.Color, p.Material = s.color, s.material
+			p.Color, p.Material, p.Reflectance = s.color, s.material, s.reflectance or 0
 		end
 	end
 	state[model] = nil
@@ -106,7 +109,7 @@ function Skin.apply(model: Model, key: string?)
 			local sz = p.Size
 			if not round and math.max(sz.X, sz.Y, sz.Z) >= tile * TINY then
 				local area = math.max(sz.X * sz.Y, sz.Y * sz.Z, sz.X * sz.Z)
-				table.insert(cands, { p = p, area = area })
+				table.insert(cands, { p = p, area = area, long = math.max(sz.X, sz.Y, sz.Z) >= dims[3] * LONG })
 				total += area
 			end
 		end
@@ -126,14 +129,20 @@ function Skin.apply(model: Model, key: string?)
 		local p = c.p
 		local share = run / math.max(total, 1e-6)
 		run += c.area
-		local role = share < (skin.Panels or PANELS) and "panel" or share < (skin.Panels or PANELS) + ACCENTS and "accent" or nil
+		local role = (share < (skin.Panels or PANELS) or c.long) and "panel" or share < (skin.Panels or PANELS) + ACCENTS and "accent" or nil
 		if role then
-			local s = { color = p.Color, material = p.Material, textures = {}, conns = {} }
+			local s = { color = p.Color, material = p.Material, reflectance = p.Reflectance, textures = {}, conns = {} }
 			st[p] = s
+			local finish = skin.Finish -- Chrome / Gold: a real mirror shine (Reflectance) under a faint brushed streak
 			if role == "accent" then
 				p.Material, p.Color = Enum.Material.SmoothPlastic, skin.Accent or Color3.fromRGB(24, 22, 28)
+				if finish then
+					p.Reflectance = finish.Reflectance * 0.5
+				end
 			else
-				if skin.Glow then
+				if finish then
+					p.Material, p.Color, p.Reflectance = Enum.Material.SmoothPlastic, finish.Color, finish.Reflectance
+				elseif skin.Glow then
 					p.Material, p.Color = Enum.Material.Neon, skin.Glow
 				else
 					p.Material = Enum.Material.SmoothPlastic

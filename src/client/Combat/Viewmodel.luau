@@ -26,7 +26,10 @@ local ID = CFrame.identity
 
 local HIP = {
 	Pistol = CFrame.new(0.32, -0.36, -0.85) * CFrame.Angles(rad(2), rad(4), rad(-2)),
-	Knife = CFrame.new(0.486, -0.391, -1.060) * CFrame.Angles(rad(84), rad(26), rad(99)),
+	-- the plain knife, fitted to the user's screenshot (2026-12-01, "the position its in now is good"): blade up-left with
+	-- its flat to the camera and the edge down, tip just left of and under the crosshair, guard low right, the R6 arm
+	-- block (KNIFE_FORE) closing round the handle
+	Knife = CFrame.new(0.460, -0.380, -0.725) * CFrame.Angles(rad(79.7), rad(123.2), rad(-98.3)),
 	SMG = CFrame.new(0.32, -0.42, -0.8) * CFrame.Angles(rad(2), rad(4), rad(-3)),
 	Shotgun = CFrame.new(0.36, -0.5, -0.72) * CFrame.Angles(rad(2), rad(4), rad(-3)), -- low + right: the stock runs off the corner
 	MG = CFrame.new(0.3, -0.46, -0.7) * CFrame.Angles(rad(2), rad(4), rad(-3)),
@@ -61,6 +64,12 @@ local HIP = {
 	Firebreak = CFrame.new(0.733, -0.137, -0.895) * CFrame.Angles(rad(30), rad(57), rad(-39)),
 	-- low and forward, the bar out ahead toward the centre, right hand on the rear grip, left on the side of the loop
 	Ripsaw = CFrame.new(0.318, -0.970, -0.972) * CFrame.Angles(rad(101), rad(-53), rad(121)),
+}
+-- swing keys authored against an older hold keep their on-screen path: the swing's turn about the elbow is carried
+-- through the old hold's frame (new hold^-1 * old hold). The plain knife's swings (MeleeMoves KnifeSwing1/2) were
+-- authored on its 11-30 hold
+local KEY_FRAME = {
+	Knife = HIP.Knife:Inverse() * (CFrame.new(0.486, -0.391, -1.060) * CFrame.Angles(rad(84), rad(26), rad(99))),
 }
 -- a gun without its own hip pose (new armoury guns before their tuning) holds like the long guns
 local twistNow = 0 -- this frame's melee twist about the haft (deg)
@@ -518,7 +527,9 @@ end
 -- block along the forearm, a glove-coloured end where the fist was, the handle through the middle of that end (its left
 -- arm is already hidden: SIMPLE.Knife away). Every other melee and every gun keeps its arms and hands.
 local R6_W, R6_END, R6_LEN = 0.28, 0.26, 3.6 -- the block's cross-section, its glove end, the sleeve run off the screen
-local FORE_GRIP = Vector3.new(-0.166, 0.412, -0.726).Unit -- the right forearm, sleeve -> grip, in grip space (tools/anim)
+-- the block's line, sleeve -> grip, in grip space: fitted with the knife's hold (2026-12-01) so the block runs from the handle
+-- down to the bottom right toward the camera like the user's screenshot (the posed forearm's line was -0.166, 0.412, -0.726)
+local FORE_GRIP = Vector3.new(0.989, 0.102, 0.107).Unit
 local r6Right, r6RightEnd
 do
 	local function block(name, size, color, material, part0, c0)
@@ -1982,7 +1993,12 @@ local function update(dt)
 			rad((math.sin(now * 0.9 + 1.1) * 1.4 + math.cos(st) * 2.6 * m) * k)
 		) * drop
 	end
-	arms.root.CFrame = cam * move * breathe * swayCF * drop * hold * tip * kick * ELBOW * grip * ELBOW:Inverse() * arms.rootToGrip:Inverse()
+	local swingCF = ELBOW * grip * ELBOW:Inverse()
+	local keyFrame = KEY_FRAME[gunNow.name]
+	if keyFrame and dev.hip == nil then
+		swingCF = keyFrame * swingCF * keyFrame:Inverse()
+	end
+	arms.root.CFrame = cam * move * breathe * swayCF * drop * hold * tip * kick * swingCF * arms.rootToGrip:Inverse()
 	if arms.LeftArm then
 		local g = arms.rootToGrip
 		arms.LeftArm.C0 = g * left * g:Inverse() * arms.base.LeftArm

@@ -16,7 +16,9 @@ local player = Players.LocalPlayer
 local Key = Enum.KeyCode
 
 -- extraDrop (studs) / extraMult (walk speed) are driven by Combat/Ability (the slide drops the eye; the scream slows you)
-local Movement = { sprint = 0, crouch = 0, extraDrop = 0, extraMult = 1 }
+-- sliding (Combat/Ability) holds the sprint off so the gun stays up and fires through the slide (user 2026-12-01)
+-- stowed: the hands are busy with a ground slam / scream (the gun is put away): no firing, reloading or swings
+local Movement = { sprint = 0, crouch = 0, extraDrop = 0, extraMult = 1, sliding = false, stowed = false }
 
 local wantSprint, crouchToggle, crouchHeld = false, false, false
 local sprinting = false
@@ -45,6 +47,12 @@ end
 
 -- firing raises the gun out of a sprint; there's a short delay before the shot is allowed
 function Movement.canFire()
+	if Movement.stowed then
+		return false
+	end
+	if Movement.sliding then
+		return true
+	end
 	return not sprinting and os.clock() - sprintEnded >= cfg.SprintRaise
 end
 
@@ -142,7 +150,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local cam = workspace.CurrentCamera.CFrame
 	local flat = Vector3.new(cam.LookVector.X, 0, cam.LookVector.Z)
 	local forward = hum.MoveDirection.Magnitude > 0.1 and (flat.Magnitude < 0.05 or hum.MoveDirection:Dot(flat.Unit) > 0.5)
-	local nowSprinting = wantSprint and forward and not downed and not Aim.held and not Movement.crouched()
+	local nowSprinting = wantSprint and forward and not downed and not Aim.held and not Movement.crouched() and not Movement.sliding
 	if sprinting and not nowSprinting then
 		sprintEnded = os.clock()
 	end

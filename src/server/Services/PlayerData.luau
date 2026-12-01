@@ -1,5 +1,6 @@
 -- Saved progression: Money, Level, Kills (+ KillsGoal attr), redeemed codes, and the Customise screen's unlocks:
--- Owned (keys bought in Config/Shop), Loadout {Gun, Knife} and one-off Flags (AdminGrant). No session lock yet (phase 1).
+-- Owned (keys bought in Config/Shop), Loadout {Gun, Knife, Ability} and one-off Flags (AdminGrant). No session lock yet;
+-- unlocks are merged on every save so they are never lost (see PlayerData.save).
 local RENAMED = { Knuckler = "Karambit" } -- old weapon key -> new (saves keep working)
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
@@ -33,11 +34,31 @@ local function load(player)
 	return nil
 end
 
-function PlayerData.save(player)
-	if not player:GetAttribute("Loaded") or player:GetAttribute("NoSave") then
-		return
+-- Saving (user 2026-12-01: "all ability/weapon/customise unlocks need to be permanent ... once bought its theirs"):
+-- UpdateAsync merges with what is stored, so an unlock is never dropped (a late save from another server, or an old
+-- copy, can only add to Owned / Codes / Flags, never take away); retried with backoff; one save at a time per player
+-- (a second request while one runs saves again straight after it); every 60 s in the background, on every buy, on
+-- leave, and at shutdown (BindToClose waits for them).
+local saving = {} -- player -> true while a save runs; "again" if another was asked for meanwhile
+local pending = 0
+
+local function union(old, new)
+	local out = {}
+	if type(old) == "table" then
+		for k, v in old do
+			out[k] = v
+		end
 	end
-	local data = {
+	if type(new) == "table" then
+		for k, v in new do
+			out[k] = v
+		end
+	end
+	return out
+end
+
+local function snapshot(player)
+	return {
 		Money = player:GetAttribute("Money"),
 		Level = player:GetAttribute("Level"),
 		Kills = player:GetAttribute("Kills"),
@@ -46,7 +67,45 @@ function PlayerData.save(player)
 		Loadout = loadout[player],
 		Flags = flags[player],
 	}
-	pcall(store.SetAsync, store, key(player), data)
+end
+
+local function write(player, data)
+	for i = 1, 4 do
+		local ok, err = pcall(store.UpdateAsync, store, key(player), function(old)
+			old = type(old) == "table" and old or {}
+			local out = table.clone(data)
+			out.Owned = union(old.Owned, data.Owned)
+			out.Codes = union(old.Codes, data.Codes)
+			out.Flags = union(old.Flags, data.Flags)
+			return out
+		end)
+		if ok then
+			return true
+		end
+		warn("[PlayerData] save failed for", player.Name, err)
+		if i < 4 then
+			task.wait(1.5 * i)
+		end
+	end
+	return false
+end
+
+function PlayerData.save(player)
+	if not player:GetAttribute("Loaded") or player:GetAttribute("NoSave") or not owned[player] then
+		return
+	end
+	if saving[player] then
+		saving[player] = "again"
+		return
+	end
+	saving[player] = true
+	pending += 1
+	repeat
+		saving[player] = true
+		write(player, snapshot(player))
+	until saving[player] ~= "again"
+	saving[player] = nil
+	pending -= 1
 end
 
 function PlayerData.addKill(player)
@@ -145,7 +204,20 @@ function PlayerData.start()
 		task.spawn(onJoin, p)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		PlayerData.save(player)
+		if saving[player] then
+			-- a save is running: the leave save goes after it (with this snapshot)
+			local data = owned[player] and player:GetAttribute("Loaded") and not player:GetAttribute("NoSave") and snapshot(player)
+			if data then
+				pending += 1
+				while saving[player] do
+					task.wait(0.1)
+				end
+				write(player, data)
+				pending -= 1
+			end
+		else
+			PlayerData.save(player)
+		end
 		codes[player] = nil
 		owned[player] = nil
 		loadout[player] = nil
@@ -155,7 +227,20 @@ function PlayerData.start()
 		for _, p in Players:GetPlayers() do
 			task.spawn(PlayerData.save, p)
 		end
-		task.wait(2)
+		local t0 = os.clock()
+		task.wait(0.5)
+		while pending > 0 and os.clock() - t0 < 25 do
+			task.wait(0.2)
+		end
+	end)
+	-- background autosave
+	task.spawn(function()
+		while true do
+			task.wait(60)
+			for _, p in Players:GetPlayers() do
+				task.spawn(PlayerData.save, p)
+			end
+		end
 	end)
 end
 

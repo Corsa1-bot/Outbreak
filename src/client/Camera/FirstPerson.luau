@@ -15,7 +15,10 @@ local MAX_PITCH = math.rad(80)
 
 -- extraFov (deg, added to the FOV) and extraRoll (rad, absolute tilt) are driven every frame by Combat/Ability (the
 -- slide's lean and speed push, the dash's punch)
-local FirstPerson = { extraFov = 0, extraRoll = 0 }
+-- extraPitch (rad, down < 0): the ground slam pulls the view down at the floor it hits. Render-only: added after the
+-- camera has updated and taken off again before it updates next frame, so the camera never keeps any of it (as a
+-- per-frame change like the kicks, a 38 deg dip came back ~20 deg off: the camera doesn't hand big pitch moves back)
+local FirstPerson = { extraFov = 0, extraRoll = 0, extraPitch = 0 }
 
 local kick = Spring.new(Vector3.zero, 16, 0.6)
 local applied = Vector3.zero
@@ -78,6 +81,13 @@ function FirstPerson.climb(pitch)
 	climb += math.rad(pitch)
 end
 
+local appliedPitch = 0
+RunService:BindToRenderStep("CameraPitchUndo", Enum.RenderPriority.Camera.Value - 1, function()
+	if appliedPitch ~= 0 then
+		workspace.CurrentCamera.CFrame *= CFrame.Angles(-appliedPitch, 0, 0)
+		appliedPitch = 0
+	end
+end)
 RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	local p = kick:update(dt) + pathOffset()
 	local d = p - applied
@@ -93,7 +103,7 @@ RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, 
 	end
 	-- CamOverride: the death screen drives the camera (spectate / results orbit)
 	if inMenu or player:GetAttribute("CamOverride") then
-		climb, lastPitch, path = 0, nil, nil
+		climb, lastPitch, path, appliedPitch = 0, nil, nil, 0
 		return
 	end
 	local camera = workspace.CurrentCamera
@@ -106,6 +116,10 @@ RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, 
 	end
 	camera.CFrame *= CFrame.Angles(d.X + climb + extra, d.Y, 0) * CFrame.Angles(0, 0, p.Z + FirstPerson.extraRoll * Settings.get("Shake"))
 	lastPitch = math.asin(math.clamp(camera.CFrame.LookVector.Y, -1, 1))
+	if FirstPerson.extraPitch ~= 0 then
+		appliedPitch = FirstPerson.extraPitch
+		camera.CFrame *= CFrame.Angles(appliedPitch, 0, 0)
+	end
 	climb = 0
 	-- aim zoom: narrow the view by the sight's magnification, blended by aim amount
 	local fov = Settings.get("Fov")

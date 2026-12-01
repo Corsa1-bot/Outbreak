@@ -32,7 +32,7 @@ return {
 		Name = "SCREAM",
 		Cooldown = 16,
 		Release = 0.45, -- the breath in before the blast
-		Time = 1.4, -- s the whole move (you move slowly meanwhile)
+		Time = 2.9, -- s the whole move (you move slowly meanwhile); 1.4 + 1.5 so it lasts as long as the voice (user 2026-12-01)
 		Radius = 24, -- THE HOLLOW's reaches 30
 		Damage = 70, -- at the centre, half at the edge
 		Stun = 2.8, -- s every zombie it reaches stands staggered

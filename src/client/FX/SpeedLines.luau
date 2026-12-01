@@ -28,7 +28,7 @@ for i = 1, COUNT do
 	grad.Parent = f
 	f.Parent = gui
 	lines[i] = { f = f, angle = (i / COUNT) * math.pi * 2 + rng:NextNumber(-0.06, 0.06), phase = rng:NextNumber(), speed = rng:NextNumber(1.6, 2.6),
-		width = rng:NextNumber(1.2, 2.6), gate = rng:NextNumber() }
+		width = rng:NextNumber(1.5, 3.2), gate = rng:NextNumber() }
 end
 
 local shown = false
@@ -64,7 +64,7 @@ RunService.RenderStepped:Connect(function(dt)
 		l.f.Rotation = math.deg(l.angle)
 		-- fade in from the middle, out as it leaves the screen
 		local fade = math.sin(l.phase * math.pi)
-		l.f.BackgroundTransparency = 1 - 0.55 * a * fade
+		l.f.BackgroundTransparency = 1 - math.min(0.8, 0.68 * a * fade) -- (user 2026-12-01: the slide's a bit more prominent)
 	end
 end)
 

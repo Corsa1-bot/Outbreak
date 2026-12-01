@@ -62,3 +62,14 @@
 - When the user likes a melee set (Tsukiyo, 2026-12-01), polish it in place: re-pose only the keys that measure badly (melee_smooth.py; --mid for long blades whose tip is off screen) and write just those moves (melee_author --only=). A changed recovery key can flip the blade (51 deg/frame on KatanaFlat): re-measure after every key and revert what got worse.
 - LinearVelocity in Plane mode with ForceLimitMode PerAxis reads MaxPlanarAxesForce (Vector2), not MaxAxesForce: set the wrong one and it has no force at all (the slide's camera ran, the body never moved, 2026-12-01). A fast ground move (slide ~34, dash ~90 studs/s) clamps the root's up-speed while grounded, or any floor clutter launches you.
 - Studio key injection (user_keyboard_input) doesn't reliably reach a running game; give every ability / swing a Studio-only Dev attribute hook (DevAbility, DevSwing, DevSlash) and test through that.
+
+## 2026-12-01 abilities round 2 (#438)
+- A big camera pitch applied as a per-frame delta (like the kicks) does NOT come back exactly: a 38 deg dip ended 7 deg off.
+  For large view moves make them render-only: undo at RenderPriority.Camera-1, apply after the camera (FirstPerson.extraPitch).
+- Measuring camera numbers in Studio Play: mouse input leaks in (pitch wanders). Bind MouseDeltaSensitivity = 0 at Camera-5 first.
+- Sound picking without ears: play each take at Volume 0.01 and log PlaybackLoudness every 0.1 s; one sustained block = a yell,
+  pulses = grunts/laughs; a pass-by that peaks late needs StartAt.
+- The user wants the player Scream to stay a MONSTER roar (a man's yell on top was hated); "humanise" = pitch the roar up a little.
+- Neon cylinders are solid discs (a "ring" on the floor became a white disc under the camera); rings = ForceField cylinders.
+- Pale amber/yellow neon reads lime under the maps' grading; use deep orange (235,70,15)/(255,130,40).
+- Studio never saves (StudioAccessToApisNotAllowed -> NoSave): "my unlocks aren't permanent" in Studio is that, not the code.

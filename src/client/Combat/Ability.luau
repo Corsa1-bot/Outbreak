@@ -32,6 +32,8 @@ local SpeedLines = require(script.Parent.Parent.FX.SpeedLines)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Impacts = require(script.Parent.Parent.Boss.Impacts)
 local Necro = require(script.Parent.Parent.Boss.Necro)
+local AbilityFX = require(script.Parent.Parent.FX.AbilityFX)
+local AbilityArms = require(script.Parent.AbilityArms)
 
 local player = Players.LocalPlayer
 local rad = math.rad
@@ -44,8 +46,12 @@ local readyAt = 0
 local lv, att -- the slide / dash LinearVelocity on the root
 
 -- eased values the frame loop writes out (each eases to its target)
-local cur = { drop = 0, fov = 0, roll = 0, streak = 0, mult = 1 }
+local cur = { drop = 0, fov = 0, roll = 0, streak = 0, mult = 1, pitch = 0, arms = 0 }
 local vmCF = ID
+-- the slam and scream put the gun away (off the bottom of the screen) and use bare hands (Combat/AbilityArms)
+local STOW = CFrame.new(0.05, -2.3, 0.7) * CFrame.Angles(rad(-55), 0, rad(-10))
+local armL, armR = CFrame.new(-0.4, -1.2, -0.7), CFrame.new(0.4, -1.2, -0.7)
+local fist = AbilityArms.fist
 
 local function smooth(t: number): number
 	t = math.clamp(t, 0, 1)
@@ -114,6 +120,8 @@ end
 local function finish()
 	release()
 	active = nil
+	Movement.sliding = false
+	Movement.stowed = false
 end
 
 local function startCooldown(kind: string)
@@ -145,6 +153,7 @@ function START.Slide(hum, root)
 	local base = (player:GetAttribute("BaseWalkSpeed") or 16) * MoveCfg.SprintMult
 	active = { kind = "Slide", t0 = os.clock(), dir = dir, v0 = math.max(have, base) * Config.Slide.Boost }
 	drive(root)
+	Movement.sliding = true -- the gun stays up and fires through it (user 2026-12-01)
 	MotionBlur.pulse(0.9)
 	FirstPerson.kick(-2.4, 0, -1.5)
 	whoosh("MeleeWhooshHeavy", 0.62, 0.8)
@@ -160,14 +169,21 @@ function START.Dash(hum, root)
 	drive(root)
 	MotionBlur.pulse(1.6)
 	FirstPerson.kick(-1.2 * active.fwd, -2.5 * active.side, 4 * active.side)
-	whoosh("MeleeWhooshBlade", 0.8, 1.1)
-	whoosh("MeleeWhooshHeavy", 1.1, 0.6)
+	-- (user 2026-12-01: the old blade whoosh was annoying) a breathy air burst, a rush of wind, a soft whump under it
+	whoosh("DashHiss", 1, 1)
+	whoosh("DashRush", 1, 1)
+	whoosh("DashThump", 1, 1)
 	return true
 end
 
 function START.GroundSlam(hum, root)
 	local grounded = hum.FloorMaterial ~= Enum.Material.Air
 	active = { kind = "GroundSlam", t0 = os.clock(), phase = grounded and "Hop" or "Drop", dropAt = grounded and nil or os.clock() }
+	Movement.stowed = true
+	if not grounded then
+		local look = workspace.CurrentCamera.CFrame.LookVector
+		active.down = math.min(0, math.max(rad(-38), rad(-80) - math.asin(math.clamp(look.Y, -1, 1))))
+	end
 	if grounded then
 		root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X * 0.5, Config.GroundSlam.Hop, root.AssemblyLinearVelocity.Z * 0.5)
 		FirstPerson.kick(2.2, 0, 0)
@@ -178,12 +194,19 @@ end
 
 function START.Scream(hum, root)
 	active = { kind = "Scream", t0 = os.clock(), released = false }
+	Movement.stowed = true
 	-- the breath in: the view tips back a little
 	FirstPerson.path(function(u)
 		local inhale = smooth(u / 0.32)
 		local blast = smooth((u - 0.32) / 0.1) * (1 - smooth((u - 0.6) / 0.4))
 		return Vector3.new(3.5 * inhale * (1 - smooth((u - 0.3) / 0.1)) + 2 * blast, 0, 0)
-	end, Config.Scream.Time)
+	end, 1.4)
+	-- the breath drawn in through the teeth
+	local s = Sfx.play("DashHiss")
+	if s then
+		s.PlaybackSpeed *= 0.55
+		s.Volume *= 0.5
+	end
 	return true
 end
 
@@ -197,6 +220,7 @@ local function slamLand(c, hum, root)
 	local ground = ray and ray.Position or root.Position - Vector3.new(0, 3, 0)
 	Remotes.get("Ability"):FireServer("GroundSlam", root.Position)
 	Impacts.slam(ground, cfg.Radius, 0, 0) -- the Behemoth's slam: dust, shock rings, chunks, cracks, light, boom (no concussion)
+	AbilityFX.slam(ground, cfg.Radius) -- the player's own: fissures, amber dome and ring, a flash pillar, embers
 	FirstPerson.kick(-11, (math.random() - 0.5) * 4, (math.random() - 0.5) * 6)
 	MotionBlur.pulse(1.4)
 	active.phase, active.landAt = "Land", os.clock()
@@ -212,10 +236,35 @@ local function scream(c)
 		Remotes.get("Ability"):FireServer("Scream", root.Position)
 	end
 	if pos then
-		Necro.howl(c, pos, cfg.Radius) -- THE HOLLOW's roar: ripples, the breath plume, a ring of dust, the roar
+		Necro.howl(c, pos, cfg.Radius, nil, true) -- THE HOLLOW's ripples, breath plume and dust (her roar left out)
+		AbilityFX.scream(head, pos, workspace.CurrentCamera.CFrame.LookVector, cfg.Radius, cfg.Time - cfg.Release - 0.2, true)
 	end
+	Ability.voice(head)
 	FirstPerson.kick(-3, (math.random() - 0.5) * 3, (math.random() - 0.5) * 5)
 	MotionBlur.pulse(0.8)
+end
+
+-- the scream's voice: THE HOLLOW's roar stays the voice (user 2026-12-01: a man's yell on top "is not even a monster
+-- type scream i hate it"), pitched up from her 0.82 so it is a smaller throat than hers, with only a faint human
+-- yell blended in under it for the edge ("humanised a bit")
+function Ability.voice(head: BasePart?)
+	local roar = Sfx.play("BossRoar", head)
+	if roar then
+		roar.PlaybackSpeed *= 1.12
+		roar.Volume *= 0.9
+		-- its quiet tail would run ~0.35 s past the move: faded out as the move ends
+		local cfg = Config.Scream
+		task.delay(cfg.Time - cfg.Release - 0.4, function()
+			if roar.Parent then
+				game:GetService("TweenService"):Create(roar, TweenInfo.new(0.4), { Volume = 0 }):Play()
+			end
+		end)
+	end
+	local yell = Sfx.play("ScreamYell", head)
+	if yell then
+		yell.Volume *= 0.22
+	end
+	return roar
 end
 
 -- ---------------------------------------------------------------- input
@@ -257,16 +306,21 @@ Remotes.get("AbilityFX").OnClientEvent:Connect(function(e)
 	end
 	if e.kind == "GroundSlam" then
 		Impacts.slam(e.pos - Vector3.new(0, 3, 0), Config.GroundSlam.Radius, 0, 0)
+		AbilityFX.slam(e.pos - Vector3.new(0, 3, 0), Config.GroundSlam.Radius)
 	elseif e.kind == "Scream" then
 		local c = typeof(e.from) == "Instance" and e.from.Character
 		local head = c and c:FindFirstChild("Head")
-		Necro.howl(c, head and head.Position or e.pos + Vector3.new(0, 1.5, 0), Config.Scream.Radius)
+		local at = head and head.Position or e.pos + Vector3.new(0, 1.5, 0)
+		Necro.howl(c, at, Config.Scream.Radius, nil, true)
+		AbilityFX.scream(head, at, head and head.CFrame.LookVector or Vector3.zAxis, Config.Scream.Radius, Config.Scream.Time - Config.Scream.Release - 0.2, false)
+		Ability.voice(head)
 	end
 end)
 
 -- ---------------------------------------------------------------- every frame
 RunService.RenderStepped:Connect(function(dt)
-	local want = { drop = 0, fov = 0, roll = 0, streak = 0, mult = 1 }
+	local want = { drop = 0, fov = 0, roll = 0, streak = 0, mult = 1, pitch = 0, arms = 0 }
+	local lWant, rWant = armL, armR
 	local vmWant = ID
 	local focus = Vector2.zero
 	local c, hum, root = character()
@@ -296,8 +350,8 @@ RunService.RenderStepped:Connect(function(dt)
 			want.drop = cfg.Drop * env
 			want.fov = 11 * env * (speed / active.v0)
 			want.roll = -rad(4.5) * env
-			want.streak = 0.55 * env * (speed / active.v0)
-			vmWant = CFrame.new(-0.04, -0.11, 0.06) * CFrame.Angles(rad(-9), rad(5), rad(-13))
+			want.streak = 0.85 * env * (speed / active.v0) -- (user 2026-12-01: "slightly more prominent")
+			vmWant = CFrame.new(-0.03, -0.08, 0.05) * CFrame.Angles(rad(-6), rad(4), rad(-9)) -- dipped, still on target
 			active.vmW = env
 			-- out early: a jump (you keep the speed), or off a ledge
 			local jumped = hum:GetState() == Enum.HumanoidStateType.Jumping or hum:GetState() == Enum.HumanoidStateType.Freefall
@@ -342,20 +396,36 @@ RunService.RenderStepped:Connect(function(dt)
 			local cfg = Config.GroundSlam
 			if active.phase == "Hop" then
 				local u = t / cfg.Hang
-				vmWant = CFrame.new(0.02, 0.22, 0.12) * CFrame.Angles(rad(38), rad(-4), rad(4)) -- hauled up overhead
-				active.vmW = smooth(u)
-				want.fov = 4 * smooth(u)
+				-- both fists hauled up overhead, clasped, while the gun drops away; the view tips up with them
+				local k = smooth(u)
+				local y, x = -0.75 + 1.17 * k, 0.36 - 0.24 * k
+				lWant = fist("L", Vector3.new(-x, y, -0.8 - 0.15 * k), rad(25) * k, rad(-35) * k)
+				rWant = fist("R", Vector3.new(x, y, -0.8 - 0.15 * k), rad(-25) * k, rad(-35) * k)
+				want.arms = 1
+				vmWant, active.vmW = STOW, 1
+				want.fov = 4 * k
+				want.pitch = rad(6) * k
 				if u >= 1 then
 					active.phase, active.dropAt = "Drop", os.clock()
 					whoosh("MeleeWhooshHeavy", 0.8, 0.9)
+					-- the view is pulled down at the floor (never past straight down)
+					local look = workspace.CurrentCamera.CFrame.LookVector
+					local base = math.asin(math.clamp(look.Y, -1, 1)) - cur.pitch
+					active.down = math.min(0, math.max(rad(-38), rad(-80) - base))
 				end
 			elseif active.phase == "Drop" then
 				local dt2 = os.clock() - active.dropAt
 				if root then
 					root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X * 0.9, -cfg.Drop, root.AssemblyLinearVelocity.Z * 0.9)
 				end
-				vmWant = CFrame.new(0.02, -0.12, -0.05) * CFrame.Angles(rad(-34), rad(-2), rad(-3)) -- driven down
-				active.vmW = 1
+				-- the fists hammer down through the view as it tips to the floor
+				local k = 1 - (1 - math.min(1, dt2 / 0.14)) ^ 2
+				local y = 0.42 - 0.84 * k
+				lWant = fist("L", Vector3.new(-0.12, y, -0.95 - 0.1 * k), rad(25), rad(-35 + 95 * k))
+				rWant = fist("R", Vector3.new(0.12, y, -0.95 - 0.1 * k), rad(-25), rad(-35 + 95 * k))
+				want.arms = 1
+				vmWant, active.vmW = STOW, 1
+				want.pitch = (active.down or 0) * smooth(dt2 / 0.12)
 				want.fov = 9
 				want.streak = 0.7 * smooth(dt2 / 0.1)
 				focus = Vector2.new(0, 0.7)
@@ -366,13 +436,20 @@ RunService.RenderStepped:Connect(function(dt)
 				end
 			elseif active.phase == "Land" then
 				local l = os.clock() - active.landAt
-				-- the weapon hammers down out of the frame and comes back up
-				local dip = math.sin(math.clamp(l / 0.5, 0, 1) * math.pi) * (1 - smooth((l - 0.25) / 0.35))
-				vmWant = CFrame.new(0, -0.28, 0.04) * CFrame.Angles(rad(-22), 0, rad(-4))
-				active.vmW = dip
+				-- the fists on the floor (a little bounce off it), held, then down out of the view as it comes back up
+				-- and the gun returns
+				local bounce = math.sin(math.clamp(l / 0.16, 0, 1) * math.pi) * 0.05
+				local away = smooth((l - 0.3) / 0.35)
+				local y = -0.42 + bounce - 0.9 * away
+				lWant = fist("L", Vector3.new(-0.13, y, -1.05), rad(25), rad(60))
+				rWant = fist("R", Vector3.new(0.13, y, -1.05), rad(-25), rad(60))
+				want.arms = 1 - smooth((l - 0.45) / 0.25)
+				vmWant, active.vmW = STOW, 1 - smooth((l - 0.4) / 0.3)
+				Movement.stowed = l < 0.55
+				want.pitch = (active.down or 0) * (1 - smooth((l - 0.18) / 0.5))
 				want.fov = -5 * (1 - smooth(l / 0.3))
 				want.drop = 0.55 * math.sin(math.clamp(l / 0.45, 0, 1) * math.pi) -- the knees take it
-				if l >= 0.6 then
+				if l >= 0.75 then
 					finish()
 				end
 			end
@@ -382,9 +459,21 @@ RunService.RenderStepped:Connect(function(dt)
 				active.released = true
 				scream(c)
 			end
-			local env = envelope(t, cfg.Time, 0.25, 0.35)
-			vmWant = CFrame.new(0, -0.26, 0.14) * CFrame.Angles(rad(-24), 0, rad(-6)) -- the arms drop away while you roar
-			active.vmW = env
+			local env = envelope(t, cfg.Time, 0.25, 0.4)
+			-- the gun goes away; the fists come up to the chest on the breath in, then are flung out and down to
+			-- the sides, clenched and shaking, for the roar
+			vmWant, active.vmW = STOW, envelope(t, cfg.Time, 0.15, 0.3)
+			local inhale = smooth(t / cfg.Release)
+			local out = smooth((t - cfg.Release) / 0.12)
+			local shake = active.released and (1 - smooth((t - (cfg.Time - 0.5)) / 0.3)) or 0
+			local jx = (math.sin(t * 57) * 0.012 + math.sin(t * 31) * 0.008) * shake
+			local jy = (math.sin(t * 49 + 1) * 0.012) * shake
+			local lp = Vector3.new(-0.42 - 0.22 * out + jx, -0.62 + 0.14 * inhale - 0.06 * out + jy, -0.62 - 0.12 * out)
+			local rp = Vector3.new(0.42 + 0.22 * out - jx, -0.62 + 0.14 * inhale - 0.06 * out - jy, -0.62 - 0.12 * out)
+			lWant = fist("L", lp, rad(70) * (1 - out) + rad(15) * out, rad(-30) * (1 - out) + rad(40) * out)
+			rWant = fist("R", rp, rad(-70) * (1 - out) - rad(15) * out, rad(-30) * (1 - out) + rad(40) * out)
+			want.arms = env
+			Movement.stowed = t < cfg.Time - 0.15
 			local blast = active.released and math.max(0, 1 - (t - cfg.Release) / 0.5) or 0
 			want.fov = 9 * blast
 			want.streak = 0.35 * blast
@@ -406,6 +495,10 @@ RunService.RenderStepped:Connect(function(dt)
 	for key, v in want do
 		cur[key] += (v - cur[key]) * k
 	end
+	local ka = math.min(1, dt * 26)
+	armL, armR = armL:Lerp(lWant, ka), armR:Lerp(rWant, ka)
+	AbilityArms.pose(cur.arms, armL, armR)
+	FirstPerson.extraPitch = cur.pitch
 	vmCF = vmCF:Lerp(vmWant, math.min(1, dt * 18))
 	Movement.extraDrop = cur.drop
 	Movement.extraMult = cur.mult

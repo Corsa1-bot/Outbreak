@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Net = require(script.Parent.Parent.Net)
 local Viewmodel = require(script.Parent.Viewmodel)
+local Movement = require(script.Parent.Movement)
 local MeleeMoves = require(script.Parent.MeleeMoves)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local MeleeCam = require(script.Parent.MeleeCam)
@@ -121,6 +122,9 @@ end
 local lastMove = nil
 function Knife.slash()
 	local now = os.clock()
+	if Movement.stowed then
+		return
+	end
 	cfg = KnifeSlot.cfg(player)
 	-- a pick's next swing waits until the last one has left the screen (MeleeMoves.OFF), never cutting a swing off
 	-- before it lands (user 2026-12-01, Karambit spam: the hook was cut short by the next click at the 0.42 s Cooldown)

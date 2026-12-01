@@ -43,10 +43,9 @@ local barSwatch = new("ImageLabel", { Position = UDim2.fromOffset(12, 12), Size 
 local barName = txt({ TextSize = 40, TextXAlignment = LEFT, Position = UDim2.fromOffset(104, 8), Size = UDim2.fromOffset(700, 46), Parent = bar })
 local barLine = txt({ FontFace = Theme.Body, TextSize = 22, TextXAlignment = LEFT, Position = UDim2.fromOffset(104, 56), Size = UDim2.fromOffset(800, 28), Parent = bar })
 local buyMoney, buyMoneyLabel = W.button({ Text = "BUY", Primary = true, TextSize = 28, Position = UDim2.fromOffset(1110, 18), Size = UDim2.fromOffset(300, 60), Parent = bar })
-local buyCredits, buyCreditsLabel = W.button({ Text = "BUY", TextSize = 28, Position = UDim2.fromOffset(1426, 18), Size = UDim2.fromOffset(300, 60), Parent = bar })
-buyCredits.BackgroundColor3 = CREDIT
-buyCredits.BackgroundTransparency = 0
-buyCreditsLabel.TextColor3 = Theme.Ink
+-- (its own button: the shared widget's hover look would turn a coloured secondary button see-through)
+local buyCredits = new("TextButton", { Text = "", AutoButtonColor = true, Position = UDim2.fromOffset(1426, 18), Size = UDim2.fromOffset(300, 60), BackgroundColor3 = CREDIT, BorderSizePixel = 0, Parent = bar })
+local buyCreditsLabel = txt({ TextSize = 28, TextColor3 = Theme.Ink, Size = UDim2.fromScale(1, 1), Parent = buyCredits })
 
 -- the grid, scrolling
 local scroll = new("ScrollingFrame", {
@@ -121,6 +120,8 @@ function draw()
 	buyMoney:SetAttribute("Disabled", (sk.Price or 0) > (player:GetAttribute("Money") or 0) or nil)
 	buyCredits.Visible = not owned
 	buyCreditsLabel.Text = "BUY  " .. commas(sk.Credits) .. " CREDITS"
+	local short = sk.Credits > (player:GetAttribute("Credits") or 0)
+	buyCredits.BackgroundTransparency = if short then 0.6 else 0
 end
 
 buyMoney.Activated:Connect(function()

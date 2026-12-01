@@ -82,3 +82,15 @@
   colliding part. Thin roof meshes: client World/CeilingGuard stops upward speed before the head reaches them.
 - Box spots are hand-placed handles in the place (workspace.Map.BoxSpots); moving one = Edit + save_place, plus the
   Config/Box fallback.
+
+## 2026-12-01 weapon skins (#440)
+- Our guns are 100-380 Parts each (no MeshParts), so "UV-unwrap + bake one texture" doesn't apply. Skins = one seamless
+  Blender tile (4D torus coordinates) as Texture instances on part faces, lined up in gun space (Shared/Modules/Skin).
+- Texture face axes, measured with a quadrant image: sides u = right as seen from outside, v = down (+Y up); Top's up
+  is +Z (u runs -X). Offset = +(corner . axis) % tile is seamless (the negative sign left seams).
+- Tile from the gun's middle dimension, not its length (rifles got 3x bigger cells). Round parts smear textures: skip.
+- Individuality: biggest panels get the pattern, next ~20% of area an accent colour, the rest keeps its own finish.
+- Cut-outs glow by making the part Neon in the glow colour under a texture with alpha holes.
+- MODERATION: a blood-splatter tile got the user's account warned. No blood/gore/flesh in any upload; upload 2 at a time
+  (a 10-image upload_image batch timed out and dropped the Studio connection).
+- Lua: `cond and a or b` with a nil `a` falls to `b` (a Credits-only skin was sold for Money): use if-then-else.

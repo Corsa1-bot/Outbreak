@@ -116,6 +116,52 @@ local function step(what: string, fn, ...)
 	end
 end
 
+-- The death stagger (user 2026-12-02: "when it dies it stays still for a second ... it needs to ease into it and then
+-- fall; right now it almost freezes"): for STAGGER s the body is held (root anchored) while it eases into a buckle:
+-- the walk fades out, the knees give, the head lolls back to one side, the arms drop out, and it sags and tips away
+-- from the killing shot. Then the joints go loose (Gore.ragdoll) and it falls from that pose.
+local TweenService = game:GetService("TweenService")
+local STAGGER = 0.38
+local rad = math.rad
+local function stagger(zombie: Model)
+	local hum = zombie:FindFirstChildOfClass("Humanoid")
+	local root = zombie:FindFirstChild("HumanoidRootPart")
+	if not hum or not root or zombie:GetAttribute("Crawler") then
+		return 0
+	end
+	local animator = hum:FindFirstChildOfClass("Animator")
+	for _, t in animator and animator:GetPlayingAnimationTracks() or {} do
+		t:Stop(0.25)
+	end
+	local side = math.random() < 0.5 and -1 or 1
+	local ease = TweenInfo.new(STAGGER, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local POSE = {
+		Neck = CFrame.Angles(rad(-28), rad(10 * side), rad(18 * side)),
+		Waist = CFrame.Angles(rad(14), 0, rad(6 * side)),
+		RightShoulder = CFrame.Angles(rad(-15), 0, rad(-28)),
+		LeftShoulder = CFrame.Angles(rad(-15), 0, rad(28)),
+		RightHip = CFrame.Angles(rad(22), 0, 0),
+		LeftHip = CFrame.Angles(rad(28), 0, 0),
+		RightKnee = CFrame.Angles(rad(-40), 0, 0),
+		LeftKnee = CFrame.Angles(rad(-46), 0, 0),
+	}
+	for _, m in zombie:GetDescendants() do
+		local off = m:IsA("Motor6D") and POSE[m.Name]
+		if off then
+			TweenService:Create(m, ease, { C0 = m.C0 * off }):Play()
+		end
+	end
+	-- sag and tip away from the shot (or backward)
+	local dir = zombie:GetAttribute("KillDir")
+	dir = typeof(dir) == "Vector3" and Vector3.new(dir.X, 0, dir.Z) or -root.CFrame.LookVector
+	dir = dir.Magnitude > 0.05 and dir.Unit or -root.CFrame.LookVector
+	local axis = Vector3.yAxis:Cross(dir)
+	root.Anchored = true
+	local to = CFrame.new(root.Position - Vector3.new(0, 0.45, 0)) * CFrame.fromAxisAngle(axis.Magnitude > 0.01 and axis.Unit or Vector3.xAxis, rad(16)) * root.CFrame.Rotation
+	TweenService:Create(root, ease, { CFrame = to }):Play()
+	return STAGGER
+end
+
 local function onDeath(zombie: Model)
 	task.delay(Config.CorpseTime, function()
 		zombie:Destroy()
@@ -126,8 +172,16 @@ local function onDeath(zombie: Model)
 	if t and t.Burst then
 		task.delay(t.Burst.Delay, burst, zombie, t.Burst)
 	end
-	step("ragdoll", function()
-		Gore.ragdoll(zombie, zombie:GetAttribute("KillDir"), zombie:FindFirstChild(zombie:GetAttribute("KillPart") or ""))
+	local hold = 0
+	step("stagger", function()
+		hold = stagger(zombie)
+	end)
+	task.delay(hold, function()
+		if zombie.Parent then
+			step("ragdoll", function()
+				Gore.ragdoll(zombie, zombie:GetAttribute("KillDir"), zombie:FindFirstChild(zombie:GetAttribute("KillPart") or ""))
+			end)
+		end
 	end)
 end
 

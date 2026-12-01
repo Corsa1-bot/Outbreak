@@ -11,6 +11,38 @@ local rad = math.rad
 local Anim = {}
 Anim.__index = Anim
 
+-- Posture styles (user 2026-12-02: "heads are all tilting the same way / same walking movement, make another style and
+-- mix ... head tilt to the other side"). Offsets on the joints' rest pose (C0), so the walk clip plays on top of them:
+-- each zombie leans its own way. Mirrored pairs keep it even; Pace / Phase stop the horde walking in step.
+local STYLES = {
+	{ -- the original lean, head over to the right
+		Neck = CFrame.Angles(rad(6), rad(-8), rad(-16)),
+	},
+	{ -- mirrored: head lolls to the left, the left shoulder hangs
+		Neck = CFrame.Angles(rad(8), rad(10), rad(18)),
+		LeftShoulder = CFrame.Angles(rad(-6), 0, rad(-10)),
+		Waist = CFrame.Angles(0, rad(6), rad(4)),
+	},
+	{ -- hunched: head down and forward, the back bent, the arms reaching
+		Neck = CFrame.Angles(rad(-14), 0, rad(6)),
+		Waist = CFrame.Angles(rad(16), 0, 0),
+		RightShoulder = CFrame.Angles(rad(22), 0, 0),
+		LeftShoulder = CFrame.Angles(rad(18), 0, 0),
+	},
+	{ -- the limp: hip dropped to one side, head the other way, one arm dragging
+		Neck = CFrame.Angles(rad(4), rad(-6), rad(14)),
+		Waist = CFrame.Angles(rad(6), rad(-8), rad(-7)),
+		RightHip = CFrame.Angles(rad(-6), 0, rad(4)),
+		RightShoulder = CFrame.Angles(rad(-8), 0, rad(12)),
+	},
+	{ -- head thrown back and to the right, chest out, arms low
+		Neck = CFrame.Angles(rad(16), rad(-12), rad(-10)),
+		Waist = CFrame.Angles(rad(-6), rad(4), 0),
+		RightShoulder = CFrame.Angles(rad(-10), 0, rad(-8)),
+		LeftShoulder = CFrame.Angles(rad(-10), 0, rad(8)),
+	},
+}
+
 function Anim.new(zombie: Model, running: boolean)
 	local hum = zombie:FindFirstChildOfClass("Humanoid")
 	local animator = hum:FindFirstChildOfClass("Animator")
@@ -22,13 +54,19 @@ function Anim.new(zombie: Model, running: boolean)
 	end
 	self.move = running and self.tracks.Run or self.tracks.Walk
 	self.moveSpeed = running and 14 or 6
+	local style = STYLES[math.random(#STYLES)]
+	self.pace = 0.88 + math.random() * 0.24 -- this one's own walking pace
 	for _, m in zombie:GetDescendants() do
 		if m:IsA("Motor6D") then
+			if style[m.Name] then
+				m.C0 = m.C0 * style[m.Name]
+			end
 			self.motors[m.Name] = m
 			self.base[m.Name] = m.C0
 		end
 	end
 	self.tracks.Idle:Play()
+	self.tracks.Idle.TimePosition = math.random() * math.max(self.tracks.Idle.Length, 0.1)
 	hum.Running:Connect(function(speed)
 		self:_loco(speed)
 	end)
@@ -45,13 +83,16 @@ function Anim:_loco(speed: number)
 		if moving then
 			self.tracks.Idle:Stop(0.25)
 			self.move:Play(0.25)
+			if self.move.Length > 0 then
+				self.move.TimePosition = math.random() * self.move.Length -- out of step with the others
+			end
 		else
 			self.move:Stop(0.25)
 			self.tracks.Idle:Play(0.25)
 		end
 	end
 	if moving then
-		self.move:AdjustSpeed(math.clamp(speed / self.moveSpeed, 0.4, 1.6))
+		self.move:AdjustSpeed(math.clamp(speed / self.moveSpeed * self.pace, 0.4, 1.7))
 	end
 end
 

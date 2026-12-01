@@ -234,6 +234,15 @@ local function step(dt: number)
 			m.turn.Enabled = false
 			continue
 		end
+		-- keep the server the owner (user 2026-12-02: "zombie movement feels choppy"): Roblox hands an assembly back to
+		-- automatic ownership whenever it changes (anchoring, welds, gore), and near a player it then went to that
+		-- player's client, which fought the server's steering. Measured: every zombie at a player was client-owned.
+		if not root.Anchored and now >= (m.ownAt or 0) then
+			m.ownAt = now + 0.5
+			if root:GetNetworkOwnershipAuto() then
+				pcall(root.SetNetworkOwner, root, nil)
+			end
+		end
 		if not m.moving or root.Anchored or not m.goal then
 			if m.dir ~= Vector3.zero then
 				m.dir = Vector3.zero
@@ -245,6 +254,7 @@ local function step(dt: number)
 			m.thinkAt = now + THINK
 			think(m, now)
 		end
+
 		local pos = flatten(root.Position)
 		local way, aim = m.way, nil
 		if m.direct or not way then

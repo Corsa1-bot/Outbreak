@@ -205,6 +205,14 @@ return {
 	PowerUpHum = { Id = 9125784811, Volume = 0.4, Pitch = 0.9, Length = 4 },
 	-- drop pickups (UI/DropPopup): a bell ding, and the announcer for power-ups (Announce<Id>, filled in once uploaded)
 	PickupDing = { Id = 9126073001, Volume = 0.45, Pitch = 1, Vary = 0.02, Group = "UI" },
+	-- the announcer calling out power-ups (tools/vo: edge-tts, pitched down with a sub layer and echo; quiet)
+	AnnounceFullLoad = { Id = 96003651695089, Volume = 0.5, Group = "UI" },
+	AnnounceOneShot = { Id = 106741151064446, Volume = 0.5, Group = "UI" },
+	AnnounceBlastWave = { Id = 101373851115039, Volume = 0.5, Group = "UI" },
+	AnnounceClearance = { Id = 119820756555560, Volume = 0.5, Group = "UI" },
+	AnnounceDoubleTake = { Id = 106835497106799, Volume = 0.5, Group = "UI" },
+	AnnounceBoardUp = { Id = 92687130243258, Volume = 0.5, Group = "UI" },
+	AnnounceCashDrop = { Id = 128643967614873, Volume = 0.5, Group = "UI" },
 	NeonOn = { Ids = { 9117072474, 9117073106 }, Volume = 0.4, Vary = 0.06, Near = 20, Far = 160 },
 	LightFlicker = { Ids = { 9119583835, 9113284432 }, Volume = 0.22, Vary = 0.12, VolVary = 0.2, Near = 6, Far = 50, Group = "Ambience" },
 	FlickerBuzz = { Ids = { 9114236564, 9117073106 }, Volume = 0.14, Pitch = 1.2, Vary = 0.1, VolVary = 0.2, Length = 0.5, Near = 6, Far = 45, Group = "Ambience" },

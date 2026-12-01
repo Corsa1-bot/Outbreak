@@ -183,7 +183,7 @@ end
 
 function Gun.reload()
 	local mag, reserve = ammo()
-	if reloading or not Gun.active or mag >= Gun.magSize(name) or reserve <= 0 then
+	if Movement.stowed or reloading or not Gun.active or mag >= Gun.magSize(name) or reserve <= 0 then
 		return
 	end
 	reloading = true
@@ -266,6 +266,9 @@ end
 function Gun.trigger()
 	local now = os.clock()
 	if not Gun.active then
+		return
+	end
+	if Movement.stowed then
 		return
 	end
 	if not Movement.canFire() and not devAim then

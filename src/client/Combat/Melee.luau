@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Net = require(script.Parent.Parent.Net)
 local Viewmodel = require(script.Parent.Viewmodel)
+local Movement = require(script.Parent.Movement)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local MeleeCam = require(script.Parent.MeleeCam)
 local Fx = require(script.Parent.Parent.FX.Fx)
@@ -284,7 +285,7 @@ local lastMove = nil
 local queued = false
 local function swing()
 	local now = os.clock()
-	if not cfg then
+	if not cfg or Movement.stowed then
 		return
 	end
 	if not cfg.Hold and lastMove then

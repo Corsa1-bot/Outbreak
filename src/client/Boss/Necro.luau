@@ -302,7 +302,8 @@ local function ripple(pos: Vector3, radius: number)
 	return g
 end
 
-function Necro.howl(boss: Model, pos: Vector3, radius: number, hold: number?)
+-- quiet: no roar (the players' Scream brings its own human voice, Combat/Ability)
+function Necro.howl(boss: Model, pos: Vector3, radius: number, hold: number?, quiet: boolean?)
 	local g = ripple(pos, radius)
 	task.delay(0.12, ripple, pos, radius * 0.7)
 	-- the plume rides the head while the pose holds the blast (and the whole held scream, user 2026-12-01)
@@ -336,7 +337,7 @@ function Necro.howl(boss: Model, pos: Vector3, radius: number, hold: number?)
 		local out = Vector3.new(math.cos(ang), 0.06, math.sin(ang))
 		Fx.burst(kick, g + out * 2 + Vector3.new(0, 0.5, 0), out, 2)
 	end
-	local s = Sfx.play("BossRoar", boss and boss:FindFirstChild("Head") or pos)
+	local s = not quiet and Sfx.play("BossRoar", boss and boss:FindFirstChild("Head") or pos)
 	if s then
 		s.PlaybackSpeed *= 0.82
 		s.RollOffMaxDistance, s.RollOffMinDistance = 320, 24

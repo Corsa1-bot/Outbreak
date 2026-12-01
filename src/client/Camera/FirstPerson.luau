@@ -15,7 +15,9 @@ local MAX_PITCH = math.rad(80)
 
 -- extraFov (deg, added to the FOV) and extraRoll (rad, absolute tilt) are driven every frame by Combat/Ability (the
 -- slide's lean and speed push, the dash's punch)
-local FirstPerson = { extraFov = 0, extraRoll = 0 }
+-- extraPitch (rad, down < 0): the ground slam pulls the view down at the floor it hits; applied as a change since the
+-- last frame like the kicks (the camera keeps its pitch), so it comes back exactly when it returns to 0
+local FirstPerson = { extraFov = 0, extraRoll = 0, extraPitch = 0 }
 
 local kick = Spring.new(Vector3.zero, 16, 0.6)
 local applied = Vector3.zero
@@ -78,6 +80,7 @@ function FirstPerson.climb(pitch)
 	climb += math.rad(pitch)
 end
 
+local appliedPitch = 0
 RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	local p = kick:update(dt) + pathOffset()
 	local d = p - applied
@@ -93,7 +96,7 @@ RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, 
 	end
 	-- CamOverride: the death screen drives the camera (spectate / results orbit)
 	if inMenu or player:GetAttribute("CamOverride") then
-		climb, lastPitch, path = 0, nil, nil
+		climb, lastPitch, path, appliedPitch = 0, nil, nil, 0
 		return
 	end
 	local camera = workspace.CurrentCamera
@@ -104,7 +107,9 @@ RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, 
 		local target = math.clamp(lastPitch - (pitch - lastPitch), -MAX_PITCH, MAX_PITCH)
 		extra = target - pitch
 	end
-	camera.CFrame *= CFrame.Angles(d.X + climb + extra, d.Y, 0) * CFrame.Angles(0, 0, p.Z + FirstPerson.extraRoll * Settings.get("Shake"))
+	local dPitch = FirstPerson.extraPitch - appliedPitch
+	appliedPitch = FirstPerson.extraPitch
+	camera.CFrame *= CFrame.Angles(d.X + climb + extra + dPitch, d.Y, 0) * CFrame.Angles(0, 0, p.Z + FirstPerson.extraRoll * Settings.get("Shake"))
 	lastPitch = math.asin(math.clamp(camera.CFrame.LookVector.Y, -1, 1))
 	climb = 0
 	-- aim zoom: narrow the view by the sight's magnification, blended by aim amount

@@ -1,11 +1,13 @@
 -- Solid ceilings (user 2026-12-01: "players can jump up and noclip through certain ceilings"). The suspended ceiling
 -- grids (models CeilGrid*) are see-through lattices with no collision, so a jump, a slam hop or a pad launch carried
 -- the head up through them. At start, each room's grid tiles (thin parts) get one invisible solid slab over their
--- whole footprint, from the grid up 2 studs: it stops characters (players, zombies) but not shots or rays
--- (CanQuery off). The client's World/CeilingGuard also casts against these (folder workspace.Map.CeilingCaps).
+-- whole footprint, its underside DROP below the grid (the head mesh pokes ~0.7 past a character's collision, and the
+-- eye must stay under the grid), 2 studs thick. Invisible; it does stop rays (CanQuery can't be off on a colliding
+-- part), which is only the ceiling a shot straight up would hit anyway. Folder workspace.Map.CeilingCaps.
 local CeilingCaps = {}
 
 local THICK = 2
+local DROP = 0.9
 
 function CeilingCaps.start()
 	local map = workspace:FindFirstChild("Map")
@@ -36,7 +38,7 @@ function CeilingCaps.start()
 			local slab = Instance.new("Part")
 			slab.Name = "Cap_" .. room.Name
 			slab.Size = Vector3.new(r.maxX - r.minX, THICK, r.maxZ - r.minZ)
-			slab.CFrame = CFrame.new((r.minX + r.maxX) / 2, r.top + THICK / 2, (r.minZ + r.maxZ) / 2)
+			slab.CFrame = CFrame.new((r.minX + r.maxX) / 2, r.top - DROP + THICK / 2, (r.minZ + r.maxZ) / 2)
 			slab.Anchored, slab.CanCollide, slab.CanQuery, slab.CanTouch, slab.CastShadow = true, true, false, false, false
 			slab.Transparency = 1
 			slab.Parent = folder

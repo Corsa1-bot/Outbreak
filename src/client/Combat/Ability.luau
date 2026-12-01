@@ -240,6 +240,16 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
+-- Studio only: LocalPlayer attr DevAbility = true uses the ability (checks without a key press)
+if RunService:IsStudio() then
+	player:GetAttributeChangedSignal("DevAbility"):Connect(function()
+		if player:GetAttribute("DevAbility") == true then
+			player:SetAttribute("DevAbility", nil)
+			try()
+		end
+	end)
+end
+
 -- the others' slams and screams
 Remotes.get("AbilityFX").OnClientEvent:Connect(function(e)
 	if type(e) ~= "table" or e.from == player or typeof(e.pos) ~= "Vector3" then

@@ -17,8 +17,8 @@ local Fx = require(script.Parent.Fx)
 local AbilityFX = {}
 
 -- (the maps' grading greens pale yellows: these sit well into orange so they read amber on screen)
-local AMBER = Color3.fromRGB(255, 112, 30)
-local HOT = Color3.fromRGB(255, 176, 90)
+local AMBER = Color3.fromRGB(235, 70, 15)
+local HOT = Color3.fromRGB(255, 130, 40)
 local WAVE = Color3.fromRGB(190, 222, 255)
 local rng = Random.new()
 

@@ -60,6 +60,7 @@ end
 local function snapshot(player)
 	return {
 		Money = player:GetAttribute("Money"),
+		Credits = player:GetAttribute("Credits"),
 		Level = player:GetAttribute("Level"),
 		Kills = player:GetAttribute("Kills"),
 		Codes = codes[player],
@@ -171,6 +172,7 @@ local function onJoin(player)
 		warn("[PlayerData] Studio NoSave session for", player.Name)
 	end
 	player:SetAttribute("Money", data.Money)
+	player:SetAttribute("Credits", type(data.Credits) == "number" and data.Credits or 0) -- premium currency (Robux later; skins)
 	player:SetAttribute("Level", data.Level)
 	player:SetAttribute("Kills", data.Kills)
 	player:SetAttribute("KillsGoal", Levels.killsGoal(data.Level))

@@ -131,6 +131,15 @@ function COMMANDS.money(player, arg)
 	reply(player, (n > 0 and "+$" or "-$") .. math.abs(n) .. " money")
 end
 
+function COMMANDS.credits(player, arg)
+	local n = math.floor(tonumber(arg) or 0)
+	if n == 0 or math.abs(n) > 100000 then
+		return reply(player, "Usage: /credits N (saved Credits, up to 100,000)", true)
+	end
+	player:SetAttribute("Credits", math.max(0, (player:GetAttribute("Credits") or 0) + n))
+	reply(player, (n > 0 and "+" or "-") .. math.abs(n) .. " credits")
+end
+
 function Admin.start()
 	local remote = Remotes.get("Admin")
 	local function check(player)

@@ -1,0 +1,60 @@
+-- Weapon skins (user 2026-12-01): bought once, then usable on any gun (chosen per gun on the Customise screen). Each is
+-- one seamless tile made in Blender (tools/skins/skin_tex.py + recipes.py, renders in tools/skins/out) and wrapped onto
+-- each gun by Shared/Modules/Skin: its biggest panels take the pattern, the next tier the Accent colour, the rest
+-- keeps the gun's own finish.
+-- NO blood / gore / flesh in any tile: a blood-splatter tile got the account a Roblox moderation warning (2026-12-01).
+--   File      the tile's file in tools/skins/out (Texture = its uploaded image id)
+--   Glow      the colour the patterned parts take under the cut-outs (Neon: they glow); nil = no cut-outs
+--   Accent    the solid colour of the second tier of parts
+--   Tile      the tile's size as a share of the gun's height (its middle dimension): same cell size on every gun
+--   Price     in Money; Credits = the price in Credits (bought with Robux later). Exclusive: Credits only.
+local R = {
+	Basic = { Name = "BASIC", Color = Color3.fromRGB(196, 196, 196), Price = 2500, Credits = 60 },
+	Uncommon = { Name = "UNCOMMON", Color = Color3.fromRGB(96, 206, 110), Price = 6000, Credits = 150 },
+	Unique = { Name = "UNIQUE", Color = Color3.fromRGB(80, 160, 255), Price = 14000, Credits = 300 },
+	Epic = { Name = "EPIC", Color = Color3.fromRGB(186, 92, 255), Price = 30000, Credits = 600 },
+	Legendary = { Name = "LEGENDARY", Color = Color3.fromRGB(255, 186, 50), Price = 75000, Credits = 1500 },
+	Exclusive = { Name = "EXCLUSIVE", Color = Color3.fromRGB(255, 64, 88), Price = nil, Credits = 2500 },
+}
+
+local function skin(key, name, rarity, file, texture, opts)
+	local s = { Key = key, Name = name, Rarity = rarity, File = file, Texture = texture, Price = R[rarity].Price, Credits = R[rarity].Credits }
+	for k, v in opts do
+		s[k] = v
+	end
+	return s
+end
+
+local rgb = Color3.fromRGB
+return {
+	Rarities = R,
+	Order = { "Basic", "Uncommon", "Unique", "Epic", "Legendary", "Exclusive" },
+	List = {
+		-- BASIC: plain patterns, no glow
+		skin("UrbanCamo", "URBAN CAMO", "Basic", "urban_camo", 131840140304255, { Accent = rgb(46, 48, 52), Tile = 1.2 }),
+		skin("DesertTiger", "DESERT TIGER", "Basic", "desert_tiger", 94938045812412, { Accent = rgb(92, 66, 38), Tile = 1.2 }),
+		skin("Woodland", "WOODLAND", "Basic", "woodland", 98711775572708, { Accent = rgb(44, 52, 32), Tile = 1.2 }),
+		skin("CarbonFibre", "CARBON FIBRE", "Basic", "carbon_fibre", 125947259212613, { Accent = rgb(26, 26, 30), Tile = 0.8 }),
+		skin("ArcticDigital", "ARCTIC DIGITAL", "Basic", "arctic_digital", 78301831694473, { Accent = rgb(70, 78, 88), Tile = 1.1 }),
+		-- UNCOMMON: richer patterns, no glow
+		skin("SpiderWeb", "SPIDER WEB", "Uncommon", "spider_web", 120906968964279, { Accent = rgb(30, 4, 8), Tile = 1.1 }),
+		skin("RustBucket", "RUST BUCKET", "Uncommon", "rust_bucket", 135285658715228, { Accent = rgb(70, 40, 24), Tile = 1.1 }),
+		skin("Hazard", "HAZARD", "Uncommon", "hazard", 133626808873355, { Accent = rgb(24, 22, 20), Tile = 1.4 }),
+		skin("CobaltRipple", "COBALT RIPPLE", "Uncommon", "cobalt_ripple", 113200417388944, { Accent = rgb(14, 26, 70), Tile = 1.2 }),
+		skin("CopperPatina", "COPPER PATINA", "Uncommon", "copper_patina", 131345013307637, { Accent = rgb(60, 40, 28), Tile = 1.2 }),
+		-- UNIQUE: glowing cut-outs
+		skin("ToxicCells", "TOXIC CELLS", "Unique", "toxic_cells", 124452844385194, { Glow = rgb(110, 255, 60), Accent = rgb(12, 28, 12), Tile = 1.1 }),
+		skin("Circuit", "CIRCUIT", "Unique", "circuit", 118870420223588, { Glow = rgb(60, 230, 255), Accent = rgb(8, 30, 26), Tile = 1.3 }),
+		skin("DragonScale", "DRAGON SCALE", "Unique", "dragon_scale", 136306937459471, { Glow = rgb(255, 180, 60), Accent = rgb(60, 8, 8), Tile = 1.0 }),
+		skin("Marble", "BLACK MARBLE", "Unique", "marble", 91322527807237, { Glow = rgb(255, 196, 90), Accent = rgb(16, 16, 18), Tile = 1.2 }),
+		skin("Frostbite", "FROSTBITE", "Unique", "frostbite", 100934643310048, { Glow = rgb(110, 210, 255), Accent = rgb(60, 100, 140), Tile = 1.2 }),
+		-- EPIC
+		skin("NeonLattice", "NEON LATTICE", "Epic", "neon_lattice", 121180241127884, { Glow = rgb(255, 60, 190), Accent = rgb(16, 12, 20), Tile = 1.1 }),
+		skin("Inferno", "INFERNO", "Epic", "inferno", 127904925109951, { Glow = rgb(255, 120, 30), Accent = rgb(20, 14, 12), Tile = 1.1 }),
+		skin("Galaxy", "GALAXY", "Epic", "galaxy", 73507713374318, { Glow = rgb(210, 180, 255), Accent = rgb(14, 8, 30), Tile = 1.2 }),
+		-- LEGENDARY
+		skin("Prism", "PRISM", "Legendary", "prism", 133040157975115, { Glow = rgb(235, 235, 255), Accent = rgb(30, 22, 48), Tile = 1.2 }),
+		-- EXCLUSIVE (Credits only)
+		skin("Outbreak", "OUTBREAK", "Exclusive", "outbreak", 117998120411842, { Glow = rgb(150, 255, 40), Accent = rgb(8, 16, 14), Tile = 1.1 }),
+	},
+}

@@ -177,7 +177,8 @@ for i, it in Shop.Starters do
 end
 
 -- ── Section 2a: the skin shop (Config/Skins; user 2026-12-02). Clicking a skin selects it; the bar under the grid
--- buys it with the BUY buttons (Money, or Credits; Exclusive is Credits only). Never bought on a click alone.
+-- buys it with the BUY buttons in the bar above the grid (Money, or Credits; Exclusive is Credits only). Never
+-- bought on a click alone.
 local SkinCfg = require(ReplicatedStorage.Shared.Config.Skins)
 local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
 local CREDIT = Color3.fromRGB(120, 210, 255)
@@ -201,8 +202,8 @@ new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.Layo
 local grid = new("Frame", { LayoutOrder = 1, Size = UDim2.fromOffset(960, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = shopBody }, {
 	new("UIGridLayout", { CellSize = UDim2.fromOffset(TILE.X, TILE.Y + 50), CellPadding = UDim2.fromOffset(GAP, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
--- the purchase bar: the selected skin, its rarity, and BUY $X / BUY N CREDITS (or OWNED)
-local bar = W.panel({ LayoutOrder = 2, Size = UDim2.fromOffset(960, 64), Parent = shopBody })
+-- the purchase bar (above the grid): the selected skin, its rarity, and BUY $X / BUY N CREDITS (or OWNED)
+local bar = W.panel({ LayoutOrder = 0, Size = UDim2.fromOffset(960, 64), Parent = shopBody }) -- above the grid: in view as you pick
 local barSwatch = new("ImageLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(48, 48), BorderSizePixel = 0, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(48, 48), Parent = bar })
 local barName = txt({ TextSize = 26, TextXAlignment = LEFT, Position = UDim2.fromOffset(68, 6), Size = UDim2.fromOffset(380, 30), Parent = bar })
 local barLine = txt({ FontFace = Theme.Body, TextSize = 17, TextXAlignment = LEFT, Position = UDim2.fromOffset(68, 36), Size = UDim2.fromOffset(380, 22), Parent = bar })

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Net = require(script.Parent.Parent.Net)
 local Viewmodel = require(script.Parent.Viewmodel)
+local MeleeMoves = require(script.Parent.MeleeMoves)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local MeleeCam = require(script.Parent.MeleeCam)
 local Fx = require(script.Parent.Parent.FX.Fx)
@@ -117,11 +118,19 @@ function Knife.inspect()
 	end
 end
 
+local lastMove = nil
 function Knife.slash()
 	local now = os.clock()
 	cfg = KnifeSlot.cfg(player)
-	if now - last < cfg.Cooldown then
-		local wait = cfg.Cooldown - (now - last)
+	-- a pick's next swing waits until the last one has left the screen (MeleeMoves.OFF), never cutting a swing off
+	-- before it lands (user 2026-12-01, Karambit spam: the hook was cut short by the next click at the 0.42 s Cooldown)
+	local gap = cfg.Cooldown
+	local off = cfg.Moves and lastMove and MeleeMoves.OFF[lastMove.Name]
+	if off then
+		gap = math.max(gap, off.u * lastMove.Time)
+	end
+	if now - last < gap then
+		local wait = gap - (now - last)
 		if wait <= BUFFER and not queued then
 			queued = true
 			task.delay(wait + 0.005, function()
@@ -146,6 +155,7 @@ function Knife.slash()
 	end
 	local move = moves and moves[(combo % #moves) + 1]
 	combo += 1
+	lastMove = move
 	lastEnd = now + (move and move.Time or cfg.Swing)
 	local hitDelay = move and move.Hit or cfg.HitDelay
 	local plain = cfg.Name == "Knife"

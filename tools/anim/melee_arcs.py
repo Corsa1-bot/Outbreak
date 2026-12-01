@@ -41,9 +41,9 @@ SPEC = {
         "pivot": (0.5, -0.8, -0.3),  # a forward elbow-ish pivot: the arc happens in front of the camera, in view
         "moves": {
             # a one-handed chop: cocked high at the upper right, down through the crosshair, on down-left off screen
-            "HawkChop": {"time": 0.9, "hit": 0.22, "wind": (0.3, 0.9, -0.3), "rc": 0.55, "keys": [
-                (0.09, -60, 0.5, -10, "the elbow lifts, the head tips back"),
-                (0.16, -100, 0.45, -20, "wind-up: cocked high at the upper right, the head trailing"),
+            "HawkChop": {"time": 0.9, "hit": 0.22, "wind": (0.12, 0.95, -0.3), "rc": 0.55, "keys": [
+                (0.09, -60, 0.45, -10, "the elbow lifts, the head tips back"),
+                (0.16, -95, 0.36, -20, "wind-up: cocked high, the fist kept in view at the right (user 2026-12-01: arm residue)"),
                 (0.2, -70, 0.47, -16, "the drive starts: the elbow leads"),
                 (0.225, -35, 0.52, -10, "the head still behind"),
                 (0.245, 0, 0.55, 0, "contact: the head through the crosshair, arm out"),
@@ -53,9 +53,9 @@ SPEC = {
                 ("abs", 0.72, (0.62, -0.8, -0.45), (0.15, 0.85, -0.5), "recovery: back up from below on the right"),
             ]},
             # a side hook: drawn back out right, across through the crosshair, carried on off the left
-            "HawkHook": {"time": 0.95, "hit": 0.21, "wind": (0.9, 0.3, -0.3), "rc": 0.55, "keys": [
-                (0.08, -60, 0.5, -10, "drawn back out right"),
-                (0.15, -100, 0.45, -25, "the body turns: the elbow leads, the head trails"),
+            "HawkHook": {"time": 0.95, "hit": 0.21, "wind": (0.75, 0.45, -0.45), "rc": 0.55, "keys": [
+                (0.08, -60, 0.45, -10, "drawn back out right"),
+                (0.15, -95, 0.36, -22, "the body turns: the fist kept in view at the right, the head trails"),
                 (0.19, -45, 0.5, -18, "accelerating"),
                 (0.221, 0, 0.55, 0, "contact: across the crosshair"),
                 (0.27, 45, 0.55, 15, "carried on, the wrist rolls over"),

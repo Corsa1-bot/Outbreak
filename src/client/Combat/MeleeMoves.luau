@@ -196,58 +196,53 @@ MeleeMoves.KatanaThrust = { -- authored in camera space (tools/anim/melee_clips/
 -- bites side-on, carries through to the left and pulls back toward you
 MeleeMoves.HawkChop = { -- authored in camera space (tools/anim/melee_clips/Hawk.json, melee_author.py): arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the right shoulder in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; contact: the head through the crosshair, arm out
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.03, 0.049, -0.051, -0.054, 3.8, 18.5, -14.3),
-	K(0.06, 0.094, -0.089, -0.129, 9.6, 37.6, -29.5),
-	K(0.09, 0.133, -0.112, -0.223, 20.4, 56.4, -49.4), -- the elbow lifts, the head tips back
-	K(0.125, 0.118, -0.175, -0.244, 33.0, 53.3, -47.2),
-	K(0.16, 0.109, -0.210, -0.283, 45.0, 50.5, -44.1), -- wind-up: cocked high at the upper right, the head trailing
-	K(0.2, 0.118, -0.174, -0.246, 29.8, 54.1, -47.9), -- the drive starts: the elbow leads
-	K(0.225, 0.138, -0.089, -0.246, 9.3, 59.2, -50.2), -- the head still behind
-	K(0.235, 0.156, -0.041, -0.254, -4.6, 63.0, -49.2),
-	K(0.245, 0.162, 0.015, -0.276, -19.1, 65.2, -48.0), -- contact: the head through the crosshair, arm out
-	K(0.265, 0.189, 0.068, -0.325, -46.7, 70.2, -38.5),
-	K(0.285, 0.183, 0.119, -0.404, -74.9, 70.7, -29.4), -- follow-through: the wrist snaps over
-	K(0.3125, 0.190, 0.101, -0.454, -105.5, 71.2, -14.4),
-	K(0.34, 0.170, 0.070, -0.517, -128.4, 68.5, -8.0), -- off the bottom left
-	K(0.5, 0.175, 0.089, -0.482, -147.5, 65.8, -2.8), -- below the screen
-	K(0.544, 0.242, 0.065, -0.277, -128.8, 70.5, -0.5),
-	K(0.588, 0.338, -0.033, -0.192, -129.1, 72.3, 23.7),
-	K(0.632, 0.384, -0.144, -0.096, -94.6, 74.2, 21.6),
-	K(0.676, 0.348, -0.294, 0.024, -23.5, 69.2, -20.4),
-	K(0.72, 0.184, -0.431, 0.143, 16.0, 51.1, -50.9), -- recovery: back up from below on the right
-	K(0.8133, 0.149, -0.266, 0.117, 3.4, 35.6, -28.7),
-	K(0.9067, 0.084, -0.121, 0.073, -0.8, 18.0, -13.3),
+	K(0.03, 0.049, -0.034, -0.034, 0.1, 18.2, -11.0),
+	K(0.06, 0.095, -0.056, -0.087, 0.3, 36.7, -21.5),
+	K(0.09, 0.132, -0.066, -0.160, 0.7, 55.2, -32.1), -- the elbow lifts, the head tips back
+	K(0.16, 0.124, -0.212, -0.195, 22.9, 53.9, -29.8), -- wind-up: cocked high, the fist kept in view at the right (user 2026-12-01: arm residue)
+	K(0.2, 0.133, -0.094, -0.212, 10.0, 54.6, -31.3), -- the drive starts: the elbow leads
+	K(0.225, 0.139, -0.010, -0.218, -8.9, 56.0, -32.9), -- the head still behind
+	K(0.245, 0.147, 0.095, -0.246, -32.4, 57.8, -33.7), -- contact: the head through the crosshair, arm out
+	K(0.265, 0.165, 0.155, -0.287, -51.8, 60.3, -31.5),
+	K(0.285, 0.159, 0.209, -0.355, -69.1, 60.5, -32.1), -- follow-through: the wrist snaps over
+	K(0.3125, 0.290, 0.155, -0.578, -127.9, 65.5, 9.9),
+	K(0.34, 0.162, 0.183, -0.451, -101.8, 62.0, -28.3), -- off the bottom left
+	K(0.5, 0.161, 0.205, -0.401, -115.7, 62.2, -26.2), -- below the screen
+	K(0.544, 0.295, 0.117, -0.336, -128.9, 66.2, 3.2),
+	K(0.588, 0.371, 0.034, -0.230, -117.6, 65.2, 20.4),
+	K(0.632, 0.384, -0.085, -0.062, -72.8, 64.2, 10.5),
+	K(0.676, 0.313, -0.253, 0.095, -23.1, 56.2, -15.0),
+	K(0.72, 0.152, -0.367, 0.218, 4.1, 42.9, -39.0), -- recovery: back up from below on the right
+	K(0.8133, 0.101, -0.249, 0.154, 1.0, 28.5, -25.2),
+	K(0.9067, 0.050, -0.126, 0.080, -0.2, 14.1, -12.6),
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 MeleeMoves.HawkHook = { -- authored in camera space (tools/anim/melee_clips/Hawk.json, melee_author.py): arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the right shoulder in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; carried on, the wrist rolls over
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.02, 0.002, -0.130, -0.046, 11.3, 10.0, -19.3),
-	K(0.04, 0.003, -0.237, -0.116, 26.6, 19.6, -39.2),
-	K(0.06, 0.002, -0.319, -0.208, 46.0, 27.2, -60.6),
-	K(0.08, 0.001, -0.369, -0.315, 69.2, 31.6, -83.8), -- drawn back out right
-	K(0.1033, -0.018, -0.403, -0.366, 75.3, 26.7, -71.4),
-	K(0.1267, -0.038, -0.406, -0.417, 82.4, 20.8, -59.8),
-	K(0.15, -0.056, -0.378, -0.460, 90.6, 13.9, -48.9), -- the body turns: the elbow leads, the head trails
-	K(0.1633, -0.047, -0.416, -0.437, 81.7, 21.9, -60.9),
-	K(0.1767, -0.037, -0.416, -0.406, 74.0, 28.7, -73.6),
-	K(0.19, -0.029, -0.379, -0.376, 67.6, 34.0, -87.4), -- accelerating
-	K(0.2003, 0.027, -0.371, -0.362, 65.6, 46.1, -101.4),
-	K(0.2107, 0.072, -0.327, -0.363, 64.7, 56.1, -117.4),
+	K(0.02, 0.078, -0.112, -0.055, 8.4, 16.7, -15.6),
+	K(0.04, 0.101, -0.226, -0.134, 22.6, 30.1, -35.7),
+	K(0.06, 0.066, -0.325, -0.221, 43.3, 37.3, -61.6),
+	K(0.08, -0.020, -0.397, -0.294, 66.5, 35.8, -90.0), -- drawn back out right
+	K(0.115, -0.076, -0.452, -0.352, 72.9, 28.7, -76.7),
+	K(0.15, -0.133, -0.468, -0.413, 80.3, 20.0, -64.3), -- the body turns: the fist kept in view at the right, the head trails
+	K(0.17, -0.080, -0.447, -0.391, 72.4, 29.6, -77.7),
+	K(0.19, -0.028, -0.379, -0.374, 65.7, 37.3, -92.0), -- accelerating
+	K(0.2003, 0.025, -0.363, -0.363, 64.5, 47.8, -104.8),
+	K(0.2107, 0.069, -0.320, -0.366, 64.2, 56.7, -119.2),
 	K(0.221, 0.098, -0.253, -0.385, 64.6, 64.0, -135.2), -- contact: across the crosshair
-	K(0.2373, 0.129, -0.245, -0.433, 88.1, 71.3, -171.5),
-	K(0.2537, 0.132, -0.221, -0.499, 119.2, 72.8, -216.9),
-	K(0.27, 0.102, -0.187, -0.578, 141.8, 70.2, -255.3), -- carried on, the wrist rolls over
-	K(0.3, 0.075, -0.221, -0.627, 151.3, 59.0, -280.4),
-	K(0.33, 0.001, -0.253, -0.676, 154.2, 49.7, -300.7), -- off the left
-	K(0.5, 0.017, -0.243, -0.660, 151.4, 40.4, -313.7), -- below the screen
-	K(0.5367, 0.111, -0.327, -0.594, 153.0, 36.8, -289.4),
-	K(0.5733, 0.177, -0.412, -0.514, 154.5, 38.5, -264.6),
-	K(0.61, 0.212, -0.491, -0.426, 152.2, 44.8, -238.2),
-	K(0.6467, 0.215, -0.557, -0.332, 141.6, 53.2, -206.9),
-	K(0.6833, 0.188, -0.602, -0.238, 117.0, 58.8, -165.3),
-	K(0.72, 0.138, -0.619, -0.152, 84.9, 55.0, -119.5), -- recovery: back up from below on the right
+	K(0.2455, 0.136, -0.226, -0.454, 95.9, 72.8, -184.0),
+	K(0.27, 0.123, -0.175, -0.553, 133.5, 72.7, -241.7), -- carried on, the wrist rolls over
+	K(0.3, 0.104, -0.195, -0.599, 148.5, 64.3, -269.7),
+	K(0.33, 0.053, -0.212, -0.649, 154.3, 56.5, -289.9), -- off the left
+	K(0.5, 0.077, -0.197, -0.620, 154.0, 48.7, -302.2), -- below the screen
+	K(0.5367, 0.156, -0.288, -0.548, 154.8, 46.6, -280.2),
+	K(0.5733, 0.208, -0.378, -0.469, 154.4, 48.5, -257.3),
+	K(0.61, 0.230, -0.463, -0.386, 149.6, 53.4, -231.6),
+	K(0.6467, 0.224, -0.536, -0.304, 136.1, 59.0, -199.6),
+	K(0.6833, 0.191, -0.590, -0.225, 111.4, 60.9, -159.1),
+	K(0.72, 0.137, -0.619, -0.152, 84.9, 55.0, -119.6), -- recovery: back up from below on the right
 	K(0.776, 0.199, -0.489, -0.109, 51.8, 58.6, -80.6),
-	K(0.832, 0.213, -0.353, -0.058, 23.3, 50.3, -46.3),
+	K(0.832, 0.213, -0.353, -0.059, 23.3, 50.3, -46.3),
 	K(0.888, 0.180, -0.221, -0.014, 8.6, 35.5, -25.2),
 	K(0.944, 0.105, -0.101, 0.009, 2.0, 18.2, -11.3),
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
@@ -341,6 +336,14 @@ MeleeMoves.KnifeSwing2 = { -- authored in camera space (tools/anim/melee_clips/K
 	K(0.595, -0.100, 0.640, -0.523, -29.7, -19.9, 5.4),
 	K(0.72, -0.101, 0.367, -0.229, -14.6, -18.2, 9.9), -- back
 	K(0.86, -0.034, 0.187, -0.102, -7.8, -8.3, 6.0),
+	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
+}
+
+MeleeMoves.KarambitDraw = { -- authored in camera space (tools/anim/melee_clips/Karambit.json, melee_author.py): the pull-out (melee_draw.py, user 2026-12-01): up from below on the right into the hold, one right-to-left flip round the ring on the way (MeleeMoves.drawSpin)
+	K(0, 0.270, -0.363, 0.328, 0.0, 0.0, -0.0), -- below the screen on the right
+	K(0.18, 0.071, -0.096, 0.073, 0.0, 0.0, -0.0), -- up into view, the fingers opening
+	K(0.5, -0.002, 0.005, -0.009, 0.0, 0.0, -0.0), -- the flip right to left round the ring, in view
+	K(0.8, -0.005, 0.007, -0.004, 0.0, 0.0, -0.0), -- caught, a touch past the hold
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 
@@ -491,6 +494,7 @@ MeleeMoves.flex = 0 -- the current swing's wrist bend (deg, about the fist's X),
 MeleeMoves.flexY = 0 -- and about the fist's Y (deg; mirrored swings flip it)
 MeleeMoves.leftSlide = Vector3.zero -- the current move's keyed left slide (camera space)
 MeleeMoves.spin = 0 -- the inspect's ring spin (deg about the extended index finger), read by Viewmodel
+MeleeMoves.spinAxis = nil -- a move's own spin axis (grip space), else the ring's hole axis
 MeleeMoves.spinBlend = 0 -- 0 = in the grip, 1 = out on the fingertip, its hole along the finger
 
 local function smooth01(t)
@@ -503,6 +507,16 @@ end
 -- axis) and how open the hand is (0 = the closed grip, 1 = the fingers off the handle while it spins).
 local SPINS = { { 0.045, 0.09, 360 }, { 0.125, 0.17, 360 }, { 0.24, 0.285, 360 }, { 0.885, 0.935, 360 } } -- (u from, u to, degrees:
 -- the video PoLxoSm76P0's flips at 0.67-0.84 s, 0.98-1.15 s, 1.41-1.58 s and the spin as it swings low left, 3.86-4.05 s)
+-- the Karambit's pull-out (user 2026-12-01: "a flip ... right to left (a horizontal flip)"): one turn round the ring as it
+-- rises (MeleeMoves.KarambitDraw), the fingers off the handle while it turns, closed again for the catch
+local DRAW_SPIN = { 0.22, 0.72, 360 } -- (+: the blade sweeps right to left across the front first; reviewed in Blender, melee.py spinAxisCam)
+function MeleeMoves.drawSpin(u: number): (number, number)
+	local a, b, deg = DRAW_SPIN[1], DRAW_SPIN[2], DRAW_SPIN[3]
+	local spin = deg * smooth01((u - a) / (b - a))
+	local open = smooth01((u - (a - 0.06)) / 0.06) * (1 - smooth01((u - b) / 0.08))
+	return spin % 360, open
+end
+
 function MeleeMoves.inspectSpin(u: number): (number, number)
 	local spin, open = 0, 0
 	for _, s in SPINS do
@@ -522,6 +536,7 @@ function MeleeMoves.pose(u: number, arg)
 	else
 		MeleeMoves.spin, MeleeMoves.spinBlend = 0, 0
 	end
+	MeleeMoves.spinAxis = arg.spinAxis -- (grip space; nil = the ring's own hole axis)
 	MeleeMoves.twist = tw * side
 	MeleeMoves.flex = wf
 	MeleeMoves.flexY = wy * side

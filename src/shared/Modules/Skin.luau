@@ -4,7 +4,7 @@
 -- neighbouring parts like one wrap instead of restarting on each part. Skins with cut-outs turn the parts Neon in the
 -- skin's glow colour under the texture, so the cut-outs glow.
 --   Skin.apply(model, key)   (Skin.apply(model, nil) = back to the gun's own look)
--- Left alone: glass, neon, see-through parts and the named bits that must keep their look (sights, lenses, the Nova's
+-- Tiny parts (under TINY of a tile) get the skin's plain Trim colour instead. Left alone: glass, neon, see-through parts and the named bits that must keep their look (sights, lenses, the Nova's
 -- jar, muzzle flash). A part hidden later (a mag during a reload) hides its textures with it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -24,6 +24,8 @@ local SKIP_MAT = {
 	[Enum.Material.ForceField] = true,
 }
 local SKIP_NAME = { "Lens", "Reticle", "Sight", "Dot", "Flash", "Muzzle", "Jar", "Glow", "Tip", "Laser" }
+
+local TINY = 0.14 -- parts whose longest side is under this share of the tile get no pattern
 
 local FACES = { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Top, Enum.NormalId.Bottom }
 
@@ -88,6 +90,11 @@ function Skin.apply(model: Model, key: string?)
 		if p:IsA("BasePart") and not skipped(p) then
 			local s = { color = p.Color, material = p.Material, textures = {}, conns = {} }
 			st[p] = s
+			-- tiny bits (screws, grip ridges, pins) take the plain trim colour: a pattern on them reads as confetti
+			if math.max(p.Size.X, p.Size.Y, p.Size.Z) < tile * TINY then
+				p.Material, p.Color = Enum.Material.SmoothPlastic, skin.Trim or Color3.fromRGB(18, 16, 22)
+				continue
+			end
 			if skin.Glow then
 				p.Material, p.Color = Enum.Material.Neon, skin.Glow
 			elseif skin.Base then

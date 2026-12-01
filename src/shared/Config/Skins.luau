@@ -55,20 +55,20 @@ return {
 		-- LEGENDARY
 		skin("Prism", "PRISM", "Legendary", "prism", 133040157975115, { Glow = rgb(235, 235, 255), Accent = rgb(30, 22, 48), Tile = 1.2 }),
 		-- 2026-12-02 set (user: "unique skins, look at CS:GO and Valorant skins", a CHROME and a GOLD, 10 more)
-		skin("Damascus", "DAMASCUS", "Uncommon", "damascus", 0, { Accent = rgb(30, 32, 36), Tile = 1.0 }),
-		skin("HeatTreated", "HEAT TREATED", "Unique", "heat_treated", 0, { Accent = rgb(40, 42, 48), Tile = 1.2 }),
-		skin("GildedTiger", "GILDED TIGER", "Unique", "gilded_tiger", 0, { Accent = rgb(60, 26, 8), Tile = 1.2 }),
-		skin("OilSlick", "OIL SLICK", "Unique", "oil_slick", 0, { Accent = rgb(12, 12, 16), Tile = 1.1 }),
-		skin("Ronin", "RONIN", "Unique", "ronin", 0, { Accent = rgb(20, 14, 14), Tile = 1.2 }),
-		skin("Vanguard", "VANGUARD", "Unique", "vanguard", 0, { Glow = rgb(60, 220, 255), Accent = rgb(255, 120, 30), Tile = 1.4 }),
-		skin("SunsetFade", "SUNSET FADE", "Epic", "sunset_fade", 0, { Accent = rgb(40, 20, 70), Tile = 1.6 }),
-		skin("Glitch", "GLITCH", "Epic", "glitch", 0, { Glow = rgb(255, 40, 180), Accent = rgb(10, 8, 16), Tile = 1.1 }),
-		skin("Sentinel", "SENTINEL", "Epic", "sentinel", 0, { Accent = rgb(22, 22, 26), Tile = 1.4 }),
-		skin("Spectre", "SPECTRE", "Epic", "spectre", 0, { Glow = rgb(180, 120, 255), Accent = rgb(14, 8, 26), Tile = 1.1 }),
-		skin("Chrome", "CHROME", "Epic", "brushed", 0, { Finish = { Color = rgb(210, 214, 220), Reflectance = 0.55 }, Accent = rgb(40, 42, 48), Tile = 1.0 }),
-		skin("Gold", "GOLD", "Legendary", "brushed", 0, { Finish = { Color = rgb(222, 176, 60), Reflectance = 0.35 }, Accent = rgb(60, 44, 16), Tile = 1.0 }),
+		skin("Damascus", "DAMASCUS", "Uncommon", "damascus", 98039116176412, { Accent = rgb(30, 32, 36), Tile = 1.0 }),
+		skin("HeatTreated", "HEAT TREATED", "Unique", "heat_treated", 130632677622801, { Accent = rgb(40, 42, 48), Tile = 1.2 }),
+		skin("GildedTiger", "GILDED TIGER", "Unique", "gilded_tiger", 118637908104529, { Accent = rgb(60, 26, 8), Tile = 1.2 }),
+		skin("OilSlick", "OIL SLICK", "Unique", "oil_slick", 123180286396817, { Accent = rgb(12, 12, 16), Tile = 1.1 }),
+		skin("Ronin", "RONIN", "Unique", "ronin", 106886575942231, { Accent = rgb(20, 14, 14), Tile = 1.2 }),
+		skin("Vanguard", "VANGUARD", "Unique", "vanguard", 122251478144787, { Glow = rgb(60, 220, 255), Accent = rgb(255, 120, 30), Tile = 1.4 }),
+		skin("SunsetFade", "SUNSET FADE", "Epic", "sunset_fade", 79532642276934, { Accent = rgb(40, 20, 70), Tile = 1.6 }),
+		skin("Glitch", "GLITCH", "Epic", "glitch", 118665159236782, { Glow = rgb(255, 40, 180), Accent = rgb(10, 8, 16), Tile = 1.1 }),
+		skin("Sentinel", "SENTINEL", "Epic", "sentinel", 123205063683291, { Accent = rgb(22, 22, 26), Tile = 1.4 }),
+		skin("Spectre", "SPECTRE", "Epic", "spectre", 105953834354854, { Glow = rgb(180, 120, 255), Accent = rgb(14, 8, 26), Tile = 1.1 }),
+		skin("Chrome", "CHROME", "Epic", "brushed", 112125382358493, { Finish = { Color = rgb(210, 214, 220), Reflectance = 0.55 }, Accent = rgb(40, 42, 48), Tile = 1.0 }),
+		skin("Gold", "GOLD", "Legendary", "brushed", 112125382358493, { Finish = { Color = rgb(222, 176, 60), Reflectance = 0.35 }, Accent = rgb(60, 44, 16), Tile = 1.0 }),
 		-- EXCLUSIVE (Credits only)
 		-- (2026-12-02: reworked for the new name; the key stays "Outbreak" so it stays owned)
-		skin("Outbreak", "DAWNBREAKER", "Exclusive", "dawnbreaker", 0, { Glow = rgb(255, 200, 90), Accent = rgb(20, 16, 40), Tile = 1.2 }),
+		skin("Outbreak", "DAWNBREAKER", "Exclusive", "dawnbreaker", 91063411633585, { Glow = rgb(255, 200, 90), Accent = rgb(20, 16, 40), Tile = 1.2 }),
 	},
 }

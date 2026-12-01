@@ -20,8 +20,8 @@ return {
 	GroundSlam = {
 		Name = "GROUND SLAM",
 		Cooldown = 10,
-		Hop = 36, -- up-speed off the ground when it starts grounded (studs/s)
-		Hang = 0.26, -- s rising before it drives down
+		Hop = 46, -- up-speed off the ground when it starts grounded (studs/s)
+		Hang = 0.32, -- s rising before it drives down (~6 studs up)
 		Drop = 110, -- down-speed into the floor
 		Radius = 14, -- the boss's is 16+ (and it concusses: this one never touches players)
 		Damage = 240, -- at the centre, half at the edge

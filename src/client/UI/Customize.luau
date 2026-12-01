@@ -1,7 +1,8 @@
 -- CUSTOMIZE page (menu button) = the LOADOUT screen. Config/Shop holds the items, Services/Shop checks every buy.
 -- Buy once, keep forever. Locked items wear a gold price banner. Clicking a locked starter puts it in your loadout
 -- for purchase; the header shows "LOADOUT  $X" (what your picks cost) and BUY pays it from Money.
--- Owned starters equip on click. Skins: grouped drop-downs, no skins exist yet. Abilities: priced, COMING SOON.
+-- Owned starters equip on click. Skins: grouped drop-downs, no skins exist yet. Abilities: bought, then one equipped
+-- (clicking the equipped one again takes it off the key).
 -- Right: our twist on presets: a live card of what you'll spawn with (gun silhouette + stat bars, knife, abilities).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -148,10 +149,12 @@ end
 local function cartTotal(set)
 	local total, keys = 0, {}
 	for _, key in pending do
-		for _, it in Shop.Starters do
-			if it.Key == key and not owns(it, set) then
-				total += it.Price
-				table.insert(keys, key)
+		for _, list in { Shop.Starters, Shop.Abilities } do
+			for _, it in list do
+				if it.Key == key and not owns(it, set) then
+					total += it.Price
+					table.insert(keys, key)
+				end
 			end
 		end
 	end
@@ -307,8 +310,8 @@ local function refresh()
 	for _, t in tiles do
 		local it = t.item
 		local have = owns(it, set)
-		local equipped = t.kind == "Starter" and (player:GetAttribute("Start" .. it.Slot) or Shop.Defaults[it.Slot]) == it.Key
-		local inCart = t.kind == "Starter" and pending[it.Slot] == it.Key
+		local equipped = it.Slot ~= nil and (player:GetAttribute("Start" .. it.Slot) or Shop.Defaults[it.Slot]) == it.Key
+		local inCart = it.Slot ~= nil and pending[it.Slot] == it.Key
 		t.banner.Visible = not have
 		t.bannerText.Text = (if it.Soon then "SOON  " else "") .. "$" .. commas(it.Price)
 		t.banner.BackgroundColor3 = if it.Soon then Theme.Dim else GOLD
@@ -347,10 +350,12 @@ for _, t in tiles do
 	t.b.Activated:Connect(function()
 		Sfx.play("MenuClick")
 		local it = t.item
-		if t.kind == "Ability" then
+		if it.Soon then
 			return say(it.Name .. " IS COMING SOON", false)
 		end
-		if owns(it, ownedSet()) then
+		if t.kind == "Ability" and owns(it, ownedSet()) and player:GetAttribute("StartAbility") == it.Key then
+			Net.fire("Shop", "equip", "Ability", "None") -- the equipped ability clicked again: taken off the key
+		elseif owns(it, ownedSet()) then
 			pending[it.Slot] = nil
 			Net.fire("Shop", "equip", it.Slot, it.Key)
 		else
@@ -383,7 +388,7 @@ Net.on("Shop", function(e)
 	refresh()
 end)
 
-for _, name in { "Owned", "StartGun", "StartKnife", "Money", "Level" } do
+for _, name in { "Owned", "StartGun", "StartKnife", "StartAbility", "Money", "Level" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
 		if page.Visible then
 			refresh()

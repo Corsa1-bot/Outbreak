@@ -16,6 +16,16 @@ local box = new("Frame", {
 	Parent = gui,
 })
 fit(box)
+-- below Roblox's top bar (user 2026-12-01: "the text is hidden by roblox's top bar"): the HUD ignores the inset, so
+-- the top is pushed down past the bar's live height (GuiService.TopbarInset), never higher than 4.5 % of the screen
+local GuiService = game:GetService("GuiService")
+local function place()
+	local bar = GuiService.TopbarInset.Height
+	box.Position = UDim2.new(0.03, 0, 0, math.max(gui.AbsoluteSize.Y * 0.045, bar + 10))
+end
+GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+place()
 
 new("TextLabel", {
 	Text = "ROUND",

@@ -92,8 +92,11 @@ Boss.Kinds = {
 			Radius = { 7, 11 }, Release = 1.15, Rise = 1.6, Depth = 5 },
 		-- the roar: drawn-in breath, then a blast at Release. Anyone within Range it can see takes Damage (down to half at
 		-- the edge) and is slowed to Slow x for Time s (Concussion's stun path: blur, ringing ears, legs easing back)
+		-- Hold (user 2026-12-01): she stands still screaming this long after the blast, the breath and ripples pouring out,
+		-- turning toward her target by only TurnRate deg/s; every Pulse s the scream re-stuns whoever is still in Range
+		-- (Damage lands once, at the blast)
 		Howl = { On = true, Every = 11, EnragedEvery = 8, Max = 26, Release = 0.75, Range = 30, Damage = 22, Slow = 0.45, Time = 2.6,
-			StunDelay = 0.25, StunPower = 0.45 },
+			StunDelay = 0.25, StunPower = 0.45, Hold = 5, TurnRate = 8, Pulse = 1 },
 		Slam = { Every = 10, EnragedEvery = 7 },
 	},
 }

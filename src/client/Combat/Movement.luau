@@ -15,7 +15,8 @@ local Settings = require(script.Parent.Parent.Settings)
 local player = Players.LocalPlayer
 local Key = Enum.KeyCode
 
-local Movement = { sprint = 0, crouch = 0 }
+-- extraDrop (studs) / extraMult (walk speed) are driven by Combat/Ability (the slide drops the eye; the scream slows you)
+local Movement = { sprint = 0, crouch = 0, extraDrop = 0, extraMult = 1 }
 
 local wantSprint, crouchToggle, crouchHeld = false, false, false
 local sprinting = false
@@ -84,6 +85,10 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		return
 	end
 	local key = input.KeyCode
+	-- the ability key wins over an old crouch bind on the same key (C was crouch before the abilities, 2026-12-01)
+	if key == Settings.key("KeyAbility") and (player:GetAttribute("StartAbility") or "None") ~= "None" then
+		return
+	end
 	if key == Settings.key("KeySprint") or key == Key.ButtonL3 then
 		wantSprint = Settings.get("SprintMode") ~= "TOGGLE" or not wantSprint
 		crouchToggle = false
@@ -146,6 +151,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local mult = downed and cfg.DownedMult or sprinting and cfg.SprintMult or Movement.crouched() and cfg.CrouchMult or 1
 	mult *= 1 - (1 - cfg.AimMult) * Aim.amount()
 	mult *= player:GetAttribute("SlowMult") or 1 -- concussed by a boss slam (Boss/Concussion)
+	mult *= Movement.extraMult
 	local held = Weapons[player:GetAttribute("Weapon")]
 	mult *= type(held) == "table" and held.MoveMult or 1 -- heavy guns walk slower
 	local speed = (player:GetAttribute("BaseWalkSpeed") or 16) * mult
@@ -158,7 +164,7 @@ RunService.RenderStepped:Connect(function(dt)
 	dropSpring.target = downed and cfg.DownedDrop or Movement.crouched() and cfg.CrouchDrop or 0
 	Movement.sprint = math.clamp(sprintSpring:update(dt), 0, 1)
 	Movement.crouch = math.clamp(crouchSpring:update(dt), 0, 1)
-	hum.CameraOffset = Vector3.new(0, -dropSpring:update(dt), 0)
+	hum.CameraOffset = Vector3.new(0, -dropSpring:update(dt) - Movement.extraDrop, 0)
 end)
 
 return Movement

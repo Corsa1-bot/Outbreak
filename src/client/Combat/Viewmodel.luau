@@ -1489,6 +1489,7 @@ local fall = Spring.new(0, 12, 0.45)
 local strafe = Spring.new(Vector3.zero, 8, 0.8)
 local bobT = 0
 local quickW = 0 -- quick-knife: how far below the screen (0 = up)
+local abilityCF = CFrame.identity -- camera space, set every frame by Combat/Ability (Viewmodel.setAbility)
 local calm = 1 -- melee sway: 1 at rest, 0 under a swing (eased)
 local lastCam
 local wasGrounded = true
@@ -1754,6 +1755,9 @@ function endQuick()
 		quickBack, quickW, action = nil, 0, nil
 		swap(back)
 	end
+end
+function Viewmodel.setAbility(cf: CFrame)
+	abilityCF = cf
 end
 function Viewmodel.knifeOut(): boolean
 	return current == "Knife"
@@ -2037,6 +2041,9 @@ local function update(dt)
 	if low > 0.001 then
 		local at = action.arg.lowAt
 		drop, tip = ID:Lerp(CFrame.new(at.Position), low), ID:Lerp(at.Rotation, low)
+	end
+	if abilityCF ~= ID then
+		drop = drop * abilityCF -- (Combat/Ability: the arms through a slide / dash / slam / scream)
 	end
 	local qWant = 0
 	if action and action.quick then

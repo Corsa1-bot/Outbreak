@@ -12,6 +12,7 @@ local Zombies = require(script.Parent.Zombies)
 local Combat = require(script.Parent.Combat)
 local Unlocks = require(script.Parent.Unlocks)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
+local Abilities = require(ReplicatedStorage.Shared.Config.Abilities)
 
 local Admin = {}
 
@@ -78,6 +79,10 @@ end
 
 function COMMANDS.give(player, arg)
 	local name = tostring(arg or "")
+	if Abilities[name] or name == "None" then -- an ability on the key (testing: not bought, not saved)
+		player:SetAttribute("StartAbility", name)
+		return reply(player, "Ability: " .. (Abilities[name] and Abilities[name].Name or "none"))
+	end
 	local cfg = Weapons[name]
 	if type(cfg) ~= "table" or not (cfg.Mag or cfg.Melee or cfg.KnifeSlot) or not player:GetAttribute("Slot1") then
 		return reply(player, "Usage: /give <weapon key> (in a match)", true)

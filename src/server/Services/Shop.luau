@@ -102,6 +102,11 @@ end
 local function equip(player, slot, key)
 	local it = type(key) == "string" and ITEMS[key]
 	local picks = PlayerData.loadout(player)
+	if picks and slot == "Ability" and key == "None" then
+		picks.Ability = nil -- nothing on the ability key
+		publish(player)
+		return
+	end
 	if not picks or not Config.Defaults[slot] or not it or it.Slot ~= slot or not owns(player, key) then
 		return
 	end

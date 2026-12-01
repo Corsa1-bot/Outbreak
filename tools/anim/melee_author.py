@@ -11,7 +11,7 @@ between the neighbouring keys (E8); "face" overrides it, "roll" (deg) turns the 
 right of and behind the fist), never from in front of the camera.
 Each key becomes a MeleeMoves K(u, p, r) relative to the rest hold: K = E^-1 * HIP^-1 * G * E with the arm grip
 G = CFrame(fist) * (W * HOLD^-1).rotation. Writes the move tables into src/client/Combat/MeleeMoves.luau.
-  python tools/anim/melee_author.py <Weapon> [--dry]"""
+  python tools/anim/melee_author.py <Weapon> [--dry] [--only=Move[,Move]]"""
 import sys, os, re, json, math
 import numpy as np
 
@@ -518,7 +518,7 @@ def solve(weapon, write=True):
                     rots = roll
                 else:
                     rots = [settle(slerp(A[:3, :3], B[:3, :3], t), flexed(hold, w)) for t, w in zip(ps, wms)]
-                    if mv.get("noMid") and n:
+                    if mv.get("noMid") and n > 0:  # (n is -1 on a gap with no turn at all)
                         def score(Rs):
                             seq = [A[:3, :3]] + Rs + [B[:3, :3]]
                             steps = [rot_angle(seq[k], seq[k + 1]) for k in range(len(seq) - 1)]
@@ -600,7 +600,10 @@ def solve(weapon, write=True):
         out[name] = (mv, lines)
     if write:
         mm = open(MM_PATH, encoding="utf-8").read()
+        only = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--only=")), None)
         for name, (mv, lines) in out.items():
+            if only and name not in only:
+                continue  # (--only=Move[,Move]: write just these, the clip's other moves stay as they are)
             body = ["MeleeMoves.%s = { -- authored in camera space (tools/anim/melee_clips/%s.json, melee_author.py)%s" % (
                 name, weapon, (": " + mv["ref"]) if mv.get("ref") else "")]
             for u, p, r, note, ls, wf in lines:

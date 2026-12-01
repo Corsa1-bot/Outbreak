@@ -401,7 +401,10 @@ for shot in shots:
         ring = (hold @ Vector((*marks["Ring"], 1))).to_3d()
         h = (hold.to_3x3() @ Vector((1, 0, 0))).normalized()
         b = shot["spinOut"]
-        SP = T(*(ring + h * 0.05 * b)) @ Matrix.Rotation(math.radians(shot.get("spin", 0)), 4, h) @ T(*(-ring))
+        ax = h
+        if shot.get("spinAxisCam"):  # (the pull-out: round the camera's vertical, Viewmodel MeleeMoves.spinAxis)
+            ax = (hip.to_3x3().inverted() @ Vector(shot["spinAxisCam"])).normalized()
+        SP = T(*(ring + h * 0.05 * b)) @ Matrix.Rotation(math.radians(shot.get("spin", 0)), 4, ax) @ T(*(-ring))
         FLEX = SP @ FLEX
     W = G @ FLEX @ hold @ Matrix.Rotation(math.radians(tw), 4, "Z")
     for o, p in wparts:

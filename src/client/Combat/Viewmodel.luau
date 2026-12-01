@@ -55,7 +55,7 @@ local HIP = {
 	-- The business end points OUT into the world like the plain knife's blade: grip->head . camera look 0.70-0.84 (the
 	-- knife 0.92), the edge facing away; the fist low right, its forearm in from the bottom right. Solved + checked offline
 	-- (tools/anim/melee_solve.py -> melee.py renders, dot check, whole-arm clip scan).
-	Karambit = CFrame.new(0.243, -0.321, -0.635) * CFrame.Angles(rad(92), rad(-30), rad(75)), -- 10 % further out than the ss2 fit (user 2026-11-30: "kind of close to camera")
+	Karambit = CFrame.new(0.303, -0.391, -0.635) * CFrame.Angles(rad(92), rad(-30), rad(75)), -- 10 % further out than the ss2 fit (user 2026-11-30: "kind of close to camera"); down and right a touch, same depth (user 2026-12-01 screenshot)
 	Hawk = CFrame.new(0.600, -0.389, -0.666) * CFrame.Angles(rad(28), rad(40), rad(-33)),
 	-- the katana: blade up and out ahead, the right fist low on the grip by the pommel, the left above it by the guard
 	Tsukiyo = CFrame.new(0.303, -0.783, -0.981) * CFrame.Angles(rad(48), rad(60), rad(-70)),
@@ -1555,11 +1555,22 @@ function Viewmodel.setShown(shown)
 	arms.model.Parent = shown and workspace.CurrentCamera or nil
 end
 
+-- the Karambit's pull-out (user 2026-12-01: "a flip of the karambit ... from right to left (a horizontal flip)"):
+-- MeleeMoves.KarambitDraw rises from below on the right while the knife turns once, flat, round the camera's vertical
+-- through the ring (MeleeMoves.drawSpin), the fingers open for it
+local DRAW_TIME = 0.7
 function Viewmodel.equip(name)
 	quickBack = nil
 	loading.target = 0
 	swap(name)
-	play(Poses.equip, weapons[name].left and 0.42 or 0.32)
+	local key = name == "Knife" and KnifeSlot.key(player) or name
+	local draw = MeleeMoves[key .. "Draw"]
+	if draw and weapons[name].ring and HIP[key] then
+		play(MeleeMoves.pose, DRAW_TIME, { keys = draw, side = 1, spin = MeleeMoves.drawSpin,
+			spinAxis = HIP[key]:VectorToObjectSpace(Vector3.yAxis) })
+	else
+		play(Poses.equip, weapons[name].left and 0.42 or 0.32)
+	end
 	GunFX.equip(weapons[name])
 end
 
@@ -1985,7 +1996,10 @@ local function update(dt)
 			-- weapon = grip * SPIN * flex * hold: the knife flips round the index finger in its ring (the hole's axis),
 			-- worked 0.05 out along the finger while the hand is open (C1 gains SPIN^-1 on the right)
 			local r = gunNow.ring
-			local spin = CFrame.new(r.at + r.axis * (0.05 * spinBlendNow)) * CFrame.fromAxisAngle(r.axis, rad(spinNow))
+			-- (the pull-out turns round the CAMERA's vertical through the ring instead: a flat, horizontal flip, user
+			-- 2026-12-01; MeleeMoves.spinAxis = that axis in grip space)
+			local ax = MeleeMoves.spinAxis or r.axis
+			local spin = CFrame.new(r.at + r.axis * (0.05 * spinBlendNow)) * CFrame.fromAxisAngle(ax, rad(spinNow))
 				* CFrame.new(-r.at)
 			c1 = c1 * spin:Inverse()
 		end

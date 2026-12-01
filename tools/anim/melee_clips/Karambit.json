@@ -676,6 +676,103 @@
      "rest": true
     }
    ]
+  },
+  "KarambitDraw": {
+   "time": 0.7,
+   "hit": 0,
+   "noMid": true,
+   "keepTime": true,
+   "keys": [
+    {
+     "u": 0.0,
+     "fist": [
+      0.503,
+      -0.891,
+      -0.485
+     ],
+     "aim": [
+      1.4136,
+      -1.2071,
+      -0.7511
+     ],
+     "face": [
+      0.3471,
+      0.9346,
+      0.0776
+     ],
+     "autoRoll": false,
+     "maxLead": 180,
+     "note": "below the screen on the right"
+    },
+    {
+     "u": 0.18,
+     "fist": [
+      0.363,
+      -0.511,
+      -0.595
+     ],
+     "aim": [
+      1.2736,
+      -0.8271,
+      -0.8611
+     ],
+     "face": [
+      0.3471,
+      0.9346,
+      0.0776
+     ],
+     "autoRoll": false,
+     "maxLead": 180,
+     "note": "up into view, the fingers opening"
+    },
+    {
+     "u": 0.5,
+     "fist": [
+      0.303,
+      -0.381,
+      -0.635
+     ],
+     "aim": [
+      1.2136,
+      -0.6971,
+      -0.9011
+     ],
+     "face": [
+      0.3471,
+      0.9346,
+      0.0776
+     ],
+     "autoRoll": false,
+     "maxLead": 180,
+     "note": "the flip right to left round the ring, in view"
+    },
+    {
+     "u": 0.8,
+     "fist": [
+      0.298,
+      -0.383,
+      -0.638
+     ],
+     "aim": [
+      1.2086,
+      -0.6991,
+      -0.9041
+     ],
+     "face": [
+      0.3471,
+      0.9346,
+      0.0776
+     ],
+     "autoRoll": false,
+     "maxLead": 180,
+     "note": "caught, a touch past the hold"
+    },
+    {
+     "u": 1,
+     "rest": true
+    }
+   ],
+   "ref": "the pull-out (melee_draw.py, user 2026-12-01): up from below on the right into the hold, one right-to-left flip round the ring on the way (MeleeMoves.drawSpin)"
   }
  }
 }

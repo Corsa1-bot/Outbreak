@@ -121,7 +121,7 @@ end
 -- the walk fades out, the knees give, the head lolls back to one side, the arms drop out, and it sags and tips away
 -- from the killing shot. Then the joints go loose (Gore.ragdoll) and it falls from that pose.
 local TweenService = game:GetService("TweenService")
-local STAGGER = 0.38
+local STAGGER = 0.32
 local rad = math.rad
 local function stagger(zombie: Model)
 	local hum = zombie:FindFirstChildOfClass("Humanoid")
@@ -157,8 +157,9 @@ local function stagger(zombie: Model)
 	dir = dir.Magnitude > 0.05 and dir.Unit or -root.CFrame.LookVector
 	local axis = Vector3.yAxis:Cross(dir)
 	root.Anchored = true
-	local to = CFrame.new(root.Position - Vector3.new(0, 0.45, 0)) * CFrame.fromAxisAngle(axis.Magnitude > 0.01 and axis.Unit or Vector3.xAxis, rad(16)) * root.CFrame.Rotation
+	local to = CFrame.new(root.Position - Vector3.new(0, 0.7, 0) + dir * 0.3) * CFrame.fromAxisAngle(axis.Magnitude > 0.01 and axis.Unit or Vector3.xAxis, rad(24)) * root.CFrame.Rotation
 	TweenService:Create(root, ease, { CFrame = to }):Play()
+	zombie:SetAttribute("FallDir", dir)
 	return STAGGER
 end
 
@@ -179,7 +180,18 @@ local function onDeath(zombie: Model)
 	task.delay(hold, function()
 		if zombie.Parent then
 			step("ragdoll", function()
-				Gore.ragdoll(zombie, zombie:GetAttribute("KillDir"), zombie:FindFirstChild(zombie:GetAttribute("KillPart") or ""))
+				local fall = zombie:GetAttribute("FallDir")
+				if hold > 0 and typeof(fall) == "Vector3" then
+					-- after the stagger: go limp and keep tipping the way it was going (the hit's upward pop made it bounce)
+					Gore.ragdoll(zombie)
+					for _, p in zombie:GetChildren() do
+						if p:IsA("BasePart") then
+							p.AssemblyLinearVelocity = fall * 7 + Vector3.new(0, -4, 0)
+						end
+					end
+				else
+					Gore.ragdoll(zombie, zombie:GetAttribute("KillDir"), zombie:FindFirstChild(zombie:GetAttribute("KillPart") or ""))
+				end
 			end)
 		end
 	end)

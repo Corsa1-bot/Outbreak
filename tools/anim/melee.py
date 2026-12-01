@@ -355,10 +355,19 @@ def lm2d(G, hold, tw, name):
 
 
 trace = []
+P0 = P
 for shot in shots:
     name = shot["weapon"]
     wparts, marks = weapon(name)
     hip = lua_cframe(shot.get("hip") or vm_expr("HIP", name))
+    # shot "run" (0..1): the melee run pose (Viewmodel MELEE_RUN: a camera-space offset + a turn about the fist), applied to
+    # everything in view, like Viewmodel's drop
+    P = P0
+    m = shot.get("run") and re.search(r"\n\t%s = \{ at = Vector3\.new\(([^)]*)\), turn = (CFrame[^}]*?) \}" % name, VM)
+    if m:
+        at = [float(v) for v in m.group(1).split(",")]
+        hp = hip.translation
+        P = P0 @ T(*at) @ T(*hp) @ lua_cframe(m.group(2).strip()) @ T(*(-hp))  # (the full pose: run = 1)
     hold_expr = shot.get("hold") or vm_expr("HOLD", name)
     hold = lua_cframe(hold_expr) if hold_expr else Matrix.Identity(4)
     sp = simple(name)

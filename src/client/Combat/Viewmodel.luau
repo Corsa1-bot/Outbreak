@@ -140,8 +140,8 @@ local SPRINT = {
 -- the weapon tipped out, pumping with the stride; camera-space offset + a turn about the fist. It replaces the gun
 -- sprint tilt (which also bent every swing made at a run) and blends out fast under a swing.
 local MELEE_RUN = {
-	Hawk = { at = Vector3.new(0.22, -0.17, 0.06), turn = CFrame.Angles(rad(-14), rad(-8), rad(-26)) }, -- out wide right, head tipped out
-	Firebreak = { at = Vector3.new(0.12, -0.2, 0.05), turn = CFrame.Angles(rad(-16), rad(12), rad(-32)) }, -- low across the body, both hands on
+	Hawk = { at = Vector3.new(0.09, -0.08, 0.02), turn = CFrame.Angles(rad(-8), rad(-4), rad(-14)) }, -- out wider right, head tipped out
+	Firebreak = { at = Vector3.new(0.05, -0.1, 0.03), turn = CFrame.Angles(rad(-8), rad(5), rad(-16)) }, -- lower, tipped across, both hands on
 }
 local runW = 0 -- how far into the melee run pose (eased)
 -- long guns: muzzle down and across the body

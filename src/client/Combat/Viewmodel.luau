@@ -136,6 +136,14 @@ local SPRINT = {
 	Coachgun = CFrame.new(-0.1, -0.12, 0.12) * CFrame.Angles(rad(-20), rad(30), rad(16)),
 	Sovereign =CFrame.new(-0.08, -0.22, 0.12) * CFrame.Angles(rad(-28), rad(38), rad(24)), -- the pistol's sprint
 }
+-- melee carried at a run (user 2026-12-01, "look how other games do it": CoD / Dying Light): the arm wider and lower,
+-- the weapon tipped out, pumping with the stride; camera-space offset + a turn about the fist. It replaces the gun
+-- sprint tilt (which also bent every swing made at a run) and blends out fast under a swing.
+local MELEE_RUN = {
+	Hawk = { at = Vector3.new(0.22, -0.17, 0.06), turn = CFrame.Angles(rad(-14), rad(-8), rad(-26)) }, -- out wide right, head tipped out
+	Firebreak = { at = Vector3.new(0.12, -0.2, 0.05), turn = CFrame.Angles(rad(-16), rad(12), rad(-32)) }, -- low across the body, both hands on
+}
+local runW = 0 -- how far into the melee run pose (eased)
 -- long guns: muzzle down and across the body
 local LONG_SPRINT = CFrame.new(-0.12, -0.24, 0.16) * CFrame.Angles(rad(-24), rad(45), rad(16))
 local CROUCH = CFrame.new(-0.02, -0.035, 0.02) * CFrame.Angles(0, 0, rad(-3))
@@ -2008,7 +2016,8 @@ local function update(dt)
 		end
 		gunNow.aimWas = a
 	end
-	hold = hold * ID:Lerp(SPRINT[current] or LONG_SPRINT, sprint) * ID:Lerp(CROUCH, Movement.crouch * (1 - a))
+	local meleeRun = MELEE_RUN[gunNow.name]
+	hold = hold * (meleeRun and ID or ID:Lerp(SPRINT[current] or LONG_SPRINT, sprint)) * ID:Lerp(CROUCH, Movement.crouch * (1 - a))
 	local drop, tip = ID, ID
 	if low > 0.001 then
 		local at = action.arg.lowAt
@@ -2038,6 +2047,21 @@ local function update(dt)
 	if quickW > 0.001 then
 		drop = drop * ID:Lerp(QUICK_LOW, quickW)
 	end
+	if meleeRun then
+		-- out fast when a swing starts (0.07 s), back in gently after (0.2 s)
+		local want = action == nil and sprint or 0
+		runW += (want - runW) * math.min(1, dt * (want < runW and 14 or 5))
+		if runW > 0.001 then
+			local hp = hold.Position
+			local pump = math.sin(bobT)
+			local stride = CFrame.new(pump * 0.035, -math.abs(math.cos(bobT)) * 0.03, 0)
+				* CFrame.new(hp) * CFrame.Angles(rad(pump * 5), 0, rad(pump * 4)) * CFrame.new(-hp)
+			local pose = CFrame.new(meleeRun.at) * CFrame.new(hp) * meleeRun.turn * CFrame.new(-hp)
+			drop = drop * ID:Lerp(pose * stride, runW)
+		end
+	else
+		runW = 0
+	end
 	if isMeleeView(current) or current == "Knife" then
 		-- melee sway (user 2026-12-01: "a little sway ... staying still/moving"): standing, a slow figure-eight drift and
 		-- roll; walking, the blade swings with the stride (bobT) on top of the bob; it fades out under a swing
@@ -2059,11 +2083,15 @@ local function update(dt)
 	local shoulder = R6_SHOULDER[gunNow.name]
 	if shoulder and r6Grip and r6Grip.Parent then
 		-- the R6 block from the fist to the shoulder (+Z of the blocks runs fist -> shoulder)
+		-- this frame's grip, worked out from the root just placed (reading the attachment's WorldPosition here returns
+		-- LAST frame's: on a fast swing the 3.6-stud block then pointed where the hand had been and its far end flicked
+		-- across the right of the screen, user 2026-12-01 "arm residue")
 		local body = cam * move * breathe * swayCF * drop
-		local fist = r6Grip.WorldPosition
+		local gripCF = arms.root.CFrame * arms.rootToGrip
+		local fist = gripCF.Position
 		local to = body:PointToWorldSpace(shoulder) - fist
 		local cf = CFrame.lookAt(fist, fist - to)
-		local p0 = r6Grip.Parent.CFrame:Inverse()
+		local p0 = (gripCF * r6Grip.CFrame:Inverse()):Inverse()
 		r6RightEnd:FindFirstChildOfClass("Motor6D").C0 = p0 * cf
 		r6Right:FindFirstChildOfClass("Motor6D").C0 = p0 * cf * CFrame.new(0, 0, R6_END / 2 + R6_LEN / 2)
 	end

@@ -418,27 +418,16 @@ local function lodge(player, zombie, head: BasePart, pos: Vector3)
 	end)
 end
 
--- The server keeps the combo (a client can't pick the best Mult / Big move every swing). Every swing reaches here at its
--- contact (misses too), so from the last one's contact time: idle past ComboReset after it ended = move 1, else the
--- next move. Within 0.15 s of that line (ping jitter) the client's own pick between the two is taken.
+-- The server keeps the combo (a client can't pick the best Mult / Big move every swing): the moves go round as a
+-- pattern, 1, 2, 3, 1 ... and never start over while the same melee stays in hand (user 2026-12-01: "shouldnt reset
+-- moves just going through them like a pattern"; Combat/Melee on the client does the same).
 local combos = {} -- [player] = { name, i, at }
-local function comboIndex(player, name: string, cfg, move): number
-	local n = #cfg.Moves
+local function comboIndex(player, name: string, cfg, _move): number
 	local st = combos[player]
 	if not st or st.name ~= name or not cfg.Moves[st.i] then
 		return 1
 	end
-	local nextI = st.i % n + 1
-	local prev, nxt = cfg.Moves[st.i], cfg.Moves[nextI]
-	-- contact-to-contact gap minus the two contacts' offsets = the idle between the last swing's end and this one's start
-	local idle = (os.clock() - st.at) - prev.Time + prev.Hit - nxt.Hit
-	local reset = cfg.ComboReset or 0.35 -- (user 2026-11-30: a click after a pause starts the combo over)
-	if idle > reset + 0.15 then
-		return 1
-	elseif idle < reset - 0.15 then
-		return nextI
-	end
-	return move == 1 and 1 or nextI
+	return st.i % #cfg.Moves + 1
 end
 
 -- One swing of a main-slot melee: hits = { {part, pos}, ... } the client's cut found (up to cfg.Hits zombies, one

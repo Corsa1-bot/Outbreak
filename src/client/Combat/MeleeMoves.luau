@@ -24,9 +24,9 @@ local MeleeMoves = {}
 -- crossed the screen in one frame read as a pop): the peak sits ~0.08 before contact with a key between.
 MeleeMoves.AxeOverhead = { -- authored in camera space (tools/anim/melee_clips/Firebreak.json, melee_author.py): arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the chest in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; contact: through the crosshair
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.06, -0.151, -0.204, -0.035, -6.3, 12.8, -10.7),
+	K(0.06, -0.157, -0.196, -0.030, -7.1, 12.3, -10.8),
 	K(0.12, -0.301, -0.403, -0.080, -12.0, 25.6, -20.8), -- a small sink, the head tips back
-	K(0.21, -0.278, -0.459, -0.086, -6.0, 24.5, -3.3),
+	K(0.21, -0.289, -0.475, -0.088, -4.5, 24.1, -4.5),
 	K(0.3, -0.264, -0.504, -0.111, 3.2, 24.5, 11.8), -- lifted and cocked over the right shoulder
 	K(0.38, -0.242, -0.502, -0.133, 5.9, 25.1, 17.4), -- held: the weight at the top
 	K(0.405, -0.244, -0.484, -0.119, -2.8, 24.3, 3.1),
@@ -40,17 +40,16 @@ MeleeMoves.AxeOverhead = { -- authored in camera space (tools/anim/melee_clips/F
 	K(0.5525, -0.043, -0.312, -0.268, -28.2, 60.5, -100.5),
 	K(0.575, 0.094, -0.374, -0.372, -3.7, 74.3, -141.5),
 	K(0.62, -0.172, -0.375, -0.206, -29.3, 53.4, -107.1), -- the weight carries it below the screen
-	K(0.66, 0.123, -0.440, -0.281, -0.3, 80.5, -138.6),
-	K(0.68, 0.185, -0.455, -0.297, -101.4, 82.5, -16.5),
-	K(0.7, 0.236, -0.438, -0.334, -116.8, 69.8, 20.1),
-	K(0.74, 0.124, -0.473, -0.023, -49.8, 44.3, 3.8),
-	K(0.78, 0.018, -0.578, 0.156, -25.1, 33.0, -5.3),
-	K(0.82, -0.083, -0.611, 0.281, -14.2, 28.4, -19.8), -- recovery: hauled back up from below on the right
-	K(0.91, -0.041, -0.309, 0.148, -7.1, 14.3, -10.4),
+	K(0.665, -0.310, -0.345, -0.123, -9.3, 41.6, -150.3),
+	K(0.71, -0.800, -0.646, 0.049, -6.7, 14.0, -100.8), -- carried back across low, out of view
+	K(0.765, -1.150, -0.598, -0.231, -6.4, -41.3, -92.8),
+	K(0.82, -0.616, -0.529, 0.356, -6.8, 5.5, -69.3), -- recovery: hauled back up from below on the right
+	K(0.88, -0.414, -0.576, 0.143, 7.6, -6.6, -24.9),
+	K(0.94, -0.213, -0.254, 0.106, -0.5, -0.1, -18.7),
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 -- a flat cleave: laid over on its side, swept from the right across to the left
-MeleeMoves.AxeCleave = { -- authored in camera space (tools/anim/melee_clips/Firebreak.json, melee_author.py): arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the chest in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; contact: through the crosshair
+MeleeMoves.AxeCleave = { -- authored in camera space (tools/anim/melee_clips/Firebreak.json, melee_author.py): arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the chest in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; follow-through down-left
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 	K(0.0333, -0.075, -0.285, -0.062, 9.5, 12.0, -14.8),
 	K(0.0667, -0.154, -0.552, -0.145, 21.6, 24.0, -30.6),
@@ -64,64 +63,54 @@ MeleeMoves.AxeCleave = { -- authored in camera space (tools/anim/melee_clips/Fir
 	K(0.389, 0.078, -0.705, -0.451, 11.4, 58.2, -25.5),
 	K(0.4235, -0.158, -0.744, -0.318, 29.7, 49.6, -87.7), -- contact: through the crosshair
 	K(0.4426, 0.023, -0.712, -0.431, 45.8, 70.7, -117.8),
-	K(0.4522, 0.094, -0.703, -0.527, 80.2, 77.2, -158.7),
 	K(0.4617, 0.144, -0.702, -0.643, 125.8, 74.4, -211.0),
 	K(0.4809, 0.029, -0.739, -0.514, 72.9, 73.2, -165.8),
 	K(0.5, -0.116, -0.747, -0.411, 41.9, 64.0, -142.7), -- follow-through down-left
-	K(0.55, -0.123, -0.782, -0.432, 59.5, 66.2, -176.2),
+	K(0.55, -0.127, -0.769, -0.424, 56.3, 66.4, -173.7),
 	K(0.6, -0.146, -0.816, -0.467, 72.0, 65.3, -206.0), -- off the bottom left
-	K(0.644, -0.097, -0.834, -0.350, 76.7, 68.7, -190.3),
-	K(0.688, 0.020, -0.849, -0.362, 110.7, 72.3, -205.0),
-	K(0.732, 0.123, -0.807, -0.362, 153.8, 79.3, -221.5),
-	K(0.776, 0.186, -0.769, -0.268, 130.9, 93.0, -171.1),
-	K(0.787, 0.176, -0.790, -0.217, 4.9, 83.6, -41.5),
-	K(0.798, 0.163, -0.810, -0.171, 18.7, 78.8, -51.8),
-	K(0.82, 0.128, -0.849, -0.093, 29.5, 68.7, -55.4), -- recovery: back up from below on the right
-	K(0.865, 0.112, -0.661, -0.043, 15.5, 51.7, -34.9),
-	K(0.91, 0.083, -0.456, -0.009, 8.7, 34.2, -21.8),
-	K(0.955, 0.044, -0.235, 0.006, 3.9, 16.8, -10.7),
+	K(0.6275, -0.242, -0.815, -0.269, 48.2, 57.8, -176.7),
+	K(0.655, -0.325, -0.786, -0.128, 39.1, 45.6, -173.2),
+	K(0.6825, -0.614, -0.594, 0.011, 16.8, 19.0, -163.3),
+	K(0.71, -0.892, -0.962, -0.046, 25.5, 6.0, -106.6), -- carried back across low, out of view
+	K(0.765, -1.053, -0.936, -0.328, 37.2, -34.2, -65.1),
+	K(0.82, -0.514, -0.867, 0.205, 29.0, 16.7, -76.4), -- recovery: back up from below on the right
+	K(0.865, -0.291, -0.788, 0.019, 26.3, 10.5, -30.3),
+	K(0.91, -0.180, -0.521, 0.041, 15.0, 11.2, -24.8),
+	K(0.955, -0.104, -0.244, 0.043, 4.6, 7.5, -17.8),
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 -- one hand: a short, quick chop off the wrist (hand and forearm kept in view)
-MeleeMoves.AxeJab = { -- authored in camera space (tools/anim/melee_clips/Firebreak.json, melee_author.py): arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the chest in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; out to the upper right
+MeleeMoves.AxeJab = { -- authored in camera space (tools/anim/melee_clips/Firebreak.json, melee_author.py): arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the chest in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; carried on across
 	K(0, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
-	K(0.0243, -0.241, -0.046, 0.033, -8.8, -20.4, 9.4),
-	K(0.0486, -0.476, -0.071, 0.006, -19.0, -39.0, 18.1),
-	K(0.0729, -0.692, -0.089, -0.079, -32.4, -55.1, 24.6),
-	K(0.0971, -0.876, -0.111, -0.219, -53.1, -67.5, 25.4),
-	K(0.1093, -0.948, -0.122, -0.304, -68.0, -71.1, 22.0),
-	K(0.1214, -1.019, -0.150, -0.404, -86.8, -74.3, 14.7),
-	K(0.1336, -1.068, -0.174, -0.507, -104.6, -74.4, 8.9),
-	K(0.1457, -1.114, -0.218, -0.621, -122.3, -74.1, 3.3),
-	K(0.17, -1.158, -0.324, -0.855, -140.8, -69.8, 9.3), -- drawn across to the lower left
-	K(0.1781, -1.162, -0.323, -0.856, -148.2, -69.7, -3.2),
-	K(0.1863, -1.164, -0.324, -0.860, -155.3, -69.0, -15.3),
-	K(0.2025, -1.165, -0.332, -0.877, -166.9, -66.3, -37.1),
-	K(0.2188, -1.156, -0.340, -0.882, 4.6, -118.6, 111.6),
-	K(0.235, -1.141, -0.354, -0.900, 2.9, -127.9, 89.5), -- rising
-	K(0.2591, -1.130, -0.352, -0.937, 4.6, -133.7, 68.7),
-	K(0.2833, -1.090, -0.350, -0.970, 0.6, -135.6, 17.6), -- contact: up through the crosshair
-	K(0.3216, -0.999, -0.544, -1.006, 17.0, -145.6, 34.0),
-	K(0.36, -1.034, -0.283, -1.006, 22.1, -147.9, 23.3), -- out to the upper right
-	K(0.43, -1.032, -0.263, -0.995, 27.6, -149.4, 12.6),
-	K(0.5, -1.027, -0.222, -0.974, 15.3, -137.6, 23.1), -- past the right edge
-	K(0.63, -1.034, -0.461, -0.742, 3.3, -124.3, 32.0),
-	K(0.76, -0.995, -0.628, -0.460, -10.0, -105.9, 8.2), -- recovery: back down and up from below on the right
-	K(0.8, -0.924, -0.598, -0.339, -18.8, -101.2, -2.8),
-	K(0.81, -0.900, -0.583, -0.306, 140.4, -82.7, 154.4),
-	K(0.815, -0.887, -0.576, -0.291, 121.1, -83.8, 134.0),
-	K(0.82, -0.873, -0.570, -0.275, 109.2, -84.1, 121.6),
-	K(0.825, -0.857, -0.563, -0.261, 96.9, -84.0, 108.8),
-	K(0.8275, -0.849, -0.560, -0.254, 85.3, -83.7, 96.7),
-	K(0.83, -0.841, -0.557, -0.247, 75.2, -83.2, 86.1),
-	K(0.8325, -0.832, -0.554, -0.240, 60.2, -81.6, 70.1),
-	K(0.835, -0.824, -0.550, -0.233, 48.2, -79.8, 57.3),
-	K(0.84, -0.805, -0.544, -0.221, 40.1, -77.7, 48.5),
-	K(0.845, -0.788, -0.533, -0.205, 30.8, -72.9, 37.6),
-	K(0.85, -0.771, -0.522, -0.190, 23.1, -62.8, 26.8),
-	K(0.86, -0.732, -0.501, -0.162, 14.2, -41.8, 13.7),
-	K(0.88, -0.644, -0.460, -0.116, 7.5, -20.7, 5.5),
-	K(0.92, -0.448, -0.342, -0.038, 0.0, 0.0, 0.0),
+	K(0.0333, -0.021, -0.324, -0.083, 12.9, 15.6, -14.0),
+	K(0.0667, -0.110, -0.630, -0.201, 30.7, 27.0, -32.9),
+	K(0.1, -0.269, -0.899, -0.328, 53.3, 31.7, -56.3), -- drawn back to the right
+	K(0.14, -0.270, -0.926, -0.352, 56.1, 28.8, -40.5),
+	K(0.18, -0.273, -0.936, -0.379, 61.5, 25.3, -26.3),
+	K(0.22, -0.279, -0.929, -0.407, 69.3, 21.6, -13.6), -- wound back out right, the head trailing
+	K(0.24, -0.268, -0.937, -0.398, 61.4, 25.4, -26.5),
+	K(0.26, -0.260, -0.928, -0.390, 55.9, 29.0, -40.9),
+	K(0.28, -0.255, -0.901, -0.384, 53.1, 31.9, -57.1), -- the sweep: the arms lead
+	K(0.2933, -0.228, -0.895, -0.383, 50.0, 39.1, -70.5),
+	K(0.3067, -0.203, -0.875, -0.390, 48.7, 44.8, -85.6),
+	K(0.32, -0.183, -0.843, -0.406, 49.2, 48.5, -102.5), -- contact: level through the crosshair
+	K(0.3333, -0.005, -0.811, -0.519, 71.8, 66.3, -134.5),
+	K(0.3467, 0.111, -0.770, -0.714, 129.3, 68.8, -200.9),
+	K(0.3733, 0.006, -0.827, -0.642, 105.0, 62.4, -196.8),
+	K(0.4, -0.154, -0.846, -0.519, 70.4, 60.7, -168.8), -- carried on across
+	K(0.45, -0.171, -0.865, -0.532, 83.7, 60.2, -198.7),
+	K(0.5, -0.204, -0.906, -0.576, 94.4, 56.7, -225.9), -- off the left
+	K(0.528, -0.290, -0.899, -0.345, 66.3, 56.4, -188.1),
+	K(0.556, -0.330, -0.905, -0.228, 57.6, 48.9, -180.8),
+	K(0.584, -0.412, -0.850, -0.092, 45.4, 37.3, -176.1),
+	K(0.612, -0.736, -0.608, 0.017, 19.1, 8.8, -163.7),
+	K(0.64, -0.919, -1.030, -0.099, 33.7, 3.5, -107.3), -- carried back across low, out of view
+	K(0.71, -0.997, -1.017, -0.386, 48.3, -29.1, -59.2),
+	K(0.78, -0.495, -0.956, 0.105, 42.1, 19.2, -80.5), -- recovery: back up from below on the right
+	K(0.835, -0.233, -0.823, -0.049, 32.7, 17.2, -32.3),
+	K(0.89, -0.143, -0.554, -0.003, 19.4, 15.7, -26.4),
+	K(0.945, -0.079, -0.267, 0.022, 7.0, 9.9, -17.9),
+	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 
 -- KATANA: a fast diagonal draw from high right to low left (twice in the combo, round a flat cut)

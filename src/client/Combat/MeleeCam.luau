@@ -28,22 +28,24 @@ MeleeCam.keys = {
 		{ 0.68, -0.8, 1.2, -1.4 },
 		{ 1, 0, 0, 0 },
 	},
-	-- the light backhand: a small lean left, then right with the head
+	-- the third swing, a flat sweep (2026-12-01, replacing the rising backhand the user called "bad"): the view turns
+	-- right with the draw back, then swings left and rolls with the sweep
 	AxeJab = {
 		{ 0, 0, 0, 0 },
-		{ 0.14, 0.2, 0.8, -0.8 },
-		{ 0.3, 0.6, -1.4, 1.6 },
-		{ 0.45, 0.3, -1.6, 1.4 },
+		{ 0.22, 0.3, -1.6, 1.4 },
+		{ 0.32, -0.4, 1.2, -2.0 },
+		{ 0.45, -0.6, 2.2, -2.4 },
+		{ 0.7, -0.2, 0.8, -0.8 },
 		{ 1, 0, 0, 0 },
 	},
 	-- Hawk: a lighter version of the Firebreak's (one hand, a short haft)
-	HawkChop = {
+	HawkChop = { -- (retimed to the 2026-12-01 arc chop: cocked at 0.16, contact 0.245)
 		{ 0, 0, 0, 0 },
-		{ 0.13, 1.2, -0.4, 0.8 },
-		{ 0.28, 0.6, -0.2, 0.4 },
-		{ 0.36, -1.8, 0.6, -1.4 },
-		{ 0.48, -2.2, 0.6, -1.0 },
-		{ 0.72, -0.6, 0.2, -0.2 },
+		{ 0.1, 1.2, -0.4, 0.8 },
+		{ 0.19, 0.6, -0.2, 0.4 },
+		{ 0.25, -1.8, 0.6, -1.4 },
+		{ 0.34, -2.2, 0.6, -1.0 },
+		{ 0.6, -0.6, 0.2, -0.2 },
 		{ 1, 0, 0, 0 },
 	},
 	-- the plain knife (user refs 2026-11-30): the view follows the swing right, and rolls with the slash down-left (ss3

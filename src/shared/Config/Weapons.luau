@@ -682,7 +682,7 @@ return {
 	-- between swings, Range = studs from the eye, Arc = half-angle (deg) of the cut, Hits = most zombies one swing cuts,
 	-- HitDelay = s from the click to the cut, Lunge = studs the swing carries you to the target. Kills are melee kills.
 	-- Fuel (Ripsaw): attr Fuel_<key> 0..Fuel, Burn per s grinding, Regen per s after RegenDelay s idle; Full Load fills it.
-	-- Moves (feel pass 2026-11-27): the swings in turn, starting over after ComboReset s idle. Time = s per swing (the
+	-- Moves (feel pass 2026-11-27): the swings in turn, as a pattern (never starting over, 2026-12-01). Time = s per swing (the
 	-- server's gap), Hit = s to contact, Mult = damage share, Big = a heavy swing (a killing blow throws the head / limb off
 	-- hard; on a live zombie an arm can come off), OneHand = the left hand lets go. Stick = chance a head hit (not Big)
 	-- lodges the blade: it holds, then yanks free. HitStop = s the swing freezes on contact.
@@ -704,7 +704,7 @@ return {
 			{ Name = "KatanaDiag", Time = 0.55, Hit = 0.2 }, -- (a mirrored return cut ran off the bottom right)
 			{ Name = "KatanaThrust", Time = 0.45, Hit = 0.14, Mult = 0.6, OneHand = true },
 		},
-		ComboReset = 0.35, -- (user 2026-11-30: the next swing only within ~0.35 s of the last one ending, else swing 1 again)
+		-- (no ComboReset: the moves cycle as a pattern, user 2026-12-01)
 		Stick = 0.25,
 		HitStop = 0.06,
 	},
@@ -723,9 +723,8 @@ return {
 		Moves = {
 			{ Name = "AxeOverhead", Time = 1, Hit = 0.47, Big = true },
 			{ Name = "AxeCleave", Time = 0.85, Hit = 0.36, Mult = 0.85 },
-			{ Name = "AxeJab", Time = 0.6, Hit = 0.17, Mult = 0.45 }, -- two hands: the left fist stays on the haft in view (review: one-handed it floated)
+			{ Name = "AxeJab", Time = 0.75, Hit = 0.24, Mult = 0.45 }, -- the flat sweep (2026-12-01; was a rising backhand)
 		},
-		ComboReset = 0.35,
 		Stick = 0.35,
 		HitStop = 0.1,
 	},

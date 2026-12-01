@@ -158,21 +158,42 @@
      "note": "the weight carries it below the screen"
     },
     {
-     "u": 0.82,
+     "u": 0.71,
      "fist": [
-      0.6,
-      -0.85,
-      -0.5
+      0.15,
+      -1.0,
+      -0.4
      ],
      "aim": [
-      0.7009,
-      0.0075,
-      -1.0044
+      0.3006,
+      -1.3515,
+      -1.324
      ],
      "face": [
-      -0.4275,
-      -0.4204,
-      -0.8003
+      -0.5834,
+      -0.7862,
+      0.204
+     ],
+     "autoRoll": false,
+     "maxLead": 180,
+     "note": "carried back across low, out of view"
+    },
+    {
+     "u": 0.82,
+     "fist": [
+      0.62,
+      -0.85,
+      -0.45
+     ],
+     "aim": [
+      1.0215,
+      -0.6994,
+      -1.3534
+     ],
+     "face": [
+      -0.4103,
+      -0.8523,
+      -0.3244
      ],
      "autoRoll": false,
      "maxLead": 180,
@@ -189,7 +210,7 @@
   "AxeCleave": {
    "time": 0.85,
    "hit": 0.36,
-   "ref": "arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the chest in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; contact: through the crosshair",
+   "ref": "arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the chest in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; follow-through down-left",
    "keys": [
     {
      "u": 0,
@@ -322,21 +343,42 @@
      "note": "off the bottom left"
     },
     {
-     "u": 0.82,
+     "u": 0.71,
      "fist": [
-      0.6,
-      -0.85,
-      -0.5
+      0.15,
+      -1.0,
+      -0.4
      ],
      "aim": [
-      0.7009,
-      0.0075,
-      -1.0044
+      0.3006,
+      -1.3515,
+      -1.324
      ],
      "face": [
-      -0.9518,
-      -0.0644,
-      -0.2999
+      -0.922,
+      -0.3872,
+      -0.003
+     ],
+     "autoRoll": false,
+     "maxLead": 180,
+     "note": "carried back across low, out of view"
+    },
+    {
+     "u": 0.82,
+     "fist": [
+      0.62,
+      -0.85,
+      -0.45
+     ],
+     "aim": [
+      1.0215,
+      -0.6994,
+      -1.3534
+     ],
+     "face": [
+      -0.8193,
+      -0.3819,
+      -0.4278
      ],
      "autoRoll": false,
      "maxLead": 180,
@@ -351,139 +393,181 @@
    "keepTime": true
   },
   "AxeJab": {
-   "time": 0.6,
-   "hit": 0.17,
-   "ref": "arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the chest in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; out to the upper right",
+   "time": 0.75,
+   "hit": 0.24,
+   "ref": "arc model (tools/anim/melee_arcs.py, user 2026-12-01 'angles dont make sense'): the arm turns about the chest in one plane, the haft out along it (trailing on the wind-up, snapping past after contact), the edge facing the travel; carried on across",
    "keys": [
     {
      "u": 0,
      "rest": true
     },
     {
-     "u": 0.17,
+     "u": 0.1,
      "fist": [
-      -0.0533,
-      -1.045,
-      -0.4233
+      0.5125,
+      -0.6448,
+      -0.5525
      ],
      "aim": [
-      -0.7961,
-      -1.7016,
-      -0.5536
+      1.2,
+      -0.2112,
+      -1.135
      ],
      "face": [
-      0.0891,
-      0.5807,
-      -0.8092
+      -0.7906,
+      0.1287,
+      -0.5986
      ],
      "autoRoll": false,
      "maxLead": 180,
-     "note": "drawn across to the lower left"
+     "note": "drawn back to the right"
     },
     {
-     "u": 0.235,
+     "u": 0.22,
      "fist": [
-      0.0173,
-      -0.8461,
-      -0.6351
+      0.624,
+      -0.7319,
+      -0.3287
      ],
      "aim": [
-      -0.6053,
-      -0.9953,
-      -1.4033
+      1.5989,
+      -0.6209,
+      -0.1359
      ],
      "face": [
-      0.5615,
-      0.7581,
-      -0.3316
+      -0.3019,
+      0.3705,
+      -0.8784
      ],
      "autoRoll": false,
      "maxLead": 180,
-     "note": "rising"
+     "note": "wound back out right, the head trailing"
     },
     {
-     "u": 0.2833,
+     "u": 0.28,
      "fist": [
-      0.1903,
-      -0.647,
-      -0.6808
+      0.4655,
+      -0.6341,
+      -0.5943
      ],
      "aim": [
-      0.0659,
-      -0.2239,
-      -1.5784
+      1.1416,
+      -0.1975,
+      -1.1878
      ],
      "face": [
-      0.7531,
-      0.6292,
-      0.1921
+      -0.8635,
+      0.0646,
+      -0.5001
      ],
      "autoRoll": false,
      "maxLead": 180,
-     "note": "contact: up through the crosshair"
+     "note": "the sweep: the arms lead"
     },
     {
-     "u": 0.36,
+     "u": 0.32,
      "fist": [
-      0.3922,
-      -0.5286,
-      -0.5467
+      0.1884,
+      -0.6406,
+      -0.6998
      ],
      "aim": [
-      0.8396,
-      0.2161,
-      -1.042
+      0.0652,
+      -0.2217,
+      -1.5995
      ],
      "face": [
-      0.698,
-      0.2941,
-      0.6529
+      -0.9747,
+      -0.2214,
+      0.0304
      ],
      "autoRoll": false,
      "maxLead": 180,
-     "note": "out to the upper right"
+     "note": "contact: level through the crosshair"
+    },
+    {
+     "u": 0.4,
+     "fist": [
+      -0.0941,
+      -0.763,
+      -0.5732
+     ],
+     "aim": [
+      -0.935,
+      -0.6768,
+      -1.1075
+     ],
+     "face": [
+      -0.6718,
+      -0.4377,
+      0.5975
+     ],
+     "autoRoll": false,
+     "maxLead": 180,
+     "note": "carried on across"
     },
     {
      "u": 0.5,
      "fist": [
-      0.4947,
-      -0.532,
-      -0.3741
+      -0.1591,
+      -0.8954,
+      -0.3333
      ],
      "aim": [
-      1.1852,
-      0.1888,
-      -0.4347
+      -1.1331,
+      -1.1193,
+      -0.2975
      ],
      "face": [
-      0.4932,
-      -0.0403,
-      0.869
+      -0.1275,
+      -0.4612,
+      0.8781
      ],
      "autoRoll": false,
      "maxLead": 180,
-     "note": "past the right edge"
+     "note": "off the left"
     },
     {
-     "u": 0.76,
+     "u": 0.64,
      "fist": [
-      0.6,
-      -0.85,
-      -0.5
+      0.15,
+      -1.0,
+      -0.4
      ],
      "aim": [
-      0.7009,
-      0.0075,
-      -1.0044
+      0.3006,
+      -1.3515,
+      -1.324
      ],
      "face": [
-      0.8197,
-      0.2157,
-      0.5307
+      -0.9646,
+      -0.2567,
+      -0.0596
      ],
      "autoRoll": false,
      "maxLead": 180,
-     "note": "recovery: back down and up from below on the right"
+     "note": "carried back across low, out of view"
+    },
+    {
+     "u": 0.78,
+     "fist": [
+      0.62,
+      -0.85,
+      -0.45
+     ],
+     "aim": [
+      1.0215,
+      -0.6994,
+      -1.3534
+     ],
+     "face": [
+      -0.8893,
+      -0.1719,
+      -0.4239
+     ],
+     "autoRoll": false,
+     "maxLead": 180,
+     "note": "recovery: back up from below on the right"
     },
     {
      "u": 1,

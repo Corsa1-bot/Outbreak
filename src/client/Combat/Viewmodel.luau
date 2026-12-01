@@ -1334,6 +1334,21 @@ for _, name in names do
 	weapons[name] = gun
 end
 
+-- weapon skins (Config/Skins, Shared/Modules/Skin): player attr Skin_<gun> = the skin on that gun; Studio preview attr
+-- SkinPreview = one skin on every gun
+local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
+local function skinAll()
+	for name, gun in weapons do
+		Skin.apply(gun.model, player:GetAttribute("Skin_" .. name) or player:GetAttribute("SkinPreview"))
+	end
+end
+player.AttributeChanged:Connect(function(attr)
+	if attr == "SkinPreview" or attr:sub(1, 5) == "Skin_" then
+		skinAll()
+	end
+end)
+skinAll()
+
 
 -- the shell the block hand loads into the pump shotgun
 local loadShell, loadShellMotor

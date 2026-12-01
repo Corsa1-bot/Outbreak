@@ -94,3 +94,18 @@
 - MODERATION: a blood-splatter tile got the user's account warned. No blood/gore/flesh in any upload; upload 2 at a time
   (a 10-image upload_image batch timed out and dropped the Studio connection).
 - Lua: `cond and a or b` with a nil `a` falls to `b` (a Credits-only skin was sold for Money): use if-then-else.
+
+## 2026-12-02 DAWN round (#442)
+- Zombies near a player were CLIENT-owned (GetNetworkOwnershipAuto true, owner = the player): Roblox resets ownership
+  to auto when an assembly changes. Mover re-claims every 0.5 s (SetNetworkOwner(nil) when auto).
+- Server-owned NPCs still looked choppy: positions arrive ~40/s, so 1/3 of 60 fps frames showed no movement.
+  World/ZombieSmooth carries each root along its replicated velocity between updates (<=0.1 s). Measure with a
+  RenderPriority.Last probe: stalled frames 40/120 -> 0/120.
+- Death: anchored root + Motor6D C0 tweens for 0.32 s (stagger), then ragdoll with a soft push along the tip (the hit's
+  upward impulse after a stagger made it bounce).
+- Posture variety = C0 offsets per zombie on top of the shared clip (+ random clip phase and pace).
+- Skin skip names must be anchored/specific: "Tip" skipped the knife's TipUpper/TipLower (bare tip).
+- Game title = the root place's displayName (Open Cloud PATCH universes/{u}/places/{p}?updateMask=displayName);
+  the universe displayName PATCH is ignored.
+- Open Cloud asset uploads need the file's folder approved in Assistant Settings -> MCP Permissions.
+- Boss "stuck" tests: players placed in locked zones are unreachable by design; open the map (/open) first.

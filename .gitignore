@@ -21,3 +21,4 @@ __pycache__/
 # skin tile renders (tools/skins/skin_tex.py); only the contact sheet is kept
 tools/skins/out/*
 !tools/skins/out/sheet.jpg
+tools/vo/raw/

@@ -81,8 +81,12 @@ function Skin.apply(model: Model, key: string?)
 	if not skin or not skin.Texture or skin.Texture == 0 then
 		return
 	end
+	-- the tile follows the gun's middle dimension (its height), not its length: the cells come out the same size on a
+	-- pistol and a rifle (scaled to length, a rifle's were 3x a pistol's and its receiver showed one black cell)
 	local _, size = model:GetBoundingBox()
-	local tile = math.max(size.X, size.Y, size.Z) * (skin.Tile or 0.5)
+	local dims = { size.X, size.Y, size.Z }
+	table.sort(dims)
+	local tile = dims[2] * (skin.Tile or 1)
 	local pivot = model:GetPivot()
 	local id = "rbxassetid://" .. skin.Texture
 	local st = {}
@@ -91,8 +95,10 @@ function Skin.apply(model: Model, key: string?)
 		if p:IsA("BasePart") and not skipped(p) then
 			local s = { color = p.Color, material = p.Material, textures = {}, conns = {} }
 			st[p] = s
-			-- tiny bits (screws, grip ridges, pins) take the plain trim colour: a pattern on them reads as confetti
-			if math.max(p.Size.X, p.Size.Y, p.Size.Z) < tile * TINY then
+			-- tiny bits (screws, grip ridges, pins) and round parts take the plain trim colour: a pattern on them reads as confetti
+			-- (round parts too: a Texture smears into streaks round a cylinder or ball)
+			local round = p:IsA("Part") and (p.Shape == Enum.PartType.Cylinder or p.Shape == Enum.PartType.Ball)
+			if round or math.max(p.Size.X, p.Size.Y, p.Size.Z) < tile * TINY then
 				p.Material, p.Color = Enum.Material.SmoothPlastic, skin.Trim or Color3.fromRGB(18, 16, 22)
 				continue
 			end

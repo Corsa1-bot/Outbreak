@@ -77,7 +77,8 @@ SPEC = {
                 (0.47, 0, 0.5, 0, "contact: through the crosshair"),
                 (0.53, 45, 0.48, 12, "follow-through down"),
                 (0.62, 90, 0.42, 15, "the weight carries it below the screen"),
-                ("abs", 0.82, (0.6, -0.85, -0.5), (0.1, 0.85, -0.5), "recovery: hauled back up from below on the right"),
+                ("abs", 0.71, (0.15, -1.0, -0.4), (0.15, -0.35, -0.92), "carried back across low, out of view"),
+                ("abs", 0.82, (0.62, -0.85, -0.45), (0.4, 0.15, -0.9), "recovery: hauled back up from below on the right"),
             ]},
             # a diagonal cleave from the upper right down to the lower left
             "AxeCleave": {"time": 0.85, "hit": 0.36, "wind": (0.85, 0.55, -0.25), "rc": 0.5, "keys": [
@@ -87,16 +88,20 @@ SPEC = {
                 (0.4235, 0, 0.5, 0, "contact: through the crosshair"),
                 (0.5, 50, 0.48, 12, "follow-through down-left"),
                 (0.6, 100, 0.42, 15, "off the bottom left"),
-                ("abs", 0.82, (0.6, -0.85, -0.5), (0.1, 0.85, -0.5), "recovery: back up from below on the right"),
+                ("abs", 0.71, (0.15, -1.0, -0.4), (0.15, -0.35, -0.92), "carried back across low, out of view"),
+                ("abs", 0.82, (0.62, -0.85, -0.45), (0.4, 0.15, -0.9), "recovery: back up from below on the right"),
             ]},
-            # the light backhand: from low left, rising up through the crosshair, out the upper right
-            "AxeJab": {"time": 0.6, "hit": 0.17, "wind": (-0.7, -0.45, -0.4), "rc": 0.48, "keys": [
-                (0.17, -100, 0.4, -20, "drawn across to the lower left"),
-                (0.235, -45, 0.45, -12, "rising"),
-                (0.2833, 0, 0.48, 0, "contact: up through the crosshair"),
-                (0.36, 45, 0.46, 12, "out to the upper right"),
-                (0.5, 80, 0.42, 15, "past the right edge"),
-                ("abs", 0.76, (0.6, -0.85, -0.5), (0.1, 0.85, -0.5), "recovery: back down and up from below on the right"),
+            # the third swing: a flat sweep (user 2026-12-01: the rising backhand "doesnt make sense"): drawn back out to
+            # the right, level across the crosshair, carried on off the left
+            "AxeJab": {"time": 0.75, "hit": 0.24, "wind": (0.95, 0.3, -0.2), "rc": 0.5, "keys": [
+                (0.1, -55, 0.45, -8, "drawn back to the right"),
+                (0.22, -100, 0.4, -25, "wound back out right, the head trailing"),
+                (0.28, -45, 0.46, -15, "the sweep: the arms lead"),
+                (0.32, 0, 0.5, 0, "contact: level through the crosshair"),
+                (0.4, 50, 0.48, 12, "carried on across"),
+                (0.5, 95, 0.42, 15, "off the left"),
+                ("abs", 0.64, (0.15, -1.0, -0.4), (0.15, -0.35, -0.92), "carried back across low, out of view"),
+                ("abs", 0.78, (0.62, -0.85, -0.45), (0.4, 0.15, -0.9), "recovery: back up from below on the right"),
             ]},
         },
     },

@@ -139,7 +139,9 @@ function Knife.slash()
 	side = -side
 	-- knife-slot picks (Karambit / Hawk) swing their own moves in turn (MeleeMoves), with their own sounds (PICK)
 	local moves = cfg.Moves or (cfg.Name == "Knife" and KNIFE_MOVES) or nil
-	if now - lastEnd > COMBO_RESET or not Viewmodel.knifeOut() then
+	-- the plain knife's two swings start over unless clicked in a run (user 2026-11-30); the picks with a moveset (Hawk,
+	-- Karambit) cycle as a pattern and never start over (user 2026-12-01: "shouldnt reset moves")
+	if not cfg.Moves and (now - lastEnd > COMBO_RESET or not Viewmodel.knifeOut()) then
 		combo = 0 -- a quick-knife from a gun always opens with the first swing
 	end
 	local move = moves and moves[(combo % #moves) + 1]

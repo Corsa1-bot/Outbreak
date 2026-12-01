@@ -26,7 +26,7 @@ local Melee = { held = false }
 local last = -math.huge
 local side = -1
 local name, cfg
-local combo, lastEnd = 0, -math.huge -- which of cfg.Moves comes next; the combo starts over after ComboReset s idle
+local combo, lastEnd = 0, -math.huge -- which of cfg.Moves comes next (a pattern: never starts over, only on equip)
 
 -- per weapon sounds (Config/Sounds; melee sound pass 2026-11-28: each melee its own whoosh, flesh hit, head / lodge
 -- hit, a layer under it, and the old shared sound as a fallback) + camera kick scale. A swing into a wall hits the wall
@@ -117,7 +117,7 @@ function Melee.set(weapon: string?)
 	else
 		name, cfg = nil, nil
 	end
-	combo = 0
+	combo, lastMove, queued = 0, nil, false
 	Melee.held = false
 	Viewmodel.grind(false)
 	if cfg and cfg.Fuel then
@@ -275,10 +275,34 @@ local function cut(weapon, move)
 	return #sent
 end
 
+-- the combo is a pattern (user 2026-12-01: "spam clicking ... shouldnt reset moves just going through them like a
+-- pattern"): moves go 1, 2, 3, 1 ... and never start over mid-match (only on equip, Melee.set). The next swing may start
+-- once the last one is into its recovery (CHAIN of its Time, and never sooner than the server's stamp for the next move:
+-- Services/Combat, 0.7 x its Time); a click up to BUFFER early is kept and swung then, so spam clicks flow.
+local CHAIN, BUFFER = 0.85, 0.25
+local lastMove = nil
+local queued = false
 local function swing()
 	local now = os.clock()
-	if not cfg or now < lastEnd - 0.04 then -- a swing plays out (a press during it is caught by step while held)
+	if not cfg then
 		return
+	end
+	if not cfg.Hold and lastMove then
+		local nextMove = cfg.Moves[combo % #cfg.Moves + 1]
+		local readyAt = last + math.max(lastMove.Time * CHAIN, nextMove.Time * 0.75)
+		if now < readyAt then
+			if readyAt - now <= BUFFER and not queued then
+				queued = true
+				local weapon = name
+				task.delay(readyAt - now + 0.005, function()
+					queued = false
+					if name == weapon then
+						swing()
+					end
+				end)
+			end
+			return
+		end
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not root then
@@ -299,14 +323,12 @@ local function swing()
 		cut(weapon)
 		return
 	end
-	if now - lastEnd > (cfg.ComboReset or 0.35) then
-		combo = 0
-	end
 	combo = combo % #cfg.Moves + 1
 	local index = combo
 	local move = cfg.Moves[index]
 	last = now
 	lastEnd = now + move.Time
+	lastMove = move
 	side = move.Mirror and -1 or 1
 	Viewmodel.swing(move.Name, move.Time, side, move.OneHand)
 	local feel = FEEL[weapon] or FEEL.Tsukiyo

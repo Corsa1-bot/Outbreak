@@ -131,6 +131,10 @@ local function openCrate(player, key)
 	end
 	PlayerData.addCrates(player, key, -1)
 	local rarity = rollRarity(crate)
+	-- Studio test hook: workspace attr DevCrateRarity forces the rarity (checking the reveal effects)
+	if RunService:IsStudio() and workspace:GetAttribute("DevCrateRarity") then
+		rarity = workspace:GetAttribute("DevCrateRarity")
+	end
 	local pool, all = {}, {}
 	for _, s in SkinConfig.List do
 		local item = "Skin:" .. s.Key

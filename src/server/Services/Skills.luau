@@ -206,18 +206,14 @@ function Skills.start()
 	Players.PlayerRemoving:Connect(function(p)
 		last[p] = nil
 	end)
-	-- the Refund purchase (the game's only developer product so far: this is the receipt handler)
-	MarketplaceService.ProcessReceipt = function(info)
-		local player = Players:GetPlayerByUserId(info.PlayerId)
-		if info.ProductId == Tree.RefundProduct and Tree.RefundProduct ~= 0 then
-			if not player or not PlayerData.skills(player) then
-				return Enum.ProductPurchaseDecision.NotProcessedYet
-			end
-			refund(player)
-			return Enum.ProductPurchaseDecision.PurchaseGranted
+	-- the Refund purchase (Services/Receipts routes the receipt here)
+	require(script.Parent.Receipts).on(Tree.RefundProduct, function(player)
+		if not PlayerData.skills(player) then
+			return false
 		end
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
+		refund(player)
+		return true
+	end)
 	-- Adrenaline: below a quarter health, reload and move faster
 	task.spawn(function()
 		while true do

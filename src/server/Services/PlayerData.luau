@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Levels = require(ReplicatedStorage.Shared.Config.Levels)
+local Market = require(ReplicatedStorage.Shared.Config.Market)
 
 local store = DataStoreService:GetDataStore("PlayerData_v1")
 local PlayerData = {}
@@ -16,6 +17,7 @@ local owned = {} -- player -> { [key] = true }
 local loadout = {} -- player -> { Gun = key?, Knife = key? }
 local flags = {} -- player -> { [name] = true }
 local skills = {} -- player -> { [node key] = true } (Services/Skills)
+local pass = {} -- player -> { Season, Got } (battle pass; its XP lives in attr PassXP)
 
 local function key(player)
 	return "u" .. player.UserId
@@ -69,6 +71,9 @@ local function snapshot(player)
 		Loadout = loadout[player],
 		Flags = flags[player],
 		Skills = skills[player],
+		-- the shop (Services/Market): battle pass progress + the 1-hour XP boost's end (unix)
+		Pass = pass[player] and { Season = pass[player].Season, XP = player:GetAttribute("PassXP") or 0, Got = pass[player].Got } or nil,
+		BoostUntil = player:GetAttribute("XPBoostUntil"),
 	}
 end
 
@@ -111,16 +116,34 @@ function PlayerData.save(player)
 	pending -= 1
 end
 
+-- XP multiplier: 2 with the 2x XP pass or while the 1-hour boost runs (Services/Market sets the attrs)
+function PlayerData.xpMult(player): number
+	return (player:GetAttribute("XPPass") or (player:GetAttribute("XPBoostUntil") or 0) > os.time()) and 2 or 1
+end
+
+-- battle pass XP (x the XP multiplier); Services/Market watches PassXP and hands out the tier rewards
+function PlayerData.addPassXP(player, amount: number)
+	if pass[player] then
+		player:SetAttribute("PassXP", (player:GetAttribute("PassXP") or 0) + amount * PlayerData.xpMult(player))
+	end
+end
+
+-- the battle pass record { Season, Got = { ["F3"] = true, ["P3"] = true } } (a table you may write)
+function PlayerData.pass(player)
+	return pass[player]
+end
+
 function PlayerData.addKill(player)
-	local kills = player:GetAttribute("Kills") + 1
+	local kills = player:GetAttribute("Kills") + PlayerData.xpMult(player)
 	local level = player:GetAttribute("Level")
-	if kills >= Levels.killsGoal(level) then
+	while kills >= Levels.killsGoal(level) do
 		kills -= Levels.killsGoal(level)
 		level += 1
 		player:SetAttribute("Level", level)
 		player:SetAttribute("KillsGoal", Levels.killsGoal(level))
 	end
 	player:SetAttribute("Kills", kills)
+	PlayerData.addPassXP(player, Market.Pass.XP.Kill)
 end
 
 function PlayerData.hasCode(player, code: string): boolean
@@ -205,6 +228,14 @@ local function onJoin(player)
 	end
 	flags[player] = type(data.Flags) == "table" and data.Flags or {}
 	skills[player] = type(data.Skills) == "table" and data.Skills or {}
+	-- battle pass: a new season starts from zero
+	local p = type(data.Pass) == "table" and data.Pass or {}
+	if p.Season ~= Market.Pass.Season then
+		p = { Season = Market.Pass.Season, XP = 0, Got = {} }
+	end
+	pass[player] = { Season = p.Season, Got = type(p.Got) == "table" and p.Got or {} }
+	player:SetAttribute("PassXP", type(p.XP) == "number" and p.XP or 0)
+	player:SetAttribute("XPBoostUntil", type(data.BoostUntil) == "number" and data.BoostUntil or 0)
 	player:SetAttribute("Loaded", true)
 end
 
@@ -233,6 +264,7 @@ function PlayerData.start()
 		loadout[player] = nil
 		flags[player] = nil
 		skills[player] = nil
+		pass[player] = nil
 	end)
 	game:BindToClose(function()
 		for _, p in Players:GetPlayers() do

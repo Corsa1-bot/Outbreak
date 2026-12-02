@@ -7,6 +7,7 @@ local Points = require(ReplicatedStorage.Shared.Config.Points)
 local Rounds = require(ReplicatedStorage.Shared.Config.Rounds)
 local BossConfig = require(ReplicatedStorage.Shared.Config.Boss)
 local Levels = require(ReplicatedStorage.Shared.Config.Levels)
+local Market = require(ReplicatedStorage.Shared.Config.Market)
 local Survival = require(ReplicatedStorage.Shared.Config.Survival)
 local Survivors = require(script.Parent.Survivors)
 local PlayerData = require(script.Parent.PlayerData)
@@ -135,6 +136,9 @@ local function runGame()
 			continue -- jumped (admin /round): straight into the asked round, no banner or upgrade pick
 		end
 		roundEvent({ kind = "Survived", round = round, boss = tier ~= nil })
+		for _, p in Survivors.list() do
+			PlayerData.addPassXP(p, Market.Pass.XP.Round)
+		end
 		task.wait(Rounds.SurvivedTime)
 		Upgrades.offerAll(Survivors.list(), round)
 		task.wait(Rounds.ChosenTime)

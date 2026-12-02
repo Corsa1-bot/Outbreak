@@ -6,7 +6,7 @@ local NAMES = {
 	"Party", "PartyEvent", "Fire", "Knife", "Reload", "Equip", "HitConfirm", "Gore", "PlayerHurt",
 	"RoundEvent", "UpgradeOffer", "UpgradePick", "UpgradeChosen", "RepairPoints", "DropPicked",
 	"Settings", "SaveSettings", "Quit", "ReturnToLobby", "RedeemCode", "CodeResult",
-	"Boss", "ZombieFX", "Admin", "WallBuy", "WeaponFX", "Box", "Shop", "Ability", "AbilityFX", "Skills",
+	"Boss", "ZombieFX", "Admin", "WallBuy", "WeaponFX", "Box", "Shop", "Ability", "AbilityFX", "Skills", "Market",
 }
 
 local folder

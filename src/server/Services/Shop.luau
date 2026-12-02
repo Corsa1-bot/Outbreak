@@ -1,6 +1,6 @@
 -- Customise screen server side (Config/Shop): buy-once unlocks paid with saved Money, the starter gun/knife picks,
 -- and the one-off admin money grant. Client -> Shop:FireServer("buy", {keys}) | ("equip", "Gun"|"Knife", key).
---   ("buySkin", key, "Money"|"Credits") | ("skin", gun, key|"None") (weapon skins, Config/Skins).
+--   ("skin", gun, key|"None") (weapon skins, Config/Skins; skins come from crates / bundles: Services/Market).
 -- Server -> Shop:FireClient(player, {ok, text}). State the client reads: attrs Owned ("k1,k2,...", skins as "Skin:<Key>"),
 -- StartGun, StartKnife, Money, Credits, Skin_<gun>.
 local Players = game:GetService("Players")
@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Shop)
 local SkinConfig = require(ReplicatedStorage.Shared.Config.Skins)
+local Market = require(ReplicatedStorage.Shared.Config.Market)
 local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -64,8 +65,16 @@ local function publish(player)
 			table.insert(list, "Skin:" .. key)
 		end
 	end
+	for _, g in Market.Gloves do
+		if g.Credits == 0 or PlayerData.owns(player, "Glove:" .. g.Key) then
+			table.insert(list, "Glove:" .. g.Key)
+		end
+	end
 	player:SetAttribute("Owned", table.concat(list, ","))
 	local picks = PlayerData.loadout(player) or {}
+	-- the gloves on your hands (attr Gloves, Combat/Viewmodel colours the hands)
+	local glove = Market.GloveByKey[picks.Gloves or ""]
+	player:SetAttribute("Gloves", if glove and (glove.Credits == 0 or PlayerData.owns(player, "Glove:" .. glove.Key)) then glove.Key else Market.DefaultGlove)
 	-- the skin on each gun (attr Skin_<gun>, Combat/Viewmodel puts it on)
 	local skins = type(picks.Skins) == "table" and picks.Skins or {}
 	for name in Weapons do
@@ -125,30 +134,6 @@ local function buy(player, keys)
 	publish(player)
 	task.spawn(PlayerData.save, player)
 	reply(player, true, "UNLOCKED FOR $" .. commas(total))
-end
-
--- a skin bought with Money or Credits (Exclusive: Credits only)
-local function buySkin(player, key, currency)
-	local s = type(key) == "string" and SKINS[key]
-	if not s or (currency ~= "Money" and currency ~= "Credits") then
-		return reply(player, false, "UNKNOWN SKIN")
-	end
-	if PlayerData.owns(player, "Skin:" .. key) then
-		return reply(player, true, "ALREADY OWNED")
-	end
-	local price = if currency == "Money" then s.Price else s.Credits -- (not and/or: a nil Money price fell through to the Credits number)
-	if not price then
-		return reply(player, false, s.Name .. " IS CREDITS ONLY")
-	end
-	local have = player:GetAttribute(currency) or 0
-	if price > have then
-		return reply(player, false, currency == "Money" and "NOT ENOUGH MONEY" or "NOT ENOUGH CREDITS")
-	end
-	player:SetAttribute(currency, have - price)
-	PlayerData.grant(player, "Skin:" .. key)
-	publish(player)
-	task.spawn(PlayerData.save, player)
-	reply(player, true, s.Name .. " UNLOCKED")
 end
 
 -- put an owned skin on a gun ("None" takes it off)
@@ -214,6 +199,8 @@ local function onLoaded(player)
 	publish(player)
 end
 
+Shop.publish = publish
+
 function Shop.start()
 	local remote = Remotes.get("Shop")
 	remote.OnServerEvent:Connect(function(player, action, a, b)
@@ -229,8 +216,6 @@ function Shop.start()
 			buy(player, a)
 		elseif action == "equip" then
 			equip(player, a, b)
-		elseif action == "buySkin" then
-			buySkin(player, a, b)
 		elseif action == "skin" then
 			equipSkin(player, a, b)
 		end

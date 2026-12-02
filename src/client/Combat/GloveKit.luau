@@ -205,21 +205,41 @@ local function dressBlock(host: BasePart, g)
 		return tip * t + back * b + side * sd
 	end
 	host.Color, host.Material, host.Reflectance = g.Color, g.Material or Enum.Material.Leather, g.Reflectance or 0
-	local panel = g.Color:Lerp(Color3.new(0, 0, 0), 0.18)
-	local strap = panel:Lerp(Color3.new(0, 0, 0), 0.25)
-	local e = 0.006 -- how far a face piece stands proud
-	-- leather: the finger end and the palm face
-	add("Cap", box(0.012, B * 1.02, S * 1.02), at(L / 2 + e / 2, 0, 0), LEATHER, Enum.Material.Leather)
-	add("Palm", box(L * 0.7, 0.01, S * 0.86), at(L * 0.05, -B / 2 - e / 2, 0), LEATHER, Enum.Material.Leather)
-	-- the back: a padded panel, the knuckle guard at the finger end, a stitch line between
-	add("Pad", box(L * 0.42, 0.011, S * 0.8), at(-L * 0.02, B / 2 + e, 0), panel, Enum.Material.Fabric)
+	-- (round 2, user 2026-12-02: "you can't tell it's even a glove" - flat details on a block didn't read. The glove now
+	-- has its own silhouette: a flared gauntlet cuff wider than the sleeve, a thumb sticking out, the end split into
+	-- fingers, a raised knuckle guard)
+	local dark = g.Color:Lerp(Color3.new(0, 0, 0), 0.55)
+	local cuffC = g.Color:Lerp(Color3.new(0, 0, 0), 0.4)
+	local thumbSide = host:GetAttribute("GloveThumb") or 1
+	local e = 0.006
+	-- the cuff: a dark strap band round the wrist end
+	local cl = math.min(0.11, L * 0.36)
+	local ct = -L / 2 - cl * 0.25 + cl / 2
+	-- (a slim band, not a flare: seen from behind down the arm a wide cuff covered the hand)
+	add("Cuff", box(cl, B * 1.06, S * 1.06), at(ct, 0, 0), cuffC, Enum.Material.Fabric)
+	add("Tab", box(cl * 0.7, 0.02, S * 0.5), at(ct, B * 0.53 + 0.01, S * 0.1), VELCRO, Enum.Material.Fabric)
+	-- the knuckle guard: a raised hard bar across the back at the finger end, ridged
+	add("Guard", box(L * 0.2, 0.035, S * 0.94), at(L * 0.16, B / 2 + 0.0175, 0), PLATE)
 	for i = -1, 1 do
-		add("Knuckle", box(L * 0.2, 0.016, S * 0.27), at(L * 0.36, B / 2 + e, i * S * 0.31), PLATE)
+		add("GuardRidge", box(L * 0.2 + 0.004, 0.04, 0.012), at(L * 0.16, B / 2 + 0.02, i * S * 0.24), Color3.fromRGB(58, 60, 64))
 	end
-	add("Stitch", box(L * 0.4, 0.004, 0.006), at(-L * 0.02, B / 2 + e + 0.007, 0), STITCH)
-	-- the wrist: a strap round the far end, the velcro tab on the back
-	add("Strap", box(math.min(0.05, L * 0.22), B * 1.08, S * 1.08), at(-L / 2 + math.min(0.05, L * 0.22) / 2, 0, 0), strap, Enum.Material.Fabric)
-	add("Tab", box(math.min(0.04, L * 0.18), 0.016, S * 0.45), at(-L / 2 + math.min(0.05, L * 0.22) / 2, B * 0.54 + 0.008, S * 0.12), VELCRO, Enum.Material.Fabric)
+	-- the fingers: grooves split the end into four (over the back, round the finger end, under it), leather finger tips
+	for i = -1, 1 do
+		local sd = i * S * 0.25
+		add("Groove", box(L * 0.24, 0.008, 0.014), at(L * 0.38, B / 2 + 0.002, sd), dark)
+		add("Groove", box(0.008, B * 0.92, 0.014), at(L / 2 + 0.002, 0, sd), dark)
+		add("Groove", box(L * 0.24, 0.008, 0.014), at(L * 0.38, -B / 2 - 0.002, sd), dark)
+	end
+	add("Tips", box(0.014, B * 0.5, S * 0.98), at(L / 2 + e / 2, B * 0.2, 0), LEATHER, Enum.Material.Leather)
+	-- the thumb: a short block out of the side, angled forward, with a leather tip
+	local tl, tb, ts = L * 0.5, B * 0.42, S * 0.3
+	local thumbAt = at(L * 0.02, -B * 0.08, thumbSide * (S / 2 + ts / 2 - 0.004))
+	add("Thumb", box(tl, tb, ts), thumbAt, g.Color, g.Material or Enum.Material.Leather)
+	add("ThumbTip", box(0.03, tb * 1.06, ts * 1.06), thumbAt + tip * (tl / 2 - 0.012), LEATHER, Enum.Material.Leather)
+	-- the palm: leather
+	add("Palm", box(L * 0.6, 0.01, S * 0.86), at(-L * 0.02, -B / 2 - e / 2, 0), LEATHER, Enum.Material.Leather)
+	-- a stitch line down the back
+	add("Stitch", box(L * 0.32, 0.004, 0.006), at(-L * 0.12, B / 2 + 0.003, 0), STITCH)
 	if not sizeConns[host] then
 		sizeConns[host] = host:GetPropertyChangedSignal("Size"):Connect(function()
 			if current then

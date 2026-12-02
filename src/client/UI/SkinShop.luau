@@ -120,7 +120,29 @@ local row = new("ScrollingFrame", {
 	CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, Parent = content,
 }, {
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
+	-- room for the selected card's outline (the scroll frame clipped it at the top, user 2026-12-02)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 3), PaddingTop = UDim.new(0, 3), PaddingRight = UDim.new(0, 3) }),
 })
+
+-- the bundle skins' textures are fetched up front, so the showcase gun swaps skins at once instead of loading each one
+-- for a few seconds the first time it comes round (user 2026-12-02)
+task.spawn(function()
+	local list, seen = {}, {}
+	for _, b in Market.Bundles do
+		for _, item in b.Items do
+			local k = string.match(item, "^Skin:(.+)$")
+			local sk = k and SKIN[k]
+			if sk and sk.Texture and sk.Texture ~= 0 and not seen[sk.Texture] then
+				seen[sk.Texture] = true
+				table.insert(list, "rbxassetid://" .. sk.Texture)
+			end
+		end
+	end
+	table.insert(list, "rbxassetid://98551930641826") -- Skin's sheen layer
+	pcall(function()
+		game:GetService("ContentProvider"):PreloadAsync(list)
+	end)
+end)
 
 local featured = Market.Bundles[1].Key
 local bundleCards = {}

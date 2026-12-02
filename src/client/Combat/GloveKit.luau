@@ -186,21 +186,12 @@ local SLOT = {
 	Steel = { PLATE, Enum.Material.SmoothPlastic },
 	SteelWorn = { STITCH, Enum.Material.SmoothPlastic },
 }
--- the kit's real bounds (it doesn't fill its 1 x 1 x 1 envelope: the hand body is 0.88 x 0.7 x 0.56). Fitting the
--- envelope left the pads, stitching and plates INSIDE the block, which hid them (user 2026-12-02 "I still can't see
--- it"); the bounds are fitted to the block instead, so the kit's outer faces sit on (just over) the block's faces.
-local KMIN, KMAX = Vector3.one * math.huge, -Vector3.one * math.huge
-for _, e in FistKit do
-	local c, sz = e[4], e[3]
-	local h = Vector3.new(
-		(math.abs(c[4]) * sz[1] + math.abs(c[5]) * sz[2] + math.abs(c[6]) * sz[3]) / 2,
-		(math.abs(c[7]) * sz[1] + math.abs(c[8]) * sz[2] + math.abs(c[9]) * sz[3]) / 2,
-		(math.abs(c[10]) * sz[1] + math.abs(c[11]) * sz[2] + math.abs(c[12]) * sz[3]) / 2
-	)
-	local p = Vector3.new(c[1], c[2], c[3])
-	KMIN, KMAX = KMIN:Min(p - h), KMAX:Max(p + h)
-end
-local KSIZE, KMID = KMAX - KMIN, (KMAX + KMIN) / 2
+-- The kit's HAND BODY (its first box, "Hand": 0.88 x 0.7 x 0.56) is fitted to the block, so the block sits inside it
+-- and everything on the hand (pads, stitching, knuckle plates, fingers) stands proud of the block; the wrist strap and
+-- the fingers reach a little past it, like a real glove. (Fitting the kit's 1 x 1 x 1 envelope, or its outer bounds,
+-- left the details inside the block, which hid them: user 2026-12-02 "I still can't see it".)
+local KSIZE = Vector3.new(FistKit[1][3][1], FistKit[1][3][2], FistKit[1][3][3])
+local KMID = Vector3.new(FistKit[1][4][1], FistKit[1][4][2], FistKit[1][4][3])
 local blockOf = {} -- host -> its pieces (redressed when the host is resized, e.g. the Hawk's thinner R6 arm)
 local sizeConns = {}
 local current
@@ -220,7 +211,7 @@ local function dressBlock(host: BasePart, g)
 	local s = host.Size
 	-- the kit's 1 x 1 x 1 envelope stretched over the block, a hair over it so the kit's shell covers the block's faces
 	local dims = Vector3.new(math.abs(kx:Dot(s)), math.abs(back:Dot(s)), math.abs(kz:Dot(s)))
-	local k = dims * 1.06 / KSIZE
+	local k = dims * 1.03 / KSIZE
 	local basis = CFrame.fromMatrix(Vector3.zero, kx, back, kz)
 	local glove = g.Color
 	local gloveMat = g.Material or Enum.Material.Fabric

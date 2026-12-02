@@ -186,6 +186,12 @@ local SLOT = {
 	Steel = { PLATE, Enum.Material.SmoothPlastic },
 	SteelWorn = { STITCH, Enum.Material.SmoothPlastic },
 }
+-- The kit's HAND BODY (its first box, "Hand": 0.88 x 0.7 x 0.56) is fitted to the block, so the block sits inside it
+-- and everything on the hand (pads, stitching, knuckle plates, fingers) stands proud of the block; the wrist strap and
+-- the fingers reach a little past it, like a real glove. (Fitting the kit's 1 x 1 x 1 envelope, or its outer bounds,
+-- left the details inside the block, which hid them: user 2026-12-02 "I still can't see it".)
+local KSIZE = Vector3.new(FistKit[1][3][1], FistKit[1][3][2], FistKit[1][3][3])
+local KMID = Vector3.new(FistKit[1][4][1], FistKit[1][4][2], FistKit[1][4][3])
 local blockOf = {} -- host -> its pieces (redressed when the host is resized, e.g. the Hawk's thinner R6 arm)
 local sizeConns = {}
 local current
@@ -204,7 +210,8 @@ local function dressBlock(host: BasePart, g)
 	local mirror = host:GetAttribute("GloveLeft") == true
 	local s = host.Size
 	-- the kit's 1 x 1 x 1 envelope stretched over the block, a hair over it so the kit's shell covers the block's faces
-	local k = Vector3.new(math.abs(kx:Dot(s)), math.abs(back:Dot(s)), math.abs(kz:Dot(s))) * 1.03
+	local dims = Vector3.new(math.abs(kx:Dot(s)), math.abs(back:Dot(s)), math.abs(kz:Dot(s)))
+	local k = dims * 1.03 / KSIZE
 	local basis = CFrame.fromMatrix(Vector3.zero, kx, back, kz)
 	local glove = g.Color
 	local gloveMat = g.Material or Enum.Material.Fabric
@@ -222,7 +229,8 @@ local function dressBlock(host: BasePart, g)
 			return Vector3.new(axis.X * k.X, axis.Y * k.Y, axis.Z * k.Z).Magnitude
 		end
 		local sz = Vector3.new(size[1] * along(rot.XVector), size[2] * along(rot.YVector), size[3] * along(rot.ZVector))
-		local cf = basis * CFrame.new(x * k.X, c[2] * k.Y, c[3] * k.Z) * rot
+		local mx = if mirror then -KMID.X else KMID.X
+		local cf = basis * CFrame.new((x - mx) * k.X, (c[2] - KMID.Y) * k.Y, (c[3] - KMID.Z) * k.Z) * rot
 		if shape == "Cylinder" then -- a three.js cylinder runs along Y, a Roblox one along X
 			cf = cf * CFrame.Angles(0, 0, math.pi / 2)
 			sz = Vector3.new(sz.Y, sz.X, sz.Z)
@@ -253,7 +261,7 @@ local function dressBlock(host: BasePart, g)
 			local cf = basis * CFrame.new(0, y, z)
 			table.insert(mine, piece(host, "Cuff", Vector3.new(size.X, size.Y, size.Z), cf, color, material))
 		end
-		local cx, cy = k.X * 1.02, k.Y * 1.02
+		local cx, cy = dims.X * 1.05, dims.Y * 1.05
 		local band = math.min(0.08, cuffLen * 0.4)
 		local strap = glove:Lerp(Color3.new(0, 0, 0), 0.18):Lerp(Color3.new(0, 0, 0), 0.25)
 		add(Vector3.new(cx, cy, cuffLen), L / 2 + cuffLen / 2, 0, glove, gloveMat)

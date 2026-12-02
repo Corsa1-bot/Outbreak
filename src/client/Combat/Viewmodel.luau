@@ -568,7 +568,12 @@ local R6_W, R6_END, R6_LEN = 0.28, 0.26, 3.6 -- the block's cross-section, its g
 local FORE_GRIP = Vector3.new(0.989, 0.102, 0.107).Unit
 -- every R6-armed melee and its block's line (the Hawk keeps its posed forearm's line, so it sits where its arm was:
 -- user 2026-12-01 "hawk needs the r6 hand holding it in its current position")
-local R6_FORE = { Knife = FORE_GRIP, Hawk = Vector3.new(-0.166, 0.412, -0.726).Unit }
+-- (the Knife's arm, user 2026-12-02 "change the hold": it ran straight back at the camera, so only the end of the fist
+-- showed and the glove couldn't be seen. It now comes up from the bottom right with the back of the hand turned to the
+-- camera; the knife itself doesn't move. Measured live in Play: camera-space arm (0.6, -0.5, 0.62).)
+local R6_FORE = { Knife = Vector3.new(0.389, 0.906, -0.167).Unit, Hawk = Vector3.new(-0.166, 0.412, -0.726).Unit }
+-- the back of the hand per R6 weapon (grip space; the block's +X, where Combat/GloveKit puts the glove's back)
+local R6_BACK = { Knife = Vector3.new(-0.900, 0.335, -0.280) }
 local R6_HANG = { Hawk = 1.6 } -- (R6_SHOULDER below) how far back along the rest line the shoulder sits
 local R6_THIN = { Hawk = 0.9 } -- the block's cross-section per weapon (user 2026-12-01: the Hawk's arm ~10 % thinner)
 local r6Right, r6RightEnd
@@ -605,16 +610,14 @@ do
 		r6RightEnd = block("R6RightEnd", Vector3.new(R6_W, R6_W, R6_END), GLOVE, Enum.Material.Leather, grip.Parent, inHand * axes)
 		-- a block glove (Combat/GloveKit): grip space z runs back to the elbow, x is the back of the hand
 		r6RightEnd:SetAttribute("GloveTip", -Vector3.zAxis)
-		-- the glove's back (pads, stitching, knuckle plates) on the face the first-person camera sees (-Y here, measured
-		-- in Play; on +X it faced away and only the thumb side showed, user 2026-12-02 "I still can't see it")
-		r6RightEnd:SetAttribute("GloveBack", -Vector3.yAxis)
+		r6RightEnd:SetAttribute("GloveBack", Vector3.xAxis)
 		r6RightEnd:SetAttribute("GloveCuff", 0.22) -- the glove up the wrist (Combat/GloveKit): short, so its dark strap band shows on screen
 		r6Right = block("R6Right", Vector3.new(R6_W, R6_W, R6_LEN), fore.Color, fore.Material, grip.Parent,
 			inHand * axes * CFrame.new(0, 0, R6_END / 2 + R6_LEN / 2))
 		r6Grip = grip
-		r6Line = function(fg)
+		r6Line = function(fg, bk)
 			local z2 = -fg
-			local x2 = (Vector3.xAxis - z2 * z2.X).Unit
+			local x2 = if bk then (bk - z2 * bk:Dot(z2)).Unit else (Vector3.xAxis - z2 * z2.X).Unit
 			local a2 = CFrame.fromMatrix(Vector3.zero, x2, z2:Cross(x2), z2)
 			r6RightEnd:FindFirstChildOfClass("Motor6D").C0 = inHand * a2
 			r6Right:FindFirstChildOfClass("Motor6D").C0 = inHand * a2 * CFrame.new(0, 0, R6_END / 2 + R6_LEN / 2)
@@ -623,7 +626,7 @@ do
 end
 local function r6Arms(on, key)
 	if on and r6Line then
-		r6Line(R6_FORE[key] or FORE_GRIP)
+		r6Line(R6_FORE[key] or FORE_GRIP, R6_BACK[key])
 		local w = R6_W * (R6_THIN[key] or 1)
 		r6RightEnd.Size = Vector3.new(w, w, R6_END)
 		r6Right.Size = Vector3.new(w, w, R6_LEN)

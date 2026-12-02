@@ -145,10 +145,10 @@ return {
 	-- 2026-11-25: was a ringing metal clatter pitched up (read as breaking glass) -> a dull hit on loose ground
 	MagDrop = { Ids = { 9118768545, 9118767941 }, Volume = 0.3, Pitch = 1.15, Vary = 0.08, Length = 0.5 },
 	-- player footsteps, three styles to choose from (Config/Footsteps, World/Footsteps; user 2026-12-02)
-	StepBoots = { Ids = { 9114523161, 9114523351, 9114523345, 9114523358 }, Volume = 0.22, Pitch = 1.05, Vary = 0.03, VolVary = 0.08, Length = 0.25 }, -- foot stomp, hard floor
-	StepTactical = { Ids = { 9118250959, 9118250616, 9118249853, 9118247991, 9118255609 }, Volume = 0.2, Pitch = 0.82, Vary = 0.03, VolVary = 0.08, Length = 0.3 }, -- heavy step on concrete
+	StepBoots = { Ids = { 9114523161, 9114523351, 9114523345, 9114523358 }, Volume = 0.6, Pitch = 1.05, Vary = 0.03, VolVary = 0.08, Length = 0.25 }, -- foot stomp, hard floor
+	StepTactical = { Ids = { 9118250959, 9118250616, 9118249853, 9118247991 }, Volume = 0.2, Pitch = 0.82, Vary = 0.03, VolVary = 0.08, Length = 0.3 }, -- heavy step on concrete
 	StepGear = { Ids = { 9113823418, 9113823745, 9113823834 }, Volume = 0.12, Pitch = 1, Vary = 0.03, VolVary = 0.1, Length = 0.3 }, -- cloth / kit movement
-	StepScuff = { Ids = { 9118686201, 9118687051, 9118688017, 9118687065 }, Volume = 0.13, Pitch = 1.25, Vary = 0.03, VolVary = 0.1, Length = 0.22 }, -- gritty sole scuff
+	StepScuff = { Ids = { 9118686201, 9118687065 }, Volume = 0.35, Pitch = 1.25, Vary = 0.03, VolVary = 0.1, Length = 0.22 }, -- gritty sole scuff
 	StepCloth = { Ids = { 9113823418, 9113823745 }, Volume = 0.08, Pitch = 1.1, Vary = 0.03, VolVary = 0.1, Length = 0.25 },
 	-- own jump + landing (World/JumpSounds replaces the Roblox defaults)
 	Jump = { Ids = { 9113824230, 9113817566 }, Volume = 0.3, Pitch = 1.1, Vary = 0.06, VolVary = 0.1, Length = 0.35 },
@@ -175,11 +175,11 @@ return {
 	BossSmash = { Ids = { 9116477065, 9114036511 }, Volume = 0.6, Pitch = 0.9, Vary = 0.04 },
 	-- boss footfalls, a deep thump + a material layer per boss (user 2026-12-02: "add steps for each boss, make them heavy")
 	BossStep = { Id = 9116478399, Volume = 0.7, Pitch = 0.9, Vary = 0.03 },
-	BossStepBody = { Id = 9125404769, Volume = 0.45, Pitch = 0.8, Vary = 0.03, Length = 0.9 }, -- boomy giant footstep
+	BossStepBody = { Id = 9125404769, Volume = 0.45, Pitch = 0.8, Vary = 0.03, Length = 0.2 }, -- boomy giant footstep (a run of steps: the first only)
 	BossStepBoulder = { Id = 9114036511, Volume = 0.85, Pitch = 0.72, Vary = 0.03 }, -- deep impact, crunchy low end
-	BossStepRock = { Id = 9118588165, Volume = 0.35, Pitch = 0.78, Vary = 0.03, Length = 0.6 }, -- rock drop on concrete
+	BossStepRock = { Id = 9118588165, Volume = 0.35, Pitch = 0.78, Vary = 0.03, Length = 0.22 }, -- rock drop on concrete (first crack only)
 	BossStepSwell = { Id = 9116478399, Volume = 0.65, Pitch = 0.74, Vary = 0.03 },
-	BossStepWet = { Id = 9117283124, Volume = 0.4, Pitch = 0.7, Vary = 0.03 }, -- watery splatting smack
+	BossStepWet = { Id = 9117283124, Volume = 0.3, Pitch = 0.7, Vary = 0.03, Length = 0.3 }, -- watery splatting smack (SoundSkips: from the big splat)
 	BossStepHollow = { Id = 9116478399, Volume = 0.55, Pitch = 1.05, Vary = 0.03 },
 	BossStepBone = { Id = 9118685568, Volume = 0.35, Pitch = 1.1, Vary = 0.03 }, -- gritty chop into earth
 	-- boss weather (client Boss/Weather)

@@ -213,6 +213,23 @@ local function panel()
 		end
 	end)
 
+	-- STEPS +: the three footstep styles to choose from (user 2026-12-02), for everyone on the server
+	local StepCfg = require(game:GetService("ReplicatedStorage").Shared.Config.Footsteps)
+	local stepButtons = {}
+	for i, key in { "Boots", "Tactical", "Scuff" } do
+		local b = button(body, StepCfg.Styles[key].Label, 200 + i, function()
+			send("steps", key)
+		end)
+		b.BackgroundColor3 = Theme.Ink
+		b.Visible = false
+		table.insert(stepButtons, b)
+	end
+	button(body, "STEPS +", 14, function()
+		for _, b in stepButtons do
+			b.Visible = not b.Visible
+		end
+	end)
+
 	local function refresh()
 		gui.Enabled = workspace:GetAttribute("GameState") == "Playing"
 		if not gui.Enabled and open then

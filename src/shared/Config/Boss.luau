@@ -41,6 +41,11 @@ Boss.Slam = {
 	ConcussTime = 3.5,
 }
 Boss.Roar = 2.2
+-- Footfalls (user 2026-12-02: "add steps for each boss, make them heavy"): Sound = the deep thump, Layer = the material on
+-- top (Config/Sounds), Kick = camera kick scale up close, Dust = dust puffs. Played on each foot plant (Modules/BossPose).
+Boss.Step = { Sound = "BossStep", Layer = "BossStepBody", Kick = 1, Dust = 4 }
+-- The sky while he is up (client Boss/Weather): none | quake | acid | blood (user 2026-12-02)
+Boss.Weather = "none"
 Boss.HitReactEvery = 0.2 -- flinch each time this fraction of health goes
 Boss.WeakFlinch = 5 -- seconds between weak-spot flinches (1.5 kept him frozen)
 Boss.WeakMult = 3 -- on top of the head multiplier: the WeakSpot growth and every boss's glowing core (Zombie/Damage)
@@ -59,6 +64,8 @@ Boss.Kinds = {
 	-- round 10: a brute grown into a rock crust. Very tough, slow, and it charges you down (the charge was kept for this)
 	Boulder = {
 		Titles = { "THE BOULDER" }, HealthMult = 1.8, Scale = 1.15,
+		-- rock grinding under each step; near him the screen shakes and dust sifts down (Weather quake)
+		Step = { Sound = "BossStepBoulder", Layer = "BossStepRock", Kick = 1.5, Dust = 7 }, Weather = "quake",
 		Speed = { Walk = 7, Run = 11 }, RunFrom = 26,
 		-- Stagger (user 2026-11-26): a player he runs down is stunned: Slow x walk speed for Time s (easing back over the
 		-- last third) and takes DamageMult x every hit meanwhile, so the zombies around finish the job
@@ -72,6 +79,8 @@ Boss.Kinds = {
 	-- hit; health x1.0 -> x0.75
 	Bloat = {
 		Titles = { "THE SWELL" }, HealthMult = 0.75, Scale = 1.2,
+		-- a wet slap on each heavy step; a thin acid rain while it lives
+		Step = { Sound = "BossStepSwell", Layer = "BossStepWet", Kick = 1.2, Dust = 3 }, Weather = "acid",
 		Speed = { Walk = 6, Run = 9 }, RunFrom = 30,
 		Spit = { On = true, Color = "Bile", Every = 3.6, EnragedEvery = 2.6, Min = 9, Max = 75, Release = 0.62, Speed = 42, Lob = 0.24,
 			LeadShare = 0.3, Miss = 5, Damage = 30, Splash = 4.5, Melt = { Time = 3, Dps = 12 }, Puddle = { Radius = 5.5, Time = 6, Dps = 18 } },
@@ -84,6 +93,8 @@ Boss.Kinds = {
 	-- Health 0.9 -> 0.8: the skeletons soak fire meanwhile.
 	Abom = {
 		Titles = { "THE HOLLOW" }, HealthMult = 0.8, Scale = 1.1,
+		-- quicker, harder steps with a gritty crack; purple moon, lightning and red rain while it lives
+		Step = { Sound = "BossStepHollow", Layer = "BossStepBone", Kick = 0.8, Dust = 3 }, Weather = "blood",
 		Speed = { Walk = 13, Run = 21 }, RunFrom = 10,
 		Smash = { Anim = "Slash", Damage = 60, Range = 13, Cone = 0.15, Cooldown = 1.0, WindUp = 0.45, Length = 1.0 },
 		Spit = { On = false },

@@ -27,6 +27,16 @@ local group = new("Frame", {
 	Size = UDim2.fromOffset(1500, 260),
 	BackgroundTransparency = 1,
 	Parent = gui,
+})
+fit(group)
+-- the row of cards; while a round message is up (RoundFlow sets FlowBusy on the local player) it shrinks up to a strip at the
+-- very top so it never covers "ROUND N" / "BOSS ROUND" / the upgrade banner (user 2026-12-02)
+local row = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.fromScale(0.5, 0),
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Parent = group,
 }, {
 	new("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
@@ -36,7 +46,14 @@ local group = new("Frame", {
 		Padding = UDim.new(0, 8),
 	}),
 })
-fit(group)
+local rowScale = new("UIScale", { Parent = row })
+local function dodge()
+	local on = game:GetService("Players").LocalPlayer:GetAttribute("FlowBusy") == true
+	local info = TweenInfo.new(0.3, Enum.EasingStyle.Quad)
+	TweenService:Create(rowScale, info, { Scale = on and 0.55 or 1 }):Play()
+	TweenService:Create(row, info, { Position = UDim2.new(0.5, 0, 0, on and -48 or 0) }):Play()
+end
+game:GetService("Players").LocalPlayer:GetAttributeChangedSignal("FlowBusy"):Connect(dodge)
 
 local order = 0
 local cards = {}
@@ -78,7 +95,7 @@ end
 local function show(data)
 	order += 1
 	-- the slot grows from 0 wide (the row re-centres and the others slide aside); the card inside stays full width
-	local slot = new("Frame", { LayoutOrder = order, Size = UDim2.fromOffset(0, 250), BackgroundTransparency = 1, ClipsDescendants = false, Parent = group })
+	local slot = new("Frame", { LayoutOrder = order, Size = UDim2.fromOffset(0, 250), BackgroundTransparency = 1, ClipsDescendants = false, Parent = row })
 	local item = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -40), Size = UDim2.fromOffset(CARD_W, 250), BackgroundTransparency = 1, Parent = slot })
 	local view = new("ViewportFrame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(CARD_W / 2, 64), Size = UDim2.fromOffset(50, 50), BackgroundTransparency = 1, Parent = item })
 	local name = label({ FontFace = Theme.Font, TextSize = 52, Position = UDim2.fromOffset(0, 128), Size = UDim2.fromOffset(CARD_W, 62) }, item)

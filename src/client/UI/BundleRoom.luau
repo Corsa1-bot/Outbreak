@@ -82,8 +82,8 @@ end
 -- the glove model (Config/GloveModel: the Standard glove from Blender, tools/gloves) in this glove's colours
 local GloveModel = require(ReplicatedStorage.Shared.Config.GloveModel)
 local GLOVE_TONES = {
-	Leather = Color3.fromRGB(83, 70, 61), Plate = Color3.fromRGB(34, 35, 38), Stitch = Color3.fromRGB(152, 145, 123),
-	Velcro = Color3.fromRGB(42, 43, 38), Skin = Color3.fromRGB(176, 128, 100),
+	Leather = Color3.fromRGB(61, 48, 38), Plate = Color3.fromRGB(42, 43, 41), Stitch = Color3.fromRGB(227, 220, 198),
+	Velcro = Color3.fromRGB(27, 27, 28), Skin = Color3.fromRGB(176, 128, 100),
 }
 local function gloveHand(g, at: CFrame, parent)
 	local m = Instance.new("Model")

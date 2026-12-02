@@ -34,7 +34,7 @@ Market.DupeBack = 0.4
 
 -- ── gloves: put on the first-person hands (Loadout.Gloves). Credits = 0: free; nil: not for sale (bundle / pass only).
 Market.Gloves = {
-	{ Key = "Standard", Name = "STANDARD", Credits = 0, Color = rgb(104, 97, 80), Material = Enum.Material.Leather },
+	{ Key = "Standard", Name = "STANDARD", Credits = 0, Color = rgb(105, 102, 90), Material = Enum.Material.Fabric }, -- the Claude Design glove's Cloth (2026-12-02)
 	{ Key = "Blackout", Name = "BLACKOUT", Credits = 150, Color = rgb(30, 31, 34), Material = Enum.Material.Leather },
 	{ Key = "Desert", Name = "DESERT", Credits = 150, Color = rgb(170, 140, 98), Material = Enum.Material.Fabric },
 	{ Key = "Arctic", Name = "ARCTIC", Credits = 200, Color = rgb(206, 212, 218), Material = Enum.Material.Fabric },

@@ -265,9 +265,13 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?)
 		local before = ctx.phase
 		-- a stride is ~5 studs, so one full left-right cycle every ~10
 		ctx.phase += math.min(d, 3) * 0.62
-		-- (the client's footfalls come from the feet touching the ground, Boss/init; onStep stays for other callers)
-		if onStep and math.floor(ctx.phase / math.pi) ~= math.floor(before / math.pi) then
-			onStep(math.floor(ctx.phase / math.pi) % 2 == 0 and 1 or -1)
+		-- a footfall each half stride. Measured on a posed rig (2026-12-02, foot height over phase, walk and run): the LEFT
+		-- foot touches down at ~2k*pi - 0.06*pi, the right at ~(2k+1)*pi - 0.06*pi. (Before: fired at k*pi and named the
+		-- wrong foot, so the dust and the camera roll were on the other side.)
+		local q = -0.06 * math.pi
+		local k0, k1 = math.floor((before - q) / math.pi), math.floor((ctx.phase - q) / math.pi)
+		if onStep and k1 ~= k0 then
+			onStep(k1 % 2 == 0 and -1 or 1)
 		end
 		ctx.move = blend(ctx.move, math.clamp(d / math.max(dt, 1e-3) / 3, 0, 1), dt, 6)
 		ctx.run = blend(ctx.run, model:GetAttribute("Running") and 1 or 0, dt, 3)

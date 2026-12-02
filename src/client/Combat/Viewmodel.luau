@@ -461,6 +461,7 @@ do
 		-- a block glove (Combat/GloveKit): the fingers out along the forearm, the back of the hand where the posed left hand has it
 		leftFist:SetAttribute("GloveTip", Vector3.zAxis)
 		leftFist:SetAttribute("GloveLeft", true)
+		leftFist:SetAttribute("GloveArm", forearm.Size.X) -- the glove sized to the forearm, as on the Claude Design sleeve
 		local lb, lp
 		for _, d in arms.model:GetDescendants() do
 			if d.Name == "BackOfHand" and d:FindFirstAncestor("LeftArm") then
@@ -515,6 +516,7 @@ do
 		-- placed with lookAt toward where the hand reaches: the fingers out along -Z, the back of the hand up
 		boltFist:SetAttribute("GloveTip", -Vector3.zAxis)
 		boltFist:SetAttribute("GloveBack", Vector3.yAxis)
+		boltFist:SetAttribute("GloveArm", forearm.Size.X)
 		boltArm = block("RightBoltArm", Vector3.new(forearm.Size.X, forearm.Size.Y, 1.7), forearm.Color, forearm.Material)
 	end
 end
@@ -611,7 +613,6 @@ do
 		-- a block glove (Combat/GloveKit): grip space z runs back to the elbow, x is the back of the hand
 		r6RightEnd:SetAttribute("GloveTip", -Vector3.zAxis)
 		r6RightEnd:SetAttribute("GloveBack", Vector3.xAxis)
-		r6RightEnd:SetAttribute("GloveCuff", 0.22) -- the glove up the wrist (Combat/GloveKit): short, so its dark strap band shows on screen
 		r6Right = block("R6Right", Vector3.new(R6_W, R6_W, R6_LEN), fore.Color, fore.Material, grip.Parent,
 			inHand * axes * CFrame.new(0, 0, R6_END / 2 + R6_LEN / 2))
 		r6Grip = grip

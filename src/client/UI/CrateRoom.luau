@@ -250,7 +250,7 @@ local function slam(s)
 	end
 	s.crate:PivotTo(CFrame.new(o))
 	Sfx.play("CrateSlam")
-	Sfx.play("BossSmash")
+	Sfx.play("CrateClunk")
 	Fx.burst(dust, o + Vector3.new(0, 0.1, 0), Vector3.yAxis, 30)
 	Fx.burst(chips, o + Vector3.new(0, 0.2, 0), Vector3.yAxis, 16)
 	-- a little settle bounce
@@ -262,6 +262,116 @@ local function slam(s)
 		s.crate:PivotTo(CFrame.new(o))
 	end)
 	shake(s, 0.9, 0.45)
+end
+
+-- ── the reveal by rarity (user 2026-12-02): UNIQUE a blue light, a few particles and a chime; EPIC purple lightning on
+-- the wall behind with a purple light, thunder and a zap; LEGENDARY a gold light shining down from above with a beam
+-- and gold particles swirling round the crate, and a shimmer. Lives in s.fx (cleared for the next crate).
+local function sparkle(color: Color3, rate: number, rise: number)
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Color = ColorSequence.new(color)
+	e.LightEmission = 1
+	e.LightInfluence = 0
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(1.2, 2.2)
+	e.Speed = NumberRange.new(1.5, rise)
+	e.SpreadAngle = Vector2.new(60, 60)
+	e.Acceleration = Vector3.new(0, 1.5, 0)
+	e.RotSpeed = NumberRange.new(-180, 180)
+	e.Rate = rate
+	return e
+end
+
+local function holder(s, name, cf, size)
+	local p = part({ Name = name, Size = size or Vector3.one, CFrame = cf, Transparency = 1, Parent = s.fx })
+	return p
+end
+
+local function bolt(s, from: Vector3, to: Vector3, color: Color3)
+	-- a zigzag of thin neon segments
+	local m = Instance.new("Model")
+	m.Name = "Bolt"
+	local pts = { from }
+	local n = 7
+	for i = 1, n - 1 do
+		local base = from:Lerp(to, i / n)
+		table.insert(pts, base + Vector3.new((math.random() - 0.5) * 1.6, (math.random() - 0.5) * 0.6, 0))
+	end
+	table.insert(pts, to)
+	for i = 1, #pts - 1 do
+		local a, b = pts[i], pts[i + 1]
+		part({ Size = Vector3.new(0.12, 0.12, (b - a).Magnitude + 0.06), CFrame = CFrame.lookAt((a + b) / 2, b), Color = color, Material = Enum.Material.Neon, Parent = m })
+	end
+	m.Parent = s.fx
+	return m
+end
+
+local function rarityFx(s, rarity: string?)
+	local o = ORIGIN
+	if rarity == "Unique" then
+		local blue = Color3.fromRGB(80, 160, 255)
+		local h = holder(s, "UniqueFx", CFrame.new(o + Vector3.new(0, 2.6, 0)))
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = blue, 18, 0
+		l.Parent = h
+		TweenService:Create(l, TweenInfo.new(0.4), { Brightness = 4 }):Play()
+		local e = sparkle(blue, 0, 4)
+		e.Parent = h
+		e:Emit(24)
+		Sfx.play("RevealUnique")
+	elseif rarity == "Epic" then
+		local purple = Color3.fromRGB(186, 92, 255)
+		local h = holder(s, "EpicFx", CFrame.new(o + Vector3.new(0, 7, 4)))
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = purple, 40, 0
+		l.Parent = h
+		Sfx.play("Thunder")
+		Sfx.play("RevealEpic")
+		task.spawn(function()
+			-- three strikes on the wall behind, the room flashing purple with each
+			for _ = 1, 3 do
+				local x = (math.random() - 0.5) * 18
+				local b = bolt(s, o + Vector3.new(x, 18, 8.3), o + Vector3.new(x + (math.random() - 0.5) * 6, 1, 8.3), purple)
+				l.Brightness = 8
+				task.wait(0.07)
+				l.Brightness = 2
+				task.wait(0.05)
+				l.Brightness = 7
+				task.wait(0.18)
+				b:Destroy()
+				l.Brightness = 3
+				task.wait(0.25 + math.random() * 0.3)
+			end
+			TweenService:Create(l, TweenInfo.new(1.2), { Brightness = 3.5 }):Play()
+		end)
+		local e = sparkle(purple, 0, 5)
+		e.Parent = holder(s, "EpicSparks", CFrame.new(o + Vector3.new(0, 2.6, 0)))
+		e:Emit(30)
+	elseif rarity == "Legendary" or rarity == "Exclusive" then
+		local gold = Color3.fromRGB(255, 200, 70)
+		-- the light from above: a spotlight straight down and a soft beam of light
+		local top = holder(s, "LegendaryLight", CFrame.new(o + Vector3.new(0, 16, 0)) * CFrame.Angles(math.rad(-90), 0, 0))
+		local sp = Instance.new("SpotLight")
+		sp.Face, sp.Angle, sp.Range, sp.Brightness, sp.Color = Enum.NormalId.Front, 40, 30, 0, gold
+		sp.Parent = top
+		TweenService:Create(sp, TweenInfo.new(0.6), { Brightness = 12 }):Play()
+		local beam = part({ Name = "Beam", Shape = Enum.PartType.Cylinder, Size = Vector3.new(16, 5.5, 5.5), CFrame = CFrame.new(o + Vector3.new(0, 8, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = gold, Material = Enum.Material.Neon, Transparency = 1, CastShadow = false, Parent = s.fx })
+		TweenService:Create(beam, TweenInfo.new(0.6), { Transparency = 0.88 }):Play()
+		local glow = Instance.new("PointLight")
+		glow.Color, glow.Range, glow.Brightness = gold, 22, 0
+		glow.Parent = holder(s, "LegendaryGlow", CFrame.new(o + Vector3.new(0, 3, -1)))
+		TweenService:Create(glow, TweenInfo.new(0.6), { Brightness = 5 }):Play()
+		-- gold particles round the crate, rising and swirling
+		local ring = holder(s, "LegendarySparks", CFrame.new(o + Vector3.new(0, 0.5, 0)), Vector3.new(6, 1, 4))
+		local e = sparkle(gold, 40, 6)
+		e.Parent = ring
+		e:Emit(40)
+		Sfx.play("RevealLegendary")
+		Sfx.play("RevealLegendary2")
+	end
 end
 
 local function spin(s, drop)
@@ -310,6 +420,7 @@ local function spin(s, drop)
 		end
 	end
 	resultBack.Visible = true
+	rarityFx(s, sk and sk.Rarity)
 end
 
 local function drawCount()
@@ -334,6 +445,9 @@ local function newCrate()
 	m.Parent = s.folder
 	s.crate, s.lid, s.lock, s.plate = m, lid, lock, plate
 	m:PivotTo(CFrame.new(ORIGIN + Vector3.new(0, 16, 0)))
+	if s.fx then
+		s.fx:ClearAllChildren()
+	end
 	s.camCF = s.restCF
 	workspace.CurrentCamera.CFrame = s.restCF
 	s.glow.Brightness = 0
@@ -355,7 +469,10 @@ function CrateRoom.open(crate)
 	m:PivotTo(CFrame.new(ORIGIN + Vector3.new(0, 16, 0))) -- (out of view until it falls in)
 	-- low angle, looking up at the crate
 	local camCF = CFrame.lookAt(ORIGIN + Vector3.new(0, 2.1, -8.6), ORIGIN + Vector3.new(0, 1.9, 0)) -- (eye just under the lid: a low angle)
-	state = { crate_ = crate, folder = folder, crate = m, lid = lid, lock = lock, glow = glow, plate = plate, camType = cam.CameraType, camCF = camCF, restCF = camCF, oldCF = cam.CFrame, fov = cam.FieldOfView, phase = "locked" }
+	local fx = Instance.new("Folder")
+	fx.Name = "Fx"
+	fx.Parent = folder
+	state = { fx = fx, crate_ = crate, folder = folder, crate = m, lid = lid, lock = lock, glow = glow, plate = plate, camType = cam.CameraType, camCF = camCF, restCF = camCF, oldCF = cam.CFrame, fov = cam.FieldOfView, phase = "locked" }
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 55
 	cam.CFrame = camCF
@@ -482,7 +599,19 @@ Net.on("Market", function(e)
 			s.lock:PivotTo(landed * CFrame.new(0, 0.1 * math.sin(i / 6 * math.pi), -0.03 * i))
 			RunService.RenderStepped:Wait()
 		end
-		task.wait(0.25)
+		task.wait(0.2)
+		-- 4b. the camera shoots back out to where it started, so the lid and the roll play in full view (user 2026-12-02)
+		Sfx.play("CamWhoosh")
+		local near = cam.CFrame
+		t0 = os.clock()
+		while os.clock() - t0 < 0.28 do
+			local u = (os.clock() - t0) / 0.28
+			u = 1 - (1 - u) ^ 3
+			cam.CFrame = near:Lerp(s.restCF, u)
+			RunService.RenderStepped:Wait()
+		end
+		s.camCF = s.restCF
+		cam.CFrame = s.restCF
 		-- 5. the lid is kicked open: snaps back past open, bounces, dust puffs out, the light spills
 		Sfx.play("LidKick")
 		Fx.burst(dust, ORIGIN + Vector3.new(0, 2.5, -1.2), Vector3.yAxis, 12)

@@ -184,7 +184,15 @@ return {
 	BossStepBone = { Id = 9118685568, Volume = 0.35, Pitch = 1.1, Vary = 0.03 }, -- gritty chop into earth
 	-- the crate room (UI/CrateRoom, user 2026-12-02: "add sounds for ALL of this")
 	CrateFall = { Id = 9126229255, Volume = 0.5, Pitch = 0.8, Vary = 0.03, Length = 0.6, Group = "UI" },
-	CrateSlam = { Ids = { 9126260819, 9125870973 }, Volume = 0.9, Pitch = 0.7, Vary = 0.03, Length = 0.9, Group = "UI" },
+	-- (user 2026-12-02: the landing "shouldn't sound like that": the splintering wood + boss stomp became a deep resonant
+	-- impact with a heavy metal clunk)
+	CrateSlam = { Id = 9114036511, Volume = 0.9, Pitch = 0.72, Vary = 0.03, Length = 1.0, Group = "UI" },
+	CrateClunk = { Id = 9116673678, Volume = 0.45, Pitch = 0.85, Vary = 0.03, Length = 0.6, Group = "UI" },
+	-- the reveal by rarity
+	RevealUnique = { Id = 9116394876, Volume = 0.5, Pitch = 1, Vary = 0.03, Group = "UI" },
+	RevealEpic = { Id = 9114277402, Volume = 0.45, Pitch = 0.8, Vary = 0.03, Length = 1.2, Group = "UI" },
+	RevealLegendary = { Id = 9125635650, Volume = 0.6, Pitch = 1, Vary = 0.02, Group = "UI" },
+	RevealLegendary2 = { Id = 9116418035, Volume = 0.45, Pitch = 1.1, Vary = 0.02, Group = "UI" },
 	CamWhoosh = { Id = 9126228631, Volume = 0.35, Pitch = 1, Vary = 0.03, Length = 0.5, Group = "UI" },
 	LockRattle = { Id = 9113763590, Volume = 0.45, Pitch = 1.2, Vary = 0.03, Length = 0.6, Group = "UI" },
 	LockUnlock = { Id = 9116166618, Volume = 0.6, Pitch = 1, Vary = 0.03, Length = 0.6, Group = "UI" },

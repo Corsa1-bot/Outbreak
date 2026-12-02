@@ -225,7 +225,7 @@ local function dressBlock(host: BasePart, g)
 	local glove = g.Color
 	local gloveMat = g.Material or Enum.Material.Fabric
 	host.Color, host.Material, host.Reflectance = glove, gloveMat, g.Reflectance or 0
-	for _, e in FistKit do
+	for i, e in FistKit do
 		local slot, shape, size, c = e[1], e[2], e[3], e[4]
 		local x = if mirror then -c[1] else c[1]
 		local r = { c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12] }
@@ -238,6 +238,11 @@ local function dressBlock(host: BasePart, g)
 			return Vector3.new(axis.X * k.X, axis.Y * k.Y, axis.Z * k.Z).Magnitude
 		end
 		local sz = Vector3.new(size[1] * along(rot.XVector), size[2] * along(rot.YVector), size[3] * along(rot.ZVector))
+		-- every piece after the hand body a hair bigger than the one before: the kit has faces in the same plane (the
+		-- knuckle base and the hand body are both 0.88 wide), which flickered at this size (user 2026-12-02 "mesh glitch")
+		if i > 1 then
+			sz += Vector3.one * (0.0015 + i * 0.00006)
+		end
 		local cf = basis * CFrame.new(x * k.X, c[2] * k.Y, c[3] * k.Z + zoff) * rot
 		if shape == "Cylinder" then -- a three.js cylinder runs along Y, a Roblox one along X
 			cf = cf * CFrame.Angles(0, 0, math.pi / 2)

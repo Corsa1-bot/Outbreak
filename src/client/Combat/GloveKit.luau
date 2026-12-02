@@ -243,6 +243,29 @@ local function dressBlock(host: BasePart, g)
 		end
 		table.insert(mine, p)
 	end
+	-- the glove's cuff up the arm (attribute GloveCuff = its length in studs; the R6 knife arm, user 2026-12-02 "can't
+	-- see it": the camera looks down the arm from behind and the sleeve hid the fist). Like the R15 glove seen in first
+	-- person: glove fabric over the wrist, then the dark strap band where it meets the sleeve, a velcro tab on the back.
+	local cuffLen = host:GetAttribute("GloveCuff")
+	if type(cuffLen) == "number" and cuffLen > 0 then
+		local L = math.abs(kz:Dot(s))
+		local function add(size: Vector3, z: number, y: number, color: Color3, material: Enum.Material)
+			local cf = basis * CFrame.new(0, y, z)
+			table.insert(mine, piece(host, "Cuff", Vector3.new(size.X, size.Y, size.Z), cf, color, material))
+		end
+		local cx, cy = k.X * 1.02, k.Y * 1.02
+		local band = math.min(0.09, cuffLen * 0.3)
+		local strap = glove:Lerp(Color3.new(0, 0, 0), 0.18):Lerp(Color3.new(0, 0, 0), 0.25)
+		add(Vector3.new(cx, cy, cuffLen), L / 2 + cuffLen / 2, 0, glove, gloveMat)
+		local zb = L / 2 + cuffLen - band / 2
+		add(Vector3.new(cx * 1.05, cy * 1.05, band), zb, 0, strap, Enum.Material.Fabric)
+		add(Vector3.new(cx * 0.45, 0.018, band * 1.2), zb, cy * 0.525 + 0.009, VELCRO, Enum.Material.Fabric)
+		for i = -1, 1 do
+			add(Vector3.new(cx * 0.4, 0.006, 0.006), zb + i * band * 0.3, cy * 0.525 + 0.02, PLATE, Enum.Material.SmoothPlastic)
+		end
+		-- a stitch line down the back of the cuff, like the R15 back panel's
+		add(Vector3.new(0.006, 0.006, cuffLen - band - 0.02), L / 2 + (cuffLen - band) / 2, cy * 0.51 + 0.003, STITCH, Enum.Material.SmoothPlastic)
+	end
 	if not sizeConns[host] then
 		sizeConns[host] = host:GetPropertyChangedSignal("Size"):Connect(function()
 			if current then

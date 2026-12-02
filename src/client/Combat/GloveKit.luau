@@ -213,7 +213,11 @@ local function dressBlock(host: BasePart, g)
 	-- the kit's 1 x 1 x 1 envelope stretched over the block, a hair over it so the kit's shell covers the block's faces
 	local dims = Vector3.new(math.abs(kx:Dot(s)), math.abs(back:Dot(s)), math.abs(kz:Dot(s)))
 	local arm = host:GetAttribute("GloveArm") or math.max(dims.X, dims.Y)
-	local k = Vector3.one * (arm / CD_SLEEVE)
+	-- a touch wider than the arm (on Claude Design the strap stood 0.96 on a 0.95 sleeve), and moved forward so the glove's
+	-- wrist end (kit z +0.5) meets the arm where it starts (the block's wrist face): the arm block began inside the glove
+	-- and covered its strap + velcro tab (user 2026-12-02 "missing the darker gray strap and the little parts on top")
+	local k = Vector3.one * (arm * 1.06 / CD_SLEEVE)
+	local zoff = dims.Z / 2 - 0.5 * k.Z
 	local basis = CFrame.fromMatrix(Vector3.zero, kx, back, kz)
 	local glove = g.Color
 	local gloveMat = g.Material or Enum.Material.Fabric
@@ -231,7 +235,7 @@ local function dressBlock(host: BasePart, g)
 			return Vector3.new(axis.X * k.X, axis.Y * k.Y, axis.Z * k.Z).Magnitude
 		end
 		local sz = Vector3.new(size[1] * along(rot.XVector), size[2] * along(rot.YVector), size[3] * along(rot.ZVector))
-		local cf = basis * CFrame.new(x * k.X, c[2] * k.Y, c[3] * k.Z) * rot
+		local cf = basis * CFrame.new(x * k.X, c[2] * k.Y, c[3] * k.Z + zoff) * rot
 		if shape == "Cylinder" then -- a three.js cylinder runs along Y, a Roblox one along X
 			cf = cf * CFrame.Angles(0, 0, math.pi / 2)
 			sz = Vector3.new(sz.Y, sz.X, sz.Z)

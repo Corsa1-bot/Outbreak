@@ -173,19 +173,18 @@ end
 -- attributes GloveTip (host-local unit vector to the knuckles), GloveBack (to the back of the hand) and GloveLeft (true
 -- on a left hand: the right-hand kit is mirrored).
 local FistKit = require(game:GetService("ReplicatedStorage").Shared.Config.GloveFistKit)
-local SLOT = { -- the kit's palette (assets/design/Glove/glove-kit.js PAL) for the slots that aren't the glove colour
-	Leather = { Color3.fromRGB(61, 48, 38), Enum.Material.Leather },
-	Polymer = { Color3.fromRGB(42, 43, 41), Enum.Material.SmoothPlastic },
-	GripPolymer = { Color3.fromRGB(62, 64, 66), Enum.Material.SmoothPlastic },
-	Rubber = { Color3.fromRGB(27, 27, 28), Enum.Material.SmoothPlastic },
-	Same = { Color3.fromRGB(227, 220, 198), Enum.Material.Fabric },
-	Steel = { Color3.fromRGB(123, 126, 129), Enum.Material.Metal },
-	SteelDark = { Color3.fromRGB(52, 55, 58), Enum.Material.Metal },
-	SteelWorn = { Color3.fromRGB(154, 156, 158), Enum.Material.Metal },
-	Furniture = { Color3.fromRGB(74, 82, 54), Enum.Material.SmoothPlastic },
-	Paracord = { Color3.fromRGB(77, 90, 58), Enum.Material.Fabric },
-	Tape = { Color3.fromRGB(31, 31, 31), Enum.Material.Fabric },
-	Skin = { Color3.fromRGB(108, 120, 98), Enum.Material.SmoothPlastic },
+-- the kit's other slots in the R15 glove's own colours (dress() above), so the fist and the posed hand are one glove
+-- (user 2026-12-02: "the claude design gloves look different than our r15 default ones")
+local SLOT = {
+	Leather = { LEATHER, Enum.Material.Leather },
+	Polymer = { PLATE, Enum.Material.SmoothPlastic },
+	GripPolymer = { PLATE, Enum.Material.SmoothPlastic },
+	SteelDark = { PLATE, Enum.Material.SmoothPlastic },
+	Rubber = { VELCRO, Enum.Material.Fabric },
+	Tape = { VELCRO, Enum.Material.Fabric },
+	Same = { STITCH, Enum.Material.SmoothPlastic },
+	Steel = { PLATE, Enum.Material.SmoothPlastic },
+	SteelWorn = { STITCH, Enum.Material.SmoothPlastic },
 }
 local blockOf = {} -- host -> its pieces (redressed when the host is resized, e.g. the Hawk's thinner R6 arm)
 local sizeConns = {}
@@ -232,9 +231,9 @@ local function dressBlock(host: BasePart, g)
 		if slot == "Cloth" then
 			color, material = glove, gloveMat
 		elseif slot == "ClothDark" then
-			color, material = glove:Lerp(Color3.new(0, 0, 0), 0.32), gloveMat
+			color, material = glove:Lerp(Color3.new(0, 0, 0), 0.18), Enum.Material.Fabric -- the R15 pads' tone
 		else
-			local d = SLOT[slot] or SLOT.Polymer
+			local d = SLOT[slot] or { glove, gloveMat } -- (anything else is glove)
 			color, material = d[1], d[2]
 		end
 		local p = piece(host, "Fist", sz, cf, color, material)

@@ -17,7 +17,7 @@ local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local Weather = {}
 
 local RAIN_UP = 46 -- the rain box hangs this far above the camera
-local RAIN_BOX = 110
+local RAIN_BOX = 70 -- (110 at 140/s read as a few stray drops in Play)
 
 local active -- { kind, model, conn, parts = {}, sounds = {} }
 
@@ -62,7 +62,7 @@ local function rain(color: Color3, rate: number, glow: number, alpha: number)
 	e.LightEmission = glow
 	e.LightInfluence = 1 - glow
 	e.Orientation = Enum.ParticleOrientation.VelocityParallel
-	e.Size = NumberSequence.new(0.06)
+	e.Size = NumberSequence.new(0.09)
 	e.Squash = NumberSequence.new(2.6) -- thin and long: a streak, not a dot
 	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.1, alpha), NumberSequenceKeypoint.new(0.9, alpha), NumberSequenceKeypoint.new(1, 1) })
 	e.Lifetime = NumberRange.new(0.9, 1.1)
@@ -100,9 +100,13 @@ local grit = Fx.emitter({
 	Acceleration = Vector3.new(0, -40, 0),
 })
 
--- the purple moon: a GUI disc on a far billboard that rides with the camera (depth-tested, so roofs and trees hide it)
-local MOON_DIR = Vector3.new(-0.55, 0.42, -0.72).Unit
+-- the purple moon: a GUI disc on a far billboard that rides with the camera (depth-tested, so roofs and trees hide it),
+-- where the sky's own moon is (that one is hidden meanwhile)
 local MOON_FAR = 900
+local function moonDir(): Vector3
+	local d = Lighting:GetMoonDirection()
+	return if d.Y > 0.15 then d else Vector3.new(-0.55, 0.42, -0.72).Unit
+end
 local function moon()
 	local anchor = Instance.new("Part")
 	anchor.Name = "BossMoon"
@@ -183,7 +187,7 @@ function Weather.start(kind: string?, model: Model)
 	if kind == "acid" or kind == "blood" then
 		local box, e
 		if kind == "acid" then
-			box, e = rain(Color3.fromRGB(150, 230, 80), 140, 0.35, 0.55)
+			box, e = rain(Color3.fromRGB(150, 230, 80), 420, 0.35, 0.5)
 			grade.TintColor = Color3.new(1, 1, 1)
 			grade.Enabled = true
 			tween(grade, 4, { TintColor = Color3.fromRGB(236, 250, 226), Saturation = -0.04 })
@@ -192,7 +196,7 @@ function Weather.start(kind: string?, model: Model)
 				table.insert(a.sounds, s)
 			end
 		else
-			box, e = rain(Color3.fromRGB(120, 8, 14), 230, 0, 0.35)
+			box, e = rain(Color3.fromRGB(120, 8, 14), 750, 0.1, 0.3)
 			grade.TintColor = Color3.new(1, 1, 1)
 			grade.Enabled = true
 			tween(grade, 4, { TintColor = Color3.fromRGB(236, 222, 250), Contrast = 0.06, Saturation = -0.05 })
@@ -202,6 +206,12 @@ function Weather.start(kind: string?, model: Model)
 			end
 			local m = moon()
 			table.insert(a.parts, m)
+			a.moonDir = moonDir()
+			local sky = Lighting:FindFirstChildOfClass("Sky")
+			if sky then
+				a.sky, a.skyMoon = sky, sky.MoonAngularSize
+				sky.MoonAngularSize = 0
+			end
 			-- the lightning's flash
 			a.flash = Instance.new("ColorCorrectionEffect")
 			a.flash.Name = "BossLightning"
@@ -234,7 +244,7 @@ function Weather.start(kind: string?, model: Model)
 				if p.Name == "BossRain" then
 					p.CFrame = CFrame.new(pos + Vector3.new(0, RAIN_UP, 0))
 				elseif p.Name == "BossMoon" then
-					p.CFrame = CFrame.new(pos + MOON_DIR * MOON_FAR)
+					p.CFrame = CFrame.new(pos + a.moonDir * MOON_FAR)
 				end
 			end
 		end
@@ -295,6 +305,12 @@ function Weather.stop(model: Model?)
 	active = nil
 	if a.conn then
 		a.conn:Disconnect()
+	end
+	if a.sky then
+		local sky, size = a.sky, a.skyMoon
+		task.delay(3, function()
+			sky.MoonAngularSize = size
+		end)
 	end
 	for _, p in a.parts do
 		local e = p:FindFirstChildOfClass("ParticleEmitter")

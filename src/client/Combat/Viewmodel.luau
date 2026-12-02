@@ -468,7 +468,7 @@ local ARM_SHIFT = Vector3.new(-0.08, 0.04, 0) -- hand off the held palm (camera 
 local leftFist, leftSleeve, leftForeZ
 -- (user 2026-12-02) the reload / guard left arm is R6 like the knife arm: one straight sleeve block with the Claude Design
 -- glove fist on the end (the posed forearm, its cuff and watch are hidden while it shows)
-local LEFT_R6_W = 0.28
+local LEFT_R6_W = 0.24 -- (0.28 read too big, user 2026-12-02)
 local leftR6
 local leftR6Watch = {} -- the watch copied onto the R6 arm
 do
@@ -543,6 +543,25 @@ do
 					table.insert(leftR6Watch, c)
 				end
 			end
+			-- the strap all the way round the R6 sleeve (the posed arm's strap only covered its top)
+			local top = forearm:FindFirstChild("StrapTop")
+			if top then
+				local band = Instance.new("Part")
+				band.Name = "WatchStrap"
+				band.Size = Vector3.new(LEFT_R6_W + 0.012, LEFT_R6_W + 0.012, top.Size.Z)
+				band.Color, band.Material = top.Color, top.Material
+				band.CanCollide, band.CanQuery, band.CanTouch, band.CastShadow, band.Massless = false, false, false, false, true
+				local rel = forearm.CFrame:ToObjectSpace(top.CFrame)
+				local z = leftR6.CFrame:PointToObjectSpace((forearm.CFrame * (rel + shift)).Position).Z
+				band.CFrame = leftR6.CFrame * CFrame.new(0, 0, z)
+				band:SetAttribute("R6Watch", 0)
+				band.Transparency = 1
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1 = leftR6, band
+				w.Parent = band
+				band.Parent = leftR6
+				table.insert(leftR6Watch, band)
+			end
 		end
 	end
 end
@@ -613,7 +632,7 @@ end
 -- then "no just the Knife not the others"): it hides the posed right arm, sleeve, glove and hand and shows ONE straight
 -- block along the forearm, a glove-coloured end where the fist was, the handle through the middle of that end (its left
 -- arm is already hidden: SIMPLE.Knife away). Every other melee and every gun keeps its arms and hands.
-local R6_W, R6_END, R6_LEN = 0.28, 0.26, 3.6 -- the block's cross-section, its glove end, the sleeve run off the screen
+local R6_W, R6_END, R6_LEN = 0.22, 0.26, 3.6 -- (0.28 covered too much, user 2026-12-02) -- the block's cross-section, its glove end, the sleeve run off the screen
 -- the block's line, sleeve -> grip, in grip space: fitted with the knife's hold (2026-12-01) so the block runs from the handle
 -- down to the bottom right toward the camera like the user's screenshot (the posed forearm's line was -0.166, 0.412, -0.726)
 local FORE_GRIP = Vector3.new(0.989, 0.102, 0.107).Unit

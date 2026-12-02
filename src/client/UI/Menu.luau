@@ -32,6 +32,7 @@ local gui = new("ScreenGui", {
 })
 
 local bg = new("Frame", {
+	Visible = false, -- pages only (Menu.show)
 	Position = UDim2.fromOffset(-120, -120),
 	Size = UDim2.new(1, 240, 1, 240),
 	BackgroundColor3 = Color3.new(1, 1, 1),
@@ -49,7 +50,7 @@ local homeShade = new("Frame", {
 	Size = UDim2.new(1, 240, 1, 240),
 	BackgroundColor3 = Theme.Ink,
 	BorderSizePixel = 0,
-	Visible = false,
+	Visible = true, -- (the menu opens on the home screen)
 	Parent = gui,
 }, {
 	new("UIGradient", {

@@ -166,8 +166,33 @@ end
 
 function Admin.start()
 	local remote = Remotes.get("Admin")
+	-- admin perks (user 2026-12-02: "give me as an admin level 5 and infinite credits/coins"): at least level 5, and
+	-- Credits / Money that refill to ENDLESS whenever they drop (a buy still goes through, the balance just comes back)
+	local ENDLESS = 9999999
+	local Levels = require(ReplicatedStorage.Shared.Config.Levels)
+	local function perks(player)
+		if not player:GetAttribute("Admin") or not player:GetAttribute("Loaded") then
+			return
+		end
+		if (player:GetAttribute("Level") or 1) < 5 then
+			player:SetAttribute("Level", 5)
+			player:SetAttribute("Kills", 0)
+			player:SetAttribute("KillsGoal", Levels.killsGoal(5))
+		end
+		for _, attr in { "Credits", "Money" } do
+			if (player:GetAttribute(attr) or 0) < ENDLESS then
+				player:SetAttribute(attr, ENDLESS)
+			end
+		end
+	end
 	local function check(player)
 		player:SetAttribute("Admin", Admin.is(player) or nil)
+		for _, attr in { "Loaded", "Credits", "Money" } do
+			player:GetAttributeChangedSignal(attr):Connect(function()
+				task.defer(perks, player)
+			end)
+		end
+		perks(player)
 	end
 	Players.PlayerAdded:Connect(check)
 	for _, p in Players:GetPlayers() do

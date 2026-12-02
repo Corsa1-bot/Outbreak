@@ -903,7 +903,7 @@ local SIMPLE = {
 	Patriot = { fist = Vector3.new(-0.07, -0.1, -0.04), mag = Vector3.new(0, -0.31, -0.43), slap = Vector3.new(-0.15, 0.14, -0.28) },
 	Speakeasy = { fist = Vector3.new(-0.05, -0.03, 0), mag = Vector3.new(0, -0.29, -0.27), slap = Vector3.new(-0.15, 0.16, -0.28) },
 	-- box guns (2026-11-25)
-	Rattler = { fist = Vector3.new(-0.02, 0, 0), mag = Vector3.new(0, -0.3, -0.2), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
+	Rattler = { fist = Vector3.new(-0.06, -0.13, 0), mag = Vector3.new(0, -0.3, -0.2), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
 	Brigand = { fist = Vector3.new(-0.06, -0.13, 0), mag = Vector3.new(0, -0.27, -0.42), slap = Vector3.new(-0.15, 0.14, -0.28) },
 	Mauler = { fist = Vector3.new(-0.14, -0.145, -0.12), mag = Vector3.new(0, -0.33, -0.335), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) }, -- 0.11 left, 0.12 fwd: the wrist sat 0.10 in the drum (E10)
 	Hammer = { fist = Vector3.new(-0.11, -0.02, 0), mag = Vector3.new(-0.06, -0.26, -0.38), slap = Vector3.new(-0.175, 0.17, -0.2) },
@@ -1105,7 +1105,14 @@ local function simpleArm(shown, point, load, cam, reach, holdAt)
 				end
 			end
 			local set = {}
+			-- only the pieces on the FAR side of the fist from the camera (the ones that would poke out through the gun):
+			-- the knuckle plates, pads and finger tops facing the camera always stay (user 2026-12-02 "bad cuts")
+			local eye = cam.Position
+			local mid = (leftFist.Position - eye).Magnitude
 			for _, piece in list do
+				if (piece.Position - eye).Magnitude <= mid then
+					continue
+				end
 				for _, q in parts do
 					local l = q.CFrame:PointToObjectSpace(piece.Position)
 					local h = q.Size / 2

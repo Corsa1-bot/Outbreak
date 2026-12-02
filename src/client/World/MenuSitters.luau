@@ -184,8 +184,8 @@ function MenuSitters.build(folder, Scene)
 			Neck = A(rad(-24), rad(4 * math.sin(t * 0.3)), 0),
 			-- (Angles(pitch, yaw, roll) rolls first: the roll brings the kit's A-pose arm in to the body and across the lap,
 			-- then the pitch swings it forward)
-			LeftShoulder = A(rad(58), 0, rad(30)), LeftElbow = A(rad(46), 0, 0), LeftWrist = A(rad(-10), 0, 0),
-			RightShoulder = A(rad(56 + 6 * sweep), rad(8 * sweep), rad(-24 - 14 * sweep)), RightElbow = A(rad(50 - 10 * sweep), 0, 0),
+			LeftShoulder = A(rad(34), 0, rad(30)), LeftElbow = A(rad(36), 0, 0), LeftWrist = A(rad(-10), 0, 0),
+			RightShoulder = A(rad(32 + 5 * sweep), rad(8 * sweep), rad(-24 - 14 * sweep)), RightElbow = A(rad(40 - 8 * sweep), 0, 0),
 			RightWrist = A(rad(-16), rad(10 * sweep), 0),
 		})
 		-- smoker: a drag every ~7 s: the hand comes up to the mouth, holds, drops; the smoke rolls out after
@@ -196,8 +196,8 @@ function MenuSitters.build(folder, Scene)
 		pose(sm, {
 			Waist = A(rad(14 + breathe * 0.8), 0, 0),
 			Neck = A(rad(-6 + 8 * lift), rad(6 * math.sin(t * 0.25)), 0),
-			LeftShoulder = A(rad(42), 0, rad(18)), LeftElbow = A(rad(72), 0, 0),
-			RightShoulder = A(rad(42 + 66 * lift), 0, rad(-18 - 16 * lift)), RightElbow = A(rad(72 + 60 * lift), 0, 0),
+			LeftShoulder = A(rad(28), 0, rad(18)), LeftElbow = A(rad(58), 0, 0),
+			RightShoulder = A(rad(28 + 78 * lift), 0, rad(-18 - 16 * lift)), RightElbow = A(rad(58 + 70 * lift), 0, 0),
 			RightWrist = A(rad(-20 * lift), 0, 0),
 		})
 		if glow then

@@ -210,15 +210,14 @@ local function dressBlock(host: BasePart, g)
 	-- fingers, a raised knuckle guard)
 	local dark = g.Color:Lerp(Color3.new(0, 0, 0), 0.55)
 	local cuffC = g.Color:Lerp(Color3.new(0, 0, 0), 0.4)
-	local trim = g.Color:Lerp(Color3.new(1, 1, 1), 0.25)
 	local thumbSide = host:GetAttribute("GloveThumb") or 1
 	local e = 0.006
-	-- the gauntlet cuff: wider than the hand and the sleeve, over the wrist end, a light rolled trim at its open edge
+	-- the cuff: a dark strap band round the wrist end
 	local cl = math.min(0.11, L * 0.36)
 	local ct = -L / 2 - cl * 0.25 + cl / 2
-	add("Cuff", box(cl, B * 1.32, S * 1.32), at(ct, 0, 0), cuffC, Enum.Material.Fabric)
-	add("CuffTrim", box(0.022, B * 1.4, S * 1.4), at(ct - cl / 2, 0, 0), trim, g.Material or Enum.Material.Fabric)
-	add("Tab", box(cl * 0.7, 0.02, S * 0.5), at(ct, B * 0.66 + 0.01, S * 0.1), VELCRO, Enum.Material.Fabric)
+	-- (a slim band, not a flare: seen from behind down the arm a wide cuff covered the hand)
+	add("Cuff", box(cl, B * 1.06, S * 1.06), at(ct, 0, 0), cuffC, Enum.Material.Fabric)
+	add("Tab", box(cl * 0.7, 0.02, S * 0.5), at(ct, B * 0.53 + 0.01, S * 0.1), VELCRO, Enum.Material.Fabric)
 	-- the knuckle guard: a raised hard bar across the back at the finger end, ridged
 	add("Guard", box(L * 0.2, 0.035, S * 0.94), at(L * 0.16, B / 2 + 0.0175, 0), PLATE)
 	for i = -1, 1 do

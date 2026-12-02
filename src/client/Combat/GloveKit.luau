@@ -1,59 +1,170 @@
--- Glove models on the first-person hands (user 2026-12-02: "create the glove models"). The arms kit's hands are small
--- articulated Parts (Palm, BackOfHand, KnucklePad, GloveCuff ...); a glove is a set of pieces welded onto those: padded
--- panels, a knuckle guard, a wrist strap. Each piece copies its host's visibility every frame, so the melee fist,
--- per-gun hides and the scope still hide it with the hand. Colours come from the glove (Config/Market.Gloves):
---   Base  = the glove colour, Trim = a darker tone of it (seams, straps), Plate = dark polymer (hard guards)
--- Pieces are in the host part's own frame, sized for the kit's hand (scaled if the hand part is bigger or smaller).
+-- The glove model on the first-person hands (user 2026-12-02, the "Standard" glove concept: tools/gloves/glove_basic.py).
+-- The arms kit's hands are small posed Parts (Palm, BackOfHand, KnucklePad, fingers + tips, GloveCuff; the melee fist:
+-- Knuckles). The glove is built ON them, fitted to each part's own shape at runtime:
+--   * BackOfHand: a 2 x 2 padded panel on its outer face (away from the palm), stitch lines down both sides
+--   * KnucklePad / Knuckles: a hard guard, one plate per knuckle along the pad
+--   * finger tips: leather caps on the far end of every finger (and the kit's *Tip parts turn leather)
+--   * Palm: leather
+--   * GloveCuff: a strap round the wrist end with a velcro pull tab on the back of the wrist
+-- Colours: Base = the glove's colour (Config/Market, applied by Combat/Viewmodel), Panel = a darker tone of it,
+-- Leather / Plate / Stitch fixed. Every piece copies its host's visibility each frame (the melee fist, per-gun hides).
 local RunService = game:GetService("RunService")
 
 local GloveKit = {}
 
+local LEATHER = Color3.fromRGB(83, 70, 61)
 local PLATE = Color3.fromRGB(34, 35, 38)
-
--- host part name -> its size in the kit (to scale pieces) and the pieces: { size, offset (host local), tone, material? }
-local BASIC = {
-	BackOfHand = {
-		ref = Vector3.new(0.03, 0.17, 0.11),
-		-- a padded panel over the back of the hand, two stitch lines along it
-		{ Vector3.new(0.016, 0.13, 0.086), CFrame.new(0.021, 0.008, 0), "Panel" },
-		{ Vector3.new(0.006, 0.128, 0.006), CFrame.new(0.03, 0.008, 0.04), "Trim" },
-		{ Vector3.new(0.006, 0.128, 0.006), CFrame.new(0.03, 0.008, -0.04), "Trim" },
-	},
-	KnucklePad = {
-		ref = Vector3.new(0.035, 0.15, 0.04),
-		-- a three-piece hard knuckle guard across the knuckles
-		{ Vector3.new(0.02, 0.044, 0.046), CFrame.new(0.024, -0.05, 0), "Plate" },
-		{ Vector3.new(0.022, 0.046, 0.048), CFrame.new(0.025, 0, 0), "Plate" },
-		{ Vector3.new(0.02, 0.044, 0.046), CFrame.new(0.024, 0.05, 0), "Plate" },
-	},
-	GloveCuff = {
-		ref = Vector3.new(0.25, 0.25, 0.356),
-		-- a wrist strap round the cuff with a pull tab
-		{ Vector3.new(0.268, 0.268, 0.075), CFrame.new(0, 0, -0.09), "Trim" },
-		{ Vector3.new(0.1, 0.03, 0.09), CFrame.new(0.05, 0.14, -0.09), "Trim" },
-		{ Vector3.new(0.05, 0.034, 0.03), CFrame.new(0.07, 0.142, -0.13), "Plate" },
-	},
-	Palm = {
-		ref = Vector3.new(0.04, 0.2, 0.13),
-		-- a grippy reinforcement patch on the palm
-		{ Vector3.new(0.012, 0.14, 0.1), CFrame.new(-0.024, -0.01, 0), "Trim" },
-	},
-}
-
-GloveKit.Kits = { Basic = BASIC }
+local STITCH = Color3.fromRGB(152, 145, 123)
+local VELCRO = Color3.fromRGB(42, 43, 38)
 
 local pieces = {} -- piece -> host
 local conn
 
-local function tone(name, g)
-	if name == "Plate" then
-		return PLATE, Enum.Material.SmoothPlastic, 0
-	elseif name == "Trim" then
-		return g.Color:Lerp(Color3.new(0, 0, 0), 0.4), g.Material, 0
-	elseif name == "Panel" then
-		return g.Color:Lerp(Color3.new(0, 0, 0), 0.15), g.Material, g.Reflectance or 0
+local function comp(v: Vector3, i: number): number
+	return if i == 1 then v.X elseif i == 2 then v.Y else v.Z
+end
+
+-- the host's axes sorted thin -> long, and the sign of its outward face (away from `from`, a world point)
+local function frame(host: BasePart, from: Vector3?)
+	local order = { 1, 2, 3 }
+	table.sort(order, function(a, b)
+		return comp(host.Size, a) < comp(host.Size, b)
+	end)
+	local thin, mid, long = order[1], order[2], order[3]
+	local out = 1
+	if from then
+		local rel = host.CFrame:PointToObjectSpace(from)
+		out = if comp(rel, thin) > 0 then -1 else 1
 	end
-	return g.Color, g.Material, g.Reflectance or 0
+	return thin, mid, long, out
+end
+
+local function vec(thin, mid, long, a, b, c)
+	-- a along thin, b along mid, c along long -> a host-local Vector3
+	local v = { 0, 0, 0 }
+	v[thin], v[mid], v[long] = a, b, c
+	return Vector3.new(v[1], v[2], v[3])
+end
+
+local function piece(host: BasePart, name: string, size: Vector3, offset: Vector3, color: Color3, material: Enum.Material?)
+	local p = Instance.new("Part")
+	p.Name = "Glove_" .. name
+	p.Size = Vector3.new(math.max(size.X, 0.004), math.max(size.Y, 0.004), math.max(size.Z, 0.004))
+	p.CFrame = host.CFrame * CFrame.new(offset)
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
+	p.Anchored = false
+	local w = Instance.new("WeldConstraint")
+	w.Part0, w.Part1 = host, p
+	w.Parent = p
+	p.Parent = host
+	pieces[p] = host
+	return p
+end
+
+local function palmOf(host: BasePart): BasePart?
+	return host.Parent and host.Parent:FindFirstChild("Palm")
+end
+
+-- the pieces for one hand part
+local function dress(host: BasePart, g)
+	local name = host.Name
+	local base = g.Color
+	local panel = base:Lerp(Color3.new(0, 0, 0), 0.18)
+	local palm = palmOf(host)
+	if name == "BackOfHand" then
+		local thin, mid, long, out = frame(host, palm and palm.Position)
+		local s = host.Size
+		local t, m, l = comp(s, thin), comp(s, mid), comp(s, long)
+		local face = out * (t / 2 + 0.005)
+		for _, q in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+			piece(host, "Pad", vec(thin, mid, long, 0.011, m * 0.4, l * 0.42), vec(thin, mid, long, face, q[1] * m * 0.22, q[2] * l * 0.23), panel, Enum.Material.Fabric)
+		end
+		for _, side in { -1, 1 } do
+			piece(host, "Stitch", vec(thin, mid, long, 0.004, 0.006, l * 0.92), vec(thin, mid, long, out * (t / 2 + 0.003), side * m * 0.47, 0), STITCH)
+		end
+		piece(host, "StitchMid", vec(thin, mid, long, 0.004, m * 0.9, 0.006), vec(thin, mid, long, out * (t / 2 + 0.011), 0, 0), STITCH)
+	elseif name == "KnucklePad" or name == "Knuckles" then
+		local thin, mid, long, out = frame(host, palm and palm.Position)
+		local s = host.Size
+		local t, m, l = comp(s, thin), comp(s, mid), comp(s, long)
+		local n = 4
+		for i = 1, n do
+			local c = (i - (n + 1) / 2) / n * l
+			piece(host, "Knuckle", vec(thin, mid, long, 0.014, m * 1.12, l / n * 0.82), vec(thin, mid, long, out * (t / 2 + 0.006), 0, c), PLATE)
+		end
+	elseif name == "Palm" then
+		host.Color = LEATHER
+		host.Material = Enum.Material.Leather
+	elseif name:match("Tip$") then
+		host.Color = LEATHER
+		host.Material = Enum.Material.Leather
+	elseif name:match("Finger$") or name == "Thumb" then
+		-- a leather cap on the far end (the end away from the palm)
+		local _, _, long = frame(host)
+		local s = host.Size
+		local l = comp(s, long)
+		local sign = 1
+		if palm then
+			local rel = host.CFrame:PointToObjectSpace(palm.Position)
+			sign = if comp(rel, long) > 0 then -1 else 1
+		end
+		local hasTip = host.Parent and host.Parent:FindFirstChild((name:gsub("Finger$", "Tip")))
+		if not hasTip then
+			local capL = math.min(0.035, l * 0.3)
+			local v = { s.X * 1.08, s.Y * 1.08, s.Z * 1.08 }
+			v[long] = capL
+			local off = { 0, 0, 0 }
+			off[long] = sign * (l / 2 - capL / 2 + 0.002)
+			piece(host, "Tip", Vector3.new(v[1], v[2], v[3]), Vector3.new(off[1], off[2], off[3]), LEATHER, Enum.Material.Leather)
+		end
+	elseif name == "GloveCuff" then
+		-- the strap goes round the end nearer the hand, the tab sits on the back-of-hand side
+		local s = host.Size
+		local order = { 1, 2, 3 }
+		table.sort(order, function(a, b)
+			return comp(s, a) < comp(s, b)
+		end)
+		local long = order[3]
+		local sign = 1
+		if palm then
+			local rel = host.CFrame:PointToObjectSpace(palm.Position)
+			sign = if comp(rel, long) > 0 then 1 else -1
+		end
+		local l = comp(s, long)
+		local band = { s.X * 1.08, s.Y * 1.08, s.Z * 1.08 }
+		band[long] = 0.07
+		local at = { 0, 0, 0 }
+		at[long] = sign * (l / 2 - 0.08)
+		piece(host, "Strap", Vector3.new(band[1], band[2], band[3]), Vector3.new(at[1], at[2], at[3]), panel:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Fabric)
+		-- the tab on the face that points the same way as the back of the hand
+		local back = host.Parent and host.Parent:FindFirstChild("BackOfHand")
+		if back and palm then
+			local dir = host.CFrame:VectorToObjectSpace((back.Position - palm.Position).Unit)
+			local best, bi = -1, 1
+			for i = 1, 3 do
+				if i ~= long and math.abs(comp(dir, i)) > best then
+					best, bi = math.abs(comp(dir, i)), i
+				end
+			end
+			local face = if comp(dir, bi) > 0 then 1 else -1
+			local other = 6 - long - bi
+			local tab = { 0, 0, 0 }
+			tab[bi], tab[other], tab[long] = 0.016, comp(s, other) * 0.45, 0.08
+			local tat = { 0, 0, 0 }
+			tat[bi], tat[other], tat[long] = face * (comp(s, bi) * 0.54 + 0.008), comp(s, other) * 0.12, at[long]
+			piece(host, "Tab", Vector3.new(tab[1], tab[2], tab[3]), Vector3.new(tat[1], tat[2], tat[3]), VELCRO, Enum.Material.Fabric)
+			for r = -1, 1 do
+				local rid = { 0, 0, 0 }
+				rid[bi], rid[other], rid[long] = 0.004, comp(s, other) * 0.4, 0.006
+				local rat = table.clone(tat)
+				rat[bi] = tat[bi] + face * 0.009
+				rat[long] = tat[long] + r * 0.022
+				piece(host, "Ridge", Vector3.new(rid[1], rid[2], rid[3]), Vector3.new(rat[1], rat[2], rat[3]), PLATE)
+			end
+		end
+	end
 end
 
 -- put glove g's pieces on every hand in `model` (clears the last ones)
@@ -62,29 +173,12 @@ function GloveKit.apply(model: Model, g)
 		p:Destroy()
 	end
 	pieces = {}
-	local kit = GloveKit.Kits[g.Kit or "Basic"] or BASIC
 	for _, host in model:GetDescendants() do
-		local spec = host:IsA("BasePart") and kit[host.Name]
-		if spec then
-			local k = host.Size.Magnitude / spec.ref.Magnitude
-			for _, it in ipairs(spec) do
-				local p = Instance.new("Part")
-				p.Name = "Glove_" .. host.Name
-				p.Size = it[1] * k
-				p.CFrame = host.CFrame * CFrame.new(it[2].Position * k)
-				p.Color, p.Material, p.Reflectance = tone(it[3], g)
-				p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
-				p.Anchored = false
-				local w = Instance.new("WeldConstraint")
-				w.Part0, w.Part1 = host, p
-				w.Parent = p
-				p.Parent = host
-				pieces[p] = host
-			end
+		if host:IsA("BasePart") and not host.Name:match("^Glove_") then
+			dress(host, g)
 		end
 	end
 	if not conn then
-		-- follow the host's visibility
 		conn = RunService.RenderStepped:Connect(function()
 			for p, host in pieces do
 				p.Transparency = host.Transparency

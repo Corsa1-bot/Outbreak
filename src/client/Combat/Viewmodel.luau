@@ -1105,7 +1105,14 @@ local function simpleArm(shown, point, load, cam, reach, holdAt)
 				end
 			end
 			local set = {}
+			-- only the pieces on the FAR side of the fist from the camera (the ones that would poke out through the gun):
+			-- the knuckle plates, pads and finger tops facing the camera always stay (user 2026-12-02 "bad cuts")
+			local eye = cam.Position
+			local mid = (leftFist.Position - eye).Magnitude
 			for _, piece in list do
+				if (piece.Position - eye).Magnitude <= mid then
+					continue
+				end
 				for _, q in parts do
 					local l = q.CFrame:PointToObjectSpace(piece.Position)
 					local h = q.Size / 2

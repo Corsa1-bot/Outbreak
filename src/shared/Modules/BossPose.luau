@@ -265,11 +265,10 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?)
 		local before = ctx.phase
 		-- a stride is ~5 studs, so one full left-right cycle every ~10
 		ctx.phase += math.min(d, 3) * 0.62
-		-- a foot plants at full reach with the knee straight: phase pi/2 + k*pi (right on even k). At k*pi (where it
-		-- fired before 2026-12-02) that leg is mid-swing, knee fully bent, so the thump came a quarter-stride early.
-		local q = math.pi / 2
-		if onStep and math.floor((ctx.phase - q) / math.pi) ~= math.floor((before - q) / math.pi) then
-			onStep(math.floor((ctx.phase - q) / math.pi) % 2 == 0 and 1 or -1)
+		-- a footfall each half cycle, at phase k*pi. Measured in Play (2026-12-02, foot world heights vs the step sounds):
+		-- the feet touch down within ~0.03 s of this; a pi/2 shift put the thump ~0.25 s before the foot landed.
+		if onStep and math.floor(ctx.phase / math.pi) ~= math.floor(before / math.pi) then
+			onStep(math.floor(ctx.phase / math.pi) % 2 == 0 and 1 or -1)
 		end
 		ctx.move = blend(ctx.move, math.clamp(d / math.max(dt, 1e-3) / 3, 0, 1), dt, 6)
 		ctx.run = blend(ctx.run, model:GetAttribute("Running") and 1 or 0, dt, 3)

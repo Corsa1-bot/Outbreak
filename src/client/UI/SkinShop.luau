@@ -79,10 +79,36 @@ local bannerGlow = new("Frame", { Position = UDim2.fromScale(0.45, 0), Size = UD
 local bannerTag = txt({ TextSize = 24, TextColor3 = Theme.Alert, TextXAlignment = LEFT, Position = UDim2.fromOffset(44, 26), Size = UDim2.fromOffset(700, 30), Parent = banner })
 local bannerName = txt({ TextSize = 92, TextXAlignment = LEFT, Position = UDim2.fromOffset(40, 54), Size = UDim2.fromOffset(900, 100), Parent = banner })
 local bannerBlurb = txt({ FontFace = Theme.Body, TextSize = 24, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(44, 152), Size = UDim2.fromOffset(800, 30), Parent = banner })
-local bannerItems = txt({ FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(44, 184), Size = UDim2.fromOffset(820, 26), Parent = banner })
-local view, viewLabel = W.button({ Text = "VIEW BUNDLE", Primary = true, TextSize = 28, Position = UDim2.fromOffset(44, 222), Size = UDim2.fromOffset(300, 56), Parent = banner })
-local bannerPrice = txt({ TextSize = 40, TextColor3 = CREDIT, TextXAlignment = LEFT, Position = UDim2.fromOffset(366, 222), Size = UDim2.fromOffset(300, 56), Parent = banner })
-local bannerWorth = txt({ FontFace = Theme.Body, TextSize = 22, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(530, 236), Size = UDim2.fromOffset(300, 30), Parent = banner })
+-- what's inside, as tiles (user 2026-12-02: "hard to tell what's in the bundle off the words"): a swatch of each skin /
+-- the glove colour, its name, its kind
+local bannerItems = new("Frame", { Position = UDim2.fromOffset(44, 182), Size = UDim2.fromOffset(840, 50), BackgroundTransparency = 1, Parent = banner }, {
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+local view, viewLabel = W.button({ Text = "VIEW BUNDLE", Primary = true, TextSize = 26, Position = UDim2.fromOffset(44, 240), Size = UDim2.fromOffset(280, 48), Parent = banner })
+local bannerPrice = txt({ TextSize = 38, TextColor3 = CREDIT, TextXAlignment = LEFT, Position = UDim2.fromOffset(344, 238), Size = UDim2.fromOffset(200, 52), Parent = banner })
+local bannerWorth = txt({ FontFace = Theme.Body, TextSize = 22, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(500, 250), Size = UDim2.fromOffset(300, 30), Parent = banner })
+
+local function itemTile(item: string, order: number)
+	local kind, key = string.match(item, "^(%a+):(.+)$")
+	local f = new("Frame", { LayoutOrder = order, Size = UDim2.fromOffset(200, 50), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.35, BorderSizePixel = 0, Parent = bannerItems }, {
+		new("UIStroke", { Color = Theme.Text, Transparency = 0.85 }),
+	})
+	local sw = new("ImageLabel", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(42, 42), BorderSizePixel = 0, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(42, 42), Parent = f })
+	local nameT, sub, subC = itemName(item), "", Theme.Dim
+	if kind == "Skin" and SKIN[key] then
+		local sk = SKIN[key]
+		sw.Image = if sk.Texture and sk.Texture ~= 0 then "rbxassetid://" .. sk.Texture else ""
+		sw.BackgroundColor3 = sk.Glow or sk.Accent or Theme.Ink
+		sub, subC = SkinCfg.Rarities[sk.Rarity].Name .. " SKIN", SkinCfg.Rarities[sk.Rarity].Color
+		nameT = sk.Name
+	elseif kind == "Glove" and Market.GloveByKey[key] then
+		sw.BackgroundColor3 = Market.GloveByKey[key].Color
+		sub, subC = "GLOVES", Theme.Khaki
+		nameT = Market.GloveByKey[key].Name
+	end
+	txt({ Text = nameT, TextSize = 18, TextXAlignment = LEFT, Position = UDim2.fromOffset(54, 4), Size = UDim2.fromOffset(142, 22), TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
+	txt({ Text = sub, FontFace = Theme.Body, TextSize = 14, TextColor3 = subC, TextXAlignment = LEFT, Position = UDim2.fromOffset(54, 26), Size = UDim2.fromOffset(142, 18), Parent = f })
+end
 local showcase = new("ViewportFrame", { Position = UDim2.fromOffset(900, 10), Size = UDim2.fromOffset(820, 280), BackgroundTransparency = 1, Parent = banner })
 local showName = txt({ FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = RIGHT, Position = UDim2.fromOffset(1220, 262), Size = UDim2.fromOffset(500, 26), Parent = banner })
 
@@ -150,8 +176,13 @@ local function card(parent, order, w)
 end
 
 -- the CONFIRM popup for buying a crate
-local confirmDim = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.25, BorderSizePixel = 0, Visible = false, ZIndex = 19, Parent = page })
-local confirm = W.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(640, 300), Visible = false, ZIndex = 20, BackgroundTransparency = 0, Parent = content })
+-- (a layer over the whole page: the dim behind, the popup in a fitted 1920x1080 frame on top. Before, the dim sat over
+-- the popup too and the whole screen went dark)
+local confirmLayer = new("Frame", { Name = "ConfirmLayer", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 50, Parent = page })
+local confirmDim = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 1, Parent = confirmLayer })
+local confirmBox = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(1920, 1080), BackgroundTransparency = 1, ZIndex = 2, Parent = confirmLayer })
+require(script.Parent.Scale)(confirmBox)
+local confirm = W.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(640, 300), BackgroundColor3 = Color3.fromRGB(30, 31, 35), BackgroundTransparency = 0, Parent = confirmBox })
 local confirmBar = new("Frame", { Size = UDim2.new(1, 0, 0, 6), BorderSizePixel = 0, ZIndex = 21, Parent = confirm })
 local confirmTitle = txt({ TextSize = 44, ZIndex = 21, Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 52), Parent = confirm })
 local confirmLine = txt({ FontFace = Theme.Body, TextSize = 24, TextColor3 = Theme.Dim, ZIndex = 21, Position = UDim2.fromOffset(0, 100), Size = UDim2.new(1, 0, 0, 60), TextWrapped = true, Parent = confirm })
@@ -168,7 +199,8 @@ end
 local confirming
 local askConfirm
 local function showConfirm(on)
-	confirm.Visible, confirmDim.Visible = on, on
+	confirmLayer.Visible = on
+	local _ = confirmDim
 end
 askConfirm = function(c)
 	confirming = c
@@ -214,7 +246,12 @@ for i, c in Market.Crates do
 		table.insert(parts, ('<font color="#%s">%s %d%%</font>'):format(r.Color:ToHex(), r.Name, o[2]))
 	end
 	txt({ Text = "DROP ODDS", FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 70), Size = UDim2.fromOffset(300, 22), Parent = f })
-	txt({ Text = table.concat(parts, "   "), RichText = true, FontFace = Theme.Body, TextSize = 21, TextXAlignment = LEFT, TextWrapped = true, Position = UDim2.fromOffset(24, 94), Size = UDim2.fromOffset(572, 52), Parent = f })
+	local oddsRow = new("Frame", { Position = UDim2.fromOffset(24, 96), Size = UDim2.fromOffset(572, 46), BackgroundTransparency = 1, Parent = f }, {
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 22), SortOrder = Enum.SortOrder.LayoutOrder, Wraps = true }),
+	})
+	for k, ptxt in parts do
+		txt({ Text = ptxt, RichText = true, FontFace = Theme.Body, TextSize = 21, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), LayoutOrder = k, Parent = oddsRow })
+	end
 	-- OPEN (the crates you own) and BUY side by side; BUY asks to CONFIRM first
 	local open, openL = W.button({ Text = "OPEN", Primary = true, TextSize = 26, Position = UDim2.fromOffset(24, 150), Size = UDim2.fromOffset(276, 48), Parent = f })
 	local buyB = W.button({ Text = "BUY  ·  " .. commas(c.Credits) .. " C", TextSize = 24, Position = UDim2.fromOffset(320, 150), Size = UDim2.fromOffset(276, 48), Parent = f })
@@ -313,6 +350,7 @@ end
 
 -- ── banner showcase: the featured bundle's skins take turns on the gun, which turns slowly
 local showModel, showSkins, showIdx, showAt = nil, {}, 0, 0
+local showBase, showT = CFrame.identity, 0
 local function setShowcase()
 	showSkins = {}
 	for _, item in Market.BundleByKey[featured].Items do
@@ -327,6 +365,9 @@ local function setShowcase()
 		showcase.LightColor = Color3.fromRGB(255, 255, 255)
 		showcase.LightDirection = Vector3.new(-0.4, -1, -0.6)
 		showModel = showcase:FindFirstChildWhichIsA("Model")
+		if showModel then
+			showBase = showModel:GetPivot()
+		end
 	end
 	showIdx, showAt = 0, 0
 end
@@ -342,7 +383,9 @@ RunService.RenderStepped:Connect(function(dt)
 		Skin.apply(showModel, showSkins[showIdx])
 		showName.Text = SKIN[showSkins[showIdx]] and SKIN[showSkins[showIdx]].Name or ""
 	end
-	showModel:PivotTo(showModel:GetPivot() * CFrame.Angles(0, dt * 0.35, 0))
+	-- no full turn (user 2026-12-02): it holds its angle and drifts / bobs a little
+	showT += dt
+	showModel:PivotTo(showBase * CFrame.new(0, math.sin(showT * 1.3) * 0.04, 0) * CFrame.Angles(math.sin(showT * 0.7) * 0.04, math.sin(showT * 0.45) * 0.22, math.sin(showT * 0.9) * 0.03))
 end)
 
 function draw()
@@ -362,7 +405,15 @@ function draw()
 	bannerTag.Text = "FEATURED  ·  ENDS IN " .. timeLeft(b.Until)
 	bannerName.Text = b.Name
 	bannerBlurb.Text = b.Blurb
-	bannerItems.Text = table.concat(names, "  ·  ")
+	for _, c in bannerItems:GetChildren() do
+		if c:IsA("Frame") then
+			c:Destroy()
+		end
+	end
+	for i, item in b.Items do
+		itemTile(item, i)
+	end
+	local _ = names
 	bannerPrice.Text = if ownAll then "OWNED" else commas(b.Credits) .. " C"
 	bannerWorth.Text = if ownAll then "" else "worth " .. commas(b.Worth) .. " C"
 	viewLabel.Text = "VIEW BUNDLE"

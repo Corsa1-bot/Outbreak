@@ -39,7 +39,7 @@ return {
 		skin("CarbonFibre", "CARBON FIBRE", "Basic", "carbon_fibre", 125947259212613, { Accent = rgb(26, 26, 30), Tile = 0.8 }),
 		skin("ArcticDigital", "ARCTIC DIGITAL", "Basic", "arctic_digital", 78301831694473, { Accent = rgb(70, 78, 88), Tile = 1.1 }),
 		-- UNCOMMON: richer patterns, no glow
-		skin("SpiderWeb", "SPIDER WEB", "Uncommon", "spider_web", 120906968964279, { Accent = rgb(30, 4, 8), Tile = 1.1 }),
+		skin("SpiderWeb", "CRIMSON WEB", "Uncommon", "spider_web", 120906968964279, { Accent = rgb(30, 4, 8), Tile = 1.1 }),
 		skin("RustBucket", "RUST BUCKET", "Uncommon", "rust_bucket", 135285658715228, { Accent = rgb(70, 40, 24), Tile = 1.1 }),
 		skin("Hazard", "HAZARD", "Uncommon", "hazard", 133626808873355, { Accent = rgb(24, 22, 20), Tile = 1.4 }),
 		skin("CobaltRipple", "COBALT RIPPLE", "Uncommon", "cobalt_ripple", 113200417388944, { Accent = rgb(14, 26, 70), Tile = 1.2 }),

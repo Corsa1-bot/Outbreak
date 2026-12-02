@@ -79,20 +79,27 @@ local function ownedSet()
 end
 
 -- ── the room
+-- the glove model (Config/GloveModel: the Standard glove from Blender, tools/gloves) in this glove's colours
+local GloveModel = require(ReplicatedStorage.Shared.Config.GloveModel)
+local GLOVE_TONES = {
+	Leather = Color3.fromRGB(83, 70, 61), Plate = Color3.fromRGB(34, 35, 38), Stitch = Color3.fromRGB(152, 145, 123),
+	Velcro = Color3.fromRGB(42, 43, 38), Skin = Color3.fromRGB(176, 128, 100),
+}
 local function gloveHand(g, at: CFrame, parent)
 	local m = Instance.new("Model")
 	m.Name = "Glove"
-	local function bit(size, cf)
-		part({ Size = size, CFrame = at * cf, Color = g.Color, Material = g.Material, Reflectance = g.Reflectance or 0, Parent = m })
+	local k = 1.7 -- display scale
+	for _, e in GloveModel do
+		local c = e[4]
+		local color = if e[2] == "Fabric" then g.Color elseif e[2] == "FabricDark" then g.Color:Lerp(Color3.new(0, 0, 0), 0.25) else GLOVE_TONES[e[2]]
+		part({
+			Name = e[1], Size = Vector3.new(e[3][1], e[3][2], e[3][3]) * k,
+			CFrame = at * CFrame.new(c[1] * k, c[2] * k, c[3] * k, c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12]),
+			Color = color, Material = if e[2] == "Fabric" or e[2] == "FabricDark" then (g.Material or Enum.Material.Fabric) else Enum.Material.SmoothPlastic,
+			Reflectance = if e[2] == "Fabric" then (g.Reflectance or 0) else 0,
+			Parent = m,
+		})
 	end
-	bit(Vector3.new(1.3, 1.5, 0.5), CFrame.new(0, 0, 0)) -- palm
-	bit(Vector3.new(1.1, 0.9, 0.55), CFrame.new(0, -1.1, 0)) -- cuff
-	for i = 0, 3 do
-		bit(Vector3.new(0.26, 0.95, 0.3), CFrame.new(-0.48 + i * 0.32, 1.15 + ((i == 1 or i == 2) and 0.08 or 0), 0))
-	end
-	bit(Vector3.new(0.3, 0.7, 0.3), CFrame.new(0.78, 0.2, 0) * CFrame.Angles(0, 0, math.rad(-35))) -- thumb
-	-- a seam band across the knuckles
-	part({ Size = Vector3.new(1.34, 0.12, 0.54), CFrame = at * CFrame.new(0, 0.62, 0), Color = g.Color:Lerp(Color3.new(0, 0, 0), 0.35), Material = g.Material, Parent = m })
 	m.Parent = parent
 	return m
 end
@@ -248,7 +255,9 @@ function BundleRoom.open(bundle)
 		t += dt
 		for _, it in state.items do
 			if it.model then
-				it.model:PivotTo(CFrame.new(it.pos + Vector3.new(0, 5 + 0.15 * math.sin(t * 1.4), 0)) * CFrame.Angles(0, t * 0.5, 0) * it.offset)
+				-- no full turn (user 2026-12-02): guns side-on to the camera, the glove's back to it, drifting a little
+				local yaw = (if it.kind == "Skin" then math.rad(90) else 0) + math.sin(t * 0.5 + it.pos.X) * 0.3
+				it.model:PivotTo(CFrame.new(it.pos + Vector3.new(0, 5 + 0.12 * math.sin(t * 1.3), 0)) * CFrame.Angles(0, yaw, math.sin(t * 0.8) * 0.03) * it.offset)
 			end
 		end
 		for _, l in state.lights do

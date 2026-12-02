@@ -9,15 +9,16 @@ local rgb = Color3.fromRGB
 local Market = {}
 
 -- ── bundles: Credits, for a limited time (Until = unix seconds, UTC). Worth = what the parts would cost alone.
+-- 2026-12-02 (user): each bundle one theme, three skins that belong together + matching gloves; GILDED kept.
 Market.Bundles = {
-	{ Key = "Nightfall", Name = "NIGHTFALL", Credits = 1500, Worth = 2100, Until = 1797379200, Color = rgb(255, 40, 180),
-		Blurb = "Glitched neon for the dark.", Items = { "Skin:Glitch", "Skin:Spectre", "Skin:NeonLattice", "Glove:Nightfall" } },
-	{ Key = "Graveyard", Name = "GRAVEYARD", Credits = 1100, Worth = 1500, Until = 1797379200, Color = rgb(196, 186, 152),
-		Blurb = "Old steel and bone.", Items = { "Skin:Sentinel", "Skin:Ronin", "Skin:HeatTreated", "Glove:Bone" } },
 	{ Key = "Gilded", Name = "GILDED", Credits = 2400, Worth = 3300, Until = 1797379200, Color = rgb(255, 200, 70),
 		Blurb = "Polished metal that shines.", Items = { "Skin:Gold", "Skin:Chrome", "Skin:GildedTiger", "Glove:Gilded" } },
-	{ Key = "Dawnbreaker", Name = "DAWNBREAKER", Credits = 2800, Worth = 3900, Until = 1797379200, Color = rgb(255, 64, 88),
-		Blurb = "The game's own colours. Exclusive.", Items = { "Skin:Outbreak", "Skin:Galaxy", "Skin:Vanguard", "Glove:Dawn" } },
+	{ Key = "Crimson", Name = "CRIMSON", Credits = 1500, Worth = 2100, Until = 1797379200, Color = rgb(210, 32, 40),
+		Blurb = "Red web, black steel, embers.", Items = { "Skin:SpiderWeb", "Skin:Ronin", "Skin:Inferno", "Glove:Crimson" } },
+	{ Key = "Cryo", Name = "CRYO", Credits = 1300, Worth = 1800, Until = 1797379200, Color = rgb(110, 200, 255),
+		Blurb = "Ice, frost and cold blue light.", Items = { "Skin:Frostbite", "Skin:Circuit", "Skin:CobaltRipple", "Glove:Cryo" } },
+	{ Key = "Dawnbreaker", Name = "DAWNBREAKER", Credits = 2800, Worth = 3900, Until = 1797379200, Color = rgb(255, 120, 60),
+		Blurb = "First light over the dead. Exclusive.", Items = { "Skin:Outbreak", "Skin:SunsetFade", "Skin:Galaxy", "Glove:Dawn" } },
 }
 
 -- ── crates: Credits each; Odds = % per rarity (shown on the card). The drop is a skin of that rarity you don't own yet
@@ -38,9 +39,11 @@ Market.Gloves = {
 	{ Key = "Arctic", Name = "ARCTIC", Credits = 200, Color = rgb(206, 212, 218), Material = Enum.Material.Fabric },
 	{ Key = "HazardOrange", Name = "HAZARD", Credits = 300, Color = rgb(226, 110, 30), Material = Enum.Material.SmoothPlastic },
 	{ Key = "Medic", Name = "MEDIC", Credits = 300, Color = rgb(70, 120, 200), Material = Enum.Material.SmoothPlastic },
+	{ Key = "Nightfall", Name = "NIGHTFALL", Credits = 250, Color = rgb(60, 14, 64), Material = Enum.Material.Fabric },
+	{ Key = "Bone", Name = "BONE", Credits = 250, Color = rgb(222, 214, 190), Material = Enum.Material.Leather },
 	-- bundle gloves
-	{ Key = "Nightfall", Name = "NIGHTFALL", Color = rgb(60, 14, 64), Material = Enum.Material.Fabric },
-	{ Key = "Bone", Name = "BONE", Color = rgb(222, 214, 190), Material = Enum.Material.Leather },
+	{ Key = "Crimson", Name = "CRIMSON", Color = rgb(120, 18, 24), Material = Enum.Material.Leather },
+	{ Key = "Cryo", Name = "CRYO", Color = rgb(150, 190, 214), Material = Enum.Material.Fabric },
 	{ Key = "Gilded", Name = "GILDED", Color = rgb(230, 180, 60), Material = Enum.Material.Metal, Reflectance = 0.25 },
 	{ Key = "Dawn", Name = "DAWN", Color = rgb(150, 30, 44), Material = Enum.Material.Leather },
 	-- battle pass gloves
@@ -85,19 +88,19 @@ Market.Pass = {
 		{ Free = "Glove:Blackout", Premium = "Credits:150" },
 		{ Premium = "Skin:Hazard" },
 		{ Free = "Credits:75", Premium = "Credits:150" },
-		{ Premium = "Skin:CobaltRipple" },
+		{ Premium = "Skin:RustBucket" },
 		{ Free = "Skin:Woodland", Premium = "Credits:200" },
-		{ Premium = "Skin:Circuit" },
+		{ Premium = "Skin:Marble" },
 		{ Free = "Credits:100", Premium = "Glove:Frontline" },
 		{ Premium = "Credits:200" },
-		{ Free = "Skin:DesertTiger", Premium = "Skin:Frostbite" },
+		{ Free = "Skin:DesertTiger", Premium = "Skin:HeatTreated" },
 		{ Premium = "Credits:250" },
 		{ Free = "Credits:100", Premium = "Skin:OilSlick" },
-		{ Premium = "Skin:Inferno" },
+		{ Premium = "Skin:Glitch" },
 		{ Free = "Glove:Desert", Premium = "Credits:300" },
 		{ Premium = "Skin:ToxicCells" },
 		{ Free = "Credits:150", Premium = "Credits:300" },
-		{ Premium = "Skin:SunsetFade" },
+		{ Premium = "Skin:Spectre" },
 		{ Free = "Skin:CarbonFibre", Premium = "Skin:Prism" },
 	},
 }

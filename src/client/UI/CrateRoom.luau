@@ -172,6 +172,9 @@ local function build(crate)
 	spot.Face, spot.Angle, spot.Range, spot.Brightness = Enum.NormalId.Bottom, 60, 24, 2.6
 	spot.Parent = tube
 	local key = part({ Size = Vector3.one, Transparency = 1, CFrame = CFrame.lookAt(o + Vector3.new(0, 5, -8), o + Vector3.new(0, 1.5, 0)), Parent = folder })
+	local fill = Instance.new("PointLight")
+	fill.Range, fill.Brightness, fill.Color = 11, 2.2, Color3.fromRGB(255, 236, 214)
+	fill.Parent = part({ Size = Vector3.one, Transparency = 1, CFrame = CFrame.new(o + Vector3.new(-1.5, 3.2, -4)), Parent = folder })
 	local kl = Instance.new("SpotLight")
 	kl.Face, kl.Angle, kl.Range, kl.Brightness, kl.Color = Enum.NormalId.Front, 45, 20, 3.5, Color3.fromRGB(255, 244, 232)
 	kl.Parent = key
@@ -304,7 +307,7 @@ function CrateRoom.open(crate)
 	local cam = workspace.CurrentCamera
 	local folder, m, lid, lock, glow, plate = build(crate)
 	-- low angle, looking up at the crate
-	local camCF = CFrame.lookAt(ORIGIN + Vector3.new(0, 0.9, -7.2), ORIGIN + Vector3.new(0, 2.6, 0))
+	local camCF = CFrame.lookAt(ORIGIN + Vector3.new(0, 2.1, -8.6), ORIGIN + Vector3.new(0, 1.9, 0)) -- (eye just under the lid: a low angle)
 	state = { crate_ = crate, folder = folder, crate = m, lid = lid, lock = lock, glow = glow, plate = plate, camType = cam.CameraType, camCF = camCF, oldCF = cam.CFrame, fov = cam.FieldOfView, phase = "locked" }
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 55

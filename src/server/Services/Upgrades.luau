@@ -39,8 +39,17 @@ local function compute(player)
 	for _, e in boosts[player] or {} do
 		applyEffect(s, e)
 	end
+	-- the skill tree's effects (Services/Skills sets this)
+	for _, e in Upgrades.extra(player) do
+		applyEffect(s, e)
+	end
 	stats[player] = s
 	return s
+end
+
+-- extra stat effects for a player (the skill tree fills this in; none by default)
+function Upgrades.extra(_player): { any }
+	return {}
 end
 
 function Upgrades.stat(player, name: string)

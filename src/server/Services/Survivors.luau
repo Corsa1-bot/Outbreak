@@ -19,6 +19,7 @@ function Survivors.add(player)
 	playing[player] = true
 	player:SetAttribute("Downed", false)
 	player:SetAttribute("BeingRevived", false)
+	Survivors.resetSkills(player) -- a new match: Second Wind is back
 end
 
 function Survivors.remove(player)
@@ -96,6 +97,21 @@ function Survivors.revive(player)
 	hum.WalkSpeed = player:GetAttribute("BaseWalkSpeed") or Config.WalkSpeed
 end
 
+local secondWindUsed = {} -- [player] = true once Second Wind has stood them up this match
+function Survivors.resetSkills(player)
+	secondWindUsed[player] = nil
+end
+
+-- a teammate with Field Medic nearby makes revives quicker (the prompt is shared, so the best one in the match counts)
+local function reviveTime(): number
+	for _, p in Survivors.list() do
+		if Survivors.standing(p) and Upgrades.stat(p, "FieldMedic") > 0 then
+			return Config.ReviveTime * 0.6
+		end
+	end
+	return Config.ReviveTime
+end
+
 local function goDown(player, hum, root)
 	hum.Health = 1
 	player:SetAttribute("Downed", true)
@@ -109,7 +125,7 @@ local function goDown(player, hum, root)
 	prompt.Style = Enum.ProximityPromptStyle.Custom
 	prompt.ActionText = "REVIVE"
 	prompt.ObjectText = player.DisplayName
-	prompt.HoldDuration = Config.ReviveTime
+	prompt.HoldDuration = reviveTime()
 	prompt.MaxActivationDistance = 7
 	prompt.RequiresLineOfSight = false
 	prompt:SetAttribute("Kind", "Revive")
@@ -126,19 +142,40 @@ local function goDown(player, hum, root)
 	prompt.Triggered:Connect(function(reviver)
 		if reviver ~= player and Survivors.standing(reviver) then
 			Survivors.revive(player)
+			local medic = Upgrades.stat(reviver, "FieldMedic") > 0
+			local h = Survivors.body(player)
+			if medic and h then
+				h.Health = h.MaxHealth -- Field Medic: back up at full health
+			end
+			if medic and Upgrades.stat(reviver, "BossWeakMult") > 1 then
+				player:SetAttribute("SpotterUntil", workspace:GetServerTimeNow() + 30) -- Spotter synergy
+			end
 		end
 	end)
 	prompt.Parent = root
+	-- Second Wind: once per match, back up on your own after 3 s
+	if Upgrades.stat(player, "SecondWind") > 0 and not secondWindUsed[player] then
+		secondWindUsed[player] = true
+		task.delay(3, function()
+			if player:GetAttribute("Downed") then
+				Survivors.revive(player)
+			end
+		end)
+	end
 end
 
 -- quiet: no PlayerHurt (no blood screen / hit marker), for damage over time that has its own screen (Services/Gas)
-function Survivors.hurt(player, damage: number, from: Vector3, quiet: boolean?)
+-- source: "boss" for a boss's attacks (Bulwark)
+function Survivors.hurt(player, damage: number, from: Vector3, quiet: boolean?, source: string?)
 	local hum, root = Survivors.standing(player)
 	if not hum then
 		return
 	end
 	lastHurt[player] = os.clock()
 	damage *= Upgrades.stat(player, "DamageTakenMult")
+	if source == "boss" then
+		damage *= Upgrades.stat(player, "BossDamageTakenMult")
+	end
 	if (player:GetAttribute("StunnedUntil") or 0) > workspace:GetServerTimeNow() then
 		damage *= player:GetAttribute("StunnedMult") or 1 -- run down by the Boulder (Zombie/Boss charge): every hit hurts more
 	end

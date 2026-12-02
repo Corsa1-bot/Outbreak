@@ -109,3 +109,8 @@
   the universe displayName PATCH is ignored.
 - Open Cloud asset uploads need the file's folder approved in Assistant Settings -> MCP Permissions.
 - Boss "stuck" tests: players placed in locked zones are unreachable by design; open the map (/open) first.
+
+## 2026-12-02 skill tree live (#447)
+- execute_luau requires are fresh module copies: Upgrades.stat() there reads Defaults. Test effects through real paths (DevShot, DevAbility, attrs like MaxHealth / AimSpeedMult).
+- Skills save OVERWRITES (no union) or a respec would come back on the next load.
+- Survivors.hurt takes a source ("boss") so boss-only modifiers (Bulwark) work.

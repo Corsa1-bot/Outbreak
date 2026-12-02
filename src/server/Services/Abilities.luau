@@ -12,6 +12,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ZombieUtil = require(ReplicatedStorage.Shared.Modules.Zombies)
 local Survivors = require(script.Parent.Survivors)
 local Damage = require(script.Parent.Parent.Zombie.Damage)
+local Skills = require(script.Parent.Skills)
 
 local Abilities = {}
 
@@ -92,9 +93,63 @@ local function screamPulse(player: Player, pos, look)
 	end
 end
 
+-- skill tree: Slipstream (the slide's burning trail) and Afterimage (the dash cuts through what it passes)
+local trailHit = {} -- [zombie] = os.clock() it was last burnt
+local function hitAlong(player: Player, a: Vector3, b: Vector3, width: number, damage: number, burn: boolean)
+	local _, root = Survivors.standing(player)
+	if not root or (root.Position - b).Magnitude > SLACK + 6 or (a - b).Magnitude > 30 then
+		return 0
+	end
+	local seg = b - a
+	local len = seg.Magnitude
+	local kills = 0
+	local folder = workspace:FindFirstChild("Zombies")
+	for _, zombie in folder and folder:GetChildren() or {} do
+		local hum = zombie:FindFirstChildOfClass("Humanoid")
+		local zr = zombie:FindFirstChild("HumanoidRootPart")
+		if hum and zr and hum.Health > 0 then
+			local t = len > 0.01 and math.clamp((zr.Position - a):Dot(seg) / (len * len), 0, 1) or 0
+			local d = ((a + seg * t) - zr.Position) * Vector3.new(1, 0.5, 1)
+			if d.Magnitude < width and (not burn or os.clock() - (trailHit[zombie] or 0) > 0.4) then
+				trailHit[zombie] = os.clock()
+				local part = zombie:FindFirstChild("UpperTorso") or zr
+				Damage.apply(player, part, damage, "blast", part.Position, len > 0.01 and seg.Unit or Vector3.zAxis)
+				if hum.Health <= 0 then
+					kills += 1
+				end
+			end
+		end
+	end
+	return kills
+end
+
 local function onAbility(player: Player, kind, pos, look)
 	if kind == "ScreamPulse" then
 		return screamPulse(player, pos, look)
+	end
+	if kind == "SlideTrail" and typeof(pos) == "Vector3" and typeof(look) == "Vector3" then
+		if player:GetAttribute("StartAbility") == "Slide" and Skills.has(player, "Slipstream") then
+			hitAlong(player, look, pos, 3, 30, true)
+		end
+		return
+	end
+	if kind == "DashHit" and typeof(pos) == "Vector3" and typeof(look) == "Vector3" then
+		local mine = last[player] or {}
+		last[player] = mine
+		if player:GetAttribute("StartAbility") == "Dash" and Skills.has(player, "Afterimage") and os.clock() - (mine.DashHit or 0) > 0.5 then
+			mine.DashHit = os.clock()
+			local kills = hitAlong(player, look, pos, 3.5, 90, false)
+			if kills > 0 and Skills.has(player, "Overkill") then
+				-- Chain Reaction (Afterimage + Overkill): a dash kill reloads the gun in your hands
+				local Combat = require(script.Parent.Combat)
+				local w = player:GetAttribute("Weapon")
+				local ok, size = pcall(Combat.magSize, player, w)
+				if ok and size then
+					player:SetAttribute("Mag", math.max(player:GetAttribute("Mag") or 0, size))
+				end
+			end
+		end
+		return
 	end
 	if type(kind) ~= "string" or not HIT[kind] or typeof(pos) ~= "Vector3" then
 		return
@@ -109,7 +164,8 @@ local function onAbility(player: Player, kind, pos, look)
 	local mine = last[player] or {}
 	last[player] = mine
 	local now = os.clock()
-	if now - (mine[kind] or -math.huge) < Config[kind].Cooldown * 0.8 then
+	-- (Ghost Step: two charges, so a second use can come right after the first)
+	if now - (mine[kind] or -math.huge) < Config[kind].Cooldown * (Skills.has(player, "GhostStep") and 0.3 or 0.8) then
 		return
 	end
 	mine[kind] = now

@@ -56,6 +56,27 @@ function Damage.zombieOf(part: Instance): Model?
 	return node
 end
 
+-- Overkill: the spare damage of a kill goes into the nearest zombie behind it along the shot (within 12 studs)
+function Damage.overkill(player: Player, from: Model, pos: Vector3, dir: Vector3, spare: number)
+	local folder = from.Parent
+	local best, bd = nil, 12
+	for _, z in folder and folder:GetChildren() or {} do
+		local h = z ~= from and z:FindFirstChildOfClass("Humanoid")
+		local zr = h and h.Health > 0 and z:FindFirstChild("HumanoidRootPart")
+		if zr then
+			local off = zr.Position - pos
+			local d = off.Magnitude
+			if d < bd and d > 0.1 and off.Unit:Dot(dir) > 0.6 then
+				best, bd = z, d
+			end
+		end
+	end
+	local part = best and (best:FindFirstChild("UpperTorso") or best:FindFirstChild("HumanoidRootPart"))
+	if part then
+		Damage.apply(player, part, spare / Zombies.HitMult.Torso, "overkill", part.Position, dir)
+	end
+end
+
 function Damage.apply(player: Player, part: BasePart, amount: number, kind: string, pos: Vector3, dir: Vector3)
 	local zombie = Damage.zombieOf(part)
 	local hum = zombie and zombie:FindFirstChildOfClass("Humanoid")
@@ -71,6 +92,11 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 	local mult
 	if boss then
 		mult = zone == "Weak" and (Boss.HeadMult + headAdd) * Boss.WeakMult or zone == "Head" and Boss.HeadMult + headAdd or Zombies.HitMult[zone]
+		if zone == "Weak" then
+			-- Deadeye (skill tree), or Spotter: revived by a Deadeye medic
+			local spotted = (player:GetAttribute("SpotterUntil") or 0) > workspace:GetServerTimeNow()
+			mult *= math.max(Upgrades.stat(player, "BossWeakMult"), spotted and 1.5 or 1)
+		end
 	else
 		mult = Zombies.HitMult[zone == "Weak" and "Head" or zone] + ((zone == "Head" or zone == "Weak") and headAdd or 0)
 	end
@@ -90,6 +116,7 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 	if not boss and (workspace:GetAttribute("PowerUpOneShot") or 0) > workspace:GetServerTimeNow() then
 		dealt = math.max(dealt, hum.Health) -- One Shot drop (bosses shrug it off)
 	end
+	local before = hum.Health
 	local killing = dealt >= hum.Health
 	if plated and not killing then
 		Remotes.get("ZombieFX"):FireAllClients({ kind = "Spark", pos = pos, normal = -dir })
@@ -102,6 +129,21 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 
 	local points, confirm
 	if killing then
+		-- skill tree: Headhunter staggers the crowd round a headshot kill; Overkill carries the spare damage on
+		if (zone == "Head" or zone == "Weak") and not boss and Upgrades.stat(player, "Headhunter") > 0 then
+			local now = workspace:GetServerTimeNow()
+			local folder = zombie.Parent
+			for _, z in folder and folder:GetChildren() or {} do
+				local zr = z ~= zombie and z:GetAttribute("Boss") == nil and z:FindFirstChild("HumanoidRootPart")
+				if zr and (zr.Position - pos).Magnitude < 8 then
+					z:SetAttribute("StunnedUntil", math.max(z:GetAttribute("StunnedUntil") or 0, now + 1.2))
+				end
+			end
+		end
+		local spare = dealt - before
+		if spare > 1 and kind ~= "overkill" and Upgrades.stat(player, "Overkill") > 0 and typeof(dir) == "Vector3" and dir.Magnitude > 0.1 then
+			task.defer(Damage.overkill, player, zombie, pos, dir.Unit, spare)
+		end
 		zombie:SetAttribute("KillDir", dir)
 		zombie:SetAttribute("KillPart", part.Name)
 		hum.Health = 0

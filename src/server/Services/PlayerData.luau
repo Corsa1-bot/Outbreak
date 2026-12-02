@@ -15,6 +15,7 @@ local codes = {} -- player -> { [code] = true }
 local owned = {} -- player -> { [key] = true }
 local loadout = {} -- player -> { Gun = key?, Knife = key? }
 local flags = {} -- player -> { [name] = true }
+local skills = {} -- player -> { [node key] = true } (Services/Skills)
 
 local function key(player)
 	return "u" .. player.UserId
@@ -67,6 +68,7 @@ local function snapshot(player)
 		Owned = owned[player],
 		Loadout = loadout[player],
 		Flags = flags[player],
+		Skills = skills[player],
 	}
 end
 
@@ -146,6 +148,11 @@ function PlayerData.loadout(player)
 	return loadout[player]
 end
 
+-- the learned skill-tree nodes (a table you may write)
+function PlayerData.skills(player)
+	return skills[player]
+end
+
 function PlayerData.flag(player, name: string): boolean
 	return flags[player] ~= nil and flags[player][name] == true
 end
@@ -197,6 +204,7 @@ local function onJoin(player)
 		end
 	end
 	flags[player] = type(data.Flags) == "table" and data.Flags or {}
+	skills[player] = type(data.Skills) == "table" and data.Skills or {}
 	player:SetAttribute("Loaded", true)
 end
 
@@ -224,6 +232,7 @@ function PlayerData.start()
 		owned[player] = nil
 		loadout[player] = nil
 		flags[player] = nil
+		skills[player] = nil
 	end)
 	game:BindToClose(function()
 		for _, p in Players:GetPlayers() do

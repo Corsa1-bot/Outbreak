@@ -27,6 +27,8 @@ Upgrades.Defaults = {
 	SplatterChance = 0, CrawlerPointsAdd = 0,
 	KillPointsMult = 1, HeadPointsAdd = 0, RepairPointsMult = 1, RepairTimeMult = 1, Interest = 0,
 	MaxHealthAdd = 0, RegenDelayAdd = 0, RegenRateMult = 1, KillHeal = 0, LastStand = 0, DamageTakenMult = 1,
+	-- skill tree (Services/Skills)
+	BossDamageTakenMult = 1, BossWeakMult = 1, SecondWind = 0, FieldMedic = 0, Overkill = 0, Headhunter = 0,
 }
 
 local function up(id, name, category, rarity, maxTier, desc, effects, group)

@@ -357,9 +357,16 @@ local function rarityFx(s, rarity: string?)
 		sp.Face, sp.Angle, sp.Range, sp.Brightness, sp.Color = Enum.NormalId.Front, 40, 30, 0, gold
 		sp.Parent = top
 		TweenService:Create(sp, TweenInfo.new(0.6), { Brightness = 12 }):Play()
-		local beam = part({ Name = "Beam", Shape = Enum.PartType.Cylinder, Size = Vector3.new(16, 5.5, 5.5), CFrame = CFrame.new(o + Vector3.new(0, 8, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		-- thin shafts of light falling onto the crate (one big beam read as a murky block), a glow pool on the floor
+		for i, sh in ipairs({ { 0, 1.1, 0.8 }, { -1.3, 0.55, 0.86 }, { 1.2, 0.6, 0.86 }, { 0.5, 0.35, 0.9 } }) do
+			local beam = part({ Name = "Shaft" .. i, Shape = Enum.PartType.Cylinder, Size = Vector3.new(15, sh[2], sh[2]),
+				CFrame = CFrame.new(o + Vector3.new(sh[1], 9.5, (i % 2) * 0.6 - 0.3)) * CFrame.Angles(0, 0, math.rad(90 + sh[1] * 3)),
+				Color = Color3.fromRGB(255, 230, 150), Material = Enum.Material.Neon, Transparency = 1, CastShadow = false, Parent = s.fx })
+			TweenService:Create(beam, TweenInfo.new(0.5 + i * 0.08), { Transparency = sh[3] }):Play()
+		end
+		local pool = part({ Name = "GlowPool", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.05, 7, 7), CFrame = CFrame.new(o + Vector3.new(0, 0.03, 0)) * CFrame.Angles(0, 0, math.rad(90)),
 			Color = gold, Material = Enum.Material.Neon, Transparency = 1, CastShadow = false, Parent = s.fx })
-		TweenService:Create(beam, TweenInfo.new(0.6), { Transparency = 0.88 }):Play()
+		TweenService:Create(pool, TweenInfo.new(0.6), { Transparency = 0.75 }):Play()
 		local glow = Instance.new("PointLight")
 		glow.Color, glow.Range, glow.Brightness = gold, 22, 0
 		glow.Parent = holder(s, "LegendaryGlow", CFrame.new(o + Vector3.new(0, 3, -1)))

@@ -2,7 +2,7 @@
 -- (Credit packs, 2x XP pass, 1-hour XP boost, battle pass premium). Plus the battle pass tiers: PassXP (PlayerData)
 -- reaching a tier hands out its Free reward, and its Premium reward to pass owners (once each: Pass.Got).
 -- Client -> Market:FireServer(action, arg):
---   "bundle" key | "crate" key | "glove" key (buy) | "wearGlove" key | "credits" i | "xpPass" | "xpBoost" | "premium"
+--   "bundle" key | "buyCrate" key | "crate" key (open one you own) | "glove" key (buy) | "wearGlove" key | "credits" i | "xpPass" | "xpBoost" | "premium"
 -- Server -> Market:FireClient(player, { ok, text, crate = { item, rarity, dupe, back } })
 -- Robux ids still 0 (not created on the Creator Dashboard): free in Studio / for admins, "not on sale yet" otherwise.
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -53,6 +53,8 @@ local function give(player, item: string)
 		player:SetAttribute("Credits", credits(player) + (tonumber(key) or 0))
 	elseif kind == "Skin" or kind == "Glove" then
 		PlayerData.grant(player, item)
+	elseif kind == "Crate" and Config.CrateByKey[key] then
+		PlayerData.addCrates(player, key, 1)
 	end
 end
 
@@ -105,7 +107,8 @@ local function rollRarity(crate): string
 	return crate.Odds[#crate.Odds][1]
 end
 
-local function openCrate(player, key)
+-- BUY puts a crate in your stash (the client asked CONFIRM first); OPEN uses one you own
+local function buyCrate(player, key)
 	local crate = Config.CrateByKey[key]
 	if not crate then
 		return
@@ -113,6 +116,20 @@ local function openCrate(player, key)
 	if not spend(player, crate.Credits) then
 		return reply(player, false, "NOT ENOUGH CREDITS")
 	end
+	PlayerData.addCrates(player, key, 1)
+	done(player)
+	reply(player, true, crate.Name .. " ADDED  ·  YOU HAVE " .. PlayerData.crates(player, key))
+end
+
+local function openCrate(player, key)
+	local crate = Config.CrateByKey[key]
+	if not crate then
+		return
+	end
+	if PlayerData.crates(player, key) < 1 then
+		return reply(player, false, "YOU HAVE NO " .. crate.Name .. "S")
+	end
+	PlayerData.addCrates(player, key, -1)
 	local rarity = rollRarity(crate)
 	local pool, all = {}, {}
 	for _, s in SkinConfig.List do
@@ -245,6 +262,7 @@ end
 local ACTIONS = {
 	bundle = buyBundle,
 	crate = openCrate,
+	buyCrate = buyCrate,
 	glove = buyGlove,
 	wearGlove = wearGlove,
 	credits = function(player, i)

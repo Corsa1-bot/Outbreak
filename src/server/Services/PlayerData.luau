@@ -18,6 +18,7 @@ local loadout = {} -- player -> { Gun = key?, Knife = key? }
 local flags = {} -- player -> { [name] = true }
 local skills = {} -- player -> { [node key] = true } (Services/Skills)
 local pass = {} -- player -> { Season, Got } (battle pass; its XP lives in attr PassXP)
+local crates = {} -- player -> { [crate key] = count } (bought / won crates waiting to be opened)
 
 local function key(player)
 	return "u" .. player.UserId
@@ -74,6 +75,7 @@ local function snapshot(player)
 		-- the shop (Services/Market): battle pass progress + the 1-hour XP boost's end (unix)
 		Pass = pass[player] and { Season = pass[player].Season, XP = player:GetAttribute("PassXP") or 0, Got = pass[player].Got } or nil,
 		BoostUntil = player:GetAttribute("XPBoostUntil"),
+		Crates = crates[player],
 	}
 end
 
@@ -131,6 +133,29 @@ end
 -- the battle pass record { Season, Got = { ["F3"] = true, ["P3"] = true } } (a table you may write)
 function PlayerData.pass(player)
 	return pass[player]
+end
+
+-- crates you own: count, add (n may be negative), and the attr the SHOP reads
+function PlayerData.publishCrates(player)
+	local list = {}
+	for key, n in crates[player] or {} do
+		if n > 0 then
+			table.insert(list, key .. "=" .. n)
+		end
+	end
+	table.sort(list)
+	player:SetAttribute("Crates", table.concat(list, ","))
+end
+
+function PlayerData.crates(player, key: string): number
+	return crates[player] and crates[player][key] or 0
+end
+
+function PlayerData.addCrates(player, key: string, n: number)
+	if crates[player] then
+		crates[player][key] = math.max(0, (crates[player][key] or 0) + n)
+		PlayerData.publishCrates(player)
+	end
 end
 
 function PlayerData.addKill(player)
@@ -236,6 +261,8 @@ local function onJoin(player)
 	pass[player] = { Season = p.Season, Got = type(p.Got) == "table" and p.Got or {} }
 	player:SetAttribute("PassXP", type(p.XP) == "number" and p.XP or 0)
 	player:SetAttribute("XPBoostUntil", type(data.BoostUntil) == "number" and data.BoostUntil or 0)
+	crates[player] = type(data.Crates) == "table" and data.Crates or {}
+	PlayerData.publishCrates(player)
 	player:SetAttribute("Loaded", true)
 end
 
@@ -265,6 +292,7 @@ function PlayerData.start()
 		flags[player] = nil
 		skills[player] = nil
 		pass[player] = nil
+		crates[player] = nil
 	end)
 	game:BindToClose(function()
 		for _, p in Players:GetPlayers() do

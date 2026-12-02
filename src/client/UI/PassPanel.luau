@@ -76,7 +76,7 @@ local function rewardCell(item, x, y, premium)
 		label = g.Name .. " GLOVES"
 	end
 	txt({ Text = label or item, FontFace = Theme.Body, TextSize = 14, TextWrapped = true, Position = UDim2.fromOffset(4, 70), Size = UDim2.new(1, -8, 0, 38), Parent = f })
-	local mark = txt({ TextSize = 16, ZIndex = 3, Position = UDim2.fromOffset(0, 0), Size = UDim2.fromScale(1, 1), Parent = f })
+	local mark = txt({ TextSize = 15, ZIndex = 3, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(36, 18), Parent = f })
 	local shade = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2, Parent = f })
 	return { f = f, stroke = stroke, mark = mark, shade = shade }
 end
@@ -103,13 +103,21 @@ local function draw()
 	for t, c in cells do
 		local got = t <= tier
 		c.num.TextColor3 = if got then Theme.Khaki else Theme.Dim
+		c.num.Text = if got then t .. " ✓" else tostring(t)
 		for _, cell in { c.free, c.prem } do
 			if cell.mark then
 				local isPrem = cell == c.prem
 				local unlocked = got and (not isPrem or prem)
+				-- reached tiers light up (user 2026-12-02): khaki outline + a warm wash + a GOT tag; locked premium dims
 				cell.mark.Text = if unlocked then "GOT" else ""
-				cell.mark.TextColor3 = Theme.Khaki
-				cell.shade.BackgroundTransparency = if unlocked then 0.35 elseif isPrem and not prem then 0.5 else 1
+				cell.mark.TextColor3 = Theme.Ink
+				cell.mark.BackgroundColor3 = Theme.Khaki
+				cell.mark.BackgroundTransparency = if unlocked then 0 else 1
+				cell.shade.BackgroundColor3 = if unlocked then Theme.Khaki else Theme.Ink
+				cell.shade.BackgroundTransparency = if unlocked then 0.86 elseif isPrem and not prem then 0.5 else 1
+				cell.stroke.Color = if unlocked then Theme.Khaki elseif isPrem then Theme.Khaki else Theme.Text
+				cell.stroke.Transparency = if unlocked then 0 elseif isPrem then 0.5 else 0.85
+				cell.stroke.Thickness = if unlocked then 2 else 1
 			end
 		end
 	end

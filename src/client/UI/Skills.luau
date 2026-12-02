@@ -123,11 +123,22 @@ local function makeNode(s)
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.34, 0.34),
 		BackgroundColor3 = keystone and GOLD or br.Color, BorderSizePixel = 0, ZIndex = 4, Parent = b,
 	}, { new("UICorner", { CornerRadius = keystone and UDim.new(0, 3) or UDim.new(0.5, 0) }) })
+	-- a padlock for nodes you can't take yet (shackle ring + body)
+	local lock = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(24, 26),
+		Rotation = keystone and -45 or 0, BackgroundTransparency = 1, ZIndex = 5, Visible = false, Parent = b })
+	new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1, ZIndex = 5, Parent = lock }, {
+		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+		new("UIStroke", { Color = Theme.Dim, Thickness = 3 }),
+	})
+	new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(24, 16), BackgroundColor3 = Theme.Dim, BorderSizePixel = 0, ZIndex = 6, Parent = lock }, {
+		new("UICorner", { CornerRadius = UDim.new(0, 3) }),
+		new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4, 6), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, ZIndex = 7 }),
+	})
 	local label = W.text({
 		Text = node.Name, TextSize = 18, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(s.pos.X, s.pos.Y + size / 2 + (keystone and 18 or 8)),
 		Size = UDim2.fromOffset(200, 22), ZIndex = 3, TextStrokeColor3 = Theme.Ink, TextStrokeTransparency = 0.05, Parent = area,
 	})
-	s.ui = { b = b, stroke = stroke, scale = scale, dot = dot, label = label, keystone = keystone, available = available }
+	s.ui = { b = b, stroke = stroke, scale = scale, dot = dot, lock = lock, label = label, keystone = keystone, available = available }
 	b.MouseEnter:Connect(function()
 		Sfx.play("MenuHover")
 		TweenService:Create(scale, Theme.Quick, { Scale = 1.12 }):Play()
@@ -173,7 +184,8 @@ for i, syn in Tree.Synergies do
 	W.text({ Text = syn.Text, FontFace = Theme.Body, TextSize = 19, TextXAlignment = LEFT, TextWrapped = true, Position = UDim2.fromOffset(50, y + 52), Size = UDim2.fromOffset(372, 26), Parent = card })
 end
 
-local respec = W.button({ Text = "RESPEC  ·  FREE", TextSize = 22, Position = UDim2.fromOffset(28, 790), Size = UDim2.fromOffset(394, 52), Parent = card })
+local respec = W.button({ Text = "REFUND  ·  R$ " .. Tree.RefundPrice, TextSize = 22, Position = UDim2.fromOffset(28, 790), Size = UDim2.fromOffset(394, 52), Parent = card })
+W.text({ Text = "Gives back every skill point.", FontFace = Theme.Body, TextSize = 16, TextColor3 = Theme.Dim, Position = UDim2.fromOffset(28, 844), Size = UDim2.fromOffset(394, 20), Parent = card })
 
 -- ── draw ──────────────────────────────────────────────────────────────────────────────────────────────────────
 local function state(key, set, keystoneHeld)
@@ -218,7 +230,8 @@ function draw()
 		u.stroke.Thickness = if sel then 4 else 3
 		u.b.BackgroundColor3 = if st == "learned" then col else Theme.Panel
 		u.dot.BackgroundColor3 = if st == "learned" then Theme.Ink else col
-		u.dot.BackgroundTransparency = if st == "available" or st == "learned" then 0 elseif u.keystone then 0.55 else 1
+		u.dot.BackgroundTransparency = if st == "available" or st == "learned" then 0 else 1
+		u.lock.Visible = st == "locked" or st == "keystone"
 		u.label.TextColor3 = if sel then GOLD elseif st == "learned" then col elseif st == "available" then Theme.Text else Theme.Dim
 		for _, l in s.links or {} do
 			local lit = set[key] and set[l.from]
@@ -274,7 +287,7 @@ respec.Activated:Connect(function()
 		return
 	end
 	Sfx.play("MenuClick")
-	Net.fire("Skills", "respec")
+	Net.fire("Skills", "refund")
 end)
 Net.on("Skills", function(e)
 	note.Text = e.text or ""

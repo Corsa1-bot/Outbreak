@@ -3,7 +3,7 @@
 -- (any of its From). Learned nodes are saved (PlayerData.skills) and turned into stat effects through
 -- Upgrades.extra, so every system that already reads Upgrades.stat picks them up; the few that need more (dash / slide
 -- damage, Second Wind, Field Medic, Overkill, Headhunter, Bulwark) read their stat flags. Respec is free for now.
--- Client: Skills:FireServer("learn", key) | ("respec"). Attrs: Skills ("k1,k2"), SkillPoints (free), SkillPointsTotal.
+-- Client: Skills:FireServer("learn", key) | ("refund") (a Robux purchase, Config/SkillTree.RefundProduct). Attrs: Skills ("k1,k2"), SkillPoints (free), SkillPointsTotal.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,6 +12,9 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local Upgrades = require(script.Parent.Upgrades)
 local Survivors = require(script.Parent.Survivors)
+local Admin = require(script.Parent.Admin)
+local MarketplaceService = game:GetService("MarketplaceService")
+local RunService = game:GetService("RunService")
 
 local Skills = {}
 
@@ -59,7 +62,7 @@ end
 
 function Skills.total(player: Player): number
 	local level = player:GetAttribute("Level") or 1
-	return level + level // 5
+	return level + level // 5 + (Admin.is(player) and Tree.AdminPoints or 0)
 end
 
 local function spent(player): number
@@ -148,7 +151,7 @@ local function learn(player, key)
 	reply(player, true, n.Name .. " LEARNED")
 end
 
-local function respec(player)
+local function refund(player)
 	local have = PlayerData.skills(player)
 	if not have then
 		return
@@ -174,8 +177,15 @@ function Skills.start()
 		last[player] = now
 		if action == "learn" then
 			learn(player, key)
-		elseif action == "respec" then
-			respec(player)
+		elseif action == "refund" then
+			-- free only while no product is set up, and only in Studio / for admins; otherwise it is the Robux purchase
+			if Tree.RefundProduct == 0 and (RunService:IsStudio() or Admin.is(player)) then
+				refund(player)
+			elseif Tree.RefundProduct ~= 0 then
+				MarketplaceService:PromptProductPurchase(player, Tree.RefundProduct)
+			else
+				reply(player, false, "REFUND ISN'T ON SALE YET")
+			end
 		end
 	end)
 	local function watch(player)
@@ -196,6 +206,18 @@ function Skills.start()
 	Players.PlayerRemoving:Connect(function(p)
 		last[p] = nil
 	end)
+	-- the Refund purchase (the game's only developer product so far: this is the receipt handler)
+	MarketplaceService.ProcessReceipt = function(info)
+		local player = Players:GetPlayerByUserId(info.PlayerId)
+		if info.ProductId == Tree.RefundProduct and Tree.RefundProduct ~= 0 then
+			if not player or not PlayerData.skills(player) then
+				return Enum.ProductPurchaseDecision.NotProcessedYet
+			end
+			refund(player)
+			return Enum.ProductPurchaseDecision.PurchaseGranted
+		end
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
 	-- Adrenaline: below a quarter health, reload and move faster
 	task.spawn(function()
 		while true do

@@ -111,6 +111,8 @@ local strip = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDi
 })
 local reel = new("Frame", { Position = UDim2.fromOffset(0, 12), Size = UDim2.fromOffset(SPIN_CARDS * (CARD.X + 8), CARD.Y), BackgroundTransparency = 1, Parent = strip })
 new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = Theme.Money, BorderSizePixel = 0, ZIndex = 5, Parent = strip })
+-- a dark band behind the result so it reads over the open lid
+local resultBack = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(960, 400), Size = UDim2.fromOffset(900, 130), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.25, BorderSizePixel = 0, Visible = false, Parent = ui })
 local result = txt({ TextSize = 64, Position = UDim2.fromOffset(0, 410), Size = UDim2.fromOffset(1920, 74), Parent = ui })
 local resultSub = txt({ TextSize = 26, Position = UDim2.fromOffset(0, 486), Size = UDim2.fromOffset(1920, 32), Parent = ui })
 
@@ -173,7 +175,7 @@ local function build(crate)
 	spot.Parent = tube
 	local key = part({ Size = Vector3.one, Transparency = 1, CFrame = CFrame.lookAt(o + Vector3.new(0, 5, -8), o + Vector3.new(0, 1.5, 0)), Parent = folder })
 	local fill = Instance.new("PointLight")
-	fill.Range, fill.Brightness, fill.Color = 11, 2.2, Color3.fromRGB(255, 236, 214)
+	fill.Range, fill.Brightness, fill.Color = 14, 4.5, Color3.fromRGB(255, 236, 214)
 	fill.Parent = part({ Size = Vector3.one, Transparency = 1, CFrame = CFrame.new(o + Vector3.new(-1.5, 3.2, -4)), Parent = folder })
 	local kl = Instance.new("SpotLight")
 	kl.Face, kl.Angle, kl.Range, kl.Brightness, kl.Color = Enum.NormalId.Front, 45, 20, 3.5, Color3.fromRGB(255, 244, 232)
@@ -266,10 +268,20 @@ local function spin(s, drop)
 	result.Text = if drop.dupe then "DUPLICATE" else (sk and sk.Name or "?")
 	result.TextColor3 = r and r.Color or Theme.Text
 	resultSub.Text = if drop.dupe then "You own every " .. string.upper(drop.rarity) .. " skin: +" .. drop.back .. " Credits back." else (r and r.Name .. " SKIN  ·  put it on any weapon in LOADOUT" or "")
-	resultSub.TextColor3 = Theme.Dim
+	resultSub.TextColor3 = Theme.Text
+	-- the glow inside turns the drop's rarity colour
+	local rc = r and r.Color or Color3.new(1, 1, 1)
 	if s.glow then
-		s.glow.Color = r and r.Color or Color3.new(1, 1, 1)
+		s.glow.Color = rc
 	end
+	if s.plate then
+		for _, p in s.plate:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Color = rc
+			end
+		end
+	end
+	resultBack.Visible = true
 end
 
 local function drawCount()
@@ -293,6 +305,7 @@ local function newCrate()
 	s.crate, s.lid, s.lock, s.plate = m, lid, lock, plate
 	s.glow.Brightness = 0
 	strip.Visible = false
+	resultBack.Visible = false
 	result.Text, resultSub.Text = "", ""
 	s.phase = "locked"
 	drawCount()
@@ -318,6 +331,7 @@ function CrateRoom.open(crate)
 	title.Text = crate.Name
 	stripe.BackgroundColor3 = crate.Color
 	strip.Visible = false
+	resultBack.Visible = false
 	result.Text, resultSub.Text = "", ""
 	state.exposure = Lighting.ExposureCompensation
 	Lighting.ExposureCompensation = state.exposure + 0.3

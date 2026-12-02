@@ -146,6 +146,17 @@ function COMMANDS.skin(player, arg)
 	reply(player, text, not ok)
 end
 
+-- /steps <Boots|Tactical|Scuff>: the player footstep style for this server (admin STEPS + buttons, Config/Footsteps)
+function COMMANDS.steps(player, arg)
+	local Footsteps = require(game:GetService("ReplicatedStorage").Shared.Config.Footsteps)
+	local key = tostring(arg or "")
+	if not Footsteps.Styles[key] then
+		return reply(player, "Usage: /steps Boots | Tactical | Scuff", true)
+	end
+	workspace:SetAttribute("StepStyle", key)
+	reply(player, "Footsteps: " .. Footsteps.Styles[key].Label)
+end
+
 function Admin.start()
 	local remote = Remotes.get("Admin")
 	local function check(player)

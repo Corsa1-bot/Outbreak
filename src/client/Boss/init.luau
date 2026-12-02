@@ -13,6 +13,8 @@ local Bars = require(script.Bars)
 local Impacts = require(script.Impacts)
 local Acid = require(script.Acid)
 local Necro = require(script.Necro)
+local Weather = require(script.Weather)
+local BossConfig = require(ReplicatedStorage.Shared.Config.Boss)
 
 local Boss = {}
 local live = {} -- model -> { drive, growl }
@@ -66,24 +68,34 @@ local function track(model: Model)
 	end
 	local entry = {}
 	live[model] = entry
+	local cfg = BossConfig.kind(model:GetAttribute("BossKind") or "Behemoth")
+	local step = cfg.Step
+	-- each footfall (Modules/BossPose: timed to the feet touching down, measured; user 2026-12-02: "make sure they match
+	-- the steps of the boss")
 	entry.drive = Pose.driver(model, function(side)
 		local foot = model:FindFirstChild(side > 0 and "RightFoot" or "LeftFoot")
 		if not foot then
 			return
 		end
-		local d = cameraDistance(foot.Position)
+		local at = foot.Position - Vector3.new(0, foot.Size.Y / 2, 0)
+		local d = cameraDistance(at)
 		if d < 140 then
-			local s = Sfx.play("BossStep", foot.Position)
-			if s then
-				s.RollOffMaxDistance = 140
+			for _, name in { step.Sound, step.Layer } do
+				local s = name and Sfx.play(name, at)
+				if s then
+					s.RollOffMinDistance = 10
+					s.RollOffMaxDistance = 140
+				end
 			end
-			Fx.burst(stepDust, foot.Position - Vector3.new(0, foot.Size.Y / 2, 0), Vector3.yAxis, 4)
+			Fx.burst(stepDust, at, Vector3.yAxis, step.Dust or 4)
 		end
 		if d < 40 then
-			local k = 1 - d / 40
+			local k = (1 - d / 40) * (step.Kick or 1)
 			FirstPerson.kick(-1.6 * k, 0, side * 1.2 * k)
 		end
+		Weather.step(model, at)
 	end)
+	Weather.start(cfg.Weather, model)
 	if head then
 		entry.growl = Sfx.loop("BossGrowl", head)
 	end
@@ -104,6 +116,9 @@ end
 local function untrack(model)
 	local entry = live[model]
 	live[model] = nil
+	if entry then
+		Weather.stop(model)
+	end
 	if entry and entry.growl then
 		entry.growl:Destroy()
 	end
@@ -162,6 +177,9 @@ Net.on("Boss", function(e)
 		end
 		Bars.defeated()
 		stopMusic()
+		if typeof(e.boss) == "Instance" then
+			Weather.stop(e.boss)
+		end
 	elseif e.kind == "Spit" and typeof(e.from) == "Vector3" and typeof(e.to) == "Vector3" then
 		Acid.spit(e)
 	elseif e.kind == "SummonWarn" and type(e.spots) == "table" then
@@ -205,6 +223,7 @@ function Boss.start()
 			end
 			Bars.clear()
 			stopMusic()
+			Weather.stop()
 		end
 	end)
 end

@@ -11,4 +11,8 @@ return {
 	[9116272073] = 0.18, [9116275293] = 0.1, [9117889191] = 0.64, [9113630798] = 0.12, [9118612665] = 0.1, [9117072474] = 0.8,
 	-- melee (2026-11-27): HawkHit flesh slashes, RipsawHit tear (to its first burst), a Hawk swish
 	[9114484128] = 0.55, [9114485852] = 0.8, [9113734496] = 1.25, [9113305619] = 0.1,
+	-- footstep cloth layer (2026-12-02): each swish peaks late
+	[9113823418] = 0.2, [9113823745] = 0.14, [9113823834] = 0.38,
+	-- the Swell's wet step: the big splat is the second one
+	[9117283124] = 0.17,
 }

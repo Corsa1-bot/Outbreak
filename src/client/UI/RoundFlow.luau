@@ -87,8 +87,18 @@ local function remember(g)
 	end
 end
 
+-- while any round message shows, the local player carries FlowBusy (DropPopup shrinks up out of its way)
+local busy = {}
+local function setBusy(g, on)
+	busy[g] = on or nil
+	game:GetService("Players").LocalPlayer:SetAttribute("FlowBusy", next(busy) ~= nil)
+end
+
 local function fade(g, to, time)
 	g.Visible = true
+	if to < 1 then
+		setBusy(g, true)
+	end
 	local info = TweenInfo.new(time, Enum.EasingStyle.Quad)
 	local last
 	for d, look in shownLook do
@@ -103,6 +113,9 @@ local function fade(g, to, time)
 	end
 	task.wait(time)
 	g.Visible = to < 1
+	if to >= 1 then
+		setBusy(g, false)
+	end
 end
 
 -- show for `hold` seconds with a fade in/out

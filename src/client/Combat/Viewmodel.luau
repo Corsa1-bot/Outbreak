@@ -606,6 +606,7 @@ do
 		-- a block glove (Combat/GloveKit): grip space z runs back to the elbow, x is the back of the hand
 		r6RightEnd:SetAttribute("GloveTip", -Vector3.zAxis)
 		r6RightEnd:SetAttribute("GloveBack", Vector3.xAxis)
+		r6RightEnd:SetAttribute("GloveCuff", 0.22) -- the glove up the wrist (Combat/GloveKit): short, so its dark strap band shows on screen
 		r6Right = block("R6Right", Vector3.new(R6_W, R6_W, R6_LEN), fore.Color, fore.Material, grip.Parent,
 			inHand * axes * CFrame.new(0, 0, R6_END / 2 + R6_LEN / 2))
 		r6Grip = grip

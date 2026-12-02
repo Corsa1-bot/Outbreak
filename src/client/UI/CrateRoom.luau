@@ -106,13 +106,13 @@ local back = W.button({ Text = "BACK", Size = UDim2.fromOffset(200, 56), Positio
 local openB, openL = W.button({ Text = "OPEN", Primary = true, TextSize = 34, AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(360, 70), Position = UDim2.fromOffset(960, 940), Parent = ui })
 
 -- the spinner: a strip of cards under a centre marker
-local strip = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(960, 640), Size = UDim2.fromOffset(1740, CARD.Y + 24), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.25, BorderSizePixel = 0, ClipsDescendants = true, Visible = false, Parent = ui }, {
+local strip = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(960, 300), Size = UDim2.fromOffset(1740, CARD.Y + 24), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.25, BorderSizePixel = 0, ClipsDescendants = true, Visible = false, Parent = ui }, {
 	new("UIStroke", { Color = Theme.Text, Transparency = 0.85 }),
 })
 local reel = new("Frame", { Position = UDim2.fromOffset(0, 12), Size = UDim2.fromOffset(SPIN_CARDS * (CARD.X + 8), CARD.Y), BackgroundTransparency = 1, Parent = strip })
 new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = Theme.Money, BorderSizePixel = 0, ZIndex = 5, Parent = strip })
-local result = txt({ TextSize = 64, Position = UDim2.fromOffset(0, 770), Size = UDim2.fromOffset(1920, 74), Parent = ui })
-local resultSub = txt({ TextSize = 26, Position = UDim2.fromOffset(0, 846), Size = UDim2.fromOffset(1920, 32), Parent = ui })
+local result = txt({ TextSize = 64, Position = UDim2.fromOffset(0, 410), Size = UDim2.fromOffset(1920, 74), Parent = ui })
+local resultSub = txt({ TextSize = 26, Position = UDim2.fromOffset(0, 486), Size = UDim2.fromOffset(1920, 32), Parent = ui })
 
 local function ownedCount(key)
 	for k, n in string.gmatch(player:GetAttribute("Crates") or "", "(%w+)=(%d+)") do
@@ -173,7 +173,7 @@ local function build(crate)
 	spot.Parent = tube
 	local key = part({ Size = Vector3.one, Transparency = 1, CFrame = CFrame.lookAt(o + Vector3.new(0, 5, -8), o + Vector3.new(0, 1.5, 0)), Parent = folder })
 	local kl = Instance.new("SpotLight")
-	kl.Face, kl.Angle, kl.Range, kl.Brightness, kl.Color = Enum.NormalId.Front, 40, 18, 1.8, Color3.fromRGB(255, 244, 232)
+	kl.Face, kl.Angle, kl.Range, kl.Brightness, kl.Color = Enum.NormalId.Front, 45, 20, 3.5, Color3.fromRGB(255, 244, 232)
 	kl.Parent = key
 	local lamp = part({ Size = Vector3.new(0.8, 0.5, 0.4), CFrame = CFrame.new(o + Vector3.new(9, 9, 8.4)), Color = Color3.fromRGB(255, 40, 30), Material = Enum.Material.Neon, Parent = folder })
 	local red = Instance.new("PointLight")
@@ -304,7 +304,7 @@ function CrateRoom.open(crate)
 	local cam = workspace.CurrentCamera
 	local folder, m, lid, lock, glow, plate = build(crate)
 	-- low angle, looking up at the crate
-	local camCF = CFrame.lookAt(ORIGIN + Vector3.new(0, 1.3, -9.5), ORIGIN + Vector3.new(0, 2.4, 0))
+	local camCF = CFrame.lookAt(ORIGIN + Vector3.new(0, 0.9, -7.2), ORIGIN + Vector3.new(0, 2.6, 0))
 	state = { crate_ = crate, folder = folder, crate = m, lid = lid, lock = lock, glow = glow, plate = plate, camType = cam.CameraType, camCF = camCF, oldCF = cam.CFrame, fov = cam.FieldOfView, phase = "locked" }
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 55
@@ -374,25 +374,24 @@ Net.on("Market", function(e)
 		return
 	end
 	task.spawn(function()
-		-- the padlock lets go and drops to the floor
-		for _, p in s.lock:GetDescendants() do
-			if p:IsA("BasePart") then
-				p.Anchored, p.CanCollide = false, true
-			end
-		end
-		local body = s.lock:FindFirstChildWhichIsA("BasePart")
-		if body then
-			body.AssemblyLinearVelocity = Vector3.new(0.6, 2, -2.5)
-		end
-		for _, p in s.lock:GetDescendants() do
-			if p:IsA("BasePart") and p ~= body then
-				local w = Instance.new("WeldConstraint")
-				w.Part0, w.Part1 = body, p
-				w.Parent = body
-			end
+		-- the padlock lets go: a hop forward, a fall to the floor with a tumble, a small bounce (keyed, not physics:
+		-- the shackle sits through the staple and jammed when unanchored)
+		local start = s.lock:GetPivot()
+		local floorY = ORIGIN.Y + 0.28 - start.Position.Y
+		local t0 = os.clock()
+		while os.clock() - t0 < 0.55 do
+			local u = (os.clock() - t0) / 0.55
+			local y = 0.35 * math.sin(math.min(u * 2.2, 1) * math.pi * 0.5) * (1 - u) + floorY * (u * u)
+			s.lock:PivotTo(start * CFrame.new(0.15 * u, y, -0.9 * u) * CFrame.Angles(-1.4 * u, 0, 0.9 * u))
+			RunService.RenderStepped:Wait()
 		end
 		Sfx.play("ThumperCaseLand")
-		task.wait(0.45)
+		local landed = s.lock:GetPivot()
+		for i = 1, 6 do
+			s.lock:PivotTo(landed * CFrame.new(0, 0.12 * math.sin(i / 6 * math.pi), -0.04 * i))
+			RunService.RenderStepped:Wait()
+		end
+		task.wait(0.15)
 		-- the lid swings back, light spills out
 		local pivot = s.lid:GetPivot()
 		local t0 = os.clock()

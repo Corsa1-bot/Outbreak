@@ -32,6 +32,7 @@ local gui = new("ScreenGui", {
 })
 
 local bg = new("Frame", {
+	Visible = false, -- pages only (Menu.show)
 	Position = UDim2.fromOffset(-120, -120),
 	Size = UDim2.new(1, 240, 1, 240),
 	BackgroundColor3 = Color3.new(1, 1, 1),
@@ -41,6 +42,21 @@ local bg = new("Frame", {
 	new("UIGradient", {
 		Rotation = 90,
 		Color = ColorSequence.new(Color3.fromRGB(20, 21, 24), Theme.Ink),
+	}),
+})
+-- the home screen shows the campfire scene (World/MenuScene) behind a left-to-right shade instead of the flat backdrop
+local homeShade = new("Frame", {
+	Position = UDim2.fromOffset(-120, -120),
+	Size = UDim2.new(1, 240, 1, 240),
+	BackgroundColor3 = Theme.Ink,
+	BorderSizePixel = 0,
+	Visible = true, -- (the menu opens on the home screen)
+	Parent = gui,
+}, {
+	new("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.32, 0.35), NumberSequenceKeypoint.new(0.6, 0.85), NumberSequenceKeypoint.new(1, 0.7),
+		}),
 	}),
 })
 -- everything that is laid out sits in the safe area, not on the bleeding backdrop (parented to the backdrop, the home
@@ -252,6 +268,8 @@ function Menu.show(page)
 	current = page
 	left.Visible = page == nil
 	right.Visible = page == nil
+	bg.Visible = page ~= nil
+	homeShade.Visible = page == nil
 	if page then
 		page.Visible = true
 		local content = page:FindFirstChild("Content")

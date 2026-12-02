@@ -16,7 +16,7 @@ SLOTS = {
     'Bark': ((0.16, 0.11, 0.07), 'Wood'), 'BarkDark': ((0.09, 0.065, 0.045), 'Wood'), 'WoodCut': ((0.42, 0.32, 0.2), 'Wood'),
     'Pine': ((0.045, 0.075, 0.05), 'Grass'), 'PineDark': ((0.03, 0.05, 0.035), 'Grass'),
     'Stone': ((0.25, 0.25, 0.26), 'Slate'), 'StoneDark': ((0.14, 0.14, 0.15), 'Slate'),
-    'Ember': ((1.0, 0.35, 0.05), 'Neon'), 'Ash': ((0.08, 0.075, 0.07), 'Ground'),
+    'Ember': ((0.85, 0.12, 0.01), 'Neon'), 'Ash': ((0.08, 0.075, 0.07), 'Ground'),
     'Canvas': ((0.2, 0.2, 0.13), 'Fabric'), 'CanvasDark': ((0.11, 0.115, 0.07), 'Fabric'),
     'Steel': ((0.25, 0.26, 0.27), 'Metal'), 'Olive': ((0.16, 0.18, 0.11), 'Fabric'), 'Crate': ((0.18, 0.2, 0.12), 'WoodPlanks'),
     'Rope': ((0.35, 0.3, 0.2), 'Fabric'),
@@ -115,7 +115,7 @@ def pine(name, x, z, h):
     tiers = 6
     for t in range(tiers):
         f = t / tiers
-        w = (1 - f * 0.85) * h * 0.34
+        w = (1 - f * 0.85) * h * 0.26
         y = h * (0.3 + f * 0.6)
         yaw = rnd.uniform(0, 90)
         box(name + f'T{t}', 'Pine' if t % 2 else 'PineDark', (w, h * 0.13, w), (x, y, z), (0, yaw, 0))
@@ -138,8 +138,8 @@ MARKERS = {
     'GunSeat': (0.4, 1.55, -5.2, 4),        # x, y (seat top), z, yaw facing +Z (toward the fire)
     'SmokeSeat': (-0.6, 1.45, 5.6, 172),    # faces -Z (toward the fire and the camera)
     'Fire': (0, 1.2, 0, 0),
-    'Camera': (2.2, 4.4, -12.5, 0),         # behind and right of the gun player, looking at the fire
-    'CameraLook': (-0.4, 2.2, 3, 0),
+    'Camera': (4.8, 4.6, -14.5, 0),         # over the gun player's right shoulder, looking past him at the fire
+    'CameraLook': (-1.2, 2.4, 3.5, 0),
 }
 
 

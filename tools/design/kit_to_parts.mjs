@@ -8,7 +8,7 @@ import { pathToFileURL } from 'url';
 import * as THREE from 'three';
 
 const { KIT } = await import(pathToFileURL(path.resolve(process.argv[2])));
-const ZOMBIE = /^(Walker|Runner|Brute|Feral|Armoured|Bloater|Boss|Skeleton)/;
+const ZOMBIE = /^(Walker|Runner|Brute|Feral|Armoured|Bloater|Boss|Skeleton|Operator)/;
 const n = (x) => (Math.round(x * 1000) / 1000 || 0).toString();
 const v = (a) => `{${a.map(n).join(',')}}`;
 

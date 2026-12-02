@@ -236,6 +236,16 @@ local function wearGloves()
 	-- the glove model itself (Combat/GloveKit): padded back, knuckle guard, leather tips + palm, wrist strap with a tab
 	require(script.Parent.GloveKit).apply(arms.model, g)
 end
+-- the first-person sleeves in the glove's clean flat finish (user 2026-12-02: the arms should blend with the glove; the
+-- Fabric texture read as another art style next to the smooth Claude Design glove). Colours stay.
+local function cleanSleeves()
+	for _, p in arms.model:GetDescendants() do
+		if p:IsA("BasePart") and p.Material == Enum.Material.Fabric and not p.Name:match("^Glove_") then
+			p.Material = Enum.Material.SmoothPlastic
+		end
+	end
+end
+task.defer(cleanSleeves)
 task.defer(wearGloves) -- (after the module has built the melee fist below)
 Players.LocalPlayer:GetAttributeChangedSignal("Gloves"):Connect(wearGloves)
 
@@ -453,13 +463,14 @@ local FIST_SIZE = Vector3.new(0.17, 0.17, 0.17)
 local FIST_AT = CFrame.new(0, 0, 0.785) -- forearm space, just past the glove cuff
 local ARM_SHOULDER = Vector3.new(-1.2, -1.1, -0.8)
 local BREAK_SHOULDER = Vector3.new(-1.25, -0.8, -0.85) -- break-action loading: level, in over the top
-local ARM_HOLD = Vector3.new(-0.75, -1.05, -0.2)
+local ARM_HOLD = Vector3.new(-0.55, -1.9, -0.9) -- R6: the arm rises steeply from the bottom left so the glove fist shows past it (was -0.75, -1.05, -0.2)
 local ARM_SHIFT = Vector3.new(-0.08, 0.04, 0) -- hand off the held palm (camera space): keeps the chambers in view
 local leftFist, leftSleeve, leftForeZ
 -- (user 2026-12-02) the reload / guard left arm is R6 like the knife arm: one straight sleeve block with the Claude Design
 -- glove fist on the end (the posed forearm, its cuff and watch are hidden while it shows)
 local LEFT_R6_W = 0.28
 local leftR6
+local leftR6Watch = {} -- the watch copied onto the R6 arm
 do
 	local forearm = arms.LeftArm and arms.LeftArm.Part1
 	if forearm then
@@ -505,6 +516,34 @@ do
 		rm.Part0, rm.Part1, rm.C0 = forearm, leftR6, r6at
 		rm.Parent = leftR6
 		leftR6.Parent = arms.model
+		-- the wristwatch moves onto the R6 arm (user 2026-12-02 "the watch needs to be showing"): a copy of the posed
+		-- arm's watch (case, bezel, face, lugs, crown, strap) on top of the R6 sleeve just behind the glove; FX/Watch puts
+		-- a dial on its face too
+		local face = forearm:FindFirstChild("WatchFace")
+		if face then
+			local faceRel = forearm.CFrame:ToObjectSpace(face.CFrame)
+			local wristZ = FIST_AT.Z - FIST_SIZE.Z / 2 -- where the glove ends
+			local shift = Vector3.new(0, LEFT_R6_W / 2 - forearm.Size.Y / 2, (wristZ - 0.06) - faceRel.Z)
+			for _, part in forearm:GetChildren() do
+				if part:IsA("BasePart") and (part.Position - face.Position).Magnitude < 0.2 and part.Name ~= "GloveCuff" and part.Name ~= "WatchGlass" then -- (the glass renders opaque over the dial)
+					local c = part:Clone()
+					c:ClearAllChildren()
+					local rel = forearm.CFrame:ToObjectSpace(part.CFrame)
+					c.CFrame = forearm.CFrame * (rel + shift)
+					c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow, c.Massless, c.Anchored = false, false, false, false, true, false
+					c:SetAttribute("R6Watch", part.Transparency)
+					c.Transparency = 1
+					if part.Name == "StrapTop" then
+						c.Size = Vector3.new(LEFT_R6_W + 0.02, c.Size.Y, c.Size.Z) -- round the (narrower) R6 sleeve
+					end
+					local w = Instance.new("WeldConstraint")
+					w.Part0, w.Part1 = leftR6, c
+					w.Parent = c
+					c.Parent = leftR6
+					table.insert(leftR6Watch, c)
+				end
+			end
+		end
 	end
 end
 -- bolt-action cycle: the right hand as the same simple straight arm + block fist (the posed right arm hides; the gun
@@ -833,30 +872,32 @@ local LEFT = {
 -- sleeve held straight with one closed block hand, no posed fingers. All grip space: fist = block centre from the
 -- gun's LeftGrip; mag = block on the mag; out = the mag's way out; bolt = block from the Bolt part (slap = a spot on the
 -- left of the receiver instead, for right-side bolts); boltVia = how it comes in to it; belt / port = shotgun loading spots.
+-- (2026-12-02: the R6 left arm rises from the bottom left (ARM_HOLD) and the Claude Design glove fist sits beside each
+-- gun's fore-end, back of the hand to the camera: fists re-solved in Play so the glove clears the gun, Play scan)
 local SIMPLE = {
-	SMG = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0, -0.27, -0.36), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
+	SMG = { fist = Vector3.new(-0.1, -0.12, 0), mag = Vector3.new(0, -0.27, -0.36), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
 	Shotgun = { fist = Vector3.new(0, -0.155, 0), belt = Vector3.new(-0.3, -0.6, -0.35), port = Vector3.new(0, -0.08, -0.3) }, -- port + SHELL_IN_HAND unchanged: the shell still enters the port at the same spot (and the fist stays under the trigger guard)
-	MG = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(-0.12, -0.27, -0.4), slap = Vector3.new(-0.17, 0.12, -0.2) },
-	Coachgun = { fist = Vector3.new(0, -0.1, 0.02), reach = BREAK_SHOULDER },
-	Ranger = { fist = Vector3.new(0, -0.09, -0.04), mag = Vector3.new(0, -0.17, -0.28), slap = Vector3.new(-0.15, 0.15, -0.28) },
-	Patriot = { fist = Vector3.new(0, -0.05, -0.04), mag = Vector3.new(0, -0.31, -0.43), slap = Vector3.new(-0.15, 0.14, -0.28) },
-	Speakeasy = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0, -0.29, -0.27), slap = Vector3.new(-0.15, 0.16, -0.28) },
+	MG = { fist = Vector3.new(-0.12, -0.12, 0), mag = Vector3.new(-0.12, -0.27, -0.4), slap = Vector3.new(-0.17, 0.12, -0.2) },
+	Coachgun = { fist = Vector3.new(-0.1, -0.1, 0.02), reach = BREAK_SHOULDER },
+	Ranger = { fist = Vector3.new(-0.1, -0.19, -0.04), mag = Vector3.new(0, -0.17, -0.28), slap = Vector3.new(-0.15, 0.15, -0.28) },
+	Patriot = { fist = Vector3.new(-0.04, -0.05, -0.04), mag = Vector3.new(0, -0.31, -0.43), slap = Vector3.new(-0.15, 0.14, -0.28) },
+	Speakeasy = { fist = Vector3.new(-0.12, -0.08, 0), mag = Vector3.new(0, -0.29, -0.27), slap = Vector3.new(-0.15, 0.16, -0.28) },
 	-- box guns (2026-11-25)
-	Rattler = { fist = Vector3.new(0, -0.02, 0), mag = Vector3.new(0, -0.3, -0.2), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
-	Brigand = { fist = Vector3.new(0, -0.08, 0), mag = Vector3.new(0, -0.27, -0.42), slap = Vector3.new(-0.15, 0.14, -0.28) },
-	Mauler = { fist = Vector3.new(-0.11, -0.095, -0.12), mag = Vector3.new(0, -0.33, -0.335), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) }, -- 0.11 left, 0.12 fwd: the wrist sat 0.10 in the drum (E10)
-	Hammer = { fist = Vector3.new(0, 0, 0), mag = Vector3.new(-0.06, -0.26, -0.38), slap = Vector3.new(-0.175, 0.17, -0.2) },
+	Rattler = { fist = Vector3.new(-0.04, -0.02, 0), mag = Vector3.new(0, -0.3, -0.2), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
+	Brigand = { fist = Vector3.new(-0.12, -0.18, 0), mag = Vector3.new(0, -0.27, -0.42), slap = Vector3.new(-0.15, 0.14, -0.28) },
+	Mauler = { fist = Vector3.new(-0.17, -0.195, -0.12), mag = Vector3.new(0, -0.33, -0.335), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) }, -- 0.11 left, 0.12 fwd: the wrist sat 0.10 in the drum (E10)
+	Hammer = { fist = Vector3.new(-0.12, -0.06, 0), mag = Vector3.new(-0.06, -0.26, -0.38), slap = Vector3.new(-0.175, 0.17, -0.2) },
 	Longbow = { fist = Vector3.new(0, -0.085, 0), mag = Vector3.new(0, -0.14, -0.33), slap = Vector3.new(-0.15, 0.14, -0.2) },
-	ArcCoil = { fist = Vector3.new(0, -0.095, -0.06), mag = Vector3.new(0, -0.17, -0.33), slap = Vector3.new(-0.155, 0.19, -0.25) },
-	Thumper = { fist = Vector3.new(0, -0.14, 0.02), reach = BREAK_SHOULDER }, -- 0.03 lower: off the fat fore-end's belly (0.021 in, E10)
+	ArcCoil = { fist = Vector3.new(-0.1, -0.195, -0.06), mag = Vector3.new(0, -0.17, -0.33), slap = Vector3.new(-0.155, 0.19, -0.25) },
+	Thumper = { fist = Vector3.new(-0.12, -0.24, 0.02), reach = BREAK_SHOULDER }, -- 0.03 lower: off the fat fore-end's belly (0.021 in, E10)
 	-- Armoury II: mag spots from each kit's Mag bounds (bottom + a little up). Kestrel is a bullpup (mag behind the grip);
 	-- the Vandal's long mag sits in the raked grip and drops out along it, its empty reload slaps the slide's left side
-	Kestrel = { fist = Vector3.new(0, -0.08, 0), mag = Vector3.new(0, -0.2, 0.26), bolt = Vector3.new(-0.05, 0, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
-	Bulwark = { fist = Vector3.new(0, -0.1, 0), mag = Vector3.new(0, -0.25, -0.23), bolt = Vector3.new(-0.05, 0, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
-	Vandal = { fist = Vector3.new(-0.03, -0.04, -0.02), mag = Vector3.new(0, -0.43, 0.05), out = Vector3.new(0, -0.966, 0.259), slap = Vector3.new(-0.1, 0.14, -0.2) }, -- the wrist cuff sat 0.02 in the guard plate (E10)
+	Kestrel = { fist = Vector3.new(-0.04, -0.14, 0), mag = Vector3.new(0, -0.2, 0.26), bolt = Vector3.new(-0.05, 0, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
+	Bulwark = { fist = Vector3.new(-0.12, -0.2, 0), mag = Vector3.new(0, -0.25, -0.23), bolt = Vector3.new(-0.05, 0, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
+	Vandal = { fist = Vector3.new(-0.09, -0.12, -0.02), mag = Vector3.new(0, -0.43, 0.05), out = Vector3.new(0, -0.966, 0.259), slap = Vector3.new(-0.1, 0.14, -0.2) }, -- the wrist cuff sat 0.02 in the guard plate (E10)
 	-- the crossbow reloads with the plain long-gun reload: the hand dips under the rail to the quiver and back; the
 	-- loaded bolt (Arrow group) hides while the chamber is empty
-	Quarrel = { fist = Vector3.new(0, -0.1, 0) }, -- (Play scan: at -0.08 the block's corner sat in the fore-end)
+	Quarrel = { fist = Vector3.new(-0.12, -0.12, 0) }, -- (Play scan: at -0.08 the block's corner sat in the fore-end)
 	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft); hold = where its
 	-- straight forearm comes from at rest (camera space): low left, so it crosses diagonally instead of filling the bottom
 	-- (fist = grip-space offset off LeftGrip; hold = where the straight forearm comes from, camera space)
@@ -990,6 +1031,13 @@ local function simpleArm(shown, point, load, cam, reach, holdAt)
 		if leftFist then
 			leftFist.Transparency = shown and 0 or 1
 			leftR6.Transparency = shown and 0 or 1 -- (the R6 arm; the old sleeve extension stays hidden)
+			for _, c in leftR6Watch do
+				c.Transparency = shown and c:GetAttribute("R6Watch") or 1
+				local gui = c:FindFirstChildWhichIsA("SurfaceGui")
+				if gui then
+					gui.Enabled = shown
+				end
+			end
 		end
 		hideLeft(shown)
 		-- the watch dial is a SurfaceGui (LocalTransparencyModifier doesn't hide it): off while the R6 arm shows

@@ -114,15 +114,15 @@ local function build()
 	})
 	fireLight = Instance.new("PointLight")
 	fireLight.Color = Color3.fromRGB(255, 140, 60)
-	fireLight.Range = 24
+	fireLight.Range = 26
 	fireLight.Brightness = 2.6
-	fireLight.Shadows = true
+	fireLight.Shadows = false -- (the teepee logs and the pot boxed the light in)
 	local lp = fire:Clone()
 	lp.Name = "FireLight"
 	for _, c in lp:GetChildren() do
 		c:Destroy()
 	end
-	lp.CFrame = fireCF * CFrame.new(0, 2.2, 0)
+	lp.CFrame = fireCF * CFrame.new(0, 1.7, 0)
 	lp.Parent = folder
 	fireLight.Parent = lp
 	folder.Parent = workspace

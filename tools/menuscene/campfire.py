@@ -81,9 +81,9 @@ for i in range(9):
 for i in range(3):
     a = i / 3 * math.tau + 0.5
     along(f'Tripod{i}', 'Iron', 0.12, (math.cos(a) * 3.4, 0.05, math.sin(a) * 3.4), (0, 4.6, 0))
-along('PotChain', 'Iron', 0.05, (0, 4.6, 0), (0, 3.4, 0))
-cyl('Pot', 'Iron', 0.8, 1.0, (0, 3.0, 0), (0, 0, 90))
-cyl('PotRim', 'Iron', 0.08, 1.1, (0, 3.42, 0), (0, 0, 90))
+along('PotChain', 'Iron', 0.05, (0, 4.6, 0), (0, 4.35, 0))
+cyl('Pot', 'Iron', 0.7, 0.9, (0, 4.0, 0), (0, 0, 90))
+cyl('PotRim', 'Iron', 0.08, 1.0, (0, 4.36, 0), (0, 0, 90))
 
 
 # ── seat logs: the gun player's (camera side, -Z) and the smoker's (far side, +Z)

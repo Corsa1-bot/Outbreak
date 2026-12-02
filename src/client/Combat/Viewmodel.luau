@@ -221,7 +221,15 @@ local GLOVE = Market.GloveByKey[Market.DefaultGlove].Color
 local function wearGloves()
 	local g = Market.GloveByKey[Players.LocalPlayer:GetAttribute("Gloves") or ""] or Market.GloveByKey[Market.DefaultGlove]
 	for _, p in arms.model:GetDescendants() do
-		if p:IsA("BasePart") and (p:GetAttribute("Slot") == "Glove" or p.Name == "RightFist") then
+		if p:IsA("BasePart") and p.Name == "GloveCuff" then
+			-- the glove is on the hand only (user 2026-12-02: it ran down the arm): the wrist block takes the sleeve's
+			-- cloth; GloveKit puts the glove's dark strap band on its hand end
+			local arm = p:FindFirstAncestor("LeftArm") or p:FindFirstAncestor("RightArm")
+			local sleeve = arm and arm:FindFirstChild("Sleeve", true)
+			if sleeve and sleeve:IsA("BasePart") then
+				p.Color, p.Material, p.Reflectance = sleeve.Color, sleeve.Material, 0
+			end
+		elseif p:IsA("BasePart") and (p:GetAttribute("Slot") == "Glove" or p.Name == "RightFist") then
 			p.Color, p.Material, p.Reflectance = g.Color, g.Material, g.Reflectance or 0
 		end
 	end

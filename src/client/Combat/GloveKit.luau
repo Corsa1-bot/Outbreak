@@ -19,7 +19,7 @@ local STITCH = Color3.fromRGB(227, 220, 198)
 local VELCRO = Color3.fromRGB(27, 27, 28)
 -- the darker tone of the glove (pads, strap). Claude Design's ClothDark is 0.45 under its Cloth, but its viewer is brightly
 -- lit; in game that read near-black (user 2026-12-02 "the hand mesh is covering it"), so a lighter, clean grey
-local DARK = 0.25
+local DARK = 0.45 -- (back to Claude Design's contrast; 0.25 lost the strap and pads, user 2026-12-02)
 
 local pieces = {} -- piece -> host
 local conn

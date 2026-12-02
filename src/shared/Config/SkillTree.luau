@@ -7,6 +7,11 @@ local function n(key, name, tier, col, from, text)
 end
 
 return {
+	-- REFUND (refund every skill point) is a Robux purchase. RefundProduct = the developer product id (Creator Dashboard >
+	-- Monetization > Developer Products, 49 Robux); 0 = not set up yet: refunds are free in Studio / for admins only.
+	RefundProduct = 0,
+	RefundPrice = 49,
+	AdminPoints = 100, -- extra skill points for admins (testing)
 	Branches = {
 		{
 			Key = "Phantom",

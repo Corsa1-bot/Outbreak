@@ -115,6 +115,11 @@ local function build(bundle)
 	-- hazard band along the back wall and a red emergency lamp
 	part({ Size = Vector3.new(width, 0.6, 0.2), CFrame = CFrame.new(o + Vector3.new(0, 1.2, -7.4)), Color = Theme.Khaki, Material = Enum.Material.SmoothPlastic, Parent = folder })
 	local lamp = part({ Size = Vector3.new(0.8, 0.5, 0.4), CFrame = CFrame.new(o + Vector3.new(width / 2 - 3, 13, -7.3)), Color = Color3.fromRGB(255, 40, 30), Material = Enum.Material.Neon, Parent = folder })
+	-- a soft fill so the concrete reads (the strip lights do the drama)
+	local fill = part({ Size = Vector3.one, Transparency = 1, CFrame = CFrame.new(o + Vector3.new(0, 12, 8)), Parent = folder })
+	local fl = Instance.new("PointLight")
+	fl.Color, fl.Range, fl.Brightness = Color3.fromRGB(170, 180, 190), 40, 0.7
+	fl.Parent = fill
 	local red = Instance.new("PointLight")
 	red.Color, red.Range, red.Brightness = Color3.fromRGB(255, 40, 30), 26, 1.2
 	red.Parent = lamp
@@ -125,7 +130,9 @@ local function build(bundle)
 		local x = (i - (n + 1) / 2) * GAP
 		local base = o + Vector3.new(x, 0, 0)
 		part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(3, 3.6, 3.6), CFrame = CFrame.new(base + Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(26, 27, 30), Material = Enum.Material.Metal, Parent = folder })
-		part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.15, 3.7, 3.7), CFrame = CFrame.new(base + Vector3.new(0, 3.05, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = bundle.Color, Material = Enum.Material.Neon, Parent = folder })
+		-- a thin glowing lip in the bundle colour round a dark top (a full neon top read as a blinding disc)
+		part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.08, 3.72, 3.72), CFrame = CFrame.new(base + Vector3.new(0, 3.0, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = bundle.Color, Material = Enum.Material.Neon, Parent = folder })
+		part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, 3.5, 3.5), CFrame = CFrame.new(base + Vector3.new(0, 3.04, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(20, 21, 24), Material = Enum.Material.Metal, Parent = folder })
 		local tube = part({ Size = Vector3.new(4, 0.25, 0.5), CFrame = CFrame.new(base + Vector3.new(0, 15.8, 1)), Color = Color3.fromRGB(230, 240, 236), Material = Enum.Material.Neon, Parent = folder })
 		local spot = Instance.new("SpotLight")
 		spot.Face, spot.Angle, spot.Range, spot.Brightness = Enum.NormalId.Bottom, 50, 22, 2.4
@@ -163,7 +170,7 @@ end
 -- ── showing one item
 local function camFor(i)
 	local it = state.items[i]
-	return CFrame.lookAt(it.pos + Vector3.new(0, 6.2, 11), it.pos + Vector3.new(0, 4.6, 0))
+	return CFrame.lookAt(it.pos + Vector3.new(0, 5.9, 7.5), it.pos + Vector3.new(0, 4.7, 0))
 end
 
 local function draw()
@@ -224,6 +231,7 @@ function BundleRoom.open(bundle)
 	cam.CFrame = camFor(1)
 	Menu.gui.Enabled = false
 	gui.Enabled = true
+	player:SetAttribute("Showroom", true)
 	status.Text = ""
 	state.hum = Sfx.loop("FluorescentHum")
 	-- the room lives: guns turn, strip lights stutter and drop out, now and then a red scan-line flash
@@ -279,6 +287,7 @@ function BundleRoom.close()
 	cam.FieldOfView = s.fov
 	gui.Enabled = false
 	Menu.gui.Enabled = true
+	player:SetAttribute("Showroom", nil)
 	fadeTo(1)
 end
 

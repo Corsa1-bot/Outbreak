@@ -360,7 +360,8 @@ function Mist.start()
 		for _, r in ring do
 			r.part.CFrame = CFrame.new(cam + r.offset)
 			r.e.Rate = r.rate * k
-			r.e.Enabled = on
+			-- none in the SHOP's bundle room (UI/BundleRoom sets attr Showroom)
+			r.e.Enabled = on and not game:GetService("Players").LocalPlayer:GetAttribute("Showroom")
 		end
 
 		local power = workspace:GetAttribute("Power") == true

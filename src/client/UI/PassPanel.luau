@@ -41,10 +41,11 @@ local bar = new("Frame", { Position = UDim2.fromOffset(24, 136), Size = UDim2.fr
 local fill = new("Frame", { BackgroundColor3 = Theme.Khaki, BorderSizePixel = 0, Parent = bar })
 
 -- the track
-txt({ Text = "FREE", TextSize = 16, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 158), Size = UDim2.fromOffset(100, 20), Parent = box })
-txt({ Text = "PREMIUM", TextSize = 16, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 300), Size = UDim2.fromOffset(100, 20), Parent = box })
+-- row labels in their own column left of the track
+txt({ Text = "FREE", TextSize = 16, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 224), Size = UDim2.fromOffset(70, 20), Parent = box })
+txt({ Text = "PREMIUM", TextSize = 16, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 344), Size = UDim2.fromOffset(70, 20), Parent = box })
 local track = new("ScrollingFrame", {
-	Position = UDim2.fromOffset(24, 180), Size = UDim2.fromOffset(512, 270), BackgroundTransparency = 1, BorderSizePixel = 0,
+	Position = UDim2.fromOffset(96, 158), Size = UDim2.fromOffset(440, 296), BackgroundTransparency = 1, BorderSizePixel = 0,
 	ScrollBarThickness = 3, ScrollBarImageColor3 = Theme.Khaki, ScrollingDirection = Enum.ScrollingDirection.X,
 	CanvasSize = UDim2.fromOffset(#Pass.Tiers * COL, 0), Parent = box,
 })
@@ -82,8 +83,8 @@ end
 
 for t, row in ipairs(Pass.Tiers) do
 	local x = (t - 1) * COL
-	local num = txt({ Text = tostring(t), TextSize = 18, Position = UDim2.fromOffset(x, 120), Size = UDim2.fromOffset(COL - 8, 20), Parent = track })
-	cells[t] = { num = num, free = rewardCell(row.Free, x, 0, false), prem = rewardCell(row.Premium, x, 142, true) }
+	local num = txt({ Text = tostring(t), TextSize = 18, Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(COL - 8, 20), Parent = track })
+	cells[t] = { num = num, free = rewardCell(row.Free, x, 24, false), prem = rewardCell(row.Premium, x, 144, true) }
 end
 
 local premium, premiumLabel = W.button({ Text = "", Primary = true, TextSize = 26, Position = UDim2.fromOffset(24, 470), Size = UDim2.fromOffset(300, 56), Parent = box })
@@ -127,7 +128,9 @@ for _, attr in { "PassXP", "PassPremium" } do
 	player:GetAttributeChangedSignal(attr):Connect(draw)
 end
 draw()
--- start the track at your tier
-track.CanvasPosition = Vector2.new(math.max(0, (Market.passTier(player:GetAttribute("PassXP") or 0) - 1) * COL), 0)
+-- start the track at your tier (deferred: the canvas has no size until the layout runs)
+task.defer(function()
+	track.CanvasPosition = Vector2.new(math.max(0, (Market.passTier(player:GetAttribute("PassXP") or 0) - 1) * COL), 0)
+end)
 
 return box

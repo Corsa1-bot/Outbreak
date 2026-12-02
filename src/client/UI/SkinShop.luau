@@ -80,7 +80,7 @@ local bannerBlurb = txt({ FontFace = Theme.Body, TextSize = 24, TextColor3 = The
 local bannerItems = txt({ FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(44, 184), Size = UDim2.fromOffset(820, 26), Parent = banner })
 local view, viewLabel = W.button({ Text = "VIEW BUNDLE", Primary = true, TextSize = 28, Position = UDim2.fromOffset(44, 222), Size = UDim2.fromOffset(300, 56), Parent = banner })
 local bannerPrice = txt({ TextSize = 40, TextColor3 = CREDIT, TextXAlignment = LEFT, Position = UDim2.fromOffset(366, 222), Size = UDim2.fromOffset(300, 56), Parent = banner })
-local bannerWorth = txt({ FontFace = Theme.Body, TextSize = 22, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(570, 236), Size = UDim2.fromOffset(300, 30), Parent = banner })
+local bannerWorth = txt({ FontFace = Theme.Body, TextSize = 22, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(530, 236), Size = UDim2.fromOffset(300, 30), Parent = banner })
 local showcase = new("ViewportFrame", { Position = UDim2.fromOffset(900, 10), Size = UDim2.fromOffset(820, 280), BackgroundTransparency = 1, Parent = banner })
 local showName = txt({ FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = RIGHT, Position = UDim2.fromOffset(1220, 262), Size = UDim2.fromOffset(500, 26), Parent = banner })
 
@@ -249,7 +249,12 @@ for i, pk in Market.CreditPacks do
 end
 
 -- ── crate reveal: the names roll past, then land on the drop
-local reveal = new("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.12, BorderSizePixel = 0, Visible = false, ZIndex = 20, Parent = content })
+-- (the dim sits on the full-screen page, the card in the 1920x1080 content)
+local revealDim = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.12, BorderSizePixel = 0, Visible = false, ZIndex = 19, Parent = page })
+local reveal = new("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false, ZIndex = 20, Parent = content })
+reveal:GetPropertyChangedSignal("Visible"):Connect(function()
+	revealDim.Visible = reveal.Visible
+end)
 local revealCard = W.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.47), Size = UDim2.fromOffset(620, 460), ZIndex = 21, Parent = reveal })
 local revealBar = new("Frame", { Size = UDim2.new(1, 0, 0, 8), BorderSizePixel = 0, ZIndex = 22, Parent = revealCard })
 local revealSwatch = new("ImageLabel", { Position = UDim2.fromOffset(40, 40), Size = UDim2.fromOffset(540, 230), BorderSizePixel = 0, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(180, 180), ZIndex = 22, Parent = revealCard })
@@ -412,7 +417,8 @@ getCredits.Activated:Connect(function()
 end)
 
 Net.on("Market", function(e)
-	statusText.Text = e.text or ""
+	-- (a crate's drop is shown by the reveal, not spoiled in the status line)
+	statusText.Text = if e.crate then "" else e.text or ""
 	statusText.TextColor3 = if e.ok then Theme.Khaki else Theme.Alert
 	if e.crate and page.Visible then
 		task.spawn(rollTo, e.crate)

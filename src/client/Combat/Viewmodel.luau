@@ -441,7 +441,7 @@ end
 -- Break-action reload: the player's own left arm (sleeve, cuff, watch), held straight, with the hand closed into one
 -- plain glove block instead of posed fingers (user: no fingers, our own arm, no L shape). The arm points at a spot off
 -- the bottom-left of the screen (camera space) while it loads. Studio: DevFist / DevShoulder / DevArmShift (Vector3).
-local FIST_SIZE = Vector3.new(0.36, 0.36, 0.3) -- R6 style: wider than the 0.32 sleeve, so the glove shows round its end (user 2026-12-02; at 0.17 the sleeve hid it)
+local FIST_SIZE = Vector3.new(0.17, 0.17, 0.17)
 local FIST_AT = CFrame.new(0, 0, 0.785) -- forearm space, just past the glove cuff
 local ARM_SHOULDER = Vector3.new(-1.2, -1.1, -0.8)
 local BREAK_SHOULDER = Vector3.new(-1.25, -0.8, -0.85) -- break-action loading: level, in over the top
@@ -460,6 +460,7 @@ do
 		leftFist.CFrame = forearm.CFrame * FIST_AT
 		-- a block glove (Combat/GloveKit): the fingers out along the forearm, the back of the hand where the posed left hand has it
 		leftFist:SetAttribute("GloveTip", Vector3.zAxis)
+		leftFist:SetAttribute("GloveLeft", true)
 		local lb, lp
 		for _, d in arms.model:GetDescendants() do
 			if d.Name == "BackOfHand" and d:FindFirstAncestor("LeftArm") then
@@ -473,8 +474,7 @@ do
 			local v = forearm.CFrame:VectorToObjectSpace(lb.Position - lp.Position)
 			v = Vector3.new(v.X, v.Y, 0)
 			if v.Magnitude > 1e-4 then
-				-- snapped to the block's nearest face (the glove pieces are boxes square to the block)
-				backDir = if math.abs(v.X) > math.abs(v.Y) then Vector3.new(math.sign(v.X), 0, 0) else Vector3.new(0, math.sign(v.Y), 0)
+				backDir = v.Unit
 			end
 		end
 		leftFist:SetAttribute("GloveBack", backDir)
@@ -511,7 +511,7 @@ do
 			b.Parent = arms.model
 			return b
 		end
-		boltFist = block("RightBoltFist", Vector3.new(0.29, 0.29, 0.25), GLOVE, Enum.Material.Leather)
+		boltFist = block("RightBoltFist", FIST_SIZE, GLOVE, Enum.Material.Leather)
 		-- placed with lookAt toward where the hand reaches: the fingers out along -Z, the back of the hand up
 		boltFist:SetAttribute("GloveTip", -Vector3.zAxis)
 		boltFist:SetAttribute("GloveBack", Vector3.yAxis)
@@ -562,10 +562,7 @@ end
 -- then "no just the Knife not the others"): it hides the posed right arm, sleeve, glove and hand and shows ONE straight
 -- block along the forearm, a glove-coloured end where the fist was, the handle through the middle of that end (its left
 -- arm is already hidden: SIMPLE.Knife away). Every other melee and every gun keeps its arms and hands.
-local R6_W, R6_END, R6_LEN = 0.28, 0.34, 3.6
--- the gloved hand is wider than the sleeve (user 2026-12-02: seen from behind down the arm, a hand the sleeve's width hid
--- behind it and "you can't tell it's even a glove")
-local R6_HAND = 1.3 -- the block's cross-section, its glove end, the sleeve run off the screen
+local R6_W, R6_END, R6_LEN = 0.28, 0.26, 3.6 -- the block's cross-section, its glove end, the sleeve run off the screen
 -- the block's line, sleeve -> grip, in grip space: fitted with the knife's hold (2026-12-01) so the block runs from the handle
 -- down to the bottom right toward the camera like the user's screenshot (the posed forearm's line was -0.166, 0.412, -0.726)
 local FORE_GRIP = Vector3.new(0.989, 0.102, 0.107).Unit
@@ -605,7 +602,7 @@ do
 		local x = (Vector3.xAxis - z * z.X).Unit
 		local axes = CFrame.fromMatrix(Vector3.zero, x, z:Cross(x), z)
 		local inHand = grip.CFrame -- grip space -> the grip's part
-		r6RightEnd = block("R6RightEnd", Vector3.new(R6_W * R6_HAND, R6_W * R6_HAND, R6_END), GLOVE, Enum.Material.Leather, grip.Parent, inHand * axes)
+		r6RightEnd = block("R6RightEnd", Vector3.new(R6_W, R6_W, R6_END), GLOVE, Enum.Material.Leather, grip.Parent, inHand * axes)
 		-- a block glove (Combat/GloveKit): grip space z runs back to the elbow, x is the back of the hand
 		r6RightEnd:SetAttribute("GloveTip", -Vector3.zAxis)
 		r6RightEnd:SetAttribute("GloveBack", Vector3.xAxis)
@@ -625,7 +622,7 @@ local function r6Arms(on, key)
 	if on and r6Line then
 		r6Line(R6_FORE[key] or FORE_GRIP)
 		local w = R6_W * (R6_THIN[key] or 1)
-		r6RightEnd.Size = Vector3.new(w * R6_HAND, w * R6_HAND, R6_END)
+		r6RightEnd.Size = Vector3.new(w, w, R6_END)
 		r6Right.Size = Vector3.new(w, w, R6_LEN)
 	end
 	for _, p in rightParts do
@@ -676,7 +673,7 @@ local function boltHand(gun, c, cam, scoped)
 	local shoulder = cam:PointToWorldSpace(BOLT_RISE:Lerp(dev.boltShoulder or BOLT_SHOULDER, swing * swing * (3 - 2 * swing)))
 	local dir = (point - shoulder).Unit
 	boltFist.CFrame = CFrame.lookAt(point, point + dir)
-	local mid = point - dir * (boltFist.Size.Z / 2 + boltArm.Size.Z / 2)
+	local mid = point - dir * (FIST_SIZE.Z / 2 + boltArm.Size.Z / 2)
 	boltArm.CFrame = CFrame.lookAt(mid, mid + dir)
 end
 
@@ -706,7 +703,7 @@ local function gripHand(fade, cam, scoped)
 	local shoulder = cam:PointToWorldSpace(BOLT_RISE:Lerp(BOLT_SHOULDER, swing * swing * (3 - 2 * swing)))
 	local dir = (point - shoulder).Unit
 	boltFist.CFrame = CFrame.lookAt(point, point + dir)
-	local mid = point - dir * (boltFist.Size.Z / 2 + boltArm.Size.Z / 2)
+	local mid = point - dir * (FIST_SIZE.Z / 2 + boltArm.Size.Z / 2)
 	boltArm.CFrame = CFrame.lookAt(mid, mid + dir)
 end
 

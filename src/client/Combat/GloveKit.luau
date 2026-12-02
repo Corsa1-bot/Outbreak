@@ -46,11 +46,11 @@ local function vec(thin, mid, long, a, b, c)
 	return Vector3.new(v[1], v[2], v[3])
 end
 
-local function piece(host: BasePart, name: string, size: Vector3, offset: Vector3, color: Color3, material: Enum.Material?)
+local function piece(host: BasePart, name: string, size: Vector3, offset: Vector3 | CFrame, color: Color3, material: Enum.Material?)
 	local p = Instance.new("Part")
 	p.Name = "Glove_" .. name
 	p.Size = Vector3.new(math.max(size.X, 0.004), math.max(size.Y, 0.004), math.max(size.Z, 0.004))
-	p.CFrame = host.CFrame * CFrame.new(offset)
+	p.CFrame = host.CFrame * (if typeof(offset) == "CFrame" then offset else CFrame.new(offset))
 	p.Color = color
 	p.Material = material or Enum.Material.SmoothPlastic
 	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
@@ -168,12 +168,24 @@ local function dress(host: BasePart, g)
 end
 
 -- ── the block glove (user 2026-12-02): the simple hands (the R6 arm's end, the reload fist, the bolt-action fist) are one
--- plain block each, which the detailed dressing above never saw, so they showed no glove. A block hand carries
--- attributes GloveTip (host-local unit vector to the finger end) and GloveBack (to the back of the hand); it takes the
--- glove's colour + material and a cut-down set of the same details, sized to the block:
---   * a leather cap over the finger end and a leather palm face
---   * a padded panel on the back, a row of three knuckle plates across the back at the finger end
---   * a strap round the wrist end with the velcro tab on the back, a stitch line down the back
+-- plain block each. Each is dressed with the R6 glove fist designed in Claude Design (Config/GloveFistKit, from
+-- assets/design/Glove/glove-kit.js): the Standard glove closed into a fist, fitted to the block. A block hand carries
+-- attributes GloveTip (host-local unit vector to the knuckles), GloveBack (to the back of the hand) and GloveLeft (true
+-- on a left hand: the right-hand kit is mirrored).
+local FistKit = require(game:GetService("ReplicatedStorage").Shared.Config.GloveFistKit)
+-- the kit's other slots in the R15 glove's own colours (dress() above), so the fist and the posed hand are one glove
+-- (user 2026-12-02: "the claude design gloves look different than our r15 default ones")
+local SLOT = {
+	Leather = { LEATHER, Enum.Material.Leather },
+	Polymer = { PLATE, Enum.Material.SmoothPlastic },
+	GripPolymer = { PLATE, Enum.Material.SmoothPlastic },
+	SteelDark = { PLATE, Enum.Material.SmoothPlastic },
+	Rubber = { VELCRO, Enum.Material.Fabric },
+	Tape = { VELCRO, Enum.Material.Fabric },
+	Same = { STITCH, Enum.Material.SmoothPlastic },
+	Steel = { PLATE, Enum.Material.SmoothPlastic },
+	SteelWorn = { STITCH, Enum.Material.SmoothPlastic },
+}
 local blockOf = {} -- host -> its pieces (redressed when the host is resized, e.g. the Hawk's thinner R6 arm)
 local sizeConns = {}
 local current
@@ -185,61 +197,52 @@ local function dressBlock(host: BasePart, g)
 	end
 	local mine = {}
 	blockOf[host] = mine
-	local function add(name, size, off, color, material)
-		table.insert(mine, piece(host, name, size, off, color, material))
-	end
-	local tip = host:GetAttribute("GloveTip") :: Vector3
-	local back = (host:GetAttribute("GloveBack") or Vector3.yAxis) :: Vector3
-	tip, back = tip.Unit, back.Unit
-	local side = tip:Cross(back).Unit
-	-- host-local box of a size along (tip, back, side) at a point (t, b, s) in those axes
+	local tip = (host:GetAttribute("GloveTip") :: Vector3).Unit
+	local back = ((host:GetAttribute("GloveBack") or Vector3.yAxis) :: Vector3).Unit
+	local kz = -tip -- the kit's +Z (the wrist)
+	local kx = back:Cross(kz).Unit -- the kit's +X
+	local mirror = host:GetAttribute("GloveLeft") == true
 	local s = host.Size
-	local L = math.abs(tip:Dot(s))
-	local B = math.abs(back:Dot(s))
-	local S = math.abs(side:Dot(s))
-	local function box(lt, lb, ls)
-		local v = tip * lt + back * lb + side * ls
-		return Vector3.new(math.abs(v.X), math.abs(v.Y), math.abs(v.Z))
+	-- the kit's 1 x 1 x 1 envelope stretched over the block, a hair over it so the kit's shell covers the block's faces
+	local k = Vector3.new(math.abs(kx:Dot(s)), math.abs(back:Dot(s)), math.abs(kz:Dot(s))) * 1.03
+	local basis = CFrame.fromMatrix(Vector3.zero, kx, back, kz)
+	local glove = g.Color
+	local gloveMat = g.Material or Enum.Material.Fabric
+	host.Color, host.Material, host.Reflectance = glove, gloveMat, g.Reflectance or 0
+	for _, e in FistKit do
+		local slot, shape, size, c = e[1], e[2], e[3], e[4]
+		local x = if mirror then -c[1] else c[1]
+		local r = { c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12] }
+		if mirror then
+			r[2], r[3], r[4], r[7] = -r[2], -r[3], -r[4], -r[7]
+		end
+		local rot = CFrame.new(0, 0, 0, r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9])
+		-- the part's own axes stretched by the envelope's scale
+		local function along(axis: Vector3)
+			return Vector3.new(axis.X * k.X, axis.Y * k.Y, axis.Z * k.Z).Magnitude
+		end
+		local sz = Vector3.new(size[1] * along(rot.XVector), size[2] * along(rot.YVector), size[3] * along(rot.ZVector))
+		local cf = basis * CFrame.new(x * k.X, c[2] * k.Y, c[3] * k.Z) * rot
+		if shape == "Cylinder" then -- a three.js cylinder runs along Y, a Roblox one along X
+			cf = cf * CFrame.Angles(0, 0, math.pi / 2)
+			sz = Vector3.new(sz.Y, sz.X, sz.Z)
+		end
+		local color, material
+		if slot == "Cloth" then
+			color, material = glove, gloveMat
+		elseif slot == "ClothDark" then
+			color, material = glove:Lerp(Color3.new(0, 0, 0), 0.18), Enum.Material.Fabric -- the R15 pads' tone
+		else
+			local d = SLOT[slot] or { glove, gloveMat } -- (anything else is glove)
+			color, material = d[1], d[2]
+		end
+		local p = piece(host, "Fist", sz, cf, color, material)
+		if shape ~= "Block" then
+			p.Shape = if shape == "Ball" then Enum.PartType.Ball else Enum.PartType.Cylinder
+			p.Size = sz -- (setting Shape can reset the size)
+		end
+		table.insert(mine, p)
 	end
-	local function at(t, b, sd)
-		return tip * t + back * b + side * sd
-	end
-	host.Color, host.Material, host.Reflectance = g.Color, g.Material or Enum.Material.Leather, g.Reflectance or 0
-	-- (round 2, user 2026-12-02: "you can't tell it's even a glove" - flat details on a block didn't read. The glove now
-	-- has its own silhouette: a flared gauntlet cuff wider than the sleeve, a thumb sticking out, the end split into
-	-- fingers, a raised knuckle guard)
-	local dark = g.Color:Lerp(Color3.new(0, 0, 0), 0.55)
-	local cuffC = g.Color:Lerp(Color3.new(0, 0, 0), 0.4)
-	local thumbSide = host:GetAttribute("GloveThumb") or 1
-	local e = 0.006
-	-- the cuff: a dark strap band round the wrist end
-	local cl = math.min(0.11, L * 0.36)
-	local ct = -L / 2 - cl * 0.25 + cl / 2
-	-- (a slim band, not a flare: seen from behind down the arm a wide cuff covered the hand)
-	add("Cuff", box(cl, B * 1.06, S * 1.06), at(ct, 0, 0), cuffC, Enum.Material.Fabric)
-	add("Tab", box(cl * 0.7, 0.02, S * 0.5), at(ct, B * 0.53 + 0.01, S * 0.1), VELCRO, Enum.Material.Fabric)
-	-- the knuckle guard: a raised hard bar across the back at the finger end, ridged
-	add("Guard", box(L * 0.2, 0.035, S * 0.94), at(L * 0.16, B / 2 + 0.0175, 0), PLATE)
-	for i = -1, 1 do
-		add("GuardRidge", box(L * 0.2 + 0.004, 0.04, 0.012), at(L * 0.16, B / 2 + 0.02, i * S * 0.24), Color3.fromRGB(58, 60, 64))
-	end
-	-- the fingers: grooves split the end into four (over the back, round the finger end, under it), leather finger tips
-	for i = -1, 1 do
-		local sd = i * S * 0.25
-		add("Groove", box(L * 0.24, 0.008, 0.014), at(L * 0.38, B / 2 + 0.002, sd), dark)
-		add("Groove", box(0.008, B * 0.92, 0.014), at(L / 2 + 0.002, 0, sd), dark)
-		add("Groove", box(L * 0.24, 0.008, 0.014), at(L * 0.38, -B / 2 - 0.002, sd), dark)
-	end
-	add("Tips", box(0.014, B * 0.5, S * 0.98), at(L / 2 + e / 2, B * 0.2, 0), LEATHER, Enum.Material.Leather)
-	-- the thumb: a short block out of the side, angled forward, with a leather tip
-	local tl, tb, ts = L * 0.5, B * 0.42, S * 0.3
-	local thumbAt = at(L * 0.02, -B * 0.08, thumbSide * (S / 2 + ts / 2 - 0.004))
-	add("Thumb", box(tl, tb, ts), thumbAt, g.Color, g.Material or Enum.Material.Leather)
-	add("ThumbTip", box(0.03, tb * 1.06, ts * 1.06), thumbAt + tip * (tl / 2 - 0.012), LEATHER, Enum.Material.Leather)
-	-- the palm: leather
-	add("Palm", box(L * 0.6, 0.01, S * 0.86), at(-L * 0.02, -B / 2 - e / 2, 0), LEATHER, Enum.Material.Leather)
-	-- a stitch line down the back
-	add("Stitch", box(L * 0.32, 0.004, 0.006), at(-L * 0.12, B / 2 + 0.003, 0), STITCH)
 	if not sizeConns[host] then
 		sizeConns[host] = host:GetPropertyChangedSignal("Size"):Connect(function()
 			if current then

@@ -98,7 +98,7 @@ function MenuSitters.build(folder, Scene)
 	seatAt(gunner, Scene.marker("GunSeat").Position + Vector3.new(0, 0.35, 0), fire)
 	local gm = motors(gunner)
 	-- the Brigand across his knees (barrel to his left), and a rag in his right hand
-	local gun
+	local gun, gunLocal
 	local w = models:FindFirstChild("Weapons")
 	if w and w:FindFirstChild("Brigand") then
 		gun = w.Brigand:Clone()
@@ -108,9 +108,15 @@ function MenuSitters.build(folder, Scene)
 			end
 		end
 		gun:ScaleTo(1.25)
-		local root = gunner.HumanoidRootPart
-		-- lies across the lap: barrel to the left, tilted up a little toward the left hand
-		gun:PivotTo(root.CFrame * CFrame.new(-0.05, -0.35, -1.25) * A(0, rad(90), 0) * A(rad(-8), 0, rad(6)))
+		-- held up across his chest (user 2026-12-02: "so you can see the person brandishing the gun"): muzzle up past
+		-- his left shoulder, the right hand at the receiver. In UpperTorso space: from the right hand's spot (solved
+		-- arm pose below) toward the left hand's on the handguard, centred a little past halfway.
+		local R, L = Vector3.new(0.25, -0.35, -0.85), Vector3.new(-0.75, 0.35, -1.0)
+		local center, size = gun:GetBoundingBox()
+		local toPivot = center:ToObjectSpace(gun:GetPivot())
+		local aim = CFrame.lookAt(R + (L - R) * 0.45, L + (L - R))
+		gunLocal = aim * toPivot
+		local _ = size
 		gun.Parent = folder
 	end
 	local rag = prop({ Name = "Rag", Size = Vector3.new(0.34, 0.12, 0.3), Color = Color3.fromRGB(120, 112, 92), Material = Enum.Material.Fabric })
@@ -176,16 +182,21 @@ function MenuSitters.build(folder, Scene)
 		end
 		t += dt
 		local breathe = math.sin(t * 1.6)
+		if gun and gunLocal then
+			gun:PivotTo(gunner.UpperTorso.CFrame * gunLocal)
+		end
 		-- gunner: hunched over the rifle, the rag sweeping along the barrel and back
 		local sweep = math.sin(t * 1.4)
 		pose(gm, SIT)
 		pose(gm, {
-			Waist = A(rad(18 + breathe), 0, 0),
-			Neck = A(rad(-24), rad(4 * math.sin(t * 0.3)), 0),
+			Waist = A(rad(8 + breathe), 0, 0),
+			Neck = A(rad(-18), rad(-14 + 4 * math.sin(t * 0.3)), 0),
 			-- (Angles(pitch, yaw, roll) rolls first: the roll brings the kit's A-pose arm in to the body and across the lap,
 			-- then the pitch swings it forward)
-			LeftShoulder = A(rad(34), 0, rad(30)), LeftElbow = A(rad(36), 0, 0), LeftWrist = A(rad(-10), 0, 0),
-			RightShoulder = A(rad(32 + 5 * sweep), rad(8 * sweep), rad(-24 - 14 * sweep)), RightElbow = A(rad(40 - 8 * sweep), 0, 0),
+			-- arm angles solved on the rig so the hands land on the rifle (left on the handguard, right at the receiver,
+			-- the rag working a little)
+			LeftShoulder = A(rad(12), rad(-20), rad(60)), LeftElbow = A(rad(126), 0, 0), LeftWrist = A(rad(-10), 0, 0),
+			RightShoulder = A(rad(2 * sweep), rad(50 + 6 * sweep), rad(-24)), RightElbow = A(rad(102 - 6 * sweep), 0, 0),
 			RightWrist = A(rad(-16), rad(10 * sweep), 0),
 		})
 		-- smoker: a drag every ~7 s: the hand comes up to the mouth, holds, drops; the smoke rolls out after
@@ -197,7 +208,9 @@ function MenuSitters.build(folder, Scene)
 			Waist = A(rad(14 + breathe * 0.8), 0, 0),
 			Neck = A(rad(-6 + 8 * lift), rad(6 * math.sin(t * 0.25)), 0),
 			LeftShoulder = A(rad(28), 0, rad(18)), LeftElbow = A(rad(58), 0, 0),
-			RightShoulder = A(rad(28 + 78 * lift), 0, rad(-18 - 16 * lift)), RightElbow = A(rad(58 + 70 * lift), 0, 0),
+			-- up to the mouth: the end pose solved on the rig so the cigarette meets the mouth (user: "isn't actually
+			-- smoking, it's missing the mouth")
+			RightShoulder = A(rad(28 + 22 * lift), rad(80 * lift), rad(-18 + 38 * lift)), RightElbow = A(rad(58 + 57 * lift), 0, 0),
 			RightWrist = A(rad(-20 * lift), 0, 0),
 		})
 		if glow then

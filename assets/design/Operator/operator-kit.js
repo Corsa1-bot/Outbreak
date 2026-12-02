@@ -102,13 +102,13 @@ function Operator(THREE) {
     B(h, n + 'Lid', 'SkinDark', 0.13, 0.025, 0.016, s * 0.14, 0.025, -0.39);
     B(h, n + 'Brow', 'Hair', 0.14, 0.025, 0.016, s * 0.14, 0.065, -0.392, 0, 0, -s * 0.12);
   }
-  B(h, 'ShemaghUpper', 'Hair', 0.74, 0.08, 0.84, 0, -0.1, 0.02);
-  B(h, 'ShemaghLower', 'Hair', 0.76, 0.3, 0.84, 0, -0.27, 0.02);
+  B(h, 'ShemaghUpper', 'Hair', 0.74, 0.08, 0.5, 0, -0.1, -0.15);
+  B(h, 'ShemaghLower', 'Hair', 0.76, 0.3, 0.5, 0, -0.27, -0.15);
   B(h, 'ShemaghNose', 'Hair', 0.18, 0.1, 0.06, 0, -0.12, -0.41);
-  B(h, 'ShemaghFoldA', 'Polymer', 0.78, 0.035, 0.86, 0, -0.2, 0.02, 0, 0, 0.04);
-  B(h, 'ShemaghFoldB', 'Polymer', 0.78, 0.035, 0.86, 0, -0.34, 0.02, 0, 0, -0.05);
+  B(h, 'ShemaghFoldA', 'Polymer', 0.78, 0.035, 0.52, 0, -0.2, -0.15, 0, 0, 0.04);
+  B(h, 'ShemaghFoldB', 'Polymer', 0.78, 0.035, 0.52, 0, -0.34, -0.15, 0, 0, -0.05);
   B(h, 'ShemaghTail', 'Polymer', 0.22, 0.18, 0.04, 0.12, -0.48, -0.33, 0.25, 0, 0.1);
-  B(h, 'NeckWrap', 'Hair', 0.56, 0.14, 0.6, 0, -0.48, 0.03);
+  B(h, 'NeckWrap', 'Hair', 0.56, 0.14, 0.34, 0, -0.48, -0.1);
   for (const [n, s] of SIDES) {
     B(h, n + 'EarCushion', 'Webbing', 0.05, 0.28, 0.32, s * 0.375, -0.02, 0.06);
     B(h, n + 'EarCup', 'Polymer', 0.1, 0.26, 0.3, s * 0.44, -0.02, 0.06);

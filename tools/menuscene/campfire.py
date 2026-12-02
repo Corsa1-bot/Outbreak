@@ -191,13 +191,13 @@ for i in range(9):
 # rows so the forest fades into the dark (user 2026-12-02: "dense forest ... fog from that forest side ... the
 # outskirts very dark so the menu pops out")
 def pine(name, x, z, h, tiers):
-    trunkD = 0.7 + h * 0.018
-    cyl(name + 'Trunk', 'BarkDark', h * 0.4, trunkD, (x, h * 0.2, z), (0, 0, 90))
+    trunkD = 0.6 + h * 0.016
+    cyl(name + 'Trunk', 'BarkDark', h * 0.5, trunkD, (x, h * 0.25, z), (0, 0, 90))
     lean = rnd.uniform(-2, 2)
     for t in range(tiers):
         f = t / tiers
-        w = (1 - f * 0.9) * h * 0.3
-        y = h * (0.24 + f * 0.7)
+        w = (1 - f * 0.9) * h * 0.2
+        y = h * (0.34 + f * 0.62)
         yaw = rnd.uniform(0, 45)
         tone = ('PineDark', 'Pine')[(t + int(x)) % 2]
         box(name + f'T{t}', tone, (w, h * 0.07, w), (x, y, z), (lean, yaw, 0))
@@ -213,7 +213,7 @@ def blocked(a):
 
 
 k = 0
-for ring, (r0, r1, n, tiers) in enumerate([(19, 26, 30, 8), (27, 37, 46, 6), (38, 56, 64, 4)]):
+for ring, (r0, r1, n, tiers) in enumerate([(21, 28, 34, 8), (29, 38, 50, 6), (39, 56, 70, 4)]):
     for i in range(n):
         a = (i + rnd.uniform(-0.35, 0.35)) / n * math.tau
         if ring == 0 and blocked(a):

@@ -161,6 +161,7 @@ local function goDown(player, hum, root)
 		player:SetAttribute("SecondWindPending", true)
 		task.delay(3, function()
 			player:SetAttribute("SecondWindPending", nil)
+			player:SetAttribute("DbgSW2", tostring(player:GetAttribute("Downed")) .. "/" .. tostring(Survivors.body(player) ~= nil) .. "/" .. tostring(workspace:GetAttribute("GameState")))
 			if player:GetAttribute("Downed") then
 				Survivors.revive(player)
 			end

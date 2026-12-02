@@ -138,8 +138,8 @@ MARKERS = {
     'GunSeat': (0.4, 1.55, -5.2, 4),        # x, y (seat top), z, yaw facing +Z (toward the fire)
     'SmokeSeat': (-0.6, 1.45, 5.6, 172),    # faces -Z (toward the fire and the camera)
     'Fire': (0, 1.2, 0, 0),
-    'Camera': (2.2, 4.4, -12.5, 0),         # behind and right of the gun player, looking at the fire
-    'CameraLook': (-0.4, 2.2, 3, 0),
+    'Camera': (4.8, 4.6, -14.5, 0),         # over the gun player's right shoulder, looking past him at the fire
+    'CameraLook': (-1.2, 2.4, 3.5, 0),
 }
 
 

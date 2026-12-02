@@ -44,49 +44,50 @@ local function part(props)
 	return p
 end
 
--- ── the crate (placeholder kit): returns model, lid model (pivot on the back hinge), padlock model
+-- ── the crate: the Claude Design kit (Config/CrateKit, converted from assets/design/Crate/crate-kit.js). Groups:
+-- Body, Lid (opens about the Hinge marker), Padlock (drops), Glow (the plate inside, lit in the drop's rarity colour)
+local Kit = require(ReplicatedStorage.Shared.Config.CrateKit).Assets.Crate
+local MATERIAL = {
+	Steel = Enum.Material.Metal, SteelDark = Enum.Material.DiamondPlate, SteelWorn = Enum.Material.Metal, Brass = Enum.Material.Metal,
+	Furniture = Enum.Material.WoodPlanks, Wood = Enum.Material.Wood, WoodDark = Enum.Material.Wood, WoodLight = Enum.Material.Wood,
+	Glow = Enum.Material.Neon, Hazard = Enum.Material.SmoothPlastic, Polymer = Enum.Material.SmoothPlastic, Rubber = Enum.Material.SmoothPlastic,
+}
 function CrateRoom.model(at: CFrame, color: Color3)
 	local m = Instance.new("Model")
 	m.Name = "Crate"
-	local olive = Color3.fromRGB(58, 62, 46)
-	local steel = Color3.fromRGB(70, 72, 76)
-	local W_, H, D = 4.6, 2.4, 2.8
-	local function p(size, cf, col, mat, parent)
-		return part({ Size = size, CFrame = at * cf, Color = col, Material = mat or Enum.Material.WoodPlanks, Parent = parent or m })
-	end
-	-- body: planked sides, steel corner posts, a rarity stripe, stencil band
-	p(Vector3.new(W_, H, D), CFrame.new(0, H / 2, 0), olive)
-	for sx = -1, 1, 2 do
-		for sz = -1, 1, 2 do
-			p(Vector3.new(0.34, H + 0.04, 0.34), CFrame.new(sx * (W_ / 2 - 0.14), H / 2, sz * (D / 2 - 0.14)), steel, Enum.Material.DiamondPlate)
+	local groups, markers = {}, {}
+	for _, g in Kit do
+		if g.marker then
+			markers[g.group] = Vector3.new(g.marker[1], g.marker[2], g.marker[3])
+		else
+			local holder = if g.group == "Body" then m else Instance.new("Model")
+			if holder ~= m then
+				holder.Name = g.group
+				holder.Parent = m
+			end
+			groups[g.group] = holder
+			for _, e in g.parts do
+				local p = part({
+					Name = e.name,
+					Shape = if e.shape == "Cylinder" then Enum.PartType.Cylinder elseif e.shape == "Ball" then Enum.PartType.Ball else Enum.PartType.Block,
+					Size = Vector3.new(e.size[1], e.size[2], e.size[3]),
+					CFrame = at,
+					Color = if e.slot == "Glow" then color else Color3.fromHex(e.color),
+					Material = MATERIAL[e.slot] or Enum.Material.SmoothPlastic,
+					Parent = holder,
+				})
+				-- the kit's rotation is a quaternion (x, y, z, w)
+				local qx, qy, qz, qw = e.cf[4], e.cf[5], e.cf[6], e.cf[7]
+				p.CFrame = at * CFrame.new(e.cf[1], e.cf[2], e.cf[3], qx, qy, qz, qw)
+				if e.slot == "Glow" then
+					p.Transparency = 1 -- shown when the lid opens
+				end
+			end
 		end
 	end
-	p(Vector3.new(W_ + 0.06, 0.22, D + 0.06), CFrame.new(0, 0.5, 0), steel, Enum.Material.Metal)
-	p(Vector3.new(W_ - 0.9, 0.16, 0.06), CFrame.new(0, H - 0.5, -D / 2 - 0.02), color, Enum.Material.Neon)
-	p(Vector3.new(1.6, 0.55, 0.05), CFrame.new(-0.9, H / 2 - 0.15, -D / 2 - 0.03), Theme.Khaki, Enum.Material.SmoothPlastic)
-	-- the hasp on the front
-	p(Vector3.new(0.5, 0.5, 0.1), CFrame.new(0, H - 0.25, -D / 2 - 0.05), steel, Enum.Material.Metal)
-	-- lid: its own model, pivot at the back hinge
-	local lid = Instance.new("Model")
-	lid.Name = "Lid"
-	p(Vector3.new(W_ + 0.1, 0.5, D + 0.1), CFrame.new(0, H + 0.25, 0), olive, nil, lid)
-	for sx = -1, 1, 2 do
-		p(Vector3.new(0.34, 0.54, D + 0.14), CFrame.new(sx * (W_ / 2 - 0.14), H + 0.25, 0), steel, Enum.Material.DiamondPlate, lid)
-	end
-	p(Vector3.new(0.4, 0.5, 0.1), CFrame.new(0, H + 0.05, -D / 2 - 0.08), steel, Enum.Material.Metal, lid)
-	lid.WorldPivot = at * CFrame.new(0, H + 0.25, D / 2)
-	lid.Parent = m
-	-- padlock: steel body + a bent shackle through the hasp
-	local lock = Instance.new("Model")
-	lock.Name = "Padlock"
-	local brass = Color3.fromRGB(176, 142, 70)
-	p(Vector3.new(0.55, 0.48, 0.22), CFrame.new(0, H - 0.62, -D / 2 - 0.2), brass, Enum.Material.Metal, lock)
-	p(Vector3.new(0.08, 0.36, 0.08), CFrame.new(-0.18, H - 0.24, -D / 2 - 0.2), steel, Enum.Material.Metal, lock)
-	p(Vector3.new(0.08, 0.36, 0.08), CFrame.new(0.18, H - 0.24, -D / 2 - 0.2), steel, Enum.Material.Metal, lock)
-	p(Vector3.new(0.44, 0.08, 0.08), CFrame.new(0, H - 0.06, -D / 2 - 0.2), steel, Enum.Material.Metal, lock)
-	p(Vector3.new(0.1, 0.16, 0.03), CFrame.new(0, H - 0.64, -D / 2 - 0.32), Color3.fromRGB(30, 26, 20), Enum.Material.SmoothPlastic, lock)
-	lock.Parent = m
-	return m, lid, lock
+	local lid = groups.Lid or Instance.new("Model")
+	lid.WorldPivot = at * CFrame.new(markers.Hinge or Vector3.new(0, 2.4, 1.4))
+	return m, lid, groups.Padlock or Instance.new("Model"), groups.Glow
 end
 
 -- ── overlay
@@ -178,14 +179,14 @@ local function build(crate)
 	local red = Instance.new("PointLight")
 	red.Color, red.Range, red.Brightness = Color3.fromRGB(255, 40, 30), 26, 1
 	red.Parent = lamp
-	local m, lid, lock = CrateRoom.model(CFrame.new(o), crate.Color)
+	local m, lid, lock, plate = CrateRoom.model(CFrame.new(o), crate.Color)
 	m.Parent = folder
 	-- inner glow (shows when the lid opens)
 	local glow = Instance.new("PointLight")
 	glow.Range, glow.Brightness, glow.Enabled = 14, 0, true
 	glow.Parent = part({ Size = Vector3.one, Transparency = 1, CFrame = CFrame.new(o + Vector3.new(0, 2.4, 0)), Parent = folder })
 	folder.Parent = workspace
-	return folder, m, lid, lock, glow, spot, tube
+	return folder, m, lid, lock, glow, plate
 end
 
 local function fadeTo(t)
@@ -284,9 +285,9 @@ local function newCrate()
 	if s.crate then
 		s.crate:Destroy()
 	end
-	local m, lid, lock = CrateRoom.model(CFrame.new(ORIGIN), s.crate_.Color)
+	local m, lid, lock, plate = CrateRoom.model(CFrame.new(ORIGIN), s.crate_.Color)
 	m.Parent = s.folder
-	s.crate, s.lid, s.lock = m, lid, lock
+	s.crate, s.lid, s.lock, s.plate = m, lid, lock, plate
 	s.glow.Brightness = 0
 	strip.Visible = false
 	result.Text, resultSub.Text = "", ""
@@ -301,10 +302,10 @@ function CrateRoom.open(crate)
 	end
 	fadeTo(0)
 	local cam = workspace.CurrentCamera
-	local folder, m, lid, lock, glow = build(crate)
+	local folder, m, lid, lock, glow, plate = build(crate)
 	-- low angle, looking up at the crate
 	local camCF = CFrame.lookAt(ORIGIN + Vector3.new(0, 1.3, -9.5), ORIGIN + Vector3.new(0, 2.4, 0))
-	state = { crate_ = crate, folder = folder, crate = m, lid = lid, lock = lock, glow = glow, camType = cam.CameraType, camCF = camCF, oldCF = cam.CFrame, fov = cam.FieldOfView, phase = "locked" }
+	state = { crate_ = crate, folder = folder, crate = m, lid = lid, lock = lock, glow = glow, plate = plate, camType = cam.CameraType, camCF = camCF, oldCF = cam.CFrame, fov = cam.FieldOfView, phase = "locked" }
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 55
 	cam.CFrame = camCF
@@ -397,8 +398,15 @@ Net.on("Market", function(e)
 		local t0 = os.clock()
 		while os.clock() - t0 < 0.5 do
 			local u = math.min(1, (os.clock() - t0) / 0.5)
-			s.lid:PivotTo(pivot * CFrame.Angles(math.rad(-105) * (1 - (1 - u) ^ 3), 0, 0))
+			s.lid:PivotTo(pivot * CFrame.Angles(math.rad(105) * (1 - (1 - u) ^ 3), 0, 0))
 			s.glow.Brightness = 3 * u
+			if s.plate then
+				for _, p in s.plate:GetDescendants() do
+					if p:IsA("BasePart") then
+						p.Transparency = 1 - u
+					end
+				end
+			end
 			RunService.RenderStepped:Wait()
 		end
 		Sfx.play("BoxOpen")

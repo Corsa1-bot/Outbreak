@@ -265,8 +265,7 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?)
 		local before = ctx.phase
 		-- a stride is ~5 studs, so one full left-right cycle every ~10
 		ctx.phase += math.min(d, 3) * 0.62
-		-- a footfall each half cycle, at phase k*pi. Measured in Play (2026-12-02, foot world heights vs the step sounds):
-		-- the feet touch down within ~0.03 s of this; a pi/2 shift put the thump ~0.25 s before the foot landed.
+		-- (the client's footfalls come from the feet touching the ground, Boss/init; onStep stays for other callers)
 		if onStep and math.floor(ctx.phase / math.pi) ~= math.floor(before / math.pi) then
 			onStep(math.floor(ctx.phase / math.pi) % 2 == 0 and 1 or -1)
 		end

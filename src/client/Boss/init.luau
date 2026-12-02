@@ -70,12 +70,9 @@ local function track(model: Model)
 	live[model] = entry
 	local cfg = BossConfig.kind(model:GetAttribute("BossKind") or "Behemoth")
 	local step = cfg.Step
-	entry.drive = Pose.driver(model, function(side)
-		local foot = model:FindFirstChild(side > 0 and "RightFoot" or "LeftFoot")
-		if not foot then
-			return
-		end
-		local at = foot.Position - Vector3.new(0, foot.Size.Y / 2, 0)
+	-- footfalls come from the feet themselves (user 2026-12-02: "make sure they match the steps of the boss"): a foot
+	-- that was lifted and is back on the ground is a step, whatever the clip (walk, run, charge, slam landing)
+	local function onStep(side, _foot, at)
 		local d = cameraDistance(at)
 		if d < 140 then
 			for _, name in { step.Sound, step.Layer } do
@@ -92,7 +89,16 @@ local function track(model: Model)
 			FirstPerson.kick(-1.6 * k, 0, side * 1.2 * k)
 		end
 		Weather.step(model, at)
-	end)
+	end
+	entry.drive = Pose.driver(model)
+	entry.feet = {}
+	for side, name in { [1] = "RightFoot", [-1] = "LeftFoot" } do
+		local foot = model:FindFirstChild(name)
+		if foot then
+			table.insert(entry.feet, { side = side, foot = foot, up = false })
+		end
+	end
+	entry.onStep = onStep
 	Weather.start(cfg.Weather, model)
 	if head then
 		entry.growl = Sfx.loop("BossGrowl", head)
@@ -206,10 +212,25 @@ function Boss.start()
 	for _, z in folder:GetChildren() do
 		task.spawn(track, z)
 	end
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Exclude
 	RunService.PreSimulation:Connect(function(dt)
 		for model, entry in live do
 			if model.Parent then
 				entry.drive(dt)
+				-- footfalls: lifted LIFT+ studs off the ground, then back within LAND
+				ray.FilterDescendantsInstances = { folder, model }
+				for _, f in entry.feet or {} do
+					local bottom = f.foot.Position - Vector3.new(0, f.foot.Size.Y / 2, 0)
+					local hit = workspace:Raycast(bottom + Vector3.new(0, 1, 0), Vector3.new(0, -6, 0), ray)
+					local h = hit and bottom.Y - hit.Position.Y or 5
+					if h > 0.55 then
+						f.up = true
+					elseif f.up and h < 0.25 then
+						f.up = false
+						entry.onStep(f.side, f.foot, hit and Vector3.new(bottom.X, hit.Position.Y, bottom.Z) or bottom)
+					end
+				end
 			end
 		end
 	end)

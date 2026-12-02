@@ -113,7 +113,7 @@ local function build(bundle)
 		part({ Size = Vector3.new(1, 17, 30), CFrame = CFrame.new(o + Vector3.new(side * width / 2, 8, 0)), Color = concrete, Material = Enum.Material.Concrete, Parent = folder })
 	end
 	-- hazard band along the back wall and a red emergency lamp
-	part({ Size = Vector3.new(width, 0.6, 0.2), CFrame = CFrame.new(o + Vector3.new(0, 1.2, -7.4)), Color = Theme.Khaki, Material = Enum.Material.SmoothPlastic, Parent = folder })
+	part({ Size = Vector3.new(width, 0.3, 0.2), CFrame = CFrame.new(o + Vector3.new(0, 0.9, -7.4)), Color = Color3.fromRGB(120, 112, 88), Material = Enum.Material.SmoothPlastic, Parent = folder })
 	local lamp = part({ Size = Vector3.new(0.8, 0.5, 0.4), CFrame = CFrame.new(o + Vector3.new(width / 2 - 3, 13, -7.3)), Color = Color3.fromRGB(255, 40, 30), Material = Enum.Material.Neon, Parent = folder })
 	-- a soft fill so the concrete reads (the strip lights do the drama)
 	local fill = part({ Size = Vector3.one, Transparency = 1, CFrame = CFrame.new(o + Vector3.new(0, 12, 8)), Parent = folder })
@@ -161,7 +161,9 @@ local function build(bundle)
 				model = gloveHand(g, stand, folder)
 			end
 		end
-		table.insert(items, { pos = base, model = model, item = item, kind = kind, key = key })
+		-- turn about the middle of the item, not its pivot (a gun's pivot is at its grip: it sat off to one side)
+		local center = model and model:GetBoundingBox()
+		table.insert(items, { pos = base, model = model, item = item, kind = kind, key = key, offset = center and center:ToObjectSpace(model:GetPivot()) or CFrame.identity })
 	end
 	folder.Parent = workspace
 	return folder, items, lights
@@ -170,7 +172,7 @@ end
 -- ── showing one item
 local function camFor(i)
 	local it = state.items[i]
-	return CFrame.lookAt(it.pos + Vector3.new(0, 5.9, 7.5), it.pos + Vector3.new(0, 4.7, 0))
+	return CFrame.lookAt(it.pos + Vector3.new(0, 7.2, 9.5), it.pos + Vector3.new(0, 4.6, 0))
 end
 
 local function draw()
@@ -240,7 +242,7 @@ function BundleRoom.open(bundle)
 		t += dt
 		for _, it in state.items do
 			if it.model then
-				it.model:PivotTo(CFrame.new(it.pos + Vector3.new(0, 5 + 0.15 * math.sin(t * 1.4), 0)) * CFrame.Angles(0, t * 0.5, 0))
+				it.model:PivotTo(CFrame.new(it.pos + Vector3.new(0, 5 + 0.15 * math.sin(t * 1.4), 0)) * CFrame.Angles(0, t * 0.5, 0) * it.offset)
 			end
 		end
 		for _, l in state.lights do

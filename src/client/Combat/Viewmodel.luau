@@ -458,6 +458,25 @@ do
 		leftFist.Color, leftFist.Material, leftFist.Transparency = GLOVE, Enum.Material.Leather, 1
 		leftFist.CanCollide, leftFist.CanQuery, leftFist.CanTouch, leftFist.CastShadow, leftFist.Massless = false, false, false, false, true
 		leftFist.CFrame = forearm.CFrame * FIST_AT
+		-- a block glove (Combat/GloveKit): the fingers out along the forearm, the back of the hand where the posed left hand has it
+		leftFist:SetAttribute("GloveTip", Vector3.zAxis)
+		local lb, lp
+		for _, d in arms.model:GetDescendants() do
+			if d.Name == "BackOfHand" and d:FindFirstAncestor("LeftArm") then
+				lb = d
+			elseif d.Name == "Palm" and d:FindFirstAncestor("LeftArm") then
+				lp = d
+			end
+		end
+		local backDir = Vector3.yAxis
+		if lb and lp then
+			local v = forearm.CFrame:VectorToObjectSpace(lb.Position - lp.Position)
+			v = Vector3.new(v.X, v.Y, 0)
+			if v.Magnitude > 1e-4 then
+				backDir = v.Unit
+			end
+		end
+		leftFist:SetAttribute("GloveBack", backDir)
 		local m = Instance.new("Motor6D")
 		m.Part0, m.Part1, m.C0 = forearm, leftFist, FIST_AT
 		m.Parent = leftFist
@@ -492,6 +511,9 @@ do
 			return b
 		end
 		boltFist = block("RightBoltFist", FIST_SIZE, GLOVE, Enum.Material.Leather)
+		-- placed with lookAt toward where the hand reaches: the fingers out along -Z, the back of the hand up
+		boltFist:SetAttribute("GloveTip", -Vector3.zAxis)
+		boltFist:SetAttribute("GloveBack", Vector3.yAxis)
 		boltArm = block("RightBoltArm", Vector3.new(forearm.Size.X, forearm.Size.Y, 1.7), forearm.Color, forearm.Material)
 	end
 end
@@ -580,6 +602,9 @@ do
 		local axes = CFrame.fromMatrix(Vector3.zero, x, z:Cross(x), z)
 		local inHand = grip.CFrame -- grip space -> the grip's part
 		r6RightEnd = block("R6RightEnd", Vector3.new(R6_W, R6_W, R6_END), GLOVE, Enum.Material.Leather, grip.Parent, inHand * axes)
+		-- a block glove (Combat/GloveKit): grip space z runs back to the elbow, x is the back of the hand
+		r6RightEnd:SetAttribute("GloveTip", -Vector3.zAxis)
+		r6RightEnd:SetAttribute("GloveBack", Vector3.xAxis)
 		r6Right = block("R6Right", Vector3.new(R6_W, R6_W, R6_LEN), fore.Color, fore.Material, grip.Parent,
 			inHand * axes * CFrame.new(0, 0, R6_END / 2 + R6_LEN / 2))
 		r6Grip = grip

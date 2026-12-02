@@ -51,6 +51,30 @@ for _, side in { "L", "R" } do
 	arms[side] = a
 end
 
+-- wear the equipped glove (user 2026-12-02: the simple hands showed no glove): the fist + curled fingers in the glove's
+-- colour, the knuckle row as the hard guard plates, the thumb in leather, the cuff as the wrist strap
+local Market = require(game:GetService("ReplicatedStorage").Shared.Config.Market)
+local function wear()
+	local me = game:GetService("Players").LocalPlayer
+	local g = Market.GloveByKey[me:GetAttribute("Gloves") or ""] or Market.GloveByKey[Market.DefaultGlove]
+	local mat = g.Material or Enum.Material.Leather
+	local strap = g.Color:Lerp(Color3.new(0, 0, 0), 0.38)
+	for _, a in arms do
+		a.fist.Color, a.fist.Material = g.Color, mat
+		a.cuff.Color, a.cuff.Material = strap, Enum.Material.Fabric
+		a.thumb.Color, a.thumb.Material = Color3.fromRGB(83, 70, 61), Enum.Material.Leather
+		for i, f in a.fingers do
+			if i <= 4 then
+				f.Color, f.Material = Color3.fromRGB(34, 35, 38), Enum.Material.SmoothPlastic
+			else
+				f.Color, f.Material = g.Color, mat
+			end
+		end
+	end
+end
+wear()
+game:GetService("Players").LocalPlayer:GetAttributeChangedSignal("Gloves"):Connect(wear)
+
 local shown = false
 local function show(on: boolean)
 	if on == shown then

@@ -225,6 +225,8 @@ local function wearGloves()
 			p.Color, p.Material, p.Reflectance = g.Color, g.Material, g.Reflectance or 0
 		end
 	end
+	-- the glove's own pieces: padded panels, knuckle guard, wrist strap (Combat/GloveKit)
+	require(script.Parent.GloveKit).apply(arms.model, g)
 end
 task.defer(wearGloves) -- (after the module has built the melee fist below)
 Players.LocalPlayer:GetAttributeChangedSignal("Gloves"):Connect(wearGloves)

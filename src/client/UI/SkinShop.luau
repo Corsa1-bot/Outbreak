@@ -120,7 +120,50 @@ local row = new("ScrollingFrame", {
 	CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, Parent = content,
 }, {
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
+	-- room for the selected card's outline (the scroll frame clipped it at the top, user 2026-12-02)
+	new("UIPadding", { PaddingLeft = UDim.new(0, 3), PaddingTop = UDim.new(0, 3), PaddingRight = UDim.new(0, 3) }),
 })
+
+-- the bundle skins' textures are fetched up front, so the showcase gun swaps skins at once instead of loading each one
+-- for a few seconds the first time it comes round (user 2026-12-02)
+task.spawn(function()
+	local list, seen = {}, {}
+	for _, b in Market.Bundles do
+		for _, item in b.Items do
+			local k = string.match(item, "^Skin:(.+)$")
+			local sk = k and SKIN[k]
+			if sk and sk.Texture and sk.Texture ~= 0 and not seen[sk.Texture] then
+				seen[sk.Texture] = true
+				table.insert(list, "rbxassetid://" .. sk.Texture)
+			end
+		end
+	end
+	table.insert(list, "rbxassetid://98551930641826") -- Skin's sheen layer
+	pcall(function()
+		game:GetService("ContentProvider"):PreloadAsync(list)
+	end)
+	-- downloaded is not drawn: a ViewportFrame still shows a texture blank until it has drawn it once. A 2 px viewport on
+	-- the menu root (always on screen in the menu) draws a tile of every one, so the first swap is already instant.
+	local warm = new("ViewportFrame", { Name = "SkinWarm", Size = UDim2.fromOffset(2, 2), Position = UDim2.new(1, -2, 1, -2), BackgroundTransparency = 1, ZIndex = 0, Parent = Menu.root })
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 70
+	cam.CFrame = CFrame.new()
+	cam.Parent = warm
+	warm.CurrentCamera = cam
+	local cols = math.ceil(math.sqrt(#list))
+	for i, id in list do
+		local x, y = (i - 1) % cols, (i - 1) // cols
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.Size = Vector3.new(1, 1, 0.2)
+		p.CFrame = CFrame.new((x - cols / 2) * 1.1, (y - cols / 2) * 1.1, -cols * 2)
+		local t = Instance.new("Texture")
+		t.Texture = id
+		t.Face = Enum.NormalId.Back
+		t.Parent = p
+		p.Parent = warm
+	end
+end)
 
 local featured = Market.Bundles[1].Key
 local bundleCards = {}

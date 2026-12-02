@@ -424,7 +424,7 @@ def dress():
     for (ix, iz) in ((-7, -26), (13, -26), (-7, -16), (13, -16)):
         place('pump_island_full(16, 1)', ix, iz, 0, 0, 'Forecourt', 'pumps')
     place('price_pylon()', -22, -42, 20, 0, 'Forecourt')
-    for x in (-40, 10, 44): place('street_light(6)', x, -44.5, 180, 0, 'Street', 'slight')
+    for x in (-40, 10, 44): place('street_light(6)', x, -44.5, 0, 0, 'Street', 'slight')                    # arm over the road (user 2026-12-02: 180 faced the forecourt)
     for x in (110, 150): place('street_light(6)', x, -46.6, 0, 0, 'Street', 'slight')                   # arm over the road (180 hit the motel roof)
     place('semi_wreck(2)', -92, -57, 70, -.3, 'Street'); barricade_set(-45, -49, 0)   # semi: tyres sunk, no corner over the verge dip
     place('car("sedan","blue",11,1,1)', -40, -63, 75, 0, 'Street', 'carA')
@@ -917,7 +917,7 @@ def atmos_data():
              for a_ in ANCHORS if a_['kind'] == 'light' and outdoor.match(a_['name']) and a_['name'] not in fill]
     # halos + shafts sit on the MODELLED lamp heads (measured in Studio 2026-11-24): the light anchors are 3-13 studs off them, and a
     # shaft with no lamp on top read as a beam floating in the sky
-    lamps += [('StreetLight%d' % i, (x, 22, z), '#ffad55', False, True) for i, (x, z) in enumerate(((10, -38), (-40, -38), (44, -38), (110, -53.1), (150, -53.1)), 1)]
+    lamps += [('StreetLight%d' % i, (x, 22, z), '#ffad55', False, True) for i, (x, z) in enumerate(((10, -51), (-40, -51), (44, -51), (110, -53.1), (150, -53.1)), 1)]
     lamps += [('WallPack3', (40, 8.9, 51.2), '#ffad55', False, True), ('GalleryLamp', (125.1, 6.3, -15.5), '#ffcc88', False, False), ('GalleryLamp2', (139.4, 6.3, 21.1), '#ffcc88', False, False)]
     fires = [a_['pos'] for a_ in ANCHORS if a_['kind'] == 'fx' and a_['attrs'].get('Kind') == 'Fire']
     spawns = [a_['pos'] for a_ in ANCHORS if a_['kind'] == 'fspawn']

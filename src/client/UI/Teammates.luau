@@ -135,7 +135,8 @@ local function applyMic()
 			myMeter.Parent = me
 		end
 	end
-	mic.Visible = input ~= nil and me:GetAttribute("InMenu") ~= true
+	-- only in a co-op / squad game (user 2026-12-02): never in the menu or a solo run
+	mic.Visible = input ~= nil and me:GetAttribute("InMenu") ~= true and (workspace:GetAttribute("SquadSize") or 1) > 1
 end
 
 function Teammates.start()
@@ -162,6 +163,7 @@ function Teammates.start()
 		end
 	end)
 	me:GetAttributeChangedSignal("InMenu"):Connect(applyMic)
+	workspace:GetAttributeChangedSignal("SquadSize"):Connect(applyMic)
 	applyMic()
 	UserInputService.InputBegan:Connect(function(input, gp)
 		if gp or input.KeyCode ~= Settings.key("KeyMic") then

@@ -254,7 +254,7 @@ local function dressBlock(host: BasePart, g)
 			table.insert(mine, piece(host, "Cuff", Vector3.new(size.X, size.Y, size.Z), cf, color, material))
 		end
 		local cx, cy = k.X * 1.02, k.Y * 1.02
-		local band = math.min(0.09, cuffLen * 0.3)
+		local band = math.min(0.08, cuffLen * 0.4)
 		local strap = glove:Lerp(Color3.new(0, 0, 0), 0.18):Lerp(Color3.new(0, 0, 0), 0.25)
 		add(Vector3.new(cx, cy, cuffLen), L / 2 + cuffLen / 2, 0, glove, gloveMat)
 		local zb = L / 2 + cuffLen - band / 2

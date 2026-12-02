@@ -460,6 +460,7 @@ do
 		leftFist.CFrame = forearm.CFrame * FIST_AT
 		-- a block glove (Combat/GloveKit): the fingers out along the forearm, the back of the hand where the posed left hand has it
 		leftFist:SetAttribute("GloveTip", Vector3.zAxis)
+		leftFist:SetAttribute("GloveLeft", true)
 		local lb, lp
 		for _, d in arms.model:GetDescendants() do
 			if d.Name == "BackOfHand" and d:FindFirstAncestor("LeftArm") then

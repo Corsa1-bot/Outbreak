@@ -51,7 +51,9 @@ local function build()
 		p.Shape = if shape == "Cylinder" then Enum.PartType.Cylinder elseif shape == "Ball" then Enum.PartType.Ball else Enum.PartType.Block
 		p.Size = Vector3.new(size[1], size[2], size[3])
 		p.CFrame = CFrame.new(o + Vector3.new(pos[1], pos[2], pos[3])) * CFrame.Angles(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3]))
-		p.Color = Color3.fromRGB(s[1], s[2], s[3])
+		-- night: everything but the embers a good deal darker (the map's ambient is tuned for streetlights)
+		local k = if s[4] == "Neon" then 1 else 0.55
+		p.Color = Color3.fromRGB(s[1] * k, s[2] * k, s[3] * k)
 		p.Material = MATERIAL[s[4]] or Enum.Material.SmoothPlastic
 		p.CastShadow = not (slot == "Ember" or name:find("^Leaf"))
 		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
@@ -89,7 +91,7 @@ local function build()
 	})
 	fireLight = Instance.new("PointLight")
 	fireLight.Color = Color3.fromRGB(255, 140, 60)
-	fireLight.Range = 30
+	fireLight.Range = 24
 	fireLight.Brightness = 2.6
 	fireLight.Shadows = true
 	local lp = fire:Clone()
@@ -145,7 +147,7 @@ function MenuScene.start(Menu)
 		-- the fire breathes
 		if fireLight then
 			fireLight.Brightness = 2.3 + 0.5 * math.noise(t * 3.1, 0.3) + 0.25 * math.noise(t * 9.7, 1.7)
-			fireLight.Range = 28 + 3 * math.noise(t * 1.3, 4.1)
+			fireLight.Range = 22 + 3 * math.noise(t * 1.3, 4.1)
 		end
 		if player:GetAttribute("Showroom") then
 			return

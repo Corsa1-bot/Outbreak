@@ -26,7 +26,7 @@ local player = Players.LocalPlayer
 local CREDIT = Color3.fromRGB(120, 210, 255)
 local ORIGIN = Vector3.new(0, 2600, 0) -- far above the map
 local GAP = 9 -- studs between plinths
-local GUN = "Hornet"
+local GUN = "Brigand" -- (user: "use the brigand model")
 
 local SKIN = {}
 for _, s in SkinCfg.List do

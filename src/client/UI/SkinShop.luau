@@ -2,7 +2,8 @@
 -- bundle as a big banner (skins cycling on a gun, a countdown, price vs worth, VIEW BUNDLE -> the glitch room,
 -- UI/BundleRoom), the other bundles in a row to scroll, then tabs CRATES / GLOVES / FINISHERS / BOOSTS / CREDITS.
 -- Skins are never bought directly: crates (odds on the card) and bundles, both for Credits (Config/Market).
--- Purchases: Net "Market" (Services/Market); the reply's text shows under the title, a crate's drop gets a reveal.
+-- Purchases: Net "Market" (Services/Market); the reply's text shows under the title. Crates: BUY (a CONFIRM popup)
+-- puts one in your stash, OPEN (xN) takes you to the crate room (UI/CrateRoom).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -15,6 +16,7 @@ local commas = require(script.Parent.Commas)
 local Menu = require(script.Parent.Menu)
 local icon = require(script.Parent.WeaponIcon)
 local BundleRoom = require(script.Parent.BundleRoom)
+local CrateRoom = require(script.Parent.CrateRoom)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Net = require(script.Parent.Parent.Net)
 local Market = require(ReplicatedStorage.Shared.Config.Market)
@@ -25,7 +27,7 @@ local player = Players.LocalPlayer
 local LEFT = Enum.TextXAlignment.Left
 local RIGHT = Enum.TextXAlignment.Right
 local CREDIT = Color3.fromRGB(120, 210, 255)
-local SHOWCASE = "Hornet" -- the gun the banner shows the bundle skins on
+local SHOWCASE = "Brigand" -- the gun the banner shows the bundle skins on (user: "use the brigand model")
 
 local SKIN = {}
 for _, s in SkinCfg.List do
@@ -147,7 +149,58 @@ local function card(parent, order, w)
 	return W.panel({ LayoutOrder = order, Size = UDim2.fromOffset(w, 214), Parent = parent })
 end
 
--- CRATES: name, price, the odds (a Roblox rule for paid random items), OPEN
+-- the CONFIRM popup for buying a crate
+local confirmDim = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.25, BorderSizePixel = 0, Visible = false, ZIndex = 19, Parent = page })
+local confirm = W.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(640, 300), Visible = false, ZIndex = 20, BackgroundTransparency = 0, Parent = content })
+local confirmBar = new("Frame", { Size = UDim2.new(1, 0, 0, 6), BorderSizePixel = 0, ZIndex = 21, Parent = confirm })
+local confirmTitle = txt({ TextSize = 44, ZIndex = 21, Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 52), Parent = confirm })
+local confirmLine = txt({ FontFace = Theme.Body, TextSize = 24, TextColor3 = Theme.Dim, ZIndex = 21, Position = UDim2.fromOffset(0, 100), Size = UDim2.new(1, 0, 0, 60), TextWrapped = true, Parent = confirm })
+local yes = W.button({ Text = "CONFIRM", Primary = true, TextSize = 28, Position = UDim2.fromOffset(40, 196), Size = UDim2.fromOffset(270, 60), Parent = confirm })
+local no = W.button({ Text = "CANCEL", TextSize = 28, Position = UDim2.fromOffset(330, 196), Size = UDim2.fromOffset(270, 60), Parent = confirm })
+for _, b in { yes, no } do
+	b.ZIndex = 21
+	for _, d in b:GetDescendants() do
+		if d:IsA("GuiObject") then
+			d.ZIndex = 22
+		end
+	end
+end
+local confirming
+local askConfirm
+local function showConfirm(on)
+	confirm.Visible, confirmDim.Visible = on, on
+end
+askConfirm = function(c)
+	confirming = c
+	confirmBar.BackgroundColor3 = c.Color
+	confirmTitle.Text = "BUY " .. c.Name .. "?"
+	confirmLine.Text = commas(c.Credits) .. " Credits. It goes in your crates: open it any time. You have " .. commas(player:GetAttribute("Credits") or 0) .. "."
+	showConfirm(true)
+end
+yes.Activated:Connect(function()
+	if confirming then
+		Sfx.play("MenuClick")
+		Net.fire("Market", "buyCrate", confirming.Key)
+	end
+	confirming = nil
+	showConfirm(false)
+end)
+no.Activated:Connect(function()
+	Sfx.play("MenuHover")
+	confirming = nil
+	showConfirm(false)
+end)
+
+local function crateCount(key)
+	for k, n in string.gmatch(player:GetAttribute("Crates") or "", "(%w+)=(%d+)") do
+		if k == key then
+			return tonumber(n)
+		end
+	end
+	return 0
+end
+
+-- CRATES: name, price, the odds (a Roblox rule for paid random items), OPEN (xN) + BUY
 local crateList = hlist(tabBodies.CRATES)
 local crateButtons = {}
 for i, c in Market.Crates do
@@ -162,17 +215,27 @@ for i, c in Market.Crates do
 	end
 	txt({ Text = "DROP ODDS", FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 70), Size = UDim2.fromOffset(300, 22), Parent = f })
 	txt({ Text = table.concat(parts, "   "), RichText = true, FontFace = Theme.Body, TextSize = 21, TextXAlignment = LEFT, TextWrapped = true, Position = UDim2.fromOffset(24, 94), Size = UDim2.fromOffset(572, 52), Parent = f })
-	local open = W.button({ Text = "OPEN", Primary = true, TextSize = 26, Position = UDim2.fromOffset(24, 150), Size = UDim2.fromOffset(220, 48), Parent = f })
-	txt({ Text = "A skin you don't own yet. Bundle skins never drop.", FontFace = Theme.Body, TextSize = 17, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(262, 150), Size = UDim2.fromOffset(340, 48), TextWrapped = true, Parent = f })
-	crateButtons[c.Key] = open
+	-- OPEN (the crates you own) and BUY side by side; BUY asks to CONFIRM first
+	local open, openL = W.button({ Text = "OPEN", Primary = true, TextSize = 26, Position = UDim2.fromOffset(24, 150), Size = UDim2.fromOffset(276, 48), Parent = f })
+	local buyB = W.button({ Text = "BUY  ·  " .. commas(c.Credits) .. " C", TextSize = 24, Position = UDim2.fromOffset(320, 150), Size = UDim2.fromOffset(276, 48), Parent = f })
+	crateButtons[c.Key] = { open = open, openL = openL, buy = buyB }
 	open.Activated:Connect(function()
 		if open:GetAttribute("Disabled") then
+			statusText.Text = "BUY A " .. c.Name .. " FIRST"
+			statusText.TextColor3 = Theme.Alert
+			return
+		end
+		Sfx.play("MenuClick")
+		CrateRoom.open(c)
+	end)
+	buyB.Activated:Connect(function()
+		if buyB:GetAttribute("Disabled") then
 			statusText.Text = "NOT ENOUGH CREDITS"
 			statusText.TextColor3 = Theme.Alert
 			return
 		end
 		Sfx.play("MenuClick")
-		Net.fire("Market", "crate", c.Key)
+		askConfirm(c)
 	end)
 end
 
@@ -247,68 +310,6 @@ for i, pk in Market.CreditPacks do
 		Net.fire("Market", "credits", i)
 	end)
 end
-
--- ── crate reveal: the names roll past, then land on the drop
--- (the dim sits on the full-screen page, the card in the 1920x1080 content)
-local revealDim = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.12, BorderSizePixel = 0, Visible = false, ZIndex = 19, Parent = page })
-local reveal = new("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false, ZIndex = 20, Parent = content })
-reveal:GetPropertyChangedSignal("Visible"):Connect(function()
-	revealDim.Visible = reveal.Visible
-end)
-local revealCard = W.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.47), Size = UDim2.fromOffset(620, 460), ZIndex = 21, Parent = reveal })
-local revealBar = new("Frame", { Size = UDim2.new(1, 0, 0, 8), BorderSizePixel = 0, ZIndex = 22, Parent = revealCard })
-local revealSwatch = new("ImageLabel", { Position = UDim2.fromOffset(40, 40), Size = UDim2.fromOffset(540, 230), BorderSizePixel = 0, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(180, 180), ZIndex = 22, Parent = revealCard })
-local revealRarity = txt({ TextSize = 26, TextXAlignment = LEFT, Position = UDim2.fromOffset(40, 286), Size = UDim2.fromOffset(540, 30), ZIndex = 22, Parent = revealCard })
-local revealName = txt({ TextSize = 64, TextXAlignment = LEFT, Position = UDim2.fromOffset(38, 316), Size = UDim2.fromOffset(560, 72), ZIndex = 22, Parent = revealCard })
-local revealNote = txt({ FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(40, 396), Size = UDim2.fromOffset(540, 44), TextWrapped = true, ZIndex = 22, Parent = revealCard })
-local revealScale = new("UIScale", { Parent = revealCard })
-local rolling = false
-
-local function showSkin(key)
-	local sk = SKIN[key]
-	if not sk then
-		return
-	end
-	local r = SkinCfg.Rarities[sk.Rarity]
-	revealSwatch.Image = if sk.Texture and sk.Texture ~= 0 then "rbxassetid://" .. sk.Texture else ""
-	revealSwatch.BackgroundColor3 = sk.Glow or sk.Accent or Theme.Ink
-	revealName.Text = sk.Name
-	revealRarity.Text = r.Name
-	revealRarity.TextColor3 = r.Color
-	revealBar.BackgroundColor3 = r.Color
-end
-
-local function rollTo(drop)
-	rolling = true
-	reveal.Visible = true
-	revealNote.Text = ""
-	local pool = {}
-	for _, s in SkinCfg.List do
-		if not Market.BundleOnly["Skin:" .. s.Key] then
-			table.insert(pool, s.Key)
-		end
-	end
-	-- slows down as it goes
-	local waitT = 0.05
-	for _ = 1, 16 do
-		showSkin(pool[math.random(#pool)])
-		Sfx.play("MenuHover")
-		task.wait(waitT)
-		waitT *= 1.17
-	end
-	showSkin(drop.item)
-	revealScale.Scale = 1.15
-	TweenService:Create(revealScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	Sfx.play("PickupDing")
-	revealNote.Text = if drop.dupe then "You own every " .. string.upper(drop.rarity) .. " skin: " .. drop.back .. " Credits back. Click to close."
-		else "Yours. Put it on any weapon in LOADOUT. Click to close."
-	rolling = false
-end
-reveal.Activated:Connect(function()
-	if not rolling then
-		reveal.Visible = false
-	end
-end)
 
 -- ── banner showcase: the featured bundle's skins take turns on the gun, which turns slowly
 local showModel, showSkins, showIdx, showAt = nil, {}, 0, 0
@@ -385,8 +386,11 @@ function draw()
 			underline.Size = UDim2.fromOffset(t.w, 4)
 		end
 	end
-	for key, btn in crateButtons do
-		btn:SetAttribute("Disabled", credits < Market.CrateByKey[key].Credits or nil)
+	for key, b in crateButtons do
+		local n = crateCount(key)
+		b.openL.Text = "OPEN  (x" .. n .. ")"
+		b.open:SetAttribute("Disabled", n < 1 or nil)
+		b.buy:SetAttribute("Disabled", credits < Market.CrateByKey[key].Credits or nil)
 	end
 	local wearing = player:GetAttribute("Gloves") or Market.DefaultGlove
 	for key, c in gloveCards do
@@ -417,17 +421,14 @@ getCredits.Activated:Connect(function()
 end)
 
 Net.on("Market", function(e)
-	-- (a crate's drop is shown by the reveal, not spoiled in the status line)
+	-- (a crate's drop is shown in the crate room, not spoiled in the status line)
 	statusText.Text = if e.crate then "" else e.text or ""
 	statusText.TextColor3 = if e.ok then Theme.Khaki else Theme.Alert
-	if e.crate and page.Visible then
-		task.spawn(rollTo, e.crate)
-	end
 	if page.Visible then
 		draw()
 	end
 end)
-for _, attr in { "Owned", "Credits", "Gloves", "XPPass", "PassPremium", "XPBoostUntil" } do
+for _, attr in { "Owned", "Credits", "Crates", "Gloves", "XPPass", "PassPremium", "XPBoostUntil" } do
 	player:GetAttributeChangedSignal(attr):Connect(function()
 		if page.Visible then
 			draw()

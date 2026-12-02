@@ -47,11 +47,6 @@ end
 -- ── the crate: the Claude Design kit (Config/CrateKit, converted from assets/design/Crate/crate-kit.js). Groups:
 -- Body, Lid (opens about the Hinge marker), Padlock (drops), Glow (the plate inside, lit in the drop's rarity colour)
 local Kit = require(ReplicatedStorage.Shared.Config.CrateKit).Assets.Crate
-local MATERIAL = {
-	Steel = Enum.Material.Metal, SteelDark = Enum.Material.DiamondPlate, SteelWorn = Enum.Material.Metal, Brass = Enum.Material.Metal,
-	Furniture = Enum.Material.WoodPlanks, Wood = Enum.Material.Wood, WoodDark = Enum.Material.Wood, WoodLight = Enum.Material.Wood,
-	Glow = Enum.Material.Neon, Hazard = Enum.Material.SmoothPlastic, Polymer = Enum.Material.SmoothPlastic, Rubber = Enum.Material.SmoothPlastic,
-}
 function CrateRoom.model(at: CFrame, color: Color3)
 	local m = Instance.new("Model")
 	m.Name = "Crate"
@@ -73,7 +68,8 @@ function CrateRoom.model(at: CFrame, color: Color3)
 					Size = Vector3.new(e.size[1], e.size[2], e.size[3]),
 					CFrame = at,
 					Color = if e.slot == "Glow" then color else Color3.fromHex(e.color),
-					Material = MATERIAL[e.slot] or Enum.Material.SmoothPlastic,
+					-- 1:1 with the Claude Design crate (user: "exact details"): flat colours, Neon only on its glow
+					Material = if e.glow or e.slot == "Glow" then Enum.Material.Neon else Enum.Material.SmoothPlastic,
 					Parent = holder,
 				})
 				-- the kit's rotation is a quaternion (x, y, z, w)

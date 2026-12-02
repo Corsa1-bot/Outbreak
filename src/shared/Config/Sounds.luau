@@ -182,6 +182,14 @@ return {
 	BossStepWet = { Id = 9117283124, Volume = 0.3, Pitch = 0.7, Vary = 0.03, Length = 0.3 }, -- watery splatting smack (SoundSkips: from the big splat)
 	BossStepHollow = { Id = 9116478399, Volume = 0.55, Pitch = 1.05, Vary = 0.03 },
 	BossStepBone = { Id = 9118685568, Volume = 0.35, Pitch = 1.1, Vary = 0.03 }, -- gritty chop into earth
+	-- the crate room (UI/CrateRoom, user 2026-12-02: "add sounds for ALL of this")
+	CrateFall = { Id = 9126229255, Volume = 0.5, Pitch = 0.8, Vary = 0.03, Length = 0.6, Group = "UI" },
+	CrateSlam = { Ids = { 9126260819, 9125870973 }, Volume = 0.9, Pitch = 0.7, Vary = 0.03, Length = 0.9, Group = "UI" },
+	CamWhoosh = { Id = 9126228631, Volume = 0.35, Pitch = 1, Vary = 0.03, Length = 0.5, Group = "UI" },
+	LockRattle = { Id = 9113763590, Volume = 0.45, Pitch = 1.2, Vary = 0.03, Length = 0.6, Group = "UI" },
+	LockUnlock = { Id = 9116166618, Volume = 0.6, Pitch = 1, Vary = 0.03, Length = 0.6, Group = "UI" },
+	LockClank = { Id = 9116713490, Volume = 0.5, Pitch = 1.1, Vary = 0.03, Length = 0.6, Group = "UI" },
+	LidKick = { Id = 9116722779, Volume = 0.6, Pitch = 0.85, Vary = 0.03, Length = 0.7, Group = "UI" },
 	-- the main-menu campfire scene (World/MenuScene)
 	Campfire = { Ids = { 9112780462, 9112780193 }, Volume = 0.35, Loop = true, Group = "Ambience" },
 	NightCrickets = { Id = 9112764040, Volume = 0.12, Loop = true, Group = "Ambience" },

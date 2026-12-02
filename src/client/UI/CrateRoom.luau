@@ -81,6 +81,7 @@ function CrateRoom.model(at: CFrame, color: Color3)
 			end
 		end
 	end
+	m.WorldPivot = at -- the crate's base (the default pivot, its bounding-box centre, sank it half into the floor)
 	local lid = groups.Lid or Instance.new("Model")
 	lid.WorldPivot = at * CFrame.new(markers.Hinge or Vector3.new(0, 2.4, 1.4))
 	return m, lid, groups.Padlock or Instance.new("Model"), groups.Glow
@@ -100,17 +101,20 @@ local stripe = new("Frame", { Position = UDim2.fromOffset(96, 142), Size = UDim2
 local countText = txt({ FontFace = Theme.Body, TextSize = 24, TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(92, 156), Size = UDim2.fromOffset(700, 30), Parent = ui })
 local back = W.button({ Text = "BACK", Size = UDim2.fromOffset(200, 56), Position = UDim2.fromOffset(90, 950), Parent = ui })
 local openB, openL = W.button({ Text = "OPEN", Primary = true, TextSize = 34, AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(360, 70), Position = UDim2.fromOffset(960, 940), Parent = ui })
+-- after a drop: CONTINUE (back to the shop) beside OPEN ANOTHER / NONE LEFT (user 2026-12-02)
+local continueB = W.button({ Text = "CONTINUE", TextSize = 30, AnchorPoint = Vector2.new(0, 0), Size = UDim2.fromOffset(260, 70), Position = UDim2.fromOffset(1160, 940), Parent = ui })
+continueB.Visible = false
 
 -- the spinner: a strip of cards under a centre marker
-local strip = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(960, 300), Size = UDim2.fromOffset(1740, CARD.Y + 24), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.25, BorderSizePixel = 0, ClipsDescendants = true, Visible = false, Parent = ui }, {
+local strip = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(960, 500), Size = UDim2.fromOffset(1740, CARD.Y + 24), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.25, BorderSizePixel = 0, ClipsDescendants = true, Visible = false, Parent = ui }, {
 	new("UIStroke", { Color = Theme.Text, Transparency = 0.85 }),
 })
 local reel = new("Frame", { Position = UDim2.fromOffset(0, 12), Size = UDim2.fromOffset(SPIN_CARDS * (CARD.X + 8), CARD.Y), BackgroundTransparency = 1, Parent = strip })
 new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = Theme.Money, BorderSizePixel = 0, ZIndex = 5, Parent = strip })
 -- a dark band behind the result so it reads over the open lid
-local resultBack = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(960, 400), Size = UDim2.fromOffset(900, 130), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.25, BorderSizePixel = 0, Visible = false, Parent = ui })
-local result = txt({ TextSize = 64, Position = UDim2.fromOffset(0, 410), Size = UDim2.fromOffset(1920, 74), Parent = ui })
-local resultSub = txt({ TextSize = 26, Position = UDim2.fromOffset(0, 486), Size = UDim2.fromOffset(1920, 32), Parent = ui })
+local resultBack = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(960, 618), Size = UDim2.fromOffset(900, 130), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.25, BorderSizePixel = 0, Visible = false, Parent = ui })
+local result = txt({ TextSize = 64, Position = UDim2.fromOffset(0, 628), Size = UDim2.fromOffset(1920, 74), Parent = ui })
+local resultSub = txt({ TextSize = 26, Position = UDim2.fromOffset(0, 704), Size = UDim2.fromOffset(1920, 32), Parent = ui })
 
 local function ownedCount(key)
 	for k, n in string.gmatch(player:GetAttribute("Crates") or "", "(%w+)=(%d+)") do
@@ -208,29 +212,56 @@ local dust = Fx.emitter({
 	Rotation = NumberRange.new(0, 360),
 })
 
--- the crate drops in from above and slams onto the floor
+local chips = Fx.emitter({
+	Color = ColorSequence.new(Color3.fromRGB(70, 66, 58)),
+	LightInfluence = 1,
+	Size = NumberSequence.new(0.12),
+	Lifetime = NumberRange.new(0.5, 0.9),
+	Speed = NumberRange.new(8, 16),
+	SpreadAngle = Vector2.new(70, 70),
+	Acceleration = Vector3.new(0, -50, 0),
+	Rotation = NumberRange.new(0, 360),
+	RotSpeed = NumberRange.new(-300, 300),
+})
+
+-- a camera shake about the resting view: strength k, for t seconds
+local function shake(s, k, t)
+	local cam = workspace.CurrentCamera
+	local t0 = os.clock()
+	while os.clock() - t0 < t do
+		local f = 1 - (os.clock() - t0) / t
+		local a = k * f * f
+		cam.CFrame = s.camCF * CFrame.new((math.random() - 0.5) * a, (math.random() - 0.5) * a, 0) * CFrame.Angles((math.random() - 0.5) * a * 0.08, 0, (math.random() - 0.5) * a * 0.1)
+		RunService.RenderStepped:Wait()
+	end
+	cam.CFrame = s.camCF
+end
+
+-- the crate falls in from above (hidden up there until now) and slams onto the floor
 local function slam(s)
 	local o = ORIGIN
-	local cam = workspace.CurrentCamera
-	local base = CFrame.new(o + Vector3.new(0, 14, 0))
-	s.crate:PivotTo(base)
+	s.crate:PivotTo(CFrame.new(o + Vector3.new(0, 16, 0)) * CFrame.Angles(0, math.rad(8), math.rad(4)))
+	Sfx.play("CrateFall")
 	local t0 = os.clock()
-	while os.clock() - t0 < 0.32 do
-		local u = (os.clock() - t0) / 0.32
-		s.crate:PivotTo(CFrame.new(o + Vector3.new(0, 14 * (1 - u * u), 0)))
+	while os.clock() - t0 < 0.38 do
+		local u = (os.clock() - t0) / 0.38
+		s.crate:PivotTo(CFrame.new(o + Vector3.new(0, 16 * (1 - u * u), 0)) * CFrame.Angles(0, math.rad(8 * (1 - u)), math.rad(4 * (1 - u))))
 		RunService.RenderStepped:Wait()
 	end
 	s.crate:PivotTo(CFrame.new(o))
+	Sfx.play("CrateSlam")
 	Sfx.play("BossSmash")
-	Fx.burst(dust, o + Vector3.new(0, 0.1, 0), Vector3.yAxis, 18)
-	-- the jolt: the camera dips and settles
-	local rest = s.camCF
-	for i = 1, 8 do
-		local k = (1 - i / 8)
-		cam.CFrame = rest * CFrame.new((math.random() - 0.5) * 0.5 * k, (math.random() - 0.5) * 0.5 * k, 0) * CFrame.Angles(0, 0, (math.random() - 0.5) * 0.05 * k)
-		task.wait(0.03)
-	end
-	cam.CFrame = rest
+	Fx.burst(dust, o + Vector3.new(0, 0.1, 0), Vector3.yAxis, 30)
+	Fx.burst(chips, o + Vector3.new(0, 0.2, 0), Vector3.yAxis, 16)
+	-- a little settle bounce
+	task.spawn(function()
+		for i = 1, 8 do
+			s.crate:PivotTo(CFrame.new(o + Vector3.new(0, 0.12 * math.sin(i / 8 * math.pi) * (1 - i / 8), 0)))
+			RunService.RenderStepped:Wait()
+		end
+		s.crate:PivotTo(CFrame.new(o))
+	end)
+	shake(s, 0.9, 0.45)
 end
 
 local function spin(s, drop)
@@ -253,13 +284,14 @@ local function spin(s, drop)
 		local idx = math.floor((870 - reel.Position.X.Offset) / step)
 		if idx ~= lastIdx then
 			lastIdx = idx
-			Sfx.play("MenuHover")
+			Sfx.play("BoxTick")
 		end
 	end)
 	tw.Completed:Wait()
 	conn:Disconnect()
 	local sk = SKIN[drop.item]
 	local r = sk and SkinCfg.Rarities[sk.Rarity]
+	Sfx.play("BoxReveal")
 	Sfx.play("PickupDing")
 	result.Text = if drop.dupe then "DUPLICATE" else (sk and sk.Name or "?")
 	result.TextColor3 = r and r.Color or Theme.Text
@@ -288,6 +320,8 @@ local function drawCount()
 	countText.Text = "YOU HAVE " .. n
 	openL.Text = if state.phase == "done" then (if n > 0 then "OPEN ANOTHER  (x" .. n .. ")" else "NONE LEFT") else "OPEN  (x" .. n .. ")"
 	openB:SetAttribute("Disabled", (state.phase == "opening" or n < 1) or nil)
+	continueB.Visible = state.phase == "done"
+	openB.Position = if state.phase == "done" then UDim2.fromOffset(820, 940) else UDim2.fromOffset(960, 940)
 end
 
 -- a fresh crate on the floor, locked
@@ -299,6 +333,9 @@ local function newCrate()
 	local m, lid, lock, plate = CrateRoom.model(CFrame.new(ORIGIN), s.crate_.Color)
 	m.Parent = s.folder
 	s.crate, s.lid, s.lock, s.plate = m, lid, lock, plate
+	m:PivotTo(CFrame.new(ORIGIN + Vector3.new(0, 16, 0)))
+	s.camCF = s.restCF
+	workspace.CurrentCamera.CFrame = s.restCF
 	s.glow.Brightness = 0
 	strip.Visible = false
 	resultBack.Visible = false
@@ -315,9 +352,10 @@ function CrateRoom.open(crate)
 	fadeTo(0)
 	local cam = workspace.CurrentCamera
 	local folder, m, lid, lock, glow, plate = build(crate)
+	m:PivotTo(CFrame.new(ORIGIN + Vector3.new(0, 16, 0))) -- (out of view until it falls in)
 	-- low angle, looking up at the crate
 	local camCF = CFrame.lookAt(ORIGIN + Vector3.new(0, 2.1, -8.6), ORIGIN + Vector3.new(0, 1.9, 0)) -- (eye just under the lid: a low angle)
-	state = { crate_ = crate, folder = folder, crate = m, lid = lid, lock = lock, glow = glow, plate = plate, camType = cam.CameraType, camCF = camCF, oldCF = cam.CFrame, fov = cam.FieldOfView, phase = "locked" }
+	state = { crate_ = crate, folder = folder, crate = m, lid = lid, lock = lock, glow = glow, plate = plate, camType = cam.CameraType, camCF = camCF, restCF = camCF, oldCF = cam.CFrame, fov = cam.FieldOfView, phase = "locked" }
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 55
 	cam.CFrame = camCF
@@ -372,6 +410,10 @@ back.Activated:Connect(function()
 	Sfx.play("MenuClick")
 	CrateRoom.close()
 end)
+continueB.Activated:Connect(function()
+	Sfx.play("MenuClick")
+	CrateRoom.close()
+end)
 
 -- the server's answer: padlock falls, lid opens, the reel spins
 Net.on("Market", function(e)
@@ -387,30 +429,71 @@ Net.on("Market", function(e)
 		return
 	end
 	task.spawn(function()
-		-- the padlock lets go: a hop forward, a fall to the floor with a tumble, a small bounce (keyed, not physics:
-		-- the shackle sits through the staple and jammed when unanchored)
-		local start = s.lock:GetPivot()
-		local floorY = ORIGIN.Y + 0.28 - start.Position.Y
-		local t0 = os.clock()
-		while os.clock() - t0 < 0.55 do
-			local u = (os.clock() - t0) / 0.55
-			local y = 0.35 * math.sin(math.min(u * 2.2, 1) * math.pi * 0.5) * (1 - u) + floorY * (u * u)
-			s.lock:PivotTo(start * CFrame.new(0.15 * u, y, -0.9 * u) * CFrame.Angles(-1.4 * u, 0, 0.9 * u))
-			RunService.RenderStepped:Wait()
-		end
-		Sfx.play("ThumperCaseLand")
-		local landed = s.lock:GetPivot()
-		for i = 1, 6 do
-			s.lock:PivotTo(landed * CFrame.new(0, 0.12 * math.sin(i / 6 * math.pi), -0.04 * i))
-			RunService.RenderStepped:Wait()
-		end
-		task.wait(0.15)
-		-- the lid swings back, light spills out
-		local pivot = s.lid:GetPivot()
+		local cam = workspace.CurrentCamera
+		-- 1. the camera eases in toward the lock
+		local close = CFrame.lookAt(ORIGIN + Vector3.new(0.6, 1.9, -5.4), ORIGIN + Vector3.new(0, 1.7, 0))
+		Sfx.play("CamWhoosh")
+		local from = s.camCF
 		local t0 = os.clock()
 		while os.clock() - t0 < 0.5 do
-			local u = math.min(1, (os.clock() - t0) / 0.5)
-			s.lid:PivotTo(pivot * CFrame.Angles(math.rad(105) * (1 - (1 - u) ^ 3), 0, 0))
+			local u = (os.clock() - t0) / 0.5
+			u = u * u * (3 - 2 * u)
+			cam.CFrame = from:Lerp(close, u)
+			RunService.RenderStepped:Wait()
+		end
+		s.camCF = close
+		-- 2. the lock rattles on its hasp
+		local start = s.lock:GetPivot()
+		Sfx.play("LockRattle")
+		t0 = os.clock()
+		while os.clock() - t0 < 0.55 do
+			local a = math.sin((os.clock() - t0) * 55) * 0.12
+			s.lock:PivotTo(start * CFrame.Angles(0, 0, a) * CFrame.new(0, 0, -0.01 * math.abs(a) * 10))
+			RunService.RenderStepped:Wait()
+		end
+		s.lock:PivotTo(start)
+		-- 3. it unlocks: the shackle springs up out of the body
+		Sfx.play("LockUnlock")
+		local shackle = {}
+		for _, p in s.lock:GetDescendants() do
+			if p:IsA("BasePart") and p.Name:match("^Shackle") then
+				table.insert(shackle, { p = p, cf = p.CFrame })
+			end
+		end
+		for i = 1, 6 do
+			for _, sh in shackle do
+				sh.p.CFrame = sh.cf + Vector3.new(0, 0.12 * (i / 6), 0)
+			end
+			RunService.RenderStepped:Wait()
+		end
+		task.wait(0.12)
+		-- 4. it drops to the floor with a tumble and a clank
+		start = s.lock:GetPivot()
+		local floorY = ORIGIN.Y + 0.28 - start.Position.Y
+		t0 = os.clock()
+		while os.clock() - t0 < 0.5 do
+			local u = (os.clock() - t0) / 0.5
+			s.lock:PivotTo(start * CFrame.new(0.12 * u, floorY * (u * u), -0.8 * u) * CFrame.Angles(-1.5 * u, 0, 0.9 * u))
+			RunService.RenderStepped:Wait()
+		end
+		Sfx.play("LockClank")
+		local landed = s.lock:GetPivot()
+		for i = 1, 6 do
+			s.lock:PivotTo(landed * CFrame.new(0, 0.1 * math.sin(i / 6 * math.pi), -0.03 * i))
+			RunService.RenderStepped:Wait()
+		end
+		task.wait(0.25)
+		-- 5. the lid is kicked open: snaps back past open, bounces, dust puffs out, the light spills
+		Sfx.play("LidKick")
+		Fx.burst(dust, ORIGIN + Vector3.new(0, 2.5, -1.2), Vector3.yAxis, 12)
+		local pivot = s.lid:GetPivot()
+		t0 = os.clock()
+		task.spawn(shake, s, 0.35, 0.25)
+		while os.clock() - t0 < 0.45 do
+			local u = math.min(1, (os.clock() - t0) / 0.45)
+			-- fast out to 118 deg, settles back to 105
+			local ang = if u < 0.45 then 118 * (u / 0.45) ^ 0.6 else 118 - 13 * math.sin((u - 0.45) / 0.55 * math.pi * 0.5)
+			s.lid:PivotTo(pivot * CFrame.Angles(math.rad(ang), 0, 0))
 			s.glow.Brightness = 3 * u
 			if s.plate then
 				for _, p in s.plate:GetDescendants() do

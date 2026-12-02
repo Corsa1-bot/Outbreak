@@ -688,6 +688,7 @@ return {
 	-- lodges the blade: it holds, then yanks free. HitStop = s the swing freezes on contact.
 	Tsukiyo = { -- the long katana: fast, long-reach slashes
 		Melee = true,
+		OneShot = 1, -- each hit: at least this x a normal zombie's max health (user 2026-12-02 "basically 1 shot")
 		Name = "Tsukiyo",
 		Damage = 700,
 		Cooldown = 0.55,
@@ -710,6 +711,7 @@ return {
 	},
 	Firebreak = { -- the station's fire axe: a heavy overhead cleave through a crowd
 		Melee = true,
+		OneShot = 1, -- each hit: at least this x a normal zombie's max health (user 2026-12-02 "basically 1 shot")
 		Name = "Firebreak",
 		Damage = 1100,
 		Cooldown = 0.9,
@@ -730,6 +732,7 @@ return {
 	},
 	Ripsaw = { -- petrol chainsaw: hold to grind (Damage per tick, Cooldown = tick: 900/s) until the tank runs dry
 		Melee = true,
+		OneShot = 0.35, -- each hit: at least this x a normal zombie's max health (user 2026-12-02 "basically 1 shot")
 		Hold = true,
 		Name = "Ripsaw",
 		Damage = 180,

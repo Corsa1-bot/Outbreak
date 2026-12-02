@@ -79,7 +79,7 @@ local function setup(model: Model, tier: number, players: number, cfg, kind: str
 	model:SetAttribute("Title", cfg.Titles[math.min(tier, #cfg.Titles)])
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
-			d.CollisionGroup = d == root and "Zombies" or d.Name == "Blocker" and "ZombieBlock" or "Ghost"
+			d.CollisionGroup = d == root and "BossRoot" or d.Name == "Blocker" and "ZombieBlock" or "Ghost"
 			if d.Name:sub(1, 8) == "WeakSpot" then
 				d.CanQuery = true -- the growth is its own hit box (x WeakMult)
 			elseif d.Name:match("Eye$") and kind == "Behemoth" then

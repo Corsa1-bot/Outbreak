@@ -478,7 +478,9 @@ local function onMelee(player, name, hits, move)
 	end
 	local head = player.Character:FindFirstChild("Head") or root
 	local params = mapParams()
+	-- (the knife perks count for every melee: Sharp Edge / Blade drops, user 2026-12-02)
 	local damage = cfg.Damage * (m and m.Mult or 1) * (Combat.level(player, name).Damage or 1) * Upgrades.stat(player, "DamageMult")
+		* Upgrades.stat(player, "KnifeDamageMult")
 	local big = m ~= nil and m.Big == true
 	local seen, stuck = {}, false
 	for _, h in hits do
@@ -498,7 +500,7 @@ local function onMelee(player, name, hits, move)
 				local to = nearest - head.Position
 				local flat = to * Vector3.new(1, 0, 1)
 				local front = flat.Magnitude < 2 or flat.Unit:Dot(root.CFrame.LookVector) > -0.2
-				if to.Magnitude <= cfg.Range + 4 and front and not workspace:Raycast(head.Position, to * 0.95, params) then
+				if to.Magnitude <= cfg.Range * Upgrades.stat(player, "KnifeRangeMult") + 4 and front and not workspace:Raycast(head.Position, to * 0.95, params) then
 					local pos = typeof(hitPos) == "Vector3" and (hitPos - nearest).Magnitude < hit.Size.Magnitude + 2 and hitPos or nearest
 					local dir = flat.Magnitude > 0.01 and flat.Unit or root.CFrame.LookVector
 					local piece = Gore.piece(hit)
@@ -508,7 +510,12 @@ local function onMelee(player, name, hits, move)
 						zombie:SetAttribute("KeepHead", true)
 					end
 					Gore.lastGib = nil
-					Damage.apply(player, hit, damage, "knife", pos, dir)
+					-- heavy melees keep up with late rounds: at least OneShot x a normal zombie's max health a hit
+					local dealt = damage
+					if cfg.OneShot and not boss then
+						dealt = math.max(damage, hum.MaxHealth * cfg.OneShot * (m and m.Mult or 1) * 1.05)
+					end
+					Damage.apply(player, hit, dealt, "knife", pos, dir)
 					zombie:SetAttribute("KeepHead", nil)
 					local killed = hum.Health <= 0
 					if killed then

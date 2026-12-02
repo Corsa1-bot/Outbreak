@@ -23,7 +23,7 @@ local KitMelee = require(script.Parent.MeleeKit)
 local KitChar = require(script.Parent.CharacterKit)
 -- every weapon gets a clean-up pass by class (trims cut to their host, z-fighting faces made proud) + per-weapon shape fixes
 local WeaponTidy = require(script.Parent.WeaponTidy)
-local REV = "b29" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b30" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. KitChar.Version .. REV
 
@@ -134,6 +134,7 @@ local OVERRIDE = {
 -- The kit's default grey-green reads yellow under the room's warm lamps; re-tune just those hexes
 -- (variants that set their own skin colours keep them).
 local building = "" -- asset being built (some tints don't apply to every asset)
+local EXACT = { Operator = true } -- built 1:1 from the kit (see makePart)
 local KEEP_STEEL = { Knife = true } -- the knife's honed edge should stay bright steel
 
 local TINT = {
@@ -194,6 +195,13 @@ local function makePart(e, parent: Instance, base: CFrame, scale: Vector3?)
 	end
 	if glow and e.slot ~= "Eye" then
 		p.Color = p.Color:Lerp(Color3.new(0, 0, 0), 0.3) -- bright Neon blows out in the dark (models-vfx: ~60-70%)
+	end
+	-- exact copies of the Claude Design model (user 2026-12-02: "1:1 copy ... exact details"): the kit's own colour on
+	-- every part, flat SmoothPlastic like its viewer (no tints, no textured materials), Neon only where it glows
+	if EXACT[building] then
+		p.Color = Color3.fromHex(e.color)
+		p.Material = if e.glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		p.Reflectance = if e.slot == "Lens" then 0.2 else 0
 	end
 	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
 	p:SetAttribute("Slot", e.slot) -- weapon levels recolour the Furniture slot
@@ -399,6 +407,7 @@ end
 local GROW = { Boss = { Head = 1.3 } }
 
 local function buildCustom(name: string, groups)
+	building = name
 	local model = Instance.new("Model")
 	model.Name = name
 	local parts = {}

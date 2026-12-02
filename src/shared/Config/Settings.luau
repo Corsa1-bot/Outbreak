@@ -60,6 +60,7 @@ return {
 		{ tab = "CONTROLS", id = "KeySlot2", kind = "key", label = "Gun slot 2", default = "Two" },
 		{ tab = "CONTROLS", id = "KeySlot3", kind = "key", label = "Knife", default = "Three" },
 		{ tab = "CONTROLS", id = "KeySettings", kind = "key", label = "Open settings", default = "P" },
+		{ tab = "CONTROLS", id = "KeyMic", kind = "key", label = "Toggle microphone (voice chat)", default = "T" },
 		{ tab = "CONTROLS", kind = "info", label = "Interact / repair / buy: E (fixed)   Fire: left mouse   Aim: right mouse   Jump: space" },
 
 		{ tab = "VIDEO", head = "CAMERA" },
@@ -79,6 +80,10 @@ return {
 		{ tab = "AUDIO", id = "Ambience", kind = "slider", label = "Ambience", default = 1, min = 0, max = 1, step = 0.05, pct = PCT },
 		{ tab = "AUDIO", id = "Ui", kind = "slider", label = "Interface + hit sounds", default = 1, min = 0, max = 1, step = 0.05, pct = PCT },
 		{ tab = "AUDIO", id = "Music", kind = "slider", label = "Music", default = 0.6, min = 0, max = 1, step = 0.05, pct = PCT },
+		-- proximity voice (user 2026-12-02): your mic on/off (also the Toggle microphone key); others are heard from where
+		-- they stand (Roblox spatial voice), a speaker icon by their name while they talk (UI/Teammates)
+		{ tab = "AUDIO", head = "VOICE CHAT" },
+		{ tab = "AUDIO", id = "VoiceMic", kind = "toggle", label = "Microphone on (proximity voice)", default = true },
 		{ tab = "AUDIO", kind = "soon", label = "Voice chat volume" },
 
 		{ tab = "HUD", head = "HUD" },

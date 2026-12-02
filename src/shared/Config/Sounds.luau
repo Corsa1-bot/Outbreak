@@ -182,6 +182,9 @@ return {
 	BossStepWet = { Id = 9117283124, Volume = 0.3, Pitch = 0.7, Vary = 0.03, Length = 0.3 }, -- watery splatting smack (SoundSkips: from the big splat)
 	BossStepHollow = { Id = 9116478399, Volume = 0.55, Pitch = 1.05, Vary = 0.03 },
 	BossStepBone = { Id = 9118685568, Volume = 0.35, Pitch = 1.1, Vary = 0.03 }, -- gritty chop into earth
+	-- the main-menu campfire scene (World/MenuScene)
+	Campfire = { Ids = { 9112780462, 9112780193 }, Volume = 0.35, Loop = true, Group = "Ambience" },
+	NightCrickets = { Id = 9112764040, Volume = 0.12, Loop = true, Group = "Ambience" },
 	-- boss weather (client Boss/Weather)
 	Thunder = { Ids = { 9120016037, 9120016256, 9120016021 }, Volume = 0.4, Pitch = 0.9, Vary = 0.03, Group = "Ambience" },
 	RainDrizzle = { Id = 9112852671, Volume = 0.22, Loop = true, Group = "Ambience" },

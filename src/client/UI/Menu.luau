@@ -43,6 +43,21 @@ local bg = new("Frame", {
 		Color = ColorSequence.new(Color3.fromRGB(20, 21, 24), Theme.Ink),
 	}),
 })
+-- the home screen shows the campfire scene (World/MenuScene) behind a left-to-right shade instead of the flat backdrop
+local homeShade = new("Frame", {
+	Position = UDim2.fromOffset(-120, -120),
+	Size = UDim2.new(1, 240, 1, 240),
+	BackgroundColor3 = Theme.Ink,
+	BorderSizePixel = 0,
+	Visible = false,
+	Parent = gui,
+}, {
+	new("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.32, 0.35), NumberSequenceKeypoint.new(0.6, 0.85), NumberSequenceKeypoint.new(1, 0.7),
+		}),
+	}),
+})
 -- everything that is laid out sits in the safe area, not on the bleeding backdrop (parented to the backdrop, the home
 -- columns and every page sat 120 px up-left, title cut off, on a PC too)
 local root = new("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui })
@@ -252,6 +267,8 @@ function Menu.show(page)
 	current = page
 	left.Visible = page == nil
 	right.Visible = page == nil
+	bg.Visible = page ~= nil
+	homeShade.Visible = page == nil
 	if page then
 		page.Visible = true
 		local content = page:FindFirstChild("Content")

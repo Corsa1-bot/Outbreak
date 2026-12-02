@@ -142,6 +142,27 @@ task.spawn(function()
 	pcall(function()
 		game:GetService("ContentProvider"):PreloadAsync(list)
 	end)
+	-- downloaded is not drawn: a ViewportFrame still shows a texture blank until it has drawn it once. A 2 px viewport on
+	-- the menu root (always on screen in the menu) draws a tile of every one, so the first swap is already instant.
+	local warm = new("ViewportFrame", { Name = "SkinWarm", Size = UDim2.fromOffset(2, 2), Position = UDim2.new(1, -2, 1, -2), BackgroundTransparency = 1, ZIndex = 0, Parent = Menu.root })
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 70
+	cam.CFrame = CFrame.new()
+	cam.Parent = warm
+	warm.CurrentCamera = cam
+	local cols = math.ceil(math.sqrt(#list))
+	for i, id in list do
+		local x, y = (i - 1) % cols, (i - 1) // cols
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.Size = Vector3.new(1, 1, 0.2)
+		p.CFrame = CFrame.new((x - cols / 2) * 1.1, (y - cols / 2) * 1.1, -cols * 2)
+		local t = Instance.new("Texture")
+		t.Texture = id
+		t.Face = Enum.NormalId.Back
+		t.Parent = p
+		p.Parent = warm
+	end
 end)
 
 local featured = Market.Bundles[1].Key

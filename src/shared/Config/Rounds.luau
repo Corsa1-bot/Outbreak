@@ -10,14 +10,19 @@ Rounds.StartTime = 2.5
 
 local SOLO = { 6, 8, 13, 18, 24, 27, 28, 28, 29 }
 
--- Zombie base health: +40 a round to round 9, then +10% a round (every round is a bit tougher,
--- so damage upgrades matter). Pistol (30 x torso 1.25): round 1 = 3 body shots / 1 headshot,
--- round 5 = 7 body shots / 2 headshots.
+-- Zombie base health: +40 a round to round 9, then a growing percentage that TAPERS (user 2026-12-02: "later rounds the
+-- zombies get a bit too strong ... slow the percentages down"): +10% at round 10, 0.35 points less each round after,
+-- never under +3%. Round 20 ~1,000 HP, 30 ~1,570, 40 ~2,110 (was 1,090 / 2,830 / 7,340 at a flat 10%).
+-- Pistol (30 x torso 1.25): round 1 = 3 body shots / 1 headshot, round 5 = 7 body shots / 2 headshots.
 function Rounds.health(r: number): number
 	if r < 10 then
 		return 100 + 40 * (r - 1)
 	end
-	return math.floor(420 * 1.1 ^ (r - 9))
+	local h = 420
+	for k = 10, r do
+		h *= 1 + math.max(0.03, 0.10 - 0.0035 * (k - 10))
+	end
+	return math.floor(h)
 end
 
 function Rounds.count(r: number, n: number): number

@@ -17,7 +17,7 @@ end
 Physics.set = set
 
 function Physics.start()
-	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot", "BulletPass", "ZombieBlock", "ZombiePass", "PassAll", "ZombieSight" } do
+	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot", "BulletPass", "ZombieBlock", "ZombiePass", "PassAll", "ZombieSight", "BossRoot" } do
 		PhysicsService:RegisterCollisionGroup(g)
 	end
 	-- "Shot": no parts live in it; player bullet/knife casts use it (RaycastParams.CollisionGroup) so they hit
@@ -53,6 +53,11 @@ function Physics.start()
 	end
 	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot", "ZombieBlock", "ZombieSight" } do
 		PhysicsService:CollisionGroupSetCollidable("ZombieSight", g, false)
+	end
+	-- "BossRoot": the boss's one colliding box meets only the map (walls, floors, fences); other zombies, players, gibs and
+	-- the props walkers slip through no longer wedge him (user 2026-12-02: "bosses get stuck a lot ... more collision ignore")
+	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "ZombieBlock", "ZombiePass", "PassAll", "ZombieSight", "BossRoot" } do
+		PhysicsService:CollisionGroupSetCollidable("BossRoot", g, false)
 	end
 	local lastStop = workspace.Map.Level1.Structure:FindFirstChild("LastStop")
 	if lastStop then

@@ -118,7 +118,7 @@ local function build(bundle)
 	-- a soft fill so the concrete reads (the strip lights do the drama)
 	local fill = part({ Size = Vector3.one, Transparency = 1, CFrame = CFrame.new(o + Vector3.new(0, 12, 8)), Parent = folder })
 	local fl = Instance.new("PointLight")
-	fl.Color, fl.Range, fl.Brightness = Color3.fromRGB(170, 180, 190), 40, 0.7
+	fl.Color, fl.Range, fl.Brightness = Color3.fromRGB(170, 180, 190), 50, 1.4
 	fl.Parent = fill
 	local red = Instance.new("PointLight")
 	red.Color, red.Range, red.Brightness = Color3.fromRGB(255, 40, 30), 26, 1.2
@@ -139,6 +139,12 @@ local function build(bundle)
 		spot.Color = Color3.fromRGB(235, 240, 236)
 		spot.Parent = tube
 		table.insert(lights, { tube = tube, light = spot, base = spot.Brightness, glitchUntil = 0 })
+		-- a steady key light from the front (the strips above stutter; this keeps the item readable)
+		local key = part({ Size = Vector3.one, Transparency = 1, CFrame = CFrame.lookAt(base + Vector3.new(0, 9, 7), base + Vector3.new(0, 5, 0)), Parent = folder })
+		local kl = Instance.new("SpotLight")
+		kl.Face, kl.Angle, kl.Range, kl.Brightness = Enum.NormalId.Front, 35, 16, 2.2
+		kl.Color = Color3.fromRGB(255, 244, 232)
+		kl.Parent = key
 		-- the item
 		local kind, key = string.match(item, "^(%a+):(.+)$")
 		local model

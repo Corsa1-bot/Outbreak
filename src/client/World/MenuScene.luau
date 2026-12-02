@@ -103,6 +103,8 @@ local function build()
 	lp.Parent = folder
 	fireLight.Parent = lp
 	folder.Parent = workspace
+	-- the two survivors round the fire (World/MenuSitters)
+	task.spawn(require(script.Parent.MenuSitters).build, folder, MenuScene)
 end
 
 local function setActive(on)

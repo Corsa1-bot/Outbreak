@@ -19,11 +19,13 @@ local Kit6 = require(script.Parent.ModelKit3)
 local Kit7 = require(script.Parent.ModelKit4)
 -- MeleeKit: Armoury II melee (Karambit, Hawk, Tsukiyo, Firebreak, Ripsaw), same tool on assets/design/Armoury2/melee-kit.mjs
 local KitMelee = require(script.Parent.MeleeKit)
+-- CharacterKit: the player character (Operator, the menu campfire's survivors), same tool on assets/design/Operator/operator-kit.js
+local KitChar = require(script.Parent.CharacterKit)
 -- every weapon gets a clean-up pass by class (trims cut to their host, z-fighting faces made proud) + per-weapon shape fixes
 local WeaponTidy = require(script.Parent.WeaponTidy)
 local REV = "b29" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
-local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. REV
+local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. KitChar.Version .. REV
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -509,6 +511,12 @@ function Build.build()
 		local m = buildProp(name, groups)
 		WeaponTidy.run(m)
 		m.Parent = weapons
+	end
+	local chars = Instance.new("Folder")
+	chars.Name = "Characters"
+	chars.Parent = models
+	for name, groups in KitChar.Assets do
+		buildCustom(name, groups).Parent = chars
 	end
 	models:SetAttribute("Kit", VERSION)
 	models.Parent = ReplicatedStorage

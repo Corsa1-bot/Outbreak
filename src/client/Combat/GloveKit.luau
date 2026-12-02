@@ -141,7 +141,7 @@ local function dress(host: BasePart, g)
 		local band = { s.X * 1.08, s.Y * 1.08, s.Z * 1.08 }
 		band[long] = 0.07
 		local at = { 0, 0, 0 }
-		at[long] = sign * (l / 2 - 0.08)
+		at[long] = sign * (l / 2 - 0.035) -- at the arm's edge where the glove starts (was 0.08 up the arm, user 2026-12-02)
 		piece(host, "Strap", Vector3.new(band[1], band[2], band[3]), Vector3.new(at[1], at[2], at[3]), panel, padMat) -- (the strap in the glove's dark tone, as on the Claude Design fist)
 		-- the tab on the face that points the same way as the back of the hand
 		local back = host.Parent and host.Parent:FindFirstChild("BackOfHand")

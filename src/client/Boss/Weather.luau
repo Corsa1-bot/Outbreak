@@ -178,7 +178,7 @@ function Weather.start(kind: string?, model: Model)
 		local box
 		if kind == "acid" then
 			-- subtle: fewer, fainter, shorter drops
-			box, a.drops = rain(Color3.fromRGB(140, 220, 70), 185, 0.5, 1.5)
+			box, a.drops = rain(Color3.fromRGB(140, 220, 70), 130, 0.5, 1.5)
 			grade.TintColor = Color3.new(1, 1, 1)
 			grade.Enabled = true
 			tween(grade, 4, { TintColor = Color3.fromRGB(236, 250, 226), Saturation = -0.04 })
@@ -187,7 +187,7 @@ function Weather.start(kind: string?, model: Model)
 				table.insert(a.sounds, s)
 			end
 		else
-			box, a.drops = rain(Color3.fromRGB(150, 12, 20), 340, 0.3, 2)
+			box, a.drops = rain(Color3.fromRGB(150, 12, 20), 240, 0.3, 2)
 			grade.TintColor = Color3.new(1, 1, 1)
 			grade.Enabled = true
 			tween(grade, 4, { TintColor = Color3.fromRGB(236, 222, 250), Contrast = 0.06, Saturation = -0.05 })

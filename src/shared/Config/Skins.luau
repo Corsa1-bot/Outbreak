@@ -68,6 +68,11 @@ return {
 		skin("Spectre", "SPECTRE", "Epic", "spectre", 105953834354854, { Glow = rgb(180, 120, 255), Accent = rgb(14, 8, 26), Tile = 1.1 }),
 		skin("Chrome", "CHROME", "Epic", "brushed", 112125382358493, { Finish = { Color = rgb(236, 240, 246), Reflectance = 0.7, Streak = rgb(255, 255, 255), Sheen = rgb(255, 255, 255) }, Accent = rgb(60, 64, 72), Tile = 1.0 }),
 		skin("Gold", "GOLD", "Legendary", "brushed", 112125382358493, { Finish = { Color = rgb(255, 200, 70), Reflectance = 0.45, Streak = rgb(255, 236, 160), Sheen = rgb(255, 246, 210) }, Accent = rgb(110, 76, 20), Tile = 1.0 }),
+		-- AERI bundle (user 2026-12-02: "a pink girly bundle ... pastel pink, some neon, kawaii, cute anime girls, a heart
+		-- with a bow like a sticker"): 2D tiles drawn by tools/skins/aeri_tiles.py
+		skin("AeriNeon", "AERI", "Epic", "aeri_neon", 101297586208868, { Glow = rgb(255, 60, 170), Accent = rgb(255, 170, 205), Tile = 1.3 }),
+		skin("Kawaii", "KAWAII", "Legendary", "aeri_kawaii", 80205070744076, { Glow = rgb(255, 80, 170), Accent = rgb(200, 160, 240), Tile = 1.7 }),
+		skin("HeartBow", "HEART BOW", "Unique", "aeri_heartbow", 130453644085785, { Accent = rgb(255, 120, 180), Tile = 1.5 }),
 		-- EXCLUSIVE (Credits only)
 		-- (2026-12-02: reworked for the new name; the key stays "Outbreak" so it stays owned)
 		skin("Outbreak", "DAWNBREAKER", "Exclusive", "dawnbreaker", 91063411633585, { Glow = rgb(255, 200, 90), Accent = rgb(20, 16, 40), Tile = 1.2 }),

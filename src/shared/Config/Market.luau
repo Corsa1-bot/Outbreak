@@ -15,8 +15,9 @@ Market.Bundles = {
 		Blurb = "Polished metal that shines.", Items = { "Skin:Gold", "Skin:Chrome", "Skin:GildedTiger", "Glove:Gilded" } },
 	{ Key = "Crimson", Name = "CRIMSON", Credits = 1500, Worth = 2100, Until = 1797379200, Color = rgb(210, 32, 40),
 		Blurb = "Red web, black steel, embers.", Items = { "Skin:SpiderWeb", "Skin:Ronin", "Skin:Inferno", "Glove:Crimson" } },
-	{ Key = "Cryo", Name = "CRYO", Credits = 1300, Worth = 1800, Until = 1797379200, Color = rgb(110, 200, 255),
-		Blurb = "Ice, frost and cold blue light.", Items = { "Skin:Frostbite", "Skin:Circuit", "Skin:CobaltRipple", "Glove:Cryo" } },
+	-- (user 2026-12-02: AERI replaces CRYO)
+	{ Key = "Aeri", Name = "AERI", Credits = 2200, Worth = 3000, Until = 1797379200, Color = rgb(255, 120, 190),
+		Blurb = "Pastel pink, neon hearts, kawaii.", Items = { "Skin:Kawaii", "Skin:AeriNeon", "Skin:HeartBow", "Glove:Aeri" } },
 	{ Key = "Dawnbreaker", Name = "DAWNBREAKER", Credits = 2800, Worth = 3900, Until = 1797379200, Color = rgb(255, 120, 60),
 		Blurb = "First light over the dead. Exclusive.", Items = { "Skin:Outbreak", "Skin:SunsetFade", "Skin:Galaxy", "Glove:Dawn" } },
 }
@@ -43,7 +44,8 @@ Market.Gloves = {
 	{ Key = "Bone", Name = "BONE", Credits = 250, Color = rgb(222, 214, 190), Material = Enum.Material.Leather },
 	-- bundle gloves
 	{ Key = "Crimson", Name = "CRIMSON", Color = rgb(120, 18, 24), Material = Enum.Material.Leather },
-	{ Key = "Cryo", Name = "CRYO", Color = rgb(150, 190, 214), Material = Enum.Material.Fabric },
+	{ Key = "Cryo", Name = "CRYO", Credits = 250, Color = rgb(150, 190, 214), Material = Enum.Material.Fabric },
+	{ Key = "Aeri", Name = "AERI", Color = rgb(255, 176, 210), Material = Enum.Material.Fabric },
 	{ Key = "Gilded", Name = "GILDED", Color = rgb(230, 180, 60), Material = Enum.Material.Metal, Reflectance = 0.25 },
 	{ Key = "Dawn", Name = "DAWN", Color = rgb(150, 30, 44), Material = Enum.Material.Leather },
 	-- battle pass gloves

@@ -1,17 +1,18 @@
--- Smooth zombie motion on screen (user 2026-12-02: "some zombie movement feels choppy, make sure it's always really
--- smooth 60 fps"). The server owns and steers every zombie; their positions reach this client ~40 times a second, so
--- at 60 fps a third of the frames showed a zombie standing still and the next one jumping (measured in Studio: 40 of
--- 120 frames stalled). Every frame, for each live, walking zombie near the camera: when a fresh position has come in
--- it is taken as it is; on the frames in between the body is carried on along its last replicated velocity (at most
--- 0.1 s ahead, flat only, so it never drifts into the floor or through a wall it was stopping at). The next update
--- from the server always wins, so nothing builds up.
+-- Smooth zombie motion on screen. The server owns and steers every zombie; their positions reach each client ~20-40
+-- times a second, unevenly (more so in co-op, user 2026-12-02: "zombies are lagging if the other player is rendering
+-- them, they need to look the same on both screens at a VERY smooth dynamic"). Guessing ahead along the last velocity
+-- (the old way) jittered whenever an update came late or the zombie turned. Now each zombie is drawn a fixed DELAY in
+-- the past, blended between the two server snapshots either side of that moment: every client shows the same smooth
+-- path, whatever its ping. Only when the snapshots run out (a long stall) is it carried on briefly along the last one.
 local RunService = game:GetService("RunService")
 
 local ZombieSmooth = {}
 
-local RANGE = 140
-local AHEAD = 0.1 -- longest stretch carried on without a fresh update
-local track = setmetatable({}, { __mode = "k" }) -- root -> { at (what we last wrote / saw), base, vel, t }
+local RANGE = 160
+local DELAY = 0.1 -- how far in the past zombies are drawn (two server ticks of cover)
+local EXTRA = 0.15 -- longest stretch carried on past the newest snapshot
+local KEEP = 8 -- snapshots kept per zombie
+local track = setmetatable({}, { __mode = "k" }) -- root -> { snaps = { {t, cf} }, wrote = CFrame? }
 
 function ZombieSmooth.start()
 	RunService:BindToRenderStep("ZombieSmooth", Enum.RenderPriority.First.Value, function()
@@ -27,25 +28,62 @@ function ZombieSmooth.start()
 			local hum = z:FindFirstChildOfClass("Humanoid")
 			if not root or not hum or hum.Health <= 0 or root.Anchored or z:GetAttribute("Rising")
 				or (root.Position - camPos).Magnitude > RANGE then
-				track[root or z] = nil
+				if root then
+					track[root] = nil
+				end
 				continue
 			end
 			local s = track[root]
 			local cf = root.CFrame
-			if not s or (cf.Position - s.at).Magnitude > 1e-4 then
-				-- a fresh position from the server (it differs from what we left there): start from it
-				local v = root.AssemblyLinearVelocity
-				track[root] = { at = cf.Position, base = cf, vel = Vector3.new(v.X, 0, v.Z), t = now }
+			if not s then
+				s = { snaps = { { now, cf } } }
+				track[root] = s
 				continue
 			end
-			-- no update this frame: carry on along the last velocity
-			local dt = math.min(now - s.t, AHEAD)
-			if s.vel.Magnitude < 0.5 then
+			-- a fresh snapshot: the part isn't where we last put it, so the server moved it
+			if not s.wrote or (cf.Position - s.wrote.Position).Magnitude > 1e-4 then
+				local snaps = s.snaps
+				local last = snaps[#snaps]
+				if (cf.Position - last[2].Position).Magnitude > 12 then
+					-- a teleport (spawn, window climb end): jump there, no blending across it
+					s.snaps = { { now, cf } }
+					s.wrote = nil
+					continue
+				end
+				table.insert(snaps, { now, cf })
+				if #snaps > KEEP then
+					table.remove(snaps, 1)
+				end
+			end
+			local snaps = s.snaps
+			if #snaps < 2 then
 				continue
 			end
-			local pos = s.base.Position + s.vel * dt
-			root.CFrame = CFrame.new(pos) * cf.Rotation
-			s.at = pos
+			local t = now - DELAY
+			local out
+			if t <= snaps[1][1] then
+				out = snaps[1][2]
+			else
+				for i = #snaps, 2, -1 do
+					local a, b = snaps[i - 1], snaps[i]
+					if t >= a[1] then
+						if t <= b[1] then
+							out = a[2]:Lerp(b[2], (t - a[1]) / math.max(b[1] - a[1], 1e-3))
+						else
+							-- past the newest: carry on along it, briefly
+							local over = math.min(t - b[1], EXTRA)
+							local span = math.max(b[1] - a[1], 1e-3)
+							local v = (b[2].Position - a[2].Position) / span
+							out = b[2] + Vector3.new(v.X, 0, v.Z) * over
+						end
+						break
+					end
+				end
+			end
+			if out then
+				root.CFrame = out
+				s.wrote = out
+			end
 		end
 	end)
 	-- (nothing to undo when a zombie leaves: the server's next update replaces whatever was written)

@@ -37,12 +37,14 @@ do
 		local hum = c:FindFirstChildOfClass("Humanoid")
 		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		-- 6.14 studs tall as built, a head over a standard Roblox avatar (~5.2): teammates looked too big (user 2026-12-02)
+		c:ScaleTo(0.85)
 		c.Parent = StarterPlayer
 	end
 end
 
 local Services = script.Parent.Services
-for _, name in { "DevPrompt", "CeilingCaps", "Physics", "PlayerData", "Settings", "Session", "Codes", "Upgrades", "Survivors", "WallBuys", "Unlocks", "Windows", "Combat", "Box", "Drops", "Zombies", "Match", "Launch", "Party", "GameServer", "Admin", "Receipts", "Shop", "Market", "Skills", "Abilities" } do
+for _, name in { "DevPrompt", "CeilingCaps", "Physics", "PlayerData", "Settings", "Session", "Codes", "Upgrades", "Survivors", "WallBuys", "Unlocks", "Windows", "Combat", "Box", "Drops", "Zombies", "Match", "Launch", "Party", "GameServer", "Admin", "Receipts", "Shop", "Market", "Skills", "Abilities", "HeldGun" } do
 	require(Services[name]).start()
 end
 

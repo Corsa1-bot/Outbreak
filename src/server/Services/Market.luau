@@ -346,7 +346,42 @@ function Market.start()
 			reply(player, true, "BATTLE PASS UNLOCKED")
 		end
 	end)
+	-- teammates see your gloves: the Operator's hand fabric takes the equipped glove's colour (Standard keeps the kit's
+	-- own look, the exact Claude Design copy)
+	local function paintGloves(player)
+		local char = player.Character
+		local g = Config.GloveByKey[player:GetAttribute("Gloves") or ""]
+		if not char or not g then
+			return
+		end
+		for _, side in { "LeftHand", "RightHand" } do
+			local hand = char:FindFirstChild(side)
+			for _, p in hand and hand:GetChildren() or {} do
+				if p:IsA("BasePart") then
+					local slot = p:GetAttribute("Slot")
+					local orig = p:GetAttribute("KitColor")
+					if not orig then
+						p:SetAttribute("KitColor", p.Color)
+						orig = p.Color
+					end
+					if slot == "Ranger" or slot == "RangerDark" then
+						if g.Key == Config.DefaultGlove then
+							p.Color = orig
+						else
+							p.Color = if slot == "Ranger" then g.Color else g.Color:Lerp(Color3.new(0, 0, 0), 0.25)
+						end
+					end
+				end
+			end
+		end
+	end
 	local function watch(player)
+		player:GetAttributeChangedSignal("Gloves"):Connect(function()
+			paintGloves(player)
+		end)
+		player.CharacterAdded:Connect(function()
+			task.defer(paintGloves, player)
+		end)
 		player:GetAttributeChangedSignal("Loaded"):Connect(function()
 			onLoaded(player)
 		end)

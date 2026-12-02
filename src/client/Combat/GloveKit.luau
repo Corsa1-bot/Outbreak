@@ -17,7 +17,9 @@ local LEATHER = Color3.fromRGB(61, 48, 38)
 local PLATE = Color3.fromRGB(42, 43, 41)
 local STITCH = Color3.fromRGB(227, 220, 198)
 local VELCRO = Color3.fromRGB(27, 27, 28)
-local DARK = 0.45 -- the darker tone of the glove (pads, strap): Claude Design ClothDark 393a33 off Cloth 69665a
+-- the darker tone of the glove (pads, strap). Claude Design's ClothDark is 0.45 under its Cloth, but its viewer is brightly
+-- lit; in game that read near-black (user 2026-12-02 "the hand mesh is covering it"), so a lighter, clean grey
+local DARK = 0.25
 
 local pieces = {} -- piece -> host
 local conn
@@ -74,6 +76,7 @@ local function dress(host: BasePart, g)
 	local name = host.Name
 	local base = g.Color
 	local panel = base:Lerp(Color3.new(0, 0, 0), DARK)
+	local padMat = g.Material or Enum.Material.SmoothPlastic
 	local palm = palmOf(host)
 	if name == "BackOfHand" then
 		local thin, mid, long, out = frame(host, palm and palm.Position)
@@ -81,7 +84,7 @@ local function dress(host: BasePart, g)
 		local t, m, l = comp(s, thin), comp(s, mid), comp(s, long)
 		local face = out * (t / 2 + 0.005)
 		for _, q in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
-			piece(host, "Pad", vec(thin, mid, long, 0.011, m * 0.4, l * 0.42), vec(thin, mid, long, face, q[1] * m * 0.22, q[2] * l * 0.23), panel, Enum.Material.Fabric)
+			piece(host, "Pad", vec(thin, mid, long, 0.011, m * 0.4, l * 0.42), vec(thin, mid, long, face, q[1] * m * 0.22, q[2] * l * 0.23), panel, padMat)
 		end
 		for _, side in { -1, 1 } do
 			piece(host, "Stitch", vec(thin, mid, long, 0.004, 0.006, l * 0.92), vec(thin, mid, long, out * (t / 2 + 0.003), side * m * 0.47, 0), STITCH)
@@ -139,7 +142,7 @@ local function dress(host: BasePart, g)
 		band[long] = 0.07
 		local at = { 0, 0, 0 }
 		at[long] = sign * (l / 2 - 0.08)
-		piece(host, "Strap", Vector3.new(band[1], band[2], band[3]), Vector3.new(at[1], at[2], at[3]), panel, Enum.Material.Fabric) -- (the strap in the glove's dark tone, as on the Claude Design fist)
+		piece(host, "Strap", Vector3.new(band[1], band[2], band[3]), Vector3.new(at[1], at[2], at[3]), panel, padMat) -- (the strap in the glove's dark tone, as on the Claude Design fist)
 		-- the tab on the face that points the same way as the back of the hand
 		local back = host.Parent and host.Parent:FindFirstChild("BackOfHand")
 		if back and palm then
@@ -244,7 +247,7 @@ local function dressBlock(host: BasePart, g)
 		if slot == "Cloth" then
 			color, material = glove, gloveMat
 		elseif slot == "ClothDark" then
-			color, material = glove:Lerp(Color3.new(0, 0, 0), DARK), Enum.Material.Fabric
+			color, material = glove:Lerp(Color3.new(0, 0, 0), DARK), gloveMat
 		else
 			local d = SLOT[slot] or { glove, gloveMat } -- (anything else is glove)
 			color, material = d[1], d[2]

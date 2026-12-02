@@ -511,7 +511,7 @@ do
 			b.Parent = arms.model
 			return b
 		end
-		boltFist = block("RightBoltFist", FIST_SIZE, GLOVE, Enum.Material.Leather)
+		boltFist = block("RightBoltFist", Vector3.new(0.29, 0.29, 0.25), GLOVE, Enum.Material.Leather)
 		-- placed with lookAt toward where the hand reaches: the fingers out along -Z, the back of the hand up
 		boltFist:SetAttribute("GloveTip", -Vector3.zAxis)
 		boltFist:SetAttribute("GloveBack", Vector3.yAxis)
@@ -676,7 +676,7 @@ local function boltHand(gun, c, cam, scoped)
 	local shoulder = cam:PointToWorldSpace(BOLT_RISE:Lerp(dev.boltShoulder or BOLT_SHOULDER, swing * swing * (3 - 2 * swing)))
 	local dir = (point - shoulder).Unit
 	boltFist.CFrame = CFrame.lookAt(point, point + dir)
-	local mid = point - dir * (FIST_SIZE.Z / 2 + boltArm.Size.Z / 2)
+	local mid = point - dir * (boltFist.Size.Z / 2 + boltArm.Size.Z / 2)
 	boltArm.CFrame = CFrame.lookAt(mid, mid + dir)
 end
 
@@ -706,7 +706,7 @@ local function gripHand(fade, cam, scoped)
 	local shoulder = cam:PointToWorldSpace(BOLT_RISE:Lerp(BOLT_SHOULDER, swing * swing * (3 - 2 * swing)))
 	local dir = (point - shoulder).Unit
 	boltFist.CFrame = CFrame.lookAt(point, point + dir)
-	local mid = point - dir * (FIST_SIZE.Z / 2 + boltArm.Size.Z / 2)
+	local mid = point - dir * (boltFist.Size.Z / 2 + boltArm.Size.Z / 2)
 	boltArm.CFrame = CFrame.lookAt(mid, mid + dir)
 end
 

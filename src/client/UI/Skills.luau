@@ -125,7 +125,7 @@ local function makeNode(s)
 	}, { new("UICorner", { CornerRadius = keystone and UDim.new(0, 3) or UDim.new(0.5, 0) }) })
 	local label = W.text({
 		Text = node.Name, TextSize = 18, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(s.pos.X, s.pos.Y + size / 2 + (keystone and 18 or 8)),
-		Size = UDim2.fromOffset(200, 22), ZIndex = 3, Parent = area,
+		Size = UDim2.fromOffset(200, 22), ZIndex = 3, TextStrokeColor3 = Theme.Ink, TextStrokeTransparency = 0.05, Parent = area,
 	})
 	s.ui = { b = b, stroke = stroke, scale = scale, dot = dot, label = label, keystone = keystone, available = available }
 	b.MouseEnter:Connect(function()

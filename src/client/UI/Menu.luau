@@ -55,10 +55,30 @@ local homeShade = new("Frame", {
 }, {
 	new("UIGradient", {
 		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.32, 0.35), NumberSequenceKeypoint.new(0.6, 0.85), NumberSequenceKeypoint.new(1, 0.7),
+			NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.32, 0.4), NumberSequenceKeypoint.new(0.62, 0.9), NumberSequenceKeypoint.new(1, 0.45),
 		}),
 	}),
 })
+-- top and bottom go dark too, and the far right a little: the scene's outskirts fall into the dark so the menu pops
+-- (user 2026-12-02)
+local edgeShade = new("Frame", {
+	Position = UDim2.fromOffset(-120, -120),
+	Size = UDim2.new(1, 240, 1, 240),
+	BackgroundColor3 = Theme.Ink,
+	BorderSizePixel = 0,
+	Visible = true,
+	Parent = gui,
+}, {
+	new("UIGradient", {
+		Rotation = 90,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.22, 0.75), NumberSequenceKeypoint.new(0.62, 0.92), NumberSequenceKeypoint.new(1, 0.1),
+		}),
+	}),
+})
+homeShade:GetPropertyChangedSignal("Visible"):Connect(function()
+	edgeShade.Visible = homeShade.Visible
+end)
 -- everything that is laid out sits in the safe area, not on the bleeding backdrop (parented to the backdrop, the home
 -- columns and every page sat 120 px up-left, title cut off, on a PC too)
 local root = new("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui })

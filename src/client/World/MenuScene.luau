@@ -45,17 +45,27 @@ local function build()
 	for _, e in Scene.Parts do
 		local shape, name, slot, size, pos, rot = e[1], e[2], e[3], e[4], e[5], e[6]
 		local s = Scene.Slots[slot]
-		local p = Instance.new("Part")
+		local p = if shape == "Wedge" then Instance.new("WedgePart") else Instance.new("Part")
 		p.Name = name
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-		p.Shape = if shape == "Cylinder" then Enum.PartType.Cylinder elseif shape == "Ball" then Enum.PartType.Ball else Enum.PartType.Block
+		if p:IsA("Part") then
+			p.Shape = if shape == "Cylinder" then Enum.PartType.Cylinder elseif shape == "Ball" then Enum.PartType.Ball else Enum.PartType.Block
+		end
 		p.Size = Vector3.new(size[1], size[2], size[3])
 		p.CFrame = CFrame.new(o + Vector3.new(pos[1], pos[2], pos[3])) * CFrame.Angles(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3]))
 		-- night: everything but the embers a good deal darker (the map's ambient is tuned for streetlights)
-		local k = if s[4] == "Neon" then 1 else 0.55
+		local k = if s[4] == "Neon" or s[5] then 1 else 0.55
+		if s[5] then
+			p.Transparency = s[5] -- fog walls
+		end
 		p.Color = Color3.fromRGB(s[1] * k, s[2] * k, s[3] * k)
 		p.Material = MATERIAL[s[4]] or Enum.Material.SmoothPlastic
-		p.CastShadow = not (slot == "Ember" or name:find("^Leaf"))
+		p.CastShadow = not (slot == "Ember" or slot == "Fog" or slot == "FogDeep" or slot == "Lamp" or name:find("^Leaf"))
+		if name == "Lantern" then
+			local l = Instance.new("PointLight")
+			l.Color, l.Range, l.Brightness = Color3.fromRGB(255, 170, 90), 10, 1.2
+			l.Parent = p
+		end
 		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 		p.Parent = folder
 	end
@@ -67,26 +77,39 @@ local function build()
 	fire.Size = Vector3.new(1.6, 0.4, 1.6)
 	fire.CFrame = fireCF * CFrame.new(0, -0.5, 0)
 	fire.Parent = folder
+	-- flames: Roblox's own fire texture in two layers (a wide hot core + licking tongues), sparks, and a real smoke column
+	-- (user 2026-12-02: "it lacks that smokey fire vfx to look realistic")
+	local FIRE = "rbxasset://textures/particles/fire_main.dds"
+	local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+	local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
 	emitter({
-		Name = "Flames", Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 220, 120)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 120, 30)), ColorSequenceKeypoint.new(1, Color3.fromRGB(160, 30, 10)) }),
-		LightEmission = 1, LightInfluence = 0, Rate = 55, Lifetime = NumberRange.new(0.5, 0.95), Speed = NumberRange.new(3.5, 6),
-		SpreadAngle = Vector2.new(12, 12), Acceleration = Vector3.new(0, 2, 0), Drag = 1.5, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-60, 60),
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), NumberSequenceKeypoint.new(0.5, 1.1), NumberSequenceKeypoint.new(1, 0) }),
-		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(0.6, 0.55), NumberSequenceKeypoint.new(1, 1) }),
+		Name = "FlameCore", Texture = FIRE, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 200, 110)), ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255, 110, 30)), ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 30, 10)) }),
+		LightEmission = 1, LightInfluence = 0, Rate = 38, Lifetime = NumberRange.new(0.55, 0.9), Speed = NumberRange.new(2.5, 4.5),
+		SpreadAngle = Vector2.new(10, 10), Acceleration = Vector3.new(0, 3, 0), Drag = 1.2, Rotation = NumberRange.new(-20, 20), RotSpeed = NumberRange.new(-40, 40),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.9), NumberSequenceKeypoint.new(0.4, 1.5), NumberSequenceKeypoint.new(1, 0.2) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(0.7, 0.5), NumberSequenceKeypoint.new(1, 1) }),
 		Parent = fire,
 	})
 	emitter({
-		Name = "Embers", Color = ColorSequence.new(Color3.fromRGB(255, 150, 50)), LightEmission = 1, LightInfluence = 0, Rate = 10,
-		Lifetime = NumberRange.new(1.5, 3), Speed = NumberRange.new(4, 8), SpreadAngle = Vector2.new(25, 25), Acceleration = Vector3.new(0.6, 1, 0.3),
-		Size = NumberSequence.new(0.1), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }),
+		Name = "FlameTongues", Texture = FIRE, Color = ColorSequence.new(Color3.fromRGB(255, 150, 50), Color3.fromRGB(200, 50, 10)),
+		LightEmission = 1, LightInfluence = 0, Rate = 22, Lifetime = NumberRange.new(0.4, 0.7), Speed = NumberRange.new(5, 8),
+		SpreadAngle = Vector2.new(18, 18), Acceleration = Vector3.new(0, 2, 0), Rotation = NumberRange.new(-30, 30), RotSpeed = NumberRange.new(-90, 90),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) }),
 		Parent = fire,
 	})
 	emitter({
-		Name = "Smoke", Color = ColorSequence.new(Color3.fromRGB(60, 58, 56)), LightInfluence = 1, Rate = 5,
-		Lifetime = NumberRange.new(4, 6), Speed = NumberRange.new(2.5, 4), SpreadAngle = Vector2.new(8, 8), Acceleration = Vector3.new(0.8, 0.3, 0.2),
-		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-15, 15),
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 7) }),
-		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.75), NumberSequenceKeypoint.new(1, 1) }),
+		Name = "Embers", Texture = SPARK, Color = ColorSequence.new(Color3.fromRGB(255, 150, 50)), LightEmission = 1, LightInfluence = 0, Rate = 14,
+		Lifetime = NumberRange.new(1.4, 2.8), Speed = NumberRange.new(4, 9), SpreadAngle = Vector2.new(25, 25), Acceleration = Vector3.new(0.6, 1, 0.3),
+		Size = NumberSequence.new(0.14), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }),
+		Parent = fire,
+	})
+	emitter({
+		Name = "Smoke", Texture = SMOKE, Color = ColorSequence.new(Color3.fromRGB(70, 66, 62), Color3.fromRGB(40, 40, 42)), LightInfluence = 0.6, Rate = 9,
+		Lifetime = NumberRange.new(5, 8), Speed = NumberRange.new(3, 4.5), SpreadAngle = Vector2.new(6, 6), Acceleration = Vector3.new(0.9, 0.2, 0.3), Drag = 0.3,
+		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-12, 12),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 9) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.08, 0.6), NumberSequenceKeypoint.new(1, 1) }),
 		Parent = fire,
 	})
 	fireLight = Instance.new("PointLight")

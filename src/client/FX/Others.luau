@@ -53,7 +53,7 @@ local function flash(at)
 	p.Material = Enum.Material.Neon
 	p.Color = Color3.fromRGB(255, 190, 90)
 	p.Shape = Enum.PartType.Ball
-	p.Size = Vector3.one * 0.35
+	p.Size = Vector3.one * 0.2
 	p.Position = at
 	local l = Instance.new("PointLight")
 	l.Color, l.Range, l.Brightness = Color3.fromRGB(255, 180, 90), 12, 3

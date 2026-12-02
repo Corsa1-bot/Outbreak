@@ -196,6 +196,7 @@ local SLOT = {
 -- 0.95-wide sleeve in the Claude Design viewer. GloveArm (attribute) = that arm's width; otherwise the block's width.
 -- The plain block under it is hidden (it only carries the hand's position + visibility).
 local CD_SLEEVE = 0.95
+local clipped -- piece -> true while cut off (GloveKit.clip)
 local blockOf = {} -- host -> its pieces (redressed when the host is resized, e.g. the Hawk's thinner R6 arm)
 local sizeConns = {}
 local current
@@ -296,6 +297,15 @@ local function dressBlock(host: BasePart, g)
 	end
 end
 
+-- pieces cut off where the hand sits inside a gun (user 2026-12-02: "just cut off the part of hand that goes inside")
+clipped = {}
+function GloveKit.pieces(host: BasePart)
+	return blockOf[host]
+end
+function GloveKit.clip(set)
+	clipped = set or {}
+end
+
 -- a block hand made after apply() ran (or a new one): dress it with the glove being worn
 function GloveKit.add(host: BasePart)
 	if current then
@@ -330,7 +340,7 @@ function GloveKit.apply(model: Model, g)
 			for host, list in blockOf do
 				host.LocalTransparencyModifier = 1
 				for _, p in list do
-					p.LocalTransparencyModifier = 0
+					p.LocalTransparencyModifier = if clipped[p] then 1 else 0
 				end
 			end
 		end)

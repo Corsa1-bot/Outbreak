@@ -102,8 +102,9 @@ local function draw()
 	fill.Size = UDim2.fromScale(math.clamp(into / Pass.TierXP, 0, 1), 1)
 	for t, c in cells do
 		local got = t <= tier
-		c.num.TextColor3 = if got then Theme.Khaki else Theme.Dim
-		c.num.Text = if got then t .. " ✓" else tostring(t)
+		local nextUp = t == tier + 1
+		c.num.TextColor3 = if got then Theme.Khaki elseif nextUp then Theme.Money else Theme.Dim
+		c.num.Text = if got then t .. " ✓" elseif nextUp then t .. "  NEXT" else tostring(t)
 		for _, cell in { c.free, c.prem } do
 			if cell.mark then
 				local isPrem = cell == c.prem
@@ -118,6 +119,10 @@ local function draw()
 				cell.stroke.Color = if unlocked then Theme.Khaki elseif isPrem then Theme.Khaki else Theme.Text
 				cell.stroke.Transparency = if unlocked then 0 elseif isPrem then 0.5 else 0.85
 				cell.stroke.Thickness = if unlocked then 2 else 1
+			end
+			-- the tier you're working toward: a yellow outline, so where you stand always shows (user 2026-12-02)
+			if nextUp then
+				cell.stroke.Color, cell.stroke.Transparency, cell.stroke.Thickness = Theme.Money, 0, 2
 			end
 		end
 	end

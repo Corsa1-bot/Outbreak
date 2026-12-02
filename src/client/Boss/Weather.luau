@@ -80,8 +80,8 @@ end
 local dust = Fx.emitter({
 	Color = ColorSequence.new(Color3.fromRGB(128, 118, 102)),
 	LightInfluence = 1,
-	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0.6) }),
-	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.45), NumberSequenceKeypoint.new(1, 1) }),
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1.6) }),
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.35), NumberSequenceKeypoint.new(1, 1) }),
 	Lifetime = NumberRange.new(1.6, 2.4),
 	Speed = NumberRange.new(2, 5),
 	SpreadAngle = Vector2.new(30, 30),
@@ -170,7 +170,10 @@ local function strike(a)
 end
 
 function Weather.start(kind: string?, model: Model)
-	if active or not kind or kind == "none" then
+	if active then
+		Weather.stop(active.model) -- a newer boss takes the sky
+	end
+	if not kind or kind == "none" then
 		return
 	end
 	local a = { kind = kind, model = model, parts = {}, sounds = {} }
@@ -276,8 +279,8 @@ function Weather.step(model: Model, at: Vector3)
 	FirstPerson.kick(-2.2 * k, 0, (math.random() < 0.5 and -1 or 1) * 1.6 * k)
 	for _ = 1, math.ceil(4 * k) do
 		local off = Vector3.new(math.random(-12, 12), math.random(6, 11), math.random(-12, 12))
-		Fx.burst(dust, pos + off, -Vector3.yAxis, 2)
-		Fx.burst(grit, pos + off, -Vector3.yAxis, 2)
+		Fx.burst(dust, pos + off, -Vector3.yAxis, 4)
+		Fx.burst(grit, pos + off, -Vector3.yAxis, 3)
 	end
 	if k > 0.45 then
 		Sfx.play("DustFall")

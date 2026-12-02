@@ -12,10 +12,12 @@ local RunService = game:GetService("RunService")
 
 local GloveKit = {}
 
-local LEATHER = Color3.fromRGB(83, 70, 61)
-local PLATE = Color3.fromRGB(34, 35, 38)
-local STITCH = Color3.fromRGB(152, 145, 123)
-local VELCRO = Color3.fromRGB(42, 43, 38)
+-- the Claude Design glove palette (assets/design/Glove/glove-kit.js PAL; user 2026-12-02: the default glove uses it)
+local LEATHER = Color3.fromRGB(61, 48, 38)
+local PLATE = Color3.fromRGB(42, 43, 41)
+local STITCH = Color3.fromRGB(227, 220, 198)
+local VELCRO = Color3.fromRGB(27, 27, 28)
+local DARK = 0.45 -- the darker tone of the glove (pads, strap): Claude Design ClothDark 393a33 off Cloth 69665a
 
 local pieces = {} -- piece -> host
 local conn
@@ -71,7 +73,7 @@ end
 local function dress(host: BasePart, g)
 	local name = host.Name
 	local base = g.Color
-	local panel = base:Lerp(Color3.new(0, 0, 0), 0.18)
+	local panel = base:Lerp(Color3.new(0, 0, 0), DARK)
 	local palm = palmOf(host)
 	if name == "BackOfHand" then
 		local thin, mid, long, out = frame(host, palm and palm.Position)
@@ -137,7 +139,7 @@ local function dress(host: BasePart, g)
 		band[long] = 0.07
 		local at = { 0, 0, 0 }
 		at[long] = sign * (l / 2 - 0.08)
-		piece(host, "Strap", Vector3.new(band[1], band[2], band[3]), Vector3.new(at[1], at[2], at[3]), panel:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Fabric)
+		piece(host, "Strap", Vector3.new(band[1], band[2], band[3]), Vector3.new(at[1], at[2], at[3]), panel, Enum.Material.Fabric) -- (the strap in the glove's dark tone, as on the Claude Design fist)
 		-- the tab on the face that points the same way as the back of the hand
 		local back = host.Parent and host.Parent:FindFirstChild("BackOfHand")
 		if back and palm then
@@ -238,7 +240,7 @@ local function dressBlock(host: BasePart, g)
 		if slot == "Cloth" then
 			color, material = glove, gloveMat
 		elseif slot == "ClothDark" then
-			color, material = glove:Lerp(Color3.new(0, 0, 0), 0.18), Enum.Material.Fabric -- the R15 pads' tone
+			color, material = glove:Lerp(Color3.new(0, 0, 0), DARK), Enum.Material.Fabric
 		else
 			local d = SLOT[slot] or { glove, gloveMat } -- (anything else is glove)
 			color, material = d[1], d[2]

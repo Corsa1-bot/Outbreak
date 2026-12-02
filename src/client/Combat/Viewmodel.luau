@@ -448,6 +448,10 @@ local BREAK_SHOULDER = Vector3.new(-1.25, -0.8, -0.85) -- break-action loading: 
 local ARM_HOLD = Vector3.new(-0.75, -1.05, -0.2)
 local ARM_SHIFT = Vector3.new(-0.08, 0.04, 0) -- hand off the held palm (camera space): keeps the chambers in view
 local leftFist, leftSleeve, leftForeZ
+-- (user 2026-12-02) the reload / guard left arm is R6 like the knife arm: one straight sleeve block with the Claude Design
+-- glove fist on the end (the posed forearm, its cuff and watch are hidden while it shows)
+local LEFT_R6_W = 0.28
+local leftR6
 do
 	local forearm = arms.LeftArm and arms.LeftArm.Part1
 	if forearm then
@@ -461,7 +465,7 @@ do
 		-- a block glove (Combat/GloveKit): the fingers out along the forearm, the back of the hand where the posed left hand has it
 		leftFist:SetAttribute("GloveTip", Vector3.zAxis)
 		leftFist:SetAttribute("GloveLeft", true)
-		leftFist:SetAttribute("GloveArm", forearm.Size.X) -- the glove sized to the forearm, as on the Claude Design sleeve
+		leftFist:SetAttribute("GloveArm", LEFT_R6_W) -- the glove sized to the R6 arm, as on the Claude Design sleeve
 		local lb, lp
 		for _, d in arms.model:GetDescendants() do
 			if d.Name == "BackOfHand" and d:FindFirstAncestor("LeftArm") then
@@ -495,6 +499,19 @@ do
 		sm.Part0, sm.Part1, sm.C0 = forearm, leftSleeve, back
 		sm.Parent = leftSleeve
 		leftSleeve.Parent = arms.model
+		-- the R6 arm: from the fist straight back along the forearm line and off the screen, in the sleeve's cloth
+		local cloth = forearm:FindFirstChild("Sleeve", true) or forearm
+		leftR6 = Instance.new("Part")
+		leftR6.Name = "LeftR6Arm"
+		leftR6.Size = Vector3.new(LEFT_R6_W, LEFT_R6_W, 3.2)
+		leftR6.Color, leftR6.Material, leftR6.Transparency = cloth.Color, cloth.Material, 1
+		leftR6.CanCollide, leftR6.CanQuery, leftR6.CanTouch, leftR6.CastShadow, leftR6.Massless = false, false, false, false, true
+		local r6at = FIST_AT * CFrame.new(0, 0, -(FIST_SIZE.Z / 2 + 1.6))
+		leftR6.CFrame = forearm.CFrame * r6at
+		local rm = Instance.new("Motor6D")
+		rm.Part0, rm.Part1, rm.C0 = forearm, leftR6, r6at
+		rm.Parent = leftR6
+		leftR6.Parent = arms.model
 	end
 end
 -- bolt-action cycle: the right hand as the same simple straight arm + block fist (the posed right arm hides; the gun
@@ -971,6 +988,7 @@ end
 
 -- The straight arm with the block hand: shown = in use this frame, point = the block's centre (world), load = 0 (holding
 -- the gun: the arm comes up from the bottom left) .. 1 (loading: it reaches in from the side).
+local r6Guis = {}
 local function simpleArm(shown, point, load, cam, reach, holdAt)
 	local m = arms.LeftArm
 	shown = shown and m ~= nil and leftFist ~= nil
@@ -978,9 +996,25 @@ local function simpleArm(shown, point, load, cam, reach, holdAt)
 		fistShown = shown
 		if leftFist then
 			leftFist.Transparency = shown and 0 or 1
-			leftSleeve.Transparency = shown and 0 or 1
+			leftR6.Transparency = shown and 0 or 1 -- (the R6 arm; the old sleeve extension stays hidden)
 		end
 		hideLeft(shown)
+		-- the watch dial is a SurfaceGui (LocalTransparencyModifier doesn't hide it): off while the R6 arm shows
+		for _, p in leftParts do
+			for _, gui in p:GetChildren() do
+				if gui:IsA("SurfaceGui") then
+					if shown then
+						if r6Guis[gui] == nil then
+							r6Guis[gui] = gui.Enabled
+						end
+						gui.Enabled = false
+					elseif r6Guis[gui] ~= nil then
+						gui.Enabled = r6Guis[gui]
+						r6Guis[gui] = nil
+					end
+				end
+			end
+		end
 	end
 	if not shown then
 		return
@@ -1436,7 +1470,7 @@ local current
 function hideLeft(hand)
 	local hide = LEFT_HIDE[current]
 	for _, p in leftParts do
-		p.LocalTransparencyModifier = (hand and HAND_PARTS[p.Name] or hide and hide[p.Name]) and 1 or 0
+		p.LocalTransparencyModifier = (hand or hide and hide[p.Name]) and 1 or 0 -- (hand: the R6 arm shows instead)
 	end
 end
 local action

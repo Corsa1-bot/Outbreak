@@ -62,10 +62,10 @@ local function wear()
 	for _, a in arms do
 		a.fist.Color, a.fist.Material = g.Color, mat
 		a.cuff.Color, a.cuff.Material = strap, Enum.Material.Fabric
-		a.thumb.Color, a.thumb.Material = Color3.fromRGB(83, 70, 61), Enum.Material.Leather
+		a.thumb.Color, a.thumb.Material = Color3.fromRGB(61, 48, 38), Enum.Material.Leather
 		for i, f in a.fingers do
 			if i <= 4 then
-				f.Color, f.Material = Color3.fromRGB(34, 35, 38), Enum.Material.SmoothPlastic
+				f.Color, f.Material = Color3.fromRGB(42, 43, 41), Enum.Material.SmoothPlastic
 			else
 				f.Color, f.Material = g.Color, mat
 			end

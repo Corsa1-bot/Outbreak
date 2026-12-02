@@ -2614,7 +2614,7 @@
     0.05
    ],
    "attrs": {
-    "Text": "\u2192 MOTEL\nSAFE?",
+    "Text": "→ MOTEL\nSAFE?",
     "Color": "#e3c84a",
     "Rot": -2
    }
@@ -5780,13 +5780,13 @@
    "group": "Colliders",
    "pos": [
     52.5,
-    3.5,
+    8,
     -3
    ],
    "yaw": 0,
    "size": [
     10.0,
-    7.0,
+    16.0,
     1.0
    ],
    "attrs": {
@@ -5856,13 +5856,13 @@
    "group": "Colliders",
    "pos": [
     47.6,
-    3.5,
+    8,
     0.25
    ],
    "yaw": 0,
    "size": [
     1.0,
-    7.0,
+    16.0,
     11.5
    ],
    "attrs": {

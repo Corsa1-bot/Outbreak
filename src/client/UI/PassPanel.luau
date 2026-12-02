@@ -47,7 +47,7 @@ txt({ Text = "PREMIUM", TextSize = 16, TextColor3 = Theme.Khaki, TextXAlignment 
 local track = new("ScrollingFrame", {
 	Position = UDim2.fromOffset(96, 158), Size = UDim2.fromOffset(440, 296), BackgroundTransparency = 1, BorderSizePixel = 0,
 	ScrollBarThickness = 3, ScrollBarImageColor3 = Theme.Khaki, ScrollingDirection = Enum.ScrollingDirection.X,
-	CanvasSize = UDim2.fromOffset(#Pass.Tiers * COL, 0), Parent = box,
+	CanvasSize = UDim2.fromOffset(#Pass.Tiers * COL + 6, 0), Parent = box,
 })
 
 local cells = {}
@@ -82,9 +82,9 @@ local function rewardCell(item, x, y, premium)
 end
 
 for t, row in ipairs(Pass.Tiers) do
-	local x = (t - 1) * COL
+	local x = (t - 1) * COL + 3 -- (3 px in: the track clipped the first column's outline)
 	local num = txt({ Text = tostring(t), TextSize = 18, Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(COL - 8, 20), Parent = track })
-	cells[t] = { num = num, free = rewardCell(row.Free, x, 24, false), prem = rewardCell(row.Premium, x, 144, true) }
+	cells[t] = { num = num, free = rewardCell(row.Free, x, 26, false), prem = rewardCell(row.Premium, x, 146, true) }
 end
 
 local premium, premiumLabel = W.button({ Text = "", Primary = true, TextSize = 26, Position = UDim2.fromOffset(24, 470), Size = UDim2.fromOffset(300, 56), Parent = box })

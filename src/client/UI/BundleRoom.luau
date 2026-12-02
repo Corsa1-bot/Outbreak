@@ -88,7 +88,7 @@ local GLOVE_TONES = {
 local function gloveHand(g, at: CFrame, parent)
 	local m = Instance.new("Model")
 	m.Name = "Glove"
-	local k = 1.7 -- display scale
+	local k = 0.75 -- display scale (1.7 was far too big next to the guns)
 	for _, e in GloveModel do
 		local c = e[4]
 		local color = if e[2] == "Fabric" then g.Color elseif e[2] == "FabricDark" then g.Color:Lerp(Color3.new(0, 0, 0), 0.25) else GLOVE_TONES[e[2]]

@@ -236,6 +236,16 @@ local function wearGloves()
 	-- the glove model itself (Combat/GloveKit): padded back, knuckle guard, leather tips + palm, wrist strap with a tab
 	require(script.Parent.GloveKit).apply(arms.model, g)
 end
+-- the first-person sleeves in the glove's clean flat finish (user 2026-12-02: the arms should blend with the glove; the
+-- Fabric texture read as another art style next to the smooth Claude Design glove). Colours stay.
+local function cleanSleeves()
+	for _, p in arms.model:GetDescendants() do
+		if p:IsA("BasePart") and p.Material == Enum.Material.Fabric and not p.Name:match("^Glove_") then
+			p.Material = Enum.Material.SmoothPlastic
+		end
+	end
+end
+task.defer(cleanSleeves)
 task.defer(wearGloves) -- (after the module has built the melee fist below)
 Players.LocalPlayer:GetAttributeChangedSignal("Gloves"):Connect(wearGloves)
 
@@ -513,7 +523,7 @@ do
 		if face then
 			local faceRel = forearm.CFrame:ToObjectSpace(face.CFrame)
 			local wristZ = FIST_AT.Z - FIST_SIZE.Z / 2 -- where the glove ends
-			local shift = Vector3.new(0, LEFT_R6_W / 2 - forearm.Size.Y / 2, (wristZ - 0.11) - faceRel.Z)
+			local shift = Vector3.new(0, LEFT_R6_W / 2 - forearm.Size.Y / 2, (wristZ - 0.06) - faceRel.Z)
 			for _, part in forearm:GetChildren() do
 				if part:IsA("BasePart") and (part.Position - face.Position).Magnitude < 0.2 and part.Name ~= "GloveCuff" and part.Name ~= "WatchGlass" then -- (the glass renders opaque over the dial)
 					local c = part:Clone()

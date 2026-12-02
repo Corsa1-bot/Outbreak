@@ -151,6 +151,20 @@ function AbilityFX.slam(at: Vector3, radius: number)
 	task.delay(0.75, holder.Destroy, holder)
 end
 
+-- Slipstream (skill tree): a short burning streak on the floor behind a slide
+function AbilityFX.trail(a: Vector3, b: Vector3)
+	local hit = floorRay(b)
+	local g = hit and hit.Position or b - Vector3.new(0, 3, 0)
+	local d = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+	local len = math.max(d.Magnitude, 1)
+	local cf = CFrame.lookAt(g + Vector3.new(0, 0.08, 0) - d / 2, g + Vector3.new(0, 0.08, 0) + (d.Magnitude > 0.05 and d.Unit or Vector3.zAxis))
+	local streak = part("SlideFire", Vector3.new(1.4, 0.1, len), cf, AMBER, Enum.Material.Neon)
+	streak.Transparency = 0.15
+	tween(streak, 0.9, { Size = Vector3.new(0.3, 0.05, len), Transparency = 1, Color = Color3.fromRGB(120, 30, 10) }, Enum.EasingStyle.Sine)
+	task.delay(0.95, streak.Destroy, streak)
+	Fx.burst(embers, g + Vector3.new(0, 0.2, 0), Vector3.yAxis, 4)
+end
+
 -- ---------------------------------------------------------------- scream
 local function waveRing(mouth: Vector3, look: Vector3, i: number)
 	-- a thin ring facing along the look, rolling forward and widening (a sound wave you can see)

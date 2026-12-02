@@ -124,11 +124,29 @@ local function finish()
 	Movement.stowed = false
 end
 
+-- skill tree (Services/Skills): attr Skills = "k1,k2,..."
+local function skill(key: string): boolean
+	return string.find("," .. (player:GetAttribute("Skills") or "") .. ",", "," .. key .. ",", 1, true) ~= nil
+end
+
+-- charges: one, or two with Ghost Step; each spent charge refills one cooldown after the other
+local charges, nextCharge = 1, 0
+local function maxCharges(): number
+	return skill("GhostStep") and 2 or 1
+end
+local function publishCD(kind: string)
+	player:SetAttribute("AbilityCD", Config[kind] and Config[kind].Cooldown or 1)
+	player:SetAttribute("AbilityReadyAt", if charges > 0 then 0 else nextCharge)
+	player:SetAttribute("AbilityCharges", charges)
+end
 local function startCooldown(kind: string)
 	local cd = Config[kind].Cooldown
-	readyAt = os.clock() + cd
-	player:SetAttribute("AbilityCD", cd)
-	player:SetAttribute("AbilityReadyAt", readyAt)
+	if charges >= maxCharges() or nextCharge <= os.clock() then
+		nextCharge = os.clock() + cd
+	end
+	charges -= 1
+	readyAt = nextCharge
+	publishCD(kind)
 end
 
 local function whoosh(name: string, pitch: number, vol: number)
@@ -164,7 +182,7 @@ function START.Dash(hum, root)
 	local cam = workspace.CurrentCamera.CFrame
 	local dir = hum.MoveDirection.Magnitude > 0.1 and flat(hum.MoveDirection) or flat(cam.LookVector)
 	local c = Config.Dash
-	active = { kind = "Dash", t0 = os.clock(), dir = dir, v0 = c.Distance / (c.Time * 0.75),
+	active = { kind = "Dash", t0 = os.clock(), from = root.Position, dir = dir, v0 = c.Distance / (c.Time * 0.75),
 		side = dir:Dot(flat(cam.RightVector)), fwd = dir:Dot(flat(cam.LookVector)), air = hum.FloorMaterial == Enum.Material.Air }
 	drive(root)
 	MotionBlur.pulse(1.6)
@@ -270,7 +288,7 @@ end
 -- ---------------------------------------------------------------- input
 local function try()
 	local kind = player:GetAttribute("StartAbility")
-	if not Config[kind] or active or os.clock() < readyAt or not playing() then
+	if not Config[kind] or active or charges < 1 or not playing() then
 		return
 	end
 	local _, hum, root = character()
@@ -344,6 +362,12 @@ RunService.RenderStepped:Connect(function(dt)
 			if lv then
 				lv.PlaneVelocity = Vector2.new(active.dir.X * speed, active.dir.Z * speed)
 			end
+			if root and skill("Slipstream") and t - (active.trailAt or 0) > 0.12 then
+				local from = active.trailFrom or root.Position
+				active.trailAt, active.trailFrom = t, root.Position
+				Remotes.get("Ability"):FireServer("SlideTrail", root.Position, from)
+				AbilityFX.trail(from, root.Position)
+			end
 			if root and hum.FloorMaterial ~= Enum.Material.Air and root.AssemblyLinearVelocity.Y > 3 then
 				root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, 3, root.AssemblyLinearVelocity.Z) -- no hops off floor clutter
 			end
@@ -385,6 +409,9 @@ RunService.RenderStepped:Connect(function(dt)
 			if u >= 1 and lv then
 				lv.PlaneVelocity = Vector2.new(active.dir.X, active.dir.Z) * hum.WalkSpeed
 				release()
+				if root and active.from and skill("Afterimage") then
+					Remotes.get("Ability"):FireServer("DashHit", root.Position, active.from) -- (Services/Abilities: cut what it passed)
+				end
 				if root then
 					root.AssemblyLinearVelocity = Vector3.new(active.dir.X * hum.WalkSpeed * 1.2, root.AssemblyLinearVelocity.Y, active.dir.Z * hum.WalkSpeed * 1.2)
 				end
@@ -515,11 +542,39 @@ RunService.RenderStepped:Connect(function(dt)
 	Viewmodel.setAbility(vmCF)
 end)
 
+-- charges come back one cooldown at a time
+RunService.Heartbeat:Connect(function()
+	local kind = player:GetAttribute("StartAbility")
+	if charges > maxCharges() then
+		charges = maxCharges()
+		publishCD(kind)
+	end
+	if charges < maxCharges() and os.clock() >= nextCharge then
+		charges += 1
+		if charges < maxCharges() and Config[kind] then
+			nextCharge = os.clock() + Config[kind].Cooldown
+		end
+		readyAt = nextCharge
+		publishCD(kind)
+	end
+end)
+
+-- Momentum: a kill during a slide or dash takes half a cooldown off the next charge
+player:GetAttributeChangedSignal("RunKills"):Connect(function()
+	local kind = player:GetAttribute("StartAbility")
+	if active and (active.kind == "Slide" or active.kind == "Dash") and skill("Momentum") and Config[kind] and charges < maxCharges() then
+		nextCharge -= Config[kind].Cooldown * 0.5
+		readyAt = nextCharge
+		publishCD(kind)
+	end
+end)
+
 -- a fresh life: nothing carried over
 player.CharacterAdded:Connect(function()
 	finish()
-	readyAt = 0
+	readyAt, charges, nextCharge = 0, maxCharges(), 0
 	player:SetAttribute("AbilityReadyAt", 0)
+	player:SetAttribute("AbilityCharges", charges)
 end)
 
 return Ability

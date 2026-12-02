@@ -57,7 +57,7 @@ local function hurtAround(pos: Vector3, radius: number, damage: number)
 		if root then
 			local d = (root.Position - pos).Magnitude
 			if d < radius and not ZombieUtil.blocked(pos, root.Position) then
-				Survivors.hurt(p, damage * math.max(0.3, 1 - d / radius), pos)
+				Survivors.hurt(p, damage * math.max(0.3, 1 - d / radius), pos, nil, "boss")
 			end
 		end
 	end
@@ -335,7 +335,7 @@ local function run(model: Model, w, opts)
 				local off = r and r.Position - root.Position
 				if off and not struck[p] and math.abs(off.Y) < Config.Smash.ReachUp and (off * Vector3.new(1, 0, 1)).Magnitude < c.Width and off:Dot(dir) > -1.5 then
 					struck[p] = true
-					Survivors.hurt(p, c.Damage * hit, root.Position)
+					Survivors.hurt(p, c.Damage * hit, root.Position, nil, "boss")
 					if c.Stagger then
 						-- run down: stunned (crawling pace, blurred, ears ringing) and takes extra damage until it wears off
 						p:SetAttribute("StunPower", nil)
@@ -401,7 +401,7 @@ local function run(model: Model, w, opts)
 				local _, r = Survivors.standing(p)
 				local off = r and (r.Position - to)
 				if off and (off * Vector3.new(1, 0, 1)).Magnitude < S.Splash and math.abs(off.Y) < 6 and not ZombieUtil.blocked(to + Vector3.new(0, 1, 0), r.Position) then
-					Survivors.hurt(p, S.Damage * hit, to)
+					Survivors.hurt(p, S.Damage * hit, to, nil, "boss")
 					Boss.melt(p, S.Melt, S.Color)
 				end
 			end
@@ -565,7 +565,7 @@ local function run(model: Model, w, opts)
 				local _, r = Survivors.standing(p)
 				local d = r and (r.Position - mouth).Magnitude
 				if d and d < H.Range and not ZombieUtil.blocked(mouth, r.Position) then
-					Survivors.hurt(p, H.Damage * hit * (1 - 0.5 * d / H.Range), mouth)
+					Survivors.hurt(p, H.Damage * hit * (1 - 0.5 * d / H.Range), mouth, nil, "boss")
 					-- the stun lands a beat after the blast so the roar itself is seen; softer and colder than a run-down
 					task.delay(H.StunDelay or 0.25, function()
 						p:SetAttribute("StunnedMult", 1)
@@ -730,7 +730,7 @@ local function run(model: Model, w, opts)
 					local off = r and (r.Position - root.Position) * Vector3.new(1, 0, 1)
 					if off and off.Magnitude <= Config.Smash.Range and math.abs(r.Position.Y - root.Position.Y) < Config.Smash.ReachUp and (off.Magnitude < 3 or fwd:Dot(off.Unit) > Config.Smash.Cone)
 						and not ZombieUtil.blocked(root.Position + Vector3.new(0, 2, 0), r.Position) then -- never through a wall
-						Survivors.hurt(p, Config.Smash.Damage * hit, root.Position)
+						Survivors.hurt(p, Config.Smash.Damage * hit, root.Position, nil, "boss")
 					end
 				end
 				fire({ kind = "Smash", pos = impact, power = 1 })

@@ -225,7 +225,7 @@ local function wearGloves()
 			-- the glove is on the hand only (user 2026-12-02: it ran down the arm): the wrist block takes the sleeve's
 			-- cloth; GloveKit puts the glove's dark strap band on its hand end
 			local arm = p:FindFirstAncestor("LeftArm") or p:FindFirstAncestor("RightArm")
-			local sleeve = arm and arm:FindFirstChild("Sleeve", true)
+			local sleeve = arm and (arm:FindFirstChild("SleeveRoll", true) or arm:FindFirstChild("Sleeve", true))
 			if sleeve and sleeve:IsA("BasePart") then
 				p.Color, p.Material, p.Reflectance = sleeve.Color, sleeve.Material, 0
 			end

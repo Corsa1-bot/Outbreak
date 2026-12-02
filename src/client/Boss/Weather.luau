@@ -52,7 +52,7 @@ end
 -- falls below you or drifts out of the box starts again at the top. (2026-12-02: a ParticleEmitter with Squash read as
 -- nothing at all in Play, the stretched default sparkle went invisible: the user couldn't see either rain.)
 local RAIN_R = 30 -- half-width of the box round the camera
-local FALL = Vector3.new(4, -78, 2) -- studs/s, a slight slant
+local FALL = Vector3.new(3, -58, 1.5) -- studs/s, a slight slant (user 2026-12-02: a subtle drip, not a downpour)
 local TILT = CFrame.lookAt(Vector3.zero, FALL) * CFrame.Angles(-math.pi / 2, 0, 0) -- the streak's long axis along FALL
 local HIDE = CFrame.new(0, -1e4, 0)
 local function rain(color: Color3, count: number, alpha: number, length: number)
@@ -66,7 +66,7 @@ local function rain(color: Color3, count: number, alpha: number, length: number)
 		d.Material = Enum.Material.Neon
 		d.Color = color
 		d.Transparency = alpha
-		d.Size = Vector3.new(0.05, length, 0.05)
+		d.Size = Vector3.new(0.022, length, 0.022) -- (0.05 read thick: Neon blooms wider than the part)
 		d.CFrame = HIDE
 		d.Parent = folder
 		drops[i] = { part = d }
@@ -178,7 +178,7 @@ function Weather.start(kind: string?, model: Model)
 		local box
 		if kind == "acid" then
 			-- subtle: fewer, fainter, shorter drops
-			box, a.drops = rain(Color3.fromRGB(140, 220, 70), 130, 0.5, 1.5)
+			box, a.drops = rain(Color3.fromRGB(140, 220, 70), 90, 0.62, 1.1)
 			grade.TintColor = Color3.new(1, 1, 1)
 			grade.Enabled = true
 			tween(grade, 4, { TintColor = Color3.fromRGB(236, 250, 226), Saturation = -0.04 })
@@ -187,7 +187,7 @@ function Weather.start(kind: string?, model: Model)
 				table.insert(a.sounds, s)
 			end
 		else
-			box, a.drops = rain(Color3.fromRGB(150, 12, 20), 240, 0.3, 2)
+			box, a.drops = rain(Color3.fromRGB(150, 12, 20), 150, 0.45, 1.3)
 			grade.TintColor = Color3.new(1, 1, 1)
 			grade.Enabled = true
 			tween(grade, 4, { TintColor = Color3.fromRGB(236, 222, 250), Contrast = 0.06, Saturation = -0.05 })
@@ -251,7 +251,12 @@ function Weather.start(kind: string?, model: Model)
 					-- the first fill spreads through the whole height; after that drops start at the top
 					local top = d.started and rng:NextNumber(24, 32) or rng:NextNumber(-8, 32)
 					d.started = true
-					p = pos + Vector3.new(rng:NextNumber(-RAIN_R, RAIN_R), top, rng:NextNumber(-RAIN_R, RAIN_R))
+					-- never right in front of your face (close drops read as thick bars)
+					local off = Vector3.new(rng:NextNumber(-RAIN_R, RAIN_R), 0, rng:NextNumber(-RAIN_R, RAIN_R))
+					if off.Magnitude < 6 then
+						off = (off.Magnitude > 0.01 and off.Unit or Vector3.xAxis) * rng:NextNumber(6, 12)
+					end
+					p = pos + off + Vector3.new(0, top, 0)
 				end
 				d.pos = p
 				parts[i] = d.part

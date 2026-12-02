@@ -1,0 +1,126 @@
+-- The SHOP (user 2026-12-02, style A "featured banner", like Valorant's store): bundles first (a big featured banner +
+-- a row to scroll), then tabs CRATES / FINISHERS / GLOVES / BOOSTS; the battle pass sits on the menu's right panel.
+-- Skins are never sold for Robux directly: Robux buys Credits, Credits buy bundles and crates (crates show their odds,
+-- a Roblox rule for paid random items). Bundle skins are bundle-only (not in crates).
+-- Robux ids: 0 = not created yet on the Creator Dashboard. Until set, the purchase is free in Studio / for admins and
+-- "not on sale yet" for everyone else (Services/Market).
+local rgb = Color3.fromRGB
+
+local Market = {}
+
+-- ── bundles: Credits, for a limited time (Until = unix seconds, UTC). Worth = what the parts would cost alone.
+Market.Bundles = {
+	{ Key = "Nightfall", Name = "NIGHTFALL", Credits = 1500, Worth = 2100, Until = 1797379200, Color = rgb(255, 40, 180),
+		Blurb = "Glitched neon for the dark.", Items = { "Skin:Glitch", "Skin:Spectre", "Skin:NeonLattice", "Glove:Nightfall" } },
+	{ Key = "Graveyard", Name = "GRAVEYARD", Credits = 1100, Worth = 1500, Until = 1797379200, Color = rgb(196, 186, 152),
+		Blurb = "Old steel and bone.", Items = { "Skin:Sentinel", "Skin:Ronin", "Skin:HeatTreated", "Glove:Bone" } },
+	{ Key = "Gilded", Name = "GILDED", Credits = 2400, Worth = 3300, Until = 1797379200, Color = rgb(255, 200, 70),
+		Blurb = "Polished metal that shines.", Items = { "Skin:Gold", "Skin:Chrome", "Skin:GildedTiger", "Glove:Gilded" } },
+	{ Key = "Dawnbreaker", Name = "DAWNBREAKER", Credits = 2800, Worth = 3900, Until = 1797379200, Color = rgb(255, 64, 88),
+		Blurb = "The game's own colours. Exclusive.", Items = { "Skin:Outbreak", "Skin:Galaxy", "Skin:Vanguard", "Glove:Dawn" } },
+}
+
+-- ── crates: Credits each; Odds = % per rarity (shown on the card). The drop is a skin of that rarity you don't own yet
+-- (bundle skins never drop); if you own every one of that rarity you get DupeBack x the price back in Credits.
+Market.Crates = {
+	{ Key = "Field", Name = "FIELD CRATE", Credits = 250, Color = rgb(196, 186, 152),
+		Odds = { { "Basic", 55 }, { "Uncommon", 28 }, { "Unique", 12 }, { "Epic", 4 }, { "Legendary", 1 } } },
+	{ Key = "Elite", Name = "ELITE CRATE", Credits = 700, Color = rgb(186, 92, 255),
+		Odds = { { "Uncommon", 30 }, { "Unique", 40 }, { "Epic", 22 }, { "Legendary", 8 } } },
+}
+Market.DupeBack = 0.4
+
+-- ── gloves: put on the first-person hands (Loadout.Gloves). Credits = 0: free; nil: not for sale (bundle / pass only).
+Market.Gloves = {
+	{ Key = "Standard", Name = "STANDARD", Credits = 0, Color = rgb(104, 97, 80), Material = Enum.Material.Leather },
+	{ Key = "Blackout", Name = "BLACKOUT", Credits = 150, Color = rgb(30, 31, 34), Material = Enum.Material.Leather },
+	{ Key = "Desert", Name = "DESERT", Credits = 150, Color = rgb(170, 140, 98), Material = Enum.Material.Fabric },
+	{ Key = "Arctic", Name = "ARCTIC", Credits = 200, Color = rgb(206, 212, 218), Material = Enum.Material.Fabric },
+	{ Key = "HazardOrange", Name = "HAZARD", Credits = 300, Color = rgb(226, 110, 30), Material = Enum.Material.SmoothPlastic },
+	{ Key = "Medic", Name = "MEDIC", Credits = 300, Color = rgb(70, 120, 200), Material = Enum.Material.SmoothPlastic },
+	-- bundle gloves
+	{ Key = "Nightfall", Name = "NIGHTFALL", Color = rgb(60, 14, 64), Material = Enum.Material.Fabric },
+	{ Key = "Bone", Name = "BONE", Color = rgb(222, 214, 190), Material = Enum.Material.Leather },
+	{ Key = "Gilded", Name = "GILDED", Color = rgb(230, 180, 60), Material = Enum.Material.Metal, Reflectance = 0.25 },
+	{ Key = "Dawn", Name = "DAWN", Color = rgb(150, 30, 44), Material = Enum.Material.Leather },
+	-- battle pass gloves
+	{ Key = "Recon", Name = "RECON", Color = rgb(70, 84, 52), Material = Enum.Material.Fabric },
+	{ Key = "Frontline", Name = "FRONTLINE", Color = rgb(90, 60, 40), Material = Enum.Material.Leather },
+}
+Market.DefaultGlove = "Standard"
+
+-- ── finishers: the kill effects come later (user: "don't add the actual effects in yet"); shown as COMING SOON
+Market.Finishers = {
+	{ Key = "Ash", Name = "ASH", Blurb = "They crumble into embers." },
+	{ Key = "Shatter", Name = "SHATTER", Blurb = "Frozen solid, then smashed." },
+	{ Key = "Volt", Name = "VOLT", Blurb = "A crack of lightning." },
+	{ Key = "Void", Name = "VOID", Blurb = "Pulled into nothing." },
+}
+
+-- ── boosts (Robux). XP = the kills that count toward your level, and battle pass XP.
+Market.XPPass = { Id = 0, Robux = 199, Name = "2x XP PASS", Blurb = "Double XP, forever." } -- game pass
+Market.XPBoost = { Id = 0, Robux = 49, Name = "1 HOUR XP BOOST", Blurb = "Double XP for an hour of play.", Seconds = 3600 } -- product
+-- Credit packs (developer products): Bonus = the extra shown on the card
+Market.CreditPacks = {
+	{ Id = 0, Robux = 99, Credits = 500, Bonus = 0 },
+	{ Id = 0, Robux = 199, Credits = 1100, Bonus = 100 },
+	{ Id = 0, Robux = 399, Credits = 2400, Bonus = 400 },
+	{ Id = 0, Robux = 899, Credits = 6000, Bonus = 1500 },
+}
+
+-- ── battle pass. XP from play: Kill each, Round for every round you survive, Boss for a boss killed.
+-- Each tier gives its Free reward to everyone and its Premium reward to pass owners (Premium.Id = the game pass).
+Market.Pass = {
+	Season = 1,
+	Name = "FIRST LIGHT",
+	Until = 1801353600, -- 2027-01-31 UTC
+	TierXP = 100,
+	XP = { Kill = 2, Round = 15, Boss = 100 },
+	Premium = { Id = 0, Robux = 399 },
+	-- tier -> { Free = item, Premium = item }; items: "Credits:N", "Skin:Key", "Glove:Key"
+	Tiers = {
+		{ Premium = "Credits:100" },
+		{ Free = "Credits:50", Premium = "Glove:Recon" },
+		{ Premium = "Skin:UrbanCamo" },
+		{ Free = "Glove:Blackout", Premium = "Credits:150" },
+		{ Premium = "Skin:Hazard" },
+		{ Free = "Credits:75", Premium = "Credits:150" },
+		{ Premium = "Skin:CobaltRipple" },
+		{ Free = "Skin:Woodland", Premium = "Credits:200" },
+		{ Premium = "Skin:Circuit" },
+		{ Free = "Credits:100", Premium = "Glove:Frontline" },
+		{ Premium = "Credits:200" },
+		{ Free = "Skin:DesertTiger", Premium = "Skin:Frostbite" },
+		{ Premium = "Credits:250" },
+		{ Free = "Credits:100", Premium = "Skin:OilSlick" },
+		{ Premium = "Skin:Inferno" },
+		{ Free = "Glove:Desert", Premium = "Credits:300" },
+		{ Premium = "Skin:ToxicCells" },
+		{ Free = "Credits:150", Premium = "Credits:300" },
+		{ Premium = "Skin:SunsetFade" },
+		{ Free = "Skin:CarbonFibre", Premium = "Skin:Prism" },
+	},
+}
+
+-- lookups
+Market.BundleByKey, Market.CrateByKey, Market.GloveByKey = {}, {}, {}
+Market.BundleOnly = {} -- "Skin:Key" -> bundle key (never dropped by crates)
+for _, b in Market.Bundles do
+	Market.BundleByKey[b.Key] = b
+	for _, item in b.Items do
+		Market.BundleOnly[item] = b.Key
+	end
+end
+for _, c in Market.Crates do
+	Market.CrateByKey[c.Key] = c
+end
+for _, g in Market.Gloves do
+	Market.GloveByKey[g.Key] = g
+end
+
+-- the tier a total of pass XP reaches (0 = none yet)
+function Market.passTier(xp: number): number
+	return math.min(#Market.Pass.Tiers, math.floor(xp / Market.Pass.TierXP))
+end
+
+return Market

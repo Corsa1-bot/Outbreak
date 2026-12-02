@@ -131,6 +131,13 @@ function COMMANDS.money(player, arg)
 	reply(player, (n > 0 and "+$" or "-$") .. math.abs(n) .. " money")
 end
 
+-- /passxp N: battle pass XP (testing the tiers)
+function COMMANDS.passxp(player, arg)
+	local n = math.clamp(math.floor(tonumber(arg) or 0), 0, 100000)
+	player:SetAttribute("PassXP", (player:GetAttribute("PassXP") or 0) + n)
+	reply(player, "+" .. n .. " pass XP")
+end
+
 function COMMANDS.credits(player, arg)
 	local n = math.floor(tonumber(arg) or 0)
 	if n == 0 or math.abs(n) > 100000 then

@@ -132,7 +132,7 @@ for i, name in { "PLAY", "CUSTOMIZE", "SKILLS", "SETTINGS", "SHOP", "QUIT" } do
 	end)
 end
 
--- Right: level, kills goal, money, bundle box
+-- Right: level, kills goal, money, battle pass box
 local right = new("Frame", {
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.fromScale(0.96, 0.07),
@@ -172,8 +172,9 @@ local moneyText = text({
 	Parent = right,
 })
 new("UIStroke", { Color = Theme.Ink, Thickness = 2, Transparency = 0.2, Parent = moneyText })
-new("Frame", {
-	Name = "BundleBox",
+-- the battle pass lives in this box (UI/PassPanel)
+Menu.passBox = new("Frame", {
+	Name = "PassBox",
 	Position = UDim2.fromOffset(0, 134),
 	Size = UDim2.fromOffset(560, 570),
 	BackgroundColor3 = Theme.Panel,

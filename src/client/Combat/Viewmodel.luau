@@ -214,13 +214,20 @@ Viewmodel.arms = arms.model
 
 ViewLight.start(arms.model)
 
--- Gloves: a lighter warm olive leather (the kit's 2b2926 read as a black silhouette at night), below Neon brightness
-local GLOVE = Color3.fromRGB(104, 97, 80)
-for _, p in arms.model:GetDescendants() do
-	if p:IsA("BasePart") and p:GetAttribute("Slot") == "Glove" then
-		p.Color = GLOVE
+-- Gloves: the pair you wear (attr Gloves, Config/Market.Gloves, bought in the SHOP); Standard = a lighter warm olive
+-- leather (the kit's 2b2926 read as a black silhouette at night), below Neon brightness
+local Market = require(game:GetService("ReplicatedStorage").Shared.Config.Market)
+local GLOVE = Market.GloveByKey[Market.DefaultGlove].Color
+local function wearGloves()
+	local g = Market.GloveByKey[Players.LocalPlayer:GetAttribute("Gloves") or ""] or Market.GloveByKey[Market.DefaultGlove]
+	for _, p in arms.model:GetDescendants() do
+		if p:IsA("BasePart") and (p:GetAttribute("Slot") == "Glove" or p.Name == "RightFist") then
+			p.Color, p.Material, p.Reflectance = g.Color, g.Material, g.Reflectance or 0
+		end
 	end
 end
+task.defer(wearGloves) -- (after the module has built the melee fist below)
+Players.LocalPlayer:GetAttributeChangedSignal("Gloves"):Connect(wearGloves)
 
 -- Melee hold: a simple closed fist (Arms.RightFist) replaces the detailed right hand (not on the plain knife: wantsFist).
 local fistParts, handParts = {}, {}

@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Points = require(ReplicatedStorage.Shared.Config.Points)
 local Zombies = require(ReplicatedStorage.Shared.Config.Zombies)
 local Boss = require(ReplicatedStorage.Shared.Config.Boss)
+local Market = require(ReplicatedStorage.Shared.Config.Market)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Gore = require(script.Parent.Gore)
 local Survivors = require(script.Parent.Parent.Services.Survivors)
@@ -149,6 +150,9 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 		hum.Health = 0
 		if boss then
 			points, confirm = Boss.Points.Kill, zone == "Weak" and "head" or "kill"
+			for _, p in Survivors.list() do
+				PlayerData.addPassXP(p, Market.Pass.XP.Boss)
+			end
 		elseif kind == "knife" then
 			points, confirm = Points.Knife, "knife"
 			Survivors.heal(player, Upgrades.stat(player, "KnifeHeal"))

@@ -1,5 +1,5 @@
 return {
-	Version = "b7145695",
+	Version = "e0cbcf10",
 	Assets = {
 	Operator = {
 		{group="Head",bounds={1.04,1.167,1.18},at={0,5.546,0.025,0,0,0,1},parts={
@@ -14,13 +14,13 @@ return {
 			{name="RightPupil",shape="Block",slot="Hair",color="1c1a16",glow=false,size={0.045,0.042,0.01},cf={0.13,-0.004,-0.419,0,0,0,1}},
 			{name="RightLid",shape="Block",slot="SkinDark",color="485241",glow=false,size={0.13,0.025,0.016},cf={0.14,0.024,-0.415,0,0,0,1}},
 			{name="RightBrow",shape="Block",slot="Hair",color="1c1a16",glow=false,size={0.14,0.025,0.016},cf={0.14,0.064,-0.417,0,0,-0.06,0.998}},
-			{name="ShemaghUpper",shape="Block",slot="Hair",color="1c1a16",glow=false,size={0.74,0.08,0.84},cf={0,-0.101,-0.005,0,0,0,1}},
-			{name="ShemaghLower",shape="Block",slot="Hair",color="1c1a16",glow=false,size={0.76,0.3,0.84},cf={0,-0.271,-0.005,0,0,0,1}},
+			{name="ShemaghUpper",shape="Block",slot="Hair",color="1c1a16",glow=false,size={0.74,0.08,0.5},cf={0,-0.101,-0.175,0,0,0,1}},
+			{name="ShemaghLower",shape="Block",slot="Hair",color="1c1a16",glow=false,size={0.76,0.3,0.5},cf={0,-0.271,-0.175,0,0,0,1}},
 			{name="ShemaghNose",shape="Block",slot="Hair",color="1c1a16",glow=false,size={0.18,0.1,0.06},cf={0,-0.121,-0.435,0,0,0,1}},
-			{name="ShemaghFoldA",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.78,0.035,0.86},cf={0,-0.201,-0.005,0,0,0.02,1}},
-			{name="ShemaghFoldB",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.78,0.035,0.86},cf={0,-0.341,-0.005,0,0,-0.025,1}},
+			{name="ShemaghFoldA",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.78,0.035,0.52},cf={0,-0.201,-0.175,0,0,0.02,1}},
+			{name="ShemaghFoldB",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.78,0.035,0.52},cf={0,-0.341,-0.175,0,0,-0.025,1}},
 			{name="ShemaghTail",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.22,0.18,0.04},cf={0.12,-0.481,-0.355,0.125,-0.006,0.05,0.991}},
-			{name="NeckWrap",shape="Block",slot="Hair",color="1c1a16",glow=false,size={0.56,0.14,0.6},cf={0,-0.481,0.005,0,0,0,1}},
+			{name="NeckWrap",shape="Block",slot="Hair",color="1c1a16",glow=false,size={0.56,0.14,0.34},cf={0,-0.481,-0.125,0,0,0,1}},
 			{name="LeftEarCushion",shape="Block",slot="Webbing",color="4b4a3b",glow=false,size={0.05,0.28,0.32},cf={-0.375,-0.021,0.035,0,0,0,1}},
 			{name="LeftEarCup",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.1,0.26,0.3},cf={-0.44,-0.021,0.035,0,0,0,1}},
 			{name="LeftEarCupCap",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.03,0.18,0.22},cf={-0.505,-0.021,0.035,0,0,0,1}},

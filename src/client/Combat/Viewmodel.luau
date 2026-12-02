@@ -468,7 +468,7 @@ local ARM_SHIFT = Vector3.new(-0.08, 0.04, 0) -- hand off the held palm (camera 
 local leftFist, leftSleeve, leftForeZ
 -- (user 2026-12-02) the reload / guard left arm is R6 like the knife arm: one straight sleeve block with the Claude Design
 -- glove fist on the end (the posed forearm, its cuff and watch are hidden while it shows)
-local LEFT_R6_W = 0.28
+local LEFT_R6_W = 0.24 -- (0.28 read too big, user 2026-12-02)
 local leftR6
 local leftR6Watch = {} -- the watch copied onto the R6 arm
 do
@@ -543,6 +543,25 @@ do
 					table.insert(leftR6Watch, c)
 				end
 			end
+			-- the strap all the way round the R6 sleeve (the posed arm's strap only covered its top)
+			local top = forearm:FindFirstChild("StrapTop")
+			if top then
+				local band = Instance.new("Part")
+				band.Name = "WatchStrap"
+				band.Size = Vector3.new(LEFT_R6_W + 0.012, LEFT_R6_W + 0.012, top.Size.Z)
+				band.Color, band.Material = top.Color, top.Material
+				band.CanCollide, band.CanQuery, band.CanTouch, band.CastShadow, band.Massless = false, false, false, false, true
+				local rel = forearm.CFrame:ToObjectSpace(top.CFrame)
+				local z = leftR6.CFrame:PointToObjectSpace((forearm.CFrame * (rel + shift)).Position).Z
+				band.CFrame = leftR6.CFrame * CFrame.new(0, 0, z)
+				band:SetAttribute("R6Watch", 0)
+				band.Transparency = 1
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1 = leftR6, band
+				w.Parent = band
+				band.Parent = leftR6
+				table.insert(leftR6Watch, band)
+			end
 		end
 	end
 end
@@ -613,7 +632,7 @@ end
 -- then "no just the Knife not the others"): it hides the posed right arm, sleeve, glove and hand and shows ONE straight
 -- block along the forearm, a glove-coloured end where the fist was, the handle through the middle of that end (its left
 -- arm is already hidden: SIMPLE.Knife away). Every other melee and every gun keeps its arms and hands.
-local R6_W, R6_END, R6_LEN = 0.28, 0.26, 3.6 -- the block's cross-section, its glove end, the sleeve run off the screen
+local R6_W, R6_END, R6_LEN = 0.22, 0.26, 3.6 -- (0.28 covered too much, user 2026-12-02) -- the block's cross-section, its glove end, the sleeve run off the screen
 -- the block's line, sleeve -> grip, in grip space: fitted with the knife's hold (2026-12-01) so the block runs from the handle
 -- down to the bottom right toward the camera like the user's screenshot (the posed forearm's line was -0.166, 0.412, -0.726)
 local FORE_GRIP = Vector3.new(0.989, 0.102, 0.107).Unit
@@ -873,31 +892,31 @@ local LEFT = {
 -- gun's LeftGrip; mag = block on the mag; out = the mag's way out; bolt = block from the Bolt part (slap = a spot on the
 -- left of the receiver instead, for right-side bolts); boltVia = how it comes in to it; belt / port = shotgun loading spots.
 -- (2026-12-02: the R6 left arm rises from the bottom left (ARM_HOLD) and the Claude Design glove fist sits beside each
--- gun's fore-end, back of the hand to the camera: fists re-solved in Play so the glove clears the gun, Play scan)
+-- gun's fore-end, back of the hand to the camera: re-solved in Play for the 0.24 arm, no glove part inside the gun)
 local SIMPLE = {
-	SMG = { fist = Vector3.new(-0.1, -0.12, 0), mag = Vector3.new(0, -0.27, -0.36), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
-	Shotgun = { fist = Vector3.new(0, -0.155, 0), belt = Vector3.new(-0.3, -0.6, -0.35), port = Vector3.new(0, -0.08, -0.3) }, -- port + SHELL_IN_HAND unchanged: the shell still enters the port at the same spot (and the fist stays under the trigger guard)
-	MG = { fist = Vector3.new(-0.12, -0.12, 0), mag = Vector3.new(-0.12, -0.27, -0.4), slap = Vector3.new(-0.17, 0.12, -0.2) },
-	Coachgun = { fist = Vector3.new(-0.1, -0.1, 0.02), reach = BREAK_SHOULDER },
-	Ranger = { fist = Vector3.new(-0.1, -0.19, -0.04), mag = Vector3.new(0, -0.17, -0.28), slap = Vector3.new(-0.15, 0.15, -0.28) },
-	Patriot = { fist = Vector3.new(-0.04, -0.05, -0.04), mag = Vector3.new(0, -0.31, -0.43), slap = Vector3.new(-0.15, 0.14, -0.28) },
-	Speakeasy = { fist = Vector3.new(-0.12, -0.08, 0), mag = Vector3.new(0, -0.29, -0.27), slap = Vector3.new(-0.15, 0.16, -0.28) },
+	SMG = { fist = Vector3.new(-0.12, -0.16, 0), mag = Vector3.new(0, -0.27, -0.36), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
+	Shotgun = { fist = Vector3.new(-0.1, -0.235, 0), belt = Vector3.new(-0.3, -0.6, -0.35), port = Vector3.new(0, -0.08, -0.3) }, -- port + SHELL_IN_HAND unchanged: the shell still enters the port at the same spot (and the fist stays under the trigger guard)
+	MG = { fist = Vector3.new(-0.16, -0.16, 0), mag = Vector3.new(-0.12, -0.27, -0.4), slap = Vector3.new(-0.17, 0.12, -0.2) },
+	Coachgun = { fist = Vector3.new(-0.16, -0.18, 0.02), reach = BREAK_SHOULDER },
+	Ranger = { fist = Vector3.new(-0.1, -0.23, -0.04), mag = Vector3.new(0, -0.17, -0.28), slap = Vector3.new(-0.15, 0.15, -0.28) },
+	Patriot = { fist = Vector3.new(-0.14, -0.15, -0.04), mag = Vector3.new(0, -0.31, -0.43), slap = Vector3.new(-0.15, 0.14, -0.28) },
+	Speakeasy = { fist = Vector3.new(-0.1, -0.04, 0), mag = Vector3.new(0, -0.29, -0.27), slap = Vector3.new(-0.15, 0.16, -0.28) },
 	-- box guns (2026-11-25)
-	Rattler = { fist = Vector3.new(-0.04, -0.02, 0), mag = Vector3.new(0, -0.3, -0.2), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
+	Rattler = { fist = Vector3.new(-0.04, 0.02, 0), mag = Vector3.new(0, -0.3, -0.2), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
 	Brigand = { fist = Vector3.new(-0.12, -0.18, 0), mag = Vector3.new(0, -0.27, -0.42), slap = Vector3.new(-0.15, 0.14, -0.28) },
 	Mauler = { fist = Vector3.new(-0.17, -0.195, -0.12), mag = Vector3.new(0, -0.33, -0.335), bolt = Vector3.new(-0.06, 0.02, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) }, -- 0.11 left, 0.12 fwd: the wrist sat 0.10 in the drum (E10)
-	Hammer = { fist = Vector3.new(-0.12, -0.06, 0), mag = Vector3.new(-0.06, -0.26, -0.38), slap = Vector3.new(-0.175, 0.17, -0.2) },
-	Longbow = { fist = Vector3.new(0, -0.085, 0), mag = Vector3.new(0, -0.14, -0.33), slap = Vector3.new(-0.15, 0.14, -0.2) },
-	ArcCoil = { fist = Vector3.new(-0.1, -0.195, -0.06), mag = Vector3.new(0, -0.17, -0.33), slap = Vector3.new(-0.155, 0.19, -0.25) },
+	Hammer = { fist = Vector3.new(-0.22, -0.04, 0), mag = Vector3.new(-0.06, -0.26, -0.38), slap = Vector3.new(-0.175, 0.17, -0.2) },
+	Longbow = { fist = Vector3.new(-0.1, -0.165, 0), mag = Vector3.new(0, -0.14, -0.33), slap = Vector3.new(-0.15, 0.14, -0.2) },
+	ArcCoil = { fist = Vector3.new(-0.12, -0.195, -0.06), mag = Vector3.new(0, -0.17, -0.33), slap = Vector3.new(-0.155, 0.19, -0.25) },
 	Thumper = { fist = Vector3.new(-0.12, -0.24, 0.02), reach = BREAK_SHOULDER }, -- 0.03 lower: off the fat fore-end's belly (0.021 in, E10)
 	-- Armoury II: mag spots from each kit's Mag bounds (bottom + a little up). Kestrel is a bullpup (mag behind the grip);
 	-- the Vandal's long mag sits in the raked grip and drops out along it, its empty reload slaps the slide's left side
-	Kestrel = { fist = Vector3.new(-0.04, -0.14, 0), mag = Vector3.new(0, -0.2, 0.26), bolt = Vector3.new(-0.05, 0, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
+	Kestrel = { fist = Vector3.new(-0.04, -0.1, 0), mag = Vector3.new(0, -0.2, 0.26), bolt = Vector3.new(-0.05, 0, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
 	Bulwark = { fist = Vector3.new(-0.12, -0.2, 0), mag = Vector3.new(0, -0.25, -0.23), bolt = Vector3.new(-0.05, 0, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },
-	Vandal = { fist = Vector3.new(-0.09, -0.12, -0.02), mag = Vector3.new(0, -0.43, 0.05), out = Vector3.new(0, -0.966, 0.259), slap = Vector3.new(-0.1, 0.14, -0.2) }, -- the wrist cuff sat 0.02 in the guard plate (E10)
+	Vandal = { fist = Vector3.new(-0.11, -0.16, -0.02), mag = Vector3.new(0, -0.43, 0.05), out = Vector3.new(0, -0.966, 0.259), slap = Vector3.new(-0.1, 0.14, -0.2) }, -- the wrist cuff sat 0.02 in the guard plate (E10)
 	-- the crossbow reloads with the plain long-gun reload: the hand dips under the rail to the quiver and back; the
 	-- loaded bolt (Arrow group) hides while the chamber is empty
-	Quarrel = { fist = Vector3.new(-0.12, -0.12, 0) }, -- (Play scan: at -0.08 the block's corner sat in the fore-end)
+	Quarrel = { fist = Vector3.new(-0.14, -0.18, 0) }, -- (Play scan: at -0.08 the block's corner sat in the fore-end)
 	-- the fire axe's haft: the block fist on LeftGrip (the posed hand stood open beside the haft); hold = where its
 	-- straight forearm comes from at rest (camera space): low left, so it crosses diagonally instead of filling the bottom
 	-- (fist = grip-space offset off LeftGrip; hold = where the straight forearm comes from, camera space)

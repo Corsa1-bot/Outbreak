@@ -69,7 +69,8 @@ end
 
 function Survivors.anyStanding(): boolean
 	for p in playing do
-		if Survivors.standing(p) then
+		-- (a player Second Wind is about to stand back up counts: the match must not end in those 3 s)
+		if Survivors.standing(p) or p:GetAttribute("SecondWindPending") then
 			return true
 		end
 	end
@@ -156,7 +157,9 @@ local function goDown(player, hum, root)
 	-- Second Wind: once per match, back up on your own after 3 s
 	if Upgrades.stat(player, "SecondWind") > 0 and not secondWindUsed[player] then
 		secondWindUsed[player] = true
+		player:SetAttribute("SecondWindPending", true)
 		task.delay(3, function()
+			player:SetAttribute("SecondWindPending", nil)
 			if player:GetAttribute("Downed") then
 				Survivors.revive(player)
 			end

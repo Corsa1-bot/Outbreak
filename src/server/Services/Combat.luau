@@ -327,6 +327,26 @@ local function onFire(player, name, origin, shots)
 	if (origin - root.Position).Magnitude > 8 then
 		return
 	end
+	-- the shot for everyone else to see and hear (FX/Others): where each bullet ended up
+	do
+		local ends = {}
+		for i, s in shots do
+			if i > 12 then
+				break
+			end
+			local dir = type(s) == "table" and s[1]
+			if typeof(dir) == "Vector3" and dir.Magnitude > 0.5 then
+				local hp = s[3]
+				table.insert(ends, if typeof(hp) == "Vector3" then hp else origin + dir.Unit * math.min(cfg.Range or 200, 200))
+			end
+		end
+		local others = Remotes.get("OthersShot")
+		for _, p in game:GetService("Players"):GetPlayers() do
+			if p ~= player then
+				others:FireClient(p, { shooter = player, gun = name, origin = origin, ends = ends })
+			end
+		end
+	end
 	local scale = mag == 1 and Upgrades.stat(player, "LastRoundMult") or 1
 	if cfg.Projectile or cfg.Chain or cfg.Cone then
 		local s = shots[1]

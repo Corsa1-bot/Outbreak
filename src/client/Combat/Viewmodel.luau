@@ -466,23 +466,8 @@ do
 		leftFist:SetAttribute("GloveTip", Vector3.zAxis)
 		leftFist:SetAttribute("GloveLeft", true)
 		leftFist:SetAttribute("GloveArm", LEFT_R6_W) -- the glove sized to the R6 arm, as on the Claude Design sleeve
-		local lb, lp
-		for _, d in arms.model:GetDescendants() do
-			if d.Name == "BackOfHand" and d:FindFirstAncestor("LeftArm") then
-				lb = d
-			elseif d.Name == "Palm" and d:FindFirstAncestor("LeftArm") then
-				lp = d
-			end
-		end
-		local backDir = Vector3.yAxis
-		if lb and lp then
-			local v = forearm.CFrame:VectorToObjectSpace(lb.Position - lp.Position)
-			v = Vector3.new(v.X, v.Y, 0)
-			if v.Magnitude > 1e-4 then
-				backDir = v.Unit
-			end
-		end
-		leftFist:SetAttribute("GloveBack", backDir)
+		-- the back of the glove on the forearm's +Y (simpleArm keeps +Y up, so the camera above sees the padded back)
+		leftFist:SetAttribute("GloveBack", Vector3.yAxis)
 		local m = Instance.new("Motor6D")
 		m.Part0, m.Part1, m.C0 = forearm, leftFist, FIST_AT
 		m.Parent = leftFist

@@ -155,13 +155,11 @@ local function goDown(player, hum, root)
 	end)
 	prompt.Parent = root
 	-- Second Wind: once per match, back up on your own after 3 s
-	player:SetAttribute("DbgSW", tostring(Upgrades.stat(player, "SecondWind")) .. "/" .. tostring(secondWindUsed[player]) .. "/" .. tostring(Upgrades.stat(player, "MaxHealthAdd")))
 	if Upgrades.stat(player, "SecondWind") > 0 and not secondWindUsed[player] then
 		secondWindUsed[player] = true
 		player:SetAttribute("SecondWindPending", true)
 		task.delay(3, function()
 			player:SetAttribute("SecondWindPending", nil)
-			player:SetAttribute("DbgSW2", tostring(player:GetAttribute("Downed")) .. "/" .. tostring(Survivors.body(player) ~= nil) .. "/" .. tostring(workspace:GetAttribute("GameState")))
 			if player:GetAttribute("Downed") then
 				Survivors.revive(player)
 			end

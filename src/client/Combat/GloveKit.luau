@@ -167,15 +167,90 @@ local function dress(host: BasePart, g)
 	end
 end
 
+-- ── the block glove (user 2026-12-02): the simple hands (the R6 arm's end, the reload fist, the bolt-action fist) are one
+-- plain block each, which the detailed dressing above never saw, so they showed no glove. A block hand carries
+-- attributes GloveTip (host-local unit vector to the finger end) and GloveBack (to the back of the hand); it takes the
+-- glove's colour + material and a cut-down set of the same details, sized to the block:
+--   * a leather cap over the finger end and a leather palm face
+--   * a padded panel on the back, a row of three knuckle plates across the back at the finger end
+--   * a strap round the wrist end with the velcro tab on the back, a stitch line down the back
+local blockOf = {} -- host -> its pieces (redressed when the host is resized, e.g. the Hawk's thinner R6 arm)
+local sizeConns = {}
+local current
+
+local function dressBlock(host: BasePart, g)
+	for _, p in blockOf[host] or {} do
+		pieces[p] = nil
+		p:Destroy()
+	end
+	local mine = {}
+	blockOf[host] = mine
+	local function add(name, size, off, color, material)
+		table.insert(mine, piece(host, name, size, off, color, material))
+	end
+	local tip = host:GetAttribute("GloveTip") :: Vector3
+	local back = (host:GetAttribute("GloveBack") or Vector3.yAxis) :: Vector3
+	tip, back = tip.Unit, back.Unit
+	local side = tip:Cross(back).Unit
+	-- host-local box of a size along (tip, back, side) at a point (t, b, s) in those axes
+	local s = host.Size
+	local L = math.abs(tip:Dot(s))
+	local B = math.abs(back:Dot(s))
+	local S = math.abs(side:Dot(s))
+	local function box(lt, lb, ls)
+		local v = tip * lt + back * lb + side * ls
+		return Vector3.new(math.abs(v.X), math.abs(v.Y), math.abs(v.Z))
+	end
+	local function at(t, b, sd)
+		return tip * t + back * b + side * sd
+	end
+	host.Color, host.Material, host.Reflectance = g.Color, g.Material or Enum.Material.Leather, g.Reflectance or 0
+	local panel = g.Color:Lerp(Color3.new(0, 0, 0), 0.18)
+	local strap = panel:Lerp(Color3.new(0, 0, 0), 0.25)
+	local e = 0.006 -- how far a face piece stands proud
+	-- leather: the finger end and the palm face
+	add("Cap", box(0.012, B * 1.02, S * 1.02), at(L / 2 + e / 2, 0, 0), LEATHER, Enum.Material.Leather)
+	add("Palm", box(L * 0.7, 0.01, S * 0.86), at(L * 0.05, -B / 2 - e / 2, 0), LEATHER, Enum.Material.Leather)
+	-- the back: a padded panel, the knuckle guard at the finger end, a stitch line between
+	add("Pad", box(L * 0.42, 0.011, S * 0.8), at(-L * 0.02, B / 2 + e, 0), panel, Enum.Material.Fabric)
+	for i = -1, 1 do
+		add("Knuckle", box(L * 0.2, 0.016, S * 0.27), at(L * 0.36, B / 2 + e, i * S * 0.31), PLATE)
+	end
+	add("Stitch", box(L * 0.4, 0.004, 0.006), at(-L * 0.02, B / 2 + e + 0.007, 0), STITCH)
+	-- the wrist: a strap round the far end, the velcro tab on the back
+	add("Strap", box(math.min(0.05, L * 0.22), B * 1.08, S * 1.08), at(-L / 2 + math.min(0.05, L * 0.22) / 2, 0, 0), strap, Enum.Material.Fabric)
+	add("Tab", box(math.min(0.04, L * 0.18), 0.016, S * 0.45), at(-L / 2 + math.min(0.05, L * 0.22) / 2, B * 0.54 + 0.008, S * 0.12), VELCRO, Enum.Material.Fabric)
+	if not sizeConns[host] then
+		sizeConns[host] = host:GetPropertyChangedSignal("Size"):Connect(function()
+			if current then
+				dressBlock(host, current)
+			end
+		end)
+	end
+end
+
+-- a block hand made after apply() ran (or a new one): dress it with the glove being worn
+function GloveKit.add(host: BasePart)
+	if current then
+		dressBlock(host, current)
+	end
+end
+
 -- put glove g's pieces on every hand in `model` (clears the last ones)
 function GloveKit.apply(model: Model, g)
+	current = g
 	for p in pieces do
 		p:Destroy()
 	end
 	pieces = {}
+	blockOf = {}
 	for _, host in model:GetDescendants() do
 		if host:IsA("BasePart") and not host.Name:match("^Glove_") then
-			dress(host, g)
+			if host:GetAttribute("GloveTip") then
+				dressBlock(host, g)
+			else
+				dress(host, g)
+			end
 		end
 	end
 	if not conn then

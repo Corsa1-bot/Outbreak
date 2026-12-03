@@ -3,6 +3,9 @@
 -- attribute; a copy of ReplicatedStorage.Models.Weapons[name], looks only (no collision, massless), welded to the hand
 -- with its Grip in the palm and its barrel along the arm (client FX/Others raises the arms into a hold). The owner's own
 -- client hides it (first person shows the viewmodel instead).
+-- Also the teammate pose state (2026-12-03): the owner's client sends (flags, pitch) on remote Pose when they change
+-- (sprint / crouch / slide / aim flags from FX/Others, look pitch in 3 deg steps, <= 10/s); stored as char attrs Pose +
+-- Pitch so every other client can pose them (FX/Others).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,13 +21,9 @@ local function clear(char)
 	end
 end
 
-local function build(player)
-	local char = player.Character
-	if not char then
-		return
-	end
+-- the gun `name` into a character's right hand (also used by the Studio Dev teammates in workspace.DevMates)
+function HeldGun.attach(char, name)
 	clear(char)
-	local name = player:GetAttribute("Weapon")
 	local hand = char:FindFirstChild("RightHand")
 	local models = ReplicatedStorage:FindFirstChild("Models")
 	local src = models and models:FindFirstChild("Weapons") and models.Weapons:FindFirstChild(name or "")
@@ -57,6 +56,31 @@ local function build(player)
 	char:SetAttribute("Holding", name)
 end
 
+local function build(player)
+	local char = player.Character
+	if char then
+		HeldGun.attach(char, player:GetAttribute("Weapon"))
+	end
+end
+
+local poseAt = {} -- player -> os.clock() of the last accepted Pose
+local function onPose(player, flags, pitch)
+	if type(flags) ~= "number" or type(pitch) ~= "number" or flags ~= flags or pitch ~= pitch then
+		return
+	end
+	local now = os.clock()
+	if now - (poseAt[player] or 0) < 0.05 then
+		return
+	end
+	poseAt[player] = now
+	local char = player.Character
+	if not char then
+		return
+	end
+	char:SetAttribute("Pose", bit32.band(math.floor(flags), 15))
+	char:SetAttribute("Pitch", math.clamp(math.floor(pitch + 0.5), -80, 80))
+end
+
 local function watch(player)
 	player:GetAttributeChangedSignal("Weapon"):Connect(function()
 		build(player)
@@ -75,6 +99,10 @@ function HeldGun.start()
 		watch(p)
 	end
 	Players.PlayerAdded:Connect(watch)
+	Players.PlayerRemoving:Connect(function(p)
+		poseAt[p] = nil
+	end)
+	require(ReplicatedStorage.Shared.Remotes).get("Pose").OnServerEvent:Connect(onPose)
 end
 
 return HeldGun

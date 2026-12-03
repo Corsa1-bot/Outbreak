@@ -1912,7 +1912,7 @@ function Viewmodel.reload(dur, empty)
 		gun.swapArg.empty = true
 		if RunService:IsStudio() then -- a keyed reload's tilt / fist offset to try (Poses.RELOAD.Longbow reads them)
 			gun.swapArg.devT, gun.swapArg.devTR = player:GetAttribute("DevSwapT"), player:GetAttribute("DevSwapTR")
-			gun.swapArg.devSide = player:GetAttribute("DevSwapSide")
+			gun.swapArg.devSide, gun.swapArg.devPocket = player:GetAttribute("DevSwapSide"), player:GetAttribute("DevSwapPocket")
 		end
 		gun.swapArg.track = spec and spec(gun.swapArg, true) or nil
 		local cues = gun.swapArg.track and gun.swapArg.track.cues or Poses.cues.magSwapEmpty

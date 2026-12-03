@@ -594,6 +594,7 @@ do
 	local SP, SR = V(0, 0.03, 0.01), V(5, 0, 1.5) -- the buck as it seats
 	Poses.RELOAD.Longbow = function(arg)
 		local T, TR, SIDE = arg.devT or T, arg.devTR or TR, arg.devSide or SIDE -- (Studio: DevSwapT / DevSwapTR / DevSwapSide)
+		local POCKET = arg.devPocket or POCKET -- (Studio: DevSwapPocket)
 		local out = arg.out
 		local at = arg.mag - arg.rest + out * 0.05 -- the hand's spot on the mag (0.05 under: the fist sat in the mag it carried)
 		local home = GRIP - arg.rest - SIDE
@@ -605,7 +606,7 @@ do
 			{ 0.17, at + out * 0.025 }, -- the thumb on the release: a tug
 			{ 0.22, clear }, { 0.25, clear + out * 0.02 }, -- straight out of the well
 			{ 0.29, clear + out * 0.02 + V(0.18, -0.12, 0.04) }, -- the flick
-			{ 0.35, pocket }, { 0.4, pocket, stop = true },
+			{ 0.35, pocket, stop = true }, { 0.4, pocket, stop = true },
 			{ 0.46, under + V(0.1, -0.06, 0.02) }, { 0.5, under, stop = true }, -- lined up under the well, a beat
 			{ 0.53, at + out * 0.06 }, { 0.555, at - out * 0.004 }, { 0.58, at, stop = true }, -- home, a hair past
 		}

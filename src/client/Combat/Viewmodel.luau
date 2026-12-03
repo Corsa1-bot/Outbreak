@@ -175,10 +175,12 @@ local CYLINDER_OUT = -0.03 -- swung out this much further off the frame (grip X;
 -- 0.01 in the frame); the loader and its seat go with it. A turn past 90 only slid the rear band along the frame.
 -- while the bolt is worked the gun goes out and up, muzzle left, so its right side (knob + the hand) faces the eye
 -- and the haul back stays on screen (review 2026-11-28: it sat low and centred, the hand behind the scope / off-screen)
-local BOLT_POSE = CFrame.new(-0.02, 0.08, -0.15) * CFrame.Angles(rad(6), rad(15), rad(10))
+-- (2026-12-03: and 0.5 further out, so the knob and the R6 glove on it stay ~1 stud from the eye instead of 0.58: there the
+-- glove filled a third of the screen over the scope)
+local BOLT_POSE = CFrame.new(0, -0.05, -0.5) * CFrame.Angles(rad(4), rad(10), rad(20))
 local BOLT_TUG = CFrame.new(0, -0.01, 0.03) * CFrame.Angles(rad(3), 0, rad(3))
 local BOLT_CYCLE, BOLT_LIFT, BOLT_TRAVEL = 0.92, rad(-60), 0.15 -- bolt-action cycle (s), handle turn, draw back
-local BOLT_GRAB = Vector3.new(0.13, 0.05, 0) -- where the fist sits off the knob (gun right, up, back): over its outside, clear of the stock
+local BOLT_GRAB = Vector3.new(0.2, 0.02, 0.02) -- where the fist sits off the knob (gun right, up, back): on its outside, the glove clear of the receiver (Play scan: <=0.04 off the knob)
 local BOLT_ON = 0.02 -- the block arm fades in from this c (and out by 1 - this) over BOLT_FADE of the cycle (~0.14 s)
 local BOLT_FADE = 0.15
 -- the cycle, keyed (u of BOLT_CYCLE): the right hand leaves the grip for the knob, lifts it, hauls it back, runs it home,
@@ -749,9 +751,9 @@ local function boltHand(gun, c, cam, scoped)
 	local swing = math.clamp(fade * 1.4 - 0.4, 0, 1)
 	local shoulder = cam:PointToWorldSpace(BOLT_RISE:Lerp(dev.boltShoulder or BOLT_SHOULDER, swing * swing * (3 - 2 * swing)))
 	local dir = (point - shoulder).Unit
-	-- the back of the glove (gun right, up, back): out to the gun's right and a little down, so the palm closes on the knob
-	-- from the right and the glove stays beside the receiver (user 2026-12-03: with the back up it sat over the scope)
-	local back = hand:VectorToWorldSpace(dev.boltBack or Vector3.new(1, -0.35, 0))
+	-- the back of the glove (gun right, up, back): out to the gun's right, so the palm closes on the knob from the right and
+	-- the glove stays beside the receiver (user 2026-12-03: with the back up it sat over the scope)
+	local back = hand:VectorToWorldSpace(dev.boltBack or Vector3.xAxis)
 	back = (back - dir * back:Dot(dir)).Unit
 	boltFist.CFrame = CFrame.lookAt(point, point + dir, back) -- (the glove's back is the fist's +Y)
 	local mid = point - dir * (FIST_SIZE.Z / 2 + boltArm.Size.Z / 2)

@@ -538,8 +538,7 @@ def dress():
     COLL.append(((127.6, 3.5, 44.5), (14.4, 7, 2.0)))
     place('chainlink(1.6, 7)', 140.2, 45.25, 90, 0, 'Courtyard', 'cl16')   # visual stop in the Edge_G2 slot (motel SE corner to the fence)
     place('oil_drum("teal", 3)', 121.5, 44.5, 0, 0, 'Motel', 'drumS3'); place('oil_drum("blue", 1)', 133.8, 44.5, 50, 0, 'Motel', 'drumS4')                                        # strip beside the stair-B skirt: no wedging
-    for c, sz in (((110, 1.5, POOL[3] + .3), (29, 3, .6)), ((POOL[0] - .3, 1.5, 14), (.6, 3, 25)), ((POOL[1] + .3, 1.5, 14), (.6, 3, 25)),
-                  ((115, 1.5, POOL[2] - .3), (19, 3, .6))): FENCE.append((c, sz))              # pool edge (steps gap x 96..105 on the north side)
+    # no invisible pool-edge colliders: the drained pool is walkable (user 2026-12-03: 'a barrier the whole pool ... blocks player')
     for k, (x, z, yw) in enumerate(((102, POOL[3] + 2.9, 0), (115, POOL[3] + 2.9, 0), (POOL[1] + 2.9, 7, 90), (POOL[0] - 2.9, 18, 90), (115, POOL[2] - 2.9, 0))):
         place('sawhorse(%d)' % (k % 2 + 1), x, z, yw, 0, 'Pool', 'saw%d' % (k % 2))           # barricades round the drained pool
     place('pool_ladder()', POOL[1] - 4, POOL[3] + .4, 180, .1, 'Pool'); place('diving_board()', 110, POOL[3] + 3.5, 0, .1, 'Pool')

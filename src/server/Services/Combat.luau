@@ -12,9 +12,11 @@ local Gore = require(script.Parent.Parent.Zombie.Gore)
 local Blast = require(script.Parent.Blast)
 local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Kill = require(ReplicatedStorage.Shared.Modules.Kill)
+local ClientLog = require(script.Parent.ClientLog)
 
 local Combat = {}
 local last = {}
+local reloads = {} -- player -> { token, finish = fn, doneAt } of the mag reload running now
 
 -- tell every other client (FX/Others draws it: shots from the shooter's gun, swings as a pose + whoosh)
 local function toOthers(player, data)
@@ -106,6 +108,7 @@ end
 local function stopReload(player)
 	player:SetAttribute("Reloading", false)
 	player:SetAttribute("ReloadToken", nil)
+	reloads[player] = nil
 end
 
 -- Switch the held weapon, parking the old gun's ammo and taking out the new one's.
@@ -129,6 +132,8 @@ function Combat.equip(player, name: string)
 	last[player] = t
 	t.equipAt = os.clock()
 	t.burstN = 0
+	-- the last gun's booked slot doesn't hold the new one (a Longbow shot would block a pistol for a second)
+	t.due = math.min(t.due or 0, t.equipAt + 0.1)
 end
 
 -- Fresh gun in a slot with full ammo, level 1, in your hands.
@@ -236,12 +241,18 @@ local function bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale)
 	end
 	local to = hitPos - origin
 	if to.Magnitude > cfg.Range or to.Magnitude < 0.01 or to.Unit:Dot(dir) < 0.97 then
+		ClientLog.reject(player, "aim")
 		return false
 	end
-	if (hit.Position - hitPos).Magnitude > hit.Size.Magnitude + 5 then
+	-- the shooter saw the zombie up to ~a round trip + the interpolation buffer ago: a running one has moved on since
+	-- (co-op desync 2026-12-03: hits on runners were thrown away on a laggy connection). Allow its speed x 0.35 s.
+	local moved = math.min(hit.AssemblyLinearVelocity.Magnitude * 0.35, 12)
+	if (hit.Position - hitPos).Magnitude > hit.Size.Magnitude + 5 + moved then
+		ClientLog.reject(player, "hitFar")
 		return false
 	end
 	if workspace:Raycast(origin, to * 0.97, mapParams()) then
+		ClientLog.reject(player, "wall")
 		return false
 	end
 	local f = cfg.Falloff
@@ -288,13 +299,38 @@ local function dealer(player, name, cfg)
 	end
 end
 
+-- The client predicts Mag / Reserve / Weapon with its own local attribute writes, and those stick until the server's
+-- value CHANGES: a client that drifted (a reload we refused, an equip inside the 0.1 s gate) kept firing shots we threw
+-- away, with no change coming to correct it. A shot refused for those reasons sends our values back on remote Equip
+-- (client Combat/Loadout), at most once a second.
+local function resync(player)
+	local t = last[player] or {}
+	last[player] = t
+	local now = os.clock()
+	if now - (t.syncAt or 0) < 1 then
+		return
+	end
+	t.syncAt = now
+	Remotes.get("Equip"):FireClient(player, {
+		weapon = player:GetAttribute("Weapon"),
+		mag = player:GetAttribute("Mag"),
+		reserve = player:GetAttribute("Reserve"),
+		reloading = player:GetAttribute("Reloading") == true,
+	})
+end
+
 -- Rate, burst and charge: shots inside a burst come at Rate; after Burst shots the next needs BurstGap;
--- a Charge gun needs its wind-up since it came out and between shots. 25% slack for latency.
+-- a Charge gun needs its wind-up since it came out and between shots.
+-- A schedule, not a per-shot spacing (co-op desync 2026-12-03): shots leave the client evenly but a congested link
+-- delivers them in clumps, and the old "since the last one < 75 % of the gap" check threw most of a clump away (no
+-- damage, no ammo taken, the client's instant ragdoll undone). Each accepted shot books the next slot one gap later
+-- (`due`); a shot is taken up to JITTER s early against that schedule, so clumps pass and the long-run rate is still
+-- capped at exactly Rate (stricter than the old 1.33x).
+local JITTER = 0.6
 local function fireGate(player, cfg, rate): boolean
 	local t = last[player] or {}
 	last[player] = t
 	local now = os.clock()
-	local since = now - (t.fire or 0)
 	local gap = 1 / rate
 	if cfg.Charge then
 		if now - (t.equipAt or 0) < cfg.Charge * 0.75 then
@@ -302,16 +338,20 @@ local function fireGate(player, cfg, rate): boolean
 		end
 		gap += cfg.Charge
 	end
-	if since < gap * 0.75 then
+	local due = t.due or 0
+	if now < due - JITTER then
 		return false
 	end
+	if now > due + gap then
+		t.burstN = 0 -- idle since the last booked slot: a fresh burst
+	end
+	local slot = math.max(due, now)
+	t.due = slot + gap
 	if cfg.Burst then
-		if since >= (gap + (cfg.BurstGap or 0)) * 0.75 then
-			t.burstN = 1
-		elseif (t.burstN or 0) >= cfg.Burst then
-			return false
-		else
-			t.burstN = (t.burstN or 0) + 1
+		t.burstN = (t.burstN or 0) + 1
+		if t.burstN >= cfg.Burst then
+			t.burstN = 0
+			t.due += cfg.BurstGap or 0
 		end
 	end
 	t.fire = now
@@ -324,25 +364,48 @@ end
 local function onFire(player, name, origin, shots)
 	local cfg = gun(name)
 	if not cfg or typeof(origin) ~= "Vector3" or type(shots) ~= "table" or #shots < 1 or #shots > (cfg.Pellets or 1) then
+		ClientLog.reject(player, "badShot")
 		return
 	end
 	local _, root = Survivors.body(player)
-	if not root or player:GetAttribute("Weapon") ~= name then
+	if not root then
+		ClientLog.reject(player, "noBody")
+		return
+	end
+	if player:GetAttribute("Weapon") ~= name then
+		ClientLog.reject(player, "weapon:" .. tostring(player:GetAttribute("Weapon")) .. "~=" .. tostring(name))
+		resync(player)
 		return
 	end
 	if player:GetAttribute("Reloading") then
-		if not cfg.ShellTime then
+		local r = reloads[player]
+		if cfg.ShellTime then
+			stopReload(player) -- a shotgun fires out of its shell-by-shell reload
+		elseif r and os.clock() >= r.doneAt - 0.35 then
+			-- the client's reload ended a moment before ours (its Reload remote came in late): finish it now, take the shot
+			r.finish()
+		else
+			ClientLog.reject(player, "reloading")
 			return
 		end
-		stopReload(player) -- a shotgun fires out of its shell-by-shell reload
 	end
 	local mag = player:GetAttribute("Mag") or 0
 	local rate = cfg.Rate * Upgrades.stat(player, "FireRateMult")
-	if mag <= 0 or not fireGate(player, cfg, rate) then
+	if mag <= 0 then
+		ClientLog.reject(player, "empty")
+		resync(player)
+		return
+	end
+	if not fireGate(player, cfg, rate) then
+		ClientLog.reject(player, "rate")
 		return
 	end
 	player:SetAttribute("Mag", mag - 1)
-	if (origin - root.Position).Magnitude > 8 then
+	-- the camera vs the server's copy of the body: the body replicates behind the client, so a moving shooter (sprint,
+	-- slide ~34, dash ~90 studs/s) gets their speed x 0.3 s on top of the 8 studs
+	local slack = 8 + math.min(root.AssemblyLinearVelocity.Magnitude * 0.3, 24)
+	if (origin - root.Position).Magnitude > slack then
+		ClientLog.reject(player, "origin")
 		return
 	end
 	-- the shot for everyone else to see and hear (FX/Others): where each bullet / pellet ended up. Area guns only flash
@@ -593,11 +656,12 @@ end
 
 local function onReload(player, name)
 	local cfg = gun(name)
-	if not cfg or not Survivors.body(player) or player:GetAttribute("Reloading") or player:GetAttribute("Weapon") ~= name then
+	if not cfg or not Survivors.body(player) or player:GetAttribute("Reloading") then
 		return
 	end
 	local size = Combat.magSize(player, name)
-	if player:GetAttribute("Mag") >= size or player:GetAttribute("Reserve") <= 0 then
+	if player:GetAttribute("Weapon") ~= name or player:GetAttribute("Mag") >= size or player:GetAttribute("Reserve") <= 0 then
+		resync(player) -- the client is reloading a gun / mag we don't see: it gets our numbers back
 		return
 	end
 	player:SetAttribute("Reloading", true)
@@ -626,15 +690,17 @@ local function onReload(player, name)
 		return
 	end
 	local time = (player:GetAttribute("Mag") == 0 and cfg.ReloadEmpty or cfg.Reload) * speed
-	task.delay(time, function()
+	local function finish()
 		if not live() then
 			return
 		end
-		local take = math.min(size - player:GetAttribute("Mag"), player:GetAttribute("Reserve"))
+		local take = math.max(0, math.min(Combat.magSize(player, name) - player:GetAttribute("Mag"), player:GetAttribute("Reserve")))
 		player:SetAttribute("Mag", player:GetAttribute("Mag") + take)
 		player:SetAttribute("Reserve", player:GetAttribute("Reserve") - take)
 		stopReload(player)
-	end)
+	end
+	reloads[player] = { finish = finish, doneAt = os.clock() + time }
+	task.delay(time, finish)
 end
 
 -- slot 1/2 = gun slots, 3 = knife
@@ -681,6 +747,7 @@ function Combat.start()
 	end
 	Players.PlayerRemoving:Connect(function(p)
 		last[p] = nil
+		reloads[p] = nil
 		fuelUsed[p] = nil
 		combos[p] = nil
 	end)

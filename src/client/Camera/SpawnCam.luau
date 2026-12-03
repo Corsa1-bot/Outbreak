@@ -247,13 +247,38 @@ function SpawnCam.play()
 	if dist < MIN_DIST then
 		p2 = eye + (p0 - eye) * 0.25
 	end
-	local p1 = p0:Lerp(p2, 0.45) + Vector3.yAxis * 4
+	local p1 = p0:Lerp(p2, 0.45) + Vector3.yAxis * 2
 	local p3 = eye
+	-- the curve must stay clear too (Last Stop spawns you indoors: the way in is a window or door); else fly the
+	-- straight clear line
+	local last = p0
+	for i = 1, 24 do
+		local q = bezier(p0, p1, p2, p3, i / 24)
+		local step = q - last
+		if step.Magnitude > 0.05 and clearDist(last, step.Unit, step.Magnitude, rayParams(char)) < step.Magnitude - 0.05 then
+			p1, p2 = p0:Lerp(eye, 0.4), p0:Lerp(eye, 0.85)
+			break
+		end
+		last = q
+	end
+	local parts = {}
+	for _, d in char:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			table.insert(parts, d)
+		end
+	end
+	local function bodyFade(v)
+		for _, d in parts do
+			d.LocalTransparencyModifier = v
+		end
+	end
 	local baseFov = Settings.get("Fov")
 	local shake = Settings.get("Shake")
 
 	local camera = workspace.CurrentCamera
-	camera.CameraType = Enum.CameraType.Scriptable
+	-- the camera stays Custom underneath, so its first-person zoom settles during the flight and nothing jumps or
+	-- zooms on hand-back; we draw over it after the camera module every frame
+	camera.CameraType = Enum.CameraType.Custom
 	camera.CameraSubject = hum
 	effects(true)
 	gui.Enabled = true
@@ -275,7 +300,7 @@ function SpawnCam.play()
 		skip:Disconnect()
 		camera.CFrame = CFrame.lookAt(eye, eye + fwd)
 		camera.FieldOfView = baseFov
-		camera.CameraType = Enum.CameraType.Custom
+		bodyFade(1) -- first person: the camera module's own fade already counts you as hidden
 		if hum.Parent then
 			camera.CameraSubject = hum
 		end
@@ -322,7 +347,8 @@ function SpawnCam.play()
 			local jit = rush * rush * 0.012 * shake
 			cf *= CFrame.Angles(math.noise(n, 0.3) * jit, math.noise(n, 7.1) * jit, roll + math.noise(n, 3.7) * jit * 0.6)
 			camera.CFrame = cf
-			camera.Focus = head.CFrame -- the body fades as the camera reaches it (the camera module's own fade)
+			-- the body shows until the camera is about to enter the head (the module hides it; we draw over that)
+			bodyFade(math.clamp((2.4 - (pos - eye).Magnitude) / 1.4, 0, 1))
 			camera.FieldOfView = 56 + (104 - 56) * smooth(0.15, 0.95, u) * (1 - smooth(0.97, 1, u) * 0.2)
 			drawStreaks(rush, dt)
 			drawVignette(1.45 - 0.8 * smooth(0.1, 1, u), smooth(0, 0.6, u))

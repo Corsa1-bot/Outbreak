@@ -337,7 +337,7 @@ function SpawnCam.play()
 					w.Volume *= 1.4
 				end
 			end
-			if not rushed and t >= HOLD + DIVE - 0.32 then
+			if not rushed and t >= HOLD + DIVE - 0.16 then -- (its pass-by peaks ~0.08 s in: lands on the entry)
 				rushed = true
 				Sfx.play("DashRush")
 			end

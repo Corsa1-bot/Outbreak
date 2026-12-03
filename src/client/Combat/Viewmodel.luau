@@ -1891,6 +1891,16 @@ function Viewmodel.reload(dur, empty)
 		gun.swapArg.empty = true
 		gun.swapArg.track = spec and spec(gun.swapArg, true) or nil
 		local cues = gun.swapArg.track and gun.swapArg.track.cues or Poses.cues.magSwapEmpty
+		local boltAt = gun.boltAction and gun.swapArg.track and gun.swapArg.track.boltAt
+		if boltAt then
+			-- (the Longbow) the right hand chambers it with the bolt cycle from boltAt (the update ties the cycle to u): its
+			-- sounds at the cycle's own beats, as after a shot
+			table.insert(cues, { boltAt + BOLT_CYCLE * 0.3 / dur, "BoltUp" })
+			table.insert(cues, { boltAt + BOLT_CYCLE * 0.68 / dur, "BoltHome" })
+			table.sort(cues, function(a, b)
+				return a[1] < b[1]
+			end)
+		end
 		play(Poses.magSwap, dur, gun.swapArg, nil, cues)
 		return
 	end
@@ -2115,6 +2125,10 @@ local function update(dt)
 			end
 			grip, left, magY, magHidden, locked, pumpZ = action.pose(u, action.arg)
 			pumpZ = pumpZ or 0
+			local boltAt = gunNow.boltAction and action.pose == Poses.magSwap and action.arg.track and action.arg.track.boltAt
+			if boltAt and u >= boltAt then
+				gunNow.cycleAt = action.start + boltAt * action.dur -- the reload's bolt cycle runs with u (DevPoseU freezes it)
+			end
 			if action.from then
 				local b = (now - action.start) / MELEE_BLEND
 				if b < 1 then

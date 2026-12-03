@@ -575,6 +575,27 @@ local kestrel = swapSpec({ tilt = { V(-0.04, 0.2, 0.04), V(12, 12, -52) }, pull 
 Poses.RELOAD.Kestrel = function(arg)
 	return kestrel(arg, true)
 end
+-- Longbow (bolt-action, a box mag under the receiver; user 2026-12-03 "the arms are off the gun completely and its not
+-- smooth"): the plain swap rolled the long rifle 26 deg about the elbow, so it swung up and right with the right hand
+-- off the screen while the left was at the pocket. Now a small, low tilt keeps the gun where it is with the right hand on
+-- its grip; the left hand takes the mag straight out, fetches the fresh one, seats it (the gun bucks) and goes back to the
+-- fore-end; then the right hand chambers a round with the same bolt cycle as after a shot (t.boltAt: Viewmodel runs the
+-- cycle from that u). The swap runs in LONGBOW_SWAP of the time, the bolt after it.
+local LONGBOW_SWAP = 0.7
+local longbow = swapSpec({ tilt = { V(-0.03, 0.03, -0.04), V(10, 4, -12) }, clear = 0.1, fetch = 0.13, magGap = 0.05,
+	seat = { V(0, 0.03, 0.01), V(5, 0, 1.5) } })
+Poses.RELOAD.Longbow = function(arg)
+	local t = longbow(arg, false) -- the tac path (no charge: the bolt does it)
+	local k = LONGBOW_SWAP
+	for _, track in { t.hand, t.grip, t.arm, t.cues } do
+		for _, key in track do
+			key[1] *= k
+		end
+	end
+	t.magOff, t.tossAt, t.newAt, t.magHome = t.magOff * k, t.tossAt * k, t.newAt * k, t.magHome * k
+	t.boltAt = 0.6 -- the right hand leaves the grip for the knob as the left settles on the fore-end
+	return t
+end
 -- Bulwark (7.62): the fresh mag comes in nose-forward and rocks back into the well; a heavier buck; side charging handle
 Poses.RELOAD.Bulwark = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, fetch = 0.13, clear = 0.065, lineup = 0.1, early = 0.82, wrap = V(-0.04, -0.14, 0.04),
 	-- (Anim Lab: straight in, no rock-in (review E6); ref Lachmann-762 8:59. lineup 0.1 + a lighter mag: review B1, the gap was a

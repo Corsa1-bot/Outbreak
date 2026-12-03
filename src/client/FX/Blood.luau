@@ -100,7 +100,7 @@ function Blood.splat(pos, normal, size, stick)
 		end
 	end
 	Fx.disc(pos, normal, size, DARK, 20, stick)
-	for i = 1, math.random(1, 3) do
+	for i = 1, if Quality.low() then 1 else math.random(1, 3) do -- (one fleck on a low device budget)
 		local spot = at((math.random() - 0.5) * size * 1.5, (math.random() - 0.5) * size * 1.5)
 		if under(spot, normal) then
 			Fx.disc(spot + normal * 0.004 * i, normal, size * (0.2 + math.random() * 0.35), DARK, 20, stick)

@@ -131,3 +131,9 @@
 ## 2026-12-03 spawn fly-in (#482)
 - A scripted camera that hands back to first person: keep CameraType Custom underneath and draw over it after the camera module (Camera+25). Going Scriptable left the module's zoom at 12 studs, so the hand-back jumped out and zoomed in again; read camera.CFrame before overwriting it to land exactly on the live eye.
 - Clear-view raycasts: recast from the ORIGIN with the skipped part excluded. Recasting from a skipped part's surface can start inside a roof mesh and miss it (the dive flew through the Last Stop roof). Invisible colliders (Colliders.WallNNN) stand in for mesh walls that have no collision, so treat them as blocking.
+
+## 2026-12-03 perf pass (perf-qol)
+- Measure script cost with ScriptProfilerService from execute_luau (Client): ClientStart(player, hz) / ClientStop(player) / ClientRequestData(player) + OnNewData, then DeserializeJSON -> Categories / Nodes / Functions, TotalDuration in SECONDS. Studio caps Play at 60 fps, so frame dt hides cost: compare script ms/frame, PhysicsStepTimeMs, part counts.
+- Take TestLock BEFORE touching the Outbreak-studio checkout, even for a second: a checkout under another lane's Play swapped its branch (restored from `git -C ../Outbreak-studio reflog`).
+- Per-frame loops for things far from the camera are the cheap wins: the menu-campfire sitters were posed every frame of a match (0.23 ms). Gate any new per-frame visual on distance / screen.
+- Short-lived FX go through pools + FX/Quality caps (Fx.burst, blood drops, discs, casings, teammate tracers, Sfx voices). A zombie body is ~77 parts: placing and shadowing it is what costs.

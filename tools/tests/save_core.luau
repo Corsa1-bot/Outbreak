@@ -170,5 +170,29 @@ do
 	check("store values are copies", store:GetAsync("k").a.b == 1)
 end
 
+-- 5. Config/Grants: a listed player gets whole sets written into Owned and saved; idempotent; new items on next join;
+-- still owned after the entry is gone
+do
+	local Grants = require("../../src/shared/Config/Grants")
+	local sets = Grants[10589337931]
+	check("10589337931 is listed for skins, bundles, gloves", sets and table.find(sets, "AllSkins") and table.find(sets, "AllBundles") and table.find(sets, "AllGloves"))
+	local cat = { AllSkins = { "Skin:A", "Skin:B" }, AllBundles = { "Skin:B", "Glove:X" }, AllGloves = { "Glove:X", "Glove:Y" } }
+	local store = Core.mockStore()
+	local A = server(store, "A")
+	local d = A.open("u1", 1)
+	local n = Core.applyGrants(d.Owned, sets, cat)
+	check("first join grants every item once (no dupes)", n == 4, n)
+	A.save(snap(d), 2, true)
+	local B = server(store, "B")
+	local e = B.open("u1", 3)
+	check("grants survive save -> load", e.Owned["Skin:A"] and e.Owned["Skin:B"] and e.Owned["Glove:X"] and e.Owned["Glove:Y"])
+	check("next join adds nothing (idempotent)", Core.applyGrants(e.Owned, sets, cat) == 0)
+	table.insert(cat.AllSkins, "Skin:New")
+	check("a new catalogue skin is granted on the next join", Core.applyGrants(e.Owned, sets, cat) == 1 and e.Owned["Skin:New"])
+	B.save(snap(e), 4, true)
+	local f = server(store, "C").open("u1", 5)
+	check("still owned with the entry removed (no grants applied)", f.Owned["Skin:New"] and f.Owned["Glove:Y"])
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 process.exit(failed)

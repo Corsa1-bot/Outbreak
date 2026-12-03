@@ -117,6 +117,21 @@ function Core.acquire(old, session, now: number, force: boolean?)
 	return rec, "ok"
 end
 
+-- Config/Grants: add every key of the listed sets (catalogue = { [set name] = { keys } }) to owned. Returns how many
+-- were new (0 = nothing to save); unknown set names are skipped.
+function Core.applyGrants(owned, sets, catalogue): number
+	local added = 0
+	for _, name in if type(sets) == "table" then sets else {} do
+		for _, k in catalogue[name] or {} do
+			if owned[k] ~= true then
+				owned[k] = true
+				added += 1
+			end
+		end
+	end
+	return added
+end
+
 -- newest RECEIPTS_KEEP purchase ids of both copies
 function Core.mergeReceipts(old, new)
 	local all = union(old, new)

@@ -9,6 +9,7 @@
 --     codes / flags merged so they only grow; one write at a time per player (asks meanwhile coalesce); every 60 s,
 --     on every buy / unlock / gift / level-up, on leave (frees the lock), and at shutdown (BindToClose waits).
 --   * Robux: PlayerData.receipt grants once per PurchaseId and returns true only after the save that holds it.
+--   * Config/Grants: listed players get whole catalogue sets added to Owned and saved on every join (permanent).
 --   * Admins own every skin, glove, finisher and Customise item: worked out from the catalogues (setAdminAll), never
 --     saved per item, so new items are included. What an admin GIVES someone is a normal saved unlock.
 -- Studio: the real DataStore is off (NoSave). Workspace attr DevMockSave = true (set in Edit before Play) uses an
@@ -23,6 +24,7 @@ local Levels = require(ReplicatedStorage.Shared.Config.Levels)
 local Market = require(ReplicatedStorage.Shared.Config.Market)
 local SkinConfig = require(ReplicatedStorage.Shared.Config.Skins)
 local ShopConfig = require(ReplicatedStorage.Shared.Config.Shop)
+local Grants = require(ReplicatedStorage.Shared.Config.Grants)
 local Core = require(script.Parent.ProfileCore)
 
 local STUDIO = RunService:IsStudio()
@@ -72,6 +74,23 @@ local function allKeys()
 		end
 	end
 	return ALL
+end
+
+-- Config/Grants sets -> their keys in the current catalogues
+local function grantCatalogue()
+	local c = { AllSkins = {}, AllBundles = {}, AllGloves = {} }
+	for _, s in SkinConfig.List do
+		table.insert(c.AllSkins, "Skin:" .. s.Key)
+	end
+	for _, b in Market.Bundles do
+		for _, item in b.Items do
+			table.insert(c.AllBundles, item)
+		end
+	end
+	for _, g in Market.Gloves do
+		table.insert(c.AllGloves, "Glove:" .. g.Key)
+	end
+	return c
 end
 
 -- ── load: take the lock (waiting for a server that is still saving this player), retried with backoff
@@ -412,7 +431,17 @@ local function onJoin(player)
 	receipts[player] = data.Receipts
 	PlayerData.publishCrates(player)
 	player:SetAttribute("SkillBonus", if data.SkillBonus > 0 then data.SkillBonus else nil)
+	-- permanent grants (Config/Grants): written into Owned and saved (Studio mock: DevGrantUser stands in for the id)
+	local uid = if MOCK and workspace:GetAttribute("DevGrantUser") then workspace:GetAttribute("DevGrantUser") else player.UserId
+	local sets = Grants[uid]
+	local granted = if sets then Core.applyGrants(owned[player], sets, grantCatalogue()) else 0
+	if sets then
+		print(("[PlayerData] Grants for %s (%s): %d new item(s)"):format(player.Name, table.concat(sets, ", "), granted))
+	end
 	player:SetAttribute("Loaded", true)
+	if granted > 0 then
+		task.spawn(PlayerData.save, player)
+	end
 end
 
 local function onLeave(player)

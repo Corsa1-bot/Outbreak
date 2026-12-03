@@ -216,6 +216,11 @@
 - User: "glove model in here is too large". A hand-placed preview camera breaks when the model changes: glove previews go through UI/GlovePreview (camera fitted to the shared Config/GloveModel parts at the box's nearest face, a margin, the same framing for every glove; emblems don't count).
 - User: bundle-only items go FIRST in shop lists (grouped by bundle, BUNDLE tag, SEE BUNDLE jumps to it) "for exposure"; the buy action is the filled primary button, VIEW the outline one.
 - A Play session you started can have a human in it: an InputBegan log showed real clicks while my scripted clicks ran (the page switched to LOADOUT under me). Log InputBegan ~10 s before driving menus with user_mouse_input, and wait while someone is clicking.
+- Bleed-out timer pauses while a teammate is reviving you (DownedUntil pushed like Freeze) (user 2026-12-03).
+
+## 2026-12-03 downed pose (downed-pose)
+- User: "Downed player model needs to be made, right now when down the other player sees you as up". FX/Others lies a Downed teammate on the ground from the replicated Downed attr (joints only: the root and the revive prompt on it stay put). Pose solved by FK on the Operator C0/C1 chain in Edit (a clone's C0 edits move its parts in Edit; light it with a Highlight, the place is night), then checked in Play on a DevMates stand-in.
+- Never key a cache by Instance in a weak-keyed table (__mode "k"): the entry goes whenever Lua holds no other reference to that Instance, even while it lives. FX/Others' rigs reset ~2x per 8 s (the downed body fell over again each time; teammate pose weights snapped to 0). Strong table + prune when char.Parent is nil.
 
 ## 2026-12-03 co-op desync (coop-desync-fix)
 - User (live 2-player match): a teammate's "primary stopped working ... shots weren't registering, zombies were spawning on top of them (not rendering)" right after the jukebox. The jukebox was a red herring (2 neon tweens + one Sound, no client path). Server shot refusals are silent, and the shooter's instant ragdoll (World/Ragdolls) hides the zombie and shows it again 1 s later where it now stands: a laggy link became an invisible horde popping up on top of the player. Ragdoll calls now pause after 2 undos in 10 s, or at ping > 300 ms.

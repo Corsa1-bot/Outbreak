@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local Quality = require(script.Parent.Parent.FX.Quality)
 
 local RANGE = 110
 local NEAR_ALWAYS = 20 -- studs: crawlers this close are posed even off screen (their arms can reach into view)
@@ -119,7 +120,7 @@ local function step(dt: number)
 			continue
 		end
 		local d = (root.Position - cam).Magnitude
-		if d > RANGE then
+		if d > RANGE * Quality.distanceScale() then -- (x0.6 in Performance mode)
 			continue
 		end
 		-- (zombie LOD 2026-12-03) off screen and not right beside you: not posed this frame (nobody sees it; the cycle

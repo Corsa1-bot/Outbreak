@@ -13,14 +13,13 @@ function Zombies.modelOf(inst)
 end
 
 -- Humanoid states a zombie never uses, switched off on the server rig (Zombie/Rig) and on each client's copy
--- (World/ZombieLod) so the state machine never tests for them (user 2026-12-03: "the rest we dont actually use can be
--- cleaned up"). Kept on: Running / RunningNoPhysics / Freefall / Landed (walking, drops off ledges; window vaults are
--- an anchored tween), Physics, Dead (death + Gore.ragdoll). Jumping stays as it was: off since the first rig (nothing
--- jumps, pathing has AgentCanJump = false). FallingDown has been off all along too, so Blast's
--- ChangeState(FallingDown) is ignored, and GettingUp only ever follows FallingDown / Ragdoll.
+-- (World/ZombieLod) (user 2026-12-03: "the rest we dont actually use can be cleaned up"). Kept on: Running /
+-- RunningNoPhysics / Freefall / Landed (walking, drops off ledges; window vaults are an anchored tween), Physics, Dead
+-- (death + Gore.ragdoll), and GettingUp: Blast's ChangeState(FallingDown) DOES knock a zombie down even with FallingDown
+-- disabled, and with GettingUp off it stayed down for good (measured in Play). Jumping stays as it was: off since the
+-- first rig (nothing jumps; pathing has AgentCanJump = false).
 Zombies.UNUSED_STATES = {
-	"Climbing", "Swimming", "Jumping", "FallingDown", "Ragdoll", "Seated", "GettingUp", "Flying", "PlatformStanding",
-	"StrafingNoPhysics",
+	"Climbing", "Swimming", "Jumping", "FallingDown", "Ragdoll", "Seated", "Flying", "PlatformStanding", "StrafingNoPhysics",
 }
 
 function Zombies.trimStates(hum: Humanoid)

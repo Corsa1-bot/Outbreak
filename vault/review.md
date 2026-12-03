@@ -76,6 +76,7 @@ F. UI
 - F3 Effects: each kind of effect reads as its own thing (gun wisps vs rolling gas vs steam vs dust); no one flipbook reused where it looks wrong.
 - F4 Hit feedback: a headshot (gun or melee, any slot) reads different from a body hit (hitmarker colour/size, sound, red damage number vs white), driven by the server's hit result; check world-anchored UI shows in a capture (AlwaysOnTop billboards render nothing); measure head vs body damage for a pistol, a shotgun and a melee.
 - F5 Progress UI (battle pass, level bars) is checked at a state OTHER than the start (/passxp, /money): the "you are here" marker follows the saved value, the list opens scrolled to it, and every reward slot that should have an item draws an icon + label (no blank or raw "Kind:Key" cells).
+- F6 Sound cues: every zombie action that changes the map (a plank torn off, a window breached) and every player action (repair, buy) plays a cue at its spot; log the Sound (IsPlaying, PlaybackLoudness > 0, position) in Play for each one.
 
 ## Feedback log (one line per round: what the user caught that review missed)
 - 2026-11-23 r5: floating spills, crude shop stacks, missing glass, compressor unreadable, see-through roller doors, doors into unwalkable rooms, grass under floors, car in a building, grass bumps, floating barriers, rails cutting the gallery, bullets stopped by decor.
@@ -112,3 +113,4 @@ F. UI
 - 2026-12-03 headshots (user): melee had no head multiplier at all and gun headshots that didn't kill showed the same white marker as a body hit. -> F4.
 - 2026-12-03 battle pass (user): the gold box only ever sat on tier 1 and free tiers 1 and 3 (every odd free tier) were empty; both only show away from a fresh save. -> F5.
 - 2026-12-03 instant ragdoll (user): "when killing zombies they dont ragdoll instantly": #442's 0.32 s death stagger plus ~14 frames of replication made the body go limp 24 and fall 38 frames after the shot. -> E27.
+- 2026-12-03 barrier sounds (user): zombies tearing planks made no sound at all and the repair mallet taps were disliked. -> F6.

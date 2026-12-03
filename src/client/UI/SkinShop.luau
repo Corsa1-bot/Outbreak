@@ -189,6 +189,7 @@ require(script.Parent.Parent.Preload).later("skins", function()
 end, 9)
 
 local featured = Market.Bundles[1].Key
+local jumpToBundle -- (bundle key, item): that bundle on the banner, the item on its showcase (end of file)
 local bundleCards = {}
 local draw
 for i, b in Market.Bundles do
@@ -347,12 +348,20 @@ for i, c in Market.Crates do
 	end)
 end
 
--- GLOVES: swatch, name, BUY / WEAR / WORN
+-- GLOVES: swatch, name, BUY / WEAR / WORN. Bundle-only gloves come FIRST, grouped by bundle (in the bundle row's
+-- order), with a BUNDLE tag in the bundle's colour; SEE BUNDLE puts that bundle on the banner with the glove on show
+-- (user 2026-12-03: "display bundle only at the very start of the list ... gives players more exposure to it").
+-- The rest follow in Config/Market order.
 local gloveList = hlist(tabBodies.GLOVES)
 local gloveCards = {}
-local order = 0
-for _, g in Market.Gloves do
-	order += 1
+local BUNDLE_AT = {} -- bundle key -> its place in the bundle row
+for i, bd in Market.Bundles do
+	BUNDLE_AT[bd.Key] = i
+end
+for gi, g in Market.Gloves do
+	local bkey = Market.BundleOnly["Glove:" .. g.Key]
+	local bd = bkey and Market.BundleByKey[bkey]
+	local order = if bd then BUNDLE_AT[bkey] * 100 + (table.find(bd.Items, "Glove:" .. g.Key) or 0) else 10000 + gi
 	local f = card(gloveList, order, 220)
 	-- the glove itself in its skin (Shared/Modules/GloveSkin), lying across the card, back of the hand up
 	-- (fitted inside the window with a margin, the same framing for every glove: UI/GlovePreview)
@@ -370,10 +379,19 @@ for _, g in Market.Gloves do
 	end
 	txt({ Text = g.Name, TextSize = 24, TextXAlignment = LEFT, Position = UDim2.fromOffset(16, 106), Size = UDim2.fromOffset(188, 30), Parent = f })
 	local sub = txt({ FontFace = Theme.Body, TextSize = 17, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(16, 134), Size = UDim2.fromOffset(188, 22), Parent = f })
+	if bd then
+		local tagBg = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(204, 111), Size = UDim2.fromOffset(66, 20), BackgroundColor3 = bd.Color, BorderSizePixel = 0, Parent = f })
+		txt({ Text = "BUNDLE", TextSize = 14, TextColor3 = Theme.Ink, Size = UDim2.fromScale(1, 1), Parent = tagBg })
+	end
 	local b, label = W.button({ Text = "", TextSize = 20, Position = UDim2.fromOffset(16, 162), Size = UDim2.fromOffset(188, 38), Parent = f })
-	gloveCards[g.Key] = { g = g, sub = sub, b = b, label = label }
+	gloveCards[g.Key] = { g = g, sub = sub, b = b, label = label, bundle = bkey }
 	b.Activated:Connect(function()
 		local owned = g.Credits == 0 or ownedSet()["Glove:" .. g.Key]
+		if bkey and not owned then
+			Sfx.play("MenuClick")
+			jumpToBundle(bkey, "Glove:" .. g.Key)
+			return
+		end
 		if b:GetAttribute("Disabled") then
 			return
 		end
@@ -571,10 +589,11 @@ function draw()
 	for key, c in gloveCards do
 		local owned = c.g.Credits == 0 or set["Glove:" .. key] == true
 		local worn = wearing == key
-		c.sub.Text = if worn then "WEARING" elseif owned then "OWNED" elseif c.g.Credits then commas(c.g.Credits) .. " C" elseif Market.BundleOnly["Glove:" .. key] then "BUNDLE ONLY" else "BATTLE PASS"
+		local inBundle = c.bundle and not owned
+		c.sub.Text = if worn then "WEARING" elseif owned then "OWNED" elseif c.g.Credits then commas(c.g.Credits) .. " C" elseif inBundle then Market.BundleByKey[c.bundle].Name .. " BUNDLE" else "BATTLE PASS"
 		c.sub.TextColor3 = if worn then Theme.Khaki elseif c.g.Credits and not owned then CREDIT else Theme.Dim
-		c.label.Text = if worn then "WORN" elseif owned then "WEAR" elseif c.g.Credits then "BUY" else "LOCKED"
-		c.b:SetAttribute("Disabled", (worn or (not owned and (c.g.Credits == nil or credits < c.g.Credits))) or nil)
+		c.label.Text = if worn then "WORN" elseif owned then "WEAR" elseif c.g.Credits then "BUY" elseif inBundle then "SEE BUNDLE" else "LOCKED"
+		c.b:SetAttribute("Disabled", (worn or (not owned and not inBundle and (c.g.Credits == nil or credits < c.g.Credits))) or nil)
 	end
 	xpPassL.Text = if player:GetAttribute("XPPass") then "OWNED" else "R$ " .. Market.XPPass.Robux
 	xpPassB:SetAttribute("Disabled", player:GetAttribute("XPPass") or nil)
@@ -658,5 +677,12 @@ RunService.Heartbeat:Connect(function()
 		setShowcase()
 	end
 end)
+
+jumpToBundle = function(bkey: string, item: string)
+	featured, lastFeatured = bkey, bkey
+	setShowcase()
+	draw()
+	showItem(item)
+end
 
 return page

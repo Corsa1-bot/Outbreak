@@ -365,8 +365,8 @@ function handlers.Gust(ev)
 end
 
 function WeaponFX.start()
-	-- the first blast of a match had no fire: its textures were still loading
-	task.spawn(function()
+	-- the first blast of a match had no fire: its textures were still loading (a background job after the priority set)
+	require(script.Parent.Parent.Preload).later("weaponfx", function()
 		local list = {}
 		for _, set in { T, N, ARC_KIT } do
 			for _, e in set do
@@ -374,7 +374,7 @@ function WeaponFX.start()
 			end
 		end
 		game:GetService("ContentProvider"):PreloadAsync(list)
-	end)
+	end, 2)
 	Net.on("WeaponFX", function(ev)
 		local fn = type(ev) == "table" and handlers[ev.kind]
 		if fn then

@@ -9,6 +9,7 @@ local Skips = require(ReplicatedStorage.Shared.Config.SoundSkips)
 local Fx = require(script.Parent.Fx)
 local Quality = require(script.Parent.Quality)
 local Settings = require(script.Parent.Parent.Settings)
+local Preload = require(script.Parent.Parent.Preload)
 
 local MAX_VARY = 0.03 -- pitch changes stay subtle (user)
 local VOICES = 10 -- copies of one sound playing at once, at most (fewer on a low device budget)
@@ -58,11 +59,25 @@ for name, s in Sounds do
 		sound.RollOffMinDistance = s.Loop and 6 or (s.Near or 4)
 		sound.RollOffMaxDistance = s.Loop and (s.Far or 40) or (s.Far or 60)
 		sound.Looped = s.Loop == true
-		sound.Parent = group
 		skip[sound] = Skips[id]
 		table.insert(templates[name], sound)
 	end
 end
+-- the templates go into their groups (and start loading) after the priority set (Client/Preload): ~400 takes asked
+-- for at once at boot queued in front of the arms, the equipped gun and its sounds. A take played before then loads
+-- on its own clone.
+Preload.later("sfx", function()
+	local list = {}
+	for _, takes in templates do
+		for _, sound in takes do
+			sound.Parent = sound.SoundGroup
+			table.insert(list, sound)
+		end
+	end
+	pcall(function()
+		game:GetService("ContentProvider"):PreloadAsync(list)
+	end)
+end, 1)
 
 local function pick(name)
 	local takes = templates[name]
@@ -145,12 +160,32 @@ function Sfx.now(name, template, cfg, at)
 			end
 		end)
 	end
-	task.delay(math.max(sound.TimeLength, 3) / sound.PlaybackSpeed + 0.2, function()
-		sound:Destroy()
-		if holder then
-			holder:Destroy()
-		end
-	end)
+	-- clean-up after its length; a take still loading has TimeLength 0, so wait for it (a 6 s radio call would stop at 3 s)
+	local function bury()
+		task.delay(math.max(sound.TimeLength, 3) / sound.PlaybackSpeed + 0.2, function()
+			sound:Destroy()
+			if holder then
+				holder:Destroy()
+			end
+		end)
+	end
+	if sound.IsLoaded then
+		bury()
+	else
+		local done = false
+		sound.Loaded:Once(function()
+			if not done then
+				done = true
+				bury()
+			end
+		end)
+		task.delay(20, function()
+			if not done then
+				done = true
+				bury()
+			end
+		end)
+	end
 	return sound
 end
 

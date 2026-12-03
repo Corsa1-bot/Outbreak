@@ -1,4 +1,5 @@
 -- Server entry point: boots every service in order.
+local T0 = os.clock()
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -48,4 +49,4 @@ for _, name in { "DevPrompt", "Freeze", "CeilingCaps", "Physics", "PlayerData", 
 	require(Services[name]).start()
 end
 
-print(("[Outbreak] server started (v%s)"):format(Config.Version))
+print(("[Outbreak] server started (v%s) in %.2f s, %.2f s game time"):format(Config.Version, os.clock() - T0, time()))

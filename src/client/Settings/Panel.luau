@@ -198,6 +198,9 @@ end
 
 local function label(row, f)
 	text({ Text = row.label, TextSize = 24, Position = UDim2.fromOffset(16, 0), Size = UDim2.fromOffset(CONTROL_X - 32, 54), Parent = f })
+	if row.desc then
+		text({ Text = row.desc, TextSize = 18, TextColor3 = Theme.Dim, Position = UDim2.fromOffset(16, 42), Size = UDim2.fromOffset(CONTROL_X - 32, 24), Parent = f })
+	end
 end
 
 local listening -- key row waiting for a key: {id, button}
@@ -508,7 +511,7 @@ for _, row in Config.Rows do
 	if row.head then
 		header(row.head, parent)
 	else
-		local f = rowFrame(parent)
+		local f = rowFrame(parent, row.desc and 72 or nil)
 		if row.kind ~= "info" and row.kind ~= "code" and row.kind ~= "soon" then
 			label(row, f)
 			f.MouseEnter:Connect(function()

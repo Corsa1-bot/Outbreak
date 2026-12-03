@@ -2,7 +2,11 @@
 -- Quality.scale() is 1 at full quality (visuals unchanged) and drops toward 0.35 when the player's graphics slider is
 -- low, or, on Automatic, when the frame rate sags (a phone, an old laptop, a horde on screen). Effects use it to cap
 -- what they keep alive (casings, blood drops, decals, tracers, voices) and how many particles a burst throws.
+-- Performance mode (Settings PerfMode, user 2026-12-03: "add performance mode in settings") pins the lowest budget
+-- whatever the slider or frame rate says; FX/PerfMode does the rest (post effects, shadows, particle rates, lifetimes).
 local RunService = game:GetService("RunService")
+
+local Settings = require(script.Parent.Parent.Settings)
 
 local Quality = {}
 
@@ -48,7 +52,29 @@ function Quality.scale(): number
 	if type(dev) == "number" then
 		return dev
 	end
+	if Settings.get("PerfMode") then
+		return Quality.LOWEST
+	end
 	return fromSlider() or fpsScale
+end
+
+Quality.LOWEST = 0.35
+
+-- Performance mode on (looks only: every gameplay number stays the same)
+function Quality.perf(): boolean
+	return Settings.get("PerfMode") == true
+end
+
+-- Detail distances (zombie LOD, eye glows ...) are multiplied by this: shorter in performance mode.
+Quality.PERF_DISTANCE = 0.6
+function Quality.distanceScale(): number
+	return if Quality.perf() then Quality.PERF_DISTANCE else 1
+end
+
+-- Lifetimes of client-side leftovers (casings, mags, corpses, gibs) are multiplied by this.
+Quality.PERF_LIFE = 0.4
+function Quality.lifeScale(): number
+	return if Quality.perf() then Quality.PERF_LIFE else 1
 end
 
 function Quality.low(): boolean

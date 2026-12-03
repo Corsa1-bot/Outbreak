@@ -136,6 +136,15 @@ return {
 	ShutterRoll = { Id = 9113560792, Volume = 0.95, Pitch = 1.05, Vary = 0.02, StartAt = 0.62, Length = 2.6, Near = 14, Far = 160 },
 	ChainDrop = { Id = 9113760230, Volume = 0.8, Pitch = 0.95, Vary = 0.02, Near = 10, Far = 110 },
 	DebrisFall = { Id = 9120957463, Volume = 0.6, Pitch = 0.95, Vary = 0.02, Near = 14, Far = 160 },
+	-- Window barriers (World/BarrierSounds, at the plank). User 2026-12-03: "i dont like the sound for repairing barriers"
+	-- (#483's gavel / mallet taps 9125573400 / 605 / 847) and "no noise at all when a zombie breaks down a wood plank":
+	-- a plank nailed on = a dull solid wood thunk + one hammer-on-nail tap just after it; a plank torn off = a wood
+	-- crack / splinter, ~1.4x the thunk's level (a warning, not a bang). PSE, measured in Play with PlaybackLoudness:
+	-- thunks one hit, peak 164-263, gone by 0.2 s; nail takes = the FIRST hit only (Length; 9114756916 skips 0.15 s);
+	-- cracks one burst, peak 274-299 (the crate crunch skips 0.3 s of silence).
+	BarrierBoard = { Ids = { 9120885468, 9120885223, 9126267420 }, Volume = 0.45, Pitch = 1, Vary = 0.03, VolVary = 0.08, Near = 6, Far = 45, Group = "SFX" },
+	BarrierNail = { Ids = { 9114755819, 9114756916 }, Volume = 0.3, Pitch = 1.05, Vary = 0.03, VolVary = 0.1, Length = 0.17, Delay = 0.08, Near = 5, Far = 40, Group = "SFX" },
+	BarrierBreak = { Ids = { 9120801707, 9120965080, 9126242455 }, Volume = 0.5, Pitch = 1, Vary = 0.03, VolVary = 0.08, Length = 0.9, Near = 8, Far = 60, Group = "SFX" },
 	BossCharge = { Id = 9120051054, Volume = 0.7, Pitch = 0.6, Vary = 0.02, StartAt = 0.45, Length = 2.2, Near = 20, Far = 220 },
 	BuyGun = { Id = 9113728625, Volume = 0.5, Pitch = 1, Group = "UI" },
 	GunGrab = { Id = 9114701864, Volume = 0.45, Pitch = 1, Vary = 0.05 },

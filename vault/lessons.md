@@ -171,3 +171,16 @@
 
 ## 2026-12-03 battle pass fixes (pass-fixes)
 - User: "the gold highlight box ... its only for level 1 so you cant see what level you are actually at" + "1 and 3 need a reward". The box marked the NEXT tier and the one-off scroll ran before the save's PassXP arrived (track always opened on tier 1; Studio NoSave = tier 0 too): the gold box now sits on the CURRENT tier and the track re-scrolls on tier change / menu open. The free row had every odd tier empty in Config/Market: free row now blank only at 5/11/17; new kinds Money:N / Boost:min drawn by PassPanel and given by Services/Market (Crate:Key was given but never drawn). Test a pass at tier > 0 with /passxp.
+
+## 2026-12-03 instant ragdoll (instant-ragdoll)
+- User: "when killing zombies they dont ragdoll instantly". Measured in Studio (no lag): Died 3 frames after the shot, motors gone at 24 (#442's 0.32 s anchored stagger), then the body hung 14 more frames before it moved (newly loose parts waiting on replication). Fix: no stagger; the shooter's client calls the kill with the server's own maths (Shared/Modules/Kill, a lower bound) and swaps in a ragdolled local copy the same frame (World/Ragdolls); the server ragdolls in the same step and gives the corpse to the killer (RagdollOwner), then the copy's state is written onto the real parts.
+- A client can't see network ownership: BasePart.ReceiveAge reads 0 for server-owned parts in Studio too. Hand-overs check themselves (show the real parts, keep the copy simulating hidden, take it back if the real torso drifts > 0.8 stud / 15 deg).
+- Humanoid.Health is clamped to MaxHealth: "hum.Health = 400" on a 140-max zombie is 140 (my shotgun "didn't kill" tests). Set MaxHealth first.
+- BallSocketConstraint twist sign = +X rotation of Attachment1 vs Attachment0 (twist limits 0..60 kept +30, pushed -30 back to 0); R15 rig attachments have identity rotation, so twist = the motor's bend about X (knee bend negative, elbow / hip flex positive). The cone (UpperAngle) never limits bends about X.
+- Studio Settings > Network > IncomingReplicationLag (settings().Network.IncomingReplicationLag from execute_luau) fakes ping in Play: test anything client-predicted at 0.15 and set it back to 0.
+- A Motor6D swapped for a BallSocketConstraint of the same name still answers FindFirstChild("Waist"): probes must check IsA("Motor6D").
+
+## 2026-12-03 barrier sounds (barrier-sounds)
+- User: "i dont like the sound for repairing barriers" (#483 gavel/mallet taps) + "no noise at all when a zombie breaks down a plank". Barrier sounds go server -> "Plank" remote -> client Sfx (SFX slider, voice caps); never a raw server Sound (it skipped the volume sliders).
+- Repair prompts now have a DevPrompt hook (workspace DevPrompt = "<window name>" nails one plank on): register every new prompt.
+- PlaybackLoudness reads 0 in Edit: measure in Play. Preload, then measure each take alone on Heartbeat; 19 takes at once hitched 0.4 s and smeared the envelopes.

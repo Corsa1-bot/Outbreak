@@ -68,6 +68,7 @@ E. Weapons + feel
 - E24 Melee hand seating (in Play, every frame of each swing): in the weapon's Grip frame the right fist's blocks touch or wrap the handle on all four sides, worst gap <= 0.01 (fingers, palm, heel, fingertips); the Karambit's index finger through the ring. Video-copied moves (Karambit, melee_gate VIDEO_FLIPS) are exempt from E20's 30 deg/frame: <= 135 deg/frame, no sample spiking past 1.8x both neighbours, mid-flip frames skip tip <= 0.5 / size; side-by-side sheet (video frame | ours at the same time) before PR. The fist is straight in line with the forearm (no wrist bend, user 2026-11-30).
 - E25 Melee swings in Play (karambit round 4): a full-speed video_capture of every swing, spaced and clicked fast (combos), frame-stepped for pops; melee_gate's hand speed <= 0.3 screen/frame and <= 30 deg/frame on every VISIBLE frame (frames with the fist and tip both off screen are free); a per-frame scan of EVERY rig part (LeftArm, sleeves, cuffs, watch) on screen other than the right forearm/hand and the weapon; the inspect's last frame equals the rest.
 - E26 Camera motion (bob, sway, roll, FOV kicks) is subtle by default: at full sprint the eye moves <= ~0.12 studs peak to peak, roll <= ~0.7 deg, FOV push <= ~3 deg; measured in Play with a RenderPriority.Last probe (camera vs root), not judged from a still.
+- E27 Kills read at once: in Play, a RenderPriority.Last probe from the killing shot / swing contact to the body going limp (the shooter's local copy in workspace.LocalRagdolls, World/Ragdolls) is 0 frames and it visibly falls within ~5; the hand-over to the real corpse jumps < 0.5 stud; check a pistol, a shotgun (thrown back further) and a melee, and once with Studio IncomingReplicationLag 0.15 (reset it to 0 after).
 
 F. UI
 - F1 A UI change leaves the PC layout unchanged: home columns, title and pages sit fully on screen at 1080p and smaller windows (#355 shifted the menu 120 px up-left).
@@ -75,6 +76,7 @@ F. UI
 - F3 Effects: each kind of effect reads as its own thing (gun wisps vs rolling gas vs steam vs dust); no one flipbook reused where it looks wrong.
 - F4 Hit feedback: a headshot (gun or melee, any slot) reads different from a body hit (hitmarker colour/size, sound, red damage number vs white), driven by the server's hit result; check world-anchored UI shows in a capture (AlwaysOnTop billboards render nothing); measure head vs body damage for a pistol, a shotgun and a melee.
 - F5 Progress UI (battle pass, level bars) is checked at a state OTHER than the start (/passxp, /money): the "you are here" marker follows the saved value, the list opens scrolled to it, and every reward slot that should have an item draws an icon + label (no blank or raw "Kind:Key" cells).
+- F6 Sound cues: every zombie action that changes the map (a plank torn off, a window breached) and every player action (repair, buy) plays a cue at its spot; log the Sound (IsPlaying, PlaybackLoudness > 0, position) in Play for each one.
 
 ## Feedback log (one line per round: what the user caught that review missed)
 - 2026-11-23 r5: floating spills, crude shop stacks, missing glass, compressor unreadable, see-through roller doors, doors into unwalkable rooms, grass under floors, car in a building, grass bumps, floating barriers, rails cutting the gallery, bullets stopped by decor.
@@ -110,3 +112,5 @@ F. UI
 - 2026-12-03 sprint camera (user via lead): "THE CAMERA movement when running is a bit too much": the first pass (0.22 studs, 1.3 deg roll, +5 deg FOV) was cut to 55 %. -> E26.
 - 2026-12-03 headshots (user): melee had no head multiplier at all and gun headshots that didn't kill showed the same white marker as a body hit. -> F4.
 - 2026-12-03 battle pass (user): the gold box only ever sat on tier 1 and free tiers 1 and 3 (every odd free tier) were empty; both only show away from a fresh save. -> F5.
+- 2026-12-03 instant ragdoll (user): "when killing zombies they dont ragdoll instantly": #442's 0.32 s death stagger plus ~14 frames of replication made the body go limp 24 and fall 38 frames after the shot. -> E27.
+- 2026-12-03 barrier sounds (user): zombies tearing planks made no sound at all and the repair mallet taps were disliked. -> F6.

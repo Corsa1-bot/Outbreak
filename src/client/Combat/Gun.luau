@@ -14,6 +14,7 @@ local Impact = require(script.Parent.Parent.FX.Impact)
 local MotionBlur = require(script.Parent.Parent.FX.MotionBlur)
 local Aim = require(script.Parent.Aim)
 local Movement = require(script.Parent.Movement)
+local Ragdolls = require(script.Parent.Parent.World.Ragdolls)
 
 local player = Players.LocalPlayer
 
@@ -242,6 +243,7 @@ local function shoot(now, inBurst)
 		shots[i], results[i] = cast(cam.Position, dir)
 	end
 	Net.fire("Fire", name, cam.Position, shots)
+	Ragdolls.shot(name, cfg, cam.Position, shots) -- a kill goes limp this frame (World/Ragdolls)
 
 	Viewmodel.fire(mag == 0)
 	streak += 1

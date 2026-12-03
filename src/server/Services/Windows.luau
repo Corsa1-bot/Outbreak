@@ -9,8 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config.Windows)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
 local Upgrades = require(script.Parent.Upgrades)
--- wood mallet hits (Pro Sound Effects, Creator Store): one per plank nailed on
-local BOARD_SOUNDS = { 9125573400, 9125573605, 9125573847 }
+local DevPrompt = require(script.Parent.DevPrompt)
 
 local MAX = Config.Planks
 local rng = Random.new()
@@ -47,6 +46,12 @@ local function showPlank(plank: BasePart, on: boolean)
 	moving[plank]:Play()
 end
 
+-- Plank sounds play on every client at the plank (client World/BarrierSounds, Config.Sounds Barrier*):
+-- on = nailed back, off = torn off by a zombie
+local function plankSound(w, plank: BasePart, on: boolean)
+	Remotes.get("Plank"):FireAllClients({ pos = plank:GetAttribute("Home").Position, on = on, window = w.name })
+end
+
 local function refresh(w)
 	w.prompt.Enabled = w.count < MAX and not w.sealed
 	w.model:SetAttribute("Planks", w.count)
@@ -62,19 +67,7 @@ local function repair(player, w)
 	w.count += 1
 	showPlank(w.planks[w.count], true)
 	refresh(w)
-	-- the plank hammered on, heard by everyone near (user 2026-12-02: "sound on barriers board up")
-	do
-		local s = Instance.new("Sound")
-		s.SoundId = "rbxassetid://" .. BOARD_SOUNDS[math.random(#BOARD_SOUNDS)]
-		s.Volume = 0.8
-		s.PlaybackSpeed = 0.92 + math.random() * 0.16
-		s.RollOffMaxDistance = 70
-		s.Parent = w.planks[w.count]
-		s:Play()
-		s.Ended:Once(function()
-			s:Destroy()
-		end)
-	end
+	plankSound(w, w.planks[w.count], true)
 	local earned = repaired[player] or 0
 	if earned < Points.RepairCap then
 		local points = math.floor(Points.Repair * Upgrades.stat(player, "RepairPointsMult"))
@@ -112,6 +105,7 @@ function Windows.tear(w): boolean
 		return false
 	end
 	showPlank(w.planks[w.count], false)
+	plankSound(w, w.planks[w.count], false)
 	w.count -= 1
 	refresh(w)
 	return true
@@ -226,6 +220,10 @@ function Windows.start()
 		model:SetAttribute("MaxPlanks", MAX)
 		prompt.Triggered:Connect(function(player)
 			startRepair(player, w)
+		end)
+		-- Studio: workspace DevPrompt = "<window name>" nails one plank back on for the first player (if one is off)
+		DevPrompt.register(prompt, function(player)
+			repair(player, w)
 		end)
 		prompt.TriggerEnded:Connect(function(player)
 			holding[player] = nil

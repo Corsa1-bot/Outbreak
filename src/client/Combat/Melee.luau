@@ -19,6 +19,7 @@ local Impact = require(script.Parent.Parent.FX.Impact)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local AimPart = require(script.Parent.AimPart)
 local Zombies = require(ReplicatedStorage.Shared.Modules.Zombies)
+local Ragdolls = require(script.Parent.Parent.World.Ragdolls)
 
 local player = Players.LocalPlayer
 local STOP_SHORT = 2.5
@@ -225,6 +226,7 @@ local function cut(weapon, move)
 		table.insert(sent, { hits[i][1], hits[i][2] })
 	end
 	Net.fire("Knife", sent, nil, weapon, move)
+	Ragdolls.melee(weapon, cfg, sent, move, cam.LookVector) -- a kill goes limp this frame (World/Ragdolls)
 	local feel = FEEL[weapon] or FEEL.Tsukiyo
 	local m = move and cfg.Moves and cfg.Moves[move]
 	if #sent == 0 then

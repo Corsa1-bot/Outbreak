@@ -1858,6 +1858,7 @@ function Viewmodel.fire(empty)
 	end
 	if gun.boltAction and not empty then
 		gun.cycleAt = shotAt + 0.15
+		gun.cycleEase = nil
 		task.delay(0.15 + BOLT_CYCLE * 0.3, GunFX.cue, "BoltUp", gun)
 		task.delay(0.15 + BOLT_CYCLE * 0.6, GunFX.cue, "BoltHome", gun)
 	end
@@ -2152,6 +2153,7 @@ local function update(dt)
 			local boltAt = gunNow.boltAction and action.pose == Poses.magSwap and action.arg.track and action.arg.track.boltAt
 			if boltAt and u >= boltAt then
 				gunNow.cycleAt = action.start + boltAt * action.dur -- the reload's bolt cycle runs with u (DevPoseU freezes it)
+				gunNow.cycleEase = true -- (its pose eases in slower: it rolls from the reload's tilt, the other way)
 			end
 			if action.from then
 				local b = (now - action.start) / MELEE_BLEND
@@ -2183,7 +2185,7 @@ local function update(dt)
 		-- the gun rolls and dips while the bolt is worked, so it reads
 		local c = dev.boltC or (now - (gunNow.cycleAt or -10)) / BOLT_CYCLE
 		if c >= 0 and c < 1 then
-			grip = ID:Lerp(dev.boltPose or BOLT_POSE, window(c, 0, 0.2, 0.72, 0.98)) * ID:Lerp(BOLT_TUG, window(c, 0.33, 0.44, 0.5, 0.58)) * grip
+			grip = ID:Lerp(dev.boltPose or BOLT_POSE, window(c, 0, gunNow.cycleEase and 0.4 or 0.2, 0.72, 0.98)) * ID:Lerp(BOLT_TUG, window(c, 0.33, 0.44, 0.5, 0.58)) * grip
 		end
 	end
 	grindAmt += ((grindOn and 1 or 0) - grindAmt) * math.min(1, dt * 10)

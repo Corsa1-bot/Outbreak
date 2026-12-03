@@ -587,9 +587,10 @@ do
 	local SIDE = V(0.1, -0.02, 0.02) -- the fist off the mag's spot: on its right, so the mag rides in the hand's left
 	local GRIP = V(0.14, 0.03, 0) -- the fist beside the grip (as the bolt cycle starts from)
 	local POCKET = V(0.55, -0.95, 0.35) -- off the bottom right
-	-- the tilt turns the gun about the elbow (0.6 behind, 0.35 under the grip): its offset keeps the grip where it is
-	-- (R * ELBOW - ELBOW, lifted 0.02); the plain swap's moved the grip 0.12 up-right
-	local T, TR = V(-0.046, -0.073, -0.059), V(8, 4, -14)
+	-- the tilt turns the gun about the elbow (0.6 behind, 0.35 under the grip): its offset keeps the grip near where it is
+	-- (R * ELBOW - ELBOW), so the gun rolls in place instead of swinging off; pitched up 22 so the well and the right glove
+	-- on the mag show above the frame's bottom edge (at 8 deg the glove sat at y 0.97, Play 2026-12-03)
+	local T, TR = V(-0.025, -0.11, -0.184), V(22, 6, -14)
 	local SP, SR = V(0, 0.03, 0.01), V(5, 0, 1.5) -- the buck as it seats
 	Poses.RELOAD.Longbow = function(arg)
 		local T, TR, SIDE = arg.devT or T, arg.devTR or TR, arg.devSide or SIDE -- (Studio: DevSwapT / DevSwapTR / DevSwapSide)
@@ -613,7 +614,8 @@ do
 			key(0.21, T + V(0, -0.012, 0.008), TR + V(-2.5, 0, 0)), key(0.25, T, TR), -- the tug as it comes free
 			key(0.29, T + V(0.005, 0, 0), TR + V(0, 0, -2)), key(0.33, T, TR), -- the flick
 			key(0.5, T, TR, true), key(0.555, T + SP, TR + SR), key(0.59, T - SP * 0.25, TR - SR * 0.25), -- driven home: the buck
-			key(0.64, T * 0.3, TR * 0.3), key(0.72, Z, Z), -- back to the hold under the bolt cycle
+			key(0.63, T * 0.7, TR * 0.7), key(0.69, T * 0.3, TR * 0.3), key(0.77, Z, Z), -- back to the hold as the bolt pose eases in
+			-- (it rolls the other way: Play 2026-12-03, 11 deg/0.05 s at the handover with the bolt's 0.2 ramp and a 0.72 return)
 		}
 		return {
 			right = true, side = SIDE, magHand = at, hand = hand, grip = grip,

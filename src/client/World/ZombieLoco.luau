@@ -3,7 +3,10 @@
 -- started can arrive with nothing playing. Twice a second this looks at each zombie near the camera: moving, nothing
 -- playing (and not crawling, pouncing or a boss) -> plays the same clip locally until the server's own track shows up.
 
+local Quality = require(script.Parent.Parent.FX.Quality)
+
 local ZombieLoco = {}
+local EYE_FAR, EYE_LOW = 70, 30 -- studs
 
 local CLIPS = { Walk = "rbxassetid://616168032", Run = "rbxassetid://616163682" }
 local RANGE = 160
@@ -62,9 +65,18 @@ function ZombieLoco.start()
 			task.wait(0.5)
 			local cam = workspace.CurrentCamera
 			local at = cam and cam.CFrame.Position or Vector3.zero
+			-- (perf pass 2026-12-03) each zombie's eye light only shines near the camera: a 5-stud glow can't be seen from
+			-- further than EYE_FAR, and every live light costs the renderer (a horde = 30+ moving lights). Nearer still
+			-- on a low device budget; the neon eyes stay.
+			local eyeFar = Quality.low() and EYE_LOW or EYE_FAR
 			for _, z in folder:GetChildren() do
 				if z:IsA("Model") then
 					check(z, at)
+					local head = not z:GetAttribute("Boss") and z:FindFirstChild("Head")
+					local glow = head and head:FindFirstChildOfClass("PointLight")
+					if glow then
+						glow.Enabled = (head.Position - at).Magnitude < eyeFar
+					end
 				end
 			end
 			for hum in local_ do

@@ -1,6 +1,8 @@
 -- Small helpers shared by client effects: a local folder, particle bursts, surface discs.
 local TweenService = game:GetService("TweenService")
 
+local Quality = require(script.Parent.Quality)
+
 local Fx = {}
 
 local folder = Instance.new("Folder")
@@ -41,17 +43,65 @@ function Fx.emitter(props)
 	return e
 end
 
--- One-shot burst of `template` at pos, pointing along normal.
+-- One-shot burst of `template` at pos, pointing along normal. Pooled (perf pass 2026-12-03): each template keeps a few
+-- attachments with its emitter clone, used in turn, instead of a new attachment + clone + destroy per burst (a shotgun
+-- volley on a wall made 16 of each). Particles live in world space, so reusing an attachment never moves the old ones;
+-- emitters locked to their part still get their own. A low device budget throws fewer particles (FX/Quality).
+local POOL = 16 -- attachments per template (a boss slam bursts the same dust 22 times in one frame)
+local pools = {} -- template -> { list = { {att, e} }, next = i, used = t }
+
 function Fx.burst(template, pos, normal, count)
-	local att = Instance.new("Attachment")
-	att.Parent = host
-	att.WorldCFrame = Fx.facing(pos, normal)
-	local e = template:Clone()
-	e.Parent = att
-	e:Emit(count)
-	task.delay(e.Lifetime.Max + 0.2, att.Destroy, att)
-	return att
+	local scale = Quality.scale()
+	if scale < 1 then
+		count = math.max(1, math.ceil(count * scale))
+	end
+	if template.LockedToPart then
+		local att = Instance.new("Attachment")
+		att.Parent = host
+		att.WorldCFrame = Fx.facing(pos, normal)
+		local e = template:Clone()
+		e.Parent = att
+		e:Emit(count)
+		task.delay(e.Lifetime.Max + 0.2, att.Destroy, att)
+		return att
+	end
+	local pool = pools[template]
+	if not pool then
+		pool = { list = {}, next = 1 }
+		pools[template] = pool
+	end
+	pool.used = os.clock()
+	local slot = pool.list[pool.next]
+	if not slot then
+		local att = Instance.new("Attachment")
+		att.Name = "Burst"
+		att.Parent = host
+		local e = template:Clone()
+		e.Parent = att
+		slot = { att, e }
+		pool.list[pool.next] = slot
+	end
+	pool.next = pool.next % POOL + 1
+	slot[1].WorldCFrame = Fx.facing(pos, normal)
+	slot[2]:Emit(count)
+	return slot[1]
 end
+
+-- pools nobody used for a while go (their particles are long gone): one-off templates don't pile up
+task.spawn(function()
+	while true do
+		task.wait(5)
+		local now = os.clock()
+		for template, pool in pools do
+			if now - pool.used > 15 then
+				pools[template] = nil
+				for _, slot in pool.list do
+					slot[1]:Destroy()
+				end
+			end
+		end
+	end
+end)
 
 -- Discs are pooled: a recycled part goes back to `free`; `uses` stops a stale fade timer
 -- from recycling a part that has since been reused.
@@ -103,7 +153,9 @@ end
 -- Flat disc lying on a surface (bullet hole, blood splat). Welds to `stick` so it follows it
 -- (torn planks, ragdolls) and goes when the stick is hidden or removed.
 function Fx.disc(pos, normal, diameter, color, life, stick)
-	if #discs >= MAX_DISCS then
+	-- (fewer kept on a low device budget: each one is a part, and many weld to a zombie and ride along)
+	local max = Quality.cap(MAX_DISCS, 30)
+	while #discs >= max do
 		recycle(discs[1])
 	end
 	local p = table.remove(free) or blank()

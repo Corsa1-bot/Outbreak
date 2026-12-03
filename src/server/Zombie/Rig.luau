@@ -16,6 +16,7 @@ local LOOK = {
 	Skeleton = { shirt = Color3.fromRGB(176, 168, 146), pants = Color3.fromRGB(150, 142, 122), h = 1, w = 0.8, d = 0.8, skin = Color3.fromRGB(190, 182, 160) },
 }
 local Types = require(ReplicatedStorage.Shared.Config.Zombies).Types
+local SMALL_SHADOW = 0.7 -- studs: parts smaller than this on every axis cast no shadow
 
 local Rig = {}
 local folder
@@ -98,9 +99,17 @@ function Rig.make(kind: string): Model
 	local head = zombie:FindFirstChild("Head")
 	local eye = Types[kind] and Types[kind].EyeColor or Color3.fromRGB(255, 226, 120)
 	for _, d in zombie:GetDescendants() do
-		if d:IsA("BasePart") and d.Name:match("Eye$") then
-			d.Material = Enum.Material.Neon
-			d.Color = eye
+		if d:IsA("BasePart") then
+			if d.Name:match("Eye$") then
+				d.Material = Enum.Material.Neon
+				d.Color = eye
+			end
+			-- (perf pass 2026-12-03) small detail parts (eyes, teeth, buttons, rags: ~24 of each body's ~77) cast no
+			-- shadow: a horde re-casts every moving part's shadow each frame and these add nothing you can see
+			local s = d.Size
+			if math.max(s.X, s.Y, s.Z) < SMALL_SHADOW or d.Transparency >= 1 then
+				d.CastShadow = false
+			end
 		end
 	end
 	if head then

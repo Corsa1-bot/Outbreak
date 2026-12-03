@@ -7,9 +7,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
 local Skips = require(ReplicatedStorage.Shared.Config.SoundSkips)
 local Fx = require(script.Parent.Fx)
+local Quality = require(script.Parent.Quality)
 local Settings = require(script.Parent.Parent.Settings)
 
 local MAX_VARY = 0.03 -- pitch changes stay subtle (user)
+local VOICES = 10 -- copies of one sound playing at once, at most (fewer on a low device budget)
+local playing = {} -- name -> { Sound } oldest first
 
 local Sfx = {}
 
@@ -99,6 +102,36 @@ function Sfx.now(name, template, cfg, at)
 	end
 	sound.TimePosition = cfg.StartAt or skip[template] or 0
 	sound:Play()
+	-- voices per sound (perf pass 2026-12-03): sustained fire kept ~40 copies of each shot layer playing (3 s each); the
+	-- oldest copy of a name goes once more than VOICES of it play. Its tail is long under the newer shots by then.
+	local list = playing[name]
+	if not list then
+		list = {}
+		playing[name] = list
+	end
+	table.insert(list, sound)
+	local max = Quality.cap(VOICES, 4)
+	while #list > max do
+		local old = table.remove(list, 1)
+		if old.Parent then
+			old:Destroy()
+		end
+	end
+	local function gone()
+		local i = table.find(list, sound)
+		if i then
+			table.remove(list, i)
+		end
+	end
+	sound.Destroying:Once(gone)
+	-- gone as soon as it ends (not after the 3 s minimum below): fewer live sounds in a fight
+	sound.Ended:Once(function()
+		task.defer(function()
+			if sound.Parent then
+				sound:Destroy()
+			end
+		end)
+	end)
 	if cfg.Length then
 		-- clips with several shots in a row: keep only the first
 		task.delay(cfg.Length / sound.PlaybackSpeed, function()

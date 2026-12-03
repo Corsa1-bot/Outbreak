@@ -42,6 +42,7 @@ local FEATHERS = Fx.emitter({
 })
 
 local spots = {} -- spot part -> { model, lid = {parts}, hinge, light, fx, marks }
+local FAR_BOX = 80 -- studs: further boxes animate at 4 Hz (perf pass 2026-12-03)
 
 local function anchorAll(model)
 	for _, d in model:GetDescendants() do
@@ -533,14 +534,27 @@ function MysteryBox.start()
 		end)
 		-- the live box breathes: "?" marks and light pulse slowly
 		local roostAt = 0
-		RunService.Heartbeat:Connect(function(dt)
+		RunService.Heartbeat:Connect(function(frameDt)
 			local now = os.clock()
 			if now >= roostAt then
 				roostAt = now + 0.3
 				nearRoosts()
 			end
 			local pulse = 0.5 + 0.5 * math.sin(now * 1.6)
+			local camAt = workspace.CurrentCamera.CFrame.Position
 			for spot, v in spots do
+				-- (perf pass 2026-12-03) a box far off breathes 4 times a second, not every frame (its light beams
+				-- fade over seconds; from there nobody tells); a roll always runs every frame
+				local dt = frameDt
+				if not rolls[spot] and (spot.Position - camAt).Magnitude > FAR_BOX then
+					if now - (v.slowAt or 0) < 0.25 then
+						continue
+					end
+					dt = math.min(now - (v.slowAt or now), 0.5)
+					v.slowAt = now
+				else
+					v.slowAt = now
+				end
 				if v.marks then
 					for _, t in v.marks do
 						t.TextTransparency = 0.05 + 0.25 * pulse

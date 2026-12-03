@@ -269,13 +269,26 @@ local function owned(name)
 end
 
 -- affordable: pulse + shine; owned: the board sells ammo; prompt up: steady bright outline + pool
+local NEAR_BOARD = 70 -- studs: closer boards animate every frame
+local slowAt = 0
 local function step()
 	local points = player:GetAttribute("Points") or 0
 	local t = os.clock()
 	local wave = (math.sin(t * 3) + 1) / 2
 	local sweep = (t % 3.2) / 1.1 -- 1.1 s across, then a pause
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	-- perf pass 2026-12-03: boards further than NEAR_BOARD aren't animated every frame, only refreshed 4 times a second
+	-- (the chalk pulse can't be told apart from there); the cost text is written only when it changes
+	local camAt = workspace.CurrentCamera.CFrame.Position
+	local slow = t - slowAt > 0.25
+	if slow then
+		slowAt = t
+	end
 	for _, b in boards do
+		local far = (b.board.Position - camAt).Magnitude > NEAR_BOARD
+		if far and not slow then
+			continue
+		end
 		-- the prompt ignores line of sight: only offer it from the board's side of the wall (local change)
 		if b.prompt and root then
 			b.prompt.Enabled = (root.Position - b.board.Position):Dot(b.board.CFrame.LookVector) > 0.3
@@ -283,7 +296,11 @@ local function step()
 		local mine = owned(b.name)
 		local price = mine and b.cfg.Refill or b.cfg.Cost
 		local can = points >= price
-		b.cost.Text = mine and ("AMMO " .. price) or tostring(price)
+		local text = mine and ("AMMO " .. price) or tostring(price)
+		if b.costText ~= text then
+			b.costText = text
+			b.cost.Text = text
+		end
 		b.cost.TextColor3 = can and COST or SHORT
 		if b.focus then
 			b.light.Brightness = 0.95

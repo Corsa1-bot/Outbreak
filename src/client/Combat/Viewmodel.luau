@@ -175,18 +175,22 @@ local CYLINDER_OUT = -0.03 -- swung out this much further off the frame (grip X;
 -- 0.01 in the frame); the loader and its seat go with it. A turn past 90 only slid the rear band along the frame.
 -- while the bolt is worked the gun goes out and up, muzzle left, so its right side (knob + the hand) faces the eye
 -- and the haul back stays on screen (review 2026-11-28: it sat low and centred, the hand behind the scope / off-screen)
-local BOLT_POSE = CFrame.new(-0.02, 0.08, -0.15) * CFrame.Angles(rad(6), rad(15), rad(10))
+-- (2026-12-03: and 0.5 further out, so the knob and the R6 glove on it stay ~1 stud from the eye instead of 0.58: there the
+-- glove filled a third of the screen over the scope)
+local BOLT_POSE = CFrame.new(0, -0.05, -0.5) * CFrame.Angles(rad(4), rad(10), rad(20))
 local BOLT_TUG = CFrame.new(0, -0.01, 0.03) * CFrame.Angles(rad(3), 0, rad(3))
 local BOLT_CYCLE, BOLT_LIFT, BOLT_TRAVEL = 0.92, rad(-60), 0.15 -- bolt-action cycle (s), handle turn, draw back
-local BOLT_GRAB = Vector3.new(0.13, 0.05, 0) -- where the fist sits off the knob (gun right, up, back): over its outside, clear of the stock
+local BOLT_GRAB = Vector3.new(0.2, 0.02, 0.02) -- where the fist sits off the knob (gun right, up, back): on its outside, the glove clear of the receiver (Play scan: <=0.04 off the knob)
 local BOLT_ON = 0.02 -- the block arm fades in from this c (and out by 1 - this) over BOLT_FADE of the cycle (~0.14 s)
 local BOLT_FADE = 0.15
 -- the cycle, keyed (u of BOLT_CYCLE): the right hand leaves the grip for the knob, lifts it, hauls it back, runs it home,
 -- turns it down, goes back to the grip (user 2026-11-27: the right hand pulls the bolt after each shot, simple)
+-- (2026-12-03, hand-speed gate E22 on the bolt hand: the way back to the grip, off the bottom right, took 0.18 s and ran
+-- 0.41 of the screen in 0.05 s; the bolt work is tighter so the hand gets 0.22 s in and 0.28 s out)
 local BOLT_KEYS = {
-	reach = { { 0, 0 }, { 0.2, 1, stop = true }, { 0.8, 1, stop = true }, { 1, 0 } },
-	lift = { { 0, 0 }, { 0.2, 0, stop = true }, { 0.27, 1.08 }, { 0.31, 1, stop = true }, { 0.72, 1, stop = true }, { 0.8, 0 } },
-	back = { { 0, 0 }, { 0.31, 0, stop = true }, { 0.45, 1.04 }, { 0.48, 1, stop = true }, { 0.53, 1, stop = true }, { 0.66, -0.03 }, { 0.7, 0, stop = true } },
+	reach = { { 0, 0 }, { 0.24, 1, stop = true }, { 0.7, 1, stop = true }, { 1, 0 } },
+	lift = { { 0, 0 }, { 0.24, 0, stop = true }, { 0.3, 1.08 }, { 0.33, 1, stop = true }, { 0.6, 1, stop = true }, { 0.68, 0, stop = true } },
+	back = { { 0, 0 }, { 0.33, 0, stop = true }, { 0.44, 1.04 }, { 0.47, 1, stop = true }, { 0.5, 1, stop = true }, { 0.58, -0.03 }, { 0.6, 0, stop = true } },
 }
 
 -- turn a set of rigged parts (hammer / lever) about their pivot
@@ -584,8 +588,10 @@ do
 		-- placed with lookAt toward where the hand reaches: the fingers out along -Z, the back of the hand up
 		boltFist:SetAttribute("GloveTip", -Vector3.zAxis)
 		boltFist:SetAttribute("GloveBack", Vector3.yAxis)
-		boltFist:SetAttribute("GloveArm", forearm.Size.X)
-		boltArm = block("RightBoltArm", Vector3.new(forearm.Size.X, forearm.Size.Y, 1.7), forearm.Color, forearm.Material)
+		-- the R6 arm's width and its glove, like the left (user 2026-12-03: the forearm-wide arm wore a glove sized to it,
+		-- a block filling half the screen at the knob)
+		boltFist:SetAttribute("GloveArm", LEFT_R6_W)
+		boltArm = block("RightBoltArm", Vector3.new(LEFT_R6_W, LEFT_R6_W, 1.7), forearm.Color, forearm.Material)
 	end
 end
 local rightParts = {}
@@ -739,17 +745,24 @@ local function boltHand(gun, c, cam, scoped)
 	local g = dev.boltGrab or BOLT_GRAB
 	local knob = gun.knob.Position + hand:VectorToWorldSpace(Vector3.new(g.X, g.Y, g.Z))
 	local grip = arms.grip and arms.grip.WorldPosition + hand.RightVector * 0.14 + hand.UpVector * 0.03 or knob
-	-- while it fades in the fist comes up from below the screen to its path (and drops back as it fades out)
-	local up = fade * fade * (3 - 2 * fade)
-	local point = grip:Lerp(knob, reach) - cam.UpVector * (0.5 * (1 - up)) -- (cam is the camera CFrame)
+	-- the fist comes up from below the screen to its path as it reaches (and drops back as it lets go)
+	-- (the drop follows the reach, not the fade, and is small: 0.5 tied to the 0.14 s fade fell 0.37 of the screen in 0.05 s;
+	-- the way in peaks at 0.104 / 0.117 / 0.132 for a drop of 0 / 0.05 / 0.1, gate E22)
+	local point = grip:Lerp(knob, reach) - cam.UpVector * ((dev.boltDrop or 0.05) * (1 - reach)) -- (cam is the camera CFrame)
+	-- and out round the receiver's side on the way (straight, the glove cut the chassis 0.06 going in and out, Play scan)
+	point += hand.RightVector * ((dev.boltArc or 0.1) * 4 * reach * (1 - reach))
 	-- the shoulder: the arm rises from below the screen while it fades in (review round 3: a block slab faded in over
 	-- the stock read as a pop), then swings out to the wide shoulder; back down the same way as it fades out
 	local swing = math.clamp(fade * 1.4 - 0.4, 0, 1)
 	local shoulder = cam:PointToWorldSpace(BOLT_RISE:Lerp(dev.boltShoulder or BOLT_SHOULDER, swing * swing * (3 - 2 * swing)))
 	local dir = (point - shoulder).Unit
-	boltFist.CFrame = CFrame.lookAt(point, point + dir)
+	-- the back of the glove (gun right, up, back): out to the gun's right, so the palm closes on the knob from the right and
+	-- the glove stays beside the receiver (user 2026-12-03: with the back up it sat over the scope)
+	local back = hand:VectorToWorldSpace(dev.boltBack or Vector3.xAxis)
+	back = (back - dir * back:Dot(dir)).Unit
+	boltFist.CFrame = CFrame.lookAt(point, point + dir, back) -- (the glove's back is the fist's +Y)
 	local mid = point - dir * (FIST_SIZE.Z / 2 + boltArm.Size.Z / 2)
-	boltArm.CFrame = CFrame.lookAt(mid, mid + dir)
+	boltArm.CFrame = CFrame.lookAt(mid, mid + dir, back)
 end
 
 -- a reload's right hand (Poses swapSpec o.rightOff): the posed right arm cross-fades to the same simple straight arm as
@@ -1649,6 +1662,9 @@ if RunService:IsStudio() then
 		dev.boltC = player:GetAttribute("DevBoltC") -- 0-1: freezes the bolt cycle there
 		dev.boltOn = player:GetAttribute("DevBoltOn")
 		dev.boltShoulder = player:GetAttribute("DevBoltShoulder") -- Vector3 (camera space)
+		dev.boltBack = player:GetAttribute("DevBoltBack") -- Vector3: the glove's back (gun right, up, back)
+		dev.boltDrop = player:GetAttribute("DevBoltDrop") -- number: how far below its way the fist comes in and goes out
+		dev.boltArc = player:GetAttribute("DevBoltArc") -- number: how far out round the receiver the fist swings on its way
 		-- melee: DevHold (CFrame) = the weapon's turn in the fist, DevRestFist (Vector3) = the left block fist off LeftGrip
 		dev.hold = player:GetAttribute("DevHold")
 		if gun and gun.leftLocal then
@@ -1671,7 +1687,7 @@ if RunService:IsStudio() then
 			articulate(player:GetAttribute("DevWrist") or l.wrist, player:GetAttribute("DevCurl") or l.curl, player:GetAttribute("DevThumb") or l.thumb)
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt", "DevBoltPose", "DevBoltGrab", "DevBoltC", "DevBoltOn", "DevBoltShoulder", "DevHold", "DevRestFist" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt", "DevBoltPose", "DevBoltGrab", "DevBoltC", "DevBoltOn", "DevBoltShoulder", "DevBoltBack", "DevBoltDrop", "DevBoltArc", "DevHold", "DevRestFist" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 	for key in Poses.BREAK do
@@ -1831,8 +1847,9 @@ function Viewmodel.fire(empty)
 	end
 	if gun.boltAction and not empty then
 		gun.cycleAt = shotAt + 0.15
+		gun.cycleEase = nil
 		task.delay(0.15 + BOLT_CYCLE * 0.3, GunFX.cue, "BoltUp", gun)
-		task.delay(0.15 + BOLT_CYCLE * 0.68, GunFX.cue, "BoltHome", gun)
+		task.delay(0.15 + BOLT_CYCLE * 0.6, GunFX.cue, "BoltHome", gun)
 	end
 	if gun.Pump and not empty then
 		task.delay(0.12, function()
@@ -1882,8 +1899,22 @@ function Viewmodel.reload(dur, empty)
 	if gun.swapArg then
 		-- every reload plays the empty one (user 2026-11-28): the charge / slap after the mag, tac or empty
 		gun.swapArg.empty = true
+		if RunService:IsStudio() then -- a keyed reload's tilt / pocket to try (Poses.RELOAD.Longbow reads them)
+			gun.swapArg.devT, gun.swapArg.devTR = player:GetAttribute("DevSwapT"), player:GetAttribute("DevSwapTR")
+			gun.swapArg.devPocket = player:GetAttribute("DevSwapPocket")
+		end
 		gun.swapArg.track = spec and spec(gun.swapArg, true) or nil
 		local cues = gun.swapArg.track and gun.swapArg.track.cues or Poses.cues.magSwapEmpty
+		local boltAt = gun.boltAction and gun.swapArg.track and gun.swapArg.track.boltAt
+		if boltAt then
+			-- (the Longbow) the right hand chambers it with the bolt cycle from boltAt (the update ties the cycle to u): its
+			-- sounds at the cycle's own beats, as after a shot
+			table.insert(cues, { boltAt + BOLT_CYCLE * 0.3 / dur, "BoltUp" })
+			table.insert(cues, { boltAt + BOLT_CYCLE * 0.6 / dur, "BoltHome" })
+			table.sort(cues, function(a, b)
+				return a[1] < b[1]
+			end)
+		end
 		play(Poses.magSwap, dur, gun.swapArg, nil, cues)
 		return
 	end
@@ -2108,6 +2139,11 @@ local function update(dt)
 			end
 			grip, left, magY, magHidden, locked, pumpZ = action.pose(u, action.arg)
 			pumpZ = pumpZ or 0
+			local boltAt = gunNow.boltAction and action.pose == Poses.magSwap and action.arg.track and action.arg.track.boltAt
+			if boltAt and u >= boltAt then
+				gunNow.cycleAt = action.start + boltAt * action.dur -- the reload's bolt cycle runs with u (DevPoseU freezes it)
+				gunNow.cycleEase = true -- (its pose eases in slower: it rolls from the reload's tilt, the other way)
+			end
 			if action.from then
 				local b = (now - action.start) / MELEE_BLEND
 				if b < 1 then
@@ -2138,7 +2174,7 @@ local function update(dt)
 		-- the gun rolls and dips while the bolt is worked, so it reads
 		local c = dev.boltC or (now - (gunNow.cycleAt or -10)) / BOLT_CYCLE
 		if c >= 0 and c < 1 then
-			grip = ID:Lerp(dev.boltPose or BOLT_POSE, window(c, 0, 0.18, 0.8, 0.98)) * ID:Lerp(BOLT_TUG, window(c, 0.3, 0.44, 0.5, 0.62)) * grip
+			grip = ID:Lerp(dev.boltPose or BOLT_POSE, window(c, 0, gunNow.cycleEase and 0.4 or 0.2, 0.72, 0.98)) * ID:Lerp(BOLT_TUG, window(c, 0.33, 0.44, 0.5, 0.58)) * grip
 		end
 	end
 	grindAmt += ((grindOn and 1 or 0) - grindAmt) * math.min(1, dt * 10)

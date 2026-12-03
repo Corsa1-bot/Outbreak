@@ -27,7 +27,7 @@ Net.on("Admin", function(e)
 end)
 
 local function chatCommands()
-	for _, spec in { { "round", "/round" }, { "spawn", "/spawn" }, { "god", "/god" }, { "points", "/points" }, { "ammo", "/ammo" }, { "give", "/give" }, { "level", "/level" }, { "money", "/money" }, { "credits", "/credits" }, { "skin", "/skin" } } do
+	for _, spec in { { "round", "/round" }, { "spawn", "/spawn" }, { "god", "/god" }, { "points", "/points" }, { "ammo", "/ammo" }, { "give", "/give" }, { "level", "/level" }, { "money", "/money" }, { "credits", "/credits" }, { "skin", "/skin" }, { "freeze", "/freeze" } } do
 		local cmd = Instance.new("TextChatCommand")
 		cmd.Name = "Admin_" .. spec[1]
 		cmd.PrimaryAlias = spec[2]
@@ -229,6 +229,122 @@ local function panel()
 			b.Visible = not b.Visible
 		end
 	end)
+
+	-- FREEZE ROUND (user 2026-12-02): server /freeze (Services/Freeze); workspace attr Frozen drives the button and a
+	-- small ROUND FROZEN tag at the top of the screen (only admins have this ScreenGui)
+	local freeze = button(body, "FREEZE ROUND", 15, function()
+		send("freeze")
+	end)
+	local tag = new("TextLabel", {
+		Text = "ROUND FROZEN",
+		FontFace = Theme.Font,
+		TextSize = 16,
+		TextColor3 = Theme.Ink,
+		BackgroundColor3 = Color3.fromRGB(120, 200, 255),
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 96),
+		Size = UDim2.fromOffset(150, 24),
+		Visible = false,
+		Parent = gui,
+	})
+	local function frozen()
+		local on = workspace:GetAttribute("Frozen") == true
+		tag.Visible = on
+		freeze.Text = on and "UNFREEZE" or "FREEZE ROUND"
+		freeze.BackgroundColor3 = on and Color3.fromRGB(40, 90, 130) or Theme.Panel
+	end
+	workspace:GetAttributeChangedSignal("Frozen"):Connect(frozen)
+	frozen()
+
+	-- GIVE TO PLAYER (user 2026-12-02: "add skins to other players / giving them stuff like skins permanently"): TO: picks
+	-- anyone in the server (click to cycle), then the GIVE folders send ("gift", "<userId>|<Kind>:<value>"); the server
+	-- saves unlocks the way a purchase does
+	local targetId = player.UserId
+	local to
+	local function targetName(): string
+		local p = Players:GetPlayerByUserId(targetId)
+		return p and p.Name or player.Name
+	end
+	local function showTarget()
+		to.Text = "TO: " .. string.upper(targetName())
+	end
+	to = button(body, "", 16, function()
+		local list = Players:GetPlayers()
+		table.sort(list, function(a, b)
+			return a.Name:lower() < b.Name:lower()
+		end)
+		local at = 0
+		for i, p in list do
+			if p.UserId == targetId then
+				at = i
+			end
+		end
+		targetId = list[at % #list + 1].UserId
+		showTarget()
+	end)
+	to.TextTruncate = Enum.TextTruncate.AtEnd
+	to.BackgroundColor3 = Color3.fromRGB(70, 60, 30)
+	Players.PlayerRemoving:Connect(function(p)
+		if p.UserId == targetId then
+			targetId = player.UserId
+			showTarget()
+		end
+	end)
+	showTarget()
+	local function gift(item: string)
+		send("gift", targetId .. "|" .. item)
+	end
+	local function fold(label: string, order: number, items: { { string } }, first: number)
+		local list = {}
+		for i, it in items do
+			local b = button(body, it[1], first + i, function()
+				gift(it[2])
+			end)
+			b.BackgroundColor3 = Theme.Ink
+			b.TextSize = 13
+			b.TextTruncate = Enum.TextTruncate.AtEnd
+			b.Visible = false
+			table.insert(list, b)
+		end
+		button(body, label, order, function()
+			for _, b in list do
+				b.Visible = not b.Visible
+			end
+		end)
+	end
+	fold("GIVE CASH +", 17, {
+		{ "+1,000 CREDITS", "Credits:1000" }, { "+10K CREDITS", "Credits:10000" },
+		{ "+10K MONEY", "Money:10000" }, { "+100K MONEY", "Money:100000" },
+		{ "+1 SKILL PT", "Skill:1" }, { "+5 SKILL PTS", "Skill:5" },
+	}, 300)
+	local skinItems = {}
+	for _, sk in SkinCfg.List do
+		table.insert(skinItems, { string.upper(sk.Name), "Skin:" .. sk.Key })
+	end
+	fold("GIVE SKIN +", 18, skinItems, 400)
+	local ShopCfg = require(ReplicatedStorage.Shared.Config.Shop)
+	local MarketCfg = require(ReplicatedStorage.Shared.Config.Market)
+	local perkItems = {}
+	for _, it in ShopCfg.Abilities do
+		table.insert(perkItems, { it.Name, "Item:" .. it.Key })
+	end
+	for _, it in ShopCfg.Starters do
+		if it.Price > 0 then
+			table.insert(perkItems, { "UNLOCK " .. it.Name, "Item:" .. it.Key })
+		end
+	end
+	for _, g in MarketCfg.Gloves do
+		if g.Credits ~= 0 then
+			table.insert(perkItems, { string.upper(g.Name) .. " GLOVES", "Glove:" .. g.Key })
+		end
+	end
+	fold("GIVE PERK +", 19, perkItems, 500)
+	local gunItems = {}
+	for _, key in keys do
+		table.insert(gunItems, { string.upper(Weapons[key].Name), "Weapon:" .. key })
+	end
+	fold("GIVE GUN +", 20, gunItems, 700)
 
 	local function refresh()
 		gui.Enabled = workspace:GetAttribute("GameState") == "Playing"

@@ -201,6 +201,8 @@ return {
 	-- the main-menu campfire scene (World/MenuScene)
 	Campfire = { Ids = { 9112780462, 9112780193 }, Volume = 0.35, Loop = true, Group = "Ambience" },
 	NightCrickets = { Id = 9112764040, Volume = 0.12, Loop = true, Group = "Ambience" },
+	-- the round starts (APM "Deafening Silence" sting, user 2026-12-02)
+	RoundStart = { Id = 1842057226, Volume = 0.55, Pitch = 1, Vary = 0, Length = 8, Group = "Music" },
 	-- boss weather (client Boss/Weather)
 	Thunder = { Ids = { 9120016037, 9120016256, 9120016021 }, Volume = 0.4, Pitch = 0.9, Vary = 0.03, Group = "Ambience" },
 	RainDrizzle = { Id = 9112852671, Volume = 0.22, Loop = true, Group = "Ambience" },

@@ -606,6 +606,12 @@ local function run(model: Model, w, opts)
 			-- arms over the head need ~4 more studs: under a lower roof the overhead poses keep them down (BossPose)
 			model:SetAttribute("Roof", math.floor(math.clamp((tall + 4 - clear) / 4, 0, 1) * 10) / 10)
 		end
+		if workspace:GetAttribute("Frozen") then -- admin FREEZE ROUND (Services/Freeze): stands where he is
+			move.stop()
+			lastMoved = t
+			busyUntil += task.wait(TICK) -- an action under way keeps its remaining time
+			continue
+		end
 		if t < busyUntil then
 			task.wait(TICK)
 			continue

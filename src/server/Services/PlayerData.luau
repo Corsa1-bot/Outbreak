@@ -76,6 +76,7 @@ local function snapshot(player)
 		Pass = pass[player] and { Season = pass[player].Season, XP = player:GetAttribute("PassXP") or 0, Got = pass[player].Got } or nil,
 		BoostUntil = player:GetAttribute("XPBoostUntil"),
 		Crates = crates[player],
+		SkillBonus = player:GetAttribute("SkillBonus"), -- extra skill points an admin gave (Services/Admin gift)
 	}
 end
 
@@ -263,6 +264,7 @@ local function onJoin(player)
 	player:SetAttribute("XPBoostUntil", type(data.BoostUntil) == "number" and data.BoostUntil or 0)
 	crates[player] = type(data.Crates) == "table" and data.Crates or {}
 	PlayerData.publishCrates(player)
+	player:SetAttribute("SkillBonus", type(data.SkillBonus) == "number" and data.SkillBonus > 0 and data.SkillBonus or nil)
 	player:SetAttribute("Loaded", true)
 end
 

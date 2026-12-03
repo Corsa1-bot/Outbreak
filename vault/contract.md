@@ -110,6 +110,7 @@
 
 ## Admin + round watchdog (2026-11-21, round-fix)
 - Remote `Admin`: C->S (command, arg) with command = round/spawn/god/points; S->C {text, error} toast. Player attr `Admin` (server-set) shows the panel + chat commands. Workspace `DevRound`/`DevSpawn` and player `DevGod` now work outside Studio too (server-set only).
+- Admin freeze/gift (2026-12-02): command `freeze` toggles Workspace attr `Frozen` (Services/Freeze; server-set, cleared off Playing); command `gift` with arg `"<userId>|<Kind>:<value>"` (Skin/Glove/Item/Credits/Money/Skill/Weapon). Player attr `SkillBonus` (saved) adds to the skill points.
 - Zombie attr `Unstick` (server): the round watchdog asks the brain (Brain/Boss) to relocate to a spawn.
 
 ## Wall guns (2026-11-21, wall-guns session)

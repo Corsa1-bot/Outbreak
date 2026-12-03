@@ -201,6 +201,20 @@ end
 
 Shop.publish = publish
 
+-- the display name of a giftable unlock (Services/Admin gift), nil if there's no such thing
+function Shop.giftName(kind: string, key: string): string?
+	if kind == "Skin" then
+		return SKINS[key] and SKINS[key].Name .. " skin"
+	elseif kind == "Glove" then
+		local g = Market.GloveByKey[key]
+		return g and g.Name .. " gloves"
+	elseif kind == "Item" then
+		local it = ITEMS[key]
+		return it and it.Price > 0 and it.Name or nil
+	end
+	return nil
+end
+
 function Shop.start()
 	local remote = Remotes.get("Shop")
 	remote.OnServerEvent:Connect(function(player, action, a, b)

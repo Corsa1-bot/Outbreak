@@ -193,9 +193,10 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 	end
 	Survivors.addPoints(player, points)
 	-- head = the SERVER's call that this hit landed on the head box / a boss weak spot (a helmet that soaked it: no);
-	-- the client colours the hitmarker from it (UI/Hitmarker), never from its own ray
+	-- the client colours the hitmarker + damage number from it (UI/Hitmarker, FX/DamageNumbers), never from its own ray
 	Remotes.get("HitConfirm"):FireClient(player, {
 		kind = confirm, points = points, pos = pos, normal = -dir, part = part, zombie = zombie, head = head and not plated,
+		damage = dealt, -- the damage fly-off's number (FX/DamageNumbers)
 	})
 end
 

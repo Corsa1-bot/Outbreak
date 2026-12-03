@@ -1,5 +1,5 @@
 -- Hitmarker on HitConfirm: white X on body hits, red and bigger on kills. Headshots (info.head: the SERVER's call that
--- the hit landed on the head box, Zombie/Damage) are orange-red, thicker and bigger with a ding on top of the tick; a
+-- the hit landed on the head box, Zombie/Damage) are bright red (Theme.Headshot), thicker and bigger with a ding on top of the tick; a
 -- headshot kill is the biggest and holds longest (user 2026-12-03: "the bullet hitmarker needs to be a different colour
 -- than white" for headshots).
 local TweenService = game:GetService("TweenService")
@@ -43,7 +43,7 @@ for _, corner in CORNERS do
 		Parent = holder,
 	}))
 end
--- a dark edge so the orange still reads over fire / bright skies
+-- a dark edge so the red still reads over fire / bright skies
 local strokes = {}
 for _, line in lines do
 	table.insert(strokes, new("UIStroke", { Color = Theme.Ink, Thickness = 1, Transparency = 1, Parent = line }))

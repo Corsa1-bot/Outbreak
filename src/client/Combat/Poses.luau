@@ -586,7 +586,9 @@ end
 do
 	local SIDE = V(0.1, -0.02, 0.02) -- the fist off the mag's spot: on its right, so the mag rides in the hand's left
 	local GRIP = V(0.14, 0.03, 0) -- the fist beside the grip (as the bolt cycle starts from)
-	local POCKET = V(0.55, -0.95, 0.35) -- off the bottom right
+	-- off the bottom right, just below the frame (fist at screen y ~1.15): deeper, at (0.55, -0.95, 0.35), the way back up
+	-- moved 0.25 of the screen in 0.05 s (hand-speed gate E22, Play 2026-12-03)
+	local POCKET = V(0.35, -0.6, 0)
 	-- the tilt turns the gun about the elbow (0.6 behind, 0.35 under the grip): its offset keeps the grip near where it is
 	-- (R * ELBOW - ELBOW), so the gun rolls in place instead of swinging off; pitched up 22 so the well and the right glove
 	-- on the mag show above the frame's bottom edge (at 8 deg the glove sat at y 0.97, Play 2026-12-03)

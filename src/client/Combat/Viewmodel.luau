@@ -584,8 +584,10 @@ do
 		-- placed with lookAt toward where the hand reaches: the fingers out along -Z, the back of the hand up
 		boltFist:SetAttribute("GloveTip", -Vector3.zAxis)
 		boltFist:SetAttribute("GloveBack", Vector3.yAxis)
-		boltFist:SetAttribute("GloveArm", forearm.Size.X)
-		boltArm = block("RightBoltArm", Vector3.new(forearm.Size.X, forearm.Size.Y, 1.7), forearm.Color, forearm.Material)
+		-- the R6 arm's width and its glove, like the left (user 2026-12-03: the forearm-wide arm wore a glove sized to it,
+		-- a block filling half the screen at the knob)
+		boltFist:SetAttribute("GloveArm", LEFT_R6_W)
+		boltArm = block("RightBoltArm", Vector3.new(LEFT_R6_W, LEFT_R6_W, 1.7), forearm.Color, forearm.Material)
 	end
 end
 local rightParts = {}
@@ -747,9 +749,13 @@ local function boltHand(gun, c, cam, scoped)
 	local swing = math.clamp(fade * 1.4 - 0.4, 0, 1)
 	local shoulder = cam:PointToWorldSpace(BOLT_RISE:Lerp(dev.boltShoulder or BOLT_SHOULDER, swing * swing * (3 - 2 * swing)))
 	local dir = (point - shoulder).Unit
-	boltFist.CFrame = CFrame.lookAt(point, point + dir)
+	-- the back of the glove (gun right, up, back): out to the gun's right and a little down, so the palm closes on the knob
+	-- from the right and the glove stays beside the receiver (user 2026-12-03: with the back up it sat over the scope)
+	local back = hand:VectorToWorldSpace(dev.boltBack or Vector3.new(1, -0.35, 0))
+	back = (back - dir * back:Dot(dir)).Unit
+	boltFist.CFrame = CFrame.lookAt(point, point + dir, back) -- (the glove's back is the fist's +Y)
 	local mid = point - dir * (FIST_SIZE.Z / 2 + boltArm.Size.Z / 2)
-	boltArm.CFrame = CFrame.lookAt(mid, mid + dir)
+	boltArm.CFrame = CFrame.lookAt(mid, mid + dir, back)
 end
 
 -- a reload's right hand (Poses swapSpec o.rightOff): the posed right arm cross-fades to the same simple straight arm as
@@ -1649,6 +1655,7 @@ if RunService:IsStudio() then
 		dev.boltC = player:GetAttribute("DevBoltC") -- 0-1: freezes the bolt cycle there
 		dev.boltOn = player:GetAttribute("DevBoltOn")
 		dev.boltShoulder = player:GetAttribute("DevBoltShoulder") -- Vector3 (camera space)
+		dev.boltBack = player:GetAttribute("DevBoltBack") -- Vector3: the glove's back (gun right, up, back)
 		-- melee: DevHold (CFrame) = the weapon's turn in the fist, DevRestFist (Vector3) = the left block fist off LeftGrip
 		dev.hold = player:GetAttribute("DevHold")
 		if gun and gun.leftLocal then
@@ -1671,7 +1678,7 @@ if RunService:IsStudio() then
 			articulate(player:GetAttribute("DevWrist") or l.wrist, player:GetAttribute("DevCurl") or l.curl, player:GetAttribute("DevThumb") or l.thumb)
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt", "DevBoltPose", "DevBoltGrab", "DevBoltC", "DevBoltOn", "DevBoltShoulder", "DevHold", "DevRestFist" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt", "DevBoltPose", "DevBoltGrab", "DevBoltC", "DevBoltOn", "DevBoltShoulder", "DevBoltBack", "DevHold", "DevRestFist" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 	for key in Poses.BREAK do

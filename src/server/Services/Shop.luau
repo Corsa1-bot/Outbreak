@@ -70,6 +70,11 @@ local function publish(player)
 			table.insert(list, "Glove:" .. g.Key)
 		end
 	end
+	for _, f in Market.Finishers do
+		if PlayerData.owns(player, "Finisher:" .. f.Key) then
+			table.insert(list, "Finisher:" .. f.Key)
+		end
+	end
 	player:SetAttribute("Owned", table.concat(list, ","))
 	local picks = PlayerData.loadout(player) or {}
 	-- the gloves on your hands (attr Gloves, Combat/Viewmodel colours the hands)
@@ -165,8 +170,9 @@ function Shop.adminSkin(player, key)
 	if key ~= "None" and not SKINS[key] then
 		return false, "Unknown skin " .. tostring(key)
 	end
-	if key ~= "None" then
-		PlayerData.grant(player, "Skin:" .. key)
+	if key ~= "None" and not PlayerData.owns(player, "Skin:" .. key) then
+		PlayerData.grant(player, "Skin:" .. key) -- (admins already own every skin: nothing saved per item)
+		task.spawn(PlayerData.save, player)
 	end
 	equipSkin(player, gun, key)
 	return true, (key == "None" and "No skin" or SKINS[key].Name) .. " on the " .. gun
@@ -191,7 +197,7 @@ local function onLoaded(player)
 	if not player:GetAttribute("Loaded") then
 		return
 	end
-	if Admin.is(player) and not PlayerData.flag(player, "AdminGrant") then
+	if Admin.perksOn(player) and not PlayerData.flag(player, "AdminGrant") then
 		PlayerData.setFlag(player, "AdminGrant")
 		PlayerData.addMoney(player, Config.AdminGrant)
 		task.spawn(PlayerData.save, player)

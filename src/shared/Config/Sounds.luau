@@ -209,7 +209,7 @@ return {
 	-- the radio voice "Last until dawn..." (tools/vo/radio.py -> tools/vo/out/RadioLastUntilDawn.ogg, squelch + static
 	-- built in). Id = 0 = PLACEHOLDER until it is uploaded to the group (its folder needs approving in Studio Assistant
 	-- Settings -> MCP Permissions): put the asset id here.
-	RadioLastUntilDawn = { Id = 0, Volume = 0.6, Group = "UI" },
+	RadioLastUntilDawn = { Id = 79328835652044, Volume = 0.6, Group = "UI" },
 	-- key-up squelch, only played while the voice is missing (PSE "Radio Squelches 32")
 	RadioSquelch = { Id = 9118021986, Volume = 0.35, Length = 0.8, Group = "UI" },
 	-- the round starts (APM "Deafening Silence" sting, user 2026-12-02)

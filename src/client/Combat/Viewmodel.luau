@@ -185,10 +185,12 @@ local BOLT_ON = 0.02 -- the block arm fades in from this c (and out by 1 - this)
 local BOLT_FADE = 0.15
 -- the cycle, keyed (u of BOLT_CYCLE): the right hand leaves the grip for the knob, lifts it, hauls it back, runs it home,
 -- turns it down, goes back to the grip (user 2026-11-27: the right hand pulls the bolt after each shot, simple)
+-- (2026-12-03, hand-speed gate E22 on the bolt hand: the way back to the grip, off the bottom right, took 0.18 s and ran
+-- 0.41 of the screen in 0.05 s; the bolt work is tighter so the hand gets 0.22 s in and 0.28 s out)
 local BOLT_KEYS = {
-	reach = { { 0, 0 }, { 0.2, 1, stop = true }, { 0.8, 1, stop = true }, { 1, 0 } },
-	lift = { { 0, 0 }, { 0.2, 0, stop = true }, { 0.27, 1.08 }, { 0.31, 1, stop = true }, { 0.72, 1, stop = true }, { 0.8, 0 } },
-	back = { { 0, 0 }, { 0.31, 0, stop = true }, { 0.45, 1.04 }, { 0.48, 1, stop = true }, { 0.53, 1, stop = true }, { 0.66, -0.03 }, { 0.7, 0, stop = true } },
+	reach = { { 0, 0 }, { 0.24, 1, stop = true }, { 0.7, 1, stop = true }, { 1, 0 } },
+	lift = { { 0, 0 }, { 0.24, 0, stop = true }, { 0.3, 1.08 }, { 0.33, 1, stop = true }, { 0.6, 1, stop = true }, { 0.68, 0, stop = true } },
+	back = { { 0, 0 }, { 0.33, 0, stop = true }, { 0.44, 1.04 }, { 0.47, 1, stop = true }, { 0.5, 1, stop = true }, { 0.58, -0.03 }, { 0.6, 0, stop = true } },
 }
 
 -- turn a set of rigged parts (hammer / lever) about their pivot
@@ -1841,7 +1843,7 @@ function Viewmodel.fire(empty)
 	if gun.boltAction and not empty then
 		gun.cycleAt = shotAt + 0.15
 		task.delay(0.15 + BOLT_CYCLE * 0.3, GunFX.cue, "BoltUp", gun)
-		task.delay(0.15 + BOLT_CYCLE * 0.68, GunFX.cue, "BoltHome", gun)
+		task.delay(0.15 + BOLT_CYCLE * 0.6, GunFX.cue, "BoltHome", gun)
 	end
 	if gun.Pump and not empty then
 		task.delay(0.12, function()
@@ -1898,7 +1900,7 @@ function Viewmodel.reload(dur, empty)
 			-- (the Longbow) the right hand chambers it with the bolt cycle from boltAt (the update ties the cycle to u): its
 			-- sounds at the cycle's own beats, as after a shot
 			table.insert(cues, { boltAt + BOLT_CYCLE * 0.3 / dur, "BoltUp" })
-			table.insert(cues, { boltAt + BOLT_CYCLE * 0.68 / dur, "BoltHome" })
+			table.insert(cues, { boltAt + BOLT_CYCLE * 0.6 / dur, "BoltHome" })
 			table.sort(cues, function(a, b)
 				return a[1] < b[1]
 			end)
@@ -2161,7 +2163,7 @@ local function update(dt)
 		-- the gun rolls and dips while the bolt is worked, so it reads
 		local c = dev.boltC or (now - (gunNow.cycleAt or -10)) / BOLT_CYCLE
 		if c >= 0 and c < 1 then
-			grip = ID:Lerp(dev.boltPose or BOLT_POSE, window(c, 0, 0.18, 0.8, 0.98)) * ID:Lerp(BOLT_TUG, window(c, 0.3, 0.44, 0.5, 0.62)) * grip
+			grip = ID:Lerp(dev.boltPose or BOLT_POSE, window(c, 0, 0.2, 0.72, 0.98)) * ID:Lerp(BOLT_TUG, window(c, 0.33, 0.44, 0.5, 0.58)) * grip
 		end
 	end
 	grindAmt += ((grindOn and 1 or 0) - grindAmt) * math.min(1, dt * 10)

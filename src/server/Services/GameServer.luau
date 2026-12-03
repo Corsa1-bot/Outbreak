@@ -32,11 +32,13 @@ local function begin()
 		return
 	end
 	started = true
-	for _, p in Players:GetPlayers() do
+	local squad = {}
+	for _, p in Players:GetPlayers() do -- (join order: the spawn formation's slot order)
 		if loaded(p) then
-			Launch.play(p)
+			table.insert(squad, p)
 		end
 	end
+	Launch.playAll(squad)
 end
 
 local function tryBegin()

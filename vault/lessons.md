@@ -203,3 +203,7 @@
 - Seamless sheared/tilted tiles: any slant must shift by an EVEN number of rows across the tile when rows alternate (the tape wrap seamed with 5 rows and a slope of 1).
 - Decals/Textures ignore their part's LocalTransparencyModifier: glove textures and emblem decals follow their part through property signals (Shared/Modules/GloveSkin sync); an emblem sits on its own Transparency 1 panel and follows its ANCHOR's visibility, not the panel's.
 - User (round 2): "the glove skins themselves are amazing", the emblems "SO bad" (phoenix, heart-bow, flat laurel, skyline, koi). Flat medallion stickers read cheap: emblems are a clean single silhouette (Crimson's red spider), a proper die-cut sticker with a white border (Aeri's anime girl), or real geometry (Gilded's raised Parts crest with metal bevels); no emblem beats a busy one (Dawn).
+
+## 2026-12-03 spawn formation (spawn-formation)
+- Players are spawned one Launch.play at a time (Studio party loop, GameServer.begin), so a formation sized from "players already in the match" lays the first one out as solo. Launch.playAll -> Match.expect(#squad) sizes it before the first spawn; slots are join order and kept for respawns.
+- GetPartBoundsInBox tests BOUNDING boxes: the Last Stop floor mesh (201x10x78) "overlapped" every body box at the spawn, so every slot collapsed to the centre. Room/clearance checks use GetPartsInPart (real collision geometry) or a Blockcast.

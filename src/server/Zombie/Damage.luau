@@ -7,50 +7,16 @@ local Boss = require(ReplicatedStorage.Shared.Config.Boss)
 local Market = require(ReplicatedStorage.Shared.Config.Market)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Gore = require(script.Parent.Gore)
+local Kill = require(ReplicatedStorage.Shared.Modules.Kill)
 local Survivors = require(script.Parent.Parent.Services.Survivors)
 local PlayerData = require(script.Parent.Parent.Services.PlayerData)
 local Upgrades = require(script.Parent.Parent.Services.Upgrades)
 
 local Damage = {}
 
-local TORSO = { UpperTorso = true, LowerTorso = true, HumanoidRootPart = true }
-local CORE = { Core = true, CoreSac = true } -- boss cores (the Behemoth's chest, the new bosses' glowing hearts)
-
-function Damage.zone(part: BasePart, pos: Vector3): string
-	-- user 2026-11-26: every boss's glowing core (the middle of the chest) is its weak point: x WeakMult on top of a headshot
-	if part.Name:sub(1, 8) == "WeakSpot" or CORE[part.Name] then
-		return "Weak"
-	elseif part.Name == "Head" then
-		return "Head"
-	end
-	-- kit-built bosses: the core is cosmetic (no query) inside the chest box, so test the hit point against it
-	if part.Name == "UpperTorso" then
-		for _, c in part:GetChildren() do
-			if CORE[c.Name] and c:IsA("BasePart") then
-				local p = c.CFrame:PointToObjectSpace(pos)
-				local h = c.Size / 2 + Vector3.new(0.6, 0.6, 0.6)
-				-- front half only, any depth (the ray stops on the chest box, in front of the core)
-				if math.abs(p.X) < h.X and math.abs(p.Y) < h.Y and part.CFrame:PointToObjectSpace(pos).Z < 0 then
-					return "Weak"
-				end
-			end
-		end
-	end
-	local localPos = part.CFrame:PointToObjectSpace(pos)
-	if part.Name == "UpperTorso" and localPos.Y > part.Size.Y / 2 - 0.5 and math.abs(localPos.X) < part.Size.X * 0.3 then
-		return "Head" -- the top of the neck line, right under the jaw
-	elseif part.Name == "UpperTorso" and localPos.Y > part.Size.Y * 0.3 then
-		return "Neck"
-	elseif TORSO[part.Name] then
-		return "Torso"
-	end
-	return "Limb"
-end
-
--- A gun's head share on top of HitMult.Head (Config/Weapons HeadMult, floored at Zombies.GunHeadMultMin).
-function Damage.gunHead(cfg): number
-	return math.max(type(cfg) == "table" and cfg.HeadMult or 1, Zombies.GunHeadMultMin)
-end
+-- hit zones and the gun head share live in Shared/Modules/Kill (the client calls kills with the same maths)
+Damage.zone = Kill.zone
+Damage.gunHead = Kill.gunHead
 
 -- The live zombie model a part belongs to, if any.
 function Damage.zombieOf(part: Instance): Model?
@@ -83,7 +49,9 @@ function Damage.overkill(player: Player, from: Model, pos: Vector3, dir: Vector3
 	end
 end
 
-function Damage.apply(player: Player, part: BasePart, amount: number, kind: string, pos: Vector3, dir: Vector3)
+-- knock = the weapon's Kill.knock on a direct hit (a bullet / swing the shooter's client may already have called a kill
+-- on): a killing blow throws the body that hard and the corpse goes to that player's client (Zombie/Gore ragdoll).
+function Damage.apply(player: Player, part: BasePart, amount: number, kind: string, pos: Vector3, dir: Vector3, knock: number?)
 	local zombie = Damage.zombieOf(part)
 	local hum = zombie and zombie:FindFirstChildOfClass("Humanoid")
 	if not hum or hum.Health <= 0 then
@@ -154,6 +122,9 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 		end
 		zombie:SetAttribute("KillDir", dir)
 		zombie:SetAttribute("KillPart", part.Name)
+		zombie:SetAttribute("KillKnock", knock or 1)
+		zombie:SetAttribute("KillHead", head or nil)
+		zombie:SetAttribute("KillerId", knock and player.UserId or nil)
 		hum.Health = 0
 		if boss then
 			points, confirm = Boss.Points.Kill, zone == "Weak" and "head" or "kill"

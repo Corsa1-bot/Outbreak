@@ -11,6 +11,7 @@ local Damage = require(script.Parent.Parent.Zombie.Damage)
 local Gore = require(script.Parent.Parent.Zombie.Gore)
 local Blast = require(script.Parent.Blast)
 local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
+local Kill = require(ReplicatedStorage.Shared.Modules.Kill)
 
 local Combat = {}
 local last = {}
@@ -253,7 +254,7 @@ local function bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale)
 	local zombie = Damage.zombieOf(hit)
 	local hum = zombie and zombie:FindFirstChildOfClass("Humanoid")
 	local alive = hum and hum.Health > 0
-	Damage.apply(player, hit, damage, "bullet", hitPos, dir)
+	Damage.apply(player, hit, damage, "bullet", hitPos, dir, Kill.knock(cfg))
 	if alive and hum.Health <= 0 then
 		addKill(player, name)
 	end
@@ -530,7 +531,7 @@ local function onMelee(player, name, hits, move)
 					if cfg.OneShot and not boss then
 						dealt = math.max(damage, hum.MaxHealth * cfg.OneShot * (m and m.Mult or 1) * 1.05)
 					end
-					Damage.apply(player, hit, dealt, "knife", pos, dir)
+					Damage.apply(player, hit, dealt, "knife", pos, dir, Kill.knock(cfg, big))
 					zombie:SetAttribute("KeepHead", nil)
 					local killed = hum.Health <= 0
 					if killed then
@@ -587,7 +588,7 @@ local function onKnife(player, hit, hitPos, name, move)
 	end
 	local pos = typeof(hitPos) == "Vector3" and hitPos or hit.Position
 	local dir = (hit.Position - root.Position).Unit
-	Damage.apply(player, hit, cfg.Damage * Upgrades.stat(player, "KnifeDamageMult"), "knife", pos, dir)
+	Damage.apply(player, hit, cfg.Damage * Upgrades.stat(player, "KnifeDamageMult"), "knife", pos, dir, Kill.knock(cfg))
 end
 
 local function onReload(player, name)

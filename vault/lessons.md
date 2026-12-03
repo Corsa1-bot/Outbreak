@@ -207,3 +207,8 @@
 ## 2026-12-03 spawn formation (spawn-formation)
 - Players are spawned one Launch.play at a time (Studio party loop, GameServer.begin), so a formation sized from "players already in the match" lays the first one out as solo. Launch.playAll -> Match.expect(#squad) sizes it before the first spawn; slots are join order and kept for respawns.
 - GetPartBoundsInBox tests BOUNDING boxes: the Last Stop floor mesh (201x10x78) "overlapped" every body box at the spawn, so every slot collapsed to the centre. Room/clearance checks use GetPartsInPart (real collision geometry) or a Blockcast.
+
+## 2026-12-03 shop + loadout gloves (shop-loadout-ui)
+- User: "glove model in here is too large". A hand-placed preview camera breaks when the model changes: glove previews go through UI/GlovePreview (camera fitted to the shared Config/GloveModel parts at the box's nearest face, a margin, the same framing for every glove; emblems don't count).
+- User: bundle-only items go FIRST in shop lists (grouped by bundle, BUNDLE tag, SEE BUNDLE jumps to it) "for exposure"; the buy action is the filled primary button, VIEW the outline one.
+- A Play session you started can have a human in it: an InputBegan log showed real clicks while my scripted clicks ran (the page switched to LOADOUT under me). Log InputBegan ~10 s before driving menus with user_mouse_input, and wait while someone is clicking.

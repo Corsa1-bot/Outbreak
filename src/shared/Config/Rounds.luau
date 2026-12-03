@@ -37,14 +37,15 @@ function Rounds.health(r: number): number
 	return math.floor(h)
 end
 
+-- zombies per round = the solo count x the number of players (user 2026-12-03: "if its duo then double the zombies")
 function Rounds.count(r: number, n: number): number
-	if r < 10 then
-		return math.floor(SOLO[r] * (1 + 0.5 * (n - 1)))
-	end
-	if n <= 1 then
-		return 24 + math.floor(0.09 * r * r)
-	end
-	return 24 + math.floor((n - 1) * 0.18 * r * r)
+	local solo = if r < 10 then SOLO[r] else 24 + math.floor(0.09 * r * r)
+	return solo * math.max(1, n)
+end
+
+-- how many can be up at once: 24 solo, +8 per extra player (the total above still spawns, just over time)
+function Rounds.maxAlive(n: number): number
+	return Rounds.MaxAlive + 8 * math.max(0, n - 1)
 end
 
 function Rounds.spawnDelay(r: number): number

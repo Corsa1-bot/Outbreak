@@ -18,7 +18,12 @@ local MAX_PITCH = math.rad(80)
 -- extraPitch (rad, down < 0): the ground slam pulls the view down at the floor it hits. Render-only: added after the
 -- camera has updated and taken off again before it updates next frame, so the camera never keeps any of it (as a
 -- per-frame change like the kicks, a 38 deg dip came back ~20 deg off: the camera doesn't hand big pitch moves back)
-local FirstPerson = { extraFov = 0, extraRoll = 0, extraPitch = 0 }
+-- bob (Camera/SprintCam, the sprint head bob): pos = camera-space studs, rot = (pitch, yaw, roll) rad, fov = deg.
+-- Render-only like extraPitch: drawn last and taken off before the camera updates, so it never steers the aim.
+local FirstPerson = {
+	extraFov = 0, extraRoll = 0, extraPitch = 0,
+	bob = { pos = Vector3.zero, rot = Vector3.zero, fov = 0 },
+}
 
 local kick = Spring.new(Vector3.zero, 16, 0.6)
 local applied = Vector3.zero
@@ -82,7 +87,12 @@ function FirstPerson.climb(pitch)
 end
 
 local appliedPitch = 0
+local appliedBob = CFrame.identity
 RunService:BindToRenderStep("CameraPitchUndo", Enum.RenderPriority.Camera.Value - 1, function()
+	if appliedBob ~= CFrame.identity then
+		workspace.CurrentCamera.CFrame *= appliedBob:Inverse()
+		appliedBob = CFrame.identity
+	end
 	if appliedPitch ~= 0 then
 		workspace.CurrentCamera.CFrame *= CFrame.Angles(-appliedPitch, 0, 0)
 		appliedPitch = 0
@@ -103,7 +113,7 @@ RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, 
 	end
 	-- CamOverride: the death screen drives the camera (spectate / results orbit)
 	if inMenu or player:GetAttribute("CamOverride") then
-		climb, lastPitch, path, appliedPitch = 0, nil, nil, 0
+		climb, lastPitch, path, appliedPitch, appliedBob = 0, nil, nil, 0, CFrame.identity
 		return
 	end
 	local camera = workspace.CurrentCamera
@@ -120,11 +130,16 @@ RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, 
 		appliedPitch = FirstPerson.extraPitch
 		camera.CFrame *= CFrame.Angles(appliedPitch, 0, 0)
 	end
+	local bob = FirstPerson.bob
+	if bob.pos ~= Vector3.zero or bob.rot ~= Vector3.zero then
+		appliedBob = CFrame.new(bob.pos) * CFrame.Angles(bob.rot.X, bob.rot.Y, bob.rot.Z)
+		camera.CFrame *= appliedBob
+	end
 	climb = 0
 	-- aim zoom: narrow the view by the sight's magnification, blended by aim amount
 	local fov = Settings.get("Fov")
 	local zoomed = 2 * math.deg(math.atan(math.tan(math.rad(fov / 2)) / Aim.zoom()))
-	camera.FieldOfView = fov + (zoomed - fov) * Aim.amount() + FirstPerson.extraFov
+	camera.FieldOfView = fov + (zoomed - fov) * Aim.amount() + FirstPerson.extraFov + bob.fov
 end)
 
 return FirstPerson

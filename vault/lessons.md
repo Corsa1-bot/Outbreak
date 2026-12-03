@@ -139,6 +139,10 @@
 - Short-lived FX go through pools + FX/Quality caps (Fx.burst, blood drops, discs, casings, teammate tracers, Sfx voices). A zombie body is ~77 parts: placing and shadowing it is what costs.
 - Normal zombies too: #480's per-frame root write (snapshot blend) froze walking zombies on screen (0% / 50% of frames moving vs 100% / 100% left to Roblox, same horde). World/ZombieSmooth now only draws boss leaps. A/B smoothness = count frames each on-screen walking root moves, probed at RenderPriority.Last, with the player teleported away (/open first) so the horde keeps walking.
 
+## 2026-12-03 sprint camera (sprint-cam)
+- Sprint head bob at the brief's 0.22-stud / 1.3 deg / +5 deg FOV was "a bit too much": the user wants subtle (shipped at 55 %: 0.12 studs peak to peak, 0.7 deg roll, +2.75 deg FOV). Start camera motion at the low end of any brief's range. (user via lead)
+- A human may be playing the Play session you started (keys LeftShift/W/A held in UIS:GetKeysPressed, inputs you never sent): check GetKeysPressed / an InputBegan log before scripted measurements, unbind your probes, and don't stop it under them.
+
 ## 2026-12-03 boss smooth (boss-smooth)
 - Never write a server-owned, unanchored root's CFrame on the client every frame: Roblox's own interpolation eases from wherever the part is, so the snapshot blend fed on its own writes and the drawn boss crawled/froze for seconds then jumped (Studio: client frozen 2 s while the server boss moved 22 studs; untouched, 181/182 frames moved). Visual-only changes go on joints (Root Motor6D Transform); only ANCHORED roots (leaps) may be drawn from a shared curve.
 - The boss's one colliding box is ~3x2x2 at HipHeight ~4: it meets things 3-6 studs up (rails, braces, door frames) and steps onto anything lower; it is never too wide for doors.

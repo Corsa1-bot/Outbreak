@@ -224,6 +224,9 @@ local function clear(model: Model)
 				p.Transparency = s.transparency
 			end
 		end
+		for d, tr in s.own do
+			d.Transparency = tr
+		end
 	end
 	state[model] = nil
 end
@@ -325,8 +328,16 @@ function Skin.apply(model: Model, key: string?, name: string?)
 
 	for _, c in list do
 		local p, role = c.p, c.role
-		local s = { color = p.Color, material = p.Material, reflectance = p.Reflectance, textures = {}, conns = {} }
+		local s = { color = p.Color, material = p.Material, reflectance = p.Reflectance, textures = {}, conns = {}, own = {} }
 		st[p] = s
+		-- the part's own decals / textures go while the skin is on (the karambit's fade sheen showed through as purple
+		-- streaks over the pattern and the accent ring)
+		for _, d in p:GetChildren() do
+			if d:IsA("Decal") then -- (Texture is a Decal)
+				s.own[d] = d.Transparency
+				d.Transparency = 1
+			end
+		end
 		local finish = skin.Finish -- Chrome / Gold: a real mirror shine (Reflectance) under a faint brushed streak
 		if role == "hide" then
 			s.transparency = p.Transparency

@@ -142,3 +142,9 @@
 ## 2026-12-03 boss smooth (boss-smooth)
 - Never write a server-owned, unanchored root's CFrame on the client every frame: Roblox's own interpolation eases from wherever the part is, so the snapshot blend fed on its own writes and the drawn boss crawled/froze for seconds then jumped (Studio: client frozen 2 s while the server boss moved 22 studs; untouched, 181/182 frames moved). Visual-only changes go on joints (Root Motor6D Transform); only ANCHORED roots (leaps) may be drawn from a shared curve.
 - The boss's one colliding box is ~3x2x2 at HipHeight ~4: it meets things 3-6 studs up (rails, braces, door frames) and steps onto anything lower; it is never too wide for doors.
+
+## 2026-12-03 round-1 intro (round1-intro)
+- TextLabel.TextSize stops at 100: a 180 title drew at 100 (RoundFlow's BOSS ROUND at 156 is capped too). Draw at 100 and UIScale the frame up (RoundIntro BIG).
+- Test logs: a StringValue under PlayerGui is wiped when the character respawns (a new match); keep probe logs in ReplicatedStorage.
+- A new Open Cloud upload from a worktree's tools/vo/out is refused ("Do not copy or move the file"): each upload folder needs its own approval in Assistant Settings -> MCP Permissions. Ship with Id = 0 (Sfx skips it) and hand the user the path.
+- Measured: spawn fly-in hands back at join + 2.4 s; the PSE metal slam 9116892160 has 0.63 s of silence before the hit (StartAt 0.6).

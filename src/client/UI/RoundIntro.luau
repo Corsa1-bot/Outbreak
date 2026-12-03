@@ -392,8 +392,13 @@ function RoundIntro.play(data)
 	-- (the kicker and the count come in just after the hit)
 	fadeTo(revealLooks, true, 0.1, { [kicker] = true, [count] = true })
 	TweenService:Create(pop, TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.In), { Scale = 1 }):Play()
-	Sfx.play("Round1Slam")
+	local rush = Sfx.play("CamWhoosh")
+	if rush then
+		rush.PlaybackSpeed *= 0.8
+	end
 	task.wait(0.2)
+	-- the hit: slam + boom on contact
+	Sfx.play("Round1Slam")
 	Sfx.play("Round1Boom")
 	flash.BackgroundTransparency = 0.55
 	TweenService:Create(flash, TweenInfo.new(0.45, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()

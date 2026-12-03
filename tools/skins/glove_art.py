@@ -319,37 +319,38 @@ def sticker(img, border=46, shadow=True):
 
 
 def art_spider():
-    """CRIMSON: a simple red spider hanging on its thread: clean silhouette, body + 8 bent legs, crisp dark edge"""
+    """CRIMSON: a simple red spider filling the emblem: clean silhouette, body + 8 bent legs, a dark edge and a thin pale
+    rim so it reads on the red web (round 1's thin legs vanished into the web at first-person size)"""
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    cx, cy = S / 2, S * 0.56
-    red, dark, hi = (214, 28, 38, 255), (34, 4, 8, 255), (255, 110, 110, 255)
-    # the thread
-    d.line([(cx, 0), (cx, cy - S * 0.2)], fill=(235, 60, 70, 255), width=10)
-    # legs: four a side, each hip -> knee -> foot, the front pairs reaching up, the back pairs down
-    # legs: four a side radiating from the front body, front pairs reaching forward (up), back pairs back (down), each
-    # with an outward knee; angles from the +x axis, negative = up
+    cx, cy = S / 2, S * 0.53
+    red, dark, hi = (220, 30, 40, 255), (30, 4, 8, 255), (255, 120, 120, 255)
+    # legs radiating from the front body: front pairs reach forward (up), back pairs back (down), knees bent outward
     for side in (-1, 1):
-        for i, (ka, bend) in enumerate(((-58, -38), (-20, -30), (18, 30), (52, 38))):
-            hx, hy = cx + side * S * 0.05, cy - S * 0.09 + i * S * 0.022
+        for i, (ka, bend) in enumerate(((-60, -36), (-22, -28), (16, 28), (50, 36))):
+            hx, hy = cx + side * S * 0.06, cy - S * 0.1 + i * S * 0.03
             k = math.radians(ka)
-            kx, ky = hx + side * math.cos(k) * S * 0.16, hy + math.sin(k) * S * 0.16
+            kx, ky = hx + side * math.cos(k) * S * 0.18, hy + math.sin(k) * S * 0.18
             f = math.radians(ka + bend)
-            fx, fy = kx + side * math.cos(f) * S * 0.17, ky + math.sin(f) * S * 0.17
-            for col, w in ((dark, 46), (red, 28)):
+            fx, fy = kx + side * math.cos(f) * S * 0.18, ky + math.sin(f) * S * 0.18
+            for col, w in ((dark, 88), (red, 60)):
                 d.line([(hx, hy), (kx, ky), (fx, fy)], fill=col, width=w, joint="curve")
-                d.ellipse((fx - w / 2, fy - w / 2, fx + w / 2, fy + w / 2), fill=col)
-                d.ellipse((kx - w / 2, ky - w / 2, kx + w / 2, ky + w / 2), fill=col)
-    # cephalothorax + abdomen with a dark rim, a glossy highlight
-    for col, grow in ((dark, 16), (red, 0)):
-        d.ellipse((cx - S * 0.085 - grow, cy - S * 0.14 - grow, cx + S * 0.085 + grow, cy - S * 0.02 + grow), fill=col)
-        d.ellipse((cx - S * 0.135 - grow, cy - S * 0.04 - grow, cx + S * 0.135 + grow, cy + S * 0.25 + grow), fill=col)
-    d.ellipse((cx - S * 0.07, cy + S * 0.0, cx - S * 0.01, cy + S * 0.09), fill=hi)
-    d.ellipse((cx - S * 0.05, cy - S * 0.12, cx - S * 0.015, cy - S * 0.085), fill=hi)
-    # two small dark eyes
-    for s in (-1, 1):
-        d.ellipse((cx + s * S * 0.03 - 14, cy - S * 0.115 - 14, cx + s * S * 0.03 + 14, cy - S * 0.115 + 14), fill=dark)
-    save(img, "art_spider")
+                for x, y in ((kx, ky), (fx, fy)):
+                    d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=col)
+    # cephalothorax + abdomen with a dark rim, glossy highlights, two eyes
+    for col, grow in ((dark, 20), (red, 0)):
+        d.ellipse((cx - S * 0.1 - grow, cy - S * 0.17 - grow, cx + S * 0.1 + grow, cy - S * 0.02 + grow), fill=col)
+        d.ellipse((cx - S * 0.16 - grow, cy - S * 0.05 - grow, cx + S * 0.16 + grow, cy + S * 0.3 + grow), fill=col)
+    d.ellipse((cx - S * 0.09, cy + S * 0.0, cx - S * 0.02, cy + S * 0.11), fill=hi)
+    d.ellipse((cx - S * 0.06, cy - S * 0.15, cx - S * 0.02, cy - S * 0.11), fill=hi)
+    for sd in (-1, 1):
+        d.ellipse((cx + sd * S * 0.035 - 18, cy - S * 0.14 - 18, cx + sd * S * 0.035 + 18, cy - S * 0.14 + 18), fill=dark)
+    # a thin pale rim round the whole silhouette
+    rim = img.getchannel("A").filter(ImageFilter.GaussianBlur(9)).point(lambda v: 255 if v > 10 else 0).filter(ImageFilter.GaussianBlur(1.5))
+    out = Image.new("RGBA", (S, S), (255, 214, 214, 0))
+    out.putalpha(rim)
+    out.alpha_composite(img)
+    save(out, "art_spider")
 
 
 def art_girl():

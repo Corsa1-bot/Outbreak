@@ -20,7 +20,7 @@ local TEX = {
 	gl_cryo = 85268554808520, gl_aeri = 104481210323024, gl_gilded = 107229903401017, gl_dawn = 86644987055391,
 	gl_recon = 123580942772674, gl_frontline = 136814528490577, gl_viper = 132475490900073, gl_volt = 92012758442881,
 	lt_grain = 95932473404151, lt_suede = 75296909282596, lt_grip = 132391472292743, lt_croc = 136204497604841,
-	art_hazard = 71667654345326, art_spider = 111797528747901, art_girl = 83527256069941,
+	art_hazard = 71667654345326, art_spider = 70437454944058, art_girl = 83527256069941,
 }
 
 -- the patterned cloth (Tile = hand widths per tile)
@@ -124,8 +124,9 @@ S.Cryo = { Pattern = "ICE FACET", Rarity = "Unique", Tones = {
 	Velcro = solid(rgb(60, 90, 120), M.Fabric),
 } }
 S.Aeri = { Pattern = "STITCHED HEARTS", Rarity = "Exclusive", Art = TEX.art_girl, Tones = {
-	Fabric = tinted(cloth("gl_aeri", rgb(255, 196, 222), 2.0), rgb(255, 205, 228)),
-	FabricDark = pad("gl_aeri", rgb(255, 196, 222), 2.0, 0.92, nil, nil, rgb(255, 205, 228)),
+	-- (a deeper pink than the tile: the white-bordered sticker needs the contrast)
+	Fabric = tinted(cloth("gl_aeri", rgb(255, 196, 222), 2.0), rgb(255, 168, 210)),
+	FabricDark = pad("gl_aeri", rgb(255, 196, 222), 2.0, 0.9, nil, nil, rgb(255, 168, 210)),
 	Leather = leather(rgb(206, 172, 236), "suede"),
 	Plate = solid(rgb(255, 92, 176), M.SmoothPlastic, 0.1),
 	Stitch = solid(rgb(255, 255, 255)),

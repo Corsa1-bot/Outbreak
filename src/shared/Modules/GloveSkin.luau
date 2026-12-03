@@ -174,15 +174,15 @@ local function badgeParts(anchor: BasePart, cf: CFrame, D: number): { BasePart }
 		make("WedgePart", Vector3.new(th * D, hw * D, L * D), CFrame.fromMatrix(c1, outV, perp, -dir), GOLD, Enum.Material.Metal, 0.5)
 		make("WedgePart", Vector3.new(th * D, hw * D, L * D), CFrame.fromMatrix(c2, -outV, -perp, -dir), GOLD, Enum.Material.Metal, 0.5)
 	end
-	-- laurel: six leaves a side up the field's rim, each tilted along the branch
+	-- laurel: seven leaves a side up the field's rim, each tilted along the branch (bigger: 0.11 long read as dots)
 	for _, side in { -1, 1 } do
-		for i = 0, 5 do
-			local a = math.rad(-110 + i * 27) -- from the bottom up the side
+		for i = 0, 6 do
+			local a = math.rad(-115 + i * 23) -- from the bottom up the side
 			local x, y = side * math.cos(a + math.pi / 2) * 0.29, math.sin(a + math.pi / 2) * -0.29
 			local tang = (right * (side * -math.sin(a + math.pi / 2)) + up * (-math.cos(a + math.pi / 2))).Unit
 			local leafDir = (tang * 0.8 + (right * side) * 0.45).Unit
 			local yv = outV:Cross(leafDir)
-			make("Part", Vector3.new(0.025 * D, 0.045 * D, 0.11 * D), CFrame.fromMatrix(at2(x, y, 0.135), outV, yv, outV:Cross(yv)), GOLD, Enum.Material.Metal, 0.45)
+			make("Part", Vector3.new(0.03 * D, 0.065 * D, 0.15 * D), CFrame.fromMatrix(at2(x, y, 0.135), outV, yv, outV:Cross(yv)), GOLD, Enum.Material.Metal, 0.45)
 		end
 	end
 	for _, p in out do

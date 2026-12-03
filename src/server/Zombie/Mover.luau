@@ -3,6 +3,7 @@
 -- overshoots a waypoint and turns back. A new path replaces the old one only once it is ready.
 local PathfindingService = game:GetService("PathfindingService")
 local RunService = game:GetService("RunService")
+local Pits = require(script.Parent.Pits)
 
 local THINK = 0.15 -- how often a zombie re-checks what it can see
 local PLAN_NEAR, PLAN_FAR = 0.6, 1.6 -- seconds between plans (goal within 30 studs / further)
@@ -31,6 +32,9 @@ end
 local function clear(a: Vector3, b: Vector3, stand: number, radius: number): boolean
 	if math.abs(b.Y - a.Y) > 2.5 then
 		return false -- another floor, or up on something: only a path gets there
+	end
+	if Pits.crosses(a, b, stand) then
+		return false -- straight over the drained pool's edge (no way back up but the steps): the path goes round
 	end
 	local d = flatten(b - a)
 	if d.Magnitude < 0.2 then
@@ -98,10 +102,12 @@ function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent
 	local path = PathfindingService:CreatePath({
 		-- doors are ~4 wide: wider agents (the boss) found no way out of rooms
 		AgentRadius = 1.8, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 4,
+		Costs = { [Pits.LABEL] = Pits.COST }, -- round the pool's rim, not down into it (Zombie/Pits)
 	})
 	if opts and opts.agent then
 		m.wide = PathfindingService:CreatePath({
 			AgentRadius = opts.agent.AgentRadius, AgentHeight = opts.agent.AgentHeight, AgentCanJump = false, WaypointSpacing = 4,
+			Costs = { [Pits.LABEL] = Pits.COST },
 		})
 	end
 	local turn = Instance.new("AlignOrientation")

@@ -54,6 +54,7 @@ Still list "not checked" honestly (sounds by ear, 2+ players, phone…). The lea
 - [x] Swap placeholders for ReplicatedStorage.Models when A lands them (code ready: `Combat/Models` picks `Models.Weapons.<Name>` / `Models.Arms` by name automatically; verify once A imports)
 
 ## Shared file claims
+- 2026-12-03 barrier sounds (branch `barrier-sounds`, small cross-lane task): `src/server/Services/Windows.luau` (Plank remote + DevPrompt), `src/shared/Remotes.luau` ("Plank"), `src/shared/Config/Sounds.luau` (Barrier* entries), new `src/client/World/BarrierSounds.luau` + one line in `src/client/Main.client.luau`. Release on merge.
 - 2026-11-30 Lane B (melee combo reset, branch `claude-b/knife-combo`, lead OK): `src/server/Services/Combat.luau` comboIndex default reset + `src/shared/Config/Weapons.luau` ComboReset values (0.35 s, user: the combo only carries on with continuous clicks). Release on merge.
 - 2026-11-30 Lane B (karambit fancy set, branch `claude-b/karambit-fancy`): `src/shared/Config/Settings.luau` one CONTROLS line (KeyInspect, default F). Release on merge.
 - 2026-11-30 Lane B (karambit moves, branch `claude-b/karambit-smooth`): `src/shared/Config/Weapons.luau` Karambit `Moves` line only (Time / Hit 1.2x the video Cod83-AX3WA, user: "slightly too fast"; client feel only). Release on merge.

@@ -109,23 +109,22 @@ end
 
 -- how far you can see from `from` along `dir` (unit), skipping invisible parts (zone walls, ceiling caps)
 local function clearDist(from: Vector3, dir: Vector3, len: number, params: RaycastParams): number
+	-- (always recast from `from`: a ray started at a skipped part's surface can begin inside a roof mesh and miss it,
+	-- which flew the Last Stop dive through the shop roof)
 	local skip = table.clone(params.FilterDescendantsInstances)
-	local start, gone = from, 0
-	for _ = 1, 8 do
-		local hit = workspace:Raycast(start, dir * (len - gone), params)
+	for _ = 1, 10 do
+		local hit = workspace:Raycast(from, dir * len, params)
 		if not hit then
 			return len
 		end
 		local part = hit.Instance
 		if part:IsA("BasePart") and part.Transparency < 0.95 then
-			return gone + (hit.Position - start).Magnitude
+			return (hit.Position - from).Magnitude
 		end
 		table.insert(skip, part)
 		params.FilterDescendantsInstances = skip
-		gone += (hit.Position - start).Magnitude
-		start = hit.Position
 	end
-	return gone
+	return 0
 end
 
 -- the widest clear view of you: high behind, swung a bit to the side
@@ -255,7 +254,8 @@ function SpawnCam.play()
 	for i = 1, 24 do
 		local q = bezier(p0, p1, p2, p3, i / 24)
 		local step = q - last
-		if step.Magnitude > 0.05 and clearDist(last, step.Unit, step.Magnitude, rayParams(char)) < step.Magnitude - 0.05 then
+		if step.Magnitude > 0.05 and (clearDist(last, step.Unit, step.Magnitude, rayParams(char)) < step.Magnitude - 0.05
+			or clearDist(q, -step.Unit, step.Magnitude, rayParams(char)) < step.Magnitude - 0.05) then
 			p1, p2 = p0:Lerp(eye, 0.4), p0:Lerp(eye, 0.85)
 			break
 		end
@@ -286,19 +286,27 @@ function SpawnCam.play()
 
 	local t0 = os.clock()
 	local handed = false
+	local function skipNow()
+		if os.clock() - t0 < SKIP_TO then
+			t0 = os.clock() - SKIP_TO
+		end
+	end
 	local skip = UserInputService.InputBegan:Connect(function(input)
 		local k = input.KeyCode
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or k == Enum.KeyCode.Space or k == Enum.KeyCode.ButtonA then
-			if os.clock() - t0 < SKIP_TO then
-				t0 = os.clock() - SKIP_TO
-			end
+			skipNow()
 		end
 	end)
+	-- Studio test hook (key injection doesn't reach a running game): set the DevSkipCam attr on the player
+	local devSkip = RunService:IsStudio() and player:GetAttributeChangedSignal("DevSkipCam"):Connect(skipNow)
 
 	local function handBack()
 		handed = true
 		skip:Disconnect()
-		camera.CFrame = CFrame.lookAt(eye, eye + fwd)
+		if devSkip then
+			devSkip:Disconnect()
+		end
+		camera.CFrame = CFrame.lookAt(p3, p3 + fwd)
 		camera.FieldOfView = baseFov
 		bodyFade(1) -- first person: the camera module's own fade already counts you as hidden
 		if hum.Parent then
@@ -328,11 +336,20 @@ function SpawnCam.play()
 			if not handed then
 				handed = true
 				skip:Disconnect()
+				if devSkip then
+					devSkip:Disconnect()
+				end
 				player:SetAttribute("CamOverride", nil)
 			end
 		end
 		if t < HOLD + DIVE then
 			-- flight
+			-- land exactly where the first-person camera sits (it runs underneath; the eye is below the head's middle on
+			-- our small model), so the hand-back doesn't step
+			local live = camera.CFrame.Position
+			if (live - eye).Magnitude < 2 then
+				p3 = p3:Lerp(live, 0.35)
+			end
 			local u = math.clamp((t - HOLD) / DIVE, 0, 1)
 			local s = if t < HOLD then 0.03 * (t / HOLD) else 0.03 + 0.97 * ease(u)
 			local pos = bezier(p0, p1, p2, p3, s)

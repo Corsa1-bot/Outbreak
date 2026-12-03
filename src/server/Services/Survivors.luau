@@ -171,7 +171,7 @@ end
 -- source: "boss" for a boss's attacks (Bulwark)
 function Survivors.hurt(player, damage: number, from: Vector3, quiet: boolean?, source: string?)
 	local hum, root = Survivors.standing(player)
-	if not hum then
+	if not hum or workspace:GetAttribute("Frozen") then -- admin FREEZE ROUND: nothing hurts
 		return
 	end
 	lastHurt[player] = os.clock()
@@ -231,7 +231,9 @@ function Survivors.start()
 			local dt = task.wait(0.2)
 			for p in playing do
 				local hum = Survivors.body(p)
-				if hum and p:GetAttribute("Downed") then
+				if hum and p:GetAttribute("Downed") and workspace:GetAttribute("Frozen") then
+					p:SetAttribute("DownedUntil", (p:GetAttribute("DownedUntil") or 0) + dt) -- frozen: the bleed-out holds
+				elseif hum and p:GetAttribute("Downed") then
 					-- bleed out (the timer holds while someone is mid-revive)
 					if not p:GetAttribute("BeingRevived") and workspace:GetServerTimeNow() > (p:GetAttribute("DownedUntil") or 0) then
 						clearDown(p)

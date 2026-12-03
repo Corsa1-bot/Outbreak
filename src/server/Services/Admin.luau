@@ -1,5 +1,6 @@
 -- Admin test commands, live servers included. The client sends ("Admin", command, arg) from chat
--- (/round 12, /spawn Boss, /god, /points 5000, /ammo, /give SMG, /level 2, /open) or the ADMIN panel; everything is checked here.
+-- (/round 12, /spawn Boss, /god, /points 5000, /ammo, /give SMG, /level 2, /open, /freeze) or the ADMIN panel; everything is checked here.
+-- ("gift", "<userId>|<Kind>:<value>") gives another player (or yourself) something: see COMMANDS.gift.
 -- Admins get the player attribute Admin = true (the client shows the panel and chat commands for it).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,6 +12,8 @@ local Match = require(script.Parent.Match)
 local Zombies = require(script.Parent.Zombies)
 local Combat = require(script.Parent.Combat)
 local Unlocks = require(script.Parent.Unlocks)
+local Freeze = require(script.Parent.Freeze)
+local PlayerData = require(script.Parent.PlayerData)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Abilities = require(ReplicatedStorage.Shared.Config.Abilities)
 
@@ -77,19 +80,15 @@ function COMMANDS.ammo(player)
 	reply(player, "Ammo refilled")
 end
 
-function COMMANDS.give(player, arg)
-	local name = tostring(arg or "")
-	if Abilities[name] or name == "None" then -- an ability on the key (testing: not bought, not saved)
-		player:SetAttribute("StartAbility", name)
-		return reply(player, "Ability: " .. (Abilities[name] and Abilities[name].Name or "none"))
-	end
+-- a weapon into a player's hands for this match (not saved). Returns ok, text.
+local function giveWeapon(player: Player, name: string): (boolean, string)
 	local cfg = Weapons[name]
 	if type(cfg) ~= "table" or not (cfg.Mag or cfg.Melee or cfg.KnifeSlot) or not player:GetAttribute("Slot1") then
-		return reply(player, "Usage: /give <weapon key> (in a match)", true)
+		return false, "Usage: /give <weapon key> (in a match)"
 	end
 	if cfg.KnifeSlot then
 		player:SetAttribute("StartKnife", name) -- the knife slot carries it from now on (Shared.Modules.KnifeSlot)
-		return reply(player, "Knife slot: " .. cfg.Name)
+		return true, "Knife slot: " .. cfg.Name
 	end
 	local slot = Combat.owns(player, name)
 	if slot and cfg.Melee then
@@ -100,7 +99,80 @@ function COMMANDS.give(player, arg)
 		local empty = (player:GetAttribute("Slot2") or "") == "" and 2 or (Combat.owns(player, player:GetAttribute("Weapon")) or 1)
 		Combat.give(player, name, empty)
 	end
-	reply(player, "Gave " .. cfg.Name)
+	return true, "Gave " .. cfg.Name
+end
+
+function COMMANDS.give(player, arg)
+	local name = tostring(arg or "")
+	if Abilities[name] or name == "None" then -- an ability on the key (testing: not bought, not saved)
+		player:SetAttribute("StartAbility", name)
+		return reply(player, "Ability: " .. (Abilities[name] and Abilities[name].Name or "none"))
+	end
+	local ok, text = giveWeapon(player, name)
+	reply(player, text, not ok)
+end
+
+-- /freeze: FREEZE ROUND on/off (Services/Freeze): no spawns, zombies stand still and can't hurt, timers hold
+function COMMANDS.freeze(player)
+	local on = not Freeze.on()
+	if not Freeze.set(on) then
+		return reply(player, "No match running", true)
+	end
+	reply(player, on and "Round FROZEN" or "Round resumed")
+end
+
+-- gift (user 2026-12-02: "interact with other players giving them stuff like skins permanently"): arg
+-- "<userId>|<Kind>:<value>" for any player in this server. Unlocks go through the same path as a purchase
+-- (PlayerData.grant + Shop.publish + PlayerData.save), so they are theirs for good:
+--   Skin:<Key>  Glove:<Key>  Item:<Config/Shop key> (abilities = perks, starter guns / knives)
+--   Credits:N  Money:N  Skill:N (saved bonus skill points)  Weapon:<key> (in their hands now, this match only)
+local GIFT_MAX = { Credits = 100000, Money = 1000000, Skill = 50 }
+function COMMANDS.gift(player, arg)
+	local id, kind, value = string.match(tostring(arg or ""), "^(%d+)|(%a+):(.+)$")
+	local target = id and Players:GetPlayerByUserId(tonumber(id) :: number)
+	if not target then
+		return reply(player, "That player isn't in this server", true)
+	end
+	if not target:GetAttribute("Loaded") then
+		return reply(player, target.Name .. "'s data isn't loaded yet", true)
+	end
+	local Shop = require(script.Parent.Shop)
+	local what
+	if kind == "Weapon" then
+		local ok, text = giveWeapon(target, value)
+		if not ok then
+			return reply(player, target.Name .. " isn't in a match (or no such weapon)", true)
+		end
+		what = string.gsub(text, "^Gave ", "")
+	elseif kind == "Skin" or kind == "Glove" or kind == "Item" then
+		local name = Shop.giftName(kind, value)
+		if not name then
+			return reply(player, "Unknown " .. kind .. " " .. value, true)
+		end
+		if PlayerData.owns(target, if kind == "Item" then value else kind .. ":" .. value) then
+			return reply(player, target.Name .. " already owns " .. name, true)
+		end
+		PlayerData.grant(target, if kind == "Item" then value else kind .. ":" .. value)
+		Shop.publish(target)
+		what = name
+	elseif GIFT_MAX[kind] then
+		local n = math.floor(tonumber(value) or 0)
+		if n < 1 or n > GIFT_MAX[kind] then
+			return reply(player, kind .. ": 1-" .. GIFT_MAX[kind], true)
+		end
+		local attr = kind == "Skill" and "SkillBonus" or kind
+		target:SetAttribute(attr, (target:GetAttribute(attr) or 0) + n)
+		what = n .. (kind == "Skill" and " skill point" .. (n == 1 and "" or "s") or kind == "Money" and " money" or " credits")
+	else
+		return reply(player, "Unknown gift " .. tostring(kind), true)
+	end
+	if kind ~= "Weapon" then
+		task.spawn(PlayerData.save, target)
+	end
+	reply(player, "Gave " .. target.Name .. ": " .. what)
+	if target ~= player then
+		reply(target, "An admin gave you " .. what)
+	end
 end
 
 function COMMANDS.level(player, arg)

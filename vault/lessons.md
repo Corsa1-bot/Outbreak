@@ -192,3 +192,8 @@
 ## 2026-12-03 fast load (fast-load)
 - ReplicatedStorage.Models built in Play is never saved: every server rebuilt it (2.4 s of a 2.6 s boot). Bake in Edit (command bar: require(game.ServerScriptService.Server.Build.BuildModels).bake()), save_place, and the user publishes; servers then skip it (boot 0.21 s). Any REV / kit bump = bake again on main after merge, or boots pay the runtime build again (the console line says so).
 - Sfx parented ~400 sound templates at boot, so every take queued ahead of what a match needs: they now load as a background job after Client/Preload's priority set. Load-order A/B in Studio: workspace attr PreloadOff = true gives the old order; both log "[Preload] first-person assets ready".
+
+## 2026-12-03 zombie LOD (zombie-lod)
+- NEVER hide some of a character's parts with LocalTransparencyModifier for perf: Roblox draws a Humanoid model's parts merged, and hiding the small ones breaks that. Measured (Last Stop r8, 31 zombies, camera ~128 studs off): render CPU 9 -> ~250 ms a frame (60 -> 4 fps) with the detail fade on, draw calls UP 1171 -> 1427; hidden by hand 15 -> 21.5 ms. Zombie bodies stay whole at every distance.
+- Humanoid:ChangeState(FallingDown) knocks a zombie down even with FallingDown disabled (Blast's gust does this); it gets up only through GettingUp, so GettingUp must stay enabled (off = stuck down for good, measured). Zombie states are now one list: Shared/Modules/Zombies.UNUSED_STATES.
+- Animator.EvaluationThrottled stayed false for every zombie at 100-130 studs in Studio Play (PreferLodEnabled true): don't count on the engine's animation LOD there.

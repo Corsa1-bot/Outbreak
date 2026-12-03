@@ -16,8 +16,9 @@ Rounds.IntroTime = 12.95
 -- banner / round-1 intro / boss card before the first zombie; boss summons wait too. ZombiesLeft shows meanwhile.
 Rounds.SpawnGap = 4
 -- round 1 gets longer to settle in after the intro (user 2026-12-03: "zombies initial spawn is still too quick for
--- round 1"): join -> first zombie ~ FirstDelay + IntroTime + FirstSpawnGap = ~26.9 s
-Rounds.FirstSpawnGap = 10
+-- round 1"), then 1.7 s sooner (user 2026-12-03: "have zombies start coming in 1.7s earlier"): counted from the end of
+-- the intro; join -> first zombie ~ FirstDelay + IntroTime + FirstSpawnGap = ~25.2 s (ROUND 1 hit -> first zombie ~11.4 s)
+Rounds.FirstSpawnGap = 8.3
 
 local SOLO = { 6, 8, 13, 18, 24, 27, 28, 28, 29 }
 

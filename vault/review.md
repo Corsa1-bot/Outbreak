@@ -69,6 +69,7 @@ E. Weapons + feel
 - E25 Melee swings in Play (karambit round 4): a full-speed video_capture of every swing, spaced and clicked fast (combos), frame-stepped for pops; melee_gate's hand speed <= 0.3 screen/frame and <= 30 deg/frame on every VISIBLE frame (frames with the fist and tip both off screen are free); a per-frame scan of EVERY rig part (LeftArm, sleeves, cuffs, watch) on screen other than the right forearm/hand and the weapon; the inspect's last frame equals the rest.
 - E26 Camera motion (bob, sway, roll, FOV kicks) is subtle by default: at full sprint the eye moves <= ~0.12 studs peak to peak, roll <= ~0.7 deg, FOV push <= ~3 deg; measured in Play with a RenderPriority.Last probe (camera vs root), not judged from a still.
 - E27 Kills read at once: in Play, a RenderPriority.Last probe from the killing shot / swing contact to the body going limp (the shooter's local copy in workspace.LocalRagdolls, World/Ragdolls) is 0 frames and it visibly falls within ~5; the hand-over to the real corpse jumps < 0.5 stud; check a pistol, a shotgun (thrown back further) and a melee, and once with Studio IncomingReplicationLag 0.15 (reset it to 0 after).
+- E28 Movement sounds follow the feet: no footstep plays during a slide, a dash or in the air (log footstep plays through a DevAbility slide), and they resume on the next walk.
 
 F. UI
 - F1 A UI change leaves the PC layout unchanged: home columns, title and pages sit fully on screen at 1080p and smaller windows (#355 shifted the menu 120 px up-left).
@@ -79,6 +80,7 @@ F. UI
 - F6 Sound cues: every zombie action that changes the map (a plank torn off, a window breached) and every player action (repair, buy) plays a cue at its spot; log the Sound (IsPlaying, PlaybackLoudness > 0, position) in Play for each one.
 - F7 Cosmetics (skins, gloves): a contact sheet of the whole set side by side: no two items share a pattern family, each is layered (base + motif + accent lines + grain) with material contrast, the premium ones carry artwork; plus each one in first person. Anything plain or generic is redone before the PR.
 - F8 3D previews in cards (gloves, guns, items): capture every card of the list at full size; each model sits fully inside its window with a margin, centred, framed the same as its neighbours (nothing cut off by the card edge).
+- F9 Sideways rows (skins, gloves, bundles, crates, pass): every card shows whole with its selected outline (no clipped top/left), the wheel scrolls the row while hovered, click-drag pans it and a plain click still picks.
 
 ## Feedback log (one line per round: what the user caught that review missed)
 - 2026-11-23 r5: floating spills, crude shop stacks, missing glass, compressor unreadable, see-through roller doors, doors into unwalkable rooms, grass under floors, car in a building, grass bumps, floating barriers, rails cutting the gallery, bullets stopped by decor.
@@ -118,3 +120,4 @@ F. UI
 - 2026-12-03 barrier sounds (user): zombies tearing planks made no sound at all and the repair mallet taps were disliked. -> F6.
 - 2026-12-03 glove skins (user via lead): "not just basic colours", then "distinct patterns, cool themes, artwork on some, super high quality": gloves were one flat colour each. -> F7.
 - 2026-12-03 shop gloves (user): the shop glove card preview ran out of the card (a fixed camera per card). -> F8.
+- 2026-12-03 skins UI (user): skin picker chips cut off at the top, sideways rows only scrolled by the thin bar (no wheel, no drag), no way to put one skin on every gun, footsteps kept playing through a slide. -> F9, E28.

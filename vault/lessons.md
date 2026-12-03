@@ -216,3 +216,9 @@
 - User: "glove model in here is too large". A hand-placed preview camera breaks when the model changes: glove previews go through UI/GlovePreview (camera fitted to the shared Config/GloveModel parts at the box's nearest face, a margin, the same framing for every glove; emblems don't count).
 - User: bundle-only items go FIRST in shop lists (grouped by bundle, BUNDLE tag, SEE BUNDLE jumps to it) "for exposure"; the buy action is the filled primary button, VIEW the outline one.
 - A Play session you started can have a human in it: an InputBegan log showed real clicks while my scripted clicks ran (the page switched to LOADOUT under me). Log InputBegan ~10 s before driving menus with user_mouse_input, and wait while someone is clicking.
+
+## 2026-12-03 skins UI + slide steps (skins-ui)
+- User: "skins are cut off at the top" (Loadout skin picker). A horizontal ScrollingFrame clips its children's outer UIStrokes and anything at its edge: give every scroll row a UIPadding >= the thickest selected stroke + HorizontalScrollBarInset Always, and size it chip + padding + bar.
+- User: "hard to scroll across": Roblox X-only ScrollingFrames ignore the mouse wheel and only pan by the bar. Every sideways row goes through UI/DragScroll.attach (wheel = sideways with the page held still, click-drag past 8 px with the buttons made Interactable = false so cards don't click, coast on release; touch left to Roblox).
+- User: "if players wanted the skin on all guns we need that option": the Loadout skin picker has EQUIP ON ALL (Shop "skinAll" puts the open weapon's skin on every SkinGroups weapon, guns + melee; toast "EQUIPPED X ON N WEAPONS").
+- User: "when sliding i can still hear my footsteps": World/Footsteps counted ground covered in a slide/dash as strides. Steps now skip while Ability.kind() is Slide/Dash, on others' Pose slide flag, or above 1.4x sprint speed.

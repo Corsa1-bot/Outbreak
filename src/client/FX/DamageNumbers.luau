@@ -39,7 +39,7 @@ for i = 1, POOL do
 		Visible = false,
 		Parent = layer,
 	})
-	local stroke = new("UIStroke", { Color = Theme.Ink, Thickness = 1.5, Parent = label })
+	local stroke = new("UIStroke", { Color = Theme.Ink, Thickness = 2, Parent = label })
 	pool[i] = { label = label, stroke = stroke, use = 0, born = 0, pos = Vector3.zero, dx = 0, drift = 0, size = 18, active = false }
 end
 
@@ -101,7 +101,7 @@ local function show(zombie, pos: Vector3, amount: number, head: boolean)
 	-- start beside the hit (the kill's "+points" rises from its centre), drift up and a little sideways
 	p.dx = (18 + math.random() * 22) * (if math.random() < 0.5 then -1 else 1)
 	p.drift = (math.random() - 0.5) * 24
-	p.size = if head then 22 else 18
+	p.size = if head then 27 else 22 -- px at 1080p (18 / 22 read too small in the first capture)
 	p.pop = if head then 1.7 else 1.4
 	p.label.Text = tostring(math.floor(amount + 0.5))
 	p.label.TextColor3 = if head then Theme.Headshot else Theme.Text

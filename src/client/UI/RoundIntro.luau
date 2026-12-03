@@ -4,11 +4,11 @@
 -- appears on screen so its in order"). Waits for the spawn fly-in (Camera/SpawnCam) to hand control back + AFTER_CAM s:
 --   0.0  RADIO COMM: walkie panel crackles in on the left, speaker waves pulse while words are spoken, the Evac
 --        Command call plays (music ducked under it; user 2026-12-03: "make it a few seconds longer at the start make a
---        script relevant and end it with the line we have now") with the bottom subtitle in 3 chunks timed to the words
---        (0.22 / 2.80 / 6.50), gone 0.3 s after the last word (8.94)
---   9.45 the radio clicks off (music back up)
---   9.85 ROUND 1 slams in on a dark band (whoosh from 9.65, metal slam + low boom, flash, shards, camera jolt)
---  10.85 the round-start music sting; 12.45 ROUND 1 fades, gone ~12.95 = Rounds.IntroTime (then Rounds.FirstSpawnGap)
+--        script relevant and end it with the line we have now", then "should be 6 s") with the bottom subtitle in 2
+--        chunks timed to the words (0.22 / 2.85), gone 0.3 s after the last word (6.19)
+--   6.7  the radio clicks off (music back up)
+--   7.1  ROUND 1 slams in on a dark band (whoosh from 6.9, metal slam + low boom, flash, shards, camera jolt)
+--   8.1  the round-start music sting; 9.7 ROUND 1 fades, gone ~10.2 = Rounds.IntroTime (then Rounds.FirstSpawnGap)
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
@@ -22,19 +22,18 @@ local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local player = Players.LocalPlayer
 
 local AFTER_CAM = 1.4 -- the quiet beat after the fly-in before the radio (the server's FirstDelay matches it)
-local RADIO_OFF = 9.45 -- after the radio opens: the clip (9.35 s) and the subtitle are done
+local RADIO_OFF = 6.7 -- after the radio opens: the clip (6.60 s) and the subtitle are done
 local SLAM_AT = RADIO_OFF + 0.4 -- ROUND 1 hits ~0.4 s after the radio clicks off
 local STING_AT = SLAM_AT + 1.0
 local FADE_AT = SLAM_AT + 2.6
--- the call (Config/Sounds RadioIntro, asset 126198868236970, 9.35 s clip): subtitle chunks from the words' measured
--- start times (tools/vo/out/RadioIntro.ogg envelope), and the spoken stretches (speaker waves + lamp)
+-- the call (Config/Sounds RadioIntro, asset 113284220955081, 6.60 s clip, voice 0.22-6.19 s): subtitle chunks from
+-- the words' measured start times (tools/vo/out/RadioIntro6.ogg envelope), and the spoken stretches (waves + lamp)
 local CHUNKS = {
-	{ 0.22, "Any survivors, this is Evac Command..." },
-	{ 2.80, "The city's gone dark. We can't reach you before sunrise." },
-	{ 6.50, "Hold your ground... Last until dawn..." },
+	{ 0.22, "Any survivors, this is Evac Command." },
+	{ 2.85, "We can't reach you before sunrise... Last until dawn..." },
 }
-local WORDS = { { 0.2, 1.05 }, { 1.2, 2.35 }, { 2.8, 3.95 }, { 4.35, 6.05 }, { 6.5, 7.4 }, { 7.8, 8.94 } }
-local VOICE_END = 8.94
+local WORDS = { { 0.2, 1.05 }, { 1.2, 2.4 }, { 2.85, 4.6 }, { 5.0, 6.19 } }
+local VOICE_END = 6.19
 local SUB_AFTER = 0.3 -- the subtitle leaves this long after the voice ends
 local SUB_FADE = 0.2
 local RADIO_GREEN = Color3.fromRGB(150, 214, 120)

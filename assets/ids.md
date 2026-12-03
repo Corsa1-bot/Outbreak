@@ -124,3 +124,4 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - 2026-11-30 Karambit fade smoke overlay (procedural ffmpeg geq ribbons, our own; Build/WeaponTidy FIX.Karambit Texture): decal 134171824161269, image rbxassetid://101323368417873
 - RadioLastUntilDawn 79328835652044 (radio voice "Last until dawn...", group 64639297, 2026-12-03)
 - RadioIntro 126198868236970 (radio voice, Evac Command call ending "Last until dawn...", 9.35 s clip, group 64639297, 2026-12-03; tools/vo/radio.py GuyNeural +4% -8Hz, MAX_PAUSE 0.4)
+- RadioIntro6 113284220955081 (radio voice, short Evac Command call ending "Last until dawn...", 6.60 s clip / 5.97 s voice, group 64639297, 2026-12-03; tools/vo/radio.py GuyNeural +2% -8Hz, MAX_PAUSE 0.45; RadioIntro now points here)

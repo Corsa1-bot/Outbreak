@@ -575,6 +575,58 @@ local kestrel = swapSpec({ tilt = { V(-0.04, 0.2, 0.04), V(12, 12, -52) }, pull 
 Poses.RELOAD.Kestrel = function(arg)
 	return kestrel(arg, true)
 end
+-- Longbow (bolt-action, a box mag under the receiver; user 2026-12-03 "the arms are off the gun completely and its not
+-- smooth"): the plain swap rolled the long rifle 26 deg about the elbow, so it swung up and right with the right hand
+-- off the screen while the left was at the pocket. Now the gun tips in place (the grip, and the right hand on it, stay
+-- where they are) and the left hand (it does every reload, user rule) makes one short trip: off the fore-end back to the
+-- mag, thumbs the release, draws it straight down out of the well, flicks it away just under the frame, comes back with
+-- the fresh one lined up under the well (a beat), drives it home (the gun bucks) and goes straight back to the fore-end;
+-- the right hand then chambers a round with the bolt cycle (t.boltAt: Viewmodel runs it from that u). Spots in grip
+-- space, off the left's hold (arg.rest), from SIMPLE.Longbow.
+do
+	-- just under the frame's bottom left (a pocket far below failed the way back up, hand-speed gate E22)
+	local POCKET = V(-0.3, -0.6, -0.1)
+	-- the tilt turns the gun about the elbow (0.6 behind, 0.35 under the grip): its offset keeps the grip near where it is
+	-- (R * ELBOW - ELBOW), so the gun rolls in place instead of swinging off; pitched up 22 so the well and the hand on
+	-- the mag show above the frame's bottom edge (at 8 deg they sat at y 0.97, Play 2026-12-03)
+	local T, TR = V(-0.025, -0.11, -0.184), V(22, 6, -14)
+	local SP, SR = V(0, 0.03, 0.01), V(5, 0, 1.5) -- the buck as it seats
+	Poses.RELOAD.Longbow = function(arg)
+		local T, TR = arg.devT or T, arg.devTR or TR -- (Studio: DevSwapT / DevSwapTR / DevSwapPocket)
+		local POCKET = arg.devPocket or POCKET
+		local out = arg.out
+		local at = arg.mag - arg.rest + out * 0.05 -- the hand's spot on the mag (0.05 under: the fist sat in the mag it carried)
+		local clear = at + out * 0.13
+		local pocket = POCKET - arg.rest
+		local under = at + out * 0.15
+		local hand = {
+			{ 0, Z }, { 0.04, Z, stop = true }, { 0.1, at + V(-0.1, -0.08, -0.04) }, { 0.15, at, stop = true },
+			{ 0.17, at + out * 0.025 }, -- the thumb on the release: a tug
+			{ 0.22, clear }, { 0.25, clear + out * 0.02 }, -- straight out of the well
+			{ 0.29, clear + out * 0.02 + V(-0.16, -0.1, -0.04) }, -- the flick
+			{ 0.35, pocket, stop = true }, { 0.4, pocket, stop = true },
+			{ 0.46, under + V(-0.1, -0.06, 0.02) }, { 0.5, under, stop = true }, -- lined up under the well, a beat
+			{ 0.53, at + out * 0.06 }, { 0.555, at - out * 0.004 }, { 0.58, at, stop = true }, -- home, a hair past
+			{ 0.63, at + V(-0.08, -0.06, -0.06) }, { 0.69, Z, stop = true }, -- straight back to the fore-end
+		}
+		local grip = {
+			key(0, Z, Z), key(0.05, T * -0.08, TR * -0.1), key(0.12, T * 0.6, TR * 0.6), key(0.16, T * 1.06, TR * 1.08), key(0.19, T, TR, true),
+			key(0.21, T + V(0, -0.012, 0.008), TR + V(-2.5, 0, 0)), key(0.25, T, TR), -- the tug as it comes free
+			key(0.29, T + V(-0.005, 0, 0), TR + V(0, 0, 2)), key(0.33, T, TR), -- the flick
+			key(0.5, T, TR, true), key(0.555, T + SP, TR + SR), key(0.59, T - SP * 0.25, TR - SR * 0.25), -- driven home: the buck
+			key(0.63, T * 0.7, TR * 0.7), key(0.69, T * 0.3, TR * 0.3), key(0.77, Z, Z), -- back to the hold as the bolt pose eases in
+			-- (it rolls the other way: Play 2026-12-03, 11 deg/0.05 s at the handover with the bolt's 0.2 ramp and a 0.72 return)
+		}
+		return {
+			magHand = at, hand = hand, grip = grip,
+			arm = { { 0, 0 }, { 0.04, 0, stop = true }, { 0.11, 1, stop = true }, { 0.63, 1, stop = true }, { 0.7, 0, stop = true }, { 1, 0 } },
+			cues = { { 0.15, "MagGrab" }, { 0.17, "MagRelease" }, { 0.21, "MagPull" }, { 0.29, "MagToss" }, { 0.5, "MagCatch" },
+				{ 0.555, "MagIn" }, { 0.58, "Belt" } },
+			magOff = 0.17, tossAt = 0.29, newAt = 0.4, magHome = 0.555,
+			boltAt = 0.6, -- the right hand leaves the grip for the knob as the left settles on the fore-end
+		}
+	end
+end
 -- Bulwark (7.62): the fresh mag comes in nose-forward and rocks back into the well; a heavier buck; side charging handle
 Poses.RELOAD.Bulwark = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, fetch = 0.13, clear = 0.065, lineup = 0.1, early = 0.82, wrap = V(-0.04, -0.14, 0.04),
 	-- (Anim Lab: straight in, no rock-in (review E6); ref Lachmann-762 8:59. lineup 0.1 + a lighter mag: review B1, the gap was a

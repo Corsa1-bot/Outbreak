@@ -115,6 +115,15 @@
 - Skills save OVERWRITES (no union) or a respec would come back on the next load.
 - Survivors.hurt takes a source ("boss") so boss-only modifiers (Bulwark) work.
 
+## 2026-12-03 Longbow bolt + reload (anim/longbow)
+- User: "right arm bugged on the per-bullet load; on the reload the arms are off the gun, not smooth". Bolt: R6-wide arm + glove, knob 1 stud out (BOLT_POSE z -0.5), grab on the knob's outside, a 0.1 arc round the receiver. Reload: the left swaps the mag in one short trip and comes straight back to the fore-end, the right stays on its grip, then works the bolt (track.boltAt). A right-hand load (option A) broke the standing rule "the left hand does every reload": check the brief against the user's rules before keying.
+- Hand-speed gate was blind since #475 (the R6 glove hides the block fist): read the glove pieces; the right block fist is tracked too.
+- A reload tilt pivots about ELBOW (0.1,-0.35,0.6 off the grip): offset T = R*ELBOW - ELBOW keeps the grip in place; a plain tilt swings a long rifle off screen.
+- Viewmodel.luau is at Luau's 200 top-level locals: new constants go inside functions or tables.
+- The bolt hand's old 0.5 drop was tied to the fade, not to reach: it shot down 0.5 in two frames as the fade ended (gate 0.41).
+- A pocket far below the frame fails the gate on the way back up (0.25/0.05 s): keep it just under the edge (fist at screen y ~1.15).
+- Two poses that roll opposite ways (reload tilt -14, bolt +20) must cross slowly: ease both (11 -> 7 deg/0.05 s).
+
 ## 2026-12-03 sounds + jukebox (#483)
 - Window repair prompts have no DevPrompt hook: client InputHoldBegin and injected E both failed to fire them in Play (PromptShown never fired). Register a prompt with DevPrompt when you add one, or its real path cannot be tested.
 - Sound:Stop() never fires Ended: anything cleaned up in Ended (a pulse, a busy flag) needs its own stop path (Jukebox finish()).

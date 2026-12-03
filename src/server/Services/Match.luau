@@ -19,22 +19,53 @@ local Unlocks = require(script.Parent.Unlocks)
 local Box = require(script.Parent.Box)
 local Drops = require(script.Parent.Drops)
 local Freeze = require(script.Parent.Freeze)
+local SpawnFormation = require(script.Parent.SpawnFormation)
 
 local GAME_OVER_TIME = 8
-local rng = Random.new()
 
 local Match = {}
 local running = false
+local slots = {} -- player -> spawn formation slot, in join order (kept for respawns; freed at game over / leave)
+local squad = 0 -- players launched together (Match.expect): the first one spawned already knows the formation size
+
+-- the lowest free slot, kept for the whole match
+local function slotOf(player): number
+	if not slots[player] then
+		local used = {}
+		for _, s in slots do
+			used[s] = true
+		end
+		local i = 1
+		while used[i] do
+			i += 1
+		end
+		slots[player] = i
+	end
+	return slots[player]
+end
+
+local function formationSize(): number
+	local n, top = 0, 0
+	for _, s in slots do
+		n += 1
+		top = math.max(top, s)
+	end
+	return math.max(squad, n, top)
+end
 
 local function setState(state: string)
 	workspace:SetAttribute("GameState", state)
 end
 
 local function spawnPlayer(player)
+	local slot = slotOf(player)
 	player:LoadCharacter()
 	local char = player.Character
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local root = char:FindFirstChild("HumanoidRootPart")
+	-- co-op formation round the spawn (SpawnFormation): back to back, a triangle, a 2x2 grid
 	local spawn = workspace.Map.Level1.PlayerSpawn.CFrame
-	char:PivotTo(spawn * CFrame.new(rng:NextNumber(-5, 5), 0, rng:NextNumber(-2, 2)))
+	char:PivotTo(SpawnFormation.place(spawn, formationSize(), slot, hum.HipHeight + root.Size.Y / 2))
 	local regen = char:FindFirstChild("Health")
 	if regen then
 		regen:Destroy()
@@ -44,7 +75,6 @@ local function spawnPlayer(player)
 			c:Destroy()
 		end
 	end)
-	local hum = char:FindFirstChildOfClass("Humanoid")
 	hum.MaxHealth, hum.Health = 100, 100
 	hum.UseJumpPower = false
 	hum.JumpHeight = Survival.JumpHeight
@@ -85,6 +115,8 @@ local function gameOver()
 			p.Character:Destroy()
 		end
 	end
+	table.clear(slots)
+	squad = 0
 	workspace:SetAttribute("Round", 0)
 	setState("Lobby")
 	running = false
@@ -170,6 +202,11 @@ function Match.join(player): boolean
 	return true
 end
 
+-- Launch: `n` players are joining together; the formation is sized for all of them from the first spawn.
+function Match.expect(n: number)
+	squad = math.max(squad, n)
+end
+
 -- Admin: end the current round (zombies and drops cleared) and start round n. False if no match is on.
 function Match.jumpTo(n: number): boolean
 	if not running or workspace:GetAttribute("GameState") ~= "Playing" then
@@ -181,6 +218,9 @@ end
 
 function Match.start()
 	Players.CharacterAutoLoads = false
+	Players.PlayerRemoving:Connect(function(p)
+		slots[p] = nil
+	end)
 	-- Workspace attr DevRound = n (Studio command bar, or the admin /round command via Match.jumpTo)
 	workspace:GetAttributeChangedSignal("DevRound"):Connect(function()
 		if workspace:GetAttribute("DevRound") and running then

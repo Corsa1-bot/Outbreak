@@ -197,3 +197,7 @@
 - NEVER hide some of a character's parts with LocalTransparencyModifier for perf: Roblox draws a Humanoid model's parts merged, and hiding the small ones breaks that. Measured (Last Stop r8, 31 zombies, camera ~128 studs off): render CPU 9 -> ~250 ms a frame (60 -> 4 fps) with the detail fade on, draw calls UP 1171 -> 1427; hidden by hand 15 -> 21.5 ms. Zombie bodies stay whole at every distance.
 - Humanoid:ChangeState(FallingDown) knocks a zombie down even with FallingDown disabled (Blast's gust does this); it gets up only through GettingUp, so GettingUp must stay enabled (off = stuck down for good, measured). Zombie states are now one list: Shared/Modules/Zombies.UNUSED_STATES.
 - Animator.EvaluationThrottled stayed false for every zombie at 100-130 studs in Studio Play (PreferLodEnabled true): don't count on the engine's animation LOD there.
+
+## 2026-12-03 spawn formation (spawn-formation)
+- Players are spawned one Launch.play at a time (Studio party loop, GameServer.begin), so a formation sized from "players already in the match" lays the first one out as solo. Launch.playAll -> Match.expect(#squad) sizes it before the first spawn; slots are join order and kept for respawns.
+- GetPartBoundsInBox tests BOUNDING boxes: the Last Stop floor mesh (201x10x78) "overlapped" every body box at the spawn, so every slot collapsed to the centre. Room/clearance checks use GetPartsInPart (real collision geometry) or a Blockcast.

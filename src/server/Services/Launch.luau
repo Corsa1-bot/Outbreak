@@ -54,11 +54,17 @@ function Launch.play(player)
 	end
 end
 
+-- A squad starting together: the spawn formation is sized for all of them (back to back, triangle, grid).
+function Launch.playAll(players)
+	Match.expect(#players)
+	for _, p in players do
+		Launch.play(p)
+	end
+end
+
 function Launch.send(players, mode, mapId): boolean
 	if RunService:IsStudio() then
-		for _, p in players do
-			Launch.play(p)
-		end
+		Launch.playAll(players)
 		return true
 	end
 	local map = mapById(mapId)

@@ -86,10 +86,11 @@ local bannerBlurb = txt({ FontFace = Theme.Body, TextSize = 24, TextColor3 = The
 local bannerItems = new("Frame", { Position = UDim2.fromOffset(44, 182), Size = UDim2.fromOffset(840, 50), BackgroundTransparency = 1, Parent = banner }, {
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
-local view, viewLabel = W.button({ Text = "VIEW BUNDLE", Primary = true, TextSize = 26, Position = UDim2.fromOffset(44, 240), Size = UDim2.fromOffset(280, 48), Parent = banner })
+local view, viewLabel = W.button({ Text = "VIEW BUNDLE", TextSize = 26, Position = UDim2.fromOffset(44, 240), Size = UDim2.fromOffset(280, 48), Parent = banner })
 -- BUY BUNDLE right next to it (user 2026-12-03: "add a buy bundle option next to View bundle"): the price on the button,
--- a CONFIRM first (as crates), OWNED once everything in it is yours
-local bannerBuy, bannerBuyLabel = W.button({ Text = "", TextSize = 24, Position = UDim2.fromOffset(340, 240), Size = UDim2.fromOffset(340, 48), Parent = banner })
+-- a CONFIRM first (as crates), OWNED once everything in it is yours. BUY is the filled primary, VIEW the outline
+-- (user 2026-12-03: swap the two styles)
+local bannerBuy, bannerBuyLabel = W.button({ Text = "", Primary = true, TextSize = 24, Position = UDim2.fromOffset(340, 240), Size = UDim2.fromOffset(340, 48), Parent = banner })
 local bannerWorth = txt({ FontFace = Theme.Body, TextSize = 22, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(698, 250), Size = UDim2.fromOffset(190, 30), Parent = banner })
 
 local itemStrokes = {} -- item -> its tile's UIStroke (the one on the showcase is lit)

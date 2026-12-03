@@ -1909,6 +1909,10 @@ function Viewmodel.reload(dur, empty)
 	if gun.swapArg then
 		-- every reload plays the empty one (user 2026-11-28): the charge / slap after the mag, tac or empty
 		gun.swapArg.empty = true
+		if RunService:IsStudio() then -- a keyed reload's tilt / fist offset to try (Poses.RELOAD.Longbow reads them)
+			gun.swapArg.devT, gun.swapArg.devTR = player:GetAttribute("DevSwapT"), player:GetAttribute("DevSwapTR")
+			gun.swapArg.devSide = player:GetAttribute("DevSwapSide")
+		end
 		gun.swapArg.track = spec and spec(gun.swapArg, true) or nil
 		local cues = gun.swapArg.track and gun.swapArg.track.cues or Poses.cues.magSwapEmpty
 		local boltAt = gun.boltAction and gun.swapArg.track and gun.swapArg.track.boltAt

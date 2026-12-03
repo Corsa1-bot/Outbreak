@@ -592,6 +592,7 @@ do
 	local T, TR = V(-0.046, -0.073, -0.059), V(8, 4, -14)
 	local SP, SR = V(0, 0.03, 0.01), V(5, 0, 1.5) -- the buck as it seats
 	Poses.RELOAD.Longbow = function(arg)
+		local T, TR, SIDE = arg.devT or T, arg.devTR or TR, arg.devSide or SIDE -- (Studio: DevSwapT / DevSwapTR / DevSwapSide)
 		local out = arg.out
 		local at = arg.mag - arg.rest + out * 0.05 -- the hand's spot on the mag (0.05 under: the fist sat in the mag it carried)
 		local home = GRIP - arg.rest - SIDE

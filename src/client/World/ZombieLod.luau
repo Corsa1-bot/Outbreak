@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local ZombieUtil = require(ReplicatedStorage.Shared.Modules.Zombies)
+local Ragdolls = require(script.Parent.Ragdolls)
 
 local NEAR = 90 -- studs: closer zombies are drawn in full
 local FADE = 20 -- studs over which the detail fades out past NEAR
@@ -59,7 +60,9 @@ local function add(z: Instance)
 	rec.conn = z.DescendantAdded:Connect(function(d) -- (wounds, streamed parts)
 		if isDetail(d) then
 			table.insert(rec.parts, d)
-			d.LocalTransparencyModifier = 1 - rec.shown
+			if not Ragdolls.owns(z) then
+				d.LocalTransparencyModifier = 1 - rec.shown
+			end
 		end
 	end)
 	task.defer(function()
@@ -104,6 +107,11 @@ function ZombieLod.start()
 		acc = 0
 		local at = workspace.CurrentCamera.CFrame.Position
 		for z, rec in live do
+			if Ragdolls.owns(z) then
+				-- (#501: the killer's local ragdoll copy is drawn and this body hidden; Ragdolls saved our values and puts
+				-- them back when it hands over, so nothing is written here meanwhile)
+				continue
+			end
 			local root = rec.root
 			if not root or not root.Parent then
 				root = z:FindFirstChild("HumanoidRootPart") or z.PrimaryPart

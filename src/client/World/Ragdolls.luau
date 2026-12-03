@@ -566,6 +566,11 @@ function Ragdolls.knife(cfg, hit: Instance?, pos: Vector3?, from: Vector3)
 	judge(zombie, hum, hit, to.Unit, armour(zombie, zone, dealt), Kill.knock(cfg), head, true)
 end
 
+-- is this zombie's real body hidden under a local copy right now? (World/ZombieLod leaves it alone meanwhile)
+function Ragdolls.owns(zombie: Instance): boolean
+	return live[zombie] ~= nil
+end
+
 -- (Studio probes) copies alive right now
 function Ragdolls.count(): number
 	return count(live)

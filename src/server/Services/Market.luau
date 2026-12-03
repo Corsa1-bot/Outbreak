@@ -46,11 +46,17 @@ local function spend(player, n: number): boolean
 	return true
 end
 
--- hand over one item string ("Credits:N" | "Skin:Key" | "Glove:Key")
+-- hand over one item string ("Credits:N" | "Money:N" | "Boost:minutes" | "Crate:Key" | "Skin:Key" | "Glove:Key")
 local function give(player, item: string)
 	local kind, key = string.match(item, "^(%a+):(.+)$")
 	if kind == "Credits" then
 		player:SetAttribute("Credits", credits(player) + (tonumber(key) or 0))
+	elseif kind == "Money" then
+		PlayerData.addMoney(player, tonumber(key) or 0)
+	elseif kind == "Boost" then
+		-- N minutes of 2x XP, added on top of any boost still running (same clock as the 1-hour XP boost)
+		local now = os.time()
+		player:SetAttribute("XPBoostUntil", math.max(player:GetAttribute("XPBoostUntil") or 0, now) + (tonumber(key) or 0) * 60)
 	elseif kind == "Skin" or kind == "Glove" then
 		PlayerData.grant(player, item)
 	elseif kind == "Crate" and Config.CrateByKey[key] then

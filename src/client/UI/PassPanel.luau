@@ -74,6 +74,19 @@ local function rewardCell(item, x, y, premium)
 		local g = Market.GloveByKey[key]
 		new("Frame", { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 58), BackgroundColor3 = g.Color, BorderSizePixel = 0, Parent = f })
 		label = g.Name .. " GLOVES"
+	elseif kind == "Money" then
+		txt({ Text = "$" .. commas(tonumber(key) or 0), TextSize = 30, TextColor3 = Theme.Money, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 40), Parent = f })
+		label = "MONEY"
+	elseif kind == "Boost" then
+		txt({ Text = "2x XP", TextSize = 30, TextColor3 = Theme.Khaki, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 40), Parent = f })
+		label = key .. " MIN BOOST"
+	elseif kind == "Crate" and Market.CrateByKey[key] then
+		-- a crate in its card colour: body, a dark lid seam and a latch
+		local c = Market.CrateByKey[key]
+		local body = new("Frame", { Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -36, 0, 50), BackgroundColor3 = c.Color, BorderSizePixel = 0, Parent = f })
+		new("Frame", { Position = UDim2.fromOffset(0, 14), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.3, BorderSizePixel = 0, Parent = body })
+		new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(10, 12), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.2, BorderSizePixel = 0, Parent = body })
+		label = c.Name
 	end
 	txt({ Text = label or item, FontFace = Theme.Body, TextSize = 14, TextWrapped = true, Position = UDim2.fromOffset(4, 70), Size = UDim2.new(1, -8, 0, 38), Parent = f })
 	local mark = txt({ TextSize = 15, ZIndex = 3, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(36, 18), Parent = f })
@@ -90,9 +103,24 @@ end
 local premium, premiumLabel = W.button({ Text = "", Primary = true, TextSize = 26, Position = UDim2.fromOffset(24, 470), Size = UDim2.fromOffset(300, 56), Parent = box })
 txt({ Text = "XP: kills, rounds survived, bosses.", FontFace = Theme.Body, TextSize = 16, TextColor3 = Theme.Dim, TextXAlignment = LEFT, TextWrapped = true, Position = UDim2.fromOffset(340, 470), Size = UDim2.fromOffset(196, 56), Parent = box })
 
+-- the tier you are at (TIER N in the header); before tier 1 it is tier 1, the one you're working on
+local function currentTier(): number
+	return math.max(1, Market.passTier(player:GetAttribute("PassXP") or 0))
+end
+
+-- bring the current tier into view, one column in from the left edge so the tier before it still shows
+-- (CanvasPosition is in screen pixels: the menu's UIScale shrinks the columns, so scale COL by the drawn size)
+local function scrollToCurrent()
+	local k = track.AbsoluteSize.X / track.Size.X.Offset
+	local maxX = math.max(0, track.AbsoluteCanvasSize.X - track.AbsoluteWindowSize.X)
+	track.CanvasPosition = Vector2.new(math.clamp((currentTier() - 2) * COL * k, 0, maxX), 0)
+end
+
+local shownTier
 local function draw()
 	local xp = player:GetAttribute("PassXP") or 0
 	local tier = Market.passTier(xp)
+	local cur = currentTier()
 	local prem = player:GetAttribute("PassPremium") == true
 	local max = #Pass.Tiers
 	ends.Text = "ENDS IN " .. math.max(0, (Pass.Until - os.time()) // 86400) .. " DAYS"
@@ -103,7 +131,8 @@ local function draw()
 	for t, c in cells do
 		local got = t <= tier
 		local nextUp = t == tier + 1
-		c.num.TextColor3 = if got then Theme.Khaki elseif nextUp then Theme.Money else Theme.Dim
+		local here = t == cur
+		c.num.TextColor3 = if here then Theme.Money elseif got then Theme.Khaki elseif nextUp then Theme.Money else Theme.Dim
 		c.num.Text = if got then t .. " ✓" elseif nextUp then t .. "  NEXT" else tostring(t)
 		for _, cell in { c.free, c.prem } do
 			if cell.mark then
@@ -120,14 +149,20 @@ local function draw()
 				cell.stroke.Transparency = if unlocked then 0 elseif isPrem then 0.5 else 0.85
 				cell.stroke.Thickness = if unlocked then 2 else 1
 			end
-			-- the tier you're working toward: a yellow outline, so where you stand always shows (user 2026-12-02)
-			if nextUp then
+			-- the tier you're AT: a gold outline that follows your saved pass XP (user 2026-12-03: it sat on tier 1, "you cant
+			-- see what level you are actually at"); before tier 1 it marks tier 1
+			if here then
 				cell.stroke.Color, cell.stroke.Transparency, cell.stroke.Thickness = Theme.Money, 0, 2
 			end
 		end
 	end
 	premiumLabel.Text = if prem then "PREMIUM ACTIVE" else "GET PREMIUM  ·  R$ " .. Pass.Premium.Robux
 	premium:SetAttribute("Disabled", prem or nil)
+	-- a new tier (the save loading in, or a level-up) brings it into view
+	if cur ~= shownTier then
+		shownTier = cur
+		task.defer(scrollToCurrent)
+	end
 end
 
 premium.Activated:Connect(function()
@@ -141,9 +176,18 @@ for _, attr in { "PassXP", "PassPremium" } do
 	player:GetAttributeChangedSignal(attr):Connect(draw)
 end
 draw()
--- start the track at your tier (deferred: the canvas has no size until the layout runs)
-task.defer(function()
-	track.CanvasPosition = Vector2.new(math.max(0, (Market.passTier(player:GetAttribute("PassXP") or 0) - 1) * COL), 0)
+-- every time the menu opens (match -> lobby, back from a page) the track starts at your tier again. (The old one-off
+-- scroll ran before the save's PassXP arrived, so the track always opened on tier 1.)
+player:GetAttributeChangedSignal("InMenu"):Connect(function()
+	if player:GetAttribute("InMenu") then
+		task.defer(scrollToCurrent)
+	end
 end)
+box.Parent:GetPropertyChangedSignal("Visible"):Connect(function()
+	if box.Parent.Visible then
+		task.defer(scrollToCurrent)
+	end
+end)
+track:GetPropertyChangedSignal("AbsoluteSize"):Connect(scrollToCurrent)
 
 return box

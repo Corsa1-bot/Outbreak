@@ -82,27 +82,30 @@ Market.Pass = {
 	TierXP = 100,
 	XP = { Kill = 2, Round = 15, Boss = 100 },
 	Premium = { Id = 0, Robux = 399 },
-	-- tier -> { Free = item, Premium = item }; items: "Credits:N", "Skin:Key", "Glove:Key"
+	-- tier -> { Free = item, Premium = item }; items: "Credits:N", "Money:N" ($, the saved Money), "Boost:N" (N minutes of
+	-- 2x XP, stacks on the 1-hour boost), "Crate:Key" (one unopened crate), "Skin:Key", "Glove:Key". UI/PassPanel draws
+	-- every kind, Services/Market gives every kind. The free row leaves only 5, 11 and 17 empty (user 2026-12-03:
+	-- "only leave a few blank but 1 and 3 need a reward for sure").
 	Tiers = {
-		{ Premium = "Credits:100" },
+		{ Free = "Money:500", Premium = "Credits:100" },
 		{ Free = "Credits:50", Premium = "Glove:Recon" },
-		{ Premium = "Skin:UrbanCamo" },
+		{ Free = "Boost:15", Premium = "Skin:UrbanCamo" },
 		{ Free = "Glove:Blackout", Premium = "Credits:150" },
 		{ Premium = "Skin:Hazard" },
 		{ Free = "Credits:75", Premium = "Credits:150" },
-		{ Premium = "Skin:RustBucket" },
+		{ Free = "Money:1000", Premium = "Skin:RustBucket" },
 		{ Free = "Skin:Woodland", Premium = "Credits:200" },
-		{ Premium = "Skin:Marble" },
+		{ Free = "Crate:Field", Premium = "Skin:Marble" },
 		{ Free = "Credits:100", Premium = "Glove:Frontline" },
 		{ Premium = "Credits:200" },
 		{ Free = "Skin:DesertTiger", Premium = "Skin:HeatTreated" },
-		{ Premium = "Credits:250" },
+		{ Free = "Money:1500", Premium = "Credits:250" },
 		{ Free = "Credits:100", Premium = "Skin:OilSlick" },
-		{ Premium = "Skin:Glitch" },
+		{ Free = "Boost:30", Premium = "Skin:Glitch" },
 		{ Free = "Glove:Desert", Premium = "Credits:300" },
 		{ Premium = "Skin:ToxicCells" },
 		{ Free = "Credits:150", Premium = "Credits:300" },
-		{ Premium = "Skin:Spectre" },
+		{ Free = "Money:2000", Premium = "Skin:Spectre" },
 		{ Free = "Skin:CarbonFibre", Premium = "Skin:Prism" },
 	},
 }

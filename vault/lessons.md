@@ -200,3 +200,4 @@
 
 ## 2026-12-03 spawn formation (spawn-formation)
 - Players are spawned one Launch.play at a time (Studio party loop, GameServer.begin), so a formation sized from "players already in the match" lays the first one out as solo. Launch.playAll -> Match.expect(#squad) sizes it before the first spawn; slots are join order and kept for respawns.
+- GetPartBoundsInBox tests BOUNDING boxes: the Last Stop floor mesh (201x10x78) "overlapped" every body box at the spawn, so every slot collapsed to the centre. Room/clearance checks use GetPartsInPart (real collision geometry) or a Blockcast.

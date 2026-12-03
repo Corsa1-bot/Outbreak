@@ -588,6 +588,7 @@ Net.on("RoundEvent", function(data)
 		end)
 	elseif data.kind == "Start" then
 		enqueue(function()
+			Sfx.play("RoundStart") -- (user 2026-12-02: "sound music when each round starts")
 			local n = tonumber(data.zombies) or 0
 			startCount.Text = n == 1 and "1 ZOMBIE" or n .. " ZOMBIES"
 			startRound.Text = "ROUND " .. tostring(data.round or "")

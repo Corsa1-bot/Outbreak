@@ -107,7 +107,7 @@ local function rayParams(char)
 	return p
 end
 
--- how far you can see from `from` along `dir` (unit), skipping invisible parts (zone walls, ceiling caps)
+-- how far you can see from `from` along `dir` (unit), skipping see-through triggers (indoors that can be a low run down the room)
 local function clearDist(from: Vector3, dir: Vector3, len: number, params: RaycastParams): number
 	-- (always recast from `from`: a ray started at a skipped part's surface can begin inside a roof mesh and miss it,
 	-- which flew the Last Stop dive through the shop roof)
@@ -118,7 +118,9 @@ local function clearDist(from: Vector3, dir: Vector3, len: number, params: Rayca
 			return len
 		end
 		local part = hit.Instance
-		if part:IsA("BasePart") and part.Transparency < 0.95 then
+		-- invisible colliders stand in for mesh walls with no collision (Last Stop's Colliders.WallNNN), and the
+		-- ceiling caps sit under real ceilings: only see-through triggers don't block
+		if part:IsA("BasePart") and (part.Transparency < 0.95 or part.CanCollide) then
 			return (hit.Position - from).Magnitude
 		end
 		table.insert(skip, part)
@@ -132,7 +134,7 @@ local function pickStart(head: Vector3, fwd: Vector3, char: Model)
 	local best, bestScore, bestDist = nil, -1, 0
 	local back = -fwd
 	for _, yaw in { 25, -25, 50, -50, 0, 90, -90, 140, -140 } do
-		for _, elev in { 34, 26, 46, 18, 60 } do
+		for _, elev in { 34, 26, 46, 18, 60, 10, 4 } do
 			local flat = CFrame.fromAxisAngle(Vector3.yAxis, math.rad(yaw)) * back
 			local dir = (flat * math.cos(math.rad(elev)) + Vector3.yAxis * math.sin(math.rad(elev))).Unit
 			local d = clearDist(head, dir, WANT_DIST, rayParams(char))

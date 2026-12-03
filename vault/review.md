@@ -72,6 +72,7 @@ F. UI
 - F1 A UI change leaves the PC layout unchanged: home columns, title and pages sit fully on screen at 1080p and smaller windows (#355 shifted the menu 120 px up-left).
 - F2 Every list scrolls to its last item (mouse wheel + drag), e.g. the admin panel.
 - F3 Effects: each kind of effect reads as its own thing (gun wisps vs rolling gas vs steam vs dust); no one flipbook reused where it looks wrong.
+- F4 Hit feedback: a headshot (gun or melee, any slot) reads different from a body hit (hitmarker colour/size, sound), driven by the server's hit result; measure head vs body damage for a pistol, a shotgun and a melee.
 
 ## Feedback log (one line per round: what the user caught that review missed)
 - 2026-11-23 r5: floating spills, crude shop stacks, missing glass, compressor unreadable, see-through roller doors, doors into unwalkable rooms, grass under floors, car in a building, grass bumps, floating barriers, rails cutting the gallery, bullets stopped by decor.
@@ -104,3 +105,4 @@ F. UI
 - 2026-11-30 simple hand (user via lead): the closed fists followed each handle's angle and read as a bent wrist (knife 27 deg off the forearm); the karambit inspect too fast, a glitch at its end (the arm reversed on the catch while the spin finished), the karambit too close. → E24 (straight fist), inspect settle.
 - 2026-11-30 karambit round 4 (user via lead): swings too fast, swings 'bug a little' (one-video-frame claw flips at 80-350 deg/frame, the knife dropping out of view in 1-2 frames, combos snapping to rest), the whole left arm + watch on screen in every swing (no SIMPLE away for the karambit), the inspect's end not smooth. → E25.
 - 2026-12-01 knife hand (user via lead): the knife's hand variants (posed, closed grip, straight fist) read awkward: the default Knife's arm is one R6-style block ending on the handle ("no just the Knife not the others"). → E4, E5.
+- 2026-12-03 headshots (user): melee had no head multiplier at all and gun headshots that didn't kill showed the same white marker as a body hit. -> F4.

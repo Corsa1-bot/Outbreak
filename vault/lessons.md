@@ -142,3 +142,6 @@
 ## 2026-12-03 boss smooth (boss-smooth)
 - Never write a server-owned, unanchored root's CFrame on the client every frame: Roblox's own interpolation eases from wherever the part is, so the snapshot blend fed on its own writes and the drawn boss crawled/froze for seconds then jumped (Studio: client frozen 2 s while the server boss moved 22 studs; untouched, 181/182 frames moved). Visual-only changes go on joints (Root Motor6D Transform); only ANCHORED roots (leaps) may be drawn from a shared curve.
 - The boss's one colliding box is ~3x2x2 at HipHeight ~4: it meets things 3-6 studs up (rails, braces, door frames) and steps onto anything lower; it is never too wide for doors.
+
+## 2026-12-03 headshots (headshots)
+- User: "headshotting with any gun/melee needs a hs multiplier and the hitmarker a different colour than white". Melee (kind "knife") skipped every zone multiplier and HitConfirm only said "head" on gun KILLS: now melee head x Zombies.MeleeHeadMult, HitConfirm carries head = the server's zone call on every hit, UI/Hitmarker paints it orange-red (Theme.Headshot).

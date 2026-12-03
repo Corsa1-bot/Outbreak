@@ -1,6 +1,7 @@
 -- Customise screen server side (Config/Shop): buy-once unlocks paid with saved Money, the starter gun/knife picks,
 -- and the one-off admin money grant. Client -> Shop:FireServer("buy", {keys}) | ("equip", "Gun"|"Knife", key).
 --   ("skin", gun, key|"None") (weapon skins, Config/Skins; skins come from crates / bundles: Services/Market).
+--   ("skinAll", key): that owned skin on every weapon of the Loadout skin list (Config/Shop SkinGroups).
 -- Server -> Shop:FireClient(player, {ok, text}). State the client reads: attrs Owned ("k1,k2,...", skins as "Skin:<Key>"),
 -- StartGun, StartKnife, Money, Credits, Skin_<gun>.
 local Players = game:GetService("Players")
@@ -158,6 +159,27 @@ local function equipSkin(player, gun, key)
 	publish(player)
 end
 
+-- EQUIP ON ALL (user 2026-12-03: "if players wanted the skin on all guns we need that option"): an owned skin on
+-- every skinnable weapon of the Loadout list (guns and melee: skins go on both); a toast says how many
+local function equipSkinAll(player, key)
+	local picks = PlayerData.loadout(player)
+	if not picks or type(key) ~= "string" or not SKINS[key] or not PlayerData.owns(player, "Skin:" .. key) then
+		return
+	end
+	picks.Skins = type(picks.Skins) == "table" and picks.Skins or {}
+	local n = 0
+	for _, g in Config.SkinGroups do
+		for _, gun in g.Keys do
+			if skinnable(gun) then
+				picks.Skins[gun] = key
+				n += 1
+			end
+		end
+	end
+	publish(player)
+	Remotes.get("Shop"):FireClient(player, { ok = true, toast = true, text = ("EQUIPPED %s ON %d WEAPONS"):format(SKINS[key].Name, n) })
+end
+
 -- admin panel (Services/Admin /skin): put any skin (unlocked for them) on the weapon in their hands, or none
 function Shop.adminSkin(player, key)
 	local gun = player:GetAttribute("Weapon")
@@ -238,6 +260,8 @@ function Shop.start()
 			equip(player, a, b)
 		elseif action == "skin" then
 			equipSkin(player, a, b)
+		elseif action == "skinAll" then
+			equipSkinAll(player, a)
 		end
 	end)
 	local function watch(player)

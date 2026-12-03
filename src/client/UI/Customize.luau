@@ -14,6 +14,8 @@ local W = require(script.Parent.Widgets)
 local commas = require(script.Parent.Commas)
 local Menu = require(script.Parent.Menu)
 local icon = require(script.Parent.WeaponIcon)
+local DragScroll = require(script.Parent.DragScroll)
+local Notice = require(script.Parent.Notice)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Net = require(script.Parent.Parent.Net)
 local Settings = require(script.Parent.Parent.Settings)
@@ -27,6 +29,8 @@ local GOLD = Theme.Money
 
 local TILE = Vector2.new(140, 96)
 local GAP = 10
+local PICK_H = 84 + 4 + 4 + 8 -- a skin chip + outline room above and below + the scroll bar
+local ALL_W = 170 -- the EQUIP ON ALL column right of a skin picker
 
 local page, content, back, title = W.page(Menu.root, "LOADOUT")
 local drawSkins -- (Section 2)
@@ -230,14 +234,30 @@ for gi, g in Shop.SkinGroups do
 	local list = new("Frame", { LayoutOrder = 2, Visible = false, Size = UDim2.fromOffset(960, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = holder }, {
 		new("UIGridLayout", { CellSize = UDim2.fromOffset(TILE.X, TILE.Y + 52), CellPadding = UDim2.fromOffset(GAP, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
-	-- the open weapon's skin choices: NONE + every owned skin
+	-- the open weapon's skin choices: NONE + every owned skin, and EQUIP ON ALL on the right (user 2026-12-03: "if
+	-- players wanted the skin on all guns we need that option": the open weapon's skin goes on every weapon)
+	local pickRow = new("Frame", { LayoutOrder = 3, Visible = false, Size = UDim2.fromOffset(960, PICK_H), BackgroundTransparency = 1, Parent = holder })
+	-- (tall enough for a whole chip plus its selected outline and the scroll bar: the chips' tops were cut off,
+	-- user 2026-12-03 "skins are cut off at the top here")
 	local picker = new("ScrollingFrame", {
-		LayoutOrder = 3, Visible = false, Size = UDim2.fromOffset(960, 92), BackgroundTransparency = 1, BorderSizePixel = 0,
+		Size = UDim2.fromOffset(960 - ALL_W - 12, PICK_H), BackgroundTransparency = 1, BorderSizePixel = 0,
 		ScrollBarThickness = 3, ScrollBarImageColor3 = Theme.Khaki, ScrollingDirection = Enum.ScrollingDirection.X,
-		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, Parent = holder,
+		HorizontalScrollBarInset = Enum.ScrollBarInset.Always, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, Parent = pickRow,
 	}, {
-		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Top, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+		new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }),
 	})
+	DragScroll.attach(picker)
+	local allBtn, allLabel = W.button({ Text = "EQUIP ON ALL", TextSize = 22, Position = UDim2.fromOffset(960 - ALL_W, 4), Size = UDim2.fromOffset(ALL_W, 50), Parent = pickRow })
+	local allSub = txt({ FontFace = Theme.Body, TextSize = 15, TextColor3 = Theme.Dim, TextWrapped = true, Position = UDim2.fromOffset(960 - ALL_W, 56), Size = UDim2.fromOffset(ALL_W, 32), Parent = pickRow })
+	allBtn.Activated:Connect(function()
+		local cur = openWeapon and player:GetAttribute("Skin_" .. openWeapon)
+		if allBtn:GetAttribute("Disabled") or not cur then
+			return
+		end
+		Sfx.play("MenuClick")
+		Net.fire("Shop", "skinAll", cur)
+	end)
 	local weapons = {}
 	for ki, key in g.Keys do
 		local b = new("TextButton", { LayoutOrder = ki, Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Parent = list })
@@ -270,7 +290,7 @@ for gi, g in Shop.SkinGroups do
 		sign.Text = if list.Visible then "–" else "+"
 		drawSkins()
 	end)
-	groups[gi] = { g = g, list = list, picker = picker, weapons = weapons, count = count }
+	groups[gi] = { g = g, list = list, pickRow = pickRow, picker = picker, allBtn = allBtn, allLabel = allLabel, allSub = allSub, weapons = weapons, count = count }
 end
 
 -- one choice chip in a picker row
@@ -313,7 +333,7 @@ drawSkins = function()
 			end
 		end
 		gr.count.Text = #gr.g.Keys .. " WEAPONS  ·  " .. skinned .. " SKINNED"
-		gr.picker.Visible = showPicker
+		gr.pickRow.Visible = showPicker
 		if showPicker then
 			for _, ch in gr.picker:GetChildren() do
 				if ch:IsA("GuiObject") then
@@ -321,13 +341,17 @@ drawSkins = function()
 				end
 			end
 			local cur = player:GetAttribute("Skin_" .. openWeapon)
+			local sk = cur and SKIN_BY[cur]
+			gr.allBtn:SetAttribute("Disabled", sk == nil or nil)
+			gr.allLabel.Text = "EQUIP ON ALL"
+			gr.allSub.Text = if sk then sk.Name .. " on every weapon" else "Pick a skin first"
 			choice(gr.picker, 0, nil, cur == nil, openWeapon)
 			for i, s in SkinCfg.List do
 				if set["Skin:" .. s.Key] then
 					choice(gr.picker, i, s, cur == s.Key, openWeapon)
 				end
 			end
-			if #gr.picker:GetChildren() <= 2 then
+			if #gr.picker:GetChildren() <= 3 then -- (the layout, the padding, NONE)
 				txt({ LayoutOrder = 99, Text = "NO SKINS YET: BUY THEM IN THE SHOP", FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, Size = UDim2.fromOffset(420, 84), Parent = gr.picker })
 			end
 		end
@@ -586,10 +610,13 @@ end)
 
 Net.on("Shop", function(e)
 	busy = false
-	if e.ok then
+	if e.ok and not e.toast then -- (an EQUIP ON ALL reply leaves the cart alone)
 		table.clear(pending)
 	end
 	say(e.text or "", e.ok)
+	if e.toast then
+		Notice.toast(e.text or "", not e.ok)
+	end
 	refresh()
 end)
 

@@ -24,6 +24,7 @@ local SkinCfg = require(ReplicatedStorage.Shared.Config.Skins)
 local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
 local GloveSkin = require(ReplicatedStorage.Shared.Modules.GloveSkin)
 local GlovePreview = require(script.Parent.GlovePreview)
+local DragScroll = require(script.Parent.DragScroll)
 
 local player = Players.LocalPlayer
 local LEFT = Enum.TextXAlignment.Left
@@ -146,6 +147,7 @@ local row = new("ScrollingFrame", {
 	-- room for the selected card's outline (the scroll frame clipped it at the top, user 2026-12-02)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 3), PaddingTop = UDim.new(0, 3), PaddingRight = UDim.new(0, 3) }),
 })
+DragScroll.attach(row) -- wheel + click-and-drag (UI/DragScroll)
 
 -- the bundle skins' textures are fetched up front, so the showcase gun swaps skins at once instead of loading each one
 -- for a few seconds the first time it comes round (user 2026-12-02). The last background job (Client/Preload): the
@@ -231,7 +233,7 @@ for i, name in TABS do
 end
 
 local function hlist(parent)
-	return new("ScrollingFrame", {
+	local sf = new("ScrollingFrame", {
 		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = Theme.Khaki,
 		ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, Parent = parent,
 	}, {
@@ -239,6 +241,8 @@ local function hlist(parent)
 		-- (room for the cards' outlines: the scroll frame clipped them at the top and the left edge)
 		new("UIPadding", { PaddingLeft = UDim.new(0, 3), PaddingTop = UDim.new(0, 3), PaddingRight = UDim.new(0, 3) }),
 	})
+	DragScroll.attach(sf)
+	return sf
 end
 
 local function card(parent, order, w)

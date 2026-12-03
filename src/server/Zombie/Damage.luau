@@ -47,6 +47,11 @@ function Damage.zone(part: BasePart, pos: Vector3): string
 	return "Limb"
 end
 
+-- A gun's head share on top of HitMult.Head (Config/Weapons HeadMult, floored at Zombies.GunHeadMultMin).
+function Damage.gunHead(cfg): number
+	return math.max(type(cfg) == "table" and cfg.HeadMult or 1, Zombies.GunHeadMultMin)
+end
+
 -- The live zombie model a part belongs to, if any.
 function Damage.zombieOf(part: Instance): Model?
 	local folder = workspace:FindFirstChild("Zombies")
@@ -101,7 +106,9 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 	else
 		mult = Zombies.HitMult[zone == "Weak" and "Head" or zone] + ((zone == "Head" or zone == "Weak") and headAdd or 0)
 	end
-	local dealt = kind == "knife" and amount or amount * mult
+	local head = zone == "Head" or zone == "Weak"
+	-- melee (slot-3 knife + main-slot melee, kind "knife") skips the gun zone table: flat damage, x MeleeHeadMult on the head
+	local dealt = if kind == "knife" then amount * (head and Zombies.MeleeHeadMult or 1) else amount * mult
 
 	-- armour: a vest soaks body hits, a helmet eats one head hit and flies off (sparks instead of blood)
 	local t = Zombies.Types[zombie.Name]
@@ -185,8 +192,10 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 		end
 	end
 	Survivors.addPoints(player, points)
+	-- head = the SERVER's call that this hit landed on the head box / a boss weak spot (a helmet that soaked it: no);
+	-- the client colours the hitmarker from it (UI/Hitmarker), never from its own ray
 	Remotes.get("HitConfirm"):FireClient(player, {
-		kind = confirm, points = points, pos = pos, normal = -dir, part = part, zombie = zombie,
+		kind = confirm, points = points, pos = pos, normal = -dir, part = part, zombie = zombie, head = head and not plated,
 	})
 end
 

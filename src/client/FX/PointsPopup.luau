@@ -76,7 +76,7 @@ end)
 
 Net.on("HitConfirm", function(info)
 	if type(info) == "table" and info.kind ~= "hit" and Settings.get("Popups") then
-		show(info.pos, info.points, Theme.Text)
+		show(info.pos, info.points, if info.head == true then Theme.Headshot else Theme.Text) -- headshot kills (server's call) in orange-red
 	end
 end)
 

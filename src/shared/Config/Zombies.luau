@@ -43,6 +43,11 @@ return {
 	TearTime = 1.2,
 
 	HitMult = { Head = 4, Neck = 2, Torso = 1.25, Limb = 0.9 },
+	-- headshots (user 2026-12-03 "headshotting with any gun/melee needs a hs multiplier"): a gun's head hit = HitMult.Head x
+	-- its Config/Weapons HeadMult, never below GunHeadMultMin (x4 = 2x a bullet's base, 1.6x a torso hit); a melee hit on
+	-- the head box (any slot) = x MeleeHeadMult on top of its damage (one-shot melee stays one-shot). Zombie/Damage.
+	GunHeadMultMin = 0.5,
+	MeleeHeadMult = 1.5,
 	-- damage a limb takes before it comes off (pistol limb hit = 22.5, so ~3 hits); fixed, not per round
 	LimbHealth = 50,
 	CorpseTime = 8,

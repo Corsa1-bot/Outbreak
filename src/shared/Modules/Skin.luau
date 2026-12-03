@@ -38,8 +38,8 @@ local LONG = 0.4 -- a part at least this share of the weapon's length always tak
 -- cover/wrap it"). The gun rules left melees mostly bare: the karambit's blade is 14 small angled segments, all under the
 -- TINY cut, and the knife's handle is round. A melee says by NAME which parts take the pattern (blade flats, handle
 -- scales, the haft) and which the skin's Accent colour; everything else keeps its finish (the white edge strips, guards,
--- rings, screws, wear, tape, blood). Hide = detail painted for the bare look that reads as scratches on a skin (the
--- Firebreak's wood grain lines): hidden while a skin is on.
+-- rings, screws, wear, tape). Hide = detail painted for the bare look that reads as stickers / scratches on a skin (the
+-- blood smears, the Firebreak's wood grain lines): hidden while a skin is on.
 --   Tile   the tile as a share of the weapon's LENGTH (x the skin's Tile): a small blade shows a few cells, not one smear
 --   Round  true: round parts in Pattern take the texture too (hafts whose corners are cylinders); else the Accent colour
 -- Angled segments (the karambit's curve and ring, the Hawk's beard) are UNBENT before the wrap (see unbend), so the
@@ -52,8 +52,10 @@ local MELEE = {
 	},
 	Knife = {
 		Tile = 0.3,
-		Pattern = { "^Blade$", "^TipUpper$", "^TipLower$", "^Ricasso$", "^SawTooth%d" },
-		Accent = { "^Handle$", "^GripRidge%d", "^Spine$", "^Fuller$" },
+		Round = true,
+		Pattern = { "^Blade$", "^TipUpper$", "^TipLower$", "^Ricasso$", "^SawTooth%d", "^Handle$" },
+		Accent = { "^GripRidge%d", "^Spine$", "^Fuller$" },
+		Hide = { "^BloodSmear$" },
 	},
 	Hawk = {
 		Tile = 0.3,
@@ -61,6 +63,7 @@ local MELEE = {
 		Pattern = { "^Head$", "^Eye_Tall$", "^Blade_Body%d", "^Blade_Front$", "^Blade_Neck$", "^Blade_Fill%d", "^Beard%d",
 			"^Spike_Front$", "^Spike_Back$", "^Spike_Side[LR]$", "^Spike_Collar$", "^Handle$", "^Shaft_", "^Swell$" },
 		Accent = { "^CheekPlate_", "^Eye_Cheek$", "^Eye_Corner", "^Knob_Wide$", "^Knob_Tall$", "^Knob_Corner", "^Paracord_" },
+		Hide = { "^Blood_" },
 	},
 	Firebreak = {
 		Tile = 0.2,
@@ -69,14 +72,15 @@ local MELEE = {
 			"^Pick_Side[LR]$", "^Pick_Corner", "^Pick_Face", "^Mark_Band[LR]$", "^Mark_Tooth", "^Handle$", "^Shaft_" },
 		Accent = { "^Paint_Sleeve_", "^Knob_Top$", "^Knob_Bot$", "^Knob_Core$", "^Knob_Flare_", "^Knob_End_",
 			"^Eye_Collar_Top$", "^Eye_Collar_Grip$" },
-		Hide = { "^Grain", "^Knob_Grain" },
+		Hide = { "^Grain", "^Knob_Grain", "^Blood_" },
 	},
 	Tsukiyo = {
-		Tile = 0.12,
+		Tile = 0.15,
 		Round = true,
 		Pattern = { "^Blade$", "^Blade%d+_Ji$", "^Blade%d+_Hira$", "^Blade%d+_JiLip$", "^Blade%d+_JiFill$", "^Blade%d+_Mune$",
 			"^Kissaki_Ji%d", "^Kissaki_Hira%d", "^Kissaki_Mune$", "^Fukura_Fill%d", "^Tsuka_Same_" },
 		Accent = { "^Blade%d+_Shinogi$", "^Blade%d+_BoHi$", "^Kissaki_KoShinogi$", "^Yokote$", "^Tsuba_Plate$", "^Ito_" },
+		Hide = { "^Blood_" },
 	},
 	Ripsaw = {
 		Tile = 0.25,

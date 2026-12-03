@@ -114,3 +114,7 @@
 - execute_luau requires are fresh module copies: Upgrades.stat() there reads Defaults. Test effects through real paths (DevShot, DevAbility, attrs like MaxHealth / AimSpeedMult).
 - Skills save OVERWRITES (no union) or a respec would come back on the next load.
 - Survivors.hurt takes a source ("boss") so boss-only modifiers (Bulwark) work.
+
+## 2026-12-03 sounds + jukebox (#483)
+- Window repair prompts have no DevPrompt hook: client InputHoldBegin and injected E both failed to fire them in Play (PromptShown never fired). Register a prompt with DevPrompt when you add one, or its real path cannot be tested.
+- Sound:Stop() never fires Ended: anything cleaned up in Ended (a pulse, a busy flag) needs its own stop path (Jukebox finish()).

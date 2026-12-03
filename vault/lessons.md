@@ -218,6 +218,8 @@
 - A Play session you started can have a human in it: an InputBegan log showed real clicks while my scripted clicks ran (the page switched to LOADOUT under me). Log InputBegan ~10 s before driving menus with user_mouse_input, and wait while someone is clicking.
 - Bleed-out timer pauses while a teammate is reviving you (DownedUntil pushed like Freeze) (user 2026-12-03).
 
+## 2026-12-03 pool barrier (pool-barrier)
+- User: "a barrier the whole pool ... blocks player": invisible BulletPass colliders (Last Stop Fence029-032, ls_map.py pool edge) ringed the drained pool with no visible fence. An invisible collider must stand behind something visible; remove it from ls_map.py + anchors.json + LastStopHooks AND the place.
 ## 2026-12-03 downed pose (downed-pose)
 - User: "Downed player model needs to be made, right now when down the other player sees you as up". FX/Others lies a Downed teammate on the ground from the replicated Downed attr (joints only: the root and the revive prompt on it stay put). Pose solved by FK on the Operator C0/C1 chain in Edit (a clone's C0 edits move its parts in Edit; light it with a Highlight, the place is night), then checked in Play on a DevMates stand-in.
 - Never key a cache by Instance in a weak-keyed table (__mode "k"): the entry goes whenever Lua holds no other reference to that Instance, even while it lives. FX/Others' rigs reset ~2x per 8 s (the downed body fell over again each time; teammate pose weights snapped to 0). Strong table + prune when char.Parent is nil.

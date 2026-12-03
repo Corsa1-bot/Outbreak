@@ -80,6 +80,7 @@ F. UI
 - F6 Sound cues: every zombie action that changes the map (a plank torn off, a window breached) and every player action (repair, buy) plays a cue at its spot; log the Sound (IsPlaying, PlaybackLoudness > 0, position) in Play for each one.
 - F7 Cosmetics (skins, gloves): a contact sheet of the whole set side by side: no two items share a pattern family, each is layered (base + motif + accent lines + grain) with material contrast, the premium ones carry artwork; plus each one in first person. Anything plain or generic is redone before the PR.
 - F8 3D previews in cards (gloves, guns, items): capture every card of the list at full size; each model sits fully inside its window with a margin, centred, framed the same as its neighbours (nothing cut off by the card edge).
+- F9 Invisible colliders: list every CanCollide part with Transparency >= 0.9 in the walked zone (Structure.Colliders, PlayerWalls) and match each to a visible wall/fence; one with nothing visible behind it is a bug (the pool rim ring, Fence029-032).
 - F9 Weapon skins: put 3 skins (a camo, a glow, Chrome) on EVERY weapon class incl. each melee (karambit, knife, axes, katana, chainsaw) and capture first person + a close-up: the blade, handle scales and haft are covered, cells read at that size, no bare segment or restart seam along a curve, edges/guards keep their finish; and a teammate's held weapon shows its owner's skin.
 
 ## Feedback log (one line per round: what the user caught that review missed)
@@ -120,5 +121,6 @@ F. UI
 - 2026-12-03 barrier sounds (user): zombies tearing planks made no sound at all and the repair mallet taps were disliked. -> F6.
 - 2026-12-03 glove skins (user via lead): "not just basic colours", then "distinct patterns, cool themes, artwork on some, super high quality": gloves were one flat colour each. -> F7.
 - 2026-12-03 shop gloves (user): the shop glove card preview ran out of the card (a fixed camera per card). -> F8.
+- 2026-12-03 pool barrier (user): "a barrier the whole pool ... blocks player": four invisible 3-stud pool-edge colliders (Fence029-032) ringed the drained pool with no visible fence. -> F9.
 - 2026-12-03 co-op desync (user): in a live 2-player match one player's gun stopped, shots didn't register and zombies hit them unseen; nobody had tested co-op under lag or looked at server shot refusals. -> E28.
 - 2026-12-03 melee + teammate skins (user): skins barely covered the karambit / melees (segments under the gun TINY cut, one cell per blade) and teammates' held guns were plain. -> F9.

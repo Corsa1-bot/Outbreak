@@ -30,8 +30,7 @@ local rng = Random.new()
 local Ragdolls = {}
 
 local CONFIRM = 0.6 -- s for the server to agree it died; else the copy goes and the zombie shows again
-local OWN_WAIT = 0.35 -- s after the server's ragdoll shows for our ownership of it to show; then take it over anyway
-local GIB_WAIT = 0.35 -- the same for a cut piece
+local GIB_WAIT = 0.2 -- s after the server's cut piece shows before ours hands it its state (its ownership should be here by then)
 local MAX = 6 -- copies alive at once at full quality (a shotgun into a crowd); past that the server's corpse shows
 
 local live = {} -- real zombie -> state
@@ -211,13 +210,15 @@ function Ragdolls.predict(zombie: Model, hit: BasePart, dir: Vector3, knock: num
 	local copyHit = hit and copy:FindFirstChild(hit.Name)
 	Ragdoll.push(copy, copyHit and copyHit:IsA("BasePart") and copyHit or nil, dir, knock, snap)
 
-	local st = { zombie = zombie, hum = hum, copy = copy, hidden = {}, conns = {}, at = os.clock() }
+	local st = { zombie = zombie, hum = hum, copy = copy, hidden = {}, conns = {}, at = os.clock(), showing = "copy" }
 	for _, d in zombie:GetDescendants() do
 		hide(st, d)
 	end
 	-- stumps / wounds the server adds meanwhile belong to the corpse we take over: keep them hidden until then
 	table.insert(st.conns, zombie.DescendantAdded:Connect(function(d)
-		hide(st, d)
+		if st.showing == "copy" then
+			hide(st, d)
+		end
 	end))
 	-- pieces the server takes off (the one we called, Splatter's extra, a lodged head yanked free, a helmet): the one we
 	-- called stays hidden until our flying copy of it hands over; any other leaves the copy and shows for real
@@ -275,10 +276,14 @@ function Ragdolls.predict(zombie: Model, hit: BasePart, dir: Vector3, knock: num
 end
 
 -- ---------------------------------------------------------------- handing over to the real corpse
--- this client simulates `part` (the server gave it to us and the hand-over has reached us)
-local function owned(part: BasePart): boolean
-	return part.ReceiveAge == 0
-end
+-- The client can't ask who simulates a part (GetNetworkOwner is server-only, ReceiveAge reads 0 for server-owned parts
+-- too), so the hand-over checks itself: the real corpse takes the copy's state and shows, the copy keeps simulating
+-- out of sight for VERIFY frames, and if the real torso drifts off it (our writes were overwritten: the ownership
+-- hadn't reached us yet) the copy comes back and we try again a moment later.
+local VERIFY = 8 -- frames
+local DRIFT = 1.2 -- studs between the real torso and the hidden copy's that means "not ours yet"
+local RETRY = 0.12 -- s before the next try
+local TRIES = 6
 
 local function copyState(from: BasePart, to: BasePart)
 	to.CFrame = from.CFrame
@@ -286,19 +291,17 @@ local function copyState(from: BasePart, to: BasePart)
 	to.AssemblyAngularVelocity = from.AssemblyAngularVelocity
 end
 
-local function finish(st, takeOver: boolean)
-	local zombie = st.zombie
-	if takeOver then
-		for _, c in st.copy:GetChildren() do
-			local r = c:IsA("BasePart") and zombie:FindFirstChild(c.Name)
-			if r and r:IsA("BasePart") and r.Parent == zombie then
-				copyState(c, r)
-			end
+local function copyVisible(st, on: boolean)
+	for _, d in st.copy:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			d.LocalTransparencyModifier = on and 0 or 1
+		elseif d:IsA("Light") or d:IsA("SurfaceGui") then
+			d.Enabled = on
 		end
 	end
-	for _, c in st.conns do
-		c:Disconnect()
-	end
+end
+
+local function showReal(st)
 	local g = st.gib
 	local flyingReal = g and g.model.Parent and g.realModel
 	for d in st.hidden do
@@ -306,9 +309,44 @@ local function finish(st, takeOver: boolean)
 			showOne(st.hidden, d)
 		end
 	end
+end
+
+-- real corpse takes the copy's place (the copy stays, hidden, until the hand-over checks out)
+local function takeOver(st)
+	local zombie = st.zombie
+	for _, c in st.copy:GetChildren() do
+		local r = c:IsA("BasePart") and zombie:FindFirstChild(c.Name)
+		if r and r:IsA("BasePart") and r.Parent == zombie then
+			copyState(c, r)
+		end
+	end
+	st.showing = "real"
+	st.checks = 0
+	st.tries = (st.tries or 0) + 1
+	showReal(st)
+	copyVisible(st, false)
+end
+
+-- the hand-over didn't take: the copy shows again
+local function takeBack(st)
+	st.showing = "copy"
+	for _, d in st.zombie:GetDescendants() do
+		hide(st, d)
+	end
+	copyVisible(st, true)
+	st.retryAt = os.clock() + RETRY
+end
+
+local function finish(st, showRealCorpse: boolean)
+	for _, c in st.conns do
+		c:Disconnect()
+	end
+	if showRealCorpse or st.showing == "copy" then
+		showReal(st)
+	end
 	st.copy:Destroy()
-	if live[zombie] == st then
-		live[zombie] = nil
+	if live[st.zombie] == st then
+		live[st.zombie] = nil
 	end
 	st.done = true
 end
@@ -335,21 +373,30 @@ local function step()
 	local now = os.clock()
 	for zombie, st in live do
 		if not zombie.Parent then
-			finish(st, false)
-		elseif st.hum.Health > 0 then
+			finish(st, true)
+		elseif st.hum.Health > 0 and st.showing == "copy" then
 			if now - st.at > CONFIRM then
-				finish(st, false) -- the server says it lives: show it again
+				finish(st, true) -- the server says it lives: show it again
 			end
-		elseif not st.keep then
-			local owner = zombie:GetAttribute("RagdollOwner")
-			local torso = zombie:FindFirstChild("UpperTorso") or zombie:FindFirstChild("LowerTorso")
-			if owner == me.UserId and torso and torso:IsA("BasePart") then
-				st.ownSeen = st.ownSeen or now
-				if owned(torso) or now - st.ownSeen > OWN_WAIT then
+		elseif st.showing == "real" then
+			local real = zombie:FindFirstChild("UpperTorso")
+			local mine = st.copy:FindFirstChild("UpperTorso")
+			if not (real and mine and real:IsA("BasePart") and mine:IsA("BasePart")) then
+				finish(st, true)
+			elseif (real.Position - mine.Position).Magnitude > DRIFT then
+				takeBack(st)
+			else
+				st.checks += 1
+				if st.checks >= VERIFY then
 					finish(st, true)
 				end
-			elseif owner ~= nil or now - st.at > CONFIRM + OWN_WAIT then
-				st.keep = true -- someone else's corpse (or the server's): ours stays drawn until it's cleaned up
+			end
+		elseif not st.keep and now >= (st.retryAt or 0) then
+			local owner = zombie:GetAttribute("RagdollOwner")
+			if owner == me.UserId and (st.tries or 0) < TRIES then
+				takeOver(st)
+			elseif owner ~= nil or now - st.at > CONFIRM + 1 then
+				st.keep = true -- someone else's corpse (or never ours): the copy stays drawn until it's cleaned up
 			end
 		end
 	end
@@ -360,9 +407,9 @@ local function step()
 		if not zombie.Parent or (g.st.done and not g.realModel) or now - g.st.at > CONFIRM + GIB_WAIT + 1 then
 			dropGib(g, false) -- no cut came (a lodged blade kept the head on), it was undone, or the corpse is gone
 		elseif realPiece and realPiece:IsA("BasePart") then
-			local mine = zombie:GetAttribute("GibOwner_" .. g.cut) == me.UserId
-			if (mine and owned(realPiece)) or now - g.seen > GIB_WAIT then
-				dropGib(g, mine)
+			-- (no way to see the hand-over from here: give the ownership GIB_WAIT to arrive, then take its state over)
+			if now - g.seen > GIB_WAIT then
+				dropGib(g, zombie:GetAttribute("GibOwner_" .. g.cut) == me.UserId)
 			end
 		end
 	end

@@ -53,39 +53,45 @@ local LEGS = { "Root", "RightHip", "RightKnee", "RightAnkle", "LeftHip", "LeftKn
 local ALL = { "Root", "Waist", "Neck", "RightShoulder", "RightElbow", "RightWrist", "LeftShoulder", "LeftElbow", "LeftWrist",
 	"RightHip", "RightKnee", "RightAnkle", "LeftHip", "LeftKnee", "LeftAnkle" }
 
--- upper-body poses (torso bladed to the right, the arms swung back left so the gun points straight ahead)
+-- upper-body poses (torso bladed to the right, the arms swung back left so the gun points straight ahead). The right
+-- arm angles were solved in Studio against the Operator rig (2026-12-03): shoulder (pitch, yaw, roll), elbow, wrist
+-- (pitch, 0, turn) putting the Grip at a target in root space with the barrel along a target line:
+--   hip    grip (0.45, 0.65, -0.95), barrel level ahead      ADS    grip (0.3, 1.38, -0.8), barrel level ahead
+--   sprint grip (0.2, 0.55, -0.7), barrel down and across    melee  grip (0.6, 0.8, -1), blade up and forward
+-- The left hand reaches the gun's LeftGrip by IK each frame (leftIK below); the left values here are its starting
+-- guesses and the pose when a gun has no LeftGrip.
 local HIP = {
-	Waist = turn(-15), Neck = turn(15),
-	RightShoulder = arm(80, 15), RightElbow = I, RightWrist = I,
-	LeftShoulder = arm(72, -38, -6), LeftElbow = A(22), LeftWrist = I,
+	Waist = turn(-20), Neck = turn(20),
+	RightShoulder = arm(6, 51, -10), RightElbow = A(94), RightWrist = A(-13, 0, 24),
+	LeftShoulder = arm(42, -36, 6), LeftElbow = A(42), LeftWrist = I,
 }
 local ADS = {
 	Waist = turn(-28, 2), Neck = turn(28, -12, -10),
-	RightShoulder = arm(96, 30, 4), RightElbow = A(4), RightWrist = A(-6),
-	LeftShoulder = arm(88, -30, -4), LeftElbow = A(14), LeftWrist = I,
+	RightShoulder = arm(30, 61, -16), RightElbow = A(110), RightWrist = A(-46, 0, 32),
+	LeftShoulder = arm(34, -39, 0), LeftElbow = A(90), LeftWrist = I,
 }
 local SPRINT_UP = {
 	Waist = turn(-22, -6), Neck = turn(22, 6),
-	RightShoulder = arm(22, 38, 6), RightElbow = A(38), RightWrist = A(-10),
-	LeftShoulder = arm(34, -42, -4), LeftElbow = A(48), LeftWrist = I,
+	RightShoulder = arm(-2, 80, 11), RightElbow = A(102), RightWrist = A(-50, 0, 1),
+	LeftShoulder = arm(-6, -49, 0), LeftElbow = A(86), LeftWrist = I,
 }
 local MELEE_HOLD = {
 	Waist = turn(-10), Neck = turn(10),
-	RightShoulder = arm(38, 12, 6), RightElbow = A(55), RightWrist = I,
-	LeftShoulder = arm(42, -22, -6), LeftElbow = A(72), LeftWrist = I,
+	RightShoulder = arm(2, 34, -16), RightElbow = A(95), RightWrist = A(42, 0, 0),
+	LeftShoulder = arm(28, -25, -6), LeftElbow = A(100), LeftWrist = I,
 }
--- reload: the gun lowered and canted, the left hand down to the belt for a fresh mag and back up to the well
+-- reload: the gun lowered and canted, the left hand down to the belt for a fresh mag and back up under the gun
 local RELOAD_BASE = {
-	Waist = turn(-15, -4), Neck = turn(15, -14),
-	RightShoulder = arm(62, 26, 4), RightElbow = A(12), RightWrist = A(0, -28, 0),
+	Waist = turn(-18, -4), Neck = turn(18, -16),
+	RightShoulder = arm(-4, 51, -10), RightElbow = A(96), RightWrist = A(-13, -30, 24),
 }
 local RELOAD_LEFT = { -- u, left shoulder, left elbow
-	{ 0, arm(66, -36, -6), A(24) },
-	{ 0.22, arm(18, -8, -12), A(46) },
-	{ 0.42, arm(16, -6, -12), A(50) },
-	{ 0.7, arm(52, -40, -4), A(58) },
-	{ 0.85, arm(60, -38, -4), A(40) },
-	{ 1, arm(66, -36, -6), A(24) },
+	{ 0, arm(40, -36, 6), A(44) },
+	{ 0.22, arm(2, -12, -10), A(72) },
+	{ 0.42, arm(0, -10, -10), A(76) },
+	{ 0.7, arm(26, -40, 0), A(70) },
+	{ 0.85, arm(34, -38, 2), A(56) },
+	{ 1, arm(40, -36, 6), A(44) },
 }
 -- melee swings: wind-up, strike across, recover (odd swings right-high to left-low, even ones a backhand)
 local SWINGS = {
@@ -104,16 +110,17 @@ local SWINGS = {
 }
 local SWING_TIME = 0.48
 
--- leg poses (Root carries the drop: the Humanoid keeps its hip height, only the drawn body goes down)
-local KNEEL = {
-	Root = CFrame.new(0, -0.5, 0) * A(-4), Waist = turn(0, -8), Neck = turn(0, 6),
-	LeftHip = A(80, 0, -4), LeftKnee = A(-95), LeftAnkle = A(15),
-	RightHip = A(22, 0, 6), RightKnee = A(-108), RightAnkle = A(80),
+-- leg poses (Root carries the drop: the Humanoid keeps its hip height, only the drawn body goes down). Operator legs:
+-- thigh 1.1, shin 1.08, ankle to sole 0.29; hip to sole 2.48 standing.
+local KNEEL = { -- a low crouch, feet flat (front) and on the ball (back): hip to sole 1.78
+	Root = CFrame.new(0, -0.7, 0) * A(-4), Waist = turn(0, -8), Neck = turn(0, 6),
+	LeftHip = A(55, 0, -4), LeftKnee = A(-92), LeftAnkle = A(37),
+	RightHip = A(30, 0, 6), RightKnee = A(-91), RightAnkle = A(55),
 }
-local SLIDE_POSE = {
-	Root = CFrame.new(0, -0.95, 0) * A(24), Waist = turn(0, -16), Neck = turn(0, -8),
-	LeftHip = A(78, 0, -6), LeftKnee = A(-10), LeftAnkle = A(-20),
-	RightHip = A(28, 0, 10), RightKnee = A(-105), RightAnkle = A(40),
+local SLIDE_POSE = { -- sat low, leaning back, the lead leg out straight, the other tucked
+	Root = CFrame.new(0, -1.6, 0) * A(24), Waist = turn(0, -20), Neck = turn(0, -10),
+	LeftHip = A(60, 0, -6), LeftKnee = A(-10), LeftAnkle = A(-20),
+	RightHip = A(20, 0, 10), RightKnee = A(-110), RightAnkle = A(40),
 }
 -- a stride: crouch-walk / run, from the phase (0..2pi per two steps)
 local function stride(p, base, swing, lift, root)
@@ -123,12 +130,12 @@ local function stride(p, base, swing, lift, root)
 		local knee = base.knee - lift * max(0, cos(q - 0.4)) ^ 1.4
 		out[side .. "Hip"] = A(hip, 0, side == "Left" and -3 or 3)
 		out[side .. "Knee"] = A(knee)
-		out[side .. "Ankle"] = A(-(hip + knee) * 0.6 + base.ankle)
+		out[side .. "Ankle"] = A(-(hip + knee) * base.flat + base.ankle)
 	end
 	return out
 end
-local RUN_BASE = { hip = 6, knee = -14, ankle = 6, Waist = turn(0, -8), Neck = turn(0, 4) }
-local CWALK_BASE = { hip = 52, knee = -80, ankle = 20, Waist = turn(0, -10), Neck = turn(0, 6) }
+local RUN_BASE = { hip = 6, knee = -14, ankle = 6, flat = 0.6, Waist = turn(0, -8), Neck = turn(0, 4) }
+local CWALK_BASE = { hip = 45, knee = -80, ankle = 0, flat = 1, Waist = turn(0, -10), Neck = turn(0, 6) }
 
 local KICK = A(6)
 local SWING_SOUND = { Knife = "KnifeSwing", Firebreak = "FirebreakWhoosh", Hawk = "HawkWhoosh", Ripsaw = "MeleeWhooshHeavy" }
@@ -231,9 +238,15 @@ local function rigOf(char)
 	end
 	r = { m = {}, wrote = {}, final = {}, w = { hold = 0, sprint = 0, aim = 0, reload = 0, crouch = 0, slide = 0, run = 0, cwalk = 0 },
 		pitch = 0, phase = 0, kick = 0, swingAt = -1, swingN = 1, reloadAt = 0, frame = 0, idle = true }
+	-- (by class: the Operator kit has parts named Waist / Neck / RightElbow / LeftKnee ... welded on the body)
+	local want = {}
 	for _, n in ALL do
-		local m = char:FindFirstChild(n, true)
-		r.m[n] = m and m:IsA("Motor6D") and m or nil
+		want[n] = true
+	end
+	for _, d in char:GetDescendants() do
+		if d:IsA("Motor6D") and want[d.Name] and not r.m[d.Name] then
+			r.m[d.Name] = d
+		end
 	end
 	rigs[char] = r
 	return r
@@ -276,6 +289,57 @@ local function swingPose(r, joint, t, base)
 	local u = clamp((t - prevT) / (SWING_TIME - prevT), 0, 1)
 	u = u * u * (3 - 2 * u)
 	return prev:Lerp(base, u)
+end
+
+-- The left hand onto the gun's LeftGrip: a few steps of coordinate descent on (shoulder pitch, yaw, elbow) each frame,
+-- carried on from the last frame's answer. Works in UpperTorso space from last frame's part positions (torso and grip
+-- both one frame old, so they agree). nil = no LeftGrip (the pose's own left arm is used).
+local function leftIK(r, char)
+	local m = r.m
+	local ls, le, lw = m.LeftShoulder, m.LeftElbow, m.LeftWrist
+	local gun = char:FindFirstChild("HeldGun")
+	if not (ls and le and lw and gun and ls.Part0) then
+		return nil
+	end
+	local target = r.lgAtt
+	if not (target and target:IsDescendantOf(gun)) then
+		target = gun:FindFirstChild("LeftGrip", true)
+		if not (target and target:IsA("Attachment")) then
+			return nil
+		end
+		r.lgAtt = target
+	end
+	local t = ls.Part0.CFrame:PointToObjectSpace(target.WorldPosition)
+	local c0s, c1s, c0e, c1e = ls.C0, ls.C1:Inverse(), le.C0, le.C1:Inverse()
+	local tail = lw.C0 * lw.C1:Inverse()
+	local function miss(q)
+		return ((c0s * arm(q[1], q[2], 0) * c1s * c0e * A(q[3]) * c1e * tail).Position - t).Magnitude
+	end
+	local p = r.ik or { 42, -36, 42 }
+	local best = miss(p)
+	local step = r.ikStep or 8
+	if best > 0.15 and step < 1 then
+		step = 8
+	end
+	for _ = 1, 2 do
+		local improved = false
+		for k = 1, 3 do
+			for _, d in { step, -step } do
+				local q = { p[1], p[2], p[3] }
+				q[k] += d
+				q[1], q[2], q[3] = clamp(q[1], -40, 170), clamp(q[2], -80, 30), clamp(q[3], 0, 150)
+				local c = miss(q)
+				if c < best then
+					p, best, improved = q, c, true
+				end
+			end
+		end
+		if not improved then
+			step /= 2
+		end
+	end
+	r.ik, r.ikStep = p, max(step, 0.25)
+	return arm(p[1], p[2], 0), A(p[3])
 end
 
 -- work out and write one character's pose; `redo` = recompute (else re-write the last one)
@@ -363,6 +427,12 @@ local function pose(char, r, src, dt, redo)
 		end
 		U[n] = cf
 	end
+	if holding and not melee then
+		local s, e = leftIK(r, char)
+		if s then
+			U.LeftShoulder, U.LeftElbow, U.LeftWrist = s, e, I
+		end
+	end
 	if w.reload > 0.001 then
 		local period = 1.5
 		local cfg = Weapons[holding]
@@ -391,15 +461,15 @@ local function pose(char, r, src, dt, redo)
 	if legW > 0.001 then
 		local s = speed
 		if w.run > 0.001 or w.cwalk > 0.001 then
-			-- one stride cycle per ~7 studs running, ~3.6 crouched
-			r.phase = (r.phase + dt * s / (w.cwalk > w.run and 3.6 or 7) * math.pi * 2) % (math.pi * 2)
+			-- one stride cycle per ~9 studs running, ~4 crouched
+			r.phase = (r.phase + dt * s / (w.cwalk > w.run and 4 or 9) * math.pi * 2) % (math.pi * 2)
 		end
 		local p = r.phase
 		L = {}
-		local run = w.run > 0.001 and stride(p, RUN_BASE, 40, 75, CFrame.new(0, -0.05 + 0.1 * math.abs(cos(p)), 0) * A(-6, 5 * sin(p), 0))
+		local run = w.run > 0.001 and stride(p, RUN_BASE, 40, 75, CFrame.new(0, -0.1 + 0.18 * math.abs(cos(p)), 0) * A(-6, 5 * sin(p), 0))
 		local crouch = KNEEL
 		if w.cwalk > 0.001 then
-			local cw = stride(p, CWALK_BASE, 22, 18, CFrame.new(0, -0.3 + 0.03 * math.abs(cos(p)), 0) * A(-6))
+			local cw = stride(p, CWALK_BASE, 22, 18, CFrame.new(0, -0.53 + 0.05 * math.abs(cos(p)), 0) * A(-6))
 			crouch = {}
 			for _, n in ALL do
 				local a, b = KNEEL[n], cw[n]

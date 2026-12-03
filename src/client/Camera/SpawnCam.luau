@@ -239,9 +239,15 @@ function SpawnCam.play()
 	-- no moving while the camera flies in (user 2026-12-03): the controls are off and the body is held in place
 	-- until the hand-back
 	local controls
-	pcall(function()
-		controls = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 2)):GetControls()
-	end)
+	-- (FindFirstChild: our place has no PlayerModule, and a WaitForChild(.., 2) here held the whole fly-in back 2 s;
+	-- the anchored root keeps you in place either way)
+	local scripts = player:FindFirstChild("PlayerScripts")
+	local module = scripts and scripts:FindFirstChild("PlayerModule")
+	if module then
+		pcall(function()
+			controls = require(module):GetControls()
+		end)
+	end
 	if controls then
 		controls:Disable()
 	end

@@ -1,10 +1,12 @@
 -- Round-1 match intro (user 2026-12-03: "when player spawns in, wait a few seconds then say round 1 with a dramatic
 -- sound effect and a radio comm in a radio voice saying 'Last until dawn...'"). Played by UI/RoundFlow on the round-1
--- Start event, once per match. Waits for the spawn fly-in (Camera/SpawnCam) to hand control back + AFTER_CAM s, then:
---   0.0  ROUND 1 slams in on a dark band (metal slam + low boom, flash, shards, camera jolt), rules race out
---   0.5  RADIO COMM: walkie panel crackles in on the left, speaker waves pulse, the voice line plays (music ducked
---        under it) with a bottom subtitle "Radio: Last until dawn..." from voice start to 0.3 s after it ends
---   2.9  the radio clicks off, the round-start music sting comes in; 3.1 ROUND 1 fades (gone ~3.6 = Rounds.IntroTime)
+-- Start event, once per match. Radio first, then the title (user 2026-12-03: "have radio play before the round 1
+-- appears on screen so its in order"). Waits for the spawn fly-in (Camera/SpawnCam) to hand control back + AFTER_CAM s:
+--   0.0  RADIO COMM: walkie panel crackles in on the left, speaker waves pulse, the voice line plays (music ducked
+--        under it) with a bottom subtitle "Radio: Last until dawn..." from voice start (0.22) to 0.3 s after it ends
+--   2.1  the radio clicks off (music back up)
+--   2.5  ROUND 1 slams in on a dark band (whoosh from 2.3, metal slam + low boom, flash, shards, camera jolt)
+--   3.5  the round-start music sting; 5.1 ROUND 1 fades, gone 5.6 = Rounds.IntroTime (then Rounds.FirstSpawnGap)
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
@@ -17,10 +19,11 @@ local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 
 local player = Players.LocalPlayer
 
-local AFTER_CAM = 2.75 -- quiet seconds after the fly-in before the reveal
-local RADIO_AT = 0.5
-local RADIO_OFF = 2.9
-local FADE_AT = 3.1
+local AFTER_CAM = 1.4 -- the quiet beat after the fly-in before the radio (the server's FirstDelay matches it)
+local RADIO_OFF = 2.1 -- after the radio opens: the clip (1.99 s) and the subtitle are done
+local SLAM_AT = RADIO_OFF + 0.4 -- ROUND 1 hits ~0.4 s after the radio clicks off
+local STING_AT = SLAM_AT + 1.0
+local FADE_AT = SLAM_AT + 2.6
 local CAPTION = "Last until dawn..."
 local TYPE_FROM, TYPE_TO = 0.22, 1.58 -- the voice inside its 1.99 s clip (asset 79328835652044: key-up 0.22 s, voice to 1.58 s)
 local SUB_AFTER = 0.3 -- the subtitle leaves this long after the voice ends
@@ -420,7 +423,25 @@ function RoundIntro.play(data)
 	end
 	gui.Enabled = true
 	player:SetAttribute("FlowBusy", true)
+	local t0 = os.clock()
+	local function waitUntil(t)
+		local left = t0 + t - os.clock()
+		if left > 0 then
+			task.wait(left)
+		end
+	end
 
+	-- 1. the radio comm, played out in full
+	local stop = { now = false }
+	local radioDone = false
+	task.spawn(function()
+		radioComm(stop)
+		radioDone = true
+	end)
+	waitUntil(RADIO_OFF)
+	stop.now = true
+
+	-- 2. ROUND 1: the title drops in from big and hits ~0.4 s after the radio clicks off
 	local n = tonumber(data.zombies) or 0
 	local text = "ROUND " .. tostring(data.round or 1)
 	wordTop.Text, wordBack.Text = text, text
@@ -428,7 +449,7 @@ function RoundIntro.play(data)
 	for _, r in rules do
 		r.Size = UDim2.fromOffset(0, 3)
 	end
-	-- the slam: the title drops in from big and hits, everything else snaps on with it
+	waitUntil(SLAM_AT - 0.2)
 	reveal.Visible = true
 	pop.Scale = BIG * 2.6
 	-- (the kicker and the count come in just after the hit)
@@ -438,7 +459,7 @@ function RoundIntro.play(data)
 	if rush then
 		rush.PlaybackSpeed *= 0.8
 	end
-	task.wait(0.2)
+	waitUntil(SLAM_AT)
 	-- the hit: slam + boom on contact
 	Sfx.play("Round1Slam")
 	Sfx.play("Round1Boom")
@@ -464,18 +485,10 @@ function RoundIntro.play(data)
 	TweenService:Create(kicker, TweenInfo.new(0.4), { TextTransparency = 0 }):Play()
 	TweenService:Create(count, TweenInfo.new(0.4), { TextTransparency = 0 }):Play()
 
-	-- the radio comes in RADIO_AT after the slam
-	task.wait(RADIO_AT - 0.35)
-	local stop = { now = false }
-	local radioDone = false
-	task.spawn(function()
-		radioComm(stop)
-		radioDone = true
-	end)
-	task.wait(RADIO_OFF - RADIO_AT)
-	stop.now = true
-	Sfx.play("RoundStart") -- the round-start sting, after the line (user 2026-12-02: "sound music when each round starts")
-	task.wait(FADE_AT - RADIO_OFF)
+	-- 3. the round-start sting (user 2026-12-02: "sound music when each round starts"), then the title goes
+	waitUntil(STING_AT)
+	Sfx.play("RoundStart")
+	waitUntil(FADE_AT)
 	TweenService:Create(pop, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = BIG * 0.92 }):Play()
 	fadeTo(revealLooks, false, 0.45)
 	task.wait(0.5)

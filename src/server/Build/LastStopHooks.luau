@@ -5,7 +5,7 @@ return {
 	{ name = "ShopTube2", kind = "light", pos = Vector3.new(15, 10.2, 30), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.6, Color = "#d6efe2", Flicker = false, Power = false, Range = 14, Shadows = false, Zone = 1 } },
 	{ name = "ShopTube3", kind = "light", pos = Vector3.new(-1, 10.2, 40), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.5, Color = "#d6efe2", Flicker = true, Power = false, Range = 14, Shadows = false, Zone = 1 } },
 	{ name = "DrinksFridge", kind = "light", pos = Vector3.new(-12, 6, 44), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.5, Color = "#e4f4ff", Flicker = false, Power = false, Range = 12, Shadows = false, Zone = 1 } },
-	{ name = "PlayerSpawn", kind = "spawn", pos = Vector3.new(0, 0, 26), yaw = 155.8, size = Vector3.new(6, 1, 6), attrs = {  } },
+	{ name = "PlayerSpawn", kind = "spawn", pos = Vector3.new(1.5, 0, 27), yaw = 5, size = Vector3.new(6, 1, 6), attrs = {  } },
 	{ name = "Zone1_Shop", kind = "zone", pos = Vector3.new(0, 7, 28), yaw = 0, size = Vector3.new(50, 14, 40), attrs = { Open = true, Zone = 1 } },
 	{ name = "Window_1_1", kind = "window", pos = Vector3.new(-16, 0, 8), yaw = 0.0, size = Vector3.new(6, 6, 1), attrs = { Zone = 1 } },
 	{ name = "Window_1_2", kind = "window", pos = Vector3.new(16, 0, 8), yaw = 0.0, size = Vector3.new(6, 6, 1), attrs = { Zone = 1 } },

@@ -18,6 +18,7 @@ local Upgrades = require(script.Parent.Upgrades)
 local Unlocks = require(script.Parent.Unlocks)
 local Box = require(script.Parent.Box)
 local Drops = require(script.Parent.Drops)
+local Freeze = require(script.Parent.Freeze)
 
 local GAME_OVER_TIME = 8
 local rng = Random.new()
@@ -96,7 +97,7 @@ local function runGame()
 	Box.reset()
 	setState("Playing")
 	workspace:SetAttribute("Round", 0)
-	task.wait(Rounds.FirstDelay)
+	Freeze.wait(Rounds.FirstDelay)
 	local round = 0
 	while Survivors.anyStanding() do
 		round = (workspace:GetAttribute("DevRound") or round + 1)
@@ -121,10 +122,10 @@ local function runGame()
 			local titles = BossConfig.kind(kind).Titles
 			local title = titles[math.min(tier, #titles)]
 			roundEvent({ kind = "Start", round = round, zombies = math.floor(count * BossConfig.HordeMult) + 1, boss = { tier = tier, title = title } })
-			task.wait(BossConfig.CardTime)
+			Freeze.wait(BossConfig.CardTime)
 		else
 			roundEvent({ kind = "Start", round = round, zombies = count })
-			task.wait(Rounds.StartTime)
+			Freeze.wait(Rounds.StartTime)
 		end
 		Zombies.runRound(round, #Survivors.list(), Survivors.anyStanding)
 		if not Survivors.anyStanding() then
@@ -139,9 +140,9 @@ local function runGame()
 		for _, p in Survivors.list() do
 			PlayerData.addPassXP(p, Market.Pass.XP.Round)
 		end
-		task.wait(Rounds.SurvivedTime)
+		Freeze.wait(Rounds.SurvivedTime)
 		Upgrades.offerAll(Survivors.list(), round)
-		task.wait(Rounds.ChosenTime)
+		Freeze.wait(Rounds.ChosenTime)
 	end
 	gameOver()
 end

@@ -34,7 +34,7 @@ return {
 	-- Last Stop spots: floor point + yaw (the crate's front, the side you stand at, looks along -Z rotated by Yaw).
 	-- Each was checked on the pre-ship gate's walk grid: crate + 3 studs of standing room clear, reachable.
 	Spots = {
-		{ Name = "Forecourt", Pos = Vector3.new(45.4, 0, 0.3), Yaw = 90, Start = true }, -- user 2026-12-01: the alley mouth between the diner and the car wash, backed onto the chain-link (Chainlink11, x 47.6), facing the forecourt
+		{ Name = "Forecourt", Pos = Vector3.new(-58.5, 0, -30), Yaw = 270, Start = true }, -- user 2026-12-03: moved out of the alley to the west lot, backed onto the boundary chain-link (x -62), facing the lot
 		{ Name = "Garage", Pos = Vector3.new(-56.8, 0, -8), Yaw = 270 },
 		{ Name = "Diner", Pos = Vector3.new(61.5, 0, -20.5), Yaw = 90 }, -- beside the storeroom door (the corridor itself is 5 wide)
 		{ Name = "BackLot", Pos = Vector3.new(-7, 0, 50), Yaw = 180 }, -- against the shop's back wall

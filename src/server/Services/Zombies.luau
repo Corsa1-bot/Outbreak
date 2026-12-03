@@ -19,6 +19,7 @@ local Physics = require(script.Parent.Physics)
 local Unlocks = require(script.Parent.Unlocks)
 local Drops = require(script.Parent.Drops)
 local Gas = require(script.Parent.Gas)
+local Freeze = require(script.Parent.Freeze)
 
 local rng = Random.new()
 
@@ -441,7 +442,7 @@ local function spawnBoss(tier: number, players: number, lineup: { string }?, at:
 		end,
 		-- a necromancer's summon: counted like any zombie this round (the round waits for it; it dies with the boss)
 		summon = function(kind, cf, S)
-			if workspace:GetAttribute("GameState") ~= "Playing" then
+			if workspace:GetAttribute("GameState") ~= "Playing" or Freeze.on() then
 				return nil
 			end
 			setLeft(left + 1)
@@ -471,7 +472,7 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 		toSpawn = math.floor(toSpawn * BossConfig.HordeMult)
 		setLeft(toSpawn + #BossConfig.lineup(tier))
 		spawnBoss(tier, players)
-		task.wait(BossConfig.Roar + 1) -- let the entrance land before the horde
+		Freeze.wait(BossConfig.Roar + 1) -- let the entrance land before the horde
 	else
 		setLeft(toSpawn)
 	end
@@ -482,10 +483,10 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 				Zombies.clear()
 			end
 		end
-		if toSpawn > 0 and aliveCount() < Rounds.MaxAlive then
+		if toSpawn > 0 and aliveCount() < Rounds.MaxAlive and not Freeze.on() then
 			toSpawn -= 1
 			spawnOne(round)
-			task.wait(Rounds.spawnDelay(round))
+			Freeze.wait(Rounds.spawnDelay(round))
 		else
 			task.wait(0.25)
 		end
@@ -541,6 +542,14 @@ end
 local function watchdog()
 	local floor = workspace.Map.Level1.PlayerSpawn.Position.Y - 40
 	local now = os.clock()
+	if Freeze.on() then
+		for _, rec in live do
+			rec.since = now -- frozen (admin): standing still is not being stuck
+			rec.origin = nil
+			rec.best = nil
+		end
+		return
+	end
 	for model, rec in live do
 		local hum = model:FindFirstChildOfClass("Humanoid")
 		local root = model:FindFirstChild("HumanoidRootPart")

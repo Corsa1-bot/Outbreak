@@ -746,8 +746,9 @@ local function boltHand(gun, c, cam, scoped)
 	local knob = gun.knob.Position + hand:VectorToWorldSpace(Vector3.new(g.X, g.Y, g.Z))
 	local grip = arms.grip and arms.grip.WorldPosition + hand.RightVector * 0.14 + hand.UpVector * 0.03 or knob
 	-- the fist comes up from below the screen to its path as it reaches (and drops back as it lets go)
-	-- (the drop follows the reach, not the fade: tied to the 0.14 s fade it fell 0.37 of the screen in 0.05 s, gate E22)
-	local point = grip:Lerp(knob, reach) - cam.UpVector * ((dev.boltDrop or 0.25) * (1 - reach)) -- (cam is the camera CFrame)
+	-- (the drop follows the reach, not the fade, and is small: 0.5 tied to the 0.14 s fade fell 0.37 of the screen in 0.05 s;
+	-- the way in peaks at 0.104 / 0.117 / 0.132 for a drop of 0 / 0.05 / 0.1, gate E22)
+	local point = grip:Lerp(knob, reach) - cam.UpVector * ((dev.boltDrop or 0.05) * (1 - reach)) -- (cam is the camera CFrame)
 	-- the shoulder: the arm rises from below the screen while it fades in (review round 3: a block slab faded in over
 	-- the stock read as a pop), then swings out to the wide shoulder; back down the same way as it fades out
 	local swing = math.clamp(fade * 1.4 - 0.4, 0, 1)

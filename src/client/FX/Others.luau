@@ -280,7 +280,21 @@ RunService.RenderStepped:Connect(function()
 end)
 
 -- per-character state: joints, eased weights, what we last wrote
-local rigs = setmetatable({}, { __mode = "k" }) -- character -> rig
+-- (strong keys, pruned by hand: a weak-keyed table drops an Instance key whenever Lua holds no other reference to it,
+-- even while the Instance lives; that reset every rig ~4x a minute and the downed body fell over again each time)
+local rigs = {} -- character -> rig
+local pruneAt = 0
+local function pruneRigs(now)
+	if now < pruneAt then
+		return
+	end
+	pruneAt = now + 2
+	for char in rigs do
+		if not char.Parent then
+			rigs[char] = nil
+		end
+	end
+end
 
 local function rigOf(char)
 	local r = rigs[char]
@@ -734,25 +748,26 @@ function Others.start()
 	task.spawn(sendLoop)
 
 	-- our own held gun hidden; every teammate posed. The gun's parts (100-380) are looked up once per gun.
-	local gunParts = setmetatable({}, { __mode = "k" }) -- HeldGun model -> its BaseParts
+	local ownGun, ownParts = nil, nil -- our HeldGun and its BaseParts (not a weak table: see rigs)
 	local last = os.clock()
 	RunService.PreSimulation:Connect(function()
 		local now = os.clock()
 		local dt = math.min(now - last, 0.1)
 		last = now
+		pruneRigs(now)
 		local myChar = me.Character
 		if myChar and not (studio and me:GetAttribute("DevSeeSelf")) then
 			local gun = myChar:FindFirstChild("HeldGun")
 			if gun then
-				local parts = gunParts[gun]
-				if not parts then
+				local parts = ownParts
+				if gun ~= ownGun then
 					parts = {}
 					for _, d in gun:GetDescendants() do
 						if d:IsA("BasePart") then
 							table.insert(parts, d)
 						end
 					end
-					gunParts[gun] = parts
+					ownGun, ownParts = gun, parts
 					gun.DescendantAdded:Connect(function(d) -- (a part streamed in late)
 						if d:IsA("BasePart") then
 							table.insert(parts, d)

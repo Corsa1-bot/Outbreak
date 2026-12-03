@@ -14,6 +14,7 @@ local Impacts = require(script.Impacts)
 local Acid = require(script.Acid)
 local Necro = require(script.Necro)
 local Weather = require(script.Weather)
+local ZombieSmooth = require(script.Parent.World.ZombieSmooth)
 local BossConfig = require(ReplicatedStorage.Shared.Config.Boss)
 
 local Boss = {}
@@ -94,7 +95,7 @@ local function track(model: Model)
 			FirstPerson.kick(-1.6 * k, 0, side * 1.2 * k)
 		end
 		Weather.step(model, at)
-	end)
+	end, ZombieSmooth.bossTurn)
 	Weather.start(cfg.Weather, model)
 	if head then
 		entry.growl = Sfx.loop("BossGrowl", head)

@@ -240,7 +240,9 @@ end
 
 -- Per-frame pose driver for one boss model (server and client both run one). Reads the model's attrs:
 -- Anim/AnimAt (server time), Running, Rage, Duck. onStep(side) fires on each footfall (client sounds/shake).
-function BossPose.driver(model: Model, onStep: ((number) -> ())?)
+-- turnOf(root, dt) (client: World/ZombieSmooth.bossTurn): an extra turn in root space laid on the Root joint, so the body
+-- eases round while the replicated root snaps (the server faces him at you before a smash or slam).
+function BossPose.driver(model: Model, onStep: ((number) -> ())?, turnOf: ((BasePart, number) -> CFrame?)?)
 	local motors = {}
 	for _, m in model:GetDescendants() do
 		if m:IsA("Motor6D") then
@@ -294,9 +296,14 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?)
 			end
 		end
 		local pose = BossPose.get(anim, anim == "Move" and os.clock() or t, ctx)
+		local turn = turnOf and turnOf(root, dt)
 		for name, cf in pose do
 			local m = motors[name]
 			if m and m.Parent then
+				if turn and name == "Root" then
+					-- Part1 = root * C0 * Transform * C1^-1: turning about the root's own axis = C0^-1 * turn * C0 first
+					cf = m.C0:Inverse() * turn * m.C0 * cf
+				end
 				m.Transform = cf
 			end
 		end

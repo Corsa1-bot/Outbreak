@@ -47,4 +47,37 @@ function ZombiePass.apply(lastStop: Instance): number
 	return n
 end
 
+-- The boss's one colliding box (group BossRoot) already ignores every ZombiePass prop. These solid-for-walkers pieces it
+-- ignores too (user 2026-12-02: "the bosses get stuck a lot so give them more collision ignore"): the posts, braces,
+-- rails, low road blocks and door frames that caught his box at doorways and corners. Never what he stands on or what
+-- bounds a zone (Barrier panels, Chainlink, walls, stairs). Groups: Default -> "BossPass", BulletPass -> "BossPassShot"
+-- (each the same as before for everything but BossRoot).
+ZombiePass.BOSS = { "^BarrierBrace", "^Jersey", "^Rail", "^DoorFrame", "^BoardedGlass", "^Pane", "^SunBeds" }
+
+function ZombiePass.applyBoss(lastStop: Instance): number
+	local n = 0
+	for _, folder in lastStop:GetChildren() do
+		for _, m in folder:GetChildren() do
+			local hit = false
+			for _, pattern in ZombiePass.BOSS do
+				hit = hit or m.Name:match(pattern) ~= nil
+			end
+			if hit and m:IsA("Model") then
+				for _, p in m:GetDescendants() do
+					if p:IsA("BasePart") and p.CanCollide then
+						if p.CollisionGroup == "Default" then
+							p.CollisionGroup = "BossPass"
+							n += 1
+						elseif p.CollisionGroup == "BulletPass" then
+							p.CollisionGroup = "BossPassShot"
+							n += 1
+						end
+					end
+				end
+			end
+		end
+	end
+	return n
+end
+
 return ZombiePass

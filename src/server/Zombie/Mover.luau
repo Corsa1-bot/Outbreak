@@ -37,13 +37,24 @@ local function clear(a: Vector3, b: Vector3, stand: number, radius: number): boo
 		return true
 	end
 	local tall = math.max(stand * 1.5 - STEP_OVER, 1)
-	local at = a + Vector3.new(0, STEP_OVER - stand + tall / 2, 0)
-	return workspace:Blockcast(CFrame.lookAt(at, at + d), Vector3.new(radius * 2, tall, 0.2), d, params) == nil
+	-- the sweep starts one radius BEHIND the walker: a Blockcast ignores whatever its first box already overlaps, so one
+	-- pressed against a wall corner saw straight through it and kept aiming into it (the boss wedged on the diner's
+	-- corner post 5 times in a minute, 2026-12-03)
+	local back = d.Unit * radius
+	local at = a - back + Vector3.new(0, STEP_OVER - stand + tall / 2, 0)
+	return workspace:Blockcast(CFrame.lookAt(at, at + d), Vector3.new(radius * 2, tall, 0.2), d + back, params) == nil
 end
 Mover.clear = clear
 
 -- A way to `goal`, or to the nearest floor around it when it can't be reached (a player up on a counter).
-local function findPath(path, from: Vector3, goal: Vector3)
+-- `wide`: an optional second agent sized to the walker (the boss): tried first, the shared door-sized one after.
+local function findPath(path, from: Vector3, goal: Vector3, wide)
+	if wide then
+		local ok = pcall(wide.ComputeAsync, wide, from, goal)
+		if ok and wide.Status == Enum.PathStatus.Success then
+			return wide:GetWaypoints(), false
+		end
+	end
 	local function try(to)
 		local ok = pcall(path.ComputeAsync, path, from, to)
 		return ok and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or nil
@@ -75,17 +86,24 @@ local function findPath(path, from: Vector3, goal: Vector3)
 	return nil, true
 end
 
-function Mover.new(hum: Humanoid, root: BasePart, radius: number?)
+-- opts (the boss): { agent = { AgentRadius, AgentHeight } tried before the shared agent, solo = true: not pushed apart by
+-- the walkers round it }
+function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent: { [string]: number }?, solo: boolean? }?)
 	local m = {
 		hum = hum, root = root, radius = radius or math.clamp(root.Size.X / 2 + 0.25, 1.2, 1.7), goal = nil, moving = false,
 		way = nil, index = 1, direct = false, seen = 0, lost = -10, dir = Vector3.zero, aim = nil,
 		planning = false, planned = -10, plannedGoal = nil, failed = false, thinkAt = os.clock() + math.random() * THINK,
-		sideUntil = 0, side = 1,
+		sideUntil = 0, side = 1, solo = opts and opts.solo or false,
 	}
 	local path = PathfindingService:CreatePath({
 		-- doors are ~4 wide: wider agents (the boss) found no way out of rooms
 		AgentRadius = 1.8, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 4,
 	})
+	if opts and opts.agent then
+		m.wide = PathfindingService:CreatePath({
+			AgentRadius = opts.agent.AgentRadius, AgentHeight = opts.agent.AgentHeight, AgentCanJump = false, WaypointSpacing = 4,
+		})
+	end
 	local turn = Instance.new("AlignOrientation")
 	turn.Mode = Enum.OrientationAlignmentMode.OneAttachment
 	turn.Responsiveness, turn.MaxTorque = 14, 1e6
@@ -134,7 +152,7 @@ function Mover.new(hum: Humanoid, root: BasePart, radius: number?)
 		m.planning, m.planned, m.plannedGoal = true, now, m.goal
 		local goal = m.goal
 		task.spawn(function()
-			local way, alt = findPath(path, root.Position, goal)
+			local way, alt = findPath(path, root.Position, goal, m.wide)
 			m.alt = alt -- it only leads next to the goal: kept a while (a new try from here would pick another spot)
 			m.planning = false
 			m.failed = way == nil
@@ -279,7 +297,7 @@ local function step(dt: number)
 		if now < m.sideUntil and want ~= Vector3.zero then
 			want = (want * 0.3 + Vector3.new(-want.Z, 0, want.X) * m.side).Unit
 		end
-		if want ~= Vector3.zero then
+		if want ~= Vector3.zero and not m.solo then
 			want += separation(m, active) * PUSH
 			want = want.Magnitude > 0.05 and want.Unit or Vector3.zero
 		end

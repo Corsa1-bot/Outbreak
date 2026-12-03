@@ -210,10 +210,10 @@ return {
 	-- built in). Id = 0 = PLACEHOLDER until it is uploaded to the group (its folder needs approving in Studio Assistant
 	-- Settings -> MCP Permissions): put the asset id here.
 	RadioLastUntilDawn = { Id = 79328835652044, Volume = 0.6, Group = "UI" },
-	-- the full round-1 call (UI/RoundIntro plays this one): "Any survivors, this is Evac Command... The city's gone dark.
-	-- We can't reach you before sunrise. Hold your ground... Last until dawn..." (same voice + radio chain,
-	-- tools/vo/out/RadioIntro.ogg, 9.35 s)
-	RadioIntro = { Id = 126198868236970, Volume = 0.6, Group = "UI" },
+	-- the full round-1 call (UI/RoundIntro plays this one): "Any survivors, this is Evac Command. We can't reach you
+	-- before sunrise... Last until dawn..." (same voice + radio chain, tools/vo/out/RadioIntro6.ogg, 6.0 s of voice;
+	-- user 2026-12-03: "should be 6 s, not 8.7" - the 9.35 s take was 126198868236970)
+	RadioIntro = { Id = 113284220955081, Volume = 0.6, Group = "UI" },
 	-- key-up squelch, only played while the voice is missing (PSE "Radio Squelches 32")
 	RadioSquelch = { Id = 9118021986, Volume = 0.35, Length = 0.8, Group = "UI" },
 	-- the round starts (APM "Deafening Silence" sting, user 2026-12-02)

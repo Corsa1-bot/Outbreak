@@ -148,3 +148,4 @@
 - Operator arms are ~2.2 studs (upper 1.06, fore 1.04, hand 0.17) and legs 2.48 hip to sole: guessed pose angles put the gun at arm's length. Solve arm angles against the real C0/C1 chain (FK + search in a Client execute_luau) for a target grip point and barrel line, then key those.
 - A joint no Animator track drives keeps whatever we wrote last: when blending against "the Animator's value", treat Transform == our last write as rest (identity), or the blend never lets go.
 - Movement / aim state lives only on the owner's client (CameraOffset crouch, Movement.sliding, Aim): other clients need it sent (remote Pose -> char attrs), a client SetAttribute does not replicate.
+- CFrame == on a Motor6D.Transform read back is never true (it is re-orthonormalised): compare with FuzzyEq, or an "is this still our write?" check feeds back and a composed joint (the waist) spins.

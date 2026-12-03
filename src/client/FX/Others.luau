@@ -113,12 +113,12 @@ local SWING_TIME = 0.48
 -- leg poses (Root carries the drop: the Humanoid keeps its hip height, only the drawn body goes down). Operator legs:
 -- thigh 1.1, shin 1.08, ankle to sole 0.29; hip to sole 2.48 standing.
 local KNEEL = { -- a low crouch, feet flat (front) and on the ball (back): hip to sole 1.78
-	Root = CFrame.new(0, -0.7, 0) * A(-4), Waist = turn(0, -8), Neck = turn(0, 6),
+	Root = CFrame.new(0, -0.7, 0), Waist = turn(0, -4), Neck = turn(0, 4),
 	LeftHip = A(55, 0, -4), LeftKnee = A(-92), LeftAnkle = A(37),
 	RightHip = A(30, 0, 6), RightKnee = A(-91), RightAnkle = A(55),
 }
 local SLIDE_POSE = { -- sat low, leaning back, the lead leg out straight, the other tucked
-	Root = CFrame.new(0, -1.6, 0) * A(24), Waist = turn(0, -20), Neck = turn(0, -10),
+	Root = CFrame.new(0, -1.35, 0) * A(24), Waist = turn(0, -20), Neck = turn(0, -10),
 	LeftHip = A(60, 0, -6), LeftKnee = A(-10), LeftAnkle = A(-20),
 	RightHip = A(20, 0, 10), RightKnee = A(-110), RightAnkle = A(40),
 }
@@ -516,7 +516,7 @@ local function pose(char, r, src, dt, redo)
 		if a then
 			local cf = a:Lerp(U[n], armW)
 			if n == "RightShoulder" or n == "LeftShoulder" then
-				cf = A(pitch * 0.3 * armW) * cf -- the arms carry the last share of the aim pitch
+				cf = A(pitch * 0.45 * armW) * cf -- the arms carry the rest of the aim pitch (Studio: 35 up -> barrel 36 up)
 				if r.kick > 0.01 then
 					cf = I:Lerp(KICK, r.kick * armW) * cf
 				end
@@ -528,10 +528,10 @@ local function pose(char, r, src, dt, redo)
 		return L and L[n] and I:Lerp(L[n], legW) or I
 	end
 	if anim.Waist then
-		put("Waist", A(pitch * 0.7) * anim.Waist * I:Lerp(U.Waist, hw) * legLayer("Waist") * I:Lerp(A(-3), r.kick))
+		put("Waist", A(pitch * 0.55) * anim.Waist * I:Lerp(U.Waist, hw) * legLayer("Waist") * I:Lerp(A(-3), r.kick))
 	end
 	if anim.Neck then
-		put("Neck", A(pitch * 0.3) * anim.Neck * I:Lerp(U.Neck, hw) * legLayer("Neck"))
+		put("Neck", A(pitch * 0.45) * anim.Neck * I:Lerp(U.Neck, hw) * legLayer("Neck"))
 	end
 	for _, n in LEGS do
 		local a = anim[n]

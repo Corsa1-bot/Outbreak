@@ -128,7 +128,7 @@ local function drop(pos, vel)
 	p.Size = Vector3.one * (0.08 + math.random() * 0.12)
 	p.CFrame = CFrame.new(pos)
 	p.Parent = Fx.folder
-	table.insert(drops, { part = p, pos = pos, vel = vel, age = 0 })
+	table.insert(drops, { part = p, pos = pos, from = pos, vel = vel, age = 0, skip = #drops % 2 == 0 })
 end
 
 local function release(p)
@@ -215,12 +215,19 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	refilter()
 	local gravity = Vector3.new(0, -workspace.Gravity * 0.6, 0)
+	-- (perf pass 2026-12-03: the drops were the top script cost in a fight, one raycast each per frame; now each drop
+	-- casts every other frame, over the whole way it came since its last cast, so it lands at most a frame late)
 	for i = #drops, 1, -1 do
 		local d = drops[i]
 		d.age += dt
 		d.vel += gravity * dt
-		local step = d.vel * dt
-		local hit = cast(d.pos, step)
+		local to = d.pos + d.vel * dt
+		local hit = nil
+		d.skip = not d.skip
+		if not d.skip or d.age > 2 then
+			hit = cast(d.from, to - d.from)
+			d.from = to
+		end
 		if hit or d.age > 2 then
 			if hit then
 				Blood.splat(hit.Position, hit.Normal, 0.3 + math.random() * 0.5, hit.Instance)
@@ -228,8 +235,8 @@ RunService.Heartbeat:Connect(function(dt)
 			release(d.part)
 			table.remove(drops, i)
 		else
-			d.pos += step
-			d.part.CFrame = CFrame.new(d.pos)
+			d.pos = to
+			d.part.CFrame = CFrame.new(to)
 		end
 	end
 end)

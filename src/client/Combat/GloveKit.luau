@@ -331,28 +331,16 @@ function GloveKit.apply(model: Model, g)
 		end
 	end
 	if not conn then
-		-- (perf pass 2026-12-03: every piece was written every frame, ~0.16 ms; now only a value that differs is written.
-		-- The order of the writes is kept: a block piece takes its host's value first, then its own)
 		conn = RunService.RenderStepped:Connect(function()
 			for p, host in pieces do
-				local tr, ltm = host.Transparency, host.LocalTransparencyModifier
-				if p.Transparency ~= tr then
-					p.Transparency = tr
-				end
-				if p.LocalTransparencyModifier ~= ltm then
-					p.LocalTransparencyModifier = ltm
-				end
+				p.Transparency = host.Transparency
+				p.LocalTransparencyModifier = host.LocalTransparencyModifier
 			end
 			-- a block hand's own block is hidden under its glove (the kit IS the hand); the pieces follow its Transparency
 			for host, list in blockOf do
-				if host.LocalTransparencyModifier ~= 1 then
-					host.LocalTransparencyModifier = 1
-				end
+				host.LocalTransparencyModifier = 1
 				for _, p in list do
-					local v = if clipped[p] then 1 else 0
-					if p.LocalTransparencyModifier ~= v then
-						p.LocalTransparencyModifier = v
-					end
+					p.LocalTransparencyModifier = if clipped[p] then 1 else 0
 				end
 			end
 		end)

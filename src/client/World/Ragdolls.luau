@@ -29,7 +29,7 @@ local rng = Random.new()
 
 local Ragdolls = {}
 
-local CONFIRM = 0.6 -- s for the server to agree it died; else the copy goes and the zombie shows again
+local CONFIRM = 1 -- s for the server to agree it died; else the copy goes and the zombie shows again
 local GIB_WAIT = 0.2 -- s after the server's cut piece shows before ours hands it its state (its ownership should be here by then)
 local MAX = 6 -- copies alive at once at full quality (a shotgun into a crowd); past that the server's corpse shows
 
@@ -281,7 +281,8 @@ end
 -- out of sight for VERIFY frames, and if the real torso drifts off it (our writes were overwritten: the ownership
 -- hadn't reached us yet) the copy comes back and we try again a moment later.
 local VERIFY = 8 -- frames
-local DRIFT = 1.2 -- studs between the real torso and the hidden copy's that means "not ours yet"
+local DRIFT = 0.8 -- studs between the real torso and the hidden copy's that means "not ours yet"
+local TURN = math.cos(math.rad(15)) -- ... or this far turned from it
 local RETRY = 0.12 -- s before the next try
 local TRIES = 6
 
@@ -383,7 +384,7 @@ local function step()
 			local mine = st.copy:FindFirstChild("UpperTorso")
 			if not (real and mine and real:IsA("BasePart") and mine:IsA("BasePart")) then
 				finish(st, true)
-			elseif (real.Position - mine.Position).Magnitude > DRIFT then
+			elseif (real.Position - mine.Position).Magnitude > DRIFT or real.CFrame.UpVector:Dot(mine.CFrame.UpVector) < TURN then
 				takeBack(st)
 			else
 				st.checks += 1

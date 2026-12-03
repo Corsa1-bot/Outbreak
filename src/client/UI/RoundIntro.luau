@@ -2,8 +2,8 @@
 -- sound effect and a radio comm in a radio voice saying 'Last until dawn...'"). Played by UI/RoundFlow on the round-1
 -- Start event, once per match. Waits for the spawn fly-in (Camera/SpawnCam) to hand control back + AFTER_CAM s, then:
 --   0.0  ROUND 1 slams in on a dark band (metal slam + low boom, flash, shards, camera jolt), rules race out
---   0.5  RADIO COMM: walkie panel crackles in on the left, speaker waves pulse, "Last until dawn..." types out with the
---        voice line (music ducked under it)
+--   0.5  RADIO COMM: walkie panel crackles in on the left, speaker waves pulse, the voice line plays (music ducked
+--        under it) with a bottom subtitle "Radio: Last until dawn..." from voice start to 0.3 s after it ends
 --   2.9  the radio clicks off, the round-start music sting comes in; 3.1 ROUND 1 fades (gone ~3.6 = Rounds.IntroTime)
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -22,7 +22,9 @@ local RADIO_AT = 0.5
 local RADIO_OFF = 2.9
 local FADE_AT = 3.1
 local CAPTION = "Last until dawn..."
-local TYPE_FROM, TYPE_TO = 0.22, 1.7 -- the voice inside its clip (tools/vo/radio.py: key-up 0.22 s, voice to ~1.76 s)
+local TYPE_FROM, TYPE_TO = 0.22, 1.58 -- the voice inside its 1.99 s clip (asset 79328835652044: key-up 0.22 s, voice to 1.58 s)
+local SUB_AFTER = 0.3 -- the subtitle leaves this long after the voice ends
+local SUB_FADE = 0.2
 local RADIO_GREEN = Color3.fromRGB(150, 214, 120)
 local BIG = 1.75 -- TextSize stops at 100: the title is drawn at 100 and scaled up (~175 px on 1080p)
 
@@ -170,7 +172,7 @@ local flash = new("Frame", {
 local radio = new("Frame", {
 	AnchorPoint = Vector2.new(0, 0.5),
 	Position = UDim2.fromScale(0.03, 0.6),
-	Size = UDim2.fromOffset(470, 104),
+	Size = UDim2.fromOffset(300, 104),
 	BackgroundColor3 = Theme.Ink,
 	BackgroundTransparency = 0.2,
 	BorderSizePixel = 0,
@@ -206,8 +208,18 @@ local header = label({
 	TextSize = 18,
 	TextColor3 = RADIO_GREEN,
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromOffset(112, 14),
-	Size = UDim2.fromOffset(240, 22),
+	Position = UDim2.fromOffset(112, 28),
+	Size = UDim2.fromOffset(170, 22),
+	Parent = radio,
+})
+label({
+	Text = "INCOMING",
+	FontFace = Theme.Body,
+	TextSize = 16,
+	TextColor3 = Theme.Dim,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromOffset(112, 52),
+	Size = UDim2.fromOffset(170, 20),
 	Parent = radio,
 })
 -- signal bars, top right
@@ -215,22 +227,54 @@ local bars = {}
 for i = 1, 4 do
 	bars[i] = new("Frame", {
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromOffset(410 + (i - 1) * 9, 34),
+		Position = UDim2.fromOffset(244 + (i - 1) * 9, 70),
 		Size = UDim2.fromOffset(6, 5 + i * 4),
 		BackgroundColor3 = RADIO_GREEN,
 		BorderSizePixel = 0,
 		Parent = radio,
 	})
 end
-local caption = label({
-	Text = "",
-	FontFace = Theme.Body,
-	TextSize = 34,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Position = UDim2.fromOffset(112, 40),
-	Size = UDim2.fromOffset(340, 48),
-	Parent = radio,
+-- the line itself, as a subtitle at the bottom centre (user 2026-12-03: "add subtitles at bottom when radio is on ...
+-- then it goes away after its said"): "Radio:" in the radio green, the words in white, on a soft dark backing that
+-- hugs the text; it fades in as the voice starts and out just after it ends
+local subtitle = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.fromScale(0.5, 0.86),
+	Size = UDim2.fromOffset(1100, 56),
+	BackgroundTransparency = 1,
+	Parent = gui,
 })
+fit(subtitle)
+local SUB_BACK = 0.4
+local subBack = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.fromScale(0.5, 1),
+	Size = UDim2.fromOffset(0, 50),
+	AutomaticSize = Enum.AutomaticSize.X,
+	BackgroundColor3 = Theme.Ink,
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Parent = subtitle,
+}, {
+	new("UICorner", { CornerRadius = UDim.new(0, 4) }),
+	new("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22) }),
+})
+local caption = label({
+	Text = ('<font color="#%s"><b>Radio:</b></font>  %s'):format(RADIO_GREEN:ToHex(), CAPTION),
+	RichText = true,
+	FontFace = Theme.Body,
+	TextSize = 30,
+	TextColor3 = Color3.new(1, 1, 1),
+	TextTransparency = 1,
+	Size = UDim2.fromScale(0, 1),
+	AutomaticSize = Enum.AutomaticSize.X,
+	Parent = subBack,
+})
+local function showSubtitle(on)
+	local info = TweenInfo.new(SUB_FADE, Enum.EasingStyle.Quad)
+	TweenService:Create(subBack, info, { BackgroundTransparency = if on then SUB_BACK else 1 }):Play()
+	TweenService:Create(caption, info, { TextTransparency = if on then 0 else 1 }):Play()
+end
 -- static: thin bright bars flickering across the panel
 local static = {}
 for i = 1, 9 do
@@ -264,6 +308,7 @@ local function hideAll()
 		s.Transparency = 1
 	end
 	reveal.Visible, radio.Visible = false, false
+	subBack.BackgroundTransparency, caption.TextTransparency = 1, 1
 end
 hideAll()
 
@@ -311,19 +356,16 @@ local function crackle(time, strength)
 			end
 		end
 		radio.BackgroundTransparency = 0.2 + rng:NextNumber(0, 0.35) * strength
-		caption.Position = UDim2.fromOffset(112 + rng:NextInteger(-3, 3) * strength, 40)
 		task.wait(0.035)
 	end
 	for _, s in static do
 		s.BackgroundTransparency = 1
 	end
 	radio.BackgroundTransparency = 0.2
-	caption.Position = UDim2.fromOffset(112, 40)
 end
 
 local function radioComm(stop)
 	radio.Visible = true
-	caption.Text = ""
 	fadeTo(radioLooks, true, 0.12)
 	radio.Position = UDim2.new(0.03, -30, 0.6, 0)
 	TweenService:Create(radio, TweenInfo.new(0.25, Enum.EasingStyle.Quart), { Position = UDim2.fromScale(0.03, 0.6) }):Play()
@@ -334,7 +376,9 @@ local function radioComm(stop)
 	end
 	task.spawn(crackle, 0.22, 1)
 	local t0 = os.clock()
-	-- waves pulse, the lamp and signal bars jitter, the caption types with the voice, while the channel is open
+	task.delay(TYPE_FROM, showSubtitle, true)
+	task.delay(TYPE_TO + SUB_AFTER, showSubtitle, false)
+	-- waves pulse, the lamp and signal bars jitter while the voice speaks
 	while not stop.now do
 		local t = os.clock() - t0
 		local talking = t >= TYPE_FROM and t <= TYPE_TO + 0.1
@@ -346,11 +390,8 @@ local function radioComm(stop)
 		for i, b in bars do
 			b.BackgroundTransparency = if rng:NextNumber() < 0.12 * i then 0.75 else 0.05
 		end
-		local n = math.floor(#CAPTION * math.clamp((t - TYPE_FROM) / (TYPE_TO - TYPE_FROM), 0, 1) + 0.5)
-		caption.Text = CAPTION:sub(1, n)
 		task.wait()
 	end
-	caption.Text = CAPTION
 	for _, s in waves do
 		s.Transparency = 1
 	end

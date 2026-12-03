@@ -31,9 +31,15 @@ local function leather(color: Color3, kind: string, tile: number?)
 end
 -- the padded panels on the back of the hand: the same pattern a shade darker (they are most of what you see), so the
 -- pattern reads as one printed glove with raised pads (Studio sheet 2026-12-03: solid pads hid the pattern)
-local function pad(file: string, color: Color3, tile: number, shade: number, material: Enum.Material?, refl: number?)
+local function pad(file: string, color: Color3, tile: number, shade: number, material: Enum.Material?, refl: number?, tint: Color3?)
 	local t = cloth(file, color, tile, material, refl)
-	t.TexColor = Color3.new(shade, shade, shade)
+	local c = tint or Color3.new(1, 1, 1)
+	t.TexColor = Color3.new(c.R * shade, c.G * shade, c.B * shade)
+	return t
+end
+-- a cloth tile multiplied by a tint (deepens a pale tile so it reads under the game's bloom)
+local function tinted(t, tint: Color3)
+	t.TexColor = tint
 	return t
 end
 local function solid(color: Color3, material: Enum.Material?, refl: number?)
@@ -107,16 +113,17 @@ S.Crimson = { Pattern = "EMBER WEB", Rarity = "Exclusive", Art = TEX.art_phoenix
 	Velcro = solid(rgb(120, 18, 24), M.Fabric),
 } }
 S.Cryo = { Pattern = "ICE FACET", Rarity = "Unique", Tones = {
-	Fabric = cloth("gl_cryo", rgb(150, 190, 214), 1.1),
-	FabricDark = pad("gl_cryo", rgb(150, 190, 214), 1.1, 0.8),
+	-- (tinted deeper ice blue: untinted it read like Arctic's white splinter in Play)
+	Fabric = tinted(cloth("gl_cryo", rgb(150, 190, 214), 1.1), rgb(140, 200, 255)),
+	FabricDark = pad("gl_cryo", rgb(150, 190, 214), 1.1, 0.75, nil, nil, rgb(140, 200, 255)),
 	Leather = leather(rgb(52, 74, 96), "grain"),
 	Plate = solid(rgb(80, 210, 255), M.Neon),
 	Stitch = solid(rgb(120, 220, 255)),
 	Velcro = solid(rgb(60, 90, 120), M.Fabric),
 } }
 S.Aeri = { Pattern = "STITCHED HEARTS", Rarity = "Exclusive", Art = TEX.art_heartbow, Tones = {
-	Fabric = cloth("gl_aeri", rgb(255, 196, 222), 2.0),
-	FabricDark = pad("gl_aeri", rgb(255, 196, 222), 2.0, 0.92),
+	Fabric = tinted(cloth("gl_aeri", rgb(255, 196, 222), 2.0), rgb(255, 205, 228)),
+	FabricDark = pad("gl_aeri", rgb(255, 196, 222), 2.0, 0.92, nil, nil, rgb(255, 205, 228)),
 	Leather = leather(rgb(206, 172, 236), "suede"),
 	Plate = solid(rgb(255, 92, 176), M.SmoothPlastic, 0.1),
 	Stitch = solid(rgb(255, 255, 255)),

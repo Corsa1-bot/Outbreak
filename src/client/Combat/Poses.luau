@@ -619,7 +619,7 @@ do
 		}
 		return {
 			magHand = at, hand = hand, grip = grip,
-			arm = { { 0, 0 }, { 0.04, 0 }, { 0.11, 1, stop = true }, { 0.63, 1 }, { 0.7, 0, stop = true }, { 1, 0 } },
+			arm = { { 0, 0 }, { 0.04, 0, stop = true }, { 0.11, 1, stop = true }, { 0.63, 1, stop = true }, { 0.7, 0, stop = true }, { 1, 0 } },
 			cues = { { 0.15, "MagGrab" }, { 0.17, "MagRelease" }, { 0.21, "MagPull" }, { 0.29, "MagToss" }, { 0.5, "MagCatch" },
 				{ 0.555, "MagIn" }, { 0.58, "Belt" } },
 			magOff = 0.17, tossAt = 0.29, newAt = 0.4, magHome = 0.555,

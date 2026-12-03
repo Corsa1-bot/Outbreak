@@ -330,11 +330,10 @@ function Market.start()
 		last[player] = now
 		fn(player, arg)
 	end)
-	-- Robux products
+	-- Robux products (Services/Receipts grants each PurchaseId once and saves before telling Roblox it's granted)
 	for _, pack in Config.CreditPacks do
 		Receipts.on(pack.Id, function(player)
 			player:SetAttribute("Credits", credits(player) + pack.Credits)
-			task.spawn(PlayerData.save, player)
 			reply(player, true, "+" .. pack.Credits .. " CREDITS")
 			return true
 		end)

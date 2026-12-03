@@ -38,6 +38,13 @@ function Admin.is(player: Player): boolean
 	return Config.Group.Id ~= 0 and rank(player, Config.Group.Id) >= Config.Group.MinRank
 end
 
+-- an admin's perks: owns every skin / glove / finisher / Customise item (PlayerData.setAdminAll, worked out from the
+-- catalogues, not saved), level 5+, endless Credits / Money. Studio test switch: workspace DevAsPlayer = true makes the
+-- Studio player a plain player for these (commands still work), so buys and gifts can be tested.
+function Admin.perksOn(player: Player): boolean
+	return Admin.is(player) and not (RunService:IsStudio() and workspace:GetAttribute("DevAsPlayer") == true)
+end
+
 local function reply(player: Player, text: string, isError: boolean?)
 	Remotes.get("Admin"):FireClient(player, { text = text, error = isError })
 end
@@ -200,6 +207,7 @@ function COMMANDS.money(player, arg)
 		return reply(player, "Usage: /money N (saved Money, up to 1,000,000)", true)
 	end
 	player:SetAttribute("Money", math.max(0, (player:GetAttribute("Money") or 0) + n))
+	task.spawn(PlayerData.save, player)
 	reply(player, (n > 0 and "+$" or "-$") .. math.abs(n) .. " money")
 end
 
@@ -207,7 +215,19 @@ end
 function COMMANDS.passxp(player, arg)
 	local n = math.clamp(math.floor(tonumber(arg) or 0), 0, 100000)
 	player:SetAttribute("PassXP", (player:GetAttribute("PassXP") or 0) + n)
+	task.spawn(PlayerData.save, player)
 	reply(player, "+" .. n .. " pass XP")
+end
+
+-- /kills N: level XP as if you'd killed N zombies (levels up through the normal path; saved)
+function COMMANDS.kills(player, arg)
+	local n = math.clamp(math.floor(tonumber(arg) or 0), 0, 100000)
+	if n == 0 then
+		return reply(player, "Usage: /kills N (level XP)", true)
+	end
+	PlayerData.addKills(player, n)
+	task.spawn(PlayerData.save, player)
+	reply(player, "+" .. n .. " kills: level " .. tostring(player:GetAttribute("Level")))
 end
 
 function COMMANDS.credits(player, arg)
@@ -216,6 +236,7 @@ function COMMANDS.credits(player, arg)
 		return reply(player, "Usage: /credits N (saved Credits, up to 100,000)", true)
 	end
 	player:SetAttribute("Credits", math.max(0, (player:GetAttribute("Credits") or 0) + n))
+	task.spawn(PlayerData.save, player)
 	reply(player, (n > 0 and "+" or "-") .. math.abs(n) .. " credits")
 end
 
@@ -243,7 +264,7 @@ function Admin.start()
 	local ENDLESS = 9999999
 	local Levels = require(ReplicatedStorage.Shared.Config.Levels)
 	local function perks(player)
-		if not player:GetAttribute("Admin") or not player:GetAttribute("Loaded") then
+		if not player:GetAttribute("Admin") or not player:GetAttribute("Loaded") or not Admin.perksOn(player) then
 			return
 		end
 		if (player:GetAttribute("Level") or 1) < 5 then
@@ -259,6 +280,11 @@ function Admin.start()
 	end
 	local function check(player)
 		player:SetAttribute("Admin", Admin.is(player) or nil)
+		-- every catalogue item, worked out (never saved per item: new skins / gloves / finishers are theirs too)
+		PlayerData.setAdminAll(player, Admin.perksOn(player))
+		if player:GetAttribute("Loaded") then
+			require(script.Parent.Shop).publish(player) -- (loaded before the group-rank check came back)
+		end
 		for _, attr in { "Loaded", "Credits", "Money" } do
 			player:GetAttributeChangedSignal(attr):Connect(function()
 				task.defer(perks, player)
@@ -269,6 +295,16 @@ function Admin.start()
 	Players.PlayerAdded:Connect(check)
 	for _, p in Players:GetPlayers() do
 		task.spawn(check, p)
+	end
+	if RunService:IsStudio() then
+		workspace:GetAttributeChangedSignal("DevAsPlayer"):Connect(function()
+			for _, p in Players:GetPlayers() do
+				PlayerData.setAdminAll(p, Admin.perksOn(p))
+				if p:GetAttribute("Loaded") then
+					require(script.Parent.Shop).publish(p)
+				end
+			end
+		end)
 	end
 	remote.OnServerEvent:Connect(function(player, command, arg)
 		local fn = type(command) == "string" and COMMANDS[command]

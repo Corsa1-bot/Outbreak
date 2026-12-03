@@ -55,17 +55,46 @@ local function cleanAll(data)
 	return out
 end
 
+local STUDIO = game:GetService("RunService"):IsStudio()
+local noSave = {} -- player -> true: the stored settings couldn't be read, so never overwrite them with defaults
+local saving = 0
+
 local function load(player)
-	local ok, data = pcall(store.GetAsync, store, "u" .. player.UserId)
+	local ok, data
+	for i = 1, (if STUDIO then 1 else 3) do
+		ok, data = pcall(store.GetAsync, store, "u" .. player.UserId)
+		if ok then
+			break
+		end
+		task.wait(i)
+	end
+	noSave[player] = not ok or nil
 	cache[player] = cleanAll(ok and data or nil)
 	return cache[player]
 end
 
+-- UpdateAsync (the whole table: settings are only ever changed by their one player), retried
 local function save(player)
-	if dirty[player] and cache[player] then
-		dirty[player] = nil
-		pcall(store.SetAsync, store, "u" .. player.UserId, cache[player])
+	if not (dirty[player] and cache[player]) or noSave[player] then
+		return
 	end
+	dirty[player] = nil
+	local data = cache[player]
+	saving += 1
+	for i = 1, 3 do
+		local ok, err = pcall(store.UpdateAsync, store, "u" .. player.UserId, function()
+			return data
+		end)
+		if ok then
+			break
+		end
+		warn("[Settings] save failed for", player.Name, err)
+		if STUDIO then
+			break
+		end
+		task.wait(i)
+	end
+	saving -= 1
 end
 
 function Settings.start()
@@ -78,15 +107,28 @@ function Settings.start()
 		end
 		lastSave[player] = os.clock()
 		cache[player] = cleanAll(data)
+		if not dirty[player] then
+			-- saved ~10 s after the first change too (a lobby -> game teleport then finds it), not only on leave
+			task.delay(10, function()
+				if player.Parent then
+					save(player)
+				end
+			end)
+		end
 		dirty[player] = true
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		save(player)
-		cache[player], dirty[player], lastSave[player] = nil, nil, nil
+		cache[player], dirty[player], lastSave[player], noSave[player] = nil, nil, nil, nil
 	end)
 	game:BindToClose(function()
 		for _, p in Players:GetPlayers() do
 			task.spawn(save, p)
+		end
+		local t0 = os.clock()
+		task.wait(0.2)
+		while saving > 0 and os.clock() - t0 < 25 do
+			task.wait(0.2)
 		end
 	end)
 end

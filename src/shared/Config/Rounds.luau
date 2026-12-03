@@ -9,15 +9,16 @@ Rounds.FirstDelay = 3.9
 Rounds.SurvivedTime = 2
 Rounds.ChosenTime = 2
 Rounds.StartTime = 2.5
--- round 1 only, instead of StartTime: the radio line "Last until dawn..." (2.1 s), then the ROUND 1 reveal (hits at 2.5,
--- gone 5.6) (client UI/RoundIntro); FirstSpawnGap counts from the end of it
-Rounds.IntroTime = 5.6
+-- round 1 only, instead of StartTime: the Evac Command radio call (9.45 s), then the ROUND 1 reveal (hits at 9.85,
+-- gone ~12.95) (client UI/RoundIntro); FirstSpawnGap counts from the end of it
+Rounds.IntroTime = 12.95
 -- (user 2026-12-03: "as each round starts give a few seconds before zombies spawn") quiet seconds after the round
 -- banner / round-1 intro / boss card before the first zombie; boss summons wait too. ZombiesLeft shows meanwhile.
 Rounds.SpawnGap = 4
 -- round 1 gets longer to settle in after the intro (user 2026-12-03: "zombies initial spawn is still too quick for
--- round 1"): join -> first zombie ~ FirstDelay + IntroTime + FirstSpawnGap = ~19.5 s
-Rounds.FirstSpawnGap = 10
+-- round 1"), then 1.7 s sooner (user 2026-12-03: "have zombies start coming in 1.7s earlier"): counted from the end of
+-- the intro; join -> first zombie ~ FirstDelay + IntroTime + FirstSpawnGap = ~25.2 s (ROUND 1 hit -> first zombie ~11.4 s)
+Rounds.FirstSpawnGap = 8.3
 
 local SOLO = { 6, 8, 13, 18, 24, 27, 28, 28, 29 }
 

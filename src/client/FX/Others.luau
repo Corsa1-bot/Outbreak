@@ -395,7 +395,8 @@ local function pose(char, r, src, dt, redo)
 		if not r.idle then
 			-- hand the body back to the Animator: whatever we wrote last goes back to rest
 			for n, motor in m do
-				if motor.Transform == r.wrote[n] then
+				local wrote = r.wrote[n]
+				if wrote and motor.Transform:FuzzyEq(wrote, 1e-3) then
 					motor.Transform = I
 				end
 			end
@@ -411,7 +412,9 @@ local function pose(char, r, src, dt, redo)
 	local anim = {}
 	for n, motor in m do
 		local t = motor.Transform
-		anim[n] = (t == r.wrote[n]) and I or t
+		local wrote = r.wrote[n]
+		-- (fuzzy: a Transform read back is re-orthonormalised, never bit-equal; == let the waist add to itself every frame)
+		anim[n] = (wrote and t:FuzzyEq(wrote, 1e-3)) and I or t
 	end
 
 	-- upper body: hold -> sprint -> ADS -> reload, each eased in by its weight

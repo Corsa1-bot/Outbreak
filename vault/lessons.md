@@ -152,3 +152,7 @@
 - Test logs: a StringValue under PlayerGui is wiped when the character respawns (a new match); keep probe logs in ReplicatedStorage.
 - A new Open Cloud upload from a worktree's tools/vo/out is refused ("Do not copy or move the file"): each upload folder needs its own approval in Assistant Settings -> MCP Permissions. Ship with Id = 0 (Sfx skips it) and hand the user the path.
 - Measured: spawn fly-in hands back at join + 2.4 s; the PSE metal slam 9116892160 has 0.63 s of silence before the hit (StartAt 0.6).
+
+## 2026-12-03 headshots (headshots)
+- User: "headshotting with any gun/melee needs a hs multiplier and the hitmarker a different colour than white". Melee (kind "knife") skipped every zone multiplier and HitConfirm only said "head" on gun KILLS: now melee head x Zombies.MeleeHeadMult, HitConfirm carries head = the server's zone call on every hit, UI/Hitmarker paints it red (Theme.Headshot).
+- User: damage fly-offs on every hit (small, Theme font, head red, body white with outline). FX/DamageNumbers draws pooled labels on the HUD ScreenGui at the hit's screen point: AlwaysOnTop BillboardGuis render NOTHING in Studio Play captures (a plain probe too; AlwaysOnTop = false showed).

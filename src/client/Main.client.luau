@@ -43,6 +43,7 @@ require(Client.FX.Blood)
 require(Client.FX.WeaponFX).start()
 require(Client.FX.ScreenBlood)
 require(Client.FX.PointsPopup)
+require(Client.FX.DamageNumbers)
 require(Client.FX.Watch)
 
 local World = Client.World

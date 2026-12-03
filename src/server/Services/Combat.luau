@@ -238,7 +238,7 @@ local function bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale)
 	local damage = cfg.Damage * share * scale * (Combat.level(player, name).Damage or 1) * Upgrades.stat(player, "DamageMult")
 	local zone = Damage.zone(hit, hitPos)
 	if zone == "Head" or zone == "Weak" then
-		damage *= cfg.HeadMult or 1
+		damage *= Damage.gunHead(cfg)
 	end
 	local zombie = Damage.zombieOf(hit)
 	local hum = zombie and zombie:FindFirstChildOfClass("Humanoid")
@@ -262,6 +262,13 @@ local function dealer(player, name, cfg)
 		local alive = hum and hum.Health > 0
 		if not alive then
 			return
+		end
+		-- a projectile's direct hit (kind "bullet") on the head gets the gun's head share, as a bullet does
+		if kind == "bullet" and typeof(pos) == "Vector3" then
+			local zone = Damage.zone(part, pos)
+			if zone == "Head" or zone == "Weak" then
+				amount *= Damage.gunHead(cfg)
+			end
 		end
 		Damage.apply(player, part, amount * lvl, kind or "blast", pos, dir)
 		if hum.Health <= 0 then

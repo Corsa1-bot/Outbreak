@@ -231,6 +231,9 @@ return {
 	Ricochet = { Id = 9119651984, Volume = 0.5, Pitch = 1.1, Vary = 0.12 },
 	BoneCrack = { Id = 9119559518, Volume = 0.7, Pitch = 1, Vary = 0.1 },
 	HitTick = { Id = 15675032796, Volume = 0.35, Pitch = 1.3, Vary = 0.05, Group = "UI" },
+	-- headshot ding on top of the tick (user 2026-12-03, UI/Hitmarker; server-confirmed head hits only): a short metal tap
+	-- ("Key Dings Taps 1", ProSoundEffects), cut before its ring tail so fast fire doesn't smear
+	HeadTick = { Id = 9116165081, Volume = 0.4, Pitch = 1.15, Vary = 0.03, Length = 0.3, Group = "UI" },
 
 	-- Map 1 ambience (Loop = played with Sfx.loop)
 	-- 2026-11-23 r6: NightBed (9112764891) had the tweeting birds -> crickets bed + sparse one-shots (World/Ambience)

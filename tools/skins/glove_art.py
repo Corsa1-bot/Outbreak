@@ -4,7 +4,7 @@ Tiles wrap (every shape is drawn at the 9 tile shifts). Emblems are RGBA with a 
 square panel on the back of the hand. Everything is drawn at 2x and downsampled. MODERATION: no blood / gore / drips;
 red is only web lines and fire.
 
-Run: python glove_art.py <outdir>     -> gl_crimson.png, gl_aeri.png, art_*.png
+Run: python glove_art.py <outdir> [fn,fn]   -> gl_crimson.png, gl_aeri.png, gl_volt.png, art_*.png
 """
 import math
 import os
@@ -276,296 +276,257 @@ def art_hazard():
     save(Image.fromarray(a.astype(np.uint8)), "art_hazard")
 
 
-def flame(d, x0, y0, ang, length, width, col, curl=0.25):
-    """a pointed flame / feather: a curved leaf from (x0, y0) along ang, curling to one side"""
-    pts_l, pts_r = [], []
-    for k in range(25):
-        t = k / 24
-        a = ang + curl * t * t
-        x = x0 + math.cos(ang) * length * t + math.cos(a + math.pi / 2) * length * curl * 0.3 * t * t
-        y = y0 + math.sin(ang) * length * t + math.sin(a + math.pi / 2) * length * curl * 0.3 * t * t
-        wdt = width * math.sin(math.pi * min(1.0, t * 1.15)) ** 0.8 * (1 - t) ** 0.35
-        nx, ny = math.cos(a + math.pi / 2), math.sin(a + math.pi / 2)
-        pts_l.append((x + nx * wdt, y + ny * wdt))
-        pts_r.append((x - nx * wdt, y - ny * wdt))
-    d.polygon(pts_l + pts_r[::-1], fill=col)
+# ================================================================ round 2 (user 2026-12-03: "the emblems are SO bad")
+def bez(pts, n=24):
+    """a smooth path through control points: chained quadratic curves via the midpoints (Chaikin-like)"""
+    out = [pts[0]]
+    for i in range(1, len(pts) - 1):
+        p0 = ((pts[i - 1][0] + pts[i][0]) / 2, (pts[i - 1][1] + pts[i][1]) / 2) if i > 1 else pts[0]
+        p1 = pts[i]
+        p2 = ((pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2) if i < len(pts) - 2 else pts[-1]
+        for k in range(1, n + 1):
+            t = k / n
+            out.append(((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+                        (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]))
+    return out
 
 
-def art_phoenix():
-    """CRIMSON: an ember phoenix rising, wings of flame feathers, on a black steel medallion with a red rim"""
-    img, inner = medallion(S, (40, 40, 44, 255), [(0.0, (34, 30, 34)), (1.0, (6, 5, 6))], (200, 28, 36, 255))
-    c = S / 2
-    fire = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(fire)
-    body_x, body_y = c, c + S * 0.06
-    # wings: long flame feathers sweeping up and out each side, longest at the middle of the wing
-    for side in (-1, 1):
-        for i in range(9):
-            t = i / 8
-            ang = -math.pi / 2 + side * (0.25 + t * 1.25)
-            ln = S * (0.3 + 0.1 * math.sin(math.pi * t))
-            for col, sc, wd in (((160, 22, 16, 255), 1.0, 0.04), ((244, 96, 24, 255), 0.82, 0.03), ((255, 196, 80, 255), 0.6, 0.02), ((255, 240, 180, 255), 0.35, 0.01)):
-                flame(d, body_x + side * S * 0.02, body_y - S * 0.06, ang, ln * sc, S * wd, col, curl=-side * 0.7)
-    # tail: flames curling out sideways and up from under the body (never hanging down)
-    for side in (-1, 1):
-        for k, (ang, ln) in enumerate(((math.pi / 2 + side * 0.5, 0.2), (math.pi / 2 + side * 1.0, 0.17))):
-            for col, sc, wd in (((160, 22, 16, 255), 1.0, 0.03), ((244, 96, 24, 255), 0.78, 0.022), ((255, 196, 80, 255), 0.5, 0.012)):
-                flame(d, body_x, body_y + S * 0.08, ang, S * ln * sc, S * wd, col, curl=side * 2.6)
-    # body + head + crest
-    d.ellipse((body_x - S * 0.05, body_y - S * 0.1, body_x + S * 0.05, body_y + S * 0.11), fill=(244, 96, 24, 255))
-    d.ellipse((body_x - S * 0.03, body_y - S * 0.07, body_x + S * 0.03, body_y + S * 0.08), fill=(255, 206, 100, 255))
-    hx, hy = body_x, body_y - S * 0.15
-    d.ellipse((hx - S * 0.038, hy - S * 0.038, hx + S * 0.038, hy + S * 0.038), fill=(255, 176, 56, 255))
-    for k in (-1, 0, 1):
-        flame(d, hx + k * S * 0.012, hy - S * 0.025, -math.pi / 2 + k * 0.4, S * 0.09, S * 0.014, (255, 226, 130, 255), curl=k * 0.8)
-    d.polygon([(hx + S * 0.03, hy - S * 0.005), (hx + S * 0.075, hy + S * 0.012), (hx + S * 0.03, hy + S * 0.022)], fill=(255, 236, 170, 255))
-    d.ellipse((hx + S * 0.006, hy - S * 0.014, hx + S * 0.02, hy), fill=(40, 10, 8, 255))
-    fire = glow(fire, 26, 1.3)
-    # embers round it
-    rnd = random.Random(4)
-    e = ImageDraw.Draw(fire)
-    for _ in range(40):
-        a = rnd.uniform(0, math.tau)
-        rr = rnd.uniform(S * 0.2, S * 0.4)
-        x, y, r = c + math.cos(a) * rr, c + math.sin(a) * rr - S * 0.03, rnd.uniform(4, 10)
-        e.ellipse((x - r, y - r, x + r, y + r), fill=rnd.choice([(255, 170, 50, 255), (255, 220, 120, 255)]))
-    img.alpha_composite(clip(fire, inner))
-    save(img, "art_phoenix")
+def ellipse_pts(cx, cy, rx, ry, rot=0.0, n=96, a0=0.0, a1=math.tau):
+    c, s = math.cos(rot), math.sin(rot)
+    pts = []
+    for i in range(n + 1):
+        t = a0 + (a1 - a0) * i / n
+        x, y = math.cos(t) * rx, math.sin(t) * ry
+        pts.append((cx + x * c - y * s, cy + x * s + y * c))
+    return pts
 
 
-def art_heartbow():
-    """AERI: a glossy pink heart wrapped by a neon tube outline, a satin bow on top, sparkles"""
+def sticker(img, border=46, shadow=True):
+    """a die-cut sticker: a white border round the art's silhouette, a soft drop shadow"""
+    a = img.getchannel("A")
+    grown = a.filter(ImageFilter.GaussianBlur(border * 0.6))
+    grown = grown.point(lambda v: 255 if v > 8 else 0).filter(ImageFilter.GaussianBlur(2))
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    if shadow:
+        sh = Image.new("RGBA", img.size, (40, 10, 40, 0))
+        sh.putalpha(grown.point(lambda v: int(v * 0.45)).filter(ImageFilter.GaussianBlur(14)))
+        out.alpha_composite(sh, (0, 16))
+    white = Image.new("RGBA", img.size, (255, 255, 255, 0))
+    white.putalpha(grown)
+    out.alpha_composite(white)
+    out.alpha_composite(img)
+    return out
+
+
+def art_spider():
+    """CRIMSON: a simple red spider hanging on its thread: clean silhouette, body + 8 bent legs, crisp dark edge"""
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    c = S / 2
-    cy = c + S * 0.06
-    r = S * 0.3
-    mask = Image.new("L", (S, S), 0)
-    ImageDraw.Draw(mask).polygon(heart_pts(c, cy, r), fill=255)
-    fillg = lin_grad((S, S), None, None, 90, [(0.0, (255, 196, 226)), (0.55, (255, 120, 190)), (1.0, (230, 60, 150))])
-    img.paste(fillg, (0, 0), mask)
     d = ImageDraw.Draw(img)
-    # glossy highlight
-    hl = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    ImageDraw.Draw(hl).ellipse((c - r * 0.62, cy - r * 0.55, c - r * 0.25, cy - r * 0.3), fill=(255, 255, 255, 110))
-    img.alpha_composite(clip(hl.filter(ImageFilter.GaussianBlur(14)), mask))
-    # neon tube outline, offset outward
-    neon = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    nd = ImageDraw.Draw(neon)
-    pts = heart_pts(c, cy, r * 1.12)
-    nd.line(pts + [pts[0]], fill=(255, 60, 180, 255), width=34, joint="curve")
-    nd.line(pts + [pts[0]], fill=(255, 220, 245, 255), width=12, joint="curve")
-    neon = glow(neon, 30, 1.6)
-    img.alpha_composite(neon)
-    d = ImageDraw.Draw(img)
-    # the bow: two rounded loops (tilted ellipses with a darker inner fold), two ribbon tails, a round knot
-    bx, by = c, cy - r * 0.66
-    bow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(bow)
-
-    def ell(cx2, cy2, rx, ry, ang, fill):
-        pts = []
-        for k in range(48):
-            u = k / 48 * math.tau
-            ex, ey = math.cos(u) * rx, math.sin(u) * ry
-            pts.append((cx2 + ex * math.cos(ang) - ey * math.sin(ang), cy2 + ex * math.sin(ang) + ey * math.cos(ang)))
-        bd.polygon(pts, fill=fill)
-    for sd in (-1, 1):
-        bd.polygon([(bx, by), (bx + sd * S * 0.05, by + S * 0.2), (bx + sd * S * 0.11, by + S * 0.18), (bx + sd * S * 0.02, by + S * 0.01)], fill=(255, 250, 255, 255))
-        ell(bx + sd * S * 0.1, by - S * 0.03, S * 0.11, S * 0.065, sd * -0.35, (255, 250, 255, 255))
-        ell(bx + sd * S * 0.085, by - S * 0.02, S * 0.06, S * 0.03, sd * -0.35, (226, 196, 246, 255))
-    bd.ellipse((bx - S * 0.04, by - S * 0.045, bx + S * 0.04, by + S * 0.04), fill=(255, 236, 250, 255))
-    bd.ellipse((bx - S * 0.02, by - S * 0.03, bx + S * 0.01, by - S * 0.005), fill=(255, 255, 255, 255))
-    sh = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    sh.paste(Image.new("RGBA", (S, S), (150, 40, 110, 160)), (0, 0), bow.getchannel("A"))
-    img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10)), (0, 12))
-    img.alpha_composite(bow)
-    d = ImageDraw.Draw(img)
-    for x, y, rr in ((c + r * 1.05, cy - r * 0.9, 50), (c - r * 1.1, cy + r * 0.2, 36), (c + r * 0.7, cy + r * 0.95, 30)):
-        d.polygon(star_pts(x, y, rr, 0.28, 4, 0), fill=(255, 255, 255, 255))
-    save(img, "art_heartbow")
-
-
-def art_laurel():
-    """GILDED: a gold laurel wreath round a five-point star, on black enamel inside a polished gold ring"""
-    img, inner = medallion(S, (214, 166, 60, 255), [(0.0, (30, 26, 22)), (1.0, (8, 7, 6))], (255, 226, 140, 255), 56)
-    c = S / 2
-    gold = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    m = Image.new("L", (S, S), 0)
-    md = ImageDraw.Draw(m)
-    R = S * 0.3
+    cx, cy = S / 2, S * 0.56
+    red, dark, hi = (214, 28, 38, 255), (34, 4, 8, 255), (255, 110, 110, 255)
+    # the thread
+    d.line([(cx, 0), (cx, cy - S * 0.2)], fill=(235, 60, 70, 255), width=10)
+    # legs: four a side, each hip -> knee -> foot, the front pairs reaching up, the back pairs down
+    # legs: four a side radiating from the front body, front pairs reaching forward (up), back pairs back (down), each
+    # with an outward knee; angles from the +x axis, negative = up
     for side in (-1, 1):
-        # stem: an arc up each side
-        stem = [(c + side * math.sin(t) * R, c + math.cos(t) * R) for t in np.linspace(0.35, 2.6, 40)]
-        md.line(stem, fill=255, width=18)
-        for i, t in enumerate(np.linspace(0.5, 2.55, 9)):
-            px, py = c + side * math.sin(t) * R, c + math.cos(t) * R
-            # tangent along the arc, leaves point outward-forward
-            tx, ty = side * math.cos(t), -math.sin(t)
-            for off in (1, -1):
-                a = math.atan2(ty, tx) + off * 0.75
-                ln = S * 0.075
-                lx, ly = px + math.cos(a) * ln * 0.55, py + math.sin(a) * ln * 0.55
-                leaf = []
-                for k in range(20):
-                    u = k / 19 * math.tau
-                    ex, ey = math.cos(u) * ln * 0.55, math.sin(u) * ln * 0.2
-                    leaf.append((lx + ex * math.cos(a) - ey * math.sin(a), ly + ex * math.sin(a) + ey * math.cos(a)))
-                md.polygon(leaf, fill=255)
-    md.polygon(star_pts(c, c, S * 0.15, 0.42), fill=255)
-    goldg = lin_grad((S, S), None, None, 55, [(0.0, (255, 236, 160)), (0.45, (232, 182, 66)), (1.0, (140, 92, 24))])
-    gold.paste(goldg, (0, 0), m)
-    # bevel: a dark drop under it, a light rim on top
-    sh = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    sh.paste(Image.new("RGBA", (S, S), (0, 0, 0, 200)), (0, 0), m)
-    sh = sh.filter(ImageFilter.GaussianBlur(8))
-    layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    layer.alpha_composite(sh, (6, 10))
-    layer.alpha_composite(gold)
-    edge = m.filter(ImageFilter.FIND_EDGES).filter(ImageFilter.GaussianBlur(1.5))
-    rim = Image.new("RGBA", (S, S), (90, 56, 10, 255))
-    rim.putalpha(edge)
-    layer.alpha_composite(rim)
-    img.alpha_composite(clip(layer, inner))
-    save(img, "art_laurel")
+        for i, (ka, bend) in enumerate(((-58, -38), (-20, -30), (18, 30), (52, 38))):
+            hx, hy = cx + side * S * 0.05, cy - S * 0.09 + i * S * 0.022
+            k = math.radians(ka)
+            kx, ky = hx + side * math.cos(k) * S * 0.16, hy + math.sin(k) * S * 0.16
+            f = math.radians(ka + bend)
+            fx, fy = kx + side * math.cos(f) * S * 0.17, ky + math.sin(f) * S * 0.17
+            for col, w in ((dark, 46), (red, 28)):
+                d.line([(hx, hy), (kx, ky), (fx, fy)], fill=col, width=w, joint="curve")
+                d.ellipse((fx - w / 2, fy - w / 2, fx + w / 2, fy + w / 2), fill=col)
+                d.ellipse((kx - w / 2, ky - w / 2, kx + w / 2, ky + w / 2), fill=col)
+    # cephalothorax + abdomen with a dark rim, a glossy highlight
+    for col, grow in ((dark, 16), (red, 0)):
+        d.ellipse((cx - S * 0.085 - grow, cy - S * 0.14 - grow, cx + S * 0.085 + grow, cy - S * 0.02 + grow), fill=col)
+        d.ellipse((cx - S * 0.135 - grow, cy - S * 0.04 - grow, cx + S * 0.135 + grow, cy + S * 0.25 + grow), fill=col)
+    d.ellipse((cx - S * 0.07, cy + S * 0.0, cx - S * 0.01, cy + S * 0.09), fill=hi)
+    d.ellipse((cx - S * 0.05, cy - S * 0.12, cx - S * 0.015, cy - S * 0.085), fill=hi)
+    # two small dark eyes
+    for s in (-1, 1):
+        d.ellipse((cx + s * S * 0.03 - 14, cy - S * 0.115 - 14, cx + s * S * 0.03 + 14, cy - S * 0.115 + 14), fill=dark)
+    save(img, "art_spider")
 
 
-def art_skyline():
-    """DAWN: the sun rising over a city skyline: a purple-to-orange sky, a striped sun, dark towers with a few lit windows"""
-    img, inner = medallion(S, (255, 150, 60, 255), [(0.0, (60, 20, 80)), (1.0, (60, 20, 80))], (255, 210, 120, 255), 48)
-    c = S / 2
-    sky = lin_grad((S, S), None, None, 90, [(0.0, (40, 16, 86)), (0.4, (150, 40, 120)), (0.62, (255, 110, 70)), (0.75, (255, 190, 90)), (1.0, (255, 200, 110))])
-    art = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    art.alpha_composite(sky)
-    d = ImageDraw.Draw(art)
-    # stars in the high sky
-    rnd = random.Random(9)
-    for _ in range(40):
-        x, y, r = rnd.uniform(0, S), rnd.uniform(0, S * 0.35), rnd.uniform(3, 7)
-        d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 230, 255, 200))
-    # the sun with retro cut bands in its lower half
-    sr = S * 0.22
-    sx, sy = c, S * 0.6
-    sun = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    sm = Image.new("L", (S, S), 0)
-    ImageDraw.Draw(sm).ellipse((sx - sr, sy - sr, sx + sr, sy + sr), fill=255)
-    smd = ImageDraw.Draw(sm)
-    for k in range(6):
-        y = sy + k * sr * 0.16
-        smd.rectangle((0, y, S, y + sr * (0.02 + k * 0.012)), fill=0)
-    sung = lin_grad((S, S), None, None, 90, [(0.0, (255, 240, 170)), (0.5, (255, 200, 90)), (0.7, (255, 120, 60)), (1.0, (255, 80, 110))])
-    sun.paste(sung, (0, 0), sm)
-    art.alpha_composite(glow(sun, 40, 1.2))
-    d = ImageDraw.Draw(art)
-    # skyline: towers of varied height, two shades for depth
-    ground = S * 0.74
-    for shade, seed, hmin, hmax in (((70, 24, 90, 255), 2, 0.08, 0.2), ((24, 8, 36, 255), 3, 0.06, 0.28)):
-        r2 = random.Random(seed)
-        x = 0
-        while x < S:
-            w = r2.uniform(S * 0.04, S * 0.09)
-            h = r2.uniform(hmin, hmax) * S
-            d.rectangle((x, ground - h, x + w, S), fill=shade)
-            if shade[0] < 40:
-                if r2.random() < 0.3:
-                    d.rectangle((x + w * 0.45, ground - h - S * 0.05, x + w * 0.55, ground - h), fill=shade)
-                for wy in np.arange(ground - h + S * 0.02, ground, S * 0.03):
-                    for wx in np.arange(x + w * 0.18, x + w * 0.82, w * 0.25):
-                        if r2.random() < 0.22:
-                            d.rectangle((wx, wy, wx + w * 0.1, wy + S * 0.012), fill=(255, 190, 90, 255))
-            x += w + r2.uniform(0, S * 0.01)
-    # a water reflection band under the city
-    d.rectangle((0, ground, S, S), fill=(24, 8, 36, 255))
-    for k in range(10):
-        y = ground + S * 0.02 + k * S * 0.02
-        half = sr * (0.9 - k * 0.08)
-        d.line((sx - half, y, sx + half, y), fill=(255, 150, 80, 220), width=8)
-    img.alpha_composite(clip(art, inner))
-    save(img, "art_skyline")
+def art_girl():
+    """AERI: an original chibi anime girl sticker: pastel pink twin tails, big violet eyes, a hot-pink bow, a sailor collar"""
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    LINE = (96, 40, 86, 255)
+    LW = 12
+    HAIR, HAIR_D, HAIR_L = (250, 160, 206, 255), (214, 110, 172, 255), (255, 214, 236, 255)
+    SKIN, SKIN_D = (255, 234, 222, 255), (246, 204, 196, 255)
+    PINK = (255, 84, 164, 255)
+    cx, cy = S / 2, S * 0.44
 
+    def shape(pts, fill, width=LW):
+        d.polygon(pts, fill=fill)
+        d.line(pts + [pts[0]], fill=LINE, width=width, joint="curve")
 
-def art_koi():
-    """KOI: an orange and white koi curling through indigo water rings, inside a pale ring"""
-    img, inner = medallion(S, (230, 236, 248, 255), [(0.0, (36, 62, 140)), (1.0, (10, 18, 54))], (255, 140, 40, 255), 44)
-    c = S / 2
-    art = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(art)
+    # twin tails (behind everything), curling out and down
+    for s in (-1, 1):
+        tail = bez([(cx + s * 330, cy - 40), (cx + s * 620, cy + 40), (cx + s * 640, cy + 420), (cx + s * 520, cy + 760),
+                    (cx + s * 600, cy + 820), (cx + s * 760, cy + 520), (cx + s * 790, cy + 120), (cx + s * 560, cy - 180),
+                    (cx + s * 330, cy - 40)])
+        shape(tail, HAIR)
+        # a darker strand line in each tail
+        d.line(bez([(cx + s * 470, cy + 20), (cx + s * 640, cy + 260), (cx + s * 600, cy + 620)]), fill=HAIR_D, width=16, joint="curve")
+    # back hair mass
+    shape(ellipse_pts(cx, cy + 20, 470, 470), HAIR)
+    # body: shoulders + sailor collar
+    body = bez([(cx - 430, S * 0.97), (cx - 400, cy + 560), (cx - 200, cy + 470), (cx, cy + 460), (cx + 200, cy + 470),
+                (cx + 400, cy + 560), (cx + 430, S * 0.97)])
+    shape(body + [(cx + 430, S * 0.97), (cx - 430, S * 0.97)], (255, 252, 255, 255))
+    collar = [(cx - 330, cy + 520), (cx, cy + 760), (cx + 330, cy + 520), (cx + 380, cy + 600), (cx, cy + 860), (cx - 380, cy + 600)]
+    shape(collar, (150, 190, 255, 255))
+    d.line([(cx - 350, cy + 560), (cx, cy + 805), (cx + 350, cy + 560)], fill=(255, 255, 255, 255), width=14)
+    # neck
+    shape([(cx - 70, cy + 330), (cx + 70, cy + 330), (cx + 80, cy + 500), (cx - 80, cy + 500)], SKIN)
+    d.polygon([(cx - 70, cy + 340), (cx + 70, cy + 340), (cx + 60, cy + 400), (cx - 60, cy + 400)], fill=SKIN_D)
+    # ribbon on the collar
+    for s in (-1, 1):
+        shape([(cx, cy + 620), (cx + s * 130, cy + 560), (cx + s * 150, cy + 690)], PINK)
+    shape(ellipse_pts(cx, cy + 630, 38, 34), (255, 130, 190, 255))
+    # face: wide at the cheeks, a soft chin
+    face = []
+    for i in range(97):
+        t = i / 96 * math.tau
+        x, y = math.cos(t), math.sin(t)
+        squeeze = 1 - 0.18 * max(0.0, y) ** 1.6
+        face.append((cx + x * 360 * squeeze, cy + 40 + y * 330))
+    shape(face, SKIN)
+    # ears hidden by the side locks; side locks framing the face
+    for s in (-1, 1):
+        lock = bez([(cx + s * 300, cy - 120), (cx + s * 400, cy + 120), (cx + s * 380, cy + 380), (cx + s * 300, cy + 470),
+                    (cx + s * 290, cy + 300), (cx + s * 260, cy + 60), (cx + s * 300, cy - 120)])
+        shape(lock, HAIR)
+    # eyes: tall ovals, violet iris fading to pink, a dark pupil, two highlights, a thick upper lash with a flick
+    for s in (-1, 1):
+        ex, ey = cx + s * 150, cy + 90
+        rx, ry = 92, 122
+        m = Image.new("L", (S, S), 0)
+        ImageDraw.Draw(m).ellipse((ex - rx, ey - ry, ex + rx, ey + ry), fill=255)
+        iris = lin_grad((S, S), None, None, 90, [(0.0, (70, 30, 120)), ((ey - ry) / S, (70, 30, 120)), ((ey + ry * 0.2) / S, (150, 80, 220)), ((ey + ry) / S, (255, 150, 220)), (1.0, (255, 150, 220))])
+        img.paste(iris, (0, 0), m)
+        d = ImageDraw.Draw(img)
+        d.ellipse((ex - rx * 0.45, ey - ry * 0.5, ex + rx * 0.45, ey + ry * 0.3), fill=(40, 14, 60, 255))
+        d.ellipse((ex - rx, ey - ry, ex + rx, ey + ry), outline=LINE, width=10)
+        d.ellipse((ex - rx * 0.62, ey - ry * 0.72, ex - rx * 0.05, ey - ry * 0.18), fill=(255, 255, 255, 255))
+        d.ellipse((ex + rx * 0.2, ey + ry * 0.25, ex + rx * 0.5, ey + ry * 0.5), fill=(255, 255, 255, 255))
+        lash = ellipse_pts(ex, ey + 6, rx + 14, ry + 10, 0, 40, math.pi * 1.08, math.pi * 1.92)
+        d.line(lash, fill=LINE, width=26, joint="curve")
+        tip = lash[-1] if s > 0 else lash[0]
+        d.line([tip, (tip[0] + s * 40, tip[1] - 30)], fill=LINE, width=20)
+    # blush with three little strokes, a small open smile
+    for s in (-1, 1):
+        bx, by = cx + s * 245, cy + 225
+        blush = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+        ImageDraw.Draw(blush).ellipse((bx - 70, by - 30, bx + 70, by + 30), fill=(255, 130, 170, 150))
+        img.alpha_composite(blush.filter(ImageFilter.GaussianBlur(4)))
+        d = ImageDraw.Draw(img)
+        for k in (-1, 0, 1):
+            d.line([(bx + k * 30 - 8, by + 10), (bx + k * 30 + 8, by - 12)], fill=(240, 90, 140, 255), width=6)
+    mouth = ellipse_pts(cx, cy + 250, 46, 38, 0, 24, 0, math.pi) + [(cx - 46, cy + 250)]
+    d.polygon(mouth, fill=(200, 60, 110, 255))
+    d.polygon(ellipse_pts(cx, cy + 275, 26, 12, 0, 16, 0, math.pi), fill=(255, 140, 170, 255))
+    d.line(mouth, fill=LINE, width=8, joint="curve")
+    # bangs: a cap over the head with five pointed locks along the brow
+    top = ellipse_pts(cx, cy + 20, 470, 470, 0, 48, math.pi * 1.0, math.pi * 2.0)
+    locks = [(cx + 430, cy - 40), (cx + 330, cy - 10), (cx + 280, cy + 70), (cx + 220, cy - 60), (cx + 120, cy + 40),
+             (cx + 40, cy - 80), (cx - 40, cy + 30), (cx - 120, cy - 70), (cx - 210, cy + 50), (cx - 280, cy - 40),
+             (cx - 330, cy + 90), (cx - 430, cy - 40)]
+    bangs = top + bez(locks, 10)
+    shape(bangs, HAIR)
+    # shine band ("angel ring") on the hair
+    ring = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    rd = ImageDraw.Draw(ring)
     for k in range(5):
-        rr = S * (0.12 + k * 0.07)
-        d.ellipse((c - rr + S * 0.08, c - rr + S * 0.1, c + rr + S * 0.08, c + rr + S * 0.1), outline=(120, 150, 220, 90), width=8)
-    # the spine: a long curve round the badge, head at the lower left, tail at the upper right
-    N = 80
-    spine = []
-    for k in range(N):
-        t = k / (N - 1)
-        a = math.radians(215 - 250 * t)
-        rr = S * (0.24 - 0.04 * math.sin(math.pi * t))
-        spine.append((c + math.cos(a) * rr, c + math.sin(a) * rr * 0.95))
-    # width: a rounded head, widest a quarter along, a slim tail stock
-    width = []
-    for k in range(N):
-        t = k / (N - 1)
-        head = min(1.0, t / 0.12) ** 0.5
-        width.append(S * 0.075 * head * (1 - t) ** 0.9 + S * 0.008)
+        a = math.pi * (1.2 + k * 0.15)
+        x, y = cx + math.cos(a) * 330, cy - 120 + math.sin(a) * 170
+        rd.polygon(ellipse_pts(x, y, 60, 18, a + math.pi / 2, 24), fill=HAIR_L)
+    img.alpha_composite(ring)
+    d = ImageDraw.Draw(img)
+    # the bow on the top right of the head
+    bx, by = cx + 300, cy - 330
+    for s in (-1, 1):
+        loop = ellipse_pts(bx + s * 110, by, 120, 80, s * -0.4, 48)
+        shape(loop, PINK)
+        d.polygon(ellipse_pts(bx + s * 90, by, 60, 34, s * -0.4, 24), fill=(214, 40, 120, 255))
+        shape([(bx, by + 10), (bx + s * 70, by + 170), (bx + s * 130, by + 150), (bx + s * 30, by + 10)], PINK)
+    shape(ellipse_pts(bx, by, 48, 44), (255, 140, 200, 255))
+    # small sparkles round her
+    for x, y, r in ((cx - 620, cy - 380, 60), (cx + 650, cy + 300, 44), (cx - 560, cy + 560, 36)):
+        d.polygon(star_pts(x, y, r, 0.3, 4, 0), fill=(255, 255, 255, 255))
+        d.line(star_pts(x, y, r, 0.3, 4, 0) + [star_pts(x, y, r, 0.3, 4, 0)[0]], fill=(255, 120, 190, 255), width=6)
+    save(sticker(img), "art_girl")
 
-    def tangent(i):
-        j2, i0 = min(i + 1, N - 1), max(i - 1, 0)
-        dx, dy = spine[j2][0] - spine[i0][0], spine[j2][1] - spine[i0][1]
-        n = math.hypot(dx, dy) or 1
-        return dx / n, dy / n
-    L, R = [], []
-    for i, (x, y) in enumerate(spine):
-        tx, ty = tangent(i)
-        L.append((x - ty * width[i], y + tx * width[i]))
-        R.append((x + ty * width[i], y - tx * width[i]))
-    body = L + R[::-1]
-    fins = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    fd = ImageDraw.Draw(fins)
-    # tail: two long flowing lobes
-    tx, ty = tangent(N - 1)
-    ta = math.atan2(ty, tx)
-    ex, ey = spine[-1]
-    for sd in (-1, 1):
-        flame(fd, ex, ey, ta + sd * 0.45, S * 0.17, S * 0.05, (255, 140, 60, 220), curl=sd * 0.9)
-        flame(fd, ex, ey, ta + sd * 0.45, S * 0.12, S * 0.025, (255, 220, 200, 200), curl=sd * 0.9)
-    # pectoral fins (both sides) and a dorsal fin, flowing back
-    for i, sd, ln in ((16, 1, 0.13), (16, -1, 0.13), (40, -1, 0.09)):
-        x, y = spine[i]
-        tx2, ty2 = tangent(i)
-        a = math.atan2(ty2, tx2) + sd * 2.3
-        flame(fd, x, y, a, S * ln, S * 0.035, (255, 236, 226, 210), curl=-sd * 0.8)
-    art.alpha_composite(fins)
-    d = ImageDraw.Draw(art)
-    d.polygon(body, fill=(252, 248, 242, 255))
-    bm = Image.new("L", (S, S), 0)
-    ImageDraw.Draw(bm).polygon(body, fill=255)
-    patch = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    pd = ImageDraw.Draw(patch)
-    for i, rr, off in ((5, 0.05, 0.3), (24, 0.08, -0.2), (44, 0.06, 0.4), (60, 0.04, -0.3)):
-        x, y = spine[i]
-        tx2, ty2 = tangent(i)
-        x, y = x - ty2 * width[i] * off, y + tx2 * width[i] * off
-        pd.ellipse((x - S * rr, y - S * rr * 0.75, x + S * rr, y + S * rr * 0.75), fill=(255, 104, 26, 255))
-    # a soft shade along one flank
-    for i in range(0, N, 2):
-        x, y = R[i]
-        pd.ellipse((x - 20, y - 20, x + 20, y + 20), fill=(190, 200, 225, 120))
-    art.alpha_composite(clip(patch.filter(ImageFilter.GaussianBlur(3)), bm))
-    d = ImageDraw.Draw(art)
-    for i in range(14, 64, 5):
-        x, y = spine[i]
-        d.arc((x - 16, y - 16, x + 16, y + 16), 200, 340, fill=(210, 140, 90, 150), width=4)
-    hx, hy = spine[3]
-    tx2, ty2 = tangent(3)
-    d.ellipse((hx - ty2 * 26 - 12, hy + tx2 * 26 - 12, hx - ty2 * 26 + 12, hy + tx2 * 26 + 12), fill=(20, 20, 30, 255))
-    # bubbles
-    for x, y, r in ((c + S * 0.05, c - S * 0.05, 22), (c + S * 0.09, c - S * 0.12, 15), (c + S * 0.03, c - S * 0.16, 10)):
-        d.ellipse((x - r, y - r, x + r, y + r), outline=(230, 240, 255, 220), width=6)
-    img.alpha_composite(clip(glow(art, 6, 0.6), inner))
-    save(img, "art_koi")
+
+def volt():
+    """VOLT: a dark circuit board, cyan copper traces turning at 45 degrees, amber power lines, pads and chips"""
+    rnd = random.Random(21)
+    img = Image.new("RGBA", (S, S), (10, 16, 30, 255))
+    a = np.asarray(img).astype(np.float32)
+    n = noise_img(S, 96, 3)
+    a[..., 0] += n / 255 * 6
+    a[..., 1] += n / 255 * 10
+    a[..., 2] += n / 255 * 16
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+    G = 64
+    # a faint grid of the board
+    for k in range(0, S, G * 2):
+        d.line([(k, 0), (k, S)], fill=(18, 30, 52, 255), width=2)
+        d.line([(0, k), (S, k)], fill=(18, 30, 52, 255), width=2)
+    tr = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    td = ImageDraw.Draw(tr)
+    dirs = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
+    for i in range(46):
+        x, y = rnd.randrange(0, S // G) * G, rnd.randrange(0, S // G) * G
+        di = rnd.randrange(8) & ~1  # start straight
+        pts = [(x, y)]
+        for _ in range(rnd.randint(5, 13)):
+            if rnd.random() < 0.35:
+                di = (di + rnd.choice([-1, 1])) % 8
+            for _ in range(rnd.randint(1, 3)):
+                x += dirs[di][0] * G
+                y += dirs[di][1] * G
+                pts.append((x, y))
+        amber = rnd.random() < 0.18
+        col = (255, 186, 40, 255) if amber else (40, 220, 255, 255)
+        w = 16 if amber else 10
+
+        def dr(ox, oy, pts=pts, col=col, w=w):
+            q = [(p[0] + ox, p[1] + oy) for p in pts]
+            td.line(q, fill=col, width=w, joint="curve")
+            for p in (q[0], q[-1]):
+                td.ellipse((p[0] - 22, p[1] - 22, p[0] + 22, p[1] + 22), fill=col)
+                td.ellipse((p[0] - 9, p[1] - 9, p[0] + 9, p[1] + 9), fill=(10, 16, 30, 255))
+        wrap(dr)
+    img.alpha_composite(glow(tr, 10, 1.1))
+    d = ImageDraw.Draw(img)
+    # chips: dark squares with pin rows and a dot
+    for i in range(5):
+        x, y = rnd.randrange(0, S // G) * G, rnd.randrange(0, S // G) * G
+        w, h = rnd.choice([(3, 3), (4, 2), (2, 4)])
+
+        def chip(ox, oy, x=x, y=y, w=w, h=h):
+            x0, y0, x1, y1 = x + ox, y + oy, x + ox + w * G, y + oy + h * G
+            for k in range(int(w * 2)):
+                px = x0 + (k + 0.75) * G / 2
+                d.rectangle((px - 6, y0 - 18, px + 6, y0), fill=(190, 200, 210, 255))
+                d.rectangle((px - 6, y1, px + 6, y1 + 18), fill=(190, 200, 210, 255))
+            d.rectangle((x0, y0, x1, y1), fill=(22, 24, 30, 255), outline=(70, 80, 96, 255), width=4)
+            d.ellipse((x0 + 18, y0 + 18, x0 + 34, y0 + 34), fill=(80, 90, 104, 255))
+        wrap(chip)
+    save(img, "gl_volt")
 
 
 if __name__ == "__main__":
     which = sys.argv[2].split(",") if len(sys.argv) > 2 else None
-    for fn in (crimson, aeri, art_hazard, art_phoenix, art_heartbow, art_laurel, art_skyline, art_koi):
+    for fn in (crimson, aeri, volt, art_hazard, art_spider, art_girl):
         if which is None or fn.__name__ in which:
             fn()

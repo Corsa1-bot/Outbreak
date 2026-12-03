@@ -119,7 +119,7 @@ local function dress(host: BasePart, g)
 			piece(host, "Stitch", vec(thin, mid, long, 0.004, 0.006, l * 0.92), vec(thin, mid, long, out * (t / 2 + 0.003), side * m * 0.47, 0), STITCH, nil, "Stitch")
 		end
 		piece(host, "StitchMid", vec(thin, mid, long, 0.004, m * 0.9, 0.006), vec(thin, mid, long, out * (t / 2 + 0.011), 0, 0), STITCH, nil, "Stitch")
-		if g.Art then
+		if g.Art or g.Badge then
 			-- the emblem over the pads, its top towards the knuckles
 			local outW = host.CFrame:VectorToWorldSpace(vec(thin, mid, long, out, 0, 0))
 			local knuck = host.Parent and host.Parent:FindFirstChild("KnucklePad")
@@ -133,7 +133,7 @@ local function dress(host: BasePart, g)
 			end
 			local pos = host.CFrame:PointToWorldSpace(vec(thin, mid, long, out * (t / 2 + 0.017), 0, 0))
 			local rightW = upW:Cross(-outW)
-			GloveSkin.art(host, g.Art, CFrame.fromMatrix(pos, rightW, upW, -outW), math.min(m, l) * 0.9)
+			GloveSkin.emblem(host, g, CFrame.fromMatrix(pos, rightW, upW, -outW), math.min(m, l) * 0.9)
 		end
 	elseif name == "KnucklePad" or name == "Knuckles" then
 		local thin, mid, long, out = frame(host, palm and palm.Position)
@@ -321,13 +321,13 @@ local function dressBlock(host: BasePart, g)
 			end
 		end
 		table.insert(mine, p)
-		if i == 1 and g.Art then
+		if i == 1 and (g.Art or g.Badge) then
 			-- the emblem on the back of the hand, over the pads (they top out at kit y 0.41), its top to the knuckles (-z)
 			local x = if mirror then -0.02 else 0.02
 			local pos = skin.frame:PointToWorldSpace(Vector3.new(x * k.X, 0.418 * k.Y, 0.04 * k.Z))
 			local outW = skin.frame.UpVector
 			local upW = -skin.frame.LookVector
-			GloveSkin.art(p, g.Art, CFrame.fromMatrix(pos, upW:Cross(-outW), upW, -outW), 0.42 * k.X)
+			GloveSkin.emblem(p, g, CFrame.fromMatrix(pos, upW:Cross(-outW), upW, -outW), 0.42 * k.X)
 		end
 	end
 	-- the glove's cuff up the arm (attribute GloveCuff = its length in studs; the R6 knife arm, user 2026-12-02 "can't

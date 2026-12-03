@@ -357,27 +357,6 @@ def gl_viper(g):
     return col, _zero(g)
 
 
-def gl_koi(g):
-    """wave scallops: rows of overlapping concentric arcs (indigo water, white crests), a few gold flecks"""
-    u, v = g.uv()
-    rows, cols = 8, 8
-    rv = g.mul(v, rows)
-    odd = g.math("FLOORED_MODULO", g.math("FLOOR", g.mul(rv, 2.0)), 2.0)
-    # scallops: each half row's arcs sit on centres spaced 1/cols, shifted by half on odd half rows
-    x = sub(g, g.frac(g.add(g.mul(u, cols), g.mul(odd, 0.5))), 0.5)
-    y = g.frac(g.mul(rv, 2.0))
-    # distance from the arc centre (bottom of the half-row), in cell units (aspect: half-row is 1/16 tall vs 1/8 wide)
-    d = length(g, x, g.mul(y, 0.5))
-    ring = g.frac(g.mul(d, 7.0))
-    inside = g.smooth(d, 0.5, 0.48)
-    lines = g.mul(g.smooth(absv(g, sub(g, ring, 0.5)), 0.28, 0.36), inside)
-    col = g.mix(g.smooth(d, 0.0, 0.5), g.rgb((40, 70, 150)), g.rgb((16, 28, 72)))
-    col = g.mix(lines, col, g.rgb((228, 236, 248)))
-    col = g.mix(g.mul(g.smooth(d, 0.47, 0.5), g.smooth(d, 0.53, 0.5)), col, g.rgb((10, 16, 44)))
-    col = grain(g, u, v, col, 0.1, tint=(6, 10, 30))
-    return col, _zero(g)
-
-
 # ---------------------------------------------------------------- leather overlays (greys: multiplied by the tone colour)
 def lt_grain(g):
     """pebbled leather: small domed pebbles, darker creases"""
@@ -443,6 +422,6 @@ GLOVES = {
     "gl_blackout": gl_blackout, "gl_desert": gl_desert, "gl_arctic": gl_arctic, "gl_hazard": gl_hazard,
     "gl_medic": gl_medic, "gl_nightfall": gl_nightfall, "gl_bone": gl_bone, "gl_cryo": gl_cryo,
     "gl_gilded": gl_gilded, "gl_dawn": gl_dawn, "gl_recon": gl_recon, "gl_frontline": gl_frontline,
-    "gl_viper": gl_viper, "gl_koi": gl_koi,
+    "gl_viper": gl_viper,
     "lt_grain": lt_grain, "lt_suede": lt_suede, "lt_grip": lt_grip, "lt_croc": lt_croc,
 }

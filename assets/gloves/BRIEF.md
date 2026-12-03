@@ -12,6 +12,8 @@ quality". Inspiration only (no copied art, logos or names).
   (a grain overlay tinted per glove), **accent tones** on the knuckle plates / stitching / velcro in a real material
   (Metal + Reflectance for trims), subtle grain/wear in the tiles, and 6 gloves get an **artwork emblem** on the back of
   the hand (a square decal over the pattern, layered on its own thin panel).
+- Round 2 (user, 2026-12-03): "the glove skins themselves are amazing", the emblems "SO bad": Crimson -> a simple red
+  spider, Aeri -> an anime-girl sticker, Gilded -> a 3D raised gold crest, Dawn -> no emblem, Koi scrapped for VOLT.
 
 ## Rules
 - Tiles: seamless 1024 (Blender torus maths, or PIL drawn with wrap-around). Emblems: 1024 RGBA with alpha.
@@ -29,12 +31,12 @@ quality". Inspiration only (no copied art, logos or names).
 | Medic | quilted diamond padding | blue, white stitch | navy grain | white plates | - |
 | Nightfall | dusk gradient fade + stars | violet to black | plum suede | violet metal | - |
 | Bone | crocodile scutes | ivory, umber creases | tan croc belly | dark brown | - |
-| Crimson | web lines on black + embers | black, red, ember orange | black grain | black steel, red stitch | ember phoenix |
+| Crimson | web lines on black + embers | black, red, ember orange | black grain | black steel, red stitch | a simple red spider |
 | Cryo | ice crystal facets | ice blues, white | steel-blue grain | ice trims | - |
-| Aeri | embroidered hearts + sparkles | pastel pink, white, hot pink | lilac suede | hot-pink plates | neon heart with a bow |
-| Gilded | guilloche engraving | gold | black grain | polished gold | laurel crest with a star |
-| Dawn | sunrise fade + retro sun bands | purple, magenta, orange, gold | plum grain | orange metal, gold stitch | sun rising over a city skyline |
+| Aeri | embroidered hearts + sparkles | pastel pink, white, hot pink | lilac suede | hot-pink plates | an original chibi anime-girl sticker |
+| Gilded | guilloche engraving | gold | black grain | polished gold | a raised 3D gold crest (Parts: stepped coin, star, laurel) |
+| Dawn | sunrise fade + retro sun bands | purple, magenta, orange, gold | plum grain | orange metal, gold stitch | - |
 | Recon | woodland blob camo | olive, green, brown, black | coyote suede | dark olive | - |
 | Frontline | tiger-stripe brush strokes | brown, olive, black | brown grain | dark | - |
 | Viper (new) | snakeskin kite scales + saddle blotches | emerald, black, lime | yellow-green croc belly | black, lime stitch | - |
-| Koi (new) | wave scallops (seigaiha-style) | indigo, white, orange | navy grain | orange | a koi fish |
+| Volt (new) | circuit board traces, chips | navy, cyan, amber | dark rubber grip | neon cyan plates, amber stitch | - |

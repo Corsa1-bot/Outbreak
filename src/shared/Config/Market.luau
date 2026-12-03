@@ -53,7 +53,7 @@ Market.Gloves = {
 	{ Key = "Frontline", Name = "FRONTLINE", Color = rgb(90, 60, 40), Material = Enum.Material.Leather },
 	-- 2026-12-03 glove skins (Config/GloveSkins: patterns, leathers, accents, artwork)
 	{ Key = "Viper", Name = "VIPER", Credits = 450, Color = rgb(26, 120, 70), Material = Enum.Material.SmoothPlastic },
-	{ Key = "Koi", Name = "KOI", Credits = 600, Color = rgb(30, 50, 110), Material = Enum.Material.SmoothPlastic },
+	{ Key = "Volt", Name = "VOLT", Credits = 500, Color = rgb(20, 60, 90), Material = Enum.Material.SmoothPlastic },
 }
 Market.DefaultGlove = "Standard"
 

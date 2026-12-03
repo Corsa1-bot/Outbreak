@@ -6,7 +6,8 @@
 --             width (square, so it never stretches), offset by each face's corner in the HAND's frame so the pattern
 --             runs on across the glove's parts (the gun Skin module's wrap, Shared/Modules/Skin)
 --   TexColor  multiplies the tile (the grey leather overlays take the tone's colour)
--- Art (glove.Art = image id): an emblem on a thin square panel on the back of the hand (GloveSkin.art).
+-- Emblem on the back of the hand (GloveSkin.emblem): glove.Art = an image id on a thin square panel (a sticker), or
+-- glove.Badge = a raised 3D badge built from Parts (Gilded's gold laurel crest: metal, stepped bevels that catch light).
 -- Cheap: ids are shared, everything is set once when the glove changes; textures follow their part's visibility through
 -- property signals (no per-frame work).
 local GloveSkin = {}
@@ -15,6 +16,7 @@ local FACES = { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enu
 
 local texOf = setmetatable({}, { __mode = "k" }) -- part -> { Texture | Decal }
 local artOf = setmetatable({}, { __mode = "k" }) -- part -> its art panel
+local badgeOf = setmetatable({}, { __mode = "k" }) -- part -> its 3D badge pieces
 local hooked = setmetatable({}, { __mode = "k" })
 
 -- the tone `name` of glove g, or nil (a glove without Tones keeps each renderer's own look: Standard)
@@ -33,7 +35,12 @@ end
 local function sync(part: BasePart)
 	local hide = math.max(part.Transparency, part.LocalTransparencyModifier)
 	for _, t in texOf[part] or {} do
-		t.Transparency = hide
+		if t:IsA("BasePart") then -- (a badge piece: follows the anchor's own visibility)
+			t.Transparency = part.Transparency
+			t.LocalTransparencyModifier = part.LocalTransparencyModifier
+		else
+			t.Transparency = hide
+		end
 	end
 end
 
@@ -60,6 +67,10 @@ function GloveSkin.clear(part: BasePart)
 		artOf[part]:Destroy()
 		artOf[part] = nil
 	end
+	for _, p in badgeOf[part] or {} do
+		p:Destroy()
+	end
+	badgeOf[part] = nil
 end
 
 -- paint `part` in tone spec t; frame / unit = the hand's CFrame and width (studs) the tile is laid out in
@@ -100,6 +111,98 @@ function GloveSkin.paint(part: BasePart, t, frame: CFrame?, unit: number?)
 	sync(part)
 end
 
+local function attach(anchor: BasePart, list: { Instance })
+	local cur = texOf[anchor] or {}
+	for _, x in list do
+		table.insert(cur, x)
+	end
+	texOf[anchor] = cur
+	hook(anchor)
+	sync(anchor)
+end
+
+-- ── the 3D badge (glove.Badge): built on cf (the same frame as an art panel: -Z out of the hand, +Y to the fingers),
+-- `size` studs across. "Laurel": a stepped gold coin (dark gold base, polished bevel, black enamel field), a raised
+-- five-point star (wedge pairs) and two laurel branches of small leaf blocks.
+local GOLD = Color3.fromRGB(232, 184, 70)
+local GOLD_D = Color3.fromRGB(150, 102, 28)
+local ENAMEL = Color3.fromRGB(22, 18, 16)
+local function badgeParts(anchor: BasePart, cf: CFrame, D: number): { BasePart }
+	local out = {}
+	local right, up, outV = cf.XVector, cf.YVector, -cf.ZVector
+	local function make(class: string, size: Vector3, at: CFrame, color: Color3, material: Enum.Material, refl: number)
+		local p = Instance.new(class) :: BasePart
+		p.Name = "Glove_Badge"
+		p.Size = Vector3.new(math.max(size.X, 0.002), math.max(size.Y, 0.002), math.max(size.Z, 0.002))
+		p.CFrame = at
+		p.Color, p.Material, p.Reflectance = color, material, refl
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
+		p.Anchored = anchor.Anchored
+		if not p.Anchored then
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = anchor, p
+			w.Parent = p
+		end
+		table.insert(out, p)
+		return p
+	end
+	local function at2(x: number, y: number, h: number): Vector3
+		return cf.Position + right * (x * D) + up * (y * D) + outV * (h * D)
+	end
+	-- stepped discs (a Roblox cylinder runs along its X: point X out of the hand)
+	local function disc(dia: number, top: number, thick: number, color: Color3, material: Enum.Material, refl: number)
+		local c = at2(0, 0, top - thick / 2)
+		local p = make("Part", Vector3.new(thick * D, dia * D, dia * D), CFrame.fromMatrix(c, outV, up, outV:Cross(up)), color, material, refl)
+		p.Shape = Enum.PartType.Cylinder
+		p.Size = Vector3.new(thick * D, dia * D, dia * D)
+	end
+	disc(1.0, 0.06, 0.06, GOLD_D, Enum.Material.Metal, 0.2)
+	disc(0.92, 0.1, 0.05, GOLD, Enum.Material.Metal, 0.45)
+	disc(0.72, 0.12, 0.03, ENAMEL, Enum.Material.SmoothPlastic, 0.15)
+	-- the star: five points of two mirrored wedges each, over a small hub
+	local h = 0.155
+	disc(0.16, h + 0.03, 0.06, GOLD, Enum.Material.Metal, 0.5)
+	local r0, r1, hw, th = 0.05, 0.24, 0.07, 0.05
+	for k = 0, 4 do
+		local a = math.pi / 2 + k * math.pi * 2 / 5
+		local dir = right * math.cos(a) + up * math.sin(a)
+		local perp = outV:Cross(dir)
+		local L = r1 - r0
+		local base = at2(math.cos(a) * r0, math.sin(a) * r0, h)
+		local c1 = base + dir * (L * D / 2) + perp * (hw * D / 2)
+		local c2 = base + dir * (L * D / 2) - perp * (hw * D / 2)
+		make("WedgePart", Vector3.new(th * D, hw * D, L * D), CFrame.fromMatrix(c1, outV, perp, -dir), GOLD, Enum.Material.Metal, 0.5)
+		make("WedgePart", Vector3.new(th * D, hw * D, L * D), CFrame.fromMatrix(c2, -outV, -perp, -dir), GOLD, Enum.Material.Metal, 0.5)
+	end
+	-- laurel: six leaves a side up the field's rim, each tilted along the branch
+	for _, side in { -1, 1 } do
+		for i = 0, 5 do
+			local a = math.rad(-110 + i * 27) -- from the bottom up the side
+			local x, y = side * math.cos(a + math.pi / 2) * 0.29, math.sin(a + math.pi / 2) * -0.29
+			local tang = (right * (side * -math.sin(a + math.pi / 2)) + up * (-math.cos(a + math.pi / 2))).Unit
+			local leafDir = (tang * 0.8 + (right * side) * 0.45).Unit
+			local yv = outV:Cross(leafDir)
+			make("Part", Vector3.new(0.025 * D, 0.045 * D, 0.11 * D), CFrame.fromMatrix(at2(x, y, 0.135), outV, yv, outV:Cross(yv)), GOLD, Enum.Material.Metal, 0.45)
+		end
+	end
+	for _, p in out do
+		p.Parent = anchor
+	end
+	return out
+end
+
+-- the glove's emblem on the back of the hand (an art sticker or a 3D badge), on cf, `size` studs across
+function GloveSkin.emblem(anchor: BasePart, g, cf: CFrame, size: number)
+	if g and g.Badge then
+		GloveSkin.art(anchor, nil, cf, size) -- (clears an old one)
+		local parts = badgeParts(anchor, cf, size)
+		badgeOf[anchor] = parts
+		attach(anchor, parts)
+	else
+		GloveSkin.art(anchor, g and g.Art, cf, size)
+	end
+end
+
 -- the art emblem: a square panel `size` studs wide at cf (its -Z / Front face shows the emblem: point cf's look
 -- vector OUT of the back of the hand, its up vector to the fingers; cf must be right-handed). It is welded to `anchor`, shows and hides with it,
 -- and goes when GloveSkin.clear(anchor) runs or the anchor is destroyed.
@@ -108,6 +211,10 @@ function GloveSkin.art(anchor: BasePart, id: number?, cf: CFrame, size: number):
 		artOf[anchor]:Destroy()
 		artOf[anchor] = nil
 	end
+	for _, p in badgeOf[anchor] or {} do
+		p:Destroy()
+	end
+	badgeOf[anchor] = nil
 	if not id or id == 0 then
 		return nil
 	end
@@ -130,11 +237,7 @@ function GloveSkin.art(anchor: BasePart, id: number?, cf: CFrame, size: number):
 	p.Parent = anchor
 	artOf[anchor] = p
 	-- the decal is listed on the anchor, so it follows the anchor's visibility
-	local list = texOf[anchor] or {}
-	table.insert(list, dec)
-	texOf[anchor] = list
-	hook(anchor)
-	sync(anchor)
+	attach(anchor, { dec })
 	return p
 end
 
@@ -172,10 +275,10 @@ function GloveSkin.hand(g, at: CFrame, k: number, parent: Instance?): Model
 			shell = p
 		end
 	end
-	if shell and g.Art then
+	if shell and (g.Art or g.Badge) then
 		-- over the padded back (pads top out at z 0.25 in model units), the emblem's top towards the fingers
 		local cf = at * CFrame.fromMatrix(Vector3.new(0, 0.08, 0.262) * k, -Vector3.xAxis, Vector3.yAxis, -Vector3.zAxis)
-		GloveSkin.art(shell, g.Art, cf, 0.6 * k)
+		GloveSkin.emblem(shell, g, cf, 0.6 * k)
 	end
 	m.PrimaryPart = shell
 	m.Parent = parent

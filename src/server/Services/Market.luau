@@ -402,7 +402,7 @@ function Market.start()
 			-- the emblem on the back pad (the pad's outer face, away from the palm; its top towards the fingers)
 			local pad = hand:FindFirstChild(side:gsub("Hand", "") .. "GloveBackPad")
 			local palm = hand:FindFirstChild(side:gsub("Hand", "") .. "GlovePalm")
-			if pad and palm and back and g.Art then
+			if pad and palm and back and (g.Art or g.Badge) then
 				local out = pad.Position - palm.Position
 				local tip = hand:FindFirstChild(side:gsub("Hand", "") .. "TipsFront")
 				local up = if tip then palm.Position - tip.Position else hand.CFrame.UpVector
@@ -412,7 +412,7 @@ function Market.start()
 				local pos = pad.Position + out * (thick / 2 + 0.004)
 				-- (the fingers point down the hand: the emblem's top is towards the wrist, -up flips it to the fingers)
 				local u = -up
-				GloveSkin.art(back, g.Art, CFrame.fromMatrix(pos, u:Cross(-out), u, -out), 0.2)
+				GloveSkin.emblem(back, g, CFrame.fromMatrix(pos, u:Cross(-out), u, -out), 0.2)
 			elseif back then
 				GloveSkin.art(back, nil, CFrame.identity, 0)
 			end

@@ -4,7 +4,10 @@
 --   Pattern   the finish's name (shop card)       Rarity   a Config/Skins rarity (its name + colour on the card)
 --   Tones     per glove tone (Shared/Modules/GloveSkin): Fabric = the patterned cloth, FabricDark = pads + strap,
 --             Leather = palm + finger tips (a grey leather overlay tinted the tone's colour), Plate / Stitch / Velcro
---   Art       the emblem on the back of the hand (image id), or nil
+--   Art       a sticker emblem on the back of the hand (image id), or nil
+--   Badge     a raised 3D badge there instead, built from Parts by Shared/Modules/GloveSkin ("Laurel")
+-- (user 2026-12-03 round 2: "the glove skins themselves are amazing", the emblems "SO bad": Crimson = a simple red
+-- spider, Aeri = an anime-girl sticker, Gilded = a 3D gold crest, Dawn = none, Koi scrapped for VOLT)
 -- Tiles: tools/skins/glove_recipes.py (Blender, skin_tex.py) + tools/skins/glove_art.py (PIL); renders land in
 -- tools/skins/out/gloves. NO blood / gore / red drips in any image (Roblox moderation, 2026-12-01).
 local rgb = Color3.fromRGB
@@ -15,10 +18,9 @@ local TEX = {
 	gl_blackout = 128466837244095, gl_desert = 71262303200731, gl_arctic = 110168752791428, gl_hazard = 102267034506958,
 	gl_medic = 116346883835593, gl_nightfall = 131041587943025, gl_bone = 112612142893546, gl_crimson = 108641869822202,
 	gl_cryo = 85268554808520, gl_aeri = 104481210323024, gl_gilded = 107229903401017, gl_dawn = 86644987055391,
-	gl_recon = 123580942772674, gl_frontline = 136814528490577, gl_viper = 132475490900073, gl_koi = 94528584638278,
+	gl_recon = 123580942772674, gl_frontline = 136814528490577, gl_viper = 132475490900073, gl_volt = 92012758442881,
 	lt_grain = 95932473404151, lt_suede = 75296909282596, lt_grip = 132391472292743, lt_croc = 136204497604841,
-	art_hazard = 71667654345326, art_phoenix = 80568962526667, art_heartbow = 135323114443506,
-	art_laurel = 116565477166565, art_skyline = 110829622028240, art_koi = 136436139984212,
+	art_hazard = 71667654345326, art_spider = 111797528747901, art_girl = 83527256069941,
 }
 
 -- the patterned cloth (Tile = hand widths per tile)
@@ -104,7 +106,7 @@ S.Bone = { Pattern = "IVORY CROC", Rarity = "Unique", Tones = {
 	Stitch = solid(rgb(96, 74, 52)),
 	Velcro = solid(rgb(64, 50, 38), M.Fabric),
 } }
-S.Crimson = { Pattern = "EMBER WEB", Rarity = "Exclusive", Art = TEX.art_phoenix, Tones = {
+S.Crimson = { Pattern = "EMBER WEB", Rarity = "Exclusive", Art = TEX.art_spider, Tones = {
 	Fabric = cloth("gl_crimson", rgb(24, 20, 22), 1.3),
 	FabricDark = pad("gl_crimson", rgb(24, 20, 22), 1.3, 0.85),
 	Leather = leather(rgb(34, 30, 32), "grain"),
@@ -121,7 +123,7 @@ S.Cryo = { Pattern = "ICE FACET", Rarity = "Unique", Tones = {
 	Stitch = solid(rgb(120, 220, 255)),
 	Velcro = solid(rgb(60, 90, 120), M.Fabric),
 } }
-S.Aeri = { Pattern = "STITCHED HEARTS", Rarity = "Exclusive", Art = TEX.art_heartbow, Tones = {
+S.Aeri = { Pattern = "STITCHED HEARTS", Rarity = "Exclusive", Art = TEX.art_girl, Tones = {
 	Fabric = tinted(cloth("gl_aeri", rgb(255, 196, 222), 2.0), rgb(255, 205, 228)),
 	FabricDark = pad("gl_aeri", rgb(255, 196, 222), 2.0, 0.92, nil, nil, rgb(255, 205, 228)),
 	Leather = leather(rgb(206, 172, 236), "suede"),
@@ -129,7 +131,7 @@ S.Aeri = { Pattern = "STITCHED HEARTS", Rarity = "Exclusive", Art = TEX.art_hear
 	Stitch = solid(rgb(255, 255, 255)),
 	Velcro = solid(rgb(255, 140, 200), M.Fabric),
 } }
-S.Gilded = { Pattern = "GUILLOCHE", Rarity = "Exclusive", Art = TEX.art_laurel, Tones = {
+S.Gilded = { Pattern = "GUILLOCHE", Rarity = "Exclusive", Badge = "Laurel", Tones = {
 	Fabric = cloth("gl_gilded", rgb(230, 180, 60), 1.0, M.SmoothPlastic, 0.2),
 	FabricDark = pad("gl_gilded", rgb(230, 180, 60), 1.0, 0.8, M.SmoothPlastic, 0.2),
 	Leather = leather(rgb(30, 26, 22), "grain"),
@@ -137,7 +139,7 @@ S.Gilded = { Pattern = "GUILLOCHE", Rarity = "Exclusive", Art = TEX.art_laurel, 
 	Stitch = solid(rgb(246, 206, 96)),
 	Velcro = solid(rgb(22, 20, 18), M.Fabric),
 } }
-S.Dawn = { Pattern = "SUNRISE", Rarity = "Exclusive", Art = TEX.art_skyline, Tones = {
+S.Dawn = { Pattern = "SUNRISE", Rarity = "Exclusive", Tones = {
 	Fabric = cloth("gl_dawn", rgb(200, 60, 96), 1.5),
 	FabricDark = pad("gl_dawn", rgb(200, 60, 96), 1.5, 0.8),
 	Leather = leather(rgb(70, 30, 84), "grain"),
@@ -169,13 +171,14 @@ S.Viper = { Pattern = "SNAKESKIN", Rarity = "Epic", Tones = {
 	Stitch = solid(rgb(186, 230, 80)),
 	Velcro = solid(rgb(14, 28, 18), M.Fabric),
 } }
-S.Koi = { Pattern = "KOI WAVES", Rarity = "Legendary", Art = TEX.art_koi, Tones = {
-	Fabric = cloth("gl_koi", rgb(30, 50, 110), 1.2),
-	FabricDark = pad("gl_koi", rgb(30, 50, 110), 1.2, 0.85),
-	Leather = leather(rgb(30, 40, 78), "grain"),
-	Plate = solid(rgb(255, 120, 36), M.Metal, 0.15),
-	Stitch = solid(rgb(255, 140, 50)),
-	Velcro = solid(rgb(18, 26, 60), M.Fabric),
+-- VOLT (replaces the scrapped KOI, never sold): a dark circuit board, cyan traces, amber power lines, chips
+S.Volt = { Pattern = "CIRCUIT TRACE", Rarity = "Epic", Tones = {
+	Fabric = cloth("gl_volt", rgb(14, 22, 38), 1.3),
+	FabricDark = pad("gl_volt", rgb(14, 22, 38), 1.3, 0.8),
+	Leather = leather(rgb(26, 32, 44), "grip", 0.35),
+	Plate = solid(rgb(40, 220, 255), M.Neon),
+	Stitch = solid(rgb(255, 186, 40)),
+	Velcro = solid(rgb(12, 16, 24), M.Fabric),
 } }
 
 return S

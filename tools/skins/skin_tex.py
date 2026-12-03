@@ -169,6 +169,9 @@ def srgb_to_lin(c):
 # ---------------------------------------------------------------- skins (tools/skins/recipes.py)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from recipes import SKINS  # noqa: E402
+from glove_recipes import GLOVES  # noqa: E402
+
+SKINS = {**SKINS, **GLOVES}  # the glove tiles (gl_*, lt_*) render the same way
 
 
 

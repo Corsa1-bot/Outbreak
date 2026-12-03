@@ -334,12 +334,15 @@ local function panel()
 			table.insert(perkItems, { "UNLOCK " .. it.Name, "Item:" .. it.Key })
 		end
 	end
+	fold("GIVE PERK +", 19, perkItems, 500)
+	-- every glove skin in Config/Market.Gloves (new ones show up by themselves; Standard is free for everyone)
+	local gloveItems = {}
 	for _, g in MarketCfg.Gloves do
 		if g.Credits ~= 0 then
-			table.insert(perkItems, { string.upper(g.Name) .. " GLOVES", "Glove:" .. g.Key })
+			table.insert(gloveItems, { string.upper(g.Name) .. " GLOVES" .. (if g.Pattern then " (" .. g.Pattern .. ")" else ""), "Glove:" .. g.Key })
 		end
 	end
-	fold("GIVE PERK +", 19, perkItems, 500)
+	fold("GIVE GLOVES +", 19, gloveItems, 600)
 	local gunItems = {}
 	for _, key in keys do
 		table.insert(gunItems, { string.upper(Weapons[key].Name), "Weapon:" .. key })

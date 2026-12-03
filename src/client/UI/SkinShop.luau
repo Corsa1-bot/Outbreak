@@ -22,6 +22,7 @@ local Net = require(script.Parent.Parent.Net)
 local Market = require(ReplicatedStorage.Shared.Config.Market)
 local SkinCfg = require(ReplicatedStorage.Shared.Config.Skins)
 local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
+local GloveSkin = require(ReplicatedStorage.Shared.Modules.GloveSkin)
 
 local player = Players.LocalPlayer
 local LEFT = Enum.TextXAlignment.Left
@@ -102,9 +103,13 @@ local function itemTile(item: string, order: number)
 		sub, subC = SkinCfg.Rarities[sk.Rarity].Name .. " SKIN", SkinCfg.Rarities[sk.Rarity].Color
 		nameT = sk.Name
 	elseif kind == "Glove" and Market.GloveByKey[key] then
-		sw.BackgroundColor3 = Market.GloveByKey[key].Color
-		sub, subC = "GLOVES", Theme.Khaki
-		nameT = Market.GloveByKey[key].Name
+		local g = Market.GloveByKey[key]
+		local cloth = GloveSkin.tone(g, "Fabric")
+		sw.BackgroundColor3 = g.Color
+		sw.Image = if cloth and cloth.Tex and cloth.Tex ~= 0 then "rbxassetid://" .. cloth.Tex else ""
+		local r = SkinCfg.Rarities[g.Rarity or ""]
+		sub, subC = (if r then r.Name .. " " else "") .. "GLOVES", if r then r.Color else Theme.Khaki
+		nameT = g.Name
 	end
 	txt({ Text = nameT, TextSize = 18, TextXAlignment = LEFT, Position = UDim2.fromOffset(54, 4), Size = UDim2.fromOffset(142, 22), TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
 	txt({ Text = sub, FontFace = Theme.Body, TextSize = 14, TextColor3 = subC, TextXAlignment = LEFT, Position = UDim2.fromOffset(54, 26), Size = UDim2.fromOffset(142, 18), Parent = f })
@@ -329,11 +334,24 @@ local order = 0
 for _, g in Market.Gloves do
 	order += 1
 	local f = card(gloveList, order, 220)
-	local sw = new("Frame", { Position = UDim2.fromOffset(16, 16), Size = UDim2.fromOffset(188, 86), BackgroundColor3 = g.Color, BorderSizePixel = 0, Parent = f }, {
+	-- the glove itself in its skin (Shared/Modules/GloveSkin), lying across the card, back of the hand up
+	local sw = new("ViewportFrame", {
+		Position = UDim2.fromOffset(16, 16), Size = UDim2.fromOffset(188, 86), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.2,
+		BorderSizePixel = 0, Ambient = Color3.fromRGB(150, 150, 156), LightColor = Color3.fromRGB(255, 250, 240),
+		LightDirection = Vector3.new(-0.5, -1, -0.7), Parent = f,
+	}, {
 		new("UICorner", { CornerRadius = UDim.new(0, 4) }),
 	})
-	if g.Reflectance then
-		new("UIGradient", { Rotation = 30, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, g.Color), ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, g.Color) }), Parent = sw })
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 30
+	cam.CFrame = CFrame.lookAt(Vector3.new(0.1, 1.6, 2.8), Vector3.new(0.1, 0, 0))
+	cam.Parent = sw
+	sw.CurrentCamera = cam
+	GloveSkin.hand(g, CFrame.Angles(0, 0, -math.pi / 2) * CFrame.Angles(0.5, 0, 0), 1, sw)
+	local rar = SkinCfg.Rarities[g.Rarity or ""]
+	if rar then
+		new("Frame", { Position = UDim2.fromOffset(16, 100), Size = UDim2.fromOffset(188, 3), BackgroundColor3 = rar.Color, BorderSizePixel = 0, Parent = f })
+		txt({ Text = rar.Name .. (if g.Pattern then "  ·  " .. g.Pattern else ""), FontFace = Theme.Body, TextSize = 13, TextColor3 = rar.Color, TextXAlignment = LEFT, Position = UDim2.fromOffset(22, 18), Size = UDim2.fromOffset(180, 16), Parent = f })
 	end
 	txt({ Text = g.Name, TextSize = 24, TextXAlignment = LEFT, Position = UDim2.fromOffset(16, 106), Size = UDim2.fromOffset(188, 30), Parent = f })
 	local sub = txt({ FontFace = Theme.Body, TextSize = 17, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(16, 134), Size = UDim2.fromOffset(188, 22), Parent = f })

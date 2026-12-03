@@ -72,7 +72,12 @@ local function rewardCell(item, x, y, premium)
 		label = sk.Name
 	elseif kind == "Glove" and Market.GloveByKey[key] then
 		local g = Market.GloveByKey[key]
-		new("Frame", { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 58), BackgroundColor3 = g.Color, BorderSizePixel = 0, Parent = f })
+		local cloth = g.Tones and g.Tones.Fabric -- (the glove's pattern tile, Config/GloveSkins)
+		new("ImageLabel", {
+			Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 58), BackgroundColor3 = g.Color, BorderSizePixel = 0,
+			Image = if cloth and cloth.Tex and cloth.Tex ~= 0 then "rbxassetid://" .. cloth.Tex else "", ScaleType = Enum.ScaleType.Tile,
+			TileSize = UDim2.fromOffset(60, 60), Parent = f,
+		})
 		label = g.Name .. " GLOVES"
 	elseif kind == "Money" then
 		txt({ Text = "$" .. commas(tonumber(key) or 0), TextSize = 30, TextColor3 = Theme.Money, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 40), Parent = f })

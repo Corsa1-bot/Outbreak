@@ -198,6 +198,12 @@
 - Humanoid:ChangeState(FallingDown) knocks a zombie down even with FallingDown disabled (Blast's gust does this); it gets up only through GettingUp, so GettingUp must stay enabled (off = stuck down for good, measured). Zombie states are now one list: Shared/Modules/Zombies.UNUSED_STATES.
 - Animator.EvaluationThrottled stayed false for every zombie at 100-130 studs in Studio Play (PreferLodEnabled true): don't count on the engine's animation LOD there.
 
+## 2026-12-03 glove skins (glove-skins)
+- User: cosmetics are "super high quality", not "basic colours": write a short brief first (assets/gloves/BRIEF.md), give every item its OWN pattern family (no two that read the same), layer it (base pattern + motif + crisp accent lines + subtle grain), contrast materials (cloth / leather overlay / metal trims), and put ARTWORK on some (emblems). Look at each tile at full size before upload: the hex weave read as flat grey until its edge thresholds were measured (numpy) instead of guessed.
+- Seamless sheared/tilted tiles: any slant must shift by an EVEN number of rows across the tile when rows alternate (the tape wrap seamed with 5 rows and a slope of 1).
+- Decals/Textures ignore their part's LocalTransparencyModifier: glove textures and emblem decals follow their part through property signals (Shared/Modules/GloveSkin sync); an emblem sits on its own Transparency 1 panel and follows its ANCHOR's visibility, not the panel's.
+- User (round 2): "the glove skins themselves are amazing", the emblems "SO bad" (phoenix, heart-bow, flat laurel, skyline, koi). Flat medallion stickers read cheap: emblems are a clean single silhouette (Crimson's red spider), a proper die-cut sticker with a white border (Aeri's anime girl), or real geometry (Gilded's raised Parts crest with metal bevels); no emblem beats a busy one (Dawn).
+
 ## 2026-12-03 spawn formation (spawn-formation)
 - Players are spawned one Launch.play at a time (Studio party loop, GameServer.begin), so a formation sized from "players already in the match" lays the first one out as solo. Launch.playAll -> Match.expect(#squad) sizes it before the first spawn; slots are join order and kept for respawns.
 - GetPartBoundsInBox tests BOUNDING boxes: the Last Stop floor mesh (201x10x78) "overlapped" every body box at the spawn, so every slot collapsed to the centre. Room/clearance checks use GetPartsInPart (real collision geometry) or a Blockcast.

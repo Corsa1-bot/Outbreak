@@ -54,6 +54,7 @@ end
 -- wear the equipped glove (user 2026-12-02: the simple hands showed no glove): the fist + curled fingers in the glove's
 -- colour, the knuckle row as the hard guard plates, the thumb in leather, the cuff as the wrist strap
 local Market = require(game:GetService("ReplicatedStorage").Shared.Config.Market)
+local GloveSkin = require(game:GetService("ReplicatedStorage").Shared.Modules.GloveSkin)
 local function wear()
 	local me = game:GetService("Players").LocalPlayer
 	local g = Market.GloveByKey[me:GetAttribute("Gloves") or ""] or Market.GloveByKey[Market.DefaultGlove]
@@ -69,6 +70,22 @@ local function wear()
 			else
 				f.Color, f.Material = g.Color, mat
 			end
+		end
+		-- a glove skin (Config/GloveSkins): its tones + the cloth pattern laid out on the fist
+		local frame, unit = a.fist.CFrame, math.max(a.fist.Size.X, a.fist.Size.Y, a.fist.Size.Z)
+		local function tone(p, name)
+			local t = GloveSkin.tone(g, name)
+			if t then
+				GloveSkin.paint(p, t, frame, unit)
+			else
+				GloveSkin.clear(p)
+			end
+		end
+		tone(a.fist, "Fabric")
+		tone(a.cuff, "FabricDark")
+		tone(a.thumb, "Leather")
+		for i, f in a.fingers do
+			tone(f, if i <= 4 then "Plate" else "Fabric")
 		end
 	end
 end

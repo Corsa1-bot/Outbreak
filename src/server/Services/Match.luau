@@ -59,6 +59,7 @@ end
 
 local function spawnPlayer(player)
 	local slot = slotOf(player)
+	player:SetAttribute("SquadSlot", slot) -- (client UI/TeamBar: teammates' panels in join order)
 	player:LoadCharacter()
 	local char = player.Character
 	local hum = char:FindFirstChildOfClass("Humanoid")
@@ -111,6 +112,7 @@ local function gameOver()
 	task.wait(GAME_OVER_TIME)
 	for _, p in Survivors.list() do
 		Survivors.remove(p)
+		p:SetAttribute("SquadSlot", nil)
 		if p.Character then
 			p.Character:Destroy()
 		end

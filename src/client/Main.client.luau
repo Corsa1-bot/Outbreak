@@ -29,6 +29,7 @@ require(Client.FX.Others).start() -- teammates' guns, shots and shot sounds (co-
 require(Client.UI.Play.Flow)
 require(Client.UI.RoundCounter)
 require(Client.UI.PointsBar)
+require(Client.UI.TeamBar) -- co-op: teammates' points + health above ours
 require(Client.UI.WeaponCard)
 require(Client.UI.Hitmarker)
 require(Client.UI.ActionPrompt)

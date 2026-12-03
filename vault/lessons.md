@@ -137,6 +137,7 @@
 - Take TestLock BEFORE touching the Outbreak-studio checkout, even for a second: a checkout under another lane's Play swapped its branch (restored from `git -C ../Outbreak-studio reflog`).
 - Per-frame loops for things far from the camera are the cheap wins: the menu-campfire sitters were posed every frame of a match (0.23 ms). Gate any new per-frame visual on distance / screen.
 - Short-lived FX go through pools + FX/Quality caps (Fx.burst, blood drops, discs, casings, teammate tracers, Sfx voices). A zombie body is ~77 parts: placing and shadowing it is what costs.
+- Normal zombies too: #480's per-frame root write (snapshot blend) froze walking zombies on screen (0% / 50% of frames moving vs 100% / 100% left to Roblox, same horde). World/ZombieSmooth now only draws boss leaps. A/B smoothness = count frames each on-screen walking root moves, probed at RenderPriority.Last, with the player teleported away (/open first) so the horde keeps walking.
 
 ## 2026-12-03 boss smooth (boss-smooth)
 - Never write a server-owned, unanchored root's CFrame on the client every frame: Roblox's own interpolation eases from wherever the part is, so the snapshot blend fed on its own writes and the drawn boss crawled/froze for seconds then jumped (Studio: client frozen 2 s while the server boss moved 22 studs; untouched, 181/182 frames moved). Visual-only changes go on joints (Root Motor6D Transform); only ANCHORED roots (leaps) may be drawn from a shared curve.

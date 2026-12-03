@@ -576,29 +576,54 @@ Poses.RELOAD.Kestrel = function(arg)
 	return kestrel(arg, true)
 end
 -- Longbow (bolt-action, a box mag under the receiver; user 2026-12-03 "the arms are off the gun completely and its not
--- smooth"): the plain swap rolled the long rifle 26 deg about the elbow, so it swung up and right with the right hand
--- off the screen while the left was at the pocket. Now a small, low tilt keeps the gun where it is with the right hand on
--- its grip; the left hand takes the mag straight out, fetches the fresh one, seats it (the gun bucks) and goes back to the
--- fore-end; then the right hand chambers a round with the same bolt cycle as after a shot (t.boltAt: Viewmodel runs the
--- cycle from that u). The swap runs in LONGBOW_SWAP of the time, the bolt after it.
-local LONGBOW_SWAP = 0.7
--- (the tilt turns the gun about the elbow, 0.6 behind and 0.35 under the grip: its offset is the one that keeps the grip,
--- and so the right hand, where it is (R * ELBOW - ELBOW), lifted 0.02; the plain swap's moved the grip 0.12 up-right)
-local longbow = swapSpec({ tilt = { V(-0.046, -0.073, -0.059), V(8, 4, -14) }, clear = 0.1, fetch = 0.13, magGap = 0.05,
-	seat = { V(0, 0.03, 0.01), V(5, 0, 1.5) } })
-Poses.RELOAD.Longbow = function(arg)
-	local t = longbow(arg, false) -- the tac path (no charge: the bolt does it)
-	local k = LONGBOW_SWAP
-	for _, track in { t.hand, t.grip, t.arm, t.cues } do
-		for _, key in track do
-			key[1] *= k
-		end
+-- smooth", lead brief: "left on its grip, right doing the load"): the plain swap rolled the long rifle 26 deg about the
+-- elbow, so it swung up and right off the screen while the left hand went to the pocket. Now the left hand stays on the
+-- fore-end and the gun only tips a little about the grip; the right hand (the bolt cycle's R6 arm, Viewmodel boltHand)
+-- leaves the grip for the mag, thumbs the release, draws it straight down out of the well, flicks it away off the bottom
+-- right, comes back with the fresh one lined up under the well (a beat), drives it home (the gun bucks) and goes from the
+-- mag straight onto the knob: the bolt cycle chambers a round (t.boltAt). t.right: the hand track is the right fist's
+-- (arg.rightAt, arg.rightFade); the left keeps its hold. Spots in grip space from SIMPLE.Longbow.
+do
+	local SIDE = V(0.1, -0.02, 0.02) -- the fist off the mag's spot: on its right, so the mag rides in the hand's left
+	local GRIP = V(0.14, 0.03, 0) -- the fist beside the grip (as the bolt cycle starts from)
+	local POCKET = V(0.55, -0.95, 0.35) -- off the bottom right
+	-- the tilt turns the gun about the elbow (0.6 behind, 0.35 under the grip): its offset keeps the grip where it is
+	-- (R * ELBOW - ELBOW, lifted 0.02); the plain swap's moved the grip 0.12 up-right
+	local T, TR = V(-0.046, -0.073, -0.059), V(8, 4, -14)
+	local SP, SR = V(0, 0.03, 0.01), V(5, 0, 1.5) -- the buck as it seats
+	Poses.RELOAD.Longbow = function(arg)
+		local out = arg.out
+		local at = arg.mag - arg.rest + out * 0.05 -- the hand's spot on the mag (0.05 under: the fist sat in the mag it carried)
+		local home = GRIP - arg.rest - SIDE
+		local clear = at + out * 0.13
+		local pocket = POCKET - arg.rest - SIDE
+		local under = at + out * 0.15
+		local hand = {
+			{ 0, home }, { 0.04, home, stop = true }, { 0.1, at + V(0.1, -0.1, 0.06) }, { 0.15, at, stop = true },
+			{ 0.17, at + out * 0.025 }, -- the thumb on the release: a tug
+			{ 0.22, clear }, { 0.25, clear + out * 0.02 }, -- straight out of the well
+			{ 0.29, clear + out * 0.02 + V(0.18, -0.12, 0.04) }, -- the flick
+			{ 0.35, pocket }, { 0.4, pocket, stop = true },
+			{ 0.46, under + V(0.1, -0.06, 0.02) }, { 0.5, under, stop = true }, -- lined up under the well, a beat
+			{ 0.53, at + out * 0.06 }, { 0.555, at - out * 0.004 }, { 0.58, at, stop = true }, -- home, a hair past
+		}
+		local grip = {
+			key(0, Z, Z), key(0.05, T * -0.08, TR * -0.1), key(0.12, T * 0.6, TR * 0.6), key(0.16, T * 1.06, TR * 1.08), key(0.19, T, TR, true),
+			key(0.21, T + V(0, -0.012, 0.008), TR + V(-2.5, 0, 0)), key(0.25, T, TR), -- the tug as it comes free
+			key(0.29, T + V(0.005, 0, 0), TR + V(0, 0, -2)), key(0.33, T, TR), -- the flick
+			key(0.5, T, TR, true), key(0.555, T + SP, TR + SR), key(0.59, T - SP * 0.25, TR - SR * 0.25), -- driven home: the buck
+			key(0.64, T * 0.3, TR * 0.3), key(0.72, Z, Z), -- back to the hold under the bolt cycle
+		}
+		return {
+			right = true, side = SIDE, magHand = at, hand = hand, grip = grip,
+			rightFade = { { 0, 0 }, { 0.02, 0, stop = true }, { 0.09, 1, stop = true }, { 1, 1 } },
+			arm = { { 0, 0 }, { 1, 0 } }, -- the left keeps its hold
+			cues = { { 0.15, "MagGrab" }, { 0.17, "MagRelease" }, { 0.21, "MagPull" }, { 0.29, "MagToss" }, { 0.5, "MagCatch" },
+				{ 0.555, "MagIn" }, { 0.58, "Belt" } },
+			magOff = 0.17, tossAt = 0.29, newAt = 0.4, magHome = 0.555,
+			boltAt = 0.6, -- from the seated mag onto the knob: the bolt cycle
+		}
 	end
-	t.magOff, t.tossAt, t.newAt, t.magHome = t.magOff * k, t.tossAt * k, t.newAt * k, t.magHome * k
-	-- the loading arm held at 1 between stops (the tac track's keys overshot it to 1.19)
-	t.arm = { { 0, 0 }, { 0.056, 0, stop = true }, { 0.14, 1, stop = true }, { 0.5, 1, stop = true }, { 0.62, 0 } }
-	t.boltAt = 0.6 -- the right hand leaves the grip for the knob as the left settles on the fore-end
-	return t
 end
 -- Bulwark (7.62): the fresh mag comes in nose-forward and rocks back into the well; a heavier buck; side charging handle
 Poses.RELOAD.Bulwark = swapSpec({ tilt = RIFLE_LAB, boltTilt = RIFLE_SLAP, fetch = 0.13, clear = 0.065, lineup = 0.1, early = 0.82, wrap = V(-0.04, -0.14, 0.04),
@@ -699,6 +724,11 @@ local function swapTrack(u, arg)
 	arg.magAt = inHand and p - t.magHand or Vector3.zero
 	arg.arm = track(u, t.arm)
 	arg.rightOff = t.rightOff and track(u, t.rightOff) or 0 -- (Viewmodel: the right hand's simple arm, 0..1)
+	if t.right then
+		-- the right hand does the load (Longbow): the track is its fist's, the left keeps its hold
+		arg.rightAt, arg.rightFade = p + t.side, math.clamp(track(u, t.rightFade), 0, 1)
+		return gripTrack(u, t.grip), ID, 0, u >= t.tossAt and u < t.newAt, false, 0
+	end
 	return gripTrack(u, t.grip), CFrame.new(p), 0, u >= t.tossAt and u < t.newAt, false, 0
 end
 

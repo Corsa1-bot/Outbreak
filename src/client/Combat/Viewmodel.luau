@@ -722,13 +722,21 @@ end
 
 local boltFade = 0
 local dev -- (Studio tuning, below)
-local function boltHand(gun, c, cam, scoped)
+local function boltHand(gun, c, cam, scoped, held)
 	-- the posed right hand and the block arm cross-fade as the hand leaves the grip (and back), and the block arm starts
 	-- along the posed forearm, so nothing pops (review 2026-11-28: a sleeve block appeared bottom-right at the swap)
-	local reach = c > 0 and c < 1 and Poses.track(c, BOLT_KEYS.reach) or 0
+	-- held = a reload whose right hand does the load (Poses.RELOAD.Longbow, arg.u = its progress): before its bolt the fist
+	-- carries the mag (arg.rightAt, grip space off arg.rest); its cycle then starts from the seated mag, the arm still shown
+	local carry = held ~= nil and held.u < held.track.boltAt
+	local reach = not carry and c > 0 and c < 1 and Poses.track(c, BOLT_KEYS.reach) or 0
 	local on = boltFist ~= nil and not scoped and gun.knob ~= nil
 	local start = dev.boltOn or BOLT_ON
 	local fade = on and math.clamp(math.min(c - start, 1 - start - c) / BOLT_FADE, 0, 1) or 0
+	if carry then
+		fade = on and held.rightFade or 0
+	elseif held and on and c >= 0 and c < 0.5 then
+		fade = 1
+	end
 	fade = fade * fade * (3 - 2 * fade)
 	if fade ~= boltFade then
 		boltFade = fade
@@ -745,6 +753,9 @@ local function boltHand(gun, c, cam, scoped)
 	local g = dev.boltGrab or BOLT_GRAB
 	local knob = gun.knob.Position + hand:VectorToWorldSpace(Vector3.new(g.X, g.Y, g.Z))
 	local grip = arms.grip and arms.grip.WorldPosition + hand.RightVector * 0.14 + hand.UpVector * 0.03 or knob
+	if held and (carry or c < 0.5) then
+		grip = (arms.root.CFrame * arms.rootToGrip):PointToWorldSpace(held.rest + held.rightAt)
+	end
 	-- the fist comes up from below the screen to its path as it reaches (and drops back as it lets go)
 	-- (the drop follows the reach, not the fade, and is small: 0.5 tied to the 0.14 s fade fell 0.37 of the screen in 0.05 s;
 	-- the way in peaks at 0.104 / 0.117 / 0.132 for a drop of 0 / 0.05 / 0.1, gate E22)
@@ -2406,7 +2417,12 @@ local function update(dt)
 		local back = c >= 0 and c < 1 and Poses.track(c, BOLT_KEYS.back) or 0
 		gun.Bolt.C0 = CFrame.new(gun.boltPivot) * CFrame.fromAxisAngle(gun.boltAxis, BOLT_LIFT * lift) * CFrame.new(-gun.boltPivot)
 			* CFrame.new(gun.boltAxis * BOLT_TRAVEL * back) * gun.BoltBase
-		boltHand(gun, c, cam, arms.scoped)
+		local held = action and action.pose == Poses.magSwap and type(action.arg) == "table" and action.arg.track
+			and action.arg.track.right and action.arg or nil
+		if held then
+			held.u = (now - action.start) / action.dur
+		end
+		boltHand(gun, c, cam, arms.scoped, held)
 	elseif gun.Bolt then
 		local t, pull = now - shotAt, now - boltPullAt
 		local z = t < 0.06 and BOLT_KICK * (1 - t / 0.06) or 0

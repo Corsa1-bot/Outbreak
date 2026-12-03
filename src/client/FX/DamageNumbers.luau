@@ -26,7 +26,7 @@ local MERGE = 0.06 -- s: pellets of one shot land together
 local STYLE = {
 	body = { size = 22, pop = 1.4, stroke = 2, life = 0.6, rise = 46, dy = 8, side = { 18, 40 }, drift = 24, color = Theme.Text, z = 1 },
 	head = { size = 27, pop = 1.7, stroke = 2, life = 0.6, rise = 46, dy = 8, side = { 18, 40 }, drift = 24, color = Theme.Headshot, z = 2 },
-	points = { size = 31, pop = 1.5, stroke = 2.5, life = 0.9, rise = 52, dy = 40, side = { 0, 8 }, drift = 10, color = Theme.Gold, z = 3 },
+	points = { size = 31, pop = 1.5, stroke = 2.5, life = 0.9, rise = 52, dy = 54, side = { 0, 8 }, drift = 10, color = Theme.Gold, z = 3 },
 }
 DamageNumbers.STYLE = STYLE
 

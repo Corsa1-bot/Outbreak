@@ -163,3 +163,5 @@
 ## 2026-12-03 headshots (headshots)
 - User: "headshotting with any gun/melee needs a hs multiplier and the hitmarker a different colour than white". Melee (kind "knife") skipped every zone multiplier and HitConfirm only said "head" on gun KILLS: now melee head x Zombies.MeleeHeadMult, HitConfirm carries head = the server's zone call on every hit, UI/Hitmarker paints it red (Theme.Headshot).
 - User: damage fly-offs on every hit (small, Theme font, head red, body white with outline). FX/DamageNumbers draws pooled labels on the HUD ScreenGui at the hit's screen point: AlwaysOnTop BillboardGuis render NOTHING in Studio Play captures (a plain probe too; AlwaysOnTop = false showed).
+- Spawn camera fly-in: player controls off and the root held in place until the hand-back (user 2026-12-03: "when camera comes into the player dont let the player move its model").
+- Round 1: zombies start ~10 s after the intro (Rounds.FirstSpawnGap), about 19 s after joining (user 2026-12-03: still too quick).

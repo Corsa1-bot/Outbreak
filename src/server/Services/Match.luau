@@ -128,7 +128,7 @@ local function runGame()
 			-- round 1 is the match intro: the big ROUND 1 reveal + the radio line (client UI/RoundIntro)
 			Freeze.wait(if round == 1 then Rounds.IntroTime else Rounds.StartTime)
 		end
-		Zombies.runRound(round, #Survivors.list(), Survivors.anyStanding, Rounds.SpawnGap)
+		Zombies.runRound(round, #Survivors.list(), Survivors.anyStanding, if round == 1 then Rounds.FirstSpawnGap else Rounds.SpawnGap)
 		if not Survivors.anyStanding() then
 			-- everyone down or dead: a moment on the downed screen, then game over
 			task.wait(Survival.SoloDelay)

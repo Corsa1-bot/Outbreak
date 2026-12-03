@@ -19,14 +19,15 @@ local FirstPerson = require(script.Parent.FirstPerson)
 local player = Players.LocalPlayer
 local rad, cos, sin, pi = math.rad, math.cos, math.sin, math.pi
 
--- at full sprint, Bob setting 1
+-- at full sprint, Bob setting 1. User 2026-12-03 after the first Play: "a bit too much, lower it a bit more" -> every
+-- amount is 55 % of the first pass (Lift 0.11, Sway 0.07, Roll 1.3, Nod 0.45, Lean 1.5, Fov 5); easing unchanged.
 local TUNE = {
-	Lift = 0.11, -- studs up / down each step (0.22 peak to peak), lowest as the foot lands
-	Sway = 0.07, -- studs side to side, one swing per step
-	Roll = 1.3, -- deg roll with the sway
-	Nod = 0.45, -- deg pitch with each step (down as the foot lands)
-	Lean = 1.5, -- deg forward lean (the view tips down a touch)
-	Fov = 5, -- deg FOV push
+	Lift = 0.06, -- studs up / down each step (0.12 peak to peak), lowest as the foot lands
+	Sway = 0.04, -- studs side to side, one swing per step
+	Roll = 0.7, -- deg roll with the sway
+	Nod = 0.25, -- deg pitch with each step (down as the foot lands)
+	Lean = 0.8, -- deg forward lean (the view tips down a touch)
+	Fov = 2.75, -- deg FOV push
 	In = 4, -- ease rates (1/s): sprint start, sprint stop, ADS / ability
 	Out = 6,
 	Cut = 14,

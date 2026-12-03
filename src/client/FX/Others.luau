@@ -13,6 +13,9 @@
 --     rounds, Arc Coil, Gale) draw their own round / bolt / gust from that muzzle (FX/WeaponFX), so only the flash here.
 --     Melee swings come on the same remote ({ swing = n }) and play a swing pose + whoosh.
 --   * this client's own held gun stays hidden (first person shows the viewmodel)
+--   * every teammate's held gun wears THEIR skin (user 2026-12-03: "can't see gun skins of other player that's
+--     holding"): the owner's player attr Skin_<weapon> (replicated) on the HeldGun model (attr Weapon = its name), put
+--     on with Shared/Modules/Skin once per new held model / skin change; no per-frame work. Gloves: Services/Market.
 -- Cost (perf pass #488): states and joints are cached per character; a teammate off screen is skipped, one far away is
 -- re-posed every 3rd frame (its last pose is still written each frame, the Animator would undo it otherwise).
 local Players = game:GetService("Players")
@@ -22,6 +25,7 @@ local RunService = game:GetService("RunService")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Sfx = require(script.Parent.Sfx)
+local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
 local Quality = require(script.Parent.Quality)
 
 local me = Players.LocalPlayer
@@ -654,6 +658,79 @@ function Others.start()
 	end)
 
 	task.spawn(sendLoop)
+
+	-- teammates' skins: re-applied only when the held model or the skin changes (the HeldGun is rebuilt per weapon)
+	local skinned = setmetatable({}, { __mode = "k" }) -- HeldGun -> the skin key on it (false = none)
+	local function skinHeld(char, src)
+		local gun = char.Parent and char:FindFirstChild("HeldGun")
+		if not (gun and gun:IsA("Model")) then
+			return
+		end
+		local name = gun:GetAttribute("Weapon") or char:GetAttribute("Holding")
+		local key = name and src:GetAttribute("Skin_" .. name) or false
+		if skinned[gun] == key then
+			return
+		end
+		skinned[gun] = key
+		Skin.apply(gun, key or nil, name)
+	end
+	local function watchChar(char, src)
+		char.ChildAdded:Connect(function(c)
+			if c.Name == "HeldGun" then
+				task.defer(skinHeld, char, src)
+			end
+		end)
+		char:GetAttributeChangedSignal("Holding"):Connect(function()
+			task.defer(skinHeld, char, src)
+		end)
+		skinHeld(char, src)
+	end
+	local function watchPlayer(p)
+		if p == me and not studio then
+			return -- (our own held gun is hidden)
+		end
+		p.CharacterAdded:Connect(function(char)
+			watchChar(char, p)
+		end)
+		if p.Character then
+			watchChar(p.Character, p)
+		end
+		p.AttributeChanged:Connect(function(attr)
+			if attr:sub(1, 5) == "Skin_" and p.Character then
+				skinHeld(p.Character, p)
+			end
+		end)
+	end
+	for _, p in Players:GetPlayers() do
+		watchPlayer(p)
+	end
+	Players.PlayerAdded:Connect(watchPlayer)
+	if studio then
+		-- the Dev teammates (workspace.DevMates): their skin attrs sit on the rig itself
+		local function watchMates(folder)
+			local function add(char)
+				watchChar(char, char)
+				char.AttributeChanged:Connect(function(attr)
+					if attr:sub(1, 5) == "Skin_" then
+						skinHeld(char, char)
+					end
+				end)
+			end
+			folder.ChildAdded:Connect(add)
+			for _, c in folder:GetChildren() do
+				add(c)
+			end
+		end
+		local mates = workspace:FindFirstChild("DevMates")
+		if mates then
+			watchMates(mates)
+		end
+		workspace.ChildAdded:Connect(function(c)
+			if c.Name == "DevMates" then
+				watchMates(c)
+			end
+		end)
+	end
 
 	-- our own held gun hidden; every teammate posed. The gun's parts (100-380) are looked up once per gun.
 	local gunParts = setmetatable({}, { __mode = "k" }) -- HeldGun model -> its BaseParts

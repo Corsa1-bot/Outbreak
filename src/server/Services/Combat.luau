@@ -15,6 +15,16 @@ local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Combat = {}
 local last = {}
 
+-- tell every other client (FX/Others draws it: shots from the shooter's gun, swings as a pose + whoosh)
+local function toOthers(player, data)
+	local remote = Remotes.get("OthersShot")
+	for _, p in game:GetService("Players"):GetPlayers() do
+		if p ~= player then
+			remote:FireClient(p, data)
+		end
+	end
+end
+
 local function gun(name)
 	local cfg = Weapons[name]
 	return type(cfg) == "table" and cfg.Mag and cfg or nil
@@ -327,10 +337,12 @@ local function onFire(player, name, origin, shots)
 	if (origin - root.Position).Magnitude > 8 then
 		return
 	end
-	-- the shot for everyone else to see and hear (FX/Others): where each bullet ended up
+	-- the shot for everyone else to see and hear (FX/Others): where each bullet / pellet ended up. Area guns only flash
+	-- there: their round / arc / gust (and its sound) comes on WeaponFX from Blast.
+	local area = cfg.Projectile or cfg.Chain or cfg.Cone
 	do
 		local ends = {}
-		for i, s in shots do
+		for i, s in (if area then {} else shots) do
 			if i > 12 then
 				break
 			end
@@ -340,12 +352,7 @@ local function onFire(player, name, origin, shots)
 				table.insert(ends, if typeof(hp) == "Vector3" then hp else origin + dir.Unit * math.min(cfg.Range or 200, 200))
 			end
 		end
-		local others = Remotes.get("OthersShot")
-		for _, p in game:GetService("Players"):GetPlayers() do
-			if p ~= player then
-				others:FireClient(p, { shooter = player, gun = name, origin = origin, ends = ends })
-			end
-		end
+		toOthers(player, { shooter = player, gun = name, origin = origin, ends = ends, area = area and true or nil })
 	end
 	local scale = mag == 1 and Upgrades.stat(player, "LastRoundMult") or 1
 	if cfg.Projectile or cfg.Chain or cfg.Cone then
@@ -468,6 +475,7 @@ local function onMelee(player, name, hits, move)
 	if index then
 		combos[player] = { name = name, i = index, at = os.clock() }
 	end
+	toOthers(player, { shooter = player, gun = name, swing = index or 1 })
 	if cfg.Fuel then
 		local fuel = player:GetAttribute("Fuel_" .. name) or 0
 		if fuel <= 0 then
@@ -557,6 +565,7 @@ local function onKnife(player, hit, hitPos, name, move)
 	if not root or not stamp(player, "knife", cfg.Cooldown * 0.8) then
 		return
 	end
+	toOthers(player, { shooter = player, gun = "Knife", swing = true }) -- (every stab shows, hit or miss)
 	if typeof(hit) ~= "Instance" or not hit:IsA("BasePart") or not hit:IsDescendantOf(workspace.Zombies) then
 		return
 	end

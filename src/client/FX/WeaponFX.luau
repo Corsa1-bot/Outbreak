@@ -15,6 +15,7 @@ local Fx = require(script.Parent.Fx)
 local GunFX = require(script.Parent.GunFX)
 local Lightning = require(script.Parent.Lightning)
 local Sfx = require(script.Parent.Sfx)
+local Others = require(script.Parent.Others)
 
 local WeaponFX = {}
 
@@ -197,7 +198,8 @@ function handlers.Projectile(ev)
 	local p = round(ev.gun)
 	local start, origin, vel, g = os.clock(), ev.origin, ev.vel, ev.gravity or 0
 	-- your own round leaves the drawn muzzle and slides onto the real path
-	local mine = ev.shooter == Players.LocalPlayer and GunFX.muzzleAt() or nil
+	-- (a teammate's leaves THEIR drawn gun: FX/Others)
+	local mine = ev.shooter == Players.LocalPlayer and GunFX.muzzleAt() or Others.muzzle(ev.shooter)
 	local shift = mine and (mine - origin) or Vector3.zero
 	local item = { part = p }
 	item.conn = RunService.RenderStepped:Connect(function()
@@ -308,7 +310,7 @@ function handlers.Arc(ev)
 	-- a bolt end: the drawn muzzle, then each body while it exists (it keeps moving), else the point
 	local function at(i)
 		if i == 1 then
-			return mine and GunFX.muzzleAt() or pts[1]
+			return mine and GunFX.muzzleAt() or Others.muzzle(ev.shooter) or pts[1]
 		end
 		local body = bodies[i - 1]
 		local part = body and (body:FindFirstChild("UpperTorso") or body:FindFirstChild("HumanoidRootPart"))
@@ -345,7 +347,7 @@ function handlers.Arc(ev)
 end
 
 function handlers.Gust(ev)
-	local origin, dir = ev.origin, ev.dir.Unit
+	local origin, dir = Others.muzzle(ev.shooter) or ev.origin, ev.dir.Unit
 	if ev.shooter ~= Players.LocalPlayer then
 		Sfx.play("GaleFire", origin)
 	end

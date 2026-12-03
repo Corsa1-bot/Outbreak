@@ -17,7 +17,7 @@ end
 Physics.set = set
 
 function Physics.start()
-	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot", "BulletPass", "ZombieBlock", "ZombiePass", "PassAll", "ZombieSight", "BossRoot" } do
+	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot", "BulletPass", "ZombieBlock", "ZombiePass", "PassAll", "ZombieSight", "BossRoot", "BossPass", "BossPassShot" } do
 		PhysicsService:RegisterCollisionGroup(g)
 	end
 	-- "Shot": no parts live in it; player bullet/knife casts use it (RaycastParams.CollisionGroup) so they hit
@@ -56,12 +56,21 @@ function Physics.start()
 	end
 	-- "BossRoot": the boss's one colliding box meets only the map (walls, floors, fences); other zombies, players, gibs and
 	-- the props walkers slip through no longer wedge him (user 2026-12-02: "bosses get stuck a lot ... more collision ignore")
-	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "ZombieBlock", "ZombiePass", "PassAll", "ZombieSight", "BossRoot" } do
+	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "ZombieBlock", "ZombiePass", "PassAll", "ZombieSight", "BossRoot", "BossPass", "BossPassShot" } do
 		PhysicsService:CollisionGroupSetCollidable("BossRoot", g, false)
+	end
+	-- "BossPass" = Default and "BossPassShot" = BulletPass for everyone but BossRoot (Modules/ZombiePass.applyBoss)
+	for _, g in { "Ghost", "ZombieBlock", "PlayerWall" } do
+		PhysicsService:CollisionGroupSetCollidable("BossPass", g, false)
+		PhysicsService:CollisionGroupSetCollidable("BossPassShot", g, false)
+	end
+	for _, g in { "Shot", "PlayerWall" } do
+		PhysicsService:CollisionGroupSetCollidable("BossPassShot", g, false)
 	end
 	local lastStop = workspace.Map.Level1.Structure:FindFirstChild("LastStop")
 	if lastStop then
 		ZombiePass.apply(lastStop)
+		ZombiePass.applyBoss(lastStop)
 	end
 	local walls = workspace.Map.Level1:FindFirstChild("PlayerWalls")
 	if walls then

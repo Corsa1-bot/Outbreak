@@ -137,3 +137,7 @@
 - Take TestLock BEFORE touching the Outbreak-studio checkout, even for a second: a checkout under another lane's Play swapped its branch (restored from `git -C ../Outbreak-studio reflog`).
 - Per-frame loops for things far from the camera are the cheap wins: the menu-campfire sitters were posed every frame of a match (0.23 ms). Gate any new per-frame visual on distance / screen.
 - Short-lived FX go through pools + FX/Quality caps (Fx.burst, blood drops, discs, casings, teammate tracers, Sfx voices). A zombie body is ~77 parts: placing and shadowing it is what costs.
+
+## 2026-12-03 boss smooth (boss-smooth)
+- Never write a server-owned, unanchored root's CFrame on the client every frame: Roblox's own interpolation eases from wherever the part is, so the snapshot blend fed on its own writes and the drawn boss crawled/froze for seconds then jumped (Studio: client frozen 2 s while the server boss moved 22 studs; untouched, 181/182 frames moved). Visual-only changes go on joints (Root Motor6D Transform); only ANCHORED roots (leaps) may be drawn from a shared curve.
+- The boss's one colliding box is ~3x2x2 at HipHeight ~4: it meets things 3-6 studs up (rails, braces, door frames) and steps onto anything lower; it is never too wide for doors.

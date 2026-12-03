@@ -176,14 +176,26 @@ local function slamSpot(model: Model, root: BasePart, target: BasePart, height: 
 	return landing, math.clamp(room, 1.2, 8)
 end
 
+-- One arc, on the server clock. Clients draw the root on the same curve every frame from the BossLeap* attrs
+-- (World/ZombieSmooth): the anchored root's replicated CFrames arrive in steps, so leaps, hops and window breaches juddered.
 local function leap(root: BasePart, to: Vector3, apex: number, time: number)
+	local model = root.Parent
 	local from = root.Position
 	local dir = (to - from) * Vector3.new(1, 0, 1)
-	local look = dir.Magnitude > 0.1 and dir.Unit or root.CFrame.LookVector
+	local look = dir.Magnitude > 0.1 and dir.Unit or root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	look = look.Magnitude > 0.1 and look.Unit or Vector3.new(0, 0, -1)
 	root.Anchored = true
-	local start = os.clock()
+	local start = workspace:GetServerTimeNow()
+	if model then
+		model:SetAttribute("BossLeapFrom", from)
+		model:SetAttribute("BossLeapTo", to)
+		model:SetAttribute("BossLeapLook", look)
+		model:SetAttribute("BossLeapApex", apex)
+		model:SetAttribute("BossLeapTime", time)
+		model:SetAttribute("BossLeapAt", start)
+	end
 	while root.Parent do
-		local a = math.min(1, (os.clock() - start) / time)
+		local a = math.min(1, (workspace:GetServerTimeNow() - start) / time)
 		local pos = from:Lerp(to, a) + Vector3.new(0, 4 * apex * a * (1 - a), 0)
 		root.CFrame = CFrame.lookAt(pos, pos + look)
 		if a >= 1 then
@@ -192,6 +204,9 @@ local function leap(root: BasePart, to: Vector3, apex: number, time: number)
 		RunService.Heartbeat:Wait()
 	end
 	root.Anchored = false
+	if model then
+		model:SetAttribute("BossLeapAt", nil)
+	end
 end
 
 local function face(root: BasePart, pos: Vector3)
@@ -201,20 +216,23 @@ local function face(root: BasePart, pos: Vector3)
 	end
 end
 
--- Wedged: hop 6-10 studs along the path (or toward the target) onto open floor he can see from above. True if he went.
-local function hop(model: Model, root: BasePart, move, target: BasePart, standHeight: number): boolean
+-- Wedged: hop 4-10 studs along the path (or toward the goal) onto open floor he can see from above. True if he went.
+local function hop(model: Model, root: BasePart, move, goal: Vector3, standHeight: number): boolean
 	local params = worldParams(model)
-	local aimAt = target.Position
+	local aimAt = goal
 	if move.way and move.way[math.min(move.index + 1, #move.way)] then
 		aimAt = move.way[math.min(move.index + 1, #move.way)].Position
 	end
 	local dir = (aimAt - root.Position) * Vector3.new(1, 0, 1)
 	if dir.Magnitude < 0.5 then
-		return false
+		dir = (goal - root.Position) * Vector3.new(1, 0, 1)
+		if dir.Magnitude < 0.5 then
+			return false
+		end
 	end
 	dir = dir.Unit
-	for _, k in { 9, 7, 5 } do
-		for _, turn in { 0, 30, -30 } do
+	for _, k in { 9, 7, 5, 4 } do
+		for _, turn in { 0, 30, -30, 60, -60 } do
 			local d = CFrame.Angles(0, math.rad(turn), 0) * dir
 			local over = root.Position + Vector3.new(0, 6, 0)
 			if not workspace:Raycast(over, d * k, params) then
@@ -222,7 +240,7 @@ local function hop(model: Model, root: BasePart, move, target: BasePart, standHe
 				if floor and floor.Normal.Y > 0.7 and math.abs(floor.Position.Y - (root.Position.Y - standHeight)) < 6 then
 					play(model, "Breach")
 					task.wait(0.2)
-					leap(root, floor.Position + Vector3.new(0, standHeight, 0), 3.5, 0.6)
+					leap(root, floor.Position + Vector3.new(0, standHeight, 0), math.clamp(k * 0.4, 2, 3.5), 0.55)
 					fire({ kind = "Smash", pos = floor.Position, power = 0.45 })
 					move.reset()
 					return true
@@ -260,7 +278,13 @@ local function run(model: Model, w, opts)
 	local hit = 1 + 0.25 * (tier - 1)
 	local standHeight = hum.HipHeight + root.Size.Y / 2
 	local tall = model:GetExtentsSize().Y
-	local move = Brain.mover(hum, root, 2)
+	-- the path agent fits his one colliding box (BossRoot): as wide, and as tall as its top stands over the floor, so a
+	-- path never leads under something that box catches; the shared door-sized agent is the fallback. solo: the walkers
+	-- crowding round him never push him off his line
+	local move = Brain.mover(hum, root, 2, {
+		agent = { AgentRadius = math.max(root.Size.X, root.Size.Z) / 2 + 0.3, AgentHeight = math.max(5, hum.HipHeight + root.Size.Y + 0.3) },
+		solo = true,
+	})
 	hum.MaxSlopeAngle = 60
 	local state = opts.march and "March" or w and "Approach" or "Chase"
 	local busyUntil, lastSmash, lastSlam, flinchAt, lastDuck = 0, 0, os.clock(), 0, 0
@@ -290,6 +314,38 @@ local function run(model: Model, w, opts)
 		move.stop()
 		play(model, anim)
 		busyUntil = os.clock() + length
+	end
+
+	-- Stalled (under 1 stud in STALL s while he means to walk): user 2026-12-02 "bosses get stuck a lot". Each step a bit
+	-- sooner than a player notices: at 1 s a fresh path and a slide off sideways, at 1.6 s a short hop along the path
+	-- over whatever holds him (again every 0.8 s while it fails, sliding the other way between), from a spawn at 6 s.
+	-- True when it did something.
+	local function unwedge(t: number, goal: Vector3): boolean
+		local still = t - lastMoved
+		if still > 6 and opts.relocate then
+			local cf, window = opts.relocate()
+			root.CFrame = cf
+			root.AssemblyLinearVelocity = Vector3.zero
+			w, state = window, window and "Approach" or "Chase"
+			move.reset()
+			lastPos, lastMoved = root.Position, t
+			return true
+		end
+		if still > 1.6 and t - lastSide > 0.8 then
+			lastSide = t
+			if hop(model, root, move, goal, standHeight) then
+				lastPos, lastMoved = root.Position, os.clock()
+			else
+				move.unstick()
+			end
+			return true
+		end
+		if still > 1 and t - lastSide > 0.8 then
+			lastSide = t
+			move.unstick()
+			return true
+		end
+		return false
 	end
 
 	-- a straight run down a telegraphed lane; hurts everyone he runs through once, a wall at the end dazes him
@@ -674,11 +730,14 @@ local function run(model: Model, w, opts)
 			end
 		elseif state == "Approach" then
 			move.go(w.outside.Position)
-			if flat(root.Position, w.outside.Position) < 4 or t - lastMoved > 6 then
+			local near = flat(root.Position, w.outside.Position)
+			if near < 4 or (near < 8 and t - lastMoved > 1.6) or t - lastMoved > 6 then
 				move.stop()
 				breach(model, root, w, standHeight)
 				state = "Chase"
 				lastPos, lastMoved = root.Position, os.clock()
+			elseif t - lastMoved < 6 then
+				unwedge(t, w.outside.Position)
 			end
 		elseif not target then
 			lastMoved = t
@@ -758,22 +817,8 @@ local function run(model: Model, w, opts)
 			move.go(goal)
 			if dist <= Config.Smash.Range * 1.5 then
 				lastMoved = t -- in reach, waiting on the smash cooldown: not stuck
-			-- (user 2026-12-02: "bosses get stuck a lot") sooner at every step: slide off at 1.5 s, hop at 3 s, come back in
-			-- from a spawn at 7 s (was 2.5 / 5 / 10)
-			elseif t - lastMoved > 3 and t - lastSide > 1 and t - lastMoved < 7 and hop(model, root, move, target, standHeight) then
-				-- still wedged after sliding off: a short leap over whatever holds him, along his path (user: "gets stuck a lot")
-				lastSide = t
-				lastPos, lastMoved = root.Position, os.clock()
-			elseif t - lastMoved > 1.5 and t - lastSide > 1 and t - lastMoved < 7 then
-				lastSide = t
-				move.unstick()
-			elseif t - lastMoved > 7 and opts.relocate then
-				-- wedged somewhere: come back in from a spawn
-				local cf, window = opts.relocate()
-				root.CFrame = cf
-				w, state = window, window and "Approach" or "Chase"
-				move.reset()
-				lastPos, lastMoved = root.Position, t
+			else
+				unwedge(t, target.Position)
 			end
 		end
 		task.wait(TICK)

@@ -1,0 +1,450 @@
+-- Round-1 match intro (user 2026-12-03: "when player spawns in, wait a few seconds then say round 1 with a dramatic
+-- sound effect and a radio comm in a radio voice saying 'Last until dawn...'"). Played by UI/RoundFlow on the round-1
+-- Start event, once per match. Waits for the spawn fly-in (Camera/SpawnCam) to hand control back + AFTER_CAM s, then:
+--   0.0  ROUND 1 slams in on a dark band (metal slam + low boom, flash, shards, camera jolt), rules race out
+--   0.5  RADIO COMM: walkie panel crackles in on the left, speaker waves pulse, "Last until dawn..." types out with the
+--        voice line (music ducked under it)
+--   2.9  the radio clicks off, the round-start music sting comes in; 3.1 ROUND 1 fades (gone ~3.6 = Rounds.IntroTime)
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+
+local Theme = require(script.Parent.Theme)
+local new = require(script.Parent.New)
+local fit = require(script.Parent.Scale)
+local Sfx = require(script.Parent.Parent.FX.Sfx)
+local SpawnCam = require(script.Parent.Parent.Camera.SpawnCam)
+local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
+
+local player = Players.LocalPlayer
+
+local AFTER_CAM = 2.75 -- quiet seconds after the fly-in before the reveal
+local RADIO_AT = 0.5
+local RADIO_OFF = 2.9
+local FADE_AT = 3.1
+local CAPTION = "Last until dawn..."
+local TYPE_FROM, TYPE_TO = 0.22, 1.7 -- the voice inside its clip (tools/vo/radio.py: key-up 0.22 s, voice to ~1.76 s)
+local RADIO_GREEN = Color3.fromRGB(150, 214, 120)
+
+local gui = new("ScreenGui", {
+	Name = "RoundIntro",
+	IgnoreGuiInset = true,
+	ResetOnSpawn = false,
+	DisplayOrder = 8,
+	Enabled = false,
+	ScreenInsets = Enum.ScreenInsets.None,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Parent = player:WaitForChild("PlayerGui"),
+})
+
+local function label(props)
+	props.BackgroundTransparency = 1
+	props.FontFace = props.FontFace or Theme.Font
+	props.TextColor3 = props.TextColor3 or Theme.Text
+	return new("TextLabel", props)
+end
+
+-- fade helpers: remember each piece's shown transparency, tween between it and invisible
+local FIELDS = {
+	TextLabel = { "TextTransparency", "BackgroundTransparency" },
+	Frame = { "BackgroundTransparency" },
+	UIStroke = { "Transparency" },
+}
+local function remember(g)
+	local looks = {}
+	for _, d in g:GetDescendants() do
+		local fields = FIELDS[d.ClassName]
+		if fields then
+			local look = {}
+			for _, f in fields do
+				look[f] = d[f]
+			end
+			looks[d] = look
+		end
+	end
+	return looks
+end
+local function fadeTo(looks, shown, time, skip)
+	local info = TweenInfo.new(time, Enum.EasingStyle.Quad)
+	for d, look in looks do
+		if skip and skip[d] then
+			continue
+		end
+		local goal = {}
+		for f, v in look do
+			goal[f] = if shown then v else 1
+		end
+		if time <= 0 then
+			for f, v in goal do
+				d[f] = v
+			end
+		else
+			TweenService:Create(d, info, goal):Play()
+		end
+	end
+end
+
+-- ROUND 1 reveal ------------------------------------------------------------------------------------------------------
+local reveal = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.34),
+	Size = UDim2.fromOffset(1920, 400),
+	BackgroundTransparency = 1,
+	Parent = gui,
+})
+fit(reveal)
+local band = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.new(1, 0, 0, 300),
+	BackgroundColor3 = Theme.Ink,
+	BackgroundTransparency = 0.25,
+	BorderSizePixel = 0,
+	Parent = reveal,
+}, {
+	new("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.22, 0.15), NumberSequenceKeypoint.new(0.78, 0.15), NumberSequenceKeypoint.new(1, 1),
+		}),
+	}),
+})
+local rules = {}
+for i, y in { 0.5 - 140 / 400, 0.5 + 140 / 400 } do
+	rules[i] = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, y),
+		Size = UDim2.fromOffset(1200, 3),
+		BackgroundColor3 = Theme.Alert,
+		BorderSizePixel = 0,
+		Parent = reveal,
+	}, {
+		new("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0), NumberSequenceKeypoint.new(0.75, 0), NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
+end
+local kicker = label({
+	Text = "THE NIGHT BEGINS",
+	TextSize = 26,
+	TextColor3 = Theme.Khaki,
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 74),
+	Size = UDim2.fromOffset(800, 30),
+	Parent = reveal,
+})
+local word = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(1200, 190),
+	BackgroundTransparency = 1,
+	Parent = reveal,
+})
+local pop = new("UIScale", { Parent = word })
+-- red offset copy behind (the boss card's hot misprint), the title on top
+local wordBack = label({ TextSize = 180, TextColor3 = Theme.Red, TextTransparency = 0.25, Position = UDim2.fromOffset(7, 6), Size = UDim2.fromScale(1, 1), Parent = word })
+local wordTop = label({ TextSize = 180, Size = UDim2.fromScale(1, 1), Parent = word })
+new("UIStroke", { Color = Theme.Ink, Thickness = 2, Transparency = 0.3, Parent = wordTop })
+local count = label({
+	TextSize = 36,
+	TextColor3 = Theme.Alert,
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 298),
+	Size = UDim2.fromOffset(800, 42),
+	Parent = reveal,
+})
+new("UIStroke", { Color = Theme.Ink, Thickness = 1.5, Transparency = 0.3, Parent = count })
+local revealLooks = remember(reveal)
+
+local flash = new("Frame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = Color3.fromRGB(255, 240, 225),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ZIndex = 4,
+	Parent = gui,
+})
+
+-- RADIO COMM panel ----------------------------------------------------------------------------------------------------
+local radio = new("Frame", {
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.fromScale(0.03, 0.6),
+	Size = UDim2.fromOffset(470, 104),
+	BackgroundColor3 = Theme.Ink,
+	BackgroundTransparency = 0.2,
+	BorderSizePixel = 0,
+	ClipsDescendants = true,
+	Parent = gui,
+}, {
+	new("UIStroke", { Color = Theme.Khaki, Thickness = 1.5, Transparency = 0.55 }),
+	new("Frame", { Size = UDim2.new(0, 5, 1, 0), BackgroundColor3 = RADIO_GREEN, BorderSizePixel = 0 }),
+})
+fit(radio)
+-- walkie-talkie icon: body, antenna, grille, a lit tx lamp
+local icon = new("Frame", { Position = UDim2.fromOffset(22, 14), Size = UDim2.fromOffset(76, 76), BackgroundTransparency = 1, Parent = radio })
+new("Frame", { Position = UDim2.fromOffset(12, 22), Size = UDim2.fromOffset(34, 52), BackgroundColor3 = Theme.Khaki, BorderSizePixel = 0, Parent = icon }, {
+	new("UICorner", { CornerRadius = UDim.new(0, 5) }),
+})
+new("Frame", { Position = UDim2.fromOffset(16, 2), Size = UDim2.fromOffset(5, 22), BackgroundColor3 = Theme.Khaki, BorderSizePixel = 0, Parent = icon })
+for i = 0, 3 do
+	new("Frame", { Position = UDim2.fromOffset(17, 44 + i * 6), Size = UDim2.fromOffset(24, 2), BackgroundColor3 = Theme.Ink, BorderSizePixel = 0, Parent = icon })
+end
+new("Frame", { Position = UDim2.fromOffset(17, 28), Size = UDim2.fromOffset(24, 10), BackgroundColor3 = Theme.Ink, BorderSizePixel = 0, Parent = icon })
+local lamp = new("Frame", { Position = UDim2.fromOffset(35, 30), Size = UDim2.fromOffset(5, 5), BackgroundColor3 = RADIO_GREEN, BorderSizePixel = 0, Parent = icon })
+-- speaker waves: three right-hand arcs (rings clipped to their right half) pulsing outward
+local waves = {}
+for i = 1, 3 do
+	local clip = new("Frame", { Position = UDim2.fromOffset(46, 48 - 8 * i), Size = UDim2.fromOffset(8 * i + 2, 16 * i), BackgroundTransparency = 1, ClipsDescendants = true, Parent = icon })
+	local ring = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(16 * i, 16 * i), BackgroundTransparency = 1, Parent = clip }, {
+		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+	waves[i] = new("UIStroke", { Color = RADIO_GREEN, Thickness = 2.5, Transparency = 1, Parent = ring })
+end
+local header = label({
+	Text = "RADIO  ·  CH 7",
+	TextSize = 18,
+	TextColor3 = RADIO_GREEN,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromOffset(112, 14),
+	Size = UDim2.fromOffset(240, 22),
+	Parent = radio,
+})
+-- signal bars, top right
+local bars = {}
+for i = 1, 4 do
+	bars[i] = new("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromOffset(410 + (i - 1) * 9, 34),
+		Size = UDim2.fromOffset(6, 5 + i * 4),
+		BackgroundColor3 = RADIO_GREEN,
+		BorderSizePixel = 0,
+		Parent = radio,
+	})
+end
+local caption = label({
+	Text = "",
+	FontFace = Theme.Body,
+	TextSize = 34,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromOffset(112, 40),
+	Size = UDim2.fromOffset(340, 48),
+	Parent = radio,
+})
+-- static: thin bright bars flickering across the panel
+local static = {}
+for i = 1, 9 do
+	static[i] = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 2),
+		BackgroundColor3 = Color3.fromRGB(220, 230, 215),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+		Parent = radio,
+	})
+end
+local radioLooks = remember(radio)
+radioLooks[radio] = { BackgroundTransparency = radio.BackgroundTransparency }
+for d in radioLooks do
+	if d.ClassName == "Frame" and table.find(static, d) then
+		radioLooks[d] = nil -- the flicker drives these itself
+	end
+end
+for _, s in waves do
+	radioLooks[s] = nil
+end
+
+local function hideAll()
+	fadeTo(revealLooks, false, 0)
+	fadeTo(radioLooks, false, 0)
+	for _, s in static do
+		s.BackgroundTransparency = 1
+	end
+	for _, s in waves do
+		s.Transparency = 1
+	end
+	reveal.Visible, radio.Visible = false, false
+end
+hideAll()
+
+local rng = Random.new()
+
+local function shards()
+	local c = reveal.AbsolutePosition + reveal.AbsoluteSize / 2 - gui.AbsolutePosition
+	for _ = 1, 22 do
+		local size = rng:NextInteger(5, 13)
+		local bit = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(c.X + rng:NextNumber(-260, 260), c.Y + rng:NextNumber(-40, 40)),
+			Size = UDim2.fromOffset(size, size),
+			Rotation = rng:NextInteger(0, 90),
+			BackgroundColor3 = if rng:NextNumber() < 0.6 then Theme.Khaki else Theme.Alert,
+			BorderSizePixel = 0,
+			ZIndex = 3,
+			Parent = gui,
+		})
+		local a = rng:NextNumber(0, math.pi * 2)
+		local d = rng:NextNumber(160, 420)
+		local t = TweenService:Create(bit, TweenInfo.new(rng:NextNumber(0.6, 0.95), Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			Position = bit.Position + UDim2.fromOffset(math.cos(a) * d, math.sin(a) * d * 0.6),
+			Rotation = bit.Rotation + rng:NextInteger(-200, 200),
+			BackgroundTransparency = 1,
+		})
+		t:Play()
+		t.Completed:Once(function()
+			bit:Destroy()
+		end)
+	end
+end
+
+-- static burst on key-up / key-down: the bars and the panel itself flicker for `time` s
+local function crackle(time, strength)
+	local ends = os.clock() + time
+	while os.clock() < ends do
+		for _, s in static do
+			if rng:NextNumber() < 0.45 * strength then
+				s.Position = UDim2.new(0, 0, rng:NextNumber(0, 1), 0)
+				s.Size = UDim2.new(rng:NextNumber(0.3, 1), 0, 0, rng:NextInteger(1, 4))
+				s.BackgroundTransparency = rng:NextNumber(0.2, 0.7)
+			else
+				s.BackgroundTransparency = 1
+			end
+		end
+		radio.BackgroundTransparency = 0.2 + rng:NextNumber(0, 0.35) * strength
+		caption.Position = UDim2.fromOffset(112 + rng:NextInteger(-3, 3) * strength, 40)
+		task.wait(0.035)
+	end
+	for _, s in static do
+		s.BackgroundTransparency = 1
+	end
+	radio.BackgroundTransparency = 0.2
+	caption.Position = UDim2.fromOffset(112, 40)
+end
+
+local function radioComm(stop)
+	radio.Visible = true
+	caption.Text = ""
+	fadeTo(radioLooks, true, 0.12)
+	radio.Position = UDim2.new(0.03, -30, 0.6, 0)
+	TweenService:Create(radio, TweenInfo.new(0.25, Enum.EasingStyle.Quart), { Position = UDim2.fromScale(0.03, 0.6) }):Play()
+	Sfx.duck("Music", 0.3, 0.25)
+	local voice = Sfx.play("RadioLastUntilDawn")
+	if not voice then
+		Sfx.play("RadioSquelch") -- (the voice clip carries its own squelch; until it is uploaded, the pack's one)
+	end
+	task.spawn(crackle, 0.22, 1)
+	local t0 = os.clock()
+	-- waves pulse, the lamp and signal bars jitter, the caption types with the voice, while the channel is open
+	while not stop.now do
+		local t = os.clock() - t0
+		local talking = t >= TYPE_FROM and t <= TYPE_TO + 0.1
+		for i, s in waves do
+			local k = (t * 2.6 - (i - 1) * 0.28) % 1
+			s.Transparency = if talking then 0.15 + 0.85 * k else 0.85
+		end
+		lamp.BackgroundTransparency = if talking and (t * 9) % 1 < 0.6 then 0 else 0.6
+		for i, b in bars do
+			b.BackgroundTransparency = if rng:NextNumber() < 0.12 * i then 0.75 else 0.05
+		end
+		local n = math.floor(#CAPTION * math.clamp((t - TYPE_FROM) / (TYPE_TO - TYPE_FROM), 0, 1) + 0.5)
+		caption.Text = CAPTION:sub(1, n)
+		task.wait()
+	end
+	caption.Text = CAPTION
+	for _, s in waves do
+		s.Transparency = 1
+	end
+	Sfx.duck("Music", 1, 0.8)
+	crackle(0.16, 0.8)
+	TweenService:Create(radio, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.new(0.03, -20, 0.6, 0) }):Play()
+	fadeTo(radioLooks, false, 0.18)
+	task.wait(0.2)
+	radio.Visible = false
+end
+
+local RoundIntro = {}
+
+-- Yields for the whole intro (UI/RoundFlow runs it in its queue). data = the round-1 Start event.
+function RoundIntro.play(data)
+	-- after the fly-in has handed back (it may still be starting: the menu fades first)
+	local deadline = os.clock() + 12
+	while (SpawnCam.running or player:GetAttribute("CamOverride") or player:GetAttribute("InMenu")) and os.clock() < deadline do
+		task.wait(0.1)
+	end
+	if player:GetAttribute("InMenu") then
+		return
+	end
+	while os.clock() < (SpawnCam.handedAt or 0) + AFTER_CAM do
+		task.wait(0.05)
+	end
+	gui.Enabled = true
+	player:SetAttribute("FlowBusy", true)
+
+	local n = tonumber(data.zombies) or 0
+	local text = "ROUND " .. tostring(data.round or 1)
+	wordTop.Text, wordBack.Text = text, text
+	count.Text = n == 1 and "1 ZOMBIE" or n .. " ZOMBIES"
+	for _, r in rules do
+		r.Size = UDim2.fromOffset(0, 3)
+	end
+	-- the slam: the title drops in from big and hits, everything else snaps on with it
+	reveal.Visible = true
+	pop.Scale = 2.6
+	-- (the kicker and the count come in just after the hit)
+	fadeTo(revealLooks, true, 0.1, { [kicker] = true, [count] = true })
+	TweenService:Create(pop, TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.In), { Scale = 1 }):Play()
+	Sfx.play("Round1Slam")
+	task.wait(0.2)
+	Sfx.play("Round1Boom")
+	flash.BackgroundTransparency = 0.55
+	TweenService:Create(flash, TweenInfo.new(0.45, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
+	FirstPerson.kick(-1.6, 0, 1.4)
+	shards()
+	pop.Scale = 0.94
+	TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	for _, r in rules do
+		TweenService:Create(r, TweenInfo.new(0.7, Enum.EasingStyle.Quart), { Size = UDim2.fromOffset(1400, 3) }):Play()
+	end
+	-- a short shake on the card
+	task.spawn(function()
+		for k = 1, 10 do
+			local a = (1 - k / 10) * 9
+			word.Position = UDim2.new(0.5, rng:NextNumber(-a, a), 0.5, rng:NextNumber(-a, a))
+			task.wait(0.03)
+		end
+		word.Position = UDim2.fromScale(0.5, 0.5)
+	end)
+	task.wait(0.15)
+	TweenService:Create(kicker, TweenInfo.new(0.4), { TextTransparency = 0 }):Play()
+	TweenService:Create(count, TweenInfo.new(0.4), { TextTransparency = 0 }):Play()
+
+	-- the radio comes in RADIO_AT after the slam
+	task.wait(RADIO_AT - 0.35)
+	local stop = { now = false }
+	local radioDone = false
+	task.spawn(function()
+		radioComm(stop)
+		radioDone = true
+	end)
+	task.wait(RADIO_OFF - RADIO_AT)
+	stop.now = true
+	Sfx.play("RoundStart") -- the round-start sting, after the line (user 2026-12-02: "sound music when each round starts")
+	task.wait(FADE_AT - RADIO_OFF)
+	TweenService:Create(pop, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.92 }):Play()
+	fadeTo(revealLooks, false, 0.45)
+	task.wait(0.5)
+	while not radioDone do
+		task.wait()
+	end
+	hideAll()
+	gui.Enabled = false
+	player:SetAttribute("FlowBusy", false)
+end
+
+-- never over the menu
+player:GetAttributeChangedSignal("InMenu"):Connect(function()
+	if player:GetAttribute("InMenu") then
+		gui.Enabled = false
+	end
+end)
+
+return RoundIntro

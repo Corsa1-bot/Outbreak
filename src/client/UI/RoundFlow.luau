@@ -12,6 +12,7 @@ local icon = require(script.Parent.WeaponIcon)
 local bulletIcon = require(script.Parent.BulletIcon)
 local Net = require(script.Parent.Parent.Net)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local RoundIntro = require(script.Parent.RoundIntro)
 
 local player = Players.LocalPlayer
 local CENTER = Enum.TextXAlignment.Center
@@ -567,6 +568,14 @@ local function showOffer(data)
 	dim.Visible = false
 end
 
+-- the round-1 intro plays once per match (a new match = GameState back to Playing; joining later never sees round 1)
+local introShown = false
+workspace:GetAttributeChangedSignal("GameState"):Connect(function()
+	if workspace:GetAttribute("GameState") ~= "Playing" then
+		introShown = false
+	end
+end)
+
 Net.on("RoundEvent", function(data)
 	if type(data) ~= "table" then
 		return
@@ -585,6 +594,11 @@ Net.on("RoundEvent", function(data)
 	elseif data.kind == "Start" and type(data.boss) == "table" then
 		enqueue(function()
 			showBossCard(data)
+		end)
+	elseif data.kind == "Start" and tonumber(data.round) == 1 and not introShown then
+		introShown = true
+		enqueue(function()
+			RoundIntro.play(data)
 		end)
 	elseif data.kind == "Start" then
 		enqueue(function()

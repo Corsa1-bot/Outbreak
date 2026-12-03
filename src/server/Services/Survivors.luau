@@ -231,8 +231,10 @@ function Survivors.start()
 			local dt = task.wait(0.2)
 			for p in playing do
 				local hum = Survivors.body(p)
-				if hum and p:GetAttribute("Downed") and workspace:GetAttribute("Frozen") then
-					p:SetAttribute("DownedUntil", (p:GetAttribute("DownedUntil") or 0) + dt) -- frozen: the bleed-out holds
+				if hum and p:GetAttribute("Downed") and (workspace:GetAttribute("Frozen") or p:GetAttribute("BeingRevived")) then
+					-- frozen, or a teammate is mid-revive (user 2026-12-03: "when being revived the death timer should pause"):
+					-- the bleed-out clock holds, so the on-screen timer stops and a cancelled revive picks up where it was
+					p:SetAttribute("DownedUntil", (p:GetAttribute("DownedUntil") or 0) + dt)
 				elseif hum and p:GetAttribute("Downed") then
 					-- bleed out (the timer holds while someone is mid-revive)
 					if not p:GetAttribute("BeingRevived") and workspace:GetServerTimeNow() > (p:GetAttribute("DownedUntil") or 0) then

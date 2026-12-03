@@ -16,6 +16,7 @@ local LOOK = {
 	Skeleton = { shirt = Color3.fromRGB(176, 168, 146), pants = Color3.fromRGB(150, 142, 122), h = 1, w = 0.8, d = 0.8, skin = Color3.fromRGB(190, 182, 160) },
 }
 local Types = require(ReplicatedStorage.Shared.Config.Zombies).Types
+local ZombieUtil = require(ReplicatedStorage.Shared.Modules.Zombies)
 local SMALL_SHADOW = 0.7 -- studs: parts smaller than this on every axis cast no shadow
 
 local Rig = {}
@@ -89,12 +90,10 @@ function Rig.make(kind: string): Model
 	hum.MaxSlopeAngle = 48 -- the sloped hulls of cars and wash drums are not stairs
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-	for _, s in { "Climbing", "Swimming", "Jumping", "FallingDown", "Ragdoll", "Seated" } do
-		hum:SetStateEnabled(Enum.HumanoidStateType[s], false)
-	end
-	if not hum:FindFirstChildOfClass("Animator") then
-		Instance.new("Animator").Parent = hum
-	end
+	ZombieUtil.trimStates(hum) -- (states it never uses: Shared/Modules/Zombies)
+	local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animator.PreferLodEnabled = true -- (the engine may step far / off-screen zombies' clips less often; on by default)
+	animator.Parent = hum
 	-- glowing eyes: bright neon + one small light on the head (tier zombies have their own colour)
 	local head = zombie:FindFirstChild("Head")
 	local eye = Types[kind] and Types[kind].EyeColor or Color3.fromRGB(255, 226, 120)

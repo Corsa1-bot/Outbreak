@@ -7,6 +7,7 @@ local Fx = require(script.Parent.Parent.FX.Fx)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 
 local RANGE = 110
+local NEAR_ALWAYS = 20 -- studs: crawlers this close are posed even off screen (their arms can reach into view)
 local SWIPE = 0.6 -- lunge length; the server's hit lands 0.3 s in
 local rad, sin, cos, max = math.rad, math.sin, math.cos, math.max
 
@@ -107,7 +108,9 @@ local function arm(s, side: number, p: number, move: number, t: number, swipe: n
 end
 
 local function step(dt: number)
-	local cam = workspace.CurrentCamera.CFrame.Position
+	local camera = workspace.CurrentCamera
+	local cam = camera.CFrame.Position
+	local view = camera.ViewportSize
 	local t = os.clock()
 	for z, s in live do
 		local root = s.root
@@ -115,8 +118,18 @@ local function step(dt: number)
 			stop(z)
 			continue
 		end
-		if (root.Position - cam).Magnitude > RANGE then
+		local d = (root.Position - cam).Magnitude
+		if d > RANGE then
 			continue
+		end
+		-- (zombie LOD 2026-12-03) off screen and not right beside you: not posed this frame (nobody sees it; the cycle
+		-- carries on from its phase when it comes back into view). A margin of a third of the screen covers the limbs.
+		if d > NEAR_ALWAYS then
+			local p = camera:WorldToViewportPoint(root.Position)
+			if p.Z < 0 or p.X < -view.X / 3 or p.X > view.X * 4 / 3 or p.Y < -view.Y / 3 or p.Y > view.Y * 4 / 3 then
+				s.last = root.Position
+				continue
+			end
 		end
 		local d = (root.Position - s.last) * Vector3.new(1, 0, 1)
 		s.last = root.Position

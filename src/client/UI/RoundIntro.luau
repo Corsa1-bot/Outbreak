@@ -2,11 +2,13 @@
 -- sound effect and a radio comm in a radio voice saying 'Last until dawn...'"). Played by UI/RoundFlow on the round-1
 -- Start event, once per match. Radio first, then the title (user 2026-12-03: "have radio play before the round 1
 -- appears on screen so its in order"). Waits for the spawn fly-in (Camera/SpawnCam) to hand control back + AFTER_CAM s:
---   0.0  RADIO COMM: walkie panel crackles in on the left, speaker waves pulse, the voice line plays (music ducked
---        under it) with a bottom subtitle "Radio: Last until dawn..." from voice start (0.22) to 0.3 s after it ends
---   2.1  the radio clicks off (music back up)
---   2.5  ROUND 1 slams in on a dark band (whoosh from 2.3, metal slam + low boom, flash, shards, camera jolt)
---   3.5  the round-start music sting; 5.1 ROUND 1 fades, gone 5.6 = Rounds.IntroTime (then Rounds.FirstSpawnGap)
+--   0.0  RADIO COMM: walkie panel crackles in on the left, speaker waves pulse while words are spoken, the Evac
+--        Command call plays (music ducked under it; user 2026-12-03: "make it a few seconds longer at the start make a
+--        script relevant and end it with the line we have now") with the bottom subtitle in 3 chunks timed to the words
+--        (0.22 / 2.80 / 6.50), gone 0.3 s after the last word (8.94)
+--   9.45 the radio clicks off (music back up)
+--   9.85 ROUND 1 slams in on a dark band (whoosh from 9.65, metal slam + low boom, flash, shards, camera jolt)
+--  10.85 the round-start music sting; 12.45 ROUND 1 fades, gone ~12.95 = Rounds.IntroTime (then Rounds.FirstSpawnGap)
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
@@ -20,12 +22,19 @@ local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local player = Players.LocalPlayer
 
 local AFTER_CAM = 1.4 -- the quiet beat after the fly-in before the radio (the server's FirstDelay matches it)
-local RADIO_OFF = 2.1 -- after the radio opens: the clip (1.99 s) and the subtitle are done
+local RADIO_OFF = 9.45 -- after the radio opens: the clip (9.35 s) and the subtitle are done
 local SLAM_AT = RADIO_OFF + 0.4 -- ROUND 1 hits ~0.4 s after the radio clicks off
 local STING_AT = SLAM_AT + 1.0
 local FADE_AT = SLAM_AT + 2.6
-local CAPTION = "Last until dawn..."
-local TYPE_FROM, TYPE_TO = 0.22, 1.58 -- the voice inside its 1.99 s clip (asset 79328835652044: key-up 0.22 s, voice to 1.58 s)
+-- the call (Config/Sounds RadioIntro, asset 126198868236970, 9.35 s clip): subtitle chunks from the words' measured
+-- start times (tools/vo/out/RadioIntro.ogg envelope), and the spoken stretches (speaker waves + lamp)
+local CHUNKS = {
+	{ 0.22, "Any survivors, this is Evac Command..." },
+	{ 2.80, "The city's gone dark. We can't reach you before sunrise." },
+	{ 6.50, "Hold your ground... Last until dawn..." },
+}
+local WORDS = { { 0.2, 1.05 }, { 1.2, 2.35 }, { 2.8, 3.95 }, { 4.35, 6.05 }, { 6.5, 7.4 }, { 7.8, 8.94 } }
+local VOICE_END = 8.94
 local SUB_AFTER = 0.3 -- the subtitle leaves this long after the voice ends
 local SUB_FADE = 0.2
 local RADIO_GREEN = Color3.fromRGB(150, 214, 120)
@@ -263,7 +272,7 @@ local subBack = new("Frame", {
 	new("UIPadding", { PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22) }),
 })
 local caption = label({
-	Text = ('<font color="#%s"><b>Radio:</b></font>  %s'):format(RADIO_GREEN:ToHex(), CAPTION),
+	Text = "",
 	RichText = true,
 	FontFace = Theme.Body,
 	TextSize = 30,
@@ -273,6 +282,9 @@ local caption = label({
 	AutomaticSize = Enum.AutomaticSize.X,
 	Parent = subBack,
 })
+local function subtitleText(text)
+	return ('<font color="#%s"><b>Radio:</b></font>  %s'):format(RADIO_GREEN:ToHex(), text)
+end
 local function showSubtitle(on)
 	local info = TweenInfo.new(SUB_FADE, Enum.EasingStyle.Quad)
 	TweenService:Create(subBack, info, { BackgroundTransparency = if on then SUB_BACK else 1 }):Play()
@@ -373,18 +385,37 @@ local function radioComm(stop)
 	radio.Position = UDim2.new(0.03, -30, 0.6, 0)
 	TweenService:Create(radio, TweenInfo.new(0.25, Enum.EasingStyle.Quart), { Position = UDim2.fromScale(0.03, 0.6) }):Play()
 	Sfx.duck("Music", 0.3, 0.25)
-	local voice = Sfx.play("RadioLastUntilDawn")
+	local voice = Sfx.play("RadioIntro")
 	if not voice then
 		Sfx.play("RadioSquelch") -- (the voice clip carries its own squelch; until it is uploaded, the pack's one)
 	end
 	task.spawn(crackle, 0.22, 1)
 	local t0 = os.clock()
-	task.delay(TYPE_FROM, showSubtitle, true)
-	task.delay(TYPE_TO + SUB_AFTER, showSubtitle, false)
+	-- the subtitle: fades in with the first chunk, swaps text with a quick dip between chunks, fades out after the call
+	for i, chunk in CHUNKS do
+		task.delay(chunk[1] - (if i > 1 then 0.12 else 0), function()
+			if i > 1 then
+				TweenService:Create(caption, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { TextTransparency = 1 }):Play()
+				task.wait(0.12)
+				caption.Text = subtitleText(chunk[2])
+				TweenService:Create(caption, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { TextTransparency = 0 }):Play()
+			else
+				caption.Text = subtitleText(chunk[2])
+				showSubtitle(true)
+			end
+		end)
+	end
+	task.delay(VOICE_END + SUB_AFTER, showSubtitle, false)
 	-- waves pulse, the lamp and signal bars jitter while the voice speaks
 	while not stop.now do
 		local t = os.clock() - t0
-		local talking = t >= TYPE_FROM and t <= TYPE_TO + 0.1
+		local talking = false
+		for _, w in WORDS do
+			if t >= w[1] and t <= w[2] + 0.1 then
+				talking = true
+				break
+			end
+		end
 		for i, s in waves do
 			local k = (t * 2.6 - (i - 1) * 0.28) % 1
 			s.Transparency = if talking then 0.15 + 0.85 * k else 0.85

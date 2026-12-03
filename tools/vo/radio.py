@@ -2,6 +2,9 @@
 
 usage: python tools/vo/radio.py <Key> "<text>" [voice] [rate] [pitch]
   -> tools/vo/raw/<Key>.mp3 (edge-tts), tools/vo/out/<Key>.ogg (radio chain)
+env: VO_DIR = the tools/vo folder to write raw/ and out/ in (default: this script's folder; the upload-approved one is
+     C:/Users/yaq/RobloxProjects/Outbreak-dawn/tools/vo), MAX_PAUSE = cap every pause inside the line to this many
+     seconds (edge-tts leaves ~1.1 s at each "..." / full stop; multi-sentence radio calls read better at ~0.45)
 
 Chain: gritty male TTS, pitched a touch down -> band-pass 300-3400 Hz (two poles each side) -> drive + soft clip ->
 hard compression; then (numpy) a crackling static bed under the whole line, a key-up click + squelch burst before the
@@ -16,7 +19,7 @@ import numpy as np
 
 FFMPEG = "C:/Users/yaq/AppData/Roaming/Python/Python313/site-packages/imageio_ffmpeg/binaries/ffmpeg-win-x86_64-v7.1.exe"
 SR = 48000
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.environ.get("VO_DIR") or os.path.dirname(os.path.abspath(__file__))
 
 
 def run(args):
@@ -45,6 +48,28 @@ def bandpass(x, lo, hi):
     return np.fft.irfft(np.fft.rfft(x) * g, n)
 
 
+def shorten_pauses(v, cap):
+    # 10 ms frames under -40 dB (re the peak) are pause; any pause run longer than `cap` keeps its first and last cap/2
+    hop = int(0.01 * SR)
+    n = len(v) // hop
+    rms = np.sqrt(np.array([(v[i * hop:(i + 1) * hop] ** 2).mean() for i in range(n)]) + 1e-12)
+    quiet = 20 * np.log10(rms / max(1e-6, np.abs(v).max())) < -40
+    keep = np.ones(len(v), bool)
+    i = 0
+    half = int(cap / 2 / 0.01)
+    while i < n:
+        if quiet[i]:
+            j = i
+            while j < n and quiet[j]:
+                j += 1
+            if (j - i) * 0.01 > cap:
+                keep[(i + half) * hop:(j - half) * hop] = False
+            i = j
+        else:
+            i += 1
+    return v[keep]
+
+
 def main():
     key, text = sys.argv[1], sys.argv[2]
     voice = sys.argv[3] if len(sys.argv) > 3 else "en-US-GuyNeural"
@@ -69,6 +94,9 @@ def main():
         "-ar", str(SR), radio])
     v = read(radio)
     v = v / max(1e-4, np.abs(v).max()) * 0.85
+    cap = float(os.environ.get("MAX_PAUSE", "0") or 0)
+    if cap > 0:
+        v = shorten_pauses(v, cap)
 
     rng = np.random.default_rng(7)
     pre, gap, tail = 0.16, 0.06, 0.30

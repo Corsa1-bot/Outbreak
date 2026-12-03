@@ -45,6 +45,7 @@ require(Client.FX.ScreenBlood)
 require(Client.FX.PointsPopup)
 require(Client.FX.DamageNumbers)
 require(Client.FX.Watch)
+require(Client.FX.PerfMode).start() -- performance mode: fewer effects, no heavy post, live toggle
 
 local World = Client.World
 require(World.Look).start()

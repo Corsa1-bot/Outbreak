@@ -437,7 +437,7 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 				Zombies.clear()
 			end
 		end
-		if toSpawn > 0 and aliveCount() < Rounds.MaxAlive and not Freeze.on() then
+		if toSpawn > 0 and aliveCount() < Rounds.maxAlive(players) and not Freeze.on() then
 			toSpawn -= 1
 			spawnOne(round)
 			Freeze.wait(Rounds.spawnDelay(round))

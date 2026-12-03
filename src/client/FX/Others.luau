@@ -12,6 +12,10 @@
 --     muzzle flash and a light, and a tracer to where each bullet / pellet landed. Area guns (Thumper / Quarrel / Nova
 --     rounds, Arc Coil, Gale) draw their own round / bolt / gust from that muzzle (FX/WeaponFX), so only the flash here.
 --     Melee swings come on the same remote ({ swing = n }) and play a swing pose + whoosh.
+--   * a DOWNED teammate (player attr Downed, Services/Survivors) lies on the ground: falls into it over ~0.4 s, on
+--     their back propped on the left elbow, pistol held out forward in the right hand (aimed by their look pitch), one
+--     knee up; moving = a drag crawl (heels pull, elbow pushes, hips sway); BeingRevived = the right arm reaches up;
+--     revived = stands back up over ~0.5 s. Joints only: the root (and the revive prompt on it) stays where it is.
 --   * this client's own held gun stays hidden (first person shows the viewmodel)
 --   * every teammate's held gun wears THEIR skin (user 2026-12-03: "can't see gun skins of other player that's
 --     holding"): the owner's player attr Skin_<weapon> (replicated) on the HeldGun model (attr Weapon = its name), put
@@ -141,6 +145,53 @@ end
 local RUN_BASE = { hip = 6, knee = -14, ankle = 6, flat = 0.6, Waist = turn(0, -8), Neck = turn(0, 4) }
 local CWALK_BASE = { hip = 45, knee = -80, ankle = 0, flat = 1, Waist = turn(0, -10), Neck = turn(0, 6) }
 
+-- Downed (user 2026-12-03: "when down the other player sees you as up"). Solved by FK on the Operator rig in Studio
+-- (Edit, 2026-12-03): pelvis on the floor 0.9 ahead of the root, torso reclined ~56 deg and rolled onto the left side,
+-- left elbow on the floor with the forearm flat ahead, right arm straight out with the pistol level ahead, right knee
+-- up. Root offsets are for the unscaled rig (hip to sole 3.13) and scale with it (rig.scale).
+local DOWN = {
+	IN = 0.4, OUT = 0.5, -- fall / stand-up times
+	ROOT = Vector3.new(0, -2.45, -0.9),
+	Waist = turn(8, -22), Neck = turn(-8, -42),
+	RightShoulder = { 36, 22.5, 0 }, RightElbow = A(9), RightWrist = A(-12, 0, 8),
+	LeftShoulder = { -22, -54.5, -1.5 }, LeftElbow = 54, LeftWrist = I,
+	LeftHip = A(14, 0, -6), LeftKnee = A(-8), LeftAnkle = A(-28),
+	RightHip = A(50, 0, 8), RightKnee = A(-85), RightAnkle = A(20),
+	STRIDE = 2.6, -- studs dragged per crawl cycle
+}
+
+-- the downed body for crawl phase p, crawl weight c, reach weight q, look pitch, rig scale
+local function downedPose(p, c, q, pitch, scale)
+	local sp, cp = sin(p), cos(p)
+	local out = {}
+	out.Root = CFrame.new(DOWN.ROOT * scale + Vector3.new(0, 0.06 * scale * c * math.abs(sp), 0)) * A(78) * A(0, 12 + 5 * c * sp, 0)
+	out.Waist = turn(8 + 6 * c * sp - 4 * q, -22 - 4 * c * math.abs(cp) - 12 * q)
+	out.Neck = turn(-8, -42 + 16 * q + clamp(pitch, -30, 30) * 0.3)
+	-- the pistol arm follows the look pitch; reaching = up toward the reviver, elbow bent
+	local rs = DOWN.RightShoulder
+	out.RightShoulder = A(clamp(pitch, -40, 50) * 0.8 * (1 - q)) * arm(rs[1] + 30 * q, rs[2] - 15 * q, rs[3])
+	out.RightElbow = DOWN.RightElbow:Lerp(A(35), q)
+	out.RightWrist = DOWN.RightWrist
+	-- the left elbow pushes on the crawl
+	local ls = DOWN.LeftShoulder
+	out.LeftShoulder = arm(ls[1] + 10 * c * sp, ls[2], ls[3])
+	out.LeftElbow = A(DOWN.LeftElbow - 12 * c * sp)
+	out.LeftWrist = I
+	-- legs: lying (left flat, right knee up) -> a drag crawl, the heels pulling in turn
+	for side, ph in { Left = p, Right = p + math.pi } do
+		local s = sin(ph)
+		local hip, knee, ankle = DOWN[side .. "Hip"], DOWN[side .. "Knee"], DOWN[side .. "Ankle"]
+		if c > 0.001 then
+			local roll = side == "Left" and -6 or 6
+			hip = hip:Lerp(A(34 + 22 * s, 0, roll), c)
+			knee = knee:Lerp(A(-52 - 40 * s), c)
+			ankle = ankle:Lerp(A(4 + 18 * s), c)
+		end
+		out[side .. "Hip"], out[side .. "Knee"], out[side .. "Ankle"] = hip, knee, ankle
+	end
+	return out
+end
+
 local KICK = A(6)
 local SWING_SOUND = { Knife = "KnifeSwing", Firebreak = "FirebreakWhoosh", Hawk = "HawkWhoosh", Ripsaw = "MeleeWhooshHeavy" }
 
@@ -233,7 +284,21 @@ RunService.RenderStepped:Connect(function()
 end)
 
 -- per-character state: joints, eased weights, what we last wrote
-local rigs = setmetatable({}, { __mode = "k" }) -- character -> rig
+-- (strong keys, pruned by hand: a weak-keyed table drops an Instance key whenever Lua holds no other reference to it,
+-- even while the Instance lives; that reset every rig ~4x a minute and the downed body fell over again each time)
+local rigs = {} -- character -> rig
+local pruneAt = 0
+local function pruneRigs(now)
+	if now < pruneAt then
+		return
+	end
+	pruneAt = now + 2
+	for char in rigs do
+		if not char.Parent then
+			rigs[char] = nil
+		end
+	end
+end
 
 local function rigOf(char)
 	local r = rigs[char]
@@ -241,7 +306,8 @@ local function rigOf(char)
 		return r
 	end
 	r = { m = {}, wrote = {}, final = {}, w = { hold = 0, sprint = 0, aim = 0, reload = 0, crouch = 0, slide = 0, run = 0, cwalk = 0 },
-		pitch = 0, phase = 0, kick = 0, swingAt = -1, swingN = 1, reloadAt = 0, frame = 0, idle = true }
+		pitch = 0, phase = 0, kick = 0, swingAt = -1, swingN = 1, reloadAt = 0, frame = 0, idle = true,
+		downU = 0, crawl = 0, reach = 0, crawlPhase = 0, scale = 1 }
 	-- (by class: the Operator kit has parts named Waist / Neck / RightElbow / LeftKnee ... welded on the body)
 	local want = {}
 	for _, n in ALL do
@@ -252,6 +318,9 @@ local function rigOf(char)
 			r.m[d.Name] = d
 		end
 	end
+	-- (the rig is scaled at spawn: the downed root drop scales with it; unscaled hip C1 = 0.65)
+	local hip = r.m.RightHip
+	r.scale = hip and math.abs(hip.C1.Y) > 0.01 and math.abs(hip.C1.Y) / 0.65 or 1
 	rigs[char] = r
 	return r
 end
@@ -394,7 +463,16 @@ local function pose(char, r, src, dt, redo)
 	local swingT = now - r.swingAt
 	local swinging = swingT >= 0 and swingT < SWING_TIME
 
-	local sum = w.hold + w.crouch + w.slide + w.run + w.cwalk + r.kick + math.abs(r.pitch) * 0.05
+	-- downed: a timed fall / stand-up (smoothstepped), crawl and reach eased on top
+	r.downU = clamp(r.downU + (downed and dt / DOWN.IN or -dt / DOWN.OUT), 0, 1)
+	r.crawl = ease(r.crawl, downed and moving and 1 or 0, 8, dt)
+	r.reach = ease(r.reach, downed and src:GetAttribute("BeingRevived") == true and 1 or 0, 6, dt)
+	local wd = r.downU * r.downU * (3 - 2 * r.downU)
+	if r.crawl > 0.001 then
+		r.crawlPhase = (r.crawlPhase + dt * speed / (DOWN.STRIDE * r.scale) * math.pi * 2) % (math.pi * 2)
+	end
+
+	local sum = w.hold + w.crouch + w.slide + w.run + w.cwalk + r.kick + math.abs(r.pitch) * 0.05 + wd
 	if sum < 0.002 and not swinging then
 		if not r.idle then
 			-- hand the body back to the Animator: whatever we wrote last goes back to rest
@@ -434,7 +512,7 @@ local function pose(char, r, src, dt, redo)
 		end
 		U[n] = cf
 	end
-	if holding and not melee then
+	if holding and not melee and wd < 0.999 then
 		local s, e = leftIK(r, char)
 		if s then
 			U.LeftShoulder, U.LeftElbow, U.LeftWrist = s, e, I
@@ -507,12 +585,14 @@ local function pose(char, r, src, dt, redo)
 		local a, b = clamp(swingT / 0.08, 0, 1), clamp((SWING_TIME - swingT) / 0.12, 0, 1)
 		armW = max(hw, a * a * (3 - 2 * a) * b * b * (3 - 2 * b))
 	end
+	local cur = {} -- (what this frame wrote)
 	local function put(n, cf)
 		local motor = m[n]
 		if motor then
 			motor.Transform = cf
 			r.wrote[n] = cf
 			final[n] = cf
+			cur[n] = cf
 		end
 	end
 	for _, n in ARMS do
@@ -542,9 +622,21 @@ local function pose(char, r, src, dt, redo)
 		if a then
 			if L and L[n] then
 				put(n, n == "Root" and a * I:Lerp(L[n], legW) or a:Lerp(L[n], legW))
-			elseif r.wrote[n] then
+			elseif r.wrote[n] and wd < 0.001 then
 				m[n].Transform = a -- (a layer just ended: give the joint back)
 				r.wrote[n], final[n] = nil, nil
+			end
+		end
+	end
+
+	-- downed: the whole body eased onto the ground pose (over whatever the layers above made)
+	if wd > 0.001 then
+		local D = downedPose(r.crawlPhase, r.crawl, r.reach, pitch, r.scale)
+		for _, n in ALL do
+			local a = anim[n]
+			if a then
+				local from = cur[n] or a
+				put(n, if wd >= 0.999 then D[n] else from:Lerp(D[n], wd))
 			end
 		end
 	end
@@ -660,8 +752,15 @@ function Others.start()
 	task.spawn(sendLoop)
 
 	-- teammates' skins: re-applied only when the held model or the skin changes (the HeldGun is rebuilt per weapon)
-	local skinned = setmetatable({}, { __mode = "k" }) -- HeldGun -> the skin key on it (false = none)
+	-- (a strong table, pruned here: a weak-keyed Instance entry can vanish while the Instance lives, lessons 2026-12-03,
+	-- and a re-apply without Skin's own state would stack a second set of textures)
+	local skinned = {} -- HeldGun -> the skin key on it (false = none)
 	local function skinHeld(char, src)
+		for g in skinned do
+			if not g:IsDescendantOf(workspace) then
+				skinned[g] = nil
+			end
+		end
 		local gun = char.Parent and char:FindFirstChild("HeldGun")
 		if not (gun and gun:IsA("Model")) then
 			return
@@ -749,25 +848,26 @@ function Others.start()
 	end
 
 	-- our own held gun hidden; every teammate posed. The gun's parts (100-380) are looked up once per gun.
-	local gunParts = setmetatable({}, { __mode = "k" }) -- HeldGun model -> its BaseParts
+	local ownGun, ownParts = nil, nil -- our HeldGun and its BaseParts (not a weak table: see rigs)
 	local last = os.clock()
 	RunService.PreSimulation:Connect(function()
 		local now = os.clock()
 		local dt = math.min(now - last, 0.1)
 		last = now
+		pruneRigs(now)
 		local myChar = me.Character
 		if myChar and not (studio and me:GetAttribute("DevSeeSelf")) then
 			local gun = myChar:FindFirstChild("HeldGun")
 			if gun then
-				local parts = gunParts[gun]
-				if not parts then
+				local parts = ownParts
+				if gun ~= ownGun then
 					parts = {}
 					for _, d in gun:GetDescendants() do
 						if d:IsA("BasePart") then
 							table.insert(parts, d)
 						end
 					end
-					gunParts[gun] = parts
+					ownGun, ownParts = gun, parts
 					gun.DescendantAdded:Connect(function(d) -- (a part streamed in late)
 						if d:IsA("BasePart") then
 							table.insert(parts, d)

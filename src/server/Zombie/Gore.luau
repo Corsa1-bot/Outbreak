@@ -4,21 +4,15 @@ local TweenService = game:GetService("TweenService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Surface = require(ReplicatedStorage.Shared.Modules.Surface)
+local Kill = require(ReplicatedStorage.Shared.Modules.Kill)
+local Ragdoll = require(ReplicatedStorage.Shared.Modules.Ragdoll)
 local Zombies = require(ReplicatedStorage.Shared.Config.Zombies)
 local Upgrades = require(script.Parent.Parent.Services.Upgrades)
 
 -- hit part -> the piece that gets cut off (its own Motor6D is the one that breaks)
-local PIECE = {
-	Head = "Head",
-	LeftUpperArm = "LeftUpperArm", LeftLowerArm = "LeftLowerArm", LeftHand = "LeftLowerArm",
-	RightUpperArm = "RightUpperArm", RightLowerArm = "RightLowerArm", RightHand = "RightLowerArm",
-	LeftUpperLeg = "LeftUpperLeg", LeftLowerLeg = "LeftLowerLeg", LeftFoot = "LeftLowerLeg",
-	RightUpperLeg = "RightUpperLeg", RightLowerLeg = "RightLowerLeg", RightFoot = "RightLowerLeg",
-}
+local PIECE = Kill.PIECE
 local LEGS = { LeftUpperLeg = true, LeftLowerLeg = true, RightUpperLeg = true, RightLowerLeg = true }
 
-local FLESH = Color3.fromRGB(96, 14, 12)
-local BONE = Color3.fromRGB(214, 204, 178)
 local SOFT = "rbxasset://textures/particles/smoke_main.dds"
 local rng = Random.new()
 
@@ -46,28 +40,7 @@ local function weldTo(part: BasePart, to: BasePart)
 	w.Parent = part
 end
 
--- Red cap with a bone nub, facing `out` from the joint.
-local function stump(on: BasePart, at: Vector3, out: Vector3, width: number)
-	local frame = CFrame.lookAt(at, at + out) * CFrame.Angles(0, math.rad(90), 0)
-	local cap = Instance.new("Part")
-	cap.Name = "Stump"
-	cap.Shape = Enum.PartType.Cylinder
-	cap.Size = Vector3.new(0.18, width, width)
-	cap.CFrame = frame
-	cap.Color = FLESH
-	cap.Material = Enum.Material.SmoothPlastic
-	cap.Reflectance = 0.08
-	cap.CanCollide, cap.CanQuery, cap.CanTouch, cap.Massless = false, false, false, true
-	local bone = cap:Clone()
-	bone.Name = "Bone"
-	bone.Size = Vector3.new(0.45, width * 0.32, width * 0.32)
-	bone.CFrame = frame * CFrame.new(0.2, 0, 0)
-	bone.Color = BONE
-	bone.Reflectance = 0
-	cap.Parent, bone.Parent = on, on
-	weldTo(cap, on)
-	weldTo(bone, on)
-end
+local stump = Ragdoll.stump
 
 -- Spurts of droplets out of the wound, a burst of mist, then a slow drip.
 local function bleed(on: BasePart, at: Vector3, out: Vector3, strength: number)
@@ -126,23 +99,15 @@ local function jointOf(part: BasePart): Motor6D?
 	return nil
 end
 
--- Swap a Motor6D for a loose ball socket (ragdoll), using the R15 rig attachments.
+-- Swap a Motor6D for a loose ball socket (ragdoll) with body-like limits (Shared/Modules/Ragdoll).
 function Gore.loosen(motor: Motor6D)
-	local a0 = motor.Part0 and motor.Part0:FindFirstChild(motor.Name .. "RigAttachment")
-	local a1 = motor.Part1 and motor.Part1:FindFirstChild(motor.Name .. "RigAttachment")
-	if a0 and a1 then
-		local socket = Instance.new("BallSocketConstraint")
-		socket.Attachment0, socket.Attachment1 = a0, a1
-		socket.LimitsEnabled = true
-		socket.UpperAngle = 70
-		socket.TwistLimitsEnabled = true
-		socket.TwistLowerAngle, socket.TwistUpperAngle = -30, 30
-		socket.Parent = motor.Part1
-	end
+	Ragdoll.socket(motor)
 	motor:Destroy()
 end
 
-function Gore.sever(zombie: Model, pieceName: string, dir: Vector3)
+-- owner = the player whose hit cut it: their client draws (and owns) the flying piece, picking up from its own instant
+-- copy (World/Ragdolls)
+function Gore.sever(zombie: Model, pieceName: string, dir: Vector3, owner: Player?)
 	local piece = zombie:FindFirstChild(pieceName)
 	local joint = piece and jointOf(piece)
 	if not joint then
@@ -207,6 +172,11 @@ function Gore.sever(zombie: Model, pieceName: string, dir: Vector3)
 	end)
 
 	Remotes.get("Gore"):FireAllClients({ zombie = zombie, part = body, pos = at, normal = out, limb = pieceName, severed = true })
+	if owner then
+		-- after the throw: the server's kick is in the piece's velocity when the owner's client takes it on
+		pcall(piece.SetNetworkOwner, piece, owner)
+		zombie:SetAttribute("GibOwner_" .. pieceName, owner.UserId)
+	end
 	if LEGS[pieceName] then
 		zombie:SetAttribute("Crawler", true)
 	end
@@ -351,7 +321,7 @@ function Gore.hit(zombie: Model, part: BasePart, damage: number, killing: boolea
 		cut = false -- a melee blade is lodged in it (Services/Combat): it yanks free instead
 	end
 	if cut then
-		Gore.sever(zombie, pieceName, dir)
+		Gore.sever(zombie, pieceName, dir, killing and player or nil)
 		return pieceName == "Head"
 	end
 	flinch(jointOf(piece), dir, pieceName == "Head" and 0.5 or 0.9)
@@ -359,28 +329,44 @@ function Gore.hit(zombie: Model, part: BasePart, damage: number, killing: boolea
 	return false
 end
 
--- Dead zombie goes limp and gets knocked back by the last hit.
-function Gore.ragdoll(zombie: Model, dir: Vector3?, hitPart: BasePart?)
+-- Dead zombie goes limp at once and gets knocked back by the killing blow (Ragdoll.push: knock = Kill.knock of the
+-- weapon, snap = a head kill with the head still on). owner = the killer whose client already shows its own instant
+-- copy (World/Ragdolls): the corpse is theirs to simulate, so it picks up exactly where their copy is.
+function Gore.ragdoll(zombie: Model, dir: Vector3?, hitPart: BasePart?, knock: number?, snap: boolean?, owner: Player?)
+	local hum = zombie:FindFirstChildOfClass("Humanoid")
+	local animator = hum and hum:FindFirstChildOfClass("Animator")
+	for _, t in animator and animator:GetPlayingAnimationTracks() or {} do
+		t:Stop(0)
+	end
 	for _, m in zombie:GetDescendants() do
 		if m:IsA("Motor6D") then
 			Gore.loosen(m)
+		elseif m:IsA("AlignOrientation") or m:IsA("LinearVelocity") or m:IsA("AngularVelocity") then
+			m.Enabled = false -- the walk's steering (Zombie/Mover) lets go now, not on its next step
 		end
 	end
+	local parts = {}
 	for _, p in zombie:GetChildren() do
 		if p:IsA("BasePart") then
 			p.CanCollide = p.Name ~= "HumanoidRootPart"
 			p.CanQuery = false
 			p.CollisionGroup = "Gibs"
+			table.insert(parts, p)
 		end
 	end
 	local root = zombie:FindFirstChild("HumanoidRootPart")
 	if root then
 		root.Anchored = false
 		root.Massless = true
-		pcall(root.SetNetworkOwner, root, nil)
 	end
-	if dir and hitPart and hitPart.Parent then
-		hitPart:ApplyImpulse((dir * 14 + Vector3.new(0, 6, 0)) * hitPart.AssemblyMass * 0.6)
+	if dir then
+		Ragdoll.push(zombie, hitPart, dir, knock or 1, snap)
+	end
+	for _, p in parts do
+		pcall(p.SetNetworkOwner, p, owner)
+	end
+	if owner then
+		zombie:SetAttribute("RagdollOwner", owner.UserId)
 	end
 end
 

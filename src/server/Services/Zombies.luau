@@ -117,56 +117,21 @@ local function step(what: string, fn, ...)
 	end
 end
 
--- The death stagger (user 2026-12-02: "when it dies it stays still for a second ... it needs to ease into it and then
--- fall; right now it almost freezes"): for STAGGER s the body is held (root anchored) while it eases into a buckle:
--- the walk fades out, the knees give, the head lolls back to one side, the arms drop out, and it sags and tips away
--- from the killing shot. Then the joints go loose (Gore.ragdoll) and it falls from that pose.
-local TweenService = game:GetService("TweenService")
-local STAGGER = 0.32
-local rad = math.rad
-local function stagger(zombie: Model)
-	local hum = zombie:FindFirstChildOfClass("Humanoid")
-	local root = zombie:FindFirstChild("HumanoidRootPart")
-	if not hum or not root or zombie:GetAttribute("Crawler") then
-		return 0
-	end
-	local animator = hum:FindFirstChildOfClass("Animator")
-	for _, t in animator and animator:GetPlayingAnimationTracks() or {} do
-		t:Stop(0.25)
-	end
-	local side = math.random() < 0.5 and -1 or 1
-	local ease = TweenInfo.new(STAGGER, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	local POSE = {
-		Neck = CFrame.Angles(rad(-28), rad(10 * side), rad(18 * side)),
-		Waist = CFrame.Angles(rad(14), 0, rad(6 * side)),
-		RightShoulder = CFrame.Angles(rad(-15), 0, rad(-28)),
-		LeftShoulder = CFrame.Angles(rad(-15), 0, rad(28)),
-		RightHip = CFrame.Angles(rad(22), 0, 0),
-		LeftHip = CFrame.Angles(rad(28), 0, 0),
-		RightKnee = CFrame.Angles(rad(-40), 0, 0),
-		LeftKnee = CFrame.Angles(rad(-46), 0, 0),
-	}
-	for _, m in zombie:GetDescendants() do
-		local off = m:IsA("Motor6D") and POSE[m.Name]
-		if off then
-			TweenService:Create(m, ease, { C0 = m.C0 * off }):Play()
-		end
-	end
-	-- sag and tip away from the shot (or backward)
-	local dir = zombie:GetAttribute("KillDir")
-	dir = typeof(dir) == "Vector3" and Vector3.new(dir.X, 0, dir.Z) or -root.CFrame.LookVector
-	dir = dir.Magnitude > 0.05 and dir.Unit or -root.CFrame.LookVector
-	local axis = Vector3.yAxis:Cross(dir)
-	root.Anchored = true
-	local to = CFrame.new(root.Position - Vector3.new(0, 0.7, 0) + dir * 0.3) * CFrame.fromAxisAngle(axis.Magnitude > 0.01 and axis.Unit or Vector3.xAxis, rad(24)) * root.CFrame.Rotation
-	TweenService:Create(root, ease, { CFrame = to }):Play()
-	zombie:SetAttribute("FallDir", dir)
-	return STAGGER
-end
-
+-- Death (user 2026-12-03: "when killing zombies they dont ragdoll instantly, we want that natural gritty flow with
+-- ragdoll as zombie dies"): the body goes limp this very step, thrown by the killing blow (KillDir / KillPart /
+-- KillKnock / KillHead, set by Zombie/Damage). No stagger before it any more: #442's 0.32 s anchored buckle was the
+-- delay players saw, plus the replication wait that the killer's own instant copy (client World/Ragdolls) now covers.
+-- The corpse belongs to the killer's client (KillerId), so it carries on from that copy.
 local function onDeath(zombie: Model)
 	task.delay(Config.CorpseTime, function()
 		zombie:Destroy()
+	end)
+	step("ragdoll", function()
+		local dir = zombie:GetAttribute("KillDir")
+		local part = zombie:FindFirstChild(zombie:GetAttribute("KillPart") or "")
+		local killer = game:GetService("Players"):GetPlayerByUserId(zombie:GetAttribute("KillerId") or 0)
+		local head = zombie:GetAttribute("KillHead") == true
+		Gore.ragdoll(zombie, typeof(dir) == "Vector3" and dir or nil, part, zombie:GetAttribute("KillKnock"), head, killer)
 	end)
 	step("gone", gone, zombie)
 	step("drop", Drops.onKill, zombie)
@@ -174,28 +139,6 @@ local function onDeath(zombie: Model)
 	if t and t.Burst then
 		task.delay(t.Burst.Delay, burst, zombie, t.Burst)
 	end
-	local hold = 0
-	step("stagger", function()
-		hold = stagger(zombie)
-	end)
-	task.delay(hold, function()
-		if zombie.Parent then
-			step("ragdoll", function()
-				local fall = zombie:GetAttribute("FallDir")
-				if hold > 0 and typeof(fall) == "Vector3" then
-					-- after the stagger: go limp and keep tipping the way it was going (the hit's upward pop made it bounce)
-					Gore.ragdoll(zombie)
-					for _, p in zombie:GetChildren() do
-						if p:IsA("BasePart") then
-							p.AssemblyLinearVelocity = fall * 7 + Vector3.new(0, -4, 0)
-						end
-					end
-				else
-					Gore.ragdoll(zombie, zombie:GetAttribute("KillDir"), zombie:FindFirstChild(zombie:GetAttribute("KillPart") or ""))
-				end
-			end)
-		end
-	end)
 end
 
 -- A spawn point in a zone the players have opened (window zombies + the forecourt road/tree-line edges).

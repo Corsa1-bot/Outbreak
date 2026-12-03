@@ -15,6 +15,7 @@ local Impact = require(script.Parent.Parent.FX.Impact)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local AimPart = require(script.Parent.AimPart)
 local Zombies = require(ReplicatedStorage.Shared.Modules.Zombies)
+local Ragdolls = require(script.Parent.Parent.World.Ragdolls)
 
 local player = Players.LocalPlayer
 local STOP_SHORT = 2.5
@@ -214,6 +215,7 @@ function Knife.slash()
 			end
 		end
 		Net.fire("Knife", hit, pos)
+		Ragdolls.knife(cfg, hit, pos, root.Position) -- a kill goes limp this frame (World/Ragdolls)
 		if result then
 			Impact.hit(result, true, cam.LookVector)
 		end

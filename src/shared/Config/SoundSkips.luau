@@ -15,4 +15,6 @@ return {
 	[9113823418] = 0.2, [9113823745] = 0.14, [9113823834] = 0.38,
 	-- the Swell's wet step: the big splat is the second one
 	[9117283124] = 0.17,
+	-- barrier sounds (2026-12-03): a nail take's first hit, the crate crunch
+	[9114756916] = 0.15, [9126242455] = 0.3,
 }

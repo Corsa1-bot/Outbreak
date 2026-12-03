@@ -171,3 +171,24 @@
 
 ## 2026-12-03 battle pass fixes (pass-fixes)
 - User: "the gold highlight box ... its only for level 1 so you cant see what level you are actually at" + "1 and 3 need a reward". The box marked the NEXT tier and the one-off scroll ran before the save's PassXP arrived (track always opened on tier 1; Studio NoSave = tier 0 too): the gold box now sits on the CURRENT tier and the track re-scrolls on tier change / menu open. The free row had every odd tier empty in Config/Market: free row now blank only at 5/11/17; new kinds Money:N / Boost:min drawn by PassPanel and given by Services/Market (Crate:Key was given but never drawn). Test a pass at tier > 0 with /passxp.
+
+## 2026-12-03 instant ragdoll (instant-ragdoll)
+- User: "when killing zombies they dont ragdoll instantly". Measured in Studio (no lag): Died 3 frames after the shot, motors gone at 24 (#442's 0.32 s anchored stagger), then the body hung 14 more frames before it moved (newly loose parts waiting on replication). Fix: no stagger; the shooter's client calls the kill with the server's own maths (Shared/Modules/Kill, a lower bound) and swaps in a ragdolled local copy the same frame (World/Ragdolls); the server ragdolls in the same step and gives the corpse to the killer (RagdollOwner), then the copy's state is written onto the real parts.
+- A client can't see network ownership: BasePart.ReceiveAge reads 0 for server-owned parts in Studio too. Hand-overs check themselves (show the real parts, keep the copy simulating hidden, take it back if the real torso drifts > 0.8 stud / 15 deg).
+- Humanoid.Health is clamped to MaxHealth: "hum.Health = 400" on a 140-max zombie is 140 (my shotgun "didn't kill" tests). Set MaxHealth first.
+- BallSocketConstraint twist sign = +X rotation of Attachment1 vs Attachment0 (twist limits 0..60 kept +30, pushed -30 back to 0); R15 rig attachments have identity rotation, so twist = the motor's bend about X (knee bend negative, elbow / hip flex positive). The cone (UpperAngle) never limits bends about X.
+- Studio Settings > Network > IncomingReplicationLag (settings().Network.IncomingReplicationLag from execute_luau) fakes ping in Play: test anything client-predicted at 0.15 and set it back to 0.
+- A Motor6D swapped for a BallSocketConstraint of the same name still answers FindFirstChild("Waist"): probes must check IsA("Motor6D").
+
+## 2026-12-03 barrier sounds (barrier-sounds)
+- User: "i dont like the sound for repairing barriers" (#483 gavel/mallet taps) + "no noise at all when a zombie breaks down a plank". Barrier sounds go server -> "Plank" remote -> client Sfx (SFX slider, voice caps); never a raw server Sound (it skipped the volume sliders).
+- Repair prompts now have a DevPrompt hook (workspace DevPrompt = "<window name>" nails one plank on): register every new prompt.
+- PlaybackLoudness reads 0 in Edit: measure in Play. Preload, then measure each take alone on Heartbeat; 19 takes at once hitched 0.4 s and smeared the envelopes.
+
+## 2026-12-03 performance mode (perf-mode)
+- Flip a live client setting from execute_luau (a require there is a fresh Settings copy): FireServer SaveSettings { Id = v }, then FireServer Settings; the server reply reaches the live module (Net.on). It replaces the session save table (fine in Studio NoSave).
+- Stats.RenderCPUFrameTime / RenderGPUFrameTime read fine from a Client execute_luau, but on this PC at Studio 60 fps cap they barely move with perf mode (CPU ~14 ms incl. wait, GPU 3.45 -> 3.31): judge perf mode by what it removes (shadowed lights 8 -> 0, zombie shadow casters 747 -> 0, bloom off, emitters x0.4), not Studio frame ms.
+
+## 2026-12-03 fast load (fast-load)
+- ReplicatedStorage.Models built in Play is never saved: every server rebuilt it (2.4 s of a 2.6 s boot). Bake in Edit (command bar: require(game.ServerScriptService.Server.Build.BuildModels).bake()), save_place, and the user publishes; servers then skip it (boot 0.21 s). Any REV / kit bump = bake again on main after merge, or boots pay the runtime build again (the console line says so).
+- Sfx parented ~400 sound templates at boot, so every take queued ahead of what a match needs: they now load as a background job after Client/Preload's priority set. Load-order A/B in Studio: workspace attr PreloadOff = true gives the old order; both log "[Preload] first-person assets ready".

@@ -112,7 +112,7 @@ local function keep(list, max, part, life)
 	while #list > max do
 		table.remove(list, 1):Destroy()
 	end
-	task.delay(life, function()
+	task.delay(life * Quality.lifeScale(), function() -- (shorter in performance mode)
 		local i = table.find(list, part)
 		if i then
 			table.remove(list, i)

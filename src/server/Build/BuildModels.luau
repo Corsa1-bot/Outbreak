@@ -1,8 +1,10 @@
 -- Edit-time builder (never required at runtime): ReplicatedStorage.Models from the Claude Design kit.
 -- Regenerate ModelKit: node tools/design/kit_to_parts.mjs assets/design/OutbreakModels/outbreak-kit.js > src/server/Build/ModelKit.luau
 -- ModelKit2 (tier zombies + boss, own proportions): same tool on assets/design/OutbreakZombies2/zombies2-kit.js
--- Run in Studio (Edit): require(game.ServerScriptService.Server.Build.BuildModels).build()
--- Main calls ensure() at boot, which rebuilds only when the kit version changed.
+-- Bake in Studio (Edit, command bar): require(game.ServerScriptService.Server.Build.BuildModels).bake()
+-- That leaves ReplicatedStorage.Models (+ Drops) in the place, so a save keeps it and live servers skip the build.
+-- Main calls ensure() at boot: it builds only when the place's Models carry another kit version (a new REV or kit that
+-- nobody baked yet), so a change still works without the manual step; it just costs ~seconds of boot until baked.
 -- Weapons/Arms: primitive parts in gun space. Zombies: an R15 Motor6D rig with the kit's parts welded onto
 -- each (invisible) body part, fitted to that part's size, so limbs still animate and come off.
 local Kit = require(script.Parent.ModelKit)
@@ -534,9 +536,39 @@ end
 
 function Build.ensure()
 	local models = ReplicatedStorage:FindFirstChild("Models")
-	if not models or models:GetAttribute("Kit") ~= VERSION then
-		print("[Outbreak] building Models from kit", VERSION, Build.build())
+	local have = models and models:GetAttribute("Kit")
+	if have == VERSION then
+		print("[Outbreak] Models baked in the place (kit " .. VERSION .. "): no build")
+		return
 	end
+	local t = os.clock()
+	local res = Build.build()
+	print(("[Outbreak] building Models from kit %s %s in %.2f s (the place has %s: bake it, BuildModels.bake() in Edit)"):format(VERSION, res, os.clock() - t, tostring(have)))
 end
+
+-- Edit-time bake (fast-load 2026-12-03): builds Models + Drops in the open place, one undo step. Save the place after
+-- (Team Create: File > Save, then publish) so servers find Kit == VERSION and skip the build.
+function Build.bake()
+	assert(not game:GetService("RunService"):IsRunning(), "bake runs in Edit, not in Play (a Play build is never saved)")
+	local History = game:GetService("ChangeHistoryService")
+	local rec = History:TryBeginRecording("BakeModels")
+	local t = os.clock()
+	local ok, res = pcall(Build.build)
+	if ok then
+		ok, res = pcall(function()
+			require(script.Parent.BuildDrops).build()
+			return res
+		end)
+	end
+	if rec then
+		History:FinishRecording(rec, ok and Enum.FinishRecordingOperation.Commit or Enum.FinishRecordingOperation.Cancel)
+	end
+	assert(ok, res)
+	local out = ("baked Models kit %s: %s instances in %.2f s"):format(VERSION, #ReplicatedStorage.Models:GetDescendants(), os.clock() - t)
+	print("[Outbreak] " .. out)
+	return out
+end
+
+Build.VERSION = VERSION
 
 return Build

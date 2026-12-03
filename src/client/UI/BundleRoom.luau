@@ -79,29 +79,11 @@ local function ownedSet()
 end
 
 -- ── the room
--- the glove model (Config/GloveModel: the Standard glove from Blender, tools/gloves) in this glove's colours
-local GloveModel = require(ReplicatedStorage.Shared.Config.GloveModel)
-local GLOVE_TONES = {
-	Leather = Color3.fromRGB(61, 48, 38), Plate = Color3.fromRGB(42, 43, 41), Stitch = Color3.fromRGB(227, 220, 198),
-	Velcro = Color3.fromRGB(27, 27, 28), Skin = Color3.fromRGB(176, 128, 100),
-}
+-- the glove model (Config/GloveModel: the Standard glove from Blender, tools/gloves) in this glove's skin
+-- (Shared/Modules/GloveSkin: pattern tiles, leather, accents, its emblem)
+local GloveSkin = require(ReplicatedStorage.Shared.Modules.GloveSkin)
 local function gloveHand(g, at: CFrame, parent)
-	local m = Instance.new("Model")
-	m.Name = "Glove"
-	local k = 0.75 -- display scale (1.7 was far too big next to the guns)
-	for _, e in GloveModel do
-		local c = e[4]
-		local color = if e[2] == "Fabric" then g.Color elseif e[2] == "FabricDark" then g.Color:Lerp(Color3.new(0, 0, 0), 0.25) else GLOVE_TONES[e[2]]
-		part({
-			Name = e[1], Size = Vector3.new(e[3][1], e[3][2], e[3][3]) * k,
-			CFrame = at * CFrame.new(c[1] * k, c[2] * k, c[3] * k, c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12]),
-			Color = color, Material = if e[2] == "Fabric" or e[2] == "FabricDark" then (g.Material or Enum.Material.Fabric) else Enum.Material.SmoothPlastic,
-			Reflectance = if e[2] == "Fabric" then (g.Reflectance or 0) else 0,
-			Parent = m,
-		})
-	end
-	m.Parent = parent
-	return m
+	return GloveSkin.hand(g, at, 0.75, parent) -- display scale (1.7 was far too big next to the guns)
 end
 
 local function build(bundle)
@@ -205,8 +187,9 @@ local function draw()
 		itemName.Text = SKIN[it.key].Name
 	else
 		local g = Market.GloveByKey[it.key]
-		itemRarity.Text = "GLOVES"
-		itemRarity.TextColor3 = Theme.Khaki
+		local r = g and SkinCfg.Rarities[g.Rarity or ""]
+		itemRarity.Text = if r then r.Name .. " GLOVES" .. (if g.Pattern then "  ·  " .. g.Pattern else "") else "GLOVES"
+		itemRarity.TextColor3 = if r then r.Color else Theme.Khaki
 		itemName.Text = g and g.Name or it.key
 	end
 	local all = true

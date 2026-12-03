@@ -9,8 +9,12 @@
 -- Colours: Base = the glove's colour (Config/Market, applied by Combat/Viewmodel), Panel = a darker tone of it,
 -- Leather / Plate / Stitch fixed. Every piece copies its host's visibility each frame (the melee fist, per-gun hides).
 local RunService = game:GetService("RunService")
+-- glove skins (2026-12-03): a glove with Tones (Config/GloveSkins) paints every piece by tone, patterned tiles on the
+-- cloth, a leather grain on the palm + tips, its accents on plates / stitches / velcro, and its emblem on the back
+local GloveSkin = require(game:GetService("ReplicatedStorage").Shared.Modules.GloveSkin)
 
 local GloveKit = {}
+local skin = { g = nil, frame = CFrame.identity, unit = 0.2 } -- the glove being dressed + the hand's frame and width
 
 -- the Claude Design glove palette (assets/design/Glove/glove-kit.js PAL; user 2026-12-02: the default glove uses it)
 local LEATHER = Color3.fromRGB(61, 48, 38)
@@ -50,7 +54,7 @@ local function vec(thin, mid, long, a, b, c)
 	return Vector3.new(v[1], v[2], v[3])
 end
 
-local function piece(host: BasePart, name: string, size: Vector3, offset: Vector3 | CFrame, color: Color3, material: Enum.Material?)
+local function piece(host: BasePart, name: string, size: Vector3, offset: Vector3 | CFrame, color: Color3, material: Enum.Material?, tone: string?)
 	local p = Instance.new("Part")
 	p.Name = "Glove_" .. name
 	p.Size = Vector3.new(math.max(size.X, 0.004), math.max(size.Y, 0.004), math.max(size.Z, 0.004))
@@ -64,6 +68,10 @@ local function piece(host: BasePart, name: string, size: Vector3, offset: Vector
 	w.Parent = p
 	p.Parent = host
 	pieces[p] = host
+	local t = tone and GloveSkin.tone(skin.g, tone)
+	if t then
+		GloveSkin.paint(p, t, skin.frame, skin.unit)
+	end
 	return p
 end
 
@@ -72,24 +80,61 @@ local function palmOf(host: BasePart): BasePart?
 end
 
 -- the pieces for one hand part
+-- the R15 posed hand's frame + width for the pattern tiles (its BackOfHand)
+local function handFrame(host: BasePart)
+	local back = host.Parent and host.Parent:FindFirstChild("BackOfHand")
+	if back and back:IsA("BasePart") then
+		return back.CFrame, math.max(back.Size.X, back.Size.Y, back.Size.Z)
+	end
+	return host.CFrame, math.max(host.Size.X, host.Size.Y, host.Size.Z)
+end
+
 local function dress(host: BasePart, g)
 	local name = host.Name
 	local base = g.Color
 	local panel = base:Lerp(Color3.new(0, 0, 0), DARK)
 	local padMat = g.Material or Enum.Material.SmoothPlastic
 	local palm = palmOf(host)
+	skin.g = g
+	skin.frame, skin.unit = handFrame(host)
+	-- the hand part itself: cloth (glove slot / the melee fist) or leather (palm, tips)
+	local hostTone = if name == "Palm" or name:match("Tip$") then "Leather"
+		elseif name ~= "GloveCuff" and (host:GetAttribute("Slot") == "Glove" or name == "RightFist") then "Fabric"
+		else nil
+	local ht = hostTone and GloveSkin.tone(g, hostTone)
+	if ht then
+		GloveSkin.paint(host, ht, skin.frame, skin.unit) -- (first: paint clears the host's old art too)
+	else
+		GloveSkin.clear(host)
+	end
 	if name == "BackOfHand" then
 		local thin, mid, long, out = frame(host, palm and palm.Position)
 		local s = host.Size
 		local t, m, l = comp(s, thin), comp(s, mid), comp(s, long)
 		local face = out * (t / 2 + 0.005)
 		for _, q in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
-			piece(host, "Pad", vec(thin, mid, long, 0.011, m * 0.4, l * 0.42), vec(thin, mid, long, face, q[1] * m * 0.22, q[2] * l * 0.23), panel, padMat)
+			piece(host, "Pad", vec(thin, mid, long, 0.011, m * 0.4, l * 0.42), vec(thin, mid, long, face, q[1] * m * 0.22, q[2] * l * 0.23), panel, padMat, "FabricDark")
 		end
 		for _, side in { -1, 1 } do
-			piece(host, "Stitch", vec(thin, mid, long, 0.004, 0.006, l * 0.92), vec(thin, mid, long, out * (t / 2 + 0.003), side * m * 0.47, 0), STITCH)
+			piece(host, "Stitch", vec(thin, mid, long, 0.004, 0.006, l * 0.92), vec(thin, mid, long, out * (t / 2 + 0.003), side * m * 0.47, 0), STITCH, nil, "Stitch")
 		end
-		piece(host, "StitchMid", vec(thin, mid, long, 0.004, m * 0.9, 0.006), vec(thin, mid, long, out * (t / 2 + 0.011), 0, 0), STITCH)
+		piece(host, "StitchMid", vec(thin, mid, long, 0.004, m * 0.9, 0.006), vec(thin, mid, long, out * (t / 2 + 0.011), 0, 0), STITCH, nil, "Stitch")
+		if g.Art then
+			-- the emblem over the pads, its top towards the knuckles
+			local outW = host.CFrame:VectorToWorldSpace(vec(thin, mid, long, out, 0, 0))
+			local knuck = host.Parent and host.Parent:FindFirstChild("KnucklePad")
+			local upW = host.CFrame:VectorToWorldSpace(vec(thin, mid, long, 0, 0, 1))
+			if knuck then
+				local toK = knuck.Position - host.Position
+				toK -= outW * toK:Dot(outW)
+				if toK.Magnitude > 1e-4 then
+					upW = toK.Unit
+				end
+			end
+			local pos = host.CFrame:PointToWorldSpace(vec(thin, mid, long, out * (t / 2 + 0.017), 0, 0))
+			local rightW = upW:Cross(-outW)
+			GloveSkin.art(host, g.Art, CFrame.fromMatrix(pos, rightW, upW, -outW), math.min(m, l) * 0.9)
+		end
 	elseif name == "KnucklePad" or name == "Knuckles" then
 		local thin, mid, long, out = frame(host, palm and palm.Position)
 		local s = host.Size
@@ -97,14 +142,13 @@ local function dress(host: BasePart, g)
 		local n = 4
 		for i = 1, n do
 			local c = (i - (n + 1) / 2) / n * l
-			piece(host, "Knuckle", vec(thin, mid, long, 0.014, m * 1.12, l / n * 0.82), vec(thin, mid, long, out * (t / 2 + 0.006), 0, c), PLATE)
+			piece(host, "Knuckle", vec(thin, mid, long, 0.014, m * 1.12, l / n * 0.82), vec(thin, mid, long, out * (t / 2 + 0.006), 0, c), PLATE, nil, "Plate")
 		end
-	elseif name == "Palm" then
-		host.Color = LEATHER
-		host.Material = Enum.Material.Leather
-	elseif name:match("Tip$") then
-		host.Color = LEATHER
-		host.Material = Enum.Material.Leather
+	elseif name == "Palm" or name:match("Tip$") then
+		if not ht then
+			host.Color = LEATHER
+			host.Material = Enum.Material.Leather
+		end
 	elseif name:match("Finger$") or name == "Thumb" then
 		-- a leather cap on the far end (the end away from the palm)
 		local _, _, long = frame(host)
@@ -122,7 +166,7 @@ local function dress(host: BasePart, g)
 			v[long] = capL
 			local off = { 0, 0, 0 }
 			off[long] = sign * (l / 2 - capL / 2 + 0.002)
-			piece(host, "Tip", Vector3.new(v[1], v[2], v[3]), Vector3.new(off[1], off[2], off[3]), LEATHER, Enum.Material.Leather)
+			piece(host, "Tip", Vector3.new(v[1], v[2], v[3]), Vector3.new(off[1], off[2], off[3]), LEATHER, Enum.Material.Leather, "Leather")
 		end
 	elseif name == "GloveCuff" then
 		-- the strap goes round the end nearer the hand, the tab sits on the back-of-hand side
@@ -142,7 +186,7 @@ local function dress(host: BasePart, g)
 		band[long] = 0.07
 		local at = { 0, 0, 0 }
 		at[long] = sign * (l / 2 - 0.035) -- at the arm's edge where the glove starts (was 0.08 up the arm, user 2026-12-02)
-		piece(host, "Strap", Vector3.new(band[1], band[2], band[3]), Vector3.new(at[1], at[2], at[3]), panel, padMat) -- (the strap in the glove's dark tone, as on the Claude Design fist)
+		piece(host, "Strap", Vector3.new(band[1], band[2], band[3]), Vector3.new(at[1], at[2], at[3]), panel, padMat, "FabricDark") -- (the strap in the glove's dark tone, as on the Claude Design fist)
 		-- the tab on the face that points the same way as the back of the hand
 		local back = host.Parent and host.Parent:FindFirstChild("BackOfHand")
 		if back and palm then
@@ -159,14 +203,14 @@ local function dress(host: BasePart, g)
 			tab[bi], tab[other], tab[long] = 0.016, comp(s, other) * 0.45, 0.08
 			local tat = { 0, 0, 0 }
 			tat[bi], tat[other], tat[long] = face * (comp(s, bi) * 0.54 + 0.008), comp(s, other) * 0.12, at[long]
-			piece(host, "Tab", Vector3.new(tab[1], tab[2], tab[3]), Vector3.new(tat[1], tat[2], tat[3]), VELCRO, Enum.Material.Fabric)
+			piece(host, "Tab", Vector3.new(tab[1], tab[2], tab[3]), Vector3.new(tat[1], tat[2], tat[3]), VELCRO, Enum.Material.Fabric, "Velcro")
 			for r = -1, 1 do
 				local rid = { 0, 0, 0 }
 				rid[bi], rid[other], rid[long] = 0.004, comp(s, other) * 0.4, 0.006
 				local rat = table.clone(tat)
 				rat[bi] = tat[bi] + face * 0.009
 				rat[long] = tat[long] + r * 0.022
-				piece(host, "Ridge", Vector3.new(rid[1], rid[2], rid[3]), Vector3.new(rat[1], rat[2], rat[3]), PLATE)
+				piece(host, "Ridge", Vector3.new(rid[1], rid[2], rid[3]), Vector3.new(rat[1], rat[2], rat[3]), PLATE, nil, "Plate")
 			end
 		end
 	end
@@ -196,6 +240,11 @@ local SLOT = {
 -- 0.95-wide sleeve in the Claude Design viewer. GloveArm (attribute) = that arm's width; otherwise the block's width.
 -- The plain block under it is hidden (it only carries the hand's position + visibility).
 local CD_SLEEVE = 0.95
+-- the kit's slots as glove tones (Shared/Modules/GloveSkin)
+local SLOT_TONE = {
+	Cloth = "Fabric", ClothDark = "FabricDark", Leather = "Leather", Polymer = "Plate", GripPolymer = "Plate",
+	SteelDark = "Plate", Steel = "Plate", Rubber = "Velcro", Tape = "Velcro", Same = "Stitch", SteelWorn = "Stitch",
+}
 local clipped -- piece -> true while cut off (GloveKit.clip)
 local blockOf = {} -- host -> its pieces (redressed when the host is resized, e.g. the Hawk's thinner R6 arm)
 local sizeConns = {}
@@ -226,6 +275,9 @@ local function dressBlock(host: BasePart, g)
 	local glove = g.Color
 	local gloveMat = g.Material or Enum.Material.Fabric
 	host.Color, host.Material, host.Reflectance = glove, gloveMat, g.Reflectance or 0
+	skin.g = g
+	skin.frame = host.CFrame * basis * CFrame.new(0, 0, zoff) -- the kit's own frame (x, y, z as in Config/GloveFistKit)
+	skin.unit = 0.88 * k.X -- the kit hand's width
 	for i, e in FistKit do
 		local slot, shape, size, c = e[1], e[2], e[3], e[4]
 		local x = if mirror then -c[1] else c[1]
@@ -258,12 +310,25 @@ local function dressBlock(host: BasePart, g)
 			local d = SLOT[slot] or { glove, gloveMat } -- (anything else is glove)
 			color, material = d[1], d[2]
 		end
-		local p = piece(host, "Fist", sz, cf, color, material)
+		local tone = SLOT_TONE[slot] or "Fabric"
+		local p = piece(host, "Fist", sz, cf, color, material, if shape == "Block" then tone else nil)
 		if shape ~= "Block" then
 			p.Shape = if shape == "Ball" then Enum.PartType.Ball else Enum.PartType.Cylinder
 			p.Size = sz -- (setting Shape can reset the size)
+			local t = GloveSkin.tone(g, tone) -- (round parts: colour only, a tile smears on them)
+			if t then
+				p.Color, p.Material, p.Reflectance = t.Color, t.Material or Enum.Material.SmoothPlastic, t.Reflectance or 0
+			end
 		end
 		table.insert(mine, p)
+		if i == 1 and g.Art then
+			-- the emblem on the back of the hand, over the pads (they top out at kit y 0.41), its top to the knuckles (-z)
+			local x = if mirror then -0.02 else 0.02
+			local pos = skin.frame:PointToWorldSpace(Vector3.new(x * k.X, 0.418 * k.Y, 0.04 * k.Z))
+			local outW = skin.frame.UpVector
+			local upW = -skin.frame.LookVector
+			GloveSkin.art(p, g.Art, CFrame.fromMatrix(pos, upW:Cross(-outW), upW, -outW), 0.42 * k.X)
+		end
 	end
 	-- the glove's cuff up the arm (attribute GloveCuff = its length in studs; the R6 knife arm, user 2026-12-02 "can't
 	-- see it": the camera looks down the arm from behind and the sleeve hid the fist). Like the R15 glove seen in first
@@ -271,22 +336,22 @@ local function dressBlock(host: BasePart, g)
 	local cuffLen = host:GetAttribute("GloveCuff")
 	if type(cuffLen) == "number" and cuffLen > 0 then
 		local L = math.abs(kz:Dot(s))
-		local function add(size: Vector3, z: number, y: number, color: Color3, material: Enum.Material)
+		local function add(size: Vector3, z: number, y: number, color: Color3, material: Enum.Material, tone: string)
 			local cf = basis * CFrame.new(0, y, z)
-			table.insert(mine, piece(host, "Cuff", Vector3.new(size.X, size.Y, size.Z), cf, color, material))
+			table.insert(mine, piece(host, "Cuff", Vector3.new(size.X, size.Y, size.Z), cf, color, material, tone))
 		end
 		local cx, cy = dims.X * 1.05, dims.Y * 1.05
 		local band = math.min(0.08, cuffLen * 0.4)
 		local strap = glove:Lerp(Color3.new(0, 0, 0), 0.18):Lerp(Color3.new(0, 0, 0), 0.25)
-		add(Vector3.new(cx, cy, cuffLen), L / 2 + cuffLen / 2, 0, glove, gloveMat)
+		add(Vector3.new(cx, cy, cuffLen), L / 2 + cuffLen / 2, 0, glove, gloveMat, "Fabric")
 		local zb = L / 2 + cuffLen - band / 2
-		add(Vector3.new(cx * 1.05, cy * 1.05, band), zb, 0, strap, Enum.Material.Fabric)
-		add(Vector3.new(cx * 0.45, 0.018, band * 1.2), zb, cy * 0.525 + 0.009, VELCRO, Enum.Material.Fabric)
+		add(Vector3.new(cx * 1.05, cy * 1.05, band), zb, 0, strap, Enum.Material.Fabric, "FabricDark")
+		add(Vector3.new(cx * 0.45, 0.018, band * 1.2), zb, cy * 0.525 + 0.009, VELCRO, Enum.Material.Fabric, "Velcro")
 		for i = -1, 1 do
-			add(Vector3.new(cx * 0.4, 0.006, 0.006), zb + i * band * 0.3, cy * 0.525 + 0.02, PLATE, Enum.Material.SmoothPlastic)
+			add(Vector3.new(cx * 0.4, 0.006, 0.006), zb + i * band * 0.3, cy * 0.525 + 0.02, PLATE, Enum.Material.SmoothPlastic, "Plate")
 		end
 		-- a stitch line down the back of the cuff, like the R15 back panel's
-		add(Vector3.new(0.006, 0.006, cuffLen - band - 0.02), L / 2 + (cuffLen - band) / 2, cy * 0.51 + 0.003, STITCH, Enum.Material.SmoothPlastic)
+		add(Vector3.new(0.006, 0.006, cuffLen - band - 0.02), L / 2 + (cuffLen - band) / 2, cy * 0.51 + 0.003, STITCH, Enum.Material.SmoothPlastic, "Stitch")
 	end
 	if not sizeConns[host] then
 		sizeConns[host] = host:GetPropertyChangedSignal("Size"):Connect(function()

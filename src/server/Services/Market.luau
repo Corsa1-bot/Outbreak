@@ -356,8 +356,11 @@ function Market.start()
 			reply(player, true, "BATTLE PASS UNLOCKED")
 		end
 	end)
-	-- teammates see your gloves: the Operator's hand fabric takes the equipped glove's colour (Standard keeps the kit's
-	-- own look, the exact Claude Design copy)
+	-- teammates see your gloves: the Operator's hand parts take the equipped glove's tones (Shared/Modules/GloveSkin:
+	-- the patterned cloth, the leather palm + tips, plates, strap, its emblem on the back). Standard keeps the kit's own
+	-- look, the exact Claude Design copy. A glove without Tones only recolours the cloth (the look before skins).
+	local GloveSkin = require(game:GetService("ReplicatedStorage").Shared.Modules.GloveSkin)
+	local SLOT_TONE = { Ranger = "Fabric", RangerDark = "FabricDark", Glove = "Leather", Leather = "Leather", Polymer = "Plate", Webbing = "FabricDark" }
 	local function paintGloves(player)
 		local char = player.Character
 		local g = Config.GloveByKey[player:GetAttribute("Gloves") or ""]
@@ -366,22 +369,52 @@ function Market.start()
 		end
 		for _, side in { "LeftHand", "RightHand" } do
 			local hand = char:FindFirstChild(side)
-			for _, p in hand and hand:GetChildren() or {} do
-				if p:IsA("BasePart") then
+			if not (hand and hand:IsA("BasePart")) then
+				continue
+			end
+			local back = hand:FindFirstChild(side:gsub("Hand", "") .. "GloveBack")
+			local unit = if back and back:IsA("BasePart") then math.max(back.Size.X, back.Size.Y, back.Size.Z) else 0.34
+			for _, p in hand:GetChildren() do
+				if p:IsA("BasePart") and not p.Name:match("^Glove_") then
 					local slot = p:GetAttribute("Slot")
 					local orig = p:GetAttribute("KitColor")
 					if not orig then
 						p:SetAttribute("KitColor", p.Color)
+						p:SetAttribute("KitMaterial", p.Material.Name)
 						orig = p.Color
 					end
-					if slot == "Ranger" or slot == "RangerDark" then
-						if g.Key == Config.DefaultGlove then
-							p.Color = orig
-						else
+					local tone = SLOT_TONE[slot]
+					local t = tone and GloveSkin.tone(g, tone)
+					GloveSkin.clear(p)
+					if t then
+						GloveSkin.paint(p, t, hand.CFrame, unit)
+					elseif tone then
+						-- (Standard / no tones: the kit's own colour + material, the cloth tinted to the glove colour)
+						p.Color = orig
+						p.Material = Enum.Material[p:GetAttribute("KitMaterial") or p.Material.Name]
+						p.Reflectance = 0
+						if g.Key ~= Config.DefaultGlove and (slot == "Ranger" or slot == "RangerDark") then
 							p.Color = if slot == "Ranger" then g.Color else g.Color:Lerp(Color3.new(0, 0, 0), 0.25)
 						end
 					end
 				end
+			end
+			-- the emblem on the back pad (the pad's outer face, away from the palm; its top towards the fingers)
+			local pad = hand:FindFirstChild(side:gsub("Hand", "") .. "GloveBackPad")
+			local palm = hand:FindFirstChild(side:gsub("Hand", "") .. "GlovePalm")
+			if pad and palm and back and g.Art then
+				local out = pad.Position - palm.Position
+				local tip = hand:FindFirstChild(side:gsub("Hand", "") .. "TipsFront")
+				local up = if tip then palm.Position - tip.Position else hand.CFrame.UpVector
+				out = out.Unit
+				up = (up - out * up:Dot(out)).Unit
+				local thick = math.min(pad.Size.X, pad.Size.Y, pad.Size.Z)
+				local pos = pad.Position + out * (thick / 2 + 0.004)
+				-- (the fingers point down the hand: the emblem's top is towards the wrist, -up flips it to the fingers)
+				local u = -up
+				GloveSkin.art(back, g.Art, CFrame.fromMatrix(pos, u:Cross(-out), u, -out), 0.2)
+			elseif back then
+				GloveSkin.art(back, nil, CFrame.identity, 0)
 			end
 		end
 	end

@@ -51,6 +51,9 @@ Market.Gloves = {
 	-- battle pass gloves
 	{ Key = "Recon", Name = "RECON", Color = rgb(70, 84, 52), Material = Enum.Material.Fabric },
 	{ Key = "Frontline", Name = "FRONTLINE", Color = rgb(90, 60, 40), Material = Enum.Material.Leather },
+	-- 2026-12-03 glove skins (Config/GloveSkins: patterns, leathers, accents, artwork)
+	{ Key = "Viper", Name = "VIPER", Credits = 450, Color = rgb(26, 120, 70), Material = Enum.Material.SmoothPlastic },
+	{ Key = "Koi", Name = "KOI", Credits = 600, Color = rgb(30, 50, 110), Material = Enum.Material.SmoothPlastic },
 }
 Market.DefaultGlove = "Standard"
 
@@ -122,8 +125,14 @@ end
 for _, c in Market.Crates do
 	Market.CrateByKey[c.Key] = c
 end
+-- each glove's finish (pattern tiles, tones, artwork, rarity) from Config/GloveSkins
+local GloveSkins = require(script.Parent.GloveSkins)
 for _, g in Market.Gloves do
 	Market.GloveByKey[g.Key] = g
+	for k, v in GloveSkins[g.Key] or {} do
+		g[k] = v
+	end
+	g.Rarity = g.Rarity or "Basic"
 end
 
 -- the tier a total of pass XP reaches (0 = none yet)

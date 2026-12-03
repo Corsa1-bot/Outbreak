@@ -168,3 +168,6 @@
 - Spawn camera fly-in: player controls off and the root held in place until the hand-back (user 2026-12-03: "when camera comes into the player dont let the player move its model").
 - Round 1: zombies start ~10 s after the intro (Rounds.FirstSpawnGap), about 19 s after joining (user 2026-12-03: still too quick).
 - User: kill "+points" a step above the damage text, thicker outline, gold. Points + damage numbers now share FX/DamageNumbers' HUD pool (STYLE body/head/points); repairs use the points style too.
+
+## 2026-12-03 battle pass fixes (pass-fixes)
+- User: "the gold highlight box ... its only for level 1 so you cant see what level you are actually at" + "1 and 3 need a reward". The box marked the NEXT tier and the one-off scroll ran before the save's PassXP arrived (track always opened on tier 1; Studio NoSave = tier 0 too): the gold box now sits on the CURRENT tier and the track re-scrolls on tier change / menu open. The free row had every odd tier empty in Config/Market: free row now blank only at 5/11/17; new kinds Money:N / Boost:min drawn by PassPanel and given by Services/Market (Crate:Key was given but never drawn). Test a pass at tier > 0 with /passxp.

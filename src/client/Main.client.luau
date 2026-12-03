@@ -76,6 +76,7 @@ require(World.Footsteps).start()
 require(World.MenuScene).start()
 require(World.Leaps).start()
 require(World.ZombieLoco).start()
+task.spawn(require(World.ZombieLod).start)
 require(Client.Boss).start()
 
 -- every UI module is built: the in-match HUD's images join the priority set

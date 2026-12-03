@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local Surface = require(game:GetService("ReplicatedStorage").Shared.Modules.Surface)
 local Fx = require(script.Parent.Fx)
+local Quality = require(script.Parent.Quality)
 local Sfx = require(script.Parent.Sfx)
 local Net = require(script.Parent.Parent.Net)
 local Settings = require(script.Parent.Parent.Settings)
@@ -107,20 +108,36 @@ function Blood.splat(pos, normal, size, stick)
 	end
 end
 
+-- droplet parts are pooled (perf pass 2026-12-03: a burst of fire made and destroyed ~15 parts a second), and fewer fly
+-- at once on a low device budget (FX/Quality)
+local spare = {}
+
 local function drop(pos, vel)
-	if #drops >= MAX_DROPS then
+	if #drops >= Quality.cap(MAX_DROPS, 30) then
 		return
 	end
-	local p = Instance.new("Part")
-	p.Shape = Enum.PartType.Ball
+	local p = table.remove(spare)
+	if not p then
+		p = Instance.new("Part")
+		p.Shape = Enum.PartType.Ball
+		p.Color = RED
+		p.Material = Enum.Material.SmoothPlastic
+		p.Anchored = true
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+	end
 	p.Size = Vector3.one * (0.08 + math.random() * 0.12)
-	p.Color = RED
-	p.Material = Enum.Material.SmoothPlastic
-	p.Anchored = true
-	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
 	p.CFrame = CFrame.new(pos)
 	p.Parent = Fx.folder
 	table.insert(drops, { part = p, pos = pos, vel = vel, age = 0 })
+end
+
+local function release(p)
+	p.Parent = nil
+	if #spare < MAX_DROPS then
+		table.insert(spare, p)
+	else
+		p:Destroy()
+	end
 end
 
 local function spray(part, pos, normal)
@@ -146,7 +163,7 @@ end
 -- invisible parts (player walls, fog volumes, spawn boxes) found by earlier casts; blood never sticks to them
 local invisible = {}
 
-local function filter()
+local function build()
 	-- planks stay in: blood can land on barricades
 	local list = { Fx.folder, workspace.CurrentCamera, workspace:FindFirstChild("Zombies") }
 	for _, plr in Players:GetPlayers() do
@@ -160,6 +177,17 @@ local function filter()
 		end
 	end
 	return list
+end
+
+-- the filter is rebuilt at most twice a second (perf pass 2026-12-03: it was rebuilt and re-set every frame a drop
+-- flew); invisible parts found between rebuilds are already added to it by cast()
+local builtAt = -1
+local function refilter()
+	local now = os.clock()
+	if now - builtAt > 0.5 then
+		builtAt = now
+		params.FilterDescendantsInstances = build()
+	end
 end
 
 -- raycast that passes through invisible parts
@@ -185,7 +213,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if #drops == 0 then
 		return
 	end
-	params.FilterDescendantsInstances = filter()
+	refilter()
 	local gravity = Vector3.new(0, -workspace.Gravity * 0.6, 0)
 	for i = #drops, 1, -1 do
 		local d = drops[i]
@@ -197,7 +225,7 @@ RunService.Heartbeat:Connect(function(dt)
 			if hit then
 				Blood.splat(hit.Position, hit.Normal, 0.3 + math.random() * 0.5, hit.Instance)
 			end
-			d.part:Destroy()
+			release(d.part)
 			table.remove(drops, i)
 		else
 			d.pos += step
@@ -220,7 +248,7 @@ function Blood.hit(pos, normal, dir, scale)
 			drop(pos, normal * (5 + math.random() * 8) + Vector3.new(math.random() - 0.5, math.random() * 1.2, math.random() - 0.5) * 9)
 		end
 	end
-	params.FilterDescendantsInstances = filter()
+	refilter()
 	if dir then
 		Fx.burst(EXIT, pos, dir, math.floor(8 * scale))
 		local behind = cast(pos + dir * 0.3, dir * 10)
@@ -244,7 +272,7 @@ end
 function Blood.crunch(pos, normal)
 	Sfx.play("BoneCrack", pos)
 	Blood.mist(pos, normal, 2.5)
-	params.FilterDescendantsInstances = filter()
+	refilter()
 	local floor = cast(pos, Vector3.new(0, -10, 0))
 	if floor then
 		Blood.splat(floor.Position, floor.Normal, 0.9 + math.random() * 0.6, floor.Instance)

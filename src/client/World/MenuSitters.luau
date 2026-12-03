@@ -13,6 +13,7 @@ local MenuSitters = {}
 
 local rad = math.rad
 local A = CFrame.Angles
+local SEEN = 150 -- studs from the camera: further off nobody sees them, so they are not posed
 
 local function motors(model)
 	local m = {}
@@ -181,6 +182,12 @@ function MenuSitters.build(folder, Scene)
 			return
 		end
 		t += dt
+		-- (perf pass 2026-12-03: the two sitters were posed every frame of a match too, ~0.23 ms a frame; only when the
+		-- camera is near the menu scene now)
+		local seat = gunner.PrimaryPart or gunner:FindFirstChild("HumanoidRootPart")
+		if seat and (seat.Position - workspace.CurrentCamera.CFrame.Position).Magnitude > SEEN then
+			return
+		end
 		local breathe = math.sin(t * 1.6)
 		if gun and gunLocal then
 			gun:PivotTo(gunner.UpperTorso.CFrame * gunLocal)

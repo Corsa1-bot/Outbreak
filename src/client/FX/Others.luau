@@ -7,11 +7,11 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Sfx = require(script.Parent.Sfx)
+local Quality = require(script.Parent.Quality)
 
 local me = Players.LocalPlayer
 local Others = {}
@@ -26,43 +26,74 @@ local function muzzleOf(char)
 	return m and m.WorldPosition
 end
 
+-- Tracers and flashes are pooled and moved by one per-frame loop (perf pass 2026-12-03: a teammate's shotgun made 8
+-- parts + 8 tweens a shot); a low device budget keeps fewer in the air (FX/Quality).
+local MAX_TRACERS = 48
+local flying = {} -- { part, from, dir, len, t0, dur }
+local spareTracers, spareFlashes = {}, {}
+
 local function tracer(from, to)
 	local len = (to - from).Magnitude
-	if len < 0.5 then
+	if len < 0.5 or #flying >= Quality.cap(MAX_TRACERS, 12) then
 		return
 	end
-	local p = Instance.new("Part")
-	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-	p.Material = Enum.Material.Neon
-	p.Color = Color3.fromRGB(255, 214, 140)
+	local p = table.remove(spareTracers)
+	if not p then
+		p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Material = Enum.Material.Neon
+		p.Color = Color3.fromRGB(255, 214, 140)
+	end
 	p.Size = Vector3.new(0.05, 0.05, math.min(len, 6))
 	-- a short streak flying from the muzzle to the hit
 	local dir = (to - from).Unit
 	p.CFrame = CFrame.lookAt(from + dir * p.Size.Z / 2, to)
 	p.Parent = workspace.CurrentCamera
-	local t = math.clamp(len / 600, 0.03, 0.12)
-	TweenService:Create(p, TweenInfo.new(t, Enum.EasingStyle.Linear), { CFrame = CFrame.lookAt(to - dir * p.Size.Z / 2, to + dir) }):Play()
-	task.delay(t, function()
-		p:Destroy()
-	end)
+	table.insert(flying, { p, from, dir, len, os.clock(), math.clamp(len / 600, 0.03, 0.12) })
 end
 
 local function flash(at)
-	local p = Instance.new("Part")
-	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-	p.Material = Enum.Material.Neon
-	p.Color = Color3.fromRGB(255, 190, 90)
-	p.Shape = Enum.PartType.Ball
-	p.Size = Vector3.one * 0.2
+	local p = table.remove(spareFlashes)
+	if not p then
+		p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Material = Enum.Material.Neon
+		p.Color = Color3.fromRGB(255, 190, 90)
+		p.Shape = Enum.PartType.Ball
+		p.Size = Vector3.one * 0.2
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = Color3.fromRGB(255, 180, 90), 12, 3
+		l.Parent = p
+	end
 	p.Position = at
-	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness = Color3.fromRGB(255, 180, 90), 12, 3
-	l.Parent = p
 	p.Parent = workspace.CurrentCamera
 	task.delay(0.05, function()
-		p:Destroy()
+		p.Parent = nil
+		table.insert(spareFlashes, p)
 	end)
 end
+
+RunService.RenderStepped:Connect(function()
+	if #flying == 0 then
+		return
+	end
+	local now = os.clock()
+	for i = #flying, 1, -1 do
+		local f = flying[i]
+		local p, from, dir, len = f[1], f[2], f[3], f[4]
+		local u = (now - f[5]) / f[6]
+		if u >= 1 then
+			p.Parent = nil
+			table.insert(spareTracers, p)
+			table.remove(flying, i)
+		else
+			-- (as the old tween: the streak's centre runs from half a streak past the muzzle to half one short of the hit)
+			local half = p.Size.Z / 2
+			local at = from + dir * (half + (len - 2 * half) * u)
+			p.CFrame = CFrame.lookAt(at, at + dir)
+		end
+	end
+end)
 
 function Others.start()
 	Remotes.get("OthersShot").OnClientEvent:Connect(function(data)
@@ -85,20 +116,37 @@ function Others.start()
 		end
 	end)
 
-	-- the hold pose for teammates with a gun, and our own held gun hidden
+	-- the hold pose for teammates with a gun, and our own held gun hidden. Perf pass 2026-12-03: the gun's parts (100-380)
+	-- and the shoulder motors are looked up once per gun / character, not searched for every frame.
+	local gunParts = setmetatable({}, { __mode = "k" }) -- HeldGun model -> its BaseParts
+	local shoulders = setmetatable({}, { __mode = "k" }) -- character -> { right, left }
+	local studio = RunService:IsStudio()
 	RunService.PreSimulation:Connect(function()
 		for _, p in Players:GetPlayers() do
 			local char = p.Character
 			if not char then
 				continue
 			end
-			local gun = char:FindFirstChild("HeldGun")
-			if p == me and not (RunService:IsStudio() and me:GetAttribute("DevSeeSelf")) then -- (Studio: see yourself as a teammate would)
+			if p == me and not (studio and me:GetAttribute("DevSeeSelf")) then -- (Studio: see yourself as a teammate would)
+				local gun = char:FindFirstChild("HeldGun")
 				if gun then
-					for _, d in gun:GetDescendants() do
-						if d:IsA("BasePart") then
-							d.LocalTransparencyModifier = 1
+					local parts = gunParts[gun]
+					if not parts then
+						parts = {}
+						for _, d in gun:GetDescendants() do
+							if d:IsA("BasePart") then
+								table.insert(parts, d)
+							end
 						end
+						gunParts[gun] = parts
+						gun.DescendantAdded:Connect(function(d) -- (a part streamed in late)
+							if d:IsA("BasePart") then
+								table.insert(parts, d)
+							end
+						end)
+					end
+					for _, d in parts do
+						d.LocalTransparencyModifier = 1
 					end
 				end
 				continue
@@ -110,8 +158,12 @@ function Others.start()
 			if hum and hum.Health <= 0 then
 				continue
 			end
-			local r = char:FindFirstChild("RightShoulder", true)
-			local l = char:FindFirstChild("LeftShoulder", true)
+			local pair = shoulders[char]
+			if not pair or not (pair[1] and pair[1].Parent and pair[2] and pair[2].Parent) then
+				pair = { char:FindFirstChild("RightShoulder", true), char:FindFirstChild("LeftShoulder", true) }
+				shoulders[char] = pair
+			end
+			local r, l = pair[1], pair[2]
 			if r and r:IsA("Motor6D") then
 				r.Transform = RIGHT_HOLD
 			end

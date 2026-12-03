@@ -13,6 +13,8 @@ local DELAY = 0.1 -- how far in the past zombies are drawn (two server ticks of 
 local EXTRA = 0.15 -- longest stretch carried on past the newest snapshot
 local KEEP = 8 -- snapshots kept per zombie
 local track = setmetatable({}, { __mode = "k" }) -- root -> { snaps = { {t, cf} }, wrote = CFrame? }
+local bodies = setmetatable({}, { __mode = "k" }) -- zombie model -> { root, hum }
+local NEAR = 15 -- studs: always placed this close, on screen or not (a swing round your side)
 
 function ZombieSmooth.start()
 	RunService:BindToRenderStep("ZombieSmooth", Enum.RenderPriority.First.Value, function()
@@ -22,15 +24,31 @@ function ZombieSmooth.start()
 			return
 		end
 		local now = os.clock()
-		local camPos = cam.CFrame.Position
+		local camCF = cam.CFrame
+		local camPos = camCF.Position
+		local look = camCF.LookVector
+		-- (perf pass 2026-12-03) the parts are looked up once per zombie, and a zombie off the screen (behind or well to
+		-- the side, and not right next to you) keeps its snapshots but isn't placed by us (it shows the raw server updates
+		-- where nobody looks): placing a 70-part body costs ~0.01 ms each, and its next on-screen frame is placed from
+		-- the same snapshots, so nothing shows
+		local half = math.rad(cam.FieldOfView * 0.5 * math.max(cam.ViewportSize.X / math.max(cam.ViewportSize.Y, 1), 1)) + 0.35
+		local cosView = math.cos(math.min(half, math.pi))
 		for _, z in folder:GetChildren() do
-			local root = z:FindFirstChild("HumanoidRootPart")
-			local hum = z:FindFirstChildOfClass("Humanoid")
-			if not root or not hum or hum.Health <= 0 or root.Anchored or z:GetAttribute("Rising")
-				or (root.Position - camPos).Magnitude > RANGE then
-				if root then
-					track[root] = nil
+			local parts = bodies[z]
+			if not parts or not parts.root.Parent then
+				local root = z:FindFirstChild("HumanoidRootPart")
+				local hum = z:FindFirstChildOfClass("Humanoid")
+				if not root or not hum then
+					continue
 				end
+				parts = { root = root, hum = hum }
+				bodies[z] = parts
+			end
+			local root, hum = parts.root, parts.hum
+			local off = root.Position - camPos
+			local dist = off.Magnitude
+			if hum.Health <= 0 or root.Anchored or z:GetAttribute("Rising") or dist > RANGE then
+				track[root] = nil
 				continue
 			end
 			local s = track[root]
@@ -80,9 +98,13 @@ function ZombieSmooth.start()
 					end
 				end
 			end
-			if out then
+			if out and (dist < NEAR or off:Dot(look) > dist * cosView) then
 				root.CFrame = out
 				s.wrote = out
+			elseif out then
+				-- not placed: what sits there now is the server's (or our last) placement, so only a real update counts
+				-- as a fresh snapshot next frame
+				s.wrote = cf
 			end
 		end
 	end)

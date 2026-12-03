@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Fx = require(script.Parent.Fx)
+local Quality = require(script.Parent.Quality)
 local Sfx = require(script.Parent.Sfx)
 local Look = require(script.Parent.Parent.World.Look)
 
@@ -106,8 +107,9 @@ local current
 local casings, mags = {}, {}
 
 local function keep(list, max, part, life)
+	max = Quality.cap(max, 4) -- (fewer lying about on a low device budget, FX/Quality)
 	table.insert(list, part)
-	if #list > max then
+	while #list > max do
 		table.remove(list, 1):Destroy()
 	end
 	task.delay(life, function()

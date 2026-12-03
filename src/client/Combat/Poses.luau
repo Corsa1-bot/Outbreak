@@ -593,6 +593,8 @@ Poses.RELOAD.Longbow = function(arg)
 		end
 	end
 	t.magOff, t.tossAt, t.newAt, t.magHome = t.magOff * k, t.tossAt * k, t.newAt * k, t.magHome * k
+	-- the loading arm held at 1 between stops (the tac track's keys overshot it to 1.19)
+	t.arm = { { 0, 0 }, { 0.056, 0, stop = true }, { 0.14, 1, stop = true }, { 0.5, 1, stop = true }, { 0.62, 0 } }
 	t.boltAt = 0.6 -- the right hand leaves the grip for the knob as the left settles on the fore-end
 	return t
 end

@@ -582,7 +582,9 @@ end
 -- fore-end; then the right hand chambers a round with the same bolt cycle as after a shot (t.boltAt: Viewmodel runs the
 -- cycle from that u). The swap runs in LONGBOW_SWAP of the time, the bolt after it.
 local LONGBOW_SWAP = 0.7
-local longbow = swapSpec({ tilt = { V(-0.03, 0.03, -0.04), V(10, 4, -12) }, clear = 0.1, fetch = 0.13, magGap = 0.05,
+-- (the tilt turns the gun about the elbow, 0.6 behind and 0.35 under the grip: its offset is the one that keeps the grip,
+-- and so the right hand, where it is (R * ELBOW - ELBOW), lifted 0.02; the plain swap's moved the grip 0.12 up-right)
+local longbow = swapSpec({ tilt = { V(-0.046, -0.073, -0.059), V(8, 4, -14) }, clear = 0.1, fetch = 0.13, magGap = 0.05,
 	seat = { V(0, 0.03, 0.01), V(5, 0, 1.5) } })
 Poses.RELOAD.Longbow = function(arg)
 	local t = longbow(arg, false) -- the tac path (no charge: the bolt does it)

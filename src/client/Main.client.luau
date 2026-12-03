@@ -45,6 +45,7 @@ require(Client.FX.ScreenBlood)
 require(Client.FX.PointsPopup)
 require(Client.FX.DamageNumbers)
 require(Client.FX.Watch)
+require(Client.FX.PerfMode).start() -- performance mode: fewer effects, no heavy post, live toggle
 
 local World = Client.World
 require(World.Look).start()
@@ -62,6 +63,7 @@ require(World.Crawlers).start()
 require(World.ZombieVoices).start()
 require(World.NearOnly).start()
 require(World.BuySounds).start()
+require(World.BarrierSounds).start()
 require(World.ZombieBlock).start()
 require(World.ZombieFX)
 require(World.LastZombie)

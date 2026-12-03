@@ -2,6 +2,7 @@
 -- clamped to min/max and checked against options (Services/Settings).
 -- kind: slider (min, max, step, pct = show as %), toggle, choice (options), color (hex), key (KeyCode name),
 -- code (crosshair code box), info (text only), soon (future row, shown as COMING SOON).
+-- desc = a dim one-line description under the row's label (the row gets taller).
 local PCT = true
 
 return {
@@ -72,6 +73,8 @@ return {
 		{ tab = "VIDEO", id = "Brightness", kind = "slider", label = "Brightness", default = 50, min = 0, max = 100, step = 1 },
 		{ tab = "VIDEO", id = "Blood", kind = "toggle", label = "Blood + gore effects", default = true },
 		{ tab = "VIDEO", id = "Particles", kind = "toggle", label = "Ambient fog + dust", default = true },
+		-- user 2026-12-03 "add performance mode in settings": looks only (FX/PerfMode + FX/Quality), gameplay identical
+		{ tab = "VIDEO", id = "PerfMode", kind = "toggle", label = "Performance mode", default = false, desc = "Lower effects for more FPS on weaker devices" },
 		{ tab = "VIDEO", kind = "info", label = "Graphics quality is set by Roblox: Esc > Settings > Graphics Quality" },
 
 		{ tab = "AUDIO", head = "VOLUME" },

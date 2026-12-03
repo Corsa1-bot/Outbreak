@@ -179,3 +179,12 @@
 - BallSocketConstraint twist sign = +X rotation of Attachment1 vs Attachment0 (twist limits 0..60 kept +30, pushed -30 back to 0); R15 rig attachments have identity rotation, so twist = the motor's bend about X (knee bend negative, elbow / hip flex positive). The cone (UpperAngle) never limits bends about X.
 - Studio Settings > Network > IncomingReplicationLag (settings().Network.IncomingReplicationLag from execute_luau) fakes ping in Play: test anything client-predicted at 0.15 and set it back to 0.
 - A Motor6D swapped for a BallSocketConstraint of the same name still answers FindFirstChild("Waist"): probes must check IsA("Motor6D").
+
+## 2026-12-03 barrier sounds (barrier-sounds)
+- User: "i dont like the sound for repairing barriers" (#483 gavel/mallet taps) + "no noise at all when a zombie breaks down a plank". Barrier sounds go server -> "Plank" remote -> client Sfx (SFX slider, voice caps); never a raw server Sound (it skipped the volume sliders).
+- Repair prompts now have a DevPrompt hook (workspace DevPrompt = "<window name>" nails one plank on): register every new prompt.
+- PlaybackLoudness reads 0 in Edit: measure in Play. Preload, then measure each take alone on Heartbeat; 19 takes at once hitched 0.4 s and smeared the envelopes.
+
+## 2026-12-03 performance mode (perf-mode)
+- Flip a live client setting from execute_luau (a require there is a fresh Settings copy): FireServer SaveSettings { Id = v }, then FireServer Settings; the server reply reaches the live module (Net.on). It replaces the session save table (fine in Studio NoSave).
+- Stats.RenderCPUFrameTime / RenderGPUFrameTime read fine from a Client execute_luau, but on this PC at Studio 60 fps cap they barely move with perf mode (CPU ~14 ms incl. wait, GPU 3.45 -> 3.31): judge perf mode by what it removes (shadowed lights 8 -> 0, zombie shadow casters 747 -> 0, bloom off, emitters x0.4), not Studio frame ms.

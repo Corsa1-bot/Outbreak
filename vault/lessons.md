@@ -127,3 +127,7 @@
 ## 2026-12-03 sounds + jukebox (#483)
 - Window repair prompts have no DevPrompt hook: client InputHoldBegin and injected E both failed to fire them in Play (PromptShown never fired). Register a prompt with DevPrompt when you add one, or its real path cannot be tested.
 - Sound:Stop() never fires Ended: anything cleaned up in Ended (a pulse, a busy flag) needs its own stop path (Jukebox finish()).
+
+## 2026-12-03 spawn fly-in (#482)
+- A scripted camera that hands back to first person: keep CameraType Custom underneath and draw over it after the camera module (Camera+25). Going Scriptable left the module's zoom at 12 studs, so the hand-back jumped out and zoomed in again; read camera.CFrame before overwriting it to land exactly on the live eye.
+- Clear-view raycasts: recast from the ORIGIN with the skipped part excluded. Recasting from a skipped part's surface can start inside a roof mesh and miss it (the dive flew through the Last Stop roof). Invisible colliders (Colliders.WallNNN) stand in for mesh walls that have no collision, so treat them as blocking.

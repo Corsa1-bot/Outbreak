@@ -236,6 +236,30 @@ function SpawnCam.play()
 	end
 	SpawnCam.running = true
 	player:SetAttribute("CamOverride", true)
+	-- no moving while the camera flies in (user 2026-12-03): the controls are off and the body is held in place
+	-- until the hand-back
+	local controls
+	pcall(function()
+		controls = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 2)):GetControls()
+	end)
+	if controls then
+		controls:Disable()
+	end
+	local wasAnchored = root.Anchored
+	root.Anchored = true
+	local frozen = true
+	local function release()
+		if not frozen then
+			return
+		end
+		frozen = false
+		if root.Parent then
+			root.Anchored = wasAnchored
+		end
+		if controls then
+			controls:Enable()
+		end
+	end
 
 	local look = root.CFrame.LookVector
 	local fwd = Vector3.new(look.X, 0, look.Z)
@@ -304,6 +328,7 @@ function SpawnCam.play()
 
 	local function handBack()
 		handed = true
+		release()
 		SpawnCam.handedAt = os.clock()
 		skip:Disconnect()
 		if devSkip then
@@ -338,6 +363,7 @@ function SpawnCam.play()
 			t = HOLD + DIVE + AFTER -- died or reset: end it
 			if not handed then
 				handed = true
+				release()
 				skip:Disconnect()
 				if devSkip then
 					devSkip:Disconnect()

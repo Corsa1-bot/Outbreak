@@ -37,11 +37,13 @@ require(Client.Camera.FirstPerson)
 require(Client.Camera.SpawnCam).start()
 require(Client.Combat.Loadout)
 require(Client.Combat.Ability)
+require(Client.Camera.SprintCam).start()
 require(Client.UI.TouchControls)
 require(Client.FX.Blood)
 require(Client.FX.WeaponFX).start()
 require(Client.FX.ScreenBlood)
 require(Client.FX.PointsPopup)
+require(Client.FX.DamageNumbers)
 require(Client.FX.Watch)
 
 local World = Client.World

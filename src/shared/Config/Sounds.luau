@@ -201,6 +201,17 @@ return {
 	-- the main-menu campfire scene (World/MenuScene)
 	Campfire = { Ids = { 9112780462, 9112780193 }, Volume = 0.35, Loop = true, Group = "Ambience" },
 	NightCrickets = { Id = 9112764040, Volume = 0.12, Loop = true, Group = "Ambience" },
+	-- round-1 intro (UI/RoundIntro, user 2026-12-03: "say round 1 with a dramatic sound effect and a radio comm"):
+	-- a reverberant metal slam (PSE "Metal Tank Impact Deep Metallic Boom 1") as ROUND 1 hits + a low boom under it
+	-- (PSE "Boom Impact Deep Distant Thumping Hit", a sibling take of BossBoom, pitched down)
+	Round1Slam = { Id = 9116892160, Volume = 0.6, Pitch = 0.9, StartAt = 0.6, Length = 3, Group = "UI" }, -- (0.63 s of silence before the hit)
+	Round1Boom = { Id = 9125402735, Volume = 0.8, Pitch = 0.72, Group = "UI" },
+	-- the radio voice "Last until dawn..." (tools/vo/radio.py -> tools/vo/out/RadioLastUntilDawn.ogg, squelch + static
+	-- built in). Id = 0 = PLACEHOLDER until it is uploaded to the group (its folder needs approving in Studio Assistant
+	-- Settings -> MCP Permissions): put the asset id here.
+	RadioLastUntilDawn = { Id = 79328835652044, Volume = 0.6, Group = "UI" },
+	-- key-up squelch, only played while the voice is missing (PSE "Radio Squelches 32")
+	RadioSquelch = { Id = 9118021986, Volume = 0.35, Length = 0.8, Group = "UI" },
 	-- the round starts (APM "Deafening Silence" sting, user 2026-12-02)
 	RoundStart = { Id = 1842057226, Volume = 0.55, Pitch = 1, Vary = 0, Length = 8, Group = "Music" },
 	-- boss weather (client Boss/Weather)
@@ -220,6 +231,9 @@ return {
 	Ricochet = { Id = 9119651984, Volume = 0.5, Pitch = 1.1, Vary = 0.12 },
 	BoneCrack = { Id = 9119559518, Volume = 0.7, Pitch = 1, Vary = 0.1 },
 	HitTick = { Id = 15675032796, Volume = 0.35, Pitch = 1.3, Vary = 0.05, Group = "UI" },
+	-- headshot ding on top of the tick (user 2026-12-03, UI/Hitmarker; server-confirmed head hits only): a short metal tap
+	-- ("Key Dings Taps 1", ProSoundEffects), cut before its ring tail so fast fire doesn't smear
+	HeadTick = { Id = 9116165081, Volume = 0.4, Pitch = 1.15, Vary = 0.03, Length = 0.3, Group = "UI" },
 
 	-- Map 1 ambience (Loop = played with Sfx.loop)
 	-- 2026-11-23 r6: NightBed (9112764891) had the tweeting birds -> crickets bed + sparse one-shots (World/Ambience)

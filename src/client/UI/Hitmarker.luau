@@ -1,4 +1,7 @@
--- Hitmarker on HitConfirm: white X on hits, red and bigger on kills/headshots.
+-- Hitmarker on HitConfirm: white X on body hits, red and bigger on kills. Headshots (info.head: the SERVER's call that
+-- the hit landed on the head box, Zombie/Damage) are bright red (Theme.Headshot), thicker and bigger with a ding on top of the tick; a
+-- headshot kill is the biggest and holds longest (user 2026-12-03: "the bullet hitmarker needs to be a different colour
+-- than white" for headshots).
 local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Theme)
@@ -18,8 +21,17 @@ local holder = new("Frame", {
 })
 local scale = new("UIScale", { Parent = holder })
 
+-- per look: line size (px), resting scale, hold before the fade (s)
+local LOOK = {
+	hit = { w = 2, h = 10, size = 1, hold = 0.12 },
+	kill = { w = 2, h = 10, size = 1.15, hold = 0.12 },
+	head = { w = 3, h = 12, size = 1.3, hold = 0.16 },
+	headKill = { w = 3, h = 14, size = 1.55, hold = 0.22 },
+}
+
+local CORNERS = { Vector2.new(-1, -1), Vector2.new(1, -1), Vector2.new(-1, 1), Vector2.new(1, 1) }
 local lines = {}
-for _, corner in { Vector2.new(-1, -1), Vector2.new(1, -1), Vector2.new(-1, 1), Vector2.new(1, 1) } do
+for _, corner in CORNERS do
 	table.insert(lines, new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromOffset(corner.X * 9, corner.Y * 9),
@@ -31,33 +43,52 @@ for _, corner in { Vector2.new(-1, -1), Vector2.new(1, -1), Vector2.new(-1, 1), 
 		Parent = holder,
 	}))
 end
+-- a dark edge so the red still reads over fire / bright skies
+local strokes = {}
+for _, line in lines do
+	table.insert(strokes, new("UIStroke", { Color = Theme.Ink, Thickness = 1, Transparency = 1, Parent = line }))
+end
 
 local fades = {}
 
 Net.on("HitConfirm", function(info)
 	local kind = type(info) == "table" and info.kind or "hit"
+	local head = type(info) == "table" and info.head == true
 	local kill = kind ~= "hit"
 	if Settings.get("HitSound") then
 		Sfx.play("HitTick")
+		if head then
+			Sfx.play("HeadTick")
+		end
 	end
 	if not Settings.get("Hitmarkers") then
 		return
 	end
-	local size = kind == "head" and 1.35 or kill and 1.15 or 1
-	scale.Scale = size * 1.6
-	TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Scale = size }):Play()
+	local look = LOOK[if head and kill then "headKill" elseif head then "head" elseif kill then "kill" else "hit"]
+	local color = if head then Theme.Headshot elseif kill then Settings.alertColor() else Theme.Text
+	scale.Scale = look.size * 1.6
+	TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Scale = look.size }):Play()
 	for _, fade in fades do
 		fade:Cancel()
 	end
 	table.clear(fades)
-	for _, line in lines do
-		line.BackgroundColor3 = kill and Settings.alertColor() or Theme.Text
+	local reach = 9 + (look.h - 10) * 0.5
+	for i, line in lines do
+		line.Size = UDim2.fromOffset(look.w, look.h)
+		line.Position = UDim2.fromOffset(CORNERS[i].X * reach, CORNERS[i].Y * reach)
+		line.BackgroundColor3 = color
 		line.BackgroundTransparency = 0
-		local fade = TweenService:Create(line, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.12), {
-			BackgroundTransparency = 1,
-		})
+		local stroke = strokes[i]
+		stroke.Transparency = if head then 0.35 else 1
+		local info2 = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, look.hold)
+		local fade = TweenService:Create(line, info2, { BackgroundTransparency = 1 })
 		fade:Play()
 		table.insert(fades, fade)
+		if head then
+			local sf = TweenService:Create(stroke, info2, { Transparency = 1 })
+			sf:Play()
+			table.insert(fades, sf)
+		end
 	end
 end)
 

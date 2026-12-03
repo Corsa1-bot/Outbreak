@@ -25,7 +25,7 @@ local WANT_DIST = 72
 local MIN_DIST = 14
 local LINES = 64
 
-local SpawnCam = { running = false }
+local SpawnCam = { running = false, handedAt = nil :: number? } -- handedAt = os.clock() of the last hand-back
 
 -- overlay -------------------------------------------------------------------------------------------------------------
 local gui = Instance.new("ScreenGui")
@@ -304,6 +304,7 @@ function SpawnCam.play()
 
 	local function handBack()
 		handed = true
+		SpawnCam.handedAt = os.clock()
 		skip:Disconnect()
 		if devSkip then
 			devSkip:Disconnect()

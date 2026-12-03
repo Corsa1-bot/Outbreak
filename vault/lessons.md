@@ -139,6 +139,10 @@
 - Short-lived FX go through pools + FX/Quality caps (Fx.burst, blood drops, discs, casings, teammate tracers, Sfx voices). A zombie body is ~77 parts: placing and shadowing it is what costs.
 - Normal zombies too: #480's per-frame root write (snapshot blend) froze walking zombies on screen (0% / 50% of frames moving vs 100% / 100% left to Roblox, same horde). World/ZombieSmooth now only draws boss leaps. A/B smoothness = count frames each on-screen walking root moves, probed at RenderPriority.Last, with the player teleported away (/open first) so the horde keeps walking.
 
+## 2026-12-03 sprint camera (sprint-cam)
+- Sprint head bob at the brief's 0.22-stud / 1.3 deg / +5 deg FOV was "a bit too much": the user wants subtle (shipped at 55 %: 0.12 studs peak to peak, 0.7 deg roll, +2.75 deg FOV). Start camera motion at the low end of any brief's range. (user via lead)
+- A human may be playing the Play session you started (keys LeftShift/W/A held in UIS:GetKeysPressed, inputs you never sent): check GetKeysPressed / an InputBegan log before scripted measurements, unbind your probes, and don't stop it under them.
+
 ## 2026-12-03 boss smooth (boss-smooth)
 - Never write a server-owned, unanchored root's CFrame on the client every frame: Roblox's own interpolation eases from wherever the part is, so the snapshot blend fed on its own writes and the drawn boss crawled/froze for seconds then jumped (Studio: client frozen 2 s while the server boss moved 22 studs; untouched, 181/182 frames moved). Visual-only changes go on joints (Root Motor6D Transform); only ANCHORED roots (leaps) may be drawn from a shared curve.
 - The boss's one colliding box is ~3x2x2 at HipHeight ~4: it meets things 3-6 studs up (rails, braces, door frames) and steps onto anything lower; it is never too wide for doors.
@@ -149,3 +153,13 @@
 - A joint no Animator track drives keeps whatever we wrote last: when blending against "the Animator's value", treat Transform == our last write as rest (identity), or the blend never lets go.
 - Movement / aim state lives only on the owner's client (CameraOffset crouch, Movement.sliding, Aim): other clients need it sent (remote Pose -> char attrs), a client SetAttribute does not replicate.
 - CFrame == on a Motor6D.Transform read back is never true (it is re-orthonormalised): compare with FuzzyEq, or an "is this still our write?" check feeds back and a composed joint (the waist) spins.
+
+## 2026-12-03 round-1 intro (round1-intro)
+- TextLabel.TextSize stops at 100: a 180 title drew at 100 (RoundFlow's BOSS ROUND at 156 is capped too). Draw at 100 and UIScale the frame up (RoundIntro BIG).
+- Test logs: a StringValue under PlayerGui is wiped when the character respawns (a new match); keep probe logs in ReplicatedStorage.
+- A new Open Cloud upload from a worktree's tools/vo/out is refused ("Do not copy or move the file"): each upload folder needs its own approval in Assistant Settings -> MCP Permissions. Ship with Id = 0 (Sfx skips it) and hand the user the path.
+- Measured: spawn fly-in hands back at join + 2.4 s; the PSE metal slam 9116892160 has 0.63 s of silence before the hit (StartAt 0.6).
+
+## 2026-12-03 headshots (headshots)
+- User: "headshotting with any gun/melee needs a hs multiplier and the hitmarker a different colour than white". Melee (kind "knife") skipped every zone multiplier and HitConfirm only said "head" on gun KILLS: now melee head x Zombies.MeleeHeadMult, HitConfirm carries head = the server's zone call on every hit, UI/Hitmarker paints it red (Theme.Headshot).
+- User: damage fly-offs on every hit (small, Theme font, head red, body white with outline). FX/DamageNumbers draws pooled labels on the HUD ScreenGui at the hit's screen point: AlwaysOnTop BillboardGuis render NOTHING in Studio Play captures (a plain probe too; AlwaysOnTop = false showed).

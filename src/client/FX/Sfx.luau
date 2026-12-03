@@ -19,9 +19,10 @@ local Sfx = {}
 -- One SoundGroup per volume slider; Master multiplies into each.
 local groups = {}
 local SLIDERS = { SFX = "Sfx", Ambience = "Ambience", UI = "Ui", Music = "Music" }
+local ducked = {} -- group name -> 0..1 multiplier while something talks over it (Sfx.duck)
 local function setVolumes()
 	for name, g in groups do
-		g.Volume = Settings.get(SLIDERS[name]) * Settings.get("Master")
+		g.Volume = Settings.get(SLIDERS[name]) * Settings.get("Master") * (ducked[name] or 1)
 	end
 end
 for name in SLIDERS do
@@ -43,8 +44,12 @@ local templates = {} -- name -> { Sound, ... } (one per take)
 local lastTake = {}
 for name, s in Sounds do
 	local group = groups[s.Group or "SFX"]
+	local ids = s.Ids or { s.Id }
+	if #ids == 0 or ids[1] == 0 then
+		continue -- a placeholder (Id = 0: not uploaded yet): Sfx.play returns nil
+	end
 	templates[name] = {}
-	for i, id in s.Ids or { s.Id } do
+	for i, id in ids do
 		local sound = Instance.new("Sound")
 		sound.Name = name .. i
 		sound.SoundId = "rbxassetid://" .. id
@@ -147,6 +152,28 @@ function Sfx.now(name, template, cfg, at)
 		end
 	end)
 	return sound
+end
+
+-- Duck a volume group (e.g. "Music") to `to` x its slider level over `fade` s; Sfx.duck(group, 1, fade) restores it.
+local duckToken = {}
+function Sfx.duck(group: string, to: number, fade: number?)
+	local from = ducked[group] or 1
+	duckToken[group] = (duckToken[group] or 0) + 1
+	local mine = duckToken[group]
+	local time = fade or 0.3
+	task.spawn(function()
+		local t0 = os.clock()
+		repeat
+			local k = math.clamp((os.clock() - t0) / time, 0, 1)
+			ducked[group] = from + (to - from) * k
+			setVolumes()
+			task.wait()
+		until k >= 1 or duckToken[group] ~= mine
+		if duckToken[group] == mine and to >= 1 then
+			ducked[group] = nil
+			setVolumes()
+		end
+	end)
 end
 
 -- Looping sound (ambience/hums). at = Instance to play from, nil = 2D. Returns the Sound.

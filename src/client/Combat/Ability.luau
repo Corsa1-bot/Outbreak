@@ -298,6 +298,11 @@ local function try()
 end
 Ability.use = try
 
+-- a move is playing (slide / dash / slam / scream): Camera/SprintCam stands aside for its own camera work
+function Ability.busy(): boolean
+	return active ~= nil
+end
+
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return

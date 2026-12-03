@@ -10,6 +10,7 @@ return {
 	Blood = Color3.fromRGB(96, 4, 4),
 	Money = Color3.fromRGB(255, 208, 56),
 	Alert = Color3.fromRGB(236, 54, 46), -- red text on dark (zombie counts)
+	Headshot = Color3.fromRGB(255, 52, 40), -- bright red headshot hitmarker / damage number / kill popup (user 2026-12-03 "hs colour is red"): lighter than the kill red so it reads on dark maps
 
 	Font = Font.new(OSWALD, Enum.FontWeight.Bold),
 	Body = Font.new(OSWALD, Enum.FontWeight.Regular),

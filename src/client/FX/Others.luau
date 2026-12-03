@@ -18,6 +18,9 @@
 --     revived = stands back up over ~0.5 s. Joints only: the root (and the revive prompt on it) stays where it is.
 --   * every teammate's held gun is built here from char attr Holding (Shared/Modules/HeldGun); none for our own
 --     character (first person shows the viewmodel)
+--   * every teammate's held gun wears THEIR skin (user 2026-12-03: "can't see gun skins of other player that's
+--     holding"): the owner's player attr Skin_<weapon> (replicated), put on with Shared/Modules/Skin right after the
+--     local build and again only when that attr changes. Gloves: Services/Market.
 -- Cost (perf pass #488): states and joints are cached per character; a teammate off screen is skipped, one far away is
 -- re-posed every 3rd frame (its last pose is still written each frame, the Animator would undo it otherwise).
 local Players = game:GetService("Players")
@@ -27,6 +30,7 @@ local RunService = game:GetService("RunService")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Sfx = require(script.Parent.Sfx)
+local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
 local Quality = require(script.Parent.Quality)
 local HeldGun = require(ReplicatedStorage.Shared.Modules.HeldGun)
 local Diag = require(script.Parent.Parent.Diag)
@@ -754,11 +758,21 @@ function Others.start()
 	-- replicates a 100-380 part copy per swap); our own character gets none (the viewmodel shows ours)
 	local guns = {} -- char -> { name, model, retryAt } (strong keys, pruned by hand: see rigs)
 	local gunsPruneAt = 0
-	local function syncGun(char)
+	-- src = the player (or a Dev teammate rig) whose Skin_<name> attr says the skin (#515). The model is built whole
+	-- here, so one Skin.apply covers every part; a skin change re-applies (Skin.apply clears its own textures first).
+	local function syncGun(char, src)
 		local want = char:GetAttribute("Holding")
+		local skin = want and src:GetAttribute("Skin_" .. want) or nil
 		local g = guns[char]
 		if g and g.name == want and (g.model == nil or g.model.Parent == char) then
-			if g.model or not char:FindFirstChild("RightHand") or os.clock() < g.retryAt then
+			if g.model then
+				if g.skin ~= skin then
+					g.skin = skin
+					Skin.apply(g.model, skin, want)
+				end
+				return
+			end
+			if not char:FindFirstChild("RightHand") or os.clock() < g.retryAt then
 				return
 			end
 		end
@@ -770,7 +784,11 @@ function Others.start()
 			stray:Destroy()
 		end
 		local model = want and HeldGun.build(char, want) or nil
-		guns[char] = { name = want, model = model, retryAt = os.clock() + 1 }
+		if model then
+			model:SetAttribute("Weapon", want)
+			Skin.apply(model, skin, want)
+		end
+		guns[char] = { name = want, model = model, skin = skin, retryAt = os.clock() + 1 }
 	end
 	local function pruneGuns(now)
 		if now < gunsPruneAt then
@@ -814,7 +832,7 @@ function Others.start()
 			if not hum or not root or hum.Health <= 0 then
 				return
 			end
-			syncGun(char)
+			syncGun(char, src)
 			local r = rigOf(char)
 			r.frame += 1
 			r.dt = (r.dt or 0) + dt

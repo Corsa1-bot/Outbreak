@@ -1539,7 +1539,7 @@ end
 local skinTargets = table.clone(weapons)
 local function skinAll()
 	for name, gun in skinTargets do
-		Skin.apply(gun.model, player:GetAttribute("Skin_" .. name) or preview())
+		Skin.apply(gun.model, player:GetAttribute("Skin_" .. name) or preview(), name)
 	end
 end
 player.AttributeChanged:Connect(function(attr)

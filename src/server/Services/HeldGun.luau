@@ -5,12 +5,15 @@
 -- Also the teammate pose state (2026-12-03): the owner's client sends (flags, pitch) on remote Pose when they change
 -- (sprint / crouch / slide / aim flags from FX/Others, look pitch in 3 deg steps, <= 10/s); stored as char attrs Pose +
 -- Pitch so every other client can pose them (FX/Others).
+-- Skins (2026-12-03, #515): the owner's player attrs Skin_<name> say the skin; every other client puts it on the copy
+-- it builds (FX/Others).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HeldGun = {}
 
 local Held = require(ReplicatedStorage.Shared.Modules.HeldGun)
+local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 
 -- what a character holds: char attr Holding. Every client builds the model itself (Shared/Modules/HeldGun, FX/Others);
 -- the server used to clone it here, and each swap replicated a 100-380 part gun to everyone (co-op desync 2026-12-03).
@@ -26,7 +29,9 @@ end
 local function build(player)
 	local char = player.Character
 	if char then
-		HeldGun.attach(char, player:GetAttribute("Weapon"))
+		-- the knife slot holds the player's own knife (StartKnife: the Karambit / Hawk), not always the plain Knife (#515)
+		local name = player:GetAttribute("Weapon")
+		HeldGun.attach(char, if name == "Knife" then KnifeSlot.key(player) else name)
 	end
 end
 
@@ -51,6 +56,11 @@ end
 local function watch(player)
 	player:GetAttributeChangedSignal("Weapon"):Connect(function()
 		build(player)
+	end)
+	player:GetAttributeChangedSignal("StartKnife"):Connect(function()
+		if player:GetAttribute("Weapon") == "Knife" then
+			build(player)
+		end
 	end)
 	player.CharacterAdded:Connect(function(char)
 		char:WaitForChild("RightHand", 10)

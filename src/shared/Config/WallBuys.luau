@@ -7,6 +7,6 @@ return {
 	-- armoury (vault/armoury.md); every spot passed the pre-ship wall check (flush, 1.5 clear in front, 3+ off doors/windows)
 	{ Weapon = "Coachgun", Pos = Vector3.new(39.45, 5.4, -10), Normal = Vector3.new(-1, 0, 0) }, -- user 2026-12-01: out of the alley, next to the mystery box on the diner-door side (diner west wall, Wall044 z -20..-6; the box moved round the corner into the alley mouth)
 	{ Weapon = "Ranger", Pos = Vector3.new(-24, 5.4, -2.5), Normal = Vector3.new(1, 0, 0) }, -- user 2026-11-25: the blank wall west of the forecourt, past the HELP window
-	{ Weapon = "Patriot", Pos = Vector3.new(46.5, 6.4, 45), Normal = Vector3.new(-1, 0, 0) }, -- car wash east wall past the dryer arch (the only stretch clear of every arch), facing the back-lot door
+	{ Weapon = "Patriot", Pos = Vector3.new(40, 5.4, 50.5), Normal = Vector3.new(0, 0, 1) }, -- user 2026-12-03: the back-lot block's north wall under the wall lamp (Wall069), by the rusted car
 	{ Weapon = "Speakeasy", Pos = Vector3.new(105.5, 5.4, -23), Normal = Vector3.new(-1, 0, 0) }, -- laundromat east wall, seen as you come in from the pool loop
 }

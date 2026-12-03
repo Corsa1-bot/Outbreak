@@ -28,8 +28,9 @@ local LIMITS = {
 	RightAnkle = { 15, -30, 30 },
 }
 local DEFAULT = { 30, -30, 30 }
--- a socket's twist reads the motor's x rotation with this sign (measured in Studio, ragdoll-instant)
-local TWIST = -1
+-- a socket's twist reads the motor's x rotation with this sign (measured in Studio: twist limits 0..60 kept a part turned
+-- +30 deg about the attachments' X and pushed one at -30 back to 0)
+local TWIST = 1
 
 local FLESH = Color3.fromRGB(96, 14, 12)
 local BONE = Color3.fromRGB(214, 204, 178)

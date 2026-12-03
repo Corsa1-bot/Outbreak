@@ -62,7 +62,7 @@ end
 
 function Skills.total(player: Player): number
 	local level = player:GetAttribute("Level") or 1
-	return level + level // 5 + (Admin.is(player) and Tree.AdminPoints or 0)
+	return level + level // 5 + (Admin.is(player) and Tree.AdminPoints or 0) + (player:GetAttribute("SkillBonus") or 0) -- SkillBonus: admin gifts (saved)
 end
 
 local function spent(player): number
@@ -193,6 +193,9 @@ function Skills.start()
 			publish(player)
 		end)
 		player:GetAttributeChangedSignal("Level"):Connect(function()
+			publish(player)
+		end)
+		player:GetAttributeChangedSignal("SkillBonus"):Connect(function()
 			publish(player)
 		end)
 		if player:GetAttribute("Loaded") then

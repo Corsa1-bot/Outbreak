@@ -214,7 +214,7 @@ function Brain.run(zombie: Model, w, stats, anim)
 
 		-- staggered by a player's ground slam / scream (Services/Abilities): stands, no swings, until it wears off
 		local stunned = zombie:GetAttribute("StunnedUntil")
-		if stunned and workspace:GetServerTimeNow() < stunned then
+		if workspace:GetAttribute("Frozen") or stunned and workspace:GetServerTimeNow() < stunned then -- Frozen: admin (Services/Freeze)
 			move.stop()
 			lastMoved, lastSwing = now, now
 			task.wait(TICK)

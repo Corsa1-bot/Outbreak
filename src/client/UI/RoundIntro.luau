@@ -24,6 +24,7 @@ local FADE_AT = 3.1
 local CAPTION = "Last until dawn..."
 local TYPE_FROM, TYPE_TO = 0.22, 1.7 -- the voice inside its clip (tools/vo/radio.py: key-up 0.22 s, voice to ~1.76 s)
 local RADIO_GREEN = Color3.fromRGB(150, 214, 120)
+local BIG = 1.75 -- TextSize stops at 100: the title is drawn at 100 and scaled up (~175 px on 1080p)
 
 local gui = new("ScreenGui", {
 	Name = "RoundIntro",
@@ -136,14 +137,14 @@ local kicker = label({
 local word = new("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(1200, 190),
+	Size = UDim2.fromOffset(1200 / BIG, 190 / BIG),
 	BackgroundTransparency = 1,
 	Parent = reveal,
 })
-local pop = new("UIScale", { Parent = word })
+local pop = new("UIScale", { Scale = BIG, Parent = word })
 -- red offset copy behind (the boss card's hot misprint), the title on top
-local wordBack = label({ TextSize = 180, TextColor3 = Theme.Red, TextTransparency = 0.25, Position = UDim2.fromOffset(7, 6), Size = UDim2.fromScale(1, 1), Parent = word })
-local wordTop = label({ TextSize = 180, Size = UDim2.fromScale(1, 1), Parent = word })
+local wordBack = label({ TextSize = 100, TextColor3 = Theme.Red, TextTransparency = 0.25, Position = UDim2.fromOffset(4, 3), Size = UDim2.fromScale(1, 1), Parent = word })
+local wordTop = label({ TextSize = 100, Size = UDim2.fromScale(1, 1), Parent = word })
 new("UIStroke", { Color = Theme.Ink, Thickness = 2, Transparency = 0.3, Parent = wordTop })
 local count = label({
 	TextSize = 36,
@@ -388,10 +389,10 @@ function RoundIntro.play(data)
 	end
 	-- the slam: the title drops in from big and hits, everything else snaps on with it
 	reveal.Visible = true
-	pop.Scale = 2.6
+	pop.Scale = BIG * 2.6
 	-- (the kicker and the count come in just after the hit)
 	fadeTo(revealLooks, true, 0.1, { [kicker] = true, [count] = true })
-	TweenService:Create(pop, TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.In), { Scale = 1 }):Play()
+	TweenService:Create(pop, TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.In), { Scale = BIG }):Play()
 	local rush = Sfx.play("CamWhoosh")
 	if rush then
 		rush.PlaybackSpeed *= 0.8
@@ -404,8 +405,8 @@ function RoundIntro.play(data)
 	TweenService:Create(flash, TweenInfo.new(0.45, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
 	FirstPerson.kick(-1.6, 0, 1.4)
 	shards()
-	pop.Scale = 0.94
-	TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	pop.Scale = BIG * 0.94
+	TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = BIG }):Play()
 	for _, r in rules do
 		TweenService:Create(r, TweenInfo.new(0.7, Enum.EasingStyle.Quart), { Size = UDim2.fromOffset(1400, 3) }):Play()
 	end
@@ -434,7 +435,7 @@ function RoundIntro.play(data)
 	stop.now = true
 	Sfx.play("RoundStart") -- the round-start sting, after the line (user 2026-12-02: "sound music when each round starts")
 	task.wait(FADE_AT - RADIO_OFF)
-	TweenService:Create(pop, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.92 }):Play()
+	TweenService:Create(pop, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = BIG * 0.92 }):Play()
 	fadeTo(revealLooks, false, 0.45)
 	task.wait(0.5)
 	while not radioDone do

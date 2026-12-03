@@ -3,8 +3,8 @@ local Rounds = {}
 
 Rounds.MaxAlive = 24
 -- join -> the round-1 Start event: the spawn fly-in hands control back ~2.8 s after joining (client Camera/SpawnCam),
--- then ~2.7 s of quiet before the ROUND 1 reveal (the client also waits for the fly-in if it runs late)
-Rounds.FirstDelay = 5.5
+-- then ~2.85 s of quiet before the ROUND 1 reveal (measured: hand-back at join + 2.4 s) (the client also waits for the fly-in if it runs late)
+Rounds.FirstDelay = 5.2
 -- round-end flow (contract): banner times in seconds; the upgrade pick itself is Config.Upgrades.PickTime
 Rounds.SurvivedTime = 2
 Rounds.ChosenTime = 2

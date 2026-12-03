@@ -745,9 +745,9 @@ local function boltHand(gun, c, cam, scoped)
 	local g = dev.boltGrab or BOLT_GRAB
 	local knob = gun.knob.Position + hand:VectorToWorldSpace(Vector3.new(g.X, g.Y, g.Z))
 	local grip = arms.grip and arms.grip.WorldPosition + hand.RightVector * 0.14 + hand.UpVector * 0.03 or knob
-	-- while it fades in the fist comes up from below the screen to its path (and drops back as it fades out)
-	local up = fade * fade * (3 - 2 * fade)
-	local point = grip:Lerp(knob, reach) - cam.UpVector * (0.5 * (1 - up)) -- (cam is the camera CFrame)
+	-- the fist comes up from below the screen to its path as it reaches (and drops back as it lets go)
+	-- (the drop follows the reach, not the fade: tied to the 0.14 s fade it fell 0.37 of the screen in 0.05 s, gate E22)
+	local point = grip:Lerp(knob, reach) - cam.UpVector * ((dev.boltDrop or 0.25) * (1 - reach)) -- (cam is the camera CFrame)
 	-- the shoulder: the arm rises from below the screen while it fades in (review round 3: a block slab faded in over
 	-- the stock read as a pop), then swings out to the wide shoulder; back down the same way as it fades out
 	local swing = math.clamp(fade * 1.4 - 0.4, 0, 1)
@@ -1660,6 +1660,7 @@ if RunService:IsStudio() then
 		dev.boltOn = player:GetAttribute("DevBoltOn")
 		dev.boltShoulder = player:GetAttribute("DevBoltShoulder") -- Vector3 (camera space)
 		dev.boltBack = player:GetAttribute("DevBoltBack") -- Vector3: the glove's back (gun right, up, back)
+		dev.boltDrop = player:GetAttribute("DevBoltDrop") -- number: how far below its way the fist comes in and goes out
 		-- melee: DevHold (CFrame) = the weapon's turn in the fist, DevRestFist (Vector3) = the left block fist off LeftGrip
 		dev.hold = player:GetAttribute("DevHold")
 		if gun and gun.leftLocal then
@@ -1682,7 +1683,7 @@ if RunService:IsStudio() then
 			articulate(player:GetAttribute("DevWrist") or l.wrist, player:GetAttribute("DevCurl") or l.curl, player:GetAttribute("DevThumb") or l.thumb)
 		end
 	end
-	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt", "DevBoltPose", "DevBoltGrab", "DevBoltC", "DevBoltOn", "DevBoltShoulder", "DevBoltBack", "DevHold", "DevRestFist" } do
+	for _, a in { "DevHip", "DevElbow", "DevLeft", "DevSight", "DevRoll", "DevYaw", "DevTilt", "DevWrist", "DevCurl", "DevThumb", "DevPoseU", "DevBreakTilt", "DevBoltPose", "DevBoltGrab", "DevBoltC", "DevBoltOn", "DevBoltShoulder", "DevBoltBack", "DevBoltDrop", "DevHold", "DevRestFist" } do
 		player:GetAttributeChangedSignal(a):Connect(refresh)
 	end
 	for key in Poses.BREAK do

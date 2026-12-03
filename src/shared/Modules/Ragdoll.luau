@@ -94,18 +94,20 @@ function Ragdoll.push(model: Model, hit: BasePart?, dir: Vector3, knock: number,
 	flat = flat.Magnitude > 0.05 and flat.Unit or dir
 	local up = Vector3.yAxis
 	-- the blow cuts the walk short (a zombie walking into a shotgun blast still went forward): 40% of its stride is
-	-- left in every part
+	-- left in every part, and the whole body takes a share of the shove; a hard one (knock > 1) lifts the feet a
+	-- little so the floor doesn't eat it (a shotgun throws the body ~2 studs, measured; it only slid 0.7 before)
+	local whole = flat * 3 * knock + up * math.max(0, knock - 1) * 2
 	for _, p in model:GetChildren() do
 		if p:IsA("BasePart") then
 			local v = p.AssemblyLinearVelocity
-			p.AssemblyLinearVelocity = Vector3.new(v.X * 0.4, v.Y, v.Z * 0.4)
+			p.AssemblyLinearVelocity = Vector3.new(v.X * 0.4, v.Y, v.Z * 0.4) + whole
 		end
 	end
-	-- the trunk goes with the shot and the knees give
+	-- the trunk goes further with the shot than the limbs, so it folds at the hips and the knees give
 	for _, name in { "UpperTorso", "LowerTorso" } do
 		local p = model:FindFirstChild(name)
 		if p and p:IsA("BasePart") then
-			p.AssemblyLinearVelocity += flat * (name == "UpperTorso" and 7 or 4) * knock + up * 0.5
+			p.AssemblyLinearVelocity += flat * (name == "UpperTorso" and 4 or 2) * knock + up * 0.5
 		end
 	end
 	if hit and hit.Parent == model and hit.Name ~= "UpperTorso" and hit.Name ~= "LowerTorso" and hit.Name ~= "HumanoidRootPart" then

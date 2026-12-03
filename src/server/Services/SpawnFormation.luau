@@ -8,8 +8,8 @@
 local Players = game:GetService("Players")
 
 local PAIR = 0.8 -- half the gap between the two rows of a back-to-back pair (1.6 studs)
-local COL = 2.2 -- between grid columns
-local RING = 2.0 -- triangle: centre to each player
+local COL = 2.6 -- between grid columns (the Operator is ~3 studs across with its arms out; 2.2 had hands touching)
+local RING = 2.2 -- triangle: centre to each player
 local BODY = Vector3.new(1.8, 4.2, 1.1) -- the clear box a standing player needs (the Operator at 0.85 is ~5.2 tall)
 local LIFT = 0.6 -- the box starts this far off the floor (kerbs and floor trim under it don't count)
 local STEP = 1.5 -- a spot whose floor is more than this off the centre's is a ledge / counter, not floor

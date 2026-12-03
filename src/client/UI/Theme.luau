@@ -9,6 +9,7 @@ return {
 	Red = Color3.fromRGB(198, 36, 32),
 	Blood = Color3.fromRGB(96, 4, 4),
 	Money = Color3.fromRGB(255, 208, 56),
+	Gold = Color3.fromRGB(255, 200, 60), -- "+points" fly-offs (FX/PointsPopup, user 2026-12-03 "in gold")
 	Alert = Color3.fromRGB(236, 54, 46), -- red text on dark (zombie counts)
 	Headshot = Color3.fromRGB(255, 52, 40), -- bright red headshot hitmarker / damage number / kill popup (user 2026-12-03 "hs colour is red"): lighter than the kill red so it reads on dark maps
 

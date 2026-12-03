@@ -160,6 +160,7 @@
 - A new Open Cloud upload from a worktree's tools/vo/out is refused ("Do not copy or move the file"): each upload folder needs its own approval in Assistant Settings -> MCP Permissions. Ship with Id = 0 (Sfx skips it) and hand the user the path.
 - Measured: spawn fly-in hands back at join + 2.4 s; the PSE metal slam 9116892160 has 0.63 s of silence before the hit (StartAt 0.6).
 - User: "you already have subtitles for it! just make it look a bit better": before building a new UI piece, restyle the one that already shows that text (the radio caption became the bottom subtitle; no new Subtitle system).
+- Our place has NO PlayerModule under PlayerScripts (only Client + RbxCharacterSounds): #493's WaitForChild("PlayerModule", 2) stalled every spawn fly-in 2 s (hand-back at join + 4.4 instead of 2.4). Use FindFirstChild for optional default scripts, and re-measure hand-back after any SpawnCam change (RoundIntro + Rounds.FirstDelay are timed off it).
 
 ## 2026-12-03 headshots (headshots)
 - User: "headshotting with any gun/melee needs a hs multiplier and the hitmarker a different colour than white". Melee (kind "knife") skipped every zone multiplier and HitConfirm only said "head" on gun KILLS: now melee head x Zombies.MeleeHeadMult, HitConfirm carries head = the server's zone call on every hit, UI/Hitmarker paints it red (Theme.Headshot).

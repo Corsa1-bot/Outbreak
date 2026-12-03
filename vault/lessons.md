@@ -167,3 +167,4 @@
 - User: damage fly-offs on every hit (small, Theme font, head red, body white with outline). FX/DamageNumbers draws pooled labels on the HUD ScreenGui at the hit's screen point: AlwaysOnTop BillboardGuis render NOTHING in Studio Play captures (a plain probe too; AlwaysOnTop = false showed).
 - Spawn camera fly-in: player controls off and the root held in place until the hand-back (user 2026-12-03: "when camera comes into the player dont let the player move its model").
 - Round 1: zombies start ~10 s after the intro (Rounds.FirstSpawnGap), about 19 s after joining (user 2026-12-03: still too quick).
+- User: kill "+points" a step above the damage text, thicker outline, gold. Points + damage numbers now share FX/DamageNumbers' HUD pool (STYLE body/head/points); repairs use the points style too.

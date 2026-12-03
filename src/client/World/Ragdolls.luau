@@ -37,17 +37,6 @@ local live = {} -- real zombie -> state
 local flying = {} -- local cut pieces waiting for the server's
 local sent = {} -- real zombie -> { dmg, hp, at }: damage sent that the replicated Health may not show yet
 local folder: Folder? = nil
--- (Studio probes) the last hand-over events: "take", "back <studs> <deg>", "done", "undo", "keep"
-Ragdolls.log = {}
-local studio = RunService:IsStudio()
-local function note(st, what: string)
-	if studio then
-		table.insert(Ragdolls.log, string.format("%.3f %s %s", os.clock() - st.at, st.zombie.Name, what))
-		if #Ragdolls.log > 40 then
-			table.remove(Ragdolls.log, 1)
-		end
-	end
-end
 
 local function getFolder(): Folder
 	if not folder or not folder.Parent then
@@ -296,6 +285,7 @@ local DRIFT = 0.8 -- studs between the real torso and the hidden copy's that mea
 local TURN = math.cos(math.rad(15)) -- ... or this far turned from it
 local RETRY = 0.12 -- s before the next try
 local TRIES = 6
+local SETTLE = 0.05 -- s after RagdollOwner shows before the first try
 
 local function copyState(from: BasePart, to: BasePart)
 	to.CFrame = from.CFrame
@@ -332,7 +322,6 @@ local function takeOver(st)
 			copyState(c, r)
 		end
 	end
-	note(st, "take")
 	st.showing = "real"
 	st.checks = 0
 	st.tries = (st.tries or 0) + 1
@@ -384,12 +373,16 @@ end
 
 local function step()
 	local now = os.clock()
+	for z, rec in sent do
+		if now - rec.at > 1 then
+			sent[z] = nil
+		end
+	end
 	for zombie, st in live do
 		if not zombie.Parent then
 			finish(st, true)
 		elseif st.hum.Health > 0 and st.showing == "copy" then
 			if now - st.at > CONFIRM then
-				note(st, "undo")
 				finish(st, true) -- the server says it lives: show it again
 			end
 		elseif st.showing == "real" then
@@ -398,22 +391,22 @@ local function step()
 			if not (real and mine and real:IsA("BasePart") and mine:IsA("BasePart")) then
 				finish(st, true)
 			elseif (real.Position - mine.Position).Magnitude > DRIFT or real.CFrame.UpVector:Dot(mine.CFrame.UpVector) < TURN then
-				note(st, string.format("back %.2f %.0f", (real.Position - mine.Position).Magnitude,
-					math.deg(math.acos(math.clamp(real.CFrame.UpVector:Dot(mine.CFrame.UpVector), -1, 1)))))
 				takeBack(st)
 			else
 				st.checks += 1
 				if st.checks >= VERIFY then
-					note(st, "done")
 					finish(st, true)
 				end
 			end
 		elseif not st.keep and now >= (st.retryAt or 0) then
 			local owner = zombie:GetAttribute("RagdollOwner")
 			if owner == me.UserId and (st.tries or 0) < TRIES then
-				takeOver(st)
+				-- (the ownership itself can land a frame or two after the attr: a short wait saves most take-backs)
+				st.ownerAt = st.ownerAt or now
+				if now - st.ownerAt >= SETTLE then
+					takeOver(st)
+				end
 			elseif owner ~= nil or now - st.at > CONFIRM + 1 then
-				note(st, "keep")
 				st.keep = true -- someone else's corpse (or never ours): the copy stays drawn until it's cleaned up
 			end
 		end

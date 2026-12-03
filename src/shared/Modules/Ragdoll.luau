@@ -95,7 +95,8 @@ function Ragdoll.push(model: Model, hit: BasePart?, dir: Vector3, knock: number,
 	local up = Vector3.yAxis
 	-- the blow cuts the walk short (a zombie walking into a shotgun blast still went forward): 40% of its stride is
 	-- left in every part, and the whole body takes a share of the shove; a hard one (knock > 1) lifts the feet a
-	-- little so the floor doesn't eat it (a shotgun throws the body ~2 studs, measured; it only slid 0.7 before)
+	-- little so the floor doesn't eat it (measured, shotgun at 9 studs: the body goes 1.5 studs back off a walking
+	-- zombie, 3.4 off a standing one; it slid 0.7 before; a pistol 2.0 standing)
 	local whole = flat * 3 * knock + up * math.max(0, knock - 1) * 2
 	for _, p in model:GetChildren() do
 		if p:IsA("BasePart") then

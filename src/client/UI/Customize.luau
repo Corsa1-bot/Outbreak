@@ -29,7 +29,7 @@ local GOLD = Theme.Money
 
 local TILE = Vector2.new(140, 96)
 local GAP = 10
-local PICK_H = 84 + 4 + 4 + 8 -- a skin chip + outline room above and below + the scroll bar
+local PICK_H = 84 + 6 + 6 + 8 -- a skin chip + outline room above and below (the 3 px stroke is not UI-scaled) + the scroll bar
 local ALL_W = 170 -- the EQUIP ON ALL column right of a skin picker
 
 local page, content, back, title = W.page(Menu.root, "LOADOUT")
@@ -245,11 +245,11 @@ for gi, g in Shop.SkinGroups do
 		HorizontalScrollBarInset = Enum.ScrollBarInset.Always, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, Parent = pickRow,
 	}, {
 		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Top, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
-		new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingTop = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }),
+		new("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingTop = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }),
 	})
 	DragScroll.attach(picker)
-	local allBtn, allLabel = W.button({ Text = "EQUIP ON ALL", TextSize = 22, Position = UDim2.fromOffset(960 - ALL_W, 4), Size = UDim2.fromOffset(ALL_W, 50), Parent = pickRow })
-	local allSub = txt({ FontFace = Theme.Body, TextSize = 15, TextColor3 = Theme.Dim, TextWrapped = true, Position = UDim2.fromOffset(960 - ALL_W, 56), Size = UDim2.fromOffset(ALL_W, 32), Parent = pickRow })
+	local allBtn, allLabel = W.button({ Text = "EQUIP ON ALL", TextSize = 22, Position = UDim2.fromOffset(960 - ALL_W, 6), Size = UDim2.fromOffset(ALL_W, 50), Parent = pickRow })
+	local allSub = txt({ FontFace = Theme.Body, TextSize = 15, TextColor3 = Theme.Dim, TextWrapped = true, Position = UDim2.fromOffset(960 - ALL_W, 58), Size = UDim2.fromOffset(ALL_W, 32), Parent = pickRow })
 	allBtn.Activated:Connect(function()
 		local cur = openWeapon and player:GetAttribute("Skin_" .. openWeapon)
 		if allBtn:GetAttribute("Disabled") or not cur then

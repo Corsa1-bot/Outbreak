@@ -15,8 +15,10 @@ local MotionBlur = require(script.Parent.Parent.FX.MotionBlur)
 local Aim = require(script.Parent.Aim)
 local Movement = require(script.Parent.Movement)
 local Ragdolls = require(script.Parent.Parent.World.Ragdolls)
+local Diag = require(script.Parent.Parent.Diag)
 
 local player = Players.LocalPlayer
+local call = Diag.call -- every look / feel step after the shot is protected: one error never stops the gun
 
 local Gun = { active = false, held = false }
 
@@ -26,6 +28,8 @@ local lastShot = -math.huge
 local bloom = 0
 local spread = cfg.Spread
 local reloading = false
+local reloadDeadline = math.huge -- watchdog: a reload still "on" past this is cleared (Gun.step)
+local busySince: number? = nil -- watchdog: Viewmodel.busy() (pump) held this long is ignored
 local token = 0
 local streak = 0 -- shots in the current burst (recoil pattern index)
 local bursting = false -- burst guns: a trigger pull fires Burst rounds at Rate, then waits BurstGap
@@ -153,15 +157,27 @@ end
 -- Shotgun: one shell per ShellTime until full / out / interrupted (server-counted); the closing pump at the end.
 local function shellReload(mine)
 	local speed = mult("ReloadMult")
-	Viewmodel.shellStart(cfg.ReloadStart * speed)
+	call("shellStart", Viewmodel.shellStart, cfg.ReloadStart * speed)
 	task.wait(cfg.ReloadStart * speed)
+	local stall, lastM, lastR = 0, nil, nil
 	while mine == token do
 		local m, r = ammo()
 		if m >= Gun.magSize(name) or r <= 0 then
 			break
 		end
-		-- the server adds each shell (Mag/Reserve replicate); predicting them here as well drifts
-		Viewmodel.shellIn(cfg.ShellTime * speed)
+		-- the server adds each shell (Mag/Reserve replicate); predicting them here as well drifts. If no shell comes for
+		-- 3 rounds (the server refused or dropped the reload), stop instead of loading air forever (co-op desync 2026-12-03)
+		if m == lastM and r == lastR then
+			stall += 1
+			if stall >= 3 then
+				Diag.note(("shell reload stalled: no shells from the server (%s %d/%d)"):format(name, m, r))
+				break
+			end
+		else
+			stall = 0
+		end
+		lastM, lastR = m, r
+		call("shellIn", Viewmodel.shellIn, cfg.ShellTime * speed)
 		task.wait(cfg.ShellTime * speed + 0.05)
 		if mine ~= token then
 			return
@@ -171,10 +187,10 @@ local function shellReload(mine)
 		return
 	end
 	-- every reload plays the empty one (user 2026-11-28): the closing pump after the shells, tac or empty
-	Viewmodel.shellEnd(true)
+	call("shellEnd", Viewmodel.shellEnd, true)
 	do
 		local t = cfg.ReloadEnd * speed + 0.15 -- the hand lands on the pump before it racks (rest-layer review S1)
-		Viewmodel.pump(t, true)
+		call("pump", Viewmodel.pump, t, true)
 		task.wait(t)
 	end
 	if mine == token then
@@ -192,20 +208,30 @@ function Gun.reload()
 	local mine = token
 	local empty = mag == 0
 	Net.fire("Reload", name)
+	local speed = mult("ReloadMult")
 	if cfg.ShellTime then
-		task.spawn(shellReload, mine)
+		-- the longest it can take: every shell + both ends, with room for a slow server
+		local shells = math.max(Gun.magSize(name) - mag, 1)
+		reloadDeadline = os.clock() + (cfg.ReloadStart + shells * (cfg.ShellTime + 0.05) + cfg.ReloadEnd) * speed + 2
+		task.spawn(function()
+			local ok = call("shellReload", shellReload, mine)
+			if not ok and mine == token then
+				reloading = false
+			end
+		end)
 		return
 	end
-	local time = (empty and cfg.ReloadEmpty or cfg.Reload) * mult("ReloadMult")
-	Viewmodel.reload(time, empty)
-	task.delay(time, finishReload, mine)
+	local time = (empty and cfg.ReloadEmpty or cfg.Reload) * speed
+	reloadDeadline = os.clock() + time + 1
+	task.delay(time, finishReload, mine) -- (scheduled first: the animation below can't keep the reload from ending)
+	call("reload", Viewmodel.reload, time, empty)
 end
 
 function Gun.cancel()
 	if reloading then
 		reloading = false
 		token += 1
-		Viewmodel.stopReload()
+		call("stopReload", Viewmodel.stopReload)
 	end
 end
 
@@ -213,17 +239,54 @@ function Gun.reloading()
 	return reloading
 end
 
+-- Viewmodel.busy() (the shotgun's pump) can't hold the trigger for longer than any pump takes: past 2.5 s it's stuck
+local function vmBusy(): boolean
+	local ok, busy = call("busy", Viewmodel.busy)
+	if not ok or not busy then
+		busySince = nil
+		return false
+	end
+	local now = os.clock()
+	busySince = busySince or now
+	if now - busySince > 2.5 then
+		if now - busySince < 2.6 then
+			Diag.note("viewmodel busy > 2.5 s: ignored (" .. name .. ")")
+		end
+		return false
+	end
+	return true
+end
+
+-- what a shot looks and feels like here (viewmodel, recoil, impacts) and the instant ragdoll: none of it may stop the gun
+local function afterShot(mag, cam, shots, results)
+	call("ragdoll", Ragdolls.shot, name, cfg, cam.Position, shots) -- a kill goes limp this frame (World/Ragdolls)
+	call("fire", Viewmodel.fire, mag == 0)
+	streak += 1
+	local recoil = mult("RecoilMult") * (1 - 0.4 * Aim.amount())
+	local side = cfg.Pattern and cfg.Pattern[(streak - 1) % #cfg.Pattern + 1] or (math.random() - 0.5) * 0.6
+	FirstPerson.kick(cfg.Kick * recoil, (side + (math.random() - 0.5) * 0.3) * cfg.Kick * recoil, (math.random() - 0.5) * 0.6)
+	FirstPerson.climb(cfg.Climb * recoil)
+	MotionBlur.pulse(cfg.Pellets and 1.6 or 1)
+	bloom += cfg.ShotSpread
+	-- shotgun: impacts from a few pellets only (8 blood pops at once is noise)
+	for i, result in results do
+		if result and i <= 3 then
+			call("impact", Impact.hit, result, false, shots[i][1], name)
+		end
+	end
+end
+
 -- One shot (all pellets). False when it didn't fire (cadence, empty mag).
 local function shoot(now, inBurst)
 	local mag = ammo()
 	local interval = 1 / (cfg.Rate * mult("FireRateMult"))
-	if not inBurst and (now - lastShot < interval or Viewmodel.busy()) then
+	if not inBurst and (now - lastShot < interval or vmBusy()) then
 		return false
 	end
 	-- held autos keep an even cadence instead of snapping to frame times
 	lastShot = now - lastShot < interval * 1.5 and lastShot + interval or now
 	if mag <= 0 then
-		Viewmodel.dry()
+		call("dry", Viewmodel.dry)
 		Gun.reload()
 		return false
 	end
@@ -243,22 +306,7 @@ local function shoot(now, inBurst)
 		shots[i], results[i] = cast(cam.Position, dir)
 	end
 	Net.fire("Fire", name, cam.Position, shots)
-	Ragdolls.shot(name, cfg, cam.Position, shots) -- a kill goes limp this frame (World/Ragdolls)
-
-	Viewmodel.fire(mag == 0)
-	streak += 1
-	local recoil = mult("RecoilMult") * (1 - 0.4 * Aim.amount())
-	local side = cfg.Pattern and cfg.Pattern[(streak - 1) % #cfg.Pattern + 1] or (math.random() - 0.5) * 0.6
-	FirstPerson.kick(cfg.Kick * recoil, (side + (math.random() - 0.5) * 0.3) * cfg.Kick * recoil, (math.random() - 0.5) * 0.6)
-	FirstPerson.climb(cfg.Climb * recoil)
-	MotionBlur.pulse(cfg.Pellets and 1.6 or 1)
-	bloom += cfg.ShotSpread
-	-- shotgun: impacts from a few pellets only (8 blood pops at once is noise)
-	for i, result in results do
-		if result and i <= 3 then
-			Impact.hit(result, false, shots[i][1], name)
-		end
-	end
+	call("afterShot", afterShot, mag, cam, shots, results)
 	if mag == 0 then
 		task.delay(0.3, Gun.reload)
 	end
@@ -288,17 +336,17 @@ function Gun.trigger()
 	if cfg.Charge then
 		-- the server only takes the shot Charge s after the last one: wind up, then fire at the end
 		local interval = 1 / (cfg.Rate * mult("FireRateMult"))
-		if charging or now - lastShot < interval or Viewmodel.busy() then
+		if charging or now - lastShot < interval or vmBusy() then
 			return
 		end
 		charging = true
-		Viewmodel.charge(cfg.Charge)
+		call("charge", Viewmodel.charge, cfg.Charge)
 		local gun, aim = name, devAim
 		task.delay(cfg.Charge, function()
 			charging = false
 			if name == gun and Gun.active and not reloading then
 				devAim = aim
-				shoot(os.clock(), true)
+				call("shoot", shoot, os.clock(), true)
 				devAim = nil
 			end
 		end)
@@ -306,7 +354,7 @@ function Gun.trigger()
 	end
 	if cfg.Burst then
 		-- one pull = Burst rounds; the next pull waits for BurstGap after the last one
-		if bursting or now - burstEnd < cfg.BurstGap or Viewmodel.busy() then
+		if bursting or now - burstEnd < cfg.BurstGap or vmBusy() then
 			return
 		end
 		bursting = true
@@ -315,7 +363,12 @@ function Gun.trigger()
 			local gun = name
 			for i = 1, cfg.Burst do
 				devAim = aim
-				local fired = name == gun and not reloading and Gun.active and shoot(os.clock(), true)
+				-- (protected: an error here used to leave `bursting` on for good, a gun that never fired again)
+				local fired = false
+				if name == gun and not reloading and Gun.active then
+					local ok, shot = call("shoot", shoot, os.clock(), true)
+					fired = ok and shot == true
+				end
 				devAim = nil
 				if not fired then
 					break
@@ -328,11 +381,22 @@ function Gun.trigger()
 		end)
 		return
 	end
-	shoot(now)
+	call("shoot", shoot, now)
 end
 
--- Autos fire while the trigger is held (Loadout calls this every frame).
+-- Autos fire while the trigger is held (Loadout calls this every frame). Also the reload watchdog: a reload still on
+-- well past its own length (an error mid-reload, a lost server reply) is cleared, so the gun can't stay dead
+-- (co-op desync 2026-12-03: "their primary stopped working for a while, they had to switch").
 function Gun.step()
+	if reloading and os.clock() > reloadDeadline then
+		Diag.note(("reload watchdog: %s stuck reloading, cleared"):format(name))
+		reloadDeadline = math.huge
+		Gun.cancel()
+	end
+	if bursting and os.clock() - burstEnd > 5 and os.clock() - lastShot > 5 then
+		Diag.note("burst watchdog: cleared")
+		bursting = false
+	end
 	if Gun.held and Gun.active and cfg.Auto then
 		Gun.trigger()
 	end

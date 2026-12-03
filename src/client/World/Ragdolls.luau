@@ -23,6 +23,7 @@ local Kill = require(ReplicatedStorage.Shared.Modules.Kill)
 local Ragdoll = require(ReplicatedStorage.Shared.Modules.Ragdoll)
 local Zombies = require(ReplicatedStorage.Shared.Modules.Zombies)
 local Quality = require(script.Parent.Parent.FX.Quality)
+local Diag = require(script.Parent.Parent.Diag)
 
 local me = Players.LocalPlayer
 local rng = Random.new()
@@ -32,11 +33,37 @@ local Ragdolls = {}
 local CONFIRM = 1 -- s for the server to agree it died; else the copy goes and the zombie shows again
 local GIB_WAIT = 0.2 -- s after the server's cut piece shows before ours hands it its state (its ownership should be here by then)
 local MAX = 6 -- copies alive at once at full quality (a shotgun into a crowd); past that the server's corpse shows
+-- Out of sync = no calls (co-op desync 2026-12-03: "zombies were spawning on top of them (not rendering)"). Every call
+-- hides the real zombie; one the server doesn't confirm shows it again CONFIRM s later, right where it now stands. When
+-- the server is refusing our shots (a laggy link) that is a horde turning invisible and popping back on top of you.
+-- So: no calls while the ping is past MAX_PING, and UNDO_LIMIT undone calls inside UNDO_WINDOW s pause them PAUSE s.
+local MAX_PING = 0.3 -- s (GetNetworkPing)
+local UNDO_LIMIT, UNDO_WINDOW, PAUSE = 2, 10, 20
 
 local live = {} -- real zombie -> state
 local flying = {} -- local cut pieces waiting for the server's
 local sent = {} -- real zombie -> { dmg, hp, at }: damage sent that the replicated Health may not show yet
 local folder: Folder? = nil
+local undos = {} -- os.clock() of each call the server undid, newest last
+local pausedUntil = 0
+
+local function undone(zombie: Model)
+	local now = os.clock()
+	table.insert(undos, now)
+	while undos[1] and now - undos[1] > UNDO_WINDOW do
+		table.remove(undos, 1)
+	end
+	Diag.note(("ragdoll call undone: %s lives (ping %d ms)"):format(zombie.Name, me:GetNetworkPing() * 1000))
+	if #undos >= UNDO_LIMIT and now >= pausedUntil then
+		pausedUntil = now + PAUSE
+		Diag.note(("ragdoll calls paused %d s: %d undone in %d s"):format(PAUSE, #undos, UNDO_WINDOW))
+	end
+end
+
+-- may this client call kills right now?
+local function calling(): boolean
+	return os.clock() >= pausedUntil and me:GetNetworkPing() <= MAX_PING
+end
 
 local function getFolder(): Folder
 	if not folder or not folder.Parent then
@@ -122,7 +149,7 @@ end
 -- snap = a head kill (the head whips back if it stays on), cut = the piece the server cuts off (Kill.PIECE), heavy = a
 -- Big melee swing (the cut piece is thrown hard, Services/Combat).
 function Ragdolls.predict(zombie: Model, hit: BasePart, dir: Vector3, knock: number, snap: boolean, cut: string?, heavy: boolean?)
-	if live[zombie] or count(live) >= Quality.cap(MAX, 2) then
+	if live[zombie] or count(live) >= Quality.cap(MAX, 2) or not calling() then
 		return
 	end
 	local hum = zombie:FindFirstChildOfClass("Humanoid")
@@ -371,6 +398,7 @@ local function dropGib(g, takeOver: boolean)
 	end
 end
 
+local entry, flyingStep
 local function step()
 	local now = os.clock()
 	for z, rec in sent do
@@ -379,11 +407,31 @@ local function step()
 		end
 	end
 	for zombie, st in live do
+		-- (protected per body: one that errors is shown for real and dropped, never left hidden)
+		local ok = Diag.call("ragdoll", entry, zombie, st, now)
+		if not ok then
+			pcall(showTree, st.hidden, zombie)
+			pcall(function()
+				for _, c in st.conns do
+					c:Disconnect()
+				end
+				st.copy:Destroy()
+			end)
+			live[zombie] = nil
+			st.done = true
+		end
+	end
+	flyingStep(now)
+end
+
+entry = function(zombie: Model, st, now: number)
+	do
 		if not zombie.Parent then
 			finish(st, true)
 		elseif st.hum.Health > 0 and st.showing == "copy" then
 			if now - st.at > CONFIRM then
 				finish(st, true) -- the server says it lives: show it again
+				undone(zombie)
 			end
 		elseif st.showing == "real" then
 			local real = zombie:FindFirstChild("UpperTorso")
@@ -411,21 +459,40 @@ local function step()
 			end
 		end
 	end
+end
+
+flyingStep = function(now: number)
 	for i = #flying, 1, -1 do
 		local g = flying[i]
-		local zombie = g.st.zombie
-		local realPiece = g.realModel and g.realModel:FindFirstChild(g.cut)
-		if not zombie.Parent or (g.st.done and not g.realModel) or now - g.st.at > CONFIRM + GIB_WAIT + 1 then
-			dropGib(g, false) -- no cut came (a lodged blade kept the head on), it was undone, or the corpse is gone
-		elseif realPiece and realPiece:IsA("BasePart") then
-			-- (no way to see the hand-over from here: give the ownership GIB_WAIT to arrive, then take its state over)
-			if now - g.seen > GIB_WAIT then
-				dropGib(g, zombie:GetAttribute("GibOwner_" .. g.cut) == me.UserId)
+		local ok = Diag.call("gib", function()
+			local zombie = g.st.zombie
+			local realPiece = g.realModel and g.realModel:FindFirstChild(g.cut)
+			if not zombie.Parent or (g.st.done and not g.realModel) or now - g.st.at > CONFIRM + GIB_WAIT + 1 then
+				dropGib(g, false) -- no cut came (a lodged blade kept the head on), it was undone, or the corpse is gone
+			elseif realPiece and realPiece:IsA("BasePart") then
+				-- (no way to see the hand-over from here: give the ownership GIB_WAIT to arrive, then take its state over)
+				if now - g.seen > GIB_WAIT then
+					dropGib(g, zombie:GetAttribute("GibOwner_" .. g.cut) == me.UserId)
+				end
+			end
+		end)
+		if not ok then
+			pcall(function()
+				g.model:Destroy()
+				if g.realModel then
+					showTree(g.st.hidden, g.realModel)
+				end
+			end)
+			local j = table.find(flying, g)
+			if j then
+				table.remove(flying, j)
 			end
 		end
 	end
 end
-RunService.Heartbeat:Connect(step)
+RunService.Heartbeat:Connect(function()
+	Diag.call("ragdollStep", step)
+end)
 
 -- ---------------------------------------------------------------- calling the kill (a lower bound of the server's maths)
 local function levelDamage(name: string): number
@@ -569,6 +636,15 @@ end
 -- (Studio probes) copies alive right now
 function Ragdolls.count(): number
 	return count(live)
+end
+
+-- the weapon scripts call these mid-attack: an error in a kill call is logged, never thrown into the gun / swing
+local api: any = Ragdolls
+for _, key in { "shot", "melee", "knife" } do
+	local raw = api[key]
+	api[key] = function(...)
+		Diag.call("ragdoll." .. key, raw, ...)
+	end
 end
 
 return Ragdolls

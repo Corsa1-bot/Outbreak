@@ -24,10 +24,15 @@ Net.on("Admin", function(e)
 	if type(e) == "table" and type(e.text) == "string" then
 		Notice.toast(e.text, e.error)
 	end
+	if type(e) == "table" and type(e.log) == "table" then -- /errors: the list goes to the F9 client log
+		for _, line in e.log do
+			print("[errors] " .. tostring(line))
+		end
+	end
 end)
 
 local function chatCommands()
-	for _, spec in { { "round", "/round" }, { "spawn", "/spawn" }, { "god", "/god" }, { "points", "/points" }, { "ammo", "/ammo" }, { "give", "/give" }, { "level", "/level" }, { "money", "/money" }, { "credits", "/credits" }, { "skin", "/skin" }, { "freeze", "/freeze" } } do
+	for _, spec in { { "round", "/round" }, { "spawn", "/spawn" }, { "god", "/god" }, { "points", "/points" }, { "ammo", "/ammo" }, { "give", "/give" }, { "level", "/level" }, { "money", "/money" }, { "credits", "/credits" }, { "skin", "/skin" }, { "freeze", "/freeze" }, { "errors", "/errors" } } do
 		local cmd = Instance.new("TextChatCommand")
 		cmd.Name = "Admin_" .. spec[1]
 		cmd.PrimaryAlias = spec[2]

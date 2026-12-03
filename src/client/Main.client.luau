@@ -9,6 +9,9 @@ StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 
 local Client = script.Parent
 
+-- first: client errors / warnings / notes reach the server's per-player log (admin /errors)
+require(Client.Diag).start()
+
 -- load order: the arms, equipped guns, their sounds and the HUD first, everything else in the background (Preload)
 local Preload = require(Client.Preload)
 Preload.start()

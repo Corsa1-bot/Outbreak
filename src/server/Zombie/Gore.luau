@@ -15,6 +15,7 @@ local LEGS = { LeftUpperLeg = true, LeftLowerLeg = true, RightUpperLeg = true, R
 
 local SOFT = "rbxasset://textures/particles/smoke_main.dds"
 local rng = Random.new()
+local HANDBACK = 2.5 -- s a killer's client simulates the corpse / cut piece before the server takes it back
 
 local Gore = {}
 Gore.lastGib = nil -- the piece the latest sever threw (main-slot melee flings it harder: Services/Combat)
@@ -176,6 +177,11 @@ function Gore.sever(zombie: Model, pieceName: string, dir: Vector3, owner: Playe
 		-- after the throw: the server's kick is in the piece's velocity when the owner's client takes it on
 		pcall(piece.SetNetworkOwner, piece, owner)
 		zombie:SetAttribute("GibOwner_" .. pieceName, owner.UserId)
+		task.delay(HANDBACK, function()
+			if piece.Parent then
+				pcall(piece.SetNetworkOwner, piece, nil) -- back to the server once it has flown (Gore.ragdoll)
+			end
+		end)
 	end
 	if LEGS[pieceName] then
 		zombie:SetAttribute("Crawler", true)
@@ -367,6 +373,16 @@ function Gore.ragdoll(zombie: Model, dir: Vector3?, hitPart: BasePart?, knock: n
 	end
 	if owner then
 		zombie:SetAttribute("RagdollOwner", owner.UserId)
+		-- the killer's client only needs the body for the fall (its copy hands over in < 1.5 s); after that it comes back
+		-- to the server, so a fast killer isn't simulating and uploading every corpse of the last CorpseTime s (~15
+		-- loose limbs each) on top of their own shots (co-op desync 2026-12-03)
+		task.delay(HANDBACK, function()
+			for _, p in parts do
+				if p.Parent == zombie then
+					pcall(p.SetNetworkOwner, p, nil)
+				end
+			end
+		end)
 	end
 end
 

@@ -257,6 +257,32 @@ function COMMANDS.steps(player, arg)
 	reply(player, "Footsteps: " .. Footsteps.Styles[key].Label)
 end
 
+-- /errors [player]: a player's client errors / warnings / notes, the shots the server refused (by reason) and recent
+-- network samples (Services/ClientLog). No name = everyone here. The full list prints in the F9 console (client log
+-- for the admin who asked, server log too); the toast is the summary.
+function COMMANDS.errors(player, arg)
+	local ClientLog = require(script.Parent.ClientLog)
+	local want = string.lower(tostring(arg or ""))
+	local lines, summary = {}, {}
+	for _, p in Players:GetPlayers() do
+		if want == "" or string.sub(string.lower(p.Name), 1, #want) == want or string.sub(string.lower(p.DisplayName), 1, #want) == want then
+			for _, l in ClientLog.dump(p) do
+				table.insert(lines, l)
+			end
+			table.insert(summary, ClientLog.summary(p))
+		end
+	end
+	if #summary == 0 then
+		return reply(player, "No player named " .. tostring(arg), true)
+	end
+	for _, l in lines do
+		print("[errors] " .. l)
+	end
+	-- (a reply event stays small: the newest lines only)
+	local tail = table.move(lines, math.max(1, #lines - 79), #lines, 1, {})
+	Remotes.get("Admin"):FireClient(player, { text = table.concat(summary, " | ") .. " (F9 for the list)", log = tail })
+end
+
 function Admin.start()
 	local remote = Remotes.get("Admin")
 	-- admin perks (user 2026-12-02: "give me as an admin level 5 and infinite credits/coins"): at least level 5, and

@@ -14,8 +14,10 @@ local Melee = require(script.Parent.Melee)
 local Crosshair = require(script.Parent.Parent.UI.Crosshair)
 local Aim = require(script.Parent.Aim)
 local Settings = require(script.Parent.Parent.Settings)
+local Diag = require(script.Parent.Parent.Diag)
 
 local player = Players.LocalPlayer
+local call = Diag.call
 local Key = Enum.KeyCode
 
 local current
@@ -133,7 +135,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 	local key = input.KeyCode
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or key == Key.ButtonR2 then
-		Loadout.press()
+		call("press", Loadout.press)
 	elseif key == Settings.key("KeyReload") or key == Key.ButtonX then
 		Gun.reload()
 	elseif (key == Settings.key("KeyKnife") or key == Key.ButtonR1) and not downed() then
@@ -168,6 +170,25 @@ end)
 player:GetAttributeChangedSignal("Weapon"):Connect(function()
 	equip(player:GetAttribute("Weapon"), true)
 end)
+-- the server refused a shot / reload because our predicted Weapon / Mag / Reserve drifted from its own (our local
+-- attribute writes stick until the server's value changes): take its numbers (Services/Combat resync)
+Net.on("Equip", function(s)
+	if type(s) ~= "table" then
+		return
+	end
+	if type(s.weapon) == "string" and s.weapon ~= current and Weapons[s.weapon] then
+		Diag.note(("resync weapon %s -> %s"):format(tostring(current), s.weapon))
+		equip(s.weapon, true)
+	end
+	if s.weapon == current and type(s.mag) == "number" and type(s.reserve) == "number" then
+		local mag, reserve = player:GetAttribute("Mag"), player:GetAttribute("Reserve")
+		if mag ~= s.mag or reserve ~= s.reserve then
+			Diag.note(("resync %s ammo %s/%s -> %d/%d"):format(current, tostring(mag), tostring(reserve), s.mag, s.reserve))
+			player:SetAttribute("Mag", s.mag)
+			player:SetAttribute("Reserve", s.reserve)
+		end
+	end
+end)
 for _, attr in { "InMenu", "CamOverride", "InResults" } do
 	player:GetAttributeChangedSignal(attr):Connect(refreshShown)
 end
@@ -196,10 +217,11 @@ RunService.RenderStepped:Connect(function(dt)
 		Gun.held = false
 		Melee.release()
 	end
-	Gun.spread(dt)
-	Gun.step()
-	Melee.step()
-	Crosshair.set(Gun.parts, current == "Knife" or Melee.active(), on, Aim.amount())
+	-- each on its own: an error in one is logged (Diag) and the rest still run this frame
+	call("spread", Gun.spread, dt)
+	call("gunStep", Gun.step)
+	call("meleeStep", Melee.step)
+	call("crosshair", Crosshair.set, Gun.parts, current == "Knife" or Melee.active(), on, Aim.amount())
 end)
 
 return Loadout

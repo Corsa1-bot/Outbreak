@@ -31,6 +31,9 @@ Review every image before upload; anything borderline goes to the user first.
 - Face axes measured in Studio: sides u = right seen from outside, v = down; Top's up is +Z. Offset = +(corner.axis) % tile.
 - Tile = gun's middle dimension x Tile. Panels (largest 78% of area + any part >= 40% of the length) get the pattern,
   next 14% the Accent colour, the rest keeps its own finish. Round / tiny parts keep their finish.
+- Melees use `Skin.MELEE[name]` instead (Pattern / Accent / Hide name patterns, Tile = share of the LENGTH, Round =
+  cylinders take the texture); angled segments are unbent so the pattern follows a curve. A new melee needs an entry.
+- Pass the weapon name: `Skin.apply(model, key, name)` (held/teammate models are named HeldGun; attr Weapon works too).
 - SKIP_NAME must be specific (a bare "Tip" skipped the knife's blade tip).
 - Chrome/Gold: `Finish = {Color, Reflectance, Streak, Sheen}`; the sheen band sweeps client-side.
 - Keys are saved as `Skin:<Key>` in Owned: never rename a key (rework the look under the same key).

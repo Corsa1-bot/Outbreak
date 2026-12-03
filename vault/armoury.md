@@ -17,7 +17,7 @@ Source of truth for the weapons expansion. Stats go into `Config/Weapons.luau` (
 - Lesson: wall guns must stay worth buying early. The box is the mid/late-game power jump, and wonder weapons are the jackpot.
 
 ## Balance basis
-- Zombie HP: 100 + 40/round to r9, then x1.1/round (r5 260, r10 ~460, r15 ~745, r20 ~1200, r25 ~1930).
+- Zombie HP (#481, tapering): 100 + 40/round to r9, then +10%/round easing 0.35 pts a round to a +3% floor (r5 260, r10 462, r15 709, r20 1003, r30 1569, r40 2109). Balance pass 2026-12-03: game.md.
 - Head = x4 x gun HeadMult. Torso x1.25.
 - Weapon levels (kills) give x1.25 / x1.6 damage; the later upgrade altar takes over past ~r20.
 - DPS = Damage x Rate (pellets x damage for shotguns). "Sustained" includes the reload.

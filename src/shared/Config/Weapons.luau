@@ -55,8 +55,8 @@ return {
 		Cost = 1000,
 		Refill = 500,
 		Auto = true,
-		Damage = 22,
-		HeadMult = 0.8,
+		Damage = 26, -- balance 2026-12-03 (was 22)
+		HeadMult = 0.9, -- balance 2026-12-03 (was 0.8)
 		Falloff = { 25, 70, 0.6 },
 		Mag = 30,
 		Reserve = 180,
@@ -82,7 +82,7 @@ return {
 		Cost = 1500,
 		Refill = 750,
 		Pellets = 8,
-		Damage = 26,
+		Damage = 32, -- balance 2026-12-03 (was 26)
 		HeadMult = 0.5,
 		Falloff = { 8, 28, 0.25 },
 		Mag = 6,
@@ -140,7 +140,7 @@ return {
 		Refill = 250,
 		BreakAction = true,
 		Pellets = 10,
-		Damage = 24,
+		Damage = 21, -- balance 2026-12-03 (was 24)
 		HeadMult = 0.5,
 		Falloff = { 6, 20, 0.2 },
 		Mag = 2,
@@ -167,7 +167,7 @@ return {
 		Cost = 750,
 		Refill = 375,
 		Damage = 75,
-		HeadMult = 1.25,
+		HeadMult = 1.15, -- balance 2026-12-03 (was 1.25)
 		Falloff = { 80, 220, 0.8 },
 		Penetration = 1,
 		PenDamage = 0.7,
@@ -247,7 +247,7 @@ return {
 	},
 	Warden = {
 		Name = "Warden",
-		Damage = 120,
+		Damage = 150, -- balance 2026-12-03 (was 120)
 		HeadMult = 1.3,
 		Falloff = { 50, 140, 0.75 },
 		Mag = 6,
@@ -272,7 +272,7 @@ return {
 	Rattler = {
 		Name = "Rattler",
 		Auto = true,
-		Damage = 20,
+		Damage = 24, -- balance 2026-12-03 (was 20)
 		HeadMult = 0.9,
 		Falloff = { 20, 60, 0.55 },
 		Mag = 40,
@@ -323,7 +323,7 @@ return {
 	Brigand = {
 		Name = "Brigand",
 		Auto = true,
-		Damage = 45,
+		Damage = 50, -- balance 2026-12-03 (was 45)
 		HeadMult = 1,
 		Falloff = { 70, 200, 0.75 },
 		Mag = 30,
@@ -430,7 +430,7 @@ return {
 	-- Kestrel, Bulwark, Quarrel: mystery box (Config/Box). Fire names reuse the closest licensed sets for now.
 	Sovereign = {
 		Name = "Sovereign", -- .50 hand cannon
-		Damage = 160,
+		Damage = 130, -- balance 2026-12-03 (was 160)
 		HeadMult = 1.2,
 		Falloff = { 50, 150, 0.7 },
 		Penetration = 2,
@@ -482,7 +482,7 @@ return {
 	Kestrel = {
 		Name = "Kestrel", -- bullpup AR, built-in carry optic
 		Auto = true,
-		Damage = 40,
+		Damage = 43, -- balance 2026-12-03 (was 40)
 		HeadMult = 1.1,
 		Falloff = { 70, 200, 0.75 },
 		Mag = 30,

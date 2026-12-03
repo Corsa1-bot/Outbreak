@@ -6,16 +6,25 @@ local NAMES = {
 	"Party", "PartyEvent", "Fire", "Knife", "Reload", "Equip", "HitConfirm", "Gore", "PlayerHurt",
 	"RoundEvent", "UpgradeOffer", "UpgradePick", "UpgradeChosen", "RepairPoints", "DropPicked",
 	"Settings", "SaveSettings", "Quit", "ReturnToLobby", "RedeemCode", "CodeResult",
-	"Boss", "ZombieFX", "Admin", "WallBuy", "WeaponFX", "Box", "Shop", "Ability", "AbilityFX", "Skills", "Market", "OthersShot", "Pose", "Plank",
+	"Boss", "ZombieFX", "Admin", "WallBuy", "WeaponFX", "Box", "Shop", "Ability", "AbilityFX", "Skills", "Market", "OthersShot", "Pose", "Plank", "ClientLog",
 }
+-- cosmetic per-shot / per-hit traffic goes unreliable (2026-12-03 co-op desync): a dropped one is a missing tracer or
+-- blood puff, and it never queues the reliable stream (shots, hits, spawns) behind it on a slow connection
+local UNRELIABLE = { OthersShot = true, Gore = true }
 
 local folder
 if RunService:IsServer() then
 	folder = ReplicatedStorage:FindFirstChild("Remotes") or Instance.new("Folder")
 	folder.Name = "Remotes"
 	for _, name in NAMES do
-		if not folder:FindFirstChild(name) then
-			local remote = Instance.new("RemoteEvent")
+		local class = UNRELIABLE[name] and "UnreliableRemoteEvent" or "RemoteEvent"
+		local old = folder:FindFirstChild(name)
+		if old and old.ClassName ~= class then
+			old:Destroy()
+			old = nil
+		end
+		if not old then
+			local remote = Instance.new(class)
 			remote.Name = name
 			remote.Parent = folder
 		end

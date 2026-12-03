@@ -1,8 +1,7 @@
 -- The gun a player is holding, in their character's right hand, so teammates can see it (user 2026-12-02 co-op: "can't
 -- see what players are holding gun wise ... it doesn't even feel like you're playing duo/quad"). Follows the Weapon
--- attribute; a copy of ReplicatedStorage.Models.Weapons[name], looks only (no collision, massless), welded to the hand
--- with its Grip in the palm and its barrel along the arm (client FX/Others raises the arms into a hold). The owner's own
--- client hides it (first person shows the viewmodel instead).
+-- attribute into char attr Holding; each OTHER client draws a copy of ReplicatedStorage.Models.Weapons[name] in the hand
+-- (Shared/Modules/HeldGun via FX/Others); the owner's own client draws none (first person shows the viewmodel).
 -- Also the teammate pose state (2026-12-03): the owner's client sends (flags, pitch) on remote Pose when they change
 -- (sprint / crouch / slide / aim flags from FX/Others, look pitch in 3 deg steps, <= 10/s); stored as char attrs Pose +
 -- Pitch so every other client can pose them (FX/Others).
@@ -11,49 +10,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HeldGun = {}
 
--- hand space: the barrel (-Z of the gun's Grip) runs down the hand (-Y), the gun's top (+Y) to the hand's front (-Z)
-local HOLD = CFrame.fromMatrix(Vector3.new(0, -0.12, 0), Vector3.xAxis, -Vector3.zAxis, Vector3.yAxis)
+local Held = require(ReplicatedStorage.Shared.Modules.HeldGun)
 
-local function clear(char)
+-- what a character holds: char attr Holding. Every client builds the model itself (Shared/Modules/HeldGun, FX/Others);
+-- the server used to clone it here, and each swap replicated a 100-380 part gun to everyone (co-op desync 2026-12-03).
+-- (Also used by the Studio Dev teammates in workspace.DevMates.)
+function HeldGun.attach(char, name)
 	local old = char:FindFirstChild("HeldGun")
 	if old then
-		old:Destroy()
+		old:Destroy() -- (a server-built one from before)
 	end
-end
-
--- the gun `name` into a character's right hand (also used by the Studio Dev teammates in workspace.DevMates)
-function HeldGun.attach(char, name)
-	clear(char)
-	local hand = char:FindFirstChild("RightHand")
-	local models = ReplicatedStorage:FindFirstChild("Models")
-	local src = models and models:FindFirstChild("Weapons") and models.Weapons:FindFirstChild(name or "")
-	if not (hand and src) then
-		char:SetAttribute("Holding", nil)
-		return
-	end
-	local m = src:Clone()
-	m.Name = "HeldGun"
-	local grip = m:FindFirstChild("Grip", true)
-	local pivot = m:GetPivot()
-	local gripLocal = grip and pivot:ToObjectSpace(grip.WorldCFrame) or CFrame.identity
-	for _, d in m:GetDescendants() do
-		if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("Sound") or d:IsA("ParticleEmitter") or d:IsA("Light") then
-			d:Destroy()
-		elseif d:IsA("BasePart") then
-			d.Anchored = false
-			d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow, d.Massless = false, false, false, false, true
-		end
-	end
-	m:PivotTo(hand.CFrame * HOLD * gripLocal:Inverse())
-	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") then
-			local w = Instance.new("WeldConstraint")
-			w.Part0, w.Part1 = hand, d
-			w.Parent = d
-		end
-	end
-	m.Parent = char
-	char:SetAttribute("Holding", name)
+	char:SetAttribute("Holding", if char:FindFirstChild("RightHand") and Held.source(name) then name else nil)
 end
 
 local function build(player)

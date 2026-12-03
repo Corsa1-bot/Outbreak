@@ -12,7 +12,8 @@
 --     muzzle flash and a light, and a tracer to where each bullet / pellet landed. Area guns (Thumper / Quarrel / Nova
 --     rounds, Arc Coil, Gale) draw their own round / bolt / gust from that muzzle (FX/WeaponFX), so only the flash here.
 --     Melee swings come on the same remote ({ swing = n }) and play a swing pose + whoosh.
---   * this client's own held gun stays hidden (first person shows the viewmodel)
+--   * every teammate's held gun is built here from char attr Holding (Shared/Modules/HeldGun); none for our own
+--     character (first person shows the viewmodel)
 -- Cost (perf pass #488): states and joints are cached per character; a teammate off screen is skipped, one far away is
 -- re-posed every 3rd frame (its last pose is still written each frame, the Animator would undo it otherwise).
 local Players = game:GetService("Players")
@@ -23,6 +24,8 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Sfx = require(script.Parent.Sfx)
 local Quality = require(script.Parent.Quality)
+local HeldGun = require(ReplicatedStorage.Shared.Modules.HeldGun)
+local Diag = require(script.Parent.Parent.Diag)
 
 local me = Players.LocalPlayer
 local studio = RunService:IsStudio()
@@ -655,45 +658,50 @@ function Others.start()
 
 	task.spawn(sendLoop)
 
-	-- our own held gun hidden; every teammate posed. The gun's parts (100-380) are looked up once per gun.
-	local gunParts = setmetatable({}, { __mode = "k" }) -- HeldGun model -> its BaseParts
+	-- every teammate's held gun built HERE from char attr Holding (Shared/Modules/HeldGun: the server no longer
+	-- replicates a 100-380 part copy per swap); our own character gets none (the viewmodel shows ours)
+	local guns = setmetatable({}, { __mode = "k" }) -- char -> { name, model }
+	local function syncGun(char)
+		local want = char:GetAttribute("Holding")
+		local g = guns[char]
+		if g and g.name == want and (g.model == nil or g.model.Parent == char) then
+			if g.model or not char:FindFirstChild("RightHand") or os.clock() < g.retryAt then
+				return
+			end
+		end
+		if g and g.model then
+			g.model:Destroy()
+		end
+		local model = want and HeldGun.build(char, want) or nil
+		guns[char] = { name = want, model = model, retryAt = os.clock() + 1 }
+	end
 	local last = os.clock()
+	local one
 	RunService.PreSimulation:Connect(function()
 		local now = os.clock()
 		local dt = math.min(now - last, 0.1)
 		last = now
 		local myChar = me.Character
-		if myChar and not (studio and me:GetAttribute("DevSeeSelf")) then
-			local gun = myChar:FindFirstChild("HeldGun")
-			if gun then
-				local parts = gunParts[gun]
-				if not parts then
-					parts = {}
-					for _, d in gun:GetDescendants() do
-						if d:IsA("BasePart") then
-							table.insert(parts, d)
-						end
-					end
-					gunParts[gun] = parts
-					gun.DescendantAdded:Connect(function(d) -- (a part streamed in late)
-						if d:IsA("BasePart") then
-							table.insert(parts, d)
-						end
-					end)
-				end
-				for _, d in parts do
-					d.LocalTransparencyModifier = 1
-				end
-			end
+		local mine = myChar and guns[myChar]
+		if mine and mine.model and not (studio and me:GetAttribute("DevSeeSelf")) then
+			mine.model:Destroy()
+			guns[myChar] = nil
 		end
 		local cam = workspace.CurrentCamera
 		local camPos = cam.CFrame.Position
 		each(function(char, src)
+			Diag.call("teammate", one, char, src, dt, cam, camPos)
+		end)
+	end)
+	-- (one teammate per call, protected: an error on one is logged and the others are still drawn)
+	one = function(char, src, dt, cam, camPos)
+		do
 			local hum = char:FindFirstChildOfClass("Humanoid")
 			local root = char:FindFirstChild("HumanoidRootPart")
 			if not hum or not root or hum.Health <= 0 then
 				return
 			end
+			syncGun(char)
 			local r = rigOf(char)
 			r.frame += 1
 			r.dt = (r.dt or 0) + dt
@@ -713,8 +721,8 @@ function Others.start()
 			if redo then
 				r.dt = 0
 			end
-		end)
-	end)
+		end
+	end
 end
 
 return Others

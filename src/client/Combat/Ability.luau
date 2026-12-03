@@ -303,6 +303,11 @@ function Ability.busy(): boolean
 	return active ~= nil
 end
 
+-- the move playing ("Slide" / "Dash" / ...), nil = none (World/Footsteps stays quiet through slides and dashes)
+function Ability.kind(): string?
+	return active and active.kind
+end
+
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return

@@ -70,6 +70,7 @@ E. Weapons + feel
 - E26 Camera motion (bob, sway, roll, FOV kicks) is subtle by default: at full sprint the eye moves <= ~0.12 studs peak to peak, roll <= ~0.7 deg, FOV push <= ~3 deg; measured in Play with a RenderPriority.Last probe (camera vs root), not judged from a still.
 - E28 Co-op under lag: with Studio IncomingReplicationLag 0.3 (and a Dev teammate), fire every gun class in clumps; the server's refused-shot counters (/errors) stay ~0, no zombie hides then pops back (Ragdolls undos), swaps don't replicate big models (client DataReceiveKbps flat on a swap), and the client log has no new errors. Reset the lag to 0 after.
 - E27 Kills read at once: in Play, a RenderPriority.Last probe from the killing shot / swing contact to the body going limp (the shooter's local copy in workspace.LocalRagdolls, World/Ragdolls) is 0 frames and it visibly falls within ~5; the hand-over to the real corpse jumps < 0.5 stud; check a pistol, a shotgun (thrown back further) and a melee, and once with Studio IncomingReplicationLag 0.15 (reset it to 0 after).
+- E29 Movement sounds follow the feet: no footstep plays during a slide, a dash or in the air (log footstep plays through a DevAbility slide), and they resume on the next walk.
 
 F. UI
 - F1 A UI change leaves the PC layout unchanged: home columns, title and pages sit fully on screen at 1080p and smaller windows (#355 shifted the menu 120 px up-left).
@@ -82,6 +83,7 @@ F. UI
 - F8 3D previews in cards (gloves, guns, items): capture every card of the list at full size; each model sits fully inside its window with a margin, centred, framed the same as its neighbours (nothing cut off by the card edge).
 - F9 Invisible colliders: list every CanCollide part with Transparency >= 0.9 in the walked zone (Structure.Colliders, PlayerWalls) and match each to a visible wall/fence; one with nothing visible behind it is a bug (the pool rim ring, Fence029-032).
 - F9 Weapon skins: put 3 skins (a camo, a glow, Chrome) on EVERY weapon class incl. each melee (karambit, knife, axes, katana, chainsaw) and capture first person + a close-up: the blade, handle scales and haft are covered, cells read at that size, no bare segment or restart seam along a curve, edges/guards keep their finish; and a teammate's held weapon shows its owner's skin.
+- F10 Sideways rows (skins, gloves, bundles, crates, pass): every card shows whole with its selected outline (no clipped top/left), the wheel scrolls the row while hovered, click-drag pans it and a plain click still picks.
 
 ## Feedback log (one line per round: what the user caught that review missed)
 - 2026-11-23 r5: floating spills, crude shop stacks, missing glass, compressor unreadable, see-through roller doors, doors into unwalkable rooms, grass under floors, car in a building, grass bumps, floating barriers, rails cutting the gallery, bullets stopped by decor.
@@ -124,3 +126,4 @@ F. UI
 - 2026-12-03 pool barrier (user): "a barrier the whole pool ... blocks player": four invisible 3-stud pool-edge colliders (Fence029-032) ringed the drained pool with no visible fence. -> F9.
 - 2026-12-03 co-op desync (user): in a live 2-player match one player's gun stopped, shots didn't register and zombies hit them unseen; nobody had tested co-op under lag or looked at server shot refusals. -> E28.
 - 2026-12-03 melee + teammate skins (user): skins barely covered the karambit / melees (segments under the gun TINY cut, one cell per blade) and teammates' held guns were plain. -> F9.
+- 2026-12-03 skins UI (user): skin picker chips cut off at the top, sideways rows only scrolled by the thin bar (no wheel, no drag), no way to put one skin on every gun, footsteps kept playing through a slide. -> F10, E29.

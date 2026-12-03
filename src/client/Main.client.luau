@@ -9,6 +9,10 @@ StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 
 local Client = script.Parent
 
+-- load order: the arms, equipped guns, their sounds and the HUD first, everything else in the background (Preload)
+local Preload = require(Client.Preload)
+Preload.start()
+
 require(Client.Settings.Apply)
 require(Client.UI.Menu)
 require(Client.Settings.Panel)
@@ -73,3 +77,7 @@ require(World.MenuScene).start()
 require(World.Leaps).start()
 require(World.ZombieLoco).start()
 require(Client.Boss).start()
+
+-- every UI module is built: the in-match HUD's images join the priority set
+local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+Preload.gui({ playerGui:WaitForChild("Hud") })

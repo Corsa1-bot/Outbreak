@@ -181,8 +181,8 @@ function ZombieVoices.start()
 	for _, m in folder:GetChildren() do
 		task.spawn(add, m)
 	end
-	-- every take ready before the first groan
-	task.spawn(function()
+	-- every take ready before the first groan (a background job after the priority set; round 1 starts ~19 s in)
+	require(script.Parent.Parent.Preload).later("voices", function()
 		local list = {}
 		for _, v in Voices do
 			for _, kind in { "idle", "alert", "attack", "under", "hurt", "death" } do
@@ -194,7 +194,7 @@ function ZombieVoices.start()
 			end
 		end
 		game:GetService("ContentProvider"):PreloadAsync(list)
-	end)
+	end, 3)
 	local acc, behindAt, alertAt = 0, 0, 0
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt

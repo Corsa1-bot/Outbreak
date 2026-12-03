@@ -125,8 +125,9 @@ local row = new("ScrollingFrame", {
 })
 
 -- the bundle skins' textures are fetched up front, so the showcase gun swaps skins at once instead of loading each one
--- for a few seconds the first time it comes round (user 2026-12-02)
-task.spawn(function()
+-- for a few seconds the first time it comes round (user 2026-12-02). The last background job (Client/Preload): the
+-- arms, equipped guns, sounds and HUD come first.
+require(script.Parent.Parent.Preload).later("skins", function()
 	local list, seen = {}, {}
 	for _, b in Market.Bundles do
 		for _, item in b.Items do
@@ -163,7 +164,7 @@ task.spawn(function()
 		t.Parent = p
 		p.Parent = warm
 	end
-end)
+end, 9)
 
 local featured = Market.Bundles[1].Key
 local bundleCards = {}

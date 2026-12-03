@@ -188,3 +188,7 @@
 ## 2026-12-03 performance mode (perf-mode)
 - Flip a live client setting from execute_luau (a require there is a fresh Settings copy): FireServer SaveSettings { Id = v }, then FireServer Settings; the server reply reaches the live module (Net.on). It replaces the session save table (fine in Studio NoSave).
 - Stats.RenderCPUFrameTime / RenderGPUFrameTime read fine from a Client execute_luau, but on this PC at Studio 60 fps cap they barely move with perf mode (CPU ~14 ms incl. wait, GPU 3.45 -> 3.31): judge perf mode by what it removes (shadowed lights 8 -> 0, zombie shadow casters 747 -> 0, bloom off, emitters x0.4), not Studio frame ms.
+
+## 2026-12-03 fast load (fast-load)
+- ReplicatedStorage.Models built in Play is never saved: every server rebuilt it (2.4 s of a 2.6 s boot). Bake in Edit (command bar: require(game.ServerScriptService.Server.Build.BuildModels).bake()), save_place, and the user publishes; servers then skip it (boot 0.21 s). Any REV / kit bump = bake again on main after merge, or boots pay the runtime build again (the console line says so).
+- Sfx parented ~400 sound templates at boot, so every take queued ahead of what a match needs: they now load as a background job after Client/Preload's priority set. Load-order A/B in Studio: workspace attr PreloadOff = true gives the old order; both log "[Preload] first-person assets ready".

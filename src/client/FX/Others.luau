@@ -671,6 +671,22 @@ function Others.start()
 		if skinned[gun] == key then
 			return
 		end
+		if skinned[gun] == nil then
+			-- a 200-part gun replicates over several packets (measured: the skin went on with 6 of its parts there):
+			-- parts that arrive late get it too, one re-apply once they stop coming
+			local pending = false
+			gun.DescendantAdded:Connect(function(d)
+				if d:IsA("BasePart") and not pending then
+					pending = true
+					task.delay(0.3, function()
+						pending = false
+						if gun.Parent and skinned[gun] then
+							Skin.apply(gun, skinned[gun], gun:GetAttribute("Weapon"))
+						end
+					end)
+				end
+			end)
+		end
 		skinned[gun] = key
 		Skin.apply(gun, key or nil, name)
 	end

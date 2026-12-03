@@ -165,8 +165,8 @@ local function downedPose(p, c, q, pitch, scale)
 	out.Neck = turn(-8, -42 + 16 * q + clamp(pitch, -30, 30) * 0.3)
 	-- the pistol arm follows the look pitch; reaching = up toward the reviver, elbow bent
 	local rs = DOWN.RightShoulder
-	out.RightShoulder = A(clamp(pitch, -40, 50) * 0.8 * (1 - q)) * arm(rs[1] + 55 * q, rs[2] - 10 * q, rs[3])
-	out.RightElbow = DOWN.RightElbow:Lerp(A(40), q)
+	out.RightShoulder = A(clamp(pitch, -40, 50) * 0.8 * (1 - q)) * arm(rs[1] + 30 * q, rs[2] - 15 * q, rs[3])
+	out.RightElbow = DOWN.RightElbow:Lerp(A(35), q)
 	out.RightWrist = DOWN.RightWrist
 	-- the left elbow pushes on the crawl
 	local ls = DOWN.LeftShoulder

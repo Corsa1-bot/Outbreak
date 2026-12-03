@@ -79,6 +79,7 @@ F. UI
 - F6 Sound cues: every zombie action that changes the map (a plank torn off, a window breached) and every player action (repair, buy) plays a cue at its spot; log the Sound (IsPlaying, PlaybackLoudness > 0, position) in Play for each one.
 - F7 Cosmetics (skins, gloves): a contact sheet of the whole set side by side: no two items share a pattern family, each is layered (base + motif + accent lines + grain) with material contrast, the premium ones carry artwork; plus each one in first person. Anything plain or generic is redone before the PR.
 - F8 3D previews in cards (gloves, guns, items): capture every card of the list at full size; each model sits fully inside its window with a margin, centred, framed the same as its neighbours (nothing cut off by the card edge).
+- F9 Invisible colliders: list every CanCollide part with Transparency >= 0.9 in the walked zone (Structure.Colliders, PlayerWalls) and match each to a visible wall/fence; one with nothing visible behind it is a bug (the pool rim ring, Fence029-032).
 
 ## Feedback log (one line per round: what the user caught that review missed)
 - 2026-11-23 r5: floating spills, crude shop stacks, missing glass, compressor unreadable, see-through roller doors, doors into unwalkable rooms, grass under floors, car in a building, grass bumps, floating barriers, rails cutting the gallery, bullets stopped by decor.
@@ -118,3 +119,4 @@ F. UI
 - 2026-12-03 barrier sounds (user): zombies tearing planks made no sound at all and the repair mallet taps were disliked. -> F6.
 - 2026-12-03 glove skins (user via lead): "not just basic colours", then "distinct patterns, cool themes, artwork on some, super high quality": gloves were one flat colour each. -> F7.
 - 2026-12-03 shop gloves (user): the shop glove card preview ran out of the card (a fixed camera per card). -> F8.
+- 2026-12-03 pool barrier (user): "a barrier the whole pool ... blocks player": four invisible 3-stud pool-edge colliders (Fence029-032) ringed the drained pool with no visible fence. -> F9.

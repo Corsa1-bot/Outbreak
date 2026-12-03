@@ -217,3 +217,6 @@
 - User: bundle-only items go FIRST in shop lists (grouped by bundle, BUNDLE tag, SEE BUNDLE jumps to it) "for exposure"; the buy action is the filled primary button, VIEW the outline one.
 - A Play session you started can have a human in it: an InputBegan log showed real clicks while my scripted clicks ran (the page switched to LOADOUT under me). Log InputBegan ~10 s before driving menus with user_mouse_input, and wait while someone is clicking.
 - Bleed-out timer pauses while a teammate is reviving you (DownedUntil pushed like Freeze) (user 2026-12-03).
+
+## 2026-12-03 pool barrier (pool-barrier)
+- User: "a barrier the whole pool ... blocks player": invisible BulletPass colliders (Last Stop Fence029-032, ls_map.py pool edge) ringed the drained pool with no visible fence. An invisible collider must stand behind something visible; remove it from ls_map.py + anchors.json + LastStopHooks AND the place.

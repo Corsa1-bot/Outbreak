@@ -9,7 +9,9 @@ local Config = require(ReplicatedStorage.Shared.Config.Footsteps)
 local Movement = require(ReplicatedStorage.Shared.Config.Movement)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 
-local Footsteps = {}
+-- ownPhase: the local player's stride count + how far into the next one (a step lands on each whole number);
+-- Camera/SprintCam locks its head bob to it
+local Footsteps = { ownPhase = 0 }
 
 local me = Players.LocalPlayer
 local walkers = {} -- character -> { hum, root, last, travelled }
@@ -70,7 +72,7 @@ local function hook(player, character)
 		muteRunning(s)
 	end
 	root.ChildAdded:Connect(muteRunning)
-	walkers[character] = { player = player, hum = hum, root = root, last = root.Position, travelled = 0 }
+	walkers[character] = { player = player, hum = hum, root = root, last = root.Position, travelled = 0, steps = 0 }
 	character.AncestryChanged:Connect(function()
 		if not character.Parent then
 			walkers[character] = nil
@@ -113,7 +115,11 @@ function Footsteps.start()
 			local stride = Config.Stride[st] or 7
 			if w.travelled >= stride then
 				w.travelled -= stride
+				w.steps += 1
 				step(w.player, w, st)
+			end
+			if w.player == me then
+				Footsteps.ownPhase = w.steps + w.travelled / stride
 			end
 		end
 	end)

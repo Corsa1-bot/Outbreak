@@ -131,3 +131,7 @@
 ## 2026-12-03 spawn fly-in (#482)
 - A scripted camera that hands back to first person: keep CameraType Custom underneath and draw over it after the camera module (Camera+25). Going Scriptable left the module's zoom at 12 studs, so the hand-back jumped out and zoomed in again; read camera.CFrame before overwriting it to land exactly on the live eye.
 - Clear-view raycasts: recast from the ORIGIN with the skipped part excluded. Recasting from a skipped part's surface can start inside a roof mesh and miss it (the dive flew through the Last Stop roof). Invisible colliders (Colliders.WallNNN) stand in for mesh walls that have no collision, so treat them as blocking.
+
+## 2026-12-03 boss smooth (boss-smooth)
+- Never write a server-owned, unanchored root's CFrame on the client every frame: Roblox's own interpolation eases from wherever the part is, so the snapshot blend fed on its own writes and the drawn boss crawled/froze for seconds then jumped (Studio: client frozen 2 s while the server boss moved 22 studs; untouched, 181/182 frames moved). Visual-only changes go on joints (Root Motor6D Transform); only ANCHORED roots (leaps) may be drawn from a shared curve.
+- The boss's one colliding box is ~3x2x2 at HipHeight ~4: it meets things 3-6 studs up (rails, braces, door frames) and steps onto anything lower; it is never too wide for doors.

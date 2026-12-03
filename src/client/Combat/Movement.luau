@@ -138,6 +138,23 @@ if player.Character then
 	task.spawn(onCharacter, player.Character)
 end
 
+-- Studio only: LocalPlayer attr DevSprint = true holds the sprint and runs where the camera looks (key injection doesn't
+-- reach a running game); nil / false lets go. Moves after the control module (Input) so its zero input doesn't win.
+if RunService:IsStudio() then
+	local devRun = false
+	player:GetAttributeChangedSignal("DevSprint"):Connect(function()
+		devRun = player:GetAttribute("DevSprint") == true
+		wantSprint = devRun
+	end)
+	RunService:BindToRenderStep("DevSprint", Enum.RenderPriority.Input.Value + 1, function()
+		local hum = devRun and humanoid()
+		if hum then
+			local look = workspace.CurrentCamera.CFrame.LookVector
+			hum:Move(Vector3.new(look.X, 0, look.Z).Unit, false)
+		end
+	end)
+end
+
 RunService.RenderStepped:Connect(function(dt)
 	local hum = humanoid()
 	if not hum or hum.Health <= 0 then

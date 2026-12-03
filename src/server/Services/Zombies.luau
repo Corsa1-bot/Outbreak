@@ -465,16 +465,27 @@ local function spawnBoss(tier: number, players: number, lineup: { string }?, at:
 end
 
 -- Spawns this round's horde; returns once it's all dead or nobody is left alive.
-function Zombies.runRound(round: number, players: number, anyAlive: () -> boolean)
+-- gap = quiet seconds before the first spawn (boss included); ZombiesLeft already shows the round's count meanwhile.
+function Zombies.runRound(round: number, players: number, anyAlive: () -> boolean, gap: number?)
 	local toSpawn = Rounds.count(round, players)
 	local tier = Zombies.bossTier(round)
 	if tier then
 		toSpawn = math.floor(toSpawn * BossConfig.HordeMult)
 		setLeft(toSpawn + #BossConfig.lineup(tier))
-		spawnBoss(tier, players)
-		Freeze.wait(BossConfig.Roar + 1) -- let the entrance land before the horde
 	else
 		setLeft(toSpawn)
+	end
+	-- (a dev skip or everyone down ends the wait; a freeze holds it)
+	local quiet = gap or 0
+	while quiet > 0 and not skipping and anyAlive() do
+		local dt = task.wait(math.min(quiet, 0.1))
+		if not Freeze.on() then
+			quiet -= dt
+		end
+	end
+	if tier and not skipping and anyAlive() then
+		spawnBoss(tier, players)
+		Freeze.wait(BossConfig.Roar + 1) -- let the entrance land before the horde
 	end
 	while (toSpawn > 0 or next(live) ~= nil) and anyAlive() do
 		if skipping then

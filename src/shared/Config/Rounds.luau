@@ -2,11 +2,18 @@
 local Rounds = {}
 
 Rounds.MaxAlive = 24
-Rounds.FirstDelay = 3
+-- join -> the round-1 Start event: the spawn fly-in hands control back ~2.8 s after joining (client Camera/SpawnCam),
+-- then ~2.85 s of quiet before the ROUND 1 reveal (measured: hand-back at join + 2.4 s) (the client also waits for the fly-in if it runs late)
+Rounds.FirstDelay = 5.2
 -- round-end flow (contract): banner times in seconds; the upgrade pick itself is Config.Upgrades.PickTime
 Rounds.SurvivedTime = 2
 Rounds.ChosenTime = 2
 Rounds.StartTime = 2.5
+-- round 1 only: the ROUND 1 reveal + radio line "Last until dawn..." (client UI/RoundIntro), instead of StartTime
+Rounds.IntroTime = 3.6
+-- (user 2026-12-03: "as each round starts give a few seconds before zombies spawn") quiet seconds after the round
+-- banner / round-1 intro / boss card before the first zombie; boss summons wait too. ZombiesLeft shows meanwhile.
+Rounds.SpawnGap = 4
 
 local SOLO = { 6, 8, 13, 18, 24, 27, 28, 28, 29 }
 

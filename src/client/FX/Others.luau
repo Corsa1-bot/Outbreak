@@ -16,10 +16,11 @@
 --     their back propped on the left elbow, pistol held out forward in the right hand (aimed by their look pitch), one
 --     knee up; moving = a drag crawl (heels pull, elbow pushes, hips sway); BeingRevived = the right arm reaches up;
 --     revived = stands back up over ~0.5 s. Joints only: the root (and the revive prompt on it) stays where it is.
---   * this client's own held gun stays hidden (first person shows the viewmodel)
+--   * every teammate's held gun is built here from char attr Holding (Shared/Modules/HeldGun); none for our own
+--     character (first person shows the viewmodel)
 --   * every teammate's held gun wears THEIR skin (user 2026-12-03: "can't see gun skins of other player that's
---     holding"): the owner's player attr Skin_<weapon> (replicated) on the HeldGun model (attr Weapon = its name), put
---     on with Shared/Modules/Skin once per new held model / skin change; no per-frame work. Gloves: Services/Market.
+--     holding"): the owner's player attr Skin_<weapon> (replicated), put on with Shared/Modules/Skin right after the
+--     local build and again only when that attr changes. Gloves: Services/Market.
 -- Cost (perf pass #488): states and joints are cached per character; a teammate off screen is skipped, one far away is
 -- re-posed every 3rd frame (its last pose is still written each frame, the Animator would undo it otherwise).
 local Players = game:GetService("Players")
@@ -31,6 +32,8 @@ local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Sfx = require(script.Parent.Sfx)
 local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
 local Quality = require(script.Parent.Quality)
+local HeldGun = require(ReplicatedStorage.Shared.Modules.HeldGun)
+local Diag = require(script.Parent.Parent.Diag)
 
 local me = Players.LocalPlayer
 local studio = RunService:IsStudio()
@@ -751,142 +754,85 @@ function Others.start()
 
 	task.spawn(sendLoop)
 
-	-- teammates' skins: re-applied only when the held model or the skin changes (the HeldGun is rebuilt per weapon)
-	-- (a strong table, pruned here: a weak-keyed Instance entry can vanish while the Instance lives, lessons 2026-12-03,
-	-- and a re-apply without Skin's own state would stack a second set of textures)
-	local skinned = {} -- HeldGun -> the skin key on it (false = none)
-	local function skinHeld(char, src)
-		for g in skinned do
-			if not g:IsDescendantOf(workspace) then
-				skinned[g] = nil
-			end
-		end
-		local gun = char.Parent and char:FindFirstChild("HeldGun")
-		if not (gun and gun:IsA("Model")) then
-			return
-		end
-		local name = gun:GetAttribute("Weapon") or char:GetAttribute("Holding")
-		local key = name and src:GetAttribute("Skin_" .. name) or false
-		if skinned[gun] == key then
-			return
-		end
-		if skinned[gun] == nil then
-			-- a 200-part gun replicates over several packets (measured: the skin went on with 6 of its parts there):
-			-- parts that arrive late get it too, one re-apply once they stop coming
-			local pending = false
-			gun.DescendantAdded:Connect(function(d)
-				if d:IsA("BasePart") and not pending then
-					pending = true
-					task.delay(0.3, function()
-						pending = false
-						if gun.Parent and skinned[gun] then
-							Skin.apply(gun, skinned[gun], gun:GetAttribute("Weapon"))
-						end
-					end)
+	-- every teammate's held gun built HERE from char attr Holding (Shared/Modules/HeldGun: the server no longer
+	-- replicates a 100-380 part copy per swap); our own character gets none (the viewmodel shows ours)
+	local guns = {} -- char -> { name, model, retryAt } (strong keys, pruned by hand: see rigs)
+	local gunsPruneAt = 0
+	-- src = the player (or a Dev teammate rig) whose Skin_<name> attr says the skin (#515). The model is built whole
+	-- here, so one Skin.apply covers every part; a skin change re-applies (Skin.apply clears its own textures first).
+	local function syncGun(char, src)
+		local want = char:GetAttribute("Holding")
+		local skin = want and src:GetAttribute("Skin_" .. want) or nil
+		local g = guns[char]
+		if g and g.name == want and (g.model == nil or g.model.Parent == char) then
+			if g.model then
+				if g.skin ~= skin then
+					g.skin = skin
+					Skin.apply(g.model, skin, want)
 				end
-			end)
-		end
-		skinned[gun] = key
-		Skin.apply(gun, key or nil, name)
-	end
-	local function watchChar(char, src)
-		char.ChildAdded:Connect(function(c)
-			if c.Name == "HeldGun" then
-				task.defer(skinHeld, char, src)
+				return
 			end
-		end)
-		char:GetAttributeChangedSignal("Holding"):Connect(function()
-			task.defer(skinHeld, char, src)
-		end)
-		skinHeld(char, src)
-	end
-	local function watchPlayer(p)
-		if p == me and not studio then
-			return -- (our own held gun is hidden)
-		end
-		p.CharacterAdded:Connect(function(char)
-			watchChar(char, p)
-		end)
-		if p.Character then
-			watchChar(p.Character, p)
-		end
-		p.AttributeChanged:Connect(function(attr)
-			if attr:sub(1, 5) == "Skin_" and p.Character then
-				skinHeld(p.Character, p)
-			end
-		end)
-	end
-	for _, p in Players:GetPlayers() do
-		watchPlayer(p)
-	end
-	Players.PlayerAdded:Connect(watchPlayer)
-	if studio then
-		-- the Dev teammates (workspace.DevMates): their skin attrs sit on the rig itself
-		local function watchMates(folder)
-			local function add(char)
-				watchChar(char, char)
-				char.AttributeChanged:Connect(function(attr)
-					if attr:sub(1, 5) == "Skin_" then
-						skinHeld(char, char)
-					end
-				end)
-			end
-			folder.ChildAdded:Connect(add)
-			for _, c in folder:GetChildren() do
-				add(c)
+			if not char:FindFirstChild("RightHand") or os.clock() < g.retryAt then
+				return
 			end
 		end
-		local mates = workspace:FindFirstChild("DevMates")
-		if mates then
-			watchMates(mates)
+		if g and g.model then
+			g.model:Destroy()
 		end
-		workspace.ChildAdded:Connect(function(c)
-			if c.Name == "DevMates" then
-				watchMates(c)
-			end
-		end)
+		local stray = char:FindFirstChild("HeldGun") -- (never two in one hand)
+		if stray then
+			stray:Destroy()
+		end
+		local model = want and HeldGun.build(char, want) or nil
+		if model then
+			model:SetAttribute("Weapon", want)
+			Skin.apply(model, skin, want)
+		end
+		guns[char] = { name = want, model = model, skin = skin, retryAt = os.clock() + 1 }
 	end
-
-	-- our own held gun hidden; every teammate posed. The gun's parts (100-380) are looked up once per gun.
-	local ownGun, ownParts = nil, nil -- our HeldGun and its BaseParts (not a weak table: see rigs)
+	local function pruneGuns(now)
+		if now < gunsPruneAt then
+			return
+		end
+		gunsPruneAt = now + 2
+		for char, g in guns do
+			if not char.Parent then
+				if g.model then
+					g.model:Destroy()
+				end
+				guns[char] = nil
+			end
+		end
+	end
 	local last = os.clock()
+	local one
 	RunService.PreSimulation:Connect(function()
 		local now = os.clock()
 		local dt = math.min(now - last, 0.1)
 		last = now
 		pruneRigs(now)
+		pruneGuns(now)
 		local myChar = me.Character
-		if myChar and not (studio and me:GetAttribute("DevSeeSelf")) then
-			local gun = myChar:FindFirstChild("HeldGun")
-			if gun then
-				local parts = ownParts
-				if gun ~= ownGun then
-					parts = {}
-					for _, d in gun:GetDescendants() do
-						if d:IsA("BasePart") then
-							table.insert(parts, d)
-						end
-					end
-					ownGun, ownParts = gun, parts
-					gun.DescendantAdded:Connect(function(d) -- (a part streamed in late)
-						if d:IsA("BasePart") then
-							table.insert(parts, d)
-						end
-					end)
-				end
-				for _, d in parts do
-					d.LocalTransparencyModifier = 1
-				end
-			end
+		local mine = myChar and guns[myChar]
+		if mine and mine.model and not (studio and me:GetAttribute("DevSeeSelf")) then
+			mine.model:Destroy()
+			guns[myChar] = nil
 		end
 		local cam = workspace.CurrentCamera
 		local camPos = cam.CFrame.Position
 		each(function(char, src)
+			Diag.call("teammate", one, char, src, dt, cam, camPos)
+		end)
+	end)
+	-- (one teammate per call, protected: an error on one is logged and the others are still drawn)
+	one = function(char, src, dt, cam, camPos)
+		do
 			local hum = char:FindFirstChildOfClass("Humanoid")
 			local root = char:FindFirstChild("HumanoidRootPart")
 			if not hum or not root or hum.Health <= 0 then
 				return
 			end
+			syncGun(char, src)
 			local r = rigOf(char)
 			r.frame += 1
 			r.dt = (r.dt or 0) + dt
@@ -906,8 +852,8 @@ function Others.start()
 			if redo then
 				r.dt = 0
 			end
-		end)
-	end)
+		end
+	end
 end
 
 return Others

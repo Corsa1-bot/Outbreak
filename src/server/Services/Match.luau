@@ -125,9 +125,10 @@ local function runGame()
 			Freeze.wait(BossConfig.CardTime)
 		else
 			roundEvent({ kind = "Start", round = round, zombies = count })
-			Freeze.wait(Rounds.StartTime)
+			-- round 1 is the match intro: the big ROUND 1 reveal + the radio line (client UI/RoundIntro)
+			Freeze.wait(if round == 1 then Rounds.IntroTime else Rounds.StartTime)
 		end
-		Zombies.runRound(round, #Survivors.list(), Survivors.anyStanding)
+		Zombies.runRound(round, #Survivors.list(), Survivors.anyStanding, Rounds.SpawnGap)
 		if not Survivors.anyStanding() then
 			-- everyone down or dead: a moment on the downed screen, then game over
 			task.wait(Survival.SoloDelay)

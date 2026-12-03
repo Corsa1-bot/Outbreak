@@ -342,6 +342,72 @@ for i, it in Shop.Abilities do
 	tile(abilityRow, it, "Ability").b.LayoutOrder = i
 end
 
+-- ── Section 4: gloves (user 2026-12-03: "add a glove section to also equip the glove skin in the loadout area").
+-- The pairs you own (STANDARD always), each in its skin (UI/GlovePreview), its rarity under; click one to wear it
+-- (Market "wearGlove": Loadout.Gloves, saved). Bought / won in the SHOP, bundles and the battle pass.
+local Market = require(ReplicatedStorage.Shared.Config.Market)
+local GlovePreview = require(script.Parent.GlovePreview)
+local gloveBody, gloveSub = section(4, "GLOVES")
+gloveSub.Text = "The gloves you own. Click a pair to wear it. More in the SHOP."
+local gloveGrid = new("Frame", { Size = UDim2.fromOffset(960, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = gloveBody }, {
+	new("UIGridLayout", { CellSize = UDim2.fromOffset(TILE.X, TILE.Y + 52), CellPadding = UDim2.fromOffset(GAP, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+local gloveTiles, gloveList = {}, nil -- key -> tile; the owned keys they were built for
+local function drawGloves(set)
+	local keys = {}
+	for _, g in Market.Gloves do
+		if g.Credits == 0 or set["Glove:" .. g.Key] then
+			table.insert(keys, g.Key)
+		end
+	end
+	local list = table.concat(keys, ",")
+	if list ~= gloveList then
+		-- (rebuilt only when what you own changes: each tile is a glove model)
+		gloveList = list
+		for _, t in gloveTiles do
+			t.b:Destroy()
+		end
+		table.clear(gloveTiles)
+		for i, key in keys do
+			local g = Market.GloveByKey[key]
+			local rar = SkinCfg.Rarities[g.Rarity or ""]
+			local b = new("TextButton", { LayoutOrder = i, Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Parent = gloveGrid })
+			local c = W.panel({ Size = UDim2.fromOffset(TILE.X, TILE.Y), Parent = b })
+			local vp = new("ViewportFrame", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(TILE.X - 16, TILE.Y - 16), BackgroundTransparency = 1, Parent = c })
+			GlovePreview.show(vp, g, 0.12)
+			if rar then
+				new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = rar.Color, BorderSizePixel = 0, Parent = c })
+			end
+			local tagBg = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(72, 20), BackgroundColor3 = Theme.Red, BorderSizePixel = 0, ZIndex = 3, Visible = false, Parent = c })
+			txt({ Text = "EQUIPPED", TextSize = 15, TextColor3 = Theme.Text, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = tagBg })
+			W.text({ Text = g.Name, TextSize = 20, TextXAlignment = LEFT, Position = UDim2.fromOffset(0, TILE.Y + 4), Size = UDim2.fromOffset(TILE.X, 24), Parent = b })
+			local line = txt({ FontFace = Theme.Body, TextSize = 16, TextColor3 = if rar then rar.Color else Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(0, TILE.Y + 26), Size = UDim2.fromOffset(TILE.X, 20), Parent = b })
+			gloveTiles[key] = { b = b, card = c, stroke = c:FindFirstChildOfClass("UIStroke"), tagBg = tagBg, line = line, rar = rar }
+			b.MouseEnter:Connect(function()
+				Sfx.play("MenuHover")
+				TweenService:Create(c, Theme.Quick, { BackgroundTransparency = 0 }):Play()
+			end)
+			b.MouseLeave:Connect(function()
+				TweenService:Create(c, Theme.Quick, { BackgroundTransparency = 0.15 }):Play()
+			end)
+			b.Activated:Connect(function()
+				Sfx.play("MenuClick")
+				if (player:GetAttribute("Gloves") or Market.DefaultGlove) ~= key then
+					Net.fire("Market", "wearGlove", key)
+				end
+			end)
+		end
+	end
+	local wearing = player:GetAttribute("Gloves") or Market.DefaultGlove
+	for key, t in gloveTiles do
+		local on = key == wearing
+		t.card.BackgroundColor3 = if on then Theme.Khaki else Theme.Panel
+		t.tagBg.Visible = on
+		t.line.Text = if on then "EQUIPPED" elseif t.rar then t.rar.Name else "BASIC"
+		t.line.TextColor3 = if on then Theme.Khaki elseif t.rar then t.rar.Color else Theme.Dim
+	end
+end
+
 -- ── Right: live loadout card ─────────────────────────────────────────────────────────────────────────────────
 local card = W.panel({ Position = UDim2.fromOffset(1380, 56), Size = UDim2.fromOffset(450, 870), Parent = content })
 local levelText = txt({ TextSize = 30, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 22), Size = UDim2.fromOffset(394, 36), Parent = card })
@@ -444,6 +510,7 @@ local function refresh()
 	drawCard(gun, knife)
 	drawAbility()
 	drawSkins()
+	drawGloves(set)
 
 	for _, t in tiles do
 		local it = t.item
@@ -531,7 +598,7 @@ player.AttributeChanged:Connect(function(attr)
 		refresh()
 	end
 end)
-for _, name in { "Owned", "StartGun", "StartKnife", "StartAbility", "Money", "Level" } do
+for _, name in { "Owned", "StartGun", "StartKnife", "StartAbility", "Money", "Level", "Gloves" } do
 	player:GetAttributeChangedSignal(name):Connect(function()
 		if page.Visible then
 			refresh()

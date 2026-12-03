@@ -23,6 +23,7 @@ local Market = require(ReplicatedStorage.Shared.Config.Market)
 local SkinCfg = require(ReplicatedStorage.Shared.Config.Skins)
 local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
 local GloveSkin = require(ReplicatedStorage.Shared.Modules.GloveSkin)
+local GlovePreview = require(script.Parent.GlovePreview)
 
 local player = Players.LocalPlayer
 local LEFT = Enum.TextXAlignment.Left
@@ -86,14 +87,28 @@ local bannerItems = new("Frame", { Position = UDim2.fromOffset(44, 182), Size = 
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
 local view, viewLabel = W.button({ Text = "VIEW BUNDLE", Primary = true, TextSize = 26, Position = UDim2.fromOffset(44, 240), Size = UDim2.fromOffset(280, 48), Parent = banner })
-local bannerPrice = txt({ TextSize = 38, TextColor3 = CREDIT, TextXAlignment = LEFT, Position = UDim2.fromOffset(344, 238), Size = UDim2.fromOffset(200, 52), Parent = banner })
-local bannerWorth = txt({ FontFace = Theme.Body, TextSize = 22, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(500, 250), Size = UDim2.fromOffset(300, 30), Parent = banner })
+-- BUY BUNDLE right next to it (user 2026-12-03: "add a buy bundle option next to View bundle"): the price on the button,
+-- a CONFIRM first (as crates), OWNED once everything in it is yours
+local bannerBuy, bannerBuyLabel = W.button({ Text = "", TextSize = 24, Position = UDim2.fromOffset(340, 240), Size = UDim2.fromOffset(340, 48), Parent = banner })
+local bannerWorth = txt({ FontFace = Theme.Body, TextSize = 22, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(698, 250), Size = UDim2.fromOffset(190, 30), Parent = banner })
 
+local itemStrokes = {} -- item -> its tile's UIStroke (the one on the showcase is lit)
+local showItem -- (the showcase, below)
 local function itemTile(item: string, order: number)
 	local kind, key = string.match(item, "^(%a+):(.+)$")
-	local f = new("Frame", { LayoutOrder = order, Size = UDim2.fromOffset(200, 50), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.35, BorderSizePixel = 0, Parent = bannerItems }, {
-		new("UIStroke", { Color = Theme.Text, Transparency = 0.85 }),
-	})
+	local f = new("TextButton", { LayoutOrder = order, Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(200, 50), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.35, BorderSizePixel = 0, Parent = bannerItems })
+	itemStrokes[item] = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Theme.Text, Transparency = 0.85, Parent = f })
+	f.MouseEnter:Connect(function()
+		Sfx.play("MenuHover")
+		f.BackgroundTransparency = 0.1
+	end)
+	f.MouseLeave:Connect(function()
+		f.BackgroundTransparency = 0.35
+	end)
+	f.Activated:Connect(function()
+		Sfx.play("MenuClick")
+		showItem(item)
+	end)
 	local sw = new("ImageLabel", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(42, 42), BorderSizePixel = 0, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(42, 42), Parent = f })
 	local nameT, sub, subC = itemName(item), "", Theme.Dim
 	if kind == "Skin" and SKIN[key] then
@@ -115,6 +130,8 @@ local function itemTile(item: string, order: number)
 	txt({ Text = sub, FontFace = Theme.Body, TextSize = 14, TextColor3 = subC, TextXAlignment = LEFT, Position = UDim2.fromOffset(54, 26), Size = UDim2.fromOffset(142, 18), Parent = f })
 end
 local showcase = new("ViewportFrame", { Position = UDim2.fromOffset(900, 10), Size = UDim2.fromOffset(820, 280), BackgroundTransparency = 1, Parent = banner })
+-- (a glove item clicked: the glove takes the gun's place in its own viewport, UI/GlovePreview)
+local gloveShow = new("ViewportFrame", { Position = UDim2.fromOffset(900, 10), Size = UDim2.fromOffset(820, 280), BackgroundTransparency = 1, Visible = false, Parent = banner })
 local showName = txt({ FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = RIGHT, Position = UDim2.fromOffset(1220, 262), Size = UDim2.fromOffset(500, 26), Parent = banner })
 
 -- ── bundle row (scrolls sideways)
@@ -253,17 +270,20 @@ local function showConfirm(on)
 	confirmLayer.Visible = on
 	local _ = confirmDim
 end
-askConfirm = function(c)
-	confirming = c
+-- c = a crate, or a bundle (bundle = true)
+askConfirm = function(c, bundle: boolean?)
+	confirming = { c = c, bundle = bundle }
 	confirmBar.BackgroundColor3 = c.Color
-	confirmTitle.Text = "BUY " .. c.Name .. "?"
-	confirmLine.Text = commas(c.Credits) .. " Credits. It goes in your crates: open it any time. You have " .. commas(player:GetAttribute("Credits") or 0) .. "."
+	confirmTitle.Text = "BUY " .. c.Name .. (if bundle then " BUNDLE?" else "?")
+	confirmLine.Text = if bundle
+		then commas(c.Credits) .. " Credits for all " .. #c.Items .. " items. You have " .. commas(player:GetAttribute("Credits") or 0) .. "."
+		else commas(c.Credits) .. " Credits. It goes in your crates: open it any time. You have " .. commas(player:GetAttribute("Credits") or 0) .. "."
 	showConfirm(true)
 end
 yes.Activated:Connect(function()
 	if confirming then
 		Sfx.play("MenuClick")
-		Net.fire("Market", "buyCrate", confirming.Key)
+		Net.fire("Market", if confirming.bundle then "bundle" else "buyCrate", confirming.c.Key)
 	end
 	confirming = nil
 	showConfirm(false)
@@ -335,19 +355,14 @@ for _, g in Market.Gloves do
 	order += 1
 	local f = card(gloveList, order, 220)
 	-- the glove itself in its skin (Shared/Modules/GloveSkin), lying across the card, back of the hand up
+	-- (fitted inside the window with a margin, the same framing for every glove: UI/GlovePreview)
 	local sw = new("ViewportFrame", {
 		Position = UDim2.fromOffset(16, 16), Size = UDim2.fromOffset(188, 86), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.2,
-		BorderSizePixel = 0, Ambient = Color3.fromRGB(150, 150, 156), LightColor = Color3.fromRGB(255, 250, 240),
-		LightDirection = Vector3.new(-0.5, -1, -0.7), Parent = f,
+		BorderSizePixel = 0, Parent = f,
 	}, {
 		new("UICorner", { CornerRadius = UDim.new(0, 4) }),
 	})
-	local cam = Instance.new("Camera")
-	cam.FieldOfView = 30
-	cam.CFrame = CFrame.lookAt(Vector3.new(0.1, 1.6, 2.8), Vector3.new(0.1, 0, 0))
-	cam.Parent = sw
-	sw.CurrentCamera = cam
-	GloveSkin.hand(g, CFrame.Angles(0, 0, -math.pi / 2) * CFrame.Angles(0.5, 0, 0), 1, sw)
+	GlovePreview.show(sw, g, 0.16)
 	local rar = SkinCfg.Rarities[g.Rarity or ""]
 	if rar then
 		new("Frame", { Position = UDim2.fromOffset(16, 100), Size = UDim2.fromOffset(188, 3), BackgroundColor3 = rar.Color, BorderSizePixel = 0, Parent = f })
@@ -415,6 +430,18 @@ end
 -- ── banner showcase: the featured bundle's skins take turns on the gun, which turns slowly
 local showModel, showSkins, showIdx, showAt = nil, {}, 0, 0
 local showBase, showT = CFrame.identity, 0
+local PAUSE = 6 -- seconds a clicked item stays on the showcase before the skins take turns again
+local shown -- the item on the showcase ("Skin:Key" | "Glove:Key")
+local gloveModel, gloveBase = nil, CFrame.identity
+local function markShown(item)
+	shown = item
+	for it, stroke in itemStrokes do
+		local on = it == item and stroke.Parent ~= nil
+		stroke.Color = if on then Market.BundleByKey[featured].Color else Theme.Text
+		stroke.Transparency = if on then 0 else 0.85
+		stroke.Thickness = if on then 2 else 1
+	end
+end
 local function setShowcase()
 	showSkins = {}
 	for _, item in Market.BundleByKey[featured].Items do
@@ -434,6 +461,29 @@ local function setShowcase()
 		end
 	end
 	showIdx, showAt = 0, 0
+	showcase.Visible, gloveShow.Visible = true, false
+end
+
+-- a bundle item clicked (user 2026-12-03): on the showcase at once (the gun wearing that skin, or the glove), the
+-- turns paused for PAUSE seconds, then they go on from there
+showItem = function(item: string)
+	local kind, key = string.match(item, "^(%a+):(.+)$")
+	if kind == "Skin" and SKIN[key] and showModel then
+		showcase.Visible, gloveShow.Visible = true, false
+		Skin.apply(showModel, key)
+		showName.Text = SKIN[key].Name
+		showIdx = table.find(showSkins, key) or showIdx
+	elseif kind == "Glove" and Market.GloveByKey[key] then
+		local g = Market.GloveByKey[key]
+		gloveModel = GlovePreview.show(gloveShow, g, 0.2)
+		gloveBase = gloveModel and gloveModel:GetPivot() or CFrame.identity
+		showcase.Visible, gloveShow.Visible = false, true
+		showName.Text = g.Name .. " GLOVES"
+	else
+		return
+	end
+	showAt = PAUSE
+	markShown(item)
 end
 
 RunService.RenderStepped:Connect(function(dt)
@@ -444,8 +494,13 @@ RunService.RenderStepped:Connect(function(dt)
 	if showAt <= 0 then
 		showAt = 2.6
 		showIdx = showIdx % #showSkins + 1
+		showcase.Visible, gloveShow.Visible = true, false
 		Skin.apply(showModel, showSkins[showIdx])
 		showName.Text = SKIN[showSkins[showIdx]] and SKIN[showSkins[showIdx]].Name or ""
+		markShown("Skin:" .. showSkins[showIdx])
+	end
+	if gloveShow.Visible and gloveModel and gloveModel.Parent then
+		gloveModel:PivotTo(gloveBase * CFrame.Angles(math.sin(showT * 0.7) * 0.05, math.sin(showT * 0.45) * 0.12, 0))
 	end
 	-- no full turn (user 2026-12-02): it holds its angle and drifts / bobs a little
 	showT += dt
@@ -470,15 +525,20 @@ function draw()
 	bannerName.Text = b.Name
 	bannerBlurb.Text = b.Blurb
 	for _, c in bannerItems:GetChildren() do
-		if c:IsA("Frame") then
+		if c:IsA("GuiObject") then
 			c:Destroy()
 		end
 	end
+	table.clear(itemStrokes)
 	for i, item in b.Items do
 		itemTile(item, i)
 	end
+	if shown then
+		markShown(shown)
+	end
 	local _ = names
-	bannerPrice.Text = if ownAll then "OWNED" else commas(b.Credits) .. " C"
+	bannerBuyLabel.Text = if ownAll then "OWNED" else "BUY BUNDLE  ·  " .. commas(b.Credits) .. " C"
+	bannerBuy:SetAttribute("Disabled", ownAll or credits < b.Credits or nil)
 	bannerWorth.Text = if ownAll then "" else "worth " .. commas(b.Worth) .. " C"
 	viewLabel.Text = "VIEW BUNDLE"
 	for key, c in bundleCards do
@@ -528,6 +588,23 @@ end
 view.Activated:Connect(function()
 	Sfx.play("MenuClick")
 	BundleRoom.open(Market.BundleByKey[featured])
+end)
+bannerBuy.Activated:Connect(function()
+	local b = Market.BundleByKey[featured]
+	local all = true
+	for _, item in b.Items do
+		all = all and ownedSet()[item] == true
+	end
+	if all then
+		return
+	end
+	if bannerBuy:GetAttribute("Disabled") then
+		statusText.Text = "NOT ENOUGH CREDITS"
+		statusText.TextColor3 = Theme.Alert
+		return
+	end
+	Sfx.play("MenuClick")
+	askConfirm(b, true)
 end)
 getCredits.Activated:Connect(function()
 	Sfx.play("MenuClick")

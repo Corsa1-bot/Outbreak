@@ -109,9 +109,11 @@ local function currentTier(): number
 end
 
 -- bring the current tier into view, one column in from the left edge so the tier before it still shows
+-- (CanvasPosition is in screen pixels: the menu's UIScale shrinks the columns, so scale COL by the drawn size)
 local function scrollToCurrent()
-	local maxX = math.max(0, track.CanvasSize.X.Offset - track.Size.X.Offset)
-	track.CanvasPosition = Vector2.new(math.clamp((currentTier() - 2) * COL, 0, maxX), 0)
+	local k = track.AbsoluteSize.X / track.Size.X.Offset
+	local maxX = math.max(0, track.AbsoluteCanvasSize.X - track.AbsoluteWindowSize.X)
+	track.CanvasPosition = Vector2.new(math.clamp((currentTier() - 2) * COL * k, 0, maxX), 0)
 end
 
 local shownTier

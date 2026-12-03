@@ -326,7 +326,7 @@ end
 -- damage, no ammo taken, the client's instant ragdoll undone). Each accepted shot books the next slot one gap later
 -- (`due`); a shot is taken up to JITTER s early against that schedule, so clumps pass and the long-run rate is still
 -- capped at exactly Rate (stricter than the old 1.33x).
-local JITTER = 0.3
+local JITTER = 0.6
 local function fireGate(player, cfg, rate): boolean
 	local t = last[player] or {}
 	last[player] = t

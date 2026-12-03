@@ -430,7 +430,7 @@ return {
 	-- Kestrel, Bulwark, Quarrel: mystery box (Config/Box). Fire names reuse the closest licensed sets for now.
 	Sovereign = {
 		Name = "Sovereign", -- .50 hand cannon
-		Damage = 130, -- balance 2026-12-03 (was 160)
+		Damage = 160, -- kept at 160 in the 2026-12-03 balance pass: a 15k paid unlock should feel premium (lead)
 		HeadMult = 1.2,
 		Falloff = { 50, 150, 0.7 },
 		Penetration = 2,

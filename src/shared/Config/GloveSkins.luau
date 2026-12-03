@@ -29,6 +29,13 @@ end
 local function leather(color: Color3, kind: string, tile: number?)
 	return { Color = color, Material = M.Leather, Tex = TEX["lt_" .. kind], Tile = tile or 0.45, TexColor = color }
 end
+-- the padded panels on the back of the hand: the same pattern a shade darker (they are most of what you see), so the
+-- pattern reads as one printed glove with raised pads (Studio sheet 2026-12-03: solid pads hid the pattern)
+local function pad(file: string, color: Color3, tile: number, shade: number, material: Enum.Material?, refl: number?)
+	local t = cloth(file, color, tile, material, refl)
+	t.TexColor = Color3.new(shade, shade, shade)
+	return t
+end
 local function solid(color: Color3, material: Enum.Material?, refl: number?)
 	return { Color = color, Material = material or M.SmoothPlastic, Reflectance = refl }
 end
@@ -36,8 +43,8 @@ end
 local S = {}
 
 S.Blackout = { Pattern = "HEX WEAVE", Rarity = "Uncommon", Tones = {
-	Fabric = cloth("gl_blackout", rgb(30, 31, 34), 0.8),
-	FabricDark = solid(rgb(20, 20, 22), M.Fabric),
+	Fabric = cloth("gl_blackout", rgb(30, 31, 34), 1.4),
+	FabricDark = pad("gl_blackout", rgb(30, 31, 34), 1.4, 0.8),
 	Leather = leather(rgb(40, 40, 42), "grain"),
 	Plate = solid(rgb(78, 82, 92), M.Metal, 0.15),
 	Stitch = solid(rgb(96, 100, 110)),
@@ -45,7 +52,7 @@ S.Blackout = { Pattern = "HEX WEAVE", Rarity = "Uncommon", Tones = {
 } }
 S.Desert = { Pattern = "DIGITAL SAND", Rarity = "Uncommon", Tones = {
 	Fabric = cloth("gl_desert", rgb(188, 158, 112), 1.0),
-	FabricDark = solid(rgb(122, 98, 66), M.Fabric),
+	FabricDark = pad("gl_desert", rgb(188, 158, 112), 1.0, 0.78),
 	Leather = leather(rgb(160, 126, 86), "suede"),
 	Plate = solid(rgb(104, 88, 62), M.Metal, 0.05),
 	Stitch = solid(rgb(232, 216, 178)),
@@ -53,15 +60,15 @@ S.Desert = { Pattern = "DIGITAL SAND", Rarity = "Uncommon", Tones = {
 } }
 S.Arctic = { Pattern = "SPLINTER", Rarity = "Unique", Tones = {
 	Fabric = cloth("gl_arctic", rgb(206, 212, 218), 1.1),
-	FabricDark = solid(rgb(150, 160, 172), M.Fabric),
-	Leather = leather(rgb(72, 80, 92), "grain"),
-	Plate = solid(rgb(120, 172, 214), M.Metal, 0.1),
+	FabricDark = pad("gl_arctic", rgb(206, 212, 218), 1.1, 0.8),
+	Leather = leather(rgb(46, 50, 56), "grain"),
+	Plate = solid(rgb(58, 64, 72), M.Metal, 0.15),
 	Stitch = solid(rgb(62, 72, 86)),
 	Velcro = solid(rgb(92, 100, 112), M.Fabric),
 } }
 S.HazardOrange = { Pattern = "TAPE WRAP", Rarity = "Unique", Art = TEX.art_hazard, Tones = {
 	Fabric = cloth("gl_hazard", rgb(226, 110, 30), 1.2),
-	FabricDark = solid(rgb(26, 24, 22), M.Fabric),
+	FabricDark = pad("gl_hazard", rgb(226, 110, 30), 1.2, 0.8),
 	Leather = leather(rgb(40, 38, 36), "grip", 0.35),
 	Plate = solid(rgb(236, 120, 28), M.SmoothPlastic, 0.05),
 	Stitch = solid(rgb(250, 206, 40)),
@@ -69,7 +76,7 @@ S.HazardOrange = { Pattern = "TAPE WRAP", Rarity = "Unique", Art = TEX.art_hazar
 } }
 S.Medic = { Pattern = "QUILTED", Rarity = "Unique", Tones = {
 	Fabric = cloth("gl_medic", rgb(70, 120, 200), 1.1),
-	FabricDark = solid(rgb(232, 236, 242), M.SmoothPlastic),
+	FabricDark = pad("gl_medic", rgb(70, 120, 200), 1.1, 0.85),
 	Leather = leather(rgb(36, 54, 96), "grain"),
 	Plate = solid(rgb(240, 242, 246), M.SmoothPlastic, 0.1),
 	Stitch = solid(rgb(255, 255, 255)),
@@ -77,15 +84,15 @@ S.Medic = { Pattern = "QUILTED", Rarity = "Unique", Tones = {
 } }
 S.Nightfall = { Pattern = "DUSK FADE", Rarity = "Unique", Tones = {
 	Fabric = cloth("gl_nightfall", rgb(60, 14, 64), 1.6),
-	FabricDark = solid(rgb(30, 10, 38), M.Fabric),
+	FabricDark = pad("gl_nightfall", rgb(60, 14, 64), 1.6, 0.75),
 	Leather = leather(rgb(52, 26, 62), "suede"),
 	Plate = solid(rgb(128, 64, 186), M.Metal, 0.2),
 	Stitch = solid(rgb(196, 150, 255)),
 	Velcro = solid(rgb(18, 8, 22), M.Fabric),
 } }
 S.Bone = { Pattern = "IVORY CROC", Rarity = "Unique", Tones = {
-	Fabric = cloth("gl_bone", rgb(222, 214, 190), 1.0, M.Leather),
-	FabricDark = solid(rgb(168, 152, 122), M.Leather),
+	Fabric = cloth("gl_bone", rgb(222, 214, 190), 1.6, M.Leather),
+	FabricDark = pad("gl_bone", rgb(222, 214, 190), 1.6, 0.85, M.Leather),
 	Leather = leather(rgb(128, 96, 64), "croc", 0.5),
 	Plate = solid(rgb(64, 50, 38), M.SmoothPlastic),
 	Stitch = solid(rgb(96, 74, 52)),
@@ -93,7 +100,7 @@ S.Bone = { Pattern = "IVORY CROC", Rarity = "Unique", Tones = {
 } }
 S.Crimson = { Pattern = "EMBER WEB", Rarity = "Exclusive", Art = TEX.art_phoenix, Tones = {
 	Fabric = cloth("gl_crimson", rgb(24, 20, 22), 1.3),
-	FabricDark = solid(rgb(22, 20, 22), M.Metal, 0.1),
+	FabricDark = pad("gl_crimson", rgb(24, 20, 22), 1.3, 0.85),
 	Leather = leather(rgb(34, 30, 32), "grain"),
 	Plate = solid(rgb(44, 44, 48), M.Metal, 0.25),
 	Stitch = solid(rgb(214, 30, 40)),
@@ -101,15 +108,15 @@ S.Crimson = { Pattern = "EMBER WEB", Rarity = "Exclusive", Art = TEX.art_phoenix
 } }
 S.Cryo = { Pattern = "ICE FACET", Rarity = "Unique", Tones = {
 	Fabric = cloth("gl_cryo", rgb(150, 190, 214), 1.1),
-	FabricDark = solid(rgb(86, 128, 160), M.Fabric),
+	FabricDark = pad("gl_cryo", rgb(150, 190, 214), 1.1, 0.8),
 	Leather = leather(rgb(52, 74, 96), "grain"),
-	Plate = solid(rgb(206, 232, 250), M.Metal, 0.25),
-	Stitch = solid(rgb(232, 246, 255)),
+	Plate = solid(rgb(80, 210, 255), M.Neon),
+	Stitch = solid(rgb(120, 220, 255)),
 	Velcro = solid(rgb(60, 90, 120), M.Fabric),
 } }
 S.Aeri = { Pattern = "STITCHED HEARTS", Rarity = "Exclusive", Art = TEX.art_heartbow, Tones = {
-	Fabric = cloth("gl_aeri", rgb(255, 196, 222), 1.2),
-	FabricDark = solid(rgb(252, 242, 248), M.SmoothPlastic),
+	Fabric = cloth("gl_aeri", rgb(255, 196, 222), 2.0),
+	FabricDark = pad("gl_aeri", rgb(255, 196, 222), 2.0, 0.92),
 	Leather = leather(rgb(206, 172, 236), "suede"),
 	Plate = solid(rgb(255, 92, 176), M.SmoothPlastic, 0.1),
 	Stitch = solid(rgb(255, 255, 255)),
@@ -117,7 +124,7 @@ S.Aeri = { Pattern = "STITCHED HEARTS", Rarity = "Exclusive", Art = TEX.art_hear
 } }
 S.Gilded = { Pattern = "GUILLOCHE", Rarity = "Exclusive", Art = TEX.art_laurel, Tones = {
 	Fabric = cloth("gl_gilded", rgb(230, 180, 60), 1.0, M.SmoothPlastic, 0.2),
-	FabricDark = solid(rgb(28, 24, 20), M.Leather),
+	FabricDark = pad("gl_gilded", rgb(230, 180, 60), 1.0, 0.8, M.SmoothPlastic, 0.2),
 	Leather = leather(rgb(30, 26, 22), "grain"),
 	Plate = solid(rgb(236, 186, 64), M.Metal, 0.35),
 	Stitch = solid(rgb(246, 206, 96)),
@@ -125,7 +132,7 @@ S.Gilded = { Pattern = "GUILLOCHE", Rarity = "Exclusive", Art = TEX.art_laurel, 
 } }
 S.Dawn = { Pattern = "SUNRISE", Rarity = "Exclusive", Art = TEX.art_skyline, Tones = {
 	Fabric = cloth("gl_dawn", rgb(200, 60, 96), 1.5),
-	FabricDark = solid(rgb(56, 20, 78), M.Fabric),
+	FabricDark = pad("gl_dawn", rgb(200, 60, 96), 1.5, 0.8),
 	Leather = leather(rgb(70, 30, 84), "grain"),
 	Plate = solid(rgb(255, 124, 44), M.Metal, 0.2),
 	Stitch = solid(rgb(255, 196, 84)),
@@ -133,7 +140,7 @@ S.Dawn = { Pattern = "SUNRISE", Rarity = "Exclusive", Art = TEX.art_skyline, Ton
 } }
 S.Recon = { Pattern = "WOODLAND", Rarity = "Epic", Tones = {
 	Fabric = cloth("gl_recon", rgb(80, 92, 56), 1.1),
-	FabricDark = solid(rgb(50, 60, 38), M.Fabric),
+	FabricDark = pad("gl_recon", rgb(80, 92, 56), 1.1, 0.78),
 	Leather = leather(rgb(128, 104, 74), "suede"),
 	Plate = solid(rgb(42, 46, 36), M.SmoothPlastic),
 	Stitch = solid(rgb(156, 146, 112)),
@@ -141,7 +148,7 @@ S.Recon = { Pattern = "WOODLAND", Rarity = "Epic", Tones = {
 } }
 S.Frontline = { Pattern = "TIGER STRIPE", Rarity = "Epic", Tones = {
 	Fabric = cloth("gl_frontline", rgb(120, 90, 56), 1.1),
-	FabricDark = solid(rgb(70, 50, 34), M.Fabric),
+	FabricDark = pad("gl_frontline", rgb(120, 90, 56), 1.1, 0.78),
 	Leather = leather(rgb(96, 64, 42), "grain"),
 	Plate = solid(rgb(52, 48, 40), M.Metal, 0.05),
 	Stitch = solid(rgb(204, 184, 142)),
@@ -149,7 +156,7 @@ S.Frontline = { Pattern = "TIGER STRIPE", Rarity = "Epic", Tones = {
 } }
 S.Viper = { Pattern = "SNAKESKIN", Rarity = "Epic", Tones = {
 	Fabric = cloth("gl_viper", rgb(26, 120, 70), 0.9, M.SmoothPlastic, 0.05),
-	FabricDark = solid(rgb(14, 28, 18), M.Leather),
+	FabricDark = pad("gl_viper", rgb(26, 120, 70), 0.9, 0.8, M.SmoothPlastic, 0.05),
 	Leather = leather(rgb(176, 188, 90), "croc", 0.5),
 	Plate = solid(rgb(20, 24, 20), M.Metal, 0.2),
 	Stitch = solid(rgb(186, 230, 80)),
@@ -157,7 +164,7 @@ S.Viper = { Pattern = "SNAKESKIN", Rarity = "Epic", Tones = {
 } }
 S.Koi = { Pattern = "KOI WAVES", Rarity = "Legendary", Art = TEX.art_koi, Tones = {
 	Fabric = cloth("gl_koi", rgb(30, 50, 110), 1.2),
-	FabricDark = solid(rgb(236, 240, 248), M.SmoothPlastic),
+	FabricDark = pad("gl_koi", rgb(30, 50, 110), 1.2, 0.85),
 	Leather = leather(rgb(30, 40, 78), "grain"),
 	Plate = solid(rgb(255, 120, 36), M.Metal, 0.15),
 	Stitch = solid(rgb(255, 140, 50)),

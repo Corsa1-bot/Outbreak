@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local ZombieUtil = require(ReplicatedStorage.Shared.Modules.Zombies)
 local Ragdolls = require(script.Parent.Ragdolls)
+local Quality = require(script.Parent.Parent.FX.Quality)
 
 local NEAR = 90 -- studs: closer zombies are drawn in full
 local FADE = 20 -- studs over which the detail fades out past NEAR
@@ -85,9 +86,11 @@ local function remove(z: Instance)
 	end
 end
 
--- how much detail to show at distance d: 1 up to NEAR, easing to 0 at NEAR + FADE
+-- how much detail to show at distance d: 1 up to NEAR, easing to 0 at NEAR + FADE (both x0.6 in Performance mode,
+-- Quality.distanceScale; full distances with it off)
 function ZombieLod.shown(d: number): number
-	local u = math.clamp((d - NEAR) / FADE, 0, 1)
+	local k = Quality.distanceScale()
+	local u = math.clamp((d - NEAR * k) / (FADE * k), 0, 1)
 	return 1 - u * u * (3 - 2 * u)
 end
 

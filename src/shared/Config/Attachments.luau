@@ -110,7 +110,7 @@ A.Guns = {
 	Longbow = { "Suppressor", "Laser", "FastMag", "ExtMag" },
 	Shotgun = SHOTGUN,
 	Mauler = { "Reflex", "Holo", "Choke", "Suppressor", "Grip", "Laser", "FastMag" },
-	Coachgun = { "Choke", "FastMag" },
+	Coachgun = { "FastMag" }, -- (a choke is one tube: it can't sit over two barrels side by side)
 }
 
 return A

@@ -16,7 +16,7 @@ local OWNERS = { "Slide", "Mag", "Bolt", "Pump", "Barrels" } -- (Rig.weapon's mo
 -- per gun: slot -> CFrame offset in mount space (+Y up, -Z forward), for anything the measure gets wrong
 local FIX = {}
 -- per gun: move the under-barrel point along the barrel before it is measured (+ = back toward the grip)
-local UNDER_Z = { SMG = 0.12 }
+local UNDER_Z = { SMG = 0.12, Sovereign = -0.07 }
 -- per gun size of the pieces (small guns get smaller ones)
 local SCALE = { Pistol = 0.85, Sovereign = 0.9, Vandal = 0.85, Warden = 0.9 }
 
@@ -47,7 +47,7 @@ function BUILD.Suppressor(r, k)
 	local d = math.clamp(r * 2 * 1.9, 0.085, 0.13) * k
 	local len = 0.42 * k
 	return {
-		cyl(0.05 * k, math.max(r * 2 + 0.02, d * 0.72), 0.03 * k, 0, C.grey, "AttCollar"), -- slips over the barrel tip
+		cyl(0.05 * k, math.max(r * 2 + 0.02, d * 0.72), 0, 0, C.grey, "AttCollar"), -- threaded on the barrel tip
 		cyl(len, d, -0.02 * k, 0, C.body),
 		cyl(0.014 * k, d + 0.006, -0.09 * k, 0, C.grey, "AttBand"),
 		cyl(0.014 * k, d + 0.006, -0.02 * k - len + 0.08 * k, 0, C.grey, "AttBand"),
@@ -60,28 +60,28 @@ function BUILD.Compensator(r, k)
 	local d = math.clamp(r * 2 * 1.45, 0.065, 0.1) * k
 	local len = 0.14 * k
 	local out = {
-		cyl(len, d, 0.02 * k, 0, C.body),
-		cyl(0.012 * k, d + 0.008, 0.02 * k - len + 0.016 * k, 0, C.grey, "AttBand"), -- (off the front face: no shared plane)
+		cyl(len, d, 0, 0, C.body),
+		cyl(0.012 * k, d + 0.008, -len + 0.016 * k, 0, C.grey, "AttBand"), -- (off the front face: no shared plane)
 	}
 	-- three ports on top (dark slots standing just proud) and one long side cut each side
 	for i = 0, 2 do
-		table.insert(out, blk(Vector3.new(d * 0.42, 0.006, 0.018 * k), Vector3.new(0, d / 2 + 0.001, 0.02 * k - 0.035 * k - i * 0.032 * k), Color3.fromRGB(10, 10, 11), "AttPort"))
+		table.insert(out, blk(Vector3.new(d * 0.42, 0.006, 0.018 * k), Vector3.new(0, d / 2 + 0.001, -0.035 * k - i * 0.032 * k), Color3.fromRGB(10, 10, 11), "AttPort"))
 	end
 	for _, s in { -1, 1 } do
-		table.insert(out, blk(Vector3.new(0.006, d * 0.22, len * 0.55), Vector3.new(s * (d / 2 + 0.001), 0, 0.02 * k - len * 0.5), Color3.fromRGB(10, 10, 11), "AttPort"))
+		table.insert(out, blk(Vector3.new(0.006, d * 0.22, len * 0.55), Vector3.new(s * (d / 2 + 0.001), 0, -len * 0.5), Color3.fromRGB(10, 10, 11), "AttPort"))
 	end
-	return out, len - 0.02 * k
+	return out, len
 end
 
 function BUILD.Choke(r, k)
 	local d = (r * 2 + 0.02) * k
 	local len = 0.11 * k
 	return {
-		cyl(len, d, 0.015 * k, 0, C.grey),
-		cyl(0.016 * k, d + 0.008, 0.015 * k - 0.02 * k, 0, C.body, "AttBand"),
-		cyl(0.016 * k, d + 0.008, 0.015 * k - 0.06 * k, 0, C.body, "AttBand"),
-		cyl(0.004, d * 0.6, 0.015 * k - len, 0, Color3.fromRGB(8, 8, 9), "AttBore"),
-	}, len - 0.015 * k
+		cyl(len, d, 0, 0, C.grey),
+		cyl(0.016 * k, d + 0.008, -0.02 * k, 0, C.body, "AttBand"),
+		cyl(0.016 * k, d + 0.008, -0.06 * k, 0, C.body, "AttBand"),
+		cyl(0.004, d * 0.6, -len, 0, Color3.fromRGB(8, 8, 9), "AttBore"),
+	}, len
 end
 
 -- optics stand on the rail (y 0) with their back at z 0 and run forward; eye = the sight axis (rear, front) in mount space
@@ -221,7 +221,18 @@ end
 local IRONS = { "^RearSight", "^RearBase$", "^RearBridge$", "^RearHinge$", "^RearPlate$", "^RearPost", "^RearWing", "^RearEar",
 	"^RearDrum", "^RearLeaf", "^RearWindage", "^FrontSightPost", "^FrontSightBlade", "^FrontSightBead", "^FrontSightDot",
 	"^FrontSightEar", "^FrontSightTip", "^FrontSightHood", "^FrontSightDetent", "^FrontEar", "^FrontDot", "^SightTip$" }
-local EXTRA = { Patriot = { "^HandleTop", "^HandleFrontLeg$", "^HandleRearHousing$", "^HandleThumbScrew$", "^Windage" } }
+-- a gun's own muzzle device (flash hider / birdcage / prongs / brake / built-in comp): hidden when a muzzle part is fitted
+local MUZZLE_OWN = { "^FlashHider", "^HiderSlot", "^FlashSlot", "^Birdcage", "^Prong%d", "^Compensator$", "^Comp%u", "^Brake",
+	"^MuzzleRim", "^MuzzleWear", "^Breacher" }
+local function isMuzzleOwn(p: BasePart): boolean
+	for _, pat in MUZZLE_OWN do
+		if p.Name:match(pat) then
+			return true
+		end
+	end
+	return false
+end
+local EXTRA = { Kestrel = { "^CarryBar" }, Patriot = { "^HandleTop", "^HandleFrontLeg$", "^HandleRearHousing$", "^HandleThumbScrew$", "^Windage" } }
 local function isIron(p: BasePart, gun: string?): boolean
 	for _, pat in IRONS do
 		if p.Name:match(pat) then
@@ -295,9 +306,22 @@ function AttachModels.layout(gun: string)
 	local mz = src:FindFirstChild("Muzzle", true)
 	if mz and mz:IsA("Attachment") then
 		local at = g:PointToObjectSpace(mz.WorldPosition)
+		-- behind the gun's own device (hidden under ours): its back end is the bare barrel tip
+		local back = 0
+		for _, p in src:GetDescendants() do
+			if p:IsA("BasePart") and isMuzzleOwn(p) then
+				local c, h = extents(g, p)
+				if math.abs(c.X - at.X) < 0.08 and math.abs(c.Y - at.Y) < 0.08 then
+					back = math.max(back, c.Z + h.Z - at.Z)
+				end
+			end
+		end
+		back = math.clamp(back, 0, 0.4)
+		out.muzzleBack = back
+		at += Vector3.new(0, 0, back)
 		local best, bestD, r = nil, math.huge, 0.03
 		for _, p in src:GetDescendants() do
-			if p:IsA("BasePart") and p.Transparency < 0.9 and not isSight(p) then
+			if p:IsA("BasePart") and p.Transparency < 0.9 and not isSight(p) and not isMuzzleOwn(p) then
 				local c, h = extents(g, p)
 				-- a part reaching the muzzle's face along the barrel, round the bore
 				if math.abs(c.Z - h.Z - at.Z) < 0.03 and math.abs(c.X - at.X) < 0.02 and math.abs(c.Y - at.Y) < 0.03 then
@@ -544,6 +568,12 @@ function AttachModels.apply(model: Model, gun: string, ids: { [string]: string }
 					end
 				end
 			elseif slot == "Muzzle" and push then
+				for _, d in model:GetDescendants() do
+					if d:IsA("BasePart") and isMuzzleOwn(d) then
+						hide(d)
+					end
+				end
+				push -= layout.muzzleBack or 0 -- (from where the Muzzle attachment was: our device seats behind it)
 				info.push = push
 				local mz = model:FindFirstChild("Muzzle", true)
 				if mz and mz:IsA("Attachment") then

@@ -34,6 +34,7 @@ local lastPitch
 local function mouseFree()
 	return player:GetAttribute("Choosing") == true or player:GetAttribute("InSettings") == true
 		or player:GetAttribute("InResults") == true or player:GetAttribute("InAdmin") == true
+		or player:GetAttribute("InGunsmith") == true
 end
 
 local function sync()
@@ -42,7 +43,7 @@ local function sync()
 	UserInputService.MouseIconEnabled = inMenu or mouseFree()
 	workspace.CurrentCamera.FieldOfView = inMenu and 70 or Settings.get("Fov")
 end
-for _, name in { "InMenu", "Choosing", "InSettings", "InResults", "InAdmin" } do
+for _, name in { "InMenu", "Choosing", "InSettings", "InResults", "InAdmin", "InGunsmith" } do
 	player:GetAttributeChangedSignal(name):Connect(sync)
 end
 sync()

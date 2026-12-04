@@ -11,6 +11,8 @@ local Damage = require(script.Parent.Parent.Zombie.Damage)
 local Gore = require(script.Parent.Parent.Zombie.Gore)
 local Blast = require(script.Parent.Blast)
 local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
+local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
+local Attachments = require(ReplicatedStorage.Shared.Config.Attachments)
 local Kill = require(ReplicatedStorage.Shared.Modules.Kill)
 local ClientLog = require(script.Parent.ClientLog)
 
@@ -69,7 +71,7 @@ end
 -- Upgrade MagAdd/ReserveAdd are pistol-sized (+3 / +40); other guns get the same share of their own.
 function Combat.magSize(player, name: string?): number
 	name = name or player:GetAttribute("Weapon")
-	local cfg = gun(name) or Weapons.Pistol
+	local cfg = gun(name) and Gunsmith.cfg(player, name) or Weapons.Pistol -- (a fitted extended mag counts)
 	local base = math.floor(cfg.Mag * (Combat.level(player, name).Mag or 1))
 	return base + math.floor(Upgrades.stat(player, "MagAdd") * cfg.Mag / Weapons.Pistol.Mag + 0.5)
 end
@@ -136,6 +138,14 @@ function Combat.equip(player, name: string)
 	t.due = math.min(t.due or 0, t.equipAt + 0.1)
 end
 
+-- a gun's gunsmith attachments (Services/Gunsmith) go with it
+local function clearAttachments(player, name)
+	player:SetAttribute("AttOwn_" .. name, nil)
+	for _, slot in Attachments.Slots do
+		player:SetAttribute(Gunsmith.attr(name, slot), nil)
+	end
+end
+
 -- Fresh gun in a slot with full ammo, level 1, in your hands.
 function Combat.give(player, name: string, slot: number)
 	local old = player:GetAttribute("Slot" .. slot)
@@ -146,6 +156,7 @@ function Combat.give(player, name: string, slot: number)
 		for _, k in { "Mag_", "Reserve_", "Kills_", "Level_", "Fuel_" } do
 			player:SetAttribute(k .. old, nil)
 		end
+		clearAttachments(player, old)
 	end
 	player:SetAttribute("Slot" .. slot, name)
 	local m = melee(name)
@@ -206,6 +217,9 @@ function Combat.loadout(player)
 	for name in Weapons do
 		for _, k in { "Mag_", "Reserve_", "Kills_", "Level_", "Fuel_" } do
 			player:SetAttribute(k .. name, nil)
+		end
+		if Attachments.Guns[name] then
+			clearAttachments(player, name)
 		end
 	end
 	for i = 1, Weapons.GunSlots do
@@ -362,7 +376,7 @@ end
 -- zombies the bullet carried on into (Penetration guns: up to Penetration more, each x PenDamage again).
 -- Area guns (Projectile / Chain / Cone) send one entry {dir, hit?, hitPos?}; the server decides who is hit.
 local function onFire(player, name, origin, shots)
-	local cfg = gun(name)
+	local cfg = gun(name) and Gunsmith.cfg(player, name) -- (attachments: range / falloff)
 	if not cfg or typeof(origin) ~= "Vector3" or type(shots) ~= "table" or #shots < 1 or #shots > (cfg.Pellets or 1) then
 		ClientLog.reject(player, "badShot")
 		return
@@ -655,7 +669,7 @@ local function onKnife(player, hit, hitPos, name, move)
 end
 
 local function onReload(player, name)
-	local cfg = gun(name)
+	local cfg = gun(name) and Gunsmith.cfg(player, name) -- (a fast mag shortens every reload time)
 	if not cfg or not Survivors.body(player) or player:GetAttribute("Reloading") then
 		return
 	end

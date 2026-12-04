@@ -17,9 +17,10 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
 local Combat = require(script.Parent.Combat)
 local Receipts = require(script.Parent.Receipts)
+local Gunsmith = require(script.Parent.Gunsmith)
 
 local Restore = {}
-local notes = {} -- player -> { slots = { [i] = key }, levels = { [key] = n }, kills = { [key] = n }, weapon = key }
+local notes = {} -- player -> { slots = { [i] = key }, levels = { [key] = n }, kills = { [key] = n }, atts = { [key] = gunsmith attrs }, weapon = key }
 
 local function cfg()
 	return MarketConfig.RestoreLoadout
@@ -35,13 +36,14 @@ end
 
 -- what they carry right now
 function Restore.note(player)
-	local n = { slots = {}, levels = {}, kills = {}, weapon = player:GetAttribute("Weapon") }
+	local n = { slots = {}, levels = {}, kills = {}, atts = {}, weapon = player:GetAttribute("Weapon") }
 	for i = 1, Weapons.GunSlots do
 		local key = player:GetAttribute("Slot" .. i)
 		if type(key) == "string" and key ~= "" and type(Weapons[key]) == "table" then
 			n.slots[i] = key
 			n.levels[key] = player:GetAttribute("Level_" .. key)
 			n.kills[key] = player:GetAttribute("Kills_" .. key)
+			n.atts[key] = Gunsmith.read(player, key) -- its bench attachments come back with it
 		end
 	end
 	notes[player] = n
@@ -142,6 +144,7 @@ function Restore.apply(player): boolean
 		if Combat.owns(player, key) then
 			player:SetAttribute("Level_" .. key, n.levels[key])
 			player:SetAttribute("Kills_" .. key, n.kills[key])
+			Gunsmith.write(player, key, n.atts[key])
 			if Weapons[key].Mag then
 				Combat.fill(player, key) -- (after the level: its mag size)
 			end

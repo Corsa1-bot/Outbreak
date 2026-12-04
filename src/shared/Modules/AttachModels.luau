@@ -433,7 +433,7 @@ local function reticle(lens: BasePart, kind: string, face: Enum.NormalId?)
 		return f
 	end
 	if kind == "dot" then
-		circle(0.07, C.dot)
+		circle(0.11, C.dot) -- (0.07 read faint through the pistol's small window in Play)
 	elseif kind == "holo" then
 		circle(0.05, C.dot)
 		circle(0.55, C.dot, 2)

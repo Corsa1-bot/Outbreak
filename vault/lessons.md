@@ -265,3 +265,5 @@
 - Corpse piles: lifetime shrinks with bodies within 14 studs (Config.Zombies.CorpsePile), 24-body map cap; a heap of ragdolls is the death-FPS cost (2026-12-04).
 - Round 20 'purple sun' = tint the sky's own disc + map via grade/ambient/fog, never a drawn overlay moon (2026-12-04).
 - Boss rain: never switch all rain off on a camera roof check; wrap the drop box round the camera, land per column (2026-12-04).
+- Scripted camera: never look dead-vertical. The default camera module reads camera.CFrame back each frame; a straight-down look gave BaseCamera a NaN pitch (clamp error every frame). Tilt ~12 deg, and on hand-back put the saved look rotation back yourself (2026-12-04 gunsmith).
+- Attachments mount from the source model in Grip space, relative to the carrying part (slide / mag), so the viewmodel, teammates' HeldGun and bench clones share one path; iron names vary per gun (Rear*/Front*/SightTip list in AttachModels.IRONS, per-gun extras like the Patriot's carry handle) (2026-12-04).

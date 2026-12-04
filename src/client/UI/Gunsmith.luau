@@ -477,18 +477,11 @@ local function drawCallouts(camera: Camera)
 	local s = math.min(vp.X / 1920, vp.Y / 1080)
 	local regionR = vp.X - (PANEL_W + 48) * s
 	local bw, bh = 236 * s, 62 * s
-	-- the gun's screen box
+	-- the gun's screen top / bottom (its measured height on the mat: a world bounding box of the tilted model ran wide)
 	local top, bottom = math.huge, -math.huge
 	if g then
-		local cf, size = g.model:GetBoundingBox()
-		for _, x in { -0.5, 0.5 } do
-			for _, y in { -0.5, 0.5 } do
-				for _, z in { -0.5, 0.5 } do
-					local p = camera:WorldToViewportPoint(cf:PointToWorldSpace(size * Vector3.new(x, y, z)))
-					top, bottom = math.min(top, p.Y), math.max(bottom, p.Y)
-				end
-			end
-		end
+		top = camera:WorldToViewportPoint(g.center + up * (g.hgt / 2)).Y
+		bottom = camera:WorldToViewportPoint(g.center - up * (g.hgt / 2)).Y
 	end
 	local placed = { top = {}, bottom = {} }
 	for _, sl in A.Slots do
@@ -498,7 +491,7 @@ local function drawCallouts(camera: Camera)
 		if at then
 			local p = camera:WorldToViewportPoint(at)
 			local row = ROW[sl]
-			local y = if row == "top" then math.max(top - 70 * s - bh, 20 * s) else math.min(bottom + 70 * s, vp.Y - bh - 20 * s)
+			local y = if row == "top" then math.max(top - 56 * s - bh, 20 * s) else math.min(bottom + 56 * s, vp.Y - bh - 20 * s)
 			local x = math.clamp(p.X - bw / 2, 16 * s, regionR - bw - 16 * s)
 			table.insert(placed[row], { slot = sl, x = x, y = y, px = p.X, py = p.Y })
 		end

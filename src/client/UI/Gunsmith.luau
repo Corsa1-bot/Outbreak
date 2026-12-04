@@ -679,7 +679,7 @@ function Bench.show(matCF: CFrame)
 	lamp.Position = matCF.Position + Vector3.yAxis * 2.2 - up * 0.3
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 226, 190)
-	light.Brightness = 2.2
+	light.Brightness = 1.1 -- (the bench's own GunsmithPool already lights the mat)
 	light.Range = 7
 	light.Shadows = false
 	light.Parent = lamp

@@ -7,7 +7,8 @@
 -- Slab (200,146,82) / Lip (156,104,58); upper cabinet body + doors (60,68,82), base (46,52,64); LightStrip's SpotLight
 -- replaced by part UpperCabinet.GunsmithLamp (SpotLight Bottom, angle 115, warm, graded by Look.LIGHTS.GunsmithLamp);
 -- RifleHang / ShortHang = anchored clones of Models.Weapons Ranger / Coachgun on the pegboard (x -61.245 back face),
--- two extra Peg pins under the Coachgun; Clutter.Grenades = a frag pair on the front strip. Re-running this builder
+-- two extra Peg pins under the Coachgun; Clutter.Grenades = a frag pair on the front strip; part GunsmithPool (PointLight
+-- 0.85 over the mat, warm, graded by Look.LIGHTS.GunsmithPool). Saved v812. Re-running this builder
 -- drops those edits.
 local garage = workspace.Map.Level1.Structure.LastStop.Garage
 local old = garage:FindFirstChild("Workbench_s2")

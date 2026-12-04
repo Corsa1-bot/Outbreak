@@ -75,7 +75,10 @@ Look.LIGHTS = {
 	RoadLamp = { 0.8, 14 },
 	Flare = { 0.7, 8 },
 	DropLight = { 0.7, 10 },
-	GunsmithLamp = { 1.4, 10 }, -- the Garage bench's warm pool on the mat (not power-gated: the bench works before power)
+	-- the Garage gunsmith bench (not power-gated: the bench works before power). The under-cabinet spot lights the
+	-- pegboard + guns but never reached the worktop top in Play; a low point light over the mat makes the warm pool
+	GunsmithLamp = { 4, 9 },
+	GunsmithPool = { 1.5, 6 },
 	GooseShade = { 0.6, 10 },
 	Storeroom = { 0.6, 10 },
 	Beacon = { 0.5, 8 },

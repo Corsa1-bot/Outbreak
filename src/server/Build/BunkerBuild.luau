@@ -291,7 +291,10 @@ end
 
 -- colours the kit can't carry right: rust is a muted brown (never read as blood under the warm night grade), the
 -- leaves rusty sage green (lead review), the mound's grass green, not teal (pre-ship night colour rule)
-local RUST = Color3.fromRGB(104, 82, 62)
+-- (Studio check 2026-12-04: (104, 82, 62) still read as red smears on the doors under the warm lot light: rust is a
+-- dull, low-saturation brown now, darker on the doors)
+local RUST = Color3.fromRGB(94, 84, 70)
+local RUST_DOOR = Color3.fromRGB(70, 62, 52)
 local function tint(root)
 	for _, p in root:GetDescendants() do
 		if p:IsA("MeshPart") then
@@ -301,8 +304,9 @@ local function tint(root)
 				-- run-off on the ground in front of a door reads as a blood trail whatever its hue: a dark water stain
 				p.Color, p.Material = Color3.fromRGB(70, 66, 60), Enum.Material.Concrete
 			elseif p.Material == Enum.Material.Wood then
-				local k = math.clamp(l / 0.29, 0.75, 1.25)
-				p.Color = Color3.new(RUST.R * k, RUST.G * k, RUST.B * k)
+				local k = math.clamp(l / 0.29, 0.8, 1.15)
+				local base = if p:IsDescendantOf(root.Door) then RUST_DOOR else RUST
+				p.Color = Color3.new(base.R * k, base.G * k, base.B * k)
 			elseif p.Material == Enum.Material.Grass then
 				p.Color = Color3.fromRGB(66, 86, 48)
 			elseif p:IsDescendantOf(root.Door) and c.G > c.R + 0.04 then

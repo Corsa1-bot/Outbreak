@@ -8,7 +8,8 @@
 --     and the upper body pitches to where they look. States come from char attrs Pose (flags) + Pitch, which the owner
 --     sends here through the server (remote Pose, Services/HeldGun), and player attr Reloading (Services/Combat).
 --     Every state is a weight eased toward 0/1, so poses blend, never snap.
---   * every shot a teammate fires (remote OthersShot) plays at THEIR gun: the gun's fire sound in 3D at the muzzle, a
+--   * every shot a teammate fires (remote OthersShot) plays at THEIR gun: the gun's fire sound in 3D at the muzzle (past
+--     ~50 studs crossfaded into a distant low-passed boom heard to 400 studs, FX/DistantShot), a
 --     muzzle flash and a light, and a tracer to where each bullet / pellet landed. Area guns (Thumper / Quarrel / Nova
 --     rounds, Arc Coil, Gale) draw their own round / bolt / gust from that muzzle (FX/WeaponFX), so only the flash here.
 --     Melee swings come on the same remote ({ swing = n }) and play a swing pose + whoosh.
@@ -30,6 +31,7 @@ local RunService = game:GetService("RunService")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Sfx = require(script.Parent.Sfx)
+local DistantShot = require(script.Parent.DistantShot)
 local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
 local Quality = require(script.Parent.Quality)
 local HeldGun = require(ReplicatedStorage.Shared.Modules.HeldGun)
@@ -120,6 +122,19 @@ local SWINGS = {
 	},
 }
 local SWING_TIME = 0.48
+-- two-handed melee holds (user 2026-12-04: "when using chainsaw the animation that other players see is wrong": the
+-- Ripsaw used the generic one-hand melee hold + swings, its bar up and sideways). Ripsaw = a chainsaw hold: right hand
+-- on the rear grip at the belly, the bar forward and low (solved on the Operator rig in Studio: Grip (0.4, 0.05, -0.8)
+-- in root space, bar 18 deg down), the left hand on the top handle by IK (the model's LeftGrip). Its OthersShot swings
+-- come every Cooldown tick while it grinds: GRIND pushes it forward and shakes it instead of a swing.
+local HELD = {
+	Ripsaw = {
+		Waist = turn(-12, -6), Neck = turn(12, 4),
+		RightShoulder = arm(-3.8, 53.5, -9.8), RightElbow = A(77.5), RightWrist = A(7.5, 0.2, 29.5),
+		LeftShoulder = arm(30, -30, 0), LeftElbow = A(80), LeftWrist = I,
+	},
+}
+local GRIND = { lean = turn(0, -6), reach = A(5), extend = A(-14), hold = 0.3 } -- hold = s after the last tick
 
 -- leg poses (Root carries the drop: the Humanoid keeps its hip height, only the drawn body goes down). Operator legs:
 -- thigh 1.1, shin 1.08, ankle to sole 0.29; hip to sole 2.48 standing.
@@ -309,7 +324,7 @@ local function rigOf(char)
 		return r
 	end
 	r = { m = {}, wrote = {}, final = {}, w = { hold = 0, sprint = 0, aim = 0, reload = 0, crouch = 0, slide = 0, run = 0, cwalk = 0 },
-		pitch = 0, phase = 0, kick = 0, swingAt = -1, swingN = 1, reloadAt = 0, frame = 0, idle = true,
+		pitch = 0, phase = 0, kick = 0, swingAt = -1, swingN = 1, grindAt = -1, grind = 0, reloadAt = 0, frame = 0, idle = true,
 		downU = 0, crawl = 0, reach = 0, crawlPhase = 0, scale = 1 }
 	-- (by class: the Operator kit has parts named Waist / Neck / RightElbow / LeftKnee ... welded on the body)
 	local want = {}
@@ -436,6 +451,7 @@ local function pose(char, r, src, dt, redo)
 	local downed = src:GetAttribute("Downed") == true
 	local holding = char:GetAttribute("Holding")
 	local melee = holding and isMelee(holding)
+	local held = holding and HELD[holding] -- (a two-handed melee: its own hold, the left hand on its LeftGrip)
 	local reloading = src:GetAttribute("Reloading") == true and not melee
 	if reloading and not r.reloading then
 		r.reloadAt = now
@@ -465,6 +481,7 @@ local function pose(char, r, src, dt, redo)
 	r.kick = r.kick * exp(-16 * dt)
 	local swingT = now - r.swingAt
 	local swinging = swingT >= 0 and swingT < SWING_TIME
+	r.grind = ease(r.grind, held and now - r.grindAt < GRIND.hold and 1 or 0, 14, dt)
 
 	-- downed: a timed fall / stand-up (smoothstepped), crawl and reach eased on top
 	r.downU = clamp(r.downU + (downed and dt / DOWN.IN or -dt / DOWN.OUT), 0, 1)
@@ -475,7 +492,7 @@ local function pose(char, r, src, dt, redo)
 		r.crawlPhase = (r.crawlPhase + dt * speed / (DOWN.STRIDE * r.scale) * math.pi * 2) % (math.pi * 2)
 	end
 
-	local sum = w.hold + w.crouch + w.slide + w.run + w.cwalk + r.kick + math.abs(r.pitch) * 0.05 + wd
+	local sum = w.hold + w.crouch + w.slide + w.run + w.cwalk + r.kick + math.abs(r.pitch) * 0.05 + wd + r.grind
 	if sum < 0.002 and not swinging then
 		if not r.idle then
 			-- hand the body back to the Animator: whatever we wrote last goes back to rest
@@ -504,7 +521,7 @@ local function pose(char, r, src, dt, redo)
 
 	-- upper body: hold -> sprint -> ADS -> reload, each eased in by its weight
 	local U = {}
-	local base = melee and MELEE_HOLD or HIP
+	local base = held or (melee and MELEE_HOLD) or HIP
 	for _, n in UPPER do
 		local cf = base[n]
 		if w.sprint > 0.001 then
@@ -515,7 +532,7 @@ local function pose(char, r, src, dt, redo)
 		end
 		U[n] = cf
 	end
-	if holding and not melee and wd < 0.999 then
+	if holding and (held or not melee) and wd < 0.999 then
 		local s, e = leftIK(r, char)
 		if s then
 			U.LeftShoulder, U.LeftElbow, U.LeftWrist = s, e, I
@@ -533,6 +550,14 @@ local function pose(char, r, src, dt, redo)
 		end
 		U.LeftShoulder = U.LeftShoulder:Lerp(keyed(RELOAD_LEFT, u, 2), w.reload)
 		U.LeftElbow = U.LeftElbow:Lerp(keyed(RELOAD_LEFT, u, 3), w.reload)
+	end
+	if r.grind > 0.001 then
+		-- grinding: leaned in, the saw pushed forward (elbow opening), a fast small shake from the engine
+		local g, t = r.grind, now * math.pi * 2
+		local shake = A(sin(t * 23) * 1.6, sin(t * 17 + 1) * 1.2, sin(t * 29 + 2) * 1.0)
+		U.Waist = U.Waist * I:Lerp(GRIND.lean, g)
+		U.RightShoulder = I:Lerp(GRIND.reach * shake, g) * U.RightShoulder
+		U.RightElbow = U.RightElbow * I:Lerp(GRIND.extend, g)
 	end
 	if swinging then
 		for _, n in { "Waist", "RightShoulder", "RightElbow" } do
@@ -723,7 +748,11 @@ function Others.start()
 			-- a melee swing (main-slot melee or the knife)
 			if char then
 				local r = rigOf(char)
-				r.swingAt = os.clock()
+				if HELD[data.gun] then
+					r.grindAt = os.clock() -- (a held saw's tick: push + shake, no swing)
+				else
+					r.swingAt = os.clock()
+				end
 				r.swingN = type(data.swing) == "number" and data.swing or r.swingN + 1
 				local root = char:FindFirstChild("HumanoidRootPart")
 				if root then
@@ -740,11 +769,20 @@ function Others.start()
 			rigOf(char).kick = 1
 		end
 		flash(from)
-		if data.area then
-			return -- the round / bolt / arc / gust and its sound come from FX/WeaponFX
-		end
 		local cfg = Weapons[data.gun]
-		Sfx.play(cfg and cfg.Fire or "PistolFire", from)
+		local fire = cfg and cfg.Fire or "PistolFire"
+		-- far away: the shot's distant layer (low-passed boom + tail, to 400 studs), crossfaded with the near one
+		DistantShot.play(data.gun, fire, from)
+		if data.area then
+			return -- the round / bolt / arc / gust and its (near) sound come from FX/WeaponFX
+		end
+		local near = DistantShot.near(from)
+		if near > 0.02 then
+			local s = Sfx.play(fire, from)
+			if s and near < 0.999 and s:IsA("Sound") and s.IsPlaying then
+				s.Volume *= near
+			end
+		end
 		for _, to in data.ends or {} do
 			if typeof(to) == "Vector3" then
 				tracer(from, to)

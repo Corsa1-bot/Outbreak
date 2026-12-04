@@ -86,7 +86,7 @@ local function makeRotor(beacon: Model)
 	local lights, beams = {}, {}
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local s = Instance.new("SpotLight")
-		s.Face, s.Color, s.Brightness, s.Range, s.Angle, s.Shadows, s.Enabled = face, RED, 0, 48, 42, false, true
+		s.Face, s.Color, s.Brightness, s.Range, s.Angle, s.Shadows, s.Enabled = face, RED, 0, 40, 34, false, true
 		s.Parent = rotor
 		table.insert(lights, s)
 	end
@@ -132,7 +132,7 @@ local function setBeacon(rec, on: boolean)
 		d.Color = on and RED or DOME_OFF
 	end
 	for _, l in rec.lights do
-		TweenService:Create(l, TweenInfo.new(on and 0.6 or 0.3), { Brightness = on and (l:IsA("SpotLight") and 7 or 2.2) or 0 }):Play()
+		TweenService:Create(l, TweenInfo.new(on and 0.6 or 0.3), { Brightness = on and (l:IsA("SpotLight") and 4 or 1.6) or 0 }):Play()
 	end
 	for _, b in rec.beams do
 		b.Enabled = on

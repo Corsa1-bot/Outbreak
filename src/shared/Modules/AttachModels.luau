@@ -92,9 +92,11 @@ function BUILD.Reflex(_, k)
 	local out = {
 		blk(Vector3.new(w, 0.018 * k, len), Vector3.new(0, 0.009 * k, -len / 2), C.body, "AttBase"),
 		blk(Vector3.new(w * 0.9, 0.022 * k, 0.05 * k), Vector3.new(0, 0.018 * k + 0.011 * k, -0.035 * k), C.grey, "AttHousing"),
-		-- the hood: two posts and a top bar round the lens, at the front
-		blk(Vector3.new(0.012 * k, h - 0.018 * k, 0.03 * k), Vector3.new(-w / 2 + 0.006 * k, 0.018 * k + (h - 0.018 * k) / 2, -len + 0.015 * k), C.body, "AttHood"),
-		blk(Vector3.new(0.012 * k, h - 0.018 * k, 0.03 * k), Vector3.new(w / 2 - 0.006 * k, 0.018 * k + (h - 0.018 * k) / 2, -len + 0.015 * k), C.body, "AttHood"),
+		-- the hood: sloped cheeks rising to the front, a top bar over the lens
+		{ name = "AttHood", wedge = true, size = Vector3.new(0.012 * k, h - 0.018 * k, len * 0.8), color = C.body,
+			cf = CFrame.new(-w / 2 + 0.006 * k, 0.018 * k + (h - 0.018 * k) / 2, -len + len * 0.4) * CFrame.Angles(0, math.pi, 0) },
+		{ name = "AttHood", wedge = true, size = Vector3.new(0.012 * k, h - 0.018 * k, len * 0.8), color = C.body,
+			cf = CFrame.new(w / 2 - 0.006 * k, 0.018 * k + (h - 0.018 * k) / 2, -len + len * 0.4) * CFrame.Angles(0, math.pi, 0) },
 		blk(Vector3.new(w, 0.014 * k, 0.03 * k), Vector3.new(0, h + 0.007 * k, -len + 0.015 * k), C.body, "AttHood"),
 		blk(Vector3.new(0.02 * k, 0.012 * k, 0.012 * k), Vector3.new(w / 2 + 0.006 * k, 0.03 * k, -0.04 * k), C.accent, "AttKnob"),
 	}
@@ -213,8 +215,20 @@ local function ownerOf(part: BasePart, model: Model, handle: BasePart): BasePart
 	return handle
 end
 
+-- the iron sights an optic replaces (rear group + front posts; front towers / bases stay on the barrel)
+local IRONS = { "^RearSight", "^RearBase$", "^RearBridge$", "^RearHinge$", "^RearPlate$", "^RearPost", "^RearWing", "^RearEar",
+	"^RearDrum", "^RearLeaf", "^RearWindage", "^FrontSightPost", "^FrontSightBlade", "^FrontSightBead", "^FrontSightDot",
+	"^FrontSightEar", "^FrontSightTip", "^FrontSightHood", "^FrontSightDetent", "^FrontEar", "^FrontDot", "^SightTip$" }
+local function isIron(p: BasePart): boolean
+	for _, pat in IRONS do
+		if p.Name:match(pat) then
+			return true
+		end
+	end
+	return false
+end
 local function isSight(p: BasePart): boolean
-	return p.Name:find("Sight") ~= nil or p.Name:find("Aperture") ~= nil
+	return isIron(p) or p.Name:find("Sight") ~= nil or p.Name:find("Aperture") ~= nil
 end
 
 -- the part's box extents along the grip axes: centre, half sizes (grip space)
@@ -293,7 +307,7 @@ function AttachModels.layout(gun: string)
 	-- optic: back over where the rear sight was (else the grip), on the highest non-sight part over the receiver
 	local rearZ = nil
 	for _, p in src:GetDescendants() do
-		if p:IsA("BasePart") and p.Name:match("^RearSight") then
+		if p:IsA("BasePart") and isIron(p) and p.Name:match("^Rear") then
 			local c = g:PointToObjectSpace(p.Position)
 			rearZ = if rearZ then math.max(rearZ, c.Z) else c.Z
 		end
@@ -330,14 +344,15 @@ function AttachModels.layout(gun: string)
 	-- mag: below the lowest piece of the Mag group, along that piece's own long axis
 	local mag = src:FindFirstChild("Mag", true)
 	if mag and mag:IsA("BasePart") then
+		-- (wide pieces only: a detent or a rib at the bottom gave a thin rod)
 		local lowest, low = mag, math.huge
 		local minY, maxY = math.huge, -math.huge
 		for _, p in { mag, unpack(mag:GetDescendants()) } do
 			if p:IsA("BasePart") and p.Transparency < 0.9 then
 				local c, h = extents(g, p)
 				minY, maxY = math.min(minY, c.Y - h.Y), math.max(maxY, c.Y + h.Y)
-				if c.Y < low then
-					lowest, low = p, c.Y
+				if c.Y - h.Y < low and h.X * 2 >= mag.Size.X * 0.6 and h.Z * 2 >= mag.Size.Z * 0.6 then
+					lowest, low = p, c.Y - h.Y
 				end
 			end
 		end
@@ -353,11 +368,8 @@ function AttachModels.layout(gun: string)
 		fwd = (fwd - ax * fwd:Dot(ax)).Unit
 		local bottomPos = lowest.Position + ax * axes[1][2] / 2
 		local frame = CFrame.fromMatrix(bottomPos, fwd:Cross(-ax), -ax) -- +Y = up the mag, -Z = forward
-		-- cross-section: the piece's other two sizes, the bigger one along the gun
-		local w, d = axes[2][2], axes[3][2]
-		if math.abs(axes[2][1]:Dot(fwd)) > math.abs(axes[3][1]:Dot(fwd)) then
-			w, d = d, w
-		end
+		-- cross-section: the mag body's (the Mag part: X across the gun, Z along it)
+		local w, d = mag.Size.X, mag.Size.Z
 		local owner = ownerOf(mag, src, handle)
 		out.Mag = { owner = owner.Name, rel = owner.CFrame:ToObjectSpace(frame), w = w, d = d, len = maxY - minY }
 	end
@@ -431,7 +443,7 @@ local function reticle(lens: BasePart, kind: string, face: Enum.NormalId?)
 end
 
 local function makePart(spec, folder): BasePart
-	local p = Instance.new("Part")
+	local p = Instance.new(if spec.wedge then "WedgePart" else "Part")
 	p.Name = spec.name
 	if spec.shape then
 		p.Shape = spec.shape
@@ -516,8 +528,7 @@ function AttachModels.apply(model: Model, gun: string, ids: { [string]: string }
 					info.sight = { rear = g:PointToObjectSpace(mountCF:PointToWorldSpace(sight.rear)), front = g:PointToObjectSpace(mountCF:PointToWorldSpace(sight.front)) }
 				end
 				for _, d in model:GetDescendants() do
-					if d:IsA("BasePart") and (d.Name:match("^RearSight") or d.Name == "SightTip"
-						or (d.Name:match("^FrontSight") and not d.Name:match("Base$"))) then
+					if d:IsA("BasePart") and isIron(d) then
 						hide(d)
 					end
 				end

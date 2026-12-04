@@ -244,7 +244,7 @@ def leaf(P, side, x0=0.0, z0=0.0):
     # hinge straps + knuckles on the hinge edge
     for y in (SY + 1.2, SY + 4.0, SY + 6.8):
         B(P, (1.7, .34, .07), (hx - side * .85, y, f - .1), 'steel', .015, base=.28)
-        _streak(P, hx - side * rng.uniform(.5, 1.4), y - .18, rng.uniform(.9, 2.0), .26, f - .012, 'laminate', .3, int(y * 13) + side)
+        _streak(P, hx - side * rng.uniform(.5, 1.4), y - .18, min(rng.uniform(.9, 2.0), y - .28 - SY), .26, f - .012, 'laminate', .3, int(y * 13) + side)
         P.add(at(cyl(.17, .9, 8), (hx + side * .05, y - .45, f + .02)), S('steel', base=.26, up=.1, jit=0), True)
         for k in (.3, .75, 1.2):
             P.add(at(cyl(.045, .04, 6), (hx - side * k, y, f - .15), (90, 0, 0)), S('steel', base=.4, up=0, jit=0))

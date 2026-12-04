@@ -1,6 +1,6 @@
 -- RESTORE LOADOUT (user 2026-12-04: "lose guns when reviving back into the round if your teammate wins the round ->
 -- have option pop up to give back guns as a robux micro transaction, cheap low robux cost (25)").
--- A survivor who dies mid-match has their guns noted (slots, levels, kills). When the next round brings them back
+-- A survivor who dies mid-match has their guns noted (slots, levels, kills) and loses them all. When the next round brings them back
 -- (Match.spawnPlayer), the starter gun + knife always come back free; if any other gun from that note is missing, the
 -- player gets an offer for OfferTime s (player attr RestoreOffer = server time it ends, RestoreGuns = "A, B"; the
 -- client's UI/RestorePopup shows it). Buying (Robux product Config/Market.RestoreLoadout, through Services/Receipts:
@@ -66,6 +66,12 @@ end
 
 -- Back in the round after dying: starter gun + knife always (free); an offer for anything else that was lost.
 function Restore.respawned(player)
+	-- (user 2026-12-04: "the revive still gives the players gun back") dying loses every gun: the slots kept the guns
+	-- through the respawn, so nothing was ever missing and the offer never showed. Back to the starter only; the note
+	-- (taken on death) is what RESTORE LOADOUT gives back.
+	if notes[player] then
+		Combat.loadout(player)
+	end
 	local start = player:GetAttribute("Starter")
 	start = if type(start) == "string" and Weapons[start] then start else Combat.startGun(player)
 	if not Combat.owns(player, start) then

@@ -261,3 +261,4 @@
 
 ## 2026-12-04 car-park climb (carpark-exploit)
 - User: "a glitch to get over barricade by the car park by standing on the top of the fences". The debris Seals stop at y 9 with 1-stud gaps to the 24-high borders, so from a 7-high top (stair-B skirt Wall120 / fence) a jump (JumpHeight 4, Ground Slam ~6) cleared them. Every edge needs player-only cover to y 24 with no gap >= 1 stud (player body is only 1.46 x 1.0): Remodel.climbCaps adds SealCaps (in the debris model, cleared with it) + Edge_LotDrive / AlleyGate / LaundryN / DriveSE. Scan for the class: Blockcast (CollisionGroup "Players", a 0.5-wide box at top+0.2..5) across every thin collider with a top of 4-13 in a Play server.
+- Restore Loadout: dying must strip guns to the starter (Combat.loadout) or the offer never shows; 'revive gives guns back' meant respawn after death (2026-12-04).

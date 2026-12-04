@@ -18,8 +18,8 @@ local DistantShot = {}
 local NEAR_OUT = { 48, 75 } -- the near layer fades out over these studs (its own roll-off ends at 60)
 local FAR_IN = { 45, 78 } -- the distant layer fades in over these
 local FAR_OUT = { 330, 400 } -- and out over these
-local LEVEL = 0.1 -- distant layer at 60 studs, x the take's own volume ...
-local DROP = 0.6 -- ... falling as (60 / d) ^ DROP
+local LEVEL = 0.15 -- distant layer at 60 studs, x the take's own volume ...
+local DROP = 0.5 -- ... falling as (60 / d) ^ DROP (0.1 / 0.6 measured ~0.01 at 300 studs on the pistol: too faint)
 local STUD_SECONDS = 0.28 / 343 -- sound travel time per stud
 
 -- per class: eq (low, mid, high dB), pitch x, gain x, reverb decay s
@@ -120,8 +120,14 @@ function DistantShot.play(gun: string?, fire: string?, from: Vector3)
 			-- a take with more shots after the first: fade it out after the first instead of a hard cut (a soft tail)
 			task.delay(cfg.Length / sound.PlaybackSpeed, function()
 				if s.token == token then
-					s.fade = TweenService:Create(sound, TweenInfo.new(0.45), { Volume = 0 })
-					s.fade:Play()
+					local fade = TweenService:Create(sound, TweenInfo.new(0.45), { Volume = 0 })
+					s.fade = fade
+					fade.Completed:Once(function(state)
+						if state == Enum.PlaybackState.Completed and s.token == token then
+							sound:Stop() -- (not playing on silently to the take's end)
+						end
+					end)
+					fade:Play()
 				end
 			end)
 		end

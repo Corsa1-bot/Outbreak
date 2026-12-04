@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Zombies = require(ReplicatedStorage.Shared.Config.Zombies)
 local Survivors = require(script.Parent.Survivors)
+local Shootables = require(script.Parent.Shootables)
 
 local Blast = {}
 
@@ -96,6 +97,8 @@ function Blast.splash(player: Player, cfg, pos: Vector3, scale: number, deal, st
 			hits += 1
 		end
 	end
+	-- shootable map pieces (the bunker door) in the burst: the same centre-to-edge falloff, measured to their collider
+	Shootables.splash(player, pos, s.Radius, s.Damage * scale, s.Edge)
 	if cfg.SelfDamage then
 		local _, root = Survivors.body(player)
 		if root and (root.Position - pos).Magnitude <= s.Radius and clear(pos, root.Position) then

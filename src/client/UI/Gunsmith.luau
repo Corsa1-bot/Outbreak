@@ -1,6 +1,6 @@
 -- The gunsmith bench (Last Stop Garage). The server's E prompt (Services/Gunsmith) answers { open = true, mat = CFrame }:
 -- the camera eases to a close bird's-eye view of the red mat, where your two guns lie (local clones with your skins and
--- fitted parts). The gun in focus gets a box per part slot (OPTIC / MUZZLE / UNDERBARREL / MAGAZINE) with a leader line
+-- fitted parts), side by side, framed together. The gun in focus (tabs, 1 / 2, or a click on it) gets a box per part slot (OPTIC / MUZZLE / UNDERBARREL / MAGAZINE) with a leader line
 -- to where that part goes: "+" when empty, the part's name when fitted. Click a box (or the gun near it) to list that
 -- slot's parts on the right: name, price, stat bars, BUY / EQUIP / REMOVE; power-only parts read TURN ON POWER until
 -- workspace Power is on. Every buy / fit is asked of the server. E / Backspace / Esc / LEAVE hands the camera back
@@ -236,8 +236,8 @@ local function layGun(i, name)
 		end
 	end
 	local mid = (lo + hi) / 2
-	-- its spot: gun 1 toward the wall, gun 2 toward you, resting on the mat
-	local spot = mat.Position + up * (if i == 1 then 0.48 else -0.48)
+	-- resting on the mat at its middle (spread() then sets them side by side)
+	local spot = mat.Position
 	local move = Vector3.new(spot.X - mid.X, mat.Position.Y + 0.004 - lo.Y, spot.Z - mid.Z)
 	model:PivotTo(model:GetPivot() + move)
 	g.center = mid + move
@@ -246,6 +246,28 @@ local function layGun(i, name)
 	model.Name = "Gunsmith_" .. name
 	model.Parent = workspace.CurrentCamera
 	return g
+end
+
+-- side by side across the mat (gun 1 left, gun 2 right, a gap between), and the view that frames them both
+local GAP = 0.35
+local overview = nil -- { center, len, hgt }
+local function spread()
+	local total = 0
+	for _, g in guns do
+		total += g.len
+	end
+	total += GAP * math.max(#guns - 1, 0)
+	local at = -total / 2
+	local hgt = 0
+	for _, g in guns do
+		local want = mat.Position + right * (at + g.len / 2)
+		local shift = Vector3.new(want.X - g.center.X, 0, want.Z - g.center.Z)
+		g.model:PivotTo(g.model:GetPivot() + shift)
+		g.center += shift
+		at += g.len + GAP
+		hgt = math.max(hgt, g.hgt)
+	end
+	overview = { center = Vector3.new(mat.Position.X, guns[1] and guns[1].center.Y or mat.Position.Y, mat.Position.Z), len = total, hgt = hgt }
 end
 
 local function clearGuns()
@@ -479,9 +501,11 @@ local function drawCallouts(camera: Camera)
 	local bw, bh = 236 * s, 62 * s
 	-- the gun's screen top / bottom (its measured height on the mat: a world bounding box of the tilted model ran wide)
 	local top, bottom = math.huge, -math.huge
-	if g then
-		top = camera:WorldToViewportPoint(g.center + up * (g.hgt / 2)).Y
-		bottom = camera:WorldToViewportPoint(g.center - up * (g.hgt / 2)).Y
+	-- (rows clear the taller of the two guns: they lie side by side)
+	local frame = overview or g
+	if frame then
+		top = camera:WorldToViewportPoint(frame.center + up * (frame.hgt / 2)).Y
+		bottom = camera:WorldToViewportPoint(frame.center - up * (frame.hgt / 2)).Y
 	end
 	local placed = { top = {}, bottom = {} }
 	for _, sl in A.Slots do
@@ -562,7 +586,7 @@ local function viewFor(camera: Camera, g): CFrame
 	local tanV = math.tan(math.rad(FOV / 2))
 	-- pixels per stud: the gun fills about half the space left of the panel, a third of the height at most, and the
 	-- camera stays 1.5 studs up (a pistol filled the screen and blew the mat's weave up)
-	local pps = math.min(regionW * 0.5 / math.max(g.len, 0.4), vp.Y * 0.32 / math.max(g.hgt, 0.2), (vp.Y / 2) / (tanV * 1.5))
+	local pps = math.min(regionW * (if #guns > 1 then 0.86 else 0.5) / math.max(g.len, 0.4), vp.Y * 0.32 / math.max(g.hgt, 0.2), (vp.Y / 2) / (tanV * 1.5))
 	local h = (vp.Y / 2) / (tanV * pps)
 	local dx = regionW / 2 - vp.X / 2 -- the gun's screen x from the middle (negative: left of centre)
 	local c = g.center - right * (dx / pps)
@@ -639,8 +663,13 @@ function Bench.show(matCF: CFrame)
 	up = best
 	right = up:Cross(Vector3.yAxis)
 	for i, name in list do
-		guns[i] = layGun(i, name)
+		table.insert(guns, layGun(i, name))
 	end
+	if #guns == 0 then
+		Bench.open = false
+		return
+	end
+	spread()
 	focus = 1
 	slot = "Optic"
 	pick = nil
@@ -771,8 +800,7 @@ function Bench.show(matCF: CFrame)
 			finish()
 			return
 		end
-		local gi = current()
-		local target = if gi then viewFor(camera, gi) else cur
+		local target = if overview then viewFor(camera, overview) else cur
 		if session.closing then
 			-- ease back to the live first-person view, then let go
 			-- (the camera module reads our CFrame back each frame, so the look you had is put back by hand)

@@ -6,7 +6,7 @@
 --                         default one a purple type of colour ... not too intense"), purple lightning with thunder, and
 --                         the same rain in dark red
 -- Everything is parts / particles / colour grading: no images uploaded. Rain lands on whatever is above it (a cached
--- height per 4-stud column), so it falls past windows and doorways and never inside.
+-- height per 2-stud column), so it falls past windows and doorways and never inside.
 -- Weather.start(kind, model) when a boss arrives, Weather.stop(model) when it dies or leaves; Weather.step(model, pos)
 -- on each of its footfalls.
 local Lighting = game:GetService("Lighting")
@@ -46,9 +46,9 @@ local FALL = Vector3.new(3, -58, 1.5) -- studs/s, a slight slant (user 2026-12-0
 local TILT = CFrame.lookAt(Vector3.zero, FALL) * CFrame.Angles(-math.pi / 2, 0, 0) -- the streak's long axis along FALL
 local HIDE = CFrame.new(0, -1e4, 0)
 
--- the first solid surface straight down each 4-stud column (roof, awning, tree, ground): rain stops there. The map
+-- the first solid surface straight down each 2-stud column (roof, awning, tree, ground): rain stops there. The map
 -- doesn't move, so a column is cast once. Invisible blockers (player walls, seal caps) and characters are fallen through.
-local CELL = 4
+local CELL = 2 -- (4 let a few drops fall just under roof edges)
 local lands = {}
 local downParams = RaycastParams.new()
 downParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -184,7 +184,7 @@ function Weather.start(kind: string?, model: Model)
 			-- a soft purple over everything, the sky's own moon included (a white disc: the grade tints it lavender)
 			grade.TintColor = Color3.new(1, 1, 1)
 			grade.Enabled = true
-			tween(grade, 4, { TintColor = Color3.fromRGB(226, 208, 255), Contrast = 0.06, Saturation = -0.02 })
+			tween(grade, 4, { TintColor = Color3.fromRGB(222, 200, 255), Contrast = 0.06, Saturation = -0.02 })
 			-- and the light itself leans purple: ambient + the fog, half-way there, put back when he dies
 			a.restore = { { Lighting, { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient } } }
 			tween(Lighting, 4, {
@@ -195,8 +195,8 @@ function Weather.start(kind: string?, model: Model)
 			if atm then
 				table.insert(a.restore, { atm, { Color = atm.Color, Decay = atm.Decay } })
 				tween(atm, 4, {
-					Color = atm.Color:Lerp(Color3.fromRGB(104, 72, 138), 0.5),
-					Decay = atm.Decay:Lerp(Color3.fromRGB(78, 48, 104), 0.5),
+					Color = atm.Color:Lerp(Color3.fromRGB(104, 72, 138), 0.6),
+					Decay = atm.Decay:Lerp(Color3.fromRGB(78, 48, 104), 0.6),
 				})
 			end
 			local s = Sfx.loop("RainHeavy")

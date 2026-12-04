@@ -49,6 +49,7 @@ local track = new("ScrollingFrame", {
 	ScrollBarThickness = 3, ScrollBarImageColor3 = Theme.Khaki, ScrollingDirection = Enum.ScrollingDirection.X,
 	CanvasSize = UDim2.fromOffset(#Pass.Tiers * COL + 6, 0), Parent = box,
 })
+require(script.Parent.DragScroll).attach(track) -- wheel + click-and-drag
 
 local cells = {}
 local function rewardCell(item, x, y, premium)

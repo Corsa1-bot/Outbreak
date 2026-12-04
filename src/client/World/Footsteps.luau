@@ -1,5 +1,7 @@
 -- Player footsteps (Config/Footsteps): one step per stride of ground covered, so they match the pace (walk / sprint /
--- crouch), never while airborne or barely moving. Your own steps are 2D; other players' play at their feet (3D).
+-- crouch), never while airborne or barely moving, sliding or dashing (user 2026-12-03: "when sliding i can still hear
+-- my footsteps"): yours from Combat/Ability, other players' from their Pose slide flag (FX/Others) and a speed cap
+-- (a dash is far past a sprint). Your own steps are 2D; other players' play at their feet (3D).
 -- Roblox's default "Running" loop is muted. Style = workspace attr StepStyle (admin STEPS +) or Config Default.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +10,10 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config.Footsteps)
 local Movement = require(ReplicatedStorage.Shared.Config.Movement)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local Ability = require(script.Parent.Parent.Combat.Ability)
+
+local SLIDE_FLAG = 4 -- FX/Others FLAGS.Slide in char attr Pose
+local OFF_MOVES = { Slide = true, Dash = true }
 
 -- ownPhase: the local player's stride count + how far into the next one (a step lands on each whole number);
 -- Camera/SprintCam locks its head bob to it
@@ -102,7 +108,12 @@ function Footsteps.start()
 			w.last = pos
 			local speed = moved / math.max(dt, 1e-3)
 			local grounded = w.hum.FloorMaterial ~= Enum.Material.Air and w.hum.Health > 0
-			if not grounded or speed < Config.MinSpeed or moved > 6 then -- (a teleport is not a stride)
+			local own = w.player == me
+			local base = w.player:GetAttribute("BaseWalkSpeed") or 16
+			local gliding = (own and (OFF_MOVES[Ability.kind() or ""] == true))
+				or (not own and bit32.band(character:GetAttribute("Pose") or 0, SLIDE_FLAG) ~= 0)
+				or speed > base * Movement.SprintMult * 1.4 -- (no stride is that fast: a dash or a slide's burst)
+			if not grounded or gliding or speed < Config.MinSpeed or moved > 6 then -- (a teleport is not a stride)
 				-- half a stride banked: the first step after starting comes quickly
 				w.travelled = math.min(w.travelled, (Config.Stride.Walk or 7) * 0.5)
 				continue

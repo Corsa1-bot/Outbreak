@@ -14,9 +14,9 @@ local AttachModels = {}
 local OWNERS = { "Slide", "Mag", "Bolt", "Pump", "Barrels" } -- (Rig.weapon's moving groups that can carry a mount)
 
 -- per gun: slot -> CFrame offset in mount space (+Y up, -Z forward), for anything the measure gets wrong
-local FIX = {
-	SMG = { Under = CFrame.new(0, 0, -0.06) },
-}
+local FIX = {}
+-- per gun: move the under-barrel point along the barrel before it is measured (+ = back toward the grip)
+local UNDER_Z = { SMG = 0.12 }
 -- per gun size of the pieces (small guns get smaller ones)
 local SCALE = { Pistol = 0.85, Sovereign = 0.9, Vandal = 0.85, Warden = 0.9 }
 
@@ -344,6 +344,7 @@ function AttachModels.layout(gun: string)
 		local muzzleZ = mz and g:PointToObjectSpace(mz.WorldPosition).Z or guardZ - 0.3
 		uz = (guardZ + muzzleZ) / 2
 	end
+	uz += UNDER_Z[gun] or 0
 	local _, bottom, _, bottomPart = column(src, g, uz - 0.04, uz + 0.04, 0.015, function(p)
 		return p.Name:match("^Guard") ~= nil or p.Name:match("^Trigger") ~= nil or isSight(p)
 	end)

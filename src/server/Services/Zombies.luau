@@ -123,8 +123,51 @@ end
 -- KillKnock / KillHead, set by Zombie/Damage). No stagger before it any more: #442's 0.32 s anchored buckle was the
 -- delay players saw, plus the replication wait that the killer's own instant copy (client World/Ragdolls) now covers.
 -- The corpse belongs to the killer's client (KillerId), so it carries on from that copy.
+-- Bodies on the ground: piles go sooner (Config.CorpsePile): a heap of ragdolls is what dropped the frame rate.
+local corpses = {} -- { model, pos, dieAt }, oldest first
+local function trackCorpse(zombie: Model)
+	local cfg = Config.CorpsePile
+	local now = os.clock()
+	local pos = zombie:GetPivot().Position
+	local near = {}
+	for _, c in corpses do
+		if (c.pos - pos).Magnitude <= cfg.Radius then
+			table.insert(near, c)
+		end
+	end
+	local life = Config.CorpseTime
+	local extra = #near - cfg.Start
+	if extra > 0 then
+		life = math.max(cfg.Min, life - extra * cfg.PerBody)
+		for _, c in near do -- the pile already there goes no later than the new body
+			c.dieAt = math.min(c.dieAt, now + life)
+		end
+	end
+	table.insert(corpses, { model = zombie, pos = pos, dieAt = now + life })
+	-- too many bodies map-wide: the oldest go now
+	local over = #corpses - cfg.Cap
+	for i = 1, math.max(0, over) do
+		corpses[i].dieAt = math.min(corpses[i].dieAt, now)
+	end
+end
+
+task.spawn(function()
+	while true do
+		task.wait(0.25)
+		local now = os.clock()
+		for i = #corpses, 1, -1 do
+			local c = corpses[i]
+			if now >= c.dieAt or not c.model.Parent then
+				table.remove(corpses, i)
+				c.model:Destroy()
+			end
+		end
+	end
+end)
+
 local function onDeath(zombie: Model)
-	task.delay(Config.CorpseTime, function()
+	step("corpse", trackCorpse, zombie)
+	task.delay(Config.CorpseTime + 1, function() -- backstop if the tracker ever failed
 		zombie:Destroy()
 	end)
 	step("ragdoll", function()

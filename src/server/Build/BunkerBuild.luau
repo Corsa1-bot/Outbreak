@@ -410,8 +410,8 @@ local function carve()
 		local cf = HEAD * CFrame.new(0, (top + bottom) / 2, z)
 		T:FillBlock(cf, Vector3.new(2 * SH + 2 + 8, top - bottom, 2.2), Enum.Material.Air)
 	end
-	local cf = HEAD * CFrame.new(0, -12, ZE + ROOM_D / 2)
-	T:FillBlock(cf, Vector3.new(ROOM_W + 2 + 8, 16, ROOM_D + 2 + 8), Enum.Material.Air)
+	local cf = HEAD * CFrame.new(0, -10, ZE + ROOM_D / 2) -- up to y 0: voxel smoothing pulls a -4 top down into the ceiling
+	T:FillBlock(cf, Vector3.new(ROOM_W + 2 + 8, 20, ROOM_D + 2 + 8), Enum.Material.Air)
 end
 
 local function zone(level)

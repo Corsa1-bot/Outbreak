@@ -486,6 +486,10 @@ def mound_h(x, z, seed=4):
     g = max(0.0, 1 - (ax / 25) ** 2.2)
     h = 15.6 * f * g + 1.2 * PL.nz(x * .18, 0, z * .18, 1, seed) - .4
     front = 2.7 if ax < HW else wing_z(ax)
+    if ax < HW and 0 <= z < front:
+        # inside the headwall's thickness: the coping height, so the grid's rise to the heap happens above the coping
+        # (Play check 2026-12-04: from -2.5 it made a steep face right across the landing behind the doors)
+        return arch_y(ax) + .5
     if z < front: return -2.5
     if ax > HW - 1: h = min(h, wing_top(ax) + .2 + .9 * (z - front))
     if ax > HW + WING[0]: h = min(h, (z - (WING[1] + 1.5)) * .8 + .3)
@@ -495,7 +499,11 @@ def mound_h(x, z, seed=4):
 def mound(P):
     def shade(c, n):
         return ('teal', .38) if n.y > .55 else ('dirt', .42)
-    P.add(PL.grid(-27, 27, -4, 33, 36, 28, mound_h), SF(shade, up=.08))
+    bm = PL.grid(-27, 27, -4, 33, 36, 28, mound_h)
+    # no grid faces inside / in front of the headwall: seen through the door opening they made a wall across the landing
+    cut = [f for f in bm.faces if abs(f.calc_center_median().x) < HW and f.calc_center_median().z < 2.7]
+    bmesh.ops.delete(bm, geom=cut, context='FACES')
+    P.add(bm, SF(shade, up=.08))
 
 
 # lead review: big chunky faceted grey boulders stacked on and round the headwall, varied sizes, a couple

@@ -267,3 +267,5 @@
 - Boss rain: never switch all rain off on a camera roof check; wrap the drop box round the camera, land per column (2026-12-04).
 - Bunker kit render came out mirrored against the ref: seen from the front (-Z) prop +X is screen LEFT; place left/right details by screen side before modelling (2026-12-04).
 - No red streaks/patches on props (they read as blood, moderation history): rust = 'laminate' brown, soft and wide (2026-12-04).
+- Underground rooms: carve terrain air well above the ceiling (voxel smoothing pulls a box top down ~2 studs into the room); a heightfield mound must not keep faces across a doorway.
+- Studio dev shots (DevShot) must start at the player's head, not the camera (the Scriptable test camera fails the server's origin check).

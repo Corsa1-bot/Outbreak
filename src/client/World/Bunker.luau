@@ -103,9 +103,10 @@ local function makeRotor(beacon: Model)
 		a1.Parent = rotor
 		local b = Instance.new("Beam")
 		b.Attachment0, b.Attachment1 = a0, a1
-		b.Width0, b.Width1, b.FaceCamera, b.LightEmission, b.LightInfluence = 0.5, 7, true, 1, 0
+		b.Width0, b.Width1, b.FaceCamera, b.LightEmission, b.LightInfluence = 0.4, 5, true, 1, 0
 		b.Color = ColorSequence.new(RED)
-		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.6, 0.85), NumberSequenceKeypoint.new(1, 1) })
+		-- (Play check: at 0.55 the fans washed the whole screen pink up close)
+		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.6, 0.92), NumberSequenceKeypoint.new(1, 1) })
 		b.Segments, b.Enabled = 4, false
 		b.Parent = rotor
 		table.insert(beams, b)

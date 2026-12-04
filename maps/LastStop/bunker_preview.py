@@ -15,15 +15,15 @@ def scene():
     w = bpy.data.worlds.new('W'); sc.world = w; bg = w.node_tree.nodes['Background']
     bg.inputs[0].default_value = (.05, .07, .1, 1); bg.inputs[1].default_value = .4
     sc.render.resolution_x, sc.render.resolution_y = 1280, 720
-    for fn in (K.bunker_head, K.bunker_shaft, K.bunker_room, K.bunker_apron, K.bunker_mound, K.bunker_rocks):
+    for fn in (K.bunker_head, K.bunker_shaft, K.bunker_room, K.bunker_apron) + (() if 'nomound' in os.environ.get('PV', '') else (K.bunker_mound, K.bunker_rocks)):
         K.G.to_kit(fn(), sc.collection)
     for s in (-1, 1):
         P = K.Prop('B%d' % s); x = s * K.BEACON_X; K.beacon(P, x, K.arch_y(x) + .85, .4); K.G.to_kit(P, sc.collection)
-    if any(a.startswith('front') for a in A):          # a moonlit key + a fill for the outside shots
+    if any(a.startswith('front') or a == 'open' for a in A):          # a moonlit key + a fill for the outside shots
         sun = bpy.data.objects.new('S', bpy.data.lights.new('S', 'SUN')); sun.data.energy = 2.2; sun.data.color = (.8, .86, 1)
         sun.rotation_euler = (math.radians(55), 0, math.radians(-30)); sc.collection.objects.link(sun)
         light(sc, (0, 7, -9), 900)
-    for s in (-1, 1):
+    for s in (-1, 1) if 'open' not in A else ():
         P = K.Prop('L%d' % s); K.leaf(P, s, s * (K.LEAF_W / 2 + .05), .95); K.G.to_kit(P, sc.collection)
     for z, y in K.SHAFT_LAMPS: light(sc, (K.SH - .8, y, z), 120)
     for x, y, z in K.ROOM_LAMPS: light(sc, (x - (1 if x > 0 else -1) * .8, y, z), 260)
@@ -43,6 +43,6 @@ def shot(sc, name, loc, tgt, lens=20):
 sc = scene()
 F = K.FLOOR
 SHOTS = {'shaft': ((0, K.SY + 5.2, 3.6), (0, F + 2, K.ZE)), 'room': ((0, F + 5.2, K.ZE + 1.5), (0, F + 2.5, K.ZE + K.ROOM_D)),
-         'front': ((0, 6.0, -30), (0, 6.2, 2)), 'front3q': ((-17, 7.0, -24), (0, 5.5, 2)),
+         'front': ((0, 6.0, -30), (0, 6.2, 2)), 'open': ((1.5, 6.0, -3.5), (0, -5, 18)), 'front3q': ((-17, 7.0, -24), (0, 5.5, 2)),
          'roomback': ((-10, F + 5.2, K.ZE + K.ROOM_D - 2), (6, F + 2, K.ZE + 2)), 'up': ((1.5, F + 5.2, K.ZE + 2), (0, K.SY + 4, 2))}
 for a in A: shot(sc, a, *SHOTS[a])

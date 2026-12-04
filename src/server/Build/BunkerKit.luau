@@ -35,13 +35,13 @@ M.Parts = {
 	["BunkerHead_C10"] = { "Rubber", 22, 22, 22, -0.0000, 6.8000, -0.0180 },
 	["BunkerHead_C11"] = { "Plastic", 132, 22, 44, -7.3500, 8.4000, -0.2455 },
 	["BunkerHead_C2"] = { "Metal", 66, 66, 66, -1.3000, 6.5857, 0.1350 },
-	["BunkerHead_C3"] = { "Concrete", 88, 88, 88, -0.0000, 5.7224, -0.8530 },
-	["BunkerHead_C4"] = { "Plaster", 198, 176, 154, -0.0000, 5.4500, -0.9000 },
+	["BunkerHead_C3"] = { "Plaster", 198, 176, 154, -0.0000, 5.4500, -0.9000 },
+	["BunkerHead_C4"] = { "Concrete", 88, 88, 88, -3.5166, 5.4224, -0.8530 },
 	["BunkerHead_C5"] = { "Wood", 88, 66, 44, -0.6132, 5.8172, -0.3320 },
 	["BunkerHead_C6"] = { "Metal", 110, 110, 132, -0.8250, 8.6657, 0.2650 },
 	["BunkerHead_C7"] = { "Plaster", 176, 154, 132, 0.8250, 10.0148, -0.0090 },
 	["BunkerHead_C8"] = { "Concrete", 132, 132, 132, 0.0200, 10.0450, -0.3000 },
-	["BunkerHead_C9"] = { "Plaster", 220, 198, 176, -7.3500, 8.4075, -0.2000 },
+	["BunkerHead_C9"] = { "Plaster", 220, 198, 176, -6.3481, 7.3000, -0.9000 },
 	["BunkerMound_C0"] = { "Grass", 44, 88, 88, -0.0000, 6.7468, 14.5000 },
 	["BunkerMound_C1"] = { "Ground", 66, 66, 44, -0.0000, 6.7247, 1.2857 },
 	["BunkerRocks_C0"] = { "Slate", 110, 110, 110, -0.1131, 7.4634, 2.6980 },
@@ -70,5 +70,5 @@ M.Parts = {
 }
 M.Tips = {
 }
-M.Tris = { ["BunkerHead"] = 2380, ["BunkerDoorL"] = 1102, ["BunkerDoorR"] = 1164, ["BunkerApron"] = 584, ["BunkerBeacon"] = 572, ["BunkerShaft"] = 1444, ["BunkerRoom"] = 1224, ["BunkerMound"] = 2016, ["BunkerRocks"] = 542 }
+M.Tris = { ["BunkerHead"] = 2380, ["BunkerDoorL"] = 1102, ["BunkerDoorR"] = 1164, ["BunkerApron"] = 584, ["BunkerBeacon"] = 572, ["BunkerShaft"] = 1444, ["BunkerRoom"] = 1224, ["BunkerMound"] = 1876, ["BunkerRocks"] = 542 }
 return M

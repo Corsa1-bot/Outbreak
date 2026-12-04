@@ -67,6 +67,10 @@ function Rounds.groupDelay(r: number, group: number): number
 end
 
 -- Pick "Walk" / "Jog" / "Sprint" for a walker this round.
+-- The bunker breach (Services/Bunker, user 2026-12-04 "zombies begin coming very fast spawn for that round"): the rest
+-- of that round gets Extra more zombies per player, spawn gaps x DelayMult and AliveAdd more on the map at once.
+Rounds.Rush = { Extra = 6, DelayMult = 0.3, AliveAdd = 8 }
+
 function Rounds.speed(r: number): string
 	local roll = math.random()
 	if r >= 8 and roll < math.min(0.8, 0.3 + 0.1 * (r - 8)) then

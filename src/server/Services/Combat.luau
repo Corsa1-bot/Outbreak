@@ -13,6 +13,7 @@ local Blast = require(script.Parent.Blast)
 local KnifeSlot = require(ReplicatedStorage.Shared.Modules.KnifeSlot)
 local Kill = require(ReplicatedStorage.Shared.Modules.Kill)
 local ClientLog = require(script.Parent.ClientLog)
+local Shootables = require(script.Parent.Shootables)
 
 local Combat = {}
 local last = {}
@@ -217,6 +218,22 @@ function Combat.loadout(player)
 	Combat.give(player, start, 1)
 end
 
+-- Pack-a-Punch (Services/Bunker): the held weapon's next Weapons.Levels level now (a gun's mag grows with it, and it
+-- comes back full). False if it is already at the top.
+function Combat.levelUp(player, name: string): boolean
+	local level = player:GetAttribute("Level_" .. name) or 1
+	local nextLevel = Weapons.Levels[level + 1]
+	if not nextLevel or not (gun(name) or melee(name)) then
+		return false
+	end
+	player:SetAttribute("Kills_" .. name, math.max(player:GetAttribute("Kills_" .. name) or 0, nextLevel.Kills))
+	player:SetAttribute("Level_" .. name, level + 1)
+	if gun(name) then
+		Combat.fill(player, name)
+	end
+	return true
+end
+
 local function addKill(player, name)
 	local kills = (player:GetAttribute("Kills_" .. name) or 0) + 1
 	player:SetAttribute("Kills_" .. name, kills)
@@ -235,8 +252,31 @@ local function addKill(player, name)
 end
 
 -- One bullet/pellet hitting `hit` at `hitPos`; returns true if it landed on a live zombie.
+local function shootableHit(player, cfg, name, origin, dir, hit, hitPos, scale)
+	local target = Shootables.of(hit)
+	if not target or not target:GetAttribute("Armed") then
+		return
+	end
+	local to = hitPos - origin
+	if to.Magnitude > cfg.Range or to.Magnitude < 0.01 or to.Unit:Dot(dir) < 0.97 or Shootables.reach(hit, hitPos) > 2 then
+		ClientLog.reject(player, "aim")
+		return
+	end
+	if workspace:Raycast(origin, to - to.Unit * 0.5, mapParams()) then
+		ClientLog.reject(player, "wall")
+		return
+	end
+	local f = cfg.Falloff
+	local share = f and 1 - (1 - f[3]) * math.clamp((to.Magnitude - f[1]) / (f[2] - f[1]), 0, 1) or 1
+	Shootables.damage(player, target, cfg.Damage * share * scale * (Combat.level(player, name).Damage or 1) * Upgrades.stat(player, "DamageMult"))
+end
+
 local function bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale)
-	if typeof(hit) ~= "Instance" or typeof(hitPos) ~= "Vector3" or not hit:IsA("BasePart") or not hit:IsDescendantOf(workspace.Zombies) then
+	if typeof(hit) ~= "Instance" or typeof(hitPos) ~= "Vector3" or not hit:IsA("BasePart") then
+		return false
+	end
+	if not hit:IsDescendantOf(workspace.Zombies) then
+		shootableHit(player, cfg, name, origin, dir, hit, hitPos, scale) -- the bunker door (Services/Shootables)
 		return false
 	end
 	local to = hitPos - origin
@@ -563,6 +603,14 @@ local function onMelee(player, name, hits, move)
 	local big = m ~= nil and m.Big == true
 	local seen, stuck = {}, false
 	for _, h in hits do
+		local hit = type(h) == "table" and h[1]
+		local target = typeof(hit) == "Instance" and hit:IsA("BasePart") and Shootables.of(hit)
+		if target and not seen[target] and Shootables.reach(hit, head.Position) <= cfg.Range + 4 then
+			seen[target] = true -- the bunker door takes a swing like a zombie would (no OneShot: that's for health pools)
+			Shootables.damage(player, target, damage)
+		end
+	end
+	for _, h in hits do
 		local hit, hitPos = type(h) == "table" and h[1], type(h) == "table" and h[2]
 		if typeof(hit) == "Instance" and hit:IsA("BasePart") and hit:IsDescendantOf(workspace.Zombies) then
 			if not Gore.piece(hit) and hit.Parent:IsA("BasePart") and Gore.piece(hit.Parent) then
@@ -637,6 +685,13 @@ local function onKnife(player, hit, hitPos, name, move)
 		return
 	end
 	toOthers(player, { shooter = player, gun = "Knife", swing = true }) -- (every stab shows, hit or miss)
+	local target = typeof(hit) == "Instance" and hit:IsA("BasePart") and Shootables.of(hit)
+	if target then
+		if Shootables.reach(hit, root.Position) <= cfg.Range * Upgrades.stat(player, "KnifeRangeMult") + 4 then
+			Shootables.damage(player, target, cfg.Damage * Upgrades.stat(player, "KnifeDamageMult"))
+		end
+		return
+	end
 	if typeof(hit) ~= "Instance" or not hit:IsA("BasePart") or not hit:IsDescendantOf(workspace.Zombies) then
 		return
 	end

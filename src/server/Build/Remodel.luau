@@ -106,10 +106,12 @@ local function style(p: MeshPart, info)
 end
 
 -- The importer may turn / move / rescale the whole thing: the kit knows where every part's centre belongs.
-function Remodel.assemble(imported: Instance): string
+-- kit / folderName: another generated kit (Build/BunkerKit -> ServerStorage.BunkerKit); default the remodel kit.
+function Remodel.assemble(imported: Instance, kit, folderName: string?): string
+	kit, folderName = kit or Kit, folderName or "RemodelKit"
 	local found, at, want = {}, Vector3.zero, Vector3.zero
 	for _, p in imported:GetDescendants() do
-		local info = p:IsA("MeshPart") and Kit.Parts[p.Name]
+		local info = p:IsA("MeshPart") and kit.Parts[p.Name]
 		if info then
 			table.insert(found, { p = p, info = info, to = Vector3.new(info[5], info[6], info[7]) })
 		end
@@ -139,12 +141,12 @@ function Remodel.assemble(imported: Instance): string
 		end
 	end
 	assert(bestErr / #found < 0.002, "remodel parts don't line up (an older upload?), mean error " .. bestErr / #found)
-	local folder = ServerStorage:FindFirstChild("RemodelKit")
+	local folder = ServerStorage:FindFirstChild(folderName)
 	if folder then
 		folder:Destroy()
 	end
 	folder = Instance.new("Folder")
-	folder.Name = "RemodelKit"
+	folder.Name = folderName
 	folder.Parent = ServerStorage
 	for _, f in found do
 		local name = f.p.Name:gsub("_C%d+$", ""):gsub("_Glow_%a+$", "")
@@ -1149,7 +1151,10 @@ function Remodel.apply(level: Instance): string
 	local joined = joinFences(level)
 	windows(level)
 	seams(level)
-	return "fences " .. n .. " joined " .. joined .. " cars " .. cars(folder, level)
+	-- the bunker (Build/BunkerBuild, user 2026-12-04) goes in last: it cuts the fence notch into the finished fences and
+	-- splits the east edge caps climbCaps made. A level rebuild (BuildLevel2.build) keeps it this way.
+	local bunker = if ServerStorage:FindFirstChild("BunkerKit") then require(script.Parent.BunkerBuild).apply(level) else "no BunkerKit"
+	return "fences " .. n .. " joined " .. joined .. " cars " .. cars(folder, level) .. "; " .. bunker
 end
 
 return Remodel

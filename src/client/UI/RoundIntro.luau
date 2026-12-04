@@ -378,20 +378,24 @@ local function crackle(time, strength)
 	radio.BackgroundTransparency = 0.2
 end
 
-local function radioComm(stop)
+-- a call: { Sound, Chunks = { {start s, text}, ... }, Words = { {from, to}, ... }, VoiceEnd } (times from the clip start)
+local INTRO = { Sound = "RadioIntro", Chunks = CHUNKS, Words = WORDS, VoiceEnd = VOICE_END }
+
+local function radioComm(stop, line)
+	line = line or INTRO
 	radio.Visible = true
 	fadeTo(radioLooks, true, 0.12)
 	radio.Position = UDim2.new(0.03, -30, 0.6, 0)
 	TweenService:Create(radio, TweenInfo.new(0.25, Enum.EasingStyle.Quart), { Position = UDim2.fromScale(0.03, 0.6) }):Play()
 	Sfx.duck("Music", 0.3, 0.25)
-	local voice = Sfx.play("RadioIntro")
+	local voice = Sfx.play(line.Sound)
 	if not voice then
 		Sfx.play("RadioSquelch") -- (the voice clip carries its own squelch; until it is uploaded, the pack's one)
 	end
 	task.spawn(crackle, 0.22, 1)
 	local t0 = os.clock()
 	-- the subtitle: fades in with the first chunk, swaps text with a quick dip between chunks, fades out after the call
-	for i, chunk in CHUNKS do
+	for i, chunk in line.Chunks do
 		task.delay(chunk[1] - (if i > 1 then 0.12 else 0), function()
 			if i > 1 then
 				TweenService:Create(caption, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { TextTransparency = 1 }):Play()
@@ -404,12 +408,12 @@ local function radioComm(stop)
 			end
 		end)
 	end
-	task.delay(VOICE_END + SUB_AFTER, showSubtitle, false)
+	task.delay(line.VoiceEnd + SUB_AFTER, showSubtitle, false)
 	-- waves pulse, the lamp and signal bars jitter while the voice speaks
 	while not stop.now do
 		local t = os.clock() - t0
 		local talking = false
-		for _, w in WORDS do
+		for _, w in line.Words do
 			if t >= w[1] and t <= w[2] + 0.1 then
 				talking = true
 				break
@@ -437,6 +441,7 @@ local function radioComm(stop)
 end
 
 local RoundIntro = {}
+local introOn = false -- the round-1 intro is playing (a mid-match call waits for it)
 
 -- Yields for the whole intro (UI/RoundFlow runs it in its queue). data = the round-1 Start event.
 function RoundIntro.play(data)
@@ -452,6 +457,7 @@ function RoundIntro.play(data)
 		task.wait(0.05)
 	end
 	gui.Enabled = true
+	introOn = true
 	player:SetAttribute("FlowBusy", true)
 	local t0 = os.clock()
 	local function waitUntil(t)
@@ -527,7 +533,39 @@ function RoundIntro.play(data)
 	end
 	hideAll()
 	gui.Enabled = false
+	introOn = false
 	player:SetAttribute("FlowBusy", false)
+end
+
+-- A mid-match radio call (World/Bunker: the bunker calls), same panel + subtitle as the intro's; queued, one at a time,
+-- after the intro if it's playing. line = { Sound, Chunks, Words, VoiceEnd } (see INTRO).
+local queue, calling = {}, false
+function RoundIntro.radio(line)
+	table.insert(queue, line)
+	if calling then
+		return
+	end
+	calling = true
+	task.spawn(function()
+		while #queue > 0 do
+			local l = table.remove(queue, 1)
+			while introOn do
+				task.wait(0.2)
+			end
+			if not player:GetAttribute("InMenu") then
+				gui.Enabled = true
+				local stop = { now = false }
+				task.delay(l.VoiceEnd + 0.45, function()
+					stop.now = true
+				end)
+				radioComm(stop, l)
+				if not introOn then
+					gui.Enabled = false
+				end
+			end
+		end
+		calling = false
+	end)
 end
 
 -- never over the menu

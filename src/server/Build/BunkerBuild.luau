@@ -510,11 +510,14 @@ function BunkerBuild.apply(level: Instance): string
 		kit(name, HEAD, root)
 	end
 	-- the boulders collide as their own shape (review: walk-into rocks; cylinders stuck out of the lumpy stones).
-	-- Edit-time only: CollisionFidelity can't be set from a running game script.
+	-- A module can't set CollisionFidelity (the write doesn't stick): set it on the TEMPLATE once from the command bar
+	-- after Remodel.assemble (vault/map-building.md); clones keep it.
 	for _, p in root.BunkerRocks:GetDescendants() do
 		if p:IsA("MeshPart") then
-			p.CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
 			p.CanCollide, p.CanQuery = true, true
+			if p.CollisionFidelity ~= Enum.CollisionFidelity.PreciseConvexDecomposition then
+				warn("[BunkerBuild] ServerStorage.BunkerKit.BunkerRocks needs CollisionFidelity = PreciseConvexDecomposition (command bar)")
+			end
 		end
 	end
 	door(root)

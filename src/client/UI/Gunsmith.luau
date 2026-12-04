@@ -626,11 +626,50 @@ local function finish()
 	workspace.CurrentCamera.FieldOfView = Settings.get("Fov")
 	gui.Enabled = false
 	ProximityPromptService.Enabled = true
+	releaseOverlays()
 	player:SetAttribute("InGunsmith", nil)
 	player:SetAttribute("CamOverride", nil)
 	Bench.open = false
 	closedAt = os.clock()
 	session = {}
+end
+
+-- other screens that draw over the mat while the bench is open (round banners, the Studio admin badge): held off,
+-- each put back as it was (or as its owner set it meanwhile) on leaving
+local OVERLAYS = { "RoundFlow", "AdminPanel" }
+local held = {} -- gui -> { was, conn }
+local function holdOverlays()
+	local pg = player:FindFirstChildOfClass("PlayerGui")
+	for _, name in OVERLAYS do
+		local g = pg and pg:FindFirstChild(name)
+		if g and g:IsA("ScreenGui") and not held[g] then
+			local rec = { was = g.Enabled }
+			local busy = true
+			g.Enabled = false
+			busy = false
+			rec.conn = g:GetPropertyChangedSignal("Enabled"):Connect(function()
+				if busy then
+					return
+				end
+				rec.was = g.Enabled
+				if g.Enabled then
+					busy = true
+					g.Enabled = false
+					busy = false
+				end
+			end)
+			held[g] = rec
+		end
+	end
+end
+local function releaseOverlays()
+	for g, rec in held do
+		rec.conn:Disconnect()
+		if g.Parent then
+			g.Enabled = rec.was
+		end
+	end
+	table.clear(held)
 end
 
 function Bench.show(matCF: CFrame)
@@ -686,6 +725,7 @@ function Bench.show(matCF: CFrame)
 	player:SetAttribute("CamOverride", true)
 	player:SetAttribute("InGunsmith", true)
 	ProximityPromptService.Enabled = false -- (local only: no prompts while at the bench; back on when you leave)
+	holdOverlays()
 	-- hold still at the bench
 	session.root, session.wasAnchored = root, root.Anchored
 	root.Anchored = true

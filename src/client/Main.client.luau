@@ -66,6 +66,7 @@ require(World.Backdrop).start()
 require(World.Drops).start()
 require(World.WallBuys).start()
 require(World.MysteryBox).start()
+require(World.Bunker).start() -- the Last Stop bunker: beacons, siren, door bar, breach, radio calls
 require(World.CeilingGuard).start()
 require(World.ZombieSmooth).start()
 require(World.Crawlers).start()

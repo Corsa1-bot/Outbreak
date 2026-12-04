@@ -225,6 +225,18 @@ return {
 	RadioIntro = { Id = 113284220955081, Volume = 0.6, Group = "UI" },
 	-- key-up squelch, only played while the voice is missing (PSE "Radio Squelches 32")
 	RadioSquelch = { Id = 9118021986, Volume = 0.35, Length = 0.8, Group = "UI" },
+	-- the Last Stop bunker (World/Bunker, user 2026-12-04): two radio calls in the round-1 radio voice (tools/vo/radio.py
+	-- GuyNeural +2% -8Hz -> tools/vo/out/RadioBunker*.ogg), played for everyone through UI/RoundIntro.radio
+	RadioBunkerPower = { Id = 119758757329725, Volume = 0.6, Group = "UI" }, -- "Power's back ... Get to it." (9.03 s clip)
+	RadioBunkerNear = { Id = 140400273795661, Volume = 0.6, Group = "UI" }, -- "That's the one ... Break it open." (6.69 s clip)
+	-- the alarm's wail, once every Config/Bunker SirenGap s while the power is on (never a constant loop): PSE "Siren On
+	-- Truck Various Versions 1", slowed into a low air-raid moan, cut to one rise and fall
+	BunkerSiren = { Id = 9119163479, Volume = 0.3, Pitch = 0.72, Length = 7, Near = 30, Far = 420, Group = "Ambience" },
+	-- the door giving way: PSE "Metal Crash 2" (huge hollow metal impact + debris) over a low boom
+	BunkerBreach = { Id = 9116546326, Volume = 0.9, Pitch = 0.85, Near = 20, Far = 400 },
+	BunkerBreachBoom = { Id = 9125404320, Volume = 0.8, Pitch = 0.8, Near = 20, Far = 400 },
+	-- bullets on the sealed door: a heavy metal tap (the Hitmarker's HardMetal family, lower)
+	BunkerDoorHit = { Ids = { 127337943127501, 125351970469090 }, Volume = 0.35, Pitch = 0.7, Vary = 0.05, VolVary = 0.1, Near = 8, Far = 120 },
 	-- the round starts (APM "Deafening Silence" sting, user 2026-12-02)
 	RoundStart = { Id = 1842057226, Volume = 0.55, Pitch = 1, Vary = 0, Length = 8, Group = "Music" },
 	-- boss weather (client Boss/Weather)

@@ -1,0 +1,41 @@
+# Interior / placed preview renders of the bunker (closed shells hide the inside in prop_studio):
+#   blender -b --factory-startup --python bunker_preview.py -- <shot> ...   -> studio/BunkerShot_<shot>.png
+import sys, os, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy
+from mathutils import Vector
+import ls_bunker as K
+from pro_lib import clean, r2b
+A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['shaft', 'room', 'front']
+OUT = os.path.abspath('studio'); os.makedirs(OUT, exist_ok=True)
+
+def scene():
+    clean(); K.G.MATS.clear()
+    sc = bpy.context.scene; sc.render.engine = 'BLENDER_EEVEE'; sc.view_settings.view_transform = 'AgX'
+    w = bpy.data.worlds.new('W'); sc.world = w; bg = w.node_tree.nodes['Background']
+    bg.inputs[0].default_value = (.05, .07, .1, 1); bg.inputs[1].default_value = .4
+    sc.render.resolution_x, sc.render.resolution_y = 1280, 720
+    for fn in (K.bunker_head, K.bunker_shaft, K.bunker_room, K.bunker_apron):
+        K.G.to_kit(fn(), sc.collection)
+    for s in (-1, 1):
+        P = K.Prop('L%d' % s); K.leaf(P, s, s * (K.LEAF_W / 2 + .05), .95); K.G.to_kit(P, sc.collection)
+    for z, y in K.SHAFT_LAMPS: light(sc, (K.SH - .8, y, z), 120)
+    for x, y, z in K.ROOM_LAMPS: light(sc, (x - (1 if x > 0 else -1) * .8, y, z), 260)
+    return sc
+
+def light(sc, p, e):
+    L = bpy.data.objects.new('L', bpy.data.lights.new('L', 'POINT')); L.data.energy = e; L.data.color = (1, .8, .55)
+    L.location = r2b(p); sc.collection.objects.link(L)
+
+def shot(sc, name, loc, tgt, lens=20):
+    cam = bpy.data.objects.new('C', bpy.data.cameras.new('C')); sc.collection.objects.link(cam); sc.camera = cam
+    cam.data.lens = lens; cam.location = r2b(loc)
+    d = r2b(tgt) - r2b(loc); cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    sc.render.filepath = os.path.join(OUT, 'BunkerShot_%s.png' % name); bpy.ops.render.render(write_still=True)
+    print('SHOT', sc.render.filepath)
+
+sc = scene()
+F = K.FLOOR
+SHOTS = {'shaft': ((0, K.SY + 5.2, 3.6), (0, F + 2, K.ZE)), 'room': ((0, F + 5.2, K.ZE + 1.5), (0, F + 2.5, K.ZE + K.ROOM_D)),
+         'roomback': ((-10, F + 5.2, K.ZE + K.ROOM_D - 2), (6, F + 2, K.ZE + 2)), 'up': ((1.5, F + 5.2, K.ZE + 2), (0, K.SY + 4, 2))}
+for a in A: shot(sc, a, *SHOTS[a])

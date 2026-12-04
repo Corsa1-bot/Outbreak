@@ -6,7 +6,7 @@ local NAMES = {
 	"Party", "PartyEvent", "Fire", "Knife", "Reload", "Equip", "HitConfirm", "Gore", "PlayerHurt",
 	"RoundEvent", "UpgradeOffer", "UpgradePick", "UpgradeChosen", "RepairPoints", "DropPicked",
 	"Settings", "SaveSettings", "Quit", "ReturnToLobby", "RedeemCode", "CodeResult",
-	"Boss", "ZombieFX", "Admin", "WallBuy", "WeaponFX", "Box", "Shop", "Ability", "AbilityFX", "Skills", "Market", "OthersShot", "Pose", "Plank", "ClientLog",
+	"Boss", "ZombieFX", "Admin", "WallBuy", "WeaponFX", "Box", "Shop", "Ability", "AbilityFX", "Skills", "Market", "OthersShot", "Pose", "Plank", "ClientLog", "Bunker",
 }
 -- cosmetic per-shot / per-hit traffic goes unreliable (2026-12-03 co-op desync): a dropped one is a missing tracer or
 -- blood puff, and it never queues the reliable stream (shots, hits, spawns) behind it on a slow connection

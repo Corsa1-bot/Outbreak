@@ -162,12 +162,17 @@ local function open(buyable: BasePart, prompt: ProximityPrompt)
 		return
 	end
 	clear(level.Structure[buyable:GetAttribute("Target")], kind)
-	local zone = zoneModel(buyable:GetAttribute("Opens"))
+	Unlocks.openZone(buyable:GetAttribute("Opens"))
+end
+
+-- A zone becomes player space (a bought door, the bunker breach): zombies may spawn there, and windows whose outside
+-- it is get sealed.
+function Unlocks.openZone(n: number?)
+	local zone = n and zoneModel(n)
 	if zone then
 		zone:SetAttribute("Open", true)
-		-- windows whose outside just became player space
 		for name, opened in WindowConfig.Seals do
-			if opened == buyable:GetAttribute("Opens") then
+			if opened == n then
 				Windows.seal(name)
 			end
 		end

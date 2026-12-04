@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CollectionService = game:GetService("CollectionService")
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Net = require(script.Parent.Parent.Net)
 local Viewmodel = require(script.Parent.Viewmodel)
@@ -219,21 +220,36 @@ local function lunge(root, goal: Vector3)
 	end)
 end
 
+local function shootable(part: Instance): Instance?
+	while part and part ~= workspace do
+		if part:IsA("Model") and CollectionService:HasTag(part, "Shootable") then
+			return part
+		end
+		part = part.Parent
+	end
+	return nil
+end
+
 local function cut(weapon, move)
 	local cam = camera()
 	local hits, sent = inArc(cam), {}
 	for i = 1, math.min(#hits, cfg.Hits) do
 		table.insert(sent, { hits[i][1], hits[i][2] })
 	end
-	Net.fire("Knife", sent, nil, weapon, move)
+	-- no zombie in the cut: a wall in reach. A shootable one (the bunker door, Services/Shootables) takes the swing.
+	local ray
+	if #sent == 0 and not cfg.Hold then
+		params.FilterDescendantsInstances = { player.Character, workspace.CurrentCamera, Fx.folder }
+		ray = workspace:Raycast(cam.Position, cam.LookVector * cfg.Range, params)
+	end
+	local target = ray and shootable(ray.Instance)
+	Net.fire("Knife", if target then { { ray.Instance, ray.Position } } else sent, nil, weapon, move)
 	Ragdolls.melee(weapon, cfg, sent, move, cam.LookVector) -- a kill goes limp this frame (World/Ragdolls)
 	local feel = FEEL[weapon] or FEEL.Tsukiyo
 	local m = move and cfg.Moves and cfg.Moves[move]
 	if #sent == 0 then
 		if not cfg.Hold then
 			-- a wall in reach: the blade hits it (metal rings, the rest thuds); otherwise the swing whiffs
-			params.FilterDescendantsInstances = { player.Character, workspace.CurrentCamera, Fx.folder }
-			local ray = workspace:Raycast(cam.Position, cam.LookVector * cfg.Range, params)
 			if ray and not Zombies.modelOf(ray.Instance) then
 				Sfx.play(HARD_METAL[ray.Material] and "HardMetal" or "HardWood", ray.Position)
 			else

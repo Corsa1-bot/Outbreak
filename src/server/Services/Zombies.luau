@@ -31,6 +31,8 @@ local live = {}
 local left = 0
 local skipping = false
 local folder
+local rushing = false -- the bunker breach rush is on for the rest of this round (Zombies.rush)
+local rushAdd = 0 -- rush zombies not yet added to this round's count
 
 local STUCK_TIME = 25 -- seconds with no progress toward anyone before the watchdog steps in
 local STRIKES = 3 -- relocations without progress before a (non-boss) zombie is removed
@@ -488,7 +490,12 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 				Zombies.clear()
 			end
 		end
-		local room = Rounds.maxAlive(players) - aliveCount()
+		if rushAdd > 0 then
+			toSpawn += rushAdd
+			setLeft(left + rushAdd)
+			rushAdd = 0
+		end
+		local room = Rounds.maxAlive(players) + (rushing and Rounds.Rush.AliveAdd or 0) - aliveCount()
 		if toSpawn > 0 and room > 0 and not Freeze.on() then
 			-- co-op swarms (user 2026-12-04: "zombies don't spawn in fast enough when playing quads"): a group of up to
 			-- one per player comes in at once, each at a different spawn, then the round's usual gap (at least
@@ -502,15 +509,23 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 					task.wait() -- spread the rig builds over frames
 				end
 			end
-			Freeze.wait(Rounds.groupDelay(round, group))
+			Freeze.wait(Rounds.groupDelay(round, group) * (rushing and Rounds.Rush.DelayMult or 1))
 		else
 			task.wait(0.25)
 		end
 	end
 	skipping = false -- a dev skip asked for during the round-start card ends this round too
+	rushing, rushAdd = false, 0
+end
+
+-- The bunker door broke: Rounds.Rush more zombies (x players) come in fast for the rest of this round.
+function Zombies.rush(players: number)
+	rushing = true
+	rushAdd += Rounds.Rush.Extra * math.max(1, players)
 end
 
 function Zombies.clear()
+	rushing, rushAdd = false, 0
 	table.clear(live)
 	folder:ClearAllChildren()
 	setLeft(0)

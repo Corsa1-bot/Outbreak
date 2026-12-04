@@ -115,6 +115,7 @@ Look.TINT = {
 	[5] = Color3.fromRGB(226, 238, 255), -- car wash: blue-white strips
 	[6] = Color3.fromRGB(240, 236, 230), -- motel + laundromat: tube light + amber porch lamps
 	[7] = Color3.fromRGB(232, 238, 248), -- drive-in: pale screen glow
+	[8] = Color3.fromRGB(250, 236, 214), -- bunker: old caged tungsten lamps on concrete
 }
 
 -- zone -> ExposureCompensation (tweened with the tint): outside gets the most so the dark reads, rooms a
@@ -128,6 +129,7 @@ Look.EXPOSURE = {
 	[5] = 0.42, -- car wash + back lot + alley (read near-black at 0.35)
 	[6] = 0.35, -- motel + laundromat
 	[7] = 0.4, -- drive-in
+	[8] = 0.3, -- bunker (underground: the lamp pools carry it)
 }
 
 -- reuse the place's own effect of each class (two Atmospheres would fight)

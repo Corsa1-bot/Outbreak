@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Zombies)
 local Mover = require(script.Parent.Mover)
+local Pits = require(script.Parent.Pits)
 local LeapPath = require(ReplicatedStorage.Shared.Modules.LeapPath)
 local Services = script.Parent.Parent.Services
 local Survivors = require(Services.Survivors)
@@ -195,6 +196,50 @@ function Brain.run(zombie: Model, w, stats, anim)
 		lastPos, lastMoved = root.Position, now
 	end
 
+	-- Down in the drained pool with its target up on the deck (Zombie/Pits). The navmesh has no way up the steps
+	-- (measured: NoPath from the pool floor to the deck), so once its path fails or only gets near (alt), or after 3 s
+	-- without getting closer to the steps' top, it walks straight to the foot of the steps and up them; 6 s without
+	-- progress -> put on the deck behind them (like relocate, but next to where it was)
+	local pitBest, pitAt, pitSteer = math.huge, os.clock(), false
+	local function pitTurn(now: number, target: BasePart?, dist: number, reach: number): boolean
+		local stand = hum.HipHeight + root.Size.Y / 2
+		local p = state == "Chase" and target and not root.Anchored and Pits.at(root.Position, stand)
+		local th = p and target.Parent and target.Parent:FindFirstChildOfClass("Humanoid")
+		if not p or Pits.at(target.Position, th and th.HipHeight + target.Size.Y / 2 or 3) == p then
+			pitBest, pitAt, pitSteer = math.huge, now, false
+			return false
+		end
+		local out = p.exit.to + Vector3.new(0, stand, 0)
+		local d = (root.Position - out).Magnitude
+		if d < pitBest - 1 or dist <= reach then
+			pitBest, pitAt = math.min(d, pitBest), now
+		end
+		if dist <= reach then
+			return false -- clawing at them from down here: the swing goes first
+		end
+		if now - pitAt > 6 then
+			local spot = p.rim[math.random(#p.rim)] + Vector3.new(0, stand, 0)
+			root.CFrame = CFrame.lookAt(spot, Vector3.new(target.Position.X, spot.Y, target.Position.Z))
+			root.AssemblyLinearVelocity = Vector3.zero
+			move.reset()
+			lastPos, lastMoved = root.Position, now
+			pitBest, pitAt, pitSteer = math.huge, now, false
+			return true
+		end
+		if not pitSteer and now - pitAt <= 3 and not move.failed and not (move.alt and move.way) then
+			return false -- its own path may still be taking it to the steps
+		end
+		if not pitSteer then
+			pitSteer = true
+			move.reset()
+		end
+		local foot = p.exit.from
+		local onSteps = flat(root.Position, foot) < 2.5 or math.abs(root.Position.X - foot.X) < 2.5 and (root.Position.Z - foot.Z) * (p.exit.to.Z - foot.Z) > 0
+		move.walk((onSteps and p.exit.to or foot) + Vector3.new(0, stand, 0))
+		lastMoved = now -- the pit clock above is in charge while it heads for the steps
+		return true
+	end
+
 	while zombie.Parent and hum.Health > 0 do
 		local now = os.clock()
 		if zombie:GetAttribute("Crawler") and not anim.crawling then
@@ -248,6 +293,8 @@ function Brain.run(zombie: Model, w, stats, anim)
 			-- leash: a zombie left far behind (players moved to another zone) comes back in from a spawn near them
 			farSince = nil
 			relocate(now)
+		elseif pitTurn(now, target, dist, reach) then
+			-- heading for the pool steps, or put back on the deck (pitTurn did it)
 		elseif walking and (still > 8 or still > 2.5 and move.failed and target and math.abs(target.Position.Y - root.Position.Y) > 4)
 			and stats.relocate and not root.Anchored and not (target and flat(target.Position, root.Position) < 14 and math.abs(target.Position.Y - root.Position.Y) <= REACH_UP) then
 			-- properly wedged: come back in from a spawn point instead (spawns are out of sight)

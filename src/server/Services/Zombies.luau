@@ -8,6 +8,7 @@ local Rig = require(ZombieFolder.Rig)
 local Anim = require(ZombieFolder.Anim)
 local Brain = require(ZombieFolder.Brain)
 local Mover = require(ZombieFolder.Mover)
+local Pits = require(ZombieFolder.Pits)
 local Gore = require(ZombieFolder.Gore)
 local BossBrain = require(ZombieFolder.Boss)
 local BossConfig = require(ReplicatedStorage.Shared.Config.Boss)
@@ -546,6 +547,7 @@ local function watchdog()
 end
 
 function Zombies.start()
+	Pits.setup() -- the drained pool: costly for paths, known to the movers and brains
 	-- Workspace attr DevSpawn = spec (Studio command bar; the admin /spawn command calls devSpawn directly)
 	workspace:GetAttributeChangedSignal("DevSpawn"):Connect(function()
 		local spec = workspace:GetAttribute("DevSpawn")

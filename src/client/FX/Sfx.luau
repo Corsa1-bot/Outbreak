@@ -92,6 +92,17 @@ local function pick(name)
 	return takes[i]
 end
 
+-- one take of `name` (template Sound, its Config/Sounds entry, the start offset) for a caller that plays it on its own
+-- Sound (FX/DistantShot's pooled distant layer); nil when the sound has no upload
+function Sfx.take(name)
+	local template = pick(name)
+	if not template then
+		return nil
+	end
+	local cfg = Sounds[name]
+	return template, cfg, cfg.StartAt or skip[template] or 0
+end
+
 -- at: nil (2D), a Vector3 or an Instance (BasePart/Attachment) to play from.
 function Sfx.play(name, at)
 	local template, cfg = pick(name), Sounds[name]

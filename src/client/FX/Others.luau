@@ -134,7 +134,9 @@ local HELD = {
 		LeftShoulder = arm(30, -30, 0), LeftElbow = A(80), LeftWrist = I,
 	},
 }
-local GRIND = { lean = turn(0, -6), reach = A(5), extend = A(-14), hold = 0.3 } -- hold = s after the last tick
+-- grinding: leaned in 8 deg + the shoulder raised 12 = the grip 0.27 studs further forward, the bar at the same angle
+-- (Studio FK; opening the elbow dropped the bar instead). hold = s after the last tick
+local GRIND = { lean = turn(0, -8), reach = A(12), hold = 0.3 }
 
 -- leg poses (Root carries the drop: the Humanoid keeps its hip height, only the drawn body goes down). Operator legs:
 -- thigh 1.1, shin 1.08, ankle to sole 0.29; hip to sole 2.48 standing.
@@ -552,12 +554,11 @@ local function pose(char, r, src, dt, redo)
 		U.LeftElbow = U.LeftElbow:Lerp(keyed(RELOAD_LEFT, u, 3), w.reload)
 	end
 	if r.grind > 0.001 then
-		-- grinding: leaned in, the saw pushed forward (elbow opening), a fast small shake from the engine
+		-- grinding: leaned in, the saw pushed forward, a fast small shake from the engine
 		local g, t = r.grind, now * math.pi * 2
 		local shake = A(sin(t * 23) * 1.6, sin(t * 17 + 1) * 1.2, sin(t * 29 + 2) * 1.0)
 		U.Waist = U.Waist * I:Lerp(GRIND.lean, g)
 		U.RightShoulder = I:Lerp(GRIND.reach * shake, g) * U.RightShoulder
-		U.RightElbow = U.RightElbow * I:Lerp(GRIND.extend, g)
 	end
 	if swinging then
 		for _, n in { "Waist", "RightShoulder", "RightElbow" } do

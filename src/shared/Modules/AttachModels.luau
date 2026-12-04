@@ -16,7 +16,7 @@ local OWNERS = { "Slide", "Mag", "Bolt", "Pump", "Barrels" } -- (Rig.weapon's mo
 -- per gun: slot -> CFrame offset in mount space (+Y up, -Z forward), for anything the measure gets wrong
 local FIX = {}
 -- per gun: move the under-barrel point along the barrel before it is measured (+ = back toward the grip)
-local UNDER_Z = { SMG = 0.12, Sovereign = -0.07 }
+local UNDER_Z = { SMG = 0.12, Sovereign = -0.07, Longbow = -0.3 }
 -- per gun size of the pieces (small guns get smaller ones)
 local SCALE = { Pistol = 0.85, Sovereign = 0.9, Vandal = 0.85, Warden = 0.9 }
 
@@ -232,7 +232,11 @@ local function isMuzzleOwn(p: BasePart): boolean
 	end
 	return false
 end
-local EXTRA = { Kestrel = { "^CarryBar" }, Patriot = { "^HandleTop", "^HandleFrontLeg$", "^HandleRearHousing$", "^HandleThumbScrew$", "^Windage" } }
+local EXTRA = {
+	Kestrel = { "^CarryBar" },
+	Ranger = { "^ElevationKnob", "^WindageKnob", "^ElevationMark", "^WindageMark" },
+	Patriot = { "^HandleTop", "^HandleFrontLeg$", "^HandleRearHousing$", "^HandleThumbScrew$", "^Windage" },
+}
 local function isIron(p: BasePart, gun: string?): boolean
 	for _, pat in IRONS do
 		if p.Name:match(pat) then
@@ -349,6 +353,11 @@ function AttachModels.layout(gun: string)
 		return isSight(p, gun)
 	end)
 	if topPart then
+		-- the part it stands on starts ahead of the old rear sight (MG feed cover): slide forward onto it
+		local c, h = extents(g, topPart)
+		if c.Z + h.Z < rearZ - 0.04 then
+			rearZ = c.Z + h.Z
+		end
 		out.rearZ = rearZ
 		mount("Optic", topPart, CFrame.new(0, top, rearZ))
 	end

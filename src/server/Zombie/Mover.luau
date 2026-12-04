@@ -126,11 +126,16 @@ function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent
 	end
 	-- walk to goal (call as often as it moves)
 	function m.go(goal: Vector3)
-		m.goal, m.moving = goal, true
+		m.goal, m.moving, m.straight = goal, true, false
 		if turn.Enabled then
 			turn.Enabled = false
 			hum.AutoRotate = true
 		end
+	end
+	-- walk straight at goal, no path (the pool steps: the navmesh has no way up them, a body walks up fine)
+	function m.walk(goal: Vector3)
+		m.go(goal)
+		m.straight, m.direct, m.aim = true, true, nil
 	end
 	function m.stop()
 		m.moving = false
@@ -188,6 +193,10 @@ local function think(m, now: number)
 	local pos, goal = m.root.Position, m.goal
 	local stand = math.max(m.hum.HipHeight + m.root.Size.Y / 2, 1)
 	local goalAt = Vector3.new(goal.X, goal.Y, goal.Z)
+	if m.straight then
+		m.direct, m.aim = true, nil
+		return
+	end
 	-- straight at it: seen twice running before we leave the path, dropped at once when blocked
 	if clear(pos, goalAt, stand, m.radius) then
 		m.seen += 1

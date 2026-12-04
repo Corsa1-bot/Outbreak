@@ -196,8 +196,10 @@ function Brain.run(zombie: Model, w, stats, anim)
 		lastPos, lastMoved = root.Position, now
 	end
 
-	-- Down in the drained pool with its target up on the deck (Zombie/Pits): 3 s without getting closer to the steps'
-	-- top -> walk it to the steps; 6 s -> put it on the deck behind them (like relocate, but next to where it was)
+	-- Down in the drained pool with its target up on the deck (Zombie/Pits). The navmesh has no way up the steps
+	-- (measured: NoPath from the pool floor to the deck), so once its path fails or only gets near (alt), or after 3 s
+	-- without getting closer to the steps' top, it walks straight to the foot of the steps and up them; 6 s without
+	-- progress -> put on the deck behind them (like relocate, but next to where it was)
 	local pitBest, pitAt, pitSteer = math.huge, os.clock(), false
 	local function pitTurn(now: number, target: BasePart?, dist: number, reach: number): boolean
 		local stand = hum.HipHeight + root.Size.Y / 2
@@ -224,7 +226,7 @@ function Brain.run(zombie: Model, w, stats, anim)
 			pitBest, pitAt, pitSteer = math.huge, now, false
 			return true
 		end
-		if not pitSteer and now - pitAt <= 3 then
+		if not pitSteer and now - pitAt <= 3 and not move.failed and not (move.alt and move.way) then
 			return false -- its own path may still be taking it to the steps
 		end
 		if not pitSteer then
@@ -233,7 +235,7 @@ function Brain.run(zombie: Model, w, stats, anim)
 		end
 		local foot = p.exit.from
 		local onSteps = flat(root.Position, foot) < 2.5 or math.abs(root.Position.X - foot.X) < 2.5 and (root.Position.Z - foot.Z) * (p.exit.to.Z - foot.Z) > 0
-		move.go((onSteps and p.exit.to or foot) + Vector3.new(0, stand, 0))
+		move.walk((onSteps and p.exit.to or foot) + Vector3.new(0, stand, 0))
 		lastMoved = now -- the pit clock above is in charge while it heads for the steps
 		return true
 	end

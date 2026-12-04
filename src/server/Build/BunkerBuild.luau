@@ -47,12 +47,6 @@ for _, sx in { -1, 1 } do
 end
 BunkerBuild.ROOM_CENTRE = Vector3.new(0, FLOOR, ZE + ROOM_D / 2)
 
--- mirrors maps/LastStop/ls_bunker.py ROCKS with mode 'ground' (prop x, z, radii rx, ry, rz)
-local GROUND_ROCKS = {
-	{ 15.2, -6.6, 3.0, 2.1, 2.6 }, { -15.6, -6.2, 3.4, 2.3, 2.8 }, { 18.4, -3.0, 2.0, 1.4, 1.8 },
-	{ -18.8, -2.6, 2.2, 1.5, 1.9 }, { 12.6, -7.8, 1.5, 1.0, 1.3 }, { -12.4, -7.6, 1.6, 1.1, 1.4 },
-}
-
 local function kit(name: string, cf: CFrame, parent: Instance): Model?
 	local tpl = ServerStorage.BunkerKit:FindFirstChild(name)
 	if not tpl then
@@ -133,12 +127,6 @@ local function colliders(root)
 	-- soffit): steps under the soffit bridge it, each one's underside at the soffit's far edge
 	for z = Z0, Z0 + 4 do
 		box("SoffitStep", -SH - 1, SH + 1, ceilY(z + 1), ceilY(z + 1) + 1.6, z, z + 1)
-	end
-	-- the boulders round the wing feet (ls_bunker ROCKS 'ground': x, z, rx, ry, rz) a player can walk into
-	for _, r in GROUND_ROCKS do
-		-- inside the visible stone (review: a wider / taller cylinder left players standing on air beside it)
-		local c = solid(f, "Rock", HEAD * CFrame.new(r[1], r[4] * 0.25, r[2]) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(r[4] * 0.5, (r[3] + r[5]) * 0.55, (r[3] + r[5]) * 0.55))
-		c.Shape = Enum.PartType.Cylinder
 	end
 	-- the room shell
 	local z0, z1, f0, c = ZE, ZE + ROOM_D, FLOOR, FLOOR + ROOM_H
@@ -520,6 +508,14 @@ function BunkerBuild.apply(level: Instance): string
 	root.Name = "Bunker"
 	for _, name in { "BunkerHead", "BunkerApron", "BunkerShaft", "BunkerRoom", "BunkerMound", "BunkerRocks" } do
 		kit(name, HEAD, root)
+	end
+	-- the boulders collide as their own shape (review: walk-into rocks; cylinders stuck out of the lumpy stones).
+	-- Edit-time only: CollisionFidelity can't be set from a running game script.
+	for _, p in root.BunkerRocks:GetDescendants() do
+		if p:IsA("MeshPart") then
+			p.CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
+			p.CanCollide, p.CanQuery = true, true
+		end
 	end
 	door(root)
 	beacons(root)

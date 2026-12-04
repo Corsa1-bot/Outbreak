@@ -1832,7 +1832,8 @@ function Viewmodel.fire(empty)
 	slideLock = empty
 	local gun = weapons[current]
 	gun.feedAt = shotAt
-	local recoil = (player:GetAttribute("RecoilMult") or 1) * (1 - 0.45 * Aim.amount()) * gun.feel.kick
+	-- x1.15 on every gun with the camera's x1.3 (Combat/Gun, user 2026-12-04: a little more recoil, not much)
+	local recoil = 1.15 * (player:GetAttribute("RecoilMult") or 1) * (1 - 0.45 * Aim.amount()) * gun.feel.kick
 	local p = gun.feel.punch or PUNCH
 	kickPos:impulse(Vector3.new((math.random() - 0.5) * 0.3, p[1], p[2]) * recoil)
 	kickRot:impulse(Vector3.new(p[3], (math.random() - 0.5) * 1.4, p[4] + (math.random() - 0.5) * 2) * recoil)

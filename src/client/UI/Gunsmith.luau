@@ -573,7 +573,9 @@ local function viewFor(camera: Camera, g): CFrame
 	local h = (vp.Y / 2) / (tanV * pps)
 	local dx = regionW / 2 - vp.X / 2 -- the gun's screen x from the middle (negative: left of centre)
 	local c = g.center - right * (dx / pps)
-	return CFrame.lookAt(c + Vector3.yAxis * h, c, up)
+	-- tipped 12 degrees toward you, not straight down: a dead-vertical look gives the camera module a NaN pitch
+	-- (BaseCamera clamp error every frame) since it reads our CFrame back
+	return CFrame.lookAt(c + Vector3.yAxis * h - up * (h * 0.21), c, up)
 end
 
 local function close()
@@ -586,6 +588,10 @@ end
 local function finish()
 	-- hand the camera back exactly where the first-person camera is
 	RunService:UnbindFromRenderStep("Gunsmith")
+	local camera = workspace.CurrentCamera
+	if session.view then
+		camera.CFrame = CFrame.new(camera.CFrame.Position) * session.view.Rotation
+	end
 	for _, c in session.conns or {} do
 		c:Disconnect()
 	end
@@ -776,9 +782,10 @@ function Bench.show(matCF: CFrame)
 		local target = if gi then viewFor(camera, gi) else cur
 		if session.closing then
 			-- ease back to the live first-person view, then let go
+			-- (the camera module reads our CFrame back each frame, so the look you had is put back by hand)
 			local u = math.clamp((os.clock() - session.closing) / 0.32, 0, 1)
 			local e = u * u * (3 - 2 * u)
-			camera.CFrame = cur:Lerp(live, e)
+			camera.CFrame = cur:Lerp(CFrame.new(live.Position) * session.view.Rotation, e)
 			camera.FieldOfView = FOV + (Settings.get("Fov") - FOV) * e
 			gui.Enabled = u < 0.3
 			if u >= 1 then

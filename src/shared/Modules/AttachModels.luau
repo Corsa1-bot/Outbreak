@@ -222,7 +222,7 @@ local IRONS = { "^RearSight", "^RearBase$", "^RearBridge$", "^RearHinge$", "^Rea
 	"^RearDrum", "^RearLeaf", "^RearWindage", "^FrontSightPost", "^FrontSightBlade", "^FrontSightBead", "^FrontSightDot",
 	"^FrontSightEar", "^FrontSightTip", "^FrontSightHood", "^FrontSightDetent", "^FrontEar", "^FrontDot", "^SightTip$" }
 -- a gun's own muzzle device (flash hider / birdcage / prongs / brake / built-in comp): hidden when a muzzle part is fitted
-local MUZZLE_OWN = { "^FlashHider", "^HiderSlot", "^FlashSlot", "^Birdcage", "^Prong%d", "^Compensator$", "^Comp%u", "^Brake",
+local MUZZLE_OWN = { "^FlashHider", "^HiderSlot", "^HiderCrown", "^FlashSlot", "^Birdcage", "^Prong%d", "^Compensator$", "^Comp%u", "^Brake",
 	"^MuzzleRim", "^MuzzleWear", "^Breacher" }
 local function isMuzzleOwn(p: BasePart): boolean
 	for _, pat in MUZZLE_OWN do

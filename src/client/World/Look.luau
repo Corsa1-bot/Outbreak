@@ -75,6 +75,7 @@ Look.LIGHTS = {
 	RoadLamp = { 0.8, 14 },
 	Flare = { 0.7, 8 },
 	DropLight = { 0.7, 10 },
+	GunsmithLamp = { 1.4, 10 }, -- the Garage bench's warm pool on the mat (not power-gated: the bench works before power)
 	GooseShade = { 0.6, 10 },
 	Storeroom = { 0.6, 10 },
 	Beacon = { 0.5, 8 },

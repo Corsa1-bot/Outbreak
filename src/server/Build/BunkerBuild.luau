@@ -451,8 +451,12 @@ local function feet(level)
 		end
 	end
 	local T = workspace.Terrain
-	for _, zc in { 64.5, 91.5 } do
-		T:FillBlock(CFrame.new(178.75, -1.5, zc), Vector3.new(6.5, 3, 7), Enum.Material.Grass)
+	-- grid-aligned cells; a part-filled cell (top -1.5) is what meshes flush with the lot at y 0 (Studio-measured
+	-- -0.2..+0.2: a full -4..0 cell bulges ~1 above it, beside the low-occupancy forest floor cells)
+	for _, zc in { 64, 92 } do
+		T:FillBlock(CFrame.new(180, 0, zc), Vector3.new(8, 8, 8), Enum.Material.Air)
+		T:FillBlock(CFrame.new(180, -2.75, zc), Vector3.new(8, 2.5, 8), Enum.Material.Grass)
+		T:FillBlock(CFrame.new(174, 2, zc), Vector3.new(4, 4, 8), Enum.Material.Air)
 	end
 end
 

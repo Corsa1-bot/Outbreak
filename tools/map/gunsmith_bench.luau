@@ -3,6 +3,12 @@
 -- back with guns + wrenches, ammo shelf, under-cabinet warm light, parts trays / soldering station / magnifier lamp,
 -- a metal locker and a stool. Services/Gunsmith finds it by name (Gunsmith) and uses MatCenter + PromptSpot.
 -- The bench faces +X with its back on the Garage west wall (x -61.5); Window_2_1's landing (-58.5, 3, 0) stays clear.
+-- Hand edits made in Studio after this ran (2026-12-04, lead review): mat (176,30,26) / edge (122,22,20); honey worktop
+-- Slab (200,146,82) / Lip (156,104,58); upper cabinet body + doors (60,68,82), base (46,52,64); LightStrip's SpotLight
+-- replaced by part UpperCabinet.GunsmithLamp (SpotLight Bottom, angle 115, warm, graded by Look.LIGHTS.GunsmithLamp);
+-- RifleHang / ShortHang = anchored clones of Models.Weapons Ranger / Coachgun on the pegboard (x -61.245 back face),
+-- two extra Peg pins under the Coachgun; Clutter.Grenades = a frag pair on the front strip. Re-running this builder
+-- drops those edits.
 local garage = workspace.Map.Level1.Structure.LastStop.Garage
 local old = garage:FindFirstChild("Workbench_s2")
 if old then

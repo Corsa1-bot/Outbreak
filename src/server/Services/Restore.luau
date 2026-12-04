@@ -105,28 +105,40 @@ function Restore.apply(player): boolean
 	if not n or not Survivors.isPlaying(player) then
 		return false
 	end
+	local noted = {}
+	for _, key in n.slots do
+		noted[key] = true
+	end
+	local function free(j)
+		local k = player:GetAttribute("Slot" .. j)
+		return not k or k == ""
+	end
+	local function spare(j) -- holds something that isn't part of the note (the free starter, a gun bought since)
+		return not free(j) and not noted[player:GetAttribute("Slot" .. j)]
+	end
 	local gave = false
 	for i, key in n.slots do
 		if not Combat.owns(player, key) then
-			-- its old slot, unless something bought since sits there and another slot is free
-			local slot = i
-			local there = player:GetAttribute("Slot" .. i)
-			if there and there ~= "" then
-				for j = 1, Weapons.GunSlots do
-					local k = player:GetAttribute("Slot" .. j)
-					if not k or k == "" then
-						slot = j
-						break
-					end
-				end
+			-- its old slot if open, else any empty slot, else over a gun that isn't part of the note
+			local slot = if free(i) then i else nil
+			for j = 1, Weapons.GunSlots do
+				slot = slot or (free(j) and j or nil)
 			end
-			Combat.give(player, key, slot)
-			gave = true
+			slot = slot or (spare(i) and i or nil)
+			for j = 1, Weapons.GunSlots do
+				slot = slot or (spare(j) and j or nil)
+			end
+			if slot then
+				Combat.give(player, key, slot)
+				gave = true
+			end
 		end
-		player:SetAttribute("Level_" .. key, n.levels[key])
-		player:SetAttribute("Kills_" .. key, n.kills[key])
-		if Weapons[key].Mag then
-			Combat.fill(player, key) -- (after the level: its mag size)
+		if Combat.owns(player, key) then
+			player:SetAttribute("Level_" .. key, n.levels[key])
+			player:SetAttribute("Kills_" .. key, n.kills[key])
+			if Weapons[key].Mag then
+				Combat.fill(player, key) -- (after the level: its mag size)
+			end
 		end
 	end
 	if n.weapon and Combat.owns(player, n.weapon) then

@@ -2,8 +2,11 @@
 --   none   (r5 Behemoth)  nothing changes
 --   quake  (r10 Boulder)  near him the screen shakes harder on every step and dust sifts down round you
 --   acid   (r15 Swell)    a thin, subtle green rain and a faint sickly tint
---   blood  (r20 Hollow)   a purple moon, purple lightning with thunder, and the same rain in dark red
--- Everything is parts / particles / GUI / colour grading: no images uploaded. Rain stops under a roof (a ray straight up).
+--   blood  (r20 Hollow)   the sky's own moon and the whole map go a soft purple (user 2026-12-04: no drawn moon, "the
+--                         default one a purple type of colour ... not too intense"), purple lightning with thunder, and
+--                         the same rain in dark red
+-- Everything is parts / particles / colour grading: no images uploaded. Rain lands on whatever is above it (a cached
+-- height per 4-stud column), so it falls past windows and doorways and never inside.
 -- Weather.start(kind, model) when a boss arrives, Weather.stop(model) when it dies or leaves; Weather.step(model, pos)
 -- on each of its footfalls.
 local Lighting = game:GetService("Lighting")
@@ -12,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Fx = require(script.Parent.Parent.FX.Fx)
+local Quality = require(script.Parent.Parent.FX.Quality)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 
 local Weather = {}
@@ -30,31 +34,64 @@ local function tween(o, t, goal)
 	return tw
 end
 
-local roofParams = RaycastParams.new()
-roofParams.FilterType = Enum.RaycastFilterType.Exclude
-local function underRoof(pos: Vector3): boolean
-	local ignore = { workspace.CurrentCamera }
-	for _, name in { "Zombies", "Drops", "FX" } do
-		local f = workspace:FindFirstChild(name)
-		if f then
-			table.insert(ignore, f)
-		end
-	end
-	local me = game:GetService("Players").LocalPlayer.Character
-	if me then
-		table.insert(ignore, me)
-	end
-	roofParams.FilterDescendantsInstances = ignore
-	return workspace:Raycast(pos, Vector3.new(0, 60, 0), roofParams) ~= nil
-end
-
--- the rain: a pool of thin glowing streaks round the camera, moved together each frame (BulkMoveTo). A drop that
--- falls below you or drifts out of the box starts again at the top. (2026-12-02: a ParticleEmitter with Squash read as
--- nothing at all in Play, the stretched default sparkle went invisible: the user couldn't see either rain.)
-local RAIN_R = 30 -- half-width of the box round the camera
+-- the rain: a pool of thin glowing streaks round the camera, moved together each frame (BulkMoveTo). (2026-12-02: a
+-- ParticleEmitter with Squash read as nothing at all in Play.) 2026-12-04 "the rain doesnt feel constant ... choppy ...
+-- gaps in dropping": the box now wraps round the camera (a drop that drifts out one side comes back in the other, so
+-- walking never leaves an empty strip), every drop starts again at the top the moment it lands, there are 2.5x as many,
+-- and each drop stops on the surface above its own column instead of the whole rain switching off whenever the camera
+-- was under any roof, awning or tree.
+local RAIN_R = 34 -- half-width of the box round the camera
+local RAIN_TOP, RAIN_BOTTOM = 30, -12 -- studs above / below the camera
 local FALL = Vector3.new(3, -58, 1.5) -- studs/s, a slight slant (user 2026-12-02: a subtle drip, not a downpour)
 local TILT = CFrame.lookAt(Vector3.zero, FALL) * CFrame.Angles(-math.pi / 2, 0, 0) -- the streak's long axis along FALL
 local HIDE = CFrame.new(0, -1e4, 0)
+
+-- the first solid surface straight down each 4-stud column (roof, awning, tree, ground): rain stops there. The map
+-- doesn't move, so a column is cast once. Invisible blockers (player walls, seal caps) and characters are fallen through.
+local CELL = 4
+local lands = {}
+local downParams = RaycastParams.new()
+downParams.FilterType = Enum.RaycastFilterType.Exclude
+local through = {}
+local function resetThrough()
+	table.clear(through)
+	for _, name in { "Zombies", "Drops", "FX" } do
+		local f = workspace:FindFirstChild(name)
+		if f then
+			table.insert(through, f)
+		end
+	end
+	table.insert(through, workspace.CurrentCamera)
+	downParams.FilterDescendantsInstances = through
+end
+local function landAt(x: number, z: number, camY: number): number
+	local cx, cz = math.floor(x / CELL), math.floor(z / CELL)
+	local key = (cx + 30000) * 60000 + (cz + 30000)
+	local y = lands[key]
+	if y then
+		return y
+	end
+	y = -math.huge
+	local origin = Vector3.new((cx + 0.5) * CELL, camY + 220, (cz + 0.5) * CELL)
+	for _ = 1, 8 do
+		local hit = workspace:Raycast(origin, Vector3.new(0, -450, 0), downParams)
+		if not hit then
+			break
+		end
+		local part = hit.Instance
+		local model = part:FindFirstAncestorOfClass("Model")
+		if part.Transparency >= 0.9 or (model and model:FindFirstChildOfClass("Humanoid")) then
+			table.insert(through, part)
+			downParams.FilterDescendantsInstances = through
+		else
+			y = hit.Position.Y
+			break
+		end
+	end
+	lands[key] = y
+	return y
+end
+
 local function rain(color: Color3, count: number, alpha: number, length: number)
 	local folder = Instance.new("Folder")
 	folder.Name = "BossRain"
@@ -66,10 +103,12 @@ local function rain(color: Color3, count: number, alpha: number, length: number)
 		d.Material = Enum.Material.Neon
 		d.Color = color
 		d.Transparency = alpha
-		d.Size = Vector3.new(0.022, length, 0.022) -- (0.05 read thick: Neon blooms wider than the part)
+		-- (0.05 read thick: Neon blooms wider than the part; 0.022 went sub-pixel past ~20 studs and flickered, part of
+		-- the "gaps")
+		d.Size = Vector3.new(0.03, length, 0.03)
 		d.CFrame = HIDE
 		d.Parent = folder
-		drops[i] = { part = d }
+		drops[i] = { part = d, land = -math.huge }
 	end
 	folder.Parent = workspace.CurrentCamera
 	return folder, drops
@@ -98,52 +137,6 @@ local grit = Fx.emitter({
 	SpreadAngle = Vector2.new(20, 20),
 	Acceleration = Vector3.new(0, -40, 0),
 })
-
--- the purple moon: a screen overlay drawn where the sky's own moon is (that one is hidden meanwhile), faded out when a
--- roof or tree is in the way (a ray toward it). (A 3D billboard 900 studs out was swallowed by the fog in Play.)
-local MOON_DEG = 13 -- across, with its glow
-local function moonDir(): Vector3
-	local d = Lighting:GetMoonDirection()
-	return if d.Y > 0.15 then d else Vector3.new(-0.55, 0.42, -0.72).Unit
-end
-local function moon()
-	local sg = Instance.new("ScreenGui")
-	sg.Name = "BossMoon"
-	sg.IgnoreGuiInset = true
-	sg.ResetOnSpawn = false
-	sg.DisplayOrder = -20 -- under the HUD
-	local holder = Instance.new("CanvasGroup")
-	holder.AnchorPoint = Vector2.new(0.5, 0.5)
-	holder.BackgroundTransparency = 1
-	holder.GroupTransparency = 1
-	holder.Parent = sg
-	local function disc(parent, scale, color, alpha)
-		local f = Instance.new("Frame")
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromScale(0.5, 0.5)
-		f.Size = UDim2.fromScale(scale, scale)
-		f.BackgroundColor3 = color
-		f.BackgroundTransparency = alpha
-		f.BorderSizePixel = 0
-		Instance.new("UICorner", f).CornerRadius = UDim.new(0.5, 0)
-		f.Parent = parent
-		return f
-	end
-	-- glow rings, then the face: lit top-left, shadowed bottom-right, darker maria
-	disc(holder, 1, Color3.fromRGB(150, 70, 220), 0.88)
-	disc(holder, 0.72, Color3.fromRGB(170, 90, 235), 0.75)
-	local face = disc(holder, 0.46, Color3.fromRGB(205, 150, 255), 0)
-	local g = Instance.new("UIGradient")
-	g.Rotation = 45
-	g.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(110, 60, 160))
-	g.Parent = face
-	for _, m in { { 0.38, 0.4, 0.26 }, { 0.62, 0.6, 0.18 }, { 0.42, 0.68, 0.12 } } do
-		local mare = disc(face, m[3], Color3.fromRGB(120, 70, 170), 0.55)
-		mare.Position = UDim2.fromScale(m[1], m[2])
-	end
-	sg.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
-	return sg, holder
-end
 
 -- one lightning strike: a double flash of purple light over everything, thunder a beat later
 local function strike(a)
@@ -177,8 +170,8 @@ function Weather.start(kind: string?, model: Model)
 	if kind == "acid" or kind == "blood" then
 		local box
 		if kind == "acid" then
-			-- subtle: fewer, fainter, shorter drops
-			box, a.drops = rain(Color3.fromRGB(140, 220, 70), 90, 0.62, 1.1)
+			-- subtle: fainter, shorter drops
+			box, a.drops = rain(Color3.fromRGB(140, 220, 70), Quality.cap(240, 90), 0.66, 1.1)
 			grade.TintColor = Color3.new(1, 1, 1)
 			grade.Enabled = true
 			tween(grade, 4, { TintColor = Color3.fromRGB(236, 250, 226), Saturation = -0.04 })
@@ -187,22 +180,28 @@ function Weather.start(kind: string?, model: Model)
 				table.insert(a.sounds, s)
 			end
 		else
-			box, a.drops = rain(Color3.fromRGB(150, 12, 20), 150, 0.45, 1.3)
+			box, a.drops = rain(Color3.fromRGB(150, 12, 20), Quality.cap(380, 140), 0.5, 1.3)
+			-- a soft purple over everything, the sky's own moon included (a white disc: the grade tints it lavender)
 			grade.TintColor = Color3.new(1, 1, 1)
 			grade.Enabled = true
-			tween(grade, 4, { TintColor = Color3.fromRGB(236, 222, 250), Contrast = 0.06, Saturation = -0.05 })
+			tween(grade, 4, { TintColor = Color3.fromRGB(226, 208, 255), Contrast = 0.06, Saturation = -0.02 })
+			-- and the light itself leans purple: ambient + the fog, half-way there, put back when he dies
+			a.restore = { { Lighting, { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient } } }
+			tween(Lighting, 4, {
+				Ambient = Lighting.Ambient:Lerp(Color3.fromRGB(104, 80, 132), 0.5),
+				OutdoorAmbient = Lighting.OutdoorAmbient:Lerp(Color3.fromRGB(132, 100, 170), 0.5),
+			})
+			local atm = Lighting:FindFirstChildOfClass("Atmosphere")
+			if atm then
+				table.insert(a.restore, { atm, { Color = atm.Color, Decay = atm.Decay } })
+				tween(atm, 4, {
+					Color = atm.Color:Lerp(Color3.fromRGB(104, 72, 138), 0.5),
+					Decay = atm.Decay:Lerp(Color3.fromRGB(78, 48, 104), 0.5),
+				})
+			end
 			local s = Sfx.loop("RainHeavy")
 			if s then
 				table.insert(a.sounds, s)
-			end
-			local m, holder = moon()
-			table.insert(a.parts, m)
-			a.moon = holder
-			a.moonDir = moonDir()
-			local sky = Lighting:FindFirstChildOfClass("Sky")
-			if sky then
-				a.sky, a.skyMoon = sky, sky.MoonAngularSize
-				sky.MoonAngularSize = 0
 			end
 			-- the lightning's flash
 			a.flash = Instance.new("ColorCorrectionEffect")
@@ -225,31 +224,37 @@ function Weather.start(kind: string?, model: Model)
 		s.Volume = 0
 		tween(s, 3, { Volume = full })
 	end
-	-- per frame: rain follows the camera (and stops under a roof), the moon rides the camera, quake dust near the boss
-	local roofCheck, covered, moonCheck, moonHidden = 0, false, 0, false
+	-- per frame: rain follows the camera, quake dust near the boss
 	local rng = Random.new()
+	resetThrough()
+	local span = 2 * RAIN_R
 	a.conn = RunService.RenderStepped:Connect(function(dt)
 		local pos = cam.CFrame.Position
 		if a.drops then
-			roofCheck -= dt
-			if roofCheck <= 0 then
-				roofCheck = 0.25
-				covered = underRoof(pos)
-			end
-			-- ramps in over 3 s; under a roof the drops already falling finish and no new ones start
+			-- ramps in over 3 s
 			local live = math.floor(#a.drops * math.clamp((os.clock() - a.rainAt) / 3, 0, 1))
 			local parts, cfs = a.rainParts, a.rainCFs
 			for i, d in a.drops do
 				local p = d.pos
 				if p then
 					p += FALL * dt
-					if p.Y < pos.Y - 9 or math.abs(p.X - pos.X) > RAIN_R or math.abs(p.Z - pos.Z) > RAIN_R then
-						p = nil
+					-- the box moves with you: out one side, back in the other (same height, its new column's surface)
+					local dx, dz = p.X - pos.X, p.Z - pos.Z
+					if dx > RAIN_R or dx < -RAIN_R or dz > RAIN_R or dz < -RAIN_R then
+						p = Vector3.new(
+							p.X - span * math.floor((dx + RAIN_R) / span),
+							p.Y,
+							p.Z - span * math.floor((dz + RAIN_R) / span)
+						)
+						d.land = landAt(p.X, p.Z, pos.Y)
+					end
+					if p.Y < d.land or p.Y < pos.Y + RAIN_BOTTOM then
+						p = nil -- landed: starts again at the top this same frame
 					end
 				end
-				if not p and i <= live and not covered then
+				if not p and i <= live then
 					-- the first fill spreads through the whole height; after that drops start at the top
-					local top = d.started and rng:NextNumber(24, 32) or rng:NextNumber(-8, 32)
+					local top = if d.started then RAIN_TOP + rng:NextNumber(-2, 2) else rng:NextNumber(RAIN_BOTTOM, RAIN_TOP)
 					d.started = true
 					-- never right in front of your face (close drops read as thick bars)
 					local off = Vector3.new(rng:NextNumber(-RAIN_R, RAIN_R), 0, rng:NextNumber(-RAIN_R, RAIN_R))
@@ -257,28 +262,16 @@ function Weather.start(kind: string?, model: Model)
 						off = (off.Magnitude > 0.01 and off.Unit or Vector3.xAxis) * rng:NextNumber(6, 12)
 					end
 					p = pos + off + Vector3.new(0, top, 0)
+					d.land = landAt(p.X, p.Z, pos.Y)
+					if p.Y < d.land then
+						p = nil -- a column roofed above the top of the box: another try next frame
+					end
 				end
 				d.pos = p
 				parts[i] = d.part
 				cfs[i] = p and CFrame.new(p) * TILT or HIDE
 			end
 			workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
-		end
-		if a.moon then
-			local vp = cam:WorldToViewportPoint(pos + a.moonDir * 1000)
-			local px = cam.ViewportSize.Y * MOON_DEG / cam.FieldOfView
-			a.moon.Size = UDim2.fromOffset(px, px)
-			a.moon.Position = UDim2.fromOffset(vp.X, vp.Y)
-			a.moon.Visible = vp.Z > 0
-			moonCheck -= dt
-			if moonCheck <= 0 then
-				moonCheck = 0.1
-				roofParams.FilterDescendantsInstances = { cam, workspace:FindFirstChild("Zombies"), game:GetService("Players").LocalPlayer.Character }
-				moonHidden = workspace:Raycast(pos, a.moonDir * 700, roofParams) ~= nil
-			end
-			local fadeIn = math.clamp((os.clock() - a.rainAt) / 4, 0, 1)
-			local goal = 1 - (if moonHidden then 0 else 1) * fadeIn
-			a.moon.GroupTransparency += (goal - a.moon.GroupTransparency) * math.min(1, dt * 8)
 		end
 		if kind == "quake" and model.Parent then
 			local root = model:FindFirstChild("HumanoidRootPart")
@@ -328,14 +321,8 @@ function Weather.stop(model: Model?)
 	if a.conn then
 		a.conn:Disconnect()
 	end
-	if a.sky then
-		local sky, size = a.sky, a.skyMoon
-		task.delay(3, function()
-			sky.MoonAngularSize = size
-		end)
-	end
-	if a.moon then
-		tween(a.moon, 3, { GroupTransparency = 1 })
+	for _, r in a.restore or {} do
+		tween(r[1], 4, r[2])
 	end
 	for _, p in a.parts do
 		task.delay(if p.Name == "BossRain" then 0 else 3.2, p.Destroy, p)

@@ -65,7 +65,15 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 	local headAdd = Upgrades.stat(player, "HeadMultAdd")
 	local mult
 	if boss then
-		mult = zone == "Weak" and (Boss.HeadMult + headAdd) * Boss.WeakMult or zone == "Head" and Boss.HeadMult + headAdd or Zombies.HitMult[zone]
+		-- headshot upgrades count for a share on a boss, and the core is capped (Config/Boss WeakCap: core damage was too much)
+		local bossHead = Boss.HeadMult + headAdd * Boss.HeadAddShare
+		if zone == "Weak" then
+			mult = math.min(bossHead * Boss.WeakMult, Boss.WeakCap)
+		elseif zone == "Head" then
+			mult = bossHead
+		else
+			mult = Zombies.HitMult[zone]
+		end
 		if zone == "Weak" then
 			-- Deadeye (skill tree), or Spotter: revived by a Deadeye medic
 			local spotted = (player:GetAttribute("SpotterUntil") or 0) > workspace:GetServerTimeNow()

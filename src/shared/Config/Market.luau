@@ -67,6 +67,10 @@ Market.Finishers = {
 
 -- ── boosts (Robux). XP = the kills that count toward your level, and battle pass XP.
 Market.XPPass = { Id = 0, Robux = 199, Name = "2x XP PASS", Blurb = "Double XP, forever." } -- game pass
+-- Robux product: your guns back (levels kept, full ammo) after dying and coming back at a round end (Services/Restore,
+-- UI/RestorePopup). Id 0 = not created yet: free in Studio / for admins, "isn't on sale yet" for everyone else.
+-- TODO(user): create it in Creator Hub (DAWN > Monetization > Developer Products, 25 Robux) and paste the id here.
+Market.RestoreLoadout = { Id = 0, Robux = 25, Name = "RESTORE LOADOUT", OfferTime = 20 }
 Market.XPBoost = { Id = 0, Robux = 49, Name = "1 HOUR XP BOOST", Blurb = "Double XP for an hour of play.", Seconds = 3600 } -- product
 -- Credit packs (developer products): Bonus = the extra shown on the card
 Market.CreditPacks = {

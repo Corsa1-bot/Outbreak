@@ -451,7 +451,12 @@ local function handGripBlend(a, b, t)
 end
 
 local leftParts = {}
-local leftGuis = {} -- SurfaceGui -> its own Enabled (FX/Watch adds the dial after this loads; LocalTransparencyModifier doesn't hide it)
+-- The posed left arm's SurfaceGuis (the watch dial; FX/Watch adds it after this loads, and LocalTransparencyModifier
+-- doesn't hide it) have ONE owner: off while the R6 arm shows (simpleArm) or the arm is away (one-handed melee), else
+-- their own Enabled. Two save/restore tables used to fight: knife -> any rifle -> pistol saved "off" as the dial's own
+-- state and the pistol's watch lost its dial for good (user 2026-12-04: "the watch shows fine but the dials don't,
+-- mainly when holding pistol").
+local leftGuis = { own = {}, r6 = false, away = false }
 for _, p in arms.model:GetDescendants() do
 	-- (the LeftArm part itself too: it isn't its own ancestor, and it showed at the far right of the knife's swing 1,
 	-- user 2026-11-30 "part of left arm is visible on far right of screen")
@@ -1056,10 +1061,23 @@ end
 -- The straight arm with the block hand: shown = in use this frame, point = the block's centre (world), load = 0 (holding
 -- the gun: the arm comes up from the bottom left) .. 1 (loading: it reaches in from the side).
 local current -- the weapon out (declared here so simpleArm sees it)
-local r6Guis = {}
 local GloveKit = require(script.Parent.GloveKit)
 local clipCache = setmetatable({}, { __mode = "k" }) -- gun model -> { list, set }
 local restFrames = 0
+function leftGuis.sync()
+	for _, p in leftParts do
+		for _, gui in p:GetChildren() do
+			if gui:IsA("SurfaceGui") then
+				local own = leftGuis.own[gui]
+				if own == nil then
+					own = gui.Enabled -- (first seen before either hide ever ran: its real state)
+					leftGuis.own[gui] = own
+				end
+				gui.Enabled = own and not leftGuis.r6 and not leftGuis.away
+			end
+		end
+	end
+end
 local function simpleArm(shown, point, load, cam, reach, holdAt)
 	local m = arms.LeftArm
 	shown = shown and m ~= nil and leftFist ~= nil
@@ -1078,21 +1096,8 @@ local function simpleArm(shown, point, load, cam, reach, holdAt)
 		end
 		hideLeft(shown)
 		-- the watch dial is a SurfaceGui (LocalTransparencyModifier doesn't hide it): off while the R6 arm shows
-		for _, p in leftParts do
-			for _, gui in p:GetChildren() do
-				if gui:IsA("SurfaceGui") then
-					if shown then
-						if r6Guis[gui] == nil then
-							r6Guis[gui] = gui.Enabled
-						end
-						gui.Enabled = false
-					elseif r6Guis[gui] ~= nil then
-						gui.Enabled = r6Guis[gui]
-						r6Guis[gui] = nil
-					end
-				end
-			end
-		end
+		leftGuis.r6 = shown
+		leftGuis.sync()
 	end
 	if not shown then
 		restFrames = 0
@@ -2636,22 +2641,14 @@ local function update(dt)
 		for _, p in leftParts do
 			p.LocalTransparencyModifier = 1
 		end
-		for _, p in leftParts do
-			for _, gui in p:GetChildren() do
-				if gui:IsA("SurfaceGui") then
-					if leftGuis[gui] == nil then
-						leftGuis[gui] = gui.Enabled
-					end
-					gui.Enabled = false -- (review 2026-11-29: the watch dial floated alone in the Firebreak wind-up)
-				end
-			end
+		if not leftGuis.away then
+			leftGuis.away = true -- (review 2026-11-29: the watch dial floated alone in the Firebreak wind-up)
+			leftGuis.sync()
 		end
 	elseif leftGone then
 		hideLeft(fistShown == true)
-		for gui, on in leftGuis do
-			gui.Enabled = on
-		end
-		table.clear(leftGuis)
+		leftGuis.away = false
+		leftGuis.sync()
 	end
 	leftGone = leftOff
 end

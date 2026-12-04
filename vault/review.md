@@ -72,6 +72,8 @@ E. Weapons + feel
 - E28 Co-op under lag: with Studio IncomingReplicationLag 0.3 (and a Dev teammate), fire every gun class in clumps; the server's refused-shot counters (/errors) stay ~0, no zombie hides then pops back (Ragdolls undos), swaps don't replicate big models (client DataReceiveKbps flat on a swap), and the client log has no new errors. Reset the lag to 0 after.
 - E27 Kills read at once: in Play, a RenderPriority.Last probe from the killing shot / swing contact to the body going limp (the shooter's local copy in workspace.LocalRagdolls, World/Ragdolls) is 0 frames and it visibly falls within ~5; the hand-over to the real corpse jumps < 0.5 stud; check a pistol, a shotgun (thrown back further) and a melee, and once with Studio IncomingReplicationLag 0.15 (reset it to 0 after).
 - E29 Movement sounds follow the feet: no footstep plays during a slide, a dash or in the air (log footstep plays through a DevAbility slide), and they resume on the next walk.
+- E30 Watch dial after weapon swaps: in Play go Knife -> a rifle -> Pistol (and Karambit / Ripsaw -> Pistol, a pistol reload) and read the posed watch's SurfaceGui Enabled + capture it each time; a dial that only shows after a fresh spawn is a FAIL (#visual-batch: two save/restore tables left it off).
+- E31 Teammate holds per weapon class (DevMates stand-in, FX/Others): every melee and two-handed tool reads as itself from the side and front (the chainsaw: both hands on it, bar forward and low, a push while it grinds); no melee left on the generic one-hand swing.
 
 F. UI
 - F1 A UI change leaves the PC layout unchanged: home columns, title and pages sit fully on screen at 1080p and smaller windows (#355 shifted the menu 120 px up-left).
@@ -128,4 +130,5 @@ F. UI
 - 2026-12-03 co-op desync (user): in a live 2-player match one player's gun stopped, shots didn't register and zombies hit them unseen; nobody had tested co-op under lag or looked at server shot refusals. -> E28.
 - 2026-12-03 melee + teammate skins (user): skins barely covered the karambit / melees (segments under the gun TINY cut, one cell per blade) and teammates' held guns were plain. -> F9.
 - 2026-12-03 skins UI (user): skin picker chips cut off at the top, sideways rows only scrolled by the thin bar (no wheel, no drag), no way to put one skin on every gun, footsteps kept playing through a slide. -> F10, E29.
+- 2026-12-04 visual batch (user): teammates' health bars too long; a teammate's chainsaw used the generic melee swing (bar sideways/back); the pistol's watch lost its dial after knife -> rifle -> pistol (glove skins were a red herring); no far-away gunshots. -> E30, E31.
 - 2026-12-04 car-park climb (user): players stood on the fence tops by the drive-in debris and jumped over it (seal 9 high, 1-stud gaps to the borders). -> B6.

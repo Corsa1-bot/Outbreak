@@ -21,7 +21,9 @@ local me = Players.LocalPlayer
 local studio = RunService:IsStudio()
 
 local K = 0.78 -- size against our own widget
-local WIDTH = 440 -- PointsBar's width (1080p px)
+-- PointsBar's width is 440 (1080p px); teammates' panels (bar, HP readout, state) are 10 % narrower than that
+-- (user 2026-12-04: "the healthbar for teammates is too long, make it a bit shorter (about 10%)")
+local WIDTH = math.floor(440 * 0.9)
 local PH = math.floor(84 * K) -- panel height: name line + the PointsBar row + bar
 local GAP = 10
 local ABOVE = 70 + 30 -- our widget's height + room for its "+N" pop-ups

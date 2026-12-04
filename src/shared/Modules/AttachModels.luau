@@ -86,21 +86,23 @@ end
 
 -- optics stand on the rail (y 0) with their back at z 0 and run forward; eye = the sight axis (rear, front) in mount space
 function BUILD.Reflex(_, k)
-	local w, len = 0.07 * k, 0.13 * k
-	local h = 0.1 * k -- window top
-	local eyeY = 0.02 * k + (h - 0.022 * k) / 2 -- the lens centre: the dot sits on the sight axis
+	local w, len = 0.075 * k, 0.12 * k
+	local deck, h = 0.034 * k, 0.095 * k -- housing top, hood top
+	local cheekLen = len * 0.55
+	local eyeY = (deck + h - 0.012 * k) / 2 -- the window's centre: the dot sits on the sight axis
 	local out = {
-		blk(Vector3.new(w, 0.018 * k, len), Vector3.new(0, 0.009 * k, -len / 2), C.body, "AttBase"),
-		blk(Vector3.new(w * 0.9, 0.022 * k, 0.05 * k), Vector3.new(0, 0.018 * k + 0.011 * k, -0.035 * k), C.grey, "AttHousing"),
-		-- the hood: sloped cheeks rising to the front, a top bar over the lens
-		{ name = "AttHood", wedge = true, size = Vector3.new(0.012 * k, h - 0.018 * k, len * 0.8), color = C.body,
-			cf = CFrame.new(-w / 2 + 0.006 * k, 0.018 * k + (h - 0.018 * k) / 2, -len + len * 0.4) * CFrame.Angles(0, math.pi, 0) },
-		{ name = "AttHood", wedge = true, size = Vector3.new(0.012 * k, h - 0.018 * k, len * 0.8), color = C.body,
-			cf = CFrame.new(w / 2 - 0.006 * k, 0.018 * k + (h - 0.018 * k) / 2, -len + len * 0.4) * CFrame.Angles(0, math.pi, 0) },
-		blk(Vector3.new(w, 0.014 * k, 0.03 * k), Vector3.new(0, h + 0.007 * k, -len + 0.015 * k), C.body, "AttHood"),
-		blk(Vector3.new(0.02 * k, 0.012 * k, 0.012 * k), Vector3.new(w / 2 + 0.006 * k, 0.03 * k, -0.04 * k), C.accent, "AttKnob"),
+		blk(Vector3.new(w, 0.016 * k, len), Vector3.new(0, 0.008 * k, -len / 2), C.body, "AttBase"),
+		blk(Vector3.new(w * 0.92, deck - 0.016 * k, len * 0.96), Vector3.new(0, (0.016 * k + deck) / 2, -len / 2), C.grey, "AttHousing"),
+		blk(Vector3.new(0.018 * k, 0.012 * k, 0.012 * k), Vector3.new(w * 0.46 + 0.009 * k, deck - 0.008 * k, -len * 0.3), C.accent, "AttKnob"),
+		-- the hood over the window: a top bar on two sloped cheeks rising from the deck
+		blk(Vector3.new(w * 0.92, 0.012 * k, 0.022 * k), Vector3.new(0, h - 0.006 * k, -len + 0.011 * k + len * 0.02), C.body, "AttHood"),
 	}
-	local lens = blk(Vector3.new(w - 0.024 * k, h - 0.022 * k, 0.003), Vector3.new(0, 0.02 * k + (h - 0.022 * k) / 2, -len + 0.022 * k), C.glass, "AttLens")
+	for _, s in { -1, 1 } do
+		table.insert(out, { name = "AttHood", wedge = true, size = Vector3.new(0.01 * k, h - 0.012 * k - deck, cheekLen), color = C.body,
+			cf = CFrame.new(s * (w * 0.46 - 0.005 * k - 0.002), (deck + h - 0.012 * k) / 2, -len + len * 0.02 + cheekLen / 2)
+				* CFrame.Angles(0, math.pi, 0) })
+	end
+	local lens = blk(Vector3.new(w * 0.92 - 0.024 * k, h - 0.012 * k - deck, 0.003), Vector3.new(0, eyeY, -len + len * 0.02 + 0.016 * k), C.glass, "AttLens")
 	lens.transparency = 0.85
 	lens.reticle = "dot"
 	table.insert(out, lens)
@@ -219,16 +221,22 @@ end
 local IRONS = { "^RearSight", "^RearBase$", "^RearBridge$", "^RearHinge$", "^RearPlate$", "^RearPost", "^RearWing", "^RearEar",
 	"^RearDrum", "^RearLeaf", "^RearWindage", "^FrontSightPost", "^FrontSightBlade", "^FrontSightBead", "^FrontSightDot",
 	"^FrontSightEar", "^FrontSightTip", "^FrontSightHood", "^FrontSightDetent", "^FrontEar", "^FrontDot", "^SightTip$" }
-local function isIron(p: BasePart): boolean
+local EXTRA = { Patriot = { "^HandleTop", "^HandleFrontLeg$", "^HandleRearHousing$", "^HandleThumbScrew$", "^Windage" } }
+local function isIron(p: BasePart, gun: string?): boolean
 	for _, pat in IRONS do
+		if p.Name:match(pat) then
+			return true
+		end
+	end
+	for _, pat in gun and EXTRA[gun] or {} do
 		if p.Name:match(pat) then
 			return true
 		end
 	end
 	return false
 end
-local function isSight(p: BasePart): boolean
-	return isIron(p) or p.Name:find("Sight") ~= nil or p.Name:find("Aperture") ~= nil
+local function isSight(p: BasePart, gun: string?): boolean
+	return isIron(p, gun) or p.Name:find("Sight") ~= nil or p.Name:find("Aperture") ~= nil
 end
 
 -- the part's box extents along the grip axes: centre, half sizes (grip space)
@@ -307,13 +315,15 @@ function AttachModels.layout(gun: string)
 	-- optic: back over where the rear sight was (else the grip), on the highest non-sight part over the receiver
 	local rearZ = nil
 	for _, p in src:GetDescendants() do
-		if p:IsA("BasePart") and isIron(p) and p.Name:match("^Rear") then
+		if p:IsA("BasePart") and isIron(p, gun) and p.Name:match("^Rear") then
 			local c = g:PointToObjectSpace(p.Position)
 			rearZ = if rearZ then math.max(rearZ, c.Z) else c.Z
 		end
 	end
 	rearZ = (rearZ or 0) + 0.02
-	local top, _, topPart = column(src, g, rearZ, rearZ - 0.16, 0.015, isSight)
+	local top, _, topPart = column(src, g, rearZ, rearZ - 0.16, 0.015, function(p)
+		return isSight(p, gun)
+	end)
 	if topPart then
 		out.rearZ = rearZ
 		mount("Optic", topPart, CFrame.new(0, top, rearZ))
@@ -528,7 +538,7 @@ function AttachModels.apply(model: Model, gun: string, ids: { [string]: string }
 					info.sight = { rear = g:PointToObjectSpace(mountCF:PointToWorldSpace(sight.rear)), front = g:PointToObjectSpace(mountCF:PointToWorldSpace(sight.front)) }
 				end
 				for _, d in model:GetDescendants() do
-					if d:IsA("BasePart") and isIron(d) then
+					if d:IsA("BasePart") and isIron(d, gun) then
 						hide(d)
 					end
 				end

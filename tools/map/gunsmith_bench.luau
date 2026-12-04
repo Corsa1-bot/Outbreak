@@ -8,7 +8,11 @@
 -- replaced by part UpperCabinet.GunsmithLamp (SpotLight Bottom, angle 115, warm, graded by Look.LIGHTS.GunsmithLamp);
 -- RifleHang / ShortHang = anchored clones of Models.Weapons Ranger / Coachgun on the pegboard (x -61.245 back face),
 -- two extra Peg pins under the Coachgun; Clutter.Grenades = a frag pair on the front strip; part GunsmithPool (PointLight
--- 0.85 over the mat, warm, graded by Look.LIGHTS.GunsmithPool). Saved v812. Re-running this builder
+-- 0.85 over the mat, warm, graded by Look.LIGHTS.GunsmithPool). Saved v812. Later (v818+): Mat Rubber (170,30,26),
+-- MatEdge Rubber (92,16,14), Worktop.MatLines (printed edge line); Pegboard.Board tan SmoothPlastic + SurfaceGui
+-- Holes (hole grid), Coil black rubber + CoilHole; AmmoShelf items re-laid on the plank; RifleHang -0.2; Cabinet
+-- (60,68,82); Clutter Station/Dial/Iron +0.5 z (out of the overhead frame); part GunsmithPeg (PointLight, graded by
+-- Look.LIGHTS.GunsmithPeg). Re-running this builder
 -- drops those edits.
 local garage = workspace.Map.Level1.Structure.LastStop.Garage
 local old = garage:FindFirstChild("Workbench_s2")

@@ -78,7 +78,8 @@ Look.LIGHTS = {
 	-- the Garage gunsmith bench (not power-gated: the bench works before power). The under-cabinet spot lights the
 	-- pegboard + guns but never reached the worktop top in Play; a low point light over the mat makes the warm pool
 	GunsmithLamp = { 4, 9 },
-	GunsmithPool = { 1.5, 6 },
+	GunsmithPool = { 1.8, 3.6 }, -- (0.85 over the mat, short range: the mat centre beats its edges)
+	GunsmithPeg = { 0.8, 3 }, -- (a soft fill on the guns hung on the pegboard)
 	GooseShade = { 0.6, 10 },
 	Storeroom = { 0.6, 10 },
 	Beacon = { 0.5, 8 },

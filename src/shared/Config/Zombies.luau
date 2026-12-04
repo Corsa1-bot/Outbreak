@@ -51,4 +51,8 @@ return {
 	-- damage a limb takes before it comes off (pistol limb hit = 22.5, so ~3 hits); fixed, not per round
 	LimbHealth = 50,
 	CorpseTime = 8,
+	-- (user 2026-12-04: "when theres a large pile up of zombies ... despawn quicker when in large groups"): a body with
+	-- more than Start others within Radius studs lasts PerBody s less per extra body, never under Min s; the whole
+	-- pile is cut down with it. Past Cap bodies on the map the oldest go first. Services/Zombies.
+	CorpsePile = { Radius = 14, Start = 3, PerBody = 1.2, Min = 1.5, Cap = 24 },
 }

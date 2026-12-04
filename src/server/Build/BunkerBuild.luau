@@ -136,7 +136,8 @@ local function colliders(root)
 	end
 	-- the boulders round the wing feet (ls_bunker ROCKS 'ground': x, z, rx, ry, rz) a player can walk into
 	for _, r in GROUND_ROCKS do
-		local c = solid(f, "Rock", HEAD * CFrame.new(r[1], r[4] * 0.35, r[2]) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(r[4] * 0.7, (r[3] + r[5]) * 0.85, (r[3] + r[5]) * 0.85))
+		-- inside the visible stone (review: a wider / taller cylinder left players standing on air beside it)
+		local c = solid(f, "Rock", HEAD * CFrame.new(r[1], r[4] * 0.25, r[2]) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(r[4] * 0.5, (r[3] + r[5]) * 0.55, (r[3] + r[5]) * 0.55))
 		c.Shape = Enum.PartType.Cylinder
 	end
 	-- the room shell

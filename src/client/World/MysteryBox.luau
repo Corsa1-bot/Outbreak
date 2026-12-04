@@ -477,28 +477,9 @@ function handlers.Land(ev)
 	end)
 end
 
--- the TAKE prompt is for the buyer only (the server refuses anyone else anyway): Box sets Kind + Buyer on the prompt
-local function watchPrompt(spot)
-	local function update(prompt)
-		local buyer = prompt:GetAttribute("Buyer") or spot:GetAttribute("Buyer")
-		prompt.Enabled = prompt:GetAttribute("Kind") ~= "BoxTake" or buyer == player.UserId
-	end
-	local function watch(d)
-		if d:IsA("ProximityPrompt") then
-			d:GetAttributeChangedSignal("Kind"):Connect(function()
-				update(d)
-			end)
-			d:GetAttributeChangedSignal("Buyer"):Connect(function()
-				update(d)
-			end)
-			update(d)
-		end
-	end
-	for _, d in spot:GetDescendants() do
-		watch(d)
-	end
-	spot.DescendantAdded:Connect(watch)
-end
+-- The TAKE prompt is the buyer's only: the server refuses anyone else (Services/Box take) and teammates see it marked
+-- NOT YOURS (UI/ActionPrompt, from the prompt's Kind + Buyer attrs). (A client-side prompt.Enabled toggle used to hide
+-- it, but the server's Enabled = true replicated right after the attrs and won, so teammates saw a live TAKE prompt.)
 
 function MysteryBox.start()
 	task.spawn(function()
@@ -512,7 +493,6 @@ function MysteryBox.start()
 		local function add(spot)
 			if spot:IsA("BasePart") and spot.Name:match("^BoxSpot_") then
 				show(spot)
-				watchPrompt(spot)
 				spot:GetAttributeChangedSignal("Active"):Connect(function()
 					-- Land/Move animate the change themselves; this catches joins mid-match and resets
 					local v = spots[spot]

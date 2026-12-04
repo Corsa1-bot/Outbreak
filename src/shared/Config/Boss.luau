@@ -9,7 +9,9 @@ Boss.Titles = { "THE BEHEMOTH", "BEHEMOTH, REBORN", "BEHEMOTH, UNCHAINED" } -- t
 -- 2026-11-25 (user: needs more HP): 2800 -> 8500. Body damage per second at level I: Hornet ~340, Grinder ~500, Brigand ~560,
 -- Arc Coil 3600 a shot; so ~20 s of steady fire from a wall gun, weak spot hits are x6. Pistol: weak spot 180, head 60, body 38.
 -- 2026-11-25 (user, with the charge out): -15 %
-Boss.Health = { Base = 7225, Grow = 1.8, PerPlayer = 0.75 }
+-- 2026-12-04 (user: "when on duo+ the boss health needs to increase as well"): PerPlayer 0.75 -> 1, so a squad of n
+-- faces n x the solo health (duo x2, trio x3, quad x4; was x1.75 / x2.5 / x3.25): each player has the same share to chew.
+Boss.Health = { Base = 7225, Grow = 1.8, PerPlayer = 1 }
 Boss.CardTime = 4 -- BOSS ROUND title card before he comes in
 Boss.HordeMult = 0.45 -- normal zombies that come with him (x the round's count)
 
@@ -48,8 +50,14 @@ Boss.Step = { Sound = "BossStep", Layer = "BossStepBody", Kick = 1, Dust = 4 }
 Boss.Weather = "none"
 Boss.HitReactEvery = 0.2 -- flinch each time this fraction of health goes
 Boss.WeakFlinch = 5 -- seconds between weak-spot flinches (1.5 kept him frozen)
-Boss.WeakMult = 3 -- on top of the head multiplier: the WeakSpot growth and every boss's glowing core (Zombie/Damage)
+-- Core / weak spot = HeadMult x WeakMult (x the gun's head share). 2026-12-04 (user: "core damage is too much against
+-- bosses"): WeakMult 3 -> 2.5 (core x6 -> x5), headshot upgrades (Executioner +0.75 a stack, the Deadeye card +8) add
+-- only HeadAddShare of themselves on a boss (Deadeye alone made the core x30), and the core never passes WeakCap
+-- before the skill tree's boss-only Deadeye (x1.5). Worst case was ~x67 a hit, now x8 x 1.5 = x12 at most (x gun head).
+Boss.WeakMult = 2.5 -- on top of the head multiplier: the WeakSpot growth and every boss's glowing core (Zombie/Damage)
 Boss.HeadMult = 2 -- his head is huge, so plain head hits count less than a zombie's x4
+Boss.HeadAddShare = 0.25
+Boss.WeakCap = 8
 Boss.Points = { Kill = 1000, Hit = 10, Weak = 20 }
 Boss.Drop = "Legendary" -- guaranteed boost rarity on kill (plus a power-up)
 

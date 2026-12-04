@@ -191,6 +191,12 @@ local function build(prompt, inputType)
 			price = tonumber(attr(prompt, "Refill"))
 		end
 		action.Text = tostring(label or (prompt.ActionText ~= "" and prompt.ActionText) or "Repair"):upper()
+		-- a mystery box gun someone else rolled (user 2026-12-04): shown, but only the buyer can take it (Services/Box)
+		local buyer = attr(prompt, "Buyer")
+		local notMine = attr(prompt, "Kind") == "BoxTake" and buyer ~= nil and buyer ~= player.UserId
+		if notMine then
+			price = nil
+		end
 
 		local paid = price ~= nil and price > 0
 		local short = paid and (player:GetAttribute("Points") or 0) < price
@@ -204,7 +210,10 @@ local function build(prompt, inputType)
 		end
 		lastPlanks = planks
 		info.TextColor3 = short and Theme.Red or Theme.Dim
-		if planks then
+		if notMine then
+			info.Text = "NOT YOURS"
+			info.TextColor3 = Theme.Red
+		elseif planks then
 			info.Text = ("PLANKS %d/%d"):format(planks, window:GetAttribute("MaxPlanks") or 6)
 		elseif short then
 			info.Text = "NOT ENOUGH POINTS"
@@ -229,7 +238,7 @@ local function build(prompt, inputType)
 	local node = prompt
 	for _ = 1, 3 do
 		if node then
-			for _, name in { "Cost", "Label", "Refill" } do
+			for _, name in { "Cost", "Label", "Refill", "Buyer", "Kind" } do
 				table.insert(entry.connections, node:GetAttributeChangedSignal(name):Connect(refresh))
 			end
 			node = node.Parent

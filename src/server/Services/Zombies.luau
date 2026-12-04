@@ -168,7 +168,7 @@ local function nearestPlayerDist(pos: Vector3): number
 end
 Zombies.nearestPlayerDist = nearestPlayerDist
 
-local function pickSpawn()
+local function pickSpawn(used)
 	local spawns, weights, total = {}, {}, 0
 	for _, s in workspace.Map.Level1.Spawns:GetChildren() do
 		local w = s:GetAttribute("Window") and Windows.get(s:GetAttribute("Window"))
@@ -176,6 +176,9 @@ local function pickSpawn()
 		if usable then
 			local d = nearestPlayerDist(s.Position)
 			local wgt = d == math.huge and 1 or spawnWeight(d)
+			if used and used[s] then
+				wgt *= 0.05 -- already taken by this group: somewhere else if there is anywhere
+			end
 			table.insert(spawns, s)
 			table.insert(weights, wgt)
 			total += wgt
@@ -220,10 +223,14 @@ end
 
 -- rise = { at: CFrame on the floor, Rise: seconds, Depth: studs } for a boss's summon: it claws up out of the ground
 -- there (anchored meanwhile) and only then starts hunting
-local function spawnOne(round: number, kind: string?, rise)
+-- used = { [spawn point] = true } shared by a co-op group, so its zombies come in at different windows
+local function spawnOne(round: number, kind: string?, rise, used)
 	local point, w
 	if not rise then
-		point, w = pickSpawn()
+		point, w = pickSpawn(used)
+		if used then
+			used[point] = true
+		end
 	end
 	kind = kind or pickType(round)
 	local t = Config.Types[kind]
@@ -438,10 +445,21 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 				Zombies.clear()
 			end
 		end
-		if toSpawn > 0 and aliveCount() < Rounds.maxAlive(players) and not Freeze.on() then
-			toSpawn -= 1
-			spawnOne(round)
-			Freeze.wait(Rounds.spawnDelay(round))
+		local room = Rounds.maxAlive(players) - aliveCount()
+		if toSpawn > 0 and room > 0 and not Freeze.on() then
+			-- co-op swarms (user 2026-12-04: "zombies don't spawn in fast enough when playing quads"): a group of up to
+			-- one per player comes in at once, each at a different spawn, then the round's usual gap (at least
+			-- Rounds.GroupGap a zombie). Solo = one at a time, as before.
+			local group = math.min(Rounds.groupSize(players), toSpawn, room)
+			local used = {}
+			for k = 1, group do
+				toSpawn -= 1
+				spawnOne(round, nil, nil, used)
+				if k < group then
+					task.wait() -- spread the rig builds over frames
+				end
+			end
+			Freeze.wait(Rounds.groupDelay(round, group))
 		else
 			task.wait(0.25)
 		end

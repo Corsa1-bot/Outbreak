@@ -193,7 +193,14 @@ local function blastWave()
 	for _, z in workspace.Zombies:GetChildren() do
 		local hum = z:FindFirstChildOfClass("Humanoid")
 		if hum and hum.Health > 0 then
-			hum.Health = 0
+			if z:GetAttribute("Boss") ~= nil then
+				-- (user 2026-12-04: "nuke perk shouldn't kill bosses") a boss only takes a chip, never the last of it
+				if not z:GetAttribute("Invulnerable") then
+					hum.Health = math.max(1, hum.Health - hum.MaxHealth * Config.BlastBossChip)
+				end
+			else
+				hum.Health = 0
+			end
 		end
 	end
 	everyone(function(p)

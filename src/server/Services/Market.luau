@@ -17,6 +17,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Admin = require(script.Parent.Admin)
 local Shop = require(script.Parent.Shop)
 local Receipts = require(script.Parent.Receipts)
+local Restore = require(script.Parent.Restore)
 
 local Market = {}
 
@@ -270,6 +271,7 @@ local function product(player, id: number, grant, name: string)
 end
 
 local ACTIONS = {
+	restore = Restore.buy, -- RESTORE LOADOUT popup after a round brought you back (Services/Restore)
 	bundle = buyBundle,
 	crate = openCrate,
 	buyCrate = buyCrate,

@@ -80,7 +80,8 @@ local function slot()
 end
 
 -- the distant layer of `gun`'s shot (fire = its Config/Sounds name) from `from`; nothing when near or out of reach
-function DistantShot.play(gun: string?, fire: string?, from: Vector3)
+-- gain: an extra volume factor (a suppressor's FX/ShotMod .far: it barely carries)
+function DistantShot.play(gun: string?, fire: string?, from: Vector3, gain: number?)
 	local class = gun and CLASS[OF[gun] or ""]
 	if not class or not fire then
 		return
@@ -111,7 +112,7 @@ function DistantShot.play(gun: string?, fire: string?, from: Vector3)
 		sound.SoundId = template.SoundId
 		sound.SoundGroup = template.SoundGroup
 		sound.PlaybackSpeed = (cfg.Pitch or 1) * class.pitch * (1 + (math.random() * 2 - 1) * 0.02)
-		sound.Volume = template.Volume * class.gain * LEVEL * (60 / math.max(d, 60)) ^ DROP * w
+		sound.Volume = template.Volume * class.gain * LEVEL * (60 / math.max(d, 60)) ^ DROP * w * (gain or 1)
 		s.eq.LowGain, s.eq.MidGain, s.eq.HighGain = class.eq[1], class.eq[2], class.eq[3]
 		s.verb.DecayTime = class.decay
 		sound.TimePosition = startAt

@@ -10,6 +10,7 @@ local Fx = require(script.Parent.Fx)
 local Quality = require(script.Parent.Quality)
 local Sfx = require(script.Parent.Sfx)
 local Look = require(script.Parent.Parent.World.Look)
+local ShotMod = require(script.Parent.ShotMod)
 
 local player = Players.LocalPlayer
 local MAX_CASINGS, MAX_MAGS = 16, 4
@@ -313,14 +314,20 @@ function GunFX.shot(gun)
 	current = gun
 	lastShot = os.clock()
 	heat = math.min(heat + 1, 8)
+	-- a gunsmith muzzle device (suppressor / compensator) treats every layer and the tail (FX/ShotMod)
+	local mod = ShotMod.of(player, gun.name)
 	for _, layer in LAYERS[gun.name] or { Weapons[gun.name].Fire or "PistolFire" } do
-		Sfx.play(layer)
+		ShotMod.treat(Sfx.play(layer), layer, mod)
 	end
 	-- the room or the night answers: a distant report outside, a short slap indoors (not every auto round)
 	local now = os.clock()
 	if now - lastTail > 0.22 then
 		lastTail = now
-		Sfx.play(INDOOR[Look.zone or 0] and "GunTailIn" or "GunTailOut")
+		local tailName = INDOOR[Look.zone or 0] and "GunTailIn" or "GunTailOut"
+		local tail = Sfx.play(tailName)
+		if mod then
+			ShotMod.scale(tail, tailName, mod.tail)
+		end
 	end
 	if gun.smoke then
 		gun.smoke:Emit((gun.Pump or gun.Barrels) and 5 or 2)

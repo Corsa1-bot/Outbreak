@@ -1057,6 +1057,50 @@ local function noPerch(level)
 	end
 end
 
+-- user 2026-12-04: "a glitch to get over barricade by the car park by standing on the top of the fences". The debris
+-- Seals stop at y 9 with 1-stud gaps to the borders beside them, so from a fence top (7: stair-B skirt, drums,
+-- planters, the lane jersey barrier, the laundromat dryers) a jump cleared them. Player-only caps (PlayerWall group:
+-- shots, zombies and their paths pass) up to the borders' y 24: SealCaps live in the debris model, so Unlocks clears
+-- them with it; the rest are permanent edges in PlayerWalls.
+local SEAL_CAPS = { "Debris_DriveIn", "Debris_DriveInGate" }
+local CLIMB_CAPS = { -- name, centre, size
+	{ "Edge_LotDrive", Vector3.new(84.15, 12, 48), Vector3.new(0.7, 24, 3.4) }, -- lot -> drive-in over the x 84 fence (2.2 gap between the borders)
+	{ "Edge_AlleyGate", Vector3.new(29, 12, 7.5), Vector3.new(7.4, 24, 1) }, -- lane -> back-lot alley over the jersey + chain-link
+	{ "Edge_LaundryN", Vector3.new(95, 17, -40), Vector3.new(23, 14, 1) }, -- dryer stacks -> over the 10-high north wall, off the map
+	{ "Edge_DriveSE", Vector3.new(166.75, 12, 47.3), Vector3.new(1.7, 24, 2.6) }, -- drive-in SE corner: 1.5 gap behind the motel
+}
+local function capPart(name, cf, size, parent)
+	local w = Instance.new("Part")
+	w.Name = name
+	w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch, w.Transparency, w.CastShadow = true, true, false, false, 1, false
+	w.Size, w.CFrame = size, cf
+	w.CollisionGroup = "PlayerWall"
+	local modifier = Instance.new("PathfindingModifier")
+	modifier.PassThrough = true
+	modifier.Parent = w
+	w.Parent = parent
+	return w
+end
+local function climbCaps(level)
+	for _, name in SEAL_CAPS do
+		local target = level.Structure:FindFirstChild(name)
+		local seal = target and target:FindFirstChild("Seal")
+		if seal and not target:FindFirstChild("SealCap") then
+			-- the opening + the 1-stud gaps each side, ground to 24, 1.4 thick so it meets the borders' line
+			local cf = seal.CFrame.Rotation + Vector3.new(seal.Position.X, 12, seal.Position.Z)
+			capPart("SealCap", cf, Vector3.new(seal.Size.X + 2.2, 24, 1.4), target)
+		end
+	end
+	local walls = level:FindFirstChild("PlayerWalls")
+	if walls then
+		for _, c in CLIMB_CAPS do
+			if not walls:FindFirstChild(c[1]) then
+				capPart(c[1], CFrame.new(c[2]), c[3], walls)
+			end
+		end
+	end
+end
+
 -- user 2026-11-25: a dark band flickered just under the pool coping. The ground mesh's skirt round the pool hole lies in the
 -- same planes as the pool walls (x 96 / 124, z 2 / 26, y -0.35 .. 0.1). A thin facing in the wall's own colour, 0.015 proud.
 local function poolFacing(level)
@@ -1100,6 +1144,7 @@ function Remodel.apply(level: Instance): string
 	pumps(folder, level)
 	floors(folder, level)
 	noPerch(level)
+	climbCaps(level)
 	poolFacing(level)
 	local joined = joinFences(level)
 	windows(level)

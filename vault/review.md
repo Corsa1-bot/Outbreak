@@ -31,6 +31,7 @@ B. Structure
 - B3 No doorway or route blocked by a seat, table, prop or collider (7+ wide clear).
 - B4 No single-sided / see-through meshes (roller doors, roofs), no z-fighting.
 - B5 Buyables fully block until bought (no walking through, no jumping over); visible door that opens.
+- B6 Climb-over: from every standable top near a zone/map edge (fences 7, skirt walls, dryers, jersey barriers, drums) a jump (JumpHeight 4, Ground Slam ~6) can't clear the next barrier: invisible cover runs to y 24 over seals and fence ends with no gap >= 1 stud (the car-park debris seals stopped at y 9). Run the climb scan and teleport-test the worst spots in Play.
 C. Detail
 - C1 Real-object meshes for small things (products, spills, posters, flyers): no bare boxes/cylinders, no stacked primitive "AI" displays.
 - C2 Glass is visible: tint + reflection, cracks on many panes, some smashed with jagged edges, shards on the floor below. Fridges included.
@@ -127,3 +128,4 @@ F. UI
 - 2026-12-03 co-op desync (user): in a live 2-player match one player's gun stopped, shots didn't register and zombies hit them unseen; nobody had tested co-op under lag or looked at server shot refusals. -> E28.
 - 2026-12-03 melee + teammate skins (user): skins barely covered the karambit / melees (segments under the gun TINY cut, one cell per blade) and teammates' held guns were plain. -> F9.
 - 2026-12-03 skins UI (user): skin picker chips cut off at the top, sideways rows only scrolled by the thin bar (no wheel, no drag), no way to put one skin on every gun, footsteps kept playing through a slide. -> F10, E29.
+- 2026-12-04 car-park climb (user): players stood on the fence tops by the drive-in debris and jumped over it (seal 9 high, 1-stud gaps to the borders). -> B6.

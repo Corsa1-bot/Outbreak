@@ -47,6 +47,12 @@ for _, sx in { -1, 1 } do
 end
 BunkerBuild.ROOM_CENTRE = Vector3.new(0, FLOOR, ZE + ROOM_D / 2)
 
+-- mirrors maps/LastStop/ls_bunker.py ROCKS with mode 'ground' (prop x, z, radii rx, ry, rz)
+local GROUND_ROCKS = {
+	{ 15.2, -6.6, 3.0, 2.1, 2.6 }, { -15.6, -6.2, 3.4, 2.3, 2.8 }, { 18.4, -3.0, 2.0, 1.4, 1.8 },
+	{ -18.8, -2.6, 2.2, 1.5, 1.9 }, { 12.6, -7.8, 1.5, 1.0, 1.3 }, { -12.4, -7.6, 1.6, 1.1, 1.4 },
+}
+
 local function kit(name: string, cf: CFrame, parent: Instance): Model?
 	local tpl = ServerStorage.BunkerKit:FindFirstChild(name)
 	if not tpl then
@@ -123,6 +129,16 @@ local function colliders(root)
 	end
 	solid(f, "ShaftCeiling", slope * CFrame.new(0, tall + 0.5, 0), Vector3.new(2 * SH + 2, 1, len))
 	box("LandingCeiling", -SH - 1, SH + 1, DT, DT + 1, DEPTH - 0.2, Z0 + 0.5)
+	-- the square-cut slope box leaves a wedge open over the top steps (review: a jump put the camera through the
+	-- soffit): steps under the soffit bridge it, each one's underside at the soffit's far edge
+	for z = Z0, Z0 + 4 do
+		box("SoffitStep", -SH - 1, SH + 1, ceilY(z + 1), ceilY(z + 1) + 1.6, z, z + 1)
+	end
+	-- the boulders round the wing feet (ls_bunker ROCKS 'ground': x, z, rx, ry, rz) a player can walk into
+	for _, r in GROUND_ROCKS do
+		local c = solid(f, "Rock", HEAD * CFrame.new(r[1], r[4] * 0.35, r[2]) * CFrame.Angles(0, 0, math.pi / 2), Vector3.new(r[4] * 0.7, (r[3] + r[5]) * 0.85, (r[3] + r[5]) * 0.85))
+		c.Shape = Enum.PartType.Cylinder
+	end
 	-- the room shell
 	local z0, z1, f0, c = ZE, ZE + ROOM_D, FLOOR, FLOOR + ROOM_H
 	box("RoomFloor", -ROOM_W / 2 - 1, ROOM_W / 2 + 1, f0 - 1.2, f0, z0 - 1, z1 + 1)
@@ -293,8 +309,9 @@ end
 -- leaves rusty sage green (lead review), the mound's grass green, not teal (pre-ship night colour rule)
 -- (Studio check 2026-12-04: (104, 82, 62) still read as red smears on the doors under the warm lot light: rust is a
 -- dull, low-saturation brown now, darker on the doors)
-local RUST = Color3.fromRGB(94, 84, 70)
-local RUST_DOOR = Color3.fromRGB(70, 62, 52)
+-- (review 2: the torn leaf still read dark red under the room amber: olive-brown, low contrast to the sage)
+local RUST = Color3.fromRGB(104, 96, 82)
+local RUST_DOOR = Color3.fromRGB(84, 80, 64)
 local function tint(root)
 	for _, p in root:GetDescendants() do
 		if p:IsA("MeshPart") then
@@ -304,9 +321,12 @@ local function tint(root)
 				-- run-off on the ground in front of a door reads as a blood trail whatever its hue: a dark water stain
 				p.Color, p.Material = Color3.fromRGB(70, 66, 60), Enum.Material.Concrete
 			elseif p.Material == Enum.Material.Wood then
-				local k = math.clamp(l / 0.29, 0.8, 1.15)
-				local base = if p:IsDescendantOf(root.Door) then RUST_DOOR else RUST
+				-- (review: Wood showed grain, so the streaks read as stakes / splinters) flat stains, no grain
+				local k = math.clamp(l / 0.29, 0.9, 1.1)
+				local onDoor = p:IsDescendantOf(root.Door)
+				local base = if onDoor then RUST_DOOR else RUST
 				p.Color = Color3.new(base.R * k, base.G * k, base.B * k)
+				p.Material = if onDoor then Enum.Material.SmoothPlastic else Enum.Material.Concrete
 			elseif p.Material == Enum.Material.Grass then
 				p.Color = Color3.fromRGB(66, 86, 48)
 			elseif p:IsDescendantOf(root.Door) and c.G > c.R + 0.04 then
@@ -386,6 +406,56 @@ local function fence(level)
 	return "fence notched"
 end
 
+-- review: the notch's fence ends stop ~1 short of the wing tips (a slot to the outside) and the terrain at both wing
+-- feet sits up to 1 below the lot. A collider bridges each fence end to its wing tip, a short panel runs on behind the
+-- tip (it hides the slot, ending in the foot boulder) and the ground at the feet comes up flush with the lot.
+local function feet(level)
+	local cols, walls = level.Structure.Colliders, level.PlayerWalls
+	for _, side in { { "N", NOTCH.z0, 1 }, { "S", NOTCH.z1, -1 } } do
+		local name, z, s = side[1], side[2], side[3]
+		local old = cols:FindFirstChild("FenceBunkerTip" .. name)
+		if old then
+			old:Destroy()
+		end
+		local oldW = walls:FindFirstChild("Edge_BunkerTip" .. name)
+		if oldW then
+			oldW:Destroy()
+		end
+		local cf, size = CFrame.new(NOTCH.x1 + 0.3, 0, z + s * 1.3), Vector3.new(1.4, 1, 3.0)
+		local c = solid(cols, "FenceBunkerTip" .. name, cf + Vector3.new(0, 3.5, 0), size * Vector3.new(1, 7, 1), "BulletPass")
+		c.CanQuery = true
+		playerWall(walls, "Edge_BunkerTip" .. name, cf + Vector3.new(0, 12, 0), size * Vector3.new(1, 24, 1))
+	end
+	local drive = level.Structure.LastStop.DriveIn
+	local short = ServerStorage:FindFirstChild("RemodelKit") and ServerStorage.RemodelKit:FindFirstChild("Chainlink4_nr")
+	local ref -- the notch side panel fence() turned to run along x (pivot (171, z0))
+	for _, m in drive:GetChildren() do
+		local p = m:IsA("Model") and m.Name == "Chainlink10_nr" and m:GetPivot().Position
+		if p and math.abs(p.X - 171) < 0.5 and math.abs(p.Z - NOTCH.z0) < 0.5 then
+			ref = m
+		end
+	end
+	if short and ref and not drive:FindFirstChild("ChainlinkBunkerTip") then
+		local base = ref:GetPivot()
+		local rot = base.Rotation
+		for _, z in { NOTCH.z0, NOTCH.z1 } do
+			local m = short:Clone()
+			m.Name = "ChainlinkBunkerTip"
+			m:PivotTo(CFrame.new(NOTCH.x1 + 2, base.Y, z) * rot)
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.CanCollide, p.CanQuery, p.CollisionGroup = false, false, "BulletPass"
+				end
+			end
+			m.Parent = drive
+		end
+	end
+	local T = workspace.Terrain
+	for _, zc in { 64.5, 91.5 } do
+		T:FillBlock(CFrame.new(178.75, -1.5, zc), Vector3.new(6.5, 3, 7), Enum.Material.Grass)
+	end
+end
+
 -- forest props that would stand inside the mound / headwall
 local function clearForest(level)
 	local n = 0
@@ -457,7 +527,9 @@ function BunkerBuild.apply(level: Instance): string
 	root.Parent = level.Structure
 	zone(level)
 	carve()
-	return ("bunker built; %s; %d forest parts cleared"):format(fence(level), clearForest(level))
+	local notch = fence(level)
+	feet(level)
+	return ("bunker built; %s; %d forest parts cleared"):format(notch, clearForest(level))
 end
 
 return BunkerBuild

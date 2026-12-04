@@ -39,9 +39,9 @@ def _blob(rng, cx, cy, rx, ry, n=9):
 
 def _streak(P, x, y0, L, w, z, col='red', base=.3, seed=0):
     """a rust run-off streak hanging down from (x, y0): wide at the top, a thin tail"""
-    rng = random.Random(seed); drift = rng.uniform(-.12, .12)
-    pts = [(x - w / 2, y0), (x + w / 2, y0), (x + w * .42 + drift * .5, y0 - L * .5), (x + w * .26 + drift, y0 - L),
-           (x - w * .3 + drift, y0 - L * .92), (x - w * .45 + drift * .5, y0 - L * .5)]
+    rng = random.Random(seed); drift = rng.uniform(-.08, .08); w *= 1.3        # (review: hard wedges read as stakes)
+    pts = [(x - w / 2, y0), (x + w / 2, y0), (x + w * .46 + drift * .5, y0 - L * .55), (x + w * .3 + drift, y0 - L * .9),
+           (x + drift, y0 - L), (x - w * .3 + drift, y0 - L * .9), (x - w * .46 + drift * .5, y0 - L * .55)]
     P.add(_fan(pts, z), S(col, base=base, up=0, jit=.03, seed=seed))
 
 
@@ -66,6 +66,17 @@ def _peel(P, a, b, n, depth, z, seed, step=.35, shade=None):
         d = depth * bite * (1.6 if rng.random() < .12 else 1) * min(1, 4 * t, 4 * (1 - t) + .25)
         outer.append((x, y)); inner.append((x + n[0] * d, y + n[1] * d))
     _strip(P, outer, inner, z, shade or S('concrete', base=.6, up=0, jit=.03, seed=seed))
+
+
+def _grime(P, x0, x1, z, seed, y0=0.0):
+    """a soft dirt splash fading up from the ground: three overlapping bands, each a little darker and lower"""
+    rng = random.Random(seed); n = max(2, int(abs(x1 - x0) / .6))
+    for i, (h, base) in enumerate(((1.25, .66), (.8, .58), (.42, .5))):
+        ph, outer, inner = rng.uniform(0, 6), [], []
+        for k in range(n + 1):
+            t = k / n; x = x0 + (x1 - x0) * t
+            outer.append((x, y0)); inner.append((x, y0 + h * (.82 + .14 * math.sin(ph + t * 6.5) + rng.uniform(-.04, .04))))
+        _strip(P, outer, inner, z - .001 * i, S('concrete', base=base, up=0, jit=0, seed=seed + i))
 
 
 # ------------------------------------------------------------------ headwall
@@ -114,7 +125,7 @@ def _wings(P):
         cap = [(-.7, YS - 1.15), (L + .1, 2.35), (L + .1, 2.9), (-.7, YS - .55)]
         sub.add(prism_z(cap, -.25, 1.65), RAW(13 + s))
         # paint peeling back from the edges: the foot, the tip and under the cap (lead: edges + base, never spots)
-        _peel(sub, (0, .02), (L - .1, .02), (0, 1), 1.6, -.012, 40 + s)
+        _grime(sub, -.5, L - .05, -.012, 40 + s, -.2)                       # (review: the jagged foot band read as a mountain range)
         _peel(sub, (L - .02, .1), (L - .02, 2.1), (-1, 0), .7, -.012, 42 + s)
         _peel(sub, (L - .2, 2.2), (-.4, YS - 1.25), (0, -1), .8, -.012, 44 + s)
         if s > 0:
@@ -147,6 +158,7 @@ def _pipe(P):
     for x in (4.9, -.3, -5.2):
         P.add(at(cyl(r + .06, .35, 8), (x - .17, YT, zf), (0, 0, 90)), S('steel', base=.3, up=.1, jit=0), True)
     P.add(at(cyl(r + .06, .35, 8), (-9.65, 6.6, zf)), S('steel', base=.3, up=.1, jit=0), True)
+    P.add(at(cyl(r + .16, .14, 10), (-10.75, 3.0, zf), (0, 0, 90)), S('steel', base=.26, up=.1, jit=0), True)   # wall collar into the wing
     for x, y, vert in ((7.2, YT, 0), (2.4, YT, 0), (-2.6, YT, 0), (-7.4, YT, 0), (-9.65, 8.6, 1), (-9.65, 4.8, 1)):
         if vert: B(P, (.7, .22, .62), (x, y, -.31), 'steel', .02, base=.3)
         else: B(P, (.22, .7, .62), (x, y, -.31), 'steel', .02, base=.3)
@@ -183,8 +195,8 @@ def _weather(P):
     # paint peeling back from the edges and the foot (lead review: follow edges + base, no random spots)
     for s in (-1, 1):
         x0, x1 = s * (DW + 1.1), s * HW
-        _peel(P, (x0, .3), (x1, .3), (0, 1), 2.2, -.008, 30 + s)                         # the foot, above the footing
-        P.add(quad(abs(x1 - x0), .9, 'z', -.010, (x0 + x1) / 2, .75), S('concrete', base=.34, up=0, jit=0))   # grime
+        _peel(P, (x0, .3), (x1, .3), (0, 1), .9, -.008, 30 + s)                          # the foot, above the footing
+        _grime(P, x0, x1, -.010, 46 + s, .3)
         _peel(P, (s * (HW - .02), .4), (s * (HW - .02), arch_y(HW) - .2), (-s, 0), 1.1, -.009, 32 + s)   # outer edges
         _peel(P, (s * (DW + 1.12), 1.0), (s * (DW + 1.12), DT + 1.2), (s, 0), .7, -.009, 34 + s)      # round the surround
         P.add(quad(.08, YS - .4, 'z', -.011, s * 7.6, (YS - .4) / 2 + .3), S('concrete', base=.4, up=0, jit=0))
@@ -195,9 +207,9 @@ def _weather(P):
         for y in (2.6, 5.4, 8.2, 11.0):
             if y < arch_y(x) - .6 and free(x, y, .2):
                 P.add(quad(.2, .2, 'z', -.018, x, y), S('rubber', base=.35, up=0, jit=0))
-                if rng.random() < .55: _streak(P, x, y - .1, rng.uniform(.8, 2.2), .16, -.017, 'laminate', .3, int(x * 13 + y * 7))
+                if rng.random() < .25: _streak(P, x, y - .1, rng.uniform(.8, 2.2), .16, -.017, 'laminate', .3, int(x * 13 + y * 7))
     # rust bleeding from the steel lintel + frame corners, water stains under the coping
-    for x in (-DW - .9, -1.8, 1.2, DW + .9):
+    for x in (-DW - .9, DW + .9):
         _streak(P, x, DT + .02, rng.uniform(1.2, 2.4), .6, -.47 if abs(x) > DW else -.65, 'laminate', .28, int(x * 11))
     for s in (-1, 1):                                                  # rust weeping from the hinge side of the frame
         for y in (SY + 1.0, SY + 3.8, SY + 6.6):
@@ -264,7 +276,7 @@ def leaf(P, side, x0=0.0, z0=0.0):
         cx, cy = x0 + rng.uniform(-1.5, 1.5), SY + rng.uniform(.4, 7.4)
         P.add(_fan(_blob(rng, cx, cy, rng.uniform(.2, .5), rng.uniform(.18, .4), 7), f - .01),
               S('laminate', base=rng.uniform(.26, .4), up=0, jit=0, seed=k))
-    for k in range(3):
+    for k in range(1):
         _streak(P, x0 + rng.uniform(-1.4, 1.4), SY + rng.uniform(3, 7.4), rng.uniform(1.2, 2.6), rng.uniform(.25, .4), f - .011, 'laminate', .3, 90 + k + side * 10)
     P.add(quad(LEAF_W - .1, .9, 'z', f - .009, x0, SY + .5), S('dirt', base=.42, up=0, jit=0))
 

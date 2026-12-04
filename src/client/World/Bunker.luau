@@ -162,7 +162,7 @@ local function sirenLoop()
 	local my = sirenGen
 	task.spawn(function()
 		task.wait(0.6) -- the first wail right as the beacons start
-		while sirenGen == my and workspace:GetAttribute("BunkerAlarm") do
+		while sirenGen == my and workspace:GetAttribute("BunkerAlarm") and not workspace:GetAttribute("BunkerBreachAt") do -- quiet once it is open (the beacons keep turning)
 			wail()
 			task.wait(rng:NextNumber(Config.SirenGap[1], Config.SirenGap[2]))
 		end

@@ -289,6 +289,27 @@ local function pap(root)
 	m.Parent = root
 end
 
+-- colours the kit can't carry right: rust is a muted brown (never read as blood under the warm night grade), the
+-- leaves rusty sage green (lead review), the mound's grass green, not teal (pre-ship night colour rule)
+local RUST = Color3.fromRGB(104, 82, 62)
+local function tint(root)
+	for _, p in root:GetDescendants() do
+		if p:IsA("MeshPart") then
+			local c = p.Color
+			local l = (c.R + c.G + c.B) / 3
+			if p.Material == Enum.Material.Wood then
+				local k = math.clamp(l / 0.29, 0.75, 1.25)
+				p.Color = Color3.new(RUST.R * k, RUST.G * k, RUST.B * k)
+			elseif p.Material == Enum.Material.Grass then
+				p.Color = Color3.fromRGB(66, 86, 48)
+			elseif p:IsDescendantOf(root.Door) and c.G > c.R + 0.04 then
+				local v = math.clamp(l * 1.25, 0.12, 0.6)
+				p.Color = Color3.new(v * 0.9, v * 1.05, v * 0.8)
+			end
+		end
+	end
+end
+
 -- the drive-in's east fence: a notch out round the bunker (x 166 -> 176 along z 60 and z 96), player caps to y 24
 local NOTCH = { z0 = 60, z1 = 96, x0 = 166, x1 = 176 }
 local function fence(level)
@@ -424,6 +445,7 @@ function BunkerBuild.apply(level: Instance): string
 	lights(root)
 	sign(root)
 	pap(root)
+	tint(root)
 	root.WorldPivot = HEAD
 	root.Parent = level.Structure
 	zone(level)

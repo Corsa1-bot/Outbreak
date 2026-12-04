@@ -26,7 +26,7 @@ local rng = Random.new()
 local RED = Color3.fromRGB(255, 34, 24)
 local DOME_OFF = Color3.fromRGB(92, 22, 18)
 local BEACON_NEAR = 320 -- the rotors spin within this distance of the camera (perf)
-local SY, DW, LEAF_H = 1.0, 4.6, 9.2 -- mirrors Build/BunkerBuild (prop-local)
+local SY, DW, LEAF_H = 1.0, 4.1, 8.0 -- mirrors Build/BunkerBuild (prop-local)
 local RISE, RUN, Z0 = 0.739, 1.1, 5.0
 
 -- the radio calls: subtitle chunks + spoken stretches measured off tools/vo/out/RadioBunker*.ogg (voice from 0.22 s)
@@ -393,7 +393,7 @@ local function breach(fresh: boolean)
 	end
 	bar.Visible = false
 	local hit = door.PrimaryPart
-	local centre = hit and hit.Position or (h * CFrame.new(0, SY + 4.6, 0.95)).Position
+	local centre = hit and hit.Position or (h * CFrame.new(0, SY + LEAF_H / 2, 0.95)).Position
 	local out, inward = -h.LookVector, h.LookVector
 	task.spawn(function()
 		-- 1. the leaves buckle: a hard shudder, sparks spitting from the seam

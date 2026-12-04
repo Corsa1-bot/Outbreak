@@ -1151,7 +1151,10 @@ function Remodel.apply(level: Instance): string
 	local joined = joinFences(level)
 	windows(level)
 	seams(level)
-	return "fences " .. n .. " joined " .. joined .. " cars " .. cars(folder, level)
+	-- the bunker (Build/BunkerBuild, user 2026-12-04) goes in last: it cuts the fence notch into the finished fences and
+	-- splits the east edge caps climbCaps made. A level rebuild (BuildLevel2.build) keeps it this way.
+	local bunker = if ServerStorage:FindFirstChild("BunkerKit") then require(script.Parent.BunkerBuild).apply(level) else "no BunkerKit"
+	return "fences " .. n .. " joined " .. joined .. " cars " .. cars(folder, level) .. "; " .. bunker
 end
 
 return Remodel

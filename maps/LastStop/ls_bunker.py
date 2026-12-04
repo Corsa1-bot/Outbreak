@@ -7,8 +7,9 @@ from ls_props12 import *
 import math, random
 import pro_lib as PL
 
-SY, DT, DW = 1.0, 10.4, 4.6          # door sill, door head, half the door opening
-HW, YS, YC = 12.0, 12.5, 14.2        # half the headwall, shoulder height, crown height
+# lead review 2026-12-04: the doors are the hero target (~8 x 8, ~40 % of the wall width), the wall tight round them
+SY, DT, DW = 1.0, 9.2, 4.1           # door sill, door head, half the door opening
+HW, YS, YC = 10.0, 11.0, 12.4        # half the headwall, shoulder height, crown height
 DEPTH = 3.0                          # wall thickness (z 0 .. 3)
 WING = (6.0, -5.0)                   # wing tip offset from the headwall end (x out, z forward)
 
@@ -42,6 +43,29 @@ def _streak(P, x, y0, L, w, z, col='red', base=.3, seed=0):
     pts = [(x - w / 2, y0), (x + w / 2, y0), (x + w * .42 + drift * .5, y0 - L * .5), (x + w * .26 + drift, y0 - L),
            (x - w * .3 + drift, y0 - L * .92), (x - w * .45 + drift * .5, y0 - L * .5)]
     P.add(_fan(pts, z), S(col, base=base, up=0, jit=.03, seed=seed))
+
+
+def _strip(P, outer, inner, z, shade, flip=False):
+    """a jagged band between two point rows (outer edge, inner edge) on the plane z, facing -z (+z with flip)"""
+    bm = bmesh.new()
+    vo = [bm.verts.new((x, y, z)) for x, y in outer]; vi = [bm.verts.new((x, y, z)) for x, y in inner]
+    for i in range(len(vo) - 1):
+        f = bm.faces.new((vo[i], vo[i + 1], vi[i + 1], vi[i])); f.normal_update()
+        if (f.normal.z > 0) != flip: f.normal_flip()
+    P.add(bm, shade)
+
+
+def _peel(P, a, b, n, depth, z, seed, step=.35, shade=None):
+    """paint peeling back from an edge a -> b (2D), eaten inward along n by up to `depth`, ragged"""
+    rng = random.Random(seed); L = math.hypot(b[0] - a[0], b[1] - a[1]); k = max(2, int(L / step))
+    outer, inner = [], []
+    bite = 0.0
+    for i in range(k + 1):
+        t = i / k; x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+        bite = bite * .55 + rng.uniform(.15, 1.0) * .45
+        d = depth * bite * (1.6 if rng.random() < .12 else 1) * min(1, 4 * t, 4 * (1 - t) + .25)
+        outer.append((x, y)); inner.append((x + n[0] * d, y + n[1] * d))
+    _strip(P, outer, inner, z, shade or S('concrete', base=.6, up=0, jit=.03, seed=seed))
 
 
 # ------------------------------------------------------------------ headwall
@@ -89,11 +113,10 @@ def _wings(P):
         # sloped coping along the top
         cap = [(-.7, YS - 1.15), (L + .1, 2.35), (L + .1, 2.9), (-.7, YS - .55)]
         sub.add(prism_z(cap, -.25, 1.65), RAW(13 + s))
-        rng = random.Random(40 + s)
-        for k in range(3):                              # flaked paint on the wing faces
-            u = rng.uniform(1, L - 1); h = (YS - 1.2) + (2.2 - (YS - 1.2)) * (u / L)
-            sub.add(_fan(_blob(rng, u, rng.uniform(1, h - 1.2), rng.uniform(.6, 1.2), rng.uniform(.5, 1.0)), -.012),
-                    S('concrete', base=.64, up=0, jit=.03, seed=k))
+        # paint peeling back from the edges: the foot, the tip and under the cap (lead: edges + base, never spots)
+        _peel(sub, (0, .02), (L - .1, .02), (0, 1), 1.6, -.012, 40 + s)
+        _peel(sub, (L - .02, .1), (L - .02, 2.1), (-1, 0), .7, -.012, 42 + s)
+        _peel(sub, (L - .2, 2.2), (-.4, YS - 1.25), (0, -1), .8, -.012, 44 + s)
         if s > 0:
             sub.emit(P, (HW - .1, 0, .2), [(0, yaw, 0)])
         else:
@@ -106,59 +129,69 @@ def _wings(P):
             m.emit(P, (-HW + .1, 0, .2), [(0, -yaw, 0)])
 
 
+YT = 11.1                            # the pipe's top run (clears the drip cap, under the coping's front edge)
+
+
 def _pipe(P):
-    r, zf = .22, -.48
+    # along the top, down the right side past the sign, then out (screen right = -x) into the wing (ref shape)
+    r, zf = .22, -.6
     def bend(a, b, c, k=.45):            # round the corner at b
         pa = V(*b) + (V(*a) - V(*b)).normalized() * k; pc = V(*b) + (V(*c) - V(*b)).normalized() * k
         return [pa, V(*b) * .5 + (pa + pc) * .25, pc]
-    pts = [(10.2, 11.55, .3), (10.2, 11.55, zf), (-6.4, 11.55, zf), (-6.4, 4.4, zf), (-11.4, 4.4, zf), (-11.4, 4.4, .3)]
+    pts = [(8.6, YT, .3), (8.6, YT, zf), (-9.65, YT, zf), (-9.65, 3.0, zf), (-11.2, 3.0, zf), (-11.2, 3.0, .4)]
     path = [V(*pts[0])]
     for i in range(1, len(pts) - 1): path += bend(pts[i - 1], pts[i], pts[i + 1])
     path.append(V(*pts[-1]))
     P.add(tube(path, r, 8), S('steel', base=.2, up=.15, jit=0), True)
     # couplings + wall straps with bolts
-    for x in (6.5, 1.0, -3.6):
-        P.add(at(cyl(r + .06, .35, 8), (x - .17, 11.55, zf), (0, 0, 90)), S('steel', base=.3, up=.1, jit=0), True)
-    for x, y, vert in ((8.4, 11.55, 0), (3.6, 11.55, 0), (-1.4, 11.55, 0), (-6.4, 8.6, 1), (-6.4, 6.0, 1), (-9.0, 4.4, 0)):
-        if vert: B(P, (.7, .22, .5), (x, y, -.26), 'steel', .02, base=.3)
-        else: B(P, (.22, .7, .5), (x, y, -.26), 'steel', .02, base=.3)
-        _streak(P, x, y - .35, random.Random(int(x * 10 + y)).uniform(1.4, 3.0), .42, -.014, 'laminate', .3, int(x * 7 + y))
-    _streak(P, -6.4, 4.1, 2.6, .6, -.015, 'laminate', .26, 3)
+    for x in (4.9, -.3, -5.2):
+        P.add(at(cyl(r + .06, .35, 8), (x - .17, YT, zf), (0, 0, 90)), S('steel', base=.3, up=.1, jit=0), True)
+    P.add(at(cyl(r + .06, .35, 8), (-9.65, 6.6, zf)), S('steel', base=.3, up=.1, jit=0), True)
+    for x, y, vert in ((7.2, YT, 0), (2.4, YT, 0), (-2.6, YT, 0), (-7.4, YT, 0), (-9.65, 8.6, 1), (-9.65, 4.8, 1)):
+        if vert: B(P, (.7, .22, .62), (x, y, -.31), 'steel', .02, base=.3)
+        else: B(P, (.22, .7, .62), (x, y, -.31), 'steel', .02, base=.3)
+        if not (abs(x) < DW + 1.2):                       # (no streak across the door surround)
+            _streak(P, x, y - .35, random.Random(int(x * 10 + y)).uniform(1.4, 3.0), .42, -.014, 'laminate', .3, int(x * 7 + y))
+    _streak(P, -9.65, 2.7, 1.8, .5, -.015, 'laminate', .26, 3)
+
+
+SIGN = (-7.35, 8.4, 4.0, 3.4)        # centre x, y, width, height (upper right pier, like the ref)
 
 
 def _sign(P):
-    cx, cy, w, h = -9.2, 7.6, 4.4, 2.9
-    B(P, (w, h, .08), (cx, cy, -.2), 'cream', .015, base=.95)                          # enamel plate
-    P.add(quad(w - .16, h * .42, 'z', -.245, cx, cy + h * .27), S('red', base=.58, up=0, jit=0))
-    P.add(quad(w - .16, .06, 'z', -.246, cx, cy + h * .055), S('red', base=.4, up=0, jit=0))
+    # a white enamel plate: red header band, thin red border, 4 bolts on stand-offs (text = SurfaceGui in Studio)
+    cx, cy, w, h = SIGN
+    B(P, (w, h, .08), (cx, cy, -.2), 'cream', .015, base=.95)
+    zf = -.245
+    P.add(quad(w - .3, h * .3, 'z', zf, cx, cy + h / 2 - .15 - h * .15), S('red', base=.58, up=0, jit=0))   # header band
+    bw = .09
+    for sy in (-1, 1): P.add(quad(w - .12, bw, 'z', zf - .001, cx, cy + sy * (h / 2 - .06 - bw / 2)), S('red', base=.5, up=0, jit=0))
+    for sx in (-1, 1): P.add(quad(bw, h - .12, 'z', zf - .001, cx + sx * (w / 2 - .06 - bw / 2), cy), S('red', base=.5, up=0, jit=0))
     for sx in (-1, 1):
         for sy in (-1, 1):
             P.add(at(cyl(.07, .06, 6), (cx + sx * (w / 2 - .18), cy + sy * (h / 2 - .18), -.27), (90, 0, 0)), S('steel', base=.35, up=0, jit=0))
             B(P, (.18, .18, .16), (cx + sx * (w / 2 - .4), cy + sy * (h / 2 - .4), -.08), 'steel', 0, base=.25)
-    rng = random.Random(9)
-    for k in range(4):                                                               # chips + rust through the enamel
-        P.add(_fan(_blob(rng, cx + rng.uniform(-1.9, 1.9), cy + rng.uniform(-1.2, 1.2), .2, .14, 6), -.248),
-              S('laminate', base=.35, up=0, jit=0, seed=k))
-    _streak(P, cx - 1.6, cy - h / 2, 2.2, .45, -.016, 'laminate', .28, 5)
-    _streak(P, cx + 1.5, cy - h / 2, 1.6, .3, -.016, 'laminate', .34, 6)
+    for sx in (-1, 1):                                                               # rust weeping from the bottom bolts
+        _streak(P, cx + sx * (w / 2 - .18), cy - h / 2, random.Random(5 + sx).uniform(1.2, 2.0), .3, -.016, 'laminate', .3, 5 + sx)
 
 
 def _weather(P):
     rng = random.Random(21)
+    sx0, sy0, sw, sh = SIGN
     def free(x, y, m=.4):
-        return (abs(x) > DW + 1.1 + m or y > DT + 1.6 + m) and not (-11.6 - m < x < -6.8 + m and 6.0 - m < y < 9.2 + m)
-    # flaked paint: raw concrete patches
-    n = 0
-    while n < 9:
-        x, y = rng.uniform(-HW + 1, HW - 1), rng.uniform(.8, YS + 1)
-        if y < arch_y(x) - 1 and free(x, y, 1.0):
-            P.add(_fan(_blob(rng, x, y, rng.uniform(.7, 1.6), rng.uniform(.4, 1.0), 11), -.008), S('concrete', base=.64, up=0, jit=.03, seed=30 + n)); n += 1
-    # grime band along the foot, formwork tie holes, construction joints
+        return (abs(x) > DW + 1.1 + m or y > DT + 1.6 + m) and not (sx0 - sw / 2 - m < x < sx0 + sw / 2 + m and sy0 - sh / 2 - m < y < sy0 + sh / 2 + m)
+    # paint peeling back from the edges and the foot (lead review: follow edges + base, no random spots)
     for s in (-1, 1):
         x0, x1 = s * (DW + 1.1), s * HW
-        P.add(quad(abs(x1 - x0), 1.6, 'z', -.006, (x0 + x1) / 2, 1.05), S('concrete', base=.36, up=0, jit=0))
-        P.add(quad(.08, YS - .4, 'z', -.011, s * 8.4, (YS - .4) / 2 + .3), S('concrete', base=.4, up=0, jit=0))
-    for x in [-10.6, -7.6, -5.9 + 0, 5.9, 7.6, 10.6]:
+        _peel(P, (x0, .3), (x1, .3), (0, 1), 2.2, -.008, 30 + s)                         # the foot, above the footing
+        P.add(quad(abs(x1 - x0), .9, 'z', -.010, (x0 + x1) / 2, .75), S('concrete', base=.34, up=0, jit=0))   # grime
+        _peel(P, (s * (HW - .02), .4), (s * (HW - .02), arch_y(HW) - .2), (-s, 0), 1.1, -.009, 32 + s)   # outer edges
+        _peel(P, (s * (DW + 1.12), 1.0), (s * (DW + 1.12), DT + 1.2), (s, 0), .7, -.009, 34 + s)      # round the surround
+        P.add(quad(.08, YS - .4, 'z', -.011, s * 7.6, (YS - .4) / 2 + .3), S('concrete', base=.4, up=0, jit=0))
+    top = _arch_poly(-HW + .1, HW - .1, -.08, .5)                                          # under the coping
+    for i in range(0, len(top) - 4, 4):
+        _peel(P, top[i], top[i + 4], (0, -1), .8, -.009, 36 + i)
+    for x in [-8.6, -5.9, 5.9, 8.6]:
         for y in (2.6, 5.4, 8.2, 11.0):
             if y < arch_y(x) - .6 and free(x, y, .2):
                 P.add(quad(.2, .2, 'z', -.018, x, y), S('rubber', base=.35, up=0, jit=0))
@@ -166,16 +199,22 @@ def _weather(P):
     # rust bleeding from the steel lintel + frame corners, water stains under the coping
     for x in (-DW - .9, -1.8, 1.2, DW + .9):
         _streak(P, x, DT + .02, rng.uniform(1.2, 2.4), .6, -.47 if abs(x) > DW else -.65, 'laminate', .28, int(x * 11))
+    for s in (-1, 1):                                                  # rust weeping from the hinge side of the frame
+        for y in (SY + 1.0, SY + 3.8, SY + 6.6):
+            _streak(P, s * (DW + .3), y, rng.uniform(.8, 1.6), .22, -.46, 'laminate', .3, int(y * 17 + s))
     for k in range(9):
         x = rng.uniform(-HW + .8, HW - .8)
         if free(x, arch_y(x) - .4, .1):
             _streak(P, x, arch_y(x) - .08, rng.uniform(1.5, 3.8), rng.uniform(1.0, 1.8), -.009, 'cream', .62, 70 + k)
 
 
+BEACON_X = 7.6
+
+
 def headwall(P):
     _wall(P); _wings(P); _pipe(P); _sign(P); _weather(P)
     for s in (-1, 1):                                                                 # beacon pads on the coping
-        x = s * 9.5
+        x = s * BEACON_X
         B(P, (1.5, .3, 1.5), (x, arch_y(x) + .55 + .15, .4), 'steel', .03, base=.3)
 
 
@@ -184,7 +223,7 @@ def bunker_head():
 
 
 # ------------------------------------------------------------------ door leaves
-LEAF_W, LEAF_H, LEAF_T = 4.44, 9.2, .3
+LEAF_W, LEAF_H, LEAF_T = DW - .16, DT - SY - .2, .3   # 3.94 x 8.0
 GREEN = lambda base=.48, seed=0: S('teal', base=base, up=.05, jit=.04, seed=seed)
 
 
@@ -197,35 +236,36 @@ def leaf(P, side, x0=0.0, z0=0.0):
     # perimeter flat bars + panel bars, proud of the face
     for sy in (-1, 1): B(P, (LEAF_W, .32, .08), (x0, yc + sy * (LEAF_H / 2 - .16), f - .04), 'teal', .015, base=.52)
     for sx in (-1, 1): B(P, (.32, LEAF_H - .64, .08), (x0 + sx * (LEAF_W / 2 - .16), yc, f - .04), 'teal', .015, base=.52)
-    for y in (SY + 2.5, SY + 6.9):
+    for y in (SY + 2.2, SY + 6.0):
         B(P, (LEAF_W - .64, .42, .14), (x0, y, f - .07), 'teal', .02, base=.4)
         for k in range(5):
             P.add(at(cyl(.05, .05, 6), (x0 - LEAF_W / 2 + .55 + k * (LEAF_W - 1.1) / 4, y, f - .16), (90, 0, 0)), S('steel', base=.3, up=0, jit=0))
     B(P, (.22, LEAF_H - 1.2, .06), (x0 - side * .1, yc, f - .03), 'teal', .01, base=.42)      # a vertical stiffener
     # hinge straps + knuckles on the hinge edge
-    for y in (SY + 1.5, SY + 4.6, SY + 7.7):
+    for y in (SY + 1.2, SY + 4.0, SY + 6.8):
         B(P, (1.7, .34, .07), (hx - side * .85, y, f - .1), 'steel', .015, base=.28)
+        _streak(P, hx - side * rng.uniform(.5, 1.4), y - .18, rng.uniform(.9, 2.0), .26, f - .012, 'laminate', .3, int(y * 13) + side)
         P.add(at(cyl(.17, .9, 8), (hx + side * .05, y - .45, f + .02)), S('steel', base=.26, up=.1, jit=0), True)
         for k in (.3, .75, 1.2):
             P.add(at(cyl(.045, .04, 6), (hx - side * k, y, f - .15), (90, 0, 0)), S('steel', base=.4, up=0, jit=0))
     # pull handle near the meeting edge
     hxm = mx + side * .55
-    P.add(tube([(hxm, SY + 3.9, f - .02), (hxm, SY + 3.9, f - .32), (hxm, SY + 5.3, f - .32), (hxm, SY + 5.3, f - .02)], .06, 6), S('steel', base=.3, up=.1, jit=0), True)
+    P.add(tube([(hxm, SY + 3.3, f - .02), (hxm, SY + 3.3, f - .32), (hxm, SY + 4.7, f - .32), (hxm, SY + 4.7, f - .02)], .06, 6), S('steel', base=.3, up=.1, jit=0), True)
     if side < 0:                                                         # astragal over the meeting gap
         B(P, (.34, LEAF_H - .1, .1), (mx + .08, yc, f - .05), 'teal', .015, base=.44)
     else:                                                                # the lock / hatch box (ref: boxed housing, left leaf)
-        bx, by = x0 - .25, SY + 4.6
+        bx, by = x0 - .2, SY + 4.0
         B(P, (1.5, 1.3, .55), (bx, by, f - .27), 'teal', .05, base=.5)
         B(P, (1.36, .1, .04), (bx, by + .2, f - .56), 'teal', 0, base=.34)
         B(P, (.3, .4, .1), (bx - .45, by - .2, f - .58), 'steel', .02, base=.3)
         _streak(P, bx + .4, by - .66, 1.6, .4, f - .012, 'laminate', .28, 80)
     # rust patches, bleeds and the dirty foot
-    for k in range(7):
-        cx, cy = x0 + rng.uniform(-1.8, 1.8), SY + rng.uniform(.4, 8.6)
-        P.add(_fan(_blob(rng, cx, cy, rng.uniform(.25, .7), rng.uniform(.2, .55), 7), f - .01),
-              S('laminate', base=rng.uniform(.26, .4), up=0, jit=0, seed=k))
     for k in range(4):
-        _streak(P, x0 + rng.uniform(-1.6, 1.6), SY + rng.uniform(3, 8.5), rng.uniform(1.2, 3), rng.uniform(.25, .45), f - .011, 'laminate', .3, 90 + k + side * 10)
+        cx, cy = x0 + rng.uniform(-1.5, 1.5), SY + rng.uniform(.4, 7.4)
+        P.add(_fan(_blob(rng, cx, cy, rng.uniform(.2, .5), rng.uniform(.18, .4), 7), f - .01),
+              S('laminate', base=rng.uniform(.26, .4), up=0, jit=0, seed=k))
+    for k in range(3):
+        _streak(P, x0 + rng.uniform(-1.4, 1.4), SY + rng.uniform(3, 7.4), rng.uniform(1.2, 2.6), rng.uniform(.25, .4), f - .011, 'laminate', .3, 90 + k + side * 10)
     P.add(quad(LEAF_W - .1, .9, 'z', f - .009, x0, SY + .5), S('dirt', base=.42, up=0, jit=0))
 
 
@@ -234,7 +274,7 @@ def bunker_leaf(side):
 
 
 # ------------------------------------------------------------------ apron
-AP_L, AP_W = 9.0, 11.0
+AP_L, AP_W = 9.0, 2 * HW - 1.0     # lead review: a broad slab nearly as wide as the wall
 
 
 def apron_y(z):            # top of the ramp at depth z (z 0 = the door line, -AP_L = the lot end)
@@ -245,6 +285,15 @@ def apron(P):
     P.add(prism_x([(.2, -.7), (.2, SY), (-AP_L, .06), (-AP_L, -.7)], -AP_W / 2, AP_W / 2), RAW(50))
     for s in (-1, 1):                                                    # chamfered side edges
         P.add(prism_x([(.2, SY - .08), (.2, SY + .04), (-AP_L, .14), (-AP_L, .02)], s * AP_W / 2 - .14, s * AP_W / 2 + .02), S('concrete', base=.6, up=.1, jit=.02))
+    rng = random.Random(55)
+    for k in range(11):                                                  # chipped edges: broken-off bites along the sides + the lot end
+        if k < 7:
+            s = 1 if k % 2 else -1; z = rng.uniform(-AP_L + .6, -.8); x = s * (AP_W / 2 - rng.uniform(.0, .25))
+        else:
+            x = rng.uniform(-AP_W / 2 + 1, AP_W / 2 - 1); z = -AP_L + rng.uniform(0, .25)
+        w, d = rng.uniform(.6, 1.5), rng.uniform(.4, .9)
+        y = apron_y(z)
+        P.add(at(box((w, .35, d), .05), (x, y - .12, z), (rng.uniform(-14, 14), rng.uniform(0, 90), rng.uniform(-14, 14))), S('concrete', base=.36, up=0, jit=.03, seed=k))
     def deck(pts, col, base, lift=.012, seed=0):
         bm = bmesh.new(); vs = [bm.verts.new((x, apron_y(z) + lift, z)) for x, z in pts]
         fc = bm.faces.new(vs); fc.normal_update()
@@ -255,7 +304,7 @@ def apron(P):
         x = rng.uniform(-3.5, 3.5); w = rng.uniform(.5, 1.1)
         deck([(x - w / 2, -.05), (x + w / 2, -.05), (x + w * .3, -rng.uniform(3, 6.5)), (x - w * .3, -rng.uniform(3, 6.5))], 'laminate', .3, .012, k)
     for k in range(5):                                                   # cracks + scuffs
-        x = rng.uniform(-4.6, 4.6); z = rng.uniform(-8, -1); a = rng.uniform(-.6, .6)
+        x = rng.uniform(-AP_W / 2 + 1, AP_W / 2 - 1); z = rng.uniform(-8, -1); a = rng.uniform(-.6, .6)
         dx, dz = math.sin(a) * rng.uniform(1, 2.4), math.cos(a) * rng.uniform(1, 2.4)
         deck([(x, z), (x + .07, z), (x + dx + .03, z - dz), (x + dx, z - dz)], 'rubber', .3, .014, 60 + k)
     for x in (-2.4, 2.4):                                                # tyre-worn tracks
@@ -293,7 +342,7 @@ def bunker_front():
     headwall(P)
     for s in (-1, 1):
         leaf(P, s, s * (LEAF_W / 2 + .05), .95)
-        x = s * 9.5; beacon(P, x, arch_y(x) + .85, .4)
+        x = s * BEACON_X; beacon(P, x, arch_y(x) + .85, .4)
     apron(P)
     return P
 
@@ -449,15 +498,25 @@ def mound(P):
     P.add(PL.grid(-27, 27, -4, 33, 36, 28, mound_h), SF(shade, up=.08))
 
 
-ROCKS = [(-7.0, 6.0, 3.8, 2.4, 2.9, 1), (6.0, 7.0, 3.4, 2.1, 2.6, 2), (-.5, 11.5, 2.6, 1.6, 2.2, 3), (16.8, 3.4, 3.4, 2.2, 2.8, 4),
-         (-16.4, 3.0, 3.0, 1.9, 2.6, 5), (20.8, -2.2, 2.3, 1.4, 1.9, 6), (-21.0, -2.8, 2.6, 1.6, 2.1, 7), (11.0, 16.0, 2.4, 1.5, 2.0, 8),
-         (-12.0, 15.0, 2.8, 1.7, 2.3, 9), (10.2, 4.2, 2.0, 1.3, 1.7, 10), (-10.6, 4.6, 2.2, 1.4, 1.8, 11), (2.5, 4.4, 1.8, 1.1, 1.4, 12)]
+# lead review: big chunky faceted grey boulders stacked on and round the headwall, varied sizes, a couple
+# overhanging the coping, so the bunker sits IN the hill. (x, z, rx, ry, rz, seed, on): on = coping | mound | ground
+ROCKS = [(3.4, .7, 2.4, 1.8, 2.1, 1, 'coping'), (-3.0, 1.3, 3.0, 2.1, 2.5, 2, 'coping'), (-9.6, .9, 1.9, 1.5, 1.8, 3, 'coping'),
+         (.4, 5.2, 4.2, 2.8, 3.4, 4, 'mound'), (7.6, 4.6, 3.6, 2.4, 3.0, 5, 'mound'), (-7.8, 5.0, 3.8, 2.6, 3.1, 6, 'mound'),
+         (12.6, 1.8, 3.2, 2.2, 2.7, 7, 'mound'), (-12.8, 2.2, 3.4, 2.3, 2.8, 8, 'mound'), (4.0, 11.0, 3.0, 2.0, 2.6, 9, 'mound'),
+         (-5.0, 12.0, 3.4, 2.2, 2.8, 10, 'mound'), (13.4, 11.0, 2.6, 1.8, 2.2, 11, 'mound'), (-14.0, 12.4, 2.8, 1.9, 2.4, 12, 'mound'),
+         (15.2, -6.6, 3.0, 2.1, 2.6, 13, 'ground'), (-15.6, -6.2, 3.4, 2.3, 2.8, 14, 'ground'), (18.4, -3.0, 2.0, 1.4, 1.8, 15, 'ground'),
+         (-18.8, -2.6, 2.2, 1.5, 1.9, 16, 'ground'), (12.6, -7.8, 1.5, 1.0, 1.3, 17, 'ground'), (-12.4, -7.6, 1.6, 1.1, 1.4, 18, 'ground')]
 
 
 def rocks(P):
-    for x, z, rx, ry, rz, sd in ROCKS:
-        y = mound_h(x, z) if mound_h(x, z) > -1 else 0
-        P.add(at(PL.rock((rx, ry, rz), sd, 24, .45), (x, y - ry * .35, z), (0, sd * 37, 0)), S('concrete', base=.5, up=.18, jit=.06, seed=sd))
+    for x, z, rx, ry, rz, sd, on in ROCKS:
+        if on == 'coping':
+            y = arch_y(x) + .55 + ry * .55            # sitting on the coping, poking out over the front face
+        elif on == 'mound':
+            y = max(0.0, mound_h(x, z)) - ry * .3
+        else:
+            y = -ry * .3
+        P.add(at(PL.rock((rx, ry, rz), sd, 14, .5), (x, y, z), (0, sd * 37, 0)), S('concrete', base=.5, up=.18, jit=.06, seed=sd))
 
 
 def bunker_mound():
@@ -473,7 +532,7 @@ def bunker_all():
     headwall(P)
     for s in (-1, 1):
         leaf(P, s, s * (LEAF_W / 2 + .05), .95)
-        x = s * 9.5; beacon(P, x, arch_y(x) + .85, .4)
+        x = s * BEACON_X; beacon(P, x, arch_y(x) + .85, .4)
     apron(P); mound(P); rocks(P)
     return P
 

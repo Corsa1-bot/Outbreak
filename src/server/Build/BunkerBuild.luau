@@ -13,14 +13,17 @@ local BunkerBuild = {}
 BunkerBuild.HEAD = CFrame.new(181, 0, 78) * CFrame.Angles(0, math.pi / 2, 0)
 local HEAD = BunkerBuild.HEAD
 
-local SY, DT, DW = 1.0, 10.4, 4.6 -- door sill, door head, half the opening
-local HW, YS, YC, DEPTH = 12.0, 12.5, 14.2, 3.0
+local SY, DT, DW = 1.0, 9.2, 4.1 -- door sill, door head, half the opening (lead review: ~8 x 8 hero doors)
+local HW, YS, YC, DEPTH = 10.0, 11.0, 12.4, 3.0
 local WING_X, WING_Z = 6.0, -5.0
 local FLOOR, RISE, RUN, NSTEP, Z0 = -16.0, 0.739, 1.1, 23, 5.0
 local ZE = Z0 + NSTEP * RUN
 local SH = 4.5
 local ROOM_W, ROOM_D, ROOM_H = 28.0, 32.0, 11.0
-local LEAF_W = 4.44
+local LEAF_W = DW - 0.16 -- 3.94
+local AP_W = 2 * HW - 1 -- the apron: nearly the wall's width
+local BEACON_X = 7.6
+local SIGN = { x = -7.35, y = 8.4, w = 4.0, h = 3.4 }
 
 local function archY(x)
 	return YS + (YC - YS) * math.max(0, 1 - (x / HW) ^ 2)
@@ -106,7 +109,7 @@ local function colliders(root)
 		solid(f, "Wing", cf, Vector3.new(L + 0.6, 13.5, 1.4))
 	end
 	-- the apron ramp (sill -> lot) and the stairs as one smooth ramp through the step nosings
-	slab(f, "Apron", 0, 11, -9.0, 0.06, 0.2, SY, 1.0)
+	slab(f, "Apron", 0, AP_W, -9.0, 0.06, 0.2, SY, 1.0)
 	slab(f, "Stairs", 0, 2 * SH, Z0, SY, Z0 + (NSTEP - 1) * RUN, FLOOR, 1.2)
 	-- shaft walls + ceiling: along the slope, plus the landing part
 	local cz, cy = (Z0 + ZE) / 2, (SY + FLOOR) / 2
@@ -149,7 +152,7 @@ local function door(root)
 			leaf.WorldPivot = HEAD * CFrame.new(s * (DW - 0.05), SY, 0.95)
 		end
 	end
-	local hit = solid(m, "Hit", HEAD * CFrame.new(0, SY + 4.6, 0.95), Vector3.new(2 * DW, 9.2, 0.6))
+	local hit = solid(m, "Hit", HEAD * CFrame.new(0, (SY + DT) / 2, 0.95), Vector3.new(2 * DW, DT - SY, 0.6))
 	hit.CanQuery = true
 	m:SetAttribute("MaxHealth", 1)
 	m:SetAttribute("Health", 1)
@@ -207,26 +210,27 @@ local function sign(root)
 	local p = Instance.new("Part")
 	p.Name = "SignText"
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency, p.CastShadow = true, false, false, false, 1, false
-	p.Size = Vector3.new(4.25, 2.75, 0.05)
-	p.CFrame = HEAD * CFrame.new(-9.2, 7.6, -0.27)
+	-- the plate is SIGN.w x SIGN.h (ls_bunker SIGN); its red header band is the top 30 % less the border
+	p.Size = Vector3.new(SIGN.w, SIGN.h, 0.05)
+	p.CFrame = HEAD * CFrame.new(SIGN.x, SIGN.y, -0.27)
 	local gui = Instance.new("SurfaceGui")
-	gui.Face, gui.LightInfluence, gui.CanvasSize = Enum.NormalId.Front, 0.6, Vector2.new(425, 275)
+	gui.Face, gui.LightInfluence, gui.CanvasSize = Enum.NormalId.Front, 0.6, Vector2.new(SIGN.w * 100, SIGN.h * 100)
 	gui.Parent = p
 	local function text(t, y, h, color, font)
 		local l = Instance.new("TextLabel")
-		l.BackgroundTransparency, l.Size, l.Position = 1, UDim2.new(1, -24, 0, h), UDim2.fromOffset(12, y)
+		l.BackgroundTransparency, l.Size, l.Position = 1, UDim2.new(1, -60, 0, h), UDim2.fromOffset(30, y)
 		l.Text, l.TextColor3, l.Font, l.TextScaled = t, color, font, true
 		l.Parent = gui
 	end
-	text("RESTRICTED AREA", 14, 84, Color3.fromRGB(244, 236, 226), Enum.Font.GothamBlack)
-	text("NO TRESPASSING", 140, 56, Color3.fromRGB(150, 26, 24), Enum.Font.GothamBlack)
-	text("FEDERAL CIVIL DEFENSE PROPERTY", 206, 40, Color3.fromRGB(30, 28, 26), Enum.Font.GothamBold)
+	text("RESTRICTED AREA", 30, 70, Color3.fromRGB(246, 240, 230), Enum.Font.GothamBlack)
+	text("NO TRESPASSING", 150, 64, Color3.fromRGB(156, 28, 24), Enum.Font.GothamBlack)
+	text("U.S. GOVERNMENT PROPERTY", 238, 52, Color3.fromRGB(30, 28, 26), Enum.Font.GothamBold)
 	p.Parent = root
 end
 
 local function beacons(root)
 	for _, s in { -1, 1 } do
-		local x = s * 9.5
+		local x = s * BEACON_X
 		local b = kit("BunkerBeacon", HEAD * CFrame.new(x, archY(x) + 0.85, 0.4), root)
 		if b then
 			b.Name = "Beacon"

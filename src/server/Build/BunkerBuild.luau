@@ -297,7 +297,10 @@ local function tint(root)
 		if p:IsA("MeshPart") then
 			local c = p.Color
 			local l = (c.R + c.G + c.B) / 3
-			if p.Material == Enum.Material.Wood then
+			if p.Material == Enum.Material.Wood and p:IsDescendantOf(root.BunkerApron) then
+				-- run-off on the ground in front of a door reads as a blood trail whatever its hue: a dark water stain
+				p.Color, p.Material = Color3.fromRGB(70, 66, 60), Enum.Material.Concrete
+			elseif p.Material == Enum.Material.Wood then
 				local k = math.clamp(l / 0.29, 0.75, 1.25)
 				p.Color = Color3.new(RUST.R * k, RUST.G * k, RUST.B * k)
 			elseif p.Material == Enum.Material.Grass then

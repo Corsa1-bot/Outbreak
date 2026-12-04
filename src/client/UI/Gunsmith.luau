@@ -27,6 +27,7 @@ local Commas = require(script.Parent.Commas)
 local Net = require(script.Parent.Parent.Net)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Settings = require(script.Parent.Parent.Settings)
+local ViewLight = require(script.Parent.Parent.Combat.ViewLight)
 
 local player = Players.LocalPlayer
 
@@ -213,6 +214,7 @@ local function layGun(i, name)
 		model:Destroy()
 		return nil
 	end
+	ViewLight.lift(model) -- (like the viewmodel: the kit's dark metal reads near black under the night look)
 	Skin.apply(model, player:GetAttribute("Skin_" .. name), name)
 	local g = { name = name, model = model }
 	dressGun(g)
@@ -565,8 +567,9 @@ local function viewFor(camera: Camera, g): CFrame
 	local s = math.min(vp.X / 1920, vp.Y / 1080)
 	local regionW = vp.X - (PANEL_W + 48) * s
 	local tanV = math.tan(math.rad(FOV / 2))
-	-- pixels per stud: the gun fills ~70% of the space left of the panel, and never more than ~40% of the height
-	local pps = math.min(regionW * 0.7 / math.max(g.len, 0.4), vp.Y * 0.4 / math.max(g.hgt, 0.2))
+	-- pixels per stud: the gun fills about half the space left of the panel, a third of the height at most, and the
+	-- camera stays 1.5 studs up (a pistol filled the screen and blew the mat's weave up)
+	local pps = math.min(regionW * 0.5 / math.max(g.len, 0.4), vp.Y * 0.32 / math.max(g.hgt, 0.2), (vp.Y / 2) / (tanV * 1.5))
 	local h = (vp.Y / 2) / (tanV * pps)
 	local dx = regionW / 2 - vp.X / 2 -- the gun's screen x from the middle (negative: left of centre)
 	local c = g.center - right * (dx / pps)
@@ -677,8 +680,8 @@ function Bench.show(matCF: CFrame)
 	lamp.Position = matCF.Position + Vector3.yAxis * 2.2 - up * 0.3
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 226, 190)
-	light.Brightness = 0.9
-	light.Range = 6
+	light.Brightness = 2.2
+	light.Range = 7
 	light.Shadows = false
 	light.Parent = lamp
 	lamp.Parent = workspace.CurrentCamera

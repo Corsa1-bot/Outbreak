@@ -212,7 +212,7 @@ def _weather(P):
     for x in (-DW - .9, DW + .9):
         _streak(P, x, DT + .02, rng.uniform(1.2, 2.4), .6, -.47 if abs(x) > DW else -.65, 'laminate', .28, int(x * 11))
     for s in (-1, 1):                                                  # rust weeping from the hinge side of the frame
-        for y in (SY + 1.0, SY + 3.8, SY + 6.6):
+        for y in (SY + 6.6,):
             _streak(P, s * (DW + .3), y, rng.uniform(.8, 1.6), .22, -.46, 'laminate', .3, int(y * 17 + s))
     for k in range(9):
         x = rng.uniform(-HW + .8, HW - .8)

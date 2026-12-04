@@ -2,7 +2,7 @@
 local M = {}
 M.Parts = {
 	["AxisProbe_C0"] = { "Plastic", 132, 22, 44, 1.9500, 60.0000, -0.9500 },
-	["BunkerApron_C0"] = { "Concrete", 88, 88, 88, 0.0733, 0.1028, -4.6637 },
+	["BunkerApron_C0"] = { "Concrete", 88, 88, 88, 0.0733, 0.1500, -4.6637 },
 	["BunkerApron_C1"] = { "Concrete", 110, 110, 110, -0.0600, 0.1700, -4.4000 },
 	["BunkerApron_C2"] = { "Metal", 66, 88, 88, -0.0000, 1.0100, -0.0500 },
 	["BunkerApron_C3"] = { "Rubber", 22, 22, 22, 0.1251, 0.4131, -5.7530 },
@@ -35,13 +35,13 @@ M.Parts = {
 	["BunkerHead_C10"] = { "Rubber", 22, 22, 22, -0.0000, 6.8000, -0.0180 },
 	["BunkerHead_C11"] = { "Plastic", 132, 22, 44, -7.3500, 8.4000, -0.2455 },
 	["BunkerHead_C2"] = { "Metal", 66, 66, 66, -1.3000, 6.5857, 0.0943 },
-	["BunkerHead_C3"] = { "Concrete", 88, 88, 88, -0.0000, 5.4224, -0.8530 },
+	["BunkerHead_C3"] = { "Concrete", 88, 88, 88, 3.3666, 5.4224, -0.8530 },
 	["BunkerHead_C4"] = { "Plaster", 198, 176, 154, -0.0000, 5.4500, -0.9000 },
-	["BunkerHead_C5"] = { "Wood", 88, 66, 44, -0.6355, 5.6795, -0.2420 },
+	["BunkerHead_C5"] = { "Wood", 88, 66, 44, -0.6355, 5.7422, -0.2420 },
 	["BunkerHead_C6"] = { "Metal", 110, 110, 132, -0.8250, 8.6657, 0.2650 },
-	["BunkerHead_C7"] = { "Plaster", 176, 154, 132, 0.3556, 5.4087, 1.4955 },
+	["BunkerHead_C7"] = { "Plaster", 176, 154, 132, 0.9400, 10.0211, -0.0090 },
 	["BunkerHead_C8"] = { "Concrete", 132, 132, 132, -0.0000, 10.0450, -0.3200 },
-	["BunkerHead_C9"] = { "Plaster", 220, 198, 176, -0.4125, 9.5444, 1.3800 },
+	["BunkerHead_C9"] = { "Plaster", 220, 198, 176, -7.3500, 8.4075, -0.2000 },
 	["BunkerMound_C0"] = { "Grass", 44, 88, 88, -0.0000, 6.7468, 14.5000 },
 	["BunkerMound_C1"] = { "Ground", 66, 66, 44, -0.0000, 6.7247, 1.2857 },
 	["BunkerRocks_C0"] = { "Slate", 110, 110, 110, -0.1131, 7.4634, 2.6980 },
@@ -70,5 +70,5 @@ M.Parts = {
 }
 M.Tips = {
 }
-M.Tris = { ["BunkerHead"] = 2575, ["BunkerDoorL"] = 1094, ["BunkerDoorR"] = 1157, ["BunkerApron"] = 584, ["BunkerBeacon"] = 572, ["BunkerShaft"] = 1444, ["BunkerRoom"] = 1224, ["BunkerMound"] = 1876, ["BunkerRocks"] = 542 }
+M.Tris = { ["BunkerHead"] = 2547, ["BunkerDoorL"] = 1094, ["BunkerDoorR"] = 1157, ["BunkerApron"] = 584, ["BunkerBeacon"] = 572, ["BunkerShaft"] = 1444, ["BunkerRoom"] = 1224, ["BunkerMound"] = 1876, ["BunkerRocks"] = 542 }
 return M

@@ -310,7 +310,7 @@ end
 -- (Studio check 2026-12-04: (104, 82, 62) still read as red smears on the doors under the warm lot light: rust is a
 -- dull, low-saturation brown now, darker on the doors)
 -- (review 2: the torn leaf still read dark red under the room amber: olive-brown, low contrast to the sage)
-local RUST = Color3.fromRGB(104, 96, 82)
+local RUST = Color3.fromRGB(126, 114, 96)
 local RUST_DOOR = Color3.fromRGB(84, 80, 64)
 local function tint(root)
 	for _, p in root:GetDescendants() do

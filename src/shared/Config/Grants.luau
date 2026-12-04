@@ -7,4 +7,7 @@
 --   AllGloves   every glove (Config/Market.Gloves)
 return {
 	[10589337931] = { "AllSkins", "AllBundles", "AllGloves" }, -- (user 2026-12-03)
+	[3487780986] = { "AllSkins", "AllBundles", "AllGloves" }, -- (user 2026-12-04)
+	[1403112023] = { "AllSkins", "AllBundles", "AllGloves" }, -- (user 2026-12-04)
+	[109191221] = { "AllSkins", "AllBundles", "AllGloves" }, -- (user 2026-12-04)
 }

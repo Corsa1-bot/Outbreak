@@ -236,6 +236,55 @@ local function beacons(root)
 	end
 end
 
+-- Pack-a-Punch PLACEHOLDER (user: "dont create the pack a punch actual model yet use a substitute"): a plain steel
+-- cabinet on a concrete plinth mid-room facing the stairs, an amber strip lit with the power, a stencilled plate
+-- (SurfaceGui) and the E prompt (Services/Bunker). Swap the whole PackAPunch model for the real one later.
+local function pap(root)
+	local m = Instance.new("Model")
+	m.Name = "PackAPunch"
+	m:SetAttribute("PackAPunch", true)
+	local c = BunkerBuild.ROOM_CENTRE
+	local base = HEAD * CFrame.new(c.X, FLOOR, c.Z) * CFrame.Angles(0, math.pi, 0) -- its front faces the stairs (-Z)
+	local function block(name, size, at, color, material)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored, p.CanTouch, p.CastShadow = true, false, true
+		p.Size, p.CFrame, p.Color, p.Material = size, base * at, color, material
+		p.Parent = m
+		return p
+	end
+	block("Plinth", Vector3.new(5, 0.8, 4), CFrame.new(0, 0.4, 0), Color3.fromRGB(120, 116, 108), Enum.Material.Concrete)
+	local body = block("Cabinet", Vector3.new(3.6, 4.4, 2.4), CFrame.new(0, 3, 0), Color3.fromRGB(70, 76, 66), Enum.Material.DiamondPlate)
+	block("Top", Vector3.new(3.9, 0.3, 2.7), CFrame.new(0, 5.35, 0), Color3.fromRGB(52, 54, 50), Enum.Material.Metal)
+	local strip = block("Strip", Vector3.new(3.0, 0.22, 0.08), CFrame.new(0, 4.4, -1.24), Color3.fromRGB(255, 176, 64), Enum.Material.Neon)
+	strip.CanCollide = false
+	CollectionService:AddTag(strip, "PowerNeon")
+	local plate = block("Plate", Vector3.new(2.4, 1.2, 0.06), CFrame.new(0, 3.2, -1.23), Color3.fromRGB(196, 186, 152), Enum.Material.Metal)
+	plate.CanCollide = false
+	local gui = Instance.new("SurfaceGui")
+	gui.Face, gui.LightInfluence, gui.CanvasSize = Enum.NormalId.Front, 0.8, Vector2.new(240, 120)
+	gui.Parent = plate
+	for i, line in { { "UPGRADE STATION", 54 }, { "PROTOTYPE", 40 } } do
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency, l.Size, l.Position = 1, UDim2.new(1, -16, 0, line[2]), UDim2.fromOffset(8, i == 1 and 10 or 66)
+		l.Text, l.TextColor3, l.Font, l.TextScaled = line[1], Color3.fromRGB(28, 26, 24), Enum.Font.GothamBlack, true
+		l.Parent = gui
+	end
+	local anchor = solid(m, "PapPrompt", base * CFrame.new(0, 3, -1.6), Vector3.new(3.6, 4, 0.4))
+	anchor.CanCollide, anchor.CanQuery = false, false
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Style = Enum.ProximityPromptStyle.Custom
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 7
+	prompt.RequiresLineOfSight = false
+	prompt.ObjectText = "Pack-a-Punch"
+	prompt:SetAttribute("Kind", "PackAPunch")
+	prompt:SetAttribute("Label", "UPGRADE WEAPON")
+	prompt.Parent = anchor
+	m.PrimaryPart = body
+	m.Parent = root
+end
+
 -- the drive-in's east fence: a notch out round the bunker (x 166 -> 176 along z 60 and z 96), player caps to y 24
 local NOTCH = { z0 = 60, z1 = 96, x0 = 166, x1 = 176 }
 local function fence(level)
@@ -370,6 +419,7 @@ function BunkerBuild.apply(level: Instance): string
 	colliders(root)
 	lights(root)
 	sign(root)
+	pap(root)
 	root.WorldPivot = HEAD
 	root.Parent = level.Structure
 	zone(level)

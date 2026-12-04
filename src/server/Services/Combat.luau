@@ -218,6 +218,22 @@ function Combat.loadout(player)
 	Combat.give(player, start, 1)
 end
 
+-- Pack-a-Punch (Services/Bunker): the held weapon's next Weapons.Levels level now (a gun's mag grows with it, and it
+-- comes back full). False if it is already at the top.
+function Combat.levelUp(player, name: string): boolean
+	local level = player:GetAttribute("Level_" .. name) or 1
+	local nextLevel = Weapons.Levels[level + 1]
+	if not nextLevel or not (gun(name) or melee(name)) then
+		return false
+	end
+	player:SetAttribute("Kills_" .. name, math.max(player:GetAttribute("Kills_" .. name) or 0, nextLevel.Kills))
+	player:SetAttribute("Level_" .. name, level + 1)
+	if gun(name) then
+		Combat.fill(player, name)
+	end
+	return true
+end
+
 local function addKill(player, name)
 	local kills = (player:GetAttribute("Kills_" .. name) or 0) + 1
 	player:SetAttribute("Kills_" .. name, kills)

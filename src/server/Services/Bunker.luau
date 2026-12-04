@@ -4,7 +4,8 @@
 -- first survivor within NearRadius plays call "Near" for all. Bullets / melee / splash wear the door down
 -- (Services/Shootables); at 0: workspace attr BunkerBreachAt = server time (client: VFX + the leaves blow in), the Hit
 -- collider goes, zone 8 (stairs + room) opens and the rest of the round rushes (Zombies.rush).
--- Remote "Bunker" -> clients: { kind = "Radio", key = "Power" | "Near" }.
+-- Remote "Bunker" -> clients: { kind = "Radio", key = "Power" | "Near" } and { kind = "Pap", player, level }.
+-- Pack-a-Punch (placeholder model Bunker.PackAPunch, attr PackAPunch): E buys the held weapon's next level (PapCost).
 -- Studio test hook: workspace attr DevBunker = "power" | "near" | "damage:<n>" | "breach" | "reset".
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -15,6 +16,8 @@ local Shootables = require(script.Parent.Shootables)
 local Survivors = require(script.Parent.Survivors)
 local Unlocks = require(script.Parent.Unlocks)
 local Zombies = require(script.Parent.Zombies)
+local Combat = require(script.Parent.Combat)
+local DevPrompt = require(script.Parent.DevPrompt)
 
 local ZONE = 8
 
@@ -95,6 +98,20 @@ function Bunker.reset()
 	end
 end
 
+local function pap(player: Player, prompt: ProximityPrompt)
+	local name = player:GetAttribute("Weapon")
+	local level = type(name) == "string" and (player:GetAttribute("Level_" .. name) or 1)
+	local cost = level and Config.PapCost[level + 1]
+	local points = player:GetAttribute("Points") or 0
+	if not cost or not Unlocks.isOpen(ZONE) or not Survivors.standing(player) or points < cost then
+		return
+	end
+	if Combat.levelUp(player, name) then
+		player:SetAttribute("Points", points - cost)
+		Remotes.get("Bunker"):FireAllClients({ kind = "Pap", player = player, level = level + 1, at = prompt.Parent.Position })
+	end
+end
+
 local function dev(cmd: string)
 	if cmd == "power" then
 		workspace:SetAttribute("Power", true)
@@ -126,6 +143,16 @@ function Bunker.start()
 	end
 	hit = door.PrimaryPart or door:FindFirstChild("Hit")
 	Shootables.onBroken(door, breach)
+	local machine = bunker:FindFirstChild("PackAPunch")
+	local prompt = machine and machine:FindFirstChildWhichIsA("ProximityPrompt", true)
+	if prompt then
+		prompt.Triggered:Connect(function(player)
+			pap(player, prompt)
+		end)
+		DevPrompt.register(prompt, function(player)
+			pap(player, prompt)
+		end)
+	end
 	Bunker.reset()
 	workspace:GetAttributeChangedSignal("Power"):Connect(onPower)
 	-- the "you're close" call: the first standing survivor near the door after the power, once a match

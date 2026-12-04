@@ -35,6 +35,8 @@ local DistantShot = require(script.Parent.DistantShot)
 local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
 local Quality = require(script.Parent.Quality)
 local HeldGun = require(ReplicatedStorage.Shared.Modules.HeldGun)
+local AttachModels = require(ReplicatedStorage.Shared.Modules.AttachModels)
+local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
 local Diag = require(script.Parent.Parent.Diag)
 
 local me = Players.LocalPlayer
@@ -799,15 +801,28 @@ function Others.start()
 	local gunsPruneAt = 0
 	-- src = the player (or a Dev teammate rig) whose Skin_<name> attr says the skin (#515). The model is built whole
 	-- here, so one Skin.apply covers every part; a skin change re-applies (Skin.apply clears its own textures first).
+	-- the gunsmith parts on a gun (player attrs Att_<gun>_<slot>, Shared/Modules/Gunsmith) as one comparable key
+	local function attKey(src, want)
+		local ids = Gunsmith.fitted(src, want)
+		return (ids.Optic or "") .. "|" .. (ids.Muzzle or "") .. "|" .. (ids.Under or "") .. "|" .. (ids.Mag or ""), ids
+	end
 	local function syncGun(char, src)
 		local want = char:GetAttribute("Holding")
 		local skin = want and src:GetAttribute("Skin_" .. want) or nil
+		local att, ids = "", nil
+		if want and type(Weapons[want]) == "table" then
+			att, ids = attKey(src, want)
+		end
 		local g = guns[char]
 		if g and g.name == want and (g.model == nil or g.model.Parent == char) then
 			if g.model then
 				if g.skin ~= skin then
 					g.skin = skin
 					Skin.apply(g.model, skin, want)
+				end
+				if g.att ~= att then
+					g.att = att
+					AttachModels.apply(g.model, want, ids or {})
 				end
 				return
 			end
@@ -826,8 +841,11 @@ function Others.start()
 		if model then
 			model:SetAttribute("Weapon", want)
 			Skin.apply(model, skin, want)
+			if ids and next(ids) then
+				AttachModels.apply(model, want, ids)
+			end
 		end
-		guns[char] = { name = want, model = model, skin = skin, retryAt = os.clock() + 1 }
+		guns[char] = { name = want, model = model, skin = skin, att = att, retryAt = os.clock() + 1 }
 	end
 	local function pruneGuns(now)
 		if now < gunsPruneAt then

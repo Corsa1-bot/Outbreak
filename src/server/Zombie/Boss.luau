@@ -194,7 +194,8 @@ local function leap(root: BasePart, to: Vector3, apex: number, time: number)
 		model:SetAttribute("BossLeapTime", time)
 		model:SetAttribute("BossLeapAt", start)
 	end
-	while root.Parent do
+	local hum = model and model:FindFirstChildOfClass("Humanoid")
+	while root.Parent and not (hum and hum.Health <= 0) do
 		local a = math.min(1, (workspace:GetServerTimeNow() - start) / time)
 		local pos = from:Lerp(to, a) + Vector3.new(0, 4 * apex * a * (1 - a), 0)
 		root.CFrame = CFrame.lookAt(pos, pos + look)
@@ -203,7 +204,11 @@ local function leap(root: BasePart, to: Vector3, apex: number, time: number)
 		end
 		RunService.Heartbeat:Wait()
 	end
-	root.Anchored = false
+	-- killed mid-leap: he stays anchored for the death (Boss.spawn settles him on the floor). Letting go here dropped a
+	-- dead body into physics, the boss "glitching when ragdolling" (user 2026-12-04).
+	if not (hum and hum.Health <= 0) then
+		root.Anchored = false
+	end
 	if model then
 		model:SetAttribute("BossLeapAt", nil)
 	end
@@ -873,7 +878,28 @@ function Boss.spawn(opts)
 	local conn = RunService.PreSimulation:Connect(driver)
 
 	hum.Died:Once(function()
+		-- (user 2026-12-04: "bosses sometimes glitch when ragdolling, just make them ragdoll and have no collision") the
+		-- death is the posed fall (BossPose Death) on an anchored root, with nothing on the body colliding or touching any
+		-- more, so players, zombies and props can't shove or fling it; a boss killed in the air or over a ledge settles
+		-- onto the floor under him first.
 		root.Anchored = true
+		root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+		model:SetAttribute("BossLeapAt", nil)
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CanCollide, d.CanTouch, d.CanQuery = false, false, false -- (shots pass the corpse too)
+				d.CollisionGroup = "Ghost"
+			end
+		end
+		local stand = hum.HipHeight + root.Size.Y / 2
+		local floor = workspace:Raycast(root.Position + Vector3.new(0, 1, 0), Vector3.new(0, -60, 0), worldParams(model))
+		if floor then
+			local drop = root.Position.Y - (floor.Position.Y + stand)
+			if math.abs(drop) > 0.3 then
+				local goal = root.CFrame - Vector3.new(0, drop, 0)
+				game:GetService("TweenService"):Create(root, TweenInfo.new(math.clamp(math.abs(drop) / 40, 0.12, 0.5), Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = goal }):Play()
+			end
+		end
 		play(model, "Death")
 		fire({ kind = "Dead", boss = model, pos = root.Position })
 		if opts.cfg.DeathCloud then

@@ -20,6 +20,7 @@ local Box = require(script.Parent.Box)
 local Drops = require(script.Parent.Drops)
 local Freeze = require(script.Parent.Freeze)
 local SpawnFormation = require(script.Parent.SpawnFormation)
+local Restore = require(script.Parent.Restore)
 
 local GAME_OVER_TIME = 8
 
@@ -144,6 +145,7 @@ local function runGame()
 		for _, p in Survivors.list() do
 			if not Survivors.body(p) then
 				spawnPlayer(p)
+				Restore.respawned(p) -- starter + knife free; RESTORE LOADOUT offer for anything else lost
 			end
 			Combat.refill(p)
 			payInterest(p)
@@ -197,6 +199,7 @@ function Match.join(player): boolean
 		player:SetAttribute(stat, 0)
 	end
 	Combat.loadout(player)
+	Restore.reset(player)
 	spawnPlayer(player)
 	if not running then
 		task.spawn(runGame)

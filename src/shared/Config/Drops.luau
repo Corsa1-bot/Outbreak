@@ -40,7 +40,7 @@ Drops.Boosts = {
 Drops.PowerUps = {
 	FullLoad = { Name = "FULL LOAD", Rarity = "Uncommon", Weight = 22, Duration = 0, Text = "Everyone's ammo refilled" },
 	OneShot = { Name = "ONE SHOT", Rarity = "Epic", Weight = 14, Duration = 20, Text = "Every hit kills for 20 s" },
-	BlastWave = { Name = "BLAST WAVE", Rarity = "Legendary", Weight = 8, Duration = 0, Text = "Every zombie dies, +400 points" },
+	BlastWave = { Name = "BLAST WAVE", Rarity = "Legendary", Weight = 8, Duration = 0, Text = "Every zombie dies (bosses just feel it), +400 points" },
 	Clearance = { Name = "CLEARANCE", Rarity = "Rare", Weight = 12, Duration = 30, Text = "Doors, debris and buys half price for 30 s" },
 	DoubleTake = { Name = "DOUBLE TAKE", Rarity = "Rare", Weight = 16, Duration = 30, Text = "Double points for 30 s" },
 	BoardUp = { Name = "BOARD UP", Rarity = "Uncommon", Weight = 16, Duration = 0, Text = "Every window boarded, +200 points" },
@@ -48,6 +48,7 @@ Drops.PowerUps = {
 }
 
 Drops.BlastPoints = 400
+Drops.BlastBossChip = 0.05 -- BLAST WAVE kills every zombie but bosses: they lose this share of max health (never the last 1)
 Drops.BoardPoints = 200
 Drops.CashPoints = 500
 Drops.SaleMult = 0.5

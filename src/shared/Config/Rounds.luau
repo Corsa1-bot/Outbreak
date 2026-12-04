@@ -52,6 +52,20 @@ function Rounds.spawnDelay(r: number): number
 	return math.max(0.5, 2 - 0.15 * (r - 1))
 end
 
+-- Co-op swarm (user 2026-12-04: "zombies don't spawn in fast enough when playing quads ... they don't swarm enough for
+-- the early rounds"): #512 multiplied the count by players but kept one zombie per spawnDelay, so a quad round 1 (24)
+-- trickled in over 48 s. Now a group of one per player spawns together at different windows, then spawnDelay, never
+-- under GroupGap per zombie: quad round 1 = 4 every 2 s (24 in ~12 s), quad round 11+ = 4 a second. Solo unchanged.
+Rounds.GroupGap = 0.25
+
+function Rounds.groupSize(n: number): number
+	return math.max(1, n)
+end
+
+function Rounds.groupDelay(r: number, group: number): number
+	return math.max(Rounds.spawnDelay(r), Rounds.GroupGap * group)
+end
+
 -- Pick "Walk" / "Jog" / "Sprint" for a walker this round.
 function Rounds.speed(r: number): string
 	local roll = math.random()

@@ -301,63 +301,66 @@ function OpticTube(THREE) {
   return root;
 }
 
-/* ---------------- 4x PRISM (Scout Combat Optic / ACOG TA31-type) ----------------
-   Forged housing with chamfered shoulders, objective bell, short ocular with a rubber eye ring, amber fiber channel on
-   top, elevation + windage caps, flat-top base with two thumb nuts on the left. Axis y 0.072. Lens view in ADS. */
+/* ---------------- 4x PRISM (Claude Design, 2026-12-05 v2: CoD Scout Combat Optic / ACOG TA31) ----------------
+   4x prism scope low on a flat-top base. Optical axis y 0.072. Lens view in ADS.
+   Window |x| < 0.010, 0.062 < y < 0.082, required clear only along the ocular and the bell
+   (userData.windowSpans); the solid prism housing between them is intentional. Brief: brief-optics-v2.md. */
 function OpticPrism(THREE) {
   const { B, C, G, X } = tools(THREE);
+  const AX = PI / 2, AY = 0.072;
   const root = G(null, 'OpticPrism');
+  root.userData.window = { x: 0.010, y0: 0.062, y1: 0.082 };
+  root.userData.windowSpans = [[-0.030, 0.023], [-0.171, -0.120]];
   const b = G(root, 'Body');
-  const A = 0.072;
+  const ring = (name, mat, rOut, thick, len, z, n) => {
+    const rc = rOut - thick / 2, w = 2 * rOut * Math.tan(PI / n) + 0.0006;
+    for (let i = 0; i < n; i++) {
+      const a = PI / n + i * 2 * PI / n;
+      B(b, name + (i + 1), mat, w, thick, len, Math.sin(a) * rc, AY + Math.cos(a) * rc, z, 0, 0, -a);
+    }
+  };
 
-  // base
-  B(b, 'BasePlate', 'SteelDark', 0.060, 0.016, 0.13, 0, 0.008, -0.07);
-  B(b, 'BaseJawL', 'SteelDark', 0.010, 0.011, 0.13, -0.033, -0.0025, -0.07);
-  B(b, 'BaseJawR', 'SteelDark', 0.010, 0.011, 0.13, 0.033, -0.0025, -0.07);
-  B(b, 'BaseBevelL', 'SteelDark', 0.006, 0.006, 0.13, -0.030, 0.016, -0.07, 0, 0, PI / 4);
-  B(b, 'BaseBevelR', 'SteelDark', 0.006, 0.006, 0.13, 0.030, 0.016, -0.07, 0, 0, PI / 4);
+  // ---- 1. Base (y 0..0.012, z -0.005..-0.135)
+  B(b, 'BasePlate', 'SteelDark', 0.060, 0.012, 0.13, 0, 0.006, -0.07);
+  B(b, 'BaseJawL', 'SteelDark', 0.010, 0.011, 0.12, -0.033, -0.003, -0.07);
+  B(b, 'BaseJawR', 'SteelDark', 0.010, 0.011, 0.12, 0.033, -0.003, -0.07);
   for (const [n, z] of [['Rear', -0.035], ['Front', -0.105]]) {
-    C(b, 'ThumbNut' + n, 'SteelDark', 0.010, 0.012, -0.036, 0.010, z, 0, 0, AX);
-    C(b, 'ThumbNutKnurl' + n, 'Rubber', 0.0103, 0.0015, -0.038, 0.010, z, 0, 0, AX);
-    C(b, 'ThumbNutCap' + n, 'Brass', 0.004, 0.002, -0.0425, 0.010, z, 0, 0, AX);
-    C(b, 'CrossBolt' + n, 'Steel', 0.006, 0.004, 0.032, 0.010, z, 0, 0, AX);
+    C(b, 'ThumbNut' + n, 'SteelDark', 0.010, 0.014, -0.037, 0.010, z, 0, 0, AX);
+    C(b, 'ThumbNutKnurl' + n, 'Rubber', 0.0105, 0.004, -0.037, 0.010, z, 0, 0, AX);
+    C(b, 'ThumbNutFace' + n, 'Steel', 0.007, 0.002, -0.045, 0.010, z, 0, 0, AX);
   }
 
-  // housing
-  B(b, 'Neck', 'SteelDark', 0.046, 0.030, 0.10, 0, 0.031, -0.07);
-  B(b, 'HousingLow', 'SteelDark', 0.058, 0.040, 0.08, 0, 0.064, -0.07);
-  B(b, 'HousingTop', 'SteelDark', 0.036, 0.016, 0.08, 0, 0.092, -0.07);
-  for (const s of [-1, 1]) {
-    const n = s < 0 ? 'L' : 'R';
-    B(b, 'Shoulder' + n, 'SteelDark', 0.008, 0.020, 0.08, s * 0.0228, 0.0866, -0.07, 0, 0, s * PI / 4);
-    B(b, 'HousingSeam' + n, 'Rubber', 0.001, 0.003, 0.08, s * 0.0295, 0.050, -0.07);
-  }
-  C(b, 'BellNeck', 'SteelDark', 0.031, 0.012, 0, A, -0.114, AX);
-  C(b, 'Bell', 'SteelDark', 0.038, 0.044, 0, A, -0.140, AX);
-  C(b, 'BellLip', 'Steel', 0.0385, 0.003, 0, A, -0.1605, AX);
-  C(b, 'BellBezel', 'Rubber', 0.033, 0.002, 0, A, -0.1615, AX);
-  C(b, 'LensFront', 'Glass', 0.031, 0.002, 0, A, -0.1625, AX);
-  C(b, 'Ocular', 'SteelDark', 0.024, 0.036, 0, A, -0.012, AX);
-  C(b, 'OcularStep', 'SteelDark', 0.027, 0.006, 0, A, -0.028, AX);
-  C(b, 'EyeRing', 'Rubber', 0.026, 0.014, 0, A, 0.013, AX);
-  C(b, 'EyeRingLip', 'Polymer', 0.0265, 0.003, 0, A, 0.0195, AX);
-  C(b, 'LensRear', 'GlassRear', 0.019, 0.002, 0, A, 0.0215, AX);
-  // fiber channel + caps
-  B(b, 'FiberGuardL', 'SteelDark', 0.004, 0.005, 0.05, -0.0085, 0.1025, -0.088);
-  B(b, 'FiberGuardR', 'SteelDark', 0.004, 0.005, 0.05, 0.0085, 0.1025, -0.088);
-  B(b, 'Fiber', 'Accent', 0.012, 0.005, 0.048, 0, 0.1025, -0.088);
-  C(b, 'CapTop', 'SteelDark', 0.011, 0.012, 0, 0.106, -0.045);
-  C(b, 'CapTopKnurl', 'Rubber', 0.0113, 0.0015, 0, 0.104, -0.045);
-  C(b, 'CapTopFace', 'Steel', 0.008, 0.002, 0, 0.1125, -0.045);
-  C(b, 'CapRight', 'SteelDark', 0.011, 0.012, 0.035, A, -0.06, 0, 0, AX);
-  C(b, 'CapRightKnurl', 'Rubber', 0.0113, 0.0015, 0.033, A, -0.06, 0, 0, AX);
-  C(b, 'CapRightFace', 'Steel', 0.008, 0.002, 0.0415, A, -0.06, 0, 0, AX);
-  B(b, 'SideScrewL1', 'Steel', 0.002, 0.006, 0.006, -0.0295, 0.072, -0.045);
-  B(b, 'SideScrewL2', 'Steel', 0.002, 0.006, 0.006, -0.0295, 0.072, -0.095);
+  // ---- 2. Housing (y 0.012..0.060, z -0.03..-0.12) with 45deg shoulders
+  B(b, 'HousingLower', 'Polymer', 0.050, 0.040, 0.09, 0, 0.032, -0.075);
+  B(b, 'HousingUpper', 'Polymer', 0.034, 0.008, 0.09, 0, 0.056, -0.075);
+  B(b, 'ShoulderL', 'Polymer', 0.0113, 0.0113, 0.09, -0.017, 0.052, -0.075, 0, 0, PI / 4);
+  B(b, 'ShoulderR', 'Polymer', 0.0113, 0.0113, 0.09, 0.017, 0.052, -0.075, 0, 0, PI / 4);
+  B(b, 'HousingSeam', 'SteelDark', 0.0506, 0.002, 0.086, 0, 0.020, -0.075);
+  // Amber fiber channel under a cover with two gaps
+  B(b, 'FiberStrip', 'Accent', 0.012, 0.005, 0.06, 0, 0.0625, -0.09);
+  [-0.068, -0.090, -0.112].forEach((z, i) => B(b, 'FiberCover' + (i + 1), 'Polymer', 0.016, 0.002, 0.016, 0, 0.066, z));
+  // Elevation cap (top) + windage cap (right)
+  C(b, 'ElevationCap', 'Polymer', 0.012, 0.012, 0, 0.066, -0.045);
+  C(b, 'ElevationKnurl', 'Rubber', 0.0125, 0.004, 0, 0.064, -0.045);
+  B(b, 'ElevationSlot', 'SteelDark', 0.014, 0.0008, 0.002, 0, 0.0724, -0.045);
+  C(b, 'WindageCap', 'Polymer', 0.012, 0.012, 0.031, 0.036, -0.045, 0, 0, AX);
+  C(b, 'WindageKnurl', 'Rubber', 0.0125, 0.004, 0.029, 0.036, -0.045, 0, 0, AX);
+  B(b, 'WindageSlot', 'SteelDark', 0.0008, 0.014, 0.002, 0.0374, 0.036, -0.045);
 
-  X(b, 'EyeRear', 0, A, 0.0215);
-  X(b, 'EyeFront', 0, A, -0.1625);
-  X(b, 'Reticle', 0, A, -0.1625);
+  // ---- 3. Objective bell (z -0.12..-0.165) + rubber rim, front lens
+  ring('BellStave', 'Polymer', 0.038, 0.004, 0.045, -0.1425, 10);
+  ring('BellRim', 'Rubber', 0.040, 0.006, 0.006, -0.168, 8);
+  C(b, 'LensFront', 'Glass', 0.034, 0.003, 0, AY, -0.1625, AX);
+
+  // ---- 4. Ocular (z -0.03..0.011) + rubber eye ring, rear lens
+  ring('OcularStave', 'Polymer', 0.026, 0.008, 0.041, -0.0095, 8);
+  ring('EyeRing', 'Rubber', 0.029, 0.006, 0.012, 0.017, 8);
+  C(b, 'LensRear', 'GlassRear', 0.022, 0.003, 0, AY, 0.0215, AX);
+
+  // ---- Markers
+  X(b, 'EyeRear', 0, AY, 0.0215);
+  X(b, 'EyeFront', 0, AY, -0.1625);
+  X(b, 'Reticle', 0, AY, -0.1625);
   return root;
 }
 

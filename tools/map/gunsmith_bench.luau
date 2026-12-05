@@ -12,7 +12,8 @@
 -- MatEdge SmoothPlastic (92,16,14), Worktop.MatLines (printed edge line); Pegboard.Board tan SmoothPlastic + SurfaceGui
 -- Holes (hole grid), Coil black rubber + CoilHole; AmmoShelf items re-laid on the plank; RifleHang -0.2; Cabinet
 -- (60,68,82); Clutter Station/Dial/Iron moved to the front near end (out of the overhead frame); part GunsmithPeg (PointLight, graded by
--- Look.LIGHTS.GunsmithPeg). Re-running this builder
+-- Look.LIGHTS.GunsmithPeg). v825: pegs under the hung guns raised to touch, a coil peg, Grenades to the back near
+-- end, WrenchRack +0.25 z, LampLens tinted glass, Clutter Trays stacked at the far front end. Re-running this builder
 -- drops those edits.
 local garage = workspace.Map.Level1.Structure.LastStop.Garage
 local old = garage:FindFirstChild("Workbench_s2")

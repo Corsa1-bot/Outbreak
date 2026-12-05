@@ -490,6 +490,25 @@ local function mountPoint(g, s): Vector3?
 	-- point at the part's middle, not its foot: up the optic, along the muzzle, down the grip / mag
 	local nudge = if s == "Optic" then cf.UpVector * 0.05 elseif s == "Muzzle" then cf.LookVector * 0.05
 		elseif s == "Mag" then -cf.UpVector * 0.03 else -cf.UpVector * 0.03
+	-- a fitted grip / laser / mag piece hangs below the mount: ring its bottom end, so the leader from the box below
+	-- doesn't run through it
+	local folder = (s == "Under" or s == "Mag") and g.model:FindFirstChild("Attachments")
+	if folder then
+		local down, depth = -cf.UpVector, 0.03
+		for _, p in folder:GetChildren() do
+			if p:IsA("BasePart") then
+				local d = p.Position - cf.Position
+				local along = d:Dot(down)
+				if along > -0.02 and (d - down * along).Magnitude < 0.3 then
+					local h = p.Size / 2
+					local reach = math.abs(p.CFrame.XVector:Dot(down)) * h.X + math.abs(p.CFrame.YVector:Dot(down)) * h.Y
+						+ math.abs(p.CFrame.ZVector:Dot(down)) * h.Z
+					depth = math.max(depth, along + reach + 0.02)
+				end
+			end
+		end
+		nudge = down * depth
+	end
 	return cf.Position + nudge
 end
 

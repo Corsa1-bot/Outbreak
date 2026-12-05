@@ -1,6 +1,7 @@
 // Outbreak Models — gunsmith optics. 1 unit = 1 stud, Y up, forward = -Z.
 // Geometry: Box / Cylinder (equal radii) / Sphere only. Materials named by palette slot.
 // ORIGIN of every optic = centre of the TOP of the gun's rail at the REAR end of the optic's base. Rail 0.056 wide, top y 0.
+// Nothing reaches lower than y -0.008 (jaw lips only) and side knobs sit on the base: our guns' tops are wider than a rail.
 // Each optic: root group <Name> with ONE group `Body`; markers EyeRear / EyeFront / Reticle on the sight axis (x 0).
 // The reticle is NOT modelled: the game draws it on LensFront's rear (+Z) face.
 // Briefs + CoD research: brief-optic-*.md and vault/armoury.md "Gunsmith optics".
@@ -59,23 +60,21 @@ function OpticHolo(THREE) {
 
   // 1. base: plate + fixed jaw (left) + clamp bar (right), jaws beside the rail only
   B(b, 'BasePlate', 'SteelDark', 0.076, 0.016, 0.21, 0, 0.008, -0.105);
-  B(b, 'BaseJawL', 'SteelDark', 0.012, 0.046, 0.21, -0.036, -0.007, -0.105);
-  B(b, 'BaseJawR', 'SteelDark', 0.012, 0.046, 0.15, 0.036, -0.007, -0.105);
+  B(b, 'BaseJawL', 'SteelDark', 0.012, 0.024, 0.21, -0.036, 0.004, -0.105);
+  B(b, 'BaseJawR', 'SteelDark', 0.012, 0.024, 0.15, 0.036, 0.004, -0.105);
   B(b, 'BaseJawSeamR', 'Rubber', 0.013, 0.002, 0.152, 0.036, 0.0165, -0.105);
-  B(b, 'BaseBevelL', 'SteelDark', 0.007, 0.007, 0.21, -0.042, -0.03, -0.105, 0, 0, PI / 4);
-  B(b, 'BaseBevelR', 'SteelDark', 0.007, 0.007, 0.15, 0.042, -0.03, -0.105, 0, 0, PI / 4);
-  C(b, 'CrossBoltHeadL', 'Steel', 0.011, 0.006, -0.045, -0.004, -0.06, 0, 0, AX);
-  B(b, 'CrossBoltSlotL', 'Rubber', 0.002, 0.016, 0.003, -0.0481, -0.004, -0.06);
+  C(b, 'CrossBoltHeadL', 'Steel', 0.008, 0.006, -0.045, 0.005, -0.06, 0, 0, AX);
+  B(b, 'CrossBoltSlotL', 'Rubber', 0.002, 0.012, 0.003, -0.0481, 0.005, -0.06);
 
   // 2. QD lever (right): pivot boss + brass nut, lever lying forward along the clamp bar
-  C(b, 'QDPivot', 'Steel', 0.014, 0.012, 0.048, -0.004, -0.06, 0, 0, AX);
-  C(b, 'QDNut', 'Brass', 0.008, 0.004, 0.056, -0.004, -0.06, 0, 0, AX);
-  B(b, 'QDNutSlot', 'Rubber', 0.0012, 0.012, 0.0025, 0.0581, -0.004, -0.06);
-  B(b, 'QDLever', 'SteelDark', 0.010, 0.022, 0.085, 0.053, -0.004, -0.1075);
-  B(b, 'QDLeverPad', 'SteelDark', 0.012, 0.026, 0.02, 0.053, -0.004, -0.145);
-  B(b, 'QDLeverGroove1', 'Rubber', 0.002, 0.022, 0.002, 0.0592, -0.004, -0.140);
-  B(b, 'QDLeverGroove2', 'Rubber', 0.002, 0.022, 0.002, 0.0592, -0.004, -0.150);
-  B(b, 'QDLock', 'Steel', 0.004, 0.01, 0.012, 0.0595, -0.004, -0.082);
+  C(b, 'QDPivot', 'Steel', 0.011, 0.012, 0.048, 0.006, -0.06, 0, 0, AX);
+  C(b, 'QDNut', 'Brass', 0.006, 0.004, 0.056, 0.006, -0.06, 0, 0, AX);
+  B(b, 'QDNutSlot', 'Rubber', 0.0012, 0.009, 0.0025, 0.0581, 0.006, -0.06);
+  B(b, 'QDLever', 'SteelDark', 0.010, 0.016, 0.085, 0.053, 0.006, -0.1075);
+  B(b, 'QDLeverPad', 'SteelDark', 0.012, 0.020, 0.02, 0.053, 0.006, -0.145);
+  B(b, 'QDLeverGroove1', 'Rubber', 0.002, 0.016, 0.002, 0.0592, 0.006, -0.140);
+  B(b, 'QDLeverGroove2', 'Rubber', 0.002, 0.016, 0.002, 0.0592, 0.006, -0.150);
+  B(b, 'QDLock', 'Steel', 0.004, 0.008, 0.012, 0.0595, 0.006, -0.082);
 
   // 3. low body, longer than the hood (steps out front and rear), raised side plates, seam to the base
   B(b, 'BodyLow', 'Polymer', 0.125, 0.036, 0.19, 0, 0.034, -0.105);
@@ -181,19 +180,19 @@ function OpticMini(THREE) {
 
   // part 1: the mount
   B(b, 'MountBase', 'SteelDark', 0.064, 0.03, 0.11, 0, 0.015, -0.055);
-  B(b, 'MountJawL', 'SteelDark', 0.010, 0.03, 0.11, -0.033, -0.012, -0.055);
-  B(b, 'MountJawR', 'SteelDark', 0.010, 0.03, 0.08, 0.033, -0.012, -0.06);
+  B(b, 'MountJawL', 'SteelDark', 0.010, 0.011, 0.11, -0.033, -0.0025, -0.055);
+  B(b, 'MountJawR', 'SteelDark', 0.010, 0.011, 0.08, 0.033, -0.0025, -0.06);
   B(b, 'MountBevelL', 'SteelDark', 0.006, 0.006, 0.11, -0.032, 0.03, -0.055, 0, 0, PI / 4);
   B(b, 'MountBevelR', 'SteelDark', 0.006, 0.006, 0.11, 0.032, 0.03, -0.055, 0, 0, PI / 4);
   B(b, 'MountBevelFront', 'SteelDark', 0.064, 0.006, 0.006, 0, 0.03, -0.11, PI / 4);
-  B(b, 'MountCutL', 'Rubber', 0.001, 0.010, 0.07, -0.0325, 0.016, -0.055);
-  C(b, 'MountBoltL', 'Steel', 0.008, 0.004, -0.040, -0.004, -0.06, 0, 0, AX);
-  B(b, 'MountBoltSlotL', 'Rubber', 0.001, 0.011, 0.0018, -0.0425, -0.004, -0.06);
-  C(b, 'MountKnob', 'SteelDark', 0.024, 0.014, 0.045, 0.0, -0.06, 0, 0, AX);
-  C(b, 'MountKnobKnurl1', 'Rubber', 0.0245, 0.0015, 0.0405, 0.0, -0.06, 0, 0, AX);
-  C(b, 'MountKnobKnurl2', 'Rubber', 0.0245, 0.0015, 0.0495, 0.0, -0.06, 0, 0, AX);
-  C(b, 'MountKnobFace', 'Steel', 0.015, 0.002, 0.0525, 0.0, -0.06, 0, 0, AX);
-  C(b, 'MountKnobNut', 'Brass', 0.005, 0.002, 0.0545, 0.0, -0.06, 0, 0, AX);
+  B(b, 'MountCutL', 'Rubber', 0.001, 0.006, 0.07, -0.0325, 0.024, -0.04);
+  C(b, 'MountBoltL', 'Steel', 0.008, 0.004, -0.034, 0.014, -0.06, 0, 0, AX);
+  B(b, 'MountBoltSlotL', 'Rubber', 0.001, 0.011, 0.0018, -0.0365, 0.014, -0.06);
+  C(b, 'MountKnob', 'SteelDark', 0.016, 0.014, 0.039, 0.014, -0.06, 0, 0, AX);
+  C(b, 'MountKnobKnurl1', 'Rubber', 0.0163, 0.0015, 0.0345, 0.014, -0.06, 0, 0, AX);
+  C(b, 'MountKnobKnurl2', 'Rubber', 0.0163, 0.0015, 0.0435, 0.014, -0.06, 0, 0, AX);
+  C(b, 'MountKnobFace', 'Steel', 0.010, 0.002, 0.0465, 0.014, -0.06, 0, 0, AX);
+  C(b, 'MountKnobNut', 'Brass', 0.0035, 0.002, 0.0485, 0.014, -0.06, 0, 0, AX);
   B(b, 'MountSeam', 'Rubber', 0.060, 0.002, 0.092, 0, 0.031, -0.056);
 
   // part 2: the sight body on the mount
@@ -240,17 +239,17 @@ function OpticTube(THREE) {
 
   // part 1: riser
   B(b, 'RiserBase', 'SteelDark', 0.064, 0.018, 0.10, 0, 0.009, -0.06);
-  B(b, 'RiserJawL', 'SteelDark', 0.010, 0.03, 0.10, -0.033, -0.012, -0.06);
-  B(b, 'RiserJawR', 'SteelDark', 0.010, 0.03, 0.07, 0.033, -0.012, -0.06);
+  B(b, 'RiserJawL', 'SteelDark', 0.010, 0.011, 0.10, -0.033, -0.0025, -0.06);
+  B(b, 'RiserJawR', 'SteelDark', 0.010, 0.011, 0.07, 0.033, -0.0025, -0.06);
   B(b, 'RiserBody', 'SteelDark', 0.048, 0.044, 0.07, 0, 0.040, -0.06);
   B(b, 'RiserCutL', 'Rubber', 0.001, 0.022, 0.044, -0.0245, 0.041, -0.06);
   B(b, 'RiserCutR', 'Rubber', 0.001, 0.022, 0.044, 0.0245, 0.041, -0.06);
   B(b, 'RiserBevelL', 'SteelDark', 0.006, 0.006, 0.10, -0.032, 0.018, -0.06, 0, 0, PI / 4);
   B(b, 'RiserBevelR', 'SteelDark', 0.006, 0.006, 0.10, 0.032, 0.018, -0.06, 0, 0, PI / 4);
-  C(b, 'RiserKnob', 'SteelDark', 0.020, 0.016, 0.046, 0.002, -0.06, 0, 0, AX);
-  C(b, 'RiserKnobKnurl', 'Rubber', 0.0205, 0.0015, 0.043, 0.002, -0.06, 0, 0, AX);
-  C(b, 'RiserKnobFace', 'Steel', 0.012, 0.002, 0.055, 0.002, -0.06, 0, 0, AX);
-  C(b, 'RiserKnobNut', 'Brass', 0.004, 0.002, 0.057, 0.002, -0.06, 0, 0, AX);
+  C(b, 'RiserKnob', 'SteelDark', 0.014, 0.016, 0.040, 0.012, -0.06, 0, 0, AX);
+  C(b, 'RiserKnobKnurl', 'Rubber', 0.0143, 0.0015, 0.036, 0.012, -0.06, 0, 0, AX);
+  C(b, 'RiserKnobFace', 'Steel', 0.009, 0.002, 0.049, 0.012, -0.06, 0, 0, AX);
+  C(b, 'RiserKnobNut', 'Brass', 0.0035, 0.002, 0.051, 0.012, -0.06, 0, 0, AX);
   B(b, 'Cradle', 'SteelDark', 0.050, 0.010, 0.07, 0, 0.065, -0.06);
   for (const [n, z] of [['Rear', -0.035], ['Front', -0.085]]) {
     ring(T, b, 'RingCap' + n, 'SteelDark', A, R + 0.006, 0.006, 0.014, z, 12);
@@ -296,15 +295,15 @@ function OpticPrism(THREE) {
 
   // base
   B(b, 'BasePlate', 'SteelDark', 0.060, 0.016, 0.13, 0, 0.008, -0.07);
-  B(b, 'BaseJawL', 'SteelDark', 0.010, 0.03, 0.13, -0.033, -0.012, -0.07);
-  B(b, 'BaseJawR', 'SteelDark', 0.010, 0.03, 0.13, 0.033, -0.012, -0.07);
+  B(b, 'BaseJawL', 'SteelDark', 0.010, 0.011, 0.13, -0.033, -0.0025, -0.07);
+  B(b, 'BaseJawR', 'SteelDark', 0.010, 0.011, 0.13, 0.033, -0.0025, -0.07);
   B(b, 'BaseBevelL', 'SteelDark', 0.006, 0.006, 0.13, -0.030, 0.016, -0.07, 0, 0, PI / 4);
   B(b, 'BaseBevelR', 'SteelDark', 0.006, 0.006, 0.13, 0.030, 0.016, -0.07, 0, 0, PI / 4);
   for (const [n, z] of [['Rear', -0.035], ['Front', -0.105]]) {
-    C(b, 'ThumbNut' + n, 'SteelDark', 0.013, 0.012, -0.044, -0.004, z, 0, 0, AX);
-    C(b, 'ThumbNutKnurl' + n, 'Rubber', 0.0133, 0.0015, -0.046, -0.004, z, 0, 0, AX);
-    C(b, 'ThumbNutCap' + n, 'Brass', 0.005, 0.002, -0.051, -0.004, z, 0, 0, AX);
-    C(b, 'CrossBolt' + n, 'Steel', 0.007, 0.004, 0.040, -0.004, z, 0, 0, AX);
+    C(b, 'ThumbNut' + n, 'SteelDark', 0.010, 0.012, -0.036, 0.008, z, 0, 0, AX);
+    C(b, 'ThumbNutKnurl' + n, 'Rubber', 0.0103, 0.0015, -0.038, 0.008, z, 0, 0, AX);
+    C(b, 'ThumbNutCap' + n, 'Brass', 0.004, 0.002, -0.0425, 0.008, z, 0, 0, AX);
+    C(b, 'CrossBolt' + n, 'Steel', 0.006, 0.004, 0.032, 0.008, z, 0, 0, AX);
   }
 
   // housing
@@ -357,8 +356,8 @@ function OpticScope(THREE) {
 
   // mount
   B(b, 'MountBase', 'SteelDark', 0.060, 0.016, 0.17, 0, 0.008, -0.085);
-  B(b, 'MountJawL', 'SteelDark', 0.010, 0.03, 0.17, -0.033, -0.012, -0.085);
-  B(b, 'MountJawR', 'SteelDark', 0.010, 0.03, 0.17, 0.033, -0.012, -0.085);
+  B(b, 'MountJawL', 'SteelDark', 0.010, 0.011, 0.17, -0.033, -0.0025, -0.085);
+  B(b, 'MountJawR', 'SteelDark', 0.010, 0.011, 0.17, 0.033, -0.0025, -0.085);
   B(b, 'MountBevelL', 'SteelDark', 0.006, 0.006, 0.17, -0.030, 0.016, -0.085, 0, 0, PI / 4);
   B(b, 'MountBevelR', 'SteelDark', 0.006, 0.006, 0.17, 0.030, 0.016, -0.085, 0, 0, PI / 4);
   for (const [n, z] of [['Rear', -0.03], ['Front', -0.14]]) {
@@ -367,8 +366,8 @@ function OpticScope(THREE) {
     B(b, 'RingCapSeam' + n, 'Rubber', 0.052, 0.002, 0.0225, 0, A, z);
     C(b, 'RingScrewL' + n, 'Steel', 0.0035, 0.004, -(R + 0.007), A + 0.004, z, 0, 0, AX);
     C(b, 'RingScrewR' + n, 'Steel', 0.0035, 0.004, R + 0.007, A + 0.004, z, 0, 0, AX);
-    C(b, 'ClampKnob' + n, 'SteelDark', 0.013, 0.012, 0.044, -0.004, z, 0, 0, AX);
-    C(b, 'ClampKnobFace' + n, 'Steel', 0.008, 0.002, 0.051, -0.004, z, 0, 0, AX);
+    C(b, 'ClampKnob' + n, 'SteelDark', 0.010, 0.012, 0.036, 0.008, z, 0, 0, AX);
+    C(b, 'ClampKnobFace' + n, 'Steel', 0.006, 0.002, 0.0425, 0.008, z, 0, 0, AX);
   }
 
   // tube + saddle + turrets

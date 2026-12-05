@@ -363,15 +363,20 @@ function AttachModels.layout(gun: string)
 		end
 	end
 	rearZ = (rearZ or 0) + 0.02
-	local top, _, topPart = column(src, g, rearZ, rearZ - 0.16, 0.015, function(p)
-		return isSight(p, gun)
-	end)
+	-- (over the shortest optic base, 0.10: a higher part further forward would leave a short sight floating)
+	local function seat(z)
+		return column(src, g, z, z - 0.10, 0.015, function(p)
+			return isSight(p, gun)
+		end)
+	end
+	local top, _, topPart = seat(rearZ)
 	if topPart then
 		-- the part it stands on starts ahead of the old rear sight (MG feed cover): slide forward onto it
 		-- (a rail's ribs are not that: the optic stays at the back of the rail, over the rear of the receiver)
 		local c, h = extents(g, topPart)
 		if c.Z + h.Z < rearZ - 0.04 and not topPart.Name:find("Rib") and not topPart.Name:find("Rail") then
 			rearZ = c.Z + h.Z
+			top, _, topPart = seat(rearZ)
 		end
 		out.rearZ = rearZ
 		mount("Optic", topPart, CFrame.new(0, top, rearZ))

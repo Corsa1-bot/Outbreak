@@ -106,7 +106,10 @@ end
 -- line under it with shrinking range bars, short black posts at the sides; the glass a faint amber
 local chevron = frame(lens, UDim2.fromScale(1, 1), nil, INK, 1)
 chevron.Visible = false
-frame(chevron, UDim2.fromScale(1, 1), nil, Color3.fromRGB(255, 190, 90), 0.94)
+local tint = frame(chevron, UDim2.fromScale(1, 1), nil, Color3.fromRGB(255, 190, 90), 0.94)
+local tintRound = Instance.new("UICorner")
+tintRound.CornerRadius = UDim.new(0.5, 0)
+tintRound.Parent = tint
 for _, s in { -1, 1 } do
 	local arm = frame(chevron, UDim2.new(0.085, 0, 0, 5), C(0.5 + s * 0.028, 0.522), GLOW)
 	arm.Rotation = s * 52

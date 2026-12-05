@@ -48,7 +48,8 @@ const AX = PI / 2; // cylinder along Z (rx) or X (rz)
 
 /* ---------------- HOLO (EXPS3-type holographic sight) ----------------
    Square hooded window on a low electronics body, transverse battery at the front, QD rail base with a lever.
-   Sight axis y 0.090. Window x -0.045..0.045, y 0.055..0.125 is empty except the two lenses. */
+   Sight axis y 0.090. Window x -0.050..0.050, y 0.053..0.128 is empty except the two lenses (thin walls: the window is
+   most of the hood's face, as on the real sight, so it reads big in ADS). */
 function OpticHolo(THREE) {
   const { B, C, G, X } = tools(THREE);
   const root = G(null, 'OpticHolo');
@@ -79,7 +80,6 @@ function OpticHolo(THREE) {
   B(b, 'BodyLow', 'Polymer', 0.125, 0.036, 0.19, 0, 0.034, -0.105);
   B(b, 'BodyBevelL', 'Polymer', 0.007, 0.007, 0.19, -0.0625, 0.052, -0.105, 0, 0, PI / 4);
   B(b, 'BodyBevelR', 'Polymer', 0.007, 0.007, 0.19, 0.0625, 0.052, -0.105, 0, 0, PI / 4);
-  B(b, 'BodyBevelRear', 'Polymer', 0.125, 0.004, 0.004, 0, 0.052, -0.01, PI / 4);
   B(b, 'BodySeam', 'Rubber', 0.127, 0.002, 0.192, 0, 0.017, -0.105);
   for (const s of [-1, 1]) {
     const n = s < 0 ? 'L' : 'R';
@@ -104,19 +104,19 @@ function OpticHolo(THREE) {
   C(b, 'BatteryEndL', 'Steel', 0.015, 0.004, -0.0645, 0.034, -0.198, 0, 0, AX);
 
   // 6. inner window housing: really hollow (floor = body deck + sill, two walls, roof)
-  B(b, 'HousingSill', 'Rubber', 0.090, 0.003, 0.11, 0, 0.0535, -0.11);
-  B(b, 'HousingWallL', 'Polymer', 0.010, 0.096, 0.11, -0.050, 0.100, -0.11);
-  B(b, 'HousingWallR', 'Polymer', 0.010, 0.096, 0.11, 0.050, 0.100, -0.11);
-  B(b, 'HousingRoof', 'Polymer', 0.110, 0.019, 0.11, 0, 0.1345, -0.11);
+  B(b, 'HousingFloor', 'Rubber', 0.100, 0.001, 0.11, 0, 0.0525, -0.11);
+  B(b, 'HousingWallL', 'Polymer', 0.006, 0.092, 0.11, -0.053, 0.098, -0.11);
+  B(b, 'HousingWallR', 'Polymer', 0.006, 0.092, 0.11, 0.053, 0.098, -0.11);
+  B(b, 'HousingRoof', 'Polymer', 0.112, 0.016, 0.11, 0, 0.136, -0.11);
 
   // 7. lenses set into the housing + gasket frames in the wall thickness
-  B(b, 'LensRear', 'GlassRear', 0.094, 0.074, 0.004, 0, Y, -0.064);
-  B(b, 'LensFront', 'Glass', 0.094, 0.074, 0.004, 0, Y, -0.156);
+  B(b, 'LensRear', 'GlassRear', 0.102, 0.077, 0.004, 0, Y, -0.064);
+  B(b, 'LensFront', 'Glass', 0.102, 0.077, 0.004, 0, Y, -0.156);
   for (const [n, z] of [['Rear', -0.064], ['Front', -0.156]]) {
-    B(b, 'Gasket' + n + 'L', 'Rubber', 0.004, 0.078, 0.006, -0.047, Y, z);
-    B(b, 'Gasket' + n + 'R', 'Rubber', 0.004, 0.078, 0.006, 0.047, Y, z);
-    B(b, 'Gasket' + n + 'T', 'Rubber', 0.094, 0.004, 0.006, 0, 0.127, z);
-    B(b, 'Gasket' + n + 'B', 'Rubber', 0.094, 0.004, 0.006, 0, 0.053, z);
+    B(b, 'Gasket' + n + 'L', 'Rubber', 0.004, 0.08, 0.006, -0.052, Y, z);
+    B(b, 'Gasket' + n + 'R', 'Rubber', 0.004, 0.08, 0.006, 0.052, Y, z);
+    B(b, 'Gasket' + n + 'T', 'Rubber', 0.104, 0.004, 0.006, 0, 0.130, z);
+    B(b, 'Gasket' + n + 'B', 'Rubber', 0.104, 0.002, 0.006, 0, 0.051, z);
   }
 
   // 8. hood shroud: a separate roll bar over the housing with a dark gap, chamfered top corners ("ears")
@@ -127,7 +127,7 @@ function OpticHolo(THREE) {
     B(b, 'HoodSide' + n, 'SteelDark', T, TOP - CH - 0.052, 0.12, s * (OUT - T / 2), (0.052 + TOP - CH) / 2, -0.11);
     const mx = OUT - CH / 2, my = TOP - CH / 2, k = Math.SQRT1_2 * T / 2;
     B(b, 'HoodEar' + n, 'SteelDark', T, CH * Math.SQRT2 + 0.004, 0.12, s * (mx - k), my - k, -0.11, 0, 0, s * PI / 4);
-    for (const z of [-0.075, -0.145]) B(b, 'HoodSpacer' + n, 'Rubber', 0.0037, 0.014, 0.012, s * 0.05685, 0.075, z);
+    for (const z of [-0.075, -0.145]) B(b, 'HoodSpacer' + n, 'Rubber', 0.0027, 0.014, 0.012, s * 0.05735, 0.075, z);
     C(b, 'HoodScrewHole' + n, 'Rubber', 0.009, 0.002, s * 0.0665, 0.075, -0.11, 0, 0, AX);
     C(b, 'HoodScrew' + n, 'Steel', 0.0055, 0.002, s * 0.0672, 0.075, -0.11, 0, 0, AX);
     B(b, 'HoodScrewSlot' + n, 'Rubber', 0.001, 0.009, 0.0015, s * 0.0683, 0.075, -0.11);
@@ -149,7 +149,7 @@ function OpticHolo(THREE) {
   // 10. deck screws (below the window floor)
   for (const [x, z] of [[-0.035, -0.028], [0.035, -0.028], [-0.035, -0.182], [0.035, -0.182]]) {
     C(b, 'BaseScrewWell', 'Rubber', 0.007, 0.001, x, 0.0525, z);
-    C(b, 'BaseScrew', 'Steel', 0.0045, 0.0015, x, 0.05275, z);
+    C(b, 'BaseScrew', 'Steel', 0.0045, 0.001, x, 0.0525, z);
   }
 
   X(b, 'EyeRear', 0, Y, -0.064);

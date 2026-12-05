@@ -47,116 +47,101 @@ function tools(THREE, over = {}) {
 const PI = Math.PI;
 const AX = PI / 2; // cylinder along Z (rx) or X (rz)
 
-/* ---------------- HOLO (EXPS3-type holographic sight) ----------------
-   Square hooded window on a low electronics body, transverse battery at the front, QD rail base with a lever.
-   Sight axis y 0.090. Window x -0.050..0.050, y 0.053..0.128 is empty except the two lenses (thin walls: the window is
-   most of the hood's face, as on the real sight, so it reads big in ADS). */
+/* ---------------- HOLO (Claude Design, 2026-12-05 v2: CoD Corp Combat Holo / EXPS3) ----------------
+   Low compact holographic sight: thin roll-bar hood around a big clear window, roof sloping down to the front.
+   Window |x| < 0.050, 0.044 < y < 0.108 (sight axis y 0.076), clear along the whole length. Brief: brief-optic-holo-v2.md. */
 function OpticHolo(THREE) {
   const { B, C, G, X } = tools(THREE);
+  const AX = PI / 2;
   const root = G(null, 'OpticHolo');
-  root.userData.window = { x: 0.050, y0: 0.053, y1: 0.128 };
+  root.userData.window = { x: 0.050, y0: 0.044, y1: 0.108 };
   const b = G(root, 'Body');
-  const Y = 0.090;
 
-  // 1. base: plate + fixed jaw (left) + clamp bar (right), jaws beside the rail only
-  B(b, 'BasePlate', 'SteelDark', 0.076, 0.016, 0.21, 0, 0.008, -0.105);
-  B(b, 'BaseJawL', 'SteelDark', 0.012, 0.024, 0.21, -0.034, 0.004, -0.105);
-  B(b, 'BaseJawR', 'SteelDark', 0.012, 0.024, 0.15, 0.034, 0.004, -0.105);
-  B(b, 'BaseJawSeamR', 'Rubber', 0.013, 0.002, 0.152, 0.034, 0.0165, -0.105);
-  C(b, 'CrossBoltHeadL', 'Steel', 0.008, 0.006, -0.043, 0.005, -0.06, 0, 0, AX);
-  B(b, 'CrossBoltSlotL', 'Rubber', 0.002, 0.012, 0.003, -0.0461, 0.005, -0.06);
+  // ---- Base (rail clamp)
+  B(b, 'BasePlate', 'SteelDark', 0.074, 0.012, 0.20, 0, 0.006, -0.10);
+  B(b, 'BaseJawL', 'SteelDark', 0.010, 0.011, 0.18, -0.033, -0.003, -0.10);
+  B(b, 'BaseJawR', 'SteelDark', 0.010, 0.011, 0.14, 0.033, -0.003, -0.10);
+  B(b, 'ClampSeam', 'Rubber', 0.0015, 0.010, 0.14, 0.03775, 0.007, -0.10);
+  B(b, 'ClampBar', 'SteelDark', 0.010, 0.010, 0.14, 0.0435, 0.007, -0.10);
+  C(b, 'ClampScrewRear', 'Steel', 0.003, 0.002, 0.0495, 0.007, -0.045, 0, 0, AX);
+  C(b, 'ClampScrewFront', 'Steel', 0.003, 0.002, 0.0495, 0.007, -0.155, 0, 0, AX);
+  // QD lever (right), lying forward along the base
+  B(b, 'QDBracket', 'SteelDark', 0.008, 0.010, 0.016, 0.0525, 0.007, -0.05);
+  C(b, 'QDBoss', 'Steel', 0.007, 0.008, 0.060, 0.009, -0.05, 0, 0, AX);
+  B(b, 'QDLever', 'SteelDark', 0.008, 0.014, 0.08, 0.061, 0.009, -0.088);
+  B(b, 'QDLeverPad', 'Polymer', 0.010, 0.014, 0.016, 0.0615, 0.009, -0.122);
+  B(b, 'QDPadRidge1', 'Rubber', 0.0108, 0.0145, 0.002, 0.0615, 0.009, -0.118);
+  B(b, 'QDPadRidge2', 'Rubber', 0.0108, 0.0145, 0.002, 0.0615, 0.009, -0.126);
+  C(b, 'QDNut', 'Brass', 0.004, 0.003, 0.0655, 0.009, -0.05, 0, 0, AX);
+  // Cross-bolt head (left)
+  C(b, 'CrossBoltHead', 'SteelDark', 0.005, 0.005, -0.0395, 0.007, -0.10, 0, 0, AX);
+  B(b, 'CrossBoltSlot', 'Polymer', 0.0006, 0.007, 0.0015, -0.0422, 0.007, -0.10);
 
-  // 2. QD lever (right): pivot boss + brass nut, lever lying forward along the clamp bar
-  C(b, 'QDPivot', 'Steel', 0.009, 0.012, 0.046, 0.010, -0.06, 0, 0, AX);
-  C(b, 'QDNut', 'Brass', 0.005, 0.004, 0.054, 0.010, -0.06, 0, 0, AX);
-  B(b, 'QDNutSlot', 'Rubber', 0.0012, 0.008, 0.0025, 0.0561, 0.010, -0.06);
-  B(b, 'QDLever', 'SteelDark', 0.010, 0.016, 0.085, 0.051, 0.010, -0.1075);
-  B(b, 'QDLeverPad', 'SteelDark', 0.012, 0.018, 0.02, 0.051, 0.010, -0.145);
-  B(b, 'QDLeverGroove1', 'Rubber', 0.002, 0.016, 0.002, 0.0572, 0.010, -0.140);
-  B(b, 'QDLeverGroove2', 'Rubber', 0.002, 0.016, 0.002, 0.0572, 0.010, -0.150);
-  B(b, 'QDLock', 'Steel', 0.004, 0.008, 0.012, 0.0575, 0.010, -0.082);
-
-  // 3. low body, longer than the hood (steps out front and rear), raised side plates, seam to the base
-  B(b, 'BodyLow', 'Polymer', 0.125, 0.036, 0.19, 0, 0.034, -0.105);
-  B(b, 'BodyBevelL', 'Polymer', 0.007, 0.007, 0.19, -0.0625, 0.052, -0.105, 0, 0, PI / 4);
-  B(b, 'BodyBevelR', 'Polymer', 0.007, 0.007, 0.19, 0.0625, 0.052, -0.105, 0, 0, PI / 4);
-  B(b, 'BodySeam', 'Rubber', 0.127, 0.002, 0.192, 0, 0.017, -0.105);
-  for (const s of [-1, 1]) {
-    const n = s < 0 ? 'L' : 'R';
-    B(b, 'BodyPlate' + n, 'SteelDark', 0.006, 0.022, 0.09, s * 0.0655, 0.032, -0.12);
-    B(b, 'BodyPlateNotch' + n, 'Rubber', 0.0062, 0.008, 0.012, s * 0.0656, 0.039, -0.159);
-    B(b, 'BodyPlateTrim' + n, 'Steel', 0.0064, 0.002, 0.07, s * 0.0657, 0.0215, -0.115);
+  // ---- Low body (y 0.012..0.042)
+  B(b, 'LowBody', 'Polymer', 0.112, 0.030, 0.19, 0, 0.027, -0.10);
+  for (const [n, s] of [['L', -1], ['R', 1]]) {
+    B(b, 'BodyBevelRear' + n, 'SteelDark', 0.006, 0.006, 0.04, s * 0.0545, 0.0405, -0.025, 0, 0, PI / 4);
+    B(b, 'BodyBevelFront' + n, 'SteelDark', 0.006, 0.006, 0.035, s * 0.0545, 0.0405, -0.1775, 0, 0, PI / 4);
+    B(b, 'BodySeam' + n, 'SteelDark', 0.0008, 0.002, 0.17, s * 0.0564, 0.022, -0.10);
   }
+  B(b, 'BodyBevelBack', 'SteelDark', 0.10, 0.004, 0.004, 0, 0.0405, -0.0055, PI / 4);
+  B(b, 'RearPad', 'Rubber', 0.08, 0.016, 0.0016, 0, 0.026, -0.0045);
+  // Transverse battery tube across the front
+  C(b, 'BatteryTube', 'Polymer', 0.015, 0.12, 0, 0.028, -0.18, 0, 0, AX);
+  C(b, 'BatteryCap', 'SteelDark', 0.016, 0.010, 0.065, 0.028, -0.18, 0, 0, AX);
+  [0.0615, 0.065, 0.0685].forEach((x, i) => C(b, 'CapKnurl' + (i + 1), 'Steel', 0.0168, 0.0012, x, 0.028, -0.18, 0, 0, AX));
+  B(b, 'CoinSlot', 'Brass', 0.0008, 0.020, 0.004, 0.0704, 0.028, -0.18);
+  C(b, 'BatteryEndL', 'Polymer', 0.0155, 0.004, -0.061, 0.028, -0.18, 0, 0, AX);
+  C(b, 'BatteryBandL', 'SteelDark', 0.0153, 0.002, -0.0575, 0.028, -0.18, 0, 0, AX);
+  // Up/down buttons (left rear)
+  B(b, 'ButtonBezel', 'SteelDark', 0.0015, 0.016, 0.034, -0.05675, 0.027, -0.024);
+  B(b, 'ButtonUp', 'Rubber', 0.003, 0.010, 0.012, -0.058, 0.027, -0.015);
+  B(b, 'ButtonDown', 'Rubber', 0.003, 0.010, 0.012, -0.058, 0.027, -0.033);
+  // Adjusters (right) + deck screws, all below y 0.044
+  C(b, 'WindageAdjuster', 'Steel', 0.005, 0.003, 0.0575, 0.027, -0.025, 0, 0, AX);
+  B(b, 'WindageSlot', 'Polymer', 0.0008, 0.0016, 0.008, 0.0592, 0.027, -0.025);
+  C(b, 'ElevationAdjuster', 'Steel', 0.005, 0.0016, 0.036, 0.0428, -0.028);
+  B(b, 'ElevationSlot', 'Polymer', 0.008, 0.0004, 0.0016, 0.036, 0.0437, -0.028);
+  C(b, 'DeckScrewA', 'Steel', 0.003, 0.0012, -0.036, 0.0426, -0.020);
+  C(b, 'DeckScrewB', 'Steel', 0.003, 0.0012, 0.008, 0.0426, -0.014);
 
-  // 4. buttons (left side, rear half)
-  B(b, 'ButtonPad', 'Rubber', 0.002, 0.024, 0.06, -0.0632, 0.034, -0.042);
-  B(b, 'ButtonUp', 'GripPolymer', 0.004, 0.016, 0.018, -0.0645, 0.034, -0.026);
-  B(b, 'ButtonDown', 'GripPolymer', 0.004, 0.016, 0.018, -0.0645, 0.034, -0.048);
-  B(b, 'ButtonUpArrow', 'Steel', 0.001, 0.003, 0.008, -0.067, 0.034, -0.026, PI / 2);
-  B(b, 'ButtonDownArrow', 'Steel', 0.001, 0.008, 0.003, -0.067, 0.034, -0.048);
-  C(b, 'ButtonNV', 'Rubber', 0.005, 0.003, -0.0645, 0.034, -0.065, 0, 0, AX);
-
-  // 5. transverse battery across the front, cap on the right
-  C(b, 'BatteryTube', 'Polymer', 0.017, 0.125, 0, 0.034, -0.198, 0, 0, AX);
-  C(b, 'BatteryCap', 'SteelDark', 0.019, 0.016, 0.0705, 0.034, -0.198, 0, 0, AX);
-  for (let i = 0; i < 3; i++) C(b, 'BatteryKnurl' + (i + 1), 'Rubber', 0.0195, 0.0015, 0.066 + i * 0.004, 0.034, -0.198, 0, 0, AX);
-  B(b, 'BatteryCoinSlot', 'Brass', 0.0015, 0.026, 0.004, 0.0788, 0.034, -0.198);
-  C(b, 'BatteryEndL', 'Steel', 0.015, 0.004, -0.0645, 0.034, -0.198, 0, 0, AX);
-
-  // 6. inner window housing: really hollow (floor = body deck + sill, two walls, roof)
-  B(b, 'HousingFloor', 'Rubber', 0.100, 0.001, 0.11, 0, 0.0525, -0.11);
-  B(b, 'HousingWallL', 'Polymer', 0.006, 0.092, 0.11, -0.053, 0.098, -0.11);
-  B(b, 'HousingWallR', 'Polymer', 0.006, 0.092, 0.11, 0.053, 0.098, -0.11);
-  B(b, 'HousingRoof', 'Polymer', 0.112, 0.016, 0.11, 0, 0.136, -0.11);
-
-  // 7. lenses set into the housing + gasket frames in the wall thickness
-  B(b, 'LensRear', 'GlassRear', 0.102, 0.077, 0.004, 0, Y, -0.064);
-  B(b, 'LensFront', 'Glass', 0.102, 0.077, 0.004, 0, Y, -0.156);
-  for (const [n, z] of [['Rear', -0.064], ['Front', -0.156]]) {
-    B(b, 'Gasket' + n + 'L', 'Rubber', 0.004, 0.08, 0.006, -0.052, Y, z);
-    B(b, 'Gasket' + n + 'R', 'Rubber', 0.004, 0.08, 0.006, 0.052, Y, z);
-    B(b, 'Gasket' + n + 'T', 'Rubber', 0.104, 0.004, 0.006, 0, 0.130, z);
-    B(b, 'Gasket' + n + 'B', 'Rubber', 0.104, 0.002, 0.006, 0, 0.051, z);
+  // ---- Roll-bar hood (z -0.045..-0.160), roof slopes 0.120 (rear) -> 0.112 (front)
+  const Z0 = -0.045, Z1 = -0.16, zc = (Z0 + Z1) / 2, len = Z0 - Z1;
+  const th = Math.atan2(0.008, len), L = Math.hypot(len, 0.008), cs = Math.cos(th);
+  const yTop = (z) => 0.112 + (z - Z1) * (0.008 / len);
+  for (const [n, s] of [['L', -1], ['R', 1]]) {
+    B(b, 'HoodSide' + n, 'SteelDark', 0.005, 0.063, len, s * 0.0535, 0.0755, zc);
+    B(b, 'HoodSideCap' + n, 'SteelDark', 0.0054, 0.010, L, s * 0.0535, yTop(zc) - 0.004 / cs - 0.005 / cs, zc, -th);
+    C(b, 'HoodCorner' + n, 'SteelDark', 0.003, L, s * 0.053, yTop(zc) - 0.003, zc, AX - th);
+    B(b, 'HoodSeam' + n, 'Rubber', 0.0052, 0.002, len, s * 0.0535, 0.043, zc);
+    B(b, 'HoodFootRear' + n, 'SteelDark', 0.006, 0.008, 0.012, s * 0.0565, 0.048, Z0 - 0.006);
+    B(b, 'HoodFootFront' + n, 'SteelDark', 0.006, 0.008, 0.012, s * 0.0565, 0.048, Z1 + 0.006);
+    C(b, 'HoodScrewRecess' + n, 'Polymer', 0.0045, 0.0008, s * 0.0564, 0.054, zc, 0, 0, AX);
+    C(b, 'HoodScrew' + n, 'Steel', 0.0028, 0.0006, s * 0.0563, 0.054, zc, 0, 0, AX);
   }
-
-  // 8. hood shroud: a separate roll bar over the housing with a dark gap, chamfered top corners ("ears")
-  const T = 0.0075, OUT = 0.066, TOP = 0.158, CH = 0.012;
-  B(b, 'HoodTop', 'SteelDark', 2 * (OUT - CH), T, 0.12, 0, TOP - T / 2, -0.11);
-  for (const s of [-1, 1]) {
-    const n = s < 0 ? 'L' : 'R';
-    B(b, 'HoodSide' + n, 'SteelDark', T, TOP - CH - 0.052, 0.12, s * (OUT - T / 2), (0.052 + TOP - CH) / 2, -0.11);
-    const mx = OUT - CH / 2, my = TOP - CH / 2, k = Math.SQRT1_2 * T / 2;
-    B(b, 'HoodEar' + n, 'SteelDark', T, CH * Math.SQRT2 + 0.004, 0.12, s * (mx - k), my - k, -0.11, 0, 0, s * PI / 4);
-    for (const z of [-0.075, -0.145]) B(b, 'HoodSpacer' + n, 'Rubber', 0.0027, 0.014, 0.012, s * 0.05735, 0.075, z);
-    C(b, 'HoodScrewHole' + n, 'Rubber', 0.009, 0.002, s * 0.0665, 0.075, -0.11, 0, 0, AX);
-    C(b, 'HoodScrew' + n, 'Steel', 0.0055, 0.002, s * 0.0672, 0.075, -0.11, 0, 0, AX);
-    B(b, 'HoodScrewSlot' + n, 'Rubber', 0.001, 0.009, 0.0015, s * 0.0683, 0.075, -0.11);
-    B(b, 'HoodSlot' + n, 'Rubber', 0.002, 0.012, 0.06, s * 0.0665, 0.113, -0.11);
+  B(b, 'HoodRoof', 'SteelDark', 0.106, 0.004, L, 0, yTop(zc) - 0.002 / cs + 0.0001, zc, -th);
+  B(b, 'WitnessStripe', 'Brass', 0.096, 0.0008, 0.010, 0, yTop(-0.058) + 0.0004, -0.058, -th);
+  B(b, 'SerialPlate', 'Steel', 0.0006, 0.016, 0.04, -0.0563, 0.08, -0.10);
+  // Gaskets: hood inner faces + above/below the opening only
+  for (const [n, s] of [['L', -1], ['R', 1]]) {
+    B(b, 'GasketRear' + n, 'Rubber', 0.0008, 0.064, 0.008, s * 0.0506, 0.076, -0.052);
+    B(b, 'GasketFront' + n, 'Rubber', 0.0008, 0.064, 0.008, s * 0.0506, 0.076, -0.152);
   }
-  for (const z of [-0.075, -0.145]) B(b, 'HoodSpacerTop', 'Rubber', 0.02, 0.0065, 0.012, 0, 0.14725, z);
-  B(b, 'HoodLipRear', 'Steel', 2 * (OUT - CH), 0.003, 0.003, 0, TOP - 0.0013, -0.0505);
-  B(b, 'HoodLipFront', 'Steel', 2 * (OUT - CH), 0.003, 0.003, 0, TOP - 0.0013, -0.1695);
-  B(b, 'HoodStripe', 'Brass', 2 * (OUT - CH) - 0.004, 0.001, 0.012, 0, TOP + 0.0005, -0.066);
+  B(b, 'GasketRoofRear', 'Rubber', 0.100, 0.0072, 0.008, 0, 0.1118, -0.052);
+  B(b, 'GasketSillRear', 'Rubber', 0.100, 0.002, 0.008, 0, 0.043, -0.052);
+  B(b, 'GasketSillFront', 'Rubber', 0.100, 0.002, 0.008, 0, 0.043, -0.152);
 
-  // 9. windage / elevation adjusters (right side, behind the battery cap, above the lever)
-  for (const [n, z] of [['Windage', -0.025], ['Elevation', -0.052]]) {
-    C(b, 'Adjust' + n + 'Well', 'Rubber', 0.010, 0.002, 0.0633, 0.034, z, 0, 0, AX);
-    C(b, 'Adjust' + n, 'Steel', 0.007, 0.003, 0.064, 0.034, z, 0, 0, AX);
-    B(b, 'Adjust' + n + 'Slot', 'Rubber', 0.001, 0.011, 0.0015, 0.0656, 0.034, z);
-    B(b, 'Adjust' + n + 'Tick', 'Steel', 0.002, 0.003, 0.006, 0.0636, 0.0475, z);
-  }
+  // ---- Lenses (fill the opening)
+  B(b, 'LensRear', 'GlassRear', 0.100, 0.064, 0.003, 0, 0.076, -0.052);
+  B(b, 'LensFront', 'Glass', 0.100, 0.064, 0.003, 0, 0.076, -0.152);
 
-  // 10. deck screws (below the window floor)
-  for (const [x, z] of [[-0.035, -0.028], [0.035, -0.028], [-0.035, -0.182], [0.035, -0.182]]) {
-    C(b, 'BaseScrewWell', 'Rubber', 0.007, 0.001, x, 0.0525, z);
-    C(b, 'BaseScrew', 'Steel', 0.0045, 0.001, x, 0.0525, z);
-  }
-
-  X(b, 'EyeRear', 0, Y, -0.064);
-  X(b, 'EyeFront', 0, Y, -0.156);
-  X(b, 'Reticle', 0, Y, -0.156);
+  // ---- Markers
+  X(b, 'EyeRear', 0, 0.076, -0.052);
+  X(b, 'EyeFront', 0, 0.076, -0.152);
+  X(b, 'Reticle', 0, 0.076, -0.152);
   return root;
 }
+
 
 // a hollow tube around the sight axis (y = A), built from n staves, so the 1x tube sight can be looked through
 function ring(T, p, name, m, A, r, t, len, z, n = 12) {

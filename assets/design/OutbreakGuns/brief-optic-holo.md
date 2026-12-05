@@ -1,6 +1,6 @@
 # Optic: Holo (OpticHolo) — research notes + Claude Design brief
 
-Status 2026-12-05: brief READY, NOT SENT. The Browser pane has no claude.ai session (login page), so Claude Design could not be reached from this run. Nothing was built; `optics-kit.js` does not exist yet.
+Status: v1 brief (never sent; Claude Design was on the login page). Superseded by brief-optic-holo-v2.md, built in Claude Design.
 
 ## Research: the CoD holo (EOTech EXPS3 family)
 Sources: Call of Duty wiki "Holographic Sight" (a.k.a. EOTech Sight; MW2019 "Corp Combat Holo Sight"), XDefiant wiki trivia (based on the EOTech HWS EXPS3), EOTech / retailer EXPS3 specs (protective aluminium hood, transverse CR123 battery, side buttons, 7 mm raised QD base with a locking lever, 68 MOA ring + 1 MOA dot). The fandom page itself would not load (HTTP 402), so the exterior list below is the EXPS3 as CoD models it, from the specs + what I know of the model; not checked against a fresh CoD screenshot.

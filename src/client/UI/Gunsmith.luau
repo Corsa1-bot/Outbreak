@@ -218,6 +218,8 @@ local function dressGun(g)
 		local lo, hi = worldBox(g.model)
 		g.upHi = math.max((hi - g.center):Dot(up), (lo - g.center):Dot(up))
 		g.upLo = math.min((hi - g.center):Dot(up), (lo - g.center):Dot(up))
+		g.rHi = math.max((hi - g.center):Dot(right), (lo - g.center):Dot(right))
+		g.rLo = math.min((hi - g.center):Dot(right), (lo - g.center):Dot(right))
 		local sink = mat.Position.Y + 0.004 - lo.Y
 		if sink > 0 then
 			g.model:PivotTo(g.model:GetPivot() + Vector3.new(0, sink, 0))
@@ -269,29 +271,35 @@ local function layGun(i, name)
 	return g
 end
 
--- side by side across the mat (gun 1 left, gun 2 right, a gap between), and the view that frames them both
+-- side by side across the mat (gun 1 left, gun 2 right, a gap between, spaced by what is fitted: a suppressor makes a
+-- gun longer), and the view that frames them both: sized from the bare guns plus room for a muzzle device each, so the
+-- framing never moves with the kit
 local GAP = 0.35
-local overview = nil -- { center, len, hgt }
+local ALLOW = 0.4 -- (a suppressor's length)
+local overview = nil -- { center, len, hgt, upHi, upLo }
 local function spread()
-	local total = 0
+	local total, frameLen = 0, 0
 	for _, g in guns do
-		total += g.len
+		total += (g.rHi or g.len / 2) - (g.rLo or -g.len / 2)
+		frameLen += g.len + ALLOW
 	end
 	total += GAP * math.max(#guns - 1, 0)
+	frameLen += GAP * math.max(#guns - 1, 0)
 	local at = -total / 2
 	local hgt, upHi, upLo = 0, 0, 0
 	for _, g in guns do
-		local want = mat.Position + right * (at + g.len / 2)
+		local lo, hi = g.rLo or -g.len / 2, g.rHi or g.len / 2
+		local want = mat.Position + right * (at - lo)
 		local shift = Vector3.new(want.X - g.center.X, 0, want.Z - g.center.Z)
 		g.model:PivotTo(g.model:GetPivot() + shift)
 		g.base += shift
 		g.center += shift
-		at += g.len + GAP
+		at += hi - lo + GAP
 		hgt = math.max(hgt, g.hgt)
 		upHi, upLo = math.max(upHi, g.upHi or g.hgt / 2), math.min(upLo, g.upLo or -g.hgt / 2)
 	end
 	-- (the guns' centres share one line across the mat, so their row offsets add up directly)
-	overview = { center = Vector3.new(mat.Position.X, guns[1] and guns[1].center.Y or mat.Position.Y, mat.Position.Z), len = total, hgt = hgt, upHi = upHi, upLo = upLo }
+	overview = { center = Vector3.new(mat.Position.X, guns[1] and guns[1].center.Y or mat.Position.Y, mat.Position.Z), len = frameLen, hgt = hgt, upHi = upHi, upLo = upLo }
 end
 
 local function clearGuns()

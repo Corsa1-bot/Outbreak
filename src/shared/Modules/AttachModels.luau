@@ -522,7 +522,7 @@ local function reticle(lens: BasePart, kind: string, face: Enum.NormalId?)
 	if kind == "dot" then
 		circle(0.11, C.dot) -- (0.07 read faint through the pistol's small window in Play)
 	elseif kind == "tube" then
-		circle(0.07, C.dot) -- (a 2 MOA dot in a round window)
+		circle(0.1, C.dot) -- (a 2 MOA dot in a round window; 0.07 read ~5 px in ADS)
 	elseif kind == "holo" then
 		-- the CoD / EOTech ring-dot: a 1 MOA dot inside a 65 MOA ring with four short ticks on it
 		circle(0.045, C.dot)
@@ -541,16 +541,21 @@ local function reticle(lens: BasePart, kind: string, face: Enum.NormalId?)
 		bar(-0.36, 0, 0.28, 0.02, black)
 		bar(0.36, 0, 0.28, 0.02, black)
 	else
-		-- 6x: a duplex crosshair (heavy outer posts, fine centre) with mil dots and a small red centre
-		bar(0, 0, 0.5, 0.004, black)
-		bar(0, 0, 0.004, 0.5, black)
+		-- 6x: the same reticle as its lens view (UI/Scope "sniper"): fine cross with mil ticks, a holdover ladder below,
+		-- a small red centre
+		bar(0, 0, 0.96, 0.004, black)
+		bar(0, 0, 0.004, 0.96, black)
 		for _, sgn in { -1, 1 } do
-			bar(sgn * 0.37, 0, 0.24, 0.018, black)
-			bar(0, sgn * 0.37, 0.018, 0.24, black)
-			for i = 1, 4 do
-				bar(sgn * i * 0.05, 0, 0.012, 0.012, black)
-				bar(0, sgn * i * 0.05, 0.012, 0.012, black)
+			bar(sgn * 0.36, 0, 0.27, 0.014, black) -- (the stout outer posts)
+			bar(0, sgn * 0.36, 0.014, 0.27, black)
+			for i = 1, 8 do
+				local l = if i % 2 == 0 then 0.04 else 0.024
+				bar(sgn * i * 0.05, 0, 0.004, l, black)
+				bar(0, sgn * i * 0.05, l, 0.004, black)
 			end
+		end
+		for i, w in { 0.1, 0.08, 0.06, 0.045 } do
+			bar(0, 0.06 + i * 0.06, w, 0.005, black)
 		end
 		circle(0.022, C.dot)
 	end
@@ -626,6 +631,7 @@ function AttachModels.apply(model: Model, gun: string, ids: { [string]: string }
 		local owner = m and findPart(model, m.owner)
 		if m and build and owner then
 			local mountCF = owner.CFrame * m.rel
+			local seatCF = mountCF -- (the rail top, before an optic's own lift)
 			if slot == "Optic" and m.lift then
 				-- (its base length in the source model's studs)
 				mountCF *= CFrame.new(0, m.lift((OPTIC_FOOT[id] or 0.1) * k - 0.004), 0)
@@ -652,8 +658,9 @@ function AttachModels.apply(model: Model, gun: string, ids: { [string]: string }
 				if sight then
 					info.sight = { rear = g:PointToObjectSpace(mountCF:PointToWorldSpace(sight.rear)), front = g:PointToObjectSpace(mountCF:PointToWorldSpace(sight.front)) }
 				end
-				-- the irons go, and any front sight reaching within 0.075 of the sight line (it would sit in the window)
-				local axisY = info.sight and math.min(info.sight.rear.Y, info.sight.front.Y) or math.huge
+				-- the irons go, and any front sight reaching within 0.075 of the LOWEST optic's sight line (the mini, 0.066
+				-- over the rail): the same parts go with every optic (a taller sight used to leave a front base standing)
+				local axisY = g:PointToObjectSpace(seatCF.Position).Y + 0.066 * k
 				for _, d in model:GetDescendants() do
 					if d:IsA("BasePart") and not d:IsDescendantOf(folder) then
 						if isIron(d, gun) then

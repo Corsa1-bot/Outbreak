@@ -1586,8 +1586,9 @@ do
 			kick *= item and item.Stats.Kick or 1
 		end
 		gun.attKick = kick
-		if arms.scoped then
-			-- (rebuilt while scoped in: the new pieces stay out of the lens view like the rest of the model)
+		if arms.scoped and gun.model:IsDescendantOf(arms.model) then
+			-- (rebuilt while scoped in: the new pieces stay out of the lens view like the rest of the model; only the held
+			-- gun's, since the un-scope reset walks arms.model and a stowed gun's pieces would stay hidden for good)
 			local folder = gun.model:FindFirstChild("Attachments")
 			for _, p in folder and folder:GetDescendants() or {} do
 				if p:IsA("BasePart") then

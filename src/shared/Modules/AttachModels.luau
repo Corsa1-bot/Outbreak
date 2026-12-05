@@ -245,7 +245,7 @@ end
 -- per gun: parts taken off when an under-barrel part is fitted (the Ranger's hanging sling strap runs through it)
 local UNDER_HIDE = { Ranger = { "^Sling%d", "^SlingBuckle$", "^SlingKeeper$" } }
 local EXTRA = {
-	Kestrel = { "^CarryBar", "^FrontSightBase$", "^OpticRearPost$", "^OpticBevel", "^ChargingRail$" }, -- (the carry optic's bar, posts + the rail strip on them; its front sight base sits under a scope's bell)
+	Kestrel = { "^CarryBar", "^FrontSightBase$", "^OpticRearPost$", "^OpticBevel", "^Charging", "^Bolt$", "^FrontPostScrew" }, -- (the carry optic's bar, posts, screws + the charging handle riding on it; its front sight base sits under a scope's bell)
 	Ranger = { "^ElevationKnob", "^WindageKnob", "^ElevationMark", "^WindageMark" },
 	Patriot = { "^HandleTop", "^HandleFrontLeg$", "^HandleRearHousing$", "^HandleThumbScrew$", "^Windage" },
 }

@@ -60,21 +60,21 @@ function OpticHolo(THREE) {
 
   // 1. base: plate + fixed jaw (left) + clamp bar (right), jaws beside the rail only
   B(b, 'BasePlate', 'SteelDark', 0.076, 0.016, 0.21, 0, 0.008, -0.105);
-  B(b, 'BaseJawL', 'SteelDark', 0.012, 0.024, 0.21, -0.036, 0.004, -0.105);
-  B(b, 'BaseJawR', 'SteelDark', 0.012, 0.024, 0.15, 0.036, 0.004, -0.105);
-  B(b, 'BaseJawSeamR', 'Rubber', 0.013, 0.002, 0.152, 0.036, 0.0165, -0.105);
-  C(b, 'CrossBoltHeadL', 'Steel', 0.008, 0.006, -0.045, 0.005, -0.06, 0, 0, AX);
-  B(b, 'CrossBoltSlotL', 'Rubber', 0.002, 0.012, 0.003, -0.0481, 0.005, -0.06);
+  B(b, 'BaseJawL', 'SteelDark', 0.012, 0.024, 0.21, -0.034, 0.004, -0.105);
+  B(b, 'BaseJawR', 'SteelDark', 0.012, 0.024, 0.15, 0.034, 0.004, -0.105);
+  B(b, 'BaseJawSeamR', 'Rubber', 0.013, 0.002, 0.152, 0.034, 0.0165, -0.105);
+  C(b, 'CrossBoltHeadL', 'Steel', 0.008, 0.006, -0.043, 0.005, -0.06, 0, 0, AX);
+  B(b, 'CrossBoltSlotL', 'Rubber', 0.002, 0.012, 0.003, -0.0461, 0.005, -0.06);
 
   // 2. QD lever (right): pivot boss + brass nut, lever lying forward along the clamp bar
-  C(b, 'QDPivot', 'Steel', 0.009, 0.012, 0.048, 0.010, -0.06, 0, 0, AX);
-  C(b, 'QDNut', 'Brass', 0.005, 0.004, 0.056, 0.010, -0.06, 0, 0, AX);
-  B(b, 'QDNutSlot', 'Rubber', 0.0012, 0.008, 0.0025, 0.0581, 0.010, -0.06);
-  B(b, 'QDLever', 'SteelDark', 0.010, 0.016, 0.085, 0.053, 0.010, -0.1075);
-  B(b, 'QDLeverPad', 'SteelDark', 0.012, 0.018, 0.02, 0.053, 0.010, -0.145);
-  B(b, 'QDLeverGroove1', 'Rubber', 0.002, 0.016, 0.002, 0.0592, 0.010, -0.140);
-  B(b, 'QDLeverGroove2', 'Rubber', 0.002, 0.016, 0.002, 0.0592, 0.010, -0.150);
-  B(b, 'QDLock', 'Steel', 0.004, 0.008, 0.012, 0.0595, 0.010, -0.082);
+  C(b, 'QDPivot', 'Steel', 0.009, 0.012, 0.046, 0.010, -0.06, 0, 0, AX);
+  C(b, 'QDNut', 'Brass', 0.005, 0.004, 0.054, 0.010, -0.06, 0, 0, AX);
+  B(b, 'QDNutSlot', 'Rubber', 0.0012, 0.008, 0.0025, 0.0561, 0.010, -0.06);
+  B(b, 'QDLever', 'SteelDark', 0.010, 0.016, 0.085, 0.051, 0.010, -0.1075);
+  B(b, 'QDLeverPad', 'SteelDark', 0.012, 0.018, 0.02, 0.051, 0.010, -0.145);
+  B(b, 'QDLeverGroove1', 'Rubber', 0.002, 0.016, 0.002, 0.0572, 0.010, -0.140);
+  B(b, 'QDLeverGroove2', 'Rubber', 0.002, 0.016, 0.002, 0.0572, 0.010, -0.150);
+  B(b, 'QDLock', 'Steel', 0.004, 0.008, 0.012, 0.0575, 0.010, -0.082);
 
   // 3. low body, longer than the hood (steps out front and rear), raised side plates, seam to the base
   B(b, 'BodyLow', 'Polymer', 0.125, 0.036, 0.19, 0, 0.034, -0.105);

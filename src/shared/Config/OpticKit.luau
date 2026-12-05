@@ -2,7 +2,7 @@
 -- KIT_PREC=4 node tools/design/kit_to_parts.mjs assets/design/OutbreakGuns/optics-kit.js > (this file, after this header)
 -- Read by Shared/Modules/AttachModels (Config/Attachments items with Kit = <asset>). Do not edit by hand.
 return {
-	Version = "2a75e9d2",
+	Version = "e613b61c",
 	Assets = {
 	OpticMini = {
 		{group="Body",parts={
@@ -155,19 +155,19 @@ return {
 	OpticHolo = {
 		{group="Body",parts={
 			{name="BasePlate",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.076,0.016,0.21},cf={0,0.008,-0.105,0,0,0,1}},
-			{name="BaseJawL",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.012,0.024,0.21},cf={-0.036,0.004,-0.105,0,0,0,1}},
-			{name="BaseJawR",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.012,0.024,0.15},cf={0.036,0.004,-0.105,0,0,0,1}},
-			{name="BaseJawSeamR",shape="Block",slot="Rubber",color="161616",glow=false,size={0.013,0.002,0.152},cf={0.036,0.0165,-0.105,0,0,0,1}},
-			{name="CrossBoltHeadL",shape="Cylinder",slot="Steel",color="7b7e81",glow=false,size={0.006,0.016,0.016},cf={-0.045,0.005,-0.06,0,0,1,0}},
-			{name="CrossBoltSlotL",shape="Block",slot="Rubber",color="161616",glow=false,size={0.002,0.012,0.003},cf={-0.0481,0.005,-0.06,0,0,0,1}},
-			{name="QDPivot",shape="Cylinder",slot="Steel",color="7b7e81",glow=false,size={0.012,0.018,0.018},cf={0.048,0.01,-0.06,0,0,1,0}},
-			{name="QDNut",shape="Cylinder",slot="Brass",color="b88e40",glow=false,size={0.004,0.01,0.01},cf={0.056,0.01,-0.06,0,0,1,0}},
-			{name="QDNutSlot",shape="Block",slot="Rubber",color="161616",glow=false,size={0.0012,0.008,0.0025},cf={0.0581,0.01,-0.06,0,0,0,1}},
-			{name="QDLever",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.01,0.016,0.085},cf={0.053,0.01,-0.1075,0,0,0,1}},
-			{name="QDLeverPad",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.012,0.018,0.02},cf={0.053,0.01,-0.145,0,0,0,1}},
-			{name="QDLeverGroove1",shape="Block",slot="Rubber",color="161616",glow=false,size={0.002,0.016,0.002},cf={0.0592,0.01,-0.14,0,0,0,1}},
-			{name="QDLeverGroove2",shape="Block",slot="Rubber",color="161616",glow=false,size={0.002,0.016,0.002},cf={0.0592,0.01,-0.15,0,0,0,1}},
-			{name="QDLock",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.004,0.008,0.012},cf={0.0595,0.01,-0.082,0,0,0,1}},
+			{name="BaseJawL",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.012,0.024,0.21},cf={-0.034,0.004,-0.105,0,0,0,1}},
+			{name="BaseJawR",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.012,0.024,0.15},cf={0.034,0.004,-0.105,0,0,0,1}},
+			{name="BaseJawSeamR",shape="Block",slot="Rubber",color="161616",glow=false,size={0.013,0.002,0.152},cf={0.034,0.0165,-0.105,0,0,0,1}},
+			{name="CrossBoltHeadL",shape="Cylinder",slot="Steel",color="7b7e81",glow=false,size={0.006,0.016,0.016},cf={-0.043,0.005,-0.06,0,0,1,0}},
+			{name="CrossBoltSlotL",shape="Block",slot="Rubber",color="161616",glow=false,size={0.002,0.012,0.003},cf={-0.0461,0.005,-0.06,0,0,0,1}},
+			{name="QDPivot",shape="Cylinder",slot="Steel",color="7b7e81",glow=false,size={0.012,0.018,0.018},cf={0.046,0.01,-0.06,0,0,1,0}},
+			{name="QDNut",shape="Cylinder",slot="Brass",color="b88e40",glow=false,size={0.004,0.01,0.01},cf={0.054,0.01,-0.06,0,0,1,0}},
+			{name="QDNutSlot",shape="Block",slot="Rubber",color="161616",glow=false,size={0.0012,0.008,0.0025},cf={0.0561,0.01,-0.06,0,0,0,1}},
+			{name="QDLever",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.01,0.016,0.085},cf={0.051,0.01,-0.1075,0,0,0,1}},
+			{name="QDLeverPad",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.012,0.018,0.02},cf={0.051,0.01,-0.145,0,0,0,1}},
+			{name="QDLeverGroove1",shape="Block",slot="Rubber",color="161616",glow=false,size={0.002,0.016,0.002},cf={0.0572,0.01,-0.14,0,0,0,1}},
+			{name="QDLeverGroove2",shape="Block",slot="Rubber",color="161616",glow=false,size={0.002,0.016,0.002},cf={0.0572,0.01,-0.15,0,0,0,1}},
+			{name="QDLock",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.004,0.008,0.012},cf={0.0575,0.01,-0.082,0,0,0,1}},
 			{name="BodyLow",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.125,0.036,0.19},cf={0,0.034,-0.105,0,0,0,1}},
 			{name="BodyBevelL",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.007,0.007,0.19},cf={-0.0625,0.052,-0.105,0,0,0.3827,0.9239}},
 			{name="BodyBevelR",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.007,0.007,0.19},cf={0.0625,0.052,-0.105,0,0,0.3827,0.9239}},

@@ -194,7 +194,7 @@ local function kitOptic(asset: string, reticleKind: string?)
 						spec.mesh = if e.shape == "Ball" then Enum.MeshType.Sphere else Enum.MeshType.Cylinder
 					end
 				end
-				if e.slot == "Glass" then
+				if e.slot == "Glass" or e.slot == "GlassRear" then
 					spec.transparency = if e.name == "LensFront" then 0.82 else 0.88
 				end
 				if e.name == "LensFront" then

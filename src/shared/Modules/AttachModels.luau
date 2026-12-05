@@ -434,8 +434,9 @@ function AttachModels.layout(gun: string)
 	end)
 	if topPart then
 		-- the part it stands on starts ahead of the old rear sight (MG feed cover): slide forward onto it
+		-- (a rail's ribs are not that: the optic stays at the back of the rail, over the rear of the receiver)
 		local c, h = extents(g, topPart)
-		if c.Z + h.Z < rearZ - 0.04 then
+		if c.Z + h.Z < rearZ - 0.04 and not topPart.Name:find("Rib") and not topPart.Name:find("Rail") then
 			rearZ = c.Z + h.Z
 		end
 		out.rearZ = rearZ

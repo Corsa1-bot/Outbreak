@@ -208,7 +208,6 @@ function OpticMini(THREE) {
     B(b, 'HoodSide' + n, 'Polymer', t, TOP - CH - 0.047, HL, s * (OUT - t / 2), (0.047 + TOP - CH) / 2, HZ);
     const mx = OUT - CH / 2, my = TOP - CH / 2, k = Math.SQRT1_2 * t / 2;
     B(b, 'HoodEar' + n, 'Polymer', t, CH * Math.SQRT2 + 0.003, HL, s * (mx - k), my - k, HZ, 0, 0, s * PI / 4);
-    B(b, 'HoodSideInset' + n, 'Rubber', 0.001, 0.016, 0.016, s * (OUT + 0.0005), 0.062, HZ);
     B(b, 'RearPost' + n, 'Polymer', 0.008, 0.007, 0.008, s * 0.019, 0.0505, -0.017);
   }
   B(b, 'HoodLipFront', 'Steel', 2 * (OUT - CH), 0.0025, 0.0025, 0, TOP - 0.001, HZ - HL / 2 + 0.001);
@@ -328,9 +327,9 @@ function OpticPrism(THREE) {
   C(b, 'EyeRingLip', 'Polymer', 0.0265, 0.003, 0, A, 0.0195, AX);
   C(b, 'LensRear', 'GlassRear', 0.019, 0.002, 0, A, 0.0215, AX);
   // fiber channel + caps
-  B(b, 'FiberGuardL', 'SteelDark', 0.004, 0.006, 0.05, -0.008, 0.103, -0.088);
-  B(b, 'FiberGuardR', 'SteelDark', 0.004, 0.006, 0.05, 0.008, 0.103, -0.088);
-  B(b, 'Fiber', 'Accent', 0.010, 0.003, 0.048, 0, 0.1015, -0.088);
+  B(b, 'FiberGuardL', 'SteelDark', 0.004, 0.005, 0.05, -0.0085, 0.1025, -0.088);
+  B(b, 'FiberGuardR', 'SteelDark', 0.004, 0.005, 0.05, 0.0085, 0.1025, -0.088);
+  B(b, 'Fiber', 'Accent', 0.012, 0.005, 0.048, 0, 0.1025, -0.088);
   C(b, 'CapTop', 'SteelDark', 0.011, 0.012, 0, 0.106, -0.045);
   C(b, 'CapTopKnurl', 'Rubber', 0.0113, 0.0015, 0, 0.104, -0.045);
   C(b, 'CapTopFace', 'Steel', 0.008, 0.002, 0, 0.1125, -0.045);

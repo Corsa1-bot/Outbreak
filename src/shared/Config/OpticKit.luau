@@ -2,7 +2,7 @@
 -- KIT_PREC=4 node tools/design/kit_to_parts.mjs assets/design/OutbreakGuns/optics-kit.js > (this file, after this header)
 -- Read by Shared/Modules/AttachModels (Config/Attachments items with Kit = <asset>). Do not edit by hand.
 return {
-	Version = "ec74ce29",
+	Version = "b4d85b6b",
 	Assets = {
 	OpticMini = {
 		{group="Body",parts={
@@ -28,11 +28,9 @@ return {
 			{name="HoodTop",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.04,0.007,0.028},cf={0,0.0865,-0.086,0,0,0,1}},
 			{name="HoodSideL",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.007,0.034,0.028},cf={-0.0255,0.064,-0.086,0,0,0,1}},
 			{name="HoodEarL",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.007,0.0157,0.028},cf={-0.022,0.083,-0.086,0,0,-0.3827,0.9239}},
-			{name="HoodSideInsetL",shape="Block",slot="Rubber",color="161616",glow=false,size={0.001,0.016,0.016},cf={-0.0295,0.062,-0.086,0,0,0,1}},
 			{name="RearPostL",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.008,0.007,0.008},cf={-0.019,0.0505,-0.017,0,0,0,1}},
 			{name="HoodSideR",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.007,0.034,0.028},cf={0.0255,0.064,-0.086,0,0,0,1}},
 			{name="HoodEarR",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.007,0.0157,0.028},cf={0.022,0.083,-0.086,0,0,0.3827,0.9239}},
-			{name="HoodSideInsetR",shape="Block",slot="Rubber",color="161616",glow=false,size={0.001,0.016,0.016},cf={0.0295,0.062,-0.086,0,0,0,1}},
 			{name="RearPostR",shape="Block",slot="Polymer",color="2a2b29",glow=false,size={0.008,0.007,0.008},cf={0.019,0.0505,-0.017,0,0,0,1}},
 			{name="HoodLipFront",shape="Block",slot="Steel",color="7b7e81",glow=false,size={0.04,0.0025,0.0025},cf={0,0.089,-0.099,0,0,0,1}},
 			{name="LensFront",shape="Block",slot="Glass",color="1b2632",glow=false,size={0.044,0.034,0.003},cf={0,0.066,-0.09,0,0,0,1}},
@@ -281,9 +279,9 @@ return {
 			{name="EyeRing",shape="Cylinder",slot="Rubber",color="161616",glow=false,size={0.014,0.052,0.052},cf={0,0.072,0.013,0.5,-0.5,0.5,0.5}},
 			{name="EyeRingLip",shape="Cylinder",slot="Polymer",color="2a2b29",glow=false,size={0.003,0.053,0.053},cf={0,0.072,0.0195,0.5,-0.5,0.5,0.5}},
 			{name="LensRear",shape="Cylinder",slot="GlassRear",color="2c3c4c",glow=false,size={0.002,0.038,0.038},cf={0,0.072,0.0215,0.5,-0.5,0.5,0.5}},
-			{name="FiberGuardL",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.004,0.006,0.05},cf={-0.008,0.103,-0.088,0,0,0,1}},
-			{name="FiberGuardR",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.004,0.006,0.05},cf={0.008,0.103,-0.088,0,0,0,1}},
-			{name="Fiber",shape="Block",slot="Accent",color="d9a21b",glow=false,size={0.01,0.003,0.048},cf={0,0.1015,-0.088,0,0,0,1}},
+			{name="FiberGuardL",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.004,0.005,0.05},cf={-0.0085,0.1025,-0.088,0,0,0,1}},
+			{name="FiberGuardR",shape="Block",slot="SteelDark",color="34373a",glow=false,size={0.004,0.005,0.05},cf={0.0085,0.1025,-0.088,0,0,0,1}},
+			{name="Fiber",shape="Block",slot="Accent",color="d9a21b",glow=false,size={0.012,0.005,0.048},cf={0,0.1025,-0.088,0,0,0,1}},
 			{name="CapTop",shape="Cylinder",slot="SteelDark",color="34373a",glow=false,size={0.012,0.022,0.022},cf={0,0.106,-0.045,0,0,0.7071,0.7071}},
 			{name="CapTopKnurl",shape="Cylinder",slot="Rubber",color="161616",glow=false,size={0.0015,0.0226,0.0226},cf={0,0.104,-0.045,0,0,0.7071,0.7071}},
 			{name="CapTopFace",shape="Cylinder",slot="Steel",color="7b7e81",glow=false,size={0.002,0.016,0.016},cf={0,0.1125,-0.045,0,0,0.7071,0.7071}},

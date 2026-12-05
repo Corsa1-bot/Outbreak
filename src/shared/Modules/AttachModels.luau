@@ -17,6 +17,7 @@ local OWNERS = { "Slide", "Mag", "Bolt", "Pump", "Barrels" } -- (Rig.weapon's mo
 -- per gun: slot -> CFrame offset in mount space (+Y up, -Z forward), for anything the measure gets wrong
 local FIX = {}
 -- per gun: move the under-barrel point along the barrel before it is measured (+ = back toward the grip)
+local SEAT_ON = { MG = "FeedCover" } -- (optics stand on this part, from its rear end)
 local UNDER_Z = { SMG = 0.12, Sovereign = -0.11, Longbow = -0.3 }
 -- per gun size of the pieces (small guns get smaller ones)
 local SCALE = { Pistol = 0.85, Sovereign = 0.9, Vandal = 0.85, Warden = 0.9 }
@@ -382,6 +383,14 @@ function AttachModels.layout(gun: string)
 		end)
 	end
 	local top, _, topPart = seat(rearZ)
+	-- guns whose rail is a part ahead of the rear sight (the MG's feed cover, as on an M249): seat at its rear end, so a long
+	-- optic neither hangs off its back nor buries its bell in it
+	local onto = SEAT_ON[gun] and src:FindFirstChild(SEAT_ON[gun], true)
+	if onto and onto:IsA("BasePart") then
+		local c, h = extents(g, onto)
+		rearZ = c.Z + h.Z - 0.005
+		top, _, topPart = seat(rearZ)
+	end
 	if topPart then
 		-- the part it stands on starts ahead of the old rear sight (MG feed cover): slide forward onto it
 		-- (a rail's ribs are not that: the optic stays at the back of the rail, over the rear of the receiver)

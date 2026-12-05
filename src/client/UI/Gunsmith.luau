@@ -275,7 +275,7 @@ end
 -- gun longer), and the view that frames them both: sized from the bare guns plus room for a muzzle device each, so the
 -- framing never moves with the kit
 local GAP = 0.35
-local ALLOW = 0.4 -- (a suppressor's length)
+local ALLOW = 0.2 -- (half a suppressor: room for one long device across the pair; the mat margin takes a second)
 local overview = nil -- { center, len, hgt, upHi, upLo }
 local function spread()
 	local total, frameLen = 0, 0

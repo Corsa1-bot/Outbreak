@@ -224,61 +224,80 @@ function OpticMini(THREE) {
   return root;
 }
 
-/* ---------------- TUBE RED DOT (Aim-Op Reflex / CompM4-type) on a riser ----------------
-   TWO parts: a tall rail RISER with a clamp knob and ring caps, and the hollow TUBE (turrets top + right, brightness dial
-   left, front hood, rear ring). Axis y 0.101. */
+/* ---------------- TUBE RED DOT (Claude Design, 2026-12-05 v2: CoD Aim-Op Reflex / CompM4) ----------------
+   Tube red dot on a riser, TWO parts. Hollow tube of staves (axis y 0.101, outer R 0.033, clear bore R-0.004).
+   Window |x| < 0.018, 0.083 < y < 0.119 (box corners at r 0.0255, inside the 0.029 bore). Brief: brief-optics-v2.md. */
 function OpticTube(THREE) {
-  const T = tools(THREE);
-  const { B, C, G, X } = T;
+  const { B, C, G, X } = tools(THREE);
+  const AX = PI / 2, AY = 0.101, R = 0.033;
   const root = G(null, 'OpticTube');
   root.userData.window = { x: 0.018, y0: 0.083, y1: 0.119 };
   const b = G(root, 'Body');
-  const A = 0.101, R = 0.033;
+  const ring = (name, mat, rc, thick, len, z, n, a0 = 0) => {
+    const w = 2 * (rc + thick / 2) * Math.tan(PI / n) + 0.0006;
+    for (let i = 0; i < n; i++) {
+      const a = a0 + i * 2 * PI / n;
+      B(b, name + (i + 1), mat, w, thick, len, Math.sin(a) * rc, AY + Math.cos(a) * rc, z, 0, 0, -a);
+    }
+  };
 
-  // part 1: riser
-  B(b, 'RiserBase', 'SteelDark', 0.064, 0.018, 0.10, 0, 0.009, -0.06);
-  B(b, 'RiserJawL', 'SteelDark', 0.010, 0.011, 0.10, -0.033, -0.0025, -0.06);
-  B(b, 'RiserJawR', 'SteelDark', 0.010, 0.011, 0.07, 0.033, -0.0025, -0.06);
-  B(b, 'RiserBody', 'SteelDark', 0.048, 0.044, 0.07, 0, 0.040, -0.06);
-  B(b, 'RiserCutL', 'Rubber', 0.001, 0.022, 0.044, -0.0245, 0.041, -0.06);
-  B(b, 'RiserCutR', 'Rubber', 0.001, 0.022, 0.044, 0.0245, 0.041, -0.06);
-  B(b, 'RiserBevelL', 'SteelDark', 0.006, 0.006, 0.10, -0.032, 0.018, -0.06, 0, 0, PI / 4);
-  B(b, 'RiserBevelR', 'SteelDark', 0.006, 0.006, 0.10, 0.032, 0.018, -0.06, 0, 0, PI / 4);
-  C(b, 'RiserKnob', 'SteelDark', 0.012, 0.016, 0.040, 0.014, -0.06, 0, 0, AX);
-  C(b, 'RiserKnobKnurl', 'Rubber', 0.0123, 0.0015, 0.036, 0.014, -0.06, 0, 0, AX);
-  C(b, 'RiserKnobFace', 'Steel', 0.008, 0.002, 0.049, 0.014, -0.06, 0, 0, AX);
-  C(b, 'RiserKnobNut', 'Brass', 0.0035, 0.002, 0.051, 0.014, -0.06, 0, 0, AX);
-  B(b, 'Cradle', 'SteelDark', 0.050, 0.010, 0.07, 0, 0.065, -0.06);
-  for (const [n, z] of [['Rear', -0.035], ['Front', -0.085]]) {
-    ring(T, b, 'RingCap' + n, 'SteelDark', A, R + 0.006, 0.006, 0.014, z, 12);
-    B(b, 'RingScrewL' + n, 'Steel', 0.005, 0.004, 0.008, -0.013, A + R + 0.006, z);
-    B(b, 'RingScrewR' + n, 'Steel', 0.005, 0.004, 0.008, 0.013, A + R + 0.006, z);
+  // ---- 1. Riser (y 0..0.064, z -0.01..-0.11)
+  B(b, 'RiserBlock', 'SteelDark', 0.050, 0.064, 0.10, 0, 0.032, -0.06);
+  B(b, 'RiserJawL', 'SteelDark', 0.010, 0.011, 0.09, -0.033, -0.003, -0.06);
+  B(b, 'RiserJawR', 'SteelDark', 0.010, 0.011, 0.09, 0.033, -0.003, -0.06);
+  for (const [n, sx] of [['L', -1], ['R', 1]]) {
+    B(b, 'RiserBevel' + n, 'Steel', 0.004, 0.004, 0.096, sx * 0.025, 0.064, -0.06, 0, 0, PI / 4);
+    B(b, 'RiserBevelFront' + n, 'Steel', 0.004, 0.06, 0.004, sx * 0.025, 0.032, -0.11, 0, PI / 4);
+    B(b, 'CutoutA' + n, 'Rubber', 0.0012, 0.018, 0.026, sx * 0.0252, 0.040, -0.034);
+    B(b, 'CutoutB' + n, 'Rubber', 0.0012, 0.018, 0.026, sx * 0.0252, 0.040, -0.086);
+    B(b, 'CutoutWeb' + n, 'Steel', 0.0006, 0.022, 0.004, sx * 0.0256, 0.040, -0.06);
+    B(b, 'RiserSeam' + n, 'Polymer', 0.0008, 0.002, 0.09, sx * 0.0254, 0.022, -0.06);
+  }
+  B(b, 'RiserTopBevelFront', 'Steel', 0.046, 0.004, 0.004, 0, 0.064, -0.11, PI / 4);
+  // Clamp knob (right) + bolt head (left), y 0.014
+  C(b, 'ClampKnob', 'SteelDark', 0.013, 0.014, 0.032, 0.014, -0.06, 0, 0, AX);
+  C(b, 'KnobKnurlA', 'Rubber', 0.0135, 0.002, 0.028, 0.014, -0.06, 0, 0, AX);
+  C(b, 'KnobKnurlB', 'Rubber', 0.0135, 0.002, 0.035, 0.014, -0.06, 0, 0, AX);
+  C(b, 'KnobFace', 'Steel', 0.010, 0.002, 0.0395, 0.014, -0.06, 0, 0, AX);
+  C(b, 'KnobNut', 'Brass', 0.0035, 0.002, 0.0415, 0.014, -0.06, 0, 0, AX);
+  C(b, 'BoltHead', 'Steel', 0.006, 0.004, -0.027, 0.014, -0.06, 0, 0, AX);
+  B(b, 'BoltSlot', 'Polymer', 0.0008, 0.0085, 0.0016, -0.0292, 0.014, -0.06);
+  // Ring caps round the tube (staves hug the tube outer surface)
+  for (const [n, z] of [['Rear', -0.03], ['Front', -0.09]]) {
+    ring('Cap' + n + 'Stave', 'SteelDark', R + 0.003, 0.006, 0.014, z, 12, PI / 12);
+    B(b, 'Cap' + n + 'Saddle', 'SteelDark', 0.036, 0.006, 0.014, 0, 0.066, z);
+    C(b, 'Cap' + n + 'Screw', 'Steel', 0.003, 0.0012, 0, AY + R + 0.006 + 0.0004, z);
   }
 
-  // part 2: the tube (hollow) + turrets
-  ring(T, b, 'Tube', 'Polymer', A, R, 0.004, 0.13, -0.067, 12);
-  ring(T, b, 'FrontHood', 'SteelDark', A, R + 0.004, 0.006, 0.026, -0.135, 12);
-  ring(T, b, 'FrontLip', 'Rubber', A, R - 0.002, 0.003, 0.004, -0.146, 12);
-  ring(T, b, 'RearRing', 'SteelDark', A, R + 0.003, 0.006, 0.012, 0.004, 12);
-  B(b, 'TurretSaddle', 'Polymer', 0.032, 0.010, 0.042, 0, A + R + 0.001, -0.062);
-  C(b, 'TurretTop', 'SteelDark', 0.012, 0.014, 0, A + R + 0.013, -0.062);
-  C(b, 'TurretTopKnurl', 'Rubber', 0.0123, 0.0015, 0, A + R + 0.010, -0.062);
-  C(b, 'TurretTopCap', 'Steel', 0.009, 0.002, 0, A + R + 0.0205, -0.062);
-  B(b, 'TurretTopSlot', 'Brass', 0.012, 0.0008, 0.0016, 0, A + R + 0.0217, -0.062);
-  B(b, 'TurretSideSaddle', 'Polymer', 0.010, 0.032, 0.042, R + 0.001, A, -0.062);
-  C(b, 'TurretRight', 'SteelDark', 0.012, 0.014, R + 0.013, A, -0.062, 0, 0, AX);
-  C(b, 'TurretRightKnurl', 'Rubber', 0.0123, 0.0015, R + 0.010, A, -0.062, 0, 0, AX);
-  C(b, 'TurretRightCap', 'Steel', 0.009, 0.002, R + 0.0205, A, -0.062, 0, 0, AX);
-  B(b, 'DialSaddle', 'Polymer', 0.010, 0.030, 0.036, -(R + 0.001), A, -0.03);
-  C(b, 'BrightnessDial', 'SteelDark', 0.014, 0.016, -(R + 0.014), A, -0.03, 0, 0, AX);
-  C(b, 'BrightnessKnurl', 'Rubber', 0.0143, 0.0015, -(R + 0.011), A, -0.03, 0, 0, AX);
-  B(b, 'BrightnessIndex', 'Brass', 0.0015, 0.008, 0.002, -(R + 0.0225), A + 0.006, -0.03);
-  C(b, 'LensRear', 'GlassRear', R - 0.004, 0.003, 0, A, -0.004, AX);
-  C(b, 'LensFront', 'Glass', R - 0.004, 0.003, 0, A, -0.122, AX);
+  // ---- 2. Hollow tube (z 0..-0.13), front hood ring, rear eye ring
+  ring('TubeStave', 'Polymer', R - 0.002, 0.004, 0.13, -0.065, 16);
+  ring('HoodStave', 'Polymer', R + 0.002, 0.004, 0.02, -0.12, 16, PI / 16);
+  ring('EyeRingStave', 'SteelDark', R + 0.0015, 0.003, 0.010, -0.007, 16, PI / 16);
+  // Elevation turret (top)
+  B(b, 'ElevationSaddle', 'Polymer', 0.026, 0.006, 0.026, 0, AY + R + 0.002, -0.06);
+  C(b, 'ElevationTurret', 'Polymer', 0.011, 0.016, 0, AY + R + 0.013, -0.06);
+  C(b, 'ElevationCap', 'Steel', 0.0105, 0.003, 0, AY + R + 0.0225, -0.06);
+  B(b, 'ElevationSlot', 'Polymer', 0.012, 0.0008, 0.0018, 0, AY + R + 0.0241, -0.06);
+  // Windage turret (right)
+  B(b, 'WindageSaddle', 'Polymer', 0.006, 0.026, 0.026, R + 0.002, AY, -0.06);
+  C(b, 'WindageTurret', 'Polymer', 0.011, 0.016, R + 0.013, AY, -0.06, 0, 0, AX);
+  C(b, 'WindageCap', 'Steel', 0.0105, 0.003, R + 0.0225, AY, -0.06, 0, 0, AX);
+  B(b, 'WindageSlot', 'Polymer', 0.0008, 0.012, 0.0018, R + 0.0241, AY, -0.06);
+  // Brightness dial (left)
+  B(b, 'DialSaddle', 'Polymer', 0.006, 0.026, 0.026, -R - 0.002, AY, -0.06);
+  C(b, 'DialBody', 'Polymer', 0.011, 0.014, -R - 0.012, AY, -0.06, 0, 0, AX);
+  C(b, 'DialGrip', 'Rubber', 0.0118, 0.007, -R - 0.013, AY, -0.06, 0, 0, AX);
+  C(b, 'DialCap', 'SteelDark', 0.008, 0.002, -R - 0.020, AY, -0.06, 0, 0, AX);
+  B(b, 'DialIndex', 'Brass', 0.0008, 0.004, 0.0015, -R - 0.0212, AY + 0.005, -0.06);
 
-  X(b, 'EyeRear', 0, A, -0.004);
-  X(b, 'EyeFront', 0, A, -0.122);
-  X(b, 'Reticle', 0, A, -0.122);
+  // ---- 3. Lenses
+  C(b, 'LensRear', 'GlassRear', R - 0.004, 0.003, 0, AY, -0.004, AX);
+  C(b, 'LensFront', 'Glass', R - 0.004, 0.003, 0, AY, -0.122, AX);
+
+  // ---- Markers
+  X(b, 'EyeRear', 0, AY, -0.004);
+  X(b, 'EyeFront', 0, AY, -0.122);
+  X(b, 'Reticle', 0, AY, -0.122);
   return root;
 }
 

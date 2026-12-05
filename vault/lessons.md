@@ -276,3 +276,4 @@
 - GetPartsInPart missed welded attachment pieces in Edit (false FLOATs); for fit checks use an exact box overlap (separating axes) on the parts' CFrames (tools/gunsmith/attach_scan.luau) (2026-12-04).
 - Never PivotTo the player into furniture in a solo test: the fling killed the character and ended the match (back to Lobby); walk them in with Humanoid:MoveTo from open floor (2026-12-04).
 - A scripted camera screen owns the frame: hold other ScreenGuis that draw over it (RoundFlow banners, AdminPanel badge) and look at the frame edges for props; after a material change, recapture before calling it done (2026-12-04 gunsmith, lead).
+- luaucheck passes a call to a local function defined further down the file (it is nil at call time): new helpers go ABOVE every function that calls them; open AND close a UI in Play before calling it done (2026-12-05 gunsmith: leaving the bench crashed).

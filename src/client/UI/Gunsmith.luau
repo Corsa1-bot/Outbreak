@@ -191,8 +191,38 @@ local function slotGuns(): { string }
 end
 
 -- the bench clones --------------------------------------------------------------------------------------------------------
+-- a model's world box (the mat is level: Y is height, `right` / `up` lie in the floor plane)
+local function worldBox(model: Model): (Vector3, Vector3)
+	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 0.95 then
+			local cf, s = p.CFrame, p.Size / 2
+			local h = Vector3.new(
+				math.abs(cf.XVector.X) * s.X + math.abs(cf.YVector.X) * s.Y + math.abs(cf.ZVector.X) * s.Z,
+				math.abs(cf.XVector.Y) * s.X + math.abs(cf.YVector.Y) * s.Y + math.abs(cf.ZVector.Y) * s.Z,
+				math.abs(cf.XVector.Z) * s.X + math.abs(cf.YVector.Z) * s.Y + math.abs(cf.ZVector.Z) * s.Z)
+			lo, hi = lo:Min(cf.Position - h), hi:Max(cf.Position + h)
+		end
+	end
+	return lo, hi
+end
+
+-- fit the player's parts on a laid clone; the parts never move the framing (sized from the bare gun), they only set
+-- how far the callout rows sit above / below it (an extended mag hangs lower) and lift the gun so nothing sinks in the mat
 local function dressGun(g)
+	if g.base then
+		g.model:PivotTo(g.base)
+	end
 	AttachModels.apply(g.model, g.name, Gunsmith.fitted(player, g.name))
+	if g.center then
+		local lo, hi = worldBox(g.model)
+		g.upHi = math.max((hi - g.center):Dot(up), (lo - g.center):Dot(up))
+		g.upLo = math.min((hi - g.center):Dot(up), (lo - g.center):Dot(up))
+		local sink = mat.Position.Y + 0.004 - lo.Y
+		if sink > 0 then
+			g.model:PivotTo(g.model:GetPivot() + Vector3.new(0, sink, 0))
+		end
+	end
 end
 
 local function layGun(i, name)
@@ -217,24 +247,13 @@ local function layGun(i, name)
 	ViewLight.lift(model) -- (like the viewmodel: the kit's dark metal reads near black under the night look)
 	Skin.apply(model, player:GetAttribute("Skin_" .. name), name)
 	local g = { name = name, model = model }
-	dressGun(g)
 	-- lie it on its left side: barrel to screen right, top to screen up, its right side to the camera
 	local lie = CFrame.fromMatrix(Vector3.zero, Vector3.yAxis, up, -right)
 	local gripCF = grip.WorldCFrame
 	local toPivot = gripCF:ToObjectSpace(model:GetPivot())
 	model:PivotTo(lie * toPivot)
-	-- its world box (the mat is level: Y is height, `right` / `up` lie in the floor plane)
-	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
-	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") and p.Transparency < 0.95 then
-			local cf, s = p.CFrame, p.Size / 2
-			local h = Vector3.new(
-				math.abs(cf.XVector.X) * s.X + math.abs(cf.YVector.X) * s.Y + math.abs(cf.ZVector.X) * s.Z,
-				math.abs(cf.XVector.Y) * s.X + math.abs(cf.YVector.Y) * s.Y + math.abs(cf.ZVector.Y) * s.Z,
-				math.abs(cf.XVector.Z) * s.X + math.abs(cf.YVector.Z) * s.Y + math.abs(cf.ZVector.Z) * s.Z)
-			lo, hi = lo:Min(cf.Position - h), hi:Max(cf.Position + h)
-		end
-	end
+	-- the bare gun's box (framing stays the same whatever is fitted)
+	local lo, hi = worldBox(model)
 	local mid = (lo + hi) / 2
 	-- resting on the mat at its middle (spread() then sets them side by side)
 	local spot = mat.Position
@@ -243,6 +262,8 @@ local function layGun(i, name)
 	g.center = mid + move
 	g.len = math.abs((hi - lo):Dot(right))
 	g.hgt = math.abs((hi - lo):Dot(up))
+	g.base = model:GetPivot()
+	dressGun(g)
 	model.Name = "Gunsmith_" .. name
 	model.Parent = workspace.CurrentCamera
 	return g
@@ -258,16 +279,19 @@ local function spread()
 	end
 	total += GAP * math.max(#guns - 1, 0)
 	local at = -total / 2
-	local hgt = 0
+	local hgt, upHi, upLo = 0, 0, 0
 	for _, g in guns do
 		local want = mat.Position + right * (at + g.len / 2)
 		local shift = Vector3.new(want.X - g.center.X, 0, want.Z - g.center.Z)
 		g.model:PivotTo(g.model:GetPivot() + shift)
+		g.base += shift
 		g.center += shift
 		at += g.len + GAP
 		hgt = math.max(hgt, g.hgt)
+		upHi, upLo = math.max(upHi, g.upHi or g.hgt / 2), math.min(upLo, g.upLo or -g.hgt / 2)
 	end
-	overview = { center = Vector3.new(mat.Position.X, guns[1] and guns[1].center.Y or mat.Position.Y, mat.Position.Z), len = total, hgt = hgt }
+	-- (the guns' centres share one line across the mat, so their row offsets add up directly)
+	overview = { center = Vector3.new(mat.Position.X, guns[1] and guns[1].center.Y or mat.Position.Y, mat.Position.Z), len = total, hgt = hgt, upHi = upHi, upLo = upLo }
 end
 
 local function clearGuns()
@@ -523,8 +547,8 @@ local function drawCallouts(camera: Camera)
 	-- (rows clear the taller of the two guns: they lie side by side)
 	local frame = overview or g
 	if frame then
-		top = camera:WorldToViewportPoint(frame.center + up * (frame.hgt / 2)).Y
-		bottom = camera:WorldToViewportPoint(frame.center - up * (frame.hgt / 2)).Y
+		top = camera:WorldToViewportPoint(frame.center + up * (frame.upHi or frame.hgt / 2)).Y
+		bottom = camera:WorldToViewportPoint(frame.center + up * (frame.upLo or -frame.hgt / 2)).Y
 	end
 	local placed = { top = {}, bottom = {} }
 	for _, sl in A.Slots do
@@ -800,6 +824,7 @@ function Bench.show(matCF: CFrame)
 					dressGun(gi)
 				end
 			end
+			spread() -- (callout rows follow what now hangs off the guns; the view itself stays put)
 			refresh()
 		elseif name == "Downed" and player:GetAttribute("Downed") then
 			close()

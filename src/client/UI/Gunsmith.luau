@@ -602,38 +602,6 @@ local function close()
 	session.closing = os.clock()
 end
 
-local function finish()
-	-- hand the camera back exactly where the first-person camera is
-	RunService:UnbindFromRenderStep("Gunsmith")
-	local camera = workspace.CurrentCamera
-	if session.view then
-		camera.CFrame = CFrame.new(camera.CFrame.Position) * session.view.Rotation
-	end
-	for _, c in session.conns or {} do
-		c:Disconnect()
-	end
-	local root = session.root
-	if root and root.Parent then
-		root.Anchored = session.wasAnchored
-	end
-	if session.controls then
-		session.controls:Enable()
-	end
-	if session.light then
-		session.light:Destroy()
-	end
-	clearGuns()
-	workspace.CurrentCamera.FieldOfView = Settings.get("Fov")
-	gui.Enabled = false
-	ProximityPromptService.Enabled = true
-	releaseOverlays()
-	player:SetAttribute("InGunsmith", nil)
-	player:SetAttribute("CamOverride", nil)
-	Bench.open = false
-	closedAt = os.clock()
-	session = {}
-end
-
 -- other screens that draw over the mat while the bench is open (round banners, the Studio admin badge): held off,
 -- each put back as it was (or as its owner set it meanwhile) on leaving
 local OVERLAYS = { "RoundFlow", "AdminPanel" }
@@ -670,6 +638,38 @@ local function releaseOverlays()
 		end
 	end
 	table.clear(held)
+end
+
+local function finish()
+	-- hand the camera back exactly where the first-person camera is
+	RunService:UnbindFromRenderStep("Gunsmith")
+	local camera = workspace.CurrentCamera
+	if session.view then
+		camera.CFrame = CFrame.new(camera.CFrame.Position) * session.view.Rotation
+	end
+	for _, c in session.conns or {} do
+		c:Disconnect()
+	end
+	local root = session.root
+	if root and root.Parent then
+		root.Anchored = session.wasAnchored
+	end
+	if session.controls then
+		session.controls:Enable()
+	end
+	if session.light then
+		session.light:Destroy()
+	end
+	clearGuns()
+	workspace.CurrentCamera.FieldOfView = Settings.get("Fov")
+	gui.Enabled = false
+	ProximityPromptService.Enabled = true
+	releaseOverlays()
+	player:SetAttribute("InGunsmith", nil)
+	player:SetAttribute("CamOverride", nil)
+	Bench.open = false
+	closedAt = os.clock()
+	session = {}
 end
 
 function Bench.show(matCF: CFrame)

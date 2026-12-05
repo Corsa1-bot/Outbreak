@@ -1580,10 +1580,16 @@ do
 		local base = gun.attBase
 		local ids = GunsmithMod.fitted(player, name)
 		local info = AttachModels.apply(gun.model, name, ids)
+		local kick = 1
+		for _, id in ids do
+			local item = Attachments.Items[id]
+			kick *= item and item.Stats.Kick or 1
+		end
+		gun.attKick = kick
 		if info.sight then
 			gun.sight = info.sight
 			gun.line = CFrame.lookAt(info.sight.rear, info.sight.front)
-			gun.ads = CFrame.new(0, 0, -gun.feel.sight) * gun.line:Inverse()
+			gun.ads = CFrame.new(0, 0, -(info.eye or gun.feel.sight)) * gun.line:Inverse()
 		else
 			gun.sight, gun.line, gun.ads = base.sight, base.line, base.ads
 		end
@@ -1906,8 +1912,9 @@ function Viewmodel.fire(empty)
 	slideLock = empty
 	local gun = weapons[current]
 	gun.feedAt = shotAt
-	-- x1.15 on every gun with the camera's x1.3 (Combat/Gun, user 2026-12-04: a little more recoil, not much)
-	local recoil = 1.15 * (player:GetAttribute("RecoilMult") or 1) * (1 - 0.45 * Aim.amount()) * gun.feel.kick
+	-- x1.3 on every gun with the camera's x1.5 (Combat/Gun, user 2026-12-05: more recoil so attachments show), times the
+	-- fitted parts' Kick (a grip / compensator visibly steadies the gun too)
+	local recoil = 1.3 * (player:GetAttribute("RecoilMult") or 1) * (1 - 0.45 * Aim.amount()) * gun.feel.kick * (gun.attKick or 1)
 	local p = gun.feel.punch or PUNCH
 	kickPos:impulse(Vector3.new((math.random() - 0.5) * 0.3, p[1], p[2]) * recoil)
 	kickRot:impulse(Vector3.new(p[3], (math.random() - 0.5) * 1.4, p[4] + (math.random() - 0.5) * 2) * recoil)

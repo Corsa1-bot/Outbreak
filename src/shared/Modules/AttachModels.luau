@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local A = require(ReplicatedStorage.Shared.Config.Attachments)
+local OpticKit = require(ReplicatedStorage.Shared.Config.OpticKit) -- Claude Design optics (tools/design/kit_to_parts.mjs)
 
 local AttachModels = {}
 
@@ -161,6 +162,65 @@ function BUILD.Scope4x(_, k)
 	return out, nil, { rear = Vector3.new(0, axis, 0), front = Vector3.new(0, axis, -len) }, lens
 end
 
+-- Claude Design optics (Config/OpticKit, asset = the item's Kit): kit origin = the rail's top centre at the base's rear
+-- end, -Z forward, which is this module's mount frame. Markers EyeRear / EyeFront give the sight axis; the reticle is drawn
+-- on the part LensFront (the face toward the eye). Glass is a faint tint (two lenses in the aim line).
+local KIT_MAT = { Steel = Enum.Material.Metal, SteelDark = Enum.Material.Metal, SteelWorn = Enum.Material.Metal,
+	Brass = Enum.Material.Metal }
+local KIT_TINT = { ["7b7e81"] = Color3.fromRGB(66, 68, 72) } -- (raw kit steel goes near-white under the lamps)
+local function kitOptic(asset: string, reticleKind: string?)
+	local data = OpticKit.Assets[asset]
+	if not data then
+		return nil
+	end
+	return function(_, k)
+		local out, marks, lens = {}, {}, nil
+		for _, grp in data do
+			for _, e in grp.parts or {} do
+				local c = e.cf
+				local spec = {
+					name = "Att" .. e.name,
+					size = Vector3.new(e.size[1], e.size[2], e.size[3]) * k,
+					cf = CFrame.new(c[1] * k, c[2] * k, c[3] * k, c[4], c[5], c[6], c[7]),
+					color = KIT_TINT[e.color] or Color3.fromHex(e.color),
+					material = if e.glow then Enum.Material.Neon else KIT_MAT[e.slot],
+				}
+				if e.shape ~= "Block" then
+					local sz = spec.size
+					local even = math.abs(sz.Y - sz.Z) < 0.002 and (e.shape == "Cylinder" or math.abs(sz.X - sz.Y) < 0.002)
+					if even then
+						spec.shape = Enum.PartType[e.shape]
+					else
+						spec.mesh = if e.shape == "Ball" then Enum.MeshType.Sphere else Enum.MeshType.Cylinder
+					end
+				end
+				if e.slot == "Glass" then
+					spec.transparency = if e.name == "LensFront" then 0.82 else 0.88
+				end
+				if e.name == "LensFront" then
+					lens = spec
+					spec.reticle = reticleKind or "dot"
+					spec.face = Enum.NormalId.Back -- (+Z: toward the eye)
+				end
+				table.insert(out, spec)
+			end
+			for _, m in grp.markers or {} do
+				marks[m.name] = Vector3.new(m.pos[1], m.pos[2], m.pos[3]) * k
+			end
+		end
+		local sight = marks.EyeRear and marks.EyeFront and { rear = marks.EyeRear, front = marks.EyeFront } or nil
+		return out, nil, sight, lens
+	end
+end
+-- stand-ins until each optic's Claude Design kit is in Config/OpticKit (then the kit replaces them below)
+BUILD.MiniDot, BUILD.RedDot, BUILD.Prism4x, BUILD.Scope6x = BUILD.Reflex, BUILD.Reflex, BUILD.Scope4x, BUILD.Scope4x
+
+for id, item in A.Items do
+	if item.Kit then
+		BUILD[id] = kitOptic(item.Kit, item.Reticle) or BUILD[id]
+	end
+end
+
 -- under-barrel pieces hang down from the fore-end's bottom (y 0) at z 0
 function BUILD.Grip(_, k)
 	local h, d = 0.24 * k, 0.07 * k
@@ -253,6 +313,17 @@ local function isIron(p: BasePart, gun: string?): boolean
 		end
 	end
 	for _, pat in gun and EXTRA[gun] or {} do
+		if p.Name:match(pat) then
+			return true
+		end
+	end
+	return false
+end
+-- front sights an optic folds away when they reach up near its sight line (gas blocks / bases lower down stay)
+local FRONT = { "^FrontSight", "^FrontBase$", "^FrontTower", "^Tower", "^FrontEar", "^FrontBead", "^FrontPost", "^HoodBase$",
+	"^HoodRing$", "^OpticFrontPost$" }
+local function isFront(p: BasePart): boolean
+	for _, pat in FRONT do
 		if p.Name:match(pat) then
 			return true
 		end
@@ -474,23 +545,53 @@ local function reticle(lens: BasePart, kind: string, face: Enum.NormalId?)
 		f.Parent = sg
 		return f
 	end
+	-- a bar centred at (x, y) (fractions of the face width from its centre, +y down), w x h in face widths, turned rot deg
+	local function bar(x, y, w, h, color, rot)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5 + x, 0.5 + y * fw / fh)
+		f.Size = UDim2.fromScale(w, h * fw / fh)
+		f.Rotation = rot or 0
+		f.BackgroundColor3 = color
+		f.BorderSizePixel = 0
+		f.Parent = sg
+		return f
+	end
+	local black = Color3.new(0, 0, 0)
 	if kind == "dot" then
 		circle(0.11, C.dot) -- (0.07 read faint through the pistol's small window in Play)
+	elseif kind == "tube" then
+		circle(0.07, C.dot) -- (a 2 MOA dot in a round window)
 	elseif kind == "holo" then
-		circle(0.05, C.dot)
-		circle(0.55, C.dot, 2)
-	else
-		-- 4x: thin black cross with thicker outer posts and a small red centre
-		for _, v in { { 1, 0.006 }, { 0.006, 1 } } do
-			local f = Instance.new("Frame")
-			f.AnchorPoint = Vector2.new(0.5, 0.5)
-			f.Position = UDim2.fromScale(0.5, 0.5)
-			f.Size = UDim2.fromScale(v[1], v[2])
-			f.BackgroundColor3 = Color3.new(0, 0, 0)
-			f.BorderSizePixel = 0
-			f.Parent = sg
+		-- the CoD / EOTech ring-dot: a 1 MOA dot inside a 65 MOA ring with four short ticks on it
+		circle(0.045, C.dot)
+		circle(0.5, C.dot, 2)
+		for _, t in { { 0, -0.25, 0.012, 0.05 }, { 0, 0.25, 0.012, 0.05 }, { -0.25, 0, 0.05, 0.012 }, { 0.25, 0, 0.05, 0.012 } } do
+			bar(t[1], t[2], t[3], t[4], C.dot)
 		end
-		circle(0.03, C.dot)
+	elseif kind == "chevron" then
+		-- the ACOG chevron: a lit red chevron over a thin black drop line with range ticks, black posts at the sides
+		bar(-0.026, 0.018, 0.075, 0.016, C.dot, -55)
+		bar(0.026, 0.018, 0.075, 0.016, C.dot, 55)
+		bar(0, 0.22, 0.008, 0.36, black)
+		for i, w in { 0.09, 0.07, 0.05, 0.035 } do
+			bar(0, 0.06 + i * 0.07, w, 0.008, black)
+		end
+		bar(-0.36, 0, 0.28, 0.02, black)
+		bar(0.36, 0, 0.28, 0.02, black)
+	else
+		-- 6x: a duplex crosshair (heavy outer posts, fine centre) with mil dots and a small red centre
+		bar(0, 0, 0.5, 0.004, black)
+		bar(0, 0, 0.004, 0.5, black)
+		for _, sgn in { -1, 1 } do
+			bar(sgn * 0.37, 0, 0.24, 0.018, black)
+			bar(0, sgn * 0.37, 0.018, 0.24, black)
+			for i = 1, 4 do
+				bar(sgn * i * 0.05, 0, 0.012, 0.012, black)
+				bar(0, sgn * i * 0.05, 0.012, 0.012, black)
+			end
+		end
+		circle(0.022, C.dot)
 	end
 	sg.Parent = lens
 end
@@ -502,6 +603,11 @@ local function makePart(spec, folder): BasePart
 		p.Shape = spec.shape
 	end
 	p.Size = spec.size
+	if spec.mesh then
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = spec.mesh
+		m.Parent = p
+	end
 	p.Color = spec.color
 	p.Material = spec.material or Enum.Material.SmoothPlastic
 	p.Transparency = spec.transparency or 0
@@ -577,12 +683,22 @@ function AttachModels.apply(model: Model, gun: string, ids: { [string]: string }
 			end
 			if slot == "Optic" then
 				local g = grip.WorldCFrame
+				info.eye = A.Items[id] and A.Items[id].Eye
 				if sight then
 					info.sight = { rear = g:PointToObjectSpace(mountCF:PointToWorldSpace(sight.rear)), front = g:PointToObjectSpace(mountCF:PointToWorldSpace(sight.front)) }
 				end
+				-- the irons go, and any front sight reaching within 0.075 of the sight line (it would sit in the window)
+				local axisY = info.sight and math.min(info.sight.rear.Y, info.sight.front.Y) or math.huge
 				for _, d in model:GetDescendants() do
-					if d:IsA("BasePart") and isIron(d, gun) then
-						hide(d)
+					if d:IsA("BasePart") and not d:IsDescendantOf(folder) then
+						if isIron(d, gun) then
+							hide(d)
+						elseif isFront(d) then
+							local c, h = extents(g, d)
+							if c.Y + h.Y > axisY - 0.075 then
+								hide(d)
+							end
+						end
 					end
 				end
 			elseif slot == "Under" and UNDER_HIDE[gun] then

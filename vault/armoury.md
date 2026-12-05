@@ -140,14 +140,16 @@ Use these for every new gun and when a current gun gets its art pass ("it all co
 ## Gunsmith optics (2026-12-05, user via lead: "make 5 scope types, lock 3 until power is on, copy CoD")
 - Set (Config/Attachments, each `Cod` field names its model): Mini Reflex (MW2019 Operator Reflex / DeltaPoint) + Tube Red Dot (Aim-Op Reflex / CompM4 on a riser) free; Holo (Corp Combat Holo / EOTech EXPS3), 4x Combat Scope (Scout Combat Optic / ACOG TA31 chevron), 6x Marksman Scope power-locked.
 - Compat is one table: rifles all 5, SMGs no 6x, shotguns the 1x three, pistols only the Mini Reflex, Longbow/Bulwark keep their own scopes.
-- Models: kit `assets/design/OutbreakGuns/optics-kit.js` (hand-written in the Claude Design kit format: the browser pane sat on the claude.ai login page; a Claude Design rebuild can replace it) -> `Config/OpticKit` (origin = rail top centre at the base's rear end, markers EyeRear/EyeFront, reticle drawn on part LensFront). Small sights are two parts (rail-clamp base with a knob + body, PF style).
+- Models: kit `assets/design/OutbreakGuns/optics-kit.js` (all 5 are Claude Design builds, project "Outbreak 3D game asset kit"; briefs in brief-optics-v2.md / brief-optic-holo-v2.md; pull a file with the OmeletteService GetFile POST from the page and splice it verbatim) -> `Config/OpticKit` (origin = rail top centre at the base's rear end, markers EyeRear/EyeFront, reticle drawn on part LensFront). Small sights are two parts (rail-clamp base with a knob + body, PF style).
 - Seating: low at the back of the top rail over the rear of the receiver (refs/bunker-bench/scopes-2026-12-05); never slid forward onto rail ribs; rides the frame (a pistol's slide), never the bolt.
 - Any optic hides the rear irons and every front post/tower reaching within 0.075 of its sight line.
 - Kit rules: nothing below y -0.008 (rail-clamp jaw lips only, all at x +-0.033/0.034); side knobs / levers sit up on the base; regenerate with KIT_PREC=4 (3 decimals merged 1 mm details).
+- Guns whose top rail is a feed cover (MG, `SEAT_ON` in AttachModels): every optic puts its rear on the cover's rear end, as on an M249; the receiver behind it is not rail.
+- Front-post hide is measured from the seat's own sight line (lowest, mount-independent), so the same parts hide with every optic.
 - Seat lift: the optic stands on the highest sight-free part under its OWN base length (measured per optic, 5 mm steps): a short sight measured over a long column floated on the MG cover.
 - Built-in carry optics come off whole under an optic (Kestrel: bar, posts, bevels, front post plates + screws, the charging handle on the bar): hide everything that rode on a hidden part or it floats.
-- Eye relief (Attachments `Eye`): Mini 0.2, Tube 0.26, Holo 0.3, 4x 0.24, 6x 0.3; a bigger holo window with thin walls reads right in ADS, a deep eye made a tunnel.
+- Eye relief (Attachments `Eye`): Mini 0.2, Tube 0.26, Holo 0.3, 4x 0.24, 6x 0.3; holo v2 ring circle 0.56 fills its wide window; a bigger holo window with thin walls reads right in ADS, a deep eye made a tunnel.
 - Lens SurfaceGuis draw even on parts hidden by LocalTransparencyModifier: switch fitted SurfaceGuis off while scoped (Viewmodel) or the 3D reticle shows in the 4x/6x lens view.
-- Gate: tools/gunsmith/attach_scan.luau in a Server task (writes _G) -> 60 sets, 4174 pieces, 0 findings (2026-12-05); side-view sheets per optic in the notes folder.
+- Gate: tools/gunsmith/attach_scan.luau in a Server task (writes _G) -> 60 sets, 4534 pieces, 0 findings with the 5 Claude Design kits (2026-12-05); side-view sheets per optic in the notes folder.
 - 4x/6x aim through a lens view (UI/Scope) past 0.85 aim: camera zoom would blow the gun model up, so the model's glass can't be the magnified view.
 - Recoil 2026-12-05: camera x1.5 / model x1.3 on all guns (was x1.3 / x1.15); Grip -25% kick/climb, Comp -30% climb -35% side, Suppressor -10%; the model kick takes the parts' Kick too.

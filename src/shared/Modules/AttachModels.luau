@@ -382,6 +382,9 @@ function AttachModels.layout(gun: string)
 	local out = { k = SCALE[gun] or 1 }
 	local function mount(slot, part: BasePart, at: CFrame)
 		local owner = ownerOf(part, src, handle)
+		if slot == "Optic" and owner.Name ~= "Slide" then
+			owner = handle -- (an optic rides a pistol's slide, never a bolt / charging handle that pulls back on a reload)
+		end
 		at = at * ((FIX[gun] and FIX[gun][slot]) or CFrame.identity)
 		out[slot] = { owner = owner.Name, rel = owner.CFrame:ToObjectSpace(g * at) }
 	end

@@ -111,7 +111,7 @@ local tintRound = Instance.new("UICorner")
 tintRound.CornerRadius = UDim.new(0.5, 0)
 tintRound.Parent = tint
 for _, s in { -1, 1 } do
-	local arm = frame(chevron, UDim2.new(0.085, 0, 0, 5), C(0.5 + s * 0.028, 0.522), GLOW)
+	local arm = frame(chevron, UDim2.new(0.085, 0, 0, 5), C(0.5 + s * 0.028, 0.534), GLOW) -- (the arms meet at the lens centre: the aim point)
 	arm.Rotation = s * 52
 	frame(chevron, UDim2.new(0.26, 0, 0, 6), C(0.5 + s * 0.37, 0.5))
 end

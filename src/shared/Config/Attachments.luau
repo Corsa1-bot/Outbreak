@@ -41,7 +41,7 @@ A.Items = {
 		Name = "Holo Sight", Slot = "Optic", Cost = 1200, Power = true,
 		Desc = "Wide holographic window with a ringed reticle. Tighter aimed fire.",
 		Stats = { AdsSpeed = 1.03, AdsSpread = 0.65 },
-		Zoom = 1.5, Kit = "OpticHolo", Reticle = "holo", Cod = "Corp Combat Holo Sight (MW2019; EOTech EXPS3)",
+		Zoom = 1.5, Kit = "OpticHolo", Reticle = "holo", Eye = 0.24, Cod = "Corp Combat Holo Sight (MW2019; EOTech EXPS3)",
 	},
 	Prism4x = {
 		Name = "4x Combat Scope", Slot = "Optic", Cost = 1750, Power = true,

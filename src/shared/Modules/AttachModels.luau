@@ -92,7 +92,6 @@ local KIT_MAT = { Steel = Enum.Material.Metal, SteelDark = Enum.Material.Metal, 
 	Brass = Enum.Material.Metal }
 local KIT_TINT = { ["7b7e81"] = Color3.fromRGB(66, 68, 72) } -- (raw kit steel goes near-white under the lamps)
 -- each kit's base length on the rail (parts whose bottom is at the rail top), for the seat height
-local SEAT_LENS = { 0.1, 0.14, 0.18, 0.22 }
 local OPTIC_FOOT = {}
 local function kitOptic(asset: string, reticleKind: string?)
 	local data = OpticKit.Assets[asset]
@@ -246,7 +245,7 @@ end
 -- per gun: parts taken off when an under-barrel part is fitted (the Ranger's hanging sling strap runs through it)
 local UNDER_HIDE = { Ranger = { "^Sling%d", "^SlingBuckle$", "^SlingKeeper$" } }
 local EXTRA = {
-	Kestrel = { "^CarryBar", "^FrontSightBase$" }, -- (its base sits under a scope's bell)
+	Kestrel = { "^CarryBar", "^FrontSightBase$", "^OpticRearPost$", "^OpticBevel" }, -- (the carry optic's bar + posts; its front sight base sits under a scope's bell)
 	Ranger = { "^ElevationKnob", "^WindageKnob", "^ElevationMark", "^WindageMark" },
 	Patriot = { "^HandleTop", "^HandleFrontLeg$", "^HandleRearHousing$", "^HandleThumbScrew$", "^Windage" },
 }
@@ -377,8 +376,8 @@ function AttachModels.layout(gun: string)
 	end
 	rearZ = (rearZ or 0) + 0.02
 	-- (over the shortest optic base, 0.10: a higher part further forward would leave a short sight floating)
-	local function seat(z)
-		return column(src, g, z, z - 0.10, 0.015, function(p)
+	local function seat(z, len)
+		return column(src, g, z, z - (len or 0.10), 0.015, function(p)
 			return isSight(p, gun)
 		end)
 	end
@@ -394,12 +393,13 @@ function AttachModels.layout(gun: string)
 		out.rearZ = rearZ
 		mount("Optic", topPart, CFrame.new(0, top, rearZ))
 		-- a longer base (holo, scopes) stands on the highest part under its whole length (MG cover rising ahead)
-		out.Optic.lift = {}
-		for _, len in SEAT_LENS do
-			local t = column(src, g, rearZ, rearZ - len, 0.015, function(p)
-				return isSight(p, gun)
-			end)
-			out.Optic.lift[len] = math.max(t - top, 0)
+		local lifts = {}
+		out.Optic.lift = function(len: number): number
+			len = math.max(math.round(len * 200) / 200, 0.1) -- (5 mm steps, cached)
+			if not lifts[len] then
+				lifts[len] = math.max(seat(rearZ, len) - top, 0)
+			end
+			return lifts[len]
 		end
 	end
 
@@ -627,13 +627,8 @@ function AttachModels.apply(model: Model, gun: string, ids: { [string]: string }
 		if m and build and owner then
 			local mountCF = owner.CFrame * m.rel
 			if slot == "Optic" and m.lift then
-				local foot = (OPTIC_FOOT[id] or 0.1) * k -- (layout lengths are the source model's studs)
-				for _, len in SEAT_LENS do
-					if len >= foot - 0.005 or len == SEAT_LENS[#SEAT_LENS] then
-						mountCF *= CFrame.new(0, m.lift[len], 0)
-						break
-					end
-				end
+				-- (its base length in the source model's studs)
+				mountCF *= CFrame.new(0, m.lift((OPTIC_FOOT[id] or 0.1) * k - 0.004), 0)
 			end
 			local specs, push, sight, lensSpec = build(layout.barrelR or 0.03, k, m.w, m.d, m.len)
 			for _, spec in specs do

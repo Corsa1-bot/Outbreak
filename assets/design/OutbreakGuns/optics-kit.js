@@ -4,7 +4,8 @@
 // Nothing reaches lower than y -0.008 (jaw lips only) and side knobs sit on the base: our guns' tops are wider than a rail.
 // Each optic: root group <Name> with ONE group `Body`; markers EyeRear / EyeFront / Reticle on the sight axis (x 0).
 // The reticle is NOT modelled: the game draws it on LensFront's rear (+Z) face.
-// Briefs + CoD research: brief-optic-*.md and vault/armoury.md "Gunsmith optics".
+// Built in Claude Design (project 'Outbreak 3D game asset kit', optics-kit.js) from brief-optic-holo-v2.md + brief-optics-v2.md;
+// each optic's file-local ring() helper builds hollow stave tubes. Briefs + CoD research: brief-optic-*.md and vault/armoury.md "Gunsmith optics".
 
 const PAL = {
   Skin: [0x6c7862, 0.9, 0], SkinDark: [0x485241, 0.95, 0], Flesh: [0x7a3934, 0.7, 0],
@@ -142,15 +143,6 @@ function OpticHolo(THREE) {
   return root;
 }
 
-
-// a hollow tube around the sight axis (y = A), built from n staves, so the 1x tube sight can be looked through
-function ring(T, p, name, m, A, r, t, len, z, n = 12) {
-  const w = 2 * r * Math.tan(PI / n) * 1.04;
-  for (let i = 0; i < n; i++) {
-    const a = (i + 0.5) * 2 * PI / n;
-    T.B(p, name + (i + 1), m, w, t, len, Math.sin(a) * (r - t / 2), A + Math.cos(a) * (r - t / 2), z, 0, 0, -a);
-  }
-}
 
 /* ---------------- MINI REFLEX (Claude Design, 2026-12-05 v2: CoD Operator Reflex / DeltaPoint) ----------------
    TWO parts, as Phantom Forces seats small sights: rail MOUNT block + small SIGHT body on top, open hood at the front.
@@ -364,66 +356,66 @@ function OpticPrism(THREE) {
   return root;
 }
 
-/* ---------------- 6x MARKSMAN SCOPE (Sniper Scope / Leupold Mark 4-type) ----------------
-   Long 30 mm-class tube on a one-piece cantilever mount (two rings, clamp knobs right), turret saddle with elevation (top,
-   brass zero ring), windage (right) and parallax (left), stepped objective bell, power ring + eyepiece behind the mount.
-   Axis y 0.078. Lens view in ADS. */
+/* ---------------- 6x MARKSMAN SCOPE (Claude Design, 2026-12-05 v2: CoD 6x marksman / Leupold Mark 4-type) ----------------
+   6x variable marksman scope on a low one-piece mount. Optical axis y 0.078, main tube R 0.019. Lens view in ADS.
+   Window |x| < 0.008, 0.070 < y < 0.086, required clear only through the lens ends (userData.windowSpans):
+   hollow eye cup behind LensRear, hollow rubber rim in front of LensFront. Brief: brief-optics-v2.md. */
 function OpticScope(THREE) {
   const { B, C, G, X } = tools(THREE);
+  const AX = PI / 2, AY = 0.078, R = 0.019;
   const root = G(null, 'OpticScope');
+  root.userData.window = { x: 0.008, y0: 0.070, y1: 0.086 };
+  root.userData.windowSpans = [[0.140, 0.165], [-0.330, -0.317]];
   const b = G(root, 'Body');
-  const A = 0.078, R = 0.019;
+  const ring = (name, mat, rOut, thick, len, z, n, a0 = PI / n) => {
+    const rc = rOut - thick / 2, w = 2 * rOut * Math.tan(PI / n) + 0.0006;
+    for (let i = 0; i < n; i++) {
+      const a = a0 + i * 2 * PI / n;
+      B(b, name + (i + 1), mat, w, thick, len, Math.sin(a) * rc, AY + Math.cos(a) * rc, z, 0, 0, -a);
+    }
+  };
 
-  // mount
-  B(b, 'MountBase', 'SteelDark', 0.060, 0.016, 0.17, 0, 0.008, -0.085);
-  B(b, 'MountJawL', 'SteelDark', 0.010, 0.011, 0.17, -0.033, -0.0025, -0.085);
-  B(b, 'MountJawR', 'SteelDark', 0.010, 0.011, 0.17, 0.033, -0.0025, -0.085);
-  B(b, 'MountBevelL', 'SteelDark', 0.006, 0.006, 0.17, -0.030, 0.016, -0.085, 0, 0, PI / 4);
-  B(b, 'MountBevelR', 'SteelDark', 0.006, 0.006, 0.17, 0.030, 0.016, -0.085, 0, 0, PI / 4);
+  // ---- 1. One-piece mount (y 0..0.012, z -0.005..-0.175)
+  B(b, 'MountBase', 'SteelDark', 0.050, 0.012, 0.17, 0, 0.006, -0.09);
+  B(b, 'MountJawL', 'SteelDark', 0.010, 0.011, 0.16, -0.033, -0.003, -0.09);
+  B(b, 'MountJawR', 'SteelDark', 0.010, 0.011, 0.16, 0.033, -0.003, -0.09);
   for (const [n, z] of [['Rear', -0.03], ['Front', -0.14]]) {
-    B(b, 'RingStand' + n, 'SteelDark', 0.034, A - R - 0.016 + 0.004, 0.022, 0, (0.016 + A - R + 0.004) / 2, z);
-    C(b, 'Ring' + n, 'SteelDark', R + 0.006, 0.022, 0, A, z, AX);
-    B(b, 'RingCapSeam' + n, 'Rubber', 0.052, 0.002, 0.0225, 0, A, z);
-    C(b, 'RingScrewL' + n, 'Steel', 0.0035, 0.004, -(R + 0.007), A + 0.004, z, 0, 0, AX);
-    C(b, 'RingScrewR' + n, 'Steel', 0.0035, 0.004, R + 0.007, A + 0.004, z, 0, 0, AX);
-    C(b, 'ClampKnob' + n, 'SteelDark', 0.010, 0.012, 0.036, 0.010, z, 0, 0, AX);
-    C(b, 'ClampKnobFace' + n, 'Steel', 0.006, 0.002, 0.0425, 0.010, z, 0, 0, AX);
+    B(b, 'RingPost' + n, 'SteelDark', 0.020, 0.046, 0.014, 0, 0.035, z);
+    ring('Ring' + n + 'Stave', 'SteelDark', R + 0.005, 0.005, 0.014, z, 12, 0);
+    C(b, 'Ring' + n + 'Screw', 'Steel', 0.003, 0.0012, 0, AY + R + 0.005 + 0.0004, z);
+    C(b, 'ClampKnob' + n, 'SteelDark', 0.008, 0.012, 0.031, 0.010, z, 0, 0, AX);
   }
 
-  // tube + saddle + turrets
-  C(b, 'Tube', 'Polymer', R, 0.27, 0, A, -0.085, AX);
-  B(b, 'Saddle', 'Polymer', 0.044, 0.040, 0.06, 0, A, -0.085);
-  C(b, 'SaddleRound', 'Polymer', 0.024, 0.06, 0, A, -0.085, AX);
-  C(b, 'TurretElev', 'SteelDark', 0.016, 0.026, 0, A + 0.020 + 0.013, -0.085);
-  C(b, 'TurretElevZero', 'Brass', 0.0165, 0.003, 0, A + 0.0215, -0.085);
-  for (let i = 0; i < 3; i++) C(b, 'TurretElevKnurl' + (i + 1), 'Rubber', 0.0163, 0.0015, 0, A + 0.028 + i * 0.005, -0.085);
-  C(b, 'TurretElevCap', 'Steel', 0.013, 0.002, 0, A + 0.0465, -0.085);
-  C(b, 'TurretWind', 'SteelDark', 0.014, 0.022, 0.033, A, -0.085, 0, 0, AX);
-  C(b, 'TurretWindKnurl', 'Rubber', 0.0143, 0.0015, 0.036, A, -0.085, 0, 0, AX);
-  C(b, 'TurretWindCap', 'Steel', 0.011, 0.002, 0.0445, A, -0.085, 0, 0, AX);
-  C(b, 'Parallax', 'SteelDark', 0.016, 0.016, -0.030, A, -0.085, 0, 0, AX);
-  C(b, 'ParallaxRing', 'Brass', 0.0163, 0.002, -0.034, A, -0.085, 0, 0, AX);
-  C(b, 'ParallaxCap', 'Steel', 0.012, 0.002, -0.039, A, -0.085, 0, 0, AX);
-  // objective (stepped bell)
-  C(b, 'BellNeck', 'Polymer', 0.024, 0.03, 0, A, -0.228, AX);
-  C(b, 'BellMid', 'Polymer', 0.030, 0.03, 0, A, -0.253, AX);
-  C(b, 'Bell', 'Polymer', 0.034, 0.055, 0, A, -0.2905, AX);
-  C(b, 'BellLip', 'Steel', 0.0345, 0.003, 0, A, -0.3165, AX);
-  C(b, 'BellBezel', 'Rubber', 0.030, 0.002, 0, A, -0.3175, AX);
-  C(b, 'LensFront', 'Glass', 0.028, 0.002, 0, A, -0.3185, AX);
-  // eyepiece
-  C(b, 'OcularNeck', 'Polymer', 0.022, 0.03, 0, A, 0.06, AX);
-  C(b, 'PowerRing', 'Polymer', 0.027, 0.03, 0, A, 0.086, AX);
-  C(b, 'PowerKnurl1', 'Rubber', 0.0273, 0.002, 0, A, 0.080, AX);
-  C(b, 'PowerKnurl2', 'Rubber', 0.0273, 0.002, 0, A, 0.088, AX);
-  B(b, 'PowerIndex', 'Brass', 0.003, 0.002, 0.008, 0, A + 0.0275, 0.084);
-  C(b, 'Eyepiece', 'Polymer', 0.028, 0.03, 0, A, 0.116, AX);
-  C(b, 'EyeRing', 'Rubber', 0.0285, 0.01, 0, A, 0.136, AX);
-  C(b, 'LensRear', 'GlassRear', 0.021, 0.002, 0, A, 0.1415, AX);
+  // ---- 2. Tube, stepped objective bell, stepped ocular
+  C(b, 'MainTube', 'Polymer', R, 0.24, 0, AY, -0.10, AX);
+  C(b, 'BellStep1', 'Polymer', 0.026, 0.03, 0, AY, -0.235, AX);
+  C(b, 'BellStep2', 'Polymer', 0.031, 0.067, 0, AY, -0.2835, AX);
+  ring('BellRim', 'Rubber', 0.033, 0.005, 0.010, -0.321, 6);
+  C(b, 'Ocular', 'Polymer', 0.024, 0.12, 0, AY, 0.08, AX);
+  C(b, 'PowerKnurlA', 'Rubber', 0.0246, 0.004, 0, AY, 0.034, AX);
+  C(b, 'PowerKnurlB', 'Rubber', 0.0246, 0.004, 0, AY, 0.044, AX);
+  ring('EyeCup', 'Rubber', 0.026, 0.005, 0.022, 0.151, 6);
 
-  X(b, 'EyeRear', 0, A, 0.1415);
-  X(b, 'EyeFront', 0, A, -0.3185);
-  X(b, 'Reticle', 0, A, -0.3185);
+  // ---- 3. Turrets on a saddle at z -0.085
+  C(b, 'TurretSaddle', 'Polymer', 0.024, 0.034, 0, AY, -0.085, AX);
+  C(b, 'ElevationBase', 'Polymer', 0.011, 0.004, 0, AY + 0.026, -0.085);
+  C(b, 'ElevationZeroRing', 'Brass', 0.0105, 0.002, 0, AY + 0.029, -0.085);
+  C(b, 'ElevationCap', 'Steel', 0.010, 0.014, 0, AY + 0.037, -0.085);
+  B(b, 'ElevationSlot', 'SteelDark', 0.012, 0.0008, 0.0016, 0, AY + 0.0442, -0.085);
+  C(b, 'WindageBase', 'Polymer', 0.011, 0.004, 0.026, AY, -0.085, 0, 0, AX);
+  C(b, 'WindageCap', 'Steel', 0.010, 0.014, 0.035, AY, -0.085, 0, 0, AX);
+  B(b, 'WindageSlot', 'SteelDark', 0.0008, 0.012, 0.0016, 0.0422, AY, -0.085);
+  C(b, 'ParallaxKnob', 'Polymer', 0.012, 0.012, -0.030, AY, -0.085, 0, 0, AX);
+  C(b, 'ParallaxGrip', 'Rubber', 0.0125, 0.005, -0.031, AY, -0.085, 0, 0, AX);
+
+  // ---- 4. Lenses
+  C(b, 'LensFront', 'Glass', 0.028, 0.003, 0, AY, -0.3185, AX);
+  C(b, 'LensRear', 'GlassRear', 0.021, 0.003, 0, AY, 0.1415, AX);
+
+  // ---- Markers
+  X(b, 'EyeRear', 0, AY, 0.1415);
+  X(b, 'EyeFront', 0, AY, -0.3185);
+  X(b, 'Reticle', 0, AY, -0.3185);
   return root;
 }
 

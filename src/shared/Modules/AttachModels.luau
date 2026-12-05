@@ -534,9 +534,10 @@ local function reticle(lens: BasePart, kind: string, face: Enum.NormalId?)
 		circle(0.1, C.dot) -- (a 2 MOA dot in a round window; 0.07 read ~5 px in ADS)
 	elseif kind == "holo" then
 		-- the CoD / EOTech ring-dot: a 1 MOA dot inside a 65 MOA ring with four short ticks on it
+		-- (ring 0.56 of the lens width = ~0.9 of its height: it fills the v2 holo's wide window)
 		circle(0.045, C.dot)
-		circle(0.5, C.dot, 2)
-		for _, t in { { 0, -0.25, 0.012, 0.05 }, { 0, 0.25, 0.012, 0.05 }, { -0.25, 0, 0.05, 0.012 }, { 0.25, 0, 0.05, 0.012 } } do
+		circle(0.56, C.dot, 2)
+		for _, t in { { 0, -0.28, 0.012, 0.05 }, { 0, 0.28, 0.012, 0.05 }, { -0.28, 0, 0.05, 0.012 }, { 0.28, 0, 0.05, 0.012 } } do
 			bar(t[1], t[2], t[3], t[4], C.dot)
 		end
 	elseif kind == "chevron" then

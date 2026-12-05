@@ -1589,9 +1589,11 @@ do
 		if arms.scoped then
 			-- (rebuilt while scoped in: the new pieces stay out of the lens view like the rest of the model)
 			local folder = gun.model:FindFirstChild("Attachments")
-			for _, p in folder and folder:GetChildren() or {} do
+			for _, p in folder and folder:GetDescendants() or {} do
 				if p:IsA("BasePart") then
 					p.LocalTransparencyModifier = 1
+				elseif p:IsA("SurfaceGui") then
+					p.Enabled = false
 				end
 			end
 		end
@@ -2464,6 +2466,16 @@ local function update(dt)
 		for _, p in arms.model:GetDescendants() do
 			if p:IsA("BasePart") then
 				p.LocalTransparencyModifier = scoped and 1 or 0
+			end
+		end
+		-- an optic's lens reticle is a SurfaceGui, which draws even on a hidden part (only the gun's Attachments: the
+		-- watch dial has its own owner, leftGuis). Every weapon's, so a swap while scoped can't leave one switched off.
+		for _, w in weapons do
+			local fitted = w.model and w.model:FindFirstChild("Attachments")
+			for _, g in fitted and fitted:GetDescendants() or {} do
+				if g:IsA("SurfaceGui") then
+					g.Enabled = not scoped
+				end
 			end
 		end
 		if not scoped then

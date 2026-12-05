@@ -1586,6 +1586,15 @@ do
 			kick *= item and item.Stats.Kick or 1
 		end
 		gun.attKick = kick
+		if arms.scoped then
+			-- (rebuilt while scoped in: the new pieces stay out of the lens view like the rest of the model)
+			local folder = gun.model:FindFirstChild("Attachments")
+			for _, p in folder and folder:GetChildren() or {} do
+				if p:IsA("BasePart") then
+					p.LocalTransparencyModifier = 1
+				end
+			end
+		end
 		if info.sight then
 			gun.sight = info.sight
 			gun.line = CFrame.lookAt(info.sight.rear, info.sight.front)

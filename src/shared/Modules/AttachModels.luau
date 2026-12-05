@@ -91,11 +91,23 @@ end
 local KIT_MAT = { Steel = Enum.Material.Metal, SteelDark = Enum.Material.Metal, SteelWorn = Enum.Material.Metal,
 	Brass = Enum.Material.Metal }
 local KIT_TINT = { ["7b7e81"] = Color3.fromRGB(66, 68, 72) } -- (raw kit steel goes near-white under the lamps)
+-- each kit's base length on the rail (parts whose bottom is at the rail top), for the seat height
+local SEAT_LENS = { 0.1, 0.14, 0.18, 0.22 }
+local OPTIC_FOOT = {}
 local function kitOptic(asset: string, reticleKind: string?)
 	local data = OpticKit.Assets[asset]
 	if not data then
 		return nil
 	end
+	local foot = 0
+	for _, grp in data do
+		for _, e in grp.parts or {} do
+			if e.cf[2] - e.size[2] / 2 < 0.004 then
+				foot = math.max(foot, -(e.cf[3] - e.size[3] / 2))
+			end
+		end
+	end
+	OPTIC_FOOT[asset] = foot
 	return function(_, k)
 		local out, marks, lens = {}, {}, nil
 		for _, grp in data do
@@ -149,6 +161,7 @@ end
 for id, item in A.Items do
 	if item.Kit then
 		BUILD[id] = kitOptic(item.Kit, item.Reticle)
+		OPTIC_FOOT[id] = OPTIC_FOOT[item.Kit]
 	end
 end
 
@@ -380,6 +393,14 @@ function AttachModels.layout(gun: string)
 		end
 		out.rearZ = rearZ
 		mount("Optic", topPart, CFrame.new(0, top, rearZ))
+		-- a longer base (holo, scopes) stands on the highest part under its whole length (MG cover rising ahead)
+		out.Optic.lift = {}
+		for _, len in SEAT_LENS do
+			local t = column(src, g, rearZ, rearZ - len, 0.015, function(p)
+				return isSight(p, gun)
+			end)
+			out.Optic.lift[len] = math.max(t - top, 0)
+		end
 	end
 
 	-- under-barrel: just ahead of the front hand (LeftGrip), else half way from the trigger guard to the muzzle
@@ -605,6 +626,15 @@ function AttachModels.apply(model: Model, gun: string, ids: { [string]: string }
 		local owner = m and findPart(model, m.owner)
 		if m and build and owner then
 			local mountCF = owner.CFrame * m.rel
+			if slot == "Optic" and m.lift then
+				local foot = (OPTIC_FOOT[id] or 0.1) * k -- (layout lengths are the source model's studs)
+				for _, len in SEAT_LENS do
+					if len >= foot - 0.005 or len == SEAT_LENS[#SEAT_LENS] then
+						mountCF *= CFrame.new(0, m.lift[len], 0)
+						break
+					end
+				end
+			end
 			local specs, push, sight, lensSpec = build(layout.barrelR or 0.03, k, m.w, m.d, m.len)
 			for _, spec in specs do
 				local p = makePart(spec, folder)

@@ -152,62 +152,75 @@ function ring(T, p, name, m, A, r, t, len, z, n = 12) {
   }
 }
 
-/* ---------------- MINI REFLEX (Operator Reflex Sight / DeltaPoint-type) ----------------
-   TWO parts, as Phantom Forces seats small sights: a rail MOUNT block with a big clamp knob on the right, and the SIGHT
-   body on top (low base, chamfered open hood at the front, emitter at the rear). Window centre y 0.066. */
+/* ---------------- MINI REFLEX (Claude Design, 2026-12-05 v2: CoD Operator Reflex / DeltaPoint) ----------------
+   TWO parts, as Phantom Forces seats small sights: rail MOUNT block + small SIGHT body on top, open hood at the front.
+   Window |x| < 0.018, 0.054 < y < 0.080 (sight axis y 0.066), clear along the whole length. Brief: brief-optics-v2.md. */
 function OpticMini(THREE) {
-  const T = tools(THREE);
-  const { B, C, G, X } = T;
+  const { B, C, G, X } = tools(THREE);
+  const AX = PI / 2;
   const root = G(null, 'OpticMini');
   root.userData.window = { x: 0.018, y0: 0.054, y1: 0.080 };
   const b = G(root, 'Body');
-  const Y = 0.066;
 
-  // part 1: the mount
-  B(b, 'MountBase', 'SteelDark', 0.064, 0.03, 0.11, 0, 0.015, -0.055);
-  B(b, 'MountJawL', 'SteelDark', 0.010, 0.011, 0.11, -0.033, -0.0025, -0.055);
-  B(b, 'MountJawR', 'SteelDark', 0.010, 0.011, 0.08, 0.033, -0.0025, -0.06);
-  B(b, 'MountBevelL', 'SteelDark', 0.006, 0.006, 0.11, -0.032, 0.03, -0.055, 0, 0, PI / 4);
-  B(b, 'MountBevelR', 'SteelDark', 0.006, 0.006, 0.11, 0.032, 0.03, -0.055, 0, 0, PI / 4);
-  B(b, 'MountBevelFront', 'SteelDark', 0.064, 0.006, 0.006, 0, 0.03, -0.11, PI / 4);
-  B(b, 'MountCutL', 'Rubber', 0.001, 0.006, 0.07, -0.0325, 0.024, -0.04);
-  C(b, 'MountBoltL', 'Steel', 0.008, 0.004, -0.034, 0.014, -0.06, 0, 0, AX);
-  B(b, 'MountBoltSlotL', 'Rubber', 0.001, 0.011, 0.0018, -0.0365, 0.014, -0.06);
-  C(b, 'MountKnob', 'SteelDark', 0.014, 0.014, 0.039, 0.015, -0.06, 0, 0, AX);
-  C(b, 'MountKnobKnurl1', 'Rubber', 0.0143, 0.0015, 0.0345, 0.015, -0.06, 0, 0, AX);
-  C(b, 'MountKnobKnurl2', 'Rubber', 0.0143, 0.0015, 0.0435, 0.015, -0.06, 0, 0, AX);
-  C(b, 'MountKnobFace', 'Steel', 0.009, 0.002, 0.0465, 0.015, -0.06, 0, 0, AX);
-  C(b, 'MountKnobNut', 'Brass', 0.0035, 0.002, 0.0485, 0.015, -0.06, 0, 0, AX);
-  B(b, 'MountSeam', 'Rubber', 0.060, 0.002, 0.092, 0, 0.031, -0.056);
-
-  // part 2: the sight body on the mount
-  B(b, 'SightBase', 'Polymer', 0.054, 0.015, 0.088, 0, 0.0395, -0.056);
-  B(b, 'SightBevelL', 'Polymer', 0.005, 0.005, 0.088, -0.027, 0.047, -0.056, 0, 0, PI / 4);
-  B(b, 'SightBevelR', 'Polymer', 0.005, 0.005, 0.088, 0.027, 0.047, -0.056, 0, 0, PI / 4);
-  B(b, 'SightBevelRear', 'Polymer', 0.054, 0.005, 0.005, 0, 0.047, -0.012, PI / 4);
-  const t = 0.007, OUT = 0.029, TOP = 0.090, CH = 0.009, HZ = -0.086, HL = 0.028;
-  B(b, 'HoodTop', 'Polymer', 2 * (OUT - CH), t, HL, 0, TOP - t / 2, HZ);
-  for (const s of [-1, 1]) {
-    const n = s < 0 ? 'L' : 'R';
-    B(b, 'HoodSide' + n, 'Polymer', t, TOP - CH - 0.047, HL, s * (OUT - t / 2), (0.047 + TOP - CH) / 2, HZ);
-    const mx = OUT - CH / 2, my = TOP - CH / 2, k = Math.SQRT1_2 * t / 2;
-    B(b, 'HoodEar' + n, 'Polymer', t, CH * Math.SQRT2 + 0.003, HL, s * (mx - k), my - k, HZ, 0, 0, s * PI / 4);
-    B(b, 'RearPost' + n, 'Polymer', 0.008, 0.007, 0.008, s * 0.019, 0.0505, -0.017);
+  // ---- 1. Mount (y 0..0.030, z 0..-0.11)
+  B(b, 'MountBase', 'SteelDark', 0.064, 0.030, 0.11, 0, 0.015, -0.055);
+  B(b, 'MountJawL', 'SteelDark', 0.010, 0.011, 0.10, -0.033, -0.003, -0.055);
+  B(b, 'MountJawR', 'SteelDark', 0.010, 0.011, 0.10, 0.033, -0.003, -0.055);
+  for (const [n, sx] of [['L', -1], ['R', 1]]) {
+    B(b, 'MountBevel' + n, 'Steel', 0.005, 0.005, 0.106, sx * 0.032, 0.030, -0.055, 0, 0, PI / 4);
+    B(b, 'MountSideSeam' + n, 'Polymer', 0.0008, 0.002, 0.09, sx * 0.0324, 0.008, -0.055);
   }
-  B(b, 'HoodLipFront', 'Steel', 2 * (OUT - CH), 0.0025, 0.0025, 0, TOP - 0.001, HZ - HL / 2 + 0.001);
-  B(b, 'LensFront', 'Glass', 0.044, 0.034, 0.003, 0, Y, -0.090);
-  B(b, 'LensGasketB', 'Rubber', 0.044, 0.002, 0.004, 0, 0.048, -0.090);
-  B(b, 'Emitter', 'Polymer', 0.026, 0.005, 0.016, 0, 0.0495, -0.03);
-  B(b, 'EmitterWindow', 'Rubber', 0.012, 0.004, 0.001, 0, 0.0495, -0.0385);
-  B(b, 'ButtonL', 'GripPolymer', 0.003, 0.009, 0.016, -0.0285, 0.0395, -0.045);
-  C(b, 'WindageScrew', 'Steel', 0.004, 0.002, 0.0275, 0.0395, -0.032, 0, 0, AX);
-  C(b, 'ElevationScrew', 'Steel', 0.004, 0.002, 0.012, 0.0475, -0.026);
-  C(b, 'SightScrewL', 'Steel', 0.003, 0.002, -0.0275, 0.0395, -0.075, 0, 0, AX);
-  C(b, 'SightScrewR', 'Steel', 0.003, 0.002, 0.0275, 0.0395, -0.075, 0, 0, AX);
+  B(b, 'MountBevelFront', 'Steel', 0.058, 0.005, 0.005, 0, 0.030, -0.110, PI / 4);
+  B(b, 'MountBevelRear', 'Steel', 0.058, 0.004, 0.004, 0, 0.030, 0.0, PI / 4);
+  B(b, 'MountSeam', 'Rubber', 0.050, 0.002, 0.084, 0, 0.031, -0.056);
+  C(b, 'MountScrewL', 'Steel', 0.0035, 0.0012, -0.018, 0.0306, -0.006);
+  C(b, 'MountScrewR', 'Steel', 0.0035, 0.0012, 0.018, 0.0306, -0.006);
+  C(b, 'MountScrewFront', 'Steel', 0.0035, 0.0012, 0, 0.0306, -0.105);
+  // Big clamp knob (right)
+  C(b, 'ClampKnob', 'SteelDark', 0.014, 0.014, 0.039, 0.015, -0.06, 0, 0, AX);
+  C(b, 'KnobKnurlA', 'Rubber', 0.0145, 0.002, 0.035, 0.015, -0.06, 0, 0, AX);
+  C(b, 'KnobKnurlB', 'Rubber', 0.0145, 0.002, 0.042, 0.015, -0.06, 0, 0, AX);
+  C(b, 'KnobFace', 'Steel', 0.011, 0.002, 0.0465, 0.015, -0.06, 0, 0, AX);
+  C(b, 'KnobNut', 'Brass', 0.0035, 0.002, 0.0485, 0.015, -0.06, 0, 0, AX);
+  // Slotted bolt head (left)
+  C(b, 'BoltHead', 'Steel', 0.006, 0.004, -0.034, 0.015, -0.06, 0, 0, AX);
+  B(b, 'BoltSlot', 'Polymer', 0.0008, 0.0085, 0.0016, -0.0362, 0.015, -0.06);
 
-  X(b, 'EyeRear', 0, Y, -0.012);
-  X(b, 'EyeFront', 0, Y, -0.090);
-  X(b, 'Reticle', 0, Y, -0.090);
+  // ---- 2. Sight body (y 0.032..0.047, z -0.012..-0.10)
+  B(b, 'SightBase', 'Polymer', 0.054, 0.015, 0.088, 0, 0.0395, -0.056);
+  for (const [n, sx] of [['L', -1], ['R', 1]]) {
+    B(b, 'SightBevel' + n, 'SteelDark', 0.004, 0.004, 0.084, sx * 0.027, 0.047, -0.056, 0, 0, PI / 4);
+    B(b, 'SightSeam' + n, 'SteelDark', 0.0008, 0.0016, 0.07, sx * 0.0274, 0.036, -0.056);
+  }
+  B(b, 'SightBevelRear', 'SteelDark', 0.048, 0.004, 0.004, 0, 0.047, -0.012, PI / 4);
+  B(b, 'SightBevelFront', 'SteelDark', 0.048, 0.004, 0.004, 0, 0.047, -0.100, PI / 4);
+  // Emitter (rear, below y 0.054) + rear posts
+  B(b, 'EmitterBlock', 'SteelDark', 0.018, 0.006, 0.014, 0, 0.050, -0.022);
+  B(b, 'EmitterFace', 'Rubber', 0.008, 0.0035, 0.0008, 0, 0.050, -0.0294);
+  for (const [n, sx] of [['L', -1], ['R', 1]]) B(b, 'RearPost' + n, 'Polymer', 0.004, 0.012, 0.008, sx * 0.022, 0.053, -0.020);
+  // Windage (right), elevation (top), battery cap (left)
+  C(b, 'WindageScrew', 'Steel', 0.003, 0.0015, 0.0275, 0.0395, -0.040, 0, 0, AX);
+  B(b, 'WindageSlot', 'Polymer', 0.0006, 0.0045, 0.001, 0.02835, 0.0395, -0.040);
+  C(b, 'ElevationScrew', 'Steel', 0.003, 0.0012, 0.012, 0.0476, -0.062);
+  B(b, 'ElevationSlot', 'Polymer', 0.0045, 0.0005, 0.001, 0.012, 0.0482, -0.062);
+  C(b, 'BatteryCap', 'SteelDark', 0.006, 0.002, -0.028, 0.0395, -0.050, 0, 0, AX);
+  B(b, 'BatterySlot', 'Brass', 0.0006, 0.008, 0.0012, -0.0292, 0.0395, -0.050);
+  // Open hood at the front (z -0.082..-0.098)
+  const HZ = -0.090, HL = 0.016;
+  for (const [n, sx] of [['L', -1], ['R', 1]]) {
+    B(b, 'HoodWall' + n, 'Polymer', 0.004, 0.0375, HL, sx * 0.023, 0.06575, HZ);
+    C(b, 'HoodCorner' + n, 'Polymer', 0.004, HL, sx * 0.021, 0.0845, HZ, AX);
+    B(b, 'HoodFoot' + n, 'SteelDark', 0.006, 0.004, HL + 0.002, sx * 0.024, 0.049, HZ);
+  }
+  B(b, 'HoodRoof', 'Polymer', 0.042, 0.004, HL, 0, 0.0865, HZ);
+  B(b, 'HoodRoofBevel', 'SteelDark', 0.034, 0.0008, 0.004, 0, 0.0889, HZ - 0.005);
+  C(b, 'LightSensor', 'Rubber', 0.0035, 0.0012, 0, 0.0890, HZ + 0.003);
+  B(b, 'LensFront', 'Glass', 0.044, 0.034, 0.003, 0, 0.066, HZ);
+
+  // ---- Markers
+  X(b, 'EyeRear', 0, 0.066, -0.012);
+  X(b, 'EyeFront', 0, 0.066, -0.090);
+  X(b, 'Reticle', 0, 0.066, -0.090);
   return root;
 }
 

@@ -3,7 +3,7 @@
 -- Stats multiply the gun's own Config/Weapons fields (Shared/Modules/Gunsmith.cfg): Pattern scales every entry,
 -- Falloff scales its start/end range, Reload covers Reload/ReloadEmpty/ShellTime/ReloadStart/ReloadEnd.
 -- Power = needs the map's power on to buy. Zoom = aim magnification (optics). Flash = muzzle flash size.
--- Optics: Kit = the Claude Design model (Config/OpticKit asset), Reticle = what LensFront shows (AttachModels.reticle),
+-- Optics: Kit = the optic model (Config/OpticKit asset, from assets/design/OutbreakGuns/optics-kit.js), Reticle = what LensFront shows (AttachModels.reticle),
 -- Eye = eye relief in ADS (studs from the rear lens; else the gun's own Viewmodel FEEL sight), Cod = the CoD optic it copies.
 -- Sound = per-shot sound treatment (FX/Sfx): "Suppressed" muffles, "Comp" adds a sharper crack.
 local A = {}
@@ -29,13 +29,13 @@ A.Items = {
 		Name = "Mini Reflex", Slot = "Optic", Cost = 600,
 		Desc = "A small open red dot on its own clamp. Fastest to raise, clear view round it.",
 		Stats = { AdsSpeed = 1.15, AdsSpread = 0.85 },
-		Zoom = 1.3, Kit = "OpticMini", Reticle = "dot", Cod = "Operator Reflex Sight (MW2019; DeltaPoint Pro)",
+		Zoom = 1.3, Kit = "OpticMini", Reticle = "dot", Eye = 0.2, Cod = "Operator Reflex Sight (MW2019; DeltaPoint Pro)",
 	},
 	RedDot = {
 		Name = "Tube Red Dot", Slot = "Optic", Cost = 900,
 		Desc = "A sealed tube sight on a riser. A crisp dot in a round window.",
 		Stats = { AdsSpeed = 1.08, AdsSpread = 0.75 },
-		Zoom = 1.4, Kit = "OpticTube", Reticle = "tube", Cod = "Aim-Op Reflex Sight (MW2019; Aimpoint CompM4)",
+		Zoom = 1.4, Kit = "OpticTube", Reticle = "tube", Eye = 0.26, Cod = "Aim-Op Reflex Sight (MW2019; Aimpoint CompM4)",
 	},
 	Holo = {
 		Name = "Holo Sight", Slot = "Optic", Cost = 1200, Power = true,
@@ -47,13 +47,13 @@ A.Items = {
 		Name = "4x Combat Scope", Slot = "Optic", Cost = 1750, Power = true,
 		Desc = "A rugged 4x prism scope with a lit chevron. Strong at mid range.",
 		Stats = { AdsSpeed = 0.85, AdsSpread = 0.45, Falloff = 1.2 },
-		Zoom = 4, Kit = "OpticPrism", Reticle = "chevron", Cod = "Scout Combat Optic (MW2019; Trijicon ACOG TA31)",
+		Zoom = 4, Kit = "OpticPrism", Reticle = "chevron", Eye = 0.24, Cod = "Scout Combat Optic (MW2019; Trijicon ACOG TA31)",
 	},
 	Scope6x = {
 		Name = "6x Marksman Scope", Slot = "Optic", Cost = 2250, Power = true,
 		Desc = "A long rifle scope with a fine crosshair. Pin-point at range, slow to raise.",
 		Stats = { AdsSpeed = 0.72, AdsSpread = 0.3, Falloff = 1.35 },
-		Zoom = 6, Kit = "OpticScope", Reticle = "scope", Cod = "Sniper Scope (MW2019; Leupold Mark 4 style)",
+		Zoom = 6, Kit = "OpticScope", Reticle = "scope", Eye = 0.3, Cod = "Sniper Scope (MW2019; Leupold Mark 4 style)",
 	},
 	Compensator = {
 		Name = "Compensator", Slot = "Muzzle", Cost = 500,

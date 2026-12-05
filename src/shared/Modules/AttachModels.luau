@@ -85,84 +85,7 @@ function BUILD.Choke(r, k)
 	}, len
 end
 
--- optics stand on the rail (y 0) with their back at z 0 and run forward; eye = the sight axis (rear, front) in mount space
-function BUILD.Reflex(_, k)
-	local w, len = 0.075 * k, 0.12 * k
-	local deck, h = 0.034 * k, 0.095 * k -- housing top, hood top
-	local cheekLen = len * 0.55
-	local eyeY = (deck + h - 0.012 * k) / 2 -- the window's centre: the dot sits on the sight axis
-	local out = {
-		blk(Vector3.new(w, 0.016 * k, len), Vector3.new(0, 0.008 * k, -len / 2), C.body, "AttBase"),
-		blk(Vector3.new(w * 0.92, deck - 0.016 * k, len * 0.96), Vector3.new(0, (0.016 * k + deck) / 2, -len / 2), C.grey, "AttHousing"),
-		blk(Vector3.new(0.018 * k, 0.012 * k, 0.012 * k), Vector3.new(w * 0.46 + 0.009 * k, deck - 0.008 * k, -len * 0.3), C.accent, "AttKnob"),
-		-- the hood over the window: a top bar on two sloped cheeks rising from the deck
-		blk(Vector3.new(w * 0.92, 0.012 * k, 0.022 * k), Vector3.new(0, h - 0.006 * k, -len + 0.011 * k + len * 0.02), C.body, "AttHood"),
-	}
-	for _, s in { -1, 1 } do
-		table.insert(out, { name = "AttHood", wedge = true, size = Vector3.new(0.01 * k, h - 0.012 * k - deck, cheekLen), color = C.body,
-			cf = CFrame.new(s * (w * 0.46 - 0.005 * k - 0.002), (deck + h - 0.012 * k) / 2, -len + len * 0.02 + cheekLen / 2)
-				* CFrame.Angles(0, math.pi, 0) })
-	end
-	local lens = blk(Vector3.new(w * 0.92 - 0.024 * k, h - 0.012 * k - deck, 0.003), Vector3.new(0, eyeY, -len + len * 0.02 + 0.016 * k), C.glass, "AttLens")
-	lens.transparency = 0.85
-	lens.reticle = "dot"
-	table.insert(out, lens)
-	return out, nil, { rear = Vector3.new(0, eyeY, 0), front = Vector3.new(0, eyeY, -len) }, lens
-end
-
-function BUILD.Holo(_, k)
-	local w, len = 0.1 * k, 0.17 * k
-	local base, h = 0.04 * k, 0.13 * k
-	local eyeY = (base + h) / 2
-	local out = {
-		blk(Vector3.new(w * 0.8, 0.016 * k, len), Vector3.new(0, 0.008 * k, -len / 2), C.body, "AttBase"),
-		blk(Vector3.new(w, base - 0.016 * k, len), Vector3.new(0, 0.016 * k + (base - 0.016 * k) / 2, -len / 2), C.grey, "AttHousing"),
-		-- a box hood round a square window, open front and back
-		blk(Vector3.new(0.014 * k, h - base, len * 0.62), Vector3.new(-w / 2 + 0.007 * k, (base + h) / 2, -len * 0.62 / 2), C.body, "AttHood"),
-		blk(Vector3.new(0.014 * k, h - base, len * 0.62), Vector3.new(w / 2 - 0.007 * k, (base + h) / 2, -len * 0.62 / 2), C.body, "AttHood"),
-		blk(Vector3.new(w, 0.016 * k, len * 0.62), Vector3.new(0, h + 0.008 * k, -len * 0.62 / 2), C.body, "AttHood"),
-		blk(Vector3.new(0.018 * k, 0.03 * k, 0.03 * k), Vector3.new(w / 2 + 0.009 * k, base * 0.6, -len * 0.8), C.accent, "AttButton"),
-	}
-	local lens = blk(Vector3.new(w - 0.028 * k, h - base - 0.002, 0.003), Vector3.new(0, eyeY, -len * 0.62 + 0.004), C.glass, "AttLens")
-	lens.transparency = 0.82
-	lens.reticle = "holo"
-	table.insert(out, lens)
-	return out, nil, { rear = Vector3.new(0, eyeY, 0), front = Vector3.new(0, eyeY, -len) }, lens
-end
-
-function BUILD.Scope4x(_, k)
-	local len = 0.52 * k
-	local tube = 0.07 * k
-	local axis = 0.085 * k -- the tube's centre above the rail
-	local out = {
-		blk(Vector3.new(0.05 * k, 0.02 * k, len * 0.6), Vector3.new(0, 0.01 * k, -len * 0.5), C.body, "AttBase"),
-		cyl(len * 0.62, tube, -0.1 * k, axis, C.body, "AttTube"),
-		cyl(0.13 * k, 0.11 * k, -0.1 * k - len * 0.62 + 0.02 * k, axis, C.body, "AttBell"), -- objective
-		cyl(0.11 * k, 0.095 * k, 0, axis, C.body, "AttEye"), -- ocular
-		cyl(0.012 * k, 0.1 * k, -0.02 * k, axis, C.accent, "AttBand"),
-	}
-	-- two rings standing on the base
-	for _, z in { -0.16 * k, -0.36 * k } do
-		table.insert(out, blk(Vector3.new(0.04 * k, axis - 0.02 * k, 0.03 * k), Vector3.new(0, 0.02 * k + (axis - 0.02 * k) / 2, z), C.grey, "AttRing"))
-		table.insert(out, cyl(0.03 * k, tube + 0.012 * k, z + 0.015 * k, axis, C.grey, "AttRing"))
-	end
-	-- turrets: top + right
-	table.insert(out, cyl(0.03 * k, 0.04 * k, 0, 0, C.grey, "AttTurret"))
-	out[#out].cf = CFrame.new(0, axis + tube / 2 + 0.015 * k, -0.26 * k) * CFrame.Angles(0, 0, math.rad(90))
-	table.insert(out, cyl(0.03 * k, 0.04 * k, 0, 0, C.grey, "AttTurret"))
-	out[#out].cf = CFrame.new(tube / 2 + 0.015 * k, axis, -0.26 * k)
-	local lens = cyl(0.003, 0.082 * k, 0.002, axis, Color3.fromRGB(40, 60, 70), "AttLens")
-	lens.transparency = 0.35
-	lens.reticle = "scope"
-	lens.face = Enum.NormalId.Left -- (the cylinder's end toward the eye)
-	table.insert(out, lens)
-	local front = cyl(0.003, 0.1 * k, -0.1 * k - len * 0.62 - 0.11 * k + 0.002, axis, Color3.fromRGB(60, 90, 110), "AttLensFront")
-	front.transparency = 0.3
-	table.insert(out, front)
-	return out, nil, { rear = Vector3.new(0, axis, 0), front = Vector3.new(0, axis, -len) }, lens
-end
-
--- Claude Design optics (Config/OpticKit, asset = the item's Kit): kit origin = the rail's top centre at the base's rear
+-- Optic kits (Config/OpticKit, asset = the item's Kit): kit origin = the rail's top centre at the base's rear
 -- end, -Z forward, which is this module's mount frame. Markers EyeRear / EyeFront give the sight axis; the reticle is drawn
 -- on the part LensFront (the face toward the eye). Glass is a faint tint (two lenses in the aim line).
 local KIT_MAT = { Steel = Enum.Material.Metal, SteelDark = Enum.Material.Metal, SteelWorn = Enum.Material.Metal,
@@ -200,7 +123,16 @@ local function kitOptic(asset: string, reticleKind: string?)
 				if e.name == "LensFront" then
 					lens = spec
 					spec.reticle = reticleKind or "dot"
-					spec.face = Enum.NormalId.Back -- (+Z: toward the eye)
+					-- the face toward the eye (+Z): Back on a block lens, an end cap (Right / Left) on a round one
+					local cf, best, face = spec.cf, -2, Enum.NormalId.Back
+					for _, f in { { cf.XVector, Enum.NormalId.Right }, { -cf.XVector, Enum.NormalId.Left },
+						{ cf.YVector, Enum.NormalId.Top }, { -cf.YVector, Enum.NormalId.Bottom },
+						{ cf.ZVector, Enum.NormalId.Back }, { -cf.ZVector, Enum.NormalId.Front } } do
+						if f[1].Z > best then
+							best, face = f[1].Z, f[2]
+						end
+					end
+					spec.face = face
 				end
 				table.insert(out, spec)
 			end
@@ -212,12 +144,11 @@ local function kitOptic(asset: string, reticleKind: string?)
 		return out, nil, sight, lens
 	end
 end
--- stand-ins until each optic's Claude Design kit is in Config/OpticKit (then the kit replaces them below)
-BUILD.MiniDot, BUILD.RedDot, BUILD.Prism4x, BUILD.Scope6x = BUILD.Reflex, BUILD.Reflex, BUILD.Scope4x, BUILD.Scope4x
-
+-- every optic is a kit (assets/design/OutbreakGuns/optics-kit.js); optics stand on the rail (y 0) with their base's
+-- rear at z 0 and run forward
 for id, item in A.Items do
 	if item.Kit then
-		BUILD[id] = kitOptic(item.Kit, item.Reticle) or BUILD[id]
+		BUILD[id] = kitOptic(item.Kit, item.Reticle)
 	end
 end
 

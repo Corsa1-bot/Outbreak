@@ -92,6 +92,11 @@ end
 local KIT_MAT = { Steel = Enum.Material.Metal, SteelDark = Enum.Material.Metal, SteelWorn = Enum.Material.Metal,
 	Brass = Enum.Material.Metal }
 local KIT_TINT = { ["7b7e81"] = Color3.fromRGB(66, 68, 72) } -- (raw kit steel goes near-white under the lamps)
+-- optic housings read as one flat black block in ADS (review M3 2026-12-05): the bevels, the holo's rear gasket rim and
+-- the hood corners are lit edges (a mid steel)
+-- and the polymer body is lifted a step, so the faces separate without the frame getting any thicker
+local OPTIC_EDGE = Color3.fromRGB(104, 108, 114)
+local OPTIC_POLY = Color3.fromRGB(54, 56, 54)
 -- each kit's base length on the rail (parts whose bottom is at the rail top), for the seat height
 local OPTIC_FOOT = {}
 local function kitOptic(asset: string, reticleKind: string?)
@@ -117,7 +122,9 @@ local function kitOptic(asset: string, reticleKind: string?)
 					name = "Att" .. e.name,
 					size = Vector3.new(e.size[1], e.size[2], e.size[3]) * k,
 					cf = CFrame.new(c[1] * k, c[2] * k, c[3] * k, c[4], c[5], c[6], c[7]),
-					color = KIT_TINT[e.color] or Color3.fromHex(e.color),
+					color = if e.name:find("Bevel") or e.name:find("^Gasket%a*Rear") or e.name:find("^HoodCorner") then OPTIC_EDGE
+						elseif e.slot == "Polymer" and not e.name:find("Seam") and not e.name:find("Slot") then OPTIC_POLY
+						else KIT_TINT[e.color] or Color3.fromHex(e.color),
 					material = if e.glow then Enum.Material.Neon else KIT_MAT[e.slot],
 				}
 				if e.shape ~= "Block" then

@@ -19,6 +19,7 @@
 - A little of the gun showing through a sight is fine (user 2026-12-06): don't hide or clip it.
 
 ## Damage + combat
+- An attachment swap "changed the ammo" (Patriot 210 -> 204): replay the steps with Mag/Reserve logged on server + client before touching code; only a reload takes from the reserve, and 6 = two 3-round bursts (stray input). (2026-12-06)
 - Melee (kind "knife") gets head x Zombies.MeleeHeadMult; HitConfirm carries head = the server's zone call on every hit; UI/Hitmarker paints it red (Theme.Headshot).
 - Main-slot melee head hits stick-and-pull or dismember; slot-3 knives don't.
 - Distant shots: FX/DistantShot crossfades from ~50 studs into a pooled low-passed + reverb copy, sound-speed delayed, to 400 studs (no licensed distant takes exist).

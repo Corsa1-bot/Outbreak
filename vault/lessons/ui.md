@@ -1,0 +1,12 @@
+# Lessons: UI, HUD, menus (kit + ideas: ui.md)
+
+- A UI change leaves the PC layout unchanged: Play the PC menu + HUD before the PR (#355 shifted the menu 120 px). Open AND close a new UI in Play before calling it done (leaving the bench crashed).
+- Before building a new UI piece, restyle the one that already shows that text (the radio caption became the subtitle).
+- Damage / points fly-offs share FX/DamageNumbers' HUD pool (STYLE body/head/points): small, Theme font, head red, body white with outline, points gold a step above.
+- Teammate health bars: UI/TeamBar panels 0.9 x PointsBar's 440 width.
+- Horizontal ScrollingFrames clip outer UIStrokes: every scroll row gets UIPadding >= the thickest stroke (~4 px real at the menu's 0.7 scale) + HorizontalScrollBarInset Always. Size the row chip + padding + bar. X-only rows ignore the wheel: every sideways row goes through UI/DragScroll.attach (wheel = sideways with the page held still, click-drag past 8 px with buttons Interactable = false, coast on release, touch left to Roblox).
+- 3D previews go through UI/GlovePreview (camera fitted to the model's box, same framing for every item), never a hand-placed camera per card.
+- Shop: bundle-only items go FIRST (grouped, BUNDLE tag, SEE BUNDLE jumps); buy = filled primary button, VIEW = outline.
+- Battle pass: the gold box sits on the CURRENT tier and the track re-scrolls on tier change / menu open; free row blank only at 5/11/17; kinds Money:N / Boost:min drawn by PassPanel.
+- Loadout skin picker has EQUIP ON ALL (Shop "skinAll").
+- user_mouse_input x/y = the Menu gui's AbsolutePosition (screen_capture y = that + 58). Log InputBegan ~10 s before driving menus: a human may be clicking.

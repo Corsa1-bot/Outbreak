@@ -1,14 +1,16 @@
 # Outbreak (Roblox, co-op zombie wave survival)
 
 ## Vault
-- **Read `vault/lessons.md` first, every task** (short: one line per user correction). Then `TASKS.md` (## Merge gate, ## Process) before any Studio work or PR.
-- Every user correction: add one line to `vault/lessons.md` AND, if a reviewer could have caught it, a checklist line + feedback-log line in `vault/review.md`, in the same turn. Subagents (playtest-reviewer, tester, builder…) read `vault/lessons.md` too.
+- **Read `vault/lessons.md` first, every task** (the core rules + a task table), then ONLY the `vault/lessons/<topic>.md` files your task's row names. Then `TASKS.md` (## Merge gate, ## Process) before any Studio work or PR.
+- Every user correction: one line in the right `vault/lessons/<topic>.md` (cross-task rules in the core file) AND, if a reviewer could have caught it, a checklist line in `vault/review/<area>.md` + a line in `vault/review/log.md`, in the same turn. Subagents (playtest-reviewer, tester, builder…) read the core + their topics too.
+- Keep the vault lean: `python tools/vault/size.py` before every PR; condense whatever it flags in the same PR (see the core file).
+- A multi-step flow you had to work out (or did twice) becomes or updates a `.claude/skills/dawn-*` skill in the same PR, so the next task follows steps instead of rediscovering them.
 - `vault/MEMORY.md` indexes the build vault. Read `vault/rules.md` before your first task, then ONLY the topic file the task needs.
 - When you learn a lesson or the user decides something, add one terse line to the right vault file (UI ideas → `vault/ui.md` ideas log, decisions → `vault/game.md`, new asset ids → `assets/ids.md`). Commit it with your branch.
 
 - Maps: build with the Blender skill `roblox-map-builder` (installed locally, never copy its files into this repo); Outbreak rules in `vault/map-building.md`.
 - Map builds pass the pre-ship gate (`vault/preship.md`) before any upload or Play review; fix findings by class, map-wide.
-- Map/visual work is done only after the `playtest-reviewer` agent PASSes it in Play (first-person walk, `vault/review.md`). Add each new user complaint to the review.md feedback log + checklist.
+- Map/visual work is done only after the `playtest-reviewer` agent PASSes it in Play (numbers first, then first-person captures of the changed area; `vault/review.md`). Add each new user complaint to `vault/review/log.md` + the matching checklist.
 
 ## Split agents (save tokens)
 - You (Opus) = lead: design, architecture, tricky systems, reviewing, talking to the user.

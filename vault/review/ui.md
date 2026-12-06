@@ -1,0 +1,10 @@
+# Review checklist: UI, effects, cosmetics
+
+- F1 A UI change leaves the PC layout unchanged: home columns, title and pages fully on screen at 1080p and smaller windows. Open AND close any new screen in Play.
+- F2 Every list scrolls to its last item (mouse wheel + drag).
+- F3 Effects: each kind reads as its own thing (gun wisps vs rolling gas vs steam vs dust); no one flipbook reused where it looks wrong.
+- F5 Progress UI (battle pass, level bars) checked at a state OTHER than the start (/passxp, /money): marker follows the saved value, list opens scrolled to it, every reward slot draws an icon + label.
+- F7 Cosmetics (skins, gloves): contact sheet of the whole set: no two share a pattern family, each layered (base + motif + accent lines + grain) with material contrast, premium ones carry artwork; plus each in first person.
+- F8 3D previews in cards: capture every card at full size; each model fully inside its window with a margin, centred, framed like its neighbours.
+- F9b Weapon skins: 3 skins (a camo, a glow, Chrome) on EVERY weapon class incl. each melee; first person + close-up: blade, handle scales, haft covered, no bare segment or seam along a curve, edges keep their finish; a teammate's held weapon shows its owner's skin.
+- F10 Sideways rows: every card whole with its selected outline, the wheel scrolls the row, click-drag pans, a plain click still picks.

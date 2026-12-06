@@ -10,6 +10,7 @@ local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
 local Settings = require(script.Parent.Parent.Settings)
 
 local player = Players.LocalPlayer
+local IS_STUDIO = game:GetService("RunService"):IsStudio()
 local IRON_ZOOM = 1.25
 local SIGHTS = { Reflex = 1.35, Holo = 1.5 }
 local SCOPE_ZOOM = 6 -- guns with Scope = true (UI/Scope draws the lens)
@@ -65,7 +66,9 @@ function Aim.update(dt, allowed)
 	local held = type(Weapons[key]) == "table" and Gunsmith.cfg(player, key) or nil
 	local gunSpeed = held and held.AdsSpeed or 1
 	amount.speed = BASE_SPEED * gunSpeed * (player:GetAttribute("AimSpeedMult") or 1)
-	amount.target = (Aim.held and allowed and not Aim.blocked) and 1 or 0
+	-- (Studio tests: player attr DevAim = true holds the aim)
+	local aiming = Aim.held or (IS_STUDIO and player:GetAttribute("DevAim") == true)
+	amount.target = (aiming and allowed and not Aim.blocked) and 1 or 0
 	local a = math.clamp(amount:update(dt), 0, 1)
 	Aim.value = a
 	return a

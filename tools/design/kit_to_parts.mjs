@@ -9,7 +9,9 @@ import * as THREE from 'three';
 
 const { KIT } = await import(pathToFileURL(path.resolve(process.argv[2])));
 const ZOMBIE = /^(Walker|Runner|Brute|Feral|Armoured|Bloater|Boss|Skeleton|Operator)/;
-const n = (x) => (Math.round(x * 1000) / 1000 || 0).toString();
+// KIT_PREC=4 for small kits (optics: 1 mm details would snap onto each other at 3 places)
+const PREC = 10 ** Number(process.env.KIT_PREC || 3);
+const n = (x) => (Math.round(x * PREC) / PREC || 0).toString();
 const v = (a) => `{${a.map(n).join(',')}}`;
 
 function convert(mesh, rel) {

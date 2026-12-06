@@ -263,9 +263,10 @@ local function afterShot(mag, cam, shots, results)
 	call("ragdoll", Ragdolls.shot, name, cfg, cam.Position, shots) -- a kill goes limp this frame (World/Ragdolls)
 	call("fire", Viewmodel.fire, mag == 0)
 	streak += 1
-	-- x1.3 on every gun (user 2026-12-04: "a little bit of recoil for all the guns ... not much"): the camera kick and the
-	-- climb you pull back down
-	local recoil = 1.3 * mult("RecoilMult") * (1 - 0.4 * Aim.amount())
+	-- x1.5 on every gun (user 2026-12-04: "a little bit of recoil for all the guns ... not much" x1.3; 2026-12-05 "add more
+	-- recoil ... so when they get attachments theres noticeable difference" x1.5): the camera kick and the climb you pull
+	-- back down. Attachments scale cfg.Kick / Climb / Pattern (Shared/Modules/Gunsmith.cfg).
+	local recoil = 1.5 * mult("RecoilMult") * (1 - 0.4 * Aim.amount())
 	local side = cfg.Pattern and cfg.Pattern[(streak - 1) % #cfg.Pattern + 1] or (math.random() - 0.5) * 0.6
 	FirstPerson.kick(cfg.Kick * recoil, (side + (math.random() - 0.5) * 0.3) * cfg.Kick * recoil, (math.random() - 0.5) * 0.6)
 	FirstPerson.climb(cfg.Climb * recoil)

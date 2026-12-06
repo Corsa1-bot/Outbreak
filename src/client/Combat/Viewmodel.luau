@@ -1580,10 +1580,28 @@ do
 		local base = gun.attBase
 		local ids = GunsmithMod.fitted(player, name)
 		local info = AttachModels.apply(gun.model, name, ids)
+		local kick = 1
+		for _, id in ids do
+			local item = Attachments.Items[id]
+			kick *= item and item.Stats.Kick or 1
+		end
+		gun.attKick = kick
+		if arms.scoped and gun.model:IsDescendantOf(arms.model) then
+			-- (rebuilt while scoped in: the new pieces stay out of the lens view like the rest of the model; only the held
+			-- gun's, since the un-scope reset walks arms.model and a stowed gun's pieces would stay hidden for good)
+			local folder = gun.model:FindFirstChild("Attachments")
+			for _, p in folder and folder:GetDescendants() or {} do
+				if p:IsA("BasePart") then
+					p.LocalTransparencyModifier = 1
+				elseif p:IsA("SurfaceGui") then
+					p.Enabled = false
+				end
+			end
+		end
 		if info.sight then
 			gun.sight = info.sight
 			gun.line = CFrame.lookAt(info.sight.rear, info.sight.front)
-			gun.ads = CFrame.new(0, 0, -gun.feel.sight) * gun.line:Inverse()
+			gun.ads = CFrame.new(0, 0, -(info.eye or gun.feel.sight)) * gun.line:Inverse()
 		else
 			gun.sight, gun.line, gun.ads = base.sight, base.line, base.ads
 		end
@@ -1906,8 +1924,9 @@ function Viewmodel.fire(empty)
 	slideLock = empty
 	local gun = weapons[current]
 	gun.feedAt = shotAt
-	-- x1.15 on every gun with the camera's x1.3 (Combat/Gun, user 2026-12-04: a little more recoil, not much)
-	local recoil = 1.15 * (player:GetAttribute("RecoilMult") or 1) * (1 - 0.45 * Aim.amount()) * gun.feel.kick
+	-- x1.3 on every gun with the camera's x1.5 (Combat/Gun, user 2026-12-05: more recoil so attachments show), times the
+	-- fitted parts' Kick (a grip / compensator visibly steadies the gun too)
+	local recoil = 1.3 * (player:GetAttribute("RecoilMult") or 1) * (1 - 0.45 * Aim.amount()) * gun.feel.kick * (gun.attKick or 1)
 	local p = gun.feel.punch or PUNCH
 	kickPos:impulse(Vector3.new((math.random() - 0.5) * 0.3, p[1], p[2]) * recoil)
 	kickRot:impulse(Vector3.new(p[3], (math.random() - 0.5) * 1.4, p[4] + (math.random() - 0.5) * 2) * recoil)
@@ -2445,9 +2464,20 @@ local function update(dt)
 	local scoped = Scope.active()
 	if scoped ~= arms.scoped then
 		arms.scoped = scoped
+		GloveKit.hideAll(scoped) -- (block-fist glove pieces are reset every frame by GloveKit, not by the loop below)
 		for _, p in arms.model:GetDescendants() do
 			if p:IsA("BasePart") then
 				p.LocalTransparencyModifier = scoped and 1 or 0
+			end
+		end
+		-- an optic's lens reticle is a SurfaceGui, which draws even on a hidden part (only the gun's Attachments: the
+		-- watch dial has its own owner, leftGuis). Every weapon's, so a swap while scoped can't leave one switched off.
+		for _, w in weapons do
+			local fitted = w.model and w.model:FindFirstChild("Attachments")
+			for _, g in fitted and fitted:GetDescendants() or {} do
+				if g:IsA("SurfaceGui") then
+					g.Enabled = not scoped
+				end
 			end
 		end
 		if not scoped then

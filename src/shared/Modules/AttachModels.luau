@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local A = require(ReplicatedStorage.Shared.Config.Attachments)
+local OpticKit = require(ReplicatedStorage.Shared.Config.OpticKit) -- Claude Design optics (tools/design/kit_to_parts.mjs)
 
 local AttachModels = {}
 
@@ -16,6 +17,7 @@ local OWNERS = { "Slide", "Mag", "Bolt", "Pump", "Barrels" } -- (Rig.weapon's mo
 -- per gun: slot -> CFrame offset in mount space (+Y up, -Z forward), for anything the measure gets wrong
 local FIX = {}
 -- per gun: move the under-barrel point along the barrel before it is measured (+ = back toward the grip)
+local SEAT_ON = { MG = "FeedCover" } -- (optics stand on this part, from its rear end)
 local UNDER_Z = { SMG = 0.12, Sovereign = -0.11, Longbow = -0.3 }
 -- per gun size of the pieces (small guns get smaller ones)
 local SCALE = { Pistol = 0.85, Sovereign = 0.9, Vandal = 0.85, Warden = 0.9 }
@@ -84,81 +86,83 @@ function BUILD.Choke(r, k)
 	}, len
 end
 
--- optics stand on the rail (y 0) with their back at z 0 and run forward; eye = the sight axis (rear, front) in mount space
-function BUILD.Reflex(_, k)
-	local w, len = 0.075 * k, 0.12 * k
-	local deck, h = 0.034 * k, 0.095 * k -- housing top, hood top
-	local cheekLen = len * 0.55
-	local eyeY = (deck + h - 0.012 * k) / 2 -- the window's centre: the dot sits on the sight axis
-	local out = {
-		blk(Vector3.new(w, 0.016 * k, len), Vector3.new(0, 0.008 * k, -len / 2), C.body, "AttBase"),
-		blk(Vector3.new(w * 0.92, deck - 0.016 * k, len * 0.96), Vector3.new(0, (0.016 * k + deck) / 2, -len / 2), C.grey, "AttHousing"),
-		blk(Vector3.new(0.018 * k, 0.012 * k, 0.012 * k), Vector3.new(w * 0.46 + 0.009 * k, deck - 0.008 * k, -len * 0.3), C.accent, "AttKnob"),
-		-- the hood over the window: a top bar on two sloped cheeks rising from the deck
-		blk(Vector3.new(w * 0.92, 0.012 * k, 0.022 * k), Vector3.new(0, h - 0.006 * k, -len + 0.011 * k + len * 0.02), C.body, "AttHood"),
-	}
-	for _, s in { -1, 1 } do
-		table.insert(out, { name = "AttHood", wedge = true, size = Vector3.new(0.01 * k, h - 0.012 * k - deck, cheekLen), color = C.body,
-			cf = CFrame.new(s * (w * 0.46 - 0.005 * k - 0.002), (deck + h - 0.012 * k) / 2, -len + len * 0.02 + cheekLen / 2)
-				* CFrame.Angles(0, math.pi, 0) })
+-- Optic kits (Config/OpticKit, asset = the item's Kit): kit origin = the rail's top centre at the base's rear
+-- end, -Z forward, which is this module's mount frame. Markers EyeRear / EyeFront give the sight axis; the reticle is drawn
+-- on the part LensFront (the face toward the eye). Glass is a faint tint (two lenses in the aim line).
+local KIT_MAT = { Steel = Enum.Material.Metal, SteelDark = Enum.Material.Metal, SteelWorn = Enum.Material.Metal,
+	Brass = Enum.Material.Metal }
+local KIT_TINT = { ["7b7e81"] = Color3.fromRGB(66, 68, 72) } -- (raw kit steel goes near-white under the lamps)
+-- each kit's base length on the rail (parts whose bottom is at the rail top), for the seat height
+local OPTIC_FOOT = {}
+local function kitOptic(asset: string, reticleKind: string?)
+	local data = OpticKit.Assets[asset]
+	if not data then
+		return nil
 	end
-	local lens = blk(Vector3.new(w * 0.92 - 0.024 * k, h - 0.012 * k - deck, 0.003), Vector3.new(0, eyeY, -len + len * 0.02 + 0.016 * k), C.glass, "AttLens")
-	lens.transparency = 0.85
-	lens.reticle = "dot"
-	table.insert(out, lens)
-	return out, nil, { rear = Vector3.new(0, eyeY, 0), front = Vector3.new(0, eyeY, -len) }, lens
-end
-
-function BUILD.Holo(_, k)
-	local w, len = 0.1 * k, 0.17 * k
-	local base, h = 0.04 * k, 0.13 * k
-	local eyeY = (base + h) / 2
-	local out = {
-		blk(Vector3.new(w * 0.8, 0.016 * k, len), Vector3.new(0, 0.008 * k, -len / 2), C.body, "AttBase"),
-		blk(Vector3.new(w, base - 0.016 * k, len), Vector3.new(0, 0.016 * k + (base - 0.016 * k) / 2, -len / 2), C.grey, "AttHousing"),
-		-- a box hood round a square window, open front and back
-		blk(Vector3.new(0.014 * k, h - base, len * 0.62), Vector3.new(-w / 2 + 0.007 * k, (base + h) / 2, -len * 0.62 / 2), C.body, "AttHood"),
-		blk(Vector3.new(0.014 * k, h - base, len * 0.62), Vector3.new(w / 2 - 0.007 * k, (base + h) / 2, -len * 0.62 / 2), C.body, "AttHood"),
-		blk(Vector3.new(w, 0.016 * k, len * 0.62), Vector3.new(0, h + 0.008 * k, -len * 0.62 / 2), C.body, "AttHood"),
-		blk(Vector3.new(0.018 * k, 0.03 * k, 0.03 * k), Vector3.new(w / 2 + 0.009 * k, base * 0.6, -len * 0.8), C.accent, "AttButton"),
-	}
-	local lens = blk(Vector3.new(w - 0.028 * k, h - base - 0.002, 0.003), Vector3.new(0, eyeY, -len * 0.62 + 0.004), C.glass, "AttLens")
-	lens.transparency = 0.82
-	lens.reticle = "holo"
-	table.insert(out, lens)
-	return out, nil, { rear = Vector3.new(0, eyeY, 0), front = Vector3.new(0, eyeY, -len) }, lens
-end
-
-function BUILD.Scope4x(_, k)
-	local len = 0.52 * k
-	local tube = 0.07 * k
-	local axis = 0.085 * k -- the tube's centre above the rail
-	local out = {
-		blk(Vector3.new(0.05 * k, 0.02 * k, len * 0.6), Vector3.new(0, 0.01 * k, -len * 0.5), C.body, "AttBase"),
-		cyl(len * 0.62, tube, -0.1 * k, axis, C.body, "AttTube"),
-		cyl(0.13 * k, 0.11 * k, -0.1 * k - len * 0.62 + 0.02 * k, axis, C.body, "AttBell"), -- objective
-		cyl(0.11 * k, 0.095 * k, 0, axis, C.body, "AttEye"), -- ocular
-		cyl(0.012 * k, 0.1 * k, -0.02 * k, axis, C.accent, "AttBand"),
-	}
-	-- two rings standing on the base
-	for _, z in { -0.16 * k, -0.36 * k } do
-		table.insert(out, blk(Vector3.new(0.04 * k, axis - 0.02 * k, 0.03 * k), Vector3.new(0, 0.02 * k + (axis - 0.02 * k) / 2, z), C.grey, "AttRing"))
-		table.insert(out, cyl(0.03 * k, tube + 0.012 * k, z + 0.015 * k, axis, C.grey, "AttRing"))
+	local foot = 0
+	for _, grp in data do
+		for _, e in grp.parts or {} do
+			if e.cf[2] - e.size[2] / 2 < 0.004 then
+				foot = math.max(foot, -(e.cf[3] - e.size[3] / 2))
+			end
+		end
 	end
-	-- turrets: top + right
-	table.insert(out, cyl(0.03 * k, 0.04 * k, 0, 0, C.grey, "AttTurret"))
-	out[#out].cf = CFrame.new(0, axis + tube / 2 + 0.015 * k, -0.26 * k) * CFrame.Angles(0, 0, math.rad(90))
-	table.insert(out, cyl(0.03 * k, 0.04 * k, 0, 0, C.grey, "AttTurret"))
-	out[#out].cf = CFrame.new(tube / 2 + 0.015 * k, axis, -0.26 * k)
-	local lens = cyl(0.003, 0.082 * k, 0.002, axis, Color3.fromRGB(40, 60, 70), "AttLens")
-	lens.transparency = 0.35
-	lens.reticle = "scope"
-	lens.face = Enum.NormalId.Left -- (the cylinder's end toward the eye)
-	table.insert(out, lens)
-	local front = cyl(0.003, 0.1 * k, -0.1 * k - len * 0.62 - 0.11 * k + 0.002, axis, Color3.fromRGB(60, 90, 110), "AttLensFront")
-	front.transparency = 0.3
-	table.insert(out, front)
-	return out, nil, { rear = Vector3.new(0, axis, 0), front = Vector3.new(0, axis, -len) }, lens
+	OPTIC_FOOT[asset] = foot
+	return function(_, k)
+		local out, marks, lens = {}, {}, nil
+		for _, grp in data do
+			for _, e in grp.parts or {} do
+				local c = e.cf
+				local spec = {
+					name = "Att" .. e.name,
+					size = Vector3.new(e.size[1], e.size[2], e.size[3]) * k,
+					cf = CFrame.new(c[1] * k, c[2] * k, c[3] * k, c[4], c[5], c[6], c[7]),
+					color = KIT_TINT[e.color] or Color3.fromHex(e.color),
+					material = if e.glow then Enum.Material.Neon else KIT_MAT[e.slot],
+				}
+				if e.shape ~= "Block" then
+					local sz = spec.size
+					local even = math.abs(sz.Y - sz.Z) < 0.002 and (e.shape == "Cylinder" or math.abs(sz.X - sz.Y) < 0.002)
+					if even then
+						spec.shape = Enum.PartType[e.shape]
+					else
+						spec.mesh = if e.shape == "Ball" then Enum.MeshType.Sphere else Enum.MeshType.Cylinder
+					end
+				end
+				if e.slot == "Glass" or e.slot == "GlassRear" then
+					spec.transparency = if e.name == "LensFront" then 0.82 else 0.88
+				end
+				if e.name == "LensFront" then
+					lens = spec
+					spec.reticle = reticleKind or "dot"
+					-- the face toward the eye (+Z): Back on a block lens, an end cap (Right / Left) on a round one
+					local cf, best, face = spec.cf, -2, Enum.NormalId.Back
+					for _, f in { { cf.XVector, Enum.NormalId.Right }, { -cf.XVector, Enum.NormalId.Left },
+						{ cf.YVector, Enum.NormalId.Top }, { -cf.YVector, Enum.NormalId.Bottom },
+						{ cf.ZVector, Enum.NormalId.Back }, { -cf.ZVector, Enum.NormalId.Front } } do
+						if f[1].Z > best then
+							best, face = f[1].Z, f[2]
+						end
+					end
+					spec.face = face
+				end
+				table.insert(out, spec)
+			end
+			for _, m in grp.markers or {} do
+				marks[m.name] = Vector3.new(m.pos[1], m.pos[2], m.pos[3]) * k
+			end
+		end
+		local sight = marks.EyeRear and marks.EyeFront and { rear = marks.EyeRear, front = marks.EyeFront } or nil
+		return out, nil, sight, lens
+	end
+end
+-- every optic is a kit (assets/design/OutbreakGuns/optics-kit.js); optics stand on the rail (y 0) with their base's
+-- rear at z 0 and run forward
+for id, item in A.Items do
+	if item.Kit then
+		BUILD[id] = kitOptic(item.Kit, item.Reticle)
+		OPTIC_FOOT[id] = OPTIC_FOOT[item.Kit]
+	end
 end
 
 -- under-barrel pieces hang down from the fore-end's bottom (y 0) at z 0
@@ -242,7 +246,7 @@ end
 -- per gun: parts taken off when an under-barrel part is fitted (the Ranger's hanging sling strap runs through it)
 local UNDER_HIDE = { Ranger = { "^Sling%d", "^SlingBuckle$", "^SlingKeeper$" } }
 local EXTRA = {
-	Kestrel = { "^CarryBar", "^FrontSightBase$" }, -- (its base sits under a scope's bell)
+	Kestrel = { "^CarryBar", "^FrontSightBase$", "^OpticRearPost$", "^OpticBevel", "^Charging", "^Bolt$", "^FrontPost" }, -- (the carry optic's bar, posts, screws + the charging handle riding on it; its front sight base sits under a scope's bell)
 	Ranger = { "^ElevationKnob", "^WindageKnob", "^ElevationMark", "^WindageMark" },
 	Patriot = { "^HandleTop", "^HandleFrontLeg$", "^HandleRearHousing$", "^HandleThumbScrew$", "^Windage" },
 }
@@ -253,6 +257,17 @@ local function isIron(p: BasePart, gun: string?): boolean
 		end
 	end
 	for _, pat in gun and EXTRA[gun] or {} do
+		if p.Name:match(pat) then
+			return true
+		end
+	end
+	return false
+end
+-- front sights an optic folds away when they reach up near its sight line (gas blocks / bases lower down stay)
+local FRONT = { "^FrontSight", "^FrontBase$", "^FrontTower", "^Tower", "^FrontEar", "^FrontBead", "^FrontPost", "^HoodBase$",
+	"^HoodRing$", "^OpticFrontPost$" }
+local function isFront(p: BasePart): boolean
+	for _, pat in FRONT do
 		if p.Name:match(pat) then
 			return true
 		end
@@ -311,6 +326,9 @@ function AttachModels.layout(gun: string)
 	local out = { k = SCALE[gun] or 1 }
 	local function mount(slot, part: BasePart, at: CFrame)
 		local owner = ownerOf(part, src, handle)
+		if slot == "Optic" and owner.Name ~= "Slide" then
+			owner = handle -- (an optic rides a pistol's slide, never a bolt / charging handle that pulls back on a reload)
+		end
 		at = at * ((FIX[gun] and FIX[gun][slot]) or CFrame.identity)
 		out[slot] = { owner = owner.Name, rel = owner.CFrame:ToObjectSpace(g * at) }
 	end
@@ -358,17 +376,52 @@ function AttachModels.layout(gun: string)
 		end
 	end
 	rearZ = (rearZ or 0) + 0.02
-	local top, _, topPart = column(src, g, rearZ, rearZ - 0.16, 0.015, function(p)
-		return isSight(p, gun)
-	end)
+	-- (over the shortest optic base, 0.10: a higher part further forward would leave a short sight floating)
+	local function seat(z, len)
+		return column(src, g, z, z - (len or 0.10), 0.015, function(p)
+			return isSight(p, gun)
+		end)
+	end
+	local top, _, topPart = seat(rearZ)
+	-- guns whose rail is a part ahead of the rear sight (the MG's feed cover, as on an M249): seat at its rear end, so a long
+	-- optic neither hangs off its back nor buries its bell in it
+	local onto = SEAT_ON[gun] and src:FindFirstChild(SEAT_ON[gun], true)
+	if onto and onto:IsA("BasePart") then
+		local c, h = extents(g, onto)
+		rearZ = c.Z + h.Z - 0.005
+		top, _, topPart = seat(rearZ)
+		-- and on the rear end of the strip it actually stands on (short and long bases): the cover's raised top strip
+		-- ends 4-12 mm ahead of the cover, and a base that runs past it shows a line of light (review A2r 2026-12-05)
+		for _, len in { 0.1, 0.2 } do
+			local _, _, under = seat(rearZ, len)
+			if under then
+				local uc, uh = extents(g, under)
+				if uc.Z + uh.Z < rearZ and uc.Z + uh.Z > rearZ - 0.03 then
+					rearZ = uc.Z + uh.Z - 0.002
+				end
+			end
+		end
+		top, _, topPart = seat(rearZ)
+	end
 	if topPart then
 		-- the part it stands on starts ahead of the old rear sight (MG feed cover): slide forward onto it
+		-- (a rail's ribs are not that: the optic stays at the back of the rail, over the rear of the receiver)
 		local c, h = extents(g, topPart)
-		if c.Z + h.Z < rearZ - 0.04 then
+		if c.Z + h.Z < rearZ - 0.04 and not topPart.Name:find("Rib") and not topPart.Name:find("Rail") then
 			rearZ = c.Z + h.Z
+			top, _, topPart = seat(rearZ)
 		end
 		out.rearZ = rearZ
 		mount("Optic", topPart, CFrame.new(0, top, rearZ))
+		-- a longer base (holo, scopes) stands on the highest part under its whole length (MG cover rising ahead)
+		local lifts = {}
+		out.Optic.lift = function(len: number): number
+			len = math.max(math.round(len * 200) / 200, 0.1) -- (5 mm steps, cached)
+			if not lifts[len] then
+				lifts[len] = math.max(seat(rearZ, len) - top, 0)
+			end
+			return lifts[len]
+		end
 	end
 
 	-- under-barrel: just ahead of the front hand (LeftGrip), else half way from the trigger guard to the muzzle
@@ -451,7 +504,9 @@ local function reticle(lens: BasePart, kind: string, face: Enum.NormalId?)
 	end
 	sg.LightInfluence = 0
 	sg.Brightness = 2
-	sg.CanvasSize = Vector2.new(200, 200)
+	-- square canvas pixels on any face shape (a 200 x 200 canvas stretched over the holo's wide lens drew its ring as a
+	-- rounded square, review B2 2026-12-05); scale sizes below stay in face fractions
+	sg.CanvasSize = Vector2.new(200, 200 * fh / fw)
 	sg.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 	sg.ClipsDescendants = true
 	local function circle(size, color, thick)
@@ -474,23 +529,60 @@ local function reticle(lens: BasePart, kind: string, face: Enum.NormalId?)
 		f.Parent = sg
 		return f
 	end
+	-- a bar centred at (x, y) (fractions of the face width from its centre, +y down), w x h in face widths, turned rot deg
+	local function bar(x, y, w, h, color, rot)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5 + x, 0.5 + y * fw / fh)
+		f.Size = UDim2.fromScale(w, h * fw / fh)
+		f.Rotation = rot or 0
+		f.BackgroundColor3 = color
+		f.BorderSizePixel = 0
+		f.Parent = sg
+		return f
+	end
+	local black = Color3.new(0, 0, 0)
 	if kind == "dot" then
 		circle(0.11, C.dot) -- (0.07 read faint through the pistol's small window in Play)
+	elseif kind == "tube" then
+		circle(0.1, C.dot) -- (a 2 MOA dot in a round window; 0.07 read ~5 px in ADS)
 	elseif kind == "holo" then
-		circle(0.05, C.dot)
-		circle(0.55, C.dot, 2)
-	else
-		-- 4x: thin black cross with thicker outer posts and a small red centre
-		for _, v in { { 1, 0.006 }, { 0.006, 1 } } do
-			local f = Instance.new("Frame")
-			f.AnchorPoint = Vector2.new(0.5, 0.5)
-			f.Position = UDim2.fromScale(0.5, 0.5)
-			f.Size = UDim2.fromScale(v[1], v[2])
-			f.BackgroundColor3 = Color3.new(0, 0, 0)
-			f.BorderSizePixel = 0
-			f.Parent = sg
+		-- the CoD / EOTech ring-dot: a 1 MOA dot inside a 65 MOA ring with four short ticks on it
+		-- (ring 0.5 of the lens width = ~0.8 of its height: fills the v2 holo's wide window, ticks clear of its frame; 0.56
+		-- put the top and bottom ticks on the frame, review B3)
+		circle(0.045, C.dot)
+		circle(0.5, C.dot, 2)
+		for _, t in { { 0, -0.25, 0.012, 0.04 }, { 0, 0.25, 0.012, 0.04 }, { -0.25, 0, 0.04, 0.012 }, { 0.25, 0, 0.04, 0.012 } } do
+			bar(t[1], t[2], t[3], t[4], C.dot)
 		end
-		circle(0.03, C.dot)
+	elseif kind == "chevron" then
+		-- the ACOG chevron: a lit red chevron over a thin black drop line with range ticks, black posts at the sides
+		bar(-0.026, 0.018, 0.075, 0.016, C.dot, -55)
+		bar(0.026, 0.018, 0.075, 0.016, C.dot, 55)
+		bar(0, 0.22, 0.008, 0.36, black)
+		for i, w in { 0.09, 0.07, 0.05, 0.035 } do
+			bar(0, 0.06 + i * 0.07, w, 0.008, black)
+		end
+		bar(-0.36, 0, 0.28, 0.02, black)
+		bar(0.36, 0, 0.28, 0.02, black)
+	else
+		-- 6x: the same reticle as its lens view (UI/Scope "sniper"): fine cross with mil ticks, a holdover ladder below,
+		-- a small red centre
+		bar(0, 0, 0.96, 0.004, black)
+		bar(0, 0, 0.004, 0.96, black)
+		for _, sgn in { -1, 1 } do
+			bar(sgn * 0.36, 0, 0.27, 0.014, black) -- (the stout outer posts)
+			bar(0, sgn * 0.36, 0.014, 0.27, black)
+			for i = 1, 8 do
+				local l = if i % 2 == 0 then 0.04 else 0.024
+				bar(sgn * i * 0.05, 0, 0.004, l, black)
+				bar(0, sgn * i * 0.05, l, 0.004, black)
+			end
+		end
+		for i, w in { 0.1, 0.08, 0.06, 0.045 } do
+			bar(0, 0.06 + i * 0.06, w, 0.005, black)
+		end
+		circle(0.022, C.dot)
 	end
 	sg.Parent = lens
 end
@@ -502,6 +594,11 @@ local function makePart(spec, folder): BasePart
 		p.Shape = spec.shape
 	end
 	p.Size = spec.size
+	if spec.mesh then
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = spec.mesh
+		m.Parent = p
+	end
 	p.Color = spec.color
 	p.Material = spec.material or Enum.Material.SmoothPlastic
 	p.Transparency = spec.transparency or 0
@@ -559,6 +656,11 @@ function AttachModels.apply(model: Model, gun: string, ids: { [string]: string }
 		local owner = m and findPart(model, m.owner)
 		if m and build and owner then
 			local mountCF = owner.CFrame * m.rel
+			local seatCF = mountCF -- (the rail top, before an optic's own lift)
+			if slot == "Optic" and m.lift then
+				-- (its base length in the source model's studs)
+				mountCF *= CFrame.new(0, m.lift((OPTIC_FOOT[id] or 0.1) * k - 0.004), 0)
+			end
 			local specs, push, sight, lensSpec = build(layout.barrelR or 0.03, k, m.w, m.d, m.len)
 			for _, spec in specs do
 				local p = makePart(spec, folder)
@@ -577,12 +679,23 @@ function AttachModels.apply(model: Model, gun: string, ids: { [string]: string }
 			end
 			if slot == "Optic" then
 				local g = grip.WorldCFrame
+				info.eye = A.Items[id] and A.Items[id].Eye
 				if sight then
 					info.sight = { rear = g:PointToObjectSpace(mountCF:PointToWorldSpace(sight.rear)), front = g:PointToObjectSpace(mountCF:PointToWorldSpace(sight.front)) }
 				end
+				-- the irons go, and any front sight reaching within 0.075 of the LOWEST optic's sight line (the mini, 0.066
+				-- over the rail): the same parts go with every optic (a taller sight used to leave a front base standing)
+				local axisY = g:PointToObjectSpace(seatCF.Position).Y + 0.066 * k
 				for _, d in model:GetDescendants() do
-					if d:IsA("BasePart") and isIron(d, gun) then
-						hide(d)
+					if d:IsA("BasePart") and not d:IsDescendantOf(folder) then
+						if isIron(d, gun) then
+							hide(d)
+						elseif isFront(d) then
+							local c, h = extents(g, d)
+							if c.Y + h.Y > axisY - 0.075 then
+								hide(d)
+							end
+						end
 					end
 				end
 			elseif slot == "Under" and UNDER_HIDE[gun] then

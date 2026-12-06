@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
+local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
 local Net = require(script.Parent.Parent.Net)
 local Viewmodel = require(script.Parent.Viewmodel)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
@@ -55,7 +56,7 @@ end
 
 -- Same as the server's Combat.magSize: level share + the pistol-sized MagAdd upgrade scaled to this gun.
 function Gun.magSize(gunName)
-	local c = Weapons[gunName]
+	local c = Gunsmith.cfg(player, gunName) -- (a fitted extended mag counts)
 	local level = Weapons.Levels[player:GetAttribute("Level_" .. gunName) or 1] or Weapons.Levels[1]
 	return math.floor(c.Mag * (level.Mag or 1)) + math.floor((player:GetAttribute("MagAdd") or 0) * c.Mag / Weapons.Pistol.Mag + 0.5)
 end
@@ -75,7 +76,7 @@ function Gun.set(gunName)
 			player:SetAttribute("Reserve", reserve)
 		end
 	end
-	name, cfg = gunName, c
+	name, cfg = gunName, Gunsmith.cfg(player, gunName) -- the gun with its bench attachments' stats
 	bloom, streak = 0, 0
 	lastShot = os.clock() - 1 / cfg.Rate + 0.2 -- small raise before the first shot
 end
@@ -403,6 +404,13 @@ function Gun.step()
 		Gun.trigger()
 	end
 end
+
+-- an attachment fitted at the bench changes the held gun's numbers at once
+player.AttributeChanged:Connect(function(attr)
+	if attr:sub(1, 4 + #name) == "Att_" .. name then
+		cfg = Gunsmith.cfg(player, name)
+	end
+end)
 
 if game:GetService("RunService"):IsStudio() then
 	player:GetAttributeChangedSignal("DevShot"):Connect(function()

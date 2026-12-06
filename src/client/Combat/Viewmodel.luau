@@ -1555,6 +1555,80 @@ end)
 workspace:GetAttributeChangedSignal("SkinPreview"):Connect(skinAll)
 skinAll()
 
+-- gunsmith parts (UI/Gunsmith, Shared/Modules/AttachModels): player attrs Att_<gun>_<slot>. An optic takes over the sight
+-- line (gun.sight / line / ads) and hides the irons + the red front tip; a muzzle device moves the Muzzle attachment and
+-- the flash forward; a suppressor shrinks the flash; mag pieces hide with the mag in reloads.
+do
+	local AttachModels = require(ReplicatedStorage.Shared.Modules.AttachModels)
+	local GunsmithMod = require(ReplicatedStorage.Shared.Modules.Gunsmith)
+	local Attachments = require(ReplicatedStorage.Shared.Config.Attachments)
+	local function fitParts(name)
+		local gun = skinTargets[name]
+		if not gun or not gun.model or not Attachments.Guns[name] then
+			return
+		end
+		if not gun.attBase then
+			local flashC0 = {}
+			for _, p in gun.flash or {} do
+				local m = p:FindFirstChildOfClass("Motor6D")
+				if m then
+					flashC0[m] = m.C0
+				end
+			end
+			gun.attBase = { sight = gun.sight, line = gun.line, ads = gun.ads, flashC0 = flashC0, starBase = gun.starBase }
+		end
+		local base = gun.attBase
+		local ids = GunsmithMod.fitted(player, name)
+		local info = AttachModels.apply(gun.model, name, ids)
+		if info.sight then
+			gun.sight = info.sight
+			gun.line = CFrame.lookAt(info.sight.rear, info.sight.front)
+			gun.ads = CFrame.new(0, 0, -gun.feel.sight) * gun.line:Inverse()
+		else
+			gun.sight, gun.line, gun.ads = base.sight, base.line, base.ads
+		end
+		gun.optic = info.sight ~= nil
+		if gun.sightTip and gun.optic then
+			gun.sightTip.Transparency = 1
+		end
+		-- the flash rides the device's front
+		local mz = gun.muzzle
+		local shift = mz and CFrame.new(mz.CFrame.LookVector * info.push) or CFrame.identity
+		for m, c0 in base.flashC0 do
+			m.C0 = shift * c0
+		end
+		if base.starBase then
+			gun.starBase = shift * base.starBase
+		end
+		local muzzleItem = ids.Muzzle and Attachments.Items[ids.Muzzle]
+		gun.attFlash = muzzleItem and muzzleItem.Flash or 1
+		-- mag pieces join the mag's hide list
+		if gun.magParts then
+			for p in gun.magParts do
+				if not p.Parent then
+					gun.magParts[p] = nil
+				end
+			end
+			local folder = gun.model:FindFirstChild("Attachments")
+			for _, p in folder and folder:GetChildren() or {} do
+				local w = p:FindFirstChildOfClass("Weld")
+				if w and gun.Mag and w.Part0 == gun.Mag.Part1 then
+					gun.magParts[p] = p.Transparency
+				end
+			end
+		end
+	end
+	player.AttributeChanged:Connect(function(attr)
+		local name = attr:match("^Att_(.+)_%a+$")
+		if name and skinTargets[name] then
+			fitParts(name)
+		end
+	end)
+	for name in Attachments.Guns do
+		fitParts(name)
+	end
+end
+
 
 -- the shell the block hand loads into the pump shotgun
 local loadShell, loadShellMotor
@@ -1846,7 +1920,7 @@ function Viewmodel.fire(empty)
 		end
 	end
 	if gun.star then
-		local k = gun.feel.flash
+		local k = gun.feel.flash * (gun.attFlash or 1)
 		gun.star.C0 = gun.starBase * CFrame.Angles(0, 0, math.random() * math.pi)
 		gun.flash[1].Size = Vector3.new(0.08, 0.08, 0.2 + math.random() * 0.18) * k
 		gun.flash[2].Size = Vector3.new(0.3, 0.05, 0.02) * k * (0.8 + math.random() * 0.4)
@@ -2576,7 +2650,7 @@ local function update(dt)
 		setMagHidden(gun, magHidden)
 	end
 	setFlash(gun, now - shotAt < 0.045)
-	if gun.sightTip then
+	if gun.sightTip and not gun.optic then
 		gun.sightTip.Transparency = 0.45 * (1 - a)
 	end
 	local aimed = a > 0.6

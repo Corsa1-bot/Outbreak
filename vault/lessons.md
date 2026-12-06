@@ -265,7 +265,15 @@
 - Corpse piles: lifetime shrinks with bodies within 14 studs (Config.Zombies.CorpsePile), 24-body map cap; a heap of ragdolls is the death-FPS cost (2026-12-04).
 - Round 20 'purple sun' = tint the sky's own disc + map via grade/ambient/fog, never a drawn overlay moon (2026-12-04).
 - Boss rain: never switch all rain off on a camera roof check; wrap the drop box round the camera, land per column (2026-12-04).
+- Scripted camera: never look dead-vertical. The default camera module reads camera.CFrame back each frame; a straight-down look gave BaseCamera a NaN pitch (clamp error every frame). Tilt ~12 deg, and on hand-back put the saved look rotation back yourself (2026-12-04 gunsmith).
+- Attachments mount from the source model in Grip space, relative to the carrying part (slide / mag), so the viewmodel, teammates' HeldGun and bench clones share one path; iron names vary per gun (Rear*/Front*/SightTip list in AttachModels.IRONS, per-gun extras like the Patriot's carry handle) (2026-12-04).
+- A SpotLight under a wall cabinet lit the pegboard and the locker but never the worktop top right below it, even at brightness 8; a low PointLight (0.85 studs over the mat) made the pool. Check a light pool in a Play capture, and keep a low point light for horizontal work surfaces (2026-12-04 gunsmith bench).
 - Bunker kit render came out mirrored against the ref: seen from the front (-Z) prop +X is screen LEFT; place left/right details by screen side before modelling (2026-12-04).
 - No red streaks/patches on props (they read as blood, moderation history): rust = 'laminate' brown, soft and wide (2026-12-04).
 - Underground rooms: carve terrain air well above the ceiling (voxel smoothing pulls a box top down ~2 studs into the room); a heightfield mound must not keep faces across a doorway.
 - Studio dev shots (DevShot) must start at the player's head, not the camera (the Scriptable test camera fails the server's origin check).
+- Edit-mode execute_luau keeps a ModuleScript's first require cached: after a Rojo sync, require a :Clone() (and anything it requires) or you test the old code (the scan kept offering a removed Coachgun choke) (2026-12-04 gunsmith).
+- GetPartsInPart missed welded attachment pieces in Edit (false FLOATs); for fit checks use an exact box overlap (separating axes) on the parts' CFrames (tools/gunsmith/attach_scan.luau) (2026-12-04).
+- Never PivotTo the player into furniture in a solo test: the fling killed the character and ended the match (back to Lobby); walk them in with Humanoid:MoveTo from open floor (2026-12-04).
+- A scripted camera screen owns the frame: hold other ScreenGuis that draw over it (RoundFlow banners, AdminPanel badge) and look at the frame edges for props; after a material change, recapture before calling it done (2026-12-04 gunsmith, lead).
+- luaucheck passes a call to a local function defined further down the file (it is nil at call time): new helpers go ABOVE every function that calls them; open AND close a UI in Play before calling it done (2026-12-05 gunsmith: leaving the bench crashed).

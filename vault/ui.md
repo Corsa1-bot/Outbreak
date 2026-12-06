@@ -68,6 +68,7 @@
 - Press GUI in Play tests: Studio MCP `user_mouse_input` by instance path (VirtualInputManager blocked).
 
 ## Outbreak UI ideas log
+- 2026-12-04 gunsmith bench (`UI/Gunsmith`): E at the Garage bench eases the camera to a 12-deg-tilted bird's-eye view of the red mat; guns lie right side up, gun 1 toward the wall. A callout per part slot (box with + / tick, slot name, part name) with a leader line to a ring on the gun: OPTIC + MUZZLE above, UNDERBARREL + MAGAZINE below. Right panel: gun tabs (1/2), slot tabs, up to 3 part rows (price gold / OWNED khaki / FITTED green / TURN ON POWER red), desc, +/- stat bars, BUY / EQUIP / REMOVE, LEAVE [E], a health bar (the HUD is off while here). Clicking the gun near a slot opens it.
 <!-- Append design ideas, refs, approved/rejected looks here, newest last. -->
 - 2026-11-20 B: Phase 1 look = flat frames, Oswald Bold/Regular (Theme.Font/Body), Ink bg, off-white text, khaki accent, one red (health bar, round flash, short underline under OUTBREAK). Layout in 1920x1080 px per corner group + UIScale (`UI/Scale`).
 - 2026-11-20 B: Weapon icons = flat silhouettes in ViewportFrames (Ambient white, LightColor black) from the same model the viewmodel uses, so icons swap automatically when Models land.

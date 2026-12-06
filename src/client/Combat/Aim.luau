@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Spring = require(ReplicatedStorage.Shared.Modules.Spring)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
+local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
 local Settings = require(script.Parent.Parent.Settings)
 
 local player = Players.LocalPlayer
@@ -46,6 +47,11 @@ function Aim.zoom()
 	if type(held) == "table" and held.Scope then
 		return held.ScopeZoom or SCOPE_ZOOM
 	end
+	-- a bench optic (Config/Attachments Zoom)
+	local fitted = type(held) == "table" and Gunsmith.cfg(player, player:GetAttribute("Weapon")).SightZoom
+	if fitted then
+		return fitted
+	end
 	local sight = player:GetAttribute("Sight")
 	if type(sight) ~= "string" then
 		return IRON_ZOOM
@@ -55,8 +61,9 @@ end
 
 -- Call once per frame (Viewmodel does). `allowed` = false while reloading, knifing, in menus.
 function Aim.update(dt, allowed)
-	local held = Weapons[player:GetAttribute("Weapon")]
-	local gunSpeed = type(held) == "table" and held.AdsSpeed or 1
+	local key = player:GetAttribute("Weapon")
+	local held = type(Weapons[key]) == "table" and Gunsmith.cfg(player, key) or nil
+	local gunSpeed = held and held.AdsSpeed or 1
 	amount.speed = BASE_SPEED * gunSpeed * (player:GetAttribute("AimSpeedMult") or 1)
 	amount.target = (Aim.held and allowed and not Aim.blocked) and 1 or 0
 	local a = math.clamp(amount:update(dt), 0, 1)

@@ -35,6 +35,9 @@ local DistantShot = require(script.Parent.DistantShot)
 local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
 local Quality = require(script.Parent.Quality)
 local HeldGun = require(ReplicatedStorage.Shared.Modules.HeldGun)
+local AttachModels = require(ReplicatedStorage.Shared.Modules.AttachModels)
+local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
+local ShotMod = require(script.Parent.ShotMod)
 local Diag = require(script.Parent.Parent.Diag)
 
 local me = Players.LocalPlayer
@@ -260,7 +263,8 @@ local function tracer(from, to)
 	table.insert(flying, { p, from, dir, len, os.clock(), clamp(len / 600, 0.04, 0.12) })
 end
 
-local function flash(at)
+local function flash(at, k)
+	k = k or 1
 	local p = table.remove(spareFlashes)
 	if not p then
 		p = Instance.new("Part")
@@ -273,6 +277,8 @@ local function flash(at)
 		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 180, 90), 12, 3, false
 		l.Parent = p
 	end
+	p.Size = Vector3.one * 0.3 * k -- (a suppressor: a small flash at its tip)
+	p.PointLight.Brightness = 3 * k
 	p.Position = at
 	p.Parent = workspace.CurrentCamera
 	task.delay(0.05, function()
@@ -769,11 +775,14 @@ function Others.start()
 		if char then
 			rigOf(char).kick = 1
 		end
-		flash(from)
+		-- their gunsmith muzzle device (attrs on the shooter, or on a Dev teammate rig): flash size + sound (FX/ShotMod)
+		local src = if typeof(data.shooter) == "Instance" and data.shooter:IsA("Player") then data.shooter else char
+		local mod, flashK = ShotMod.of(src, data.gun)
+		flash(from, flashK)
 		local cfg = Weapons[data.gun]
 		local fire = cfg and cfg.Fire or "PistolFire"
 		-- far away: the shot's distant layer (low-passed boom + tail, to 400 studs), crossfaded with the near one
-		DistantShot.play(data.gun, fire, from)
+		DistantShot.play(data.gun, fire, from, mod and mod.far)
 		if data.area then
 			return -- the round / bolt / arc / gust and its (near) sound come from FX/WeaponFX
 		end
@@ -783,6 +792,7 @@ function Others.start()
 			if s and near < 0.999 and s:IsA("Sound") and s.IsPlaying then
 				s.Volume *= near
 			end
+			ShotMod.treat(s, fire, mod)
 		end
 		for _, to in data.ends or {} do
 			if typeof(to) == "Vector3" then
@@ -799,15 +809,45 @@ function Others.start()
 	local gunsPruneAt = 0
 	-- src = the player (or a Dev teammate rig) whose Skin_<name> attr says the skin (#515). The model is built whole
 	-- here, so one Skin.apply covers every part; a skin change re-applies (Skin.apply clears its own textures first).
+	-- the gunsmith parts on a gun (player attrs Att_<gun>_<slot>, Shared/Modules/Gunsmith) as one comparable key,
+	-- cached per teammate and dropped when one of their Att_ attrs changes (read every frame per teammate)
+	local attCache = setmetatable({}, { __mode = "k" })
+	local function attKey(src, want)
+		local c = attCache[src]
+		if not c then
+			c = {}
+			attCache[src] = c
+			src.AttributeChanged:Connect(function(name)
+				if name:sub(1, 4) == "Att_" then
+					table.clear(c)
+				end
+			end)
+		end
+		local hit = c[want]
+		if not hit then
+			local ids = Gunsmith.fitted(src, want)
+			hit = { (ids.Optic or "") .. "|" .. (ids.Muzzle or "") .. "|" .. (ids.Under or "") .. "|" .. (ids.Mag or ""), ids }
+			c[want] = hit
+		end
+		return hit[1], hit[2]
+	end
 	local function syncGun(char, src)
 		local want = char:GetAttribute("Holding")
 		local skin = want and src:GetAttribute("Skin_" .. want) or nil
+		local att, ids = "", nil
+		if want and type(Weapons[want]) == "table" then
+			att, ids = attKey(src, want)
+		end
 		local g = guns[char]
 		if g and g.name == want and (g.model == nil or g.model.Parent == char) then
 			if g.model then
 				if g.skin ~= skin then
 					g.skin = skin
 					Skin.apply(g.model, skin, want)
+				end
+				if g.att ~= att then
+					g.att = att
+					AttachModels.apply(g.model, want, ids or {})
 				end
 				return
 			end
@@ -826,8 +866,11 @@ function Others.start()
 		if model then
 			model:SetAttribute("Weapon", want)
 			Skin.apply(model, skin, want)
+			if ids and next(ids) then
+				AttachModels.apply(model, want, ids)
+			end
 		end
-		guns[char] = { name = want, model = model, skin = skin, retryAt = os.clock() + 1 }
+		guns[char] = { name = want, model = model, skin = skin, att = att, retryAt = os.clock() + 1 }
 	end
 	local function pruneGuns(now)
 		if now < gunsPruneAt then

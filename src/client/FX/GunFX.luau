@@ -319,13 +319,10 @@ function GunFX.shot(gun)
 	ShotMod.play(gun.name, LAYERS[gun.name] or { Weapons[gun.name].Fire or "PistolFire" }, mod)
 	-- the room or the night answers: a distant report outside, a short slap indoors (not every auto round)
 	local now = os.clock()
-	if now - lastTail > 0.22 then
+	-- (a suppressed shot has none: the tails are Delay sounds, so a volume scale on them never applied)
+	if now - lastTail > 0.22 and not (mod and mod.kind == "Suppressed") then
 		lastTail = now
-		local tailName = INDOOR[Look.zone or 0] and "GunTailIn" or "GunTailOut"
-		local tail = Sfx.play(tailName)
-		if mod then
-			ShotMod.scale(tail, tailName, mod.tail)
-		end
+		Sfx.play(INDOOR[Look.zone or 0] and "GunTailIn" or "GunTailOut")
 	end
 	if gun.smoke then
 		gun.smoke:Emit((gun.Pump or gun.Barrels) and 5 or 2)

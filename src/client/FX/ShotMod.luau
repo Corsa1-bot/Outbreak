@@ -13,11 +13,11 @@ local ShotMod = {}
 -- 2026-12-06 (user: "terrible ... a pitch change is not what we need, new silencer noise per gun"): a suppressed shot is
 -- now a real suppressed recording per gun (SUPP: family + pitch + volume ~ -6 dB under that gun's own report, measured in
 -- Play) + the gun's own mechanism (bolt / action / belt) + a faint muffled ghost of its report so each gun still sounds
--- like itself. A compensator keeps the gun's report and adds a sharp per-gun crack (CompCrack) and a longer tail.
--- tail = room-tail volume, far = distant-layer gain (FX/DistantShot), ghost = the muffled report's volume
+-- like itself. A compensator: the gun's report louder and brighter + a sharp per-gun crack (CompCrack).
+-- far = distant-layer gain (FX/DistantShot), ghost = the muffled report's volume (suppressed: no room tail, FX/GunFX)
 ShotMod.KIND = {
-	Suppressed = { kind = "Suppressed", tail = 0.3, far = 0.2, ghost = 0.2, ghostEq = { 0, -8, -30 } },
-	Comp = { kind = "Comp", vol = 1.12, tail = 1.3, far = 1.1, eq = { 0, 1, 4 } },
+	Suppressed = { kind = "Suppressed", far = 0.2, ghost = 0.2, ghostEq = { 0, -8, -30 } },
+	Comp = { kind = "Comp", vol = 1.12, far = 1.1, eq = { 0, 1, 4 } },
 }
 
 -- per gun: suppressed family (Config/Sounds Supp*), its volume and pitch; crack = the compensator crack's volume.
@@ -121,14 +121,6 @@ function ShotMod.play(gun: string, layers: { string }, mod, at: any?, gain: numb
 		add(Sfx.play("CompCrack", at), "CompCrack", SUPP[gun].crack, SUPP[gun][3] * 1.04)
 	end
 	return out
-end
-
--- scale one playing Sfx copy's volume (the room tail)
-function ShotMod.scale(sound: Instance?, name: string, k: number)
-	local s = live(sound, name)
-	if s then
-		s.Volume *= k
-	end
 end
 
 return ShotMod

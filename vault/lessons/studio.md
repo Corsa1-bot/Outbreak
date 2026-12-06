@@ -1,0 +1,25 @@
+# Lessons: Studio, MCP, testing, uploads
+
+## Driving Studio
+- Simulated keys (user_keyboard_input) don't reliably reach a running game: every ability / swing / prompt gets a Studio-only Dev hook (DevAbility, DevSwing, DevSlash, DevShot, DevPrompt = "<window name>", DevBunker) and is tested through it. A prompt with no hook can't be tested (window repair: PromptShown never fired).
+- execute_luau `require` is a fresh module copy (Upgrades.stat() reads Defaults): test effects through real paths (Dev hooks, remotes, attrs like MaxHealth / AimSpeedMult). Edit-mode execute_luau caches a module's first require: after a Rojo sync require a :Clone() (and what it requires) or you test old code.
+- Flip a live client setting: FireServer SaveSettings { Id = v }, then FireServer Settings; the server reply reaches the live module (Net.on).
+- DevShot starts at the player's head, not the camera (a Scriptable test camera fails the server's origin check).
+- Never PivotTo the player into furniture in a solo test (the fling kills them and ends the match): walk in with Humanoid:MoveTo from open floor.
+- Fake a death in solo: SecondWindPending = true (keeps the match alive) + Health 0 + DevRound.
+- Boss / zombie "stuck" tests: locked zones are unreachable by design; /open the map first.
+- Test logs: a StringValue under PlayerGui is wiped on respawn; keep probe logs in ReplicatedStorage. Runs > ~60 s: task.spawn on the server writing _G.__log, read with short calls.
+
+## Measuring
+- Camera numbers: mouse input leaks in; bind MouseDeltaSensitivity = 0 at Camera-5 first. Probe at RenderPriority.Last.
+- Script cost: ScriptProfilerService from a Client execute_luau (ClientStart(player, hz) / ClientStop / ClientRequestData + OnNewData, DeserializeJSON -> Categories / Nodes / Functions, TotalDuration in SECONDS). Studio caps Play at 60 fps, so frame dt hides cost: compare script ms/frame, PhysicsStepTimeMs, part counts.
+- Stats.RenderCPU/GPUFrameTime barely move at the 60 fps cap: judge perf changes by what they remove (shadowed lights, shadow casters, bloom, emitters), not Studio frame ms.
+- Fake ping: settings().Network.IncomingReplicationLag = 0.15-0.3 for anything client-predicted; set it back to 0.
+- AlwaysOnTop BillboardGuis render NOTHING in Studio Play captures (AlwaysOnTop = false shows): world-anchored UI is judged in Play, not captures.
+- Studio never saves data (StudioAccessToApisNotAllowed -> NoSave): "unlocks aren't permanent" in Studio is that. Save tests: workspace DevMockSave = true (+ DevAsPlayer = true for a plain player) set in Edit BEFORE Play; hooks DevRejoin / DevLockTest / DevReceipt / DevDump; offline `lune run tools/tests/save_core.luau`. Clear both attrs after; never save_place with them on.
+- Battle pass / progress UI: test at tier > 0 (/passxp, /money).
+
+## Uploads + Open Cloud
+- Open Cloud uploads need the file's folder approved in Assistant Settings -> MCP Permissions, per folder (a worktree's tools/vo/out was refused). Ship with Id = 0 and hand the user the path.
+- upload_image 2 at a time (a 10-image batch timed out and dropped the Studio connection).
+- Game title = the root place's displayName (PATCH universes/{u}/places/{p}?updateMask=displayName); the universe displayName PATCH is ignored.

@@ -20,7 +20,7 @@ Still list "not checked" honestly (sounds by ear, 2+ players, phone…). The lea
 ## Process (user, 2026-11-27: "do 1,2,3,4,5 and 6 and add suggested loops") — every session
 1. **ONE Studio checkout, never restart Rojo.** Rojo always serves `C:/Users/yaq/RobloxProjects/Outbreak-studio` (a detached git worktree) on 34872; the lead owns that process. NEVER stop or restart rojo (it drops the plugin and needs a click). To test: take your TestLock, commit (WIP is fine) on your branch, then `git -C C:/Users/yaq/RobloxProjects/Outbreak-studio checkout --detach --force <your-branch>`; Rojo syncs on its own. Live tuning = re-commit + re-checkout. Confirm the sync with execute_luau before trusting a test. When done: `git -C C:/Users/yaq/RobloxProjects/Outbreak-studio fetch origin` then `checkout --detach --force origin/main`, then clear your TestLock. Only if Studio shows a Rojo error, message the lead.
 2. **Screenshot first** for anything visual: build ONE piece, send a screenshot for the user's OK, then build the rest.
-3. **Lessons file:** every user correction becomes one line in `vault/lessons.md` in the same turn. Read `vault/lessons.md` at the start of every task.
+3. **Lessons file:** every user correction becomes one line in its `vault/lessons/<topic>.md` in the same turn. Read the core `vault/lessons.md` at the start of every task, then only the topics its table names.
 4. **Cheap models for mechanical work:** clip scans, sync checks, frame/video studies, log reading, research → subagents with `model: "sonnet"` (or `"haiku"` for plain checks). Design, animation and code stay on the main model.
 5. **One Studio slot = the whole merge gate:** Play-check, clip scan, playtest-reviewer, PC check and console in one TestLock, not separate handovers.
 6. **Short reports to the lead (≤ 5 lines):** Done / Checked / Not checked / PR / Studio state.
@@ -28,7 +28,7 @@ Still list "not checked" honestly (sounds by ear, 2+ players, phone…). The lea
 ### Loops
 - **Smoke loop** (session `smoke`, cheap model): after every merge the lead pings it; it checks out `origin/main` in Outbreak-studio under TestLock SMOKE, Plays, screenshots the menu, LOADOUT, HUD in a match and one reload, compares them with `assets/smoke/baseline/`, and reads the console. FAIL → a GitHub issue labelled `smoke` (title names the lane + PR) and a message to that lane; PASS → a PR comment "smoke PASS".
 - **Every lane, at task start:** `gh issue list --label smoke --state open`, and fix your own smoke issues first.
-- **Lessons tidy** (scheduled, weekly): merges duplicates in `vault/lessons.md`, drops stale lines, opens a docs PR.
+- **Lessons tidy** (every PR via `tools/vault/size.py` in dawn-ship; weekly as a backstop): condense any vault/lessons/ or vault/review/ file over budget, keep every live rule.
 - **Anim Lab** (session `anim-lab`): study → Blender render → fix → render again, class by class.
 
 ## Phase 1 — Lane A

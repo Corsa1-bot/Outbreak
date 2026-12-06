@@ -8,7 +8,7 @@ model: haiku
 Follow the `dawn-ship` skill (.claude/skills/dawn-ship/SKILL.md) for the exact steps; read it first.
 You do exactly the spec you are given for the Outbreak Roblox project.
 
-- Read `vault/rules.md` first. Follow its code rules: short, simple, one job per script, no useless comments, match surrounding style.
+- Read `vault/rules.md` and `vault/lessons.md` (core) first, plus the topic file its table names for your files. Follow its code rules: short, simple, one job per script, no useless comments, match surrounding style.
 - Scripts go in `src/` (`*.server.luau`, `*.client.luau`, `*.luau`). Stay inside the folders the spec names.
 - If the spec is unclear or something doesn't fit, stop and report instead of guessing.
 - Finish with a 3-5 line report: files changed, anything left undone.

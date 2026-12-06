@@ -12,9 +12,12 @@ gh: `"$HOME/.tools/bin/gh"`.
 2. Edit files in `src/` (never scripts inside Studio; Rojo syncs from `../Outbreak-studio`).
    For multi-line edits use a Python script with `assert a in s` per replacement (tab indentation matters).
    Heredocs containing quotes can break bash: write the script with Write, run it.
-3. Compile: `lune run tools/anim/luaucheck.luau <files>`.
+3. Compile: `lune run tools/anim/luaucheck.luau <files>`. Vault budget: `python tools/vault/size.py` (condense anything it flags in this PR).
 4. Test with the `dawn-studio-test` skill. State the numbers you measured.
-5. Append non-obvious lessons to `vault/lessons.md` (`## <date> <topic> (#PR)`).
+5. Lessons: one terse line per non-obvious lesson in its `vault/lessons/<topic>.md` (rule + key name/number, no story;
+   cross-task rules in the core `vault/lessons.md`). A user complaint a reviewer could have caught: also a line in
+   `vault/review/<area>.md` + `vault/review/log.md`. A flow you had to work out: add/update a `.claude/skills/dawn-*` skill.
+   Last slice of a feature: condense that feature's lines in its topic file (keep every live rule).
 6. Commit with trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; push; `gh pr create` with a body
    listing what changed, what was checked in Studio, what was NOT checked, ending
    `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. Long bodies: `--body-file`.

@@ -20,25 +20,26 @@ ShotMod.KIND = {
 	Comp = { kind = "Comp", tail = 1.3, far = 1.1, eq = { -1, 0, 3 } },
 }
 
--- per gun: suppressed family (Config/Sounds Supp*), its volume and pitch; crack = the compensator crack's volume
+-- per gun: suppressed family (Config/Sounds Supp*), its volume and pitch; crack = the compensator crack's volume.
+-- Tuned in Play (sum of PlaybackLoudness x Volume): suppressed ~55% of the plain shot, compensated ~125%.
 local SUPP = {
-	Pistol = { "SuppPistol", 0.1, 1.04, crack = 0.12 },
-	Vandal = { "SuppPistol", 0.12, 1.12, crack = 0.14 },
-	Sovereign = { "SuppPistol", 0.26, 0.86, crack = 0.3 },
-	Warden = { "SuppPistol", 0.26, 0.88, crack = 0.3 },
-	SMG = { "SuppSMG", 0.15, 1.06, crack = 0.15 },
-	Rattler = { "SuppSMG", 0.14, 1.14, crack = 0.14 },
-	Speakeasy = { "SuppSMG", 0.17, 0.94, crack = 0.17 },
-	Patriot = { "SuppRifle", 0.19, 1.04, crack = 0.24 },
-	Brigand = { "SuppRifle", 0.18, 0.98, crack = 0.23 },
-	Kestrel = { "SuppRifle", 0.18, 1.1, crack = 0.23 },
-	Ranger = { "SuppRifle", 0.24, 0.88, crack = 0.3 },
-	Hammer = { "SuppRifle", 0.15, 0.84, crack = 0.2 },
-	MG = { "SuppRifle", 0.17, 0.86, crack = 0.22 },
-	Bulwark = { "SuppRifle", 0.24, 0.8, crack = 0.3 },
-	Longbow = { "SuppRifle", 0.28, 0.74, crack = 0.32 },
-	Shotgun = { "SuppRifle", 0.14, 0.78, crack = 0.2 },
-	Mauler = { "SuppRifle", 0.22, 0.82, crack = 0.26 },
+	Pistol = { "SuppPistol", 0.074, 1.04, crack = 0.026 },
+	Vandal = { "SuppPistol", 0.13, 1.12, crack = 0.046 },
+	Sovereign = { "SuppPistol", 0.5, 0.86, crack = 0.171 },
+	Warden = { "SuppPistol", 0.23, 0.88, crack = 0.082 },
+	SMG = { "SuppSMG", 0.05, 1.06, crack = 0.026 },
+	Rattler = { "SuppSMG", 0.072, 1.14, crack = 0.038 },
+	Speakeasy = { "SuppSMG", 0.094, 0.94, crack = 0.05 },
+	Patriot = { "SuppRifle", 0.15, 1.04, crack = 0.063 },
+	Brigand = { "SuppRifle", 0.17, 0.98, crack = 0.072 },
+	Kestrel = { "SuppRifle", 0.064, 1.1, crack = 0.027 },
+	Ranger = { "SuppRifle", 0.24, 0.88, crack = 0.102 },
+	Hammer = { "SuppRifle", 0.15, 0.84, crack = 0.063 },
+	MG = { "SuppRifle", 0.14, 0.86, crack = 0.059 },
+	Bulwark = { "SuppRifle", 0.2, 0.8, crack = 0.084 },
+	Longbow = { "SuppRifle", 0.31, 0.74, crack = 0.132 },
+	Shotgun = { "SuppRifle", 0.17, 0.78, crack = 0.089 },
+	Mauler = { "SuppRifle", 0.19, 0.82, crack = 0.091 },
 }
 ShotMod.SUPP = SUPP
 

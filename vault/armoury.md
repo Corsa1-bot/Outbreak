@@ -151,5 +151,6 @@ Use these for every new gun and when a current gun gets its art pass ("it all co
 - Eye relief (Attachments `Eye`): Mini 0.2, Tube 0.26, Holo 0.3, 4x 0.24, 6x 0.3; holo v2 ring circle 0.56 fills its wide window; a bigger holo window with thin walls reads right in ADS, a deep eye made a tunnel.
 - Lens SurfaceGuis draw even on parts hidden by LocalTransparencyModifier: switch fitted SurfaceGuis off while scoped (Viewmodel) or the 3D reticle shows in the 4x/6x lens view.
 - Gate: tools/gunsmith/attach_scan.luau in a Server task (writes _G) -> 60 sets, 4534 pieces, 0 findings with the 5 Claude Design kits (2026-12-05); side-view sheets per optic in the notes folder.
+- Base-on-rail gap checks: compare part boxes (base rear / bottom vs the support part's rear / top in Grip space). Raycasts lie here: attachment and gun parts are CanQuery false, and a base sunk 4 mm into the rail puts the ray origin inside it (ignored).
 - 4x/6x aim through a lens view (UI/Scope) past 0.85 aim: camera zoom would blow the gun model up, so the model's glass can't be the magnified view.
 - Recoil 2026-12-05: camera x1.5 / model x1.3 on all guns (was x1.3 / x1.15); Grip -25% kick/climb, Comp -30% climb -35% side, Suppressor -10%; the model kick takes the parts' Kick too.

@@ -1,0 +1,44 @@
+---
+name: dawn-design-part
+description: Make a DAWN weapon part or attachment (optic, suppressor, grip, muzzle, any gun add-on) in Claude Design and get it onto the guns - brief, build, pull the kit, convert to Luau parts, seat it, fit-scan it. Use for any new or redesigned attachment/weapon-part model. Whole new guns: the gun-designer agent.
+---
+
+# Claude Design weapon part -> game
+
+Read first: vault/lessons/weapons.md, vault/armoury.md "Gunsmith optics" + "Gun art rules".
+Project: "Outbreak 3D game asset kit" (resources.md has the link). Only the user can sign in to claude.ai: if the
+Browser pane shows the login page, ask the lead/user once and build nothing in Parts meanwhile unless told to.
+
+## 1. Brief (one model per message)
+- Name the real reference (CoD model + real-world one) and list its 3-5 read-at-a-glance shapes. Save the brief as
+  `assets/design/OutbreakGuns/brief-<part>.md` before sending.
+- Fixed frame: 1 stud per unit, Y up, -Z forward, origin = rail top centre at the rear end of the part's base.
+  Box / Cylinder (equal radii) / Sphere only; colours only through the kit's PAL slots.
+- Optics: root `OpticX` with one group `Body`; markers `EyeRear`, `EyeFront`, `Reticle`; the reticle is NOT modelled
+  (the game draws it on part `LensFront`); `root.userData.window` = the clear window. Nothing below y -0.0085 except
+  the rail-clamp jaw lips at x +-0.033. Small sights = two parts (rail-clamp base with a knob + body, PF style).
+- Give exact sizes (mm) scaled from a gun it must fit; ask for thin walls (~5 mm) and a low body.
+- Ask it to build now and to check its own renders (side, 3/4, rear-eye view).
+
+## 2. Pull the kit
+- In the project page run the `OmeletteService/GetFile` POST (JSON {projectId, path}); decode the base64 `content`
+  and splice it verbatim into `assets/design/OutbreakGuns/<kit>-kit.js` (ES module ending `export const KIT = {...}`).
+  No pull script exists; fetching to localhost is CSP-blocked.
+
+## 3. Convert
+`KIT_PREC=4 node tools/design/kit_to_parts.mjs assets/design/OutbreakGuns/<kit>-kit.js > src/shared/Config/<Kit>.luau`
+then restore the 3-line header. KIT_PREC=4 is required (3 decimals merged 1 mm details).
+Optics have NO bake step: AttachModels builds them at runtime from Config/OpticKit (parts named `Att<name>`).
+
+## 4. Seat + data
+- `src/shared/Config/Attachments.luau`: Name, Slot, Cost, Power?, Desc, Stats {AdsSpeed, AdsSpread, Falloff, Kick,
+  Climb, Pattern}, Zoom, Kit, Reticle (dot|tube|holo|chevron|scope), Eye, Cod. Compat table at the bottom
+  (rifles all, SMGs no 6x, shotguns the 1x set, pistols Mini only, Longbow/Bulwark/Coachgun none).
+- `src/shared/Modules/AttachModels.luau` seats it: owner = first of OWNERS {Slide, Mag, Bolt, Pump, Barrels} above it;
+  seat = rear-sight z + 0.02 on the highest sight-free part under the part's OWN base length; `SEAT_ON` (MG = FeedCover)
+  puts the rear on the cover's rear end. Per-gun tables: IRONS (hidden by any optic), FRONT (posts near the sight
+  line), EXTRA, SCALE, UNDER_Z, MUZZLE_EXTRA, UNDER_HIDE.
+- Anything hidden under the part: hide what rode on it too.
+
+## 5. Check (skill dawn-attachment-check), then ship (dawn-ship)
+Screenshot one part on 2 guns (side + first person) for the user's OK BEFORE building the rest of a set.

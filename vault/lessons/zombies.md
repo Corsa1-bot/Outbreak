@@ -1,0 +1,29 @@
+# Lessons: zombies, bosses, ragdolls, rounds, spawns
+
+## Movement + ownership
+- Zombies near a player went CLIENT-owned (ownership resets to auto when an assembly changes): Mover re-claims every 0.5 s (SetNetworkOwner(nil) when auto).
+- Never write a server-owned, unanchored root's CFrame on the client every frame (the boss crawled/froze then jumped; walking zombies froze on screen). Visual-only changes go on joints (Root Motor6D Transform); only ANCHORED roots (leaps) may be drawn from a shared curve. World/ZombieSmooth draws boss leaps only.
+- A/B smoothness: count frames each on-screen walking root moves, probed at RenderPriority.Last, player teleported away (/open first) so the horde keeps walking.
+- The boss's one colliding box is ~3x2x2 at HipHeight ~4: it meets things 3-6 studs up and steps onto anything lower; never too wide for doors.
+- Pits are data (Zombie/Pits: footprint, deck height, steps exit, rim spots): Mover.clear refuses lines over a pit edge, a PathfindingModifier (ZombiePit cost 12) routes round the rim, a trapped zombie is walked straight (Mover.walk) to the steps (the navmesh has no path up 0.75-stud steps). A new sunken floor = a new Pits entry. Test on zombies already in Chase.
+- Humanoid:ChangeState(FallingDown) works even with FallingDown disabled; getting up needs GettingUp enabled. Zombie states: Shared/Modules/Zombies.UNUSED_STATES.
+- Animator.EvaluationThrottled stayed false at 100-130 studs: don't count on engine animation LOD.
+
+## Bodies + kills
+- NEVER hide some of a character's parts for perf (LocalTransparencyModifier): merged drawing breaks (60 -> 4 fps, draw calls up). Bodies stay whole at every distance; a zombie is ~77 parts, placing and shadowing it is the cost.
+- Kills read at once: no stagger; the shooter's client runs the server's kill maths (Shared/Modules/Kill) and swaps in a local ragdoll the same frame (World/Ragdolls); the server ragdolls and gives the corpse to the killer (RagdollOwner). Ragdoll calls pause after 2 undos in 10 s or ping > 300 ms (a laggy link made an invisible horde pop up).
+- Posture variety = C0 offsets per zombie on the shared clip (+ random phase and pace).
+- BallSocketConstraint twist sign = +X rotation of Attachment1 vs Attachment0; R15 attachments have identity rotation (knee bend negative, elbow / hip flex positive); UpperAngle never limits bends about X.
+- Corpse piles: lifetime shrinks with bodies within 14 studs (Config.Zombies.CorpsePile), 24-body map cap.
+
+## Bosses
+- Splash is measured from a boss's surface (Blast reach()), the struck zombie takes the full centre share.
+- Boss core damage takes only a share of headshot upgrades and caps (Config/Boss HeadAddShare / WeakCap): check every new head upgrade against bosses.
+- Anything that sweeps workspace.Zombies checks the Boss attr (the nuke killed bosses).
+- Dead bosses stay anchored, every part CanCollide/CanTouch/CanQuery off, settled on the floor (a mid-leap death dropped into physics).
+
+## Rounds + spawns
+- Co-op spawns a group of one per player at different spawns (Rounds.groupSize / groupDelay).
+- Round 1: zombies start ~10 s after the intro (Rounds.FirstSpawnGap), ~19 s after joining.
+- Players spawn one Launch.play at a time: Launch.playAll -> Match.expect(#squad) sizes the formation first; slots = join order, kept for respawns.
+- Bleed-out pauses while a teammate revives you (DownedUntil pushed like Freeze).

@@ -1,0 +1,38 @@
+# Review checklist: map + world (A-D, F9). Sweeps: tools/review/sweep.luau, preship.md
+
+A. Placement
+- A1 Nothing floats, nothing sunk: floor items rest ON the floor, lying on a side at believable angles, near where they fell (a shelf, a counter), not scattered randomly.
+- A2 Nothing clips through walls/floors/ceilings; no part of one prop through another (car in a building, plank through a wall, hood through a booth).
+- A3 Wall items flush on the wall (posters, wall-buys, signs, panels), never in a doorway or over a frame.
+- A4 Cars, wrecks, barriers grounded: wheels on the ground, no sinking.
+- A5 Window frames fitted: centred on the opening, sill level, planks inside.
+B. Structure
+- B1 Rails/fences continuous: no gaps, posts on the floor/stairs, never cutting off a walkway or landing.
+- B2 Every opened door leads into a walkable room; floor under every door; no grass/terrain showing through floors.
+- B3 No doorway or route blocked by a seat, table, prop or collider (7+ wide clear).
+- B4 No single-sided / see-through meshes (roller doors, roofs), no z-fighting.
+- B5 Buyables fully block until bought (no walking through, no jumping over); visible door that opens.
+- B6 Climb-over: from every standable top near a zone/map edge (fences 7, skirt walls, dryers, jersey barriers, drums) a jump (JumpHeight 4, Ground Slam ~6) can't clear the next barrier: invisible cover to y 24 over seals and fence ends, no gap >= 1 stud. Run the climb scan, teleport-test the worst spots in Play.
+C. Detail
+- C1 Real-object meshes for small things (products, spills, posters, flyers): no bare boxes/cylinders, no stacked primitive "AI" displays.
+- C2 Glass is visible: tint + reflection, cracks on many panes, some smashed with jagged edges, shards on the floor below. Fridges included.
+- C3 Hero props read at a glance (compressor, fuse box, concession hut); the fuel pumps are the bar.
+- C4 Rooms not overcrowded: one story per corner, clear floor round the player path; no filler that doesn't belong (random kiosks, extra displays, stray tables).
+- C5 Apocalypse feel everywhere: smears, graffiti, damaged cars (doors open, smashed glass, smoke/fire on some, a few headlights on), flickering lights even after power, debris, police tape. (No red streaks that read as blood.)
+D. World
+- D1 Outside the playable area is never flat empty land: tree line with depth (layers, undergrowth, fog), roadside dressing, wrecks, fences, terrain shape, distant lights.
+- D2 Lighting: dark mood but readable, never pure black areas; no glare-white neon.
+- D3 Zombie origins make sense: plank windows / forest edge / fences, never an open gap a player can walk out of.
+- F9 Invisible colliders: list every CanCollide part with Transparency >= 0.9 in the walked zone (Structure.Colliders, PlayerWalls) and match each to a visible wall/fence; one with nothing visible behind it is a bug.
+- E1 Wall-buy outlines don't clip into walls, frames or props; readable from the zone entry; eye height.
+
+## Scripted sweeps (Server, read-only) - run BEFORE any walk
+- loose items (Spill*, Prop parts < 3 studs, posters, flyers, bins, chairs): raycast down from the bottom face; gap > 0.05 = FLOAT, sunk > 0.15 = SUNK. Wall items: gap to wall > 0.05 = OFF-WALL.
+- GetPartsInPart of every prop against wall/floor/ceiling parts = CLIP.
+- wall-buy boards: distance + overlap vs wall, door frames, other props (board or outline in a doorway = FAIL).
+- rails/fences: gaps > 0.5 between runs, posts not touching the floor/stair, rails cutting a walkway.
+- window sockets: frame centred on the opening, bottom on the sill, planks inside the frame.
+- invisible colliders (F9), climb scan (B6).
+
+## Walk (for what scripts can't judge)
+Walk with Humanoid:MoveTo between waypoints (every doorway, stair, aisle, alley; not reached in 6 s = BLOCKED). At each stop (~12 studs, room centres, buyables, power): eye height, 4 yaws + down 35 + up 30; camera pinned with BindToRenderStep, RequestStreamAroundAsync first.

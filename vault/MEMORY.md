@@ -15,5 +15,6 @@ Read ONLY the file your task needs. Add lessons to the right file in one terse l
 - [map-building.md](map-building.md): ALL map/environment work: Blender skill roblox-map-builder, Outbreak budgets, hook contract. Read before any map task.
 - [armoury.md](armoury.md): weapons roster + balance table, wall-buys per zone, mystery box rules/model, gun anim + sound rules. Any weapon or box work.
 - [preship.md](preship.md): offline + Studio-sweep gate that must be clean before upload / before the Play reviewer; fix by class; review rounds. Every map build.
-- [review.md](review.md): play-test review method + checklist built from the user's feedback (playtest-reviewer agent). Before reporting ANY map/visual work done.
+- [lessons.md](lessons.md): core rules every task reads + the task -> topic table for [lessons/](lessons/) (studio, code, zombies, map, weapons, viewmodel, melee, camera, ui, sound, cosmetics).
+- [review.md](review.md): play-test review scope + order (numbers first, changed area only); checklists in [review/](review/) (map, weapons, anim, feel, ui), history in review/log.md. Before reporting ANY map/visual work done.
 - [anim-study.md](anim-study.md): CoD reload study (beats, timings, what survives our simple arm) + Anim Lab Blender review loop. Any reload/viewmodel anim work.

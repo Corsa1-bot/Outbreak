@@ -1,0 +1,44 @@
+# Lessons: Luau + engine gotchas, replication, data, perf
+
+## Luau
+- `cond and a or b` with a nil/false `a` falls to `b` (a Credits-only skin sold for Money): use if-then-else.
+- luaucheck passes a call to a local function defined further down (nil at call time): helpers go ABOVE their callers.
+- Viewmodel.luau is at Luau's 200 top-level locals: new constants go inside functions or tables.
+- Never key a cache by Instance in a weak-keyed table (__mode "k"): entries vanish while the Instance lives (FX/Others rigs reset ~2x / 8 s). Strong table + prune when Parent is nil.
+- Our place has NO PlayerModule under PlayerScripts: FindFirstChild for optional default scripts (a WaitForChild stalled every spawn 2 s).
+
+## Engine
+- Sound:Stop() never fires Ended: anything cleaned up in Ended needs its own stop path.
+- Humanoid.Health is clamped to MaxHealth: set MaxHealth first.
+- FindFirstChild(joint, true) finds the Operator kit's PARTS named Waist / Neck / RightElbow...: find joints with IsA("Motor6D") over GetDescendants (a BallSocketConstraint of the same name answers too).
+- Motor6D.Transform read back is re-orthonormalised: compare with FuzzyEq, never ==.
+- A joint no Animator track drives keeps our last write: when blending against "the Animator's value", treat Transform == our last write as rest.
+- LinearVelocity Plane mode + PerAxis reads MaxPlanarAxesForce (Vector2), not MaxAxesForce. Fast ground moves (slide ~34, dash ~90 studs/s) clamp the root's up-speed while grounded.
+- GetPartBoundsInBox tests bounding boxes (the floor mesh "overlapped" every spawn box): clearance checks use GetPartsInPart or a Blockcast. GetPartsInPart misses welded pieces in Edit: fit checks use exact box overlap (tools/gunsmith/attach_scan.luau).
+- Reading an attachment's WorldPosition right after setting its root's CFrame gives LAST frame's value: compute from the root just placed (root.CFrame * offset).
+- Neon cylinders are solid discs; rings = ForceField cylinders. Pale amber neon reads lime under the grading: deep orange (235,70,15)/(255,130,40).
+- TextLabel.TextSize stops at 100: draw at 100 and UIScale the frame up.
+- UIStroke Thickness is NOT scaled by UIScale.
+
+## Replication + server authority
+- Movement / aim state lives only on the owner's client: send it (remote Pose -> char attrs); a client SetAttribute doesn't replicate.
+- Client local attribute writes (Mag / Reserve / Weapon prediction) stick until the server's value CHANGES: every refusal sends the server's values back (Combat resync -> Equip remote).
+- Never gate a server-driven prompt with a client Enabled toggle (the server's Enabled = true wins): draw the state instead (UI/ActionPrompt NOT YOURS).
+- Never replicate big cosmetic models from the server: clients build held guns from char attr Holding (Shared/Modules/HeldGun).
+- Rate gates are schedules (Combat.fireGate books slots, due += gap, JITTER 0.6 s; long-run cap exactly Rate), never per-shot spacing (a laggy link's clumps got thrown away).
+- A client can't see network ownership (ReceiveAge reads 0): hand-overs check themselves (drift > 0.8 stud / 15 deg = take it back).
+- Diagnostics: client errors reach the server (Client/Diag -> Services/ClientLog), refused shots counted by reason; admin /errors <player>. Read it first on any "it stopped working".
+
+## Data + Robux
+- PlayerData takes a session lock on load (Services/ProfileCore: waits for release, steals a dead lock after 150 s or a live one after 30 s) and stops writing once lost; without it lobby -> game teleports saved stale copies.
+- Robux: grant once per PurchaseId (kept in the record), return PurchaseGranted only after the save holding it landed (PlayerData.receipt); snapshots are deep copies.
+- Skills save OVERWRITES (no union) or a respec comes back.
+- Survivors.hurt takes a source ("boss") so boss-only modifiers work.
+- Restore Loadout: player attrs (Slot1/2, levels, held gun) survive LoadCharacter, so dying must strip guns to the starter (Combat.loadout) or nothing is missing and the offer (Services/Restore, only for guns noted at death) never shows.
+
+## Perf
+- Gate every per-frame visual on distance / screen (menu sitters posed every frame of a match = 0.23 ms).
+- Short-lived FX go through pools + FX/Quality caps (Fx.burst, blood, discs, casings, tracers, Sfx voices).
+- ReplicatedStorage.Models built in Play is never saved: bake in Edit (`require(game.ServerScriptService.Server.Build.BuildModels).bake()`), save_place, user publishes. Any REV / kit bump = bake again on main after merge.
+- Sfx templates load as a background job after Client/Preload's priority set (workspace PreloadOff = true = old order for A/B).
+- A build-time model fix must never stop server boot (#414 crashed it): before any build/boot PR, Play once, read the server console, check the menu.

@@ -17,29 +17,30 @@ local ShotMod = {}
 -- tail = room-tail volume, far = distant-layer gain (FX/DistantShot), ghost = the muffled report's volume
 ShotMod.KIND = {
 	Suppressed = { kind = "Suppressed", tail = 0.3, far = 0.2, ghost = 0.2, ghostEq = { 0, -8, -30 } },
-	Comp = { kind = "Comp", tail = 1.3, far = 1.1, eq = { -1, 0, 3 } },
+	Comp = { kind = "Comp", vol = 1.12, tail = 1.3, far = 1.1, eq = { 0, 1, 4 } },
 }
 
 -- per gun: suppressed family (Config/Sounds Supp*), its volume and pitch; crack = the compensator crack's volume.
--- Tuned in Play (sum of PlaybackLoudness x Volume): suppressed ~55% of the plain shot, compensated ~125%.
+-- Tuned in Play (sum of PlaybackLoudness x Volume): suppressed ~40-60% of the plain shot; a comp
+-- is a louder, brighter report + a crack you hear on the front of it.
 local SUPP = {
-	Pistol = { "SuppPistol", 0.074, 1.04, crack = 0.026 },
-	Vandal = { "SuppPistol", 0.13, 1.12, crack = 0.046 },
-	Sovereign = { "SuppPistol", 0.5, 0.86, crack = 0.171 },
-	Warden = { "SuppPistol", 0.23, 0.88, crack = 0.082 },
-	SMG = { "SuppSMG", 0.05, 1.06, crack = 0.026 },
-	Rattler = { "SuppSMG", 0.072, 1.14, crack = 0.038 },
-	Speakeasy = { "SuppSMG", 0.094, 0.94, crack = 0.05 },
-	Patriot = { "SuppRifle", 0.15, 1.04, crack = 0.063 },
-	Brigand = { "SuppRifle", 0.17, 0.98, crack = 0.072 },
-	Kestrel = { "SuppRifle", 0.064, 1.1, crack = 0.027 },
-	Ranger = { "SuppRifle", 0.24, 0.88, crack = 0.102 },
-	Hammer = { "SuppRifle", 0.15, 0.84, crack = 0.063 },
-	MG = { "SuppRifle", 0.14, 0.86, crack = 0.059 },
-	Bulwark = { "SuppRifle", 0.2, 0.8, crack = 0.084 },
-	Longbow = { "SuppRifle", 0.31, 0.74, crack = 0.132 },
-	Shotgun = { "SuppRifle", 0.17, 0.78, crack = 0.089 },
-	Mauler = { "SuppRifle", 0.19, 0.82, crack = 0.091 },
+	Pistol = { "SuppPistol", 0.074, 1.04, crack = 0.065 },
+	Vandal = { "SuppPistol", 0.13, 1.12, crack = 0.115 },
+	Sovereign = { "SuppPistol", 0.5, 0.86, crack = 0.428 },
+	Warden = { "SuppPistol", 0.23, 0.88, crack = 0.205 },
+	SMG = { "SuppSMG", 0.06, 1.06, crack = 0.065 },
+	Rattler = { "SuppSMG", 0.05, 1.14, crack = 0.095 },
+	Speakeasy = { "SuppSMG", 0.094, 0.94, crack = 0.125 },
+	Patriot = { "SuppRifle", 0.18, 1.04, crack = 0.158 },
+	Brigand = { "SuppRifle", 0.17, 0.98, crack = 0.18 },
+	Kestrel = { "SuppRifle", 0.064, 1.1, crack = 0.068 },
+	Ranger = { "SuppRifle", 0.17, 0.88, crack = 0.255 },
+	Hammer = { "SuppRifle", 0.15, 0.84, crack = 0.158 },
+	MG = { "SuppRifle", 0.14, 0.86, crack = 0.147 },
+	Bulwark = { "SuppRifle", 0.14, 0.8, crack = 0.21 },
+	Longbow = { "SuppRifle", 0.31, 0.74, crack = 0.33 },
+	Shotgun = { "SuppRifle", 0.17, 0.78, crack = 0.222 },
+	Mauler = { "SuppRifle", 0.19, 0.82, crack = 0.227 },
 }
 ShotMod.SUPP = SUPP
 
@@ -114,7 +115,7 @@ function ShotMod.play(gun: string, layers: { string }, mod, at: any?, gain: numb
 		return out
 	end
 	for _, name in layers do
-		add(Sfx.play(name, at), name, 1, nil, mod and mod.eq)
+		add(Sfx.play(name, at), name, mod and mod.vol or 1, nil, mod and mod.eq)
 	end
 	if mod and mod.kind == "Comp" and SUPP[gun] then
 		add(Sfx.play("CompCrack", at), "CompCrack", SUPP[gun].crack, SUPP[gun][3] * 1.04)

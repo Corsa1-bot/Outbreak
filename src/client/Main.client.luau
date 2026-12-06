@@ -76,6 +76,7 @@ require(World.NearOnly).start()
 require(World.BuySounds).start()
 require(World.BarrierSounds).start()
 require(World.ZombieBlock).start()
+require(World.StaleBody).start() -- a leftover copy of our own body (client-only) is swept
 require(World.ZombieFX)
 require(World.LastZombie)
 require(World.JumpSounds).start()

@@ -42,3 +42,4 @@
 - ReplicatedStorage.Models built in Play is never saved: bake in Edit (`require(game.ServerScriptService.Server.Build.BuildModels).bake()`), save_place, user publishes. Any REV / kit bump = bake again on main after merge.
 - Sfx templates load as a background job after Client/Preload's priority set (workspace PreloadOff = true = old order for A/B).
 - A build-time model fix must never stop server boot (#414 crashed it): before any build/boot PR, Play once, read the server console, check the menu.
+- Our own body can linger CLIENT-ONLY after the server destroys it (2026-12-06, never reproduced: menu Play / game over / round change clean). World/StaleBody sweeps a non-current model named after us after 3 s and logs "stale own body removed" (admin /errors): read that note for the cause.

@@ -72,7 +72,7 @@ local ALL = { "Root", "Waist", "Neck", "RightShoulder", "RightElbow", "RightWris
 -- upper-body poses (torso bladed to the right, the arms swung back left so the gun points straight ahead). The right
 -- arm angles were solved in Studio against the Operator rig (2026-12-03): shoulder (pitch, yaw, roll), elbow, wrist
 -- (pitch, 0, turn) putting the Grip at a target in root space with the barrel along a target line:
---   hip    grip (0.45, 0.65, -0.95), barrel level ahead      ADS    grip (0.3, 1.38, -0.8), barrel level ahead
+--   hip    grip (0.45, 0.65, -0.95), barrel level ahead      ADS    grip (0.1, 1.67, -0.51), optic at the eye, level
 --   sprint grip (0.2, 0.55, -0.7), barrel down and across    melee  grip (0.6, 0.8, -1), blade up and forward
 -- The left hand reaches the gun's LeftGrip by IK each frame (leftIK below); the left values here are its starting
 -- guesses and the pose when a gun has no LeftGrip.
@@ -83,7 +83,9 @@ local HIP = {
 }
 local ADS = {
 	Waist = turn(-28, 2), Neck = turn(28, -12, -10),
-	RightShoulder = arm(30, 61, -16), RightElbow = A(110), RightWrist = A(-46, 0, 32),
+	-- (re-solved 2026-12-06 on the Operator rig by forward kinematics: the holo's rear lens at (0.1, 1.97, -0.62), level
+	-- with the eyes, barrel level, no cant; the old grip (0.3, 1.38, -0.8) held the optic at the chin, review N5)
+	RightShoulder = arm(41.25, 86.75, -5.25), RightElbow = A(117.25), RightWrist = A(-68.25, 0, 53.5),
 	LeftShoulder = arm(34, -39, 0), LeftElbow = A(90), LeftWrist = I,
 }
 local SPRINT_UP = {
@@ -811,18 +813,21 @@ function Others.start()
 	-- here, so one Skin.apply covers every part; a skin change re-applies (Skin.apply clears its own textures first).
 	-- the gunsmith parts on a gun (player attrs Att_<gun>_<slot>, Shared/Modules/Gunsmith) as one comparable key,
 	-- cached per teammate and dropped when one of their Att_ attrs changes (read every frame per teammate)
-	local attCache = setmetatable({}, { __mode = "k" })
+	-- (strong keys, pruned with the guns: a weak-keyed entry went whenever Lua held no other reference to the player,
+	-- and each rebuild connected another AttributeChanged that never let go, lesson "Never key a cache by Instance")
+	local attCache = {} -- src -> { keys = { [gun] = { key, ids } }, conn }
 	local function attKey(src, want)
-		local c = attCache[src]
-		if not c then
-			c = {}
-			attCache[src] = c
-			src.AttributeChanged:Connect(function(name)
+		local e = attCache[src]
+		if not e then
+			e = { keys = {} }
+			e.conn = src.AttributeChanged:Connect(function(name)
 				if name:sub(1, 4) == "Att_" then
-					table.clear(c)
+					table.clear(e.keys)
 				end
 			end)
+			attCache[src] = e
 		end
+		local c = e.keys
 		local hit = c[want]
 		if not hit then
 			local ids = Gunsmith.fitted(src, want)
@@ -883,6 +888,12 @@ function Others.start()
 					g.model:Destroy()
 				end
 				guns[char] = nil
+			end
+		end
+		for src, e in attCache do
+			if not src.Parent then
+				e.conn:Disconnect()
+				attCache[src] = nil
 			end
 		end
 	end

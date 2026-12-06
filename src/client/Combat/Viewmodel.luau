@@ -1606,6 +1606,47 @@ do
 			gun.sight, gun.line, gun.ads = base.sight, base.line, base.ads
 		end
 		gun.optic = info.sight ~= nil
+		-- gun parts ahead of a 1x optic that show through the bottom / sides of its window while aimed (the Patriot's
+		-- handguard cap and birdcage in the holo, review M2): listed here by projecting the window's edges forward from
+		-- the eye, hidden while aimed (frame loop). Parts already see-through now (the muzzle flash) are left alone.
+		for p in gun.window or {} do
+			p.LocalTransparencyModifier = 0
+		end
+		gun.window, gun.windowHidden = nil, false
+		local optic = ids.Optic and Attachments.Items[ids.Optic]
+		if info.sight and info.lens and optic and (optic.Zoom or 1) < 2 then
+			local g = gun.model:FindFirstChild("Grip", true).WorldCFrame
+			local rear = info.sight.rear
+			local eye = rear + (rear - info.sight.front).Unit * (info.eye or gun.feel.sight)
+			local function box(part)
+				local cf = g:ToObjectSpace(part.CFrame)
+				local h = Vector3.zero
+				for _, ax in { cf.XVector * part.Size.X / 2, cf.YVector * part.Size.Y / 2, cf.ZVector * part.Size.Z / 2 } do
+					h += Vector3.new(math.abs(ax.X), math.abs(ax.Y), math.abs(ax.Z))
+				end
+				return cf.Position, h
+			end
+			local lc, lh = box(info.lens)
+			local folder = gun.model:FindFirstChild("Attachments")
+			local list = {}
+			for _, p in gun.model:GetDescendants() do
+				if p:IsA("BasePart") and p.Transparency < 0.9 and not (folder and p:IsDescendantOf(folder)) then
+					local c, h = box(p)
+					if c.Z + h.Z < lc.Z then
+						for _, z in { c.Z + h.Z, c.Z - h.Z } do
+							local t = (eye.Z - z) / (eye.Z - lc.Z) -- (> 1: the window's edges spread with distance)
+							if c.Y + h.Y > eye.Y - lh.Y * t and c.Y - h.Y < eye.Y + lh.Y * t and math.abs(c.X) - h.X < lh.X * t then
+								list[p] = true
+								break
+							end
+						end
+					end
+				end
+			end
+			if next(list) then
+				gun.window = list
+			end
+		end
 		if gun.sightTip and gun.optic then
 			gun.sightTip.Transparency = 1
 		end
@@ -2500,6 +2541,15 @@ local function update(dt)
 				hidden = aimed and piece.part.Name:match("^Lever") ~= nil
 			end
 			piece.part.LocalTransparencyModifier = hidden and 1 or 0
+		end
+	end
+	if gun.window then
+		local hide = a > 0.6 and not arms.scoped
+		if hide ~= gun.windowHidden then
+			gun.windowHidden = hide
+			for p in gun.window do
+				p.LocalTransparencyModifier = if hide then 1 else 0
+			end
 		end
 	end
 	if gun.Slide then

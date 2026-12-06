@@ -5,7 +5,7 @@
 -- Power = needs the map's power on to buy. Zoom = aim magnification (optics). Flash = muzzle flash size.
 -- Optics: Kit = the optic model (Config/OpticKit asset, from assets/design/OutbreakGuns/optics-kit.js), Reticle = what LensFront shows (AttachModels.reticle),
 -- Eye = eye relief in ADS (studs from the rear lens; else the gun's own Viewmodel FEEL sight), Cod = the CoD optic it copies.
--- Sound = per-shot sound treatment (FX/Sfx): "Suppressed" muffles, "Comp" adds a sharper crack.
+-- Sound = per-shot sound (FX/ShotMod): "Suppressed" = per-gun suppressed takes, "Comp" adds a sharp crack.
 local A = {}
 
 A.Slots = { "Optic", "Muzzle", "Under", "Mag" }

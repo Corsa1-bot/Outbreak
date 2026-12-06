@@ -84,8 +84,13 @@ local function playing()
 		and humanoid ~= nil and humanoid.Health > 0
 end
 
+-- the arms hide only while the view itself is taken (menu, spawn fly-in / spectate, results) or you're dead;
+-- panels over the game (settings, admin, the round card) keep them. Every flag re-checks: refreshing on only some
+-- left the arms hidden for good when a panel was open at the spawn hand-back.
 local function refreshShown()
-	Viewmodel.setShown(playing())
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	Viewmodel.setShown(not player:GetAttribute("InMenu") and not player:GetAttribute("CamOverride")
+		and not player:GetAttribute("InResults") and humanoid ~= nil and humanoid.Health > 0)
 end
 
 local Loadout = {}
@@ -189,7 +194,7 @@ Net.on("Equip", function(s)
 		end
 	end
 end)
-for _, attr in { "InMenu", "CamOverride", "InResults" } do
+for _, attr in { "InMenu", "CamOverride", "InResults", "Choosing", "InSettings", "InAdmin" } do
 	player:GetAttributeChangedSignal(attr):Connect(refreshShown)
 end
 

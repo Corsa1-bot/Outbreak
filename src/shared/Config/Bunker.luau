@@ -14,7 +14,7 @@ return {
 	NearRadius = 35,
 	-- beacons: turns per second; the siren wails once every Gap[1]..Gap[2] seconds while the alarm is on (never constant)
 	BeaconSpin = 0.55,
-	SirenGap = { 20, 30 },
+	SirenGap = { 16, 24 },
 	-- the health bar shows within this distance of the door (power on, door intact)
 	BarRange = 80,
 	-- Pack-a-Punch placeholder in the room (user: "dont create the pack a punch actual model yet"): E buys the held

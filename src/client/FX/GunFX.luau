@@ -316,9 +316,7 @@ function GunFX.shot(gun)
 	heat = math.min(heat + 1, 8)
 	-- a gunsmith muzzle device (suppressor / compensator) treats every layer and the tail (FX/ShotMod)
 	local mod = ShotMod.of(player, gun.name)
-	for _, layer in LAYERS[gun.name] or { Weapons[gun.name].Fire or "PistolFire" } do
-		ShotMod.treat(Sfx.play(layer), layer, mod)
-	end
+	ShotMod.play(gun.name, LAYERS[gun.name] or { Weapons[gun.name].Fire or "PistolFire" }, mod)
 	-- the room or the night answers: a distant report outside, a short slap indoors (not every auto round)
 	local now = os.clock()
 	if now - lastTail > 0.22 then

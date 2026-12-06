@@ -1,4 +1,58 @@
-# Last Stop: play-test review (bunker only, review B2: re-review of kit v6 / place v814, 2026-12-04)
+# Last Stop: play-test review (bunker only)
+
+## Re-review B3 (2026-12-06): Z2 rock colliders, after the switch to mesh collision
+
+MAP: Last Stop (bunker)  VERDICT: **PASS**  (re-checked: Z2 A1/F9 + B6 at the rocks; gates run: 3; walks: 23; images: 2)
+
+Only the B2 FAIL item was re-checked, plus what the fix touched (rock collision and the fence beside it). The other zones stay PASS from B2.
+
+| Zone | Verdict |
+|---|---|
+| Z1, Z3, Z4, Z5 | PASS (from B2, not touched) |
+| Z2 Fence notch + rocks | **PASS** (was FAIL A1/F9) |
+
+**What is in the place now (Edit)**
+- The old `Bunker.Colliders.Rock` cylinders are gone: `Structure.Bunker.Colliders` has 27 parts (SoffitStep x5, Shaft/Room/Landing walls, Piers, Head, Apron, Wing x2, Stairs), none of them a Rock.
+- No other rock-named part is left anywhere at x 150-200.
+- `Bunker.BunkerRocks` is 3 MeshParts split by colour (C0 / C1 / C2), all 18 boulders, each covering both clusters. All three are CanCollide and CanQuery, with CollisionFidelity PreciseConvexDecomposition, Transparency 0.
+  - C0: 40.32 x 18.61 x 23.70, top 16.77
+  - C1: 40.32 x 17.80 x 23.70, top 15.96
+  - C2: 37.27 x 17.82 x 22.97, top 16.77
+  - The tops are the boulders on the mound and coping, which can't be reached.
+- The visible rock on the playable side:
+  - North: x 173-176, z 61-66, top 1.22 (the old cylinder topped out at 1.5)
+  - South: x 173-177, z 90-95, top 0.78 (the old cylinder topped out at 1.6)
+
+**Static gate (Edit): collision vs the visible mesh**
+- Over x 166-184, z 54-70 and z 86-102 on a 0.25 grid (9490 cells, 1565 with rock collision), I compared the rock collision top (workspace ray) against the visible top (EditableMesh ray on the render mesh, plus ground).
+- Collision is never more than 0.3 above the visible surface: max 0.11 north, 0.02 south.
+- No visible rock lacks collision (0 cells).
+
+**Play walks (Solo LastStop, god, /open, Humanoid:MoveTo)**
+- At each grounded frame I took feet height against the highest visible surface under a 2 x 1 body footprint (9 rays, skipping parts with Transparency >= 0.9).
+- North: from the west (3 runs, including the B2 failing spot), from the north, from the south, over the top, and 2 diagonals. The jump runs used real jumps (ChangeState, rise 4.01).
+- South: from the west (3, including the B2 failing spot), from the north, from the south, over the top, and 2 diagonals.
+- Results:
+  - The worst grounded sample on a rock was 0.32 at (174.91, 62.00), on a landing frame. At rest on that spot the feet are 0.90 with visible rock at 1.22 under the body (-0.32).
+  - The 19 rest positions, checked afterwards in Edit against the visible mesh, all sit at or below it: worst -0.27. At the body centre the feet are within +0.02 of the visible rock.
+  - The B2 failing spots are fixed: (172.4, 62.6) now stops at feet -0.00 on asphalt (was 1.47-1.5), and (172.5, 93.7) also at feet -0.00 (was 1.6).
+  - Highest float anywhere in the runs: 0.27 at (174.7, 68.0-69.1), and 0.18 at (174.4, 87.4). Both are the edge of the invisible `Apron` collider, not a rock, and under the 0.3 limit.
+- img: `1796589040329-zz3a2u` (north), `1796589061687-utczdc` (south). Both show the player from eye height to the west, feet planted on the boulder with no gap.
+
+**B6 climb-over from the rocks**
+- `PlayerWalls.Edge_BunkerN/S` and `Edge_BunkerTipN/S` (PlayerWall group) give cover to y 24 over the fence and tips.
+- I climbed the rock top and pushed into the fence and tip with jumps, at JumpHeight 4 and at 7.5 (a Ground Slam ~6 stand-in with margin):
+  - North: feet reached 8.53, but z never went below 60.94 (the fence face is at 60.5).
+  - South: feet reached 7.93, but z never went past 95.08 (the fence face is at 95.5).
+- PASS.
+
+**Minor note (not blocking), re-measured:** the south wing foot at (178.04, 89.30) stands at feet -0.40 (was -0.41), and the north foot at (177.41, 66.97) at -0.11. Same as before; it still doesn't read as a hole.
+
+**Console:** only the known lines (NoSave, DetailPlacer, 203785492). No `[BunkerBuild]` CollisionFidelity warning.
+
+---
+
+## Review B2: re-review of kit v6 / place v814, 2026-12-04
 
 MAP: Last Stop (bunker)  VERDICT: **FAIL** (1 finding: rock colliders)  (zones walked: 5/5, stops: 14, images: 24)
 

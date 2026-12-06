@@ -2464,6 +2464,7 @@ local function update(dt)
 	local scoped = Scope.active()
 	if scoped ~= arms.scoped then
 		arms.scoped = scoped
+		GloveKit.hideAll(scoped) -- (block-fist glove pieces are reset every frame by GloveKit, not by the loop below)
 		for _, p in arms.model:GetDescendants() do
 			if p:IsA("BasePart") then
 				p.LocalTransparencyModifier = scoped and 1 or 0

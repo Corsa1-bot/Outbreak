@@ -370,6 +370,12 @@ end
 function GloveKit.clip(set)
 	clipped = set or {}
 end
+-- every block hand's pieces hidden (scoped in: the lens overlay is the view; the per-frame reset below would otherwise
+-- show the left fist's glove in a 4x lens, review B1 2026-12-05)
+local hideAll = false
+function GloveKit.hideAll(on: boolean)
+	hideAll = on
+end
 
 -- a block hand made after apply() ran (or a new one): dress it with the glove being worn
 function GloveKit.add(host: BasePart)
@@ -405,7 +411,7 @@ function GloveKit.apply(model: Model, g)
 			for host, list in blockOf do
 				host.LocalTransparencyModifier = 1
 				for _, p in list do
-					p.LocalTransparencyModifier = if clipped[p] then 1 else 0
+					p.LocalTransparencyModifier = if hideAll or clipped[p] then 1 else 0
 				end
 			end
 		end)

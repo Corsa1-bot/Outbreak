@@ -390,6 +390,18 @@ function AttachModels.layout(gun: string)
 		local c, h = extents(g, onto)
 		rearZ = c.Z + h.Z - 0.005
 		top, _, topPart = seat(rearZ)
+		-- and on the rear end of the strip it actually stands on (short and long bases): the cover's raised top strip
+		-- ends 4-12 mm ahead of the cover, and a base that runs past it shows a line of light (review A2r 2026-12-05)
+		for _, len in { 0.1, 0.2 } do
+			local _, _, under = seat(rearZ, len)
+			if under then
+				local uc, uh = extents(g, under)
+				if uc.Z + uh.Z < rearZ and uc.Z + uh.Z > rearZ - 0.03 then
+					rearZ = uc.Z + uh.Z - 0.002
+				end
+			end
+		end
+		top, _, topPart = seat(rearZ)
 	end
 	if topPart then
 		-- the part it stands on starts ahead of the old rear sight (MG feed cover): slide forward onto it
@@ -492,7 +504,9 @@ local function reticle(lens: BasePart, kind: string, face: Enum.NormalId?)
 	end
 	sg.LightInfluence = 0
 	sg.Brightness = 2
-	sg.CanvasSize = Vector2.new(200, 200)
+	-- square canvas pixels on any face shape (a 200 x 200 canvas stretched over the holo's wide lens drew its ring as a
+	-- rounded square, review B2 2026-12-05); scale sizes below stay in face fractions
+	sg.CanvasSize = Vector2.new(200, 200 * fh / fw)
 	sg.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 	sg.ClipsDescendants = true
 	local function circle(size, color, thick)
@@ -534,10 +548,11 @@ local function reticle(lens: BasePart, kind: string, face: Enum.NormalId?)
 		circle(0.1, C.dot) -- (a 2 MOA dot in a round window; 0.07 read ~5 px in ADS)
 	elseif kind == "holo" then
 		-- the CoD / EOTech ring-dot: a 1 MOA dot inside a 65 MOA ring with four short ticks on it
-		-- (ring 0.56 of the lens width = ~0.9 of its height: it fills the v2 holo's wide window)
+		-- (ring 0.5 of the lens width = ~0.8 of its height: fills the v2 holo's wide window, ticks clear of its frame; 0.56
+		-- put the top and bottom ticks on the frame, review B3)
 		circle(0.045, C.dot)
-		circle(0.56, C.dot, 2)
-		for _, t in { { 0, -0.28, 0.012, 0.05 }, { 0, 0.28, 0.012, 0.05 }, { -0.28, 0, 0.05, 0.012 }, { 0.28, 0, 0.05, 0.012 } } do
+		circle(0.5, C.dot, 2)
+		for _, t in { { 0, -0.25, 0.012, 0.04 }, { 0, 0.25, 0.012, 0.04 }, { -0.25, 0, 0.04, 0.012 }, { 0.25, 0, 0.04, 0.012 } } do
 			bar(t[1], t[2], t[3], t[4], C.dot)
 		end
 	elseif kind == "chevron" then

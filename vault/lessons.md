@@ -12,6 +12,7 @@
 - Every new prompt / ability / swing gets a Studio Dev hook (DevPrompt, DevAbility...), or its real path can't be tested.
 - Before any build/boot change PR: Play once, read the server console, check the menu.
 - Moderation: no blood/gore-looking uploads or red streaks on props (the account got warned). No Call of Duty sound rips.
+- Brief every subagent with the worktree path for any file it writes (a reviewer told just "update REVIEW.md" wrote into the main checkout).
 - On any "it stopped working" report, read admin /errors <player> first.
 
 ## Read only what your task needs

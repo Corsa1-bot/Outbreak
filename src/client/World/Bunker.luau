@@ -29,27 +29,28 @@ local BEACON_NEAR = 320 -- the rotors spin within this distance of the camera (p
 local SY, DW, LEAF_H = 1.0, 4.1, 8.0 -- mirrors Build/BunkerBuild (prop-local)
 local RISE, RUN, Z0 = 0.739, 1.1, 5.0
 
--- the radio calls: subtitle chunks + spoken stretches measured off tools/vo/out/RadioBunker*.ogg (voice from 0.22 s)
+-- the radio calls: subtitle chunks + spoken stretches measured off tools/vo/out/RadioBunker*2.ogg (voice from 0.22 s)
 local LINES = {
 	Power = {
 		Sound = "RadioBunkerPower",
 		Chunks = {
-			{ 0.22, "Power's back." },
-			{ 1.94, "There's an old government bunker past the drive-in." },
-			{ 5.22, "Whatever's down there, you'll want it. Get to it." },
+			{ 0.22, "Power's back on." },
+			{ 1.76, "Listen, there's an old government bunker just past the drive-in..." },
+			{ 5.32, "Whatever's down there, you're gonna want it." },
+			{ 7.7, "Get moving." },
 		},
-		Words = { { 0.22, 0.96 }, { 1.94, 4.3 }, { 5.22, 6.16 }, { 6.34, 6.98 }, { 7.92, 8.56 } },
+		Words = { { 0.22, 1.34 }, { 1.76, 2.18 }, { 2.34, 5.06 }, { 5.32, 6.26 }, { 6.4, 7.26 }, { 7.7, 8.56 } },
 		VoiceEnd = 8.56,
 	},
 	Near = {
 		Sound = "RadioBunkerNear",
 		Chunks = {
-			{ 0.22, "That's the one." },
-			{ 1.94, "Door's sealed tight." },
-			{ 3.9, "Shoot it. Break it open." },
+			{ 0.22, "That's the one, right there." },
+			{ 2.32, "The door's sealed tight..." },
+			{ 3.66, "So shoot it, and break it open." },
 		},
-		Words = { { 0.22, 1.06 }, { 1.94, 2.96 }, { 3.9, 4.52 }, { 5.44, 6.22 } },
-		VoiceEnd = 6.22,
+		Words = { { 0.22, 1.02 }, { 1.22, 1.88 }, { 2.32, 3.48 }, { 3.66, 4.34 }, { 4.52, 5.44 } },
+		VoiceEnd = 5.44,
 	},
 }
 
@@ -146,15 +147,7 @@ local function wail()
 	if not h then
 		return
 	end
-	local s = Sfx.play("BunkerSiren", (h * CFrame.new(0, 13, 0)).Position)
-	if s then
-		-- one rise and fall: fade the tail out instead of a hard cut
-		task.delay(4.6, function()
-			if s.Parent then
-				TweenService:Create(s, TweenInfo.new(1.4, Enum.EasingStyle.Sine), { Volume = 0 }):Play()
-			end
-		end)
-	end
+	Sfx.play("BunkerSiren", (h * CFrame.new(0, 13, 0)).Position) -- (the klaxon's three blasts end by themselves)
 end
 
 local function sirenLoop()

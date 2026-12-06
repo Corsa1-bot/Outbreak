@@ -16,6 +16,7 @@
 - Hiding arm parts with LocalTransparencyModifier leaves SurfaceGuis / Decals (the watch dial) showing: hide those too and count GUIs in scans. Decals/Textures ignore their part's LocalTransparencyModifier.
 - Hand-speed gate reads the R6 glove pieces (it was blind since #475); the right block fist is tracked too.
 - Several hide reasons for one property = one function of all the flags, never nested save/restore (the pistol's watch dial lost its state after knife -> rifle -> pistol; Viewmodel leftGuis.sync).
+- ...and re-check it on EVERY flag that function reads or that gates nearby input (Loadout refreshShown: InMenu/CamOverride/InResults + Choosing/InSettings/InAdmin): a panel open at the spawn hand-back hid the arms for good.
 
 ## Teammate poses (FX/Others)
 - Operator arms ~2.2 studs (upper 1.06, fore 1.04, hand 0.17), legs 2.48: solve angles against the real C0/C1 chain (FK + search in a Client execute_luau) for a grip point and barrel line; never guess.

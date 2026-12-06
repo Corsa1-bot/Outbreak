@@ -790,11 +790,7 @@ function Others.start()
 		end
 		local near = DistantShot.near(from)
 		if near > 0.02 then
-			local s = Sfx.play(fire, from)
-			if s and near < 0.999 and s:IsA("Sound") and s.IsPlaying then
-				s.Volume *= near
-			end
-			ShotMod.treat(s, fire, mod)
+			ShotMod.play(data.gun, { fire }, mod, from, near)
 		end
 		for _, to in data.ends or {} do
 			if typeof(to) == "Vector3" then

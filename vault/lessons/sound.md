@@ -7,3 +7,6 @@
 - Sfx shots are Inverse roll-off, silent past 60 studs (FX/DistantShot covers far).
 - Measured: PSE metal slam 9116892160 has 0.63 s of silence before the hit (StartAt 0.6).
 - Footsteps skip during Slide/Dash, others' Pose slide flag, or above 1.4x sprint speed (World/Footsteps).
+- PlaybackLoudness ignores Volume: compare mixes by energy of sum(PlaybackLoudness x Volume) over ~6 shots each (random takes swing a single peak +-40%).
+- Muzzle devices (FX/ShotMod): suppressed = real suppressed takes (SuppPistol/SMG/Rifle, per-gun volume + pitch, ~55% of the plain shot) + the gun's own mechanism + a faint muffled ghost of its report; never a pitched / EQ'd copy of the normal shot (user: "terrible"). Comp = the report + CompCrack.
+- Radio calls: one flowing take, edge-tts -10% rate, MAX_PAUSE 0.42 (short sentences with ~1 s gaps read "too AI"). Alarms are harsh klaxon blasts (PSE Submarine Klaxon 2); a slowed siren moan read "mellow".

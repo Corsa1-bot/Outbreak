@@ -126,6 +126,14 @@ return {
 	MGBeltRattle = { Ids = { 9116339838, 9116340734 }, Volume = 0.16, Pitch = 1.25, Vary = 0.1, VolVary = 0.15, Length = 0.22 },
 	GunTailOut = { Id = 9114720370, Volume = 0.1, Pitch = 0.8, Vary = 0.02, VolVary = 0.1, Delay = 0.09 },
 	GunTailIn = { Id = 9113193651, Volume = 0.045, Pitch = 0.85, Vary = 0.02, VolVary = 0.1, Length = 0.6, Delay = 0.03 },
+	-- gunsmith muzzle devices (FX/ShotMod: per-gun volume + pitch on these). 2026-12-06 the user hated the old pitched /
+	-- EQ'd copy of the normal shot: suppressed = real suppressed takes (PSE "Silenced Pistol H&K SOCOM Mk 23" gas-burst /
+	-- more-bolt singles, "Silencer Crunchy Impact" 1-6 for long guns), each one clean single-pulse in Play
+	SuppPistol = { Ids = { 9119135785, 9119135796, 9119136142, 9119136124, 9119135228, 9119135485, 9119135495, 9119135779 }, Volume = 1, Vary = 0.02, VolVary = 0.06, Length = 0.45 },
+	SuppSMG = { Ids = { 9119134538, 9119134978, 9119134956, 9119134567 }, Volume = 1, Vary = 0.02, VolVary = 0.06, Length = 0.4 },
+	SuppRifle = { Ids = { 9119136817, 9119136875, 9119136819, 9119137181, 9119137179, 9119137194 }, Volume = 1, Vary = 0.02, VolVary = 0.06, Length = 0.6 },
+	-- compensator: the front crack of PSE "Revolver S&W .38 Snub Nose" singles (sharp, unused by any gun) on top of the report
+	CompCrack = { Ids = { 9118162970, 9118162702 }, Volume = 1, Vary = 0.02, VolVary = 0.06, Length = 0.16 },
 	MGBolt = { Id = 9116357355, Volume = 0.55, Pitch = 1, Vary = 0.03 },
 	MGBelt = { Id = 9116340511, Volume = 0.55, Pitch = 1, Vary = 0.03 },
 	-- money + doors (World/BuySounds)
@@ -226,12 +234,15 @@ return {
 	-- key-up squelch, only played while the voice is missing (PSE "Radio Squelches 32")
 	RadioSquelch = { Id = 9118021986, Volume = 0.35, Length = 0.8, Group = "UI" },
 	-- the Last Stop bunker (World/Bunker, user 2026-12-04): two radio calls in the round-1 radio voice (tools/vo/radio.py
-	-- GuyNeural +2% -8Hz -> tools/vo/out/RadioBunker*.ogg), played for everyone through UI/RoundIntro.radio
-	RadioBunkerPower = { Id = 119758757329725, Volume = 0.6, Group = "UI" }, -- "Power's back ... Get to it." (9.03 s clip)
-	RadioBunkerNear = { Id = 140400273795661, Volume = 0.6, Group = "UI" }, -- "That's the one ... Break it open." (6.69 s clip)
-	-- the alarm's wail, once every Config/Bunker SirenGap s while the power is on (never a constant loop): PSE "Siren On
-	-- Truck Various Versions 1", slowed into a low air-raid moan, cut to one rise and fall
-	BunkerSiren = { Id = 9119163479, Volume = 0.3, Pitch = 0.72, Length = 7, Near = 30, Far = 420, Group = "Ambience" },
+	-- GuyNeural -10% -8Hz -> tools/vo/out/RadioBunker*2.ogg), played for everyone through UI/RoundIntro.radio
+	-- 2026-12-06 re-read (user: the bunker calls sounded "wayyy too AI ... the way the vocal strings are put together"):
+	-- one flowing take per call, -10% rate, pauses capped at 0.42 s (MAX_PAUSE), like the round-1 intro
+	RadioBunkerPower = { Id = 106236574363741, Volume = 0.6, Group = "UI" }, -- "Power's back on ... Get moving." (9.03 s clip)
+	RadioBunkerNear = { Id = 72789041049725, Volume = 0.6, Group = "UI" }, -- "That's the one ... break it open." (5.91 s clip)
+	-- the alarm, once every Config/Bunker SirenGap s while the power is on (never a constant loop). 2026-12-06 the user:
+	-- the slowed truck-siren moan was "mellow", wanted "more hazardous": PSE "Submarine Alarm Klaxon 2" (three harsh
+	-- grinding ahooga blasts at 0 / 2.8 / 5 s, ends by itself at 7.5 s)
+	BunkerSiren = { Id = 9119662416, Volume = 0.85, Pitch = 0.95, Length = 7.6, Near = 30, Far = 450, Group = "Ambience" },
 	-- the door giving way: PSE "Metal Crash 2" (huge hollow metal impact + debris) over a low boom
 	BunkerBreach = { Id = 9116546326, Volume = 0.9, Pitch = 0.85, Near = 20, Far = 400 },
 	BunkerBreachBoom = { Id = 9125404320, Volume = 0.8, Pitch = 0.8, Near = 20, Far = 400 },

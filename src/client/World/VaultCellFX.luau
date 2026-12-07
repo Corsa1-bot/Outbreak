@@ -120,6 +120,15 @@ local function fieldMesh(m, mesh, texture: string): Part
 	return p
 end
 
+-- tint a field mesh: ForceField on a SpecialMesh takes its colour from SpecialMesh.VertexColor (Part.Color is ignored ->
+-- grey haze); values above 1 make it glow hotter
+local function tint(p: Part, col: Color3, gain: number)
+	local sm = p:FindFirstChildOfClass("SpecialMesh")
+	if sm then
+		sm.VertexColor = Vector3.new(col.R, col.G, col.B) * gain
+	end
+end
+
 -- size a field mesh: radius across (X/Z) and height (Y), in studs
 local function shape(p: Part, radius: number, height: number)
 	local n = p:GetAttribute("Natural")
@@ -358,6 +367,7 @@ function VaultCellFX.begin(m, col: Color3)
 	f.motes.Rate, f.motes.Enabled = 4, true
 	for _, p in { f.swirl, f.coilA, f.coilB, f.floorRing, f.doorRing } do
 		p.Color = deep
+		tint(p, deep, 2.5)
 	end
 	for _, b in f.ring do
 		b.Color = ColorSequence.new(deep)
@@ -426,11 +436,12 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	f.spin = (f.spin or 0) + dt * (1.5 + 9 * k)
 	f.swirl.CFrame = m.at * CFrame.new(B + Vector3.new(0, 0, -1.1)) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.Angles(0, f.spin, 0)
 	f.swirl.Transparency = 1 - 0.85 * swirlOn
+	tint(f.swirl, f.body or col, 1.8 + 2 * k)
 	local coilOn = ease(climax * 1.6)
 	f.coilA.CFrame = m.at * CFrame.new(0, 3.2, -0.3) * CFrame.Angles(0, f.spin * 0.45, 0)
 	f.coilB.CFrame = m.at * CFrame.new(0, 3, -0.3) * CFrame.Angles(0, -f.spin * 0.6 + 1.3, 0)
-	f.coilA.Transparency = 1 - 0.8 * coilOn
-	f.coilB.Transparency = 1 - 0.6 * coilOn
+	f.coilA.Transparency = 1 - 0.6 * coilOn
+	f.coilB.Transparency = 1 - 0.45 * coilOn
 
 	-- particles
 	f.motes.Rate = 4 + 40 * k

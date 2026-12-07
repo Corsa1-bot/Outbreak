@@ -10,7 +10,9 @@
 
 ## Textures + meshes
 - Grey-on-black textures for additive (LightEmission 1) beams / particles and ForceField patterns. Generate tileable ones in code (tools/fx/vault_tex.py: periodic sine noise -> filaments, ring band) and LOOK at them before upload (the first energy sheet was too faint: x1.7).
-- Scrolling energy = Beam Wrap + TextureSpeed, or ForceField material on a Part + SpecialMesh FileMesh with TextureId (animates by itself, tint = Part.Color, fade = Transparency). Not particle spam.
+- Scrolling energy = Beam Wrap + TextureSpeed, or ForceField material on a Part + SpecialMesh FileMesh with TextureId (animates by itself, fade = Transparency). Not particle spam.
+- ForceField on a SpecialMesh takes its colour from SpecialMesh.VertexColor (Vector3, > 1 = hotter), NOT Part.Color: untinted it reads as grey haze.
+- Pale element colours (Electric 176,146,255) burn to white under additive + Brightness: bodies use the hue at >= 0.8 saturation (VaultCellFX body()), only the thin core goes pale.
 - Custom VFX meshes from code: tools/fx/vault_meshes.py (Blender: coil ribbon, flat ring; U along the flow, both faces) -> GLB in an approved upload folder -> Open Cloud Model -> InsertService:LoadAsset on the Server reads MeshId + MeshSize -> SpecialMesh.Scale = wanted / MeshSize (FileMesh ignores Part.Size).
 - Flipbooks: fewest frames for the life, <= 30 fps, FlipbookStartRandom. Library first: FX/Lightning kit (arcs 13780092154, forks 15742179465, flare 10598374841), wisps 13013256540, light shaft 80374982610574, glow 16171607099.
 - Light shafts = 2 Stretch beams on a spinning lamp (shaft texture), Width 0.5 -> 3-6, Transparency 0.65+.
@@ -20,4 +22,5 @@
 - FX/Lightning.bolt: jagged path pinned at both ends, core + halo beams, forks, re-formed ~22/s; ONE lamp at a time (>= 0.2 s apart); sparks + crackle flipbook on the end; arc gap shrinks with k (1.4 s -> 0.05 s); zaps throttled >= 0.1 s.
 
 ## Budget + culling
+- Captures: the game camera grabs CameraType back mid-effect; hold it with BindToRenderStep (priority 2000) and unbind after. The server clock keeps running under DevVaultT (ClaimTime auto-returns the gun).
 - Rate x Lifetime per emitter <= ~400 desktop; <= 3 dynamic lights per effect; skip per-frame VFX work past ~80 studs (camera distance); FaceCamera beams for round shapes seen from the front.

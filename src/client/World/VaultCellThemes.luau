@@ -159,7 +159,7 @@ Themes.Electric = {
 			local p = api.rim(m, a)
 			local out = m.at:VectorToWorldSpace(Vector3.new(math.cos(a), math.sin(a), -0.6).Unit)
 			Fx.burst(f.kit.sparks, m.at * p, out, 3 + math.floor(8 * k))
-			f.sprayAt = now + (1.2 - 0.9 * k) * rng:NextNumber(0.5, 1.3)
+			f.sprayAt = now + math.max(1.2 - 0.9 * k, 0.12) * rng:NextNumber(0.5, 1.3) -- floored: tier III k > 1 (review T3)
 		end
 		-- the climax: volts leave the machine and strike the floor round it
 		if climax > 0 and now >= (f.outAt or 0) then

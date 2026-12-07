@@ -300,8 +300,6 @@ function VaultCell.start()
 				setState("Idle")
 				p:SetAttribute("InVault", nil)
 				local gun = workspace:GetAttribute("DevBenchGun") or "Pistol"
-				p:SetAttribute("Cell_" .. gun, tier > 1 and tier - 1 or nil)
-				p:SetAttribute("Element_" .. gun, tier > 1 and el or nil)
 				if not Combat.owns(p, gun) then
 					Combat.give(p, gun, 1) -- lost to an earlier untaken run (Config.ClaimTime)
 				end

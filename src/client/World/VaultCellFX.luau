@@ -309,7 +309,7 @@ local function alarmBeacons(m)
 end
 
 -- drive the beacons: on = 0..1 (fade), speed in turns/s, power scales the light
-local TILT = math.rad(35)
+local TILT = math.rad(58) -- out from the wall into the room (35 hugged the wall, review B1)
 local function runBeacons(m, on: number, speed: number, power: number, dt: number, reach: number?)
 	local f = m.fx
 	local cam = workspace.CurrentCamera
@@ -325,7 +325,9 @@ local function runBeacons(m, on: number, speed: number, power: number, dt: numbe
 		b.light.Range = reach or 26
 		b.light.Enabled = on > 0.01
 		for j, s in b.shafts do
-			s.tip.WorldPosition = at + (j == 1 and cf.LookVector or back.LookVector) * 9
+			-- 13 long into the room, but an upward shaft stops ~1.2 over the dome (it sits just under the ceiling)
+			local d = j == 1 and cf.LookVector or back.LookVector
+			s.tip.WorldPosition = at + d * (if d.Y > 0.05 then math.min(13, 1.2 / d.Y) else 13)
 			s.beam.Transparency = NumberSequence.new(1 - on * (j == 1 and 0.3 or 0.18), 1)
 		end
 		if on > 0.01 then
@@ -712,9 +714,12 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 			s.light.Brightness = s.base + pulse * 3 * alarmOn * (0.45 + 0.55 * climax) * (f.th.alarm or 1) ^ 2
 			s.light.Range = s.range + 8 * climax
 		else
-			local level, tintBy = f.th.lamp(s, i, f, dim, k, climax, now, dt, tick)
+			-- the room lamps see k capped at 1: a cold theme's lamps sinking further under tier drama let the red alarm
+			-- take the room (review T1: Ice III lamp R/B 5.5)
+			local kl = math.min(k, 1)
+			local level, tintBy = f.th.lamp(s, i, f, dim, kl, climax, now, dt, tick)
 			-- every lamp also flickers on its own, more often as it builds (user 2026-12-07 "room keeps flickering")
-			if tick and (s.fl or 0) <= 0 and rng:NextNumber() < 0.02 + 0.07 * k + 0.12 * climax then
+			if tick and (s.fl or 0) <= 0 and rng:NextNumber() < 0.02 + 0.07 * kl + 0.12 * climax then
 				s.fl = rng:NextNumber(0.04, 0.1 + 0.08 * climax)
 				s.flTo = rng:NextNumber(0.05, 0.45)
 			end
@@ -841,7 +846,7 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	if sh and w >= sh.from then
 		amp = math.max(amp, sh.gain * (0.1 + 0.3 * k + 0.4 * climax))
 	end
-	amp = math.min(amp * tier.shake, 0.85 * tier.shake)
+	amp = math.min(amp * tier.shake, 0.85 * tier.shake ^ 0.5) -- tier III tremble <= ~1.1 deg
 	if amp > 0 and now - f.shakeAt > 0.09 and near(m, tier.reach) then
 		f.shakeAt = now
 		FirstPerson.kick(rng:NextNumber(-amp, amp), rng:NextNumber(-amp, amp) * 0.7, rng:NextNumber(-amp, amp) * 0.4)
@@ -893,7 +898,7 @@ function VaultCellFX.blast(m)
 			boom.Volume *= 0.8 + 0.4 * (f.tier - 2)
 		end
 	end
-	local a = (f.th and f.th.blastKick or 0.6) * tier.blast
+	local a = math.min((f.th and f.th.blastKick or 0.6) * tier.blast, 1.4)
 	if near(m, tier.reach) then
 		FirstPerson.kick(rng:NextNumber(-a, a), a * 0.8, rng:NextNumber(-a, a) * 0.5)
 	end

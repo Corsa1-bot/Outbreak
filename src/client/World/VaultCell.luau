@@ -594,7 +594,7 @@ local function dissolve(g: Model)
 	local light = g:FindFirstChildWhichIsA("PointLight", true)
 	local at = (g:GetBoundingBox()).Position
 	local from, scale = g:GetPivot(), g:GetScale()
-	local red = Color3.fromRGB(255, 60, 40)
+	local red = Color3.fromRGB(220, 34, 12)
 	Sfx.play("VaultHiss", m.bore.att)
 	Sfx.play("VaultArc", m.bore.att)
 	local t0 = os.clock()
@@ -609,8 +609,10 @@ local function dissolve(g: Model)
 		end
 		local flick = math.random() < 0.5
 		if hl then
-			hl.FillColor, hl.OutlineColor = red:Lerp(Color3.new(1, 1, 1), flick and 0.5 or 0), red
-			hl.FillTransparency, hl.OutlineTransparency = 0.25 + 0.5 * u, 0.3 * u
+			-- red-hot, not pink: a deep orange-red fill that flickers toward yellow-white (white mixed into red read salmon)
+			hl.FillColor = red:Lerp(Color3.fromRGB(255, 200, 90), flick and 0.6 or 0)
+			hl.OutlineColor = Color3.fromRGB(255, 120, 40)
+			hl.FillTransparency, hl.OutlineTransparency = 0.1 + 0.6 * u, 0.3 * u
 		end
 		if light then
 			light.Color, light.Brightness = red, (flick and 4 or 1.5) * (1 - u)

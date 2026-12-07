@@ -16,7 +16,7 @@ local VaultCellDev = {}
 -- machine space (front -Z, floor y 0): eye, look-at
 local CAMS = {
 	front = { Vector3.new(2.5, 5, -13.5), Vector3.new(0, 2.6, -1) },
-	wide = { Vector3.new(7, 8.5, -16.5), Vector3.new(0, 3, 0) }, -- the room is ~28 wide, ceiling 11, stairs at -22
+	wide = { Vector3.new(-3.5, 8.5, -16), Vector3.new(0, 3, 0) }, -- the room is ~28 wide, ceiling 11, stairs at -22
 	close = { Vector3.new(1.4, 3.8, -7.5), Vector3.new(0, 3, -1.5) },
 	side = { Vector3.new(-11, 4.5, -7), Vector3.new(0, 3, -1) },
 	high = { Vector3.new(0.5, 7.4, -12), Vector3.new(0, 0, -3) },

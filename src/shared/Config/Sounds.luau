@@ -288,7 +288,6 @@ return {
 	VaultDone = { Id = 9125635650, Volume = 0.9, Pitch = 0.95, Vary = 0.02, Near = 10, Far = 90 },
 	-- round 3 (user 2026-12-07: "all sounds louder, more relevant, overlapping sfx while it runs, per upgrade"), all PSE,
 	-- envelopes checked in Play (PlaybackLoudness): loops are steady blocks, hits one clean peak
-	VaultKlaxon = { Id = 9119662649, Loop = true, Volume = 0.85, Pitch = 1, Near = 20, Far = 160 }, -- Submarine Klaxon 3, loops (3.4 s + 1.4 s blasts)
 	VaultDrone = { Id = 9114246115, Loop = true, Volume = 0.55, Pitch = 0.8, Near = 10, Far = 80 }, -- Electric Hum 15, steady
 	ElecBuzz = { Id = 9117073105, Loop = true, Volume = 0.6, Pitch = 1, Near = 8, Far = 80 }, -- Neon Zaps metallic buzz 7
 	ElecTesla = { Id = 9119992534, Loop = true, Volume = 0.6, Pitch = 1, Near = 8, Far = 90 }, -- Tesla Coil 2, sustained arcing

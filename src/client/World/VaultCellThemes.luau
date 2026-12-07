@@ -546,32 +546,25 @@ Themes.Fire = {
 }
 
 -- METAL --------------------------------------------------------------------------------------------------------------------
--- steel (user 2026-12-07: "the sparks coming off are terrible ... more clanking and actual sparks flying off the machine
--- with more mist around it"): a molten-hot seam on a cool steel field; heavy hammer CLANKS land all over the machine,
--- each one throws a shower of real sparks (thin white-hot lines, gravity, they land and skitter on the floor) with a
--- hot flash at the hit; steam rolls out round the machine's base; every hit draws the room's power (a brownout), a
--- heavy thrum in the climax; the release is a huge spark spray + a steam blast + a metal slam
+-- steel. Sparks remade twice on the user's word (2026-12-07: "the sparks are terrible", then "remake it entirely, look at
+-- the sparks other games use, more spread across the room with more gaps"): no particle showers. A pool of little
+-- ballistic sparks, each a body we move ourselves drawing a thin white-hot Trail; every hammer blow flings only a few,
+-- fast and wide, so each one reads on its own; they arc across the room, cool from white to orange to red, hit the
+-- floor / walls (raycast) and skip along before they die. Heavy CLANKS with a hot flash at the hit, steam rolling round
+-- the machine's base, every blow dips the room's power (a brownout), a heavy thrum in the climax; the release flings a
+-- big burst right across the room + a steam blast + a metal slam.
 local STEEL = Color3.fromRGB(128, 160, 212)
 local HOT = Color3.fromRGB(255, 196, 120)
+local SPARK_MAX = 80
+local SPARK_HOT = Color3.fromRGB(255, 250, 228)
+local SPARK_MID = Color3.fromRGB(255, 170, 60)
+local SPARK_COLD = Color3.fromRGB(200, 60, 18)
 local metalKit
 local function getMetalKit()
-	local sparkCol = colors(Color3.fromRGB(255, 252, 235), Color3.fromRGB(255, 206, 110), Color3.fromRGB(255, 120, 30))
 	metalKit = metalKit or {
-		sparks = Fx.emitter({ Texture = TEX.spark, LightEmission = 1, LightInfluence = 0, Brightness = 6, Color = sparkCol,
-			Size = keys(0, 0.34, 0.7, 0.26, 1, 0.08), Squash = NumberSequence.new(1.2), Transparency = keys(0, 0, 0.8, 0.1, 1, 1),
-			Orientation = Enum.ParticleOrientation.VelocityParallel, Lifetime = NumberRange.new(0.5, 1.3),
-			Speed = NumberRange.new(16, 36), SpreadAngle = Vector2.new(32, 32), Drag = 0.9, Acceleration = Vector3.new(0, -55, 0) }),
-		bounce = Fx.emitter({ Texture = TEX.spark, LightEmission = 1, LightInfluence = 0, Brightness = 5, Color = sparkCol,
-			Size = keys(0, 0.22, 1, 0.05), Squash = NumberSequence.new(1), Orientation = Enum.ParticleOrientation.VelocityParallel,
-			Lifetime = NumberRange.new(0.25, 0.6), Speed = NumberRange.new(4, 11), SpreadAngle = Vector2.new(75, 75), Drag = 1.5,
-			Acceleration = Vector3.new(0, -50, 0) }),
-		spray = Fx.emitter({ Texture = TEX.spark, LightEmission = 1, LightInfluence = 0, Brightness = 6, Color = sparkCol,
-			Size = keys(0, 0.36, 1, 0.08), Squash = NumberSequence.new(1.2), Orientation = Enum.ParticleOrientation.VelocityParallel,
-			Lifetime = NumberRange.new(0.6, 1.5), Speed = NumberRange.new(18, 42), SpreadAngle = ALL, Drag = 1,
-			Acceleration = Vector3.new(0, -55, 0) }),
 		flash = Fx.emitter({ Texture = "rbxassetid://10598374841", LightEmission = 1, LightInfluence = 0, Brightness = 3,
-			Color = ColorSequence.new(Color3.fromRGB(255, 236, 190)), Size = keys(0, 2.2, 1, 0.4), Transparency = keys(0, 0.1, 1, 1),
-			Lifetime = NumberRange.new(0.06, 0.1), Speed = NumberRange.new(0, 0), Rotation = ANY }),
+			Color = ColorSequence.new(Color3.fromRGB(255, 236, 190)), Size = keys(0, 1.6, 1, 0.3), Transparency = keys(0, 0.1, 1, 1),
+			Lifetime = NumberRange.new(0.05, 0.09), Speed = NumberRange.new(0, 0), Rotation = ANY }),
 		shards = Fx.emitter({ Texture = TEX.shard, LightEmission = 0.15, LightInfluence = 1, Size = keys(0, 0.3, 1, 0.2),
 			Transparency = keys(0, 0, 0.85, 0, 1, 1), Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(8, 18),
 			SpreadAngle = Vector2.new(80, 80), Drag = 1.5, Acceleration = Vector3.new(0, -30, 0), Rotation = ANY,
@@ -583,6 +576,93 @@ local function getMetalKit()
 			RotSpeed = NumberRange.new(-35, 35) }),
 	}
 	return metalKit
+end
+
+-- the spark pool: built per run (lives in f.own), every spark a pair of attachments + a thin Trail
+local function sparkPool(m, f)
+	if f.sparks then
+		return f.sparks
+	end
+	local host = Instance.new("Part")
+	host.Anchored, host.CanCollide, host.CanTouch, host.CanQuery, host.Transparency = true, false, false, false, 1
+	host.Size, host.CFrame = Vector3.one * 0.2, CFrame.new(m.at.Position)
+	host.Parent = Fx.folder
+	table.insert(f.own, host)
+	local pool = { live = {}, free = {}, params = roomParams(m) }
+	for _ = 1, SPARK_MAX do
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Parent, a1.Parent = host, host
+		local tr = Instance.new("Trail")
+		tr.Attachment0, tr.Attachment1 = a0, a1
+		tr.Lifetime, tr.MinLength, tr.FaceCamera = 0.07, 0, true
+		tr.LightEmission, tr.LightInfluence, tr.Brightness = 1, 0, 5
+		tr.Transparency = NumberSequence.new(0, 1)
+		tr.WidthScale = NumberSequence.new(1, 0.15)
+		tr.Enabled = false
+		tr.Parent = host
+		table.insert(pool.free, { a0 = a0, a1 = a1, tr = tr })
+	end
+	f.sparks = pool
+	return pool
+end
+
+-- fling n sparks from pos (world) roughly along dir, spread = cone looseness (0 tight .. 1 any way)
+local function fling(m, f, pos: Vector3, dir: Vector3, n: number, speed: NumberRange, spread: number)
+	local pool = sparkPool(m, f)
+	for _ = 1, n do
+		local sp = table.remove(pool.free)
+		if not sp then
+			return
+		end
+		local jitter = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-1, 1)) * spread
+		sp.p = pos
+		sp.v = (dir + jitter).Unit * rng:NextNumber(speed.Min, speed.Max)
+		sp.age, sp.life, sp.bounces = 0, rng:NextNumber(0.9, 2.2), 0
+		sp.a0.WorldPosition, sp.a1.WorldPosition = pos, pos + Vector3.yAxis * 0.06
+		sp.tr:Clear()
+		sp.tr.Color = ColorSequence.new(SPARK_HOT)
+		sp.tr.Enabled = true
+		table.insert(pool.live, sp)
+	end
+end
+
+-- move every live spark: gravity + drag, bounce off whatever it hits (floor skips, walls), cool, die
+local GRAV = Vector3.new(0, -48, 0)
+local function stepSparks(f, dt: number)
+	local pool = f.sparks
+	if not pool then
+		return
+	end
+	for i = #pool.live, 1, -1 do
+		local sp = pool.live[i]
+		sp.age += dt
+		local u = sp.age / sp.life
+		if u >= 1 or (sp.bounces >= 4) then
+			sp.tr.Enabled = false
+			table.remove(pool.live, i)
+			table.insert(pool.free, sp)
+			continue
+		end
+		sp.v = (sp.v + GRAV * dt) * (1 - 0.35 * dt)
+		local step = sp.v * dt
+		local hit = workspace:Raycast(sp.p, step, pool.params)
+		if hit then
+			local n = hit.Normal
+			sp.v = (sp.v - 2 * sp.v:Dot(n) * n) * (n.Y > 0.7 and 0.42 or 0.3)
+			if n.Y > 0.7 then
+				-- skipping along the floor: keep most of the slide, lose the bounce
+				sp.v = Vector3.new(sp.v.X * 1.4, sp.v.Y, sp.v.Z * 1.4)
+			end
+			sp.p = hit.Position + n * 0.04
+			sp.bounces += 1
+		else
+			sp.p += step
+		end
+		local w = 0.07 * (1 - 0.7 * u)
+		sp.a0.WorldPosition, sp.a1.WorldPosition = sp.p, sp.p + Vector3.yAxis * w
+		sp.tr.Color = ColorSequence.new(u < 0.35 and SPARK_HOT:Lerp(SPARK_MID, u / 0.35) or SPARK_MID:Lerp(SPARK_COLD, (u - 0.35) / 0.65))
+		sp.tr.Brightness = 5 * (1 - 0.6 * u)
+	end
 end
 
 -- where a hammer blow lands (machine space) + the way its sparks fly out
@@ -601,28 +681,24 @@ local function hitPoint(f, api, m)
 	end
 	local out = Vector3.new(p.X, 0, p.Z + 0.5)
 	out = out.Magnitude > 0.1 and out.Unit or Vector3.new(0, 0, -1)
-	return p, (out + Vector3.new(0, 0.55 + rng:NextNumber(0, 0.5), 0) + Vector3.new(rng:NextNumber(-0.3, 0.3), 0, -0.25)).Unit
+	return p, (out + Vector3.new(0, 0.45 + rng:NextNumber(0, 0.6), 0) + Vector3.new(0, 0, -0.3)).Unit
 end
 
-local function clank(m, f, api, k: number, big: boolean?)
+local function clank(m, f, api, k: number)
 	local kit = getMetalKit()
 	local p, dir = hitPoint(f, api, m)
-	local at, wdir = m.at * p, m.at:VectorToWorldSpace(dir)
-	Fx.burst(kit.sparks, at, wdir, (big and 60 or 22) + math.floor(40 * k))
+	local at = m.at * p
+	-- a handful, fast and wide: they cross the room with gaps between them
+	fling(m, f, at, m.at:VectorToWorldSpace(dir), 4 + math.floor(6 * k), NumberRange.new(20, 40), 0.55)
 	Fx.burst(kit.flash, at, Vector3.yAxis, 1)
-	-- they hit the floor and skitter a beat later
-	local land = m.at * Vector3.new(p.X + dir.X * 2.4, 0.06, p.Z + dir.Z * 2.4)
-	task.delay(0.22 + 0.1 * rng:NextNumber(), function()
-		Fx.burst(kit.bounce, land, Vector3.yAxis, 8 + math.floor(14 * k))
-	end)
 	if os.clock() - (f.clankAt or 0) > 0.07 then
 		f.clankAt = os.clock()
 		Sfx.play("MetalClank", at)
-		if rng:NextNumber() < 0.35 then
+		if rng:NextNumber() < 0.3 then
 			Sfx.play("MetalSizzle", at)
 		end
 	end
-	if rng:NextNumber() < 0.2 then
+	if rng:NextNumber() < 0.25 then
 		Fx.burst(kit.steam, m.at * Vector3.new(rng:NextNumber(-2.6, 2.6), 6.2, -0.5), Vector3.yAxis, 2)
 	end
 	-- each blow draws power: every lamp dips together
@@ -638,7 +714,7 @@ Themes.Metal = {
 	tail = 1.8, blastKick = 0.8,
 	motes = { Texture = TEX.sparkle, Color = colors(HOT, Color3.fromRGB(255, 150, 50)), Acceleration = Vector3.new(0, -2, 0),
 		Size = keys(0, 0.1, 1, 0), Brightness = 2 },
-	-- a pale steam mist on the floor round the machine (was a dark grey haze)
+	-- a pale steam mist on the floor round the machine
 	fog = { Color = ColorSequence.new(Color3.fromRGB(206, 212, 220)), LightEmission = 0.12, LightInfluence = 0.55,
 		Transparency = keys(0, 1, 0.3, 0.6, 1, 1) },
 	vent = { Color = ColorSequence.new(Color3.fromRGB(214, 220, 228)), LightEmission = 0.1, LightInfluence = 0.6 },
@@ -656,6 +732,8 @@ Themes.Metal = {
 		return level, 0.8 -- 0.5 cancelled to grey against the warm base lamps (review M1)
 	end,
 	begin = function(m, f, api)
+		f.sparks = nil
+		sparkPool(m, f)
 		-- steam rolling out round the machine's base
 		local base = Instance.new("Part")
 		base.Anchored, base.CanCollide, base.CanTouch, base.CanQuery, base.Transparency = true, false, false, false, 1
@@ -679,44 +757,43 @@ Themes.Metal = {
 		f.steam.Rate = 2 + 14 * k + 10 * climax
 		if now >= f.arcAt then
 			clank(m, f, api, k)
-			if climax > 0.3 and rng:NextNumber() < 0.6 then
+			if climax > 0.3 and rng:NextNumber() < 0.5 then
 				clank(m, f, api, k)
 			end
-			f.arcAt = now + math.max(0.95 - 0.8 * k - 0.06 * climax, 0.1) * rng:NextNumber(0.6, 1.4)
+			f.arcAt = now + math.max(0.95 - 0.75 * k - 0.05 * climax, 0.14) * rng:NextNumber(0.6, 1.4)
 		end
+		stepSparks(f, dt)
 	end,
-	converge = function(m, f, api, now)
-		local kit = getMetalKit()
-		if now - f.arcAt > 0.06 then
+	converge = function(m, f, api, now, dt)
+		if now - f.arcAt > 0.08 then
 			f.arcAt = now
 			local hub = m.at * api.hub(m)
-			Fx.burst(kit.sparks, hub, m.at:VectorToWorldSpace(Vector3.new(rng:NextNumber(-1, 1), 0.7, -1).Unit), 10)
-			Fx.burst(kit.flash, hub, Vector3.yAxis, 1)
+			fling(m, f, hub, m.at:VectorToWorldSpace(Vector3.new(0, 0.5, -1).Unit), 3, NumberRange.new(14, 26), 0.7)
+			Fx.burst(getMetalKit().flash, hub, Vector3.yAxis, 1)
 		end
+		stepSparks(f, dt or 1 / 60)
 	end,
 	blast = function(m, f, api)
 		local kit = getMetalKit()
 		local hub, fwd = m.at * api.hub(m), m.at.LookVector * -1
-		Fx.burst(kit.spray, hub, fwd, 140)
-		Fx.burst(kit.shards, hub, fwd, 24)
+		-- one big throw right across the room, still loose enough to see each spark
+		fling(m, f, hub, (fwd + Vector3.yAxis * 0.5).Unit, 34, NumberRange.new(24, 48), 0.9)
+		Fx.burst(kit.shards, hub, fwd, 20)
 		Fx.burst(kit.flash, hub, Vector3.yAxis, 3)
 		Fx.burst(kit.steam, hub, fwd, 16)
 		Fx.burst(kit.steam, m.at * Vector3.new(0, 0.5, -2.5), Vector3.yAxis, 12)
-		task.delay(0.25, function()
-			Fx.burst(kit.bounce, m.at * Vector3.new(0, 0.06, -5), Vector3.yAxis, 40)
-		end)
 		Sfx.play("MetalSlam", m.bore.att)
 		Sfx.play("MetalClank", m.bore.att)
 		Sfx.play("MetalCreak", m.bore.att)
 	end,
-	-- hot metal keeps spitting sparks for a moment, the steam keeps rolling
-	after = function(m, f, api, since)
+	-- the hot metal keeps spitting a few sparks, they finish their flight; the steam keeps rolling
+	after = function(m, f, api, since, dt)
 		if since < 1.6 and os.clock() >= (f.dripAt or 0) then
-			f.dripAt = os.clock() + rng:NextNumber(0.12, 0.3)
-			local kit = getMetalKit()
+			f.dripAt = os.clock() + rng:NextNumber(0.15, 0.35)
 			local p, dir = hitPoint(f, api, m)
-			Fx.burst(kit.sparks, m.at * p, m.at:VectorToWorldSpace(dir), 10)
+			fling(m, f, m.at * p, m.at:VectorToWorldSpace(dir), 2, NumberRange.new(12, 24), 0.5)
 		end
+		stepSparks(f, dt or 1 / 60)
 		if f.steam then
 			f.steam.Rate = 22 * math.max(0, 1 - since / 2.5)
 		end

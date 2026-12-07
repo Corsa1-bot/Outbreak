@@ -7,9 +7,10 @@
 --     (scrolling filaments), coolant boils, rare small arcs tube -> seam, cold fog creeps over the floor, motes rise.
 --   BUILD (0.35 - 0.75): arcs come faster and longer (tube -> tube, lamp -> tube), the vents blow steam at 0.35 and
 --     0.65, the seam swirl (Blender coil, ForceField) spins up, the room lamps start to stutter, the beacon speeds up.
---   ALARM (whole run, user 2026-12-07 "room alarms going off, spinning red ones, room keeps flickering"): red rotating
---     beacons on the room walls (clones of the bunker's Beacon, a SpotLight + light shafts each) spin up as the door
---     shuts and faster as it builds; every lamp flickers on its own + whole-room blinks; the klaxon loops from 6.5 s out.
+--   ALARM (whole run, user 2026-12-07 "room alarms going off, spinning red, room keeps flickering", then "too much alarm
+--     noise and red spinning, only 1 at the back wall"): ONE red rotating beacon high on the back wall (a clone of the
+--     bunker's Beacon, a SpotLight + two light shafts) spins up as the door shuts, faster as it builds; every lamp
+--     flickers on its own + whole-room blinks; one klaxon blast for the last ~3 s (no loop).
 --   CLIMAX (last CLIMAX s): the emergency light pulses, every lamp strobes irregularly, two big counter-
 --     rotating energy coils wrap the machine, beacon light shafts sweep the walls, arcs nearly continuous with
 --     crackle flipbooks + sparks on their ends, the camera trembles near it; the last 0.35 s every arc converges on
@@ -51,7 +52,6 @@ local MESH = {
 local CULL = 80
 local CLIMAX = 3.6 -- s: the climax is the timer's last CLIMAX s (the run is 11 s since 2026-12-07)
 local CONVERGE = 0.5 -- s: everything pulls onto the door hub for the last CONVERGE s
-local KLAXON = 6.5 -- s left when the klaxon starts looping
 local RED = Color3.fromRGB(255, 34, 22)
 local SEAM_N = 36
 -- the visible seam: just outside the shut door's edge (r ~2.0), in front of the body's collar (z -2.0..-2.13); the door
@@ -230,12 +230,9 @@ local function alarmBeacons(m)
 	local up = workspace:Raycast(m.at * Vector3.new(0, 1, -6), m.at.UpVector * 25, params)
 	local ceil = up and m.at:PointToObjectSpace(up.Position).Y or 8
 	local y = ceil - 2.8 -- the beacon's foot (it stands ~2.3 tall after the scale)
-	-- both side walls, level with the front of the machine and further back (the back wall is ~16 studs behind it,
-	-- out of sight from the front)
-	for _, spec in {
-		{ Vector3.new(0, y, -6), Vector3.xAxis }, { Vector3.new(0, y, -6), -Vector3.xAxis },
-		{ Vector3.new(0, y, 7), Vector3.xAxis }, { Vector3.new(0, y, 7), -Vector3.xAxis },
-	} do
+	-- ONE beacon, high on the back wall behind the machine (user 2026-12-07: four spinning on the side walls was "too
+	-- much red lights spinning ... only 1 at the back wall is fine")
+	for _, spec in { { Vector3.new(0, y, 0), Vector3.zAxis } } do
 		local hit = workspace:Raycast(m.at * spec[1], m.at:VectorToWorldSpace(spec[2]) * 30, params)
 		if hit and hit.Distance > 1.5 then
 			local n = Vector3.new(hit.Normal.X, 0, hit.Normal.Z)
@@ -271,7 +268,7 @@ local function alarmBeacons(m)
 				table.insert(f.atts, spin)
 				local light = Instance.new("SpotLight")
 				light.Color, light.Brightness, light.Range, light.Angle, light.Face, light.Shadows =
-					RED, 0, 26, 42, Enum.NormalId.Front, false
+					RED, 0, 26, 30, Enum.NormalId.Front, false
 				light.Parent = spin
 				local shafts = {}
 				for _ = 1, 2 do
@@ -678,7 +675,7 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 		f.blinkAt = t + rng:NextNumber(1.4, 3) * (1 - 0.7 * k)
 	end
 	local blink = t < f.blinkUntil
-	local alarmOn = ease((KLAXON + 1.5 - left) / 1.5)
+	local alarmOn = climax
 	for i, s in f.lights do
 		if s.emergency then
 			local pulse = alarmOn > 0 and (0.5 + 0.5 * math.sin(now * math.pi * 2 * 2.2)) or 0
@@ -704,7 +701,7 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 		end
 	end
 	-- the red alarm beacons: on as the door shuts, spinning faster as it builds
-	runBeacons(m, ease(elapsed / 0.8), 0.9 + 1.4 * k + 0.4 * climax, 2.4 + 2.6 * k + 1.5 * climax, dt)
+	runBeacons(m, ease(elapsed / 0.8), 0.9 + 1.4 * k + 0.4 * climax, 1.8 + 2 * k + 1.2 * climax, dt)
 
 	-- the seam ring: wakes, then flows faster and burns hotter
 	local ringW = 0.1 + 0.45 * k + 0.25 * climax
@@ -772,7 +769,7 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	-- the theme's secondary layer (arcs / frost / flame licks / grinder sparks); all of it converges on the hub in the
 	-- last 0.35 s
 	if left <= CONVERGE then
-		th.converge(m, f, api, now)
+		th.converge(m, f, api, now, dt)
 	else
 		th.work(m, f, api, k, climax, now, dt)
 	end
@@ -795,16 +792,9 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	for _, l in f.loops or {} do
 		l.sound.Volume = l.sound:GetAttribute("Base") * math.clamp(l.from + (l.to - l.from) * k + l.climax * climax, 0, 1.6)
 	end
-	-- the klaxon loops for the last KLAXON s, louder into the climax
-	if left <= KLAXON and not f.klaxon then
-		f.klaxon = Sfx.loop("VaultKlaxon", m.bore.att)
-		if f.klaxon then
-			f.klaxon:SetAttribute("Base", f.klaxon.Volume)
-			table.insert(f.own, f.klaxon)
-		end
-	end
-	if f.klaxon then
-		f.klaxon.Volume = f.klaxon:GetAttribute("Base") * (0.65 + 0.45 * climax)
+	-- one klaxon blast for the last stretch (a looping klaxon was "too much alarm noise", user 2026-12-07)
+	if left <= 3.05 and not f.klaxon then
+		f.klaxon = Sfx.play("VaultAlarm", m.bore.att) or true
 	end
 	screenFx(m, 0.12 + 0.7 * k + 0.18 * climax)
 
@@ -825,6 +815,9 @@ end
 function VaultCellFX.blast(m)
 	local f = m.fx
 	local col = f.col or ICE
+	if typeof(f.klaxon) == "Instance" then
+		f.klaxon:Destroy()
+	end
 	-- the loops fade out from where they are over the theme's tail (World/VaultCellFX.after)
 	for _, d in f.own or {} do
 		if d:IsA("Sound") then
@@ -889,7 +882,7 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 		local sfade = 1 - math.clamp(since / (f.th.tail or 1), 0, 1)
 		for _, d in f.own or {} do
 			if d:IsA("Sound") then
-				d.Volume = (d:GetAttribute("AtBlast") or 0.4) * (d == f.klaxon and fade or sfade)
+				d.Volume = (d:GetAttribute("AtBlast") or 0.4) * sfade
 				if d.Volume <= 0 and d.Playing then
 					d:Stop() -- a loop at Volume 0 still plays through Ready (review F1)
 				end
@@ -939,7 +932,7 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 		end
 	end
 	-- the alarms wind down over 2.5 s; the screen effect spikes on the release, then thaws
-	runBeacons(m, 1 - math.clamp(since / 2.5, 0, 1), 2.4 * (1 - math.clamp(since / 3, 0, 0.8)), 6, dt)
+	runBeacons(m, 1 - math.clamp(since / 2.5, 0, 1), 2.4 * (1 - math.clamp(since / 3, 0, 0.8)), 4.5, dt)
 	screenFx(m, since < 0.25 and 1 or math.max(0, 1 - (since - 0.25) / 3))
 	if f.th and f.th.after then
 		f.th.after(m, f, api, since, dt)
@@ -973,6 +966,9 @@ function VaultCellFX.stop(m)
 		return
 	end
 	restoreLights(m)
+	if typeof(f.klaxon) == "Instance" then
+		f.klaxon:Destroy()
+	end
 	f.blastAt, f.kit, f.klaxon, f.loops, f.screen = nil, nil, nil, nil, nil
 	runBeacons(m, 0, 0, 0, 0)
 	for _, d in f.own or {} do
@@ -980,7 +976,7 @@ function VaultCellFX.stop(m)
 	end
 	f.floorImg.ImageTransparency = 1
 	f.own, f.th, f.tongues, f.pour, f.brown = {}, nil, nil, nil, nil
-	f.steam, f.fireRing, f.voltParams, f.voltAt, f.dripAt = nil, nil, nil, nil, nil
+	f.steam, f.fireRing, f.voltParams, f.voltAt, f.dripAt, f.sparks = nil, nil, nil, nil, nil, nil
 	if f.fogBase then
 		f.fogBase.Size = f.fogSize
 		f.fogBase.CFrame = m.at * CFrame.new(0, 0.12, -1.4)

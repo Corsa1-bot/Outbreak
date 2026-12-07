@@ -49,3 +49,19 @@ pulses = several hits (cut with Length / StartAt). Then Config/Sounds (skill daw
 ## 6. After
 Server `DevVaultCell="reset"`, client `DevVaultCam` + `DevVaultT` nil, stop Play, Edit: `DevBench` nil AND `TestLock`
 nil. Then the playtest-reviewer (give it this skill's name: it uses the same bench).
+
+## 7. Element rounds (tier I effects on zombies)
+- Skip the machine: Server `p:SetAttribute("Cell_Pistol",1); p:SetAttribute("Element_Pistol","Ice")` + `Combat.fill` (real
+  path: Gunsmith.cfg + Services/Elements read these attrs). The bunker room is too tight: move the player to the open lot
+  (176, 3.6, 92.3) facing (-0.866, 0, -0.5); spawn Walkers (`DevSpawn`), MaxHealth 5000, PivotTo a row ~11 studs ahead.
+- Shoot with client `DevShot = CFrame.lookAt(camPos, zombie.UpperTorso.Position)`; a background loop every 0.25 s keeps
+  burns / chill alive for captures. Workspace `DevFxSlow = k` stretches tracer + trail lives k x (Studio only).
+- Status looks without shooting: Server set zombie `FrozenUntil` / `ChillUntil` + `Chill` / `BurnUntil` = now + 20.
+- Numbers: read zombie Humanoid.Health before/after one shot (hooking Damage.apply from execute_luau hooks a copy).
+- Impact captures: camera 6 studs from the torso (BindToRenderStep "DevLook" 2001), PreloadAsync the sheet ids, fire one
+  warm-up shot, then shoot + `task.wait(d)` + set every workspace ParticleEmitter `TimeScale = 0` (freeze frame), capture,
+  restore 1. d = 0.09 / 0.25. Live-tweaking emitters doesn't stick: Fx.burst pools 16 fresh clones of the template, so
+  change the code + restart Play. Burn: one shot logs 60 then 6 ticks.
+  Unfocused Studio (~3-7 fps) drops single-particle bursts: repeat each shot 2-3 times. Never set UserGameSettings
+  SavedQualityLevel from a script (it sticks; the user must reset Graphics to Automatic).
+

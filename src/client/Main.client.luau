@@ -81,6 +81,7 @@ require(World.BarrierSounds).start()
 require(World.ZombieBlock).start()
 require(World.StaleBody).start() -- a leftover copy of our own body (client-only) is swept
 require(World.ZombieFX)
+require(World.ElementStatus) -- Vault Cell element status on bodies (frost, ice shell, flames)
 require(World.LastZombie)
 require(World.JumpSounds).start()
 require(World.Footsteps).start()

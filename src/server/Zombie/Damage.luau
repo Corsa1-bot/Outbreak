@@ -51,7 +51,9 @@ end
 
 -- knock = the weapon's Kill.knock on a direct hit (a bullet / swing the shooter's client may already have called a kill
 -- on): a killing blow throws the body that hard and the corpse goes to that player's client (Zombie/Gore ragdoll).
-function Damage.apply(player: Player, part: BasePart, amount: number, kind: string, pos: Vector3, dir: Vector3, knock: number?)
+-- armour = how much more an armour / helmet lets through (Vault Metal x2, burns ignore it), capped at full damage.
+-- kind "burn" (Vault Fire ticks, Services/Elements): no points, hitmarker or blood until it kills.
+function Damage.apply(player: Player, part: BasePart, amount: number, kind: string, pos: Vector3, dir: Vector3, knock: number?, armour: number?)
 	local zombie = Damage.zombieOf(part)
 	local hum = zombie and zombie:FindFirstChildOfClass("Humanoid")
 	if not hum or hum.Health <= 0 then
@@ -90,10 +92,10 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 	local t = Zombies.Types[zombie.Name]
 	local plated = false
 	if t and t.Armour and (zone == "Torso" or zone == "Neck") then
-		dealt *= t.Armour
+		dealt *= math.min(1, t.Armour * (armour or 1))
 		plated = true
 	elseif t and t.Helmet and zone == "Head" and zombie:GetAttribute("Helmet") then
-		dealt *= t.Helmet
+		dealt *= math.min(1, t.Helmet * (armour or 1))
 		plated = true
 		Gore.knockHelmet(zombie, dir)
 	end
@@ -102,6 +104,10 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 	end
 	local before = hum.Health
 	local killing = dealt >= hum.Health
+	if kind == "burn" and not killing then
+		hum.Health -= dealt
+		return
+	end
 	if plated and not killing then
 		Remotes.get("ZombieFX"):FireAllClients({ kind = "Spark", pos = pos, normal = -dir })
 	elseif Gore.hit(zombie, part, dealt, killing, pos, dir, player, kind) then

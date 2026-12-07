@@ -172,6 +172,9 @@ function VaultCell.claim(player: Player)
 	if player:GetAttribute("InVault") == gun then
 		player:SetAttribute("InVault", nil)
 	end
+	if holding(player, gun) then
+		Combat.fill(player, gun) -- comes out loaded to its new (tier I) mag + reserve
+	end
 	if holding(player, gun) and not player:GetAttribute("Downed") then
 		Combat.equip(player, gun)
 	end

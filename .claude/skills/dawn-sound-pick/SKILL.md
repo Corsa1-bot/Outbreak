@@ -21,5 +21,6 @@ Play with `Sfx.play(name, at?)`. UI cues go in `Group = "UI"`. Keep the user's c
 
 ## User taste (learned)
 - Annoying: turbine / jet wind-ups, axe-on-concrete cracks, plain blade whooshes on abilities.
+- Annoying as a per-shot layer: glassy strikes, metallic rings / pings (Ice + Metal rounds 2026-12-07).
 - Wanted: deep muffled stomps for bosses, breathy air bursts for dashes, the MONSTER roar for the player scream
   (a human yell on top was hated), quiet announcer.

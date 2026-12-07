@@ -16,6 +16,7 @@ local Attachments = require(ReplicatedStorage.Shared.Config.Attachments)
 local Kill = require(ReplicatedStorage.Shared.Modules.Kill)
 local ClientLog = require(script.Parent.ClientLog)
 local Shootables = require(script.Parent.Shootables)
+local Elements = require(script.Parent.Elements)
 
 local Combat = {}
 local last = {}
@@ -78,7 +79,7 @@ function Combat.magSize(player, name: string?): number
 end
 
 function Combat.reserveSize(player, name: string): number
-	local cfg = gun(name)
+	local cfg = Gunsmith.cfg(player, name) -- (a Vault Cell gun carries more)
 	return cfg.Reserve + math.floor(Upgrades.stat(player, "ReserveAdd") * cfg.Reserve / Weapons.Pistol.Reserve + 0.5)
 end
 
@@ -289,6 +290,7 @@ local function addKill(player, name)
 		setAmmo(player, name, mag + Combat.magSize(player, name) - before, reserve)
 	end
 end
+Elements.onKill = addKill
 
 -- One bullet/pellet hitting `hit` at `hitPos`; returns true if it landed on a live zombie.
 local function shootableHit(player, cfg, name, origin, dir, hit, hitPos, scale)
@@ -344,9 +346,11 @@ local function bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale)
 	local zombie = Damage.zombieOf(hit)
 	local hum = zombie and zombie:FindFirstChildOfClass("Humanoid")
 	local alive = hum and hum.Health > 0
-	Damage.apply(player, hit, damage, "bullet", hitPos, dir, Kill.knock(cfg))
+	Damage.apply(player, hit, damage, "bullet", hitPos, dir, Kill.knock(cfg), Elements.armour(player, name))
 	if alive and hum.Health <= 0 then
 		addKill(player, name)
+	elseif alive then
+		Elements.hit(player, name, zombie, damage) -- Vault Cell element (chill / arc / burn)
 	end
 	return true
 end
@@ -371,9 +375,11 @@ local function dealer(player, name, cfg)
 				amount *= Damage.gunHead(cfg)
 			end
 		end
-		Damage.apply(player, part, amount * lvl, kind or "blast", pos, dir)
+		Damage.apply(player, part, amount * lvl, kind or "blast", pos, dir, nil, Elements.armour(player, name))
 		if hum.Health <= 0 then
 			addKill(player, name)
+		else
+			Elements.hit(player, name, zombie, amount * lvl)
 		end
 	end
 end
@@ -612,7 +618,7 @@ end
 -- point), in front, no wall between. Head hits may lodge the blade (Stick) or, on a Big swing, throw the head off.
 -- The player hears back on the Knife remote: { kind = "Stick" | "Sever", pos }.
 local function onMelee(player, name, hits, move)
-	local cfg = melee(name)
+	local cfg = melee(name) and Gunsmith.cfg(player, name) -- (a Vault Cell melee hits harder)
 	if not cfg or type(hits) ~= "table" or #hits > cfg.Hits then
 		return
 	end
@@ -681,9 +687,12 @@ local function onMelee(player, name, hits, move)
 					if cfg.OneShot and not boss then
 						dealt = math.max(damage, hum.MaxHealth * cfg.OneShot * (m and m.Mult or 1) * 1.05)
 					end
-					Damage.apply(player, hit, dealt, "knife", pos, dir, Kill.knock(cfg, big))
+					Damage.apply(player, hit, dealt, "knife", pos, dir, Kill.knock(cfg, big), Elements.armour(player, name))
 					zombie:SetAttribute("KeepHead", nil)
 					local killed = hum.Health <= 0
+					if not killed then
+						Elements.hit(player, name, zombie, dealt)
+					end
 					if killed then
 						addKill(player, name)
 					end

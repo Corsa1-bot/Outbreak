@@ -12,6 +12,7 @@ local Viewmodel = require(script.Parent.Viewmodel)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Impact = require(script.Parent.Parent.FX.Impact)
+local ElementFX = require(script.Parent.Parent.FX.ElementFX)
 local MotionBlur = require(script.Parent.Parent.FX.MotionBlur)
 local Aim = require(script.Parent.Aim)
 local Movement = require(script.Parent.Movement)
@@ -123,7 +124,8 @@ local function zombieOf(part)
 	return part
 end
 
--- One bullet: first hit, plus the zombie behind it for guns that punch through.
+-- One bullet: first hit, plus up to cfg.Penetration zombies behind it for guns that punch through (a Vault Cell Metal
+-- gun gets one more: Shared/Modules/Gunsmith.vaultApply).
 local function cast(origin, dir)
 	local result = workspace:Raycast(origin, dir * cfg.Range, params)
 	local shot = { dir, result and result.Instance, result and result.Position }
@@ -133,12 +135,17 @@ local function cast(origin, dir)
 		through.FilterType = Enum.RaycastFilterType.Exclude
 		through.CollisionGroup = "Shot"
 		local ignore = table.clone(params.FilterDescendantsInstances)
-		table.insert(ignore, zombie)
-		through.FilterDescendantsInstances = ignore
-		local left = cfg.Range - (result.Position - origin).Magnitude
-		local second = workspace:Raycast(result.Position, dir * left, through)
-		if second and folderHas(second.Instance) then
-			shot[4], shot[5] = second.Instance, second.Position
+		local at = result.Position
+		for k = 1, cfg.Penetration do
+			table.insert(ignore, zombie)
+			through.FilterDescendantsInstances = ignore
+			local left = cfg.Range - (at - origin).Magnitude
+			local nextHit = left > 0.5 and workspace:Raycast(at, dir * left, through)
+			if not (nextHit and folderHas(nextHit.Instance)) then
+				break
+			end
+			shot[2 + 2 * k], shot[3 + 2 * k] = nextHit.Instance, nextHit.Position
+			at, zombie = nextHit.Position, zombieOf(nextHit.Instance)
 		end
 	end
 	return shot, result
@@ -311,6 +318,7 @@ local function shoot(now, inBurst)
 	end
 	Net.fire("Fire", name, cam.Position, shots)
 	call("afterShot", afterShot, mag, cam, shots, results)
+	call("element", ElementFX.own, name, cam.Position, shots) -- a Vault Cell element's tracers + shot layer
 	if mag == 0 then
 		task.delay(0.3, Gun.reload)
 	end
@@ -408,8 +416,8 @@ end
 
 -- an attachment fitted at the bench changes the held gun's numbers at once
 player.AttributeChanged:Connect(function(attr)
-	if attr:sub(1, 4 + #name) == "Att_" .. name then
-		cfg = Gunsmith.cfg(player, name)
+	if attr:sub(1, 4 + #name) == "Att_" .. name or attr == "Cell_" .. name or attr == "Element_" .. name then
+		cfg = Gunsmith.cfg(player, name) -- (a Vault Cell tier changes its numbers too)
 	end
 end)
 

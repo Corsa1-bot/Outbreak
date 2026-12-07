@@ -223,7 +223,7 @@ local ICE_BODY = saturate(ICE)
 local iceKit
 local function getIceKit()
 	iceKit = iceKit or {
-		flakes = Fx.emitter({ Texture = TEX.flake, LightEmission = 0.9, LightInfluence = 0.1, Brightness = 1.6,
+		flakes = Fx.emitter({ Texture = TEX.flake, LightEmission = 1, LightInfluence = 0, Brightness = 1.6,
 			Color = colors(WHITE, ICE), Size = keys(0, 0.08, 0.2, 0.32, 1, 0.06), Transparency = keys(0, 1, 0.15, 0.05, 1, 1),
 			Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(2, 6), SpreadAngle = Vector2.new(40, 40), Drag = 3,
 			Acceleration = Vector3.new(0, -1.5, 0), Rotation = ANY, RotSpeed = NumberRange.new(-180, 180) }),

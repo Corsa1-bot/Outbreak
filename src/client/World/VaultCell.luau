@@ -23,6 +23,7 @@ local VaultCellFX = require(script.Parent.VaultCellFX)
 local VaultCell = {}
 
 local player = Players.LocalPlayer
+local IS_STUDIO = RunService:IsStudio()
 local OPEN = math.rad(105) -- the door's resting swing
 local ICE = Color3.fromRGB(143, 227, 255)
 local AMBER = Color3.fromRGB(255, 160, 48)
@@ -445,6 +446,11 @@ local function step()
 	local dt = math.min(now - (m.lastStep or now), 0.1)
 	local D, Wk, S = Config.DoorTime, Config.Work, Config.ShowTime
 	local t = serverNow() - (m.model:GetAttribute("StartAt") or serverNow())
+	-- Studio: workspace attr DevVaultT (s since StartAt) freezes the run at that moment for captures
+	local hold = IS_STUDIO and workspace:GetAttribute("DevVaultT")
+	if type(hold) == "number" then
+		t = hold
+	end
 	-- the lamp: spins while busy (faster as the timer runs out), blinks while someone chooses
 	if m.lamp then
 		local busy = state == "Working"
@@ -525,7 +531,7 @@ local function step()
 				f.bubbles.Enabled = false
 			end
 			setPorthole(nil, false)
-			if last >= 0 and o < 0.5 and state == "Working" then
+			if last >= 0 and o < 0.5 then
 				blast()
 				VaultCellFX.blast(m)
 				m.light.Brightness = 3

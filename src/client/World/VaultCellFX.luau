@@ -552,7 +552,7 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 			local a = now * o.speed + i * 2.1
 			local tilt = CFrame.Angles(o.tilt * 0.5, o.tilt, 0.6)
 			local p = gunAt + (m.at.Rotation * tilt):VectorToWorldSpace(Vector3.new(math.cos(a) * 1.5, 0, math.sin(a) * 1.5))
-			local up = (m.at.Rotation * tilt).UpVector * 0.05
+			local up = (m.at.Rotation * tilt).UpVector * 0.16 -- the trail's width = the pair's gap (0.1 didn't show)
 			o.a0.WorldPosition, o.a1.WorldPosition = p + up, p - up
 			o.trail.Color = ColorSequence.new(col:Lerp(WHITE, 0.4), col)
 			o.trail.Enabled = true

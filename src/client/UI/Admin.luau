@@ -1,7 +1,10 @@
 -- Admin test tools (only for players the server marked Admin = true; the server re-checks every command):
--- chat commands /round N, /spawn Spec, /god, /points N, /ammo, /give Key, /level N, /money N, and a small ADMIN panel on
--- the left edge in a match. F2 or ` opens/closes it and frees the mouse (first person locks it, so the tab
--- can't be clicked otherwise).
+-- chat commands /round N, /spawn Spec, /god, /points N, /ammo, /give Key, /level N, /money N ..., and the ADMIN MENU.
+-- The menu (user 2026-12-07: "rework the admin panel so it comes up on the screen as a menu, simple low cost but
+-- efficient, the current one is hard to navigate"): F2 or ` opens a centred window (frees the mouse) with tabs down the
+-- left - ROUND, SPAWN, CAMERA, ME, GIVE, WORLD - and one page of labelled button grids per tab. Built once; a tab
+-- switch only flips Visible. Toggles show their state (lit = on). CAMERA = Camera/Freecam (F3), the spectator camera
+-- for cinematic shots; SPAWN puts any zombie / boss where you look (G in freecam).
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,8 +16,12 @@ local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local Notice = require(script.Parent.Notice)
 local Net = require(script.Parent.Parent.Net)
+local Freecam = require(script.Parent.Parent.Camera.Freecam)
 
 local player = Players.LocalPlayer
+
+local ON = Color3.fromRGB(64, 112, 70) -- a lit toggle / the picked option
+local SUB = Color3.fromRGB(16, 17, 20)
 
 local function send(command: string, arg)
 	Net.fire("Admin", command, arg)
@@ -44,74 +51,205 @@ local function chatCommands()
 	end
 end
 
-local function button(parent, text: string, order: number, onClick, width: number?)
-	local b = new("TextButton", {
-		Text = text,
-		FontFace = Theme.Font,
-		TextSize = 15,
-		TextColor3 = Theme.Text,
-		AutoButtonColor = true,
-		BackgroundColor3 = Theme.Panel,
-		BorderSizePixel = 0,
-		LayoutOrder = order,
-		Size = UDim2.fromOffset(width or 108, 26),
-		Parent = parent,
-	}, { new("UIStroke", { Color = Theme.Khaki, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
-	b.Activated:Connect(onClick)
-	return b
+local function fmt(v: Vector3): string
+	return string.format("%.1f,%.1f,%.1f", v.X, v.Y, v.Z)
 end
 
-local function panel()
+local function menu()
 	local gui = new("ScreenGui", {
 		Name = "AdminPanel",
 		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
 		DisplayOrder = 30,
 		Enabled = false,
 		Parent = player:WaitForChild("PlayerGui"),
 	})
-	local open = false
-	local body
-	local tab = new("TextButton", {
-		Text = "ADMIN [F2]",
-		FontFace = Theme.Font,
-		TextSize = 14,
-		TextColor3 = Theme.Ink,
-		BackgroundColor3 = Theme.Khaki,
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 0, 0.5, -150),
-		Size = UDim2.fromOffset(84, 22),
-		Parent = gui,
-	})
-	-- a scrolling list (user 2026-11-27: "cant scroll down on admin command"): from under the tab to near the screen
-	-- bottom, the canvas grows with the buttons (GUNS + unfolds ~40 more); mouse wheel / scrollbar / touch drag
-	body = new("ScrollingFrame", {
+	local window = new("Frame", {
 		Visible = false,
-		AnchorPoint = Vector2.new(0, 0),
-		Position = UDim2.new(0, 0, 0.5, -136),
-		Size = UDim2.new(0, 252, 0.5, 120), -- to 16 px above the bottom edge
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollingDirection = Enum.ScrollingDirection.Y,
-		ScrollBarThickness = 8,
-		ScrollBarImageColor3 = Theme.Khaki,
-		VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(660, 440),
 		BackgroundColor3 = Theme.Ink,
-		BackgroundTransparency = 0.15,
+		BackgroundTransparency = 0.06,
 		BorderSizePixel = 0,
 		Parent = gui,
 	}, {
-		new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
-		new("UIGridLayout", { CellSize = UDim2.fromOffset(108, 26), CellPadding = UDim2.fromOffset(8, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+		new("UIStroke", { Color = Theme.Khaki, Transparency = 0.35, Thickness = 1.5 }),
 	})
-	-- open = panel shown + mouse free (FirstPerson reads InAdmin); closing gives the mouse back to the camera
+	-- fits small screens (the window is 660x440 at 1080p and never taller than 90% of the screen)
+	local scale = new("UIScale", { Parent = window })
+	local function fit()
+		local view = workspace.CurrentCamera.ViewportSize
+		scale.Scale = math.clamp(math.min(view.Y * 0.9 / 440, view.X * 0.95 / 660, view.Y / 900), 0.55, 1.3)
+	end
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	fit()
+
+	-- header: title, the key hint, close
+	new("TextLabel", {
+		Text = "ADMIN",
+		FontFace = Theme.Font,
+		TextSize = 22,
+		TextColor3 = Theme.Khaki,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(16, 8),
+		Size = UDim2.fromOffset(200, 28),
+		Parent = window,
+	})
+	local hint = new("TextLabel", {
+		Text = "F2 close   ·   F3 freecam",
+		FontFace = Theme.Body,
+		TextSize = 14,
+		TextColor3 = Theme.Dim,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -48, 0, 10),
+		Size = UDim2.fromOffset(360, 24),
+		Parent = window,
+	})
+	local close = new("TextButton", {
+		Text = "X",
+		FontFace = Theme.Font,
+		TextSize = 18,
+		TextColor3 = Theme.Text,
+		BackgroundColor3 = Theme.Panel,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, 8),
+		Size = UDim2.fromOffset(30, 28),
+		Parent = window,
+	})
+	new("Frame", { -- the header rule
+		BackgroundColor3 = Theme.Khaki,
+		BackgroundTransparency = 0.7,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 44),
+		Size = UDim2.new(1, 0, 0, 1),
+		Parent = window,
+	})
+	local tabs = new("Frame", {
+		BackgroundColor3 = SUB,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 45),
+		Size = UDim2.new(0, 132, 1, -45),
+		Parent = window,
+	}, {
+		new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
+		new("UIPadding", { PaddingTop = UDim.new(0, 10), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
+	})
+	local pages = {}
+	local tabButtons = {}
+
+	local function showTab(name: string)
+		for n, page in pages do
+			page.Visible = n == name
+		end
+		for n, b in tabButtons do
+			b.BackgroundColor3 = n == name and Theme.Khaki or Theme.Panel
+			b.TextColor3 = n == name and Theme.Ink or Theme.Text
+		end
+	end
+
+	local function page(name: string, order: number)
+		local b = new("TextButton", {
+			Text = name,
+			FontFace = Theme.Font,
+			TextSize = 17,
+			TextColor3 = Theme.Text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			AutoButtonColor = true,
+			BackgroundColor3 = Theme.Panel,
+			BorderSizePixel = 0,
+			LayoutOrder = order,
+			Size = UDim2.new(1, 0, 0, 38),
+			Parent = tabs,
+		}, { new("UIPadding", { PaddingLeft = UDim.new(0, 12) }) })
+		b.Activated:Connect(function()
+			showTab(name)
+		end)
+		tabButtons[name] = b
+		local p = new("ScrollingFrame", {
+			Visible = false,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Position = UDim2.fromOffset(132, 45),
+			Size = UDim2.new(1, -132, 1, -45),
+			CanvasSize = UDim2.new(),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+			ScrollBarThickness = 6,
+			ScrollBarImageColor3 = Theme.Khaki,
+			VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar,
+			Parent = window,
+		}, {
+			new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+			new("UIPadding", { PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 12) }),
+		})
+		pages[name] = p
+		return p
+	end
+
+	-- a labelled block of buttons on a page: returns the grid to fill
+	local orderOf = {}
+	local function section(p, title: string, small: boolean?)
+		orderOf[p] = (orderOf[p] or 0) + 1
+		new("TextLabel", {
+			Text = title,
+			FontFace = Theme.Font,
+			TextSize = 13,
+			TextColor3 = Theme.Dim,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			BackgroundTransparency = 1,
+			LayoutOrder = orderOf[p] * 2 - 1,
+			Size = UDim2.new(1, 0, 0, 18),
+			Parent = p,
+		})
+		return new("Frame", {
+			BackgroundTransparency = 1,
+			LayoutOrder = orderOf[p] * 2,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Parent = p,
+		}, {
+			new("UIGridLayout", {
+				CellSize = small and UDim2.fromOffset(118, 30) or UDim2.fromOffset(160, 36),
+				CellPadding = UDim2.fromOffset(6, 6),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+		})
+	end
+
+	local function button(parent, text: string, onClick, order: number?)
+		local b = new("TextButton", {
+			Text = text,
+			FontFace = Theme.Font,
+			TextSize = 15,
+			TextColor3 = Theme.Text,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			AutoButtonColor = true,
+			BackgroundColor3 = Theme.Panel,
+			BorderSizePixel = 0,
+			LayoutOrder = order or 0,
+			Parent = parent,
+		}, { new("UIStroke", { Color = Theme.Khaki, Transparency = 0.7, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+		b.Activated:Connect(onClick)
+		return b
+	end
+	local function lit(b: TextButton, on: boolean)
+		b.BackgroundColor3 = on and ON or Theme.Panel
+	end
+
+	-- open = window shown + mouse free (FirstPerson reads InAdmin); closing gives the mouse back to the camera
+	local open = false
 	local function setOpen(v: boolean)
 		open = v and gui.Enabled
-		body.Visible = open
+		window.Visible = open
 		player:SetAttribute("InAdmin", open)
 	end
-	tab.Activated:Connect(function()
-		setOpen(not open)
+	close.Activated:Connect(function()
+		setOpen(false)
 	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed and UserInputService:GetFocusedTextBox() then
@@ -119,9 +257,21 @@ local function panel()
 		end
 		if input.KeyCode == Enum.KeyCode.F2 or input.KeyCode == Enum.KeyCode.Backquote then
 			setOpen(not open)
+		elseif input.KeyCode == Enum.KeyCode.F3 and gui.Enabled then
+			Freecam.set(not Freecam.on)
+			if Freecam.on then
+				setOpen(false)
+			end
 		end
 	end)
 
+	local function round()
+		return workspace:GetAttribute("Round") or 0
+	end
+
+	-- ROUND ---------------------------------------------------------------------------------------------------------
+	local pRound = page("ROUND", 1)
+	local g = section(pRound, "JUMP")
 	local box = new("TextBox", {
 		PlaceholderText = "round #",
 		Text = "",
@@ -130,116 +280,33 @@ local function panel()
 		TextSize = 15,
 		TextColor3 = Theme.Text,
 		PlaceholderColor3 = Theme.Dim,
-		BackgroundColor3 = Theme.Panel,
+		BackgroundColor3 = SUB,
 		BorderSizePixel = 0,
 		LayoutOrder = 1,
-		Parent = body,
+		Parent = g,
 	})
-	local function round()
-		return workspace:GetAttribute("Round") or 0
-	end
-	button(body, "GO TO ROUND", 2, function()
+	button(g, "GO TO ROUND", function()
 		send("round", box.Text)
-	end)
-	button(body, "NEXT ROUND", 3, function()
+	end, 2)
+	button(g, "NEXT ROUND", function()
 		send("round", round() + 1)
-	end)
-	button(body, "NEXT BOSS", 4, function()
+	end, 3)
+	button(g, "NEXT BOSS ROUND", function()
 		send("round", (round() // 5 + 1) * 5)
-	end)
-	button(body, "SPAWN BOSS", 5, function()
-		send("spawn", "Boss")
-	end)
-	button(body, "SPAWN CRAWLER", 6, function()
-		send("spawn", "Walker:Crawler")
-	end)
-	button(body, "GOD MODE", 7, function()
-		send("god")
-	end)
-	button(body, "+5000 PTS", 8, function()
-		send("points", 5000)
-	end)
-	button(body, "+50K PTS", 9, function()
-		send("points", 50000)
-	end)
-	button(body, "MAX AMMO", 10, function()
-		send("ammo")
-	end)
-	button(body, "MAX LEVEL", 11, function()
-		send("level", #Weapons.Levels)
-	end)
-
-	-- one GIVE button per gun, folded away behind GUNS so the panel stays short
-	local keys = {}
-	for key, cfg in Weapons do
-		if type(cfg) == "table" and (cfg.Mag or cfg.Melee or cfg.KnifeSlot) then -- guns, main-slot melee, knife-slot picks
-			table.insert(keys, key)
-		end
-	end
-	table.sort(keys, function(a, b)
-		return Weapons[a].Name < Weapons[b].Name
-	end)
-	local guns = {}
-	for i, key in keys do
-		local b = button(body, string.upper(Weapons[key].Name), 20 + i, function()
-			send("give", key)
-		end)
-		b.BackgroundColor3 = Theme.Ink
-		b.Visible = false
-		table.insert(guns, b)
-	end
-	button(body, "GUNS +", 12, function()
-		for _, b in guns do
-			b.Visible = not b.Visible
-		end
-	end)
-
-	-- SKINS +: put any skin on the weapon in your hands (or none), unlocked for you (user 2026-12-02: "admin panel add the
-	-- option to swap skins"); server: /skin <Key|None>
-	local SkinCfg = require(game:GetService("ReplicatedStorage").Shared.Config.Skins)
-	local skinButtons = {}
-	local none = button(body, "NO SKIN", 100, function()
-		send("skin", "None")
-	end)
-	none.BackgroundColor3 = Theme.Ink
-	none.Visible = false
-	table.insert(skinButtons, none)
-	for i, sk in SkinCfg.List do
-		local b = button(body, sk.Name, 100 + i, function()
-			send("skin", sk.Key)
-		end)
-		b.BackgroundColor3 = Theme.Ink
-		b.Visible = false
-		table.insert(skinButtons, b)
-	end
-	button(body, "SKINS +", 13, function()
-		for _, b in skinButtons do
-			b.Visible = not b.Visible
-		end
-	end)
-
-	-- STEPS +: the three footstep styles to choose from (user 2026-12-02), for everyone on the server
-	local StepCfg = require(game:GetService("ReplicatedStorage").Shared.Config.Footsteps)
-	local stepButtons = {}
-	for i, key in { "Boots", "Tactical", "Scuff" } do
-		local b = button(body, StepCfg.Styles[key].Label, 200 + i, function()
-			send("steps", key)
-		end)
-		b.BackgroundColor3 = Theme.Ink
-		b.Visible = false
-		table.insert(stepButtons, b)
-	end
-	button(body, "STEPS +", 14, function()
-		for _, b in stepButtons do
-			b.Visible = not b.Visible
-		end
-	end)
-
-	-- FREEZE ROUND (user 2026-12-02): server /freeze (Services/Freeze); workspace attr Frozen drives the button and a
-	-- small ROUND FROZEN tag at the top of the screen (only admins have this ScreenGui)
-	local freeze = button(body, "FREEZE ROUND", 15, function()
+	end, 4)
+	g = section(pRound, "CONTROL")
+	local freeze = button(g, "FREEZE ROUND", function()
 		send("freeze")
-	end)
+	end, 1)
+	local stop = button(g, "STOP SPAWNS", function()
+		send("nospawns")
+	end, 2)
+	button(g, "CLEAR ZOMBIES", function()
+		send("clear")
+	end, 3)
+	button(g, "OPEN ALL DOORS", function()
+		send("open")
+	end, 4)
 	local tag = new("TextLabel", {
 		Text = "ROUND FROZEN",
 		FontFace = Theme.Font,
@@ -253,28 +320,217 @@ local function panel()
 		Visible = false,
 		Parent = gui,
 	})
-	local function frozen()
-		local on = workspace:GetAttribute("Frozen") == true
-		tag.Visible = on
-		freeze.Text = on and "UNFREEZE" or "FREEZE ROUND"
-		freeze.BackgroundColor3 = on and Color3.fromRGB(40, 90, 130) or Theme.Panel
+	local function worldState()
+		local frozen = workspace:GetAttribute("Frozen") == true
+		tag.Visible = frozen and not Freecam.uiHidden
+		freeze.Text = frozen and "UNFREEZE" or "FREEZE ROUND"
+		lit(freeze, frozen)
+		local none = workspace:GetAttribute("NoSpawns") == true
+		stop.Text = none and "SPAWNS STOPPED" or "STOP SPAWNS"
+		lit(stop, none)
 	end
-	workspace:GetAttributeChangedSignal("Frozen"):Connect(frozen)
-	frozen()
+	workspace:GetAttributeChangedSignal("Frozen"):Connect(worldState)
+	workspace:GetAttributeChangedSignal("NoSpawns"):Connect(worldState)
 
-	-- GIVE TO PLAYER (user 2026-12-02: "add skins to other players / giving them stuff like skins permanently"): TO: picks
-	-- anyone in the server (click to cycle), then the GIVE folders send ("gift", "<userId>|<Kind>:<value>"); the server
-	-- saves unlocks the way a purchase does
+	-- SPAWN ---------------------------------------------------------------------------------------------------------
+	-- pick a mob + how many, then SPAWN AT WINDOWS (the round's normal way in) or WHERE I LOOK (the floor under the
+	-- crosshair; in freecam G does the same without opening the menu)
+	local pSpawn = page("SPAWN", 2)
+	local ZCfg = require(ReplicatedStorage.Shared.Config.Zombies)
+	local BossCfg = require(ReplicatedStorage.Shared.Config.Boss)
+	local pick, count = "Walker", 1
+	local pickButtons, countButtons = {}, {}
+	local function showPick()
+		for spec, b in pickButtons do
+			lit(b, spec == pick)
+		end
+		for n, b in countButtons do
+			lit(b, n == count)
+		end
+	end
+	g = section(pSpawn, "ZOMBIE", true)
+	local kinds = {}
+	for kind in ZCfg.Types do
+		table.insert(kinds, kind)
+	end
+	table.sort(kinds, function(a, b)
+		return (ZCfg.Types[a].FromRound or 0) < (ZCfg.Types[b].FromRound or 0) or ((ZCfg.Types[a].FromRound or 0) == (ZCfg.Types[b].FromRound or 0) and a < b)
+	end)
+	table.insert(kinds, 2, "Walker:Crawler")
+	for i, spec in kinds do
+		pickButtons[spec] = button(g, string.upper(spec == "Walker:Crawler" and "Crawler" or spec), function()
+			pick = spec
+			showPick()
+		end, i)
+	end
+	g = section(pSpawn, "BOSS", true)
+	local bosses = table.clone(BossCfg.Order)
+	for kind in BossCfg.Kinds do
+		if not table.find(bosses, kind) then
+			table.insert(bosses, kind)
+		end
+	end
+	for i, kind in bosses do
+		local spec = "Boss:" .. kind
+		pickButtons[spec] = button(g, string.upper(kind), function()
+			pick = spec
+			count = 1
+			showPick()
+		end, i)
+	end
+	g = section(pSpawn, "HOW MANY", true)
+	for i, n in { 1, 3, 5, 10 } do
+		countButtons[n] = button(g, "x" .. n, function()
+			count = string.sub(pick, 1, 4) == "Boss" and 1 or n
+			showPick()
+		end, i)
+	end
+	local function spawnHere()
+		local at, cam = Freecam.aim()
+		if not at then
+			Notice.toast("Aim at the floor first", true)
+			return
+		end
+		send("spawnat", pick .. "@" .. fmt(at) .. "@" .. fmt(cam) .. "@" .. count)
+	end
+	Freecam.onSpawnKey = spawnHere
+	g = section(pSpawn, "SPAWN")
+	button(g, "WHERE I LOOK", spawnHere, 1)
+	button(g, "AT THE WINDOWS", function()
+		for _ = 1, count do
+			send("spawn", pick)
+		end
+	end, 2)
+	showPick()
+
+	-- CAMERA (Camera/Freecam) ---------------------------------------------------------------------------------------
+	local pCam = page("CAMERA", 3)
+	g = section(pCam, "SPECTATOR CAMERA")
+	local fcButton = button(g, "FREECAM  [F3]", function()
+		Freecam.set(not Freecam.on)
+		if Freecam.on then
+			setOpen(false)
+		end
+	end, 1)
+	local uiButton = button(g, "HIDE UI  [H]", function()
+		Freecam.setUiHidden(not Freecam.uiHidden)
+	end, 2)
+	local bodyButton = button(g, "HIDE MY BODY", function()
+		Freecam.hideBody = not Freecam.hideBody
+		if not Freecam.hideBody then
+			for _, d in player.Character and player.Character:GetDescendants() or {} do
+				if d:IsA("BasePart") or d:IsA("Decal") then
+					d.LocalTransparencyModifier = 0
+				end
+			end
+		end
+		Freecam.changed:Fire()
+	end, 3)
+	local smoothButton = button(g, "SMOOTH MOVE", function()
+		Freecam.smooth = not Freecam.smooth
+		Freecam.changed:Fire()
+	end, 4)
+	button(g, "MOVE ME HERE", function()
+		Freecam.bringBody()
+	end, 5)
+	g = section(pCam, "FLY SPEED (wheel)", true)
+	local speedButtons = {}
+	for i, s in { { "SLOW", 5 }, { "NORMAL", 16 }, { "FAST", 45 }, { "VERY FAST", 110 } } do
+		speedButtons[s[2]] = button(g, s[1], function()
+			Freecam.speed = s[2]
+			Freecam.changed:Fire()
+		end, i)
+	end
+	g = section(pCam, "LENS (Z / X zoom)", true)
+	for i, f in { 30, 50, 70, 90 } do
+		button(g, f .. "° FOV", function()
+			Freecam.fov = f
+		end, i)
+	end
+	g = section(pCam, "KEYS")
+	new("TextLabel", {
+		Text = "WASD move · E/Space up · Q/Ctrl down · Shift fast · mouse look · wheel speed · Z/X zoom · H hide UI · G spawn picked mob · F2 menu",
+		FontFace = Theme.Body,
+		TextSize = 14,
+		TextColor3 = Theme.Text,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		BackgroundTransparency = 1,
+		Parent = g,
+	})
+	g.UIGridLayout.CellSize = UDim2.new(1, 0, 0, 40)
+	local function camState()
+		fcButton.Text = Freecam.on and "EXIT FREECAM  [F3]" or "FREECAM  [F3]"
+		lit(fcButton, Freecam.on)
+		lit(uiButton, Freecam.uiHidden)
+		lit(bodyButton, Freecam.hideBody)
+		lit(smoothButton, Freecam.smooth)
+		for s, b in speedButtons do
+			lit(b, s == Freecam.speed)
+		end
+		worldState()
+	end
+	Freecam.changed.Event:Connect(camState)
+
+	-- ME --------------------------------------------------------------------------------------------------------------
+	local pMe = page("ME", 4)
+	g = section(pMe, "CHEATS")
+	local god = button(g, "GOD MODE", function()
+		send("god")
+	end, 1)
+	player:GetAttributeChangedSignal("DevGod"):Connect(function()
+		lit(god, player:GetAttribute("DevGod") == true)
+	end)
+	lit(god, player:GetAttribute("DevGod") == true)
+	button(g, "MAX AMMO", function()
+		send("ammo")
+	end, 2)
+	button(g, "+5,000 PTS", function()
+		send("points", 5000)
+	end, 3)
+	button(g, "+50K PTS", function()
+		send("points", 50000)
+	end, 4)
+	button(g, "MAX GUN LEVEL", function()
+		send("level", #Weapons.Levels)
+	end, 5)
+	local keys = {}
+	for key, cfg in Weapons do
+		if type(cfg) == "table" and (cfg.Mag or cfg.Melee or cfg.KnifeSlot) then -- guns, main-slot melee, knife-slot picks
+			table.insert(keys, key)
+		end
+	end
+	table.sort(keys, function(a, b)
+		return Weapons[a].Name < Weapons[b].Name
+	end)
+	g = section(pMe, "PUT IN MY HANDS", true)
+	for i, key in keys do
+		button(g, string.upper(Weapons[key].Name), function()
+			send("give", key)
+		end, i)
+	end
+	local SkinCfg = require(ReplicatedStorage.Shared.Config.Skins)
+	g = section(pMe, "SKIN ON THIS GUN", true)
+	button(g, "NO SKIN", function()
+		send("skin", "None")
+	end, 0)
+	for i, sk in SkinCfg.List do
+		button(g, string.upper(sk.Name), function()
+			send("skin", sk.Key)
+		end, i)
+	end
+
+	-- GIVE (to anyone in the server, saved like a purchase) ----------------------------------------------------------
+	local pGive = page("GIVE", 5)
+	g = section(pGive, "PLAYER (click to change)")
 	local targetId = player.UserId
 	local to
-	local function targetName(): string
-		local p = Players:GetPlayerByUserId(targetId)
-		return p and p.Name or player.Name
-	end
 	local function showTarget()
-		to.Text = "TO: " .. string.upper(targetName())
+		local p = Players:GetPlayerByUserId(targetId)
+		to.Text = "TO: " .. string.upper(p and p.Name or player.Name)
 	end
-	to = button(body, "", 16, function()
+	to = button(g, "", function()
 		local list = Players:GetPlayers()
 		table.sort(list, function(a, b)
 			return a.Name:lower() < b.Name:lower()
@@ -287,8 +543,7 @@ local function panel()
 		end
 		targetId = list[at % #list + 1].UserId
 		showTarget()
-	end)
-	to.TextTruncate = Enum.TextTruncate.AtEnd
+	end, 1)
 	to.BackgroundColor3 = Color3.fromRGB(70, 60, 30)
 	Players.PlayerRemoving:Connect(function(p)
 		if p.UserId == targetId then
@@ -297,62 +552,66 @@ local function panel()
 		end
 	end)
 	showTarget()
-	local function gift(item: string)
-		send("gift", targetId .. "|" .. item)
-	end
-	local function fold(label: string, order: number, items: { { string } }, first: number)
-		local list = {}
+	local function gifts(title: string, items: { { string } })
+		local grid = section(pGive, title, true)
 		for i, it in items do
-			local b = button(body, it[1], first + i, function()
-				gift(it[2])
-			end)
-			b.BackgroundColor3 = Theme.Ink
-			b.TextSize = 13
-			b.TextTruncate = Enum.TextTruncate.AtEnd
-			b.Visible = false
-			table.insert(list, b)
+			button(grid, it[1], function()
+				send("gift", targetId .. "|" .. it[2])
+			end, i)
 		end
-		button(body, label, order, function()
-			for _, b in list do
-				b.Visible = not b.Visible
-			end
-		end)
 	end
-	fold("GIVE CASH +", 17, {
+	gifts("CASH", {
 		{ "+1,000 CREDITS", "Credits:1000" }, { "+10K CREDITS", "Credits:10000" },
 		{ "+10K MONEY", "Money:10000" }, { "+100K MONEY", "Money:100000" },
 		{ "+1 SKILL PT", "Skill:1" }, { "+5 SKILL PTS", "Skill:5" },
-	}, 300)
-	local skinItems = {}
-	for _, sk in SkinCfg.List do
-		table.insert(skinItems, { string.upper(sk.Name), "Skin:" .. sk.Key })
-	end
-	fold("GIVE SKIN +", 18, skinItems, 400)
+	})
 	local ShopCfg = require(ReplicatedStorage.Shared.Config.Shop)
 	local MarketCfg = require(ReplicatedStorage.Shared.Config.Market)
 	local perkItems = {}
 	for _, it in ShopCfg.Abilities do
-		table.insert(perkItems, { it.Name, "Item:" .. it.Key })
+		table.insert(perkItems, { string.upper(it.Name), "Item:" .. it.Key })
 	end
 	for _, it in ShopCfg.Starters do
 		if it.Price > 0 then
-			table.insert(perkItems, { "UNLOCK " .. it.Name, "Item:" .. it.Key })
+			table.insert(perkItems, { "UNLOCK " .. string.upper(it.Name), "Item:" .. it.Key })
 		end
 	end
-	fold("GIVE PERK +", 19, perkItems, 500)
-	-- every glove skin in Config/Market.Gloves (new ones show up by themselves; Standard is free for everyone)
+	gifts("PERKS + STARTERS", perkItems)
+	local skinItems = {}
+	for _, sk in SkinCfg.List do
+		table.insert(skinItems, { string.upper(sk.Name), "Skin:" .. sk.Key })
+	end
+	gifts("SKINS", skinItems)
 	local gloveItems = {}
-	for _, g in MarketCfg.Gloves do
-		if g.Credits ~= 0 then
-			table.insert(gloveItems, { string.upper(g.Name) .. " GLOVES" .. (if g.Pattern then " (" .. g.Pattern .. ")" else ""), "Glove:" .. g.Key })
+	for _, gl in MarketCfg.Gloves do
+		if gl.Credits ~= 0 then
+			table.insert(gloveItems, { string.upper(gl.Name) .. (if gl.Pattern then " " .. string.upper(gl.Pattern) else ""), "Glove:" .. gl.Key })
 		end
 	end
-	fold("GIVE GLOVES +", 19, gloveItems, 600)
+	gifts("GLOVES", gloveItems)
 	local gunItems = {}
 	for _, key in keys do
 		table.insert(gunItems, { string.upper(Weapons[key].Name), "Weapon:" .. key })
 	end
-	fold("GIVE GUN +", 20, gunItems, 700)
+	gifts("GUN (this match)", gunItems)
+
+	-- WORLD -----------------------------------------------------------------------------------------------------------
+	local pWorld = page("WORLD", 6)
+	local StepCfg = require(ReplicatedStorage.Shared.Config.Footsteps)
+	g = section(pWorld, "FOOTSTEPS (everyone)")
+	for i, key in { "Boots", "Tactical", "Scuff" } do
+		button(g, string.upper(StepCfg.Styles[key].Label), function()
+			send("steps", key)
+		end, i)
+	end
+	g = section(pWorld, "DEBUG")
+	button(g, "ERRORS (F9)", function()
+		send("errors")
+	end, 1)
+
+	showTab("ROUND")
+	camState()
+	hint.Text = "F2 close   ·   F3 freecam   ·   G spawn"
 
 	local function refresh()
 		gui.Enabled = workspace:GetAttribute("GameState") == "Playing"
@@ -371,7 +630,7 @@ local function check()
 	end
 	started = true
 	chatCommands()
-	panel()
+	menu()
 end
 player:GetAttributeChangedSignal("Admin"):Connect(check)
 check()

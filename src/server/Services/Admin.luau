@@ -70,6 +70,61 @@ function COMMANDS.spawn(player, arg)
 	reply(player, "Spawned " .. spec)
 end
 
+-- spawnat "<Spec>@x,y,z@cx,cy,cz@count" (admin menu SPAWN WHERE I LOOK / freecam G, user 2026-12-07 "spawn mobs while
+-- ingame for cinematic content"): the point the admin's camera looks at, the camera (they face it) and how many. The
+-- server finds the floor under the point and spreads a group round it.
+local SPAWN_MAX = 10
+local function vec(text: string?): Vector3?
+	local x, y, z = string.match(text or "", "^(%-?[%d%.]+),(%-?[%d%.]+),(%-?[%d%.]+)$")
+	return x and Vector3.new(tonumber(x) :: number, tonumber(y) :: number, tonumber(z) :: number)
+end
+function COMMANDS.spawnat(player, arg)
+	local spec, at, cam, count = string.match(tostring(arg or ""), "^([%a:]+)@([^@]+)@([^@]+)@(%d+)$")
+	local point, face = vec(at), vec(cam)
+	local home = workspace.Map.Level1.PlayerSpawn.Position
+	if not (spec and point and face) or (point - home).Magnitude > 1500 then
+		return reply(player, "Look at the floor where they should stand", true)
+	end
+	local n = math.clamp(math.floor(tonumber(count) or 1), 1, SPAWN_MAX)
+	local params = RaycastParams.new()
+	local skip = { workspace:FindFirstChild("Zombies") }
+	for _, p in Players:GetPlayers() do
+		table.insert(skip, p.Character)
+	end
+	params.FilterDescendantsInstances = skip
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local placed = 0
+	for i = 1, n do
+		-- a loose ring round the point (the first one on it), each dropped onto the floor below
+		local a, r = i * 2.4, i == 1 and 0 or 2 + 1.1 * math.sqrt(i)
+		local try = point + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+		local hit = workspace:Raycast(try + Vector3.new(0, 4, 0), Vector3.new(0, -60, 0), params)
+		if hit and Zombies.devSpawn(spec, hit.Position, face) then
+			placed += 1
+		end
+		if string.sub(spec, 1, 4) == "Boss" then
+			break -- one boss at a time
+		end
+	end
+	if placed == 0 then
+		return reply(player, "Couldn't spawn " .. spec .. " there (in a match, on a floor)", true)
+	end
+	reply(player, "Spawned " .. placed .. " " .. spec)
+end
+
+-- clear: every zombie gone now (the round keeps going)
+function COMMANDS.clear(player)
+	Zombies.clear()
+	reply(player, "Zombies cleared")
+end
+
+-- nospawns: STOP SPAWNS on/off (workspace NoSpawns): the round sends no zombies of its own, only what an admin places
+function COMMANDS.nospawns(player)
+	local on = not workspace:GetAttribute("NoSpawns")
+	workspace:SetAttribute("NoSpawns", on or nil)
+	reply(player, on and "Round spawns STOPPED" or "Round spawns back on")
+end
+
 function COMMANDS.open(player)
 	Unlocks.openAll()
 	reply(player, "Everything opened")
@@ -332,6 +387,11 @@ function Admin.start()
 			end
 		end)
 	end
+	workspace:GetAttributeChangedSignal("GameState"):Connect(function()
+		if workspace:GetAttribute("GameState") ~= "Playing" then
+			workspace:SetAttribute("NoSpawns", nil) -- STOP SPAWNS lasts one match
+		end
+	end)
 	remote.OnServerEvent:Connect(function(player, command, arg)
 		local fn = type(command) == "string" and COMMANDS[command]
 		if not fn or not player:GetAttribute("Admin") then

@@ -479,7 +479,7 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 			quiet -= dt
 		end
 	end
-	if tier and not skipping and anyAlive() then
+	if tier and not skipping and anyAlive() and not workspace:GetAttribute("NoSpawns") then
 		spawnBoss(tier, players)
 		Freeze.wait(BossConfig.Roar + 1) -- let the entrance land before the horde
 	end
@@ -496,7 +496,8 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 			rushAdd = 0
 		end
 		local room = Rounds.maxAlive(players) + (rushing and Rounds.Rush.AliveAdd or 0) - aliveCount()
-		if toSpawn > 0 and room > 0 and not Freeze.on() then
+		-- (admin STOP SPAWNS, workspace NoSpawns: the round holds with only the zombies an admin places)
+		if toSpawn > 0 and room > 0 and not Freeze.on() and not workspace:GetAttribute("NoSpawns") then
 			-- co-op swarms (user 2026-12-04: "zombies don't spawn in fast enough when playing quads"): a group of up to
 			-- one per player comes in at once, each at a different spawn, then the round's usual gap (at least
 			-- Rounds.GroupGap a zombie). Solo = one at a time, as before.
@@ -543,23 +544,30 @@ function Zombies.resetSkip()
 end
 
 -- Admin/dev spawn: "<Type>", "<Type>:Crawler" or "Boss[:tier]". False for an unknown spec or no match on.
-function Zombies.devSpawn(spec: string): boolean
+-- at (admin SPAWN WHERE I LOOK, cinematics): stand it on that floor point facing `face`, hunting at once (no window)
+function Zombies.devSpawn(spec: string, at: Vector3?, face: Vector3?): boolean
 	local kind, extra = string.match(spec or "", "^(%a+):?(%w*)$")
 	if workspace:GetAttribute("GameState") ~= "Playing" then
 		return false
 	elseif kind == "Boss" then
 		setLeft(left + 1)
 		if BossConfig.Kinds[extra] then -- "Boss:Boulder" etc.: that kind alone
-			spawnBoss(1, #Survivors.list(), { extra })
+			spawnBoss(1, #Survivors.list(), { extra }, nil, at)
 		else
-			spawnBoss(tonumber(extra) or 1, #Survivors.list())
+			spawnBoss(tonumber(extra) or 1, #Survivors.list(), nil, nil, at)
 		end
 		return true
 	elseif not kind or not Config.Types[kind] then
 		return false
 	end
 	setLeft(left + 1)
-	local zombie = spawnOne(math.max(1, workspace:GetAttribute("Round") or 1), kind)
+	local rise
+	if at then
+		local look = face or workspace.Map.Level1.PlayerSpawn.Position
+		-- the summon path with no hole: Depth 0, a 0.05 s "rise" (Summoned: no power-up drops, fine for a shot)
+		rise = { at = CFrame.lookAt(at, Vector3.new(look.X, at.Y, look.Z)), Rise = 0.05, Depth = 0 }
+	end
+	local zombie = spawnOne(math.max(1, workspace:GetAttribute("Round") or 1), kind, rise)
 	if extra == "Crawler" then
 		task.delay(0.5, Gore.sever, zombie, math.random() < 0.5 and "LeftLowerLeg" or "RightUpperLeg", -zombie:GetPivot().LookVector)
 	end

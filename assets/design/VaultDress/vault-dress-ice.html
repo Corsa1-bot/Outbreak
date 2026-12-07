@@ -25,7 +25,9 @@
   .cell { position: fixed; box-sizing: border-box; padding: 10px 12px; font-size: 11px; letter-spacing: .06em; color: #7f8a95; border-right: 1px solid #171b20; border-bottom: 1px solid #171b20; pointer-events: none; }
   .cell b { display: block; color: #d6e6f2; font-size: 12px; letter-spacing: .14em; margin-bottom: 2px; }
   .cell .check { position: absolute; left: 12px; right: 12px; bottom: 8px; font-size: 10px; color: #6d7984; letter-spacing: .02em; text-wrap: pretty; }
-  #ui { position: fixed; right: 12px; bottom: 10px; z-index: 2; display: flex; gap: 6px; }
+  #ui { position: fixed; left: 0; right: 0; top: 0; height: 36px; box-sizing: border-box; padding: 0 12px; z-index: 2; display: flex; align-items: center; gap: 8px; background: #0e1115; border-bottom: 1px solid #171b20; font-size: 11px; letter-spacing: .1em; color: #7f8a95; }
+  #ui .grow { flex: 1; }
+  #ui select { background: #141a20; color: #d6e6f2; border: 1px solid #2a3440; font: inherit; font-size: 11px; letter-spacing: .08em; padding: 4px 8px; cursor: pointer; }
   #ui button { background: #141a20; color: #d6e6f2; border: 1px solid #2a3440; font: inherit; font-size: 11px; letter-spacing: .1em; padding: 6px 10px; cursor: pointer; }
   #ui button:hover { border-color: #4a6a86; }
   #ui button[aria-pressed="true"] { background: #2a4a66; }
@@ -38,7 +40,7 @@
   import * as THREE from 'three';
   import { ANATOMY } from './vault-dress-anatomy.js';
   // Every gun in the anatomy: kit file by name, budget + first-person camera by size
-  const SRC = { Pistol: './outbreak-kit.js' };
+  const SRC = { Pistol: './outbreak-kit.js', SMG: './guns-kit.js', Shotgun: './guns-kit.js', MG: './guns-kit.js' };
   const FP = {
     pistol: { pos: [-0.24, 0.36, 0.56], look: [0.04, 0.04, -0.8] },
     rifle: { pos: [-0.2, 0.42, 0.22], look: [0.07, 0.1, -1.6] },
@@ -50,13 +52,26 @@
   const q = new URLSearchParams(location.search);
   const NAME = GUNS[q.get('gun')] ? q.get('gun') : 'Pistol', CFG = GUNS[NAME], A = ANATOMY[NAME];
   const [{ KIT: GK }, { KIT: DK }] = await Promise.all([import(CFG.src), import(q.has('v2') ? './vault-dress-ice-v2.js' : './vault-dress-ice.js')]);
-  const row = { gun: GK[NAME], dress: DK['IceDress_' + NAME] };
+  // The game's own mag replaces the kit's when the anatomy says so (e.g. the Speakeasy's box mag)
+  const makeGun = (T3) => {
+    const gun = GK[NAME](T3);
+    if (A.magOverride) {
+      const mg = gun.getObjectByName('Mag'), mats = {};
+      gun.traverse(o => { if (o.isMesh) mats[o.material.name] = o.material; });
+      mg.clear(); mg.position.set(0, 0, 0); mg.rotation.set(0, 0, 0);
+      A.magOverride.forEach(b => { const m = new T3.Mesh(new T3.BoxGeometry(...b.size), mats[b.mat] ?? mats.SteelDark); m.name = b.name; m.position.set(...b.p); mg.add(m); });
+    }
+    return gun;
+  };
+  const row = { gun: makeGun, dress: DK['IceDress_' + NAME] };
 
   const ui = document.getElementById('ui');
-  Object.keys(GUNS).filter(n => DK['IceDress_' + n]).forEach(n => {
-    const b = document.createElement('button'); b.textContent = n.toUpperCase(); b.setAttribute('aria-pressed', n === NAME);
-    b.onclick = () => { q.set('gun', n); q.delete('cell'); location.search = q.toString(); }; ui.appendChild(b);
-  });
+  const lab = document.createElement('span'); lab.textContent = 'ICE DRESSING · GUN'; ui.appendChild(lab);
+  const pick = document.createElement('select'); pick.setAttribute('aria-label', 'Gun');
+  Object.keys(GUNS).filter(n => DK['IceDress_' + n]).forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n.toUpperCase(); if (n === NAME) o.setAttribute('selected', ''); pick.appendChild(o); });
+  pick.onchange = () => { q.set('gun', pick.value); q.delete('cell'); location.search = q.toString(); };
+  ui.appendChild(pick);
+  const sp = document.createElement('span'); sp.className = 'grow'; ui.appendChild(sp);
   const tt = document.createElement('button'); tt.textContent = 'TURNTABLE'; tt.setAttribute('aria-pressed', 'false'); ui.appendChild(tt);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -93,7 +108,7 @@
   };
   const zones = A.keepouts.map(k => {
     const inv = frameMat(k.frame).invert();
-    return [k.id, p => {
+    return [k.id, k.except, p => {
       const v = p.clone().applyMatrix4(inv);
       if (k.box) { const [lo, hi] = k.box; return v.x > lo[0] && v.x < hi[0] && v.y > lo[1] && v.y < hi[1] && v.z > lo[2] && v.z < hi[2]; }
       const c = k.cyl; return Math.hypot(v.x - c.c[0], v.y - c.c[1]) < c.r && v.z > c.z[0] && v.z < c.z[1];
@@ -104,8 +119,8 @@
   function check() {
     const gun = row.gun(THREE), dress = row.dress(THREE);
     gun.updateMatrixWorld(true); dress.updateMatrixWorld(true);
-    const MOVING = ['Mag', 'Cylinder', 'Bolt', 'Hammer', 'Pump', 'Barrels'];
-    const partOf = (o, re) => { while (o) { const m = re(o.name); if (m) return m; o = o.parent; } return 'frame'; };
+    const MOVING = ['Mag', 'Cylinder', 'Bolt', 'Hammer', 'Pump', 'Barrels', 'Shells', 'TopLever'];
+    const partOf = (o, re) => { while (o && o.parent) { const m = re(o.name); if (m) return m; o = o.parent; } return 'frame'; };
     const gunPart = (o) => partOf(o, n => MOVING.includes(n) ? n : null);
     const dressPart = (o) => partOf(o, n => { const m = /^(.+)T[123]$/.exec(n); return m ? m[1] : null; });
     const prep = (m) => { m.geometry.computeBoundingBox(); return { m, inv: m.matrixWorld.clone().invert(), bb: m.geometry.boundingBox, g: m.geometry.parameters, t: m.geometry.type }; };
@@ -129,7 +144,7 @@
       const pos = d.m.geometry.attributes.position, v = new THREE.Vector3();
       for (let i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i).applyMatrix4(d.m.matrixWorld);
-        zones.forEach(([zn, f]) => { if (f(v)) (hits[zn] ??= new Set()).add(d.m.name); });
+        zones.forEach(([zn, ex, f]) => { if (ex !== d.part && f(v)) (hits[zn] ??= new Set()).add(d.m.name); });
       }
     });
     const mv = dress.children.filter(o => /.+T[123]$/.test(o.name) && !/^T[123]$/.test(o.name));
@@ -172,11 +187,11 @@
     document.body.appendChild(el); c.el = el;
   });
 
-  const SOLO = q.get('cell'), ROWH = [0.5, 0.5];
+  const SOLO = q.get('cell'), ROWH = [0.5, 0.5], BAR = 36; // toolbar strip on top; cells fill the rest
   function layout() {
-    const W = innerWidth, H = innerHeight; renderer.setSize(W, H);
+    const W = innerWidth, H = innerHeight, CH = H - BAR; renderer.setSize(W, H);
     cells.forEach((c, i) => {
-      const cw = W / c.cols, top = c.row === 0 ? 0 : Math.round(H * ROWH[0]), h = Math.round(H * ROWH[c.row]);
+      const cw = W / c.cols, top = BAR + (c.row === 0 ? 0 : Math.round(CH * ROWH[0])), h = c.row === 0 ? Math.round(CH * ROWH[0]) : CH - Math.round(CH * ROWH[0]);
       let x = Math.round(c.col * cw), w = Math.round(cw), y = H - top - h;
       if (SOLO !== null) [x, y, w] = +SOLO === i ? [0, 0, W] : [0, 0, 0];
       const hh = SOLO !== null && +SOLO === i ? H : h;

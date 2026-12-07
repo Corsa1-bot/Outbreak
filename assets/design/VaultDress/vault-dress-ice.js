@@ -235,7 +235,7 @@ function iceDress(THREE, gun) {
   };
 
   // muzzle: rime ring clear of the bore
-  { const m = A.muzzle; D.ring(tiers[m.tier], 'MuzzleRime', 'Frost', ...m.c, m.r, Math.min(8, Math.max(6, Math.round(2 * PI * m.r / 0.03))), 0.016, 0.016); }
+  { const m = A.muzzle; D.ring(parentOf(m), 'MuzzleRime', 'Frost', ...m.c, m.r, Math.min(8, Math.max(6, Math.round(2 * PI * m.r / 0.03))), 0.016, 0.016); }
   // edges: rime beads, thick at the muzzle end
   for (const e of A.edges) {
     const d = [0, 1, 2].find(i => Math.abs(e.b[i] - e.a[i]) > 1e-9), ax = 'xyz'[d];

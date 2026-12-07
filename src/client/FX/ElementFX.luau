@@ -308,10 +308,10 @@ local function stepLines()
 		end
 		local e = 1 - (1 - u) ^ 2 -- fast spread, slow end
 		local w = c.w0 + (c.w1 - c.w0) * e
-		l.halo.Width0, l.halo.Width1 = w * 0.8, w
+		l.halo.Width0, l.halo.Width1 = w * 0.12, w -- thin at the muzzle (right in front of the camera)
 		l.halo.Transparency = NumberSequence.new(c.haloT + (1 - c.haloT) * u)
 		local cw = 0.035 * (1 - u)
-		l.core.Width0, l.core.Width1 = cw, cw
+		l.core.Width0, l.core.Width1 = cw * 0.3, cw
 		l.core.Transparency = NumberSequence.new(math.min(1, u * 2.2))
 	end
 end
@@ -362,8 +362,9 @@ local function shotLook(el: string, from: Vector3, to: Vector3, near: boolean)
 		if el == "Fire" and Quality.scale() > 0.5 then
 			-- embers shed along the heat line
 			local d = to - from
-			for k = 1, math.clamp(math.floor(d.Magnitude / 12), 1, 3) do
-				Fx.burst(T.Fire.embers, from + d * rng:NextNumber(0.15, 0.9), Vector3.yAxis, 1)
+			local len = d.Magnitude
+			for k = 1, math.clamp(math.floor(len / 12), 0, 3) do -- (not the first 8 studs: big stars in your face)
+				Fx.burst(T.Fire.embers, from + d * rng:NextNumber(math.min(8 / len, 0.9), 0.95), Vector3.yAxis, 1)
 			end
 		end
 	end

@@ -49,9 +49,10 @@ local LIVE = {
 	flame = Fx.emitter({ Texture = "rbxassetid://13344777062", FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.8,
 		LightInfluence = 0, Brightness = 1.5, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT),
 			ColorSequenceKeypoint.new(0.45, FIRE), ColorSequenceKeypoint.new(1, Color3.fromRGB(110, 32, 10)) }),
-		Size = keys(0, 0.7, 0.4, 1.4, 1, 0.5), Transparency = keys(0, 0.35, 0.15, 0.1, 0.8, 0.45, 1, 1),
-		Lifetime = NumberRange.new(0.35, 0.65), Speed = NumberRange.new(0.3, 1), SpreadAngle = Vector2.new(10, 10),
-		Acceleration = Vector3.new(0, 9, 0), Drag = 1, Rotation = NumberRange.new(-20, 20), RotSpeed = NumberRange.new(-30, 30) }),
+		Size = keys(0, 0.9, 0.4, 1.9, 1, 0.7), Transparency = keys(0, 0.3, 0.15, 0.05, 0.8, 0.4, 1, 1),
+		Lifetime = NumberRange.new(0.4, 0.7), Speed = NumberRange.new(0.3, 1), SpreadAngle = Vector2.new(10, 10),
+		Acceleration = Vector3.new(0, 9, 0), Drag = 1, ZOffset = 0.8, -- (drawn toward the camera: over the body, not in it)
+		Rotation = NumberRange.new(-20, 20), RotSpeed = NumberRange.new(-30, 30) }),
 	embers = Fx.emitter({ Texture = "rbxasset://textures/particles/sparkles_main.dds", LightEmission = 1, LightInfluence = 0,
 		Brightness = 2, Color = ColorSequence.new(Color3.fromRGB(255, 210, 120), Color3.fromRGB(220, 60, 14)), Size = keys(0, 0.12, 1, 0),
 		Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(40, 40), Drag = 1.5,
@@ -278,7 +279,7 @@ local function step()
 		end
 		-- fire
 		if burning then
-			emitter(st, "flame", root, nil, true).Rate = Quality.cap(22, 8)
+			emitter(st, "flame", root, nil, true).Rate = Quality.cap(30, 10)
 			emitter(st, "embers", root, nil, true).Rate = Quality.cap(7, 2)
 			emitter(st, "smoke", root, Vector3.new(0, root.Size.Y / 2 + 0.6, 0)).Rate = Quality.cap(2.5, 1)
 			local head = z:FindFirstChild("Head")
@@ -307,12 +308,17 @@ local function step()
 		local st = b.st
 		if i <= Quality.cap(3, 1) and b.d < 70 then
 			if not st.light then
+				-- in front of the body (a light inside the torso can't light its own front)
+				local att = Instance.new("Attachment")
+				att.Name = "ElementStatus"
+				att.Position = Vector3.new(0, 0.4, -(b.root.Size.Z / 2 + 1.4))
+				att.Parent = b.root
 				local l = Instance.new("PointLight")
-				l.Color, l.Range, l.Shadows = Color3.fromRGB(255, 140, 60), 10, false
-				l.Parent = b.root
-				st.light = l
+				l.Color, l.Range, l.Shadows = Color3.fromRGB(255, 140, 60), 9, false
+				l.Parent = att
+				st.light = att
 			end
-			st.light.Brightness = 1.4 + 0.6 * math.noise(i * 3.3, os.clock() * 7)
+			st.light.PointLight.Brightness = 2.2 + 0.9 * math.noise(i * 3.3, os.clock() * 7)
 		elseif st.light then
 			st.light:Destroy()
 			st.light = nil

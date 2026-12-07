@@ -68,6 +68,8 @@ require(World.Drops).start()
 require(World.WallBuys).start()
 require(World.MysteryBox).start()
 require(World.Bunker).start() -- the Last Stop bunker: beacons, siren, door bar, breach, radio calls
+require(World.VaultCell).start() -- the bunker upgrade machine: door, ice dust, coolant timer
+require(Client.UI.VaultCards).start() -- its element / path card pop-up
 require(World.CeilingGuard).start()
 require(World.ZombieSmooth).start()
 require(World.Crawlers).start()

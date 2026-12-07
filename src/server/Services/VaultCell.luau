@@ -1,0 +1,207 @@
+-- The Vault Cell (Config/VaultCell; user 2026-12-06): the bunker's weapon upgrade machine. Built at start from the
+-- Claude Design kit (Modules/VaultCellModel) on the spot of the old Bunker.PackAPunch placeholder.
+-- E with a gun in hand (zone 8 open, standing, under 3 times, enough points, machine idle) -> State "Choosing" and
+-- remote VaultCell { kind = "Choose" } to that player (UI/VaultCards shows 4 element cards, or 3 path cards).
+-- Client { kind = "Pick", id } -> charged, attrs set (Cell_<Gun> +1, Element_<Gun> or Perk<n>_<Gun>), State "Working"
+-- with StartAt: clients run tray in + door shut + ice dust, the timer, door open + gun out (World/VaultCell), then
+-- "Idle". { kind = "Cancel" }, a timeout, the chooser leaving or going down -> "Idle", nothing charged.
+-- Machine attrs: State, Owner (UserId), Gun, Tier, Element, Pick, StartAt / ChooseEnds (server time).
+-- Studio hook: workspace attr DevVaultCell = "pick:<id>" (the chooser picks) | "reset"; DevPrompt opens the prompt.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config.VaultCell)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local VaultCellModel = require(ReplicatedStorage.Shared.Modules.VaultCellModel)
+local Survivors = require(script.Parent.Survivors)
+local Unlocks = require(script.Parent.Unlocks)
+local DevPrompt = require(script.Parent.DevPrompt)
+
+local ZONE = 8
+
+local VaultCell = {}
+local machine: Model?
+local gen = 0 -- bumped on every state change: a stale timer from an earlier use does nothing
+
+local function now()
+	return workspace:GetServerTimeNow()
+end
+
+local function setState(state: string, attrs: { [string]: any }?)
+	gen += 1
+	if not machine then
+		return gen
+	end
+	if state == "Idle" then
+		for _, k in { "Owner", "Gun", "Tier", "Element", "Pick", "StartAt", "ChooseEnds" } do
+			machine:SetAttribute(k, nil)
+		end
+	end
+	for k, v in attrs or {} do
+		machine:SetAttribute(k, v)
+	end
+	machine:SetAttribute("State", state)
+	return gen
+end
+
+local function holding(player: Player, gun: string?): boolean
+	return type(gun) == "string" and gun ~= "" and (player:GetAttribute("Slot1") == gun or player:GetAttribute("Slot2") == gun)
+end
+
+local function open(player: Player)
+	if not machine or machine:GetAttribute("State") ~= "Idle" then
+		return
+	end
+	local gun = player:GetAttribute("Weapon")
+	local times = holding(player, gun) and (player:GetAttribute("Cell_" .. gun) or 0)
+	local cost = times and Config.Costs[times + 1]
+	if not cost or not Unlocks.isOpen(ZONE) or not Survivors.standing(player) or (player:GetAttribute("Points") or 0) < cost then
+		return
+	end
+	local tier = times + 1
+	local element = player:GetAttribute("Element_" .. gun)
+	local my = setState("Choosing", {
+		Owner = player.UserId, Gun = gun, Tier = tier, Element = element, ChooseEnds = now() + Config.ChooseTime,
+	})
+	Remotes.get("VaultCell"):FireClient(player, { kind = "Choose", gun = gun, tier = tier, element = element, cost = cost })
+	-- give up when the time runs out, or the chooser leaves / goes down / drops the gun
+	task.spawn(function()
+		local t0 = os.clock()
+		while gen == my do
+			if os.clock() - t0 > Config.ChooseTime or player.Parent ~= Players or not Survivors.standing(player)
+				or not holding(player, gun) then
+				setState("Idle")
+				Remotes.get("VaultCell"):FireClient(player, { kind = "Close" })
+				return
+			end
+			task.wait(0.25)
+		end
+	end)
+end
+
+local function validPick(element: string?, tier: number, id: any): boolean
+	if type(id) ~= "string" then
+		return false
+	end
+	if tier == 1 then
+		return Config.Elements[id] ~= nil
+	end
+	for _, perk in (element and Config.Perks[element] and Config.Perks[element][tier]) or {} do
+		if perk.Id == id then
+			return true
+		end
+	end
+	return false
+end
+
+local function pick(player: Player, id: any)
+	if not machine or machine:GetAttribute("State") ~= "Choosing" or machine:GetAttribute("Owner") ~= player.UserId then
+		return
+	end
+	local gun, tier, element = machine:GetAttribute("Gun"), machine:GetAttribute("Tier"), machine:GetAttribute("Element")
+	local cost = Config.Costs[tier]
+	local points = player:GetAttribute("Points") or 0
+	if not holding(player, gun) or (player:GetAttribute("Cell_" .. gun) or 0) ~= tier - 1 or not cost or points < cost
+		or not validPick(element, tier, id) then
+		setState("Idle")
+		Remotes.get("VaultCell"):FireClient(player, { kind = "Close" })
+		return
+	end
+	player:SetAttribute("Points", points - cost)
+	player:SetAttribute("Cell_" .. gun, tier)
+	if tier == 1 then
+		element = id
+		player:SetAttribute("Element_" .. gun, id)
+	else
+		player:SetAttribute(("Perk%d_%s"):format(tier, gun), id)
+	end
+	local my = setState("Working", { Element = element, Pick = id, StartAt = now() })
+	local total = Config.DoorTime * 2 + Config.Work + Config.ShowTime
+	task.delay(total, function()
+		if gen == my then
+			setState("Idle")
+		end
+	end)
+end
+
+function VaultCell.reset()
+	setState("Idle")
+end
+
+function VaultCell.start()
+	local level = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
+	local bunker = level and level.Structure:FindFirstChild("Bunker")
+	local spot = bunker and (bunker:FindFirstChild("VaultCellSpot") or bunker:FindFirstChild("PackAPunch"))
+	if not spot then
+		return -- a map without the bunker
+	end
+	-- the spot: the placeholder's floor point, facing the stairs (BunkerBuild: Plinth centre 0.4 above the floor)
+	local plinth = spot:IsA("BasePart") and spot or spot:FindFirstChild("Plinth")
+	local at = plinth and (spot:IsA("BasePart") and plinth.CFrame or plinth.CFrame * CFrame.new(0, -0.4, 0))
+	machine = at and VaultCellModel.build(at)
+	if not machine then
+		warn("[VaultCell] no kit / spot: the placeholder stays")
+		return
+	end
+	if spot:IsA("Model") then
+		spot:Destroy()
+	end
+	-- the old placeholder's yellow floor square (bunker kit mesh) peeked out round the machine's own hazard apron
+	local room = bunker:FindFirstChild("BunkerRoom")
+	local square = room and room:FindFirstChild("BunkerRoom_C4")
+	if square and square:IsA("BasePart") then
+		square:Destroy()
+	end
+	local promptAt = machine:GetAttribute("M_Prompt") or Vector3.new(0, 3, -3.2)
+	local anchor = Instance.new("Part")
+	anchor.Name = "PromptAnchor"
+	anchor.Size = Vector3.new(1, 1, 1)
+	anchor.CFrame = at * CFrame.new(promptAt)
+	anchor.Transparency = 1
+	anchor.Anchored, anchor.CanCollide, anchor.CanTouch, anchor.CanQuery = true, false, false, false
+	anchor.Parent = machine
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Style = Enum.ProximityPromptStyle.Custom
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 7
+	prompt.RequiresLineOfSight = false
+	prompt.ObjectText = "Vault Cell"
+	prompt:SetAttribute("Kind", "VaultCell")
+	prompt:SetAttribute("Label", "UPGRADE WEAPON")
+	prompt.Parent = anchor
+	machine.Parent = bunker
+	setState("Idle")
+
+	prompt.Triggered:Connect(open)
+	DevPrompt.register(prompt, open)
+	Remotes.get("VaultCell").OnServerEvent:Connect(function(player, data)
+		if type(data) ~= "table" then
+			return
+		end
+		if data.kind == "Pick" then
+			pick(player, data.id)
+		elseif data.kind == "Cancel" and machine:GetAttribute("State") == "Choosing" and machine:GetAttribute("Owner") == player.UserId then
+			setState("Idle")
+		end
+	end)
+	if RunService:IsStudio() then
+		workspace:GetAttributeChangedSignal("DevVaultCell"):Connect(function()
+			local cmd = workspace:GetAttribute("DevVaultCell")
+			if type(cmd) ~= "string" or cmd == "" then
+				return
+			end
+			workspace:SetAttribute("DevVaultCell", nil)
+			local id = cmd:match("^pick:(%w+)$")
+			local owner = Players:GetPlayerByUserId(machine:GetAttribute("Owner") or 0)
+			if id and owner then
+				pick(owner, id)
+				Remotes.get("VaultCell"):FireClient(owner, { kind = "Close" }) -- the cards would stay up for 25 s
+			elseif cmd == "reset" then
+				setState("Idle")
+			end
+		end)
+	end
+end
+
+return VaultCell

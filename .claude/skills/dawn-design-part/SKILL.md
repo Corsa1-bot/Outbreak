@@ -1,6 +1,6 @@
 ---
 name: dawn-design-part
-description: Make a DAWN weapon part or attachment (optic, suppressor, grip, muzzle, any gun add-on) in Claude Design and get it onto the guns - brief, build, pull the kit, convert to Luau parts, seat it, fit-scan it. Use for any new or redesigned attachment/weapon-part model. Whole new guns: the gun-designer agent.
+description: Make a DAWN weapon part or attachment (optic, suppressor, grip, muzzle, any gun add-on) in Claude Design and get it onto the guns - brief, build, pull the kit, convert to Luau parts, seat it, fit-scan it. Use for any new or redesigned attachment/weapon-part model, or a whole machine/prop built from a Claude Design kit (Vault Cell). Whole new guns: the gun-designer agent.
 ---
 
 # Claude Design weapon part -> game
@@ -42,3 +42,12 @@ Optics have NO bake step: AttachModels builds them at runtime from Config/OpticK
 
 ## 5. Check (skill dawn-attachment-check), then ship (dawn-ship)
 Screenshot one part on 2 guns (side + first person) for the user's OK BEFORE building the rest of a set.
+
+## Whole machines / props (the Vault Cell is the worked example)
+- Own Claude Design project per machine; brief in `assets/design/<Machine>/brief.md`: groups that move (Door with a
+  `Hinge` marker, Tray, fills) + markers for every gameplay point (Prompt, GunRest, Screen...). Depth: real recesses,
+  layered plates, bolts, cables. If a turn ends with no file, send "your last turn wrote no file, build it now".
+- Pull with GetFile as above, save through a localhost POST helper if the splice is large; convert with KIT_PREC=4.
+- Build at runtime from the kit (Modules/VaultCellModel): Body parts in the model, each moving group a child Model
+  with WorldPivot on its marker, markers -> attrs `M_<name>`; detail parts no collide/query + one invisible Collider.
+- Materials: SmoothPlastic + cool steel colours (Metal reads cream under amber), never Glass on see-through parts.

@@ -247,7 +247,8 @@ end
 
 -- Pack-a-Punch PLACEHOLDER (user: "dont create the pack a punch actual model yet use a substitute"): a plain steel
 -- cabinet on a concrete plinth mid-room facing the stairs, an amber strip lit with the power, a stencilled plate
--- (SurfaceGui) and the E prompt (Services/Bunker). Swap the whole PackAPunch model for the real one later.
+-- (SurfaceGui) and an E prompt. Since 2026-12-06 it only marks the spot: Services/VaultCell builds the Vault Cell from
+-- the Claude Design kit on its plinth at server start and removes it.
 local function pap(root)
 	local m = Instance.new("Model")
 	m.Name = "PackAPunch"

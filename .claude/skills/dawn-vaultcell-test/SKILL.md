@@ -62,4 +62,6 @@ nil. Then the playtest-reviewer (give it this skill's name: it uses the same ben
   warm-up shot, then shoot + `task.wait(d)` + set every workspace ParticleEmitter `TimeScale = 0` (freeze frame), capture,
   restore 1. d = 0.09 / 0.25. Live-tweaking emitters doesn't stick: Fx.burst pools 16 fresh clones of the template, so
   change the code + restart Play. Burn: one shot logs 60 then 6 ticks.
+  Unfocused Studio (~3-7 fps) drops single-particle bursts: repeat each shot 2-3 times. Never set UserGameSettings
+  SavedQualityLevel from a script (it sticks; the user must reset Graphics to Automatic).
 

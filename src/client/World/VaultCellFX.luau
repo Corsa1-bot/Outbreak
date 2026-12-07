@@ -293,7 +293,7 @@ local function alarmBeacons(m)
 end
 
 -- drive the beacons: on = 0..1 (fade), speed in turns/s, power scales the light
-local function runBeacons(m, on: number, speed: number, power: number, dt: number)
+local function runBeacons(m, on: number, speed: number, power: number, dt: number, reach: number?)
 	local f = m.fx
 	local cam = workspace.CurrentCamera
 	for i, b in f.beacons or {} do
@@ -302,6 +302,7 @@ local function runBeacons(m, on: number, speed: number, power: number, dt: numbe
 		local cf = CFrame.new(at) * CFrame.Angles(0, b.angle + i * 0.9, 0) * CFrame.Angles(math.rad(-14), 0, 0)
 		b.spin.WorldCFrame = cf
 		b.light.Brightness = on * power
+		b.light.Range = reach or 26
 		b.light.Enabled = on > 0.01
 		for j, s in b.shafts do
 			s.tip.WorldPosition = at + (j == 1 and cf.LookVector or -cf.LookVector) * 9
@@ -681,7 +682,7 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 		if s.emergency then
 			local pulse = alarmOn > 0 and (0.5 + 0.5 * math.sin(now * math.pi * 2 * 2.2)) or 0
 			-- a dim cold room (Ice, Metal) keeps its hue between and through the pulses
-			s.light.Brightness = s.base + pulse * 3 * alarmOn * (0.45 + 0.55 * climax) * (f.th.alarm or 1)
+			s.light.Brightness = s.base + pulse * 3 * alarmOn * (0.45 + 0.55 * climax) * (f.th.alarm or 1) ^ 2
 			s.light.Range = s.range + 8 * climax
 		else
 			local level, tintBy = f.th.lamp(s, i, f, dim, k, climax, now, dt, tick)
@@ -703,7 +704,9 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	end
 	-- the red alarm beacons: on as the door shuts, spinning faster as it builds
 	-- (its light scaled by the theme's alarm level: a cold Ice / steel Metal room keeps its hue under it, review F3)
-	runBeacons(m, ease(elapsed / 0.8), 0.9 + 1.4 * k + 0.4 * climax, (1.8 + 2 * k + 1.2 * climax) * (f.th.alarm or 1), dt)
+	-- (light ~ alarm^2 and a short reach: the dome + shafts still spin red, the cold room keeps its hue - review F3 x2)
+	local alarm = f.th.alarm or 1
+	runBeacons(m, ease(elapsed / 0.8), 0.9 + 1.4 * k + 0.4 * climax, (1.8 + 2 * k + 1.2 * climax) * alarm ^ 2, dt, 6 + 20 * alarm)
 	-- the machine's own top lamp takes the theme's tint and level too (amber + 8 brightness washed Ice / Metal warm)
 	if m.lampLight then
 		m.lampLight.Brightness *= f.th.topLamp or 1
@@ -939,7 +942,11 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 		end
 	end
 	-- the alarms wind down over 2.5 s; the screen effect spikes on the release, then thaws
-	runBeacons(m, 1 - math.clamp(since / 0.6, 0, 1), 2.4, 4.5 * (f.th and f.th.alarm or 1), dt) -- off fast: <= 3 lights at the release
+	local alarm = f.th and f.th.alarm or 1
+	runBeacons(m, 1 - math.clamp(since / 0.3, 0, 1), 2.4, 4.5 * alarm ^ 2, dt, 6 + 20 * alarm) -- off fast: <= 4 lights at the release
+	if m.lampLight and f.th then
+		m.lampLight.Brightness *= f.th.topLamp or 1 -- the step resets it to 4+4k every frame (review N1)
+	end
 	screenFx(m, since < 0.25 and 1 or math.max(0, 1 - (since - 0.25) / 3))
 	if f.th and f.th.after then
 		f.th.after(m, f, api, since, dt)

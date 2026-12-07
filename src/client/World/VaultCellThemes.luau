@@ -702,7 +702,7 @@ Themes.Metal = {
 	body = STEEL, core = HOT, gain = 2.4, tex = TEX.energy, coilTex = TEX.energy, floorImg = TEX.floorMetal,
 	ringCol = Color3.fromRGB(255, 104, 18), -- a molten seam on a cool steel field
 	helixCol = Color3.fromRGB(140, 175, 235),
-	lampTint = Color3.fromRGB(160, 185, 230), alarm = 0.3, topLamp = 0.45, topTint = 0.7, floorR = { 3.6, 4.8 }, floorOn = 0.85, floorGlow = 2.2, floorSpin = 40,
+	lampTint = Color3.fromRGB(160, 185, 230), alarm = 0.3, topLamp = 0.45, topTint = 0.9, floorR = { 3.6, 4.8 }, floorOn = 0.85, floorGlow = 2.2, floorSpin = 40,
 	loops = { { "MetalSizzle", 0, 0.3, 0.3 } },
 	tail = 1.8, blastKick = 0.8,
 	motes = { Texture = TEX.sparkle, Color = colors(HOT, Color3.fromRGB(255, 150, 50)), Acceleration = Vector3.new(0, -2, 0),
@@ -722,7 +722,8 @@ Themes.Metal = {
 			local thrum = 0.5 + 0.5 * math.sin(now * math.pi * 2 * 3)
 			level *= 1 - 0.55 * climax * thrum
 		end
-		return level, 0.8 -- 0.5 cancelled to grey against the warm base lamps (review M1)
+		return math.max(level, 0.25), 0.8 -- 0.5 cancelled to grey against the warm base lamps (review M1); the floor keeps
+		-- the steel hue under the red beacon (review F3)
 	end,
 	begin = function(m, f, api)
 		f.sparks = nil

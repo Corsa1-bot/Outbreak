@@ -9,3 +9,4 @@ Numbers first (time every capture from the effect's own start attr, e.g. the mac
 - V6 Cleanup: ClientFX descendant count before == after the effect; no Sound left playing.
 - V7 Readability: the gameplay object (gun, door, prompt, screen text) stays readable through the climax; camera tremble only near and <= ~0.7 deg.
 - V8 Late join / walk-in: a client arriving mid-effect (or from beyond the cull distance) shows the right phase; nothing stuck on.
+- V9 Variants: capture every variant (element / rarity) at the climax side by side; each must read as its own theme (pattern, secondary layer, atmosphere, room light), not one effect recoloured.

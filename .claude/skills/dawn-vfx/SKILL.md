@@ -13,6 +13,10 @@ Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.
 - Layer stack per phase: core / body / glow / secondary / atmosphere / light on the room / sound / camera.
 - Pick the room-scale beats: lamps dim + tint, stutter -> strobe, alarm, beacon, surge on release.
 - Element colour = a parameter: grey textures, tinted in code.
+- Variants (elements, rarities): one shared base + a THEME table per variant (World/VaultCellThemes): look (body /
+  core colour, VertexColor gain, coil / seam / floor textures, lamp tint), room(lamp fn), begin (own living layers ->
+  f.own, destroyed on stop), work (secondary bursts), converge, blast, sounds. Shared emitters: snapshot defaults at
+  setup, reset + apply the theme each begin. Burst templates built ONCE per theme (Fx.burst pools per template).
 
 ## 2. Assets
 - Library first (lessons/vfx.md ids, the VFX Studio plugin rbxm via tools/fx/rbxm_dump.py).
@@ -37,4 +41,5 @@ Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.
 - Studio (skill dawn-studio-test): drive it with the Dev hook, log numbers per phase (particles, lights, the room
   lights before/after, ClientFX count before/after), then captures at each phase key time from StartAt.
 - Show the user ONE phase capture before polishing the rest (screenshot-first rule).
+- Variants: capture each at the climax from the same camera (review V9).
 - playtest-reviewer with review/vfx.md (+ the area's list) until PASS.

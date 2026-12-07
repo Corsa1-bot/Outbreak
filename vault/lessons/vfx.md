@@ -7,6 +7,7 @@
 - One hue family per effect: white core -> saturated element -> darker edge. Grey textures tinted in code: one texture serves every element.
 - A big moment moves the ROOM, not just the prop: dim + tint the room's lamps, stutter -> strobe toward the climax, surge then settle. Cache each light's Brightness/Color/Range at the start, restore on stop (World/VaultCellFX grabLights/restoreLights).
 - Build-up cues stack: alarm for the last ~3 s, hum/field PlaybackSpeed rising with k, camera tremble only near (< 18 studs, <= ~0.7 deg), a final converge on the focal point just before the release.
+- An effect with variants (elements, rarities, teams) gets a THEME per variant, not just a recolour: its own texture pattern, secondary layer, atmosphere, room-light behaviour, release + sounds on one shared base (user 2026-12-07: Electric volts spark out, Ice chills flood the floor; World/VaultCellThemes).
 
 ## Textures + meshes
 - Grey-on-black textures for additive (LightEmission 1) beams / particles and ForceField patterns. Generate tileable ones in code (tools/fx/vault_tex.py: periodic sine noise -> filaments, ring band) and LOOK at them before upload (the first energy sheet was too faint: x1.7).

@@ -112,6 +112,12 @@ local function pick(player: Player, id: any)
 		Remotes.get("VaultCell"):FireClient(player, { kind = "Close" })
 		return
 	end
+	-- Working before anything is charged / set: the chooser watcher (open) stops on the gen bump, so nothing can idle the
+	-- machine between the charge and the start (review U1 2026-12-07: once charged, then Idle, never seen again)
+	if tier == 1 then
+		element = id
+	end
+	local my = setState("Working", { Element = element, Pick = id, StartAt = now() })
 	player:SetAttribute("Points", points - cost)
 	player:SetAttribute("Cell_" .. gun, tier)
 	-- the gun goes in: out of their hands until they take it back (the other gun, else the knife)
@@ -119,12 +125,10 @@ local function pick(player: Player, id: any)
 	local other = player:GetAttribute(player:GetAttribute("Slot1") == gun and "Slot2" or "Slot1")
 	Combat.equip(player, if type(other) == "string" and other ~= "" and other ~= gun then other else "Knife")
 	if tier == 1 then
-		element = id
 		player:SetAttribute("Element_" .. gun, id)
 	else
 		player:SetAttribute(("Perk%d_%s"):format(tier, gun), id)
 	end
-	local my = setState("Working", { Element = element, Pick = id, StartAt = now() })
 	task.delay(Config.DoorTime * 2 + Config.Work + Config.LiftTime, function()
 		if gen ~= my then
 			return
@@ -172,6 +176,9 @@ local function use(player: Player)
 end
 
 function VaultCell.reset()
+	if RunService:IsStudio() and machine and machine:GetAttribute("State") ~= "Idle" then
+		warn("[VaultCell] reset from " .. tostring(machine:GetAttribute("State")) .. " " .. debug.traceback())
+	end
 	setState("Idle")
 	for _, p in Players:GetPlayers() do
 		p:SetAttribute("InVault", nil)

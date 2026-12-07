@@ -14,6 +14,9 @@
 --   RELEASE (World/VaultCell blast): two shock rings (Blender ring mesh, floor + door), a light surge on every lamp, vent
 --     blasts, then everything bleeds off in ~1 s while the gun lifts out.
 --   READY: three light trails orbit the upgraded gun, motes drift off it, a soft shaft holds it up.
+-- Per element (World/VaultCellThemes): each theme swaps the textures, colours, room-lamp behaviour, floor ring, living
+-- layers, secondary bursts, converge and release on this same base (Electric volts, Ice frost + floor flood, Fire
+-- flames + embers + smoke, Metal grinder sparks + magnet shards + brownouts).
 -- Arcs reuse FX/Lightning (jagged core + halo + forks, re-formed 22x/s, one lamp only). Textures: tools/fx/vault_tex.py,
 -- meshes: tools/fx/vault_meshes.py (assets/ids.md). All of it skips while the camera is > CULL studs away.
 local Players = game:GetService("Players")
@@ -22,6 +25,7 @@ local CollectionService = game:GetService("CollectionService")
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Lightning = require(script.Parent.Parent.FX.Lightning)
+local Themes = require(script.Parent.VaultCellThemes)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 
 local VaultCellFX = {}
@@ -64,6 +68,27 @@ local function keys(...)
 		table.insert(list, NumberSequenceKeypoint.new((select(i, ...)), (select(i + 1, ...))))
 	end
 	return NumberSequence.new(list)
+end
+
+-- the shared emitters' look before a theme touches it: each begin resets to this, then applies its theme
+local DEFAULT_KEYS = {
+	"Texture", "FlipbookLayout", "FlipbookMode", "Color", "LightEmission", "LightInfluence", "Brightness", "Size",
+	"Transparency", "Acceleration",
+}
+local function snapshot(e: ParticleEmitter)
+	local d = {}
+	for _, key in DEFAULT_KEYS do
+		d[key] = (e :: any)[key]
+	end
+	return d
+end
+local function apply(e: ParticleEmitter, base, over)
+	for key, value in base do
+		(e :: any)[key] = value
+	end
+	for key, value in over or {} do
+		(e :: any)[key] = value
+	end
 end
 
 local function ease(u: number): number
@@ -167,6 +192,8 @@ function VaultCellFX.setup(m)
 	-- shock rings for the release
 	f.floorRing = fieldMesh(m, MESH.ring, TEX.shock)
 	f.doorRing = fieldMesh(m, MESH.ring, TEX.shock)
+	-- the theme's floor ring under the machine through the build (static / frost front / scorch / flux)
+	f.floorFx = fieldMesh(m, MESH.ring, TEX.energy)
 	-- motes rising through the machine's volume
 	local vol = Instance.new("Part")
 	vol.Anchored, vol.CanCollide, vol.CanTouch, vol.CanQuery, vol.Transparency = true, false, false, false, 1
@@ -197,6 +224,7 @@ function VaultCellFX.setup(m)
 		RotSpeed = NumberRange.new(-12, 12),
 	})
 	f.fog.Parent = base
+	f.fogBase, f.fogSize = base, base.Size
 	-- vents on both sides
 	for _, s in { -1, 1 } do
 		local a = att(m, Vector3.new(s * 2.75, 4.3, -0.2), Vector3.new(s, 0.25, -0.15))
@@ -210,6 +238,7 @@ function VaultCellFX.setup(m)
 		e.Parent = a
 		table.insert(f.vents, e)
 	end
+	f.defaults = { motes = snapshot(f.motes), fog = snapshot(f.fog), vent = snapshot(f.vents[1]) }
 	-- beacon shafts riding the spinning lamp
 	local lampPart = m.lamp and m.lamp:FindFirstChildWhichIsA("BasePart")
 	if lampPart then
@@ -350,35 +379,52 @@ local function randomArc(m, k: number, col: Color3)
 	arc(m, from, to, k, col, lamp)
 end
 
+-- what a theme may call back into
+local api = {
+	att = att, rim = rim, arc = arc, randomArc = randomArc, pick = pick,
+	hub = function(m)
+		return m.bore.centre + Vector3.new(0, 0, HUB_DZ)
+	end,
+}
+
 -- RUN ------------------------------------------------------------------------------------------------------------------
 -- the use starts (the door has slammed): element kit, the room's lamps, everything at its quiet start
 function VaultCellFX.begin(m, col: Color3)
 	local f = m.fx
+	local element = m.model:GetAttribute("Element")
+	local th = Themes.get(element)
+	f.th, f.own = th, {}
 	f.col = col
-	f.body = body(col)
-	f.kit = Lightning.kit(col)
+	f.body = th.body or body(col)
+	f.kit = Themes.kit(element or "Electric", col)
 	f.ventsDone = {}
 	f.alarm = nil
+	f.arcAt = 0
 	grabLights(m)
-	local pale = col:Lerp(WHITE, 0.5)
 	local deep = f.body
-	f.motes.Color = ColorSequence.new(pale, deep)
+	apply(f.motes, f.defaults.motes, th.motes)
+	apply(f.fog, f.defaults.fog, th.fog)
+	for _, e in f.vents do
+		apply(e, f.defaults.vent, th.vent)
+	end
 	f.fog.Rate, f.fog.Enabled = 4, true
 	f.motes.Rate, f.motes.Enabled = 4, true
-	for _, p in { f.swirl, f.coilA, f.coilB, f.floorRing, f.doorRing } do
+	for _, p in { f.swirl, f.coilA, f.coilB, f.floorRing, f.doorRing, f.floorFx } do
 		p.Color = deep
-		tint(p, deep, 2.5)
+		tint(p, deep, th.gain or 2.5)
 	end
+	for _, p in { f.swirl, f.coilA, f.coilB } do
+		p:FindFirstChildOfClass("SpecialMesh").TextureId = th.tex
+	end
+	f.floorFx:FindFirstChildOfClass("SpecialMesh").TextureId = th.floorTex
 	for _, b in f.ring do
 		b.Color = ColorSequence.new(deep)
-	end
-	local smoke = Color3.fromRGB(232, 244, 255):Lerp(deep, 0.3)
-	for _, e in f.vents do
-		e.Color = ColorSequence.new(smoke)
+		b.Texture = th.tex
 	end
 	for _, b in f.core do
-		b.Color = ColorSequence.new(pale:Lerp(WHITE, 0.4))
+		b.Color = ColorSequence.new(th.core)
 	end
+	th.begin(m, f, api)
 end
 
 -- per frame while the door is shut: w = 0..1 of the timer, left = s to go
@@ -396,23 +442,15 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	if tick then
 		f.flickAt = t
 	end
-	for _, s in f.lights do
+	for i, s in f.lights do
 		if s.emergency then
 			local pulse = climax > 0 and (0.5 + 0.5 * math.sin(now * math.pi * 2 * 2.2)) or 0
 			s.light.Brightness = s.base + pulse * 3 * climax
 			s.light.Range = s.range + 8 * climax
 		else
-			if tick and s.dip <= 0 and rng:NextNumber() < 0.015 + 0.03 * k + 0.25 * climax then
-				s.dip = rng:NextNumber(0.04, 0.12 + 0.1 * climax)
-				s.dipTo = rng:NextNumber(0, 0.35)
-			end
-			local level = dim
-			if s.dip > 0 then
-				s.dip -= dt
-				level = dim * s.dipTo
-			end
+			local level, tintBy = f.th.lamp(s, i, f, dim, k, climax, now, dt, tick)
 			s.light.Brightness = s.base * level
-			s.light.Color = s.color:Lerp(col, 0.35 * ease(w * 4))
+			s.light.Color = s.color:Lerp(f.th.lampTint, tintBy * ease(w * 4))
 		end
 	end
 
@@ -436,7 +474,7 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	f.spin = (f.spin or 0) + dt * (1.5 + 9 * k)
 	f.swirl.CFrame = m.at * CFrame.new(B + Vector3.new(0, 0, -1.1)) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.Angles(0, f.spin, 0)
 	f.swirl.Transparency = 1 - 0.85 * swirlOn
-	tint(f.swirl, f.body or col, 1.8 + 2 * k)
+	tint(f.swirl, f.body or col, (f.th.gain or 2.5) * (0.7 + 0.8 * k))
 	local coilOn = ease(climax * 1.6)
 	f.coilA.CFrame = m.at * CFrame.new(0, 3.2, -0.3) * CFrame.Angles(0, f.spin * 0.45, 0)
 	f.coilB.CFrame = m.at * CFrame.new(0, 3, -0.3) * CFrame.Angles(0, -f.spin * 0.6 + 1.3, 0)
@@ -446,6 +484,17 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	-- particles
 	f.motes.Rate = 4 + 40 * k
 	f.fog.Rate = 4 + 8 * k
+	-- the theme's floor ring grows out under the machine; Ice floods the floor with its fog
+	local th = f.th
+	local grow = ease(k * 1.1)
+	f.floorFx.CFrame = m.at * CFrame.new(0, 0.07, -1.2) * CFrame.Angles(0, (th.floorSpin or 0.15) * now, 0)
+	shape(f.floorFx, th.floorR[1] + (th.floorR[2] - th.floorR[1]) * grow, 0.05)
+	f.floorFx.Transparency = 1 - th.floorOn * ease(w * 2.5) * (0.85 + 0.15 * math.noise(now * 2, 0.5))
+	if th.flood then
+		f.fogBase.Size = f.fogSize + Vector3.new(16, 0, 14) * grow
+		f.fogBase.CFrame = m.at * CFrame.new(0, 0.12, -1.4 - 4 * grow)
+		f.fog.Rate = 4 + 30 * k + 10 * climax
+	end
 	-- steam out of the vents at 35 % and 65 %, and on the way out
 	for _, at in { 0.35, 0.65 } do
 		if w >= at and not f.ventsDone[at] then
@@ -457,17 +506,12 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 		end
 	end
 
-	-- the arcs: rare and small, then near-continuous; converge on the bore in the last 0.35 s
+	-- the theme's secondary layer (arcs / frost / flame licks / grinder sparks); all of it converges on the hub in the
+	-- last 0.35 s
 	if left <= 0.35 then
-		if now - f.arcAt > 0.05 then
-			f.arcAt = now
-			local from = rng:NextNumber() < 0.5 and pick(f.corners) or (f.tubeTops[1] and pick(f.tubeTops) or f.lampFoot)
-			arc(m, from, B + Vector3.new(0, 0, HUB_DZ), 1, col, rng:NextNumber() < 0.3)
-		end
-	elseif now >= f.arcAt then
-		randomArc(m, k, col)
-		local gap = 1.4 - 1.3 * k - 0.05 * climax
-		f.arcAt = now + math.max(gap, 0.04) * rng:NextNumber(0.6, 1.4)
+		th.converge(m, f, api, now)
+	else
+		th.work(m, f, api, k, climax, now, dt)
 	end
 
 	-- the beacon shafts sweep in the climax
@@ -509,11 +553,8 @@ function VaultCellFX.blast(m)
 	for _, e in f.vents do
 		e:Emit(40)
 	end
-	if f.kit then
-		for i = 1, 3 do
-			Fx.burst(f.kit.arcs, m.at * rim(m, i * 2.1), Vector3.yAxis, 2)
-		end
-		Fx.burst(f.kit.flare, m.at * m.bore.centre, Vector3.yAxis, 2)
+	if f.th then
+		f.th.blast(m, f, api)
 	end
 	f.blastAt = os.clock()
 	f.motes:Emit(60)
@@ -547,6 +588,19 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 	end
 	f.motes.Rate = 40 * fade
 	f.fog.Rate = 8 * fade
+	-- the floor ring melts / cools off over 2 s; the theme's living layers stop
+	local slow = 1 - math.clamp(since / 2, 0, 1)
+	if f.th then
+		f.floorFx.Transparency = 1 - f.th.floorOn * slow
+		for _, d in f.own or {} do
+			local e = d:FindFirstChildOfClass("ParticleEmitter")
+			if e then
+				e.Rate = 0
+			elseif d:IsA("Sound") then
+				d.Volume = 0.4 * fade
+			end
+		end
+	end
 	-- shock rings: along the floor and out of the door
 	local u = math.clamp(since / 0.7, 0, 1)
 	local e = 1 - (1 - u) ^ 3
@@ -567,7 +621,7 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 		if s.surge then
 			local level = since < 0.12 and 2.4 or 1 + 1.4 * math.max(0, 1 - (since - 0.12) / 0.9)
 			s.light.Brightness = s.base * level
-			s.light.Color = s.color:Lerp(col, 0.35 * math.max(0, 1 - since))
+			s.light.Color = s.color:Lerp(f.th and f.th.lampTint or col, 0.35 * math.max(0, 1 - since))
 			s.light.Range = s.range
 		end
 	end
@@ -604,6 +658,14 @@ function VaultCellFX.stop(m)
 		f.alarm:Destroy()
 	end
 	f.alarm, f.blastAt, f.kit = nil, nil, nil
+	for _, d in f.own or {} do
+		d:Destroy()
+	end
+	f.own, f.th, f.tongues, f.pour, f.magnet, f.crackle, f.brown = {}, nil, nil, nil, nil, nil, nil
+	if f.fogBase then
+		f.fogBase.Size = f.fogSize
+		f.fogBase.CFrame = m.at * CFrame.new(0, 0.12, -1.4)
+	end
 	for _, b in f.ring do
 		b.Transparency = NumberSequence.new(1)
 	end

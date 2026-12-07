@@ -131,3 +131,4 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - 2026-12-06 Vault Cell element icons (tools/ui/element_icons.py, white, tinted): ice 114253316027607, electric 85124140154942, fire 91908427511367, metal 100637486788292
 - 2026-12-06 Vault Cell icon glows (blurred): ice 120857711072285, electric 76386175807041, fire 116799142870628, metal 115190620229808
 - 2026-12-07 Vault Cell VFX (tools/fx/vault_tex.py, grey on black): energy filaments 75662060254457, shock ring band 139280773055757. Meshes (tools/fx/vault_meshes.py -> Outbreak-solo/maps/LastStop/out/remodel/VaultCellFX.glb, model 107499238166431): VaultCoil mesh 71144458555000 (MeshSize 2,1.008,2), VaultRing mesh 75153176834513 (2,0,2).
+- 2026-12-07 Vault Cell element themes (tools/fx/vault_tex.py, World/VaultCellThemes): ice_frost 128102834684597, fire_flow 116329085947431, metal_flux 78353830312413, frost_floor 109954621596345, snowflake 109953014584937, shard 92335526505778

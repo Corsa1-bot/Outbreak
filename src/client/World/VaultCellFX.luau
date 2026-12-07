@@ -994,6 +994,7 @@ function VaultCellFX.stop(m)
 	f.floorImg.ImageTransparency = 1
 	f.own, f.th, f.tongues, f.pour, f.brown = {}, nil, nil, nil, nil
 	f.steam, f.fireRing, f.voltParams, f.voltAt, f.dripAt, f.sparks = nil, nil, nil, nil, nil, nil
+	f.voltLampAt = nil
 	if f.fogBase then
 		f.fogBase.Size = f.fogSize
 		f.fogBase.CFrame = m.at * CFrame.new(0, 0.12, -1.4)

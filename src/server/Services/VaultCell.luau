@@ -3,10 +3,13 @@
 -- E with a gun in hand (zone 8 open, standing, under 3 times, enough points, machine idle) -> State "Choosing" and
 -- remote VaultCell { kind = "Choose" } to that player (UI/VaultCards shows 4 element cards, or 3 path cards).
 -- Client { kind = "Pick", id } -> charged, attrs set (Cell_<Gun> +1, Element_<Gun> or Perk<n>_<Gun>), State "Working"
--- with StartAt: clients run tray in + door shut + ice dust, the timer, door open + gun out (World/VaultCell), then
--- "Idle". { kind = "Cancel" }, a timeout, the chooser leaving or going down -> "Idle", nothing charged.
--- Machine attrs: State, Owner (UserId), Gun, Tier, Element, Pick, StartAt / ChooseEnds (server time).
--- Studio hook: workspace attr DevVaultCell = "pick:<id>" (the chooser picks) | "reset"; DevPrompt opens the prompt.
+-- with StartAt: clients run tray in + door shut + ice dust, the timer, door open + gun out (World/VaultCell). The gun
+-- is locked meanwhile (player attr InVault = gun; Combat.equip refuses it, the player is switched to their other
+-- weapon). Once it has lifted out: "Ready" (ReadyEnds) until the owner presses E -> InVault cleared, the gun back in
+-- their hands, "Idle" (after Config.ClaimTime it goes back by itself). { kind = "Cancel" }, a timeout, the chooser
+-- leaving or going down -> "Idle", nothing charged.
+-- Machine attrs: State, Owner (UserId), Gun, Tier, Element, Pick, StartAt / ChooseEnds / ReadyEnds (server time).
+-- Studio hook: workspace attr DevVaultCell = "pick:<id>" (the chooser picks) | "claim" | "reset"; DevPrompt = the E press.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -15,6 +18,7 @@ local Config = require(ReplicatedStorage.Shared.Config.VaultCell)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local VaultCellModel = require(ReplicatedStorage.Shared.Modules.VaultCellModel)
 local Survivors = require(script.Parent.Survivors)
+local Combat = require(script.Parent.Combat)
 local Unlocks = require(script.Parent.Unlocks)
 local DevPrompt = require(script.Parent.DevPrompt)
 
@@ -34,7 +38,7 @@ local function setState(state: string, attrs: { [string]: any }?)
 		return gen
 	end
 	if state == "Idle" then
-		for _, k in { "Owner", "Gun", "Tier", "Element", "Pick", "StartAt", "ChooseEnds" } do
+		for _, k in { "Owner", "Gun", "Tier", "Element", "Pick", "StartAt", "ChooseEnds", "ReadyEnds" } do
 			machine:SetAttribute(k, nil)
 		end
 	end
@@ -108,25 +112,77 @@ local function pick(player: Player, id: any)
 		Remotes.get("VaultCell"):FireClient(player, { kind = "Close" })
 		return
 	end
-	player:SetAttribute("Points", points - cost)
-	player:SetAttribute("Cell_" .. gun, tier)
+	-- Working before anything is charged / set: the chooser watcher (open) stops on the gen bump, so nothing can idle the
+	-- machine between the charge and the start (review U1 2026-12-07: once charged, then Idle, never seen again)
 	if tier == 1 then
 		element = id
+	end
+	local my = setState("Working", { Element = element, Pick = id, StartAt = now() })
+	player:SetAttribute("Points", points - cost)
+	player:SetAttribute("Cell_" .. gun, tier)
+	-- the gun goes in: out of their hands until they take it back (the other gun, else the knife)
+	player:SetAttribute("InVault", gun)
+	local other = player:GetAttribute(player:GetAttribute("Slot1") == gun and "Slot2" or "Slot1")
+	Combat.equip(player, if type(other) == "string" and other ~= "" and other ~= gun then other else "Knife")
+	if tier == 1 then
 		player:SetAttribute("Element_" .. gun, id)
 	else
 		player:SetAttribute(("Perk%d_%s"):format(tier, gun), id)
 	end
-	local my = setState("Working", { Element = element, Pick = id, StartAt = now() })
-	local total = Config.DoorTime * 2 + Config.Work + Config.ShowTime
-	task.delay(total, function()
-		if gen == my then
-			setState("Idle")
+	task.delay(Config.DoorTime * 2 + Config.Work + Config.LiftTime, function()
+		if gen ~= my then
+			return
 		end
+		local ready = setState("Ready", { ReadyEnds = now() + Config.ClaimTime })
+		-- untaken: back to them after ClaimTime; the owner leaving frees the machine
+		task.spawn(function()
+			local t0 = os.clock()
+			while gen == ready do
+				if player.Parent ~= Players then
+					setState("Idle")
+					return
+				elseif os.clock() - t0 > Config.ClaimTime then
+					VaultCell.claim(player)
+					return
+				end
+				task.wait(0.5)
+			end
+		end)
 	end)
 end
 
-function VaultCell.reset()
+-- the owner takes the upgraded gun back: unlocked and in their hands (if they still carry it and aren't down)
+function VaultCell.claim(player: Player)
+	if not machine or machine:GetAttribute("State") ~= "Ready" or machine:GetAttribute("Owner") ~= player.UserId then
+		return
+	end
+	local gun = machine:GetAttribute("Gun")
+	if player:GetAttribute("InVault") == gun then
+		player:SetAttribute("InVault", nil)
+	end
+	if holding(player, gun) and not player:GetAttribute("Downed") then
+		Combat.equip(player, gun)
+	end
 	setState("Idle")
+end
+
+-- E on the machine: take your gun back when it's waiting for you, else start a use
+local function use(player: Player)
+	if machine and machine:GetAttribute("State") == "Ready" then
+		VaultCell.claim(player)
+	else
+		open(player)
+	end
+end
+
+function VaultCell.reset()
+	if RunService:IsStudio() and machine and machine:GetAttribute("State") ~= "Idle" then
+		warn("[VaultCell] reset from " .. tostring(machine:GetAttribute("State")) .. " " .. debug.traceback())
+	end
+	setState("Idle")
+	for _, p in Players:GetPlayers() do
+		p:SetAttribute("InVault", nil)
+	end
 end
 
 function VaultCell.start()
@@ -136,9 +192,11 @@ function VaultCell.start()
 	if not spot then
 		return -- a map without the bunker
 	end
-	-- the spot: the placeholder's floor point, facing the stairs (BunkerBuild: Plinth centre 0.4 above the floor)
+	-- the spot: the placeholder's floor point (BunkerBuild: Plinth centre 0.4 above the floor)
 	local plinth = spot:IsA("BasePart") and spot or spot:FindFirstChild("Plinth")
 	local at = plinth and (spot:IsA("BasePart") and plinth.CFrame or plinth.CFrame * CFrame.new(0, -0.4, 0))
+	-- the placeholder faced the back wall: the machine's front (-Z) turns to face the stairs (user 2026-12-07)
+	at = at and at * CFrame.Angles(0, math.pi, 0)
 	machine = at and VaultCellModel.build(at)
 	if not machine then
 		warn("[VaultCell] no kit / spot: the placeholder stays")
@@ -173,14 +231,16 @@ function VaultCell.start()
 	machine.Parent = bunker
 	setState("Idle")
 
-	prompt.Triggered:Connect(open)
-	DevPrompt.register(prompt, open)
+	prompt.Triggered:Connect(use)
+	DevPrompt.register(prompt, use)
 	Remotes.get("VaultCell").OnServerEvent:Connect(function(player, data)
 		if type(data) ~= "table" then
 			return
 		end
 		if data.kind == "Pick" then
 			pick(player, data.id)
+		elseif data.kind == "Claim" then
+			VaultCell.claim(player)
 		elseif data.kind == "Cancel" and machine:GetAttribute("State") == "Choosing" and machine:GetAttribute("Owner") == player.UserId then
 			setState("Idle")
 		end
@@ -197,8 +257,10 @@ function VaultCell.start()
 			if id and owner then
 				pick(owner, id)
 				Remotes.get("VaultCell"):FireClient(owner, { kind = "Close" }) -- the cards would stay up for 25 s
+			elseif cmd == "claim" and owner then
+				VaultCell.claim(owner)
 			elseif cmd == "reset" then
-				setState("Idle")
+				VaultCell.reset()
 			end
 		end)
 	end

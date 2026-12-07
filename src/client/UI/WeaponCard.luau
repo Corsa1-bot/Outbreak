@@ -167,11 +167,12 @@ local function refreshAmmo()
 end
 
 local function paintSlots()
-	-- while downed it's pistol only: the knife slot reads locked
+	-- while downed it's pistol only: the knife slot reads locked; a gun inside the Vault Cell reads locked too
 	local downed = player:GetAttribute("Downed") == true
+	local vault = player:GetAttribute("InVault")
 	for _, s in slots do
 		local on = s.weapon == current
-		local locked = downed and s.weapon == "Knife"
+		local locked = (downed and s.weapon == "Knife") or (vault ~= nil and s.weapon == vault)
 		s.number.TextColor3 = locked and Theme.Red or on and Theme.Khaki or Theme.Dim
 		s.underline.Visible = on
 		s.vp.ImageTransparency = locked and 0.9 or on and 0 or 0.55
@@ -231,6 +232,7 @@ player.AttributeChanged:Connect(function(attr)
 end)
 refreshSlots()
 player:GetAttributeChangedSignal("Downed"):Connect(paintSlots)
+player:GetAttributeChangedSignal("InVault"):Connect(paintSlots)
 
 player:GetAttributeChangedSignal("Weapon"):Connect(refreshWeapon)
 player:GetAttributeChangedSignal("Mag"):Connect(refreshAmmo)

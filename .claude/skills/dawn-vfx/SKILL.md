@@ -1,0 +1,45 @@
+---
+name: dawn-vfx
+description: Make a DAWN visual effect the methodical way - timeline (anticipation/build/climax/release/linger), layer stack, library vs generated textures, Blender VFX meshes with ForceField, lightning arcs, room lights, sound/camera sync, culling, then numbers + phase captures and review. Use for any new or reworked effect (machine, ability, boss attack, pickup, reveal, weather), or when the user says an effect looks basic.
+---
+
+# DAWN VFX recipe (World/VaultCellFX is the worked example)
+
+Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.
+
+## 1. Design on paper (before any code)
+- Timeline in seconds: anticipation -> build -> climax -> release -> linger. Write which layers run in each and how
+  intensity grows (k = w^1.6). The climax has the most elements; the release is short.
+- Layer stack per phase: core / body / glow / secondary / atmosphere / light on the room / sound / camera.
+- Pick the room-scale beats: lamps dim + tint, stutter -> strobe, alarm, beacon, surge on release.
+- Element colour = a parameter: grey textures, tinted in code.
+- Variants (elements, rarities): one shared base + a THEME table per variant (World/VaultCellThemes): look (body /
+  core colour, VertexColor gain, coil / seam / floor textures, lamp tint), room(lamp fn), begin (own living layers ->
+  f.own, destroyed on stop), work (secondary bursts), converge, blast, sounds. Shared emitters: snapshot defaults at
+  setup, reset + apply the theme each begin. Burst templates built ONCE per theme (Fx.burst pools per template).
+
+## 2. Assets
+- Library first (lessons/vfx.md ids, the VFX Studio plugin rbxm via tools/fx/rbxm_dump.py).
+- Missing texture: generate it (tools/fx/vault_tex.py pattern: tileable, grey on black), look at it, copy into the
+  served folder and `upload_image` 2 at a time (http://localhost:8777/<file>). Record ids in assets/ids.md.
+- Missing shape (coil, ring, slash, cone): Blender from code (tools/fx/vault_meshes.py pattern):
+  `"/c/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python <script> -- <approved folder>/<name>.glb`,
+  `open_cloud_invoke` POST /assets/v1/assets (assetType Model, group 64639297, file contentType model/gltf-binary),
+  poll the operation, then on the Server `InsertService:LoadAsset(id)` -> each MeshPart's MeshId + MeshSize.
+  Use as Part (ForceField material) + SpecialMesh FileMesh, Scale = wanted / MeshSize.
+
+## 3. Build
+- One client module per effect: `setup` (persistent pieces, hidden), `begin(col)` (per use: kit, grab room lights),
+  `work(w, left, dt, now, elapsed)` per frame, `blast`, `after(dt, now, focus)`, `stop` (restore lights, hide all),
+  `release` (destroy), `active` (camera within the cull distance). Everything in the prop's own space off one CFrame.
+- Drive it from replicated attrs (State + StartAt server time), so late joiners land on the right frame.
+- Arcs: FX/Lightning.bolt + its kit; one lamp at a time; throttle zaps.
+- Each independently-timed layer is its own emitter / beam / part; ZOffset to order beams (core above halo).
+
+## 4. Check, then review
+- Compile: `~/.tools/bin/lune.exe run tools/anim/luaucheck.luau <files>`.
+- Studio (skill dawn-studio-test): drive it with the Dev hook, log numbers per phase (particles, lights, the room
+  lights before/after, ClientFX count before/after), then captures at each phase key time from StartAt.
+- Show the user ONE phase capture before polishing the rest (screenshot-first rule).
+- Variants: capture each at the climax from the same camera (review V9).
+- playtest-reviewer with review/vfx.md (+ the area's list) until PASS.

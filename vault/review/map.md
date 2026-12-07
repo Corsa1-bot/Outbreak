@@ -25,6 +25,8 @@ D. World
 - D2 Lighting: dark mood but readable, never pure black areas; no glare-white neon.
 - D3 Zombie origins make sense: plank windows / forest edge / fences, never an open gap a player can walk out of.
 - F9 Invisible colliders: list every CanCollide part with Transparency >= 0.9 in the walked zone (Structure.Colliders, PlayerWalls) and match each to a visible wall/fence; one with nothing visible behind it is a bug.
+- F10 Collider ends: every collider's world AABB stays inside the space it bounds (no shaft wall / ceiling poking into the next room); walk the foot and head of every stair and doorway.
+- F11 Interactive props face the way players arrive (front, screen, prompt toward the entrance).
 - E1 Wall-buy outlines don't clip into walls, frames or props; readable from the zone entry; eye height.
 
 ## Scripted sweeps (Server, read-only) - run BEFORE any walk

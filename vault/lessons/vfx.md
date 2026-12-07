@@ -1,0 +1,31 @@
+# Lessons: VFX (effects, emitters, beams, VFX lights). Older rules: models-vfx.md "## VFX". Steps: skill dawn-vfx.
+
+## Method (every effect)
+- Write the timeline first: anticipation -> build -> climax -> release -> linger, seconds + layers per phase. Climax = most elements + highest contrast; release short (< 1 s), no long tail.
+- Intensity on an ease-in curve (k = w^1.5-2): tension keeps rising, never plateaus. Pure-white flash only on the hit frame / first 25 % of a particle's life; bodies stay mid value.
+- Layer stack per moment, each its own emitter / beam / part so it times on its own: core (thin, hot, near white), body (element colour), glow (wide soft additive), secondary (arcs, swirls, sparks), atmosphere (fog, smoke, motes, low contrast), light on the surroundings, sound, camera.
+- One hue family per effect: white core -> saturated element -> darker edge. Grey textures tinted in code: one texture serves every element.
+- A big moment moves the ROOM, not just the prop: dim + tint the room's lamps, stutter -> strobe toward the climax, surge then settle. Cache each light's Brightness/Color/Range at the start, restore on stop (World/VaultCellFX grabLights/restoreLights).
+- Build-up cues stack: alarm for the last ~3 s, hum/field PlaybackSpeed rising with k, camera tremble only near (< 18 studs, <= ~0.7 deg), a final converge on the focal point just before the release.
+- An effect with variants (elements, rarities, teams) gets a THEME per variant, not just a recolour: its own texture pattern, secondary layer, atmosphere, room-light behaviour, release + sounds on one shared base (user 2026-12-07: Electric volts spark out, Ice chills flood the floor; World/VaultCellThemes).
+- A theme's room tint must beat the warm base lamps: lerp >= 0.8 toward a deep hue (0.55 to a pale cyan read as grey), on the release surge too; an effect PointLight near walls (range 12) floods the room in its colour, keep it <= ~6. Cold vapour LightInfluence <= 0.15 or warm lamps turn it beige.
+
+## Textures + meshes
+- Grey-on-black textures for additive (LightEmission 1) beams / particles and ForceField patterns. Generate tileable ones in code (tools/fx/vault_tex.py: periodic sine noise -> filaments, ring band) and LOOK at them before upload (the first energy sheet was too faint: x1.7).
+- Scrolling energy = Beam Wrap + TextureSpeed, or ForceField material on a Part + SpecialMesh FileMesh with TextureId (animates by itself, fade = Transparency). Not particle spam.
+- ForceField on a SpecialMesh takes its colour from SpecialMesh.VertexColor (Vector3, > 1 = hotter), NOT Part.Color: untinted it reads as grey haze.
+- Floor discs fade alpha to 0 over a ragged outer ~15 % (a hard rim reads as a decal). A looping Sound at Volume 0 still plays: Stop it.
+- Glowing floor graphics (rings, discs, decals that must glow): RGBA image on a SurfaceGui (Face Top, LightInfluence 0, Brightness, ImageLabel.Rotation to spin) on an invisible flat part. A flat ForceField ring rendered the frost as dark twigs on a cyan disc.
+- ForceField is FRESNEL: bright on grazing edges, near-invisible where it faces the camera (a coil round a machine vanished across its front even at Transparency 0.1). Pair it with FaceCamera beams along the same path (VaultCellFX helix) for front views. Sparse thin-line textures (frost, flux) also vanish on it: dense patterns only.
+- Pale element colours (Electric 176,146,255) burn to white under additive + Brightness: bodies use the hue at >= 0.8 saturation (VaultCellFX body()), only the thin core goes pale.
+- Custom VFX meshes from code: tools/fx/vault_meshes.py (Blender: coil ribbon, flat ring; U along the flow, both faces) -> GLB in an approved upload folder -> Open Cloud Model -> InsertService:LoadAsset on the Server reads MeshId + MeshSize -> SpecialMesh.Scale = wanted / MeshSize (FileMesh ignores Part.Size).
+- Flipbooks: fewest frames for the life, <= 30 fps, FlipbookStartRandom. Library first: FX/Lightning kit (arcs 13780092154, forks 15742179465, flare 10598374841), wisps 13013256540, light shaft 80374982610574, glow 16171607099.
+- Light shafts = 2 Stretch beams on a spinning lamp (shaft texture), Width 0.5 -> 3-6, Transparency 0.65+.
+- Floor fog = Box emitter on a flat part, Orientation VelocityPerpendicular + tiny up speed, LightInfluence ~0.15.
+
+## Electricity
+- FX/Lightning.bolt: jagged path pinned at both ends, core + halo beams, forks, re-formed ~22/s; ONE lamp at a time (>= 0.2 s apart); sparks + crackle flipbook on the end; arc gap shrinks with k (1.4 s -> 0.05 s); zaps throttled >= 0.1 s.
+
+## Budget + culling
+- Captures: the game camera grabs CameraType back mid-effect; hold it with BindToRenderStep (priority 2000) and unbind after. The server clock keeps running under DevVaultT (ClaimTime auto-returns the gun).
+- Rate x Lifetime per emitter <= ~400 desktop; <= 3 dynamic lights per effect; skip per-frame VFX work past ~80 studs (camera distance); FaceCamera beams for round shapes seen from the front.

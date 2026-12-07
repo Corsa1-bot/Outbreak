@@ -14,7 +14,7 @@
 - Custom-proportion zombies (2026-11-21): kit_to_parts emits each body group's A-pose `at`; `BuildModels.buildCustom` builds parts where the design put them + world-aligned Motor6Ds at the seams (no stretch onto a stock R15). `GROW` scales a group (boss head x1.3), `REV` forces a rebuild. Pull a kit via the project's `OmeletteService/GetFile` (POST JSON {projectId, path} -> base64 `content`); fetch to localhost is CSP-blocked; text goes into the prompt with `document.execCommand('insertText')`.
 - Kit2 reviewer lessons: Neon on every boil/drip reads AI -> glow only the focal ones; Glass visor renders pale -> dark SmoothPlastic + Reflectance; no shadows on parts < 0.4.
 
-## VFX
+## VFX (new rules + method: vault/lessons/vfx.md, skill dawn-vfx)
 - Bar: LAYERS (body, detail, glow, wake of sparks/smoke/dust, light on surroundings), photographic flipbooks with size/rotation/colour variance, continuous emission, locked to moving parts, partial LightEmission for daylight. Check a zoomed crop before showing. Flat single sprites = "basic / AI looking".
 - `FX` module: `FX.sound(name, at?, vol?)` (≤3 starts / 0.1 s), `FX.burst(name, at, tint?, k?)`, `FX.steady(name, parent)`, `FX.loop(name)`. Emitter presets built edit-time by `_FXBuild` into ReplicatedStorage.FXAssets.
 - Claude Design VFX json → `tools/design/vfx_json_to_lua.py` → `_FXBuild` (FX.burst timelines). Nested attachments: emitters must sit on a Part/Attachment directly.

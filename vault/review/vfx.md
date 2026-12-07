@@ -1,0 +1,12 @@
+# Review checklist: VFX (effects, emitters, beams, VFX lights). Lessons: vault/lessons/vfx.md
+
+Numbers first (time every capture from the effect's own start attr, e.g. the machine's StartAt):
+- V1 Timeline reads: one capture per phase key time (anticipation, mid build, climax, release, linger). Each phase visibly stronger than the last; nothing pops on/off (fades >= 0.15 s) except the hit flash.
+- V2 Layers: at the climax list what is on screen: core, body, glow, secondary (arcs / swirl / sparks), atmosphere (fog / motes), light on the room. A missing layer or one flat sprite = FAIL.
+- V3 Colour: the element hue survives on the body (sampled saturation >= 0.3), no white blob (pixels at 250+ inside the effect's box < ~15 %), energy not tinted by the room lamps (LightInfluence <= 0.2).
+- V4 Room lights: log every touched light's Brightness / Color / Range before and after; all back to their start values, none left dark or tinted.
+- V5 Budget at the climax: live particles (sum Rate x Lifetime), Beams, dynamic Lights in the area (<= ~1500 / <= 3), frame time p95 climax vs idle.
+- V6 Cleanup: ClientFX descendant count before == after the effect; no Sound left playing.
+- V7 Readability: the gameplay object (gun, door, prompt, screen text) stays readable through the climax; camera tremble only near and <= ~0.7 deg.
+- V8 Late join / walk-in: a client arriving mid-effect (or from beyond the cull distance) shows the right phase; nothing stuck on.
+- V9 Variants: capture every variant (element / rarity) at the climax side by side; each must read as its own theme (pattern, secondary layer, atmosphere, room light), not one effect recoloured.

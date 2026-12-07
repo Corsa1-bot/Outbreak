@@ -272,6 +272,19 @@ return {
 	VaultHum = { Id = 9125674114, Volume = 0.55, Pitch = 0.9, Near = 8, Far = 60 },
 	VaultField = { Id = 9114330786, Volume = 0.35, Pitch = 1, Near = 6, Far = 50 },
 	VaultTick = { Id = 9119717529, Volume = 0.35, Pitch = 1.7, Vary = 0.01, Near = 6, Far = 40 },
+	-- the Vault Cell build-up (World/VaultCellFX): arcs jumping on the machine (the Arc Coil's zaps, quieter), the
+	-- bunker klaxon cut to its first two blasts for the last 3 s, and a low boom under the door blowing open
+	VaultArc = { Ids = { 9114277757, 9114277402, 9114277338, 9114277623 }, Volume = 0.35, Pitch = 1.1, Vary = 0.08, VolVary = 0.15, Near = 6, Far = 70 },
+	VaultAlarm = { Id = 9119662416, Volume = 0.5, Pitch = 1, Length = 3.2, Near = 20, Far = 160 },
+	VaultSurge = { Id = 9125404320, Volume = 0.7, Pitch = 0.9, Near = 10, Far = 160 },
+	-- per element (World/VaultCellThemes, user 2026-12-07 "each upgrade ... different theme"): ice block cracks with the
+	-- frost puffs + a liquid-nitrogen crackle on the release; flame licks + a fiery thruster burst; metal scrapes under
+	-- the grinder sparks (PSE, licensed)
+	VaultFrost = { Ids = { 9114858583, 9114858588, 9114858605 }, Volume = 0.35, Pitch = 1.1, Vary = 0.06, VolVary = 0.15, Length = 1.4, Near = 6, Far = 70 },
+	VaultFreeze = { Id = 9125611312, Volume = 0.55, Pitch = 1, Length = 2.6, Near = 8, Far = 90 },
+	VaultFlame = { Ids = { 9114463208, 9114463219, 9114463410 }, Volume = 0.4, Pitch = 1, Vary = 0.06, VolVary = 0.15, Near = 6, Far = 70 },
+	VaultFireBurst = { Id = 9120009360, Volume = 0.7, Pitch = 0.9, Vary = 0.03, Near = 8, Far = 110 },
+	VaultGrind = { Ids = { 9116802494, 9116805850 }, Volume = 0.25, Pitch = 1.15, Vary = 0.08, VolVary = 0.2, Length = 0.9, Near = 6, Far = 70 },
 	VaultDone = { Id = 9125635650, Volume = 0.7, Pitch = 0.95, Vary = 0.02, Near = 10, Far = 90 },
 	GasHiss = { Id = 9113045715, Volume = 0.5, Pitch = 0.7, Vary = 0.08 },
 	Ricochet = { Id = 9119651984, Volume = 0.5, Pitch = 1.1, Vary = 0.12 },

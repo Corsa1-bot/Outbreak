@@ -10,3 +10,5 @@
 - Underground rooms: carve terrain air well above the ceiling (voxel smoothing pulls a box top ~2 studs down); a heightfield mound must not keep faces across a doorway.
 - Round 20 'purple sun' = tint the sky's own disc + grade/ambient/fog, never a drawn overlay moon. Boss rain: never switch all rain off on a camera roof check; wrap the drop box round the camera, land per column.
 - Glass material hides every transparent part + particle behind it (Vault Cell coolant vanished): see-through tubes = SmoothPlastic + Transparency, the fill opaque Neon.
+- A sloped collider box (stair shaft walls/ceiling) pokes its square-cut end past where the slope stops (5 studs into the bunker room = invisible walls at the stair foot): build slopes as upright 1-stud slices that end at the wall, then probe every collider's world AABB against the room it ends in.
+- A machine on a placeholder's spot: check which way the placeholder faced before building on it (the Vault Cell faced the back wall: front must face the way players arrive).

@@ -107,8 +107,9 @@ local T = {
 			Rotation = ANY, ZOffset = 0.7 }),
 		-- (the toon 'AmazingFlameImpact' bloom read as a pale cartoon swirl on a shirt: photographic fireball instead)
 		bloom = Fx.emitter({ Texture = TEX.fireBloom, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid8x8, FlipbookMode = ONESHOT,
-			LightEmission = 0.7, LightInfluence = 0, Brightness = 2.2, Color = ColorSequence.new(WHITE), Size = keys(0, 2.4, 1, 3.6),
-			Transparency = keys(0, 0, 0.75, 0.1, 1, 1), Lifetime = NumberRange.new(0.5, 0.5), Speed = NumberRange.new(0.6, 0.6),
+			LightEmission = 0.5, LightInfluence = 0, Brightness = 1.2, Color = ColorSequence.new(Color3.fromRGB(255, 180, 130)),
+			Size = keys(0, 1.2, 1, 1.7), Transparency = keys(0, 0, 0.5, 0.2, 1, 1), Lifetime = NumberRange.new(0.4, 0.4),
+			Speed = NumberRange.new(0.6, 0.6), -- (bullet-hit size: ~1 stud of fire, not a grenade)
 			Rotation = ANY, ZOffset = 0.6 }),
 		puffs = Fx.emitter({ Texture = TEX.firePuff, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 1,
 			LightInfluence = 0, Brightness = 2.6, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT),

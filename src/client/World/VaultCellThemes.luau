@@ -257,7 +257,7 @@ Themes.Ice = {
 	tail = 3, blastKick = 1.1,
 	shake = { from = 0.25, gain = 1.25 }, -- the cold rattles you earlier and harder (user 2026-12-07)
 	-- frost creeps in from the screen's edges the closer you stand (user 2026-12-07 "screen gets colder on outskirts")
-	screen = { image = TEX.frostVignette, color = Color3.fromRGB(222, 243, 255), tint = Color3.fromRGB(186, 220, 255), reach = 30 },
+	screen = { image = TEX.frostVignette, color = Color3.fromRGB(178, 226, 255), tint = Color3.fromRGB(180, 216, 255), reach = 30 },
 	lamp = function(s, i, f, dim, k, climax, now, dt, tick)
 		-- cold and steady: a deeper dim with slow shallow frost flickers, no strobe
 		if tick and s.dip <= 0 and rng:NextNumber() < 0.008 + 0.02 * k + 0.06 * climax then

@@ -230,10 +230,11 @@ local function alarmBeacons(m)
 	local up = workspace:Raycast(m.at * Vector3.new(0, 1, -6), m.at.UpVector * 25, params)
 	local ceil = up and m.at:PointToObjectSpace(up.Position).Y or 8
 	local y = ceil - 2.8 -- the beacon's foot (it stands ~2.3 tall after the scale)
-	-- side walls level with the front of the machine, the back wall either side of it
+	-- both side walls, level with the front of the machine and further back (the back wall is ~16 studs behind it,
+	-- out of sight from the front)
 	for _, spec in {
 		{ Vector3.new(0, y, -6), Vector3.xAxis }, { Vector3.new(0, y, -6), -Vector3.xAxis },
-		{ Vector3.new(5, y, -2), Vector3.zAxis }, { Vector3.new(-5, y, -2), Vector3.zAxis },
+		{ Vector3.new(0, y, 7), Vector3.xAxis }, { Vector3.new(0, y, 7), -Vector3.xAxis },
 	} do
 		local hit = workspace:Raycast(m.at * spec[1], m.at:VectorToWorldSpace(spec[2]) * 30, params)
 		if hit and hit.Distance > 1.5 then

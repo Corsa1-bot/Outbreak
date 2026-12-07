@@ -43,6 +43,11 @@ local MESH = {
 }
 local CULL = 80
 local SEAM_N = 36
+-- the visible seam: just outside the shut door's edge (r ~2.0), in front of the body's collar (z -2.0..-2.13); the door
+-- itself covers r < 2 down to z -2.62 and its hub sticks out to z -3.6 (measured in Play: a ring at the SealRing
+-- marker, r 1.58 z -2.22, sat inside the door)
+local SEAM_R, SEAM_DZ = 2.08, -0.45 -- radius; z offset from the bore centre
+local HUB_DZ = -1.75 -- the door hub's front (converge target)
 local ICE = Color3.fromRGB(143, 227, 255)
 local WHITE = Color3.new(1, 1, 1)
 
@@ -121,13 +126,13 @@ function VaultCellFX.setup(m)
 	local f = { atts = {}, parts = {}, lights = {}, arcAt = 0, zapAt = 0, shakeAt = 0, flickAt = 0, vents = {} }
 	m.fx = f
 	local B = m.bore.centre
-	local R = (m.sealR or 1.5) + 0.08
+	local R = SEAM_R
 	-- the seam ring: filaments flowing round the door's seam, a hot thin core over a wide soft band
 	f.ring, f.core = {}, {}
 	local ringAtts = {}
 	for i = 1, SEAM_N do
 		local a = (i - 1) / SEAM_N * math.pi * 2
-		ringAtts[i] = att(m, B + Vector3.new(math.cos(a) * R, math.sin(a) * R, -0.32))
+		ringAtts[i] = att(m, B + Vector3.new(math.cos(a) * R, math.sin(a) * R, SEAM_DZ))
 	end
 	for i = 1, SEAM_N do
 		local a0, a1 = ringAtts[i], ringAtts[i % SEAM_N + 1]
@@ -140,7 +145,7 @@ function VaultCellFX.setup(m)
 	f.swirl = fieldMesh(m, MESH.coil, TEX.energy)
 	f.coilA = fieldMesh(m, MESH.coil, TEX.energy)
 	f.coilB = fieldMesh(m, MESH.coil, TEX.energy)
-	shape(f.swirl, R + 0.2, 0.9)
+	shape(f.swirl, R + 0.15, 1.1)
 	shape(f.coilA, 3.3, 6.6)
 	shape(f.coilB, 2.9, 5.6)
 	-- shock rings for the release
@@ -270,8 +275,7 @@ end
 -- ARCS -----------------------------------------------------------------------------------------------------------------
 local function rim(m, a: number?): Vector3
 	a = a or rng:NextNumber(0, math.pi * 2)
-	local R = (m.sealR or 1.5) + 0.05
-	return m.bore.centre + Vector3.new(math.cos(a) * R, math.sin(a) * R, -0.3)
+	return m.bore.centre + Vector3.new(math.cos(a) * SEAM_R, math.sin(a) * SEAM_R, SEAM_DZ)
 end
 
 local function pick(list)
@@ -407,7 +411,7 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	-- the swirl in front of the seam (BUILD on), the big coils (CLIMAX)
 	local swirlOn = ease((w - 0.3) / 0.2)
 	f.spin = (f.spin or 0) + dt * (1.5 + 9 * k)
-	f.swirl.CFrame = m.at * CFrame.new(B + Vector3.new(0, 0, -0.55)) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.Angles(0, f.spin, 0)
+	f.swirl.CFrame = m.at * CFrame.new(B + Vector3.new(0, 0, -1.1)) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.Angles(0, f.spin, 0)
 	f.swirl.Transparency = 1 - 0.85 * swirlOn
 	local coilOn = ease(climax * 1.6)
 	f.coilA.CFrame = m.at * CFrame.new(0, 3.2, -0.3) * CFrame.Angles(0, f.spin * 0.45, 0)
@@ -434,7 +438,7 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 		if now - f.arcAt > 0.05 then
 			f.arcAt = now
 			local from = rng:NextNumber() < 0.5 and pick(f.corners) or (f.tubeTops[1] and pick(f.tubeTops) or f.lampFoot)
-			arc(m, from, B + Vector3.new(0, 0, -0.4), 1, col, rng:NextNumber() < 0.3)
+			arc(m, from, B + Vector3.new(0, 0, HUB_DZ), 1, col, rng:NextNumber() < 0.3)
 		end
 	elseif now >= f.arcAt then
 		randomArc(m, k, col)

@@ -30,6 +30,9 @@
 - FX/Lightning.bolt: jagged path pinned at both ends, core + halo beams, forks, re-formed ~22/s; ONE lamp at a time (>= 0.2 s apart); sparks + crackle flipbook on the end; arc gap shrinks with k (1.4 s -> 0.05 s); zaps throttled >= 0.1 s.
 
 ## Budget + culling
+- Status on a body (burning, frost): emit from the part's SURFACE (Shape Box, ShapeStyle Surface, Outward) + ZOffset ~0.6-0.8; from an attachment at the torso centre the body hid the flames. Firelight goes on an attachment IN FRONT of the torso.
+- Night scenes: Glass material reads near black (use Ice, T 0.3 + a Highlight for frozen); a LightInfluence 1 vapour trail vanishes (give it ~0.4 emission).
+- Own-shot trails start at the viewmodel Muzzle (GunFX.muzzleAt can be nil: fall back to Camera.Arms.<gun> Muzzle, then low right of the eye); a beam from the eye is seen end-on. Halo Width0 thin at the muzzle end.
 - Captures: the game camera grabs CameraType back mid-effect; hold it with BindToRenderStep (priority 2000) and unbind after. The server clock keeps running under DevVaultT (ClaimTime auto-returns the gun).
 - Cold themes under a red alarm: beacon light ~ alarm^2 with a short reach (6+20*alarm), emergency pulse alarm^2, and hold the theme tint through the WHOLE release surge (fade colour only at base brightness); a multiplier applied in work() must be re-applied in after() if the step resets it per frame.
 - Lit bolts (Lightning lamp) each carry a PointLight: gate them >= 0.5 s apart, the first after the beacon light is out.

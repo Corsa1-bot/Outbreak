@@ -45,10 +45,12 @@ function VaultCellModel.build(at: CFrame): Model?
 			p.Size = Vector3.new(e.size[1], e.size[2], e.size[3])
 			p.Color = COOL[e.slot] or Color3.fromHex(e.color)
 			p.Material = if e.glow or e.slot == "Glow" then Enum.Material.Neon
-				elseif e.slot == "Glass" then Enum.Material.Glass
 				else Enum.Material.SmoothPlastic -- flat 1:1 colours (Metal turned the steel cream under the room's amber)
 			if e.slot == "Glass" then
-				p.Transparency = 0.72 -- clear enough to see the coolant column rise inside the tubes
+				-- plain see-through plastic, not the Glass material: Glass hides every transparent part and particle
+				-- behind it (the coolant column and its bubbles vanished)
+				p.Transparency = 0.7
+				p.Reflectance = 0.08
 			end
 			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false

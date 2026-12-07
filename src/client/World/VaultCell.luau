@@ -213,7 +213,7 @@ local function setFill(f: number, color: Color3)
 		t.part.Size = if t.cyl then Vector3.new(h, t.size.Y, t.size.Z) else Vector3.new(t.size.X, h, t.size.Z)
 		t.part.CFrame = t.home + t.up * ((h - t.len) / 2)
 		t.part.Color = color
-		t.part.Transparency = f < 0.005 and 1 or 0.15
+		t.part.Transparency = f < 0.005 and 1 or 0
 	end
 end
 
@@ -290,9 +290,9 @@ end
 
 local function setPorthole(color: Color3?, on: boolean)
 	for _, p in m.portholes do
-		p.Material = on and Enum.Material.Neon or Enum.Material.Glass
+		p.Material = on and Enum.Material.Neon or Enum.Material.SmoothPlastic
 		p.Color = on and color or p:GetAttribute("HomeColor")
-		p.Transparency = on and 0.2 or 0.72
+		p.Transparency = on and 0.2 or 0.7
 	end
 end
 

@@ -9,3 +9,4 @@
 - No red streaks/patches on props (read as blood, moderation history): rust = 'laminate' brown, soft and wide.
 - Underground rooms: carve terrain air well above the ceiling (voxel smoothing pulls a box top ~2 studs down); a heightfield mound must not keep faces across a doorway.
 - Round 20 'purple sun' = tint the sky's own disc + grade/ambient/fog, never a drawn overlay moon. Boss rain: never switch all rain off on a camera roof check; wrap the drop box round the camera, land per column.
+- Glass material hides every transparent part + particle behind it (Vault Cell coolant vanished): see-through tubes = SmoothPlastic + Transparency, the fill opaque Neon.

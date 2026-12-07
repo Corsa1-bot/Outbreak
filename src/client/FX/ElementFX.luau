@@ -253,7 +253,7 @@ end
 local LINE = {
 	Ice = { core = ICE:Lerp(WHITE, 0.6), halo = ICE_BODY, life = 0.42, w0 = 0.12, w1 = 0.75, haloT = 0.5, glow = 1 },
 	Electric = { core = ELEC:Lerp(WHITE, 0.6), halo = ELEC_BODY, life = 0.16, w0 = 0.25, w1 = 0.35, haloT = 0.55, glow = 1 },
-	Fire = { core = FIRE_HOT, halo = FIRE, life = 0.3, w0 = 0.14, w1 = 0.5, haloT = 0.5, glow = 1 },
+	Fire = { core = FIRE_HOT, halo = FIRE, life = 0.3, w0 = 0.12, w1 = 0.38, haloT = 0.6, glow = 1 },
 	Metal = { core = Color3.fromRGB(236, 238, 242), halo = Color3.fromRGB(205, 208, 214), life = 0.55, w0 = 0.08, w1 = 0.7, haloT = 0.62, glow = 0 },
 }
 local lines = {} -- live { holder, a0, a1, core, halo, t0, cfg }
@@ -288,7 +288,7 @@ local function line(el: string, from: Vector3, to: Vector3)
 	l.a0.WorldPosition, l.a1.WorldPosition = from, to
 	l.core.Color, l.halo.Color = ColorSequence.new(c.core), ColorSequence.new(c.halo)
 	for _, b in { l.core, l.halo } do
-		b.LightEmission, b.LightInfluence, b.Brightness = c.glow, 1 - c.glow, 1 + c.glow
+		b.LightEmission, b.LightInfluence, b.Brightness = c.glow, 1 - c.glow, 1 + 0.3 * c.glow
 	end
 	l.holder.Parent = Fx.folder
 	table.insert(lines, l)
@@ -414,14 +414,29 @@ function ElementFX.impact(el: string, pos: Vector3, normal: Vector3, body: boole
 	sound(HIT_SOUND[el], 0.07, pos)
 end
 
+-- where our own round leaves: the viewmodel gun's Muzzle (GunFX knows it once it has equipped one), else a point low
+-- right of the eye (a trail from the eye itself is seen end-on: invisible)
+local function ownMuzzle(gun: string): Vector3?
+	local at = require(script.Parent.GunFX).muzzleAt()
+	if at then
+		return at
+	end
+	local cam = workspace.CurrentCamera
+	local model = cam:FindFirstChild("Arms") and cam.Arms:FindFirstChild(gun)
+	local m = model and model:FindFirstChild("Muzzle", true)
+	if m and m:IsA("Attachment") then
+		return m.WorldPosition
+	end
+	return (cam.CFrame * CFrame.new(0.45, -0.4, -1.4)).Position
+end
+
 -- our own shot (Combat/Gun, after the Fire remote): shots = { {dir, hit, hitPos, ...} }, results = the first casts
 function ElementFX.own(gun: string, origin: Vector3, shots)
 	local el = ElementFX.of(player, gun)
 	if not el then
 		return
 	end
-	local GunFX = require(script.Parent.GunFX)
-	local from = GunFX.muzzleAt() or origin
+	local from = ownMuzzle(gun) or origin
 	local range = math.min((Weapons[gun] and Weapons[gun].Range) or 200, 300)
 	for i, s in shots do
 		if i > 4 then

@@ -41,11 +41,11 @@ local LIVE = {
 		LightInfluence = 0.12, Color = ColorSequence.new(Color3.fromRGB(220, 244, 255)), Size = keys(0, 0.8, 1, 2.6),
 		Transparency = keys(0, 1, 0.25, 0.62, 1, 1), Lifetime = NumberRange.new(0.9, 1.4), Speed = NumberRange.new(0.4, 1.2),
 		SpreadAngle = Vector2.new(180, 180), Drag = 1.5, Acceleration = Vector3.new(0, -2.2, 0), Rotation = ANY,
-		RotSpeed = NumberRange.new(-30, 30) }),
+		RotSpeed = NumberRange.new(-30, 30), ZOffset = 0.6 }),
 	flakes = Fx.emitter({ Texture = "rbxassetid://109953014584937", LightEmission = 0.8, LightInfluence = 0.1, Brightness = 1.4,
 		Color = ColorSequence.new(WHITE, ICE), Size = keys(0, 0.05, 0.2, 0.16, 1, 0.04), Transparency = keys(0, 1, 0.15, 0.1, 1, 1),
 		Lifetime = NumberRange.new(0.7, 1.2), Speed = NumberRange.new(0.5, 1.6), SpreadAngle = Vector2.new(180, 180), Drag = 1.5,
-		Acceleration = Vector3.new(0, -3, 0), Rotation = ANY, RotSpeed = NumberRange.new(-120, 120) }),
+		Acceleration = Vector3.new(0, -3, 0), Rotation = ANY, RotSpeed = NumberRange.new(-120, 120), ZOffset = 0.6 }),
 	flame = Fx.emitter({ Texture = "rbxassetid://13344777062", FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.8,
 		LightInfluence = 0, Brightness = 1.5, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT),
 			ColorSequenceKeypoint.new(0.45, FIRE), ColorSequenceKeypoint.new(1, Color3.fromRGB(110, 32, 10)) }),
@@ -153,10 +153,9 @@ local function freeze(z: Model, st)
 			local c = Instance.new("Part")
 			c.Name = "IceShell"
 			c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow, c.Massless = false, false, false, false, false, true
-			c.Material = Enum.Material.Glass
-			c.Color = Color3.fromRGB(176, 226, 255)
-			c.Transparency = 0.38
-			c.Reflectance = 0.15
+			c.Material = Enum.Material.Ice -- (Glass rendered near black at night)
+			c.Color = Color3.fromRGB(196, 236, 255)
+			c.Transparency = 0.3
 			c.Size = p.Size * Vector3.new(rng:NextNumber(1.2, 1.4), rng:NextNumber(1.05, 1.2), rng:NextNumber(1.2, 1.4)) + Vector3.one * 0.12
 			c.CFrame = p.CFrame * CFrame.Angles(rng:NextNumber(-0.25, 0.25), rng:NextNumber(-0.4, 0.4), rng:NextNumber(-0.25, 0.25))
 			local w = Instance.new("WeldConstraint")
@@ -170,8 +169,8 @@ local function freeze(z: Model, st)
 		highlights += 1
 		local hl = Instance.new("Highlight")
 		hl.DepthMode = Enum.HighlightDepthMode.Occluded
-		hl.FillColor, hl.FillTransparency = Color3.fromRGB(150, 220, 255), 0.55
-		hl.OutlineColor, hl.OutlineTransparency = WHITE, 0.55
+		hl.FillColor, hl.FillTransparency = Color3.fromRGB(170, 228, 255), 0.4
+		hl.OutlineColor, hl.OutlineTransparency = Color3.fromRGB(225, 246, 255), 0.25
 		hl.Adornee = z
 		hl.Parent = Fx.folder
 		st.hl = hl
@@ -263,8 +262,8 @@ local function step()
 		local stacks = z:GetAttribute("Chill") or 0
 		if chill or frozen then
 			local k = frozen and 3 or math.clamp(stacks, 1, 3)
-			emitter(st, "frost", root).Rate = Quality.cap(2 + 2 * k, 1)
-			emitter(st, "flakes", root).Rate = Quality.cap(3 + 3 * k, 1)
+			emitter(st, "frost", root, nil, true).Rate = Quality.cap(3 + 3 * k, 1)
+			emitter(st, "flakes", root, nil, true).Rate = Quality.cap(4 + 4 * k, 1)
 		else
 			dropEmitter(st, "frost")
 			dropEmitter(st, "flakes")
@@ -279,7 +278,7 @@ local function step()
 		end
 		-- fire
 		if burning then
-			emitter(st, "flame", root, nil, true).Rate = Quality.cap(30, 10)
+			emitter(st, "flame", root, nil, true).Rate = Quality.cap(24, 8)
 			emitter(st, "embers", root, nil, true).Rate = Quality.cap(7, 2)
 			emitter(st, "smoke", root, Vector3.new(0, root.Size.Y / 2 + 0.6, 0)).Rate = Quality.cap(2.5, 1)
 			local head = z:FindFirstChild("Head")
@@ -318,7 +317,7 @@ local function step()
 				l.Parent = att
 				st.light = att
 			end
-			st.light.PointLight.Brightness = 2.2 + 0.9 * math.noise(i * 3.3, os.clock() * 7)
+			st.light.PointLight.Brightness = 1.4 + 0.6 * math.noise(i * 3.3, os.clock() * 7)
 		elseif st.light then
 			st.light:Destroy()
 			st.light = nil

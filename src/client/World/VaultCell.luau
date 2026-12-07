@@ -235,9 +235,19 @@ local function makeGun(gun: string?)
 	-- every gun reads at the same size on the tray (a pistol at real size was a dark speck in the bore)
 	g:ScaleTo(g:GetScale() * 2.3 / longest)
 	-- lying on its side on the tray, muzzle into the bore (machine +Z = the gun's -Z turned round)
-	local box, pivot = g:GetBoundingBox(), g:GetPivot()
-	m.gunOffset = box:ToObjectSpace(pivot)
-	m.gunRest = attr("GunRest", Vector3.new(0, 2.95, -2.3)) + Vector3.new(0, 0.15, 0) -- on the rest pads, not in them
+	local box, bsize = g:GetBoundingBox()
+	m.gunOffset = box:ToObjectSpace(g:GetPivot())
+	-- rest the gun ON the pads: on its side the gun's own X is up, so its centre sits half its X size over the pad tops
+	-- (one fixed offset sank every gun by a different amount)
+	local rest = attr("GunRest", Vector3.new(0, 2.95, -2.3))
+	local padTop
+	for _, p in (m.tray and m.tray:GetDescendants()) or {} do
+		if p:IsA("BasePart") and p.Name:match("^RestPad") then
+			local top = m.at:ToObjectSpace(p.CFrame).Y + p.Size.Y / 2
+			padTop = math.max(padTop or -math.huge, top)
+		end
+	end
+	m.gunRest = if padTop then Vector3.new(rest.X, padTop + bsize.X / 2 + 0.02, rest.Z) else rest + Vector3.new(0, 0.3, 0)
 	g.Parent = Fx.folder
 	local hl = Instance.new("Highlight")
 	hl.FillTransparency, hl.OutlineTransparency = 1, 1
@@ -269,7 +279,8 @@ local function floatGun(u: number, now: number)
 		return
 	end
 	local lie = m.at * CFrame.new(m.gunRest) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, math.rad(90))
-	local up = m.at * CFrame.new(m.bore.centre + Vector3.new(0, 0.1 + math.sin(now * 2.2) * 0.08, -1.3))
+	-- high enough that the hanging grip clears the tray lip while it spins (0.1 cut through the tray)
+	local up = m.at * CFrame.new(m.bore.centre + Vector3.new(0, 1.0 + math.sin(now * 2.2) * 0.08, -1.3))
 		* CFrame.Angles(0, now * 1.4, 0) * CFrame.Angles(0, 0, math.rad(8))
 	m.gun:PivotTo(lie:Lerp(up, ease(u)) * m.gunOffset)
 end

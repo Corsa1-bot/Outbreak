@@ -142,7 +142,8 @@ function VaultCellModel.build(at: CFrame): Model?
 		part("RailBackL" .. i, Vector3.new(-size.X / 2 - A.x0, 0.16, 0.16), CFrame.new((A.x0 - size.X / 2) / 2, y, A.z0), HAZARD)
 		part("RailBackR" .. i, Vector3.new(A.x1 - size.X / 2, 0.16, 0.16), CFrame.new((A.x1 + size.X / 2) / 2, y, A.z0), HAZARD)
 	end
-	local keep = part("KeepBack", Vector3.new(w, 8, -size.Z / 2 - A.z1), CFrame.new(cx, 4, (A.z1 - size.Z / 2) / 2), Color3.new())
+	-- 0.2 outside the rail line on the sides + front so a player leaning on it doesn't sink into the rails / posts
+	local keep = part("KeepBack", Vector3.new(w + 0.4, 8, -size.Z / 2 - A.z1 + 0.2), CFrame.new(cx, 4, (A.z1 - 0.2 - size.Z / 2) / 2), Color3.new())
 	keep.Transparency = 1
 	keep.CanCollide = true -- players + zombies only; CanQuery stays off so shots pass over the rail
 	apron.Parent = m

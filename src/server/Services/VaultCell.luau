@@ -147,6 +147,12 @@ function VaultCell.start()
 	if spot:IsA("Model") then
 		spot:Destroy()
 	end
+	-- the old placeholder's yellow floor square (bunker kit mesh) peeked out round the machine's own hazard apron
+	local room = bunker:FindFirstChild("BunkerRoom")
+	local square = room and room:FindFirstChild("BunkerRoom_C4")
+	if square and square:IsA("BasePart") then
+		square:Destroy()
+	end
 	local promptAt = machine:GetAttribute("M_Prompt") or Vector3.new(0, 3, -3.2)
 	local anchor = Instance.new("Part")
 	anchor.Name = "PromptAnchor"
@@ -190,6 +196,7 @@ function VaultCell.start()
 			local owner = Players:GetPlayerByUserId(machine:GetAttribute("Owner") or 0)
 			if id and owner then
 				pick(owner, id)
+				Remotes.get("VaultCell"):FireClient(owner, { kind = "Close" }) -- the cards would stay up for 25 s
 			elseif cmd == "reset" then
 				setState("Idle")
 			end

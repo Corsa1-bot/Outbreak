@@ -254,7 +254,8 @@ local LINE = {
 	Ice = { core = ICE:Lerp(WHITE, 0.6), halo = ICE_BODY, life = 0.42, w0 = 0.12, w1 = 0.75, haloT = 0.5, glow = 1 },
 	Electric = { core = ELEC:Lerp(WHITE, 0.6), halo = ELEC_BODY, life = 0.16, w0 = 0.25, w1 = 0.35, haloT = 0.55, glow = 1 },
 	Fire = { core = FIRE_HOT, halo = FIRE, life = 0.3, w0 = 0.12, w1 = 0.38, haloT = 0.6, glow = 1 },
-	Metal = { core = Color3.fromRGB(236, 238, 242), halo = Color3.fromRGB(205, 208, 214), life = 0.55, w0 = 0.08, w1 = 0.7, haloT = 0.62, glow = 0 },
+	-- (a little emissive: a purely lit grey vapour vanished at night)
+	Metal = { core = Color3.fromRGB(236, 238, 242), halo = Color3.fromRGB(196, 202, 212), life = 0.55, w0 = 0.08, w1 = 0.6, haloT = 0.7, glow = 0.4 },
 }
 local lines = {} -- live { holder, a0, a1, core, halo, t0, cfg }
 local spareLines = {}

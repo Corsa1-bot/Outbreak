@@ -205,6 +205,9 @@ local function setupTubes()
 end
 
 local function setFill(f: number, color: Color3)
+	-- Neon blooms a pale colour to white: the coolant is the element colour at full saturation
+	local h, sat = color:ToHSV()
+	color = Color3.fromHSV(h, math.min(1, sat * 1.5 + 0.25), 0.85)
 	for _, t in m.fills do
 		local h = math.max(t.len * f, 0.02)
 		t.part.Size = if t.cyl then Vector3.new(h, t.size.Y, t.size.Z) else Vector3.new(t.size.X, h, t.size.Z)
@@ -245,6 +248,11 @@ local function makeGun(gun: string?)
 	m.gun, m.gunGlow, m.gunLight = g, hl, light
 end
 
+local function ease(u: number): number
+	u = math.clamp(u, 0, 1)
+	return u * u * (3 - 2 * u)
+end
+
 local function placeGun(trayShift: number)
 	if not m.gun then
 		return
@@ -253,12 +261,19 @@ local function placeGun(trayShift: number)
 	m.gun:PivotTo(cf * m.gunOffset)
 end
 
--- POSES ---------------------------------------------------------------------------------------------------------------
-local function ease(u: number): number
-	u = math.clamp(u, 0, 1)
-	return u * u * (3 - 2 * u)
+-- the reveal: the upgraded gun lifts off the tray to just in front of the bore, upright, and turns slowly (lying in
+-- the bore it only showed its butt end-on). u = 0..1 of the lift.
+local function floatGun(u: number, now: number)
+	if not m.gun then
+		return
+	end
+	local lie = m.at * CFrame.new(m.gunRest) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, math.rad(90))
+	local up = m.at * CFrame.new(m.bore.centre + Vector3.new(0, 0.1 + math.sin(now * 2.2) * 0.08, -1.3))
+		* CFrame.Angles(0, now * 1.4, 0) * CFrame.Angles(0, 0, math.rad(8))
+	m.gun:PivotTo(lie:Lerp(up, ease(u)) * m.gunOffset)
 end
 
+-- POSES ---------------------------------------------------------------------------------------------------------------
 local function doorAngle(open01: number)
 	if m.door then
 		m.door:PivotTo(m.doorHome * CFrame.Angles(0, m.doorSign * OPEN * open01, 0))
@@ -473,7 +488,12 @@ local function step()
 			end
 		end
 		doorAngle(1 - (1 - math.clamp(o / D, 0, 1)) ^ 2)
-		placeGun(trayIn(1 - ease((o - D * 0.4) / (D * 0.6))))
+		local shift = trayIn(1 - ease((o - D * 0.4) / (D * 0.6)))
+		if o < D then
+			placeGun(shift)
+		else
+			floatGun((o - D) / 0.6, now)
+		end
 		m.light.Brightness = math.max(m.light.Brightness - 0.12, 0)
 		local drain = math.clamp((o - D) / S, 0, 1)
 		setFill(1 - (1 - IDLE_FILL) * drain, col:Lerp(ICE, drain))

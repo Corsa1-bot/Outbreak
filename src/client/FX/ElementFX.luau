@@ -1,0 +1,501 @@
+-- Vault Cell element rounds (user 2026-12-07, tier I; server side Services/Elements): what an element gun's shots look
+-- and sound like, for our own shots (Combat/Gun -> ElementFX.own) and everyone else's (FX/Others -> ElementFX.shot).
+-- Per bullet, one hue family each (white-hot core -> element body -> soft halo):
+--   Ice: pale streak + a frost vapour line that spreads and fades; impacts: ice shards, frost puff, a cold glint.
+--   Electric: violet streak + a jagged bolt along the shot (one every 0.09 s); impacts: forked crackle, sparks.
+--   Fire: hot orange streak + a heat line, embers dropped along it; impacts: a flame lick, embers, a wisp of smoke.
+--   Metal: a heavy white-hot slug + a grey vapour trail; impacts: a hard flare + a few ballistic sparks that bounce.
+-- Arcs between zombies (ZombieFX { kind = "Arc", from, to, a, b } from Services/Elements): a bolt that stays on both
+-- bodies, crackle on the struck one. Status on bodies (chill, ice shell, flames): World/ElementStatus.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Vault = require(ReplicatedStorage.Shared.Config.VaultCell)
+local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
+local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
+local Fx = require(script.Parent.Fx)
+local Sfx = require(script.Parent.Sfx)
+local Quality = require(script.Parent.Quality)
+local Lightning = require(script.Parent.Lightning)
+local Net = require(script.Parent.Parent.Net)
+
+local ElementFX = {}
+local player = Players.LocalPlayer
+local rng = Random.new()
+
+local WHITE = Color3.new(1, 1, 1)
+local ICE, ICE_BODY = Vault.Elements.Ice.Color, Color3.fromRGB(80, 196, 255)
+local ELEC, ELEC_BODY = Vault.Elements.Electric.Color, Color3.fromRGB(128, 84, 255)
+local FIRE, FIRE_HOT = Color3.fromRGB(255, 112, 30), Color3.fromRGB(255, 220, 150)
+local METAL_HOT = Color3.fromRGB(255, 236, 200)
+local ANY = NumberRange.new(0, 360)
+local GRID4, ONESHOT = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot
+local TEX = {
+	glow = "rbxassetid://16171607099",
+	flare = "rbxassetid://10598374841",
+	wisps = "rbxassetid://13013256540",
+	flame = "rbxassetid://13344777062",
+	darkSmoke = "rbxassetid://126533699507957",
+	flake = "rbxassetid://109953014584937",
+	sparkle = "rbxasset://textures/particles/sparkles_main.dds",
+}
+local CULL = 160 -- studs: others' shots past this get the streak only
+
+local function keys(...)
+	local list = {}
+	for i = 1, select("#", ...), 2 do
+		table.insert(list, NumberSequenceKeypoint.new((select(i, ...)), (select(i + 1, ...))))
+	end
+	return NumberSequence.new(list)
+end
+local function colors(a, b)
+	return ColorSequence.new(a, b)
+end
+
+-- the element on a shooter's gun (a Player, or a Dev teammate rig carrying the same attrs)
+function ElementFX.of(shooter: Instance?, gun: string?): string?
+	if not shooter or type(gun) ~= "string" then
+		return nil
+	end
+	local tier, el = Gunsmith.vault(shooter :: any, gun)
+	return tier >= 1 and el or nil
+end
+
+----------------------------------------------------------------------------------------------------------------------
+-- impact templates (built once; Fx.burst pools them)
+local T = {
+	Ice = {
+		shards = Fx.emitter({ Texture = TEX.glow, LightEmission = 1, LightInfluence = 0, Brightness = 2.2, Color = colors(WHITE, ICE),
+			Size = keys(0, 0.22, 1, 0), Squash = NumberSequence.new(1.8), Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(10, 22), SpreadAngle = Vector2.new(55, 55), Drag = 2,
+			Acceleration = Vector3.new(0, -40, 0) }),
+		flakes = Fx.emitter({ Texture = TEX.flake, LightEmission = 0.8, LightInfluence = 0.1, Brightness = 1.4, Color = colors(WHITE, ICE),
+			Size = keys(0, 0.18, 1, 0.05), Transparency = keys(0, 0.1, 1, 1), Lifetime = NumberRange.new(0.5, 1),
+			Speed = NumberRange.new(2, 6), SpreadAngle = Vector2.new(60, 60), Drag = 3, Acceleration = Vector3.new(0, -2, 0),
+			Rotation = ANY, RotSpeed = NumberRange.new(-180, 180) }),
+		puff = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.3, LightInfluence = 0.12,
+			Color = ColorSequence.new(Color3.fromRGB(214, 240, 255)), Size = keys(0, 0.5, 1, 2.2), Transparency = keys(0, 0.45, 1, 1),
+			Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(1.5, 3.5), SpreadAngle = Vector2.new(35, 35), Drag = 3,
+			Acceleration = Vector3.new(0, -2, 0), Rotation = ANY, RotSpeed = NumberRange.new(-40, 40) }),
+		flare = Fx.emitter({ Texture = TEX.flare, LightEmission = 1, LightInfluence = 0, Brightness = 1.6,
+			Color = ColorSequence.new(ICE:Lerp(WHITE, 0.4)), Size = keys(0, 2, 1, 0.3), Transparency = keys(0, 0.2, 1, 1),
+			Lifetime = NumberRange.new(0.07, 0.11), Speed = NumberRange.new(0, 0), Rotation = ANY }),
+	},
+	Electric = Lightning.kit(ELEC_BODY),
+	Fire = {
+		flame = Fx.emitter({ Texture = TEX.flame, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.8, LightInfluence = 0,
+			Brightness = 1.6, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT), ColorSequenceKeypoint.new(0.5, FIRE),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 36, 10)) }),
+			Size = keys(0, 0.5, 1, 1.4), Transparency = keys(0, 0.15, 0.7, 0.35, 1, 1), Lifetime = NumberRange.new(0.25, 0.42),
+			Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(30, 30), Drag = 3, Acceleration = Vector3.new(0, 9, 0),
+			Rotation = NumberRange.new(-25, 25) }),
+		embers = Fx.emitter({ Texture = TEX.sparkle, LightEmission = 1, LightInfluence = 0, Brightness = 2,
+			Color = colors(Color3.fromRGB(255, 210, 120), Color3.fromRGB(220, 60, 14)), Size = keys(0, 0.13, 1, 0),
+			Lifetime = NumberRange.new(0.6, 1.4), Speed = NumberRange.new(3, 9), SpreadAngle = Vector2.new(60, 60), Drag = 2.5,
+			Acceleration = Vector3.new(0, 3, 0) }),
+		smoke = Fx.emitter({ Texture = TEX.darkSmoke, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightInfluence = 1,
+			Color = colors(Color3.fromRGB(96, 70, 52), Color3.fromRGB(46, 43, 42)), Size = keys(0, 0.6, 1, 2.2),
+			Transparency = keys(0, 0.5, 1, 1), Lifetime = NumberRange.new(0.7, 1.2), Speed = NumberRange.new(1.5, 3),
+			SpreadAngle = Vector2.new(30, 30), Drag = 2, Acceleration = Vector3.new(0, 3, 0), Rotation = ANY }),
+		flare = Fx.emitter({ Texture = TEX.flare, LightEmission = 1, LightInfluence = 0, Brightness = 1.8,
+			Color = ColorSequence.new(FIRE_HOT), Size = keys(0, 2.2, 1, 0.3), Transparency = keys(0, 0.15, 1, 1),
+			Lifetime = NumberRange.new(0.07, 0.11), Speed = NumberRange.new(0, 0), Rotation = ANY }),
+	},
+	Metal = {
+		flare = Fx.emitter({ Texture = TEX.flare, LightEmission = 1, LightInfluence = 0, Brightness = 2.2,
+			Color = ColorSequence.new(METAL_HOT), Size = keys(0, 2.4, 1, 0.3), Transparency = keys(0, 0.05, 1, 1),
+			Lifetime = NumberRange.new(0.05, 0.09), Speed = NumberRange.new(0, 0), Rotation = ANY }),
+		chips = Fx.emitter({ Texture = TEX.glow, LightEmission = 0, LightInfluence = 1, Color = ColorSequence.new(Color3.fromRGB(90, 92, 96)),
+			Size = keys(0, 0.1, 1, 0.06), Lifetime = NumberRange.new(0.4, 0.7), Speed = NumberRange.new(6, 14),
+			SpreadAngle = Vector2.new(50, 50), Acceleration = Vector3.new(0, -50, 0), Rotation = ANY }),
+		dust = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0, LightInfluence = 1,
+			Color = ColorSequence.new(Color3.fromRGB(170, 172, 176)), Size = keys(0, 0.4, 1, 1.6), Transparency = keys(0, 0.55, 1, 1),
+			Lifetime = NumberRange.new(0.5, 0.8), Speed = NumberRange.new(1.5, 3), SpreadAngle = Vector2.new(30, 30), Drag = 3,
+			Rotation = ANY }),
+	},
+}
+
+----------------------------------------------------------------------------------------------------------------------
+-- ballistic sparks (Metal): pooled bodies drawing a thin Trail, gravity + one or two bounces (lessons: sparks are a few
+-- fast trails, never a dense particle shower)
+local SPARK_MAX = 28
+local sparkHost = Instance.new("Part")
+sparkHost.Name = "ElementSparks"
+sparkHost.Anchored, sparkHost.CanCollide, sparkHost.CanQuery, sparkHost.CanTouch, sparkHost.Transparency = true, false, false, false, 1
+sparkHost.Size = Vector3.one * 0.2
+sparkHost.Parent = Fx.folder
+local sparks = { live = {}, free = {} }
+local sparkParams = RaycastParams.new()
+sparkParams.FilterType = Enum.RaycastFilterType.Exclude
+local SPARK_HOT, SPARK_MID, SPARK_COLD = Color3.fromRGB(255, 250, 230), Color3.fromRGB(255, 170, 70), Color3.fromRGB(190, 50, 20)
+for _ = 1, SPARK_MAX do
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Parent, a1.Parent = sparkHost, sparkHost
+	local tr = Instance.new("Trail")
+	tr.Attachment0, tr.Attachment1 = a0, a1
+	tr.Lifetime, tr.MinLength, tr.FaceCamera = 0.06, 0, true
+	tr.LightEmission, tr.LightInfluence, tr.Brightness = 1, 0, 5
+	tr.Transparency = NumberSequence.new(0, 1)
+	tr.WidthScale = NumberSequence.new(1, 0.15)
+	tr.Enabled = false
+	tr.Parent = sparkHost
+	table.insert(sparks.free, { a0 = a0, a1 = a1, tr = tr })
+end
+
+local function fling(pos: Vector3, dir: Vector3, n: number)
+	n = Quality.cap(n, 1)
+	for _ = 1, n do
+		local sp = table.remove(sparks.free)
+		if not sp then
+			return
+		end
+		local jitter = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-0.4, 1), rng:NextNumber(-1, 1)) * 0.75
+		sp.p = pos
+		sp.v = (dir + jitter).Unit * rng:NextNumber(16, 34)
+		sp.age, sp.life, sp.bounces = 0, rng:NextNumber(0.35, 0.8), 0
+		sp.a0.WorldPosition, sp.a1.WorldPosition = pos, pos + Vector3.yAxis * 0.05
+		sp.tr:Clear()
+		sp.tr.Enabled = true
+		table.insert(sparks.live, sp)
+	end
+end
+
+local GRAV = Vector3.new(0, -52, 0)
+local function stepSparks(dt: number)
+	if #sparks.live == 0 then
+		return
+	end
+	sparkParams.FilterDescendantsInstances = { Fx.folder, workspace.CurrentCamera, player.Character, workspace:FindFirstChild("Zombies") }
+	for i = #sparks.live, 1, -1 do
+		local sp = sparks.live[i]
+		sp.age += dt
+		local u = sp.age / sp.life
+		if u >= 1 or sp.bounces >= 2 then
+			sp.tr.Enabled = false
+			table.remove(sparks.live, i)
+			table.insert(sparks.free, sp)
+			continue
+		end
+		sp.v = (sp.v + GRAV * dt) * (1 - 0.4 * dt)
+		local step = sp.v * dt
+		local hit = workspace:Raycast(sp.p, step, sparkParams)
+		if hit then
+			local n = hit.Normal
+			sp.v = (sp.v - 2 * sp.v:Dot(n) * n) * 0.35
+			sp.p = hit.Position + n * 0.04
+			sp.bounces += 1
+		else
+			sp.p += step
+		end
+		local w = 0.05 * (1 - 0.7 * u)
+		sp.a0.WorldPosition, sp.a1.WorldPosition = sp.p, sp.p + Vector3.yAxis * w
+		sp.tr.Color = ColorSequence.new(u < 0.3 and SPARK_HOT:Lerp(SPARK_MID, u / 0.3) or SPARK_MID:Lerp(SPARK_COLD, (u - 0.3) / 0.7))
+		sp.tr.Brightness = 5 * (1 - 0.6 * u)
+	end
+end
+
+----------------------------------------------------------------------------------------------------------------------
+-- the streak: a pooled neon part flying muzzle -> hit (like FX/Others' tracers, element-coloured, per-element width)
+local STREAK = {
+	Ice = { color = ICE:Lerp(WHITE, 0.35), width = 0.07, len = 6 },
+	Electric = { color = ELEC:Lerp(WHITE, 0.45), width = 0.07, len = 7 },
+	Fire = { color = Color3.fromRGB(255, 176, 90), width = 0.08, len = 6 },
+	Metal = { color = METAL_HOT, width = 0.11, len = 8 },
+}
+local flying = {} -- { part, from, dir, len, t0, dur }
+local spareStreaks = {}
+local MAX_STREAKS = 40
+
+local function streak(el: string, from: Vector3, to: Vector3)
+	local s = STREAK[el]
+	local len = (to - from).Magnitude
+	if len < 0.5 or #flying >= Quality.cap(MAX_STREAKS, 10) then
+		return
+	end
+	local p = table.remove(spareStreaks)
+	if not p then
+		p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Material = Enum.Material.Neon
+	end
+	p.Color = s.color
+	p.Size = Vector3.new(s.width, s.width, math.min(len, s.len))
+	local dir = (to - from).Unit
+	p.CFrame = CFrame.lookAt(from + dir * p.Size.Z / 2, to)
+	p.Parent = workspace.CurrentCamera
+	table.insert(flying, { p, from, dir, len, os.clock(), math.clamp(len / 650, 0.035, 0.11) })
+end
+
+local function stepStreaks()
+	local now = os.clock()
+	for i = #flying, 1, -1 do
+		local f = flying[i]
+		local p, from, dir, len = f[1], f[2], f[3], f[4]
+		local u = (now - f[5]) / f[6]
+		if u >= 1 then
+			p.Parent = nil
+			table.insert(spareStreaks, p)
+			table.remove(flying, i)
+		else
+			local head = math.min(len, len * u + p.Size.Z)
+			p.CFrame = CFrame.lookAt(from + dir * (head - p.Size.Z / 2), from + dir * (head + 1))
+		end
+	end
+end
+
+-- the line it leaves: two pooled beams (thin core + wide soft halo) muzzle -> hit, fading over life; per element how
+-- it grows and whether it glows (Metal's vapour is lit by the room, not glowing)
+local LINE = {
+	Ice = { core = ICE:Lerp(WHITE, 0.6), halo = ICE_BODY, life = 0.42, w0 = 0.12, w1 = 0.75, haloT = 0.5, glow = 1 },
+	Electric = { core = ELEC:Lerp(WHITE, 0.6), halo = ELEC_BODY, life = 0.16, w0 = 0.25, w1 = 0.35, haloT = 0.55, glow = 1 },
+	Fire = { core = FIRE_HOT, halo = FIRE, life = 0.3, w0 = 0.14, w1 = 0.5, haloT = 0.5, glow = 1 },
+	Metal = { core = Color3.fromRGB(236, 238, 242), halo = Color3.fromRGB(205, 208, 214), life = 0.55, w0 = 0.08, w1 = 0.7, haloT = 0.62, glow = 0 },
+}
+local lines = {} -- live { holder, a0, a1, core, halo, t0, cfg }
+local spareLines = {}
+local MAX_LINES = 24
+
+local function line(el: string, from: Vector3, to: Vector3)
+	local c = LINE[el]
+	if #lines >= Quality.cap(MAX_LINES, 6) or (to - from).Magnitude < 1 then
+		return
+	end
+	local l = table.remove(spareLines)
+	if not l then
+		local holder = Instance.new("Part")
+		holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = true, false, false, false
+		holder.Transparency, holder.Size = 1, Vector3.one * 0.1
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Parent, a1.Parent = holder, holder
+		local function beam(z)
+			local b = Instance.new("Beam")
+			b.Attachment0, b.Attachment1 = a0, a1
+			b.FaceCamera, b.Segments = true, 1
+			b.Texture, b.TextureMode = TEX.glow, Enum.TextureMode.Stretch
+			b.ZOffset = z
+			b.Parent = holder
+			return b
+		end
+		l = { holder = holder, a0 = a0, a1 = a1, core = beam(0.1), halo = beam(0) }
+	end
+	l.cfg, l.t0 = c, os.clock()
+	l.holder.CFrame = CFrame.new(from)
+	l.a0.WorldPosition, l.a1.WorldPosition = from, to
+	l.core.Color, l.halo.Color = ColorSequence.new(c.core), ColorSequence.new(c.halo)
+	for _, b in { l.core, l.halo } do
+		b.LightEmission, b.LightInfluence, b.Brightness = c.glow, 1 - c.glow, 1 + c.glow
+	end
+	l.holder.Parent = Fx.folder
+	table.insert(lines, l)
+end
+
+local function stepLines()
+	local now = os.clock()
+	for i = #lines, 1, -1 do
+		local l = lines[i]
+		local c = l.cfg
+		local u = (now - l.t0) / c.life
+		if u >= 1 then
+			l.holder.Parent = nil
+			table.insert(spareLines, l)
+			table.remove(lines, i)
+			continue
+		end
+		local e = 1 - (1 - u) ^ 2 -- fast spread, slow end
+		local w = c.w0 + (c.w1 - c.w0) * e
+		l.halo.Width0, l.halo.Width1 = w * 0.8, w
+		l.halo.Transparency = NumberSequence.new(c.haloT + (1 - c.haloT) * u)
+		local cw = 0.035 * (1 - u)
+		l.core.Width0, l.core.Width1 = cw, cw
+		l.core.Transparency = NumberSequence.new(math.min(1, u * 2.2))
+	end
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	if #flying > 0 then
+		stepStreaks()
+	end
+	if #lines > 0 then
+		stepLines()
+	end
+	stepSparks(dt)
+end)
+
+----------------------------------------------------------------------------------------------------------------------
+-- sounds, throttled per kind (an SMG's 12 shots a second would stack the layer into a drone)
+local heardAt = {}
+local function sound(name: string, gap: number, at)
+	local now = os.clock()
+	if now - (heardAt[name] or 0) < gap then
+		return
+	end
+	heardAt[name] = now
+	Sfx.play(name, at)
+end
+
+local SHOT_SOUND = { Ice = "ElemIceShot", Electric = "ElemElecShot", Fire = "ElemFireShot", Metal = "ElemMetalShot" }
+local HIT_SOUND = { Ice = "ElemIceHit", Electric = "ElemElecHit", Fire = "ElemFireHit", Metal = "ElemMetalHit" }
+
+local boltAt = 0
+local function shotLook(el: string, from: Vector3, to: Vector3, near: boolean)
+	streak(el, from, to)
+	if not near then
+		return
+	end
+	if el == "Electric" then
+		local now = os.clock()
+		if now - boltAt >= 0.09 then
+			boltAt = now
+			Lightning.bolt(function()
+				return from, to
+			end, { color = ELEC_BODY, time = 0.12, width = 0.45, forks = 1 })
+		else
+			line(el, from, to)
+		end
+	else
+		line(el, from, to)
+		if el == "Fire" and Quality.scale() > 0.5 then
+			-- embers shed along the heat line
+			local d = to - from
+			for k = 1, math.clamp(math.floor(d.Magnitude / 12), 1, 3) do
+				Fx.burst(T.Fire.embers, from + d * rng:NextNumber(0.15, 0.9), Vector3.yAxis, 1)
+			end
+		end
+	end
+end
+
+-- a small burst at the muzzle on top of the gun's own flash
+local function muzzle(el: string, at: Vector3, dir: Vector3)
+	if el == "Ice" then
+		Fx.burst(T.Ice.flakes, at, dir, 2)
+	elseif el == "Electric" then
+		Fx.burst(T.Electric.sparks, at, dir, 2)
+	elseif el == "Fire" then
+		Fx.burst(T.Fire.embers, at, dir, 2)
+	end
+end
+
+-- one element impact (on a body or the world)
+function ElementFX.impact(el: string, pos: Vector3, normal: Vector3, body: boolean?)
+	local t = T[el]
+	if not t then
+		return
+	end
+	if el == "Ice" then
+		Fx.burst(t.flare, pos, normal, 1)
+		Fx.burst(t.shards, pos, normal, body and 4 or 6)
+		Fx.burst(t.flakes, pos, normal, 3)
+		Fx.burst(t.puff, pos, normal, 1)
+	elseif el == "Electric" then
+		Fx.burst(t.flare, pos, normal, 1)
+		Fx.burst(t.forks, pos, normal, 1)
+		Fx.burst(t.sparks, pos, normal, body and 3 or 5)
+	elseif el == "Fire" then
+		Fx.burst(t.flare, pos, normal, 1)
+		Fx.burst(t.flame, pos, normal, body and 2 or 3)
+		Fx.burst(t.embers, pos, normal, 4)
+		if not body then
+			Fx.burst(t.smoke, pos, normal, 1)
+		end
+	elseif el == "Metal" then
+		Fx.burst(t.flare, pos, normal, 1)
+		fling(pos + normal * 0.1, normal, body and 2 or 4)
+		if not body then
+			Fx.burst(t.chips, pos, normal, 3)
+			Fx.burst(t.dust, pos, normal, 1)
+		end
+	end
+	sound(HIT_SOUND[el], 0.07, pos)
+end
+
+-- our own shot (Combat/Gun, after the Fire remote): shots = { {dir, hit, hitPos, ...} }, results = the first casts
+function ElementFX.own(gun: string, origin: Vector3, shots)
+	local el = ElementFX.of(player, gun)
+	if not el then
+		return
+	end
+	local GunFX = require(script.Parent.GunFX)
+	local from = GunFX.muzzleAt() or origin
+	local range = math.min((Weapons[gun] and Weapons[gun].Range) or 200, 300)
+	for i, s in shots do
+		if i > 4 then
+			break -- a shotgun: 4 pellets' worth of trails is plenty
+		end
+		local dir = s[1]
+		-- the furthest zombie the round carried into (Metal's pierce), else the first hit, else out to range
+		local to = typeof(s[3]) == "Vector3" and s[3] or origin + dir * range
+		for k = 1, 4 do
+			if typeof(s[3 + 2 * k]) == "Vector3" then
+				to = s[3 + 2 * k]
+			end
+		end
+		shotLook(el, from, to, true)
+	end
+	if shots[1] then
+		muzzle(el, from, shots[1][1])
+	end
+	sound(SHOT_SOUND[el], 0.06)
+end
+
+-- someone else's shot (FX/Others): their element look along each tracer, an impact at each end
+function ElementFX.shot(shooter: Instance?, gun: string?, from: Vector3, ends): boolean
+	local el = ElementFX.of(shooter, gun)
+	if not el then
+		return false
+	end
+	local cam = workspace.CurrentCamera.CFrame.Position
+	local near = (from - cam).Magnitude < CULL
+	for i, to in ends do
+		if typeof(to) == "Vector3" and i <= 4 then
+			shotLook(el, from, to, near)
+			if near and (to - cam).Magnitude < CULL then
+				local d = (to - from)
+				ElementFX.impact(el, to, d.Magnitude > 0.01 and -d.Unit or Vector3.yAxis, false)
+			end
+		end
+	end
+	if near then
+		sound(SHOT_SOUND[el], 0.1, from)
+	end
+	return true
+end
+
+----------------------------------------------------------------------------------------------------------------------
+-- arcs between zombies (Services/Elements): the bolt rides both bodies; the struck one crackles a moment
+local crawlAt = {} -- zombie -> os.clock() of its last body crawl
+local crawls = 0
+Net.on("ZombieFX", function(data)
+	if type(data) ~= "table" or data.kind ~= "Arc" then
+		return
+	end
+	local a, b = data.from, data.to
+	if typeof(a) ~= "Instance" or typeof(b) ~= "Instance" or not a:IsA("BasePart") or not b:IsA("BasePart") then
+		return
+	end
+	local cam = workspace.CurrentCamera.CFrame.Position
+	if (b.Position - cam).Magnitude > CULL then
+		return
+	end
+	Lightning.bolt(function()
+		return a.Position, b.Position
+	end, { color = ELEC_BODY, time = 0.24, width = 0.7, forks = 1 })
+	local kit = T.Electric
+	Fx.burst(kit.flare, b.Position, Vector3.yAxis, 1)
+	Fx.burst(kit.forks, b.Position, Vector3.yAxis, 1)
+	Fx.burst(kit.sparks, b.Position, Vector3.yAxis, 3)
+	local model = data.b
+	local now = os.clock()
+	if typeof(model) == "Instance" and model:IsA("Model") and crawls < Quality.cap(3, 1) and now - (crawlAt[model] or 0) > 0.6 then
+		crawlAt[model] = now
+		crawls += 1
+		Lightning.body(model, kit, ELEC_BODY, 0.4)
+		task.delay(0.45, function()
+			crawls -= 1
+			crawlAt[model] = nil
+		end)
+	end
+	sound("ElemArc", 0.08, b.Position)
+end)
+
+return ElementFX

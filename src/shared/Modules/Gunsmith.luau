@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local A = require(ReplicatedStorage.Shared.Config.Attachments)
+local Vault = require(ReplicatedStorage.Shared.Config.VaultCell)
 
 local Gunsmith = {}
 
@@ -47,33 +48,41 @@ function Gunsmith.owned(player: Player, gun: string, id: string): boolean
 end
 
 -- the gun's config with these items' stats multiplied in (a fresh table; the base is never touched)
+-- one stat table (field -> multiplier) onto cfg, in place
+local function scale(cfg, stats)
+	for field, k in stats do
+		if field == "Reload" then
+			for _, f in RELOAD do
+				if cfg[f] then
+					cfg[f] *= k
+				end
+			end
+		elseif field == "Pattern" and cfg.Pattern then
+			local p = table.clone(cfg.Pattern)
+			for i, v in p do
+				p[i] = v * k
+			end
+			cfg.Pattern = p
+		elseif field == "Falloff" and cfg.Falloff then
+			local f = cfg.Falloff
+			cfg.Falloff = { f[1] * k, f[2] * k, f[3] }
+			cfg.Range = cfg.Range and math.max(cfg.Range, f[2] * k)
+		elseif (field == "Mag" or field == "Pellets") and cfg[field] then
+			cfg[field] = math.floor(cfg[field] * k + 0.5)
+		elseif field == "Spread" and cfg.Spread then
+			cfg.Spread *= k
+			cfg.MaxSpread = cfg.MaxSpread and cfg.MaxSpread * k
+		elseif type(cfg[field]) == "number" then
+			cfg[field] *= k
+		end
+	end
+end
+
 function Gunsmith.apply(base, ids: { [string]: string })
 	local cfg = table.clone(base)
 	for _, id in ids do
 		local item = A.Items[id]
-		for field, k in item and item.Stats or {} do
-			if field == "Reload" then
-				for _, f in RELOAD do
-					if cfg[f] then
-						cfg[f] *= k
-					end
-				end
-			elseif field == "Pattern" and cfg.Pattern then
-				local p = table.clone(cfg.Pattern)
-				for i, v in p do
-					p[i] = v * k
-				end
-				cfg.Pattern = p
-			elseif field == "Falloff" and cfg.Falloff then
-				local f = cfg.Falloff
-				cfg.Falloff = { f[1] * k, f[2] * k, f[3] }
-				cfg.Range = cfg.Range and math.max(cfg.Range, f[2] * k)
-			elseif field == "Mag" and cfg.Mag then
-				cfg.Mag = math.floor(cfg.Mag * k + 0.5)
-			elseif type(cfg[field]) == "number" then
-				cfg[field] *= k
-			end
-		end
+		scale(cfg, item and item.Stats or {})
 		if item and item.Zoom then
 			cfg.SightZoom = item.Zoom
 		end
@@ -81,23 +90,58 @@ function Gunsmith.apply(base, ids: { [string]: string })
 	return cfg
 end
 
-local cache = {} -- "gun|ids" -> cfg (a handful of combos per match)
+-- the Vault Cell on this gun (attrs Cell_<gun> = times done, Element_<gun>): tier, element (0, nil when never in)
+function Gunsmith.vault(player: Player, gun: string): (number, string?)
+	local tier = player:GetAttribute("Cell_" .. gun)
+	local el = player:GetAttribute("Element_" .. gun)
+	if type(tier) ~= "number" or tier < 1 or type(el) ~= "string" or not Vault.Elements[el] then
+		return 0, nil
+	end
+	return tier, el
+end
+
+-- tier I base stats (Config/VaultCell Tier1) + Metal's extra pierce, onto a copy of cfg
+function Gunsmith.vaultApply(cfg, gun: string, element: string?)
+	cfg = table.clone(cfg)
+	local t = Vault.Tier1
+	if cfg.Melee then
+		scale(cfg, t.Melee)
+		return cfg
+	end
+	scale(cfg, t.All)
+	scale(cfg, t.Guns[gun] or t.Default)
+	if element == "Metal" and not (cfg.Projectile or cfg.Chain or cfg.Cone) then
+		local m = Vault.Effects.Metal
+		cfg.Penetration = (cfg.Penetration or 0) + m.Pierce
+		cfg.PenDamage = math.max(cfg.PenDamage or 0, m.PenDamage)
+	end
+	return cfg
+end
+
+local cache = {} -- "gun|ids|V<tier><element>" -> cfg (a handful of combos per match)
 function Gunsmith.cfg(player: Player?, gun: string)
 	local base = Weapons[gun]
-	if not player or type(base) ~= "table" or not A.Guns[gun] then
+	if not player or type(base) ~= "table" then
 		return base
 	end
-	local ids = Gunsmith.fitted(player, gun)
-	if next(ids) == nil then
+	local ids = if A.Guns[gun] then Gunsmith.fitted(player, gun) else {}
+	local tier, element = Gunsmith.vault(player, gun)
+	if next(ids) == nil and tier < 1 then
 		return base
 	end
 	local key = gun
 	for _, slot in A.Slots do
 		key ..= "|" .. (ids[slot] or "")
 	end
+	if tier >= 1 then
+		key ..= "|V" .. tier .. element
+	end
 	local hit = cache[key]
 	if not hit then
 		hit = Gunsmith.apply(base, ids)
+		if tier >= 1 then
+			hit = Gunsmith.vaultApply(hit, gun, element)
+		end
 		cache[key] = hit
 	end
 	return hit

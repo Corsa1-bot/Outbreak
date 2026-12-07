@@ -1,8 +1,10 @@
 -- The Vault Cell (user 2026-12-06): the bunker's weapon upgrade machine (Services/VaultCell, World/VaultCell,
 -- UI/VaultCards). Put the gun in up to 3 times; each time costs more. Time 1 picks an ELEMENT (4 cards), times 2 and 3
 -- pick one of 3 additions on that element's path. While upgrading the gun is locked (attr InVault); it comes out and
--- waits ("Ready") until its owner takes it back. PROTOTYPE: none of the picks change the gun yet (the user: "these
--- wont do anything for now"); they're stored as attrs Element_<Gun>, Cell_<Gun> (times done), Perk2_<Gun>, Perk3_<Gun>.
+-- waits ("Ready") until its owner takes it back. Picks are stored as attrs Element_<Gun>, Cell_<Gun> (times done),
+-- Perk2_<Gun>, Perk3_<Gun>. Tier I is live (user 2026-12-07): the element's effect (Services/Elements, FX/ElementFX,
+-- World/ElementStatus) AND a base stat boost per gun (Tier1, applied in Shared/Modules/Gunsmith.cfg). Tiers II / III:
+-- placeholders still.
 return {
 	Costs = { 5000, 15000, 30000 }, -- time 1, 2, 3
 	Work = 11, -- s the gun spends inside with the door shut (the timer; the build-up VFX run on it, World/VaultCellFX)
@@ -21,20 +23,66 @@ return {
 	Elements = {
 		Ice = {
 			Name = "ICE", Color = Color3.fromRGB(143, 227, 255), Deep = Color3.fromRGB(24, 70, 96),
-			Icon = "rbxassetid://114253316027607", Glow = "rbxassetid://120857711072285", Tag = "Frost rounds chill what they hit.",
+			Icon = "rbxassetid://114253316027607", Glow = "rbxassetid://120857711072285", Tag = "Hits chill zombies. 4 hits in a row freeze one solid.",
 		},
 		Electric = {
 			Name = "ELECTRIC", Color = Color3.fromRGB(176, 146, 255), Deep = Color3.fromRGB(48, 30, 104),
-			Icon = "rbxassetid://85124140154942", Glow = "rbxassetid://76386175807041", Tag = "Shots arc between nearby zombies.",
+			Icon = "rbxassetid://85124140154942", Glow = "rbxassetid://76386175807041", Tag = "Every hit arcs to a nearby zombie for half damage.",
 		},
 		Fire = {
 			Name = "FIRE", Color = Color3.fromRGB(255, 122, 48), Deep = Color3.fromRGB(104, 34, 10),
-			Icon = "rbxassetid://91908427511367", Glow = "rbxassetid://116799142870628", Tag = "Rounds set zombies burning.",
+			Icon = "rbxassetid://91908427511367", Glow = "rbxassetid://116799142870628", Tag = "Hits set zombies burning for 3 seconds.",
 		},
 		Metal = {
 			Name = "METAL", Color = Color3.fromRGB(206, 212, 220), Deep = Color3.fromRGB(58, 62, 70),
-			Icon = "rbxassetid://100637486788292", Glow = "rbxassetid://115190620229808", Tag = "Heavier rounds punch through.",
+			Icon = "rbxassetid://100637486788292", Glow = "rbxassetid://115190620229808", Tag = "Shots pierce 1 more zombie. Double damage to armour.",
 		},
+	},
+
+	-- Tier I base stats (user 2026-12-07: "they get the effect BUT also get a damage base boost aswell as other stats you
+	-- decide per gun"): multipliers on the gun's Config/Weapons numbers (Reload = every reload time, Spread = every spread
+	-- field, Mag / Pellets rounded). All = every gun, then the gun's own row on top; melee gets Melee.
+	Tier1 = {
+		All = { Reserve = 1.25 },
+		Default = { Damage = 1.4 },
+		Melee = { Damage = 1.4 },
+		Guns = {
+			Pistol = { Damage = 1.6, Mag = 1.5, Rate = 1.15 },
+			SMG = { Damage = 1.4, Mag = 1.34, Reload = 0.85 },
+			Shotgun = { Damage = 1.35, Pellets = 1.25, Spread = 0.8, Reload = 0.8 },
+			MG = { Damage = 1.3, Mag = 1.34, Reload = 0.85 },
+			Coachgun = { Damage = 1.5, Spread = 0.8, Reload = 0.8 },
+			Ranger = { Damage = 1.4, Mag = 1.4, Rate = 1.1 },
+			Patriot = { Damage = 1.35, Rate = 1.15, Mag = 1.2 },
+			Speakeasy = { Damage = 1.35, Mag = 1.28, Spread = 0.8 },
+			Warden = { Damage = 1.4, Rate = 1.15, Reload = 0.85 },
+			Rattler = { Damage = 1.4, Spread = 0.75, Mag = 1.25 },
+			Mauler = { Damage = 1.35, Mag = 1.4, Spread = 0.85 },
+			Brigand = { Damage = 1.35, Mag = 1.34, Reload = 0.85 },
+			Hammer = { Damage = 1.3, Reload = 0.75 },
+			Longbow = { Damage = 1.3, Rate = 1.2, Mag = 1.4 },
+			Thumper = { Damage = 1.3, Reload = 0.8 },
+			Sovereign = { Damage = 1.35, Mag = 1.29, Rate = 1.1 },
+			Vandal = { Damage = 1.5, Mag = 1.36, Falloff = 1.4 },
+			Kestrel = { Damage = 1.35, Mag = 1.34, Spread = 0.85 },
+			Bulwark = { Damage = 1.35, Rate = 1.15, Mag = 1.3 },
+			Quarrel = { Damage = 1.3, Reload = 0.75 },
+			Nova = { Damage = 1.3, Mag = 1.4 },
+			ArcCoil = { Damage = 1.3, Mag = 1.34 },
+			Gale = { Damage = 1.3, Mag = 1.5 },
+		},
+	},
+	-- Tier I element effects (Services/Elements). Shares are of the hit's own damage.
+	Effects = {
+		-- each hit adds a chill stack (one per zombie per 0.1 s, so a shotgun blast is one); chilled = Slow x speed;
+		-- Stacks in a row (each within ChillTime of the last) freeze it solid for FreezeTime, then Cooldown before the next
+		Ice = { ChillTime = 2.5, Slow = 0.65, Stacks = 4, FreezeTime = 1.5, Cooldown = 3 },
+		-- each hit arcs to the nearest other zombie within Range for Share of the hit (one arc per player per Gap s)
+		Electric = { Share = 0.5, Range = 10, Gap = 0.07 },
+		-- each hit burns for Time s, Share of the hit in all (bosses BossShare of that); a new hit refreshes it
+		Fire = { Share = 0.45, Time = 3, Tick = 0.5, BossShare = 0.5 },
+		-- +Pierce zombies per shot (each at least PenDamage), armour / helmets let through Armour x as much
+		Metal = { Pierce = 1, PenDamage = 0.75, Armour = 2 },
 	},
 
 	-- the additions on each path (placeholders: names + ideas only, no effect yet). [element][time] = 3 cards

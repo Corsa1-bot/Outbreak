@@ -38,6 +38,7 @@ local HeldGun = require(ReplicatedStorage.Shared.Modules.HeldGun)
 local AttachModels = require(ReplicatedStorage.Shared.Modules.AttachModels)
 local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
 local ShotMod = require(script.Parent.ShotMod)
+local ElementFX = require(script.Parent.ElementFX)
 local Diag = require(script.Parent.Parent.Diag)
 
 local me = Players.LocalPlayer
@@ -792,9 +793,12 @@ function Others.start()
 		if near > 0.02 then
 			ShotMod.play(data.gun, { fire }, mod, from, near)
 		end
-		for _, to in data.ends or {} do
-			if typeof(to) == "Vector3" then
-				tracer(from, to)
+		-- a Vault Cell element gun draws its own rounds (FX/ElementFX); plain ones the yellow streak
+		if not ElementFX.shot(src, data.gun, from, data.ends or {}) then
+			for _, to in data.ends or {} do
+				if typeof(to) == "Vector3" then
+					tracer(from, to)
+				end
 			end
 		end
 	end)

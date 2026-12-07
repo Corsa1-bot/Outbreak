@@ -55,6 +55,13 @@ local CONVERGE = 0.5 -- s: everything pulls onto the door hub for the last CONVE
 local RED = Color3.fromRGB(255, 34, 22)
 local AMBER = Color3.fromRGB(255, 160, 48) -- the top lamp's own colour (World/VaultCell)
 local SEAM_N = 36
+-- per upgrade tier: drama = intensity multiplier on k (arcs, particles, rings, coils, sound), climax = x CLIMAX,
+-- shake = x the camera tremble (and its reach), blast = x the release's bursts / rings / surge
+local TIER = {
+	{ drama = 1, climax = 1, shake = 1, reach = 18, blast = 1 },
+	{ drama = 1.25, climax = 1.35, shake = 1.3, reach = 24, blast = 1.35 },
+	{ drama = 1.55, climax = 1.75, shake = 1.7, reach = 32, blast = 1.8 },
+}
 -- the visible seam: just outside the shut door's edge (r ~2.0), in front of the body's collar (z -2.0..-2.13); the door
 -- itself covers r < 2 down to z -2.62 and its hub sticks out to z -3.6 (measured in Play: a ring at the SealRing
 -- marker, r 1.58 z -2.22, sat inside the door)
@@ -230,19 +237,23 @@ local function alarmBeacons(m)
 	params.FilterDescendantsInstances = skip
 	local up = workspace:Raycast(m.at * Vector3.new(0, 1, -6), m.at.UpVector * 25, params)
 	local ceil = up and m.at:PointToObjectSpace(up.Position).Y or 8
-	local y = ceil - 2.8 -- the beacon's foot (it stands ~2.3 tall after the scale)
+	local y = ceil - 1.7 -- the beacon's axis (it lies on its side, ~1.5 across after the scale)
 	-- ONE beacon, high on the back wall behind the machine (user 2026-12-07: four spinning on the side walls was "too
-	-- much red lights spinning ... only 1 at the back wall is fine")
+	-- much red lights spinning ... only 1 at the back wall is fine"). Mounted ON the wall (user 2026-12-07: "needs to
+	-- actually be attached to the wall, right now it's straight up"): base flat on a steel wall plate, dome pointing
+	-- into the room, the light spinning round the wall's normal.
 	for _, spec in { { Vector3.new(0, y, 0), Vector3.zAxis } } do
 		local hit = workspace:Raycast(m.at * spec[1], m.at:VectorToWorldSpace(spec[2]) * 30, params)
 		if hit and hit.Distance > 1.5 then
 			local n = Vector3.new(hit.Normal.X, 0, hit.Normal.Z)
 			n = n.Magnitude > 0.1 and n.Unit or -m.at:VectorToWorldSpace(spec[2])
-			local foot = hit.Position + n * 0.85
+			local right = Vector3.yAxis:Cross(n).Unit
+			local plateT = 0.16
+			local mount = CFrame.fromMatrix(hit.Position + n * plateT, right, n) -- Y = out of the wall
 			local b = src:Clone()
 			b.Name = "VaultAlarm"
 			b:ScaleTo(1.35)
-			b:PivotTo(CFrame.lookAt(foot, foot + n))
+			b:PivotTo(mount)
 			local glow
 			for _, d in b:GetDescendants() do
 				if d:IsA("BasePart") then
@@ -254,12 +265,17 @@ local function alarmBeacons(m)
 					d:Destroy()
 				end
 			end
-			local shelf = Instance.new("Part")
-			shelf.Anchored, shelf.CanCollide, shelf.CanQuery, shelf.CanTouch = true, false, false, false
-			shelf.Material, shelf.Color = Enum.Material.Metal, Color3.fromRGB(58, 58, 62)
-			shelf.Size = Vector3.new(1.6, 0.22, 1.75)
-			shelf.CFrame = CFrame.lookAt(foot - Vector3.yAxis * 0.11 - n * 0.02, foot - Vector3.yAxis * 0.11 - n * 0.02 + n)
-			shelf.Parent = b
+			-- the wall plate + four bolt heads, flush on the wall
+			local function piece(size: Vector3, cf: CFrame, col: Color3)
+				local p = Instance.new("Part")
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+				p.Material, p.Color, p.Size, p.CFrame = Enum.Material.Metal, col, size, cf
+				p.Parent = b
+			end
+			piece(Vector3.new(1.9, plateT, 1.9), mount * CFrame.new(0, -plateT / 2 + 0.005, 0), Color3.fromRGB(58, 58, 62))
+			for _, c in { Vector2.new(-1, -1), Vector2.new(1, -1), Vector2.new(-1, 1), Vector2.new(1, 1) } do
+				piece(Vector3.new(0.16, 0.08, 0.16), mount * CFrame.new(c.X * 0.72, 0.04, c.Y * 0.72), Color3.fromRGB(96, 96, 100))
+			end
 			b.Parent = Fx.folder
 			table.insert(f.parts, b)
 			if glow then
@@ -283,7 +299,7 @@ local function alarmBeacons(m)
 					table.insert(shafts, { beam = sh, tip = a1 })
 				end
 				table.insert(f.beacons, {
-					model = b, glow = glow, home = glow.Color, homeMat = glow.Material, spin = spin, light = light,
+					model = b, glow = glow, home = glow.Color, homeMat = glow.Material, spin = spin, light = light, mount = mount.Rotation,
 					shafts = shafts, angle = rng:NextNumber(0, math.pi * 2),
 				})
 				glow.Material, glow.Color = Enum.Material.SmoothPlastic, Color3.fromRGB(70, 12, 10)
@@ -293,19 +309,23 @@ local function alarmBeacons(m)
 end
 
 -- drive the beacons: on = 0..1 (fade), speed in turns/s, power scales the light
+local TILT = math.rad(35)
 local function runBeacons(m, on: number, speed: number, power: number, dt: number, reach: number?)
 	local f = m.fx
 	local cam = workspace.CurrentCamera
 	for i, b in f.beacons or {} do
 		b.angle += dt * speed * math.pi * 2
 		local at = b.glow.Position
-		local cf = CFrame.new(at) * CFrame.Angles(0, b.angle + i * 0.9, 0) * CFrame.Angles(math.rad(-14), 0, 0)
+		-- the mirror turns round the beacon's own axis (the wall's normal), its beam tilted 35 deg out into the room
+		local axis = CFrame.new(at) * b.mount
+		local cf = axis * CFrame.Angles(0, b.angle + i * 0.9, 0) * CFrame.Angles(TILT, 0, 0)
+		local back = axis * CFrame.Angles(0, b.angle + i * 0.9 + math.pi, 0) * CFrame.Angles(TILT, 0, 0)
 		b.spin.WorldCFrame = cf
 		b.light.Brightness = on * power
 		b.light.Range = reach or 26
 		b.light.Enabled = on > 0.01
 		for j, s in b.shafts do
-			s.tip.WorldPosition = at + (j == 1 and cf.LookVector or -cf.LookVector) * 9
+			s.tip.WorldPosition = at + (j == 1 and cf.LookVector or back.LookVector) * 9
 			s.beam.Transparency = NumberSequence.new(1 - on * (j == 1 and 0.3 or 0.18), 1)
 		end
 		if on > 0.01 then
@@ -570,6 +590,11 @@ function VaultCellFX.begin(m, col: Color3)
 	local th = Themes.get(element)
 	f.th, f.own = th, {}
 	f.col = col
+	-- tiers II and III run the same effect, harder (user 2026-12-07: "the effects need to be the same just more
+	-- dramatic ... tier 3 even more so"): f.drama scales the build's intensity, the climax starts earlier, the camera
+	-- shakes harder from further, the release is bigger (TIER below)
+	f.tier = math.clamp(m.model:GetAttribute("Tier") or 1, 1, 3)
+	f.drama = TIER[f.tier].drama
 	f.body = th.body or body(col)
 	f.kit = Themes.kit(element or "Electric", col)
 	f.ventsDone = {}
@@ -660,8 +685,10 @@ end
 function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, elapsed: number)
 	local f = m.fx
 	local col = f.col or ICE
-	local k = math.clamp(w, 0, 1) ^ 1.6
-	local climax = math.clamp((CLIMAX - left) / CLIMAX, 0, 1)
+	local tier = TIER[f.tier or 1]
+	local k = math.clamp(w, 0, 1) ^ 1.6 * tier.drama
+	local span = CLIMAX * tier.climax
+	local climax = math.clamp((span - left) / span, 0, 1)
 	local B = m.bore.centre
 
 	-- the room: dims + tints in the first 1.2 s, stutters through the build, strobes in the climax
@@ -674,7 +701,7 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	-- the whole room blinks out now and then, more often near the end
 	if t >= f.blinkAt then
 		f.blinkUntil = t + rng:NextNumber(0.05, 0.1 + 0.06 * climax)
-		f.blinkAt = t + rng:NextNumber(1.4, 3) * (1 - 0.7 * k)
+		f.blinkAt = t + rng:NextNumber(1.4, 3) * (1 - 0.7 * math.min(k, 1.15))
 	end
 	local blink = t < f.blinkUntil
 	local alarmOn = climax
@@ -814,11 +841,33 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	if sh and w >= sh.from then
 		amp = math.max(amp, sh.gain * (0.1 + 0.3 * k + 0.4 * climax))
 	end
-	amp = math.min(amp, 0.85)
-	if amp > 0 and now - f.shakeAt > 0.09 and near(m, 18) then
+	amp = math.min(amp * tier.shake, 0.85 * tier.shake)
+	if amp > 0 and now - f.shakeAt > 0.09 and near(m, tier.reach) then
 		f.shakeAt = now
 		FirstPerson.kick(rng:NextNumber(-amp, amp), rng:NextNumber(-amp, amp) * 0.7, rng:NextNumber(-amp, amp) * 0.4)
 	end
+end
+
+-- a tier III's release whites out the screen of anyone in the room for a blink, in the element's colour as it fades
+local function flash(col: Color3)
+	local gui = Instance.new("ScreenGui")
+	gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = "VaultFlash", true, false, 20
+	local fr = Instance.new("Frame")
+	fr.Size, fr.BorderSizePixel, fr.BackgroundColor3, fr.BackgroundTransparency = UDim2.fromScale(1, 1), 0, Color3.new(1, 1, 1), 0.25
+	fr.Parent = gui
+	gui.Parent = player:WaitForChild("PlayerGui")
+	local t0 = os.clock()
+	local conn
+	conn = game:GetService("RunService").RenderStepped:Connect(function()
+		local u = (os.clock() - t0) / 0.55
+		if u >= 1 then
+			conn:Disconnect()
+			gui:Destroy()
+			return
+		end
+		fr.BackgroundColor3 = Color3.new(1, 1, 1):Lerp(col, math.min(u * 2, 1))
+		fr.BackgroundTransparency = 0.25 + 0.75 * u
+	end)
 end
 
 -- the door blows open
@@ -834,19 +883,31 @@ function VaultCellFX.blast(m)
 			d:SetAttribute("AtBlast", d.Volume)
 		end
 	end
+	local tier = TIER[f.tier or 1]
 	Sfx.play("VaultSurge", m.bore.att)
-	if f.th and f.th.blastKick and near(m, 18) then
-		local a = f.th.blastKick
+	if (f.tier or 1) >= 2 then
+		-- a second, deeper boom under the first
+		local boom = Sfx.play("VaultSurge", m.bore.att)
+		if typeof(boom) == "Instance" and boom:IsA("Sound") then
+			boom.PlaybackSpeed *= 0.7
+			boom.Volume *= 0.8 + 0.4 * (f.tier - 2)
+		end
+	end
+	local a = (f.th and f.th.blastKick or 0.6) * tier.blast
+	if near(m, tier.reach) then
 		FirstPerson.kick(rng:NextNumber(-a, a), a * 0.8, rng:NextNumber(-a, a) * 0.5)
 	end
+	if (f.tier or 1) >= 3 and near(m, 40) then
+		flash(f.col or ICE)
+	end
 	for _, e in f.vents do
-		e:Emit(40)
+		e:Emit(math.round(40 * tier.blast))
 	end
 	if f.th then
 		f.th.blast(m, f, api)
 	end
 	f.blastAt = os.clock()
-	f.motes:Emit(60)
+	f.motes:Emit(math.round(60 * tier.blast))
 	-- the lamps surge white-hot and settle
 	for _, s in f.lights do
 		s.surge = true
@@ -913,11 +974,11 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 	local u = math.clamp(since / 0.7, 0, 1)
 	local e = 1 - (1 - u) ^ 3
 	if since < 0.75 then
-		local r = 1.5 + 15 * e
+		local r = 1.5 + 15 * e * (TIER[f.tier or 1].blast ^ 0.6)
 		f.floorRing.CFrame = m.at * CFrame.new(0, 0.15, -1.4)
 		shape(f.floorRing, r, 0.05)
 		f.floorRing.Transparency = 0.1 + 0.9 * u
-		local rd = 1.6 + 6 * math.clamp(since / 0.45, 0, 1) ^ 0.6
+		local rd = 1.6 + 6 * TIER[f.tier or 1].blast ^ 0.6 * math.clamp(since / 0.45, 0, 1) ^ 0.6
 		f.doorRing.CFrame = m.at * CFrame.new(m.bore.centre + Vector3.new(0, 0, -0.5 - 1.5 * e)) * CFrame.Angles(math.pi / 2, 0, 0)
 		shape(f.doorRing, rd, 0.05)
 		f.doorRing.Transparency = math.clamp(since / 0.45, 0, 1)
@@ -927,7 +988,8 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 	-- the lamps: surge to 2.4x, then back to normal (+ the emergency light off the alarm)
 	for _, s in f.lights do
 		if s.surge then
-			local level = since < 0.12 and 2.4 or 1 + 1.4 * math.max(0, 1 - (since - 0.12) / 0.9)
+			local peak = 2.4 * TIER[f.tier or 1].blast ^ 0.5
+			local level = since < 0.12 and peak or 1 + (peak - 1) * math.max(0, 1 - (since - 0.12) / 0.9)
 			-- the full theme tint for the whole surge, then back to the base colour at base brightness (bright = themed, review F3)
 			local surge = math.clamp(1 - (since - 1.05) / 1.5, 0, 1)
 			local strobe = f.th and f.th.strobeTail

@@ -6,11 +6,12 @@
 -- with StartAt: clients run tray in + door shut + ice dust, the timer, door open + gun out (World/VaultCell). The gun
 -- is locked meanwhile (player attr InVault = gun; Combat.equip refuses it, the player is switched to their other
 -- weapon). Once it has lifted out: "Ready" (ReadyEnds) until the owner presses E -> InVault cleared, the gun back in
--- their hands, "Idle" (after Config.ClaimTime it goes back by itself). { kind = "Cancel" }, a timeout, the chooser
+-- their hands, "Idle" (untaken after Config.ClaimTime: "Lost", the gun gone for good, then "Idle"; a tier III fires
+-- { kind = "Made" } to every client at the blast). { kind = "Cancel" }, a timeout, the chooser
 -- leaving or going down -> "Idle", nothing charged.
 -- Machine attrs: State, Owner (UserId), Gun, Tier, Element, Pick, StartAt / ChooseEnds / ReadyEnds (server time).
 -- Studio hook: workspace attr DevVaultCell = "pick:<id>" (the chooser picks) | "run:<El>[:<tier>]" (open + pick in one go,
--- Services/DevBench) | "claim" | "reset"; DevPrompt = the E press.
+-- Services/DevBench) | "claim" | "lose" (skip the 15 s) | "reset"; DevPrompt = the E press.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -130,12 +131,22 @@ local function pick(player: Player, id: any)
 	else
 		player:SetAttribute(("Perk%d_%s"):format(tier, gun), id)
 	end
+	-- a tier III: every player hears of it the moment the door blows (UI/VaultBanner: top-middle banner + camera shake)
+	if tier == 3 then
+		task.delay(Config.DoorTime + Config.Work, function()
+			if gen == my then
+				Remotes.get("VaultCell"):FireAllClients({
+					kind = "Made", gun = gun, element = element, tier = tier, by = player.DisplayName, owner = player.UserId,
+				})
+			end
+		end)
+	end
 	task.delay(Config.DoorTime * 2 + Config.Work + Config.LiftTime, function()
 		if gen ~= my then
 			return
 		end
 		local ready = setState("Ready", { ReadyEnds = now() + Config.ClaimTime })
-		-- untaken: back to them after ClaimTime; the owner leaving frees the machine
+		-- untaken after ClaimTime: LOST for good; the owner leaving frees the machine
 		task.spawn(function()
 			local t0 = os.clock()
 			while gen == ready do
@@ -143,10 +154,10 @@ local function pick(player: Player, id: any)
 					setState("Idle")
 					return
 				elseif os.clock() - t0 > Config.ClaimTime then
-					VaultCell.claim(player)
+					VaultCell.lose(player)
 					return
 				end
-				task.wait(0.5)
+				task.wait(0.25)
 			end
 		end)
 	end)
@@ -165,6 +176,24 @@ function VaultCell.claim(player: Player)
 		Combat.equip(player, gun)
 	end
 	setState("Idle")
+end
+
+-- not taken in time: the gun dissolves on the tray (State "Lost", World/VaultCell) and leaves their loadout for good
+function VaultCell.lose(player: Player)
+	if not machine or machine:GetAttribute("State") ~= "Ready" or machine:GetAttribute("Owner") ~= player.UserId then
+		return
+	end
+	local gun = machine:GetAttribute("Gun")
+	local my = setState("Lost", nil)
+	if type(gun) == "string" and player:GetAttribute("InVault") == gun then
+		Combat.remove(player, gun)
+	end
+	Remotes.get("VaultCell"):FireClient(player, { kind = "Lost", gun = gun })
+	task.delay(Config.LostTime, function()
+		if gen == my then
+			setState("Idle")
+		end
+	end)
 end
 
 -- E on the machine: take your gun back when it's waiting for you, else start a use
@@ -284,6 +313,8 @@ function VaultCell.start()
 				Remotes.get("VaultCell"):FireClient(p, { kind = "Close" })
 			elseif cmd == "claim" and owner then
 				VaultCell.claim(owner)
+			elseif cmd == "lose" and owner then
+				VaultCell.lose(owner)
 			elseif cmd == "reset" then
 				VaultCell.reset()
 			end

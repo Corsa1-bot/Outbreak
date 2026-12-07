@@ -21,6 +21,10 @@ local Lightning = require(script.Parent.Parent.FX.Lightning)
 local Themes = {}
 
 local rng = Random.new()
+-- a release burst's count x the upgrade tier's drama (VaultCellFX TIER: tier II / III blow bigger)
+local function n(f, count: number): number
+	return math.round(count * (f.drama or 1) ^ 1.3)
+end
 local WHITE = Color3.new(1, 1, 1)
 local GRID4, ONESHOT = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot
 local ANY = NumberRange.new(0, 360)
@@ -176,10 +180,10 @@ Themes.Electric = {
 	end,
 	blast = function(m, f, api)
 		for i = 1, 3 do
-			Fx.burst(f.kit.arcs, m.at * api.rim(m, i * 2.1), Vector3.yAxis, 2)
+			Fx.burst(f.kit.arcs, m.at * api.rim(m, i * 2.1), Vector3.yAxis, n(f, 2))
 		end
-		Fx.burst(f.kit.flare, m.at * m.bore.centre, Vector3.yAxis, 4)
-		Fx.burst(f.kit.sparks, m.at * api.hub(m), m.at.LookVector, 60)
+		Fx.burst(f.kit.flare, m.at * m.bore.centre, Vector3.yAxis, n(f, 4))
+		Fx.burst(f.kit.sparks, m.at * api.hub(m), m.at.LookVector, n(f, 60))
 		f.voltAt, f.voltParams = 0, roomParams(m)
 		f.voltLampAt = os.clock() + 0.3 -- the first lit bolt waits for the beacon light to go out (<= 4 lights, review F4)
 		Sfx.play("ElecBlast", m.bore.att)
@@ -188,7 +192,7 @@ Themes.Electric = {
 	-- the discharge (user 2026-12-07: "an electrical explosion where volts come out of the machine and fill the room for
 	-- a second"): for 1.1 s bolts leave the machine every ~0.05 s and strike the walls, ceiling and floor all round
 	after = function(m, f, api, since)
-		if since > 1.1 or os.clock() < (f.voltAt or 0) then
+		if since > 1.1 * (f.drama or 1) or os.clock() < (f.voltAt or 0) then
 			return
 		end
 		f.voltAt = os.clock() + rng:NextNumber(0.035, 0.07)
@@ -323,16 +327,16 @@ Themes.Ice = {
 	blast = function(m, f, api)
 		local kit = getIceKit()
 		local hub, fwd = m.at * api.hub(m), m.at.LookVector
-		Fx.burst(kit.shards, hub, fwd, 40)
-		Fx.burst(kit.flakes, hub, fwd, 30)
-		Fx.burst(kit.glints, hub, fwd, 20)
-		Fx.burst(kit.skirt, m.at * Vector3.new(0, 0.3, -3), Vector3.yAxis, 36)
-		Fx.burst(kit.mist, hub, fwd, 30)
-		Fx.burst(kit.mist, m.at * Vector3.new(0, 4, -1), Vector3.yAxis, 12)
+		Fx.burst(kit.shards, hub, fwd, n(f, 40))
+		Fx.burst(kit.flakes, hub, fwd, n(f, 30))
+		Fx.burst(kit.glints, hub, fwd, n(f, 20))
+		Fx.burst(kit.skirt, m.at * Vector3.new(0, 0.3, -3), Vector3.yAxis, n(f, 36))
+		Fx.burst(kit.mist, hub, fwd, n(f, 30))
+		Fx.burst(kit.mist, m.at * Vector3.new(0, 4, -1), Vector3.yAxis, n(f, 12))
 		task.delay(0.18, function()
-			Fx.burst(kit.mist, hub, fwd, 18)
+			Fx.burst(kit.mist, hub, fwd, n(f, 18))
 			for _, e in f.vents or {} do
-				e:Emit(20)
+				e:Emit(n(f, 20))
 			end
 		end)
 		Sfx.play("VaultFreeze", m.bore.att)
@@ -453,14 +457,14 @@ Themes.Fire = {
 	blast = function(m, f, api)
 		local kit = getFireKit()
 		local hub, fwd = m.at * api.hub(m), m.at.LookVector
-		Fx.burst(kit.fireball, hub, fwd, 6)
-		Fx.burst(kit.flame, hub, fwd, 10)
-		Fx.burst(kit.embers, hub, fwd, 40)
-		Fx.burst(kit.smoke, hub + Vector3.new(0, 1, 0), Vector3.yAxis, 8)
-		Fx.burst(kit.flare, hub, Vector3.yAxis, 2)
+		Fx.burst(kit.fireball, hub, fwd, n(f, 6))
+		Fx.burst(kit.flame, hub, fwd, n(f, 10))
+		Fx.burst(kit.embers, hub, fwd, n(f, 40))
+		Fx.burst(kit.smoke, hub + Vector3.new(0, 1, 0), Vector3.yAxis, n(f, 8))
+		Fx.burst(kit.flare, hub, Vector3.yAxis, n(f, 2))
 		task.delay(0.3, function()
-			Fx.burst(kit.fireball, hub, fwd, 4)
-			Fx.burst(kit.flame, hub, fwd, 8)
+			Fx.burst(kit.fireball, hub, fwd, n(f, 4))
+			Fx.burst(kit.flame, hub, fwd, n(f, 8))
 		end)
 		Sfx.play("VaultFireBurst", m.bore.att)
 		Sfx.play("FireBlast", m.bore.att)
@@ -521,8 +525,8 @@ Themes.Fire = {
 			return
 		end
 		local u = math.clamp(since / 1.4, 0, 1)
-		local r = 3.4 + 8 * (1 - (1 - u) ^ 2) -- rolls out fast, slows at the edge
-		local life = since < 1.4 and 1 or math.max(0, 1 - (since - 1.4) / 1.8)
+		local r = 3.4 + 8 * (f.drama or 1) ^ 0.6 * (1 - (1 - u) ^ 2) -- rolls out fast, slows at the edge (further on tier II / III)
+		local life = since < 1.4 * (f.drama or 1) and 1 or math.max(0, 1 - (since - 1.4 * (f.drama or 1)) / 1.8)
 		for i, j in ring.outer do
 			local a = (i - 0.5) / #ring.outer * math.pi * 2
 			j.att.Position = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
@@ -777,11 +781,11 @@ Themes.Metal = {
 		local kit = getMetalKit()
 		local hub, fwd = m.at * api.hub(m), m.at.LookVector
 		-- one big throw right across the room, still loose enough to see each spark
-		fling(m, f, hub, (fwd + Vector3.yAxis * 0.5).Unit, 34, NumberRange.new(24, 48), 0.9)
-		Fx.burst(kit.shards, hub, fwd, 20)
-		Fx.burst(kit.flash, hub, Vector3.yAxis, 3)
-		Fx.burst(kit.steam, hub, fwd, 16)
-		Fx.burst(kit.steam, m.at * Vector3.new(0, 0.5, -2.5), Vector3.yAxis, 12)
+		fling(m, f, hub, (fwd + Vector3.yAxis * 0.5).Unit, n(f, 34), NumberRange.new(24, 48), 0.9)
+		Fx.burst(kit.shards, hub, fwd, n(f, 20))
+		Fx.burst(kit.flash, hub, Vector3.yAxis, n(f, 3))
+		Fx.burst(kit.steam, hub, fwd, n(f, 16))
+		Fx.burst(kit.steam, m.at * Vector3.new(0, 0.5, -2.5), Vector3.yAxis, n(f, 12))
 		Sfx.play("MetalSlam", m.bore.att)
 		Sfx.play("MetalClank", m.bore.att)
 		Sfx.play("MetalCreak", m.bore.att)

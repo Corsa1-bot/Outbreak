@@ -173,6 +173,28 @@ function Combat.give(player, name: string, slot: number)
 	Combat.equip(player, name)
 end
 
+-- A gun gone for good (the Vault Cell's untaken upgrade, Services/VaultCell): its slot empties, everything about it is
+-- wiped (ammo, kills, upgrades, attachments); a held one switches to the other slot's gun, else the knife.
+function Combat.remove(player, name: string)
+	local slot = Combat.owns(player, name)
+	if not slot then
+		return
+	end
+	for _, k in { "Mag_", "Reserve_", "Kills_", "Level_", "Fuel_", "Cell_", "Element_", "Perk2_", "Perk3_" } do
+		player:SetAttribute(k .. name, nil)
+	end
+	clearAttachments(player, name)
+	if player:GetAttribute("InVault") == name then
+		player:SetAttribute("InVault", nil)
+	end
+	player:SetAttribute("Slot" .. slot, "")
+	if player:GetAttribute("Weapon") == name then
+		player:SetAttribute("Weapon", "")
+		local other = player:GetAttribute("Slot" .. (slot == 1 and 2 or 1))
+		Combat.equip(player, if type(other) == "string" and other ~= "" then other else "Knife")
+	end
+end
+
 -- Ammo full? (wall-buy refills are refused then)
 function Combat.isFull(player, name: string): boolean
 	local mag, reserve = ammoOf(player, name)

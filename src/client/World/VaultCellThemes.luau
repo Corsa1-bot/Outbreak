@@ -108,8 +108,7 @@ end
 -- floor round it; static ring on the floor; the room strobes
 local ELEC = Color3.fromRGB(176, 146, 255)
 Themes.Electric = {
-	-- gain 3.6: violet is dark for its saturation, at 2.5 the coils vanished against the tinted room
-	body = saturate(ELEC), core = ELEC:Lerp(WHITE, 0.7), gain = 3.6, tex = TEX.energy, floorImg = TEX.floorElectric,
+	body = saturate(ELEC), core = ELEC:Lerp(WHITE, 0.7), gain = 3, tex = TEX.energy, floorImg = TEX.floorElectric,
 	lampTint = ELEC, floorR = { 3.6, 6 }, floorOn = 0.8, floorGlow = 2.6, floorSpin = 24,
 	motes = { Texture = TEX.glow, Color = colors(ELEC:Lerp(WHITE, 0.5), saturate(ELEC)), Acceleration = Vector3.new(0, 1.2, 0) },
 	fog = { Color = ColorSequence.new(Color3.fromRGB(196, 186, 255)) },

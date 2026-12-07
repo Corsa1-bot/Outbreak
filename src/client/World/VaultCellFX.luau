@@ -163,6 +163,33 @@ local function shape(p: Part, radius: number, height: number)
 	end
 end
 
+-- a beam helix round the up axis on its own carrier part (move the part, the attachments ride along): ForceField is a
+-- fresnel material, bright on its grazing edges and nearly invisible where it faces the camera, so the coils seen
+-- from the front need beams (FaceCamera, additive) along the same path
+local function helix(m, radius: number, height: number, turns: number, segs: number)
+	local carrier = Instance.new("Part")
+	carrier.Anchored, carrier.CanCollide, carrier.CanTouch, carrier.CanQuery, carrier.Transparency = true, false, false, false, 1
+	carrier.Size = Vector3.one * 0.2
+	carrier.Parent = Fx.folder
+	table.insert(m.fx.parts, carrier)
+	local atts, beams = {}, {}
+	for i = 0, segs do
+		local t = i / segs
+		local a = t * turns * math.pi * 2
+		local at = Instance.new("Attachment")
+		at.Position = Vector3.new(math.cos(a) * radius, (t - 0.5) * height, math.sin(a) * radius)
+		at.Parent = carrier
+		atts[i] = at
+	end
+	for i = 1, segs do
+		local b = beam(atts[i - 1], atts[i], TEX.energy, carrier)
+		b.TextureLength = 2.4
+		b:SetAttribute("Taper", math.sin(math.pi * (i - 0.5) / segs) ^ 0.6)
+		table.insert(beams, b)
+	end
+	return { part = carrier, beams = beams }
+end
+
 function VaultCellFX.setup(m)
 	local f = { atts = {}, parts = {}, lights = {}, arcAt = 0, zapAt = 0, shakeAt = 0, flickAt = 0, vents = {} }
 	m.fx = f
@@ -189,6 +216,8 @@ function VaultCellFX.setup(m)
 	shape(f.swirl, R + 0.15, 1.1)
 	shape(f.coilA, 3.3, 6.6)
 	shape(f.coilB, 2.9, 5.6)
+	f.helixA = helix(m, 3.3, 6.6, 2.5, 50)
+	f.helixB = helix(m, 2.9, 5.6, 2.5, 50)
 	-- shock rings for the release
 	f.floorRing = fieldMesh(m, MESH.ring, TEX.shock)
 	f.doorRing = fieldMesh(m, MESH.ring, TEX.shock)
@@ -438,6 +467,12 @@ function VaultCellFX.begin(m, col: Color3)
 		b.Color = ColorSequence.new(th.ringCol or deep)
 		b.Texture = th.tex
 	end
+	for _, h in { f.helixA, f.helixB } do
+		for _, b in h.beams do
+			b.Color = ColorSequence.new(deep:Lerp(WHITE, 0.15))
+			b.Texture = th.coilTex or th.tex
+		end
+	end
 	for _, b in f.core do
 		b.Color = ColorSequence.new(th.core)
 	end
@@ -497,6 +532,16 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	f.coilB.CFrame = m.at * CFrame.new(0, 3, -0.3) * CFrame.Angles(0, -f.spin * 0.6 + 1.3, 0)
 	f.coilA.Transparency = 1 - 0.72 * coilOn
 	f.coilB.Transparency = 1 - 0.55 * coilOn
+	f.helixA.part.CFrame, f.helixB.part.CFrame = f.coilA.CFrame, f.coilB.CFrame
+	for i, h in { f.helixA, f.helixB } do
+		local width = (i == 1 and 0.9 or 0.7) * coilOn
+		local tr = NumberSequence.new(1 - (i == 1 and 0.8 or 0.65) * coilOn)
+		for _, b in h.beams do
+			local w0 = width * b:GetAttribute("Taper")
+			b.Width0, b.Width1, b.Transparency = w0, w0, tr
+			b.TextureSpeed = (i == 1 and 1 or -1) * (1 + 3 * k)
+		end
+	end
 
 	-- particles
 	f.motes.Rate = 4 + 40 * k
@@ -601,6 +646,14 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 	f.coilA.Transparency, f.coilB.Transparency = 1 - 0.8 * fade, 1 - 0.6 * fade
 	f.coilA.CFrame = m.at * CFrame.new(0, 3.2 + 2 * (1 - fade), -0.3) * CFrame.Angles(0, f.spin * 0.45, 0)
 	f.coilB.CFrame = m.at * CFrame.new(0, 3 + 2.5 * (1 - fade), -0.3) * CFrame.Angles(0, -f.spin * 0.6 + 1.3, 0)
+	f.helixA.part.CFrame, f.helixB.part.CFrame = f.coilA.CFrame, f.coilB.CFrame
+	for i, h in { f.helixA, f.helixB } do
+		local tr = NumberSequence.new(1 - (i == 1 and 0.8 or 0.65) * fade)
+		for _, b in h.beams do
+			local w0 = (i == 1 and 0.9 or 0.7) * fade * b:GetAttribute("Taper")
+			b.Width0, b.Width1, b.Transparency = w0, w0, tr
+		end
+	end
 	for _, b in f.shafts or {} do
 		b.Transparency = NumberSequence.new(1 - 0.35 * fade, 1)
 	end
@@ -698,6 +751,11 @@ function VaultCellFX.stop(m)
 	end
 	for _, b in f.shafts or {} do
 		b.Transparency = NumberSequence.new(1)
+	end
+	for _, h in { f.helixA, f.helixB } do
+		for _, b in h.beams do
+			b.Transparency = NumberSequence.new(1)
+		end
 	end
 	for _, p in f.parts do
 		if p:IsA("Part") and p:FindFirstChildOfClass("SpecialMesh") then

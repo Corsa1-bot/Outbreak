@@ -7,7 +7,8 @@
 --   tubes fill in the element's colour, the porthole and the seam glow it, frost leaks from the seam, the amber lamp
 --   spins, the hum + energy field play; then the door swings open in a cold fog blast with an element-coloured shock
 --   shimmer, sparks and a flash, the tray slides out and the upgraded gun lifts out and floats, glowing.
---   Ready: the gun keeps floating (orbit trails) until its owner presses E; it then flies to them.
+--   Ready: the gun keeps floating (orbit trails) until its owner presses E; it then flies to them. The big screen
+--     counts down Config.ClaimTime (red + ticking for the last 5 s); untaken -> Lost: the gun crumbles to sparks.
 -- The build-up / release / ready VFX (arcs, coils, room lamps, alarm...) live in World/VaultCellFX.
 -- The prompt is set per player here (price for the gun in hand; TAKE WEAPON for the owner when Ready; else hidden).
 local Players = game:GetService("Players")
@@ -566,8 +567,73 @@ local function step()
 			m.screenSmall.Text = if mine then (if now % 1 < 0.6 then "PRESS E TO TAKE IT" else "")
 				else ("%s · %s"):format(tostring(m.model:GetAttribute("Gun") or ""):upper(),
 					tostring(m.model:GetAttribute("Pick") or ""):upper())
+			-- untaken it's lost (Config.ClaimTime): the seconds left on the big screen, red + ticking for the last 5
+			local ends = state == "Ready" and m.model:GetAttribute("ReadyEnds")
+			if ends then
+				local secs = math.max(math.ceil(ends - serverNow()), 0)
+				m.screenBig.Text = ("00:%02d"):format(secs)
+				m.screenBig.TextColor3 = if secs <= 5 and now % 0.5 < 0.25 then Color3.fromRGB(255, 70, 60) else col
+				if secs <= 5 and secs ~= m.readySecs and mine then
+					tick()
+				end
+				m.readySecs = secs
+			end
 		end
 	end
+end
+
+-- not taken in time (Services/VaultCell.lose): the gun flickers red-hot, crumbles to sparks and dust and is gone
+local function dissolve(g: Model)
+	local parts = {}
+	for _, d in g:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(parts, { part = d, base = d.Transparency })
+		end
+	end
+	local hl = g:FindFirstChildOfClass("Highlight")
+	local light = g:FindFirstChildWhichIsA("PointLight", true)
+	local at = (g:GetBoundingBox()).Position
+	local from, scale = g:GetPivot(), g:GetScale()
+	local red = Color3.fromRGB(220, 34, 12)
+	Sfx.play("VaultHiss", m.bore.att)
+	Sfx.play("VaultArc", m.bore.att)
+	local t0 = os.clock()
+	local burst = false
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local u = (os.clock() - t0) / 1.2
+		if u >= 1 or not g.Parent then
+			conn:Disconnect()
+			g:Destroy()
+			return
+		end
+		local flick = math.random() < 0.5
+		if hl then
+			-- red-hot, not pink: a deep orange-red fill that flickers toward yellow-white (white mixed into red read salmon)
+			hl.FillColor = red:Lerp(Color3.fromRGB(255, 200, 90), flick and 0.6 or 0)
+			hl.OutlineColor = Color3.fromRGB(255, 120, 40)
+			hl.FillTransparency, hl.OutlineTransparency = 0.1 + 0.6 * u, 0.3 * u
+		end
+		if light then
+			light.Color, light.Brightness = red, (flick and 4 or 1.5) * (1 - u)
+		end
+		-- holds, shudders, then crumbles: fades + shrinks + sinks in the second half
+		local gone = math.clamp((u - 0.45) / 0.55, 0, 1)
+		if gone > 0 and not burst and m then
+			burst = true
+			m.bore.sparks.Color = ColorSequence.new(red, Color3.fromRGB(90, 90, 90))
+			m.bore.sparks:Emit(40)
+			m.bore.fog:Emit(14)
+			Sfx.play("VaultArc", m.bore.att)
+		end
+		for _, p in parts do
+			p.part.Transparency = p.base + (1 - p.base) * gone
+		end
+		local shake = (1 - gone) * 0.05
+		g:ScaleTo(math.max(scale * (1 - 0.6 * gone), 0.01))
+		g:PivotTo(CFrame.new(from.Position + Vector3.new(math.random() * shake, -0.4 * gone, math.random() * shake)) * from.Rotation)
+	end)
+	return at
 end
 
 -- the owner took it: the gun zips from the machine to them, shrinking, and is gone
@@ -599,7 +665,19 @@ local function onState()
 	local state = m.model:GetAttribute("State")
 	local was = m.state
 	m.state = state
-	if state == "Idle" or state == nil then
+	if state == "Lost" then
+		stopLoops()
+		VaultCellFX.stop(m)
+		if m.gun then
+			local g = m.gun
+			m.gun = nil
+			dissolve(g)
+		end
+		if m.screenBig then
+			m.screenBig.Text, m.screenBig.TextColor3 = "LOST", Color3.fromRGB(255, 70, 60)
+			m.screenSmall.Text = "NOT TAKEN IN TIME"
+		end
+	elseif state == "Idle" or state == nil then
 		stopLoops()
 		m.lastT = nil
 		if was == "Ready" and m.gun then

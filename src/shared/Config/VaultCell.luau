@@ -11,9 +11,11 @@ return {
 	LiftTime = 0.6, -- s the upgraded gun takes to lift off the tray; then State "Ready" until its owner takes it
 	ShowTime = 3, -- s the coolant takes to drain after the door opens
 	-- the gun is locked while it's inside (player attr InVault = gun: can't equip it) until its owner presses E on the
-	-- machine to take it back (user 2026-12-07). Untaken after ClaimTime s it goes back to them anyway, so the machine
-	-- is never stuck for the team.
-	ClaimTime = 45,
+	-- machine to take it back (user 2026-12-07). Untaken after ClaimTime s it is LOST: it dissolves on the tray and is
+	-- gone from their loadout for good (user 2026-12-07 "if player doesnt take gun within 15s ... it will disappear
+	-- completely from the game"); State "Lost" for LostTime s, then Idle.
+	ClaimTime = 15,
+	LostTime = 1.6,
 
 	Order = { "Ice", "Electric", "Fire", "Metal" },
 	Elements = {

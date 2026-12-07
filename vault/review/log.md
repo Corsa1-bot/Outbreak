@@ -54,3 +54,4 @@
 - 2026-12-07 Vault Cell round 3 (user): sounds too quiet / samey (no per-element bed); Metal sparks "terrible" twice (dense particle showers, then a real spark texture still in showers: wanted single sparks spread across the room); 4 spinning beacons + a looping klaxon "too much". -> vfx V10, V11.
 - 2026-12-07 Vault Cell r3 review: red beacon/emergency washed Ice/Metal warm; release surge tint faded while still bright; top lamp multiplier only in work(); overlapping lit bolts = 5 lights -> V4 extended.
 - 2026-12-07 admin user live: merged config never reached Studio (Outbreak-studio not synced after #539) -> dawn-ship step 8 now checks the Studio Source after every merge.
+- 2026-12-07 Vault Cell beacon stood upright on a shelf; user wanted it attached to the wall -> vfx V13.

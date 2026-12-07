@@ -19,7 +19,8 @@ Read first: vault/lessons/vfx.md, vault/review/vfx.md. General Play rules: skill
 ## 2. Run an upgrade (1 line, Server)
 - `workspace:SetAttribute("DevVaultCell","run:Ice")` (Electric / Ice / Fire / Metal): resets the machine, clears the gun's
   Cell/Element, equips, opens and picks in one go. `run:Ice:2` = the gun already Ice I, picks the tier-2 first perk.
-- `"claim"` takes the gun back (only once State is Ready, ~13.8 s after the pick); `"reset"` to Idle.
+- `"claim"` takes the gun back (only once State is Ready, ~13.8 s after the pick); `"lose"` = the 15 s ran out (State Lost,
+  gun removed); `"reset"` to Idle. A `run:` re-gives the bench gun if an earlier run lost it.
 - Combined: `DevBench = "VaultCell:Fire"` benches AND runs Fire.
 
 ## 3. Look at it (Client)
@@ -30,7 +31,8 @@ Read first: vault/lessons/vfx.md, vault/review/vfx.md. General Play rules: skill
   release 12.1. Wait ~3.5 s after a pick before a climax capture so the living layers fill in.
 - The release hit frame: set 11.7, wait 0.4 s, then `task.delay(0.05, set 12.15)` and capture at once (setting 12.15
   cold lands after the short bursts).
-- The server clock keeps running under DevVaultT: Ready at ~13.8 s, auto-claim 45 s later.
+- The server clock keeps running under DevVaultT: Ready at ~13.8 s, the gun LOST 15 s later (~28.8 s). A tier III fires
+  remote VaultCell { kind = "Made" } at 12.1 s (UI/VaultBanner). Don't block a Client call waiting on StartAt: it times out.
 - Studio unfocused runs graphics level 1 (particles thinned): judge density by the report numbers, not captures.
 
 ## 4. Numbers (Client, one line)

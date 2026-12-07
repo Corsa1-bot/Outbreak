@@ -446,6 +446,7 @@ end
 Themes.Metal = {
 	body = STEEL, core = HOT, gain = 2.4, tex = TEX.energy, coilTex = TEX.energy, floorImg = TEX.floorMetal,
 	ringCol = Color3.fromRGB(255, 104, 18), -- a molten seam on a cool steel field
+	helixCol = Color3.fromRGB(190, 215, 255),
 	lampTint = Color3.fromRGB(255, 214, 160), floorR = { 3.6, 4.8 }, floorOn = 0.85, floorGlow = 2.2, floorSpin = 40,
 	motes = { Texture = TEX.sparkle, Color = colors(HOT, Color3.fromRGB(255, 150, 50)), Acceleration = Vector3.new(0, -2, 0),
 		Size = keys(0, 0.1, 1, 0), Brightness = 2 },
@@ -453,7 +454,8 @@ Themes.Metal = {
 		Transparency = keys(0, 1, 0.3, 0.75, 1, 1) },
 	vent = { Color = ColorSequence.new(Color3.fromRGB(120, 122, 128)), LightEmission = 0, LightInfluence = 1 },
 	lamp = function(s, i, f, dim, k, climax, now, dt, tick)
-		local level = dim
+		-- a dark workshop: the lamps sink as it builds so the sparks + the grinder's own light carry the room
+		local level = dim * (1 - 0.45 * k)
 		if (f.brown or 0) > 0 then
 			level *= 0.3
 		end

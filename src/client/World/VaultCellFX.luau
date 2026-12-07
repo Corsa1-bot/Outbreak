@@ -469,7 +469,7 @@ function VaultCellFX.begin(m, col: Color3)
 	end
 	for _, h in { f.helixA, f.helixB } do
 		for _, b in h.beams do
-			b.Color = ColorSequence.new(deep:Lerp(WHITE, 0.15))
+			b.Color = ColorSequence.new(th.helixCol or deep:Lerp(WHITE, 0.15))
 			b.Texture = th.coilTex or th.tex
 		end
 	end

@@ -10,3 +10,5 @@ Numbers first (time every capture from the effect's own start attr, e.g. the mac
 - V7 Readability: the gameplay object (gun, door, prompt, screen text) stays readable through the climax; camera tremble only near and <= ~0.7 deg.
 - V8 Late join / walk-in: a client arriving mid-effect (or from beyond the cull distance) shows the right phase; nothing stuck on.
 - V9 Variants: capture every variant (element / rarity) at the climax side by side; each must read as its own theme (pattern, secondary layer, atmosphere, room light), not one effect recoloured.
+- V10 Sound + alarm: at the climax >= 2 theme sounds layered with the event hits (report's sound list), nothing looping after Idle; one alarm beacon, one klaxon blast.
+- V11 Secondary read: sparks / bolts / flakes read as separate pieces with gaps across the room, never a dense blob at the machine.

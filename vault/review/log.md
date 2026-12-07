@@ -51,3 +51,4 @@
 - 2026-12-06 stale body (user): their own character stood in the diner after a new round, client-only (server had destroyed it; 2 copies by game over, hp 100, crouched, pitch -80, karambit). Not reproduced; swept + logged (World/StaleBody).
 - 2026-12-07 Vault Cell (user): machine faced the back wall (should face the stairs); invisible walls at the bunker stair foot (shaft wall/ceiling boxes 5 studs into the room) -> map F10, F11.
 - 2026-12-07 Vault Cell themes (user): every element showed the same Electric effect recoloured; asked for a theme each (Electric volts sparking out, Ice chills flooding the floor, etc.). No variant capture in the review. -> vfx V9.
+- 2026-12-07 Vault Cell round 3 (user): sounds too quiet / samey (no per-element bed); Metal sparks "terrible" twice (dense particle showers, then a real spark texture still in showers: wanted single sparks spread across the room); 4 spinning beacons + a looping klaxon "too much". -> vfx V10, V11.

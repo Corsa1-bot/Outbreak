@@ -28,7 +28,7 @@
 | Camera, movement, abilities | camera, code |
 | UI, HUD, menus, shop | ui |
 | Sounds, voice | sound |
-| VFX, effects, effect lights | vfx (+ skill dawn-vfx) |
+| VFX, effects, effect lights | vfx (+ skill dawn-vfx; Vault Cell tests: skill dawn-vaultcell-test) |
 | Skins, gloves, cosmetics | cosmetics, ui |
 Reviewers read the topics of the area under review, not all of them.
 

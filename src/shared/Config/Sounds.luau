@@ -307,6 +307,20 @@ return {
 	MetalSlam = { Id = 9116547012, Volume = 1, Pitch = 0.9, Near = 12, Far = 160 }, -- Metal Crash 9, huge hollow impact
 	GasHiss = { Id = 9113045715, Volume = 0.5, Pitch = 0.7, Vary = 0.08 },
 	Ricochet = { Id = 9119651984, Volume = 0.5, Pitch = 1.1, Vary = 0.12 },
+	-- Vault Cell tier I element rounds (FX/ElementFX, World/ElementStatus; user 2026-12-07 "each element has a new sound
+	-- ... for everything related to it"). Shot layers sit quietly under the gun's own shot (throttled 0.06 s).
+	ElemIceShot = { Ids = { 9116682109, 9116681401 }, StartAt = 0.55, Length = 0.4, Volume = 0.22, Pitch = 1.15, Vary = 0.03, VolVary = 0.1 }, -- glass object strikes
+	ElemIceHit = { Id = 9114591567, Length = 0.45, Volume = 0.28, Pitch = 1.2, Vary = 0.03, VolVary = 0.15, Near = 6, Far = 70 }, -- glass breaks, shards
+	ElemFreeze = { Id = 9125611419, StartAt = 0.05, Length = 1.6, Volume = 0.5, Pitch = 1, Vary = 0.03, Near = 8, Far = 80 }, -- liquid-nitro ice crackle
+	ElemThaw = { Id = 9114865628, Volume = 0.55, Pitch = 1.1, Vary = 0.03, Near = 8, Far = 90 }, -- Ice Hammer Shatter (IceShatter)
+	ElemElecShot = { Id = 9116272749, Volume = 0.22, Pitch = 1.05, Vary = 0.03, VolVary = 0.1 }, -- quick electrical burst
+	ElemElecHit = { Id = 9116276288, Length = 0.35, Volume = 0.3, Pitch = 1.1, Vary = 0.03, VolVary = 0.15, Near = 6, Far = 70 }, -- searing crackle
+	ElemArc = { Ids = { 9114277757, 9114277402, 9114277338, 9114277623 }, Volume = 0.35, Pitch = 1.15, Vary = 0.03, VolVary = 0.15, Near = 6, Far = 70 }, -- (VaultArc zaps)
+	ElemFireShot = { Id = 9114447022, Length = 0.4, Volume = 0.2, Pitch = 1.1, Vary = 0.03, VolVary = 0.1 }, -- torch whoosh burst
+	ElemFireHit = { Id = 9126218650, Length = 0.5, Volume = 0.25, Pitch = 1.1, Vary = 0.03, VolVary = 0.15, Near = 6, Far = 70 }, -- short searing hiss
+	ElemBurnLoop = { Ids = { 9112780193, 9112780438, 9112780212 }, Loop = true, Volume = 0.35, Near = 4, Far = 40 }, -- (FireCrackle) on a burning body
+	ElemMetalShot = { Id = 9113634061, StartAt = 0.1, Length = 0.45, Volume = 0.22, Pitch = 1, Vary = 0.03, VolVary = 0.1 }, -- metallic bullet ring
+	ElemMetalHit = { Ids = { 9119651814, 9119652214 }, Length = 0.5, Volume = 0.3, Pitch = 1.05, Vary = 0.03, VolVary = 0.15, Near = 6, Far = 80 }, -- ricochet ping off plate
 	BoneCrack = { Id = 9119559518, Volume = 0.7, Pitch = 1, Vary = 0.1 },
 	HitTick = { Id = 15675032796, Volume = 0.35, Pitch = 1.3, Vary = 0.05, Group = "UI" },
 	-- headshot ding on top of the tick (user 2026-12-03, UI/Hitmarker; server-confirmed head hits only): a short metal tap

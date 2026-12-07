@@ -49,9 +49,9 @@ local LIVE = {
 	flame = Fx.emitter({ Texture = "rbxassetid://13344777062", FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.8,
 		LightInfluence = 0, Brightness = 1.5, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT),
 			ColorSequenceKeypoint.new(0.45, FIRE), ColorSequenceKeypoint.new(1, Color3.fromRGB(110, 32, 10)) }),
-		Size = keys(0, 0.9, 0.5, 1.5, 1, 0.6), Transparency = keys(0, 0.4, 0.15, 0.15, 0.8, 0.45, 1, 1),
-		Lifetime = NumberRange.new(0.35, 0.6), Speed = NumberRange.new(1.5, 3), SpreadAngle = Vector2.new(15, 15),
-		Acceleration = Vector3.new(0, 7, 0), Drag = 1, Rotation = NumberRange.new(-20, 20), RotSpeed = NumberRange.new(-30, 30) }),
+		Size = keys(0, 0.7, 0.4, 1.4, 1, 0.5), Transparency = keys(0, 0.35, 0.15, 0.1, 0.8, 0.45, 1, 1),
+		Lifetime = NumberRange.new(0.35, 0.65), Speed = NumberRange.new(0.3, 1), SpreadAngle = Vector2.new(10, 10),
+		Acceleration = Vector3.new(0, 9, 0), Drag = 1, Rotation = NumberRange.new(-20, 20), RotSpeed = NumberRange.new(-30, 30) }),
 	embers = Fx.emitter({ Texture = "rbxasset://textures/particles/sparkles_main.dds", LightEmission = 1, LightInfluence = 0,
 		Brightness = 2, Color = ColorSequence.new(Color3.fromRGB(255, 210, 120), Color3.fromRGB(220, 60, 14)), Size = keys(0, 0.12, 1, 0),
 		Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(40, 40), Drag = 1.5,
@@ -86,18 +86,25 @@ local function body(z: Model): BasePart?
 	return z:FindFirstChild("UpperTorso") or z:FindFirstChild("Torso") or z:FindFirstChild("HumanoidRootPart")
 end
 
-local function emitter(st, key: string, part: BasePart, offset: Vector3?)
+-- surface = emit from the part's whole surface (flames lick up the body; from its centre the body hid them)
+local function emitter(st, key: string, part: BasePart, offset: Vector3?, surface: boolean?)
 	local e = st.emit[key]
 	if e and e.Parent then
 		return e
 	end
-	local att = Instance.new("Attachment")
-	att.Name = "ElementStatus"
-	att.Position = offset or Vector3.zero
-	att.Parent = part
 	e = LIVE[key == "flameHead" and "flame" or key]:Clone()
 	e.Enabled = true
-	e.Parent = att
+	if surface then
+		e.Name = "ElementStatus"
+		e.Shape, e.ShapeStyle, e.ShapeInOut = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Surface, Enum.ParticleEmitterShapeInOut.Outward
+		e.Parent = part
+	else
+		local att = Instance.new("Attachment")
+		att.Name = "ElementStatus"
+		att.Position = offset or Vector3.zero
+		att.Parent = part
+		e.Parent = att
+	end
 	st.emit[key] = e
 	return e
 end
@@ -107,7 +114,7 @@ local function dropEmitter(st, key: string)
 	st.emit[key] = nil
 	if e and e.Parent then
 		e.Enabled = false -- let what's in the air finish
-		local att = e.Parent
+		local att = if e.Parent:IsA("Attachment") then e.Parent else e
 		task.delay(e.Lifetime.Max + 0.1, att.Destroy, att)
 	end
 end
@@ -271,12 +278,12 @@ local function step()
 		end
 		-- fire
 		if burning then
-			emitter(st, "flame", root).Rate = Quality.cap(14, 5)
-			emitter(st, "embers", root).Rate = Quality.cap(6, 2)
-			emitter(st, "smoke", root, Vector3.new(0, 0.6, 0)).Rate = Quality.cap(2, 1)
+			emitter(st, "flame", root, nil, true).Rate = Quality.cap(22, 8)
+			emitter(st, "embers", root, nil, true).Rate = Quality.cap(7, 2)
+			emitter(st, "smoke", root, Vector3.new(0, root.Size.Y / 2 + 0.6, 0)).Rate = Quality.cap(2.5, 1)
 			local head = z:FindFirstChild("Head")
 			if head and head:IsA("BasePart") then
-				emitter(st, "flameHead", head).Rate = Quality.cap(7, 3)
+				emitter(st, "flameHead", head, nil, true).Rate = Quality.cap(9, 3)
 			end
 			st.burning = true
 			table.insert(burners, { z = z, st = st, d = dist, root = root })

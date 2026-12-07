@@ -41,6 +41,10 @@ local TEX = {
 	sparkle = "rbxasset://textures/particles/sparkles_main.dds",
 }
 local CULL = 160 -- studs: others' shots past this get the streak only
+-- Studio only: workspace attr DevFxSlow = k stretches tracer / trail lives k times (captures can't catch a 0.05 s streak)
+local function slow(): number
+	return RunService:IsStudio() and workspace:GetAttribute("DevFxSlow") or 1
+end
 
 local function keys(...)
 	local list = {}
@@ -224,7 +228,7 @@ local function streak(el: string, from: Vector3, to: Vector3)
 	local dir = (to - from).Unit
 	p.CFrame = CFrame.lookAt(from + dir * p.Size.Z / 2, to)
 	p.Parent = workspace.CurrentCamera
-	table.insert(flying, { p, from, dir, len, os.clock(), math.clamp(len / 650, 0.035, 0.11) })
+	table.insert(flying, { p, from, dir, len, os.clock(), math.clamp(len / 650, 0.035, 0.11) * slow() })
 end
 
 local function stepStreaks()
@@ -279,7 +283,7 @@ local function line(el: string, from: Vector3, to: Vector3)
 		end
 		l = { holder = holder, a0 = a0, a1 = a1, core = beam(0.1), halo = beam(0) }
 	end
-	l.cfg, l.t0 = c, os.clock()
+	l.cfg, l.t0, l.life = c, os.clock(), c.life * slow()
 	l.holder.CFrame = CFrame.new(from)
 	l.a0.WorldPosition, l.a1.WorldPosition = from, to
 	l.core.Color, l.halo.Color = ColorSequence.new(c.core), ColorSequence.new(c.halo)
@@ -295,7 +299,7 @@ local function stepLines()
 	for i = #lines, 1, -1 do
 		local l = lines[i]
 		local c = l.cfg
-		local u = (now - l.t0) / c.life
+		local u = (now - l.t0) / l.life
 		if u >= 1 then
 			l.holder.Parent = nil
 			table.insert(spareLines, l)

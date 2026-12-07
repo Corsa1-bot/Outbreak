@@ -31,4 +31,6 @@
 
 ## Budget + culling
 - Captures: the game camera grabs CameraType back mid-effect; hold it with BindToRenderStep (priority 2000) and unbind after. The server clock keeps running under DevVaultT (ClaimTime auto-returns the gun).
+- Cold themes under a red alarm: beacon light ~ alarm^2 with a short reach (6+20*alarm), emergency pulse alarm^2, and hold the theme tint through the WHOLE release surge (fade colour only at base brightness); a multiplier applied in work() must be re-applied in after() if the step resets it per frame.
+- Lit bolts (Lightning lamp) each carry a PointLight: gate them >= 0.5 s apart, the first after the beacon light is out.
 - Rate x Lifetime per emitter <= ~400 desktop; <= 3 dynamic lights per effect; skip per-frame VFX work past ~80 studs (camera distance); FaceCamera beams for round shapes seen from the front.

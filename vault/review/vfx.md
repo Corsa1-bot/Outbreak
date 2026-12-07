@@ -12,3 +12,4 @@ Numbers first (time every capture from the effect's own start attr, e.g. the mac
 - V9 Variants: capture every variant (element / rarity) at the climax side by side; each must read as its own theme (pattern, secondary layer, atmosphere, room light), not one effect recoloured.
 - V10 Sound + alarm: at the climax >= 2 theme sounds layered with the event hits (report's sound list), nothing looping after Idle; one alarm beacon, one klaxon blast.
 - V11 Secondary read: sparks / bolts / flakes read as separate pieces with gaps across the room, never a dense blob at the machine.
+- V12 Theme hue over time: brightness-weighted lamp R/B logged through climax AND release (not one frame); a cold theme stays R/B < 1 while any lamp is above base.

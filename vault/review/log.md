@@ -52,3 +52,4 @@
 - 2026-12-07 Vault Cell (user): machine faced the back wall (should face the stairs); invisible walls at the bunker stair foot (shaft wall/ceiling boxes 5 studs into the room) -> map F10, F11.
 - 2026-12-07 Vault Cell themes (user): every element showed the same Electric effect recoloured; asked for a theme each (Electric volts sparking out, Ice chills flooding the floor, etc.). No variant capture in the review. -> vfx V9.
 - 2026-12-07 Vault Cell round 3 (user): sounds too quiet / samey (no per-element bed); Metal sparks "terrible" twice (dense particle showers, then a real spark texture still in showers: wanted single sparks spread across the room); 4 spinning beacons + a looping klaxon "too much". -> vfx V10, V11.
+- 2026-12-07 Vault Cell r3 review: red beacon/emergency washed Ice/Metal warm; release surge tint faded while still bright; top lamp multiplier only in work(); overlapping lit bolts = 5 lights -> V4 extended.

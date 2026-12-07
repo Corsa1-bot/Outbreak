@@ -33,6 +33,7 @@ local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local Sfx = require(script.Parent.Sfx)
 local DistantShot = require(script.Parent.DistantShot)
 local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
+local ElementLook = require(script.Parent.ElementLook)
 local Quality = require(script.Parent.Quality)
 local HeldGun = require(ReplicatedStorage.Shared.Modules.HeldGun)
 local AttachModels = require(ReplicatedStorage.Shared.Modules.AttachModels)
@@ -839,6 +840,10 @@ function Others.start()
 	local function syncGun(char, src)
 		local want = char:GetAttribute("Holding")
 		local skin = want and src:GetAttribute("Skin_" .. want) or nil
+		-- the Vault Cell element dressing (FX/ElementLook, lite: pieces only) as one comparable key
+		local cell = want and src:GetAttribute("Cell_" .. want) or nil
+		local elem = want and src:GetAttribute("Element_" .. want) or nil
+		local dress = cell and elem and (tostring(cell) .. tostring(elem)) or ""
 		local att, ids = "", nil
 		if want and type(Weapons[want]) == "table" then
 			att, ids = attKey(src, want)
@@ -853,6 +858,10 @@ function Others.start()
 				if g.att ~= att then
 					g.att = att
 					AttachModels.apply(g.model, want, ids or {})
+				end
+				if g.dress ~= dress then
+					g.dress = dress
+					ElementLook.apply(g.model, want, cell, elem, true)
 				end
 				return
 			end
@@ -874,8 +883,9 @@ function Others.start()
 			if ids and next(ids) then
 				AttachModels.apply(model, want, ids)
 			end
+			ElementLook.apply(model, want, cell, elem, true)
 		end
-		guns[char] = { name = want, model = model, skin = skin, att = att, retryAt = os.clock() + 1 }
+		guns[char] = { name = want, model = model, skin = skin, att = att, dress = dress, retryAt = os.clock() + 1 }
 	end
 	local function pruneGuns(now)
 		if now < gunsPruneAt then

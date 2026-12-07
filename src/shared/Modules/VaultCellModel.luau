@@ -7,10 +7,16 @@
 -- don't collide or take queries.
 local VaultCellModel = {}
 
--- the bunker room's amber lamps turned the kit's neutral steel tan: a touch cooler so it still reads as steel
+-- the bunker room's amber grade + lamps turn neutral grey tan: the steel is pushed blue so it still reads as steel
 local COOL = {
-	Steel = Color3.fromRGB(104, 112, 122), SteelWorn = Color3.fromRGB(136, 144, 154), SteelDark = Color3.fromRGB(44, 48, 54),
+	Steel = Color3.fromRGB(88, 104, 128), SteelWorn = Color3.fromRGB(116, 132, 158), SteelDark = Color3.fromRGB(38, 44, 56),
 }
+local HAZARD = Color3.fromRGB(232, 176, 36)
+local RAIL_DARK = Color3.fromRGB(34, 36, 40)
+
+-- the safety rail round the front: the open door swings out to z -5.3 and the gun floats out in front of the bore,
+-- so players stand behind it (z < -5.8; the prompt at z -3.3 still reaches). Machine space, floor = y 0.
+local APRON = { x0 = -3.0, x1 = 3.7, z0 = -2.0, z1 = -5.8, rails = { 1.3, 2.6 }, top = 2.8 }
 
 VaultCellModel.SIZE = Vector3.new(5.4, 6.0, 3.8)
 
@@ -96,6 +102,51 @@ function VaultCellModel.build(at: CFrame): Model?
 	collider.Anchored, collider.CanCollide, collider.CanTouch, collider.CanQuery = true, true, false, true
 	collider.Parent = m
 	m.PrimaryPart = collider
+	collider.PivotOffset = collider.CFrame:ToObjectSpace(at) -- GetPivot() = the floor point, like WorldPivot
+
+	-- the safety apron: floor plate with a hazard border, posts + two rails, and a player-only box over it (bullets pass)
+	local apron = Instance.new("Model")
+	apron.Name = "Apron"
+	local function part(name: string, size: Vector3, cf: CFrame, color: Color3, shape: Enum.PartType?)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Shape = shape or Enum.PartType.Block
+		p.Size = size
+		p.CFrame = at * cf
+		p.Color = color
+		p.Material = Enum.Material.SmoothPlastic
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
+		p.Parent = apron
+		return p
+	end
+	local A = APRON
+	local w, d = A.x1 - A.x0, A.z0 - A.z1
+	local cx, cz = (A.x0 + A.x1) / 2, (A.z0 + A.z1) / 2
+	part("Plate", Vector3.new(w, 0.04, d + 0.1), CFrame.new(cx, 0.02, cz - 0.05), COOL.SteelDark)
+	local B = 0.28 -- hazard border just inside the rails
+	part("LineFront", Vector3.new(w, 0.05, B), CFrame.new(cx, 0.025, A.z1 + B / 2), HAZARD)
+	part("LineL", Vector3.new(B, 0.05, d), CFrame.new(A.x0 + B / 2, 0.025, cz), HAZARD)
+	part("LineR", Vector3.new(B, 0.05, d), CFrame.new(A.x1 - B / 2, 0.025, cz), HAZARD)
+	local posts = { { A.x0, A.z1 }, { cx, A.z1 }, { A.x1, A.z1 }, { A.x0, A.z0 }, { A.x1, A.z0 }, { A.x0, cz }, { A.x1, cz } }
+	for i, xz in posts do
+		part("Post" .. i, Vector3.new(A.top, 0.3, 0.3), CFrame.new(xz[1], A.top / 2, xz[2]) * CFrame.Angles(0, 0, math.pi / 2),
+			RAIL_DARK, Enum.PartType.Cylinder)
+		part("Cap" .. i, Vector3.new(0.36, 0.12, 0.36), CFrame.new(xz[1], A.top + 0.06, xz[2]), HAZARD)
+	end
+	for i, y in A.rails do
+		part("RailFront" .. i, Vector3.new(w, 0.16, 0.16), CFrame.new(cx, y, A.z1), HAZARD)
+		part("RailL" .. i, Vector3.new(0.16, 0.16, d), CFrame.new(A.x0, y, cz), HAZARD)
+		part("RailR" .. i, Vector3.new(0.16, 0.16, d), CFrame.new(A.x1, y, cz), HAZARD)
+		-- short back rails close the gaps between the side rails and the body (body half width 2.7)
+		part("RailBackL" .. i, Vector3.new(-size.X / 2 - A.x0, 0.16, 0.16), CFrame.new((A.x0 - size.X / 2) / 2, y, A.z0), HAZARD)
+		part("RailBackR" .. i, Vector3.new(A.x1 - size.X / 2, 0.16, 0.16), CFrame.new((A.x1 + size.X / 2) / 2, y, A.z0), HAZARD)
+	end
+	local keep = part("KeepBack", Vector3.new(w, 8, -size.Z / 2 - A.z1), CFrame.new(cx, 4, (A.z1 - size.Z / 2) / 2), Color3.new())
+	keep.Transparency = 1
+	keep.CanCollide = true -- players + zombies only; CanQuery stays off so shots pass over the rail
+	apron.Parent = m
+
 	m.WorldPivot = at
 	return m
 end

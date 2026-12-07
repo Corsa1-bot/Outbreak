@@ -28,14 +28,15 @@ local IDLE_FILL = 0.14
 local SEAL_R = 1.5 -- the door seam's radius when the kit has no SealRing size
 local SEAM_POINTS = 24
 
--- cold dust: soft white-blue smoke that sinks (cold air), and glitter flecks
+-- cold dust: soft white-blue smoke that hugs the seam and sinks (cold air), and glitter flecks. Mostly self-lit: under
+-- the amber lamps a lit cloud read as warm sand (review 2026-12-07)
 local DUST = Fx.emitter({
-	Color = ColorSequence.new(Color3.fromRGB(236, 248, 255), Color3.fromRGB(176, 214, 236)),
-	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 2.6) }),
-	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.4, 0.55), NumberSequenceKeypoint.new(1, 1) }),
-	Lifetime = NumberRange.new(1.2, 2.4), Speed = NumberRange.new(2.5, 6), Drag = 3.2, SpreadAngle = Vector2.new(22, 22),
-	Acceleration = Vector3.new(0, -1.6, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40),
-	LightEmission = 0.12, LightInfluence = 0.6,
+	Color = ColorSequence.new(Color3.fromRGB(214, 236, 255), Color3.fromRGB(150, 196, 236)),
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1.7) }),
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(0.4, 0.6), NumberSequenceKeypoint.new(1, 1) }),
+	Lifetime = NumberRange.new(1, 2), Speed = NumberRange.new(1.2, 3.2), Drag = 3.5, SpreadAngle = Vector2.new(14, 14),
+	Acceleration = Vector3.new(0, -1.4, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40),
+	LightEmission = 0.3, LightInfluence = 0.1,
 })
 local GLITTER = Fx.emitter({
 	Texture = "rbxasset://textures/particles/sparkles_main.dds",
@@ -166,8 +167,8 @@ local function setupSeam()
 	bore.Parent = Fx.host
 	bore.WorldCFrame = Fx.facing(m.at * (centre + Vector3.new(0, 0, -0.3)), -m.at.LookVector)
 	local fog = DUST:Clone()
-	fog.Speed, fog.SpreadAngle, fog.Lifetime = NumberRange.new(4, 9), Vector2.new(30, 30), NumberRange.new(1.6, 3)
-	fog.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 4) })
+	fog.Speed, fog.SpreadAngle, fog.Lifetime = NumberRange.new(3, 6), Vector2.new(24, 24), NumberRange.new(1.2, 2.2)
+	fog.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 2.8) })
 	fog.Parent = bore
 	local sparks = SPARKS:Clone()
 	sparks.Parent = bore
@@ -177,7 +178,7 @@ local function setupSeam()
 	inner.Parent = Fx.host
 	inner.WorldPosition = m.at * (centre + Vector3.new(0, 0, 0.8))
 	local light = Instance.new("PointLight")
-	light.Range, light.Brightness, light.Shadows, light.Enabled = 12, 0, false, true
+	light.Range, light.Brightness, light.Shadows, light.Enabled = 6, 0, false, true -- Range 12 flooded the whole room
 	light.Parent = inner
 	m.light = light
 	m.extras = { bore, inner }
@@ -236,7 +237,7 @@ local function makeGun(gun: string?)
 	-- lying on its side on the tray, muzzle into the bore (machine +Z = the gun's -Z turned round)
 	local box, pivot = g:GetBoundingBox(), g:GetPivot()
 	m.gunOffset = box:ToObjectSpace(pivot)
-	m.gunRest = attr("GunRest", Vector3.new(0, 2.95, -2.3))
+	m.gunRest = attr("GunRest", Vector3.new(0, 2.95, -2.3)) + Vector3.new(0, 0.15, 0) -- on the rest pads, not in them
 	g.Parent = Fx.folder
 	local hl = Instance.new("Highlight")
 	hl.FillTransparency, hl.OutlineTransparency = 1, 1
@@ -416,7 +417,9 @@ local function step()
 	if m.lamp then
 		local busy = state == "Working"
 		m.lampAngle = (m.lampAngle or 0) + (busy and 5 or 0) * (now - (m.lastStep or now))
-		m.lamp:PivotTo(m.lampHome * CFrame.Angles(0, m.lampAngle, 0))
+		if busy then
+			m.lamp:PivotTo(m.lampHome * CFrame.Angles(0, m.lampAngle, 0))
+		end
 		m.lampLight.Enabled = busy or (state == "Choosing" and now % 0.8 < 0.4)
 	end
 	m.lastStep = now
@@ -455,7 +458,7 @@ local function step()
 		local w = (t - D) / Wk
 		setFill(IDLE_FILL + (1 - IDLE_FILL) * ease(w), ICE:Lerp(col, math.min(w * 3, 1)))
 		m.light.Color = col
-		m.light.Brightness = 1.6 + math.sin(now * 9) * 0.6 + w * 1.5
+		m.light.Brightness = 0.8 + math.sin(now * 9) * 0.25 + w * 0.45
 		local left = math.ceil(D + Wk - t)
 		if m.screenBig then
 			m.screenBig.Text = ("00:%02d"):format(math.max(left, 0))
@@ -477,7 +480,7 @@ local function step()
 			setPorthole(nil, false)
 			if last >= 0 and o < 0.5 then
 				blast()
-				m.light.Brightness = 7
+				m.light.Brightness = 3
 			else
 				stopLoops()
 			end
@@ -520,8 +523,11 @@ local function onState()
 		idlePose()
 	elseif state == "Choosing" then
 		if m.screenBig then
-			m.screenBig.Text, m.screenBig.TextColor3 = "SELECT", AMBER
-			m.screenSmall.Text = (m.model:GetAttribute("Tier") or 1) == 1 and "CHOOSE AN ELEMENT" or "CHOOSE AN ADDITION"
+			-- the chooser has the cards over the screen: a glowing screen cut through the card header
+			local mine = m.model:GetAttribute("Owner") == player.UserId
+			m.screenBig.Text, m.screenBig.TextColor3 = if mine then "" else "SELECT", AMBER
+			m.screenSmall.Text = if mine then ""
+				elseif (m.model:GetAttribute("Tier") or 1) == 1 then "CHOOSE AN ELEMENT" else "CHOOSE AN ADDITION"
 		end
 	elseif state == "Working" then
 		m.lastT = nil

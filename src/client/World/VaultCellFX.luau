@@ -703,7 +703,7 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	-- the whole room blinks out now and then, more often near the end
 	if t >= f.blinkAt then
 		f.blinkUntil = t + rng:NextNumber(0.05, 0.1 + 0.06 * climax)
-		f.blinkAt = t + rng:NextNumber(1.4, 3) * (1 - 0.7 * math.min(k, 1.15))
+		f.blinkAt = t + rng:NextNumber(1.4, 3) * (1 - 0.7 * math.min(k, 1)) -- tier drama never blinks more (red flashes in cold rooms)
 	end
 	local blink = t < f.blinkUntil
 	local alarmOn = climax

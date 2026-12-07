@@ -108,8 +108,9 @@ end
 -- floor round it; static ring on the floor; the room strobes
 local ELEC = Color3.fromRGB(176, 146, 255)
 Themes.Electric = {
-	body = saturate(ELEC), core = ELEC:Lerp(WHITE, 0.7), gain = 2.5, tex = TEX.energy, floorImg = TEX.floorElectric,
-	lampTint = ELEC, floorR = { 3, 4.4 }, floorOn = 0.7, floorGlow = 2, floorSpin = 24,
+	-- gain 3.6: violet is dark for its saturation, at 2.5 the coils vanished against the tinted room
+	body = saturate(ELEC), core = ELEC:Lerp(WHITE, 0.7), gain = 3.6, tex = TEX.energy, floorImg = TEX.floorElectric,
+	lampTint = ELEC, floorR = { 3.6, 6 }, floorOn = 0.8, floorGlow = 2.6, floorSpin = 24,
 	motes = { Texture = TEX.glow, Color = colors(ELEC:Lerp(WHITE, 0.5), saturate(ELEC)), Acceleration = Vector3.new(0, 1.2, 0) },
 	fog = { Color = ColorSequence.new(Color3.fromRGB(196, 186, 255)) },
 	vent = { Color = ColorSequence.new(Color3.fromRGB(232, 228, 255):Lerp(saturate(ELEC), 0.3)) },
@@ -389,15 +390,15 @@ Themes.Fire = {
 -- magnetised shards are pulled in onto the machine from all round, a flux ring turns on the floor; every shower draws the
 -- room's power (all lamps dip together, a brownout), a heavy rhythmic thrum in the climax; the release sprays sparks
 -- and shards everywhere
-local STEEL = Color3.fromRGB(150, 172, 205)
-local HOT = Color3.fromRGB(255, 236, 196)
+local STEEL = Color3.fromRGB(128, 160, 212)
+local HOT = Color3.fromRGB(255, 196, 120)
 local metalKit
 local function getMetalKit()
 	metalKit = metalKit or {
 		sparks = Fx.emitter({ Texture = TEX.streak, LightEmission = 1, LightInfluence = 0, Brightness = 3,
 			Color = colors(Color3.fromRGB(255, 248, 220), Color3.fromRGB(255, 160, 50), Color3.fromRGB(190, 60, 10)),
-			Size = keys(0, 0.2, 1, 0), Squash = NumberSequence.new(1.9), Orientation = Enum.ParticleOrientation.VelocityParallel,
-			Lifetime = NumberRange.new(0.5, 1.1), Speed = NumberRange.new(14, 26), SpreadAngle = Vector2.new(12, 12), Drag = 1.2,
+			Size = keys(0, 0.28, 1, 0), Squash = NumberSequence.new(2.2), Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Lifetime = NumberRange.new(0.5, 1.1), Speed = NumberRange.new(14, 28), SpreadAngle = Vector2.new(12, 12), Drag = 1.2,
 			Acceleration = Vector3.new(0, -45, 0) }),
 		bounce = Fx.emitter({ Texture = TEX.streak, LightEmission = 1, LightInfluence = 0, Brightness = 2.5,
 			Color = colors(Color3.fromRGB(255, 220, 150), Color3.fromRGB(220, 90, 20)), Size = keys(0, 0.12, 1, 0),
@@ -444,8 +445,8 @@ local function shower(m, f, api, k, a: number?)
 end
 
 Themes.Metal = {
-	body = STEEL, core = HOT, gain = 1.8, tex = TEX.energy, coilTex = TEX.energy, floorImg = TEX.floorMetal,
-	ringCol = Color3.fromRGB(255, 140, 40), -- a molten seam on a cool steel field
+	body = STEEL, core = HOT, gain = 2.4, tex = TEX.energy, coilTex = TEX.energy, floorImg = TEX.floorMetal,
+	ringCol = Color3.fromRGB(255, 104, 18), -- a molten seam on a cool steel field
 	lampTint = Color3.fromRGB(255, 214, 160), floorR = { 3.6, 4.8 }, floorOn = 0.85, floorGlow = 2.2, floorSpin = 40,
 	motes = { Texture = TEX.sparkle, Color = colors(HOT, Color3.fromRGB(255, 150, 50)), Acceleration = Vector3.new(0, -2, 0),
 		Size = keys(0, 0.1, 1, 0), Brightness = 2 },
@@ -492,10 +493,15 @@ Themes.Metal = {
 		fan.SpreadAngle = Vector2.new(18, 18)
 		fan.Rate, fan.Enabled = 0, true
 		fan.Parent = g
+		local hot = Fx.emitter({ Texture = "rbxassetid://10598374841", LightEmission = 1, LightInfluence = 0, Brightness = 3,
+			Color = ColorSequence.new(Color3.fromRGB(255, 230, 180)), Size = keys(0, 1.6, 1, 0.6), Transparency = keys(0, 0.2, 1, 1),
+			Lifetime = NumberRange.new(0.05, 0.09), Speed = NumberRange.new(0, 0), Rotation = ANY, LockedToPart = true, Rate = 0 })
+		hot.Enabled = true
+		hot.Parent = g
 		local glow = Instance.new("PointLight")
 		glow.Color, glow.Range, glow.Brightness, glow.Shadows = Color3.fromRGB(255, 150, 60), 12, 0, false
 		glow.Parent = g
-		f.grinder = { att = g, fan = fan, glow = glow, a = math.pi * 1.5 }
+		f.grinder = { att = g, fan = fan, hot = hot, glow = glow, a = math.pi * 1.5 }
 	end,
 	work = function(m, f, api, k, climax, now, dt)
 		f.brown = math.max((f.brown or 0) - dt, 0)
@@ -507,7 +513,8 @@ Themes.Metal = {
 		local radial = Vector3.new(math.cos(gr.a), math.sin(gr.a), 0)
 		local tangent = Vector3.new(-math.sin(gr.a), math.cos(gr.a), 0)
 		gr.att.WorldCFrame = Fx.facing(m.at * api.rim(m, gr.a), m.at:VectorToWorldSpace((tangent + radial * 0.3 + Vector3.new(0, 0, -0.5)).Unit))
-		gr.fan.Rate = on * (25 + 110 * k + 60 * climax)
+		gr.fan.Rate = on * (40 + 160 * k + 80 * climax)
+		gr.hot.Rate = on * 40
 		gr.glow.Brightness = on * (1.5 + 2.5 * k) * (0.6 + 0.4 * rng:NextNumber())
 		if now >= f.arcAt then
 			shower(m, f, api, k)

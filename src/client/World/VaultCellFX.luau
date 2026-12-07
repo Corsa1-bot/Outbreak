@@ -611,15 +611,15 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 	if f.th then
 		f.floorImg.ImageTransparency = 1 - f.th.floorOn * slow
 		for _, d in f.own or {} do
-			local light = d:FindFirstChildOfClass("PointLight")
-			if light then
-				light.Brightness = 0
-			end
-			local e = d:FindFirstChildOfClass("ParticleEmitter")
-			if e then
-				e.Rate = 0
-			elseif d:IsA("Sound") then
+			if d:IsA("Sound") then
 				d.Volume = 0.4 * fade
+			end
+			for _, c in d:GetChildren() do
+				if c:IsA("ParticleEmitter") then
+					c.Rate = 0
+				elseif c:IsA("PointLight") then
+					c.Brightness = 0
+				end
 			end
 		end
 	end

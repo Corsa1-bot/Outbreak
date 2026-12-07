@@ -14,6 +14,7 @@
 - Scrolling energy = Beam Wrap + TextureSpeed, or ForceField material on a Part + SpecialMesh FileMesh with TextureId (animates by itself, fade = Transparency). Not particle spam.
 - ForceField on a SpecialMesh takes its colour from SpecialMesh.VertexColor (Vector3, > 1 = hotter), NOT Part.Color: untinted it reads as grey haze.
 - Glowing floor graphics (rings, discs, decals that must glow): RGBA image on a SurfaceGui (Face Top, LightInfluence 0, Brightness, ImageLabel.Rotation to spin) on an invisible flat part. A flat ForceField ring rendered the frost as dark twigs on a cyan disc.
+- ForceField brightness follows VertexColor LUMINANCE: dark hues (violet, deep red) need a higher gain (Electric 3.6 vs Ice 2.2) or they vanish at Transparency ~0.6. Sparse thin-line textures (frost, flux) also vanish on ForceField: coils need a dense pattern.
 - Pale element colours (Electric 176,146,255) burn to white under additive + Brightness: bodies use the hue at >= 0.8 saturation (VaultCellFX body()), only the thin core goes pale.
 - Custom VFX meshes from code: tools/fx/vault_meshes.py (Blender: coil ribbon, flat ring; U along the flow, both faces) -> GLB in an approved upload folder -> Open Cloud Model -> InsertService:LoadAsset on the Server reads MeshId + MeshSize -> SpecialMesh.Scale = wanted / MeshSize (FileMesh ignores Part.Size).
 - Flipbooks: fewest frames for the life, <= 30 fps, FlipbookStartRandom. Library first: FX/Lightning kit (arcs 13780092154, forks 15742179465, flare 10598374841), wisps 13013256540, light shaft 80374982610574, glow 16171607099.

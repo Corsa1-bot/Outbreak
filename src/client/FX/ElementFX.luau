@@ -38,7 +38,7 @@ local TEX = {
 	wisps = "rbxassetid://13013256540",
 	flame = "rbxassetid://13344777062",
 	fireball = "rbxassetid://16924518099", -- VFX library 'explosionfire' 2x2 photographic fireball (black bg: LightEmission 1)
-	fireBloom = "rbxassetid://116790366520257", -- VFX library 'AmazingFlameImpact' 4x4: a flame bloom opening + crumbling
+	fireBloom = "rbxassetid://10762392932", -- VFX library 'explosion3' 8x8: a photographic fireball swelling + dimming to smoke
 	firePuff = "rbxassetid://15810777518", -- VFX library 'fire_1_sheet' 4x4: a soft flame puff growing + breaking up
 	darkSmoke = "rbxassetid://126533699507957",
 	flake = "rbxassetid://109953014584937",
@@ -105,13 +105,13 @@ local T = {
 			LightInfluence = 0, Brightness = 1.3, Color = ColorSequence.new(WHITE), Size = keys(0, 0.6, 1, 1.4),
 			Transparency = keys(0, 0, 0.6, 0.25, 1, 1), Lifetime = NumberRange.new(0.12, 0.14), Speed = NumberRange.new(0, 0),
 			Rotation = ANY, ZOffset = 0.7 }),
-		bloom = Fx.emitter({ Texture = TEX.fireBloom, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 1,
-			LightInfluence = 0, Brightness = 1.5, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT),
-				ColorSequenceKeypoint.new(0.3, FIRE), ColorSequenceKeypoint.new(1, Color3.fromRGB(190, 56, 14)) }),
-			Size = keys(0, 1.2, 1, 2), Transparency = keys(0, 0.05, 0.7, 0.2, 1, 1), Lifetime = NumberRange.new(0.55, 0.55),
-			Speed = NumberRange.new(0.6, 0.6), Rotation = ANY, ZOffset = 0.6 }),
+		-- (the toon 'AmazingFlameImpact' bloom read as a pale cartoon swirl on a shirt: photographic fireball instead)
+		bloom = Fx.emitter({ Texture = TEX.fireBloom, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid8x8, FlipbookMode = ONESHOT,
+			LightEmission = 0.7, LightInfluence = 0, Brightness = 2.2, Color = ColorSequence.new(WHITE), Size = keys(0, 2.4, 1, 3.6),
+			Transparency = keys(0, 0, 0.75, 0.1, 1, 1), Lifetime = NumberRange.new(0.5, 0.5), Speed = NumberRange.new(0.6, 0.6),
+			Rotation = ANY, ZOffset = 0.6 }),
 		puffs = Fx.emitter({ Texture = TEX.firePuff, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 1,
-			LightInfluence = 0, Brightness = 1.3, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT),
+			LightInfluence = 0, Brightness = 2.6, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT),
 				ColorSequenceKeypoint.new(0.35, FIRE), ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 40, 12)) }),
 			Size = keys(0, 0.5, 1, 1.5), Transparency = keys(0, 0.1, 0.7, 0.3, 1, 1), Lifetime = NumberRange.new(0.5, 0.6),
 			Speed = NumberRange.new(3, 6), SpreadAngle = Vector2.new(40, 40), Drag = 4, Acceleration = Vector3.new(0, 6, 0),

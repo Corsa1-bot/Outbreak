@@ -269,23 +269,43 @@ return {
 	VaultSlam = { Id = 9120371230, Volume = 0.9, Pitch = 0.55, Vary = 0.02, Length = 1.0, Near = 10, Far = 90 },
 	VaultBolts = { Id = 9117881537, Volume = 0.55, Pitch = 0.8, Vary = 0.03, Length = 0.8, Near = 8, Far = 70 },
 	VaultHiss = { Id = 9116496074, Volume = 0.6, Pitch = 0.9, Vary = 0.04, Length = 2.6, Near = 8, Far = 70 },
-	VaultHum = { Id = 9125674114, Volume = 0.55, Pitch = 0.9, Near = 8, Far = 60 },
-	VaultField = { Id = 9114330786, Volume = 0.35, Pitch = 1, Near = 6, Far = 50 },
+	VaultHum = { Id = 9125674114, Volume = 0.8, Pitch = 0.9, Near = 8, Far = 60 },
+	VaultField = { Id = 9114330786, Volume = 0.55, Pitch = 1, Near = 6, Far = 50 },
 	VaultTick = { Id = 9119717529, Volume = 0.35, Pitch = 1.7, Vary = 0.01, Near = 6, Far = 40 },
 	-- the Vault Cell build-up (World/VaultCellFX): arcs jumping on the machine (the Arc Coil's zaps, quieter), the
 	-- bunker klaxon cut to its first two blasts for the last 3 s, and a low boom under the door blowing open
-	VaultArc = { Ids = { 9114277757, 9114277402, 9114277338, 9114277623 }, Volume = 0.35, Pitch = 1.1, Vary = 0.08, VolVary = 0.15, Near = 6, Far = 70 },
+	VaultArc = { Ids = { 9114277757, 9114277402, 9114277338, 9114277623 }, Volume = 0.6, Pitch = 1.1, Vary = 0.08, VolVary = 0.15, Near = 6, Far = 70 },
 	VaultAlarm = { Id = 9119662416, Volume = 0.5, Pitch = 1, Length = 3.2, Near = 20, Far = 160 },
-	VaultSurge = { Id = 9125404320, Volume = 0.7, Pitch = 0.9, Near = 10, Far = 160 },
+	VaultSurge = { Id = 9125404320, Volume = 1, Pitch = 0.9, Near = 10, Far = 160 },
 	-- per element (World/VaultCellThemes, user 2026-12-07 "each upgrade ... different theme"): ice block cracks with the
 	-- frost puffs + a liquid-nitrogen crackle on the release; flame licks + a fiery thruster burst; metal scrapes under
 	-- the grinder sparks (PSE, licensed)
-	VaultFrost = { Ids = { 9114858583, 9114858588, 9114858605 }, Volume = 0.35, Pitch = 1.1, Vary = 0.06, VolVary = 0.15, Length = 1.4, Near = 6, Far = 70 },
-	VaultFreeze = { Id = 9125611312, Volume = 0.55, Pitch = 1, Length = 2.6, Near = 8, Far = 90 },
-	VaultFlame = { Ids = { 9114463208, 9114463219, 9114463410 }, Volume = 0.4, Pitch = 1, Vary = 0.06, VolVary = 0.15, Near = 6, Far = 70 },
-	VaultFireBurst = { Id = 9120009360, Volume = 0.7, Pitch = 0.9, Vary = 0.03, Near = 8, Far = 110 },
+	VaultFrost = { Ids = { 9114858583, 9114858588, 9114858605 }, Volume = 0.6, Pitch = 1.1, Vary = 0.06, VolVary = 0.15, Length = 1.4, Near = 6, Far = 70 },
+	VaultFreeze = { Id = 9125611312, Volume = 0.9, Pitch = 1, Length = 2.6, Near = 8, Far = 90 },
+	VaultFlame = { Ids = { 9114463208, 9114463219, 9114463410 }, Volume = 0.65, Pitch = 1, Vary = 0.06, VolVary = 0.15, Near = 6, Far = 70 },
+	VaultFireBurst = { Id = 9120009360, Volume = 1, Pitch = 0.9, Vary = 0.03, Near = 8, Far = 110 },
 	VaultGrind = { Ids = { 9116802494, 9116805850 }, Volume = 0.25, Pitch = 1.15, Vary = 0.08, VolVary = 0.2, Length = 0.9, Near = 6, Far = 70 },
-	VaultDone = { Id = 9125635650, Volume = 0.7, Pitch = 0.95, Vary = 0.02, Near = 10, Far = 90 },
+	VaultDone = { Id = 9125635650, Volume = 0.9, Pitch = 0.95, Vary = 0.02, Near = 10, Far = 90 },
+	-- round 3 (user 2026-12-07: "all sounds louder, more relevant, overlapping sfx while it runs, per upgrade"), all PSE,
+	-- envelopes checked in Play (PlaybackLoudness): loops are steady blocks, hits one clean peak
+	VaultKlaxon = { Id = 9119662649, Volume = 0.85, Pitch = 1, Near = 20, Far = 160 }, -- Submarine Klaxon 3, loops (3.4 s + 1.4 s blasts)
+	VaultDrone = { Id = 9114246115, Volume = 0.55, Pitch = 0.8, Near = 10, Far = 80 }, -- Electric Hum 15, steady
+	ElecBuzz = { Id = 9117073105, Volume = 0.6, Pitch = 1, Near = 8, Far = 80 }, -- Neon Zaps metallic buzz 7
+	ElecTesla = { Id = 9119992534, Volume = 0.6, Pitch = 1, Near = 8, Far = 90 }, -- Tesla Coil 2, sustained arcing
+	ElecBlast = { Id = 9117876706, Volume = 1.1, Pitch = 1, Near = 12, Far = 200 }, -- Power Explosion Big Heavy Boom 2
+	ElecZap = { Id = 9116280755, Volume = 0.8, Pitch = 1, Vary = 0.05, Near = 8, Far = 100 }, -- Lightning Storm Zap 4
+	IceWind = { Id = 9113286782, Volume = 1.6, Pitch = 0.9, Near = 10, Far = 80 }, -- Barstow Wind low howl (quiet source)
+	IceCreak = { Id = 9114858178, Volume = 0.5, Pitch = 1, Near = 8, Far = 60 }, -- Ice Crack And Sizzle 1, a bed of cracks
+	IceCrack = { Id = 9114858761, Volume = 0.7, Pitch = 1, Vary = 0.06, VolVary = 0.15, Length = 1.5, Near = 6, Far = 70 },
+	IceMist = { Id = 9113052962, Volume = 1, Pitch = 0.85, Near = 10, Far = 120 }, -- Air Burst Bus Brake (pressure release)
+	IceShatter = { Id = 9114865628, Volume = 0.9, Pitch = 0.9, Near = 8, Far = 100 }, -- Ice Hammer Shatter 10
+	FireRoar = { Id = 9125934760, Volume = 0.7, Pitch = 1, Near = 10, Far = 90 }, -- Roaring Flame whoosh-bys, sustained
+	FireWhoosh = { Id = 9114446852, Volume = 0.7, Pitch = 1, Vary = 0.06, VolVary = 0.15, Near = 6, Far = 70 }, -- Fire Whoosh 15
+	FireBlast = { Id = 9114554531, Volume = 1, Pitch = 0.95, Near = 12, Far = 160 }, -- Gas Fire Explosion 1 (long roaring tail)
+	MetalClank = { Ids = { 9125672562, 9125672731, 9113447467, 9119915230 }, Volume = 0.85, Pitch = 1, Vary = 0.05, VolVary = 0.15,
+		Near = 8, Far = 100 }, -- sledge on I-beam x2, anvil hammer, tank impact: one clean hit each
+	MetalSizzle = { Id = 9119992790, Volume = 0.45, Pitch = 1.1, Vary = 0.05, Length = 0.7, Near = 6, Far = 60 }, -- Tesla Coil 4 (welding)
+	MetalSlam = { Id = 9116547012, Volume = 1, Pitch = 0.9, Near = 12, Far = 160 }, -- Metal Crash 9, huge hollow impact
 	GasHiss = { Id = 9113045715, Volume = 0.5, Pitch = 0.7, Vary = 0.08 },
 	Ricochet = { Id = 9119651984, Volume = 0.5, Pitch = 1.1, Vary = 0.12 },
 	BoneCrack = { Id = 9119559518, Volume = 0.7, Pitch = 1, Vary = 0.1 },

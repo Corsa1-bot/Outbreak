@@ -716,6 +716,9 @@ function VaultCell.start()
 		end
 	end)
 	RunService.RenderStepped:Connect(step)
+	if IS_STUDIO then
+		require(script.Parent.VaultCellDev).start() -- the test bench's camera presets + report (skill dawn-vaultcell-test)
+	end
 	player:GetAttributeChangedSignal("Weapon"):Connect(watchGun)
 	for _, name in { "Slot1", "Slot2", "Points" } do
 		player:GetAttributeChangedSignal(name):Connect(refreshPrompt)

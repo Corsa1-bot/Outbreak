@@ -62,6 +62,7 @@ function VaultCellModel.build(at: CFrame): Model?
 	local function pivot(name: string, marker: string?, fallback: (Model) -> CFrame)
 		local g = m:FindFirstChild(name)
 		if g and g:IsA("Model") then
+			g.WorldPivot = at -- bounds in the machine's axes (a fresh model takes its first part's turn)
 			local v = marker and m:GetAttribute("M_" .. marker)
 			g.WorldPivot = if typeof(v) == "Vector3" then at * CFrame.new(v) else fallback(g)
 		end
@@ -75,7 +76,7 @@ function VaultCellModel.build(at: CFrame): Model?
 		return cf * CFrame.new(size.X / 2, 0, 0) -- the hinge side is +X
 	end)
 	pivot("Tray", nil, function(g)
-		return (g:GetBoundingBox())
+		return CFrame.new((g:GetBoundingBox()).Position) * at.Rotation
 	end)
 	pivot("Lamp", nil, bottom)
 	pivot("FillL", nil, bottom)

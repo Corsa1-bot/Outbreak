@@ -192,7 +192,7 @@ local function getIceKit()
 end
 Themes.Ice = {
 	body = ICE_BODY, core = ICE:Lerp(WHITE, 0.7), gain = 2.2, tex = TEX.frost, coilTex = TEX.energy, floorImg = TEX.floorIce,
-	lampTint = Color3.fromRGB(110, 185, 255), surgeTint = 0.75, floorR = { 2.4, 9.5 }, floorOn = 0.8, floorGlow = 1.1, floorSpin = 1.5,
+	lampTint = Color3.fromRGB(110, 185, 255), surgeTint = 0.75, alarm = 0.4, floorR = { 2.4, 9.5 }, floorOn = 0.8, floorGlow = 1.1, floorSpin = 1.5,
 	floorCol = ICE:Lerp(WHITE, 0.35),
 	motes = { Texture = TEX.flake, Color = colors(WHITE, ICE), Acceleration = Vector3.new(0, -0.7, 0),
 		Size = keys(0, 0, 0.15, 0.16, 1, 0.05), Brightness = 1.3 },
@@ -447,7 +447,7 @@ Themes.Metal = {
 	body = STEEL, core = HOT, gain = 2.4, tex = TEX.energy, coilTex = TEX.energy, floorImg = TEX.floorMetal,
 	ringCol = Color3.fromRGB(255, 104, 18), -- a molten seam on a cool steel field
 	helixCol = Color3.fromRGB(140, 175, 235),
-	lampTint = Color3.fromRGB(160, 185, 230), floorR = { 3.6, 4.8 }, floorOn = 0.85, floorGlow = 2.2, floorSpin = 40,
+	lampTint = Color3.fromRGB(160, 185, 230), alarm = 0.55, floorR = { 3.6, 4.8 }, floorOn = 0.85, floorGlow = 2.2, floorSpin = 40,
 	motes = { Texture = TEX.sparkle, Color = colors(HOT, Color3.fromRGB(255, 150, 50)), Acceleration = Vector3.new(0, -2, 0),
 		Size = keys(0, 0.1, 1, 0), Brightness = 2 },
 	fog = { Color = ColorSequence.new(Color3.fromRGB(88, 90, 96)), LightEmission = 0, LightInfluence = 1,
@@ -464,7 +464,7 @@ Themes.Metal = {
 			local thrum = 0.5 + 0.5 * math.sin(now * math.pi * 2 * 3)
 			level *= 1 - 0.55 * climax * thrum
 		end
-		return level, 0.5
+		return level, 0.8 -- 0.5 cancelled to grey against the warm base lamps (review M1)
 	end,
 	begin = function(m, f, api)
 		-- magnetised shards pulled in onto the machine from a cylinder round it (ShapeInOut Inward)

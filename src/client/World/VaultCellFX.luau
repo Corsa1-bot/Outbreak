@@ -497,7 +497,7 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	for i, s in f.lights do
 		if s.emergency then
 			local pulse = climax > 0 and (0.5 + 0.5 * math.sin(now * math.pi * 2 * 2.2)) or 0
-			s.light.Brightness = s.base + pulse * 3 * climax
+			s.light.Brightness = s.base + pulse * 3 * climax * (f.th.alarm or 1) -- a dim cold room (Ice, Metal) keeps its hue between and through the pulses
 			s.light.Range = s.range + 8 * climax
 		else
 			local level, tintBy = f.th.lamp(s, i, f, dim, k, climax, now, dt, tick)

@@ -32,7 +32,7 @@ local METAL_HOT = Color3.fromRGB(255, 236, 200)
 local ANY = NumberRange.new(0, 360)
 local GRID4, ONESHOT = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot
 local TEX = {
-	glow = "rbxassetid://16171607099",
+	glow = "rbxassetid://16171607099", -- (a thin vertical streak, not a round glow: VelocityParallel / beams only)
 	flare = "rbxassetid://10598374841",
 	wisps = "rbxassetid://13013256540",
 	flame = "rbxassetid://13344777062",
@@ -99,13 +99,13 @@ local T = {
 		Size = keys(0, 0.05, 1, 0), Lifetime = NumberRange.new(0.12, 0.25), Speed = NumberRange.new(2, 5),
 		SpreadAngle = Vector2.new(25, 25), Drag = 5 }),
 	-- Fire hit (user 2026-12-07: the old one "is just a still image"): the layers are flipbooks that play through.
-	-- 0-0.12 s hot glow flash -> 0-0.4 s a photographic fireball swelling + dimming -> 0.05-0.6 s soft
+	-- 0-0.1 s hot flare flash -> 0-0.4 s a photographic fireball swelling + dimming -> 0.05-0.6 s soft
 	-- flame puffs thrown out of the hit, growing + breaking up -> embers streaking off -> thin smoke (+ a light flash)
 	Fire = {
-		-- hot core flash (clean-alpha glow: the 2x2 'explosionfire' sheet's fire ran to its cell edge, a square showed)
-		flash = Fx.emitter({ Texture = TEX.glow, LightEmission = 1, LightInfluence = 0, Brightness = 1.6,
+		-- hot core flash: the round flare (the 2x2 'explosionfire' sheet showed its cell square; TEX.glow is a needle)
+		flash = Fx.emitter({ Texture = TEX.flare, LightEmission = 1, LightInfluence = 0, Brightness = 1.6,
 			Color = ColorSequence.new(FIRE_HOT), Size = keys(0, 0.6, 1, 1.2), Transparency = keys(0, 0, 1, 1),
-			Lifetime = NumberRange.new(0.12, 0.12), Speed = NumberRange.new(0, 0), ZOffset = 0.7 }),
+			Lifetime = NumberRange.new(0.1, 0.1), Speed = NumberRange.new(0, 0), Rotation = ANY, ZOffset = 0.7 }),
 		-- (the toon 'AmazingFlameImpact' bloom read as a pale cartoon swirl on a shirt: photographic fireball instead)
 		bloom = Fx.emitter({ Texture = TEX.fireBloom, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid8x8, FlipbookMode = ONESHOT,
 			LightEmission = 0.5, LightInfluence = 0, Brightness = 1.2, Color = ColorSequence.new(Color3.fromRGB(255, 180, 130)),

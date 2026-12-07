@@ -185,7 +185,8 @@ RunService.Heartbeat:Connect(function(dt)
 	for zombie, b in burning do
 		local hum = alive(zombie)
 		local part = hum and body(zombie)
-		if not hum or not part or t >= b.untilT or not b.by.Parent then
+		-- (ends once the tick due at untilT has landed: Time / Tick ticks, all of them)
+		if not hum or not part or b.nextAt > b.untilT + 0.01 or not b.by.Parent then
 			if zombie.Parent then
 				zombie:SetAttribute("BurnUntil", nil)
 			end

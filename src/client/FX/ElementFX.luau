@@ -96,8 +96,8 @@ local T = {
 	Fire = {
 		flame = Fx.emitter({ Texture = TEX.flame, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.8, LightInfluence = 0,
 			Brightness = 1.6, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT), ColorSequenceKeypoint.new(0.5, FIRE),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 36, 10)) }),
-			Size = keys(0, 0.5, 1, 1.4), Transparency = keys(0, 0.15, 0.7, 0.35, 1, 1), Lifetime = NumberRange.new(0.25, 0.42),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 40, 30)) }),
+			Size = keys(0, 0.5, 1, 1.4), Transparency = keys(0, 0.15, 0.6, 0.35, 0.85, 1, 1, 1), -- gone before the dark tail Lifetime = NumberRange.new(0.25, 0.42),
 			Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(30, 30), Drag = 3, Acceleration = Vector3.new(0, 9, 0),
 			Rotation = NumberRange.new(-25, 25) }),
 		embers = Fx.emitter({ Texture = TEX.sparkle, LightEmission = 1, LightInfluence = 0, Brightness = 2,
@@ -209,9 +209,9 @@ end
 -- the streak: a pooled neon part flying muzzle -> hit (like FX/Others' tracers, element-coloured, per-element width)
 local STREAK = {
 	-- thinner + shorter-lived (user 2026-12-07: "tracers last for way too long in the air ... thin out the bullet tracers")
-	Ice = { color = ICE:Lerp(WHITE, 0.35), width = 0.045, len = 5 },
+	Ice = { color = ICE_BODY, width = 0.045, len = 5 }, -- Neon blooms: a pale tint reads white
 	Electric = { color = ELEC:Lerp(WHITE, 0.45), width = 0.045, len = 5 },
-	Fire = { color = Color3.fromRGB(255, 176, 90), width = 0.05, len = 5 },
+	Fire = { color = FIRE, width = 0.05, len = 5 },
 	Metal = { color = METAL_HOT, width = 0.065, len = 6 },
 }
 local flying = {} -- { part, from, dir, len, t0, dur }
@@ -284,7 +284,9 @@ local function line(el: string, from: Vector3, to: Vector3)
 			local b = Instance.new("Beam")
 			b.Attachment0, b.Attachment1 = a0, a1
 			b.FaceCamera, b.Segments = true, 1
-			b.Texture, b.TextureMode = TEX.glow, Enum.TextureMode.Stretch
+			if z == 0 then -- the halo is soft across; the core stays solid (a stretched glow fades at both ends: invisible)
+				b.Texture, b.TextureMode = TEX.glow, Enum.TextureMode.Stretch
+			end
 			b.ZOffset = z
 			b.Parent = holder
 			return b
@@ -413,7 +415,7 @@ function ElementFX.impact(el: string, pos: Vector3, normal: Vector3, body: boole
 		end
 	elseif el == "Metal" then
 		Fx.burst(t.flare, pos, normal, 1)
-		fling(pos + normal * 0.1, normal, body and 2 or 4)
+		fling(pos + normal * 0.1, (normal * 0.3 + Vector3.yAxis * 0.5).Unit, body and 2 or 4) -- up + aside, not back at the eye
 		if not body then
 			Fx.burst(t.chips, pos, normal, 3)
 			Fx.burst(t.dust, pos, normal, 1)

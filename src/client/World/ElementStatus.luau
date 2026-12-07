@@ -39,7 +39,7 @@ end
 local LIVE = {
 	frost = Fx.emitter({ Texture = "rbxassetid://13013256540", FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.25,
 		LightInfluence = 0.12, Color = ColorSequence.new(Color3.fromRGB(220, 244, 255)), Size = keys(0, 0.8, 1, 2.6),
-		Transparency = keys(0, 1, 0.25, 0.62, 1, 1), Lifetime = NumberRange.new(0.9, 1.4), Speed = NumberRange.new(0.4, 1.2),
+		Transparency = keys(0, 1, 0.25, 0.4, 1, 1), Lifetime = NumberRange.new(0.9, 1.4), Speed = NumberRange.new(0.4, 1.2),
 		SpreadAngle = Vector2.new(180, 180), Drag = 1.5, Acceleration = Vector3.new(0, -2.2, 0), Rotation = ANY,
 		RotSpeed = NumberRange.new(-30, 30), ZOffset = 0.6 }),
 	flakes = Fx.emitter({ Texture = "rbxassetid://109953014584937", LightEmission = 1, LightInfluence = 0, Brightness = 1.4, -- (grey on black)
@@ -48,8 +48,8 @@ local LIVE = {
 		Acceleration = Vector3.new(0, -3, 0), Rotation = ANY, RotSpeed = NumberRange.new(-120, 120), ZOffset = 0.6 }),
 	flame = Fx.emitter({ Texture = "rbxassetid://13344777062", FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.8,
 		LightInfluence = 0, Brightness = 1.5, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT),
-			ColorSequenceKeypoint.new(0.45, FIRE), ColorSequenceKeypoint.new(1, Color3.fromRGB(110, 32, 10)) }),
-		Size = keys(0, 0.9, 0.4, 1.9, 1, 0.7), Transparency = keys(0, 0.3, 0.15, 0.05, 0.8, 0.4, 1, 1),
+			ColorSequenceKeypoint.new(0.45, FIRE), ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 40, 30)) }),
+		Size = keys(0, 0.9, 0.4, 1.9, 1, 0.7), Transparency = keys(0, 0.3, 0.15, 0.05, 0.6, 0.4, 0.85, 1, 1, 1),
 		Lifetime = NumberRange.new(0.4, 0.7), Speed = NumberRange.new(0.3, 1), SpreadAngle = Vector2.new(10, 10),
 		Acceleration = Vector3.new(0, 9, 0), Drag = 1, ZOffset = 0.8, -- (drawn toward the camera: over the body, not in it)
 		Rotation = NumberRange.new(-20, 20), RotSpeed = NumberRange.new(-30, 30) }),
@@ -165,21 +165,45 @@ local function freeze(z: Model, st)
 			table.insert(st.shell, c)
 		end
 	end
-	if highlights < Quality.cap(MAX_HIGHLIGHTS, 3) then
-		highlights += 1
-		local hl = Instance.new("Highlight")
-		hl.DepthMode = Enum.HighlightDepthMode.Occluded
-		hl.FillColor, hl.FillTransparency = Color3.fromRGB(170, 228, 255), 0.4
-		hl.OutlineColor, hl.OutlineTransparency = Color3.fromRGB(225, 246, 255), 0.25
-		hl.Adornee = z
-		hl.Parent = Fx.folder
-		st.hl = hl
-	end
 	if root then
 		Fx.burst(BURST.mist, root.Position, Vector3.yAxis, 4)
 		Fx.burst(BURST.glints, root.Position, Vector3.yAxis, 8)
 		Sfx.play("ElemFreeze", root.Position)
 	end
+end
+
+-- the cold tint (one Highlight from a small shared budget): "chill" = a faint blue fill, "frozen" = solid ice
+local TINT = {
+	chill = { fill = 0.72, outline = 1 },
+	frozen = { fill = 0.4, outline = 0.25 },
+}
+local function tint(z: Model, st, mode: string?)
+	if st.tint == mode then
+		return
+	end
+	if not mode then
+		if st.hl then
+			st.hl:Destroy()
+			st.hl = nil
+			highlights -= 1
+		end
+		st.tint = nil
+		return
+	end
+	if not st.hl then
+		if highlights >= Quality.cap(MAX_HIGHLIGHTS, 3) then
+			return -- over budget: the emitters carry it
+		end
+		highlights += 1
+		local hl = Instance.new("Highlight")
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.FillColor, hl.OutlineColor = Color3.fromRGB(150, 215, 255), Color3.fromRGB(225, 246, 255)
+		hl.Adornee = z
+		hl.Parent = Fx.folder
+		st.hl = hl
+	end
+	st.hl.FillTransparency, st.hl.OutlineTransparency = TINT[mode].fill, TINT[mode].outline
+	st.tint = mode
 end
 
 local function thaw(z: Model, st, shatter: boolean)
@@ -188,11 +212,6 @@ local function thaw(z: Model, st, shatter: boolean)
 		c:Destroy()
 	end
 	table.clear(st.shell)
-	if st.hl then
-		st.hl:Destroy()
-		st.hl = nil
-		highlights -= 1
-	end
 	holdTracks(z, false, st)
 	local root = body(z)
 	if shatter and root then
@@ -206,6 +225,7 @@ local function clear(z: Model, st, shatter: boolean)
 	if st.frozen then
 		thaw(z, st, shatter)
 	end
+	tint(z, st, nil)
 	for key in st.emit do
 		dropEmitter(st, key)
 	end
@@ -276,6 +296,7 @@ local function step()
 		if st.frozen then
 			holdTracks(z, true, st)
 		end
+		tint(z, st, st.frozen and "frozen" or (chill and stacks >= 2) and "chill" or nil)
 		-- fire
 		if burning then
 			emitter(st, "flame", root, nil, true).Rate = Quality.cap(24, 8)

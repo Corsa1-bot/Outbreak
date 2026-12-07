@@ -70,7 +70,6 @@ local function menu()
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(660, 440),
 		BackgroundColor3 = Theme.Ink,
-		BackgroundTransparency = 0.06,
 		BorderSizePixel = 0,
 		Parent = gui,
 	}, {
@@ -80,7 +79,7 @@ local function menu()
 	local scale = new("UIScale", { Parent = window })
 	local function fit()
 		local view = workspace.CurrentCamera.ViewportSize
-		scale.Scale = math.clamp(math.min(view.Y * 0.9 / 440, view.X * 0.95 / 660, view.Y / 900), 0.55, 1.3)
+		scale.Scale = math.clamp(math.min(view.Y * 0.9 / 440, view.X * 0.95 / 660, view.Y / 800), 0.55, 1.3)
 	end
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 	fit()

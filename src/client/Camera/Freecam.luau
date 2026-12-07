@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ContextActionService = game:GetService("ContextActionService")
 local StarterGui = game:GetService("StarterGui")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local player = Players.LocalPlayer
 
@@ -150,6 +151,7 @@ function Freecam.set(v: boolean)
 		anchored = root
 		player:SetAttribute("CamOverride", true)
 		player:SetAttribute("InFreecam", true)
+		ProximityPromptService.Enabled = false -- E (fly up) would trigger the prompt the body stands at (the Vault Cell)
 		ContextActionService:BindActionAtPriority("AdminFreecam", sink, false, 3000, table.unpack(SINK))
 		RunService:BindToRenderStep("AdminFreecam", 2000, step)
 	else
@@ -164,6 +166,7 @@ function Freecam.set(v: boolean)
 		Freecam.setUiHidden(false)
 		player:SetAttribute("InFreecam", nil)
 		player:SetAttribute("CamOverride", nil)
+		ProximityPromptService.Enabled = true
 		camera.CameraType = Enum.CameraType.Custom
 		camera.FieldOfView = 70
 		UserInputService.MouseIconEnabled = true

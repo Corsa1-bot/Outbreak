@@ -503,29 +503,41 @@ local function ownMuzzle(gun: string): Vector3?
 end
 
 -- our own shot (Combat/Gun, after the Fire remote): shots = { {dir, hit, hitPos, ...} }, results = the first casts
+-- ONE tracer per trigger pull (user 2026-12-07: a Patriot burst drew 3 "in random directions ... dont do so many
+-- tracers"): the round nearest the crosshair, and at most one per TRACER_GAP (a burst / full-auto stream = one line)
+local TRACER_GAP = 0.25
+local tracerAt = setmetatable({}, { __mode = "k" }) -- shooter -> os.clock() of their last element tracer
+
+local function endOf(s, origin: Vector3, range: number): Vector3
+	-- the furthest zombie the round carried into (Metal's pierce), else the first hit, else out to range
+	local to = typeof(s[3]) == "Vector3" and s[3] or origin + s[1] * range
+	for k = 1, 4 do
+		if typeof(s[3 + 2 * k]) == "Vector3" then
+			to = s[3 + 2 * k]
+		end
+	end
+	return to
+end
+
 function ElementFX.own(gun: string, origin: Vector3, shots)
 	local el = ElementFX.of(player, gun)
-	if not el then
+	if not el or not shots[1] then
 		return
 	end
-	local from = ownMuzzle(gun) or origin
-	local range = math.min((Weapons[gun] and Weapons[gun].Range) or 200, 300)
-	for i, s in shots do
-		if i > 4 then
-			break -- a shotgun: 4 pellets' worth of trails is plenty
-		end
-		local dir = s[1]
-		-- the furthest zombie the round carried into (Metal's pierce), else the first hit, else out to range
-		local to = typeof(s[3]) == "Vector3" and s[3] or origin + dir * range
-		for k = 1, 4 do
-			if typeof(s[3 + 2 * k]) == "Vector3" then
-				to = s[3 + 2 * k]
+	local clock = os.clock()
+	if clock - (tracerAt[player] or -math.huge) >= TRACER_GAP then
+		tracerAt[player] = clock
+		local look = workspace.CurrentCamera.CFrame.LookVector
+		local best, bestDot = shots[1], -2
+		for _, s in shots do
+			local d = s[1]:Dot(look)
+			if d > bestDot then
+				best, bestDot = s, d
 			end
 		end
-		shotLook(el, from, to, true)
-	end
-	if shots[1] then
-		muzzle(el, from, shots[1][1])
+		local from = ownMuzzle(gun) or origin
+		shotLook(el, from, endOf(best, origin, math.min((Weapons[gun] and Weapons[gun].Range) or 200, 300)), true)
+		muzzle(el, from, best[1])
 	end
 	sound(SHOT_SOUND[el], 0.06)
 end
@@ -538,9 +550,15 @@ function ElementFX.shot(shooter: Instance?, gun: string?, from: Vector3, ends): 
 	end
 	local cam = workspace.CurrentCamera.CFrame.Position
 	local near = (from - cam).Magnitude < CULL
+	local clock = os.clock()
+	local line = clock - (tracerAt[shooter :: Instance] or -math.huge) >= TRACER_GAP -- one tracer per pull, as our own
 	for i, to in ends do
 		if typeof(to) == "Vector3" and i <= 4 then
-			shotLook(el, from, to, near)
+			if line then
+				line = false
+				tracerAt[shooter :: Instance] = clock
+				shotLook(el, from, to, near)
+			end
 			if near and (to - cam).Magnitude < CULL then
 				local d = (to - from)
 				ElementFX.impact(el, to, d.Magnitude > 0.01 and -d.Unit or Vector3.yAxis, false)

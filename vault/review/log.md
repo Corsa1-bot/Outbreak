@@ -58,3 +58,4 @@
 - 2026-12-07 element rounds (own check, not a user complaint): flames hidden inside bodies, Glass ice black at night, own trail from the eye invisible -> lessons/vfx.md; review/vfx.md V14.
 - 2026-12-07 user: Ice/Metal shot sounds annoying; Ice muzzle particles too big + black squares; freeze too short; tracers linger too long + too thick -> lessons/sound.md, lessons/vfx.md, review/vfx.md V15.
 - 2026-12-07 user: Fire hit landing looked like a still image -> lessons/vfx.md, review/vfx.md V16.
+- 2026-12-07 user: Patriot element tracers x3 in random directions -> lessons/vfx.md, review/vfx.md V17.

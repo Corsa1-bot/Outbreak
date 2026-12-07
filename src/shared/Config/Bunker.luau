@@ -17,7 +17,4 @@ return {
 	SirenGap = { 16, 24 },
 	-- the health bar shows within this distance of the door (power on, door intact)
 	BarRange = 80,
-	-- Pack-a-Punch placeholder in the room (user: "dont create the pack a punch actual model yet"): E buys the held
-	-- weapon's next Weapons.Levels level; price by the level it goes to
-	PapCost = { [2] = 5000, [3] = 15000 },
 }

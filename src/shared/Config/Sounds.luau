@@ -263,6 +263,16 @@ return {
 	BossCleared = { Id = 9126008046, Volume = 0.8, Pitch = 1, Group = "Music" },
 	BossMusic = { Id = 1839689890, Volume = 0.45, Loop = true, Group = "Music" },
 	BloaterPop = { Id = 9119229504, Volume = 0.9, Pitch = 0.8, Vary = 0.08 },
+	-- Vault Cell upgrade machine (World/VaultCell, user 2026-12-06 "custom sound"): a heavy slam + the bolts ratcheting
+	-- home as the door shuts, a cold air-release hiss with the ice dust, a deep resonant hum + a pulsing energy field
+	-- while it works, ticks over the last 3 s, then the hiss, the reveal swell and a thunk as it opens
+	VaultSlam = { Id = 9120371230, Volume = 0.9, Pitch = 0.55, Vary = 0.02, Length = 1.0, Near = 10, Far = 90 },
+	VaultBolts = { Id = 9117881537, Volume = 0.55, Pitch = 0.8, Vary = 0.03, Length = 0.8, Near = 8, Far = 70 },
+	VaultHiss = { Id = 9116496074, Volume = 0.6, Pitch = 0.9, Vary = 0.04, Length = 2.6, Near = 8, Far = 70 },
+	VaultHum = { Id = 9125674114, Volume = 0.55, Pitch = 0.9, Near = 8, Far = 60 },
+	VaultField = { Id = 9114330786, Volume = 0.35, Pitch = 1, Near = 6, Far = 50 },
+	VaultTick = { Id = 9119717529, Volume = 0.35, Pitch = 1.7, Vary = 0.01, Near = 6, Far = 40 },
+	VaultDone = { Id = 9125635650, Volume = 0.7, Pitch = 0.95, Vary = 0.02, Near = 10, Far = 90 },
 	GasHiss = { Id = 9113045715, Volume = 0.5, Pitch = 0.7, Vary = 0.08 },
 	Ricochet = { Id = 9119651984, Volume = 0.5, Pitch = 1.1, Vary = 0.12 },
 	BoneCrack = { Id = 9119559518, Volume = 0.7, Pitch = 1, Vary = 0.1 },

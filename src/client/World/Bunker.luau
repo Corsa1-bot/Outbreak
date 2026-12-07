@@ -460,33 +460,6 @@ local function breach(fresh: boolean)
 	end)
 end
 
--- PACK-A-PUNCH (placeholder): the prompt shows this player's price for the weapon in hand (attrs set locally)
-local function papPrompt(): ProximityPrompt?
-	local machine = state.root and state.root:FindFirstChild("PackAPunch")
-	return machine and machine:FindFirstChildWhichIsA("ProximityPrompt", true)
-end
-local function papRefresh()
-	local prompt = papPrompt()
-	if not prompt then
-		return
-	end
-	local name = player:GetAttribute("Weapon")
-	local level = type(name) == "string" and name ~= "" and (player:GetAttribute("Level_" .. name) or 1)
-	local cost = level and Config.PapCost[level + 1]
-	prompt:SetAttribute("Cost", cost)
-	prompt:SetAttribute("Label", cost and "UPGRADE WEAPON" or "MAX LEVEL")
-	prompt.ObjectText = cost and ("PACK-A-PUNCH " .. (level + 1 == 2 and "II" or "III")) or "FULLY UPGRADED"
-end
-local papWatch = nil
-local function watchWeapon()
-	if papWatch then
-		papWatch:Disconnect()
-	end
-	local name = player:GetAttribute("Weapon")
-	papWatch = type(name) == "string" and name ~= "" and player:GetAttributeChangedSignal("Level_" .. name):Connect(papRefresh) or nil
-	papRefresh()
-end
-
 -- STATE ---------------------------------------------------------------------------------------------------------------
 local function acquire()
 	local level = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
@@ -514,11 +487,6 @@ local function acquire()
 			end
 		end
 	end
-	local prompt = papPrompt()
-	if prompt and prompt ~= state.pap then
-		state.pap = prompt
-		papRefresh()
-	end
 	if root then
 		for _, b in root:GetChildren() do
 			if b.Name == "Beacon" and b:IsA("Model") and not state.beacons[b] then
@@ -535,13 +503,8 @@ function Bunker.start()
 		end
 		if data.kind == "Radio" and LINES[data.key] then
 			RoundIntro.radio(LINES[data.key])
-		elseif data.kind == "Pap" and typeof(data.at) == "Vector3" then
-			Sfx.play("BoxReveal", data.at) -- (placeholder upgrade cue until the real machine has its own)
-			Fx.burst(sparks, data.at + Vector3.new(0, 2.5, 0), Vector3.yAxis, 24)
 		end
 	end)
-	player:GetAttributeChangedSignal("Weapon"):Connect(watchWeapon)
-	watchWeapon()
 	workspace:GetAttributeChangedSignal("BunkerAlarm"):Connect(function()
 		if workspace:GetAttribute("BunkerAlarm") then
 			sirenLoop()

@@ -154,7 +154,7 @@ function Combat.give(player, name: string, slot: number)
 		if player:GetAttribute("Weapon") == old then
 			player:SetAttribute("Weapon", "") -- dropped: nothing to park
 		end
-		for _, k in { "Mag_", "Reserve_", "Kills_", "Level_", "Fuel_" } do
+		for _, k in { "Mag_", "Reserve_", "Kills_", "Level_", "Fuel_", "Cell_", "Element_", "Perk2_", "Perk3_" } do
 			player:SetAttribute(k .. old, nil)
 		end
 		clearAttachments(player, old)
@@ -216,7 +216,7 @@ end
 
 function Combat.loadout(player)
 	for name in Weapons do
-		for _, k in { "Mag_", "Reserve_", "Kills_", "Level_", "Fuel_" } do
+		for _, k in { "Mag_", "Reserve_", "Kills_", "Level_", "Fuel_", "Cell_", "Element_", "Perk2_", "Perk3_" } do
 			player:SetAttribute(k .. name, nil)
 		end
 		if Attachments.Guns[name] then
@@ -232,7 +232,7 @@ function Combat.loadout(player)
 	Combat.give(player, start, 1)
 end
 
--- Pack-a-Punch (Services/Bunker): the held weapon's next Weapons.Levels level now (a gun's mag grows with it, and it
+-- (unused since the Vault Cell replaced the bunker placeholder 2026-12-06; kept for when tiers get stats) The held weapon's next Weapons.Levels level now (a gun's mag grows with it, and it
 -- comes back full). False if it is already at the top.
 function Combat.levelUp(player, name: string): boolean
 	local level = player:GetAttribute("Level_" .. name) or 1

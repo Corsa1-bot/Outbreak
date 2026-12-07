@@ -1,0 +1,602 @@
+-- The Vault Cell's looks (Services/VaultCell runs the use; Config/VaultCell the timings). Everything follows the
+-- machine's attrs, so a late joiner sees the right moment:
+--   Idle: the round door stands OPEN, the tray out, the coolant low and icy, the screen says INSERT WEAPON.
+--   Choosing: the screen asks for the pick, the lamp blinks.
+--   Working (from StartAt): the gun lies on the tray, the tray slides in and the door swings shut -> SLAM, the bolts
+--   ratchet home and COLD ICE DUST bursts out of the round seam; then the timer runs on the screen while the coolant
+--   tubes fill in the element's colour, the porthole and the seam glow it, frost leaks from the seam, the amber lamp
+--   spins, the hum + energy field play; then the door swings open in a cold fog blast with an element-coloured shock
+--   shimmer, sparks and a flash, the tray slides out and the upgraded gun rests on it glowing for ShowTime s.
+-- The prompt is set per player here (price for the gun in hand, hidden while the machine is busy).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config.VaultCell)
+local Sfx = require(script.Parent.Parent.FX.Sfx)
+local Fx = require(script.Parent.Parent.FX.Fx)
+local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
+
+local VaultCell = {}
+
+local player = Players.LocalPlayer
+local OPEN = math.rad(105) -- the door's resting swing
+local ICE = Color3.fromRGB(143, 227, 255)
+local AMBER = Color3.fromRGB(255, 160, 48)
+local ROMAN = { "I", "II", "III" }
+local IDLE_FILL = 0.14
+local SEAL_R = 1.5 -- the door seam's radius when the kit has no SealRing size
+local SEAM_POINTS = 24
+
+-- cold dust: soft white-blue smoke that sinks (cold air), and glitter flecks
+local DUST = Fx.emitter({
+	Color = ColorSequence.new(Color3.fromRGB(236, 248, 255), Color3.fromRGB(176, 214, 236)),
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 2.6) }),
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.4, 0.55), NumberSequenceKeypoint.new(1, 1) }),
+	Lifetime = NumberRange.new(1.2, 2.4), Speed = NumberRange.new(2.5, 6), Drag = 3.2, SpreadAngle = Vector2.new(22, 22),
+	Acceleration = Vector3.new(0, -1.6, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40),
+	LightEmission = 0.12, LightInfluence = 0.6,
+})
+local GLITTER = Fx.emitter({
+	Texture = "rbxasset://textures/particles/sparkles_main.dds",
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.18), NumberSequenceKeypoint.new(1, 0) }),
+	Transparency = NumberSequence.new(0.1, 1), Lifetime = NumberRange.new(0.6, 1.3), Speed = NumberRange.new(2, 7),
+	Drag = 2, SpreadAngle = Vector2.new(35, 35), Acceleration = Vector3.new(0, -2, 0), LightEmission = 1, LightInfluence = 0,
+})
+local SPARKS = Fx.emitter({
+	Texture = "rbxasset://textures/particles/sparkles_main.dds",
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0) }),
+	Transparency = NumberSequence.new(0, 1), Lifetime = NumberRange.new(0.4, 0.9), Speed = NumberRange.new(10, 22),
+	Drag = 4, SpreadAngle = Vector2.new(70, 70), Acceleration = Vector3.new(0, -20, 0), LightEmission = 1, LightInfluence = 0,
+})
+local BUBBLES = Fx.emitter({
+	Texture = "rbxasset://textures/particles/sparkles_main.dds",
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.08), NumberSequenceKeypoint.new(1, 0.14) }),
+	Transparency = NumberSequence.new(0.2, 1), Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(1.5, 3),
+	SpreadAngle = Vector2.new(6, 6), LightEmission = 1, LightInfluence = 0, LockedToPart = false,
+})
+
+local m -- state for the machine we drive, see acquire()
+
+local function elementColor(): Color3
+	local e = m and Config.Elements[m.model:GetAttribute("Element") or ""]
+	return e and e.Color or ICE
+end
+
+local function serverNow()
+	return workspace:GetServerTimeNow()
+end
+
+-- PROMPT --------------------------------------------------------------------------------------------------------------
+local function refreshPrompt()
+	local prompt = m and m.prompt
+	if not prompt then
+		return
+	end
+	prompt.Enabled = m.model:GetAttribute("State") == "Idle"
+	local gun = player:GetAttribute("Weapon")
+	local mine = type(gun) == "string" and gun ~= "" and (player:GetAttribute("Slot1") == gun or player:GetAttribute("Slot2") == gun)
+	local times = mine and (player:GetAttribute("Cell_" .. gun) or 0) or nil
+	local cost = times and Config.Costs[times + 1]
+	prompt:SetAttribute("Cost", cost)
+	if not mine then
+		prompt:SetAttribute("Label", "HOLD A GUN")
+		prompt.ObjectText = "VAULT CELL"
+	elseif not cost then
+		prompt:SetAttribute("Label", "FULLY UPGRADED")
+		prompt.ObjectText = "VAULT CELL III"
+	else
+		prompt:SetAttribute("Label", times == 0 and "INSERT WEAPON" or "UPGRADE AGAIN")
+		prompt.ObjectText = "VAULT CELL " .. ROMAN[times + 1]
+	end
+end
+
+local cellWatch
+local function watchGun()
+	if cellWatch then
+		cellWatch:Disconnect()
+		cellWatch = nil
+	end
+	local gun = player:GetAttribute("Weapon")
+	if type(gun) == "string" and gun ~= "" then
+		cellWatch = player:GetAttributeChangedSignal("Cell_" .. gun):Connect(refreshPrompt)
+	end
+	refreshPrompt()
+end
+
+-- BUILD THE CLIENT BITS -----------------------------------------------------------------------------------------------
+local function anchorAll(model: Model)
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
+		end
+	end
+end
+
+local function attr(name: string, default: Vector3): Vector3
+	local v = m.model:GetAttribute("M_" .. name)
+	return typeof(v) == "Vector3" and v or default
+end
+
+local function setupScreen()
+	local face = m.model:FindFirstChild("ScreenFace", true)
+	if not (face and face:IsA("BasePart")) then
+		return
+	end
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "VaultScreen"
+	gui.Face = Enum.NormalId.Front
+	gui.LightInfluence = 0
+	gui.Brightness = 2
+	gui.CanvasSize = Vector2.new(320, 140)
+	gui.Adornee = face
+	gui.Parent = face
+	local function label(y, h, size)
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.Position, l.Size = UDim2.fromOffset(0, y), UDim2.new(1, 0, 0, h)
+		l.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
+		l.TextSize = size
+		l.TextColor3 = ICE
+		l.Parent = gui
+		return l
+	end
+	m.screenBig = label(18, 80, 74)
+	m.screenSmall = label(98, 30, 24)
+end
+
+local function setupSeam()
+	-- emitters spaced round the door seam, each pointing outward and a little forward
+	local centre = attr("SealRing", attr("Bore", Vector3.new(0, 3.3, -1.9)))
+	m.seam = {}
+	for i = 1, SEAM_POINTS do
+		local a = (i - 1) / SEAM_POINTS * math.pi * 2
+		local radial = Vector3.new(math.cos(a), math.sin(a), 0)
+		local local_ = centre + radial * SEAL_R + Vector3.new(0, 0, -0.1)
+		local dir = (radial + Vector3.new(0, 0, -0.6)).Unit
+		local att = Instance.new("Attachment")
+		att.Parent = Fx.host
+		att.WorldCFrame = Fx.facing(m.at * local_, m.at:VectorToWorldSpace(dir))
+		local dust, glitter = DUST:Clone(), GLITTER:Clone()
+		dust.Parent, glitter.Parent = att, att
+		table.insert(m.seam, { att = att, dust = dust, glitter = glitter })
+	end
+	-- the fog blast out of the bore when it opens
+	local bore = Instance.new("Attachment")
+	bore.Parent = Fx.host
+	bore.WorldCFrame = Fx.facing(m.at * (centre + Vector3.new(0, 0, -0.3)), -m.at.LookVector)
+	local fog = DUST:Clone()
+	fog.Speed, fog.SpreadAngle, fog.Lifetime = NumberRange.new(4, 9), Vector2.new(30, 30), NumberRange.new(1.6, 3)
+	fog.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 4) })
+	fog.Parent = bore
+	local sparks = SPARKS:Clone()
+	sparks.Parent = bore
+	m.bore = { att = bore, fog = fog, sparks = sparks, centre = centre }
+	-- the light inside the bore (through the porthole and the seam while it works; the flash when it opens)
+	local inner = Instance.new("Attachment")
+	inner.Parent = Fx.host
+	inner.WorldPosition = m.at * (centre + Vector3.new(0, 0, 0.8))
+	local light = Instance.new("PointLight")
+	light.Range, light.Brightness, light.Shadows, light.Enabled = 12, 0, false, true
+	light.Parent = inner
+	m.light = light
+	m.extras = { bore, inner }
+end
+
+local function setupTubes()
+	m.fills = {}
+	for _, name in { "FillL", "FillR" } do
+		local g = m.model:FindFirstChild(name)
+		local p = g and g:FindFirstChildWhichIsA("BasePart")
+		if p then
+			local axis = p.Shape == Enum.PartType.Cylinder and p.CFrame.RightVector or p.CFrame.UpVector
+			local up = axis.Y < 0 and -axis or axis
+			local len = p.Shape == Enum.PartType.Cylinder and p.Size.X or p.Size.Y
+			local att = Instance.new("Attachment")
+			att.Parent = Fx.host
+			att.WorldCFrame = Fx.facing(p.Position - up * (len / 2 - 0.1), up)
+			local bubbles = BUBBLES:Clone()
+			bubbles.Lifetime = NumberRange.new(len / 2.5 * 0.8, len / 2.5)
+			bubbles.Parent = att
+			table.insert(m.fills, { part = p, home = p.CFrame, size = p.Size, up = up, len = len, cyl = p.Shape == Enum.PartType.Cylinder, bubbles = bubbles, att = att })
+			table.insert(m.extras, att)
+		end
+	end
+end
+
+local function setFill(f: number, color: Color3)
+	for _, t in m.fills do
+		local h = math.max(t.len * f, 0.02)
+		t.part.Size = if t.cyl then Vector3.new(h, t.size.Y, t.size.Z) else Vector3.new(t.size.X, h, t.size.Z)
+		t.part.CFrame = t.home + t.up * ((h - t.len) / 2)
+		t.part.Color = color
+		t.part.Transparency = f < 0.005 and 1 or 0.15
+	end
+end
+
+local function makeGun(gun: string?)
+	if m.gun then
+		m.gun:Destroy()
+		m.gun = nil
+	end
+	local weapons = ReplicatedStorage:FindFirstChild("Models") and ReplicatedStorage.Models:FindFirstChild("Weapons")
+	local src = weapons and type(gun) == "string" and weapons:FindFirstChild(gun)
+	if not (src and src:IsA("Model")) then
+		return
+	end
+	local g = src:Clone()
+	anchorAll(g)
+	local _, size = g:GetBoundingBox()
+	local longest = math.max(size.X, size.Y, size.Z)
+	if longest > 2.5 then
+		g:ScaleTo(g:GetScale() * 2.5 / longest)
+	end
+	-- lying on its side on the tray, muzzle into the bore (machine +Z = the gun's -Z turned round)
+	local box, pivot = g:GetBoundingBox()
+	m.gunOffset = box:ToObjectSpace(pivot)
+	m.gunRest = attr("GunRest", Vector3.new(0, 2.95, -2.3))
+	g.Parent = Fx.folder
+	local hl = Instance.new("Highlight")
+	hl.FillTransparency, hl.OutlineTransparency = 1, 1
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Parent = g
+	m.gun, m.gunGlow = g, hl
+end
+
+local function placeGun(trayShift: number)
+	if not m.gun then
+		return
+	end
+	local cf = m.at * CFrame.new(m.gunRest + Vector3.new(0, 0, trayShift)) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, math.rad(90))
+	m.gun:PivotTo(cf * m.gunOffset)
+end
+
+-- POSES ---------------------------------------------------------------------------------------------------------------
+local function ease(u: number): number
+	u = math.clamp(u, 0, 1)
+	return u * u * (3 - 2 * u)
+end
+
+local function doorAngle(open01: number)
+	if m.door then
+		m.door:PivotTo(m.doorHome * CFrame.Angles(0, m.doorSign * OPEN * open01, 0))
+	end
+end
+
+local function trayIn(in01: number): number
+	local shift = m.trayDepth * in01
+	if m.tray then
+		m.tray:PivotTo(m.trayHome * CFrame.new(0, 0, shift))
+	end
+	return shift
+end
+
+local function setPorthole(color: Color3?, on: boolean)
+	for _, p in m.portholes do
+		p.Material = on and Enum.Material.Neon or Enum.Material.Glass
+		p.Color = on and color or p:GetAttribute("HomeColor")
+		p.Transparency = on and 0.2 or 0.55
+	end
+end
+
+local function idlePose()
+	doorAngle(1)
+	trayIn(0)
+	setFill(IDLE_FILL, ICE)
+	setPorthole(nil, false)
+	m.light.Brightness = 0
+	for _, s in m.seam do
+		s.dust.Rate = 0
+		s.dust.Enabled = false
+	end
+	for _, t in m.fills do
+		t.bubbles.Enabled = false
+	end
+	if m.gun then
+		m.gun:Destroy()
+		m.gun = nil
+	end
+	if m.lamp then
+		m.lamp:PivotTo(m.lampHome)
+	end
+	m.lampLight.Enabled = false
+	if m.screenBig then
+		m.screenBig.Text, m.screenBig.TextColor3 = "READY", ICE
+		m.screenSmall.Text = "INSERT WEAPON"
+	end
+end
+
+-- one-shots, fired as the clock crosses them
+local function slam()
+	local col = elementColor()
+	Sfx.play("VaultSlam", m.bore.att)
+	Sfx.play("VaultBolts", m.bore.att)
+	Sfx.play("VaultHiss", m.bore.att)
+	for _, s in m.seam do
+		s.dust:Emit(5)
+		s.glitter.Color = ColorSequence.new(col)
+		s.glitter:Emit(3)
+	end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if root and (root.Position - m.at.Position).Magnitude < 16 then
+		FirstPerson.kick(1.4, 0, 0.6)
+	end
+	m.hum = Sfx.loop("VaultHum", m.bore.att)
+	m.field = Sfx.loop("VaultField", m.bore.att)
+end
+
+local function stopLoops()
+	for _, k in { "hum", "field" } do
+		if m[k] then
+			m[k]:Destroy()
+			m[k] = nil
+		end
+	end
+end
+
+local function blast()
+	local col = elementColor()
+	stopLoops()
+	Sfx.play("VaultHiss", m.bore.att)
+	Sfx.play("VaultDone", m.bore.att)
+	Sfx.play("VaultBolts", m.bore.att)
+	m.bore.fog:Emit(40)
+	m.bore.sparks.Color = ColorSequence.new(col)
+	m.bore.sparks:Emit(60)
+	for _, s in m.seam do
+		s.dust:Emit(8)
+		s.glitter.Color = ColorSequence.new(col)
+		s.glitter:Emit(4)
+	end
+	-- the shock shimmer: a force-field ball that swells out of the bore and fades
+	local ball = Instance.new("Part")
+	ball.Shape = Enum.PartType.Ball
+	ball.Material = Enum.Material.ForceField
+	ball.Color = col
+	ball.Anchored, ball.CanCollide, ball.CanTouch, ball.CanQuery, ball.CastShadow = true, false, false, false, false
+	ball.Size = Vector3.one * 2
+	ball.CFrame = m.at * CFrame.new(m.bore.centre)
+	ball.Parent = Fx.folder
+	local t0 = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local u = (os.clock() - t0) / 0.6
+		if u >= 1 then
+			conn:Disconnect()
+			ball:Destroy()
+			return
+		end
+		ball.Size = Vector3.one * (2 + 14 * (1 - (1 - u) ^ 3))
+		ball.Transparency = u
+	end)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if root and (root.Position - m.at.Position).Magnitude < 16 then
+		FirstPerson.kick(2, 0, -0.8)
+	end
+end
+
+local function tick()
+	Sfx.play("VaultTick", m.bore.att)
+	if m.screenBig then
+		m.screenBig.TextSize = 86
+		task.delay(0.12, function()
+			if m and m.screenBig then
+				m.screenBig.TextSize = 74
+			end
+		end)
+	end
+end
+
+local function step()
+	if not m or not m.model.Parent then
+		return
+	end
+	local state = m.model:GetAttribute("State")
+	local now = os.clock()
+	-- the lamp: spins while busy, blinks while someone chooses
+	if m.lamp then
+		local busy = state == "Working"
+		m.lampAngle = (m.lampAngle or 0) + (busy and 5 or 0) * (now - (m.lastStep or now))
+		m.lamp:PivotTo(m.lampHome * CFrame.Angles(0, m.lampAngle, 0))
+		m.lampLight.Enabled = busy or (state == "Choosing" and now % 0.8 < 0.4)
+	end
+	m.lastStep = now
+	if state ~= "Working" then
+		return
+	end
+	local D, Wk, S = Config.DoorTime, Config.Work, Config.ShowTime
+	local t = serverNow() - (m.model:GetAttribute("StartAt") or serverNow())
+	local last = m.lastT or -1
+	m.lastT = t
+	local col = elementColor()
+	if t < D then
+		-- tray in, then the door swings shut (accelerating into the slam)
+		local shift = trayIn(ease(t / (D * 0.6)))
+		placeGun(shift)
+		local u = math.clamp((t - D * 0.3) / (D * 0.7), 0, 1)
+		doorAngle(1 - u * u)
+		setFill(IDLE_FILL, ICE)
+	elseif t < D + Wk then
+		if last < D then
+			doorAngle(0)
+			placeGun(trayIn(1))
+			if last >= 0 and t - D < 0.5 then
+				slam()
+			elseif not m.hum then
+				m.hum = Sfx.loop("VaultHum", m.bore.att)
+			end
+			setPorthole(col, true)
+			for _, s in m.seam do
+				s.dust.Rate, s.dust.Enabled = 1.2, true
+			end
+			for _, f in m.fills do
+				f.bubbles.Color, f.bubbles.Rate, f.bubbles.Enabled = ColorSequence.new(col:Lerp(Color3.new(1, 1, 1), 0.5)), 6, true
+			end
+		end
+		local w = (t - D) / Wk
+		setFill(IDLE_FILL + (1 - IDLE_FILL) * ease(w), ICE:Lerp(col, math.min(w * 3, 1)))
+		m.light.Color = col
+		m.light.Brightness = 1.6 + math.sin(now * 9) * 0.6 + w * 1.5
+		local left = math.ceil(D + Wk - t)
+		if m.screenBig then
+			m.screenBig.Text = ("00:%02d"):format(math.max(left, 0))
+			m.screenBig.TextColor3 = col
+			m.screenSmall.Text = "UPGRADING " .. tostring(m.model:GetAttribute("Gun") or ""):upper()
+		end
+		if left <= 3 and math.ceil(D + Wk - last) ~= left and last >= D then
+			tick()
+		end
+	elseif t < D * 2 + Wk + S then
+		local o = t - D - Wk
+		if last < D + Wk then
+			for _, s in m.seam do
+				s.dust.Enabled = false
+			end
+			for _, f in m.fills do
+				f.bubbles.Enabled = false
+			end
+			setPorthole(nil, false)
+			if last >= 0 and o < 0.5 then
+				blast()
+				m.light.Brightness = 7
+			else
+				stopLoops()
+			end
+			if m.gunGlow then
+				m.gunGlow.OutlineColor, m.gunGlow.FillColor = col, col
+				m.gunGlow.OutlineTransparency, m.gunGlow.FillTransparency = 0, 0.7
+			end
+		end
+		doorAngle(1 - (1 - math.clamp(o / D, 0, 1)) ^ 2)
+		placeGun(trayIn(1 - ease((o - D * 0.4) / (D * 0.6))))
+		m.light.Brightness = math.max(m.light.Brightness - 0.12, 0)
+		local drain = math.clamp((o - D) / S, 0, 1)
+		setFill(1 - (1 - IDLE_FILL) * drain, col:Lerp(ICE, drain))
+		if m.gunGlow then
+			m.gunGlow.FillTransparency = 0.6 + 0.3 * math.sin(now * 6)
+		end
+		if m.screenBig then
+			m.screenBig.Text, m.screenBig.TextColor3 = "DONE", col
+			m.screenSmall.Text = ("%s · %s"):format(tostring(m.model:GetAttribute("Gun") or ""):upper(),
+				tostring(m.model:GetAttribute("Pick") or ""):upper())
+		end
+	end
+end
+
+local function onState()
+	if not m then
+		return
+	end
+	refreshPrompt()
+	local state = m.model:GetAttribute("State")
+	if state == "Idle" or state == nil then
+		stopLoops()
+		m.lastT = nil
+		idlePose()
+	elseif state == "Choosing" then
+		if m.screenBig then
+			m.screenBig.Text, m.screenBig.TextColor3 = "SELECT", AMBER
+			m.screenSmall.Text = (m.model:GetAttribute("Tier") or 1) == 1 and "CHOOSE AN ELEMENT" or "CHOOSE AN ADDITION"
+		end
+	elseif state == "Working" then
+		m.lastT = nil
+		makeGun(m.model:GetAttribute("Gun"))
+		placeGun(0)
+	end
+end
+
+local function release()
+	if not m then
+		return
+	end
+	stopLoops()
+	for _, c in m.conns do
+		c:Disconnect()
+	end
+	for _, s in m.seam or {} do
+		s.att:Destroy()
+	end
+	for _, a in m.extras or {} do
+		a:Destroy()
+	end
+	if m.gun then
+		m.gun:Destroy()
+	end
+	m = nil
+end
+
+local function acquire()
+	local level = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
+	local structure = level and level:FindFirstChild("Structure")
+	local bunker = structure and structure:FindFirstChild("Bunker")
+	local model = bunker and bunker:FindFirstChild("VaultCell")
+	if m and m.model == model then
+		return
+	end
+	release()
+	if not (model and model:FindFirstChild("Collider") and model:FindFirstChild("Door")) then
+		return
+	end
+	local at = model.WorldPivot
+	m = { model = model, at = at, conns = {}, portholes = {} }
+	m.prompt = model:FindFirstChildWhichIsA("ProximityPrompt", true)
+	m.door = model:FindFirstChild("Door")
+	m.tray = model:FindFirstChild("Tray")
+	m.lamp = model:FindFirstChild("Lamp")
+	m.doorHome = m.door.WorldPivot
+	m.trayHome = m.tray and m.tray.WorldPivot or CFrame.identity
+	m.lampHome = m.lamp and m.lamp.WorldPivot or CFrame.identity
+	m.trayDepth = math.max(attr("GunIn", Vector3.zero).Z - attr("GunRest", Vector3.zero).Z, 0)
+	if m.trayDepth < 0.5 then
+		m.trayDepth = 2.4
+	end
+	-- the door swings so its free edge comes forward (machine -Z)
+	local centre = m.doorHome:PointToObjectSpace((m.door:GetBoundingBox()).Position)
+	local function frontZ(sign)
+		local p = m.doorHome * CFrame.Angles(0, sign * OPEN, 0) * centre
+		return at:PointToObjectSpace(p).Z
+	end
+	m.doorSign = frontZ(1) < frontZ(-1) and 1 or -1
+	for _, p in m.door:GetDescendants() do
+		if p:IsA("BasePart") and p:GetAttribute("Slot") == "Glass" then
+			p:SetAttribute("HomeColor", p.Color)
+			table.insert(m.portholes, p)
+		end
+	end
+	-- the lamp's light
+	local lampPart = m.lamp and m.lamp:FindFirstChildWhichIsA("BasePart")
+	local spot = Instance.new("SpotLight")
+	spot.Color, spot.Brightness, spot.Range, spot.Angle, spot.Face, spot.Shadows = AMBER, 4, 22, 50, Enum.NormalId.Front, false
+	spot.Enabled = false
+	spot.Parent = lampPart or model.Collider
+	m.lampLight = spot
+	setupSeam()
+	setupTubes()
+	setupScreen()
+	table.insert(m.conns, model:GetAttributeChangedSignal("State"):Connect(onState))
+	table.insert(m.conns, model.AncestryChanged:Connect(function()
+		if not model:IsDescendantOf(workspace) then
+			release()
+		end
+	end))
+	onState()
+end
+
+function VaultCell.start()
+	task.spawn(function()
+		while true do
+			acquire()
+			task.wait(1)
+		end
+	end)
+	RunService.RenderStepped:Connect(step)
+	player:GetAttributeChangedSignal("Weapon"):Connect(watchGun)
+	for _, name in { "Slot1", "Slot2", "Points" } do
+		player:GetAttributeChangedSignal(name):Connect(refreshPrompt)
+	end
+	watchGun()
+end
+
+return VaultCell

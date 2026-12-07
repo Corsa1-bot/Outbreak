@@ -49,3 +49,4 @@
 - 2026-12-05 holo v1 (lead): the holo read heavy in ADS (thick frame, small window) and a tall cube from the side; the reviewer later caught the MG optic overhang and the refit-while-scoped hide. -> F13.
 - 2026-12-06 first person + sounds (user): no gun or arms in first person on loading into the map (a panel open across the spawn hand-back; only 3 of 6 flags refreshed); suppressor = a pitched copy of the shot ("terrible"), bunker alarm "mellow", bunker radio calls "too AI" (choppy sentences). -> F14.
 - 2026-12-06 stale body (user): their own character stood in the diner after a new round, client-only (server had destroyed it; 2 copies by game over, hp 100, crouched, pitch -80, karambit). Not reproduced; swept + logged (World/StaleBody).
+- 2026-12-07 Vault Cell (user): machine faced the back wall (should face the stairs); invisible walls at the bunker stair foot (shaft wall/ceiling boxes 5 studs into the room) -> map F10, F11.

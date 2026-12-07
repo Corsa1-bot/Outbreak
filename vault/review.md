@@ -11,6 +11,7 @@ The `playtest-reviewer` judges a build the way the user does: as a player in Pla
    | Viewmodel, reloads, melee, GRIPS, FX/Others poses | review/anim.md |
    | sounds, camera feel, hits, ragdolls, net, footsteps | review/feel.md |
    | UI, menus, previews, skins, gloves, effects | review/ui.md |
+   | FX/, World/*FX, emitters, beams, effect lights | review/vfx.md |
    Read only those (+ the matching vault/lessons/ topics). Never walk a whole map for a non-map change.
 2. Re-review rounds re-check ONLY the previous FAIL findings + whatever the fix touched; passed checks stay passed unless the fix touched them. The full map walk is only for a map task's final PASS.
 

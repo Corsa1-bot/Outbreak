@@ -25,31 +25,33 @@
   .cell { position: fixed; box-sizing: border-box; padding: 10px 12px; font-size: 11px; letter-spacing: .06em; color: #7f8a95; border-right: 1px solid #171b20; border-bottom: 1px solid #171b20; pointer-events: none; }
   .cell b { display: block; color: #d6e6f2; font-size: 12px; letter-spacing: .14em; margin-bottom: 2px; }
   .cell .check { position: absolute; left: 12px; right: 12px; bottom: 8px; font-size: 10px; color: #6d7984; letter-spacing: .02em; text-wrap: pretty; }
-  #tt { position: fixed; right: 12px; bottom: 10px; z-index: 2; background: #141a20; color: #d6e6f2; border: 1px solid #2a3440; font: inherit; font-size: 11px; letter-spacing: .1em; padding: 6px 10px; cursor: pointer; }
-  #tt[aria-pressed="true"] { background: #2a4a66; }
+  #ui { position: fixed; right: 12px; bottom: 10px; z-index: 2; display: flex; gap: 6px; }
+  #ui button { background: #141a20; color: #d6e6f2; border: 1px solid #2a3440; font: inherit; font-size: 11px; letter-spacing: .1em; padding: 6px 10px; cursor: pointer; }
+  #ui button:hover { border-color: #4a6a86; }
+  #ui button[aria-pressed="true"] { background: #2a4a66; }
 </style>
 </head>
 <body>
 <div id="wrap"></div>
-<button id="tt" aria-pressed="false">TURNTABLE</button>
+<div id="ui"></div>
 <script type="module">
   import * as THREE from 'three';
-  import { KIT, GUNS } from './vault-dress-ice.js';
-  const RAKE = -0.26;
-  const AX = new THREE.Vector3(1, 0, 0);
-  const toGrip = (p) => p.clone().applyAxisAngle(AX, -RAKE);
-  const ROWS = [{
-    name: 'Pistol', gun: GUNS.Pistol, dress: KIT.IceDress_Pistol, budget: [20, 45, 80],
-    zones: [
-      ['sight band', p => Math.abs(p.x) < 0.03 && p.y > 0.186 && p.z > -0.44 && p.z < 0.11],
-      ['bore', p => Math.hypot(p.x, p.y - 0.12) < 0.022 && p.z < -0.42],
-      ['ejection port', p => p.x > -0.022 && p.x < 0.046 && p.y > 0.186 && p.z > -0.25 && p.z < -0.12],
-      ['trigger / guard inside', p => Math.abs(p.x) < 0.03 && p.y > -0.011 && p.y < 0.035 && p.z > -0.191 && p.z < -0.063],
-      ['grip palm side', p => { const q = toGrip(p); return q.y > -0.14 && q.y < 0.12 && Math.abs(q.z) < 0.075 && Math.abs(q.x) < 0.07 && (q.x > 0.035 || (q.z > 0.055 && q.x > -0.03)); }],
-      ['mag seam', p => { const q = toGrip(p); return Math.abs(q.y + 0.14) < 0.005 && Math.abs(q.x) < 0.06 && Math.abs(q.z) < 0.08; }],
-    ],
-    fp: { pos: [-0.24, 0.36, 0.56], look: [0.04, 0.04, -0.8] },
-  }];
+  import { ANATOMY } from './vault-dress-anatomy.js';
+  const GUNS = {
+    Pistol: { src: './outbreak-kit.js', budget: [20, 45, 80], fp: { pos: [-0.24, 0.36, 0.56], look: [0.04, 0.04, -0.8] } },
+    Patriot: { src: './patriot-kit.js', budget: [30, 60, 100], fp: { pos: [-0.2, 0.42, 0.22], look: [0.07, 0.1, -1.6] } },
+  };
+  const q = new URLSearchParams(location.search);
+  const NAME = GUNS[q.get('gun')] ? q.get('gun') : 'Pistol', CFG = GUNS[NAME], A = ANATOMY[NAME];
+  const [{ KIT: GK }, { KIT: DK }] = await Promise.all([import(CFG.src), import(q.has('v2') ? './vault-dress-ice-v2.js' : './vault-dress-ice.js')]);
+  const row = { gun: GK[NAME], dress: DK['IceDress_' + NAME] };
+
+  const ui = document.getElementById('ui');
+  Object.keys(GUNS).filter(n => DK['IceDress_' + n]).forEach(n => {
+    const b = document.createElement('button'); b.textContent = n.toUpperCase(); b.setAttribute('aria-pressed', n === NAME);
+    b.onclick = () => { q.set('gun', n); q.delete('cell'); location.search = q.toString(); }; ui.appendChild(b);
+  });
+  const tt = document.createElement('button'); tt.textContent = 'TURNTABLE'; tt.setAttribute('aria-pressed', 'false'); ui.appendChild(tt);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -66,72 +68,79 @@
     const rim = new THREE.DirectionalLight(0x9fd0ff, 1.4); rim.position.set(-0.3, 0.6, -1.2); s.add(rim);
     return s;
   }
-  function build(row, tier) {
-    const g = new THREE.Group(), gun = row.gun(THREE); g.add(gun);
+  function build(tier) {
+    const g = new THREE.Group(); g.add(row.gun(THREE));
     if (tier > 0) {
       const d = row.dress(THREE); g.add(d);
       ['T', 'MagT'].forEach(k => [1, 2, 3].forEach(i => { const o = d.getObjectByName(k + i); if (o) o.visible = i <= tier; }));
     }
     g.updateMatrixWorld(true); return g;
   }
-  const meshes = (o, onlyVisible) => { const a = []; o.traverse(m => { if (m.isMesh && (!onlyVisible || m.visible)) a.push(m); }); return a; };
+  const meshes = (o) => { const a = []; o.traverse(m => { if (m.isMesh) a.push(m); }); return a; };
   const countIn = (d, n) => { const o = d.getObjectByName(n); return o ? meshes(o).length : 0; };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const frameMat = (name) => {
+    const f = name && A.frames[name]; if (!f) return new THREE.Matrix4();
+    const m = new THREE.Matrix4().compose(V(...(f.p ?? [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(f.r ?? [0, 0, 0]))), V(1, 1, 1));
+    return f.parent ? frameMat(f.parent).multiply(m) : m;
+  };
+  const zones = A.keepouts.map(k => {
+    const inv = frameMat(k.frame).invert();
+    return [k.id, p => {
+      const v = p.clone().applyMatrix4(inv);
+      if (k.box) { const [lo, hi] = k.box; return v.x > lo[0] && v.x < hi[0] && v.y > lo[1] && v.y < hi[1] && v.z > lo[2] && v.z < hi[2]; }
+      const c = k.cyl; return Math.hypot(v.x - c.c[0], v.y - c.c[1]) < c.r && v.z > c.z[0] && v.z < c.z[1];
+    }];
+  });
 
-  // Self-check: zones, floating, fully sunk
-  function check(row) {
+  // Self-check: keep-outs, floating, fully sunk, mag pieces outside MagT
+  function check() {
     const gun = row.gun(THREE), dress = row.dress(THREE);
     gun.updateMatrixWorld(true); dress.updateMatrixWorld(true);
     const solid = meshes(gun).map(m => { m.geometry.computeBoundingBox(); return { inv: m.matrixWorld.clone().invert(), bb: m.geometry.boundingBox }; });
     const dm = meshes(dress).map(m => { m.geometry.computeBoundingBox(); return { m, inv: m.matrixWorld.clone().invert(), bb: m.geometry.boundingBox }; });
-    const inside = (p, s, tol) => { const q = p.clone().applyMatrix4(s.inv); return q.x > s.bb.min.x - tol && q.x < s.bb.max.x + tol && q.y > s.bb.min.y - tol && q.y < s.bb.max.y + tol && q.z > s.bb.min.z - tol && q.z < s.bb.max.z + tol; };
+    const inside = (p, s, tol) => { const v = p.clone().applyMatrix4(s.inv); return v.x > s.bb.min.x - tol && v.x < s.bb.max.x + tol && v.y > s.bb.min.y - tol && v.y < s.bb.max.y + tol && v.z > s.bb.min.z - tol && v.z < s.bb.max.z + tol; };
     const hits = {}, floating = [], sunk = [];
     dm.forEach(d => {
-      const pts = []; const { min, max } = d.bb;
+      const pts = [], { min, max } = d.bb;
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++)
-        pts.push(new THREE.Vector3(min.x + (max.x - min.x) * i / 2, min.y + (max.y - min.y) * j / 2, min.z + (max.z - min.z) * k / 2).applyMatrix4(d.m.matrixWorld));
+        pts.push(V(min.x + (max.x - min.x) * i / 2, min.y + (max.y - min.y) * j / 2, min.z + (max.z - min.z) * k / 2).applyMatrix4(d.m.matrixWorld));
       if (pts.every(p => solid.some(s => inside(p, s, -0.0005)))) sunk.push(d.m.name);
-      const touches = pts.some(p => solid.some(s => inside(p, s, 0.004)) || dm.some(o => o !== d && inside(p, o, 0.002)));
-      if (!touches) floating.push(d.m.name);
+      if (!pts.some(p => solid.some(s => inside(p, s, 0.004)) || dm.some(o => o !== d && inside(p, o, 0.002)))) floating.push(d.m.name);
       const pos = d.m.geometry.attributes.position, v = new THREE.Vector3();
       for (let i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i).applyMatrix4(d.m.matrixWorld);
-        row.zones.forEach(([zn, f]) => { if (f(v)) (hits[zn] ??= new Set()).add(d.m.name); });
+        zones.forEach(([zn, f]) => { if (f(v)) (hits[zn] ??= new Set()).add(d.m.name); });
       }
     });
     const c = ['T1', 'T2', 'T3', 'MagT1', 'MagT2', 'MagT3'].map(n => countIn(dress, n));
     const z = Object.entries(hits).map(([k, s]) => k + ': ' + [...s].join(', '));
-    const txt = 'zones: ' + (z.length ? z.join(' · ') : 'all clear') + ' · floating: ' + (floating.length ? floating.join(', ') : 'none') + ' · fully sunk: ' + (sunk.length ? sunk.join(', ') : 'none');
-    console.log(row.name, c, txt);
+    const txt = 'keep-outs: ' + (z.length ? z.join(' · ') : 'all clear') + ' · floating: ' + (floating.length ? floating.join(', ') : 'none') + ' · fully sunk: ' + (sunk.length ? sunk.join(', ') : 'none');
+    console.log(NAME, c, txt);
     return { c, txt, gunParts: meshes(gun).length };
   }
 
   const cells = [];
-  const tt = document.getElementById('tt'); let spin = false;
-  tt.onclick = () => { spin = !spin; tt.setAttribute('aria-pressed', spin); };
-  const nRows = ROWS.length * 2;
-  ROWS.forEach((row, r) => {
-    const ck = check(row), [a1, a2, a3, b1, b2, b3] = ck.c;
-    const full = build(row, 3), box = new THREE.Box3().setFromObject(full), ctr = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
-    const tiers = [['BARE', 'gun ' + ck.gunParts + ' parts'], ['T1', a1 + ' / ' + row.budget[0] + ' parts (+mag ' + b1 + ')'],
-      ['T1+T2', '+' + a2 + ' / ' + row.budget[1] + ' (+mag ' + b2 + ') · total ' + (a1 + a2 + b1 + b2)],
-      ['T1+T2+T3', '+' + a3 + ' / ' + row.budget[2] + ' (+mag ' + b3 + ') · total ' + (a1 + a2 + a3 + b1 + b2 + b3)]];
-    tiers.forEach(([t, sub], i) => {
-      const scene = makeScene(); scene.add(build(row, i));
-      const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 5);
-      cam.position.set(1, ctr.y, ctr.z); cam.lookAt(0, ctr.y, ctr.z);
-      cam.userData.fit = a => Math.max(sz.y * 0.62, sz.z * 0.58 / a);
-      cells.push({ scene, cam, row: r * 2, col: i, cols: 4, title: (i === 0 ? row.name.toUpperCase() + ' · ' : '') + t, sub: 'right side · ' + sub, check: i === 0 ? ck.txt : null });
-    });
-    // 3/4 view, turntable
-    { const scene = makeScene(), obj = build(row, 3), pivot = new THREE.Group(); pivot.position.copy(ctr); obj.position.sub(ctr); pivot.add(obj); scene.add(pivot);
-      const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 10), d = 3.0 * Math.max(sz.x, sz.y, sz.z);
-      cam.position.copy(ctr).addScaledVector(new THREE.Vector3(0.62, 0.42, -0.66).normalize(), d); cam.lookAt(ctr);
-      cells.push({ scene, cam, row: r * 2 + 1, col: 0, cols: 3, title: 'T3 · 3/4 FRONT', sub: 'from upper right · fully dressed', pivot }); }
-    [1, 3].forEach((tier, j) => {
-      const scene = makeScene(); scene.add(build(row, tier));
-      const cam = new THREE.PerspectiveCamera(70, 1, 0.01, 10); cam.position.set(...row.fp.pos); cam.lookAt(...row.fp.look);
-      cells.push({ scene, cam, row: r * 2 + 1, col: 1 + j, cols: 3, title: 'T' + tier + ' · FIRST PERSON', sub: 'behind + above the grip, FOV 70' });
-    });
+  let spin = false;
+  const ck = check(), [a1, a2, a3, b1, b2, b3] = ck.c, bud = CFG.budget;
+  const full = build(3), box = new THREE.Box3().setFromObject(full), ctr = box.getCenter(V()), sz = box.getSize(V());
+  [['BARE', 'gun ' + ck.gunParts + ' parts'], ['T1', a1 + ' / ' + bud[0] + ' parts (+mag ' + b1 + ')'],
+   ['T1+T2', '+' + a2 + ' / ' + bud[1] + ' (+mag ' + b2 + ') · total ' + (a1 + a2 + b1 + b2)],
+   ['T1+T2+T3', '+' + a3 + ' / ' + bud[2] + ' (+mag ' + b3 + ') · total ' + (a1 + a2 + a3 + b1 + b2 + b3)]].forEach(([t, sub], i) => {
+    const scene = makeScene(); scene.add(build(i));
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 5);
+    cam.position.set(1.5, ctr.y, ctr.z); cam.lookAt(0, ctr.y, ctr.z);
+    cam.userData.fit = a => Math.max(sz.y * 0.62, sz.z * 0.56 / a);
+    cells.push({ scene, cam, row: 0, col: i, cols: 4, title: (i === 0 ? NAME.toUpperCase() + ' · ' : '') + t, sub: 'right side · ' + sub, check: i === 0 ? ck.txt : null });
+  });
+  { const scene = makeScene(), obj = build(3), pivot = new THREE.Group(); pivot.position.copy(ctr); obj.position.sub(ctr); pivot.add(obj); scene.add(pivot);
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 20), d = 2.6 * Math.max(sz.x, sz.y, sz.z);
+    cam.position.copy(ctr).addScaledVector(V(0.62, 0.42, -0.66).normalize(), d); cam.lookAt(ctr);
+    cells.push({ scene, cam, row: 1, col: 0, cols: 3, title: 'T3 · 3/4 FRONT', sub: 'from upper right · fully dressed', pivot }); }
+  [1, 3].forEach((tier, j) => {
+    const scene = makeScene(); scene.add(build(tier));
+    const cam = new THREE.PerspectiveCamera(70, 1, 0.01, 20); cam.position.set(...CFG.fp.pos); cam.lookAt(...CFG.fp.look);
+    cells.push({ scene, cam, row: 1, col: 1 + j, cols: 3, title: 'T' + tier + ' · FIRST PERSON', sub: 'behind + above the grip, FOV 70' });
   });
   cells.forEach(c => {
     const el = document.createElement('div'); el.className = 'cell';
@@ -140,21 +149,21 @@
     document.body.appendChild(el); c.el = el;
   });
 
-  const SOLO = new URLSearchParams(location.search).get('cell');
+  const SOLO = q.get('cell'), ROWH = [0.5, 0.5];
   function layout() {
     const W = innerWidth, H = innerHeight; renderer.setSize(W, H);
-    const rh = H / nRows;
     cells.forEach((c, i) => {
-      const cw = W / c.cols; let x = Math.round(c.col * cw), w = Math.round(cw), y = Math.round(H - (c.row + 1) * rh), h = Math.round(rh);
-      if (SOLO !== null) { if (+SOLO === i) [x, y, w, h] = [0, 0, W, H]; else [x, y, w, h] = [0, 0, 0, 0]; }
-      c.rect = [x, y, w, h];
-      Object.assign(c.el.style, { left: x + 'px', top: (H - y - h) + 'px', width: w + 'px', height: h + 'px' });
+      const cw = W / c.cols, top = c.row === 0 ? 0 : Math.round(H * ROWH[0]), h = Math.round(H * ROWH[c.row]);
+      let x = Math.round(c.col * cw), w = Math.round(cw), y = H - top - h;
+      if (SOLO !== null) [x, y, w] = +SOLO === i ? [0, 0, W] : [0, 0, 0];
+      const hh = SOLO !== null && +SOLO === i ? H : h;
+      c.rect = [x, y, w, hh];
+      Object.assign(c.el.style, { left: x + 'px', top: (H - y - hh) + 'px', width: w + 'px', height: hh + 'px', display: w ? '' : 'none' });
     });
   }
-  addEventListener('resize', () => { layout(); frame(performance.now()); }); layout();
   function frame(t) {
     cells.forEach(c => {
-      const [x, y, w, h] = c.rect, a = w / h; if (!w) return;
+      const [x, y, w, h] = c.rect; if (!w) return; const a = w / h;
       if (c.cam.isOrthographicCamera) { const hh = c.cam.userData.fit(a); Object.assign(c.cam, { left: -hh * a, right: hh * a, top: hh, bottom: -hh }); }
       else c.cam.aspect = a;
       c.cam.updateProjectionMatrix();
@@ -162,9 +171,10 @@
       renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h); renderer.render(c.scene, c.cam);
     });
   }
-  frame(0);
+  addEventListener('resize', () => { layout(); frame(performance.now()); });
+  layout(); frame(0);
   const loop = (t) => { if (spin) { frame(t); requestAnimationFrame(loop); } else frame(0); };
-  tt.addEventListener('click', () => requestAnimationFrame(loop));
+  tt.onclick = () => { spin = !spin; tt.setAttribute('aria-pressed', spin); requestAnimationFrame(loop); };
 </script>
 </body>
 </html>

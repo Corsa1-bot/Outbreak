@@ -18,7 +18,6 @@ local Quality = require(script.Parent.Quality)
 local ElementLook = {}
 
 local FOLDER = "ElementLook"
-local MAINS = { "Handle", "Slide", "Bolt", "Mag" }
 
 -- kit palette slot -> material, transparency, colour (nil = the kit's), reflectance. Ice material: Glass reads black at
 -- night (lessons/vfx); a white SmoothPlastic rime read as flat paint strips, pale-blue Ice reads as frost. Metal material
@@ -200,6 +199,16 @@ local function plan(gun: string, element: string)
 			end
 		end
 	end
+	local seen = {}
+	out.mains = {}
+	for _, list in { out.pieces, out.markers } do
+		for _, e in list do
+			if not seen[e.main] then
+				seen[e.main] = true
+				table.insert(out.mains, e.main)
+			end
+		end
+	end
 	plans[key] = out
 	return out
 end
@@ -263,13 +272,14 @@ function ElementLook.apply(model: Model?, gun: string?, tier: number?, element: 
 	local folder = Instance.new("Folder")
 	folder.Name = FOLDER
 	-- the gun's size against its source (a viewmodel may scale it)
+	-- every main part the plan uses (Handle, Slide, Bolt, Mag, Pump, Barrels, FeedCover...), found by name
 	local scale = {}
-	for _, name in MAINS do
-		local m = model:FindFirstChild(name)
-		local s = sourceModel(gun)
-		local sm = s and s:FindFirstChild(name)
+	local src = sourceModel(gun)
+	for _, e in pl.mains do
+		local m = model:FindFirstChild(e)
+		local sm = src and src:FindFirstChild(e)
 		if m and m:IsA("BasePart") and sm and sm:IsA("BasePart") then
-			scale[name] = { m, m.Size.Magnitude / math.max(sm.Size.Magnitude, 1e-4) }
+			scale[e] = { m, m.Size.Magnitude / math.max(sm.Size.Magnitude, 1e-4) }
 		end
 	end
 	for _, e in pl.pieces do

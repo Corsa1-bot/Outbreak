@@ -1,8 +1,9 @@
 // Outbreak Models — Vault Cell ICE element dressing. 1 unit = 1 stud, Y up, forward = -Z.
 // Gun space: origin = the gun's Grip marker (same as the gun kits). Weld every group straight onto the gun.
 // Geometry: Box / Cylinder (equal radii) / Sphere only. Materials named by palette slot.
-// Groups: T1/T2/T3 = pieces each tier ADDS (frame), MagT1-3 = pieces riding the magazine (mag space).
-import { KIT as GUNS } from '../OutbreakModels/outbreak-kit.js';
+// Groups: T1/T2/T3 = pieces each tier ADDS (gun space), MagT1-3 = pieces riding the magazine (mag space).
+// Every gun is built from its spots in vault-dress-anatomy.js with the ice grammar below.
+import { ANATOMY } from './vault-dress-anatomy.js';
 
 const PAL = {
   Skin: [0x6c7862, 0.9, 0], SkinDark: [0x485241, 0.95, 0], Flesh: [0x7a3934, 0.7, 0],
@@ -190,106 +191,97 @@ function frost(T) {
   return { edge, patch, tongue, buildup, shard, tipOf, cluster, icicle, ring };
 }
 
-const tierMark = (X, p, name, tier, v) => { const o = X(p, name, v.x, v.y, v.z); o.userData.tier = tier; return o; };
+/* ---------------- ice grammar per spot type ---------------- */
+// Cluster templates [len, w, tiltA, tiltB, offA, offB, mat]; smallest shard = Glint sliver.
+const CL = {
+  S: [[0.036, 0.012, 0.1, 0.25, 0, 0, 'Ice'], [0.026, 0.011, -0.4, 0.1, 0.004, -0.002, 'Frost'], [0.018, 0.01, 0.25, -0.45, -0.004, 0.002, 'Glint']],
+  M: [[0.05, 0.012, 0, 0.15, 0, 0, 'Ice'], [0.04, 0.011, -0.35, -0.25, 0.005, -0.002, 'Ice'], [0.032, 0.011, 0.3, 0.3, -0.005, 0.002, 'Frost'],
+    [0.024, 0.01, -0.1, 0.45, 0.007, 0.002, 'Ice'], [0.018, 0.009, 0.45, -0.1, -0.007, -0.002, 'Glint']],
+  L: [[0.085, 0.013, 0, 0.1, 0, 0, 'Ice'], [0.066, 0.012, -0.35, 0.3, 0.004, 0.006, 'Ice'], [0.052, 0.012, 0.35, -0.2, -0.004, -0.006, 'Frost'],
+    [0.04, 0.011, -0.15, -0.45, 0.002, -0.01, 'Ice'], [0.03, 0.01, 0.5, 0.35, -0.006, 0.008, 'Ice'], [0.022, 0.009, 0.15, 0.55, 0.003, 0.004, 'Glint']],
+};
+const ICI = { S: [[0.014, 0.013], [0.011, 0.013], [0.007, 0.011]], M: [[0.017, 0.016], [0.013, 0.016], [0.01, 0.015], [0.006, 0.012]] };
+const PROUD = { M: 0.021, L: 0.026 }; // build-up shell, proud of the surface
+const TH = { edge: [0.012, 0.01], tongue: 0.014 }; // >= 0.012: thinner disappears in first person
+const tongueCount = (span) => span < 0.035 ? 2 : span < 0.058 ? 3 : 4;
+const AXI = { x: 0, y: 1, z: 2 };
 
-/* ---------------- 1. PISTOL ---------------- */
-// Pistol: slide x±0.05 y0.085..0.185 z-0.43..0.10 · bore y0.12 · frame x±0.046 y0.035..0.085 z-0.40..0.04.
-// Keep clear: |x|<0.03 on the slide top + rear sights (x±0.011..0.041, z0.06..0.09), port x-0.019..0.043
-// z-0.245..-0.125, guard inside, grip right side + back strap centre, mag seam (grip/mag y-0.14).
-// Player sees top + LEFT side + rear: that is where the build-ups and big clusters go.
-function IceDress_Pistol(THREE) {
-  const T = tools(THREE), { G, X, B } = T, D = frost(T);
-  const V = (x, y, z) => new THREE.Vector3(x, y, z), AX = V(1, 0, 0);
-  const root = G(null, 'IceDress_Pistol');
-  const t1 = G(root, 'T1'), t2 = G(root, 'T2'), t3 = G(root, 'T3');
-  const m1 = G(root, 'MagT1', 0, 0, 0, RAKE), m2 = G(root, 'MagT2', 0, 0, 0, RAKE), m3 = G(root, 'MagT3', 0, 0, 0, RAKE);
+function iceDress(THREE, gun) {
+  const A = ANATOMY[gun], T = tools(THREE), { G, X, B } = T, D = frost(T);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const root = G(null, 'IceDress_' + gun);
+  const tiers = [null, G(root, 'T1'), G(root, 'T2'), G(root, 'T3')];
+  const fm = A.frames.mag ?? {};
+  const mags = [null, ...[1, 2, 3].map(i => G(root, 'MagT' + i, ...(fm.p ?? [0, 0, 0]), ...(fm.r ?? [0, 0, 0])))];
+  const subs = {};
+  const parentOf = (s) => {
+    const base = (s.mag ? mags : tiers)[s.tier], f = s.frame && s.frame !== 'mag' ? s.frame : null;
+    if (!f) return base;
+    const key = (s.mag ? 'M' : 'T') + s.tier + f;
+    if (!subs[key]) { const d = A.frames[f]; subs[key] = G(base, 'On' + f[0].toUpperCase() + f.slice(1), ...(d.p ?? [0, 0, 0]), ...(d.r ?? [0, 0, 0])); }
+    return subs[key];
+  };
+  const frameMat = (name) => {
+    const f = name && A.frames[name]; if (!f) return new THREE.Matrix4();
+    const m = new THREE.Matrix4().compose(V(...(f.p ?? [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(f.r ?? [0, 0, 0]))), V(1, 1, 1));
+    return f.parent ? frameMat(f.parent).multiply(m) : m;
+  };
 
-  // T1 (20) — front fifth: muzzle ring, front top edges, one left tongue, two small clusters, one icicle
-  D.ring(t1, 'MuzzleRime', 'Frost', 0, 0.12, -0.437, 0.029, 6, 0.016, 0.016);
-  D.edge(t1, 'FrontTopRimeL', 'Frost', 'z', -0.053, 0.185, -1, 1, -0.432, -0.35, 1, 0.012, 0.012);
-  D.edge(t1, 'FrontTopRimeR', 'Frost', 'z', 0.053, 0.185, 1, 1, -0.432, -0.37, 1, 0.012, 0.012);
-  D.tongue(t1, 'FrontTongueL', 'Frost', 'x', -1, -0.05, -0.39, 0.185, 0.05, -0.035, 3, 0.014);
-  const cA = D.cluster(t1, 'FrontCrystalA', [-0.05, 0.185, -0.428], [-0.7, 0.45, -0.55], [
-    [0.036, 0.012, 0.1, 0.25, 0, 0], [0.026, 0.011, -0.4, 0.1, 0.004, -0.002], [0.018, 0.01, 0.25, -0.45, -0.004, 0.002, 'Glint']]);
-  D.cluster(t1, 'FrontCrystalB', [0.05, 0.085, -0.426], [0.6, -0.4, -0.5], [
-    [0.03, 0.012, 0, 0.3, 0, 0], [0.022, 0.011, 0.45, -0.1, 0.004, 0.002, 'Frost'], [0.016, 0.01, -0.35, -0.2, -0.004, 0]]);
-  D.icicle(t1, 'BarrelIcicle', [0.012, 0.085, -0.418], [[0.016, 0.016], [0.012, 0.014], [0.009, 0.012]], [0.001, -0.0015], ['Frost', 'Ice', 'Ice']);
-
-  // T2 (+41) — front 60%: top edges, left/right tongues, 2 build-ups, 2 medium clusters, 2 icicles
-  D.edge(t2, 'TopRimeL2', 'Frost', 'z', -0.053, 0.185, -1, 1, -0.35, -0.12, 3, 0.012, 0.01);
-  D.edge(t2, 'TopRimeR2', 'Frost', 'z', 0.053, 0.185, 1, 1, -0.37, -0.26, 2, 0.012, 0.01);
-  D.tongue(t2, 'SideTongueL1', 'Frost', 'x', -1, -0.05, -0.30, 0.185, 0.06, -0.048, 4, 0.014);
-  D.tongue(t2, 'SideTongueL2', 'Frost', 'x', -1, -0.05, -0.19, 0.185, 0.045, -0.036, 3, 0.014);
-  D.tongue(t2, 'SideTongueR1', 'Frost', 'x', 1, 0.05, -0.37, 0.085, 0.055, 0.04, 3, 0.014);
-  D.buildup(t2, 'SlideFrontBuildL', [-0.05, 0.185, -0.43], [-1, 1, -1], [0.02, 0.02, 0.026], [0.018, 0.045, 0.06]);
-  D.buildup(t2, 'FrameFrontBuildL', [-0.046, 0.035, -0.40], [-1, -1, -1], [0.022, 0.024, 0.026], [0.03, 0.03, 0.05]);
-  const cC = D.cluster(t2, 'TopCrystalC', [0.05, 0.185, -0.395], [0.75, 0.55, -0.2], [
-    [0.05, 0.012, 0, 0.15, 0, 0], [0.04, 0.011, -0.35, -0.25, 0.005, -0.002], [0.032, 0.011, 0.3, 0.3, -0.005, 0.002, 'Frost'],
-    [0.024, 0.01, -0.1, 0.45, 0.007, 0.002], [0.018, 0.009, 0.45, -0.1, -0.007, -0.002, 'Glint']]);
-  D.cluster(t2, 'FrameCrystalR', [0.046, 0.035, -0.40], [0.6, -0.6, -0.5], [
-    [0.046, 0.012, 0, 0.1, 0, 0], [0.036, 0.011, 0.4, -0.2, 0.005, 0.002], [0.028, 0.011, -0.35, 0.25, -0.005, -0.002, 'Frost'], [0.02, 0.01, 0.1, -0.45, 0.002, 0.003]]);
-  D.icicle(t2, 'DustCoverIcicle', [-0.015, 0.035, -0.36], [[0.017, 0.016], [0.013, 0.016], [0.01, 0.015], [0.006, 0.012]], [-0.001, 0.0015], ['Frost', 'Ice', 'Ice', 'Ice']);
-  D.icicle(t2, 'GuardIcicle', [0.007, -0.028, -0.203], [[0.014, 0.013], [0.011, 0.013], [0.007, 0.011]], [0.0015, -0.001], ['Frost', 'Ice', 'Ice']);
-  // MagT2 (6) — rime on the base plate lip, well below the seam
-  D.edge(m2, 'MagBaseRimeL', 'Frost', 'z', -0.054, -0.182, -1, -1, -0.077, 0.06, 2, 0.012, 0.01);
-  D.edge(m2, 'MagBaseRimeR', 'Frost', 'z', 0.054, -0.182, 1, -1, -0.077, 0.02, 1, 0.011, 0.011);
-  D.tongue(m2, 'MagBaseFront', 'Frost', 'z', -1, -0.077, 0, -0.182, 0.08, 0.012, 3, 0.014);
-
-  // T3 (+77) — whole gun: rear edges, more tongues, grip left side + back strap edge, 3 build-ups,
-  // 2 big clusters (rear left corner, frame front left corner), 4 icicles
-  D.edge(t3, 'TopRimeL3', 'Frost', 'z', -0.053, 0.185, -1, 1, -0.12, 0.05, 3, 0.012, 0.011);
-  D.edge(t3, 'TopRimeR3', 'Frost', 'z', 0.053, 0.185, 1, 1, -0.115, 0.05, 2, 0.012, 0.011);
-  D.edge(t3, 'RearCornerRimeR', 'Frost', 'y', 0.053, 0.10, 1, 1, 0.172, 0.115, 2, 0.012, 0.01);
-  D.edge(t3, 'SlideBottomRimeL', 'Frost', 'z', -0.053, 0.085, -1, -1, -0.40, -0.24, 3, 0.012, 0.01);
-  D.edge(t3, 'FrameBottomRimeL', 'Frost', 'z', -0.049, 0.035, -1, -1, -0.37, -0.22, 2, 0.012, 0.01);
-  const bt = G(t3, 'BeaverTailRime', 0, 0.085, 0.07, 0.15);
-  D.edge(bt, 'BeaverTailRime', 'Frost', 'x', 0.036, 0.0125, 1, 1, -0.046, 0.0, 2, 0.012, 0.01);
-  D.tongue(t3, 'SideTongueL3', 'Frost', 'x', -1, -0.05, -0.075, 0.185, 0.06, -0.05, 4, 0.014);
-  D.tongue(t3, 'SideTongueL4', 'Frost', 'x', -1, -0.05, 0.02, 0.185, 0.045, -0.04, 3, 0.014);
-  D.tongue(t3, 'SideTongueR2', 'Frost', 'x', 1, 0.05, -0.06, 0.185, 0.05, -0.04, 3, 0.014);
-  B(t3, 'SerrationRime1', 'Frost', 0.014, 0.016, 0.014, -0.053, 0.163, 0.064);
-  B(t3, 'SerrationRime2', 'Frost', 0.014, 0.022, 0.013, -0.053, 0.158, 0.081, 0, 0, 0.1);
-  D.tongue(t3, 'GuardFrontFrost', 'Frost', 'z', -1, -0.209, 0, 0.035, 0.03, -0.03, 2, 0.014);
-  const gL = G(t3, 'GripSideL', 0, 0, 0, RAKE); // left (finger) side + back strap LEFT edge; palm side stays bare
-  const gT = D.tongue(gL, 'GripTongueL1', 'Frost', 'x', -1, -0.05, -0.06, -0.07, 0.045, 0.05, 3, 0.014, 'v');
-  D.tongue(gL, 'GripTongueL2', 'Frost', 'x', -1, -0.05, -0.06, 0.0, 0.035, 0.04, 3, 0.014, 'v');
-  D.edge(gL, 'BackStrapRimeL', 'Frost', 'y', -0.049, 0.06, -1, 1, -0.11, 0.03, 2, 0.012, 0.01);
-  D.buildup(t3, 'SlideRearBuildL', [-0.05, 0.13, 0.10], [-1, 0, 1], [0.02, 0.034, 0.022], [0.03, 0, 0.035]);
-  D.buildup(t3, 'SlideFrontBuildLow', [-0.05, 0.085, -0.43], [-1, -1, -1], [0.02, 0.022, 0.024], [0.02, 0.03, 0.04]);
-  D.buildup(t3, 'DustCoverBuild', [0, 0.035, -0.40], [0, -1, -1], [0.03, 0.026, 0.02], [0, 0.03, 0.045]);
-  const cR = D.cluster(t3, 'RearCrystal', [-0.068, 0.14, 0.116], [-0.7, 0.15, 0.7], [
-    [0.085, 0.013, 0, 0.1, 0, 0], [0.066, 0.012, -0.35, 0.3, 0.004, 0.006], [0.052, 0.012, 0.35, -0.2, -0.004, -0.006, 'Frost'],
-    [0.04, 0.011, -0.15, -0.45, 0.002, -0.01], [0.03, 0.01, 0.5, 0.35, -0.006, 0.008], [0.022, 0.009, 0.15, 0.55, 0.003, 0.004, 'Glint']]);
-  const cF = D.cluster(t3, 'FrameCrystalL', [-0.062, 0.018, -0.418], [-0.6, -0.5, -0.6], [
-    [0.08, 0.013, 0, 0.1, 0, 0], [0.062, 0.012, -0.35, -0.25, 0.005, -0.004], [0.05, 0.012, 0.35, 0.2, -0.005, 0.004, 'Frost'],
-    [0.038, 0.011, -0.1, 0.5, 0.004, 0.006], [0.03, 0.01, 0.5, -0.3, -0.006, -0.004], [0.02, 0.009, 0.15, -0.55, 0.002, 0.004, 'Glint']]);
-  D.icicle(t3, 'DustIcicleR', [0.016, 0.035, -0.31], [[0.017, 0.017], [0.013, 0.018], [0.01, 0.016], [0.006, 0.013]], [0.0012, 0.001], ['Frost', 'Ice', 'Ice', 'Ice']);
-  D.icicle(t3, 'DustIcicleL', [-0.02, 0.035, -0.27], [[0.015, 0.015], [0.011, 0.015], [0.007, 0.012]], [-0.001, -0.001], ['Frost', 'Ice', 'Ice']);
-  D.icicle(t3, 'FrameIcicleL', [-0.03, 0.035, -0.228], [[0.014, 0.013], [0.01, 0.014], [0.006, 0.011]], [-0.0012, 0.0008], ['Frost', 'Ice', 'Ice']);
-  D.icicle(t3, 'GuardIcicle2', [-0.008, -0.029, -0.2], [[0.014, 0.018], [0.011, 0.02], [0.008, 0.018], [0.005, 0.014]], [-0.0015, -0.0012], ['Frost', 'Ice', 'Ice', 'Ice']);
-  // MagT3 (16) — big cluster on the base front corner, two icicles, frost tongue up the left side
-  const cM = D.cluster(m3, 'MagCrystal', [-0.03, -0.182, -0.077], [-0.3, -0.55, -0.75], [
-    [0.075, 0.013, 0, 0, 0, 0], [0.06, 0.012, 0.35, 0.2, 0.012, 0], [0.045, 0.012, -0.3, 0.25, -0.012, 0.002, 'Frost'],
-    [0.035, 0.011, 0.15, -0.4, 0.006, -0.002], [0.026, 0.01, -0.45, -0.2, -0.008, 0.002], [0.018, 0.009, 0.3, 0.45, 0.004, 0.002, 'Glint']]);
-  D.icicle(m3, 'MagIcicle1', [0.022, -0.182, -0.02], [[0.014, 0.015], [0.01, 0.014], [0.006, 0.012]], [0.001, -0.0015], ['Frost', 'Ice', 'Ice']);
-  D.icicle(m3, 'MagIcicle2', [-0.02, -0.182, 0.035], [[0.013, 0.013], [0.009, 0.013], [0.006, 0.011]], [-0.001, 0.001], ['Frost', 'Ice', 'Ice']);
-  D.tongue(m3, 'MagSideTongueL', 'Frost', 'x', -1, -0.049, 0.0, -0.172, 0.09, 0.017, 4, 0.014);
-  void m1; // MagT1: the mag stays bare at tier 1
-
-  const fromMag = (v) => v.clone().applyAxisAngle(AX, RAKE);
-  tierMark(X, root, 'Vapour1', 1, V(0, 0.07, -0.415));
-  tierMark(X, root, 'Vapour2', 1, V(0, 0.12, -0.455));
-  tierMark(X, root, 'Vapour3', 2, fromMag(V(0, -0.2, 0)));
-  tierMark(X, root, 'Vapour4', 2, V(-0.015, -0.02, -0.36));
-  tierMark(X, root, 'Vapour5', 3, V(0, 0.12, 0.115));
-  tierMark(X, root, 'Glint1', 1, D.tipOf(cA[2]));
-  tierMark(X, root, 'Glint2', 2, D.tipOf(cC[4]));
-  tierMark(X, root, 'Glint3', 3, D.tipOf(cF[5]));
-  tierMark(X, root, 'Glint4', 3, D.tipOf(cR[5]));
-  tierMark(X, root, 'Glint5', 3, fromMag(gT[1].position.clone().add(V(-0.008, 0, 0))));
-  tierMark(X, root, 'Glint6', 3, fromMag(D.tipOf(cM[5])));
+  // muzzle: rime ring clear of the bore
+  { const m = A.muzzle; D.ring(tiers[m.tier], 'MuzzleRime', 'Frost', ...m.c, m.r, Math.max(6, Math.round(2 * PI * m.r / 0.03)), 0.016, 0.016); }
+  // edges: rime beads, thick at the muzzle end
+  for (const e of A.edges) {
+    const d = [0, 1, 2].find(i => Math.abs(e.b[i] - e.a[i]) > 1e-9), ax = 'xyz'[d];
+    const [ia, ib] = ax === 'z' ? [0, 1] : ax === 'y' ? [0, 2] : [2, 1];
+    D.edge(parentOf(e), 'Rime' + e.id, 'Frost', ax, e.a[ia], e.a[ib], e.out[ia], e.out[ib], e.a[d], e.b[d], e.segs ?? 1, ...TH.edge);
+  }
+  // faces: ragged frost tongues creeping off the edge
+  for (const f of A.faces) {
+    const ni = f.n.findIndex(v => v !== 0), [ui, vi] = ni === 0 ? [2, 1] : ni === 1 ? [0, 2] : [0, 1];
+    const along = AXI[f.along] === ui ? 'u' : 'v', [su, sv] = along === 'u' ? [f.span, f.reach] : [f.reach, f.span];
+    D.tongue(parentOf(f), 'Tongue' + f.id, 'Frost', 'xyz'[ni], f.n[ni], f.p[ni], f.p[ui], f.p[vi], su, sv, tongueCount(f.span), TH.tongue, along);
+  }
+  // corners: two-box frost knots
+  for (const c of A.corners ?? []) {
+    const r = rng(hash('Knot' + c.id)), p = parentOf(c);
+    for (let k = 0; k < 2; k++) {
+      const size = [0, 1, 2].map(i => c.out[i] ? 0.014 : 0.014 + 0.008 * r());
+      const pos = c.p.map((v, i) => v + c.out[i] * 0.005 + (c.out[i] ? 0 : (r() - 0.5) * 0.016));
+      B(p, 'Knot' + c.id + (k + 1), 'Frost', ...size, ...pos, (r() - 0.5) * 0.2, 0, (r() - 0.5) * 0.2);
+    }
+  }
+  // build-ups: IceDeep core, Ice shells, Frost skirt
+  for (const b of A.buildups) {
+    const pr = PROUD[b.size] ?? PROUD.M, P = b.out.map(s => s === 0 ? b.len / 2 : pr);
+    if (!b.out.includes(0)) P[2] *= 1.2;
+    D.buildup(parentOf(b), 'Build' + b.id, b.p, b.out, P, b.room);
+  }
+  // clusters: lifted onto a build-up of the same or earlier tier when one sits there
+  const tips = {};
+  for (const c of A.clusters) {
+    const r = rng(hash('Crystal' + c.id)), dir = V(...c.dir).normalize();
+    const near = A.buildups.find(b => b.tier <= c.tier && !!b.mag === !!c.mag && (b.frame ?? '') === (c.frame ?? '') &&
+      V(...b.p).distanceTo(V(...c.p)) < 0.03 + (b.len ?? 0) / 2);
+    const base = V(...c.p).addScaledVector(dir, near ? (PROUD[near.size] ?? PROUD.M) * 0.8 : 0).toArray();
+    const specs = CL[c.size].map(([l, w, ta, tb, oa, ob, m]) => [l * (0.9 + 0.2 * r()), w, ta + (r() - 0.5) * 0.15, tb + (r() - 0.5) * 0.15, oa, ob, m]);
+    const ms = D.cluster(parentOf(c), 'Crystal' + c.id, base, c.dir, specs);
+    tips[c.id] = ms[ms.length - 1];
+  }
+  // undersides: icicles
+  for (const u of A.undersides) {
+    const r = rng(hash('Icicle' + u.id));
+    D.icicle(parentOf(u), 'Icicle' + u.id, u.p, ICI[u.size], [(r() - 0.5) * 0.003, (r() - 0.5) * 0.003], ['Frost', 'Ice', 'Ice', 'Ice']);
+  }
+  // markers (gun space, at the root)
+  root.updateMatrixWorld(true);
+  for (const [name, m] of Object.entries(A.markers)) {
+    const v = m.at ? D.tipOf(tips[m.at]).applyMatrix4(tips[m.at].parent.matrixWorld) : V(...m.p).applyMatrix4(frameMat(m.frame));
+    const o = X(root, name, v.x, v.y, v.z); o.userData.tier = m.tier;
+  }
   return root;
 }
 
-export const KIT = { IceDress_Pistol };
-export { GUNS };
+const IceDress_Pistol = (THREE) => iceDress(THREE, 'Pistol');
+const IceDress_Patriot = (THREE) => iceDress(THREE, 'Patriot');
+
+export const KIT = { IceDress_Pistol, IceDress_Patriot };

@@ -166,3 +166,6 @@ Image dir: `C:\Users\yaq\.claude\projects\C--Users-yaq-RobloxProjects-Outbreak--
 ## BLOCKED routes
 
 None.
+
+## Vault Cell (bunker room centre), 2026-12-07 — PASS (round 4)
+Round 1 FAIL: no door collision / player in the swing, tan steel, warm dust, bore light flooding the room, gun in the rest pads, screen through the cards. Round 2: rest pads, float through the tray, rail box outset, old C4 floor square, dev pick cards. Round 3: tilted pad tops, lift through the bore wall. Round 4 PASS: Pistol/SMG/Ranger rest 0.02-0.04 above the pads, no overlap > 0.01 through lift + float; apron rail keeps players at z < -6, prompt reaches from behind it.

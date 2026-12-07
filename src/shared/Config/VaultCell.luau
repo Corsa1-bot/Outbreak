@@ -76,7 +76,8 @@ return {
 	Effects = {
 		-- each hit adds a chill stack (one per zombie per 0.1 s, so a shotgun blast is one); chilled = Slow x speed;
 		-- Stacks in a row (each within ChillTime of the last) freeze it solid for FreezeTime, then Cooldown before the next
-		Ice = { ChillTime = 2.5, Slow = 0.65, Stacks = 4, FreezeTime = 1.5, Cooldown = 3 },
+		-- FreezeTime 1.5 -> 3 (user 2026-12-07: "freeze needs to last a bit longer on a zombie once they are actually froze")
+		Ice = { ChillTime = 2.5, Slow = 0.65, Stacks = 4, FreezeTime = 3, Cooldown = 3 },
 		-- each hit arcs to the nearest other zombie within Range for Share of the hit (one arc per player per Gap s)
 		Electric = { Share = 0.5, Range = 10, Gap = 0.07 },
 		-- each hit burns for Time s, Share of the hit in all (bosses BossShare of that); a new hit refreshes it

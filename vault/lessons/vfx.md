@@ -37,3 +37,4 @@
 - Cold themes under a red alarm: beacon light ~ alarm^2 with a short reach (6+20*alarm), emergency pulse alarm^2, and hold the theme tint through the WHOLE release surge (fade colour only at base brightness); a multiplier applied in work() must be re-applied in after() if the step resets it per frame.
 - Lit bolts (Lightning lamp) each carry a PointLight: gate them >= 0.5 s apart, the first after the beacon light is out.
 - Rate x Lifetime per emitter <= ~400 desktop; <= 3 dynamic lights per effect; skip per-frame VFX work past ~80 studs (camera distance); FaceCamera beams for round shapes seen from the front.
+- 2026-12-07 (user): element tracers "last way too long in the air", "thin out": trails <= ~0.2 s, streak width <= ~0.065, halo far end <= ~0.3; muzzle bits tiny glints ('not noticeable'); grey-on-black textures (snowflake.png) need LightEmission 1 or a black square shows. Ice freeze 1.5 -> 3 s ("last a bit longer").

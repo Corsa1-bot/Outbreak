@@ -42,7 +42,7 @@ local LIVE = {
 		Transparency = keys(0, 1, 0.25, 0.62, 1, 1), Lifetime = NumberRange.new(0.9, 1.4), Speed = NumberRange.new(0.4, 1.2),
 		SpreadAngle = Vector2.new(180, 180), Drag = 1.5, Acceleration = Vector3.new(0, -2.2, 0), Rotation = ANY,
 		RotSpeed = NumberRange.new(-30, 30), ZOffset = 0.6 }),
-	flakes = Fx.emitter({ Texture = "rbxassetid://109953014584937", LightEmission = 0.8, LightInfluence = 0.1, Brightness = 1.4,
+	flakes = Fx.emitter({ Texture = "rbxassetid://109953014584937", LightEmission = 1, LightInfluence = 0, Brightness = 1.4, -- (grey on black)
 		Color = ColorSequence.new(WHITE, ICE), Size = keys(0, 0.05, 0.2, 0.16, 1, 0.04), Transparency = keys(0, 1, 0.15, 0.1, 1, 1),
 		Lifetime = NumberRange.new(0.7, 1.2), Speed = NumberRange.new(0.5, 1.6), SpreadAngle = Vector2.new(180, 180), Drag = 1.5,
 		Acceleration = Vector3.new(0, -3, 0), Rotation = ANY, RotSpeed = NumberRange.new(-120, 120), ZOffset = 0.6 }),

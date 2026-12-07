@@ -74,7 +74,8 @@ local T = {
 			Size = keys(0, 0.22, 1, 0), Squash = NumberSequence.new(1.8), Orientation = Enum.ParticleOrientation.VelocityParallel,
 			Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(10, 22), SpreadAngle = Vector2.new(55, 55), Drag = 2,
 			Acceleration = Vector3.new(0, -40, 0) }),
-		flakes = Fx.emitter({ Texture = TEX.flake, LightEmission = 0.8, LightInfluence = 0.1, Brightness = 1.4, Color = colors(WHITE, ICE),
+		-- (snowflake.png is grey on black: LightEmission 1 or its black square shows, user 2026-12-07)
+		flakes = Fx.emitter({ Texture = TEX.flake, LightEmission = 1, LightInfluence = 0, Brightness = 1.4, Color = colors(WHITE, ICE),
 			Size = keys(0, 0.18, 1, 0.05), Transparency = keys(0, 0.1, 1, 1), Lifetime = NumberRange.new(0.5, 1),
 			Speed = NumberRange.new(2, 6), SpreadAngle = Vector2.new(60, 60), Drag = 3, Acceleration = Vector3.new(0, -2, 0),
 			Rotation = ANY, RotSpeed = NumberRange.new(-180, 180) }),
@@ -82,6 +83,11 @@ local T = {
 			Color = ColorSequence.new(Color3.fromRGB(214, 240, 255)), Size = keys(0, 0.5, 1, 2.2), Transparency = keys(0, 0.45, 1, 1),
 			Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(1.5, 3.5), SpreadAngle = Vector2.new(35, 35), Drag = 3,
 			Acceleration = Vector3.new(0, -2, 0), Rotation = ANY, RotSpeed = NumberRange.new(-40, 40) }),
+		-- the muzzle: a couple of tiny cold glints only (user 2026-12-07: "make the particles smaller that come out of gun
+		-- barrel so its not as noticeable")
+		muzzle = Fx.emitter({ Texture = TEX.sparkle, LightEmission = 1, LightInfluence = 0, Color = colors(WHITE, ICE),
+			Size = keys(0, 0.06, 1, 0), Lifetime = NumberRange.new(0.12, 0.25), Speed = NumberRange.new(2, 5),
+			SpreadAngle = Vector2.new(25, 25), Drag = 5 }),
 		flare = Fx.emitter({ Texture = TEX.flare, LightEmission = 1, LightInfluence = 0, Brightness = 1.6,
 			Color = ColorSequence.new(ICE:Lerp(WHITE, 0.4)), Size = keys(0, 2, 1, 0.3), Transparency = keys(0, 0.2, 1, 1),
 			Lifetime = NumberRange.new(0.07, 0.11), Speed = NumberRange.new(0, 0), Rotation = ANY }),
@@ -202,10 +208,11 @@ end
 ----------------------------------------------------------------------------------------------------------------------
 -- the streak: a pooled neon part flying muzzle -> hit (like FX/Others' tracers, element-coloured, per-element width)
 local STREAK = {
-	Ice = { color = ICE:Lerp(WHITE, 0.35), width = 0.07, len = 6 },
-	Electric = { color = ELEC:Lerp(WHITE, 0.45), width = 0.07, len = 7 },
-	Fire = { color = Color3.fromRGB(255, 176, 90), width = 0.08, len = 6 },
-	Metal = { color = METAL_HOT, width = 0.11, len = 8 },
+	-- thinner + shorter-lived (user 2026-12-07: "tracers last for way too long in the air ... thin out the bullet tracers")
+	Ice = { color = ICE:Lerp(WHITE, 0.35), width = 0.045, len = 5 },
+	Electric = { color = ELEC:Lerp(WHITE, 0.45), width = 0.045, len = 5 },
+	Fire = { color = Color3.fromRGB(255, 176, 90), width = 0.05, len = 5 },
+	Metal = { color = METAL_HOT, width = 0.065, len = 6 },
 }
 local flying = {} -- { part, from, dir, len, t0, dur }
 local spareStreaks = {}
@@ -251,11 +258,11 @@ end
 -- the line it leaves: two pooled beams (thin core + wide soft halo) muzzle -> hit, fading over life; per element how
 -- it grows and whether it glows (Metal's vapour is lit by the room, not glowing)
 local LINE = {
-	Ice = { core = ICE:Lerp(WHITE, 0.6), halo = ICE_BODY, life = 0.42, w0 = 0.12, w1 = 0.75, haloT = 0.5, glow = 1 },
-	Electric = { core = ELEC:Lerp(WHITE, 0.6), halo = ELEC_BODY, life = 0.16, w0 = 0.25, w1 = 0.35, haloT = 0.55, glow = 1 },
-	Fire = { core = FIRE_HOT, halo = FIRE, life = 0.3, w0 = 0.12, w1 = 0.38, haloT = 0.6, glow = 1 },
+	Ice = { core = ICE:Lerp(WHITE, 0.6), halo = ICE_BODY, life = 0.16, w0 = 0.06, w1 = 0.3, haloT = 0.6, glow = 1 },
+	Electric = { core = ELEC:Lerp(WHITE, 0.6), halo = ELEC_BODY, life = 0.1, w0 = 0.12, w1 = 0.18, haloT = 0.62, glow = 1 },
+	Fire = { core = FIRE_HOT, halo = FIRE, life = 0.14, w0 = 0.06, w1 = 0.2, haloT = 0.65, glow = 1 },
 	-- (a little emissive: a purely lit grey vapour vanished at night)
-	Metal = { core = Color3.fromRGB(236, 238, 242), halo = Color3.fromRGB(196, 202, 212), life = 0.55, w0 = 0.08, w1 = 0.6, haloT = 0.7, glow = 0.4 },
+	Metal = { core = Color3.fromRGB(236, 238, 242), halo = Color3.fromRGB(196, 202, 212), life = 0.2, w0 = 0.05, w1 = 0.28, haloT = 0.72, glow = 0.4 },
 }
 local lines = {} -- live { holder, a0, a1, core, halo, t0, cfg }
 local spareLines = {}
@@ -311,7 +318,7 @@ local function stepLines()
 		local w = c.w0 + (c.w1 - c.w0) * e
 		l.halo.Width0, l.halo.Width1 = w * 0.12, w -- thin at the muzzle (right in front of the camera)
 		l.halo.Transparency = NumberSequence.new(c.haloT + (1 - c.haloT) * u)
-		local cw = 0.035 * (1 - u)
+		local cw = 0.022 * (1 - u)
 		l.core.Width0, l.core.Width1 = cw * 0.3, cw
 		l.core.Transparency = NumberSequence.new(math.min(1, u * 2.2))
 	end
@@ -354,7 +361,7 @@ local function shotLook(el: string, from: Vector3, to: Vector3, near: boolean)
 			boltAt = now
 			Lightning.bolt(function()
 				return from, to
-			end, { color = ELEC_BODY, time = 0.12, width = 0.45, forks = 1 })
+			end, { color = ELEC_BODY, time = 0.08, width = 0.3, forks = 0 })
 		else
 			line(el, from, to)
 		end
@@ -374,7 +381,7 @@ end
 -- a small burst at the muzzle on top of the gun's own flash
 local function muzzle(el: string, at: Vector3, dir: Vector3)
 	if el == "Ice" then
-		Fx.burst(T.Ice.flakes, at, dir, 2)
+		Fx.burst(T.Ice.muzzle, at, dir, 2)
 	elseif el == "Electric" then
 		Fx.burst(T.Electric.sparks, at, dir, 2)
 	elseif el == "Fire" then

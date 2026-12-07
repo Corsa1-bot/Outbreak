@@ -15,3 +15,4 @@ Numbers first (time every capture from the effect's own start attr, e.g. the mac
 - V13 Wall fixtures (beacons, lamps, signs) sit ON the wall: base flush on a plate/bracket, axis = wall normal; side capture of each.
 - V12 Theme hue over time: brightness-weighted lamp R/B logged through climax AND release (not one frame); a cold theme stays R/B < 1 while any lamp is above base.
 - V14 Status on bodies (burn / frost / freeze) reads from the player's distance at night: emitted over the body surface, not hidden inside it; own-shot trails visible from first person (start at the muzzle).
+- V15 Rapid-fire effects: every per-shot layer (trail, muzzle bit, sound) checked at full fire rate: trail gone in <= ~0.2 s, nothing stacking into a smear or drone, no black squares on particles.

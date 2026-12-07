@@ -56,3 +56,4 @@
 - 2026-12-07 admin user live: merged config never reached Studio (Outbreak-studio not synced after #539) -> dawn-ship step 8 now checks the Studio Source after every merge.
 - 2026-12-07 Vault Cell beacon stood upright on a shelf; user wanted it attached to the wall -> vfx V13.
 - 2026-12-07 element rounds (own check, not a user complaint): flames hidden inside bodies, Glass ice black at night, own trail from the eye invisible -> lessons/vfx.md; review/vfx.md V14.
+- 2026-12-07 user: Ice/Metal shot sounds annoying; Ice muzzle particles too big + black squares; freeze too short; tracers linger too long + too thick -> lessons/sound.md, lessons/vfx.md, review/vfx.md V15.

@@ -9,7 +9,7 @@
 - Build-up cues stack: alarm for the last ~3 s, hum/field PlaybackSpeed rising with k, camera tremble only near (< 18 studs, <= ~0.7 deg), a final converge on the focal point just before the release.
 - An effect with variants (elements, rarities, teams) gets a THEME per variant, not just a recolour: its own texture pattern, secondary layer, atmosphere, room-light behaviour, release + sounds on one shared base (user 2026-12-07: Electric volts spark out, Ice chills flood the floor; World/VaultCellThemes).
 - A theme's room tint must beat the warm base lamps: lerp >= 0.8 toward a deep hue (0.55 to a pale cyan read as grey), on the release surge too; an effect PointLight near walls (range 12) floods the room in its colour, keep it <= ~6. Cold vapour LightInfluence <= 0.15 or warm lamps turn it beige.
-- Room alarm on a machine run = ONE red rotating beacon (back wall) + every lamp flickering + one klaxon blast at the end; 4 wall beacons + a looping klaxon was "too much" (user 2026-12-07).
+- Room alarm on a machine run = ONE red rotating beacon (back wall, WALL-MOUNTED: base flat on a plate, dome into the room, light spinning round the wall normal; an upright beacon on a shelf read as "straight up", user 2026-12-07) + every lamp flickering + one klaxon blast at the end; 4 wall beacons + a looping klaxon was "too much" (user 2026-12-07).
 - Releases run their own course after the blast (theme after()): Electric room discharge 1.1 s, Ice mist explosion + floor mist 3.5 s, Fire ring of fire rolling out ~3 s.
 
 ## Textures + meshes

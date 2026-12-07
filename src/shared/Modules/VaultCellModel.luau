@@ -7,6 +7,11 @@
 -- don't collide or take queries.
 local VaultCellModel = {}
 
+-- the bunker room's amber lamps turned the kit's neutral steel tan: a touch cooler so it still reads as steel
+local COOL = {
+	Steel = Color3.fromRGB(104, 112, 122), SteelWorn = Color3.fromRGB(136, 144, 154), SteelDark = Color3.fromRGB(44, 48, 54),
+}
+
 VaultCellModel.SIZE = Vector3.new(5.4, 6.0, 3.8)
 
 local function kit()
@@ -38,12 +43,12 @@ function VaultCellModel.build(at: CFrame): Model?
 			p.Name = e.name
 			p.Shape = if e.shape == "Cylinder" then Enum.PartType.Cylinder elseif e.shape == "Ball" then Enum.PartType.Ball else Enum.PartType.Block
 			p.Size = Vector3.new(e.size[1], e.size[2], e.size[3])
-			p.Color = Color3.fromHex(e.color)
+			p.Color = COOL[e.slot] or Color3.fromHex(e.color)
 			p.Material = if e.glow or e.slot == "Glow" then Enum.Material.Neon
 				elseif e.slot == "Glass" then Enum.Material.Glass
 				else Enum.Material.SmoothPlastic -- flat 1:1 colours (Metal turned the steel cream under the room's amber)
 			if e.slot == "Glass" then
-				p.Transparency = 0.55
+				p.Transparency = 0.72 -- clear enough to see the coolant column rise inside the tubes
 			end
 			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false

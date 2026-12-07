@@ -284,8 +284,6 @@ function VaultCards.show(data)
 	end)
 end
 
-VaultCards.pick = pick -- (Studio tests pick a card by number)
-
 function VaultCards.start()
 	Net.on("VaultCell", function(data)
 		if type(data) ~= "table" then

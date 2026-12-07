@@ -277,7 +277,7 @@ local function setPorthole(color: Color3?, on: boolean)
 	for _, p in m.portholes do
 		p.Material = on and Enum.Material.Neon or Enum.Material.Glass
 		p.Color = on and color or p:GetAttribute("HomeColor")
-		p.Transparency = on and 0.2 or 0.55
+		p.Transparency = on and 0.2 or 0.72
 	end
 end
 

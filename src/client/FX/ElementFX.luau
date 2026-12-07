@@ -98,8 +98,8 @@ local T = {
 	ElectricMuzzle = Fx.emitter({ Texture = TEX.sparkle, LightEmission = 1, LightInfluence = 0, Color = colors(WHITE, ELEC),
 		Size = keys(0, 0.05, 1, 0), Lifetime = NumberRange.new(0.12, 0.25), Speed = NumberRange.new(2, 5),
 		SpreadAngle = Vector2.new(25, 25), Drag = 5 }),
-	-- Fire hit (user 2026-12-07: the old one "is just a still image"): every layer is a flipbook that plays through.
-	-- 0-0.12 s hot glow flash -> 0-0.55 s a flame bloom opening + crumbling on the spot -> 0.05-0.6 s soft
+	-- Fire hit (user 2026-12-07: the old one "is just a still image"): the layers are flipbooks that play through.
+	-- 0-0.12 s hot glow flash -> 0-0.4 s a photographic fireball swelling + dimming -> 0.05-0.6 s soft
 	-- flame puffs thrown out of the hit, growing + breaking up -> embers streaking off -> thin smoke (+ a light flash)
 	Fire = {
 		-- hot core flash (clean-alpha glow: the 2x2 'explosionfire' sheet's fire ran to its cell edge, a square showed)

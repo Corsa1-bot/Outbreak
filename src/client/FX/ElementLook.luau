@@ -177,7 +177,9 @@ local function plan(gun: string, element: string)
 	local out = { pieces = {}, markers = {} }
 	for _, g in groups do
 		local tier = tonumber(g.group:match("T(%d)$"))
-		local mag = g.group:match("^Mag") ~= nil
+		-- MagT<n> / CylinderT<n> / PumpT<n>...: pieces riding that moving part (dropped with the mag, spun with the cylinder)
+		local mover = g.group:match("^(%a-)T%d$")
+		mover = mover ~= "" and mover or nil
 		if g.marker and not tier then -- (an empty T/MagT group comes through as a marker too)
 			local kind = g.group:match("^(%a+)%d*")
 			local at = Vector3.new(g.marker[1], g.marker[2], g.marker[3])
@@ -190,7 +192,7 @@ local function plan(gun: string, element: string)
 			for _, e in g.parts do
 				local c = e.cf
 				local cf = CFrame.new(c[1], c[2], c[3], c[4], c[5], c[6], c[7])
-				local main = nearestMain(src, cf.Position, mag and "Mag" or nil) or nearestMain(src, cf.Position, nil)
+				local main = mover and nearestMain(src, cf.Position, mover) or nearestMain(src, cf.Position, nil)
 				if main then
 					table.insert(out.pieces, { tier = tier, main = main.Name, rel = main.CFrame:ToObjectSpace(cf),
 						size = Vector3.new(e.size[1], e.size[2], e.size[3]), shape = e.shape, slot = e.slot,

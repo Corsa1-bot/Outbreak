@@ -40,6 +40,9 @@
   const GUNS = {
     Pistol: { src: './outbreak-kit.js', budget: [20, 45, 80], fp: { pos: [-0.24, 0.36, 0.56], look: [0.04, 0.04, -0.8] } },
     Patriot: { src: './patriot-kit.js', budget: [30, 60, 100], fp: { pos: [-0.2, 0.42, 0.22], look: [0.07, 0.1, -1.6] } },
+    Ranger: { src: './ranger-kit.js', budget: [30, 60, 100], fp: { pos: [-0.2, 0.44, 0.22], look: [0.07, 0.1, -1.8] } },
+    Speakeasy: { src: './speakeasy-kit.js', budget: [30, 60, 100], fp: { pos: [-0.2, 0.4, 0.25], look: [0.06, 0.08, -1.4] } },
+    Warden: { src: './warden-kit.js', budget: [20, 45, 80], fp: { pos: [-0.24, 0.36, 0.56], look: [0.04, 0.04, -0.8] } },
   };
   const q = new URLSearchParams(location.search);
   const NAME = GUNS[q.get('gun')] ? q.get('gun') : 'Pistol', CFG = GUNS[NAME], A = ANATOMY[NAME];
@@ -69,10 +72,11 @@
     return s;
   }
   function build(tier) {
-    const g = new THREE.Group(); g.add(row.gun(THREE));
+    const g = new THREE.Group(), gun = row.gun(THREE); g.add(gun);
+    const ld = gun.getObjectByName('Loader'); if (ld) ld.visible = false; // reload prop, not part of the gun in hand
     if (tier > 0) {
       const d = row.dress(THREE); g.add(d);
-      ['T', 'MagT'].forEach(k => [1, 2, 3].forEach(i => { const o = d.getObjectByName(k + i); if (o) o.visible = i <= tier; }));
+      d.children.forEach(o => { const m = /T([123])$/.exec(o.name); if (m) o.visible = +m[1] <= tier; });
     }
     g.updateMatrixWorld(true); return g;
   }
@@ -97,15 +101,27 @@
   function check() {
     const gun = row.gun(THREE), dress = row.dress(THREE);
     gun.updateMatrixWorld(true); dress.updateMatrixWorld(true);
-    const solid = meshes(gun).map(m => { m.geometry.computeBoundingBox(); return { inv: m.matrixWorld.clone().invert(), bb: m.geometry.boundingBox }; });
-    const dm = meshes(dress).map(m => { m.geometry.computeBoundingBox(); return { m, inv: m.matrixWorld.clone().invert(), bb: m.geometry.boundingBox }; });
-    const inside = (p, s, tol) => { const v = p.clone().applyMatrix4(s.inv); return v.x > s.bb.min.x - tol && v.x < s.bb.max.x + tol && v.y > s.bb.min.y - tol && v.y < s.bb.max.y + tol && v.z > s.bb.min.z - tol && v.z < s.bb.max.z + tol; };
-    const hits = {}, floating = [], sunk = [];
+    const MOVING = ['Mag', 'Cylinder', 'Bolt', 'Hammer', 'Pump', 'Barrels'];
+    const partOf = (o, re) => { while (o) { const m = re(o.name); if (m) return m; o = o.parent; } return 'frame'; };
+    const gunPart = (o) => partOf(o, n => MOVING.includes(n) ? n : null);
+    const dressPart = (o) => partOf(o, n => { const m = /^(.+)T[123]$/.exec(n); return m ? m[1] : null; });
+    const prep = (m) => { m.geometry.computeBoundingBox(); return { m, inv: m.matrixWorld.clone().invert(), bb: m.geometry.boundingBox, g: m.geometry.parameters, t: m.geometry.type }; };
+    const solid = meshes(gun).filter(m => partOf(m, n => n === 'Loader' ? 'x' : null) === 'frame').map(m => Object.assign(prep(m), { part: gunPart(m) }));
+    const dm = meshes(dress).map(m => Object.assign(prep(m), { part: dressPart(m) }));
+    const inside = (p, s, tol) => {
+      const v = p.clone().applyMatrix4(s.inv);
+      if (s.t === 'CylinderGeometry') return Math.hypot(v.x, v.z) < s.g.radiusTop + tol && Math.abs(v.y) < s.g.height / 2 + tol;
+      if (s.t === 'SphereGeometry') return v.length() < s.g.radius + tol;
+      return v.x > s.bb.min.x - tol && v.x < s.bb.max.x + tol && v.y > s.bb.min.y - tol && v.y < s.bb.max.y + tol && v.z > s.bb.min.z - tol && v.z < s.bb.max.z + tol;
+    };
+    const hits = {}, floating = [], sunk = [], bridges = [];
     dm.forEach(d => {
       const pts = [], { min, max } = d.bb;
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++)
         pts.push(V(min.x + (max.x - min.x) * i / 2, min.y + (max.y - min.y) * j / 2, min.z + (max.z - min.z) * k / 2).applyMatrix4(d.m.matrixWorld));
       if (pts.every(p => solid.some(s => inside(p, s, -0.0005)))) sunk.push(d.m.name);
+      const me = d.part === 'T' ? 'frame' : d.part;
+      { const hit = solid.find(s => s.part !== me && pts.some(p => inside(p, s, -0.001))); if (hit) bridges.push(d.m.name + '→' + hit.m.name); }
       if (!pts.some(p => solid.some(s => inside(p, s, 0.004)) || dm.some(o => o !== d && inside(p, o, 0.002)))) floating.push(d.m.name);
       const pos = d.m.geometry.attributes.position, v = new THREE.Vector3();
       for (let i = 0; i < pos.count; i++) {
@@ -113,20 +129,24 @@
         zones.forEach(([zn, f]) => { if (f(v)) (hits[zn] ??= new Set()).add(d.m.name); });
       }
     });
-    const c = ['T1', 'T2', 'T3', 'MagT1', 'MagT2', 'MagT3'].map(n => countIn(dress, n));
+    const mv = dress.children.filter(o => /.+T[123]$/.test(o.name) && !/^T[123]$/.test(o.name));
+    const c = [1, 2, 3].map(i => countIn(dress, 'T' + i)).concat([1, 2, 3].map(i => mv.filter(o => o.name.endsWith('T' + i)).reduce((n, o) => n + meshes(o).length, 0)));
+    const mvNames = [...new Set(mv.map(o => o.name.slice(0, -2)))];
     const z = Object.entries(hits).map(([k, s]) => k + ': ' + [...s].join(', '));
-    const txt = 'keep-outs: ' + (z.length ? z.join(' · ') : 'all clear') + ' · floating: ' + (floating.length ? floating.join(', ') : 'none') + ' · fully sunk: ' + (sunk.length ? sunk.join(', ') : 'none');
+    const txt = 'keep-outs: ' + (z.length ? z.join(' · ') : 'all clear') + ' · floating: ' + (floating.length ? floating.join(', ') : 'none') + ' · fully sunk: ' + (sunk.length ? sunk.join(', ') : 'none') + ' · moving-part bridges: ' + (bridges.length ? bridges.join(', ') : 'none');
     console.log(NAME, c, txt);
-    return { c, txt, gunParts: meshes(gun).length };
+    return { c, txt, gunParts: meshes(gun).length, mv: mvNames.length ? mvNames.join('/') : 'none' };
   }
 
   const cells = [];
   let spin = false;
   const ck = check(), [a1, a2, a3, b1, b2, b3] = ck.c, bud = CFG.budget;
   const full = build(3), box = new THREE.Box3().setFromObject(full), ctr = box.getCenter(V()), sz = box.getSize(V());
-  [['BARE', 'gun ' + ck.gunParts + ' parts'], ['T1', a1 + ' / ' + bud[0] + ' parts (+mag ' + b1 + ')'],
-   ['T1+T2', '+' + a2 + ' / ' + bud[1] + ' (+mag ' + b2 + ') · total ' + (a1 + a2 + b1 + b2)],
-   ['T1+T2+T3', '+' + a3 + ' / ' + bud[2] + ' (+mag ' + b3 + ') · total ' + (a1 + a2 + a3 + b1 + b2 + b3)]].forEach(([t, sub], i) => {
+  const mvl = ck.mv === 'none' ? '' : ' (+' + ck.mv.toLowerCase() + ' ';
+  const mvs = (n) => mvl ? mvl + n + ')' : '';
+  [['BARE', 'gun ' + ck.gunParts + ' parts'], ['T1', a1 + ' / ' + bud[0] + ' parts' + mvs(b1)],
+   ['T1+T2', '+' + a2 + ' / ' + bud[1] + mvs(b2) + ' · total ' + (a1 + a2 + b1 + b2)],
+   ['T1+T2+T3', '+' + a3 + ' / ' + bud[2] + mvs(b3) + ' · total ' + (a1 + a2 + a3 + b1 + b2 + b3)]].forEach(([t, sub], i) => {
     const scene = makeScene(); scene.add(build(i));
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 5);
     cam.position.set(1.5, ctr.y, ctr.z); cam.lookAt(0, ctr.y, ctr.z);

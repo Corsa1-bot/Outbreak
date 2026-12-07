@@ -1,7 +1,8 @@
 // Outbreak Models — Vault Cell ICE element dressing. 1 unit = 1 stud, Y up, forward = -Z.
 // Gun space: origin = the gun's Grip marker (same as the gun kits). Weld every group straight onto the gun.
 // Geometry: Box / Cylinder (equal radii) / Sphere only. Materials named by palette slot.
-// Groups: T1/T2/T3 = pieces each tier ADDS (gun space), MagT1-3 = pieces riding the magazine (mag space).
+// Groups: T1/T2/T3 = pieces each tier ADDS (gun space); <Mover>T1-3 = pieces riding a part that moves on its own
+// (MagT1-3 on the magazine, CylinderT1-3 on a revolver cylinder), placed at that part's frame.
 // Every gun is built from its spots in vault-dress-anatomy.js with the ice grammar below.
 import { ANATOMY } from './vault-dress-anatomy.js';
 
@@ -211,13 +212,19 @@ function iceDress(THREE, gun) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const root = G(null, 'IceDress_' + gun);
   const tiers = [null, G(root, 'T1'), G(root, 'T2'), G(root, 'T3')];
-  const fm = A.frames.mag ?? {};
-  const mags = [null, ...[1, 2, 3].map(i => G(root, 'MagT' + i, ...(fm.p ?? [0, 0, 0]), ...(fm.r ?? [0, 0, 0])))];
+  // movers: parts that move on their own get their own tier groups (MagT1..3, CylinderT1..3) placed at their frame
+  const movers = A.movers ?? (A.frames.mag ? { Mag: 'mag' } : {}), mg = {};
+  for (const [name, fr] of Object.entries(movers)) {
+    const d = A.frames[fr];
+    mg[name] = [null, ...[1, 2, 3].map(i => G(root, name + 'T' + i, ...(d.p ?? [0, 0, 0]), ...(d.r ?? [0, 0, 0])))];
+  }
+  const moverOf = (s) => s.on ?? (s.mag ? 'Mag' : null);
   const subs = {};
   const parentOf = (s) => {
-    const base = (s.mag ? mags : tiers)[s.tier], f = s.frame && s.frame !== 'mag' ? s.frame : null;
+    const mv = moverOf(s), base = mv ? mg[mv][s.tier] : tiers[s.tier];
+    const f = s.frame && s.frame !== (mv && movers[mv]) ? s.frame : null;
     if (!f) return base;
-    const key = (s.mag ? 'M' : 'T') + s.tier + f;
+    const key = (mv ?? '') + s.tier + f;
     if (!subs[key]) { const d = A.frames[f]; subs[key] = G(base, 'On' + f[0].toUpperCase() + f.slice(1), ...(d.p ?? [0, 0, 0]), ...(d.r ?? [0, 0, 0])); }
     return subs[key];
   };
@@ -260,7 +267,7 @@ function iceDress(THREE, gun) {
   const tips = {};
   for (const c of A.clusters) {
     const r = rng(hash('Crystal' + c.id)), dir = V(...c.dir).normalize();
-    const near = A.buildups.find(b => b.tier <= c.tier && !!b.mag === !!c.mag && (b.frame ?? '') === (c.frame ?? '') &&
+    const near = A.buildups.find(b => b.tier <= c.tier && moverOf(b) === moverOf(c) && (b.frame ?? '') === (c.frame ?? '') &&
       V(...b.p).distanceTo(V(...c.p)) < 0.03 + (b.len ?? 0) / 2);
     const base = V(...c.p).addScaledVector(dir, near ? (PROUD[near.size] ?? PROUD.M) * 0.8 : 0).toArray();
     const specs = CL[c.size].map(([l, w, ta, tb, oa, ob, m]) => [l * (0.9 + 0.2 * r()), w, ta + (r() - 0.5) * 0.15, tb + (r() - 0.5) * 0.15, oa, ob, m]);
@@ -284,4 +291,8 @@ function iceDress(THREE, gun) {
 const IceDress_Pistol = (THREE) => iceDress(THREE, 'Pistol');
 const IceDress_Patriot = (THREE) => iceDress(THREE, 'Patriot');
 
-export const KIT = { IceDress_Pistol, IceDress_Patriot };
+const IceDress_Ranger = (THREE) => iceDress(THREE, 'Ranger');
+const IceDress_Speakeasy = (THREE) => iceDress(THREE, 'Speakeasy');
+const IceDress_Warden = (THREE) => iceDress(THREE, 'Warden');
+
+export const KIT = { IceDress_Pistol, IceDress_Patriot, IceDress_Ranger, IceDress_Speakeasy, IceDress_Warden };

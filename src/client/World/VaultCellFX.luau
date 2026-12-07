@@ -928,7 +928,8 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 	for _, s in f.lights do
 		if s.surge then
 			local level = since < 0.12 and 2.4 or 1 + 1.4 * math.max(0, 1 - (since - 0.12) / 0.9)
-			local surge = math.clamp((level - 1) / 1.4, 0, 1) -- the tint rides the surge: bright = themed (review F3)
+			-- the full theme tint for the whole surge, then back to the base colour at base brightness (bright = themed, review F3)
+			local surge = math.clamp(1 - (since - 1.05) / 1.5, 0, 1)
 			local strobe = f.th and f.th.strobeTail
 			if strobe and since < strobe then
 				-- the room stutters with the discharge

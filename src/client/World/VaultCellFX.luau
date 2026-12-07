@@ -53,6 +53,7 @@ local CULL = 80
 local CLIMAX = 3.6 -- s: the climax is the timer's last CLIMAX s (the run is 11 s since 2026-12-07)
 local CONVERGE = 0.5 -- s: everything pulls onto the door hub for the last CONVERGE s
 local RED = Color3.fromRGB(255, 34, 22)
+local AMBER = Color3.fromRGB(255, 160, 48) -- the top lamp's own colour (World/VaultCell)
 local SEAM_N = 36
 -- the visible seam: just outside the shut door's edge (r ~2.0), in front of the body's collar (z -2.0..-2.13); the door
 -- itself covers r < 2 down to z -2.62 and its hub sticks out to z -3.6 (measured in Play: a ring at the SealRing
@@ -701,7 +702,13 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 		end
 	end
 	-- the red alarm beacons: on as the door shuts, spinning faster as it builds
-	runBeacons(m, ease(elapsed / 0.8), 0.9 + 1.4 * k + 0.4 * climax, 1.8 + 2 * k + 1.2 * climax, dt)
+	-- (its light scaled by the theme's alarm level: a cold Ice / steel Metal room keeps its hue under it, review F3)
+	runBeacons(m, ease(elapsed / 0.8), 0.9 + 1.4 * k + 0.4 * climax, (1.8 + 2 * k + 1.2 * climax) * (f.th.alarm or 1), dt)
+	-- the machine's own top lamp takes the theme's tint and level too (amber + 8 brightness washed Ice / Metal warm)
+	if m.lampLight then
+		m.lampLight.Brightness *= f.th.topLamp or 1
+		m.lampLight.Color = AMBER:Lerp(f.th.lampTint, f.th.topTint or 0)
+	end
 
 	-- the seam ring: wakes, then flows faster and burns hotter
 	local ringW = 0.1 + 0.45 * k + 0.25 * climax
@@ -932,7 +939,7 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 		end
 	end
 	-- the alarms wind down over 2.5 s; the screen effect spikes on the release, then thaws
-	runBeacons(m, 1 - math.clamp(since / 2.5, 0, 1), 2.4 * (1 - math.clamp(since / 3, 0, 0.8)), 4.5, dt)
+	runBeacons(m, 1 - math.clamp(since / 0.6, 0, 1), 2.4, 4.5 * (f.th and f.th.alarm or 1), dt) -- off fast: <= 3 lights at the release
 	screenFx(m, since < 0.25 and 1 or math.max(0, 1 - (since - 0.25) / 3))
 	if f.th and f.th.after then
 		f.th.after(m, f, api, since, dt)
@@ -971,6 +978,9 @@ function VaultCellFX.stop(m)
 	end
 	f.blastAt, f.kit, f.klaxon, f.loops, f.screen = nil, nil, nil, nil, nil
 	runBeacons(m, 0, 0, 0, 0)
+	if m.lampLight then
+		m.lampLight.Color = AMBER
+	end
 	for _, d in f.own or {} do
 		d:Destroy()
 	end

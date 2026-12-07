@@ -82,7 +82,7 @@ local function report()
 	local function scan(root: Instance)
 		for _, d in root:GetDescendants() do
 			if d:IsA("Sound") and d.IsPlaying and d.Volume > 0 then
-				table.insert(sounds, d.Name .. (d.Looped and "(loop)" or ""))
+				table.insert(sounds, string.format("%s%s@%.2f", d.Name, d.Looped and "(loop)" or "", d.Volume))
 			elseif d:IsA("ParticleEmitter") and d.Enabled and d.Rate > 0 then
 				local holder = d.Parent
 				local pos = holder and (holder:IsA("Attachment") and holder.WorldPosition or holder:IsA("BasePart") and holder.Position)
@@ -95,7 +95,11 @@ local function report()
 					beams += 1
 				end
 			elseif d:IsA("Light") and d.Enabled and d.Brightness > 0.01 then
-				lights += 1
+				local holder = d.Parent
+				local pos = holder and (holder:IsA("Attachment") and holder.WorldPosition or holder:IsA("BasePart") and holder.Position)
+				if pos and (pos - at).Magnitude < 25 then -- only the machine's room, not every ClientFX light in the map
+					lights += 1
+				end
 			end
 		end
 	end

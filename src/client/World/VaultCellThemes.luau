@@ -133,7 +133,7 @@ end
 local ELEC = Color3.fromRGB(176, 146, 255)
 Themes.Electric = {
 	body = saturate(ELEC), core = ELEC:Lerp(WHITE, 0.7), gain = 3, tex = TEX.energy, floorImg = TEX.floorElectric,
-	lampTint = ELEC, surgeTint = 0.6, floorR = { 3.6, 6 }, floorOn = 0.8, floorGlow = 2.6, floorSpin = 24,
+	lampTint = ELEC, surgeTint = 0.6, topTint = 0.5, floorR = { 3.6, 6 }, floorOn = 0.8, floorGlow = 2.6, floorSpin = 24,
 	loops = { { "ElecBuzz", 0.15, 0.9, 0.2 }, { "ElecTesla", 0, 0.25, 0.9 } },
 	tail = 1.6, strobeTail = 1.1, blastKick = 0.6,
 	motes = { Texture = TEX.glow, Color = colors(ELEC:Lerp(WHITE, 0.5), saturate(ELEC)), Acceleration = Vector3.new(0, 1.2, 0) },
@@ -179,7 +179,7 @@ Themes.Electric = {
 			Fx.burst(f.kit.arcs, m.at * api.rim(m, i * 2.1), Vector3.yAxis, 2)
 		end
 		Fx.burst(f.kit.flare, m.at * m.bore.centre, Vector3.yAxis, 4)
-		Fx.burst(f.kit.sparks, m.at * api.hub(m), m.at.LookVector * -1, 60)
+		Fx.burst(f.kit.sparks, m.at * api.hub(m), m.at.LookVector, 60)
 		f.voltAt, f.voltParams = 0, roomParams(m)
 		Sfx.play("ElecBlast", m.bore.att)
 		Sfx.play("ElecZap", m.bore.att)
@@ -245,7 +245,7 @@ local function getIceKit()
 end
 Themes.Ice = {
 	body = ICE_BODY, core = ICE:Lerp(WHITE, 0.7), gain = 2.2, tex = TEX.frost, coilTex = TEX.energy, floorImg = TEX.floorIce,
-	lampTint = Color3.fromRGB(110, 185, 255), surgeTint = 0.75, alarm = 0.4, floorR = { 2.4, 9.5 }, floorOn = 0.8, floorGlow = 1.1, floorSpin = 1.5,
+	lampTint = Color3.fromRGB(110, 185, 255), surgeTint = 0.75, alarm = 0.4, topLamp = 0.35, topTint = 0.85, floorR = { 2.4, 9.5 }, floorOn = 0.8, floorGlow = 1.1, floorSpin = 1.5,
 	floorCol = ICE:Lerp(WHITE, 0.35),
 	motes = { Texture = TEX.flake, Color = colors(WHITE, ICE), Acceleration = Vector3.new(0, -0.7, 0),
 		Size = keys(0, 0, 0.15, 0.16, 1, 0.05), Brightness = 1.3 },
@@ -316,7 +316,7 @@ Themes.Ice = {
 	end,
 	blast = function(m, f, api)
 		local kit = getIceKit()
-		local hub, fwd = m.at * api.hub(m), m.at.LookVector * -1
+		local hub, fwd = m.at * api.hub(m), m.at.LookVector
 		Fx.burst(kit.shards, hub, fwd, 40)
 		Fx.burst(kit.flakes, hub, fwd, 30)
 		Fx.burst(kit.glints, hub, fwd, 20)
@@ -441,12 +441,12 @@ Themes.Fire = {
 			f.arcAt = now
 			local hub = m.at * api.hub(m)
 			Fx.burst(kit.flare, hub, Vector3.yAxis, 1)
-			Fx.burst(kit.flame, hub, m.at.LookVector * -1, 2)
+			Fx.burst(kit.flame, hub, m.at.LookVector, 2)
 		end
 	end,
 	blast = function(m, f, api)
 		local kit = getFireKit()
-		local hub, fwd = m.at * api.hub(m), m.at.LookVector * -1
+		local hub, fwd = m.at * api.hub(m), m.at.LookVector
 		Fx.burst(kit.fireball, hub, fwd, 6)
 		Fx.burst(kit.flame, hub, fwd, 10)
 		Fx.burst(kit.embers, hub, fwd, 40)
@@ -500,11 +500,6 @@ Themes.Fire = {
 		ring.embers.Rate, ring.embers.Enabled = 0, true
 		ring.embers:SetAttribute("Late", true)
 		ring.embers.Parent = carrier
-		local light = Instance.new("PointLight")
-		light.Color, light.Range, light.Brightness, light.Shadows = Color3.fromRGB(255, 130, 50), 10, 0, false
-		light:SetAttribute("Late", true)
-		light.Parent = carrier
-		ring.light = light
 		ring.door = own(f, api, m, api.hub(m), Vector3.new(0, 0.15, -1), flameProps)
 		ring.door:SetAttribute("Late", true)
 		ring.door.Size, ring.door.Speed, ring.door.Acceleration = keys(0, 1.2, 1, 3.4), NumberRange.new(6, 12), Vector3.new(0, 5, 0)
@@ -536,8 +531,6 @@ Themes.Fire = {
 		ring.embers.Shape = Enum.ParticleEmitterShape.Disc
 		ring.carrier.Size = Vector3.new(r * 2, 0.2, r * 2)
 		ring.embers.Rate = 40 * life
-		ring.light.Range = math.min(4 + r * 1.4, 18)
-		ring.light.Brightness = 2.6 * life
 		ring.door.Rate = 45 * math.max(0, 1 - since / 2)
 		-- the scorch disc rides out under the ring, then cools
 		f.floorPart.Size = Vector3.new(r * 2.2, 0.05, r * 2.2)
@@ -709,7 +702,7 @@ Themes.Metal = {
 	body = STEEL, core = HOT, gain = 2.4, tex = TEX.energy, coilTex = TEX.energy, floorImg = TEX.floorMetal,
 	ringCol = Color3.fromRGB(255, 104, 18), -- a molten seam on a cool steel field
 	helixCol = Color3.fromRGB(140, 175, 235),
-	lampTint = Color3.fromRGB(160, 185, 230), alarm = 0.3, floorR = { 3.6, 4.8 }, floorOn = 0.85, floorGlow = 2.2, floorSpin = 40,
+	lampTint = Color3.fromRGB(160, 185, 230), alarm = 0.3, topLamp = 0.45, topTint = 0.7, floorR = { 3.6, 4.8 }, floorOn = 0.85, floorGlow = 2.2, floorSpin = 40,
 	loops = { { "MetalSizzle", 0, 0.3, 0.3 } },
 	tail = 1.8, blastKick = 0.8,
 	motes = { Texture = TEX.sparkle, Color = colors(HOT, Color3.fromRGB(255, 150, 50)), Acceleration = Vector3.new(0, -2, 0),
@@ -775,7 +768,7 @@ Themes.Metal = {
 	end,
 	blast = function(m, f, api)
 		local kit = getMetalKit()
-		local hub, fwd = m.at * api.hub(m), m.at.LookVector * -1
+		local hub, fwd = m.at * api.hub(m), m.at.LookVector
 		-- one big throw right across the room, still loose enough to see each spark
 		fling(m, f, hub, (fwd + Vector3.yAxis * 0.5).Unit, 34, NumberRange.new(24, 48), 0.9)
 		Fx.burst(kit.shards, hub, fwd, 20)

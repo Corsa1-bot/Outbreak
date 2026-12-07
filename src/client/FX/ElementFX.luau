@@ -97,12 +97,15 @@ local T = {
 			Lifetime = NumberRange.new(0.07, 0.11), Speed = NumberRange.new(0, 0), Rotation = ANY }),
 	},
 	Electric = Lightning.kit(ELEC_BODY),
+	ElectricMuzzle = Fx.emitter({ Texture = TEX.sparkle, LightEmission = 1, LightInfluence = 0, Color = colors(WHITE, ELEC),
+		Size = keys(0, 0.05, 1, 0), Lifetime = NumberRange.new(0.12, 0.25), Speed = NumberRange.new(2, 5),
+		SpreadAngle = Vector2.new(25, 25), Drag = 5 }),
 	-- Fire hit (user 2026-12-07: the old one "is just a still image"): every layer is a flipbook that plays through.
 	-- 0-0.13 s photographic fireball flash -> 0-0.55 s a flame bloom opening + crumbling on the spot -> 0.05-0.6 s soft
 	-- flame puffs thrown out of the hit, growing + breaking up -> embers streaking off -> thin smoke (+ a light flash)
 	Fire = {
 		flash = Fx.emitter({ Texture = TEX.fireball, FlipbookLayout = GRID2, FlipbookMode = ONESHOT, LightEmission = 1,
-			LightInfluence = 0, Brightness = 1.3, Color = ColorSequence.new(WHITE), Size = keys(0, 0.6, 1, 1.4),
+			LightInfluence = 0, Brightness = 0.8, Color = ColorSequence.new(WHITE), Size = keys(0, 0.6, 1, 1.4), -- (sheet bg isn't pure black: brighter shows its square)
 			Transparency = keys(0, 0, 0.6, 0.25, 1, 1), Lifetime = NumberRange.new(0.12, 0.14), Speed = NumberRange.new(0, 0),
 			Rotation = ANY, ZOffset = 0.7 }),
 		-- (the toon 'AmazingFlameImpact' bloom read as a pale cartoon swirl on a shirt: photographic fireball instead)
@@ -122,7 +125,10 @@ local T = {
 			Squash = NumberSequence.new(2.2), Orientation = Enum.ParticleOrientation.VelocityParallel,
 			Lifetime = NumberRange.new(0.35, 0.8), Speed = NumberRange.new(6, 14), SpreadAngle = Vector2.new(55, 55), Drag = 3,
 			Acceleration = Vector3.new(0, 4, 0) }),
-		-- slow drifting sparks: shed along the heat line + at the muzzle (the hit's streaking embers are too fast there)
+		muzzle = Fx.emitter({ Texture = TEX.sparkle, LightEmission = 1, LightInfluence = 0, Color = colors(Color3.fromRGB(255, 220, 140), FIRE),
+			Size = keys(0, 0.05, 1, 0), Lifetime = NumberRange.new(0.12, 0.25), Speed = NumberRange.new(2, 5),
+			SpreadAngle = Vector2.new(25, 25), Drag = 5 }),
+		-- slow drifting sparks: shed along the heat line (the hit's streaking embers are too fast there)
 		drift = Fx.emitter({ Texture = TEX.sparkle, LightEmission = 1, LightInfluence = 0, Brightness = 2,
 			Color = colors(Color3.fromRGB(255, 210, 120), Color3.fromRGB(220, 60, 14)), Size = keys(0, 0.1, 1, 0),
 			Lifetime = NumberRange.new(0.5, 1), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(60, 60), Drag = 2,
@@ -439,9 +445,9 @@ local function muzzle(el: string, at: Vector3, dir: Vector3)
 	if el == "Ice" then
 		Fx.burst(T.Ice.muzzle, at, dir, 2)
 	elseif el == "Electric" then
-		Fx.burst(T.Electric.sparks, at, dir, 2)
+		Fx.burst(T.ElectricMuzzle, at, dir, 2) -- (the kit's sparks were big stars by the slide)
 	elseif el == "Fire" then
-		Fx.burst(T.Fire.drift, at, dir, 2)
+		Fx.burst(T.Fire.muzzle, at, dir, 2) -- tiny glints only (user: muzzle bits 'not noticeable')
 	end
 end
 
@@ -451,27 +457,28 @@ function ElementFX.impact(el: string, pos: Vector3, normal: Vector3, body: boole
 	if not t then
 		return
 	end
+	-- sprites as big as the hit sit off a wall / floor by about their radius, or the surface cuts them flat
+	local off = pos + normal * (body and 0.15 or 0.6)
 	if el == "Ice" then
-		Fx.burst(t.flare, pos, normal, 1)
+		Fx.burst(t.flare, off, normal, 1)
 		Fx.burst(t.shards, pos, normal, body and 4 or 6)
 		Fx.burst(t.flakes, pos, normal, 3)
-		Fx.burst(t.puff, pos, normal, 1)
+		Fx.burst(t.puff, off, normal, 1)
 	elseif el == "Electric" then
-		Fx.burst(t.flare, pos, normal, 1)
+		Fx.burst(t.flare, off, normal, 1)
 		Fx.burst(t.forks, pos, normal, 1)
 		Fx.burst(t.sparks, pos, normal, body and 3 or 5)
 	elseif el == "Fire" then
-		local at = pos + normal * 0.15 -- (in front of the body / wall, not inside it)
-		Fx.burst(t.flash, at, normal, 1)
-		Fx.burst(t.bloom, at, normal, 1)
-		Fx.burst(t.puffs, at, normal, body and 2 or 3)
-		Fx.burst(t.embers, at, normal, body and 4 or 6)
+		Fx.burst(t.flash, off, normal, 1)
+		Fx.burst(t.bloom, off, normal, 1)
+		Fx.burst(t.puffs, off, normal, body and 2 or 3)
+		Fx.burst(t.embers, pos + normal * 0.15, normal, body and 4 or 6)
 		if not body then -- (on a body the smoke read as a black hole in the chest)
-			Fx.burst(t.smoke, at, normal, 1)
+			Fx.burst(t.smoke, off, normal, 1)
 		end
-		flashLight(at, FIRE, 9, 2.2, 0.16)
+		flashLight(off, FIRE, 9, 2.2, 0.16)
 	elseif el == "Metal" then
-		Fx.burst(t.flare, pos, normal, 1)
+		Fx.burst(t.flare, off, normal, 1)
 		fling(pos + normal * 0.1, (normal * 0.3 + Vector3.yAxis * 0.5).Unit, body and 2 or 4) -- up + aside, not back at the eye
 		if not body then
 			Fx.burst(t.chips, pos, normal, 3)

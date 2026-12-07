@@ -58,4 +58,8 @@ nil. Then the playtest-reviewer (give it this skill's name: it uses the same ben
   burns / chill alive for captures. Workspace `DevFxSlow = k` stretches tracer + trail lives k x (Studio only).
 - Status looks without shooting: Server set zombie `FrozenUntil` / `ChillUntil` + `Chill` / `BurnUntil` = now + 20.
 - Numbers: read zombie Humanoid.Health before/after one shot (hooking Damage.apply from execute_luau hooks a copy).
+- Impact captures: camera 6 studs from the torso (BindToRenderStep "DevLook" 2001), PreloadAsync the sheet ids, fire one
+  warm-up shot, then shoot + `task.wait(d)` + set every workspace ParticleEmitter `TimeScale = 0` (freeze frame), capture,
+  restore 1. d = 0.09 / 0.25. Live-tweaking emitters doesn't stick: Fx.burst pools 16 fresh clones of the template, so
+  change the code + restart Play. Burn: one shot logs 60 then 6 ticks.
 

@@ -128,7 +128,7 @@ local T = {
 			Lifetime = NumberRange.new(0.5, 1), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(60, 60), Drag = 2,
 			Acceleration = Vector3.new(0, 3, 0) }),
 		smoke = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0, LightInfluence = 1,
-			Color = ColorSequence.new(Color3.fromRGB(78, 70, 66)), Size = keys(0, 0.6, 1, 2), Transparency = keys(0, 0.6, 1, 1),
+			Color = ColorSequence.new(Color3.fromRGB(120, 110, 104)), Size = keys(0, 0.6, 1, 2), Transparency = keys(0, 0.7, 1, 1),
 			Lifetime = NumberRange.new(0.8, 1.1), Speed = NumberRange.new(1, 2), SpreadAngle = Vector2.new(25, 25), Drag = 2,
 			Acceleration = Vector3.new(0, 3, 0), Rotation = ANY, RotSpeed = NumberRange.new(-30, 30) }),
 	},
@@ -466,7 +466,9 @@ function ElementFX.impact(el: string, pos: Vector3, normal: Vector3, body: boole
 		Fx.burst(t.bloom, at, normal, 1)
 		Fx.burst(t.puffs, at, normal, body and 2 or 3)
 		Fx.burst(t.embers, at, normal, body and 4 or 6)
-		Fx.burst(t.smoke, at, normal, 1)
+		if not body then -- (on a body the smoke read as a black hole in the chest)
+			Fx.burst(t.smoke, at, normal, 1)
+		end
 		flashLight(at, FIRE, 9, 2.2, 0.16)
 	elseif el == "Metal" then
 		Fx.burst(t.flare, pos, normal, 1)

@@ -230,6 +230,9 @@ function Sfx.loop(name, at)
 	end
 	local sound = template:Clone()
 	sound.PlaybackSpeed = cfg.Pitch or 1
+	-- always loop: entries without Loop = true (VaultHum, BossGrowl, GasHiss) started at a random point and stopped at
+	-- the clip's end (review 2026-12-07)
+	sound.Looped = true
 	sound.Parent = at or template.SoundGroup
 	-- start at a random point so identical hums don't phase
 	sound.Loaded:Once(function()

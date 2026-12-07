@@ -270,6 +270,45 @@ def floor_discs(out):
     polar_disc(os.path.join(out, "vault_floor_metal.png"), flux, 4, 0.5, 0.98, gain=1.0, soft=True)
 
 
+def spark(path):
+    """a real grinder spark for VelocityParallel particles: thin white-hot line, bright head at the top, fading tail,
+    faint glow round it (the old 'streak' was a soft glow blob squashed: user 2026-12-07 'sparks are terrible')."""
+    n = 128
+    yy, xx = np.mgrid[0:n, 0:n] / (n - 1)
+    dx = xx - 0.5
+    along = np.clip((yy - 0.06) / 0.84, 0, 1)  # 0 = head (top) -> 1 = tail end
+    inside = np.clip((yy - 0.03) / 0.06, 0, 1) * (yy < 0.92)
+    width = 0.016 * (1 - 0.6 * along) + 0.004
+    core = np.exp(-(dx ** 2) / (2 * width ** 2)) * (1 - along) ** 1.3 * inside
+    glow = np.exp(-(dx ** 2) / (2 * 0.07 ** 2)) * (1 - along) ** 2.2 * 0.28 * inside
+    head = np.exp(-((dx / 0.05) ** 2 + ((yy - 0.1) / 0.06) ** 2)) * 0.6
+    a = np.clip(core + glow + head, 0, 1)
+    a *= np.clip(np.minimum(yy, 1 - yy) * 25, 0, 1)
+    save(a, path)
+
+
+def frost_vignette(path, frostsrc):
+    """screen-edge frost for the Ice upgrade (user 2026-12-07 'screen gets colder on outskirts'): RGBA, clear centre,
+    frost crystals (ice_frost, tiled in screen space) creeping in from a ragged edge over a light haze, white."""
+    w, h = 1024, 576
+    yy, xx = np.mgrid[0:h, 0:w]
+    u, v = xx / (w - 1) - 0.5, yy / (h - 1) - 0.5
+    e = np.hypot(u / 0.5, v / 0.5)  # 1 at the edge midpoints, ~1.41 in the corners
+    wob = tile_noise(w, h, 5, 3, 3)
+    wob = (wob - wob.min()) / (wob.max() - wob.min())
+    edge = e + 0.22 * (wob - 0.5)
+    haze = np.clip((edge - 0.7) / 0.55, 0, 1) ** 1.5 * 0.5
+    fh, fw = frostsrc.shape
+    t1 = frostsrc[yy % fh, xx % fw]
+    t2 = frostsrc[(yy * 0.7 + 91).astype(int) % fh, (xx * 0.7 + 203).astype(int) % fw]
+    crystals = np.maximum(t1, t2 * 0.85) * np.clip((edge - 0.72) / 0.28, 0, 1)
+    a = np.clip(haze + crystals * 0.9, 0, 1)
+    rgb = np.full((h, w), 255, np.uint8)
+    pil = Image.fromarray(np.dstack([rgb, rgb, rgb, (a * 255).astype(np.uint8)]), "RGBA")
+    pil.save(path)
+    print("wrote", path, (w, h))
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
@@ -279,3 +318,6 @@ if __name__ == "__main__":
                      ("frost_floor", frost_floor), ("snowflake", snowflake), ("shard", shard)):
         fn(os.path.join(out, "vault_" + name + ".png"))
     floor_discs(out)
+    spark(os.path.join(out, "vault_spark.png"))
+    ifr = np.asarray(Image.open(os.path.join(out, "vault_ice_frost.png")).convert("L")) / 255.0
+    frost_vignette(os.path.join(out, "vault_frost_vignette.png"), ifr)

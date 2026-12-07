@@ -5,7 +5,7 @@
 -- wont do anything for now"); they're stored as attrs Element_<Gun>, Cell_<Gun> (times done), Perk2_<Gun>, Perk3_<Gun>.
 return {
 	Costs = { 5000, 15000, 30000 }, -- time 1, 2, 3
-	Work = 9, -- s the gun spends inside with the door shut (the timer; the build-up VFX run on it, World/VaultCellFX)
+	Work = 11, -- s the gun spends inside with the door shut (the timer; the build-up VFX run on it, World/VaultCellFX)
 	DoorTime = 1.1, -- s for the door to swing shut / open (the server adds both to Work)
 	ChooseTime = 25, -- s the card pop-up waits before it cancels (nothing is charged until a card is picked)
 	LiftTime = 0.6, -- s the upgraded gun takes to lift off the tray; then State "Ready" until its owner takes it

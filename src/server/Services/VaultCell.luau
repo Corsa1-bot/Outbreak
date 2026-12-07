@@ -9,7 +9,8 @@
 -- their hands, "Idle" (after Config.ClaimTime it goes back by itself). { kind = "Cancel" }, a timeout, the chooser
 -- leaving or going down -> "Idle", nothing charged.
 -- Machine attrs: State, Owner (UserId), Gun, Tier, Element, Pick, StartAt / ChooseEnds / ReadyEnds (server time).
--- Studio hook: workspace attr DevVaultCell = "pick:<id>" (the chooser picks) | "claim" | "reset"; DevPrompt = the E press.
+-- Studio hook: workspace attr DevVaultCell = "pick:<id>" (the chooser picks) | "run:<El>[:<tier>]" (open + pick in one go,
+-- Services/DevBench) | "claim" | "reset"; DevPrompt = the E press.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -257,6 +258,30 @@ function VaultCell.start()
 			if id and owner then
 				pick(owner, id)
 				Remotes.get("VaultCell"):FireClient(owner, { kind = "Close" }) -- the cards would stay up for 25 s
+			elseif cmd:match("^run:") then
+				-- the bench's one-step use (Services/DevBench, skill dawn-vaultcell-test): "run:<Element>" = a fresh tier-1
+				-- use with that element; "run:<Element>:<tier>" = the gun already at tier-1 in it, picks that tier's first perk
+				local el, tier = cmd:match("^run:(%w+):?(%d*)$")
+				tier = tonumber(tier) or 1
+				local p = owner or Players:GetPlayers()[1]
+				if not (p and el and Config.Elements[el]) then
+					warn("[VaultCell] bad run: " .. cmd)
+					return
+				end
+				setState("Idle")
+				p:SetAttribute("InVault", nil)
+				local gun = workspace:GetAttribute("DevBenchGun") or "Pistol"
+				p:SetAttribute("Cell_" .. gun, tier > 1 and tier - 1 or nil)
+				p:SetAttribute("Element_" .. gun, tier > 1 and el or nil)
+				if (p:GetAttribute("Points") or 0) < 100000 then
+					p:SetAttribute("Points", 1000000)
+				end
+				Combat.equip(p, gun)
+				task.wait(0.2)
+				open(p)
+				local perks = Config.Perks[el] and Config.Perks[el][tier]
+				pick(p, tier == 1 and el or (perks and perks[1] and perks[1].Id))
+				Remotes.get("VaultCell"):FireClient(p, { kind = "Close" })
 			elseif cmd == "claim" and owner then
 				VaultCell.claim(owner)
 			elseif cmd == "reset" then

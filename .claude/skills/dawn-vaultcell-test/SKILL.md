@@ -1,0 +1,49 @@
+---
+name: dawn-vaultcell-test
+description: Test the DAWN Vault Cell (pack-a-punch upgrade machine) in Studio fast - one attr puts you in Play at a powered, frozen, zombie-free bunker with god mode and the gun out at the machine, then one line runs any element, plus camera presets, timeline freeze, a one-line numbers report and the sound envelope check. Use for any Vault Cell VFX / sound / flow change, before the playtest-reviewer.
+---
+
+# Vault Cell test bench (Services/DevBench + World/VaultCellDev)
+
+Read first: vault/lessons/vfx.md, vault/review/vfx.md. General Play rules: skill dawn-studio-test.
+
+## 1. Into Play, ready to test (2 calls)
+- Sync Studio to your branch (commit first): `git -C ../Outbreak-studio fetch -q origin && git -C ../Outbreak-studio checkout -q --detach --force origin/<branch>`.
+- Edit: `workspace:SetAttribute("TestLock","A"); workspace:SetAttribute("DevBench","VaultCell")` (optional
+  `DevBenchGun` = gun name, default Pistol). Then `start_stop_play true`.
+- The bench does the rest by itself (~10 s): Solo LastStop match, DevGod, 1M points, bunker power + breach, round frozen
+  (Freeze) + zombies cleared, the gun equipped, you standing at the machine facing it. Server: wait for
+  `workspace:GetAttribute("BenchReady") == true`.
+- DevBench needs TestLock (a forgotten DevBench can't hijack the user's own Play). Set it again during Play to re-bench.
+
+## 2. Run an upgrade (1 line, Server)
+- `workspace:SetAttribute("DevVaultCell","run:Ice")` (Electric / Ice / Fire / Metal): resets the machine, clears the gun's
+  Cell/Element, equips, opens and picks in one go. `run:Ice:2` = the gun already Ice I, picks the tier-2 first perk.
+- `"claim"` takes the gun back (only once State is Ready, ~13.8 s after the pick); `"reset"` to Idle.
+- Combined: `DevBench = "VaultCell:Fire"` benches AND runs Fire.
+
+## 3. Look at it (Client)
+- Camera: `workspace:SetAttribute("DevVaultCam","front")`: front / wide (whole room + alarms) / close / side / high (floor
+  ring). nil = back to the player camera. Take `screen_capture`, then set nil.
+- Freeze the effect timeline: `workspace:SetAttribute("DevVaultT", t)` (s since StartAt; nil = live). Work = 11 s, door
+  1.1 s: anticipation 3, build 7, klaxon from 5.6, climax 8.5 -> 12.1 (mid 10.3, late 11.4), converge 11.7,
+  release 12.1. Wait ~3.5 s after a pick before a climax capture so the living layers fill in.
+- The release hit frame: set 11.7, wait 0.4 s, then `task.delay(0.05, set 12.15)` and capture at once (setting 12.15
+  cold lands after the short bursts).
+- The server clock keeps running under DevVaultT: Ready at ~13.8 s, auto-claim 45 s later.
+- Studio unfocused runs graphics level 1 (particles thinned): judge density by the report numbers, not captures.
+
+## 4. Numbers (Client, one line)
+`workspace:SetAttribute("DevVaultReport", true)` then read `workspace:GetAttribute("VaultReport")`:
+State/Element, lamps within 22 studs + how many off their base, ClientFX count, particles near it (sum Rate x Lifetime),
+visible beams, lights on, sounds playing. Take one at Idle before, one at the climax, one after Idle again
+(V4/V5/V6: lamps 0 off, same ClientFX count, sounds none).
+
+## 5. Sounds (you can't listen)
+Client, one take at a time at Volume 0.01, log `PlaybackLoudness / 0.01 / 10` every 0.1 s as a digit string
+(`task.spawn` + `_G`, read it back with short calls). One steady block = loop / sustained, one spike = a clean hit,
+pulses = several hits (cut with Length / StartAt). Then Config/Sounds (skill dawn-sound-pick).
+
+## 6. After
+Server `DevVaultCell="reset"`, client `DevVaultCam` + `DevVaultT` nil, stop Play, Edit: `DevBench` nil AND `TestLock`
+nil. Then the playtest-reviewer (give it this skill's name: it uses the same bench).

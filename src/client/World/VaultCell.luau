@@ -177,7 +177,7 @@ local function setupSeam()
 	-- the fog blast out of the bore when it opens
 	local bore = Instance.new("Attachment")
 	bore.Parent = Fx.host
-	bore.WorldCFrame = Fx.facing(m.at * (centre + Vector3.new(0, 0, -0.3)), -m.at.LookVector)
+	bore.WorldCFrame = Fx.facing(m.at * (centre + Vector3.new(0, 0, -0.3)), m.at.LookVector) -- out of the door (-Z = LookVector)
 	local fog = DUST:Clone()
 	fog.Speed, fog.SpreadAngle, fog.Lifetime = NumberRange.new(3, 6), Vector2.new(24, 24), NumberRange.new(1.2, 2.2)
 	fog.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 2.8) })
@@ -716,6 +716,9 @@ function VaultCell.start()
 		end
 	end)
 	RunService.RenderStepped:Connect(step)
+	if IS_STUDIO then
+		require(script.Parent.VaultCellDev).start() -- the test bench's camera presets + report (skill dawn-vaultcell-test)
+	end
 	player:GetAttributeChangedSignal("Weapon"):Connect(watchGun)
 	for _, name in { "Slot1", "Slot2", "Points" } do
 		player:GetAttributeChangedSignal(name):Connect(refreshPrompt)

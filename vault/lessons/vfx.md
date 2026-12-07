@@ -9,6 +9,8 @@
 - Build-up cues stack: alarm for the last ~3 s, hum/field PlaybackSpeed rising with k, camera tremble only near (< 18 studs, <= ~0.7 deg), a final converge on the focal point just before the release.
 - An effect with variants (elements, rarities, teams) gets a THEME per variant, not just a recolour: its own texture pattern, secondary layer, atmosphere, room-light behaviour, release + sounds on one shared base (user 2026-12-07: Electric volts spark out, Ice chills flood the floor; World/VaultCellThemes).
 - A theme's room tint must beat the warm base lamps: lerp >= 0.8 toward a deep hue (0.55 to a pale cyan read as grey), on the release surge too; an effect PointLight near walls (range 12) floods the room in its colour, keep it <= ~6. Cold vapour LightInfluence <= 0.15 or warm lamps turn it beige.
+- Room alarm on a machine run = ONE red rotating beacon (back wall) + every lamp flickering + one klaxon blast at the end; 4 wall beacons + a looping klaxon was "too much" (user 2026-12-07).
+- Releases run their own course after the blast (theme after()): Electric room discharge 1.1 s, Ice mist explosion + floor mist 3.5 s, Fire ring of fire rolling out ~3 s.
 
 ## Textures + meshes
 - Grey-on-black textures for additive (LightEmission 1) beams / particles and ForceField patterns. Generate tileable ones in code (tools/fx/vault_tex.py: periodic sine noise -> filaments, ring band) and LOOK at them before upload (the first energy sheet was too faint: x1.7).
@@ -20,6 +22,7 @@
 - Pale element colours (Electric 176,146,255) burn to white under additive + Brightness: bodies use the hue at >= 0.8 saturation (VaultCellFX body()), only the thin core goes pale.
 - Custom VFX meshes from code: tools/fx/vault_meshes.py (Blender: coil ribbon, flat ring; U along the flow, both faces) -> GLB in an approved upload folder -> Open Cloud Model -> InsertService:LoadAsset on the Server reads MeshId + MeshSize -> SpecialMesh.Scale = wanted / MeshSize (FileMesh ignores Part.Size).
 - Flipbooks: fewest frames for the life, <= 30 fps, FlipbookStartRandom. Library first: FX/Lightning kit (arcs 13780092154, forks 15742179465, flare 10598374841), wisps 13013256540, light shaft 80374982610574, glow 16171607099.
+- Sparks = pooled ballistic bodies drawing thin Trails (raycast bounce, skip on the floor, cool white -> orange -> red), a few per hit, fast + wide so they cross the room with gaps (VaultCellThemes fling/stepSparks). Dense particle showers (even with a real spark line texture) were "terrible" twice (user 2026-12-07).
 - Light shafts = 2 Stretch beams on a spinning lamp (shaft texture), Width 0.5 -> 3-6, Transparency 0.65+.
 - Floor fog = Box emitter on a flat part, Orientation VelocityPerpendicular + tiny up speed, LightInfluence ~0.15.
 
@@ -28,4 +31,6 @@
 
 ## Budget + culling
 - Captures: the game camera grabs CameraType back mid-effect; hold it with BindToRenderStep (priority 2000) and unbind after. The server clock keeps running under DevVaultT (ClaimTime auto-returns the gun).
+- Cold themes under a red alarm: beacon light ~ alarm^2 with a short reach (6+20*alarm), emergency pulse alarm^2, and hold the theme tint through the WHOLE release surge (fade colour only at base brightness); a multiplier applied in work() must be re-applied in after() if the step resets it per frame.
+- Lit bolts (Lightning lamp) each carry a PointLight: gate them >= 0.5 s apart, the first after the beacon light is out.
 - Rate x Lifetime per emitter <= ~400 desktop; <= 3 dynamic lights per effect; skip per-frame VFX work past ~80 studs (camera distance); FaceCamera beams for round shapes seen from the front.

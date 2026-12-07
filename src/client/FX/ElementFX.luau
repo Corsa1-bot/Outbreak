@@ -31,11 +31,15 @@ local FIRE, FIRE_HOT = Color3.fromRGB(255, 112, 30), Color3.fromRGB(255, 220, 15
 local METAL_HOT = Color3.fromRGB(255, 236, 200)
 local ANY = NumberRange.new(0, 360)
 local GRID4, ONESHOT = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot
+local GRID2 = Enum.ParticleFlipbookLayout.Grid2x2
 local TEX = {
 	glow = "rbxassetid://16171607099",
 	flare = "rbxassetid://10598374841",
 	wisps = "rbxassetid://13013256540",
 	flame = "rbxassetid://13344777062",
+	fireball = "rbxassetid://16924518099", -- VFX library 'explosionfire' 2x2 photographic fireball (black bg: LightEmission 1)
+	fireBloom = "rbxassetid://116790366520257", -- VFX library 'AmazingFlameImpact' 4x4: a flame bloom opening + crumbling
+	firePuff = "rbxassetid://15810777518", -- VFX library 'fire_1_sheet' 4x4: a soft flame puff growing + breaking up
 	darkSmoke = "rbxassetid://126533699507957",
 	flake = "rbxassetid://109953014584937",
 	sparkle = "rbxasset://textures/particles/sparkles_main.dds",
@@ -93,24 +97,39 @@ local T = {
 			Lifetime = NumberRange.new(0.07, 0.11), Speed = NumberRange.new(0, 0), Rotation = ANY }),
 	},
 	Electric = Lightning.kit(ELEC_BODY),
+	-- Fire hit (user 2026-12-07: the old one "is just a still image"): every layer is a flipbook that plays through.
+	-- 0-0.13 s photographic fireball flash -> 0-0.55 s a flame bloom opening + crumbling on the spot -> 0.05-0.6 s soft
+	-- flame puffs thrown out of the hit, growing + breaking up -> embers streaking off -> thin smoke (+ a light flash)
 	Fire = {
-		flame = Fx.emitter({ Texture = TEX.flame, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.8, LightInfluence = 0,
-			Brightness = 1.6, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT), ColorSequenceKeypoint.new(0.5, FIRE),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 40, 30)) }),
-			Size = keys(0, 0.5, 1, 1.4), Transparency = keys(0, 0.15, 0.6, 0.35, 0.85, 1, 1, 1), -- gone before the dark tail Lifetime = NumberRange.new(0.25, 0.42),
-			Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(30, 30), Drag = 3, Acceleration = Vector3.new(0, 9, 0),
-			Rotation = NumberRange.new(-25, 25) }),
-		embers = Fx.emitter({ Texture = TEX.sparkle, LightEmission = 1, LightInfluence = 0, Brightness = 2,
-			Color = colors(Color3.fromRGB(255, 210, 120), Color3.fromRGB(220, 60, 14)), Size = keys(0, 0.13, 1, 0),
-			Lifetime = NumberRange.new(0.6, 1.4), Speed = NumberRange.new(3, 9), SpreadAngle = Vector2.new(60, 60), Drag = 2.5,
+		flash = Fx.emitter({ Texture = TEX.fireball, FlipbookLayout = GRID2, FlipbookMode = ONESHOT, LightEmission = 1,
+			LightInfluence = 0, Brightness = 1.3, Color = ColorSequence.new(WHITE), Size = keys(0, 0.6, 1, 1.4),
+			Transparency = keys(0, 0, 0.6, 0.25, 1, 1), Lifetime = NumberRange.new(0.12, 0.14), Speed = NumberRange.new(0, 0),
+			Rotation = ANY, ZOffset = 0.7 }),
+		bloom = Fx.emitter({ Texture = TEX.fireBloom, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 1,
+			LightInfluence = 0, Brightness = 1.5, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT),
+				ColorSequenceKeypoint.new(0.3, FIRE), ColorSequenceKeypoint.new(1, Color3.fromRGB(190, 56, 14)) }),
+			Size = keys(0, 1.2, 1, 2), Transparency = keys(0, 0.05, 0.7, 0.2, 1, 1), Lifetime = NumberRange.new(0.55, 0.55),
+			Speed = NumberRange.new(0.6, 0.6), Rotation = ANY, ZOffset = 0.6 }),
+		puffs = Fx.emitter({ Texture = TEX.firePuff, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 1,
+			LightInfluence = 0, Brightness = 1.3, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT),
+				ColorSequenceKeypoint.new(0.35, FIRE), ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 40, 12)) }),
+			Size = keys(0, 0.5, 1, 1.5), Transparency = keys(0, 0.1, 0.7, 0.3, 1, 1), Lifetime = NumberRange.new(0.5, 0.6),
+			Speed = NumberRange.new(3, 6), SpreadAngle = Vector2.new(40, 40), Drag = 4, Acceleration = Vector3.new(0, 6, 0),
+			Rotation = ANY, RotSpeed = NumberRange.new(-60, 60), ZOffset = 0.5 }),
+		embers = Fx.emitter({ Texture = TEX.glow, LightEmission = 1, LightInfluence = 0, Brightness = 2.4,
+			Color = colors(Color3.fromRGB(255, 220, 140), Color3.fromRGB(235, 80, 18)), Size = keys(0, 0.09, 1, 0),
+			Squash = NumberSequence.new(2.2), Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Lifetime = NumberRange.new(0.35, 0.8), Speed = NumberRange.new(6, 14), SpreadAngle = Vector2.new(55, 55), Drag = 3,
+			Acceleration = Vector3.new(0, 4, 0) }),
+		-- slow drifting sparks: shed along the heat line + at the muzzle (the hit's streaking embers are too fast there)
+		drift = Fx.emitter({ Texture = TEX.sparkle, LightEmission = 1, LightInfluence = 0, Brightness = 2,
+			Color = colors(Color3.fromRGB(255, 210, 120), Color3.fromRGB(220, 60, 14)), Size = keys(0, 0.1, 1, 0),
+			Lifetime = NumberRange.new(0.5, 1), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(60, 60), Drag = 2,
 			Acceleration = Vector3.new(0, 3, 0) }),
-		smoke = Fx.emitter({ Texture = TEX.darkSmoke, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightInfluence = 1,
-			Color = colors(Color3.fromRGB(96, 70, 52), Color3.fromRGB(46, 43, 42)), Size = keys(0, 0.6, 1, 2.2),
-			Transparency = keys(0, 0.5, 1, 1), Lifetime = NumberRange.new(0.7, 1.2), Speed = NumberRange.new(1.5, 3),
-			SpreadAngle = Vector2.new(30, 30), Drag = 2, Acceleration = Vector3.new(0, 3, 0), Rotation = ANY }),
-		flare = Fx.emitter({ Texture = TEX.flare, LightEmission = 1, LightInfluence = 0, Brightness = 1.8,
-			Color = ColorSequence.new(FIRE_HOT), Size = keys(0, 2.2, 1, 0.3), Transparency = keys(0, 0.15, 1, 1),
-			Lifetime = NumberRange.new(0.07, 0.11), Speed = NumberRange.new(0, 0), Rotation = ANY }),
+		smoke = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0, LightInfluence = 1,
+			Color = ColorSequence.new(Color3.fromRGB(78, 70, 66)), Size = keys(0, 0.6, 1, 2), Transparency = keys(0, 0.6, 1, 1),
+			Lifetime = NumberRange.new(0.8, 1.1), Speed = NumberRange.new(1, 2), SpreadAngle = Vector2.new(25, 25), Drag = 2,
+			Acceleration = Vector3.new(0, 3, 0), Rotation = ANY, RotSpeed = NumberRange.new(-30, 30) }),
 	},
 	Metal = {
 		flare = Fx.emitter({ Texture = TEX.flare, LightEmission = 1, LightInfluence = 0, Brightness = 2.2,
@@ -326,7 +345,41 @@ local function stepLines()
 	end
 end
 
+-- a short light flash on the room at a hit (pooled PointLights, faded here)
+local LIGHTS = 4
+local lightPool = {} -- { att, light, t0, life, peak }
+for _ = 1, LIGHTS do
+	local att = Instance.new("Attachment")
+	att.Parent = sparkHost
+	local l = Instance.new("PointLight")
+	l.Shadows, l.Enabled = false, false
+	l.Parent = att
+	table.insert(lightPool, { att = att, light = l, t0 = 0, life = 0, peak = 0 })
+end
+local lightNext = 1
+local function flashLight(pos: Vector3, color: Color3, range: number, peak: number, life: number)
+	local f = lightPool[lightNext]
+	lightNext = lightNext % LIGHTS + 1
+	f.att.WorldPosition = pos
+	f.light.Color, f.light.Range, f.light.Brightness, f.light.Enabled = color, range, peak, true
+	f.t0, f.life, f.peak = os.clock(), life * slow(), peak
+end
+local function stepLights()
+	local now = os.clock()
+	for _, f in lightPool do
+		if f.light.Enabled then
+			local u = (now - f.t0) / f.life
+			if u >= 1 then
+				f.light.Enabled = false
+			else
+				f.light.Brightness = f.peak * (1 - u) ^ 2
+			end
+		end
+	end
+end
+
 RunService.RenderStepped:Connect(function(dt)
+	stepLights()
 	if #flying > 0 then
 		stepStreaks()
 	end
@@ -374,7 +427,7 @@ local function shotLook(el: string, from: Vector3, to: Vector3, near: boolean)
 			local d = to - from
 			local len = d.Magnitude
 			for k = 1, math.clamp(math.floor(len / 12), 0, 3) do -- (not the first 8 studs: big stars in your face)
-				Fx.burst(T.Fire.embers, from + d * rng:NextNumber(math.min(8 / len, 0.9), 0.95), Vector3.yAxis, 1)
+				Fx.burst(T.Fire.drift, from + d * rng:NextNumber(math.min(8 / len, 0.9), 0.95), Vector3.yAxis, 1)
 			end
 		end
 	end
@@ -387,7 +440,7 @@ local function muzzle(el: string, at: Vector3, dir: Vector3)
 	elseif el == "Electric" then
 		Fx.burst(T.Electric.sparks, at, dir, 2)
 	elseif el == "Fire" then
-		Fx.burst(T.Fire.embers, at, dir, 2)
+		Fx.burst(T.Fire.drift, at, dir, 2)
 	end
 end
 
@@ -407,12 +460,13 @@ function ElementFX.impact(el: string, pos: Vector3, normal: Vector3, body: boole
 		Fx.burst(t.forks, pos, normal, 1)
 		Fx.burst(t.sparks, pos, normal, body and 3 or 5)
 	elseif el == "Fire" then
-		Fx.burst(t.flare, pos, normal, 1)
-		Fx.burst(t.flame, pos, normal, body and 2 or 3)
-		Fx.burst(t.embers, pos, normal, 4)
-		if not body then
-			Fx.burst(t.smoke, pos, normal, 1)
-		end
+		local at = pos + normal * 0.15 -- (in front of the body / wall, not inside it)
+		Fx.burst(t.flash, at, normal, 1)
+		Fx.burst(t.bloom, at, normal, 1)
+		Fx.burst(t.puffs, at, normal, body and 2 or 3)
+		Fx.burst(t.embers, at, normal, body and 4 or 6)
+		Fx.burst(t.smoke, at, normal, 1)
+		flashLight(at, FIRE, 9, 2.2, 0.16)
 	elseif el == "Metal" then
 		Fx.burst(t.flare, pos, normal, 1)
 		fling(pos + normal * 0.1, (normal * 0.3 + Vector3.yAxis * 0.5).Unit, body and 2 or 4) -- up + aside, not back at the eye

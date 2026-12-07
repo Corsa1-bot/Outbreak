@@ -25,7 +25,7 @@
   .cell { position: fixed; box-sizing: border-box; padding: 10px 12px; font-size: 11px; letter-spacing: .06em; color: #7f8a95; border-right: 1px solid #171b20; border-bottom: 1px solid #171b20; pointer-events: none; }
   .cell b { display: block; color: #d6e6f2; font-size: 12px; letter-spacing: .14em; margin-bottom: 2px; }
   .cell .check { position: absolute; left: 12px; right: 12px; bottom: 8px; font-size: 10px; color: #6d7984; letter-spacing: .02em; text-wrap: pretty; }
-  #tt { position: fixed; right: 12px; top: 10px; z-index: 2; background: #141a20; color: #d6e6f2; border: 1px solid #2a3440; font: inherit; font-size: 11px; letter-spacing: .1em; padding: 6px 10px; cursor: pointer; }
+  #tt { position: fixed; right: 12px; bottom: 10px; z-index: 2; background: #141a20; color: #d6e6f2; border: 1px solid #2a3440; font: inherit; font-size: 11px; letter-spacing: .1em; padding: 6px 10px; cursor: pointer; }
   #tt[aria-pressed="true"] { background: #2a4a66; }
 </style>
 </head>
@@ -39,16 +39,16 @@
   const AX = new THREE.Vector3(1, 0, 0);
   const toGrip = (p) => p.clone().applyAxisAngle(AX, -RAKE);
   const ROWS = [{
-    name: 'Pistol', gun: GUNS.Pistol, dress: KIT.IceDress_Pistol, budget: [15, 27, 42],
+    name: 'Pistol', gun: GUNS.Pistol, dress: KIT.IceDress_Pistol, budget: [20, 45, 80],
     zones: [
       ['sight band', p => Math.abs(p.x) < 0.03 && p.y > 0.186 && p.z > -0.44 && p.z < 0.11],
       ['bore', p => Math.hypot(p.x, p.y - 0.12) < 0.022 && p.z < -0.42],
       ['ejection port', p => p.x > -0.022 && p.x < 0.046 && p.y > 0.186 && p.z > -0.25 && p.z < -0.12],
       ['trigger / guard inside', p => Math.abs(p.x) < 0.03 && p.y > -0.011 && p.y < 0.035 && p.z > -0.191 && p.z < -0.063],
-      ['grip palm side', p => { const q = toGrip(p); return q.y > -0.14 && q.y < 0.12 && Math.abs(q.z) < 0.075 && Math.abs(q.x) < 0.07 && (q.x > 0.04 || q.z > 0.055); }],
+      ['grip palm side', p => { const q = toGrip(p); return q.y > -0.14 && q.y < 0.12 && Math.abs(q.z) < 0.075 && Math.abs(q.x) < 0.07 && (q.x > 0.035 || (q.z > 0.055 && q.x > -0.03)); }],
       ['mag seam', p => { const q = toGrip(p); return Math.abs(q.y + 0.14) < 0.005 && Math.abs(q.x) < 0.06 && Math.abs(q.z) < 0.08; }],
     ],
-    fp: { pos: [-0.12, 0.42, 0.62], look: [0.0, 0.06, -0.7] },
+    fp: { pos: [-0.24, 0.36, 0.56], look: [0.04, 0.04, -0.8] },
   }];
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -112,9 +112,9 @@
   ROWS.forEach((row, r) => {
     const ck = check(row), [a1, a2, a3, b1, b2, b3] = ck.c;
     const full = build(row, 3), box = new THREE.Box3().setFromObject(full), ctr = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
-    const tiers = [['BARE', 'gun ' + ck.gunParts + ' parts'], ['T1', a1 + ' parts (+mag ' + b1 + ') · budget ' + row.budget[0]],
-      ['T1+T2', '+' + a2 + ' (+mag ' + b2 + ') · total ' + (a1 + a2 + b1 + b2) + ' · budget ' + row.budget[1]],
-      ['T1+T2+T3', '+' + a3 + ' (+mag ' + b3 + ') · total ' + (a1 + a2 + a3 + b1 + b2 + b3) + ' · budget ' + row.budget[2]]];
+    const tiers = [['BARE', 'gun ' + ck.gunParts + ' parts'], ['T1', a1 + ' / ' + row.budget[0] + ' parts (+mag ' + b1 + ')'],
+      ['T1+T2', '+' + a2 + ' / ' + row.budget[1] + ' (+mag ' + b2 + ') · total ' + (a1 + a2 + b1 + b2)],
+      ['T1+T2+T3', '+' + a3 + ' / ' + row.budget[2] + ' (+mag ' + b3 + ') · total ' + (a1 + a2 + a3 + b1 + b2 + b3)]];
     tiers.forEach(([t, sub], i) => {
       const scene = makeScene(); scene.add(build(row, i));
       const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 5);

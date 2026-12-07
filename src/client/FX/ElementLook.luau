@@ -43,7 +43,7 @@ local LIVING = {
 		Vapour = Fx.emitter({ Texture = "rbxassetid://13013256540", FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
 			FlipbookMode = Enum.ParticleFlipbookMode.OneShot, LightEmission = 0.2, LightInfluence = 0.5,
 			Color = ColorSequence.new(Color3.fromRGB(220, 242, 255)), Size = keys(0, 0.05, 1, 0.28),
-			Transparency = keys(0, 1, 0.2, 0.72, 1, 1), Lifetime = NumberRange.new(0.8, 1.3), Speed = NumberRange.new(0.05, 0.2),
+			Transparency = keys(0, 1, 0.2, 0.6, 1, 1), Lifetime = NumberRange.new(0.8, 1.3), Speed = NumberRange.new(0.05, 0.2),
 			SpreadAngle = Vector2.new(40, 40), Acceleration = Vector3.new(0, -0.6, 0), Drag = 1, Rotation = NumberRange.new(0, 360),
 			RotSpeed = NumberRange.new(-30, 30), EmissionDirection = Enum.NormalId.Bottom }),
 		Glint = Fx.emitter({ Texture = "rbxasset://textures/particles/sparkles_main.dds", LightEmission = 1, LightInfluence = 0,
@@ -51,8 +51,12 @@ local LIVING = {
 			Lifetime = NumberRange.new(0.25, 0.45), Speed = NumberRange.new(0, 0), LockedToPart = true }),
 	},
 }
--- per tier: vapour rate per marker, glint rate per marker
-local RATE = { { 2, 0.6 }, { 3.5, 1 }, { 5, 1.6 } }
+-- per tier: vapour rate per marker, glint rate per marker (v1 1.6 glints at tier III barely read in first person)
+local RATE = { { 2, 0.6 }, { 4, 1.4 }, { 7, 2.6 } }
+-- a faint cold light from tier II on your own gun (lights the hand + gun: the dress reads at normal FOV), per tier
+-- range, brightness; colour per element. Not on teammates' guns (lite).
+local GLOW = { Ice = Color3.fromRGB(150, 205, 255) }
+local GLOW_TIER = { nil, { 2.5, 0.5 }, { 3.5, 0.9 } }
 
 ----------------------------------------------------------------------------------------------------------------------
 -- the plan for one gun + element (cached): per piece its owner main part name, its CFrame in that main part's space
@@ -230,6 +234,20 @@ function ElementLook.apply(model: Model?, gun: string?, tier: number?, element: 
 			em.Parent = a
 			table.insert(emitters, a)
 		end
+	end
+	-- the cold light sits on the first tier-1 marker (the muzzle end)
+	local g, gt = GLOW[element], GLOW_TIER[math.clamp(tier, 1, 3)]
+	local first = pl.markers[1]
+	if g and gt and first and scale[first.main] then
+		local s = scale[first.main]
+		local a = Instance.new("Attachment")
+		a.Name = "Glow"
+		a.Position = first.rel * s[2]
+		a.Parent = s[1]
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness, l.Shadows = g, gt[1], gt[2], false
+		l.Parent = a
+		table.insert(emitters, a)
 	end
 	live[model] = emitters
 	-- attachments live on the gun's own parts: they go with the folder

@@ -1,6 +1,6 @@
 -- Vault Cell element dressing kits (Claude Design, assets/design/VaultDress/vault-dress-<element>.js).
--- Generated: KIT_PREC=4 node tools/design/kit_to_parts.mjs <kit.js>. Assets key <Element>Dress_<Gun>; read by FX/ElementLook.
--- Do not hand-edit: regenerate from the kit.
+-- Generated: tools/design/build_dresskit.sh. Assets key <Element>Dress_<Gun>; read by FX/ElementLook.
+-- Do not hand-edit: regenerate from the kits.
 return {
 	Version = "4eb2a673",
 	Assets = {

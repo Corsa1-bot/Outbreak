@@ -23,7 +23,8 @@ gh: `"$HOME/.tools/bin/gh"`.
    `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. Long bodies: `--body-file`.
 7. `gh pr merge <branch> --squash --match-head-commit $(git rev-parse HEAD)`.
 8. `git -C ../Outbreak-studio fetch -q && git -C ../Outbreak-studio checkout -q --detach --force origin/main`;
-   Edit: `workspace:SetAttribute("TestLock", nil)`.
+   then in Edit confirm a changed line is in the Studio script's Source (`string.find(<module>.Source, ...)`), and only
+   then `workspace:SetAttribute("TestLock", nil)`. Skipping this means the user's publish ships the OLD code.
 
 Report to the user in plain words: what changed, what was checked, what wasn't. Publishing the live game is theirs.
 Maps: use `roblox-map-builder` + `vault/map-building.md` + `vault/preship.md` (offline checks before any upload).

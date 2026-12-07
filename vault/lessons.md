@@ -2,6 +2,7 @@
 
 ## Always
 - Never restart rojo (it drops the Studio plugin); after any Rojo change confirm Studio really has the expected code. Take TestLock BEFORE touching the Outbreak-studio checkout, even for a second.
+- 2026-12-07 (user): new admin worked only in Studio, not live: #539 merged but Outbreak-studio was left on #538, so the publish shipped the old list. After EVERY merge sync Outbreak-studio to origin/main and grep the changed line in the Studio Edit Source (dawn-ship 8).
 - The user plays in Player and Studio: never take Studio focus while they're active; stop only a Play you started; turn the Device Simulator OFF after a phone check. A human may be in YOUR Play: check UIS:GetKeysPressed / an InputBegan log before scripted measurements or menu clicks, and wait while they play.
 - Visual work is screenshot-first: one piece + a screenshot for the user's OK before building the rest.
 - Never hand the user a confirmation mid-task: use a path that needs none, or hold it for the end-of-batch list.

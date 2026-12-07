@@ -51,6 +51,13 @@ local HUB_DZ = -1.75 -- the door hub's front (converge target)
 local ICE = Color3.fromRGB(143, 227, 255)
 local WHITE = Color3.new(1, 1, 1)
 
+-- the energy's body colour: the element hue pushed to >= 0.8 saturation. Pale element colours (Electric 176,146,255)
+-- burn to white under additive blending + ForceField glow, so bodies use this and only the thin core goes pale.
+local function body(col: Color3): Color3
+	local h, s, v = col:ToHSV()
+	return Color3.fromHSV(h, math.max(s, 0.8), math.max(v, 0.9))
+end
+
 local function keys(...)
 	local list = {}
 	for i = 1, select("#", ...), 2 do
@@ -187,8 +194,8 @@ function VaultCellFX.setup(m)
 		local e = Fx.emitter({
 			Texture = TEX.wisps, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
 			FlipbookMode = Enum.ParticleFlipbookMode.OneShot, Color = ColorSequence.new(Color3.fromRGB(232, 244, 255)),
-			LightEmission = 0.3, LightInfluence = 0.2, Size = keys(0, 0.5, 1, 3.4), Transparency = keys(0, 0.35, 1, 1),
-			Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(7, 12), Drag = 4, SpreadAngle = Vector2.new(12, 12),
+			LightEmission = 0.1, LightInfluence = 0.6, Size = keys(0, 0.5, 1, 2.6), Transparency = keys(0, 0.4, 1, 1),
+			Lifetime = NumberRange.new(0.7, 1.2), Speed = NumberRange.new(7, 12), Drag = 4, SpreadAngle = Vector2.new(12, 12),
 			Acceleration = Vector3.new(0, 2, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-60, 60),
 		})
 		e.Parent = a
@@ -339,19 +346,25 @@ end
 function VaultCellFX.begin(m, col: Color3)
 	local f = m.fx
 	f.col = col
+	f.body = body(col)
 	f.kit = Lightning.kit(col)
 	f.ventsDone = {}
 	f.alarm = nil
 	grabLights(m)
 	local pale = col:Lerp(WHITE, 0.5)
-	f.motes.Color = ColorSequence.new(pale, col)
+	local deep = f.body
+	f.motes.Color = ColorSequence.new(pale, deep)
 	f.fog.Rate, f.fog.Enabled = 4, true
 	f.motes.Rate, f.motes.Enabled = 4, true
 	for _, p in { f.swirl, f.coilA, f.coilB, f.floorRing, f.doorRing } do
-		p.Color = col
+		p.Color = deep
 	end
 	for _, b in f.ring do
-		b.Color = ColorSequence.new(col)
+		b.Color = ColorSequence.new(deep)
+	end
+	local smoke = Color3.fromRGB(232, 244, 255):Lerp(deep, 0.3)
+	for _, e in f.vents do
+		e.Color = ColorSequence.new(smoke)
 	end
 	for _, b in f.core do
 		b.Color = ColorSequence.new(pale:Lerp(WHITE, 0.4))
@@ -401,7 +414,7 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 		b.Width0, b.Width1 = ringW * flick, ringW * flick
 		b.Transparency = NumberSequence.new(ringT)
 		b.TextureSpeed = 0.6 + 3.5 * k
-		b.Brightness = 1 + 2 * climax
+		b.Brightness = 1 + 1.2 * climax
 	end
 	for _, b in f.core do
 		b.Width0, b.Width1 = 0.03 + 0.07 * k, 0.03 + 0.07 * k
@@ -550,7 +563,7 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 	-- the ready gun: trails orbiting it on three tilted rings, sparkles drifting off
 	if gunAt then
 		f.holdAt.WorldPosition = gunAt
-		f.hold.Color = ColorSequence.new(col:Lerp(WHITE, 0.5), col)
+		f.hold.Color = ColorSequence.new(col:Lerp(WHITE, 0.5), f.body or col)
 		f.hold.Rate, f.hold.Enabled = 10, true
 		for i, o in f.orbits do
 			local a = now * o.speed + i * 2.1
@@ -558,7 +571,7 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 			local p = gunAt + (m.at.Rotation * tilt):VectorToWorldSpace(Vector3.new(math.cos(a) * 1.5, 0, math.sin(a) * 1.5))
 			local up = (m.at.Rotation * tilt).UpVector * 0.16 -- the trail's width = the pair's gap (0.1 didn't show)
 			o.a0.WorldPosition, o.a1.WorldPosition = p + up, p - up
-			o.trail.Color = ColorSequence.new(col:Lerp(WHITE, 0.4), col)
+			o.trail.Color = ColorSequence.new(col:Lerp(WHITE, 0.4), f.body or col)
 			o.trail.Enabled = true
 		end
 	else

@@ -108,13 +108,12 @@ local function plan(gun: string, element: string)
 	for _, g in groups do
 		local tier = tonumber(g.group:match("T(%d)$"))
 		local mag = g.group:match("^Mag") ~= nil
-		if g.marker then
+		if g.marker and not tier then -- (an empty T/MagT group comes through as a marker too)
 			local kind = g.group:match("^(%a+)%d*")
-			local n = tonumber(g.group:match("(%d+)")) or 1
 			local at = Vector3.new(g.marker[1], g.marker[2], g.marker[3])
 			local main = nearestMain(src, at, nil)
 			if main then
-				table.insert(out.markers, { kind = kind, tier = math.max(1, n - 1), main = main.Name,
+				table.insert(out.markers, { kind = kind, tier = g.tier or 1, main = main.Name,
 					rel = main.CFrame:PointToObjectSpace(at) })
 			end
 		elseif tier and g.parts then

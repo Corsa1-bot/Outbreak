@@ -52,7 +52,9 @@ for (const [asset, build] of Object.entries(KIT)) {
     });
     if (!child.isMesh && meshes.length === 0) {
       const q = child.getWorldQuaternion(new THREE.Quaternion());
-      out.push(`\t\t{group="${child.name}",marker=${v(child.getWorldPosition(new THREE.Vector3()).toArray())},rot=${v([q.x, q.y, q.z, q.w])}},`);
+      // userData.tier rides along (Vault Cell dress markers: the tier a living effect starts at)
+      const tier = Number.isFinite(child.userData?.tier) ? `,tier=${child.userData.tier}` : '';
+      out.push(`\t\t{group="${child.name}",marker=${v(child.getWorldPosition(new THREE.Vector3()).toArray())},rot=${v([q.x, q.y, q.z, q.w])}${tier}},`);
       continue;
     }
     let rel = new THREE.Matrix4(), size = null;

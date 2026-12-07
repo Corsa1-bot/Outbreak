@@ -35,7 +35,7 @@ local rng = Random.new()
 
 local TEX = {
 	energy = "rbxassetid://75662060254457", -- flowing filaments, grey on black (vault_tex.py)
-	shock = "rbxassetid://139280773055757", -- ring cross-section, hot outer rim
+	shock = "rbxassetid://128003806311039", -- ring cross-section, hot outer rim
 	glow = "rbxassetid://16171607099",
 	shaft = "rbxassetid://80374982610574", -- soft light shaft (World/Mist lamps)
 	wisps = "rbxassetid://13013256540", -- 4x4 curling smoke (gun smoke)
@@ -666,6 +666,9 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 		for _, d in f.own or {} do
 			if d:IsA("Sound") then
 				d.Volume = 0.4 * fade
+				if fade <= 0 and d.Playing then
+					d:Stop() -- a loop at Volume 0 still plays through Ready (review F1)
+				end
 			end
 			for _, c in d:GetChildren() do
 				if c:IsA("ParticleEmitter") then
@@ -696,7 +699,7 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 		if s.surge then
 			local level = since < 0.12 and 2.4 or 1 + 1.4 * math.max(0, 1 - (since - 0.12) / 0.9)
 			s.light.Brightness = s.base * level
-			s.light.Color = s.color:Lerp(f.th and f.th.lampTint or col, 0.35 * math.max(0, 1 - since))
+			s.light.Color = s.color:Lerp(f.th and f.th.lampTint or col, (f.th and f.th.surgeTint or 0.35) * math.max(0, 1 - since))
 			s.light.Range = s.range
 		end
 	end

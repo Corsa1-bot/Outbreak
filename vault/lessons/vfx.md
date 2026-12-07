@@ -8,11 +8,13 @@
 - A big moment moves the ROOM, not just the prop: dim + tint the room's lamps, stutter -> strobe toward the climax, surge then settle. Cache each light's Brightness/Color/Range at the start, restore on stop (World/VaultCellFX grabLights/restoreLights).
 - Build-up cues stack: alarm for the last ~3 s, hum/field PlaybackSpeed rising with k, camera tremble only near (< 18 studs, <= ~0.7 deg), a final converge on the focal point just before the release.
 - An effect with variants (elements, rarities, teams) gets a THEME per variant, not just a recolour: its own texture pattern, secondary layer, atmosphere, room-light behaviour, release + sounds on one shared base (user 2026-12-07: Electric volts spark out, Ice chills flood the floor; World/VaultCellThemes).
+- A theme's room tint must beat the warm base lamps: lerp >= 0.8 toward a deep hue (0.55 to a pale cyan read as grey), on the release surge too; an effect PointLight near walls (range 12) floods the room in its colour, keep it <= ~6. Cold vapour LightInfluence <= 0.15 or warm lamps turn it beige.
 
 ## Textures + meshes
 - Grey-on-black textures for additive (LightEmission 1) beams / particles and ForceField patterns. Generate tileable ones in code (tools/fx/vault_tex.py: periodic sine noise -> filaments, ring band) and LOOK at them before upload (the first energy sheet was too faint: x1.7).
 - Scrolling energy = Beam Wrap + TextureSpeed, or ForceField material on a Part + SpecialMesh FileMesh with TextureId (animates by itself, fade = Transparency). Not particle spam.
 - ForceField on a SpecialMesh takes its colour from SpecialMesh.VertexColor (Vector3, > 1 = hotter), NOT Part.Color: untinted it reads as grey haze.
+- Floor discs fade alpha to 0 over a ragged outer ~15 % (a hard rim reads as a decal). A looping Sound at Volume 0 still plays: Stop it.
 - Glowing floor graphics (rings, discs, decals that must glow): RGBA image on a SurfaceGui (Face Top, LightInfluence 0, Brightness, ImageLabel.Rotation to spin) on an invisible flat part. A flat ForceField ring rendered the frost as dark twigs on a cyan disc.
 - ForceField is FRESNEL: bright on grazing edges, near-invisible where it faces the camera (a coil round a machine vanished across its front even at Transparency 0.1). Pair it with FaceCamera beams along the same path (VaultCellFX helix) for front views. Sparse thin-line textures (frost, flux) also vanish on it: dense patterns only.
 - Pale element colours (Electric 176,146,255) burn to white under additive + Brightness: bodies use the hue at >= 0.8 saturation (VaultCellFX body()), only the thin core goes pale.

@@ -24,12 +24,12 @@ local ALL = Vector2.new(180, 180)
 
 local TEX = {
 	energy = "rbxassetid://75662060254457", -- tools/fx/vault_tex.py
-	shock = "rbxassetid://139280773055757",
+	shock = "rbxassetid://128003806311039",
 	frost = "rbxassetid://128102834684597", -- ice_frost.png
 	fire = "rbxassetid://116329085947431", -- fire_flow.png
 	flux = "rbxassetid://78353830312413", -- metal_flux.png
 	frostFloor = "rbxassetid://109954621596345", -- frost_floor.png
-	floorIce = "rbxassetid://125846603021622", -- floor_*.png: RGBA discs for the floor SurfaceGui
+	floorIce = "rbxassetid://128307078300343", -- floor_*.png: RGBA discs for the floor SurfaceGui
 	floorElectric = "rbxassetid://82039502637463",
 	floorFire = "rbxassetid://114445036245301",
 	floorMetal = "rbxassetid://116007842830802",
@@ -109,7 +109,7 @@ end
 local ELEC = Color3.fromRGB(176, 146, 255)
 Themes.Electric = {
 	body = saturate(ELEC), core = ELEC:Lerp(WHITE, 0.7), gain = 3, tex = TEX.energy, floorImg = TEX.floorElectric,
-	lampTint = ELEC, floorR = { 3.6, 6 }, floorOn = 0.8, floorGlow = 2.6, floorSpin = 24,
+	lampTint = ELEC, surgeTint = 0.6, floorR = { 3.6, 6 }, floorOn = 0.8, floorGlow = 2.6, floorSpin = 24,
 	motes = { Texture = TEX.glow, Color = colors(ELEC:Lerp(WHITE, 0.5), saturate(ELEC)), Acceleration = Vector3.new(0, 1.2, 0) },
 	fog = { Color = ColorSequence.new(Color3.fromRGB(196, 186, 255)) },
 	vent = { Color = ColorSequence.new(Color3.fromRGB(232, 228, 255):Lerp(saturate(ELEC), 0.3)) },
@@ -172,7 +172,7 @@ local function getIceKit()
 			Acceleration = Vector3.new(0, -1.5, 0), Rotation = ANY, RotSpeed = NumberRange.new(-180, 180) }),
 		glints = Fx.emitter({ Texture = TEX.sparkle, LightEmission = 1, LightInfluence = 0, Color = ColorSequence.new(WHITE),
 			Size = keys(0, 0.2, 1, 0), Lifetime = NumberRange.new(0.2, 0.5), Speed = NumberRange.new(3, 8), SpreadAngle = ALL, Drag = 4 }),
-		chill = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.3, LightInfluence = 0.3,
+		chill = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.3, LightInfluence = 0.12,
 			Color = ColorSequence.new(Color3.fromRGB(214, 240, 255)), Size = keys(0, 0.6, 1, 2.8), Transparency = keys(0, 1, 0.2, 0.5, 1, 1),
 			Lifetime = NumberRange.new(1.2, 2), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(30, 30), Drag = 2,
 			Acceleration = Vector3.new(0, -3, 0), Rotation = ANY, RotSpeed = NumberRange.new(-40, 40) }),
@@ -180,7 +180,7 @@ local function getIceKit()
 			Size = keys(0, 0.34, 1, 0), Squash = NumberSequence.new(1.9), Orientation = Enum.ParticleOrientation.VelocityParallel,
 			Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(18, 36), SpreadAngle = Vector2.new(70, 70), Drag = 2,
 			Acceleration = Vector3.new(0, -40, 0) }),
-		skirt = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.35, LightInfluence = 0.3,
+		skirt = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.35, LightInfluence = 0.1,
 			Color = ColorSequence.new(Color3.fromRGB(220, 244, 255)), Size = keys(0, 1.5, 1, 5.5), Transparency = keys(0, 0.3, 1, 1),
 			Lifetime = NumberRange.new(0.9, 1.5), Speed = NumberRange.new(18, 28), SpreadAngle = Vector2.new(0, 180), Drag = 4,
 			EmissionDirection = Enum.NormalId.Front, Rotation = ANY }),
@@ -192,13 +192,13 @@ local function getIceKit()
 end
 Themes.Ice = {
 	body = ICE_BODY, core = ICE:Lerp(WHITE, 0.7), gain = 2.2, tex = TEX.frost, coilTex = TEX.energy, floorImg = TEX.floorIce,
-	lampTint = Color3.fromRGB(150, 220, 255), floorR = { 2.4, 9.5 }, floorOn = 0.8, floorGlow = 1.1, floorSpin = 1.5,
+	lampTint = Color3.fromRGB(110, 185, 255), surgeTint = 0.75, floorR = { 2.4, 9.5 }, floorOn = 0.8, floorGlow = 1.1, floorSpin = 1.5,
 	floorCol = ICE:Lerp(WHITE, 0.35),
 	motes = { Texture = TEX.flake, Color = colors(WHITE, ICE), Acceleration = Vector3.new(0, -0.7, 0),
 		Size = keys(0, 0, 0.15, 0.16, 1, 0.05), Brightness = 1.3 },
 	fog = { Color = ColorSequence.new(Color3.fromRGB(206, 238, 255)), LightEmission = 0.35, LightInfluence = 0.25,
 		Size = keys(0, 2, 1, 6.5), Transparency = keys(0, 1, 0.25, 0.5, 1, 1) },
-	vent = { Color = ColorSequence.new(Color3.fromRGB(226, 246, 255)) },
+	vent = { Color = ColorSequence.new(Color3.fromRGB(226, 246, 255)), LightEmission = 0.3, LightInfluence = 0.15 },
 	flood = true, -- the floor fog spreads out over the room
 	lamp = function(s, i, f, dim, k, climax, now, dt, tick)
 		-- cold and steady: a deeper dim with slow shallow frost flickers, no strobe
@@ -211,12 +211,12 @@ Themes.Ice = {
 			s.dip -= dt
 			level *= s.dipTo
 		end
-		return level, 0.55
+		return level, 0.85
 	end,
 	begin = function(m, f, api)
 		local kit = getIceKit()
 		f.pour = own(f, api, m, m.bore.centre + Vector3.new(0, -2.05, -0.55), Vector3.new(0, -0.7, -0.7), {
-			Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.3, LightInfluence = 0.3,
+			Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.3, LightInfluence = 0.12,
 			Color = ColorSequence.new(Color3.fromRGB(214, 240, 255)), Size = keys(0, 0.5, 1, 3.2), Transparency = keys(0, 1, 0.2, 0.45, 1, 1),
 			Lifetime = NumberRange.new(1.4, 2.2), Speed = NumberRange.new(0.8, 2), SpreadAngle = Vector2.new(35, 35), Drag = 1.5,
 			Acceleration = Vector3.new(0, -2.5, 0), Rotation = ANY, RotSpeed = NumberRange.new(-30, 30), Rate = 0,
@@ -446,8 +446,8 @@ end
 Themes.Metal = {
 	body = STEEL, core = HOT, gain = 2.4, tex = TEX.energy, coilTex = TEX.energy, floorImg = TEX.floorMetal,
 	ringCol = Color3.fromRGB(255, 104, 18), -- a molten seam on a cool steel field
-	helixCol = Color3.fromRGB(190, 215, 255),
-	lampTint = Color3.fromRGB(255, 214, 160), floorR = { 3.6, 4.8 }, floorOn = 0.85, floorGlow = 2.2, floorSpin = 40,
+	helixCol = Color3.fromRGB(140, 175, 235),
+	lampTint = Color3.fromRGB(160, 185, 230), floorR = { 3.6, 4.8 }, floorOn = 0.85, floorGlow = 2.2, floorSpin = 40,
 	motes = { Texture = TEX.sparkle, Color = colors(HOT, Color3.fromRGB(255, 150, 50)), Acceleration = Vector3.new(0, -2, 0),
 		Size = keys(0, 0.1, 1, 0), Brightness = 2 },
 	fog = { Color = ColorSequence.new(Color3.fromRGB(88, 90, 96)), LightEmission = 0, LightInfluence = 1,
@@ -464,7 +464,7 @@ Themes.Metal = {
 			local thrum = 0.5 + 0.5 * math.sin(now * math.pi * 2 * 3)
 			level *= 1 - 0.55 * climax * thrum
 		end
-		return level, 0.25
+		return level, 0.5
 	end,
 	begin = function(m, f, api)
 		-- magnetised shards pulled in onto the machine from a cylinder round it (ShapeInOut Inward)
@@ -500,7 +500,7 @@ Themes.Metal = {
 		hot.Enabled = true
 		hot.Parent = g
 		local glow = Instance.new("PointLight")
-		glow.Color, glow.Range, glow.Brightness, glow.Shadows = Color3.fromRGB(255, 150, 60), 12, 0, false
+		glow.Color, glow.Range, glow.Brightness, glow.Shadows = Color3.fromRGB(255, 150, 60), 6, 0, false
 		glow.Parent = g
 		f.grinder = { att = g, fan = fan, hot = hot, glow = glow, a = math.pi * 1.5 }
 	end,
@@ -516,7 +516,7 @@ Themes.Metal = {
 		gr.att.WorldCFrame = Fx.facing(m.at * api.rim(m, gr.a), m.at:VectorToWorldSpace((tangent + radial * 0.3 + Vector3.new(0, 0, -0.5)).Unit))
 		gr.fan.Rate = on * (40 + 160 * k + 80 * climax)
 		gr.hot.Rate = on * 40
-		gr.glow.Brightness = on * (1.5 + 2.5 * k) * (0.6 + 0.4 * rng:NextNumber())
+		gr.glow.Brightness = on * (0.75 + 1.25 * k) * (0.6 + 0.4 * rng:NextNumber())
 		if now >= f.arcAt then
 			shower(m, f, api, k)
 			if climax > 0.3 and rng:NextNumber() < 0.6 then

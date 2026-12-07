@@ -69,15 +69,18 @@ def energy_streaks(path):
 
 
 def shock_band(path):
-    w, h = 512, 128
+    # 1024x256 + a soft blur: the 512x128 band read as stepped / pixel edges on a 15-stud floor ring (review B1)
+    w, h = 1024, 256
     v = np.linspace(0, 1, h)[:, None]  # 0 = outer rim (leading edge), 1 = inner
-    edge = np.exp(-((v - 0.08) ** 2) / (2 * 0.035 ** 2))
-    trail = np.exp(-v * 3.2) * 0.55
+    edge = np.exp(-((v - 0.1) ** 2) / (2 * 0.05 ** 2))
+    trail = np.exp(-v * 3.0) * 0.55
     tear = tile_noise(w, 1, 6, 0, 3)[0][None, :]
     tear2 = tile_noise(w, 1, 12, 0, 2)[0][None, :]
-    body = (edge + trail) * (0.35 + 0.65 * np.clip(tear * 1.3 - 0.1, 0, 1)) * (0.7 + 0.3 * tear2)
-    body *= np.clip(1 - v * 1.05, 0, 1)
-    save(body / body.max(), path)
+    body = (edge + trail) * (0.35 + 0.65 * np.clip(tear * 1.1, 0, 1)) * (0.7 + 0.3 * tear2)
+    body *= np.clip(1 - v * 1.05, 0, 1) * np.clip(v / 0.04, 0, 1)
+    body = body / body.max()
+    pil = Image.fromarray((body * 255).astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(2.5))
+    save(np.asarray(pil) / 255.0, path)
 
 
 def _wrap_line(img, x0, y0, x1, y1, val, width):
@@ -222,7 +225,7 @@ def shard(path):
     print("wrote", path, (n, n))
 
 
-def polar_disc(path, src, tiles, inner, outer, gain=1.0, fringe=None, fill=0.0, soft=False):
+def polar_disc(path, src, tiles, inner, outer, gain=1.0, fringe=None, fill=0.0, soft=False, ragged=0.0):
     """src (grey HxW, tileable in U) wrapped round a disc: U = angle (x tiles), V = 0 at the outer rim -> 1 at inner."""
     n = 512
     sh, sw = src.shape
@@ -244,6 +247,12 @@ def polar_disc(path, src, tiles, inner, outer, gain=1.0, fringe=None, fill=0.0, 
         fh, fw = fringe.shape
         fa = fringe[(fv * (fh - 1)).astype(int), ((th * 6) % 1.0 * fw).astype(int) % fw]
         a = np.maximum(a, np.where(r <= outer, fa, 0))
+    if ragged:
+        # a creeping frost edge: the rim radius wanders by angle and alpha fades to 0 over it (a hard rim = decal, review I1)
+        rn = tile_noise(1024, 1, 7, 0, 3)[0]
+        rn = (rn - rn.min()) / (rn.max() - rn.min())
+        edge = outer - ragged * rn[(th * 1024).astype(int) % 1024]
+        a *= np.clip((edge - r) / (ragged * 0.9), 0, 1) ** 1.4
     a *= np.clip((1 - r) * 40, 0, 1)  # hard stop at the edge of the image
     a = np.clip(a, 0, 1)
     rgb = np.full((n, n), 255, np.uint8)
@@ -255,7 +264,7 @@ def polar_disc(path, src, tiles, inner, outer, gain=1.0, fringe=None, fill=0.0, 
 def floor_discs(out):
     load = lambda name: np.asarray(Image.open(os.path.join(out, "vault_" + name + ".png")).convert("L")) / 255.0
     frost, fflow, flux, energy, ffloor = load("ice_frost"), load("fire_flow"), load("metal_flux"), load("energy"), load("frost_floor")
-    polar_disc(os.path.join(out, "vault_floor_ice.png"), frost * 0.8, 5, 0.0, 0.98, fringe=ffloor, fill=0.35)
+    polar_disc(os.path.join(out, "vault_floor_ice.png"), frost * 0.8, 5, 0.0, 0.98, fringe=ffloor, fill=0.35, ragged=0.2)
     polar_disc(os.path.join(out, "vault_floor_electric.png"), energy, 6, 0.55, 0.98, gain=1.1, soft=True)
     polar_disc(os.path.join(out, "vault_floor_fire.png"), fflow, 8, 0.45, 0.98, gain=0.9)
     polar_disc(os.path.join(out, "vault_floor_metal.png"), flux, 4, 0.5, 0.98, gain=1.0, soft=True)

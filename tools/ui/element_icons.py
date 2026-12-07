@@ -84,3 +84,15 @@ def metal():
 for f in (ice, electric, fire, metal):
     f()
 print("ok", sorted(p.name for p in OUT.iterdir()))
+
+# soft glow halos (the card draws them big and faint behind the icon)
+from PIL import ImageFilter
+for n in ("ice", "electric", "fire", "metal"):
+    a = Image.open(OUT / f"{n}.png").getchannel("A").resize((512, 512), Image.LANCZOS)
+    pad = Image.new("L", (768, 768), 0)
+    pad.paste(a, (128, 128))
+    blur = pad.filter(ImageFilter.GaussianBlur(34)).point(lambda v: min(255, int(v * 1.8)))
+    g = Image.new("RGBA", blur.size, (255, 255, 255, 0))
+    g.putalpha(blur)
+    g.resize((256, 256), Image.LANCZOS).save(OUT / f"{n}_glow.png")
+print("glows ok")

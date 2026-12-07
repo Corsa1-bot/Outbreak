@@ -62,9 +62,9 @@ local function makeCard(i)
 		band = new("Frame", { Size = UDim2.new(1, 0, 0, 6), BorderSizePixel = 0, Parent = button }),
 		number = txt({ TextSize = 22, TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(18, 16), Size = UDim2.fromOffset(60, 26), Parent = button }),
 		badge = txt({ FontFace = Theme.Body, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(CARD.X - 218, 18), Size = UDim2.fromOffset(200, 22), Parent = button }),
-		glow = new("ImageLabel", { BackgroundTransparency = 1, ImageTransparency = 0.8, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(CARD.X / 2, 150), Size = UDim2.fromOffset(250, 250), ScaleType = Enum.ScaleType.Fit, Parent = button }),
+		glow = new("ImageLabel", { BackgroundTransparency = 1, ImageTransparency = 0.5, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(CARD.X / 2, 150), Size = UDim2.fromOffset(300, 300), ScaleType = Enum.ScaleType.Fit, Parent = button }),
 		icon = new("ImageLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(CARD.X / 2, 150), Size = UDim2.fromOffset(150, 150), ScaleType = Enum.ScaleType.Fit, Parent = button }),
-		plus = txt({ TextSize = 54, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(CARD.X / 2 + 70, 205), Size = UDim2.fromOffset(80, 60), Parent = button }),
+		plus = txt({ TextSize = 80, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(CARD.X / 2 + 70, 205), Size = UDim2.fromOffset(80, 60), Parent = button }),
 		name = txt({ TextSize = 44, TextWrapped = true, Position = UDim2.fromOffset(16, 254), Size = UDim2.fromOffset(CARD.X - 32, 100), Parent = button }),
 		desc = txt({ FontFace = Theme.Body, TextSize = 25, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(26, 352), Size = UDim2.fromOffset(CARD.X - 52, 80), Parent = button }),
 		proto = txt({ FontFace = Theme.Body, TextSize = 17, TextColor3 = Theme.Dim, Position = UDim2.fromOffset(0, CARD.Y - 34), Size = UDim2.fromOffset(CARD.X, 22), Text = "PROTOTYPE · NO EFFECT YET", Parent = button }),
@@ -86,7 +86,7 @@ local function look(c, hot)
 	local info = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(c.scale, info, { Scale = hot and 1.05 or 1 }):Play()
 	TweenService:Create(c.stroke, info, { Transparency = hot and 0 or 0.5, Thickness = hot and 3 or 2 }):Play()
-	TweenService:Create(c.glow, info, { ImageTransparency = hot and 0.45 or 0.8, Size = hot and UDim2.fromOffset(290, 290) or UDim2.fromOffset(250, 250) }):Play()
+	TweenService:Create(c.glow, info, { ImageTransparency = hot and 0.1 or 0.5, Size = hot and UDim2.fromOffset(340, 340) or UDim2.fromOffset(300, 300) }):Play()
 	TweenService:Create(c.wash, info, { BackgroundTransparency = hot and 0 or 0.25 }):Play()
 end
 
@@ -204,12 +204,12 @@ local function options(tier: number, element: string?)
 	if tier == 1 then
 		for _, key in Config.Order do
 			local e = Config.Elements[key]
-			table.insert(list, { id = key, name = e.Name, desc = e.Tag, color = e.Color, deep = e.Deep, icon = e.Icon })
+			table.insert(list, { id = key, name = e.Name, desc = e.Tag, color = e.Color, deep = e.Deep, icon = e.Icon, glow = e.Glow })
 		end
 	else
 		local e = element and Config.Elements[element]
 		for _, perk in (e and Config.Perks[element][tier]) or {} do
-			table.insert(list, { id = perk.Id, name = perk.Name, desc = perk.Desc, color = e.Color, deep = e.Deep, icon = e.Icon, plus = true })
+			table.insert(list, { id = perk.Id, name = perk.Name, desc = perk.Desc, color = e.Color, deep = e.Deep, icon = e.Icon, glow = e.Glow, plus = true })
 		end
 	end
 	return list
@@ -242,7 +242,7 @@ function VaultCards.show(data)
 		c.wash.BackgroundTransparency = 0.25
 		c.band.BackgroundColor3 = o.color
 		c.stroke.Color = o.color
-		c.icon.Image, c.glow.Image = o.icon, o.icon
+		c.icon.Image, c.glow.Image = o.icon, o.glow or o.icon
 		c.icon.ImageColor3, c.glow.ImageColor3 = o.color, o.color
 		c.plus.Text = o.plus and "+" or ""
 		c.plus.TextColor3 = o.color
@@ -253,7 +253,7 @@ function VaultCards.show(data)
 		c.name.TextColor3 = o.color
 		c.desc.Text = o.desc
 		c.desc.TextColor3 = Theme.Text
-		c.glow.ImageTransparency, c.glow.Size = 0.8, UDim2.fromOffset(250, 250)
+		c.glow.ImageTransparency, c.glow.Size = 0.5, UDim2.fromOffset(300, 300)
 		c.stroke.Transparency, c.stroke.Thickness = 0.5, 2
 		-- pop in one after another
 		c.scale.Scale = 0.6

@@ -13,19 +13,19 @@ return {
 	Elements = {
 		Ice = {
 			Name = "ICE", Color = Color3.fromRGB(143, 227, 255), Deep = Color3.fromRGB(24, 70, 96),
-			Icon = "rbxassetid://114253316027607", Tag = "Frost rounds chill what they hit.",
+			Icon = "rbxassetid://114253316027607", Glow = "rbxassetid://120857711072285", Tag = "Frost rounds chill what they hit.",
 		},
 		Electric = {
 			Name = "ELECTRIC", Color = Color3.fromRGB(176, 146, 255), Deep = Color3.fromRGB(48, 30, 104),
-			Icon = "rbxassetid://85124140154942", Tag = "Shots arc between nearby zombies.",
+			Icon = "rbxassetid://85124140154942", Glow = "rbxassetid://76386175807041", Tag = "Shots arc between nearby zombies.",
 		},
 		Fire = {
 			Name = "FIRE", Color = Color3.fromRGB(255, 122, 48), Deep = Color3.fromRGB(104, 34, 10),
-			Icon = "rbxassetid://91908427511367", Tag = "Rounds set zombies burning.",
+			Icon = "rbxassetid://91908427511367", Glow = "rbxassetid://116799142870628", Tag = "Rounds set zombies burning.",
 		},
 		Metal = {
 			Name = "METAL", Color = Color3.fromRGB(206, 212, 220), Deep = Color3.fromRGB(58, 62, 70),
-			Icon = "rbxassetid://100637486788292", Tag = "Heavier rounds punch through.",
+			Icon = "rbxassetid://100637486788292", Glow = "rbxassetid://115190620229808", Tag = "Heavier rounds punch through.",
 		},
 	},
 

@@ -228,9 +228,8 @@ local function makeGun(gun: string?)
 	anchorAll(g)
 	local _, size = g:GetBoundingBox()
 	local longest = math.max(size.X, size.Y, size.Z)
-	if longest > 2.5 then
-		g:ScaleTo(g:GetScale() * 2.5 / longest)
-	end
+	-- every gun reads at the same size on the tray (a pistol at real size was a dark speck in the bore)
+	g:ScaleTo(g:GetScale() * 2.3 / longest)
 	-- lying on its side on the tray, muzzle into the bore (machine +Z = the gun's -Z turned round)
 	local box, pivot = g:GetBoundingBox()
 	m.gunOffset = box:ToObjectSpace(pivot)
@@ -240,7 +239,10 @@ local function makeGun(gun: string?)
 	hl.FillTransparency, hl.OutlineTransparency = 1, 1
 	hl.DepthMode = Enum.HighlightDepthMode.Occluded
 	hl.Parent = g
-	m.gun, m.gunGlow = g, hl
+	local light = Instance.new("PointLight")
+	light.Range, light.Brightness, light.Shadows, light.Enabled = 7, 0, false, true
+	light.Parent = g.PrimaryPart or g:FindFirstChildWhichIsA("BasePart", true)
+	m.gun, m.gunGlow, m.gunLight = g, hl, light
 end
 
 local function placeGun(trayShift: number)
@@ -467,6 +469,7 @@ local function step()
 			if m.gunGlow then
 				m.gunGlow.OutlineColor, m.gunGlow.FillColor = col, col
 				m.gunGlow.OutlineTransparency, m.gunGlow.FillTransparency = 0, 0.7
+				m.gunLight.Color, m.gunLight.Brightness = col, 3
 			end
 		end
 		doorAngle(1 - (1 - math.clamp(o / D, 0, 1)) ^ 2)

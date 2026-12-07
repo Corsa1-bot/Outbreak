@@ -7,7 +7,6 @@
 -- don't collide or take queries.
 local VaultCellModel = {}
 
-local METAL = { Steel = true, SteelDark = true, SteelWorn = true, Brass = true, Gold = true, Silver = true }
 VaultCellModel.SIZE = Vector3.new(5.4, 6.0, 3.8)
 
 local function kit()
@@ -42,8 +41,7 @@ function VaultCellModel.build(at: CFrame): Model?
 			p.Color = Color3.fromHex(e.color)
 			p.Material = if e.glow or e.slot == "Glow" then Enum.Material.Neon
 				elseif e.slot == "Glass" then Enum.Material.Glass
-				elseif METAL[e.slot] then Enum.Material.Metal
-				else Enum.Material.SmoothPlastic
+				else Enum.Material.SmoothPlastic -- flat 1:1 colours (Metal turned the steel cream under the room's amber)
 			if e.slot == "Glass" then
 				p.Transparency = 0.55
 			end

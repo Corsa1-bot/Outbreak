@@ -181,6 +181,7 @@ Themes.Electric = {
 		Fx.burst(f.kit.flare, m.at * m.bore.centre, Vector3.yAxis, 4)
 		Fx.burst(f.kit.sparks, m.at * api.hub(m), m.at.LookVector, 60)
 		f.voltAt, f.voltParams = 0, roomParams(m)
+		f.voltLampAt = os.clock() + 0.3 -- the first lit bolt waits for the beacon light to go out (<= 4 lights, review F4)
 		Sfx.play("ElecBlast", m.bore.att)
 		Sfx.play("ElecZap", m.bore.att)
 	end,

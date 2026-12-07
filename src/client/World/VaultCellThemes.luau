@@ -2,7 +2,7 @@
 -- background vfx ... electric volts that spark out, ice particles and chills that come out and flood the floor").
 -- World/VaultCellFX runs the shared base (seam ring, swirl, wrap-round coils, room dim, alarm, emergency pulse,
 -- tremble, shock rings, vents); each theme here swaps what rides on it:
---   look:     body colour (energy), core colour, VertexColor gain, the coil / seam / floor textures, the lamps' tint
+--   look:     body colour (energy), core colour, VertexColor gain, coil / seam texture, floor disc image, lamps' tint
 --   room:     lamp(s, i, f, dim, k, climax, now, dt, tick) -> how the room's lamps behave (strobe / cold / fire / brownout)
 --   begin:    the theme's own living layers (motes, floor fog, pour, flame tongues, magnet shards) -> f.own (cleaned up)
 --   work:     secondary bursts through the build (arcs / frost / flame licks / grinder sparks), its sounds
@@ -29,6 +29,10 @@ local TEX = {
 	fire = "rbxassetid://116329085947431", -- fire_flow.png
 	flux = "rbxassetid://78353830312413", -- metal_flux.png
 	frostFloor = "rbxassetid://109954621596345", -- frost_floor.png
+	floorIce = "rbxassetid://125846603021622", -- floor_*.png: RGBA discs for the floor SurfaceGui
+	floorElectric = "rbxassetid://82039502637463",
+	floorFire = "rbxassetid://114445036245301",
+	floorMetal = "rbxassetid://116007842830802",
 	flake = "rbxassetid://109953014584937", -- snowflake.png
 	shard = "rbxassetid://92335526505778", -- shard.png (RGBA, lit)
 	streak = "rbxassetid://16171607099",
@@ -104,8 +108,8 @@ end
 -- floor round it; static ring on the floor; the room strobes
 local ELEC = Color3.fromRGB(176, 146, 255)
 Themes.Electric = {
-	body = saturate(ELEC), core = ELEC:Lerp(WHITE, 0.7), gain = 2.5, tex = TEX.energy, floorTex = TEX.energy,
-	lampTint = ELEC, floorR = { 2.6, 3.6 }, floorOn = 0.55,
+	body = saturate(ELEC), core = ELEC:Lerp(WHITE, 0.7), gain = 2.5, tex = TEX.energy, floorImg = TEX.floorElectric,
+	lampTint = ELEC, floorR = { 3, 4.4 }, floorOn = 0.7, floorGlow = 2, floorSpin = 24,
 	motes = { Texture = TEX.glow, Color = colors(ELEC:Lerp(WHITE, 0.5), saturate(ELEC)), Acceleration = Vector3.new(0, 1.2, 0) },
 	fog = { Color = ColorSequence.new(Color3.fromRGB(196, 186, 255)) },
 	vent = { Color = ColorSequence.new(Color3.fromRGB(232, 228, 255):Lerp(saturate(ELEC), 0.3)) },
@@ -187,8 +191,9 @@ local function getIceKit()
 	return iceKit
 end
 Themes.Ice = {
-	body = ICE_BODY, core = ICE:Lerp(WHITE, 0.7), gain = 2.2, tex = TEX.frost, floorTex = TEX.frostFloor,
-	lampTint = Color3.fromRGB(150, 220, 255), floorR = { 2.4, 9.5 }, floorOn = 0.85,
+	body = ICE_BODY, core = ICE:Lerp(WHITE, 0.7), gain = 2.2, tex = TEX.frost, floorImg = TEX.floorIce,
+	lampTint = Color3.fromRGB(150, 220, 255), floorR = { 2.4, 9.5 }, floorOn = 0.8, floorGlow = 1.1, floorSpin = 1.5,
+	floorCol = ICE:Lerp(WHITE, 0.35),
 	motes = { Texture = TEX.flake, Color = colors(WHITE, ICE), Acceleration = Vector3.new(0, -0.7, 0),
 		Size = keys(0, 0, 0.15, 0.16, 1, 0.05), Brightness = 1.3 },
 	fog = { Color = ColorSequence.new(Color3.fromRGB(206, 238, 255)), LightEmission = 0.35, LightInfluence = 0.25,
@@ -292,8 +297,8 @@ local function getFireKit()
 	return fireKit
 end
 Themes.Fire = {
-	body = FIRE_BODY, core = Color3.fromRGB(255, 226, 170), gain = 2.6, tex = TEX.fire, floorTex = TEX.shock,
-	lampTint = Color3.fromRGB(255, 140, 60), floorR = { 2.2, 4.8 }, floorOn = 0.6,
+	body = FIRE_BODY, core = Color3.fromRGB(255, 226, 170), gain = 2.6, tex = TEX.fire, floorImg = TEX.floorFire,
+	lampTint = Color3.fromRGB(255, 140, 60), floorR = { 2.8, 5.2 }, floorOn = 0.75, floorGlow = 2, floorSpin = 8,
 	motes = { Texture = TEX.sparkle, Color = colors(Color3.fromRGB(255, 214, 130), Color3.fromRGB(230, 70, 16)),
 		Acceleration = Vector3.new(0, 3.5, 0), Size = keys(0, 0.18, 1, 0), Brightness = 2.2 },
 	fog = { Color = ColorSequence.new(Color3.fromRGB(70, 60, 56)), LightEmission = 0, LightInfluence = 1,
@@ -439,8 +444,8 @@ local function shower(m, f, api, k, a: number?)
 end
 
 Themes.Metal = {
-	body = STEEL, core = HOT, gain = 1.6, tex = TEX.flux, floorTex = TEX.flux,
-	lampTint = Color3.fromRGB(255, 214, 160), floorR = { 3.4, 4.2 }, floorOn = 0.5, floorSpin = 0.6,
+	body = STEEL, core = HOT, gain = 1.6, tex = TEX.flux, floorImg = TEX.floorMetal,
+	lampTint = Color3.fromRGB(255, 214, 160), floorR = { 3.6, 4.6 }, floorOn = 0.7, floorGlow = 1.6, floorSpin = 40,
 	motes = { Texture = TEX.sparkle, Color = colors(HOT, Color3.fromRGB(255, 150, 50)), Acceleration = Vector3.new(0, -2, 0),
 		Size = keys(0, 0.1, 1, 0), Brightness = 2 },
 	fog = { Color = ColorSequence.new(Color3.fromRGB(88, 90, 96)), LightEmission = 0, LightInfluence = 1,

@@ -192,8 +192,24 @@ function VaultCellFX.setup(m)
 	-- shock rings for the release
 	f.floorRing = fieldMesh(m, MESH.ring, TEX.shock)
 	f.doorRing = fieldMesh(m, MESH.ring, TEX.shock)
-	-- the theme's floor ring under the machine through the build (static / frost front / scorch / flux)
-	f.floorFx = fieldMesh(m, MESH.ring, TEX.energy)
+	-- the theme's floor disc under the machine through the build (static / frost front / scorch / flux): an image on a
+	-- SurfaceGui (LightInfluence 0 = it glows, alpha-blended, spins by ImageLabel.Rotation). A ForceField ring rendered
+	-- the frost as dark twigs on a flat cyan disc.
+	local floor = Instance.new("Part")
+	floor.Anchored, floor.CanCollide, floor.CanTouch, floor.CanQuery, floor.CastShadow = true, false, false, false, false
+	floor.Transparency, floor.Size = 1, Vector3.new(1, 0.05, 1)
+	floor.CFrame = m.at * CFrame.new(0, 0.06, -1.2)
+	floor.Parent = Fx.folder
+	table.insert(f.parts, floor)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face, gui.LightInfluence, gui.CanvasSize = Enum.NormalId.Top, 0, Vector2.new(512, 512)
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	gui.Parent = floor
+	local img = Instance.new("ImageLabel")
+	img.BackgroundTransparency, img.ImageTransparency = 1, 1
+	img.AnchorPoint, img.Position, img.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
+	img.Parent = gui
+	f.floorPart, f.floorGui, f.floorImg = floor, gui, img
 	-- motes rising through the machine's volume
 	local vol = Instance.new("Part")
 	vol.Anchored, vol.CanCollide, vol.CanTouch, vol.CanQuery, vol.Transparency = true, false, false, false, 1
@@ -409,14 +425,15 @@ function VaultCellFX.begin(m, col: Color3)
 	end
 	f.fog.Rate, f.fog.Enabled = 4, true
 	f.motes.Rate, f.motes.Enabled = 4, true
-	for _, p in { f.swirl, f.coilA, f.coilB, f.floorRing, f.doorRing, f.floorFx } do
+	for _, p in { f.swirl, f.coilA, f.coilB, f.floorRing, f.doorRing } do
 		p.Color = deep
 		tint(p, deep, th.gain or 2.5)
 	end
 	for _, p in { f.swirl, f.coilA, f.coilB } do
 		p:FindFirstChildOfClass("SpecialMesh").TextureId = th.tex
 	end
-	f.floorFx:FindFirstChildOfClass("SpecialMesh").TextureId = th.floorTex
+	f.floorImg.Image, f.floorImg.ImageColor3 = th.floorImg, th.floorCol or deep
+	f.floorGui.Brightness = th.floorGlow or 1.5
 	for _, b in f.ring do
 		b.Color = ColorSequence.new(deep)
 		b.Texture = th.tex
@@ -487,9 +504,10 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	-- the theme's floor ring grows out under the machine; Ice floods the floor with its fog
 	local th = f.th
 	local grow = ease(k * 1.1)
-	f.floorFx.CFrame = m.at * CFrame.new(0, 0.07, -1.2) * CFrame.Angles(0, (th.floorSpin or 0.15) * now, 0)
-	shape(f.floorFx, th.floorR[1] + (th.floorR[2] - th.floorR[1]) * grow, 0.05)
-	f.floorFx.Transparency = 1 - th.floorOn * ease(w * 2.5) * (0.85 + 0.15 * math.noise(now * 2, 0.5))
+	local fr = th.floorR[1] + (th.floorR[2] - th.floorR[1]) * grow
+	f.floorPart.Size = Vector3.new(fr * 2, 0.05, fr * 2)
+	f.floorImg.Rotation = ((th.floorSpin or 10) * now) % 360
+	f.floorImg.ImageTransparency = 1 - th.floorOn * ease(w * 2.5) * (0.85 + 0.15 * math.noise(now * 2, 0.5))
 	if th.flood then
 		f.fogBase.Size = f.fogSize + Vector3.new(16, 0, 14) * grow
 		f.fogBase.CFrame = m.at * CFrame.new(0, 0.12, -1.4 - 4 * grow)
@@ -591,7 +609,7 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 	-- the floor ring melts / cools off over 2 s; the theme's living layers stop
 	local slow = 1 - math.clamp(since / 2, 0, 1)
 	if f.th then
-		f.floorFx.Transparency = 1 - f.th.floorOn * slow
+		f.floorImg.ImageTransparency = 1 - f.th.floorOn * slow
 		for _, d in f.own or {} do
 			local e = d:FindFirstChildOfClass("ParticleEmitter")
 			if e then
@@ -661,6 +679,7 @@ function VaultCellFX.stop(m)
 	for _, d in f.own or {} do
 		d:Destroy()
 	end
+	f.floorImg.ImageTransparency = 1
 	f.own, f.th, f.tongues, f.pour, f.magnet, f.crackle, f.brown = {}, nil, nil, nil, nil, nil, nil
 	if f.fogBase then
 		f.fogBase.Size = f.fogSize

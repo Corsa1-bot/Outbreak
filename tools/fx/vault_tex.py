@@ -13,6 +13,10 @@ metal_flux.png     512x256  magnetic flux: thin field lines along U carrying bri
 frost_floor.png    512x128  frost ring band (outer rim V=0): crystal fringe at the rim fading in, wraps in U
 snowflake.png      256x256  six-arm ice crystal sprite (additive)
 shard.png          128x128  RGBA metal flake: dark steel body, bright bevel edge (lit, not additive)
+floor_<theme>.png  512x512  RGBA floor discs (white + alpha, tinted in code, shown on a SurfaceGui: LightInfluence 0 so
+                            they glow, alpha-blended, ImageLabel.Rotation spins them). Polar remaps of the bands above:
+                            ice = frost over the whole disc + a crystal fringe at the rim, electric = a static annulus,
+                            fire = a scorch ring of flame licks pointing out, metal = concentric flux rings
 """
 import sys, os
 import numpy as np
@@ -218,6 +222,45 @@ def shard(path):
     print("wrote", path, (n, n))
 
 
+def polar_disc(path, src, tiles, inner, outer, gain=1.0, fringe=None, fill=0.0, soft=False):
+    """src (grey HxW, tileable in U) wrapped round a disc: U = angle (x tiles), V = 0 at the outer rim -> 1 at inner."""
+    n = 512
+    sh, sw = src.shape
+    yy, xx = np.mgrid[0:n, 0:n]
+    c = (n - 1) / 2
+    r = np.hypot(xx - c, yy - c) / c
+    th = (np.arctan2(yy - c, xx - c) / (2 * np.pi)) % 1.0
+    v = np.clip((outer - r) / max(outer - inner, 1e-3), 0, 1)
+    su = ((th * tiles) % 1.0 * sw).astype(int) % sw
+    sv = (v * (sh - 1)).astype(int)
+    a = src[sv, su] * gain
+    a = np.where((r <= outer) & (r >= inner), a, 0)
+    if soft:
+        a = a * np.sin(np.pi * v) ** 0.6
+    if fill:
+        a = np.maximum(a, fill * np.clip(1 - r / outer, 0, 1) ** 0.5 * (r <= outer))
+    if fringe is not None:
+        fv = np.clip((outer - r) / 0.25, 0, 1)
+        fh, fw = fringe.shape
+        fa = fringe[(fv * (fh - 1)).astype(int), ((th * 6) % 1.0 * fw).astype(int) % fw]
+        a = np.maximum(a, np.where(r <= outer, fa, 0))
+    a *= np.clip((1 - r) * 40, 0, 1)  # hard stop at the edge of the image
+    a = np.clip(a, 0, 1)
+    rgb = np.full((n, n), 255, np.uint8)
+    out = np.dstack([rgb, rgb, rgb, (a * 255).astype(np.uint8)])
+    Image.fromarray(out, "RGBA").save(path)
+    print("wrote", path, (n, n))
+
+
+def floor_discs(out):
+    load = lambda name: np.asarray(Image.open(os.path.join(out, "vault_" + name + ".png")).convert("L")) / 255.0
+    frost, fflow, flux, energy, ffloor = load("ice_frost"), load("fire_flow"), load("metal_flux"), load("energy"), load("frost_floor")
+    polar_disc(os.path.join(out, "vault_floor_ice.png"), frost * 0.8, 5, 0.0, 0.98, fringe=ffloor, fill=0.35)
+    polar_disc(os.path.join(out, "vault_floor_electric.png"), energy, 6, 0.55, 0.98, gain=1.1, soft=True)
+    polar_disc(os.path.join(out, "vault_floor_fire.png"), fflow, 8, 0.45, 0.98, gain=0.9)
+    polar_disc(os.path.join(out, "vault_floor_metal.png"), flux, 4, 0.5, 0.98, gain=1.0, soft=True)
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
@@ -226,3 +269,4 @@ if __name__ == "__main__":
     for name, fn in (("ice_frost", ice_frost), ("fire_flow", fire_flow), ("metal_flux", metal_flux),
                      ("frost_floor", frost_floor), ("snowflake", snowflake), ("shard", shard)):
         fn(os.path.join(out, "vault_" + name + ".png"))
+    floor_discs(out)

@@ -243,7 +243,10 @@ local function makeGun(gun: string?)
 	local padTop
 	for _, p in (m.tray and m.tray:GetDescendants()) or {} do
 		if p:IsA("BasePart") and p.Name:match("^RestPad") then
-			local top = m.at:ToObjectSpace(p.CFrame).Y + p.Size.Y / 2
+			-- the pads are tilted (+-26 deg): the top is the highest corner, not centre + Size.Y / 2
+			local rel = m.at:ToObjectSpace(p.CFrame)
+			local r10, r11, r12 = select(7, rel:GetComponents()) -- the rotation's Y row
+			local top = rel.Y + (math.abs(r10) * p.Size.X + math.abs(r11) * p.Size.Y + math.abs(r12) * p.Size.Z) / 2
 			padTop = math.max(padTop or -math.huge, top)
 		end
 	end
@@ -278,11 +281,15 @@ local function floatGun(u: number, now: number)
 	if not m.gun then
 		return
 	end
-	local lie = m.at * CFrame.new(m.gunRest) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, math.rad(90))
+	local lie = CFrame.new(m.gunRest) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, math.rad(90))
 	-- high enough that the hanging grip clears the tray lip while it spins (0.1 cut through the tray)
-	local up = m.at * CFrame.new(m.bore.centre + Vector3.new(0, 1.0 + math.sin(now * 2.2) * 0.08, -1.3))
+	local up = CFrame.new(m.bore.centre + Vector3.new(0, 1.0 + math.sin(now * 2.2) * 0.08, -1.3))
 		* CFrame.Angles(0, now * 1.4, 0) * CFrame.Angles(0, 0, math.rad(8))
-	m.gun:PivotTo(lie:Lerp(up, ease(u)) * m.gunOffset)
+	-- slide straight out of the bore first, then rise and turn upright (a straight line cut through the bore wall)
+	local out, rise = ease(u / 0.55), ease((u - 0.45) / 0.55)
+	local a, b = lie.Position, up.Position
+	local pos = Vector3.new(a.X + (b.X - a.X) * rise, a.Y + (b.Y - a.Y) * rise, a.Z + (b.Z - a.Z) * out)
+	m.gun:PivotTo(m.at * (CFrame.new(pos) * lie.Rotation:Lerp(up.Rotation, rise)) * m.gunOffset)
 end
 
 -- POSES ---------------------------------------------------------------------------------------------------------------

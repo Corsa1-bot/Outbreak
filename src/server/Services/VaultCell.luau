@@ -302,6 +302,11 @@ function VaultCell.start()
 				local gun = workspace:GetAttribute("DevBenchGun") or "Pistol"
 				p:SetAttribute("Cell_" .. gun, tier > 1 and tier - 1 or nil)
 				p:SetAttribute("Element_" .. gun, tier > 1 and el or nil)
+				if not Combat.owns(p, gun) then
+					Combat.give(p, gun, 1) -- lost to an earlier untaken run (Config.ClaimTime)
+				end
+				p:SetAttribute("Cell_" .. gun, tier > 1 and tier - 1 or nil)
+				p:SetAttribute("Element_" .. gun, tier > 1 and el or nil)
 				if (p:GetAttribute("Points") or 0) < 100000 then
 					p:SetAttribute("Points", 1000000)
 				end

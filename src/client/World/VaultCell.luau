@@ -234,7 +234,7 @@ local function makeGun(gun: string?)
 	-- every gun reads at the same size on the tray (a pistol at real size was a dark speck in the bore)
 	g:ScaleTo(g:GetScale() * 2.3 / longest)
 	-- lying on its side on the tray, muzzle into the bore (machine +Z = the gun's -Z turned round)
-	local box, pivot = g:GetBoundingBox()
+	local box, pivot = g:GetBoundingBox(), g:GetPivot()
 	m.gunOffset = box:ToObjectSpace(pivot)
 	m.gunRest = attr("GunRest", Vector3.new(0, 2.95, -2.3))
 	g.Parent = Fx.folder

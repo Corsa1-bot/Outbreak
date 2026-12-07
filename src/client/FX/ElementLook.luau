@@ -20,11 +20,12 @@ local ElementLook = {}
 local FOLDER = "ElementLook"
 local MAINS = { "Handle", "Slide", "Bolt", "Mag" }
 
--- kit palette slot -> how the piece renders (Ice material: Glass reads black at night, lessons/vfx)
+-- kit palette slot -> material, transparency, colour (nil = the kit's), reflectance. Ice material: Glass reads black at
+-- night (lessons/vfx); a white SmoothPlastic rime read as flat paint strips, pale-blue Ice reads as frost.
 local LOOK = {
-	Frost = { Enum.Material.SmoothPlastic, 0 },
-	Ice = { Enum.Material.Ice, 0.45 },
-	IceDeep = { Enum.Material.Ice, 0.25 },
+	Frost = { Enum.Material.Ice, 0.12, Color3.fromRGB(196, 228, 255), 0.15 },
+	Ice = { Enum.Material.Ice, 0.35, Color3.fromRGB(120, 196, 255), 0.25 },
+	IceDeep = { Enum.Material.Ice, 0.2, Color3.fromRGB(58, 150, 240), 0.3 },
 	Glint = { Enum.Material.Neon, 0 },
 }
 
@@ -166,7 +167,8 @@ local function makePiece(e, main: BasePart, k: number, parent: Instance)
 	local look = LOOK[e.slot]
 	p.Material = look and look[1] or Enum.Material.SmoothPlastic
 	p.Transparency = look and look[2] or 0
-	p.Color = e.color
+	p.Color = look and look[3] or e.color
+	p.Reflectance = look and look[4] or 0
 	p.Anchored = false
 	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
 	p:SetAttribute("NoSkin", true)

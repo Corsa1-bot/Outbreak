@@ -430,12 +430,12 @@ function VaultCellFX.begin(m, col: Color3)
 		tint(p, deep, th.gain or 2.5)
 	end
 	for _, p in { f.swirl, f.coilA, f.coilB } do
-		p:FindFirstChildOfClass("SpecialMesh").TextureId = th.tex
+		p:FindFirstChildOfClass("SpecialMesh").TextureId = th.coilTex or th.tex
 	end
 	f.floorImg.Image, f.floorImg.ImageColor3 = th.floorImg, th.floorCol or deep
 	f.floorGui.Brightness = th.floorGlow or 1.5
 	for _, b in f.ring do
-		b.Color = ColorSequence.new(deep)
+		b.Color = ColorSequence.new(th.ringCol or deep)
 		b.Texture = th.tex
 	end
 	for _, b in f.core do
@@ -495,8 +495,8 @@ function VaultCellFX.work(m, w: number, left: number, dt: number, now: number, e
 	local coilOn = ease(climax * 1.6)
 	f.coilA.CFrame = m.at * CFrame.new(0, 3.2, -0.3) * CFrame.Angles(0, f.spin * 0.45, 0)
 	f.coilB.CFrame = m.at * CFrame.new(0, 3, -0.3) * CFrame.Angles(0, -f.spin * 0.6 + 1.3, 0)
-	f.coilA.Transparency = 1 - 0.6 * coilOn
-	f.coilB.Transparency = 1 - 0.45 * coilOn
+	f.coilA.Transparency = 1 - 0.72 * coilOn
+	f.coilB.Transparency = 1 - 0.55 * coilOn
 
 	-- particles
 	f.motes.Rate = 4 + 40 * k
@@ -611,6 +611,10 @@ function VaultCellFX.after(m, dt: number, now: number, gunAt: Vector3?)
 	if f.th then
 		f.floorImg.ImageTransparency = 1 - f.th.floorOn * slow
 		for _, d in f.own or {} do
+			local light = d:FindFirstChildOfClass("PointLight")
+			if light then
+				light.Brightness = 0
+			end
 			local e = d:FindFirstChildOfClass("ParticleEmitter")
 			if e then
 				e.Rate = 0
@@ -681,6 +685,7 @@ function VaultCellFX.stop(m)
 	end
 	f.floorImg.ImageTransparency = 1
 	f.own, f.th, f.tongues, f.pour, f.magnet, f.crackle, f.brown = {}, nil, nil, nil, nil, nil, nil
+	f.grinder = nil
 	if f.fogBase then
 		f.fogBase.Size = f.fogSize
 		f.fogBase.CFrame = m.at * CFrame.new(0, 0.12, -1.4)

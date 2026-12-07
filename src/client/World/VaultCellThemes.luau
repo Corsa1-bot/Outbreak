@@ -191,7 +191,7 @@ local function getIceKit()
 	return iceKit
 end
 Themes.Ice = {
-	body = ICE_BODY, core = ICE:Lerp(WHITE, 0.7), gain = 2.2, tex = TEX.frost, floorImg = TEX.floorIce,
+	body = ICE_BODY, core = ICE:Lerp(WHITE, 0.7), gain = 2.2, tex = TEX.frost, coilTex = TEX.energy, floorImg = TEX.floorIce,
 	lampTint = Color3.fromRGB(150, 220, 255), floorR = { 2.4, 9.5 }, floorOn = 0.8, floorGlow = 1.1, floorSpin = 1.5,
 	floorCol = ICE:Lerp(WHITE, 0.35),
 	motes = { Texture = TEX.flake, Color = colors(WHITE, ICE), Acceleration = Vector3.new(0, -0.7, 0),
@@ -444,8 +444,9 @@ local function shower(m, f, api, k, a: number?)
 end
 
 Themes.Metal = {
-	body = STEEL, core = HOT, gain = 1.6, tex = TEX.flux, floorImg = TEX.floorMetal,
-	lampTint = Color3.fromRGB(255, 214, 160), floorR = { 3.6, 4.6 }, floorOn = 0.7, floorGlow = 1.6, floorSpin = 40,
+	body = STEEL, core = HOT, gain = 1.8, tex = TEX.energy, coilTex = TEX.energy, floorImg = TEX.floorMetal,
+	ringCol = Color3.fromRGB(255, 140, 40), -- a molten seam on a cool steel field
+	lampTint = Color3.fromRGB(255, 214, 160), floorR = { 3.6, 4.8 }, floorOn = 0.85, floorGlow = 2.2, floorSpin = 40,
 	motes = { Texture = TEX.sparkle, Color = colors(HOT, Color3.fromRGB(255, 150, 50)), Acceleration = Vector3.new(0, -2, 0),
 		Size = keys(0, 0.1, 1, 0), Brightness = 2 },
 	fog = { Color = ColorSequence.new(Color3.fromRGB(88, 90, 96)), LightEmission = 0, LightInfluence = 1,
@@ -479,10 +480,35 @@ Themes.Metal = {
 		e.Parent = shell
 		e.Enabled = true
 		f.magnet = e
+		-- the grinding point: runs round the seam throwing a continuous fan of sparks, lighting the room orange
+		local g = api.att(m, api.rim(m, 0))
+		table.insert(f.own, g)
+		local kit = getMetalKit()
+		local fan = Fx.emitter({})
+		for _, prop in { "Texture", "LightEmission", "LightInfluence", "Brightness", "Color", "Size", "Squash", "Orientation",
+			"Lifetime", "Speed", "SpreadAngle", "Drag", "Acceleration" } do
+			fan[prop] = kit.sparks[prop]
+		end
+		fan.SpreadAngle = Vector2.new(18, 18)
+		fan.Rate, fan.Enabled = 0, true
+		fan.Parent = g
+		local glow = Instance.new("PointLight")
+		glow.Color, glow.Range, glow.Brightness, glow.Shadows = Color3.fromRGB(255, 150, 60), 12, 0, false
+		glow.Parent = g
+		f.grinder = { att = g, fan = fan, glow = glow, a = math.pi * 1.5 }
 	end,
 	work = function(m, f, api, k, climax, now, dt)
 		f.brown = math.max((f.brown or 0) - dt, 0)
 		f.magnet.Rate = k > 0.1 and (3 + 30 * k + 20 * climax) or 0
+		-- the grinding point creeps round the seam, faster as it builds
+		local gr = f.grinder
+		local on = ease((k - 0.15) / 0.25)
+		gr.a += dt * (0.6 + 2.6 * k)
+		local radial = Vector3.new(math.cos(gr.a), math.sin(gr.a), 0)
+		local tangent = Vector3.new(-math.sin(gr.a), math.cos(gr.a), 0)
+		gr.att.WorldCFrame = Fx.facing(m.at * api.rim(m, gr.a), m.at:VectorToWorldSpace((tangent + radial * 0.3 + Vector3.new(0, 0, -0.5)).Unit))
+		gr.fan.Rate = on * (25 + 110 * k + 60 * climax)
+		gr.glow.Brightness = on * (1.5 + 2.5 * k) * (0.6 + 0.4 * rng:NextNumber())
 		if now >= f.arcAt then
 			shower(m, f, api, k)
 			if climax > 0.3 and rng:NextNumber() < 0.6 then

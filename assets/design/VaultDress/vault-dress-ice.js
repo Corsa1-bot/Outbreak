@@ -235,7 +235,7 @@ function iceDress(THREE, gun) {
   };
 
   // muzzle: rime ring clear of the bore
-  { const m = A.muzzle; D.ring(tiers[m.tier], 'MuzzleRime', 'Frost', ...m.c, m.r, Math.max(6, Math.round(2 * PI * m.r / 0.03)), 0.016, 0.016); }
+  { const m = A.muzzle; D.ring(tiers[m.tier], 'MuzzleRime', 'Frost', ...m.c, m.r, Math.min(8, Math.max(6, Math.round(2 * PI * m.r / 0.03))), 0.016, 0.016); }
   // edges: rime beads, thick at the muzzle end
   for (const e of A.edges) {
     const d = [0, 1, 2].find(i => Math.abs(e.b[i] - e.a[i]) > 1e-9), ax = 'xyz'[d];
@@ -288,11 +288,8 @@ function iceDress(THREE, gun) {
   return root;
 }
 
-const IceDress_Pistol = (THREE) => iceDress(THREE, 'Pistol');
-const IceDress_Patriot = (THREE) => iceDress(THREE, 'Patriot');
-
-const IceDress_Ranger = (THREE) => iceDress(THREE, 'Ranger');
-const IceDress_Speakeasy = (THREE) => iceDress(THREE, 'Speakeasy');
-const IceDress_Warden = (THREE) => iceDress(THREE, 'Warden');
-
-export const KIT = { IceDress_Pistol, IceDress_Patriot, IceDress_Ranger, IceDress_Speakeasy, IceDress_Warden };
+// One IceDress_<Gun> per ANATOMY entry: a gun added to the anatomy is dressed automatically.
+export const KIT = Object.fromEntries(Object.keys(ANATOMY).map(g => {
+  const f = { ['IceDress_' + g]: (THREE) => iceDress(THREE, g) };
+  return ['IceDress_' + g, f['IceDress_' + g]];
+}));

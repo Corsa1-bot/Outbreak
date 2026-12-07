@@ -10,3 +10,4 @@
 - Battle pass: the gold box sits on the CURRENT tier and the track re-scrolls on tier change / menu open; free row blank only at 5/11/17; kinds Money:N / Boost:min drawn by PassPanel.
 - Loadout skin picker has EQUIP ON ALL (Shop "skinAll").
 - user_mouse_input x/y = the Menu gui's AbsolutePosition (screen_capture y = that + 58). Log InputBegan ~10 s before driving menus: a human may be clicking.
+- Admin menu (UI/Admin): add new tools as a button in a tab section, never a new floating panel; a scripted camera mode turns ProximityPromptService.Enabled off (E fly-up opened the Vault Cell).

@@ -52,8 +52,8 @@ local function equip(name, fromServer)
 		return
 	end
 	local slot = slotOf(name)
-	if not fromServer and not slot then
-		return
+	if not fromServer and (not slot or name == player:GetAttribute("InVault")) then
+		return -- not ours, or inside the Vault Cell until we take it back
 	end
 	current = name
 	Gun.set(name)
@@ -70,7 +70,7 @@ local function swapNext(step)
 	local at = slotOf(current) or 1
 	for i = 1, 3 do
 		local name = slotWeapon((at - 1 + step * i) % 3 + 1)
-		if name and not (downed() and name == "Knife") then
+		if name and not (downed() and name == "Knife") and name ~= player:GetAttribute("InVault") then
 			return equip(name)
 		end
 	end

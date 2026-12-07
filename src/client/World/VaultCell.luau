@@ -6,8 +6,10 @@
 --   ratchet home and COLD ICE DUST bursts out of the round seam; then the timer runs on the screen while the coolant
 --   tubes fill in the element's colour, the porthole and the seam glow it, frost leaks from the seam, the amber lamp
 --   spins, the hum + energy field play; then the door swings open in a cold fog blast with an element-coloured shock
---   shimmer, sparks and a flash, the tray slides out and the upgraded gun rests on it glowing for ShowTime s.
--- The prompt is set per player here (price for the gun in hand, hidden while the machine is busy).
+--   shimmer, sparks and a flash, the tray slides out and the upgraded gun lifts out and floats, glowing.
+--   Ready: the gun keeps floating (orbit trails) until its owner presses E; it then flies to them.
+-- The build-up / release / ready VFX (arcs, coils, room lamps, alarm...) live in World/VaultCellFX.
+-- The prompt is set per player here (price for the gun in hand; TAKE WEAPON for the owner when Ready; else hidden).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,6 +18,7 @@ local Config = require(ReplicatedStorage.Shared.Config.VaultCell)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
+local VaultCellFX = require(script.Parent.VaultCellFX)
 
 local VaultCell = {}
 
@@ -74,7 +77,15 @@ local function refreshPrompt()
 	if not prompt then
 		return
 	end
-	prompt.Enabled = m.model:GetAttribute("State") == "Idle"
+	local state = m.model:GetAttribute("State")
+	if state == "Ready" then
+		prompt.Enabled = m.model:GetAttribute("Owner") == player.UserId
+		prompt:SetAttribute("Cost", nil)
+		prompt:SetAttribute("Label", "TAKE WEAPON")
+		prompt.ObjectText = "VAULT CELL"
+		return
+	end
+	prompt.Enabled = state == "Idle"
 	local gun = player:GetAttribute("Weapon")
 	local mine = type(gun) == "string" and gun ~= "" and (player:GetAttribute("Slot1") == gun or player:GetAttribute("Slot2") == gun)
 	local times = mine and (player:GetAttribute("Cell_" .. gun) or 0) or nil
@@ -431,21 +442,25 @@ local function step()
 	end
 	local state = m.model:GetAttribute("State")
 	local now = os.clock()
-	-- the lamp: spins while busy, blinks while someone chooses
+	local dt = math.min(now - (m.lastStep or now), 0.1)
+	local D, Wk, S = Config.DoorTime, Config.Work, Config.ShowTime
+	local t = serverNow() - (m.model:GetAttribute("StartAt") or serverNow())
+	-- the lamp: spins while busy (faster as the timer runs out), blinks while someone chooses
 	if m.lamp then
 		local busy = state == "Working"
-		m.lampAngle = (m.lampAngle or 0) + (busy and 5 or 0) * (now - (m.lastStep or now))
+		local k = busy and math.clamp((t - D) / Wk, 0, 1) ^ 1.6 or 0
+		m.lampAngle = (m.lampAngle or 0) + (busy and 4 + 10 * k or 0) * dt
 		if busy then
 			m.lamp:PivotTo(m.lampHome * CFrame.Angles(0, m.lampAngle, 0))
 		end
 		m.lampLight.Enabled = busy or (state == "Choosing" and now % 0.8 < 0.4)
+		m.lampLight.Brightness = 4 + 4 * k
 	end
 	m.lastStep = now
-	if state ~= "Working" then
+	if state ~= "Working" and state ~= "Ready" then
 		return
 	end
-	local D, Wk, S = Config.DoorTime, Config.Work, Config.ShowTime
-	local t = serverNow() - (m.model:GetAttribute("StartAt") or serverNow())
+	local fx = VaultCellFX.active(m)
 	local last = m.lastT or -1
 	m.lastT = t
 	local col = elementColor()
@@ -472,8 +487,15 @@ local function step()
 			for _, f in m.fills do
 				f.bubbles.Color, f.bubbles.Rate, f.bubbles.Enabled = ColorSequence.new(col:Lerp(Color3.new(1, 1, 1), 0.5)), 6, true
 			end
+			VaultCellFX.begin(m, col)
 		end
 		local w = (t - D) / Wk
+		if fx then
+			VaultCellFX.work(m, w, D + Wk - t, dt, now, t - D)
+		end
+		for _, f in m.fills do
+			f.bubbles.Rate = 6 + 30 * w * w
+		end
 		setFill(IDLE_FILL + (1 - IDLE_FILL) * ease(w), ICE:Lerp(col, math.min(w * 3, 1)))
 		m.light.Color = col
 		m.light.Brightness = 0.8 + math.sin(now * 9) * 0.25 + w * 0.45
@@ -481,14 +503,21 @@ local function step()
 		if m.screenBig then
 			m.screenBig.Text = ("00:%02d"):format(math.max(left, 0))
 			m.screenBig.TextColor3 = col
-			m.screenSmall.Text = "UPGRADING " .. tostring(m.model:GetAttribute("Gun") or ""):upper()
+			m.screenSmall.Text = if w < 0.75 then "UPGRADING " .. tostring(m.model:GetAttribute("Gun") or ""):upper()
+				elseif now % 0.5 < 0.25 then "CORE CRITICAL" else ""
+			if w >= 0.75 then
+				m.screenBig.TextColor3 = if now % 0.25 < 0.125 then Color3.new(1, 1, 1) else col
+			end
 		end
 		if left <= 3 and math.ceil(D + Wk - last) ~= left and last >= D then
 			tick()
 		end
-	elseif t < D * 2 + Wk + S then
+	else
 		local o = t - D - Wk
 		if last < D + Wk then
+			if not m.fx.kit then
+				VaultCellFX.begin(m, col) -- joined after the door shut
+			end
 			for _, s in m.seam do
 				s.dust.Enabled = false
 			end
@@ -496,8 +525,9 @@ local function step()
 				f.bubbles.Enabled = false
 			end
 			setPorthole(nil, false)
-			if last >= 0 and o < 0.5 then
+			if last >= 0 and o < 0.5 and state == "Working" then
 				blast()
+				VaultCellFX.blast(m)
 				m.light.Brightness = 3
 			else
 				stopLoops()
@@ -521,12 +551,38 @@ local function step()
 		if m.gunGlow then
 			m.gunGlow.FillTransparency = 0.6 + 0.3 * math.sin(now * 6)
 		end
+		if fx then
+			VaultCellFX.after(m, dt, now, if o >= D and m.gun then (m.gun:GetBoundingBox()).Position else nil)
+		end
 		if m.screenBig then
 			m.screenBig.Text, m.screenBig.TextColor3 = "DONE", col
-			m.screenSmall.Text = ("%s · %s"):format(tostring(m.model:GetAttribute("Gun") or ""):upper(),
-				tostring(m.model:GetAttribute("Pick") or ""):upper())
+			local mine = state == "Ready" and m.model:GetAttribute("Owner") == player.UserId
+			m.screenSmall.Text = if mine then (if now % 1 < 0.6 then "PRESS E TO TAKE IT" else "")
+				else ("%s · %s"):format(tostring(m.model:GetAttribute("Gun") or ""):upper(),
+					tostring(m.model:GetAttribute("Pick") or ""):upper())
 		end
 	end
+end
+
+-- the owner took it: the gun zips from the machine to them, shrinking, and is gone
+local function flyHome(g: Model, ownerId: number?)
+	local owner = ownerId and Players:GetPlayerByUserId(ownerId)
+	local root = owner and owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
+	local from = g:GetPivot()
+	local scale = g:GetScale()
+	local t0 = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local u = (os.clock() - t0) / 0.28
+		if u >= 1 or not g.Parent then
+			conn:Disconnect()
+			g:Destroy()
+			return
+		end
+		local to = if root and root.Parent then root.Position + Vector3.new(0, 1, 0) else from.Position
+		g:ScaleTo(math.max(scale * (1 - u * 0.85), 0.01))
+		g:PivotTo(CFrame.new(from.Position:Lerp(to, u * u)) * from.Rotation)
+	end)
 end
 
 local function onState()
@@ -535,9 +591,18 @@ local function onState()
 	end
 	refreshPrompt()
 	local state = m.model:GetAttribute("State")
+	local was = m.state
+	m.state = state
 	if state == "Idle" or state == nil then
 		stopLoops()
 		m.lastT = nil
+		if was == "Ready" and m.gun then
+			-- taken: the gun flies to its owner instead of vanishing (idlePose would destroy it)
+			local g = m.gun
+			m.gun = nil
+			flyHome(g, m.lastOwner)
+		end
+		VaultCellFX.stop(m)
 		idlePose()
 	elseif state == "Choosing" then
 		if m.screenBig then
@@ -551,7 +616,10 @@ local function onState()
 		m.lastT = nil
 		makeGun(m.model:GetAttribute("Gun"))
 		placeGun(0)
+	elseif state == "Ready" and not m.gun then
+		makeGun(m.model:GetAttribute("Gun")) -- joined while it waits to be taken
 	end
+	m.lastOwner = m.model:GetAttribute("Owner") or m.lastOwner
 end
 
 local function release()
@@ -559,6 +627,7 @@ local function release()
 		return
 	end
 	stopLoops()
+	VaultCellFX.release(m)
 	for _, c in m.conns do
 		c:Disconnect()
 	end
@@ -622,6 +691,8 @@ local function acquire()
 	setupSeam()
 	setupTubes()
 	setupScreen()
+	m.sealR = SEAL_R
+	VaultCellFX.setup(m)
 	table.insert(m.conns, model:GetAttributeChangedSignal("State"):Connect(onState))
 	table.insert(m.conns, model.AncestryChanged:Connect(function()
 		if not model:IsDescendantOf(workspace) then

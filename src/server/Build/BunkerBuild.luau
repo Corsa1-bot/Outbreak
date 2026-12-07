@@ -111,17 +111,21 @@ local function colliders(root)
 	-- the apron ramp (sill -> lot) and the stairs as one smooth ramp through the step nosings
 	slab(f, "Apron", 0, AP_W, -9.0, 0.06, 0.2, SY, 1.0)
 	slab(f, "Stairs", 0, 2 * SH, Z0, SY, Z0 + (NSTEP - 1) * RUN, FLOOR, 1.2)
-	-- shaft walls + ceiling: along the slope, plus the landing part
-	local cz, cy = (Z0 + ZE) / 2, (SY + FLOOR) / 2
-	local a = math.atan2(SY - FLOOR, ZE - Z0)
-	local len = math.sqrt((ZE - Z0) ^ 2 + (SY - FLOOR) ^ 2) + 1
-	local slope = HEAD * CFrame.new(0, cy, cz) * CFrame.Angles(a, 0, 0)
-	local tall = (DT - SY) * math.cos(a)
+	-- shaft walls + ceiling: upright 1-stud slices down the slope that stop at the room's front wall (z ZE). One
+	-- tilted box per wall poked its square-cut end 5 studs into the room (user 2026-12-07: invisible walls at the
+	-- bottom of the stairs, and a ceiling 5.4 over the room floor)
+	local z = Z0
+	while z < ZE - 0.01 do
+		local z1 = math.min(z + 1, ZE)
+		for _, s in { -1, 1 } do
+			box("ShaftWall", s > 0 and SH or -SH - 1, s > 0 and SH + 1 or -SH, stairY(z1) - 2, ceilY(z) + 2, z, z1)
+		end
+		box("ShaftCeiling", -SH - 1, SH + 1, ceilY(z1), ceilY(z) + 1, z, z1)
+		z = z1
+	end
 	for _, s in { -1, 1 } do
-		solid(f, "ShaftWall", slope * CFrame.new(s * (SH + 0.5), tall / 2, 0), Vector3.new(1, tall + 4, len))
 		box("LandingWall", s > 0 and SH or -SH - 1, s > 0 and SH + 1 or -SH, -1.5, DT + 1, DEPTH - 0.2, Z0 + 0.5)
 	end
-	solid(f, "ShaftCeiling", slope * CFrame.new(0, tall + 0.5, 0), Vector3.new(2 * SH + 2, 1, len))
 	box("LandingCeiling", -SH - 1, SH + 1, DT, DT + 1, DEPTH - 0.2, Z0 + 0.5)
 	-- the square-cut slope box leaves a wedge open over the top steps (review: a jump put the camera through the
 	-- soffit): steps under the soffit bridge it, each one's underside at the soffit's far edge
@@ -495,6 +499,15 @@ local function zone(level)
 	b.CFrame = HEAD * CFrame.new(0, -2, zMid)
 	b.Parent = m
 	m.Parent = level.Structure
+end
+
+-- rebuild only the invisible colliders (Edit): require(...BunkerBuild:Clone()).colliders(workspace.Map.Level1.Structure.Bunker)
+function BunkerBuild.colliders(bunker: Instance)
+	local old = bunker:FindFirstChild("Colliders")
+	if old then
+		old:Destroy()
+	end
+	colliders(bunker)
 end
 
 function BunkerBuild.apply(level: Instance): string

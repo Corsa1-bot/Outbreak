@@ -1,13 +1,19 @@
 -- The Vault Cell (user 2026-12-06): the bunker's weapon upgrade machine (Services/VaultCell, World/VaultCell,
 -- UI/VaultCards). Put the gun in up to 3 times; each time costs more. Time 1 picks an ELEMENT (4 cards), times 2 and 3
--- pick one of 3 additions on that element's path. PROTOTYPE: none of the picks change the gun yet (the user: "these
+-- pick one of 3 additions on that element's path. While upgrading the gun is locked (attr InVault); it comes out and
+-- waits ("Ready") until its owner takes it back. PROTOTYPE: none of the picks change the gun yet (the user: "these
 -- wont do anything for now"); they're stored as attrs Element_<Gun>, Cell_<Gun> (times done), Perk2_<Gun>, Perk3_<Gun>.
 return {
 	Costs = { 5000, 15000, 30000 }, -- time 1, 2, 3
-	Work = 7, -- s the gun spends inside with the door shut (the timer)
+	Work = 9, -- s the gun spends inside with the door shut (the timer; the build-up VFX run on it, World/VaultCellFX)
 	DoorTime = 1.1, -- s for the door to swing shut / open (the server adds both to Work)
 	ChooseTime = 25, -- s the card pop-up waits before it cancels (nothing is charged until a card is picked)
-	ShowTime = 3, -- s the upgraded gun rests on the tray after it comes out
+	LiftTime = 0.6, -- s the upgraded gun takes to lift off the tray; then State "Ready" until its owner takes it
+	ShowTime = 3, -- s the coolant takes to drain after the door opens
+	-- the gun is locked while it's inside (player attr InVault = gun: can't equip it) until its owner presses E on the
+	-- machine to take it back (user 2026-12-07). Untaken after ClaimTime s it goes back to them anyway, so the machine
+	-- is never stuck for the team.
+	ClaimTime = 45,
 
 	Order = { "Ice", "Electric", "Fire", "Metal" },
 	Elements = {

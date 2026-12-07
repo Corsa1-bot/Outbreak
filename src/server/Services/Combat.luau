@@ -117,8 +117,8 @@ end
 -- Switch the held weapon, parking the old gun's ammo and taking out the new one's.
 function Combat.equip(player, name: string)
 	local old = player:GetAttribute("Weapon")
-	if old == name then
-		return
+	if old == name or (name ~= nil and name == player:GetAttribute("InVault")) then
+		return -- the same gun, or one that's inside the Vault Cell (Services/VaultCell)
 	end
 	if gun(old) and Combat.owns(player, old) then
 		player:SetAttribute("Mag_" .. old, player:GetAttribute("Mag") or 0)
@@ -153,6 +153,9 @@ function Combat.give(player, name: string, slot: number)
 	if old and old ~= "" then
 		if player:GetAttribute("Weapon") == old then
 			player:SetAttribute("Weapon", "") -- dropped: nothing to park
+		end
+		if player:GetAttribute("InVault") == old then
+			player:SetAttribute("InVault", nil) -- swapped away while in the Vault Cell: it's gone, nothing to take back
 		end
 		for _, k in { "Mag_", "Reserve_", "Kills_", "Level_", "Fuel_", "Cell_", "Element_", "Perk2_", "Perk3_" } do
 			player:SetAttribute(k .. old, nil)
@@ -791,8 +794,11 @@ local function onDowned(player)
 	end
 	local start = starter(player)
 	local name = Combat.owns(player, start) and start or player:GetAttribute("Slot1")
-	if not gun(name) and gun(player:GetAttribute("Slot2")) then
-		name = player:GetAttribute("Slot2") -- a blade in slot 1: the other slot's gun
+	local locked = player:GetAttribute("InVault")
+	if (not gun(name) or name == locked) and gun(player:GetAttribute("Slot2")) and player:GetAttribute("Slot2") ~= locked then
+		name = player:GetAttribute("Slot2") -- a blade in slot 1 / that gun's in the Vault Cell: the other slot's gun
+	elseif name == locked and gun(player:GetAttribute("Slot1")) and player:GetAttribute("Slot1") ~= locked then
+		name = player:GetAttribute("Slot1")
 	end
 	if player:GetAttribute("Weapon") ~= name then
 		Combat.equip(player, name)

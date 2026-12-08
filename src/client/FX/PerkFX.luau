@@ -669,8 +669,18 @@ local function muzzleCrackle(gun: string, k: number)
 	end
 end
 
--- Studio only: workspace attr DevFxPause = true holds every running timeline (captures; set emitters' TimeScale 0 too)
+-- Studio only: workspace attr DevFxPause = true holds every running timeline and particle (captures)
 local studio = RunService:IsStudio()
+if studio then
+	workspace:GetAttributeChangedSignal("DevFxPause"):Connect(function()
+		local scale = workspace:GetAttribute("DevFxPause") and 0 or 1
+		for _, e in workspace:GetDescendants() do
+			if e:IsA("ParticleEmitter") then
+				e.TimeScale = scale
+			end
+		end
+	end)
+end
 RunService.RenderStepped:Connect(function(dt)
 	local now = os.clock()
 	if studio and workspace:GetAttribute("DevFxPause") then

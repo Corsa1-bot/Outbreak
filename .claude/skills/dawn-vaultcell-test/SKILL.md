@@ -57,6 +57,18 @@ pulses = several hits (cut with Length / StartAt). Then Config/Sounds (skill daw
 - Camera from execute_luau: player attr `CamOverride = true` first (else the game camera wins), then a RenderStep bind.
 - Never `require` a server Service from execute_luau: its copy runs its own Heartbeat (Static zapped twice as often).
 
+## 6b. Tier III perks (Services/ElementPerks3, looks FX/PerkFX3)
+- Server attrs `Cell_<gun>=3`, `Element_<gun>`, `Perk3_<gun>`. Tier III one-shots walkers: set MaxHealth/Health first.
+- Helper that works: destroy Zombies, `DevSpawn="Walker"` x n (0.15 s apart), PivotTo a row 11-14 studs ahead, long
+  `StunnedUntil`; client `_G.fxLog` = ZombieFX kinds (OnClientEvent) to see which perk fired.
+- Absolute Zero: target needs ~5 shots of health (kill it FROZEN). Cryo Lance: line them up, 5th shot. Permafrost: stand
+  them within 4.5 studs of the hit, read `Chill` after ~1.5 s. Storm: 35 % per kill, kill a batch of 4. Dynamo: one tank +
+  three 20-hp neighbours, full mag, shots 1 s+ apart: Mag stays put per arc kill. Cinder: compare 2.5 s burn after a head
+  vs body shot. Titan: `DevSpawn="Boss"`, Health 1e6, damage with vs without the perk (x1.6). Phoenix: Server
+  `p:SetAttribute("Downed", true)` then nil (once per Round; a 2nd down does nothing).
+- Pushes (Juggernaut / Static / Phoenix): workspace `Frozen=false` first (the bench anchors zombies), measure distance; set
+  Frozen back after (spawns resume while off).
+
 ## 7. After
 Server `DevVaultCell="reset"`, client `DevVaultCam` + `DevVaultT` nil, stop Play, Edit: `DevBench` nil AND `TestLock`
 nil. Then the playtest-reviewer (give it this skill's name: it uses the same bench).

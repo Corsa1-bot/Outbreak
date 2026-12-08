@@ -20,3 +20,4 @@ Numbers first (time every capture from the effect's own start attr, e.g. the mac
 - V17 Multi-round guns (burst, shotgun, full-auto): count tracers per trigger pull = 1, on the crosshair line.
 - V18 Gun element dressing: tools/review/dress_float.luau = 0 floating (stacked icicles / drips count as attached); each element distinct on the same gun at tier III in first person; nothing darker than the gun body; dress pieces ride their moving part (mag drops on reload, pump, cylinder).
 - V19 Every added look says WHY it is there (frost grows on metal, heat tints metal, arcs jump between metal edges). Coloured strips / blobs glued on a gun = FAIL.
+- V20 Effects on a held gun: run + turn in first person; particles stay on the gun (slight lag ok), arcs visible at normal FOV.

@@ -41,5 +41,7 @@ Read first: vault/lessons/vfx.md, vault/review/vfx.md (V18). Bench: skill dawn-v
   dresses the viewmodel live. Side-by-side: client clones `ReplicatedStorage.Models.Weapons.<Gun>`,
   `require(plr.PlayerScripts.Client.FX.ElementLook).apply(clone, gun, tier, element)`, ScaleTo + PivotTo in a row;
   disable the bunker rotor lights first (red tint) and hold the camera with a RenderStep bind.
+- Fire / Electric (procedural, `geo(gun)` in ElementLook): REACH per tier = how far back from the muzzle; Fire
+  flames + smoke at the gun's top stations, Electric arcs between exposed edge pairs. Never recolour the gun (V19).
 - Edit-only peek: workspace `DevDress = "<Gun>|<Element>|<tier>"`.
 - Capture all elements on the same gun from the same camera, then first person per element; playtest-reviewer (V18).

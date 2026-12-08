@@ -4,11 +4,12 @@
 --   Bunker.VaultDress: real bunker hardware, no neon shapes (the first pass of pylons / neon frames / a glowing ring
 --     "looked wayyyy too AI"): an exhaust duct + caged beacon on the roof (height), a pendant lamp whose bare bulb
 --     carries the element colour, a yellow steel sign on chains, cables to a wall box, survivor
---     spray paint with hand-sprayed arrows on the bunker head + the stair shaft.
---   Garage.GunsmithDress: a neon GUNSMITH sign over the bench, a hanging blade sign visible from the Shop door past the
---     car lift, yellow floor stencils from the door round the lift to the bench, a cool work light.
--- Glowing parts carry attr LandmarkGlow = "Vault" | "Gunsmith"; World/Landmarks colours + pulses them (the Vault
--- ones cycle the 4 element colours with World/VaultCell's idle look).
+--     graffiti on the bunker head + the stair shaft.
+--   Garage.GunsmithDress: a graffiti trail in the map's spray font (Shop side of the door -> the west wall ahead ->
+--     floor arrows round the car lift -> over the bench), a caged work light on the bench, and the door prompt reads
+--     "GUNSMITH INSIDE".
+-- Glowing parts carry attr LandmarkGlow = "Vault"; World/Landmarks colours + pulses them (they cycle the 4 element
+-- colours with World/VaultCell's idle look).
 local level = workspace.Map.Level1
 local structure = level.Structure
 local bunker = structure.Bunker
@@ -86,8 +87,6 @@ end
 -- hardware instead; the only glowing bits are one pendant bulb and the roof beacon, which carry the element colour.)
 local GREEN = Color3.fromRGB(62, 74, 58) -- enamel lamp shade, same olive as the bunker doors
 local YELLOW = Color3.fromRGB(214, 172, 52) -- floor / sign paint
-local SPRAY = Color3.fromRGB(228, 226, 214)
-local MARKER = Font.new("rbxasset://fonts/families/PermanentMarker.json")
 
 -- 1. height: an exhaust duct from the roof's back-left corner up into the ceiling + a caged beacon on the back-right
 local roof = 6.15
@@ -159,55 +158,91 @@ for i, x in { 2.15, 2.6 } do
 	deco(part(dress, "CableWall" .. i, Vector3.new(w, 2.85, w), L(x + (i - 1) * 0.12, 1.42, 15.85 - w / 2), RUBBER, Enum.Material.Rubber))
 end
 
--- 6. survivor spray paint for the way down: hand-written text + a 3-stroke sprayed arrow, a little crooked
+-- 6. survivor graffiti for the way down, in the map's own spray font (Shared.Modules.Graffiti, like "NO WAY OUT")
+local Graffiti = require(game:GetService("ReplicatedStorage").Shared.Modules.Graffiti)
+local WHITE = Color3.fromRGB(217, 214, 200)
 local ray = RaycastParams.new()
 ray.FilterType = Enum.RaycastFilterType.Exclude
 ray.FilterDescendantsInstances = { dress }
-local function stroke(parent, name, a, b, n, w)
-	local mid = (a + b) / 2
-	local p = deco(part(parent, name, Vector3.new(w, (b - a).Magnitude + w * 0.6, 0.04), CFrame.lookAt(mid, mid + n, (b - a).Unit), SPRAY,
-		Enum.Material.SmoothPlastic))
-	p.Transparency = 0.18
+-- an invisible carrier on a surface (Front = the surface normal, text up = `up`), the letters sprayed on it
+local function sprayAt(parent, name, pos, normal, up, w, h, str, slant)
+	local p = deco(part(parent, name, Vector3.new(w, h, 0.05), CFrame.lookAt(pos, pos + normal, up), WHITE, Enum.Material.SmoothPlastic))
+	p.Transparency = 1
+	Graffiti.write(p, str, "SPRAY", WHITE, { slant = slant })
 	return p
 end
--- text centred `pos` on the wall, then an arrow from `from` along world direction `dir`
-local function spray(name, origin, cast, w, h, str, tilt, arrowAt, dir, len)
+local function onWall(parent, name, origin, cast, w, h, str, slant)
 	local hit = workspace:Raycast(origin, cast, ray)
 	if not hit then
 		warn("[landmarks] no wall for " .. name)
 		return
 	end
-	local n = hit.Normal
-	local g = Instance.new("Model")
-	g.Name = name
-	g.Parent = dress
-	local pos = hit.Position + n * 0.05
-	local p = deco(part(g, "Text", Vector3.new(w, h, 0.04), CFrame.lookAt(pos, pos + n, Vector3.yAxis), SPRAY, Enum.Material.SmoothPlastic))
-	p.Transparency = 1
-	local _, l = text(p, Enum.NormalId.Front, str, SPRAY, MARKER, 1)
-	l.TextTransparency, l.Rotation = 0.12, tilt
-	-- the arrow, on the same wall plane
-	local a = hit.Position + n * 0.05 + arrowAt
-	a = a - n * (a - pos):Dot(n)
-	local d = (dir - n * dir:Dot(n)).Unit
-	local tip = a + d * len
-	stroke(g, "ArrowShaft", a, tip, n, 0.26)
-	for i, s in { 1, -1 } do
-		local back = CFrame.fromAxisAngle(n, s * math.rad(145)):VectorToWorldSpace(d)
-		stroke(g, "ArrowHead" .. i, tip, tip + back * len * 0.38, n, 0.24)
-	end
+	return sprayAt(parent, name, hit.Position + hit.Normal * 0.04, hit.Normal, Vector3.yAxis, w, h, str, slant)
 end
--- outside, on the bunker head over the door: "VAULT CELL", arrow down at the door
+-- outside, on the bunker head over the door
 local door = bunker:FindFirstChild("Door")
 local dcf, dsize = door:GetBoundingBox()
-local headY = dcf.Position.Y + dsize.Y / 2 + 1.7
-spray("SprayHead", Vector3.new(dcf.Position.X - 8, headY, dcf.Position.Z - 0.6), Vector3.new(12, 0, 0), 5.6, 1.8, "VAULT CELL", -3,
-	Vector3.new(0, -0.2, 3.6), Vector3.new(0.2, -1, 0.15), 1.6)
--- the stair shaft's left wall, eye height a few steps down: text + an arrow pointing on down the stairs
-local sx = 190
-local floorHit = workspace:Raycast(Vector3.new(sx, 3, 78), Vector3.new(0, -20, 0), ray)
+onWall(dress, "SprayHead", Vector3.new(dcf.Position.X - 8, dcf.Position.Y + dsize.Y / 2 + 1.9, dcf.Position.Z), Vector3.new(12, 0, 0), 5.4, 3.2,
+	"VAULT CELL\n↓", -3)
+-- the stair shaft's left wall, eye height a few steps down, pointing on down the stairs
+local floorHit = workspace:Raycast(Vector3.new(190, 3, 78), Vector3.new(0, -20, 0), ray)
 local fy = floorHit and floorHit.Position.Y or -2
-spray("SprayShaft", Vector3.new(sx, fy + 3.4, 78), Vector3.new(0, 0, -8), 4.4, 1.5, "VAULT CELL", 4,
-	Vector3.new(-0.4, -1.4, 0), Vector3.new(1, -0.55, 0), 2.6)
-
+onWall(dress, "SprayShaft", Vector3.new(190, fy + 3.2, 78), Vector3.new(0, 0, -8), 5.6, 1.7, "VAULT CELL →", 3)
 print("[landmarks] bunker dress built")
+
+----------------------------------------------------------------------------------------------------------------------
+-- GARAGE: the bench (Model Gunsmith, west wall x -61.5, z -10..-4.4) sits behind the car lift (LiftB x -43..-29,
+-- z -2.5..14.5) from the Shop door (x -25, z 20; players walk in facing west, the bench is to their RIGHT past the
+-- lift). A graffiti trail from the Shop side of the door to the bench + a caged work light that makes it the
+-- brightest corner of the room, power or not.
+local garage = structure.LastStop.Garage
+local oldG = garage:FindFirstChild("GunsmithDress")
+if oldG then
+	oldG:Destroy()
+end
+local gd = Instance.new("Model")
+gd.Name = "GunsmithDress"
+gd.Parent = garage
+ray.FilterDescendantsInstances = { dress, gd }
+-- 1. the Shop side of the Garage door, over the frame (door top 9; the ceiling tiles hang at ~11.5): what's behind the door
+onWall(gd, "SprayShopDoor", Vector3.new(-15, 10.3, 20), Vector3.new(-20, 0, 0), 6, 1.8, "GUNSMITH", -3)
+-- 2. straight ahead on walking in: the west wall between the two windows (z 3..17; the car hides it from the door
+--    itself, it shows a step in), pointing right at the bench; above the BREACHER wall-buy outline (top ~6.3)
+onWall(gd, "SprayWest", Vector3.new(-50, 9.0, 10.5), Vector3.new(-20, 0, 0), 10.5, 3.2, "GUNSMITH →", 2)
+-- 3. arrows sprayed on the floor (top 0.02) round the north end of the lift and down its west side
+local function onFloor(name, x, z, dir, w, h, str, slant)
+	return sprayAt(gd, name, Vector3.new(x, 0.07, z), Vector3.yAxis, dir.Unit, w, h, str, slant)
+end
+onFloor("FloorDoor", -31, 16.8, Vector3.new(-1, 0, 0), 4.6, 3.8, "GUNSMITH\n↑", 2)
+onFloor("FloorBend", -46.5, 16.5, Vector3.new(-0.6, 0, -1), 2.6, 3.2, "↑", -4)
+onFloor("FloorSide", -50.5, 6, Vector3.new(0, 0, -1), 2.6, 3.2, "↑", 3)
+onFloor("FloorBench", -54.5, -3.2, Vector3.new(-1, 0, -0.9), 2.6, 3.2, "↑", -2)
+-- 4. over the bench: above the upper cabinet (top ~8.4), under the beams
+onWall(gd, "SprayBench", Vector3.new(-50, 11.1, -7.6), Vector3.new(-20, 0, 0), 7.2, 2.7, "GUNSMITH", -2)
+-- 5. the work light: a caged steel shade on a cord in front of the bench (roof underside 14.6), cool white light down
+local wl = Instance.new("Model")
+wl.Name = "WorkLight"
+wl.Parent = gd
+local WX, WY, WZ, TOP = -57.6, 11.0, -7.4, 14.6
+deco(part(wl, "Rose", Vector3.new(0.5, 0.12, 0.5), CFrame.new(WX, TOP - 0.06, WZ), DARK))
+deco(part(wl, "Cord", Vector3.new(0.07, TOP - WY - 0.5, 0.07), CFrame.new(WX, (TOP + WY + 0.5) / 2, WZ), RUBBER, Enum.Material.Rubber))
+deco(cyl(wl, "Cap", 0.4, 0.3, CFrame.new(WX, WY + 0.45, WZ), DARK))
+deco(cyl(wl, "ShadeTop", 0.9, 0.18, CFrame.new(WX, WY + 0.28, WZ), STEEL, Enum.Material.SmoothPlastic))
+deco(cyl(wl, "Shade", 1.8, 0.22, CFrame.new(WX, WY + 0.1, WZ), STEEL, Enum.Material.SmoothPlastic))
+local wb = deco(part(wl, "Bulb", Vector3.new(0.4, 0.4, 0.4), CFrame.new(WX, WY - 0.1, WZ), Color3.fromRGB(235, 242, 255), Enum.Material.Neon,
+	Enum.PartType.Ball))
+for i = 0, 3 do -- the guard wires under the shade
+	local a = i * math.pi / 2 + math.pi / 4
+	deco(part(wl, "Guard" .. i, Vector3.new(0.05, 0.45, 0.05), CFrame.new(WX + math.cos(a) * 0.4, WY - 0.18, WZ + math.sin(a) * 0.4), DARK))
+end
+local ws = Instance.new("SpotLight")
+ws.Name = "WorkSpot"
+ws.Face, ws.Angle, ws.Range, ws.Brightness, ws.Color, ws.Shadows = Enum.NormalId.Bottom, 75, 16, 5, Color3.fromRGB(235, 242, 255), true
+ws.Parent = wb
+-- 6. the door prompt names what's inside (UI/ActionPrompt shows ObjectText under the action)
+local bp = level.Buyables:FindFirstChild("Buy_Door_Garage")
+local pr = bp and bp:FindFirstChildWhichIsA("ProximityPrompt", true)
+if pr then
+	pr.ObjectText = "GUNSMITH INSIDE"
+end
+print("[landmarks] garage dress built")

@@ -20,6 +20,7 @@ local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local VaultCellFX = require(script.Parent.VaultCellFX)
+local Landmarks = require(script.Parent.Landmarks)
 
 local VaultCell = {}
 
@@ -328,6 +329,56 @@ local function setPorthole(color: Color3?, on: boolean)
 	end
 end
 
+-- the idle machine is alive (user 2026-12-09: "the pack a punch isnt really standing out"): the porthole and coolant
+-- glow and slowly cycle the 4 element colours (with the pylons, World/Landmarks), the bore lights the tray, bubbles
+-- rise, a low hum, and a puff of cold vapour from the seam now and then
+local IDLE_HUM = 0.3
+local function idleAlive(now: number, dt: number)
+	local col = Landmarks.idleColor(now)
+	local pulse = 0.82 + 0.18 * math.sin(now * 1.6)
+	for _, p in m.portholes do
+		p.Material = Enum.Material.Neon
+		p.Color = col:Lerp(Color3.new(), 1 - pulse * 0.8)
+		p.Transparency = 0.35
+	end
+	setFill(0.34 + 0.03 * math.sin(now * 0.9), col)
+	for _, t in m.fills do
+		t.bubbles.Enabled = true
+		t.bubbles.Rate = 3
+		t.bubbles.Color = ColorSequence.new(Color3.new(1, 1, 1), col)
+	end
+	m.light.Color, m.light.Brightness = col, 0.9 * pulse
+	if not m.idleHum and m.bore then
+		m.idleHum = Sfx.loop("VaultHum", m.bore.att)
+		if m.idleHum then
+			m.idleHum.Volume = 0
+		end
+	end
+	if m.idleHum then
+		m.idleHum.Volume = math.min(IDLE_HUM, m.idleHum.Volume + dt * 0.3)
+	end
+	m.puffAt = m.puffAt or now + 4
+	if now >= m.puffAt then
+		m.puffAt = now + 7 + math.random() * 5
+		local base = math.random(1, #m.seam)
+		for k = 0, 3 do
+			local s = m.seam[(base + k * 2 - 1) % #m.seam + 1]
+			s.dust:Emit(2)
+		end
+		local hiss = Sfx.play("VaultHiss", m.bore and m.bore.att) -- (VaultHiss has no Delay: this is the played clone)
+		if typeof(hiss) == "Instance" and hiss:IsA("Sound") then
+			hiss.Volume *= 0.4 -- a quiet idle breath, not the working hiss
+		end
+	end
+end
+local function stopIdle()
+	if m.idleHum then
+		m.idleHum:Destroy()
+		m.idleHum = nil
+	end
+	m.puffAt = nil
+end
+
 local function idlePose()
 	doorAngle(1)
 	trayIn(0)
@@ -464,6 +515,11 @@ local function step()
 		m.lampLight.Brightness = 4 + 4 * k
 	end
 	m.lastStep = now
+	if state == "Idle" or state == nil then
+		idleAlive(now, dt)
+		return
+	end
+	stopIdle()
 	if state ~= "Working" and state ~= "Ready" then
 		return
 	end
@@ -711,6 +767,7 @@ local function release()
 		return
 	end
 	stopLoops()
+	stopIdle()
 	VaultCellFX.release(m)
 	for _, c in m.conns do
 		c:Disconnect()

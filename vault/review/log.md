@@ -72,3 +72,4 @@
 - 2026-12-09 review (tier III): own Lance / Phoenix flooded the screen, spikes half buried, Permafrost grey + too small, Dynamo streak on the gun, splat scorch hard rim -> lessons/vfx.md, review/vfx.md V26.
 - 2026-12-08 user: Vault Cell landmark (neon pylons, neon-framed marquee, glowing floor ring, comic-font stencils) "looks wayyyy too AI" -> lessons/map.md, review/map.md C7.
 - 2026-12-08 user: Gunsmith graffiti over the Shop door "placed poorly" (under the ceiling tiles), the west-wall "GUNSMITH →" removed; wants the graffiti font -> lessons/map.md. Still "not prompted enough" to visit the bench.
+- 2026-12-08 review (landmarks): door graffiti hidden behind the lintel, a floating strap, cables off the wall, flat-disc shades, work light regraded to 0.8 by World/Look, edge marker on the round counter, banner over the power-up row -> lessons/map.md, lessons/ui.md. User: Shop "GUNSMITH" lower.

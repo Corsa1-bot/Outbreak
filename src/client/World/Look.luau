@@ -82,7 +82,7 @@ Look.LIGHTS = {
 	GunsmithPeg = { 0.8, 3 }, -- (a soft fill on the guns hung on the pegboard)
 	-- station landmarks (tools/map/landmarks.luau): the caged work light makes the bench the brightest corner; the
 	-- Vault Cell pendant + roof beacon carry the element colour (World/Landmarks pulses them off these values)
-	GunsmithWorkLight = { 3, 16 },
+	GunsmithWorkLight = { 5, 16 },
 	VaultLamp = { 2.4, 16 },
 	VaultBeacon = { 0.9, 8 },
 	GooseShade = { 0.6, 10 },

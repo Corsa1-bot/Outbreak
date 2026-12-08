@@ -241,7 +241,7 @@ for i = 0, 3 do -- the guard wires under the shade
 end
 local ws = Instance.new("SpotLight")
 ws.Name = "WorkSpot"
-ws.Face, ws.Angle, ws.Range, ws.Brightness, ws.Color, ws.Shadows = Enum.NormalId.Bottom, 75, 16, 3, Color3.fromRGB(235, 242, 255), true
+ws.Face, ws.Angle, ws.Range, ws.Brightness, ws.Color, ws.Shadows = Enum.NormalId.Bottom, 60, 16, 5, Color3.fromRGB(235, 242, 255), true
 ws.Parent = wb
 -- 6. the door prompt names what's inside (UI/ActionPrompt shows ObjectText under the action)
 local bp = level.Buyables:FindFirstChild("Buy_Door_Garage")

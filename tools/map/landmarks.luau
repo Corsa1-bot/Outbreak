@@ -204,11 +204,10 @@ local gd = Instance.new("Model")
 gd.Name = "GunsmithDress"
 gd.Parent = garage
 ray.FilterDescendantsInstances = { dress, gd }
--- 1. the Shop side of the Garage door, over the frame (door top 9; the ceiling tiles hang at ~11.5): what's behind the door
-onWall(gd, "SprayShopDoor", Vector3.new(-15, 10.3, 20), Vector3.new(-20, 0, 0), 6, 1.8, "GUNSMITH", -3)
--- 2. straight ahead on walking in: the west wall between the two windows (z 3..17; the car hides it from the door
---    itself, it shows a step in), pointing right at the bench; above the BREACHER wall-buy outline (top ~6.3)
-onWall(gd, "SprayWest", Vector3.new(-50, 9.0, 10.5), Vector3.new(-20, 0, 0), 10.5, 3.2, "GUNSMITH →", 2)
+-- 1. the Shop side of the Garage door: on the wall left of the door at eye height, over the blood splat (z 25..29,
+--    y < 6), the arrow at the door (over the door it was squeezed under the ceiling tiles: "placed poorly")
+onWall(gd, "SprayShopDoor", Vector3.new(-15, 7.5, 27.1), Vector3.new(-20, 0, 0), 5.6, 2.1, "GUNSMITH →", -3)
+-- 2. (a "GUNSMITH →" on the west wall between the windows was cut by the user: the floor arrows carry the way)
 -- 3. arrows sprayed on the floor (top 0.02) round the north end of the lift and down its west side
 local function onFloor(name, x, z, dir, w, h, str, slant)
 	return sprayAt(gd, name, Vector3.new(x, 0.07, z), Vector3.yAxis, dir.Unit, w, h, str, slant)

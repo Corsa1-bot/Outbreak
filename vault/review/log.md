@@ -71,3 +71,4 @@
 - 2026-12-09 user: tier III live + Dynamo not infinite ammo -> game.md. Test found every knockback (Static, Juggernaut, Phoenix) moved zombies 0.4 studs -> lessons/zombies.md, review/vfx.md V25.
 - 2026-12-09 review (tier III): own Lance / Phoenix flooded the screen, spikes half buried, Permafrost grey + too small, Dynamo streak on the gun, splat scorch hard rim -> lessons/vfx.md, review/vfx.md V26.
 - 2026-12-08 user: Vault Cell landmark (neon pylons, neon-framed marquee, glowing floor ring, comic-font stencils) "looks wayyyy too AI" -> lessons/map.md, review/map.md C7.
+- 2026-12-08 user: Gunsmith graffiti over the Shop door "placed poorly" (under the ceiling tiles), the west-wall "GUNSMITH →" removed; wants the graffiti font -> lessons/map.md. Still "not prompted enough" to visit the bench.

@@ -88,19 +88,18 @@ local function shake()
 	end)
 end
 
-function VaultBanner.made(data)
-	local el = Config.Elements[data.element or ""]
-	local col = el and el.Color or Theme.Khaki
-	local gun = Weapons[data.gun or ""]
-	local gunName = (gun and gun.Name or tostring(data.gun or "WEAPON")):upper()
+-- the panel, for any big top-middle news (World/GunsmithGuide uses it for "GUNSMITH UNLOCKED"):
+--   { caption, headline, byline, color, sounds = { names }, shake = bool }
+function VaultBanner.show(o)
+	local col = o.color or Theme.Khaki
 	shown += 1
 	local id = shown
-	caption.Text = "VAULT CELL III"
+	caption.Text = o.caption or ""
 	caption.TextColor3 = col
-	headline.Text = ("%s %s III HAS BEEN MADE"):format(el and el.Name or "", gunName)
+	headline.Text = o.headline or ""
 	headline.TextColor3 = Color3.new(1, 1, 1)
 	stroke.Color = col
-	byline.Text = if data.owner == player.UserId then "BY YOU" else "BY " .. tostring(data.by or "A SURVIVOR"):upper()
+	byline.Text = o.byline or ""
 	for _, l in lines do
 		l.BackgroundColor3 = col
 	end
@@ -116,9 +115,12 @@ function VaultBanner.made(data)
 		t.TextTransparency = 0
 	end
 	stroke.Transparency = 0.35
-	shake()
-	Sfx.play("VaultDone")
-	Sfx.play("VaultSurge")
+	if o.shake then
+		shake()
+	end
+	for _, name in o.sounds or {} do
+		Sfx.play(name)
+	end
 	-- the headline's glow breathes while it's up
 	local t0 = os.clock()
 	local conn
@@ -145,6 +147,20 @@ function VaultBanner.made(data)
 			conn:Disconnect()
 		end
 	end)
+end
+
+function VaultBanner.made(data)
+	local el = Config.Elements[data.element or ""]
+	local gun = Weapons[data.gun or ""]
+	local gunName = (gun and gun.Name or tostring(data.gun or "WEAPON")):upper()
+	VaultBanner.show({
+		caption = "VAULT CELL III",
+		headline = ("%s %s III HAS BEEN MADE"):format(el and el.Name or "", gunName),
+		byline = if data.owner == player.UserId then "BY YOU" else "BY " .. tostring(data.by or "A SURVIVOR"):upper(),
+		color = el and el.Color or Theme.Khaki,
+		sounds = { "VaultDone", "VaultSurge" },
+		shake = true,
+	})
 end
 
 function VaultBanner.start()

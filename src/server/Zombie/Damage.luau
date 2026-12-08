@@ -87,6 +87,10 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 	local head = zone == "Head" or zone == "Weak"
 	-- melee (slot-3 knife + main-slot melee, kind "knife") skips the gun zone table: flat damage, x MeleeHeadMult on the head
 	local dealt = if kind == "knife" then amount * (head and Zombies.MeleeHeadMult or 1) else amount * mult
+	-- Vault Cell Deep Freeze: a deep-frozen body takes Brittle x from everything (Services/Elements.freeze)
+	if (zombie:GetAttribute("BrittleUntil") or 0) > workspace:GetServerTimeNow() then
+		dealt *= zombie:GetAttribute("Brittle") or 1
+	end
 
 	-- armour: a vest soaks body hits, a helmet eats one head hit and flies off (sparks instead of blood)
 	local t = Zombies.Types[zombie.Name]

@@ -95,7 +95,8 @@ local function path(a, b, n, amp)
 	return points
 end
 
--- ends = function() -> a, b (world), so a bolt stays on the muzzle / the body it hit. o: color, time, width, forks
+-- ends = function() -> a, b (world), so a bolt stays on the muzzle / the body it hit. o: color, time, width, forks,
+-- lamp (+ lampRange), thin = no glow / sheet beams (a crackle near the eye: they drew a fat ribbon over the hand)
 function Lightning.bolt(ends, o)
 	local a, b = ends()
 	local dist = (b - a).Magnitude
@@ -140,11 +141,12 @@ function Lightning.bolt(ends, o)
 	local sheet = beam(holder, atts[0], atts[n], 1.3 * width, 1.3 * width, color, 0.35)
 	sheet.Texture, sheet.TextureMode, sheet.TextureLength = ZIGZAG_TEX, Enum.TextureMode.Wrap, 3.2
 	sheet.TextureSpeed = rng:NextNumber(4, 9)
+	glow.Enabled, sheet.Enabled = not o.thin, not o.thin
 	-- only the first bolt of a chain lights the room: a lamp per hop washed everything white
 	local lamp
 	if o.lamp then
 		lamp = Instance.new("PointLight")
-		lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = color, 14, 0, false
+		lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = color, o.lampRange or 14, 0, false
 		lamp.Parent = atts[math.floor(n / 2)]
 	end
 

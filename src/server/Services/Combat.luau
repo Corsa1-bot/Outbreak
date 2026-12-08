@@ -17,6 +17,7 @@ local Kill = require(ReplicatedStorage.Shared.Modules.Kill)
 local ClientLog = require(script.Parent.ClientLog)
 local Shootables = require(script.Parent.Shootables)
 local Elements = require(script.Parent.Elements)
+local ElementPerks = require(script.Parent.ElementPerks)
 
 local Combat = {}
 local last = {}
@@ -535,6 +536,9 @@ local function onFire(player, name, origin, shots)
 		if typeof(dir) == "Vector3" and dir.Magnitude > 0.5 then
 			dir = dir.Unit
 			local first = bulletHit(player, cfg, name, origin, dir, s[2], s[3], scale)
+			if not first and typeof(s[3]) == "Vector3" and typeof(s[2]) == "Instance" and not s[2]:IsDescendantOf(workspace.Zombies) then
+				ElementPerks.ricochet(player, name, origin, dir, s[3], cfg.Range) -- (Vault Cell tier II Ricochet)
+			end
 			local seen = { [Damage.zombieOf(s[2]) or false] = true }
 			local mult, prevDist = scale, typeof(s[3]) == "Vector3" and (s[3] - origin).Magnitude or 0
 			for k = 1, (first and cfg.Penetration or 0) do
@@ -756,6 +760,7 @@ local function onReload(player, name)
 		return
 	end
 	player:SetAttribute("Reloading", true)
+	ElementPerks.reload(player, name, player:GetAttribute("Mag") == 0) -- (Vault Cell tier II Frost Nova)
 	local token = os.clock()
 	player:SetAttribute("ReloadToken", token)
 	local speed = Upgrades.stat(player, "ReloadMult")

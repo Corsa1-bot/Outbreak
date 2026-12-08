@@ -10,7 +10,7 @@
 -- { kind = "Made" } to every client at the blast). { kind = "Cancel" }, a timeout, the chooser
 -- leaving or going down -> "Idle", nothing charged.
 -- Machine attrs: State, Owner (UserId), Gun, Tier, Element, Pick, StartAt / ChooseEnds / ReadyEnds (server time).
--- Studio hook: workspace attr DevVaultCell = "pick:<id>" (the chooser picks) | "run:<El>[:<tier>]" (open + pick in one go,
+-- Studio hook: workspace attr DevVaultCell = "pick:<id>" (the chooser picks) | "run:<El>[:<tier>[:<perk>]]" (open + pick in one go,
 -- Services/DevBench) | "claim" | "lose" (skip the 15 s) | "reset"; DevPrompt = the E press.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -292,8 +292,9 @@ function VaultCell.start()
 				Remotes.get("VaultCell"):FireClient(owner, { kind = "Close" }) -- the cards would stay up for 25 s
 			elseif cmd:match("^run:") then
 				-- the bench's one-step use (Services/DevBench, skill dawn-vaultcell-test): "run:<Element>" = a fresh tier-1
-				-- use with that element; "run:<Element>:<tier>" = the gun already at tier-1 in it, picks that tier's first perk
-				local el, tier = cmd:match("^run:(%w+):?(%d*)$")
+				-- use with that element; "run:<Element>:<tier>[:<perk>]" = the gun already at tier-1 in it, picks that perk (else
+				-- the tier's first); a tier-3 run keeps the gun's Perk2
+				local el, tier, want = cmd:match("^run:(%w+):?(%d*):?(%w*)$")
 				tier = tonumber(tier) or 1
 				local p = owner or Players:GetPlayers()[1]
 				if not (p and el and Config.Elements[el]) then
@@ -315,7 +316,13 @@ function VaultCell.start()
 				task.wait(0.2)
 				open(p)
 				local perks = Config.Perks[el] and Config.Perks[el][tier]
-				pick(p, tier == 1 and el or (perks and perks[1] and perks[1].Id))
+				local id = perks and perks[1] and perks[1].Id
+				for _, pk in perks or {} do
+					if pk.Id == want then
+						id = pk.Id
+					end
+				end
+				pick(p, tier == 1 and el or id)
 				Remotes.get("VaultCell"):FireClient(p, { kind = "Close" })
 			elseif cmd == "claim" and owner then
 				VaultCell.claim(owner)

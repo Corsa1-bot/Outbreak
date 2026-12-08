@@ -3,8 +3,9 @@
 -- pick one of 3 additions on that element's path. While upgrading the gun is locked (attr InVault); it comes out and
 -- waits ("Ready") until its owner takes it back. Picks are stored as attrs Element_<Gun>, Cell_<Gun> (times done),
 -- Perk2_<Gun>, Perk3_<Gun>. Tier I is live (user 2026-12-07): the element's effect (Services/Elements, FX/ElementFX,
--- World/ElementStatus) AND a base stat boost per gun (Tier1, applied in Shared/Modules/Gunsmith.cfg). Tiers II / III:
--- placeholders still.
+-- World/ElementStatus) AND a base stat boost per gun (Tier1, applied in Shared/Modules/Gunsmith.cfg). Tier II is live
+-- (user 2026-12-08): the picked perk (Perk2 below; Services/ElementPerks, FX/PerkFX) on top of the tier I effect, and
+-- every use lifts the base stats again (Tier2 / Tier3). Tier III perks: placeholders still.
 return {
 	Costs = { 5000, 15000, 30000 }, -- time 1, 2, 3
 	Work = 11, -- s the gun spends inside with the door shut (the timer; the build-up VFX run on it, World/VaultCellFX)
@@ -72,6 +73,10 @@ return {
 			Gale = { Damage = 1.3, Mag = 1.5 },
 		},
 	},
+	-- every further use lifts the base stats again (user 2026-12-08: "every pack a punch will upgrade base stats"), on top
+	-- of Tier1 (melee: Damage only)
+	Tier2 = { Damage = 1.3, Reload = 0.9, Reserve = 1.2, Spread = 0.9 },
+	Tier3 = { Damage = 1.3, Rate = 1.1, Mag = 1.2 },
 	-- Tier I element effects (Services/Elements). Shares are of the hit's own damage.
 	Effects = {
 		-- each hit adds a chill stack (one per zombie per 0.1 s, so a shotgun blast is one); chilled = Slow x speed;
@@ -86,12 +91,43 @@ return {
 		Metal = { Pierce = 1, PenDamage = 0.75, Armour = 2 },
 	},
 
-	-- the additions on each path (placeholders: names + ideas only, no effect yet). [element][time] = 3 cards
+	-- Tier II perks (Services/ElementPerks; looks FX/PerkFX + World/ElementStatus). Each builds on its element's tier I
+	-- effect, which stays as it is. Shares are of the hit / the gun's damage unless said.
+	Perk2 = {
+		-- a frozen zombie that dies bursts: Share of its max health (<= Max) to everyone within Radius, + Chill stacks
+		Shatter = { Radius = 11, Share = 0.4, Max = 900, Chill = 2 },
+		-- freezes after Stacks (not 4), stays FreezeTime, frozen bodies take Brittle x damage from everyone; bosses slow
+		DeepFreeze = { Stacks = 3, FreezeTime = 4.5, Brittle = 1.3, BossSlow = 0.8 },
+		-- reloading an empty mag: Damage x the gun's damage to all within Radius, frozen solid inside FreezeRadius, the
+		-- rest 2 chill stacks; once per Cooldown s
+		FrostNova = { Radius = 14, FreezeRadius = 7, Damage = 3, Cooldown = 5 },
+		-- the tier I arc jumps on: Jumps zombies in all, each Falloff x the last
+		Chain = { Jumps = 3, Falloff = 0.8, Range = 12 },
+		-- every Hits-th hit discharges: Mult x the hit to all within Radius, arcs to Arcs of them, a Stun s stun
+		Overcharge = { Hits = 10, Radius = 12, Mult = 3, Arcs = 6, Stun = 0.8 },
+		-- holding the gun: zombies within Radius are zapped every Tick s (Share x the gun's damage, a Stun s stun, a push),
+		-- each at most once per Cooldown s
+		Static = { Radius = 6, Tick = 0.4, Share = 1.2, Stun = 0.5, Cooldown = 1.2, Push = 34 },
+		-- a hit (once per Gap s) leaves burning fuel on the floor: Radius, Life s, zombies in it burn (Share x the hit)
+		Napalm = { Gap = 0.5, Radius = 4.5, Life = 5, Max = 6, Share = 0.8 },
+		-- a burning zombie lights the zombies within Radius once per Tick s, Depth jumps from the first one
+		Wildfire = { Radius = 7, Tick = 0.8, Depth = 2 },
+		-- burns last Time s and the burn's damage grows to Grow x by the end
+		Scorch = { Time = 5, Grow = 3 },
+		-- one more zombie per shot, at full damage
+		Tungsten = { Pierce = 1, PenDamage = 1 },
+		-- the mag x Mag, reloads x Reload, damage x Damage
+		HeavyMag = { Mag = 1.5, Reload = 1.12, Damage = 1.1 },
+		-- a shot that hits a wall bounces to the nearest zombie within Range it can see, Share x the gun's damage
+		Ricochet = { Range = 28, Share = 0.75, Gap = 0.06 },
+	},
+
+	-- the additions on each path. [element][time] = 3 cards (time 2 live, time 3 placeholders)
 	Perks = {
 		Ice = {
 			[2] = {
 				{ Id = "Shatter", Name = "SHATTER", Desc = "Frozen zombies burst into ice shards on death." },
-				{ Id = "DeepFreeze", Name = "DEEP FREEZE", Desc = "Chill stacks until a zombie freezes solid." },
+				{ Id = "DeepFreeze", Name = "DEEP FREEZE", Desc = "Freezes faster and longer. Frozen zombies take more damage." },
 				{ Id = "FrostNova", Name = "FROST NOVA", Desc = "Reloading empty blasts a ring of frost around you." },
 			},
 			[3] = {
@@ -102,8 +138,8 @@ return {
 		},
 		Electric = {
 			[2] = {
-				{ Id = "Chain", Name = "CHAIN ARC", Desc = "Arcs jump to 2 more zombies." },
-				{ Id = "Overcharge", Name = "OVERCHARGE", Desc = "Hold fire to charge a heavier shot." },
+				{ Id = "Chain", Name = "CHAIN ARC", Desc = "Arcs jump on to 2 more zombies." },
+				{ Id = "Overcharge", Name = "OVERCHARGE", Desc = "Keep firing to charge up. Every 10th hit unleashes a lightning blast." },
 				{ Id = "Static", Name = "STATIC FIELD", Desc = "Zombies that touch you get shocked." },
 			},
 			[3] = {
@@ -126,9 +162,9 @@ return {
 		},
 		Metal = {
 			[2] = {
-				{ Id = "Tungsten", Name = "TUNGSTEN CORE", Desc = "Shots pierce one more zombie." },
-				{ Id = "HeavyMag", Name = "HEAVY MAG", Desc = "Bigger magazine, slower reload." },
-				{ Id = "Ricochet", Name = "RICOCHET", Desc = "Missed shots bounce off walls into the horde." },
+				{ Id = "Tungsten", Name = "TUNGSTEN CORE", Desc = "Shots pierce one more zombie at full damage." },
+				{ Id = "HeavyMag", Name = "HEAVY MAG", Desc = "50% bigger magazine and harder hits, slower reload." },
+				{ Id = "Ricochet", Name = "RICOCHET", Desc = "Shots that hit a wall bounce into the nearest zombie." },
 			},
 			[3] = {
 				{ Id = "Juggernaut", Name = "JUGGERNAUT ROUNDS", Desc = "Hits stagger zombies and knock them back." },

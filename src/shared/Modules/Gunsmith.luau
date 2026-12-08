@@ -100,20 +100,43 @@ function Gunsmith.vault(player: Player, gun: string): (number, string?)
 	return tier, el
 end
 
--- tier I base stats (Config/VaultCell Tier1) + Metal's extra pierce, onto a copy of cfg
-function Gunsmith.vaultApply(cfg, gun: string, element: string?)
+-- the perk picked at a Vault Cell time (2 / 3) on this gun (attr Perk<n>_<gun>), nil when none
+function Gunsmith.perk(player: Player, gun: string, n: number): string?
+	local tier = Gunsmith.vault(player, gun)
+	local id = tier >= n and player:GetAttribute(("Perk%d_%s"):format(n, gun)) or nil
+	return type(id) == "string" and id or nil
+end
+
+-- base stats per use (Config/VaultCell Tier1, then Tier2 / Tier3 on top) + Metal's extra pierce + the stat perks
+-- (Tungsten, HeavyMag), onto a copy of cfg
+function Gunsmith.vaultApply(cfg, gun: string, element: string?, tier: number?, perk2: string?)
 	cfg = table.clone(cfg)
+	tier = tier or 1
 	local t = Vault.Tier1
 	if cfg.Melee then
 		scale(cfg, t.Melee)
+		for n = 2, tier do
+			scale(cfg, { Damage = Vault["Tier" .. n].Damage })
+		end
 		return cfg
 	end
 	scale(cfg, t.All)
 	scale(cfg, t.Guns[gun] or t.Default)
-	if element == "Metal" and not (cfg.Projectile or cfg.Chain or cfg.Cone) then
+	for n = 2, tier do
+		scale(cfg, Vault["Tier" .. n])
+	end
+	local pierce = not (cfg.Projectile or cfg.Chain or cfg.Cone)
+	if element == "Metal" and pierce then
 		local m = Vault.Effects.Metal
 		cfg.Penetration = (cfg.Penetration or 0) + m.Pierce
 		cfg.PenDamage = math.max(cfg.PenDamage or 0, m.PenDamage)
+	end
+	local p = Vault.Perk2
+	if perk2 == "Tungsten" and pierce then
+		cfg.Penetration = (cfg.Penetration or 0) + p.Tungsten.Pierce
+		cfg.PenDamage = math.max(cfg.PenDamage or 0, p.Tungsten.PenDamage)
+	elseif perk2 == "HeavyMag" then
+		scale(cfg, { Mag = p.HeavyMag.Mag, Reload = p.HeavyMag.Reload, Damage = p.HeavyMag.Damage })
 	end
 	return cfg
 end
@@ -129,18 +152,19 @@ function Gunsmith.cfg(player: Player?, gun: string)
 	if next(ids) == nil and tier < 1 then
 		return base
 	end
+	local perk2 = Gunsmith.perk(player, gun, 2)
 	local key = gun
 	for _, slot in A.Slots do
 		key ..= "|" .. (ids[slot] or "")
 	end
 	if tier >= 1 then
-		key ..= "|V" .. tier .. element
+		key ..= "|V" .. tier .. element .. (perk2 or "")
 	end
 	local hit = cache[key]
 	if not hit then
 		hit = Gunsmith.apply(base, ids)
 		if tier >= 1 then
-			hit = Gunsmith.vaultApply(hit, gun, element)
+			hit = Gunsmith.vaultApply(hit, gun, element, tier, perk2)
 		end
 		cache[key] = hit
 	end

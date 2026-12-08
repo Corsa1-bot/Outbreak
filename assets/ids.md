@@ -134,3 +134,4 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - 2026-12-07 Vault Cell element themes (tools/fx/vault_tex.py, World/VaultCellThemes): ice_frost 128102834684597, fire_flow 116329085947431, metal_flux 78353830312413, frost_floor 109954621596345, snowflake 109953014584937, shard 92335526505778
 - 2026-12-07 Vault Cell floor discs (RGBA, SurfaceGui): ice 128307078300343 (ragged rim; old hard-rim 125846603021622), electric 82039502637463, fire 114445036245301, metal 116007842830802
 - 2026-12-07 Vault Cell round 3 (tools/fx/vault_tex.py): spark line 124590371473978, frost screen vignette 115855329831922
+- 2026-12-08 Vault Cell tier II (tools/fx/perk_tex.py, FX/PerkFX): perk_shock_ring 139032865080266 (RGBA soft ragged shock ring for floor SurfaceGuis)

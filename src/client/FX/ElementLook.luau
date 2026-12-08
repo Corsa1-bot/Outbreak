@@ -254,7 +254,8 @@ local CONE_OFF, CONE_ON = math.cos(math.rad(8)), math.cos(math.rad(10))
 local function nearEye(world: Vector3, minDist: number, wasOff: boolean?): boolean
 	local cam = workspace.CurrentCamera
 	local d = world - cam.CFrame.Position
-	if d.Magnitude < minDist then
+	-- distance with a margin too (the gun's bob crossed a bare 0.6 four times in 6 s: a flame popping at the edge)
+	if d.Magnitude < minDist * (wasOff and 1.08 or 0.92) then
 		return true
 	end
 	if Aim.amount() < 0.3 then

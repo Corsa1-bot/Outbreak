@@ -604,7 +604,7 @@ local function fireArc(arc, model: Model, src: Model, pair, light: PointLight?, 
 		-- every point of the jag (a 0.05-stud halo is 40 px at 0.74 studs aimed: 0.8 keeps it under)
 		local blocked = false
 		for i = 0, SEGS do
-			if own and nearEye(arc.atts[i].WorldPosition, 0.8) then
+			if own and nearEye(arc.atts[i].WorldPosition, 0.8, true) then -- strict side of both margins
 				blocked = true
 				break
 			end

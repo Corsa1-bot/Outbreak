@@ -303,7 +303,12 @@ local function geo(gun: string)
 		local main = near and ownerOf(src, near) or nearestMain(src, at, nil)
 		return main and { main = main.Name, rel = main.CFrame:PointToObjectSpace(at), f = fOf(at.Z), tier = tierOf(fOf(at.Z)) }
 	end
-	local g = { len = len, zFront = zFront, tops = {}, pairs = {} }
+	local yLo, yHi = math.huge, -math.huge
+	for _, p in parts do
+		local e = extent(p.CFrame, p.Size)
+		yLo, yHi = math.min(yLo, p.Position.Y - e.Y / 2), math.max(yHi, p.Position.Y + e.Y / 2)
+	end
+	local g = { len = len, zFront = zFront, midY = yLo + (yHi - yLo) * 0.45, tops = {}, pairs = {} }
 	g.muzzle = point(Vector3.new(0, muzzle and muzzle.WorldPosition.Y or 0, zFront), nil)
 	if not g.muzzle then
 		geos[gun] = false
@@ -358,13 +363,15 @@ local function geo(gun: string)
 		local j = rng:NextInteger(1, i)
 		edges[i], edges[j] = edges[j], edges[i]
 	end
-	local lo, hi = 0.04 * len, 0.2 * len
+	-- first person sees the top + sides: arcs only between edge points in the gun's upper half (v1 0.0045-stud arcs
+	-- 4-20% of the gun long were invisible in first person)
+	local lo, hi = 0.1 * len, 0.35 * len
 	for i = 1, #edges do
 		local a = edges[i]
 		for j = i + 1, #edges do
 			local b = edges[j]
 			local d = (a.at - b.at).Magnitude
-			if b.part ~= a.part and d >= lo and d <= hi then
+			if b.part ~= a.part and d >= lo and d <= hi and a.at.Y >= g.midY and b.at.Y >= g.midY then
 				local mid = (a.at + b.at) / 2
 				if not inside(parts, mid, 0, nil) and not inside(parts, a.at:Lerp(b.at, 0.25), 0, nil)
 					and not inside(parts, a.at:Lerp(b.at, 0.75), 0, nil) then
@@ -522,13 +529,13 @@ local function fireArc(arc, model: Model, src: Model, pair, light: PointLight?)
 		arc.atts[i].Parent = ma
 	end
 	local die = os.clock() + rng:NextNumber(0.07, 0.15)
-	local w = 0.0045 * ka
+	local w = 0.011 * ka
 	local first = true
 	while os.clock() < die and ma.Parent and mb.Parent do
 		local a = ma.CFrame:PointToWorldSpace(pair[1].rel * ka)
 		local b = mb.CFrame:PointToWorldSpace(pair[2].rel * kb)
 		local d = b - a
-		local amp = d.Magnitude * 0.22
+		local amp = d.Magnitude * 0.3
 		for i = 0, SEGS do
 			local f = i / SEGS
 			local off = Vector3.zero
@@ -541,7 +548,7 @@ local function fireArc(arc, model: Model, src: Model, pair, light: PointLight?)
 		local flash = rng:NextNumber(0.7, 1.2)
 		for i = 1, SEGS do
 			arc.cores[i].Width0, arc.cores[i].Width1, arc.cores[i].Enabled = w * flash, w * flash, true
-			arc.halos[i].Width0, arc.halos[i].Width1, arc.halos[i].Enabled = w * 3.2 * flash, w * 3.2 * flash, true
+			arc.halos[i].Width0, arc.halos[i].Width1, arc.halos[i].Enabled = w * 3.5 * flash, w * 3.5 * flash, true
 		end
 		if first then
 			first = false

@@ -8,6 +8,7 @@
 - Pits are data (Zombie/Pits: footprint, deck height, steps exit, rim spots): Mover.clear refuses lines over a pit edge, a PathfindingModifier (ZombiePit cost 12) routes round the rim, a trapped zombie is walked straight (Mover.walk) to the steps (the navmesh has no path up 0.75-stud steps). A new sunken floor = a new Pits entry. Test on zombies already in Chase.
 - Humanoid:ChangeState(FallingDown) works even with FallingDown disabled; getting up needs GettingUp enabled. Zombie states: Shared/Modules/Zombies.UNUSED_STATES.
 - Animator.EvaluationThrottled stayed false at 100-130 studs: don't count on engine animation LOD.
+- Knockback: setting a walking zombie's root velocity moves it ~0.4 studs (Humanoid ground control eats it; a LinearVelocity 1e6 got 1.6 of 5). Use Elements.shove (eased root slide, wall-checked, no bosses). Bench / admin Frozen anchors every zombie: unfreeze to test pushes (spawns resume).
 
 ## Bodies + kills
 - NEVER hide some of a character's parts for perf (LocalTransparencyModifier): merged drawing breaks (60 -> 4 fps, draw calls up). Bodies stay whole at every distance; a zombie is ~77 parts, placing and shadowing it is the cost.

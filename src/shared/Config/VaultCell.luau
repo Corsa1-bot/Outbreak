@@ -5,7 +5,8 @@
 -- Perk2_<Gun>, Perk3_<Gun>. Tier I is live (user 2026-12-07): the element's effect (Services/Elements, FX/ElementFX,
 -- World/ElementStatus) AND a base stat boost per gun (Tier1, applied in Shared/Modules/Gunsmith.cfg). Tier II is live
 -- (user 2026-12-08): the picked perk (Perk2 below; Services/ElementPerks, FX/PerkFX) on top of the tier I effect, and
--- every use lifts the base stats again (Tier2 / Tier3). Tier III perks: placeholders still.
+-- every use lifts the base stats again (Tier2 / Tier3). Tier III is live (user 2026-12-09): the third perk (Perk3 below;
+-- Services/ElementPerks3, FX/PerkFX3) on top of both.
 return {
 	Costs = { 5000, 15000, 30000 }, -- time 1, 2, 3
 	Work = 11, -- s the gun spends inside with the door shut (the timer; the build-up VFX run on it, World/VaultCellFX)
@@ -122,7 +123,36 @@ return {
 		Ricochet = { Range = 28, Share = 0.75, Gap = 0.06 },
 	},
 
-	-- the additions on each path. [element][time] = 3 cards (time 2 live, time 3 placeholders)
+	-- Tier III perks (user 2026-12-09, Services/ElementPerks3; looks FX/PerkFX3). On top of tier I + the tier II perk.
+	-- Damage = x the gun's damage (all pellets) unless said.
+	Perk3 = {
+		-- a frozen kill (frozen by this gun) freezes the Max nearest within Radius for FreezeTime + Damage; they carry it on
+		AbsoluteZero = { Radius = 9, Max = 4, Damage = 1.5, FreezeTime = 3 },
+		-- every Every-th shot: an ice lance down the line (Length, Width round it), Damage to Max zombies + Chill stacks
+		CryoLance = { Every = 5, Length = 70, Width = 3, Damage = 4, Max = 8, Chill = 3 },
+		-- a hit (once per Gap s) leaves ice on the floor (Radius, Life s, Max per player): a chill stack per Tick on it
+		Permafrost = { Gap = 0.45, Radius = 4.5, Life = 6, Max = 6, Tick = 0.5 },
+		-- a kill: Chance (once per Gap s) of a strike on it Delay s later: Damage within Radius + a Stun s stun
+		Storm = { Chance = 0.35, Gap = 0.8, Delay = 0.35, Radius = 9, Damage = 5, Stun = 1 },
+		-- the tier I arc: x Mult damage, a Stun s stun; a boss flinches (once per BossGap s)
+		Tesla = { Mult = 1.5, Stun = 0.6, BossGap = 3 },
+		-- an arc kill puts Rounds back in the mag, once per Gap s, never over full (user 2026-12-09: "nerf it a bit")
+		Dynamo = { Rounds = 1, Gap = 1 },
+		-- a burning death explodes: Damage within Radius (bosses BossShare of it) + sets them burning; once per Gap s
+		Inferno = { Radius = 9, Damage = 2.5, BossShare = 0.5, Gap = 0.2 },
+		-- a headshot burns at Heat x the tier I burn, full-heat look
+		Cinder = { Heat = 2.5 },
+		-- going down, once a round: Damage within Radius (bosses BossShare), sets them burning, Push away
+		Phoenix = { Radius = 18, Damage = 8, BossShare = 0.4, Push = 60 },
+		-- a hit: a Stun s stagger + a shove back (Push studs/s over Elements.shove's 0.22 s slide, ~4 studs), once per Gap s per zombie; not bosses
+		Juggernaut = { Stun = 0.35, Push = 18, Gap = 0.6 },
+		-- a kill sprays Damage into the Max nearest within Radius (once per Gap s)
+		Shrapnel = { Radius = 11, Max = 4, Damage = 0.8, Gap = 0.08 },
+		-- x Boss on bosses, x Armour on armoured / helmeted zombies, and their armour lets everything through
+		Titan = { Boss = 1.6, Armour = 1.3 },
+	},
+
+	-- the additions on each path. [element][time] = 3 cards
 	Perks = {
 		Ice = {
 			[2] = {
@@ -144,8 +174,8 @@ return {
 			},
 			[3] = {
 				{ Id = "Storm", Name = "THUNDERSTORM", Desc = "Kills can call down a lightning strike." },
-				{ Id = "Tesla", Name = "TESLA CORE", Desc = "Arcs stun bosses for a moment." },
-				{ Id = "Dynamo", Name = "DYNAMO", Desc = "Arc kills refill your magazine." },
+				{ Id = "Tesla", Name = "TESLA CORE", Desc = "Arcs hit harder and stun what they hit. Even bosses flinch." },
+				{ Id = "Dynamo", Name = "DYNAMO", Desc = "Arc kills put a round back in your magazine (once a second)." },
 			},
 		},
 		Fire = {

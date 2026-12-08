@@ -333,6 +333,20 @@ return {
 	PerkNapalm = { Id = 9114446852, Volume = 0.45, Pitch = 0.9, Vary = 0.06, VolVary = 0.15, Near = 6, Far = 70 }, -- (FireWhoosh)
 	PerkWildfire = { Id = 9114447022, Length = 0.5, Volume = 0.3, Pitch = 0.95, Vary = 0.05, VolVary = 0.15, Near = 6, Far = 60 }, -- torch whoosh
 	PerkRicochet = { Id = 9119651984, Volume = 0.45, Pitch = 1.2, Vary = 0.1, VolVary = 0.1, Near = 6, Far = 80 }, -- (Ricochet) ping
+	-- Vault Cell tier III perks (FX/PerkFX3, user 2026-12-09): the same licensed takes, re-cut heavier for the bigger beats
+	PerkZero = { Id = 9114865628, Volume = 0.8, Pitch = 0.66, Vary = 0.04, VolVary = 0.1, Near = 9, Far = 120 }, -- (PerkShatter) deep cold burst
+	PerkLance = { Id = 9113052962, Length = 0.6, Volume = 0.55, Pitch = 1.45, Vary = 0.04, Near = 6, Far = 100 }, -- (IceMist) fast cold whoosh
+	PerkPermafrost = { Ids = { 9114858583, 9114858588, 9114858605 }, Length = 0.8, Volume = 0.35, Pitch = 0.85, Vary = 0.05, Near = 5, Far = 60 },
+	PerkStorm = { Id = 9117876706, Volume = 0.85, Pitch = 0.85, Vary = 0.04, Near = 12, Far = 220 }, -- (ElecBlast) the strike
+	PerkThunder = { Ids = { 9120016037, 9120016256, 9120016021 }, Volume = 0.55, Pitch = 1.05, Vary = 0.04, Length = 2.5, Near = 20, Far = 300 },
+	PerkTesla = { Id = 9116276288, Length = 0.3, Volume = 0.25, Pitch = 1.3, Vary = 0.05, VolVary = 0.15, Near = 6, Far = 70 },
+	PerkDynamo = { Id = 9116276288, Length = 0.18, Volume = 0.3, Pitch = 1.9, Vary = 0.04 }, -- (crackle) a round clicks home
+	PerkInferno = { Id = 9114554531, Length = 1.8, Volume = 0.8, Pitch = 1, Vary = 0.05, VolVary = 0.1, Near = 10, Far = 180 }, -- (FireBlast)
+	PerkCinder = { Id = 9126218650, Length = 0.5, Volume = 0.4, Pitch = 0.85, Vary = 0.04, Near = 6, Far = 70 }, -- (ElemFireHit) deeper sear
+	PerkPhoenix = { Id = 9114554531, Volume = 1, Pitch = 0.78, Vary = 0.03, Near = 14, Far = 260 }, -- (FireBlast) the long roar
+	PerkStagger = { Id = 9113572566, Length = 0.3, Volume = 0.35, Pitch = 0.75, Vary = 0.05, VolVary = 0.1, Near = 6, Far = 70 }, -- deep thud
+	PerkShrapnel = { Id = 9119651984, Volume = 0.35, Pitch = 1.45, Vary = 0.1, VolVary = 0.15, Near = 6, Far = 80 }, -- (Ricochet) higher pings
+	PerkTitan = { Ids = { 9119651814, 9119652214 }, Length = 0.6, Volume = 0.45, Pitch = 0.7, Vary = 0.04, Near = 8, Far = 100 }, -- heavy plate hit
 	BoneCrack = { Id = 9119559518, Volume = 0.7, Pitch = 1, Vary = 0.1 },
 	HitTick = { Id = 15675032796, Volume = 0.35, Pitch = 1.3, Vary = 0.05, Group = "UI" },
 	-- headshot ding on top of the tick (user 2026-12-03, UI/Hitmarker; server-confirmed head hits only): a short metal tap

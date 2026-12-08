@@ -68,3 +68,5 @@
 - 2026-12-08 user: tier II must be flashy + build on tier I, every tier lifts base stats -> game.md, lessons/vfx.md, review/vfx.md V23.
 - 2026-12-08 review (tier II): Nova disc at waist height (floor ray hit own legs), ForceField ring decal rim, crackle ribbon over the hand + never off, light wash -> lessons/vfx.md, review/vfx.md V24.
 - 2026-12-09 user: tracers misalign on floor hits (strafe parallax), round-end perks over the Vault Cell cards, Frost Nova on any reload -> lessons/vfx.md + ui.md, review/vfx.md V22, review/ui.md F11.
+- 2026-12-09 user: tier III live + Dynamo not infinite ammo -> game.md. Test found every knockback (Static, Juggernaut, Phoenix) moved zombies 0.4 studs -> lessons/zombies.md, review/vfx.md V25.
+- 2026-12-09 review (tier III): own Lance / Phoenix flooded the screen, spikes half buried, Permafrost grey + too small, Dynamo streak on the gun, splat scorch hard rim -> lessons/vfx.md, review/vfx.md V26.

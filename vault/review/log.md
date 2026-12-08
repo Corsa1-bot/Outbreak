@@ -59,3 +59,6 @@
 - 2026-12-07 user: Ice/Metal shot sounds annoying; Ice muzzle particles too big + black squares; freeze too short; tracers linger too long + too thick -> lessons/sound.md, lessons/vfx.md, review/vfx.md V15.
 - 2026-12-07 user: Fire hit landing looked like a still image -> lessons/vfx.md, review/vfx.md V16.
 - 2026-12-07 user: Patriot element tracers x3 in random directions -> lessons/vfx.md, review/vfx.md V17.
+- 2026-12-07 user: gun element dress v1 too faint / flat white paint -> lessons/vfx.md, review/vfx.md V18.
+- 2026-12-08 user: hated Fire + Electric gun dressing ("doesn't make any sense"), Ice fine -> lessons/vfx.md, review/vfx.md V19.
+- 2026-12-08 user: Fire particles left behind when running -> lessons/vfx.md, review/vfx.md V20.

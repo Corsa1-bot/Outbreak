@@ -302,7 +302,15 @@ function Skin.apply(model: Model, key: string?, name: string?)
 	-- the tile follows the gun's middle dimension (its height), not its length: the cells come out the same size on a
 	-- pistol and a rifle (scaled to length, a rifle's were 3x a pistol's and its receiver showed one black cell).
 	-- A melee's comes from its length (MELEE Tile): the karambit's middle dimension made one cell span the whole blade.
+	-- (measured without a Vault Cell element dressing (FX/ElementLook): its icicles + crystals would shift the tile)
+	local dress = model:FindFirstChild("ElementLook")
+	if dress then
+		dress.Parent = nil
+	end
 	local _, size = model:GetBoundingBox()
+	if dress then
+		dress.Parent = model
+	end
 	local dims = { size.X, size.Y, size.Z }
 	table.sort(dims)
 	local tile = if rule then dims[3] * rule.Tile * (skin.Tile or 1) else dims[2] * (skin.Tile or 1)

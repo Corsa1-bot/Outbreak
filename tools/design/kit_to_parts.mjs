@@ -1,5 +1,5 @@
 // Claude Design primitive kit -> Luau data for Roblox Parts (no mesh import needed).
-// Run: node kit_to_parts.mjs <kit.js> > out.luau
+// Run: node kit_to_parts.mjs <kit.js> [more kits...] > out.luau
 // Every Box/Cylinder/Sphere mesh becomes one part entry; empty Object3Ds become markers.
 // Per asset, entries are grouped by the asset's top-level child name (Handle, Slide, Head, LeftHand...),
 // in that group's frame: weapons/arms keep asset space, zombie body parts are centred on their own bounds.
@@ -7,7 +7,9 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 import * as THREE from 'three';
 
-const { KIT } = await import(pathToFileURL(path.resolve(process.argv[2])));
+// several kit files merge into one table (Config/DressKit = vault-dress-ice/fire/electric/metal.js)
+const KIT = {};
+for (const file of process.argv.slice(2)) Object.assign(KIT, (await import(pathToFileURL(path.resolve(file)))).KIT);
 const ZOMBIE = /^(Walker|Runner|Brute|Feral|Armoured|Bloater|Boss|Skeleton|Operator)/;
 // KIT_PREC=4 for small kits (optics: 1 mm details would snap onto each other at 3 places)
 const PREC = 10 ** Number(process.env.KIT_PREC || 3);
@@ -52,7 +54,9 @@ for (const [asset, build] of Object.entries(KIT)) {
     });
     if (!child.isMesh && meshes.length === 0) {
       const q = child.getWorldQuaternion(new THREE.Quaternion());
-      out.push(`\t\t{group="${child.name}",marker=${v(child.getWorldPosition(new THREE.Vector3()).toArray())},rot=${v([q.x, q.y, q.z, q.w])}},`);
+      // userData.tier rides along (Vault Cell dress markers: the tier a living effect starts at)
+      const tier = Number.isFinite(child.userData?.tier) ? `,tier=${child.userData.tier}` : '';
+      out.push(`\t\t{group="${child.name}",marker=${v(child.getWorldPosition(new THREE.Vector3()).toArray())},rot=${v([q.x, q.y, q.z, q.w])}${tier}},`);
       continue;
     }
     let rel = new THREE.Matrix4(), size = null;

@@ -1555,6 +1555,42 @@ end)
 workspace:GetAttributeChangedSignal("SkinPreview"):Connect(skinAll)
 skinAll()
 
+-- Vault Cell element dressing (FX/ElementLook): player attrs Cell_<gun> (tier) + Element_<gun>. Pieces welded to the
+-- mag join the mag's hide list (reloads), stale ones leave it.
+do
+local ElementLook = require(script.Parent.Parent.FX.ElementLook)
+local function dress(name: string)
+	local gun = skinTargets[name]
+	if not gun or not gun.model then
+		return
+	end
+	ElementLook.apply(gun.model, name, player:GetAttribute("Cell_" .. name), player:GetAttribute("Element_" .. name))
+	if gun.magParts and gun.Mag then
+		for p in gun.magParts do
+			if not p:IsDescendantOf(gun.model) then
+				gun.magParts[p] = nil
+			end
+		end
+		local folder = gun.model:FindFirstChild("ElementLook")
+		for _, p in folder and folder:GetChildren() or {} do
+			local w = p:FindFirstChildOfClass("WeldConstraint")
+			if w and w.Part0 == gun.Mag.Part1 then
+				gun.magParts[p] = p.Transparency
+			end
+		end
+	end
+end
+for name in skinTargets do
+	dress(name)
+end
+player.AttributeChanged:Connect(function(attr)
+	local name = attr:match("^Cell_(.+)$") or attr:match("^Element_(.+)$")
+	if name then
+		dress(name)
+	end
+end)
+end
+
 -- gunsmith parts (UI/Gunsmith, Shared/Modules/AttachModels): player attrs Att_<gun>_<slot>. An optic takes over the sight
 -- line (gun.sight / line / ads) and hides the irons + the red front tip; a muzzle device moves the Muzzle attachment and
 -- the flash forward; a suppressor shrinks the flash; mag pieces hide with the mag in reloads.

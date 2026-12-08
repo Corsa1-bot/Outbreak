@@ -83,6 +83,7 @@ require(World.StaleBody).start() -- a leftover copy of our own body (client-only
 require(World.ZombieFX)
 require(World.ElementStatus) -- Vault Cell element status on bodies (frost, ice shell, flames)
 require(Client.FX.PerkFX) -- Vault Cell tier II perk effects (shatter, nova, discharge, napalm ...)
+require(Client.FX.PerkFX3) -- Vault Cell tier III perk effects (absolute zero, storm, inferno, titan ...)
 require(World.LastZombie)
 require(World.JumpSounds).start()
 require(World.Footsteps).start()

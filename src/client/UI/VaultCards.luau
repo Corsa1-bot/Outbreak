@@ -1,7 +1,7 @@
 -- The Vault Cell card pop-up (user 2026-12-06): remote VaultCell { kind = "Choose", gun, tier, element, cost } from
 -- Services/VaultCell. Time 1: 4 ELEMENT cards (Ice / Electric / Fire / Metal, Config/VaultCell.Elements: colour wash,
 -- big glowing icon, name, one line). Times 2 and 3: 3 cards on that element's path (Config/VaultCell.Perks). Under
--- each card: the base stat boost every use gives too (tiers I-II live; tier III picks are still marked PROTOTYPE). Click or 1-4 to pick, CANCEL / Backspace to back out (nothing is
+-- each card: the base stat boost every use gives too (every tier's picks are live). Click or 1-4 to pick, CANCEL / Backspace to back out (nothing is
 -- charged until a pick). Sets the player attr Choosing while open (frees the mouse, holds fire).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -253,9 +253,9 @@ function VaultCards.show(data)
 		c.name.TextColor3 = o.color
 		c.desc.Text = o.desc
 		c.desc.TextColor3 = Theme.Text
-		-- (user 2026-12-08: "every pack a punch will upgrade base stats"; PROTOTYPE stays only on unbuilt tier III)
-		c.proto.Text = tier >= 3 and "PROTOTYPE · NO EFFECT YET" or "+ BASE STATS BOOSTED"
-		c.proto.TextColor3 = tier >= 3 and Theme.Dim or o.color
+		-- (user 2026-12-08: "every pack a punch will upgrade base stats"; tier III went live 2026-12-09, PROTOTYPE gone)
+		c.proto.Text = "+ BASE STATS BOOSTED"
+		c.proto.TextColor3 = o.color
 		c.glow.ImageTransparency, c.glow.Size = 0.5, UDim2.fromOffset(300, 300)
 		c.stroke.Transparency, c.stroke.Thickness = 0.5, 2
 		-- pop in one after another

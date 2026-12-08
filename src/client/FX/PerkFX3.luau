@@ -96,18 +96,20 @@ local function burstAt(e, pos: Vector3, normal: Vector3, n: number)
 end
 
 -- a glowing beam between two moving ends for `life` s (frost beam, fragment streak): core + soft halo
-local function beam(getA: () -> Vector3, getB: () -> Vector3, core: Color3, halo: Color3, w: number, life: number, haloT: number?)
+-- soft = an untextured halo at Brightness 1.5 (TEX.glow is a thin streak: a wide halo never drew, review 2026-12-09)
+local function beam(getA: () -> Vector3, getB: () -> Vector3, core: Color3, halo: Color3, w: number, life: number, haloT: number?,
+	soft: boolean?)
 	local holder = part(Vector3.one * 0.1, CFrame.new(getA()))
 	holder.Transparency = 1
 	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 	a0.Parent, a1.Parent = holder, holder
 	a0.WorldPosition, a1.WorldPosition = getA(), getB()
 	local bs = {}
-	for i, spec in { { w * 0.22, core, 0, nil }, { w, halo, haloT or 0.35, TEX.glow } } do
+	for i, spec in { { w * 0.22, core, 0, nil }, { w, halo, haloT or 0.35, not soft and TEX.glow or nil } } do
 		local b = Instance.new("Beam")
 		b.Attachment0, b.Attachment1, b.FaceCamera, b.Segments = a0, a1, true, 1
 		b.Width0, b.Width1 = spec[1], spec[1]
-		b.Color, b.LightEmission, b.LightInfluence, b.Brightness = ColorSequence.new(spec[2]), 1, 0, 2
+		b.Color, b.LightEmission, b.LightInfluence, b.Brightness = ColorSequence.new(spec[2]), 1, 0, soft and 1.5 or 2
 		if spec[4] then
 			b.Texture, b.TextureMode = spec[4], Enum.TextureMode.Stretch
 		end
@@ -328,10 +330,12 @@ function fx.Lance(d)
 		while along >= nextSpike and nextSpike < len - 2 do
 			local flatSide = dir:Cross(Vector3.yAxis)
 			side = -side
-			local pt = from + dir * nextSpike + (flatSide.Magnitude > 0.1 and flatSide.Unit * 0.9 * side or Vector3.zero)
+			local pt = from + dir * nextSpike + (flatSide.Magnitude > 0.1 and flatSide.Unit * 2.2 * side or Vector3.zero)
 			local base, bn = floorAt(pt, 0.5)
 			if (pt - base).Magnitude < 7 then
-				spike(base, bn, base - dir * 2, rng:NextNumber(2.8, 3.8), 0, 0.9)
+				-- (near us short ones: tall tips stood over the crosshair line, review 2026-12-09)
+				local h = nextSpike < 16 and rng:NextNumber(1.9, 2.3) or rng:NextNumber(2.8, 3.8)
+				spike(base, bn, base - dir * 2, h, 0, 0.9)
 			end
 			nextSpike += rng:NextNumber(3.5, 5)
 		end
@@ -605,10 +609,16 @@ function fx.Phoenix(d)
 		burstAt(T3.fireBall, pos, Vector3.yAxis, 10)
 	end
 	if own then
-		-- our own: the pillar rises from a ring 3 studs round us (through the eye it filled the screen yellow)
-		for i = 0, 5 do
-			local a = i / 6 * math.pi * 2
-			burstAt(T3.pillar, floor + n * 0.5 + Vector3.new(math.cos(a), 0, math.sin(a)) * 3, Vector3.yAxis, 3)
+		-- our own: pillars on a ring 8 studs out, none in front of the view (through the eye, or 3-5 studs off it, the
+		-- fire filled the screen, review 2026-12-09)
+		local look = workspace.CurrentCamera.CFrame.LookVector * Vector3.new(1, 0, 1)
+		look = look.Magnitude > 0.1 and look.Unit or Vector3.zAxis
+		for i = 0, 7 do
+			local a = i / 8 * math.pi * 2
+			local out = Vector3.new(math.cos(a), 0, math.sin(a))
+			if out:Dot(look) < 0.5 then
+				burstAt(T3.pillar, floorAt(floor + out * 8, 3) + n * 0.5, Vector3.yAxis, 3)
+			end
 		end
 	else
 		burstAt(T3.pillar, floor + n * 0.5, Vector3.yAxis, 26)
@@ -688,7 +698,7 @@ function fx.Shrapnel(d)
 					end, function()
 						local u = math.min((os.clock() - t0) / travel, 1)
 						return pos:Lerp(tp.Parent and tp.Position + off or pos, u)
-					end, Color3.fromRGB(255, 190, 100), Color3.fromRGB(255, 120, 30), 0.36, travel + 0.08, 0.1)
+					end, Color3.fromRGB(255, 170, 80), Color3.fromRGB(255, 100, 20), 0.3, travel + 0.08, 0.45, true)
 				end
 				task.delay(0.06, function()
 					if tp.Parent then

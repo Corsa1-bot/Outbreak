@@ -54,8 +54,8 @@ local TEX = {
 	floorElectric = "rbxassetid://82039502637463",
 	floorFire = "rbxassetid://114445036245301",
 	splat = "rbxassetid://113958952775450", -- acid_splat: a white puddle, tinted
+	ring = "rbxassetid://139032865080266", -- perk_shock_ring.png (tools/fx/perk_tex.py): RGBA, soft ragged rim
 }
-local RING = { id = "rbxassetid://75153176834513", size = Vector3.new(2, 0.001, 2) } -- VaultRing: flat ring r 1
 
 local function keys(...)
 	local list = {}
@@ -236,20 +236,28 @@ local function floorImage(pos: Vector3, normal: Vector3, image: string, color: C
 end
 
 -- a ForceField shock ring lying on the floor (VaultRing mesh; colour from VertexColor, > 1 glows hotter)
+-- a shock ring rolling out over the floor: the soft RGBA ring image (tools/fx/perk_tex.py) on a floor SurfaceGui. (The
+-- ForceField VaultRing mesh ignores alpha: its hard outer circle read as a decal, review 2026-12-08.) The image's rim
+-- sits at 0.82 of its radius, so the part is sized r1 / 0.82.
 local function shockRing(pos: Vector3, normal: Vector3, color: Color3, gain: number, r0: number, r1: number, life: number)
-	local p = part(Vector3.one * 0.2, Fx.facing(pos + normal * 0.12, normal))
-	p.Material = Enum.Material.ForceField
-	local sm = Instance.new("SpecialMesh")
-	sm.MeshType, sm.MeshId, sm.TextureId = Enum.MeshType.FileMesh, RING.id, TEX.shock
-	sm.VertexColor = Vector3.new(color.R, color.G, color.B) * gain
-	sm.Parent = p
-	anim(life, function(u)
-		local r = r0 + (r1 - r0) * (1 - (1 - u) ^ 2.5)
-		sm.Scale = Vector3.new(r, 1, r) -- (mesh radius 1: scale = radius; it is flat)
-		p.Transparency = 0.2 + 0.8 * u ^ 1.5 -- (0.05: the band's hard outer edge read as a decal)
-	end, function()
-		p:Destroy()
-	end)
+	floorImage(pos + normal * 0.04, normal, TEX.ring, color, r0 / 0.82, r1 / 0.82, life, life, life * 0.75, gain)
+end
+
+-- the radius a flat floor graphic can have round `floor` before the ground steps away from it (> 0.5 studs up or down:
+-- a flat disc floated over a ditch / sank into a rise, review 2026-12-08)
+local function fit(floor: Vector3, r: number): number
+	local keep = r * 0.35
+	for _, f in { 0.35, 0.6, 0.85, 1 } do
+		for i = 0, 7 do
+			local a = i / 8 * math.pi * 2
+			local at = floorAt(floor + Vector3.new(math.cos(a), 0, math.sin(a)) * r * f, 3)
+			if math.abs(at.Y - floor.Y) > 0.5 then
+				return keep
+			end
+		end
+		keep = r * f
+	end
+	return r
 end
 
 -- a light that flashes and dies; flicker > 0 strobes it
@@ -302,6 +310,9 @@ end
 
 -- an ice spike punching up out of the floor (a tall CornerWedge reads as a jagged spike), tilted out from `centre`
 local function spike(base: Vector3, normal: Vector3, centre: Vector3, h: number, delay: number, hold: number)
+	if normal.Y < 0.7 then
+		normal = Vector3.yAxis -- (a rock face's normal laid one sideways under the floor)
+	end
 	local w = h * rng:NextNumber(0.28, 0.4)
 	local s = Instance.new("CornerWedgePart")
 	s.Anchored, s.CanCollide, s.CanQuery, s.CanTouch, s.CastShadow = true, false, false, false, false
@@ -354,9 +365,10 @@ function fx.Shatter(d)
 	Fx.burst(B.mist, pos, Vector3.yAxis, 5)
 	Fx.burst(B.flakes, pos, Vector3.yAxis, 22)
 	chunks(pos, 9, iceChunk, 22)
-	floorImage(floor, n, TEX.floorIce, ICE:Lerp(WHITE, 0.3), 0.5, r * 0.65, 0.25, 2.4, 1.4, 1.2, 4)
-	shockRing(floor, n, ICE_BODY, 2.4, 0.5, r, 0.45)
-	shockRing(floor, n, WHITE, 1.6, 0.3, r * 0.55, 0.3)
+	local fr = fit(floor, r)
+	floorImage(floor, n, TEX.floorIce, ICE:Lerp(WHITE, 0.3), 0.5, math.min(r * 0.65, fr), 0.25, 2.4, 1.4, 1.2, 4)
+	shockRing(floor, n, ICE_BODY, 2.4, 0.5, fr, 0.45)
+	shockRing(floor, n, WHITE, 1.6, 0.3, fr * 0.55, 0.3)
 	for i = 0, 5 do
 		local a = i / 6 * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
 		local at, an = floorAt(floor + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(2, 3.5), 2)
@@ -387,9 +399,10 @@ function fx.Nova(d)
 	end
 	local r, fr = tonumber(d.radius) or 14, tonumber(d.freeze) or 7
 	local floor, n = floorAt(pos, 0.5)
-	floorImage(floor, n, TEX.floorIce, ICE:Lerp(WHITE, 0.4), 1, r, 0.35, 3.2, 1.6, 1.3, 3)
-	shockRing(floor, n, ICE_BODY, 2.6, 0.5, r, 0.5)
-	shockRing(floor, n, WHITE, 1.8, 0.4, fr, 0.28)
+	local rr = fit(floor, r)
+	floorImage(floor, n, TEX.floorIce, ICE:Lerp(WHITE, 0.4), 1, rr, 0.35, 3.2, 1.6, 1.3, 3)
+	shockRing(floor, n, ICE_BODY, 2.6, 0.5, rr, 0.5)
+	shockRing(floor, n, WHITE, 1.8, 0.4, math.min(fr, rr), 0.28)
 	Fx.burst(B.iceFlare, floor + n * 1.5, n, 1)
 	Fx.burst(B.glints, floor + n, n, 16)
 	-- the spike ring at the freeze radius, a looser ring further out; they rise in a wave from the front
@@ -429,8 +442,9 @@ function fx.Discharge(d)
 	Fx.burst(B.elecMotes, pos, Vector3.yAxis, 14)
 	Fx.burst(kit.arcs, pos, Vector3.yAxis, 3)
 	Fx.burst(B.elecSmoke, floor + n, n, 3)
-	floorImage(floor, n, TEX.floorElectric, ELEC:Lerp(WHITE, 0.2), 1, r * 0.7, 0.12, 0.9, 0.6, 2.4, 40)
-	shockRing(floor, n, ELEC_BODY, 3, 0.5, r, 0.35)
+	local fr = fit(floor, r)
+	floorImage(floor, n, TEX.floorElectric, ELEC:Lerp(WHITE, 0.2), 1, math.min(r * 0.7, fr), 0.12, 0.9, 0.6, 2.4, 40)
+	shockRing(floor, n, ELEC_BODY, 3, 0.5, fr, 0.35)
 	flash(pos, ELEC_BODY, 16, 2.6, 0.5, 0.7) -- (6 / 26 + the bolt lamp flooded the street violet)
 	local first = true
 	if type(d.targets) == "table" then

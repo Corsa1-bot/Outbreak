@@ -11,3 +11,4 @@
 - Loadout skin picker has EQUIP ON ALL (Shop "skinAll").
 - user_mouse_input x/y = the Menu gui's AbsolutePosition (screen_capture y = that + 58). Log InputBegan ~10 s before driving menus: a human may be clicking.
 - Admin menu (UI/Admin): add new tools as a button in a tab section, never a new floating panel; a scripted camera mode turns ProximityPromptService.Enabled off (E fly-up opened the Vault Cell).
+- Never two pick pop-ups at once (user 2026-12-09): the round-end upgrade offer waits while the player's Vault Cell cards are up (Services/Upgrades on attr VaultChoosing, +1.2 s for the close), the Vault Cell won't open during an offer (attr UpgradeOffer).

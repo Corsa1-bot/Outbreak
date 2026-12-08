@@ -242,7 +242,7 @@ local flying = {} -- { part, from, dir, len, t0, dur }
 local spareStreaks = {}
 local MAX_STREAKS = 40
 
-local function streak(el: string, from: Vector3, to: Vector3)
+local function streak(el: string, from: Vector3, to: Vector3, follow: (() -> Vector3)?, followTo: (() -> Vector3)?)
 	local s = STREAK[el]
 	local len = (to - from).Magnitude
 	if len < 0.5 or #flying >= Quality.cap(MAX_STREAKS, 10) then
@@ -259,7 +259,7 @@ local function streak(el: string, from: Vector3, to: Vector3)
 	local dir = (to - from).Unit
 	p.CFrame = CFrame.lookAt(from + dir * p.Size.Z / 2, to)
 	p.Parent = workspace.CurrentCamera
-	table.insert(flying, { p, from, dir, len, os.clock(), math.clamp(len / 650, 0.035, 0.11) * slow() })
+	table.insert(flying, { p, from, dir, len, os.clock(), math.clamp(len / 650, 0.035, 0.11) * slow(), follow, followTo })
 end
 
 local function stepStreaks()
@@ -267,6 +267,14 @@ local function stepStreaks()
 	for i = #flying, 1, -1 do
 		local f = flying[i]
 		local p, from, dir, len = f[1], f[2], f[3], f[4]
+		if f[7] then -- our own: from the muzzle now to the hit carried along with us (see ElementFX.own)
+			local to = f[8]()
+			from = f[7]()
+			local d = to - from
+			if d.Magnitude > 0.05 then
+				dir, len = d.Unit, d.Magnitude
+			end
+		end
 		local u = (now - f[5]) / f[6]
 		if u >= 1 then
 			p.Parent = nil
@@ -293,7 +301,7 @@ local lines = {} -- live { holder, a0, a1, core, halo, t0, cfg }
 local spareLines = {}
 local MAX_LINES = 24
 
-local function line(el: string, from: Vector3, to: Vector3, follow: (() -> Vector3)?)
+local function line(el: string, from: Vector3, to: Vector3, follow: (() -> Vector3)?, followTo: (() -> Vector3)?)
 	local c = LINE[el]
 	if #lines >= Quality.cap(MAX_LINES, 6) or (to - from).Magnitude < 1 then
 		return
@@ -318,7 +326,7 @@ local function line(el: string, from: Vector3, to: Vector3, follow: (() -> Vecto
 		end
 		l = { holder = holder, a0 = a0, a1 = a1, core = beam(0.1), halo = beam(0) }
 	end
-	l.cfg, l.t0, l.life, l.follow = c, os.clock(), c.life * slow(), follow
+	l.cfg, l.t0, l.life, l.follow, l.followTo = c, os.clock(), c.life * slow(), follow, followTo
 	l.holder.CFrame = CFrame.new(from)
 	l.a0.WorldPosition, l.a1.WorldPosition = from, to
 	l.core.Color, l.halo.Color = ColorSequence.new(c.core), ColorSequence.new(c.halo)
@@ -345,6 +353,9 @@ local function stepLines()
 			-- our own line starts at the gun's muzzle every frame (user 2026-12-08: a world-fixed start was left behind
 			-- when turning / strafing, so the tracer seemed to come from out of view, not from the gun)
 			l.a0.WorldPosition = l.follow()
+		end
+		if l.followTo then
+			l.a1.WorldPosition = l.followTo()
 		end
 		local e = 1 - (1 - u) ^ 2 -- fast spread, slow end
 		local w = c.w0 + (c.w1 - c.w0) * e
@@ -416,8 +427,9 @@ local SHOT_SOUND = { Ice = "ElemIceShot", Electric = "ElemElecShot", Fire = "Ele
 local HIT_SOUND = { Ice = "ElemIceHit", Electric = "ElemElecHit", Fire = "ElemFireHit", Metal = "ElemMetalHit" }
 
 local boltAt = 0
-local function shotLook(el: string, from: Vector3, to: Vector3, near: boolean, follow: (() -> Vector3)?)
-	streak(el, from, to)
+local function shotLook(el: string, from: Vector3, to: Vector3, near: boolean, follow: (() -> Vector3)?,
+	followTo: (() -> Vector3)?)
+	streak(el, from, to, follow, followTo)
 	if not near then
 		return
 	end
@@ -426,13 +438,13 @@ local function shotLook(el: string, from: Vector3, to: Vector3, near: boolean, f
 		if now - boltAt >= 0.09 then
 			boltAt = now
 			Lightning.bolt(function()
-				return follow and follow() or from, to
+				return follow and follow() or from, followTo and followTo() or to
 			end, { color = ELEC_BODY, time = 0.08, width = 0.3, forks = 0 })
 		else
-			line(el, from, to, follow)
+			line(el, from, to, follow, followTo)
 		end
 	else
-		line(el, from, to, follow)
+		line(el, from, to, follow, followTo)
 		if el == "Fire" and Quality.scale() > 0.5 then
 			-- embers shed along the heat line
 			local d = to - from
@@ -545,8 +557,14 @@ function ElementFX.own(gun: string, origin: Vector3, shots)
 		local to = endOf(best, origin, math.min((Weapons[gun] and Weapons[gun].Range) or 200, 300))
 		-- point blank (the hit nearer than the muzzle along the aim): no line, it would draw back at the camera
 		if (to - origin):Dot(look) > (from - origin):Dot(look) + 0.5 then
+			-- the hit end moves along with the camera for the line's short life (user 2026-12-09: "tracers mis align when
+			-- hitting floor and appear on sides of screen": a floor hit is 4-8 studs off, so strafing 0.15 s slid it ~25 deg
+			-- across the view). Position only: turning still sweeps it with the world, like its impact.
+			local cam0 = workspace.CurrentCamera.CFrame.Position
 			shotLook(el, from, to, true, function()
 				return ownMuzzle(gun) or from
+			end, function()
+				return to + (workspace.CurrentCamera.CFrame.Position - cam0)
 			end)
 		end
 		muzzle(el, from, best[1])

@@ -246,14 +246,21 @@ end
 local REACH = { 0.25, 0.6, 1 }
 local rng = Random.new()
 
--- your own gun only: a point on the sight line (within ~9 deg of the crosshair) or within 0.6 studs of the eye. Fire +
--- arcs there switch off (review: aiming put flames in the rear-sight notch and arc halos as screen-wide quads); the hip
--- look is untouched (the gun sits well off the crosshair)
-local EYE_CONE = math.cos(math.rad(9))
-local function nearEye(world: Vector3): boolean
+-- your own gun only: too close to the eye (always), or on the sight line WHILE AIMING (within 8 deg of the crosshair; back
+-- on past 10 deg so sway doesn't flicker). Review: aiming put flames in the rear-sight notch and arc halos as
+-- screen-wide quads; a cone without the aim check also killed the hip look on long guns (muzzle 8 deg off).
+local Aim = require(script.Parent.Parent.Combat.Aim)
+local CONE_OFF, CONE_ON = math.cos(math.rad(8)), math.cos(math.rad(10))
+local function nearEye(world: Vector3, minDist: number, wasOff: boolean?): boolean
 	local cam = workspace.CurrentCamera
 	local d = world - cam.CFrame.Position
-	return d.Magnitude < 0.6 or d.Unit:Dot(cam.CFrame.LookVector) > EYE_CONE
+	if d.Magnitude < minDist then
+		return true
+	end
+	if Aim.amount() < 0.3 then
+		return false
+	end
+	return d.Unit:Dot(cam.CFrame.LookVector) > (wasOff and CONE_ON or CONE_OFF)
 end
 
 -- per gun (cached): visible parts with their f + z length, top points along the gun, the muzzle, and arc pairs:
@@ -485,13 +492,13 @@ local function applyFire(model: Model, gun: string, tier: number, lite: boolean?
 	end
 	-- the fire rides the gun (user: running left the particles behind): locked to the gun's part, and leaning a little
 	-- against the gun's motion (smoothed velocity -> extra Acceleration) for a slight sway
-	local ems, base = {}, {}
+	local ems, base, rate, off = {}, {}, {}, {}
 	for _, a in atts do
 		for _, em in a:GetChildren() do
 			if em:IsA("ParticleEmitter") then
 				em.LockedToPart = true
 				table.insert(ems, em)
-				base[em] = em.Acceleration
+				base[em], rate[em] = em.Acceleration, em.Rate
 			end
 		end
 	end
@@ -513,13 +520,10 @@ local function applyFire(model: Model, gun: string, tier: number, lite: boolean?
 		for _, em in ems do
 			em.Acceleration = base[em] + lean
 			if own then
-				local on = not nearEye((em.Parent :: Attachment).WorldPosition)
-				if em.Enabled ~= on then
-					em.Enabled = on
-					if not on then
-						em:Clear()
-					end
-				end
+				-- fade the rate (a Clear() popped the flames out)
+				off[em] = nearEye((em.Parent :: Attachment).WorldPosition, 0.6, off[em])
+				local want = off[em] and 0 or rate[em]
+				em.Rate = em.Rate + (want - em.Rate) * math.min(1, dt * 12)
 			end
 		end
 	end)
@@ -585,9 +589,6 @@ local function fireArc(arc, model: Model, src: Model, pair, light: PointLight?, 
 	while os.clock() < die and ma.Parent and mb.Parent do
 		local a = ma.CFrame:PointToWorldSpace(pair[1].rel * ka)
 		local b = mb.CFrame:PointToWorldSpace(pair[2].rel * kb)
-		if own and (nearEye(a) or nearEye(b) or nearEye((a + b) / 2)) then
-			break
-		end
 		local d = b - a
 		local amp = d.Magnitude * 0.3
 		for i = 0, SEGS do
@@ -598,6 +599,17 @@ local function fireArc(arc, model: Model, src: Model, pair, light: PointLight?, 
 				off = (v - d.Unit * v:Dot(d.Unit)) * amp * math.sin(math.pi * f) * rng:NextNumber(0.4, 1)
 			end
 			arc.atts[i].Position = ma.CFrame:PointToObjectSpace(a + d * f + off)
+		end
+		-- every point of the jag (a 0.05-stud halo is 40 px at 0.74 studs aimed: 0.8 keeps it under)
+		local blocked = false
+		for i = 0, SEGS do
+			if own and nearEye(arc.atts[i].WorldPosition, 0.8) then
+				blocked = true
+				break
+			end
+		end
+		if blocked then
+			break
 		end
 		local flash = rng:NextNumber(1, 1.3) -- never under the 0.011 core (thinner vanishes in first person)
 		for i = 1, SEGS do

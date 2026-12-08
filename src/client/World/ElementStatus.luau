@@ -67,7 +67,7 @@ local LIVE = {
 		SpreadAngle = Vector2.new(15, 15), Acceleration = Vector3.new(0, 2, 0), Rotation = ANY, RotSpeed = NumberRange.new(-20, 20) }),
 }
 LIVE.glint = Fx.emitter({ Texture = "rbxasset://textures/particles/sparkles_main.dds", LightEmission = 1, LightInfluence = 0,
-	Brightness = 2.2, Color = ColorSequence.new(WHITE, ICE), Size = keys(0, 0, 0.3, 0.32, 1, 0), Lifetime = NumberRange.new(0.3, 0.6),
+	Brightness = 2.2, Color = ColorSequence.new(WHITE, ICE), Size = keys(0, 0, 0.3, 0.6, 1, 0), Lifetime = NumberRange.new(0.3, 0.6),
 	Speed = NumberRange.new(0, 0.4), SpreadAngle = Vector2.new(180, 180), Rotation = ANY, ZOffset = 0.8 })
 LIVE.pillar = Fx.emitter({ Texture = "rbxassetid://15810777518", FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 1,
 	LightInfluence = 0, Brightness = 2.2, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 240, 200)),
@@ -187,12 +187,13 @@ local function freeze(z: Model, st, deep: boolean)
 			local sp = Instance.new("CornerWedgePart")
 			sp.Name = "IceShell"
 			sp.Anchored, sp.CanCollide, sp.CanQuery, sp.CanTouch, sp.CastShadow, sp.Massless = false, false, false, false, false, true
-			sp.Material, sp.Color, sp.Transparency, sp.Reflectance = Enum.Material.Ice, Color3.fromRGB(170, 222, 255), 0.15, 0.1
-			local h = rng:NextNumber(1.7, 2.6)
+			-- (on the shell surface, deeper blue: inside the shell in its colour they didn't read, review 2026-12-08)
+			sp.Material, sp.Color, sp.Transparency, sp.Reflectance = Enum.Material.Ice, Color3.fromRGB(110, 190, 255), 0.1, 0.1
+			local h = rng:NextNumber(2.2, 3.2)
 			sp.Size = Vector3.new(h * 0.35, h, h * 0.35)
 			local a = i / 6 * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
 			local y = rng:NextNumber(-0.6, 0.9)
-			sp.CFrame = root.CFrame * CFrame.new(math.cos(a) * root.Size.X * 0.8, y, math.sin(a) * root.Size.Z * 1.2)
+			sp.CFrame = root.CFrame * CFrame.new(math.cos(a) * 1.8, y, math.sin(a) * 1.4)
 				* CFrame.Angles(math.sin(a) * 0.7, rng:NextNumber(0, 6), -math.cos(a) * 0.7)
 			local w = Instance.new("WeldConstraint")
 			w.Part0, w.Part1 = sp, root
@@ -363,7 +364,7 @@ local function step()
 		tint(z, st, st.frozen and (st.deep and "deep" or "frozen") or (chill and stacks >= 2) and "chill" or nil)
 		-- primed to Shatter: cold glints sparkle off the ice
 		if st.frozen and (z:GetAttribute("ShatterUntil") or 0) > now then
-			emitter(st, "glint", root, nil, true).Rate = Quality.cap(10, 3)
+			emitter(st, "glint", root, nil, true).Rate = Quality.cap(18, 5)
 		else
 			dropEmitter(st, "glint")
 		end

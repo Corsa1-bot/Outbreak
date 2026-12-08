@@ -20,6 +20,7 @@ local ElementPerks = {}
 local El -- Services/Elements (bind: it requires this module)
 
 local charge = {} -- player -> { [gun] = hits, at = os.clock() of the last counted hit }
+local CHARGE_HOLD = 3
 local napalmAt = {} -- player -> os.clock()
 local novaAt = {} -- player -> os.clock()
 local ricoAt = {} -- player -> os.clock()
@@ -257,6 +258,17 @@ RunService.Heartbeat:Connect(function(dt)
 	for z in zapAt do
 		if not z.Parent then
 			zapAt[z] = nil
+		end
+	end
+	-- Overcharge: the charge drains after CHARGE_HOLD s without a hit (it crackled on the muzzle forever, review 2026-12-08)
+	for p, st in charge do
+		if clock - (st.at or 0) > CHARGE_HOLD then
+			for gun, n in st do
+				if type(n) == "number" and gun ~= "at" and n > 0 then
+					st[gun] = 0
+					p:SetAttribute("Charge_" .. gun, nil)
+				end
+			end
 		end
 	end
 end)

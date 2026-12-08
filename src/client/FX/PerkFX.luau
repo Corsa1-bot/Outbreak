@@ -177,15 +177,30 @@ end
 -- the floor under a point (the map only), else the point
 local floorParams = RaycastParams.new()
 floorParams.FilterType = Enum.RaycastFilterType.Exclude
+-- (characters live straight in Workspace: the Nova ray from a player's root hit its own legs and the disc floated at
+-- waist height, review 2026-12-08. Every character is skipped, and any other body hit is cast past.)
 local function floorAt(pos: Vector3, up: number?): (Vector3, Vector3)
-	floorParams.FilterDescendantsInstances = { Fx.folder, workspace.CurrentCamera, workspace:FindFirstChild("Zombies") or Fx.folder,
-		workspace:FindFirstChild("Players") or Fx.folder }
-	local from = pos + Vector3.yAxis * (up or 1.5)
-	local hit = workspace:Raycast(from, Vector3.new(0, -14, 0), floorParams)
-	if hit and not (hit.Instance.Parent and hit.Instance.Parent:FindFirstChildOfClass("Humanoid")) then
-		return hit.Position, hit.Normal
+	local skip = { Fx.folder, workspace.CurrentCamera, workspace:FindFirstChild("Zombies") or Fx.folder }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
 	end
-	return pos, Vector3.yAxis
+	floorParams.FilterDescendantsInstances = skip
+	local from = pos + Vector3.yAxis * (up or 1.5)
+	for _ = 1, 3 do
+		local hit = workspace:Raycast(from, Vector3.new(0, -14, 0), floorParams)
+		if not hit then
+			break
+		end
+		local model = hit.Instance:FindFirstAncestorOfClass("Model")
+		if not (model and model:FindFirstChildOfClass("Humanoid")) then
+			return hit.Position, hit.Normal
+		end
+		table.insert(skip, model)
+		floorParams.FilterDescendantsInstances = skip
+	end
+	return pos - Vector3.yAxis * 2.9, Vector3.yAxis -- (no floor found: about a root's height down)
 end
 
 -- a glowing image on the floor (SurfaceGui, LightInfluence 0: lessons/vfx "glowing floor graphics"), grows r0 -> r1 in
@@ -231,7 +246,7 @@ local function shockRing(pos: Vector3, normal: Vector3, color: Color3, gain: num
 	anim(life, function(u)
 		local r = r0 + (r1 - r0) * (1 - (1 - u) ^ 2.5)
 		sm.Scale = Vector3.new(r, 1, r) -- (mesh radius 1: scale = radius; it is flat)
-		p.Transparency = 0.05 + 0.95 * u ^ 1.5
+		p.Transparency = 0.2 + 0.8 * u ^ 1.5 -- (0.05: the band's hard outer edge read as a decal)
 	end, function()
 		p:Destroy()
 	end)
@@ -344,10 +359,10 @@ function fx.Shatter(d)
 	shockRing(floor, n, WHITE, 1.6, 0.3, r * 0.55, 0.3)
 	for i = 0, 5 do
 		local a = i / 6 * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
-		local at = floor + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(1, 2.4)
-		spike(at, n, floor, rng:NextNumber(2.2, 3.4), 0.02 * i, 0.5)
+		local at, an = floorAt(floor + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(2, 3.5), 2)
+		spike(at, an, floor, rng:NextNumber(2.2, 3.4), 0.02 * i, 0.5)
 	end
-	flash(pos, ICE_BODY, 18, 3.2, 0.6) -- (5 / 22 washed the whole street blue)
+	flash(pos, ICE_BODY, 9, 1.8, 0.35) -- (5 / 22, then 3.2 / 18, washed the whole street blue: review <= +15% frame value)
 	-- frost lances into everyone it caught
 	if type(d.targets) == "table" then
 		for i, t in d.targets do
@@ -382,19 +397,19 @@ function fx.Nova(d)
 	for i = 0, count - 1 do
 		local a = i / count * math.pi * 2 + rng:NextNumber(-0.12, 0.12)
 		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
-		local base = floorAt(floor + dir * fr * rng:NextNumber(0.85, 1.05), 2)
-		spike(base, n, floor, rng:NextNumber(3, 4.6), fr / 60 + rng:NextNumber(0, 0.04), 0.9)
+		local base, bn = floorAt(floor + dir * fr * rng:NextNumber(0.85, 1.05), 2)
+		spike(base, bn, floor, rng:NextNumber(3, 4.6), fr / 60 + rng:NextNumber(0, 0.04), 0.9)
 		Fx.burst(B.groundMist, base, n, 1)
 	end
 	for i = 0, Quality.cap(9, 3) - 1 do
 		local a = (i + 0.5) / 9 * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
 		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
-		local base = floorAt(floor + dir * r * rng:NextNumber(0.7, 0.9), 2)
-		spike(base, n, floor, rng:NextNumber(1.8, 2.8), r / 50 + rng:NextNumber(0, 0.06), 0.6)
+		local base, bn = floorAt(floor + dir * r * rng:NextNumber(0.7, 0.9), 2)
+		spike(base, bn, floor, rng:NextNumber(1.8, 2.8), r / 50 + rng:NextNumber(0, 0.06), 0.6)
 		Fx.burst(B.flakes, base + n, n, 4)
 	end
 	Fx.burst(B.mist, floor + n * 0.8, n, 6)
-	flash(floor + n * 3, ICE_BODY, 20, 3.2, 0.8)
+	flash(floor + n * 3, ICE_BODY, 10, 1.8, 0.4)
 	sound("PerkNova", 0.2, pos)
 	sound("PerkFrostCrack", 0.1, pos)
 end
@@ -452,17 +467,23 @@ function fx.Discharge(d)
 end
 
 -- Static: { from = the holder's root, to = the zombie's torso }
+local staticLampAt = 0
 function fx.Static(d)
 	local a, b = d.from, d.to
 	if typeof(a) ~= "Instance" or typeof(b) ~= "Instance" or not a:IsA("BasePart") or not b:IsA("BasePart") or not near(b.Position, 120) then
 		return
 	end
 	local mine = player.Character and a:IsDescendantOf(player.Character)
+	-- our own zaps light the view at most every 0.6 s (one lamp per zap strobed it violet, review 2026-12-08)
+	local lamp = mine and os.clock() - staticLampAt >= 0.6
+	if lamp then
+		staticLampAt = os.clock()
+	end
 	Lightning.bolt(function()
 		-- from our own muzzle in first person (from the chest the bolt starts behind the camera), else the holder's chest
 		local from = mine and ElementFX.muzzle(player:GetAttribute("Weapon") or "") or (a.Position + Vector3.yAxis * 0.8)
 		return from, b.Position
-	end, { color = ELEC_BODY, time = 0.2, width = 0.75, forks = 1, lamp = mine })
+	end, { color = ELEC_BODY, time = 0.2, width = mine and 0.5 or 0.75, forks = 1, lamp = lamp, lampRange = 8, thin = mine })
 	local kit = ElementFX.T.Electric
 	Fx.burst(kit.flare, b.Position, Vector3.yAxis, 1)
 	Fx.burst(kit.forks, b.Position, Vector3.yAxis, 1)
@@ -502,16 +523,28 @@ function fx.Napalm(d)
 		e.Parent = box
 		emit[key] = e
 	end
+	-- firelight: one per cluster, 2 lit puddles at most (6 stacked lights turned the ground orange, review 2026-12-08)
+	local lit, litCount = true, 0
+	for _, o in puddles do
+		if o.lit then
+			litCount += 1
+			if (o.pos - pos).Magnitude < 4.5 then
+				lit = false
+			end
+		end
+	end
+	lit = lit and litCount < 2
 	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 130, 50), r * 2.6, 0, false
+	l.Color, l.Range, l.Brightness, l.Shadows, l.Enabled = Color3.fromRGB(255, 130, 50), r * 2.2, 0, false, lit
 	l.Parent = box
 	local alive = true
-	local entry = {}
+	local entry = { pos = pos, lit = lit }
 	function entry.cut()
 		if not alive then
 			return
 		end
 		alive = false
+		entry.lit = false
 		for _, e in emit do
 			e.Enabled = false
 		end
@@ -535,7 +568,7 @@ function fx.Napalm(d)
 		end
 		local t = u * life
 		local k = math.min(t / 0.25, 1) * (t > life - 0.8 and (life - t) / 0.8 or 1)
-		l.Brightness = (1.6 + 0.7 * math.noise(seed, os.clock() * 6)) * k
+		l.Brightness = (2 + 0.5 * math.noise(seed, os.clock() * 6)) * k
 		dec.Transparency = 0.15 + 0.85 * (1 - k)
 		for key, e in emit do
 			if key ~= "smoke" then
@@ -547,7 +580,7 @@ function fx.Napalm(d)
 	Fx.burst(B.fireBloom, pos + n * 0.8, n, 1)
 	Fx.burst(B.firePuffs, pos + n * 0.5, n, 5)
 	Fx.burst(B.embers, pos + n * 0.3, n, 10)
-	flash(pos + n * 1.5, FIRE, 16, 3.5, 0.4)
+	flash(pos + n * 1.5, FIRE, 9, 2, 0.3)
 	sound("PerkNapalm", 0.12, pos)
 end
 
@@ -584,10 +617,11 @@ function fx.Wildfire(d)
 	l.Color, l.Range, l.Brightness, l.Shadows = FIRE, 10, 2, false
 	l.Parent = ball
 	local from = a.Position
-	local life = math.clamp((b.Position - from).Magnitude / 30, 0.2, 0.45)
+	-- (0.2 s / 1.5 studs high hid the ball behind the bodies, review 2026-12-08)
+	local life = math.clamp((b.Position - from).Magnitude / 18, 0.35, 0.6)
 	anim(life, function(u)
 		local to = b.Parent and b.Position or from
-		local p = from:Lerp(to, u) + Vector3.yAxis * math.sin(u * math.pi) * math.min((to - from).Magnitude * 0.3, 4)
+		local p = from:Lerp(to, u) + Vector3.yAxis * math.sin(u * math.pi) * math.max((to - from).Magnitude * 0.4, 2.5)
 		ball.CFrame = CFrame.new(p)
 	end, function()
 		puff.Enabled, core.Enabled = false, false
@@ -595,7 +629,7 @@ function fx.Wildfire(d)
 		Fx.burst(B.fireBloom, at, Vector3.yAxis, 1)
 		Fx.burst(B.firePuffs, at, Vector3.yAxis, 4)
 		Fx.burst(B.embers, at, Vector3.yAxis, 8)
-		flash(at, FIRE, 12, 3, 0.35)
+		flash(at, FIRE, 8, 1.8, 0.3)
 		task.delay(0.45, ball.Destroy, ball)
 	end)
 	sound("PerkWildfire", 0.1, a.Position)
@@ -654,23 +688,47 @@ end)
 ----------------------------------------------------------------------------------------------------------------------
 -- living looks: Overcharge build-up at our muzzle, the Static field round holders
 local crackleAt, staticAt = 0, {}
-local function muzzleCrackle(gun: string, k: number)
+-- (review 2026-12-08: thin bolts only, no glow / sheet (they swept a fat ribbon over the hand), pointing out along the
+-- barrel's forward half and never within 5 deg of the crosshair; one muzzle light per 0.5 s)
+local lightAt, lastK = 0, 0
+local function muzzleCrackle(gun: string, k: number, rising: boolean)
 	local at = ElementFX.muzzle(gun)
 	if not at then
 		return
 	end
+	local cam = workspace.CurrentCamera.CFrame
+	local fwd = cam.LookVector
+	local reach = 0.25 + 0.45 * k
+	local to
+	for _ = 1, 6 do
+		local d = rng:NextUnitVector()
+		if d:Dot(fwd) < 0.2 then
+			d = (d + fwd * (0.2 - d:Dot(fwd) + rng:NextNumber(0, 0.6))).Unit
+		end
+		local p = at + d * reach
+		local toEye = (p - cam.Position)
+		if toEye.Magnitude > 0.8 and toEye.Unit:Dot(fwd) < math.cos(math.rad(5)) then
+			to = p
+			break
+		end
+	end
+	if not to then
+		return
+	end
 	local kit = ElementFX.T.Electric
-	local reach = 0.3 + 0.7 * k
-	local to = at + rng:NextUnitVector() * reach
 	Lightning.bolt(function()
 		local m = ElementFX.muzzle(gun) or at
 		return m, m + (to - at)
-	end, { color = ELEC_BODY, time = 0.09 + 0.06 * k, width = 0.18 + 0.25 * k, forks = 0 })
+	end, { color = ELEC_BODY, time = 0.09 + 0.06 * k, width = 0.05 + 0.07 * k, forks = 0, thin = true })
 	if k > 0.5 then
-		Fx.burst(kit.sparks, at, rng:NextUnitVector(), k > 0.85 and 3 or 1)
+		Fx.burst(kit.sparks, at, (to - at).Unit, k > 0.85 and 2 or 1)
 	end
-	if k > 0.85 then
-		ElementFX.flashLight(at, ELEC_BODY, 6, 1.2, 0.1)
+	local now = os.clock()
+	if k > 0.85 and now - lightAt >= 0.5 then
+		lightAt = now
+		ElementFX.flashLight(at, ELEC_BODY, 6, 1, 0.1)
+	end
+	if rising then
 		sound("PerkCharge", 0.15, nil)
 	end
 end
@@ -713,14 +771,16 @@ RunService.RenderStepped:Connect(function(dt)
 	if type(gun) == "string" then
 		local perk = Gunsmith.perk(player, gun, 2)
 		if perk == "Overcharge" then
-			local k = player:GetAttribute("Charge_" .. gun) or 0
+			local k = player:GetAttribute("Charge_" .. gun) or 0 -- (the server drops it after ~3 s without a hit)
+			local rising = k > lastK
+			lastK = k
 			if k >= 0.3 and now >= crackleAt then
 				crackleAt = now + (0.45 - 0.37 * (k - 0.3) / 0.7) * rng:NextNumber(0.7, 1.3)
-				muzzleCrackle(gun, k)
+				muzzleCrackle(gun, k, rising)
 			end
 		elseif perk == "Static" and now >= crackleAt then
 			crackleAt = now + rng:NextNumber(0.5, 1)
-			muzzleCrackle(gun, 0.35)
+			muzzleCrackle(gun, 0.35, false)
 		end
 	end
 end)

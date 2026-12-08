@@ -98,8 +98,8 @@ return {
 		Shatter = { Radius = 11, Share = 0.4, Max = 900, Chill = 2 },
 		-- freezes after Stacks (not 4), stays FreezeTime, frozen bodies take Brittle x damage from everyone; bosses slow
 		DeepFreeze = { Stacks = 3, FreezeTime = 4.5, Brittle = 1.3, BossSlow = 0.8 },
-		-- reloading an empty mag: Damage x the gun's damage to all within Radius, frozen solid inside FreezeRadius, the
-		-- rest 2 chill stacks; once per Cooldown s
+		-- any reload (user 2026-12-09, was an empty mag only): Damage x the gun's damage to all within Radius, frozen
+		-- solid inside FreezeRadius, the rest 2 chill stacks; once per Cooldown s
 		FrostNova = { Radius = 14, FreezeRadius = 7, Damage = 3, Cooldown = 5 },
 		-- the tier I arc jumps on: Jumps zombies in all, each Falloff x the last
 		Chain = { Jumps = 3, Falloff = 0.8, Range = 12 },
@@ -128,7 +128,7 @@ return {
 			[2] = {
 				{ Id = "Shatter", Name = "SHATTER", Desc = "Frozen zombies burst into ice shards on death." },
 				{ Id = "DeepFreeze", Name = "DEEP FREEZE", Desc = "Freezes faster and longer. Frozen zombies take more damage." },
-				{ Id = "FrostNova", Name = "FROST NOVA", Desc = "Reloading empty blasts a ring of frost around you." },
+				{ Id = "FrostNova", Name = "FROST NOVA", Desc = "Reloading blasts a ring of frost around you." },
 			},
 			[3] = {
 				{ Id = "AbsoluteZero", Name = "ABSOLUTE ZERO", Desc = "A frozen kill freezes the zombies next to it." },

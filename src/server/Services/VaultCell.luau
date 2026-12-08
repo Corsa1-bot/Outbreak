@@ -39,6 +39,13 @@ local function setState(state: string, attrs: { [string]: any }?)
 	if not machine then
 		return gen
 	end
+	-- player attr VaultChoosing = their cards are up (Services/Upgrades holds the round-end offer until it clears)
+	if machine:GetAttribute("State") == "Choosing" and state ~= "Choosing" then
+		local owner = Players:GetPlayerByUserId(machine:GetAttribute("Owner") or 0)
+		if owner then
+			owner:SetAttribute("VaultChoosing", nil)
+		end
+	end
 	if state == "Idle" then
 		for _, k in { "Owner", "Gun", "Tier", "Element", "Pick", "StartAt", "ChooseEnds", "ReadyEnds" } do
 			machine:SetAttribute(k, nil)
@@ -62,7 +69,9 @@ local function open(player: Player)
 	local gun = player:GetAttribute("Weapon")
 	local times = holding(player, gun) and (player:GetAttribute("Cell_" .. gun) or 0)
 	local cost = times and Config.Costs[times + 1]
-	if not cost or not Unlocks.isOpen(ZONE) or not Survivors.standing(player) or (player:GetAttribute("Points") or 0) < cost then
+	-- (not while their round-end upgrade cards are up: user 2026-12-09 "dont let round end perks appear at same time")
+	if not cost or not Unlocks.isOpen(ZONE) or not Survivors.standing(player) or (player:GetAttribute("Points") or 0) < cost
+		or player:GetAttribute("UpgradeOffer") then
 		return
 	end
 	local tier = times + 1
@@ -70,6 +79,7 @@ local function open(player: Player)
 	local my = setState("Choosing", {
 		Owner = player.UserId, Gun = gun, Tier = tier, Element = element, ChooseEnds = now() + Config.ChooseTime,
 	})
+	player:SetAttribute("VaultChoosing", true)
 	Remotes.get("VaultCell"):FireClient(player, { kind = "Choose", gun = gun, tier = tier, element = element, cost = cost })
 	-- give up when the time runs out, or the chooser leaves / goes down / drops the gun
 	task.spawn(function()

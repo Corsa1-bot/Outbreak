@@ -88,7 +88,9 @@ function Landmarks.start()
 			col = Landmarks.idleColor(now * 3)
 		end
 		local pulse = 0.82 + 0.18 * math.sin(now * (busy and 7 or 1.6))
-		local vault = col:Lerp(Color3.new(), 1 - pulse)
+		-- Neon blooms a pale colour to white (the ice cores read cream): saturate it like the coolant (VaultCell setFill)
+		local h, sat = col:ToHSV()
+		local vault = Color3.fromHSV(h, math.min(1, sat * 1.5 + 0.25), 0.85 * pulse)
 		-- neon sign buzz: mostly steady, a quick dip now and then
 		local buzz = (math.noise(now * 3.1, 0.5) > 0.42) and 0.55 or 1
 		local smith = GUNSMITH:Lerp(Color3.new(), 1 - buzz * 0.95)

@@ -111,23 +111,26 @@ for _, side in { -1, 1 } do
 	cyl(g, "CollarLow", 1.9, 0.6, L(x, 1.46, z), STEEL)
 	local shell = cyl(g, "Shell", 1.5, 7.3, L(x, 5.4, z), Color3.fromRGB(176, 206, 226), Enum.Material.SmoothPlastic)
 	shell.Transparency = 0.55 -- (SmoothPlastic, not Glass: Glass hides what's inside, lessons/map)
-	glow(deco(cyl(g, "Core", 0.9, 7.1, L(x, 5.4, z), ICE)), "Vault")
+	local core = glow(deco(cyl(g, "Core", 0.9, 7.1, L(x, 5.4, z), ICE)), "Vault")
+	local wash = Instance.new("PointLight") -- the pylon tints the room round the machine
+	wash.Name, wash.Range, wash.Brightness, wash.Color, wash.Shadows = "Wash", 11, 1.3, ICE, false
+	wash.Parent = core
 	for i, y in { 3.2, 5.4, 7.6 } do
 		cyl(g, "Band" .. i, 1.68, 0.22, L(x, y, z), DARK)
 	end
 	cyl(g, "CollarTop", 1.9, 0.6, L(x, 9.35, z), STEEL)
 	glow(deco(cyl(g, "GlowTop", 1.95, 0.16, L(x, 9.73, z), ICE)), "Vault")
 	part(g, "Cap", Vector3.new(2.3, 1.2, 2.3), L(x, CEIL - 0.6, z), DARK)
-	-- the conduit into the machine's roof (machine top = 8 studs): a run under the ceiling, a drop into the roof
+	-- the conduit into the machine's roof (RoofCap at 6.15 studs, 5.5 x 3.9): a run under the ceiling, a drop into the roof
 	local inX = 2.5 * side
 	local run = deco(part(g, "ConduitRun", Vector3.new(math.abs(x - inX) + 0.55, 0.55, 0.55), L((x + inX) / 2, CEIL - 0.75, z + 1.2),
 		RUBBER, Enum.Material.Rubber, Enum.PartType.Cylinder))
 	local _ = run
-	deco(cyl(g, "ConduitDrop", 0.55, CEIL - 0.75 - 7.7, L(inX, (CEIL - 0.75 + 7.7) / 2, z + 1.2), RUBBER, Enum.Material.Rubber))
-	deco(cyl(g, "ConduitClamp", 0.75, 0.3, L(inX, 8.05, z + 1.2), STEEL))
-	-- floor cable from the base to the machine's side (machine half-width 3.55)
-	local len = math.abs(x) - 1.3 - 3.55
-	deco(part(g, "Cable", Vector3.new(len, 0.32, 0.32), L((3.55 + len / 2) * side, 0.16, z - 0.5), RUBBER, Enum.Material.Rubber,
+	deco(cyl(g, "ConduitDrop", 0.55, CEIL - 0.75 - 6.1, L(inX, (CEIL - 0.75 + 6.1) / 2, z + 1.2), RUBBER, Enum.Material.Rubber))
+	deco(cyl(g, "ConduitClamp", 0.8, 0.3, L(inX, 6.35, z + 1.2), STEEL))
+	-- floor cable from the base to the machine's side (shell half-width 2.75, the plinth's edge ~3.5)
+	local len = math.abs(x) - 1.3 - 3.4
+	deco(part(g, "Cable", Vector3.new(len, 0.32, 0.32), L((3.4 + len / 2) * side, 0.16, z - 0.5), RUBBER, Enum.Material.Rubber,
 		Enum.PartType.Cylinder))
 end
 
@@ -142,7 +145,7 @@ local lens = glow(deco(cyl(fix, "Lens", 1.0, 0.06, fixAt * CFrame.new(0, -0.37, 
 local spotLight = Instance.new("SpotLight")
 spotLight.Name = "VaultSpot"
 spotLight.Face = Enum.NormalId.Left -- the cylinder's -X end = straight down the fixture's axis
-spotLight.Angle, spotLight.Range, spotLight.Brightness, spotLight.Color, spotLight.Shadows = 70, 16, 2.4, ICE, false
+spotLight.Angle, spotLight.Range, spotLight.Brightness, spotLight.Color, spotLight.Shadows = 60, 18, 4, ICE, false
 spotLight.Parent = lens
 
 -- the floor ring round the apron
@@ -158,15 +161,20 @@ ri.Size = UDim2.fromScale(1, 1)
 ri.Parent = rg
 ringPart:SetAttribute("LandmarkGlow", "VaultRing")
 
--- the sign on the back wall (inner face 16 studs behind the machine), over the machine's silhouette
-local wallZ = 16.0 - 0.1
+-- the marquee: a sign hung from the ceiling over the machine's front, facing the stairs (on the back wall the lamp
+-- hid its middle from the stairs)
 local sign = Instance.new("Model")
 sign.Name = "Sign"
 sign.Parent = dress
-local plate = deco(part(sign, "Plate", Vector3.new(9.4, 1.9, 0.16), L(0, 9.55, wallZ), DARK, Enum.Material.Metal))
-text(plate, Enum.NormalId.Front, "VAULT CELL", Color3.fromRGB(236, 246, 255), OSWALD, 0.86, 2.2)
-for i, e in { { 0, 0.97, 9.6, 0.12 }, { 0, -0.97, 9.6, 0.12 }, { 4.75, 0, 0.12, 2.06 }, { -4.75, 0, 0.12, 2.06 } } do
-	glow(deco(part(sign, "Frame" .. i, Vector3.new(e[3], e[4], 0.12), L(e[1], 9.55 + e[2], wallZ - 0.06), ICE)), "Vault")
+local signAt = L(0, 9.75, -2.6)
+local plate = deco(part(sign, "Plate", Vector3.new(6.6, 1.35, 0.2), signAt, DARK, Enum.Material.Metal))
+text(plate, Enum.NormalId.Front, "VAULT CELL", Color3.fromRGB(236, 246, 255), OSWALD, 0.84, 2.2)
+text(plate, Enum.NormalId.Back, "VAULT CELL", Color3.fromRGB(236, 246, 255), OSWALD, 0.84, 2.2)
+for i, e in { { 0, 0.7, 6.75, 0.1 }, { 0, -0.7, 6.75, 0.1 }, { 3.37, 0, 0.1, 1.5 }, { -3.37, 0, 0.1, 1.5 } } do
+	glow(deco(part(sign, "Frame" .. i, Vector3.new(e[3], e[4], 0.26), signAt * CFrame.new(e[1], e[2], 0), ICE)), "Vault")
+end
+for i, x in { -2.6, 2.6 } do
+	deco(part(sign, "Rod" .. i, Vector3.new(0.12, CEIL - 10.45, 0.12), L(x, (CEIL + 10.45) / 2, -2.6), STEEL))
 end
 
 -- stencils, placed on the real surfaces by raycast: over the bunker door (outside, facing the apron) and on the stair

@@ -3,7 +3,8 @@
 -- AttachModels.apply (the real build, OpticTidy included) and checked for z-fighting:
 --   same-facing planar faces (block faces, cylinder end caps) of two parts with a different look within TOL that overlap,
 --   and concentric cylinder walls on one radius. Also lists the stave rings (count >= 5) so a faceted 6/8-stave ring shows.
--- Baseline 2026-12-08: 0 on Patriot / Pistol / MG / SMG / Vandal, every ring 24.
+-- Baseline 2026-12-08: 0 on Patriot / Pistol / MG / SMG / Vandal, every ring 24 and even (no "!UNEVEN": a ring whose
+-- staves differ in size is notched).
 local GUNS = { "Patriot", "Pistol", "MG", "SMG", "Vandal" }
 local OPTICS = { "MiniDot", "RedDot", "Holo", "Prism4x", "Scope6x" }
 local TOL = 0.0018 -- (OpticTidy COPLANAR)
@@ -87,7 +88,7 @@ for _, gun in GUNS do
 		local m = src:Clone()
 		m.Parent = workspace
 		local ok = pcall(AM.apply, m, gun, { Optic = id })
-		local parts, rings = {}, {}
+		local parts, rings, sizes = {}, {}, {}
 		local f = m:FindFirstChild("Attachments")
 		if f then
 			for _, c in f:GetChildren() do
@@ -96,6 +97,18 @@ for _, gun in GUNS do
 					local base = c.Name:sub(4):match("^(.-)%d+$")
 					if base then
 						rings[base] = (rings[base] or 0) + 1
+						-- a ring's staves must stay one size (a part-grown ring is notched)
+						local sz = sizes[base]
+						local v = Vector3.new(table.unpack((function()
+							local t = { c.Size.X, c.Size.Y, c.Size.Z }
+							table.sort(t)
+							return t
+						end)()))
+						if not sz then
+							sizes[base] = { lo = v, hi = v }
+						else
+							sz.lo, sz.hi = sz.lo:Min(v), sz.hi:Max(v)
+						end
 					end
 				end
 			end
@@ -104,7 +117,10 @@ for _, gun in GUNS do
 		local rl = {}
 		for base, n in rings do
 			if n >= 5 then
-				table.insert(rl, base .. n)
+				local sz = sizes[base]
+				local spread = (sz.hi - sz.lo)
+				local uneven = math.max(spread.X, spread.Y, spread.Z) > 0.0005
+				table.insert(rl, base .. n .. (uneven and ("!UNEVEN %.4f"):format(math.max(spread.X, spread.Y, spread.Z)) or ""))
 			end
 		end
 		table.insert(line, ("%s:%s%d%s (%s)"):format(id, ok and "" or "ERR ", #h, #h > 0 and " [" .. table.concat(h, ", ") .. "]" or "", table.concat(rl, " ")))

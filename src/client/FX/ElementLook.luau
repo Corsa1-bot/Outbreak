@@ -417,20 +417,23 @@ local function attachAt(model: Model, src: Model?, pt, name: string, list)
 end
 
 -- Fire -----------------------------------------------------------------------------------------------------------------
--- v1 (whole slide orange) read as paint: the gun stays gunmetal. Only small parts at the very front GLOW (Neon, dull
--- red -> orange at the tip: a dark Neon colour = a dim glow), GLOW_REACH per tier; behind that a faint heat bronze
--- (<= 35% blend) out to REACH. Long parts (slide, barrel shroud, body) never glow.
-local GLOW_REACH, GLOW_PEAK = { 0.08, 0.16, 0.28 }, { 0.65, 0.85, 1 }
-local function heatLook(f: number, tier: number, long: boolean): (Color3?, Enum.Material?, number)
-	local g = 1 - f / GLOW_REACH[tier]
-	if g > 0 and not long then
-		return rgb(64, 12, 4):Lerp(rgb(255, 100, 30), (g * GLOW_PEAK[tier]) ^ 1.3), NEON, 1
-	end
+-- v1 painted the slide orange, v2 Neon tips read as a toy gun's orange safety tip: no glowing blocks. Hot steel takes
+-- heat colours (exhaust pipe): blue / purple at the muzzle, bronze, straw further back, blended over the skin (<= 65%)
+-- out to REACH; the fire itself is particles (flame lick at the muzzle, flames off the hot barrel top, smoke, embers).
+local TEMPER = { { 0, rgb(178, 142, 82) }, { 0.35, rgb(146, 84, 50) }, { 0.65, rgb(104, 62, 128) }, { 1, rgb(58, 84, 160) } }
+local FLAME_REACH = { 0, 0.14, 0.3 }
+local function heatLook(f: number, tier: number): (Color3?, number)
 	local d = 1 - f / REACH[tier]
-	if d > 0 then
-		return rgb(112, 74, 52), nil, 0.35 * d
+	if d <= 0 then
+		return nil, 0
 	end
-	return nil, nil, 0
+	for i = 2, #TEMPER do
+		if d <= TEMPER[i][1] then
+			local a, b = TEMPER[i - 1], TEMPER[i]
+			return a[2]:Lerp(b[2], (d - a[1]) / (b[1] - a[1])), 0.25 + 0.4 * d
+		end
+	end
+	return TEMPER[#TEMPER][2], 0.65
 end
 local FIRE = {
 	smoke = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.1,
@@ -470,19 +473,12 @@ local function applyFire(model: Model, gun: string, tier: number, lite: boolean?
 		local k = main.Size.Magnitude / math.max(sm.Size.Magnitude, 1e-4)
 		-- the part's centre + length along the gun, in kit space
 		local at = sm.CFrame:PointToWorldSpace(main.CFrame:PointToObjectSpace(p.Position) / k)
-		local rot = sm.CFrame.Rotation * main.CFrame.Rotation:Inverse() * p.CFrame.Rotation
-		local zLen = extent(rot, p.Size / k).Z
 		local f = math.clamp((at.Z - g.zFront) / g.len, 0, 1)
-		local color, mat, w = heatLook(f, tier, zLen > 0.2 * g.len)
+		local color, w = heatLook(f, tier)
 		if color then
-			local set = mat and color or p.Color:Lerp(color, w)
+			local set = p.Color:Lerp(color, w)
 			table.insert(tints, { p, p.Color, p.Material, p.Reflectance, set })
-			p.Color = set
-			if mat then
-				p.Material, p.Reflectance = mat, 0
-			else
-				p.Reflectance = math.max(p.Reflectance, 0.12)
-			end
+			p.Color, p.Reflectance = set, math.max(p.Reflectance, 0.25)
 		end
 	end
 	live[model].tints = tints
@@ -495,10 +491,10 @@ local function applyFire(model: Model, gun: string, tier: number, lite: boolean?
 	if m then
 		local e = FIRE.ember:Clone()
 		e.Rate, e.Enabled, e.Parent = ({ 1.5, 3, 5 })[tier], true, m
-		if tier == 3 then
-			local fl = FIRE.flame:Clone()
-			fl.Rate, fl.Enabled, fl.Parent = 5, true, m
-		end
+		local fl = FIRE.flame:Clone()
+		fl.Rate, fl.Enabled, fl.Parent = ({ 3, 5, 8 })[tier], true, m
+		local sm = FIRE.smoke:Clone()
+		sm.Rate, sm.Enabled, sm.Parent = ({ 2, 3, 4 })[tier], true, m
 		local l = Instance.new("PointLight")
 		l.Color, l.Range, l.Brightness, l.Shadows = rgb(255, 120, 50), ({ 1.6, 2.4, 3.2 })[tier], ({ 0.35, 0.6, 0.9 })[tier], false
 		l.Parent = m
@@ -515,6 +511,10 @@ local function applyFire(model: Model, gun: string, tier: number, lite: boolean?
 			if a then
 				local s = FIRE.smoke:Clone()
 				s.Rate, s.Enabled, s.Parent = (1 - pt.f / reach) * ({ 1.2, 2, 3 })[tier] + 0.3, true, a
+				if pt.f <= FLAME_REACH[tier] then
+					local fl = FIRE.flame:Clone()
+					fl.Rate, fl.Enabled, fl.Parent = 4 * (1 - pt.f / FLAME_REACH[tier]) + 1.5, true, a
+				end
 			end
 		end
 	end

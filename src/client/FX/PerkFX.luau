@@ -306,6 +306,7 @@ end
 local function chunks(pos: Vector3, n: number, make: () -> BasePart, speed: number)
 	for _ = 1, Quality.cap(n, 2) do
 		local c = make()
+		c.CFrame = CFrame.new(pos) -- (made at the origin: it sat at 0,0,0 until its first step, review 2026-12-09)
 		local v = (Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(0.4, 1.3), rng:NextNumber(-1, 1))).Unit * speed * rng:NextNumber(0.6, 1.1)
 		local spin = CFrame.Angles(rng:NextNumber(-9, 9), rng:NextNumber(-9, 9), rng:NextNumber(-9, 9))
 		local at, rot = pos, CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), rng:NextNumber(0, 6))
@@ -334,7 +335,8 @@ local function iceChunk(): BasePart
 	return c
 end
 
--- an ice spike punching up out of the floor (a tall CornerWedge reads as a jagged spike), tilted out from `centre`
+-- an ice spike punching up out of the floor (a tall CornerWedge reads as a jagged spike), tilted out from `centre`.
+-- Fully up it stands 0.85 h above the floor (it used to rest half buried: 1-stud spikes read as pebbles, review 2026-12-09)
 local function spike(base: Vector3, normal: Vector3, centre: Vector3, h: number, delay: number, hold: number)
 	if normal.Y < 0.7 then
 		normal = Vector3.yAxis -- (a rock face's normal laid one sideways under the floor)
@@ -350,7 +352,7 @@ local function spike(base: Vector3, normal: Vector3, centre: Vector3, h: number,
 	local tilt = CFrame.fromAxisAngle(axis.Magnitude > 0.01 and axis.Unit or Vector3.zAxis, -rng:NextNumber(0.2, 0.5))
 	local up = Fx.facing(base, normal) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
 	local rest = CFrame.new(up.Position) * tilt * up.Rotation
-	s.CFrame = rest * CFrame.new(0, -h * 0.6, 0)
+	s.CFrame = rest * CFrame.new(0, -h * 0.6, 0) -- (centre 0.6 h under: hidden)
 	s.Parent = Fx.folder
 	local life = delay + 0.12 + hold + 0.45
 	anim(life, function(u)
@@ -365,7 +367,7 @@ local function spike(base: Vector3, normal: Vector3, centre: Vector3, h: number,
 		else
 			k = 1 - (t - 0.12 - hold) / 0.45
 		end
-		s.CFrame = rest * CFrame.new(0, -h * 0.6 + h * 0.6 * k + h * (k - 1) * 0.4, 0)
+		s.CFrame = rest * CFrame.new(0, -h * 0.6 + h * 0.95 * k, 0)
 		s.Transparency = t > 0.12 + hold and 0.12 + 0.88 * (1 - k) or 0.12
 	end, function()
 		s:Destroy()

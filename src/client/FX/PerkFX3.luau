@@ -64,7 +64,7 @@ local T3 = {
 		Color = ColorSequence.new(FIRE_HOT), Size = keys(0, 5, 0.2, 13, 1, 4), Transparency = keys(0, 0, 0.6, 0.3, 1, 1),
 		Lifetime = NumberRange.new(0.32, 0.32), Speed = NumberRange.new(0, 0), Rotation = ANY, ZOffset = 1 }),
 	fireBall = Fx.emitter({ Texture = TEX.firePuff, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 1, LightInfluence = 0,
-		Brightness = 2.4, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT), ColorSequenceKeypoint.new(0.3, FIRE),
+		Brightness = 2.4, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT), ColorSequenceKeypoint.new(0.12, FIRE),
 			ColorSequenceKeypoint.new(1, FIRE_DEEP) }), Size = keys(0, 2.5, 1, 6), Transparency = keys(0, 0, 0.7, 0.35, 1, 1),
 		Lifetime = NumberRange.new(0.5, 0.8), Speed = NumberRange.new(14, 26), SpreadAngle = Vector2.new(180, 180), Drag = 5,
 		Acceleration = Vector3.new(0, 6, 0), Rotation = ANY, RotSpeed = NumberRange.new(-80, 80), ZOffset = 0.5 }),
@@ -84,8 +84,9 @@ local T3 = {
 	bigMetal = Fx.emitter({ Texture = TEX.flare, LightEmission = 1, LightInfluence = 0, Brightness = 2.8,
 		Color = ColorSequence.new(METAL_HOT), Size = keys(0, 5, 0.3, 7, 1, 0.5), Transparency = keys(0, 0, 1, 1),
 		Lifetime = NumberRange.new(0.14, 0.18), Speed = NumberRange.new(0, 0), Rotation = ANY, ZOffset = 1 }),
-	dustRing = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightInfluence = 1,
-		Color = ColorSequence.new(Color3.fromRGB(170, 164, 156)), Size = keys(0, 0.8, 1, 2.6), Transparency = keys(0, 0.45, 1, 1),
+	-- (LightInfluence 1 grey vanished at night in fog: a little emission, review 2026-12-09)
+	dustRing = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightInfluence = 0.5, LightEmission = 0.3,
+		Color = ColorSequence.new(Color3.fromRGB(190, 180, 166)), Size = keys(0, 0.8, 1, 2.6), Transparency = keys(0, 0.45, 1, 1),
 		Lifetime = NumberRange.new(0.4, 0.7), Speed = NumberRange.new(6, 10), SpreadAngle = Vector2.new(180, 180), Drag = 5,
 		Rotation = ANY, RotSpeed = NumberRange.new(-60, 60) }),
 }
@@ -95,14 +96,14 @@ local function burstAt(e, pos: Vector3, normal: Vector3, n: number)
 end
 
 -- a glowing beam between two moving ends for `life` s (frost beam, fragment streak): core + soft halo
-local function beam(getA: () -> Vector3, getB: () -> Vector3, core: Color3, halo: Color3, w: number, life: number)
+local function beam(getA: () -> Vector3, getB: () -> Vector3, core: Color3, halo: Color3, w: number, life: number, haloT: number?)
 	local holder = part(Vector3.one * 0.1, CFrame.new(getA()))
 	holder.Transparency = 1
 	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 	a0.Parent, a1.Parent = holder, holder
 	a0.WorldPosition, a1.WorldPosition = getA(), getB()
 	local bs = {}
-	for i, spec in { { w * 0.22, core, 0, nil }, { w, halo, 0.35, TEX.glow } } do
+	for i, spec in { { w * 0.22, core, 0, nil }, { w, halo, haloT or 0.35, TEX.glow } } do
 		local b = Instance.new("Beam")
 		b.Attachment0, b.Attachment1, b.FaceCamera, b.Segments = a0, a1, true, 1
 		b.Width0, b.Width1 = spec[1], spec[1]
@@ -196,16 +197,21 @@ function fx.Zero(d)
 	local fr, flat = fit(floor, r)
 	-- 1) the cold sucks in: a frost ring closing on the body, streaks flying at it
 	if fr >= 1 then
-		floorImage(flat, n, TEX.ring, ICE:Lerp(WHITE, 0.5), fr / 0.82, 0.6, 0.18, 0.2, 0.06, 2.2)
+		floorImage(flat, n, TEX.ring, ICE:Lerp(WHITE, 0.5), fr / 0.82, 0.6, 0.3, 0.32, 0.15, 2.2)
 	end
-	for i = 0, Quality.cap(12, 4) - 1 do
-		local a = i / 12 * math.pi * 2
-		local out = Vector3.new(math.cos(a), rng:NextNumber(-0.2, 0.5), math.sin(a)).Unit
-		Fx.burst(T3.suck, pos + out * 5.5, -out, 1)
+	-- (two waves over 0.3 s: one 0.16 s wave didn't read as a build-up, review 2026-12-09)
+	for wave = 0, 1 do
+		task.delay(wave * 0.13, function()
+			for i = 0, Quality.cap(12, 4) - 1 do
+				local a = (i + wave * 0.5) / 12 * math.pi * 2
+				local out = Vector3.new(math.cos(a), rng:NextNumber(-0.2, 0.5), math.sin(a)).Unit
+				Fx.burst(T3.suck, pos + out * 5.5, -out, 1)
+			end
+		end)
 	end
 	burstAt(B.glints, pos, Vector3.yAxis, 10)
 	-- 2) then it bursts out
-	task.delay(0.16, function()
+	task.delay(0.3, function()
 		burstAt(T3.zeroFlare, pos, Vector3.yAxis, 1)
 		burstAt(B.shards, pos, Vector3.yAxis, 26)
 		burstAt(B.needles, pos, Vector3.yAxis, 24)
@@ -220,7 +226,7 @@ function fx.Zero(d)
 		for i = 0, Quality.cap(8, 3) - 1 do
 			local a = i / 8 * math.pi * 2 + rng:NextNumber(-0.25, 0.25)
 			local at, an = floorAt(floor + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(1.8, 3.2), 2)
-			spike(at, an, floor, rng:NextNumber(2.6, 3.8), 0.015 * i, 0.7)
+			spike(at, an, floor, rng:NextNumber(3.4, 4.4), 0.015 * i, 0.7)
 		end
 		flash(pos, ICE_BODY, 12, 2.2, 0.45)
 		-- a frost beam into each zombie it freezes, spikes round their feet
@@ -232,14 +238,14 @@ function fx.Zero(d)
 						return pos
 					end, function()
 						return tp.Parent and tp.Position or pos
-					end, WHITE, ICE_BODY, 1.4, 0.35)
+					end, ICE:Lerp(WHITE, 0.3), ICE_BODY, 1.4, 0.35, 0.2)
 					burstAt(B.iceFlare, tp.Position, Vector3.yAxis, 1)
 					burstAt(B.shards, tp.Position, Vector3.yAxis, 8)
 					local tf, tn = floorAt(tp.Position, 0.5)
 					for k = 0, 2 do
 						local a = k / 3 * math.pi * 2 + rng:NextNumber(0, 1)
 						local at, an = floorAt(tf + Vector3.new(math.cos(a), 0, math.sin(a)) * 1.3, 2)
-						spike(at, an, tf, rng:NextNumber(1.6, 2.4), 0.05 + 0.02 * k, 0.8)
+						spike(at, an, tf, rng:NextNumber(2.8, 3.6), 0.05 + 0.02 * k, 0.8)
 					end
 					burstAt(B.groundMist, tf, tn, 1)
 				end
@@ -266,8 +272,11 @@ function fx.Lance(d)
 		return
 	end
 	dir = dir.Unit
+	-- our own spear starts 2.5 studs out (born on the muzzle its tail sat behind the camera: an ice slab over the hand,
+	-- review 2026-12-09)
+	local start = mine and from + dir * math.min(2.5, len * 0.5) or from
 	-- the spear: a long ice shard, white-hot tip, a frost trail
-	local spear = part(Vector3.new(0.3, 0.3, 3.2), CFrame.lookAt(from, to))
+	local spear = part(Vector3.new(0.3, 0.3, 3.2), CFrame.lookAt(start, to))
 	spear.Material, spear.Color, spear.Transparency, spear.Reflectance = Enum.Material.Ice, Color3.fromRGB(205, 240, 255), 0.05, 0.2
 	local tipA, tailA = Instance.new("Attachment"), Instance.new("Attachment")
 	tipA.Position, tailA.Position = Vector3.new(0, 0, -1.6), Vector3.new(0, 0, 1.6)
@@ -277,7 +286,7 @@ function fx.Lance(d)
 	up.Parent, dn.Parent = spear, spear
 	local tr = Instance.new("Trail")
 	tr.Attachment0, tr.Attachment1 = up, dn
-	tr.Lifetime, tr.FaceCamera, tr.LightEmission, tr.LightInfluence, tr.Brightness = 0.28, true, 1, 0, 2.4
+	tr.Lifetime, tr.FaceCamera, tr.LightEmission, tr.LightInfluence, tr.Brightness = 0.2, true, 1, 0, 2.4
 	tr.Color, tr.Transparency, tr.Texture = ColorSequence.new(WHITE, ICE_BODY), keys(0, 0.1, 1, 1), TEX.glow
 	tr.WidthScale = keys(0, 1, 1, 0.3)
 	tr.Parent = spear
@@ -306,7 +315,7 @@ function fx.Lance(d)
 	end
 	local nextSpike = 6
 	anim(life, function(u)
-		local at = from + dir * len * u
+		local at = start:Lerp(to, u)
 		spear.CFrame = CFrame.lookAt(at, at + dir)
 		local along = len * u
 		for _, e in targets do
@@ -324,7 +333,7 @@ function fx.Lance(d)
 			local pt = from + dir * nextSpike
 			local base, bn = floorAt(pt, 0.5)
 			if (pt - base).Magnitude < 7 then
-				spike(base, bn, base - dir * 2, rng:NextNumber(1.1, 1.9), 0, 0.9)
+				spike(base, bn, base - dir * 2, rng:NextNumber(2.8, 3.8), 0, 0.9)
 			end
 			nextSpike += rng:NextNumber(3.5, 5)
 		end
@@ -345,8 +354,12 @@ function fx.Lance(d)
 		sound("PerkShatter", 0.08, to)
 		task.delay(0.35, spear.Destroy, spear)
 	end)
-	burstAt(B.iceFlare, from, dir, 1)
-	burstAt(B.needles, from, dir, 6)
+	if mine then
+		Fx.burst(ElementFX.T.Ice.muzzle, from, dir, 2) -- (a 9-stud flare at our own muzzle washed the screen white)
+	else
+		burstAt(B.iceFlare, from, dir, 1)
+		burstAt(B.needles, from, dir, 6)
+	end
 	sound("PerkLance", 0.08, mine and nil or from)
 end
 
@@ -359,22 +372,19 @@ function fx.Permafrost(d)
 	end
 	local n = typeof(d.normal) == "Vector3" and d.normal or Vector3.yAxis
 	local r, life = tonumber(d.radius) or 4.5, tonumber(d.life) or 6
-	while #sheets >= Quality.cap(10, 3) do
+	while #sheets >= Quality.cap(6, 3) do -- (the server keeps 6 per player: more showed ice that no longer slowed)
 		table.remove(sheets, 1).cut()
 	end
-	-- the ice: a pale glaze (lit) under a glowing frost disc
-	local base = part(Vector3.new(r * 2.1, 0.05, r * 2.1), Fx.facing(pos + n * 0.035, n))
-	base.Transparency = 1
-	local dec = Instance.new("Decal")
-	dec.Face, dec.Texture, dec.Color3, dec.Transparency = Enum.NormalId.Top, TEX.splat, Color3.fromRGB(196, 232, 255), 0.35
-	dec.Parent = base
-	local _, img = floorImage(pos, n, TEX.floorIce, ICE:Lerp(WHITE, 0.3), 0.4, r, 0.2, life, 0.9, 1.5, 4)
+	-- the ice: a dim blue glaze reaching the slow radius under a glowing frost disc (the texture fades out at ~0.6 of its
+	-- radius, so both are drawn oversize; the old splat decal never showed and the disc read grey, review 2026-12-09)
+	local glazeP, glaze = floorImage(pos + n * 0.01, n, TEX.floorIce, ICE_BODY, 0.6, r * 1.5, 0.25, life, 0.9, 0.5, -2)
+	local discP, img = floorImage(pos, n, TEX.floorIce, ICE:Lerp(ICE_BODY, 0.35), 0.4, r * 1.2, 0.2, life, 0.9, 1.1, 4)
 	-- crystals round the rim, mist + glints off it while it lasts
 	for i = 0, Quality.cap(5, 2) - 1 do
 		local a = i / 5 * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
 		local at, an = floorAt(pos + Vector3.new(math.cos(a), 0, math.sin(a)) * r * rng:NextNumber(0.55, 0.85), 2)
 		if math.abs(at.Y - pos.Y) < 1 then
-			spike(at, an, pos, rng:NextNumber(0.9, 1.6), 0.03 * i, life - 0.8)
+			spike(at, an, pos, rng:NextNumber(1.8, 2.6), 0.03 * i, life - 0.8)
 		end
 	end
 	local box = part(Vector3.new(r * 1.4, 0.3, r * 1.4), Fx.facing(pos + n * 0.3, n))
@@ -395,23 +405,17 @@ function fx.Permafrost(d)
 		end
 		alive = false
 		mist.Enabled, glints.Enabled = false, false
-		dec.Transparency, img.ImageTransparency = 1, 1
-		task.delay(2.2, function()
-			box:Destroy()
-			base:Destroy()
-		end)
+		-- (floorImage's own step re-set the image every frame: a cut sheet stayed up its whole life; drop the parts)
+		glazeP:Destroy()
+		discP:Destroy()
+		task.delay(2.2, box.Destroy, box)
 		local i = table.find(sheets, entry)
 		if i then
 			table.remove(sheets, i)
 		end
 	end
 	table.insert(sheets, entry)
-	anim(life, function(u)
-		if alive then
-			local t = u * life
-			dec.Transparency = 0.35 + 0.65 * (t > life - 0.9 and 1 - (life - t) / 0.9 or 0)
-		end
-	end, entry.cut)
+	anim(life, function() end, entry.cut)
 	burstAt(B.iceFlare, pos + n * 0.6, n, 1)
 	burstAt(B.flakes, pos + n * 0.4, n, 10)
 	burstAt(B.groundMist, pos, n, 2)
@@ -520,9 +524,11 @@ function fx.Dynamo(d)
 		end
 		return root.Parent and root.Position + Vector3.yAxis * 0.5 or from
 	end, ELEC_BODY, 0.3, 1.5, function(at)
-		Fx.burst(kit.sparks, at, Vector3.yAxis, mine and 1 or 3)
 		if mine then
+			Fx.burst(ElementFX.T.ElectricMuzzle, at, Vector3.yAxis, 2) -- (the kit's sparks streaked across our gun)
 			ElementFX.flashLight(at, ELEC_BODY, 5, 0.8, 0.1)
+		else
+			Fx.burst(kit.sparks, at, Vector3.yAxis, 3)
 		end
 		sound("PerkDynamo", 0.08, mine and nil or at)
 	end)
@@ -565,7 +571,9 @@ function fx.Cinder(d)
 	if not p or not near(p.Position, 120) then
 		return
 	end
-	local at = p.Position
+	-- toward the viewer (burst at the head's centre it sat behind the head, review 2026-12-09)
+	local cam = workspace.CurrentCamera.CFrame.Position
+	local at = p.Position + ((cam - p.Position).Magnitude > 0.1 and (cam - p.Position).Unit * 0.7 or Vector3.zero)
 	burstAt(B.metalFlare, at, Vector3.yAxis, 1)
 	burstAt(B.fireBloom, at, Vector3.yAxis, 1)
 	burstAt(B.firePuffs, at, Vector3.yAxis, 4)
@@ -583,11 +591,16 @@ function fx.Phoenix(d)
 	local r = tonumber(d.radius) or 18
 	local floor, n = floorAt(pos, 0.5)
 	local fr, flat = fit(floor, r)
-	-- the pillar up out of the player
-	burstAt(T3.fireCore, pos + Vector3.yAxis * 2, Vector3.yAxis, 1)
-	burstAt(T3.pillar, floor + n * 0.5, Vector3.yAxis, 26)
+	-- the pillar up out of the player. Our own: no core / fireball on the eye (they washed the screen yellow, review
+	-- 2026-12-09); the pillar, the floor ring and the light carry it.
+	local root = bodyPart(d.who)
+	local own = root ~= nil and player.Character ~= nil and root:IsDescendantOf(player.Character)
+	if not own then
+		burstAt(T3.fireCore, pos + Vector3.yAxis * 2, Vector3.yAxis, 1)
+		burstAt(T3.fireBall, pos, Vector3.yAxis, 10)
+	end
+	burstAt(T3.pillar, floor + n * 0.5, Vector3.yAxis, own and 14 or 26)
 	burstAt(B.embers, pos, Vector3.yAxis, 34)
-	burstAt(T3.fireBall, pos, Vector3.yAxis, 10)
 	-- the flame ring racing out over the floor
 	local steps = Quality.cap(5, 3)
 	for k = 1, steps do
@@ -625,7 +638,7 @@ function fx.Stagger(d)
 		return
 	end
 	local dir = typeof(d.dir) == "Vector3" and d.dir or Vector3.zAxis
-	local at = p.Position
+	local at = p.Position - dir * 0.9 -- (on the hit side: at the torso's centre the body hid it, review 2026-12-09)
 	burstAt(B.metalFlare, at, -dir, 1)
 	burstAt(T3.dustRing, at, dir, 5)
 	burstAt(T3.hotSparks, at, (dir + Vector3.yAxis * 0.4).Unit, 6)
@@ -659,7 +672,7 @@ function fx.Shrapnel(d)
 					end, function()
 						local u = math.min((os.clock() - t0) / travel, 1)
 						return pos:Lerp(tp.Parent and tp.Position + off or pos, u)
-					end, METAL_HOT, Color3.fromRGB(255, 150, 60), 0.18, travel + 0.08)
+					end, Color3.fromRGB(255, 200, 120), Color3.fromRGB(255, 130, 40), 0.18, travel + 0.08, 0.2)
 				end
 				task.delay(0.06, function()
 					if tp.Parent then
@@ -691,21 +704,44 @@ function fx.Titan(d)
 end
 
 ----------------------------------------------------------------------------------------------------------------------
--- living look: Cryo Lance's build-up: on the shot before a lance our gun frosts over (attr Lance_<gun>)
-local frostAt = 0
-RunService.RenderStepped:Connect(function()
+-- living look: Cryo Lance's build-up: on the shot before a lance our gun frosts over (attr Lance_<gun>): an icy
+-- Highlight fades onto the viewmodel gun + frost glints and flakes drift off along it. (One glint at the muzzle read as
+-- a dot, nothing frosted, review 2026-12-09.)
+local frostAt, frostK = 0, 0
+local glaze: Highlight? = nil
+RunService.RenderStepped:Connect(function(dt)
 	local gun = player:GetAttribute("Weapon")
-	if type(gun) ~= "string" or not player:GetAttribute("Lance_" .. gun) then
-		return
+	local on = type(gun) == "string" and player:GetAttribute("Lance_" .. gun) == true and Gunsmith.perk(player, gun, 3) == "CryoLance"
+	local cam = workspace.CurrentCamera
+	local model = on and cam:FindFirstChild("Arms") and cam.Arms:FindFirstChild(gun)
+	frostK = math.clamp(frostK + (model and dt / 0.3 or -dt / 0.15), 0, 1)
+	if frostK > 0 and model then
+		if not glaze or not glaze.Parent then
+			glaze = Instance.new("Highlight")
+			glaze.FillColor, glaze.OutlineColor = ICE:Lerp(WHITE, 0.25), ICE
+			glaze.DepthMode = Enum.HighlightDepthMode.Occluded
+			glaze.Parent = Fx.folder
+		end
+		glaze.Adornee = model
+		glaze.FillTransparency = 1 - 0.45 * frostK
+		glaze.OutlineTransparency = 1 - 0.5 * frostK
+	elseif glaze and frostK <= 0 then
+		glaze:Destroy()
+		glaze = nil
+	elseif glaze then
+		glaze.FillTransparency = 1 - 0.45 * frostK
+		glaze.OutlineTransparency = 1 - 0.5 * frostK
 	end
 	local now = os.clock()
-	if now < frostAt or Gunsmith.perk(player, gun, 3) ~= "CryoLance" then
+	if not model or now < frostAt then
 		return
 	end
-	frostAt = now + 0.07
+	frostAt = now + 0.08
 	local at = ElementFX.muzzle(gun)
 	if at then
-		Fx.burst(ElementFX.T.Ice.muzzle, at, workspace.CurrentCamera.CFrame.LookVector, 1)
+		local back = -cam.CFrame.LookVector
+		local p = at + back * rng:NextNumber(0.1, 0.9) + cam.CFrame.UpVector * 0.06
+		Fx.burst(ElementFX.T.Ice.muzzle, p, cam.CFrame.UpVector, 1)
 	end
 end)
 

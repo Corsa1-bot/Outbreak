@@ -105,6 +105,9 @@ function VaultBanner.show(o)
 	end
 	panel.Size = UDim2.fromOffset(math.max(980, #headline.Text * 30 + 160), 132)
 	-- slams in big, settles; a flash of the element colour behind the text
+	-- a running power-up's timer row sits top-centre (UI/PowerUpTimers): drop under it instead of covering it
+	local row = player.PlayerGui:FindFirstChild("PowerUps", true)
+	panel.Position = UDim2.fromOffset(960, if row and row:FindFirstChildWhichIsA("Frame") then 270 else 150)
 	panel.Visible = true
 	panel.BackgroundTransparency = 0.12
 	scale.Scale = 1.5

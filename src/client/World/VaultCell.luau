@@ -330,7 +330,7 @@ local function setPorthole(color: Color3?, on: boolean)
 end
 
 -- the idle machine is alive (user 2026-12-09: "the pack a punch isnt really standing out"): the porthole and coolant
--- glow and slowly cycle the 4 element colours (with the pylons, World/Landmarks), the bore lights the tray, bubbles
+-- glow and slowly cycle the 4 element colours (with the pendant bulb + beacon, World/Landmarks), the bore lights the tray, bubbles
 -- rise, a low hum, and a puff of cold vapour from the seam now and then
 local IDLE_HUM = 0.3
 local function idleAlive(now: number, dt: number)

@@ -199,7 +199,7 @@ function GunsmithGuide.start()
 			x, y = vp.X - x, vp.Y - y
 		end
 		-- the band it may sit in keeps clear of the HUD corners (round counter top-left, points / gun bottom)
-		local topY, botY = vp.Y * 0.26, vp.Y * 0.7
+		local topY, botY = vp.Y * 0.3, vp.Y * 0.7
 		local cx, cy = vp.X / 2, (topY + botY) / 2
 		local dx, dy = x - cx, y - cy
 		if math.abs(dx) < 1e-3 and math.abs(dy) < 1e-3 then
@@ -208,7 +208,8 @@ function GunsmithGuide.start()
 		local hx, hy = cx - 90 * s, (botY - topY) / 2
 		local k = math.min(hx / math.max(math.abs(dx), 1e-3), hy / math.max(math.abs(dy), 1e-3))
 		chev.Rotation = math.deg(math.atan2(dy, dx)) - 90
-		holder.Position = UDim2.fromOffset(cx + dx * k, cy + dy * k + 35 * s)
+		-- the whole marker (anchored at its bottom, 70 tall) stays in the band, not just the point it pins to
+		holder.Position = UDim2.fromOffset(cx + dx * k, math.clamp(cy + dy * k + 35 * s, topY + 70 * s, botY))
 	end)
 end
 

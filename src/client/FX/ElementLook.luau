@@ -88,7 +88,7 @@ local LIVING = {
 			LightInfluence = 0.5, Color = ColorSequence.new(rgb(220, 242, 255)), Size = keys(0, 0.05, 1, 0.28),
 			Transparency = keys(0, 1, 0.2, 0.6, 1, 1), Lifetime = NumberRange.new(0.8, 1.3), Speed = NumberRange.new(0.05, 0.2),
 			SpreadAngle = Vector2.new(40, 40), Acceleration = Vector3.new(0, -0.6, 0), Drag = 1, Rotation = NumberRange.new(0, 360),
-			RotSpeed = NumberRange.new(-30, 30), EmissionDirection = Enum.NormalId.Bottom }), { 2, 4, 7 } },
+			RotSpeed = NumberRange.new(-30, 30), EmissionDirection = Enum.NormalId.Bottom, LockedToPart = true }), { 2, 4, 7 } },
 		Glint = { glint(rgb(235, 248, 255), 0.035, 0.45), { 0.6, 1.4, 2.6 } },
 	},
 	Metal = {
@@ -245,6 +245,16 @@ end
 -- f = 0 at the muzzle .. 1 at the back. Tier reach: how far back the effect goes (I front quarter, II 60%, III whole gun).
 local REACH = { 0.25, 0.6, 1 }
 local rng = Random.new()
+
+-- your own gun only: a point on the sight line (within ~9 deg of the crosshair) or within 0.6 studs of the eye. Fire +
+-- arcs there switch off (review: aiming put flames in the rear-sight notch and arc halos as screen-wide quads); the hip
+-- look is untouched (the gun sits well off the crosshair)
+local EYE_CONE = math.cos(math.rad(9))
+local function nearEye(world: Vector3): boolean
+	local cam = workspace.CurrentCamera
+	local d = world - cam.CFrame.Position
+	return d.Magnitude < 0.6 or d.Unit:Dot(cam.CFrame.LookVector) > EYE_CONE
+end
 
 -- per gun (cached): visible parts with their f + z length, top points along the gun, the muzzle, and arc pairs:
 -- two exposed edge points on DIFFERENT parts, 4-20% of the gun apart, with air between them (the arc jumps a gap)
@@ -486,6 +496,7 @@ local function applyFire(model: Model, gun: string, tier: number, lite: boolean?
 		end
 	end
 	local holder = model:FindFirstChild(g.muzzle.main)
+	local own = model:IsDescendantOf(workspace.CurrentCamera)
 	local last, vel = holder and holder.Position, Vector3.zero
 	local conn = RunService.RenderStepped:Connect(function(dt)
 		if not (holder and holder.Parent) or dt <= 0 then
@@ -501,6 +512,15 @@ local function applyFire(model: Model, gun: string, tier: number, lite: boolean?
 		lean = holder.CFrame:VectorToObjectSpace(lean) -- locked particles move in the part's own frame
 		for _, em in ems do
 			em.Acceleration = base[em] + lean
+			if own then
+				local on = not nearEye((em.Parent :: Attachment).WorldPosition)
+				if em.Enabled ~= on then
+					em.Enabled = on
+					if not on then
+						em:Clear()
+					end
+				end
+			end
 		end
 	end)
 	folder.Destroying:Connect(function()
@@ -550,7 +570,7 @@ local function newArc(holder: BasePart)
 	return arc
 end
 
-local function fireArc(arc, model: Model, src: Model, pair, light: PointLight?)
+local function fireArc(arc, model: Model, src: Model, pair, light: PointLight?, own: boolean)
 	local ma, ka = mainScale(model, src, pair[1].main)
 	local mb, kb = mainScale(model, src, pair[2].main)
 	if not ma or not mb then
@@ -565,6 +585,9 @@ local function fireArc(arc, model: Model, src: Model, pair, light: PointLight?)
 	while os.clock() < die and ma.Parent and mb.Parent do
 		local a = ma.CFrame:PointToWorldSpace(pair[1].rel * ka)
 		local b = mb.CFrame:PointToWorldSpace(pair[2].rel * kb)
+		if own and (nearEye(a) or nearEye(b) or nearEye((a + b) / 2)) then
+			break
+		end
 		local d = b - a
 		local amp = d.Magnitude * 0.3
 		for i = 0, SEGS do
@@ -576,7 +599,7 @@ local function fireArc(arc, model: Model, src: Model, pair, light: PointLight?)
 			end
 			arc.atts[i].Position = ma.CFrame:PointToObjectSpace(a + d * f + off)
 		end
-		local flash = rng:NextNumber(0.7, 1.2)
+		local flash = rng:NextNumber(1, 1.3) -- never under the 0.011 core (thinner vanishes in first person)
 		for i = 1, SEGS do
 			arc.cores[i].Width0, arc.cores[i].Width1, arc.cores[i].Enabled = w * flash, w * flash, true
 			arc.halos[i].Width0, arc.halos[i].Width1, arc.halos[i].Enabled = w * 3.5 * flash, w * 3.5 * flash, true
@@ -641,6 +664,7 @@ local function applyElectric(model: Model, gun: string, tier: number, lite: bool
 		end
 	end
 	local gap = ARC_GAP[tier]
+	local own = model:IsDescendantOf(workspace.CurrentCamera)
 	for n, arc in arcs do
 		task.spawn(function()
 			task.wait(n * 0.1)
@@ -649,7 +673,7 @@ local function applyElectric(model: Model, gun: string, tier: number, lite: bool
 				if not folder.Parent then
 					break
 				end
-				fireArc(arc, model, src, pool[rng:NextInteger(1, #pool)], light)
+				fireArc(arc, model, src, pool[rng:NextInteger(1, #pool)], light, own)
 			end
 		end)
 	end

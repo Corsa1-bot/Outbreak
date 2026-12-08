@@ -694,6 +694,9 @@ local function run(model: Model, w, opts)
 		end
 		local weak = model:GetAttribute("LastHit") == "Weak"
 		model:SetAttribute("LastHit", nil)
+		-- a Vault Cell tier III Tesla Core arc jolts him (Services/ElementPerks3): a hit reaction like a weak-spot hit
+		local jolt = model:GetAttribute("Jolt") == true
+		model:SetAttribute("Jolt", nil)
 		if (root.Position - lastPos).Magnitude > 1 then
 			lastPos, lastMoved = root.Position, t
 		end
@@ -712,7 +715,7 @@ local function run(model: Model, w, opts)
 			model:SetAttribute("Rage", true)
 			fire({ kind = "Enrage", boss = model })
 			act("Roar", Config.Roar)
-		elseif flinchHp - hum.Health >= hum.MaxHealth * Config.HitReactEvery or (weak and t - flinchAt > Config.WeakFlinch) then
+		elseif flinchHp - hum.Health >= hum.MaxHealth * Config.HitReactEvery or ((weak or jolt) and t - flinchAt > Config.WeakFlinch) then
 			flinchHp, flinchAt = hum.Health, t
 			act("Hit", Pose.Length.Hit)
 		elseif state == "March" then

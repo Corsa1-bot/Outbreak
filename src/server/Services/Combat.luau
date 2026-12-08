@@ -18,6 +18,7 @@ local ClientLog = require(script.Parent.ClientLog)
 local Shootables = require(script.Parent.Shootables)
 local Elements = require(script.Parent.Elements)
 local ElementPerks = require(script.Parent.ElementPerks)
+local ElementPerks3 = require(script.Parent.ElementPerks3)
 
 local Combat = {}
 local last = {}
@@ -280,6 +281,7 @@ local function addKill(player, name)
 	player:SetAttribute("Kills_" .. name, (player:GetAttribute("Kills_" .. name) or 0) + 1)
 end
 Elements.onKill = addKill
+ElementPerks3.magSize = Combat.magSize -- (tier III Dynamo's cap)
 
 -- One bullet/pellet hitting `hit` at `hitPos`; returns true if it landed on a live zombie.
 local function shootableHit(player, cfg, name, origin, dir, hit, hitPos, scale)
@@ -329,17 +331,20 @@ local function bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale)
 	local share = f and 1 - (1 - f[3]) * math.clamp((to.Magnitude - f[1]) / (f[2] - f[1]), 0, 1) or 1
 	local damage = cfg.Damage * share * scale * (Combat.level(player, name).Damage or 1) * Upgrades.stat(player, "DamageMult")
 	local zone = Damage.zone(hit, hitPos)
-	if zone == "Head" or zone == "Weak" then
+	local head = zone == "Head" or zone == "Weak"
+	if head then
 		damage *= Damage.gunHead(cfg)
 	end
 	local zombie = Damage.zombieOf(hit)
 	local hum = zombie and zombie:FindFirstChildOfClass("Humanoid")
 	local alive = hum and hum.Health > 0
+	damage *= Elements.titan(player, name, zombie, hitPos) -- (Vault Cell tier III Titan)
 	Damage.apply(player, hit, damage, "bullet", hitPos, dir, Kill.knock(cfg), Elements.armour(player, name))
 	if alive and hum.Health <= 0 then
 		addKill(player, name)
+		Elements.killed(player, name, zombie, "bullet", head) -- (tier III kill perks)
 	elseif alive then
-		Elements.hit(player, name, zombie, damage) -- Vault Cell element (chill / arc / burn)
+		Elements.hit(player, name, zombie, damage, head) -- Vault Cell element (chill / arc / burn)
 	end
 	return true
 end
@@ -364,9 +369,11 @@ local function dealer(player, name, cfg)
 				amount *= Damage.gunHead(cfg)
 			end
 		end
+		amount *= Elements.titan(player, name, zombie, pos)
 		Damage.apply(player, part, amount * lvl, kind or "blast", pos, dir, nil, Elements.armour(player, name))
 		if hum.Health <= 0 then
 			addKill(player, name)
+			Elements.killed(player, name, zombie, kind or "blast")
 		else
 			Elements.hit(player, name, zombie, amount * lvl)
 		end
@@ -481,6 +488,13 @@ local function onFire(player, name, origin, shots)
 	if (origin - root.Position).Magnitude > slack then
 		ClientLog.reject(player, "origin")
 		return
+	end
+	do -- (Vault Cell tier III Cryo Lance: counts shots)
+		local s1 = shots[1]
+		local d1 = type(s1) == "table" and s1[1]
+		if typeof(d1) == "Vector3" and d1.Magnitude > 0.5 then
+			ElementPerks3.shot(player, name, origin, d1)
+		end
 	end
 	-- the shot for everyone else to see and hear (FX/Others): where each bullet / pellet ended up. Area guns only flash
 	-- there: their round / arc / gust (and its sound) comes on WeaponFX from Blast.
@@ -687,6 +701,7 @@ local function onMelee(player, name, hits, move)
 					end
 					if killed then
 						addKill(player, name)
+						Elements.killed(player, name, zombie, "knife")
 					end
 					if lodged then
 						stuck = true
@@ -816,6 +831,7 @@ local function onDowned(player)
 	if not player:GetAttribute("Downed") then
 		return
 	end
+	ElementPerks3.downed(player) -- (Vault Cell tier III Phoenix)
 	local start = starter(player)
 	local name = Combat.owns(player, start) and start or player:GetAttribute("Slot1")
 	local locked = player:GetAttribute("InVault")

@@ -854,4 +854,13 @@ task.spawn(function()
 	end
 end)
 
+-- the kit FX/PerkFX3 (tier III) builds on: same helpers, templates and dispatch table (fx[kind] = draw(data))
+PerkFX.kit = {
+	fx = fx, anim = anim, part = part, floorAt = floorAt, floorImage = floorImage, shockRing = shockRing, fit = fit,
+	flash = flash, chunks = chunks, iceChunk = iceChunk, spike = spike, sound = sound, near = near, keys = keys,
+	B = B, TEX = TEX, PUDDLE = PUDDLE, floorParams = floorParams, rng = rng,
+	C = { WHITE = WHITE, ICE = ICE, ICE_BODY = ICE_BODY, ICE_DEEP = ICE_DEEP, ELEC = ELEC, ELEC_BODY = ELEC_BODY, FIRE = FIRE,
+		FIRE_HOT = FIRE_HOT, FIRE_DEEP = FIRE_DEEP, METAL_HOT = METAL_HOT },
+}
+
 return PerkFX

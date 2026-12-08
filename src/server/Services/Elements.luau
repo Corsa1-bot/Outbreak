@@ -8,7 +8,8 @@
 -- Tier II perks that change these (user 2026-12-08): DeepFreeze (faster, longer freeze, BrittleUntil / Brittle read by
 -- Zombie/Damage, DeepUntil for the look, bosses slowed), Shatter (a freeze marks ShatterUntil / ShatterBy: dying frozen
 -- bursts, Services/ElementPerks), Chain (the arc jumps on), Scorch (longer burn that grows; attr Heat 0-1 for the look),
--- Wildfire (a burn spreads). The rest live in Services/ElementPerks.
+-- Wildfire (a burn spreads). The rest live in Services/ElementPerks. Tier III (user 2026-12-09): Services/ElementPerks3,
+-- fed from here: Elements.killed (every kill a gun / perk lands), hit, the arc (Tesla), freeze (Absolute Zero's mark).
 -- Client looks: FX/ElementFX (tracers, impacts, arcs), FX/PerkFX (tier II), World/ElementStatus (frost, ice, flames).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,6 +21,7 @@ local Gunsmith = require(ReplicatedStorage.Shared.Modules.Gunsmith)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Damage = require(script.Parent.Parent.Zombie.Damage)
 local Perks = require(script.Parent.ElementPerks)
+local Perks3 = require(script.Parent.ElementPerks3)
 
 local E = Vault.Effects
 local P = Vault.Perk2
@@ -55,12 +57,48 @@ end
 
 -- how much more armour lets through for this gun (Damage.apply's armour)
 function Elements.armour(player: Player, gun: string): number?
-	return Elements.of(player, gun) == "Metal" and E.Metal.Armour or nil
+	return Perks3.armour(player, gun) or (Elements.of(player, gun) == "Metal" and E.Metal.Armour or nil)
 end
 
-function Elements.credit(player: Player, gun: string, hum: Humanoid, before: number)
-	if before > 0 and hum.Health <= 0 and Elements.onKill then
-		Elements.onKill(player, gun)
+-- tier III Titan: the damage multiplier on this zombie (Services/Combat, before Damage.apply)
+function Elements.titan(player: Player, gun: string, zombie: Model?, pos: Vector3?): number
+	return Perks3.titan(player, gun, zombie, pos)
+end
+
+-- a zombie this gun just killed (Services/Combat for bullets / blasts / blades, credit below for perk damage), before
+-- its attrs clear: the tier III kill perks (Absolute Zero by the freezer's mark, Inferno by the burn's owner)
+function Elements.killed(player: Player?, gun: string?, zombie: Model, kind: string, head: boolean?)
+	local part = body(zombie)
+	if not part then
+		return
+	end
+	local t = now()
+	local info = { pos = part.Position, kind = kind, head = head, frozen = (zombie:GetAttribute("FrozenUntil") or 0) > t }
+	if info.frozen and (zombie:GetAttribute("ZeroUntil") or 0) > t then
+		local by = Players:GetPlayerByUserId(zombie:GetAttribute("ZeroBy") or 0)
+		local g = zombie:GetAttribute("ZeroGun")
+		zombie:SetAttribute("ZeroUntil", nil)
+		if by and type(g) == "string" then
+			Perks3.zero(by, g, zombie, info.pos)
+		end
+	end
+	local b = burning[zombie]
+	if b and (zombie:GetAttribute("BurnUntil") or 0) > t and b.by.Parent then
+		Perks3.inferno(b.by, b.gun, zombie, info.pos)
+	end
+	if player and gun then
+		Perks3.kill(player, gun, zombie, info)
+	end
+end
+
+function Elements.credit(player: Player, gun: string, hum: Humanoid, before: number, zombie: Model?, kind: string?)
+	if before > 0 and hum.Health <= 0 then
+		if Elements.onKill then
+			Elements.onKill(player, gun)
+		end
+		if zombie then
+			Elements.killed(player, gun, zombie, kind or "perk")
+		end
 	end
 end
 
@@ -74,7 +112,7 @@ function Elements.hurt(player: Player, gun: string, zombie: Model, amount: numbe
 	local dir = from and (part.Position - from) or Vector3.zero
 	Damage.apply(player, part, amount / TORSO, kind, part.Position, dir.Magnitude > 0.01 and dir.Unit or Vector3.zAxis, nil,
 		Elements.armour(player, gun))
-	Elements.credit(player, gun, hum, before)
+	Elements.credit(player, gun, hum, before, zombie, kind)
 end
 
 -- live zombies within r of pos (not `except`), nearest first, at most max
@@ -125,6 +163,11 @@ function Elements.freeze(zombie: Model, time: number?, player: Player?, gun: str
 		zombie:SetAttribute("ShatterUntil", t + time)
 		zombie:SetAttribute("ShatterBy", player.UserId)
 		zombie:SetAttribute("ShatterGun", gun)
+	end
+	if player and Perks3.marks(player, gun) then -- (tier III Absolute Zero: dying frozen freezes the neighbours)
+		zombie:SetAttribute("ZeroUntil", t + time)
+		zombie:SetAttribute("ZeroBy", player.UserId)
+		zombie:SetAttribute("ZeroGun", gun)
 	end
 	if not chilled[zombie] then
 		chilled[zombie] = { stackAt = t }
@@ -189,7 +232,7 @@ local function arc(player: Player, gun: string, zombie: Model, amount: number)
 		arcAt[player] = clock
 		seen[best] = true
 		Remotes.get("ZombieFX"):FireAllClients({ kind = "Arc", from = from, to = to, a = cur, b = best, chain = chain and i or nil })
-		Elements.hurt(player, gun, best, amount * share, "arc", from.Position)
+		Elements.hurt(player, gun, best, amount * share * Perks3.tesla(player, gun, best), "arc", from.Position)
 		share *= P.Chain.Falloff
 		cur = best
 	end
@@ -223,8 +266,8 @@ function Elements.burn(player: Player, gun: string, zombie: Model, amount: numbe
 	Elements.ignite(player, gun, zombie, amount * share / time)
 end
 
--- a hit landed: zombie = its model, amount = the hit's damage before the body-zone multiplier
-function Elements.hit(player: Player, gun: string, zombie: Model?, amount: number)
+-- a hit landed: zombie = its model, amount = the hit's damage before the body-zone multiplier, head = a headshot
+function Elements.hit(player: Player, gun: string, zombie: Model?, amount: number, head: boolean?)
 	local el = Elements.of(player, gun)
 	local hum = el and alive(zombie)
 	if not hum or not zombie then
@@ -238,6 +281,9 @@ function Elements.hit(player: Player, gun: string, zombie: Model?, amount: numbe
 		Elements.burn(player, gun, zombie, amount)
 	end
 	Perks.hit(player, gun, zombie, amount)
+	if alive(zombie) then
+		Perks3.hit(player, gun, zombie, amount, head, el)
+	end
 end
 
 -- Wildfire: a burning zombie lights its neighbours (not burning yet) once per Tick, Depth jumps from the first one
@@ -323,7 +369,7 @@ RunService.Heartbeat:Connect(function(dt)
 			local side = Vector3.new(math.random() - 0.5, 0, math.random() - 0.5)
 			Damage.apply(b.by, part, b.dps * grow * E.Fire.Tick / TORSO, "burn", part.Position,
 				side.Magnitude > 0.01 and side.Unit or Vector3.xAxis, nil, 100)
-			Elements.credit(b.by, b.gun, hum, before)
+			Elements.credit(b.by, b.gun, hum, before, zombie, "burn")
 			if alive(zombie) then
 				spread(zombie, b, part, t)
 			end
@@ -336,4 +382,5 @@ Players.PlayerRemoving:Connect(function(p)
 end)
 
 Perks.bind(Elements)
+Perks3.bind(Elements)
 return Elements

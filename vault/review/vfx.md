@@ -18,3 +18,4 @@ Numbers first (time every capture from the effect's own start attr, e.g. the mac
 - V15 Rapid-fire effects: every per-shot layer (trail, muzzle bit, sound) checked at full fire rate: trail gone in <= ~0.2 s, nothing stacking into a smear or drone, no black squares on particles.
 - V16 Impacts: freeze-frame captures at ~0.1 / 0.25 s (emitter TimeScale 0): each layer animates (flipbook frames change), size fits the weapon (bullet hit ~1 stud), photographic not toon, nothing dark on a body.
 - V17 Multi-round guns (burst, shotgun, full-auto): count tracers per trigger pull = 1, on the crosshair line.
+- V18 Gun element dressing: tools/review/dress_float.luau = 0 floating (stacked icicles / drips count as attached); each element distinct on the same gun at tier III in first person; nothing darker than the gun body; dress pieces ride their moving part (mag drops on reload, pump, cylinder).

@@ -249,8 +249,20 @@ end
 
 -- the radius a flat floor graphic can have round `floor` before the ground steps away from it (> 0.5 studs up or down:
 -- a flat disc floated over a ditch / sank into a rise, review 2026-12-08)
--- (0 = not even 1.5 studs fit: skip the disc, keep the rest)
-local function fit(floor: Vector3, r: number): number
+-- (0 = not even 1.5 studs fit: skip the disc, keep the rest). The height is the median of the ground 1.5 studs round,
+-- not the point itself: a pebble under the centre (+0.6) skipped every Nova disc at the bench (2026-12-08). Returns the
+-- radius and the floor to draw on.
+local function fit(floor: Vector3, r: number): (number, Vector3)
+	local ys = {}
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		table.insert(ys, (floorAt(floor + Vector3.new(math.cos(a), 0, math.sin(a)) * 1.5, 3)).Y)
+	end
+	table.sort(ys)
+	local mid = (ys[4] + ys[5]) / 2
+	if math.abs(mid - floor.Y) > 0.5 then
+		floor = Vector3.new(floor.X, mid, floor.Z)
+	end
 	local keep = 0
 	local radii = { 1.5, 2.5 }
 	for _, f in { 0.35, 0.6, 0.85, 1 } do
@@ -266,12 +278,12 @@ local function fit(floor: Vector3, r: number): number
 			local a = i / 8 * math.pi * 2
 			local at = floorAt(floor + Vector3.new(math.cos(a), 0, math.sin(a)) * rad, 3)
 			if math.abs(at.Y - floor.Y) > 0.5 then
-				return keep
+				return keep, floor
 			end
 		end
 		keep = rad
 	end
-	return keep
+	return keep, floor
 end
 
 -- a light that flashes and dies; flicker > 0 strobes it
@@ -379,12 +391,12 @@ function fx.Shatter(d)
 	Fx.burst(B.mist, pos, Vector3.yAxis, 5)
 	Fx.burst(B.flakes, pos, Vector3.yAxis, 22)
 	chunks(pos, 9, iceChunk, 22)
-	local fr = fit(floor, r)
+	local fr, flat = fit(floor, r)
 	if fr >= 1 then
-		floorImage(floor, n, TEX.floorIce, ICE:Lerp(WHITE, 0.3), 0.5, math.min(r * 0.65, fr), 0.25, 2.4, 1.4, 1.2, 4)
+		floorImage(flat, n, TEX.floorIce, ICE:Lerp(WHITE, 0.3), 0.5, math.min(r * 0.65, fr), 0.25, 2.4, 1.4, 1.2, 4)
 	end
-	shockRing(floor, n, ICE_BODY, 2.4, 0.5, fr, 0.45)
-	shockRing(floor, n, WHITE, 1.6, 0.3, fr * 0.55, 0.3)
+	shockRing(flat, n, ICE_BODY, 2.4, 0.5, fr, 0.45)
+	shockRing(flat, n, WHITE, 1.6, 0.3, fr * 0.55, 0.3)
 	for i = 0, 5 do
 		local a = i / 6 * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
 		local at, an = floorAt(floor + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(2, 3.5), 2)
@@ -415,12 +427,12 @@ function fx.Nova(d)
 	end
 	local r, fr = tonumber(d.radius) or 14, tonumber(d.freeze) or 7
 	local floor, n = floorAt(pos, 0.5)
-	local rr = fit(floor, r)
+	local rr, flat = fit(floor, r)
 	if rr >= 1 then
-		floorImage(floor, n, TEX.floorIce, ICE:Lerp(WHITE, 0.4), 1, rr, 0.35, 3.2, 1.6, 1.3, 3)
+		floorImage(flat, n, TEX.floorIce, ICE:Lerp(WHITE, 0.4), 1, rr, 0.35, 3.2, 1.6, 1.3, 3)
 	end
-	shockRing(floor, n, ICE_BODY, 2.6, 0.5, rr, 0.5)
-	shockRing(floor, n, WHITE, 1.8, 0.4, math.min(fr, rr), 0.28)
+	shockRing(flat, n, ICE_BODY, 2.6, 0.5, rr, 0.5)
+	shockRing(flat, n, WHITE, 1.8, 0.4, math.min(fr, rr), 0.28)
 	Fx.burst(B.iceFlare, floor + n * 1.5, n, 1)
 	Fx.burst(B.glints, floor + n, n, 16)
 	-- the spike ring at the freeze radius, a looser ring further out; they rise in a wave from the front
@@ -460,11 +472,11 @@ function fx.Discharge(d)
 	Fx.burst(B.elecMotes, pos, Vector3.yAxis, 14)
 	Fx.burst(kit.arcs, pos, Vector3.yAxis, 3)
 	Fx.burst(B.elecSmoke, floor + n, n, 3)
-	local fr = fit(floor, r)
+	local fr, flat = fit(floor, r)
 	if fr >= 1 then
-		floorImage(floor, n, TEX.floorElectric, ELEC:Lerp(WHITE, 0.2), 1, math.min(r * 0.7, fr), 0.12, 0.9, 0.6, 2.4, 40)
+		floorImage(flat, n, TEX.floorElectric, ELEC:Lerp(WHITE, 0.2), 1, math.min(r * 0.7, fr), 0.12, 0.9, 0.6, 2.4, 40)
 	end
-	shockRing(floor, n, ELEC_BODY, 3, 0.5, fr, 0.35)
+	shockRing(flat, n, ELEC_BODY, 3, 0.5, fr, 0.35)
 	flash(pos, ELEC_BODY, 10, 1.8, 0.4, 0.7) -- (6 / 26, then 2.6 / 16 + the bolt lamp, flooded the street violet)
 	local first = true
 	if type(d.targets) == "table" then

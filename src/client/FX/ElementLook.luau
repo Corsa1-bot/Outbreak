@@ -8,6 +8,9 @@
 --   (pieces, no particles). Re-apply after Skin.apply / AttachModels: it clears its own folder first.
 -- Each piece rides the gun's main part it sits on (Handle / Slide / Bolt / Mag, picked once per gun in the SOURCE model
 -- ReplicatedStorage.Models.Weapons.<gun>, which is in kit space), so it follows the slide and drops with the mag.
+-- Fire + Electric have NO added pieces (user 2026-12-08: orange blobs / purple strips glued on "doesn't make any sense";
+-- lessons/vfx): Fire heats the gun's OWN parts (dull red -> orange glow at the muzzle, bronze further back, shimmer,
+-- embers), Electric throws small jagged arcs between real metal edges across air gaps. Both spread back per tier.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -47,17 +50,6 @@ local LOOK = {
 	Ice = { ICE, 0.35, rgb(120, 196, 255), 0.25 },
 	IceDeep = { ICE, 0.2, rgb(58, 150, 240), 0.3 },
 	Glint = { NEON, 0, rgb(244, 251, 255) },
-	-- Fire
-	Char = { SMOOTH, 0, rgb(64, 40, 28), 0.05 }, -- soot-brown: near-black char vanished on the dark guns
-	Ember = { NEON, 0, rgb(255, 96, 20) },
-	Heat = { NEON, 0, rgb(255, 196, 96) },
-	Temper = { SMOOTH, 0, rgb(58, 72, 140), 0.3 },
-	Gold = { SMOOTH, 0, rgb(200, 160, 72), 0.3 },
-	-- Electric
-	Coil = { SMOOTH, 0, rgb(184, 112, 50), 0.3 },
-	Insul = { SMOOTH, 0, rgb(30, 27, 46), 0 },
-	Volt = { NEON, 0, rgb(132, 82, 255) },
-	VoltHot = { NEON, 0, rgb(226, 212, 255) },
 	-- Metal
 	Chrome = { SMOOTH, 0, rgb(226, 232, 238), 0.5 },
 	Plate = { SMOOTH, 0, rgb(138, 145, 156), 0.3 }, -- lighter than the guns' gunmetal or the armour reads as nothing
@@ -99,29 +91,6 @@ local LIVING = {
 			RotSpeed = NumberRange.new(-30, 30), EmissionDirection = Enum.NormalId.Bottom }), { 2, 4, 7 } },
 		Glint = { glint(rgb(235, 248, 255), 0.035, 0.45), { 0.6, 1.4, 2.6 } },
 	},
-	Fire = {
-		-- small licking flames: a flame puff sheet, tiny, rising fast and dying
-		Flame = { Fx.emitter({ Texture = TEX.firePuff, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 1,
-			LightInfluence = 0, Color = ColorSequence.new(rgb(255, 150, 60), rgb(255, 80, 20)), Size = keys(0, 0.03, 0.4, 0.07, 1, 0.02),
-			Transparency = keys(0, 0.3, 0.7, 0.5, 1, 1), Lifetime = NumberRange.new(0.25, 0.4), Speed = NumberRange.new(0.1, 0.25),
-			SpreadAngle = Vector2.new(15, 15), Acceleration = Vector3.new(0, 0.8, 0), Rotation = NumberRange.new(-20, 20),
-			EmissionDirection = Enum.NormalId.Top }), { 3, 6, 10 } },
-		Ember = { Fx.emitter({ Texture = TEX.streak, LightEmission = 1, LightInfluence = 0, Brightness = 2,
-			Color = ColorSequence.new(rgb(255, 210, 120), rgb(255, 90, 20)), Size = keys(0, 0.008, 1, 0),
-			Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(0.25, 0.6), SpreadAngle = Vector2.new(35, 35),
-			Acceleration = Vector3.new(0, 0.3, 0), Drag = 1.5, Orientation = Enum.ParticleOrientation.VelocityParallel,
-			EmissionDirection = Enum.NormalId.Top }), { 1, 2.5, 5 } },
-		Smoke = { Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0,
-			LightInfluence = 0.6, Color = ColorSequence.new(rgb(70, 62, 56)), Size = keys(0, 0.04, 1, 0.22),
-			Transparency = keys(0, 1, 0.25, 0.75, 1, 1), Lifetime = NumberRange.new(0.9, 1.4), Speed = NumberRange.new(0.08, 0.2),
-			SpreadAngle = Vector2.new(20, 20), Acceleration = Vector3.new(0, 0.35, 0), Drag = 1, Rotation = NumberRange.new(0, 360),
-			RotSpeed = NumberRange.new(-25, 25), EmissionDirection = Enum.NormalId.Top }), { 1, 2, 3.5 } },
-	},
-	Electric = {
-		Spark = { Fx.emitter({ Texture = TEX.sparkle, LightEmission = 1, LightInfluence = 0, Color = ColorSequence.new(rgb(214, 196, 255)),
-			Size = keys(0, 0.04, 1, 0), Lifetime = NumberRange.new(0.06, 0.12), Speed = NumberRange.new(0, 0.1),
-			Rotation = NumberRange.new(0, 360), LockedToPart = true }), { 2, 4, 7 } },
-	},
 	Metal = {
 		Filings = { Fx.emitter({ Texture = TEX.flake, LightEmission = 0, LightInfluence = 1, Color = ColorSequence.new(rgb(60, 64, 72)),
 			Size = keys(0, 0.012, 1, 0.008), Lifetime = NumberRange.new(0.6, 1), Speed = NumberRange.new(0.03, 0.08),
@@ -130,11 +99,9 @@ local LIVING = {
 		Shine = { glint(rgb(255, 255, 255), 0.04, 0.35), { 0.6, 1.4, 2.6 } },
 	},
 }
--- Electric arcs: kit marker pairs ArcA<n> / ArcB<n>; a tiny flickering beam jumps between one pair at a time
-local ARC = { Electric = { color = rgb(196, 170, 255), gap = { { 0.5, 1.2 }, { 0.25, 0.7 }, { 0.12, 0.4 } } } }
 -- a faint light from tier II on your own gun (lights the hand + gun: the dress reads at normal FOV), per tier
 -- range, brightness; colour per element. Not on teammates' guns (lite).
-local GLOW = { Ice = rgb(150, 205, 255), Fire = rgb(255, 140, 60), Electric = rgb(150, 110, 255) }
+local GLOW = { Ice = rgb(150, 205, 255) }
 local GLOW_TIER = { nil, { 2.5, 0.5 }, { 3.5, 0.9 } }
 
 ----------------------------------------------------------------------------------------------------------------------
@@ -230,12 +197,23 @@ local function plan(gun: string, element: string)
 end
 
 ----------------------------------------------------------------------------------------------------------------------
-local live = {} -- model -> { emitters }
+local live = setmetatable({}, { __mode = "k" }) -- model -> { tints = { {part, color, material, refl, set} } }
+
+local function same(a: Color3, b: Color3)
+	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.01
+end
 
 local function clear(model: Model)
 	local f = model:FindFirstChild(FOLDER)
 	if f then
 		f:Destroy()
+	end
+	-- heat tint back off, unless a skin re-coloured the part since (then the skin's colour stays)
+	local l = live[model]
+	for _, t in l and l.tints or {} do
+		if t[1].Parent and same(t[1].Color, t[5]) then
+			t[1].Color, t[1].Material, t[1].Reflectance = t[2], t[3], t[4]
+		end
 	end
 	live[model] = nil
 end
@@ -273,12 +251,447 @@ local function makePiece(e, main: BasePart, k: number, parent: Instance)
 	p.Parent = parent
 end
 
+----------------------------------------------------------------------------------------------------------------------
+-- Fire + Electric: built from the gun's own geometry (source model, kit space: grip origin, muzzle toward -Z).
+-- f = 0 at the muzzle .. 1 at the back. Tier reach: how far back the effect goes (I front quarter, II 60%, III whole gun).
+local REACH = { 0.25, 0.6, 1 }
+local rng = Random.new()
+
+-- per gun (cached): visible parts with their f + z length, top points along the gun, the muzzle, and arc pairs:
+-- two exposed edge points on DIFFERENT parts, 4-20% of the gun apart, with air between them (the arc jumps a gap)
+local geos = {}
+local function extent(cf: CFrame, s: Vector3): Vector3
+	local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
+	return Vector3.new(math.abs(r.X) * s.X + math.abs(u.X) * s.Y + math.abs(l.X) * s.Z,
+		math.abs(r.Y) * s.X + math.abs(u.Y) * s.Y + math.abs(l.Y) * s.Z,
+		math.abs(r.Z) * s.X + math.abs(u.Z) * s.Y + math.abs(l.Z) * s.Z)
+end
+local function inside(parts, at: Vector3, margin: number, except: BasePart?): boolean
+	for _, q in parts do
+		if q ~= except then
+			local l = q.CFrame:PointToObjectSpace(at)
+			local h = q.Size / 2 - Vector3.one * margin
+			if math.abs(l.X) < h.X and math.abs(l.Y) < h.Y and math.abs(l.Z) < h.Z then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function geo(gun: string)
+	if geos[gun] ~= nil then
+		return geos[gun]
+	end
+	local src = sourceModel(gun)
+	if not src then
+		geos[gun] = false
+		return false
+	end
+	local parts = {}
+	for _, p in src:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 0.5 and ownerOf(src, p) then
+			table.insert(parts, p)
+		end
+	end
+	local muzzle = src:FindFirstChild("Muzzle", true)
+	local zFront, zBack = math.huge, -math.huge
+	for _, p in parts do
+		local e = extent(p.CFrame, p.Size)
+		zFront, zBack = math.min(zFront, p.Position.Z - e.Z / 2), math.max(zBack, p.Position.Z + e.Z / 2)
+	end
+	if muzzle and muzzle:IsA("Attachment") then
+		zFront = math.max(zFront, math.min(muzzle.WorldPosition.Z, zBack - 0.1))
+	end
+	local len = math.max(zBack - zFront, 0.1)
+	local function fOf(z: number)
+		return math.clamp((z - zFront) / len, 0, 1)
+	end
+	local function tierOf(f: number)
+		return f <= REACH[1] and 1 or f <= REACH[2] and 2 or 3
+	end
+	local function point(at: Vector3, near: BasePart?)
+		local main = near and ownerOf(src, near) or nearestMain(src, at, nil)
+		return main and { main = main.Name, rel = main.CFrame:PointToObjectSpace(at), f = fOf(at.Z), tier = tierOf(fOf(at.Z)) }
+	end
+	local g = { len = len, zFront = zFront, tops = {}, pairs = {} }
+	g.muzzle = point(Vector3.new(0, muzzle and muzzle.WorldPosition.Y or 0, zFront), nil)
+	if not g.muzzle then
+		geos[gun] = false
+		return false
+	end
+	-- the top of the gun at 8 stations front to back (smoke / shimmer rises from here)
+	for i = 1, 8 do
+		local z = zFront + len * (i - 0.5) / 8
+		local best, bestP = -math.huge, nil
+		for _, p in parts do
+			local e = extent(p.CFrame, p.Size)
+			if math.abs(p.Position.Z - z) <= e.Z / 2 and p.Position.Y + e.Y / 2 > best then
+				best, bestP = p.Position.Y + e.Y / 2, p
+			end
+		end
+		if bestP then
+			table.insert(g.tops, point(Vector3.new(bestP.Position.X, best, z), bestP))
+		end
+	end
+	-- exposed edge points: box corners, cylinder rims (balls / wedges skipped)
+	local edges = {}
+	for _, p in parts do
+		local h = p.Size / 2
+		if p.ClassName ~= "Part" or math.min(h.X, h.Y, h.Z) < 0.004 then
+			continue
+		end
+		local local_ = {}
+		if p.Shape == Enum.PartType.Cylinder then
+			local r = math.min(h.Y, h.Z)
+			for _, x in { -h.X, h.X } do
+				for _, v in { Vector3.new(x, r, 0), Vector3.new(x, -r, 0), Vector3.new(x, 0, r), Vector3.new(x, 0, -r) } do
+					table.insert(local_, v)
+				end
+			end
+		elseif p.Shape == Enum.PartType.Block then
+			for _, x in { -1, 1 } do
+				for _, y in { -1, 1 } do
+					for _, z in { -1, 1 } do
+						table.insert(local_, Vector3.new(x * h.X, y * h.Y, z * h.Z))
+					end
+				end
+			end
+		end
+		for _, v in local_ do
+			local at = p.CFrame:PointToWorldSpace(v)
+			if not inside(parts, at, 0.002, p) then
+				table.insert(edges, { at = at, part = p })
+			end
+		end
+	end
+	for i = #edges, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		edges[i], edges[j] = edges[j], edges[i]
+	end
+	local lo, hi = 0.04 * len, 0.2 * len
+	for i = 1, #edges do
+		local a = edges[i]
+		for j = i + 1, #edges do
+			local b = edges[j]
+			local d = (a.at - b.at).Magnitude
+			if b.part ~= a.part and d >= lo and d <= hi then
+				local mid = (a.at + b.at) / 2
+				if not inside(parts, mid, 0, nil) and not inside(parts, a.at:Lerp(b.at, 0.25), 0, nil)
+					and not inside(parts, a.at:Lerp(b.at, 0.75), 0, nil) then
+					local pa, pb = point(a.at, a.part), point(b.at, b.part)
+					if pa and pb then
+						table.insert(g.pairs, { pa, pb, tier = math.max(pa.tier, pb.tier) })
+						break -- one partner per edge point: arcs spread over the whole gun
+					end
+				end
+			end
+		end
+		if #g.pairs >= 90 then
+			break
+		end
+	end
+	geos[gun] = g
+	return g
+end
+
+-- world position of a geo point on THIS model (main part found by name, scaled like the pieces)
+local function mainScale(model: Model, src: Model?, name: string)
+	local m, sm = model:FindFirstChild(name), src and src:FindFirstChild(name)
+	if m and m:IsA("BasePart") and sm and sm:IsA("BasePart") then
+		return m, m.Size.Magnitude / math.max(sm.Size.Magnitude, 1e-4)
+	end
+	return nil, 1
+end
+local function attachAt(model: Model, src: Model?, pt, name: string, list)
+	local m, k = mainScale(model, src, pt.main)
+	if not m then
+		return nil
+	end
+	local a = Instance.new("Attachment")
+	a.Name = name
+	a.Position = pt.rel * k
+	a.Parent = m
+	table.insert(list, a)
+	return a, k
+end
+
+-- Fire -----------------------------------------------------------------------------------------------------------------
+-- heat h (1 = muzzle tip at tier III): >= 0.55 the metal glows (Neon, dull red -> orange: a dark Neon colour = a dim
+-- glow), 0.12-0.55 it discolours toward heat bronze, below that it is untouched
+local function heatLook(h: number): (Color3?, Enum.Material?, number)
+	if h >= 0.55 then
+		return rgb(80, 16, 6):Lerp(rgb(255, 96, 28), ((h - 0.55) / 0.45) ^ 1.4), NEON, 1
+	elseif h > 0.12 then
+		local t = (h - 0.12) / 0.43
+		return rgb(104, 80, 60):Lerp(rgb(138, 60, 34), t), nil, 0.3 + 0.5 * t
+	end
+	return nil, nil, 0
+end
+local PEAK = { 0.8, 0.92, 1 }
+local FIRE = {
+	smoke = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.1,
+		LightInfluence = 0.6, Color = ColorSequence.new(rgb(120, 104, 96)), Size = keys(0, 0.03, 1, 0.2),
+		Transparency = keys(0, 1, 0.3, 0.82, 1, 1), Lifetime = NumberRange.new(0.8, 1.3), Speed = NumberRange.new(0.06, 0.16),
+		SpreadAngle = Vector2.new(12, 12), Acceleration = Vector3.new(0, 0.4, 0), Drag = 1, Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-25, 25), EmissionDirection = Enum.NormalId.Top }),
+	ember = Fx.emitter({ Texture = TEX.streak, LightEmission = 1, LightInfluence = 0, Brightness = 2,
+		Color = ColorSequence.new(rgb(255, 214, 130), rgb(255, 90, 20)), Size = keys(0, 0.007, 1, 0),
+		Lifetime = NumberRange.new(0.35, 0.7), Speed = NumberRange.new(0.2, 0.5), SpreadAngle = Vector2.new(50, 50),
+		Acceleration = Vector3.new(0, 0.35, 0), Drag = 1.5, Orientation = Enum.ParticleOrientation.VelocityParallel,
+		EmissionDirection = Enum.NormalId.Top }),
+	flame = Fx.emitter({ Texture = TEX.firePuff, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 1,
+		LightInfluence = 0, Color = ColorSequence.new(rgb(255, 160, 70), rgb(255, 80, 20)), Size = keys(0, 0.02, 0.4, 0.05, 1, 0.015),
+		Transparency = keys(0, 0.35, 0.7, 0.55, 1, 1), Lifetime = NumberRange.new(0.2, 0.32), Speed = NumberRange.new(0.08, 0.2),
+		SpreadAngle = Vector2.new(15, 15), Acceleration = Vector3.new(0, 0.7, 0), Rotation = NumberRange.new(-20, 20),
+		EmissionDirection = Enum.NormalId.Top }),
+}
+local function applyFire(model: Model, gun: string, tier: number, lite: boolean?, folder: Folder)
+	local g, src = geo(gun), sourceModel(gun)
+	if not g or not src then
+		return
+	end
+	local reach, peak, tints = REACH[tier], PEAK[tier], {}
+	for _, p in model:GetDescendants() do
+		if not p:IsA("BasePart") or p.Transparency > 0.05 or p:GetAttribute("NoSkin") or p:IsDescendantOf(folder) then
+			continue
+		end
+		local main = p
+		while main.Parent ~= model and main.Parent do
+			main = main.Parent :: any
+		end
+		local sm = src:FindFirstChild(main.Name)
+		if not (main:IsA("BasePart") and sm and sm:IsA("BasePart")) then
+			continue
+		end
+		local k = main.Size.Magnitude / math.max(sm.Size.Magnitude, 1e-4)
+		-- the part's centre + length along the gun, in kit space
+		local at = sm.CFrame:PointToWorldSpace(main.CFrame:PointToObjectSpace(p.Position) / k)
+		local rot = sm.CFrame.Rotation * main.CFrame.Rotation:Inverse() * p.CFrame.Rotation
+		local zLen = extent(rot, p.Size / k).Z
+		local f = math.clamp((at.Z - g.zFront) / g.len, 0, 1)
+		local h = math.clamp(1 - f / reach, 0, 1) * peak
+		if zLen > 0.35 * g.len then
+			h = math.min(h, 0.5) -- a long barrel / body part never glows whole
+		end
+		local color, mat, w = heatLook(h)
+		if color then
+			local set = mat and color or p.Color:Lerp(color, w)
+			table.insert(tints, { p, p.Color, p.Material, p.Reflectance, set })
+			p.Color = set
+			if mat then
+				p.Material, p.Reflectance = mat, 0
+			else
+				p.Reflectance = math.max(p.Reflectance, 0.12)
+			end
+		end
+	end
+	live[model].tints = tints
+	if lite or Quality.scale() < 0.5 then
+		return
+	end
+	local atts = {}
+	-- embers off the muzzle, a small flame lick at III; heat haze off the top of the hot part of the gun
+	local m = attachAt(model, src, g.muzzle, "Heat", atts)
+	if m then
+		local e = FIRE.ember:Clone()
+		e.Rate, e.Enabled, e.Parent = ({ 1.5, 3, 5 })[tier], true, m
+		if tier == 3 then
+			local fl = FIRE.flame:Clone()
+			fl.Rate, fl.Enabled, fl.Parent = 5, true, m
+		end
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness, l.Shadows = rgb(255, 120, 50), ({ 1.6, 2.4, 3.2 })[tier], ({ 0.35, 0.6, 0.9 })[tier], false
+		l.Parent = m
+		task.spawn(function()
+			while l.Parent and folder.Parent do
+				l.Brightness = ({ 0.35, 0.6, 0.9 })[tier] * rng:NextNumber(0.8, 1.1)
+				task.wait(rng:NextNumber(0.06, 0.14))
+			end
+		end)
+	end
+	for _, pt in g.tops do
+		if pt.f <= reach then
+			local a = attachAt(model, src, pt, "Haze", atts)
+			if a then
+				local s = FIRE.smoke:Clone()
+				s.Rate, s.Enabled, s.Parent = (1 - pt.f / reach) * ({ 1.2, 2, 3 })[tier] + 0.3, true, a
+			end
+		end
+	end
+	folder.Destroying:Connect(function()
+		for _, a in atts do
+			a:Destroy()
+		end
+	end)
+end
+
+-- Electric ---------------------------------------------------------------------------------------------------------------
+local VOLT_CORE, VOLT_HALO = rgb(246, 242, 255), rgb(150, 110, 255)
+local ARC_GAP = { { 0.35, 0.9 }, { 0.15, 0.45 }, { 0.05, 0.22 } }
+local SPARK = Fx.emitter({ Texture = TEX.sparkle, LightEmission = 1, LightInfluence = 0, Color = ColorSequence.new(rgb(220, 205, 255)),
+	Size = keys(0, 0.03, 1, 0), Lifetime = NumberRange.new(0.06, 0.12), Speed = NumberRange.new(0, 0.15),
+	Rotation = NumberRange.new(0, 360), LockedToPart = true })
+local SEGS = 5
+
+-- one arc object: SEGS beams (white core + violet halo) over SEGS+1 attachments, re-formed ~30x a second while it lives
+local function newArc(holder: BasePart)
+	local arc = { atts = {}, cores = {}, halos = {} }
+	for i = 0, SEGS do
+		local a = Instance.new("Attachment")
+		a.Parent = holder
+		arc.atts[i] = a
+	end
+	for i = 1, SEGS do
+		for _, which in { "halos", "cores" } do
+			local b = Instance.new("Beam")
+			b.Attachment0, b.Attachment1 = arc.atts[i - 1], arc.atts[i]
+			b.FaceCamera, b.Segments = true, 1
+			b.LightEmission, b.LightInfluence = 1, 0
+			b.Color = ColorSequence.new(which == "cores" and VOLT_CORE or VOLT_HALO)
+			b.Brightness = which == "cores" and 2 or 1.5
+			b.Transparency = NumberSequence.new(which == "cores" and 0 or 0.55)
+			b.ZOffset = which == "cores" and 0.1 or 0
+			b.Enabled = false
+			b.Parent = holder
+			table.insert(arc[which], b)
+		end
+	end
+	local sp = SPARK:Clone()
+	sp.Rate, sp.Parent = 0, arc.atts[0]
+	local sp2 = SPARK:Clone()
+	sp2.Rate, sp2.Parent = 0, arc.atts[SEGS]
+	arc.sparks = { sp, sp2 }
+	return arc
+end
+
+local function fireArc(arc, model: Model, src: Model, pair, light: PointLight?)
+	local ma, ka = mainScale(model, src, pair[1].main)
+	local mb, kb = mainScale(model, src, pair[2].main)
+	if not ma or not mb then
+		return
+	end
+	for i = 0, SEGS do
+		arc.atts[i].Parent = ma
+	end
+	local die = os.clock() + rng:NextNumber(0.07, 0.15)
+	local w = 0.0045 * ka
+	local first = true
+	while os.clock() < die and ma.Parent and mb.Parent do
+		local a = ma.CFrame:PointToWorldSpace(pair[1].rel * ka)
+		local b = mb.CFrame:PointToWorldSpace(pair[2].rel * kb)
+		local d = b - a
+		local amp = d.Magnitude * 0.22
+		for i = 0, SEGS do
+			local f = i / SEGS
+			local off = Vector3.zero
+			if i > 0 and i < SEGS then
+				local v = rng:NextUnitVector()
+				off = (v - d.Unit * v:Dot(d.Unit)) * amp * math.sin(math.pi * f) * rng:NextNumber(0.4, 1)
+			end
+			arc.atts[i].Position = ma.CFrame:PointToObjectSpace(a + d * f + off)
+		end
+		local flash = rng:NextNumber(0.7, 1.2)
+		for i = 1, SEGS do
+			arc.cores[i].Width0, arc.cores[i].Width1, arc.cores[i].Enabled = w * flash, w * flash, true
+			arc.halos[i].Width0, arc.halos[i].Width1, arc.halos[i].Enabled = w * 3.2 * flash, w * 3.2 * flash, true
+		end
+		if first then
+			first = false
+			arc.sparks[1]:Emit(2)
+			arc.sparks[2]:Emit(3)
+		end
+		if light then
+			light.Brightness = 0.9 * flash
+		end
+		task.wait(1 / 30)
+	end
+	for i = 1, SEGS do
+		arc.cores[i].Enabled, arc.halos[i].Enabled = false, false
+	end
+	if light then
+		light.Brightness = 0.15
+	end
+end
+
+local function applyElectric(model: Model, gun: string, tier: number, lite: boolean?, folder: Folder)
+	local g, src = geo(gun), sourceModel(gun)
+	if not g or not src or Quality.scale() < 0.5 then
+		return
+	end
+	local reach, pool = REACH[tier], {}
+	for _, pr in g.pairs do
+		if pr[1].f <= reach and pr[2].f <= reach then
+			table.insert(pool, pr)
+		end
+	end
+	local holder = model:FindFirstChild(g.muzzle.main)
+	if #pool == 0 or not (holder and holder:IsA("BasePart")) then
+		return
+	end
+	local arcs = { newArc(holder) }
+	if tier == 3 and not lite then
+		table.insert(arcs, newArc(holder))
+	end
+	local atts, light = {}, nil
+	for _, arc in arcs do
+		for i = 0, SEGS do
+			table.insert(atts, arc.atts[i])
+		end
+		for _, b in arc.cores do
+			table.insert(atts, b)
+		end
+		for _, b in arc.halos do
+			table.insert(atts, b)
+		end
+	end
+	if not lite then
+		local m = attachAt(model, src, g.muzzle, "Charge", atts)
+		if m then
+			local s = SPARK:Clone()
+			s.Rate, s.Enabled, s.Parent = ({ 2, 4, 7 })[tier], true, m
+			light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness, light.Shadows = VOLT_HALO, ({ 1.8, 2.6, 3.4 })[tier], 0.15, false
+			light.Parent = m
+		end
+	end
+	local gap = ARC_GAP[tier]
+	for n, arc in arcs do
+		task.spawn(function()
+			task.wait(n * 0.1)
+			while folder.Parent do
+				task.wait(rng:NextNumber(gap[1], gap[2]) * (lite and 2.5 or 1))
+				if not folder.Parent then
+					break
+				end
+				fireArc(arc, model, src, pool[rng:NextInteger(1, #pool)], light)
+			end
+		end)
+	end
+	folder.Destroying:Connect(function()
+		for _, a in atts do
+			a:Destroy()
+		end
+	end)
+end
+
+local PROCEDURAL = { Fire = applyFire, Electric = applyElectric }
+
 function ElementLook.apply(model: Model?, gun: string?, tier: number?, element: string?, lite: boolean?)
 	if not model then
 		return
 	end
 	clear(model)
 	if not gun or not element or not tier or tier < 1 then
+		return
+	end
+	local procedural = PROCEDURAL[element]
+	if procedural then
+		local folder = Instance.new("Folder")
+		folder.Name = FOLDER
+		folder.Parent = model
+		live[model] = {}
+		procedural(model, gun, math.clamp(tier, 1, 3), lite, folder)
 		return
 	end
 	local pl = plan(gun, element)
@@ -311,61 +724,21 @@ function ElementLook.apply(model: Model?, gun: string?, tier: number?, element: 
 	end
 	local emitters = {}
 	local ti = math.clamp(tier, 1, 3)
-	local arcEnds = {} -- n -> { A = attachment, B = attachment }
 	for _, mk in pl.markers do
 		local s = scale[mk.main]
 		local entry = kit[mk.kind]
-		local arcEnd = ARC[element] and mk.kind:match("^Arc([AB])$")
-		if s and mk.tier <= tier and (entry or arcEnd) then
+		if s and mk.tier <= tier and entry then
 			local a = Instance.new("Attachment")
 			a.Name = mk.kind
 			a.Position = mk.rel * s[2]
 			a.Parent = s[1]
 			a:SetAttribute("ElementLook", true)
 			table.insert(emitters, a)
-			if entry then
-				local em = entry[1]:Clone()
-				em.Rate = entry[2][ti]
-				em.Enabled = true
-				em.Parent = a
-			else
-				arcEnds[mk.n] = arcEnds[mk.n] or {}
-				arcEnds[mk.n][arcEnd] = a
-			end
+			local em = entry[1]:Clone()
+			em.Rate = entry[2][ti]
+			em.Enabled = true
+			em.Parent = a
 		end
-	end
-	-- arcs: one tiny flickering beam per ArcA/ArcB pair, a jump at a time
-	local arc = ARC[element]
-	local beams = {}
-	for _, pair in arcEnds do
-		if pair.A and pair.B then
-			local b = Instance.new("Beam")
-			b.Attachment0, b.Attachment1 = pair.A, pair.B
-			local w = 0.006 * (scale[pl.markers[1].main] or { nil, 1 })[2]
-			b.Width0, b.Width1, b.Segments, b.FaceCamera = w, w, 6, true
-			b.LightEmission, b.LightInfluence, b.Brightness = 1, 0, 3
-			b.Color = ColorSequence.new(arc.color)
-			b.Enabled = false
-			b.Parent = pair.A
-			table.insert(beams, b)
-		end
-	end
-	if #beams > 0 then
-		local gap = arc.gap[ti]
-		task.spawn(function()
-			while folder.Parent do
-				task.wait(gap[1] + math.random() * (gap[2] - gap[1]))
-				local b = beams[math.random(#beams)]
-				if not b.Parent then
-					break
-				end
-				local len = (b.Attachment0.WorldPosition - b.Attachment1.WorldPosition).Magnitude
-				b.CurveSize0, b.CurveSize1 = (math.random() - 0.5) * len, (math.random() - 0.5) * len
-				b.Enabled = true
-				task.wait(0.05 + math.random() * 0.04)
-				b.Enabled = false
-			end
-		end)
 	end
 	-- the cold light sits on the first tier-1 marker (the muzzle end)
 	local g, gt = GLOW[element], GLOW_TIER[math.clamp(tier, 1, 3)]
@@ -381,7 +754,7 @@ function ElementLook.apply(model: Model?, gun: string?, tier: number?, element: 
 		l.Parent = a
 		table.insert(emitters, a)
 	end
-	live[model] = emitters
+	live[model] = {}
 	-- attachments live on the gun's own parts: they go with the folder
 	folder.Destroying:Connect(function()
 		for _, a in emitters do

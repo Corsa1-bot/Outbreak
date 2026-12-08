@@ -1,7 +1,7 @@
 -- Vault Cell element dressing on a gun (user 2026-12-07: "combine 4's ambient effects but use 3 as well so there's
 -- slight layering over in 3d on the gun at edges ... made for every gun and different for each element ... as each
 -- upgrade goes there's more of the effect spread across gun"). The pieces are Claude Design kits
--- (assets/design/VaultDress/vault-dress-<el>.js -> Config/DressKit via tools/design/kit_to_parts.mjs), one per gun and
+-- (assets/design/VaultDress/vault-dress-<el>.js -> Config/DressKit/<Element> via tools/design/dress_compact.mjs), one per gun and
 -- element, in the gun kit's own space: groups T1..T3 (what each tier ADDS on the gun) + MagT1..T3 (on the magazine),
 -- markers Vapour<n> / Glint<n> for the living effects. The skin stays visible between the pieces (NoSkin on them).
 --   ElementLook.apply(model, gun, tier, element, lite?)   tier 0 / nil element = bare. lite = a teammate's held gun
@@ -11,7 +11,21 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local okKit, DressKit = pcall(require, ReplicatedStorage.Shared.Config.DressKit)
+-- Config/DressKit/<Element> (tools/design/dress_compact.mjs), required the first time an element is worn
+local kits = {}
+local function kitFor(element: string)
+	if kits[element] == nil then
+		local folder = ReplicatedStorage.Shared.Config:FindFirstChild("DressKit")
+		local m = folder and folder:FindFirstChild(element)
+		local ok, k = false, nil
+		if m then
+			ok, k = pcall(require, m)
+		end
+		kits[element] = ok and k or false
+	end
+	return kits[element]
+end
+local SHAPES = { "Block", "Cylinder", "Ball" }
 local Fx = require(script.Parent.Fx)
 local Quality = require(script.Parent.Quality)
 
@@ -32,7 +46,7 @@ local LOOK = {
 	Frost = { ICE, 0.12, rgb(196, 228, 255), 0.15 },
 	Ice = { ICE, 0.35, rgb(120, 196, 255), 0.25 },
 	IceDeep = { ICE, 0.2, rgb(58, 150, 240), 0.3 },
-	Glint = { NEON, 0 },
+	Glint = { NEON, 0, rgb(244, 251, 255) },
 	-- Fire
 	Char = { SMOOTH, 0, rgb(34, 27, 23), 0 },
 	Ember = { NEON, 0, rgb(255, 96, 20) },
@@ -168,7 +182,8 @@ local function plan(gun: string, element: string)
 	if plans[key] ~= nil then
 		return plans[key]
 	end
-	local groups = okKit and DressKit.Assets[element .. "Dress_" .. gun]
+	local kit = kitFor(element)
+	local groups = kit and kit.Guns[gun]
 	local src = sourceModel(gun)
 	if not groups or not src then
 		plans[key] = false
@@ -176,27 +191,26 @@ local function plan(gun: string, element: string)
 	end
 	local out = { pieces = {}, markers = {} }
 	for _, g in groups do
-		local tier = tonumber(g.group:match("T(%d)$"))
+		local tier = tonumber(g.g:match("T(%d)$"))
 		-- MagT<n> / CylinderT<n> / PumpT<n>...: pieces riding that moving part (dropped with the mag, spun with the cylinder)
-		local mover = g.group:match("^(%a-)T%d$")
+		local mover = g.g:match("^(%a-)T%d$")
 		mover = mover ~= "" and mover or nil
-		if g.marker and not tier then -- (an empty T/MagT group comes through as a marker too)
-			local kind = g.group:match("^(%a+)%d*")
-			local at = Vector3.new(g.marker[1], g.marker[2], g.marker[3])
+		if g.m then
+			local at = Vector3.new(g.m[1], g.m[2], g.m[3])
 			local main = nearestMain(src, at, nil)
 			if main then
-				table.insert(out.markers, { kind = kind, n = tonumber(g.group:match("(%d+)$")) or 1, tier = g.tier or 1, main = main.Name,
-					rel = main.CFrame:PointToObjectSpace(at) })
+				table.insert(out.markers, { kind = g.g:match("^(%a+)%d*"), n = tonumber(g.g:match("(%d+)$")) or 1, tier = g.t or 1,
+					main = main.Name, rel = main.CFrame:PointToObjectSpace(at) })
 			end
-		elseif tier and g.parts then
-			for _, e in g.parts do
-				local c = e.cf
-				local cf = CFrame.new(c[1], c[2], c[3], c[4], c[5], c[6], c[7])
+		elseif tier and g.p then
+			local p = g.p
+			for i = 1, #p, 12 do
+				local cf = CFrame.new(p[i + 5], p[i + 6], p[i + 7], p[i + 8], p[i + 9], p[i + 10], p[i + 11])
 				local main = mover and nearestMain(src, cf.Position, mover) or nearestMain(src, cf.Position, nil)
 				if main then
 					table.insert(out.pieces, { tier = tier, main = main.Name, rel = main.CFrame:ToObjectSpace(cf),
-						size = Vector3.new(e.size[1], e.size[2], e.size[3]), shape = e.shape, slot = e.slot,
-						color = Color3.fromHex(e.color), name = e.name, srcSize = main.Size })
+						size = Vector3.new(p[i + 2], p[i + 3], p[i + 4]), shape = SHAPES[p[i + 1]], slot = kit.Slots[p[i]],
+						name = g.g .. "_" .. (i // 12 + 1) })
 				end
 			end
 		end
@@ -248,7 +262,7 @@ local function makePiece(e, main: BasePart, k: number, parent: Instance)
 	local look = LOOK[e.slot]
 	p.Material = look and look[1] or Enum.Material.SmoothPlastic
 	p.Transparency = look and look[2] or 0
-	p.Color = look and look[3] or e.color
+	p.Color = look and look[3] or Color3.fromRGB(150, 150, 150)
 	p.Reflectance = look and look[4] or 0
 	p.Anchored = false
 	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true

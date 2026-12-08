@@ -24,3 +24,4 @@ Numbers first (time every capture from the effect's own start attr, e.g. the mac
 - V21 Dress on EVERY gun after the real Vault Cell flow (picked while stowed, then equipped): 3+ guns incl. a long gun and one with a skin on, dress pieces within reach of the gun (0 off), skin still on the gun, not on the dress.
 - V22 Own tracers: fire, strafe 1.5 studs mid-tracer: start back on the muzzle next frame; the tracer reads in the element colour.
 - V23 Tier step-up: capture the tier II effect with the tier I look still on the body (frost / flames / arcs show under it), and a wide shot: the screen outside the effect radius keeps its normal colour (no light wash).
+- V24 Floor graphics: measure disc / ring height over the floor at 4 radii on uneven ground (within +-0.2), from a player's own position too; first-person capture of anything born at our muzzle (no band across the hand); idle 10 s after the action: no effect still running.

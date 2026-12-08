@@ -18,6 +18,7 @@ C. Detail
 - C2 Glass is visible: tint + reflection, cracks on many panes, some smashed with jagged edges, shards on the floor below. Fridges included.
 - C3 Hero props read at a glance (compressor, fuse box, concession hut); the fuel pumps are the bar.
 - C6 Machines: what sits behind see-through parts shows (coolant, particles; no Glass material over them); steel reads as steel, not cream, under the room lights.
+- C7 Landmark dressing is believable hardware: no Neon shapes beyond a bulb / beacon / lit sign tube, no glowing floor decals, asymmetry somewhere, and the sign reads uncut from the room entrance.
 - C4 Rooms not overcrowded: one story per corner, clear floor round the player path; no filler that doesn't belong (random kiosks, extra displays, stray tables).
 - C5 Apocalypse feel everywhere: smears, graffiti, damaged cars (doors open, smashed glass, smoke/fire on some, a few headlights on), flickering lights even after power, debris, police tape. (No red streaks that read as blood.)
 D. World

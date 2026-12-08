@@ -1,8 +1,8 @@
 -- Landmarks that make the Vault Cell and the gunsmith bench stand out and easy to find (user 2026-12-09). The parts are
 -- built in the place by tools/map/landmarks.luau and tagged with attr LandmarkGlow; this module only colours them:
---   "Vault" (pylon cores + glow rings, the ceiling spot's lens + SpotLight, the sign's frame) and "VaultRing" (the floor
---   ring's image): idle = a slow cycle through the 4 element colours (World/VaultCell's idle look uses the same clock);
---   while the machine works / waits = the chosen element's colour, pulsing faster.
+--   "Vault" (the pendant bulb + its SpotLight, the roof beacon + its light): idle = a slow cycle through the 4 element
+--   colours (World/VaultCell's idle look uses the same clock); while the machine works / waits = the chosen element's
+--   colour, pulsing faster. "VaultRing" (a floor image) is still supported but no longer built (read as "too AI").
 --   "Gunsmith": the bench sign's neon, a steady glow with a faint neon buzz flicker.
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

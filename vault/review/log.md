@@ -62,3 +62,6 @@
 - 2026-12-07 user: gun element dress v1 too faint / flat white paint -> lessons/vfx.md, review/vfx.md V18.
 - 2026-12-08 user: hated Fire + Electric gun dressing ("doesn't make any sense"), Ice fine -> lessons/vfx.md, review/vfx.md V19.
 - 2026-12-08 user: Fire particles left behind when running -> lessons/vfx.md, review/vfx.md V20.
+- 2026-12-08 user: Vault dress off every gun but the Pistol (WeldConstraint on a stowed gun) -> lessons/vfx.md, review/vfx.md V21.
+- 2026-12-08 user: tracers "out of POV" + not the upgrade colour -> lessons/vfx.md, review/vfx.md V22.
+- 2026-12-08 user: scope edge mesh glitches (faceted stave rings, lens/rim coplanar) -> lessons/weapons.md, review/weapons.md F14.

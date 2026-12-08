@@ -17,9 +17,11 @@
 - An optic seat on a feed cover puts the optic's rear on the cover's rear end (the MG base overhung with a gap attach_scan can't see): check a side close-up.
 - A SurfaceGui canvas stretches over its face: a non-square lens gets a canvas of the same shape (200 x 200*fh/fw) or UICorner circles draw as rounded squares.
 - A little of the gun showing through a sight is fine (user 2026-12-06): don't hide or clip it.
+- Kit rings of 6-12 flat staves read as hexagons / octagons and lenses sharing a rim plane flicker ("mesh glitches on the edges of the scope", user 2026-12-08): Shared/Modules/OpticTidy rounds every closed stave ring to 24 and pushes coplanar faces / same-radius walls 0.0025 apart at build; scan tools/review/optic_fight.luau.
 
 ## Damage + combat
 - An attachment swap "changed the ammo" (Patriot 210 -> 204): replay the steps with Mag/Reserve logged on server + client before touching code; only a reload takes from the reserve, and 6 = two 3-round bursts (stray input). (2026-12-06)
+- Vault stat multipliers round Mag / Pellets / Reserve to whole rounds (Reserve x1.25 showed "262.5").
 - Melee (kind "knife") gets head x Zombies.MeleeHeadMult; HitConfirm carries head = the server's zone call on every hit; UI/Hitmarker paints it red (Theme.Headshot).
 - Main-slot melee head hits stick-and-pull or dismember; slot-3 knives don't.
 - Distant shots: FX/DistantShot crossfades from ~50 studs into a pooled low-passed + reverb copy, sound-speed delayed, to 400 studs (no licensed distant takes exist).

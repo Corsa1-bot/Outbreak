@@ -41,7 +41,7 @@ return {
 
 	-- Tier I base stats (user 2026-12-07: "they get the effect BUT also get a damage base boost aswell as other stats you
 	-- decide per gun"): multipliers on the gun's Config/Weapons numbers (Reload = every reload time, Spread = every spread
-	-- field, Mag / Pellets rounded). All = every gun, then the gun's own row on top; melee gets Melee.
+	-- field, Mag / Pellets / Reserve rounded). All = every gun, then the gun's own row on top; melee gets Melee.
 	Tier1 = {
 		All = { Reserve = 1.25 },
 		Default = { Damage = 1.4 },

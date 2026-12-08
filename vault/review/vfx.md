@@ -19,5 +19,7 @@ Numbers first (time every capture from the effect's own start attr, e.g. the mac
 - V16 Impacts: freeze-frame captures at ~0.1 / 0.25 s (emitter TimeScale 0): each layer animates (flipbook frames change), size fits the weapon (bullet hit ~1 stud), photographic not toon, nothing dark on a body.
 - V17 Multi-round guns (burst, shotgun, full-auto): count tracers per trigger pull = 1, on the crosshair line.
 - V18 Gun element dressing: tools/review/dress_float.luau = 0 floating (stacked icicles / drips count as attached); each element distinct on the same gun at tier III in first person; nothing darker than the gun body; dress pieces ride their moving part (mag drops on reload, pump, cylinder).
-- V19 Every added look says WHY it is there (frost grows on metal, heat tints metal, arcs jump between metal edges). Coloured strips / blobs glued on a gun = FAIL.
+- V19 Every added look says WHY it is there (frost grows on metal, flames burn at the hot spots, arcs jump between metal edges). Coloured strips / blobs glued on a gun = FAIL.
 - V20 Effects on a held gun: run + turn in first person; particles stay on the gun (slight lag ok), arcs visible at normal FOV.
+- V21 Dress on EVERY gun after the real Vault Cell flow (picked while stowed, then equipped): 3+ guns incl. a long gun and one with a skin on, dress pieces within reach of the gun (0 off), skin still on the gun, not on the dress.
+- V22 Own tracers: fire, strafe 1.5 studs mid-tracer: start back on the muzzle next frame; the tracer reads in the element colour.

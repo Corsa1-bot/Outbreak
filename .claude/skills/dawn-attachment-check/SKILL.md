@@ -5,7 +5,7 @@ description: Check DAWN gun attachments and optics by numbers, then by eye - fit
 
 # Attachment + optic check (numbers first)
 
-Checklist: vault/review/weapons.md (E2, E7, E23, F11, F12, F13). Studio steps: skill dawn-studio-test.
+Checklist: vault/review/weapons.md (E2, E7, E23, F11, F12, F13, F14). Studio steps: skill dawn-studio-test.
 
 ## 1. Fit scan (Edit, no Play needed)
 - Paste the whole `tools/gunsmith/attach_scan.luau` into execute_luau (it requires :Clone()s, so Edit's module cache
@@ -16,6 +16,13 @@ Checklist: vault/review/weapons.md (E2, E7, E23, F11, F12, F13). Studio steps: s
   skipped; a sleeve along the bore isn't a poke).
 - The scan can't see a gap under an overhang: compare part boxes in Grip space (base rear / bottom vs the support
   part's rear / top). Raycasts lie (attachment and gun parts are CanQuery false).
+
+## 1b. Optic mesh scan (Play, Client)
+- Paste `tools/review/optic_fight.luau` (every optic x 5 guns through the real AttachModels.apply + OpticTidy): 0
+  fights, every stave ring 24. A new kit with fights: fix in OpticTidy by class, never by hand in Config/OpticKit.
+- Close-up without the near plane in the way: clone the held gun's Attachments parts (anchored, SurfaceGuis removed)
+  into a Model at y 80, ScaleTo(20), hold the camera with a RenderStep bind (RenderPriority.Last + 50), add a
+  PointLight by the camera (night map: black parts read as silhouettes).
 
 ## 2. ADS numbers (Play, solo)
 - `DevAim = true` holds aim (Studio only). Probe at RenderPriority.Last with MouseDeltaSensitivity 0.

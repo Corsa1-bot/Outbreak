@@ -1573,7 +1573,7 @@ local function dress(name: string)
 		end
 		local folder = gun.model:FindFirstChild("ElementLook")
 		for _, p in folder and folder:GetChildren() or {} do
-			local w = p:FindFirstChildOfClass("WeldConstraint")
+			local w = p:FindFirstChildOfClass("Weld")
 			if w and w.Part0 == gun.Mag.Part1 then
 				gun.magParts[p] = p.Transparency
 			end

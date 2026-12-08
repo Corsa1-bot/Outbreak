@@ -67,7 +67,7 @@ local function scale(cfg, stats)
 			local f = cfg.Falloff
 			cfg.Falloff = { f[1] * k, f[2] * k, f[3] }
 			cfg.Range = cfg.Range and math.max(cfg.Range, f[2] * k)
-		elseif (field == "Mag" or field == "Pellets") and cfg[field] then
+		elseif (field == "Mag" or field == "Pellets" or field == "Reserve") and cfg[field] then -- (whole rounds: Reserve 1.25 showed "262.5")
 			cfg[field] = math.floor(cfg[field] * k + 0.5)
 		elseif field == "Spread" and cfg.Spread then
 			cfg.Spread *= k

@@ -292,7 +292,7 @@ local lines = {} -- live { holder, a0, a1, core, halo, t0, cfg }
 local spareLines = {}
 local MAX_LINES = 24
 
-local function line(el: string, from: Vector3, to: Vector3)
+local function line(el: string, from: Vector3, to: Vector3, follow: (() -> Vector3)?)
 	local c = LINE[el]
 	if #lines >= Quality.cap(MAX_LINES, 6) or (to - from).Magnitude < 1 then
 		return
@@ -317,7 +317,7 @@ local function line(el: string, from: Vector3, to: Vector3)
 		end
 		l = { holder = holder, a0 = a0, a1 = a1, core = beam(0.1), halo = beam(0) }
 	end
-	l.cfg, l.t0, l.life = c, os.clock(), c.life * slow()
+	l.cfg, l.t0, l.life, l.follow = c, os.clock(), c.life * slow(), follow
 	l.holder.CFrame = CFrame.new(from)
 	l.a0.WorldPosition, l.a1.WorldPosition = from, to
 	l.core.Color, l.halo.Color = ColorSequence.new(c.core), ColorSequence.new(c.halo)
@@ -339,6 +339,11 @@ local function stepLines()
 			table.insert(spareLines, l)
 			table.remove(lines, i)
 			continue
+		end
+		if l.follow then
+			-- our own line starts at the gun's muzzle every frame (user 2026-12-08: a world-fixed start was left behind
+			-- when turning / strafing, so the tracer seemed to come from out of view, not from the gun)
+			l.a0.WorldPosition = l.follow()
 		end
 		local e = 1 - (1 - u) ^ 2 -- fast spread, slow end
 		local w = c.w0 + (c.w1 - c.w0) * e
@@ -410,7 +415,7 @@ local SHOT_SOUND = { Ice = "ElemIceShot", Electric = "ElemElecShot", Fire = "Ele
 local HIT_SOUND = { Ice = "ElemIceHit", Electric = "ElemElecHit", Fire = "ElemFireHit", Metal = "ElemMetalHit" }
 
 local boltAt = 0
-local function shotLook(el: string, from: Vector3, to: Vector3, near: boolean)
+local function shotLook(el: string, from: Vector3, to: Vector3, near: boolean, follow: (() -> Vector3)?)
 	streak(el, from, to)
 	if not near then
 		return
@@ -420,13 +425,13 @@ local function shotLook(el: string, from: Vector3, to: Vector3, near: boolean)
 		if now - boltAt >= 0.09 then
 			boltAt = now
 			Lightning.bolt(function()
-				return from, to
+				return follow and follow() or from, to
 			end, { color = ELEC_BODY, time = 0.08, width = 0.3, forks = 0 })
 		else
-			line(el, from, to)
+			line(el, from, to, follow)
 		end
 	else
-		line(el, from, to)
+		line(el, from, to, follow)
 		if el == "Fire" and Quality.scale() > 0.5 then
 			-- embers shed along the heat line
 			local d = to - from
@@ -536,7 +541,13 @@ function ElementFX.own(gun: string, origin: Vector3, shots)
 			end
 		end
 		local from = ownMuzzle(gun) or origin
-		shotLook(el, from, endOf(best, origin, math.min((Weapons[gun] and Weapons[gun].Range) or 200, 300)), true)
+		local to = endOf(best, origin, math.min((Weapons[gun] and Weapons[gun].Range) or 200, 300))
+		-- point blank (the hit nearer than the muzzle along the aim): no line, it would draw back at the camera
+		if (to - origin):Dot(look) > (from - origin):Dot(look) + 0.5 then
+			shotLook(el, from, to, true, function()
+				return ownMuzzle(gun) or from
+			end)
+		end
 		muzzle(el, from, best[1])
 	end
 	sound(SHOT_SOUND[el], 0.06)

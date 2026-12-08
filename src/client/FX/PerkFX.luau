@@ -240,24 +240,38 @@ end
 -- ForceField VaultRing mesh ignores alpha: its hard outer circle read as a decal, review 2026-12-08.) The image's rim
 -- sits at 0.82 of its radius, so the part is sized r1 / 0.82.
 local function shockRing(pos: Vector3, normal: Vector3, color: Color3, gain: number, r0: number, r1: number, life: number)
+	if r1 < 1 then
+		return
+	end
+	r0 = math.min(r0, r1 * 0.5)
 	floorImage(pos + normal * 0.04, normal, TEX.ring, color, r0 / 0.82, r1 / 0.82, life, life, life * 0.75, gain)
 end
 
 -- the radius a flat floor graphic can have round `floor` before the ground steps away from it (> 0.5 studs up or down:
 -- a flat disc floated over a ditch / sank into a rise, review 2026-12-08)
+-- (0 = not even 1.5 studs fit: skip the disc, keep the rest)
 local function fit(floor: Vector3, r: number): number
-	local keep = r * 0.35
+	local keep = 0
+	local radii = { 1.5, 2.5 }
 	for _, f in { 0.35, 0.6, 0.85, 1 } do
+		if r * f > 2.5 then
+			table.insert(radii, r * f)
+		end
+	end
+	for _, rad in radii do
+		if rad > r then
+			break
+		end
 		for i = 0, 7 do
 			local a = i / 8 * math.pi * 2
-			local at = floorAt(floor + Vector3.new(math.cos(a), 0, math.sin(a)) * r * f, 3)
+			local at = floorAt(floor + Vector3.new(math.cos(a), 0, math.sin(a)) * rad, 3)
 			if math.abs(at.Y - floor.Y) > 0.5 then
 				return keep
 			end
 		end
-		keep = r * f
+		keep = rad
 	end
-	return r
+	return keep
 end
 
 -- a light that flashes and dies; flicker > 0 strobes it
@@ -366,7 +380,9 @@ function fx.Shatter(d)
 	Fx.burst(B.flakes, pos, Vector3.yAxis, 22)
 	chunks(pos, 9, iceChunk, 22)
 	local fr = fit(floor, r)
-	floorImage(floor, n, TEX.floorIce, ICE:Lerp(WHITE, 0.3), 0.5, math.min(r * 0.65, fr), 0.25, 2.4, 1.4, 1.2, 4)
+	if fr >= 1 then
+		floorImage(floor, n, TEX.floorIce, ICE:Lerp(WHITE, 0.3), 0.5, math.min(r * 0.65, fr), 0.25, 2.4, 1.4, 1.2, 4)
+	end
 	shockRing(floor, n, ICE_BODY, 2.4, 0.5, fr, 0.45)
 	shockRing(floor, n, WHITE, 1.6, 0.3, fr * 0.55, 0.3)
 	for i = 0, 5 do
@@ -400,7 +416,9 @@ function fx.Nova(d)
 	local r, fr = tonumber(d.radius) or 14, tonumber(d.freeze) or 7
 	local floor, n = floorAt(pos, 0.5)
 	local rr = fit(floor, r)
-	floorImage(floor, n, TEX.floorIce, ICE:Lerp(WHITE, 0.4), 1, rr, 0.35, 3.2, 1.6, 1.3, 3)
+	if rr >= 1 then
+		floorImage(floor, n, TEX.floorIce, ICE:Lerp(WHITE, 0.4), 1, rr, 0.35, 3.2, 1.6, 1.3, 3)
+	end
 	shockRing(floor, n, ICE_BODY, 2.6, 0.5, rr, 0.5)
 	shockRing(floor, n, WHITE, 1.8, 0.4, math.min(fr, rr), 0.28)
 	Fx.burst(B.iceFlare, floor + n * 1.5, n, 1)
@@ -443,16 +461,18 @@ function fx.Discharge(d)
 	Fx.burst(kit.arcs, pos, Vector3.yAxis, 3)
 	Fx.burst(B.elecSmoke, floor + n, n, 3)
 	local fr = fit(floor, r)
-	floorImage(floor, n, TEX.floorElectric, ELEC:Lerp(WHITE, 0.2), 1, math.min(r * 0.7, fr), 0.12, 0.9, 0.6, 2.4, 40)
+	if fr >= 1 then
+		floorImage(floor, n, TEX.floorElectric, ELEC:Lerp(WHITE, 0.2), 1, math.min(r * 0.7, fr), 0.12, 0.9, 0.6, 2.4, 40)
+	end
 	shockRing(floor, n, ELEC_BODY, 3, 0.5, fr, 0.35)
-	flash(pos, ELEC_BODY, 16, 2.6, 0.5, 0.7) -- (6 / 26 + the bolt lamp flooded the street violet)
+	flash(pos, ELEC_BODY, 10, 1.8, 0.4, 0.7) -- (6 / 26, then 2.6 / 16 + the bolt lamp, flooded the street violet)
 	local first = true
 	if type(d.targets) == "table" then
 		for i, t in d.targets do
 			if typeof(t) == "Instance" and t:IsA("BasePart") and i <= 7 then
 				Lightning.bolt(function()
 					return pos, t.Position
-				end, { color = ELEC_BODY, time = 0.42, width = 1.25, forks = 2, lamp = first })
+				end, { color = ELEC_BODY, time = 0.42, width = 1.25, forks = 2, lamp = first, lampRange = 10 })
 				first = false
 				Fx.burst(kit.flare, t.Position, Vector3.yAxis, 1)
 				Fx.burst(kit.sparks, t.Position, Vector3.yAxis, 5)

@@ -2,7 +2,8 @@
 -- tier I effect (DeepFreeze, Chain, Scorch, Wildfire) are in Services/Elements, the stat ones (Tungsten, HeavyMag) in
 -- Shared/Modules/Gunsmith.vaultApply. Each fires one ZombieFX event that FX/PerkFX draws.
 --   Shatter: a zombie frozen by a Shatter gun that dies frozen bursts (Elements' chill loop calls shatter).
---   FrostNova: reloading an empty mag (Services/Combat.onReload calls reload) blasts a ring of frost round the player.
+--   FrostNova: any reload (Services/Combat.onReload calls reload) blasts a ring of frost round the player (user
+--     2026-12-09: not only an empty mag), once per Cooldown s.
 --   Overcharge: every Hits-th hit (once per shot) discharges a lightning blast; player attr Charge_<gun> = 0-1 builds.
 --   Static: zombies near a player holding the gun get zapped, stunned and pushed off.
 --   Napalm: hits drop burning fuel on the floor under the zombie; zombies standing in it burn.
@@ -68,9 +69,9 @@ function ElementPerks.shatter(player: Player, gun: string, zombie: Model, pos: V
 	fx({ kind = "Shatter", pos = pos, radius = c.Radius, targets = hit })
 end
 
--- Frost Nova: an empty reload blasts frost round the player
-function ElementPerks.reload(player: Player, gun: string, empty: boolean)
-	if not empty or Gunsmith.perk(player, gun, 2) ~= "FrostNova" then
+-- Frost Nova: a reload blasts frost round the player
+function ElementPerks.reload(player: Player, gun: string)
+	if Gunsmith.perk(player, gun, 2) ~= "FrostNova" then
 		return
 	end
 	local c = P.FrostNova

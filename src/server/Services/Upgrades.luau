@@ -165,24 +165,54 @@ local function choose(player, id: string)
 end
 
 -- Offer cards to everyone, wait for picks (random pick on timeout). Yields.
+-- A player with the Vault Cell cards up (attr VaultChoosing, Services/VaultCell) gets theirs once those close, never
+-- both at once (user 2026-12-09); attr UpgradeOffer marks a pending offer (the Vault Cell won't open meanwhile).
+local HOLD_MAX = 30 -- s an offer waits on the Vault Cell at most (its cards close after ChooseTime 25)
 function Upgrades.offerAll(players: { Player }, round: number)
-	for _, player in players do
+	local due = {} -- player -> os.clock() deadline, once offered
+	local held = {} -- players still waiting on the Vault Cell
+	local freeAt = {} -- player -> os.clock() their Vault Cell cards closed
+	local function offer(player)
 		local options = roll(player, round)
 		if #options > 0 then
 			offers[player] = { options = options }
+			player:SetAttribute("UpgradeOffer", true)
 			local cards = {}
 			for _, u in options do
 				table.insert(cards, card(player, u))
 			end
 			Remotes.get("UpgradeOffer"):FireClient(player, { options = cards, timeout = Config.PickTime })
+			due[player] = os.clock() + Config.PickTime + 0.5
 		end
 	end
-	local deadline = os.clock() + Config.PickTime + 0.5
-	while os.clock() < deadline do
+	for _, player in players do
+		if player:GetAttribute("VaultChoosing") then
+			held[player] = true
+		else
+			offer(player)
+		end
+	end
+	local holdUntil = os.clock() + HOLD_MAX
+	while true do
 		local waiting = false
+		for player in held do
+			if not player.Parent then
+				held[player] = nil
+			elseif os.clock() > holdUntil
+				or (not player:GetAttribute("VaultChoosing") and os.clock() - (freeAt[player] or math.huge) >= 1.2) then
+				held[player] = nil
+				offer(player)
+			else
+				-- (the cards play their pick and close 0.75 s after the machine frees: a gap so the two never overlap)
+				if not player:GetAttribute("VaultChoosing") and not freeAt[player] then
+					freeAt[player] = os.clock()
+				end
+				waiting = true
+			end
+		end
 		for _, player in players do
-			local offer = offers[player]
-			if offer and not offer.picked and player.Parent then
+			local o = offers[player]
+			if o and not o.picked and player.Parent and os.clock() < (due[player] or 0) then
 				waiting = true
 			end
 		end
@@ -192,11 +222,12 @@ function Upgrades.offerAll(players: { Player }, round: number)
 		task.wait(0.1)
 	end
 	for _, player in players do
-		local offer = offers[player]
-		if offer and not offer.picked and player.Parent then
-			choose(player, offer.options[rng:NextInteger(1, #offer.options)].Id)
+		local o = offers[player]
+		if o and not o.picked and player.Parent then
+			choose(player, o.options[rng:NextInteger(1, #o.options)].Id)
 		end
 		offers[player] = nil
+		player:SetAttribute("UpgradeOffer", nil)
 	end
 end
 

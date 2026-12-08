@@ -50,7 +50,7 @@ pulses = several hits (cut with Length / StartAt). Then Config/Sounds (skill daw
 - Machine: `run:<El>:2:<PerkId>` (e.g. `run:Ice:2:Shatter`) picks that perk. Faster: Server player attrs `Cell_<gun>=2`,
   `Element_<gun>`, `Perk2_<gun>` (Gunsmith.cfg caches per perk, switch freely).
 - Gameplay numbers: real shots (`DevShot`, watch Mag / Reloading or the reload eats shots), read zombie Health. Frost Nova
-  = empty the mag at the sky then `DevReload`. Overcharge: read `Charge_<gun>`. Shatter: give the target ~4 shots of
+  = fire one shot at the sky then `DevReload` (any reload, 5 s cooldown). Overcharge: read `Charge_<gun>`. Shatter: give the target ~4 shots of
   health so the 5th kills it FROZEN (a kill on the freezing shot doesn't shatter).
 - Looks: Server `Remotes.get("ZombieFX"):FireAllClients({kind=..., ...})` (payloads in PerkFX's header), `task.wait(d)`,
   `workspace:SetAttribute("DevFxPause", true)` holds timelines + particles; nil after.

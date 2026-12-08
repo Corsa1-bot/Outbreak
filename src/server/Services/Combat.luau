@@ -760,7 +760,7 @@ local function onReload(player, name)
 		return
 	end
 	player:SetAttribute("Reloading", true)
-	ElementPerks.reload(player, name, player:GetAttribute("Mag") == 0) -- (Vault Cell tier II Frost Nova)
+	ElementPerks.reload(player, name) -- (Vault Cell tier II Frost Nova)
 	local token = os.clock()
 	player:SetAttribute("ReloadToken", token)
 	local speed = Upgrades.stat(player, "ReloadMult")

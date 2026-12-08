@@ -19,12 +19,11 @@ return {
 	GunSlots = 2,
 	Start = "Pistol",
 
-	-- Weapon levels (per match, per gun): kills with that gun level it up. Level 1 = as bought.
-	-- Damage/Mag multiply the base, Camo recolours the gun's furniture.
+	-- Weapon levels: kill levelling (II at 50 kills, III at 150, red / gold furniture) REMOVED (user 2026-12-08: "remove
+	-- the kills getting the upgrades that change the colour of the gun"); the Vault Cell tiers are the gun's I / II / III.
+	-- One level left so every Levels[...] reader keeps working.
 	Levels = {
 		{ Kills = 0 },
-		{ Kills = 50, Damage = 1.25, Mag = 1.2, Camo = Color3.fromRGB(150, 32, 28), Name = "II" },
-		{ Kills = 150, Damage = 1.6, Mag = 1.5, Camo = Color3.fromRGB(196, 150, 40), Name = "III" },
 	},
 
 	Pistol = {

@@ -234,8 +234,12 @@ local function makePiece(e, main: BasePart, k: number, parent: Instance)
 	p.Anchored = false
 	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
 	p:SetAttribute("NoSkin", true)
-	local w = Instance.new("WeldConstraint")
-	w.Part0, w.Part1 = main, p
+	-- a Weld with the offset spelled out, not a WeldConstraint: the Vault Cell dresses the gun while it is STOWED
+	-- (viewmodel model parented to nil); a WeldConstraint doesn't carry a part moved outside the workspace, so when the
+	-- viewmodel re-posed the gun on equip every piece came back up to 1.4 studs off (user: "off the gun" on every gun
+	-- but the Pistol, which the tests dressed in hand)
+	local w = Instance.new("Weld")
+	w.Part0, w.Part1, w.C0 = main, p, rel.Rotation + rel.Position * k
 	w.Parent = p
 	p.Parent = parent
 end

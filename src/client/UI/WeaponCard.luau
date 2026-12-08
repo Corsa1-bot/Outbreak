@@ -10,6 +10,7 @@ local fit = require(script.Parent.Scale)
 local icon = require(script.Parent.WeaponIcon)
 local KnifeSlot = require(game:GetService("ReplicatedStorage").Shared.Modules.KnifeSlot)
 local Weapons = require(game:GetService("ReplicatedStorage").Shared.Config.Weapons)
+local VaultCell = require(game:GetService("ReplicatedStorage").Shared.Config.VaultCell)
 local gui = require(script.Parent.Hud)
 
 local player = Players.LocalPlayer
@@ -137,9 +138,16 @@ end
 
 local function refreshTitle()
 	local cfg = Weapons[shown(current)]
-	local level = Weapons.Levels[player:GetAttribute("Level_" .. tostring(current)) or 1]
 	local name = type(cfg) == "table" and cfg.Name or tostring(current)
-	title.Text = name:upper() .. (level and level.Name and ('  <font color="#C4BA98">' .. level.Name .. "</font>") or "")
+	-- the Vault Cell tier rides the name in its element's colour: "PATRIOT II" (user 2026-12-08)
+	local tier = player:GetAttribute("Cell_" .. tostring(current))
+	local el = VaultCell.Elements[player:GetAttribute("Element_" .. tostring(current)) or ""]
+	local numeral = type(tier) == "number" and ({ "I", "II", "III" })[tier]
+	local tag = ""
+	if numeral then
+		tag = ('  <font color="#%s">%s</font>'):format(el and el.Color:ToHex() or "C4BA98", numeral)
+	end
+	title.Text = name:upper() .. tag
 end
 
 local function refreshAmmo()
@@ -220,11 +228,11 @@ player.AttributeChanged:Connect(function(attr)
 	if attr == "Fuel_" .. tostring(current) then
 		refreshAmmo()
 	end
-	if attr:sub(1, 6) == "Level_" then
+	if attr:sub(1, 5) == "Cell_" or attr:sub(1, 8) == "Element_" then
 		refreshTitle()
 		refreshAmmo()
-		if attr == "Level_" .. tostring(current) and (player:GetAttribute(attr) or 1) > 1 then
-			-- level up: the name pops
+		if attr == "Cell_" .. tostring(current) and (player:GetAttribute(attr) or 0) >= 1 then
+			-- a new Vault Cell tier: the name pops
 			title.TextSize = 30
 			TweenService:Create(title, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { TextSize = 18 }):Play()
 		end

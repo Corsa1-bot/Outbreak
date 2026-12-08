@@ -275,20 +275,8 @@ function Combat.levelUp(player, name: string): boolean
 end
 
 local function addKill(player, name)
-	local kills = (player:GetAttribute("Kills_" .. name) or 0) + 1
-	player:SetAttribute("Kills_" .. name, kills)
-	local level = player:GetAttribute("Level_" .. name) or 1
-	local nextLevel = Weapons.Levels[level + 1]
-	if nextLevel and kills >= nextLevel.Kills then
-		if not gun(name) then
-			player:SetAttribute("Level_" .. name, level + 1) -- melee levels up its damage + camo only
-			return
-		end
-		local before = Combat.magSize(player, name)
-		player:SetAttribute("Level_" .. name, level + 1)
-		local mag, reserve = ammoOf(player, name)
-		setAmmo(player, name, mag + Combat.magSize(player, name) - before, reserve)
-	end
+	-- (kill levelling removed 2026-12-08, Config/Weapons.Levels: the count stays for stats)
+	player:SetAttribute("Kills_" .. name, (player:GetAttribute("Kills_" .. name) or 0) + 1)
 end
 Elements.onKill = addKill
 

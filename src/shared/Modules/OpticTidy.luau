@@ -10,7 +10,7 @@ local OpticTidy = {}
 
 local RING_SEGS = 24
 local MAX_STEP = math.rad(15) -- (an arc's staves get at most this step)
-local COPLANAR = 0.0018 -- (kit studs, times k; screw heads 0.0012 off a face still flickered on the scan)
+local COPLANAR = 0.0018 -- (kit studs, times k; screw heads sat 0.0012 off the base top)
 local PROUD = 0.0025
 
 local function isBlock(s): boolean
@@ -252,7 +252,7 @@ local function pass(specs, k: number, tol: number, proud: number): number
 					local overlap = true
 					for _, ax in axes(a) do
 						if math.abs(ax.dir:Dot(fa.n)) < 0.5
-							and ext(a, ax.dir) + ext(b, ax.dir) - math.abs((b.cf.Position - a.cf.Position):Dot(ax.dir)) < 0.001 * k then
+							and ext(a, ax.dir) + ext(b, ax.dir) - math.abs((b.cf.Position - a.cf.Position):Dot(ax.dir)) < 0.0008 * k then
 							overlap = false
 						end
 					end

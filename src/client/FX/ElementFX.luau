@@ -234,7 +234,7 @@ end
 local STREAK = {
 	-- thinner + shorter-lived (user 2026-12-07: "tracers last for way too long in the air ... thin out the bullet tracers")
 	Ice = { color = ICE_BODY, width = 0.045, len = 5 }, -- Neon blooms: a pale tint reads white
-	Electric = { color = ELEC:Lerp(WHITE, 0.45), width = 0.045, len = 5 },
+	Electric = { color = ELEC:Lerp(WHITE, 0.25), width = 0.045, len = 5 },
 	Fire = { color = FIRE, width = 0.05, len = 5 },
 	Metal = { color = METAL_HOT, width = 0.065, len = 6 },
 }
@@ -282,8 +282,9 @@ end
 -- the line it leaves: two pooled beams (thin core + wide soft halo) muzzle -> hit, fading over life; per element how
 -- it grows and whether it glows (Metal's vapour is lit by the room, not glowing)
 local LINE = {
-	Ice = { core = ICE:Lerp(WHITE, 0.6), halo = ICE_BODY, life = 0.16, w0 = 0.06, w1 = 0.3, haloT = 0.6, glow = 1 },
-	Electric = { core = ELEC:Lerp(WHITE, 0.6), halo = ELEC_BODY, life = 0.1, w0 = 0.12, w1 = 0.18, haloT = 0.62, glow = 1 },
+	-- cores 30% white, not 60% (user 2026-12-08: "change the tracer to colour of the upgrade": they read white)
+	Ice = { core = ICE:Lerp(WHITE, 0.3), halo = ICE_BODY, life = 0.16, w0 = 0.06, w1 = 0.3, haloT = 0.6, glow = 1 },
+	Electric = { core = ELEC:Lerp(WHITE, 0.3), halo = ELEC_BODY, life = 0.1, w0 = 0.12, w1 = 0.18, haloT = 0.62, glow = 1 },
 	Fire = { core = FIRE_HOT, halo = FIRE, life = 0.14, w0 = 0.06, w1 = 0.2, haloT = 0.65, glow = 1 },
 	-- (a little emissive: a purely lit grey vapour vanished at night)
 	Metal = { core = Color3.fromRGB(236, 238, 242), halo = Color3.fromRGB(196, 202, 212), life = 0.2, w0 = 0.05, w1 = 0.28, haloT = 0.72, glow = 0.4 },

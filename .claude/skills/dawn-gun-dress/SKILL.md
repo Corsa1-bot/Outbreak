@@ -1,6 +1,6 @@
 ---
 name: dawn-gun-dress
-description: Make or change the Vault Cell element dressing on DAWN guns (3D frost / char / conduits / armour pieces welded on the gun, more spread per tier, plus living emitters, arcs and glow) through Claude Design - anatomy + Ice / Metal style kits (Fire + Electric are procedural in ElementLook: heat tint + arcs), the page helpers and auto-send loop, the compact DressKit export, the float gate + snap, and the Studio bench. Use for a new element, a new gun, or any dress look change.
+description: Make or change the Vault Cell element dressing on DAWN guns (3D frost / char / conduits / armour pieces welded on the gun, more spread per tier, plus living emitters, arcs and glow) through Claude Design - anatomy + Ice / Metal style kits (Fire + Electric are procedural in ElementLook: flames + arcs), the page helpers and auto-send loop, the compact DressKit export, the float gate + snap, and the Studio bench. Use for a new element, a new gun, or any dress look change.
 ---
 
 # Gun element dressing (FX/ElementLook + Config/DressKit/<Element>)
@@ -44,4 +44,7 @@ Read first: vault/lessons/vfx.md, vault/review/vfx.md (V18). Bench: skill dawn-v
 - Fire / Electric (procedural, `geo(gun)` in ElementLook): REACH per tier = how far back from the muzzle; Fire
   flames + smoke at the gun's top stations, Electric arcs between exposed edge pairs. Never recolour the gun (V19).
 - Edit-only peek: workspace `DevDress = "<Gun>|<Element>|<tier>"`.
+- Pieces weld with `Weld` + C0 (the gun is dressed while STOWED, parented to nil: a WeldConstraint doesn't hold there).
+  Check after a real Vault Cell run (`run:<El>` + `claim`, then `run:<El>:2` / `:3` for higher tiers) on 3+ guns, one
+  with `Skin_<Gun>` set: dress pieces within reach of the gun (review V21), skin on the gun, not on the dress.
 - Capture all elements on the same gun from the same camera, then first person per element; playtest-reviewer (V18).

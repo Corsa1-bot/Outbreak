@@ -19,6 +19,7 @@
 - AlwaysOnTop BillboardGuis render NOTHING in Studio Play captures (AlwaysOnTop = false shows): world-anchored UI is judged in Play, not captures.
 - Studio never saves data (StudioAccessToApisNotAllowed -> NoSave): "unlocks aren't permanent" in Studio is that. Save tests: workspace DevMockSave = true (+ DevAsPlayer = true for a plain player) set in Edit BEFORE Play; hooks DevRejoin / DevLockTest / DevReceipt / DevDump; offline `lune run tools/tests/save_core.luau`. Clear both attrs after; never save_place with them on.
 - Battle pass / progress UI: test at tier > 0 (/passxp, /money).
+- Sampling where an effect sits on screen: bind at RenderPriority.First (RenderStepped fires AFTER every BindToRenderStep, so it reads next-frame positions).
 
 ## Uploads + Open Cloud
 - Open Cloud uploads need the file's folder approved in Assistant Settings -> MCP Permissions, per folder (a worktree's tools/vo/out was refused). Ship with Id = 0 and hand the user the path.

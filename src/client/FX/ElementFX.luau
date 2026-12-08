@@ -301,7 +301,7 @@ local lines = {} -- live { holder, a0, a1, core, halo, t0, cfg }
 local spareLines = {}
 local MAX_LINES = 24
 
-local function line(el: string, from: Vector3, to: Vector3, follow: (() -> Vector3)?, followTo: (() -> Vector3)?)
+local function line(el: string, from: Vector3, to: Vector3, follow: (() -> Vector3)?, followTo: (() -> Vector3)?, lifeK: number?)
 	local c = LINE[el]
 	if #lines >= Quality.cap(MAX_LINES, 6) or (to - from).Magnitude < 1 then
 		return
@@ -326,7 +326,7 @@ local function line(el: string, from: Vector3, to: Vector3, follow: (() -> Vecto
 		end
 		l = { holder = holder, a0 = a0, a1 = a1, core = beam(0.1), halo = beam(0) }
 	end
-	l.cfg, l.t0, l.life, l.follow, l.followTo = c, os.clock(), c.life * slow(), follow, followTo
+	l.cfg, l.t0, l.life, l.follow, l.followTo = c, os.clock(), c.life * (lifeK or 1) * slow(), follow, followTo
 	l.holder.CFrame = CFrame.new(from)
 	l.a0.WorldPosition, l.a1.WorldPosition = from, to
 	l.core.Color, l.halo.Color = ColorSequence.new(c.core), ColorSequence.new(c.halo)
@@ -428,7 +428,7 @@ local HIT_SOUND = { Ice = "ElemIceHit", Electric = "ElemElecHit", Fire = "ElemFi
 
 local boltAt = 0
 local function shotLook(el: string, from: Vector3, to: Vector3, near: boolean, follow: (() -> Vector3)?,
-	followTo: (() -> Vector3)?)
+	followTo: (() -> Vector3)?, lifeK: number?)
 	streak(el, from, to, follow, followTo)
 	if not near then
 		return
@@ -441,10 +441,10 @@ local function shotLook(el: string, from: Vector3, to: Vector3, near: boolean, f
 				return follow and follow() or from, followTo and followTo() or to
 			end, { color = ELEC_BODY, time = 0.08, width = 0.3, forks = 0 })
 		else
-			line(el, from, to, follow, followTo)
+			line(el, from, to, follow, followTo, lifeK)
 		end
 	else
-		line(el, from, to, follow, followTo)
+		line(el, from, to, follow, followTo, lifeK)
 		if el == "Fire" and Quality.scale() > 0.5 then
 			-- embers shed along the heat line
 			local d = to - from
@@ -560,12 +560,14 @@ function ElementFX.own(gun: string, origin: Vector3, shots)
 			-- the hit end moves along with the camera for the line's short life (user 2026-12-09: "tracers mis align when
 			-- hitting floor and appear on sides of screen": a floor hit is 4-8 studs off, so strafing 0.15 s slid it ~25 deg
 			-- across the view). Position only: turning still sweeps it with the world, like its impact.
+			-- (a near hit's line is short-lived: carried with us, it drifted off its world-fixed impact, review 2026-12-09)
 			local cam0 = workspace.CurrentCamera.CFrame.Position
+			local d = (to - origin).Magnitude
 			shotLook(el, from, to, true, function()
 				return ownMuzzle(gun) or from
 			end, function()
 				return to + (workspace.CurrentCamera.CFrame.Position - cam0)
-			end)
+			end, math.clamp(d / 12, 0.45, 1))
 		end
 		muzzle(el, from, best[1])
 	end

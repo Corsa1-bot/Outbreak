@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local A = require(ReplicatedStorage.Shared.Config.Attachments)
 local OpticKit = require(ReplicatedStorage.Shared.Config.OpticKit) -- Claude Design optics (tools/design/kit_to_parts.mjs)
+local OpticTidy = require(ReplicatedStorage.Shared.Modules.OpticTidy) -- round rings, no z-fighting (user 2026-12-08)
 
 local AttachModels = {}
 
@@ -159,6 +160,9 @@ local function kitOptic(asset: string, reticleKind: string?)
 				marks[m.name] = Vector3.new(m.pos[1], m.pos[2], m.pos[3]) * k
 			end
 		end
+		-- faceted stave rings go round, coplanar faces and same-radius walls stop fighting
+		out = OpticTidy.roundRings(out)
+		OpticTidy.unfight(out, k)
 		local sight = marks.EyeRear and marks.EyeFront and { rear = marks.EyeRear, front = marks.EyeFront } or nil
 		return out, nil, sight, lens
 	end

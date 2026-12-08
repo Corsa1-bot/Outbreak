@@ -188,11 +188,11 @@ local function freeze(z: Model, st, deep: boolean)
 			sp.Name = "IceShell"
 			sp.Anchored, sp.CanCollide, sp.CanQuery, sp.CanTouch, sp.CastShadow, sp.Massless = false, false, false, false, false, true
 			sp.Material, sp.Color, sp.Transparency, sp.Reflectance = Enum.Material.Ice, Color3.fromRGB(170, 222, 255), 0.15, 0.1
-			local h = rng:NextNumber(1, 1.8)
+			local h = rng:NextNumber(1.7, 2.6)
 			sp.Size = Vector3.new(h * 0.35, h, h * 0.35)
 			local a = i / 6 * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
 			local y = rng:NextNumber(-0.6, 0.9)
-			sp.CFrame = root.CFrame * CFrame.new(math.cos(a) * root.Size.X * 0.55, y, math.sin(a) * root.Size.Z * 0.9)
+			sp.CFrame = root.CFrame * CFrame.new(math.cos(a) * root.Size.X * 0.8, y, math.sin(a) * root.Size.Z * 1.2)
 				* CFrame.Angles(math.sin(a) * 0.7, rng:NextNumber(0, 6), -math.cos(a) * 0.7)
 			local w = Instance.new("WeldConstraint")
 			w.Part0, w.Part1 = sp, root
@@ -209,10 +209,10 @@ local function freeze(z: Model, st, deep: boolean)
 			local patch = Instance.new("Part")
 			patch.Name = "IceShell"
 			patch.Anchored, patch.CanCollide, patch.CanQuery, patch.CanTouch, patch.CastShadow = true, false, false, false, false
-			patch.Transparency, patch.Size = 1, Vector3.new(6, 0.05, 6)
+			patch.Transparency, patch.Size = 1, Vector3.new(7, 0.05, 7)
 			patch.CFrame = Fx.facing(hit.Position + hit.Normal * 0.05, hit.Normal)
 			local gui = Instance.new("SurfaceGui")
-			gui.Face, gui.LightInfluence, gui.Brightness, gui.CanvasSize = Enum.NormalId.Top, 0, 1.1, Vector2.new(256, 256)
+			gui.Face, gui.LightInfluence, gui.Brightness, gui.CanvasSize = Enum.NormalId.Top, 0, 1.6, Vector2.new(256, 256)
 			gui.Parent = patch
 			local img = Instance.new("ImageLabel")
 			img.BackgroundTransparency, img.Image, img.ImageColor3 = 1, "rbxassetid://128307078300343", ICE:Lerp(WHITE, 0.3)
@@ -233,7 +233,8 @@ end
 local TINT = {
 	chill = { fill = 0.72, outline = 1, color = Color3.fromRGB(150, 215, 255) },
 	frozen = { fill = 0.4, outline = 0.25, color = Color3.fromRGB(150, 215, 255) },
-	deep = { fill = 0.28, outline = 0, color = Color3.fromRGB(90, 170, 255) },
+	-- (fill 0.28 painted the body a flat blue blob over the ice; the spikes + floor patch carry Deep Freeze)
+	deep = { fill = 0.5, outline = 0, color = Color3.fromRGB(130, 200, 255) },
 }
 local function tint(z: Model, st, mode: string?)
 	if st.tint == mode then

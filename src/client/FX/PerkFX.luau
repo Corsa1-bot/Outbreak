@@ -143,8 +143,8 @@ local B = {
 -- living emitters for napalm puddles (cloned per puddle)
 local PUDDLE = {
 	flame = Fx.emitter({ Texture = TEX.flame, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.85, LightInfluence = 0,
-		Brightness = 1.6, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT), ColorSequenceKeypoint.new(0.45, FIRE),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 40, 30)) }), Size = keys(0, 1, 0.4, 2.2, 1, 0.8),
+		Brightness = 1.8, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT), ColorSequenceKeypoint.new(0.45, FIRE),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 40, 30)) }), Size = keys(0, 1.3, 0.4, 3, 1, 1),
 		Transparency = keys(0, 0.4, 0.15, 0.05, 0.6, 0.4, 0.85, 1, 1, 1), Lifetime = NumberRange.new(0.5, 0.9),
 		Speed = NumberRange.new(0.5, 1.5), SpreadAngle = Vector2.new(8, 8), Acceleration = Vector3.new(0, 8, 0), Drag = 1,
 		Rotation = NumberRange.new(-15, 15), RotSpeed = NumberRange.new(-25, 25), ZOffset = 0.4,
@@ -345,9 +345,9 @@ function fx.Shatter(d)
 	for i = 0, 5 do
 		local a = i / 6 * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
 		local at = floor + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(1, 2.4)
-		spike(at, n, floor, rng:NextNumber(1.4, 2.4), 0.02 * i, 0.5)
+		spike(at, n, floor, rng:NextNumber(2.2, 3.4), 0.02 * i, 0.5)
 	end
-	flash(pos, ICE_BODY, 22, 5, 0.6)
+	flash(pos, ICE_BODY, 18, 3.2, 0.6) -- (5 / 22 washed the whole street blue)
 	-- frost lances into everyone it caught
 	if type(d.targets) == "table" then
 		for i, t in d.targets do
@@ -383,18 +383,18 @@ function fx.Nova(d)
 		local a = i / count * math.pi * 2 + rng:NextNumber(-0.12, 0.12)
 		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
 		local base = floorAt(floor + dir * fr * rng:NextNumber(0.85, 1.05), 2)
-		spike(base, n, floor, rng:NextNumber(1.8, 3), fr / 60 + rng:NextNumber(0, 0.04), 0.9)
+		spike(base, n, floor, rng:NextNumber(3, 4.6), fr / 60 + rng:NextNumber(0, 0.04), 0.9)
 		Fx.burst(B.groundMist, base, n, 1)
 	end
 	for i = 0, Quality.cap(9, 3) - 1 do
 		local a = (i + 0.5) / 9 * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
 		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
 		local base = floorAt(floor + dir * r * rng:NextNumber(0.7, 0.9), 2)
-		spike(base, n, floor, rng:NextNumber(1, 1.7), r / 50 + rng:NextNumber(0, 0.06), 0.6)
+		spike(base, n, floor, rng:NextNumber(1.8, 2.8), r / 50 + rng:NextNumber(0, 0.06), 0.6)
 		Fx.burst(B.flakes, base + n, n, 4)
 	end
 	Fx.burst(B.mist, floor + n * 0.8, n, 6)
-	flash(floor + n * 3, ICE_BODY, 26, 5, 0.8)
+	flash(floor + n * 3, ICE_BODY, 20, 3.2, 0.8)
 	sound("PerkNova", 0.2, pos)
 	sound("PerkFrostCrack", 0.1, pos)
 end
@@ -416,7 +416,7 @@ function fx.Discharge(d)
 	Fx.burst(B.elecSmoke, floor + n, n, 3)
 	floorImage(floor, n, TEX.floorElectric, ELEC:Lerp(WHITE, 0.2), 1, r * 0.7, 0.12, 0.9, 0.6, 2.4, 40)
 	shockRing(floor, n, ELEC_BODY, 3, 0.5, r, 0.35)
-	flash(pos, ELEC_BODY, 26, 6, 0.55, 0.7)
+	flash(pos, ELEC_BODY, 16, 2.6, 0.5, 0.7) -- (6 / 26 + the bolt lamp flooded the street violet)
 	local first = true
 	if type(d.targets) == "table" then
 		for i, t in d.targets do
@@ -462,7 +462,7 @@ function fx.Static(d)
 		-- from our own muzzle in first person (from the chest the bolt starts behind the camera), else the holder's chest
 		local from = mine and ElementFX.muzzle(player:GetAttribute("Weapon") or "") or (a.Position + Vector3.yAxis * 0.8)
 		return from, b.Position
-	end, { color = ELEC_BODY, time = 0.2, width = 0.75, forks = 1, lamp = true })
+	end, { color = ELEC_BODY, time = 0.2, width = 0.75, forks = 1, lamp = mine })
 	local kit = ElementFX.T.Electric
 	Fx.burst(kit.flare, b.Position, Vector3.yAxis, 1)
 	Fx.burst(kit.forks, b.Position, Vector3.yAxis, 1)
@@ -489,13 +489,13 @@ function fx.Napalm(d)
 	local dec = Instance.new("Decal")
 	dec.Face, dec.Texture, dec.Color3, dec.Transparency = Enum.NormalId.Top, TEX.splat, Color3.fromRGB(40, 22, 10), 0.15
 	dec.Parent = base
-	local _, glowImg = floorImage(pos, n, TEX.splat, Color3.fromRGB(255, 120, 30), 0.4, r, 0.18, life, 0.8, 1.6)
+	local _, glowImg = floorImage(pos, n, TEX.splat, Color3.fromRGB(255, 120, 30), 0.4, r, 0.18, life, 0.8, 2.6)
 	floorImage(pos, n, TEX.floorFire, FIRE, 0.4, r * 0.85, 0.2, life, 0.9, 1.8, 10)
 	-- flames over the whole puddle
 	local box = part(Vector3.new(r * 1.5, 0.3, r * 1.5), Fx.facing(pos + n * 0.3, n))
 	box.Transparency = 1
 	local emit = {}
-	for key, rate in { flame = 26 * r / 4.5, embers = 9, smoke = 2.5 } do
+	for key, rate in { flame = 34 * r / 4.5, embers = 12, smoke = 2.5 } do
 		local e = PUDDLE[key]:Clone()
 		e.Rate = Quality.cap(rate, 1)
 		e.Enabled = true
@@ -539,7 +539,7 @@ function fx.Napalm(d)
 		dec.Transparency = 0.15 + 0.85 * (1 - k)
 		for key, e in emit do
 			if key ~= "smoke" then
-				e.Rate = Quality.cap(key == "flame" and 26 * r / 4.5 or 9, 1) * k
+				e.Rate = Quality.cap(key == "flame" and 34 * r / 4.5 or 12, 1) * k
 			end
 		end
 	end, entry.cut)
@@ -560,20 +560,26 @@ function fx.Wildfire(d)
 	local ball = part(Vector3.one * 0.2, CFrame.new(a.Position))
 	ball.Transparency = 1
 	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-	a0.Position, a1.Position = Vector3.new(0, 0.35, 0), Vector3.new(0, -0.35, 0)
+	a0.Position, a1.Position = Vector3.new(0, 0.5, 0), Vector3.new(0, -0.5, 0)
 	a0.Parent, a1.Parent = ball, ball
 	local tr = Instance.new("Trail")
 	tr.Attachment0, tr.Attachment1 = a0, a1
-	tr.Lifetime, tr.FaceCamera, tr.LightEmission, tr.LightInfluence, tr.Brightness = 0.22, true, 1, 0, 3
+	tr.Lifetime, tr.FaceCamera, tr.LightEmission, tr.LightInfluence, tr.Brightness = 0.3, true, 1, 0, 4
 	tr.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, FIRE_HOT), ColorSequenceKeypoint.new(0.4, FIRE), ColorSequenceKeypoint.new(1, FIRE_DEEP) })
 	tr.Transparency = keys(0, 0, 1, 1)
 	tr.WidthScale = keys(0, 1, 1, 0.2)
 	tr.Texture = TEX.glow
 	tr.Parent = ball
 	local puff = B.firePuffs:Clone()
-	puff.Rate, puff.Speed, puff.Lifetime, puff.Size = 50, NumberRange.new(0.5, 1.5), NumberRange.new(0.25, 0.4), keys(0, 0.9, 1, 0.3)
+	puff.Rate, puff.Speed, puff.Lifetime, puff.Size = 80, NumberRange.new(0.5, 1.5), NumberRange.new(0.3, 0.5), keys(0, 1.7, 1, 0.5)
 	puff.Enabled = true
 	puff.Parent = a0
+	-- a white-hot core riding the ball
+	local core = Fx.emitter({ Texture = TEX.flare, LightEmission = 1, LightInfluence = 0, Brightness = 2.5,
+		Color = ColorSequence.new(FIRE_HOT), Size = keys(0, 2.4, 1, 1.2), Transparency = keys(0, 0.1, 1, 1),
+		Lifetime = NumberRange.new(0.08, 0.12), Speed = NumberRange.new(0, 0), Rotation = ANY, Rate = 40, LockedToPart = true })
+	core.Enabled = true
+	core.Parent = ball
 	local l = Instance.new("PointLight")
 	l.Color, l.Range, l.Brightness, l.Shadows = FIRE, 10, 2, false
 	l.Parent = ball
@@ -584,7 +590,7 @@ function fx.Wildfire(d)
 		local p = from:Lerp(to, u) + Vector3.yAxis * math.sin(u * math.pi) * math.min((to - from).Magnitude * 0.3, 4)
 		ball.CFrame = CFrame.new(p)
 	end, function()
-		puff.Enabled = false
+		puff.Enabled, core.Enabled = false, false
 		local at = ball.Position
 		Fx.burst(B.fireBloom, at, Vector3.yAxis, 1)
 		Fx.burst(B.firePuffs, at, Vector3.yAxis, 4)

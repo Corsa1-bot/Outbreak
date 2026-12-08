@@ -669,8 +669,16 @@ local function muzzleCrackle(gun: string, k: number)
 	end
 end
 
+-- Studio only: workspace attr DevFxPause = true holds every running timeline (captures; set emitters' TimeScale 0 too)
+local studio = RunService:IsStudio()
 RunService.RenderStepped:Connect(function(dt)
 	local now = os.clock()
+	if studio and workspace:GetAttribute("DevFxPause") then
+		for _, a in anims do
+			a.t0 += dt
+		end
+		return
+	end
 	for i = #anims, 1, -1 do
 		local a = anims[i]
 		local u = (now - a.t0) / a.life

@@ -10,8 +10,8 @@ local OpticTidy = {}
 
 local RING_SEGS = 24
 local MAX_STEP = math.rad(15) -- (an arc's staves get at most this step)
-local COPLANAR = 0.0012 -- (kit studs, times k)
-local PROUD = 0.002
+local COPLANAR = 0.0018 -- (kit studs, times k; screw heads 0.0012 off a face still flickered on the scan)
+local PROUD = 0.0025
 
 local function isBlock(s): boolean
 	return s.shape == nil and s.mesh == nil

@@ -251,6 +251,14 @@ local rng = Random.new()
 -- screen-wide quads; a cone without the aim check also killed the hip look on long guns (muzzle 8 deg off).
 local Aim = require(script.Parent.Parent.Combat.Aim)
 local CONE_OFF, CONE_ON = math.cos(math.rad(8)), math.cos(math.rad(10))
+-- arcs while aiming (user 2026-12-08 "show some arcs": the strict 0.864 studs + 10 deg showed none): any jag point
+-- inside 0.8 studs (a 0.05 halo stays <= 40 px) or within 5 deg of the crosshair cancels that arc; the rest show
+local ARC_CONE = math.cos(math.rad(5))
+local function arcNearEye(world: Vector3): boolean
+	local cam = workspace.CurrentCamera
+	local d = world - cam.CFrame.Position
+	return d.Magnitude < 0.8 or (Aim.amount() >= 0.3 and d.Unit:Dot(cam.CFrame.LookVector) > ARC_CONE)
+end
 local function nearEye(world: Vector3, minDist: number, wasOff: boolean?): boolean
 	local cam = workspace.CurrentCamera
 	local d = world - cam.CFrame.Position
@@ -604,7 +612,7 @@ local function fireArc(arc, model: Model, src: Model, pair, light: PointLight?, 
 		-- every point of the jag (a 0.05-stud halo is 40 px at 0.74 studs aimed: 0.8 keeps it under)
 		local blocked = false
 		for i = 0, SEGS do
-			if own and nearEye(arc.atts[i].WorldPosition, 0.8, true) then -- strict side of both margins
+			if own and arcNearEye(arc.atts[i].WorldPosition) then
 				blocked = true
 				break
 			end

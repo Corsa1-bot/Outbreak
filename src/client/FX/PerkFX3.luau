@@ -86,7 +86,7 @@ local T3 = {
 		Lifetime = NumberRange.new(0.14, 0.18), Speed = NumberRange.new(0, 0), Rotation = ANY, ZOffset = 1 }),
 	-- (LightInfluence 1 grey vanished at night in fog: a little emission, review 2026-12-09)
 	dustRing = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightInfluence = 0.5, LightEmission = 0.3,
-		Color = ColorSequence.new(Color3.fromRGB(190, 180, 166)), Size = keys(0, 0.8, 1, 2.6), Transparency = keys(0, 0.45, 1, 1),
+		Color = ColorSequence.new(Color3.fromRGB(190, 180, 166)), Size = keys(0, 1.2, 1, 3.5), Transparency = keys(0, 0.2, 1, 1),
 		Lifetime = NumberRange.new(0.4, 0.7), Speed = NumberRange.new(6, 10), SpreadAngle = Vector2.new(180, 180), Drag = 5,
 		Rotation = ANY, RotSpeed = NumberRange.new(-60, 60) }),
 }
@@ -154,18 +154,10 @@ local function mote(from: Vector3, getTo: () -> Vector3, color: Color3, life: nu
 	end)
 end
 
--- a scorch / burn mark on the floor that fades out
+-- a scorch / burn mark on the floor that fades out: the soft ragged floorFire disc tinted dark (the splat decal read as a
+-- hard-rimmed grey disc, review 2026-12-09)
 local function scorch(pos: Vector3, normal: Vector3, r: number, color: Color3, life: number)
-	local base = part(Vector3.new(r * 2, 0.05, r * 2), Fx.facing(pos + normal * 0.03, normal))
-	base.Transparency = 1
-	local dec = Instance.new("Decal")
-	dec.Face, dec.Texture, dec.Color3, dec.Transparency = Enum.NormalId.Top, TEX.splat, color, 0.25
-	dec.Parent = base
-	anim(life, function(u)
-		dec.Transparency = 0.25 + 0.75 * math.max(0, (u - 0.6) / 0.4)
-	end, function()
-		base:Destroy()
-	end)
+	floorImage(pos + normal * 0.02, normal, TEX.floorFire, color, r * 0.9, r * 1.3, 0.12, life, life * 0.4, 1)
 end
 
 local function charChunk(): BasePart
@@ -277,7 +269,8 @@ function fx.Lance(d)
 	local start = mine and from + dir * math.min(2.5, len * 0.5) or from
 	-- the spear: a long ice shard, white-hot tip, a frost trail
 	local spear = part(Vector3.new(0.3, 0.3, 3.2), CFrame.lookAt(start, to))
-	spear.Material, spear.Color, spear.Transparency, spear.Reflectance = Enum.Material.Ice, Color3.fromRGB(205, 240, 255), 0.05, 0.2
+	-- (hidden on its first frame: end-on at 2.5 studs it was a pale square on the crosshair, review 2026-12-09)
+	spear.Material, spear.Color, spear.Transparency, spear.Reflectance = Enum.Material.Ice, Color3.fromRGB(205, 240, 255), mine and 1 or 0.05, 0.2
 	local tipA, tailA = Instance.new("Attachment"), Instance.new("Attachment")
 	tipA.Position, tailA.Position = Vector3.new(0, 0, -1.6), Vector3.new(0, 0, 1.6)
 	tipA.Parent, tailA.Parent = spear, spear
@@ -313,10 +306,13 @@ function fx.Lance(d)
 			end
 		end
 	end
-	local nextSpike = 6
+	local nextSpike, side = 10, 1 -- (from 10 studs, alternating sides: one at 6 stood on our crosshair, review 2026-12-09)
 	anim(life, function(u)
 		local at = start:Lerp(to, u)
 		spear.CFrame = CFrame.lookAt(at, at + dir)
+		if u > 0 and (at - start).Magnitude > 1.5 then
+			spear.Transparency = 0.05
+		end
 		local along = len * u
 		for _, e in targets do
 			if not e.done and along >= e.along then
@@ -330,7 +326,9 @@ function fx.Lance(d)
 		end
 		-- a row of ice spikes on the floor behind it
 		while along >= nextSpike and nextSpike < len - 2 do
-			local pt = from + dir * nextSpike
+			local flatSide = dir:Cross(Vector3.yAxis)
+			side = -side
+			local pt = from + dir * nextSpike + (flatSide.Magnitude > 0.1 and flatSide.Unit * 0.9 * side or Vector3.zero)
 			local base, bn = floorAt(pt, 0.5)
 			if (pt - base).Magnitude < 7 then
 				spike(base, bn, base - dir * 2, rng:NextNumber(2.8, 3.8), 0, 0.9)
@@ -379,8 +377,15 @@ function fx.Permafrost(d)
 	-- radius, so both are drawn oversize; the old splat decal never showed and the disc read grey, review 2026-12-09)
 	local glazeP, glaze = floorImage(pos + n * 0.01, n, TEX.floorIce, ICE_BODY, 0.6, r * 1.5, 0.25, life, 0.9, 0.5, -2)
 	local discP, img = floorImage(pos, n, TEX.floorIce, ICE:Lerp(ICE_BODY, 0.35), 0.4, r * 1.2, 0.2, life, 0.9, 1.1, 4)
-	-- crystals round the rim, mist + glints off it while it lasts
-	for i = 0, Quality.cap(5, 2) - 1 do
+	-- crystals round the rim (not when it lands on a live sheet: 6 stacked made 30 crystals hiding the legs, review
+	-- 2026-12-09), mist + glints off it while it lasts
+	local crowded = false
+	for _, e in sheets do
+		if (e.pos - pos).Magnitude < r then
+			crowded = true
+		end
+	end
+	for i = 0, crowded and -1 or Quality.cap(5, 2) - 1 do
 		local a = i / 5 * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
 		local at, an = floorAt(pos + Vector3.new(math.cos(a), 0, math.sin(a)) * r * rng:NextNumber(0.55, 0.85), 2)
 		if math.abs(at.Y - pos.Y) < 1 then
@@ -398,7 +403,7 @@ function fx.Permafrost(d)
 	glints.Enabled = true
 	glints.Parent = box
 	local alive = true
-	local entry = {}
+	local entry = { pos = pos }
 	function entry.cut()
 		if not alive then
 			return
@@ -599,8 +604,16 @@ function fx.Phoenix(d)
 		burstAt(T3.fireCore, pos + Vector3.yAxis * 2, Vector3.yAxis, 1)
 		burstAt(T3.fireBall, pos, Vector3.yAxis, 10)
 	end
-	burstAt(T3.pillar, floor + n * 0.5, Vector3.yAxis, own and 14 or 26)
-	burstAt(B.embers, pos, Vector3.yAxis, 34)
+	if own then
+		-- our own: the pillar rises from a ring 3 studs round us (through the eye it filled the screen yellow)
+		for i = 0, 5 do
+			local a = i / 6 * math.pi * 2
+			burstAt(T3.pillar, floor + n * 0.5 + Vector3.new(math.cos(a), 0, math.sin(a)) * 3, Vector3.yAxis, 3)
+		end
+	else
+		burstAt(T3.pillar, floor + n * 0.5, Vector3.yAxis, 26)
+		burstAt(B.embers, pos, Vector3.yAxis, 34)
+	end
 	-- the flame ring racing out over the floor
 	local steps = Quality.cap(5, 3)
 	for k = 1, steps do
@@ -620,9 +633,11 @@ function fx.Phoenix(d)
 		shockRing(flat, n, FIRE_HOT, 2.2, 0.4, fr * 0.6, 0.3)
 	end
 	scorch(floor, n, 4, Color3.fromRGB(24, 18, 14), 5)
-	task.delay(0.2, function()
-		burstAt(T3.smokeColumn, pos + Vector3.yAxis * 2, Vector3.yAxis, 6)
-	end)
+	if not own then -- (on our eye the smoke darkened the top of the screen)
+		task.delay(0.2, function()
+			burstAt(T3.smokeColumn, pos + Vector3.yAxis * 2, Vector3.yAxis, 6)
+		end)
+	end
 	flash(pos + Vector3.yAxis * 3, FIRE, 18, 3, 0.7)
 	sound("PerkPhoenix", 0.3, pos)
 	sound("PerkNapalm", 0.1, pos)
@@ -639,9 +654,10 @@ function fx.Stagger(d)
 	end
 	local dir = typeof(d.dir) == "Vector3" and d.dir or Vector3.zAxis
 	local at = p.Position - dir * 0.9 -- (on the hit side: at the torso's centre the body hid it, review 2026-12-09)
-	burstAt(B.metalFlare, at, -dir, 1)
-	burstAt(T3.dustRing, at, dir, 5)
-	burstAt(T3.hotSparks, at, (dir + Vector3.yAxis * 0.4).Unit, 6)
+	burstAt(T3.bigMetal, at, -dir, 1)
+	burstAt(T3.dustRing, at, dir, 6)
+	burstAt(T3.hotSparks, at, (Vector3.yAxis * 0.4 - dir).Unit, 12)
+	ElementFX.flashLight(at - dir, METAL_HOT, 8, 1.6, 0.1)
 	ElementFX.fling(at, (Vector3.yAxis * 0.5 + dir * 0.4).Unit, 3)
 	sound("PerkStagger", 0.06, at)
 end
@@ -672,7 +688,7 @@ function fx.Shrapnel(d)
 					end, function()
 						local u = math.min((os.clock() - t0) / travel, 1)
 						return pos:Lerp(tp.Parent and tp.Position + off or pos, u)
-					end, Color3.fromRGB(255, 200, 120), Color3.fromRGB(255, 130, 40), 0.18, travel + 0.08, 0.2)
+					end, Color3.fromRGB(255, 190, 100), Color3.fromRGB(255, 120, 30), 0.36, travel + 0.08, 0.1)
 				end
 				task.delay(0.06, function()
 					if tp.Parent then

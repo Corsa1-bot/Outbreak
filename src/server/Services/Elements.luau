@@ -115,6 +115,45 @@ function Elements.hurt(player: Player, gun: string, zombie: Model, amount: numbe
 	Elements.credit(player, gun, hum, before, zombie, kind)
 end
 
+-- knock a (non-boss) zombie back along flat dir: a short eased slide of the root that stops at walls. Setting the
+-- root's velocity did nothing: the Humanoid's ground control ate it (moved 0.4 of ~9 studs, Studio 2026-12-09).
+local SHOVE_TIME = 0.22
+local shoveParams = RaycastParams.new()
+shoveParams.FilterType = Enum.RaycastFilterType.Exclude
+shoveParams.RespectCanCollide = true
+local shoving = {} -- zombie -> slide
+function Elements.shove(zombie: Model, dir: Vector3, speed: number)
+	local root = zombie:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local flat = dir * Vector3.new(1, 0, 1)
+	if not root or root.Anchored or zombie:GetAttribute("Boss") ~= nil or flat.Magnitude < 0.05 or not alive(zombie) then
+		return
+	end
+	shoving[zombie] = { root = root, dir = flat.Unit, dist = speed * SHOVE_TIME, done = 0, t0 = os.clock() }
+end
+RunService.Heartbeat:Connect(function()
+	local now = os.clock()
+	for zombie, s in shoving do
+		local k = math.clamp((now - s.t0) / SHOVE_TIME, 0, 1)
+		local want = s.dist * (1 - (1 - k) ^ 2) -- ease out
+		local step = want - s.done
+		if not s.root.Parent or s.root.Anchored or not alive(zombie) then
+			shoving[zombie] = nil
+		elseif step > 0 then
+			shoveParams.FilterDescendantsInstances = { workspace:FindFirstChild("Zombies") or zombie, workspace:FindFirstChild("Players") or zombie }
+			local wall = workspace:Raycast(s.root.Position, s.dir * (step + 1.4), shoveParams)
+			if wall and not wall.Instance:IsDescendantOf(zombie) and not Players:GetPlayerFromCharacter(wall.Instance:FindFirstAncestorOfClass("Model")) then
+				step = math.max(0, wall.Distance - 1.4)
+				k = 1
+			end
+			s.root.CFrame += s.dir * step
+			s.done += step
+		end
+		if k >= 1 then
+			shoving[zombie] = nil
+		end
+	end
+end)
+
 -- live zombies within r of pos (not `except`), nearest first, at most max
 function Elements.near(pos: Vector3, r: number, except: { [Model]: boolean }?, max: number?): { Model }
 	local folder = workspace:FindFirstChild("Zombies")

@@ -233,10 +233,7 @@ RunService.Heartbeat:Connect(function(dt)
 					El.hurt(player, gun, z, gunDamage(player, gun) * s.Share, "arc", root.Position)
 					if El.alive(z) and zr and z:GetAttribute("Boss") == nil then
 						z:SetAttribute("StunnedUntil", math.max(z:GetAttribute("StunnedUntil") or 0, t + s.Stun))
-						local away = (zr.Position - root.Position) * Vector3.new(1, 0, 1)
-						if away.Magnitude > 0.1 and not zr.Anchored then
-							zr.AssemblyLinearVelocity = away.Unit * s.Push + Vector3.new(0, 10, 0)
-						end
+						El.shove(z, zr.Position - root.Position, s.Push)
 					end
 				end
 			end

@@ -144,8 +144,8 @@ return {
 		Cinder = { Heat = 2.5 },
 		-- going down, once a round: Damage within Radius (bosses BossShare), sets them burning, Push away
 		Phoenix = { Radius = 18, Damage = 8, BossShare = 0.4, Push = 60 },
-		-- a hit: a Stun s stagger + Push studs/s back (+ Lift up), once per Gap s per zombie; not bosses
-		Juggernaut = { Stun = 0.35, Push = 26, Lift = 6, Gap = 0.6 },
+		-- a hit: a Stun s stagger + a shove back (Push studs/s over Elements.shove's 0.22 s slide, ~4 studs), once per Gap s per zombie; not bosses
+		Juggernaut = { Stun = 0.35, Push = 18, Gap = 0.6 },
 		-- a kill sprays Damage into the Max nearest within Radius (once per Gap s)
 		Shrapnel = { Radius = 11, Max = 4, Damage = 0.8, Gap = 0.08 },
 		-- x Boss on bosses, x Armour on armoured / helmeted zombies, and their armour lets everything through

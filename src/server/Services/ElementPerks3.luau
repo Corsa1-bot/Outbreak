@@ -229,9 +229,7 @@ function Perks3.hit(player: Player, gun: string, zombie: Model, amount: number, 
 		local t = workspace:GetServerTimeNow()
 		zombie:SetAttribute("StunnedUntil", math.max(zombie:GetAttribute("StunnedUntil") or 0, t + c.Stun))
 		local away = (zr.Position - root.Position) * Vector3.new(1, 0, 1)
-		if away.Magnitude > 0.1 and not zr.Anchored then
-			zr.AssemblyLinearVelocity = away.Unit * c.Push + Vector3.new(0, c.Lift, 0)
-		end
+		El.shove(zombie, away, c.Push)
 		local part = El.body(zombie)
 		if part then
 			fx({ kind = "Stagger", part = part, dir = away.Magnitude > 0.1 and away.Unit or Vector3.zAxis })
@@ -356,9 +354,8 @@ function Perks3.downed(player: Player)
 		El.hurt(player, gun, z, amount * (boss and c.BossShare or 1), "blast", pos)
 		if El.alive(z) then
 			El.burn(player, gun, z, amount)
-			local away = zr and (zr.Position - pos) * Vector3.new(1, 0, 1)
-			if not boss and away and away.Magnitude > 0.1 and not zr.Anchored then
-				zr.AssemblyLinearVelocity = away.Unit * c.Push + Vector3.new(0, 14, 0)
+			if zr then
+				El.shove(z, zr.Position - pos, c.Push)
 			end
 		end
 	end

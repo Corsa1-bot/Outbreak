@@ -135,11 +135,12 @@ function frost(T) {
     });
   };
   // Rime ring on a face around a bore (axis Z), inner radius rIn stays clear of the barrel.
-  const ring = (p, name, mat, cx, cy, cz, rIn, n, depth, th) => {
+  const ring = (p, name, mat, cx, cy, cz, rIn, n, depth, th, arc = [0, 2 * PI]) => {
     const r = rng(hash(name)), out = [];
     for (let k = 0; k < n; k++) {
-      const ang = k / n * 2 * PI + (r() - 0.5) * 0.3, t = th * (0.75 + 0.5 * r());
-      const rad = rIn + t / 2, L = 2 * PI * rad / n * (1.05 + 0.3 * r());
+      const full = arc[1] - arc[0] >= 2 * PI - 1e-6, span = arc[1] - arc[0];
+      const ang = (full ? arc[0] + k / n * span : arc[0] + (k + 0.5) / n * span) + (r() - 0.5) * 0.3, t = th * (0.75 + 0.5 * r());
+      const rad = rIn + t / 2, L = span * rad / n * (1.05 + 0.3 * r());
       out.push(B(p, name + (k + 1), mat, L, t, depth * (0.8 + 0.4 * r()), cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad, cz, 0, 0, ang - PI / 2));
     }
     return out;
@@ -234,8 +235,9 @@ function iceDress(THREE, gun) {
     return f.parent ? frameMat(f.parent).multiply(m) : m;
   };
 
-  // muzzle: rime ring clear of the bore
-  { const m = A.muzzle; D.ring(parentOf(m), 'MuzzleRime', 'Frost', ...m.c, m.r, Math.min(8, Math.max(6, Math.round(2 * PI * m.r / 0.03))), 0.016, 0.016); }
+  // muzzle(s): rime ring clear of each bore
+  [].concat(A.muzzle).forEach((m, i, all) => D.ring(parentOf(m), 'MuzzleRime' + (all.length > 1 ? 'ABCD'[i] : ''), 'Frost', ...m.c, m.r,
+    m.segs ?? Math.min(8, Math.max(6, Math.round(2 * PI * m.r / 0.03))), 0.016, 0.016, m.arc ? m.arc.map(a => a * PI / 180) : undefined));
   // edges: rime beads, thick at the muzzle end
   for (const e of A.edges) {
     const d = [0, 1, 2].find(i => Math.abs(e.b[i] - e.a[i]) > 1e-9), ax = 'xyz'[d];

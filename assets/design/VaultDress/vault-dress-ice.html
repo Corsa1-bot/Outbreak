@@ -40,13 +40,13 @@
   import * as THREE from 'three';
   import { ANATOMY } from './vault-dress-anatomy.js';
   // Every gun in the anatomy: kit file by name, budget + first-person camera by size
-  const SRC = { Pistol: './outbreak-kit.js', SMG: './guns-kit.js', Shotgun: './guns-kit.js', MG: './guns-kit.js' };
+  const SRC = { Pistol: './outbreak-kit.js', Hammer: './game-Hammer.js', Nova: './game-Nova.js', ArcCoil: './game-ArcCoil.js', SMG: './guns-kit.js', Shotgun: './guns-kit.js', MG: './guns-kit.js' };
   const FP = {
     pistol: { pos: [-0.24, 0.36, 0.56], look: [0.04, 0.04, -0.8] },
     rifle: { pos: [-0.2, 0.42, 0.22], look: [0.07, 0.1, -1.6] },
   };
   const GUNS = Object.fromEntries(Object.entries(ANATOMY).map(([n, a]) => {
-    const small = a.length[1] - a.length[0] < 0.9;
+    const small = a.length[1] - a.length[0] < 1.0;
     return [n, { src: SRC[n] ?? './' + n.toLowerCase() + '-kit.js', budget: small ? [20, 45, 80] : [30, 60, 100], fp: small ? FP.pistol : FP.rifle }];
   }));
   const q = new URLSearchParams(location.search);
@@ -119,7 +119,7 @@
   function check() {
     const gun = row.gun(THREE), dress = row.dress(THREE);
     gun.updateMatrixWorld(true); dress.updateMatrixWorld(true);
-    const MOVING = ['Mag', 'Cylinder', 'Bolt', 'Hammer', 'Pump', 'Barrels', 'Shells', 'TopLever'];
+    const MOVING = Object.keys(A.movers ?? (A.frames.mag ? { Mag: 1 } : {})).concat(A.still ?? []); // the parts this game moves, per the anatomy
     const partOf = (o, re) => { while (o && o.parent) { const m = re(o.name); if (m) return m; o = o.parent; } return 'frame'; };
     const gunPart = (o) => partOf(o, n => MOVING.includes(n) ? n : null);
     const dressPart = (o) => partOf(o, n => { const m = /^(.+)T[123]$/.exec(n); return m ? m[1] : null; });

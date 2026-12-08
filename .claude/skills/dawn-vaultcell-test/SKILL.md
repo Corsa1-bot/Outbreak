@@ -46,11 +46,22 @@ Client, one take at a time at Volume 0.01, log `PlaybackLoudness / 0.01 / 10` ev
 (`task.spawn` + `_G`, read it back with short calls). One steady block = loop / sustained, one spike = a clean hit,
 pulses = several hits (cut with Length / StartAt). Then Config/Sounds (skill dawn-sound-pick).
 
-## 6. After
+## 6. Tier II perks (Services/ElementPerks + Elements, looks FX/PerkFX)
+- Machine: `run:<El>:2:<PerkId>` (e.g. `run:Ice:2:Shatter`) picks that perk. Faster: Server player attrs `Cell_<gun>=2`,
+  `Element_<gun>`, `Perk2_<gun>` (Gunsmith.cfg caches per perk, switch freely).
+- Gameplay numbers: real shots (`DevShot`, watch Mag / Reloading or the reload eats shots), read zombie Health. Frost Nova
+  = empty the mag at the sky then `DevReload`. Overcharge: read `Charge_<gun>`. Shatter: give the target ~4 shots of
+  health so the 5th kills it FROZEN (a kill on the freezing shot doesn't shatter).
+- Looks: Server `Remotes.get("ZombieFX"):FireAllClients({kind=..., ...})` (payloads in PerkFX's header), `task.wait(d)`,
+  `workspace:SetAttribute("DevFxPause", true)` holds timelines + particles; nil after.
+- Camera from execute_luau: player attr `CamOverride = true` first (else the game camera wins), then a RenderStep bind.
+- Never `require` a server Service from execute_luau: its copy runs its own Heartbeat (Static zapped twice as often).
+
+## 7. After
 Server `DevVaultCell="reset"`, client `DevVaultCam` + `DevVaultT` nil, stop Play, Edit: `DevBench` nil AND `TestLock`
 nil. Then the playtest-reviewer (give it this skill's name: it uses the same bench).
 
-## 7. Element rounds (tier I effects on zombies)
+## 8. Element rounds (tier I effects on zombies)
 - Skip the machine: Server `p:SetAttribute("Cell_Pistol",1); p:SetAttribute("Element_Pistol","Ice")` + `Combat.fill` (real
   path: Gunsmith.cfg + Services/Elements read these attrs). The bunker room is too tight: move the player to the open lot
   (176, 3.6, 92.3) facing (-0.866, 0, -0.5); spawn Walkers (`DevSpawn`), MaxHealth 5000, PivotTo a row ~11 studs ahead.

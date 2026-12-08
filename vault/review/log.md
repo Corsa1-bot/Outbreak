@@ -65,3 +65,4 @@
 - 2026-12-08 user: Vault dress off every gun but the Pistol (WeldConstraint on a stowed gun) -> lessons/vfx.md, review/vfx.md V21.
 - 2026-12-08 user: tracers "out of POV" + not the upgrade colour -> lessons/vfx.md, review/vfx.md V22.
 - 2026-12-08 user: scope edge mesh glitches (faceted stave rings, lens/rim coplanar) -> lessons/weapons.md, review/weapons.md F14.
+- 2026-12-08 user: tier II must be flashy + build on tier I, every tier lifts base stats -> game.md, lessons/vfx.md, review/vfx.md V23.

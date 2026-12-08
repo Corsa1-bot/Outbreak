@@ -473,7 +473,38 @@ local function applyFire(model: Model, gun: string, tier: number, lite: boolean?
 			end
 		end
 	end
+	-- the fire rides the gun (user: running left the particles behind): locked to the gun's part, and leaning a little
+	-- against the gun's motion (smoothed velocity -> extra Acceleration) for a slight sway
+	local ems, base = {}, {}
+	for _, a in atts do
+		for _, em in a:GetChildren() do
+			if em:IsA("ParticleEmitter") then
+				em.LockedToPart = true
+				table.insert(ems, em)
+				base[em] = em.Acceleration
+			end
+		end
+	end
+	local holder = model:FindFirstChild(g.muzzle.main)
+	local last, vel = holder and holder.Position, Vector3.zero
+	local conn = RunService.RenderStepped:Connect(function(dt)
+		if not (holder and holder.Parent) or dt <= 0 then
+			return
+		end
+		local v = (holder.Position - last) / dt
+		last = holder.Position
+		vel = vel:Lerp(v, math.min(1, dt * 8))
+		local lean = -vel * 0.25
+		if lean.Magnitude > 2 then
+			lean = lean.Unit * 2
+		end
+		lean = holder.CFrame:VectorToObjectSpace(lean) -- locked particles move in the part's own frame
+		for _, em in ems do
+			em.Acceleration = base[em] + lean
+		end
+	end)
 	folder.Destroying:Connect(function()
+		conn:Disconnect()
 		for _, a in atts do
 			a:Destroy()
 		end

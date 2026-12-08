@@ -48,7 +48,7 @@ local LOOK = {
 	IceDeep = { ICE, 0.2, rgb(58, 150, 240), 0.3 },
 	Glint = { NEON, 0, rgb(244, 251, 255) },
 	-- Fire
-	Char = { SMOOTH, 0, rgb(34, 27, 23), 0 },
+	Char = { SMOOTH, 0, rgb(64, 40, 28), 0.05 }, -- soot-brown: near-black char vanished on the dark guns
 	Ember = { NEON, 0, rgb(255, 96, 20) },
 	Heat = { NEON, 0, rgb(255, 196, 96) },
 	Temper = { SMOOTH, 0, rgb(58, 72, 140), 0.3 },
@@ -59,10 +59,10 @@ local LOOK = {
 	Volt = { NEON, 0, rgb(132, 82, 255) },
 	VoltHot = { NEON, 0, rgb(226, 212, 255) },
 	-- Metal
-	Chrome = { SMOOTH, 0, rgb(214, 220, 228), 0.55 },
-	Plate = { SMOOTH, 0, rgb(92, 98, 108), 0.25 },
+	Chrome = { SMOOTH, 0, rgb(226, 232, 238), 0.5 },
+	Plate = { SMOOTH, 0, rgb(138, 145, 156), 0.3 }, -- lighter than the guns' gunmetal or the armour reads as nothing
 	Rivet = { SMOOTH, 0, rgb(152, 160, 170), 0.4 },
-	Mag = { SMOOTH, 0, rgb(44, 48, 56), 0.2 },
+	Mag = { SMOOTH, 0, rgb(58, 63, 72), 0.25 },
 	Edge = { SMOOTH, 0, rgb(244, 247, 250), 0.5 },
 }
 

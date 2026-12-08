@@ -198,13 +198,15 @@ function GunsmithGuide.start()
 		if p.Z < 0 then
 			x, y = vp.X - x, vp.Y - y
 		end
-		local cx, cy = vp.X / 2, vp.Y / 2
+		-- the band it may sit in keeps clear of the HUD corners (round counter top-left, points / gun bottom)
+		local topY, botY = vp.Y * 0.26, vp.Y * 0.7
+		local cx, cy = vp.X / 2, (topY + botY) / 2
 		local dx, dy = x - cx, y - cy
 		if math.abs(dx) < 1e-3 and math.abs(dy) < 1e-3 then
 			dy = 1
 		end
-		local margin = 80 * s
-		local k = math.min((cx - margin) / math.max(math.abs(dx), 1e-3), (cy - margin) / math.max(math.abs(dy), 1e-3))
+		local hx, hy = cx - 90 * s, (botY - topY) / 2
+		local k = math.min(hx / math.max(math.abs(dx), 1e-3), hy / math.max(math.abs(dy), 1e-3))
 		chev.Rotation = math.deg(math.atan2(dy, dx)) - 90
 		holder.Position = UDim2.fromOffset(cx + dx * k, cy + dy * k + 35 * s)
 	end)

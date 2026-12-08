@@ -197,23 +197,12 @@ local function plan(gun: string, element: string)
 end
 
 ----------------------------------------------------------------------------------------------------------------------
-local live = setmetatable({}, { __mode = "k" }) -- model -> { tints = { {part, color, material, refl, set} } }
-
-local function same(a: Color3, b: Color3)
-	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.01
-end
+local live = setmetatable({}, { __mode = "k" }) -- model -> {} while dressed
 
 local function clear(model: Model)
 	local f = model:FindFirstChild(FOLDER)
 	if f then
 		f:Destroy()
-	end
-	-- heat tint back off, unless a skin re-coloured the part since (then the skin's colour stays)
-	local l = live[model]
-	for _, t in l and l.tints or {} do
-		if t[1].Parent and same(t[1].Color, t[5]) then
-			t[1].Color, t[1].Material, t[1].Reflectance = t[2], t[3], t[4]
-		end
 	end
 	live[model] = nil
 end
@@ -417,24 +406,9 @@ local function attachAt(model: Model, src: Model?, pt, name: string, list)
 end
 
 -- Fire -----------------------------------------------------------------------------------------------------------------
--- v1 painted the slide orange, v2 Neon tips read as a toy gun's orange safety tip: no glowing blocks. Hot steel takes
--- heat colours (exhaust pipe): blue / purple at the muzzle, bronze, straw further back, blended over the skin (<= 65%)
--- out to REACH; the fire itself is particles (flame lick at the muzzle, flames off the hot barrel top, smoke, embers).
-local TEMPER = { { 0, rgb(178, 142, 82) }, { 0.35, rgb(146, 84, 50) }, { 0.65, rgb(104, 62, 128) }, { 1, rgb(58, 84, 160) } }
-local FLAME_REACH = { 0, 0.14, 0.3 }
-local function heatLook(f: number, tier: number): (Color3?, number)
-	local d = 1 - f / REACH[tier]
-	if d <= 0 then
-		return nil, 0
-	end
-	for i = 2, #TEMPER do
-		if d <= TEMPER[i][1] then
-			local a, b = TEMPER[i - 1], TEMPER[i]
-			return a[2]:Lerp(b[2], (d - a[1]) / (b[1] - a[1])), 0.25 + 0.4 * d
-		end
-	end
-	return TEMPER[#TEMPER][2], 0.65
-end
+-- Recolouring the gun failed 3 ways (slide orange = paint; Neon tips = a toy gun's orange safety tip; heat colours = a
+-- brown / purple repaint, one slide part is half the gun): the gun keeps its own look, the fire comes OFF it - flames
+-- licking up from the top of the gun out to REACH, smoke, embers, a flickering warm light.
 local FIRE = {
 	smoke = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.1,
 		LightInfluence = 0.6, Color = ColorSequence.new(rgb(120, 104, 96)), Size = keys(0, 0.03, 1, 0.2),
@@ -447,7 +421,7 @@ local FIRE = {
 		Acceleration = Vector3.new(0, 0.35, 0), Drag = 1.5, Orientation = Enum.ParticleOrientation.VelocityParallel,
 		EmissionDirection = Enum.NormalId.Top }),
 	flame = Fx.emitter({ Texture = TEX.firePuff, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 1,
-		LightInfluence = 0, Color = ColorSequence.new(rgb(255, 160, 70), rgb(255, 80, 20)), Size = keys(0, 0.02, 0.4, 0.05, 1, 0.015),
+		LightInfluence = 0, Color = ColorSequence.new(rgb(255, 160, 70), rgb(255, 80, 20)), Size = keys(0, 0.03, 0.4, 0.085, 1, 0.02),
 		Transparency = keys(0, 0.35, 0.7, 0.55, 1, 1), Lifetime = NumberRange.new(0.2, 0.32), Speed = NumberRange.new(0.08, 0.2),
 		SpreadAngle = Vector2.new(15, 15), Acceleration = Vector3.new(0, 0.7, 0), Rotation = NumberRange.new(-20, 20),
 		EmissionDirection = Enum.NormalId.Top }),
@@ -457,31 +431,7 @@ local function applyFire(model: Model, gun: string, tier: number, lite: boolean?
 	if not g or not src then
 		return
 	end
-	local reach, tints = REACH[tier], {}
-	for _, p in model:GetDescendants() do
-		if not p:IsA("BasePart") or p.Transparency > 0.05 or p:GetAttribute("NoSkin") or p:IsDescendantOf(folder) then
-			continue
-		end
-		local main = p
-		while main.Parent ~= model and main.Parent do
-			main = main.Parent :: any
-		end
-		local sm = src:FindFirstChild(main.Name)
-		if not (main:IsA("BasePart") and sm and sm:IsA("BasePart")) then
-			continue
-		end
-		local k = main.Size.Magnitude / math.max(sm.Size.Magnitude, 1e-4)
-		-- the part's centre + length along the gun, in kit space
-		local at = sm.CFrame:PointToWorldSpace(main.CFrame:PointToObjectSpace(p.Position) / k)
-		local f = math.clamp((at.Z - g.zFront) / g.len, 0, 1)
-		local color, w = heatLook(f, tier)
-		if color then
-			local set = p.Color:Lerp(color, w)
-			table.insert(tints, { p, p.Color, p.Material, p.Reflectance, set })
-			p.Color, p.Reflectance = set, math.max(p.Reflectance, 0.25)
-		end
-	end
-	live[model].tints = tints
+	local reach = REACH[tier]
 	if lite or Quality.scale() < 0.5 then
 		return
 	end
@@ -511,10 +461,8 @@ local function applyFire(model: Model, gun: string, tier: number, lite: boolean?
 			if a then
 				local s = FIRE.smoke:Clone()
 				s.Rate, s.Enabled, s.Parent = (1 - pt.f / reach) * ({ 1.2, 2, 3 })[tier] + 0.3, true, a
-				if pt.f <= FLAME_REACH[tier] then
-					local fl = FIRE.flame:Clone()
-					fl.Rate, fl.Enabled, fl.Parent = 4 * (1 - pt.f / FLAME_REACH[tier]) + 1.5, true, a
-				end
+				local fl = FIRE.flame:Clone()
+				fl.Rate, fl.Enabled, fl.Parent = 6 * (1 - pt.f / reach) + 2, true, a
 			end
 		end
 	end

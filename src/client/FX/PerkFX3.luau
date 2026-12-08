@@ -698,7 +698,7 @@ function fx.Shrapnel(d)
 					end, function()
 						local u = math.min((os.clock() - t0) / travel, 1)
 						return pos:Lerp(tp.Parent and tp.Position + off or pos, u)
-					end, Color3.fromRGB(255, 170, 80), Color3.fromRGB(255, 100, 20), 0.3, travel + 0.08, 0.45, true)
+					end, Color3.fromRGB(255, 170, 80), Color3.fromRGB(255, 100, 20), 0.3, travel + 0.08, 0.3, true)
 				end
 				task.delay(0.06, function()
 					if tp.Parent then

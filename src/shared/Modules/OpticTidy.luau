@@ -176,6 +176,7 @@ function OpticTidy.roundRings(specs)
 						local turn = CFrame.new(ring.centre) * CFrame.fromAxisAngle(ring.axis, a - a1) * CFrame.new(-ring.centre)
 						local t = copy(s1)
 						t.name = base .. (j + 1)
+						t.ring = base -- (a ring moves as one: OpticTidy.unfight)
 						t.cf = turn * s1.cf
 						t.size = withSize(s1.size, ring.tangential.key, width)
 						table.insert(add, t)
@@ -228,6 +229,20 @@ local function grow(s, key: string, sg: number, d: number)
 	s.cf = s.cf + dir * sg * d / 2
 end
 
+-- grow s, or every stave of its ring by the same amount (the box overlap test hits only some staves of a ring: growing
+-- just those notched the RedDot eye ring like a castle wall, review 2026-12-08)
+local function growAll(specs, s, key: string, sg: number, d: number)
+	if not s.ring then
+		grow(s, key, sg, d)
+		return
+	end
+	for _, o in specs do
+		if o.ring == s.ring then
+			grow(o, key, sg, d)
+		end
+	end
+end
+
 local function pass(specs, k: number, tol: number, proud: number): number
 	local fixed = 0
 	for i = 1, #specs do
@@ -260,9 +275,9 @@ local function pass(specs, k: number, tol: number, proud: number): number
 						-- the part that moves: never the glass (a lens between two gaskets would only swap fights), else the smaller
 						local moveA = if ga ~= gb then gb else vol(a) <= vol(b)
 						if moveA then
-							grow(a, fa.key, fa.sg, proud - off)
+							growAll(specs, a, fa.key, fa.sg, proud - off)
 						else
-							grow(b, fb.key, fb.sg, proud + off)
+							growAll(specs, b, fb.key, fb.sg, proud + off)
 						end
 						fixed += 1
 					end

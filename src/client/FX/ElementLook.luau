@@ -417,18 +417,21 @@ local function attachAt(model: Model, src: Model?, pt, name: string, list)
 end
 
 -- Fire -----------------------------------------------------------------------------------------------------------------
--- heat h (1 = muzzle tip at tier III): >= 0.55 the metal glows (Neon, dull red -> orange: a dark Neon colour = a dim
--- glow), 0.12-0.55 it discolours toward heat bronze, below that it is untouched
-local function heatLook(h: number): (Color3?, Enum.Material?, number)
-	if h >= 0.55 then
-		return rgb(80, 16, 6):Lerp(rgb(255, 96, 28), ((h - 0.55) / 0.45) ^ 1.4), NEON, 1
-	elseif h > 0.12 then
-		local t = (h - 0.12) / 0.43
-		return rgb(104, 80, 60):Lerp(rgb(138, 60, 34), t), nil, 0.3 + 0.5 * t
+-- v1 (whole slide orange) read as paint: the gun stays gunmetal. Only small parts at the very front GLOW (Neon, dull
+-- red -> orange at the tip: a dark Neon colour = a dim glow), GLOW_REACH per tier; behind that a faint heat bronze
+-- (<= 35% blend) out to REACH. Long parts (slide, barrel shroud, body) never glow.
+local GLOW_REACH, GLOW_PEAK = { 0.08, 0.16, 0.28 }, { 0.65, 0.85, 1 }
+local function heatLook(f: number, tier: number, long: boolean): (Color3?, Enum.Material?, number)
+	local g = 1 - f / GLOW_REACH[tier]
+	if g > 0 and not long then
+		return rgb(64, 12, 4):Lerp(rgb(255, 100, 30), (g * GLOW_PEAK[tier]) ^ 1.3), NEON, 1
+	end
+	local d = 1 - f / REACH[tier]
+	if d > 0 then
+		return rgb(112, 74, 52), nil, 0.35 * d
 	end
 	return nil, nil, 0
 end
-local PEAK = { 0.8, 0.92, 1 }
 local FIRE = {
 	smoke = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.1,
 		LightInfluence = 0.6, Color = ColorSequence.new(rgb(120, 104, 96)), Size = keys(0, 0.03, 1, 0.2),
@@ -451,7 +454,7 @@ local function applyFire(model: Model, gun: string, tier: number, lite: boolean?
 	if not g or not src then
 		return
 	end
-	local reach, peak, tints = REACH[tier], PEAK[tier], {}
+	local reach, tints = REACH[tier], {}
 	for _, p in model:GetDescendants() do
 		if not p:IsA("BasePart") or p.Transparency > 0.05 or p:GetAttribute("NoSkin") or p:IsDescendantOf(folder) then
 			continue
@@ -470,11 +473,7 @@ local function applyFire(model: Model, gun: string, tier: number, lite: boolean?
 		local rot = sm.CFrame.Rotation * main.CFrame.Rotation:Inverse() * p.CFrame.Rotation
 		local zLen = extent(rot, p.Size / k).Z
 		local f = math.clamp((at.Z - g.zFront) / g.len, 0, 1)
-		local h = math.clamp(1 - f / reach, 0, 1) * peak
-		if zLen > 0.35 * g.len then
-			h = math.min(h, 0.5) -- a long barrel / body part never glows whole
-		end
-		local color, mat, w = heatLook(h)
+		local color, mat, w = heatLook(f, tier, zLen > 0.2 * g.len)
 		if color then
 			local set = mat and color or p.Color:Lerp(color, w)
 			table.insert(tints, { p, p.Color, p.Material, p.Reflectance, set })

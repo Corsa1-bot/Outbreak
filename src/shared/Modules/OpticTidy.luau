@@ -4,8 +4,7 @@
 --     corners standing off the round tube. Every CLOSED ring of equal block staves round one axis is rebuilt with
 --     RING_SEGS staves on the same radius, thickness and length (an arc of staves gets the same step).
 --  2. Z-fighting: two parts of a different look with a same-facing face in one plane (within COPLANAR) and overlapping,
---     or two concentric cylinder walls on one radius. Glass steps back behind the other face; otherwise the smaller part
---     is made proud of the bigger one by PROUD.
+--     or two concentric cylinder walls on one radius. The smaller part (never the glass) is made proud by PROUD.
 -- Spec = { name, size, cf, color, material?, transparency?, shape? (Enum.PartType; nil = block), mesh? }
 local OpticTidy = {}
 
@@ -229,8 +228,7 @@ local function grow(s, key: string, sg: number, d: number)
 	s.cf = s.cf + dir * sg * d / 2
 end
 
-function OpticTidy.unfight(specs, k: number): number
-	local tol, proud = COPLANAR * k, PROUD * k
+local function pass(specs, k: number, tol: number, proud: number): number
 	local fixed = 0
 	for i = 1, #specs do
 		for j = i + 1, #specs do
@@ -241,10 +239,10 @@ function OpticTidy.unfight(specs, k: number): number
 			if (a.cf.Position - b.cf.Position).Magnitude > (a.size.Magnitude + b.size.Magnitude) / 2 then
 				continue
 			end
-			local done = false
+			local ga, gb = (a.transparency or 0) > 0, (b.transparency or 0) > 0
 			for _, fa in faces(a) do
 				for _, fb in faces(b) do
-					if done or fa.n:Dot(fb.n) < 0.9995 then
+					if fa.n:Dot(fb.n) < 0.9995 then
 						continue
 					end
 					local off = (fa.c - fb.c):Dot(fa.n) -- (a's face ahead of b's by this)
@@ -258,26 +256,20 @@ function OpticTidy.unfight(specs, k: number): number
 							overlap = false
 						end
 					end
-					if not overlap then
-						continue
+					if overlap then
+						-- the part that moves: never the glass (a lens between two gaskets would only swap fights), else the smaller
+						local moveA = if ga ~= gb then gb else vol(a) <= vol(b)
+						if moveA then
+							grow(a, fa.key, fa.sg, proud - off)
+						else
+							grow(b, fb.key, fb.sg, proud + off)
+						end
+						fixed += 1
 					end
-					local ga, gb = (a.transparency or 0) > 0, (b.transparency or 0) > 0
-					if ga ~= gb then
-						-- the glass steps back behind the other face (moved whole: a lens keeps its thickness)
-						local glass, sign = if ga then a else b, if ga then off else -off
-						glass.cf = glass.cf - fa.n * (sign + proud)
-					else
-						-- the smaller one stands proud of the bigger one's face
-						local small, f, lead = if vol(a) <= vol(b) then a else b, if vol(a) <= vol(b) then fa else fb,
-							if vol(a) <= vol(b) then off else -off
-						grow(small, f.key, f.sg, proud - lead)
-					end
-					fixed += 1
-					done = true
 				end
 			end
 			-- concentric cylinder walls on one radius: the smaller one's wall goes out by PROUD
-			if not done and isCyl(a) and isCyl(b) and math.abs(a.cf.RightVector:Dot(b.cf.RightVector)) > 0.9995 then
+			if isCyl(a) and isCyl(b) and math.abs(a.cf.RightVector:Dot(b.cf.RightVector)) > 0.9995 then
 				local off = b.cf.Position - a.cf.Position
 				local axial = off:Dot(a.cf.RightVector)
 				local radial = (off - a.cf.RightVector * axial).Magnitude
@@ -292,6 +284,19 @@ function OpticTidy.unfight(specs, k: number): number
 		end
 	end
 	return fixed
+end
+
+-- passes until nothing fights (a fix can line a part up with a third one)
+function OpticTidy.unfight(specs, k: number): number
+	local total = 0
+	for _ = 1, 4 do
+		local n = pass(specs, k, COPLANAR * k, PROUD * k)
+		total += n
+		if n == 0 then
+			break
+		end
+	end
+	return total
 end
 
 return OpticTidy

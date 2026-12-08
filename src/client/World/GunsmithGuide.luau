@@ -126,11 +126,12 @@ local function find(): boolean
 	end
 	local level = spot:FindFirstAncestor("Level1") or map
 	local structure = level:FindFirstChild("Structure")
+	-- zone boxes overlap (Last Stop's Forecourt box takes in the Garage's bench corner): the smallest box holding it
+	local best = math.huge
 	for _, m in structure and structure:GetChildren() or {} do
 		local b = m:GetAttribute("Zone") and m:FindFirstChild("Bounds", true)
-		if b and b:IsA("BasePart") and inside(spot.Position, b) then
-			zone = m
-			break
+		if b and b:IsA("BasePart") and inside(spot.Position, b) and b.Size.X * b.Size.Y * b.Size.Z < best then
+			zone, best = m, b.Size.X * b.Size.Y * b.Size.Z
 		end
 	end
 	if zone then

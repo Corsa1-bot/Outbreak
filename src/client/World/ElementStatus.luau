@@ -5,6 +5,10 @@
 --     animation stopped; a crackle + mist burst going in, a shatter of shards + a crack sound coming out.
 --   BurnUntil: flames licking up the torso and head, embers, a thin smoke; firelight on the nearest 3, a crackle loop
 --     on the nearest 2.
+-- Tier II (user 2026-12-08, Services/Elements): DeepUntil (Deep Freeze) = a thicker, deeper-blue shell with ice spikes
+-- jutting out of it and a frost patch on the floor under it; ShatterUntil (Shatter, while frozen) = cold glints
+-- sparkling off it (it is primed to burst); Heat 0-1 (Scorch) = the flames grow taller and hotter, a flame pillar, more
+-- embers, brighter firelight.
 -- Ten times a second over the zombies near the camera (CULL studs): everything is local and pooled per zombie, and
 -- torn down when the state ends, the zombie dies or it leaves the cull range.
 local Players = game:GetService("Players")
@@ -62,6 +66,17 @@ local LIVE = {
 		Transparency = keys(0, 1, 0.2, 0.7, 1, 1), Lifetime = NumberRange.new(1.2, 1.8), Speed = NumberRange.new(2, 3.5),
 		SpreadAngle = Vector2.new(15, 15), Acceleration = Vector3.new(0, 2, 0), Rotation = ANY, RotSpeed = NumberRange.new(-20, 20) }),
 }
+LIVE.glint = Fx.emitter({ Texture = "rbxasset://textures/particles/sparkles_main.dds", LightEmission = 1, LightInfluence = 0,
+	Brightness = 2.2, Color = ColorSequence.new(WHITE, ICE), Size = keys(0, 0, 0.3, 0.32, 1, 0), Lifetime = NumberRange.new(0.3, 0.6),
+	Speed = NumberRange.new(0, 0.4), SpreadAngle = Vector2.new(180, 180), Rotation = ANY, ZOffset = 0.8 })
+LIVE.pillar = Fx.emitter({ Texture = "rbxassetid://15810777518", FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 1,
+	LightInfluence = 0, Brightness = 2.2, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 240, 200)),
+		ColorSequenceKeypoint.new(0.35, FIRE_HOT), ColorSequenceKeypoint.new(0.7, FIRE), ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 30, 10)) }),
+	Size = keys(0, 1.2, 0.5, 2.6, 1, 1.2), Transparency = keys(0, 0.5, 0.2, 0.1, 0.7, 0.45, 1, 1), Lifetime = NumberRange.new(0.6, 0.9),
+	Speed = NumberRange.new(2, 4), SpreadAngle = Vector2.new(8, 8), Acceleration = Vector3.new(0, 10, 0), Drag = 1, ZOffset = 0.9,
+	Rotation = NumberRange.new(-20, 20), RotSpeed = NumberRange.new(-40, 40) })
+local FLAME_SIZE = LIVE.flame.Size
+
 -- one-shot bursts
 local BURST = {
 	mist = Fx.emitter({ Texture = "rbxassetid://13013256540", FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.35,
@@ -143,8 +158,8 @@ local function holdTracks(z: Model, on: boolean, st)
 	end
 end
 
-local function freeze(z: Model, st)
-	st.frozen = true
+local function freeze(z: Model, st, deep: boolean)
+	st.frozen, st.deep = true, deep
 	local root = body(z)
 	for _, name in SHELL_PARTS do
 		local p = z:FindFirstChild(name)
@@ -154,9 +169,10 @@ local function freeze(z: Model, st)
 			c.Name = "IceShell"
 			c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow, c.Massless = false, false, false, false, false, true
 			c.Material = Enum.Material.Ice -- (Glass rendered near black at night)
-			c.Color = Color3.fromRGB(196, 236, 255)
-			c.Transparency = 0.3
-			c.Size = p.Size * Vector3.new(rng:NextNumber(1.2, 1.4), rng:NextNumber(1.05, 1.2), rng:NextNumber(1.2, 1.4)) + Vector3.one * 0.12
+			c.Color = deep and Color3.fromRGB(150, 208, 255) or Color3.fromRGB(196, 236, 255)
+			c.Transparency = deep and 0.18 or 0.3
+			local k = deep and 1.25 or 1 -- (Deep Freeze: a thicker block of ice)
+			c.Size = p.Size * Vector3.new(rng:NextNumber(1.2, 1.4), rng:NextNumber(1.05, 1.2), rng:NextNumber(1.2, 1.4)) * k + Vector3.one * 0.12 * k
 			c.CFrame = p.CFrame * CFrame.Angles(rng:NextNumber(-0.25, 0.25), rng:NextNumber(-0.4, 0.4), rng:NextNumber(-0.25, 0.25))
 			local w = Instance.new("WeldConstraint")
 			w.Part0, w.Part1 = c, p
@@ -165,17 +181,59 @@ local function freeze(z: Model, st)
 			table.insert(st.shell, c)
 		end
 	end
+	if root and deep then
+		-- ice spikes jutting out of the shell (tall corner wedges, welded, pointing up and out)
+		for i = 1, 6 do
+			local sp = Instance.new("CornerWedgePart")
+			sp.Name = "IceShell"
+			sp.Anchored, sp.CanCollide, sp.CanQuery, sp.CanTouch, sp.CastShadow, sp.Massless = false, false, false, false, false, true
+			sp.Material, sp.Color, sp.Transparency, sp.Reflectance = Enum.Material.Ice, Color3.fromRGB(170, 222, 255), 0.15, 0.1
+			local h = rng:NextNumber(1, 1.8)
+			sp.Size = Vector3.new(h * 0.35, h, h * 0.35)
+			local a = i / 6 * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
+			local y = rng:NextNumber(-0.6, 0.9)
+			sp.CFrame = root.CFrame * CFrame.new(math.cos(a) * root.Size.X * 0.55, y, math.sin(a) * root.Size.Z * 0.9)
+				* CFrame.Angles(math.sin(a) * 0.7, rng:NextNumber(0, 6), -math.cos(a) * 0.7)
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = sp, root
+			w.Parent = sp
+			sp.Parent = Fx.folder
+			table.insert(st.shell, sp)
+		end
+		-- a frost patch on the floor under it
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { z, Fx.folder, workspace.CurrentCamera }
+		local hit = workspace:Raycast(root.Position, Vector3.new(0, -8, 0), params)
+		if hit then
+			local patch = Instance.new("Part")
+			patch.Name = "IceShell"
+			patch.Anchored, patch.CanCollide, patch.CanQuery, patch.CanTouch, patch.CastShadow = true, false, false, false, false
+			patch.Transparency, patch.Size = 1, Vector3.new(6, 0.05, 6)
+			patch.CFrame = Fx.facing(hit.Position + hit.Normal * 0.05, hit.Normal)
+			local gui = Instance.new("SurfaceGui")
+			gui.Face, gui.LightInfluence, gui.Brightness, gui.CanvasSize = Enum.NormalId.Top, 0, 1.1, Vector2.new(256, 256)
+			gui.Parent = patch
+			local img = Instance.new("ImageLabel")
+			img.BackgroundTransparency, img.Image, img.ImageColor3 = 1, "rbxassetid://128307078300343", ICE:Lerp(WHITE, 0.3)
+			img.Size, img.Rotation = UDim2.fromScale(1, 1), rng:NextNumber(0, 360)
+			img.Parent = gui
+			patch.Parent = Fx.folder
+			table.insert(st.shell, patch)
+		end
+	end
 	if root then
-		Fx.burst(BURST.mist, root.Position, Vector3.yAxis, 4)
-		Fx.burst(BURST.glints, root.Position, Vector3.yAxis, 8)
+		Fx.burst(BURST.mist, root.Position, Vector3.yAxis, deep and 7 or 4)
+		Fx.burst(BURST.glints, root.Position, Vector3.yAxis, deep and 14 or 8)
 		Sfx.play("ElemFreeze", root.Position)
 	end
 end
 
 -- the cold tint (one Highlight from a small shared budget): "chill" = a faint blue fill, "frozen" = solid ice
 local TINT = {
-	chill = { fill = 0.72, outline = 1 },
-	frozen = { fill = 0.4, outline = 0.25 },
+	chill = { fill = 0.72, outline = 1, color = Color3.fromRGB(150, 215, 255) },
+	frozen = { fill = 0.4, outline = 0.25, color = Color3.fromRGB(150, 215, 255) },
+	deep = { fill = 0.28, outline = 0, color = Color3.fromRGB(90, 170, 255) },
 }
 local function tint(z: Model, st, mode: string?)
 	if st.tint == mode then
@@ -203,11 +261,12 @@ local function tint(z: Model, st, mode: string?)
 		st.hl = hl
 	end
 	st.hl.FillTransparency, st.hl.OutlineTransparency = TINT[mode].fill, TINT[mode].outline
+	st.hl.FillColor = TINT[mode].color
 	st.tint = mode
 end
 
 local function thaw(z: Model, st, shatter: boolean)
-	st.frozen = false
+	st.frozen, st.deep = false, false
 	for _, c in st.shell do
 		c:Destroy()
 	end
@@ -288,19 +347,46 @@ local function step()
 			dropEmitter(st, "frost")
 			dropEmitter(st, "flakes")
 		end
+		local deep = frozen and (z:GetAttribute("DeepUntil") or 0) > now
+		if frozen and st.frozen and deep ~= st.deep then
+			thaw(z, st, false) -- (a Deep Freeze landing on a plain freeze: rebuild the shell thicker)
+		end
 		if frozen and not st.frozen then
-			freeze(z, st)
+			freeze(z, st, deep)
 		elseif not frozen and st.frozen then
 			thaw(z, st, true)
 		end
 		if st.frozen then
 			holdTracks(z, true, st)
 		end
-		tint(z, st, st.frozen and "frozen" or (chill and stacks >= 2) and "chill" or nil)
+		tint(z, st, st.frozen and (st.deep and "deep" or "frozen") or (chill and stacks >= 2) and "chill" or nil)
+		-- primed to Shatter: cold glints sparkle off the ice
+		if st.frozen and (z:GetAttribute("ShatterUntil") or 0) > now then
+			emitter(st, "glint", root, nil, true).Rate = Quality.cap(10, 3)
+		else
+			dropEmitter(st, "glint")
+		end
 		-- fire
 		if burning then
-			emitter(st, "flame", root, nil, true).Rate = Quality.cap(24, 8)
-			emitter(st, "embers", root, nil, true).Rate = Quality.cap(7, 2)
+			-- Scorch: Heat 0-1 grows the fire (taller, more of it, a pillar of flame at 0.4+)
+			local heat = not dead and (z:GetAttribute("Heat") or 0) or 0
+			local fl = emitter(st, "flame", root, nil, true)
+			fl.Rate = Quality.cap(24 * (1 + 1.2 * heat), 8)
+			if st.heat ~= heat then
+				st.heat = heat
+				local k = 1 + 0.6 * heat
+				local pts = {}
+				for _, kp in FLAME_SIZE.Keypoints do
+					table.insert(pts, NumberSequenceKeypoint.new(kp.Time, kp.Value * k))
+				end
+				fl.Size = NumberSequence.new(pts)
+			end
+			if heat >= 0.4 then
+				emitter(st, "pillar", root, Vector3.new(0, root.Size.Y * 0.3, 0)).Rate = Quality.cap(4 + 10 * heat, 2)
+			else
+				dropEmitter(st, "pillar")
+			end
+			emitter(st, "embers", root, nil, true).Rate = Quality.cap(7 * (1 + 2 * heat), 2)
 			emitter(st, "smoke", root, Vector3.new(0, root.Size.Y / 2 + 0.6, 0)).Rate = Quality.cap(2.5, 1)
 			local head = z:FindFirstChild("Head")
 			if head and head:IsA("BasePart") then
@@ -310,7 +396,8 @@ local function step()
 			table.insert(burners, { z = z, st = st, d = dist, root = root })
 		elseif st.burning then
 			st.burning = false
-			for _, key in { "flame", "embers", "smoke", "flameHead" } do
+			st.heat = nil
+			for _, key in { "flame", "embers", "smoke", "flameHead", "pillar" } do
 				dropEmitter(st, key)
 			end
 		end
@@ -338,7 +425,9 @@ local function step()
 				l.Parent = att
 				st.light = att
 			end
-			st.light.PointLight.Brightness = 1.4 + 0.6 * math.noise(i * 3.3, os.clock() * 7)
+			local heat = st.heat or 0
+			st.light.PointLight.Brightness = (1.4 + 0.6 * math.noise(i * 3.3, os.clock() * 7)) * (1 + 0.8 * heat)
+			st.light.PointLight.Range = 9 + 6 * heat
 		elseif st.light then
 			st.light:Destroy()
 			st.light = nil

@@ -583,8 +583,12 @@ function ElementFX.shot(shooter: Instance?, gun: string?, from: Vector3, ends): 
 	return true
 end
 
+-- shared with FX/PerkFX (tier II): the impact kits, ballistic sparks, the pooled flash lights, our own muzzle
+ElementFX.T, ElementFX.fling, ElementFX.flashLight, ElementFX.muzzle = T, fling, flashLight, ownMuzzle
+
 ----------------------------------------------------------------------------------------------------------------------
--- arcs between zombies (Services/Elements): the bolt rides both bodies; the struck one crackles a moment
+-- arcs between zombies (Services/Elements): the bolt rides both bodies; the struck one crackles a moment. Chain
+-- Lightning (tier II) hops are fatter with an extra fork, so the chain reads as a step up from the tier I arc.
 local crawlAt = {} -- zombie -> os.clock() of its last body crawl
 local crawls = 0
 Net.on("ZombieFX", function(data)
@@ -601,7 +605,8 @@ Net.on("ZombieFX", function(data)
 	end
 	Lightning.bolt(function()
 		return a.Position, b.Position
-	end, { color = ELEC_BODY, time = 0.24, width = 0.7, forks = 1 })
+	end, { color = ELEC_BODY, time = data.chain and 0.3 or 0.24, width = data.chain and 1 or 0.7, forks = data.chain and 2 or 1,
+		lamp = data.chain == 1 })
 	local kit = T.Electric
 	Fx.burst(kit.flare, b.Position, Vector3.yAxis, 1)
 	Fx.burst(kit.forks, b.Position, Vector3.yAxis, 1)

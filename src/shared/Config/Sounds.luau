@@ -321,6 +321,18 @@ return {
 	ElemBurnLoop = { Ids = { 9112780193, 9112780438, 9112780212 }, Loop = true, Volume = 0.35, Near = 4, Far = 40 }, -- (FireCrackle) on a burning body
 	ElemMetalShot = { Id = 9113572566, Length = 0.3, Volume = 0.2, Pitch = 0.9, Vary = 0.03, VolVary = 0.1 }, -- deep muffled thud (the metal ring was annoying, user 2026-12-07)
 	ElemMetalHit = { Ids = { 9119651814, 9119652214 }, Length = 0.5, Volume = 0.3, Pitch = 1.05, Vary = 0.03, VolVary = 0.15, Near = 6, Far = 80 }, -- ricochet ping off plate
+	-- Vault Cell tier II perks (FX/PerkFX, user 2026-12-08 "flashy ... a good build up onto the tier1 effects"): the
+	-- machine's element sounds, cut shorter and quieter (they repeat in a fight)
+	PerkShatter = { Id = 9114865628, Volume = 0.75, Pitch = 0.82, Vary = 0.04, VolVary = 0.1, Near = 8, Far = 100 }, -- Ice Hammer Shatter, deeper
+	PerkFrostCrack = { Ids = { 9114858583, 9114858588, 9114858605 }, Volume = 0.5, Pitch = 1, Vary = 0.05, Length = 1, Near = 6, Far = 70 }, -- (VaultFrost)
+	PerkNova = { Id = 9113052962, Volume = 0.75, Pitch = 1, Vary = 0.03, Length = 1.4, Near = 8, Far = 100 }, -- (IceMist) pressure burst
+	PerkDischarge = { Id = 9117876706, Volume = 0.55, Pitch = 1.15, Vary = 0.04, Length = 1.6, Near = 10, Far = 140 }, -- (ElecBlast) lighter
+	PerkZap = { Id = 9116280755, Volume = 0.55, Pitch = 1.05, Vary = 0.06, VolVary = 0.1, Near = 8, Far = 100 }, -- (ElecZap)
+	PerkStatic = { Ids = { 9114277757, 9114277402, 9114277338, 9114277623 }, Volume = 0.3, Pitch = 1.35, Vary = 0.05, VolVary = 0.15, Near = 5, Far = 60 },
+	PerkCharge = { Id = 9116276288, Length = 0.25, Volume = 0.12, Pitch = 1.4, Vary = 0.05, VolVary = 0.2 }, -- muzzle crackle building up
+	PerkNapalm = { Id = 9114446852, Volume = 0.45, Pitch = 0.9, Vary = 0.06, VolVary = 0.15, Near = 6, Far = 70 }, -- (FireWhoosh)
+	PerkWildfire = { Id = 9114447022, Length = 0.5, Volume = 0.3, Pitch = 0.95, Vary = 0.05, VolVary = 0.15, Near = 6, Far = 60 }, -- torch whoosh
+	PerkRicochet = { Id = 9119651984, Volume = 0.45, Pitch = 1.2, Vary = 0.1, VolVary = 0.1, Near = 6, Far = 80 }, -- (Ricochet) ping
 	BoneCrack = { Id = 9119559518, Volume = 0.7, Pitch = 1, Vary = 0.1 },
 	HitTick = { Id = 15675032796, Volume = 0.35, Pitch = 1.3, Vary = 0.05, Group = "UI" },
 	-- headshot ding on top of the tick (user 2026-12-03, UI/Hitmarker; server-confirmed head hits only): a short metal tap

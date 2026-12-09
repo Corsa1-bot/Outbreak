@@ -1,0 +1,429 @@
+# Blackwell Z1: the stair hall (reception). Frame = the elevator's: shaft centre at the origin, Floor 1 y 0, spawn side -Z.
+# Hall x -34..34, z -30..34. Three storeys open round a central well (x -10..10) that holds the crashed elevator and the
+# imperial grand stair (central flight up to a half landing under the tall arched window, two return flights to
+# Floor 2). Floor 2 + 3 galleries wrap the well as a U (front arm over the entrance, side arms on cast-iron columns).
+# Floor 3 is cut off: its flight from the Floor 2 east arm broke halfway (lower stub + the hanging upper part, rubble).
+# Doors (openings + frames here; leaves / boards / buy prompts are game hooks): front double doors (boarded), west to
+# the workshop (SW) + Isolation, east to Admissions + the garden side door (SE), two rear doors to the service corridor.
+from bw_kit import *
+from pro_lib import MB
+import math, random
+
+HX, ZF, ZB = 34.0, -30.0, 34.0         # inner faces of the hall walls
+TW = 2.0                               # wall thickness
+TOPY = 48.0                            # ceiling
+F2, F3 = 16.0, 32.0                    # floor tops
+SL = 1.4                               # slab depth
+WELL = 10.0                            # half width of the well
+ARM_Z = -16.0                          # front arm edge
+RET = (10.0, 17.0)                     # return flights |x| range
+FOOT, LAND0, LANDY = 14.0, 26.0, 8.0   # central flight foot z, landing front z, landing height
+WIN = (7.0, 10.0, 34.0)                # back window half width, sill y, arch spring y
+DOOR_W, DOOR_H = 6.0, 10.0
+
+# floor 2/3 slab pieces (x0, x1, z0, z1): U round the well, open over the return flights and the landing
+SLABS = [(-HX, HX, ZF, ARM_Z), (-HX, -WELL, ARM_Z, FOOT), (WELL, HX, ARM_Z, FOOT), (-HX, -RET[1], FOOT, ZB), (RET[1], HX, FOOT, ZB)]
+# wall openings: (wall, centre along the wall, width, sill, head)
+DOORS = [('S', 0.0, 8.0, 0, 11.0), ('W', -22.0, DOOR_W, 0, DOOR_H), ('W', 2.0, DOOR_W, 0, DOOR_H), ('E', -8.0, DOOR_W, 0, DOOR_H),
+         ('S', 29.5, DOOR_W, 0, DOOR_H), ('N', -26.0, DOOR_W, 0, DOOR_H), ('N', 26.0, DOOR_W, 0, DOOR_H),
+         # Floor 2: doctors' corridor (rear), Ward A + Ward B (sides), Warden's office (front arm, over the entrance)
+         ('N', -26.0, DOOR_W, F2, F2 + DOOR_H), ('N', 26.0, DOOR_W, F2, F2 + DOOR_H), ('W', -6.0, DOOR_W, F2, F2 + DOOR_H),
+         ('E', -6.0, DOOR_W, F2, F2 + DOOR_H), ('S', 0.0, DOOR_W, F2, F2 + DOOR_H)]
+# front zombie windows (tall, round-headed, barred; planks are hooks) + the side windows of the gallery levels
+WINDOWS = [('S', -21.0, 6.0, 3.0, 11.5), ('S', -11.0, 6.0, 3.0, 11.5), ('S', 11.0, 6.0, 3.0, 11.5), ('S', 21.0, 6.0, 3.0, 11.5),
+           ('S', -18.0, 5.0, F2 + 3, F2 + 12), ('S', 18.0, 5.0, F2 + 3, F2 + 12), ('S', -18.0, 5.0, F3 + 3, F3 + 11), ('S', 18.0, 5.0, F3 + 3, F3 + 11)]
+
+PL = lambda b=.6, s=0: S('plaster', base=b, up=.06, jit=.03, seed=s)
+OAK = lambda b=.42, s=0: S('oak', base=b, up=.15, jit=.04, seed=s)
+IRON = lambda b=.38, s=0: S('iron', base=b, up=.2, jit=.04, seed=s)
+TERR = lambda b=.5, s=0: S('terrazzo', base=b, up=.1, jit=.02, seed=s)
+
+
+# ------------------------------------------------------------------ wall frame helpers
+def wall_frame(w):
+    """(origin x, z of the inner face at along = 0, along unit, inward normal, length range) per wall"""
+    return {'S': (V(0, 0, ZF), V(1, 0, 0), V(0, 0, 1), (-HX, HX)), 'N': (V(0, 0, ZB), V(1, 0, 0), V(0, 0, -1), (-HX, HX)),
+            'W': (V(-HX, 0, 0), V(0, 0, 1), V(1, 0, 0), (ZF, ZB)), 'E': (V(HX, 0, 0), V(0, 0, 1), V(-1, 0, 0), (ZF, ZB))}[w]
+
+
+def wp(w, a, y, d=0.0):
+    """point on wall w at along a, height y, d studs into the room"""
+    o, u, n, _ = wall_frame(w); return o + u * a + V(0, y, 0) + n * d
+
+
+def wbox(P, w, a0, a1, y0, y1, d0, d1, sh, bev=0.0):
+    """axis box against wall w: along a0..a1, height y0..y1, depth d0..d1 into the room (negative = into the wall)"""
+    o, u, n, _ = wall_frame(w)
+    c = wp(w, (a0 + a1) / 2, (y0 + y1) / 2, (d0 + d1) / 2)
+    size = (abs(a1 - a0), y1 - y0, abs(d1 - d0)) if abs(u.x) > .5 else (abs(d1 - d0), y1 - y0, abs(a1 - a0))
+    if min(size) <= 0: return
+    P.add(at(box(size, bev), c), sh)
+
+
+def wquad(P, w, a, y, wd, h, d, sh):
+    """a flat decal quad on wall w facing into the room"""
+    o, u, n, _ = wall_frame(w); c = wp(w, a, y, d)
+    bm = bmesh.new(); r = u * (wd / 2); t = V(0, h / 2, 0)
+    vs = [bm.verts.new(c - r - t), bm.verts.new(c + r - t), bm.verts.new(c + r + t), bm.verts.new(c - r + t)]
+    f = bm.faces.new(vs); f.normal_update()
+    if f.normal.dot(n) < 0: f.normal_flip()
+    P.add(bm, sh)
+
+
+def stain(P, w, a, top, wd, L, d, sh, rng):
+    """water stain bleeding down from a cornice: a soft wide head and ragged drip tongues of different lengths"""
+    n = 9; bm = bmesh.new()
+    c = bm.verts.new(wp(w, a, top - L * .12, d))
+    pts = [(a - wd / 2, top), (a + wd / 2, top)]
+    for i in range(n + 1):                      # ragged lower edge, right to left
+        t = 1 - i / n; x = a - wd / 2 + wd * t
+        edge = 1 - abs(t - .5) * 2
+        y = top - L * (.35 + .65 * (edge ** .6) * rng.uniform(.6, 1.0)) if 0 < i < n else top - L * .12
+        pts.append((x + rng.uniform(-.15, .15), y))
+    vs = [bm.verts.new(wp(w, x, y, d)) for x, y in [pts[0]] + pts[2:] + [pts[1]]]
+    vs = [bm.verts.new(wp(w, pts[0][0], pts[0][1], d))] + [bm.verts.new(wp(w, x, y, d)) for x, y in pts[2:]] + [bm.verts.new(wp(w, pts[1][0], pts[1][1], d))]
+    _, _, nrm, _ = wall_frame(w)
+    for i in range(len(vs) - 1):
+        f = bm.faces.new((c, vs[i], vs[i + 1])); f.normal_update()
+        if f.normal.dot(nrm) < 0: f.normal_flip()
+    f = bm.faces.new((c, vs[-1], vs[0])); f.normal_update()
+    if f.normal.dot(nrm) < 0: f.normal_flip()
+    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-4)
+    P.add(bm, sh)
+
+
+def moulding(P, w, prof, a0, a1, sh):
+    """profile [(depth into room, y)] run along wall w from a0 to a1"""
+    o, u, n, _ = wall_frame(w)
+    pts = [(d, y) for d, y in prof]
+    if abs(u.x) > .5:      # wall along x: profile in z-y, extrude x
+        bm = prism_x([(o.z + n.z * d, y) for d, y in pts], a0, a1)
+    else:
+        bm = prism_z([(o.x + n.x * d, y) for d, y in pts], a0, a1)
+    P.add(bm, sh)
+
+
+def openings(w, lo=-1e9, hi=1e9):
+    out = [(c - wd / 2, c + wd / 2, s, h, 'door') for (ww, c, wd, s, h) in DOORS if ww == w]
+    out += [(c - wd / 2, c + wd / 2, s, h + wd / 2, 'win') for (ww, c, wd, s, h) in WINDOWS if ww == w]
+    if w == 'N': out.append((-WIN[0], WIN[0], WIN[1], WIN[2] + WIN[0], 'arch'))
+    return [o for o in out if o[3] > lo and o[2] < hi]
+
+
+def gaps(a0, a1, cuts):
+    """split a0..a1 by cuts [(c0, c1)] -> solid spans"""
+    spans, x = [], a0
+    for c0, c1 in sorted(cuts):
+        if c0 > x: spans.append((x, c0))
+        x = max(x, c1)
+    if x < a1: spans.append((x, a1))
+    return spans
+
+
+# ------------------------------------------------------------------ walls (shell)
+def _wall_body(P, w):
+    """the wall slab with real openings: per horizontal band, solid spans between the openings that cut that band"""
+    o, u, n, (A0, A1) = wall_frame(w)
+    A0, A1 = A0 - TW, A1 + TW
+    ops = openings(w)
+    ys = sorted({0.0, TOPY} | {y for op in ops for y in (op[2], op[3])})
+    for y0, y1 in zip(ys, ys[1:]):
+        cuts = [(op[0], op[1]) for op in ops if op[2] < y1 - 1e-3 and op[3] > y0 + 1e-3]
+        for a0, a1 in gaps(A0, A1, cuts):
+            wbox(P, w, a0, a1, y0, y1, -TW, 0, PL(.58, int(y0) + len(w)))
+    for op in ops:                          # round heads: fill the corners above the arch springing
+        if op[4] in ('win', 'arch'):
+            r = (op[1] - op[0]) / 2; c = (op[0] + op[1]) / 2; ys0 = op[3] - r
+            k = 8
+            for i in range(k):
+                a_, b_ = math.pi * i / k, math.pi * (i + 1) / k
+                xa, ya = c - math.cos(a_) * r, ys0 + math.sin(a_) * r
+                xb, yb = c - math.cos(b_) * r, ys0 + math.sin(b_) * r
+                pts = []
+                for (x, y) in ((xa, ya), (xb, yb), (xb, op[3]), (xa, op[3])):
+                    for d in (-TW, 0):
+                        pts.append(wp(w, x, y, d))
+                P.add(hull(pts), PL(.58, i))
+
+
+def _dado(P, w):
+    """oak panelled dado (0 .. 4.6): skirting, raised panels per bay, dado rail; skipped across openings"""
+    o, u, n, (A0, A1) = wall_frame(w)
+    cuts = [(op[0] - .6, op[1] + .6) for op in openings(w, hi=4.6)]
+    for a0, a1 in gaps(A0, A1, cuts):
+        if a1 - a0 < 1: continue
+        wbox(P, w, a0, a1, 0, 4.6, 0, .12, OAK(.34, int(a0)))
+        moulding(P, w, [(0, 0), (.3, 0), (.3, .7), (.18, .85), (0, .85)], a0, a1, OAK(.26))          # skirting
+        moulding(P, w, [(0, 4.3), (.28, 4.35), (.34, 4.5), (.22, 4.68), (0, 4.7)], a0, a1, OAK(.55))  # dado rail
+        nb = max(1, int((a1 - a0) / 3.6)); bw = (a1 - a0) / nb
+        for k in range(nb):
+            c = a0 + (k + .5) * bw
+            wbox(P, w, c - bw / 2 + .35, c + bw / 2 - .35, 1.2, 3.9, .12, .2, OAK(.4, k))            # bolection frame
+            wbox(P, w, c - bw / 2 + .55, c + bw / 2 - .55, 1.4, 3.7, .2, .26, OAK(.5, k + 7))       # raised field
+
+
+def _upper(P, w, rng):
+    """plaster above the dado: pilasters between bays, picture rail, deep cornice under each slab + the ceiling, stains"""
+    o, u, n, (A0, A1) = wall_frame(w)
+    for (y0, y1) in ((4.7, F2 - SL), (F2, F3 - SL), (F3, TOPY)):
+        # cornice at the top of each storey, picture rail
+        cuts = [(op[0] - .4, op[1] + .4) for op in openings(w, y1 - 1.6, y1)]
+        for a0, a1 in gaps(A0, A1, cuts):
+            moulding(P, w, [(0, y1 - 1.8), (.25, y1 - 1.6), (.3, y1 - 1.2), (.7, y1 - .9), (1.0, y1 - .35), (1.2, y1), (0, y1)], a0, a1, PL(.74))
+        cuts = [(op[0] - .3, op[1] + .3) for op in openings(w, y0 + 8.4, y0 + 8.8)]
+        for a0, a1 in gaps(A0, A1, cuts):
+            moulding(P, w, [(0, y0 + 8.4), (.16, y0 + 8.45), (.16, y0 + 8.7), (0, y0 + 8.75)], a0, a1, OAK(.4))
+        # pilasters every ~12 studs where no opening is
+        a = A0 + 6
+        while a < A1 - 4:
+            if not any(op[0] - 1.6 < a < op[1] + 1.6 for op in openings(w, y0, y1)):
+                wbox(P, w, a - .8, a + .8, y0 + (0 if y0 > 5 else 0), y1 - 1.8, 0, .35, PL(.66, int(a)))
+                wbox(P, w, a - 1.05, a + 1.05, y1 - 2.4, y1 - 1.8, 0, .55, PL(.72))                 # capital
+                wbox(P, w, a - 1.0, a + 1.0, y0, y0 + .7, 0, .5, PL(.5) if y0 > 5 else OAK(.3))     # base
+            a += 12
+        # water stains: soft brown drips from under the cornice, wide at the top (never red, never streaky-thin)
+        for k in range(int((A1 - A0) / 9)):
+            a = rng.uniform(A0 + 2, A1 - 2)
+            if any(op[0] - 1 < a < op[1] + 1 for op in openings(w, y0, y1)): continue
+            L = rng.uniform(2.5, min(7, y1 - y0 - 3)); wd = rng.uniform(3.0, 6.0)
+            for j, (f, b) in enumerate(((1.0, .5), (.6, .45))):
+                stain(P, w, a, y1 - 1.75, wd * f, L * f, .02 + j * .01, S('plaster', base=b, up=0, jit=0, seed=k), rng)
+
+
+def _openings_trim(P, w):
+    """oak architraves round the doors, stone reveals + iron bars + broken sashes in the windows"""
+    for (a0, a1, s, h, kind) in openings(w):
+        if kind == 'door':
+            for a in (a0 - .35, a1 + .35):
+                wbox(P, w, a - .35, a + .35, s, h + .2, 0, .3, OAK(.36))
+            wbox(P, w, a0 - .9, a1 + .9, h, h + .8, 0, .36, OAK(.4))
+            moulding(P, w, [(0, h + .8), (.5, h + .9), (.55, h + 1.15), (0, h + 1.2)], a0 - 1.1, a1 + 1.1, OAK(.55))   # cornice
+            wbox(P, w, a0, a1, s - .02, s + .06, -TW, .2, S('iron', base=.45))                    # threshold
+        elif kind in ('win', 'arch'):
+            r = (a1 - a0) / 2; c = (a0 + a1) / 2; ys0 = h - r
+            wbox(P, w, a0 - .5, a1 + .5, s - .5, s, -TW, .5, PL(.7))                                  # sill
+            # bars outside, iron frame + transoms inside the reveal
+            nb = max(3, int((a1 - a0) / 1.1))
+            for k in range(1, nb):
+                a = a0 + k * (a1 - a0) / nb; top = ys0 + math.sqrt(max(0, r * r - (a - c) ** 2))
+                P.add(tube([wp(w, a, s, -TW + .3), wp(w, a, top, -TW + .3)], .09, 5, False, False), IRON(.3))
+            for y in [s + 2.5 * i for i in range(1, int((ys0 - s) / 2.5) + 1)]:
+                P.add(tube([wp(w, a0, y, -TW + .6), wp(w, a1, y, -TW + .6)], .07, 4, False, False), IRON(.35))
+            arc = [wp(w, c - math.cos(t) * (r - .1), ys0 + math.sin(t) * (r - .1), -TW + .6) for t in [math.pi * i / 10 for i in range(11)]]
+            P.add(tube(arc, .1, 4, False, False), IRON(.35))
+            wbox(P, w, a0 - .5, a0, s, ys0, -TW, .3, PL(.7)); wbox(P, w, a1, a1 + .5, s, ys0, -TW, .3, PL(.7))     # stone jambs
+
+
+def hall_walls():
+    P = Prop('HallWalls'); rng = random.Random(5)
+    for w in 'SNWE':
+        _wall_body(P, w); _dado(P, w); _upper(P, w, rng); _openings_trim(P, w)
+    return P
+
+
+# ------------------------------------------------------------------ floors
+def hall_floor():
+    """terrazzo: a dark border band, brass divider grid, a compass medallion at the spawn, grime + dust patches; the pit hole"""
+    P = Prop('HallFloor'); rng = random.Random(9)
+    hole = 5.45
+    for (x0, x1, z0, z1) in ((-HX, -hole, ZF, ZB), (hole, HX, ZF, ZB), (-hole, hole, ZF, -hole), (-hole, hole, hole, ZB)):
+        P.add(drop_bottom(at(box((x1 - x0, .5, z1 - z0), 0), ((x0 + x1) / 2, -.25, (z0 + z1) / 2)), -.48), TERR(.5))
+    y = .006
+    def band(cx, cz, w, d, b): P.add(quad(w, d, 'y', y, cx, cz), TERR(b))
+    for (cx, cz, w, d) in ((0, ZF + 1.6, 2 * HX - 2, 1.4), (0, ZB - 1.6, 2 * HX - 2, 1.4), (-HX + 1.6, 0, 1.4, ZB - ZF - 2), (HX - 1.6, 0, 1.4, ZB - ZF - 2)):
+        band(cx, cz, w, d, .26)
+    for r in (hole + 1.0,):           # border round the pit
+        for (cx, cz, w, d) in ((0, -r, 2 * r + .9, .9), (0, r, 2 * r + .9, .9), (-r, 0, .9, 2 * r), (r, 0, .9, 2 * r)):
+            band(cx, cz, w, d, .3)
+    for x in range(int(-HX + 4), int(HX - 3), 6):          # brass divider strips (6-stud squares)
+        for (z0, z1) in ((ZF + 2.4, -hole - 1.6), (hole + 1.6, FOOT - .2)):
+            if abs(x) < hole + 1.6 and z1 > -8: continue
+            P.add(quad(.08, z1 - z0, 'y', y + .002, x, (z0 + z1) / 2), S('brass', base=.45, up=0, jit=0))
+    for z in range(int(ZF + 4), int(FOOT), 6):
+        P.add(quad(2 * HX - 6, .08, 'y', y + .002, 0, z), S('brass', base=.45, up=0, jit=0))
+    # compass medallion inside the front doors (spawn): ring + 8 points
+    c = V(0, y + .004, -21)
+    for k, (r0, r1, b) in enumerate(((3.6, 3.2, .26), (3.2, 2.9, .62), (1.0, 0.0, .3))):
+        n = 24; bm = bmesh.new()
+        outer = [bm.verts.new(c + V(math.cos(t) * r0, k * .002, math.sin(t) * r0)) for t in [i * math.tau / n for i in range(n)]]
+        if r1 > 0:
+            inner = [bm.verts.new(c + V(math.cos(t) * r1, k * .002, math.sin(t) * r1)) for t in [i * math.tau / n for i in range(n)]]
+            for i in range(n): bm.faces.new((outer[i], outer[(i + 1) % n], inner[(i + 1) % n], inner[i]))
+        else: bm.faces.new(outer)
+        for f in bm.faces:
+            f.normal_update()
+            if f.normal.y < 0: f.normal_flip()
+        P.add(bm, TERR(b))
+    for k in range(8):
+        t = k * math.tau / 8; L = 2.8 if k % 2 == 0 else 1.8; s_ = .45
+        bm = bmesh.new()
+        p0 = c + V(math.cos(t) * L, .008, math.sin(t) * L); pa = c + V(math.cos(t + 1.57) * s_, .008, math.sin(t + 1.57) * s_)
+        pb = c + V(math.cos(t - 1.57) * s_, .008, math.sin(t - 1.57) * s_)
+        f = bm.faces.new((bm.verts.new(p0), bm.verts.new(pa), bm.verts.new(c + V(0, .008, 0)))); f2 = bm.faces.new((bm.verts.new(p0), bm.verts.new(c + V(0, .009, 0)), bm.verts.new(pb)))
+        for ff in (f, f2):
+            ff.normal_update()
+            if ff.normal.y < 0: ff.normal_flip()
+        P.add(bm, S('brass', base=.55 if k % 2 == 0 else .35, up=0, jit=0))
+    # grime: dark wet patches + plaster dust drifts (irregular fans)
+    for k in range(26):
+        x, z = rng.uniform(-HX + 2, HX - 2), rng.uniform(ZF + 2, FOOT - 1)
+        if abs(x) < 7 and abs(z) < 7: continue
+        r = rng.uniform(1.2, 3.5); n = 9; bm = bmesh.new()
+        cc = bm.verts.new((x, y + .01 + k * .0004, z))
+        ring = [bm.verts.new((x + math.cos(t) * r * rng.uniform(.5, 1), y + .01 + k * .0004, z + math.sin(t) * r * rng.uniform(.5, 1))) for t in [i * math.tau / n for i in range(n)]]
+        for i in range(n): bm.faces.new((cc, ring[i], ring[(i + 1) % n]))
+        for f in bm.faces:
+            f.normal_update()
+            if f.normal.y < 0: f.normal_flip()
+        P.add(bm, S('terrazzo', base=.4, up=0, jit=.02, seed=k) if k % 3 else S('plaster', base=.55, up=0, jit=.04, seed=k))
+    return P
+
+
+def hall_slabs():
+    """Floor 2 + 3 galleries: slab, fascia with a deep cornice under the well edge, coffered soffit beams, balustrades"""
+    P = Prop('HallSlabs')
+    for fy in (F2, F3):
+        for (x0, x1, z0, z1) in SLABS:
+            P.add(at(box((x1 - x0, SL, z1 - z0), 0), ((x0 + x1) / 2, fy - SL / 2, (z0 + z1) / 2)), PL(.5 if fy < 20 else .44))
+            P.add(quad(x1 - x0, z1 - z0, 'y', fy + .005, (x0 + x1) / 2, (z0 + z1) / 2), S('lino' if fy < 20 else 'concrete', base=.44, up=0, jit=0))
+        for (a, b) in _well_edges():
+            _edge(P, a, b, fy)
+        # soffit beams under the galleries (every 8 studs across the arms)
+        for z in range(int(ARM_Z) + 6, int(FOOT), 8):
+            for s in (-1, 1):
+                P.add(at(box((HX - WELL, 1.0, .9), 0), (s * (HX + WELL) / 2, fy - SL - .5, z)), PL(.6))
+        for x in range(-28, 29, 8):
+            P.add(at(box((.9, 1.0, ARM_Z - ZF), 0), (x, fy - SL - .5, (ARM_Z + ZF) / 2)), PL(.6))
+    # cast-iron columns under the well corners of the arms (Floor 1 + Floor 2)
+    for fy0, fy1 in ((0, F2 - SL - 1), (F2, F3 - SL - 1)):
+        for s in (-1, 1):
+            for z in (ARM_Z, -1.0, FOOT):
+                column(P, (s * WELL, fy0, z), fy1 - fy0)
+    return P
+
+
+def _well_edges():
+    """balustraded edges of the U (Floor 2/3): (a, b) segments along the open sides"""
+    return [((-WELL, ARM_Z), (WELL, ARM_Z)), ((-WELL, ARM_Z), (-WELL, FOOT)), ((WELL, ARM_Z), (WELL, FOOT)),
+            ((-RET[1], FOOT), (-WELL, FOOT)), ((WELL, FOOT), (RET[1], FOOT)), ((-RET[1], FOOT), (-RET[1], ZB)), ((RET[1], FOOT), (RET[1], ZB))]
+
+
+def _edge(P, a, b, fy, gap=None):
+    a, b = V(a[0], fy, a[1]), V(b[0], fy, b[1]); d = b - a; L = d.length; d.normalize(); n = V(-d.z, 0, d.x)
+    def strip(prof, sh):            # profile [(out, y)] swept along the edge, both sides out (it is a free edge)
+        bm = bmesh.new(); rows = []
+        for p in (a - d * .3, b + d * .3):
+            rows.append([bm.verts.new(p + n * o + V(0, y - fy, 0)) for o, y in prof])
+        for i in range(len(prof) - 1):
+            bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); P.add(bm, sh)
+    for sg in (-1, 1):            # fascia + cornice, mirrored to both faces of the slab edge
+        strip([(sg * 0.0, fy - SL), (sg * .5, fy - SL - .1), (sg * .6, fy - SL - .5), (sg * .3, fy - SL - .9), (sg * .0, fy - SL - 1.0)], PL(.72))
+    # balustrade: plinth, turned iron balusters, oak handrail, newel posts at the ends
+    P.add(tube([a + V(0, .25, 0), b + V(0, .25, 0)], .3, 4, True, True, flat=(1.0, .9), rot0=math.pi / 4), PL(.55))
+    P.add(tube([a + V(0, 3.4, 0), b + V(0, 3.4, 0)], .26, 6, True, True, flat=(1.4, .7)), OAK(.5), True)
+    nb = int(L / 1.0)
+    for k in range(1, nb):
+        q = a.lerp(b, k / nb) + V(0, .5, 0)
+        if fy < F3: P.add(at(lathe([(.12, 0), (.17, .9), (.07, 1.8), (.12, 2.6), (0, 2.85)], 4, rot0=math.pi / 4), q), IRON(.42))
+        else: P.add(drop_bottom(at(box((.16, 2.85, .16), 0), q + V(0, 1.42, 0)), q.y + .02), IRON(.4))
+    for q in (a, b):
+        P.add(at(box((.8, 4.0, .8), .06), q + V(0, 2.0, 0)), OAK(.4)); P.add(at(box((1.0, .3, 1.0), .06), q + V(0, 4.1, 0)), OAK(.55))
+
+
+def column(P, base, h):
+    """cast-iron column: square plinth, round base, fluted shaft (12-sided), bell capital, square abacus"""
+    x, y, z = base
+    P.add(at(box((1.8, .8, 1.8), .06), (x, y + .4, z)), IRON(.34))
+    P.add(at(lathe([(.9, 0), (.9, .2), (.72, .45), (.62, .6), (0, .6)], 10), (x, y + .8, z)), IRON(.44), True)
+    P.add(at(cyl(.55, h - 3.2, 12, 0, .48), (x, y + 1.4, z)), IRON(.4), True)
+    P.add(at(lathe([(.48, 0), (.55, .2), (.9, .9), (1.0, 1.1), (0, 1.1)], 10), (x, y + h - 1.8, z)), IRON(.5), True)
+    P.add(at(box((2.2, .5, 2.2), .05), (x, y + h - .45, z)), IRON(.36))
+    P.add(at(box((1.9, .2, 1.9), 0), (x, y + h - .75, z)), S('brass', base=.45))
+
+
+# ------------------------------------------------------------------ grand stair
+def _flight(P, x0, x1, za, zb, ya, yb, n, rail_sides=(-1, 1)):
+    """straight flight from (za, ya) to (zb, yb): terrazzo treads with a rounded nosing, dark risers, plaster
+    stringers with a moulded string, oak rail on iron balusters (one per tread) on the given open sides"""
+    dz = (zb - za) / n; dy = (yb - ya) / n; sg = 1 if dz > 0 else -1
+    cx, w = (x0 + x1) / 2, x1 - x0
+    for k in range(n):
+        y = ya + (k + 1) * dy; z = za + k * dz
+        P.add(at(box((w, dy, abs(dz) + .02), 0), (cx, y - dy / 2, z + dz / 2)), TERR(.45 + (k % 2) * .02, k))
+        P.add(at(cyl(.12, w, 5, 0, None, -w / 2), (cx, y - .1, z + .05 * sg), (0, 0, 90)), TERR(.62))          # nosing
+        P.add(quad(w - .2, dy - .1, 'z', z + .02 * sg, cx, y - dy / 2, flip=sg < 0), TERR(.32))                  # riser shade
+    # solid under-body (soffit) as a sloped hull
+    pts = [V(x, y, z) for x in (x0, x1) for (z, y) in ((za, ya), (zb, yb), (zb, yb - 1.6), (za, max(0, ya - 1.6)))]
+    P.add(hull(pts), PL(.55))
+    for side in rail_sides:
+        x = x0 if side < 0 else x1
+        P.add(hull([V(x + side * s, y, z) for s in (0, .45) for (z, y) in ((za, ya - 1.2), (zb, yb - 1.2), (zb, yb + .5), (za, ya + .5))]), PL(.66))
+        P.add(tube([V(x, ya + 3.6, za), V(x, yb + 3.6, zb)], .24, 6, True, True, flat=(.7, 1.3)), OAK(.5), True)
+        for k in range(n):
+            y = ya + (k + 1) * dy; z = za + (k + .5) * dz
+            P.add(at(lathe([(.11, 0), (.15, .9), (.06, 1.8), (.11, 2.6), (0, 2.7)], 4, rot0=math.pi / 4), (x, y, z)), IRON(.42))
+        q = V(x, ya, za)
+        if ya < 1:                                         # carved oak newel with a brass finial at the foot
+            P.add(at(box((1.1, 4.6, 1.1), .08), q + V(0, 2.3, 0)), OAK(.38))
+            for yy, s in ((.5, 1.35), (4.4, 1.35)): P.add(at(box((s, .3, s), .06), q + V(0, yy, 0)), OAK(.52))
+            P.add(at(sphere(.42, 10, 6), q + V(0, 5.0, 0)), S('brass', base=.5, up=.25, jit=0), True)
+
+
+def grand_stair():
+    P = Prop('GrandStair')
+    _flight(P, -7, 7, FOOT, LAND0, 0, LANDY, 12)
+    # half landing (full width between the return flights), plaster front with a panelled face
+    P.add(at(box((2 * RET[1], LANDY, ZB - LAND0), 0), (0, LANDY / 2, (LAND0 + ZB) / 2)), PL(.52))
+    P.add(quad(2 * RET[1], ZB - LAND0, 'y', LANDY + .01, 0, (LAND0 + ZB) / 2), TERR(.5))
+    for s in (-1, 1):
+        P.add(at(box((RET[1] - 7, .6, .5), .05), (s * (7 + RET[1]) / 2, LANDY + .3, LAND0 + .2)), PL(.7))
+        # return flights from the landing back toward the front, to the Floor 2 side arms
+        _flight(P, RET[0] if s > 0 else -RET[1], RET[1] if s > 0 else -RET[0], LAND0, FOOT, LANDY, F2, 12, rail_sides=(-s,))
+        # the space under each return flight: panelled oak screen with a small door (service cupboard)
+        x0, x1 = (RET[0], RET[1]) if s > 0 else (-RET[1], -RET[0])
+        P.add(at(box((.4, LANDY - .2, LAND0 - FOOT), 0), (s * RET[0], (LANDY - .2) / 2, (FOOT + LAND0) / 2)), OAK(.34))
+        for k in range(3):
+            P.add(at(box((.1, 3.2, 3.2), .03), (s * (RET[0] - .25), 3.6, FOOT + 2 + k * 4)), OAK(.48, k))
+    return P
+
+
+def broken_flight():
+    """the Floor 2 -> Floor 3 flight on the east arm: the lower stub ends in torn treads, the upper half hangs from the
+    Floor 3 landing at a sag, rubble + a fallen tread on Floor 2 below the gap (players can't cross it)"""
+    P = Prop('BrokenFlight'); rng = random.Random(21)
+    x0, x1 = HX - 8, HX - .2
+    _flight(P, x0, x1, -12, -6, F2, F2 + 4.0, 6, rail_sides=(-1,))
+    for k in range(3):                                     # torn tread ends at the break
+        P.add(at(box((x1 - x0 - rng.uniform(1, 3), .35, .8), 0), ((x0 + x1) / 2 + rng.uniform(-1, 1), F2 + 4.0 + k * .2, -5.6 + k * .5), (rng.uniform(-8, 8), rng.uniform(-6, 6), rng.uniform(-10, 10))), TERR(.42))
+    T = Prop('tmp'); _flight(T, x0, x1, 0, 7, F2 + 7.5, F3, 7, rail_sides=(-1,))
+    from mathutils import Euler
+    e = Euler((math.radians(-14), 0, math.radians(5)), 'YXZ').to_matrix()
+    hinge = V((x0 + x1) / 2, F3, 7)
+    T.solid.V = [tuple(e @ (V(*v) - hinge) + hinge) for v in T.solid.V]
+    P.solid.merge(T.solid)
+    for k in range(7):                                     # rubble on Floor 2 under the gap
+        r = rng.uniform(.4, 1.0)
+        P.add(at(rock((r, r * .55, r * .8), seed=k + 60, n=12, flat=.4), ((x0 + x1) / 2 + rng.uniform(-3, 3), F2 + r * .2, rng.uniform(-5, 1)), (0, rng.uniform(0, 360), 0)),
+              S('plaster' if k % 2 else 'terrazzo', base=.5, up=.25, jit=.06, seed=k))
+    P.add(at(box((5.0, .5, 1.1), .05), ((x0 + x1) / 2 - .5, F2 + .5, -2.0), (8, 25, -12)), TERR(.45))
+    return P
+
+
+def hall_ceiling():
+    """plaster ceiling over the well with a deep coved cornice and a ceiling rose (the chandelier fell long ago)"""
+    P = Prop('HallCeiling')
+    P.add(at(box((2 * HX + 2 * TW, 1.2, ZB - ZF + 2 * TW), 0), (0, TOPY + .6, (ZF + ZB) / 2)), PL(.4))
+    P.add(at(lathe([(2.4, 0), (2.2, -.3), (1.5, -.5), (.6, -.6), (.3, -1.2), (0, -1.2)], 14), (0, TOPY, 0)), PL(.72), True)
+    for (x0, x1, z0, z1) in SLABS:                         # gallery ceilings under Floor 2/3 are the slab soffits (hall_slabs)
+        pass
+    return P
+
+
+def hall_shell():
+    """everything structural in one preview prop (the map script places the pieces separately)"""
+    P = Prop('HallShell')
+    for fn in (hall_walls, hall_floor, hall_slabs, grand_stair, broken_flight, hall_ceiling):
+        Q = fn(); P.solid.merge(Q.solid)
+        for k, m in Q.glow.items(): P.glow.setdefault(k, MB()).merge(m)
+    return P

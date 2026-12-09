@@ -15,9 +15,7 @@ PIT = -3.2                   # pit floor
 GW, GH = 6.0, 8.4            # landing gate opening
 IRON = lambda b=.42, s=0: S('iron', base=b, up=.18, jit=.05, seed=s)
 BRASS = lambda b=.6, s=0: S('brass', base=b, up=.2, jit=.05, seed=s)
-import os as _os
-_LAT = _os.environ.get('BW_LATTICE', 'bronze')       # A/B look test: bronze (A) | iron (B)
-BRONZE = (lambda s=0: S('brass', base=.3, up=.22, jit=.05, seed=s)) if _LAT == 'bronze' else (lambda s=0: S('iron', base=.5, up=.25, jit=.05, seed=s))
+BRONZE = lambda s=0: S('brass', base=.3, up=.22, jit=.05, seed=s)      # cage lattice: dark statuary bronze (user pick A, 2026-12-09)
 OAK = lambda b=.5, s=0: S('oak', base=b, up=.15, jit=.06, seed=s)
 
 SIDES = {   # start corner (x, z), along-side unit (x, z), outward normal (x, z)

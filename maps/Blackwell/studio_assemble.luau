@@ -1,7 +1,7 @@
 -- Map2 place, Edit (execute_luau): turn the uploaded packs into ServerStorage.BlackwellKit, then build the map.
 -- Packs come from pack_upload.py: MeshParts named <File>__<Part>; each part's Position must equal its centre in the
 -- original file (REF rows from out/upload/pack.json check that the importer kept positions; any shift is undone).
-local IDS = { 0, 0 }   -- BlackwellPack0, BlackwellPack1 asset ids
+local IDS = { 132917708332185, 71315680702117 }   -- BlackwellPack0, BlackwellPack1 (group assets, 2026-12-09)
 local REF = {
 	{ "Altar__Altar_C0", Vector3.new(0, 2.7, 0) }, { "IronBench_s2__IronBench_s2_C2", Vector3.new(0, 2.622, 0.214) },
 	{ "ElevShaft_0__ElevShaft_0_C0", Vector3.new(-0.847, 0.475, 0) }, { "WestStair_0__WestStair_0_C7", Vector3.new(0, -1.923, -4.918) },
@@ -13,7 +13,9 @@ local log, moved = {}, 0
 for k, id in IDS do
 	local asset = game:GetService("InsertService"):LoadAsset(id)
 	local parts = {}
-	for _, d in asset:GetDescendants() do if d:IsA("MeshPart") then parts[d.Name] = d end end
+	for _, d in asset:GetDescendants() do            -- the importer wraps each object in a Model <File>__<Part> holding MeshPart <Part>
+		if d:IsA("MeshPart") and d.Parent and string.find(d.Parent.Name, "__", 1, true) then parts[d.Parent.Name] = d end
+	end
 	local shift
 	for _, r in REF do
 		local p = parts[r[1]]

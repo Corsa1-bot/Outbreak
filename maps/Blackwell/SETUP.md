@@ -9,8 +9,10 @@
    -> `PRESHIP_OK` (the grid checks assume one ground plane; Blackwell is 4 levels, so traversal = bw_check WALKS + Studio sweep).
 3. Renders: `BW_ROOF=0 blender -b --factory-startup --python bw_preview.py -- bw_map <shots>` (shot names in `bw_map.SHOTS`).
 4. Copy `roblox/BlackwellSetup.lua` -> `src/server/Build/BlackwellSetup.luau`; `python hooks_lua.py` -> `src/server/Build/BlackwellHooks.luau`.
-5. Upload exactly like Last Stop (`maps/LastStop/SETUP.md` step 4): interactive Blender, add-on logged in, creator = the
-   group that owns the place, one Model asset per GLB in `roblox/kit` + `roblox/static`. Ids -> `roblox/asset_ids.json`.
-6. Studio (the Map 2 place, Edit): `InsertService:LoadAsset` each id into `ServerStorage.BlackwellKit` (WorldPivot = origin),
-   run `roblox/BlackwellKitPrep.lua`, then `require(BlackwellSetup).Build(kit, workspace)`. Lighting stays `World/Look.luau`.
+5. Upload: `blender -b --factory-startup --python pack_upload.py` -> `out/upload/BlackwellPack0/1.glb` (+ pack.json), then Open Cloud
+   POST /assets/v1/assets (Model, group creator) for each pack; `out/upload` is the approved upload folder. Ids -> `roblox/asset_ids.json`.
+6. Studio (Map2 place 95036964998852, Edit): run `studio_assemble.luau` (-> `ServerStorage.BlackwellKit`), then re-mesh every hull/precise
+   kit part with `AssetService:CreateMeshPartAsync` + `ApplyMesh` (setting CollisionFidelity on an existing part does NOT change its
+   physics, and clones lose it), then `require(Build.BlackwellSetup:Clone()).Build(kit, workspace)`; raycast a few floors (F1 0, F2 16).
+   Rows-only changes (moved props): re-export, merge the Setup module, rebuild; no re-upload unless a mesh changed.
 7. Studio sweep (`tools/review/sweep.luau`) -> `SWEEP CLEAN`, then the playtest-reviewer per zone.

@@ -18,3 +18,4 @@
 - Stairs must connect: no rail, lip or balustrade across a flight's top or foot, every tread meets its landing/slab, closed (solid) under-bodies so nobody wedges under a flight; check with a walk line (maps/Blackwell/bw_check.py WALKS) up every flight, not only renders.
 - No dark lobed stains on walls: any downward-pointed blob under a cornice reads as a bat (Map 2 had it twice); grime goes on floors only.
 - Roblox draws one side: a box with a negative size (stairs built downward), a top-down lathe profile or a mirror turns a part inside-out = invisible. Map 2 kit auto-orients closed parts (bw_kit.fix_winding); bw_check FLIP finds the rest.
+- Studio import (Map 2): setting CollisionFidelity on an existing MeshPart only changes the label (physics stays Default) and clones lose it; re-mesh every hull/precise kit part with CreateMeshPartAsync + ApplyMesh BEFORE Build, then raycast floors to prove it (Default collision put floors 0.7-2.4 off).

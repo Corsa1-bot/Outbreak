@@ -98,7 +98,7 @@ def z2_east():
         it.append(W(HP.bench(10 + k), 'adm', 'N' if k % 2 else 'S', x))
     it.append(loose(C.barricade(1, 9.0), (76, 0, -5.2), (0, 0, 0), 'survivors barricade (N side, 6 clear)'))
     it.append(loose(A.gurney(1), (114, 0, -11.2), (0, 90, 84), 'toppled gurney'))
-    it.append(loose(HP.wheelchair(3), (116, 0, -6.0), (0, 30, 80)))
+    it.append(loose(HP.wheelchair(3), (124, 0, -6.0), (0, 30, 80)))   # clear of the N bench at x 114
     it.append(loose(HP.paper_drift(7), (90, 0, -8), (0, 0, 0)))
     # Day room: the fireplace island (loop), armchairs, card tables, piano, TV, bookcase
     for yaw in (0, 180): it.append(prop(A.fireplace(), (63, 0, 17), yaw))

@@ -1,7 +1,7 @@
 -- Map2 place, Edit (execute_luau): turn the uploaded packs into ServerStorage.BlackwellKit, then build the map.
 -- Packs come from pack_upload.py: MeshParts named <File>__<Part>; each part's Position must equal its centre in the
 -- original file (REF rows from out/upload/pack.json check that the importer kept positions; any shift is undone).
-local IDS = { 96765573643556, 122269442053142 }   -- BlackwellPack0/1 r2 (group assets, 2026-12-09 fix round)
+local IDS = { 112619465316181, 75332197190768 }   -- BlackwellPack0/1 r3 (group assets, 2026-12-09 round 2)
 local REF = {
 	{ "Altar__Altar_C0", Vector3.new(0, 2.7, 0) }, { "IronBench_s2__IronBench_s2_C2", Vector3.new(0, 2.622, 0.214) },
 	{ "ElevShaft_0__ElevShaft_0_C0", Vector3.new(-0.847, 0.475, 0) }, { "WestStair_0__WestStair_0_C7", Vector3.new(0, -1.923, -4.918) },

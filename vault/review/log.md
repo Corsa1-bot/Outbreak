@@ -79,3 +79,4 @@
 - 2026-12-09 review FAIL (Map 2 round 2): bullets stopped mid-air by shell collision, F2 openings sealed by tall-room wall boxes, 8-wide passages 5.5 clear, hall drips still bat-like, tunnel pipes at head height -> lessons/map.md, bw_colliders bands, bw_routes on colliders, plan passages 10.
 - 2026-12-09 review FAIL (Map 2 r3): plinth kerb across the front/side doors, garden wall in the side door, ground-lid margin fall-through strips, wedge gaps under the tunnel-house roofs, lockers/bucket/nurses' counter under 7, collider lintels 1 low, curtain screens floating, empty sky over the garden S wall -> lessons/map.md, review/map.md thresholds line.
 - 2026-12-09 review FAIL (Map 2 r5): garden wall end pulled back from the side door left a 2.2 slot to the lawn -> wall run shifted west instead; review/map.md wall-end sweep line.
+- 2026-12-09 Map 2 Blackwell static (Edit) review PASS round 6 (maps/Blackwell/REVIEW.md); Play/hook gates pending.

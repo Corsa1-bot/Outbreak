@@ -69,6 +69,8 @@ require(World.WallBuys).start()
 require(World.MysteryBox).start()
 require(World.Bunker).start() -- the Last Stop bunker: beacons, siren, door bar, breach, radio calls
 require(World.VaultCell).start() -- the bunker upgrade machine: door, ice dust, coolant timer
+require(World.Landmarks).start() -- Vault Cell bulb + beacon colour (tools/map/landmarks.luau)
+require(World.GunsmithGuide).start() -- "GUNSMITH UNLOCKED" news when the Garage opens + a marker over the bench until used
 require(Client.UI.VaultCards).start() -- its element / path card pop-up
 require(Client.UI.VaultBanner).start() -- a tier III made: banner for everyone + camera shake; a lost gun: toast
 require(World.CeilingGuard).start()

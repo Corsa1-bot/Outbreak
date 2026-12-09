@@ -43,3 +43,13 @@ Read first: vault/lessons/map.md, vault/map-building.md, vault/preship.md. Ask f
 - Studio: paste tools/review/sweep.luau (Edit) -> `SWEEP CLEAN`. Climb scan on every new standable top near an edge.
 - Drive the whole flow by Dev hooks in Play and log numbers (door HP, radio timing, rush counts).
 - playtest-reviewer on the feature's zones only (review/map.md), until PASS. Record the PASS in maps/<Map>/REVIEW.md.
+
+## Landmarks + wayfinding for a station (the Vault Cell / Gunsmith pass is the worked example)
+- Edit-time builder `tools/map/landmarks.luau`: real hardware only (sign plate on chains, pendant lamp, duct, beacon,
+  cables), Neon only on a bulb / beacon (attr LandmarkGlow, coloured by World/Landmarks). Neon shapes = "too AI".
+- Graffiti: `require(ReplicatedStorage.Shared.Modules.Graffiti)` directly in Edit (a :Clone() breaks its sibling
+  require), `Graffiti.write(part, text, "SPRAY", colour, {slant})` on a transparent 0.05 carrier placed by raycast;
+  floor marks = carrier Front up, `up` = the walking direction, glyph "↑". Check every mark from where players stand.
+- Getting players there: a door prompt ObjectText ("GUNSMITH INSIDE"), a UI/VaultBanner.show news panel when the
+  zone opens and a screen marker (World/GunsmithGuide pattern: middle band, smallest zone box, retires on use).
+- Captures: walk the route in Play (DevBench puts you in a match), camera by DevLook from each stop.

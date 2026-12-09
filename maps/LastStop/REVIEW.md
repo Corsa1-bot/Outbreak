@@ -169,3 +169,4 @@ None.
 
 ## Vault Cell (bunker room centre), 2026-12-07 — PASS (round 4)
 Round 1 FAIL: no door collision / player in the swing, tan steel, warm dust, bore light flooding the room, gun in the rest pads, screen through the cards. Round 2: rest pads, float through the tray, rail box outset, old C4 floor square, dev pick cards. Round 3: tilted pad tops, lift through the bore wall. Round 4 PASS: Pistol/SMG/Ranger rest 0.02-0.04 above the pads, no overlap > 0.01 through lift + float; apron rail keeps players at z < -6, prompt reaches from behind it.
+- 2026-12-09 lead/landmarks (Vault Cell hardware landmark + bunker graffiti, Gunsmith graffiti trail + work light, GunsmithGuide banner/marker): playtest-reviewer PASS on round 2 (bunker, Garage, UI).

@@ -80,6 +80,11 @@ Look.LIGHTS = {
 	GunsmithLamp = { 4, 9 },
 	GunsmithPool = { 1.8, 3.6 }, -- (0.85 over the mat, short range: the mat centre beats its edges)
 	GunsmithPeg = { 0.8, 3 }, -- (a soft fill on the guns hung on the pegboard)
+	-- station landmarks (tools/map/landmarks.luau): the caged work light makes the bench the brightest corner; the
+	-- Vault Cell pendant + roof beacon carry the element colour (World/Landmarks pulses them off these values)
+	GunsmithWorkLight = { 5, 16 },
+	VaultLamp = { 2.4, 16 },
+	VaultBeacon = { 0.9, 8 },
 	GooseShade = { 0.6, 10 },
 	Storeroom = { 0.6, 10 },
 	Beacon = { 0.5, 8 },
@@ -105,7 +110,7 @@ Look.LIGHT_PATTERNS = {
 Look.HERO = { GarageWorkLamp = true, CanopyLight1 = true, StreetLight1 = true, StreetLight3 = true }
 Look.NEON_MAX = 12 -- neon parts whose biggest face is over this many sq studs go plain (neon only on small sources)
 -- big glow pieces that stay Neon (prop name before "_Glow_" in the part name) -> their colour peak
-Look.NEON_KEEP = { ScreenGlow = 0.48 } -- 0.3 read as a dim grey panel (review); #a3b4c4 -> ~106/117/128
+Look.NEON_KEEP = { ScreenGlow = 0.48, GunsmithWorkLight = 0.9 } -- 0.3 read as a dim grey panel (review); #a3b4c4 -> ~106/117/128
 -- Neon renders its colour as light: bright colours clip to white (the concession lightbox read pure white).
 -- Every Neon part's brightest channel is capped here (hue kept); Power uses the same colour when it lights up.
 Look.NEON_PEAK = 0.55

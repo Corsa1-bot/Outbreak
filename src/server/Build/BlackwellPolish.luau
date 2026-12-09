@@ -7,8 +7,10 @@
 -- 2. True colours: the exporter rounds part colours to a 28 grid (cream plaster came out pink), BlackwellColours
 --    holds each part's real palette colour (bw_colours.py).
 -- Idempotent: the Colliders folder is rebuilt every run.
-local Colliders = require(script.Parent.BlackwellColliders)
-local Colours = require(script.Parent.BlackwellColours)
+-- run as a :Clone() (fresh require), so siblings are found from the Build folder, not script.Parent
+local Build = script.Parent or game:GetService("ServerScriptService").Server.Build
+local Colliders = require((Build :: any).BlackwellColliders)
+local Colours = require((Build :: any).BlackwellColours)
 
 local M = {}
 

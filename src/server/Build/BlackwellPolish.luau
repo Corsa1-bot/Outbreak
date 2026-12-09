@@ -3,7 +3,8 @@
 --   require(game.ServerScriptService.Server.Build.BlackwellPolish:Clone()).apply(workspace.Blackwell)
 -- 1. Room shells + ground are render only: their mesh collision came out 0.7-2.4 off the floor (decomposition
 --    plates), so players walk on invisible boxes measured from the build (BlackwellColliders, bw_colliders.py).
---    Shells keep CanQuery so bullets and line-of-sight still stop at the visible wall.
+--    The boxes also take raycasts (bullets, line of sight) and the shells don't: a shell's rough collision shape
+--    stretched across corridors and doorways and stopped bullets in mid-air (review 2026-12-09). Map 1 works the same.
 -- 2. True colours: the exporter rounds part colours to a 28 grid (cream plaster came out pink), BlackwellColours
 --    holds each part's real palette colour (bw_colours.py).
 -- Idempotent: the Colliders folder is rebuilt every run.
@@ -44,7 +45,7 @@ function M.apply(root: Instance): { colliders: number, recoloured: number, rende
 			local owner = if model and model:IsA("Model") then model.Name else p.Name
 			if renderOnly(owner) or renderOnly(p.Name) then
 				p.CanCollide = false
-				p.CanQuery = true
+				p.CanQuery = false
 				p.CanTouch = false
 				shells += 1
 			end
@@ -62,7 +63,7 @@ function M.apply(root: Instance): { colliders: number, recoloured: number, rende
 		b.Size = Vector3.new(r[5] :: any, r[6] :: any, r[7] :: any)
 		b.CFrame = CFrame.new(r[2] :: any, r[3] :: any, r[4] :: any)
 		b.Transparency = 1
-		b.CanQuery = false
+		b.CanQuery = true
 		b.CanTouch = false
 		b.CastShadow = false
 		b.Material = Enum.Material.Concrete

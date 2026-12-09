@@ -100,8 +100,7 @@ def z2_east():
     it += lamp_row('adm', 'pendant', 16)
     for k, x in enumerate((44, 114)):
         it.append(W(HP.bench(10 + k), 'adm', 'N' if k % 2 else 'S', x))
-    it.append(loose(C.barricade(1, 9.0), (73.5, 0, -4.7), (0, 0, 0), 'survivors barricade against the S wall (7+ clear)'))
-    it.append(loose(A.gurney(1), (114, 0, -11.2), (0, 90, 84), 'toppled gurney'))
+    it.append(loose(C.barricade(1, 9.0), (73.5, 0, -4.3), (0, 0, 0), 'survivors barricade against the S wall (7+ clear)'))
     it.append(loose(HP.wheelchair(3), (108.5, 0, 30), (0, 30, 80)))   # tipped in the staff room (in the corridor it left < 7 clear)
     it.append(loose(HP.paper_drift(7), (90, 0, -8), (0, 0, 0)))
     # Day room: the fireplace island (loop), armchairs, card tables, piano, TV, bookcase
@@ -134,7 +133,7 @@ def z2_east():
     it.append(loose(HP.paper_drift(8), (126, 0, -19), (0, 0, 0)))
     it += lamp_row('rec', 'pendant', 30)
     # Pharmacy corridor: tubes, a med cart
-    it += lamp_row('phx', 'tube', 12); it.append(prop(A.med_cart(3), (93.5, 0, 26), 90))
+    it += lamp_row('phx', 'tube', 12)
     # Staff room: lockers, table + chairs, armchairs
     for x in (110, 118): it.append(W(A.lockers(5, x), 'staff', 'N', x))
     it.append(prop(A.card_table(6), (124, 0, 14), 0))
@@ -173,7 +172,8 @@ def z2_chapel():
 # ------------------------------------------------------------------ Z3 garden + front drive
 def z3_garden():
     it = []; gx0, gx1, gz0, gz1 = PN.GARDEN; cx, cz = (gx0 + 10 + gx1) / 2, (gz0 + gz1) / 2       # cross centred east of the hall strip
-    for (x, z, L, rot) in ((gx0, (gz0 - 32) / 2, -32 - gz0 + 2, 90), ((gx0 + 93.7) / 2, gz0, 93.7 - gx0 + 1, 0), ((106.3 + gx1) / 2, gz0, gx1 - 106.3 + 1, 0), (gx1, (gz0 + gz1) / 2, gz1 - gz0 + 2, 90)):
+    for (x, z, L, rot) in ((gx0, (gz0 - 1 - 33.4) / 2, -33.4 - gz0 + 1, 90),   # W run stops short of the hall front (its side door)
+                          ((gx0 + 93.7) / 2, gz0, 93.7 - gx0 + 1, 0), ((106.3 + gx1) / 2, gz0, gx1 - 106.3 + 1, 0), (gx1, (gz0 + gz1) / 2, gz1 - gz0 + 2, 90)):
         wl = C.garden_wall(L, 12, int(L + x)); placed(wl, (x, GY, z), (0, rot, 0)); it.append(static(wl))
     gate = C.iron_gate(8, 10); it.append(Item(gate, 'door', (100, GY, gz0), (0, 180, 0), 'boarded gate: zombies climb over (spawn behind)'))
     # gravel cross + perimeter walk, hedges in the four beds, fountain loop at the centre
@@ -204,11 +204,13 @@ def front_drive():
     it.append(static(P))
     for x in (-11, 11):
         for z in (-44.6, -38.5): it.append(prop(C.porch_column(14.7), (x, 0, z)))   # whole base on the porch slab, capital under the room above
-    D = Prop('Drive'); D.add(quad(22, 100, 'y', -.15, 0, -100), S('concrete', base=.5, up=0, jit=.04)); it.append(static(D))
+    D = Prop('Drive'); D.add(quad(22, 104, 'y', -.15, 0, -98),   # runs up to the porch slab
+     S('concrete', base=.5, up=0, jit=.04)); it.append(static(D))
     for x in (-15, 15): it.append(prop(C.drive_pillar(), (x, GY, -150)))
     for s in (-1, 1):
         for k in range(4): it.append(prop(C.iron_fence(20, 8, k), (s * (27 + k * 20), GY, -150)))
-    for k, (x, z) in enumerate(((-60, -70), (55, -110), (-110, -120), (92, -106), (128, -114))): it.append(prop(C.dead_tree(10 + k % 3, 16 + k % 3), (x, GY, z)))
+    for k, (x, z) in enumerate(((-60, -70), (55, -110), (-110, -120))): it.append(prop(C.dead_tree(10 + k, 16 + k), (x, GY, z)))
+    for k, (x, z) in enumerate(((84, -101), (122, -104))): it.append(prop(C.dead_tree(20 + k, 30), (x, GY, z)))   # tall: crowns over the garden's S wall
     for k, x in enumerate((-30, 30)): it.append(prop(C.gas_lamp(), (x, GY, -60))); LIGHTS.append(('pendant', (x, 10, -60)))
     return it
 
@@ -217,9 +219,7 @@ def front_drive():
 def z4_wardA():
     it = []
     it += lamp_row('wardA', 'tube', 16, seed=1)
-    for k, (x, side) in enumerate(((58, 'N'), (80, 'S'), (122, 'N'))):        # stretchers left along the walls (an iron bed
-        z = -4.6 if side == 'N' else -11.4                                      # is 3.4 wide: 6.5 clear, under the 7 rule)
-        it.append(prop(A.gurney(30 + k), (x, F2, z), 90 + (2 if k % 2 else -2)))
+    # the corridor stays clear: walls take 1.25 of its 12, so even a gurney left < 7 (the Orderly's straight)
     it.append(prop(A.iv_stand(1), (66, F2, -4.5)))
     for rid in ('ra1', 'ra2', 'ra3', 'ra4'):
         x0, x1, z0, z1, y, hi = inner(rid); cx = (x0 + x1) / 2
@@ -241,7 +241,7 @@ def z4_wardA():
     it.append(prop(A.office_chair(4), (96, F2, -22.8), 40))     # no cart in the bay: the loop's corners stay 7 wide
     it += lamp_row('nurse', 'tube', 20, axis='x', off=-9, seed=2)
     it += lamp_row('slx', 'tube', 14, seed=3)
-    it.append(W(Bp.scrub_sink(2), 'slx', 'E', 14)); it.append(prop(Bp.laundry_cart(2), (92.3, F2, 28), 0))
+    it.append(W(Bp.scrub_sink(2), 'slx', 'E', 14))
     return it
 
 
@@ -262,7 +262,7 @@ def z5_iso():
         it.append(hang(A.bulkhead(), ((x0 + x1) / 2, hi, (z0 + z1) / 2))); LIGHTS.append(('bulk', ((x0 + x1) / 2, hi - .8, (z0 + z1) / 2)))
     for k, (x, z) in enumerate(((-92, 8), (-74, 26))):
         it.append(Item(Bp.cell_door(10 + k, 0), 'door', (x, 0, z), (0, 0 if k == 0 else -90, 0), 'cell door (spawn)'))
-    it.append(prop(A.wood_chair(40), (-64, 0, 14), -90)); it.append(loose(A.wood_chair(41), (-65, 0, 27), (0, 60, 85)))
+    it.append(prop(A.wood_chair(40), (-64, 0, 14), -90))
     # bathroom: tubs + basins; hydrotherapy: covered tubs, control panels, pipes
     it.append(prop(Bp.hydro_tub(1, False), (-56, 0, 22), 0)); it.append(prop(Bp.hydro_tub(2, False), (-44, 0, 22), 0))
     it.append(W(Bp.scrub_sink(3), 'bath', 'N', -49))
@@ -315,15 +315,17 @@ def z6_service():
     for k, x in enumerate(range(-66, 136, 28)):
         if -40 < x < 40 and k % 2: continue
         it.append(hang(Bp.pipe_run(12, k, 3), (x, 14, 45.3)))
-    for k, x in enumerate((52, 104)): it.append(prop(Bp.laundry_cart(k + 5), (x, 0, 38.8), 90))   # long side along the wall   # parked along the N wall
+    for k, x in enumerate((52, 108)): it.append(W(A.lockers(4, (2, 9)[k]), 'rear', 'S', x))      # staff lockers (carts left < 7)
+    it.append(W(HP.notice_board(1), 'rear', 'S', 40, 4.2, .005))
+    for x in (-54, 126): it.append(W(HP.radiator(10), 'rear', 'N', x))
     it.append(loose(HP.paper_drift(9), (10, 0, 42), (0, 0, 0)))
     for k, x in enumerate((6, 8.2, 78)): it.append(W(A.filing_cabinet(4 if k < 2 else 7), 'rear', 'N', x))
-    it.append(prop(_bucket(1), (36, 0, 46.4))); it.append(loose(HP.paper_drift(10), (72, 0, 44), (0, 0, 0)))
+    it.append(prop(_bucket(1), (36, 0, 45.5))); it.append(loose(HP.paper_drift(10), (72, 0, 44), (0, 0, 0)))
     # laundry: washers along the north wall, the mangle, carts, pipes
     for k, x in enumerate((44, 54, 64)): it.append(prop(Bp.washer(), (x, 0, 80.2), 0))
     it.append(prop(Bp.mangle(), (58, 0, 62), 0)); it.append(prop(Bp.laundry_cart(9), (72, 0, 55), 30)); it.append(prop(Bp.laundry_cart(10), (46, 0, 56), -15))
     it += lamp_row('laundry', 'bare', 16, seed=7) + lamp_row('lpassA', 'bare', 12, off=-1.2, seed=8) + lamp_row('lpassB', 'bare', 12, off=-1.2, seed=9)
-    it.append(hang(Bp.pipe_run(32, 4, 2), (89.0, 14, 66), 90)); it.append(hang(Bp.pipe_run(44, 5, 2), (116, 14, 89.5)))
+    it.append(hang(Bp.pipe_run(32, 4, 2), (89.0, 14, 66), 90)); it.append(hang(Bp.pipe_run(44, 5, 2), (116, 14, 89.0)))
     # kitchen: range island loop, prep tables, pots
     it.append(prop(Bp.range_island(), (116, 0, 66), 0, 'loop island'))
     it.append(prop(Bp.prep_table(1), (100, 0, 54), 0)); it.append(prop(Bp.prep_table(2), (132, 0, 78), 90))
@@ -351,7 +353,7 @@ def z6_upper():
         it.append(W(A.sconce(), 'docs', side, x, 7.0)); LIGHTS.append(('pendant', (x, F2 + 7.8, 42 + (-4.5 if side == 'S' else 4.5))))
         xp = x + 6
         if not any(abs(xp - d[0]) < 5.5 and d[3] == F2 and abs(d[1] - (36 if side == 'N' else 48)) < 2 for d in PN.DOORS) and xp < x1 - 3:
-            it.append(W(A.portrait(k, 3, 4), 'docs', 'N' if side == 'S' else 'S', xp, 8.4))
+            it.append(W(A.portrait(k, 3, 4), 'docs', 'N' if side == 'S' else 'S', xp, 4.6))   # eye level, under the sconces
     for k, x in enumerate((44, 60)): it.append(W(A.bookcase(30 + k), 'library', 'N', x))
     for k, z in enumerate((60, 74)): it.append(W(A.bookcase(40 + k), 'library', 'W', z))
     it.append(prop(A.card_catalogue(), (60, F2, 58), 180)); it.append(prop(A.desk(5), (56, F2, 70), 90)); it.append(prop(A.office_chair(6), (53.4, F2, 70), -90))
@@ -378,7 +380,7 @@ def z7_wardB():
     it.append(hang(A.pendant_globe(3.0), (-55, hi, -8))); LIGHTS.append(('pendant', (-55, hi - 3.4, -8)))
     for k, (x, z) in enumerate(((-63, -6), (-46, -10), (-70, -11))):
         it.append(prop(_bucket(k), (x, F2, z))); it.append(static(_puddle((x + 1.9, F2, z + 1.0), k)))
-    it.append(prop(A.gurney(80), (-57, F2, -4.6), 90))   # a bed here left 6.5 clear
+    pass                                                       # Ward B corridor clear (7 rule)
     for rid in ('wbr1', 'wbr2', 'wbr3'):
         rx0, rx1, rz0, rz1, ry, rhi = inner(rid); n = len(rid) * 3
         it.append(prop(A.iron_bed(n + int(rx0), rid != 'wbr1'), (rx1 - 2.2, F2, (rz0 + rz1) / 2 + 1), 0))
@@ -442,7 +444,7 @@ def z8_morgue():
     it += lamp_row('gen', 'bare', 30, seed=3)
     for rid in ('chA', 'chL', 'chB', 'stB', 'stA'): it += lamp_row(rid, 'bulk', 14, seed=len(rid))
     sx0, sx1, sz0, sz1, sy, shi = inner('stB')                          # the steam tunnel: its pipes, along the S wall
-    it.append(hang(Bp.pipe_run(60, 24, 3), (-96, shi - 1.2, sz1 - 1.8))); it.append(hang(Bp.pipe_run(28, 25, 2), (-51.6, shi - 1.2, sz1 - 1.8)))
+    it.append(hang(Bp.pipe_run(60, 24, 2), (-96, shi, sz1 - 1.8))); it.append(hang(Bp.pipe_run(28, 25, 2), (-51.6, shi, sz1 - 1.8)))   # tight to the ceiling: 7+ headroom
     return it
 
 

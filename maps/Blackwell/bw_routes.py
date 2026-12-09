@@ -12,7 +12,7 @@ from pro_lib import KM
 import bw_plan as PN
 KMi = KM.inverted()
 MIN = 7.0
-ROOMS = ('adm', 'rear', 'wardA', 'nurse', 'slx', 'phx', 'wardB', 'wx', 'lpassA', 'lpassB', 'stB', 'docs', 'isoc', 'f3c')
+ROOMS = ('adm', 'rear', 'wardA', 'nurse', 'slx', 'phx', 'wardB', 'wx', 'lpassA', 'lpassB', 'stB', 'chL', 'docs', 'obsx', 'iso')
 setup = open(os.path.join(HERE, 'roblox', 'BlackwellSetup.lua'), encoding='utf8').read()
 COLL = dict(re.findall(r'(\w+) = "(none|box|hull|precise)"', setup.split('M.Collision = ', 1)[1].split('\n', 1)[0]))
 objs = []
@@ -20,13 +20,19 @@ for cn in ('Props', 'Static'):
     for o in bpy.data.collections[cn].objects:
         if o.type != 'MESH' or '_Glow_' in o.name: continue
         base = o.name.split('.')[0]
-        if COLL.get(base, 'hull') == 'none' and not base.startswith(('Shell_', 'Ground')): continue
+        if base.startswith(('Shell_', 'Ground')) and not base.startswith(('Shell_chA_', 'Shell_chB_', 'Shell_stA_', 'Shell_hallskin_')): continue   # render only: their collision is the boxes below
+        if COLL.get(base, 'hull') == 'none': continue
         Mw = o.matrix_world
         vs = [KMi @ (Mw @ v.co) for v in o.data.vertices]
         if not vs: continue
         objs.append((base, BVHTree.FromPolygons(vs, [tuple(p.vertices) for p in o.data.polygons]),
                      (min(v.x for v in vs), max(v.x for v in vs), min(v.y for v in vs), max(v.y for v in vs), min(v.z for v in vs), max(v.z for v in vs))))
+# the walls players actually meet: the collider boxes BlackwellPolish builds (bw_colliders.py)
+WALLS = [tuple(float(v) for v in m.groups()) for m in re.finditer(r'\{ "Wall_[^"]+", ([-\d.e]+), ([-\d.e]+), ([-\d.e]+), ([-\d.e]+), ([-\d.e]+), ([-\d.e]+) \}',
+         open(os.path.join(HERE, '..', '..', 'src', 'server', 'Build', 'BlackwellColliders.luau'), encoding='utf8').read())]
 def blocked(x, z, yf):
+    for (cx, cy, cz, sx, sy, sz) in WALLS:
+        if abs(x - cx) < sx / 2 and abs(z - cz) < sz / 2 and cy - sy / 2 < yf + 5.5 and cy + sy / 2 > yf + 1.0: return 'collider wall'
     for (n, bv, b) in objs:
         if not (b[0] <= x <= b[1] and b[4] <= z <= b[5] and b[3] > yf + 1.0 and b[2] < yf + 5.5): continue
         h = bv.ray_cast(Vector((x, yf + 5.5, z)), Vector((0, -1, 0)), 5.0)
@@ -34,7 +40,7 @@ def blocked(x, z, yf):
     return None
 bad = 0
 for r in PN.ROOMS:
-    if r[0] not in ROOMS or isinstance(r[5], tuple): continue
+    if r[0] not in ROOMS or isinstance(r[5], tuple): continue                   # routes: corridors, passages, tunnels
     rid, x0, x1, z0, z1, yf = r[:6]
     along_x = (x1 - x0) >= (z1 - z0)
     L0, L1, W0, W1 = (x0, x1, z0, z1) if along_x else (z0, z1, x0, x1)
@@ -47,8 +53,8 @@ for r in PN.ROOMS:
             bad += 1; run.clear()
     a = L0 + 1.5
     while a < L1 - 1.5:
-        best = cur = 0.0; names = set(); c = W0 + .55
-        while c < W1 - .55:
+        best = cur = 0.0; names = set(); c = W0 - 1.25
+        while c < W1 + 1.25:
             x, z = (a, c) if along_x else (c, a)
             n = blocked(x, z, yf)
             if n: names.add(n); cur = 0.0

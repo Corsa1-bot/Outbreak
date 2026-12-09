@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 297 | reuse: fewer unique meshes = less memory |
-| Placed props | 496 (645 MeshParts) | under ~5k parts per area for phones |
-| Static chunks | 445 | each <= 20000 tris, <= 2048 studs |
+| Kit props | 298 | reuse: fewer unique meshes = less memory |
+| Placed props | 497 (646 MeshParts) | under ~5k parts per area for phones |
+| Static chunks | 447 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 228,825 | hard budget 230,000 (--budget) |
+| Total placed tris | 229,589 | hard budget 230,000 (--budget) |
 | Largest prop | VaultDoor (1574 tris) | <= 20000 per MeshPart |
 | Footprint | x -127..162, z -150..131 | keep under 2,048 from origin for float precision comfort |
 | Palette | Blackwell_Palette.png | <= 1024 px |
@@ -92,13 +92,14 @@
 | CellMattress_s1 | box | 46 |
 | CellMattress_s2 | box | 46 |
 | Colonnade30 | precise | 418 |
-| CurtainScreen_s2 | box | 136 |
+| CurtainScreen_s2 | box | 130 |
 | DayTank | box | 109 |
 | DeadTree_s10 | hull | 700 |
 | DeadTree_s11 | hull | 588 |
 | DeadTree_s12 | hull | 700 |
 | DeadTree_s20 | hull | 476 |
 | DeadTree_s21 | hull | 700 |
+| DeadTree_s22 | hull | 476 |
 | DeadTree_s3 | hull | 588 |
 | DeadTree_s5 | hull | 700 |
 | Desk_s1 | box | 330 |
@@ -184,9 +185,9 @@
 | Leaves_W_1 | box | 96 |
 | Leaves_W_2 | box | 96 |
 | Lockers4_s2 | box | 292 |
-| Lockers4_s2_v2 | box | 292 |
+| Lockers4_s2c | box | 388 |
 | Lockers4_s9 | box | 340 |
-| Lockers4_s9_v2 | box | 340 |
+| Lockers4_s9c | box | 388 |
 | Lockers5_s110 | box | 424 |
 | Lockers5_s118 | box | 376 |
 | Mangle | box | 240 |

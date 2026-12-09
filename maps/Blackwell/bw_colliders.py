@@ -19,7 +19,7 @@ from mathutils.bvhtree import BVHTree
 import bw_plan as PN, bw_shell as SH
 KMi = KM.inverted()
 GY = -0.25
-def open_to_sky(x, z, m=1.0):
+def open_to_sky(x, z, m=0.0):
     """inside (or within m of) a sunken room whose ceiling at z stands above the ground (the chute + tunnel stair
     mouths): no ground lid there. A tunnel whose ceiling is at ground level (chL) gets its lid."""
     for r in PN.ROOMS:
@@ -79,7 +79,7 @@ for r in PN.ROOMS:
     for (i0, i1, j0, j1) in rects(cells): add('Floor_' + rid, x0 + i0, x0 + i1 + 1, yf - 1.0, yf, z0 + j0, z0 + j1 + 1)
     FLOOR_OF[rid] = len(cells)
     # ---- wall cells per side: (along index, height band) -> rectangles
-    nb = max(1, int(math.ceil(h / 2.0)))
+    nb = max(1, int(math.ceil(h)))
     for w in 'SNWE':
         sd = SH.Side(r, w); n = sd.n                     # n: +1 means the room lies on the + side of the wall line
         a0, a1 = sd.A
@@ -90,7 +90,7 @@ for r in PN.ROOMS:
         for i in range(na):
             a = a0 + (i + .5) * .5
             for j in range(nb):
-                y = yf + min(2 * j + 1.0, h - .3)
+                y = yf + min(j + (.95 if j == 0 else .5), h - .3)   # 1-stud bands (door heads at any height); band 0 above the skirting
                 hp, nm = ray(tuple(sd.p(a, y, .9)), din, 2.2)          # 0.9 into the room, toward the wall
                 if hp is None: continue
                 HIT[(i, j)] = hp.z if sd.ax == 'x' else hp.x
@@ -100,12 +100,12 @@ for r in PN.ROOMS:
         for (i0, i1, j0, j1) in rects(HIT.keys()):
             cs = [(i, j) for i in range(i0, i1 + 1) for j in range(j0, j1 + 1)]
             ins = [HIT[c] for c in cs]; outs = [OUT[c] for c in cs if c in OUT]
-            inner = max(ins) if n > 0 else min(ins)                    # the most proud face in the rectangle
+            ins.sort(); inner = ins[len(ins) // 2]                     # the wall's own face (median): rails + trims stand proud of it
             outer = (min(outs) if n > 0 else max(outs)) if outs else core
             outer = min(outer, core) if n > 0 else max(outer, core)
             c0, c1 = sorted((outer, inner))
             s0, s1 = a0 + i0 * .5, a0 + (i1 + 1) * .5
-            y0, y1 = yf + 2 * j0, min(yf + h, yf + 2 * (j1 + 1))
+            y0, y1 = yf + j0, min(yf + h, yf + j1 + 1)
             if sd.ax == 'x': add('Wall_%s_%s' % (rid, w), s0, s1, y0, y1, c0, c1)
             else: add('Wall_%s_%s' % (rid, w), c0, c1, y0, y1, s0, s1)
 

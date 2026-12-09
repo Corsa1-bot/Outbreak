@@ -260,8 +260,14 @@ def _facade(P, sd, spans, b0, b1, ops, lo, hi, r):
     """outside face (d -2 .. -2.4): stone plinth, string course at the slab, cornice + eaves at the top of the wall,
     stone sills + lintels on the windows"""
     for e0, e1 in spans:
-        if b0 < lo + 1 and lo < 1:                            # plinth (ground storey)
-            sd.box(P, e0 - .3, e1 + .3, -1.0, lo + 1.4, -2 * T - .35, -2 * T, STONE(.56))
+        if b0 < lo + 1 and lo < 1:                            # plinth (ground storey), cut at ground-level doors (no kerb)
+            cuts = sorted((a0, a1) for (a0, a1, y0, y1, kind, src) in ops if y0 < lo + 1 and kind in ('door', 'debris', 'open', 'chain', 'front'))
+            c, end = e0 - .3, e1 + .3
+            for a0, a1 in cuts:
+                if a1 <= c or a0 >= end: continue
+                if a0 > c: sd.box(P, c, a0, -1.0, lo + 1.4, -2 * T - .35, -2 * T, STONE(.56))
+                c = max(c, a1)
+            if c < end: sd.box(P, c, end, -1.0, lo + 1.4, -2 * T - .35, -2 * T, STONE(.56))
         sd.box(P, e0 - .3, e1 + .3, b1 - 1.0, b1, -2 * T - .3, -2 * T, STONE(.64))           # string course / eaves band
         sd.prism(P, [(-2 * T, b1 - .2), (-2 * T - .9, b1 - .05), (-2 * T - .9, b1 + .35), (-2 * T, b1 + .4)], e0, e1, STONE(.6)) if b1 >= hi + 1 else None
     for (a0, a1, y0, y1, kind, src) in ops:
@@ -419,7 +425,18 @@ def roof(x0, x1, z0, z1, ey, rise, kind, i=0):
     a0, a1, c0, c1 = x0 - oW, x1 + oE, z0 - oS, z1 + oN
     P.add(at(box((x1 - x0 + pW + pE, 2.0, z1 - z0 + pS + pN), 0), ((x0 - pW + x1 + pE) / 2, ey - 1.0, (z0 - pS + z1 + pN) / 2)), STONE(.5))   # wall plate / slab
     if kind == 'flat':
-        P.add(at(box((a1 - a0, .8, c1 - c0), 0), ((a0 + a1) / 2, ey + .4, (c0 + c1) / 2)), SLATE(.34)); return P
+        P.add(at(box((a1 - a0, .8, c1 - c0), 0), ((a0 + a1) / 2, ey + .4, (c0 + c1) / 2)), SLATE(.34))
+        tun = [r for r in PN.ROOMS if isinstance(r[5], tuple) and x0 - 1.5 <= r[1] and r[2] <= x1 + 1.5 and z0 - .1 <= r[3] < z1]
+        if tun and ey < 12:                                   # a house over a tunnel mouth: walls up to the plate (no wedge gap)
+            gy, top = -.75, ey - 2.0
+            for xa, xb in ((x0 - pW, x0), (x1, x1 + pE)):     # sides, open at the mouth end (z0)
+                P.add(at(box((xb - xa, top - gy, z1 - z0 + pN), 0), ((xa + xb) / 2, (gy + top) / 2, (z0 + z1 + pN) / 2)), BRICK(.46))
+            ceil = max(PN.yfloor(r, z1 + pN) + r[6] for r in tun) - .5   # back wall rests on the tunnel ceiling below it
+            yb = max(gy, ceil)
+            P.add(at(box((x1 - x0, top - yb, pN), 0), ((x0 + x1) / 2, (yb + top) / 2, z1 + pN / 2)), BRICK(.44))
+            for xa in (x0 - pW, x1):                          # stone quoins at the mouth
+                P.add(at(box((pW + .3, top - gy, .5), .04), (xa + (pW / 2 if xa < x0 else pE / 2), (gy + top) / 2, z0 + .1)), STONE(.6))
+        return P
     yr = ey + rise; cx, cz = (a0 + a1) / 2, (c0 + c1) / 2
     if kind == 'hip':
         hw = min(a1 - a0, c1 - c0) / 2

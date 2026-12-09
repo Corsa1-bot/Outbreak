@@ -172,7 +172,7 @@ def z2_chapel():
 # ------------------------------------------------------------------ Z3 garden + front drive
 def z3_garden():
     it = []; gx0, gx1, gz0, gz1 = PN.GARDEN; cx, cz = (gx0 + 10 + gx1) / 2, (gz0 + gz1) / 2       # cross centred east of the hall strip
-    for (x, z, L, rot) in ((gx0, (gz0 - 1 - 33.4) / 2, -33.4 - gz0 + 1, 90),   # W run stops short of the hall front (its side door)
+    for (x, z, L, rot) in ((gx0, (gz0 - 1 - 35.0) / 2, -35.0 - gz0 + 1, 90),   # W run stops short of the hall front (its side door)
                           ((gx0 + 93.7) / 2, gz0, 93.7 - gx0 + 1, 0), ((106.3 + gx1) / 2, gz0, gx1 - 106.3 + 1, 0), (gx1, (gz0 + gz1) / 2, gz1 - gz0 + 2, 90)):
         wl = C.garden_wall(L, 12, int(L + x)); placed(wl, (x, GY, z), (0, rot, 0)); it.append(static(wl))
     gate = C.iron_gate(8, 10); it.append(Item(gate, 'door', (100, GY, gz0), (0, 180, 0), 'boarded gate: zombies climb over (spawn behind)'))
@@ -210,7 +210,7 @@ def front_drive():
     for s in (-1, 1):
         for k in range(4): it.append(prop(C.iron_fence(20, 8, k), (s * (27 + k * 20), GY, -150)))
     for k, (x, z) in enumerate(((-60, -70), (55, -110), (-110, -120))): it.append(prop(C.dead_tree(10 + k, 16 + k), (x, GY, z)))
-    for k, (x, z) in enumerate(((84, -101), (122, -104))): it.append(prop(C.dead_tree(20 + k, 30), (x, GY, z)))   # tall: crowns over the garden's S wall
+    for k, (x, z, h) in enumerate(((84, -101, 38), (122, -104, 36), (103, -113, 32))): it.append(prop(C.dead_tree(20 + k, h), (x, GY, z)))   # layered, tall: crowns over the garden's S wall + behind the gate
     for k, x in enumerate((-30, 30)): it.append(prop(C.gas_lamp(), (x, GY, -60))); LIGHTS.append(('pendant', (x, 10, -60)))
     return it
 
@@ -315,7 +315,7 @@ def z6_service():
     for k, x in enumerate(range(-66, 136, 28)):
         if -40 < x < 40 and k % 2: continue
         it.append(hang(Bp.pipe_run(12, k, 3), (x, 14, 45.3)))
-    for k, x in enumerate((52, 108)): it.append(W(A.lockers(4, (2, 9)[k]), 'rear', 'S', x))      # staff lockers (carts left < 7)
+    for k, x in enumerate((52, 108)): it.append(W(A.lockers(4, (2, 9)[k], shut=True), 'rear', 'S', x))      # staff lockers (carts left < 7)
     it.append(W(HP.notice_board(1), 'rear', 'S', 40, 4.2, .005))
     for x in (-54, 126): it.append(W(HP.radiator(10), 'rear', 'N', x))
     it.append(loose(HP.paper_drift(9), (10, 0, 42), (0, 0, 0)))
@@ -378,7 +378,7 @@ def z7_wardB():
     it = []
     x0, x1, z0, z1, y, hi = inner('wardB')
     it.append(hang(A.pendant_globe(3.0), (-55, hi, -8))); LIGHTS.append(('pendant', (-55, hi - 3.4, -8)))
-    for k, (x, z) in enumerate(((-63, -6), (-46, -10), (-70, -11))):
+    for k, (x, z) in enumerate(((-61, -4.0), (-50, -12.0), (-70, -12.0))):          # against the walls (7 rule)
         it.append(prop(_bucket(k), (x, F2, z))); it.append(static(_puddle((x + 1.9, F2, z + 1.0), k)))
     pass                                                       # Ward B corridor clear (7 rule)
     for rid in ('wbr1', 'wbr2', 'wbr3'):

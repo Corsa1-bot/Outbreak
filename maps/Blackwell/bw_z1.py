@@ -33,16 +33,16 @@ def build():
     it.append(Item(HP.door_boards(), 'door', on_wall('S', 0, 0, .05), (0, YAW['S'], 0), 'front doors'))
     it.append(prop(HP.front_desk(), (-24.5, 0, -6), -90))
     it.append(wall(HP.pigeonholes(), on_wall('W', -6.5, 0, WALL_OFF), 'W'))
-    it.append(wall(HP.notice_board(1), on_wall('W', 9, 5.2, .12), 'W'))
+    it.append(wall(HP.notice_board(1), on_wall('W', 9, 5.2, .005), 'W'))
     it.append(wall(HP.wall_clock(), on_wall('E', -17, 5.6, .12), 'E'))
     for k, z in enumerate((-20, 1)):
         it.append(prop(HP.bench(k), (30.5, 0, z), 90))
     it.append(loose(HP.bench(5), (21.5, 0, -1.5), (-84, 120, 0), 'toppled bench, on its back'))
     it.append(prop(HP.wheelchair(1), (17, 0, -12), 150))
     for a in (-21, -11, 11, 21):
-        it.append(wall(HP.radiator(10), on_wall('S', a, 0, WALL_OFF), 'S'))
+        it.append(wall(HP.radiator(10), on_wall('S', a, 0, WALL_OFF), 'S'))   # stands on its feet off the skirting, like a real one
     for (w, a, y) in LAMPS:
-        it.append(wall(HP.battery_lamp(), on_wall(w, a, y, 0), w))
+        it.append(wall(HP.battery_lamp(), on_wall(w, a, y, .19 if y > 20 else 0), w))
     for k, (x, z) in enumerate(((-19, 2), (5, -12), (9, -24), (-6, -9))):
         it.append(loose(HP.paper_drift(k), (x, 0, z), (0, 0, 0)))
     return it

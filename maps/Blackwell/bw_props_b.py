@@ -19,8 +19,8 @@ def pipe_run(L=12.0, seed=0, n=3):
         bx(P, (.15, 1.4, .15), (x, -.7, -.4), IRON(.3)); bx(P, (.15, .12, 2.4), (x, -1.45, .4), IRON(.32))
     for k in range(n):
         r = [.28, .2, .35][k]; z = -.4 + k * .75; y = -1.45 - r - .02
-        P.add(at(cyl(r, L, 8), (-L / 2, y, z), (0, 0, -90)) if False else at(cyl(r, L, 8, 0, None, -L / 2), (0, y, z), (0, 0, 90)), CANV(.6) if k == 2 else IRON(.36 + k * .05))
-        for x in [-L / 2 + 3 + j * 6 for j in range(int((L - 3) / 6) + 1)]:
+        P.add(at(cyl(r, L, 6, 0, None, -L / 2), (0, y, z), (0, 0, 90)), CANV(.6) if k == 2 else IRON(.36 + k * .05))
+        for x in [-L / 2 + 3 + j * 12 for j in range(int((L - 3) / 12) + 1)]:
             P.add(at(cyl(r + .12, .25, 8, 0, None, -.125), (x, y, z), (0, 0, 90)), IRON(.3))
     vx = rng.uniform(-L / 3, L / 3)
     P.add(at(ring_tube(V(0, 0, 0), .45, .06, 10, 3), (vx, -2.5, -.4), (0, 0, 0)), S('brass', base=.4))

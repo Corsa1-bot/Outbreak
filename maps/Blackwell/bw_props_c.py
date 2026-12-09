@@ -12,10 +12,10 @@ STONE = lambda b=.66, s=0: S('concrete', base=b, up=.1, jit=.03, seed=s)
 
 def hedge(L=10.0, H=4.0, D=3.0, seed=0):
     """clipped box hedge run along x, gone shaggy: overlapping rounded lumps (no flat faces or ridges), darker at the foot"""
-    P = Prop('Hedge%d_s%d' % (int(L), seed)); rng = random.Random(seed); n = max(2, int(L / 1.5))
+    P = Prop('Hedge%d_s%d' % (int(L), seed)); rng = random.Random(seed); n = max(2, int(L / 2.0))
     for k in range(n):
         x = -L / 2 + (k + .5) * L / n; h = H + rng.uniform(-.3, .4)
-        P.add(at(drop_bottom(hull(rock_pts((L / n * 1.2, h / 2, D / 2 + rng.uniform(0, .3)), n=16, seed=seed * 31 + k)), -h / 2 - .2), (x, h / 2, 0)), HEDGE(.44 + rng.uniform(-.06, .06), k))
+        P.add(at(drop_bottom(hull(rock_pts((L / n * 1.3, h / 2, D / 2 + rng.uniform(0, .3)), n=12, seed=seed * 31 + k)), -h / 2 - .2), (x, h / 2, 0)), HEDGE(.44 + rng.uniform(-.06, .06), k))
     P.add(at(box((L, H * .7, D), .4), (0, H * .35 - .2, 0)), HEDGE(.36))
     return P
 
@@ -149,7 +149,7 @@ def iron_fence(L=20.0, H=8.0, seed=0):
     """railings along x on a low brick dwarf wall: spear-top bars, two rails, a post every 10"""
     P = Prop('IronFence%d_s%d' % (int(L), seed))
     bx(P, (L, 1.6, 1.4), (0, .8 - .3, 0), BRICK(.44, seed), 0); bx(P, (L + .2, .3, 1.7), (0, 1.45, 0), STONE(.62))
-    n = int(L / .6)
+    n = int(L / 1.0)
     for k in range(n + 1):
         x = -L / 2 + k * L / n; cy(P, .06, H - 2, (x, 1.6, 0), IRON(.3), 4); P.add(at(lathe([(.14, 0), (0, .5)], 4), (x, H - .4, 0)), IRON(.32))
     for y in (2.4, H - 1.0): bx(P, (L, .2, .12), (0, y, 0), IRON(.3))

@@ -1,0 +1,153 @@
+# Blackwell export build: bw_map items -> bw_map.blend in the skill exporter's layout (Kit + Map collections),
+# material_map.json, anchors.json (gameplay hooks), previews/map_stats.json.
+#   blender -b --factory-startup --python bw_build.py
+# then: blender -b bw_map.blend --python <skill>/scripts/roblox_export.py -- --name Blackwell --materials --budget 230000
+#       --prop-budget 6000 --hero-budget 20000 --float-ok "<hang regex>"   (see SETUP.md)
+import sys, os, math, json, hashlib
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import bpy
+from mathutils import Vector, Matrix, Euler
+from bw_kit import *
+from pro_lib import clean, KM, r2b
+import bw_map, bw_plan as PN, bw_zones as BZ
+
+clean(); G.MATS.clear()
+SC = bpy.context.scene
+KIT = bpy.data.collections.new('Kit'); SC.collection.children.link(KIT)
+MAP = bpy.data.collections.new('Map'); SC.collection.children.link(MAP)
+SUB = {}
+
+
+def sub(name):
+    if name not in SUB:
+        c = bpy.data.collections.new(name); MAP.children.link(c); SUB[name] = c
+    return SUB[name]
+
+
+GROUP = {'static': 'Static', 'prop': 'Props', 'wall': 'Props', 'hang': 'Fixtures', 'loose': 'Props', 'door': 'Doors'}
+LIB = {}; COUNT = {}; TRIS = [0, 0]; NAMES = {}; STRIS = {}
+
+
+def _local(P, loc, rot):
+    """undo bw_place.placed(): world-baked verts back to the prop's own frame"""
+    e = Euler([math.radians(a) for a in rot], 'YXZ').to_matrix(); ei = e.inverted(); o = Vector(loc)
+    for mb in [P.solid] + list(P.glow.values()): mb.V = [tuple(ei @ (Vector(v) - o)) for v in mb.V]
+
+
+def _sig(P):
+    h = hashlib.md5()
+    for mb in [P.solid] + [P.glow[k] for k in sorted(P.glow)]:
+        h.update(str(len(mb.V)).encode())
+        for v in mb.V[::max(1, len(mb.V) // 64)]: h.update(('%.2f,%.2f,%.2f;' % v).encode())
+    return h.hexdigest()[:10]
+
+
+def _cull(P, kind):
+    """drop faces nobody sees: bottoms of grounded props (on y 0), backs of wall props (on z 0)"""
+    for mb in [P.solid]:
+        keep_F, keep_UV, keep_SM = [], [], []
+        for f, uv, sm in zip(mb.F, mb.UV, mb.SM):
+            vs = [Vector(mb.V[i]) for i in f]
+            nrm = (vs[1] - vs[0]).cross(vs[2] - vs[0])
+            if nrm.length > 1e-9:
+                nrm.normalize()
+                if kind in ('prop', 'loose') and nrm.y < -.98 and max(abs(v.y) for v in vs) < .06: continue
+                if kind == 'wall' and nrm.z > .98 and max(abs(v.z) for v in vs) < .06: continue
+            keep_F.append(f); keep_UV.append(uv); keep_SM.append(sm)
+        mb.F, mb.UV, mb.SM = keep_F, keep_UV, keep_SM
+
+
+def kit(P, kind):
+    sig = _sig(P)
+    if sig not in LIB:
+        n = NAMES.get(P.name, 0); NAMES[P.name] = n + 1
+        if n: P.name = '%s_v%d' % (P.name, n + 1)
+        _cull(P, kind)
+        meshes = G.to_kit(P, KIT)
+        for ob in list(KIT.objects):
+            if ob.data in meshes.values(): ob.hide_render = True
+        LIB[sig] = (meshes, P.tris, P.name)
+    return LIB[sig]
+
+
+items = bw_map.build()
+for it in items:
+    if it.kind == 'static':
+        meshes = G.to_kit(it.P, sub('Static'))
+        TRIS[1] += it.P.tris; STRIS[it.P.name] = STRIS.get(it.P.name, 0) + it.P.tris; continue
+    P = it.P
+    if it.kind in ('loose', 'door') or (not any(it.loc) and not any(it.rot)):         # rotation baked: pivot at the footprint centre
+        V = P.solid.V or [v for mb in P.glow.values() for v in mb.V]
+        xs, ys, zs = [v[0] for v in V], [v[1] for v in V], [v[2] for v in V]
+        loc, rot = ((min(xs) + max(xs)) / 2, min(ys), (min(zs) + max(zs)) / 2), (0, 0, 0)
+    else:
+        loc, rot = it.loc, it.rot
+    _local(P, loc, rot)
+    meshes, tris, nm = kit(P, it.kind)
+    R = Euler([math.radians(a) for a in rot], 'YXZ').to_matrix()
+    M = Matrix.Translation(r2b(loc)) @ (KM @ R @ KM.inverted()).to_4x4()
+    for me in meshes.values():
+        ob = bpy.data.objects.new(me.name, me); ob.matrix_world = M; sub(GROUP[it.kind]).objects.link(ob)
+        if '_Glow_' in me.name: ob.visible_shadow = False
+    COUNT[nm] = COUNT.get(nm, 0) + 1; TRIS[0] += tris
+bpy.context.view_layer.layer_collection.children['Kit'].exclude = True
+
+# ---- Roblox materials per palette ramp (scripts/roblox_materials.py)
+import roblox_materials as RM
+MATERIALS = {'plaster': 'Plaster', 'paint': 'Plaster', 'tile': 'Ceramic Tiles', 'terrazzo': 'Marble', 'lino': 'SmoothPlastic',
+             'oak': 'Wood', 'brick': 'Brick', 'iron': 'Metal', 'brass': 'Metal', 'steel': 'DiamondPlate', 'canvas': 'Fabric',
+             'concrete': 'Concrete', 'glass': 'Glass', 'hedge': 'LeafyGrass', 'red': 'SmoothPlastic'}
+MATERIALS = {k: v.replace(' ', '') if v != 'Ceramic Tiles' else 'CeramicTiles' for k, v in MATERIALS.items()}
+MATERIALS['steel'] = 'Metal'
+OVERRIDES = {'Roof_': {'iron': 'Slate', 'concrete': 'Slate'}, 'Ground': {'hedge': 'Grass'}, 'Gravel': {'concrete': 'Pebble'}}
+RM.write_map(G.PAL, MATERIALS, os.path.join(HERE, 'material_map.json'), overrides=OVERRIDES)
+
+# ---- gameplay hooks (vault/map-building.md kinds): zone doors with costs, zombie windows, spawns, stations, lights
+A = []
+def anchor(name, kind, group, pos, yaw=0.0, size=(1, 1, 1), **attrs):
+    A.append({'name': name, 'kind': kind, 'group': group, 'pos': [round(c, 2) for c in pos], 'yaw': round(yaw % 360, 1),
+              'size': list(size), 'attrs': attrs})
+ZORDER = {'Z1': 1, 'Z2': 2, 'Z3': 3, 'Z4': 4, 'Z5': 5, 'Z6': 6, 'Z7': 7, 'Z8': 8, 'VC': 6, 'WO': 4, 'Z9': 9}
+COST = {2: 750, 3: 1000, 4: 1250, 5: 1000, 6: 1500, 7: 1250, 8: 2000, 9: 0}
+for k, (x, z, w, y, hh, kind) in enumerate(PN.DOORS):
+    ra = PN.room_at(x + .01, z + 1.5, y + 2); rb = PN.room_at(x + .01, z - 1.5, y + 2)
+    if ra is None or rb is None or ra[0] == rb[0]:
+        ra = PN.room_at(x + 1.5, z + .01, y + 2) or ra; rb = PN.room_at(x - 1.5, z + .01, y + 2) or rb
+    za = ZORDER.get(ra[8], 1) if ra else 1; zb = ZORDER.get(rb[8], 1) if rb else 1
+    if kind in ('door', 'open', 'front', 'cell'):
+        if za != zb and kind != 'cell':
+            hi_z = max(za, zb)
+            anchor('Door%d_Z%d' % (k, hi_z), 'door', 'Doors', (x, y, z), size=(w, hh, 1), Zone=hi_z, Cost=COST.get(hi_z, 1000), Kind=kind)
+    elif kind in ('debris', 'chain', 'board'):
+        hi_z = max(za, zb)
+        anchor('Debris%d_Z%d' % (k, hi_z), 'debris', 'Doors', (x, y, z), size=(w, hh, 1), Zone=hi_z, Cost=COST.get(hi_z, 1000), Kind=kind)
+for k, (x, z, w, s0, s1, y, kind) in enumerate(PN.WINDOWS):
+    if kind == 'zwin':
+        r = PN.room_at(x + .01, z + 1.5, y + 2) or PN.room_at(x + .01, z - 1.5, y + 2) or PN.room_at(x + 1.5, z, y + 2) or PN.room_at(x - 1.5, z, y + 2)
+        anchor('ZWindow%d' % k, 'zwindow', 'Windows', (x, y + s0, z), size=(w, s1 - s0, 1), Zone=ZORDER.get(r[8], 1) if r else 1, Boards=6)
+for it in items:
+    n = it.note.lower()
+    if not n: continue
+    p = it.loc if any(it.loc) else (0, 0, 0)
+    if 'mystery box' in n: anchor('BoxSpot_%s' % it.name, 'box', 'Stations', p, it.rot[1])
+    if 'perk' in n: anchor('Perk_%s' % it.name, 'perk', 'Stations', p, it.rot[1])
+    if 'gunsmith' in n: anchor('Gunsmith', 'gunsmith', 'Stations', p, it.rot[1])
+    if 'generator' in n: anchor('Generator', 'power', 'Stations', p, it.rot[1])
+    if 'vault cell' in n: anchor('VaultCell', 'vaultcell', 'Stations', (p[0], 1.0, p[2]), it.rot[1])
+    if 'vault door' in n: anchor('VaultDoor', 'exit', 'Stations', p, it.rot[1])
+    if 'spawn' in n and 'cell door' in n: anchor('CellSpawn_%d' % len(A), 'zspawn', 'Spawns', p, it.rot[1], Burst=True)
+anchor('PlayerSpawn', 'spawn', 'Spawns', (0, 0, -20), 0)
+for r in PN.ROOMS:                                             # zone volumes: one Bounds box per room (Zone<N>_<room>)
+    y0 = min(r[5]) if isinstance(r[5], tuple) else r[5]; y1 = (max(r[5]) if isinstance(r[5], tuple) else r[5]) + r[6]
+    anchor('Zone%d_%s' % (ZORDER.get(r[8], 1), r[0]), 'zone', 'Zones', ((r[1] + r[2]) / 2, y0, (r[3] + r[4]) / 2), 0,
+           size=(r[2] - r[1], y1 - y0, r[4] - r[3]), Zone=ZORDER.get(r[8], 1), Label=r[9])
+for kind, p in BZ.LIGHTS + [l for l in bw_map.LIGHTS if l not in BZ.LIGHTS]:
+    anchor('Light_%s_%d' % (kind, len(A)), 'light', 'Lights', p, Kind=kind, Power=kind not in ('moon', 'emerg'))
+json.dump({'anchors': A, 'spawn': [0, 0, -20]}, open(os.path.join(HERE, 'anchors.json'), 'w'), indent=1)
+
+os.makedirs(os.path.join(HERE, 'previews'), exist_ok=True)
+json.dump({'instances': COUNT, 'total_instances': sum(COUNT.values()), 'kit_props': len(LIB), 'tris_placed_props': TRIS[0],
+           'tris_static': TRIS[1], 'tris_total': TRIS[0] + TRIS[1], 'kit_tris': {v[2]: v[1] for v in LIB.values()}, 'static_tris': STRIS},
+          open(os.path.join(HERE, 'previews', 'map_stats.json'), 'w'), indent=1)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'bw_map.blend'))
+print('STATS kit', len(LIB), 'instances', sum(COUNT.values()), 'props', TRIS[0], 'static', TRIS[1], 'total', TRIS[0] + TRIS[1], 'anchors', len(A))

@@ -16,12 +16,15 @@ def inner(rid):
 
 
 def woff(rid):
-    return {'panel': .24, 'tile': .09, 'brick': .09, 'paint': .05, 'quilt': .32}[SH.STY[PN.ROOM[rid][7]]['low'][3]]
+    return {'panel': .14, 'tile': .09, 'brick': .09, 'paint': .05, 'quilt': .32}[SH.STY[PN.ROOM[rid][7]]['low'][3]]
 
 
 def onw(rid, w, a, y=0.0, d=None):
-    """point on room rid's wall w (S/N/W/E), along a (world x for S/N, world z for W/E), y above the floor, d into the room"""
-    r = PN.ROOM[rid]; sd = SH.Side(r, w); p = sd.p(a, PN.yfloor(r) + y, woff(rid) if d is None else d); return (p.x, p.y, p.z)
+    """point on room rid's wall w (S/N/W/E), along a (world x for S/N, world z for W/E), y above the floor, d into the room.
+    Default d: on the dado / tile face when the item starts inside the low zone, on the plaster above it"""
+    r = PN.ROOM[rid]; sd = SH.Side(r, w)
+    if d is None: d = woff(rid) if y < SH.STY[r[7]]['low'][2] - .05 else .01
+    p = sd.p(a, PN.yfloor(r) + y, d); return (p.x, p.y, p.z)
 
 
 def flush(P):
@@ -90,13 +93,12 @@ def z1_workshop():
 def z2_east():
     it = []
     # Admissions corridor: pendant globes, waiting benches, the survivors' barricade, toppled wheelchairs + gurney
-    it += lamp_row('adm', 'pendant', 13)
-    for k, x in enumerate((44, 48, 108, 114)):
-        it.append(W(HP.bench(10 + k), 'adm', 'S' if k % 2 else 'N', x))
+    it += lamp_row('adm', 'pendant', 16)
+    for k, x in enumerate((44, 114)):
+        it.append(W(HP.bench(10 + k), 'adm', 'N' if k % 2 else 'S', x))
     it.append(loose(C.barricade(1, 9.0), (76, 0, -5.2), (0, 0, 0), 'survivors barricade (N side, 6 clear)'))
     it.append(loose(A.gurney(1), (114, 0, -11.2), (0, 90, 84), 'toppled gurney'))
     it.append(loose(HP.wheelchair(3), (116, 0, -6.0), (0, 30, 80)))
-    it.append(prop(HP.wheelchair(4), (134, 0, -11.0), 200))
     it.append(loose(HP.paper_drift(7), (90, 0, -8), (0, 0, 0)))
     # Day room: the fireplace island (loop), armchairs, card tables, piano, TV, bookcase
     for yaw in (0, 180): it.append(prop(A.fireplace(), (63, 0, 17), yaw))
@@ -144,9 +146,9 @@ def z2_chapel():
     P = Prop('ChapelLoft')
     P.add(at(box((x1 - x0, 1.4, z1 - 28), 0), ((x0 + x1) / 2, F2 - .7, (28 + z1) / 2)), SH.sh('oak', .4))
     P.add(quad(x1 - x0, z1 - 28, 'y', F2 + .005, (x0 + x1) / 2, (28 + z1) / 2), SH.sh('oak', .34))
-    H._edge(P, (x0, 28), (x1 - 12.4, 28), F2)                     # loft front rail (stair arrives at x 157..169)
+    H._edge(P, (x0, 28), (x1 - 12.4, 28), F2, cheap=True)        # loft front rail (stair arrives at x 157..169)
     for x in (x0 + 6, (x0 + x1) / 2 - 3, x1 - 13): H.column(P, (x, 0, 28.6), F2 - 1.4 - 1)
-    H._flight(P, x1 - 12, x1, 4, 28, 0, F2, 24, rail_sides=(-1,))
+    H._flight(P, x1 - 12, x1, 4, 28, 0, F2, 24, rail_sides=(-1,), cheap=True)
     it.append(static(P))
     it.append(prop(A.altar(), ((x0 + x1) / 2 - 3, 0, z0 + 5), 0, 'Mystery Box home'))
     for k in range(5):
@@ -191,12 +193,12 @@ def front_drive():
     P.add(at(box((26, .6, 14), .05), (0, -.3, -39)), SH.STONE(.6))
     it.append(static(P))
     for x in (-11, 11):
-        for z in (-45, -38.5): it.append(prop(C.porch_column(15.0), (x, 0, z)))
+        for z in (-44.6, -38.5): it.append(prop(C.porch_column(14.7), (x, 0, z)))   # whole base on the porch slab, capital under the room above
     D = Prop('Drive'); D.add(quad(22, 100, 'y', -.15, 0, -100), S('concrete', base=.5, up=0, jit=.04)); it.append(static(D))
     for x in (-15, 15): it.append(prop(C.drive_pillar(), (x, GY, -150)))
     for s in (-1, 1):
-        for k in range(5): it.append(prop(C.iron_fence(20, 8, k), (s * (27 + k * 20), GY, -150)))
-    for k, (x, z) in enumerate(((-60, -70), (55, -110), (-110, -120), (-40, -125), (120, -125))): it.append(prop(C.dead_tree(10 + k, 16 + k), (x, GY, z)))
+        for k in range(4): it.append(prop(C.iron_fence(20, 8, k), (s * (27 + k * 20), GY, -150)))
+    for k, (x, z) in enumerate(((-60, -70), (55, -110), (-110, -120))): it.append(prop(C.dead_tree(10 + k, 16 + k), (x, GY, z)))
     for k, x in enumerate((-30, 30)): it.append(prop(C.gas_lamp(), (x, GY, -60))); LIGHTS.append(('pendant', (x, 10, -60)))
     return it
 
@@ -204,7 +206,7 @@ def front_drive():
 # ------------------------------------------------------------------ Z4 Ward A (Floor 2)
 def z4_wardA():
     it = []
-    it += lamp_row('wardA', 'tube', 12, seed=1)
+    it += lamp_row('wardA', 'tube', 16, seed=1)
     for k, (x, side) in enumerate(((58, 'N'), (80, 'S'), (122, 'N'))):        # beds dragged into the corridor
         z = -4.0 if side == 'N' else -12.0
         it.append(prop(A.iron_bed(30 + k), (x, F2, z + (-1.6 if side == 'N' else 1.6)), 90 + (8 if k % 2 else -6)))
@@ -217,7 +219,7 @@ def z4_wardA():
         it += lamp_row(rid, 'tube', 40, seed=len(rid) % 3)
     for rid in ('ra5', 'ra6', 'ra7', 'ra8'):
         x0, x1, z0, z1, y, hi = inner(rid); n = 2 if x1 - x0 > 20 else 1
-        for row in range(2):
+        for row in range(2 if rid in ('ra5', 'ra6') else 1):
             for k in range(n):
                 x = x0 + (k + .5) * (x1 - x0) / n; z = z0 + 10 + row * 14
                 it.append(prop(A.iron_bed(row * 7 + k + int(x0), (row + k) % 2 == 0), (x0 + 3.7, F2, z0 + 8 + row * 12 + k * 6), -90))
@@ -235,7 +237,7 @@ def z4_wardA():
 # ------------------------------------------------------------------ Z5 Isolation (Floor 1 west)
 def z5_iso():
     it = []
-    it += lamp_row('iso', 'bulk', 10)
+    it += lamp_row('iso', 'bulk', 14)
     it.append(Item(Bp.security_gate(10, 11, 7.4), 'prop', (-102, 0, 2), (0, -90, 0), 'security gate, one leaf swung open (7.4 clear)'))
     for i in range(6):                                                       # padded cells: canvas mattress, straps, a bulb
         rid = 'cellS%d' % i; x0, x1, z0, z1, y, hi = inner(rid)
@@ -245,7 +247,7 @@ def z5_iso():
     it.append(loose(Bp.rubble(7, 3.0, .6), (-66, 0, -24), (0, 0, 0), 'rubble under the Ward B floor hole'))
     for rid in ('cellN1', 'cellN2'):
         x0, x1, z0, z1, y, hi = inner(rid)
-        for k, bxx in enumerate((-105, -98, -82)): it.append(prop(A.iron_bed(60 + k + len(rid), False), (bxx, 0, (z0 + z1) / 2), 0))
+        for k, bxx in enumerate((-104, -84)): it.append(prop(A.iron_bed(60 + k + len(rid), False), (bxx, 0, (z0 + z1) / 2), 0))
         it.append(hang(A.bulkhead(), ((x0 + x1) / 2, hi, (z0 + z1) / 2))); LIGHTS.append(('bulk', ((x0 + x1) / 2, hi - .8, (z0 + z1) / 2)))
     for k, (x, z) in enumerate(((-92, 8), (-74, 26))):
         it.append(Item(Bp.cell_door(10 + k, 0), 'door', (x, 0, z), (0, 0 if k == 0 else -90, 0), 'cell door (spawn)'))
@@ -256,8 +258,8 @@ def z5_iso():
     it += lamp_row('bath', 'bulk', 30)
     for k in range(3): it.append(prop(Bp.hydro_tub(3 + k, True), (-122, 0, -22 + k * 14), 90))
     for z in (-24, 14): it.append(W(Bp.control_panel(), 'hydro', 'E', z))
-    it.append(hang(Bp.pipe_run(22, 1), (-122, 14, 26), 90))
-    it += lamp_row('hydro', 'bulk', 14)
+    it.append(hang(Bp.pipe_run(22, 1), (-127, 14, 26), 90))   # clear of the bulkhead row
+    it += lamp_row('hydro', 'bulk', 18)
     it.append(debris(Bp.rubble(9, 3.0, .5), (-122, 0, 33.4), 'steam tunnel debris door (hook)'))
     return it
 
@@ -277,20 +279,20 @@ def z6_theatre():
         G.add(at(box((a1 - a0, 1.4, c1 - c0), 0), ((a0 + a1) / 2, GY - .7, (c0 + c1) / 2)), SH.sh('plaster', .5))
         G.add(quad(a1 - a0, c1 - c0, 'y', GY + .005, (a0 + a1) / 2, (c0 + c1) / 2), SH.sh('terrazzo', .46))
     xa, xb, zf = x0 + arm, x1 - arm, z1 - arm
-    H._edge(G, (xa, z0 + .2), (xa, zf), GY); H._edge(G, (xb, z0 + .2), (xb, zf), GY)
-    H._edge(G, (xa, zf), (-21, zf), GY); H._edge(G, (-9, zf), (9, zf), GY); H._edge(G, (21, zf), (xb, zf), GY)
+    H._edge(G, (xa, z0 + .2), (xa, zf), GY, cheap=True); H._edge(G, (xb, z0 + .2), (xb, zf), GY, cheap=True)
+    H._edge(G, (xa, zf), (-21, zf), GY, cheap=True); H._edge(G, (-9, zf), (9, zf), GY, cheap=True); H._edge(G, (21, zf), (xb, zf), GY, cheap=True)
     for z in (z0 + 10, z0 + 24, z0 + 38):
         for x in (xa, xb): H.column(G, (x, 0, z), GY - 1.4 - 1)
     for s in (-1, 1):                                                         # two pit stairs up to the north gallery
         xa_, xb_ = (9, 21) if s > 0 else (-21, -9)
-        H._flight(G, xa_, xb_, zf - 24, zf, 0, GY, 24, rail_sides=(-1, 1))
+        H._flight(G, xa_, xb_, zf - 24, zf, 0, GY, 24, rail_sides=(-1, 1), cheap=True)
     it.append(static(G))
     it.append(prop(Bp.operating_table(), (0, 0, 64), 0, 'Head Doctor arena centre'))
     R = Prop('LampRod'); R.add(at(cyl(.2, hi - 12.0, 8), (0, 12.0, 64)), A.STEEL(.5)); it.append(static(R))
     it.append(hang(Bp.surgical_lamp(), (0, 12.0, 64), 90)); LIGHTS.append(('surgical', (1.6, 7.0, 64)))
     for k, (x, z, yaw) in enumerate(((-6, 60, 20), (6, 70, -30))): it.append(prop(Bp.instrument_trolley(k), (x, 0, z), yaw))
     for s in (-1, 1):
-        for k in range(3): it.append(prop(HP.bench(40 + k + s), (s * (x1 - 2.2), GY, z0 + 8 + k * 10), 90 * s))
+        for k in range(2): it.append(prop(HP.bench(40 + k + s), (s * (x1 - 2.2), GY, z0 + 10 + k * 14), 90 * s))
     for z in (z0 + 8, z0 + 30): LIGHTS.append(('bulk', (0, 22, z)))
     it += [Item(A.bulkhead(), 'hang', (x, hi - 1.6, z)) for x in (-20, 20) for z in (60, 84)]
     return it
@@ -298,8 +300,8 @@ def z6_theatre():
 
 def z6_service():
     it = []
-    it += lamp_row('rear', 'bare', 11, seed=5)
-    for k, x in enumerate(range(-66, 136, 14)):
+    it += lamp_row('rear', 'bare', 15, seed=5)
+    for k, x in enumerate(range(-66, 136, 28)):
         if -40 < x < 40 and k % 2: continue
         it.append(hang(Bp.pipe_run(12, k, 3), (x, 14, 45.3)))
     for k, x in enumerate((52, 104)): it.append(prop(Bp.laundry_cart(k + 5), (x, 0, 39.6), 90 + 10 * k))
@@ -308,21 +310,21 @@ def z6_service():
     for k, x in enumerate((44, 54, 64)): it.append(prop(Bp.washer(), (x, 0, 80.2), 0))
     it.append(prop(Bp.mangle(), (58, 0, 62), 0)); it.append(prop(Bp.laundry_cart(9), (72, 0, 55), 30)); it.append(prop(Bp.laundry_cart(10), (46, 0, 56), -15))
     it += lamp_row('laundry', 'bare', 16, seed=7) + lamp_row('lpassA', 'bare', 12, off=-1.2, seed=8) + lamp_row('lpassB', 'bare', 12, off=-1.2, seed=9)
-    it.append(hang(Bp.pipe_run(32, 4, 2), (89.0, 14, 66), 90)); it.append(hang(Bp.pipe_run(44, 5, 2), (116, 14, 89.9)))
+    it.append(hang(Bp.pipe_run(32, 4, 2), (89.0, 14, 66), 90)); it.append(hang(Bp.pipe_run(44, 5, 2), (116, 14, 89.5)))
     # kitchen: range island loop, prep tables, pots
     it.append(prop(Bp.range_island(), (116, 0, 66), 0, 'loop island'))
     it.append(prop(Bp.prep_table(1), (100, 0, 54), 0)); it.append(prop(Bp.prep_table(2), (132, 0, 78), 90))
     it.append(W(A.parts_shelf(4), 'kitchen', 'N', 104))
-    it += lamp_row('kitchen', 'tube', 18, axis='x', off=-12, seed=4) + lamp_row('kitchen', 'tube', 18, axis='x', off=12, seed=5)
+    it += lamp_row('kitchen', 'tube', 24, axis='x', off=-10, seed=4) + lamp_row('kitchen', 'tube', 24, axis='x', off=10, seed=5)
     # scrub room
-    it.append(W(Bp.scrub_sink(3), 'scrub', 'N', -49)); it.append(prop(Bp.instrument_trolley(5), (-44, 0, 80), 30))
+    it.append(W(Bp.scrub_sink(3), 'scrub', 'S', -49));   # the N wall is glazed it.append(prop(Bp.instrument_trolley(5), (-44, 0, 80), 30))
     it.append(W(A.lockers(4, 9), 'scrub', 'W', 78, 0)); it += lamp_row('scrub', 'tube', 30)
     # west stair (dog-leg 12 wide): flight A up east side, landing at the back, flight B up west side to the Floor 2 door
     S_ = Prop('WestStair'); wx0, wx1, wz0, wz1, wy, whi = inner('wstair')
-    H._flight(S_, -49, wx1, wz0, 61, 0, 8, 12, rail_sides=(), panel_sides=())
+    H._flight(S_, -49, wx1, wz0, 61, 0, 8, 12, rail_sides=(), panel_sides=(), cheap=True)
     S_.add(at(box((wx1 - wx0, 8, wz1 - 61), 0), ((wx0 + wx1) / 2, 4, (61 + wz1) / 2)), SH.sh('plaster', .5))
     S_.add(quad(wx1 - wx0, wz1 - 61, 'y', 8.01, (wx0 + wx1) / 2, (61 + wz1) / 2), SH.sh('concrete', .42))
-    H._flight(S_, wx0, -49, 61, wz0, 8, F2, 12, rail_sides=(1,), panel_sides=(1,))
+    H._flight(S_, wx0, -49, 61, wz0, 8, F2, 12, rail_sides=(1,), panel_sides=(1,), cheap=True)
     it.append(static(S_)); it += lamp_row('wstair', 'bare', 30, seed=11)
     return it
 
@@ -333,21 +335,21 @@ def z6_upper():
     for k, x in enumerate(range(int(x0) + 8, int(x1) - 4, 12)):          # sconces both sides, portraits between
         side = 'S' if k % 2 else 'N'
         if any(abs(x - d[0]) < 5 and abs(d[1] - (36 if side == 'S' else 48)) < 2 and d[3] == F2 for d in PN.DOORS): continue
-        it.append(W(A.sconce(), 'docs', side, x, 7.0, .3)); LIGHTS.append(('pendant', (x, F2 + 7.8, 42 + (-4.5 if side == 'S' else 4.5))))
+        it.append(W(A.sconce(), 'docs', side, x, 7.0)); LIGHTS.append(('pendant', (x, F2 + 7.8, 42 + (-4.5 if side == 'S' else 4.5))))
         xp = x + 6
         if not any(abs(xp - d[0]) < 5.5 and d[3] == F2 and abs(d[1] - (36 if side == 'N' else 48)) < 2 for d in PN.DOORS) and xp < x1 - 3:
             it.append(W(A.portrait(k, 3, 4), 'docs', 'N' if side == 'S' else 'S', xp, 8.4))
     for k, x in enumerate((44, 60)): it.append(W(A.bookcase(30 + k), 'library', 'N', x))
-    for k, z in enumerate((56, 66, 76)): it.append(W(A.bookcase(40 + k), 'library', 'W', z))
+    for k, z in enumerate((60, 74)): it.append(W(A.bookcase(40 + k), 'library', 'W', z))
     it.append(prop(A.card_catalogue(), (60, F2, 58), 180)); it.append(prop(A.desk(5), (56, F2, 70), 90)); it.append(prop(A.office_chair(6), (53.4, F2, 70), -90))
     it.append(loose(A.bookcase(50, 6, 9), (49.5, F2, 64), (0, 30, 84), 'toppled bookcase'))
     it += lamp_row('library', 'pendant', 16)
     for rid in ('off1', 'off2', 'headdoc'):
         x0, x1, z0, z1, y, hi = inner(rid); cx = (x0 + x1) / 2; s = len(rid)
         it.append(prop(A.desk(s), (cx, F2, z0 + 22), 180)); it.append(prop(A.office_chair(s), (cx, F2, z0 + 24.6), 0))
-        it.append(prop(A.typewriter(), (cx - 1.8, F2 + 2.92, z0 + 22.3), 160))
+        it.append(prop(A.typewriter(), (cx - 1.8, F2 + 3.0, z0 + 22.3), 160))
         it.append(W(A.bookcase(s + 60, 6, 9), rid, 'N', cx - 4.5)); it.append(W(A.filing_cabinet(s, 4), rid, 'N', cx + 3.5))
-        it.append(W(A.portrait(s + 9, 3, 4), rid, 'W', z0 + 20, 5.8))
+        it.append(W(A.portrait(s + 9, 3, 4), rid, 'W', z0 + 20, 7.4))   # above the 7-stud dado
         it += lamp_row(rid, 'pendant', 40)
     for k in range(3): it.append(prop(A.wood_chair(70 + k), (-56 + k * 5, F2, 92), 90))
     it.append(prop(A.desk(9), (-44, F2, 80), 90)); it += lamp_row('obsroom', 'bulk', 30)
@@ -410,11 +412,11 @@ def z8_morgue():
     for x in (-4, 14): it.append(W(Bp.drawer_bank(4, 3), 'morgue', 'S', x, 0, .1))
     for k, (x, z) in enumerate(((2, 72), (14, 72), (26, 72), (-10, 86))): it.append(prop(Bp.autopsy_table(), (x, BS, z), 0 if k % 2 else 180))
     it.append(prop(Bp.instrument_trolley(8), (20, BS, 82), 40)); it.append(prop(A.gurney(9), (28, BS, 92), 10))
-    it += lamp_row('morgue', 'tube', 16, axis='x', off=-12, seed=1) + lamp_row('morgue', 'tube', 16, axis='x', off=12, seed=2)
+    it += lamp_row('morgue', 'tube', 22, axis='x', off=-12, seed=1) + lamp_row('morgue', 'tube', 22, axis='x', off=12, seed=2)
     # the stair down to Sub-Level B (hatch hook at the top until the R15 boss opens it), rails round the hole
     St = Prop('SubBStair')
-    H._flight(St, -30, -18, 98, 56, PN.SB, BS, 42, rail_sides=(-1, 1), solid=True, base=PN.SB, panel_sides=())
-    H._edge(St, (-18, 56), (-18, 98), BS, fascia=False); H._edge(St, (-30, 56), (-30, 98), BS, fascia=False); H._edge(St, (-30, 98), (-18, 98), BS, fascia=False)
+    H._flight(St, -30, -18, 98, 56, PN.SB, BS, 42, rail_sides=(-1, 1), solid=True, base=PN.SB, panel_sides=(), cheap=True)
+    H._edge(St, (-18, 56), (-18, 98), BS, fascia=False, cheap=True); H._edge(St, (-30, 56), (-30, 98), BS, fascia=False, cheap=True); H._edge(St, (-30, 98), (-18, 98), BS, fascia=False, cheap=True)
     it.append(static(St))
     it.append(debris(Bp.rubble(14, 3.0, .4), (-24, BS, 53.0), 'Sub-Level B hatch (hook) sits here'))
     # generator room
@@ -440,8 +442,8 @@ def z9_subb():
             P.add(at(box((3.5, hi - y, 3.5), .1), (x, (y + hi) / 2, z)), SH.sh('concrete', .42))
             P.add(at(box((4.4, 1.0, 4.4), .1), (x, hi - .5, z)), SH.sh('concrete', .36))
     it.append(static(P))
-    for k, x in enumerate((-6, 4, 26)): it.append(hang(Bp.pipe_run(60, 20 + k, 3), (x, hi - 1.9, 88), 90))
-    it += lamp_row('subb', 'bulk', 24, axis='z', off=-10) + lamp_row('subb', 'bulk', 24, axis='z', off=10)
+    for k, x in enumerate((-6, 26)): it.append(hang(Bp.pipe_run(60, 20 + k, 3), (x, hi - 1.9, 88), 90))
+    it += lamp_row('subb', 'bulk', 30, axis='z', off=2) + lamp_row('subb', 'bulk', 30, axis='z', off=20)
     for k, (x, z) in enumerate(((10, 60), (-6, 110), (30, 116))): it.append(loose(Bp.rubble(30 + k, 3.4, .4), (x, SB, z), (0, 0, 0)))
     return it
 

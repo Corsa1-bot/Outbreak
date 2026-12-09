@@ -1,0 +1,50 @@
+{
+ "columns": {
+  "0": "SmoothPlastic",
+  "1": "Plaster",
+  "2": "Plaster",
+  "3": "CeramicTiles",
+  "4": "Marble",
+  "5": "SmoothPlastic",
+  "6": "Wood",
+  "7": "Brick",
+  "8": "Metal",
+  "9": "Metal",
+  "10": "Metal",
+  "11": "Fabric",
+  "12": "Concrete",
+  "13": "Glass",
+  "14": "LeafyGrass",
+  "15": "SmoothPlastic"
+ },
+ "names": [
+  "white",
+  "plaster",
+  "paint",
+  "tile",
+  "terrazzo",
+  "lino",
+  "oak",
+  "brick",
+  "iron",
+  "brass",
+  "steel",
+  "canvas",
+  "concrete",
+  "glass",
+  "hedge",
+  "red"
+ ],
+ "overrides": {
+  "Roof_": {
+   "iron": "Slate",
+   "concrete": "Slate"
+  },
+  "Ground": {
+   "hedge": "Grass"
+  },
+  "Gravel": {
+   "concrete": "Pebble"
+  }
+ }
+}

@@ -175,7 +175,7 @@ def _inner_layers(P, sd, st, ops, lo, hi, rng):
             nb = max(1, int((a1 - a0) / 3.6)); bw = (a1 - a0) / nb
             for k in range(nb):
                 c = a0 + (k + .5) * bw
-                sd.box(P, c - bw / 2 + .4, c + bw / 2 - .4, floor_y + 1.0, top_low - .7, .12, .22, sh(low[0], low[1] + .1, k))
+                sd.quad(P, c - bw / 2 + .4, c + bw / 2 - .4, floor_y + 1.0, top_low - .7, .135, sh(low[0], low[1] + .1, k))   # raised panel face
         elif kind == 'quilt':
             sd.box(P, a0, a1, floor_y, top_low, 0, .3, sh(low[0], low[1], int(a0)))
             for y in range(int(floor_y) + 2, int(top_low), 2):
@@ -210,26 +210,7 @@ def _inner_layers(P, sd, st, ops, lo, hi, rng):
         for yy in (lo + 15.0, hi):
             for a0, a1 in spans_at(yy - 1.4, yy, .3):
                 sd.prism(P, [(0, yy - 1.5), (.3, yy - 1.3), (.9, yy - .6), (1.1, yy), (0, yy)], a0, a1, sh('plaster', .72))
-    # stains: soft brown drips under the cornice / ceiling (never red)
-    for k in range(int((ai1 - ai0) / 11)):
-        a = rng.uniform(ai0 + 1.5, ai1 - 1.5)
-        if any(o[0] - 1 < a < o[1] + 1 for o in ops): continue
-        L = rng.uniform(2.0, 5.0); wd = rng.uniform(2.0, 4.5); top = (hi if hi - lo < 20 else lo + 15) - 1.6
-        base_r, base_b = (up[0], up[1]) if top > top_low else (low[0], low[1])
-        _stain(P, sd, a, top, wd, L, (.32 if kind == 'quilt' else .14 if top <= top_low else .02), S(base_r, base=max(.08, base_b - .13), up=0, jit=0, seed=k), rng)
-
-
-def _stain(P, sd, a, top, wd, L, d, shd, rng):
-    """a soft water mark: wide at the top, one smooth rounded lower edge with a gentle lobe (no spikes: spiky = bats)"""
-    n = 12; bm = bmesh.new(); c = bm.verts.new(sd.p(a, top - L * .3, d))
-    ph = rng.uniform(0, 6.28); lob = rng.uniform(.1, .25)
-    pts = [(a - wd / 2, top)] + [(a - wd / 2 + wd * i / n, top - L * (.25 + .75 * math.sin(math.pi * i / n) ** 1.5 * (1 + lob * math.sin(ph + i * .9)))) for i in range(1, n)] + [(a + wd / 2, top)]
-    vs = [bm.verts.new(sd.p(x, y, d)) for x, y in pts]
-    nrm = V(0, 0, sd.n) if sd.ax == 'x' else V(sd.n, 0, 0)
-    for i in range(len(vs) - 1):
-        f = bm.faces.new((c, vs[i], vs[i + 1])); f.normal_update()
-        if f.normal.dot(nrm) < 0: f.normal_flip()
-    P.add(bm, shd)
+    # no wall stains: every lobed dark mark on a wall read as a bat in review (user complaint, twice). Grime lives on floors.
 
 
 _DONE = set()
@@ -259,11 +240,20 @@ def _trim(P, sd, st, ops, lo, hi, ext):
                     sd.box(P, a0, a1, y - .07, y + .07, -T - .1, -T + .1, S('iron', base=.36))
             elif kind == 'obs':
                 sd.box(P, a0, a1, y0, y1, -T - .04, -T + .04, S('glass', base=.4, up=.15, jit=0))
-                for k in range(1, nb):
-                    a = a0 + k * (a1 - a0) / nb
-                    sd.box(P, a - .03, a + .03, y0, y1, -T - .06, -T + .06, S('steel', base=.5))
-                for y in [y0 + .9 * i for i in range(1, int((y1 - y0) / .9))]:
-                    sd.box(P, a0, a1, y - .03, y + .03, -T - .06, -T + .06, S('steel', base=.5))
+                for dd, sg in ((-T - .06, -1), (-T + .06, 1)):          # wire grid: one face per side of the glass
+                    q = lambda b0_, b1_, c0_, c1_: _quad_side(P, sd, b0_, b1_, c0_, c1_, dd, sg, S('steel', base=.5))
+                    for k in range(1, nb):
+                        a = a0 + k * (a1 - a0) / nb; q(a - .03, a + .03, y0, y1)
+                    for y in [y0 + .9 * i for i in range(1, int((y1 - y0) / .9))]: q(a0, a1, y - .03, y + .03)
+
+
+def _quad_side(P, sd, a0, a1, y0, y1, d, sg, shd):
+    """a quad on the wall plane at depth d facing sg (+1 = into the room)"""
+    bm = bmesh.new(); vs = [bm.verts.new(sd.p(a, y, d)) for a, y in ((a0, y0), (a1, y0), (a1, y1), (a0, y1))]
+    f = bm.faces.new(vs); f.normal_update()
+    nrm = (V(0, 0, sd.n) if sd.ax == 'x' else V(sd.n, 0, 0)) * sg
+    if f.normal.dot(nrm) < 0: f.normal_flip()
+    P.add(bm, shd)
 
 
 def _facade(P, sd, spans, b0, b1, ops, lo, hi, r):
@@ -328,12 +318,12 @@ def floor_ceiling(P, r, st, holes=()):
         P.add(at(box((a1 - a0, 1.0, c1 - c0), 0), ((a0 + a1) / 2, lo - .5, (c0 + c1) / 2)), sh(fr, fb))
     y = lo + .006; rng = random.Random(sum(map(ord, r[0])))
     if pat == 'checker':
-        for i in range(int((x1 - x0) / 2)):
-            for j in range(int((z1 - z0) / 2)):
+        for i in range(int((x1 - x0) / 3)):
+            for j in range(int((z1 - z0) / 3)):
                 if (i + j) % 2: continue
-                cx, cz = x0 + 1 + i * 2, z0 + 1 + j * 2
-                if any(h[0] - 1 < cx < h[1] + 1 and h[2] - 1 < cz < h[3] + 1 for h in holes): continue
-                P.add(quad(2, 2, 'y', y, cx, cz), sh(fr, fb - .14, 0, 0))
+                cx, cz = x0 + 1.5 + i * 3, z0 + 1.5 + j * 3
+                if any(h[0] - 1.5 < cx < h[1] + 1.5 and h[2] - 1.5 < cz < h[3] + 1.5 for h in holes): continue
+                P.add(quad(3, 3, 'y', y, cx, cz), sh(fr, fb - .14, 0, 0))
     elif pat == 'boards':
         along_x = (x1 - x0) > (z1 - z0)
         if along_x:
@@ -416,8 +406,18 @@ def room_shell(rid):
 # ------------------------------------------------------------------ roofs + ground
 def roof(x0, x1, z0, z1, ey, rise, kind, i=0):
     P = Prop('Roof_%d' % i); o = 1.6                         # eaves overhang
-    a0, a1, c0, c1 = x0 - o, x1 + o, z0 - o, z1 + o
-    P.add(at(box((x1 - x0 + 2, 2.0, z1 - z0 + 2), 0), ((x0 + x1) / 2, ey - 1.0, (z0 + z1) / 2)), STONE(.5))   # wall plate / slab
+    def abut(side):                                           # a taller block stands against this edge: no eave / plate there
+        for (u0, u1, v0, v1, ey2, *_r) in PN.ROOFS:
+            if ey2 <= ey: continue
+            if side == 'S' and abs(v1 - z0) < .01 and u0 < x1 and u1 > x0: return True
+            if side == 'N' and abs(v0 - z1) < .01 and u0 < x1 and u1 > x0: return True
+            if side == 'W' and abs(u1 - x0) < .01 and v0 < z1 and v1 > z0: return True
+            if side == 'E' and abs(u0 - x1) < .01 and v0 < z1 and v1 > z0: return True
+        return False
+    oS, oN, oW, oE = (0.0 if abut(s) else o for s in 'SNWE')
+    pS, pN, pW, pE = (0.0 if abut(s) else 1.0 for s in 'SNWE')
+    a0, a1, c0, c1 = x0 - oW, x1 + oE, z0 - oS, z1 + oN
+    P.add(at(box((x1 - x0 + pW + pE, 2.0, z1 - z0 + pS + pN), 0), ((x0 - pW + x1 + pE) / 2, ey - 1.0, (z0 - pS + z1 + pN) / 2)), STONE(.5))   # wall plate / slab
     if kind == 'flat':
         P.add(at(box((a1 - a0, .8, c1 - c0), 0), ((a0 + a1) / 2, ey + .4, (c0 + c1) / 2)), SLATE(.34)); return P
     yr = ey + rise; cx, cz = (a0 + a1) / 2, (c0 + c1) / 2

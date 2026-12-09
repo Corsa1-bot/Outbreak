@@ -43,9 +43,9 @@ def bulkhead():
     P = Prop('Bulkhead')
     P.add(at(lathe([(.6, 0), (.6, -.2), (.45, -.3)], 10), (0, 0, 0)), IRON(.4))
     P.gadd(at(sphere(.42, 9, 5), (0, -.45, 0)), 'bulk')
-    for k in range(4):
-        t = k * math.pi / 4
-        arc = [V(math.cos(t) * .55 * math.cos(a), -.3 - .55 * math.sin(a), math.sin(t) * .55 * math.cos(a)) for a in [math.pi * i / 8 for i in range(9)]]
+    for k in range(2):
+        t = k * math.pi / 2
+        arc = [V(math.cos(t) * .55 * math.cos(a), -.3 - .55 * math.sin(a), math.sin(t) * .55 * math.cos(a)) for a in [math.pi * i / 4 for i in range(5)]]
         P.add(tube(arc, .035, 3, False, False), IRON(.3))
     return P
 
@@ -63,8 +63,7 @@ def bare_bulb(drop=2.4, seed=0):
 def tube_batten(dead=0):
     """fluorescent batten: steel channel, two tubes (glow 'tube'), end caps, hanging on two chains; dead=1 drops one tube"""
     P = Prop('TubeBatten_d%d' % dead); L = 5.0
-    for x in (-1.8, 1.8):
-        for k in range(4): P.add(at(ring_tube(V(0, 0, 0), .09, .025, 6, 3), (x, -.15 - k * .17, 0), (90 if k % 2 else 0, 0, 0)), IRON(.3))
+    for x in (-1.8, 1.8): cy(P, .035, .8, (x, -.8, 0), IRON(.3), 4)                       # drop rods
     bx(P, (L, .25, .6), (0, -.9, 0), STEEL(.62))
     for x in (-L / 2 + .1, L / 2 - .1): bx(P, (.2, .3, .5), (x, -1.12, 0), STEEL(.4))
     for k, z in enumerate((-.15, .15)):
@@ -105,13 +104,13 @@ def iron_bed(seed=0, made=True):
         for x in (-W / 2, W / 2): cy(P, .1, h, (x, 0, z), IRON(.4), 6)
         P.add(tube([V(-W / 2, h - .1, z), V(-W / 2 + .3, h + .05, z), V(W / 2 - .3, h + .05, z), V(W / 2, h - .1, z)], .08, 5, False, False), IRON(.42))
         P.add(tube([V(-W / 2, 1.6, z), V(W / 2, 1.6, z)], .07, 5, False, False), IRON(.4))
-        for k in range(1, 7): P.add(tube([V(-W / 2 + k * W / 7, 1.6, z), V(-W / 2 + k * W / 7, h - .05, z)], .04, 3, False, False), IRON(.36))
+        for k in range(1, 5): P.add(tube([V(-W / 2 + k * W / 5, 1.6, z), V(-W / 2 + k * W / 5, h - .05, z)], .04, 3, False, False), IRON(.36))
         for x in (-W / 2, W / 2): P.add(at(sphere(.13, 6, 4), (x, h, z)), BRASS(.5))
     for x in (-W / 2, W / 2): P.add(tube([V(x, 1.75, -L / 2), V(x, 1.75, L / 2)], .07, 4, False, False), IRON(.38))
     bx(P, (W - .2, .12, L - .2), (0, 1.75, 0), IRON(.3), 0)
     tilt = rng.uniform(-3, 3)
     bx(P, (W - .3, .5, L - .4), (0, 2.05, 0), CANV(.62, seed), .12, (0, tilt, 0))
-    for k in range(5): P.add(quad(.12, L - .5, 'y', 2.31, -W / 2 + .5 + k * .55, 0), CANV(.5))
+    for k in range(3): P.add(quad(.12, L - .5, 'y', 2.31, -W / 2 + .7 + k * .9, 0), CANV(.5))
     bx(P, (1.8, .4, 1.0), (rng.uniform(-.3, .3), 2.45, L / 2 - .9), CANV(.78), .15, (0, rng.uniform(-10, 10), 0))
     if made:
         P.add(hull([V(x, y, z) for x in (-W / 2 + .05, W / 2 - .05) for (y, z) in ((2.35, -L / 2 + .3), (2.55, -.5), (2.42, 1.4))] +
@@ -167,7 +166,7 @@ def med_cart(seed=0):
 
 def iv_stand(seed=0):
     P = Prop('IVStand_s%d' % seed)
-    for k in range(5): t = k * math.tau / 5; P.add(tube([V(0, .3, 0), V(math.cos(t) * 1.0, .12, math.sin(t) * 1.0)], .05, 4, False, False), STEEL(.55)); cy(P, .1, .1, (math.cos(t), .02, math.sin(t)), IRON(.25), 5)
+    for k in range(5): t = k * math.tau / 5; P.add(tube([V(0, .3, 0), V(math.cos(t) * 1.0, .12, math.sin(t) * 1.0)], .05, 4, False, False), STEEL(.55)); cy(P, .1, .1, (math.cos(t), 0.0, math.sin(t)), IRON(.25), 5)
     cy(P, .05, 6.2, (0, .3, 0), STEEL(.62), 5)
     P.add(tube([V(-.6, 6.6, 0), V(-.6, 6.4, 0), V(.6, 6.4, 0), V(.6, 6.6, 0)], .03, 3, False, False), STEEL(.6))
     P.add(hull([V(x, y, z) for x in (.4, .8) for y in (5.4, 6.3) for z in (-.1, .1)]), GLASS(.55))
@@ -265,13 +264,18 @@ def bookcase(seed=0, w=6.0, h=9.0):
     bx(P, (w + .2, .5, D + .1), (0, .25, -D / 2), OAK(.32))
     ns = 5
     for k in range(ns):
+        y = .5 + k * (h - .6) / ns; bx(P, (w - .4, (h - .6) / ns - .25, .1), (0, y + .06 + ((h - .6) / ns - .25) / 2, -.2), OAK(.16))   # dark back of the books
         y = .5 + k * (h - .6) / ns; bx(P, (w - .2, .12, D - .1), (0, y, -D / 2), OAK(.44))
         x = -w / 2 + .3
         while x < w / 2 - .5:
             if rng.random() < .12: x += rng.uniform(.4, 1.0); continue
             bw = rng.uniform(.18, .35); bh = rng.uniform(.9, 1.35); lean = rng.uniform(-6, 6) if rng.random() < .2 else 0
             col = rng.choice(['oak', 'paint', 'canvas', 'brick', 'iron'])
-            bx(P, (bw, bh, D - .4), (x + bw / 2, y + .06 + bh / 2, -D / 2), S(col, base=rng.uniform(.25, .55), up=.1, jit=.05, seed=int(x * 7)), .01, (0, 0, lean))
+            shd = S(col, base=rng.uniform(.25, .55), up=.1, jit=.05, seed=int(x * 7))
+            if lean: bx(P, (bw, bh, D - .4), (x + bw / 2, y + .06 + bh / 2, -D / 2), shd, 0, (0, 0, lean))
+            else:                                   # upright book = spine + top face (the block behind gives the depth)
+                P.add(quad(bw, bh, 'z', -D + .2, x + bw / 2, y + .06 + bh / 2, flip=True), shd)
+                P.add(quad(bw, D - .4, 'y', y + .06 + bh, x + bw / 2, -D / 2), shd)
             x += bw + .02
     return P
 

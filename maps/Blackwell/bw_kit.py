@@ -44,3 +44,44 @@ _prop_add, _prop_gadd = Prop.add, Prop.gadd
 def _add(self, bm, *a, **k): fix_winding(bm); return _prop_add(self, bm, *a, **k)
 def _gadd(self, bm, *a, **k): fix_winding(bm); return _prop_gadd(self, bm, *a, **k)
 Prop.add, Prop.gadd = _add, _gadd
+
+
+# ---- detail by size (phone budget, map <= 230k placed tris): small parts lose bevels and get fewer sides. Big forms keep
+# theirs. BW_LOD=0 turns it off for close-up comparisons.
+import pro_lib as _pl
+if os.environ.get('BW_LOD', '1') == '1':
+    _box, _cyl, _tube, _lathe, _sphere = _pl.box, _pl.cyl, _pl.tube, kitlib.lathe, kitlib.sphere
+
+    def _cap(r, steps):
+        for lim, n in steps:
+            if r < lim: return n
+        return None
+
+    def box(size, bev=0.0):
+        if bev and min(abs(c) for c in size) < .8: bev = 0.0
+        return _box(size, bev)
+
+    def cyl(r, h, sides=6, bev=0.0, r2=None, y0=0.0, rot0=0.0):
+        c = _cap(max(abs(r), abs(r2 or 0)), ((.12, 4), (.3, 5), (.8, 6), (2.0, 10)))
+        if c: sides = min(sides, c)
+        if bev and (abs(r) < .4 or abs(h) < .3): bev = 0.0
+        return _cyl(r, h, sides, bev, r2, y0, rot0)
+
+    def tube(pts, radii, sides=6, *a, **k):
+        rm = max(radii) if isinstance(radii, (list, tuple)) else radii
+        c = _cap(abs(rm), ((.12, 4), (.3, 5), (.8, 6)))
+        return _tube(pts, radii, min(sides, c) if c else sides, *a, **k)
+
+    def lathe(prof, sides=12, *a, **k):
+        c = _cap(max(abs(p[0]) for p in prof), ((.2, 4), (.5, 6), (1.0, 6), (2.5, 8)))
+        return _lathe(prof, min(sides, c) if c else sides, *a, **k)
+
+    def sphere(r, n=10, rings=7, *a, **k):
+        if r < .3: n, rings = min(n, 6), min(rings, 4)
+        elif r < 1.0: n, rings = min(n, 8), min(rings, 5)
+        return _sphere(r, n, rings, *a, **k)
+
+    for _m in (_pl, kitlib):
+        for _n, _f in (('box', box), ('cyl', cyl), ('tube', tube)):
+            if hasattr(_m, _n): setattr(_m, _n, _f)
+    kitlib.lathe, kitlib.sphere = lathe, sphere

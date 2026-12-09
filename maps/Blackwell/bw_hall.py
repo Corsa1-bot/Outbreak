@@ -312,7 +312,7 @@ def _well_edges(fy):
     return e + [((-RET[1], LAND0), (-RET[1], ZB)), ((RET[1], LAND0), (RET[1], ZB))]
 
 
-def _edge(P, a, b, fy, gap=None, fascia=True):
+def _edge(P, a, b, fy, gap=None, fascia=True, cheap=False):
     a, b = V(a[0], fy, a[1]), V(b[0], fy, b[1]); d = b - a; L = d.length; d.normalize(); n = V(-d.z, 0, d.x)
     def strip(prof, sh):            # profile [(out, y)] swept along the edge, both sides out (it is a free edge)
         bm = bmesh.new(); rows = []
@@ -329,7 +329,7 @@ def _edge(P, a, b, fy, gap=None, fascia=True):
     nb = int(L / 1.0)
     for k in range(1, nb):
         q = a.lerp(b, k / nb) + V(0, .5, 0)
-        if fy < F3: P.add(at(lathe([(.12, 0), (.17, .9), (.07, 1.8), (.12, 2.6), (0, 2.85)], 4, rot0=math.pi / 4), q), IRON(.42))
+        if fy < F3 and not cheap: P.add(at(lathe([(.12, 0), (.17, .9), (.07, 1.8), (.12, 2.6), (0, 2.85)], 4, rot0=math.pi / 4), q), IRON(.42))
         else: P.add(drop_bottom(at(box((.16, 2.85, .16), 0), q + V(0, 1.42, 0)), q.y + .02), IRON(.4))
     for q in (a, b):
         P.add(at(box((.8, 4.0, .8), .06), q + V(0, 2.0, 0)), OAK(.4)); P.add(at(box((1.0, .3, 1.0), .06), q + V(0, 4.1, 0)), OAK(.55))
@@ -347,7 +347,7 @@ def column(P, base, h):
 
 
 # ------------------------------------------------------------------ grand stair
-def _flight(P, x0, x1, za, zb, ya, yb, n, rail_sides=(-1, 1), solid=True, inset=0.0, panel_sides=(-1, 1), base=0.0):
+def _flight(P, x0, x1, za, zb, ya, yb, n, rail_sides=(-1, 1), solid=True, inset=0.0, panel_sides=(-1, 1), base=0.0, cheap=False):
     """straight flight from (za, ya) to (zb, yb): terrazzo treads with a rounded nosing, dark risers, plaster
     stringers with a moulded string, oak rail on iron balusters (one per tread) on the given open sides"""
     dz = (zb - za) / n; dy = (yb - ya) / n; sg = 1 if dz > 0 else -1
@@ -382,7 +382,8 @@ def _flight(P, x0, x1, za, zb, ya, yb, n, rail_sides=(-1, 1), solid=True, inset=
         P.add(tube([V(x, ya + 3.6, za), V(x, yb + 3.6, zb)], .24, 6, True, True, flat=(.7, 1.3)), OAK(.5), True)
         for k in range(n):
             y = ya + (k + 1) * dy; z = za + (k + .5) * dz
-            P.add(at(lathe([(.11, 0), (.15, .9), (.06, 1.8), (.11, 2.6), (0, 2.7)], 4, rot0=math.pi / 4), (x, y, z)), IRON(.42))
+            if cheap: P.add(drop_bottom(at(box((.15, 2.7, .15), 0), (x, y + 1.35, z)), y + .02), IRON(.42))
+            else: P.add(at(lathe([(.11, 0), (.15, .9), (.06, 1.8), (.11, 2.6), (0, 2.7)], 4, rot0=math.pi / 4), (x, y, z)), IRON(.42))
         q = V(x, ya, za)
         if ya < base + 1 or inset:                                         # carved oak newel with a brass finial at the foot
             P.add(at(box((1.1, 4.6, 1.1), .08), q + V(0, 2.3, 0)), OAK(.38))

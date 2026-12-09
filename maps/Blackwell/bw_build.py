@@ -70,10 +70,35 @@ def kit(P, kind):
     return LIB[sig]
 
 
+def _ucol(uv):
+    u = uv[0] if isinstance(uv[0], (int, float)) else uv[0][0]
+    import pro_lib; return min(len(G.PAL.names) - 1, int(u * pro_lib.NCOL))
+
+
+def split_ramps(P):
+    """one static object per palette ramp (<Name>_<ramp>): the exporter caps a mesh at 8 (material, colour) parts and merges
+    the rest into the nearest colour of ANY material (lino floors came out Brick), so a static never mixes ramps"""
+    cols = {}
+    for f, uv, sm in zip(P.solid.F, P.solid.UV, P.solid.SM): cols.setdefault(_ucol(uv), []).append((f, uv, sm))
+    if len(cols) <= 1: return [P]
+    out = []
+    for c, faces in sorted(cols.items()):
+        Q = Prop('%s_%s' % (P.name, G.PAL.names[c])); remap = {}
+        for f, uv, sm in faces:
+            nf = []
+            for i in f:
+                if i not in remap: remap[i] = len(Q.solid.V); Q.solid.V.append(P.solid.V[i])
+                nf.append(remap[i])
+            Q.solid.F.append(tuple(nf)); Q.solid.UV.append(uv); Q.solid.SM.append(sm)
+        out.append(Q)
+    out[0].glow = P.glow
+    return out
+
+
 items = bw_map.build()
 for it in items:
     if it.kind == 'static':
-        meshes = G.to_kit(it.P, sub('Static'))
+        for Q in split_ramps(it.P): G.to_kit(Q, sub('Static'))
         TRIS[1] += it.P.tris; STRIS[it.P.name] = STRIS.get(it.P.name, 0) + it.P.tris; continue
     P = it.P
     if it.kind in ('loose', 'door') or (not any(it.loc) and not any(it.rot)):         # rotation baked: pivot at the footprint centre
@@ -99,7 +124,10 @@ MATERIALS = {'plaster': 'Plaster', 'paint': 'Plaster', 'tile': 'Ceramic Tiles', 
              'concrete': 'Concrete', 'glass': 'Glass', 'hedge': 'LeafyGrass', 'red': 'SmoothPlastic'}
 MATERIALS = {k: v.replace(' ', '') if v != 'Ceramic Tiles' else 'CeramicTiles' for k, v in MATERIALS.items()}
 MATERIALS['steel'] = 'Metal'
-OVERRIDES = {'Roof_': {'iron': 'Slate', 'concrete': 'Slate'}, 'Ground': {'hedge': 'Grass'}, 'Gravel': {'concrete': 'Pebble'}}
+MATERIALS['terrazzo'] = 'Granite'        # Marble's normal map read as rippled water at night (review 2026-12-09)
+OVERRIDES = {'Roof_': {'iron': 'Slate', 'concrete': 'Slate'}, 'Ground': {'hedge': 'Grass'}, 'Gravel': {'concrete': 'Pebble'},
+             'Bookcase': {'brick': 'Fabric', 'red': 'Fabric'}, 'PharmShelf': {'brick': 'Fabric', 'red': 'Fabric'},   # cloth book spines
+             'TreatCouch': {'brick': 'Leather', 'red': 'Leather'}, 'Armchair': {'brick': 'Fabric'}}
 RM.write_map(G.PAL, MATERIALS, os.path.join(HERE, 'material_map.json'), overrides=OVERRIDES)
 
 # ---- gameplay hooks (vault/map-building.md kinds): zone doors with costs, zombie windows, spawns, stations, lights

@@ -11,12 +11,18 @@ STONE = lambda b=.66, s=0: S('concrete', base=b, up=.1, jit=.03, seed=s)
 
 
 def hedge(L=10.0, H=4.0, D=3.0, seed=0):
-    """clipped box hedge run along x, gone shaggy: overlapping rounded lumps (no flat faces or ridges), darker at the foot"""
-    P = Prop('Hedge%d_s%d' % (int(L), seed)); rng = random.Random(seed); n = max(2, int(L / 2.0))
-    for k in range(n):
-        x = -L / 2 + (k + .5) * L / n; h = H + rng.uniform(-.3, .4)
-        P.add(at(drop_bottom(hull(rock_pts((L / n * 1.3, h / 2, D / 2 + rng.uniform(0, .3)), n=12, seed=seed * 31 + k)), -h / 2 - .2), (x, h / 2, 0)), HEDGE(.44 + rng.uniform(-.06, .06), k))
-    P.add(at(box((L, H * .7, D), .4), (0, H * .35 - .2, 0)), HEDGE(.36))
+    """clipped box hedge run along x, a season past its last trim: a bevelled box body, an uneven top of overgrown blocks,
+    a few sprigs breaking the face, darker at the foot (lumpy hulls read as camo blobs, review 2026-12-09)"""
+    P = Prop('Hedge%d_s%d' % (int(L), seed)); rng = random.Random(seed)
+    P.add(at(box((L, H - .3, D), .35), (0, (H - .3) / 2 - .15, 0)), HEDGE(.4, seed))
+    n = max(2, int(L / 3.0))
+    for k in range(n):                                       # overgrown top: blocks of uneven height and width
+        w = L / n * rng.uniform(.8, 1.05); x = -L / 2 + (k + .5) * L / n
+        P.add(at(box((w, .55 + rng.uniform(0, .35), D - .3 + rng.uniform(0, .3)), .2), (x, H - .35 + rng.uniform(-.05, .1), rng.uniform(-.1, .1))), HEDGE(.46 + rng.uniform(-.03, .03), k))
+    for k in range(max(1, int(L / 5))):                      # sprigs on the faces
+        x = rng.uniform(-L / 2 + .6, L / 2 - .6); sd = rng.choice((-1, 1))
+        P.add(at(box((.7, .6, .35), .12), (x, rng.uniform(1.2, H - .8), sd * (D / 2 + .05))), HEDGE(.5))
+    P.add(at(box((L + .1, .5, D + .1), .1), (0, .1, 0)), HEDGE(.28))
     return P
 
 
@@ -148,9 +154,9 @@ def drive_pillar():
 def iron_fence(L=20.0, H=8.0, seed=0):
     """railings along x on a low brick dwarf wall: spear-top bars, two rails, a post every 10"""
     P = Prop('IronFence%d_s%d' % (int(L), seed))
-    bx(P, (L, 1.6, 1.4), (0, .8 - .3, 0), BRICK(.44, seed), 0); bx(P, (L + .2, .3, 1.7), (0, 1.45, 0), STONE(.62))
-    n = int(L / 1.0)
-    for k in range(n + 1):
+    bx(P, (L - .02, 1.6, 1.4), (0, .8 - .3, 0), BRICK(.44, seed), 0); bx(P, (L - .02, .3, 1.7), (0, 1.45, 0), STONE(.62))   # runs butt, never overlap
+    n = int(L / 1.25)                                          # a bar every 1.25
+    for k in range(n):
         x = -L / 2 + k * L / n; cy(P, .06, H - 2, (x, 1.6, 0), IRON(.3), 4); P.add(at(lathe([(.14, 0), (0, .5)], 4), (x, H - .4, 0)), IRON(.32))
     for y in (2.4, H - 1.0): bx(P, (L, .2, .12), (0, y, 0), IRON(.3))
     return P
@@ -173,10 +179,10 @@ def barricade(seed=0, W=10.0):
     """survivors' barricade: a toppled gurney, two wheelchairs, a mattress and planks jammed across (loose pile)"""
     P = Prop('Barricade_s%d' % seed); rng = random.Random(seed)
     for k in range(5):
-        bx(P, (rng.uniform(5, W), .3, .9), (rng.uniform(-1, 1), rng.uniform(.5, 4.5), rng.uniform(-.8, .8)), OAK(.4 + rng.uniform(-.05, .05), k), .03, (rng.uniform(-8, 8), rng.uniform(-10, 10), rng.uniform(-25, 25)))
-    bx(P, (3.0, .5, 6.5), (rng.uniform(-2, 2), 2.0, 0), CANV(.6), .15, (0, 80, 70))
+        bx(P, (rng.uniform(5, W), .3, .9), (rng.uniform(-1, 1), rng.uniform(.5, 4.5), rng.uniform(-.3, .3)), OAK(.4 + rng.uniform(-.05, .05), k), .03, (rng.uniform(-8, 8), rng.uniform(-10, 10), rng.uniform(-4, 4)))   # jammed flat: < 3 deep
+    bx(P, (6.5, .5, 3.0), (rng.uniform(-2, 2), 1.6, 0), CANV(.6), .15, (78, 0, 0))   # mattress on its edge
     for k in range(3):
-        bx(P, (2.0, 2.5, 2.0), (-W / 2 + 2 + k * 3, 1.25, rng.uniform(-.5, .5)), PAINT(.4, k), .05, (0, rng.uniform(0, 40), rng.uniform(-10, 10)))
+        bx(P, (2.0, 2.5, 2.0), (-W / 2 + 2 + k * 3, 1.25, rng.uniform(-.5, .5)), PAINT(.4, k), .05, (0, rng.uniform(-10, 10), rng.uniform(-10, 10)))
     return P
 
 

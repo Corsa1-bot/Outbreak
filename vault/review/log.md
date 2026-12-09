@@ -75,3 +75,4 @@
 - 2026-12-08 review (landmarks): door graffiti hidden behind the lintel, a floating strap, cables off the wall, flat-disc shades, work light regraded to 0.8 by World/Look, edge marker on the round counter, banner over the power-up row -> lessons/map.md, lessons/ui.md. User: Shop "GUNSMITH" lower.
 - 2026-12-09 user: Map 2 grand stair "arent connecting properly" (F2 balustrade across both return-flight tops, landing lip across their feet) -> lessons/map.md, review/map.md B1b, bw_check.py walk lines.
 - 2026-12-09 self-review (Map 2 interiors): cornice stains read as bats again (old user complaint), inside-out stair/trim parts -> lessons/map.md, review/map.md B4b.
+- 2026-12-09 review FAIL (Map 2 first import): floors 0.7 off (mesh collision), basement entrances lidded by the ground box, pink plaster (colour rounding), Brick on shelves/floors, routes < 7, face-like bulkheads, camo hedges, bare rooms -> lessons/map.md, review/map.md, bw_colliders/bw_colours/bw_routes.

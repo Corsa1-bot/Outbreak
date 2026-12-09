@@ -34,7 +34,7 @@ return {
 	{ name = "BoxSpot_Altar", kind = "box", pos = Vector3.new(152.0, 0, -30), yaw = 0, size = Vector3.new(1, 1, 1), attrs = {  } },
 	{ name = "BoxSpot_Gazebo", kind = "box", pos = Vector3.new(114.0, -0.25, -78.0), yaw = 0, size = Vector3.new(1, 1, 1), attrs = {  } },
 	{ name = "Perk_Colonnade30", kind = "perk", pos = Vector3.new(27.8, -0.25, -64), yaw = 270, size = Vector3.new(1, 1, 1), attrs = {  } },
-	{ name = "Perk_NursesStation", kind = "perk", pos = Vector3.new(96, 16.0, -24.5), yaw = 0, size = Vector3.new(1, 1, 1), attrs = {  } },
+	{ name = "Perk_NursesStation", kind = "perk", pos = Vector3.new(96, 16.0, -22.8), yaw = 0, size = Vector3.new(1, 1, 1), attrs = {  } },
 	{ name = "CellSpawn_34", kind = "zspawn", pos = Vector3.new(-106.0, 0, -4.0), yaw = 180, size = Vector3.new(1, 1, 1), attrs = { Burst = true } },
 	{ name = "CellSpawn_35", kind = "zspawn", pos = Vector3.new(-98.0, 0, -4.0), yaw = 180, size = Vector3.new(1, 1, 1), attrs = { Burst = true } },
 	{ name = "CellSpawn_36", kind = "zspawn", pos = Vector3.new(-90.0, 0, -4.0), yaw = 180, size = Vector3.new(1, 1, 1), attrs = { Burst = true } },

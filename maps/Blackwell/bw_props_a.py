@@ -135,7 +135,7 @@ def curtain_screen(seed=0, L=6.0):
     """bed screen: chrome frame on castors with canvas panels in soft folds (floor standing), 6 long, 6 tall"""
     P = Prop('CurtainScreen_s%d' % seed); rng = random.Random(seed)
     for x in (-L / 2, 0, L / 2):
-        cy(P, .06, 5.8, (x, .2, 0), STEEL(.6), 5); bx(P, (.5, .1, .8), (x, .15, 0), STEEL(.5))
+        cy(P, .06, 5.9, (x, .1, 0), STEEL(.6), 5); bx(P, (.5, .1, .8), (x, .05, 0), STEEL(.5))   # feet on the floor
     P.add(tube([V(-L / 2, 6.0, 0), V(L / 2, 6.0, 0)], .06, 4, False, False), STEEL(.62))
     n = 14; pts_top = [V(-L / 2 + L * i / n, 5.85, math.sin(i * 1.7 + seed) * .2) for i in range(n + 1)]
     bm = bmesh.new(); top = [bm.verts.new(p) for p in pts_top]; bot = [bm.verts.new(p + V(0, -5.0 + rng.uniform(-.2, .2), 0)) for p in pts_top]
@@ -193,7 +193,7 @@ def gurney(seed=0, tipped=False):
 def nurses_station():
     """round nurses' station island: an oak ring counter (outer R 5, counter 1 deep) with panelled front, a raised
     ledge, a gap to walk in, inside: chair, files, a telephone, a desk lamp; the loop island of Ward A"""
-    P = Prop('NursesStation'); R0, R1 = 4.0, 1.6; n = 20; gap = (math.radians(250), math.radians(290))   # R0 5: a 7-wide loop round it
+    P = Prop('NursesStation'); R0, R1 = 3.8, 1.6; n = 20; gap = (math.radians(250), math.radians(290))   # R0 5: a 7-wide loop round it
     angs = [i * math.tau / n for i in range(n + 1)]
     for i in range(n):
         a0, a1 = angs[i], angs[i + 1]
@@ -254,7 +254,7 @@ def filing_cabinet(seed=0, drawers=4, open_k=-1):
     return P
 
 
-def bookcase(seed=0, w=6.0, h=9.0):
+def bookcase(seed=0, w=6.0, h=9.0, back=False):
     """tall oak bookcase (wall prop): carcass, cornice, 5 shelves of books in runs of colours, some fallen / leaning"""
     P = Prop('Bookcase_s%d' % seed); rng = random.Random(seed); D = 1.6
     bx(P, (w, h, .15), (0, h / 2, -.08), OAK(.3))
@@ -276,6 +276,10 @@ def bookcase(seed=0, w=6.0, h=9.0):
                 P.add(quad(bw, bh, 'z', -D + .2, x + bw / 2, y + .06 + bh / 2, flip=True), shd)
                 P.add(quad(bw, D - .4, 'y', y + .06 + bh, x + bw / 2, -D / 2), shd)
             x += bw + .02
+    if back:                                        # a toppled one shows its back: boarded planks, two battens, a split
+        for k in range(int(w / 1.0)): bx(P, (.92, h - .3, .06), (-w / 2 + .5 + k, h / 2, .03), OAK(.26 + .05 * (k % 3), k + seed))
+        for y in (1.6, h - 1.6): bx(P, (w - .2, .5, .12), (0, y, .09), OAK(.36))
+        bx(P, (.08, h * .45, .08), (.4, h * .6, .07), OAK(.1))
     return P
 
 
@@ -383,12 +387,12 @@ def upright_piano():
     return P
 
 
-def lockers(n=5, seed=0):
+def lockers(n=5, seed=0, shut=False):
     """steel staff lockers (wall prop): louvred doors, number plates, one door hanging open"""
-    P = Prop('Lockers%d_s%d' % (n, seed)); rng = random.Random(seed); w = 1.5
+    P = Prop('Lockers%d_s%d%s' % (n, seed, 'c' if shut else '')); rng = random.Random(seed); w = 1.5
     bx(P, (n * w, 6.5, 1.6), (0, 3.6, -.8), PAINT(.4, seed)); bx(P, (n * w + .1, .3, 1.7), (0, .15, -.85), PAINT(.3))
     for k in range(n):
-        x = -n * w / 2 + (k + .5) * w; op = rng.random() < .25
+        x = -n * w / 2 + (k + .5) * w; op = rng.random() < .25 and not shut
         if op:
             bx(P, (w - .15, 6.0, .08), (x - w / 2 - .4, 3.6, -2.2), PAINT(.46, k), .02, (0, 60, 0)); bx(P, (w - .3, 5.8, .1), (x, 3.6, -1.55), IRON(.16))
         else:

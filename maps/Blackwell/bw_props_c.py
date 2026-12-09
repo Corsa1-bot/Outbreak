@@ -100,15 +100,16 @@ def gazebo():
 
 
 def garden_wall(L=20.0, H=12.0, seed=0):
-    """12-ft airing-court wall run along x: brick body (2 thick), piers every 10, stone coping, ivy masses"""
+    """12-ft airing-court wall run along x: brick body (2 thick), piers every 10, stone coping, a damp moss band at the foot"""
     P = Prop('GardenWall%d_s%d' % (int(L), seed)); rng = random.Random(seed)
     bx(P, (L, H + .5, 2.0), (0, (H + .5) / 2 - .5, 0), BRICK(.46, seed), 0)
     for x in [-L / 2 + k * 10 for k in range(int(L / 10) + 1)]: bx(P, (2.4, H + .9, 2.6), (x, (H + .9) / 2 - .5, 0), BRICK(.42), 0)
     bx(P, (L + .6, .5, 2.6), (0, H + .25, 0), STONE(.62)); P.add(prism_x([(-1.3, H + .5), (1.3, H + .5), (0, H + 1.2)], -L / 2, L / 2), STONE(.58))
-    for k in range(int(L / 6)):
-        x = rng.uniform(-L / 2 + 2, L / 2 - 2); s = rng.choice((-1, 1)); h = rng.uniform(4, H - 1)
-        P.add(hull(rock_pts((rng.uniform(1.6, 3.2), h / 2, .6), n=14, seed=k + seed)), HEDGE(.36, k)) if False else \
-            P.add(at(hull(rock_pts((rng.uniform(1.6, 3.2), h / 2, .5), n=14, seed=k + seed)), (x, h / 2, s * 1.2)), HEDGE(.34, k))
+    bx(P, (L, 1.4, 2.5), (0, .4, 0), STONE(.5), .06)                         # projecting plinth course
+    # no ivy masses (hull blobs read as blobs, review 2026-12-09): a damp moss band along the foot, varying height
+    for k in range(max(1, int(L / 10))):
+        x0 = -L / 2 + k * 10; w = min(10, L / 2 - x0) - 1.3; hh = rng.uniform(.6, 1.3)
+        if w > 1: [bx(P, (w, hh, .06), (x0 + 1.2 + w / 2, hh / 2 + .9, sz * 1.02), HEDGE(.3, k), 0) for sz in (-1, 1)]
     return P
 
 

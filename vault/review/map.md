@@ -8,9 +8,11 @@ A. Placement
 - A5 Window frames fitted: centred on the opening, sill level, planks inside.
 B. Structure
 - B1 Rails/fences continuous: no gaps, posts on the floor/stairs, never cutting off a walkway or landing.
+- B1b Stairs connect: walk every flight foot -> landing -> top; nothing across an entry/exit, no step > 1.4, no wedge gap under a flight.
 - B2 Every opened door leads into a walkable room; floor under every door; no grass/terrain showing through floors.
 - B3 No doorway or route blocked by a seat, table, prop or collider (7+ wide clear).
 - B4 No single-sided / see-through meshes (roller doors, roofs), no z-fighting.
+- B4b No inside-out parts (preview with backface culling on); no lobed dark wall stains (read as bats).
 - B5 Buyables fully block until bought (no walking through, no jumping over); visible door that opens.
 - B6 Climb-over: from every standable top near a zone/map edge (fences 7, skirt walls, dryers, jersey barriers, drums) a jump (JumpHeight 4, Ground Slam ~6) can't clear the next barrier: invisible cover to y 24 over seals and fence ends, no gap >= 1 stud. Run the climb scan, teleport-test the worst spots in Play.
 C. Detail

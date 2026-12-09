@@ -1,0 +1,87 @@
+# Blackwell kit helpers: the skill's warehouse helpers (imported by path, never copied) + our palette.
+# Roblox space (X east, Y up, Z south), 1 stud ~ 1 ft (avatar 5.5), origin bottom centre, front -Z.
+import sys, os
+SK = os.environ.get('MAPSKILL', os.path.join(os.path.expanduser('~'), '.claude', 'skills', 'roblox-map-builder'))
+sys.path.insert(0, os.path.join(SK, 'examples', 'warehouse'))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kitlib
+from kitlib import *            # G, Prop, S, at, B, CY, T, Sub, lathe, prism_x, prism_z, quad, rbox, drop_bottom, SF, sphere ...
+import bw_palette as CP
+from pro_lib import Palette
+
+G.PAL = Palette({k: v for k, v in CP.BASE.items()})
+kitlib.PAL = G.PAL; PAL = G.PAL
+G.GLOW.clear(); G.GLOW.update({k: v[0] for k, v in CP.GLOW.items()})
+G.GLOW_E.clear(); G.GLOW_E.update({k: v[1] for k, v in CP.GLOW.items()})
+
+
+# ---- winding guard: Roblox draws one side, so an inside-out closed piece (a box with a negative size, a lathe profile
+# drawn top-down, a mirrored transform) would be invisible from outside. Every closed island is turned outward on add.
+import bmesh as _bmesh
+
+
+def fix_winding(bm):
+    bm.faces.ensure_lookup_table(); done = set(); flipped = 0
+    for f0 in bm.faces:
+        if f0.index in done: continue
+        isl, stack = [], [f0]; done.add(f0.index); closed = True
+        while stack:
+            f = stack.pop(); isl.append(f)
+            for e in f.edges:
+                if len(e.link_faces) != 2: closed = False
+                for g in e.link_faces:
+                    if g.index not in done: done.add(g.index); stack.append(g)
+        if not closed: continue
+        vol = 0.0; o = isl[0].verts[0].co.copy()                 # local origin: float32 coords far from 0 swamp small parts
+        for f in isl:
+            a = f.verts[0].co - o
+            for k in range(1, len(f.verts) - 1): vol += a.dot((f.verts[k].co - o).cross(f.verts[k + 1].co - o))
+        if vol < -1e-6: _bmesh.ops.reverse_faces(bm, faces=isl); flipped += 1
+    return flipped
+
+
+_prop_add, _prop_gadd = Prop.add, Prop.gadd
+def _add(self, bm, *a, **k): fix_winding(bm); return _prop_add(self, bm, *a, **k)
+def _gadd(self, bm, *a, **k): fix_winding(bm); return _prop_gadd(self, bm, *a, **k)
+Prop.add, Prop.gadd = _add, _gadd
+
+
+# ---- detail by size (phone budget, map <= 230k placed tris): small parts lose bevels and get fewer sides. Big forms keep
+# theirs. BW_LOD=0 turns it off for close-up comparisons.
+import pro_lib as _pl
+if os.environ.get('BW_LOD', '1') == '1':
+    _box, _cyl, _tube, _lathe, _sphere = _pl.box, _pl.cyl, _pl.tube, kitlib.lathe, kitlib.sphere
+
+    def _cap(r, steps):
+        for lim, n in steps:
+            if r < lim: return n
+        return None
+
+    def box(size, bev=0.0):
+        if bev and min(abs(c) for c in size) < .8: bev = 0.0
+        return _box(size, bev)
+
+    def cyl(r, h, sides=6, bev=0.0, r2=None, y0=0.0, rot0=0.0):
+        c = _cap(max(abs(r), abs(r2 or 0)), ((.12, 4), (.3, 5), (.8, 6), (2.0, 10)))
+        if c: sides = min(sides, c)
+        if bev and (abs(r) < .4 or abs(h) < .3): bev = 0.0
+        return _cyl(r, h, sides, bev, r2, y0, rot0)
+
+    def tube(pts, radii, sides=6, *a, **k):
+        rm = max(radii) if isinstance(radii, (list, tuple)) else radii
+        c = _cap(abs(rm), ((.12, 4), (.3, 5), (.8, 6)))
+        return _tube(pts, radii, min(sides, c) if c else sides, *a, **k)
+
+    def lathe(prof, sides=12, *a, **k):
+        c = _cap(max(abs(p[0]) for p in prof), ((.2, 4), (.5, 6), (1.0, 6), (2.5, 8)))
+        return _lathe(prof, min(sides, c) if c else sides, *a, **k)
+
+    def sphere(r, n=10, rings=7, *a, **k):
+        if r < .3: n, rings = min(n, 6), min(rings, 4)
+        elif r < 1.0: n, rings = min(n, 8), min(rings, 5)
+        return _sphere(r, n, rings, *a, **k)
+
+    for _m in (_pl, kitlib):
+        for _n, _f in (('box', box), ('cyl', cyl), ('tube', tube)):
+            if hasattr(_m, _n): setattr(_m, _n, _f)
+    kitlib.lathe, kitlib.sphere = lathe, sphere

@@ -1,0 +1,416 @@
+# Blackwell props B: service corridor, kitchen, laundry, theatre, isolation, hydrotherapy, electrotherapy suite,
+# morgue + generator, Sub-Level B. Origin bottom centre, front -Z; wall props back on z 0.
+from bw_kit import *
+from bw_props_a import OAK, IRON, BRASS, STEEL, CANV, PAPER, PAINT, GLASS, bx, cy, legs4
+import math, random
+from pro_lib import rock_pts
+
+CONC = lambda b=.5, s=0: S('concrete', base=b, up=.08, jit=.05, seed=s)
+TILE = lambda b=.75, s=0: S('tile', base=b, up=.08, jit=.03, seed=s)
+MARBLE = lambda b=.78, s=0: S('terrazzo', base=b, up=.06, jit=.03, seed=s)
+
+
+# ------------------------------------------------------------------ service / pipes
+def pipe_run(L=12.0, seed=0, n=3):
+    """ceiling pipe bundle along x (hang prop, origin = ceiling): hangers, 2-3 pipes with flanges + a valve wheel,
+    one lagged (canvas wrapped) pipe"""
+    P = Prop('PipeRun%d_s%d' % (int(L), seed)); rng = random.Random(seed)
+    for x in [-L / 2 + 1 + k * 4 for k in range(int((L - 1) / 4) + 1)]:
+        bx(P, (.15, 1.4, .15), (x, -.7, -.4), IRON(.3)); bx(P, (.15, .12, 2.4), (x, -1.45, .4), IRON(.32))
+    for k in range(n):
+        r = [.28, .2, .35][k]; z = -.4 + k * .75; y = -1.45 - r - .02
+        P.add(at(cyl(r, L, 6, 0, None, -L / 2), (0, y, z), (0, 0, 90)), CANV(.6) if k == 2 else IRON(.36 + k * .05))
+        for x in [-L / 2 + 3 + j * 12 for j in range(int((L - 3) / 12) + 1)]:
+            P.add(at(cyl(r + .12, .25, 8, 0, None, -.125), (x, y, z), (0, 0, 90)), IRON(.3))
+    vx = rng.uniform(-L / 3, L / 3)
+    P.add(at(ring_tube(V(0, 0, 0), .45, .06, 10, 3), (vx, -2.5, -.4), (0, 0, 0)), S('brass', base=.4))
+    cy(P, .06, .8, (vx, -2.5, -.4), IRON(.3), 4)
+    return P
+
+
+def laundry_cart(seed=0):
+    """canvas laundry bin on a wheeled iron frame, half full of sheets"""
+    P = Prop('LaundryCart_s%d' % seed); rng = random.Random(seed); W, L, H = 3.0, 4.4, 3.4
+    for sx in (-1, 1):
+        for sz in (-1, 1): cy(P, .06, H, (sx * W / 2, .35, sz * L / 2), IRON(.4), 5); cy(P, .2, .12, (sx * W / 2, .2, sz * L / 2), IRON(.25), 8, (90, 0, 0))
+    for y in (1.0, H + .35):
+        P.add(tube([V(-W / 2, y, -L / 2), V(W / 2, y, -L / 2), V(W / 2, y, L / 2), V(-W / 2, y, L / 2), V(-W / 2, y, -L / 2)], .06, 4, False, False), IRON(.42))
+    P.add(hull([V(x * (W / 2 - .05) * s, y, z * (L / 2 - .05) * s) for x in (-1, 1) for z in (-1, 1) for (y, s) in ((1.0, .92), (H + .3, 1.0))]), CANV(.54, seed))
+    for k in range(4): bx(P, (rng.uniform(1.5, 2.5), .6, rng.uniform(1.5, 2.5)), (rng.uniform(-.5, .5), H - .2 + k * .2, rng.uniform(-1, 1)), PAPER(.78, k), .2, (rng.uniform(-15, 15), rng.uniform(0, 90), rng.uniform(-15, 15)))
+    return P
+
+
+def washer():
+    """industrial drum washer: riveted steel cabinet, round porthole door, gauge, drive belt guard, pipes up"""
+    P = Prop('Washer')
+    bx(P, (6.0, 5.6, 4.6), (0, 3.0, 0), STEEL(.48), .15); bx(P, (6.4, .4, 5.0), (0, .2, 0), CONC(.4))
+    P.add(at(ring_tube(V(0, 0, 0), 1.5, .25, 16, 6), (-.6, 3.1, -2.35), (90, 0, 0)), STEEL(.66))
+    P.add(at(cyl(1.4, .1, 16), (-.6, 3.1, -2.32), (90, 0, 0)), GLASS(.3))
+    bx(P, (.6, .9, .3), (.95, 3.1, -2.5), STEEL(.7)); P.add(at(cyl(.4, .12, 10), (2.2, 4.6, -2.35), (90, 0, 0)), BRASS(.55)); P.add(at(cyl(.32, .05, 10), (2.2, 4.6, -2.42), (90, 0, 0)), PAPER(.86))
+    for x in (-2.8, 2.8): [P.add(at(cyl(.07, .1, 5), (x, y, -2.32), (90, 0, 0)), IRON(.3)) for y in (1.0, 2.0, 3.0, 4.0, 5.0)]
+    bx(P, (1.0, 3.0, 4.2), (3.5, 2.8, 0), PAINT(.38)); cy(P, .3, 6.0, (-2.0, 5.8, 1.6), IRON(.36), 8); cy(P, .22, 6.0, (-1.2, 5.8, 1.6), IRON(.4), 8)
+    return P
+
+
+def mangle():
+    """laundry mangle: cast-iron side frames, two big rollers, crank wheel, feed table"""
+    P = Prop('Mangle')
+    for x in (-2.6, 2.6): P.add(hull([V(x + dx, y, z) for dx in (-.2, .2) for (y, z) in ((0, -1.6), (0, 1.6), (4.6, -.8), (4.6, .8))]), IRON(.3))
+    for y in (2.8, 3.9): cy(P, .55, 5.2, (0, y, 0), PAPER(.72) if y < 3 else OAK(.5), 12, (0, 0, 90)) if False else P.add(at(cyl(.55, 5.2, 12, 0, None, -2.6), (0, y, 0), (0, 0, 90)), PAPER(.72) if y < 3 else OAK(.5))
+    P.add(at(ring_tube(V(0, 0, 0), 1.6, .12, 14, 4), (2.95, 3.4, 0), (0, 0, 90)), IRON(.36))
+    for k in range(4): t = k * math.pi / 2; P.add(tube([V(2.95, 3.4, 0), V(2.95, 3.4 + math.sin(t) * 1.6, math.cos(t) * 1.6)], .07, 4, False, False), IRON(.36))
+    bx(P, (5.0, .15, 2.4), (0, 2.6, -2.0), OAK(.46)); bx(P, (.15, 1.6, .15), (-2.3, 1.8, -3.0), IRON(.3)); bx(P, (.15, 1.6, .15), (2.3, 1.8, -3.0), IRON(.3))
+    return P
+
+
+def range_island():
+    """kitchen range island: a long cast-iron range with oven doors + brass rails, hob plates, big pots, and a hood on
+    chains above (hood part of the prop, top at 13): the kitchen's loop island; 14 x 5"""
+    P = Prop('RangeIsland'); L, D = 14.0, 5.0
+    bx(P, (L, 3.2, D), (0, 1.6, 0), IRON(.2), .1); bx(P, (L + .4, .3, D + .4), (0, .15, 0), CONC(.4))
+    bx(P, (L + .2, .3, D + .2), (0, 3.35, 0), IRON(.32))
+    for sz in (-1, 1):
+        for k in range(4):
+            x = -L / 2 + 1.75 + k * 3.5; bx(P, (2.8, 2.0, .15), (x, 1.6, sz * (D / 2 + .05)), IRON(.28, k)); cy(P, .1, .3, (x, 2.3, sz * (D / 2 + .25)), BRASS(.5), 6, (90, 0, 0))
+        P.add(tube([V(-L / 2, 2.9, sz * (D / 2 + .5)), V(L / 2, 2.9, sz * (D / 2 + .5))], .06, 5, True, True), BRASS(.55))
+    for k in range(6): P.add(at(cyl(.9, .08, 12), (-L / 2 + 1.6 + k * 2.15, 3.5, -.9 if k % 2 else .9)), IRON(.4))
+    rng = random.Random(3)
+    for k in range(3):
+        x = rng.uniform(-5, 5); r = rng.uniform(.7, 1.1); P.add(at(lathe([(0, 0), (r, 0), (r, r * 1.3), (r + .1, r * 1.35)], 10), (x, 3.55, rng.uniform(-1, 1))), STEEL(.55, k))
+    for sx in (-1, 1):
+        for sz in (-1, 1): P.add(tube([V(sx * (L / 2 - 1), 10.5, sz * 1.8), V(sx * (L / 2 - 1), 14, sz * 1.8)], .04, 3, False, False), IRON(.3))
+    P.add(hull([V(x, 10.5, z) for x in (-L / 2 - .3, L / 2 + .3) for z in (-D / 2 - .3, D / 2 + .3)] + [V(x, 12.2, z) for x in (-L / 2 + 1.5, L / 2 - 1.5) for z in (-1.2, 1.2)]), STEEL(.42))
+    return P
+
+
+def prep_table(seed=0):
+    P = Prop('PrepTable_s%d' % seed); rng = random.Random(seed)
+    bx(P, (8.0, .2, 3.0), (0, 3.2, 0), STEEL(.62)); bx(P, (7.6, .1, 2.6), (0, 1.0, 0), STEEL(.5)); legs4(P, 7.8, 2.8, 3.1, .1, STEEL(.5), .15)
+    for k in range(rng.randint(2, 4)): P.add(at(lathe([(0, 0), (.5, 0), (.55, .5)], 8), (rng.uniform(-3, 3), 3.3, rng.uniform(-.8, .8))), STEEL(.55))
+    bx(P, (1.6, .15, 1.0), (-2.0, 3.37, .3), OAK(.5))
+    return P
+
+
+# ------------------------------------------------------------------ theatre
+def operating_table():
+    """cast-iron pedestal operating table: hydraulic column, wide foot, padded top in two hinged sections, head rest,
+    side rails, a strap; empty"""
+    P = Prop('OperatingTable')
+    P.add(at(lathe([(1.6, 0), (1.6, .3), (1.2, .5), (.5, .7), (.45, 2.6), (.8, 2.9), (0, 3.0)], 10), (0, 0, 0)), IRON(.3), True)
+    bx(P, (2.4, .3, 7.0), (0, 3.15, 0), STEEL(.55)); bx(P, (2.2, .35, 6.6), (0, 3.5, -.2), CANV(.36), .12)
+    bx(P, (1.4, .3, 1.2), (0, 3.55, 3.6), CANV(.36), .1, (12, 0, 0))
+    for sx in (-1, 1): P.add(tube([V(sx * 1.25, 3.2, -3.2), V(sx * 1.25, 3.2, 3.2)], .05, 4, False, False), STEEL(.66))
+    bx(P, (2.5, .08, .5), (0, 3.7, -1.0), CANV(.5)); bx(P, (.3, .2, .2), (1.2, 3.7, -1.0), BRASS(.5))
+    return P
+
+
+def surgical_lamp():
+    """theatre lamp hanging from the ceiling (origin = ceiling): a ring of 5 reflector heads round a big centre dome on a
+    yoke + counterweighted arm (glow 'surgical' under each head)"""
+    P = Prop('SurgicalLamp')
+    P.add(at(cyl(.6, .3, 10), (0, -.3, 0)), STEEL(.6)); cy(P, .15, 3.0, (0, -3.3, 0), STEEL(.55), 8)
+    P.add(tube([V(0, -3.3, 0), V(1.6, -3.6, 0), V(1.6, -4.4, 0)], .12, 6, False, False), STEEL(.58))
+    c = V(1.6, -4.6, 0)
+    P.add(at(lathe([(0, 0), (1.3, -.1), (1.7, -.6), (1.75, -.75)], 14), c), STEEL(.72), True)
+    P.gadd(at(cyl(1.5, .04, 14), c + V(0, -.78, 0)), 'surgical')
+    for k in range(5):
+        t = k * math.tau / 5; q = c + V(math.cos(t) * 2.6, -.3, math.sin(t) * 2.6)
+        P.add(tube([c, q], .07, 4, False, False), STEEL(.6))
+        P.add(at(lathe([(0, 0), (.55, -.05), (.7, -.45)], 10), q), STEEL(.68))
+        P.gadd(at(cyl(.6, .03, 10), q + V(0, -.47, 0)), 'surgical')
+    return P
+
+
+def instrument_trolley(seed=0):
+    P = Prop('InstrTrolley_s%d' % seed); rng = random.Random(seed)
+    for y in (1.2, 3.3): bx(P, (2.8, .08, 1.6), (0, y, 0), STEEL(.66))
+    legs4(P, 2.7, 1.5, 3.3, .05, STEEL(.55), .05); [cy(P, .12, .1, (sx * 1.3, .12, sz * .7), IRON(.25), 6, (90, 0, 0)) for sx in (-1, 1) for sz in (-1, 1)]
+    P.add(hull([V(x, 3.38, z) for x in (-1.0, 1.0) for z in (-.5, .5)] + [V(x, 3.6, z) for x in (-.9, .9) for z in (-.45, .45)]), STEEL(.72))
+    for k in range(7): bx(P, (.05, .03, .9), (-.8 + k * .26, 3.65, rng.uniform(-.2, .2)), STEEL(.8), 0, (0, rng.uniform(-10, 10), 0))
+    P.add(at(lathe([(0, 0), (.45, .02), (.55, .18)], 8), (.6, 1.3, 0)), STEEL(.7))
+    return P
+
+
+def scrub_sink(n=3):
+    """long glazed scrub trough (wall prop) with knee taps + gooseneck spouts, tiled splashback"""
+    P = Prop('ScrubSink%d' % n); L = n * 3.0
+    bx(P, (L, 1.6, 2.2), (0, 3.3, -1.1), PAPER(.86), .15); bx(P, (L - .4, 1.0, 1.6), (0, 3.7, -1.1), PAPER(.6))
+    for x in (-L / 2 + .5, L / 2 - .5): bx(P, (.5, 2.5, 1.8), (x, 1.25, -1.0), IRON(.34))
+    bx(P, (L, 3.0, .1), (0, 5.6, -.05), TILE(.82))
+    for k in range(n):
+        x = -L / 2 + 1.5 + k * 3.0
+        P.add(tube([V(x, 4.6, -.1), V(x, 5.4, -.4), V(x, 5.2, -1.1), V(x, 4.7, -1.2)], .07, 5, False, True), STEEL(.7))
+        bx(P, (.25, .6, .25), (x + .9, 1.6, -2.1), STEEL(.6))
+    return P
+
+
+def gallery_rail(L=10.0):
+    """theatre gallery rail: iron posts + oak top rail + lower rail and a modesty kick plate (x run, centred)"""
+    P = Prop('GalleryRail%d' % int(L))
+    n = int(L / 2)
+    for k in range(n + 1): bx(P, (.2, 3.6, .2), (-L / 2 + k * L / n, 1.8, 0), IRON(.34))
+    P.add(tube([V(-L / 2, 3.7, 0), V(L / 2, 3.7, 0)], .22, 6, True, True, flat=(1.4, .7)), OAK(.48))
+    P.add(tube([V(-L / 2, 1.8, 0), V(L / 2, 1.8, 0)], .06, 4, True, True), IRON(.36))
+    bx(P, (L, .8, .1), (0, .4, 0), IRON(.3))
+    return P
+
+
+# ------------------------------------------------------------------ isolation + hydro
+def cell_door(seed=0, open_deg=0):
+    """padded cell door (door hook stand-in): heavy oak leaf sheathed in steel, a T observation slot with a sliding
+    cover, a food hatch, two big bolts + a lock box; 4 wide, 8 tall, origin = hinge side bottom centre of the opening"""
+    P = Prop('CellDoor_s%d' % seed); W, H = 4.0, 8.0
+    leaf = Prop('t')
+    bx(leaf, (W - .1, H - .05, .35), (0, H / 2, 0), STEEL(.42, seed))
+    for k in range(4): bx(leaf, (W - .3, .06, .04), (0, 1.0 + k * 2.0, -.2), STEEL(.32))
+    bx(leaf, (1.6, .35, .05), (0, 6.2, -.19), IRON(.1)); bx(leaf, (.35, 1.3, .05), (0, 5.4, -.19), IRON(.1))
+    bx(leaf, (1.8, .5, .08), (0, 6.2, -.24), STEEL(.55)); bx(leaf, (1.4, .7, .06), (0, 3.4, -.22), STEEL(.5))
+    for y in (2.2, 6.9): bx(leaf, (1.4, .25, .2), (W / 2 - .9, y, -.3), IRON(.4)); bx(leaf, (.25, .5, .25), (W / 2 - .2, y, -.3), IRON(.35))
+    bx(leaf, (.7, .9, .3), (W / 2 - .7, 4.5, -.3), IRON(.32))
+    import bw_place
+    if open_deg: bw_place.placed(leaf, (0, 0, 0), (0, open_deg, 0))
+    P.solid = leaf.solid
+    return P
+
+
+def security_gate(W=12.0, H=11.0, gap=8.0):
+    """steel security gate across a corridor: flat-bar frame, round bars, a wicket door standing open, chain + padlock
+    hanging, warning plate (blank)"""
+    P = Prop('SecurityGate%d' % int(W))
+    for x in (-W / 2, W / 2): bx(P, (.4, H, .5), (x, H / 2, 0), IRON(.34))
+    dx0, dx1 = -W / 2 + .5, -W / 2 + .5 + gap                           # one leaf swung open (bosses fit)
+    bx(P, (W + .4, .5, .5), (0, H - .25, 0), IRON(.34)); bx(P, (W / 2 - dx1, .3, .3), ((dx1 + W / 2) / 2, 3.6, 0), IRON(.3))
+    x = -W / 2 + .5
+    while x < W / 2 - .3:
+        if not (dx0 < x < dx1): cy(P, .07, H - .5, (x, 0, 0), IRON(.4), 5)
+        x += .6
+    for k in range(int(gap / .6)): cy(P, .07, H - .8, (dx0 - .1 + k * .6 * math.cos(math.radians(80)), 0, -k * .6 * math.sin(math.radians(80))), IRON(.42), 5)
+    for y in (1.0, 3.6, H - 1.0): P.add(tube([V(dx0 - .1, y, 0), V(dx0 - .1 + gap * math.cos(math.radians(80)), y, -gap * math.sin(math.radians(80)))], .1, 4, True, True), IRON(.36))
+    for k in range(6): P.add(at(ring_tube(V(0, 0, 0), .16, .045, 6, 3), (dx1 + .3, 4.2 - k * .28, -.35), (0 if k % 2 else 90, 0, 0)), STEEL(.55))
+    bx(P, (.45, .55, .2), (dx1 + .3, 2.4, -.35), BRASS(.45))
+    pw = min(2.4, W / 2 - dx1 - .4); bx(P, (pw, 1.4, .06), ((dx1 + W / 2) / 2, 8.5, -.3), PAPER(.78))
+    return P
+
+
+def rubble(seed=0, r=4.0, flat=.45):
+    """fallen ceiling + floor rubble mound: plaster slabs, lath strips, bricks, dust"""
+    P = Prop('Rubble_s%d' % seed); rng = random.Random(seed)
+    P.add(drop_bottom(hull(rock_pts((r, r * flat, r * .8), n=18, seed=seed)), -.2), CONC(.5))
+    for k in range(7):
+        a = rng.uniform(0, math.tau); d = rng.uniform(.3, r * .9)
+        bx(P, (rng.uniform(1, 2.8), .25, rng.uniform(.8, 2.0)), (math.cos(a) * d, rng.uniform(.3, r * flat * .9), math.sin(a) * d), S('plaster', base=rng.uniform(.5, .7)), .03, (rng.uniform(-30, 30), rng.uniform(0, 180), rng.uniform(-30, 30)))
+    for k in range(10):
+        a = rng.uniform(0, math.tau); d = rng.uniform(.5, r * 1.1)
+        bx(P, (.7, .35, .35), (math.cos(a) * d, .15, math.sin(a) * d), S('brick', base=rng.uniform(.4, .55)), .03, (0, rng.uniform(0, 180), 0))
+    for k in range(5):
+        a = rng.uniform(0, math.tau); bx(P, (.1, .08, rng.uniform(2, 4)), (math.cos(a) * r * .5, r * flat * .6, math.sin(a) * r * .5), OAK(.4), 0, (rng.uniform(-20, 20), rng.uniform(0, 180), rng.uniform(-15, 15)))
+    return P
+
+
+def hydro_tub(seed=0, covered=True):
+    """continuous-bath tub: porcelain tub on a plinth, a canvas cover laced over it with a head hole, taps + thermometer"""
+    P = Prop('HydroTub_s%d' % seed); L, W = 7.0, 3.2
+    bx(P, (W + .6, .5, L + .6), (0, .25, 0), TILE(.6))
+    P.add(hull([V(x * s, y, z * s2) for x in (-W / 2, W / 2) for z in (-L / 2, L / 2) for (y, s, s2) in ((.5, .85, .9), (2.8, 1.0, 1.0))]), PAPER(.88), True)
+    P.add(at(box((W - .5, .1, L - .5), 0), (0, 2.7, 0)), PAPER(.6))
+    if covered:
+        P.add(hull([V(x, y, z) for x in (-W / 2 - .05, W / 2 + .05) for (y, z) in ((2.9, -L / 2 - .05), (3.1, L / 2 - 1.4))]), CANV(.6, seed))
+        P.add(at(ring_tube(V(0, 0, 0), .6, .1, 10, 4), (0, 3.15, L / 2 - 1.0)), CANV(.5))
+        for z in [-L / 2 + .6 + k * .9 for k in range(7)]: [bx(P, (.06, .5, .06), (sx * (W / 2 + .1), 2.75, z), CANV(.4), 0) for sx in (-1, 1)]
+    for x in (-.5, .5): P.add(tube([V(x, 2.6, L / 2 + .3), V(x, 3.6, L / 2 + .3), V(x, 3.6, L / 2 - .1)], .07, 5, False, True), BRASS(.55))
+    cy(P, .12, 1.4, (1.2, 2.8, L / 2 + .25), GLASS(.6), 6)
+    return P
+
+
+def control_panel():
+    """hydrotherapy wall control panel (wall prop): marble board, brass valve wheels, two dial gauges, pipes down"""
+    P = Prop('HydroPanel')
+    bx(P, (4.0, 3.0, .3), (0, 5.0, -.15), MARBLE(.8))
+    for k, x in enumerate((-1.2, 0, 1.2)):
+        P.add(at(ring_tube(V(0, 0, 0), .35, .05, 10, 3), (x, 4.3, -.5), (90, 0, 0)), BRASS(.55)); cy(P, .06, .3, (x, 4.3, -.5), BRASS(.45), 5, (90, 0, 0))
+    for x in (-.8, .8): P.add(at(cyl(.45, .15, 12), (x, 5.8, -.35), (90, 0, 0)), BRASS(.5)); P.add(at(cyl(.38, .05, 12), (x, 5.8, -.44), (90, 0, 0)), PAPER(.86))
+    for x in (-1.2, 0, 1.2): cy(P, .12, 3.5, (x, 0, -.25), IRON(.4), 6)
+    return P
+
+
+# ------------------------------------------------------------------ electrotherapy suite (Vault Cell room)
+def switchboard(W=12.0):
+    """marble switchboard (wall prop, W wide, 10 tall): slate frame, three marble panels with knife switches, round dial
+    gauges (glow 'gauge' faces after power), fuse rows, a brass rail, cloth cables out of the top in cleats"""
+    P = Prop('Switchboard'); H = 10.0; rng = random.Random(6)
+    bx(P, (W + .6, H + .6, .5), (0, H / 2 + .3, -.25), IRON(.26))
+    n = 3; pw = W / n
+    for i in range(n):
+        x0 = -W / 2 + i * pw
+        bx(P, (pw - .3, H - .4, .25), (x0 + pw / 2, H / 2 + .3, -.6), MARBLE(.8, i))
+        for k in range(2):
+            gx = x0 + pw / 2 + (k - .5) * 1.8
+            P.add(at(cyl(.7, .3, 14), (gx, 8.2, -.85), (90, 0, 0)), BRASS(.45))
+            P.gadd(at(cyl(.58, .05, 14), (gx, 8.2, -1.0), (90, 0, 0)), 'gauge')
+            P.add(at(box((.05, .5, .04), 0), (gx + .1, 8.35, -1.05), (0, 0, rng.uniform(-60, 60))), IRON(.1))
+        for k in range(3):                                            # knife switches: base, blades (two thrown open), handle
+            sx = x0 + .9 + k * (pw - 1.8) / 2; up = rng.random() < .6
+            bx(P, (.9, 1.6, .2), (sx, 5.2, -.8), PAPER(.3))
+            for b in (-.2, .2):
+                if up: bx(P, (.08, 1.4, .12), (sx + b, 5.8, -.95), BRASS(.6), 0)
+                else: bx(P, (.08, 1.4, .12), (sx + b, 5.0, -1.4), BRASS(.6), 0, (-70, 0, 0))
+            bx(P, (.6, .2, .3), (sx, 6.6 if up else 5.0, -1.05 if up else -2.0), PAPER(.2))
+        for k in range(6): cy(P, .14, .4, (x0 + .6 + k * (pw - 1.2) / 5, 2.6, -.75), PAPER(.85), 6, (90, 0, 0))
+    P.add(tube([V(-W / 2, 1.4, -1.3), V(W / 2, 1.4, -1.3)], .07, 5, True, True), BRASS(.55))
+    for k in range(6):
+        x = -W / 2 + 1 + k * (W - 2) / 5; P.add(tube([V(x, H, -.6), V(x, H + 1.5, -.5), V(x + rng.uniform(-1, 1), H + 3.0, -.3)], .12, 5, False, False), CANV(.3))
+    return P
+
+
+def transformer_cage():
+    """transformer in a steel mesh cage: finned oil tank, three ceramic bushings with insulators, cage door ajar"""
+    P = Prop('TransformerCage'); W, D, H = 6.0, 5.0, 8.0
+    bx(P, (W + .4, .4, D + .4), (0, .2, 0), CONC(.42))
+    for sx in (-1, 1):
+        for sz in (-1, 1): bx(P, (.2, H, .2), (sx * W / 2, H / 2 + .4, sz * D / 2), STEEL(.44))
+    for y in (.6, H + .3): P.add(tube([V(-W / 2, y, -D / 2), V(W / 2, y, -D / 2), V(W / 2, y, D / 2), V(-W / 2, y, D / 2), V(-W / 2, y, -D / 2)], .07, 4, False, False), STEEL(.5))
+    for side in ('W', 'E', 'N'):
+        for k in range(12):
+            t = k / 11
+            if side == 'N': cy(P, .03, H - .2, (-W / 2 + t * W, .5, D / 2), STEEL(.5), 3)
+            else: cy(P, .03, H - .2, ((-1 if side == 'W' else 1) * W / 2, .5, -D / 2 + t * D), STEEL(.5), 3)
+    for k in range(12):                                                 # door ajar on the front
+        t = k / 11; cy(P, .03, H - .2, (-W / 2 + t * 2.8 * math.cos(math.radians(35)), .5, -D / 2 - t * 2.8 * math.sin(math.radians(35))), STEEL(.5), 3)
+    bx(P, (3.4, 4.0, 2.4), (0, 2.4, .3), PAINT(.3)); [bx(P, (.08, 3.4, .6), (-1.6 + i * .32, 2.4, -1.15), PAINT(.26), 0) for i in range(11)]
+    for k in range(3):
+        x = -1.0 + k; P.add(at(lathe([(.25, 0), (.3, .2), (.18, .3), (.28, .5), (.15, .6), (.25, .8), (.06, 1.4)], 8), (x, 4.4, .4)), PAPER(.82))
+    return P
+
+
+def treatment_couch():
+    """electrotherapy couch: oak frame on castors, leather pad, head rest, three canvas straps hanging open (empty)"""
+    P = Prop('TreatCouch'); L, W = 7.0, 2.6
+    for sx in (-1, 1):
+        for sz in (-1, 1): bx(P, (.3, 2.4, .3), (sx * (W / 2 - .2), 1.2, sz * (L / 2 - .3)), OAK(.34)); cy(P, .15, .12, (sx * (W / 2 - .2), .15, sz * (L / 2 - .3)), IRON(.25), 6, (90, 0, 0))
+    bx(P, (W, .3, L), (0, 2.5, 0), OAK(.4)); bx(P, (W - .2, .4, L - .2), (0, 2.85, 0), S('brick', base=.3), .12)
+    bx(P, (W - .6, .5, 1.4), (0, 3.2, L / 2 - .9), S('brick', base=.32), .15, (10, 0, 0))
+    for z in (-2.2, -.4, 1.4):
+        for sx in (-1, 1): P.add(tube([V(sx * W / 2, 3.0, z), V(sx * (W / 2 + .05), 2.0, z), V(sx * (W / 2 + .3), 1.1, z + .2)], .12, 3, False, False, flat=(1.6, .3)), CANV(.5))
+        bx(P, (.3, .25, .1), (W / 2 + .3, 1.0, z + .2), BRASS(.5))
+    return P
+
+
+def ect_cart():
+    """wheeled shock-treatment cart: oak cabinet, black dial face box with knobs, two cloth leads with paddles"""
+    P = Prop('ECTCart')
+    bx(P, (2.6, 2.6, 1.8), (0, 1.6, 0), OAK(.36)); [cy(P, .15, .12, (sx * 1.1, .15, sz * .7), IRON(.25), 6, (90, 0, 0)) for sx in (-1, 1) for sz in (-1, 1)]
+    bx(P, (2.2, 1.0, 1.4), (0, 3.4, 0), IRON(.15), .05, (-10, 0, 0))
+    P.add(at(cyl(.4, .1, 12), (-.4, 3.5, -.72), (80, 0, 0)), PAPER(.82)); [P.add(at(cyl(.12, .2, 8), (.3 + k * .35, 3.3, -.72), (80, 0, 0)), PAPER(.2)) for k in range(3)]
+    for s in (-1, 1): P.add(tube([V(s * .9, 3.2, -.6), V(s * 1.4, 2.0, -1.4), V(s * 1.0, .3, -1.9)], .05, 3, False, False), CANV(.25)); bx(P, (.5, .3, .5), (s * 1.0, .15, -2.0), STEEL(.5))
+    return P
+
+
+def cable_run(pts, r=.12):
+    """cloth-covered cables in porcelain cleats along a wall path (static: built in map space)"""
+    P = Prop('CableRun'); vs = [V(*p) for p in pts]
+    for off in (-.25, 0, .25):
+        P.add(tube([v + V(0, off, 0) for v in vs], r, 4, False, False), CANV(.24))
+    for a, b in zip(vs, vs[1:]):
+        L = (b - a).length
+        for k in range(1, int(L / 3)):
+            q = a.lerp(b, k * 3 / L); P.add(at(cyl(.22, .5, 6), q + V(0, -.25, 0)), PAPER(.82))
+    return P
+
+
+def vault_plinth():
+    """the raised tiled floor in the middle of the suite where the Vault Cell stands (loop round it): two steps,
+    brass nosing, a cable trench grate; 14 x 14, top 1.0"""
+    P = Prop('VaultPlinth')
+    bx(P, (16, .5, 16), (0, .25, 0), TILE(.7)); bx(P, (14, .5, 14), (0, .75, 0), TILE(.78))
+    for (w, y) in ((16, .5), (14, 1.0)):
+        for (cx, cz, ww, dd) in ((0, -w / 2, w, .15), (0, w / 2, w, .15), (-w / 2, 0, .15, w), (w / 2, 0, .15, w)): bx(P, (ww + .1, .08, dd + .1), (cx, y - .02, cz), BRASS(.5), 0)
+    for k in range(int(14 / 2)): P.add(quad(2, 2, 'y', 1.006, -6 + k * 2, 0), TILE(.68)) if k % 2 else None
+    bx(P, (1.2, .06, 6.0), (0, 1.02, -4.0), IRON(.25))
+    return P
+
+
+# ------------------------------------------------------------------ morgue + generator
+def drawer_bank(cols=4, rows=3):
+    """morgue body-drawer wall (wall prop): steel cabinet face, cols x rows square doors with latch handles + card
+    holders, one drawer pulled out (empty tray) - zombie spawn doors are hooks"""
+    P = Prop('DrawerBank%dx%d' % (cols, rows)); w, h = 3.2, 2.8; W, H = cols * w, rows * h + .6
+    bx(P, (W + .4, H + .4, 7.5), (0, (H + .4) / 2, -3.75), STEEL(.46))
+    for i in range(cols):
+        for j in range(rows):
+            x = -W / 2 + (i + .5) * w; y = .5 + (j + .5) * h; out = (i == 1 and j == 0)
+            if out:
+                bx(P, (w - .4, h - .4, .1), (x, y, -7.55), IRON(.12)); bx(P, (w - .5, .2, 6.0), (x, y - .6, -10.5), STEEL(.66)); bx(P, (w - .3, h - .3, .2), (x, y, -13.55), STEEL(.56))
+            else:
+                bx(P, (w - .3, h - .3, .15), (x, y, -7.6), STEEL(.56, i + j))
+                bx(P, (.9, .2, .25), (x, y + .5, -7.75), STEEL(.72)); bx(P, (.6, .4, .03), (x - .7, y - .6, -7.69), PAPER(.82))
+    return P
+
+
+def autopsy_table():
+    """porcelain autopsy table: drain lip all round, a drain hole, central pedestal, a hanging scale beside on a stand"""
+    P = Prop('AutopsyTable'); L, W = 7.0, 2.8
+    P.add(at(lathe([(1.0, 0), (1.0, .3), (.4, .5), (.4, 2.7), (.9, 3.0), (0, 3.1)], 8), (0, 0, 0)), PAPER(.8))
+    bx(P, (W, .3, L), (0, 3.2, 0), PAPER(.86), .08)
+    for (cx, cz, w, d) in ((0, -L / 2, W, .2), (0, L / 2, W, .2), (-W / 2, 0, .2, L), (W / 2, 0, .2, L)): bx(P, (w, .35, d), (cx, 3.5, cz), PAPER(.84), .04)
+    P.add(at(cyl(.2, .02, 8), (0, 3.36, L / 2 - .6)), IRON(.1))
+    bx(P, (.15, 6.6, .15), (W / 2 + 1.2, 3.3, -2.0), STEEL(.55)); bx(P, (1.2, .15, .15), (W / 2 + .7, 6.5, -2.0), STEEL(.55))
+    P.add(at(cyl(.5, .2, 12), (W / 2 + .2, 5.6, -2.0), (90, 0, 0)), BRASS(.5)); P.add(at(lathe([(0, 0), (.7, .05), (.8, .25)], 10), (W / 2 + .2, 4.3, -2.0)), STEEL(.7))
+    for k in range(3): P.add(tube([V(W / 2 + .2, 5.1, -2.0), V(W / 2 + .2 + math.cos(k * 2.1) * .7, 4.5, -2.0 + math.sin(k * 2.1) * .7)], .02, 3, False, False), STEEL(.5))
+    return P
+
+
+def generator():
+    """diesel generator set on a concrete plinth: engine block, radiator grille end, alternator drum, exhaust riser,
+    control box with the 3 fuse slots (fuse hook), fly-wheel guard; the power switch is a hook"""
+    P = Prop('Generator'); L = 12.0
+    bx(P, (L + 1, 1.0, 5.6), (0, .5, 0), CONC(.46))
+    bx(P, (6.0, 4.0, 3.6), (-2.0, 3.0, 0), PAINT(.32), .15); bx(P, (5.4, .6, 3.0), (-2.0, 5.3, 0), PAINT(.28), .1)
+    for k in range(6): cy(P, .35, .6, (-4.2 + k * .9, 5.6, 0), IRON(.3), 8)
+    bx(P, (1.4, 4.6, 4.4), (-5.6, 3.3, 0), IRON(.3)); [bx(P, (.06, 4.0, 3.8), (-6.33, 3.3, -1.8 + i * .4), IRON(.18), 0) for i in range(10)]
+    P.add(at(cyl(1.7, 4.0, 14, 0, None, 0), (1.2, 2.9, 0), (0, 0, -90)), PAINT(.38), True)
+    P.add(at(cyl(2.0, .6, 14, 0, None, 0), (3.4, 2.9, 0), (0, 0, -90)), IRON(.34))
+    P.add(tube([V(-3.5, 5.6, 1.2), V(-3.5, 7.0, 1.2), V(-3.5, 9.0, 2.0), V(-3.5, 14.0, 2.0)], .45, 8, False, False), IRON(.24))
+    bx(P, (2.4, 3.2, 1.2), (4.6, 3.2, -2.4), PAINT(.42)); [P.add(at(cyl(.3, .15, 10), (4.0 + k * .6, 4.1, -3.05), (90, 0, 0)), BRASS(.5)) for k in range(2)]
+    for k in range(3): bx(P, (.4, .8, .2), (3.9 + k * .7, 2.8, -3.05), PAPER(.2)); bx(P, (.28, .6, .1), (3.9 + k * .7, 2.8, -3.18), IRON(.1))
+    return P
+
+
+def day_tank():
+    P = Prop('DayTank')
+    for x in (-1.6, 1.6): bx(P, (.3, 4.0, .3), (x, 2.0, -1.0), IRON(.34)); bx(P, (.3, 4.0, .3), (x, 2.0, 1.0), IRON(.34))
+    P.add(at(cyl(1.4, 5.0, 12, 0, None, -2.5), (0, 5.4, 0), (0, 0, 90)), PAINT(.36), True)
+    cy(P, .3, .4, (0, 6.8, 0), BRASS(.45), 8); cy(P, .15, 5.0, (1.0, 0, 1.2), IRON(.35), 6)
+    return P
+
+
+# ------------------------------------------------------------------ Sub-Level B
+def cell_gate(W=10.0, H=12.0, seed=0):
+    """heavy iron cell gate (Sub-Level B): riveted frame, square bars, cross straps, a hinge side; bent bars on one"""
+    P = Prop('CellGate%d_s%d' % (int(W), seed)); rng = random.Random(seed)
+    for x in (-W / 2, W / 2): bx(P, (.6, H, .6), (x, H / 2, 0), IRON(.3))
+    bx(P, (W + .6, .6, .6), (0, H - .3, 0), IRON(.3))
+    for y in (2.0, 6.0, 9.5): bx(P, (W, .35, .25), (0, y, 0), IRON(.36))
+    n = int(W / .7); bent = rng.randint(2, n - 3)
+    for k in range(1, n):
+        x = -W / 2 + k * W / n
+        if k in (bent, bent + 1): P.add(tube([V(x, 0, 0), V(x, 3.0, 0), V(x + (k - bent - .5) * 1.4, 4.5, -.5), V(x, 6.5, 0), V(x, H - .5, 0)], .1, 4, False, False), IRON(.42))
+        else: bx(P, (.16, H - .6, .16), (x, (H - .6) / 2, 0), IRON(.42), 0)
+    return P
+
+
+def vault_door():
+    """the round vault door to Map 3 (hero, ~20 across): a stepped concrete surround, a thick steel door disc with a
+    brass locking ring of 12 bolts, a central spoked wheel, hinge block; set in the north wall (back on z 0)"""
+    P = Prop('VaultDoor'); R = 10.0
+    P.add(at(lathe([(R + 3.0, 0), (R + 3.0, .8), (R + 1.6, 1.2), (R + 1.4, 2.0)], 32), (0, R + 1.0, 0), (-90, 0, 0)), CONC(.5))
+    P.add(at(lathe([(0, 0), (R, 0), (R, 1.4), (R - .6, 2.0), (R - 1.6, 2.1), (R - 2.0, 2.6), (2.0, 2.7), (0, 2.8)], 32), (0, R + 1.0, -.6), (-90, 0, 0)), STEEL(.5), True)
+    P.add(at(ring_tube(V(0, 0, 0), R - 1.0, .35, 32, 6), (0, R + 1.0, -2.7), (90, 0, 0)), BRASS(.45))
+    for k in range(12):
+        t = k * math.tau / 12; P.add(at(cyl(.5, 1.6, 8), (math.cos(t) * (R - .4), R + 1.0 + math.sin(t) * (R - .4), -1.6), (90, 0, 0)), STEEL(.66))
+    P.add(at(ring_tube(V(0, 0, 0), 2.6, .3, 20, 6), (0, R + 1.0, -3.8), (90, 0, 0)), STEEL(.62))
+    for k in range(6):
+        t = k * math.tau / 6; P.add(tube([V(0, R + 1.0, -3.6), V(math.cos(t) * 2.6, R + 1.0 + math.sin(t) * 2.6, -3.8)], .2, 5, False, False), STEEL(.6))
+    P.add(at(cyl(.8, 1.4, 12), (0, R + 1.0, -2.5), (90, 0, 0)), BRASS(.5))
+    bx(P, (2.6, 6.0, 2.4), (R + .8, R + 1.0, -1.4), STEEL(.42), .1)
+    bx(P, (2 * R + 8, 1.0, 4.0), (0, .5, -2.0), CONC(.4))
+    return P

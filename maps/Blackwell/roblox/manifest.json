@@ -1407,22 +1407,22 @@
    "parts": [
     {
      "name": "Bookcase_s50",
-     "tris": 600,
+     "tris": 598,
      "size": [
-      10.05,
-      7.3,
-      4.9
+      6.5,
+      2.07,
+      9.49
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 600,
+   "tris": 598,
    "collision": "box",
    "size": [
-    10.05,
-    7.3,
-    4.9
+    6.5,
+    2.07,
+    9.49
    ]
   },
   "Bookcase_s64": {
@@ -11387,7 +11387,7 @@
    "size": [
     20.0,
     8.25,
-    17.0
+    27.0
    ]
   },
   {
@@ -11397,7 +11397,7 @@
    "size": [
     21.2,
     0.8,
-    17.6
+    27.6
    ]
   },
   {
@@ -11407,7 +11407,7 @@
    "size": [
     20.3,
     10.25,
-    17.15
+    27.15
    ]
   },
   {
@@ -11491,32 +11491,32 @@
    ]
   },
   {
-   "name": "GardenWall58_s84_brick_0",
+   "name": "GardenWall56_s82_brick_0",
    "group": "Static",
    "tris": 84,
    "size": [
     2.6,
     12.9,
-    59.2
+    57.6
    ]
   },
   {
-   "name": "GardenWall58_s84_concrete_0",
+   "name": "GardenWall56_s82_concrete_0",
    "group": "Static",
    "tris": 64,
    "size": [
     2.6,
     13.5,
-    58.6
+    57.0
    ]
   },
   {
-   "name": "GardenWall58_s84_hedge_0",
+   "name": "GardenWall56_s82_hedge_0",
    "group": "Static",
    "tris": 120,
    "size": [
     2.1,
-    1.3,
+    1.28,
     48.7
    ]
   },

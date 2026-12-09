@@ -10,8 +10,9 @@
 -- Idempotent: the Colliders folder is rebuilt every run.
 -- run as a :Clone() (fresh require), so siblings are found from the Build folder, not script.Parent
 local Build = script.Parent or game:GetService("ServerScriptService").Server.Build
-local Colliders = require((Build :: any).BlackwellColliders)
-local Colours = require((Build :: any).BlackwellColours)
+-- clones too: a plain require returns the cached copy from an earlier run in the same Studio session (stale rows)
+local Colliders = require((Build :: any).BlackwellColliders:Clone())
+local Colours = require((Build :: any).BlackwellColours:Clone())
 
 local M = {}
 

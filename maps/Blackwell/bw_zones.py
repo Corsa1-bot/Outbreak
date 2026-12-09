@@ -172,7 +172,7 @@ def z2_chapel():
 # ------------------------------------------------------------------ Z3 garden + front drive
 def z3_garden():
     it = []; gx0, gx1, gz0, gz1 = PN.GARDEN; cx, cz = (gx0 + 10 + gx1) / 2, (gz0 + gz1) / 2       # cross centred east of the hall strip
-    for (x, z, L, rot) in ((gx0, (gz0 - 1 - 35.0) / 2, -35.0 - gz0 + 1, 90),   # W run stops short of the hall front (its side door)
+    for (x, z, L, rot) in ((gx0, (gz0 - 1 - 36.6) / 2, -36.6 - gz0 + 1, 90),   # end pier (1.3) stops at -35.3, clear of the door   # W run stops short of the hall front (its side door)
                           ((gx0 + 93.7) / 2, gz0, 93.7 - gx0 + 1, 0), ((106.3 + gx1) / 2, gz0, gx1 - 106.3 + 1, 0), (gx1, (gz0 + gz1) / 2, gz1 - gz0 + 2, 90)):
         wl = C.garden_wall(L, 12, int(L + x)); placed(wl, (x, GY, z), (0, rot, 0)); it.append(static(wl))
     gate = C.iron_gate(8, 10); it.append(Item(gate, 'door', (100, GY, gz0), (0, 180, 0), 'boarded gate: zombies climb over (spawn behind)'))
@@ -357,7 +357,7 @@ def z6_upper():
     for k, x in enumerate((44, 60)): it.append(W(A.bookcase(30 + k), 'library', 'N', x))
     for k, z in enumerate((60, 74)): it.append(W(A.bookcase(40 + k), 'library', 'W', z))
     it.append(prop(A.card_catalogue(), (60, F2, 58), 180)); it.append(prop(A.desk(5), (56, F2, 70), 90)); it.append(prop(A.office_chair(6), (53.4, F2, 70), -90))
-    it.append(loose(A.bookcase(50, 6, 9, back=True), (49.5, F2, 64), (0, 30, 84), 'toppled bookcase')); it.append(prop(HP.book_spill(1), (51.5, F2, 61.5), 30))
+    it.append(loose(A.bookcase(50, 6, 9, back=True), (49.5, F2, 64), (-88, 0, 0), 'toppled bookcase, flat on its face')); it.append(prop(HP.book_spill(1), (49.5, F2, 66.4), 180))
     for x in (46, 62):                                                   # free-standing stacks, back to back
         it.append(prop(A.bookcase(64), (x, F2, 76.92), 0)); it.append(prop(A.bookcase(67), (x, F2, 77.08), 180))
     it += lamp_row('library', 'pendant', 16)

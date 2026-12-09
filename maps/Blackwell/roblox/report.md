@@ -6,7 +6,7 @@
 | Placed props | 497 (646 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 447 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 229,589 | hard budget 230,000 (--budget) |
+| Total placed tris | 229,587 | hard budget 230,000 (--budget) |
 | Largest prop | VaultDoor (1574 tris) | <= 20000 per MeshPart |
 | Footprint | x -127..162, z -150..131 | keep under 2,048 from origin for float precision comfort |
 | Palette | Blackwell_Palette.png | <= 1024 px |
@@ -64,7 +64,7 @@
 | Bookcase_s31 | box | 630 |
 | Bookcase_s40 | box | 582 |
 | Bookcase_s41 | box | 626 |
-| Bookcase_s50 | box | 600 |
+| Bookcase_s50 | box | 598 |
 | Bookcase_s64 | box | 504 |
 | Bookcase_s64_v2 | box | 502 |
 | Bookcase_s67 | box | 544 |

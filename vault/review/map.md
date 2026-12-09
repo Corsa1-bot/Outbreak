@@ -45,3 +45,4 @@ D. World
 ## Walk (for what scripts can't judge)
 Walk with Humanoid:MoveTo between waypoints (every doorway, stair, aisle, alley; not reached in 6 s = BLOCKED). At each stop (~12 studs, room centres, buyables, power): eye height, 4 yaws + down 35 + up 30; camera pinned with BindToRenderStep, RequestStreamAroundAsync first.
 - Thresholds: no kerb or lip over 0.3 across any doorway, inside or out (walk the threshold line, measure the step).
+- Boundary walls: every wall end meets a facade or another wall (sweep a 1.5-wide box along the joint); a fix that moves a wall end re-sweeps it.

@@ -172,7 +172,9 @@ def z2_chapel():
 # ------------------------------------------------------------------ Z3 garden + front drive
 def z3_garden():
     it = []; gx0, gx1, gz0, gz1 = PN.GARDEN; cx, cz = (gx0 + 10 + gx1) / 2, (gz0 + gz1) / 2       # cross centred east of the hall strip
-    for (x, z, L, rot) in ((gx0, (gz0 - 1 - 36.6) / 2, -36.6 - gz0 + 1, 90),   # end pier (1.3) stops at -35.3, clear of the door   # W run stops short of the hall front (its side door)
+    # W run: 0.9 west of the line so its end pier (1.3) clears the hall side door jamb (x 26.5), and running up to the
+    # facade plinth (pier face z -33.1) - a gap there let players walk round both the door and the gate (review r5)
+    for (x, z, L, rot) in ((gx0 - .9, (gz0 - 1 - 34.4) / 2, -34.4 - gz0 + 1, 90),
                           ((gx0 + 93.7) / 2, gz0, 93.7 - gx0 + 1, 0), ((106.3 + gx1) / 2, gz0, gx1 - 106.3 + 1, 0), (gx1, (gz0 + gz1) / 2, gz1 - gz0 + 2, 90)):
         wl = C.garden_wall(L, 12, int(L + x)); placed(wl, (x, GY, z), (0, rot, 0)); it.append(static(wl))
     gate = C.iron_gate(8, 10); it.append(Item(gate, 'door', (100, GY, gz0), (0, 180, 0), 'boarded gate: zombies climb over (spawn behind)'))

@@ -865,9 +865,9 @@
      "name": "Barricade_s1",
      "tris": 204,
      "size": [
-      8.57,
-      6.68,
-      4.08
+      8.9,
+      4.45,
+      2.66
      ],
      "glow": null,
      "color": null
@@ -876,9 +876,9 @@
    "tris": 204,
    "collision": "box",
    "size": [
-    8.57,
-    6.68,
-    4.08
+    8.9,
+    4.45,
+    2.66
    ]
   },
   "BatteryLamp": {
@@ -1497,20 +1497,20 @@
      "name": "Bulkhead",
      "tris": 72,
      "size": [
-      1.2,
-      0.89,
-      1.16
+      1.5,
+      0.51,
+      1.0
      ],
      "glow": null,
      "color": null
     },
     {
      "name": "Bulkhead_Glow_bulk",
-     "tris": 48,
+     "tris": 12,
      "size": [
-      0.8,
-      0.84,
-      0.69
+      1.15,
+      0.16,
+      0.66
      ],
      "glow": "bulk",
      "color": [
@@ -1520,123 +1520,12 @@
      ]
     }
    ],
-   "tris": 120,
+   "tris": 84,
    "collision": "none",
    "size": [
-    1.2,
-    0.89,
-    1.16
-   ]
-  },
-  "Bulkhead_v10": {
-   "parts": [
-    {
-     "name": "Bulkhead_v10",
-     "tris": 72,
-     "size": [
-      1.2,
-      0.88,
-      1.16
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "Bulkhead_v10_Glow_bulk",
-     "tris": 48,
-     "size": [
-      0.8,
-      0.84,
-      0.69
-     ],
-     "glow": "bulk",
-     "color": [
-      242,
-      231,
-      184
-     ]
-    }
-   ],
-   "tris": 120,
-   "collision": "none",
-   "size": [
-    1.2,
-    0.88,
-    1.16
-   ]
-  },
-  "Bulkhead_v11": {
-   "parts": [
-    {
-     "name": "Bulkhead_v11",
-     "tris": 72,
-     "size": [
-      1.2,
-      0.88,
-      1.16
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "Bulkhead_v11_Glow_bulk",
-     "tris": 48,
-     "size": [
-      0.8,
-      0.84,
-      0.69
-     ],
-     "glow": "bulk",
-     "color": [
-      242,
-      231,
-      184
-     ]
-    }
-   ],
-   "tris": 120,
-   "collision": "none",
-   "size": [
-    1.2,
-    0.88,
-    1.16
-   ]
-  },
-  "Bulkhead_v12": {
-   "parts": [
-    {
-     "name": "Bulkhead_v12",
-     "tris": 72,
-     "size": [
-      1.2,
-      0.88,
-      1.16
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "Bulkhead_v12_Glow_bulk",
-     "tris": 48,
-     "size": [
-      0.8,
-      0.84,
-      0.69
-     ],
-     "glow": "bulk",
-     "color": [
-      242,
-      231,
-      184
-     ]
-    }
-   ],
-   "tris": 120,
-   "collision": "none",
-   "size": [
-    1.2,
-    0.88,
-    1.16
+    1.5,
+    0.51,
+    1.0
    ]
   },
   "Bulkhead_v2": {
@@ -1645,20 +1534,20 @@
      "name": "Bulkhead_v2",
      "tris": 72,
      "size": [
-      1.2,
-      0.89,
-      1.16
+      1.5,
+      0.51,
+      1.0
      ],
      "glow": null,
      "color": null
     },
     {
      "name": "Bulkhead_v2_Glow_bulk",
-     "tris": 48,
+     "tris": 12,
      "size": [
-      0.8,
-      0.84,
-      0.69
+      1.15,
+      0.16,
+      0.66
      ],
      "glow": "bulk",
      "color": [
@@ -1668,12 +1557,12 @@
      ]
     }
    ],
-   "tris": 120,
+   "tris": 84,
    "collision": "none",
    "size": [
-    1.2,
-    0.89,
-    1.16
+    1.5,
+    0.51,
+    1.0
    ]
   },
   "Bulkhead_v3": {
@@ -1682,20 +1571,20 @@
      "name": "Bulkhead_v3",
      "tris": 72,
      "size": [
-      1.2,
-      0.89,
-      1.16
+      1.5,
+      0.51,
+      1.0
      ],
      "glow": null,
      "color": null
     },
     {
      "name": "Bulkhead_v3_Glow_bulk",
-     "tris": 48,
+     "tris": 12,
      "size": [
-      0.8,
-      0.84,
-      0.69
+      1.15,
+      0.16,
+      0.66
      ],
      "glow": "bulk",
      "color": [
@@ -1705,234 +1594,12 @@
      ]
     }
    ],
-   "tris": 120,
+   "tris": 84,
    "collision": "none",
    "size": [
-    1.2,
-    0.89,
-    1.16
-   ]
-  },
-  "Bulkhead_v4": {
-   "parts": [
-    {
-     "name": "Bulkhead_v4",
-     "tris": 72,
-     "size": [
-      1.2,
-      0.89,
-      1.16
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "Bulkhead_v4_Glow_bulk",
-     "tris": 48,
-     "size": [
-      0.8,
-      0.84,
-      0.69
-     ],
-     "glow": "bulk",
-     "color": [
-      242,
-      231,
-      184
-     ]
-    }
-   ],
-   "tris": 120,
-   "collision": "none",
-   "size": [
-    1.2,
-    0.89,
-    1.16
-   ]
-  },
-  "Bulkhead_v5": {
-   "parts": [
-    {
-     "name": "Bulkhead_v5",
-     "tris": 72,
-     "size": [
-      1.2,
-      0.89,
-      1.16
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "Bulkhead_v5_Glow_bulk",
-     "tris": 48,
-     "size": [
-      0.8,
-      0.84,
-      0.69
-     ],
-     "glow": "bulk",
-     "color": [
-      242,
-      231,
-      184
-     ]
-    }
-   ],
-   "tris": 120,
-   "collision": "none",
-   "size": [
-    1.2,
-    0.89,
-    1.16
-   ]
-  },
-  "Bulkhead_v6": {
-   "parts": [
-    {
-     "name": "Bulkhead_v6",
-     "tris": 72,
-     "size": [
-      1.2,
-      0.89,
-      1.16
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "Bulkhead_v6_Glow_bulk",
-     "tris": 48,
-     "size": [
-      0.8,
-      0.84,
-      0.69
-     ],
-     "glow": "bulk",
-     "color": [
-      242,
-      231,
-      184
-     ]
-    }
-   ],
-   "tris": 120,
-   "collision": "none",
-   "size": [
-    1.2,
-    0.89,
-    1.16
-   ]
-  },
-  "Bulkhead_v7": {
-   "parts": [
-    {
-     "name": "Bulkhead_v7",
-     "tris": 72,
-     "size": [
-      1.2,
-      0.89,
-      1.16
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "Bulkhead_v7_Glow_bulk",
-     "tris": 48,
-     "size": [
-      0.8,
-      0.84,
-      0.69
-     ],
-     "glow": "bulk",
-     "color": [
-      242,
-      231,
-      184
-     ]
-    }
-   ],
-   "tris": 120,
-   "collision": "none",
-   "size": [
-    1.2,
-    0.89,
-    1.16
-   ]
-  },
-  "Bulkhead_v8": {
-   "parts": [
-    {
-     "name": "Bulkhead_v8",
-     "tris": 72,
-     "size": [
-      1.2,
-      0.89,
-      1.16
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "Bulkhead_v8_Glow_bulk",
-     "tris": 48,
-     "size": [
-      0.8,
-      0.84,
-      0.69
-     ],
-     "glow": "bulk",
-     "color": [
-      242,
-      231,
-      184
-     ]
-    }
-   ],
-   "tris": 120,
-   "collision": "none",
-   "size": [
-    1.2,
-    0.89,
-    1.16
-   ]
-  },
-  "Bulkhead_v9": {
-   "parts": [
-    {
-     "name": "Bulkhead_v9",
-     "tris": 72,
-     "size": [
-      1.2,
-      0.88,
-      1.16
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "Bulkhead_v9_Glow_bulk",
-     "tris": 48,
-     "size": [
-      0.8,
-      0.84,
-      0.69
-     ],
-     "glow": "bulk",
-     "color": [
-      242,
-      231,
-      184
-     ]
-    }
-   ],
-   "tris": 120,
-   "collision": "none",
-   "size": [
-    1.2,
-    0.88,
-    1.16
+    1.5,
+    0.51,
+    1.0
    ]
   },
   "CardCatalogue": {
@@ -3087,10 +2754,10 @@
     2.52
    ]
   },
-  "Gurney_s4": {
+  "Gurney_s30": {
    "parts": [
     {
-     "name": "Gurney_s4",
+     "name": "Gurney_s30",
      "tris": 220,
      "size": [
       2.52,
@@ -3109,202 +2776,202 @@
     6.72
    ]
   },
-  "Hedge10_s11": {
-   "parts": [
-    {
-     "name": "Hedge10_s11",
-     "tris": 138,
-     "size": [
-      11.74,
-      4.25,
-      3.21
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 138,
-   "collision": "hull",
-   "size": [
-    11.74,
-    4.25,
-    3.21
-   ]
-  },
-  "Hedge10_s13": {
-   "parts": [
-    {
-     "name": "Hedge10_s13",
-     "tris": 142,
-     "size": [
-      11.47,
-      4.46,
-      3.24
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 142,
-   "collision": "hull",
-   "size": [
-    11.47,
-    4.46,
-    3.24
-   ]
-  },
-  "Hedge10_s33": {
-   "parts": [
-    {
-     "name": "Hedge10_s33",
-     "tris": 144,
-     "size": [
-      11.43,
-      4.23,
-      3.32
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 144,
-   "collision": "hull",
-   "size": [
-    11.43,
-    4.23,
-    3.32
-   ]
-  },
   "Hedge26_s10": {
    "parts": [
     {
      "name": "Hedge26_s10",
-     "tris": 288,
+     "tris": 244,
      "size": [
-      29.03,
-      4.51,
-      3.26
+      26.1,
+      4.21,
+      3.45
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 288,
+   "tris": 244,
    "collision": "hull",
    "size": [
-    29.03,
-    4.51,
-    3.26
+    26.1,
+    4.21,
+    3.45
    ]
   },
   "Hedge26_s11": {
    "parts": [
     {
      "name": "Hedge26_s11",
-     "tris": 290,
+     "tris": 276,
      "size": [
-      28.14,
-      4.39,
-      3.35
+      26.1,
+      4.31,
+      3.45
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 290,
+   "tris": 276,
    "collision": "hull",
    "size": [
-    28.14,
-    4.39,
-    3.35
+    26.1,
+    4.31,
+    3.45
    ]
   },
   "Hedge26_s12": {
    "parts": [
     {
      "name": "Hedge26_s12",
-     "tris": 290,
+     "tris": 276,
      "size": [
-      28.01,
-      4.18,
-      3.65
+      26.1,
+      4.26,
+      3.45
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 290,
+   "tris": 276,
    "collision": "hull",
    "size": [
-    28.01,
-    4.18,
-    3.65
+    26.1,
+    4.26,
+    3.45
    ]
   },
   "Hedge26_s31": {
    "parts": [
     {
      "name": "Hedge26_s31",
-     "tris": 286,
+     "tris": 244,
      "size": [
-      27.83,
-      4.43,
-      3.39
+      26.1,
+      4.27,
+      3.45
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 286,
+   "tris": 244,
    "collision": "hull",
    "size": [
-    27.83,
-    4.43,
-    3.39
+    26.1,
+    4.27,
+    3.45
    ]
   },
   "Hedge26_s32": {
    "parts": [
     {
      "name": "Hedge26_s32",
-     "tris": 292,
+     "tris": 244,
      "size": [
-      28.44,
-      4.61,
-      3.49
+      26.1,
+      4.24,
+      3.45
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 292,
+   "tris": 244,
    "collision": "hull",
    "size": [
-    28.44,
-    4.61,
-    3.49
+    26.1,
+    4.24,
+    3.45
    ]
   },
   "Hedge26_s9": {
    "parts": [
     {
      "name": "Hedge26_s9",
-     "tris": 294,
+     "tris": 244,
      "size": [
-      28.26,
-      4.29,
-      3.19
+      26.1,
+      4.3,
+      3.28
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 294,
+   "tris": 244,
    "collision": "hull",
    "size": [
-    28.26,
-    4.29,
-    3.19
+    26.1,
+    4.3,
+    3.28
+   ]
+  },
+  "Hedge9_s11": {
+   "parts": [
+    {
+     "name": "Hedge9_s11",
+     "tris": 136,
+     "size": [
+      9.5,
+      4.23,
+      3.28
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 136,
+   "collision": "hull",
+   "size": [
+    9.5,
+    4.23,
+    3.28
+   ]
+  },
+  "Hedge9_s13": {
+   "parts": [
+    {
+     "name": "Hedge9_s13",
+     "tris": 104,
+     "size": [
+      9.5,
+      4.27,
+      3.3
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 104,
+   "collision": "hull",
+   "size": [
+    9.5,
+    4.27,
+    3.3
+   ]
+  },
+  "Hedge9_s33": {
+   "parts": [
+    {
+     "name": "Hedge9_s33",
+     "tris": 104,
+     "size": [
+      9.5,
+      4.2,
+      3.28
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 104,
+   "collision": "hull",
+   "size": [
+    9.5,
+    4.2,
+    3.28
    ]
   },
   "HydroPanel": {
@@ -3615,28 +3282,6 @@
     7.28
    ]
   },
-  "IronBed_s31": {
-   "parts": [
-    {
-     "name": "IronBed_s31",
-     "tris": 382,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 382,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
   "IronBed_s32": {
    "parts": [
     {
@@ -3901,28 +3546,6 @@
     7.28
    ]
   },
-  "IronBed_s80": {
-   "parts": [
-    {
-     "name": "IronBed_s80",
-     "tris": 370,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 370,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
   "IronBed_s_42": {
    "parts": [
     {
@@ -4059,9 +3682,9 @@
    "parts": [
     {
      "name": "IronFence20_s0",
-     "tris": 384,
+     "tris": 368,
      "size": [
-      20.28,
+      20.14,
       8.4,
       1.7
      ],
@@ -4069,10 +3692,10 @@
      "color": null
     }
    ],
-   "tris": 384,
+   "tris": 368,
    "collision": "box",
    "size": [
-    20.28,
+    20.14,
     8.4,
     1.7
    ]
@@ -4539,28 +4162,6 @@
     2.17
    ]
   },
-  "MedCart_s5": {
-   "parts": [
-    {
-     "name": "MedCart_s5",
-     "tris": 398,
-     "size": [
-      2.67,
-      3.74,
-      2.17
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 398,
-   "collision": "hull",
-   "size": [
-    2.67,
-    3.74,
-    2.17
-   ]
-  },
   "NoticeBoard_s1": {
    "parts": [
     {
@@ -4589,9 +4190,9 @@
      "name": "NursesStation",
      "tris": 1256,
      "size": [
-      13.4,
+      10.4,
       5.6,
-      13.07
+      10.15
      ],
      "glow": null,
      "color": null
@@ -4600,9 +4201,9 @@
    "tris": 1256,
    "collision": "precise",
    "size": [
-    13.4,
+    10.4,
     5.6,
-    13.07
+    10.15
    ]
   },
   "OldTV": {
@@ -7544,17 +7145,17 @@
  },
  "static": [
   {
-   "name": "ElevShaft_0",
+   "name": "ElevShaft_iron_0",
    "group": "Static",
-   "tris": 14848,
+   "tris": 4320,
    "size": [
-    14.71,
-    51.55,
-    12.66
+    14.52,
+    51.35,
+    11.2
    ]
   },
   {
-   "name": "ElevShaft_Glow_spark_0",
+   "name": "ElevShaft_iron_Glow_spark_0",
    "group": "Static",
    "tris": 12,
    "size": [
@@ -7564,29 +7165,149 @@
    ]
   },
   {
-   "name": "ElevCar_0",
+   "name": "ElevShaft_brass_0",
    "group": "Static",
-   "tris": 5964,
+   "tris": 10398,
    "size": [
-    14.43,
-    11.21,
-    21.82
+    13.02,
+    47.15,
+    12.66
    ]
   },
   {
-   "name": "HallWalls_0",
+   "name": "ElevShaft_steel_0",
    "group": "Static",
-   "tris": 9628,
+   "tris": 72,
+   "size": [
+    9.44,
+    49.2,
+    4.98
+   ]
+  },
+  {
+   "name": "ElevShaft_concrete_0",
+   "group": "Static",
+   "tris": 58,
+   "size": [
+    10.5,
+    3.4,
+    10.5
+   ]
+  },
+  {
+   "name": "ElevCar_plaster_0",
+   "group": "Static",
+   "tris": 268,
+   "size": [
+    13.06,
+    7.34,
+    11.2
+   ]
+  },
+  {
+   "name": "ElevCar_oak_0",
+   "group": "Static",
+   "tris": 346,
+   "size": [
+    8.73,
+    5.52,
+    9.43
+   ]
+  },
+  {
+   "name": "ElevCar_iron_0",
+   "group": "Static",
+   "tris": 2782,
+   "size": [
+    12.44,
+    11.21,
+    20.57
+   ]
+  },
+  {
+   "name": "ElevCar_brass_0",
+   "group": "Static",
+   "tris": 1350,
+   "size": [
+    9.44,
+    7.33,
+    15.94
+   ]
+  },
+  {
+   "name": "ElevCar_steel_0",
+   "group": "Static",
+   "tris": 1168,
+   "size": [
+    9.84,
+    10.32,
+    12.81
+   ]
+  },
+  {
+   "name": "ElevCar_concrete_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    3.23,
+    1.06,
+    3.11
+   ]
+  },
+  {
+   "name": "ElevCar_glass_0",
+   "group": "Static",
+   "tris": 38,
+   "size": [
+    10.6,
+    5.76,
+    6.69
+   ]
+  },
+  {
+   "name": "HallWalls_plaster_0",
+   "group": "Static",
+   "tris": 5448,
    "size": [
     72.0,
-    48.02,
+    48.0,
     68.0
    ]
   },
   {
-   "name": "HallFloor_0",
+   "name": "HallWalls_oak_0",
    "group": "Static",
-   "tris": 452,
+   "tris": 2812,
+   "size": [
+    68.0,
+    40.75,
+    64.0
+   ]
+  },
+  {
+   "name": "HallWalls_iron_0",
+   "group": "Static",
+   "tris": 1368,
+   "size": [
+    72.0,
+    46.52,
+    68.0
+   ]
+  },
+  {
+   "name": "HallFloor_plaster_0",
+   "group": "Static",
+   "tris": 72,
+   "size": [
+    62.65,
+    0.01,
+    40.93
+   ]
+  },
+  {
+   "name": "HallFloor_terrazzo_0",
+   "group": "Static",
+   "tris": 318,
    "size": [
     68.06,
     0.53,
@@ -7594,33 +7315,163 @@
    ]
   },
   {
-   "name": "HallSlabs_0",
+   "name": "HallFloor_brass_0",
    "group": "Static",
-   "tris": 7754,
+   "tris": 62,
    "size": [
-    68.0,
-    36.25,
-    64.5
+    62.0,
+    0.01,
+    41.4
    ]
   },
   {
-   "name": "GrandStair_0",
+   "name": "HallSlabs_plaster_0",
    "group": "Static",
-   "tris": 5422,
+   "tris": 792,
+   "size": [
+    68.0,
+    18.84,
+    64.3
+   ]
+  },
+  {
+   "name": "HallSlabs_lino_0",
+   "group": "Static",
+   "tris": 10,
+   "size": [
+    68.0,
+    0.0,
+    64.0
+   ]
+  },
+  {
+   "name": "HallSlabs_oak_0",
+   "group": "Static",
+   "tris": 1536,
    "size": [
     45.0,
-    21.05,
+    20.25,
+    51.0
+   ]
+  },
+  {
+   "name": "HallSlabs_iron_0",
+   "group": "Static",
+   "tris": 5310,
+   "size": [
+    44.24,
+    35.34,
+    50.22
+   ]
+  },
+  {
+   "name": "HallSlabs_brass_0",
+   "group": "Static",
+   "tris": 96,
+   "size": [
+    21.9,
+    16.2,
+    16.9
+   ]
+  },
+  {
+   "name": "HallSlabs_concrete_0",
+   "group": "Static",
+   "tris": 10,
+   "size": [
+    68.0,
+    0.0,
+    64.0
+   ]
+  },
+  {
+   "name": "GrandStair_plaster_0",
+   "group": "Static",
+   "tris": 556,
+   "size": [
+    44.6,
+    17.7,
+    20.65
+   ]
+  },
+  {
+   "name": "GrandStair_terrazzo_0",
+   "group": "Static",
+   "tris": 1082,
+   "size": [
+    44.0,
+    16.02,
+    20.06
+   ]
+  },
+  {
+   "name": "GrandStair_oak_0",
+   "group": "Static",
+   "tris": 1048,
+   "size": [
+    45.0,
+    19.85,
     21.08
    ]
   },
   {
-   "name": "BrokenFlight_0",
+   "name": "GrandStair_iron_0",
    "group": "Static",
-   "tris": 1048,
+   "tris": 2352,
+   "size": [
+    44.24,
+    18.03,
+    18.5
+   ]
+  },
+  {
+   "name": "GrandStair_brass_0",
+   "group": "Static",
+   "tris": 384,
+   "size": [
+    44.0,
+    9.27,
+    12.95
+   ]
+  },
+  {
+   "name": "BrokenFlight_plaster_0",
+   "group": "Static",
+   "tris": 124,
    "size": [
     9.26,
-    20.86,
-    19.55
+    17.94,
+    19.39
+   ]
+  },
+  {
+   "name": "BrokenFlight_terrazzo_0",
+   "group": "Static",
+   "tris": 528,
+   "size": [
+    8.65,
+    16.53,
+    19.37
+   ]
+  },
+  {
+   "name": "BrokenFlight_oak_0",
+   "group": "Static",
+   "tris": 32,
+   "size": [
+    1.18,
+    15.91,
+    18.56
+   ]
+  },
+  {
+   "name": "BrokenFlight_iron_0",
+   "group": "Static",
+   "tris": 364,
+   "size": [
+    1.12,
+    17.48,
+    18.2
    ]
   },
   {
@@ -7634,19 +7485,69 @@
    ]
   },
   {
-   "name": "Shell_work_0",
+   "name": "Shell_work_plaster_0",
    "group": "Static",
-   "tris": 671,
+   "tris": 2,
    "size": [
-    26.6,
-    17.4,
-    29.9
+    26.0,
+    0.0,
+    28.0
    ]
   },
   {
-   "name": "Shell_adm_0",
+   "name": "Shell_work_paint_0",
    "group": "Static",
-   "tris": 1373,
+   "tris": 156,
+   "size": [
+    26.0,
+    17.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_work_oak_0",
+   "group": "Static",
+   "tris": 240,
+   "size": [
+    24.0,
+    10.7,
+    26.0
+   ]
+  },
+  {
+   "name": "Shell_work_brick_0",
+   "group": "Static",
+   "tris": 132,
+   "size": [
+    26.0,
+    17.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_work_iron_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    16.0,
+    0.07,
+    21.0
+   ]
+  },
+  {
+   "name": "Shell_work_concrete_0",
+   "group": "Static",
+   "tris": 117,
+   "size": [
+    26.6,
+    17.4,
+    28.9
+   ]
+  },
+  {
+   "name": "Shell_adm_plaster_0",
+   "group": "Static",
+   "tris": 430,
    "size": [
     104.0,
     17.0,
@@ -7654,9 +7555,49 @@
    ]
   },
   {
-   "name": "Shell_day_0",
+   "name": "Shell_adm_paint_0",
    "group": "Static",
-   "tris": 871,
+   "tris": 216,
+   "size": [
+    102.0,
+    4.6,
+    10.0
+   ]
+  },
+  {
+   "name": "Shell_adm_lino_0",
+   "group": "Static",
+   "tris": 55,
+   "size": [
+    102.0,
+    1.02,
+    10.0
+   ]
+  },
+  {
+   "name": "Shell_adm_oak_0",
+   "group": "Static",
+   "tris": 576,
+   "size": [
+    102.0,
+    11.7,
+    10.0
+   ]
+  },
+  {
+   "name": "Shell_adm_iron_0",
+   "group": "Static",
+   "tris": 96,
+   "size": [
+    104.0,
+    0.07,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_day_plaster_0",
+   "group": "Static",
+   "tris": 238,
    "size": [
     54.0,
     17.0,
@@ -7664,19 +7605,109 @@
    ]
   },
   {
-   "name": "Shell_porch_0",
+   "name": "Shell_day_oak_0",
    "group": "Static",
-   "tris": 1175,
+   "tris": 597,
+   "size": [
+    52.0,
+    11.7,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_day_iron_0",
+   "group": "Static",
+   "tris": 36,
+   "size": [
+    29.0,
+    0.07,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_porch_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    54.0,
+    0.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_porch_paint_0",
+   "group": "Static",
+   "tris": 420,
+   "size": [
+    54.0,
+    17.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_porch_tile_0",
+   "group": "Static",
+   "tris": 149,
+   "size": [
+    52.0,
+    1.02,
+    20.0
+   ]
+  },
+  {
+   "name": "Shell_porch_brick_0",
+   "group": "Static",
+   "tris": 216,
+   "size": [
+    55.0,
+    17.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_porch_iron_0",
+   "group": "Static",
+   "tris": 136,
+   "size": [
+    23.0,
+    11.52,
+    22.63
+   ]
+  },
+  {
+   "name": "Shell_porch_concrete_0",
+   "group": "Static",
+   "tris": 228,
    "size": [
     56.2,
     17.4,
-    23.9
+    6.2
    ]
   },
   {
-   "name": "Shell_phx_0",
+   "name": "Shell_porch_glass_0",
    "group": "Static",
-   "tris": 644,
+   "tris": 24,
+   "size": [
+    15.0,
+    8.5,
+    0.1
+   ]
+  },
+  {
+   "name": "Shell_phx_plaster_0",
+   "group": "Static",
+   "tris": 26,
+   "size": [
+    12.0,
+    0.9,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_phx_tile_0",
+   "group": "Static",
+   "tris": 344,
    "size": [
     12.0,
     17.0,
@@ -7684,469 +7715,49 @@
    ]
   },
   {
-   "name": "Shell_pharm_0",
+   "name": "Shell_phx_lino_0",
    "group": "Static",
-   "tris": 793,
+   "tris": 34,
    "size": [
-    26.6,
-    17.4,
-    23.9
+    10.21,
+    1.02,
+    36.0
    ]
   },
   {
-   "name": "Shell_rec_0",
+   "name": "Shell_phx_iron_0",
    "group": "Static",
-   "tris": 877,
-   "size": [
-    24.6,
-    17.4,
-    23.9
-   ]
-  },
-  {
-   "name": "Shell_staff_0",
-   "group": "Static",
-   "tris": 568,
-   "size": [
-    38.0,
-    17.0,
-    38.0
-   ]
-  },
-  {
-   "name": "Shell_chapel_0",
-   "group": "Static",
-   "tris": 2281,
-   "size": [
-    32.2,
-    33.4,
-    87.8
-   ]
-  },
-  {
-   "name": "Shell_rear_0",
-   "group": "Static",
-   "tris": 2372,
-   "size": [
-    215.9,
-    34.5,
-    12.6
-   ]
-  },
-  {
-   "name": "Shell_theatre_0",
-   "group": "Static",
-   "tris": 3024,
-   "size": [
-    74.2,
-    33.4,
-    53.9
-   ]
-  },
-  {
-   "name": "Shell_laundry_0",
-   "group": "Static",
-   "tris": 1168,
-   "size": [
-    48.6,
-    17.4,
-    37.9
-   ]
-  },
-  {
-   "name": "Shell_lpassA_0",
-   "group": "Static",
-   "tris": 720,
-   "size": [
-    10.2,
-    17.4,
-    45.9
-   ]
-  },
-  {
-   "name": "Shell_lpassB_0",
-   "group": "Static",
-   "tris": 612,
-   "size": [
-    50.2,
-    17.4,
-    10.2
-   ]
-  },
-  {
-   "name": "Shell_kitchen_0",
-   "group": "Static",
-   "tris": 1224,
-   "size": [
-    49.9,
-    17.4,
-    36.6
-   ]
-  },
-  {
-   "name": "Shell_scrub_0",
-   "group": "Static",
-   "tris": 871,
-   "size": [
-    26.6,
-    17.4,
-    29.9
-   ]
-  },
-  {
-   "name": "Shell_wstair_0",
-   "group": "Static",
-   "tris": 705,
-   "size": [
-    26.0,
-    33.0,
-    24.0
-   ]
-  },
-  {
-   "name": "Shell_iso_0",
-   "group": "Static",
-   "tris": 1852,
-   "size": [
-    74.0,
-    17.0,
-    12.0
-   ]
-  },
-  {
-   "name": "Shell_obsx_0",
-   "group": "Static",
-   "tris": 664,
-   "size": [
-    12.06,
-    17.0,
-    28.0
-   ]
-  },
-  {
-   "name": "Shell_cellN1_0",
-   "group": "Static",
-   "tris": 502,
-   "size": [
-    36.0,
-    17.0,
-    14.0
-   ]
-  },
-  {
-   "name": "Shell_cellN2_0",
-   "group": "Static",
-   "tris": 554,
-   "size": [
-    36.6,
-    17.4,
-    15.9
-   ]
-  },
-  {
-   "name": "Shell_bath_0",
-   "group": "Static",
-   "tris": 471,
-   "size": [
-    26.0,
-    17.0,
-    28.0
-   ]
-  },
-  {
-   "name": "Shell_hydro_0",
-   "group": "Static",
-   "tris": 2049,
-   "size": [
-    26.2,
-    17.4,
-    71.8
-   ]
-  },
-  {
-   "name": "Shell_suite_0",
-   "group": "Static",
-   "tris": 1595,
-   "size": [
-    50.2,
-    31.4,
-    55.8
-   ]
-  },
-  {
-   "name": "Shell_cellS0_0",
-   "group": "Static",
-   "tris": 450,
-   "size": [
-    8.6,
-    17.4,
-    29.9
-   ]
-  },
-  {
-   "name": "Shell_cellS1_0",
-   "group": "Static",
-   "tris": 450,
-   "size": [
-    8.6,
-    17.4,
-    29.9
-   ]
-  },
-  {
-   "name": "Shell_cellS2_0",
-   "group": "Static",
-   "tris": 450,
-   "size": [
-    8.6,
-    17.4,
-    29.9
-   ]
-  },
-  {
-   "name": "Shell_cellS3_0",
-   "group": "Static",
-   "tris": 450,
-   "size": [
-    8.6,
-    17.4,
-    29.9
-   ]
-  },
-  {
-   "name": "Shell_cellS4_0",
-   "group": "Static",
-   "tris": 450,
-   "size": [
-    8.6,
-    17.4,
-    29.9
-   ]
-  },
-  {
-   "name": "Shell_cellS5_0",
-   "group": "Static",
-   "tris": 456,
-   "size": [
-    8.6,
-    17.4,
-    29.9
-   ]
-  },
-  {
-   "name": "Shell_wardA_0",
-   "group": "Static",
-   "tris": 1473,
-   "size": [
-    104.0,
-    17.0,
-    12.0
-   ]
-  },
-  {
-   "name": "Shell_ra1_0",
-   "group": "Static",
-   "tris": 627,
-   "size": [
-    26.2,
-    17.4,
-    23.9
-   ]
-  },
-  {
-   "name": "Shell_ra2_0",
-   "group": "Static",
-   "tris": 591,
-   "size": [
-    24.6,
-    17.4,
-    23.9
-   ]
-  },
-  {
-   "name": "Shell_nurse_0",
-   "group": "Static",
-   "tris": 599,
-   "size": [
-    24.6,
-    17.4,
-    23.9
-   ]
-  },
-  {
-   "name": "Shell_ra3_0",
-   "group": "Static",
-   "tris": 376,
-   "size": [
-    16.6,
-    17.4,
-    23.9
-   ]
-  },
-  {
-   "name": "Shell_ra4_0",
-   "group": "Static",
-   "tris": 376,
-   "size": [
-    16.6,
-    17.4,
-    23.9
-   ]
-  },
-  {
-   "name": "Shell_ra5_0",
-   "group": "Static",
-   "tris": 361,
-   "size": [
-    27.0,
-    17.0,
-    38.0
-   ]
-  },
-  {
-   "name": "Shell_ra6_0",
-   "group": "Static",
-   "tris": 361,
-   "size": [
-    27.0,
-    17.0,
-    38.0
-   ]
-  },
-  {
-   "name": "Shell_slx_0",
-   "group": "Static",
-   "tris": 400,
+   "tris": 48,
    "size": [
     12.0,
-    17.0,
+    0.07,
     38.0
    ]
   },
   {
-   "name": "Shell_ra7_0",
+   "name": "Shell_phx_steel_0",
    "group": "Static",
-   "tris": 347,
+   "tris": 192,
    "size": [
-    19.0,
-    17.0,
-    38.0
+    11.4,
+    11.7,
+    36.0
    ]
   },
   {
-   "name": "Shell_ra8_0",
+   "name": "Shell_pharm_plaster_0",
    "group": "Static",
-   "tris": 347,
+   "tris": 2,
    "size": [
-    19.0,
-    17.0,
-    38.0
+    26.0,
+    0.0,
+    22.0
    ]
   },
   {
-   "name": "Shell_docs_0",
+   "name": "Shell_pharm_paint_0",
    "group": "Static",
-   "tris": 2024,
-   "size": [
-    215.9,
-    17.4,
-    12.6
-   ]
-  },
-  {
-   "name": "Shell_library_0",
-   "group": "Static",
-   "tris": 969,
-   "size": [
-    34.6,
-    17.4,
-    37.9
-   ]
-  },
-  {
-   "name": "Shell_off1_0",
-   "group": "Static",
-   "tris": 805,
-   "size": [
-    30.6,
-    17.4,
-    37.9
-   ]
-  },
-  {
-   "name": "Shell_off2_0",
-   "group": "Static",
-   "tris": 753,
-   "size": [
-    20.6,
-    17.4,
-    37.9
-   ]
-  },
-  {
-   "name": "Shell_headdoc_0",
-   "group": "Static",
-   "tris": 1151,
-   "size": [
-    22.2,
-    17.4,
-    38.2
-   ]
-  },
-  {
-   "name": "Shell_obsroom_0",
-   "group": "Static",
-   "tris": 467,
-   "size": [
-    26.6,
-    17.4,
-    29.9
-   ]
-  },
-  {
-   "name": "Shell_wardB_0",
-   "group": "Static",
-   "tris": 990,
-   "size": [
-    39.9,
-    17.4,
-    12.6
-   ]
-  },
-  {
-   "name": "Shell_wbr1_0",
-   "group": "Static",
-   "tris": 1064,
-   "size": [
-    21.2,
-    17.4,
-    20.2
-   ]
-  },
-  {
-   "name": "Shell_wbr2_0",
-   "group": "Static",
-   "tris": 794,
-   "size": [
-    19.6,
-    17.4,
-    19.9
-   ]
-  },
-  {
-   "name": "Shell_wx_0",
-   "group": "Static",
-   "tris": 966,
-   "size": [
-    13.9,
-    17.4,
-    38.6
-   ]
-  },
-  {
-   "name": "Shell_wbr3_0",
-   "group": "Static",
-   "tris": 623,
+   "tris": 156,
    "size": [
     26.0,
     17.0,
@@ -8154,9 +7765,2629 @@
    ]
   },
   {
-   "name": "Shell_wbr4_0",
+   "name": "Shell_pharm_tile_0",
    "group": "Static",
-   "tris": 578,
+   "tris": 154,
+   "size": [
+    24.0,
+    6.0,
+    20.0
+   ]
+  },
+  {
+   "name": "Shell_pharm_lino_0",
+   "group": "Static",
+   "tris": 33,
+   "size": [
+    24.0,
+    1.02,
+    20.0
+   ]
+  },
+  {
+   "name": "Shell_pharm_brick_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    26.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_pharm_iron_0",
+   "group": "Static",
+   "tris": 64,
+   "size": [
+    19.0,
+    11.02,
+    22.63
+   ]
+  },
+  {
+   "name": "Shell_pharm_steel_0",
+   "group": "Static",
+   "tris": 240,
+   "size": [
+    24.0,
+    10.7,
+    20.0
+   ]
+  },
+  {
+   "name": "Shell_pharm_concrete_0",
+   "group": "Static",
+   "tris": 84,
+   "size": [
+    26.6,
+    17.4,
+    3.3
+   ]
+  },
+  {
+   "name": "Shell_pharm_glass_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.5,
+    7.5,
+    0.1
+   ]
+  },
+  {
+   "name": "Shell_rec_plaster_0",
+   "group": "Static",
+   "tris": 238,
+   "size": [
+    24.0,
+    17.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_rec_oak_0",
+   "group": "Static",
+   "tris": 431,
+   "size": [
+    22.0,
+    11.7,
+    20.0
+   ]
+  },
+  {
+   "name": "Shell_rec_brick_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    24.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_rec_iron_0",
+   "group": "Static",
+   "tris": 64,
+   "size": [
+    15.0,
+    11.02,
+    22.63
+   ]
+  },
+  {
+   "name": "Shell_rec_concrete_0",
+   "group": "Static",
+   "tris": 84,
+   "size": [
+    24.6,
+    17.4,
+    3.3
+   ]
+  },
+  {
+   "name": "Shell_rec_glass_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.5,
+    7.5,
+    0.1
+   ]
+  },
+  {
+   "name": "Shell_staff_plaster_0",
+   "group": "Static",
+   "tris": 202,
+   "size": [
+    38.0,
+    17.0,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_staff_paint_0",
+   "group": "Static",
+   "tris": 72,
+   "size": [
+    36.0,
+    4.6,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_staff_lino_0",
+   "group": "Static",
+   "tris": 54,
+   "size": [
+    36.0,
+    1.02,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_staff_oak_0",
+   "group": "Static",
+   "tris": 216,
+   "size": [
+    36.0,
+    10.7,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_staff_iron_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    23.0,
+    0.07,
+    19.0
+   ]
+  },
+  {
+   "name": "Shell_chapel_plaster_0",
+   "group": "Static",
+   "tris": 714,
+   "size": [
+    30.0,
+    33.0,
+    84.0
+   ]
+  },
+  {
+   "name": "Shell_chapel_oak_0",
+   "group": "Static",
+   "tris": 583,
+   "size": [
+    28.0,
+    27.7,
+    82.0
+   ]
+  },
+  {
+   "name": "Shell_chapel_brick_0",
+   "group": "Static",
+   "tris": 264,
+   "size": [
+    31.0,
+    33.0,
+    86.0
+   ]
+  },
+  {
+   "name": "Shell_chapel_iron_0",
+   "group": "Static",
+   "tris": 276,
+   "size": [
+    30.63,
+    22.02,
+    85.26
+   ]
+  },
+  {
+   "name": "Shell_chapel_concrete_0",
+   "group": "Static",
+   "tris": 384,
+   "size": [
+    32.2,
+    33.4,
+    87.8
+   ]
+  },
+  {
+   "name": "Shell_chapel_glass_0",
+   "group": "Static",
+   "tris": 60,
+   "size": [
+    17.55,
+    17.0,
+    84.1
+   ]
+  },
+  {
+   "name": "Shell_rear_plaster_0",
+   "group": "Static",
+   "tris": 194,
+   "size": [
+    214.0,
+    0.9,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_rear_brick_0",
+   "group": "Static",
+   "tris": 1232,
+   "size": [
+    215.0,
+    17.0,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_rear_iron_0",
+   "group": "Static",
+   "tris": 816,
+   "size": [
+    213.7,
+    11.72,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_rear_concrete_0",
+   "group": "Static",
+   "tris": 130,
+   "size": [
+    214.9,
+    34.5,
+    12.6
+   ]
+  },
+  {
+   "name": "Shell_theatre_plaster_0",
+   "group": "Static",
+   "tris": 870,
+   "size": [
+    72.0,
+    33.0,
+    52.0
+   ]
+  },
+  {
+   "name": "Shell_theatre_tile_0",
+   "group": "Static",
+   "tris": 338,
+   "size": [
+    70.0,
+    8.0,
+    50.0
+   ]
+  },
+  {
+   "name": "Shell_theatre_terrazzo_0",
+   "group": "Static",
+   "tris": 132,
+   "size": [
+    70.0,
+    1.02,
+    50.0
+   ]
+  },
+  {
+   "name": "Shell_theatre_brick_0",
+   "group": "Static",
+   "tris": 336,
+   "size": [
+    73.0,
+    33.0,
+    17.0
+   ]
+  },
+  {
+   "name": "Shell_theatre_iron_0",
+   "group": "Static",
+   "tris": 364,
+   "size": [
+    72.63,
+    24.02,
+    52.63
+   ]
+  },
+  {
+   "name": "Shell_theatre_steel_0",
+   "group": "Static",
+   "tris": 564,
+   "size": [
+    70.0,
+    26.7,
+    50.0
+   ]
+  },
+  {
+   "name": "Shell_theatre_concrete_0",
+   "group": "Static",
+   "tris": 360,
+   "size": [
+    74.2,
+    33.4,
+    18.2
+   ]
+  },
+  {
+   "name": "Shell_theatre_glass_0",
+   "group": "Static",
+   "tris": 60,
+   "size": [
+    65.05,
+    18.0,
+    11.05
+   ]
+  },
+  {
+   "name": "Shell_laundry_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    48.0,
+    0.0,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_laundry_tile_0",
+   "group": "Static",
+   "tris": 198,
+   "size": [
+    46.0,
+    6.0,
+    34.0
+   ]
+  },
+  {
+   "name": "Shell_laundry_brick_0",
+   "group": "Static",
+   "tris": 252,
+   "size": [
+    48.0,
+    17.0,
+    37.0
+   ]
+  },
+  {
+   "name": "Shell_laundry_iron_0",
+   "group": "Static",
+   "tris": 432,
+   "size": [
+    47.0,
+    11.02,
+    36.63
+   ]
+  },
+  {
+   "name": "Shell_laundry_concrete_0",
+   "group": "Static",
+   "tris": 248,
+   "size": [
+    48.6,
+    17.4,
+    36.9
+   ]
+  },
+  {
+   "name": "Shell_laundry_glass_0",
+   "group": "Static",
+   "tris": 36,
+   "size": [
+    32.5,
+    7.5,
+    0.1
+   ]
+  },
+  {
+   "name": "Shell_lpassA_plaster_0",
+   "group": "Static",
+   "tris": 26,
+   "size": [
+    8.0,
+    0.9,
+    44.0
+   ]
+  },
+  {
+   "name": "Shell_lpassA_brick_0",
+   "group": "Static",
+   "tris": 404,
+   "size": [
+    9.0,
+    17.0,
+    45.0
+   ]
+  },
+  {
+   "name": "Shell_lpassA_iron_0",
+   "group": "Static",
+   "tris": 192,
+   "size": [
+    8.0,
+    9.72,
+    43.7
+   ]
+  },
+  {
+   "name": "Shell_lpassA_concrete_0",
+   "group": "Static",
+   "tris": 98,
+   "size": [
+    10.2,
+    17.4,
+    44.9
+   ]
+  },
+  {
+   "name": "Shell_lpassB_plaster_0",
+   "group": "Static",
+   "tris": 26,
+   "size": [
+    48.0,
+    0.9,
+    8.0
+   ]
+  },
+  {
+   "name": "Shell_lpassB_brick_0",
+   "group": "Static",
+   "tris": 344,
+   "size": [
+    49.0,
+    17.0,
+    9.0
+   ]
+  },
+  {
+   "name": "Shell_lpassB_iron_0",
+   "group": "Static",
+   "tris": 144,
+   "size": [
+    47.0,
+    9.72,
+    7.7
+   ]
+  },
+  {
+   "name": "Shell_lpassB_concrete_0",
+   "group": "Static",
+   "tris": 98,
+   "size": [
+    50.2,
+    17.4,
+    10.2
+   ]
+  },
+  {
+   "name": "Shell_kitchen_plaster_0",
+   "group": "Static",
+   "tris": 218,
+   "size": [
+    48.0,
+    17.0,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_kitchen_tile_0",
+   "group": "Static",
+   "tris": 426,
+   "size": [
+    46.0,
+    8.0,
+    34.0
+   ]
+  },
+  {
+   "name": "Shell_kitchen_brick_0",
+   "group": "Static",
+   "tris": 108,
+   "size": [
+    1.0,
+    17.0,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_kitchen_iron_0",
+   "group": "Static",
+   "tris": 64,
+   "size": [
+    27.63,
+    11.02,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_kitchen_steel_0",
+   "group": "Static",
+   "tris": 264,
+   "size": [
+    46.0,
+    10.7,
+    34.0
+   ]
+  },
+  {
+   "name": "Shell_kitchen_concrete_0",
+   "group": "Static",
+   "tris": 132,
+   "size": [
+    3.3,
+    17.4,
+    36.6
+   ]
+  },
+  {
+   "name": "Shell_kitchen_glass_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    0.1,
+    7.5,
+    4.5
+   ]
+  },
+  {
+   "name": "Shell_scrub_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    26.0,
+    0.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_scrub_paint_0",
+   "group": "Static",
+   "tris": 156,
+   "size": [
+    26.0,
+    17.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_scrub_tile_0",
+   "group": "Static",
+   "tris": 265,
+   "size": [
+    24.0,
+    8.0,
+    26.0
+   ]
+  },
+  {
+   "name": "Shell_scrub_brick_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    26.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_scrub_iron_0",
+   "group": "Static",
+   "tris": 64,
+   "size": [
+    26.0,
+    11.02,
+    17.63
+   ]
+  },
+  {
+   "name": "Shell_scrub_steel_0",
+   "group": "Static",
+   "tris": 240,
+   "size": [
+    24.0,
+    10.7,
+    26.0
+   ]
+  },
+  {
+   "name": "Shell_scrub_concrete_0",
+   "group": "Static",
+   "tris": 84,
+   "size": [
+    26.6,
+    17.4,
+    3.3
+   ]
+  },
+  {
+   "name": "Shell_scrub_glass_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.5,
+    7.5,
+    0.1
+   ]
+  },
+  {
+   "name": "Shell_wstair_plaster_0",
+   "group": "Static",
+   "tris": 50,
+   "size": [
+    26.0,
+    1.6,
+    24.0
+   ]
+  },
+  {
+   "name": "Shell_wstair_brick_0",
+   "group": "Static",
+   "tris": 406,
+   "size": [
+    26.0,
+    33.0,
+    24.0
+   ]
+  },
+  {
+   "name": "Shell_wstair_iron_0",
+   "group": "Static",
+   "tris": 216,
+   "size": [
+    24.0,
+    26.72,
+    23.0
+   ]
+  },
+  {
+   "name": "Shell_wstair_concrete_0",
+   "group": "Static",
+   "tris": 33,
+   "size": [
+    24.0,
+    1.02,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_iso_plaster_0",
+   "group": "Static",
+   "tris": 62,
+   "size": [
+    74.0,
+    0.9,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_iso_tile_0",
+   "group": "Static",
+   "tris": 980,
+   "size": [
+    74.0,
+    17.0,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_iso_iron_0",
+   "group": "Static",
+   "tris": 770,
+   "size": [
+    74.0,
+    11.72,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_iso_concrete_0",
+   "group": "Static",
+   "tris": 40,
+   "size": [
+    72.0,
+    1.02,
+    10.0
+   ]
+  },
+  {
+   "name": "Shell_obsx_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    12.0,
+    0.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_obsx_paint_0",
+   "group": "Static",
+   "tris": 264,
+   "size": [
+    12.0,
+    17.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_obsx_lino_0",
+   "group": "Static",
+   "tris": 26,
+   "size": [
+    10.0,
+    1.02,
+    26.0
+   ]
+  },
+  {
+   "name": "Shell_obsx_oak_0",
+   "group": "Static",
+   "tris": 228,
+   "size": [
+    11.4,
+    11.7,
+    26.0
+   ]
+  },
+  {
+   "name": "Shell_obsx_iron_0",
+   "group": "Static",
+   "tris": 36,
+   "size": [
+    11.0,
+    0.07,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_obsx_steel_0",
+   "group": "Static",
+   "tris": 60,
+   "size": [
+    0.12,
+    5.0,
+    23.0
+   ]
+  },
+  {
+   "name": "Shell_obsx_concrete_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    1.4,
+    0.35,
+    23.8
+   ]
+  },
+  {
+   "name": "Shell_obsx_glass_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    0.08,
+    5.0,
+    23.0
+   ]
+  },
+  {
+   "name": "Shell_cellN1_plaster_0",
+   "group": "Static",
+   "tris": 14,
+   "size": [
+    36.0,
+    0.9,
+    14.0
+   ]
+  },
+  {
+   "name": "Shell_cellN1_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_cellN1_canvas_0",
+   "group": "Static",
+   "tris": 464,
+   "size": [
+    36.0,
+    17.0,
+    14.0
+   ]
+  },
+  {
+   "name": "Shell_cellN1_concrete_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    1.4,
+    0.35,
+    8.8
+   ]
+  },
+  {
+   "name": "Shell_cellN2_plaster_0",
+   "group": "Static",
+   "tris": 14,
+   "size": [
+    36.0,
+    0.9,
+    14.0
+   ]
+  },
+  {
+   "name": "Shell_cellN2_brick_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    36.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_cellN2_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    1.0,
+    0.07,
+    4.0
+   ]
+  },
+  {
+   "name": "Shell_cellN2_canvas_0",
+   "group": "Static",
+   "tris": 468,
+   "size": [
+    36.0,
+    17.0,
+    14.0
+   ]
+  },
+  {
+   "name": "Shell_cellN2_concrete_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    36.6,
+    17.4,
+    8.3
+   ]
+  },
+  {
+   "name": "Shell_bath_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    26.0,
+    0.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_bath_paint_0",
+   "group": "Static",
+   "tris": 84,
+   "size": [
+    26.0,
+    17.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_bath_tile_0",
+   "group": "Static",
+   "tris": 217,
+   "size": [
+    24.0,
+    8.0,
+    26.0
+   ]
+  },
+  {
+   "name": "Shell_bath_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    6.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_bath_steel_0",
+   "group": "Static",
+   "tris": 156,
+   "size": [
+    24.0,
+    10.7,
+    26.0
+   ]
+  },
+  {
+   "name": "Shell_hydro_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    24.0,
+    0.0,
+    68.0
+   ]
+  },
+  {
+   "name": "Shell_hydro_paint_0",
+   "group": "Static",
+   "tris": 324,
+   "size": [
+    24.0,
+    17.0,
+    68.0
+   ]
+  },
+  {
+   "name": "Shell_hydro_tile_0",
+   "group": "Static",
+   "tris": 397,
+   "size": [
+    22.0,
+    10.0,
+    66.0
+   ]
+  },
+  {
+   "name": "Shell_hydro_brick_0",
+   "group": "Static",
+   "tris": 300,
+   "size": [
+    25.0,
+    17.0,
+    70.0
+   ]
+  },
+  {
+   "name": "Shell_hydro_iron_0",
+   "group": "Static",
+   "tris": 186,
+   "size": [
+    24.63,
+    11.02,
+    68.63
+   ]
+  },
+  {
+   "name": "Shell_hydro_steel_0",
+   "group": "Static",
+   "tris": 360,
+   "size": [
+    22.0,
+    10.7,
+    66.0
+   ]
+  },
+  {
+   "name": "Shell_hydro_concrete_0",
+   "group": "Static",
+   "tris": 432,
+   "size": [
+    26.2,
+    17.4,
+    71.8
+   ]
+  },
+  {
+   "name": "Shell_hydro_glass_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    14.3,
+    7.5,
+    57.3
+   ]
+  },
+  {
+   "name": "Shell_suite_plaster_0",
+   "group": "Static",
+   "tris": 454,
+   "size": [
+    48.0,
+    31.0,
+    52.0
+   ]
+  },
+  {
+   "name": "Shell_suite_paint_0",
+   "group": "Static",
+   "tris": 288,
+   "size": [
+    46.0,
+    11.7,
+    50.0
+   ]
+  },
+  {
+   "name": "Shell_suite_tile_0",
+   "group": "Static",
+   "tris": 497,
+   "size": [
+    46.0,
+    10.0,
+    50.37
+   ]
+  },
+  {
+   "name": "Shell_suite_brick_0",
+   "group": "Static",
+   "tris": 96,
+   "size": [
+    49.0,
+    31.0,
+    54.0
+   ]
+  },
+  {
+   "name": "Shell_suite_iron_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    10.0,
+    0.07,
+    41.0
+   ]
+  },
+  {
+   "name": "Shell_suite_steel_0",
+   "group": "Static",
+   "tris": 68,
+   "size": [
+    0.12,
+    6.0,
+    16.0
+   ]
+  },
+  {
+   "name": "Shell_suite_concrete_0",
+   "group": "Static",
+   "tris": 156,
+   "size": [
+    50.2,
+    31.4,
+    55.8
+   ]
+  },
+  {
+   "name": "Shell_suite_glass_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    0.08,
+    6.0,
+    16.0
+   ]
+  },
+  {
+   "name": "Shell_cellS0_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    8.0,
+    0.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_cellS0_brick_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    8.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_cellS0_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_cellS0_canvas_0",
+   "group": "Static",
+   "tris": 388,
+   "size": [
+    8.0,
+    17.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_cellS0_concrete_0",
+   "group": "Static",
+   "tris": 36,
+   "size": [
+    8.6,
+    17.4,
+    0.9
+   ]
+  },
+  {
+   "name": "Shell_cellS1_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    8.0,
+    0.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_cellS1_brick_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    8.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_cellS1_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_cellS1_canvas_0",
+   "group": "Static",
+   "tris": 388,
+   "size": [
+    8.0,
+    17.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_cellS1_concrete_0",
+   "group": "Static",
+   "tris": 36,
+   "size": [
+    8.6,
+    17.4,
+    0.9
+   ]
+  },
+  {
+   "name": "Shell_cellS2_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    8.0,
+    0.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_cellS2_brick_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    8.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_cellS2_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_cellS2_canvas_0",
+   "group": "Static",
+   "tris": 388,
+   "size": [
+    8.0,
+    17.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_cellS2_concrete_0",
+   "group": "Static",
+   "tris": 36,
+   "size": [
+    8.6,
+    17.4,
+    0.9
+   ]
+  },
+  {
+   "name": "Shell_cellS3_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    8.0,
+    0.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_cellS3_brick_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    8.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_cellS3_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_cellS3_canvas_0",
+   "group": "Static",
+   "tris": 388,
+   "size": [
+    8.0,
+    17.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_cellS3_concrete_0",
+   "group": "Static",
+   "tris": 36,
+   "size": [
+    8.6,
+    17.4,
+    0.9
+   ]
+  },
+  {
+   "name": "Shell_cellS4_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    8.0,
+    0.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_cellS4_brick_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    8.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_cellS4_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_cellS4_canvas_0",
+   "group": "Static",
+   "tris": 388,
+   "size": [
+    8.0,
+    17.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_cellS4_concrete_0",
+   "group": "Static",
+   "tris": 36,
+   "size": [
+    8.6,
+    17.4,
+    0.9
+   ]
+  },
+  {
+   "name": "Shell_cellS5_plaster_0",
+   "group": "Static",
+   "tris": 8,
+   "size": [
+    8.0,
+    0.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_cellS5_brick_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    8.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_cellS5_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_cellS5_canvas_0",
+   "group": "Static",
+   "tris": 388,
+   "size": [
+    8.0,
+    17.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_cellS5_concrete_0",
+   "group": "Static",
+   "tris": 36,
+   "size": [
+    8.6,
+    17.4,
+    0.9
+   ]
+  },
+  {
+   "name": "Shell_wardA_plaster_0",
+   "group": "Static",
+   "tris": 86,
+   "size": [
+    104.0,
+    0.9,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_wardA_paint_0",
+   "group": "Static",
+   "tris": 1200,
+   "size": [
+    104.0,
+    17.0,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_wardA_lino_0",
+   "group": "Static",
+   "tris": 55,
+   "size": [
+    102.0,
+    1.02,
+    10.0
+   ]
+  },
+  {
+   "name": "Shell_wardA_iron_0",
+   "group": "Static",
+   "tris": 132,
+   "size": [
+    99.0,
+    0.07,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_ra1_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    24.0,
+    0.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_ra1_paint_0",
+   "group": "Static",
+   "tris": 372,
+   "size": [
+    24.0,
+    17.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_ra1_lino_0",
+   "group": "Static",
+   "tris": 33,
+   "size": [
+    22.0,
+    1.02,
+    20.0
+   ]
+  },
+  {
+   "name": "Shell_ra1_brick_0",
+   "group": "Static",
+   "tris": 60,
+   "size": [
+    25.0,
+    17.0,
+    5.0
+   ]
+  },
+  {
+   "name": "Shell_ra1_iron_0",
+   "group": "Static",
+   "tris": 52,
+   "size": [
+    6.0,
+    11.02,
+    22.63
+   ]
+  },
+  {
+   "name": "Shell_ra1_concrete_0",
+   "group": "Static",
+   "tris": 96,
+   "size": [
+    26.2,
+    13.35,
+    6.2
+   ]
+  },
+  {
+   "name": "Shell_ra1_glass_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.5,
+    7.5,
+    0.1
+   ]
+  },
+  {
+   "name": "Shell_ra2_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    24.0,
+    0.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_ra2_paint_0",
+   "group": "Static",
+   "tris": 372,
+   "size": [
+    24.0,
+    17.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_ra2_lino_0",
+   "group": "Static",
+   "tris": 33,
+   "size": [
+    22.0,
+    1.02,
+    20.0
+   ]
+  },
+  {
+   "name": "Shell_ra2_brick_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    24.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_ra2_iron_0",
+   "group": "Static",
+   "tris": 52,
+   "size": [
+    6.0,
+    11.02,
+    22.63
+   ]
+  },
+  {
+   "name": "Shell_ra2_concrete_0",
+   "group": "Static",
+   "tris": 72,
+   "size": [
+    24.6,
+    13.35,
+    3.3
+   ]
+  },
+  {
+   "name": "Shell_ra2_glass_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.5,
+    7.5,
+    0.1
+   ]
+  },
+  {
+   "name": "Shell_nurse_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    24.0,
+    0.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_nurse_paint_0",
+   "group": "Static",
+   "tris": 300,
+   "size": [
+    24.0,
+    17.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_nurse_lino_0",
+   "group": "Static",
+   "tris": 41,
+   "size": [
+    22.0,
+    1.02,
+    20.0
+   ]
+  },
+  {
+   "name": "Shell_nurse_brick_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    24.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_nurse_iron_0",
+   "group": "Static",
+   "tris": 52,
+   "size": [
+    22.0,
+    11.02,
+    22.63
+   ]
+  },
+  {
+   "name": "Shell_nurse_concrete_0",
+   "group": "Static",
+   "tris": 72,
+   "size": [
+    24.6,
+    13.35,
+    3.3
+   ]
+  },
+  {
+   "name": "Shell_nurse_glass_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.5,
+    7.5,
+    0.1
+   ]
+  },
+  {
+   "name": "Shell_ra3_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    16.0,
+    0.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_ra3_paint_0",
+   "group": "Static",
+   "tris": 300,
+   "size": [
+    16.0,
+    17.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_ra3_lino_0",
+   "group": "Static",
+   "tris": 26,
+   "size": [
+    14.0,
+    1.02,
+    20.0
+   ]
+  },
+  {
+   "name": "Shell_ra3_brick_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    16.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_ra3_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    6.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_ra3_concrete_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    16.6,
+    1.4,
+    0.9
+   ]
+  },
+  {
+   "name": "Shell_ra4_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    16.0,
+    0.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_ra4_paint_0",
+   "group": "Static",
+   "tris": 300,
+   "size": [
+    16.0,
+    17.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_ra4_lino_0",
+   "group": "Static",
+   "tris": 26,
+   "size": [
+    14.0,
+    1.02,
+    20.0
+   ]
+  },
+  {
+   "name": "Shell_ra4_brick_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    16.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_ra4_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    6.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_ra4_concrete_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    16.6,
+    1.4,
+    0.9
+   ]
+  },
+  {
+   "name": "Shell_ra5_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    27.0,
+    0.0,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_ra5_paint_0",
+   "group": "Static",
+   "tris": 300,
+   "size": [
+    27.0,
+    17.0,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_ra5_lino_0",
+   "group": "Static",
+   "tris": 47,
+   "size": [
+    25.0,
+    1.02,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_ra5_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    6.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_ra6_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    27.0,
+    0.0,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_ra6_paint_0",
+   "group": "Static",
+   "tris": 300,
+   "size": [
+    27.0,
+    17.0,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_ra6_lino_0",
+   "group": "Static",
+   "tris": 47,
+   "size": [
+    25.0,
+    1.02,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_ra6_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    6.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_slx_plaster_0",
+   "group": "Static",
+   "tris": 26,
+   "size": [
+    12.0,
+    0.9,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_slx_paint_0",
+   "group": "Static",
+   "tris": 120,
+   "size": [
+    12.0,
+    17.0,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_slx_tile_0",
+   "group": "Static",
+   "tris": 110,
+   "size": [
+    10.0,
+    8.0,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_slx_iron_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    10.0,
+    0.07,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_slx_steel_0",
+   "group": "Static",
+   "tris": 120,
+   "size": [
+    11.4,
+    11.7,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_ra7_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    19.0,
+    0.0,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_ra7_paint_0",
+   "group": "Static",
+   "tris": 300,
+   "size": [
+    19.0,
+    17.0,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_ra7_lino_0",
+   "group": "Static",
+   "tris": 33,
+   "size": [
+    17.0,
+    1.02,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_ra7_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    6.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_ra8_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    19.0,
+    0.0,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_ra8_paint_0",
+   "group": "Static",
+   "tris": 300,
+   "size": [
+    19.0,
+    17.0,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_ra8_lino_0",
+   "group": "Static",
+   "tris": 33,
+   "size": [
+    17.0,
+    1.02,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_ra8_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    6.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_docs_plaster_0",
+   "group": "Static",
+   "tris": 586,
+   "size": [
+    214.0,
+    17.0,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_docs_oak_0",
+   "group": "Static",
+   "tris": 1244,
+   "size": [
+    212.7,
+    12.7,
+    10.0
+   ]
+  },
+  {
+   "name": "Shell_docs_brick_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    1.0,
+    17.0,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_docs_iron_0",
+   "group": "Static",
+   "tris": 156,
+   "size": [
+    213.0,
+    0.07,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_docs_canvas_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    210.0,
+    0.0,
+    5.0
+   ]
+  },
+  {
+   "name": "Shell_docs_concrete_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    0.9,
+    1.4,
+    12.6
+   ]
+  },
+  {
+   "name": "Shell_library_plaster_0",
+   "group": "Static",
+   "tris": 214,
+   "size": [
+    34.0,
+    17.0,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_library_oak_0",
+   "group": "Static",
+   "tris": 459,
+   "size": [
+    32.0,
+    11.7,
+    34.0
+   ]
+  },
+  {
+   "name": "Shell_library_brick_0",
+   "group": "Static",
+   "tris": 60,
+   "size": [
+    34.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_library_iron_0",
+   "group": "Static",
+   "tris": 92,
+   "size": [
+    18.5,
+    11.02,
+    36.63
+   ]
+  },
+  {
+   "name": "Shell_library_concrete_0",
+   "group": "Static",
+   "tris": 120,
+   "size": [
+    34.6,
+    13.35,
+    3.3
+   ]
+  },
+  {
+   "name": "Shell_library_glass_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    18.5,
+    7.5,
+    0.1
+   ]
+  },
+  {
+   "name": "Shell_off1_plaster_0",
+   "group": "Static",
+   "tris": 202,
+   "size": [
+    30.0,
+    17.0,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_off1_oak_0",
+   "group": "Static",
+   "tris": 419,
+   "size": [
+    28.0,
+    11.7,
+    34.0
+   ]
+  },
+  {
+   "name": "Shell_off1_brick_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    30.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_off1_iron_0",
+   "group": "Static",
+   "tris": 52,
+   "size": [
+    6.0,
+    11.02,
+    36.63
+   ]
+  },
+  {
+   "name": "Shell_off1_concrete_0",
+   "group": "Static",
+   "tris": 72,
+   "size": [
+    30.6,
+    13.35,
+    3.3
+   ]
+  },
+  {
+   "name": "Shell_off1_glass_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.5,
+    7.5,
+    0.1
+   ]
+  },
+  {
+   "name": "Shell_off2_plaster_0",
+   "group": "Static",
+   "tris": 202,
+   "size": [
+    20.0,
+    17.0,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_off2_oak_0",
+   "group": "Static",
+   "tris": 367,
+   "size": [
+    18.0,
+    11.7,
+    34.0
+   ]
+  },
+  {
+   "name": "Shell_off2_brick_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    20.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_off2_iron_0",
+   "group": "Static",
+   "tris": 52,
+   "size": [
+    6.0,
+    11.02,
+    36.63
+   ]
+  },
+  {
+   "name": "Shell_off2_concrete_0",
+   "group": "Static",
+   "tris": 72,
+   "size": [
+    20.6,
+    13.35,
+    3.3
+   ]
+  },
+  {
+   "name": "Shell_off2_glass_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.5,
+    7.5,
+    0.1
+   ]
+  },
+  {
+   "name": "Shell_headdoc_plaster_0",
+   "group": "Static",
+   "tris": 250,
+   "size": [
+    20.0,
+    17.0,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_headdoc_oak_0",
+   "group": "Static",
+   "tris": 433,
+   "size": [
+    18.0,
+    11.7,
+    34.0
+   ]
+  },
+  {
+   "name": "Shell_headdoc_brick_0",
+   "group": "Static",
+   "tris": 108,
+   "size": [
+    21.0,
+    17.0,
+    37.0
+   ]
+  },
+  {
+   "name": "Shell_headdoc_iron_0",
+   "group": "Static",
+   "tris": 132,
+   "size": [
+    13.63,
+    11.02,
+    36.63
+   ]
+  },
+  {
+   "name": "Shell_headdoc_concrete_0",
+   "group": "Static",
+   "tris": 192,
+   "size": [
+    22.2,
+    13.35,
+    38.2
+   ]
+  },
+  {
+   "name": "Shell_headdoc_glass_0",
+   "group": "Static",
+   "tris": 36,
+   "size": [
+    12.3,
+    7.5,
+    27.3
+   ]
+  },
+  {
+   "name": "Shell_obsroom_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    26.0,
+    0.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_obsroom_paint_0",
+   "group": "Static",
+   "tris": 192,
+   "size": [
+    26.0,
+    17.0,
+    28.0
+   ]
+  },
+  {
+   "name": "Shell_obsroom_lino_0",
+   "group": "Static",
+   "tris": 33,
+   "size": [
+    24.0,
+    1.02,
+    26.0
+   ]
+  },
+  {
+   "name": "Shell_obsroom_oak_0",
+   "group": "Static",
+   "tris": 180,
+   "size": [
+    24.0,
+    10.7,
+    26.0
+   ]
+  },
+  {
+   "name": "Shell_obsroom_brick_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    26.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_obsroom_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    1.0,
+    0.07,
+    6.0
+   ]
+  },
+  {
+   "name": "Shell_obsroom_concrete_0",
+   "group": "Static",
+   "tris": 36,
+   "size": [
+    26.6,
+    13.75,
+    24.3
+   ]
+  },
+  {
+   "name": "Shell_wardB_plaster_0",
+   "group": "Static",
+   "tris": 390,
+   "size": [
+    38.0,
+    17.0,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_wardB_oak_0",
+   "group": "Static",
+   "tris": 504,
+   "size": [
+    36.7,
+    12.7,
+    10.7
+   ]
+  },
+  {
+   "name": "Shell_wardB_brick_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    1.0,
+    17.0,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_wardB_iron_0",
+   "group": "Static",
+   "tris": 60,
+   "size": [
+    37.0,
+    0.07,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_wardB_concrete_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    0.9,
+    1.4,
+    12.6
+   ]
+  },
+  {
+   "name": "Shell_wbr1_plaster_0",
+   "group": "Static",
+   "tris": 306,
+   "size": [
+    19.0,
+    17.0,
+    18.0
+   ]
+  },
+  {
+   "name": "Shell_wbr1_oak_0",
+   "group": "Static",
+   "tris": 402,
+   "size": [
+    17.0,
+    11.7,
+    16.0
+   ]
+  },
+  {
+   "name": "Shell_wbr1_brick_0",
+   "group": "Static",
+   "tris": 96,
+   "size": [
+    20.0,
+    17.0,
+    19.0
+   ]
+  },
+  {
+   "name": "Shell_wbr1_iron_0",
+   "group": "Static",
+   "tris": 92,
+   "size": [
+    13.63,
+    11.02,
+    18.63
+   ]
+  },
+  {
+   "name": "Shell_wbr1_concrete_0",
+   "group": "Static",
+   "tris": 144,
+   "size": [
+    21.2,
+    13.35,
+    20.2
+   ]
+  },
+  {
+   "name": "Shell_wbr1_glass_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    11.8,
+    7.5,
+    11.3
+   ]
+  },
+  {
+   "name": "Shell_wbr2_plaster_0",
+   "group": "Static",
+   "tris": 276,
+   "size": [
+    19.0,
+    17.0,
+    18.0
+   ]
+  },
+  {
+   "name": "Shell_wbr2_oak_0",
+   "group": "Static",
+   "tris": 334,
+   "size": [
+    17.0,
+    11.7,
+    16.0
+   ]
+  },
+  {
+   "name": "Shell_wbr2_brick_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    19.0,
+    17.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_wbr2_iron_0",
+   "group": "Static",
+   "tris": 52,
+   "size": [
+    6.0,
+    11.02,
+    18.63
+   ]
+  },
+  {
+   "name": "Shell_wbr2_concrete_0",
+   "group": "Static",
+   "tris": 72,
+   "size": [
+    19.6,
+    13.35,
+    3.3
+   ]
+  },
+  {
+   "name": "Shell_wbr2_glass_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.5,
+    7.5,
+    0.1
+   ]
+  },
+  {
+   "name": "Shell_wx_plaster_0",
+   "group": "Static",
+   "tris": 364,
+   "size": [
+    12.0,
+    17.0,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_wx_oak_0",
+   "group": "Static",
+   "tris": 294,
+   "size": [
+    11.4,
+    12.7,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_wx_brick_0",
+   "group": "Static",
+   "tris": 60,
+   "size": [
+    1.0,
+    17.0,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_wx_iron_0",
+   "group": "Static",
+   "tris": 104,
+   "size": [
+    11.63,
+    11.02,
+    38.0
+   ]
+  },
+  {
+   "name": "Shell_wx_concrete_0",
+   "group": "Static",
+   "tris": 120,
+   "size": [
+    3.3,
+    13.35,
+    38.6
+   ]
+  },
+  {
+   "name": "Shell_wx_glass_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    0.1,
+    7.5,
+    18.5
+   ]
+  },
+  {
+   "name": "Shell_wbr3_plaster_0",
+   "group": "Static",
+   "tris": 280,
+   "size": [
+    26.0,
+    17.0,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_wbr3_oak_0",
+   "group": "Static",
+   "tris": 331,
+   "size": [
+    24.0,
+    11.7,
+    20.0
+   ]
+  },
+  {
+   "name": "Shell_wbr3_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    6.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_wbr4_plaster_0",
+   "group": "Static",
+   "tris": 264,
    "size": [
     26.0,
     17.0,
@@ -8164,19 +10395,129 @@
    ]
   },
   {
-   "name": "Shell_warden_0",
+   "name": "Shell_wbr4_oak_0",
    "group": "Static",
-   "tris": 808,
+   "tris": 302,
+   "size": [
+    24.0,
+    11.7,
+    14.0
+   ]
+  },
+  {
+   "name": "Shell_wbr4_iron_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    6.0,
+    0.07,
+    1.0
+   ]
+  },
+  {
+   "name": "Shell_warden_plaster_0",
+   "group": "Static",
+   "tris": 222,
+   "size": [
+    24.0,
+    15.0,
+    14.0
+   ]
+  },
+  {
+   "name": "Shell_warden_oak_0",
+   "group": "Static",
+   "tris": 330,
+   "size": [
+    22.0,
+    11.7,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_warden_brick_0",
+   "group": "Static",
+   "tris": 72,
+   "size": [
+    26.0,
+    15.0,
+    15.0
+   ]
+  },
+  {
+   "name": "Shell_warden_iron_0",
+   "group": "Static",
+   "tris": 52,
+   "size": [
+    6.0,
+    11.02,
+    14.63
+   ]
+  },
+  {
+   "name": "Shell_warden_concrete_0",
+   "group": "Static",
+   "tris": 120,
    "size": [
     27.8,
-    15.4,
+    11.35,
     16.2
    ]
   },
   {
-   "name": "Shell_morgue_0",
+   "name": "Shell_warden_glass_0",
    "group": "Static",
-   "tris": 772,
+   "tris": 12,
+   "size": [
+    4.5,
+    7.5,
+    0.1
+   ]
+  },
+  {
+   "name": "Shell_morgue_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    72.0,
+    0.0,
+    52.0
+   ]
+  },
+  {
+   "name": "Shell_morgue_tile_0",
+   "group": "Static",
+   "tris": 300,
+   "size": [
+    70.0,
+    8.0,
+    50.0
+   ]
+  },
+  {
+   "name": "Shell_morgue_iron_0",
+   "group": "Static",
+   "tris": 38,
+   "size": [
+    72.0,
+    0.07,
+    50.2
+   ]
+  },
+  {
+   "name": "Shell_morgue_steel_0",
+   "group": "Static",
+   "tris": 276,
+   "size": [
+    70.0,
+    9.7,
+    50.0
+   ]
+  },
+  {
+   "name": "Shell_morgue_concrete_0",
+   "group": "Static",
+   "tris": 156,
    "size": [
     72.0,
     16.0,
@@ -8184,9 +10525,29 @@
    ]
   },
   {
-   "name": "Shell_gen_0",
+   "name": "Shell_gen_plaster_0",
    "group": "Static",
-   "tris": 287,
+   "tris": 2,
+   "size": [
+    26.0,
+    0.0,
+    24.0
+   ]
+  },
+  {
+   "name": "Shell_gen_iron_0",
+   "group": "Static",
+   "tris": 108,
+   "size": [
+    25.0,
+    9.72,
+    22.0
+   ]
+  },
+  {
+   "name": "Shell_gen_concrete_0",
+   "group": "Static",
+   "tris": 177,
    "size": [
     26.0,
     15.0,
@@ -8194,9 +10555,19 @@
    ]
   },
   {
-   "name": "Shell_chA_0",
+   "name": "Shell_chA_tile_0",
    "group": "Static",
-   "tris": 420,
+   "tris": 12,
+   "size": [
+    6.0,
+    10.0,
+    26.0
+   ]
+  },
+  {
+   "name": "Shell_chA_brick_0",
+   "group": "Static",
+   "tris": 156,
    "size": [
     8.0,
     21.0,
@@ -8204,9 +10575,39 @@
    ]
   },
   {
-   "name": "Shell_chL_0",
+   "name": "Shell_chA_iron_0",
    "group": "Static",
-   "tris": 397,
+   "tris": 240,
+   "size": [
+    7.4,
+    18.72,
+    26.0
+   ]
+  },
+  {
+   "name": "Shell_chA_concrete_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    8.0,
+    10.0,
+    26.0
+   ]
+  },
+  {
+   "name": "Shell_chL_plaster_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    16.0,
+    0.0,
+    8.0
+   ]
+  },
+  {
+   "name": "Shell_chL_brick_0",
+   "group": "Static",
+   "tris": 232,
    "size": [
     16.0,
     12.0,
@@ -8214,9 +10615,39 @@
    ]
   },
   {
-   "name": "Shell_chB_0",
+   "name": "Shell_chL_iron_0",
    "group": "Static",
-   "tris": 420,
+   "tris": 144,
+   "size": [
+    15.4,
+    8.72,
+    7.0
+   ]
+  },
+  {
+   "name": "Shell_chL_concrete_0",
+   "group": "Static",
+   "tris": 19,
+   "size": [
+    14.0,
+    1.02,
+    6.0
+   ]
+  },
+  {
+   "name": "Shell_chB_tile_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    6.0,
+    10.0,
+    26.0
+   ]
+  },
+  {
+   "name": "Shell_chB_brick_0",
+   "group": "Static",
+   "tris": 156,
    "size": [
     8.0,
     21.0,
@@ -8224,19 +10655,69 @@
    ]
   },
   {
-   "name": "Shell_stA_0",
+   "name": "Shell_chB_iron_0",
    "group": "Static",
-   "tris": 540,
+   "tris": 240,
+   "size": [
+    7.4,
+    17.72,
+    26.0
+   ]
+  },
+  {
+   "name": "Shell_chB_concrete_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    8.0,
+    10.0,
+    26.0
+   ]
+  },
+  {
+   "name": "Shell_stA_brick_0",
+   "group": "Static",
+   "tris": 144,
    "size": [
     12.0,
     30.0,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_stA_iron_0",
+   "group": "Static",
+   "tris": 96,
+   "size": [
+    7.4,
+    27.72,
+    36.0
+   ]
+  },
+  {
+   "name": "Shell_stA_concrete_0",
+   "group": "Static",
+   "tris": 300,
+   "size": [
+    12.0,
+    28.05,
     36.02
    ]
   },
   {
-   "name": "Shell_stB_0",
+   "name": "Shell_stB_plaster_0",
    "group": "Static",
-   "tris": 499,
+   "tris": 74,
+   "size": [
+    92.0,
+    0.9,
+    8.0
+   ]
+  },
+  {
+   "name": "Shell_stB_brick_0",
+   "group": "Static",
+   "tris": 248,
    "size": [
     92.0,
     11.0,
@@ -8244,9 +10725,49 @@
    ]
   },
   {
-   "name": "Shell_subb_0",
+   "name": "Shell_stB_iron_0",
    "group": "Static",
-   "tris": 682,
+   "tris": 144,
+   "size": [
+    91.0,
+    8.62,
+    7.7
+   ]
+  },
+  {
+   "name": "Shell_stB_concrete_0",
+   "group": "Static",
+   "tris": 33,
+   "size": [
+    90.0,
+    1.02,
+    6.0
+   ]
+  },
+  {
+   "name": "Shell_subb_plaster_0",
+   "group": "Static",
+   "tris": 296,
+   "size": [
+    80.0,
+    1.6,
+    74.0
+   ]
+  },
+  {
+   "name": "Shell_subb_iron_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    78.0,
+    0.7,
+    72.0
+   ]
+  },
+  {
+   "name": "Shell_subb_concrete_0",
+   "group": "Static",
+   "tris": 338,
    "size": [
     80.0,
     27.0,
@@ -8254,9 +10775,19 @@
    ]
   },
   {
-   "name": "Shell_hallskin_0",
+   "name": "Shell_hallskin_brick_0",
    "group": "Static",
-   "tris": 1104,
+   "tris": 600,
+   "size": [
+    74.0,
+    51.0,
+    70.0
+   ]
+  },
+  {
+   "name": "Shell_hallskin_concrete_0",
+   "group": "Static",
+   "tris": 504,
    "size": [
     75.8,
     51.4,
@@ -8274,203 +10805,503 @@
    ]
   },
   {
-   "name": "Roof_0_0",
+   "name": "Roof_0_iron_0",
    "group": "Static",
-   "tris": 32,
+   "tris": 20,
    "size": [
     75.2,
-    18.55,
+    16.55,
     71.2
    ]
   },
   {
-   "name": "Roof_1_0",
+   "name": "Roof_0_concrete_0",
    "group": "Static",
-   "tris": 32,
+   "tris": 12,
+   "size": [
+    74.0,
+    2.0,
+    70.0
+   ]
+  },
+  {
+   "name": "Roof_1_iron_0",
+   "group": "Static",
+   "tris": 20,
    "size": [
     105.6,
-    14.55,
+    12.55,
     75.2
    ]
   },
   {
-   "name": "Roof_2_0",
+   "name": "Roof_1_concrete_0",
    "group": "Static",
-   "tris": 24,
+   "tris": 12,
+   "size": [
+    105.0,
+    2.0,
+    74.0
+   ]
+  },
+  {
+   "name": "Roof_2_iron_0",
+   "group": "Static",
+   "tris": 12,
    "size": [
     217.2,
-    2.8,
+    0.8,
     13.6
    ]
   },
   {
-   "name": "Roof_3_0",
+   "name": "Roof_2_concrete_0",
    "group": "Static",
-   "tris": 32,
+   "tris": 12,
+   "size": [
+    216.0,
+    2.0,
+    13.0
+   ]
+  },
+  {
+   "name": "Roof_3_iron_0",
+   "group": "Static",
+   "tris": 20,
    "size": [
     107.2,
-    14.55,
+    12.55,
     39.2
    ]
   },
   {
-   "name": "Roof_4_0",
+   "name": "Roof_3_concrete_0",
    "group": "Static",
-   "tris": 24,
+   "tris": 12,
+   "size": [
+    106.0,
+    2.0,
+    38.0
+   ]
+  },
+  {
+   "name": "Roof_4_iron_0",
+   "group": "Static",
+   "tris": 12,
    "size": [
     59.2,
-    2.8,
+    0.8,
     9.6
    ]
   },
   {
-   "name": "Roof_5_0",
+   "name": "Roof_4_concrete_0",
    "group": "Static",
-   "tris": 48,
+   "tris": 12,
+   "size": [
+    58.0,
+    2.0,
+    9.0
+   ]
+  },
+  {
+   "name": "Roof_5_brick_0",
+   "group": "Static",
+   "tris": 16,
+   "size": [
+    30.0,
+    15.2,
+    86.0
+   ]
+  },
+  {
+   "name": "Roof_5_iron_0",
+   "group": "Static",
+   "tris": 20,
    "size": [
     33.2,
-    18.55,
+    16.55,
     87.2
    ]
   },
   {
-   "name": "Roof_6_0",
+   "name": "Roof_5_concrete_0",
    "group": "Static",
-   "tris": 32,
+   "tris": 12,
+   "size": [
+    32.0,
+    2.0,
+    86.0
+   ]
+  },
+  {
+   "name": "Roof_6_iron_0",
+   "group": "Static",
+   "tris": 20,
    "size": [
     75.2,
-    14.55,
-    55.2
-   ]
-  },
-  {
-   "name": "Roof_7_0",
-   "group": "Static",
-   "tris": 32,
-   "size": [
-    39.6,
-    14.55,
-    71.2
-   ]
-  },
-  {
-   "name": "Roof_8_0",
-   "group": "Static",
-   "tris": 32,
-   "size": [
-    37.6,
-    10.55,
-    71.2
-   ]
-  },
-  {
-   "name": "Roof_9_0",
-   "group": "Static",
-   "tris": 32,
-   "size": [
-    27.2,
-    10.55,
-    71.2
-   ]
-  },
-  {
-   "name": "Roof_10_0",
-   "group": "Static",
-   "tris": 32,
-   "size": [
-    49.6,
-    14.55,
-    53.6
-   ]
-  },
-  {
-   "name": "Roof_11_0",
-   "group": "Static",
-   "tris": 48,
-   "size": [
-    29.2,
     12.55,
     55.2
    ]
   },
   {
-   "name": "Roof_12_0",
+   "name": "Roof_6_concrete_0",
    "group": "Static",
-   "tris": 48,
+   "tris": 12,
+   "size": [
+    74.0,
+    2.0,
+    54.0
+   ]
+  },
+  {
+   "name": "Roof_7_iron_0",
+   "group": "Static",
+   "tris": 20,
+   "size": [
+    39.6,
+    12.55,
+    71.2
+   ]
+  },
+  {
+   "name": "Roof_7_concrete_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    39.0,
+    2.0,
+    70.0
+   ]
+  },
+  {
+   "name": "Roof_8_iron_0",
+   "group": "Static",
+   "tris": 20,
+   "size": [
+    37.6,
+    8.55,
+    71.2
+   ]
+  },
+  {
+   "name": "Roof_8_concrete_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    37.0,
+    2.0,
+    70.0
+   ]
+  },
+  {
+   "name": "Roof_9_iron_0",
+   "group": "Static",
+   "tris": 20,
    "size": [
     27.2,
-    10.55,
-    16.6
+    8.55,
+    71.2
    ]
   },
   {
-   "name": "Roof_13_0",
+   "name": "Roof_9_concrete_0",
    "group": "Static",
-   "tris": 24,
+   "tris": 12,
+   "size": [
+    26.0,
+    2.0,
+    70.0
+   ]
+  },
+  {
+   "name": "Roof_10_iron_0",
+   "group": "Static",
+   "tris": 20,
+   "size": [
+    49.6,
+    12.55,
+    53.6
+   ]
+  },
+  {
+   "name": "Roof_10_concrete_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    49.0,
+    2.0,
+    53.0
+   ]
+  },
+  {
+   "name": "Roof_11_brick_0",
+   "group": "Static",
+   "tris": 16,
+   "size": [
+    26.0,
+    9.2,
+    54.0
+   ]
+  },
+  {
+   "name": "Roof_11_iron_0",
+   "group": "Static",
+   "tris": 20,
+   "size": [
+    29.2,
+    10.55,
+    55.2
+   ]
+  },
+  {
+   "name": "Roof_11_concrete_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    28.0,
+    2.0,
+    54.0
+   ]
+  },
+  {
+   "name": "Roof_12_brick_0",
+   "group": "Static",
+   "tris": 16,
+   "size": [
+    24.0,
+    7.2,
+    16.0
+   ]
+  },
+  {
+   "name": "Roof_12_iron_0",
+   "group": "Static",
+   "tris": 20,
+   "size": [
+    27.2,
+    8.55,
+    15.6
+   ]
+  },
+  {
+   "name": "Roof_12_concrete_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    26.0,
+    2.0,
+    15.0
+   ]
+  },
+  {
+   "name": "Roof_13_iron_0",
+   "group": "Static",
+   "tris": 12,
    "size": [
     21.2,
-    2.8,
+    0.8,
     17.6
    ]
   },
   {
-   "name": "Roof_14_0",
+   "name": "Roof_13_concrete_0",
    "group": "Static",
-   "tris": 24,
+   "tris": 12,
+   "size": [
+    20.0,
+    2.0,
+    17.0
+   ]
+  },
+  {
+   "name": "Roof_14_iron_0",
+   "group": "Static",
+   "tris": 12,
    "size": [
     17.2,
-    2.8,
+    0.8,
     17.6
    ]
   },
   {
-   "name": "ChapelLoft_0",
+   "name": "Roof_14_concrete_0",
    "group": "Static",
-   "tris": 2124,
+   "tris": 12,
    "size": [
-    28.8,
-    21.75,
+    16.0,
+    2.0,
+    17.0
+   ]
+  },
+  {
+   "name": "ChapelLoft_plaster_0",
+   "group": "Static",
+   "tris": 168,
+   "size": [
+    28.6,
+    18.0,
+    24.6
+   ]
+  },
+  {
+   "name": "ChapelLoft_terrazzo_0",
+   "group": "Static",
+   "tris": 720,
+   "size": [
+    12.0,
+    16.02,
+    24.07
+   ]
+  },
+  {
+   "name": "ChapelLoft_oak_0",
+   "group": "Static",
+   "tris": 250,
+   "size": [
+    28.64,
+    20.55,
     43.67
    ]
   },
   {
-   "name": "GardenWall62_s88_0",
+   "name": "ChapelLoft_iron_0",
    "group": "Static",
-   "tris": 348,
+   "tris": 902,
    "size": [
-    3.37,
-    13.7,
-    63.5
+    15.14,
+    19.34,
+    25.28
    ]
   },
   {
-   "name": "GardenWall68_s128_0",
+   "name": "ChapelLoft_brass_0",
    "group": "Static",
-   "tris": 364,
+   "tris": 84,
    "size": [
-    70.2,
-    13.7,
+    11.35,
+    8.37,
+    25.9
+   ]
+  },
+  {
+   "name": "GardenWall62_s88_brick_0",
+   "group": "Static",
+   "tris": 96,
+   "size": [
+    2.6,
+    12.9,
+    63.2
+   ]
+  },
+  {
+   "name": "GardenWall62_s88_concrete_0",
+   "group": "Static",
+   "tris": 20,
+   "size": [
+    2.6,
+    1.2,
+    62.6
+   ]
+  },
+  {
+   "name": "GardenWall62_s88_hedge_0",
+   "group": "Static",
+   "tris": 232,
+   "size": [
+    3.37,
+    9.46,
+    40.57
+   ]
+  },
+  {
+   "name": "GardenWall68_s128_brick_0",
+   "group": "Static",
+   "tris": 96,
+   "size": [
+    69.9,
+    12.9,
+    2.6
+   ]
+  },
+  {
+   "name": "GardenWall68_s128_concrete_0",
+   "group": "Static",
+   "tris": 20,
+   "size": [
+    69.3,
+    1.2,
+    2.6
+   ]
+  },
+  {
+   "name": "GardenWall68_s128_hedge_0",
+   "group": "Static",
+   "tris": 248,
+   "size": [
+    60.12,
+    11.14,
     3.36
    ]
   },
   {
-   "name": "GardenWall34_s157_0",
+   "name": "GardenWall34_s157_brick_0",
    "group": "Static",
-   "tris": 192,
+   "tris": 60,
    "size": [
-    36.2,
-    13.7,
+    35.9,
+    12.9,
+    2.6
+   ]
+  },
+  {
+   "name": "GardenWall34_s157_concrete_0",
+   "group": "Static",
+   "tris": 20,
+   "size": [
+    35.3,
+    1.2,
+    2.6
+   ]
+  },
+  {
+   "name": "GardenWall34_s157_hedge_0",
+   "group": "Static",
+   "tris": 112,
+   "size": [
+    20.44,
+    8.72,
     3.32
    ]
   },
   {
-   "name": "GardenWall58_s198_0",
+   "name": "GardenWall58_s198_brick_0",
    "group": "Static",
-   "tris": 300,
+   "tris": 84,
+   "size": [
+    2.6,
+    12.9,
+    59.2
+   ]
+  },
+  {
+   "name": "GardenWall58_s198_concrete_0",
+   "group": "Static",
+   "tris": 20,
+   "size": [
+    2.6,
+    1.2,
+    58.6
+   ]
+  },
+  {
+   "name": "GardenWall58_s198_hedge_0",
+   "group": "Static",
+   "tris": 196,
    "size": [
     3.34,
-    13.7,
-    59.5
+    10.21,
+    33.85
    ]
   },
   {
@@ -8494,13 +11325,53 @@
    ]
   },
   {
-   "name": "TheatreGallery_0",
+   "name": "TheatreGallery_plaster_0",
    "group": "Static",
-   "tris": 6288,
+   "tris": 480,
    "size": [
     70.0,
-    21.75,
-    50.3
+    18.0,
+    50.1
+   ]
+  },
+  {
+   "name": "TheatreGallery_terrazzo_0",
+   "group": "Static",
+   "tris": 1446,
+   "size": [
+    70.0,
+    16.02,
+    50.0
+   ]
+  },
+  {
+   "name": "TheatreGallery_oak_0",
+   "group": "Static",
+   "tris": 1024,
+   "size": [
+    55.0,
+    20.55,
+    42.8
+   ]
+  },
+  {
+   "name": "TheatreGallery_iron_0",
+   "group": "Static",
+   "tris": 3074,
+   "size": [
+    56.2,
+    19.34,
+    40.94
+   ]
+  },
+  {
+   "name": "TheatreGallery_brass_0",
+   "group": "Static",
+   "tris": 264,
+   "size": [
+    55.9,
+    8.37,
+    29.9
    ]
   },
   {
@@ -8514,13 +11385,53 @@
    ]
   },
   {
-   "name": "WestStair_0",
+   "name": "WestStair_plaster_0",
    "group": "Static",
-   "tris": 950,
+   "tris": 80,
    "size": [
     24.0,
+    16.5,
+    22.0
+   ]
+  },
+  {
+   "name": "WestStair_terrazzo_0",
+   "group": "Static",
+   "tris": 720,
+   "size": [
+    24.0,
+    16.02,
+    12.13
+   ]
+  },
+  {
+   "name": "WestStair_oak_0",
+   "group": "Static",
+   "tris": 28,
+   "size": [
+    0.3,
     19.85,
-    22.16
+    12.33
+   ]
+  },
+  {
+   "name": "WestStair_iron_0",
+   "group": "Static",
+   "tris": 120,
+   "size": [
+    0.15,
+    10.03,
+    11.15
+   ]
+  },
+  {
+   "name": "WestStair_concrete_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    24.0,
+    0.0,
+    10.0
    ]
   },
   {
@@ -8584,33 +11495,93 @@
    ]
   },
   {
-   "name": "CableRun_0",
+   "name": "CableRun_plaster_0",
    "group": "Static",
-   "tris": 192,
+   "tris": 144,
    "size": [
-    18.7,
+    15.14,
+    0.5,
+    17.21
+   ]
+  },
+  {
+   "name": "CableRun_canvas_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    18.64,
     0.74,
     20.62
    ]
   },
   {
-   "name": "CableRun_v001_0",
+   "name": "CableRun_plaster_v001_0",
    "group": "Static",
-   "tris": 80,
+   "tris": 32,
    "size": [
-    4.73,
+    0.4,
+    0.5,
+    3.42
+   ]
+  },
+  {
+   "name": "CableRun_canvas_v001_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    4.67,
     0.74,
     13.11
    ]
   },
   {
-   "name": "SubBStair_0",
+   "name": "SubBStair_plaster_0",
    "group": "Static",
-   "tris": 3746,
+   "tris": 68,
+   "size": [
+    12.9,
+    29.7,
+    42.21
+   ]
+  },
+  {
+   "name": "SubBStair_terrazzo_0",
+   "group": "Static",
+   "tris": 1260,
+   "size": [
+    12.0,
+    28.02,
+    42.07
+   ]
+  },
+  {
+   "name": "SubBStair_oak_0",
+   "group": "Static",
+   "tris": 552,
    "size": [
     13.35,
-    33.45,
+    32.25,
     43.18
+   ]
+  },
+  {
+   "name": "SubBStair_iron_0",
+   "group": "Static",
+   "tris": 1770,
+   "size": [
+    12.16,
+    30.68,
+    41.66
+   ]
+  },
+  {
+   "name": "SubBStair_brass_0",
+   "group": "Static",
+   "tris": 96,
+   "size": [
+    12.8,
+    0.84,
+    0.69
    ]
   },
   {

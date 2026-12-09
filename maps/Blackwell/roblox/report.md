@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 297 | reuse: fewer unique meshes = less memory |
-| Placed props | 473 (622 MeshParts) | under ~5k parts per area for phones |
-| Static chunks | 108 | each <= 20000 tris, <= 2048 studs |
+| Kit props | 285 | reuse: fewer unique meshes = less memory |
+| Placed props | 471 (620 MeshParts) | under ~5k parts per area for phones |
+| Static chunks | 445 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 226,873 | hard budget 230,000 (--budget) |
+| Total placed tris | 223,795 | hard budget 230,000 (--budget) |
 | Largest prop | VaultDoor (1574 tris) | <= 20000 per MeshPart |
 | Footprint | x -127..162, z -150..130 | keep under 2,048 from origin for float precision comfort |
 | Palette | Blackwell_Palette.png | <= 1024 px |
@@ -68,18 +68,9 @@
 | Bookcase_s67 | box | 542 |
 | Bucket_s0 | hull | 56 |
 | Bucket_s1 | hull | 56 |
-| Bulkhead | none | 120 |
-| Bulkhead_v10 | none | 120 |
-| Bulkhead_v11 | none | 120 |
-| Bulkhead_v12 | none | 120 |
-| Bulkhead_v2 | none | 120 |
-| Bulkhead_v3 | none | 120 |
-| Bulkhead_v4 | none | 120 |
-| Bulkhead_v5 | none | 120 |
-| Bulkhead_v6 | none | 120 |
-| Bulkhead_v7 | none | 120 |
-| Bulkhead_v8 | none | 120 |
-| Bulkhead_v9 | none | 120 |
+| Bulkhead | none | 84 |
+| Bulkhead_v2 | none | 84 |
+| Bulkhead_v3 | none | 84 |
 | CardCatalogue | box | 588 |
 | CardCatalogue_v2 | box | 588 |
 | CardTable_s0 | hull | 186 |
@@ -131,16 +122,16 @@
 | Gravel52x6_s2 | none | 22 |
 | Gravel99x6_s1 | none | 22 |
 | Gurney_s1 | hull | 220 |
-| Gurney_s4 | hull | 220 |
-| Hedge10_s11 | hull | 138 |
-| Hedge10_s13 | hull | 142 |
-| Hedge10_s33 | hull | 144 |
-| Hedge26_s10 | hull | 288 |
-| Hedge26_s11 | hull | 290 |
-| Hedge26_s12 | hull | 290 |
-| Hedge26_s31 | hull | 286 |
-| Hedge26_s32 | hull | 292 |
-| Hedge26_s9 | hull | 294 |
+| Gurney_s30 | hull | 220 |
+| Hedge26_s10 | hull | 244 |
+| Hedge26_s11 | hull | 276 |
+| Hedge26_s12 | hull | 276 |
+| Hedge26_s31 | hull | 244 |
+| Hedge26_s32 | hull | 244 |
+| Hedge26_s9 | hull | 244 |
+| Hedge9_s11 | hull | 136 |
+| Hedge9_s13 | hull | 104 |
+| Hedge9_s33 | hull | 104 |
 | HydroPanel | box | 354 |
 | HydroPanel_v2 | box | 354 |
 | HydroTub_s1 | box | 86 |
@@ -155,7 +146,6 @@
 | IronBed_s26 | hull | 382 |
 | IronBed_s29 | hull | 382 |
 | IronBed_s30 | hull | 382 |
-| IronBed_s31 | hull | 382 |
 | IronBed_s32 | hull | 382 |
 | IronBed_s37 | hull | 382 |
 | IronBed_s38 | hull | 370 |
@@ -168,14 +158,13 @@
 | IronBed_s67 | hull | 370 |
 | IronBed_s71 | hull | 370 |
 | IronBed_s72 | hull | 382 |
-| IronBed_s80 | hull | 370 |
 | IronBed_s_42 | hull | 382 |
 | IronBed_s_49 | hull | 382 |
 | IronBed_s_61 | hull | 370 |
 | IronBench_s0 | box | 196 |
 | IronBench_s1 | box | 196 |
 | IronBench_s2 | box | 196 |
-| IronFence20_s0 | box | 384 |
+| IronFence20_s0 | box | 368 |
 | IronGate | precise | 512 |
 | LaundryCart_s10 | hull | 236 |
 | LaundryCart_s2 | hull | 236 |
@@ -197,7 +186,6 @@
 | Mangle | box | 240 |
 | MedCart_s2 | hull | 374 |
 | MedCart_s3 | hull | 394 |
-| MedCart_s5 | hull | 398 |
 | NoticeBoard_s1 | box | 150 |
 | NursesStation | precise | 1256 |
 | OldTV | box | 158 |
@@ -319,14 +307,14 @@
 | Prop | Copies | Tris each | Placed tris | Share |
 |---|---|---|---|---|
 | Bench3_s0 | 6 | 568 | 3,408 | 2% |
-| IronFence20_s0 | 8 | 384 | 3,072 | 1% |
+| IronFence20_s0 | 8 | 368 | 2,944 | 1% |
 | PendantGlobe | 15 | 126 | 1,890 | 1% |
+| Bulkhead | 22 | 84 | 1,848 | 1% |
 | VaultDoor | 1 | 1574 | 1,574 | 1% |
 | Washer | 3 | 502 | 1,506 | 1% |
 | PharmShelf_s_30 | 1 | 1474 | 1,474 | 1% |
 | Organ | 1 | 1424 | 1,424 | 1% |
 | PharmShelf_s_20 | 1 | 1413 | 1,413 | 1% |
-| Bulkhead | 11 | 120 | 1,320 | 1% |
 | Typewriter | 3 | 422 | 1,266 | 1% |
 | NursesStation | 1 | 1256 | 1,256 | 1% |
 | Switchboard | 1 | 1210 | 1,210 | 1% |

@@ -1,7 +1,36 @@
-{"rules": [
-  ["^(PendantGlobe|Bulkhead|BareBulb|TubeBatten|Sconce|WorkLight|SurgicalLamp|GasLamp|PipeRun|CableRun|Portrait|Pegboard|Planks|Puddle|PaperDrift|PillSpill|Gravel)", "none"],
-  ["^(Hedge|DeadTree|Rubble)", "hull"],
-  ["^(Shell_|Roof_|HallWalls|HallSlabs|GrandStair|ElevShaft|ElevCar|TheatreGallery|ChapelLoft|WestStair|SubBStair|SubBPillars|FrontPorch|GardenWall|Gazebo|Colonnade|Fountain|FrontSteps|NursesStation|SecurityGate|VaultDoor|CellGate|IronGate|Organ|RangeIsland)", "precise"],
-  ["^(IronBed|Gurney|Wheelchair|Armchair|WoodChair|OfficeChair|BentChair|MedCart|IVStand|LaundryCart|InstrumentTrolley|Bucket|Typewriter|CardTable)", "hull"],
-  [".*", "box"]
-]}
+{
+ "rules": [
+  [
+   "^Shell_(chA|chB|stA)_",
+   "precise"
+  ],
+  [
+   "^Shell_hallskin",
+   "precise"
+  ],
+  [
+   "^(Shell_|Ground)",
+   "none"
+  ],
+  [
+   "^(PendantGlobe|Bulkhead|BareBulb|TubeBatten|Sconce|WorkLight|SurgicalLamp|GasLamp|PipeRun|CableRun|Portrait|Pegboard|Planks|Puddle|PaperDrift|PillSpill|Gravel)",
+   "none"
+  ],
+  [
+   "^(Hedge|DeadTree|Rubble)",
+   "hull"
+  ],
+  [
+   "^(Shell_|Roof_|HallWalls|HallSlabs|GrandStair|ElevShaft|ElevCar|TheatreGallery|ChapelLoft|WestStair|SubBStair|SubBPillars|FrontPorch|GardenWall|Gazebo|Colonnade|Fountain|FrontSteps|NursesStation|SecurityGate|VaultDoor|CellGate|IronGate|Organ|RangeIsland)",
+   "precise"
+  ],
+  [
+   "^(IronBed|Gurney|Wheelchair|Armchair|WoodChair|OfficeChair|BentChair|MedCart|IVStand|LaundryCart|InstrumentTrolley|Bucket|Typewriter|CardTable)",
+   "hull"
+  ],
+  [
+   ".*",
+   "box"
+  ]
+ ]
+}

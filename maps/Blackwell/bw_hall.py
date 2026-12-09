@@ -131,7 +131,7 @@ def _wall_body(P, w):
     for y0, y1 in zip(ys, ys[1:]):
         cuts = [(op[0], op[1]) for op in ops if op[2] < y1 - 1e-3 and op[3] > y0 + 1e-3]
         for a0, a1 in gaps(A0, A1, cuts):
-            wbox(P, w, a0, a1, y0, y1, -TW, 0, PL(.58, int(y0) + len(w)))
+            wbox(P, w, a0, a1, y0, y1, -TW, 0, PL(.58, len(w)))        # one shade per wall: per-band / per-wedge seeds read as half-discs
     for op in ops:                          # round heads: fill the corners above the arch springing
         if op[4] in ('win', 'arch'):
             r = (op[1] - op[0]) / 2; c = (op[0] + op[1]) / 2; ys0 = op[3] - r
@@ -144,7 +144,7 @@ def _wall_body(P, w):
                 for (x, y) in ((xa, ya), (xb, yb), (xb, op[3]), (xa, op[3])):
                     for d in (-TW, 0):
                         pts.append(wp(w, x, y, d))
-                P.add(hull(pts), PL(.58, i))
+                P.add(hull(pts), PL(.58, len(w)))
 
 
 def _dado(P, w):

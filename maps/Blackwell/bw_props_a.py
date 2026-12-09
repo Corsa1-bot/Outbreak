@@ -39,14 +39,13 @@ def pendant_globe(drop=3.0):
 
 
 def bulkhead():
-    """caged bulkhead lamp on the ceiling: cast base, glass dome (glow 'bulk'), wire cage ribs"""
+    """industrial bulkhead on the ceiling: cast oval body, a shallow glass lens (glow 'bulk') behind three PARALLEL guard
+    bars + a rim (a crossed cage over a round dome read as a white face, review 2026-12-09)"""
     P = Prop('Bulkhead')
-    P.add(at(lathe([(.6, 0), (.6, -.2), (.45, -.3)], 10), (0, 0, 0)), IRON(.4))
-    P.gadd(at(sphere(.42, 9, 5), (0, -.45, 0)), 'bulk')
-    for k in range(2):
-        t = k * math.pi / 2
-        arc = [V(math.cos(t) * .55 * math.cos(a), -.3 - .55 * math.sin(a), math.sin(t) * .55 * math.cos(a)) for a in [math.pi * i / 4 for i in range(5)]]
-        P.add(tube(arc, .035, 3, False, False), IRON(.3))
+    P.add(at(box((1.5, .3, 1.0), .12), (0, -.15, 0)), IRON(.36))
+    P.gadd(at(box((1.15, .16, .66), .06), (0, -.36, 0)), 'bulk')
+    P.add(at(box((1.3, .08, .08), 0), (0, -.46, -.4)), IRON(.3)); P.add(at(box((1.3, .08, .08), 0), (0, -.46, .4)), IRON(.3))
+    for x in (-.32, 0, .32): P.add(at(box((.06, .06, .86), 0), (x, -.48, 0)), IRON(.28))
     return P
 
 
@@ -192,9 +191,9 @@ def gurney(seed=0, tipped=False):
 
 
 def nurses_station():
-    """round nurses' station island: an oak ring counter (outer R 6.5, inner R 3.5) with panelled front, a raised
+    """round nurses' station island: an oak ring counter (outer R 5, counter 1 deep) with panelled front, a raised
     ledge, a gap to walk in, inside: chair, files, a telephone, a desk lamp; the loop island of Ward A"""
-    P = Prop('NursesStation'); R0, R1 = 6.5, 3.6; n = 20; gap = (math.radians(250), math.radians(290))
+    P = Prop('NursesStation'); R0, R1 = 5.0, 2.3; n = 20; gap = (math.radians(250), math.radians(290))   # R0 5: a 7-wide loop round it
     angs = [i * math.tau / n for i in range(n + 1)]
     for i in range(n):
         a0, a1 = angs[i], angs[i + 1]

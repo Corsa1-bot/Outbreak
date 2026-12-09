@@ -4,7 +4,7 @@
   "1": "Plaster",
   "2": "Plaster",
   "3": "CeramicTiles",
-  "4": "Marble",
+  "4": "Granite",
   "5": "SmoothPlastic",
   "6": "Wood",
   "7": "Brick",
@@ -45,6 +45,21 @@
   },
   "Gravel": {
    "concrete": "Pebble"
+  },
+  "Bookcase": {
+   "brick": "Fabric",
+   "red": "Fabric"
+  },
+  "PharmShelf": {
+   "brick": "Fabric",
+   "red": "Fabric"
+  },
+  "TreatCouch": {
+   "brick": "Leather",
+   "red": "Leather"
+  },
+  "Armchair": {
+   "brick": "Fabric"
   }
  }
 }

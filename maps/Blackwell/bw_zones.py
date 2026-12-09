@@ -78,7 +78,7 @@ def lamp_row(rid, kind, step=13.0, off=0.0, axis=None, seed=0):
 def z1_workshop():
     it = []
     it.append(W(A.workbench(), 'work', 'W', -18, 0, .4, 'Gunsmith + key jig'))
-    it.append(W(A.pegboard(0), 'work', 'W', -18, 4.0))
+    it.append(W(A.pegboard(0), 'work', 'W', -18, 4.9))   # above the vice + bench clutter
     it.append(hang(A.work_light(), (-58.5, 14, -18))); LIGHTS.append(('amber', (-58.5, 11.2, -18)))
     it.append(W(A.parts_shelf(0), 'work', 'S', -57.5))
     it.append(W(A.parts_shelf(1), 'work', 'N', -57.0))
@@ -96,9 +96,9 @@ def z2_east():
     it += lamp_row('adm', 'pendant', 16)
     for k, x in enumerate((44, 114)):
         it.append(W(HP.bench(10 + k), 'adm', 'N' if k % 2 else 'S', x))
-    it.append(loose(C.barricade(1, 9.0), (76, 0, -5.2), (0, 0, 0), 'survivors barricade (N side, 6 clear)'))
+    it.append(loose(C.barricade(1, 9.0), (73.5, 0, -4.7), (0, 0, 0), 'survivors barricade against the S wall (7+ clear)'))
     it.append(loose(A.gurney(1), (114, 0, -11.2), (0, 90, 84), 'toppled gurney'))
-    it.append(loose(HP.wheelchair(3), (124, 0, -6.0), (0, 30, 80)))   # clear of the N bench at x 114
+    it.append(loose(HP.wheelchair(3), (132, 0, 30), (0, 30, 80)))   # tipped in the staff room (in the corridor it left < 7 clear)
     it.append(loose(HP.paper_drift(7), (90, 0, -8), (0, 0, 0)))
     # Day room: the fireplace island (loop), armchairs, card tables, piano, TV, bookcase
     for yaw in (0, 180): it.append(prop(A.fireplace(), (63, 0, 17), yaw))
@@ -175,7 +175,7 @@ def z3_garden():
         for sz in (-1, 1):
             bx_, bz = cx + sx * 26, cz + sz * 14
             if sx > 0 and sz < 0: continue                                     # the gazebo stands in the SE bed
-            for k, (dx, dz, L, yaw) in enumerate(((0, -sz * 7, 26, 0), (0, sz * 6, 26, 0), (-sx * 12, 0, 10, 90))):
+            for k, (dx, dz, L, yaw) in enumerate(((0, -sz * 7, 26, 0), (0, sz * 6, 26, 0), (-sx * 12, -sz * .5, 9.4, 90))):   # U: the end piece fits between
                 it.append(prop(C.hedge(L, 4.0, 3.0, 10 * (sx + 2) + sz + k), (bx_ + dx, GY, bz + dz), yaw))
     it.append(prop(C.gazebo(), (cx + 26, GY, cz - 14), 0, 'Mystery Box spot'))
     it.append(prop(C.colonnade(30), (gx0 + 1.8, GY, -64), -90, 'perk under the colonnade (W garden wall)'))
@@ -207,10 +207,10 @@ def front_drive():
 def z4_wardA():
     it = []
     it += lamp_row('wardA', 'tube', 16, seed=1)
-    for k, (x, side) in enumerate(((58, 'N'), (80, 'S'), (122, 'N'))):        # beds dragged into the corridor
-        z = -4.0 if side == 'N' else -12.0
-        it.append(prop(A.iron_bed(30 + k), (x, F2, z + (-1.6 if side == 'N' else 1.6)), 90 + (8 if k % 2 else -6)))
-    it.append(prop(A.iv_stand(1), (66, F2, -4.5))); it.append(prop(A.gurney(4), (124, F2, -11.6), 90))
+    for k, (x, side) in enumerate(((58, 'N'), (80, 'S'), (122, 'N'))):        # stretchers left along the walls (an iron bed
+        z = -4.6 if side == 'N' else -11.4                                      # is 3.4 wide: 6.5 clear, under the 7 rule)
+        it.append(prop(A.gurney(30 + k), (x, F2, z), 90 + (2 if k % 2 else -2)))
+    it.append(prop(A.iv_stand(1), (66, F2, -4.5)))
     for rid in ('ra1', 'ra2', 'ra3', 'ra4'):
         x0, x1, z0, z1, y, hi = inner(rid); cx = (x0 + x1) / 2
         it.append(prop(A.iron_bed(len(rid) * 7 + int(x0) % 13), (cx - 3.5, F2, z0 + 3.7), 180))
@@ -226,11 +226,12 @@ def z4_wardA():
         it.append(prop(A.bedside_cabinet(2), (x0 + .9, F2, z0 + 11), -90))
         it.append(prop(A.iv_stand(3), (x0 + 9, F2, z0 + 20)))
         it += lamp_row(rid, 'tube', 14, seed=int(x0))
-    it.append(prop(A.nurses_station(), (96, F2, -24.5), 0, 'perk at the nurses station; loop island'))
-    it.append(prop(A.med_cart(5), (87.5, F2, -32), 0)); it.append(prop(A.office_chair(4), (96, F2, -22), 40))
+    # the bay is open 22 wide onto Ward A: the loop runs round the station and back through the corridor (review 2026-12-09)
+    it.append(prop(A.nurses_station(), (96, F2, -22.8), 0, 'perk at the nurses station; loop island off the Ward A corridor'))
+    it.append(prop(A.office_chair(4), (96, F2, -22.8), 40))     # no cart in the bay: the loop's corners stay 7 wide
     it += lamp_row('nurse', 'tube', 20, axis='x', off=-9, seed=2)
     it += lamp_row('slx', 'tube', 14, seed=3)
-    it.append(W(Bp.scrub_sink(2), 'slx', 'E', 14)); it.append(prop(Bp.laundry_cart(2), (94, F2, 28), 10))
+    it.append(W(Bp.scrub_sink(2), 'slx', 'E', 14)); it.append(prop(Bp.laundry_cart(2), (92.3, F2, 28), 0))
     return it
 
 
@@ -304,7 +305,7 @@ def z6_service():
     for k, x in enumerate(range(-66, 136, 28)):
         if -40 < x < 40 and k % 2: continue
         it.append(hang(Bp.pipe_run(12, k, 3), (x, 14, 45.3)))
-    for k, x in enumerate((52, 104)): it.append(prop(Bp.laundry_cart(k + 5), (x, 0, 39.6), 90 + 10 * k))
+    for k, x in enumerate((52, 104)): it.append(prop(Bp.laundry_cart(k + 5), (x, 0, 38.8), 90))   # long side along the wall   # parked along the N wall
     it.append(loose(HP.paper_drift(9), (10, 0, 42), (0, 0, 0)))
     # laundry: washers along the north wall, the mangle, carts, pipes
     for k, x in enumerate((44, 54, 64)): it.append(prop(Bp.washer(), (x, 0, 80.2), 0))
@@ -363,13 +364,13 @@ def z7_wardB():
     it.append(hang(A.pendant_globe(3.0), (-55, hi, -8))); LIGHTS.append(('pendant', (-55, hi - 3.4, -8)))
     for k, (x, z) in enumerate(((-63, -6), (-46, -10), (-70, -11))):
         it.append(prop(_bucket(k), (x, F2, z))); it.append(static(_puddle((x + 1.9, F2, z + 1.0), k)))
-    it.append(prop(A.iron_bed(80, False), (-57, F2, -5.2), 90))
+    it.append(prop(A.gurney(80), (-57, F2, -4.6), 90))   # a bed here left 6.5 clear
     for rid in ('wbr1', 'wbr2', 'wbr3'):
         rx0, rx1, rz0, rz1, ry, rhi = inner(rid); n = len(rid) * 3
         it.append(prop(A.iron_bed(n + int(rx0), rid != 'wbr1'), (rx1 - 2.2, F2, (rz0 + rz1) / 2 + 1), 0))
         it.append(prop(_bucket(n), (rx0 + 4, F2, rz1 - 3))); it.append(static(_puddle((rx0 + 6.0, F2, rz1 - 4.2), n)))
         it.append(hang(A.pendant_globe(3.0), ((rx0 + rx1) / 2, rhi, (rz0 + rz1) / 2)))
-    it.append(loose(Bp.rubble(11, 2.4, .35), (-60.0, F2, -24.0), (0, 0, 0), 'edge of the floor hole'))
+    it.append(loose(Bp.rubble(11, 2.4, .35), (-60.6, F2, -28.6), (0, 0, 0), 'SE edge of the floor hole, clear of the bed'))
     for k, z in enumerate((24, 31)): it.append(W(A.parts_shelf(30 + k), 'wbr4', 'W', z))
     it.append(prop(Bp.laundry_cart(30), (-50, F2, 28), 40))
     it += lamp_row('wx', 'pendant', 40)

@@ -1,0 +1,456 @@
+# Blackwell room shells from bw_plan: walls with real openings, per-corridor style layers on the inner face, floors,
+# ceilings, door + window trim, the brick facade skin where a wall faces outside (plinth, string course, eaves cornice,
+# barred windows), slate roofs and the ground. One Prop per room: Shell_<id>.
+from bw_kit import *
+import bw_plan as PN
+import math, random
+
+T = 1.0                                   # each room owns 1 stud of every wall
+
+# style: floor (ramp, base, pattern), low (ramp, base, top, kind), up (ramp, base), trim (ramp, base), ceil base, cornice, win
+STY = {
+    'work':    dict(floor=('concrete', .42, 'slab'), low=('brick', .46, 5.0, 'paint'), up=('paint', .5), trim=('oak', .32), ceil=.4, cornice=False),
+    'adm':     dict(floor=('lino', .46, 'border'), low=('paint', .42, 4.6, 'tile'), up=('plaster', .66), trim=('oak', .36), ceil=.5, cornice=True),
+    'day':     dict(floor=('oak', .36, 'boards'), low=('oak', .34, 3.4, 'panel'), up=('plaster', .6), trim=('oak', .4), ceil=.5, cornice=True),
+    'porch':   dict(floor=('tile', .52, 'checker'), low=('brick', .5, 3.0, 'paint'), up=('paint', .74), trim=('paint', .82), ceil=.62, cornice=False, win=(3.0, 11.5, 6.0, 9.0)),
+    'pharmc':  dict(floor=('lino', .52, 'border'), low=('tile', .78, 14.0, 'tile'), up=('tile', .78), trim=('steel', .5), ceil=.62, cornice=False),
+    'pharm':   dict(floor=('lino', .5, 'plain'), low=('tile', .76, 6.0, 'tile'), up=('paint', .74), trim=('steel', .5), ceil=.6, cornice=False),
+    'office':  dict(floor=('oak', .3, 'boards'), low=('oak', .3, 7.0, 'panel'), up=('plaster', .5), trim=('oak', .36), ceil=.42, cornice=True),
+    'staff':   dict(floor=('lino', .42, 'plain'), low=('paint', .44, 4.6, 'paint'), up=('plaster', .62), trim=('oak', .36), ceil=.5, cornice=True),
+    'chapel':  dict(floor=('oak', .32, 'boards'), low=('oak', .3, 4.4, 'panel'), up=('plaster', .64), trim=('oak', .36), ceil=.46, cornice=True, win=(5.0, 22.0, 5.0, 14.0)),
+    'service': dict(floor=('concrete', .44, 'wet'), low=('brick', .44, 14.0, 'brick'), up=('brick', .44), trim=('iron', .4), ceil=.34, cornice=False),
+    'laundry': dict(floor=('concrete', .48, 'wet'), low=('tile', .7, 6.0, 'tile'), up=('brick', .48), trim=('iron', .4), ceil=.4, cornice=False),
+    'kitchen': dict(floor=('tile', .46, 'checker'), low=('tile', .74, 7.0, 'tile'), up=('plaster', .52), trim=('steel', .46), ceil=.42, cornice=False),
+    'theatre': dict(floor=('terrazzo', .52, 'border'), low=('tile', .8, 8.0, 'tile'), up=('plaster', .6), trim=('steel', .5), ceil=.5, cornice=True, win=(6.0, 24.0, 6.0, 12.0)),
+    'tile':    dict(floor=('tile', .5, 'checker'), low=('tile', .76, 7.0, 'tile'), up=('paint', .7), trim=('steel', .5), ceil=.56, cornice=False),
+    'iso':     dict(floor=('concrete', .5, 'gutter'), low=('tile', .82, 14.0, 'tile'), up=('tile', .82), trim=('iron', .4), ceil=.58, cornice=False),
+    'obs':     dict(floor=('lino', .36, 'plain'), low=('paint', .26, 4.6, 'paint'), up=('paint', .34), trim=('oak', .3), ceil=.34, cornice=False),
+    'cell':    dict(floor=('canvas', .48, 'quilt'), low=('canvas', .58, 14.0, 'quilt'), up=('canvas', .58), trim=('canvas', .44), ceil=.5, cornice=False),
+    'hydro':   dict(floor=('tile', .56, 'gutter'), low=('tile', .82, 9.0, 'tile'), up=('paint', .74), trim=('steel', .5), ceil=.58, cornice=False),
+    'suite':   dict(floor=('tile', .62, 'checker'), low=('tile', .84, 9.0, 'tile'), up=('plaster', .66), trim=('paint', .4), ceil=.56, cornice=True, band=True),
+    'wardA':   dict(floor=('lino', .5, 'border'), low=('paint', .5, 4.6, 'paint'), up=('paint', .76), trim=('paint', .36), ceil=.6, cornice=False),
+    'wardrm':  dict(floor=('lino', .46, 'plain'), low=('paint', .5, 4.6, 'paint'), up=('paint', .74), trim=('paint', .36), ceil=.58, cornice=False),
+    'wardB':   dict(floor=('oak', .36, 'boards'), low=('oak', .34, 4.0, 'panel'), up=('plaster', .5, 'paper'), trim=('oak', .36), ceil=.44, cornice=True),
+    'docs':    dict(floor=('oak', .28, 'runner'), low=('oak', .3, 8.0, 'panel'), up=('plaster', .48), trim=('oak', .36), ceil=.4, cornice=True),
+    'morgue':  dict(floor=('tile', .46, 'gutter'), low=('tile', .7, 7.0, 'tile'), up=('concrete', .5), trim=('steel', .46), ceil=.4, cornice=False),
+    'gen':     dict(floor=('concrete', .4, 'wet'), low=('concrete', .46, 12.0, 'paint'), up=('concrete', .46), trim=('iron', .4), ceil=.36, cornice=False),
+    'tunnel':  dict(floor=('concrete', .38, 'slab'), low=('brick', .38, 12.0, 'brick'), up=('brick', .38), trim=('iron', .36), ceil=.3, cornice=False),
+    'subb':    dict(floor=('concrete', .32, 'slab'), low=('concrete', .38, 30.0, 'paint'), up=('concrete', .38), trim=('iron', .36), ceil=.26, cornice=False),
+}
+STY['hall'] = dict(STY['office'])
+NO_AUTO_WIN = {'cell', 'obs', 'service', 'tunnel', 'subb', 'morgue', 'gen', 'iso', 'docs', 'suite'}
+BRICK = lambda b=.5, s=0: S('brick', base=b, up=.08, jit=.05, seed=s)
+STONE = lambda b=.66, s=0: S('concrete', base=b, up=.1, jit=.03, seed=s)
+SLATE = lambda b=.42, s=0: S('iron', base=b, up=.12, jit=.05, seed=s)
+
+
+def sh(ramp, base, s=0, jit=.03): return S(ramp, base=base, up=.06, jit=jit, seed=s)
+
+
+# ------------------------------------------------------------------ side frames
+class Side:
+    def __init__(s, r, w):
+        s.r, s.w = r, w; x0, x1, z0, z1 = r[1:5]
+        s.ax = 'x' if w in 'SN' else 'z'
+        s.line = {'S': z0, 'N': z1, 'W': x0, 'E': x1}[w]
+        s.n = 1 if w in 'SW' else -1
+        s.inner = s.line + s.n * T
+        s.A = (x0, x1) if s.ax == 'x' else (z0, z1)
+        s.Ai = (s.A[0] + T, s.A[1] - T)
+
+    def p(s, a, y, d=0.0):
+        c = s.inner + s.n * d
+        return V(a, y, c) if s.ax == 'x' else V(c, y, a)
+
+    def box(s, P, a0, a1, y0, y1, d0, d1, shd, bev=0.0):
+        if a1 - a0 < .02 or y1 - y0 < .02: return
+        lo, hi = min(d0, d1), max(d0, d1); c = s.p((a0 + a1) / 2, (y0 + y1) / 2, (lo + hi) / 2)
+        size = (a1 - a0, y1 - y0, hi - lo) if s.ax == 'x' else (hi - lo, y1 - y0, a1 - a0)
+        P.add(at(box(size, bev), c), shd)
+
+    def prism(s, P, prof, a0, a1, shd):
+        if a1 - a0 < .05: return
+        pts = [(s.inner + s.n * d, y) for d, y in prof]
+        P.add(prism_x(pts, a0, a1) if s.ax == 'x' else prism_z(pts, a0, a1), shd)
+
+    def quad(s, P, a0, a1, y0, y1, d, shd):
+        bm = bmesh.new(); vs = [bm.verts.new(s.p(a, y, d)) for a, y in ((a0, y0), (a1, y0), (a1, y1), (a0, y1))]
+        f = bm.faces.new(vs); f.normal_update()
+        nrm = V(0, 0, s.n) if s.ax == 'x' else V(s.n, 0, 0)
+        if f.normal.dot(nrm) < 0: f.normal_flip()
+        P.add(bm, shd)
+
+
+def gaps(a0, a1, cuts):
+    spans, x = [], a0
+    for c0, c1 in sorted(cuts):
+        if c0 > x: spans.append((x, c0))
+        x = max(x, c1)
+    if x < a1: spans.append((x, a1))
+    return spans
+
+
+def openings(sd):
+    """[(a0, a1, y0, y1, kind, src)] cut in this side, absolute y"""
+    r = sd.r; lo, hi = PN.ybox(r); out = []
+    for d in PN.DOORS:
+        x, z, w, y, hh, kind = d
+        a, c = (x, z) if sd.ax == 'x' else (z, x)
+        if abs(c - sd.line) < 1.1 and sd.A[0] < a < sd.A[1] and lo - .5 <= y <= hi - 2:
+            if kind == 'board': continue
+            out.append((a - w / 2, a + w / 2, y, y + hh, kind, d))
+    for wd in PN.WINDOWS:
+        x, z, w, s0, s1, y, kind = wd
+        a, c = (x, z) if sd.ax == 'x' else (z, x)
+        if abs(c - sd.line) < 1.1 and sd.A[0] < a < sd.A[1] and lo - .5 <= y <= hi - 2:
+            out.append((a - w / 2, a + w / 2, y + s0, y + s1, kind, wd))
+    return out
+
+
+def exterior_spans(sd, y0, y1):
+    """spans of this side (centre-line range) with nothing on the other side between y0 and y1"""
+    out, cur = [], None; a = sd.A[0]; ym = (y0 + y1) / 2
+    while a < sd.A[1] - 1e-6:
+        b = min(a + 1.0, sd.A[1]); m = (a + b) / 2
+        q = sd.line - sd.n * 1.5
+        x, z = (m, q) if sd.ax == 'x' else (q, m)
+        ext = PN.room_at(x, z, ym, skip=sd.r[0]) is None and not (sd.r[0] != 'hall' and _in_hall(x, z, ym))
+        if ext:
+            cur = (cur[0], b) if cur else (a, b)
+        elif cur: out.append(cur); cur = None
+        a = b
+    if cur: out.append(cur)
+    return out
+
+
+def _in_hall(x, z, y): return -36 < x < 36 and -32 < z < 36 and 0 <= y <= 50
+
+
+# ------------------------------------------------------------------ one wall side
+def wall_side(P, sd, st, rng, auto_wins, skin_only=False):
+    r = sd.r; lo, hi = PN.ybox(r); sloped = isinstance(r[5], tuple)
+    yb, yt = lo - 1.0, hi + 2.0
+    if sloped and sd.ax == 'z':                       # tunnel side walls follow the slope
+        (ya, yb_), h = r[5], r[6]; za, zb = sd.A
+        P.add(hull([sd.p(z, y, d) for (z, y) in ((za, ya - 1), (zb, yb_ - 1), (zb, yb_ + h + 1), (za, ya + h + 1)) for d in (-T, 0)]), sh('brick', .38))
+        for k in range(1, int((zb - za) / 2)):                  # brick courses as darker lines
+            pass
+        return
+    ops = openings(sd) + auto_wins
+    # storey bands for the outside test: one per 16-stud storey
+    edges = [yb] + [lo + 16 * k for k in range(1, 8) if lo + 16 * k < yt - .5] + [yt]
+    bands = list(zip(edges, edges[1:]))
+    ext = [(bb, exterior_spans(sd, bb[0] + 1, bb[1] - 1)) for bb in bands] if (hi > 0 and not sloped) else []
+    ys = sorted({yb, yt} | {y for o in ops for y in (o[2], o[3]) if yb < y < yt} | {bb[1] for bb in bands})
+    up = STY[r[7]]['up']
+    for y0, y1 in zip(ys, ys[1:]):
+        cuts = [(o[0], o[1]) for o in ops if o[2] < y1 - 1e-3 and o[3] > y0 + 1e-3]
+        for a0, a1 in gaps(sd.A[0], sd.A[1], cuts):
+            if not skin_only: sd.box(P, a0, a1, y0, y1, -T, 0, sh(up[0], up[1] * .92, int(y0)))
+            for (b0, b1), spans in ext:                                       # brick skin outside
+                if not (b0 <= y0 + 1e-3 and y1 <= b1 + 1e-3): continue
+                for e0, e1 in spans:
+                    c0, c1 = max(a0, e0), min(a1, e1)
+                    if c1 - c0 > .01: sd.box(P, c0, c1, y0, y1, -2 * T, -T, BRICK(.5, int(c0 / 7)))
+    if not skin_only:
+        _inner_layers(P, sd, st, ops, lo, hi, rng)
+        _trim(P, sd, st, ops, lo, hi, ext)
+    for (b0, b1), spans in ext:
+        _facade(P, sd, spans, b0, b1, ops, lo, hi, r)
+
+
+def _inner_layers(P, sd, st, ops, lo, hi, rng):
+    r = sd.r; low = st['low']; up = st['up']; top_low = min(lo + low[2], hi)
+    ai0, ai1 = sd.Ai
+    if isinstance(r[5], tuple): return                    # tunnels: bare brick body only + a skirting
+    floor_y = lo
+    def spans_at(y0, y1, pad=0.0):
+        cuts = [(o[0] - pad, o[1] + pad) for o in ops if o[2] < y1 and o[3] > y0]
+        return [(a0, a1) for a0, a1 in gaps(ai0, ai1, cuts) if a1 - a0 > .4]
+    kind = low[3]
+    # lower zone (dado / tile / paint band / quilt)
+    for a0, a1 in spans_at(floor_y, top_low):
+        if kind == 'panel':
+            sd.box(P, a0, a1, floor_y, top_low, 0, .12, sh(low[0], low[1], int(a0)))
+            nb = max(1, int((a1 - a0) / 3.6)); bw = (a1 - a0) / nb
+            for k in range(nb):
+                c = a0 + (k + .5) * bw
+                sd.box(P, c - bw / 2 + .4, c + bw / 2 - .4, floor_y + 1.0, top_low - .7, .12, .22, sh(low[0], low[1] + .1, k))
+        elif kind == 'quilt':
+            sd.box(P, a0, a1, floor_y, top_low, 0, .3, sh(low[0], low[1], int(a0)))
+            for y in range(int(floor_y) + 2, int(top_low), 2):
+                sd.quad(P, a0, a1, y - .06, y + .06, .31, sh(low[0], low[1] - .14))
+            a = a0 + 1.5
+            while a < a1 - .5:
+                sd.quad(P, a - .06, a + .06, floor_y + .4, top_low - .4, .31, sh(low[0], low[1] - .14)); a += 2.0
+        else:
+            d = .08 if kind in ('tile', 'brick') else .04
+            sd.box(P, a0, a1, floor_y, top_low, 0, d, sh(low[0], low[1], int(a0)))
+            if kind == 'tile':                                 # joint lines every 1 (horizontal) + a cap row
+                for y in range(int(floor_y) + 1, int(top_low)):
+                    sd.quad(P, a0, a1, y - .03, y + .03, d + .005, sh(low[0], low[1] - .2))
+            if kind == 'brick':
+                for y in [floor_y + .7 * i for i in range(1, int((top_low - floor_y) / .7))]:
+                    sd.quad(P, a0, a1, y - .04, y + .04, d + .005, sh(low[0], low[1] - .16))
+        if top_low < hi - .5 and kind != 'quilt':
+            sd.prism(P, [(0, top_low - .1), (.22, top_low - .05), (.26, top_low + .2), (0, top_low + .3)], a0, a1, sh(*STY[r[7]]['trim']))  # rail / cap
+        sd.prism(P, [(0, floor_y), (.25, floor_y), (.25, floor_y + .6), (0, floor_y + .7)], a0, a1, sh(st['trim'][0], st['trim'][1] - .08))  # skirting
+    if st.get('band'):                                          # green tile band in the suite
+        for a0, a1 in spans_at(lo + 5, lo + 6):
+            sd.box(P, a0, a1, lo + 5.0, lo + 5.8, .08, .12, sh('paint', .45))
+    if len(up) > 2 and up[2] == 'paper':                         # Ward B: faded wallpaper stripes
+        for a0, a1 in spans_at(top_low, hi - 1):
+            a = a0 + .6
+            while a < a1 - .3:
+                sd.quad(P, a - .12, a + .12, top_low + .35, hi - 1.6, .015, sh('plaster', up[1] - .1)); a += 1.4
+    if st['cornice'] and hi - lo < 20:
+        for a0, a1 in spans_at(hi - 1.4, hi, .3):
+            sd.prism(P, [(0, hi - 1.5), (.25, hi - 1.35), (.35, hi - 1.0), (.8, hi - .6), (1.0, hi), (0, hi)], a0, a1, sh('plaster', .72))
+    elif st['cornice']:
+        for yy in (lo + 15.0, hi):
+            for a0, a1 in spans_at(yy - 1.4, yy, .3):
+                sd.prism(P, [(0, yy - 1.5), (.3, yy - 1.3), (.9, yy - .6), (1.1, yy), (0, yy)], a0, a1, sh('plaster', .72))
+    # stains: soft brown drips under the cornice / ceiling (never red)
+    for k in range(int((ai1 - ai0) / 11)):
+        a = rng.uniform(ai0 + 1.5, ai1 - 1.5)
+        if any(o[0] - 1 < a < o[1] + 1 for o in ops): continue
+        L = rng.uniform(2.0, 5.0); wd = rng.uniform(2.0, 4.5); top = (hi if hi - lo < 20 else lo + 15) - 1.6
+        base_r, base_b = (up[0], up[1]) if top > top_low else (low[0], low[1])
+        _stain(P, sd, a, top, wd, L, (.32 if kind == 'quilt' else .14 if top <= top_low else .02), S(base_r, base=max(.08, base_b - .13), up=0, jit=0, seed=k), rng)
+
+
+def _stain(P, sd, a, top, wd, L, d, shd, rng):
+    """a soft water mark: wide at the top, one smooth rounded lower edge with a gentle lobe (no spikes: spiky = bats)"""
+    n = 12; bm = bmesh.new(); c = bm.verts.new(sd.p(a, top - L * .3, d))
+    ph = rng.uniform(0, 6.28); lob = rng.uniform(.1, .25)
+    pts = [(a - wd / 2, top)] + [(a - wd / 2 + wd * i / n, top - L * (.25 + .75 * math.sin(math.pi * i / n) ** 1.5 * (1 + lob * math.sin(ph + i * .9)))) for i in range(1, n)] + [(a + wd / 2, top)]
+    vs = [bm.verts.new(sd.p(x, y, d)) for x, y in pts]
+    nrm = V(0, 0, sd.n) if sd.ax == 'x' else V(sd.n, 0, 0)
+    for i in range(len(vs) - 1):
+        f = bm.faces.new((c, vs[i], vs[i + 1])); f.normal_update()
+        if f.normal.dot(nrm) < 0: f.normal_flip()
+    P.add(bm, shd)
+
+
+_DONE = set()
+
+
+def _trim(P, sd, st, ops, lo, hi, ext):
+    tr = st['trim']
+    for (a0, a1, y0, y1, kind, src) in ops:
+        if kind in ('door', 'open', 'chain', 'debris', 'cell', 'front'):
+            j = .35 if kind != 'cell' else .5
+            for a in (a0 - j, a1 + j):
+                sd.box(P, a - j, a + j, y0, y1 + .2, 0, .28, sh(tr[0], tr[1]))
+            sd.box(P, a0 - 2 * j, a1 + 2 * j, y1, y1 + .7, 0, .32, sh(tr[0], tr[1] + .06))
+            sd.box(P, a0, a1, y0 - .02, y0 + .05, -T, 0, S('iron', base=.42, up=0))            # threshold strip (own half)
+        else:                                       # windows: sill inside, reveal liner; glass / bars only once (dedupe)
+            sd.box(P, a0 - .4, a1 + .4, y0 - .35, y0, -T, .4, STONE(.7))
+            key = src
+            if key in _DONE: continue
+            _DONE.add(key)
+            nb = max(3, int((a1 - a0) / 1.2))
+            if kind in ('win', 'hallwin', 'auto'):
+                sd.box(P, a0, a1, y0, y1, -T - .05, -T + .05, S('glass', base=.32, up=.12, jit=0))      # dark pane
+                for k in range(1, nb):
+                    a = a0 + k * (a1 - a0) / nb
+                    P.add(tube([sd.p(a, y0, -T - .55), sd.p(a, y1, -T - .55)], .08, 4, False, False), S('iron', base=.32))
+                for y in (y0 + (y1 - y0) / 3, y0 + 2 * (y1 - y0) / 3):
+                    sd.box(P, a0, a1, y - .07, y + .07, -T - .1, -T + .1, S('iron', base=.36))
+            elif kind == 'obs':
+                sd.box(P, a0, a1, y0, y1, -T - .04, -T + .04, S('glass', base=.4, up=.15, jit=0))
+                for k in range(1, nb):
+                    a = a0 + k * (a1 - a0) / nb
+                    sd.box(P, a - .03, a + .03, y0, y1, -T - .06, -T + .06, S('steel', base=.5))
+                for y in [y0 + .9 * i for i in range(1, int((y1 - y0) / .9))]:
+                    sd.box(P, a0, a1, y - .03, y + .03, -T - .06, -T + .06, S('steel', base=.5))
+
+
+def _facade(P, sd, spans, b0, b1, ops, lo, hi, r):
+    """outside face (d -2 .. -2.4): stone plinth, string course at the slab, cornice + eaves at the top of the wall,
+    stone sills + lintels on the windows"""
+    for e0, e1 in spans:
+        if b0 < lo + 1 and lo < 1:                            # plinth (ground storey)
+            sd.box(P, e0 - .3, e1 + .3, -1.0, lo + 1.4, -2 * T - .35, -2 * T, STONE(.56))
+        sd.box(P, e0 - .3, e1 + .3, b1 - 1.0, b1, -2 * T - .3, -2 * T, STONE(.64))           # string course / eaves band
+        sd.prism(P, [(-2 * T, b1 - .2), (-2 * T - .9, b1 - .05), (-2 * T - .9, b1 + .35), (-2 * T, b1 + .4)], e0, e1, STONE(.6)) if b1 >= hi + 1 else None
+    for (a0, a1, y0, y1, kind, src) in ops:
+        if not any(e0 - .1 <= a0 and a1 <= e1 + .1 for e0, e1 in spans) or not (b0 <= y0 < b1): continue
+        if kind in ('win', 'auto', 'hallwin', 'zwin'):
+            sd.box(P, a0 - .5, a1 + .5, y0 - .45, y0, -2 * T - .5, -2 * T, STONE(.68))                  # sill
+            sd.box(P, a0 - .7, a1 + .7, y1, y1 + 1.0, -2 * T - .25, -2 * T, STONE(.64))                  # lintel
+            sd.box(P, (a0 + a1) / 2 - .4, (a0 + a1) / 2 + .4, y1, y1 + 1.3, -2 * T - .4, -2 * T, STONE(.72))  # keystone
+        elif kind in ('door', 'debris', 'open', 'chain', 'front'):
+            sd.box(P, a0 - 1, a1 + 1, y1, y1 + 1.2, -2 * T - .35, -2 * T, STONE(.66))
+
+
+def auto_windows(sd, st):
+    """barred windows on the facade every ~14 studs where the wall faces outside"""
+    r = sd.r; lo, hi = PN.ybox(r)
+    if r[7] in NO_AUTO_WIN or lo < 0 or isinstance(r[5], tuple): return []
+    s0, s1, w, step = st.get('win', (3.5, 11.0, 4.5, 14.0))
+    ops = openings(sd); out = []
+    for e0, e1 in exterior_spans(sd, lo + 2, lo + 12):
+        n = int((e1 - e0 - 4) / step)
+        if n < 1: continue
+        pad = (e1 - e0 - n * step) / 2 + step / 2
+        for k in range(n):
+            a = e0 + pad + k * step
+            if any(o[0] - 3 < a < o[1] + 3 for o in ops if o[2] < lo + s1 and o[3] > lo + s0): continue
+            if a - w / 2 < sd.A[0] + 2 or a + w / 2 > sd.A[1] - 2: continue
+            nw = PN.NOWIN.get((r[0], sd.w))
+            if nw and nw[0] <= a <= nw[1]: continue
+            x, z = (a, sd.line) if sd.ax == 'x' else (sd.line, a)
+            out.append((a - w / 2, a + w / 2, lo + s0, lo + s1, 'auto', ('auto', round(x, 1), round(z, 1), lo)))
+    return out
+
+
+# ------------------------------------------------------------------ floors + ceilings
+def floor_ceiling(P, r, st, holes=()):
+    x0, x1, z0, z1 = r[1] + T, r[2] - T, r[3] + T, r[4] - T
+    fr, fb, pat = st['floor']; lo, hi = PN.ybox(r)
+    if isinstance(r[5], tuple):                          # ramp (chute) or steps (steam stair)
+        ya, yb = r[5]; za, zb = z0 - T, z1 + T
+        if r[0] == 'stA':
+            n = 24; dz = (zb - za) / n; dy = (yb - ya) / n
+            for k in range(n):
+                y = ya + (k + 1) * dy if dy > 0 else ya + k * dy
+                P.add(at(box((x1 - x0, .8, dz + .02), 0), ((x0 + x1) / 2, y - .4, za + (k + .5) * dz)), sh('concrete', .44 + (k % 2) * .03, k))
+        else:
+            P.add(hull([V(x, y + o, z) for x in (x0, x1) for (z, y) in ((za, ya), (zb, yb)) for o in (0, -1)]), sh('tile', .46))
+            for k in range(1, int((zb - za) / 2)):                 # cleats on the chute slope
+                z = za + k * 2; y = ya + (yb - ya) * (z - za) / (zb - za)
+                P.add(at(box((x1 - x0 - 1, .12, .2), 0), ((x0 + x1) / 2, y + .05, z)), S('iron', base=.36))
+        P.add(hull([V(x, y + r[6] + o, z) for x in (x0 - T, x1 + T) for (z, y) in ((za, ya), (zb, yb)) for o in (0, 1)]), sh('concrete', .3))
+        return
+    rects = _subtract((x0, x1, z0, z1), holes)
+    for (a0, a1, c0, c1) in rects:
+        P.add(at(box((a1 - a0, 1.0, c1 - c0), 0), ((a0 + a1) / 2, lo - .5, (c0 + c1) / 2)), sh(fr, fb))
+    y = lo + .006; rng = random.Random(sum(map(ord, r[0])))
+    if pat == 'checker':
+        for i in range(int((x1 - x0) / 2)):
+            for j in range(int((z1 - z0) / 2)):
+                if (i + j) % 2: continue
+                cx, cz = x0 + 1 + i * 2, z0 + 1 + j * 2
+                if any(h[0] - 1 < cx < h[1] + 1 and h[2] - 1 < cz < h[3] + 1 for h in holes): continue
+                P.add(quad(2, 2, 'y', y, cx, cz), sh(fr, fb - .14, 0, 0))
+    elif pat == 'boards':
+        along_x = (x1 - x0) > (z1 - z0)
+        if along_x:
+            for z in [z0 + .9 * k for k in range(1, int((z1 - z0) / .9))]: P.add(quad(x1 - x0, .05, 'y', y, (x0 + x1) / 2, z), sh(fr, fb - .12, 0, 0))
+        else:
+            for x in [x0 + .9 * k for k in range(1, int((x1 - x0) / .9))]: P.add(quad(.05, z1 - z0, 'y', y, x, (z0 + z1) / 2), sh(fr, fb - .12, 0, 0))
+    elif pat == 'border':
+        for (cx, cz, w, d) in (((x0 + x1) / 2, z0 + .8, x1 - x0 - .4, .6), ((x0 + x1) / 2, z1 - .8, x1 - x0 - .4, .6), (x0 + .8, (z0 + z1) / 2, .6, z1 - z0 - .4), (x1 - .8, (z0 + z1) / 2, .6, z1 - z0 - .4)):
+            P.add(quad(w, d, 'y', y, cx, cz), sh(fr, fb - .16, 0, 0))
+    elif pat == 'runner':
+        if (x1 - x0) > (z1 - z0): P.add(quad(x1 - x0 - 2, 5, 'y', y, (x0 + x1) / 2, (z0 + z1) / 2), sh('canvas', .3, 0, 0))
+        else: P.add(quad(5, z1 - z0 - 2, 'y', y, (x0 + x1) / 2, (z0 + z1) / 2), sh('canvas', .3, 0, 0))
+    elif pat == 'gutter':
+        if (x1 - x0) > (z1 - z0): P.add(quad(x1 - x0, .8, 'y', y, (x0 + x1) / 2, z0 + 1.2), S('iron', base=.3, up=0))
+        else: P.add(quad(.8, z1 - z0, 'y', y, x0 + 1.2, (z0 + z1) / 2), S('iron', base=.3, up=0))
+    elif pat == 'quilt':
+        for z in range(int(z0) + 2, int(z1), 2): P.add(quad(x1 - x0, .1, 'y', y, (x0 + x1) / 2, z), sh(fr, fb - .14, 0, 0))
+    if pat in ('wet', 'slab', 'border', 'plain', 'boards', 'gutter', 'checker'):   # grime + wet patches
+        for k in range(int((x1 - x0) * (z1 - z0) / 220) + 1):
+            cx, cz = rng.uniform(x0 + 2, x1 - 2), rng.uniform(z0 + 2, z1 - 2)
+            if any(h[0] - 2 < cx < h[1] + 2 and h[2] - 2 < cz < h[3] + 2 for h in holes): continue
+            rr = rng.uniform(1.0, 3.0); n = 7; bm = bmesh.new(); yy = y + .01 + k * .0005
+            cc = bm.verts.new((cx, yy, cz)); ring = [bm.verts.new((cx + math.cos(t) * rr * rng.uniform(.5, 1), yy, cz + math.sin(t) * rr * rng.uniform(.5, 1))) for t in [i * math.tau / n for i in range(n)]]
+            for i in range(n): bm.faces.new((cc, ring[i], ring[(i + 1) % n]))
+            for f in bm.faces:
+                f.normal_update()
+                if f.normal.y < 0: f.normal_flip()
+            P.add(bm, sh(fr, fb - .1 if k % 2 else fb + .06, k, 0))
+    # ceiling (faces down) + plain beams across long rooms
+    if True:
+        for (a0, a1, c0, c1) in _subtract((x0 - T, x1 + T, z0 - T, z1 + T), CEIL_HOLES.get(r[0], ())):
+            bm = quad(a1 - a0, c1 - c0, 'y', hi, (a0 + a1) / 2, (c0 + c1) / 2)
+            for f in bm.faces:
+                f.normal_update()
+                if f.normal.y > 0: f.normal_flip()
+            P.add(bm, sh('plaster', st['ceil']))
+        if r[6] > 20:                                         # tall rooms: deep coffer beams both ways
+            ch = CEIL_HOLES.get(r[0], ())
+            for x in [x0 + 8 * k for k in range(1, int((x1 - x0) / 8) + 1) if x0 + 8 * k < x1 - 2]:
+                for c0, c1 in gaps(z0, z1, [(h[2] - .6, h[3] + .6) for h in ch if h[0] - .6 < x < h[1] + .6]):
+                    P.add(at(box((1.2, 1.6, c1 - c0), 0), (x, hi - .8, (c0 + c1) / 2)), sh('plaster', st['ceil'] + .1))
+            for z in [z0 + 8 * k for k in range(1, int((z1 - z0) / 8) + 1) if z0 + 8 * k < z1 - 2]:
+                for a0, a1 in gaps(x0, x1, [(h[0] - .6, h[1] + .6) for h in ch if h[2] - .6 < z < h[3] + .6]):
+                    P.add(at(box((a1 - a0, 1.6, 1.2), 0), ((a0 + a1) / 2, hi - .8, z)), sh('plaster', st['ceil'] + .1))
+        elif max(x1 - x0, z1 - z0) > 30 and min(x1 - x0, z1 - z0) < 14:
+            along_x = (x1 - x0) > (z1 - z0); L = (x1 - x0) if along_x else (z1 - z0)
+            for k in range(1, int(L / 12)):
+                if along_x: P.add(at(box((.9, .9, z1 - z0), 0), (x0 + k * 12, hi - .45, (z0 + z1) / 2)), sh('plaster', st['ceil'] + .08))
+                else: P.add(at(box((x1 - x0, .9, .9), 0), ((x0 + x1) / 2, hi - .45, z0 + k * 12)), sh('plaster', st['ceil'] + .08))
+
+
+def _subtract(rc, holes):
+    out = [rc]
+    for h in holes:
+        nxt = []
+        for (a0, a1, c0, c1) in out:
+            if h[1] <= a0 or h[0] >= a1 or h[3] <= c0 or h[2] >= c1: nxt.append((a0, a1, c0, c1)); continue
+            if h[0] > a0: nxt.append((a0, h[0], c0, c1))
+            if h[1] < a1: nxt.append((h[1], a1, c0, c1))
+            m0, m1 = max(a0, h[0]), min(a1, h[1])
+            if h[2] > c0: nxt.append((m0, m1, c0, h[2]))
+            if h[3] < c1: nxt.append((m0, m1, h[3], c1))
+        out = nxt
+    return out
+
+
+HOLES = {'morgue': [(-30, -18, 56, 98)], 'wbr1': [(-69, -63, -28, -20)]}
+CEIL_HOLES = {'subb': [(-30, -18, 56, 98)], 'cellS5': [(-69, -63, -28, -20)]}
+
+
+def room_shell(rid):
+    r = PN.ROOM[rid]; st = STY[r[7]]; P = Prop('Shell_' + rid); rng = random.Random(len(rid) * 31 + int(r[1]))
+    for w in 'SNWE':
+        sd = Side(r, w)
+        wall_side(P, sd, st, rng, auto_windows(sd, st))
+    floor_ceiling(P, r, st, HOLES.get(rid, ()))
+    return P
+
+
+# ------------------------------------------------------------------ roofs + ground
+def roof(x0, x1, z0, z1, ey, rise, kind, i=0):
+    P = Prop('Roof_%d' % i); o = 1.6                         # eaves overhang
+    a0, a1, c0, c1 = x0 - o, x1 + o, z0 - o, z1 + o
+    P.add(at(box((x1 - x0 + 2, 2.0, z1 - z0 + 2), 0), ((x0 + x1) / 2, ey - 1.0, (z0 + z1) / 2)), STONE(.5))   # wall plate / slab
+    if kind == 'flat':
+        P.add(at(box((a1 - a0, .8, c1 - c0), 0), ((a0 + a1) / 2, ey + .4, (c0 + c1) / 2)), SLATE(.34)); return P
+    yr = ey + rise; cx, cz = (a0 + a1) / 2, (c0 + c1) / 2
+    if kind == 'hip':
+        hw = min(a1 - a0, c1 - c0) / 2
+        if (a1 - a0) >= (c1 - c0): ridge = [V(a0 + hw, yr, cz), V(a1 - hw, yr, cz)]
+        else: ridge = [V(cx, yr, c0 + hw), V(cx, yr, c1 - hw)]
+        P.add(hull([V(a0, ey, c0), V(a1, ey, c0), V(a1, ey, c1), V(a0, ey, c1)] + ridge), SLATE(.4, i))
+    elif kind == 'gable_z':
+        P.add(hull([V(a0, ey, c0), V(a1, ey, c0), V(a1, ey, c1), V(a0, ey, c1), V(cx, yr, c0), V(cx, yr, c1)]), SLATE(.4, i))
+        for z in (z0, z1):
+            P.add(hull([V(x0, ey, z + s) for s in (-1, 1)] + [V(x1, ey, z + s) for s in (-1, 1)] + [V(cx, yr - .8, z + s) for s in (-1, 1)]), BRICK(.48))
+    else:
+        P.add(hull([V(a0, ey, c0), V(a1, ey, c0), V(a1, ey, c1), V(a0, ey, c1), V(a0, yr, cz), V(a1, yr, cz)]), SLATE(.4, i))
+    for k in range(int((yr - ey) / 1.4)):                     # slate courses: thin dark lines on the slopes are texture; one ridge cap
+        pass
+    if kind != 'flat':
+        if kind == 'gable_z': P.add(tube([V(cx, yr + .2, c0), V(cx, yr + .2, c1)], .35, 4, True, True), SLATE(.3))
+        elif kind == 'gable_x': P.add(tube([V(a0, yr + .2, cz), V(a1, yr + .2, cz)], .35, 4, True, True), SLATE(.3))
+        else: P.add(tube([ridge[0] + V(0, .2, 0), ridge[1] + V(0, .2, 0)], .35, 4, True, True), SLATE(.3))
+    return P
+
+
+def hall_skin():
+    """brick facade on the hall's outside faces (its walls + openings are bw_hall's)"""
+    P = Prop('Shell_hallskin'); r = PN.ROOM['hall']; rng = random.Random(3)
+    for w in 'SNWE':
+        wall_side(P, Side(r, w), STY['office'], rng, [], skin_only=True)
+    return P
+
+
+def ground():
+    P = Prop('Ground')
+    for (a0, a1, c0, c1) in _subtract(PN.GROUND, PN.GROUND_HOLES):
+        P.add(at(box((a1 - a0, 1.0, c1 - c0), 0), ((a0 + a1) / 2, -.75, (c0 + c1) / 2)), S('hedge', base=.3, up=.05, jit=.06))
+    return P

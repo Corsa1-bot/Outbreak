@@ -21,6 +21,7 @@ w = bpy.data.worlds.new('W'); sc.world = w; bg = w.node_tree.nodes['Background']
 bg.inputs[0].default_value = (.06, .075, .11, 1); bg.inputs[1].default_value = 3.0
 sc.render.resolution_x, sc.render.resolution_y = 1280, 720
 for it in Z.build(): G.to_kit(it.P, sc.collection)
+for m in bpy.data.materials: m.use_backface_culling = True      # Roblox draws one side: show what the game will
 for (src, tgt, e, ang) in getattr(Z, 'MOON', []):           # moon through a window: a shadowed spot from outside
     M = bpy.data.objects.new('Moon', bpy.data.lights.new('Moon', 'SPOT')); M.data.energy = e; M.data.color = (.6, .7, 1)
     M.data.spot_size = math.radians(ang); M.data.spot_blend = .5; M.data.shadow_soft_size = 1.2

@@ -19,7 +19,7 @@ ARM_Z = -16.0                          # front arm edge
 RET = (9.8, 22.0)                      # return flights |x| range (12 wide: bosses fit every stair)
 CEN = 9.8                              # central flight half width (20 wide)
 FOOT, LAND0, LANDY = 14.0, 26.0, 8.0   # central flight foot z, landing front z, landing height
-WIN = (7.0, 10.0, 34.0)                # back window half width, sill y, arch spring y
+WIN = (6.0, 33.5, 40.5)                # back clerestory window (above the rear wing's flat roof): half width, sill, arch spring
 DOOR_W, DOOR_H = 6.0, 10.0
 
 # floor 2/3 slab pieces (x0, x1, z0, z1): U round the well, open over the return flights and the landing
@@ -347,7 +347,7 @@ def column(P, base, h):
 
 
 # ------------------------------------------------------------------ grand stair
-def _flight(P, x0, x1, za, zb, ya, yb, n, rail_sides=(-1, 1), solid=True, inset=0.0, panel_sides=(-1, 1)):
+def _flight(P, x0, x1, za, zb, ya, yb, n, rail_sides=(-1, 1), solid=True, inset=0.0, panel_sides=(-1, 1), base=0.0):
     """straight flight from (za, ya) to (zb, yb): terrazzo treads with a rounded nosing, dark risers, plaster
     stringers with a moulded string, oak rail on iron balusters (one per tread) on the given open sides"""
     dz = (zb - za) / n; dy = (yb - ya) / n; sg = 1 if dz > 0 else -1
@@ -358,7 +358,7 @@ def _flight(P, x0, x1, za, zb, ya, yb, n, rail_sides=(-1, 1), solid=True, inset=
         P.add(at(cyl(.12, w, 5, 0, None, -w / 2), (cx, y - .1, z + .05 * sg), (0, 0, 90)), TERR(.62))          # nosing
         P.add(quad(w - .2, dy - .1, 'z', z + .02 * sg, cx, y - dy / 2, flip=sg < 0), TERR(.32))                  # riser shade
     # under-body: solid down to the floor (nobody walks under a flight: no low wedge to get stuck in), else a soffit
-    lo = (lambda y: 0.0) if solid else (lambda y: max(0, y - 1.6))
+    lo = (lambda y: base) if solid else (lambda y: max(base, y - 1.6))
     pts = [V(x, y, z) for x in (x0, x1) for (z, y) in ((za, ya), (zb, yb), (zb, lo(yb)), (za, lo(ya)))]
     P.add(hull(pts), PL(.55))
     if solid:                                  # panelled stair sides: oak dado, sloped string moulding, raised plaster panels
@@ -384,7 +384,7 @@ def _flight(P, x0, x1, za, zb, ya, yb, n, rail_sides=(-1, 1), solid=True, inset=
             y = ya + (k + 1) * dy; z = za + (k + .5) * dz
             P.add(at(lathe([(.11, 0), (.15, .9), (.06, 1.8), (.11, 2.6), (0, 2.7)], 4, rot0=math.pi / 4), (x, y, z)), IRON(.42))
         q = V(x, ya, za)
-        if ya < 1 or inset:                                         # carved oak newel with a brass finial at the foot
+        if ya < base + 1 or inset:                                         # carved oak newel with a brass finial at the foot
             P.add(at(box((1.1, 4.6, 1.1), .08), q + V(0, 2.3, 0)), OAK(.38))
             for yy, s in ((.5, 1.35), (4.4, 1.35)): P.add(at(box((s, .3, s), .06), q + V(0, yy, 0)), OAK(.52))
             P.add(at(sphere(.42, 10, 6), q + V(0, 5.0, 0)), S('brass', base=.5, up=.25, jit=0), True)

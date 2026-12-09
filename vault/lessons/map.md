@@ -27,3 +27,4 @@
 - Window bars as dark as the pane behind them vanish from outside: keep bars 0.2+ lighter than the glass. Ivy as hull masses reads as blobs: no ivy blobs (a moss band at a wall's foot instead).
 - Map 2 r3: the facade plinth ran across ground-floor doors (a 1.4 kerb); cut every base course at door openings. Ground lids match the tunnel rect exactly (a 1-stud margin left fall-through strips under solid-looking ground). Collider walls: 1-stud bands (door heads at odd heights), face = the median hit (the most proud hit pushed whole walls 0.5 into corridors), bottom band sampled above the skirting.
 - A loose() prop with both a tilt and a yaw comes out tipped on two axes (the euler order mixes them): lay knocked-over props with one rotation axis, then check their height bounds.
+- Shortening a boundary wall to clear a door opened a walk-round slot (r5): shift the run sideways instead, keep it meeting the facade, then box-sweep the corner.

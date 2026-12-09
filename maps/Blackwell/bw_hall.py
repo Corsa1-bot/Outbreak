@@ -16,7 +16,8 @@ F2, F3 = 16.0, 32.0                    # floor tops
 SL = 1.4                               # slab depth
 WELL = 10.0                            # half width of the well
 ARM_Z = -16.0                          # front arm edge
-RET = (10.0, 17.0)                     # return flights |x| range
+RET = (9.8, 22.0)                      # return flights |x| range (12 wide: bosses fit every stair)
+CEN = 9.8                              # central flight half width (20 wide)
 FOOT, LAND0, LANDY = 14.0, 26.0, 8.0   # central flight foot z, landing front z, landing height
 WIN = (7.0, 10.0, 34.0)                # back window half width, sill y, arch spring y
 DOOR_W, DOOR_H = 6.0, 10.0
@@ -286,7 +287,7 @@ def hall_slabs():
         for (x0, x1, z0, z1) in SLABS:
             P.add(at(box((x1 - x0, SL, z1 - z0), 0), ((x0 + x1) / 2, fy - SL / 2, (z0 + z1) / 2)), PL(.5 if fy < 20 else .44))
             P.add(quad(x1 - x0, z1 - z0, 'y', fy + .005, (x0 + x1) / 2, (z0 + z1) / 2), S('lino' if fy < 20 else 'concrete', base=.44, up=0, jit=0))
-        for (a, b) in _well_edges():
+        for (a, b) in _well_edges(fy):
             _edge(P, a, b, fy)
         # soffit beams under the galleries (every 8 studs across the arms)
         for z in range(int(ARM_Z) + 6, int(FOOT), 8):
@@ -297,18 +298,21 @@ def hall_slabs():
     # cast-iron columns under the well corners of the arms (Floor 1 + Floor 2)
     for fy0, fy1 in ((0, F2 - SL - 1), (F2, F3 - SL - 1)):
         for s in (-1, 1):
-            for z in (ARM_Z, -1.0, FOOT):
+            for z in (ARM_Z, -1.0):
                 column(P, (s * WELL, fy0, z), fy1 - fy0)
     return P
 
 
-def _well_edges():
-    """balustraded edges of the U (Floor 2/3): (a, b) segments along the open sides"""
-    return [((-WELL, ARM_Z), (WELL, ARM_Z)), ((-WELL, ARM_Z), (-WELL, FOOT)), ((WELL, ARM_Z), (WELL, FOOT)),
-            ((-RET[1], FOOT), (-WELL, FOOT)), ((WELL, FOOT), (RET[1], FOOT)), ((-RET[1], FOOT), (-RET[1], ZB)), ((RET[1], FOOT), (RET[1], ZB))]
+def _well_edges(fy):
+    """balustraded edges of the U: (a, b) segments along the open sides. On Floor 2 the tops of the return flights
+    (z = FOOT, |x| 10..22) stay open and the outer edges only run beside the landing (the flights carry their own rails)"""
+    e = [((-WELL, ARM_Z), (WELL, ARM_Z)), ((-WELL, ARM_Z), (-WELL, FOOT)), ((WELL, ARM_Z), (WELL, FOOT))]
+    if fy >= F3:
+        return e + [((-RET[1], FOOT), (-WELL, FOOT)), ((WELL, FOOT), (RET[1], FOOT)), ((-RET[1], FOOT), (-RET[1], ZB)), ((RET[1], FOOT), (RET[1], ZB))]
+    return e + [((-RET[1], LAND0), (-RET[1], ZB)), ((RET[1], LAND0), (RET[1], ZB))]
 
 
-def _edge(P, a, b, fy, gap=None):
+def _edge(P, a, b, fy, gap=None, fascia=True):
     a, b = V(a[0], fy, a[1]), V(b[0], fy, b[1]); d = b - a; L = d.length; d.normalize(); n = V(-d.z, 0, d.x)
     def strip(prof, sh):            # profile [(out, y)] swept along the edge, both sides out (it is a free edge)
         bm = bmesh.new(); rows = []
@@ -317,7 +321,7 @@ def _edge(P, a, b, fy, gap=None):
         for i in range(len(prof) - 1):
             bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
         bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); P.add(bm, sh)
-    for sg in (-1, 1):            # fascia + cornice, mirrored to both faces of the slab edge
+    for sg in ((-1, 1) if fascia else ()):            # fascia + cornice, mirrored to both faces of the slab edge
         strip([(sg * 0.0, fy - SL), (sg * .5, fy - SL - .1), (sg * .6, fy - SL - .5), (sg * .3, fy - SL - .9), (sg * .0, fy - SL - 1.0)], PL(.72))
     # balustrade: plinth, turned iron balusters, oak handrail, newel posts at the ends
     P.add(tube([a + V(0, .25, 0), b + V(0, .25, 0)], .3, 4, True, True, flat=(1.0, .9), rot0=math.pi / 4), PL(.55))
@@ -343,7 +347,7 @@ def column(P, base, h):
 
 
 # ------------------------------------------------------------------ grand stair
-def _flight(P, x0, x1, za, zb, ya, yb, n, rail_sides=(-1, 1)):
+def _flight(P, x0, x1, za, zb, ya, yb, n, rail_sides=(-1, 1), solid=True, inset=0.0, panel_sides=(-1, 1)):
     """straight flight from (za, ya) to (zb, yb): terrazzo treads with a rounded nosing, dark risers, plaster
     stringers with a moulded string, oak rail on iron balusters (one per tread) on the given open sides"""
     dz = (zb - za) / n; dy = (yb - ya) / n; sg = 1 if dz > 0 else -1
@@ -353,18 +357,34 @@ def _flight(P, x0, x1, za, zb, ya, yb, n, rail_sides=(-1, 1)):
         P.add(at(box((w, dy, abs(dz) + .02), 0), (cx, y - dy / 2, z + dz / 2)), TERR(.45 + (k % 2) * .02, k))
         P.add(at(cyl(.12, w, 5, 0, None, -w / 2), (cx, y - .1, z + .05 * sg), (0, 0, 90)), TERR(.62))          # nosing
         P.add(quad(w - .2, dy - .1, 'z', z + .02 * sg, cx, y - dy / 2, flip=sg < 0), TERR(.32))                  # riser shade
-    # solid under-body (soffit) as a sloped hull
-    pts = [V(x, y, z) for x in (x0, x1) for (z, y) in ((za, ya), (zb, yb), (zb, yb - 1.6), (za, max(0, ya - 1.6)))]
+    # under-body: solid down to the floor (nobody walks under a flight: no low wedge to get stuck in), else a soffit
+    lo = (lambda y: 0.0) if solid else (lambda y: max(0, y - 1.6))
+    pts = [V(x, y, z) for x in (x0, x1) for (z, y) in ((za, ya), (zb, yb), (zb, lo(yb)), (za, lo(ya)))]
     P.add(hull(pts), PL(.55))
+    if solid:                                  # panelled stair sides: oak dado, sloped string moulding, raised plaster panels
+        for sgn in panel_sides:
+            xx = x0 if sgn < 0 else x1
+            side = lambda pts, sh: P.add(hull([V(xx + sgn * o, y, z) for (z, y) in pts for o in (0, .14)]), sh)
+            yt = lambda z: ya + (yb - ya) * (z - za) / (zb - za)
+            zl, zh = min(za, zb), max(za, zb)
+            side([(zl, 0), (zh, 0), (zh, min(4.6, yt(zh) - .3)), (zl, min(4.6, yt(zl) - .3))], OAK(.32))          # dado
+            P.add(hull([V(xx + sgn * o, y, z) for (z, y) in ((za, ya - 1.5), (zb, yb - 1.5), (zb, yb - .9), (za, ya - .9)) for o in (0, .3)]), PL(.74))  # string
+            nb = max(1, int(abs(zb - za) / 4.2)); L = (zh - zl) / nb
+            for k in range(nb):
+                z0p, z1p = zl + k * L + .6, zl + (k + 1) * L - .6
+                top0, top1 = yt(z0p) - 2.6, yt(z1p) - 2.6
+                if min(top0, top1) < 6.0: continue
+                P.add(hull([V(xx + sgn * o, y, z) for (z, y) in ((z0p, 5.4), (z1p, 5.4), (z1p, top1), (z0p, top0)) for o in (0, .12)]), PL(.64, k))
+                P.add(hull([V(xx + sgn * o, y, z) for (z, y) in ((z0p + .35, 5.75), (z1p - .35, 5.75), (z1p - .35, top1 - .35), (z0p + .35, top0 - .35)) for o in (.12, .2)]), PL(.7, k + 4))
     for side in rail_sides:
-        x = x0 if side < 0 else x1
+        x = (x0 if side < 0 else x1) - side * inset
         P.add(hull([V(x + side * s, y, z) for s in (0, .45) for (z, y) in ((za, ya - 1.2), (zb, yb - 1.2), (zb, yb + .5), (za, ya + .5))]), PL(.66))
         P.add(tube([V(x, ya + 3.6, za), V(x, yb + 3.6, zb)], .24, 6, True, True, flat=(.7, 1.3)), OAK(.5), True)
         for k in range(n):
             y = ya + (k + 1) * dy; z = za + (k + .5) * dz
             P.add(at(lathe([(.11, 0), (.15, .9), (.06, 1.8), (.11, 2.6), (0, 2.7)], 4, rot0=math.pi / 4), (x, y, z)), IRON(.42))
         q = V(x, ya, za)
-        if ya < 1:                                         # carved oak newel with a brass finial at the foot
+        if ya < 1 or inset:                                         # carved oak newel with a brass finial at the foot
             P.add(at(box((1.1, 4.6, 1.1), .08), q + V(0, 2.3, 0)), OAK(.38))
             for yy, s in ((.5, 1.35), (4.4, 1.35)): P.add(at(box((s, .3, s), .06), q + V(0, yy, 0)), OAK(.52))
             P.add(at(sphere(.42, 10, 6), q + V(0, 5.0, 0)), S('brass', base=.5, up=.25, jit=0), True)
@@ -372,20 +392,36 @@ def _flight(P, x0, x1, za, zb, ya, yb, n, rail_sides=(-1, 1)):
 
 def grand_stair():
     P = Prop('GrandStair')
-    _flight(P, -7, 7, FOOT, LAND0, 0, LANDY, 12)
-    # half landing (full width between the return flights), plaster front with a panelled face
+    _flight(P, -CEN, CEN, FOOT, LAND0, 0, LANDY, 12, inset=.5, panel_sides=())
+    # half landing (full width, solid), terrazzo top, rails on both open sides (drop to the floor beside it)
     P.add(at(box((2 * RET[1], LANDY, ZB - LAND0), 0), (0, LANDY / 2, (LAND0 + ZB) / 2)), PL(.52))
     P.add(quad(2 * RET[1], ZB - LAND0, 'y', LANDY + .01, 0, (LAND0 + ZB) / 2), TERR(.5))
     for s in (-1, 1):
-        P.add(at(box((RET[1] - 7, .6, .5), .05), (s * (7 + RET[1]) / 2, LANDY + .3, LAND0 + .2)), PL(.7))
-        # return flights from the landing back toward the front, to the Floor 2 side arms
-        _flight(P, RET[0] if s > 0 else -RET[1], RET[1] if s > 0 else -RET[0], LAND0, FOOT, LANDY, F2, 12, rail_sides=(-s,))
-        # the space under each return flight: panelled oak screen with a small door (service cupboard)
-        x0, x1 = (RET[0], RET[1]) if s > 0 else (-RET[1], -RET[0])
-        P.add(at(box((.4, LANDY - .2, LAND0 - FOOT), 0), (s * RET[0], (LANDY - .2) / 2, (FOOT + LAND0) / 2)), OAK(.34))
-        for k in range(3):
-            P.add(at(box((.1, 3.2, 3.2), .03), (s * (RET[0] - .25), 3.6, FOOT + 2 + k * 4)), OAK(.48, k))
+        _edge(P, (s * RET[1], LAND0), (s * RET[1], ZB - .1), LANDY, fascia=False)
+        # return flights from the landing back toward the front, up to the Floor 2 side arms; rails both sides
+        _flight(P, RET[0] if s > 0 else -RET[1], RET[1] if s > 0 else -RET[0], LAND0, FOOT, LANDY, F2, 12, inset=.4)
+        _stair_end(P, s)
     return P
+
+
+def _stair_end(P, s):
+    """the front end of a return flight's closed body (z = FOOT, 12 wide x 16 tall, faces the hall): oak dado, a
+    panelled service door under a blind arch with a keystone, a cornice at the gallery line"""
+    x0, x1 = (RET[0], RET[1]) if s > 0 else (-RET[1], -RET[0]); cx = (x0 + x1) / 2; z = FOOT
+    def fb(xa, xb, ya_, yb_, d0, d1, sh): P.add(at(box((xb - xa, yb_ - ya_, d1 - d0), 0), ((xa + xb) / 2, (ya_ + yb_) / 2, z - (d0 + d1) / 2)), sh)
+    fb(x0, x1, 0, 4.6, 0, .12, OAK(.32)); fb(x0, x1, 4.4, 4.75, 0, .3, OAK(.55)); fb(x0, x1, 0, .8, .12, .3, OAK(.24))
+    dw, dh = 4.4, 8.0
+    fb(cx - dw / 2 - .5, cx + dw / 2 + .5, 0, dh + .5, 0, .2, OAK(.4))                       # architrave block
+    for k, sx in enumerate((-1, 1)):                                                         # two narrow leaves, panels
+        fb(cx + (sx - 1) * dw / 4 + .05, cx + (sx + 1) * dw / 4 - .05, .1, dh, .2, .32, OAK(.36, k))
+        for yy in (1.2, 4.9):
+            fb(cx + (sx - 1) * dw / 4 + .4, cx + (sx + 1) * dw / 4 - .4, yy, yy + 2.6, .32, .4, OAK(.5, k + 2))
+    P.add(at(sphere(.15, 6, 4), (cx + .5, 4.3, z - .45)), S('brass', base=.55)); P.add(at(sphere(.15, 6, 4), (cx - .5, 4.3, z - .45)), S('brass', base=.55))
+    r = 3.6; yc = dh + .8                                                                   # blind arch over the door
+    arc = [V(cx - math.cos(t) * r, yc + math.sin(t) * r, z - .2) for t in [math.pi * i / 12 for i in range(13)]]
+    P.add(tube([V(cx - r, 4.75, z - .2)] + arc + [V(cx + r, 4.75, z - .2)], .32, 4, False, False, flat=(1.4, .6)), PL(.74))
+    P.add(hull([V(cx + dx, y, z - d) for dx in (-.55, .55) for y in (yc + r - .5, yc + r + .7) for d in (.1, .55)]), PL(.8))   # keystone
+    fb(x0 - .2, x1 + .2, F2 - SL - 1.0, F2 - SL, 0, .55, PL(.72))                            # cornice under the gallery line
 
 
 def broken_flight():
@@ -393,20 +429,20 @@ def broken_flight():
     Floor 3 landing at a sag, rubble + a fallen tread on Floor 2 below the gap (players can't cross it)"""
     P = Prop('BrokenFlight'); rng = random.Random(21)
     x0, x1 = HX - 8, HX - .2
-    _flight(P, x0, x1, -12, -6, F2, F2 + 4.0, 6, rail_sides=(-1,))
+    _flight(P, x0, x1, 0, 6, F2, F2 + 4.0, 6, rail_sides=(-1,), solid=False)
     for k in range(3):                                     # torn tread ends at the break
-        P.add(at(box((x1 - x0 - rng.uniform(1, 3), .35, .8), 0), ((x0 + x1) / 2 + rng.uniform(-1, 1), F2 + 4.0 + k * .2, -5.6 + k * .5), (rng.uniform(-8, 8), rng.uniform(-6, 6), rng.uniform(-10, 10))), TERR(.42))
-    T = Prop('tmp'); _flight(T, x0, x1, 0, 7, F2 + 7.5, F3, 7, rail_sides=(-1,))
+        P.add(at(box((x1 - x0 - rng.uniform(1, 3), .35, .8), 0), ((x0 + x1) / 2 + rng.uniform(-1, 1), F2 + 4.0 + k * .2, 6.4 + k * .5), (rng.uniform(-8, 8), rng.uniform(-6, 6), rng.uniform(-10, 10))), TERR(.42))
+    T = Prop('tmp'); _flight(T, x0, x1, 12, 19, F2 + 7.5, F3, 7, rail_sides=(-1,), solid=False)
     from mathutils import Euler
     e = Euler((math.radians(-14), 0, math.radians(5)), 'YXZ').to_matrix()
-    hinge = V((x0 + x1) / 2, F3, 7)
+    hinge = V((x0 + x1) / 2, F3, 19)
     T.solid.V = [tuple(e @ (V(*v) - hinge) + hinge) for v in T.solid.V]
     P.solid.merge(T.solid)
     for k in range(7):                                     # rubble on Floor 2 under the gap
         r = rng.uniform(.4, 1.0)
-        P.add(at(rock((r, r * .55, r * .8), seed=k + 60, n=12, flat=.4), ((x0 + x1) / 2 + rng.uniform(-3, 3), F2 + r * .2, rng.uniform(-5, 1)), (0, rng.uniform(0, 360), 0)),
+        P.add(at(rock((r, r * .55, r * .8), seed=k + 60, n=12, flat=.4), ((x0 + x1) / 2 + rng.uniform(-3, 3), F2 + r * .2, rng.uniform(7, 13)), (0, rng.uniform(0, 360), 0)),
               S('plaster' if k % 2 else 'terrazzo', base=.5, up=.25, jit=.06, seed=k))
-    P.add(at(box((5.0, .5, 1.1), .05), ((x0 + x1) / 2 - .5, F2 + .5, -2.0), (8, 25, -12)), TERR(.45))
+    P.add(at(box((5.0, .5, 1.1), .05), ((x0 + x1) / 2 - .5, F2 + .5, 10.0), (8, 25, -12)), TERR(.45))
     return P
 
 

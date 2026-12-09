@@ -8,6 +8,7 @@ A. Placement
 - A5 Window frames fitted: centred on the opening, sill level, planks inside.
 B. Structure
 - B1 Rails/fences continuous: no gaps, posts on the floor/stairs, never cutting off a walkway or landing.
+- B1b Stairs connect: walk every flight foot -> landing -> top; nothing across an entry/exit, no step > 1.4, no wedge gap under a flight.
 - B2 Every opened door leads into a walkable room; floor under every door; no grass/terrain showing through floors.
 - B3 No doorway or route blocked by a seat, table, prop or collider (7+ wide clear).
 - B4 No single-sided / see-through meshes (roller doors, roofs), no z-fighting.

@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 285 | reuse: fewer unique meshes = less memory |
-| Placed props | 471 (620 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 297 | reuse: fewer unique meshes = less memory |
+| Placed props | 500 (649 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 445 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 223,795 | hard budget 230,000 (--budget) |
+| Total placed tris | 229,719 | hard budget 230,000 (--budget) |
 | Largest prop | VaultDoor (1574 tris) | <= 20000 per MeshPart |
 | Footprint | x -127..162, z -150..130 | keep under 2,048 from origin for float precision comfort |
 | Palette | Blackwell_Palette.png | <= 1024 px |
@@ -50,9 +50,9 @@
 | BedsideCab_s1 | box | 160 |
 | BedsideCab_s2 | box | 160 |
 | BedsideCab_s2_v2 | box | 160 |
-| Bench3_s0 | box | 568 |
-| Bench3_s10 | box | 568 |
-| Bench3_s5 | box | 568 |
+| Bench3_s0 | box | 472 |
+| Bench3_s10 | box | 472 |
+| Bench3_s5 | box | 472 |
 | BentChair_s1 | hull | 220 |
 | BentChair_s4 | hull | 220 |
 | BentChair_s4_v2 | hull | 220 |
@@ -64,10 +64,12 @@
 | Bookcase_s40 | box | 582 |
 | Bookcase_s41 | box | 626 |
 | Bookcase_s50 | box | 492 |
-| Bookcase_s64 | box | 502 |
-| Bookcase_s67 | box | 542 |
-| Bucket_s0 | hull | 56 |
+| Bookcase_s64 | box | 504 |
+| Bookcase_s64_v2 | box | 502 |
+| Bookcase_s67 | box | 544 |
+| Bookcase_s67_v2 | box | 542 |
 | Bucket_s1 | hull | 56 |
+| Bucket_s1_v2 | hull | 56 |
 | Bulkhead | none | 84 |
 | Bulkhead_v2 | none | 84 |
 | Bulkhead_v3 | none | 84 |
@@ -107,10 +109,13 @@
 | DrivePillar | box | 178 |
 | ECTCart | box | 264 |
 | FilingCab4_s0 | box | 186 |
-| FilingCab4_s1 | box | 186 |
+| FilingCab4_s0_v2 | box | 186 |
 | FilingCab4_s4 | box | 186 |
+| FilingCab4_s4_v2 | box | 186 |
+| FilingCab4_s4_v3 | box | 186 |
 | FilingCab4_s5 | box | 278 |
 | FilingCab4_s7 | box | 186 |
+| FilingCab4_s9 | box | 186 |
 | Fireplace | box | 264 |
 | Fireplace_v2 | box | 264 |
 | Fountain | precise | 656 |
@@ -164,7 +169,7 @@
 | IronBench_s0 | box | 196 |
 | IronBench_s1 | box | 196 |
 | IronBench_s2 | box | 196 |
-| IronFence20_s0 | box | 368 |
+| IronFence20_s0 | box | 304 |
 | IronGate | precise | 512 |
 | LaundryCart_s10 | hull | 236 |
 | LaundryCart_s2 | hull | 236 |
@@ -187,6 +192,7 @@
 | MedCart_s2 | hull | 374 |
 | MedCart_s3 | hull | 394 |
 | NoticeBoard_s1 | box | 150 |
+| NoticeBoard_s1_v2 | box | 150 |
 | NursesStation | precise | 1256 |
 | OldTV | box | 158 |
 | OldTV_v2 | box | 158 |
@@ -194,6 +200,9 @@
 | Organ | precise | 1424 |
 | Papers_s0 | box | 92 |
 | Papers_s1 | box | 100 |
+| Papers_s10 | box | 100 |
+| Papers_s11 | box | 100 |
+| Papers_s12 | box | 96 |
 | Papers_s2 | box | 104 |
 | Papers_s3 | box | 98 |
 | Papers_s7 | box | 100 |
@@ -204,6 +213,7 @@
 | PartsShelf_s30 | box | 428 |
 | PartsShelf_s31 | box | 480 |
 | PartsShelf_s4 | box | 388 |
+| PartsShelf_s5 | box | 380 |
 | Pegboard_s0 | none | 300 |
 | PendantGlobe | none | 126 |
 | PendantGlobe_v2 | none | 126 |
@@ -225,10 +235,12 @@
 | PipeRun12_s7 | none | 256 |
 | PipeRun20_s6 | none | 304 |
 | PipeRun22_s1 | none | 388 |
+| PipeRun28_s25 | none | 392 |
 | PipeRun32_s4 | none | 416 |
 | PipeRun44_s5 | none | 528 |
 | PipeRun60_s20 | none | 784 |
 | PipeRun60_s21 | none | 784 |
+| PipeRun60_s24 | none | 784 |
 | Planks_s1 | none | 60 |
 | PorchColumn14 | box | 96 |
 | Portrait_s0 | none | 66 |
@@ -293,9 +305,9 @@
 | VaultPlinth | box | 136 |
 | WallClock | box | 446 |
 | Washer | box | 502 |
-| Wheelchair_s1 | hull | 956 |
-| Wheelchair_s3 | hull | 956 |
-| Wheelchair_s5 | hull | 956 |
+| Wheelchair_s1 | hull | 756 |
+| Wheelchair_s3 | hull | 756 |
+| Wheelchair_s5 | hull | 756 |
 | WoodChair_s3 | hull | 100 |
 | WoodChair_s41 | hull | 108 |
 | WoodChair_s5 | hull | 108 |
@@ -306,18 +318,18 @@
 
 | Prop | Copies | Tris each | Placed tris | Share |
 |---|---|---|---|---|
-| Bench3_s0 | 6 | 568 | 3,408 | 2% |
-| IronFence20_s0 | 8 | 368 | 2,944 | 1% |
+| Bench3_s0 | 6 | 472 | 2,832 | 1% |
+| IronFence20_s0 | 8 | 304 | 2,432 | 1% |
 | PendantGlobe | 15 | 126 | 1,890 | 1% |
 | Bulkhead | 22 | 84 | 1,848 | 1% |
 | VaultDoor | 1 | 1574 | 1,574 | 1% |
 | Washer | 3 | 502 | 1,506 | 1% |
+| FilingCab4_s9 | 8 | 186 | 1,488 | 1% |
 | PharmShelf_s_30 | 1 | 1474 | 1,474 | 1% |
 | Organ | 1 | 1424 | 1,424 | 1% |
 | PharmShelf_s_20 | 1 | 1413 | 1,413 | 1% |
-| Typewriter | 3 | 422 | 1,266 | 1% |
-| NursesStation | 1 | 1256 | 1,256 | 1% |
-| Switchboard | 1 | 1210 | 1,210 | 1% |
+| WoodChair_s3 | 14 | 100 | 1,400 | 1% |
+| DeadTree_s10 | 2 | 700 | 1,400 | 1% |
 
 ## Budget (ok)
 

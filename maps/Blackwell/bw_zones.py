@@ -84,6 +84,10 @@ def z1_workshop():
     it.append(W(A.parts_shelf(1), 'work', 'N', -57.0))
     it.append(W(A.lockers(4, 2), 'work', 'E', -10.0))
     it.append(prop(A.wood_chair(3), (-55.0, 0, -14.5), 70))
+    it.append(W(A.parts_shelf(5), 'work', 'W', -10.0))
+    it.append(W(A.filing_cabinet(9), 'work', 'E', -29.0)); it.append(W(A.filing_cabinet(10), 'work', 'E', -27.2))
+    it.append(prop(A.desk(9), (-42.5, 0, -28.6), 0)); it.append(prop(A.wood_chair(5), (-42.5, 0, -26.2), 180))
+    it.append(loose(HP.paper_drift(11), (-47, 0, -10), (0, 0, 0)))
     it.append(Item(flush(C.planks(1, 7.2, 7.4)), 'door', onw('work', 'S', -49, 2.8, .35), (0, YAW['S'], 0), 'zombie window boards (hook)'))
     it += lamp_row('work', 'bare', 30, seed=2)
     return it
@@ -98,7 +102,7 @@ def z2_east():
         it.append(W(HP.bench(10 + k), 'adm', 'N' if k % 2 else 'S', x))
     it.append(loose(C.barricade(1, 9.0), (73.5, 0, -4.7), (0, 0, 0), 'survivors barricade against the S wall (7+ clear)'))
     it.append(loose(A.gurney(1), (114, 0, -11.2), (0, 90, 84), 'toppled gurney'))
-    it.append(loose(HP.wheelchair(3), (132, 0, 30), (0, 30, 80)))   # tipped in the staff room (in the corridor it left < 7 clear)
+    it.append(loose(HP.wheelchair(3), (108.5, 0, 30), (0, 30, 80)))   # tipped in the staff room (in the corridor it left < 7 clear)
     it.append(loose(HP.paper_drift(7), (90, 0, -8), (0, 0, 0)))
     # Day room: the fireplace island (loop), armchairs, card tables, piano, TV, bookcase
     for yaw in (0, 180): it.append(prop(A.fireplace(), (63, 0, 17), yaw))
@@ -136,6 +140,12 @@ def z2_east():
     it.append(prop(A.card_table(6), (124, 0, 14), 0))
     for k, (dx, dz, yaw) in enumerate(((-2.6, 0, 90), (2.6, 0, -90), (0, 2.6, 180))): it.append(prop(A.wood_chair(20 + k), (124 + dx, 0, 14 + dz), yaw))
     it.append(prop(A.armchair(11), (134, 0, 28), 210)); it.append(W(A.old_tv(), 'staff', 'E', 6))
+    it.append(prop(A.card_table(1), (112, 0, 22), 15))
+    for k, (dx, dz, yaw) in enumerate(((-2.6, 0, 90), (2.6, .4, -80), (0, -2.6, 0))): it.append(prop(A.wood_chair(41 if k % 2 else 5), (112 + dx, 0, 22 + dz), yaw))
+    it.append(prop(A.armchair(8), (130, 0, 10), 250)); it.append(prop(A.armchair(0), (128, 0, 22), 200))
+    for k, z in enumerate((6, 8)): it.append(W(A.filing_cabinet(k), 'staff', 'W', z))
+    it.append(W(HP.notice_board(1), 'staff', 'W', 22, 4.2, .005))
+    it.append(loose(HP.paper_drift(12), (118, 0, 26.5), (0, 0, 0)))
     it += lamp_row('staff', 'pendant', 18)
     return it
 
@@ -198,7 +208,7 @@ def front_drive():
     for x in (-15, 15): it.append(prop(C.drive_pillar(), (x, GY, -150)))
     for s in (-1, 1):
         for k in range(4): it.append(prop(C.iron_fence(20, 8, k), (s * (27 + k * 20), GY, -150)))
-    for k, (x, z) in enumerate(((-60, -70), (55, -110), (-110, -120))): it.append(prop(C.dead_tree(10 + k, 16 + k), (x, GY, z)))
+    for k, (x, z) in enumerate(((-60, -70), (55, -110), (-110, -120), (92, -106), (128, -114))): it.append(prop(C.dead_tree(10 + k % 3, 16 + k % 3), (x, GY, z)))
     for k, x in enumerate((-30, 30)): it.append(prop(C.gas_lamp(), (x, GY, -60))); LIGHTS.append(('pendant', (x, 10, -60)))
     return it
 
@@ -307,6 +317,8 @@ def z6_service():
         it.append(hang(Bp.pipe_run(12, k, 3), (x, 14, 45.3)))
     for k, x in enumerate((52, 104)): it.append(prop(Bp.laundry_cart(k + 5), (x, 0, 38.8), 90))   # long side along the wall   # parked along the N wall
     it.append(loose(HP.paper_drift(9), (10, 0, 42), (0, 0, 0)))
+    for k, x in enumerate((6, 8.2, 78)): it.append(W(A.filing_cabinet(4 if k < 2 else 7), 'rear', 'N', x))
+    it.append(prop(_bucket(1), (36, 0, 46.4))); it.append(loose(HP.paper_drift(10), (72, 0, 44), (0, 0, 0)))
     # laundry: washers along the north wall, the mangle, carts, pipes
     for k, x in enumerate((44, 54, 64)): it.append(prop(Bp.washer(), (x, 0, 80.2), 0))
     it.append(prop(Bp.mangle(), (58, 0, 62), 0)); it.append(prop(Bp.laundry_cart(9), (72, 0, 55), 30)); it.append(prop(Bp.laundry_cart(10), (46, 0, 56), -15))
@@ -344,6 +356,8 @@ def z6_upper():
     for k, z in enumerate((60, 74)): it.append(W(A.bookcase(40 + k), 'library', 'W', z))
     it.append(prop(A.card_catalogue(), (60, F2, 58), 180)); it.append(prop(A.desk(5), (56, F2, 70), 90)); it.append(prop(A.office_chair(6), (53.4, F2, 70), -90))
     it.append(loose(A.bookcase(50, 6, 9), (49.5, F2, 64), (0, 30, 84), 'toppled bookcase'))
+    for x in (46, 62):                                                   # free-standing stacks, back to back
+        it.append(prop(A.bookcase(64), (x, F2, 76.92), 0)); it.append(prop(A.bookcase(67), (x, F2, 77.08), 180))
     it += lamp_row('library', 'pendant', 16)
     for rid in ('off1', 'off2', 'headdoc'):
         x0, x1, z0, z1, y, hi = inner(rid); cx = (x0 + x1) / 2; s = len(rid)
@@ -427,6 +441,8 @@ def z8_morgue():
     it.append(hang(Bp.pipe_run(20, 6, 2), (49, ghi, 70.5)))
     it += lamp_row('gen', 'bare', 30, seed=3)
     for rid in ('chA', 'chL', 'chB', 'stB', 'stA'): it += lamp_row(rid, 'bulk', 14, seed=len(rid))
+    sx0, sx1, sz0, sz1, sy, shi = inner('stB')                          # the steam tunnel: its pipes, along the S wall
+    it.append(hang(Bp.pipe_run(60, 24, 3), (-96, shi - 1.2, sz1 - 1.8))); it.append(hang(Bp.pipe_run(28, 25, 2), (-51.6, shi - 1.2, sz1 - 1.8)))
     return it
 
 

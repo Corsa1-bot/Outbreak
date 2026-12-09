@@ -82,11 +82,10 @@ def bench(seed=0, n=3):
     for k in range(n + 1):
         x = -L / 2 + k * L / n
         # cast end / divider: front leg, back leg sweeping up into the back post, arm rest
-        P.add(tube([V(x, -.1, -.9), V(x, .9, -.85), V(x, 1.6, -.7)], .1, 5), IRON(.36), True)
-        P.add(tube([V(x, -.1, .7), V(x, 1.0, .55), V(x, 2.3, .75), V(x, 3.4, 1.0)], .1, 5), IRON(.36), True)
-        P.add(tube([V(x, 1.6, -.7), V(x, 2.3, -.55), V(x, 2.35, .3), V(x, 2.2, .6)], .08, 5), IRON(.4), True)
+        P.add(tube([V(x, -.1, -.9), V(x, .9, -.85), V(x, 1.6, -.7)], .1, 4), IRON(.36), True)
+        P.add(tube([V(x, -.1, .7), V(x, 1.0, .55), V(x, 2.3, .75), V(x, 3.4, 1.0)], .1, 4), IRON(.36), True)
+        P.add(tube([V(x, 1.6, -.7), V(x, 2.3, -.55), V(x, 2.35, .3), V(x, 2.2, .6)], .08, 4), IRON(.4), True)
         P.add(at(box((.14, .1, .9), .03), (x, 2.4, -.1)), OAK(.55))
-        P.add(at(sphere(.13, 6, 4), (x, 2.42, -.62)), IRON(.45))
     for j in range(5):                                       # seat slats
         P.add(at(box((L + .2, .12, .3), .03), (0, 1.6, -.75 + j * .34)), OAK(.5 + rng.uniform(-.06, .06), j))
     for j in range(4):                                       # back slats (raked)
@@ -183,10 +182,10 @@ def wheelchair(seed=0):
     P = Prop('Wheelchair_s%d' % seed)
     for s in (-1, 1):
         x = s * 1.05
-        P.add(ring_tube(V(x, 1.6, .2), 1.55, .07, 18, 5, 'X'), S('rubber' if False else 'iron', base=.2))
-        P.add(ring_tube(V(x - s * .1, 1.6, .2), 1.35, .05, 16, 4, 'X'), IRON(.45))
-        for k in range(8):
-            t = k * math.tau / 8
+        P.add(ring_tube(V(x, 1.6, .2), 1.55, .07, 14, 4, 'X'), S('iron', base=.2))
+        P.add(ring_tube(V(x - s * .1, 1.6, .2), 1.35, .05, 12, 3, 'X'), IRON(.45))
+        for k in range(6):
+            t = k * math.tau / 6
             P.add(tube([V(x, 1.6, .2), V(x, 1.6 + math.sin(t) * 1.5, .2 + math.cos(t) * 1.5)], .03, 3, False, False), IRON(.5))
         P.add(at(cyl(.15, .3, 8), (x, 1.6, .2), (0, 0, 90)), IRON(.4))
         P.add(ring_tube(V(s * .75, .3, -1.4), .3, .05, 10, 4, 'X'), IRON(.25))

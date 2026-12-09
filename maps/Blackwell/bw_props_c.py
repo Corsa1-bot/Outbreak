@@ -155,7 +155,7 @@ def iron_fence(L=20.0, H=8.0, seed=0):
     """railings along x on a low brick dwarf wall: spear-top bars, two rails, a post every 10"""
     P = Prop('IronFence%d_s%d' % (int(L), seed))
     bx(P, (L - .02, 1.6, 1.4), (0, .8 - .3, 0), BRICK(.44, seed), 0); bx(P, (L - .02, .3, 1.7), (0, 1.45, 0), STONE(.62))   # runs butt, never overlap
-    n = int(L / 1.0)
+    n = int(L / 1.25)                                          # a bar every 1.25
     for k in range(n):
         x = -L / 2 + k * L / n; cy(P, .06, H - 2, (x, 1.6, 0), IRON(.3), 4); P.add(at(lathe([(.14, 0), (0, .5)], 4), (x, H - .4, 0)), IRON(.32))
     for y in (2.4, H - 1.0): bx(P, (L, .2, .12), (0, y, 0), IRON(.3))

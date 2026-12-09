@@ -40,6 +40,7 @@ D. World
 - rails/fences: gaps > 0.5 between runs, posts not touching the floor/stair, rails cutting a walkway.
 - window sockets: frame centred on the opening, bottom on the sill, planks inside the frame.
 - invisible colliders (F9), climb scan (B6).
+- Map 2 numbers: export EXPORT_OK + COLLIDER_GAPS 0 + ROUTES_NARROW 0 (maps/Blackwell/export.sh) before any capture; part colours match the palette (no pink/lavender plaster).
 
 ## Walk (for what scripts can't judge)
 Walk with Humanoid:MoveTo between waypoints (every doorway, stair, aisle, alley; not reached in 6 s = BLOCKED). At each stop (~12 studs, room centres, buyables, power): eye height, 4 yaws + down 35 + up 30; camera pinned with BindToRenderStep, RequestStreamAroundAsync first.

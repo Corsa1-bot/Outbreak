@@ -357,7 +357,7 @@ def z6_upper():
     for k, x in enumerate((44, 60)): it.append(W(A.bookcase(30 + k), 'library', 'N', x))
     for k, z in enumerate((60, 74)): it.append(W(A.bookcase(40 + k), 'library', 'W', z))
     it.append(prop(A.card_catalogue(), (60, F2, 58), 180)); it.append(prop(A.desk(5), (56, F2, 70), 90)); it.append(prop(A.office_chair(6), (53.4, F2, 70), -90))
-    it.append(loose(A.bookcase(50, 6, 9), (49.5, F2, 64), (0, 30, 84), 'toppled bookcase'))
+    it.append(loose(A.bookcase(50, 6, 9, back=True), (49.5, F2, 64), (0, 30, 84), 'toppled bookcase')); it.append(prop(HP.book_spill(1), (51.5, F2, 61.5), 30))
     for x in (46, 62):                                                   # free-standing stacks, back to back
         it.append(prop(A.bookcase(64), (x, F2, 76.92), 0)); it.append(prop(A.bookcase(67), (x, F2, 77.08), 180))
     it += lamp_row('library', 'pendant', 16)

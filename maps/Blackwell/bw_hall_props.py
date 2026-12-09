@@ -198,6 +198,19 @@ def wheelchair(seed=0):
     return P
 
 
+def book_spill(seed=0, n=14, r=2.6):
+    """books fallen out of a toppled case: lying flat, some open (two leaves), a few stacked"""
+    P = Prop('BookSpill_s%d' % seed); rng = random.Random(seed)
+    for k in range(n):
+        a = rng.uniform(-1.2, 1.2); d = r * math.sqrt(rng.random()); c = (math.sin(a) * d * 1.6, 0, -math.cos(a) * d)
+        col = S(rng.choice(['oak', 'paint', 'canvas', 'brick']), base=rng.uniform(.25, .5), up=.1, jit=.05, seed=k)
+        bw, bh, bt = rng.uniform(.7, 1.0), rng.uniform(.9, 1.3), rng.uniform(.18, .3); yaw = rng.uniform(0, 180)
+        if k % 4 == 0:                              # open, face down: two leaves in a shallow tent
+            for s in (-1, 1): P.add(at(box((bw, .08, bh), 0), (c[0] + s * bw * .45, .1, c[2]), (0, yaw, s * 10)), col)
+        else: P.add(at(box((bw, bt, bh), .02), (c[0], bt / 2 + (bt if k % 5 == 1 else 0), c[2]), (0, yaw, 0)), col)
+    return P
+
+
 def paper_drift(seed=0, n=18, r=3.0):
     """loose papers + file folders spilled on the floor"""
     P = Prop('Papers_s%d' % seed); rng = random.Random(seed)

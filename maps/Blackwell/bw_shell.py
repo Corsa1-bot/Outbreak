@@ -235,9 +235,9 @@ def _trim(P, sd, st, ops, lo, hi, ext):
                 sd.box(P, a0, a1, y0, y1, -T - .05, -T + .05, S('glass', base=.32, up=.12, jit=0))      # dark pane
                 for k in range(1, nb):
                     a = a0 + k * (a1 - a0) / nb
-                    P.add(tube([sd.p(a, y0, -T - .55), sd.p(a, y1, -T - .55)], .08, 4, False, False), S('iron', base=.32))
+                    P.add(tube([sd.p(a, y0, -T - .55), sd.p(a, y1, -T - .55)], .1, 4, False, False), S('iron', base=.58))   # lighter than the pane, or they vanish
                 for y in (y0 + (y1 - y0) / 3, y0 + 2 * (y1 - y0) / 3):
-                    sd.box(P, a0, a1, y - .07, y + .07, -T - .1, -T + .1, S('iron', base=.36))
+                    sd.box(P, a0, a1, y - .07, y + .07, -T - .62, -T + .1, S('iron', base=.55))
             elif kind == 'obs':
                 sd.box(P, a0, a1, y0, y1, -T - .04, -T + .04, S('glass', base=.4, up=.15, jit=0))
                 for dd, sg in ((-T - .06, -1), (-T + .06, 1)):          # wire grid: one face per side of the glass

@@ -24,3 +24,4 @@
 - Corridor props measured, not guessed: an iron bed (3.4 wide) in a 12 corridor leaves 6.5 clear; bw_routes.py measures every corridor (B3 needs 7+).
 - Map 2 room walls stand 1.25 into each room rect: an 8-wide passage is 5.5 clear, a 12 corridor 9.5. Plan passages at 10+, and measure routes against the real collider walls (bw_routes.py), not the plan.
 - Render-only shells need CanQuery off too, with the box colliders taking raycasts: a shell's rough collision shape stopped bullets in mid-air across corridors and doorways. Build wall colliders from cells along the wall x 2-stud height bands so door heads and upper-floor openings stay right.
+- Window bars as dark as the pane behind them vanish from outside: keep bars 0.2+ lighter than the glass. Ivy as hull masses reads as blobs: no ivy blobs (a moss band at a wall's foot instead).

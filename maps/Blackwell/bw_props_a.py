@@ -254,7 +254,7 @@ def filing_cabinet(seed=0, drawers=4, open_k=-1):
     return P
 
 
-def bookcase(seed=0, w=6.0, h=9.0):
+def bookcase(seed=0, w=6.0, h=9.0, back=False):
     """tall oak bookcase (wall prop): carcass, cornice, 5 shelves of books in runs of colours, some fallen / leaning"""
     P = Prop('Bookcase_s%d' % seed); rng = random.Random(seed); D = 1.6
     bx(P, (w, h, .15), (0, h / 2, -.08), OAK(.3))
@@ -276,6 +276,10 @@ def bookcase(seed=0, w=6.0, h=9.0):
                 P.add(quad(bw, bh, 'z', -D + .2, x + bw / 2, y + .06 + bh / 2, flip=True), shd)
                 P.add(quad(bw, D - .4, 'y', y + .06 + bh, x + bw / 2, -D / 2), shd)
             x += bw + .02
+    if back:                                        # a toppled one shows its back: boarded planks, two battens, a split
+        for k in range(int(w / 1.0)): bx(P, (.92, h - .3, .06), (-w / 2 + .5 + k, h / 2, .03), OAK(.26 + .05 * (k % 3), k + seed))
+        for y in (1.6, h - 1.6): bx(P, (w - .2, .5, .12), (0, y, .09), OAK(.36))
+        bx(P, (.08, h * .45, .08), (.4, h * .6, .07), OAK(.1))
     return P
 
 

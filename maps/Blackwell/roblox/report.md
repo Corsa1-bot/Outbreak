@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 296 | reuse: fewer unique meshes = less memory |
-| Placed props | 495 (644 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 297 | reuse: fewer unique meshes = less memory |
+| Placed props | 496 (645 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 445 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 228,645 | hard budget 230,000 (--budget) |
+| Total placed tris | 228,825 | hard budget 230,000 (--budget) |
 | Largest prop | VaultDoor (1574 tris) | <= 20000 per MeshPart |
 | Footprint | x -127..162, z -150..131 | keep under 2,048 from origin for float precision comfort |
 | Palette | Blackwell_Palette.png | <= 1024 px |
@@ -58,12 +58,13 @@
 | BentChair_s4_v2 | hull | 220 |
 | BentChair_s6 | hull | 220 |
 | BentChair_s7 | hull | 220 |
+| BookSpill_s1 | box | 202 |
 | Bookcase_s3 | box | 550 |
 | Bookcase_s30 | box | 526 |
 | Bookcase_s31 | box | 630 |
 | Bookcase_s40 | box | 582 |
 | Bookcase_s41 | box | 626 |
-| Bookcase_s50 | box | 492 |
+| Bookcase_s50 | box | 600 |
 | Bookcase_s64 | box | 504 |
 | Bookcase_s64_v2 | box | 502 |
 | Bookcase_s67 | box | 544 |

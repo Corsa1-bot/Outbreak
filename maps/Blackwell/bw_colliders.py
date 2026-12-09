@@ -20,9 +20,12 @@ import bw_plan as PN, bw_shell as SH
 KMi = KM.inverted()
 GY = -0.25
 def open_to_sky(x, z, m=1.0):
-    """inside (or within m of) a room whose ceiling at z reaches the ground: no ground lid there"""
+    """inside (or within m of) a sunken room whose ceiling at z stands above the ground (the chute + tunnel stair
+    mouths): no ground lid there. A tunnel whose ceiling is at ground level (chL) gets its lid."""
     for r in PN.ROOMS:
-        if r[1] - m <= x <= r[2] + m and r[3] - m <= z <= r[4] + m and PN.yfloor(r, min(max(z, r[3]), r[4])) + r[6] > GY - 1.0                 and PN.yfloor(r, min(max(z, r[3]), r[4])) < GY - .5: return True
+        if not (r[1] - m <= x <= r[2] + m and r[3] - m <= z <= r[4] + m): continue
+        yf = PN.yfloor(r, min(max(z, r[3]), r[4]))
+        if yf < GY - .5 and yf + r[6] > GY + .5: return True
     return False
 
 def bvh_of(objs):

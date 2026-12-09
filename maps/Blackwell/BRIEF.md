@@ -10,7 +10,7 @@ pre-ship gate (`vault/preship.md`) → upload → Studio build → hooks → pla
 ## Archetype + how it differs from Map 1 (7 of 7 axes)
 | Axis | Last Stop (Map 1) | Blackwell (Map 2) |
 |---|---|---|
-| Setting | open roadside lot, outdoors | a 3-storey Kirkbride-plan asylum (central block + wings) with a walled airing-court garden and a glasshouse |
+| Setting | open roadside lot, outdoors | a 3-storey Kirkbride-plan asylum (central block + wings) with a walled airing-court garden |
 | Space | wide lots, long sightlines | a corridor network on two floors (front, rear, cross corridors) with side rooms; the garden is the only open air |
 | Levels | flat + one bunker room | Floors 1 + 2 playable, Floor 3 seen but cut off (stair collapsed), morgue basement, Sub-Level B |
 | Light | sodium canopy + teal night | moonlight shafts through barred windows, then sick green-white tubes after power |
@@ -19,7 +19,7 @@ pre-ship gate (`vault/preship.md`) → upload → Studio build → hooks → pla
 | Hero | canopy / bunker | the crashed elevator in the moonlit stair hall (seen from spawn) |
 
 ## Building (1 stud ≈ 1 ft, avatar 5.5; north = +z)
-- Footprint ~ x -124..164, z -64..140 with the garden (~288 x 204).
+- Footprint ~ x -124..164, z -50..140 with the garden (~288 x 190).
 - Three storeys: Floor 1 y 0, Floor 2 y 16, Floor 3 y 32 (14 clear + 2 slab), slate roof above ~y 48. Floor 3 is closed:
   the grand stair's flight to it has collapsed (a broken flight hangs from the landing, rubble on the Floor 2 landing,
   a gap players can't cross, player-only cap over it). Floor 3 is seen from below through the open stair well, the
@@ -51,7 +51,7 @@ floors share one plan, so every corridor on Floor 1 has a twin above it on Floor
   side room is a dodge, never a trap. Some locked/boarded as dressing.
   - Floor 1: offices, records room (filing stacks), pharmacy (wire cage + hatch), staff room, kitchen, laundry (chute
     hatch), linen store, bathrooms (stall rows), boiler-room door, the maintenance workshop.
-  - Floor 2: patient rooms (Ward A east, Ward B west), nurses' stations, doctors' offices, the Head Doctor's office
+  - Floor 2: patient rooms (Ward A east, Ward B west), nurses' stations, doctors' offices, the doctors' observation room over the Vault Cell, the Head Doctor's office
     (lore), staff quarters, the old library, treatment rooms, the Warden's office over the entrance.
 - **Floor 2 west hole:** in the middle of Ward B's front corridor the floor has fallen into the isolation corridor
   below (a ragged 12 x 14 hole, joists sticking out). The corridor detours round it through a pair of patient rooms;
@@ -61,7 +61,7 @@ floors share one plan, so every corridor on Floor 1 has a twin above it on Floor
 |---|---|---|---|---|
 | Z1 Reception + stair hall (spawn) | F1, x -34..34, z 0..60; open to the roof over the stair well | spawn | E + W front-corridor doors, N link → rear corridor, grand stair → F2 | round the crashed elevator + the twin stairs |
 | Z2 East wing | F1 east: front corridor with the sun porch, pharmacy, records on the garden side, the Day Room north of it; chapel 24 tall at the east end; east cross corridor | door 750 | sun porch → Garden, cross corridor → rear corridor, east stair → F2 | east ring; Day Room tables; pew block; Mystery Box home on the altar |
-| Z3 Garden (airing court) | outside, x 34..164, z -64..0, 12-ft brick wall, boarded iron gate | debris 1000 (sun porch) / side door from Z1 | both | round a dry fountain in a cross of box hedges (4 tall, 3 thick); zombies climb in over the wall; the glasshouse at the far end |
+| Z3 Garden (airing court) | outside, x 34..164, z -50..0, 12-ft brick wall, boarded iron gate | debris 1000 (sun porch) / side door from Z1 | both | round a dry fountain in a cross of box hedges (4 tall, 3 thick); zombies climb in over the wall; iron gazebo in the far corner |
 | Z4 Ward A | F2 east: front corridor + patient rooms both sides (in pairs), nurses' station, east cross corridor | stair gate 1000 (grand stair) | east stair → chapel, cross corridor → F2 rear corridor | F2 east ring; rooms let players dodge the Orderly |
 | Z5 Isolation Wing | F1 west: the front corridor = the cell corridor (padded cells both sides), observation corridor behind the north cells, west cross corridor, hydrotherapy at the W end | door 1000 | cross corridor → rear corridor, west stair → F2, steam tunnel → Morgue | west ring; rubble under the hole |
 | Z6 Theatre + rear corridors | rear corridor on F1 + F2 (x -104..140, z 66..78); theatre pavilion x -30..42, z 84..140; the maintenance workshop off the F1 rear corridor | debris 1250 from the hall's N link (the cross-corridor doors open with the zone) | gallery ↔ both F2 wings, chute → Morgue | round the table pit; gallery for ranged players; skylight above |
@@ -86,21 +86,24 @@ concrete, one blind turn (Waverly Hills had a ~500 ft body tunnel). **Calm beat:
   loading door to the small service yard behind (2 zombie windows there), so the defence has to cover three sides.
 - Landmarks + wayfinding by the Map 1 rules: the work light seen down the rear corridor, a few graffiti arrows.
 
-## Vault Cell: the glasshouse (Map 2's "bunker")
-- A Victorian glasshouse at the far end of the walled garden (x 112..160, z -60..-30): iron frame, a pitched glass
-  roof, grimy panes with some broken, dead palms and ferns in raised beds, rusted irrigation pipes, ivy over the
-  frame, a potting shed on its side. The only place in the map lit by open sky.
-- Locked until power: the double doors are chained; after power the glasshouse lamps buzz on and the Vault Cell
-  inside wakes, so its glow shows through the glass across the dark garden, the reason to go back outside.
-- Two doors (front to the garden path, side through the potting shed), a loop round the central bed with the machine
-  at its head. Same Vault Cell machine and effects as Map 1; only the room around it is new.
-- Alternative if the user prefers underground: the elevator pit (the crashed car broke into a forgotten machine room
-  under the shaft, reached from the morgue).
+## Vault Cell: the electrotherapy suite (Map 2's "bunker", indoors)
+- The asylum's old shock-treatment room, F1 north-west, behind the west end of the rear corridor (x -104..-60,
+  z 84..112), the mirror of the workshop on the east side. Two storeys tall (~28), vaulted plaster ceiling, white tile
+  to the ceiling with the green band, a raised tiled floor in the middle where the Vault Cell stands.
+- Dressing = real 1940s electrical apparatus, dead and dusty: a marble switchboard wall with knife switches and round
+  dial gauges, cloth-wrapped cables in cleats running to the machine, ceramic insulators, a transformer cage, a
+  treatment couch with leather straps (empty), a wheeled ECT cart. Only the Vault Cell glows.
+- Floor 2 looks down into it: the doctors' observation room (behind the F2 rear corridor) has a long wired-glass
+  window over the suite, so players upstairs see the machine's glow before they find the way in.
+- Locked until power: chained double doors from the rear corridor + a side door from the west stair hall. When the
+  generator comes on, the switchboard gauges flick, the knife switches spark once and the Vault Cell wakes (its idle
+  colour cycle lights the white tile). Loop round the raised floor. Same machine and effects as Map 1.
+- Alternative (underground): the elevator pit, a forgotten machine room under the crashed car, reached from the morgue.
 
 ## Round flow on the map (from the brief)
 - R1-4 lights out: moonlight + a few amber battery lamps; 3 fuses spawn at random spots in Z1-Z7 (3-4 candidates per
   zone); fuse box on the generator (Z8). Power on → tubes flicker on wing by wing; Warden's office door, perks,
-  glasshouse (Vault Cell) and the workshop benches work.
+  the electrotherapy suite (Vault Cell) and the workshop benches work.
 - Bosses: R5 Orderly (front-corridor straights with side rooms to dodge into), R10 Head Doctor (Theatre), R15 Patient
   (lights cut map-wide), R20 Warden (Sub-Level B).
 - R11-14 key assembly: defend the maintenance workshop (~45 s).
@@ -110,7 +113,7 @@ concrete, one blind turn (Waverly Hills had a ~500 ft body tunnel). **Calm beat:
 ## Stations
 - Mystery Box: home on the chapel altar; other spots: reception porter's lodge, garden gazebo, Ward B library, morgue.
 - Perks (4): reception (by the front desk), Ward A nurses' station, garden colonnade, theatre scrub room.
-- Vault Cell: the glasshouse. Gunsmith + key jig: the maintenance workshop.
+- Vault Cell: the electrotherapy suite. Gunsmith + key jig: the maintenance workshop.
 - Wall-buys: reception, east front corridor, isolation corridor, theatre gallery, Ward B, morgue.
 - Zombie windows: reception front 4, Day Room 2, Ward A 4 + Ward B 3 (outer patient rooms), hydrotherapy 2, workshop
   yard 2; garden wall 3 climb spots.
@@ -122,7 +125,7 @@ concrete, one blind turn (Waverly Hills had a ~500 ft body tunnel). **Calm beat:
 - One light colour per zone: hall = cold moonlight through the arched window behind the elevator; wards = green-white
   tubes (some flicker, some dead); Theatre = the big multi-head surgical lamp (hero, power) under a skylight dome;
   Isolation = caged yellow bulkheads; Day Room = moonlit stained glass (blue + amber panes) + altar candles; workshop =
-  one caged work light; glasshouse = open moonlight + the Vault Cell's glow; Morgue = cold blue-white tubes over steel,
+  one caged work light; electrotherapy suite = dark white tile lit only by the Vault Cell; Morgue = cold blue-white tubes over steel,
   amber work lamp at the generator; Sub-Level B = bare cage lamps, red alarm beacons only in the Warden's phase 2.
 - Glow family: cold fluorescent white-green. Accent: amber (lamps, candles). Red stays for buyables (game.md).
 - Grime = brown water stains, soot, mould, fallen plaster, paper drifts. No blood, no red streaks (moderation).
@@ -141,9 +144,10 @@ concrete, one blind turn (Waverly Hills had a ~500 ft body tunnel). **Calm beat:
 - Isolation: padded cells (quilted canvas walls, heavy door with a T observation window + bolts), observation corridor
   windows, hydrotherapy tubs with wall-mounted controls, shower stalls.
 - Workshop: steel bench + vise, pegboard tools, lathe, drill press, parts shelves, caged work light, boiler pipes.
-- Garden + glasshouse: box hedges with clipped tops, gravel paths with brick edging, dry stone fountain, iron benches,
-  gas lamp posts, a dead tree, iron gazebo, ivy on the brick wall, boarded iron gate, colonnade; glasshouse iron frame +
-  panes (some broken), raised beds, dead palms, potting bench, clay pots, watering cans.
+- Garden: box hedges with clipped tops, gravel paths with brick edging, dry stone fountain, iron benches,
+  gas lamp posts, a dead tree, iron gazebo, ivy on the brick wall, boarded iron gate, colonnade.
+- Electrotherapy suite: marble switchboard with knife switches + dial gauges, cloth cables in cleats, insulators,
+  transformer cage, strapped treatment couch, ECT cart, wired-glass observation window above.
 - Upper floors: collapsed stair flight + rubble, the Ward B floor hole with broken joists, ceiling holes, open gates.
 - Day Room + chapel: pews, altar, piano, card tables + chairs, old TV on a stand, bookcase, fireplace.
 - Morgue: 3-tier body-drawer walls (door ~2.5 x 2.5, tray 7 long), autopsy tables with drain lips, hanging scale,
@@ -152,8 +156,8 @@ concrete, one blind turn (Waverly Hills had a ~500 ft body tunnel). **Calm beat:
 
 ## Budgets
 Whole map ≤ 230k tris, props ≤ 6k, hero ≤ 20k. Risk: two full floors of corridors. Answer: one modular kit per
-repeating piece (corridor bay, patient room, cell, drawer bank), Floor 3 as a shell, the glasshouse as thin frames.
-PointLights ≤ ~40, shadows only on the hero lights (surgical lamp, hall moonlight, workshop light, generator lamp).
+repeating piece (corridor bay, patient room, cell, drawer bank), Floor 3 as a shell.
+PointLights ≤ ~40, shadows only on the hero lights (surgical lamp, hall moonlight, workshop light, generator lamp, Vault Cell).
 
 ## Not this
 - Not any existing asylum zombie map: one spawn (not two halves split by a door), Kirkbride wings, a basement descent.

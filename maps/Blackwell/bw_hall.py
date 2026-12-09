@@ -182,13 +182,7 @@ def _upper(P, w, rng):
                 wbox(P, w, a - 1.05, a + 1.05, y1 - 2.4, y1 - 1.8, 0, .55, PL(.72))                 # capital
                 wbox(P, w, a - 1.0, a + 1.0, y0, y0 + .7, 0, .5, PL(.5) if y0 > 5 else OAK(.3))     # base
             a += 12
-        # water stains: soft brown drips from under the cornice, wide at the top (never red, never streaky-thin)
-        for k in range(int((A1 - A0) / 9)):
-            a = rng.uniform(A0 + 2, A1 - 2)
-            if any(op[0] - 1 < a < op[1] + 1 for op in openings(w, y0, y1)): continue
-            L = rng.uniform(2.5, min(7, y1 - y0 - 3)); wd = rng.uniform(3.0, 6.0)
-            for j, (f, b) in enumerate(((1.0, .5), (.6, .45))):
-                stain(P, w, a, y1 - 1.75, wd * f, L * f, .02 + j * .01, S('plaster', base=b, up=0, jit=0, seed=k), rng)
+        # no stains under the cornice: any lobed drip there reads as a bat (user, twice; review 2026-12-09)
 
 
 def _openings_trim(P, w):

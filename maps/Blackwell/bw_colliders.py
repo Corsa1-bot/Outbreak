@@ -4,9 +4,11 @@
 # 0.7-3.3 studs over the drawn floor, and the ground mesh as a box seals the basement stairs. So shells + ground render
 # only (collision "none") and these boxes collide instead:
 #   floors  - 1-stud cells whose downward ray meets the drawn floor of the room (stair holes, shafts fall out by themselves)
-#   walls   - every room side sampled each 0.5 at knee + head height; a run of hits = one box from the wall core to the
-#             drawn inner face (doorways are misses, so they stay open); exterior sides also reach the drawn outer skin
-#   ground  - 2-stud cells where the ray meets the Ground mesh at GY (the chute / tunnel stair holes stay open)
+#   walls   - every room side sampled each 0.5 along and in 2-stud height bands; hit cells merge into rectangles, each one
+#             box from the wall core (exterior: the drawn outer skin) to the drawn inner face. Doorways, door heads, windows
+#             and the upper-floor openings of double-height rooms are misses, so they stay open (bullets use these too)
+#   ground  - 2-stud cells where the ray meets the Ground mesh at GY, except over a room whose ceiling is above the ground
+#             there (the chute + tunnel stair come up through it); tunnels under the ground get their lid
 # Rooms with sloped floors (the chute) keep their shell's own collision.
 import bpy, sys, os, math, json
 HERE = os.path.dirname(os.path.abspath(bpy.data.filepath)); sys.path.insert(0, HERE); os.chdir(HERE)
@@ -17,7 +19,11 @@ from mathutils.bvhtree import BVHTree
 import bw_plan as PN, bw_shell as SH
 KMi = KM.inverted()
 GY = -0.25
-PITS = {'chA', 'chB', 'chL', 'stA', 'stB'}                # ways down from the ground: never lidded
+def open_to_sky(x, z, m=1.0):
+    """inside (or within m of) a room whose ceiling at z reaches the ground: no ground lid there"""
+    for r in PN.ROOMS:
+        if r[1] - m <= x <= r[2] + m and r[3] - m <= z <= r[4] + m and PN.yfloor(r, min(max(z, r[3]), r[4])) + r[6] > GY - 1.0                 and PN.yfloor(r, min(max(z, r[3]), r[4])) < GY - .5: return True
+    return False
 
 def bvh_of(objs):
     V, F, own = [], [], []
@@ -28,7 +34,8 @@ def bvh_of(objs):
         for t in me.loop_triangles: F.append(tuple(b + i for i in t.vertices)); own.append(o.name)
     return BVHTree.FromPolygons(V, F, all_triangles=True), own
 stat = [o for o in bpy.data.collections['Static'].objects if o.type == 'MESH' and '_Glow_' not in o.name]
-BV, OWN = bvh_of(stat)
+RO = [o for o in stat if o.name.startswith(('Shell_', 'Ground'))]       # what these boxes stand in for: shells + ground
+BV, OWN = bvh_of(RO)
 def ray(p, d, L):
     h = BV.ray_cast(Vector(p), Vector(d).normalized(), L)
     return (h[0], OWN[h[2]]) if h[0] is not None else (None, None)
@@ -68,45 +75,36 @@ for r in PN.ROOMS:
             if hp is not None and abs(hp.y - yf) < .3: cells.add((i, j))
     for (i0, i1, j0, j1) in rects(cells): add('Floor_' + rid, x0 + i0, x0 + i1 + 1, yf - 1.0, yf, z0 + j0, z0 + j1 + 1)
     FLOOR_OF[rid] = len(cells)
-    # ---- wall runs per side
+    # ---- wall cells per side: (along index, height band) -> rectangles
+    nb = max(1, int(math.ceil(h / 2.0)))
     for w in 'SNWE':
         sd = SH.Side(r, w); n = sd.n                     # n: +1 means the room lies on the + side of the wall line
         a0, a1 = sd.A
-        samples = []
-        a = a0 + .25
-        while a < a1:
-            hit_in, hit_out = None, None
-            for hy in (1.0, 4.0):
-                p = sd.p(a, yf + hy, .9)                 # 0.9 into the room from the structural inner face
-                d = (0, 0, -n) if sd.ax == 'x' else (-n, 0, 0)
-                hp, nm = ray(tuple(p), d, 2.2)
-                if hp is not None:
-                    c = hp.z if sd.ax == 'x' else hp.x
-                    hit_in = c if hit_in is None else (max(hit_in, c) if n > 0 else min(hit_in, c))
-            if hit_in is not None:
-                q = sd.p(a, yf + 2.0, -2.6)              # from outside, toward the room: the outer skin
-                d = (0, 0, n) if sd.ax == 'x' else (n, 0, 0)
-                hp, nm = ray(tuple(q), d, 2.4)
-                if hp is not None: hit_out = hp.z if sd.ax == 'x' else hp.x
-            samples.append((a, hit_in, hit_out))
-            a += .5
-        run = []
-        def close(run):
-            if not run: return
-            s0, s1 = run[0][0] - .25, run[-1][0] + .25
-            s0, s1 = max(a0, s0), min(a1, s1)
-            inner = max(x[1] for x in run) if n > 0 else min(x[1] for x in run)       # the most proud face in the run
-            core = sd.line - n * .5
-            outs = [x[2] for x in run if x[2] is not None]
+        na = int((a1 - a0) / .5)
+        HIT, OUT = {}, {}
+        din = (0, 0, -n) if sd.ax == 'x' else (-n, 0, 0)
+        dout = (0, 0, n) if sd.ax == 'x' else (n, 0, 0)
+        for i in range(na):
+            a = a0 + (i + .5) * .5
+            for j in range(nb):
+                y = yf + min(2 * j + 1.0, h - .3)
+                hp, nm = ray(tuple(sd.p(a, y, .9)), din, 2.2)          # 0.9 into the room, toward the wall
+                if hp is None: continue
+                HIT[(i, j)] = hp.z if sd.ax == 'x' else hp.x
+                hq, nm = ray(tuple(sd.p(a, y, -2.6)), dout, 2.4)        # from outside: the outer skin
+                if hq is not None: OUT[(i, j)] = hq.z if sd.ax == 'x' else hq.x
+        core = sd.line - n * .5
+        for (i0, i1, j0, j1) in rects(HIT.keys()):
+            cs = [(i, j) for i in range(i0, i1 + 1) for j in range(j0, j1 + 1)]
+            ins = [HIT[c] for c in cs]; outs = [OUT[c] for c in cs if c in OUT]
+            inner = max(ins) if n > 0 else min(ins)                    # the most proud face in the rectangle
             outer = (min(outs) if n > 0 else max(outs)) if outs else core
             outer = min(outer, core) if n > 0 else max(outer, core)
             c0, c1 = sorted((outer, inner))
-            if sd.ax == 'x': add('Wall_%s_%s' % (rid, w), s0, s1, yf, yf + h, c0, c1)
-            else: add('Wall_%s_%s' % (rid, w), c0, c1, yf, yf + h, s0, s1)
-        for smp in samples:
-            if smp[1] is None: close(run); run = []
-            else: run.append(smp)
-        close(run)
+            s0, s1 = a0 + i0 * .5, a0 + (i1 + 1) * .5
+            y0, y1 = yf + 2 * j0, min(yf + h, yf + 2 * (j1 + 1))
+            if sd.ax == 'x': add('Wall_%s_%s' % (rid, w), s0, s1, y0, y1, c0, c1)
+            else: add('Wall_%s_%s' % (rid, w), c0, c1, y0, y1, s0, s1)
 
 # ---- outdoor ground (2-stud cells on the Ground mesh)
 g = next(o for o in stat if o.name.startswith('Ground'))
@@ -117,9 +115,8 @@ for i in range(int((X1 - X0) / S)):
     for j in range(int((Z1 - Z0) / S)):
         x, z = X0 + (i + .5) * S, Z0 + (j + .5) * S
         hp, nm = ray((x, GY + .5, z), (0, -1, 0), 1.0)
-        if hp is not None and nm.startswith(('Ground', 'Shell_')) and abs(hp.y - GY) < .3 and not any(
-                r[1] - 1 <= x <= r[2] + 1 and r[3] - 1 <= z <= r[4] + 1 for r in PN.ROOMS if r[0] in PITS): cells.add((i, j))
-for (i0, i1, j0, j1) in rects(cells): add('Ground', X0 + i0 * S, X0 + (i1 + 1) * S, GY - 2.0, GY, Z0 + j0 * S, Z0 + (j1 + 1) * S)
+        if hp is not None and abs(hp.y - GY) < .3 and not open_to_sky(x, z): cells.add((i, j))
+for (i0, i1, j0, j1) in rects(cells): add('Ground', X0 + i0 * S, X0 + (i1 + 1) * S, GY - 1.0, GY, Z0 + j0 * S, Z0 + (j1 + 1) * S)
 
 # ---- the exporter's fall-through rule, against these boxes: every up-facing face of a render-only static (shells, ground)
 # needs a collider top within 1.5 below it (the exporter is told --no-walk for them; this is the proof)
@@ -134,7 +131,7 @@ def under(p):
 def floor_level(p):                                     # walkable = at a room's floor or on the outdoor ground (sills, rails: no)
     for (hx0, hx1, hz0, hz1) in [h for hs in SH.HOLES.values() for h in hs]:
         if hx0 <= p.x <= hx1 and hz0 <= p.z <= hz1: return False                                  # broken boards round a floor hole
-    if abs(p.y - GY) < .3: return not any(r[1] <= p.x <= r[2] and r[3] <= p.z <= r[4] for r in PN.ROOMS if r[0] in PITS)
+    if abs(p.y - GY) < .3: return not open_to_sky(p.x, p.z, 0.0)
     for r in PN.ROOMS:
         if r[1] <= p.x <= r[2] and r[3] <= p.z <= r[4] and abs(p.y - PN.yfloor(r, p.z)) < .3: return True
     return False

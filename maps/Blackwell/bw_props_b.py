@@ -73,10 +73,14 @@ def range_island():
         for k in range(4):
             x = -L / 2 + 1.75 + k * 3.5; bx(P, (2.8, 2.0, .15), (x, 1.6, sz * (D / 2 + .05)), IRON(.28, k)); cy(P, .1, .3, (x, 2.3, sz * (D / 2 + .25)), BRASS(.5), 6, (90, 0, 0))
         P.add(tube([V(-L / 2, 2.9, sz * (D / 2 + .5)), V(L / 2, 2.9, sz * (D / 2 + .5))], .06, 5, True, True), BRASS(.55))
-    for k in range(6): P.add(at(cyl(.9, .08, 12), (-L / 2 + 1.6 + k * 2.15, 3.5, -.9 if k % 2 else .9)), IRON(.4))
+    for k in range(6): P.add(at(cyl(.9, .08, 8), (-L / 2 + 1.6 + k * 2.15, 3.5, -.9 if k % 2 else .9)), IRON(.4))
     rng = random.Random(3)
     for k in range(3):
-        x = rng.uniform(-5, 5); r = rng.uniform(.7, 1.1); P.add(at(lathe([(0, 0), (r, 0), (r, r * 1.3), (r + .1, r * 1.35)], 10), (x, 3.55, rng.uniform(-1, 1))), STEEL(.55, k))
+        # stock pots: a real wall (rolled rim, inside + base you can see into), two lug handles, a lid on one
+        x = -L / 2 + 1.6 + (2 * k + 1) * 2.15; r = (.8, 1.05, .9)[k]; h = r * 1.25; z = .9 if k % 2 == 0 else -.9
+        P.add(at(lathe([(0, 0), (r, 0), (r, h), (r + .1, h + .06), (r - .08, h), (r - .08, .12), (0, .12)], 10), (x, 3.55, z)), STEEL(.5, k))
+        for sx in (-1, 1): P.add(at(box((.3, .14, .4), 0), (x + sx * (r + .12), 3.55 + h - .25, z)), STEEL(.4))
+        if k == 1: P.add(at(lathe([(r + .04, 0), (r * .5, .25), (.15, .3), (.15, .45), (0, .47)], 10), (x, 3.55 + h + .02, z)), STEEL(.6))
     for sx in (-1, 1):
         for sz in (-1, 1): P.add(tube([V(sx * (L / 2 - 1), 10.5, sz * 1.8), V(sx * (L / 2 - 1), 14, sz * 1.8)], .04, 3, False, False), IRON(.3))
     P.add(hull([V(x, 10.5, z) for x in (-L / 2 - .3, L / 2 + .3) for z in (-D / 2 - .3, D / 2 + .3)] + [V(x, 12.2, z) for x in (-L / 2 + 1.5, L / 2 - 1.5) for z in (-1.2, 1.2)]), STEEL(.42))
@@ -335,6 +339,12 @@ def drawer_bank(cols=4, rows=3):
     holders, one drawer pulled out (empty tray) - zombie spawn doors are hooks"""
     P = Prop('DrawerBank%dx%d' % (cols, rows)); w, h = 3.2, 2.8; W, H = cols * w, rows * h + .6
     bx(P, (W + .4, H + .4, 7.5), (0, (H + .4) / 2, -3.75), STEEL(.46))
+    for sx in (-1, 1):                         # sides: angle-iron frame, three riveted panels, a cooling pipe (side-on read)
+        xs = sx * (W / 2 + .2)
+        for z in (-.2, -7.3): bx(P, (.2, H + .4, .3), (xs + sx * .08, (H + .4) / 2, z), IRON(.3))
+        for y in (.3, H + .1): bx(P, (.16, .3, 7.4), (xs + sx * .06, y, -3.75), IRON(.32))
+        for k in range(3): bx(P, (.1, H - .6, 2.0), (xs + sx * .03, (H + .4) / 2, -1.25 - k * 2.5), STEEL(.4, k + 7))
+        P.add(tube([V(xs + sx * .35, H - .4, -.4), V(xs + sx * .35, H - .4, -7.1), V(xs + sx * .35, .9, -7.1)], .14, 6, True, True), STEEL(.6))
     for i in range(cols):
         for j in range(rows):
             x = -W / 2 + (i + .5) * w; y = .5 + (j + .5) * h; out = (i == 1 and j == 0)
@@ -372,6 +382,16 @@ def generator():
     P.add(tube([V(-3.5, 5.6, 1.2), V(-3.5, 7.0, 1.2), V(-3.5, 9.0, 2.0), V(-3.5, 14.0, 2.0)], .45, 8, False, False), IRON(.24))
     bx(P, (2.4, 3.2, 1.2), (4.6, 3.2, -2.4), PAINT(.42)); [P.add(at(cyl(.3, .15, 10), (4.0 + k * .6, 4.1, -3.05), (90, 0, 0)), BRASS(.5)) for k in range(2)]
     for k in range(3): bx(P, (.4, .8, .2), (3.9 + k * .7, 2.8, -3.05), PAPER(.2)); bx(P, (.28, .6, .1), (3.9 + k * .7, 2.8, -3.18), IRON(.1))
+    # engine detail so it doesn't read as a box: rocker cover with bolts, cylinder-head fins, an exhaust manifold into the
+    # riser with a silencer drum, a fuel line down to the plinth, mounting feet, a belt guard (review 2026-12-09)
+    bx(P, (5.0, .35, 1.4), (-2.0, 5.75, -.6), IRON(.22), .08)
+    for k in range(6): cy(P, .09, .12, (-4.0 + k * .8, 5.95, -.6), BRASS(.4), 6)
+    for k in range(5): bx(P, (5.6, .08, .2), (-2.0, 3.6 + k * .4, -1.9), PAINT(.26), 0)
+    P.add(tube([V(-4.6 + k * 1.1, 4.4, 1.85) for k in range(4)] + [V(-3.5, 4.8, 1.85), V(-3.5, 5.6, 1.2)], .22, 6, True, True), IRON(.2))
+    P.add(at(cyl(.85, 2.6, 10, 0, None, 0), (-3.5, 8.8, 2.0)), IRON(.28), True)
+    P.add(tube([V(-.5, 1.6, 1.9), V(-.5, 1.1, 2.3), V(-.5, 1.05, 2.75)], .07, 4, True, True), BRASS(.45))
+    for x in (-4.6, .6): bx(P, (.8, .5, 4.4), (x, 1.25, 0), IRON(.3))
+    bx(P, (.5, 2.6, 4.2), (2.95, 2.9, 0), PAINT(.3), .1)
     return P
 
 

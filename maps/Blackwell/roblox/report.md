@@ -2,13 +2,13 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 297 | reuse: fewer unique meshes = less memory |
-| Placed props | 500 (649 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 296 | reuse: fewer unique meshes = less memory |
+| Placed props | 495 (644 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 445 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 229,719 | hard budget 230,000 (--budget) |
+| Total placed tris | 228,645 | hard budget 230,000 (--budget) |
 | Largest prop | VaultDoor (1574 tris) | <= 20000 per MeshPart |
-| Footprint | x -127..162, z -150..130 | keep under 2,048 from origin for float precision comfort |
+| Footprint | x -127..162, z -150..131 | keep under 2,048 from origin for float precision comfort |
 | Palette | Blackwell_Palette.png | <= 1024 px |
 | Placement checks | clip 0, float 0, water 0, falls 0, collision 0, buffer 0 | all 0 (clip, float, water, falls, collision, buffer) |
 
@@ -96,6 +96,8 @@
 | DeadTree_s10 | hull | 700 |
 | DeadTree_s11 | hull | 588 |
 | DeadTree_s12 | hull | 700 |
+| DeadTree_s20 | hull | 476 |
+| DeadTree_s21 | hull | 700 |
 | DeadTree_s3 | hull | 588 |
 | DeadTree_s5 | hull | 700 |
 | Desk_s1 | box | 330 |
@@ -105,7 +107,7 @@
 | Desk_s9 | box | 354 |
 | DispensaryCounter | box | 468 |
 | DoorBoards_s0 | box | 444 |
-| DrawerBank4x3 | box | 474 |
+| DrawerBank4x3 | box | 682 |
 | DrivePillar | box | 178 |
 | ECTCart | box | 264 |
 | FilingCab4_s0 | box | 186 |
@@ -116,18 +118,17 @@
 | FilingCab4_s5 | box | 278 |
 | FilingCab4_s7 | box | 186 |
 | FilingCab4_s9 | box | 186 |
-| Fireplace | box | 264 |
-| Fireplace_v2 | box | 264 |
+| Fireplace | box | 366 |
+| Fireplace_v2 | box | 366 |
 | Fountain | precise | 656 |
 | FrontDesk | box | 618 |
 | GasLamp | none | 120 |
 | GasLamp_v2 | none | 120 |
 | Gazebo | precise | 992 |
-| Generator | box | 662 |
+| Generator | box | 954 |
 | Gravel52x6_s2 | none | 22 |
 | Gravel99x6_s1 | none | 22 |
-| Gurney_s1 | hull | 220 |
-| Gurney_s30 | hull | 220 |
+| Gurney_s9 | hull | 220 |
 | Hedge26_s10 | hull | 244 |
 | Hedge26_s11 | hull | 276 |
 | Hedge26_s12 | hull | 276 |
@@ -172,10 +173,7 @@
 | IronFence20_s0 | box | 304 |
 | IronGate | precise | 512 |
 | LaundryCart_s10 | hull | 236 |
-| LaundryCart_s2 | hull | 236 |
 | LaundryCart_s30 | hull | 236 |
-| LaundryCart_s5 | hull | 236 |
-| LaundryCart_s6 | hull | 236 |
 | LaundryCart_s9 | hull | 236 |
 | Leaves_E_3 | box | 96 |
 | Leaves_N_5 | box | 96 |
@@ -185,12 +183,13 @@
 | Leaves_W_1 | box | 96 |
 | Leaves_W_2 | box | 96 |
 | Lockers4_s2 | box | 292 |
+| Lockers4_s2_v2 | box | 292 |
 | Lockers4_s9 | box | 340 |
+| Lockers4_s9_v2 | box | 340 |
 | Lockers5_s110 | box | 424 |
 | Lockers5_s118 | box | 376 |
 | Mangle | box | 240 |
 | MedCart_s2 | hull | 374 |
-| MedCart_s3 | hull | 394 |
 | NoticeBoard_s1 | box | 150 |
 | NoticeBoard_s1_v2 | box | 150 |
 | NursesStation | precise | 1256 |
@@ -240,7 +239,7 @@
 | PipeRun44_s5 | none | 528 |
 | PipeRun60_s20 | none | 784 |
 | PipeRun60_s21 | none | 784 |
-| PipeRun60_s24 | none | 784 |
+| PipeRun60_s24 | none | 664 |
 | Planks_s1 | none | 60 |
 | PorchColumn14 | box | 96 |
 | Portrait_s0 | none | 66 |
@@ -261,7 +260,8 @@
 | Radiator10 | box | 468 |
 | Radiator10_v2 | box | 468 |
 | Radiator10_v3 | box | 464 |
-| RangeIsland | precise | 652 |
+| Radiator10_v4 | box | 464 |
+| RangeIsland | precise | 832 |
 | Rubble_s11 | hull | 294 |
 | Rubble_s14 | hull | 292 |
 | Rubble_s30 | hull | 292 |
@@ -309,7 +309,6 @@
 | Wheelchair_s3 | hull | 756 |
 | Wheelchair_s5 | hull | 756 |
 | WoodChair_s3 | hull | 100 |
-| WoodChair_s41 | hull | 108 |
 | WoodChair_s5 | hull | 108 |
 | WorkLight | none | 222 |
 | Workbench | box | 354 |
@@ -329,7 +328,7 @@
 | Organ | 1 | 1424 | 1,424 | 1% |
 | PharmShelf_s_20 | 1 | 1413 | 1,413 | 1% |
 | WoodChair_s3 | 14 | 100 | 1,400 | 1% |
-| DeadTree_s10 | 2 | 700 | 1,400 | 1% |
+| DrawerBank4x3 | 2 | 682 | 1,364 | 1% |
 
 ## Budget (ok)
 

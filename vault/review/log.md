@@ -76,3 +76,4 @@
 - 2026-12-09 user: Map 2 grand stair "arent connecting properly" (F2 balustrade across both return-flight tops, landing lip across their feet) -> lessons/map.md, review/map.md B1b, bw_check.py walk lines.
 - 2026-12-09 self-review (Map 2 interiors): cornice stains read as bats again (old user complaint), inside-out stair/trim parts -> lessons/map.md, review/map.md B4b.
 - 2026-12-09 review FAIL (Map 2 first import): floors 0.7 off (mesh collision), basement entrances lidded by the ground box, pink plaster (colour rounding), Brick on shelves/floors, routes < 7, face-like bulkheads, camo hedges, bare rooms -> lessons/map.md, review/map.md, bw_colliders/bw_colours/bw_routes.
+- 2026-12-09 review FAIL (Map 2 round 2): bullets stopped mid-air by shell collision, F2 openings sealed by tall-room wall boxes, 8-wide passages 5.5 clear, hall drips still bat-like, tunnel pipes at head height -> lessons/map.md, bw_colliders bands, bw_routes on colliders, plan passages 10.

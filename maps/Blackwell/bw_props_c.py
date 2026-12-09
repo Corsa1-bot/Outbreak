@@ -182,7 +182,7 @@ def barricade(seed=0, W=10.0):
         bx(P, (rng.uniform(5, W), .3, .9), (rng.uniform(-1, 1), rng.uniform(.5, 4.5), rng.uniform(-.3, .3)), OAK(.4 + rng.uniform(-.05, .05), k), .03, (rng.uniform(-8, 8), rng.uniform(-10, 10), rng.uniform(-4, 4)))   # jammed flat: < 3 deep
     bx(P, (6.5, .5, 3.0), (rng.uniform(-2, 2), 1.6, 0), CANV(.6), .15, (78, 0, 0))   # mattress on its edge
     for k in range(3):
-        bx(P, (2.0, 2.5, 2.0), (-W / 2 + 2 + k * 3, 1.25, rng.uniform(-.5, .5)), PAINT(.4, k), .05, (0, rng.uniform(-10, 10), rng.uniform(-10, 10)))
+        bx(P, (2.0, 2.5, 1.4), (-W / 2 + 2 + k * 3, 1.25, rng.uniform(-.2, .2)), PAINT(.4, k), .05, (0, rng.uniform(-10, 10), rng.uniform(-10, 10)))
     return P
 
 

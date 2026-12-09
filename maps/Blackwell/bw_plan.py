@@ -22,9 +22,9 @@ ROOMS = [
     ('rear',   -74,   140,    36,    48,   F1,   H1,   'service', 'Z6', 'Rear service corridor'),
     ('theatre', -36,   36,    48,   100,   F1,   30,   'theatre', 'Z6', 'Operating theatre'),
     ('laundry', 36,    84,    48,    84,   F1,   H1,   'laundry', 'Z6', 'Laundry'),
-    ('lpassA',  84,    92,    48,    92,   F1,   H1,   'service', 'Z6', 'Laundry passage'),
-    ('lpassB',  92,   140,    84,    92,   F1,   H1,   'service', 'Z6', 'Laundry passage'),
-    ('kitchen', 92,   140,    48,    84,   F1,   H1,   'kitchen', 'Z6', 'Kitchen'),
+    ('lpassA',  84,    94,    48,    94,   F1,   H1,   'service', 'Z6', 'Laundry passage'),
+    ('lpassB',  94,   140,    84,    94,   F1,   H1,   'service', 'Z6', 'Laundry passage'),
+    ('kitchen', 94,   140,    48,    84,   F1,   H1,   'kitchen', 'Z6', 'Kitchen'),
     ('scrub',  -62,   -36,    72,   100,   F1,   H1,   'tile',    'Z6', 'Scrub room'),
     ('wstair', -62,   -36,    48,    72,   F1,   30,   'service', 'Z6', 'West stair'),
     # ---- west wing F1 (Z5)
@@ -67,10 +67,10 @@ ROOMS = [
     ('morgue', -36,    36,    48,   100,   BS,   13,   'morgue',  'Z8', 'Morgue'),
     ('gen',     36,    62,    48,    72,   BS,   12,   'gen',     'Z8', 'Generator room'),
     ('chA',     -4,     4,   100,   126, (0, -9), 9,   'tunnel',  'Z8', 'Body chute'),
-    ('chL',     -4,    12,   126,   134,   -9,    9,   'tunnel',  'Z8', 'Body chute'),
+    ('chL',     -4,    12,   126,   136,   -9,    9,   'tunnel',  'Z8', 'Body chute'),
     ('chB',      4,    12,   100,   126, (-18, -9), 9, 'tunnel',  'Z8', 'Body chute'),
     ('stA',   -128,  -116,    36,    72, (0, -18), 9,  'tunnel',  'Z8', 'Steam tunnel stair'),
-    ('stB',   -128,   -36,    72,    80,   BS,    8,   'tunnel',  'Z8', 'Steam tunnel'),
+    ('stB',   -128,   -36,    72,    82,   BS,   10,   'tunnel',  'Z8', 'Steam tunnel'),
     ('subb',   -40,    40,    48,   122,   SB,   24,   'subb',    'Z9', 'Sub-Level B'),
 ]
 ROOM = {r[0]: r for r in ROOMS}
@@ -85,7 +85,7 @@ DOORS = [
     (96, -2, 10, F1, 11, 'open'), (100, -14, 6, F1, 10, 'door'), (128, -14, 6, F1, 10, 'door'), (116, -26, 6, F1, 10, 'door'),
     (122, -2, 6, F1, 10, 'door'), (102, 14, 6, F1, 10, 'door'), (140, -8, 6, F1, 10, 'door'), (96, 36, 10, F1, 11, 'open'),
     (140, 42, 6, F1, 10, 'door'), (-20, 48, 6, F1, 10, 'door'), (20, 48, 6, F1, 10, 'door'), (60, 48, 6, F1, 10, 'door'),
-    (88, 48, 6, F1, 9, 'open'), (116, 48, 6, F1, 10, 'door'), (84, 72, 6, F1, 9, 'door'), (92, 88, 6, F1, 9, 'open'), (124, 84, 6, F1, 9, 'door'),
+    (88, 48, 6, F1, 9, 'open'), (116, 48, 6, F1, 10, 'door'), (84, 72, 6, F1, 9, 'door'), (94, 89, 6, F1, 9, 'open'), (124, 84, 6, F1, 9, 'door'),
     (-43, 48, 6, F1, 10, 'door'), (-68, 48, 8, F1, 11, 'chain'), (-62, 86, 6, F1, 10, 'door'), (-36, 86, 6, F1, 10, 'door'), (0, 100, 6, F1, 9, 'debris'),
     (-68, 36, 10, F1, 11, 'open'), (-68, 8, 10, F1, 11, 'open'), (-110, 2, 6, F1, 10, 'door'), (-49, 8, 6, F1, 10, 'door'), (-49, -4, 6, F1, 10, 'door'),
     (-92, 8, 4, F1, 8, 'cell'), (-74, 26, 4, F1, 8, 'cell'), (-122, 36, 6, F1, 9, 'debris'),
@@ -100,7 +100,7 @@ DOORS = [
     (-49, -2, 6, F2, 10, 'door'), (-49, 36, 6, F2, 10, 'door'), (140, -8, 6, F2, 10, 'board'), (-74, -8, 6, F2, 10, 'board'),
     # basement
     (36, 60, 6, BS, 9, 'door'), (8, 100, 6, BS, 8, 'open'), (0, 126, 6, -9, 8, 'open'), (8, 126, 6, -9, 8, 'open'),
-    (-122, 72, 6, BS, 7.9, 'open'), (-36, 76, 6, BS, 7.6, 'door'),
+    (-122, 72, 6, BS, 7.9, 'open'), (-36, 77, 6, BS, 7.6, 'door'),
 ]
 
 # Explicit windows: (x, z, width, sill above floor, head above floor, floor y, kind). zwin = zombie window (boarded
@@ -122,7 +122,7 @@ SKIP = {'hall'}
 # roofs (slate): (x0, x1, z0, z1, eave y, rise, kind) kind hip | gable_z | gable_x | flat
 ROOFS = [
     (-36, 36, -32, 36, 50, 16, 'hip'), (36, 140, -36, 36, 32, 12, 'hip'), (-74, 140, 36, 48, 32, 0, 'flat'),
-    (36, 140, 48, 84, 32, 12, 'hip'), (84, 140, 84, 92, 16, 3, 'flat'), (140, 170, -36, 48, 32, 16, 'gable_z'),
+    (36, 140, 48, 84, 32, 12, 'hip'), (84, 140, 84, 94, 16, 3, 'flat'), (140, 170, -36, 48, 32, 16, 'gable_z'),
     (-36, 36, 48, 100, 32, 12, 'hip'), (-74, -36, -32, 36, 32, 12, 'hip'), (-110, -74, -32, 36, 16, 8, 'hip'),
     (-134, -110, -32, 36, 16, 8, 'hip'), (-110, -62, 48, 100, 30, 12, 'hip'), (-62, -36, 48, 100, 32, 10, 'gable_z'),
     (-12, 12, -46, -32, 30, 8, 'gable_z'), (-5, 13, 100, 116, 9.5, 0, 'flat'), (-129, -115, 36, 52, 9.5, 0, 'flat'),

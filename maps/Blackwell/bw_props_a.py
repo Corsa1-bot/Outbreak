@@ -193,7 +193,7 @@ def gurney(seed=0, tipped=False):
 def nurses_station():
     """round nurses' station island: an oak ring counter (outer R 5, counter 1 deep) with panelled front, a raised
     ledge, a gap to walk in, inside: chair, files, a telephone, a desk lamp; the loop island of Ward A"""
-    P = Prop('NursesStation'); R0, R1 = 5.0, 2.3; n = 20; gap = (math.radians(250), math.radians(290))   # R0 5: a 7-wide loop round it
+    P = Prop('NursesStation'); R0, R1 = 4.0, 1.6; n = 20; gap = (math.radians(250), math.radians(290))   # R0 5: a 7-wide loop round it
     angs = [i * math.tau / n for i in range(n + 1)]
     for i in range(n):
         a0, a1 = angs[i], angs[i + 1]
@@ -319,7 +319,14 @@ def fireplace():
     """chimney breast with a cast-iron grate, marble surround + mantel, an overmantel mirror (dark), clock; back on z 0
     (the loop island in the day room uses two back to back)"""
     P = Prop('Fireplace'); W = 7.0
-    bx(P, (W, 14.0, 2.4), (0, 7.0, -1.2), S('plaster', base=.56, up=.05))
+    # chimney breast: full width to the mantel, stepped in above it (a sloped corbel), skirting, picture rail, cornice,
+    # a patch of bare brick where the plaster fell (one flat slab read as a primitive block, review 2026-12-09)
+    bx(P, (W, 5.4, 2.4), (0, 2.7, -1.2), S('plaster', base=.56, up=.05))
+    P.add(hull([V(x, 5.4, z) for x in (-W / 2, W / 2) for z in (-.03, -2.4)] + [V(x, 6.4, z) for x in (-2.8, 2.8) for z in (-.03, -1.9)]), S('plaster', base=.58))
+    bx(P, (5.6, 7.6, 1.9), (0, 10.2, -.95), S('plaster', base=.54, up=.05))
+    bx(P, (W + .1, .5, 2.5), (0, .25, -1.2), OAK(.3)); bx(P, (5.7, .2, 2.0), (0, 8.9, -1.0), OAK(.4))
+    bx(P, (6.0, .45, 2.15), (0, 13.55, -1.05), S('plaster', base=.66))
+    bx(P, (1.6, 1.3, .1), (1.6, 11.0, -1.92), S('brick', base=.4))
     bx(P, (5.6, 4.6, .5), (0, 2.3, -2.55), S('terrazzo', base=.62)); bx(P, (2.8, 2.6, .6), (0, 1.3, -2.6), IRON(.12))
     bx(P, (6.4, .35, 1.2), (0, 4.75, -2.7), S('terrazzo', base=.7))
     for x in (-2.4, 2.4): bx(P, (.7, 4.6, .7), (x, 2.3, -2.75), S('terrazzo', base=.66))

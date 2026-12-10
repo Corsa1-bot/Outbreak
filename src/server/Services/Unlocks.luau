@@ -170,7 +170,11 @@ end
 function Unlocks.openZone(n: number?)
 	local zone = n and zoneModel(n)
 	if zone then
-		zone:SetAttribute("Open", true)
+		for _, m in level.Structure:GetChildren() do -- every room of the zone (Map 2 has several per zone)
+			if m:GetAttribute("Zone") == n then
+				m:SetAttribute("Open", true)
+			end
+		end
 		for name, opened in WindowConfig.Seals do
 			if opened == n then
 				Windows.seal(name)

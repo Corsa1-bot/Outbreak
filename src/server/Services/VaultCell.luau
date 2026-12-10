@@ -232,6 +232,7 @@ function VaultCell.start()
 	local level = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
 	local bunker = level and level.Structure:FindFirstChild("Bunker")
 	local spot = bunker and (bunker:FindFirstChild("VaultCellSpot") or bunker:FindFirstChild("PackAPunch"))
+		or level and level.Structure:FindFirstChild("VaultCellSpot") -- Map 2: a floor-point part (BuildBlackwell)
 	if not spot then
 		return -- a map without the bunker
 	end
@@ -249,7 +250,7 @@ function VaultCell.start()
 		spot:Destroy()
 	end
 	-- the old placeholder's yellow floor square (bunker kit mesh) peeked out round the machine's own hazard apron
-	local room = bunker:FindFirstChild("BunkerRoom")
+	local room = bunker and bunker:FindFirstChild("BunkerRoom")
 	local square = room and room:FindFirstChild("BunkerRoom_C4")
 	if square and square:IsA("BasePart") then
 		square:Destroy()
@@ -271,7 +272,7 @@ function VaultCell.start()
 	prompt:SetAttribute("Kind", "VaultCell")
 	prompt:SetAttribute("Label", "UPGRADE WEAPON")
 	prompt.Parent = anchor
-	machine.Parent = bunker
+	machine.Parent = bunker or level.Structure
 	setState("Idle")
 
 	prompt.Triggered:Connect(use)

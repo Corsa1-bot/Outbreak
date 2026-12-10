@@ -788,7 +788,7 @@ local function acquire()
 	local level = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
 	local structure = level and level:FindFirstChild("Structure")
 	local bunker = structure and structure:FindFirstChild("Bunker")
-	local model = bunker and bunker:FindFirstChild("VaultCell")
+	local model = bunker and bunker:FindFirstChild("VaultCell") or structure and structure:FindFirstChild("VaultCell") -- Map 2: no bunker
 	if m and m.model == model then
 		return
 	end

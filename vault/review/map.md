@@ -46,3 +46,4 @@ D. World
 Walk with Humanoid:MoveTo between waypoints (every doorway, stair, aisle, alley; not reached in 6 s = BLOCKED). At each stop (~12 studs, room centres, buyables, power): eye height, 4 yaws + down 35 + up 30; camera pinned with BindToRenderStep, RequestStreamAroundAsync first.
 - Thresholds: no kerb or lip over 0.3 across any doorway, inside or out (walk the threshold line, measure the step).
 - Boundary walls: every wall end meets a facade or another wall (sweep a 1.5-wide box along the joint); a fix that moves a wall end re-sweeps it.
+- Layout read (user 2026-12-10): no two adjacent rooms of the same size + dressing; the garden / basement entrances are visible from the spawn hall or its corridor; every buyable opening holds the door/debris kit (no free-floating rubble), framed so it reads as a door from 20 studs.

@@ -279,7 +279,8 @@ end
 -- the product's handler: the recipient gets every item and is SAVED before the receipt counts as granted. Recipient
 -- gone by then: the gift waits in the GiftInbox_v1 store and is handed over on their next join. No pending pick (the
 -- server restarted before Roblox retried the receipt): the bundle goes to the buyer, who paid for it.
--- Studio: Gift.Id 0 products answer to dev ids -(100 + bundle index) (Receipts.process test), workspace attr
+-- Studio: Gift.Id 0 products answer to dev ids -(100 + bundle index); with DevMockSave the free Studio gift runs
+-- through Receipts.process with that id (the real receipt path). Workspace attr
 -- DevGiftSelf = true lets you gift yourself (one player in Play), DevMockSave = true gives the inbox an in-memory store.
 local pendingGift = {} -- buyer -> { bundle = key, to = userId }
 local inbox -- GiftInbox_v1 (nil in Studio without DevMockSave: no DataStore there)
@@ -398,7 +399,16 @@ local function gift(player, arg)
 	if b.Gift.Id ~= 0 then
 		MarketplaceService:PromptProductPurchase(player, b.Gift.Id)
 	elseif free(player) then
-		deliverGift(player, b, nil)
+		if RunService:IsStudio() and workspace:GetAttribute("DevMockSave") == true then
+			-- Studio with the in-memory save: the whole receipt path, as Roblox would call it after a purchase
+			local decision = Receipts.process({
+				PlayerId = player.UserId, ProductId = -(100 + (table.find(Config.Bundles, b) or 0)),
+				PurchaseId = "dev-gift-" .. game:GetService("HttpService"):GenerateGUID(false), CurrencySpent = 0,
+			})
+			print("[Market] dev gift receipt:", b.Key, "->", toId, decision)
+		else
+			deliverGift(player, b, nil)
+		end
 	else
 		pendingGift[player] = nil
 		reply(player, false, b.Name .. " GIFTS AREN'T ON SALE YET")

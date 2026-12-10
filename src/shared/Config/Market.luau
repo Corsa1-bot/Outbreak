@@ -8,26 +8,75 @@ local rgb = Color3.fromRGB
 
 local Market = {}
 
--- ── bundles: Credits, for a limited time (Until = unix seconds, UTC). Worth = what the parts would cost alone.
+-- ── bundles: Credits, for a limited time (Until = unix seconds, UTC).
 -- 2026-12-02 (user): each bundle one theme, three skins that belong together + matching gloves; GILDED kept.
+-- 2026-12-10 shop redesign (user: big cards, a SALE %, a gift button):
+--   Was = the old price (struck through), Credits = the price now; the SALE % is worked out from the two (Market.salePct).
+--   Image = the card's backdrop picture (rbxassetid://..., the user makes them; "" = the placeholder: the bundle's colour
+--     glowing behind the gun wearing its skins). With an Image the 3D gun hides (the picture has its own art) unless
+--     ShowGun = true.
+--   Tag = the small line under the name (nil = "ENDS IN 4D 6H").
+--   Robux = the Robux side (user 2026-12-10: "bundles need to be able to be bought via robux directly"): Price, BuyId =
+--     the developer product that buys it for yourself, GiftId = the one that buys it FOR another player (Services/Market
+--     gift + ProcessReceipt). Id 0 = not created yet: free in Studio / for admins, "not on sale yet" for everyone else.
+--     TODO(user): Creator Hub > DAWN > Monetization > Developer Products: "<NAME> BUNDLE" + "<NAME> BUNDLE GIFT" at Price.
 Market.Bundles = {
-	{ Key = "Gilded", Name = "GILDED", Credits = 2400, Worth = 3300, Until = 1797379200, Color = rgb(255, 200, 70),
+	{ Key = "Gilded", Name = "GILDED", Credits = 2400, Was = 3300, Until = 1797379200, Color = rgb(255, 200, 70), Image = "",
+		Robux = { Price = 399, BuyId = 0, GiftId = 0 },
 		Blurb = "Polished metal that shines.", Items = { "Skin:Gold", "Skin:Chrome", "Skin:GildedTiger", "Glove:Gilded" } },
-	{ Key = "Crimson", Name = "CRIMSON", Credits = 1500, Worth = 2100, Until = 1797379200, Color = rgb(210, 32, 40),
+	{ Key = "Crimson", Name = "CRIMSON", Credits = 1500, Was = 2100, Until = 1797379200, Color = rgb(210, 32, 40), Image = "",
+		Tag = "ONE TIME OFFER", Robux = { Price = 249, BuyId = 0, GiftId = 0 },
 		Blurb = "Red web, black steel, embers.", Items = { "Skin:SpiderWeb", "Skin:Ronin", "Skin:Inferno", "Glove:Crimson" } },
 	-- (user 2026-12-02: AERI replaces CRYO)
-	{ Key = "Aeri", Name = "AERI", Credits = 2200, Worth = 3000, Until = 1797379200, Color = rgb(255, 120, 190),
+	{ Key = "Aeri", Name = "AERI", Credits = 2200, Was = 3000, Until = 1797379200, Color = rgb(255, 120, 190), Image = "",
+		Robux = { Price = 349, BuyId = 0, GiftId = 0 },
 		Blurb = "Pastel pink, neon hearts, kawaii.", Items = { "Skin:Kawaii", "Skin:AeriNeon", "Skin:HeartBow", "Glove:Aeri" } },
-	{ Key = "Dawnbreaker", Name = "DAWNBREAKER", Credits = 2800, Worth = 3900, Until = 1797379200, Color = rgb(255, 120, 60),
+	{ Key = "Dawnbreaker", Name = "DAWNBREAKER", Credits = 2800, Was = 3900, Until = 1797379200, Color = rgb(255, 120, 60), Image = "",
+		Tag = "EXCLUSIVE", Robux = { Price = 449, BuyId = 0, GiftId = 0 },
 		Blurb = "First light over the dead. Exclusive.", Items = { "Skin:Outbreak", "Skin:SunsetFade", "Skin:Galaxy", "Glove:Dawn" } },
 }
 
--- ── crates: Credits each; Odds = % per rarity (shown on the card). The drop is a skin of that rarity you don't own yet
+-- the SALE % of a bundle (0 = no sale: no Was, or Was not above the price)
+function Market.salePct(b): number
+	if type(b.Was) ~= "number" or b.Was <= b.Credits then
+		return 0
+	end
+	return math.floor((1 - b.Credits / b.Was) * 100 + 0.5)
+end
+
+-- ── the SHOP page (UI/SkinShop): the tab row along the top. Icon = a square thumbnail (rbxassetid://...; "" = the
+-- drawn placeholder: the featured gun, a crate, a glove, 2x, a Credit coin).
+Market.Tabs = {
+	{ Key = "FEATURED", Name = "FEATURED", Icon = "" },
+	{ Key = "CRATES", Name = "CRATES", Icon = "" },
+	{ Key = "GLOVES", Name = "GLOVES", Icon = "" },
+	{ Key = "BOOSTS", Name = "XP + PASS", Icon = "" },
+	{ Key = "CREDITS", Name = "CREDITS", Icon = "" },
+}
+
+-- the FEATURED tab, top to bottom: Card "Hero" = full width, "Wide" = two thirds, "Side" = one third, "Half" = half.
+-- Cards fill rows left to right. { Free = true } = the free reward card. { Item = key } = a Customise item (Config/Shop,
+-- bought with $ Money through Services/Shop): Lines = its strips, Tag = the line under its name, Image = its picture.
+-- (user 2026-12-10: "add the karambit as a featured to buy near the top")
+Market.Featured = {
+	{ Bundle = "Gilded", Card = "Hero" },
+	{ Item = "Karambit", Card = "Wide", Tag = "NEW MELEE", Image = "", Lines = { "HOOKED CLAW BLADE", "FAST 3-HIT COMBO", "YOURS TO KEEP" } },
+	{ Free = true, Card = "Side" },
+	{ Bundle = "Crimson", Card = "Half" },
+	{ Bundle = "Aeri", Card = "Half" },
+	{ Bundle = "Dawnbreaker", Card = "Hero" },
+}
+
+-- the free reward: Item once every Every seconds (counted in whole periods since 1970 UTC: a daily one resets at
+-- 00:00 UTC). Saved as FreeDay (PlayerData). Item kinds as the battle pass ("Credits:N", "Money:N", "Boost:min"...).
+Market.Free = { Name = "FREE CREDITS", Item = "Credits:25", Every = 86400, Image = "" }
+
+-- ── crates: Credits each; Image = the SHOP card's picture slot, Tag = the line under its name; Odds = % per rarity (shown on the card). The drop is a skin of that rarity you don't own yet
 -- (bundle skins never drop); if you own every one of that rarity you get DupeBack x the price back in Credits.
 Market.Crates = {
-	{ Key = "Field", Name = "FIELD CRATE", Credits = 250, Color = rgb(196, 186, 152),
+	{ Key = "Field", Name = "FIELD CRATE", Credits = 250, Color = rgb(196, 186, 152), Image = "", Tag = "EVERY RARITY CAN DROP",
 		Odds = { { "Basic", 55 }, { "Uncommon", 28 }, { "Unique", 12 }, { "Epic", 4 }, { "Legendary", 1 } } },
-	{ Key = "Elite", Name = "ELITE CRATE", Credits = 700, Color = rgb(186, 92, 255),
+	{ Key = "Elite", Name = "ELITE CRATE", Credits = 700, Color = rgb(186, 92, 255), Image = "", Tag = "8x THE LEGENDARY ODDS",
 		Odds = { { "Uncommon", 30 }, { "Unique", 40 }, { "Epic", 22 }, { "Legendary", 8 } } },
 }
 Market.DupeBack = 0.4

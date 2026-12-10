@@ -20,7 +20,10 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   the map (bosses/zombies can't reach locked zones; don't call that "stuck").
 - Spawns: `workspace:SetAttribute("DevSpawn", "Walker" | "Boss:Behemoth" ...)` (only while Playing).
 - Hooks (client attrs): `DevAbility`, `DevShot`, `DevSlash`, `SkinPreview`; Admin remote `("give"|"skin"|"credits", arg)`.
-- execute_luau is a separate VM: `require` gives a fresh module copy. Drive the live game through attrs/remotes.
+- Shop gifts solo: in Edit set workspace `DevMockSave` + `DevAsPlayer` (a plain player: admins own everything, no SALE shows)
+  + `DevGiftSelf` (the picker lists you); a GIFT then runs the real `Receipts.process` path (console `[Market] dev gift
+  receipt ... PurchaseGranted`). Free reward again: server `player:SetAttribute("FreeDay", 0)`. Clear all three after.
+- execute_luau is a separate VM: `require` gives a fresh module copy (requiring UI/Menu builds a SECOND Menu ScreenGui over the real one: captures go blank). Drive the live game through attrs/remotes/clicks.
   Server modules are fine for Damage.apply / Blast calls.
 
 ## Camera + captures

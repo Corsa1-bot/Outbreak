@@ -80,3 +80,4 @@
 - 2026-12-09 review FAIL (Map 2 r3): plinth kerb across the front/side doors, garden wall in the side door, ground-lid margin fall-through strips, wedge gaps under the tunnel-house roofs, lockers/bucket/nurses' counter under 7, collider lintels 1 low, curtain screens floating, empty sky over the garden S wall -> lessons/map.md, review/map.md thresholds line.
 - 2026-12-09 review FAIL (Map 2 r5): garden wall end pulled back from the side door left a 2.2 slot to the lawn -> wall run shifted west instead; review/map.md wall-end sweep line.
 - 2026-12-09 Map 2 Blackwell static (Edit) review PASS round 6 (maps/Blackwell/REVIEW.md); Play/hook gates pending.
+- 2026-12-10 user (shop r2): crate roll room open at the sides (sky showing), bundle room camera too far, tab corners, crates/gloves/pass/credits pages too plain -> lessons/ui.md, review/ui.md F12.

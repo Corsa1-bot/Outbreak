@@ -166,9 +166,16 @@ local function build(crate)
 	folder.Name = "CrateRoomWorld"
 	local o = ORIGIN
 	local concrete = Color3.fromRGB(52, 54, 58)
-	part({ Size = Vector3.new(40, 1, 40), CFrame = CFrame.new(o + Vector3.new(0, -0.5, 0)), Color = Color3.fromRGB(38, 40, 44), Material = Enum.Material.Concrete, CanCollide = true, Parent = folder })
-	part({ Size = Vector3.new(40, 22, 1), CFrame = CFrame.new(o + Vector3.new(0, 10, 9)), Color = concrete, Material = Enum.Material.Concrete, Parent = folder })
-	part({ Size = Vector3.new(40, 0.3, 0.2), CFrame = CFrame.new(o + Vector3.new(0, 0.9, 8.4)), Color = Color3.fromRGB(120, 112, 88), Material = Enum.Material.SmoothPlastic, Parent = folder })
+	-- a closed box round the camera (user 2026-12-10: during the roll "you can see outside the room"): the back wall was
+	-- 40 wide with no sides or ceiling, so a wide screen saw the sky past its ends
+	part({ Size = Vector3.new(64, 1, 44), CFrame = CFrame.new(o + Vector3.new(0, -0.5, -4)), Color = Color3.fromRGB(38, 40, 44), Material = Enum.Material.Concrete, CanCollide = true, Parent = folder })
+	part({ Size = Vector3.new(64, 30, 1), CFrame = CFrame.new(o + Vector3.new(0, 14, 9)), Color = concrete, Material = Enum.Material.Concrete, Parent = folder })
+	part({ Size = Vector3.new(64, 1, 44), CFrame = CFrame.new(o + Vector3.new(0, 29, -4)), Color = Color3.fromRGB(30, 31, 34), Material = Enum.Material.Concrete, Parent = folder })
+	part({ Size = Vector3.new(64, 30, 1), CFrame = CFrame.new(o + Vector3.new(0, 14, -26)), Color = concrete, Material = Enum.Material.Concrete, Parent = folder })
+	for side = -1, 1, 2 do
+		part({ Size = Vector3.new(1, 30, 44), CFrame = CFrame.new(o + Vector3.new(side * 32, 14, -4)), Color = concrete, Material = Enum.Material.Concrete, Parent = folder })
+	end
+	part({ Size = Vector3.new(64, 0.3, 0.2), CFrame = CFrame.new(o + Vector3.new(0, 0.9, 8.4)), Color = Color3.fromRGB(120, 112, 88), Material = Enum.Material.SmoothPlastic, Parent = folder })
 	local tube = part({ Size = Vector3.new(5, 0.25, 0.5), CFrame = CFrame.new(o + Vector3.new(0, 14, 2)), Color = Color3.fromRGB(230, 240, 236), Material = Enum.Material.Neon, Parent = folder })
 	local spot = Instance.new("SpotLight")
 	spot.Face, spot.Angle, spot.Range, spot.Brightness = Enum.NormalId.Bottom, 60, 24, 2.6

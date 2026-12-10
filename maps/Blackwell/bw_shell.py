@@ -35,10 +35,11 @@ STY = {
     'morgue':  dict(floor=('tile', .46, 'gutter'), low=('tile', .7, 7.0, 'tile'), up=('concrete', .5), trim=('steel', .46), ceil=.4, cornice=False),
     'gen':     dict(floor=('concrete', .4, 'wet'), low=('concrete', .46, 12.0, 'paint'), up=('concrete', .46), trim=('iron', .4), ceil=.36, cornice=False),
     'tunnel':  dict(floor=('concrete', .38, 'slab'), low=('brick', .38, 12.0, 'brick'), up=('brick', .38), trim=('iron', .36), ceil=.3, cornice=False),
+    'descent': dict(floor=('tile', .44, 'slab'), low=('tile', .72, 7.0, 'tile'), up=('brick', .5), trim=('steel', .46), ceil=.4, cornice=False),
     'subb':    dict(floor=('concrete', .32, 'slab'), low=('concrete', .38, 30.0, 'paint'), up=('concrete', .38), trim=('iron', .36), ceil=.26, cornice=False),
 }
 STY['hall'] = dict(STY['office'])
-NO_AUTO_WIN = {'cell', 'obs', 'service', 'tunnel', 'subb', 'morgue', 'gen', 'iso', 'docs', 'suite'}
+NO_AUTO_WIN = {'descent', 'cell', 'obs', 'service', 'tunnel', 'subb', 'morgue', 'gen', 'iso', 'docs', 'suite'}
 BRICK = lambda b=.5, s=0: S('brick', base=b, up=.08, jit=.05, seed=s)
 STONE = lambda b=.66, s=0: S('concrete', base=b, up=.1, jit=.03, seed=s)
 SLATE = lambda b=.42, s=0: S('iron', base=b, up=.12, jit=.05, seed=s)
@@ -221,6 +222,8 @@ def _trim(P, sd, st, ops, lo, hi, ext):
     for (a0, a1, y0, y1, kind, src) in ops:
         if kind in ('door', 'open', 'chain', 'debris', 'cell', 'front'):
             j = .35 if kind != 'cell' else .5
+            if kind == 'door' and a1 - a0 > 10:                 # the grand arch brings its own stone surround (bw_v2)
+                sd.box(P, a0, a1, y0 - .02, y0 + .05, -T, 0, S('iron', base=.42, up=0)); continue
             for a in (a0 - j, a1 + j):
                 sd.box(P, a - j, a + j, y0, y1 + .2, 0, .28, sh(tr[0], tr[1]))
             sd.box(P, a0 - 2 * j, a1 + 2 * j, y1, y1 + .7, 0, .32, sh(tr[0], tr[1] + .06))
@@ -396,8 +399,8 @@ def _subtract(rc, holes):
     return out
 
 
-HOLES = {'morgue': [(-30, -18, 56, 98)], 'wbr1': [(-69, -63, -28, -20)]}
-CEIL_HOLES = {'subb': [(-30, -18, 56, 98)], 'cellS5': [(-69, -63, -28, -20)]}
+HOLES = {'morgue': [(-30, -18, 56, 98)]}
+CEIL_HOLES = {'subb': [(-30, -18, 56, 98)]}
 
 
 def room_shell(rid):

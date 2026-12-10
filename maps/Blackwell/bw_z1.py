@@ -5,7 +5,7 @@ import bw_hall as H
 import bw_hall_props as HP
 from bw_place import *
 
-LAMPS = [('S', 6.0, 9.0), ('W', -6, 9.0), ('E', 6, 9.0), ('N', -12, 19.0), ('S', -24, H.F2 + 8)]
+LAMPS = [('S', 6.0, 9.0), ('W', -6, 9.0), ('E', -1, 9.0), ('N', -12, 19.0), ('S', -24, H.F2 + 8)]
 
 
 def on_wall(w, a, y, d=0.0):
@@ -29,13 +29,13 @@ def build():
     for fn in (H.hall_walls, H.hall_floor, H.hall_slabs, H.grand_stair, H.broken_flight, H.hall_ceiling):
         it.append(static(fn()))
     for i, (w, c, wd, s, h) in enumerate(H.DOORS):           # leaves sit inside the wall reveal (z -0.6 .. -0.35 from the face)
+        if wd > 10: continue                                  # the grand arch has its own iron gate (bw_v2)
         it.append(Item(leaves(w, c - wd / 2, c + wd / 2, s, h, i), 'door', on_wall(w, c, s, -1.0), (0, YAW[w], 0)))
     it.append(Item(HP.door_boards(), 'door', on_wall('S', 0, 0, .05), (0, YAW['S'], 0), 'front doors'))
     it.append(prop(HP.front_desk(), (-24.5, 0, -6), -90))
     it.append(wall(HP.pigeonholes(), on_wall('W', -6.5, 0, WALL_OFF), 'W'))
-    it.append(wall(HP.notice_board(1), on_wall('W', 9, 5.2, .005), 'W'))
-    it.append(wall(HP.wall_clock(), on_wall('E', -17, 5.6, .12), 'E'))
-    for k, z in enumerate((-20, 1)):
+    it.append(wall(HP.wall_clock(), on_wall('E', 1, 5.6, .12), 'E'))
+    for k, z in enumerate((-4,)):
         it.append(prop(HP.bench(k), (30.5, 0, z), 90))
     it.append(loose(HP.bench(5), (21.5, 0, -1.5), (-84, 120, 0), 'toppled bench, on its back'))
     it.append(prop(HP.wheelchair(1), (17, 0, -12), 150))

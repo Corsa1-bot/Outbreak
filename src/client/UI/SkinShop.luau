@@ -368,7 +368,7 @@ end
 local QUARTER = math.floor((INNER - 3 * GAP) / 4)
 local SIZES = {
 	Hero = Vector2.new(INNER, 360), Wide = Vector2.new(1136, 340), Side = Vector2.new(INNER - 1136 - GAP, 340), Half = Vector2.new((INNER - GAP) / 2, 320),
-	Tall = Vector2.new((INNER - GAP) / 2, 430), -- crates (room for the drops row)
+	Tall = Vector2.new((INNER - GAP) / 2, 600), -- crates: the page's full height (a big crate, the drops row)
 }
 local STYLE = {
 	Hero = { name = 80, pad = 34, strip = 40, stripW = 340, btn = Vector2.new(330, 72), left = 104 },
@@ -977,14 +977,15 @@ do
 			})
 			-- its best drops, so you can see what you could pull
 			local st = rec.st
+			-- (4 tiles: they end before the OPEN button)
 			txt({ Text = "TOP DROPS", TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(st.pad, rec.h - 124), Size = UDim2.fromOffset(200, 22), ZIndex = 4, Parent = rec.card })
-			for k, key in topDrops(c, 5) do
-				swatch(rec.card, key, UDim2.fromOffset(st.pad + (k - 1) * 92, rec.h - 100), 82)
+			for k, key in topDrops(c, 4) do
+				swatch(rec.card, key, UDim2.fromOffset(st.pad + (k - 1) * 90, rec.h - 100), 80)
 			end
 			table.insert(refresh, function(_, credits)
 				local n = crateCount(c.Key)
-				rec.set(commas(c.Credits), credits >= c.Credits, "credits")
-				rec.buy:SetAttribute("Disabled", nil) -- (the CONFIRM says when you're short)
+				-- (always green: the CONFIRM says when you're short)
+				rec.set(commas(c.Credits), true, "credits")
 				rec.leftText.Text = if n > 0 then "OPEN x" .. n else "OPEN"
 				rec.leftColour(if n > 0 then GOLD else GREY, if n > 0 then GOLD2 else GREY2)
 				rec.leftText.TextColor3 = if n > 0 then Theme.Ink else Theme.Dim

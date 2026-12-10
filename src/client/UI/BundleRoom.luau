@@ -197,7 +197,7 @@ local function draw()
 		all = all and set[item] == true
 	end
 	buyLabel.Text = if all then "OWNED" else "BUY BUNDLE  ·  " .. commas(b.Credits) .. " C"
-	worth.Text = if all then "" else "worth " .. commas(b.Worth) .. " C  ·  you have " .. commas(player:GetAttribute("Credits") or 0) .. " C"
+	worth.Text = if all then "" else "was " .. commas(b.Was) .. " C  ·  you have " .. commas(player:GetAttribute("Credits") or 0) .. " C"
 	buy:SetAttribute("Disabled", all or (player:GetAttribute("Credits") or 0) < b.Credits or nil)
 end
 

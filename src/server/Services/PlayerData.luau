@@ -143,6 +143,7 @@ local function snapshot(player)
 		BoostUntil = player:GetAttribute("XPBoostUntil"),
 		Crates = crates[player],
 		SkillBonus = player:GetAttribute("SkillBonus"), -- extra skill points an admin gave (Services/Admin gift)
+		FreeDay = player:GetAttribute("FreeDay"), -- the shop's free reward: last period claimed (Services/Market)
 		Receipts = receipts[player],
 	})
 end
@@ -427,6 +428,7 @@ local function onJoin(player)
 	pass[player] = { Season = data.Pass.Season, Got = data.Pass.Got }
 	player:SetAttribute("PassXP", data.Pass.XP)
 	player:SetAttribute("XPBoostUntil", data.BoostUntil)
+	player:SetAttribute("FreeDay", data.FreeDay)
 	crates[player] = data.Crates
 	receipts[player] = data.Receipts
 	PlayerData.publishCrates(player)
@@ -466,7 +468,7 @@ local function devHooks()
 		end
 		onLeave(p)
 		p:SetAttribute("Loaded", nil)
-		for _, a in { "Money", "Credits", "Level", "Kills", "PassXP", "XPBoostUntil" } do
+		for _, a in { "Money", "Credits", "Level", "Kills", "PassXP", "XPBoostUntil", "FreeDay" } do
 			p:SetAttribute(a, 0)
 		end
 		p:SetAttribute("SkillBonus", nil)

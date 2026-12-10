@@ -196,7 +196,7 @@ local function tabIcon(t, holder)
 	elseif t.Key == "CRATES" then
 		Icons.crate(40, (Market.Crates[1] and Market.Crates[1].Color) or Theme.Khaki, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Parent = holder })
 	elseif t.Key == "GLOVES" then
-		local vp = new("ViewportFrame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = holder })
+		local vp = new("ViewportFrame", { Size = UDim2.fromOffset(56, 56), BackgroundTransparency = 1, Parent = holder })
 		GlovePreview.show(vp, Market.GloveByKey.Gilded or Market.Gloves[1], 0.08)
 	elseif t.Key == "BOOSTS" then
 		txt({ Text = "2x", TextSize = 34, TextColor3 = GOLD, Size = UDim2.fromScale(1, 1), Parent = holder })
@@ -257,11 +257,11 @@ local function body(key: string, wraps: boolean)
 end
 
 -- ── FEATURED: big bundle cards
-local SIZES = { Hero = Vector2.new(INNER, 340), Wide = Vector2.new(1136, 330), Side = Vector2.new(INNER - 1136 - GAP, 330), Half = Vector2.new((INNER - GAP) / 2, 300) }
+local SIZES = { Hero = Vector2.new(INNER, 360), Wide = Vector2.new(1136, 340), Side = Vector2.new(INNER - 1136 - GAP, 340), Half = Vector2.new((INNER - GAP) / 2, 320) }
 local STYLE = {
-	Hero = { name = 80, pad = 34, strip = 44, stripW = 340, btn = Vector2.new(330, 72), gift = 104 },
-	Wide = { name = 64, pad = 28, strip = 40, stripW = 300, btn = Vector2.new(296, 66), gift = 96 },
-	Half = { name = 58, pad = 26, strip = 38, stripW = 284, btn = Vector2.new(276, 62), gift = 92 },
+	Hero = { name = 80, pad = 34, strip = 40, stripW = 340, btn = Vector2.new(330, 72), gift = 104 },
+	Wide = { name = 64, pad = 28, strip = 38, stripW = 300, btn = Vector2.new(296, 66), gift = 96 },
+	Half = { name = 58, pad = 26, strip = 36, stripW = 284, btn = Vector2.new(276, 62), gift = 92 },
 }
 STYLE.Side = STYLE.Half
 
@@ -278,9 +278,9 @@ local function backdrop(card, color: Color3, image: string?, size: Vector2)
 				NumberSequenceKeypoint.new(0, 0.88), NumberSequenceKeypoint.new(0.45, 0.5), NumberSequenceKeypoint.new(0.8, 0.82), NumberSequenceKeypoint.new(1, 0.92),
 			}) }),
 		})
-		new("Frame", { Name = "Pool", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.45, 0.86), Size = UDim2.new(0.5, 0, 0, size.Y * 0.4), BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3), BackgroundTransparency = 0.55, BorderSizePixel = 0, Parent = cg }, {
+		new("Frame", { Name = "Pool", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.45, 0.86), Size = UDim2.new(0.5, 0, 0, size.Y * 0.4), BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.2), BackgroundTransparency = 0.78, BorderSizePixel = 0, Parent = cg }, {
 			new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-			new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.2, 1) }),
+			new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0, 1) }),
 		})
 		for i, x in { 0.18, 0.31, 0.52, 0.66, 0.8 } do
 			new("Frame", {
@@ -369,11 +369,11 @@ local function bundleCard(parent, b, kind: string, order: number)
 	-- what's inside: dark strips stacked up from the price, one item each (a rarity tick + name + kind)
 	local stripH = st.strip
 	local strips = {}
-	local top = buyY - saleH - 16 - #b.Items * (stripH + 6)
+	local top = buyY - saleH - 14 - #b.Items * (stripH + 5)
 	for i, item in b.Items do
 		local name, kindT, rar = itemInfo(item)
 		local s = new("TextButton", {
-			Name = "Item" .. i, Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(stripX, top + (i - 1) * (stripH + 6)), Size = UDim2.fromOffset(st.stripW, stripH),
+			Name = "Item" .. i, Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(stripX, top + (i - 1) * (stripH + 5)), Size = UDim2.fromOffset(st.stripW, stripH),
 			BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = 4, Parent = card,
 		})
 		new("Frame", { Size = UDim2.new(0, 5, 1, 0), BackgroundColor3 = if rar then rar.Color else Theme.Khaki, BorderSizePixel = 0, ZIndex = 4, Parent = s })

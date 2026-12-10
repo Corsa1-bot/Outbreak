@@ -47,6 +47,12 @@ end
 -- ── the crate: the Claude Design kit (Config/CrateKit, converted from assets/design/Crate/crate-kit.js). Groups:
 -- Body, Lid (opens about the Hinge marker), Padlock (drops), Glow (the plate inside, lit in the drop's rarity colour)
 local Kit = require(ReplicatedStorage.Shared.Config.CrateKit).Assets.Crate
+-- parts whose face lies in the same plane as another's (the kit is generated, so fixed here): the hinge leaves sat flush
+-- on the back straps (z 1.45) and flickered on the shop's turning crate (user 2026-12-10: "mesh glitch here on the back")
+local NUDGE = {
+	HingeLeafL = CFrame.new(0, 0, 0.012),
+	HingeLeafR = CFrame.new(0, 0, 0.012),
+}
 function CrateRoom.model(at: CFrame, color: Color3)
 	local m = Instance.new("Model")
 	m.Name = "Crate"
@@ -74,7 +80,7 @@ function CrateRoom.model(at: CFrame, color: Color3)
 				})
 				-- the kit's rotation is a quaternion (x, y, z, w)
 				local qx, qy, qz, qw = e.cf[4], e.cf[5], e.cf[6], e.cf[7]
-				p.CFrame = at * CFrame.new(e.cf[1], e.cf[2], e.cf[3], qx, qy, qz, qw)
+				p.CFrame = at * CFrame.new(e.cf[1], e.cf[2], e.cf[3], qx, qy, qz, qw) * (NUDGE[e.name] or CFrame.identity)
 				if e.slot == "Glow" then
 					p.Transparency = 1 -- shown when the lid opens
 				end

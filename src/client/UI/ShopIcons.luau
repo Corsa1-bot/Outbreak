@@ -39,25 +39,19 @@ local function box(parent, x, y, w, h, color, z, extra)
 end
 
 -- a Credit: a blue hex-cut coin with a "C" (props.Dark = a darker rim for light backgrounds)
+-- the Credit: the user's icon (2026-12-10, "try this icon for the game credits icon"; assets/ids.md)
+Icons.CREDIT_IMAGE = "rbxassetid://133400428581208"
 function Icons.coin(size: number, props)
 	props = props or {}
 	local h = holder(size, props)
-	local z = h.ZIndex
-	local c = box(h, 0, 0, 1, 1, Icons.CREDIT, z, {})
-	new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = c })
-	new("UIStroke", { Color = Color3.fromRGB(20, 70, 110), Thickness = math.max(1, size / 14), Parent = c })
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(160, 175, 190)), Parent = c })
-	local inner = box(h, 0.18, 0.18, 0.64, 0.64, Color3.fromRGB(70, 160, 215), z, {})
-	new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = inner })
-	new("TextLabel", {
+	new("ImageLabel", {
+		Name = "Credit",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Text = "C",
-		FontFace = Theme.Font,
-		TextScaled = true,
-		TextColor3 = Color3.fromRGB(235, 250, 255),
-		ZIndex = z,
-		Parent = inner,
+		Image = Icons.CREDIT_IMAGE,
+		ScaleType = Enum.ScaleType.Fit,
+		ZIndex = h.ZIndex,
+		Parent = h,
 	})
 	return h
 end

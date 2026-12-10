@@ -71,12 +71,16 @@ Market.Featured = {
 -- 00:00 UTC). Saved as FreeDay (PlayerData). Item kinds as the battle pass ("Credits:N", "Money:N", "Boost:min"...).
 Market.Free = { Name = "FREE CREDITS", Item = "Credits:25", Every = 86400, Image = "" }
 
--- ── crates: Credits each; Image = the SHOP card's picture slot, Tag = the line under its name; Odds = % per rarity (shown on the card). The drop is a skin of that rarity you don't own yet
+-- ── crates: Credits each; Image = the SHOP card's picture slot, Tag = the line under its name, Show = the skins on its
+-- card's TOP DROPS row (picked by hand: both crates draw from the same skins, so the best-first list was the same on
+-- both; user 2026-12-10 "make elite crate diff drops than field crate"; never a bundle skin, they don't drop); Odds = % per rarity (shown on the card). The drop is a skin of that rarity you don't own yet
 -- (bundle skins never drop); if you own every one of that rarity you get DupeBack x the price back in Credits.
 Market.Crates = {
 	{ Key = "Field", Name = "FIELD CRATE", Credits = 250, Color = rgb(196, 186, 152), Image = "", Tag = "EVERY RARITY CAN DROP",
+		Show = { "NeonLattice", "Frostbite", "CobaltRipple", "ArcticDigital" },
 		Odds = { { "Basic", 55 }, { "Uncommon", 28 }, { "Unique", 12 }, { "Epic", 4 }, { "Legendary", 1 } } },
 	{ Key = "Elite", Name = "ELITE CRATE", Credits = 700, Color = rgb(186, 92, 255), Image = "", Tag = "8x THE LEGENDARY ODDS",
+		Show = { "Prism", "Glitch", "Spectre", "Sentinel" },
 		Odds = { { "Uncommon", 30 }, { "Unique", 40 }, { "Epic", 22 }, { "Legendary", 8 } } },
 }
 Market.DupeBack = 0.4

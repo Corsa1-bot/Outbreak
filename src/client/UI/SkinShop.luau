@@ -120,7 +120,11 @@ local function ownsAll(b, set): boolean
 end
 
 -- wallet + status
-local creditsText = txt({ TextSize = 54, TextColor3 = CREDIT, TextXAlignment = RIGHT, Position = UDim2.fromOffset(1130, 60), Size = UDim2.fromOffset(500, 62), Parent = content })
+local wallet = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(1630, 60), Size = UDim2.fromOffset(600, 62), BackgroundTransparency = 1, Parent = content }, {
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+Icons.coin(50, { LayoutOrder = 1, Parent = wallet })
+local creditsText = txt({ LayoutOrder = 2, TextSize = 54, TextColor3 = CREDIT, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 62), Parent = wallet })
 local getCredits = W.button({ Text = "+ CREDITS", TextSize = 22, Position = UDim2.fromOffset(1650, 66), Size = UDim2.fromOffset(180, 50), Parent = content })
 local statusText = txt({ FontFace = Theme.Body, TextSize = 24, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(330, 130), Size = UDim2.fromOffset(1000, 30), Parent = content })
 local function status(text: string, bad: boolean?)
@@ -920,6 +924,9 @@ end
 -- (user 2026-12-10: "the crates also look too basic.. like im not being drawn into buying one")
 local crateBody = body("CRATES", false)
 local function topDrops(c, n: number)
+	if c.Show then
+		return table.move(c.Show, 1, math.min(n, #c.Show), 1, {})
+	end
 	local allowed = {}
 	for _, o in c.Odds do
 		allowed[o[1]] = true

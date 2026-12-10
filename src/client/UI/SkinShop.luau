@@ -1159,7 +1159,7 @@ end
 -- ── CREDITS: the Robux packs as big cards, more Credits = a bigger pile (user 2026-12-10)
 local packBody = body("CREDITS", true)
 for i, pk in Market.CreditPacks do
-	local H = 420
+	local H = 600 -- (the page's full height)
 	local card = new("Frame", { Name = "Pack" .. i, LayoutOrder = i, Size = UDim2.fromOffset(QUARTER, H), BackgroundColor3 = CARD_BG, BorderSizePixel = 0, ClipsDescendants = true, Parent = packBody })
 	local stroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = CREDIT, Transparency = 0.7, Thickness = 2, Parent = card })
 	backdrop(card, CREDIT, pk.Image, Vector2.new(QUARTER, H))
@@ -1170,18 +1170,21 @@ for i, pk in Market.CreditPacks do
 		txt({ Text = "+" .. commas(pk.Bonus) .. " BONUS", TextSize = 20, TextColor3 = Theme.Ink, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = tag })
 	end
 	if i == #Market.CreditPacks then
-		local best = new("Frame", { Position = UDim2.fromOffset(-34, 22), Size = UDim2.fromOffset(160, 28), Rotation = -35, BackgroundColor3 = Theme.Alert, BorderSizePixel = 0, ZIndex = 6, Parent = card })
-		txt({ Text = "BEST VALUE", TextSize = 16, Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = best })
+		local best = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(52, 52), Size = UDim2.fromOffset(240, 38), Rotation = -45, BackgroundColor3 = Theme.Alert, BorderSizePixel = 0, ZIndex = 6, Parent = card })
+		txt({ Text = "BEST VALUE", TextSize = 22, Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = best })
 	end
 	-- the pile grows with the pack
 	if not (pk.Image and pk.Image ~= "") then
-		local n = ({ 2, 4, 6, 9 })[i] or 9
-		for k = 1, n do
-			local col, rowN = (k - 1) % 3, (k - 1) // 3
-			Icons.coin(70 - rowN * 6, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, (col - 1) * 52 + (rowN % 2) * 26 + (if n < 3 then 26 else 0), 0, 270 - rowN * 34), ZIndex = 3 + rowN, Parent = card })
+		-- a pyramid, bottom row first: 2 / 3+1 / 3+2+1 / 4+3+2+1 coins
+		local rows = ({ { 2 }, { 3, 1 }, { 3, 2, 1 }, { 4, 3, 2, 1 } })[i] or { 4, 3, 2, 1 }
+		for rowN, count in rows do
+			for k = 1, count do
+				local x = (k - (count + 1) / 2) * 66
+				Icons.coin(82, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0, 430 - (rowN - 1) * 52), ZIndex = 3 + rowN, Parent = card })
+			end
 		end
 	end
-	local b, set = priceButton(card, UDim2.new(0.5, -130, 0, H - 80), Vector2.new(260, 62), 5)
+	local b, set = priceButton(card, UDim2.new(0.5, -145, 0, H - 92), Vector2.new(290, 70), 5)
 	set(tostring(pk.Robux), true, "robux")
 	card.MouseEnter:Connect(function()
 		TweenService:Create(stroke, Theme.Quick, { Transparency = 0.1 }):Play()

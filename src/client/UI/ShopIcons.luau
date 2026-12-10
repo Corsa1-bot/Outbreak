@@ -93,6 +93,27 @@ function Icons.crate(size: number, color: Color3, props)
 	return h
 end
 
+-- $ Money (the saved cash Customise items cost): a gold coin with a $
+function Icons.cash(size: number, props)
+	props = props or {}
+	local h = holder(size, props)
+	local z = h.ZIndex
+	local c = box(h, 0, 0, 1, 1, Theme.Money, z, {})
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = c })
+	new("UIStroke", { Color = Color3.fromRGB(120, 80, 10), Thickness = math.max(1, size / 14), Parent = c })
+	new("TextLabel", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "$",
+		FontFace = Theme.Font,
+		TextScaled = true,
+		TextColor3 = Color3.fromRGB(110, 70, 8),
+		ZIndex = z,
+		Parent = c,
+	})
+	return h
+end
+
 -- the Robux glyph (white, tinted by color)
 function Icons.robux(size: number, color: Color3?, props)
 	local h = holder(size, props)

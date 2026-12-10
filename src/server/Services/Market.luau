@@ -3,7 +3,7 @@
 -- reaching a tier hands out its Free reward, and its Premium reward to pass owners (once each: Pass.Got).
 -- Client -> Market:FireServer(action, arg):
 --   "bundle" key | "buyCrate" key | "crate" key (open one you own) | "glove" key (buy) | "wearGlove" key | "credits" i | "xpPass" | "xpBoost" | "premium"
---   | "gift" { bundle = key, to = userId } (Robux, for another player: see gifts below) | "free" (the free reward, Config/Market Free)
+--   | "bundleRobux" key (Robux, for yourself) | "gift" { bundle = key, to = userId } (Robux, for another player: see gifts below) | "free" (the free reward, Config/Market Free)
 -- Server -> Market:FireClient(player, { ok, text, crate = { item, rarity, dupe, back }, gift = { bundle, from } })
 -- Robux ids still 0 (not created on the Creator Dashboard): free in Studio / for admins, "not on sale yet" otherwise.
 local DataStoreService = game:GetService("DataStoreService")
@@ -275,11 +275,11 @@ end
 
 -- ── gifts (2026-12-10, user: "a gift button that gifts the bundle to another player"): a bundle bought with Robux FOR
 -- another player in this server. "gift" { bundle, to } is checked, remembered (pendingGift[buyer]), then Roblox's
--- purchase prompt for that bundle's Gift product opens. Nothing is given before ProcessReceipt (Services/Receipts) runs
+-- purchase prompt for that bundle's gift product (Robux.GiftId) opens. Nothing is given before ProcessReceipt (Services/Receipts) runs
 -- the product's handler: the recipient gets every item and is SAVED before the receipt counts as granted. Recipient
 -- gone by then: the gift waits in the GiftInbox_v1 store and is handed over on their next join. No pending pick (the
 -- server restarted before Roblox retried the receipt): the bundle goes to the buyer, who paid for it.
--- Studio: Gift.Id 0 products answer to dev ids -(100 + bundle index); with DevMockSave the free Studio gift runs
+-- Studio: GiftId 0 products answer to dev ids -(100 + bundle index) (BuyId 0: -(200 + index)); with DevMockSave the free Studio gift runs
 -- through Receipts.process with that id (the real receipt path). Workspace attr
 -- DevGiftSelf = true lets you gift yourself (one player in Play), DevMockSave = true gives the inbox an in-memory store.
 local pendingGift = {} -- buyer -> { bundle = key, to = userId }
@@ -379,7 +379,7 @@ local function gift(player, arg)
 	end
 	local b = Config.BundleByKey[arg.bundle]
 	local toId = tonumber(arg.to)
-	if not b or not b.Gift or not toId then
+	if not b or not b.Robux or not toId then
 		return
 	end
 	if os.time() > b.Until then
@@ -396,8 +396,8 @@ local function gift(player, arg)
 		return reply(player, false, string.upper(to.DisplayName) .. " ALREADY OWNS " .. b.Name)
 	end
 	pendingGift[player] = { bundle = b.Key, to = toId }
-	if b.Gift.Id ~= 0 then
-		MarketplaceService:PromptProductPurchase(player, b.Gift.Id)
+	if b.Robux.GiftId ~= 0 then
+		MarketplaceService:PromptProductPurchase(player, b.Robux.GiftId)
 	elseif free(player) then
 		if RunService:IsStudio() and workspace:GetAttribute("DevMockSave") == true then
 			-- Studio with the in-memory save: the whole receipt path, as Roblox would call it after a purchase
@@ -412,6 +412,45 @@ local function gift(player, arg)
 	else
 		pendingGift[player] = nil
 		reply(player, false, b.Name .. " GIFTS AREN'T ON SALE YET")
+	end
+end
+
+-- a bundle bought with Robux for yourself (Robux.BuyId): given in ProcessReceipt only (bundleRobuxGrant)
+local function bundleRobuxGrant(player, b): boolean
+	for _, item in b.Items do
+		give(player, item)
+	end
+	Shop.publish(player)
+	reply(player, true, b.Name .. " BUNDLE UNLOCKED")
+	return true
+end
+
+local function buyBundleRobux(player, key)
+	local b = Config.BundleByKey[key]
+	if not b or not b.Robux then
+		return
+	end
+	if os.time() > b.Until then
+		return reply(player, false, "THIS BUNDLE HAS LEFT THE SHOP")
+	end
+	if ownsAll(player, b) then
+		return reply(player, false, "YOU OWN EVERYTHING IN " .. b.Name)
+	end
+	if b.Robux.BuyId ~= 0 then
+		MarketplaceService:PromptProductPurchase(player, b.Robux.BuyId)
+	elseif free(player) then
+		if RunService:IsStudio() and workspace:GetAttribute("DevMockSave") == true then
+			local decision = Receipts.process({
+				PlayerId = player.UserId, ProductId = -(200 + (table.find(Config.Bundles, b) or 0)),
+				PurchaseId = "dev-buy-" .. game:GetService("HttpService"):GenerateGUID(false), CurrencySpent = 0,
+			})
+			print("[Market] dev bundle receipt:", b.Key, decision)
+		else
+			bundleRobuxGrant(player, b)
+			done(player)
+		end
+	else
+		reply(player, false, b.Name .. " ISN'T ON SALE FOR ROBUX YET")
 	end
 end
 
@@ -481,6 +520,7 @@ end
 local ACTIONS = {
 	restore = Restore.buy, -- RESTORE LOADOUT popup after a round brought you back (Services/Restore)
 	bundle = buyBundle,
+	bundleRobux = buyBundleRobux,
 	gift = gift,
 	free = claimFree,
 	crate = openCrate,
@@ -551,12 +591,18 @@ function Market.start()
 			return true
 		end)
 	end
-	-- gift products: the recipient gets the bundle (deliverGift); Studio answers dev ids for products not created yet
+	-- bundle products: gifts (the recipient gets it, deliverGift) and Robux buys for yourself; Studio answers dev ids
+	-- for products not created yet
 	for i, b in Config.Bundles do
-		if b.Gift then
-			local id = if b.Gift.Id ~= 0 then b.Gift.Id elseif RunService:IsStudio() then -(100 + i) else 0
-			Receipts.on(id, function(player, info)
+		if b.Robux then
+			local studio = RunService:IsStudio()
+			local gid = if b.Robux.GiftId ~= 0 then b.Robux.GiftId elseif studio then -(100 + i) else 0
+			Receipts.on(gid, function(player, info)
 				return deliverGift(player, b, info or {})
+			end)
+			local bid = if b.Robux.BuyId ~= 0 then b.Robux.BuyId elseif studio then -(200 + i) else 0
+			Receipts.on(bid, function(player)
+				return bundleRobuxGrant(player, b)
 			end)
 		end
 	end

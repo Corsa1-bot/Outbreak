@@ -167,7 +167,8 @@ end
 -- ── showing one item
 local function camFor(i)
 	local it = state.items[i]
-	return CFrame.lookAt(it.pos + Vector3.new(0, 7.2, 9.5), it.pos + Vector3.new(0, 4.6, 0))
+	-- closer in on the item (user 2026-12-10: "you are closer to the skin.. right now too far"; was 7.2 up / 9.5 back)
+	return CFrame.lookAt(it.pos + Vector3.new(0, 6.3, 6.4), it.pos + Vector3.new(0, 5, 0))
 end
 
 local function draw()

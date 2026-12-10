@@ -1,16 +1,17 @@
 -- SHOP page (main menu). 2026-12-10 redesign (user: the old one "feels too complicated and not eye grabbing enough";
--- layout from their reference, in DAWN's fonts + colours): a row of tabs across the top (Config/Market Tabs, each a
--- square icon + a label, the open one underlined in gold), under it one scrolling page per tab (gold scroll bar).
--- FEATURED = every bundle as its own big card (Config/Market Featured: Hero / Wide / Half cards, plus the free reward
--- card): a backdrop picture slot (Bundles[i].Image; "" = a placeholder in the bundle's colour with the gun wearing its
--- skins), the name huge top-left, what's inside as dark strips on the right, SALE x% (worked out from Was vs Credits)
--- over the old price struck through, a slanted green BUY button (UI/Slant) and a slanted gold GIFT button left of it.
--- GIFT opens a player picker; picking someone asks the server, which opens Roblox's purchase prompt for that bundle's
--- gift product and gives the bundle to them in ProcessReceipt (Services/Market). Clicking a card opens the bundle room
--- (UI/BundleRoom); clicking a strip puts that item on the card's gun.
--- Other tabs: CRATES (odds on the card, BUY puts one in your stash, OPEN -> UI/CrateRoom), GLOVES, XP + PASS (Robux),
--- CREDITS (Robux packs). Skins are never bought directly (Config/Market). Purchases: Net "Market" (Services/Market);
--- the reply's text shows under the title.
+-- layout from their reference, in DAWN's fonts + colours): a row of square tabs across the top (Config/Market Tabs,
+-- each an icon + a label, the open one underlined in gold), under it one scrolling page per tab (gold scroll bar).
+-- Every page is built from the same big "offer" cards: a picture slot (Image; "" = a placeholder in the card's colour
+-- with the 3D item), the name huge top-left, what's in it as dark strips on the right, SALE x% over the old price
+-- struck through, a slanted green price button (UI/Slant) and a slanted gold button left of it (GIFT / OPEN).
+--   FEATURED: Config/Market Featured (bundles, Customise items like the Karambit for $, the free reward). A bundle's
+--     BUY asks Credits or Robux (Bundles[i].Robux); GIFT opens a player picker -> Roblox's prompt for the gift product,
+--     the bundle is given to them in ProcessReceipt (Services/Market). Clicking a card opens the bundle room.
+--   CRATES: a big card per crate (the crate turning, the odds as strips, its top drops, BUY + OPEN -> UI/CrateRoom).
+--   GLOVES: a grid of glove cards (bundle gloves first, SEE BUNDLE jumps to the bundle).
+--   XP + PASS: battle pass, 2x XP pass, the 1-hour boost (Robux), finishers COMING SOON.
+--   CREDITS: the Robux packs as big cards.
+-- Purchases: Net "Market" (Services/Market) and "Shop" (Services/Shop, $ items); the reply shows under the title.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -27,9 +28,11 @@ local CrateRoom = require(script.Parent.CrateRoom)
 local Slant = require(script.Parent.Slant)
 local Icons = require(script.Parent.ShopIcons)
 local Notice = require(script.Parent.Notice)
+local Models = require(script.Parent.Parent.Combat.Models)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Net = require(script.Parent.Parent.Net)
 local Market = require(ReplicatedStorage.Shared.Config.Market)
+local ShopCfg = require(ReplicatedStorage.Shared.Config.Shop)
 local SkinCfg = require(ReplicatedStorage.Shared.Config.Skins)
 local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
 local GlovePreview = require(script.Parent.GlovePreview)
@@ -41,8 +44,8 @@ local rgb = Color3.fromRGB
 local CREDIT = Icons.CREDIT
 local SHOWCASE = "Brigand" -- the gun the cards show the bundle skins on (user: "use the brigand model")
 local GREEN, GREEN2 = rgb(132, 236, 78), rgb(52, 160, 40) -- BUY
-local GOLD, GOLD2 = Theme.Money, rgb(238, 136, 28) -- GIFT, the tab underline, SALE, the scroll bar
-local GREY, GREY2 = rgb(78, 79, 84), rgb(54, 55, 60) -- owned / can't afford
+local GOLD, GOLD2 = Theme.Money, rgb(238, 136, 28) -- GIFT / OPEN, the tab underline, SALE, the scroll bar
+local GREY, GREY2 = rgb(78, 79, 84), rgb(54, 55, 60) -- owned / can't
 local CARD_BG = rgb(16, 17, 20)
 local INNER, GAP = 1716, 14 -- the scroll page's inner width, the gap between cards
 local PAUSE = 6 -- seconds a clicked item stays on a card's gun before its skins take turns again
@@ -51,6 +54,13 @@ local SKIN = {}
 for _, s in SkinCfg.List do
 	SKIN[s.Key] = s
 end
+local ITEM = {}
+for _, list in { ShopCfg.Starters, ShopCfg.Abilities } do
+	for _, it in list do
+		ITEM[it.Key] = it
+	end
+end
+local RARITY_ORDER = { Legendary = 6, Exclusive = 5, Epic = 4, Unique = 3, Uncommon = 2, Basic = 1 }
 
 local page, content, back = W.page(Menu.root, "SHOP")
 
@@ -59,7 +69,7 @@ local function txt(props)
 	return W.text(props)
 end
 
--- big white text with a dark drop shadow (the card names, the free card's title)
+-- big white text with a dark drop shadow (card names)
 local function shadowed(props)
 	local shadow = table.clone(props)
 	shadow.TextColor3 = Theme.Ink
@@ -160,7 +170,18 @@ require(script.Parent.Parent.Preload).later("skins", function()
 	end
 end, 9)
 
--- a ViewportFrame with the showcase gun wearing skin `key` (lit, not the flat WeaponIcon silhouette)
+-- ── 3D art in ViewportFrames
+local spinners = {} -- { model, base, t, vp, mode = "bob" | "turn" }: moved each frame while their page shows
+
+local function litView(parent, pos: UDim2, size: UDim2)
+	local vp = new("ViewportFrame", { Position = pos, Size = size, BackgroundTransparency = 1, ZIndex = 3, Parent = parent })
+	vp.Ambient = rgb(150, 150, 150)
+	vp.LightColor = rgb(255, 255, 255)
+	vp.LightDirection = Vector3.new(-0.4, -1, -0.6)
+	return vp
+end
+
+-- the showcase gun wearing skin `key`
 local function gunView(parent, pos: UDim2, size: UDim2, key: string?)
 	local vp = new("ViewportFrame", { Position = pos, Size = size, BackgroundTransparency = 1, ZIndex = 3, Parent = parent })
 	icon(vp, SHOWCASE)
@@ -174,7 +195,98 @@ local function gunView(parent, pos: UDim2, size: UDim2, key: string?)
 	return vp, model
 end
 
--- ── tabs (Config/Market Tabs)
+-- any model fitted into a viewport, seen along `look` (model space) with `up`, a margin round it
+local function fitModel(vp, model: Model, size: Vector2, look: Vector3, up: Vector3, margin: number)
+	local cf, box = model:GetBoundingBox()
+	local fov = 30
+	local half = math.tan(math.rad(fov / 2))
+	local aspect = size.X / math.max(size.Y, 1)
+	local dirW = cf:VectorToWorldSpace(look.Unit)
+	local upW = cf:VectorToWorldSpace(up.Unit)
+	local right = dirW:Cross(upW).Unit
+	-- the box's extents across the view
+	local function extent(axis)
+		local e = 0
+		for _, a in { cf.RightVector * box.X, cf.UpVector * box.Y, cf.LookVector * box.Z } do
+			e += math.abs(a:Dot(axis))
+		end
+		return e
+	end
+	local w, h, d = extent(right), extent(upW), extent(dirW)
+	local dist = math.max(w / aspect, h) / (2 * half) * margin + d / 2
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = fov
+	cam.CFrame = CFrame.lookAt(cf.Position - dirW * dist, cf.Position, upW)
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+end
+
+-- a Customise item's own model (keeps its materials), lying flat and seen from above (knives) or from the side
+local function itemView(parent, pos: UDim2, size: UDim2, key: string)
+	local vp = litView(parent, pos, size)
+	local ok, model = pcall(Models.weapon, key)
+	if not ok or not model then
+		return vp
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+		end
+	end
+	model:PivotTo(CFrame.identity)
+	model.Parent = vp
+	local _, box = model:GetBoundingBox()
+	if box.X > box.Z then
+		fitModel(vp, model, Vector2.new(size.X.Offset, size.Y.Offset), Vector3.new(0, -1, 0), Vector3.new(0, 0, -1), 1.15)
+	else
+		fitModel(vp, model, Vector2.new(size.X.Offset, size.Y.Offset), Vector3.new(1, 0, 0), Vector3.new(0, 1, 0), 1.15)
+	end
+	table.insert(spinners, { model = model, base = model:GetPivot(), t = math.random() * 5, vp = vp, mode = "bob" })
+	return vp
+end
+
+-- the crate from the crate room (UI/CrateRoom.model), a 3/4 view from above, turning slowly
+local function crateView(parent, pos: UDim2, size: UDim2, color: Color3)
+	local vp = litView(parent, pos, size)
+	local m = CrateRoom.model(CFrame.identity, color)
+	m.Parent = vp
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 30
+	local cf, box = m:GetBoundingBox()
+	local r = box.Magnitude / 2
+	local dist = r / math.tan(math.rad(15)) * 1.05
+	cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(0, 0.55, -1).Unit * dist, cf.Position)
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+	table.insert(spinners, { model = m, base = m:GetPivot(), t = math.random() * 5, vp = vp, mode = "turn", centre = cf.Position })
+	return vp
+end
+
+-- a skin swatch tile: its texture, a rarity bar, its name
+local function swatch(parent, key: string, pos: UDim2, s: number)
+	local sk = SKIN[key]
+	if not sk then
+		return
+	end
+	local r = SkinCfg.Rarities[sk.Rarity]
+	local f = new("Frame", { Position = pos, Size = UDim2.fromOffset(s, s + 18), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.2, BorderSizePixel = 0, ZIndex = 4, Parent = parent })
+	new("ImageLabel", {
+		Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(s - 6, s - 6), BorderSizePixel = 0, BackgroundColor3 = sk.Glow or sk.Accent or Theme.Panel, ZIndex = 4,
+		Image = if sk.Texture and sk.Texture ~= 0 then "rbxassetid://" .. sk.Texture else "", ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(s, s), Parent = f,
+	})
+	new("Frame", { Position = UDim2.fromOffset(0, s - 3), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = r and r.Color or Theme.Khaki, BorderSizePixel = 0, ZIndex = 4, Parent = f })
+	txt({ Text = sk.Name, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(2, s), Size = UDim2.new(1, -4, 0, 18), ZIndex = 4, Parent = f })
+	return f
+end
+
+-- big shadowed text as art (2x, 1H ...)
+local function bigGlyph(parent, text: string, color: Color3, pos: UDim2, size: UDim2, textSize: number)
+	local t = shadowed({ Text = text, TextSize = textSize, TextColor3 = color, Position = pos, Size = size, ZIndex = 3, Parent = parent })
+	new("UIStroke", { Color = Theme.Ink, Thickness = 3, Transparency = 0.2, Parent = t })
+	return t
+end
+
+-- ── tabs (Config/Market Tabs): square (user 2026-12-10: "no uicorners on it")
 local TAB_Y, TAB_H = 196, 72
 local BODY_Y = TAB_Y + TAB_H + 14
 local tabW = (1740 - GAP * (#Market.Tabs - 1)) / #Market.Tabs
@@ -210,13 +322,9 @@ for i, t in Market.Tabs do
 	local b = new("TextButton", {
 		Name = "Tab" .. t.Key, Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(x, TAB_Y), Size = UDim2.fromOffset(tabW, TAB_H),
 		BackgroundColor3 = rgb(30, 31, 35), BackgroundTransparency = 0.05, BorderSizePixel = 0, Parent = content,
-	}, {
-		new("UICorner", { CornerRadius = UDim.new(0, 6) }),
 	})
 	local stroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Theme.Text, Transparency = 0.9, Parent = b })
-	local holder = new("Frame", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.2, BorderSizePixel = 0, ClipsDescendants = true, Parent = b }, {
-		new("UICorner", { CornerRadius = UDim.new(0, 4) }),
-	})
+	local holder = new("Frame", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.2, BorderSizePixel = 0, ClipsDescendants = true, Parent = b })
 	tabIcon(t, holder)
 	local label = txt({ Text = t.Name, TextSize = 30, TextXAlignment = LEFT, Position = UDim2.fromOffset(78, 0), Size = UDim2.new(1, -86, 1, -4), Parent = b })
 	local bar = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -4), Size = UDim2.new(1, -16, 0, 6), BackgroundColor3 = GOLD, BorderSizePixel = 0, Visible = false, Parent = b })
@@ -256,17 +364,21 @@ local function body(key: string, wraps: boolean)
 	return sf
 end
 
--- ── FEATURED: big bundle cards
-local SIZES = { Hero = Vector2.new(INNER, 360), Wide = Vector2.new(1136, 340), Side = Vector2.new(INNER - 1136 - GAP, 340), Half = Vector2.new((INNER - GAP) / 2, 320) }
-local STYLE = {
-	Hero = { name = 80, pad = 34, strip = 40, stripW = 340, btn = Vector2.new(330, 72), gift = 104 },
-	Wide = { name = 64, pad = 28, strip = 38, stripW = 300, btn = Vector2.new(296, 66), gift = 96 },
-	Half = { name = 58, pad = 26, strip = 36, stripW = 284, btn = Vector2.new(276, 62), gift = 92 },
+-- ── the offer card
+local QUARTER = math.floor((INNER - 3 * GAP) / 4)
+local SIZES = {
+	Hero = Vector2.new(INNER, 360), Wide = Vector2.new(1136, 340), Side = Vector2.new(INNER - 1136 - GAP, 340), Half = Vector2.new((INNER - GAP) / 2, 320),
+	Tall = Vector2.new((INNER - GAP) / 2, 430), -- crates (room for the drops row)
 }
-STYLE.Side = STYLE.Half
+local STYLE = {
+	Hero = { name = 80, pad = 34, strip = 40, stripW = 340, btn = Vector2.new(330, 72), left = 104 },
+	Wide = { name = 64, pad = 28, strip = 38, stripW = 300, btn = Vector2.new(296, 66), left = 96 },
+	Half = { name = 58, pad = 26, strip = 36, stripW = 284, btn = Vector2.new(276, 62), left = 92 },
+}
+STYLE.Side, STYLE.Tall = STYLE.Half, STYLE.Half
 
--- the card's background: the bundle's picture, or a placeholder in its colour until the user makes one. Shades on top
--- either way keep the name, the strips and the price readable.
+-- the card's background: its picture, or a placeholder in its colour until the user makes one. Shades on top either way
+-- keep the name, the strips and the price readable.
 local function backdrop(card, color: Color3, image: string?, size: Vector2)
 	local cg = new("CanvasGroup", { Name = "Backdrop", Size = UDim2.fromScale(1, 1), BackgroundColor3 = CARD_BG, BorderSizePixel = 0, ZIndex = 1, Parent = card })
 	if image and image ~= "" then
@@ -289,7 +401,6 @@ local function backdrop(card, color: Color3, image: string?, size: Vector2)
 			})
 		end
 	end
-	-- shades: behind the name (left), the strips + price (right), along the bottom
 	new("Frame", { Name = "ShadeL", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BorderSizePixel = 0, Parent = cg }, {
 		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.3, 1), NumberSequenceKeypoint.new(1, 1) }) }),
 	})
@@ -303,9 +414,9 @@ local function backdrop(card, color: Color3, image: string?, size: Vector2)
 	return cg
 end
 
--- the struck-through old price + SALE % row, right-aligned to x (returns the row, its labels)
+-- the struck-through old price + SALE % row, right-aligned to x
 local function saleRow(parent, right: number, y: number, h: number)
-	local row = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(right, y), Size = UDim2.fromOffset(600, h), BackgroundTransparency = 1, ZIndex = 4, Parent = parent }, {
+	local row = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(right, y), Size = UDim2.fromOffset(600, h), BackgroundTransparency = 1, ZIndex = 4, Visible = false, Parent = parent }, {
 		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 	local sale = txt({ LayoutOrder = 1, TextSize = h * 0.92, TextColor3 = GOLD, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, h), ZIndex = 4, Parent = row })
@@ -316,111 +427,112 @@ local function saleRow(parent, right: number, y: number, h: number)
 	return row, sale, was
 end
 
-local cards = {} -- bundle key -> card record (draw + the gun turns)
-local cardRows = {} -- bundle key -> its row's y on the FEATURED page (SEE BUNDLE scrolls there)
-local giftFor -- (the picker, below)
-local openPicker, askConfirm
+-- a slanted price button: an icon (coin / robux / cash) + a number. Returns the button and set(text, on, iconKind)
+local function priceButton(parent, pos: UDim2, size: Vector2, z: number?)
+	local b, c, colour = Slant.button({ Position = pos, Size = UDim2.fromOffset(size.X, size.Y), Color = GREEN, Color2 = GREEN2, Slant = math.floor(size.Y * 0.3), Stripes = 3, ZIndex = z or 1, Parent = parent })
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = c })
+	local s = math.floor(size.Y * 0.52)
+	local zz = (z or 1) + 2
+	local ic = {
+		credits = Icons.coin(s, { LayoutOrder = 1, ZIndex = zz, Parent = c }),
+		robux = Icons.robux(s, nil, { LayoutOrder = 1, ZIndex = zz, Parent = c }),
+		cash = Icons.cash(s, { LayoutOrder = 1, ZIndex = zz, Parent = c }),
+	}
+	local label = txt({ LayoutOrder = 2, TextSize = math.floor(size.Y * 0.58), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, size.Y), ZIndex = zz, Parent = c })
+	new("UIStroke", { Color = Theme.Ink, Transparency = 0.55, Thickness = 1.5, Parent = label })
+	local function set(text: string, on: boolean, kind: string?, c1: Color3?, c2: Color3?)
+		label.Text = text
+		for k, f in ic do
+			f.Visible = k == kind
+		end
+		colour(c1 or (if on then GREEN else GREY), c2 or (if on then GREEN2 else GREY2))
+		b:SetAttribute("Disabled", (not on) or nil)
+	end
+	return b, set, label
+end
 
-local function bundleCard(parent, b, kind: string, order: number)
-	local size, st = SIZES[kind], STYLE[kind]
+-- the card. o = { kind, order, name, tag?, color, image?, lines = { { text, tick?, right?, rightColor? } }, art(card, pos,
+-- size)?, showArt?, price? (true = a price button), left? ("gift" | "text"), onBuy?, onLeft?, onClick? }
+local function offer(parent, o)
+	local size, st = SIZES[o.kind], STYLE[o.kind]
 	local w, h = size.X, size.Y
 	local card = new("TextButton", {
-		Name = "Bundle" .. b.Key, Text = "", AutoButtonColor = false, LayoutOrder = order, Size = UDim2.fromOffset(w, h),
+		Name = o.id or o.name, Text = "", AutoButtonColor = false, LayoutOrder = o.order or 0, Size = UDim2.fromOffset(w, h),
 		BackgroundColor3 = CARD_BG, BorderSizePixel = 0, ClipsDescendants = true, Parent = parent,
 	})
-	local stroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = b.Color, Transparency = 0.7, Thickness = 2, Parent = card })
-	local picture = b.Image and b.Image ~= ""
-	backdrop(card, b.Color, b.Image, size)
+	local stroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = o.color, Transparency = 0.7, Thickness = 2, Parent = card })
+	local picture = o.image and o.image ~= ""
+	backdrop(card, o.color, o.image, size)
 
-	-- the art: the showcase gun wearing the bundle's skins (hidden over a picture unless ShowGun)
-	local skins = {}
-	for _, item in b.Items do
-		local k = string.match(item, "^Skin:(.+)$")
-		if k then
-			table.insert(skins, k)
-		end
-	end
 	local stripX = w - st.pad - st.stripW
-	local vpPos = if kind == "Hero" then UDim2.fromOffset(w * 0.2, 8) else UDim2.fromOffset(16, 86)
-	local vpSize = if kind == "Hero" then UDim2.fromOffset(stripX - w * 0.2 - 10, h - 16) else UDim2.fromOffset(stripX - 30, h - 96)
-	local vp, model = gunView(card, vpPos, vpSize, skins[1])
-	local gloveVp = new("ViewportFrame", { Position = vpPos, Size = vpSize, BackgroundTransparency = 1, Visible = false, ZIndex = 3, Parent = card })
-	vp.Visible = not picture or b.ShowGun == true
+	local artPos = if o.kind == "Hero" then UDim2.fromOffset(w * 0.2, 8) else UDim2.fromOffset(16, 86)
+	local artSize = if o.kind == "Hero" then UDim2.fromOffset(stripX - w * 0.2 - 10, h - 16) else UDim2.fromOffset(stripX - 30, h - 96 - (o.artBottom or 0))
+	local rec = { card = card, stroke = stroke, picture = picture, w = w, h = h, st = st }
+	if o.art and (not picture or o.showArt) then
+		o.art(card, artPos, artSize, rec)
+	end
 
-	-- the name, huge, top-left; the small line under it
-	shadowed({ Text = b.Name, TextSize = st.name, TextXAlignment = LEFT, Position = UDim2.fromOffset(st.pad, st.pad * 0.5), Size = UDim2.fromOffset(w * 0.6, st.name * 1.1), ZIndex = 4, Parent = card })
-	local tag = shadowed({ TextSize = math.floor(st.name * 0.3), TextXAlignment = LEFT, Position = UDim2.fromOffset(st.pad + 3, st.pad * 0.5 + st.name * 1.08), Size = UDim2.fromOffset(w * 0.6, st.name * 0.36), ZIndex = 4, Parent = card })
+	shadowed({ Text = o.name, TextSize = st.name, TextXAlignment = LEFT, Position = UDim2.fromOffset(st.pad, st.pad * 0.5), Size = UDim2.fromOffset(w * 0.62, st.name * 1.1), ZIndex = 4, Parent = card })
+	rec.tag = shadowed({ Text = o.tag or "", TextSize = math.floor(st.name * 0.3), TextXAlignment = LEFT, Position = UDim2.fromOffset(st.pad + 3, st.pad * 0.5 + st.name * 1.08), Size = UDim2.fromOffset(w * 0.6, st.name * 0.36), ZIndex = 4, Parent = card })
 
-	-- price area, bottom right: SALE x% + the old price, the BUY button, GIFT left of it
+	-- price area, bottom right
 	local bw, bh = st.btn.X, st.btn.Y
 	local slant = math.floor(bh * 0.3)
 	local buyX, buyY = w - st.pad - bw, h - st.pad * 0.8 - bh
 	local saleH = math.floor(bh * 0.5)
-	local sale, saleLabel, wasLabel = saleRow(card, w - st.pad, buyY - saleH - 8, saleH)
-	local buy, buyContent, buyColour = Slant.button({ Name = "Buy", Position = UDim2.fromOffset(buyX, buyY), Size = UDim2.fromOffset(bw, bh), Color = GREEN, Color2 = GREEN2, Slant = slant, Stripes = 3, ZIndex = 5, Parent = card })
-	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = buyContent })
-	local buyCoin = Icons.coin(math.floor(bh * 0.52), { LayoutOrder = 1, ZIndex = 7, Parent = buyContent })
-	local buyText = txt({ LayoutOrder = 2, TextSize = math.floor(bh * 0.6), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, bh), ZIndex = 7, Parent = buyContent })
-	new("UIStroke", { Color = Theme.Ink, Transparency = 0.55, Thickness = 1.5, Parent = buyText })
-	local gw = st.gift
-	local gift, giftContent = Slant.button({ Name = "Gift", Position = UDim2.fromOffset(buyX - gw + slant - 6, buyY), Size = UDim2.fromOffset(gw, bh), Color = GOLD, Color2 = GOLD2, Slant = slant, ZIndex = 5, Parent = card })
-	Icons.gift(math.floor(bh * 0.6), GOLD:Lerp(GOLD2, 0.5), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 7, Parent = giftContent })
+	rec.sale, rec.saleLabel, rec.wasLabel = saleRow(card, w - st.pad, buyY - saleH - 8, saleH)
+	if o.price then
+		rec.buy, rec.set = priceButton(card, UDim2.fromOffset(buyX, buyY), Vector2.new(bw, bh), 5)
+		rec.buy.Name = "Buy"
+		rec.buy.Activated:Connect(function()
+			if o.onBuy then
+				o.onBuy(rec)
+			end
+		end)
+	end
+	if o.left then
+		local lw = if o.left == "gift" then st.left else math.floor(bw * 0.62)
+		local b, c, colour = Slant.button({ Name = if o.left == "gift" then "Gift" else "Left", Position = UDim2.fromOffset(buyX - lw + slant - 6, buyY), Size = UDim2.fromOffset(lw, bh), Color = GOLD, Color2 = GOLD2, Slant = slant, ZIndex = 5, Parent = card })
+		if o.left == "gift" then
+			Icons.gift(math.floor(bh * 0.6), GOLD:Lerp(GOLD2, 0.5), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 7, Parent = c })
+		else
+			rec.leftText = txt({ TextSize = math.floor(bh * 0.46), TextColor3 = Theme.Ink, Size = UDim2.fromScale(1, 1), ZIndex = 7, Parent = c })
+		end
+		rec.left, rec.leftColour = b, colour
+		b.Activated:Connect(function()
+			if o.onLeft then
+				o.onLeft(rec)
+			end
+		end)
+	end
 
-	-- what's inside: dark strips stacked up from the price, one item each (a rarity tick + name + kind)
+	-- strips stacked up from the price
 	local stripH = st.strip
-	local strips = {}
-	local top = buyY - saleH - 14 - #b.Items * (stripH + 5)
-	for i, item in b.Items do
-		local name, kindT, rar = itemInfo(item)
+	rec.strips = {}
+	local top = buyY - saleH - 14 - #o.lines * (stripH + 5)
+	for i, line in o.lines do
 		local s = new("TextButton", {
-			Name = "Item" .. i, Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(stripX, top + (i - 1) * (stripH + 5)), Size = UDim2.fromOffset(st.stripW, stripH),
+			Name = "Line" .. i, Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(stripX, top + (i - 1) * (stripH + 5)), Size = UDim2.fromOffset(st.stripW, stripH),
 			BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = 4, Parent = card,
 		})
-		new("Frame", { Size = UDim2.new(0, 5, 1, 0), BackgroundColor3 = if rar then rar.Color else Theme.Khaki, BorderSizePixel = 0, ZIndex = 4, Parent = s })
-		txt({ Text = name .. " " .. kindT, TextSize = math.floor(stripH * 0.52), TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(18, 0), Size = UDim2.new(1, -110, 1, 0), ZIndex = 4, Parent = s })
-		if rar then
-			txt({ Text = rar.Name, FontFace = Theme.Body, TextSize = math.floor(stripH * 0.36), TextColor3 = rar.Color, TextXAlignment = RIGHT, Position = UDim2.new(1, -100, 0, 0), Size = UDim2.new(0, 88, 1, 0), ZIndex = 4, Parent = s })
+		new("Frame", { Size = UDim2.new(0, 5, 1, 0), BackgroundColor3 = line.tick or o.color, BorderSizePixel = 0, ZIndex = 4, Parent = s })
+		local main = txt({ Text = line.text, TextSize = math.floor(stripH * 0.52), TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(18, 0), Size = UDim2.new(1, if line.right then -110 else -26, 1, 0), ZIndex = 4, Parent = s })
+		local right
+		if line.right then
+			right = txt({ Text = line.right, FontFace = Theme.Body, TextSize = math.floor(stripH * 0.4), TextColor3 = line.rightColor or Theme.Dim, TextXAlignment = RIGHT, Position = UDim2.new(1, -100, 0, 0), Size = UDim2.new(0, 88, 1, 0), ZIndex = 4, Parent = s })
 		end
-		strips[item] = s
-	end
-
-	local rec = {
-		b = b, kind = kind, card = card, stroke = stroke, vp = vp, gloveVp = gloveVp, model = model, base = model and model:GetPivot() or CFrame.identity,
-		skins = skins, idx = 1, at = 2.6 + order * 0.7, t = order, tag = tag, sale = sale, saleLabel = saleLabel, wasLabel = wasLabel,
-		buy = buy, buyCoin = buyCoin, buyText = buyText, buyColour = buyColour, gift = gift, strips = strips, picture = picture,
-	}
-	cards[b.Key] = rec
-
-	-- an item clicked: on the gun at once (or the glove), the turns paused for PAUSE s
-	local function show(item: string)
-		local kindI, key = string.match(item, "^(%a+):(.+)$")
-		if picture and b.ShowGun ~= true then
-			return
-		end
-		if kindI == "Skin" and model then
-			vp.Visible, gloveVp.Visible = true, false
-			Skin.apply(model, key)
-			rec.idx = table.find(skins, key) or rec.idx
-		elseif kindI == "Glove" and Market.GloveByKey[key] then
-			rec.glove = GlovePreview.show(gloveVp, Market.GloveByKey[key], 0.22)
-			rec.gloveBase = rec.glove and rec.glove:GetPivot() or CFrame.identity
-			vp.Visible, gloveVp.Visible = false, true
-		end
-		rec.at = PAUSE
-		for it, s in strips do
-			s.BackgroundTransparency = if it == item then 0.05 else 0.3
-		end
-	end
-	rec.show = show
-	for item, s in strips do
+		rec.strips[i] = { s = s, main = main, right = right, line = line }
 		s.MouseEnter:Connect(function()
 			Sfx.play("MenuHover")
 		end)
 		s.Activated:Connect(function()
-			Sfx.play("MenuClick")
-			show(item)
+			if o.onLine then
+				Sfx.play("MenuClick")
+				o.onLine(rec, i)
+			end
 		end)
 	end
+
 	card.MouseEnter:Connect(function()
 		TweenService:Create(stroke, Theme.Quick, { Transparency = 0.1 }):Play()
 	end)
@@ -428,123 +540,47 @@ local function bundleCard(parent, b, kind: string, order: number)
 		TweenService:Create(stroke, Theme.Quick, { Transparency = 0.7 }):Play()
 	end)
 	card.Activated:Connect(function()
-		Sfx.play("MenuClick")
-		BundleRoom.open(b)
-	end)
-	buy.Activated:Connect(function()
-		if ownsAll(b, ownedSet()) then
-			return
+		if o.onClick then
+			Sfx.play("MenuClick")
+			o.onClick(rec)
 		end
-		if buy:GetAttribute("Disabled") then
-			status("NOT ENOUGH CREDITS  ·  GET MORE ON THE CREDITS TAB", true)
-			return
-		end
-		Sfx.play("MenuClick")
-		askConfirm(b, true)
 	end)
-	gift.Activated:Connect(function()
-		Sfx.play("MenuClick")
-		openPicker(b)
-	end)
-	return card
+	return rec
 end
 
--- the free reward (Config/Market Free): centred title, what you get, a CLAIM bar along the bottom
-local free
-local function freeCard(parent, kind: string, order: number)
-	local size = SIZES[kind]
-	local w, h = size.X, size.Y
-	local f = Market.Free
-	local card = new("Frame", { Name = "Free", LayoutOrder = order, Size = UDim2.fromOffset(w, h), BackgroundColor3 = CARD_BG, BorderSizePixel = 0, ClipsDescendants = true, Parent = parent })
-	new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = GOLD, Transparency = 0.6, Thickness = 2, Parent = card })
-	backdrop(card, CREDIT, f.Image, size)
-	shadowed({ Text = f.Name, TextSize = 56, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 62), ZIndex = 4, Parent = card })
-	local kindF, n = string.match(f.Item, "^(%a+):(.+)$")
-	local what = if kindF == "Credits" then "+" .. n .. " CREDITS" elseif kindF == "Money" then "+$" .. n elseif kindF == "Boost" then n .. " MIN 2x XP" else f.Item
-	shadowed({ Text = what, TextSize = 24, Position = UDim2.fromOffset(0, 84), Size = UDim2.new(1, 0, 0, 28), ZIndex = 4, Parent = card })
-	if not (f.Image and f.Image ~= "") then
-		-- placeholder art: a small pile of Credits
-		for i, p in { { -46, 14, 58 }, { 40, 18, 54 }, { -4, -8, 74 } } do
-			Icons.coin(p[3], { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, p[1], 0, 190 + p[2]), ZIndex = 3 + (if i == 3 then 1 else 0), Parent = card })
-		end
-	end
-	local bar = new("TextButton", {
-		Name = "Claim", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 62),
-		BackgroundColor3 = GOLD, BorderSizePixel = 0, ZIndex = 5, Parent = card,
-	}, {
-		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), rgb(220, 200, 170)) }),
-	})
-	local label = txt({ Text = "CLAIM", TextSize = 34, TextColor3 = Theme.Ink, Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = bar })
-	bar.MouseEnter:Connect(function()
-		Sfx.play("MenuHover")
-	end)
-	bar.Activated:Connect(function()
-		if bar:GetAttribute("Disabled") then
-			return
-		end
-		Sfx.play("MenuClick")
-		Net.fire("Market", "free")
-	end)
-	free = { bar = bar, label = label }
-	return card
-end
-
--- lay the FEATURED cards into rows, left to right (a card that doesn't fit starts a new row)
-local featuredBody = body("FEATURED", false)
-do
+-- lay cards into rows, left to right (a card that doesn't fit starts a new row). entries = { { kind, build(row, order) } }
+local function pack(sf, entries)
 	local row, used, rowH, y, n = nil, 0, 0, 2, 0
-	for i, e in Market.Featured do
-		local b = e.Bundle and Market.BundleByKey[e.Bundle]
-		local kind = if SIZES[e.Card] then e.Card else "Half"
-		if not b and not e.Free then
-			continue
-		end
-		local wNeed = SIZES[kind].X
+	local at = {}
+	for i, e in entries do
+		local wNeed = SIZES[e.kind].X
 		if not row or used + (if used > 0 then GAP else 0) + wNeed > INNER + 1 then
 			if row then
 				y += rowH + GAP
 			end
 			n += 1
-			row = new("Frame", { Name = "Row" .. n, LayoutOrder = n, Size = UDim2.fromOffset(INNER, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = featuredBody }, {
+			row = new("Frame", { Name = "Row" .. n, LayoutOrder = n, Size = UDim2.fromOffset(INNER, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = sf }, {
 				new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, GAP), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
 			used, rowH = 0, 0
 		end
 		used += (if used > 0 then GAP else 0) + wNeed
-		rowH = math.max(rowH, SIZES[kind].Y)
-		if e.Free then
-			freeCard(row, kind, i)
-		else
-			bundleCard(row, b, kind, i)
-			cardRows[b.Key] = y
-		end
+		rowH = math.max(rowH, SIZES[e.kind].Y)
+		e.build(row, i)
+		at[i] = y
 	end
+	return at
 end
 
--- ── the other tabs: cards that wrap into rows
-local function card(parent, order, w)
-	return W.panel({ LayoutOrder = order, Size = UDim2.fromOffset(w, 214), Parent = parent })
+-- a section title across the page (GLOVES)
+local function header(parent, text: string, order: number)
+	local f = new("Frame", { LayoutOrder = order, Size = UDim2.fromOffset(INNER, 40), BackgroundTransparency = 1, Parent = parent })
+	txt({ Text = text, TextSize = 28, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(4, 6), Size = UDim2.fromOffset(600, 32), Parent = f })
+	new("Frame", { Position = UDim2.fromOffset(4, 38), Size = UDim2.fromOffset(84, 3), BackgroundColor3 = GOLD, BorderSizePixel = 0, Parent = f })
+	return f
 end
 
--- a green slanted price button with an icon (Credits coin / Robux) and a number
-local function priceButton(parent, pos: UDim2, size: Vector2, robux: boolean)
-	local b, c, colour = Slant.button({ Position = pos, Size = UDim2.fromOffset(size.X, size.Y), Color = GREEN, Color2 = GREEN2, Slant = math.floor(size.Y * 0.3), Stripes = 3, Parent = parent })
-	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = c })
-	local ic = if robux then Icons.robux(math.floor(size.Y * 0.5), nil, { LayoutOrder = 1, ZIndex = 3, Parent = c }) else Icons.coin(math.floor(size.Y * 0.5), { LayoutOrder = 1, ZIndex = 3, Parent = c })
-	local label = txt({ LayoutOrder = 2, TextSize = math.floor(size.Y * 0.56), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, size.Y), ZIndex = 3, Parent = c })
-	new("UIStroke", { Color = Theme.Ink, Transparency = 0.55, Thickness = 1.5, Parent = label })
-	return b, label, colour, ic
-end
-
--- a price button's look: green to buy, grey when owned / can't afford (text = what it says)
-local function priceLook(colour, ic, label, text: string, on: boolean, showIcon: boolean)
-	colour(if on then GREEN else GREY, if on then GREEN2 else GREY2)
-	label.Text = text
-	ic.Visible = showIcon
-end
-
--- the CONFIRM popup + the gift picker: a layer over the whole page (the dim behind, the popup in a fitted 1920x1080
--- frame on top; before, the dim sat over the popup too and the whole screen went dark)
+-- ── popups: a layer over the whole page (the dim behind, the popup in a fitted 1920x1080 frame on top)
 local function overlay(name: string)
 	local layer = new("Frame", { Name = name, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 50, Parent = page })
 	new("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 1, Parent = layer })
@@ -553,35 +589,43 @@ local function overlay(name: string)
 	return layer, fitBox
 end
 
+-- CONFIRM: a title, a line, one slanted price button per way to pay (Credits / Robux / $), CANCEL
 local confirmLayer, confirmBox = overlay("ConfirmLayer")
-local confirm = W.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(640, 300), BackgroundColor3 = rgb(30, 31, 35), BackgroundTransparency = 0, Parent = confirmBox })
+local confirm = W.panel({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(700, 340), BackgroundColor3 = rgb(30, 31, 35), BackgroundTransparency = 0, Parent = confirmBox })
 local confirmBar = new("Frame", { Size = UDim2.new(1, 0, 0, 6), BorderSizePixel = 0, Parent = confirm })
-local confirmTitle = txt({ TextSize = 44, Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 52), Parent = confirm })
-local confirmLine = txt({ FontFace = Theme.Body, TextSize = 24, TextColor3 = Theme.Dim, Position = UDim2.fromOffset(0, 100), Size = UDim2.new(1, 0, 0, 60), TextWrapped = true, Parent = confirm })
-local yes = W.button({ Text = "CONFIRM", Primary = true, TextSize = 28, Position = UDim2.fromOffset(40, 196), Size = UDim2.fromOffset(270, 60), Parent = confirm })
-local no = W.button({ Text = "CANCEL", TextSize = 28, Position = UDim2.fromOffset(330, 196), Size = UDim2.fromOffset(270, 60), Parent = confirm })
-local confirming
--- c = a crate, or a bundle (bundle = true)
-askConfirm = function(c, bundle: boolean?)
-	confirming = { c = c, bundle = bundle }
-	confirmBar.BackgroundColor3 = c.Color
-	confirmTitle.Text = "BUY " .. c.Name .. (if bundle then " BUNDLE?" else "?")
-	confirmLine.Text = if bundle
-		then commas(c.Credits) .. " Credits for all " .. #c.Items .. " items. You have " .. commas(player:GetAttribute("Credits") or 0) .. "."
-		else commas(c.Credits) .. " Credits. It goes in your crates: open it any time. You have " .. commas(player:GetAttribute("Credits") or 0) .. "."
+local confirmTitle = txt({ TextSize = 44, Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 52), Parent = confirm })
+local confirmLine = txt({ FontFace = Theme.Body, TextSize = 24, TextColor3 = Theme.Dim, Position = UDim2.fromOffset(30, 90), Size = UDim2.new(1, -60, 0, 60), TextWrapped = true, Parent = confirm })
+local confirmPay = new("Frame", { Name = "Pay", Position = UDim2.fromOffset(0, 168), Size = UDim2.new(1, 0, 0, 70), BackgroundTransparency = 1, Parent = confirm })
+local no = W.button({ Text = "CANCEL", TextSize = 26, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 262), Size = UDim2.fromOffset(240, 52), Parent = confirm })
+
+-- ways = { { kind = "credits"|"robux"|"cash", text, on, why, fn } }
+local function ask(title: string, line: string, color: Color3, ways)
+	confirmPay:ClearAllChildren()
+	confirmBar.BackgroundColor3 = color
+	confirmTitle.Text = title
+	confirmLine.Text = line
+	local bw, gap = 280, 30
+	local x0 = (700 - (#ways * bw + (#ways - 1) * gap)) / 2
+	for i, way in ways do
+		local b, set = priceButton(confirmPay, UDim2.fromOffset(x0 + (i - 1) * (bw + gap), 0), Vector2.new(bw, 66))
+		b.Name = "Pay" .. way.kind
+		set(way.text, way.on ~= false, way.kind)
+		b.Activated:Connect(function()
+			if b:GetAttribute("Disabled") then
+				if way.why then
+					status(way.why, true)
+				end
+				return
+			end
+			Sfx.play("MenuClick")
+			confirmLayer.Visible = false
+			way.fn()
+		end)
+	end
 	confirmLayer.Visible = true
 end
-yes.Activated:Connect(function()
-	if confirming then
-		Sfx.play("MenuClick")
-		Net.fire("Market", if confirming.bundle then "bundle" else "buyCrate", confirming.c.Key)
-	end
-	confirming = nil
-	confirmLayer.Visible = false
-end)
 no.Activated:Connect(function()
 	Sfx.play("MenuHover")
-	confirming = nil
 	confirmLayer.Visible = false
 end)
 
@@ -600,6 +644,7 @@ local pickList = new("ScrollingFrame", {
 })
 local pickEmpty = txt({ FontFace = Theme.Body, TextSize = 24, TextColor3 = Theme.Dim, Text = "No one else is in this server yet.", Position = UDim2.fromOffset(40, 290), Size = UDim2.fromOffset(640, 40), Parent = pick })
 local pickCancel = W.button({ Text = "CANCEL", TextSize = 28, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 508), Size = UDim2.fromOffset(270, 60), Parent = pick })
+local giftFor
 
 local function devSelf(): boolean
 	return RunService:IsStudio() and workspace:GetAttribute("DevGiftSelf") == true
@@ -648,11 +693,11 @@ local function fillPicker()
 	pickEmpty.Visible = n == 0
 end
 
-openPicker = function(b)
+local function openPicker(b)
 	giftFor = b
 	pickBar.BackgroundColor3 = b.Color
 	pickTitle.Text = "GIFT THE " .. b.Name .. " BUNDLE"
-	pickLine.Text = "Pick a player in this server. They get all " .. #b.Items .. " items; Roblox asks you to confirm R$ " .. b.Gift.Robux .. "."
+	pickLine.Text = "Pick a player in this server. They get all " .. #b.Items .. " items; Roblox asks you to confirm R$ " .. b.Robux.Price .. "."
 	fillPicker()
 	pickLayer.Visible = true
 end
@@ -677,172 +722,519 @@ local function crateCount(key)
 	return 0
 end
 
--- CRATES: name, price, the odds (a Roblox rule for paid random items), OPEN (xN) + BUY
-local crateList = body("CRATES", true)
-local crateButtons = {}
-for i, c in Market.Crates do
-	local f = card(crateList, i, 620)
-	new("Frame", { Size = UDim2.new(1, 0, 0, 5), BackgroundColor3 = c.Color, BorderSizePixel = 0, Parent = f })
-	Icons.crate(56, c.Color, { Position = UDim2.fromOffset(536, 14), Parent = f })
-	txt({ Text = c.Name, TextSize = 40, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 16), Size = UDim2.fromOffset(400, 46), Parent = f })
-	local parts = {}
-	for _, o in c.Odds do
-		local r = SkinCfg.Rarities[o[1]]
-		table.insert(parts, ('<font color="#%s">%s %d%%</font>'):format(r.Color:ToHex(), r.Name, o[2]))
-	end
-	txt({ Text = "DROP ODDS", FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 70), Size = UDim2.fromOffset(300, 22), Parent = f })
-	local oddsRow = new("Frame", { Position = UDim2.fromOffset(24, 96), Size = UDim2.fromOffset(572, 46), BackgroundTransparency = 1, Parent = f }, {
-		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 22), SortOrder = Enum.SortOrder.LayoutOrder, Wraps = true }),
-	})
-	for k, ptxt in parts do
-		txt({ Text = ptxt, RichText = true, FontFace = Theme.Body, TextSize = 21, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), LayoutOrder = k, Parent = oddsRow })
-	end
-	-- OPEN (the crates you own) and BUY side by side; BUY asks to CONFIRM first
-	local open, openL = W.button({ Text = "OPEN", Primary = true, TextSize = 26, Position = UDim2.fromOffset(24, 150), Size = UDim2.fromOffset(276, 48), Parent = f })
-	local buyB, buyL, buyC, buyI = priceButton(f, UDim2.fromOffset(318, 148), Vector2.new(278, 52), false)
-	crateButtons[c.Key] = { open = open, openL = openL, buy = buyB, label = buyL, colour = buyC, ic = buyI }
-	open.Activated:Connect(function()
-		if open:GetAttribute("Disabled") then
-			status("BUY A " .. c.Name .. " FIRST", true)
-			return
-		end
-		Sfx.play("MenuClick")
-		CrateRoom.open(c)
-	end)
-	buyB.Activated:Connect(function()
-		if buyB:GetAttribute("Disabled") then
-			status("NOT ENOUGH CREDITS", true)
-			return
-		end
-		Sfx.play("MenuClick")
-		askConfirm(c)
-	end)
-end
+-- ── FEATURED
+local refresh = {} -- fn(set, credits) per card, run by draw()
+local cards = {} -- bundle key -> its card (the skin turns, SEE BUNDLE)
+local cardRows = {} -- bundle key -> its row's y on the FEATURED page
 
--- GLOVES: swatch, name, BUY / WEAR / WORN. Bundle-only gloves come FIRST, grouped by bundle (in Config order), with a
--- BUNDLE tag in the bundle's colour; SEE BUNDLE jumps to that bundle's card with the glove on show (user 2026-12-03:
--- "display bundle only at the very start of the list ... gives players more exposure to it"). The rest follow.
-local gloveList = body("GLOVES", true)
-local gloveCards = {}
-local BUNDLE_AT = {}
-for i, bd in Market.Bundles do
-	BUNDLE_AT[bd.Key] = i
-end
-local jumpToBundle
-for gi, g in Market.Gloves do
-	local bkey = Market.BundleOnly["Glove:" .. g.Key]
-	local bd = bkey and Market.BundleByKey[bkey]
-	local order = if bd then BUNDLE_AT[bkey] * 100 + (table.find(bd.Items, "Glove:" .. g.Key) or 0) else 10000 + gi
-	local f = card(gloveList, order, 220)
-	-- the glove itself in its skin, lying across the card, back of the hand up (UI/GlovePreview: same framing for all)
-	local sw = new("ViewportFrame", {
-		Position = UDim2.fromOffset(16, 16), Size = UDim2.fromOffset(188, 86), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.2,
-		BorderSizePixel = 0, Parent = f,
-	}, {
-		new("UICorner", { CornerRadius = UDim.new(0, 4) }),
-	})
-	GlovePreview.show(sw, g, 0.16)
-	local rar = SkinCfg.Rarities[g.Rarity or ""]
-	if rar then
-		new("Frame", { Position = UDim2.fromOffset(16, 100), Size = UDim2.fromOffset(188, 3), BackgroundColor3 = rar.Color, BorderSizePixel = 0, Parent = f })
-		txt({ Text = rar.Name .. (if g.Pattern then "  ·  " .. g.Pattern else ""), FontFace = Theme.Body, TextSize = 13, TextColor3 = rar.Color, TextXAlignment = LEFT, Position = UDim2.fromOffset(22, 18), Size = UDim2.fromOffset(180, 16), Parent = f })
+local function bundleCard(row, b, kind: string, order: number)
+	local skins = {}
+	for _, item in b.Items do
+		local k = string.match(item, "^Skin:(.+)$")
+		if k then
+			table.insert(skins, k)
+		end
 	end
-	txt({ Text = g.Name, TextSize = 24, TextXAlignment = LEFT, Position = UDim2.fromOffset(16, 106), Size = UDim2.fromOffset(188, 30), Parent = f })
-	local sub = txt({ FontFace = Theme.Body, TextSize = 17, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(16, 134), Size = UDim2.fromOffset(188, 22), Parent = f })
-	if bd then
-		local tagBg = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(204, 111), Size = UDim2.fromOffset(66, 20), BackgroundColor3 = bd.Color, BorderSizePixel = 0, Parent = f })
-		txt({ Text = "BUNDLE", TextSize = 14, TextColor3 = Theme.Ink, Size = UDim2.fromScale(1, 1), Parent = tagBg })
+	local lines = {}
+	for _, item in b.Items do
+		local name, kindT, rar = itemInfo(item)
+		table.insert(lines, { text = name .. " " .. kindT, tick = if rar then rar.Color else Theme.Khaki, right = rar and rar.Name, rightColor = rar and rar.Color, item = item })
 	end
-	local b, label = W.button({ Text = "", TextSize = 20, Position = UDim2.fromOffset(16, 162), Size = UDim2.fromOffset(188, 38), Parent = f })
-	gloveCards[g.Key] = { g = g, sub = sub, b = b, label = label, bundle = bkey }
-	b.Activated:Connect(function()
-		local owned = g.Credits == 0 or ownedSet()["Glove:" .. g.Key]
-		if bkey and not owned then
+	local rec
+	rec = offer(row, {
+		id = "Bundle" .. b.Key, kind = kind, order = order, name = b.Name, color = b.Color, image = b.Image, showArt = b.ShowGun, lines = lines, price = true, left = "gift",
+		art = function(card, pos, size, r)
+			r.vp, r.model = gunView(card, pos, size, skins[1])
+			r.base = r.model and r.model:GetPivot() or CFrame.identity
+			r.gloveVp = new("ViewportFrame", { Position = pos, Size = size, BackgroundTransparency = 1, Visible = false, ZIndex = 3, Parent = card })
+		end,
+		onBuy = function()
+			local set = ownedSet()
+			if ownsAll(b, set) or os.time() > b.Until then
+				return
+			end
+			local credits = player:GetAttribute("Credits") or 0
+			local ways = { { kind = "credits", text = commas(b.Credits), on = credits >= b.Credits, why = "NOT ENOUGH CREDITS", fn = function()
+				Net.fire("Market", "bundle", b.Key)
+			end } }
+			if b.Robux then
+				table.insert(ways, { kind = "robux", text = tostring(b.Robux.Price), fn = function()
+					status("CONFIRM IN THE ROBLOX PROMPT")
+					Net.fire("Market", "bundleRobux", b.Key)
+				end })
+			end
 			Sfx.play("MenuClick")
-			jumpToBundle(bkey, "Glove:" .. g.Key)
+			ask("BUY THE " .. b.Name .. " BUNDLE?", "All " .. #b.Items .. " items, yours to keep. Pay with Credits (you have " .. commas(credits) .. ") or Robux.", b.Color, ways)
+		end,
+		onLeft = function()
+			Sfx.play("MenuClick")
+			openPicker(b)
+		end,
+		onClick = function()
+			BundleRoom.open(b)
+		end,
+		onLine = function(r, i)
+			r.show(lines[i].item)
+		end,
+	})
+	rec.b, rec.skins, rec.idx, rec.at, rec.t = b, skins, 1, 2.6 + order * 0.7, order
+	-- an item clicked: on the gun at once (or the glove), the turns paused for PAUSE s
+	function rec.show(item: string)
+		if not rec.vp then
 			return
 		end
-		if b:GetAttribute("Disabled") then
-			return
+		local kindI, key = string.match(item, "^(%a+):(.+)$")
+		if kindI == "Skin" and rec.model then
+			rec.vp.Visible, rec.gloveVp.Visible = true, false
+			Skin.apply(rec.model, key)
+			rec.idx = table.find(skins, key) or rec.idx
+		elseif kindI == "Glove" and Market.GloveByKey[key] then
+			rec.glove = GlovePreview.show(rec.gloveVp, Market.GloveByKey[key], 0.22)
+			rec.gloveBase = rec.glove and rec.glove:GetPivot() or CFrame.identity
+			rec.vp.Visible, rec.gloveVp.Visible = false, true
 		end
-		Sfx.play("MenuClick")
-		Net.fire("Market", owned and "wearGlove" or "glove", g.Key)
-	end)
-end
-
--- XP + PASS: 2x XP pass, 1-hour boost, battle pass premium (Robux). Finishers are COMING SOON at the end.
-local boostList = body("BOOSTS", true)
-local function robuxCard(order2, name, blurb, robux, action)
-	local f = card(boostList, order2, 420)
-	txt({ Text = name, TextSize = 36, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 18), Size = UDim2.fromOffset(372, 42), Parent = f })
-	local sub = txt({ Text = blurb, FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 66), Size = UDim2.fromOffset(372, 60), TextWrapped = true, Parent = f })
-	local b, label, colour, ic = priceButton(f, UDim2.fromOffset(24, 146), Vector2.new(240, 52), true)
-	label.Text = tostring(robux)
-	b.Activated:Connect(function()
-		if b:GetAttribute("Disabled") then
-			return
+		rec.at = PAUSE
+		for _, s in rec.strips do
+			s.s.BackgroundTransparency = if s.line.item == item then 0.05 else 0.3
 		end
-		Sfx.play("MenuClick")
-		Net.fire("Market", action)
-	end)
-	return b, label, sub, colour, ic
-end
-local xpPassB, xpPassL, _, xpPassC, xpPassI = robuxCard(1, Market.XPPass.Name, Market.XPPass.Blurb, Market.XPPass.Robux, "xpPass")
-local _, _, boostSub = robuxCard(2, Market.XPBoost.Name, Market.XPBoost.Blurb, Market.XPBoost.Robux, "xpBoost")
-local premB, premL, _, premC, premI = robuxCard(3, "BATTLE PASS", "Season " .. Market.Pass.Season .. " · " .. Market.Pass.Name .. ": every premium tier reward.", Market.Pass.Premium.Robux, "premium")
-for i, fz in Market.Finishers do
-	local f = card(boostList, 10 + i, 330)
-	txt({ Text = fz.Name .. " FINISHER", TextSize = 32, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 20), Size = UDim2.fromOffset(280, 40), Parent = f })
-	txt({ Text = fz.Blurb, FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 68), Size = UDim2.fromOffset(280, 52), TextWrapped = true, Parent = f })
-	txt({ Text = "COMING SOON", TextSize = 24, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 160), Size = UDim2.fromOffset(280, 30), Parent = f })
-end
-
--- CREDITS: Robux packs
-local packList = body("CREDITS", true)
-for i, pk in Market.CreditPacks do
-	local f = card(packList, i, 330)
-	Icons.coin(64, { Position = UDim2.fromOffset(242, 20), Parent = f })
-	txt({ Text = commas(pk.Credits), TextSize = 56, TextColor3 = CREDIT, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 14), Size = UDim2.fromOffset(220, 64), Parent = f })
-	txt({ Text = "CREDITS", TextSize = 22, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(26, 78), Size = UDim2.fromOffset(280, 26), Parent = f })
-	if pk.Bonus > 0 then
-		txt({ Text = "+" .. commas(pk.Bonus) .. " BONUS", TextSize = 22, TextColor3 = GOLD, TextXAlignment = LEFT, Position = UDim2.fromOffset(26, 108), Size = UDim2.fromOffset(280, 26), Parent = f })
 	end
-	local b, label = priceButton(f, UDim2.fromOffset(24, 146), Vector2.new(240, 52), true)
-	label.Text = tostring(pk.Robux)
+	cards[b.Key] = rec
+	table.insert(refresh, function(set)
+		local own = ownsAll(b, set)
+		local pct = Market.salePct(b)
+		local gone = os.time() > b.Until
+		rec.tag.Text = b.Tag or ("ENDS IN " .. timeLeft(b.Until))
+		rec.sale.Visible = pct > 0 and not own
+		rec.saleLabel.Text = "SALE " .. pct .. "%"
+		rec.wasLabel.Text = commas(b.Was or 0)
+		-- (green even short of Credits: Robux is the other way to pay)
+		rec.set(if own then "OWNED" elseif gone then "GONE" else commas(b.Credits), not own and not gone, if own or gone then nil else "credits")
+		rec.left.Visible = b.Robux ~= nil and not gone
+	end)
+end
+
+-- a Customise item for $ (Config/Shop, Services/Shop "buy")
+local function itemCard(row, e, kind: string, order: number)
+	local it = ITEM[e.Item]
+	local lines = {}
+	for _, l in e.Lines or { it.Blurb } do
+		table.insert(lines, { text = l })
+	end
+	local color = e.Color or GOLD
+	local rec = offer(row, {
+		id = "Item" .. it.Key, kind = kind, order = order, name = it.Name, tag = e.Tag, color = color, image = e.Image, lines = lines, price = true,
+		art = function(card, pos, size)
+			itemView(card, pos, size, it.Key)
+		end,
+		onBuy = function()
+			if ownedSet()[it.Key] then
+				return
+			end
+			local money = player:GetAttribute("Money") or 0
+			Sfx.play("MenuClick")
+			ask("BUY THE " .. it.Name .. "?", it.Blurb .. " You have $" .. commas(money) .. ".", color, {
+				{ kind = "cash", text = commas(it.Price), on = money >= it.Price, why = "NOT ENOUGH MONEY", fn = function()
+					Net.fire("Shop", "buy", { it.Key })
+				end },
+			})
+		end,
+	})
+	table.insert(refresh, function(set)
+		local own = set[it.Key] == true
+		rec.set(if own then "OWNED" else commas(it.Price), not own, if own then nil else "cash")
+	end)
+end
+
+-- the free reward (Config/Market Free): centred title, what you get, a CLAIM bar along the bottom
+local function freeCard(row, kind: string, order: number)
+	local size = SIZES[kind]
+	local f = Market.Free
+	local card = new("Frame", { Name = "Free", LayoutOrder = order, Size = UDim2.fromOffset(size.X, size.Y), BackgroundColor3 = CARD_BG, BorderSizePixel = 0, ClipsDescendants = true, Parent = row })
+	new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = GOLD, Transparency = 0.6, Thickness = 2, Parent = card })
+	backdrop(card, CREDIT, f.Image, size)
+	shadowed({ Text = f.Name, TextSize = 56, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 62), ZIndex = 4, Parent = card })
+	local kindF, n = string.match(f.Item, "^(%a+):(.+)$")
+	local what = if kindF == "Credits" then "+" .. n .. " CREDITS" elseif kindF == "Money" then "+$" .. n elseif kindF == "Boost" then n .. " MIN 2x XP" else f.Item
+	shadowed({ Text = what, TextSize = 24, Position = UDim2.fromOffset(0, 84), Size = UDim2.new(1, 0, 0, 28), ZIndex = 4, Parent = card })
+	if not (f.Image and f.Image ~= "") then
+		for i, p in { { -46, 14, 58 }, { 40, 18, 54 }, { -4, -8, 74 } } do
+			Icons.coin(p[3], { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, p[1], 0, 190 + p[2]), ZIndex = 3 + (if i == 3 then 1 else 0), Parent = card })
+		end
+	end
+	local bar = new("TextButton", {
+		Name = "Claim", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 62),
+		BackgroundColor3 = GOLD, BorderSizePixel = 0, ZIndex = 5, Parent = card,
+	}, {
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), rgb(220, 200, 170)) }),
+	})
+	local label = txt({ Text = "CLAIM", TextSize = 34, TextColor3 = Theme.Ink, Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = bar })
+	bar.MouseEnter:Connect(function()
+		Sfx.play("MenuHover")
+	end)
+	bar.Activated:Connect(function()
+		if bar:GetAttribute("Disabled") then
+			return
+		end
+		Sfx.play("MenuClick")
+		Net.fire("Market", "free")
+	end)
+	table.insert(refresh, function()
+		local period = os.time() // f.Every
+		local claimed = (player:GetAttribute("FreeDay") or 0) >= period
+		local left = (period + 1) * f.Every - os.time()
+		label.Text = if claimed then ("BACK IN %dH %dM"):format(left // 3600, (left % 3600) // 60) else "CLAIM"
+		label.TextColor3 = if claimed then Theme.Dim else Theme.Ink
+		bar.BackgroundColor3 = if claimed then GREY2 else GOLD
+		bar:SetAttribute("Disabled", claimed or nil)
+	end)
+end
+
+local featuredBody = body("FEATURED", false)
+do
+	local entries, keys = {}, {}
+	for _, e in Market.Featured do
+		local kind = if SIZES[e.Card] then e.Card else "Half"
+		local b = e.Bundle and Market.BundleByKey[e.Bundle]
+		if b then
+			table.insert(entries, { kind = kind, build = function(row, i)
+				bundleCard(row, b, kind, i)
+			end })
+			keys[#entries] = b.Key
+		elseif e.Item and ITEM[e.Item] then
+			table.insert(entries, { kind = kind, build = function(row, i)
+				itemCard(row, e, kind, i)
+			end })
+		elseif e.Free then
+			table.insert(entries, { kind = kind, build = function(row, i)
+				freeCard(row, kind, i)
+			end })
+		end
+	end
+	local at = pack(featuredBody, entries)
+	for i, k in keys do
+		cardRows[k] = at[i]
+	end
+end
+
+-- ── CRATES: a big card each, the crate turning in its colour, the odds as strips, its best drops, BUY + OPEN
+-- (user 2026-12-10: "the crates also look too basic.. like im not being drawn into buying one")
+local crateBody = body("CRATES", false)
+local function topDrops(c, n: number)
+	local allowed = {}
+	for _, o in c.Odds do
+		allowed[o[1]] = true
+	end
+	local list = {}
+	for _, s in SkinCfg.List do
+		if allowed[s.Rarity] and not Market.BundleOnly["Skin:" .. s.Key] then
+			table.insert(list, s)
+		end
+	end
+	table.sort(list, function(a, b)
+		local ra, rb = RARITY_ORDER[a.Rarity] or 0, RARITY_ORDER[b.Rarity] or 0
+		if ra ~= rb then
+			return ra > rb
+		end
+		return a.Name < b.Name
+	end)
+	local out = {}
+	for i = 1, math.min(n, #list) do
+		out[i] = list[i].Key
+	end
+	return out
+end
+do
+	local entries = {}
+	for _, c in Market.Crates do
+		table.insert(entries, { kind = "Tall", build = function(row, i)
+			local lines = {}
+			for _, o in c.Odds do
+				local r = SkinCfg.Rarities[o[1]]
+				table.insert(lines, { text = r.Name, tick = r.Color, right = o[2] .. "%", rightColor = r.Color })
+			end
+			local rec = offer(row, {
+				id = "Crate" .. c.Key, kind = "Tall", order = i, name = c.Name, tag = c.Tag, color = c.Color, image = c.Image, lines = lines, price = true, left = "text",
+				artBottom = 118,
+				art = function(card, pos, size)
+					crateView(card, pos, size, c.Color)
+				end,
+				onBuy = function()
+					local credits = player:GetAttribute("Credits") or 0
+					Sfx.play("MenuClick")
+					ask("BUY A " .. c.Name .. "?", "It goes in your crates: open it any time. You have " .. commas(credits) .. " Credits.", c.Color, {
+						{ kind = "credits", text = commas(c.Credits), on = credits >= c.Credits, why = "NOT ENOUGH CREDITS", fn = function()
+							Net.fire("Market", "buyCrate", c.Key)
+						end },
+					})
+				end,
+				onLeft = function()
+					if crateCount(c.Key) < 1 then
+						return status("BUY A " .. c.Name .. " FIRST", true)
+					end
+					Sfx.play("MenuClick")
+					CrateRoom.open(c)
+				end,
+			})
+			-- its best drops, so you can see what you could pull
+			local st = rec.st
+			txt({ Text = "TOP DROPS", TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(st.pad, rec.h - 124), Size = UDim2.fromOffset(200, 22), ZIndex = 4, Parent = rec.card })
+			for k, key in topDrops(c, 5) do
+				swatch(rec.card, key, UDim2.fromOffset(st.pad + (k - 1) * 92, rec.h - 100), 82)
+			end
+			table.insert(refresh, function(_, credits)
+				local n = crateCount(c.Key)
+				rec.set(commas(c.Credits), credits >= c.Credits, "credits")
+				rec.buy:SetAttribute("Disabled", nil) -- (the CONFIRM says when you're short)
+				rec.leftText.Text = if n > 0 then "OPEN x" .. n else "OPEN"
+				rec.leftColour(if n > 0 then GOLD else GREY, if n > 0 then GOLD2 else GREY2)
+				rec.leftText.TextColor3 = if n > 0 then Theme.Ink else Theme.Dim
+			end)
+		end })
+	end
+	pack(crateBody, entries)
+end
+
+-- ── GLOVES: a grid of glove cards (user 2026-12-10: "gloves page is also terrible"). Bundle-only gloves FIRST under
+-- their own heading (user 2026-12-03: "display bundle only at the very start ... more exposure"), SEE BUNDLE jumps to the
+-- bundle's card; then the rest in Config order.
+local gloveBody = body("GLOVES", true)
+local jumpToBundle
+do
+	local BUNDLE_AT = {}
+	for i, bd in Market.Bundles do
+		BUNDLE_AT[bd.Key] = i
+	end
+	header(gloveBody, "FROM BUNDLES", 0)
+	header(gloveBody, "GLOVES", 9999)
+	local GH = 330
+	for gi, g in Market.Gloves do
+		local bkey = Market.BundleOnly["Glove:" .. g.Key]
+		local bd = bkey and Market.BundleByKey[bkey]
+		local order = if bd then BUNDLE_AT[bkey] * 10 + (table.find(bd.Items, "Glove:" .. g.Key) or 0) else 10000 + gi
+		local rar = SkinCfg.Rarities[g.Rarity or ""]
+		local col = if bd then bd.Color elseif rar then rar.Color else g.Color
+		local card = new("Frame", { Name = "Glove" .. g.Key, LayoutOrder = order, Size = UDim2.fromOffset(QUARTER, GH), BackgroundColor3 = CARD_BG, BorderSizePixel = 0, ClipsDescendants = true, Parent = gloveBody })
+		local stroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = col, Transparency = 0.7, Thickness = 2, Parent = card })
+		backdrop(card, col, g.Image, Vector2.new(QUARTER, GH))
+		local vp = new("ViewportFrame", { Position = UDim2.fromOffset(10, 70), Size = UDim2.fromOffset(QUARTER - 20, 170), BackgroundTransparency = 1, ZIndex = 3, Parent = card })
+		GlovePreview.show(vp, g, 0.1)
+		shadowed({ Text = g.Name, TextSize = 40, TextXAlignment = LEFT, Position = UDim2.fromOffset(20, 10), Size = UDim2.fromOffset(QUARTER - 40, 44), ZIndex = 4, Parent = card })
+		shadowed({ Text = (if rar then rar.Name .. " " else "") .. (if g.Pattern then g.Pattern .. " " else "") .. "GLOVES", TextSize = 16, TextColor3 = if rar then rar.Color else Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(22, 54), Size = UDim2.fromOffset(QUARTER - 40, 20), ZIndex = 4, Parent = card })
+		if bd then
+			local tag = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 16), Size = UDim2.fromOffset(110, 26), BackgroundColor3 = bd.Color, BorderSizePixel = 0, ZIndex = 4, Parent = card })
+			txt({ Text = bd.Name, TextSize = 16, TextColor3 = Theme.Ink, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = tag })
+		end
+		local b, set = priceButton(card, UDim2.fromOffset(QUARTER - 20 - 240, GH - 70), Vector2.new(240, 56), 5)
+		card.MouseEnter:Connect(function()
+			TweenService:Create(stroke, Theme.Quick, { Transparency = 0.1 }):Play()
+		end)
+		card.MouseLeave:Connect(function()
+			TweenService:Create(stroke, Theme.Quick, { Transparency = 0.7 }):Play()
+		end)
+		b.Activated:Connect(function()
+			local owned = g.Credits == 0 or ownedSet()["Glove:" .. g.Key]
+			local worn = (player:GetAttribute("Gloves") or Market.DefaultGlove) == g.Key
+			if bkey and not owned then
+				Sfx.play("MenuClick")
+				jumpToBundle(bkey, "Glove:" .. g.Key)
+				return
+			end
+			if worn or (not owned and (g.Credits == nil or (player:GetAttribute("Credits") or 0) < g.Credits)) then
+				if not owned and g.Credits then
+					status("NOT ENOUGH CREDITS", true)
+				end
+				return
+			end
+			Sfx.play("MenuClick")
+			Net.fire("Market", owned and "wearGlove" or "glove", g.Key)
+		end)
+		table.insert(refresh, function(setO, credits)
+			local owned = g.Credits == 0 or setO["Glove:" .. g.Key] == true
+			local worn = (player:GetAttribute("Gloves") or Market.DefaultGlove) == g.Key
+			if worn then
+				set("WEARING", false)
+			elseif owned then
+				set("WEAR", true, nil, GOLD, GOLD2)
+			elseif bd then
+				set("SEE BUNDLE", true, nil, bd.Color, bd.Color:Lerp(Theme.Ink, 0.35))
+			elseif g.Credits then
+				set(commas(g.Credits), credits >= g.Credits, "credits")
+			else
+				set("BATTLE PASS", false)
+			end
+			b:SetAttribute("Disabled", nil)
+		end)
+	end
+end
+
+-- ── XP + PASS: the battle pass, the 2x XP pass, the 1-hour boost (Robux), finishers coming soon
+local boostBody = body("BOOSTS", false)
+do
+	local P = Market.Pass
+	local premiumSkins = {}
+	for _, t in P.Tiers do
+		local k = t.Premium and string.match(t.Premium, "^Skin:(.+)$")
+		if k and SKIN[k] then
+			table.insert(premiumSkins, k)
+		end
+	end
+	local function robuxAction(action)
+		return function(rec)
+			if rec.buy:GetAttribute("Disabled") then
+				return
+			end
+			Sfx.play("MenuClick")
+			status("CONFIRM IN THE ROBLOX PROMPT")
+			Net.fire("Market", action)
+		end
+	end
+	pack(boostBody, {
+		{ kind = "Wide", build = function(row, i)
+			local rec = offer(row, {
+				id = "BattlePass", kind = "Wide", order = i, name = "BATTLE PASS", color = rgb(220, 60, 50), lines = {
+					{ text = "SEASON " .. P.Season .. "  ·  " .. P.Name },
+					{ text = #P.Tiers .. " PREMIUM TIER REWARDS" },
+					{ text = #premiumSkins .. " PREMIUM SKINS + GLOVES" },
+					{ text = "" },
+				}, price = true,
+				art = function(card, pos)
+					-- a fan of the premium skins
+					local s = 120
+					for k = 1, math.min(5, #premiumSkins) do
+						local f = swatch(card, premiumSkins[k], UDim2.fromOffset(pos.X.Offset + 30 + (k - 1) * (s - 18), pos.Y.Offset + 40 + (k % 2) * 22), s)
+						if f then
+							f.Rotation = (k - 3) * 5
+						end
+					end
+				end,
+				onBuy = robuxAction("premium"),
+			})
+			table.insert(refresh, function()
+				local own = player:GetAttribute("PassPremium") == true
+				rec.tag.Text = "ENDS IN " .. timeLeft(P.Until)
+				local tier = Market.passTier(player:GetAttribute("PassXP") or 0)
+				rec.strips[4].main.Text = "YOUR TIER  " .. tier .. " / " .. #P.Tiers
+				rec.set(if own then "OWNED" else tostring(P.Premium.Robux), not own, if own then nil else "robux")
+			end)
+		end },
+		{ kind = "Side", build = function(row, i)
+			local rec = offer(row, {
+				id = "XPPass", kind = "Side", order = i, name = Market.XPPass.Name, tag = "FOREVER", color = GOLD, lines = { { text = "DOUBLE XP" }, { text = "LEVEL + PASS XP" } }, price = true,
+				art = function(card, pos, size)
+					bigGlyph(card, "2x", GOLD, pos, size, 130)
+				end,
+				onBuy = robuxAction("xpPass"),
+			})
+			table.insert(refresh, function()
+				local own = player:GetAttribute("XPPass") == true
+				rec.set(if own then "OWNED" else tostring(Market.XPPass.Robux), not own, if own then nil else "robux")
+			end)
+		end },
+		{ kind = "Half", build = function(row, i)
+			local rec = offer(row, {
+				id = "XPBoost", kind = "Half", order = i, name = Market.XPBoost.Name, color = rgb(120, 200, 90), lines = { { text = "DOUBLE XP" }, { text = "1 HOUR OF PLAY" }, { text = "STACKS ON PASS BOOSTS" } }, price = true,
+				art = function(card, pos, size)
+					bigGlyph(card, "1H", rgb(150, 230, 110), pos, size, 140)
+				end,
+				onBuy = robuxAction("xpBoost"),
+			})
+			table.insert(refresh, function()
+				local left = (player:GetAttribute("XPBoostUntil") or 0) - os.time()
+				rec.tag.Text = if left > 0 then "ACTIVE  ·  " .. timeLeft(os.time() + left) .. " LEFT" else "FOR AN HOUR OF PLAY"
+				rec.set(tostring(Market.XPBoost.Robux), true, "robux")
+			end)
+		end },
+		{ kind = "Half", build = function(row, i)
+			local lines = {}
+			for _, fz in Market.Finishers do
+				table.insert(lines, { text = fz.Name, right = "SOON", rightColor = Theme.Khaki })
+			end
+			local rec = offer(row, { id = "Finishers", kind = "Half", order = i, name = "FINISHERS", tag = "COMING SOON", color = rgb(150, 110, 220), lines = lines })
+			txt({ Text = "Kill effects for your last hit.", FontFace = Theme.Body, TextSize = 22, TextColor3 = Theme.Dim, TextXAlignment = LEFT, TextWrapped = true, Position = UDim2.fromOffset(28, 130), Size = UDim2.fromOffset(240, 80), ZIndex = 4, Parent = rec.card })
+		end },
+	})
+end
+
+-- ── CREDITS: the Robux packs as big cards, more Credits = a bigger pile (user 2026-12-10)
+local packBody = body("CREDITS", true)
+for i, pk in Market.CreditPacks do
+	local H = 420
+	local card = new("Frame", { Name = "Pack" .. i, LayoutOrder = i, Size = UDim2.fromOffset(QUARTER, H), BackgroundColor3 = CARD_BG, BorderSizePixel = 0, ClipsDescendants = true, Parent = packBody })
+	local stroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = CREDIT, Transparency = 0.7, Thickness = 2, Parent = card })
+	backdrop(card, CREDIT, pk.Image, Vector2.new(QUARTER, H))
+	shadowed({ Text = commas(pk.Credits), TextSize = 72, Position = UDim2.fromOffset(0, 16), Size = UDim2.new(1, 0, 0, 78), ZIndex = 4, Parent = card })
+	shadowed({ Text = "CREDITS", TextSize = 24, TextColor3 = CREDIT, Position = UDim2.fromOffset(0, 92), Size = UDim2.new(1, 0, 0, 28), ZIndex = 4, Parent = card })
+	if pk.Bonus > 0 then
+		local tag = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 126), Size = UDim2.fromOffset(170, 30), BackgroundColor3 = GOLD, BorderSizePixel = 0, ZIndex = 4, Parent = card })
+		txt({ Text = "+" .. commas(pk.Bonus) .. " BONUS", TextSize = 20, TextColor3 = Theme.Ink, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = tag })
+	end
+	if i == #Market.CreditPacks then
+		local best = new("Frame", { Position = UDim2.fromOffset(-34, 22), Size = UDim2.fromOffset(160, 28), Rotation = -35, BackgroundColor3 = Theme.Alert, BorderSizePixel = 0, ZIndex = 6, Parent = card })
+		txt({ Text = "BEST VALUE", TextSize = 16, Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = best })
+	end
+	-- the pile grows with the pack
+	if not (pk.Image and pk.Image ~= "") then
+		local n = ({ 2, 4, 6, 9 })[i] or 9
+		for k = 1, n do
+			local col, rowN = (k - 1) % 3, (k - 1) // 3
+			Icons.coin(70 - rowN * 6, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, (col - 1) * 52 + (rowN % 2) * 26 + (if n < 3 then 26 else 0), 0, 270 - rowN * 34), ZIndex = 3 + rowN, Parent = card })
+		end
+	end
+	local b, set = priceButton(card, UDim2.new(0.5, -130, 0, H - 80), Vector2.new(260, 62), 5)
+	set(tostring(pk.Robux), true, "robux")
+	card.MouseEnter:Connect(function()
+		TweenService:Create(stroke, Theme.Quick, { Transparency = 0.1 }):Play()
+	end)
+	card.MouseLeave:Connect(function()
+		TweenService:Create(stroke, Theme.Quick, { Transparency = 0.7 }):Play()
+	end)
 	b.Activated:Connect(function()
 		Sfx.play("MenuClick")
+		status("CONFIRM IN THE ROBLOX PROMPT")
 		Net.fire("Market", "credits", i)
 	end)
 end
 
--- ── the cards' guns: each card's skins take turns (staggered), the gun drifts and bobs a little (no full turn, user
--- 2026-12-02). Only while the FEATURED page is on screen.
+-- ── movement: the bundle guns' skins take turns (staggered) and drift / bob (no full turn, user 2026-12-02); crates
+-- turn slowly; items bob. Only the open page moves.
 local clock = 0
 RunService.RenderStepped:Connect(function(dt)
-	if not page.Visible or tab ~= "FEATURED" then
+	if not page.Visible then
 		return
 	end
 	clock += dt
-	for _, c in cards do
-		if not c.model or not c.vp.Parent then
+	if tab == "FEATURED" then
+		for _, c in cards do
+			if not c.model or not c.vp or not c.vp.Parent then
+				continue
+			end
+			c.at -= dt
+			if c.at <= 0 and #c.skins > 0 then
+				c.at = 2.6
+				c.idx = c.idx % #c.skins + 1
+				c.vp.Visible, c.gloveVp.Visible = true, false
+				Skin.apply(c.model, c.skins[c.idx])
+				for _, s in c.strips do
+					s.s.BackgroundTransparency = if s.line.item == "Skin:" .. c.skins[c.idx] then 0.05 else 0.3
+				end
+			end
+			local t = clock + c.t
+			c.model:PivotTo(c.base * CFrame.new(0, math.sin(t * 1.3) * 0.04, 0) * CFrame.Angles(math.sin(t * 0.7) * 0.04, math.sin(t * 0.45) * 0.22, math.sin(t * 0.9) * 0.03))
+			if c.gloveVp.Visible and c.glove and c.glove.Parent then
+				c.glove:PivotTo(c.gloveBase * CFrame.Angles(math.sin(t * 0.7) * 0.05, math.sin(t * 0.45) * 0.12, 0))
+			end
+		end
+	end
+	local open = bodies[tab]
+	for _, s in spinners do
+		if not s.vp:IsDescendantOf(open) then
 			continue
 		end
-		c.at -= dt
-		if c.at <= 0 and #c.skins > 0 then
-			c.at = 2.6
-			c.idx = c.idx % #c.skins + 1
-			if not c.picture or c.b.ShowGun == true then
-				c.vp.Visible, c.gloveVp.Visible = true, false
-			end
-			Skin.apply(c.model, c.skins[c.idx])
-			for it, s in c.strips do
-				s.BackgroundTransparency = if it == "Skin:" .. c.skins[c.idx] then 0.05 else 0.3
-			end
-		end
-		local t = clock + c.t
-		c.model:PivotTo(c.base * CFrame.new(0, math.sin(t * 1.3) * 0.04, 0) * CFrame.Angles(math.sin(t * 0.7) * 0.04, math.sin(t * 0.45) * 0.22, math.sin(t * 0.9) * 0.03))
-		if c.gloveVp.Visible and c.glove and c.glove.Parent then
-			c.glove:PivotTo(c.gloveBase * CFrame.Angles(math.sin(t * 0.7) * 0.05, math.sin(t * 0.45) * 0.12, 0))
+		local t = clock + s.t
+		if s.mode == "turn" then
+			s.model:PivotTo(CFrame.new(s.centre) * CFrame.Angles(0, t * 0.5, 0) * CFrame.new(-s.centre) * s.base)
+		else
+			s.model:PivotTo(s.base * CFrame.new(0, math.sin(t * 1.3) * 0.03, 0) * CFrame.Angles(math.sin(t * 0.7) * 0.05, math.sin(t * 0.45) * 0.15, 0))
 		end
 	end
 end)
@@ -851,7 +1243,6 @@ function draw()
 	local set = ownedSet()
 	local credits = player:GetAttribute("Credits") or 0
 	creditsText.Text = commas(credits) .. " CREDITS"
-	-- tabs
 	for key, t in tabs do
 		local on = key == tab
 		t.bar.Visible = on
@@ -860,60 +1251,9 @@ function draw()
 		t.stroke.Transparency = if on then 0.75 else 0.9
 		bodies[key].Visible = on
 	end
-	-- bundle cards
-	for _, c in cards do
-		local b = c.b
-		local own = ownsAll(b, set)
-		local pct = Market.salePct(b)
-		local gone = os.time() > b.Until
-		c.tag.Text = b.Tag or ("ENDS IN " .. timeLeft(b.Until))
-		c.sale.Visible = pct > 0 and not own
-		c.saleLabel.Text = "SALE " .. pct .. "%"
-		c.wasLabel.Text = commas(b.Was or 0)
-		c.buyText.Text = if own then "OWNED" elseif gone then "GONE" else commas(b.Credits)
-		c.buyCoin.Visible = not own and not gone
-		local can = not own and not gone and credits >= b.Credits
-		c.buyColour(if can then GREEN else GREY, if can then GREEN2 else GREY2)
-		c.buy:SetAttribute("Disabled", (own or gone or credits < b.Credits) or nil)
-		c.gift.Visible = b.Gift ~= nil and not gone
+	for _, fn in refresh do
+		fn(set, credits)
 	end
-	-- the free reward
-	if free then
-		local f = Market.Free
-		local period = os.time() // f.Every
-		local claimed = (player:GetAttribute("FreeDay") or 0) >= period
-		local left = (period + 1) * f.Every - os.time()
-		free.label.Text = if claimed then ("BACK IN %dH %dM"):format(left // 3600, (left % 3600) // 60) else "CLAIM"
-		free.label.TextColor3 = if claimed then Theme.Dim else Theme.Ink
-		free.bar.BackgroundColor3 = if claimed then GREY2 else GOLD
-		free.bar:SetAttribute("Disabled", claimed or nil)
-	end
-	for key, b in crateButtons do
-		local n = crateCount(key)
-		local price = Market.CrateByKey[key].Credits
-		b.openL.Text = "OPEN  (x" .. n .. ")"
-		b.open:SetAttribute("Disabled", n < 1 or nil)
-		b.buy:SetAttribute("Disabled", credits < price or nil)
-		priceLook(b.colour, b.ic, b.label, commas(price), credits >= price, true)
-	end
-	local wearing = player:GetAttribute("Gloves") or Market.DefaultGlove
-	for key, c in gloveCards do
-		local owned = c.g.Credits == 0 or set["Glove:" .. key] == true
-		local worn = wearing == key
-		local inBundle = c.bundle and not owned
-		c.sub.Text = if worn then "WEARING" elseif owned then "OWNED" elseif c.g.Credits then commas(c.g.Credits) .. " C" elseif inBundle then Market.BundleByKey[c.bundle].Name .. " BUNDLE" else "BATTLE PASS"
-		c.sub.TextColor3 = if worn then Theme.Khaki elseif c.g.Credits and not owned then CREDIT else Theme.Dim
-		c.label.Text = if worn then "WORN" elseif owned then "WEAR" elseif c.g.Credits then "BUY" elseif inBundle then "SEE BUNDLE" else "LOCKED"
-		c.b:SetAttribute("Disabled", (worn or (not owned and not inBundle and (c.g.Credits == nil or credits < c.g.Credits))) or nil)
-	end
-	local xpOwned, premOwned = player:GetAttribute("XPPass") == true, player:GetAttribute("PassPremium") == true
-	priceLook(xpPassC, xpPassI, xpPassL, if xpOwned then "OWNED" else tostring(Market.XPPass.Robux), not xpOwned, not xpOwned)
-	xpPassB:SetAttribute("Disabled", xpOwned or nil)
-	priceLook(premC, premI, premL, if premOwned then "OWNED" else tostring(Market.Pass.Premium.Robux), not premOwned, not premOwned)
-	premB:SetAttribute("Disabled", premOwned or nil)
-	local left = (player:GetAttribute("XPBoostUntil") or 0) - os.time()
-	boostSub.Text = if left > 0 then "ACTIVE  ·  " .. timeLeft(os.time() + left) .. " LEFT" else Market.XPBoost.Blurb
-	boostSub.TextColor3 = if left > 0 then Theme.Khaki else Theme.Dim
 end
 
 getCredits.Activated:Connect(function()
@@ -933,7 +1273,13 @@ Net.on("Market", function(e)
 		draw()
 	end
 end)
-for _, attr in { "Owned", "Credits", "Crates", "Gloves", "XPPass", "PassPremium", "XPBoostUntil", "FreeDay" } do
+Net.on("Shop", function(e)
+	if page.Visible and type(e) == "table" and e.text then
+		status(e.text, not e.ok)
+		draw()
+	end
+end)
+for _, attr in { "Owned", "Credits", "Money", "Crates", "Gloves", "XPPass", "PassPremium", "PassXP", "XPBoostUntil", "FreeDay" } do
 	player:GetAttributeChangedSignal(attr):Connect(function()
 		if page.Visible then
 			draw()

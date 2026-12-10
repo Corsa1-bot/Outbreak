@@ -4,6 +4,7 @@ local TweenService = game:GetService("TweenService")
 
 local Windows = require(script.Parent.Windows)
 local WindowConfig = require(game:GetService("ReplicatedStorage").Shared.Config.Windows)
+local DevPrompt = require(script.Parent.DevPrompt)
 local Survivors = require(script.Parent.Survivors)
 
 local rng = Random.new()
@@ -261,6 +262,9 @@ function Unlocks.start()
 		end
 		if prompt then
 			prompt.Triggered:Connect(function(player)
+				buy(player, b, prompt)
+			end)
+			DevPrompt.register(prompt, function(player) -- Studio test hook: workspace attr DevPrompt = "<buyable name>"
 				buy(player, b, prompt)
 			end)
 		end

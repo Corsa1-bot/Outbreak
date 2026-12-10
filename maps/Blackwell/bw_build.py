@@ -135,24 +135,38 @@ A = []
 def anchor(name, kind, group, pos, yaw=0.0, size=(1, 1, 1), **attrs):
     A.append({'name': name, 'kind': kind, 'group': group, 'pos': [round(c, 2) for c in pos], 'yaw': round(yaw % 360, 1),
               'size': list(size), 'attrs': attrs})
-ZORDER = {'Z1': 1, 'Z2': 2, 'Z3': 3, 'Z4': 4, 'Z5': 5, 'Z6': 6, 'Z7': 7, 'Z8': 8, 'VC': 6, 'WO': 4, 'Z9': 9}
-COST = {2: 750, 3: 1000, 4: 1250, 5: 1000, 6: 1500, 7: 1250, 8: 2000, 9: 0}
+ZORDER = {'Z1': 1, 'Z2': 2, 'Z3': 3, 'Z4': 4, 'Z5': 5, 'Z6': 6, 'Z7': 7, 'Z8': 8, 'VC': 6, 'WO': 1, 'Z9': 9}
+COST = {2: 750, 3: 1000, 4: 1000, 5: 1250, 6: 1500, 7: 1250, 8: 1500, 9: 0}
+def zone_at(x, z, y):
+    """zone number at a point: its room's zone; the walled garden (airing court) is zone 2 with the loggia; other outdoors 0"""
+    r = PN.room_at(x, z, y)
+    if r: return ZORDER.get(r[8], 1)
+    gx0, gx1, gz0, gz1 = PN.GARDEN
+    return 2 if (gx0 < x < gx1 and gz0 < z < gz1 and y < 8) else 0
+def opening(x, z, y):
+    """the two zones either side of a wall opening + the yaw whose LookVector points from side a to side b
+    (z-wall: probes along z; x-wall: probes along x). LookVector = (-sin yaw, 0, -cos yaw)."""
+    za, zb = zone_at(x + .01, z + 1.5, y + 2), zone_at(x + .01, z - 1.5, y + 2)     # a: +z, b: -z
+    if PN.room_at(x + .01, z + 1.5, y + 2) is not PN.room_at(x + .01, z - 1.5, y + 2) and (za or zb):
+        return za, zb, 0.0                                                        # +z -> -z
+    za, zb = zone_at(x + 1.5, z + .01, y + 2), zone_at(x - 1.5, z + .01, y + 2)     # a: +x, b: -x
+    return za, zb, 90.0                                                           # +x -> -x
 for k, (x, z, w, y, hh, kind) in enumerate(PN.DOORS):
-    ra = PN.room_at(x + .01, z + 1.5, y + 2); rb = PN.room_at(x + .01, z - 1.5, y + 2)
-    if ra is None or rb is None or ra[0] == rb[0]:
-        ra = PN.room_at(x + 1.5, z + .01, y + 2) or ra; rb = PN.room_at(x - 1.5, z + .01, y + 2) or rb
-    za = ZORDER.get(ra[8], 1) if ra else 1; zb = ZORDER.get(rb[8], 1) if rb else 1
+    za, zb, yaw = opening(x, z, y)
+    if not (za and zb): continue                                                  # to the unplayable outdoors: stays shut
+    hi_z = max(za, zb)
     if kind in ('door', 'open', 'front', 'cell'):
         if za != zb and kind != 'cell':
-            hi_z = max(za, zb)
-            anchor('Door%d_Z%d' % (k, hi_z), 'door', 'Doors', (x, y, z), size=(w, hh, 1), Zone=hi_z, Cost=COST.get(hi_z, 1000), Kind=kind)
+            anchor('Door%d_Z%d' % (k, hi_z), 'door', 'Doors', (x, y, z), yaw, size=(w, hh, 1), Zone=hi_z, Opens=hi_z, Cost=COST.get(hi_z, 1000), Kind=kind)
     elif kind in ('debris', 'chain', 'board'):
-        hi_z = max(za, zb)
-        anchor('Debris%d_Z%d' % (k, hi_z), 'debris', 'Doors', (x, y, z), size=(w, hh, 1), Zone=hi_z, Cost=COST.get(hi_z, 1000), Kind=kind)
+        anchor('Debris%d_Z%d' % (k, hi_z), 'debris', 'Doors', (x, y, z), yaw, size=(w, hh, 1), Zone=hi_z, Opens=hi_z, Cost=COST.get(hi_z, 1000), Kind=kind)
 for k, (x, z, w, s0, s1, y, kind) in enumerate(PN.WINDOWS):
     if kind == 'zwin':
-        r = PN.room_at(x + .01, z + 1.5, y + 2) or PN.room_at(x + .01, z - 1.5, y + 2) or PN.room_at(x + 1.5, z, y + 2) or PN.room_at(x - 1.5, z, y + 2)
-        anchor('ZWindow%d' % k, 'zwindow', 'Windows', (x, y + s0, z), size=(w, s1 - s0, 1), Zone=ZORDER.get(r[8], 1) if r else 1, Boards=6)
+        za, zb, yaw = opening(x, z, y)
+        a_in = bool(za) and PN.room_at(x + (0 if yaw == 0 else 1.5), z + (1.5 if yaw == 0 else 0), y + 2) is not None   # is the + side a room?
+        inside = za if a_in else zb
+        if not a_in: yaw = (yaw + 180) % 360                                      # LookVector a->b; it must point OUT of the room
+        anchor('ZWindow%d' % k, 'zwindow', 'Windows', (x, y + s0, z), yaw, size=(w, s1 - s0, 1), Zone=inside or 1, Boards=6)
 for it in items:
     n = it.note.lower()
     if not n: continue
@@ -169,6 +183,10 @@ for r in PN.ROOMS:                                             # zone volumes: o
     y0 = min(r[5]) if isinstance(r[5], tuple) else r[5]; y1 = (max(r[5]) if isinstance(r[5], tuple) else r[5]) + r[6]
     anchor('Zone%d_%s' % (ZORDER.get(r[8], 1), r[0]), 'zone', 'Zones', ((r[1] + r[2]) / 2, y0, (r[3] + r[4]) / 2), 0,
            size=(r[2] - r[1], y1 - y0, r[4] - r[3]), Zone=ZORDER.get(r[8], 1), Label=r[9])
+gx0, gx1, gz0, gz1 = PN.GARDEN                                 # the walled garden: zone 2 with the loggia (the grand arch opens both)
+anchor('Zone2_garden', 'zone', 'Zones', ((gx0 + gx1) / 2, -.25, (gz0 + gz1) / 2), 0, size=(gx1 - gx0, 24, gz1 - gz0), Zone=2, Label='Airing court')
+for g in BZ.GRAFFITI:                                          # painted words (Shared.Modules.Graffiti): SPRAY / STENCIL / CHALK
+    anchor(g['name'], 'graffiti', 'Decals', g['pos'], g['yaw'], size=g['size'], Text=g['text'], Style=g['style'], Colour=g['colour'], Slant=g.get('slant', 0))
 for kind, p in BZ.LIGHTS + [l for l in bw_map.LIGHTS if l not in BZ.LIGHTS]:
     anchor('Light_%s_%d' % (kind, len(A)), 'light', 'Lights', p, Kind=kind, Power=kind not in ('moon', 'emerg'))
 json.dump({'anchors': A, 'spawn': [0, 0, -20]}, open(os.path.join(HERE, 'anchors.json'), 'w'), indent=1)

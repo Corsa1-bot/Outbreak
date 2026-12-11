@@ -13,6 +13,7 @@ local Here = script.Parent or game:GetService("ServerScriptService").Server.Buil
 local Setup = require((Here :: any).BlackwellSetup:Clone())
 local Hooks = require((Here :: any).BlackwellHooks:Clone())
 local Polish = require((Here :: any).BlackwellPolish:Clone())
+local GunsmithBench = require((Here :: any).GunsmithBench:Clone())
 local Graffiti = require(ReplicatedStorage.Shared.Modules.Graffiti)
 
 local SILL, TOP = 3, 9
@@ -523,13 +524,11 @@ function Build.build()
 		local sw = part("PowerSwitch", folders.Buyables, Vector3.new(1.5, 2.5, 1), gen.cf + Vector3.new(0, 4, 0), GHOST)
 		prompt(sw, { Kind = "Power", Cost = 0, Label = "TURN ON POWER" }, 8)
 	end
-	-- gunsmith bench (Services/Gunsmith scans for Model "Gunsmith" > Part "PromptSpot")
+	-- gunsmith bench: the Last Stop bench from the kit (Build/GunsmithBench; Services/Gunsmith rebuilds it at start too).
+	-- The hook is the bench frame: back-centre on the floor, LookVector (front) into the room.
 	local gs = markers.Gunsmith
 	if gs then
-		local bench = Instance.new("Model")
-		bench.Name = "Gunsmith"
-		part("PromptSpot", bench, Vector3.new(1, 1, 1), gs.cf + Vector3.new(0, 3.2, 0), GHOST)
-		bench.Parent = folders.Structure
+		GunsmithBench.place(gs.cf, folders.Structure)
 	end
 	-- Vault Cell (Services/VaultCell looks for Structure.VaultCellSpot): the suite's machine plinth
 	local vc = markers.VaultCell

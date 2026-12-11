@@ -1,4 +1,5 @@
--- The gunsmith bench (Last Stop Garage, model "Gunsmith" under workspace.Map): an E prompt opens the bench view on the
+-- The gunsmith bench (model "Gunsmith" under workspace.Map, rebuilt at start from Build/GunsmithBench so every map has
+-- the same bench): an E prompt opens the bench view on the
 -- client (remote Gunsmith { open = true }); the client asks to buy / fit / take off attachments and every ask is checked
 -- here: standing, at the bench, owns the gun, the item fits it, power for Power items, points. Bought items stay on that
 -- gun for the match (attrs AttOwn_<Gun>, Att_<Gun>_<Slot>); Combat clears them with the gun, Restore brings them back.
@@ -10,6 +11,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
 local Combat = require(script.Parent.Combat)
 local DevPrompt = require(script.Parent.DevPrompt)
+local GunsmithBench = require(script.Parent.Parent.Build.GunsmithBench)
 
 local Service = {}
 local REACH = 12 -- studs from the bench's prompt spot (the bench view doesn't move you)
@@ -71,6 +73,14 @@ local function hook(spot: BasePart)
 			benches[spot] = nil
 		end
 	end)
+end
+
+-- the map's bench(es) -> the kit bench at the same frame (a failure keeps the place's own bench, never stops boot)
+local function rebuild(map)
+	local ok, err = pcall(GunsmithBench.refresh, map)
+	if not ok then
+		warn("[Gunsmith] kit bench rebuild failed, keeping the place bench:", err)
+	end
 end
 
 local function scan(node)
@@ -161,11 +171,13 @@ function Service.start()
 	Remotes.get("Gunsmith").OnServerEvent:Connect(onAsk)
 	local map = workspace:FindFirstChild("Map")
 	if map then
+		rebuild(map)
 		scan(map)
 	end
 	workspace.ChildAdded:Connect(function(c)
 		if c.Name == "Map" then
 			task.wait(1)
+			rebuild(c)
 			scan(c)
 		end
 	end)

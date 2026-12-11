@@ -15,6 +15,7 @@
 - Moderation: no blood/gore-looking uploads or red streaks on props (the account got warned). No Call of Duty sound rips.
 - Brief every subagent with the worktree path for any file it writes (a reviewer told just "update REVIEW.md" wrote into the main checkout).
 - On any "it stopped working" report, read admin /errors <player> first.
+- 2026-12-11 (user): "we want to make skills to use": at every wrap-up, a flow you worked out or rebuilt from an old transcript becomes a dawn-* skill (+ its harness in tools/) in the same PR; brief subagents the same.
 
 ## Read only what your task needs
 | Task | Topic files (vault/lessons/) |

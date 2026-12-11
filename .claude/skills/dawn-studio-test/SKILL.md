@@ -37,7 +37,8 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 - Smoothness: per-frame position delta at `RenderPriority.Last`; report stalled frames / 120.
 - Anything longer than ~60 s: `task.spawn` it on the server writing to `_G.__log`, read it with short calls
   (a long execute_luau times out and drops the connection).
-- Zombie AI (stairs, crowds): Admin `god` + `nospawns` right after joining (+ a server Health loop); take only spawned
+- Zombie AI (stairs, crowds): paste `tools/review/crowd_test.luau` (Server; pick PRESET Blackwell | LastStop, add tests
+  there; baselines in its comments) after Admin `god` + `open` + `nospawns`. What it does by hand: Admin `god` + `nospawns` right after joining (+ a server Health loop); take only spawned
   zombies in State "Chase" and unanchored (window ones mid-vault tween back), PivotTo them onto spots a raycast shows are
   reachable ground; log per zombie each 0.25 s: time to y > floor, longest still spell (> 5 from you), time under you.
   Edit attr `DevAI = true` adds zombie attrs `AI` (mover state) + `AIReloc` (relocate reasons); clear it after.

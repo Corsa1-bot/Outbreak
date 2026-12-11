@@ -356,8 +356,9 @@ return {
 	-- zombie death (user 2026-12-11 pick "Death C heavy drop"): our own layers of free sounds (Sonniss GDC 2024 Gore Mini
 	-- flesh drop + Kenney CC0 soft thump + rubberduck CC0 mud + a faint bone), 4 takes; UI/Hitmarker caps bursts
 	ZombieDeath = { Ids = { 137658665786879, 82588076821159, 109194028153437, 99421857129471 }, Volume = 0.5, Pitch = 1, Vary = 0.03, VolVary = 0.1, Group = "UI" },
-	-- body shot (user: Body B "was the best but too deep ... more suttle"): the flesh drop pitched up + high-passed, 3 takes
-	BodyHit = { Ids = { 115788077786180, 111927805963974, 128279241357095 }, Volume = 0.35, Pitch = 1, Vary = 0.04, VolVary = 0.12, Group = "UI" },
+	-- body shot (user: Body B "was the best but too deep ... more suttle", then picked the tiny one): a flesh drop at 1.8x,
+	-- high-passed 500 Hz, 0.06 s, 3 takes
+	BodyHit = { Ids = { 120804505585567, 71568018329765, 84628359922947 }, Volume = 0.35, Pitch = 1, Vary = 0.04, VolVary = 0.12, Group = "UI" },
 	-- combat feel (user 2026-12-11 picks, PSE, envelopes checked in Play: one clean hit each)
 	-- you get hit: a muted cloth/body thump (Soccer Ball Tackle 4; onset at 0.15 s), no groan (UI/HurtArrow)
 	PlayerHit = { Id = 9119330371, StartAt = 0.15, Volume = 0.7, Pitch = 1, Vary = 0.03, VolVary = 0.1, Length = 0.5 },

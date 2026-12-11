@@ -138,4 +138,4 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - 2026-12-10 Credit icon (the user's blue octagon C, white bg cut, 256 px; UI/ShopIcons CREDIT_IMAGE): 133400428581208
 - 2026-12-11 Credit icon v2 (the user's steel token + icy rising sun, replaces the octagon C 133400428581208): 112143607841674
 - 2026-12-11 HeadTick (headshot flesh hit, Freesound 511194 Pablobd CC0; group): 94791099802414
-- 2026-12-11 ZombieDeath (own layers, free sources) 137658665786879 82588076821159 109194028153437 99421857129471; BodyHit 115788077786180 111927805963974 128279241357095
+- 2026-12-11 ZombieDeath (own layers, free sources) 137658665786879 82588076821159 109194028153437 99421857129471; BodyHit (tiny) 120804505585567 71568018329765 84628359922947

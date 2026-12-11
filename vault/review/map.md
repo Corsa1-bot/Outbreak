@@ -11,7 +11,7 @@ B. Structure
 - B1b Stairs connect: walk every flight foot -> landing -> top; nothing across an entry/exit, no step > 1.4, no wedge gap under a flight.
 - B1c Crowd turns: at every 180-degree stair turn run 8+ chasing zombies through it; none stands still 4 s+ on the landing (2026-12-11 Blackwell jam).
 - B1d Stair chase: player on every upper floor/walkway, 10 chasers from reachable ground: all up, none under it, none still 4 s+; also 2 started mid-flight (they snap to the floor below).
-- B1e Perches + boss width: no prop top 6.5+ above the floor reachable by a jump from a lower prop (desk screens, scale/lamp posts: split them off collision none); every raised walkway leaves 4.6 clear for the boss (size from ServerStorage.ZombieRigs.Boss, rays in BossRoot) beside benches/props.
+- B1e Perches + boss width: no prop top 6.5+ above the floor reachable by a jump from a lower prop (desk screens, scale/lamp posts: split them off collision none; scan: downward-ray height map in the Players group, flood fill rise <= 3.9 reach 1.5, then jump-test hits, wait after PivotTo); every raised walkway leaves 4.6 clear for the boss (size from ServerStorage.ZombieRigs.Boss, rays in BossRoot) beside benches/props.
 - B1f Wall-backed kit fixtures (gunsmith bench): dado rail + skirting cut behind them (bw_plan.FIXTURE_CUTS), back flush on the VISIBLE wall face (ray it), not the collider.
 - B2 Every opened door leads into a walkable room; floor under every door; no grass/terrain showing through floors.
 - B3 No doorway or route blocked by a seat, table, prop or collider (7+ wide clear).

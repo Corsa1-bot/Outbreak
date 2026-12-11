@@ -439,7 +439,14 @@ def collapsed_flight():
     def surf(x, z):
         u = ((x - cx) / RX) ** 2 + ((z - cz) / RZ) ** 2
         return RY * FL + RY * math.sqrt(max(0.0, 1 - u)) if u < 1 else 0.0
-    P.add(drop_bottom(at(rock((RX, RY, RZ), seed=91, n=20, flat=FL), (cx, RY * FL, cz)), 0.0), S('plaster', base=.52, up=.2, jit=.07, seed=3))
+    P.add(drop_bottom(at(rock((RX, RY, RZ), seed=91, n=20, flat=FL), (cx, RY * FL, cz)), 0.0), S('concrete', base=.4, up=.15, jit=.07, seed=3))   # dark core
+    for k in range(16):                                      # a skirt of lumps + shards round the foot (review r2: core flank showed)
+        a = k * math.tau / 16 + rng.uniform(-.15, .15); r = rng.uniform(.6, 1.1)
+        x = cx + math.cos(a) * (RX - .3); z = cz + math.sin(a) * (RZ - .3)
+        P.add(at(rock((r, r * .7, r * .85), seed=k + 300, n=12, flat=.4), (x, surf(x, z) * .5, z), (0, rng.uniform(0, 360), 0)),
+              S(('plaster', 'terrazzo', 'concrete')[k % 3], base=rng.uniform(.36, .56), up=.2, jit=.06, seed=k + 9))
+        if k % 2: P.add(at(box((rng.uniform(1.0, 1.8), .2, rng.uniform(.7, 1.2)), 0), (x + math.cos(a) * .6, .35, z + math.sin(a) * .6),
+                            (rng.uniform(-25, 25), rng.uniform(0, 180), rng.uniform(-20, 20))), S('plaster', base=rng.uniform(.5, .66)))
     for k in range(30):
         r = (1.6, 1.2, .9, .6)[k % 4] * rng.uniform(.8, 1.15); a = rng.uniform(0, math.tau); d = rng.uniform(.75, 1.0) * rng.uniform(0, 1) ** .5
         x = cx + math.cos(a) * d * (RX - .6); z = cz + math.sin(a) * d * (RZ - .6)

@@ -214,6 +214,7 @@ def z3_garden():
     it.append(prop(C.gravel_path(gx1 - 3 - (gx0 + 12), 6, 1), ((gx0 + 12 + gx1 - 3) / 2, GY, cz)))
     it.append(Item(C.gravel_path(gz1 - gz0 - 4, 6, 2), 'prop', (cx, GY, cz), (0, 90, 0)))
     it.append(prop(C.fountain(), (cx, GY, cz), 0, 'loop island'))
+    it.append(prop(C.fountain_top(), (cx, GY + .01, cz), 0))   # collision none (perch); .01 up: feet not coplanar
     for sx in (-1, 1):
         for sz in (-1, 1):
             bx_, bz = cx + sx * 24, cz + sz * 14

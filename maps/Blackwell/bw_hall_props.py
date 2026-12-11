@@ -130,7 +130,7 @@ def notice_board(seed=0):
         x, y = rng.uniform(-W / 2 + .7, W / 2 - .7), rng.uniform(.6, H - .6)
         w, h = rng.uniform(.7, 1.1), rng.uniform(.9, 1.3); rot = rng.uniform(-8, 8)
         P.add(at(quad(w, h, 'z', 0), (x, y, -.17 - k * .004), (0, 0, rot)), PAPER(.8 + rng.uniform(-.1, .08), k))
-        P.add(at(cyl(.05, .05, 5), (x, y + h / 2 - .1, -.2 - k * .004), (90, 0, 0)), S('red' if k % 3 == 0 else 'brass', base=.5))
+        P.add(at(cyl(.05, .05, 5), (x, y + h / 2 - .1, -.2 - k * .004), (90, 0, 0)), S('steel' if k % 3 == 0 else 'brass', base=.5))
     P.add(at(quad(.9, 1.2, 'z', 0), (1.5, .2, -.3), (25, 0, 32)), PAPER(.72))                # torn sheet hanging
     return P
 

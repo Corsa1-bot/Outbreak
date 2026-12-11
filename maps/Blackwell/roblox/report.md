@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 218 | reuse: fewer unique meshes = less memory |
-| Placed props | 401 (525 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 219 | reuse: fewer unique meshes = less memory |
+| Placed props | 402 (526 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 272 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 202,346 | hard budget 230,000 (--budget) |
+| Total placed tris | 202,852 | hard budget 230,000 (--budget) |
 | Largest prop | PipeRun172_s3 (2056 tris) | <= 20000 per MeshPart |
 | Footprint | x -110..160, z -150..132 | keep under 2,048 from origin for float precision comfort |
 | Palette | Blackwell_Palette.png | <= 1024 px |
@@ -106,7 +106,8 @@
 | FilingCab4_s76 | box | 278 |
 | FilingCab4_s9 | box | 186 |
 | Fireplace | box | 366 |
-| Fountain | precise | 656 |
+| Fountain | precise | 380 |
+| FountainTop | none | 276 |
 | FrontDesk | box | 214 |
 | GasLamp | none | 120 |
 | Gazebo | precise | 992 |
@@ -256,13 +257,14 @@
 
 - within budget: total <= 230000, prop <= 6000 (hero <= 20000), static <= 150000
 
-## Warnings (5)
+## Warnings (6)
 
 - note CageBay_s0: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
 - note CageBay_s2: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
 - note Colonnade30: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
 - DeskScreen: lowest point y=3.57 above its origin (floats when placed)
 - note DrawerBank4x3: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
+- FountainTop: lowest point y=0.60 above its origin (floats when placed)
 
 ## Next steps
 

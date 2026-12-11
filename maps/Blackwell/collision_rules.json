@@ -1,7 +1,7 @@
 {
  "rules": [
   [
-   "^(DeskScreen|MorgueScale)",
+   "^(DeskScreen|MorgueScale|FountainTop)",
    "none"
   ],
   [

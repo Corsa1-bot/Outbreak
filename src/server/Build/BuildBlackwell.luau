@@ -412,6 +412,9 @@ function Build.build()
 	-- the collapsed east flight (user 2026-12-11: no upper floor): one box over the hanging flight + the heap under it,
 	-- floor to above the slab, x 10..22, z 14..23. Players can't climb the wreck and zombies can't crowd under it.
 	boxOver("BrokenStairBlock", CFrame.new(16, 12, 18.5), Vector3.new(12, 24, 9))
+	-- the garden fountain's pedestal + dishes are render-only (their tops were perches, review 2026-12-11): this core
+	-- stands in for the pedestal from the basin floor (y 0.35) to 3.6, inside the stone column
+	boxOver("FountainCore", CFrame.new(88, 1.975, -64), Vector3.new(1.4, 3.25, 1.4))
 	for _, m in root:GetDescendants() do
 		if m:IsA("Model") and m.Name:match("^CageBay_s%d+$") then
 			local cf, size = m:GetBoundingBox()

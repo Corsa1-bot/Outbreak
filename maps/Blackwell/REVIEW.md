@@ -1,5 +1,25 @@
 # Blackwell (Map 2) review record
 
+## 2026-12-11: Map 2 rework (user list: no Floor 2, Vault Cell in the morgue, raised parts, sealed Sub-Level B), branch lead/bw-roofs
+Place Blackwell (101407940904614), packs rework d (asset_ids.json), progression code lead/bw-progress (#572).
+- Gates: EXPORT_OK 202,852/230k, RESTS_UNSTABLE 0, COLLIDER_GAPS 0, ROUTES_NARROW 0; bw_check 0; PRESHIP_OK 0 hits (wallbuys
+  check now ON for Blackwell); colours 0 without a source. Studio sweeps: 0 coincident duplicates, 0 floats.
+- Raised parts kept, each with a purpose + 2 boss-wide ways (boss needs 4.6): grand-stair landing (centre 20 + west 12
+  flights; fuse + patient file), theatre gallery (two 12-wide pit stairs; Warden's office power doors on both arms, Patriot
+  wall-buy, fuse, file; arms 7.20 clear), Warden's gallery -> office (desk, key part 2, tape recorder; 7.12 clear).
+- Anchors: 15 FuseSpot floor points over zones 1-5 (1-3 each, none in morgue/SubB); SubLevelSeal (-24.2,-18,76.7) yaw 180,
+  size 11.6x0.5x41.4 (slides west into the pocket housing); power doors Door29_Z6/Door30_Z6 (+-31,16,48) Kind "power";
+  VaultCellSpot on the morgue plinth by the seal; Gunsmith (-60.95,0,-18) yaw 270 = floor point at the bench's BACK centre
+  on the visible wall face (x -60.96), LookVector (1,0,0): the bench front faces east into the workshop; footprint 7.5 x
+  4.5 x 8.5 + 4 in front clear, dado rail + skirting cut behind it (bw_plan.FIXTURE_CUTS).
+- Crowds (6 each): LandingUp/East/Down, GalleryUp/Down, DescentUp/Down all 6/6 (max 16.6 s); BlackwellSeal sealed 0/6
+  down, after DevSeal 6/6 down (median 9.9 s); reviewer reruns LandingUp/East 6/6 x4, 10/10.
+- Rounds: R1 FAIL (heap one hull + striped brick lumps, plain hanging flight, desk-screen + scale-post perches, gallery
+  benches under boss width, hatch edge slits, orange-red spray) -> R2 FAIL (heap core flank, fountain dishes a perch,
+  barricade bricks striped) -> R3 (see below).
+- Other branch (Services/Progress): the slab's DiamondPlate doesn't show (reads plain olive), its pull handle reads as an
+  egg, the SUB-LEVEL B SEALED stencil stays after the seal opens.
+
 ## 2026-12-11: Play review PASS, round 3 (playtest-reviewer), Map 2 polish (user list)
 Place Blackwell v2 (101407940904614) v51, packs r9d 128005288445833 / 106182437536903, branch lead/map2-polish.
 - Gates: EXPORT_OK 219,879 tris, RESTS_UNSTABLE 0, COLLIDER_GAPS 0, ROUTES_NARROW 0; bw_check 0; PRESHIP_OK 0 hits (main

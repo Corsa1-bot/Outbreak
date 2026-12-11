@@ -2256,22 +2256,44 @@
    "parts": [
     {
      "name": "Fountain",
-     "tris": 656,
+     "tris": 380,
      "size": [
       13.67,
-      10.2,
+      3.2,
       13.67
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 656,
+   "tris": 380,
    "collision": "precise",
    "size": [
     13.67,
-    10.2,
+    3.2,
     13.67
+   ]
+  },
+  "FountainTop": {
+   "parts": [
+    {
+     "name": "FountainTop",
+     "tris": 276,
+     "size": [
+      6.0,
+      9.6,
+      6.0
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 276,
+   "collision": "none",
+   "size": [
+    6.0,
+    9.6,
+    6.0
    ]
   },
   "FrontDesk": {
@@ -5563,20 +5585,20 @@
   {
    "name": "CollapsedFlight_plaster_0",
    "group": "Static",
-   "tris": 339,
+   "tris": 562,
    "size": [
-    13.08,
-    16.43,
+    13.18,
+    16.5,
     12.44
    ]
   },
   {
    "name": "CollapsedFlight_terrazzo_0",
    "group": "Static",
-   "tris": 624,
+   "tris": 742,
    "size": [
     12.5,
-    15.18,
+    16.05,
     12.26
    ]
   },
@@ -5603,11 +5625,11 @@
   {
    "name": "CollapsedFlight_concrete_0",
    "group": "Static",
-   "tris": 260,
+   "tris": 425,
    "size": [
-    10.06,
-    2.12,
-    6.12
+    11.31,
+    3.4,
+    8.72
    ]
   },
   {

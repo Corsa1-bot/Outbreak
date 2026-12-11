@@ -34,7 +34,7 @@ def build():
     it.append(Item(HP.door_boards(), 'door', on_wall('S', 0, 0, .05), (0, YAW['S'], 0), 'front doors'))
     it.append(prop(HP.front_desk(), (-24.5, 0, -6), -90))
     it.append(wall(HP.pigeonholes(), on_wall('W', -6.5, 0, WALL_OFF), 'W'))
-    it.append(wall(HP.wall_clock(), on_wall('E', 1, 5.6, .12), 'E'))
+    it.append(wall(HP.wall_clock(), on_wall('E', 2.5, 5.6, .12), 'E'))
     for k, z in enumerate((-4,)):
         it.append(prop(HP.bench(k), (30.5, 0, z), 90))
     it.append(loose(HP.bench(5), (21.5, 0, -1.5), (-84, 120, 0), 'toppled bench, on its back'))

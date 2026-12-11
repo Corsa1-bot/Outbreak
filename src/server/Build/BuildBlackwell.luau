@@ -287,7 +287,7 @@ function Build.build()
 		if h.kind == "zwindow" then
 			window(h.name, cf - Vector3.new(0, SILL, 0), h.attrs.Zone, folders.Windows, folders.Spawns, rng)
 		elseif h.kind == "zspawn" then
-			local at = clearSpot(h.pos + cf.LookVector * -10, folders.Structure) or h.pos -- inside the cell, off its door
+			local at = clearSpot(h.pos + cf.LookVector * 3.5, folders.Structure) or h.pos -- in the ward at the cell door (the 4-wide door is too tight for the zombie agent)
 			local sp = part(h.name, folders.Spawns, Vector3.one, CFrame.new(at + Vector3.yAxis * 3), GHOST)
 			sp:SetAttribute("Zone", h.attrs.Zone or 4) -- the padded cells (ward, zone 4)
 			sp:SetAttribute("Ground", true)
@@ -360,6 +360,27 @@ function Build.build()
 		end
 	end
 
+	-- under the grand stair's return flights: closed bodies (zombies wedged in the low gap beside the centre flight,
+	-- review 2026-12-11). Each 2x2 cell with under 6.5 of headroom gets an invisible box up to 0.2 under what is above.
+	local under = Instance.new("Folder")
+	under.Name = "StairUnder"
+	under.Parent = folders.Structure
+	local rpu = RaycastParams.new()
+	rpu.FilterType = Enum.RaycastFilterType.Include
+	rpu.FilterDescendantsInstances = { root }
+	rpu.RespectCanCollide = true
+	for _, sx in { -1, 1 } do
+		for x = 10, 16, 2 do
+			for z = 16, 30, 2 do
+				local up = workspace:Raycast(Vector3.new(sx * x, 0.5, z), Vector3.new(0, 20, 0), rpu)
+				local room = up and up.Position.Y - 0.2
+				if room and room > 0.6 and room < 6.5 then
+					part("Under", under, Vector3.new(2, room, 2), CFrame.new(sx * x, room / 2, z), { Transparency = 1, CanTouch = false, CastShadow = false })
+				end
+			end
+		end
+	end
+
 	for _, g in GROUND_SPAWNS do
 		local at = clearSpot(g[2], folders.Structure)
 		if not at then
@@ -382,7 +403,7 @@ function Build.build()
 			if spot.Name == "Altar" then -- the anchor is the altar itself: the box goes on the floor beside it
 				at = clearSpot(m.h.pos, folders.Structure, Vector3.new(4, 2, 2)) or at
 			end
-			local rot = spot.Name == "Altar" and m.cf.Rotation * CFrame.Angles(0, math.pi, 0) or m.cf.Rotation -- faces the pews
+			local rot = spot.Name == "Altar" and CFrame.Angles(0, math.rad(-90), 0) or m.cf.Rotation -- altar: faces the centre aisle
 			part("Handle", spot, Vector3.new(7, 2, 3), rot + at + Vector3.new(0, 1, 0), { Transparency = 0.6, CanCollide = false, CanQuery = false, CanTouch = false })
 			spot:SetAttribute("Start", spot.Name == "Gazebo")
 			spot.Parent = handles

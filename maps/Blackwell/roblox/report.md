@@ -8,7 +8,7 @@
 | Oversize faces -> Parts | 0 | sea / skirt planes |
 | Total placed tris | 210,038 | hard budget 230,000 (--budget) |
 | Largest prop | VaultDoor (1574 tris) | <= 20000 per MeshPart |
-| Footprint | x -110..162, z -150..131 | keep under 2,048 from origin for float precision comfort |
+| Footprint | x -110..160, z -150..131 | keep under 2,048 from origin for float precision comfort |
 | Palette | Blackwell_Palette.png | <= 1024 px |
 | Placement checks | clip 0, float 0, water 0, falls 0, collision 0, buffer 0 | all 0 (clip, float, water, falls, collision, buffer) |
 

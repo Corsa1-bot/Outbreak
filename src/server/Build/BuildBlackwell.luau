@@ -242,6 +242,7 @@ function Build.build()
 	local root = Setup.Build(kit, folders.Structure)
 	root.Name = "Blackwell"
 	local polished = Polish.apply(root)
+	level.Parent = map -- in the workspace now: the floor / clear-spot raycasts below only see parented parts
 	-- the hall's own wooden leaves stood closed behind every bought door and in open doorways (review 2026-12-11):
 	-- only the boarded front door keeps them
 	for _, m in root:GetDescendants() do
@@ -420,7 +421,6 @@ function Build.build()
 		d:Destroy()
 	end
 
-	level.Parent = map
 	workspace:SetAttribute("Power", false)
 	for _, s in workspace:GetChildren() do -- the template place's own spawn + baseplate
 		if (s:IsA("SpawnLocation") and s ~= safe) or (s.Name == "Baseplate" and s:IsA("BasePart")) then

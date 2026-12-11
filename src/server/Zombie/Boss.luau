@@ -289,10 +289,10 @@ local function run(model: Model, w, opts)
 	local move = Brain.mover(hum, root, 2, {
 		agent = { AgentRadius = math.max(root.Size.X, root.Size.Z) / 2 + 0.3, AgentHeight = math.max(5, hum.HipHeight + root.Size.Y + 0.3) },
 		solo = true,
-		-- heavier than a walker's 9: his walking direction swings round in ~0.5 s, not ~0.25 (the server root turned up
+		-- heavier than a walker's 9 / 720: a turn-round takes him ~0.6 s (the server root turned up
 		-- to 1400 deg/s on a direction change, measured 2026-12-11)
-		turn = 4.5,
-		maxTurn = 220,
+		turn = 5.5,
+		maxTurn = 300,
 	})
 	hum.MaxSlopeAngle = 60
 	local state = opts.march and "March" or w and "Approach" or "Chase"

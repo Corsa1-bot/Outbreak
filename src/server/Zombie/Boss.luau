@@ -292,6 +292,7 @@ local function run(model: Model, w, opts)
 		-- heavier than a walker's 9: his walking direction swings round in ~0.5 s, not ~0.25 (the server root turned up
 		-- to 1400 deg/s on a direction change, measured 2026-12-11)
 		turn = 4.5,
+		maxTurn = 220,
 	})
 	hum.MaxSlopeAngle = 60
 	local state = opts.march and "March" or w and "Approach" or "Chase"

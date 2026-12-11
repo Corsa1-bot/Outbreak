@@ -12,6 +12,7 @@ local ALT_KEEP = 3 -- after a path that only gets close
 local GOAL_MOVED = 5 -- a plan this far off its goal is redone early (not faster than 0.35 s)
 local LOOK_AHEAD = 24 -- studs of path looked along for a straight line
 local TURN = 9 -- how fast the walking direction follows the wanted one
+local MAX_TURN = 720 -- deg/s the walking direction may swing at most
 local MAX_PLANS = 3 -- path computations started per frame, all zombies together
 local SPACE, PUSH = 3, 0.55 -- keep this far from each other; how hard
 local STEP_OVER = 1 -- lower than this is stepped over, not an obstacle
@@ -296,13 +297,15 @@ local function findPath(m, from: Vector3, goal: Vector3)
 end
 
 -- opts (the boss): { agent = { AgentRadius, AgentHeight } tried before the shared agent, solo = true: not pushed apart by
--- the walkers round it; turn = how fast its walking direction swings round (default TURN; the boss turns heavier) }
-function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent: { [string]: number }?, solo: boolean?, turn: number? }?)
+-- the walkers round it; turn / maxTurn = how fast its walking direction swings round (TURN / MAX_TURN; the boss turns
+-- heavier) }
+function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent: { [string]: number }?, solo: boolean?, turn: number?, maxTurn: number? }?)
 	local m = {
 		hum = hum, root = root, radius = radius or math.clamp(root.Size.X / 2 + 0.25, 1.2, 1.7), goal = nil, moving = false,
 		way = nil, index = 1, direct = false, seen = 0, lost = -10, dir = Vector3.zero, aim = nil,
 		planning = false, planned = -10, plannedGoal = nil, failed = false, thinkAt = os.clock() + math.random() * THINK,
 		sideUntil = 0, side = 1, solo = opts and opts.solo or false, turnRate = opts and opts.turn or TURN,
+		maxTurn = math.rad(opts and opts.maxTurn or MAX_TURN),
 	}
 	m.path = PathfindingService:CreatePath({
 		-- doors are ~4 wide: wider agents (the boss) found no way out of rooms
@@ -562,12 +565,25 @@ local function step(dt: number)
 			want += separation(m, active) * PUSH
 			want = want.Magnitude > 0.05 and want.Unit or Vector3.zero
 		end
+		-- Heading and pace are steered apart: the heading turns toward `want` (eased, at most maxTurn a second) and the
+		-- pace drops while it turns hard. Blending the move vector itself (before 2026-12-11) passed through zero on a
+		-- turn-round, where its direction flips in a frame: the boss's root swung up to 1400 deg/s each time you
+		-- doubled back past him (measured), and walkers flicked round the same way.
 		local k = 1 - math.exp(-m.turnRate * dt)
-		m.dir = m.dir:Lerp(want, k)
-		if want == Vector3.zero and m.dir.Magnitude < 0.05 then
-			m.dir = Vector3.zero
+		local speed = m.dir.Magnitude
+		local heading = speed > 0.05 and m.dir / speed or flatten(root.CFrame.LookVector)
+		heading = heading.Magnitude > 0.1 and heading.Unit or Vector3.zAxis
+		if want ~= Vector3.zero then
+			local off = math.atan2(heading:Cross(want).Y, heading:Dot(want))
+			local turn = math.clamp(off * k, -m.maxTurn * dt, m.maxTurn * dt)
+			heading = CFrame.Angles(0, turn, 0) * heading
+			local left = math.abs(off - turn)
+			speed += ((left < math.pi / 2 and math.max(0.25, math.cos(left)) or 0.25) - speed) * (1 - math.exp(-8 * dt))
+		else
+			speed -= speed * k
 		end
-		hum:Move(m.dir.Magnitude > 1 and m.dir.Unit or m.dir)
+		m.dir = speed > 0.03 and heading * math.min(speed, 1) or Vector3.zero
+		hum:Move(m.dir)
 	end
 end
 

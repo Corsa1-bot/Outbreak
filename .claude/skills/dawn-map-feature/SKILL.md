@@ -3,6 +3,8 @@ name: dawn-map-feature
 description: Add an interactive map feature to a DAWN map (bunker, shootable door, vault, elevator, new zone room, landmark with power/zone logic) - Blender kit, Open Cloud upload, Build module hooked into Remodel.apply, server service, client effects, gates and review. Use for any new world feature that is both a model and gameplay. Whole new maps: roblox-map-builder + map-building.md.
 ---
 
+First: `vault/lessons.md` (core) + your row of its routing table (lessons, review checklist, handoff); build to the checklist the reviewer uses.
+
 # Map feature recipe (the #527 bunker is the worked example)
 
 Read first: vault/lessons/map.md, vault/map-building.md, vault/preship.md. Ask for the user's reference image first.

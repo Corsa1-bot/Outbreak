@@ -3,6 +3,8 @@ name: dawn-gun-dress
 description: Make or change the Vault Cell element dressing on DAWN guns (3D frost / char / conduits / armour pieces welded on the gun, more spread per tier, plus living emitters, arcs and glow) through Claude Design - anatomy + Ice / Metal style kits (Fire + Electric are procedural in ElementLook: flames + arcs), the page helpers and auto-send loop, the compact DressKit export, the float gate + snap, and the Studio bench. Use for a new element, a new gun, or any dress look change.
 ---
 
+First: `vault/lessons.md` (core) + your row of its routing table (lessons, review checklist, handoff); build to the checklist the reviewer uses.
+
 # Gun element dressing (FX/ElementLook + Config/DressKit/<Element>)
 
 Read first: vault/lessons/vfx.md, vault/review/vfx.md (V18). Bench: skill dawn-vaultcell-test (DevBench).

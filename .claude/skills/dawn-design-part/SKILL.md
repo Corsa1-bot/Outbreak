@@ -3,6 +3,8 @@ name: dawn-design-part
 description: Make a DAWN weapon part or attachment (optic, suppressor, grip, muzzle, any gun add-on) in Claude Design and get it onto the guns - brief, build, pull the kit, convert to Luau parts, seat it, fit-scan it. Use for any new or redesigned attachment/weapon-part model, or a whole machine/prop built from a Claude Design kit (Vault Cell). Whole new guns: the gun-designer agent.
 ---
 
+First: `vault/lessons.md` (core) + your row of its routing table (lessons, review checklist, handoff); build to the checklist the reviewer uses.
+
 # Claude Design weapon part -> game
 
 Read first: vault/lessons/weapons.md, vault/armoury.md "Gunsmith optics" + "Gun art rules".

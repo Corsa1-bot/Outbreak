@@ -3,6 +3,8 @@ name: dawn-voice-lines
 description: Make and upload DAWN voice lines (announcer callouts like power-up names) - edge-tts, a deep zombie-announcer ffmpeg chain, Open Cloud audio upload to the group, Config/Sounds wiring. Use for any new spoken line.
 ---
 
+First: `vault/lessons.md` (core) + your row of its routing table (lessons, review checklist, handoff); build to the checklist the reviewer uses.
+
 # DAWN voice lines
 
 Files: `tools/vo/raw/` (TTS, gitignored), `tools/vo/out/*.ogg` (processed, committed).

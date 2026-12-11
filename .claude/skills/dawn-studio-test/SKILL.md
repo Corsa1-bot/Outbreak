@@ -37,6 +37,12 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 - Smoothness: per-frame position delta at `RenderPriority.Last`; report stalled frames / 120.
 - Anything longer than ~60 s: `task.spawn` it on the server writing to `_G.__log`, read it with short calls
   (a long execute_luau times out and drops the connection).
+- Zombie AI (stairs, crowds): Admin `god` + `nospawns` right after joining (+ a server Health loop); take only spawned
+  zombies in State "Chase" and unanchored (window ones mid-vault tween back), PivotTo them onto spots a raycast shows are
+  reachable ground; log per zombie each 0.25 s: time to y > floor, longest still spell (> 5 from you), time under you.
+  Edit attr `DevAI = true` adds zombie attrs `AI` (mover state) + `AIReloc` (relocate reasons); clear it after.
+- Boss facing: server Heartbeat yaw rate in Anim "Move" while a client MoveTo loop runs you back and forth (WalkSpeed
+  18) past him; spikes > 400 deg/s and MoveDirection > 60 deg off you are the numbers.
 - Simulated keys are unreliable (weapon switch didn't register): prefer attrs and remotes.
 
 ## After

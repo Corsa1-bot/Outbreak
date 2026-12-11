@@ -1,8 +1,7 @@
 -- The home menu's mini shop, under the battle pass (user 2026-12-11: "the karambit in a box, and next to it a small box with
 -- the credits that says FREE ... a mini shop to enter the main shop -> draw people's eyes"). Two cards in the shop's look:
 --   * the offer: the Karambit lying in its foam case, a light sweeping across it, NEW tag hopping, its price. Click: the
---     SHOP opens on its card. Once you own it, the first featured bundle you don't own takes its place (Config/Market
---     Featured), so the box always shows something new.
+--     SHOP opens on its card. Always the Karambit (once yours it says OWNED).
 --   * FREE CREDITS: a stack of Credits with a red FREE tag. Click: the SHOP opens on the free card and claims it; while
 --     it's claimed it counts down to the next one.
 -- Deep links go through Menu.go("SHOP", { item | bundle | claim }) (UI/SkinShop).
@@ -156,15 +155,15 @@ end
 -- ── the offer card ───────────────────────────────────────────────────────────────────────────────────────────
 local offer, offerColour = card(0, OFFER_W, GOLD, "MiniOffer")
 -- the case: a dark foam bed with a lid rim, the item lying in it
-local case = new("Frame", { Name = "Case", Position = UDim2.fromOffset(14, 60), Size = UDim2.fromOffset(OFFER_W - 28, 90), BackgroundColor3 = rgb(24, 22, 20), BorderSizePixel = 0, ZIndex = 2, Parent = offer }, {
+local case = new("Frame", { Name = "Case", Position = UDim2.fromOffset(14, 56), Size = UDim2.fromOffset(OFFER_W - 28, 100), BackgroundColor3 = rgb(24, 22, 20), BorderSizePixel = 0, ZIndex = 2, Parent = offer }, {
 	new("UIStroke", { Color = rgb(96, 86, 66), Thickness = 3 }),
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(46, 42, 36), rgb(14, 13, 12)) }),
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(74, 68, 58), rgb(30, 28, 25)) }),
 })
 for i = 0, 1 do
 	-- the latches
 	new("Frame", { Position = UDim2.new(0.25 + i * 0.5, -10, 0, -8), Size = UDim2.fromOffset(20, 12), BackgroundColor3 = rgb(150, 136, 100), BorderSizePixel = 0, ZIndex = 3, Parent = case })
 end
-local vp = new("ViewportFrame", { Position = UDim2.fromOffset(6, 2), Size = UDim2.fromOffset(OFFER_W - 40, 86), BackgroundTransparency = 1, ZIndex = 3, Parent = case })
+local vp = new("ViewportFrame", { Position = UDim2.fromOffset(6, 2), Size = UDim2.fromOffset(OFFER_W - 40, 96), BackgroundTransparency = 1, ZIndex = 3, Parent = case })
 vp.Ambient = rgb(160, 160, 160)
 vp.LightColor = rgb(255, 255, 255)
 vp.LightDirection = Vector3.new(-0.4, -1, -0.6)
@@ -209,54 +208,26 @@ local function showModel(key: string, skinKey: string?)
 	model.Parent = vp
 	local _, box = model:GetBoundingBox()
 	if box.X > box.Z then
-		fit(vp, model, Vector3.new(0, -1, 0), Vector3.new(0, 0, -1), 1.08) -- a knife, lying in the case seen from above
+		fit(vp, model, Vector3.new(0, -1, 0), Vector3.new(0, 0, -1), 1.0) -- a knife, lying in the case seen from above
 	else
-		fit(vp, model, Vector3.new(1, 0, 0), Vector3.new(0, 1, 0), 1.08)
+		fit(vp, model, Vector3.new(1, 0, 0), Vector3.new(0, 1, 0), 1.0)
 	end
 	spinModel, spinBase = model, model:GetPivot()
 end
 
--- the first thing worth showing: the Karambit while you don't own it, then the first featured bundle you don't own
+-- the featured item (the Karambit: Config/Market Featured, its first Item entry). Always shown (user 2026-12-11: "i cant
+-- see the karambit below battle pass" - a bundle had taken its place once it was owned); once yours it says OWNED and
+-- still opens its card.
 local function pickOffer(set)
-	-- (items first: the Karambit leads while it's not yours, whatever the featured order)
-	local order = {}
 	for _, e in Market.Featured do
 		if e.Item then
-			table.insert(order, e)
-		end
-	end
-	for _, e in Market.Featured do
-		if e.Bundle then
-			table.insert(order, e)
-		end
-	end
-	for _, e in order do
-		if e.Item then
-			local it
-			for _, s in Shop.Starters do
-				if s.Key == e.Item then
-					it = s
-				end
-			end
-			if it and not set[it.Key] and it.Price > 0 then
-				return { id = "Item:" .. it.Key, name = it.Name, tag = e.Tag or "NEW", model = it.Key, price = it.Price, cash = true, link = { item = it.Key }, color = e.Color or GOLD }
-			end
-		elseif e.Bundle then
-			local b = Market.BundleByKey[e.Bundle]
-			if b and os.time() < (b.Until or math.huge) then
-				local all = true
-				local skin
-				for _, item in b.Items do
-					if not set[item] then
-						all = false
-					end
-					skin = skin or string.match(item, "^Skin:(.+)$")
-				end
-				if not all then
-					local pct = Market.salePct(b)
+			for _, it in Shop.Starters do
+				if it.Key == e.Item then
+					local own = set[it.Key] == true or it.Price == 0
+					local skin = own and player:GetAttribute("Skin_" .. it.Key) or nil -- (yours: in your skin)
 					return {
-						id = "Bundle:" .. b.Key, name = b.Name or b.Key, tag = if pct > 0 then pct .. "% OFF" else "BUNDLE", model = "Brigand", skin = skin,
-						price = b.Credits, cash = false, link = { bundle = b.Key }, color = b.Color or GOLD,
+						id = "Item:" .. it.Key .. "|" .. tostring(skin), name = it.Name, tag = e.Tag or "NEW", model = it.Key, skin = skin, price = it.Price, own = own,
+						link = { item = it.Key }, color = e.Color or GOLD,
 					}
 				end
 			end
@@ -278,9 +249,9 @@ local function drawOffer()
 	end
 	offerName.Text = o.name
 	tagText.Text = o.tag
-	cashIcon.Visible = o.cash
-	coinIcon.Visible = not o.cash
-	priceText.Text = commas(o.price or 0)
+	cashIcon.Visible = not o.own
+	coinIcon.Visible = false
+	priceText.Text = if o.own then "OWNED" else commas(o.price or 0)
 	offerColour(o.color)
 end
 
@@ -327,9 +298,11 @@ local function draw()
 	drawFree()
 end
 draw()
-for _, a in { "Owned", "FreeDay" } do
-	player:GetAttributeChangedSignal(a):Connect(draw)
-end
+player.AttributeChanged:Connect(function(a)
+	if a == "Owned" or a == "FreeDay" or string.sub(a, 1, 5) == "Skin_" then
+		draw()
+	end
+end)
 task.spawn(function()
 	while true do
 		task.wait(30)

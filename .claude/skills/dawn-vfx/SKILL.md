@@ -3,6 +3,8 @@ name: dawn-vfx
 description: Make a DAWN visual effect the methodical way - timeline (anticipation/build/climax/release/linger), layer stack, library vs generated textures, Blender VFX meshes with ForceField, lightning arcs, room lights, sound/camera sync, culling, then numbers + phase captures and review. Use for any new or reworked effect (machine, ability, boss attack, pickup, reveal, weather), or when the user says an effect looks basic.
 ---
 
+First: `vault/lessons.md` (core) + your row of its routing table (lessons, review checklist, handoff); build to the checklist the reviewer uses.
+
 # DAWN VFX recipe (World/VaultCellFX is the worked example)
 
 Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.

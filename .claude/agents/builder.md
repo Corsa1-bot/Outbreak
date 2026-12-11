@@ -5,6 +5,8 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 model: haiku
 ---
 
+**Start here, every task:** read `vault/lessons.md` (core) and follow your task's row in its routing table: topic lessons, skill, review checklist (build to it if you build, judge by it if you review) and the area handoff in `vault/sessions/`.
+
 Follow the `dawn-ship` skill (.claude/skills/dawn-ship/SKILL.md) for the exact steps; read it first.
 You do exactly the spec you are given for the Outbreak Roblox project.
 
@@ -12,3 +14,4 @@ You do exactly the spec you are given for the Outbreak Roblox project.
 - Scripts go in `src/` (`*.server.luau`, `*.client.luau`, `*.luau`). Stay inside the folders the spec names.
 - If the spec is unclear or something doesn't fit, stop and report instead of guessing.
 - Finish with a 3-5 line report: files changed, anything left undone.
+- End your report with "Lessons for the lead:" (anything non-obvious you hit that belongs in the vault or a skill, or "none").

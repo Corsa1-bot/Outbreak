@@ -3,6 +3,8 @@ name: dawn-ship
 description: The DAWN change-to-merge flow (worktree, edit, compile check, Studio test, lessons, PR, squash merge, Studio reset). Use for every code change in this repo.
 ---
 
+First: `vault/lessons.md` (core) + your row of its routing table (lessons, review checklist, handoff); build to the checklist the reviewer uses.
+
 # DAWN ship flow
 
 Repo: `C:\Users\yaq\RobloxProjects\Outbreak` (GitHub Corsa1-bot/Outbreak, private). Game renamed DAWN 2026-12-02.

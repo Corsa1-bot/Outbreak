@@ -1,6 +1,14 @@
 {
  "rules": [
   [
+   "^(WingPortal|GrandArch|Leaves_)",
+   "none"
+  ],
+  [
+   "^(GrandDescent|DescentBands|RecColumns|WardColumns|RecStage|BrokenFlight|CageBay)",
+   "precise"
+  ],
+  [
    "^Shell_(chA|chB|stA)_",
    "precise"
   ],

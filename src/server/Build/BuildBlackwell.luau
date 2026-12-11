@@ -147,13 +147,15 @@ local function swingDir(leaf: Model, zonePos: Vector3?): number
 end
 
 -- the Last Stop double door (DoorPanelB_L/R: centre seam at the pivot, leaves 3.76 wide): pivot moved to the hinge
-local function doubleDoor(kit, target, cf)
+local function doubleDoor(kit, target, cf, size: Vector3)
+	local k = math.min(size.X / 7.52, size.Y / 8.6) -- fill the opening (review: 0.9 gap over the leaves)
 	for _, side in { "L", "R" } do
 		local leaf = kit["DoorPanelB_" .. side]:Clone()
+		leaf:ScaleTo(k)
 		leaf:PivotTo(cf)
 		local s = side == "L" and -1 or 1
-		leaf.WorldPivot = cf * CFrame.new(3.76 * s, 0, 0)
-		leaf:SetAttribute("Free", -3.76 * s) -- free edge, in the hinge's space
+		leaf.WorldPivot = cf * CFrame.new(3.76 * k * s, 0, 0)
+		leaf:SetAttribute("Free", -3.76 * k * s) -- free edge, in the hinge's space
 		leaf.Parent = target
 	end
 end
@@ -164,6 +166,42 @@ local function floorAt(pos: Vector3, structure): number?
 	rp.FilterDescendantsInstances = { structure }
 	local hit = workspace:Raycast(pos + Vector3.new(0, 4, 0), Vector3.new(0, -10, 0), rp)
 	return hit and hit.Position.Y
+end
+
+-- a clear standing point near pos: floor within 1.5 of pos.Y and an empty body box (3 x 5 x 3) above it,
+-- searched in rings out to 12 studs (spawns + box spots must not start inside props: review 2026-12-11)
+local function clearSpot(pos: Vector3, structure, half: Vector3?): Vector3?
+	half = half or Vector3.new(1.5, 2.5, 1.5)
+	local op = OverlapParams.new()
+	op.FilterType = Enum.FilterType.Include
+	op.FilterDescendantsInstances = { structure }
+	op.RespectCanCollide = true
+	for r = 0, 12, 1.5 do
+		local n = r == 0 and 1 or math.floor(r * 4)
+		for i = 1, n do
+			local a = i / n * math.pi * 2
+			local at = pos + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+			local y = floorAt(at, structure)
+			if y and math.abs(y - pos.Y) <= 1.5 then
+				local box = CFrame.new(at.X, y + half.Y + 0.3, at.Z)
+				if #workspace:GetPartBoundsInBox(box, half * 2, op) == 0 then
+					return Vector3.new(at.X, y, at.Z)
+				end
+			end
+		end
+	end
+	return nil
+end
+
+-- move a leaf's pivot to its hinge: the end of its box farthest from the opening centre (exported props pivot at the
+-- bottom centre, so the iron gates turned about their middles: review 2026-12-11)
+local function hingePivot(leaf: Model, cf: CFrame)
+	local bcf, size = leaf:GetBoundingBox()
+	local lp = cf:PointToObjectSpace(bcf.Position)
+	local w = math.max(size.X, size.Z) -- the leaf's width along the wall
+	local s = lp.X >= 0 and 1 or -1
+	leaf.WorldPivot = cf * CFrame.new(lp.X + s * w / 2, 0, lp.Z)
+	leaf:SetAttribute("Free", -s * w)
 end
 
 local Build = {}
@@ -204,6 +242,23 @@ function Build.build()
 	local root = Setup.Build(kit, folders.Structure)
 	root.Name = "Blackwell"
 	local polished = Polish.apply(root)
+	-- the hall's own wooden leaves stood closed behind every bought door and in open doorways (review 2026-12-11):
+	-- only the boarded front door keeps them
+	for _, m in root:GetDescendants() do
+		if m:IsA("Model") and string.match(m.Name, "^Leaves_") and m.Name ~= "Leaves_S_0" then
+			m:Destroy()
+		end
+	end
+	-- padded cell doors stand open: the zombies inside come out of them
+	for _, m in root:GetDescendants() do
+		if m:IsA("Model") and string.match(m.Name, "^CellDoor") then
+			local bcf, size = m:GetBoundingBox()
+			local w = math.max(size.X, size.Z)
+			local axis = size.X >= size.Z and bcf.RightVector or bcf.LookVector
+			local hinge = bcf.Position - axis * w / 2
+			m:PivotTo(CFrame.new(hinge) * CFrame.Angles(0, math.rad(-100), 0) * CFrame.new(-hinge) * m:GetPivot())
+		end
+	end
 
 	-- zone models in name order (client Look picks the first box that holds you)
 	table.sort(Hooks, function(a, b)
@@ -231,7 +286,8 @@ function Build.build()
 		if h.kind == "zwindow" then
 			window(h.name, cf - Vector3.new(0, SILL, 0), h.attrs.Zone, folders.Windows, folders.Spawns, rng)
 		elseif h.kind == "zspawn" then
-			local sp = part(h.name, folders.Spawns, Vector3.one, cf + Vector3.yAxis * 3, GHOST)
+			local at = clearSpot(h.pos + cf.LookVector * -10, folders.Structure) or h.pos -- inside the cell, off its door
+			local sp = part(h.name, folders.Spawns, Vector3.one, CFrame.new(at + Vector3.yAxis * 3), GHOST)
 			sp:SetAttribute("Zone", h.attrs.Zone or 4) -- the padded cells (ward, zone 4)
 			sp:SetAttribute("Ground", true)
 		elseif h.kind == "door" or h.kind == "debris" then
@@ -246,19 +302,17 @@ function Build.build()
 			if #gates > 0 then -- the grand arch keeps its own wrought-iron leaves (hinge pivots)
 				for _, g in gates do
 					g.Parent = target
-					g:SetAttribute("Free", string.match(g.Name, "_R$") and 6 or -6)
+					hingePivot(g, cf)
 				end
 			elseif kind == "Door" then
-				doubleDoor(doorKit, target, cf)
+				doubleDoor(doorKit, target, cf, h.size)
 			else
 				local pile = doorKit["Debris_b" .. rng:NextInteger(1, 3)]:Clone()
 				-- the pile's front (-Z) faces the buyer, away from the zone it opens
 				local opensAt = zoneCentre[h.attrs.Opens]
 				local into = opensAt and cf.LookVector:Dot(opensAt - h.pos) > 0
 				pile:PivotTo(into and cf * CFrame.Angles(0, math.pi, 0) or cf)
-				if h.size.X < 8 then
-					pile:ScaleTo(h.size.X / 8.6)
-				end
+				pile:ScaleTo(h.size.Y / 7.9) -- as tall as the opening (the wall hides the overhang at the sides)
 				pile.Parent = target
 			end
 			for _, leaf in target:GetChildren() do
@@ -306,8 +360,12 @@ function Build.build()
 	end
 
 	for _, g in GROUND_SPAWNS do
-		local y = floorAt(g[2], folders.Structure) or g[2].Y
-		local sp = part("Ground_Z" .. g[1] .. "_" .. math.floor(g[2].X), folders.Spawns, Vector3.one, CFrame.new(g[2].X, y + 3, g[2].Z), GHOST)
+		local at = clearSpot(g[2], folders.Structure)
+		if not at then
+			warn("[BuildBlackwell] no clear floor near ground spawn", g[2])
+			at = g[2]
+		end
+		local sp = part("Ground_Z" .. g[1] .. "_" .. math.floor(g[2].X), folders.Spawns, Vector3.one, CFrame.new(at + Vector3.yAxis * 3), GHOST)
 		sp:SetAttribute("Zone", g[1])
 		sp:SetAttribute("Ground", true)
 	end
@@ -319,7 +377,8 @@ function Build.build()
 		if m.h.kind == "box" then
 			local spot = Instance.new("Model")
 			spot.Name = string.gsub(name, "^BoxSpot_", "")
-			part("Handle", spot, Vector3.new(7, 2, 3), m.cf + Vector3.new(0, 1, 0), { Transparency = 0.6, CanCollide = false, CanQuery = false, CanTouch = false })
+			local at = clearSpot(m.h.pos, folders.Structure, Vector3.new(4, 2, 2)) or m.h.pos -- on the floor, clear of the altar
+			part("Handle", spot, Vector3.new(7, 2, 3), m.cf.Rotation + at + Vector3.new(0, 1, 0), { Transparency = 0.6, CanCollide = false, CanQuery = false, CanTouch = false })
 			spot:SetAttribute("Start", spot.Name == "Gazebo")
 			spot.Parent = handles
 		end

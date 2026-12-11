@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 288 | reuse: fewer unique meshes = less memory |
-| Placed props | 476 (624 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 286 | reuse: fewer unique meshes = less memory |
+| Placed props | 474 (622 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 255 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 210,534 | hard budget 230,000 (--budget) |
+| Total placed tris | 210,038 | hard budget 230,000 (--budget) |
 | Largest prop | VaultDoor (1574 tris) | <= 20000 per MeshPart |
 | Footprint | x -110..162, z -150..131 | keep under 2,048 from origin for float precision comfort |
 | Palette | Blackwell_Palette.png | <= 1024 px |
@@ -77,8 +77,8 @@
 | Bulkhead_v7 | none | 82 |
 | Bulkhead_v8 | none | 82 |
 | Bulkhead_v9 | none | 82 |
-| CageBay_s0 | box | 624 |
-| CageBay_s2 | box | 624 |
+| CageBay_s0 | precise | 624 |
+| CageBay_s2 | precise | 624 |
 | CardCatalogue | box | 588 |
 | CardTable_s0 | hull | 186 |
 | CardTable_s1 | hull | 138 |
@@ -131,8 +131,8 @@
 | GasLamp_v2 | none | 120 |
 | Gazebo | precise | 992 |
 | Generator | box | 954 |
-| GrandArch_c13 | box | 1206 |
-| GrandArch_c14 | box | 1206 |
+| GrandArch_c13 | none | 1206 |
+| GrandArch_c14 | none | 1206 |
 | GrandGate_L | box | 652 |
 | GrandGate_R | box | 652 |
 | Gravel52x6_s2 | none | 22 |
@@ -142,9 +142,7 @@
 | Gurney_s9 | hull | 220 |
 | Hedge24_s10 | hull | 232 |
 | Hedge24_s11 | hull | 264 |
-| Hedge24_s12 | hull | 264 |
 | Hedge24_s31 | hull | 232 |
-| Hedge24_s32 | hull | 232 |
 | Hedge24_s9 | hull | 232 |
 | Hedge9_s11 | hull | 136 |
 | Hedge9_s13 | hull | 104 |
@@ -189,14 +187,14 @@
 | IronGate | precise | 512 |
 | LaundryCart_s10 | hull | 236 |
 | LaundryCart_s9 | hull | 236 |
-| Leaves_E_4 | box | 96 |
-| Leaves_E_9 | box | 96 |
-| Leaves_N_5 | box | 96 |
-| Leaves_N_7 | box | 96 |
-| Leaves_S_0 | box | 96 |
-| Leaves_S_10 | box | 96 |
-| Leaves_W_1 | box | 96 |
-| Leaves_W_2 | box | 96 |
+| Leaves_E_4 | none | 96 |
+| Leaves_E_9 | none | 96 |
+| Leaves_N_5 | none | 96 |
+| Leaves_N_7 | none | 96 |
+| Leaves_S_0 | none | 96 |
+| Leaves_S_10 | none | 96 |
+| Leaves_W_1 | none | 96 |
+| Leaves_W_2 | none | 96 |
 | Lockers4_s2 | box | 292 |
 | Lockers4_s2c | box | 388 |
 | Lockers4_s9 | box | 340 |
@@ -295,11 +293,11 @@
 | Wheelchair_s5 | hull | 756 |
 | Wheelchair_s8 | hull | 756 |
 | Wheelchair_s9 | hull | 756 |
-| WingPortal_14 | box | 132 |
-| WingPortal_14_v2 | box | 132 |
-| WingPortal_14_v3 | box | 132 |
-| WingPortal_14_v4 | box | 132 |
-| WingPortal_99 | box | 132 |
+| WingPortal_14 | none | 132 |
+| WingPortal_14_v2 | none | 132 |
+| WingPortal_14_v3 | none | 132 |
+| WingPortal_14_v4 | none | 132 |
+| WingPortal_99 | none | 132 |
 | WoodChair_s3 | hull | 100 |
 | WoodChair_s5 | hull | 108 |
 | WorkLight | none | 222 |

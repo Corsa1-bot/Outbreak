@@ -302,6 +302,10 @@ end
 
 -- ---------------------------------------------------------------- run
 function Mist.start()
+	local level = workspace:WaitForChild("Map"):WaitForChild("Level1")
+	if (level:GetAttribute("Map") or "LastStop") ~= "LastStop" then
+		return -- the placement data is Last Stop's
+	end
 	local ok, D = pcall(function()
 		return require(ReplicatedStorage.Shared.Config.LastStopMist)
 	end)

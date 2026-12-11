@@ -4,6 +4,7 @@ local TweenService = game:GetService("TweenService")
 
 local Windows = require(script.Parent.Windows)
 local WindowConfig = require(game:GetService("ReplicatedStorage").Shared.Config.Windows)
+local DevPrompt = require(script.Parent.DevPrompt)
 local Survivors = require(script.Parent.Survivors)
 
 local rng = Random.new()
@@ -170,7 +171,11 @@ end
 function Unlocks.openZone(n: number?)
 	local zone = n and zoneModel(n)
 	if zone then
-		zone:SetAttribute("Open", true)
+		for _, m in level.Structure:GetChildren() do -- every room of the zone (Map 2 has several per zone)
+			if m:GetAttribute("Zone") == n then
+				m:SetAttribute("Open", true)
+			end
+		end
 		for name, opened in WindowConfig.Seals do
 			if opened == n then
 				Windows.seal(name)
@@ -257,6 +262,9 @@ function Unlocks.start()
 		end
 		if prompt then
 			prompt.Triggered:Connect(function(player)
+				buy(player, b, prompt)
+			end)
+			DevPrompt.register(prompt, function(player) -- Studio test hook: workspace attr DevPrompt = "<buyable name>"
 				buy(player, b, prompt)
 			end)
 		end

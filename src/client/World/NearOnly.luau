@@ -10,7 +10,11 @@ local GROUPS = {
 local NearOnly = {}
 
 function NearOnly.start()
-	local stop = workspace:WaitForChild("Map"):WaitForChild("Level1"):WaitForChild("Structure"):WaitForChild("LastStop")
+	local structure = workspace:WaitForChild("Map"):WaitForChild("Level1"):WaitForChild("Structure")
+	local stop = structure:WaitForChild("LastStop", 10) -- only Last Stop has these groups (Map 2 has none)
+	if not stop then
+		return
+	end
 	for _, g in GROUPS do
 		g.folder = stop:WaitForChild(g.Folder)
 		g.patterns = string.split(g.Pattern, "|")

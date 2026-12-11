@@ -1299,12 +1299,12 @@
    ],
    "yaw": 270,
    "size": [
-    7,
-    2.4,
+    10,
+    2.0,
     0.05
    ],
    "attrs": {
-    "Text": "THEY HEAR\nYOU",
+    "Text": "THEY HEAR YOU",
     "Style": "SPRAY",
     "Colour": "red",
     "Slant": -4

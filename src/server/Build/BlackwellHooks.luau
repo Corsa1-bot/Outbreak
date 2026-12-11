@@ -65,7 +65,7 @@ return {
 	{ name = "Graffiti_loggia_0", kind = "graffiti", pos = Vector3.new(110.0, 5.4, -11.06), yaw = 0, size = Vector3.new(7, 2.4, 0.05), attrs = { Colour = "white", Slant = -3, Style = "SPRAY", Text = "STAY IN\nTHE LIGHT" } },
 	{ name = "Graffiti_rec_1", kind = "graffiti", pos = Vector3.new(76.0, 5.6, -8.94), yaw = 180, size = Vector3.new(7, 2.0, 0.05), attrs = { Colour = "red", Slant = 4, Style = "SPRAY", Text = "SHOW'S OVER" } },
 	{ name = "Graffiti_great_2", kind = "graffiti", pos = Vector3.new(138.94, 21.2, 0.0), yaw = 90, size = Vector3.new(8, 2.4, 0.05), attrs = { Colour = "white", Slant = -2, Style = "SPRAY", Text = "WE WAITED\nFOR DAWN" } },
-	{ name = "Graffiti_ward_3", kind = "graffiti", pos = Vector3.new(-108.94, 5.4, 17.0), yaw = 270, size = Vector3.new(7, 2.4, 0.05), attrs = { Colour = "red", Slant = -4, Style = "SPRAY", Text = "THEY HEAR\nYOU" } },
+	{ name = "Graffiti_ward_3", kind = "graffiti", pos = Vector3.new(-108.94, 5.4, 17.0), yaw = 270, size = Vector3.new(10, 2.0, 0.05), attrs = { Colour = "red", Slant = -4, Style = "SPRAY", Text = "THEY HEAR YOU" } },
 	{ name = "Graffiti_cellS0_4", kind = "graffiti", pos = Vector3.new(-108.94, 4.0, -18.0), yaw = 270, size = Vector3.new(5, 2.2, 0.05), attrs = { Colour = "chalk", Slant = 0, Style = "CHALK", Text = "IIII IIII\nIIII II" } },
 	{ name = "Graffiti_cellS1_5", kind = "graffiti", pos = Vector3.new(-92.94, 4.0, -18.0), yaw = 270, size = Vector3.new(5, 2.2, 0.05), attrs = { Colour = "chalk", Slant = 3, Style = "CHALK", Text = "LET ME\nOUT" } },
 	{ name = "Graffiti_cellS2_6", kind = "graffiti", pos = Vector3.new(-76.94, 4.0, -18.0), yaw = 270, size = Vector3.new(5, 2.2, 0.05), attrs = { Colour = "chalk", Slant = -2, Style = "CHALK", Text = "DAY 41" } },

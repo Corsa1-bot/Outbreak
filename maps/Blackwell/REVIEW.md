@@ -1,5 +1,16 @@
 # Blackwell (Map 2) review record
 
+## 2026-12-11: Play review PASS, round 8 (playtest-reviewer)
+Place Blackwell v2 (101407940904614) v28, branch lead/map2-hookup.
+- Rounds: R1-R3 wall-buys/props -> R4 SMG chalk, ward cages -> R5 elevator wedge, landing jam -> R6 elevator PASS,
+  landing FAIL -> R7 FAIL (Mover waypoint join) -> R8 PASS.
+- Crowds: 8 of 8 and 20 of 22 Walkers reached F2 (2 late spawns still walking); landing max 2.5 s (was 24.5 s); no zombie
+  still 4 s+; watchdog never fired. West stair down 6/6, descent up 6/6. All 11 walk routes arrive, no drop > 3.
+- Fixes that mattered: Zombie/Mover joins a new path at the first unpassed leg and only skips to a point with a clear
+  straight walk (all maps); invisible BulletPass boxes over lattice meshes (elevator, cages, stair underside).
+- Deferred look: R8-1 put a visible prop (rubble/cart/rope) in the ShaftGap at the elevator (x 5.3..10.6, z -2.5..0.5);
+  a Blackwell map-card render (card uses the place icon); not toured in first person end to end.
+
 ## 2026-12-09: static (Edit) review PASS, round 6 (playtest-reviewer)
 Place Map2 (95036964998852) v20, packs r6 96528727082647 / 106103499951167, PRs #553-#560.
 - Gates: EXPORT_OK 229.6k/230k, PRESHIP_OK, bw_check 0, COLLIDER_GAPS 0 (659 boxes), ROUTES_NARROW 0.

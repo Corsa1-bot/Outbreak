@@ -18,5 +18,6 @@
 - A CanvasGroup made at runtime inside a scaled, clipped card never drew (2026-12-11 shop stamp): fade plain frames one by one instead. TextBounds is screen px: divide by the UI scale before using it as an offset.
 - `for _, n in gmatch(s, "k=(%d+)")` with ONE capture gives n = nil: one capture means one loop var.
 - Customise = the LOADOUT locker (user 2026-12-11 picked "A: locker slots"): a board of PRIMARY / MELEE / GLOVES / ABILITY cards (item in 3D, skin rarity tints the card) + ARMOURY (class tiles) + GET MORE; a card opens its picker (choices left, preview right, slanted EQUIP/BUY). Owned items still equip on one click; EQUIP ON ALL stays.
-- A teaser never hides or swaps its item once owned (user 2026-12-11 "i cant see the karambit below battle pass": the admin owned it, the box hid): show it with OWNED. Check menus as an admin (owns all) AND as DevAsPlayer.
+- A teaser never hides or swaps its item once owned (user 2026-12-11 "i cant see the karambit below battle pass"): bought = OWNED, but admins (own all by default) see it unbought with its price. Check menus as an admin AND as DevAsPlayer.
+- UIGradient Color MULTIPLIES BackgroundColor3: a dark fill + gradient = a black box. Fill white, colour in the gradient.
 - ScrollingFrame.CanvasPosition is screen px: a layout y goes in times AbsoluteSize.Y / Size.Y.Offset (deep links scrolled the card off the top).

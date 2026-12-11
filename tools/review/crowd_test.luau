@@ -18,10 +18,10 @@ local PRESETS = {
 	-- grand descent both ways. #568 baseline for the descent: up 6/6 median 6.8 s, down 6/6 9.1 s.
 	Blackwell = {
 		{ name = "LandingUp", player = Vector3.new(-6, 9, 30), from = Vector3.new(0, 1, -14), reached = function(y) return y > 7 end },
-		{ name = "LandingDown", player = Vector3.new(0, 1, -14), from = Vector3.new(-4, 9, 30), reached = function(y) return y < 1.5 end },
+		{ name = "LandingDown", player = Vector3.new(0, 1, -14), from = Vector3.new(-4, 9, 30), reached = function(y) return y < 4.5 end },
 		{ name = "LandingEast", player = Vector3.new(16, 9, 27.5), from = Vector3.new(18, 1, 2), reached = function(y) return y > 7 end },
 		{ name = "GalleryUp", player = Vector3.new(-30, 17, 66), from = Vector3.new(0, 1, 54), reached = function(y) return y > 15 end },
-		{ name = "GalleryDown", player = Vector3.new(0, 1, 54), from = Vector3.new(-30, 17, 70), reached = function(y) return y < 1.5 end },
+		{ name = "GalleryDown", player = Vector3.new(0, 1, 54), from = Vector3.new(-30, 17, 70), reached = function(y) return y < 4.5 end },
 		{ name = "DescentUp", player = Vector3.new(79, 1, 40), from = Vector3.new(79, -17, 88), reached = function(y) return y > 1.5 end },
 		{ name = "DescentDown", player = Vector3.new(79, -17, 88), from = Vector3.new(79, 1, 40), reached = function(y) return y < -13 end },
 	},

@@ -218,7 +218,19 @@ end
 
 -- the first thing worth showing: the Karambit while you don't own it, then the first featured bundle you don't own
 local function pickOffer(set)
+	-- (items first: the Karambit leads while it's not yours, whatever the featured order)
+	local order = {}
 	for _, e in Market.Featured do
+		if e.Item then
+			table.insert(order, e)
+		end
+	end
+	for _, e in Market.Featured do
+		if e.Bundle then
+			table.insert(order, e)
+		end
+	end
+	for _, e in order do
 		if e.Item then
 			local it
 			for _, s in Shop.Starters do

@@ -100,19 +100,35 @@ local function sloped(a: Vector3, b: Vector3): boolean
 	return rise >= 1.5 and rise <= flatten(b - a).Magnitude * 1.1 + 0.5
 end
 local function walkable(a: Vector3, b: Vector3): boolean
-	return clear(a + LIFT, b + LIFT, 3, NARROW)
+	return clear(a + LIFT, b + LIFT, 3, 1)
 end
 local function point(p: Vector3)
 	return PathWaypoint.new(p, Enum.PathWaypointAction.Walk)
 end
+-- the middle of a flight at p (floor f) across `side`: between its rails / stringers, or clear of the one there is
+local function centred(p: Vector3, f: number, side: Vector3): Vector3
+	local at = Vector3.new(p.X, f + 0.4, p.Z) -- a stringer stands only ~0.7 over its treads
+	local r = workspace:Raycast(at, side * 4, params)
+	local l = workspace:Raycast(at, -side * 4, params)
+	local dr, dl = r and r.Distance, l and l.Distance
+	if dr and dl then
+		return p + side * (dr - dl) / 2
+	elseif dr and dr < 1.8 then
+		return p - side * (1.8 - dr)
+	elseif dl and dl < 1.8 then
+		return p + side * (1.8 - dl)
+	end
+	return p
+end
 local function alignFlights(way)
-	local k = 2
+	local k = 1
 	while k < #way do
 		local a, b = way[k].Position, way[k + 1].Position
-		local prev = way[k - 1].Position
-		local ground = sloped(a, b) and not sloped(prev, a) and floorBelow(prev, 2)
+		-- the walker's own start counts as the point before when the path climbs from right where it stands
+		local prev = k == 1 and a or way[k - 1].Position
+		local ground = sloped(a, b) and (k == 1 or not sloped(prev, a)) and floorBelow(prev, 2)
 		if ground then
-			-- the flight's centre line: from b along the legs that keep climbing (or dropping) the same way
+			-- the flight's line: from b along the legs that keep climbing (or dropping) the same way
 			local sign = b.Y > a.Y and 1 or -1
 			local top = b
 			for j = k + 1, math.min(#way - 1, k + 8) do
@@ -125,10 +141,11 @@ local function alignFlights(way)
 				end
 			end
 			local axis = flatten(top - b)
+			local side = axis.Magnitude >= 2.5 and Vector3.new(-axis.Z, 0, axis.X).Unit
 			local foot
-			if axis.Magnitude >= 2.5 then
+			if side then
 				axis = axis.Unit
-				-- back down (or up) the centre line from b, a stud a step following the treads, to the walker's level
+				-- back down (or up) the line from b, a stud a step following the treads, to the walker's level
 				local last = b.Y
 				for step = 1, 16 do
 					local q = flatten(b) - axis * step
@@ -138,10 +155,16 @@ local function alignFlights(way)
 					end
 					last = f
 					if math.abs(f - ground) < 0.6 then
-						foot = Vector3.new(q.X, f + 1, q.Z)
+						-- (a path hugs one rail: the foot goes in the middle, measured a stud up the flight)
+						local mid = centred(q + axis, floorBelow(q + axis + Vector3.new(0, f, 0), 3) or f, side)
+						foot = Vector3.new(mid.X, f + 1, mid.Z) - axis
 						break
 					end
 				end
+			end
+			-- already in line with the flight (a start mid-climb, a path straight up it): nothing to do
+			if foot and k == 1 and math.abs((flatten(prev) - flatten(foot)):Dot(side)) < 1.5 then
+				foot = nil
 			end
 			if foot then
 				local list = { point(foot) }
@@ -153,24 +176,23 @@ local function alignFlights(way)
 				else
 					run = foot
 				end
-				if not walkable(prev, run) then
-					-- round the corner of the flight's foot: a point out to one side of the run-up
-					local side = Vector3.new(-axis.Z, 0, axis.X)
-					for _, off in { 2, -2, 3.5, -3.5, 5, -5 } do
-						local c = run + side * off
-						local cf = floorBelow(c, 2)
-						c = cf and Vector3.new(c.X, cf + 1, c.Z)
-						if c and math.abs(cf - ground) < 0.6 and walkable(prev, c) and walkable(c, run) then
-							table.insert(list, 1, point(c))
-							break
-						end
+				-- coming from beside the flight: first out past its foot alongside it, then across to the run-up
+				local lateral = (flatten(prev) - flatten(run)):Dot(side)
+				if math.abs(lateral) > 1.5 and not walkable(prev, run) then
+					local c = run + side * lateral
+					local cf = floorBelow(c, 2)
+					if cf and math.abs(cf - ground) < 0.6 and walkable(Vector3.new(c.X, cf + 1, c.Z), run) then
+						table.insert(list, 1, point(Vector3.new(c.X, cf + 1, c.Z)))
 					end
 				end
-				table.remove(way, k) -- the corner the navmesh cut
-				for j = #list, 1, -1 do
-					table.insert(way, k, list[j])
+				if k > 1 then
+					table.remove(way, k) -- the corner the navmesh cut
+					k -= 1
 				end
-				k += #list - 1
+				for j = #list, 1, -1 do
+					table.insert(way, k + 1, list[j])
+				end
+				k += #list
 			end
 		end
 		k += 1

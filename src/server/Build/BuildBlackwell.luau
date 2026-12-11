@@ -392,7 +392,25 @@ function Build.build()
 	local function boxOver(name, cf, size)
 		part(name, under, size, cf, { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
 	end
-	boxOver("ShaftBox", CFrame.new(0, 20, 0), Vector3.new(10.6, 40, 11))
+	-- the shaft and the crashed car (its mesh pokes out east/south of the shaft): render-only, one box over both, plus
+	-- a filler to the hall post at x 10.5 so no 3-stud slot is left to wedge in (review r5)
+	for _, m in root:GetDescendants() do
+		if m:IsA("BasePart") and (m.Name:match("^ElevShaft") or m.Name:match("^ElevCar") or (m.Parent and m.Parent.Name:match("^Elev"))) then
+			m.CanCollide = false
+		end
+	end
+	boxOver("ShaftBox", CFrame.new(1, 20, -1), Vector3.new(12.6, 40, 13))
+	boxOver("ShaftGap", CFrame.new(8.95, 4, -1), Vector3.new(3.3, 8, 3))
+	-- the grand stair's landing turn: a pit-cost volume (Zombie/Pits label) over each inside corner so crowds turn at
+	-- the back of the landing instead of all aiming at the wall end and pinning each other there (review r5)
+	local Pits = require(game.ServerScriptService.Server.Zombie.Pits)
+	for _, sx in { -1, 1 } do
+		local v = part("LandingTurn", under, Vector3.new(4.5, 6, 4.5), CFrame.new(sx * 9.75, 13, 26.75),
+			{ Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
+		local mod = Instance.new("PathfindingModifier")
+		mod.Label = Pits.LABEL
+		mod.Parent = v
+	end
 	for _, m in root:GetDescendants() do
 		if m:IsA("Model") and m.Name:match("^CageBay_s%d+$") then
 			local cf, size = m:GetBoundingBox()

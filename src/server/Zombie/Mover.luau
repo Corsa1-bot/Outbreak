@@ -83,6 +83,72 @@ local function clear(a: Vector3, b: Vector3, stand: number, radius: number): boo
 end
 Mover.clear = clear
 
+-- Paths onto a flight of stairs. The navmesh counts a flight's low first step as floor, so a path cuts the flight's
+-- corner and a body on that line walks into the rail's end post, then keeps re-pathing through the rail from beside it
+-- (Last Stop motel, measured 2026-12-11). Line the walker up with the flight first: the points before its first
+-- sloped leg become the flight's foot on its centre line plus a run-up APPROACH studs straight back from it. Works
+-- both ways (the foot of a flight going up, its top going down) and on a landing between two flights.
+local APPROACH = 2.5
+local function floorBelow(p: Vector3, above: number): number?
+	local hit = workspace:Raycast(p + Vector3.new(0, above, 0), Vector3.new(0, -(above + 3), 0), params)
+	return hit and hit.Position.Y
+end
+local function sloped(a: Vector3, b: Vector3): boolean
+	local rise = math.abs(b.Y - a.Y)
+	return rise >= 1.5 and rise <= flatten(b - a).Magnitude * 1.1 + 0.5
+end
+local function alignFlights(way)
+	local k = 2
+	while k < #way do
+		local a, b = way[k].Position, way[k + 1].Position
+		if sloped(a, b) and not sloped(way[k - 1].Position, a) then
+			local c = way[k + 2] and sloped(b, way[k + 2].Position) and way[k + 2].Position
+			local onFlight = c and b or a -- a point on the flight's centre line (b sits wholly on it when c does too)
+			local axis = flatten((c or b) - onFlight)
+			local ground = floorBelow(way[k - 1].Position, 2)
+			if axis.Magnitude > 0.5 and ground then
+				axis = axis.Unit
+				-- back along the centre line, one stud a step and following the treads, to where the floor is the level
+				-- the walker comes from: the flight's foot (or top)
+				local foot, last = nil, onFlight.Y
+				for step = 1, 16 do
+					local q = flatten(onFlight) - axis * step
+					local f = floorBelow(Vector3.new(q.X, last, q.Z), 3)
+					if not f then
+						break
+					end
+					last = f
+					if math.abs(f - ground) < 0.6 then
+						foot = Vector3.new(q.X, f + 1, q.Z)
+						break
+					end
+				end
+				if foot then
+					local run = foot - axis * APPROACH
+					local rf = floorBelow(run, 2)
+					local list = { PathWaypoint.new(foot, Enum.PathWaypointAction.Walk) }
+					if rf and math.abs(rf - ground) < 0.6 and clear(run + Vector3.new(0, 2, 0), foot + Vector3.new(0, 2, 0), 3, 1.2) then
+						table.insert(list, 1, PathWaypoint.new(Vector3.new(run.X, rf + 1, run.Z), Enum.PathWaypointAction.Walk))
+					end
+					-- way[k] (the corner the navmesh cut) gives way to the run-up and the foot; one already on the centre
+					-- line stays and only gets the run-up in front of it
+					if math.abs((flatten(a) - flatten(foot)):Cross(axis).Y) < 0.6 then
+						table.remove(list, #list)
+					else
+						table.remove(way, k)
+					end
+					for j = #list, 1, -1 do
+						table.insert(way, k, list[j])
+					end
+					k += #list
+				end
+			end
+		end
+		k += 1
+	end
+	return way
+end
+
 -- A way to `goal`, or to the nearest floor around it when it can't be reached (a player up on a counter).
 -- Agents in order: m.wide (the boss: sized to him), the shared door-sized one, then the narrow one (stairs between rails).
 -- Returns waypoints, alt (only leads next to the goal), narrow (only the narrow agent found it).
@@ -239,6 +305,7 @@ function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent
 			if not way then
 				return
 			end
+			way = alignFlights(way)
 			-- join it where we are now, never behind: the first leg we haven't already passed. Stop at the first leg NOT
 			-- passed, and only skip ahead to a point we can walk straight to (Blackwell review 2026-12-11: on a 180-degree
 			-- stair the two flights run side by side, so a zombie on one flight "passed" the landing leg on the flat check

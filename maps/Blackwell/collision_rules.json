@@ -1,6 +1,10 @@
 {
  "rules": [
   [
+   "^(DoorBarricade)",
+   "none"
+  ],
+  [
    "^(WingPortal|GrandArch|Leaves_)",
    "none"
   ],
@@ -9,7 +13,7 @@
    "precise"
   ],
   [
-   "^Shell_(chA|chB|stA)_",
+   "^Shell_(chA|chB|chL|stA)_",
    "precise"
   ],
   [

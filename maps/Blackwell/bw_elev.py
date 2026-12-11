@@ -489,7 +489,33 @@ def elev_car():
     _cable(P, [tuple(a), (a.x + 1.0, a.y + .2, a.z - .9), (4.7, 1.2, -4.6), (4.9, .12, -5.6), (5.2, .12, -7.2), (3.8, .1, -8.4), (2.0, .1, -7.9)], seed=7)
     b = f((-CW / 2 + .4, CH + .05, 1.6))
     _cable(P, [tuple(b), (b.x - .8, b.y - .3, b.z + .6), (-4.5, -.5, 4.3), (-4.2, PIT + .2, 3.8), (-3.0, PIT + .1, 3.2)], seed=8)
-    _counterweight(P); _gate_on_floor(P); _debris(P, f)
+    _counterweight(P); _gate_on_floor(P); _debris(P, f); _pit_fill(P)
+    return P
+
+
+def _pit_fill(P):
+    """the plaster + brick that came down the shaft with the car, heaped in the shaft front under the car's leaning nose
+    (r9: a player stepping into the shaft walked under the nose into a 3.2-high wedge, preship 'wedge'). A low core
+    fills the pit; on it a mound of mixed lumps (plaster, concrete, brick clumps), loose bricks and two broken joists,
+    so the top is uneven and the gap left under the nose stays under 3 (review r2: it read as one flat cream slab)"""
+    rng = random.Random(21)
+    pts = [V(x, PIT, z) for x in (-4.5, 4.5) for z in (-4.75, -1.4)] + [V(x, .4, z) for x in (-4.2, 4.2) for z in (-4.5, -1.7)]
+    P.add(hull(pts), S('concrete', base=.4, up=.3, jit=.08, seed=21))
+    mats = [lambda k: S('plaster', base=rng.uniform(.42, .66), up=.3, jit=.08, seed=k), lambda k: S('concrete', base=rng.uniform(.36, .52), up=.3, jit=.08, seed=k),
+            lambda k: S('brick', base=rng.uniform(.38, .52), up=.25, jit=.08, seed=k)]
+    k = 0
+    for gx in (-3.0, -1.0, 1.0, 3.0):                                       # 4 x 3 lumps, sizes and heights varied
+        for gz in (-4.0, -3.1, -2.2):
+            r = rng.uniform(.9, 1.4); x = gx + rng.uniform(-.4, .4); z = gz + rng.uniform(-.25, .25)
+            top = rng.uniform(1.5, 2.7) - .15 * abs(x)
+            P.add(at(rock((r, r * rng.uniform(.55, .85), r * .8), seed=80 + k, n=16, flat=.4), (x, top - r * .7, z), (rng.uniform(-15, 15), rng.uniform(0, 360), rng.uniform(-15, 15))), mats[k % 3](k))
+            k += 1
+    for k in range(10):                                                    # loose bricks scattered over it, tilted
+        x, z = rng.uniform(-3.2, 3.2), rng.uniform(-4.3, -1.9)
+        P.add(at(box((.7, .35, .35), .03), (x, 2.2 + rng.uniform(-.5, .3) - .15 * abs(x), z), (rng.uniform(-30, 30), rng.uniform(0, 180), rng.uniform(-25, 25))), S('brick', base=rng.uniform(.4, .56)))
+    for (x, z, a, b) in ((-1.6, -3.4, 25, 18), (1.8, -2.6, -40, -14)):         # two broken floor joists poking out of it
+        P.add(at(box((.45, .6, 4.2), .04), (x, 2.1, z), (b, a, 6)), S('oak', base=.34, up=.2, jit=.06))
+        P.add(at(box((.45, .6, .5), 0), (x + .2, 2.3, z - 2.0), (b + 30, a, 10)), S('oak', base=.5))  # splintered end, lighter
     return P
 
 

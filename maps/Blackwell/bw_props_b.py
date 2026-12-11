@@ -160,17 +160,27 @@ def gallery_rail(L=10.0):
 
 
 # ------------------------------------------------------------------ isolation + hydro
-def cell_door(seed=0, open_deg=0):
+def cell_door(seed=0, open_deg=0, W=4.0, H=8.0):
     """padded cell door (door hook stand-in): heavy oak leaf sheathed in steel, a T observation slot with a sliding
-    cover, a food hatch, two big bolts + a lock box; 4 wide, 8 tall, origin = hinge side bottom centre of the opening"""
-    P = Prop('CellDoor_s%d' % seed); W, H = 4.0, 8.0
+    cover, a food hatch, two big bolts + a lock box; W wide, H tall (6 x 9: bed width, review 2026-12-11), origin =
+    bottom centre of the opening"""
+    P = Prop('CellDoor_s%d' % seed)
     leaf = Prop('t')
     bx(leaf, (W - .1, H - .05, .35), (0, H / 2, 0), STEEL(.42, seed))
     for k in range(4): bx(leaf, (W - .3, .06, .04), (0, 1.0 + k * 2.0, -.2), STEEL(.32))
     bx(leaf, (1.6, .35, .05), (0, 6.2, -.19), IRON(.1)); bx(leaf, (.35, 1.3, .05), (0, 5.4, -.19), IRON(.1))
     bx(leaf, (1.8, .5, .08), (0, 6.2, -.24), STEEL(.55)); bx(leaf, (1.4, .7, .06), (0, 3.4, -.22), STEEL(.5))
-    for y in (2.2, 6.9): bx(leaf, (1.4, .25, .2), (W / 2 - .9, y, -.3), IRON(.4)); bx(leaf, (.25, .5, .25), (W / 2 - .2, y, -.3), IRON(.35))
-    bx(leaf, (.7, .9, .3), (W / 2 - .7, 4.5, -.3), IRON(.32))
+    # free (lock) end at -x, hinge end at +x: the game swings the leaf about its +x end in Roblox axes (review 2026-12-11:
+    # hinges were on the free edge, bolts on the jamb edge)
+    E = -1
+    for y in (2.2, 6.9): bx(leaf, (1.4, .25, .2), (E * (W / 2 - .9), y, -.3), IRON(.4)); bx(leaf, (.25, .5, .25), (E * (W / 2 - .2), y, -.3), IRON(.35))
+    bx(leaf, (.7, .9, .3), (E * (W / 2 - .7), 4.5, -.3), IRON(.32))
+    for k in range(4): bx(leaf, (W - .3, .06, .04), (0, 1.0 + k * 2.0, .2), STEEL(.32))                  # ward face: straps
+    bx(leaf, (1.9, .55, .05), (0, 6.2, .2), STEEL(.5)); bx(leaf, (1.5, .8, .05), (0, 3.4, .2), STEEL(.46))   # slot + hatch frames
+    for y in (1.2, 4.5, 7.8):                                                                         # three strap hinges on the jamb end
+        for z in (-.2, .2): bx(leaf, (1.8, .3, .06), (-E * (W / 2 - .9), y, z), IRON(.3))
+        P_ = leaf; P_.add(at(cyl(.12, .8, 8), (-E * (W / 2 - .02), y - .4, 0)), IRON(.3))           # knuckle on the edge
+    leaf.add(tube([V(E * (W / 2 - .7), 3.9, .2), V(E * (W / 2 - .7), 3.9, .5), V(E * (W / 2 - .7), 5.1, .5), V(E * (W / 2 - .7), 5.1, .2)], .06, 4, True, True), IRON(.4))   # pull, free end
     import bw_place
     if open_deg: bw_place.placed(leaf, (0, 0, 0), (0, open_deg, 0))
     P.solid = leaf.solid
@@ -287,25 +297,82 @@ def transformer_cage():
 
 
 def treatment_couch():
-    """electrotherapy couch: oak frame on castors, leather pad, head rest, three canvas straps hanging open (empty)"""
-    P = Prop('TreatCouch'); L, W = 7.0, 2.6
+    """electrotherapy couch (r9 detail pass): turned oak legs on brass-forked castors, a rail frame with a lower shelf,
+    a three-part buttoned leather pad (head raised on a ratchet), a rubber bite block, a tilt crank at the foot, three
+    restraint straps lying across the pad and hanging straight down both sides with buckles (empty)"""
+    P = Prop('TreatCouch'); L, W = 7.0, 2.6; LEATH = lambda b=.3: S('brick', base=b, up=.12, jit=.03)
     for sx in (-1, 1):
-        for sz in (-1, 1): bx(P, (.3, 2.4, .3), (sx * (W / 2 - .2), 1.2, sz * (L / 2 - .3)), OAK(.34)); cy(P, .15, .12, (sx * (W / 2 - .2), .15, sz * (L / 2 - .3)), IRON(.25), 6, (90, 0, 0))
-    bx(P, (W, .3, L), (0, 2.5, 0), OAK(.4)); bx(P, (W - .2, .4, L - .2), (0, 2.85, 0), S('brick', base=.3), .12)
-    bx(P, (W - .6, .5, 1.4), (0, 3.2, L / 2 - .9), S('brick', base=.32), .15, (10, 0, 0))
-    for z in (-2.2, -.4, 1.4):
-        for sx in (-1, 1): P.add(tube([V(sx * W / 2, 3.0, z), V(sx * (W / 2 + .05), 2.0, z), V(sx * (W / 2 + .3), 1.1, z + .2)], .12, 3, False, False, flat=(1.6, .3)), CANV(.5))
-        bx(P, (.3, .25, .1), (W / 2 + .3, 1.0, z + .2), BRASS(.5))
+        for sz in (-1, 1):
+            x, z = sx * (W / 2 - .25), sz * (L / 2 - .3)
+            P.add(at(lathe([(.14, .45), (.2, .55), (.2, .7), (.13, .9), (.13, 1.7), (.19, 1.85), (.19, 2.05), (.15, 2.3)], 6), (x, 0, z)), OAK(.34))
+            bx(P, (.08, .3, .3), (x, .3, z), BRASS(.5), 0); P.add(at(cyl(.17, .14, 8), (x, .17, z), (90, 0, 0)), IRON(.22))   # fork + wheel
+    for sx in (-1, 1): bx(P, (.2, .45, L - .2), (sx * (W / 2 - .1), 2.3, 0), OAK(.38), 0)                      # side rails
+    for sz in (-1, 1): bx(P, (W, .45, .2), (0, 2.3, sz * (L / 2 - .1)), OAK(.38), 0)
+    bx(P, (W - .5, .1, L - .8), (0, .95, 0), OAK(.3), 0)                                                     # lower shelf
+    bx(P, (W - .3, .1, L - .4), (0, 2.55, 0), OAK(.26), 0)
+    segs = ((-L / 2 + .2, -.6, 0), (-.6, 1.6, 0), (1.6, L / 2 - .2, 14))                                    # foot, middle, head (tilt)
+    for k, (z0, z1, tilt) in enumerate(segs):
+        zc, ln = (z0 + z1) / 2, z1 - z0 - .06
+        if tilt:
+            pz, py = z0, 2.62
+            P.add(at(at(box((W - .1, .5, ln), .12), (0, .25, ln / 2), (-tilt, 0, 0)), (0, py, pz)), LEATH(.3))
+            for sx in (-1, 1): P.add(tube([V(sx * .9, 2.6, pz + .4), V(sx * .9, 2.6 + math.sin(math.radians(tilt)) * 1.0, pz + 1.2)], .05, 4, True, True), BRASS(.45))   # ratchet arms
+            for (u, v) in ((-.6, .6), (.6, .6), (0, 1.3)):
+                q = (0, .51 + v * math.sin(math.radians(tilt)), v * math.cos(math.radians(tilt)))
+                P.add(at(cyl(.07, .04, 5), (u, py + q[1] + .01, pz + q[2])), LEATH(.2))
+            t, d = math.radians(tilt), ln - .45                                                             # bite block ON the head pad
+            P.add(at(at(box((.9, .3, .45), 0), (0, .14, 0), (-tilt, 0, 0)), (0, py + .5 * math.cos(t) + d * math.sin(t), pz - .5 * math.sin(t) + d * math.cos(t))), IRON(.14))
+        else:
+            P.add(at(box((W - .1, .5, ln), .12), (0, 2.62, zc)), LEATH(.32 + k * .02))
+            for u in (-.6, .6):
+                for v in ([-.7, .7] if ln < 3 else [-1.0, 0, 1.0]): P.add(at(cyl(.07, .04, 5), (u, 3.12, zc + v)), LEATH(.2))
+    bx(P, (W + .02, .08, .5), (0, 2.88, -L / 2 + .45), LEATH(.24), 0)                                       # piping at the foot
+    for z in (-2.3, -.1):                                                                                   # straps: flat on the pad, straight down the sides
+        P.add(quad(W + .1, .32, 'y', 3.13, 0, z), CANV(.42))
+        for sx in (-1, 1):
+            bx(P, (.04, 1.5, .32), (sx * (W / 2 + .07), 2.38, z), CANV(.42), 0)
+            bx(P, (.08, .26, .36), (sx * (W / 2 + .1), 1.7, z), BRASS(.55), 0)
+            bx(P, (.04, .5, .26), (sx * (W / 2 + .07), 1.35, z), CANV(.38), 0)
+    P.add(tube([V(0, 1.6, -L / 2 - .05), V(0, 1.6, -L / 2 - .45)], .05, 4, True, True), IRON(.3))           # tilt crank
+    P.add(tube([V(0, 1.6, -L / 2 - .45), V(0, 1.15, -L / 2 - .45), V(0, 1.15, -L / 2 - .7)], .04, 4, True, True), IRON(.3))
+    P.add(at(cyl(.08, .25, 5), (0, 1.15, -L / 2 - .7), (90, 0, 0)), OAK(.3))
     return P
 
 
 def ect_cart():
-    """wheeled shock-treatment cart: oak cabinet, black dial face box with knobs, two cloth leads with paddles"""
-    P = Prop('ECTCart')
-    bx(P, (2.6, 2.6, 1.8), (0, 1.6, 0), OAK(.36)); [cy(P, .15, .12, (sx * 1.1, .15, sz * .7), IRON(.25), 6, (90, 0, 0)) for sx in (-1, 1) for sz in (-1, 1)]
-    bx(P, (2.2, 1.0, 1.4), (0, 3.4, 0), IRON(.15), .05, (-10, 0, 0))
-    P.add(at(cyl(.4, .1, 12), (-.4, 3.5, -.72), (80, 0, 0)), PAPER(.82)); [P.add(at(cyl(.12, .2, 8), (.3 + k * .35, 3.3, -.72), (80, 0, 0)), PAPER(.2)) for k in range(3)]
-    for s in (-1, 1): P.add(tube([V(s * .9, 3.2, -.6), V(s * 1.4, 2.0, -1.4), V(s * 1.0, .3, -1.9)], .05, 3, False, False), CANV(.25)); bx(P, (.5, .3, .5), (s * 1.0, .15, -2.0), STEEL(.5))
+    """wheeled shock-treatment cart (r9 detail pass): a panelled oak cabinet with two doors, brass pulls and a moulded
+    top on castors; a bakelite machine case with a sloped panel (one big dial with a needle, two small dials, knobs,
+    toggles, a pilot lamp), a carrying handle; the paddle leads coiled on a side hook and the paddles in a tray"""
+    P = Prop('ECTCart'); D = 1.8
+    bx(P, (2.6, 2.3, D), (0, 1.55, 0), OAK(.34), .06)
+    bx(P, (2.8, .14, D + .2), (0, 2.77, 0), OAK(.42), 0); bx(P, (2.7, .1, D + .1), (0, .42, 0), OAK(.28), 0)
+    for sx in (-1, 1):                                                                                      # two panelled doors
+        bx(P, (1.18, 1.95, .06), (sx * .62, 1.55, -D / 2 - .02), OAK(.38), 0)
+        bx(P, (.86, 1.55, .04), (sx * .62, 1.55, -D / 2 - .06), OAK(.3), 0)
+        bx(P, (.08, .4, .1), (sx * .15, 1.6, -D / 2 - .1), BRASS(.6), 0)
+        for sz in (-1, 1):
+            P.add(at(cyl(.14, .12, 8), (sx * 1.1, .14, sz * .7), (90, 0, 0)), IRON(.22)); bx(P, (.06, .3, .26), (sx * 1.1, .3, sz * .7), BRASS(.5), 0)
+    BAK = lambda b=.14: S('iron', base=b, up=.1, jit=.02)
+    P.add(hull([V(x, y, z) for x in (-1.15, 1.15) for (y, z) in ((2.84, -.75), (2.84, .75), (3.55, -.45), (4.0, .75))]), BAK(.14))   # sloped case
+    ang = math.degrees(math.atan2(4.0 - 3.55 + .3, 1.2)); nx = (-.45 - -.75)
+    def onpanel(u, t, lift=.02):      # point on the sloped face: u across, t up the slope (0..1)
+        y = 2.84 + t * (3.55 - 2.84) + lift; z = -.75 + t * (-.45 + .75) - lift * .9; return (u, y, z)
+    P.add(at(cyl(.38, .06, 12), onpanel(-.45, .55), (-67, 0, 0)), S('plaster', base=.84, up=0))               # big dial face
+    P.add(at(ring_tube(V(0, 0, 0), .4, .04, 12, 4), onpanel(-.45, .55, .05), (-67, 0, 0)), BRASS(.55))
+    P.add(at(box((.03, .3, .02), 0), onpanel(-.42, .62, .06), (-67, 0, -35)), IRON(.1))                      # needle
+    for k, u in enumerate((.35, .75)):
+        P.add(at(cyl(.16, .05, 8), onpanel(u, .7), (-67, 0, 0)), S('plaster', base=.8, up=0))
+        P.add(at(ring_tube(V(0, 0, 0), .17, .03, 8, 3), onpanel(u, .7, .04), (-67, 0, 0)), BRASS(.5))
+    for k, u in enumerate((-.75, -.25, .25, .7)): P.add(at(cyl(.09, .12, 6), onpanel(u, .2), (-67, 0, 0)), IRON(.08 + .04 * (k % 2)))   # knobs
+    for u in (-.9, .95): bx(P, (.06, .2, .06), onpanel(u, .45, .1), STEEL(.6), 0, (-30, 0, 0))                 # toggles
+    P.gadd(at(sphere(.08, 6, 4), onpanel(.95, .2, .06)), 'amber')                                             # pilot lamp
+    P.add(tube([V(-.6, 4.0, .3), V(-.6, 4.4, .3), V(.6, 4.4, .3), V(.6, 4.0, .3)], .05, 4, False, False), IRON(.3))   # handle
+    P.add(at(box((1.6, .08, .9), 0), (0, 2.88, .3)), STEEL(.4))                                               # paddle tray (back half)
+    for s in (-1, 1):
+        P.add(at(cyl(.3, .08, 8), (s * .45, 2.96, .3)), STEEL(.62)); P.add(at(cyl(.08, .5, 5), (s * .45, 3.0, .3), (0, 0, 90)), OAK(.3))   # paddles
+    P.add(tube([V(1.3, 2.4, .2), V(1.42, 2.4, .2), V(1.42, 2.55, .2)], .04, 4, True, True), BRASS(.5))       # side hook
+    P.add(at(ring_tube(V(0, 0, 0), .32, .05, 10, 4, 'X'), (1.42, 2.15, .2)), CANV(.24))                       # coiled lead
+    P.add(at(ring_tube(V(0, 0, 0), .26, .05, 10, 4, 'X'), (1.45, 2.1, .25)), CANV(.28))
     return P
 
 

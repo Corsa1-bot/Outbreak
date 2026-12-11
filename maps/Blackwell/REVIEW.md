@@ -1,5 +1,16 @@
 # Blackwell (Map 2) review record
 
+## 2026-12-11: Play review PASS, round 3 (playtest-reviewer), Map 2 polish (user list)
+Place Blackwell v2 (101407940904614) v51, packs r9d 128005288445833 / 106182437536903, branch lead/map2-polish.
+- Gates: EXPORT_OK 219,879 tris, RESTS_UNSTABLE 0, COLLIDER_GAPS 0, ROUTES_NARROW 0; bw_check 0; PRESHIP_OK 0 hits (main
+  had 18; closure now skips pairs inside one zone). Edit sweeps: 4231 visible parts, 0 coincident duplicates.
+- Rounds: R1 PASS on route/doors/zombies -> R2 FAIL (cell hinges on the free edge, barricade read as a black cabinet,
+  flat elevator heap, garden lamps in bench ends, card table in a radiator) -> R3 PASS.
+- Numbers: Vault Cell route 12/12 walked from spawn, stencils correct; barricades 0 wall hits, read as a bed on its side
+  at 14 studs; elevator heap reads as rubble, nobody gets under the car (stops at z -8.07); lamp/bench OBB clear 0.80,
+  0 lamp/bench and 0 radiator overlaps; chapel aisle 7.36; zombies 20/20 to F2, landing stall max 0.00 s, chute 8/8.
+- Notes: mattress ticking reads a little like slats up close; Hedge10_s11_C1 fails CreateMeshPartAsync (kept as is).
+
 ## 2026-12-11: Play review PASS, round 8 (playtest-reviewer)
 Place Blackwell v2 (101407940904614) v28, branch lead/map2-hookup.
 - Rounds: R1-R3 wall-buys/props -> R4 SMG chalk, ward cages -> R5 elevator wedge, landing jam -> R6 elevator PASS,

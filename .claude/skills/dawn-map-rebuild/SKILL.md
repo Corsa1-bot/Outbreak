@@ -1,0 +1,31 @@
+---
+name: dawn-map-rebuild
+description: Ship a Blender map change (Blackwell / Map 2) into the Studio place - export + every gate, mesh pack upload, a fresh kit, re-mesh hull/precise parts, sync, rebuild, Edit sweeps (duplicates, floats), save. Use after any bw_*.py edit, before the playtest-reviewer.
+---
+# Map rebuild loop (Blackwell; worked out 2026-12-11)
+
+1. `cd maps/Blackwell && sh export.sh` -> RESTS_UNSTABLE 0, EXPORT_OK (budget 230k), COLLIDER_GAPS 0, ROUTES_NARROW 0.
+   A REST line = a loose/prop that balances on an edge (loose() settles toppled props; move the spot if none settles).
+2. `BW_ROOF=1 blender -b --factory-startup --python bw_check.py -- bw_map` -> no CLIP / FLOAT lines.
+3. Full preship from the repo root (no --only, no --allow-over):
+   `blender -b maps/Blackwell/bw_map.blend --python maps/_gate/preship.py -- --config maps/Blackwell/preship.json` -> PRESHIP_OK.
+4. `cp roblox/BlackwellSetup.lua ../../src/server/Build/BlackwellSetup.luau; python hooks_lua.py`.
+5. Mesh changed (any new/changed kit mesh; rows-only moves skip to 7):
+   - `blender -b --factory-startup --python pack_upload.py` -> `out/upload/BlackwellPack0/1.glb`.
+   - Studio MCP `open_cloud_invoke` POST /assets/v1/assets (Model, group 64639297, file contentType model/gltf-binary)
+     per pack; poll /assets/v1/operations/<id>; ids -> `roblox/asset_ids.json` + `studio_assemble.luau` IDS.
+6. Studio Edit:
+   - Rename the old `ServerStorage.BlackwellKit` to `BlackwellKit_old` first (assembling into the old folder doubles every
+     mesh). Run the studio_assemble body; it must report the PACK counts.
+   - Re-mesh every hull/precise part with `CreateMeshPartAsync` + `ApplyMesh` (setting CollisionFidelity alone is not
+     enough). Stop each call at 100 s and mark parts with a `Remeshed` attribute; re-run until left 0 (~1100 parts, 2 calls).
+     A part that fails Hull gets Box.
+7. Commit + push, `sh ../../../sync_studio.sh` (look for CONFLICT), wait 3 s, assert a new string is in the Studio Source,
+   then `require(Build.BuildBlackwell:Clone()).build()`.
+8. Edit sweeps:
+   - Coincident duplicates: MeshId + CFrame key over visible parts -> 0.
+   - Floats: lowest part-box corners per floor prop, raycast down excluding the model -> 0 over 0.15. Model:GetBoundingBox
+     lies for these kits; use part corners.
+   - Then save_place, then the playtest-reviewer.
+- Signs: a stencil's arrow is read by someone FACING the wall. In Roblox, facing -x, your right is -z; facing +z, your
+  right is -x. Check it in a capture.

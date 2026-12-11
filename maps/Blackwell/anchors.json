@@ -203,14 +203,14 @@
    "kind": "debris",
    "group": "Doors",
    "pos": [
-    0,
+    -4,
     0.0,
     100
    ],
    "yaw": 0.0,
    "size": [
-    6,
-    9,
+    7,
+    9.5,
     1
    ],
    "attrs": {
@@ -1127,14 +1127,14 @@
    "kind": "zone",
    "group": "Zones",
    "pos": [
-    0.0,
-    -9,
+    -4.0,
+    -10,
     113.0
    ],
    "yaw": 0,
    "size": [
-    8,
-    18,
+    12,
+    20,
     26
    ],
    "attrs": {
@@ -1147,15 +1147,15 @@
    "kind": "zone",
    "group": "Zones",
    "pos": [
-    4.0,
-    -9,
-    131.0
+    2.0,
+    -10,
+    132.0
    ],
    "yaw": 0,
    "size": [
-    16,
-    9,
-    10
+    24,
+    10,
+    12
    ],
    "attrs": {
     "Zone": 8,
@@ -1173,7 +1173,7 @@
    ],
    "yaw": 0,
    "size": [
-    8,
+    12,
     18,
     26
    ],
@@ -1315,7 +1315,7 @@
    "kind": "graffiti",
    "group": "Decals",
    "pos": [
-    -108.94,
+    -108.64,
     4.0,
     -18.0
    ],
@@ -1337,7 +1337,7 @@
    "kind": "graffiti",
    "group": "Decals",
    "pos": [
-    -92.94,
+    -92.64,
     4.0,
     -18.0
    ],
@@ -1359,7 +1359,7 @@
    "kind": "graffiti",
    "group": "Decals",
    "pos": [
-    -76.94,
+    -76.64,
     4.0,
     -18.0
    ],
@@ -1403,8 +1403,8 @@
    "kind": "graffiti",
    "group": "Decals",
    "pos": [
-    37.06,
-    5.0,
+    37.1,
+    4.4,
     70.0
    ],
    "yaw": 270,
@@ -1487,7 +1487,73 @@
    }
   },
   {
-   "name": "Light_amber_73",
+   "name": "Graffiti_vaultHall",
+   "kind": "graffiti",
+   "group": "Decals",
+   "pos": [
+    -33.94,
+    6.4,
+    28.8
+   ],
+   "yaw": 270,
+   "size": [
+    6.0,
+    1.8,
+    0.05
+   ],
+   "attrs": {
+    "Text": "\u2190 VAULT CELL",
+    "Style": "STENCIL",
+    "Colour": "blue",
+    "Slant": 0
+   }
+  },
+  {
+   "name": "Graffiti_rear_13",
+   "kind": "graffiti",
+   "group": "Decals",
+   "pos": [
+    -28.5,
+    5.4,
+    46.94
+   ],
+   "yaw": 0,
+   "size": [
+    6.0,
+    2.0,
+    0.05
+   ],
+   "attrs": {
+    "Text": "VAULT CELL \u2192",
+    "Style": "STENCIL",
+    "Colour": "blue",
+    "Slant": 0
+   }
+  },
+  {
+   "name": "Graffiti_rear_14",
+   "kind": "graffiti",
+   "group": "Decals",
+   "pos": [
+    -61.6,
+    5.4,
+    46.94
+   ],
+   "yaw": 0,
+   "size": [
+    4.4,
+    2.6,
+    0.05
+   ],
+   "attrs": {
+    "Text": "VAULT\nCELL \u2192",
+    "Style": "STENCIL",
+    "Colour": "blue",
+    "Slant": 0
+   }
+  },
+  {
+   "name": "Light_amber_76",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1507,7 +1573,7 @@
    }
   },
   {
-   "name": "Light_amber_74",
+   "name": "Light_amber_77",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1527,7 +1593,7 @@
    }
   },
   {
-   "name": "Light_amber_75",
+   "name": "Light_amber_78",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1547,7 +1613,7 @@
    }
   },
   {
-   "name": "Light_amber_76",
+   "name": "Light_amber_79",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1567,7 +1633,7 @@
    }
   },
   {
-   "name": "Light_amber_77",
+   "name": "Light_amber_80",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1587,7 +1653,7 @@
    }
   },
   {
-   "name": "Light_amber_78",
+   "name": "Light_amber_81",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1607,7 +1673,7 @@
    }
   },
   {
-   "name": "Light_bare_79",
+   "name": "Light_bare_82",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1627,7 +1693,7 @@
    }
   },
   {
-   "name": "Light_pendant_80",
+   "name": "Light_pendant_83",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1647,7 +1713,7 @@
    }
   },
   {
-   "name": "Light_pendant_81",
+   "name": "Light_pendant_84",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1667,7 +1733,7 @@
    }
   },
   {
-   "name": "Light_pendant_82",
+   "name": "Light_pendant_85",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1687,7 +1753,7 @@
    }
   },
   {
-   "name": "Light_pendant_83",
+   "name": "Light_pendant_86",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1707,7 +1773,7 @@
    }
   },
   {
-   "name": "Light_pendant_84",
+   "name": "Light_pendant_87",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1727,7 +1793,7 @@
    }
   },
   {
-   "name": "Light_pendant_85",
+   "name": "Light_pendant_88",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1747,72 +1813,12 @@
    }
   },
   {
-   "name": "Light_pendant_86",
+   "name": "Light_pendant_89",
    "kind": "light",
    "group": "Lights",
    "pos": [
     47.2,
     10.6,
-    1.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "pendant",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_pendant_87",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    67.6,
-    10.35,
-    1.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "pendant",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_pendant_88",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    88.0,
-    10.1,
-    1.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "pendant",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_pendant_89",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    108.4,
-    9.85,
     1.0
    ],
    "yaw": 0.0,
@@ -1831,6 +1837,66 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
+    67.6,
+    10.35,
+    1.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "pendant",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_pendant_91",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    88.0,
+    10.1,
+    1.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "pendant",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_pendant_92",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    108.4,
+    9.85,
+    1.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "pendant",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_pendant_93",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
     128.8,
     9.6,
     1.0
@@ -1847,7 +1913,7 @@
    }
   },
   {
-   "name": "Light_pendant_91",
+   "name": "Light_pendant_94",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1867,7 +1933,7 @@
    }
   },
   {
-   "name": "Light_pendant_92",
+   "name": "Light_pendant_95",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1887,7 +1953,7 @@
    }
   },
   {
-   "name": "Light_pendant_93",
+   "name": "Light_pendant_96",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1907,7 +1973,7 @@
    }
   },
   {
-   "name": "Light_pendant_94",
+   "name": "Light_pendant_97",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1927,7 +1993,7 @@
    }
   },
   {
-   "name": "Light_pendant_95",
+   "name": "Light_pendant_98",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1947,7 +2013,7 @@
    }
   },
   {
-   "name": "Light_pendant_96",
+   "name": "Light_pendant_99",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1967,7 +2033,7 @@
    }
   },
   {
-   "name": "Light_pendant_97",
+   "name": "Light_pendant_100",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -1987,7 +2053,7 @@
    }
   },
   {
-   "name": "Light_pendant_98",
+   "name": "Light_pendant_101",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2007,13 +2073,13 @@
    }
   },
   {
-   "name": "Light_pendant_99",
+   "name": "Light_pendant_102",
    "kind": "light",
    "group": "Lights",
    "pos": [
-    82.0,
+    80.99,
     10,
-    -58.0
+    -54.52
    ],
    "yaw": 0.0,
    "size": [
@@ -2027,13 +2093,13 @@
    }
   },
   {
-   "name": "Light_pendant_100",
+   "name": "Light_pendant_103",
    "kind": "light",
    "group": "Lights",
    "pos": [
-    94.0,
+    95.01,
     10,
-    -70.0
+    -73.48
    ],
    "yaw": 0.0,
    "size": [
@@ -2047,7 +2113,7 @@
    }
   },
   {
-   "name": "Light_pendant_101",
+   "name": "Light_pendant_104",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2067,7 +2133,7 @@
    }
   },
   {
-   "name": "Light_pendant_102",
+   "name": "Light_pendant_105",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2087,13 +2153,13 @@
    }
   },
   {
-   "name": "Light_pendant_103",
+   "name": "Light_pendant_106",
    "kind": "light",
    "group": "Lights",
    "pos": [
     134,
     10,
-    -66
+    -69.5
    ],
    "yaw": 0.0,
    "size": [
@@ -2107,7 +2173,7 @@
    }
   },
   {
-   "name": "Light_pendant_104",
+   "name": "Light_pendant_107",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2127,7 +2193,7 @@
    }
   },
   {
-   "name": "Light_pendant_105",
+   "name": "Light_pendant_108",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2147,71 +2213,11 @@
    }
   },
   {
-   "name": "Light_tube_106",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    45.5,
-    28.2,
-    -14.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "tube",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_tube_107",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    62.5,
-    28.2,
-    -14.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "tube",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_tube_108",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    79.5,
-    28.2,
-    -14.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "tube",
-    "Power": true
-   }
-  },
-  {
    "name": "Light_tube_109",
    "kind": "light",
    "group": "Lights",
    "pos": [
-    96.5,
+    45.5,
     28.2,
     -14.0
    ],
@@ -2231,7 +2237,7 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    113.5,
+    62.5,
     28.2,
     -14.0
    ],
@@ -2251,7 +2257,7 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    130.5,
+    79.5,
     28.2,
     -14.0
    ],
@@ -2271,9 +2277,9 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    45.5,
+    96.5,
     28.2,
-    14.0
+    -14.0
    ],
    "yaw": 0.0,
    "size": [
@@ -2291,9 +2297,9 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    62.5,
+    113.5,
     28.2,
-    14.0
+    -14.0
    ],
    "yaw": 0.0,
    "size": [
@@ -2311,9 +2317,9 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    79.5,
+    130.5,
     28.2,
-    14.0
+    -14.0
    ],
    "yaw": 0.0,
    "size": [
@@ -2331,7 +2337,7 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    96.5,
+    45.5,
     28.2,
     14.0
    ],
@@ -2351,7 +2357,7 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    113.5,
+    62.5,
     28.2,
     14.0
    ],
@@ -2371,6 +2377,66 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
+    79.5,
+    28.2,
+    14.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "tube",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_tube_118",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    96.5,
+    28.2,
+    14.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "tube",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_tube_119",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    113.5,
+    28.2,
+    14.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "tube",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_tube_120",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
     130.5,
     28.2,
     14.0
@@ -2387,71 +2453,11 @@
    }
   },
   {
-   "name": "Light_bulk_118",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    -101.8,
-    12.9,
-    8.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "bulk",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_bulk_119",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    -87.4,
-    12.9,
-    8.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "bulk",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_bulk_120",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    -73.0,
-    12.9,
-    8.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "bulk",
-    "Power": true
-   }
-  },
-  {
    "name": "Light_bulk_121",
    "kind": "light",
    "group": "Lights",
    "pos": [
-    -58.6,
+    -101.8,
     12.9,
     8.0
    ],
@@ -2471,7 +2477,7 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    -44.2,
+    -87.4,
     12.9,
     8.0
    ],
@@ -2491,9 +2497,9 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    -101.8,
+    -73.0,
     12.9,
-    26.0
+    8.0
    ],
    "yaw": 0.0,
    "size": [
@@ -2511,9 +2517,9 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    -87.4,
+    -58.6,
     12.9,
-    26.0
+    8.0
    ],
    "yaw": 0.0,
    "size": [
@@ -2531,9 +2537,9 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    -73.0,
+    -44.2,
     12.9,
-    26.0
+    8.0
    ],
    "yaw": 0.0,
    "size": [
@@ -2551,7 +2557,7 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    -58.6,
+    -101.8,
     12.9,
     26.0
    ],
@@ -2571,7 +2577,7 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    -44.2,
+    -87.4,
     12.9,
     26.0
    ],
@@ -2591,6 +2597,66 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
+    -73.0,
+    12.9,
+    26.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "bulk",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bulk_129",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -58.6,
+    12.9,
+    26.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "bulk",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bulk_130",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -44.2,
+    12.9,
+    26.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "bulk",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bulk_131",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
     -102.0,
     13.2,
     -18.0
@@ -2607,7 +2673,7 @@
    }
   },
   {
-   "name": "Light_bulk_129",
+   "name": "Light_bulk_132",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2627,7 +2693,7 @@
    }
   },
   {
-   "name": "Light_bulk_130",
+   "name": "Light_bulk_133",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2647,7 +2713,7 @@
    }
   },
   {
-   "name": "Light_surgical_131",
+   "name": "Light_surgical_134",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2667,7 +2733,7 @@
    }
   },
   {
-   "name": "Light_bulk_132",
+   "name": "Light_bulk_135",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2687,7 +2753,7 @@
    }
   },
   {
-   "name": "Light_bulk_133",
+   "name": "Light_bulk_136",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2707,7 +2773,7 @@
    }
   },
   {
-   "name": "Light_bare_134",
+   "name": "Light_bare_137",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2727,7 +2793,7 @@
    }
   },
   {
-   "name": "Light_bare_135",
+   "name": "Light_bare_138",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2747,7 +2813,7 @@
    }
   },
   {
-   "name": "Light_bare_136",
+   "name": "Light_bare_139",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2767,7 +2833,7 @@
    }
   },
   {
-   "name": "Light_bare_137",
+   "name": "Light_bare_140",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2787,7 +2853,7 @@
    }
   },
   {
-   "name": "Light_bare_138",
+   "name": "Light_bare_141",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2807,7 +2873,7 @@
    }
   },
   {
-   "name": "Light_bare_139",
+   "name": "Light_bare_142",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2827,7 +2893,7 @@
    }
   },
   {
-   "name": "Light_bare_140",
+   "name": "Light_bare_143",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2847,7 +2913,7 @@
    }
   },
   {
-   "name": "Light_bare_141",
+   "name": "Light_bare_144",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2867,7 +2933,7 @@
    }
   },
   {
-   "name": "Light_bare_142",
+   "name": "Light_bare_145",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2887,7 +2953,7 @@
    }
   },
   {
-   "name": "Light_bare_143",
+   "name": "Light_bare_146",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2907,7 +2973,7 @@
    }
   },
   {
-   "name": "Light_bare_144",
+   "name": "Light_bare_147",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2927,7 +2993,7 @@
    }
   },
   {
-   "name": "Light_bare_145",
+   "name": "Light_bare_148",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2947,7 +3013,7 @@
    }
   },
   {
-   "name": "Light_bare_146",
+   "name": "Light_bare_149",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2967,7 +3033,7 @@
    }
   },
   {
-   "name": "Light_tube_147",
+   "name": "Light_tube_150",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -2987,7 +3053,7 @@
    }
   },
   {
-   "name": "Light_bare_148",
+   "name": "Light_bare_151",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3007,7 +3073,7 @@
    }
   },
   {
-   "name": "Light_bulk_149",
+   "name": "Light_bulk_152",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3027,7 +3093,7 @@
    }
   },
   {
-   "name": "Light_bulk_150",
+   "name": "Light_bulk_153",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3047,7 +3113,7 @@
    }
   },
   {
-   "name": "Light_bulk_151",
+   "name": "Light_bulk_154",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3067,7 +3133,7 @@
    }
   },
   {
-   "name": "Light_bulk_152",
+   "name": "Light_bulk_155",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3087,7 +3153,7 @@
    }
   },
   {
-   "name": "Light_pendant_153",
+   "name": "Light_pendant_156",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3107,7 +3173,7 @@
    }
   },
   {
-   "name": "Light_pendant_154",
+   "name": "Light_pendant_157",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3127,7 +3193,7 @@
    }
   },
   {
-   "name": "Light_amber_155",
+   "name": "Light_amber_158",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3147,7 +3213,7 @@
    }
   },
   {
-   "name": "Light_pendant_156",
+   "name": "Light_pendant_159",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3167,7 +3233,7 @@
    }
   },
   {
-   "name": "Light_pendant_157",
+   "name": "Light_pendant_160",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3187,7 +3253,7 @@
    }
   },
   {
-   "name": "Light_pendant_158",
+   "name": "Light_pendant_161",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3207,7 +3273,7 @@
    }
   },
   {
-   "name": "Light_pendant_159",
+   "name": "Light_pendant_162",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3227,7 +3293,7 @@
    }
   },
   {
-   "name": "Light_pendant_160",
+   "name": "Light_pendant_163",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3247,7 +3313,7 @@
    }
   },
   {
-   "name": "Light_pendant_161",
+   "name": "Light_pendant_164",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3267,7 +3333,7 @@
    }
   },
   {
-   "name": "Light_pendant_162",
+   "name": "Light_pendant_165",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3287,7 +3353,7 @@
    }
   },
   {
-   "name": "Light_pendant_163",
+   "name": "Light_pendant_166",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3307,7 +3373,7 @@
    }
   },
   {
-   "name": "Light_pendant_164",
+   "name": "Light_pendant_167",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3327,7 +3393,7 @@
    }
   },
   {
-   "name": "Light_pendant_165",
+   "name": "Light_pendant_168",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3347,7 +3413,7 @@
    }
   },
   {
-   "name": "Light_pendant_166",
+   "name": "Light_pendant_169",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3367,73 +3433,13 @@
    }
   },
   {
-   "name": "Light_pendant_167",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    45.0,
-    26.6,
-    60.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "pendant",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_pendant_168",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    61.0,
-    26.35,
-    60.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "pendant",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_pendant_169",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    77.0,
-    26.1,
-    60.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "pendant",
-    "Power": true
-   }
-  },
-  {
    "name": "Light_pendant_170",
    "kind": "light",
    "group": "Lights",
    "pos": [
     45.0,
     26.6,
-    74.0
+    60.0
    ],
    "yaw": 0.0,
    "size": [
@@ -3453,7 +3459,7 @@
    "pos": [
     61.0,
     26.35,
-    74.0
+    60.0
    ],
    "yaw": 0.0,
    "size": [
@@ -3473,6 +3479,26 @@
    "pos": [
     77.0,
     26.1,
+    60.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "pendant",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_pendant_173",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    45.0,
+    26.6,
     74.0
    ],
    "yaw": 0.0,
@@ -3487,13 +3513,13 @@
    }
   },
   {
-   "name": "Light_tube_173",
+   "name": "Light_pendant_174",
    "kind": "light",
    "group": "Lights",
    "pos": [
-    -23.33,
-    -6.8,
-    62.0
+    61.0,
+    26.35,
+    74.0
    ],
    "yaw": 0.0,
    "size": [
@@ -3502,18 +3528,18 @@
     1
    ],
    "attrs": {
-    "Kind": "tube",
+    "Kind": "pendant",
     "Power": true
    }
   },
   {
-   "name": "Light_tube_174",
+   "name": "Light_pendant_175",
    "kind": "light",
    "group": "Lights",
    "pos": [
-    0.0,
-    -6.8,
-    62.0
+    77.0,
+    26.1,
+    74.0
    ],
    "yaw": 0.0,
    "size": [
@@ -3522,27 +3548,7 @@
     1
    ],
    "attrs": {
-    "Kind": "tube",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_tube_175",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    23.33,
-    -6.8,
-    62.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "tube",
+    "Kind": "pendant",
     "Power": true
    }
   },
@@ -3553,7 +3559,7 @@
    "pos": [
     -23.33,
     -6.8,
-    86.0
+    62.0
    ],
    "yaw": 0.0,
    "size": [
@@ -3573,7 +3579,7 @@
    "pos": [
     0.0,
     -6.8,
-    86.0
+    62.0
    ],
    "yaw": 0.0,
    "size": [
@@ -3593,6 +3599,26 @@
    "pos": [
     23.33,
     -6.8,
+    62.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "tube",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_tube_179",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -23.33,
+    -6.8,
     86.0
    ],
    "yaw": 0.0,
@@ -3607,7 +3633,47 @@
    }
   },
   {
-   "name": "Light_bare_179",
+   "name": "Light_tube_180",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    0.0,
+    -6.8,
+    86.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "tube",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_tube_181",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    23.33,
+    -6.8,
+    86.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "tube",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bare_182",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3627,7 +3693,7 @@
    }
   },
   {
-   "name": "Light_bare_180",
+   "name": "Light_bare_183",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3647,73 +3713,13 @@
    }
   },
   {
-   "name": "Light_bulk_181",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    0.0,
-    3.05,
-    113.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "bulk",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_bulk_182",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    4.0,
-    -1.1,
-    131.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "bulk",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_bulk_183",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    8.0,
-    -5.95,
-    113.0
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "bulk",
-    "Power": true
-   }
-  },
-  {
    "name": "Light_bulk_184",
    "kind": "light",
    "group": "Lights",
    "pos": [
-    5,
-    -23.1,
-    69
+    -4.0,
+    3.55,
+    113.0
    ],
    "yaw": 0.0,
    "size": [
@@ -3731,6 +3737,66 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
+    2.0,
+    -1.1,
+    132.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "bulk",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bulk_186",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    8.0,
+    -5.45,
+    113.0
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "bulk",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bulk_187",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    5,
+    -23.1,
+    69
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "bulk",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bulk_188",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
     5,
     -23.1,
     101
@@ -3747,7 +3813,7 @@
    }
   },
   {
-   "name": "Light_bulk_186",
+   "name": "Light_bulk_189",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3767,7 +3833,7 @@
    }
   },
   {
-   "name": "Light_bulk_187",
+   "name": "Light_bulk_190",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3787,7 +3853,7 @@
    }
   },
   {
-   "name": "Light_pendant_188",
+   "name": "Light_pendant_191",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3807,7 +3873,7 @@
    }
   },
   {
-   "name": "Light_pendant_189",
+   "name": "Light_pendant_192",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3827,7 +3893,7 @@
    }
   },
   {
-   "name": "Light_bulk_190",
+   "name": "Light_bulk_193",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3847,7 +3913,7 @@
    }
   },
   {
-   "name": "Light_bulk_191",
+   "name": "Light_bulk_194",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3867,7 +3933,7 @@
    }
   },
   {
-   "name": "Light_bulk_192",
+   "name": "Light_bulk_195",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3887,7 +3953,7 @@
    }
   },
   {
-   "name": "Light_bulk_193",
+   "name": "Light_bulk_196",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -3907,73 +3973,13 @@
    }
   },
   {
-   "name": "Light_bulk_194",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    -26.0,
-    11.1,
-    37.6
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "bulk",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_bulk_195",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    -26.0,
-    11.3,
-    33.5
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "bulk",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_bulk_196",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    26.0,
-    11.1,
-    37.6
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "bulk",
-    "Power": true
-   }
-  },
-  {
    "name": "Light_bulk_197",
    "kind": "light",
    "group": "Lights",
    "pos": [
-    26.0,
-    11.3,
-    33.5
+    -26.0,
+    11.1,
+    37.6
    ],
    "yaw": 0.0,
    "size": [
@@ -3988,6 +3994,66 @@
   },
   {
    "name": "Light_bulk_198",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -26.0,
+    11.3,
+    33.5
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "bulk",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bulk_199",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    26.0,
+    11.1,
+    37.6
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "bulk",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bulk_200",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    26.0,
+    11.3,
+    33.5
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "bulk",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bulk_201",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -4007,7 +4073,7 @@
    }
   },
   {
-   "name": "Light_bulk_199",
+   "name": "Light_bulk_202",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -4027,73 +4093,13 @@
    }
   },
   {
-   "name": "Light_bulk_200",
+   "name": "Light_bulk_203",
    "kind": "light",
    "group": "Lights",
    "pos": [
     64.0,
     11.1,
     37.6
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "bulk",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_bulk_201",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    64.0,
-    11.1,
-    34.4
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "bulk",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_bulk_202",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    79.0,
-    11.1,
-    49.6
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "bulk",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_bulk_203",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    79.0,
-    11.1,
-    46.4
    ],
    "yaw": 0.0,
    "size": [
@@ -4111,6 +4117,66 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
+    64.0,
+    11.1,
+    34.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "bulk",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bulk_205",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    79.0,
+    11.1,
+    49.6
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "bulk",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bulk_206",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    79.0,
+    11.1,
+    46.4
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "bulk",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bulk_207",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
     -71.0,
     11.1,
     49.6
@@ -4127,7 +4193,7 @@
    }
   },
   {
-   "name": "Light_bulk_205",
+   "name": "Light_bulk_208",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -4147,7 +4213,7 @@
    }
   },
   {
-   "name": "Light_bulk_206",
+   "name": "Light_bulk_209",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -4167,7 +4233,7 @@
    }
   },
   {
-   "name": "Light_bulk_207",
+   "name": "Light_bulk_210",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -4187,7 +4253,7 @@
    }
   },
   {
-   "name": "Light_bulk_208",
+   "name": "Light_bulk_211",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -4207,7 +4273,7 @@
    }
   },
   {
-   "name": "Light_bulk_209",
+   "name": "Light_bulk_212",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -4227,7 +4293,7 @@
    }
   },
   {
-   "name": "Light_bulk_210",
+   "name": "Light_bulk_213",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -4247,7 +4313,7 @@
    }
   },
   {
-   "name": "Light_bulk_211",
+   "name": "Light_bulk_214",
    "kind": "light",
    "group": "Lights",
    "pos": [
@@ -4267,73 +4333,13 @@
    }
   },
   {
-   "name": "Light_bulk_212",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    -26.0,
-    27.1,
-    37.6
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "bulk",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_bulk_213",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    -26.0,
-    27.3,
-    33.5
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "bulk",
-    "Power": true
-   }
-  },
-  {
-   "name": "Light_bulk_214",
-   "kind": "light",
-   "group": "Lights",
-   "pos": [
-    26.0,
-    27.1,
-    37.6
-   ],
-   "yaw": 0.0,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {
-    "Kind": "bulk",
-    "Power": true
-   }
-  },
-  {
    "name": "Light_bulk_215",
    "kind": "light",
    "group": "Lights",
    "pos": [
-    26.0,
-    27.3,
-    33.5
+    -26.0,
+    27.1,
+    37.6
    ],
    "yaw": 0.0,
    "size": [
@@ -4351,6 +4357,66 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
+    -26.0,
+    27.3,
+    33.5
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "bulk",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bulk_217",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    26.0,
+    27.1,
+    37.6
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "bulk",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bulk_218",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    26.0,
+    27.3,
+    33.5
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "bulk",
+    "Power": true
+   }
+  },
+  {
+   "name": "Light_bulk_219",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
     -55.0,
     27.1,
     46.4
@@ -4364,6 +4430,66 @@
    "attrs": {
     "Kind": "bulk",
     "Power": true
+   }
+  },
+  {
+   "name": "Light_battery_220",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -32.6,
+    10.0,
+    28.8
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "battery",
+    "Power": false
+   }
+  },
+  {
+   "name": "Light_battery_221",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -28.5,
+    9.2,
+    45.6
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "battery",
+    "Power": false
+   }
+  },
+  {
+   "name": "Light_battery_222",
+   "kind": "light",
+   "group": "Lights",
+   "pos": [
+    -61.6,
+    9.2,
+    45.6
+   ],
+   "yaw": 0.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {
+    "Kind": "battery",
+    "Power": false
    }
   }
  ],

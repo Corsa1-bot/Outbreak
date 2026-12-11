@@ -63,7 +63,7 @@ def add(name, x0, x1, y0, y1, z0, z1):
     BOX.append((name, round((x0 + x1) / 2, 3), round((y0 + y1) / 2, 3), round((z0 + z1) / 2, 3), round(x1 - x0, 3), round(y1 - y0, 3), round(z1 - z0, 3)))
 
 SLOPED = {r[0] for r in PN.ROOMS if isinstance(r[5], tuple)}           # keep their shell's own (precise) collision
-KEEP = tuple('Shell_%s_' % r for r in SLOPED) + ('Shell_hallskin',)
+KEEP = tuple('Shell_%s_' % r for r in SLOPED) + ('Shell_hallskin', 'Shell_chL_')   # chL: its ramp-head lintels sit at ground level
 FLOOR_OF = {}
 for r in PN.ROOMS:
     rid, x0, x1, z0, z1 = r[:5]

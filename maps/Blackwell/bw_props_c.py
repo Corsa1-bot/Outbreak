@@ -187,6 +187,73 @@ def barricade(seed=0, W=10.0):
     return P
 
 
+def _graft(P, Q, steps):
+    """bake Q's solid into P after a list of ('rot', (rx, ry, rz)) / ('rest', (x, y, z)) steps (rest: lowest point on y)"""
+    import bw_place
+    for kind, v in steps:
+        if kind == 'rot': bw_place.placed(Q, (0, 0, 0), v)
+        else:
+            y0 = min(p[1] for p in Q.solid.V); bw_place.placed(Q, (v[0], v[1] - y0, v[2]))
+    o = len(P.solid.V); P.solid.V += Q.solid.V
+    P.solid.F += [tuple(i + o for i in f) for f in Q.solid.F]; P.solid.UV += Q.solid.UV; P.solid.SM += Q.solid.SM
+
+
+def door_barricade(W=8.0, H=9.5, seed=0):
+    """what blocks a debris door in Blackwell (r9, user 2026-12-11: the Last Stop junk piles floated in the openings): a
+    white-enamelled hospital bed tipped on its side across the doorway (side rail on the floor, its wire spring deck
+    upright and see-through, head + foot frames with bars sticking out toward the buyer, legs back into the reveal), the
+    striped mattress slumped off it: one half flat on the floor, folded up against the springs; boards nailed jamb to
+    jamb across the reveal behind; a heap of fallen bricks off one jamb. Origin = bottom centre of the opening on the
+    wall centre line; front (-z) = buyer. Reads as a bed at 12-15 studs (review r2: the old one read as a black cabinet)"""
+    P = Prop('DoorBarricade%d' % int(W)); rng = random.Random(seed)
+    EN = lambda b=.82, s_=0: S('tile', base=b, up=.18, jit=.05, seed=s_)       # chipped white enamel
+    SP = S('steel', base=.62, up=.15, jit=.04)
+    Lb = min(6.8, W - .4); hx = Lb / 2; zd = -2.8; yb, yt = .2, 3.3             # deck plane z, side rails (floor / top)
+    for y in (yb, yt):                                                           # the two long side rails
+        P.add(tube([V(-hx, y, zd), V(hx, y, zd)], .12, 6, True, True), EN())
+    for x in (-hx, hx):                                                          # head (x-) + foot (x+) frames
+        out = 2.6 if x < 0 else 1.7                                              # head stands taller than the foot
+        for y in (yb, yt):                                                       # posts: legs back to the wall, frame out to the buyer
+            P.add(tube([V(x, y, zd + 1.3), V(x, y, zd - out)], .13, 6, True, True), EN(.78))
+            P.add(at(cyl(.2, .18, 8), (x, y, zd + 1.3), (90, 0, 0)), S('iron', base=.3))   # castor bosses on the leg ends
+        P.add(tube([V(x, yb, zd - out), V(x, yb + .35, zd - out - .25), V(x, yt - .35, zd - out - .25), V(x, yt, zd - out)], .12, 6, True, True), EN())
+        for k in range(1, 6):                                                    # bars
+            y = yb + k * (yt - yb) / 6
+            P.add(tube([V(x, y, zd - .1), V(x, y, zd - out - .15)], .05, 4, True, True), EN(.74))
+        P.add(tube([V(x, yb, zd - out * .55), V(x, yt, zd - out * .55)], .07, 4, True, True), EN(.8))   # cross rail
+    for k in range(9):                                                           # wire spring deck: verticals + diagonals
+        x = -hx + .4 + k * (Lb - .8) / 8
+        P.add(tube([V(x, yb + .1, zd), V(x, yt - .1, zd)], .035, 4, True, True), SP)
+    for k in range(4):
+        y = yb + .5 + k * (yt - yb - 1.0) / 3
+        P.add(tube([V(-hx + .1, y, zd), V(hx - .1, y, zd)], .035, 4, True, True), SP)
+    for k in range(7):
+        x = -hx + .3 + k * (Lb - .6) / 6
+        P.add(tube([V(x, yb + .2, zd + .02), V(min(hx - .1, x + 1.0), yt - .2, zd + .02)], .025, 3, True, True), SP)
+    # the mattress slumped off: a flat half on the floor and a half folded up against the springs, a roll at the fold
+    MW, MT = Lb - .9, .5; MC = S('canvas', base=.74, up=.12, jit=.04)
+    bx(P, (MW, MT, 2.0), (0, MT / 2 + .02, zd - 1.5), MC, .18, (0, 2, 0))
+    up = hull([V(sx * MW / 2, y, z) for sx in (-1, 1) for (y, z) in ((.3, zd - .55), (.75, zd - 1.0), (2.2, zd - .3), (2.3, zd - .8))])
+    P.add(up, MC)
+    P.add(tube([V(-MW / 2, .55, zd - .8), V(MW / 2, .55, zd - .8)], .38, 8, True, True), S('canvas', base=.66, up=.1))   # the fold
+    for k in range(6):                                                           # blue-grey ticking on the flat half + the fold
+        x = -MW / 2 + .5 + k * (MW - 1.0) / 5
+        P.add(quad(.14, 1.9, 'y', MT + .025, x, zd - 1.5), S('glass', base=.5, up=0))
+    for k, (y, tilt) in enumerate(((3.85, 2), (5.0, -4), (6.1, 5), (7.3, -2), (8.5, 4))):                       # boards across the reveal
+        L = W - .1; c = 0.0
+        bx(P, (L, .75, .2), (c, y, -1.42), OAK(.44 + rng.uniform(-.06, .06), k + seed), 0, (0, 0, tilt))
+        for sx in (-1, 1):
+            ex = c + sx * (L / 2 - .25); ey = y + sx * math.sin(math.radians(tilt)) * (L / 2 - .25)
+            for dy in (-.18, .18): P.add(at(cyl(.06, .06, 4), (ex, ey + dy, -1.52), (90, 0, 0)), IRON(.22))
+    z0 = zd - 2.9
+    cx_ = rng.choice((-1, 1)) * W / 4                                                                 # fallen bricks: one heap off a jamb
+    for k in range(6):                                                                                 # (buyer side only: a ramp may fall away behind)
+        a = rng.uniform(0, math.tau); d = rng.uniform(0, 1.3) ** 1.5
+        x = max(-W / 2 + .5, min(W / 2 - .5, cx_ + math.cos(a) * d)); z = z0 - .3 - abs(math.sin(a)) * d
+        bx(P, (.7, .35, .35), (x, .175, z), S('brick', base=rng.uniform(.4, .55)), 0, (rng.uniform(-6, 6), rng.uniform(0, 180), rng.uniform(-6, 6)))
+    return P
+
+
 def planks(seed=0, w=6.0, h=7.0):
     """boards nailed over an opening (wall prop, back on z 0)"""
     P = Prop('Planks_s%d' % seed); rng = random.Random(seed)

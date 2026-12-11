@@ -87,9 +87,9 @@ def z1_workshop():
     it.append(prop(A.wood_chair(3), (-55.0, 0, -14.5), 70))
     it.append(W(A.parts_shelf(5), 'work', 'W', -10.0))
     it.append(W(A.filing_cabinet(9), 'work', 'E', -29.0)); it.append(W(A.filing_cabinet(10), 'work', 'E', -27.2))
-    it.append(prop(A.desk(9), (-42.5, 0, -28.6), 0)); it.append(prop(A.wood_chair(5), (-42.5, 0, -26.2), 180))
+    it.append(prop(A.desk(9), (-44.5, 0, -28.6), 0)); it.append(prop(A.wood_chair(5), (-44.5, 0, -26.2), 180))
     it.append(loose(HP.paper_drift(11), (-47, 0, -10), (0, 0, 0)))
-    it.append(Item(flush(C.planks(1, 7.2, 7.4)), 'door', onw('work', 'S', -49, 2.8, .35), (0, YAW['S'], 0), 'zombie window boards (hook)'))
+    # (no kit planks in the zombie window: BuildBlackwell's window hook nails its own 6 boards there; both = doubled boards)
     it += lamp_row('work', 'bare', 30, seed=2)
     return it
 
@@ -98,9 +98,10 @@ def z1_workshop():
 GRAFFITI = []                  # painted words for the game's Graffiti module (anchors 'graffiti'); never blood
 
 
-def graf(rid, w, a, y, size, text, style='SPRAY', colour='red', slant=0):
-    """a graffiti patch on room rid's wall w, centred at along a, y above the floor (face 0.06 off the wall)"""
-    p = onw(rid, w, a, y, .06)
+def graf(rid, w, a, y, size, text, style='SPRAY', colour='red', slant=0, d=.06):
+    """a graffiti patch on room rid's wall w, centred at along a, y above the floor (face d off the wall: .36 on the
+    padded cells' .3 quilt + its .31 seams)"""
+    p = onw(rid, w, a, y, d)
     GRAFFITI.append({'name': 'Graffiti_%s_%d' % (rid, len(GRAFFITI)), 'pos': p, 'yaw': YAW[w], 'size': (size[0], size[1], .05),
                      'text': text, 'style': style, 'colour': colour, 'slant': slant})
 
@@ -112,7 +113,7 @@ def z2_east():
     for k, x in enumerate((56, 72, 120)): it.append(W(HP.bench(10 + k), 'loggia', 'N', x))
     for k, (x, z, yaw) in enumerate(((46, -30, 160), (66, -16, 200), (110, -28, 150), (132, -18, 210))):
         it.append(prop(A.armchair(7 + k), (x, 0, z), yaw))
-    it.append(loose(A.armchair(3), (118, 0, -15), (0, 40, -85))); it.append(prop(HP.wheelchair(5), (62, 0, -27), 30))
+    it.append(loose(A.armchair(3), (112, 0, -21), (78, 40, 0)))   # clear of the N-wall bench at 120; it.append(prop(HP.wheelchair(5), (62, 0, -27), 30))
     it.append(prop(A.card_table(4), (100, 0, -16), 0)); it.append(prop(A.wood_chair(14), (97.4, 0, -16), 90))
     it.append(loose(HP.paper_drift(17), (78, 0, -30), (0, 0, 0)))
     graf('loggia', 'N', 110, 5.4, (7, 2.4), 'STAY IN\nTHE LIGHT', 'SPRAY', 'white', -3)
@@ -132,13 +133,15 @@ def z2_east():
     for row in range(3):                                                                 # audience benches facing the stage
         for k, x in enumerate((80, 98)):
             it.append(prop(HP.bench(20 + row * 2 + k), (x, 0, 16 - row * 4.6), 180))
-    it.append(loose(HP.bench(27), (88, 0, 6.5), (-84, 60, 0), 'toppled bench, on its back'))
+    it.append(loose(HP.bench(27), (88, 0, 6.5), (84, 60, 0), 'toppled bench, on its back'))
     for yaw in (0, 180): it.append(prop(A.fireplace(), (52, 0, 6), yaw))
-    for k, (x, z, yaw) in enumerate(((44, -4, 30), (46, 16, 160), (60, 15, 200), (60, -5, -20))):
+    for k, (x, z, yaw) in enumerate(((44, -4, 210), (46, 16, 340), (60, 15, 20), (60, -5, 160))):   # facing the hearth (52, 6)
         it.append(prop(A.armchair(k), (x, 0, z), yaw))
-    for k, (x, z) in enumerate(((120, -6), (130, 18), (100, -6))):
+    for k, (x, z) in enumerate(((120, -4.6), (130, 18), (100, -4.6))):   # 2+ clear of the S-wall radiators
         it.append(prop(A.card_table(k), (x, 0, z), 15 * k))
-        it.append(prop(A.wood_chair(k), (x - 2.6, 0, z), 90)); it.append(loose(A.wood_chair(k + 5), (x + 2.8, 0, z + .5), (0, 30, 88)))
+        t = math.radians(15 * k); c_, s_ = math.cos(t), math.sin(t)        # chairs in the table's frame: one pulled up to it, facing in
+        it.append(prop(A.wood_chair(k), (x - 3.0 * c_, 0, z + 3.0 * s_), -90 + 15 * k))
+        it.append(loose(A.wood_chair(k + 5), (x + 2.6 * c_, 0, z - 2.6 * s_), (0, (30, 45, -30)[k], -88)))   # the other knocked over away from it (s7 off the S wall)
     Cl = Prop('RecColumns')
     for x in (64, 112):
         for z in (2, 24): H.column(Cl, (x, 0, z), PN.H1 - 1)
@@ -166,8 +169,8 @@ def z2_chapel():
     it.append(prop(A.altar(), ((x0 + x1) / 2 - 3, 0, z0 + 5), 0, 'Mystery Box home'))
     for k in range(5):
         z = z0 + 13 + k * 4.4
-        it.append(prop(A.pew(k, 8), (146, 0, z), 0)); it.append(prop(A.pew(k + 9, 8), (159.5, 0, z), 0))   # aisles 5.5 / 5.2: zombie agent 3.6 (same meshes, rows only)
-    it.append(loose(A.pew(20, 8), (151, 0, 21), (0, 25, 80), 'toppled pew'))
+        it.append(prop(A.pew(k, 7.6), (145.2, 0, z), 0)); it.append(prop(A.pew(k + 9, 7.6), (160.4, 0, z), 0))   # centre aisle 7.4 to the altar (B3 >= 7), east 5.2
+    it.append(loose(A.pew(20, 7.6), (151, 0, 21), (82, 25, 0), 'toppled pew'))
     it.append(prop(scaled(A.organ(), .78), (159, F2, z1 - 3.4), 0))
     for z in (-24, -4, 16): it.append(hang(A.pendant_globe(9.0), ((x0 + x1) / 2 - 3, hi, z))); LIGHTS.append(('pendant', ((x0 + x1) / 2 - 3, hi - 9, z)))
     return it
@@ -189,14 +192,28 @@ def z3_garden():
         for sz in (-1, 1):
             bx_, bz = cx + sx * 24, cz + sz * 14
             if sx > 0 and sz < 0: continue                                     # the gazebo stands in the SE bed
-            for k, (dx, dz, L, yaw) in enumerate(((0, -sz * 7, 24, 0), (0, sz * 6, 24, 0), (-sx * 11, -sz * (2.5 if sz > 0 else .5), 9.4, 90))):
-                if sz > 0 and k == 1: continue                                 # open to the loggia: the arcade bays see lawn (review r1 v2)
-                it.append(prop(C.hedge(L, 4.0, 3.0, 10 * (sx + 2) + sz + k), (bx_ + dx, GY, bz + dz), yaw))
+            # two long runs + a short cross run closing the bed's outer end. The cross run stands BETWEEN the long runs'
+            # inner faces, its outer face on their ends (it overlapped one run by 1.7 with two uneven tops through each
+            # other, read as doubled meshes: user 2026-12-11)
+            it.append(prop(C.hedge(24, 4.0, 3.0, 10 * (sx + 2) + sz), (bx_, GY, bz - sz * 7), 0))
+            if sz < 0: it.append(prop(C.hedge(24, 4.0, 3.0, 10 * (sx + 2) + sz + 1), (bx_, GY, bz + sz * 6), 0))
+            za = bz - sz * 7 + sz * 1.5                                        # inner face of the first run
+            zb = (bz + sz * 6 - sz * 1.5) if sz < 0 else (za + sz * 7.7)       # the second run's inner face / open end (loggia side)
+            it.append(prop(C.hedge(abs(zb - za), 4.0, 3.0, 10 * (sx + 2) + sz + 2), (bx_ - sx * 10.5, GY, (za + zb) / 2), 90))
     it.append(prop(C.gazebo(), (cx + 24, GY, cz - 14), 0, 'Mystery Box spot'))
     it.append(prop(C.colonnade(30), (gx0 + 1.8, GY, -66), -90, 'perk under the colonnade (W garden wall)'))
-    for k, (x, z, yaw) in enumerate(((cx - 9, cz + 6, -56), (cx + 9, cz - 6, 124), (120, gz1 - 5, 0), (gx1 - 3.4, -54, 90))):
+    benches = ((cx - 9, cz + 6, -56), (cx + 9, cz - 6, 124), (120, gz1 - 5, 0), (gx1 - 3.4, -54, 90))
+    for k, (x, z, yaw) in enumerate(benches):
         it.append(prop(C.iron_bench(k), (x, GY, z), yaw))
-    for k, (x, z) in enumerate(((cx - 6, cz + 6), (cx + 6, cz - 6), (gx0 + 6, gz1 - 7), (gx1 - 6, gz1 - 7), (gx1 - 6, gz0 + 26))):
+    # lamp posts stand at a bench's END, a step behind the seat line, never in front of it (user 2026-12-11: 'why are
+    # the lamp posts in front of 2 benches'), clear of the 6-wide walks; the others light the walks' ends from beside them
+    lamps = []
+    for (x, z, yaw) in benches[:2]:
+        a = math.radians(yaw); along, back = (math.cos(a), -math.sin(a)), (math.sin(a), math.cos(a))
+        lamps.append((x + along[0] * 4.0 + back[0] * .3, z + along[1] * 4.0 + back[1] * .3))   # bench end 2.6 + lamp base .7 + .7 clear
+    lamps += [(gx0 + 6, gz1 - 7), (gx1 - 6, gz1 - 7), (gx1 - 6, cz - 5.5)]          # the last: beside the cross walk's east end
+    for (x, z) in lamps:
+        assert not (abs(x - cx) < 3.6 and gz0 < z < gz1) and not (abs(z - cz) < 3.6 and gx0 + 12 < x < gx1 - 3), 'lamp on a walk'
         it.append(prop(C.gas_lamp(), (x, GY, z))); LIGHTS.append(('pendant', (x, 10, z)))
     it.append(prop(C.dead_tree(3, 18), (gx1 - 16, GY, gz1 - 18))); it.append(prop(C.dead_tree(5, 15), (gx1 - 8, GY, gz0 + 8)))
     return it
@@ -269,28 +286,44 @@ def z5_iso():
     for k, (bx0, bx1) in enumerate(((-101, -89), (-87, -75), (-58, -46))):           # cage bays on the north wall (clear of ZWindow13's way in)
         cx = (bx0 + bx1) / 2
         it.append(prop(_cage(bx1 - bx0, 8.0, 10.0, k), (cx, 0, z1), 0))
-        it.append(prop(A.iron_bed(70 + k, k == 1), (cx + 3, 0, z1 - 3.7), 0))
-        it.append(prop(_bucket(20 + k), (cx - 4, 0, z1 - 1.5)))
-    for k, (x, z, yaw) in enumerate(((-100, 19, 90), (-88, 19, 90), (-56, 20, 90))):          # restraint beds in the open
-        it.append(prop(A.iron_bed(80 + k, False), (x, 0, z), yaw))
-    it.append(prop(A.desk(7), (-44, 0, 26), 90)); it.append(prop(A.office_chair(7), (-46.4, 0, 26), -90))
+        # the same layout in every bay (user 2026-12-11: 'beds in cells placed randomly'): the bed head to the back wall,
+        # its long side 0.6 off the east bars, clear of the door gap; the slop bucket in the back west corner
+        it.append(prop(A.iron_bed(70 + k, k == 1), (cx + (bx1 - bx0) / 2 - 2.2, 0, z1 - 3.7), 0))
+        it.append(prop(_bucket(20 + k), (cx - (bx1 - bx0) / 2 + 1.4, 0, z1 - 1.4)))
+    for k, x in enumerate((-94, -78)):                     # restraint beds: heads to the south wall, one between each pair of
+        it.append(prop(A.iron_bed(80 + k, False), (x, 0, -3 + 3.7), 180))    # cell doors (the MG wall-buy keeps x -63..-57 clear)
+    it.append(prop(A.desk(7), (-42.4, 0, 26), 90)); it.append(prop(A.office_chair(7), (-44.6, 0, 26), -90))   # outside the cage lattice (x -45.9)
     it.append(W(A.filing_cabinet(15), 'ward', 'E', 30)); it.append(W(HP.notice_board(4), 'ward', 'E', 22, 4.2, .005))
-    it.append(prop(HP.wheelchair(11), (-66, 0, 2), 40)); it.append(loose(A.gurney(12, True), (-78, 0, 3), (0, 20, 0)))
+    it.append(prop(HP.wheelchair(11), (-84, 0, 14), 40)); it.append(loose(A.gurney(12, True), (-66, 0, 16), (0, 20, 0)))
     it.append(loose(HP.paper_drift(19), (-70, 0, 26), (0, 0, 0)))
     graf('ward', 'W', 17, 5.4, (10, 2.0), 'THEY HEAR YOU', 'SPRAY', 'red', -4)
     for i in range(3):                                                       # padded cells: canvas mattress, straps, a bulb
         rid = 'cellS%d' % i; cx0, cx1, cz0, cz1, cy, chi = inner(rid)
-        it.append(loose(_mattress(i), ((cx0 + cx1) / 2 + 2, 0, cz0 + 6), (0, 12 * (i % 3) - 12, 0)))
-        it.append(Item(Bp.cell_door(i, 0), 'door', ((cx0 + cx1) / 2, 0, -4.0), (0, 180, 0), 'cell door: bursts at round start (spawn)'))
+        it.append(prop(_mattress(0), (cx0 + .32 + 1.8, 0, cz0 + .32 + 3.6), 0))    # same spot in every cell: along the west wall, head to the back
+        it.append(Item(Bp.cell_door(i, 0, 6.0, 9.0), 'door', ((cx0 + cx1) / 2, 0, -4.0), (0, 180, 0), 'cell door: bursts at round start (spawn)'))
         it.append(hang(A.bulkhead(), ((cx0 + cx1) / 2, chi, (cz0 + cz1) / 2))); LIGHTS.append(('bulk', ((cx0 + cx1) / 2, chi - .8, (cz0 + cz1) / 2)))
-        graf(rid, 'W', -18, 4.0, (5, 2.2), ('IIII IIII\nIIII II', 'LET ME\nOUT', 'DAY 41')[i], 'CHALK', 'chalk', (0, 3, -2)[i])
+        graf(rid, 'W', -18, 4.0, (5, 2.2), ('IIII IIII\nIIII II', 'LET ME\nOUT', 'DAY 41')[i], 'CHALK', 'chalk', (0, 3, -2)[i], .36)
     return it
 
 
 def _mattress(i):
-    P = Prop('CellMattress_s%d' % i); rng = random.Random(i)
-    P.add(at(box((3.2, .5, 6.4), .15), (0, .25, 0)), A.CANV(.6, i))
-    for z in (-1.8, 0, 1.8): P.add(at(box((3.6, .12, .35), .03), (0, .52, z)), A.CANV(.42))
+    """padded-cell floor mattress (head +z): a low pallet under a rolled-edge canvas tick with ticking stripes and
+    tufting buttons, a pillow roll, a grey blanket kicked down over the foot, two restraint straps with buckles hanging
+    to the floor (r9 detail pass: it was one box + three bars)"""
+    P = Prop('CellMattress_s%d' % i); rng = random.Random(i); L, W = 6.4, 3.2
+    for x in (-1.2, 0, 1.2): P.add(at(box((.5, .18, L - .2), 0), (x, .09, 0)), A.OAK(.3))                 # pallet bearers
+    P.add(at(box((W - .1, .06, L - .1), 0), (0, .21, 0)), A.OAK(.36))
+    P.add(at(box((W, .55, L), .2), (0, .5, 0)), A.CANV(.62, i))                                              # the tick, rolled edges
+    for k in range(5): P.add(quad(.1, L - .5, 'y', .781, -1.2 + k * .6, 0), A.CANV(.52))                     # ticking stripes
+    for x in (-.8, .8):
+        for z in (-2.2, -.7, .8, 2.2): P.add(at(cyl(.08, .05, 5), (x, .76, z)), A.CANV(.45))               # tufts
+    P.add(at(box((2.4, .45, .9), .2), (0, .95, L / 2 - .7)), A.CANV(.74))                                    # pillow roll
+    P.add(hull([V(x, y, z) for x in (-W / 2 - .05, W / 2 + .05) for (y, z) in ((.78, -L / 2 + 2.0), (.95, -L / 2 + 1.1), (.8, -L / 2 + .05), (.35, -L / 2 - .1))]), S('concrete', base=.42, up=.05))   # blanket over the foot
+    for z in (-.6, 1.4):                                                                                     # straps over + down both sides
+        P.add(quad(W + .1, .35, 'y', .79, 0, z), A.CANV(.36))
+        for s in (-1, 1):
+            P.add(at(box((.04, .7, .35), 0), (s * (W / 2 + .03), .42, z)), A.CANV(.36))
+            P.add(at(box((.06, .3, .3), 0), (s * (W / 2 + .06), .45, z)), A.BRASS(.5))
     return P
 
 
@@ -324,9 +357,9 @@ def z6_theatre():
 def z6_service():
     it = []
     it += lamp_row('rear', 'bare', 15, seed=5)
-    for k, x in enumerate(range(-66, 92, 28)):
-        if -40 < x < 40 and k % 2: continue
-        it.append(hang(Bp.pipe_run(12, k, 3), (x, 14, 45.3)))
+    # one continuous bundle end wall to end wall, off the north-wall door lamps (12-long stubs with gaps between read as
+    # random pieces stuck on the wall: user 2026-12-11)
+    it.append(hang(Bp.pipe_run(172, 3, 3), (8, 14, 44.0)))
     it.append(W(A.lockers(4, 2, shut=True), 'rear', 'S', 50))
     it.append(W(HP.notice_board(1), 'rear', 'S', 40, 4.2, .005))
     for x in (-58, 88): it.append(W(HP.radiator(10), 'rear', 'N', x))
@@ -339,7 +372,7 @@ def z6_service():
     it.append(prop(Bp.mangle(), (58, 0, 64), 0)); it.append(prop(Bp.laundry_cart(9), (66, 0, 56), 30)); it.append(prop(Bp.laundry_cart(10), (42, 0, 58), -15))
     it += lamp_row('laundry', 'bare', 16, seed=7)
     it.append(hang(Bp.pipe_run(30, 4, 2), (69.0, 14, 64), 90))
-    graf('laundry', 'W', 70, 5.0, (5, 2.2), 'SAFE?', 'CHALK', 'chalk', 3)
+    graf('laundry', 'W', 70, 4.4, (5, 2.2), 'SAFE?', 'CHALK', 'chalk', 3, .1)     # under the iron rail cap (6.0), on the tile face
     # scrub room
     it.append(W(Bp.scrub_sink(3), 'scrub', 'S', -49))
     it.append(W(A.lockers(4, 9), 'scrub', 'E', 77, 0)); it += lamp_row('scrub', 'tube', 30)
@@ -374,7 +407,7 @@ def z6_upper():
     for k, (x, z) in enumerate(((46.5, 56), (75.5, 56))):              # 7+ clear either side of the toppled case
         it.append(prop(A.desk(5 + k), (x, F2, z), 0)); it.append(prop(A.office_chair(6 + k), (x, F2, z + 2.4), 180))
     it.append(prop(A.typewriter(), (45.3, F2 + 3.0, 56.2), 170))
-    it.append(loose(A.bookcase(50, 6, 9, back=True), (61, F2, 63), (-88, 0, 0), 'toppled bookcase, flat on its face')); it.append(prop(HP.book_spill(1), (61, F2, 66.6), 180))
+    it.append(loose(A.bookcase(50, 6, 9, back=True), (61, F2, 63), (-90, 0, 0), 'toppled bookcase, flat on its face')); it.append(prop(HP.book_spill(1), (61, F2, 66.6), 180))
     it += lamp_row('library', 'pendant', 16, off=-6) + lamp_row('library', 'pendant', 16, off=8)
     graf('library', 'E', 77, 5.4, (5, 2.2), 'SHHH', 'SPRAY', 'white', 5)
     return it
@@ -405,9 +438,28 @@ def vc_suite():
     it.append(prop(Bp.vault_plinth(), (cx, 0, cz), 0, 'Vault Cell stands on top (machine hook)'))
     it.append(W(Bp.switchboard(12), 'suite', 'W', cz))
     it.append(prop(Bp.transformer_cage(), (x0 + 5, 0, z1 - 5), 90))
-    it.append(prop(Bp.treatment_couch(), (x1 - 8, 0, z0 + 12), 0)); it.append(prop(Bp.ect_cart(), (x0 + 10, 0, z0 + 8), 200))
+    # the couch beside the plinth on the window side (it stood 13 in from the door, across the way in), the cart by it
+    it.append(prop(Bp.treatment_couch(), (x1 - 3.6, 0, z1 - 17), 0)); it.append(prop(Bp.ect_cart(), (x1 - 3.4, 0, z1 - 23.5), 180))   # east of the Vault Cell line (x -71)
     it.append(static(Bp.cable_run([(x0 + .5, 11.5, cz - 4), (x0 + .5, 11.5, z0 + 4), (cx - 4, 11.5, z0 + .5)])))
     it.append(static(Bp.cable_run([(x0 + .5, 11.0, cz + 4), (x0 + .5, 11.0, z1 - 10), (x0 + 5, 11.0, z1 - 8)])))
+    return it
+
+
+def vault_way():
+    """the way to the Vault Cell (user 2026-12-11: 'create more of a pathway toward the vault, right now it's pot luck'):
+    BuildBlackwell paints a hospital wayfinding line on the floor from spawn to the plinth; here the stencilled signs at
+    the two decision points (hall N door, the rear corridor), each under a battery emergency lamp that stays lit before
+    power, in the line's blue"""
+    it = []
+    # hall: on the W wall of the passage to the north door, between its pilasters (z 24 + the corner), read while walking
+    # the line north (+z, the door, is the reader's LEFT: review 2026-12-11)
+    p = H.wp('W', 28.8, 6.4, .06); GRAFFITI.append({'name': 'Graffiti_vaultHall', 'pos': (p.x, p.y, p.z), 'yaw': YAW['W'], 'size': (6.0, 1.8, .05),
+                                                      'text': '← VAULT CELL', 'style': 'STENCIL', 'colour': 'blue', 'slant': 0})
+    q = H.wp('W', 28.8, 9.2, 0); it.append(wall(HP.battery_lamp(), (q.x, q.y, q.z), 'W')); LIGHTS.append(('battery', (q.x + 1.4, q.y + .8, q.z)))
+    graf('rear', 'N', -28.5, 5.4, (6.0, 2.0), 'VAULT CELL →', 'STENCIL', 'blue', 0)               # facing the hall's debris door (west = the reader's right)
+    it.append(W(HP.battery_lamp(), 'rear', 'N', -28.5, 8.4)); LIGHTS.append(('battery', onw('rear', 'N', -28.5, 9.2, 1.4)))
+    graf('rear', 'N', -61.6, 5.4, (4.4, 2.6), 'VAULT\nCELL →', 'STENCIL', 'blue', 0)            # beside the suite's chained door (on its right)
+    it.append(W(HP.battery_lamp(), 'rear', 'N', -61.6, 8.4)); LIGHTS.append(('battery', onw('rear', 'N', -61.6, 9.2, 1.4)))
     return it
 
 
@@ -457,6 +509,17 @@ def z9_subb():
     return it
 
 
+def barricades():
+    """a DoorBarricade in every debris door (BuildBlackwell moves it into the door's hook; clearing flings it). It is
+    built on the -z / -x side: the buyer's side of every debris door (hall -> rear corridor, yard -> chute)"""
+    it = []
+    for d in PN.DOORS:
+        if d[5] != 'debris': continue
+        _, ax = V2._side_rooms(d)
+        it.append(Item(C.door_barricade(d[2], d[4]), 'door', (d[0], d[3], d[1]), (0, 0 if ax == 'x' else 90, 0), 'debris door barricade'))
+    return it
+
+
 ALL_ZONES = {'Z1W': z1_workshop, 'Z2': z2_east, 'Z2C': z2_chapel, 'Z3': z3_garden, 'EXT': front_drive, 'Z4': z4_wardA,
              'Z5': z5_iso, 'Z6T': z6_theatre, 'Z6S': z6_service, 'Z6U': z6_upper, 'VC': vc_suite,
-             'Z8': z8_morgue, 'Z9': z9_subb, 'V2': lambda: V2.arch_items() + V2.portal_items()}
+             'Z8': z8_morgue, 'Z9': z9_subb, 'V2': lambda: V2.arch_items() + V2.portal_items() + barricades() + vault_way()}

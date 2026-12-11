@@ -340,6 +340,8 @@ if run('closure'):
         Rk = flood([seed], CLOSED, keep=True)
         for zj in zones:
             if zj is zk: continue
+            zn = zk.get('attrs', {}).get('Zone')
+            if zn is not None and zn == zj.get('attrs', {}).get('Zone'): continue   # rooms of one bought zone: open doorways by design
             got = [k for k in range(NX * NZ) if Rk[k] and excl(k, zj)]
             if len(got) > CFG.get('bypass_cells', 20):
                 k = got[0]; cross = k                                                # walk back to where the path leaves zk

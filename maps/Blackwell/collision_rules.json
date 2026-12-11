@@ -1,6 +1,10 @@
 {
  "rules": [
   [
+   "^(DeskScreen|MorgueScale)",
+   "none"
+  ],
+  [
    "^(DoorBarricade)",
    "none"
   ],

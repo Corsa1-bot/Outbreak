@@ -1,7 +1,7 @@
 -- Map2 place, Edit (execute_luau): turn the uploaded packs into ServerStorage.BlackwellKit, then build the map.
 -- Packs come from pack_upload.py: MeshParts named <File>__<Part>; each part's Position must equal its centre in the
 -- original file (REF rows from out/upload/pack.json check that the importer kept positions; any shift is undone).
-local IDS = { 96585866324486, 81046098000494 }   -- BlackwellPack0/1 rework b (shared gunsmith bench spot, morgue sight line; 2026-12-11)
+local IDS = { 127679897577919, 137135650980855 }   -- BlackwellPack0/1 rework c (review fixes, gunsmith rail cut; 2026-12-11)
 local REF = {
 	{ "Altar__Altar_C0", Vector3.new(0, 2.7, 0) }, { "IronBench_s2__IronBench_s2_C2", Vector3.new(0, 2.622, 0.214) },
 	{ "Shell_cellS0_brick_0__Shell_cellS0_brick_0_C0", Vector3.new(0, 0, 0) },

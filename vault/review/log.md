@@ -86,3 +86,4 @@
 - 2026-12-11 Blackwell review r2 FAIL: cell door hinges on the free edge, barricade read as a black cabinet, flat cream elevator heap, garden lamps in bench ends, card table in a radiator -> review/map.md 'Read at play distance' line.
 - 2026-12-11 user: motel zombies crowd under the stairs (glitch spot) + bosses "random movements/rotations" -> lessons/zombies.md, review/map.md B1d, review/feel.md F15.
 - 2026-12-11 user: Blackwell "mesh problems ... the roof": equal-height roofs overlapped (crossing hips, chapel ridge through the ward roof) -> lessons/map.md roofs line, review/map.md 'Roofs from the air'.
+- 2026-12-11 Blackwell rework review FAIL: desk-screen + morgue-scale perches, gallery benches under boss width, hatch edge slits, single-hull heaps + striped brick lumps, orange-red spray -> review/map.md B1e; lead: gunsmith pegboard through the dado rail -> B1f.

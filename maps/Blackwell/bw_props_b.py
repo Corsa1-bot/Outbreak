@@ -209,7 +209,12 @@ def security_gate(W=12.0, H=11.0, gap=8.0):
 def rubble(seed=0, r=4.0, flat=.45):
     """fallen ceiling + floor rubble mound: plaster slabs, lath strips, bricks, dust"""
     P = Prop('Rubble_s%d' % seed); rng = random.Random(seed)
-    P.add(drop_bottom(hull(rock_pts((r, r * flat, r * .8), n=18, seed=seed)), -.2), CONC(.5))
+    P.add(drop_bottom(hull(rock_pts((r * .8, r * flat * .8, r * .65), n=18, seed=seed)), -.2), CONC(.5))
+    for k in range(9):                                       # mixed lumps over the core (one big hull read as a blob)
+        a = rng.uniform(0, math.tau); d = rng.uniform(.2, .75) * r; q = rng.uniform(.35, .8) * r * .5
+        h = r * flat * .8 * math.sqrt(max(0.0, 1 - (d / (r * .8)) ** 2))
+        P.add(at(rock((q, q * .6, q * .85), seed=seed * 31 + k, n=12, flat=.4), (math.cos(a) * d, h - q * .25, math.sin(a) * d), (0, rng.uniform(0, 360), 0)),
+              S(('plaster', 'concrete', 'terrazzo')[k % 3], base=rng.uniform(.38, .6), up=.2, jit=.06, seed=k))
     for k in range(7):
         a = rng.uniform(0, math.tau); d = rng.uniform(.3, r * .9)
         bx(P, (rng.uniform(1, 2.8), .25, rng.uniform(.8, 2.0)), (math.cos(a) * d, rng.uniform(.3, r * flat * .9), math.sin(a) * d), S('plaster', base=rng.uniform(.5, .7)), .03, (rng.uniform(-30, 30), rng.uniform(0, 180), rng.uniform(-30, 30)))
@@ -441,14 +446,31 @@ def subb_hazard(x0=-30.0, x1=-18.0, z0=56.0, z1=98.0, y=-18.0):
 
 
 def subb_wheel():
-    """the hatch's locking hand-wheel on a squat geared pedestal beside the hatch (its own small box collider)"""
+    """the hatch's locking hand-wheel mounted on the pocket housing (review 2026-12-11: on a pedestal it read as a side
+    table): a bolted back plate, a gearbox, a spindle and an upright 4-spoke wheel. Back on z 0, front -z (wall())."""
     P = Prop('SubBWheel')
-    bx(P, (1.4, .3, 1.4), (0, .15, 0), IRON(.28), .05); P.add(at(cyl(.35, 1.6, 8), (0, .3, 0)), IRON(.34))
-    P.add(at(cyl(.55, .5, 10), (0, 1.5, 0)), IRON(.3))
-    P.add(ring_tube(V(0, 2.25, 0), 1.1, .1, 16, 5, 'Y'), STEEL(.62))
+    bx(P, (2.0, 2.0, .2), (0, 0, -.1), IRON(.28), .04)
+    for sx in (-1, 1):
+        for sy in (-1, 1): P.add(at(cyl(.1, .08, 6), (sx * .8, sy * .8, -.2), (90, 0, 0)), IRON(.45))
+    bx(P, (1.0, 1.0, .6), (0, 0, -.5), IRON(.34), .06)
+    P.add(at(cyl(.14, .6, 8), (0, 0, -.8), (90, 0, 0)), STEEL(.6))
+    rim = [V(math.cos(t) * 1.1, math.sin(t) * 1.1, -1.3) for t in [math.tau * i / 16 for i in range(17)]]
+    P.add(tube(rim, .1, 5, False, False), STEEL(.62))
     for k in range(4):
-        a = k * math.pi / 2; P.add(tube([V(0, 2.25, 0), V(math.cos(a) * 1.05, 2.25, math.sin(a) * 1.05)], .07, 5, False, False), STEEL(.55))
-    P.add(at(cyl(.2, .3, 8), (0, 2.1, 0)), BRASS(.45))
+        a = k * math.pi / 2 + math.pi / 4
+        P.add(tube([V(0, 0, -1.3), V(math.cos(a) * 1.05, math.sin(a) * 1.05, -1.3)], .07, 5, False, False), STEEL(.55))
+    P.add(at(cyl(.22, .2, 8), (0, 0, -1.4), (90, 0, 0)), BRASS(.45))
+    return P
+
+
+def seal_trim(BS=-18.0):
+    """fixed steel lips over the two slits the sliding slab leaves at the hole's edge (review 2026-12-11: stair parts
+    showed through 0.45 at the open east head, the north end looked down to Sub-Level B). World coordinates, sitting
+    on the morgue floor line (the slab x -30..-18.4, z 56..97.4, slides west, away from both)"""
+    P = Prop('SealTrim')
+    bx(P, (.58, .08, 8.8), (-18.09, BS + .04, 60.3), STEEL(.42), .0)           # east, the open head (x -18.38..-17.8)
+    bx(P, (12.2, .08, .5), (-24.2, BS + .04, 97.66), STEEL(.42), .0)           # north end (z 97.41..97.91)
+    for k in range(6): P.add(at(cyl(.07, .03, 5), (-17.95, BS + .08, 56.6 + k * 1.5)), IRON(.4))
     return P
 
 
@@ -482,7 +504,15 @@ def autopsy_table():
     bx(P, (W, .3, L), (0, 3.2, 0), PAPER(.86), .08)
     for (cx, cz, w, d) in ((0, -L / 2, W, .2), (0, L / 2, W, .2), (-W / 2, 0, .2, L), (W / 2, 0, .2, L)): bx(P, (w, .35, d), (cx, 3.5, cz), PAPER(.84), .04)
     P.add(at(cyl(.2, .02, 8), (0, 3.36, L / 2 - .6)), IRON(.1))
+    return P
+
+
+def morgue_scale():
+    """the hanging scale on its stand beside an autopsy table (same local frame as autopsy_table). Collision none: as
+    part of the table's hull its 6.6 post top was a perch (review 2026-12-11)"""
+    P = Prop('MorgueScale'); W = 2.8
     bx(P, (.15, 6.6, .15), (W / 2 + 1.2, 3.3, -2.0), STEEL(.55)); bx(P, (1.2, .15, .15), (W / 2 + .7, 6.5, -2.0), STEEL(.55))
+    bx(P, (1.9, .1, 1.0), (W / 2 + .95, .05, -2.0), STEEL(.4))      # foot plate under post + pan (rest check)
     P.add(at(cyl(.5, .2, 12), (W / 2 + .2, 5.6, -2.0), (90, 0, 0)), BRASS(.5)); P.add(at(lathe([(0, 0), (.7, .05), (.8, .25)], 10), (W / 2 + .2, 4.3, -2.0)), STEEL(.7))
     for k in range(3): P.add(tube([V(W / 2 + .2, 5.1, -2.0), V(W / 2 + .2 + math.cos(k * 2.1) * .7, 4.5, -2.0 + math.sin(k * 2.1) * .7)], .02, 3, False, False), STEEL(.5))
     return P

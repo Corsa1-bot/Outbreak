@@ -17,7 +17,7 @@
  "ground_y": -0.25,
  "floor_statics": "^(Shell_|Hall|GrandStair|ElevShaft|ElevCar|TheatreGallery|ChapelLoft|WestStair|SubBStair|FrontPorch|Drive|Ground|Roof_|GardenWall|SubBPillars)",
  "hanging": "(?i)PendantGlobe|Bulkhead|BareBulb|TubeBatten|WorkLight|SurgicalLamp|PipeRun|CableRun|Organ|Typewriter|Pigeonholes|Planks|DoorBoards|SealedDoor",
- "wall_items": "^(Portrait|Pegboard|Sconce|BatteryLamp|WallClock|ControlPanel|ScrubSink|NoticeBoard)",
+ "wall_items": "^(Portrait|Pegboard|Sconce|BatteryLamp|WallClock|ControlPanel|ScrubSink|NoticeBoard|SubBWheel)",
  "foliage": "^(Hedge|DeadTree)",
  "foliage_snapped": true,
  "stairs": "^(GrandStair|WestStair|SubBStair|TheatreGallery|ChapelLoft)",

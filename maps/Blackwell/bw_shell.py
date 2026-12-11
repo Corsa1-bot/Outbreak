@@ -198,6 +198,16 @@ def _inner_layers(P, sd, st, ops, lo, hi, rng):
                 if kind == 'brick':
                     for y in [floor_y + .7 * i for i in range(1, int((top_low - floor_y) / .7))]:
                         if y0 < y < y1: sd.quad(P, a0, a1, y - .04, y + .04, d + .005, sh(low[0], low[1] - .16))
+    # rail + skirting stop behind wall-backed kit fixtures (the shared gunsmith bench: its pegboard sat 0.21 into the rail)
+    fx = [(a0, a1) for (rid, w, a0, a1) in PN.FIXTURE_CUTS if rid == r[0] and w == sd.w]
+    def spans_at(y0, y1, pad=0.0, _s=spans_at):
+        out = []
+        for a0, a1 in _s(y0, y1, pad):
+            cut = [(max(a0, c0), min(a1, c1)) for c0, c1 in fx if c1 > a0 and c0 < a1]
+            out += [(b0, b1) for b0, b1 in gaps(a0, a1, cut) if b1 - b0 > .4]
+        return out
+    for c0, c1 in fx:                                  # behind the fixture the face stays on the low layer's plane (d .04)
+        if top_low < lo + 8.6: sd.box(P, c0, c1, top_low, lo + 8.6, 0, .04, sh(up[0], up[1] * .92))   # up to its 8.5 top: flush
     if top_low < hi - .5 and kind != 'quilt':
         for a0, a1 in spans_at(top_low - .1, top_low + .3):
             sd.prism(P, [(0, top_low - .1), (.22, top_low - .05), (.26, top_low + .2), (0, top_low + .3)], a0, a1, sh(*STY[r[7]]['trim']))  # rail / cap

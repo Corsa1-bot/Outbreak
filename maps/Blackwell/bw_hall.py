@@ -414,6 +414,16 @@ def collapsed_flight():
         P.add(at(box((x1 - x0 - rng.uniform(1.5, 4), .35, .9), 0), (cx + rng.uniform(-1.5, 1.5), LANDY + 1.6 - k * .45, LAND0 - 3.2 - k * .35),
                  (rng.uniform(-10, 10), rng.uniform(-8, 8), rng.uniform(-12, 12))), TERR(.42 + k * .02))
     T = Prop('tmp'); _flight(T, x0, x1, FOOT + 5, FOOT, F2 - 5 * 2 / 3, F2, 5, rail_sides=(1,), solid=False, cheap=True)
+    # oak stringers on both sides with the tread / riser profile cut in their top edge (review: the hanging part read as a
+    # plain grey box), the free end splintered
+    za_, ya_, n_ = FOOT + 5, F2 - 5 * 2 / 3, 5; dz_, dy_ = -1.0, 2 / 3
+    for xx in (x0 - .16, x1 + .02):
+        for k in range(n_):
+            zt, yt_ = za_ + k * dz_, ya_ + (k + 1) * dy_
+            pts = [V(xx + o, y, z) for o in (0, .14) for (z, y) in ((zt, yt_ - dy_ - 1.7), (zt + dz_, yt_ - 1.7), (zt + dz_, yt_ + .06), (zt, yt_ + .06))]
+            T.add(hull(pts), OAK(.3 + (k % 2) * .02))
+        for j in range(3):                                   # splintered end of the stringer
+            T.add(at(box((.12, .16, rng.uniform(.6, 1.2)), 0), (xx + .07, ya_ - .4 - j * .45, za_ + .35), (rng.uniform(-25, 25), 0, rng.uniform(-10, 10))), OAK(.48))
     from mathutils import Euler
     e = Euler((math.radians(16), 0, math.radians(-4)), 'YXZ').to_matrix()
     hinge = V(cx, F2, FOOT)
@@ -424,16 +434,17 @@ def collapsed_flight():
                  (rng.uniform(20, 40), rng.uniform(-10, 10), rng.uniform(-15, 15))), TERR(.44))
     # the heap under the gap: a low rounded mound (no flat top) + lumps on its surface + fallen treads + a bent rail,
     # spread to the block's edges (x 10..22, z 14..23)
-    hz0, hz1 = FOOT, LAND0 - 3; cz = (hz0 + hz1) / 2 + .4; RX, RY, RZ, FL = 6.3, 3.8, 4.9, .2
+    # (review 2026-12-11: one big faceted core read as a single grey hull: the core is lower + smaller, buried in lumps)
+    hz0, hz1 = FOOT, LAND0 - 3; cz = (hz0 + hz1) / 2 + .4; RX, RY, RZ, FL = 5.6, 2.6, 4.2, .2
     def surf(x, z):
         u = ((x - cx) / RX) ** 2 + ((z - cz) / RZ) ** 2
         return RY * FL + RY * math.sqrt(max(0.0, 1 - u)) if u < 1 else 0.0
     P.add(drop_bottom(at(rock((RX, RY, RZ), seed=91, n=20, flat=FL), (cx, RY * FL, cz)), 0.0), S('plaster', base=.52, up=.2, jit=.07, seed=3))
-    for k in range(18):
-        r = rng.uniform(.55, 1.4); a = rng.uniform(0, math.tau); d = rng.uniform(.8, 1.0) * rng.uniform(0, 1) ** .5
-        x = cx + math.cos(a) * d * (RX - .8); z = cz + math.sin(a) * d * (RZ - .8)
-        P.add(at(rock((r, r * .6, r * .85), seed=k + 120, n=12, flat=.4), (x, surf(x, z) - r * .15, z), (0, rng.uniform(0, 360), 0)),
-              S(('plaster', 'terrazzo', 'brick')[k % 3], base=rng.uniform(.42, .6), up=.2, jit=.06, seed=k))
+    for k in range(30):
+        r = (1.6, 1.2, .9, .6)[k % 4] * rng.uniform(.8, 1.15); a = rng.uniform(0, math.tau); d = rng.uniform(.75, 1.0) * rng.uniform(0, 1) ** .5
+        x = cx + math.cos(a) * d * (RX - .6); z = cz + math.sin(a) * d * (RZ - .6)
+        P.add(at(rock((r, r * .6, r * .85), seed=k + 120, n=12, flat=.4), (x, surf(x, z) - r * .2, z), (0, rng.uniform(0, 360), 0)),
+              S(('plaster', 'terrazzo', 'concrete')[k % 3], base=rng.uniform(.36, .6), up=.2, jit=.06, seed=k))
     for k, (dx, dz, ry, rz) in enumerate(((-2.6, -2.2, 25, 16), (2.9, .9, -40, -20), (.4, 2.4, 70, 10), (-3.3, 2.6, -15, 24))):
         x, z = cx + dx, cz + dz
         P.add(at(box((5.2, .55, 1.0), .05), (x, surf(x, z) + .1, z), (rz, ry, 0)), TERR(.45 + k * .02))     # fallen treads, bedded in

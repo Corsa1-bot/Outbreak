@@ -116,21 +116,21 @@
    "parts": [
     {
      "name": "AutopsyTable",
-     "tris": 226,
+     "tris": 148,
      "size": [
-      4.2,
-      6.6,
+      3.0,
+      3.68,
       7.2
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 226,
+   "tris": 148,
    "collision": "box",
    "size": [
-    4.2,
-    6.6,
+    3.0,
+    3.68,
     7.2
    ]
   },
@@ -1731,6 +1731,28 @@
     14.21
    ]
   },
+  "DeskScreen": {
+   "parts": [
+    {
+     "name": "DeskScreen",
+     "tris": 452,
+     "size": [
+      12.0,
+      4.48,
+      2.34
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 452,
+   "collision": "none",
+   "size": [
+    12.0,
+    4.48,
+    2.34
+   ]
+  },
   "Desk_s21": {
    "parts": [
     {
@@ -2256,21 +2278,21 @@
    "parts": [
     {
      "name": "FrontDesk",
-     "tris": 618,
+     "tris": 214,
      "size": [
       12.5,
-      8.05,
+      3.6,
       3.0
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 618,
+   "tris": 214,
    "collision": "box",
    "size": [
     12.5,
-    8.05,
+    3.6,
     3.0
    ]
   },
@@ -3145,6 +3167,28 @@
     5.87,
     5.12,
     4.88
+   ]
+  },
+  "MorgueScale": {
+   "parts": [
+    {
+     "name": "MorgueScale",
+     "tris": 88,
+     "size": [
+      2.5,
+      6.6,
+      1.39
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 88,
+   "collision": "none",
+   "size": [
+    2.5,
+    6.6,
+    1.39
    ]
   },
   "NoticeBoard_s1": {
@@ -4216,66 +4260,66 @@
    "parts": [
     {
      "name": "Rubble_s30",
-     "tris": 292,
+     "tris": 534,
      "size": [
-      7.64,
-      2.69,
-      6.77
+      6.87,
+      2.68,
+      5.62
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 292,
+   "tris": 534,
    "collision": "hull",
    "size": [
-    7.64,
-    2.69,
-    6.77
+    6.87,
+    2.68,
+    5.62
    ]
   },
   "Rubble_s31": {
    "parts": [
     {
      "name": "Rubble_s31",
-     "tris": 290,
+     "tris": 520,
      "size": [
-      7.48,
-      2.93,
-      6.13
+      6.17,
+      2.7,
+      7.14
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 290,
+   "tris": 520,
    "collision": "hull",
    "size": [
-    7.48,
-    2.93,
-    6.13
+    6.17,
+    2.7,
+    7.14
    ]
   },
   "Rubble_s32": {
    "parts": [
     {
      "name": "Rubble_s32",
-     "tris": 292,
+     "tris": 524,
      "size": [
-      7.57,
-      2.96,
-      6.89
+      7.42,
+      3.11,
+      5.7
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 292,
+   "tris": 524,
    "collision": "hull",
    "size": [
-    7.57,
-    2.96,
-    6.89
+    7.42,
+    3.11,
+    5.7
    ]
   },
   "Sconce": {
@@ -4451,22 +4495,22 @@
    "parts": [
     {
      "name": "SubBWheel",
-     "tris": 226,
+     "tris": 262,
      "size": [
       2.4,
       2.4,
-      2.4
+      1.4
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 226,
+   "tris": 262,
    "collision": "box",
    "size": [
     2.4,
     2.4,
-    2.4
+    1.4
    ]
   },
   "SurgicalLamp": {
@@ -5267,6 +5311,16 @@
    ]
   },
   {
+   "name": "ElevCar_terrazzo_0",
+   "group": "Static",
+   "tris": 126,
+   "size": [
+    8.04,
+    2.37,
+    2.62
+   ]
+  },
+  {
    "name": "ElevCar_oak_0",
    "group": "Static",
    "tris": 394,
@@ -5279,11 +5333,11 @@
   {
    "name": "ElevCar_brick_0",
    "group": "Static",
-   "tris": 246,
+   "tris": 120,
    "size": [
-    8.04,
-    2.37,
-    3.61
+    6.49,
+    1.28,
+    2.65
    ]
   },
   {
@@ -5509,7 +5563,7 @@
   {
    "name": "CollapsedFlight_plaster_0",
    "group": "Static",
-   "tris": 233,
+   "tris": 339,
    "size": [
     13.08,
     16.43,
@@ -5519,31 +5573,21 @@
   {
    "name": "CollapsedFlight_terrazzo_0",
    "group": "Static",
-   "tris": 518,
+   "tris": 624,
    "size": [
     12.5,
-    13.76,
+    15.18,
     12.26
    ]
   },
   {
    "name": "CollapsedFlight_oak_0",
    "group": "Static",
-   "tris": 54,
+   "tris": 246,
    "size": [
-    3.19,
+    13.19,
     19.21,
-    11.23
-   ]
-  },
-  {
-   "name": "CollapsedFlight_brick_0",
-   "group": "Static",
-   "tris": 158,
-   "size": [
-    10.95,
-    2.31,
-    6.7
+    12.47
    ]
   },
   {
@@ -5552,8 +5596,18 @@
    "tris": 98,
    "size": [
     3.83,
-    15.85,
+    18.35,
     5.77
+   ]
+  },
+  {
+   "name": "CollapsedFlight_concrete_0",
+   "group": "Static",
+   "tris": 260,
+   "size": [
+    10.06,
+    2.12,
+    6.12
    ]
   },
   {
@@ -5619,7 +5673,7 @@
   {
    "name": "Shell_work_paint_0",
    "group": "Static",
-   "tris": 156,
+   "tris": 168,
    "size": [
     26.0,
     17.0,
@@ -5629,7 +5683,7 @@
   {
    "name": "Shell_work_oak_0",
    "group": "Static",
-   "tris": 228,
+   "tris": 252,
    "size": [
     24.0,
     10.7,
@@ -7844,6 +7898,26 @@
     13.55,
     0.0,
     8.95
+   ]
+  },
+  {
+   "name": "SealTrim_iron_0",
+   "group": "Static",
+   "tris": 72,
+   "size": [
+    0.14,
+    0.03,
+    7.64
+   ]
+  },
+  {
+   "name": "SealTrim_steel_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    12.5,
+    0.08,
+    42.01
    ]
   },
   {

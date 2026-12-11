@@ -1037,7 +1037,7 @@
    "kind": "file",
    "group": "Stations",
    "pos": [
-    24.6,
+    24.0,
     -14.9,
     88.0
    ],
@@ -1629,7 +1629,7 @@
    "attrs": {
     "Text": "SHOW'S OVER",
     "Style": "SPRAY",
-    "Colour": "red",
+    "Colour": "black",
     "Slant": 4
    }
   },
@@ -1651,7 +1651,7 @@
    "attrs": {
     "Text": "THEY HEAR YOU",
     "Style": "SPRAY",
-    "Colour": "red",
+    "Colour": "white",
     "Slant": -4
    }
   },
@@ -1849,7 +1849,7 @@
    "attrs": {
     "Text": "DON'T OPEN\nTHE DRAWERS",
     "Style": "SPRAY",
-    "Colour": "red",
+    "Colour": "black",
     "Slant": 3
    }
   },
@@ -1871,7 +1871,7 @@
    "attrs": {
     "Text": "POWER\n\u2193",
     "Style": "SPRAY",
-    "Colour": "red",
+    "Colour": "white",
     "Slant": -4
    }
   },

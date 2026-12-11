@@ -119,7 +119,7 @@ def z1_workshop():
 GRAFFITI = []                  # painted words for the game's Graffiti module (anchors 'graffiti'); never blood
 
 
-def graf(rid, w, a, y, size, text, style='SPRAY', colour='red', slant=0, d=.06):
+def graf(rid, w, a, y, size, text, style='SPRAY', colour='white', slant=0, d=.06):   # never red-ish (no blood look, user rule)
     """a graffiti patch on room rid's wall w, centred at along a, y above the floor (face d off the wall: .36 on the
     padded cells' .3 quilt + its .31 seams)"""
     p = onw(rid, w, a, y, d)
@@ -176,7 +176,7 @@ def z2_east():
     it.append(prop(HP.wheelchair(8), (124, 0, 4), 200)); it.append(loose(HP.paper_drift(7), (90, 0, -6), (0, 0, 0)))
     it.append(loose(HP.paper_drift(12), (70, 0, 10), (0, 0, 0)))
     it += lamp_row('rec', 'pendant', 18, off=-12) + lamp_row('rec', 'pendant', 18, off=10)
-    graf('rec', 'S', 76, 5.6, (7, 2.0), "SHOW'S OVER", 'SPRAY', 'red', 4)
+    graf('rec', 'S', 76, 5.6, (7, 2.0), "SHOW'S OVER", 'SPRAY', 'black', 4)
     return it
 
 
@@ -324,7 +324,7 @@ def z5_iso():
     it.append(W(A.filing_cabinet(15), 'ward', 'E', 30)); it.append(W(HP.notice_board(4), 'ward', 'E', 22, 4.2, .005))
     it.append(prop(HP.wheelchair(11), (-84, 0, 14), 40)); it.append(loose(A.gurney(12, True), (-66, 0, 16), (0, 20, 0)))
     it.append(loose(HP.paper_drift(19), (-70, 0, 26), (0, 0, 0)))
-    graf('ward', 'W', 17, 5.4, (10, 2.0), 'THEY HEAR YOU', 'SPRAY', 'red', -4)
+    graf('ward', 'W', 17, 5.4, (10, 2.0), 'THEY HEAR YOU', 'SPRAY', 'white', -4)
     for i in range(3):                                                       # padded cells: canvas mattress, straps, a bulb
         rid = 'cellS%d' % i; cx0, cx1, cz0, cz1, cy, chi = inner(rid)
         it.append(prop(_mattress(0), (cx0 + .32 + 1.8, 0, cz0 + .32 + 3.6), 0))    # same spot in every cell: along the west wall, head to the back
@@ -375,8 +375,7 @@ def z6_theatre():
     R = Prop('LampRod'); R.add(at(cyl(.2, hi - 12.0, 8), (0, 12.0, 64)), A.STEEL(.5)); it.append(static(R))
     it.append(hang(Bp.surgical_lamp(), (0, 12.0, 64), 90)); LIGHTS.append(('surgical', (1.6, 7.0, 64)))
     for k, (x, z, yaw) in enumerate(((-6, 60, 20), (6, 70, -30))): it.append(prop(Bp.instrument_trolley(k), (x, 0, z), yaw))
-    for s in (-1, 1):
-        for k in range(2): it.append(prop(HP.bench(40 + k + s), (s * (x1 - 2.2), GY, z0 + 10 + k * 14), 90 * s))
+    # (no benches on the gallery arms: they left 4.3 between bench and rail, under the boss's 4.6; review 2026-12-11)
     for z in (z0 + 8, z0 + 30): LIGHTS.append(('bulk', (0, 22, z)))
     # the gallery is a kept raised part (2 pit stairs, 12 wide): the Warden's office opens off both side arms (power),
     # a fuse candidate on the west arm, a patient file on the east arm, a wall-buy on the west wall (WallBuysBlackwell)
@@ -506,6 +505,7 @@ def z8_morgue():
     # tables clear of the sight line from the generator-hall door (36, 60) to the Vault Cell (-4, 78): their lamp arms hid it
     for k, (x, z) in enumerate(((14, 76), (26, 74), (12, 88), (24, 88))):
         t = prop(Bp.autopsy_table(), (x, BS, z), 0 if k % 2 else 180); it.append(t)
+        it.append(prop(Bp.morgue_scale(), (x, BS, z), 0 if k % 2 else 180))
         if k == 3: file_spot(8, t)
     it.append(prop(Bp.instrument_trolley(8), (19, BS, 82), 40)); it.append(prop(A.gurney(9), (31, BS, 93.5), 10))
     it += lamp_row('morgue', 'tube', 22, axis='x', off=-12, seed=1) + lamp_row('morgue', 'tube', 22, axis='x', off=12, seed=2)
@@ -524,7 +524,8 @@ def z8_morgue():
     # The slab stops 0.4 short of each rail (east, north) so it never runs under them.
     it.append(prop(Bp.seal_housing(5.0, 42.0), (-32.5, BS, 77.0), 0, 'the Sub-Level B hatch pocket'))
     it.append(static(Bp.subb_hazard()))
-    it.append(prop(Bp.subb_wheel(), (-32.4, BS, 52.4), 0))
+    it.append(wall(Bp.subb_wheel(), (-30.0, BS + 4.6, 59.5), 'W', 'the hatch hand-wheel, on the pocket housing'))
+    it.append(static(Bp.seal_trim()))                   # steel lips over the slits beside the slab (east head, north end)
     SPOTS.append(('SubLevelSeal', 'seal', (-24.2, BS, 76.7), 180.0, {'Opens': 9, 'Size': (11.6, 0.5, 41.4)}))
     GRAFFITI.append({'name': 'Graffiti_subbSealed', 'pos': (-29.86, BS + 5.8, 73.5), 'yaw': YAW['W'], 'size': (6.4, 2.8, .05),
                      'text': 'SUB-LEVEL B\nSEALED', 'style': 'STENCIL', 'colour': 'yellow', 'slant': 0})
@@ -534,7 +535,7 @@ def z8_morgue():
     it.append(prop(Bp.transformer_cage(), (20.0, BS, 95.0), 0))
     it.append(static(Bp.cable_run([(-6.6, BS + 12.4, 98.4), (-6.6, BS + 12.4, 78.0), (-6.6, BS + 7.4, 78.0)])))   # switchboard -> the machine's top (it stands x -5.9..-2.1)
     it.append(static(Bp.cable_run([(2.4, BS + 11.6, 98.6), (17.0, BS + 11.6, 98.6), (17.0, BS + 8.8, 98.6)])))     # -> the transformer
-    graf('morgue', 'E', 86.0, 5.2, (8, 2.4), "DON'T OPEN\nTHE DRAWERS", 'SPRAY', 'red', 3, .14)
+    graf('morgue', 'E', 86.0, 5.2, (8, 2.4), "DON'T OPEN\nTHE DRAWERS", 'SPRAY', 'black', 3, .14)
     # generator room
     gx0, gx1, gz0, gz1, gy, ghi = inner('gen')
     it.append(prop(Bp.generator(), (50, BS, 64), 180, 'generator 2000: power switch + fuse slots (hooks)'))
@@ -543,7 +544,7 @@ def z8_morgue():
     it.append(W(Bp.switchboard(12), 'gen', 'N', 52, 0, .1)); it.append(prop(Bp.transformer_cage(), (66, BS, 76), 90))
     it.append(prop(Bp.day_tank(), (42, BS, 88), 0)); it.append(hang(Bp.pipe_run(30, 7, 3), (58, ghi, 80), 90))
     it += lamp_row('gen', 'bare', 16, seed=3)
-    graf('gen', 'E', 62, 4.6, (6, 2.4), 'POWER\n↓', 'SPRAY', 'red', -4)
+    graf('gen', 'E', 62, 4.6, (6, 2.4), 'POWER\n↓', 'SPRAY', 'white', -4)
     for rid in ('chA', 'chL', 'chB'): it += lamp_row(rid, 'bulk', 14, seed=len(rid))
     return it
 

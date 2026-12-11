@@ -56,6 +56,9 @@ ROOM = {r[0]: r for r in ROOMS}
 # (power-locked), debris (opening blocked by a debris hook), board (boarded facade, no opening), power (a door hook that
 # only the generator opens: the Warden's office). Hall doors are listed so
 # the neighbours cut the same opening (bw_hall.DOORS cuts the hall's own side).
+# wall-backed kit fixtures spawned at runtime: (room, wall, along0, along1) where the dado rail + skirting stop. The shared
+# gunsmith bench (Last Stop kit, 7.5 wide, back on the workshop west wall at z -18; its pegboard is 7.02 wide)
+FIXTURE_CUTS = [('work', 'W', -21.8, -14.2)]
 DW, DH = 8.0, 9.5                       # wing doors: Last Stop's double doors (two 3.8 x 8.6 leaves) in a 8 x 9.5 opening
 DOORS = [
     (0, -32, 8, F1, 11, 'front'),

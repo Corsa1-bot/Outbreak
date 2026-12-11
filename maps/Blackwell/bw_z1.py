@@ -36,6 +36,7 @@ def build():
         it.append(Item(leaves(w, c - wd / 2, c + wd / 2, s, h, i), 'door', on_wall(w, c, s, -1.0), (0, YAW[w], 0)))
     it.append(Item(HP.door_boards(), 'door', on_wall('S', 0, 0, .05), (0, YAW['S'], 0), 'front doors'))
     it.append(prop(HP.front_desk(), (-24.5, 0, -6), -90))
+    it.append(prop(HP.front_desk_screen(), (-24.5, .01, -6), -90))   # screen + counter clutter, collision none (.01 up: no coplanar feet)
     it.append(wall(HP.pigeonholes(), on_wall('W', -6.5, 0, WALL_OFF), 'W'))
     it.append(wall(HP.wall_clock(), on_wall('E', 4, 5.6, .225), 'E'))
     for k, z in enumerate((-4,)):

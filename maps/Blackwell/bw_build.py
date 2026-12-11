@@ -178,7 +178,8 @@ MATERIALS['steel'] = 'Metal'
 MATERIALS['terrazzo'] = 'Granite'        # Marble's normal map read as rippled water at night (review 2026-12-09)
 OVERRIDES = {'Roof_': {'iron': 'Slate', 'concrete': 'Slate'}, 'Ground': {'hedge': 'Grass'}, 'Gravel': {'concrete': 'Pebble'},
              'Bookcase': {'brick': 'Fabric', 'red': 'Fabric'}, 'PharmShelf': {'brick': 'Fabric', 'red': 'Fabric'},   # cloth book spines
-             'TreatCouch': {'brick': 'Leather', 'red': 'Leather'}, 'Armchair': {'brick': 'Fabric'}}
+             'TreatCouch': {'brick': 'Leather', 'red': 'Leather'}, 'Armchair': {'brick': 'Fabric'},
+             'ElevCar': {'brick': 'Concrete'}, 'Rubble_': {'brick': 'Concrete'}, 'CollapsedFlight': {'brick': 'Concrete'}}   # loose bricks: Brick stripes read as meat on lumps
 RM.write_map(G.PAL, MATERIALS, os.path.join(HERE, 'material_map.json'), overrides=OVERRIDES)
 
 # ---- gameplay hooks (vault/map-building.md kinds): zone doors with costs, zombie windows, spawns, stations, lights

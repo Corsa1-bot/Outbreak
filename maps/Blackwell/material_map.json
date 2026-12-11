@@ -60,6 +60,15 @@
   },
   "Armchair": {
    "brick": "Fabric"
+  },
+  "ElevCar": {
+   "brick": "Concrete"
+  },
+  "Rubble_": {
+   "brick": "Concrete"
+  },
+  "CollapsedFlight": {
+   "brick": "Concrete"
   }
  }
 }

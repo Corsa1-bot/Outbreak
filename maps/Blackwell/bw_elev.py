@@ -502,7 +502,7 @@ def _pit_fill(P):
     pts = [V(x, PIT, z) for x in (-4.5, 4.5) for z in (-4.75, -1.4)] + [V(x, .4, z) for x in (-4.2, 4.2) for z in (-4.5, -1.7)]
     P.add(hull(pts), S('concrete', base=.4, up=.3, jit=.08, seed=21))
     mats = [lambda k: S('plaster', base=rng.uniform(.42, .66), up=.3, jit=.08, seed=k), lambda k: S('concrete', base=rng.uniform(.36, .52), up=.3, jit=.08, seed=k),
-            lambda k: S('brick', base=rng.uniform(.38, .52), up=.25, jit=.08, seed=k)]
+            lambda k: S('terrazzo', base=rng.uniform(.34, .5), up=.25, jit=.08, seed=k)]   # no brick lumps: they read as striped meat
     k = 0
     for gx in (-3.0, -1.0, 1.0, 3.0):                                       # 4 x 3 lumps, sizes and heights varied
         for gz in (-4.0, -3.1, -2.2):

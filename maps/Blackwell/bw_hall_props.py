@@ -16,8 +16,9 @@ def sheet(P, c, w, h, rot, sh):
 
 
 def front_desk():
-    """reception counter: panelled oak front + plinth, overhanging top, a glazed screen on iron posts with an arched
-    hatch, brass bell, visitors' ledger, inkstand; 12 long, counter 3.6, screen to 8"""
+    """reception counter: panelled oak front + plinth, overhanging top; 12 long, counter 3.6. Its glazed screen + the
+    bell, ledger, inkstand and cards is front_desk_screen() (a separate prop, collision none: its top at 8 was a perch
+    reached from the counter, review 2026-12-11)"""
     P = Prop('FrontDesk'); L, D, H = 12.0, 2.6, 3.6; rng = random.Random(2)
     P.add(drop_bottom(at(box((L, .5, D), .04), (0, .25, 0))), OAK(.26))                                   # plinth
     P.add(at(box((L - .2, H - .7, D - .3), 0), (0, .5 + (H - .7) / 2, .1)), OAK(.36))                      # carcass
@@ -27,34 +28,6 @@ def front_desk():
         P.add(at(box((L / 5 - .3, H - 1.3, .05), 0), (x, 2.0, -D / 2 + .1)), OAK(.3, k))
         P.add(at(box((.3, H - .8, .12), .03), (-L / 2 + k * L / 5, 2.0, -D / 2 + .05)), OAK(.42))
     P.add(at(box((L + .5, .22, D + .4), .06), (0, H - .11, 0)), OAK(.56))                                  # top
-    # glazed screen: iron posts + head rail, wired glass panes, an arched hatch over the counter centre
-    for k in range(5):
-        x = -L / 2 + .2 + k * (L - .4) / 4
-        P.add(at(box((.18, 4.2, .18), .03), (x, H + 2.1, .5)), IRON(.36))
-    P.add(at(box((L, .3, .3), .04), (0, H + 4.3, .5)), IRON(.36))
-    P.add(at(box((L, .16, .3), .02), (0, H + .3, .5)), IRON(.4))
-    for k in range(4):
-        x = -L / 2 + .2 + (k + .5) * (L - .4) / 4
-        if k == 1:                                   # the hatch bay: arch head, open (glass gone)
-            arc = [V(x + math.cos(t) * 1.0, H + 2.6 + math.sin(t) * 1.0, .5) for t in [math.pi * i / 10 for i in range(11)]]
-            P.add(tube(arc, .08, 4, False, False), IRON(.4))
-            for s in (-1, 1): P.add(at(box((.1, 2.2, .1), 0), (x + s * 1.0, H + 1.5, .5)), IRON(.4))
-            continue
-        P.add(quad((L - .4) / 4 - .25, 3.8, 'z', .48, x, H + 2.3), S('glass', base=.3, up=0, jit=.04, seed=k))
-        P.add(quad((L - .4) / 4 - .25, 3.8, 'z', .52, x, H + 2.3, flip=True), S('glass', base=.26, up=0, jit=.04, seed=k))
-        P.add(hull([V(x - .9, H + 3.9, .47), V(x - .2, H + 3.9, .47), V(x - .9, H + 3.0, .47), V(x - .9, H + 3.9, .465)]), S('glass', base=.55, up=0))  # sheen
-        for j in range(1, 6):                       # wire grid of the wired glass
-            P.add(quad((L - .4) / 4 - .25, .03, 'z', .46, x, H + .4 + j * .62), IRON(.5))
-    # on the counter: bell, ledger (open), inkstand, scattered admission cards
-    P.add(at(lathe([(.32, 0), (.32, .05), (.28, .1), (.26, .3), (.12, .42), (0, .44)], 10), (-2.2, H, -.5)), BRASS(.6), True)
-    P.add(at(cyl(.05, .1, 6), (-2.2, H + .44, -.5)), BRASS(.7))
-    for s in (-1, 1):
-        P.add(at(box((.9, .12, 1.3), .02), (1.2 + s * .47, H + .06, -.4), (0, 0, s * -4)), PAPER(.78, s + 3))
-    P.add(at(box((1.9, .08, 1.4), .02), (1.2, H + .02, -.4)), S('oak', base=.2))
-    P.add(at(box((.6, .2, .4), .03), (3.6, H + .1, -.2)), BRASS(.42))
-    for k in range(2): P.add(at(cyl(.1, .18, 6), (3.45 + k * .3, H + .2, -.2)), S('glass', base=.3))
-    for k in range(6):
-        sheet(P, (rng.uniform(-5, 5), H + .015 + k * .002, rng.uniform(-1, .9)), .55, .8, (0, rng.uniform(0, 180), 0), PAPER(.85, k))
     return P
 
 
@@ -73,6 +46,42 @@ def pigeonholes():
                     P.add(at(box((.9, .04, 1.0), 0), (x, y + .05 + t * .06, -.6), (0, rng.uniform(-8, 8), rng.uniform(-3, 3))), PAPER(.7 + rng.uniform(-.1, .1), t))
     P.add(drop_bottom(at(box((W, 2.0, D), .03), (0, 1.0, -D / 2))), OAK(.34))      # base cupboard
     for s in (-1, 1): P.add(at(box((W / 2 - .3, 1.6, .06), .02), (s * W / 4, 1.0, -D - .02)), OAK(.48))
+    return P
+
+
+def front_desk_screen():
+    """the front desk's glazed screen on iron posts with an arched hatch + the counter clutter (same local frame as
+    front_desk); collision none, the counter under it is the barrier"""
+    P = Prop('DeskScreen'); L, D, H = 12.0, 2.6, 3.6
+    # glazed screen: iron posts + head rail, wired glass panes, an arched hatch over the counter centre
+    for k in range(5):
+        x = -L / 2 + .2 + k * (L - .4) / 4
+        P.add(at(box((.18, 4.2, .18), .03), (x, H + 2.1, .5)), IRON(.36))
+    P.add(at(box((L, .3, .3), .04), (0, H + 4.3, .5)), IRON(.36))
+    P.add(at(box((L, .16, .3), .02), (0, H + .3, .5)), IRON(.4))
+    for k in range(4):
+        x = -L / 2 + .2 + (k + .5) * (L - .4) / 4
+        if k == 1:                                   # the hatch bay: arch head, open (glass gone)
+            arc = [V(x + math.cos(t) * 1.0, H + 2.6 + math.sin(t) * 1.0, .5) for t in [math.pi * i / 10 for i in range(11)]]
+            P.add(tube(arc, .08, 4, False, False), IRON(.4))
+            for s in (-1, 1): P.add(at(box((.1, 2.2, .1), 0), (x + s * 1.0, H + 1.5, .5)), IRON(.4))
+            continue
+        P.add(quad((L - .4) / 4 - .25, 3.8, 'z', .48, x, H + 2.3), S('glass', base=.3, up=0, jit=.04, seed=k))
+        P.add(quad((L - .4) / 4 - .25, 3.8, 'z', .52, x, H + 2.3, flip=True), S('glass', base=.26, up=0, jit=.04, seed=k))
+        P.add(hull([V(x - .9, H + 3.9, .47), V(x - .2, H + 3.9, .47), V(x - .9, H + 3.0, .47), V(x - .9, H + 3.9, .465)]), S('glass', base=.55, up=0))  # sheen
+        for j in range(1, 6):                       # wire grid of the wired glass
+            P.add(quad((L - .4) / 4 - .25, .03, 'z', .46, x, H + .4 + j * .62), IRON(.5))
+    rng = random.Random(2)
+    # on the counter: bell, ledger (open), inkstand, scattered admission cards
+    P.add(at(lathe([(.32, 0), (.32, .05), (.28, .1), (.26, .3), (.12, .42), (0, .44)], 10), (-2.2, H, -.5)), BRASS(.6), True)
+    P.add(at(cyl(.05, .1, 6), (-2.2, H + .44, -.5)), BRASS(.7))
+    for s in (-1, 1):
+        P.add(at(box((.9, .12, 1.3), .02), (1.2 + s * .47, H + .06, -.4), (0, 0, s * -4)), PAPER(.78, s + 3))
+    P.add(at(box((1.9, .08, 1.4), .02), (1.2, H + .02, -.4)), S('oak', base=.2))
+    P.add(at(box((.6, .2, .4), .03), (3.6, H + .1, -.2)), BRASS(.42))
+    for k in range(2): P.add(at(cyl(.1, .18, 6), (3.45 + k * .3, H + .2, -.2)), S('glass', base=.3))
+    for k in range(6):
+        P.add(at(box((.55, .012, .8), 0), (rng.uniform(-5, 5), H + .006 + k * .013, rng.uniform(-1, .9)), (0, rng.uniform(0, 180), 0)), PAPER(.85, k))   # closed cards (bw_check)
     return P
 
 

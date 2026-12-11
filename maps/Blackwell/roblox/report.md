@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 216 | reuse: fewer unique meshes = less memory |
-| Placed props | 400 (524 MeshParts) | under ~5k parts per area for phones |
-| Static chunks | 269 | each <= 20000 tris, <= 2048 studs |
+| Kit props | 218 | reuse: fewer unique meshes = less memory |
+| Placed props | 401 (525 MeshParts) | under ~5k parts per area for phones |
+| Static chunks | 272 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 202,768 | hard budget 230,000 (--budget) |
+| Total placed tris | 202,346 | hard budget 230,000 (--budget) |
 | Largest prop | PipeRun172_s3 (2056 tris) | <= 20000 per MeshPart |
 | Footprint | x -110..160, z -150..132 | keep under 2,048 from origin for float precision comfort |
 | Palette | Blackwell_Palette.png | <= 1024 px |
@@ -21,7 +21,7 @@
 | Armchair_s3 | hull | 372 |
 | Armchair_s7 | hull | 372 |
 | Armchair_s8 | hull | 372 |
-| AutopsyTable | box | 226 |
+| AutopsyTable | box | 148 |
 | BareBulb_s10 | none | 84 |
 | BareBulb_s11 | none | 84 |
 | BareBulb_s12 | none | 84 |
@@ -83,6 +83,7 @@
 | DeadTree_s22 | hull | 476 |
 | DeadTree_s3 | hull | 588 |
 | DeadTree_s5 | hull | 700 |
+| DeskScreen | none | 452 |
 | Desk_s21 | box | 330 |
 | Desk_s31 | box | 318 |
 | Desk_s41 | box | 354 |
@@ -106,7 +107,7 @@
 | FilingCab4_s9 | box | 186 |
 | Fireplace | box | 366 |
 | Fountain | precise | 656 |
-| FrontDesk | box | 618 |
+| FrontDesk | box | 214 |
 | GasLamp | none | 120 |
 | Gazebo | precise | 992 |
 | Generator | box | 954 |
@@ -146,6 +147,7 @@
 | Lockers4_s2c | box | 388 |
 | Lockers4_s9 | box | 340 |
 | Mangle | box | 240 |
+| MorgueScale | none | 88 |
 | NoticeBoard_s1 | box | 150 |
 | NoticeBoard_s2 | box | 150 |
 | NoticeBoard_s4 | box | 150 |
@@ -191,9 +193,9 @@
 | Portrait_s46 | none | 66 |
 | Radiator10 | box | 468 |
 | Radiator10_v2 | box | 464 |
-| Rubble_s30 | hull | 292 |
-| Rubble_s31 | hull | 290 |
-| Rubble_s32 | hull | 292 |
+| Rubble_s30 | hull | 534 |
+| Rubble_s31 | hull | 520 |
+| Rubble_s32 | hull | 524 |
 | Sconce | none | 68 |
 | ScrubSink3 | box | 234 |
 | SealHousing | box | 1038 |
@@ -201,7 +203,7 @@
 | SealedDoor_s1 | none | 284 |
 | SealedDoor_s2 | none | 284 |
 | SealedDoor_s3 | none | 284 |
-| SubBWheel | box | 226 |
+| SubBWheel | box | 262 |
 | SurgicalLamp | none | 362 |
 | Switchboard | box | 1210 |
 | TapeRecorder | box | 190 |
@@ -237,7 +239,7 @@
 
 | Prop | Copies | Tris each | Placed tris | Share |
 |---|---|---|---|---|
-| Bench3_s0 | 11 | 472 | 5,192 | 3% |
+| Bench3_s0 | 7 | 472 | 3,304 | 2% |
 | IronFence20_s0 | 8 | 304 | 2,432 | 1% |
 | Switchboard | 2 | 1210 | 2,420 | 1% |
 | PendantGlobe | 19 | 126 | 2,394 | 1% |
@@ -254,11 +256,12 @@
 
 - within budget: total <= 230000, prop <= 6000 (hero <= 20000), static <= 150000
 
-## Warnings (4)
+## Warnings (5)
 
 - note CageBay_s0: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
 - note CageBay_s2: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
 - note Colonnade30: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
+- DeskScreen: lowest point y=3.57 above its origin (floats when placed)
 - note DrawerBank4x3: pivot is off the footprint centre (fine if intended, e.g. a gate pivot on its wall line)
 
 ## Next steps

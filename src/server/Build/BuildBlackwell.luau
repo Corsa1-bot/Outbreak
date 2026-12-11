@@ -393,8 +393,8 @@ function Build.build()
 		part(name, under, size, cf, { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
 	end
 	boxOver("ShaftBox", CFrame.new(0, 20, 0), Vector3.new(10.6, 40, 11))
-	for _, m in root:GetChildren() do
-		if m:IsA("Model") and m.Name:match("^CageBay") then
+	for _, m in root:GetDescendants() do
+		if m:IsA("Model") and m.Name:match("^CageBay_s%d+$") then
 			local cf, size = m:GetBoundingBox()
 			boxOver("CageBox", cf, size)
 		end

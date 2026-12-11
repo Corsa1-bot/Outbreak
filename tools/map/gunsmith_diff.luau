@@ -49,9 +49,11 @@ for k, ps in a do
 			local q = qs[best]
 			matched += 1
 			maxPos = math.max(maxPos, bd)
-			local r = p.CFrame.Rotation:ToObjectSpace(q.CFrame.Rotation)
-			local _, ang = r:ToAxisAngle()
-			maxRot = math.max(maxRot, math.deg(math.abs(ang)))
+			-- turn error as stud error at the part's corners (an angle reads ~0.07 deg of float32 noise on tiny parts)
+			local h = p.Size / 2
+			for _, c in { Vector3.new(h.X, h.Y, h.Z), Vector3.new(-h.X, h.Y, h.Z), Vector3.new(h.X, -h.Y, h.Z), Vector3.new(h.X, h.Y, -h.Z) } do
+				maxRot = math.max(maxRot, ((p.CFrame * c) - (q.CFrame * c)).Magnitude)
+			end
 			maxSize = math.max(maxSize, (p.Size - q.Size).Magnitude)
 			if p.Color:ToHex() ~= q.Color:ToHex() then
 				colour += 1
@@ -70,6 +72,6 @@ for k, ps in a do
 	end
 end
 copy:Destroy()
-table.insert(out, 1, ("parts matched %d  maxPos %.4f  maxRot %.4f deg  maxSize %.4f  colour diffs %d  prop diffs %d"):format(
+table.insert(out, 1, ("parts matched %d  maxPos %.4f  maxCorner %.4f  maxSize %.4f  colour diffs %d  prop diffs %d"):format(
 	matched, maxPos, maxRot, maxSize, colour, other))
 return table.concat(out, "\n")

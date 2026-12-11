@@ -17,10 +17,33 @@ local function n(x: number): string
 	local s = string.format("%.3f", x):gsub("0+$", ""):gsub("%.$", "")
 	return if s == "-0" then "0" else s
 end
+-- rotation vector via a quaternion (CFrame:ToAxisAngle breaks at 180 deg: the hung Ranger's barrel came back flipped)
+local function rotVec(cf: CFrame): Vector3
+	local _, _, _, r00, r01, r02, r10, r11, r12, r20, r21, r22 = cf:GetComponents()
+	local w, x, y, z
+	local tr = r00 + r11 + r22
+	if tr > 0 then
+		local s = math.sqrt(tr + 1) * 2
+		w, x, y, z = 0.25 * s, (r21 - r12) / s, (r02 - r20) / s, (r10 - r01) / s
+	elseif r00 > r11 and r00 > r22 then
+		local s = math.sqrt(1 + r00 - r11 - r22) * 2
+		w, x, y, z = (r21 - r12) / s, 0.25 * s, (r01 + r10) / s, (r02 + r20) / s
+	elseif r11 > r22 then
+		local s = math.sqrt(1 + r11 - r00 - r22) * 2
+		w, x, y, z = (r02 - r20) / s, (r01 + r10) / s, 0.25 * s, (r12 + r21) / s
+	else
+		local s = math.sqrt(1 + r22 - r00 - r11) * 2
+		w, x, y, z = (r10 - r01) / s, (r02 + r20) / s, (r12 + r21) / s, 0.25 * s
+	end
+	local len = math.sqrt(x * x + y * y + z * z)
+	if len < 1e-9 then
+		return Vector3.zero
+	end
+	return Vector3.new(x, y, z) / len * math.deg(2 * math.atan2(len, w))
+end
 local function cfRow(cf: CFrame): string
 	local rel = FRAME:ToObjectSpace(cf)
-	local axis, angle = rel:ToAxisAngle()
-	local v = axis * math.deg(angle)
+	local v = rotVec(rel)
 	return table.concat({ n(rel.X), n(rel.Y), n(rel.Z), n(v.X), n(v.Y), n(v.Z) }, ",")
 end
 local function q(s: string): string

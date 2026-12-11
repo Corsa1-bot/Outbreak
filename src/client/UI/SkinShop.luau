@@ -276,30 +276,36 @@ end
 local function stamp(card: GuiObject, text: string)
 	local W = math.min(card.Size.X.Offset * 0.66, 440)
 	local H = math.floor(W * 0.36)
-	-- (a CanvasGroup so the whole stamp fades as one; padded so its borders aren't clipped)
-	local g = new("CanvasGroup", {
-		Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.44), Size = UDim2.fromOffset(W + 24, H + 24),
-		Rotation = -10 + math.random() * 5, BackgroundTransparency = 1, GroupTransparency = 1, ZIndex = 20, Parent = card,
+	-- (plain frames, each faded on its own: a CanvasGroup here never drew)
+	local fades = {} -- { object, property, solid value }
+	local function ink(obj, prop, v)
+		table.insert(fades, { obj, prop, v })
+		obj[prop] = 1
+		return obj
+	end
+	local box = new("Frame", {
+		Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.44), Size = UDim2.fromOffset(W, H),
+		Rotation = -10 + math.random() * 5, BackgroundColor3 = INK, BorderSizePixel = 0, ZIndex = 20, Parent = card,
 	})
-	local sc = new("UIScale", { Scale = 2.3, Parent = g })
-	local box = new("Frame", { Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(W, H), BackgroundColor3 = INK, BackgroundTransparency = 0.9, BorderSizePixel = 0, ZIndex = 20, Parent = g }, {
-		new("UIStroke", { Color = INK, Thickness = 7, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
-	})
-	new("Frame", { Position = UDim2.fromOffset(9, 9), Size = UDim2.new(1, -18, 1, -18), BackgroundTransparency = 1, ZIndex = 20, Parent = box }, {
-		new("UIStroke", { Color = INK, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
-	})
-	txt({ Text = text, TextSize = math.floor(H * 0.5), TextColor3 = INK, Position = UDim2.fromOffset(0, H * 0.1), Size = UDim2.new(1, 0, 0, H * 0.56), ZIndex = 21, Parent = box })
-	txt({ Text = "DAWN SUPPLY  ·  " .. os.date("%d.%m.%y"), TextSize = math.floor(H * 0.14), TextColor3 = INK, Position = UDim2.fromOffset(0, H * 0.66), Size = UDim2.new(1, 0, 0, H * 0.18), ZIndex = 21, Parent = box })
+	ink(box, "BackgroundTransparency", 0.9)
+	local sc = new("UIScale", { Scale = 2.3, Parent = box })
+	ink(new("UIStroke", { Color = INK, Thickness = 7, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = box }), "Transparency", 0.05)
+	local inner = new("Frame", { Position = UDim2.fromOffset(9, 9), Size = UDim2.new(1, -18, 1, -18), BackgroundTransparency = 1, ZIndex = 20, Parent = box })
+	ink(new("UIStroke", { Color = INK, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = inner }), "Transparency", 0.05)
+	ink(txt({ Text = text, TextSize = math.floor(H * 0.5), TextColor3 = INK, Position = UDim2.fromOffset(0, H * 0.1), Size = UDim2.new(1, 0, 0, H * 0.56), ZIndex = 21, Parent = box }), "TextTransparency", 0.05)
+	ink(txt({ Text = "DAWN SUPPLY  ·  " .. os.date("%d.%m.%y"), TextSize = math.floor(H * 0.14), TextColor3 = INK, Position = UDim2.fromOffset(0, H * 0.66), Size = UDim2.new(1, 0, 0, H * 0.18), ZIndex = 21, Parent = box }), "TextTransparency", 0.05)
 	-- worn rubber: specks where the ink didn't take
 	for _ = 1, 14 do
-		new("Frame", {
-			Position = UDim2.fromScale(math.random(), math.random()), Size = UDim2.fromOffset(math.random(3, 10), math.random(2, 5)), Rotation = math.random(0, 90),
-			BackgroundColor3 = CARD_BG, BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 22, Parent = box,
-		})
+		ink(new("Frame", {
+			Position = UDim2.fromScale(math.random() * 0.95, math.random() * 0.9), Size = UDim2.fromOffset(math.random(3, 10), math.random(2, 5)), Rotation = math.random(0, 90),
+			BackgroundColor3 = CARD_BG, BorderSizePixel = 0, ZIndex = 22, Parent = box,
+		}), "BackgroundTransparency", 0.1)
 	end
 	local hit = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	TweenService:Create(sc, hit, { Scale = 1 }):Play()
-	TweenService:Create(g, hit, { GroupTransparency = 0.08 }):Play()
+	for _, f in fades do
+		TweenService:Create(f[1], hit, { [f[2]] = f[3] }):Play()
+	end
 	task.delay(0.12, function()
 		Sfx.play("CrateClunk")
 		Sfx.play("Purchase")
@@ -324,8 +330,10 @@ local function stamp(card: GuiObject, text: string)
 		end
 	end)
 	task.delay(1.9, function()
-		TweenService:Create(g, TweenInfo.new(0.6), { GroupTransparency = 1 }):Play()
-		task.delay(0.6, g.Destroy, g)
+		for _, f in fades do
+			TweenService:Create(f[1], TweenInfo.new(0.6), { [f[2]] = 1 }):Play()
+		end
+		task.delay(0.6, box.Destroy, box)
 	end)
 end
 
@@ -346,7 +354,7 @@ local function purchaseMoment(p)
 				while os.clock() - t0 < 0.45 and c.Parent do
 					local u = (os.clock() - t0) / 0.45
 					local e = u * (2 - u)
-					c.Position = UDim2.new(from.X.Scale + (to.X.Scale - from.X.Scale) * e, 0, from.Y.Scale + (to.Y.Scale - from.Y.Scale) * e, -160 * math.sin(u * math.pi))
+					c.Position = UDim2.new(from.X.Scale + (to.X.Scale - from.X.Scale) * e, 0, from.Y.Scale + (to.Y.Scale - from.Y.Scale) * e, -90 * math.sin(u * math.pi))
 					RunService.RenderStepped:Wait()
 				end
 				c:Destroy()
@@ -365,7 +373,7 @@ local function purchaseMoment(p)
 				while os.clock() - t0 < 0.4 and c.Parent do
 					local u = (os.clock() - t0) / 0.4
 					local e = u * u
-					c.Position = UDim2.new(from.X.Scale + (to.X.Scale - from.X.Scale) * e, 0, from.Y.Scale + (to.Y.Scale - from.Y.Scale) * e, -140 * math.sin(u * math.pi))
+					c.Position = UDim2.new(from.X.Scale + (to.X.Scale - from.X.Scale) * e, -50 * math.sin(u * math.pi), from.Y.Scale + (to.Y.Scale - from.Y.Scale) * e, 0)
 					RunService.RenderStepped:Wait()
 				end
 				c:Destroy()
@@ -1189,7 +1197,7 @@ do
 				onBuy = function()
 					local credits = player:GetAttribute("Credits") or 0
 					Sfx.play("MenuClick")
-					ask("BUY A " .. c.Name .. "?", "It goes in your crates: open it any time. You have " .. commas(credits) .. " Credits.", c.Color, {
+					ask("BUY " .. (if string.find(c.Name, "^[AEIOU]") then "AN " else "A ") .. c.Name .. "?", "It goes in your crates: open it any time. You have " .. commas(credits) .. " Credits.", c.Color, {
 						{ kind = "credits", text = commas(c.Credits), on = credits >= c.Credits, why = "NOT ENOUGH CREDITS", fn = function()
 							arm("credits", "ADDED")
 							Net.fire("Market", "buyCrate", c.Key)
@@ -1700,9 +1708,13 @@ do
 			local coin = Icons.coin(34, { AnchorPoint = Vector2.new(0, 0.5), ZIndex = 3, Parent = label })
 			shopDot = dot(label, UDim2.new(), 16)
 			local function place()
-				coin.Position = UDim2.new(0, label.TextBounds.X + 14, 0.5, 0)
-				shopDot.Position = UDim2.new(0, label.TextBounds.X + 54, 0.5, -14)
+				-- (TextBounds is in screen px; the menu is scaled, so back to layout px)
+				local k = if label.AbsoluteSize.X > 0 then label.AbsoluteSize.X / (b.Size.X.Offset - 22) else 1
+				local w = label.TextBounds.X / k
+				coin.Position = UDim2.new(0, w + 14, 0.5, 0)
+				shopDot.Position = UDim2.new(0, w + 58, 0.5, -14)
 			end
+			label:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 			label:GetPropertyChangedSignal("TextBounds"):Connect(place)
 			place()
 		end

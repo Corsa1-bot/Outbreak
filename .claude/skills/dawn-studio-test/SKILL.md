@@ -3,6 +3,8 @@ name: dawn-studio-test
 description: Test a DAWN change in Roblox Studio Play through the Studio MCP (join a match, god mode, spawn/clear zombies or bosses, Dev hooks, measure numbers, take clean captures). Use after any gameplay, UI, zombie, boss, skin or ability change, before reporting it done.
 ---
 
+First: `vault/lessons.md` (core) + your row of its routing table (lessons, review checklist, handoff); build to the checklist the reviewer uses.
+
 # DAWN Studio Play testing
 
 Full trap list: `vault/studio-mcp.md`. This is the working order.

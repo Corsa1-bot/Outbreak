@@ -3,6 +3,8 @@ name: dawn-weapon-skins
 description: Make, upload and wire DAWN weapon skins (Blender procedural tiles -> Roblox Textures wrapped onto Part-built guns). Use for any new skin, skin rework, rarity/price change, or "skin looks wrong on gun X".
 ---
 
+First: `vault/lessons.md` (core) + your row of its routing table (lessons, review checklist, handoff); build to the checklist the reviewer uses.
+
 # DAWN weapon skins
 
 Guns are 100-380 plain Parts (no MeshParts): no UV bake. A skin = one seamless 1024 tile wrapped per face by

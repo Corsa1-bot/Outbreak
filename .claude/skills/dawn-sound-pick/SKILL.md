@@ -3,6 +3,8 @@ name: dawn-sound-pick
 description: Find and set up licensed sound effects for DAWN (Creator Store search, loudness-envelope check in Studio, Config/Sounds entry). Use when a sound is missing, annoying, wrong, or a new action needs one.
 ---
 
+First: `vault/lessons.md` (core) + your row of its routing table (lessons, review checklist, handoff); build to the checklist the reviewer uses.
+
 # DAWN sound picking
 
 ## Find

@@ -1524,7 +1524,7 @@
     0.05
    ],
    "attrs": {
-    "Text": "\u2190 VAULT CELL",
+    "Text": "VAULT CELL \u2192",
     "Style": "STENCIL",
     "Colour": "blue",
     "Slant": 0
@@ -1546,7 +1546,7 @@
     0.05
    ],
    "attrs": {
-    "Text": "\u2190 VAULT\nCELL",
+    "Text": "VAULT\nCELL \u2192",
     "Style": "STENCIL",
     "Colour": "blue",
     "Slant": 0

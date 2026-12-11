@@ -439,7 +439,7 @@ def vc_suite():
     it.append(W(Bp.switchboard(12), 'suite', 'W', cz))
     it.append(prop(Bp.transformer_cage(), (x0 + 5, 0, z1 - 5), 90))
     # the couch beside the plinth on the window side (it stood 13 in from the door, across the way in), the cart by it
-    it.append(prop(Bp.treatment_couch(), (x1 - 7, 0, z1 - 19), 0)); it.append(prop(Bp.ect_cart(), (x1 - 7, 0, z1 - 25.5), 180))
+    it.append(prop(Bp.treatment_couch(), (x1 - 3.6, 0, z1 - 17), 0)); it.append(prop(Bp.ect_cart(), (x1 - 3.4, 0, z1 - 23.5), 180))   # east of the Vault Cell line (x -71)
     it.append(static(Bp.cable_run([(x0 + .5, 11.5, cz - 4), (x0 + .5, 11.5, z0 + 4), (cx - 4, 11.5, z0 + .5)])))
     it.append(static(Bp.cable_run([(x0 + .5, 11.0, cz + 4), (x0 + .5, 11.0, z1 - 10), (x0 + 5, 11.0, z1 - 8)])))
     return it
@@ -456,9 +456,9 @@ def vault_way():
     p = H.wp('W', 28.8, 6.4, .06); GRAFFITI.append({'name': 'Graffiti_vaultHall', 'pos': (p.x, p.y, p.z), 'yaw': YAW['W'], 'size': (6.0, 1.8, .05),
                                                       'text': 'VAULT CELL →', 'style': 'STENCIL', 'colour': 'blue', 'slant': 0})
     q = H.wp('W', 28.8, 9.2, 0); it.append(wall(HP.battery_lamp(), (q.x, q.y, q.z), 'W')); LIGHTS.append(('battery', (q.x + 1.4, q.y + .8, q.z)))
-    graf('rear', 'N', -32, 5.4, (7.0, 2.0), '← VAULT CELL', 'STENCIL', 'blue', 0)               # facing the hall's debris door
+    graf('rear', 'N', -32, 5.4, (7.0, 2.0), 'VAULT CELL →', 'STENCIL', 'blue', 0)               # facing the hall's debris door (west = the reader's right)
     it.append(W(HP.battery_lamp(), 'rear', 'N', -32, 8.4)); LIGHTS.append(('battery', onw('rear', 'N', -32, 9.2, 1.4)))
-    graf('rear', 'N', -61.6, 5.4, (4.4, 2.6), '← VAULT\nCELL', 'STENCIL', 'blue', 0)            # beside the suite's chained door
+    graf('rear', 'N', -61.6, 5.4, (4.4, 2.6), 'VAULT\nCELL →', 'STENCIL', 'blue', 0)            # beside the suite's chained door (on its right)
     it.append(W(HP.battery_lamp(), 'rear', 'N', -61.6, 8.4)); LIGHTS.append(('battery', onw('rear', 'N', -61.6, 9.2, 1.4)))
     return it
 

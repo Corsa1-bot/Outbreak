@@ -170,12 +170,17 @@ def cell_door(seed=0, open_deg=0, W=4.0, H=8.0):
     for k in range(4): bx(leaf, (W - .3, .06, .04), (0, 1.0 + k * 2.0, -.2), STEEL(.32))
     bx(leaf, (1.6, .35, .05), (0, 6.2, -.19), IRON(.1)); bx(leaf, (.35, 1.3, .05), (0, 5.4, -.19), IRON(.1))
     bx(leaf, (1.8, .5, .08), (0, 6.2, -.24), STEEL(.55)); bx(leaf, (1.4, .7, .06), (0, 3.4, -.22), STEEL(.5))
-    for y in (2.2, 6.9): bx(leaf, (1.4, .25, .2), (W / 2 - .9, y, -.3), IRON(.4)); bx(leaf, (.25, .5, .25), (W / 2 - .2, y, -.3), IRON(.35))
-    bx(leaf, (.7, .9, .3), (W / 2 - .7, 4.5, -.3), IRON(.32))
+    # free (lock) end at -x, hinge end at +x: the game swings the leaf about its +x end in Roblox axes (review 2026-12-11:
+    # hinges were on the free edge, bolts on the jamb edge)
+    E = -1
+    for y in (2.2, 6.9): bx(leaf, (1.4, .25, .2), (E * (W / 2 - .9), y, -.3), IRON(.4)); bx(leaf, (.25, .5, .25), (E * (W / 2 - .2), y, -.3), IRON(.35))
+    bx(leaf, (.7, .9, .3), (E * (W / 2 - .7), 4.5, -.3), IRON(.32))
     for k in range(4): bx(leaf, (W - .3, .06, .04), (0, 1.0 + k * 2.0, .2), STEEL(.32))                  # ward face: straps
     bx(leaf, (1.9, .55, .05), (0, 6.2, .2), STEEL(.5)); bx(leaf, (1.5, .8, .05), (0, 3.4, .2), STEEL(.46))   # slot + hatch frames
-    for y in (1.2, 4.5, 7.8): bx(leaf, (.5, .7, .16), (-W / 2 + .2, y, .2), IRON(.3))                   # three strap hinges
-    P_ = leaf; P_.add(tube([V(W / 2 - .7, 3.9, .2), V(W / 2 - .7, 3.9, .5), V(W / 2 - .7, 5.1, .5), V(W / 2 - .7, 5.1, .2)], .06, 4, True, True), IRON(.4))   # pull
+    for y in (1.2, 4.5, 7.8):                                                                         # three strap hinges on the jamb end
+        for z in (-.2, .2): bx(leaf, (1.8, .3, .06), (-E * (W / 2 - .9), y, z), IRON(.3))
+        P_ = leaf; P_.add(at(cyl(.12, .8, 8), (-E * (W / 2 - .02), y - .4, 0)), IRON(.3))           # knuckle on the edge
+    leaf.add(tube([V(E * (W / 2 - .7), 3.9, .2), V(E * (W / 2 - .7), 3.9, .5), V(E * (W / 2 - .7), 5.1, .5), V(E * (W / 2 - .7), 5.1, .2)], .06, 4, True, True), IRON(.4))   # pull, free end
     import bw_place
     if open_deg: bw_place.placed(leaf, (0, 0, 0), (0, open_deg, 0))
     P.solid = leaf.solid

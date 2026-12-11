@@ -1530,9 +1530,9 @@
    "parts": [
     {
      "name": "CellDoor_s0",
-     "tris": 304,
+     "tris": 388,
      "size": [
-      6.0,
+      6.05,
       8.95,
       1.01
      ],
@@ -1540,10 +1540,10 @@
      "color": null
     }
    ],
-   "tris": 304,
+   "tris": 388,
    "collision": "box",
    "size": [
-    6.0,
+    6.05,
     8.95,
     1.01
    ]
@@ -2168,44 +2168,44 @@
    "parts": [
     {
      "name": "DoorBarricade7",
-     "tris": 1084,
+     "tris": 956,
      "size": [
-      6.94,
+      6.97,
       9.16,
-      6.05
+      5.64
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 1084,
+   "tris": 956,
    "collision": "none",
    "size": [
-    6.94,
+    6.97,
     9.16,
-    6.05
+    5.64
    ]
   },
   "DoorBarricade8": {
    "parts": [
     {
      "name": "DoorBarricade8",
-     "tris": 1084,
+     "tris": 956,
      "size": [
       7.94,
       9.2,
-      6.05
+      5.64
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 1084,
+   "tris": 956,
    "collision": "none",
    "size": [
     7.94,
     9.2,
-    6.05
+    5.64
    ]
   },
   "DoorBoards_s0": {
@@ -6022,10 +6022,10 @@
   {
    "name": "ElevCar_plaster_0",
    "group": "Static",
-   "tris": 566,
+   "tris": 394,
    "size": [
     13.06,
-    10.48,
+    7.34,
     11.2
    ]
   },
@@ -6035,18 +6035,18 @@
    "tris": 394,
    "size": [
     8.73,
-    5.52,
+    5.56,
     9.43
    ]
   },
   {
    "name": "ElevCar_brick_0",
    "group": "Static",
-   "tris": 108,
+   "tris": 246,
    "size": [
-    6.01,
-    0.75,
-    2.16
+    8.04,
+    2.37,
+    3.61
    ]
   },
   {
@@ -6082,11 +6082,11 @@
   {
    "name": "ElevCar_concrete_0",
    "group": "Static",
-   "tris": 12,
+   "tris": 148,
    "size": [
-    3.23,
-    1.06,
-    3.11
+    9.0,
+    9.81,
+    5.17
    ]
   },
   {

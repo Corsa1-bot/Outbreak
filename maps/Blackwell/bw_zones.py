@@ -137,7 +137,7 @@ def z2_east():
     for yaw in (0, 180): it.append(prop(A.fireplace(), (52, 0, 6), yaw))
     for k, (x, z, yaw) in enumerate(((44, -4, 210), (46, 16, 340), (60, 15, 20), (60, -5, 160))):   # facing the hearth (52, 6)
         it.append(prop(A.armchair(k), (x, 0, z), yaw))
-    for k, (x, z) in enumerate(((120, -6), (130, 18), (100, -6))):
+    for k, (x, z) in enumerate(((120, -4.6), (130, 18), (100, -4.6))):   # 2+ clear of the S-wall radiators
         it.append(prop(A.card_table(k), (x, 0, z), 15 * k))
         t = math.radians(15 * k); c_, s_ = math.cos(t), math.sin(t)        # chairs in the table's frame: one pulled up to it, facing in
         it.append(prop(A.wood_chair(k), (x - 3.0 * c_, 0, z + 3.0 * s_), -90 + 15 * k))
@@ -210,7 +210,7 @@ def z3_garden():
     lamps = []
     for (x, z, yaw) in benches[:2]:
         a = math.radians(yaw); along, back = (math.cos(a), -math.sin(a)), (math.sin(a), math.cos(a))
-        lamps.append((x + along[0] * 3.4 + back[0] * .4, z + along[1] * 3.4 + back[1] * .4))
+        lamps.append((x + along[0] * 4.0 + back[0] * .3, z + along[1] * 4.0 + back[1] * .3))   # bench end 2.6 + lamp base .7 + .7 clear
     lamps += [(gx0 + 6, gz1 - 7), (gx1 - 6, gz1 - 7), (gx1 - 6, cz - 5.5)]          # the last: beside the cross walk's east end
     for (x, z) in lamps:
         assert not (abs(x - cx) < 3.6 and gz0 < z < gz1) and not (abs(z - cz) < 3.6 and gx0 + 12 < x < gx1 - 3), 'lamp on a walk'

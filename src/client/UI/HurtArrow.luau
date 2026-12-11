@@ -41,8 +41,8 @@ local function make()
 		local bar = new("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(0, -RADIUS),
-			Size = UDim2.fromOffset(16, i == 3 and 7 or 5),
-			BackgroundColor3 = Theme.Alert,
+			Size = UDim2.fromOffset(20, i == 3 and 8 or 6),
+			BackgroundColor3 = Theme.Headshot, -- the bright red: Alert read too dark over night maps
 			BorderSizePixel = 0,
 			Parent = pivot,
 		})

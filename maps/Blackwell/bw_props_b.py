@@ -416,7 +416,7 @@ def seal_housing(W=5.0, L=42.0, H=12.9):
     bx(P, (.3, .2, L - .2), (f + .1, 1.0, 0), STEEL(.5), .02)                                          # its lip
     n = int(L / .9)
     for k in range(n):                                                                                 # hazard band on the lip
-        P.add(quad(L / n - .04, .18, 'x', f + .255, -L / 2 + (k + .5) * L / n, 1.0), S('paint', base=.82 if k % 2 else .16, up=0, jit=0))
+        P.add(quad(L / n - .04, .18, 'x', f + .255, -L / 2 + (k + .5) * L / n, 1.0), (BRASS(.95) if k % 2 else IRON(.2)))
     for zc in (-L / 4, L / 4):                                                                         # inspection doors
         bx(P, (.08, 6.0, 3.0), (f + .22, 5.6, zc), STEEL(.5, 3), .03)
         bx(P, (.12, .5, .25), (f + .3, 5.6, zc + 1.1), IRON(.3), .02)
@@ -433,8 +433,8 @@ def subb_hazard(x0=-30.0, x1=-18.0, z0=56.0, z1=98.0, y=-18.0):
         L = b - a; n = int(L / 1.1)
         for i in range(n):
             u = a + (i + .5) * L / n; k += 1
-            if along_x: P.add(quad(L / n - .1, 1.0, 'y', y + .012, u, fixed), S('paint', base=.8 if k % 2 else .15, up=0, jit=.02, seed=k))
-            else: P.add(quad(1.0, L / n - .1, 'y', y + .012, fixed, u), S('paint', base=.8 if k % 2 else .15, up=0, jit=.02, seed=k))
+            if along_x: P.add(quad(L / n - .1, 1.0, 'y', y + .012, u, fixed), (BRASS(.95) if k % 2 else IRON(.2)))
+            else: P.add(quad(1.0, L / n - .1, 'y', y + .012, fixed, u), (BRASS(.95) if k % 2 else IRON(.2)))
     band(x0, x1 + 1.6, z0 - 1.1, True)            # across the head
     band(z0 - .6, 63.4, x1 + 1.1, False)          # down the open east side to the rail
     return P

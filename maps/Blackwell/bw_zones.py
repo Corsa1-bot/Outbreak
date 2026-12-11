@@ -95,13 +95,16 @@ def lamp_row(rid, kind, step=13.0, off=0.0, axis=None, seed=0):
 # ------------------------------------------------------------------ Z1 workshop (the Gunsmith by spawn)
 def z1_workshop():
     it = []
-    it.append(W(A.workbench(), 'work', 'W', -18, 0, .4, 'Gunsmith + key jig'))
-    it.append(W(A.pegboard(0), 'work', 'W', -18, 4.9))   # above the vice + bench clutter
+    # the Gunsmith: the bench is the shared Last Stop kit, spawned at runtime by the gunsmith code (user 2026-12-11: "across
+    # all maps gunsmith model needs to be same identical"). Here only the anchor: the floor point at the bench's BACK centre
+    # on the west wall face, yaw 270 = the bench front faces +x (east, into the room). Its footprint stays clear: 7.5 wide
+    # (z -21.75..-14.25) x 4.5 deep (x to -56.5) x 8.5 tall, plus 4+ walkable in front (x to -52.5).
+    SPOTS.append(('Gunsmith', 'gunsmith', onw('work', 'W', -18.0, 0.0), 270.0, {}))
     it.append(hang(A.work_light(), (-58.5, 14, -18))); LIGHTS.append(('amber', (-58.5, 11.2, -18)))
     it.append(W(A.parts_shelf(0), 'work', 'S', -57.5))
     it.append(W(A.parts_shelf(1), 'work', 'N', -57.0))
     it.append(W(A.lockers(4, 2), 'work', 'E', -10.0))
-    it.append(prop(A.wood_chair(3), (-55.0, 0, -14.5), 70))
+    it.append(prop(A.wood_chair(3), (-46.0, 0, -22.0), 70))
     it.append(W(A.parts_shelf(5), 'work', 'W', -10.0))
     it.append(W(A.filing_cabinet(9), 'work', 'E', -29.0)); it.append(W(A.filing_cabinet(10), 'work', 'E', -27.2))
     it.append(prop(A.desk(9), (-44.5, 0, -28.6), 0)); it.append(prop(A.wood_chair(5), (-44.5, 0, -26.2), 180))
@@ -500,10 +503,11 @@ def z8_morgue():
     the shaft is SEALED under a steel hatch until the R15 boss dies (SubLevelSeal anchor: BuildBlackwell's collider)."""
     it = []; x0, x1, z0, z1, y, hi = inner('morgue'); BS = PN.BS
     for x in (-4, 14): it.append(W(Bp.drawer_bank(4, 3), 'morgue', 'S', x, 0, .1))
-    for k, (x, z) in enumerate(((16, 68), (28, 68), (16, 86), (28, 84))):
+    # tables clear of the sight line from the generator-hall door (36, 60) to the Vault Cell (-4, 78): their lamp arms hid it
+    for k, (x, z) in enumerate(((14, 76), (26, 74), (12, 88), (24, 88))):
         t = prop(Bp.autopsy_table(), (x, BS, z), 0 if k % 2 else 180); it.append(t)
         if k == 3: file_spot(8, t)
-    it.append(prop(Bp.instrument_trolley(8), (22, BS, 77), 40)); it.append(prop(A.gurney(9), (31, BS, 93.5), 10))
+    it.append(prop(Bp.instrument_trolley(8), (19, BS, 82), 40)); it.append(prop(A.gurney(9), (31, BS, 93.5), 10))
     it += lamp_row('morgue', 'tube', 22, axis='x', off=-12, seed=1) + lamp_row('morgue', 'tube', 22, axis='x', off=12, seed=2)
     # the stair down to Sub-Level B, rails round the hole; sealed: the steel hatch covers the whole hole (+ its wheel)
     St = Prop('SubBStair')
@@ -528,7 +532,7 @@ def z8_morgue():
     it.append(prop(Bp.vault_plinth(10.0), (-4.0, BS, 78.0), 90, 'Vault Cell stands on top (machine hook)'))
     it.append(W(Bp.switchboard(12), 'morgue', 'N', -4.0, 0, .1))
     it.append(prop(Bp.transformer_cage(), (20.0, BS, 95.0), 0))
-    it.append(static(Bp.cable_run([(-8.6, BS + 12.4, 98.4), (-8.6, BS + 12.4, 78.0), (-8.6, BS + 1.1, 78.0)])))   # switchboard -> machine
+    it.append(static(Bp.cable_run([(-6.6, BS + 12.4, 98.4), (-6.6, BS + 12.4, 78.0), (-6.6, BS + 7.4, 78.0)])))   # switchboard -> the machine's top (it stands x -5.9..-2.1)
     it.append(static(Bp.cable_run([(2.4, BS + 11.6, 98.6), (17.0, BS + 11.6, 98.6), (17.0, BS + 8.8, 98.6)])))     # -> the transformer
     graf('morgue', 'E', 86.0, 5.2, (8, 2.4), "DON'T OPEN\nTHE DRAWERS", 'SPRAY', 'red', 3, .14)
     # generator room

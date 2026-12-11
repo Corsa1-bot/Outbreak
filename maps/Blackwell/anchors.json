@@ -407,23 +407,6 @@
    }
   },
   {
-   "name": "Gunsmith",
-   "kind": "gunsmith",
-   "group": "Stations",
-   "pos": [
-    -60.6,
-    0.0,
-    -18.0
-   ],
-   "yaw": 270,
-   "size": [
-    1,
-    1,
-    1
-   ],
-   "attrs": {}
-  },
-  {
    "name": "BoxSpot_Altar",
    "kind": "box",
    "group": "Stations",
@@ -475,7 +458,7 @@
    "attrs": {}
   },
   {
-   "name": "CellSpawn_23",
+   "name": "CellSpawn_22",
    "kind": "zspawn",
    "group": "Spawns",
    "pos": [
@@ -494,7 +477,7 @@
    }
   },
   {
-   "name": "CellSpawn_24",
+   "name": "CellSpawn_23",
    "kind": "zspawn",
    "group": "Spawns",
    "pos": [
@@ -513,7 +496,7 @@
    }
   },
   {
-   "name": "CellSpawn_25",
+   "name": "CellSpawn_24",
    "kind": "zspawn",
    "group": "Spawns",
    "pos": [
@@ -592,6 +575,23 @@
     -20
    ],
    "yaw": 0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {}
+  },
+  {
+   "name": "Gunsmith",
+   "kind": "gunsmith",
+   "group": "Stations",
+   "pos": [
+    -60.95,
+    0.0,
+    -18.0
+   ],
+   "yaw": 270.0,
    "size": [
     1,
     1,
@@ -1037,9 +1037,9 @@
    "kind": "file",
    "group": "Stations",
    "pos": [
-    28.6,
+    24.6,
     -14.9,
-    84.0
+    88.0
    ],
    "yaw": 0.0,
    "size": [

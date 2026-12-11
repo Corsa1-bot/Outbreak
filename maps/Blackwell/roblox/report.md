@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 218 | reuse: fewer unique meshes = less memory |
-| Placed props | 402 (526 MeshParts) | under ~5k parts per area for phones |
-| Static chunks | 268 | each <= 20000 tris, <= 2048 studs |
+| Kit props | 216 | reuse: fewer unique meshes = less memory |
+| Placed props | 400 (524 MeshParts) | under ~5k parts per area for phones |
+| Static chunks | 269 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 203,454 | hard budget 230,000 (--budget) |
+| Total placed tris | 202,768 | hard budget 230,000 (--budget) |
 | Largest prop | PipeRun172_s3 (2056 tris) | <= 20000 per MeshPart |
 | Footprint | x -110..160, z -150..132 | keep under 2,048 from origin for float precision comfort |
 | Palette | Blackwell_Palette.png | <= 1024 px |
@@ -169,7 +169,6 @@
 | PartsShelf_s0 | box | 400 |
 | PartsShelf_s1 | box | 440 |
 | PartsShelf_s5 | box | 380 |
-| Pegboard_s0 | none | 300 |
 | PendantGlobe | none | 126 |
 | PendantGlobe_v2 | none | 126 |
 | PendantGlobe_v3 | none | 126 |
@@ -233,7 +232,6 @@
 | WoodChair_s6 | hull | 298 |
 | WoodChair_s7 | hull | 298 |
 | WorkLight | none | 222 |
-| Workbench | box | 354 |
 
 ## Where the triangles go (cut here first)
 

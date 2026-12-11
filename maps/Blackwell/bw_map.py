@@ -40,7 +40,7 @@ WALKS = [
     (-18.0, (-24, 52), (-24, 56.5), (-24, 99), (-10, 104)),                # morgue -> Sub-Level B (after the R15 boss: the hatch is a door hook)
     (0.0, (-4, 96), (-4, 101), (-4, 131), (8, 131), (8, 99), (8, 90)),        # theatre -> body chute -> morgue
     (0.0, (79, 40), (79, 50), (79, 90), (66, 90), (56, 84), (41, 76), (40, 60), (30, 60)),     # rear corridor -> grand descent -> generator hall -> morgue
-    (-18.0, (34, 60), (8, 60), (8, 70), (12, 78), (12, 90), (-12, 90), (-12, 70), (4, 70)),   # morgue: round the Vault Cell plinth
+    (-18.0, (34, 60), (6, 62), (6, 86), (-14, 86), (-14, 68), (4, 68)),   # morgue: round the Vault Cell plinth
     (0.0, (-2, -24), (20, -20.5), (40, -20.5), (88, -20.5), (88, -40), (88, -52)),   # hall -> grand arch -> loggia -> garden
     (0.0, (-2, -24), (26, -16), (26, 12), (60, 12), (70, 0), (100, 0), (106, 10), (130, 10), (143, 10), (152.75, 10), (152.75, -20)),  # hall -> recreation hall -> chapel
     (0.0, (-14, -20), (-14, 8), (-100, 8), (-102, -2), (-102, -20)),        # hall -> seclusion ward -> a padded cell

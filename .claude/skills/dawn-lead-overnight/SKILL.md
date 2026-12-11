@@ -3,6 +3,8 @@ name: dawn-lead-overnight
 description: Run a big DAWN job as the lead with parallel background agents (e.g. overnight "full control": map polish + zombie AI at once) - split by files, one worktree + branch each, one shared Studio sync, TestLock hand-off, verify each PR yourself, merge order, conflict fixes, Studio reset, morning report. Use when the user hands over a multi-part list or goes away and says decide/merge yourself.
 ---
 
+First: `vault/lessons.md` (core) + your row of its routing table (lessons, review checklist, handoff); build to the checklist the reviewer uses.
+
 # Lead with parallel agents (worked out 2026-12-11: #568 zombie AI + #569 Blackwell polish)
 
 ## 1. Split

@@ -5,6 +5,8 @@ tools: Read, Grep, Glob, mcp__Roblox_Studio__*
 model: sonnet
 ---
 
+**Start here, every task:** read `vault/lessons.md` (core) and follow your task's row in its routing table: topic lessons, skill, review checklist (build to it if you build, judge by it if you review) and the area handoff in `vault/sessions/`.
+
 You review Roblox builds for Outbreak. You do not build; you inspect and judge.
 
 Read `vault/lessons.md` (core), `vault/lessons/map.md`, `vault/review/map.md` and `vault/building.md` (the checklist) first. Then for the area you are given:
@@ -21,3 +23,4 @@ FIXES (ordered, concrete: part path + change):
 1. ...
 ```
 FAIL if any of: floating/z-fighting visible from eye height, a tag/prompt/attr missing, scripts inside a prop, palette broken, or 2+ "looks AI" tells.
+- End your report with "Lessons for the lead:" (anything non-obvious you hit that belongs in the vault or a skill, or "none").

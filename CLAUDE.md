@@ -1,7 +1,7 @@
 # Outbreak (Roblox, co-op zombie wave survival)
 
 ## Vault
-- **Read `vault/lessons.md` first, every task** (the core rules + a task table), then ONLY the `vault/lessons/<topic>.md` files your task's row names. Then `TASKS.md` (## Merge gate, ## Process) before any Studio work or PR.
+- **Read `vault/lessons.md` first, every task**: core rules + ONE routing table (lessons topics, skill, review checklist, handoff per area). Every agent, session and skill follows the same row, builders and reviewers alike, so quality is the same in maps, UI, guns and everything else. Then `TASKS.md` (## Merge gate, ## Process) before any Studio work or PR.
 - Every user correction: one line in the right `vault/lessons/<topic>.md` (cross-task rules in the core file) AND, if a reviewer could have caught it, a checklist line in `vault/review/<area>.md` + a line in `vault/review/log.md`, in the same turn. Subagents (playtest-reviewer, tester, builder…) read the core + their topics too.
 - Keep the vault lean: `python tools/vault/size.py` before every PR; condense whatever it flags in the same PR (see the core file).
 - A multi-step flow you had to work out (or did twice) becomes or updates a `.claude/skills/dawn-*` skill in the same PR, so the next task follows steps instead of rediscovering them.
@@ -12,13 +12,15 @@
 - Map builds pass the pre-ship gate (`vault/preship.md`) before any upload or Play review; fix findings by class, map-wide.
 - Map/visual work is done only after the `playtest-reviewer` agent PASSes it in Play (numbers first, then first-person captures of the changed area; `vault/review.md`). Add each new user complaint to `vault/review/log.md` + the matching checklist.
 
-## Split agents (save tokens)
-- You (Opus) = lead: design, architecture, tricky systems, reviewing, talking to the user.
-- Delegate to Haiku agents in `.claude/agents/`:
-  - `researcher`: web/API research, finding things in repo/vault, sound/asset searches.
-  - `builder`: fully specified simple scripts, config tables, renames/moves, asset batches.
-  - `tester`: Studio play tests + console checks.
-- Delegate only self-contained work worth >~5 tool calls; give an exact spec (files, names, behaviour). Review what comes back before reporting done. Tiny edits: do them yourself.
+## Agents, sessions, skills (quality first, then cost; user 2026-12-11)
+- You (Opus) = lead: design, architecture, tricky systems, reviewing every result, talking to the user.
+- Pick the helper in this order, the first that can do it WELL:
+  1. The linked session that built that area (`list_sessions {linked:true}`; handoffs in `vault/sessions/`): shop/menu, gunsmith, bunker/power, anim-lab, smoke checks. Message it with SendMessage.
+  2. A named agent in `.claude/agents/`: `researcher` (code/vault/web/asset lookups), `tester` (Studio Play runs, captures, numbers), `builder` (fully specified edits, data, batches), `roblox-builder` (Studio building), `playtest-reviewer` / `build-reviewer` (map + visual review), `gun-designer` (guns).
+  3. A general-purpose agent only for design-heavy multi-step work none of those does well (say why in the brief); it must still hand side jobs to the named agents.
+- A named agent's result not good enough: rerun with a sharper spec or a stronger agent. Quality beats saving tokens.
+- Delegate only self-contained work worth >~5 tool calls; give an exact spec (files, names, behaviour). Tiny edits: do them yourself.
+- Keep everything current, every task: lessons + review lines (Vault above), skills for every worked-out flow, agent files when an agent needed extra steering, and `vault/sessions/<name>.md` when a session's area changes. Old sessions: compact into their handoff, then archive.
 
 ## Code reaches Studio through Rojo
 - `src/server` → ServerScriptService.Server, `src/client` → StarterPlayer.StarterPlayerScripts.Client, `src/shared` → ReplicatedStorage.Shared.

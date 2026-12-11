@@ -154,10 +154,11 @@ end
 
 -- ── the offer card ───────────────────────────────────────────────────────────────────────────────────────────
 local offer, offerColour = card(0, OFFER_W, GOLD, "MiniOffer")
--- the case: a dark foam bed with a lid rim, the item lying in it
-local case = new("Frame", { Name = "Case", Position = UDim2.fromOffset(14, 56), Size = UDim2.fromOffset(OFFER_W - 28, 100), BackgroundColor3 = rgb(24, 22, 20), BorderSizePixel = 0, ZIndex = 2, Parent = offer }, {
-	new("UIStroke", { Color = rgb(96, 86, 66), Thickness = 3 }),
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(74, 68, 58), rgb(30, 28, 25)) }),
+-- the case: a see-through warm foam bed with a lid rim, the item lying in it (no black box: user 2026-12-11; a
+-- UIGradient multiplies BackgroundColor3, so the fill is white and the gradient carries the colour)
+local case = new("Frame", { Name = "Case", Position = UDim2.fromOffset(14, 56), Size = UDim2.fromOffset(OFFER_W - 28, 100), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 2, Parent = offer }, {
+	new("UIStroke", { Color = rgb(150, 132, 92), Thickness = 2, Transparency = 0.25 }),
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(140, 122, 86), rgb(86, 74, 52)) }),
 })
 for i = 0, 1 do
 	-- the latches
@@ -223,7 +224,8 @@ local function pickOffer(set)
 		if e.Item then
 			for _, it in Shop.Starters do
 				if it.Key == e.Item then
-					local own = set[it.Key] == true or it.Price == 0
+					-- admins own everything by default: they see it unbought, as players do (user 2026-12-11)
+					local own = (set[it.Key] == true or it.Price == 0) and not player:GetAttribute("Admin")
 					local skin = own and player:GetAttribute("Skin_" .. it.Key) or nil -- (yours: in your skin)
 					return {
 						id = "Item:" .. it.Key .. "|" .. tostring(skin), name = it.Name, tag = e.Tag or "NEW", model = it.Key, skin = skin, price = it.Price, own = own,
@@ -299,7 +301,7 @@ local function draw()
 end
 draw()
 player.AttributeChanged:Connect(function(a)
-	if a == "Owned" or a == "FreeDay" or string.sub(a, 1, 5) == "Skin_" then
+	if a == "Owned" or a == "FreeDay" or a == "Admin" or string.sub(a, 1, 5) == "Skin_" then
 		draw()
 	end
 end)

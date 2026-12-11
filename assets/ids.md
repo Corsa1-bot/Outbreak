@@ -141,3 +141,4 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - 2026-12-11 HeadTick (headshot flesh hit, Freesound 511194 Pablobd CC0; group): 94791099802414
 - 2026-12-11 ZombieDeath (own layers, free sources) 137658665786879 82588076821159 109194028153437 99421857129471; BodyHit (tiny) 120804505585567 71568018329765 84628359922947
 - 2026-12-11 Mini shop Karambit card background (user's riveted armour plate, 1408x704): 75305623386534 (assets/ui/karambit_plate.png)
+- 2026-12-11 Mini shop Karambit card background v2 (user's open supply crate, 1408x704, live): 93644979111480 (assets/ui/karambit_crate.png)

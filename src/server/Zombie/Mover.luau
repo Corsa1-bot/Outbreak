@@ -293,10 +293,19 @@ local function step(dt: number)
 		if m.direct or not way then
 			aim = flatten(m.goal)
 		else
-			-- passed a corner: within reach of it, or beyond it along the next leg
+			-- passed a corner: within reach of it, or beyond it along the next leg AND with a clear straight walk to the
+			-- next point (Blackwell review 2026-12-11: at a 180-degree stair landing a crowd shoved zombies "past" the
+			-- corner on the flat check, and they then walked into the balustrade at the next waypoint for 25 s)
+			local stand
 			while m.index < #way do
 				local at, nextAt = flatten(way[m.index].Position), flatten(way[m.index + 1].Position)
-				if (pos - at).Magnitude < 1.4 or (pos - at):Dot(nextAt - at) > 0 and (pos - at).Magnitude < 3 then
+				local reached = (pos - at).Magnitude < 1.4
+				local beyond = not reached and (pos - at):Dot(nextAt - at) > 0 and (pos - at).Magnitude < 3
+				if beyond then
+					stand = stand or math.max(hum.HipHeight + root.Size.Y / 2, 1)
+					beyond = clear(root.Position, way[m.index + 1].Position + Vector3.new(0, stand, 0), stand, m.radius)
+				end
+				if reached or beyond then
 					m.index += 1
 				else
 					break

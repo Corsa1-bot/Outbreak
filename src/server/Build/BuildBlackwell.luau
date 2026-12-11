@@ -401,7 +401,7 @@ function Build.build()
 	end
 	boxOver("ShaftBox", CFrame.new(0, 20, -1), Vector3.new(10.6, 40, 13)) -- x ±5.3 (the visible shaft + car), z -7.5..5.5
 	boxOver("ShaftCarPiece", CFrame.new(6.25, 3, 1), Vector3.new(1.9, 6, 2)) -- the one car piece out at x 7.1
-	boxOver("ShaftGap", CFrame.new(8.95, 4, -1), Vector3.new(3.3, 8, 3))
+	boxOver("ShaftGap", CFrame.new(7.95, 4, -1), Vector3.new(5.3, 8, 3)) -- x 5.3..10.6: no slot left beside ShaftBox
 	for _, m in root:GetDescendants() do
 		if m:IsA("Model") and m.Name:match("^CageBay_s%d+$") then
 			local cf, size = m:GetBoundingBox()

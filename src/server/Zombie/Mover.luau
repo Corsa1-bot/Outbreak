@@ -170,12 +170,18 @@ function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent
 			if not way then
 				return
 			end
-			-- join it where we are now, never behind: the first leg we haven't already passed
+			-- join it where we are now, never behind: the first leg we haven't already passed. Stop at the first leg NOT
+			-- passed, and only skip ahead to a point we can walk straight to (Blackwell review 2026-12-11: on a 180-degree
+			-- stair the two flights run side by side, so a zombie on one flight "passed" the landing leg on the flat check
+			-- and joined at a return-flight point through the balustrade, stuck up to 25 s)
 			local pos, i = flatten(root.Position), 1
+			local stand = math.max(hum.HipHeight + root.Size.Y / 2, 1)
 			for k = 1, math.min(#way - 1, 5) do
 				local a, b = flatten(way[k].Position), flatten(way[k + 1].Position)
-				if (pos - a):Dot(b - a) > 0 then
+				if (pos - a):Dot(b - a) > 0 and clear(root.Position, way[k + 1].Position + Vector3.new(0, stand, 0), stand, m.radius) then
 					i = k + 1
+				else
+					break
 				end
 			end
 			m.way, m.index, m.aim = way, i, nil

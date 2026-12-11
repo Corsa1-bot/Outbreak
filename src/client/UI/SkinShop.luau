@@ -273,8 +273,15 @@ local function at(g: GuiObject, ax: number, ay: number): UDim2
 	return UDim2.fromScale(rel.X, rel.Y)
 end
 
-local function stamp(card: GuiObject, text: string)
-	local W = math.min(card.Size.X.Offset * 0.66, 440)
+-- ── ACQUIRED stays on what you own (user 2026-12-11: "keep it on when a player owns a bundle etc"): stamps[card] is
+-- the card's stamp (or "incoming" while the purchase one is on its way); ownable[card] marks the cards whose refresh
+-- calls ownedStamp, so their purchase stamp stays instead of fading.
+local stamps, ownable = {}, {}
+local stampArea = {} -- [card] = width of the art area left of its strips (offer cards): the stamp goes there, not on the list
+
+local function stamp(card: GuiObject, text: string, still: boolean?)
+	local area = stampArea[card]
+	local W = math.min(if area then area * 0.78 else card.Size.X.Offset * 0.66, 440)
 	local H = math.floor(W * 0.36)
 	-- (plain frames, each faded on its own: a CanvasGroup here never drew)
 	local fades = {} -- { object, property, solid value }
@@ -284,9 +291,17 @@ local function stamp(card: GuiObject, text: string)
 		return obj
 	end
 	local box = new("Frame", {
-		Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.44), Size = UDim2.fromOffset(W, H),
+		Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5), Position = if area then UDim2.new(0, area / 2, 0.56, 0) else UDim2.fromScale(0.5, 0.44), Size = UDim2.fromOffset(W, H),
 		Rotation = -10 + math.random() * 5, BackgroundColor3 = INK, BorderSizePixel = 0, ZIndex = 20, Parent = card,
 	})
+	local keep = text == "ACQUIRED" and ownable[card]
+	if keep then
+		local old = stamps[card]
+		if typeof(old) == "Instance" then
+			old:Destroy()
+		end
+		stamps[card] = box
+	end
 	ink(box, "BackgroundTransparency", 0.9)
 	local sc = new("UIScale", { Scale = 2.3, Parent = box })
 	ink(new("UIStroke", { Color = INK, Thickness = 7, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = box }), "Transparency", 0.05)
@@ -300,6 +315,13 @@ local function stamp(card: GuiObject, text: string)
 			Position = UDim2.fromScale(math.random() * 0.95, math.random() * 0.9), Size = UDim2.fromOffset(math.random(3, 10), math.random(2, 5)), Rotation = math.random(0, 90),
 			BackgroundColor3 = CARD_BG, BorderSizePixel = 0, ZIndex = 22, Parent = box,
 		}), "BackgroundTransparency", 0.1)
+	end
+	if still then
+		sc.Scale = 1
+		for _, f in fades do
+			f[1][f[2]] = f[3]
+		end
+		return box
 	end
 	local hit = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	TweenService:Create(sc, hit, { Scale = 1 }):Play()
@@ -321,7 +343,7 @@ local function stamp(card: GuiObject, text: string)
 			local a = math.random() * math.pi * 2
 			local d = Vector2.new(math.cos(a), math.sin(a))
 			local f = new("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, d.X * W * 0.42, 0.44, d.Y * H * 0.5), Size = UDim2.fromOffset(math.random(4, 9), math.random(4, 9)),
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = box.Position + UDim2.fromOffset(d.X * W * 0.42, d.Y * H * 0.5), Size = UDim2.fromOffset(math.random(4, 9), math.random(4, 9)),
 				Rotation = math.random(0, 90), BackgroundColor3 = INK, BorderSizePixel = 0, ZIndex = 19, Parent = card,
 			})
 			local go = TweenInfo.new(0.4 + math.random() * 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -329,18 +351,43 @@ local function stamp(card: GuiObject, text: string)
 			task.delay(0.7, f.Destroy, f)
 		end
 	end)
-	task.delay(1.9, function()
-		for _, f in fades do
-			TweenService:Create(f[1], TweenInfo.new(0.6), { [f[2]] = 1 }):Play()
+	if not keep then
+		task.delay(1.9, function()
+			for _, f in fades do
+				TweenService:Create(f[1], TweenInfo.new(0.6), { [f[2]] = 1 }):Play()
+			end
+			task.delay(0.6, box.Destroy, box)
+		end)
+	end
+	return box
+end
+
+-- a card's refresh: the stamp on while owned (put on still; the purchase moment slams its own on instead)
+local function ownedStamp(card: GuiObject, own: boolean)
+	ownable[card] = true
+	local cur = stamps[card]
+	if own and not cur then
+		stamp(card, "ACQUIRED", true)
+	elseif not own and cur then
+		if typeof(cur) == "Instance" then
+			cur:Destroy()
 		end
-		task.delay(0.6, box.Destroy, box)
-	end)
+		stamps[card] = nil
+	end
 end
 
 local function purchaseMoment(p)
 	local card = p.card
 	if not card.Parent then
 		return
+	end
+	if p.stamp == "ACQUIRED" and ownable[card] then
+		-- (hold the slot so the refresh doesn't put a still one on first)
+		local old = stamps[card]
+		if typeof(old) == "Instance" then
+			old:Destroy()
+		end
+		stamps[card] = "incoming"
 	end
 	local wait = 0
 	if p.kind == "topup" then
@@ -681,6 +728,7 @@ local function offer(parent, o)
 	backdrop(card, o.color, o.image, size)
 
 	local stripX = w - st.pad - st.stripW
+	stampArea[card] = stripX
 	local artPos = if o.kind == "Hero" then UDim2.fromOffset(w * 0.2, 8) else UDim2.fromOffset(16, 86)
 	local artSize = if o.kind == "Hero" then UDim2.fromOffset(stripX - w * 0.2 - 10, h - 16) else UDim2.fromOffset(stripX - 30, h - 96 - (o.artBottom or 0))
 	local rec = { card = card, stroke = stroke, picture = picture, w = w, h = h, st = st }
@@ -1018,6 +1066,7 @@ local function bundleCard(row, b, kind: string, order: number)
 	cards[b.Key] = rec
 	table.insert(refresh, function(set)
 		local own = ownsAll(b, set)
+		ownedStamp(rec.card, own)
 		local pct = Market.salePct(b)
 		local gone = os.time() > b.Until
 		rec.tag.Text = b.Tag or ("ENDS IN " .. timeLeft(b.Until))
@@ -1060,6 +1109,7 @@ local function itemCard(row, e, kind: string, order: number)
 	})
 	table.insert(refresh, function(set)
 		local own = set[it.Key] == true
+		ownedStamp(rec.card, own)
 		rec.set(if own then "OWNED" else commas(it.Price), not own, if own then nil else "cash")
 	end)
 	return rec.card
@@ -1294,6 +1344,7 @@ do
 		end)
 		table.insert(refresh, function(setO, credits)
 			local owned = g.Credits == 0 or setO["Glove:" .. g.Key] == true
+			ownedStamp(card, g.Credits ~= 0 and owned) -- (not on the free starter gloves)
 			local worn = (player:GetAttribute("Gloves") or Market.DefaultGlove) == g.Key
 			if worn then
 				set("WEARING", false)
@@ -1356,6 +1407,7 @@ do
 			})
 			table.insert(refresh, function()
 				local own = player:GetAttribute("PassPremium") == true
+				ownedStamp(rec.card, own)
 				rec.tag.Text = "ENDS IN " .. timeLeft(P.Until)
 				local tier = Market.passTier(player:GetAttribute("PassXP") or 0)
 				rec.strips[4].main.Text = "YOUR TIER  " .. tier .. " / " .. #P.Tiers
@@ -1373,6 +1425,7 @@ do
 			})
 			table.insert(refresh, function()
 				local own = player:GetAttribute("XPPass") == true
+				ownedStamp(rec.card, own)
 				rec.set(if own then "OWNED" else tostring(Market.XPPass.Robux), not own, if own then nil else "robux")
 			end)
 		end },

@@ -226,19 +226,40 @@ local function findPath(m, from: Vector3, goal: Vector3)
 		return m.narrow
 	end
 	-- (Last Stop motel, measured 2026-12-11: the 1.8 agent had NoPath up either stair, so the old fallback below sent
-	-- the whole horde to the floor right under a player on the walkway.) The narrow agent goes first for a while once it
-	-- was the only one that found the way, so a chase up there costs one path a plan, not two.
-	local first, second = path, nil
-	if os.clock() < (m.narrowUntil or 0) then
-		first, second = narrow(), path
-	end
-	local way = run(first, from, goal)
+	-- the whole horde to the floor right under a player on the walkway.) The narrow agent finds the stairs, but on open
+	-- ground it also threads gaps no body fits (it led through the drive-in's concession stand), so it only keeps the
+	-- part from its first flight on: the way to that flight's foot is the shared agent's. Once only the narrow one found
+	-- the way it goes first for a while, so a chase up there costs two paths a plan, not three.
+	local narrowFirst = os.clock() < (m.narrowUntil or 0)
+	local way = not narrowFirst and run(path, from, goal)
 	if way then
-		return way, false, first ~= path
+		return way, false, false
 	end
-	way = run(second or narrow(), from, goal)
+	way = run(narrow(), from, goal)
 	if way then
-		return way, false, second == nil
+		local e = nil
+		for i = 1, #way - 1 do
+			if sloped(way[i].Position, way[i + 1].Position) then
+				e = i
+				break
+			end
+		end
+		local head = e and e > 2 and run(path, from, way[e].Position)
+		if head then
+			for i = e + 1, #way do
+				table.insert(head, way[i])
+			end
+			return head, false, true
+		end
+		-- no flight on it while the narrow agent went first: the shared agent's own path, if it has one
+		local shared = not e and narrowFirst and run(path, from, goal)
+		return shared or way, false, not shared
+	end
+	if narrowFirst then
+		way = run(path, from, goal)
+		if way then
+			return way, false, false
+		end
 	end
 	-- pressed up against furniture we are off the navmesh: start from a step to the side
 	local spin = math.random() * 360
@@ -265,7 +286,7 @@ local function findPath(m, from: Vector3, goal: Vector3)
 			end
 			local at = goal + CFrame.Angles(0, math.rad(spot[2]), 0) * back * spot[1]
 			local floor = workspace:Raycast(Vector3.new(at.X, y, at.Z), Vector3.new(0, -12, 0), params)
-			way = floor and run(narrow(), from, floor.Position)
+			way = floor and run(h == 1 and #heights == 2 and narrow() or path, from, floor.Position)
 			if way then
 				return way, true, false
 			end

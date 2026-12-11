@@ -354,9 +354,6 @@ return {
 	-- user 2026-12-11: every ringing ding was "too high pitched"; wants a wet flesh "brain scatter" hit. Freesound 511194 "Headshot.wav" by Pablobd, CC0 (the user's reference sound)
 	HeadTick = { Id = 94791099802414, Volume = 0.55, Pitch = 1, Vary = 0.03, VolVary = 0.08, Group = "UI" },
 	-- combat feel (user 2026-12-11 picks, PSE, envelopes checked in Play: one clean hit each)
-	-- every zombie kill: an anvil clink that rings (Anvil Hits Ringing Metal Clinks 6, peak at once, gone by 0.4 s);
-	-- UI/Hitmarker caps it: one per 0.07 s, quieter in a burst, a pitch step per kill in a streak
-	ZombieKill = { Id = 9113133597, Volume = 0.32, Pitch = 1, Vary = 0.02, Length = 0.7, Group = "UI" },
 	-- you get hit: a muted cloth/body thump (Soccer Ball Tackle 4; onset at 0.15 s), no groan (UI/HurtArrow)
 	PlayerHit = { Id = 9119330371, StartAt = 0.15, Volume = 0.7, Pitch = 1, Vary = 0.03, VolVary = 0.1, Length = 0.5 },
 	-- upgrade cards (UI/RoundFlow) + Vault Cell cards (UI/VaultCards): select = RBLX UI Purchase (user pick B),

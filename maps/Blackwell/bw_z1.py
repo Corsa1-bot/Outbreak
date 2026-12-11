@@ -30,14 +30,15 @@ def build():
         it.append(static(fn()))
     for i, (w, c, wd, s, h) in enumerate(H.DOORS):           # leaves sit inside the wall reveal (z -0.6 .. -0.35 from the face)
         if wd > 10: continue                                  # the grand arch has its own iron gate (bw_v2)
+        if i: continue                                        # only the boarded front door keeps leaves (Build drops the rest)
         it.append(Item(leaves(w, c - wd / 2, c + wd / 2, s, h, i), 'door', on_wall(w, c, s, -1.0), (0, YAW[w], 0)))
     it.append(Item(HP.door_boards(), 'door', on_wall('S', 0, 0, .05), (0, YAW['S'], 0), 'front doors'))
     it.append(prop(HP.front_desk(), (-24.5, 0, -6), -90))
     it.append(wall(HP.pigeonholes(), on_wall('W', -6.5, 0, WALL_OFF), 'W'))
-    it.append(wall(HP.wall_clock(), on_wall('E', 4, 5.6, .12), 'E'))
+    it.append(wall(HP.wall_clock(), on_wall('E', 4, 5.6, .225), 'E'))
     for k, z in enumerate((-4,)):
         it.append(prop(HP.bench(k), (30.5, 0, z), 90))
-    it.append(loose(HP.bench(5), (21.5, 0, -1.5), (-84, 120, 0), 'toppled bench, on its back'))
+    it.append(loose(HP.bench(5), (21.5, 0, -1.5), (84, 120, 0), 'toppled bench, on its back'))
     it.append(prop(HP.wheelchair(1), (17, 0, -12), 150))
     for a in (-21, -11, 11, 21):
         it.append(wall(HP.radiator(10), on_wall('S', a, 0, WALL_OFF), 'S'))   # stands on its feet off the skirting, like a real one
@@ -50,7 +51,7 @@ def build():
 
 LIGHTS = [('amber', H.wp(w, a, y + 1.2, 1.4)) for (w, a, y) in LAMPS]
 MOON = [((0, 52, H.ZB + 30), (0, 0, -4), 70000, 40)]
-SHOTS = {'spawn': ((-2, 5.5, -26), (0, 8, 4)), 'close': ((-12, 5.5, -11), (0, 3.5, 0)),
+SHOTS = {'pit': ((7, 4.5, -11), (1, 0, -2)), 'spawn': ((-2, 5.5, -26), (0, 8, 4)), 'close': ((-12, 5.5, -11), (0, 3.5, 0)),
          'desk': ((-12, 5.5, -12), (-26, 4, 2)), 'stair': ((-14, 5.5, 4), (0, 10, 26)), 'stair2': ((8, 5.5, -2), (16, 8, 14)),
          'top': ((-20, H.F2 + 5.5, 6), (0, 10, 24)), 'gallery': ((-26, 21.5, -25), (5, 9, 14)),
          'benches': ((6, 5.5, -26), (28, 3, -8)), 'broken': ((14, H.F2 + 5.5, -8), (30, 22, 12))}

@@ -35,9 +35,11 @@ ROOMS = [
     ('descent', 72,    86,    48,    96,   BS,   32,   'descent', 'Z8', 'Grand descent'),
     ('gen',     36,    72,    48,    96,   BS,   12,   'gen',     'Z8', 'Generator hall'),
     ('morgue', -36,    36,    48,   100,   BS,   13,   'morgue',  'Z8', 'Morgue'),
-    ('chA',     -4,     4,   100,   126, (0, -9), 9,   'tunnel',  'Z8', 'Body chute'),
-    ('chL',     -4,    12,   126,   136,   -9,    9,   'tunnel',  'Z8', 'Body chute'),
-    ('chB',      4,    12,   100,   126, (-18, -9), 9, 'tunnel',  'Z8', 'Body chute'),
+    # the chute: two 12-wide ramps (9.5 clear, 10 tall; they were 8 wide = 5.5 clear: user 2026-12-11 'corridors not
+    # wide/high enough') joined by a landing passage
+    ('chA',    -10,     2,   100,   126, (0, -10), 10, 'tunnel',  'Z8', 'Body chute'),
+    ('chL',    -10,    14,   126,   138,  -10,   10,  'tunnel',  'Z8', 'Body chute'),
+    ('chB',      2,    14,   100,   126, (-18, -10), 10, 'tunnel', 'Z8', 'Body chute'),
     ('subb',   -40,    40,    48,   122,   SB,   24,   'subb',    'Z9', 'Sub-Level B'),
 ]
 ROOM = {r[0]: r for r in ROOMS}
@@ -50,20 +52,20 @@ DW, DH = 8.0, 9.5                       # wing doors: Last Stop's double doors (
 DOORS = [
     (0, -32, 8, F1, 11, 'front'),
     (36, -20.5, 12, F1, 12, 'door'),                                         # THE GRAND ARCH: hall -> sun loggia + garden
-    (-36, -22, 6, F1, 10, 'open'), (-36, 8, DW, F1, DH, 'door'), (36, 12, DW, F1, DH, 'door'),
+    (-36, -22.5, 7, F1, 10, 'open'), (-36, 8, DW, F1, DH, 'door'), (36, 12, DW, F1, DH, 'door'),
     (-26, 36, DW, F1, DH, 'debris'), (26, 36, DW, F1, DH, 'debris'),
 ] + [(x, -36, 10, F1, 11, 'open') for x in (56, 72, 88, 104, 120)] + [          # loggia arcade onto the garden
     (88, -10, DW, F1, DH, 'door'), (140, 10, 10, F1, 11, 'open'), (64, 36, DW, F1, DH, 'door'),
     (54, 48, 10, F1, 11, 'open'), (79, 48, DW, F1, DH, 'door'),             # laundry; the grand descent (Z8 buy)
-    (-20, 48, 8, F1, 10, 'open'), (20, 48, 8, F1, 10, 'open'), (-43, 48, 6, F1, 10, 'open'),
-    (-71, 48, DW, F1, DH, 'chain'), (-36, 86, 6, F1, 10, 'open'), (0, 100, 6, F1, 9, 'debris'),
+    (-20, 48, 8, F1, 10, 'open'), (20, 48, 8, F1, 10, 'open'), (-43, 48, 8, F1, 10, 'open'),
+    (-71, 48, DW, F1, DH, 'chain'), (-36, 86, 8, F1, 10, 'open'), (-4, 100, 7, F1, 9.5, 'debris'),
     (-68, 36, DW, F1, DH, 'door'), (-49, -4, DW, F1, DH, 'door'),
-] + [(-102 + 16 * i, -4, 4, F1, 8, 'cell') for i in range(3)] + [
+] + [(-102 + 16 * i, -4, 6, F1, 9, 'cell') for i in range(3)] + [
     # Floor 2
     (36, -6, DW, F2, DH, 'door'), (-26, 36, DW, F2, DH, 'door'), (26, 36, DW, F2, DH, 'door'), (0, -32, 6, F2, 10, 'door'),
     (60, 48, 10, F2, 11, 'open'), (-55, 48, DW, F2, DH, 'door'),
     # basement
-    (36, 60, 10, BS, 10, 'open'), (72, 90, 8, BS, 10, 'open'), (8, 100, 6, BS, 8, 'open'), (0, 126, 6, -9, 8, 'open'), (8, 126, 6, -9, 8, 'open'),
+    (36, 60, 10, BS, 10, 'open'), (72, 90, 8, BS, 10, 'open'), (8, 100, 8, BS, 9.5, 'open'), (-4, 126, 8, -10, 9.5, 'open'), (8, 126, 8, -10, 9.5, 'open'),
 ]
 
 # Explicit windows: (x, z, width, sill above floor, head above floor, floor y, kind). zwin = zombie window (boarded
@@ -87,12 +89,12 @@ ROOFS = [
     (36, 86, 48, 84, 32, 10, 'hip'), (72, 86, 84, 96, 16, 0, 'flat'), (140, 170, -36, 48, 32, 16, 'gable_z'),
     (-36, 36, 48, 100, 32, 12, 'hip'), (-110, -36, -32, 36, 16, 8, 'hip'),
     (-110, -62, 48, 100, 30, 12, 'hip'), (-62, -36, 48, 72, 32, 8, 'hip'), (-62, -36, 72, 100, 16, 6, 'hip'),
-    (-12, 12, -46, -32, 30, 8, 'gable_z'), (-5, 13, 100, 126, 9.5, 0, 'flat'),
+    (-12, 12, -46, -32, 30, 8, 'gable_z'), (-11, 15, 100, 126, 11.9, 0, 'flat'),
 ]
 NOWIN = {('chapel', 'E'): (18, 50), ('chapel', 'W'): (-99, 99), ('theatre', 'S'): (-99, 99), ('loggia', 'S'): (-99, 99)}
 GARDEN = (36, 140, -92, -36)          # walled airing court (wall centre-lines), opening off the loggia arcade
 GROUND = (-180, 230, -170, 180)
-GROUND_HOLES = [(-4, 4, 100, 126), (-4, 12, 126, 134), (72, 86, 48, 96)]       # the chute tops that rise to the surface
+GROUND_HOLES = [(-10, 2, 100, 126), (-10, 14, 126, 136), (72, 86, 48, 96)]       # the chute tops that rise to the surface
 
 
 def yfloor(r, z=None):

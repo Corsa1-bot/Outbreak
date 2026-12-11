@@ -342,11 +342,28 @@ def fireplace():
 
 
 def armchair(seed=0):
-    P = Prop('Armchair_s%d' % seed); rng = random.Random(seed); c = CANV(.42 + rng.uniform(-.06, .06), seed)
-    bx(P, (3.0, 1.0, 2.8), (0, 1.0, 0), c, .25); bx(P, (2.4, .5, 2.4), (0, 1.75, -.1), c, .2)
-    bx(P, (3.0, 2.6, .7), (0, 2.0, 1.1), c, .3, (8, 0, 0))
-    for x in (-1.3, 1.3): bx(P, (.6, 1.4, 2.6), (x, 1.6, 0), c, .25)
-    legs4(P, 2.8, 2.6, .5, .1, OAK(.3))
+    """day-room wingback armchair (r9 detail pass): turned front legs + square back legs on a plinth rail, a loose seat
+    cushion with a piped edge, rolled arms with scroll fronts, a buttoned back, wings, a worn darker seat"""
+    P = Prop('Armchair_s%d' % seed); rng = random.Random(seed); b = .42 + rng.uniform(-.06, .06)
+    c, cd = CANV(b, seed), CANV(b - .08, seed)
+    for sx in (-1, 1):
+        P.add(at(lathe([(.12, 0), (.16, .12), (.12, .3), (.15, .45), (.11, .6)], 6), (sx * 1.2, 0, -1.05)), OAK(.3))   # turned front legs
+        bx(P, (.22, .6, .22), (sx * 1.2, .3, 1.1), OAK(.28), 0)
+    bx(P, (3.0, .35, 2.7), (0, .78, 0), OAK(.32), 0)                                                        # plinth rail
+    bx(P, (2.9, .75, 2.6), (0, 1.3, .05), c, .2)                                                            # seat base
+    bx(P, (2.2, .42, 2.0), (0, 1.88, -.22), cd, .18)                                                        # loose cushion
+    bx(P, (2.24, .06, .06), (0, 1.88, -1.23), c, 0)                                                         # piping
+    for sx in (-1, 1):                                                                                      # arms: panel + roll + scroll
+        bx(P, (.45, 1.2, 2.5), (sx * 1.3, 1.9, 0), c, .15)
+        P.add(at(cyl(.32, 2.6, 8, 0, None, -1.3), (sx * 1.35, 2.55, -.05), (90, 0, 0)), c)
+        P.add(at(cyl(.36, .1, 8), (sx * 1.35, 2.55, -1.35), (90, 0, 0)), cd)
+        P.add(at(cyl(.2, .04, 6), (sx * 1.35, 2.55, -1.42), (90, 0, 0)), OAK(.36))
+    P.add(hull([V(x, y, z) for x in (-1.15, 1.15) for (y, z) in ((1.6, 1.0), (1.6, 1.4), (4.6, 1.25), (4.7, 1.7))]), c)   # raked back
+    P.add(hull([V(x, y, z) for x in (-1.0, 1.0) for (y, z) in ((2.1, .85), (2.1, 1.05), (4.2, 1.0), (4.3, 1.25))]), cd)  # back cushion
+    for x in (-.55, .55):
+        for y in (2.9, 3.7): P.add(at(cyl(.06, .05, 5), (x, y, 1.02 + (y - 2.1) * .07 - .06), (-82, 0, 0)), OAK(.2))   # buttons
+    for sx in (-1, 1):                                                                                      # wings
+        P.add(hull([V(sx * x, y, z) for x in (1.1, 1.45) for (y, z) in ((2.9, .2), (3.6, -.1), (4.5, .6), (4.6, 1.6), (2.9, 1.5))]), c)
     return P
 
 
@@ -360,10 +377,18 @@ def card_table(seed=0):
 
 
 def wood_chair(seed=0, fallen=False):
-    P = Prop('WoodChair_s%d' % seed)
-    bx(P, (1.6, .2, 1.6), (0, 1.8, 0), OAK(.42, seed)); legs4(P, 1.5, 1.5, 1.75, .08, OAK(.34), .1)
-    for x in (-.65, .65): bx(P, (.14, 2.0, .14), (x, 2.8, .7), OAK(.36))
-    bx(P, (1.5, .5, .1), (0, 3.5, .72), OAK(.46)); bx(P, (1.3, .2, .08), (0, 2.6, .72), OAK(.4))
+    """institution chair (r9 detail pass): turned legs with rings, an H stretcher, a dished seat with a rounded front,
+    back posts rising from the back legs, a curved top rail and three spindles"""
+    P = Prop('WoodChair_s%d' % seed); o = OAK(.42, seed); od = OAK(.34, seed)
+    for sx in (-1, 1):
+        P.add(at(lathe([(.08, 0), (.09, .1), (.07, .5), (.1, .62), (.07, .75), (.075, 1.7)], 5), (sx * .62, 0, -.6)), od)   # front legs
+        P.add(at(lathe([(.08, 0), (.07, 1.7), (.075, 2.0), (.06, 3.5), (.08, 3.6)], 5), (sx * .62, 0, .62)), od)           # back leg + post
+        P.add(tube([V(sx * .62, .55, -.6), V(sx * .62, .55, .62)], .045, 4, True, True), od)                                 # side stretchers
+    P.add(tube([V(-.62, .7, 0), V(.62, .7, 0)], .045, 4, True, True), od)                                                    # H cross
+    P.add(at(cyl(.85, .16, 10, 0, .8), (0, 1.7, 0)), o)                                                                      # dished seat
+    bx(P, (1.62, .16, 1.4), (0, 1.78, .12), o, 0)
+    P.add(tube([V(-.66, 3.3, .66), V(-.3, 3.42, .74), V(.3, 3.42, .74), V(.66, 3.3, .66)], [.11, .12, .12, .11], 5, True, True, flat=(1.0, 1.9)), o)   # top rail
+    for x in (-.3, 0, .3): P.add(tube([V(x, 1.86, .66), V(x, 3.2, .73)], .04, 4, True, True), od)                            # spindles
     return P
 
 
@@ -379,7 +404,10 @@ def old_tv():
 
 def upright_piano():
     P = Prop('UprightPiano')
-    bx(P, (5.0, 4.4, 2.0), (0, 2.6, .3), OAK(.22), .08); bx(P, (5.0, .25, 1.0), (0, 2.6, -1.1), OAK(.28))
+    bx(P, (5.0, 4.8, 2.0), (0, 2.4, .3), OAK(.22), .08); bx(P, (5.0, .25, 1.0), (0, 2.6, -1.1), OAK(.28))   # case down to the floor (it hung .4 up on the front legs)
+    bx(P, (4.6, .5, .1), (0, .25, -.72), OAK(.16)); bx(P, (5.1, .14, .1), (0, .55, -.74), OAK(.3))      # kick board + its moulding
+    for x in (-.45, 0, .45): bx(P, (.22, .06, .5), (x, .7, -.9), BRASS(.55)); bx(P, (.12, .3, .12), (x, .55, -.72), IRON(.2))   # three pedals
+    for x in (-2.1, 2.1): P.add(at(cyl(.05, .5, 5), (x, 3.9, -.75), (60, 0, 0)), BRASS(.5)); P.add(at(cyl(.18, .08, 6), (x, 4.1, -1.0)), BRASS(.55))   # candle sconces
     for i in range(36): bx(P, (.12, .08, .7), (-2.2 + i * .126, 2.78, -1.1), PAPER(.86) if i % 7 not in (1, 3, 5) else PAPER(.84))
     for i in range(25): bx(P, (.07, .1, .4), (-2.1 + i * .175, 2.85, -.95), IRON(.15))
     bx(P, (5.2, .3, 2.2), (0, 4.9, .3), OAK(.3)); bx(P, (1.6, .12, .5), (0, 3.3, -.75), OAK(.32), 0, (-70, 0, 0))

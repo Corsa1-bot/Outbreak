@@ -22,7 +22,7 @@ local GHOST = { Transparency = 1, CanCollide = false, CanQuery = false, CanTouch
 local OLD_BLOCKERS = { "^Rubble", "^DoorBoards", "^CellGate" }
 local KIND = { door = "Door", chain = "Door", debris = "Debris" }
 -- painted words: never red (no blood look); the rest map to the house spray colours
-local PAINT = { white = "#d9d9d0", red = "#c98a3c", yellow = "#e0b43a", chalk = "#e6e2d6", black = "#26241f" }
+local PAINT = { white = "#d9d9d0", red = "#c98a3c", yellow = "#e0b43a", chalk = "#e6e2d6", black = "#26241f", blue = "#5696b0" }
 -- zones without a window get ground spawns (zombies come over the garden wall, up the back stairs, out of the chute)
 local GROUND_SPAWNS = {
 	{ 2, Vector3.new(50, 0, -86) }, { 2, Vector3.new(128, 0, -86) },
@@ -204,6 +204,74 @@ local function hingePivot(leaf: Model, cf: CFrame)
 	leaf:SetAttribute("Free", -s * w)
 end
 
+-- The way to the Vault Cell (user 2026-12-11: "create more of a pathway toward the vault, right now it's pot luck"):
+-- a hospital wayfinding line painted on the floor, spawn -> round the reception desk -> the hall's north-west door ->
+-- the rear corridor west -> the suite's chained door -> the plinth, with arrow chevrons along it and a bar across each
+-- doorway. Worn paint (a slight gap every few studs, a little transparency), never glowing; the stencilled
+-- "VAULT CELL" signs + battery lamps at the decision points are map anchors (bw_zones.vault_way).
+local WAY = {
+	Vector3.new(-3, 0, -20), Vector3.new(-18, 0, -20), Vector3.new(-18, 0, 10), Vector3.new(-26, 0, 10),
+	Vector3.new(-26, 0, 42), Vector3.new(-71, 0, 42), Vector3.new(-71, 0, 74), Vector3.new(-77.6, 0, 74),
+}
+local WAY_COLOUR = Color3.fromRGB(86, 150, 176) -- worn hospital blue (the stencils use the same paint)
+local WAY_DOORS = { Vector3.new(-26, 0, 36), Vector3.new(-71, 0, 48) } -- threshold bars across these openings
+
+local function paintWay(decals: Folder, structure: Instance)
+	local folder = Instance.new("Folder")
+	folder.Name = "VaultWay"
+	local rng = Random.new(11)
+	local function floorY(x: number, z: number, y: number): number
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Include
+		rp.FilterDescendantsInstances = { structure }
+		rp.RespectCanCollide = true
+		local hit = workspace:Raycast(Vector3.new(x, y + 3, z), Vector3.new(0, -6, 0), rp)
+		return hit and hit.Position.Y or y
+	end
+	local function paint(name, cf: CFrame, size: Vector3, alpha: number)
+		local p = part(name, folder, size, cf, {
+			Color = WAY_COLOUR, Material = Enum.Material.SmoothPlastic, CanCollide = false, CanQuery = false, CanTouch = false,
+			CastShadow = false, Transparency = alpha,
+		})
+		return p
+	end
+	-- the line: 8-stud strips (0.2 gaps = worn joints), a fat stripe + a thin twin 0.45 to its right
+	for i = 1, #WAY - 1 do
+		local a, b = WAY[i], WAY[i + 1]
+		local dir = (b - a).Unit
+		local right = dir:Cross(Vector3.yAxis)
+		local len = (b - a).Magnitude
+		local n = math.max(1, math.ceil(len / 8))
+		for k = 0, n - 1 do
+			local t0, t1 = k / n * len, (k + 1) / n * len - 0.2
+			if i < #WAY - 1 and k == n - 1 then
+				t1 += 0.5 -- run into the corner (the next leg starts there)
+			end
+			local mid = a + dir * ((t0 + t1) / 2)
+			local y = floorY(mid.X, mid.Z, mid.Y) + 0.02
+			local look = CFrame.lookAt(Vector3.new(mid.X, y, mid.Z), Vector3.new(mid.X, y, mid.Z) + dir)
+			paint("Line", look, Vector3.new(0.55, 0.04, t1 - t0), rng:NextNumber(0.05, 0.3))
+			paint("Twin", look * CFrame.new(0.55, 0, 0), Vector3.new(0.14, 0.04, t1 - t0), rng:NextNumber(0.15, 0.4))
+		end
+		-- chevrons pointing along the leg: one every 12 studs, the first 3 in
+		local d = 3
+		while d < len - 2 do
+			local c = a + dir * d
+			local y = floorY(c.X, c.Z, c.Y) + 0.03
+			local base = CFrame.lookAt(Vector3.new(c.X, y, c.Z), Vector3.new(c.X, y, c.Z) + dir) * CFrame.new(-1.6, 0, 0)
+			for _, s in { -1, 1 } do
+				paint("Arrow", base * CFrame.Angles(0, math.rad(45 * s), 0) * CFrame.new(0, 0, 0.55), Vector3.new(0.3, 0.04, 1.4), 0.1)
+			end
+			d += 12
+		end
+	end
+	for _, p in WAY_DOORS do -- a bar across each doorway on the route
+		local y = floorY(p.X, p.Z, p.Y) + 0.03
+		paint("Threshold", CFrame.new(p.X, y, p.Z), Vector3.new(6.4, 0.04, 0.5), 0.1)
+	end
+	folder.Parent = decals
+end
+
 local Build = {}
 
 function Build.build()
@@ -300,6 +368,7 @@ function Build.build()
 				removed += 1
 			end
 			local gates = propsIn(root, cf, h.size, { "^GrandGate" })
+			local bars = kind == "Debris" and propsIn(root, cf, h.size, { "^DoorBarricade" }) or {}
 			if #gates > 0 then -- the grand arch keeps its own wrought-iron leaves (hinge pivots)
 				for _, g in gates do
 					g.Parent = target
@@ -307,6 +376,13 @@ function Build.build()
 				end
 			elseif kind == "Door" then
 				doubleDoor(doorKit, target, cf, h.size)
+			elseif #bars > 0 then
+				-- the map's own barricade (bed on its side, mattress, chair, boards nailed jamb to jamb), built on the
+				-- buyer's side of the opening (bw_zones.barricades); clearing the door flings it (user 2026-12-11: the
+				-- Last Stop junk piles floated in the doorways)
+				for _, b in bars do
+					b.Parent = target
+				end
 			else
 				local pile = doorKit["Debris_b" .. rng:NextInteger(1, 3)]:Clone()
 				-- the pile's front (-Z) faces the buyer, away from the zone it opens
@@ -458,6 +534,8 @@ function Build.build()
 	if vc then
 		part("VaultCellSpot", folders.Structure, Vector3.new(4, 0.2, 4), vc.cf - Vector3.new(0, vc.h.pos.Y - (floorAt(vc.h.pos, folders.Structure) or vc.h.pos.Y), 0), GHOST)
 	end
+
+	paintWay(folders.Decals, folders.Structure)
 
 	local spawnCf = markers.PlayerSpawn.cf
 	part("PlayerSpawn", level, Vector3.new(4, 1, 4), spawnCf + Vector3.new(0, 3, 0), GHOST)

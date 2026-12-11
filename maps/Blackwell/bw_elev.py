@@ -489,7 +489,30 @@ def elev_car():
     _cable(P, [tuple(a), (a.x + 1.0, a.y + .2, a.z - .9), (4.7, 1.2, -4.6), (4.9, .12, -5.6), (5.2, .12, -7.2), (3.8, .1, -8.4), (2.0, .1, -7.9)], seed=7)
     b = f((-CW / 2 + .4, CH + .05, 1.6))
     _cable(P, [tuple(b), (b.x - .8, b.y - .3, b.z + .6), (-4.5, -.5, 4.3), (-4.2, PIT + .2, 3.8), (-3.0, PIT + .1, 3.2)], seed=8)
-    _counterweight(P); _gate_on_floor(P); _debris(P, f)
+    _counterweight(P); _gate_on_floor(P); _debris(P, f); _pit_fill(P)
+    return P
+
+
+def _pit_fill(P):
+    """the plaster + brick that came down the shaft with the car, heaped in the shaft front under the car's leaning nose
+    (r9: a player stepping into the shaft walked under the nose into a 3.2-high wedge, preship 'wedge'): the heap rises
+    2.4 over the hall floor, so the gap left under the nose is under 3 and nobody gets in"""
+    rng = random.Random(21)
+    pts = [V(x, PIT, z) for x in (-4.5, 4.5) for z in (-4.75, -1.4)]
+    pts += [V(x, .9, -4.75) for x in (-3.6, 0, 3.6)] + [V(x, .1, z) for x in (-4.4, 4.4) for z in (-4.6, -1.8)]
+    for k in range(18):
+        x, z = rng.uniform(-3.4, 3.4), rng.uniform(-4.2, -2.0)
+        pts.append(V(x, 2.0 + rng.uniform(-.3, .4) - .12 * abs(x), z))
+    P.add(hull(pts), S('plaster', base=.46, up=.3, jit=.08, seed=21))
+    for k in range(9):                                            # bricks + lath on the heap
+        x, z = rng.uniform(-3, 3), rng.uniform(-4.0, -2.4)
+        P.add(at(box((.7, .35, .35), .03), (x, 1.9 - .12 * abs(x), z), (0, rng.uniform(0, 180), rng.uniform(-10, 10))), S('brick', base=rng.uniform(.4, .55)))
+    for k in range(6):                                            # plaster ceiling slabs + lath laid on it
+        x, z = rng.uniform(-2.8, 2.8), rng.uniform(-4.0, -2.4)
+        P.add(at(box((rng.uniform(1.0, 2.2), .2, rng.uniform(.8, 1.5)), .03), (x, 2.0 - .12 * abs(x), z), (rng.uniform(-25, 25), rng.uniform(0, 180), rng.uniform(-25, 25))), S('plaster', base=rng.uniform(.52, .68), up=.2, seed=k))
+    for k in range(4):
+        x, z = rng.uniform(-2.5, 2.5), rng.uniform(-3.8, -2.6)
+        P.add(at(box((.1, .08, rng.uniform(2, 3.4)), 0), (x, 2.1 - .12 * abs(x), z), (rng.uniform(-15, 15), rng.uniform(0, 180), rng.uniform(-12, 12))), S('oak', base=.4))
     return P
 
 

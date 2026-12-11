@@ -82,3 +82,4 @@
 - 2026-12-09 Map 2 Blackwell static (Edit) review PASS round 6 (maps/Blackwell/REVIEW.md); Play/hook gates pending.
 - 2026-12-10 user review (Map 2 v1): too big, identical rooms, hidden garden + basement access, small unreadable wing doors, floating debris/props, stair under a roof, crude bathtubs -> v2 layout (bw_plan), grand arch + descent (bw_v2), Last Stop doors in BuildBlackwell; lessons/map.md + review/map.md layout line.
 - 2026-12-11 Blackwell: zombies jammed 16-25 s on the grand stair landing (Mover skipped waypoints on a flat check) -> review/map.md B1c.
+- 2026-12-11 user list (Map 2 polish): floating toppled benches + debris piles, duplicate meshes, random cell beds, small doors/corridors, wall junk, lamps in front of benches, no path to the Vault Cell -> fixed by class (lessons/map.md 2026-12-11), review/map.md rest + duplicates line.

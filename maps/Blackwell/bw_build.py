@@ -57,9 +57,31 @@ def _cull(P, kind):
         mb.F, mb.UV, mb.SM = keep_F, keep_UV, keep_SM
 
 
+SAME = {}      # (name, cull class, vertex counts) -> [(vertex lists, sig)]: one kit mesh per shape, whatever the float noise
+
+
+def _verts(P): return [P.solid.V] + [P.glow[k].V for k in sorted(P.glow)]
+
+
+def _same(va, vb, tol=.02):
+    for a, b in zip(va, vb):
+        for p, q in zip(a, b):
+            if abs(p[0] - q[0]) > tol or abs(p[1] - q[1]) > tol or abs(p[2] - q[2]) > tol: return False
+    return True
+
+
 def kit(P, kind):
+    """one kit mesh per distinct shape. The md5 of rounded coords split one shape into up to 10 meshes (Bulkhead ..
+    Bulkhead_v10: un-baking a placement leaves ~1e-6 noise that flips a %.2f digit): a tolerance match against the
+    shapes already kept (same name, same cull class, same counts) catches those duplicate meshes"""
     sig = _sig(P)
+    cls = 'g' if kind in ('prop', 'loose') else ('w' if kind == 'wall' else 'n')
+    key = (P.name, cls, tuple(len(v) for v in _verts(P)), tuple(sorted(P.glow)))
     if sig not in LIB:
+        for vs, s2 in SAME.get(key, []):
+            if _same(vs, _verts(P)): return LIB[s2]
+    if sig not in LIB:
+        SAME.setdefault(key, []).append(([list(v) for v in _verts(P)], sig))
         n = NAMES.get(P.name, 0); NAMES[P.name] = n + 1
         if n: P.name = '%s_v%d' % (P.name, n + 1)
         _cull(P, kind)
@@ -96,6 +118,20 @@ def split_ramps(P):
 
 
 items = bw_map.build()
+
+
+def rests(it):
+    import bw_place
+    return bw_place.rest_fault(it.P.solid.V, it.P.solid.F)
+
+
+bad_rest = []
+for it in items:
+    if it.kind in ('loose', 'prop') and not it.P.name.startswith(('Puddle', 'Gravel', 'Paper', 'BookSpill', 'Hedge', 'DeadTree', 'Rubble', 'PillSpill')):
+        why = rests(it)
+        if why: bad_rest.append('%s @ (%.1f, %.1f, %.1f): %s' % (it.P.name, *(it.loc if any(it.loc) else [sum(v[i] for v in it.P.solid.V) / len(it.P.solid.V) for i in range(3)]), why))
+for b in bad_rest: print('REST', b)
+print('RESTS_UNSTABLE', len(bad_rest))
 for it in items:
     if it.kind == 'static':
         for Q in split_ramps(it.P): G.to_kit(Q, sub('Static'))
@@ -188,7 +224,7 @@ anchor('Zone2_garden', 'zone', 'Zones', ((gx0 + gx1) / 2, -.25, (gz0 + gz1) / 2)
 for g in BZ.GRAFFITI:                                          # painted words (Shared.Modules.Graffiti): SPRAY / STENCIL / CHALK
     anchor(g['name'], 'graffiti', 'Decals', g['pos'], g['yaw'], size=g['size'], Text=g['text'], Style=g['style'], Colour=g['colour'], Slant=g.get('slant', 0))
 for kind, p in BZ.LIGHTS + [l for l in bw_map.LIGHTS if l not in BZ.LIGHTS]:
-    anchor('Light_%s_%d' % (kind, len(A)), 'light', 'Lights', p, Kind=kind, Power=kind not in ('moon', 'emerg'))
+    anchor('Light_%s_%d' % (kind, len(A)), 'light', 'Lights', p, Kind=kind, Power=kind not in ('moon', 'emerg', 'battery'))
 json.dump({'anchors': A, 'spawn': [0, 0, -20]}, open(os.path.join(HERE, 'anchors.json'), 'w'), indent=1)
 
 os.makedirs(os.path.join(HERE, 'previews'), exist_ok=True)

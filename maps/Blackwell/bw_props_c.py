@@ -187,6 +187,43 @@ def barricade(seed=0, W=10.0):
     return P
 
 
+def _graft(P, Q, steps):
+    """bake Q's solid into P after a list of ('rot', (rx, ry, rz)) / ('rest', (x, y, z)) steps (rest: lowest point on y)"""
+    import bw_place
+    for kind, v in steps:
+        if kind == 'rot': bw_place.placed(Q, (0, 0, 0), v)
+        else:
+            y0 = min(p[1] for p in Q.solid.V); bw_place.placed(Q, (v[0], v[1] - y0, v[2]))
+    o = len(P.solid.V); P.solid.V += Q.solid.V
+    P.solid.F += [tuple(i + o for i in f) for f in Q.solid.F]; P.solid.UV += Q.solid.UV; P.solid.SM += Q.solid.SM
+
+
+def door_barricade(W=8.0, H=9.5, seed=0):
+    """what blocks a debris door in Blackwell (r9, user 2026-12-11: the Last Stop junk piles floated in the openings):
+    an iron bed tipped on its side across the doorway ON the floor, a mattress flat on its upturned side rail, a chair
+    standing on that, and boards nailed jamb to jamb across the reveal (nails
+    showing), a few fallen bricks. Origin = bottom centre of the opening on the wall centre line; front (-z) = buyer"""
+    import bw_props_a as A
+    P = Prop('DoorBarricade%d' % int(W)); rng = random.Random(seed)
+    bed = A.iron_bed(91, False)
+    _graft(P, bed, [('rot', (0, 0, 90)), ('rot', (0, 90, 0)), ('rest', (0, 0, 0))])
+    zs = [v[2] for v in P.solid.V]; dz = -.5 - max(zs)                    # the whole bed on the buyer's side of the wall line
+    P.solid.V = [(v[0], v[1], v[2] + dz) for v in P.solid.V]
+    z0, z1 = min(zs) + dz, max(zs) + dz; zc = (z0 + z1) / 2; top = max(v[1] for v in P.solid.V)
+    bx(P, (W - 1.6, .5, min(2.8, z1 - z0)), (.2, top + .25, zc), CANV(.58, seed), .15, (0, 4, 0))      # mattress on the side rail
+    _graft(P, A.wood_chair(92), [('rot', (0, 160, 0)), ('rest', (-1.2, top + .5, zc))])                # a chair stood on it
+    for k, (y, tilt) in enumerate(((1.1, 3), (4.6, -4), (5.9, 5), (7.2, -2), (8.5, 4))):                # boards on the buyer face
+        L = W - .1; c = 0.0                                                                            # jamb to jamb, in the reveal
+        bx(P, (L, .75, .2), (c, y, -1.42), OAK(.44 + rng.uniform(-.06, .06), k + seed), 0, (0, 0, tilt))
+        for sx in (-1, 1):
+            ex = c + sx * (L / 2 - .25); ey = y + sx * math.sin(math.radians(tilt)) * (L / 2 - .25)
+            for dy in (-.18, .18): P.add(at(cyl(.06, .06, 4), (ex, ey + dy, -1.52), (90, 0, 0)), IRON(.22))
+    for k in range(6):                                                                                 # fallen bricks + plaster
+        x = rng.uniform(-W / 2 + .5, W / 2 - .5); z = z0 - rng.uniform(.4, 1.0)           # buyer side only (a ramp may fall away behind)
+        bx(P, (.7, .35, .35), (x, .175, z), S('brick', base=rng.uniform(.4, .55)), 0, (0, rng.uniform(0, 180), 0))
+    return P
+
+
 def planks(seed=0, w=6.0, h=7.0):
     """boards nailed over an opening (wall prop, back on z 0)"""
     P = Prop('Planks_s%d' % seed); rng = random.Random(seed)

@@ -169,32 +169,39 @@ def _inner_layers(P, sd, st, ops, lo, hi, rng):
         cuts = [(o[0] - pad, o[1] + pad) for o in ops if o[2] < y1 and o[3] > y0]
         return [(a0, a1) for a0, a1 in gaps(ai0, ai1, cuts) if a1 - a0 > .4]
     kind = low[3]
-    # lower zone (dado / tile / paint band / quilt)
-    for a0, a1 in spans_at(floor_y, top_low):
-        if kind == 'panel':
-            sd.box(P, a0, a1, floor_y, top_low, 0, .12, sh(low[0], low[1], int(a0)))
-            nb = max(1, int((a1 - a0) / 3.6)); bw = (a1 - a0) / nb
-            for k in range(nb):
-                c = a0 + (k + .5) * bw
-                sd.quad(P, c - bw / 2 + .4, c + bw / 2 - .4, floor_y + 1.0, top_low - .7, .135, sh(low[0], low[1] + .1, k))   # raised panel face
-        elif kind == 'quilt':
-            sd.box(P, a0, a1, floor_y, top_low, 0, .3, sh(low[0], low[1], int(a0)))
-            for y in range(int(floor_y) + 2, int(top_low), 2):
-                sd.quad(P, a0, a1, y - .06, y + .06, .31, sh(low[0], low[1] - .14))
-            a = a0 + 1.5
-            while a < a1 - .5:
-                sd.quad(P, a - .06, a + .06, floor_y + .4, top_low - .4, .31, sh(low[0], low[1] - .14)); a += 2.0
-        else:
-            d = .08 if kind in ('tile', 'brick') else .04
-            sd.box(P, a0, a1, floor_y, top_low, 0, d, sh(low[0], low[1], int(a0)))
-            if kind == 'tile':                                 # joint lines every 1 (horizontal) + a cap row
-                for y in range(int(floor_y) + 1, int(top_low)):
-                    sd.quad(P, a0, a1, y - .03, y + .03, d + .005, sh(low[0], low[1] - .2))
-            if kind == 'brick':
-                for y in [floor_y + .7 * i for i in range(1, int((top_low - floor_y) / .7))]:
-                    sd.quad(P, a0, a1, y - .04, y + .04, d + .005, sh(low[0], low[1] - .16))
-        if top_low < hi - .5 and kind != 'quilt':
+    # lower zone (dado / tile / paint band / quilt), in height bands split at window sills / heads: under a window the
+    # dado and skirting run on (they were cut floor to rail, leaving a bare plaster slot under every window: r9 review)
+    cuts_y = sorted({floor_y, top_low} | {y for o in ops for y in (o[2], o[3]) if floor_y + .05 < y < top_low - .05})
+    for y0, y1 in zip(cuts_y, cuts_y[1:]):
+        for a0, a1 in spans_at(y0 + .01, y1 - .01):
+            if kind == 'panel':
+                sd.box(P, a0, a1, y0, y1, 0, .12, sh(low[0], low[1], int(a0)))
+                f0, f1 = max(y0, floor_y + 1.0), min(y1, top_low - .7)
+                if f1 - f0 > .5:
+                    nb = max(1, int((a1 - a0) / 3.6)); bw = (a1 - a0) / nb
+                    for k in range(nb):
+                        c = a0 + (k + .5) * bw
+                        sd.quad(P, c - bw / 2 + .4, c + bw / 2 - .4, f0, f1, .135, sh(low[0], low[1] + .1, k))   # raised panel face
+            elif kind == 'quilt':
+                sd.box(P, a0, a1, y0, y1, 0, .3, sh(low[0], low[1], int(a0)))
+                for y in range(int(floor_y) + 2, int(top_low), 2):
+                    if y0 < y < y1: sd.quad(P, a0, a1, y - .06, y + .06, .31, sh(low[0], low[1] - .14))
+                a = a0 + 1.5
+                while a < a1 - .5:
+                    sd.quad(P, a - .06, a + .06, max(y0, floor_y + .4), min(y1, top_low - .4), .31, sh(low[0], low[1] - .14)); a += 2.0
+            else:
+                d = .08 if kind in ('tile', 'brick') else .04
+                sd.box(P, a0, a1, y0, y1, 0, d, sh(low[0], low[1], int(a0)))
+                if kind == 'tile':                                 # joint lines every 1 (horizontal) + a cap row
+                    for y in range(int(floor_y) + 1, int(top_low)):
+                        if y0 < y < y1: sd.quad(P, a0, a1, y - .03, y + .03, d + .005, sh(low[0], low[1] - .2))
+                if kind == 'brick':
+                    for y in [floor_y + .7 * i for i in range(1, int((top_low - floor_y) / .7))]:
+                        if y0 < y < y1: sd.quad(P, a0, a1, y - .04, y + .04, d + .005, sh(low[0], low[1] - .16))
+    if top_low < hi - .5 and kind != 'quilt':
+        for a0, a1 in spans_at(top_low - .1, top_low + .3):
             sd.prism(P, [(0, top_low - .1), (.22, top_low - .05), (.26, top_low + .2), (0, top_low + .3)], a0, a1, sh(*STY[r[7]]['trim']))  # rail / cap
+    for a0, a1 in spans_at(floor_y, floor_y + .7):
         sd.prism(P, [(0, floor_y), (.25, floor_y), (.25, floor_y + .6), (0, floor_y + .7)], a0, a1, sh(st['trim'][0], st['trim'][1] - .08))  # skirting
     if st.get('band'):                                          # green tile band in the suite
         for a0, a1 in spans_at(lo + 5, lo + 6):

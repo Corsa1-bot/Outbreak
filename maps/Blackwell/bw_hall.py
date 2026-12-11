@@ -25,7 +25,7 @@ DOOR_W, DOOR_H = 6.0, 10.0
 # floor 2/3 slab pieces (x0, x1, z0, z1): U round the well, open over the return flights and the landing
 SLABS = [(-HX, HX, ZF, ARM_Z), (-HX, -WELL, ARM_Z, FOOT), (WELL, HX, ARM_Z, FOOT), (-HX, -RET[1], FOOT, ZB), (RET[1], HX, FOOT, ZB)]
 # wall openings: (wall, centre along the wall, width, sill, head)
-DOORS = [('S', 0.0, 8.0, 0, 11.0), ('W', -22.0, DOOR_W, 0, DOOR_H), ('W', 8.0, 8.0, 0, 9.5), ('E', -20.5, 12.0, 0, 12.0),
+DOORS = [('S', 0.0, 8.0, 0, 11.0), ('W', -22.5, 7.0, 0, DOOR_H), ('W', 8.0, 8.0, 0, 9.5), ('E', -20.5, 12.0, 0, 12.0),
          ('E', 12.0, 8.0, 0, 9.5), ('N', -26.0, 8.0, 0, 9.5), ('N', 26.0, 8.0, 0, 9.5),
          # Floor 2: doctors' landing (rear), the great ward (east), Warden's office (front arm, over the entrance)
          ('N', -26.0, 8.0, F2, F2 + 9.5), ('N', 26.0, 8.0, F2, F2 + 9.5), ('E', -6.0, 8.0, F2, F2 + 9.5), ('S', 0.0, DOOR_W, F2, F2 + DOOR_H)]

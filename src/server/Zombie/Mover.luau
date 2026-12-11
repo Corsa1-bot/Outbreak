@@ -13,6 +13,7 @@ local GOAL_MOVED = 5 -- a plan this far off its goal is redone early (not faster
 local LOOK_AHEAD = 24 -- studs of path looked along for a straight line
 local TURN = 9 -- how fast the walking direction follows the wanted one
 local MAX_TURN = 720 -- deg/s the walking heading may swing at most (the boss passes less)
+local SLOWEST = 0.7 -- pace while it turns hard (walkers barely slow: lower cost them stair time; the boss passes less)
 local MAX_PLANS = 3 -- path computations started per frame, all zombies together
 local SPACE, PUSH = 3, 0.55 -- keep this far from each other; how hard
 local STEP_OVER = 1 -- lower than this is stepped over, not an obstacle
@@ -297,15 +298,16 @@ local function findPath(m, from: Vector3, goal: Vector3)
 end
 
 -- opts (the boss): { agent = { AgentRadius, AgentHeight } tried before the shared agent, solo = true: not pushed apart by
--- the walkers round it; turn / maxTurn = how fast its walking heading eases round and its cap in deg/s (TURN /
--- MAX_TURN; the boss turns heavier) }
-function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent: { [string]: number }?, solo: boolean?, turn: number?, maxTurn: number? }?)
+-- the walkers round it; turn / maxTurn / slowest = how fast its walking heading eases round, its cap in deg/s and its
+-- pace while turning hard (TURN / MAX_TURN / SLOWEST; the boss turns heavier) }
+function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent: { [string]: number }?, solo: boolean?, turn: number?, maxTurn: number?, slowest: number? }?)
 	local m = {
 		hum = hum, root = root, radius = radius or math.clamp(root.Size.X / 2 + 0.25, 1.2, 1.7), goal = nil, moving = false,
 		way = nil, index = 1, direct = false, seen = 0, lost = -10, dir = Vector3.zero, aim = nil,
 		planning = false, planned = -10, plannedGoal = nil, failed = false, thinkAt = os.clock() + math.random() * THINK,
 		sideUntil = 0, side = 1, solo = opts and opts.solo or false, turnRate = opts and opts.turn or TURN,
 		maxTurn = math.rad(opts and opts.maxTurn or MAX_TURN),
+		slowest = opts and opts.slowest or SLOWEST,
 	}
 	m.path = PathfindingService:CreatePath({
 		-- doors are ~4 wide: wider agents (the boss) found no way out of rooms
@@ -604,7 +606,8 @@ local function step(dt: number)
 			local turn = math.clamp(off * k, -m.maxTurn * dt, m.maxTurn * dt)
 			heading = CFrame.Angles(0, turn, 0) * heading
 			local left = math.abs(off - turn)
-			speed += ((left < math.pi / 2 and math.max(0.25, math.cos(left)) or 0.25) - speed) * (1 - math.exp(-8 * dt))
+			local floor = m.slowest
+			speed += ((left < math.pi / 2 and math.max(floor, math.cos(left)) or floor) - speed) * (1 - math.exp(-8 * dt))
 		else
 			speed -= speed * k
 		end

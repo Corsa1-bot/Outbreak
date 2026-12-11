@@ -293,6 +293,7 @@ local function run(model: Model, w, opts)
 		-- to 1400 deg/s on a direction change, measured 2026-12-11)
 		turn = 5.5,
 		maxTurn = 300,
+		slowest = 0.25,
 	})
 	hum.MaxSlopeAngle = 60
 	local state = opts.march and "March" or w and "Approach" or "Chase"

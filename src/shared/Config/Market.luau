@@ -129,10 +129,12 @@ Market.XPBoost = { Id = 0, Robux = 49, Name = "1 HOUR XP BOOST", Blurb = "Double
 -- Credit packs (developer products): Bonus = the extra shown on the card; Shine/Sparkle = the shop card effects (see
 -- Featured): the two big packs shine, BEST VALUE (the last) sparkles too
 Market.CreditPacks = {
-	{ Id = 0, Robux = 99, Credits = 500, Bonus = 0 },
-	{ Id = 0, Robux = 199, Credits = 1100, Bonus = 100 },
-	{ Id = 0, Robux = 399, Credits = 2400, Bonus = 400, Shine = true },
-	{ Id = 0, Robux = 899, Credits = 6000, Bonus = 1500, Shine = true, Sparkle = true },
+	-- (Image: the user's card art 2026-12-11, a bigger find each: tokens on a crate lid / a spilled pouch / an ammo can /
+	-- a supply drop; assets/ids.md)
+	{ Id = 0, Robux = 99, Credits = 500, Bonus = 0, Image = "rbxassetid://113111261620090" },
+	{ Id = 0, Robux = 199, Credits = 1100, Bonus = 100, Image = "rbxassetid://70536349940655" },
+	{ Id = 0, Robux = 399, Credits = 2400, Bonus = 400, Shine = true, Image = "rbxassetid://135021291957965" },
+	{ Id = 0, Robux = 899, Credits = 6000, Bonus = 1500, Shine = true, Sparkle = true, Image = "rbxassetid://85049421495688" },
 }
 
 -- ── battle pass. XP from play: Kill each, Round for every round you survive, Boss for a boss killed.

@@ -149,7 +149,7 @@ local function draw(board)
 	gui.Name = "Chalk"
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = PPS * size.X / CANVAS.X -- a smaller board keeps the same layout, just scaled down
+	gui.PixelsPerStud = PPS * CANVAS.X / size.X -- a smaller board keeps the same layout in px, drawn denser (was inverted: the drawing spilled past small boards)
 	-- mostly self-lit chalk so it reads in the dark; the light pool adds the rest
 	gui.LightInfluence = 0.35
 	gui.Brightness = 1.4

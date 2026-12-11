@@ -166,7 +166,7 @@ def z2_chapel():
     it.append(prop(A.altar(), ((x0 + x1) / 2 - 3, 0, z0 + 5), 0, 'Mystery Box home'))
     for k in range(5):
         z = z0 + 13 + k * 4.4
-        it.append(prop(A.pew(k, 8), (150, 0, z), 0)); it.append(prop(A.pew(k + 9, 8), (162, 0, z), 0))
+        it.append(prop(A.pew(k, 8), (146, 0, z), 0)); it.append(prop(A.pew(k + 9, 8), (159.5, 0, z), 0))   # aisles 5.5 / 5.2: zombie agent 3.6 (same meshes, rows only)
     it.append(loose(A.pew(20, 8), (151, 0, 21), (0, 25, 80), 'toppled pew'))
     it.append(prop(scaled(A.organ(), .78), (159, F2, z1 - 3.4), 0))
     for z in (-24, -4, 16): it.append(hang(A.pendant_globe(9.0), ((x0 + x1) / 2 - 3, hi, z))); LIGHTS.append(('pendant', ((x0 + x1) / 2 - 3, hi - 9, z)))
@@ -189,7 +189,8 @@ def z3_garden():
         for sz in (-1, 1):
             bx_, bz = cx + sx * 24, cz + sz * 14
             if sx > 0 and sz < 0: continue                                     # the gazebo stands in the SE bed
-            for k, (dx, dz, L, yaw) in enumerate(((0, -sz * 7, 24, 0), (0, sz * 6, 24, 0), (-sx * 11, -sz * .5, 9.4, 90))):
+            for k, (dx, dz, L, yaw) in enumerate(((0, -sz * 7, 24, 0), (0, sz * 6, 24, 0), (-sx * 11, -sz * (2.5 if sz > 0 else .5), 9.4, 90))):
+                if sz > 0 and k == 1: continue                                 # open to the loggia: the arcade bays see lawn (review r1 v2)
                 it.append(prop(C.hedge(L, 4.0, 3.0, 10 * (sx + 2) + sz + k), (bx_ + dx, GY, bz + dz), yaw))
     it.append(prop(C.gazebo(), (cx + 24, GY, cz - 14), 0, 'Mystery Box spot'))
     it.append(prop(C.colonnade(30), (gx0 + 1.8, GY, -66), -90, 'perk under the colonnade (W garden wall)'))
@@ -265,7 +266,7 @@ def _cage(W=12.0, D=8.0, Hh=10.0, seed=0):
 def z5_iso():
     it = []; x0, x1, z0, z1, y, hi = inner('ward')
     it += lamp_row('ward', 'bulk', 14, off=-8) + lamp_row('ward', 'bulk', 14, off=10)
-    for k, (bx0, bx1) in enumerate(((-108, -96), (-94, -82), (-58, -46))):           # cage bays on the north wall
+    for k, (bx0, bx1) in enumerate(((-101, -89), (-87, -75), (-58, -46))):           # cage bays on the north wall (clear of ZWindow13's way in)
         cx = (bx0 + bx1) / 2
         it.append(prop(_cage(bx1 - bx0, 8.0, 10.0, k), (cx, 0, z1), 0))
         it.append(prop(A.iron_bed(70 + k, k == 1), (cx + 3, 0, z1 - 3.7), 0))
@@ -276,7 +277,7 @@ def z5_iso():
     it.append(W(A.filing_cabinet(15), 'ward', 'E', 30)); it.append(W(HP.notice_board(4), 'ward', 'E', 22, 4.2, .005))
     it.append(prop(HP.wheelchair(11), (-66, 0, 2), 40)); it.append(loose(A.gurney(12, True), (-78, 0, 3), (0, 20, 0)))
     it.append(loose(HP.paper_drift(19), (-70, 0, 26), (0, 0, 0)))
-    graf('ward', 'W', 17, 5.4, (7, 2.4), 'THEY HEAR\nYOU', 'SPRAY', 'red', -4)
+    graf('ward', 'W', 17, 5.4, (10, 2.0), 'THEY HEAR YOU', 'SPRAY', 'red', -4)
     for i in range(3):                                                       # padded cells: canvas mattress, straps, a bulb
         rid = 'cellS%d' % i; cx0, cx1, cz0, cz1, cy, chi = inner(rid)
         it.append(loose(_mattress(i), ((cx0 + cx1) / 2 + 2, 0, cz0 + 6), (0, 12 * (i % 3) - 12, 0)))
@@ -370,9 +371,9 @@ def z6_upper():
     for x in (50, 72):                                                   # free-standing stacks, back to back
         it.append(prop(A.bookcase(64), (x, F2, 66.92), 0)); it.append(prop(A.bookcase(67), (x, F2, 67.08), 180))
     it.append(prop(A.card_catalogue(), (61, F2, 76), 180))
-    for k, (x, z) in enumerate(((50, 56), (72, 56))):
+    for k, (x, z) in enumerate(((46.5, 56), (75.5, 56))):              # 7+ clear either side of the toppled case
         it.append(prop(A.desk(5 + k), (x, F2, z), 0)); it.append(prop(A.office_chair(6 + k), (x, F2, z + 2.4), 180))
-    it.append(prop(A.typewriter(), (48.8, F2 + 3.0, 56.2), 170))
+    it.append(prop(A.typewriter(), (45.3, F2 + 3.0, 56.2), 170))
     it.append(loose(A.bookcase(50, 6, 9, back=True), (61, F2, 63), (-88, 0, 0), 'toppled bookcase, flat on its face')); it.append(prop(HP.book_spill(1), (61, F2, 66.6), 180))
     it += lamp_row('library', 'pendant', 16, off=-6) + lamp_row('library', 'pendant', 16, off=8)
     graf('library', 'E', 77, 5.4, (5, 2.2), 'SHHH', 'SPRAY', 'white', 5)

@@ -4,7 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
-local Spots = require(ReplicatedStorage.Shared.Config.WallBuys)
+local SpotsByMap = { Blackwell = require(ReplicatedStorage.Shared.Config.WallBuysBlackwell) }
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
 local Combat = require(script.Parent.Combat)
@@ -47,6 +47,8 @@ local function buy(player, prompt)
 end
 
 function WallBuys.start()
+	local map = workspace.Map.Level1:GetAttribute("Map")
+	local Spots = SpotsByMap[map] or require(ReplicatedStorage.Shared.Config.WallBuys)
 	local folder = Instance.new("Folder")
 	folder.Name = "WallBuys"
 	for _, spot in Spots do

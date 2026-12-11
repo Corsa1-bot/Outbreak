@@ -9,6 +9,7 @@ A. Placement
 B. Structure
 - B1 Rails/fences continuous: no gaps, posts on the floor/stairs, never cutting off a walkway or landing.
 - B1b Stairs connect: walk every flight foot -> landing -> top; nothing across an entry/exit, no step > 1.4, no wedge gap under a flight.
+- B1c Crowd turns: at every 180-degree stair turn run 8+ chasing zombies through it; none stands still 4 s+ on the landing (2026-12-11 Blackwell jam).
 - B2 Every opened door leads into a walkable room; floor under every door; no grass/terrain showing through floors.
 - B3 No doorway or route blocked by a seat, table, prop or collider (7+ wide clear).
 - B4 No single-sided / see-through meshes (roller doors, roofs), no z-fighting.
@@ -46,3 +47,4 @@ D. World
 Walk with Humanoid:MoveTo between waypoints (every doorway, stair, aisle, alley; not reached in 6 s = BLOCKED). At each stop (~12 studs, room centres, buyables, power): eye height, 4 yaws + down 35 + up 30; camera pinned with BindToRenderStep, RequestStreamAroundAsync first.
 - Thresholds: no kerb or lip over 0.3 across any doorway, inside or out (walk the threshold line, measure the step).
 - Boundary walls: every wall end meets a facade or another wall (sweep a 1.5-wide box along the joint); a fix that moves a wall end re-sweeps it.
+- Layout read (user 2026-12-10): no two adjacent rooms of the same size + dressing; the garden / basement entrances are visible from the spawn hall or its corridor; every buyable opening holds the door/debris kit (no free-floating rubble), framed so it reads as a door from 20 studs.

@@ -1764,7 +1764,7 @@
     }
    ],
    "tris": 624,
-   "collision": "box",
+   "collision": "precise",
    "size": [
     12.16,
     10.0,
@@ -1786,7 +1786,7 @@
     }
    ],
    "tris": 624,
-   "collision": "box",
+   "collision": "precise",
    "size": [
     12.16,
     10.0,
@@ -2982,7 +2982,7 @@
     }
    ],
    "tris": 1206,
-   "collision": "box",
+   "collision": "none",
    "size": [
     18.1,
     13.41,
@@ -3004,7 +3004,7 @@
     }
    ],
    "tris": 1206,
-   "collision": "box",
+   "collision": "none",
    "size": [
     18.1,
     13.81,
@@ -3209,28 +3209,6 @@
     3.45
    ]
   },
-  "Hedge24_s12": {
-   "parts": [
-    {
-     "name": "Hedge24_s12",
-     "tris": 264,
-     "size": [
-      24.1,
-      4.26,
-      3.45
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 264,
-   "collision": "hull",
-   "size": [
-    24.1,
-    4.26,
-    3.45
-   ]
-  },
   "Hedge24_s31": {
    "parts": [
     {
@@ -3250,28 +3228,6 @@
    "size": [
     24.1,
     4.27,
-    3.45
-   ]
-  },
-  "Hedge24_s32": {
-   "parts": [
-    {
-     "name": "Hedge24_s32",
-     "tris": 232,
-     "size": [
-      24.1,
-      4.24,
-      3.45
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 232,
-   "collision": "hull",
-   "size": [
-    24.1,
-    4.24,
     3.45
    ]
   },
@@ -4258,7 +4214,7 @@
     }
    ],
    "tris": 96,
-   "collision": "box",
+   "collision": "none",
    "size": [
     0.31,
     9.5,
@@ -4280,7 +4236,7 @@
     }
    ],
    "tris": 96,
-   "collision": "box",
+   "collision": "none",
    "size": [
     0.31,
     9.5,
@@ -4302,7 +4258,7 @@
     }
    ],
    "tris": 96,
-   "collision": "box",
+   "collision": "none",
    "size": [
     7.9,
     9.5,
@@ -4324,7 +4280,7 @@
     }
    ],
    "tris": 96,
-   "collision": "box",
+   "collision": "none",
    "size": [
     7.9,
     9.5,
@@ -4346,7 +4302,7 @@
     }
    ],
    "tris": 96,
-   "collision": "box",
+   "collision": "none",
    "size": [
     7.9,
     11.0,
@@ -4368,7 +4324,7 @@
     }
    ],
    "tris": 96,
-   "collision": "box",
+   "collision": "none",
    "size": [
     5.9,
     10.0,
@@ -4390,7 +4346,7 @@
     }
    ],
    "tris": 96,
-   "collision": "box",
+   "collision": "none",
    "size": [
     0.31,
     10.0,
@@ -4412,7 +4368,7 @@
     }
    ],
    "tris": 96,
-   "collision": "box",
+   "collision": "none",
    "size": [
     0.31,
     9.5,
@@ -6905,7 +6861,7 @@
     }
    ],
    "tris": 132,
-   "collision": "box",
+   "collision": "none",
    "size": [
     11.4,
     11.15,
@@ -6927,7 +6883,7 @@
     }
    ],
    "tris": 132,
-   "collision": "box",
+   "collision": "none",
    "size": [
     11.4,
     11.15,
@@ -6949,7 +6905,7 @@
     }
    ],
    "tris": 132,
-   "collision": "box",
+   "collision": "none",
    "size": [
     11.4,
     11.15,
@@ -6971,7 +6927,7 @@
     }
    ],
    "tris": 132,
-   "collision": "box",
+   "collision": "none",
    "size": [
     11.4,
     11.15,
@@ -6993,7 +6949,7 @@
     }
    ],
    "tris": 132,
-   "collision": "box",
+   "collision": "none",
    "size": [
     11.4,
     11.15,

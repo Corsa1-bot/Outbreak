@@ -28,3 +28,4 @@
 - Round 1: zombies start ~10 s after the intro (Rounds.FirstSpawnGap), ~19 s after joining.
 - Players spawn one Launch.play at a time: Launch.playAll -> Match.expect(#squad) sizes the formation first; slots = join order, kept for respawns.
 - Bleed-out pauses while a teammate revives you (DownedUntil pushed like Freeze).
+- 2026-12-11 (Blackwell R7): on a 180-degree stair the two flights sit side by side, so any flat "already past this waypoint" test (path join AND waypoint advance in Zombie/Mover) must also need a clear straight walk to the point it skips to; otherwise zombies aim through the balustrade and jam on the landing.

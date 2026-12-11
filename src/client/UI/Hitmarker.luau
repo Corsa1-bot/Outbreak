@@ -51,6 +51,28 @@ end
 
 local fades = {}
 
+-- zombie death (user 2026-12-11: "on every zombies death but if killing loads then the sounds stop overlapping/are quiet"):
+-- at most one per DEATH_GAP, quieter the more kills land inside BURST; body shots at most one per BODY_GAP (fast fire)
+local DEATH_GAP, BURST, BODY_GAP = 0.07, 0.5, 0.06
+local lastDeath, lastBody, recent = 0, 0, {}
+local function deathSound(head: boolean)
+	local now = os.clock()
+	if now - lastDeath < DEATH_GAP then
+		return
+	end
+	lastDeath = now
+	for i = #recent, 1, -1 do
+		if now - recent[i] > BURST then
+			table.remove(recent, i)
+		end
+	end
+	table.insert(recent, now)
+	local s = Sfx.play("ZombieDeath")
+	if s then
+		s.Volume *= (if #recent >= 4 then 0.4 else 1 - (#recent - 1) * 0.15) * (if head then 0.6 else 1) -- the headshot stays on top
+	end
+end
+
 Net.on("HitConfirm", function(info)
 	local kind = type(info) == "table" and info.kind or "hit"
 	local head = type(info) == "table" and info.head == true
@@ -59,7 +81,14 @@ Net.on("HitConfirm", function(info)
 		Sfx.play("HitTick")
 		if head then
 			Sfx.play("HeadTick")
+		elseif os.clock() - lastBody >= BODY_GAP then
+			lastBody = os.clock()
+			Sfx.play("BodyHit")
 		end
+		if kill then
+			deathSound(head)
+		end
+		-- no kill sound (user 2026-12-11: "remove kill sound ding"; the anvil clink was tried and dropped)
 	end
 	if not Settings.get("Hitmarkers") then
 		return

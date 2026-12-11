@@ -355,6 +355,7 @@ local function pick(i)
 	end
 	offer.picked = i
 	Net.fire("UpgradePick", cards[i].option.id)
+	Sfx.play("CardPick")
 	for j, card in cards do
 		paint(card, j == i)
 		card.button.BackgroundTransparency = j == i and 0 or 0.5
@@ -364,6 +365,7 @@ end
 for i, card in cards do
 	card.button.MouseEnter:Connect(function()
 		if offer and not offer.picked then
+			Sfx.play("CardHover")
 			paint(card, true)
 		end
 	end)

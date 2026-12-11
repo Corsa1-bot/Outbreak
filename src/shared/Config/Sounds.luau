@@ -351,7 +351,21 @@ return {
 	HitTick = { Id = 15675032796, Volume = 0.35, Pitch = 1.3, Vary = 0.05, Group = "UI" },
 	-- headshot ding on top of the tick (user 2026-12-03, UI/Hitmarker; server-confirmed head hits only): a short metal tap
 	-- ("Key Dings Taps 1", ProSoundEffects), cut before its ring tail so fast fire doesn't smear
-	HeadTick = { Id = 9116165081, Volume = 0.4, Pitch = 1.15, Vary = 0.03, Length = 0.3, Group = "UI" },
+	-- user 2026-12-11: every ringing ding was "too high pitched"; wants a wet flesh "brain scatter" hit. Freesound 511194 "Headshot.wav" by Pablobd, CC0 (the user's reference sound)
+	HeadTick = { Id = 94791099802414, Volume = 0.55, Pitch = 1, Vary = 0.03, VolVary = 0.08, Group = "UI" },
+	-- zombie death (user 2026-12-11 pick "Death C heavy drop"): our own layers of free sounds (Sonniss GDC 2024 Gore Mini
+	-- flesh drop + Kenney CC0 soft thump + rubberduck CC0 mud + a faint bone), 4 takes; UI/Hitmarker caps bursts
+	ZombieDeath = { Ids = { 137658665786879, 82588076821159, 109194028153437, 99421857129471 }, Volume = 0.5, Pitch = 1, Vary = 0.03, VolVary = 0.1, Group = "UI" },
+	-- body shot (user: Body B "was the best but too deep ... more suttle", then picked the tiny one): a flesh drop at 1.8x,
+	-- high-passed 500 Hz, 0.06 s, 3 takes
+	BodyHit = { Ids = { 120804505585567, 71568018329765, 84628359922947 }, Volume = 0.35, Pitch = 1, Vary = 0.04, VolVary = 0.12, Group = "UI" },
+	-- combat feel (user 2026-12-11 picks, PSE, envelopes checked in Play: one clean hit each)
+	-- you get hit: a muted cloth/body thump (Soccer Ball Tackle 4; onset at 0.15 s), no groan (UI/HurtArrow)
+	PlayerHit = { Id = 9119330371, StartAt = 0.15, Volume = 0.7, Pitch = 1, Vary = 0.03, VolVary = 0.1, Length = 0.5 },
+	-- upgrade cards (UI/RoundFlow) + Vault Cell cards (UI/VaultCards): select = RBLX UI Purchase (user pick B),
+	-- hover = a softer take of the same family (RBLX UI Hover 01) until the user picks one
+	CardPick = { Id = 10066947742, Volume = 0.55, Pitch = 1, Vary = 0.02, Group = "UI" },
+	CardHover = { Id = 10066931761, Volume = 0.3, Pitch = 1, Vary = 0.03, Group = "UI" },
 
 	-- Map 1 ambience (Loop = played with Sfx.loop)
 	-- 2026-11-23 r6: NightBed (9112764891) had the tweeting birds -> crickets bed + sparse one-shots (World/Ambience)

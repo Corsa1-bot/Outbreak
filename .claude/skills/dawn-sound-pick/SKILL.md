@@ -24,3 +24,9 @@ Play with `Sfx.play(name, at?)`. UI cues go in `Group = "UI"`. Keep the user's c
 - Annoying as a per-shot layer: glassy strikes, metallic rings / pings (Ice + Metal rounds 2026-12-07).
 - Wanted: deep muffled stomps for bosses, breathy air bursts for dashes, the MONSTER roar for the player scream
   (a human yell on top was hated), quiet announcer.
+
+## Layer our own (when nothing fits; the user spends no money on sounds)
+`python tools/fx/layer_mix.py <out dir>`: each job = layers (file, delay ms, gain dB, pitch, start, length) + an optional
+ffmpeg filter (e.g. `highpass=f=350,` to make a hit lighter), from the free packs in `C:\Users\yaq\Audio\SFX` (Kenney /
+rubberduck CC0, Sonniss GDC Gore Mini, Pablobd CC0 headshot). Read the printed envelope: one peak then a decay = clean.
+Send the WAVs to the user, upload the picks from Outbreak-dawn/tools/vo/out (group 64639297), 3-4 takes per cue.

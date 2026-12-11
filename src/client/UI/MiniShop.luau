@@ -1,6 +1,6 @@
 -- The home menu's mini shop, under the battle pass (user 2026-12-11: "the karambit in a box, and next to it a small box with
 -- the credits that says FREE ... a mini shop to enter the main shop -> draw people's eyes"). Two cards in the shop's look:
---   * the offer: the Karambit lying in its foam case, a light sweeping across it, NEW tag hopping, its price. Click: the
+--   * the offer: the Karambit on the user's dimmed case foam art, a light sweeping across it, NEW tag hopping, its price. Click: the
 --     SHOP opens on its card. Always the Karambit (once yours it says OWNED).
 --   * FREE CREDITS: a stack of Credits with a red FREE tag. Click: the SHOP opens on the free card and claims it; while
 --     it's claimed it counts down to the next one.
@@ -154,17 +154,10 @@ end
 
 -- ── the offer card ───────────────────────────────────────────────────────────────────────────────────────────
 local offer, offerColour = card(0, OFFER_W, GOLD, "MiniOffer")
--- the case: a see-through warm foam bed with a lid rim, the item lying in it (no black box: user 2026-12-11; a
--- UIGradient multiplies BackgroundColor3, so the fill is white and the gradient carries the colour)
-local case = new("Frame", { Name = "Case", Position = UDim2.fromOffset(14, 56), Size = UDim2.fromOffset(OFFER_W - 28, 100), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 2, Parent = offer }, {
-	new("UIStroke", { Color = rgb(150, 132, 92), Thickness = 2, Transparency = 0.25 }),
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(140, 122, 86), rgb(86, 74, 52)) }),
-})
-for i = 0, 1 do
-	-- the latches
-	new("Frame", { Position = UDim2.new(0.25 + i * 0.5, -10, 0, -8), Size = UDim2.fromOffset(20, 12), BackgroundColor3 = rgb(150, 136, 100), BorderSizePixel = 0, ZIndex = 3, Parent = case })
-end
-local vp = new("ViewportFrame", { Position = UDim2.fromOffset(6, 2), Size = UDim2.fromOffset(OFFER_W - 40, 96), BackgroundTransparency = 1, ZIndex = 3, Parent = case })
+-- the user's egg-crate case foam behind it, dimmed so the knife reads (user picked "C: foam, dimmed" 2026-12-11 over a
+-- plain tray; full-bright foam / a crate / a riveted plate hid the knife; assets/ids.md)
+new("ImageLabel", { Name = "Plate", Image = "rbxassetid://120407713034200", ImageColor3 = Color3.new(0.55, 0.55, 0.55), ScaleType = Enum.ScaleType.Crop, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1, Parent = offer })
+local vp = new("ViewportFrame", { Position = UDim2.fromOffset(56, 40), Size = UDim2.fromOffset(OFFER_W - 112, 112), BackgroundTransparency = 1, ZIndex = 3, Parent = offer })
 vp.Ambient = rgb(160, 160, 160)
 vp.LightColor = rgb(255, 255, 255)
 vp.LightDirection = Vector3.new(-0.4, -1, -0.6)
@@ -209,7 +202,7 @@ local function showModel(key: string, skinKey: string?)
 	model.Parent = vp
 	local _, box = model:GetBoundingBox()
 	if box.X > box.Z then
-		fit(vp, model, Vector3.new(0, -1, 0), Vector3.new(0, 0, -1), 1.0) -- a knife, lying in the case seen from above
+		fit(vp, model, Vector3.new(0, -1, 0), Vector3.new(0, 0, -1), 1.0) -- a knife, lying on the foam seen from above
 	else
 		fit(vp, model, Vector3.new(1, 0, 0), Vector3.new(0, 1, 0), 1.0)
 	end
@@ -311,7 +304,7 @@ task.spawn(function()
 		draw()
 	end
 end)
--- the item turns a little in its case while the home screen shows
+-- the item turns a little on its foam while the home screen shows
 RunService.RenderStepped:Connect(function(dt)
 	if spinModel and right.Visible and offer.Visible then
 		spinT += dt

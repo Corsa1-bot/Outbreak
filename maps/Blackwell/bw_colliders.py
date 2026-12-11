@@ -123,7 +123,7 @@ for (i0, i1, j0, j1) in rects(cells): add('Ground', X0 + i0 * S, X0 + (i1 + 1) *
 
 # ---- the exporter's fall-through rule, against these boxes: every up-facing face of a render-only static (shells, ground)
 # needs a collider top within 1.5 below it (the exporter is told --no-walk for them; this is the proof)
-NONE = [o for o in stat if o.name.startswith(('Shell_', 'Ground', 'Puddle')) and not o.name.startswith(KEEP)]
+NONE = [o for o in stat if o.name.startswith(('Shell_', 'Ground', 'Puddle', 'SubBHatch')) and not o.name.startswith(KEEP)]
 COLL_BV, _ = bvh_of([o for o in stat if o not in NONE])
 def under(p):
     for b in BOX:

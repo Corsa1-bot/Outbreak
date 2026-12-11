@@ -227,7 +227,7 @@ _DONE = set()
 def _trim(P, sd, st, ops, lo, hi, ext):
     tr = st['trim']
     for (a0, a1, y0, y1, kind, src) in ops:
-        if kind in ('door', 'open', 'chain', 'debris', 'cell', 'front'):
+        if kind in ('door', 'open', 'chain', 'debris', 'cell', 'front', 'power'):
             j = .35 if kind != 'cell' else .5
             if kind == 'door' and a1 - a0 > 10:                 # the grand arch brings its own stone surround (bw_v2)
                 sd.box(P, a0, a1, y0 - .02, y0 + .05, -T, 0, S('iron', base=.42, up=0)); continue

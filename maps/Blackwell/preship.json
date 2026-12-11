@@ -16,7 +16,7 @@
  ],
  "ground_y": -0.25,
  "floor_statics": "^(Shell_|Hall|GrandStair|ElevShaft|ElevCar|TheatreGallery|ChapelLoft|WestStair|SubBStair|FrontPorch|Drive|Ground|Roof_|GardenWall|SubBPillars)",
- "hanging": "(?i)PendantGlobe|Bulkhead|BareBulb|TubeBatten|WorkLight|SurgicalLamp|PipeRun|CableRun|Organ|Typewriter|Pigeonholes|Planks|DoorBoards",
+ "hanging": "(?i)PendantGlobe|Bulkhead|BareBulb|TubeBatten|WorkLight|SurgicalLamp|PipeRun|CableRun|Organ|Typewriter|Pigeonholes|Planks|DoorBoards|SealedDoor",
  "wall_items": "^(Portrait|Pegboard|Sconce|BatteryLamp|WallClock|ControlPanel|ScrubSink|NoticeBoard)",
  "foliage": "^(Hedge|DeadTree)",
  "foliage_snapped": true,
@@ -30,7 +30,7 @@
   "checks": "Blackwell is a 3-storey interior: the 2-D grid checks (boundary, walkway, wedge) assume one ground plane, so the gate runs the per-prop checks only (contact, wall_flush, joins, glass, panels); traversal is covered by bw_check.py WALKS (every stair + route) and the Studio sweep.",
   "rails": "balustrades are part of the stair / gallery statics (no separate rail props)",
   "contact_tol": "0.12 like Last Stop: rugs/papers lie on boards",
-  "hanging": "Planks + DoorBoards are nailed across window / door openings (no floor or wall plane behind them); the front doors have closed leaves behind the boards",
+  "hanging": "Planks + DoorBoards are nailed across window / door openings (no floor or wall plane behind them); the front doors have closed leaves behind the boards; SealedDoor = the walled-up Floor 2 doors (closed leaves + planks + hasp nailed in the hall's F2 architraves, 2026-12-11), hung on the wall like DoorBoards",
   "double_sided": "IronGate / SecurityGate are bar gates (tube ends open, nothing to see through by design); DoorBoards cover closed leaves",
   "wall_items": "Radiators stand on their own feet a few inches off the wall (over the .3 skirting), so they are contact-checked, not flush-checked"
  }

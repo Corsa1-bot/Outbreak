@@ -26,9 +26,10 @@ DOOR_W, DOOR_H = 6.0, 10.0
 SLABS = [(-HX, HX, ZF, ARM_Z), (-HX, -WELL, ARM_Z, FOOT), (WELL, HX, ARM_Z, FOOT), (-HX, -RET[1], FOOT, ZB), (RET[1], HX, FOOT, ZB)]
 # wall openings: (wall, centre along the wall, width, sill, head)
 DOORS = [('S', 0.0, 8.0, 0, 11.0), ('W', -22.5, 7.0, 0, DOOR_H), ('W', 8.0, 8.0, 0, 9.5), ('E', -20.5, 12.0, 0, 12.0),
-         ('E', 12.0, 8.0, 0, 9.5), ('N', -26.0, 8.0, 0, 9.5), ('N', 26.0, 8.0, 0, 9.5),
-         # Floor 2: doctors' landing (rear), the great ward (east), Warden's office (front arm, over the entrance)
-         ('N', -26.0, 8.0, F2, F2 + 9.5), ('N', 26.0, 8.0, F2, F2 + 9.5), ('E', -6.0, 8.0, F2, F2 + 9.5), ('S', 0.0, DOOR_W, F2, F2 + DOOR_H)]
+         ('E', 12.0, 8.0, 0, 9.5), ('N', -26.0, 8.0, 0, 9.5), ('N', 26.0, 8.0, 0, 9.5)]
+# Floor 2 is closed (user 2026-12-11: "a second floor is too much since we have basement"): its four gallery doors are
+# walled up behind boarded leaves in their architraves (bw_hall_props.sealed_door), so they read as shut on purpose
+SEALED = [('N', -26.0, 8.0, F2, F2 + 9.5), ('N', 26.0, 8.0, F2, F2 + 9.5), ('E', -6.0, 8.0, F2, F2 + 9.5), ('S', 0.0, DOOR_W, F2, F2 + DOOR_H)]
 # front zombie windows (tall, round-headed, barred; planks are hooks) + the side windows of the gallery levels
 WINDOWS = [('S', -21.0, 6.0, 3.0, 11.5), ('S', -11.0, 6.0, 3.0, 11.5), ('S', 11.0, 6.0, 3.0, 11.5), ('S', 21.0, 6.0, 3.0, 11.5),
            ('S', -18.0, 5.0, F2 + 3, F2 + 12), ('S', 18.0, 5.0, F2 + 3, F2 + 12), ('S', -18.0, 5.0, F3 + 3, F3 + 11), ('S', 18.0, 5.0, F3 + 3, F3 + 11)]
@@ -105,6 +106,7 @@ def moulding(P, w, prof, a0, a1, sh):
 
 def openings(w, lo=-1e9, hi=1e9):
     out = [(c - wd / 2, c + wd / 2, s, h, 'door') for (ww, c, wd, s, h) in DOORS if ww == w]
+    out += [(c - wd / 2, c + wd / 2, s, h, 'sealed') for (ww, c, wd, s, h) in SEALED if ww == w]   # trim + mouldings stop, wall stays
     out += [(c - wd / 2, c + wd / 2, s, h + wd / 2, 'win') for (ww, c, wd, s, h) in WINDOWS if ww == w]
     if w == 'N': out.append((-WIN[0], WIN[0], WIN[1], WIN[2] + WIN[0], 'arch'))
     return [o for o in out if o[3] > lo and o[2] < hi]
@@ -125,7 +127,7 @@ def _wall_body(P, w):
     """the wall slab with real openings: per horizontal band, solid spans between the openings that cut that band"""
     o, u, n, (A0, A1) = wall_frame(w)
     A0, A1 = A0 - TW, A1 + TW
-    ops = openings(w)
+    ops = [o for o in openings(w) if o[4] != 'sealed']
     ys = sorted({0.0, TOPY} | {y for op in ops for y in (op[2], op[3])})
     for y0, y1 in zip(ys, ys[1:]):
         cuts = [(op[0], op[1]) for op in ops if op[2] < y1 - 1e-3 and op[3] > y0 + 1e-3]
@@ -187,12 +189,12 @@ def _upper(P, w, rng):
 def _openings_trim(P, w):
     """oak architraves round the doors, stone reveals + iron bars + broken sashes in the windows"""
     for (a0, a1, s, h, kind) in openings(w):
-        if kind == 'door':
+        if kind in ('door', 'sealed'):
             for a in (a0 - .35, a1 + .35):
                 wbox(P, w, a - .35, a + .35, s, h + .2, 0, .3, OAK(.36))
             wbox(P, w, a0 - .9, a1 + .9, h, h + .8, 0, .36, OAK(.4))
             moulding(P, w, [(0, h + .8), (.5, h + .9), (.55, h + 1.15), (0, h + 1.2)], a0 - 1.1, a1 + 1.1, OAK(.55))   # cornice
-            wbox(P, w, a0, a1, s - .02, s + .06, -TW, .2, S('iron', base=.45))                    # threshold
+            if kind == 'door': wbox(P, w, a0, a1, s - .02, s + .06, -TW, .2, S('iron', base=.45))      # threshold
         elif kind in ('win', 'arch'):
             r = (a1 - a0) / 2; c = (a0 + a1) / 2; ys0 = h - r
             wbox(P, w, a0 - .5, a1 + .5, s - .5, s, -TW, .5, PL(.7))                                  # sill
@@ -302,7 +304,9 @@ def _well_edges(fy):
     e = [((-WELL, ARM_Z), (WELL, ARM_Z)), ((-WELL, ARM_Z), (-WELL, FOOT)), ((WELL, ARM_Z), (WELL, FOOT))]
     if fy >= F3:
         return e + [((-RET[1], FOOT), (-WELL, FOOT)), ((WELL, FOOT), (RET[1], FOOT)), ((-RET[1], FOOT), (-RET[1], ZB)), ((RET[1], FOOT), (RET[1], ZB))]
-    return e + [((-RET[1], LAND0), (-RET[1], ZB)), ((RET[1], LAND0), (RET[1], ZB))]
+    # Floor 2: the west return flight no longer arrives (it runs down from the landing now): a rail closes its old top; the
+    # east one hangs broken from the slab edge (collapsed_flight)
+    return e + [((-RET[1], FOOT), (-WELL, FOOT)), ((-RET[1], LAND0), (-RET[1], ZB)), ((RET[1], LAND0), (RET[1], ZB))]
 
 
 def _edge(P, a, b, fy, gap=None, fascia=True, cheap=False):
@@ -385,6 +389,10 @@ def _flight(P, x0, x1, za, zb, ya, yb, n, rail_sides=(-1, 1), solid=True, inset=
 
 
 def grand_stair():
+    """2026-12-11 rework (no playable Floor 2): the centre flight climbs to the half landing (a kept raised part: the
+    landing perk + a fuse spot), and a second 12-wide flight on the west side (the old west return flight's footprint,
+    now running down to the hall floor) keeps 2 boss-wide ways onto it. The east return flight collapsed
+    (collapsed_flight): nobody gets above the landing."""
     P = Prop('GrandStair')
     _flight(P, -CEN, CEN, FOOT, LAND0, 0, LANDY, 12, inset=.5, panel_sides=())
     # half landing (full width, solid), terrazzo top, rails on both open sides (drop to the floor beside it)
@@ -392,9 +400,48 @@ def grand_stair():
     P.add(quad(2 * RET[1], ZB - LAND0, 'y', LANDY + .01, 0, (LAND0 + ZB) / 2), TERR(.5))
     for s in (-1, 1):
         _edge(P, (s * RET[1], LAND0), (s * RET[1], ZB - .1), LANDY, fascia=False)
-        # return flights from the landing back toward the front, up to the Floor 2 side arms; rails both sides
-        _flight(P, RET[0] if s > 0 else -RET[1], RET[1] if s > 0 else -RET[0], LAND0, FOOT, LANDY, F2, 12, inset=.4)
-        _stair_end(P, s)
+    _flight(P, -RET[1], -RET[0], FOOT, LAND0, 0, LANDY, 12, inset=.4, panel_sides=(-1,))
+    return P
+
+
+def collapsed_flight():
+    """the east return flight, collapsed: a 3-tread stub torn off at the landing, the upper flight hanging from the
+    Floor 2 slab edge at a sag, and the heap it dropped filling the floor under the gap (mixed lumps, fallen treads,
+    a bent rail). BuildBlackwell puts one invisible block over the gap + heap (no jump across, nobody under it)."""
+    P = Prop('CollapsedFlight'); rng = random.Random(33); x0, x1 = RET[0], RET[1]; cx = (x0 + x1) / 2
+    _flight(P, x0, x1, LAND0, LAND0 - 3, LANDY, LANDY + 2.0, 3, rail_sides=(), panel_sides=(1,), cheap=True)
+    for k in range(4):                                     # torn tread ends at the break
+        P.add(at(box((x1 - x0 - rng.uniform(1.5, 4), .35, .9), 0), (cx + rng.uniform(-1.5, 1.5), LANDY + 1.6 - k * .45, LAND0 - 3.2 - k * .35),
+                 (rng.uniform(-10, 10), rng.uniform(-8, 8), rng.uniform(-12, 12))), TERR(.42 + k * .02))
+    T = Prop('tmp'); _flight(T, x0, x1, FOOT + 5, FOOT, F2 - 5 * 2 / 3, F2, 5, rail_sides=(1,), solid=False, cheap=True)
+    from mathutils import Euler
+    e = Euler((math.radians(16), 0, math.radians(-4)), 'YXZ').to_matrix()
+    hinge = V(cx, F2, FOOT)
+    T.solid.V = [tuple(e @ (V(*v) - hinge) + hinge) for v in T.solid.V]
+    P.solid.merge(T.solid)
+    for k in range(3):                                     # splintered tread ends dangling from the hanging part
+        P.add(at(box((rng.uniform(2, 5), .3, .8), 0), (cx + rng.uniform(-3, 3), F2 - 4.6 - k * .5, FOOT + 4.6 + k * .2),
+                 (rng.uniform(20, 40), rng.uniform(-10, 10), rng.uniform(-15, 15))), TERR(.44))
+    # the heap under the gap: a low rounded mound (no flat top) + lumps on its surface + fallen treads + a bent rail,
+    # spread to the block's edges (x 10..22, z 14..23)
+    hz0, hz1 = FOOT, LAND0 - 3; cz = (hz0 + hz1) / 2 + .4; RX, RY, RZ, FL = 6.3, 3.8, 4.9, .2
+    def surf(x, z):
+        u = ((x - cx) / RX) ** 2 + ((z - cz) / RZ) ** 2
+        return RY * FL + RY * math.sqrt(max(0.0, 1 - u)) if u < 1 else 0.0
+    P.add(drop_bottom(at(rock((RX, RY, RZ), seed=91, n=20, flat=FL), (cx, RY * FL, cz)), 0.0), S('plaster', base=.52, up=.2, jit=.07, seed=3))
+    for k in range(18):
+        r = rng.uniform(.55, 1.4); a = rng.uniform(0, math.tau); d = rng.uniform(.8, 1.0) * rng.uniform(0, 1) ** .5
+        x = cx + math.cos(a) * d * (RX - .8); z = cz + math.sin(a) * d * (RZ - .8)
+        P.add(at(rock((r, r * .6, r * .85), seed=k + 120, n=12, flat=.4), (x, surf(x, z) - r * .15, z), (0, rng.uniform(0, 360), 0)),
+              S(('plaster', 'terrazzo', 'brick')[k % 3], base=rng.uniform(.42, .6), up=.2, jit=.06, seed=k))
+    for k, (dx, dz, ry, rz) in enumerate(((-2.6, -2.2, 25, 16), (2.9, .9, -40, -20), (.4, 2.4, 70, 10), (-3.3, 2.6, -15, 24))):
+        x, z = cx + dx, cz + dz
+        P.add(at(box((5.2, .55, 1.0), .05), (x, surf(x, z) + .1, z), (rz, ry, 0)), TERR(.45 + k * .02))     # fallen treads, bedded in
+    rx_ = x1 - 1.4
+    P.add(tube([V(rx_, surf(rx_, hz0 + 1.2) + .3, hz0 + 1.2), V(rx_ - .6, surf(rx_ - .6, hz0 + 4) + 1.0, hz0 + 4), V(rx_ - 1.2, surf(rx_ - 1.2, hz0 + 7) + 1.6, hz0 + 7)], .2, 6, True, True), OAK(.45))  # handrail
+    for k in range(4):
+        x, z = rx_ - .3 - k * .3, hz0 + 2.2 + k * 1.3
+        P.add(at(box((.16, 2.2, .16), 0), (x, surf(x, z) + .6, z), (0, 0, 40 + k * 7)), IRON(.4))                    # bent balusters
     return P
 
 
@@ -453,7 +500,7 @@ def hall_ceiling():
 def hall_shell():
     """everything structural in one preview prop (the map script places the pieces separately)"""
     P = Prop('HallShell')
-    for fn in (hall_walls, hall_floor, hall_slabs, grand_stair, broken_flight, hall_ceiling):
+    for fn in (hall_walls, hall_floor, hall_slabs, grand_stair, collapsed_flight, broken_flight, hall_ceiling):
         Q = fn(); P.solid.merge(Q.solid)
         for k, m in Q.glow.items(): P.glow.setdefault(k, MB()).merge(m)
     return P

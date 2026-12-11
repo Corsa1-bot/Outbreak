@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 250 | reuse: fewer unique meshes = less memory |
-| Placed props | 465 (617 MeshParts) | under ~5k parts per area for phones |
-| Static chunks | 256 | each <= 20000 tris, <= 2048 studs |
+| Kit props | 218 | reuse: fewer unique meshes = less memory |
+| Placed props | 402 (526 MeshParts) | under ~5k parts per area for phones |
+| Static chunks | 268 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 219,879 | hard budget 230,000 (--budget) |
+| Total placed tris | 203,454 | hard budget 230,000 (--budget) |
 | Largest prop | PipeRun172_s3 (2056 tris) | <= 20000 per MeshPart |
 | Footprint | x -110..160, z -150..132 | keep under 2,048 from origin for float precision comfort |
 | Palette | Blackwell_Palette.png | <= 1024 px |
@@ -36,35 +36,27 @@
 | BareBulb_s8 | none | 84 |
 | BareBulb_s9 | none | 84 |
 | BatteryLamp | box | 158 |
-| BatteryLamp_v2 | box | 158 |
-| BedsideCab_s0 | box | 160 |
-| BedsideCab_s8 | box | 160 |
 | Bench3_s0 | box | 472 |
 | Bench3_s10 | box | 472 |
 | Bench3_s27 | box | 472 |
 | Bench3_s5 | box | 472 |
-| BentChair_s4 | hull | 220 |
-| BentChair_s6 | hull | 220 |
+| BentChair_s21 | hull | 220 |
+| BentChair_s31 | hull | 220 |
+| BentChair_s41 | hull | 220 |
 | BentChair_s7 | hull | 220 |
-| BookSpill_s1 | box | 202 |
 | Bookcase_s3 | box | 550 |
-| Bookcase_s30 | box | 526 |
-| Bookcase_s31 | box | 630 |
-| Bookcase_s32 | box | 566 |
-| Bookcase_s33 | box | 514 |
 | Bookcase_s4 | box | 538 |
-| Bookcase_s40 | box | 582 |
-| Bookcase_s41 | box | 626 |
-| Bookcase_s42 | box | 530 |
-| Bookcase_s43 | box | 538 |
-| Bookcase_s44 | box | 538 |
-| Bookcase_s45 | box | 606 |
-| Bookcase_s50 | box | 596 |
-| Bookcase_s64 | box | 504 |
-| Bookcase_s67 | box | 544 |
+| Bookcase_s80 | box | 610 |
+| Bookcase_s81 | box | 546 |
+| Bookcase_s82 | box | 526 |
+| Bookcase_s90 | box | 626 |
+| Bookcase_s91 | box | 542 |
+| Bookcase_s92 | box | 558 |
+| Bookcase_s93 | box | 570 |
+| Bookcase_s95 | box | 650 |
 | Bucket_s20 | hull | 56 |
 | Bulkhead | none | 84 |
-| Bulkhead_v2 | none | 80 |
+| Bulkhead_v2 | none | 82 |
 | Bulkhead_v3 | none | 84 |
 | CageBay_s0 | precise | 624 |
 | CageBay_s2 | precise | 624 |
@@ -81,14 +73,7 @@
 | CellGate10_s7 | precise | 262 |
 | CellMattress_s0 | box | 284 |
 | Colonnade30 | precise | 418 |
-| CurtainScreen_s0 | box | 130 |
-| CurtainScreen_s11 | box | 130 |
-| CurtainScreen_s2 | box | 130 |
-| CurtainScreen_s3 | box | 130 |
-| CurtainScreen_s5 | box | 130 |
-| CurtainScreen_s6 | box | 130 |
-| CurtainScreen_s8 | box | 130 |
-| CurtainScreen_s9 | box | 130 |
+| CurtainScreen_s31 | box | 130 |
 | DayTank | box | 109 |
 | DeadTree_s10 | hull | 700 |
 | DeadTree_s11 | hull | 588 |
@@ -98,8 +83,9 @@
 | DeadTree_s22 | hull | 476 |
 | DeadTree_s3 | hull | 588 |
 | DeadTree_s5 | hull | 700 |
-| Desk_s5 | box | 342 |
-| Desk_s6 | box | 318 |
+| Desk_s21 | box | 330 |
+| Desk_s31 | box | 318 |
+| Desk_s41 | box | 354 |
 | Desk_s7 | box | 342 |
 | Desk_s9 | box | 354 |
 | DoorBarricade7 | none | 1016 |
@@ -108,7 +94,15 @@
 | DrawerBank4x3 | box | 682 |
 | DrivePillar | box | 178 |
 | ECTCart | box | 896 |
+| FilingCab4_s33 | box | 186 |
 | FilingCab4_s4 | box | 186 |
+| FilingCab4_s60 | box | 186 |
+| FilingCab4_s64 | box | 278 |
+| FilingCab4_s65 | box | 186 |
+| FilingCab4_s70 | box | 186 |
+| FilingCab4_s71 | box | 186 |
+| FilingCab4_s75 | box | 186 |
+| FilingCab4_s76 | box | 278 |
 | FilingCab4_s9 | box | 186 |
 | Fireplace | box | 366 |
 | Fountain | precise | 656 |
@@ -123,7 +117,6 @@
 | Gravel52x6_s2 | none | 22 |
 | Gravel89x6_s1 | none | 22 |
 | Gurney_s12 | hull | 220 |
-| Gurney_s6 | hull | 220 |
 | Gurney_s9 | hull | 220 |
 | Hedge10_s11 | hull | 148 |
 | Hedge24_s10 | hull | 232 |
@@ -132,35 +125,12 @@
 | Hedge24_s9 | hull | 232 |
 | Hedge7_s13 | hull | 92 |
 | Hedge7_s33 | hull | 92 |
-| IVStand_s1 | hull | 144 |
 | InstrTrolley_s0 | box | 242 |
 | InstrTrolley_s1 | box | 242 |
 | InstrTrolley_s8 | box | 242 |
-| IronBed_s39 | hull | 382 |
-| IronBed_s41 | hull | 382 |
-| IronBed_s42 | hull | 370 |
-| IronBed_s44 | hull | 382 |
-| IronBed_s45 | hull | 382 |
-| IronBed_s47 | hull | 370 |
-| IronBed_s48 | hull | 382 |
-| IronBed_s50 | hull | 382 |
-| IronBed_s51 | hull | 370 |
-| IronBed_s53 | hull | 382 |
-| IronBed_s54 | hull | 382 |
-| IronBed_s56 | hull | 370 |
-| IronBed_s59 | hull | 382 |
-| IronBed_s60 | hull | 370 |
-| IronBed_s62 | hull | 382 |
-| IronBed_s63 | hull | 382 |
-| IronBed_s65 | hull | 370 |
-| IronBed_s66 | hull | 382 |
-| IronBed_s68 | hull | 382 |
-| IronBed_s69 | hull | 370 |
 | IronBed_s70 | hull | 370 |
 | IronBed_s71 | hull | 382 |
-| IronBed_s72 | hull | 382 |
-| IronBed_s72_v2 | hull | 370 |
-| IronBed_s74 | hull | 370 |
+| IronBed_s72 | hull | 370 |
 | IronBed_s80 | hull | 370 |
 | IronBed_s81 | hull | 370 |
 | IronBench_s0 | box | 196 |
@@ -176,11 +146,9 @@
 | Lockers4_s2c | box | 388 |
 | Lockers4_s9 | box | 340 |
 | Mangle | box | 240 |
-| MedCart_s3 | hull | 394 |
 | NoticeBoard_s1 | box | 150 |
 | NoticeBoard_s2 | box | 150 |
 | NoticeBoard_s4 | box | 150 |
-| NursesStation | precise | 1256 |
 | OldTV | box | 158 |
 | OperatingTable | box | 164 |
 | Organ | precise | 1424 |
@@ -192,8 +160,10 @@
 | Papers_s17 | box | 104 |
 | Papers_s19 | box | 102 |
 | Papers_s2 | box | 104 |
-| Papers_s21 | box | 96 |
 | Papers_s3 | box | 98 |
+| Papers_s31 | box | 96 |
+| Papers_s33 | box | 98 |
+| Papers_s41 | box | 102 |
 | Papers_s7 | box | 100 |
 | Papers_s9 | box | 102 |
 | PartsShelf_s0 | box | 400 |
@@ -216,42 +186,40 @@
 | PipeRun60_s20 | none | 784 |
 | PipeRun60_s21 | none | 784 |
 | PorchColumn14 | box | 96 |
-| Portrait_s0 | none | 66 |
-| Portrait_s1 | none | 66 |
-| Portrait_s11 | none | 66 |
-| Portrait_s12 | none | 66 |
-| Portrait_s2 | none | 66 |
-| Portrait_s4 | none | 66 |
-| Portrait_s5 | none | 66 |
-| Portrait_s6 | none | 66 |
-| Portrait_s7 | none | 66 |
-| Portrait_s8 | none | 66 |
-| Portrait_s9 | none | 66 |
+| Portrait_s41 | none | 66 |
+| Portrait_s43 | none | 66 |
+| Portrait_s44 | none | 66 |
+| Portrait_s46 | none | 66 |
 | Radiator10 | box | 468 |
 | Radiator10_v2 | box | 464 |
-| Rubble_s14 | hull | 292 |
 | Rubble_s30 | hull | 292 |
 | Rubble_s31 | hull | 290 |
 | Rubble_s32 | hull | 292 |
 | Sconce | none | 68 |
 | ScrubSink3 | box | 234 |
+| SealHousing | box | 1038 |
+| SealedDoor_s0 | none | 284 |
+| SealedDoor_s1 | none | 284 |
+| SealedDoor_s2 | none | 284 |
+| SealedDoor_s3 | none | 284 |
+| SubBWheel | box | 226 |
 | SurgicalLamp | none | 362 |
 | Switchboard | box | 1210 |
+| TapeRecorder | box | 190 |
 | TransformerCage | box | 898 |
 | TreatCouch | box | 928 |
 | TubeBatten_d0 | none | 84 |
 | TubeBatten_d1 | none | 84 |
-| Typewriter | hull | 422 |
 | UprightPiano | box | 980 |
 | VaultDoor | precise | 1574 |
-| VaultPlinth | box | 136 |
+| VaultPlinth10 | box | 134 |
 | WallClock | box | 446 |
 | WallClock_v2 | box | 440 |
 | Washer | box | 502 |
 | Wheelchair_s1 | hull | 756 |
 | Wheelchair_s11 | hull | 756 |
+| Wheelchair_s31 | hull | 756 |
 | Wheelchair_s8 | hull | 756 |
-| Wheelchair_s9 | hull | 756 |
 | WingPortal_14 | none | 132 |
 | WingPortal_99 | none | 132 |
 | WoodChair_s0 | hull | 300 |
@@ -271,18 +239,18 @@
 
 | Prop | Copies | Tris each | Placed tris | Share |
 |---|---|---|---|---|
-| Bench3_s0 | 11 | 472 | 5,192 | 2% |
-| PendantGlobe | 22 | 126 | 2,772 | 1% |
-| WingPortal_14 | 20 | 132 | 2,640 | 1% |
+| Bench3_s0 | 11 | 472 | 5,192 | 3% |
 | IronFence20_s0 | 8 | 304 | 2,432 | 1% |
 | Switchboard | 2 | 1210 | 2,420 | 1% |
+| PendantGlobe | 19 | 126 | 2,394 | 1% |
 | Radiator10_v2 | 5 | 464 | 2,320 | 1% |
-| Bulkhead | 27 | 84 | 2,268 | 1% |
+| Bulkhead | 26 | 84 | 2,184 | 1% |
+| Bulkhead_v2 | 26 | 82 | 2,132 | 1% |
 | PipeRun172_s3 | 1 | 2056 | 2,056 | 1% |
 | DoorBarricade8 | 2 | 1016 | 2,032 | 1% |
-| Bulkhead_v2 | 25 | 80 | 2,000 | 1% |
 | Radiator10 | 4 | 468 | 1,872 | 1% |
-| TransformerCage | 2 | 898 | 1,796 | 1% |
+| TreatCouch | 2 | 928 | 1,856 | 1% |
+| WingPortal_14 | 14 | 132 | 1,848 | 1% |
 
 ## Budget (ok)
 

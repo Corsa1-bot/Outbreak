@@ -120,6 +120,21 @@ def split_ramps(P):
 items = bw_map.build()
 
 
+def _top(it):
+    """world point on top of a placed prop at its footprint centre (a table / desk / cart top): highest vertex within
+    0.8 of the centre (the item's verts are still world-baked here)"""
+    V = it.P.solid.V
+    xs, zs = [v[0] for v in V], [v[2] for v in V]
+    cx, cz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
+    ys = [v[1] for v in V if abs(v[0] - cx) < .8 and abs(v[2] - cz) < .8]
+    return (cx, max(ys) if ys else max(v[1] for v in V), cz)
+
+
+SPOT_POS = []                                   # resolved before the kit loop un-bakes the items' verts
+for (name, kind, where, yaw, attrs) in BZ.SPOTS:
+    SPOT_POS.append((name, kind, where if isinstance(where, tuple) else _top(where), yaw, attrs))
+
+
 def rests(it):
     import bw_place
     return bw_place.rest_fault(it.P.solid.V, it.P.solid.F)
@@ -171,12 +186,14 @@ A = []
 def anchor(name, kind, group, pos, yaw=0.0, size=(1, 1, 1), **attrs):
     A.append({'name': name, 'kind': kind, 'group': group, 'pos': [round(c, 2) for c in pos], 'yaw': round(yaw % 360, 1),
               'size': list(size), 'attrs': attrs})
-ZORDER = {'Z1': 1, 'Z2': 2, 'Z3': 3, 'Z4': 4, 'Z5': 5, 'Z6': 6, 'Z7': 7, 'Z8': 8, 'VC': 6, 'WO': 1, 'Z9': 9}
-COST = {2: 750, 3: 1000, 4: 1000, 5: 1250, 6: 1500, 7: 1250, 8: 1500, 9: 0}
+# zones after the 2026-12-11 rework: Floor 2 is closed (X: no zone), the suite joined Z5, the Warden's office is zone 6
+# (opened by the power, never bought); 750 -> 1000 -> 1250 -> basement 1500; Sub-Level B (9) only after the R15 boss
+ZORDER = {'Z1': 1, 'Z2': 2, 'Z3': 3, 'Z4': 4, 'Z5': 5, 'WO': 6, 'Z8': 8, 'Z9': 9, 'X': 0}
+COST = {2: 750, 3: 1000, 4: 1000, 5: 1250, 6: 0, 8: 1500, 9: 0}
 def zone_at(x, z, y):
     """zone number at a point: its room's zone; the walled garden (airing court) is zone 2 with the loggia; other outdoors 0"""
     r = PN.room_at(x, z, y)
-    if r: return ZORDER.get(r[8], 1)
+    if r: return ZORDER.get(r[8], 0)
     gx0, gx1, gz0, gz1 = PN.GARDEN
     return 2 if (gx0 < x < gx1 and gz0 < z < gz1 and y < 8) else 0
 def opening(x, z, y):
@@ -191,7 +208,9 @@ for k, (x, z, w, y, hh, kind) in enumerate(PN.DOORS):
     za, zb, yaw = opening(x, z, y)
     if not (za and zb): continue                                                  # to the unplayable outdoors: stays shut
     hi_z = max(za, zb)
-    if kind in ('door', 'open', 'front', 'cell'):
+    if kind == 'power':                                                           # Warden's office: only the generator opens it
+        anchor('Door%d_Z%d' % (k, hi_z), 'door', 'Doors', (x, y, z), yaw, size=(w, hh, 1), Zone=hi_z, Opens=hi_z, Cost=0, Kind='power')
+    elif kind in ('door', 'open', 'front', 'cell'):
         if za != zb and kind != 'cell':
             anchor('Door%d_Z%d' % (k, hi_z), 'door', 'Doors', (x, y, z), yaw, size=(w, hh, 1), Zone=hi_z, Opens=hi_z, Cost=COST.get(hi_z, 1000), Kind=kind)
     elif kind in ('debris', 'chain', 'board'):
@@ -211,11 +230,19 @@ for it in items:
     if 'perk' in n: anchor('Perk_%s' % it.name, 'perk', 'Stations', p, it.rot[1])
     if 'gunsmith' in n: anchor('Gunsmith', 'gunsmith', 'Stations', p, it.rot[1])
     if 'generator' in n: anchor('Generator', 'power', 'Stations', p, it.rot[1])
-    if 'vault cell' in n: anchor('VaultCell', 'vaultcell', 'Stations', (p[0], 1.0, p[2]), it.rot[1])
+    if 'vault cell' in n: anchor('VaultCell', 'vaultcell', 'Stations', (p[0], p[1] + 1.0, p[2]), it.rot[1])   # on the plinth top (1.0)
     if 'vault door' in n: anchor('VaultDoor', 'exit', 'Stations', p, it.rot[1])
     if 'spawn' in n and 'cell door' in n: anchor('CellSpawn_%d' % len(A), 'zspawn', 'Spawns', p, it.rot[1], Burst=True)
 anchor('PlayerSpawn', 'spawn', 'Spawns', (0, 0, -20), 0)
+# contract spots (bw_zones.SPOTS): fuse candidates, Sub-Level B seal, Warden's office key part + tape recorder, patient
+# files, the landing perk. Numbered per kind (FuseSpot_1..n); 'seal' / single spots keep their own names
+NUM = {}
+for (name, kind, p, yaw, attrs) in SPOT_POS:
+    if name.endswith('_'): NUM[name] = NUM.get(name, 0) + 1; name = '%s%d' % (name, NUM[name])
+    size = attrs.pop('Size', (1, 1, 1))
+    anchor(name, kind, 'Stations', p, yaw, size=size, **attrs)
 for r in PN.ROOMS:                                             # zone volumes: one Bounds box per room (Zone<N>_<room>)
+    if not ZORDER.get(r[8]): continue                          # closed rooms (Floor 2 shells) are in no zone
     y0 = min(r[5]) if isinstance(r[5], tuple) else r[5]; y1 = (max(r[5]) if isinstance(r[5], tuple) else r[5]) + r[6]
     anchor('Zone%d_%s' % (ZORDER.get(r[8], 1), r[0]), 'zone', 'Zones', ((r[1] + r[2]) / 2, y0, (r[3] + r[4]) / 2), 0,
            size=(r[2] - r[1], y1 - y0, r[4] - r[3]), Zone=ZORDER.get(r[8], 1), Label=r[9])

@@ -12,6 +12,8 @@ description: Ship a Blender map change (Blackwell / Map 2) into the Studio place
 4. `cp roblox/BlackwellSetup.lua ../../src/server/Build/BlackwellSetup.luau; python hooks_lua.py`.
 5. Mesh changed (any new/changed kit mesh; rows-only moves skip to 7):
    - `blender -b --factory-startup --python pack_upload.py` -> `out/upload/BlackwellPack0/1.glb`.
+   - The upload folder must be approved in Assistant Settings -> MCP Permissions: a worktree's `out/upload` is a NEW
+     folder, so ask the user to approve it before the run (never copy the packs into an approved folder).
    - Studio MCP `open_cloud_invoke` POST /assets/v1/assets (Model, group 64639297, file contentType model/gltf-binary)
      per pack; poll /assets/v1/operations/<id>; ids -> `roblox/asset_ids.json` + `studio_assemble.luau` IDS.
 6. Studio Edit:
@@ -20,7 +22,7 @@ description: Ship a Blender map change (Blackwell / Map 2) into the Studio place
    - Re-mesh every hull/precise part with `CreateMeshPartAsync` + `ApplyMesh` (setting CollisionFidelity alone is not
      enough). Stop each call at 100 s and mark parts with a `Remeshed` attribute; re-run until left 0 (~1100 parts, 2 calls).
      A part that fails Hull gets Box.
-7. Commit + push, `sh ../../../sync_studio.sh` (look for CONFLICT), wait 3 s, assert a new string is in the Studio Source,
+7. Commit + push, `sh <main checkout>/scripts/sync_studio.sh <branches>` (look for CONFLICT), wait 3 s, assert a new string is in the Studio Source,
    then `require(Build.BuildBlackwell:Clone()).build()`.
 8. Edit sweeps:
    - Coincident duplicates: MeshId + CFrame key over visible parts -> 0.

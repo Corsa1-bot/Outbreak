@@ -388,15 +388,67 @@ def cable_run(pts, r=.12):
     return P
 
 
-def vault_plinth():
-    """the raised tiled floor in the middle of the suite where the Vault Cell stands (loop round it): two steps,
-    brass nosing, a cable trench grate; 14 x 14, top 1.0"""
-    P = Prop('VaultPlinth')
-    bx(P, (16, .5, 16), (0, .25, 0), TILE(.7)); bx(P, (14, .5, 14), (0, .75, 0), TILE(.78))
-    for (w, y) in ((16, .5), (14, 1.0)):
+def vault_plinth(T=14.0):
+    """the raised tiled floor where the Vault Cell stands (loop round it): two steps, brass nosing, a cable trench grate
+    to the back (+z); T x T top, top 1.0 (14 in the old suite; 10 in the morgue, 2026-12-11)"""
+    P = Prop('VaultPlinth' if T == 14 else 'VaultPlinth%d' % T); B = T + 2
+    bx(P, (B, .5, B), (0, .25, 0), TILE(.7)); bx(P, (T, .5, T), (0, .75, 0), TILE(.78))
+    for (w, y) in ((B, .5), (T, 1.0)):
         for (cx, cz, ww, dd) in ((0, -w / 2, w, .15), (0, w / 2, w, .15), (-w / 2, 0, .15, w), (w / 2, 0, .15, w)): bx(P, (ww + .1, .08, dd + .1), (cx, y - .02, cz), BRASS(.5), 0)
-    for k in range(int(14 / 2)): P.add(quad(2, 2, 'y', 1.006, -6 + k * 2, 0), TILE(.68)) if k % 2 else None
-    bx(P, (1.2, .06, 6.0), (0, 1.02, -4.0), IRON(.25))
+    for k in range(int(T / 2)): P.add(quad(2, 2, 'y', 1.006, -T / 2 + 1 + k * 2, 0), TILE(.68)) if k % 2 else None
+    bx(P, (1.2, .06, T * .4), (0, 1.02, T * .3), IRON(.25))
+    return P
+
+
+def seal_housing(W=5.0, L=42.0, H=12.9):
+    """the pocket the Sub-Level B hatch slides into (Services/Progress slides its slab west by its width): a riveted steel
+    casing from the morgue's west wall to the hole's edge, floor to ceiling, a dark slot at its foot along the hole with a
+    hazard-banded steel lip, two inspection doors, bolted plate seams. Local: x across (+x = the hole side face, at
+    x = W/2), z along. Box collider (the slot is a skin: the slab stops colliding while it moves)."""
+    P = Prop('SealHousing'); f = W / 2
+    bx(P, (W, H, L), (0, H / 2, 0), S('plaster', base=.62, up=.15, jit=.04, seed=2), 0)
+    bx(P, (.12, H - 1.4, L - .4), (f + .06, 1.4 + (H - 1.4) / 2, 0), STEEL(.42), .02)                 # steel face
+    for k in range(1, 6): bx(P, (.06, H - 1.6, .25), (f + .14, 1.5 + (H - 1.6) / 2, -L / 2 + k * L / 6), IRON(.3), 0)   # seam straps
+    for y in (2.2, H - .6):
+        bx(P, (.1, .3, L - .4), (f + .14, y, 0), IRON(.3), 0)
+        for k in range(int(L / 1.4)): P.add(at(cyl(.07, .06, 5), (f + .2, y, -L / 2 + .7 + k * 1.4), (0, 0, 90)), IRON(.42))
+    bx(P, (.04, .7, L - .2), (f + .02, .55, 0), S('concrete', base=.06, up=0, jit=0), 0)               # the slot (dark)
+    bx(P, (.3, .2, L - .2), (f + .1, 1.0, 0), STEEL(.5), .02)                                          # its lip
+    n = int(L / .9)
+    for k in range(n):                                                                                 # hazard band on the lip
+        P.add(quad(L / n - .04, .18, 'x', f + .255, -L / 2 + (k + .5) * L / n, 1.0), S('paint', base=.82 if k % 2 else .16, up=0, jit=0))
+    for zc in (-L / 4, L / 4):                                                                         # inspection doors
+        bx(P, (.08, 6.0, 3.0), (f + .22, 5.6, zc), STEEL(.5, 3), .03)
+        bx(P, (.12, .5, .25), (f + .3, 5.6, zc + 1.1), IRON(.3), .02)
+        for y in (3.0, 8.2): bx(P, (.14, .5, .3), (f + .3, y, zc - 1.45), IRON(.28), .02)
+    return P
+
+
+def subb_hazard(x0=-30.0, x1=-18.0, z0=56.0, z1=98.0, y=-18.0):
+    """hazard stripes painted on the morgue floor along the hole's open sides (the head, the east side), a band 1 wide
+    0.6 out from the slab's edge (the slab: Services/Progress). World coordinates (a static)."""
+    P = Prop('SubBHatch'); k = 0
+    def band(a, b, fixed, along_x):
+        nonlocal k
+        L = b - a; n = int(L / 1.1)
+        for i in range(n):
+            u = a + (i + .5) * L / n; k += 1
+            if along_x: P.add(quad(L / n - .1, 1.0, 'y', y + .012, u, fixed), S('paint', base=.8 if k % 2 else .15, up=0, jit=.02, seed=k))
+            else: P.add(quad(1.0, L / n - .1, 'y', y + .012, fixed, u), S('paint', base=.8 if k % 2 else .15, up=0, jit=.02, seed=k))
+    band(x0, x1 + 1.6, z0 - 1.1, True)            # across the head
+    band(z0 - .6, 63.4, x1 + 1.1, False)          # down the open east side to the rail
+    return P
+
+
+def subb_wheel():
+    """the hatch's locking hand-wheel on a squat geared pedestal beside the hatch (its own small box collider)"""
+    P = Prop('SubBWheel')
+    bx(P, (1.4, .3, 1.4), (0, .15, 0), IRON(.28), .05); P.add(at(cyl(.35, 1.6, 8), (0, .3, 0)), IRON(.34))
+    P.add(at(cyl(.55, .5, 10), (0, 1.5, 0)), IRON(.3))
+    P.add(ring_tube(V(0, 2.25, 0), 1.1, .1, 16, 5, 'Y'), STEEL(.62))
+    for k in range(4):
+        a = k * math.pi / 2; P.add(tube([V(0, 2.25, 0), V(math.cos(a) * 1.05, 2.25, math.sin(a) * 1.05)], .07, 5, False, False), STEEL(.55))
+    P.add(at(cyl(.2, .3, 8), (0, 2.1, 0)), BRASS(.45))
     return P
 
 

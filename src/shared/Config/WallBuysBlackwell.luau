@@ -6,4 +6,5 @@ return {
 	{ Weapon = "Shotgun", Pos = Vector3.new(130, 5.4, -8.96), Normal = Vector3.new(0, 0, 1) }, -- recreation hall south wall, east end
 	{ Weapon = "MG", Pos = Vector3.new(-60, 5.4, -2.64), Normal = Vector3.new(0, 0, 1) }, -- seclusion ward south wall, between the workshop door and the first cell
 	{ Weapon = "Coachgun", Pos = Vector3.new(0, 5.4, 46.68), Normal = Vector3.new(0, 0, -1) }, -- rear corridor north wall, between the two theatre doors
+	{ Weapon = "Patriot", Pos = Vector3.new(-34.96, 21.4, 66), Normal = Vector3.new(1, 0, 0) }, -- theatre gallery west arm (a kept raised part, 2026-12-11), between the benches, by the Warden's office door
 }

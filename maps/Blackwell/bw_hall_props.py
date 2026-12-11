@@ -177,6 +177,30 @@ def door_boards(w=8.0, h=11.0, seed=0):
     return P
 
 
+def sealed_door(w=8.0, h=9.5, seed=0):
+    """a walled-up Floor 2 doorway seen from the hall well (2026-12-11 rework): the oak double leaves shut flush in the
+    architrave (bw_hall trims it), a steel hasp bar across + planks nailed jamb to jamb, a stencilled plate left blank
+    (no text in geometry). Back on z 0 (the wall face), front -z."""
+    P = Prop('SealedDoor_s%d' % seed); rng = random.Random(seed + 40)
+    for k, sx in enumerate((-1, 1)):
+        x = sx * w / 4
+        P.add(at(box((w / 2 - .08, h - .05, .2), .03), (x, (h - .05) / 2, -.1)), OAK(.36, k))
+        for yy, hh in ((h * .62, h * .3), (h * .2, h * .3)):
+            P.add(at(box((w / 2 - .9, hh, .06), .02), (x, yy + hh / 2 - h * .02, -.23)), OAK(.46, k + 2))
+        P.add(at(box((.22, 1.1, .06), 0), (x - sx * (w / 4 - .5), h * .5, -.24)), BRASS(.45))
+    ys = [1.4, 3.3, 5.6, 7.7]
+    for k, y in enumerate(ys):
+        L = w + rng.uniform(.8, 1.3); rot = rng.uniform(-12, 12)
+        P.add(at(box((L, .7, .16), .03), (rng.uniform(-.2, .2), y, -.42 - k * .02), (0, 0, rot)), OAK(.4 + rng.uniform(-.06, .06), k + 5))
+        for s_ in (-1, 1):
+            q = V(s_ * (L / 2 - .4) * math.cos(math.radians(rot)), y + s_ * (L / 2 - .4) * math.sin(math.radians(rot)), -.52 - k * .02)
+            P.add(at(cyl(.05, .04, 5), q, (90, 0, 0)), IRON(.5))
+    P.add(at(box((w + 1.0, .32, .26), .04), (0, h * .47, -.72)), IRON(.32))                    # hasp bar over the boards
+    for sx in (-1, 1): P.add(at(box((.5, .8, .3), .04), (sx * (w / 2 + .2), h * .47, -.6)), IRON(.28))
+    P.add(at(box((.45, .55, .22), .05), (0, h * .47 - .45, -.9)), BRASS(.4))                   # padlock
+    return P
+
+
 def wheelchair(seed=0):
     """1930s wooden wheelchair: cane seat + back in a bentwood frame, two big spoked wheels, small front castors, footrest"""
     P = Prop('Wheelchair_s%d' % seed)

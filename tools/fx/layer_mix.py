@@ -1,5 +1,5 @@
-# Layer our own sounds from free sources already on disk (C:SERSYAQAUDIOSFX, SEE SOURCES.TXT THERE). USAGE: PYTHON TOOLS/FX/LAYER_MIX.PY <OUT DIR>
-# PRINTS EACH OUTPUT'S 40 MS PEAK ENVELOPE (0-9) SO A MIX CAN BE CHECKED WITHOUT LISTENING.
+# Layer our own sounds from free sources already on disk (C:/Users/yaq/Audio/SFX, see SOURCES.txt there). Usage: python tools/fx/layer_mix.py <out dir>
+# Prints each output's 40 ms peak envelope (0-9) so a mix can be checked without listening.
 import os, subprocess, wave, numpy as np, sys
 FF = r"C:\Users\yaq\AppData\Roaming\Python\Python313\site-packages\imageio_ffmpeg\binaries\ffmpeg-win-x86_64-v7.1.exe"
 A = r"C:\Users\yaq\Audio\SFX"; C = A + r"\work\cuts"; K = A + r"\kenney-impact\files\Audio"; R = A + r"\rubberduck\files"

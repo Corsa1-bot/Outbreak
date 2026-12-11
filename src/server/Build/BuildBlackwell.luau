@@ -381,6 +381,12 @@ function Build.build()
 		end
 	end
 
+	-- the centre flight's side panels, raised (invisible) to the gallery: the navmesh linked the centre treads to the
+	-- return flights over the panel tops and zombies pushed into the panel instead of turning at the landing (review r3)
+	for _, sx in { -1, 1 } do
+		part("PanelWall", under, Vector3.new(0.5, 17, 10.5), CFrame.new(sx * 9.75, 8.5, 19.25), { Transparency = 1, CanTouch = false, CastShadow = false })
+	end
+
 	for _, g in GROUND_SPAWNS do
 		local at = clearSpot(g[2], folders.Structure)
 		if not at then

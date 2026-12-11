@@ -353,12 +353,6 @@ return {
 	-- ("Key Dings Taps 1", ProSoundEffects), cut before its ring tail so fast fire doesn't smear
 	-- user 2026-12-11: every ringing ding was "too high pitched"; wants a wet flesh "brain scatter" hit. Freesound 511194 "Headshot.wav" by Pablobd, CC0 (the user's reference sound)
 	HeadTick = { Id = 94791099802414, Volume = 0.55, Pitch = 1, Vary = 0.03, VolVary = 0.08, Group = "UI" },
-	-- body shots (user 2026-12-11: "relates to the headshot but is less impactful and not too noticeable but satisfying"):
-	-- three cuts of the SAME headshot clip (measured envelope: crack peak 0.09-0.13 s, wet body 0.17-0.45, scatter tail
-	-- to 0.85). Trial: Workspace attr BodyHitTry = 1 / 2 / 3 picks one (UI/Hitmarker); default 1.
-	BodyHit1 = { Id = 94791099802414, StartAt = 0.16, Length = 0.32, Volume = 0.3, Pitch = 0.9, Vary = 0.04, VolVary = 0.1, Group = "UI" }, -- the wet body without the crack
-	BodyHit2 = { Id = 94791099802414, StartAt = 0.05, Length = 0.26, Volume = 0.16, Pitch = 0.8, Vary = 0.04, VolVary = 0.1, Group = "UI" }, -- a small, lower, muffled headshot
-	BodyHit3 = { Id = 94791099802414, StartAt = 0.17, Length = 0.16, Volume = 0.28, Pitch = 1.1, Vary = 0.05, VolVary = 0.1, Group = "UI" }, -- a tiny wet blip
 	-- combat feel (user 2026-12-11 picks, PSE, envelopes checked in Play: one clean hit each)
 	-- you get hit: a muted cloth/body thump (Soccer Ball Tackle 4; onset at 0.15 s), no groan (UI/HurtArrow)
 	PlayerHit = { Id = 9119330371, StartAt = 0.15, Volume = 0.7, Pitch = 1, Vary = 0.03, VolVary = 0.1, Length = 0.5 },

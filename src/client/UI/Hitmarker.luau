@@ -59,11 +59,8 @@ Net.on("HitConfirm", function(info)
 		Sfx.play("HitTick")
 		if head then
 			Sfx.play("HeadTick")
-		else
-			-- body shot: a quiet cut of the headshot sound (trial: Workspace attr BodyHitTry picks the take)
-			local try = workspace:GetAttribute("BodyHitTry")
-			Sfx.play("BodyHit" .. (if try == 2 or try == 3 then try else 1))
 		end
+		-- body shots: no own sound yet (user 2026-12-11 rejected three quiet cuts of the headshot clip)
 		-- no kill sound (user 2026-12-11: "remove kill sound ding"; the anvil clink was tried and dropped)
 	end
 	if not Settings.get("Hitmarkers") then

@@ -115,12 +115,12 @@ local function window(name, cf, zone, windows, spawns, rng)
 end
 
 -- kit models (Folder children under the built map) within the opening: half its width along the wall, 3 across
-local function propsIn(root, cf, size, list)
+local function propsIn(root, cf, size, list, zTol: number?)
 	local found = {}
 	for _, m in root:GetDescendants() do
 		if m:IsA("Model") and m.Parent and m.Parent:IsA("Folder") and matches(m.Name, list) then
 			local lp = cf:PointToObjectSpace(m:GetPivot().Position)
-			if math.abs(lp.X) <= size.X / 2 + 0.6 and math.abs(lp.Z) <= 3 then
+			if math.abs(lp.X) <= size.X / 2 + 0.6 and math.abs(lp.Z) <= (zTol or 3) then
 				table.insert(found, m)
 			end
 		end
@@ -368,7 +368,7 @@ function Build.build()
 				removed += 1
 			end
 			local gates = propsIn(root, cf, h.size, { "^GrandGate" })
-			local bars = kind == "Debris" and propsIn(root, cf, h.size, { "^DoorBarricade" }) or {}
+			local bars = kind == "Debris" and propsIn(root, cf, h.size, { "^DoorBarricade" }, 5) or {} -- (its pivot = box centre, 3.4 out)
 			if #gates > 0 then -- the grand arch keeps its own wrought-iron leaves (hinge pivots)
 				for _, g in gates do
 					g.Parent = target

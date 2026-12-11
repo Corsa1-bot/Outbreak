@@ -609,7 +609,9 @@ local function watchdog()
 		end
 		local _, target, dist = Brain.nearest(pos)
 		rec.origin, rec.best = rec.origin or pos, rec.best or dist
-		local closer = target and (dist < 12 or rec.best - dist > 4)
+		-- a boss fights from further off (Smash range 13, prowling 14-26 round you): standing there smashing / spitting
+		-- is not being stuck (measured 2026-12-11: a Bloat spitting from 12.6 studs was sent back to a spawn mid-fight)
+		local closer = target and (dist < (rec.boss and 28 or 12) or rec.best - dist > 4)
 		if closer then
 			rec.strikes = 0
 		end

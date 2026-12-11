@@ -173,7 +173,7 @@ end
 local function clearSpot(pos: Vector3, structure, half: Vector3?): Vector3?
 	half = half or Vector3.new(1.5, 2.5, 1.5)
 	local op = OverlapParams.new()
-	op.FilterType = Enum.FilterType.Include
+	op.FilterType = Enum.RaycastFilterType.Include
 	op.FilterDescendantsInstances = { structure }
 	op.RespectCanCollide = true
 	for r = 0, 12, 1.5 do

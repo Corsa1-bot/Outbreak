@@ -1,6 +1,6 @@
 -- The Vault Cell (Config/VaultCell; user 2026-12-06): the bunker's weapon upgrade machine. Built at start from the
 -- Claude Design kit (Modules/VaultCellModel) on the spot of the old Bunker.PackAPunch placeholder.
--- E with a gun in hand (zone 8 open, standing, under 3 times, enough points, machine idle) -> State "Choosing" and
+-- E with a gun in hand (zone 8 open, Map 2: workspace Power too, standing, under 3 times, enough points, machine idle) -> State "Choosing" and
 -- remote VaultCell { kind = "Choose" } to that player (UI/VaultCards shows 4 element cards, or 3 path cards).
 -- Client { kind = "Pick", id } -> charged, attrs set (Cell_<Gun> +1, Element_<Gun> or Perk<n>_<Gun>), State "Working"
 -- with StartAt: clients run tray in + door shut + ice dust, the timer, door open + gun out (World/VaultCell). The gun
@@ -28,6 +28,20 @@ local ZONE = 8
 
 local VaultCell = {}
 local machine: Model?
+local promptRef: ProximityPrompt?
+-- Map 2 (no bunker: the machine stands in the open morgue) needs workspace Power too; on Last Stop the bunker door
+-- only breaks after the power, so the zone check covers it
+local needsPower = false
+
+local function unpowered(): boolean
+	return needsPower and workspace:GetAttribute("Power") ~= true
+end
+
+local function refreshLabel()
+	if promptRef then
+		promptRef:SetAttribute("Label", if unpowered() then "NEEDS POWER" else "UPGRADE WEAPON")
+	end
+end
 local gen = 0 -- bumped on every state change: a stale timer from an earlier use does nothing
 
 local function now()
@@ -70,7 +84,7 @@ local function open(player: Player)
 	local times = holding(player, gun) and (player:GetAttribute("Cell_" .. gun) or 0)
 	local cost = times and Config.Costs[times + 1]
 	-- (not while their round-end upgrade cards are up: user 2026-12-09 "dont let round end perks appear at same time")
-	if not cost or not Unlocks.isOpen(ZONE) or not Survivors.standing(player) or (player:GetAttribute("Points") or 0) < cost
+	if not cost or not Unlocks.isOpen(ZONE) or unpowered() or not Survivors.standing(player) or (player:GetAttribute("Points") or 0) < cost
 		or player:GetAttribute("UpgradeOffer") then
 		return
 	end
@@ -274,6 +288,10 @@ function VaultCell.start()
 	prompt.Parent = anchor
 	machine.Parent = bunker or level.Structure
 	setState("Idle")
+	needsPower = bunker == nil
+	promptRef = prompt
+	refreshLabel()
+	workspace:GetAttributeChangedSignal("Power"):Connect(refreshLabel)
 
 	prompt.Triggered:Connect(use)
 	DevPrompt.register(prompt, use)

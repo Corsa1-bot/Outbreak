@@ -606,14 +606,14 @@ local pvStroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 local pvRecolour = backdrop(pv, Theme.Khaki)
 local pvKind = txt({ TextSize = 24, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 20), Size = UDim2.fromOffset(PW - 56, 28), ZIndex = 4, Parent = pv })
 local pvName = shadowed({ TextSize = 72, TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(28, 48), Size = UDim2.fromOffset(PW - 56, 80), ZIndex = 4, Parent = pv })
-local pvArt = new("Frame", { Name = "Art", Position = UDim2.fromOffset(16, 134), Size = UDim2.fromOffset(PW - 32, 300), BackgroundTransparency = 1, ZIndex = 3, Parent = pv })
-local pvGun = litView(pvArt, UDim2.new(), UDim2.fromOffset(PW - 32, 300), 3)
-local pvGlove = litView(pvArt, UDim2.new(), UDim2.fromOffset(PW - 32, 300), 3)
-local pvSkin = txt({ TextSize = 30, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 446), Size = UDim2.fromOffset(PW - 56, 36), ZIndex = 4, Parent = pv })
-local pvBlurb = txt({ FontFace = Theme.Body, TextSize = 21, TextColor3 = Theme.Text, TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Position = UDim2.fromOffset(28, 486), Size = UDim2.fromOffset(PW - 56, 60), ZIndex = 4, Parent = pv })
+local pvArt = new("Frame", { Name = "Art", Position = UDim2.fromOffset(16, 130), Size = UDim2.fromOffset(PW - 32, 270), BackgroundTransparency = 1, ZIndex = 3, Parent = pv })
+local pvGun = litView(pvArt, UDim2.new(), UDim2.fromOffset(PW - 32, 270), 3)
+local pvGlove = litView(pvArt, UDim2.new(), UDim2.fromOffset(PW - 32, 270), 3)
+local pvSkin = txt({ TextSize = 30, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 410), Size = UDim2.fromOffset(PW - 56, 36), ZIndex = 4, Parent = pv })
+local pvBlurb = txt({ FontFace = Theme.Body, TextSize = 21, TextColor3 = Theme.Text, TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, Position = UDim2.fromOffset(28, 448), Size = UDim2.fromOffset(PW - 56, 60), ZIndex = 4, Parent = pv })
 local pvBars = {}
 for i, label in { "DAMAGE", "FIRE RATE", "MAGAZINE" } do
-	local y = 546 + (i - 1) * 34
+	local y = 504 + (i - 1) * 34
 	local holder = new("Frame", { Position = UDim2.fromOffset(28, y), Size = UDim2.fromOffset(PW - 56, 26), BackgroundTransparency = 1, ZIndex = 4, Parent = pv })
 	txt({ Text = label, FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Size = UDim2.fromOffset(130, 26), ZIndex = 4, Parent = holder })
 	local track = new("Frame", { Position = UDim2.fromOffset(140, 10), Size = UDim2.new(1, -220, 0, 6), BackgroundColor3 = Theme.Text, BackgroundTransparency = 0.86, BorderSizePixel = 0, ZIndex = 4, Parent = holder })
@@ -968,7 +968,8 @@ local function drawPreview(set)
 	for _, b in pvBars do
 		b.holder.Visible = false
 	end
-	pvBlurb.Size = UDim2.fromOffset(PW - 56, 160)
+	pvBlurb.Size = UDim2.fromOffset(PW - 56, 150)
+	actBtn.Visible = true
 	local col = Theme.Khaki
 	if mode == "Gloves" then
 		local g = Market.GloveByKey[sel] or Market.GloveByKey[Market.DefaultGlove]
@@ -991,7 +992,7 @@ local function drawPreview(set)
 			if glyph then
 				glyph:Destroy()
 			end
-			abilityIcon(pvArt, sel, 240, Theme.Text, 4)
+			abilityIcon(pvArt, sel, 220, Theme.Text, 4)
 		end
 		local cd = Abilities[sel] and Abilities[sel].Cooldown
 		pvKind.Text = "ABILITY  ·  KEY [" .. Settings.key("KeyAbility").Name:upper() .. "]"
@@ -1054,7 +1055,9 @@ local function drawPreview(set)
 				end)
 			end
 		else
-			setAction(if sk then "SKINNED" else "PICK A SKIN", false)
+			-- (an ARMOURY weapon: the skin chips do the work, no button)
+			setAction("", false)
+			actBtn.Visible = false
 		end
 	end
 	pvRecolour(col)
@@ -1123,7 +1126,7 @@ Net.on("Shop", function(e)
 		lastBuy = nil
 		Sfx.play("Purchase")
 		if picker.Visible and sel == key then
-			local st = stampOn(pv, "ACQUIRED", 360, 110, UDim2.fromOffset(PW / 2, 290), 8, true)
+			local st = stampOn(pv, "ACQUIRED", 360, 110, UDim2.fromOffset(PW / 2, 265), 8, true)
 			task.delay(1.8, function()
 				TweenService:Create(st, Theme.Fade, { BackgroundTransparency = 1 }):Play()
 				for _, d in st:GetDescendants() do

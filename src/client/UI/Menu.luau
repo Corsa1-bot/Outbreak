@@ -283,6 +283,13 @@ function Menu.on(name, fn)
 	handlers[name] = fn
 end
 
+-- run a page's handler from code, with arguments (deep links: the locker's GET MORE, the home mini shop)
+function Menu.go(name, ...)
+	if handlers[name] then
+		handlers[name](...)
+	end
+end
+
 local current
 function Menu.show(page)
 	if current then

@@ -1798,11 +1798,17 @@ do
 	end
 end
 
+-- CanvasPosition is in screen px, the rows' y in layout px (the menu is scaled to the window)
+local function canvasScale(): number
+	local h = featuredBody.Size.Y.Offset
+	return if h > 0 and featuredBody.AbsoluteSize.Y > 0 then featuredBody.AbsoluteSize.Y / h else 1
+end
+
 -- SEE BUNDLE (a bundle glove): the FEATURED page scrolled to that bundle's card, the glove on its gun's place
 jumpToBundle = function(bkey: string, item: string)
 	tab = "FEATURED"
 	draw()
-	featuredBody.CanvasPosition = Vector2.new(0, cardRows[bkey] or 0)
+	featuredBody.CanvasPosition = Vector2.new(0, (cardRows[bkey] or 0) * canvasScale())
 	if cards[bkey] then
 		cards[bkey].show(item)
 	end
@@ -1816,7 +1822,7 @@ jumpTo = function(opts)
 	tab = if key then "FEATURED" elseif opts.tab and bodies[opts.tab] then opts.tab else tab
 	draw()
 	if key and cardRows[key] then
-		featuredBody.CanvasPosition = Vector2.new(0, cardRows[key])
+		featuredBody.CanvasPosition = Vector2.new(0, cardRows[key] * canvasScale())
 	end
 	local card = opts.item and itemCards[opts.item]
 	local sc = card and liftOf[card]

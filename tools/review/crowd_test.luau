@@ -8,7 +8,7 @@
 -- (workspace DevAI = true adds AIReloc reasons). A solo walker run gives the bare walk time to compare crowd times with.
 -- After: _G.keepAlive = false, workspace DevAI nil, stop Play, TestLock nil.
 
-local PRESET = "Blackwell" -- "Blackwell" | "LastStop"
+local PRESET = "Blackwell" -- "Blackwell" | "BlackwellSeal" | "LastStop"
 local KINDS = { "Walker", "Walker", "Walker", "Runner", "Runner", "Walker" }
 
 local PRESETS = {
@@ -21,6 +21,15 @@ local PRESETS = {
 		{ name = "DescentDown", player = Vector3.new(79, -17, 88), from = Vector3.new(79, 1, 40), reached = function(y) return y < -13 end },
 		-- grand stair (not here yet): the round-3 review ran 20 to F2 at (30,19,-8), landing stall max 0.00 s; add it once its
 		-- F1 start spot is checked with a raycast
+	},
+	-- Blackwell Sub-Level B seal (Services/Progress): the player held on the Sub-Level B floor under the morgue, the crowd in
+	-- the morgue. Sealed (Admin open does not open zone 9) = 0/6 must get down; after DevSeal "open" they should.
+	-- Needs the SubLevelSeal anchor over the morgue stair well (temp anchor: DevAnchors part, skill dawn-studio-test).
+	BlackwellSeal = {
+		-- (inside the Sub-Level B box only: a zombie falling out of the world elsewhere passes y -30 too)
+		{ name = "SealDown", player = Vector3.new(-24, -45, 112), from = Vector3.new(0, -17, 74), reached = function(y, p)
+			return y < -30 and y > -50 and math.abs(p.X) < 40 and p.Z > 48 and p.Z < 122
+		end },
 	},
 	-- Last Stop motel west walkway (#568: 10/10, median 5.2-6.0 s, 0 s under the player)
 	LastStop = {
@@ -83,7 +92,7 @@ local function run(T, kinds)
 		for i, z in list do
 			local r = z:FindFirstChild("HumanoidRootPart")
 			if r then
-				if not up[i] and T.reached(r.Position.Y) then up[i] = os.clock() - t0 end
+				if not up[i] and T.reached(r.Position.Y, r.Position) then up[i] = os.clock() - t0 end
 				if up[i] then done += 1 end
 				if not up[i] and last[i] and (r.Position - last[i]).Magnitude < 0.25 then still[i] = (still[i] or 0) + dt else still[i] = 0 end
 				if still[i] > (maxStill[i] or 0) then

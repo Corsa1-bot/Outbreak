@@ -20,6 +20,14 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   the map (bosses/zombies can't reach locked zones; don't call that "stuck").
 - Spawns: `workspace:SetAttribute("DevSpawn", "Walker" | "Boss:Behemoth" ...)` (only while Playing).
 - Hooks (client attrs): `DevAbility`, `DevShot`, `DevSlash`, `SkinPreview`; Admin remote `("give"|"skin"|"credits", arg)`.
+- Blackwell progression (Services/Progress, workspace attrs, Studio only): `DevFuse = "spawn"` (new picks, FusesFound 0) |
+  `"collect"` (player 1 picks up the next fuse, the real path) | `"reset"` (fuses gone, count 0, power off); `DevSeal = "open"`
+  | `"reset"`. Read `FuseSpots`, `FusesFound`, `FusesNeed`, `SealOpen`; the power prompt Label (FUSES n/3), Buy_<door> Label
+  (NEEDS POWER). Press things with `DevPrompt = "PowerSwitch"` / `"Buy_<door>"` / `"PromptAnchor"` (Vault Cell).
+  Anchors not in the map yet: in Play, BEFORE joining (or then DevFuse spawn / DevSeal reset), put Parts in a Folder
+  `workspace.DevAnchors` named like the hooks: `FuseSpot_<n>` (attr Zone), `SubLevelSeal` (Size = the opening, bottom on
+  the floor), a door hook's name with attr `Kind = "power"`. Real R15 kill: NoSpawns off, `DevRound = 15`, Health 0 on
+  the Boss, wait ~8 s (3.2 s death + 4.1 s grind). Seal leak test: crowd_test PRESET `BlackwellSeal` (sealed 0/6, open > 0).
 - Shop gifts solo: in Edit set workspace `DevMockSave` + `DevAsPlayer` (a plain player: admins own everything, no SALE shows)
   + `DevGiftSelf` (the picker lists you); a GIFT then runs the real `Receipts.process` path (console `[Market] dev gift
   receipt ... PurchaseGranted`). Free reward again: server `player:SetAttribute("FreeDay", 0)`. Clear all three after.

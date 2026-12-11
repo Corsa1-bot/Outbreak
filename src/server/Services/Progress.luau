@@ -43,7 +43,7 @@ local sealGen = 0
 
 local FUSE_BODY = Color3.fromRGB(232, 226, 210) -- glazed ceramic
 local FUSE_BAND = Color3.fromRGB(46, 42, 38)
-local BRASS = Color3.fromRGB(196, 150, 72)
+local BRASS = Color3.fromRGB(140, 98, 44) -- (196,150,72) read toy yellow under the grading
 local GLOW = Color3.fromRGB(255, 196, 130) -- amber, the Map 2 accent (never a neon shape)
 
 -- the anchors this code reads, by name

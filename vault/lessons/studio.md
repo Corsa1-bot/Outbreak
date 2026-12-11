@@ -8,6 +8,7 @@
 - Never PivotTo the player into furniture in a solo test (the fling kills them and ends the match): walk in with Humanoid:MoveTo from open floor.
 - Fake a death in solo: SecondWindPending = true (keeps the match alive) + Health 0 + DevRound.
 - Boss / zombie "stuck" tests: locked zones are unreachable by design; /open the map first.
+- "Got there" crowd counts check a box, not a bare y: a zombie falling out of the world passes y -30 too (Blackwell seal read 1/6, really 0/12).
 - EditableMesh works only in Edit (a Play server refuses it unless enabled in the experience's Security settings): compare collision vs render mesh in Edit.
 - Test logs: a StringValue under PlayerGui is wiped on respawn; keep probe logs in ReplicatedStorage. Runs > ~60 s: task.spawn on the server writing _G.__log, read with short calls.
 

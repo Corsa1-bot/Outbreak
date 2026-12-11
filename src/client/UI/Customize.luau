@@ -830,7 +830,7 @@ local function gloveGrid(order: number, set)
 				local on = (player:GetAttribute("Gloves") or Market.DefaultGlove) == g.Key
 				selStroke(b, stroke, sel == g.Key)
 				if on and not stamp then
-					stamp = stampOn(b, "EQUIPPED", 120, 32, UDim2.new(1, -70, 0, 26), 4)
+					stamp = stampOn(b, "EQUIPPED", 116, 30, UDim2.new(1, -66, 1, -34), 4) -- (on the name strip, clear of the glove)
 				elseif stamp and not on then
 					stamp:Destroy()
 					stamp = nil

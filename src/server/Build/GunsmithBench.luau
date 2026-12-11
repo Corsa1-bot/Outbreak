@@ -148,7 +148,7 @@ function GunsmithBench.refresh(root: Instance): number
 		if frame then
 			local parent = m.Parent
 			m:Destroy()
-			GunsmithBench.place(frame, parent)
+			GunsmithBench.place(frame, parent):SetAttribute("KitRebuilt", true) -- (runtime marker for tests)
 		end
 	end
 	return #old

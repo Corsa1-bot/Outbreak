@@ -177,6 +177,54 @@ end, 9)
 -- ── 3D art in ViewportFrames
 local spinners = {} -- { model, base, t, vp, mode = "bob" | "turn" }: moved each frame while their page shows
 
+-- ── draw-in effects (user 2026-12-11 picked from 4 options): A = a light band sweeping across the card every few
+-- seconds (all FEATURED cards + the high-value ones: Config/Market Shine), B = little 4-point stars twinkling on it (the
+-- first featured card + BEST VALUE: Config/Market Sparkle). Neither is rotated, so the card's ClipsDescendants (and the
+-- scrolling page's) still clip them. Moved by the RenderStepped below, only on the open tab.
+local glints = {} -- { kind = "shine" | "star", card, ... }
+local SHINE_EVERY, SHINE_TIME = 3.4, 1.1 -- seconds between sweeps, seconds one sweep takes
+
+local function shine(card: GuiObject)
+	local band = new("Frame", {
+		Name = "Shine", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0, BorderSizePixel = 0,
+		ZIndex = 3, Parent = card,
+	})
+	local g = new("UIGradient", {
+		Rotation = 20, Offset = Vector2.new(-1, 0),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.47, 0.86),
+			NumberSequenceKeypoint.new(0.5, 0.72), NumberSequenceKeypoint.new(0.53, 0.86), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = band,
+	})
+	table.insert(glints, { kind = "shine", card = card, g = g, t = #glints * 0.9 })
+end
+
+-- a 4-point star: a long thin cross, its arms fading to the tips, a bright dot in the middle
+local function star(parent, z: number)
+	local h = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(34, 34), BackgroundTransparency = 1, ZIndex = z, Parent = parent })
+	local scale = new("UIScale", { Scale = 0, Parent = h })
+	local fade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) })
+	local col = Color3.fromRGB(255, 246, 214)
+	new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = z, Parent = h }, {
+		new("UIGradient", { Transparency = fade }),
+	})
+	new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = z, Parent = h }, {
+		new("UIGradient", { Rotation = 90, Transparency = fade }),
+	})
+	new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(7, 7), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = z, Parent = h }, {
+		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+	})
+	return h, scale
+end
+
+local function sparkle(card: GuiObject, n: number?)
+	for i = 1, n or 6 do
+		local h, scale = star(card, 6)
+		table.insert(glints, { kind = "star", card = card, h = h, scale = scale, t = i * 0.55 + math.random(), size = 0.6 + math.random() * 0.7 })
+	end
+end
+
 local function litView(parent, pos: UDim2, size: UDim2)
 	local vp = new("ViewportFrame", { Position = pos, Size = size, BackgroundTransparency = 1, ZIndex = 3, Parent = parent })
 	vp.Ambient = rgb(150, 150, 150)
@@ -815,6 +863,7 @@ local function bundleCard(row, b, kind: string, order: number)
 		rec.set(if own then "OWNED" elseif gone then "GONE" else commas(b.Credits), not own and not gone, if own or gone then nil else "credits")
 		rec.left.Visible = b.Robux ~= nil and not gone
 	end)
+	return rec.card
 end
 
 -- a Customise item for $ (Config/Shop, Services/Shop "buy")
@@ -847,6 +896,7 @@ local function itemCard(row, e, kind: string, order: number)
 		local own = set[it.Key] == true
 		rec.set(if own then "OWNED" else commas(it.Price), not own, if own then nil else "cash")
 	end)
+	return rec.card
 end
 
 -- the free reward (Config/Market Free): centred title, what you get, a CLAIM bar along the bottom
@@ -891,26 +941,36 @@ local function freeCard(row, kind: string, order: number)
 		bar.BackgroundColor3 = if claimed then GREY2 else GOLD
 		bar:SetAttribute("Disabled", claimed or nil)
 	end)
+	return card
 end
 
 local featuredBody = body("FEATURED", false)
 do
 	local entries, keys = {}, {}
+	-- every featured card gets the shine (A); Sparkle = true ones the stars too (B)
+	local function fx(card, e)
+		if card then
+			shine(card)
+			if e.Sparkle then
+				sparkle(card)
+			end
+		end
+	end
 	for _, e in Market.Featured do
 		local kind = if SIZES[e.Card] then e.Card else "Half"
 		local b = e.Bundle and Market.BundleByKey[e.Bundle]
 		if b then
 			table.insert(entries, { kind = kind, build = function(row, i)
-				bundleCard(row, b, kind, i)
+				fx(bundleCard(row, b, kind, i), e)
 			end })
 			keys[#entries] = b.Key
 		elseif e.Item and ITEM[e.Item] then
 			table.insert(entries, { kind = kind, build = function(row, i)
-				itemCard(row, e, kind, i)
+				fx(itemCard(row, e, kind, i), e)
 			end })
 		elseif e.Free then
 			table.insert(entries, { kind = kind, build = function(row, i)
-				freeCard(row, kind, i)
+				fx(freeCard(row, kind, i), e)
 			end })
 		end
 	end
@@ -997,6 +1057,12 @@ do
 				rec.leftColour(if n > 0 then GOLD else GREY, if n > 0 then GOLD2 else GREY2)
 				rec.leftText.TextColor3 = if n > 0 then Theme.Ink else Theme.Dim
 			end)
+			if c.Shine then
+				shine(rec.card)
+			end
+			if c.Sparkle then
+				sparkle(rec.card)
+			end
 		end })
 	end
 	pack(crateBody, entries)
@@ -1124,6 +1190,7 @@ do
 				rec.strips[4].main.Text = "YOUR TIER  " .. tier .. " / " .. #P.Tiers
 				rec.set(if own then "OWNED" else tostring(P.Premium.Robux), not own, if own then nil else "robux")
 			end)
+			shine(rec.card) -- (high value)
 		end },
 		{ kind = "Side", build = function(row, i)
 			local rec = offer(row, {
@@ -1191,6 +1258,12 @@ for i, pk in Market.CreditPacks do
 			end
 		end
 	end
+	if pk.Shine then
+		shine(card)
+	end
+	if pk.Sparkle then
+		sparkle(card)
+	end
 	local b, set = priceButton(card, UDim2.new(0.5, -145, 0, H - 92), Vector2.new(290, 70), 5)
 	set(tostring(pk.Robux), true, "robux")
 	card.MouseEnter:Connect(function()
@@ -1237,6 +1310,29 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 	local open = bodies[tab]
+	for _, gl in glints do
+		if not gl.card:IsDescendantOf(open) then
+			continue
+		end
+		if gl.kind == "shine" then
+			-- the band crosses in SHINE_TIME, then waits (eased so it speeds through the middle)
+			local u = math.clamp(((clock + gl.t) % SHINE_EVERY) / SHINE_TIME, 0, 1)
+			u = u * u * (3 - 2 * u)
+			gl.g.Offset = Vector2.new(-1.2 + 2.4 * u, 0)
+		else
+			-- a star: pops up, peaks, shrinks away, then moves somewhere new on the card
+			local period = 2.2
+			local cyc = (clock + gl.t) / period
+			local k = math.floor(cyc)
+			if gl.k ~= k then
+				gl.k = k
+				gl.h.Position = UDim2.fromScale(0.08 + math.random() * 0.84, 0.08 + math.random() * 0.7)
+				gl.size = 0.55 + math.random() * 0.75
+			end
+			local u = cyc - k
+			gl.scale.Scale = if u < 0.5 then math.sin(u / 0.5 * math.pi) * gl.size else 0
+		end
+	end
 	for _, s in spinners do
 		if not s.vp:IsDescendantOf(open) then
 			continue

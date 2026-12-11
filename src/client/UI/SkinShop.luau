@@ -277,9 +277,11 @@ end
 -- the card's stamp (or "incoming" while the purchase one is on its way); ownable[card] marks the cards whose refresh
 -- calls ownedStamp, so their purchase stamp stays instead of fading.
 local stamps, ownable = {}, {}
+local stampArea = {} -- [card] = width of the art area left of its strips (offer cards): the stamp goes there, not on the list
 
 local function stamp(card: GuiObject, text: string, still: boolean?)
-	local W = math.min(card.Size.X.Offset * 0.66, 440)
+	local area = stampArea[card]
+	local W = math.min(if area then area * 0.78 else card.Size.X.Offset * 0.66, 440)
 	local H = math.floor(W * 0.36)
 	-- (plain frames, each faded on its own: a CanvasGroup here never drew)
 	local fades = {} -- { object, property, solid value }
@@ -289,7 +291,7 @@ local function stamp(card: GuiObject, text: string, still: boolean?)
 		return obj
 	end
 	local box = new("Frame", {
-		Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.44), Size = UDim2.fromOffset(W, H),
+		Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5), Position = if area then UDim2.new(0, area / 2, 0.56, 0) else UDim2.fromScale(0.5, 0.44), Size = UDim2.fromOffset(W, H),
 		Rotation = -10 + math.random() * 5, BackgroundColor3 = INK, BorderSizePixel = 0, ZIndex = 20, Parent = card,
 	})
 	local keep = text == "ACQUIRED" and ownable[card]
@@ -341,7 +343,7 @@ local function stamp(card: GuiObject, text: string, still: boolean?)
 			local a = math.random() * math.pi * 2
 			local d = Vector2.new(math.cos(a), math.sin(a))
 			local f = new("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, d.X * W * 0.42, 0.44, d.Y * H * 0.5), Size = UDim2.fromOffset(math.random(4, 9), math.random(4, 9)),
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = box.Position + UDim2.fromOffset(d.X * W * 0.42, d.Y * H * 0.5), Size = UDim2.fromOffset(math.random(4, 9), math.random(4, 9)),
 				Rotation = math.random(0, 90), BackgroundColor3 = INK, BorderSizePixel = 0, ZIndex = 19, Parent = card,
 			})
 			local go = TweenInfo.new(0.4 + math.random() * 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -726,6 +728,7 @@ local function offer(parent, o)
 	backdrop(card, o.color, o.image, size)
 
 	local stripX = w - st.pad - st.stripW
+	stampArea[card] = stripX
 	local artPos = if o.kind == "Hero" then UDim2.fromOffset(w * 0.2, 8) else UDim2.fromOffset(16, 86)
 	local artSize = if o.kind == "Hero" then UDim2.fromOffset(stripX - w * 0.2 - 10, h - 16) else UDim2.fromOffset(stripX - 30, h - 96 - (o.artBottom or 0))
 	local rec = { card = card, stroke = stroke, picture = picture, w = w, h = h, st = st }

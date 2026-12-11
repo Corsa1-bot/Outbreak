@@ -51,6 +51,30 @@ end
 
 local fades = {}
 
+-- kill clink (user 2026-12-11: "on every zombies death but if killing loads then the sounds stop overlapping/are quiet"):
+-- at most one per GAP, quieter the more kills land inside BURST, and each kill in a streak a small pitch step higher
+local GAP, BURST, STREAK = 0.07, 0.5, 1
+local lastKill, streak, recent = 0, 0, {}
+local function killSound()
+	local now = os.clock()
+	if now - lastKill < GAP then
+		return
+	end
+	streak = if now - lastKill < STREAK then math.min(streak + 1, 6) else 0
+	lastKill = now
+	for i = #recent, 1, -1 do
+		if now - recent[i] > BURST then
+			table.remove(recent, i)
+		end
+	end
+	table.insert(recent, now)
+	local s = Sfx.play("ZombieKill")
+	if s then
+		s.Volume *= if #recent >= 4 then 0.4 else 1 - (#recent - 1) * 0.15
+		s.PlaybackSpeed *= 1 + streak * 0.025
+	end
+end
+
 Net.on("HitConfirm", function(info)
 	local kind = type(info) == "table" and info.kind or "hit"
 	local head = type(info) == "table" and info.head == true
@@ -59,6 +83,9 @@ Net.on("HitConfirm", function(info)
 		Sfx.play("HitTick")
 		if head then
 			Sfx.play("HeadTick")
+		end
+		if kill then
+			killSound()
 		end
 	end
 	if not Settings.get("Hitmarkers") then

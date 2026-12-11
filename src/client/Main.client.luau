@@ -52,6 +52,7 @@ require(Client.UI.TouchControls)
 require(Client.FX.Blood)
 require(Client.FX.WeaponFX).start()
 require(Client.FX.ScreenBlood)
+require(Client.UI.HurtArrow) -- hit-direction arc + body thump on PlayerHurt
 require(Client.FX.PointsPopup)
 require(Client.FX.DamageNumbers)
 require(Client.FX.Watch)

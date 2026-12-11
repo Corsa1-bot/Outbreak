@@ -137,6 +137,7 @@ local function pick(i)
 	end
 	open.picked = i
 	Net.fire("VaultCell", { kind = "Pick", id = c.option.id })
+	Sfx.play("CardPick")
 	Sfx.play("RevealEpic")
 	c.flash.BackgroundTransparency = 0.1
 	TweenService:Create(c.flash, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
@@ -162,7 +163,7 @@ end
 for i, c in cards do
 	c.button.MouseEnter:Connect(function()
 		if open and not open.picked then
-			Sfx.play("MenuHover")
+			Sfx.play("CardHover")
 			look(c, true)
 		end
 	end)

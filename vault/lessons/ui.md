@@ -21,3 +21,4 @@
 - A teaser never hides or swaps its item once owned (user 2026-12-11 "i cant see the karambit below battle pass"): bought = OWNED, but admins (own all by default) see it unbought with its price. Check menus as an admin AND as DevAsPlayer.
 - UIGradient Color MULTIPLIES BackgroundColor3: a dark fill + gradient = a black box. Fill white, colour in the gradient.
 - ScrollingFrame.CanvasPosition is screen px: a layout y goes in times AbsoluteSize.Y / Size.Y.Offset (deep links scrolled the card off the top).
+- Art behind a 3D item on a small card: plain or dimmed (ImageColor3 ~0.55); busy full-bright art (crate, rivets, foam) hid the Karambit (user 2026-12-11, picked dimmed foam). Swap Image/ImageColor3 live in the Client VM to A/B before committing.

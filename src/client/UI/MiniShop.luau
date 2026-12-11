@@ -1,6 +1,6 @@
 -- The home menu's mini shop, under the battle pass (user 2026-12-11: "the karambit in a box, and next to it a small box with
 -- the credits that says FREE ... a mini shop to enter the main shop -> draw people's eyes"). Two cards in the shop's look:
---   * the offer: the Karambit on the user's lit tray art, a light sweeping across it, NEW tag hopping, its price. Click: the
+--   * the offer: the Karambit on the user's dimmed case foam art, a light sweeping across it, NEW tag hopping, its price. Click: the
 --     SHOP opens on its card. Always the Karambit (once yours it says OWNED).
 --   * FREE CREDITS: a stack of Credits with a red FREE tag. Click: the SHOP opens on the free card and claims it; while
 --     it's claimed it counts down to the next one.
@@ -154,8 +154,9 @@ end
 
 -- ── the offer card ───────────────────────────────────────────────────────────────────────────────────────────
 local offer, offerColour = card(0, OFFER_W, GOLD, "MiniOffer")
--- the user's plain lit tray behind it (2026-12-11, assets/ids.md; busy art hid the knife), the knife big on its glow
-new("ImageLabel", { Name = "Plate", Image = "rbxassetid://83895414895425", ScaleType = Enum.ScaleType.Crop, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1, Parent = offer })
+-- the user's egg-crate case foam behind it, dimmed so the knife reads (user picked "C: foam, dimmed" 2026-12-11 over a
+-- plain tray; full-bright foam / a crate / a riveted plate hid the knife; assets/ids.md)
+new("ImageLabel", { Name = "Plate", Image = "rbxassetid://120407713034200", ImageColor3 = Color3.new(0.55, 0.55, 0.55), ScaleType = Enum.ScaleType.Crop, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1, Parent = offer })
 local vp = new("ViewportFrame", { Position = UDim2.fromOffset(56, 40), Size = UDim2.fromOffset(OFFER_W - 112, 112), BackgroundTransparency = 1, ZIndex = 3, Parent = offer })
 vp.Ambient = rgb(160, 160, 160)
 vp.LightColor = rgb(255, 255, 255)
@@ -201,7 +202,7 @@ local function showModel(key: string, skinKey: string?)
 	model.Parent = vp
 	local _, box = model:GetBoundingBox()
 	if box.X > box.Z then
-		fit(vp, model, Vector3.new(0, -1, 0), Vector3.new(0, 0, -1), 1.0) -- a knife, lying in the tray seen from above
+		fit(vp, model, Vector3.new(0, -1, 0), Vector3.new(0, 0, -1), 1.0) -- a knife, lying on the foam seen from above
 	else
 		fit(vp, model, Vector3.new(1, 0, 0), Vector3.new(0, 1, 0), 1.0)
 	end
@@ -303,7 +304,7 @@ task.spawn(function()
 		draw()
 	end
 end)
--- the item turns a little in its tray while the home screen shows
+-- the item turns a little on its foam while the home screen shows
 RunService.RenderStepped:Connect(function(dt)
 	if spinModel and right.Visible and offer.Visible then
 		spinT += dt

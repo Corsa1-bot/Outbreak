@@ -18,8 +18,11 @@ local GunsmithBench = {}
 local SHAPES = { Enum.PartType.Block, Enum.PartType.Cylinder, Enum.PartType.Ball }
 local LEGACY_SPOT_UP = 3.2 -- BuildBlackwell's old lone PromptSpot: hook + 3.2 up
 
-local function rel(x, y, z, rx, ry, rz): CFrame
-	return CFrame.new(x, y, z) * CFrame.fromEulerAnglesXYZ(math.rad(rx), math.rad(ry), math.rad(rz))
+-- kit turns are rotation vectors: axis * angle in degrees
+local function rel(x, y, z, ax, ay, az): CFrame
+	local v = Vector3.new(ax, ay, az)
+	local deg = v.Magnitude
+	return if deg < 1e-6 then CFrame.new(x, y, z) else CFrame.new(x, y, z) * CFrame.fromAxisAngle(v / deg, math.rad(deg))
 end
 
 -- MatCenter's place in the bench frame (from its kit row)

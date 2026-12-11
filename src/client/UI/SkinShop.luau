@@ -1561,8 +1561,8 @@ local function notify()
 	local f = Market.Free
 	local freeReady = (player:GetAttribute("FreeDay") or 0) < os.time() // f.Every
 	local crates = false
-	for _, n in string.gmatch(player:GetAttribute("Crates") or "", "%w+=(%d+)") do
-		if tonumber(n) > 0 then
+	for n in string.gmatch(player:GetAttribute("Crates") or "", "%w+=(%d+)") do
+		if (tonumber(n) or 0) > 0 then
 			crates = true
 		end
 	end

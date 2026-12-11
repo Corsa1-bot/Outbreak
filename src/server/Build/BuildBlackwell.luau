@@ -361,7 +361,7 @@ function Build.build()
 	end
 
 	-- under the grand stair's return flights: closed bodies (zombies wedged in the low gap beside the centre flight,
-	-- review 2026-12-11). Each 2x2 cell with under 6.5 of headroom gets an invisible box up to 0.2 under what is above.
+	-- review 2026-12-11). Each 2x2 cell with under 5.8 of headroom gets an invisible box up to 0.2 under what is above.
 	local under = Instance.new("Folder")
 	under.Name = "StairUnder"
 	under.Parent = folders.Structure
@@ -374,7 +374,7 @@ function Build.build()
 			for z = 16, 30, 2 do
 				local up = workspace:Raycast(Vector3.new(sx * x, 0.5, z), Vector3.new(0, 20, 0), rpu)
 				local room = up and up.Position.Y - 0.2
-				if room and room > 0.6 and room < 6.5 then
+				if room and room > 0.6 and room < 5.8 then -- lower than a player: nobody walks there anyway
 					part("Under", under, Vector3.new(2, room, 2), CFrame.new(sx * x, room / 2, z), { Transparency = 1, CanTouch = false, CastShadow = false })
 				end
 			end

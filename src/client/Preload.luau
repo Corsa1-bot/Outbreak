@@ -27,7 +27,7 @@ local CORE = {
 	"DryFire", "MagOut", "MagIn", "Slide", "ShellIn", "GunBody", "GunTailIn", "GunTailOut", "GunGrab", "MagDrop", "ShellClink",
 	-- melee + hits
 	"KnifeSwing", "KnifeHit", "MeleeWhooshLight", "MeleeWhooshBlade", "MeleeMiss", "MeleeHitBlade", "MeleeHitStab",
-	"FleshHit", "FleshHit2", "BodyThud", "HitTick", "HeadTick",
+	"FleshHit", "FleshHit2", "BodyThud", "HitTick", "HeadTick", "ZombieDeath", "BodyHit",
 	-- moving
 	"StepBoots", "StepTactical", "StepGear", "StepScuff", "StepCloth", "Jump", "Land",
 	-- the round-1 intro + round flow (UI/RoundIntro, UI/RoundFlow, Camera/SpawnCam)

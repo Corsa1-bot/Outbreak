@@ -289,6 +289,9 @@ local function run(model: Model, w, opts)
 	local move = Brain.mover(hum, root, 2, {
 		agent = { AgentRadius = math.max(root.Size.X, root.Size.Z) / 2 + 0.3, AgentHeight = math.max(5, hum.HipHeight + root.Size.Y + 0.3) },
 		solo = true,
+		-- heavier than a walker's 9: his walking direction swings round in ~0.5 s, not ~0.25 (the server root turned up
+		-- to 1400 deg/s on a direction change, measured 2026-12-11)
+		turn = 4.5,
 	})
 	hum.MaxSlopeAngle = 60
 	local state = opts.march and "March" or w and "Approach" or "Chase"
@@ -313,6 +316,7 @@ local function run(model: Model, w, opts)
 	end)
 	local prey, preyUntil = nil, 0
 	local orbit, orbitFlip = math.random() < 0.5 and 1 or -1, 0
+	local orbitNow, ringIn = 0, 0 -- the prowl offset glides between sides and in/out of the ring (no jumps of the goal)
 	local lastPos, lastMoved = root.Position, os.clock()
 
 	local function act(anim: string, length: number)
@@ -674,6 +678,11 @@ local function run(model: Model, w, opts)
 			continue
 		end
 		if t < busyUntil then
+			-- standing through an attack is not being stuck: without this, every spit / howl / summon / flinch / roar /
+			-- stun ended with the stall clock already past 1-1.6 s, so he slid off sideways or hopped the moment it
+			-- finished (measured 2026-12-11: the Bloat slid 90 deg off course for 0.7 s after a spit) = the "random
+			-- movements" (user 2026-12-11)
+			lastPos, lastMoved = root.Position, t
 			task.wait(TICK)
 			continue
 		end
@@ -786,6 +795,7 @@ local function run(model: Model, w, opts)
 					fire({ kind = "Slam", pos = landing, radius = s.Radius, concuss = s.ConcussRadius, time = s.ConcussTime, power = 1 })
 					hurtAround(landing, s.Radius, s.Damage * hit)
 				end
+				move.reset() -- the old path is behind him now
 				lastPos, lastMoved = root.Position, os.clock()
 			end
 		elseif dist <= Config.Smash.Range and t - lastSmash >= Config.Smash.Cooldown / (enraged and 1.4 or 1) then
@@ -814,13 +824,21 @@ local function run(model: Model, w, opts)
 			model:SetAttribute("Running", speed == Config.Speed.Run)
 			local goal = target.Position
 			local ring = Config.Circle
-			if dist > ring.From and dist < ring.To and Brain.clear(root.Position, Vector3.new(goal.X, root.Position.Y, goal.Z), standHeight, 1.8) then
-				-- prowling: curves in from a side, swapping sides every couple of seconds
-				if t > orbitFlip then
-					orbit, orbitFlip = -orbit, t + ring.Flip * (0.7 + math.random() * 0.6)
+			-- prowling: curves in from a side, swapping sides every few seconds. The offset glides (it used to jump 6
+			-- studs to the other side every ~1.8 s and on every step in or out of the ring: a sharp turn each time)
+			local inRing = dist > ring.From and dist < ring.To and Brain.clear(root.Position, Vector3.new(goal.X, root.Position.Y, goal.Z), standHeight, 1.8)
+			if t > orbitFlip then
+				orbit, orbitFlip = -orbit, t + ring.Flip * (1.4 + math.random() * 1.2)
+			end
+			local glide = 1 - math.exp(-TICK * 1.6)
+			orbitNow += (orbit - orbitNow) * glide
+			ringIn += ((inRing and 1 or 0) - ringIn) * glide
+			if ringIn > 0.02 then
+				local to = (goal - root.Position) * Vector3.new(1, 0, 1)
+				if to.Magnitude > 0.5 then
+					to = to.Unit
+					goal += Vector3.new(-to.Z, 0, to.X) * orbitNow * ringIn * ring.Offset
 				end
-				local to = ((goal - root.Position) * Vector3.new(1, 0, 1)).Unit
-				goal += Vector3.new(-to.Z, 0, to.X) * orbit * ring.Offset
 			end
 			move.go(goal)
 			if dist <= Config.Smash.Range * 1.5 then

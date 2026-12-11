@@ -15,6 +15,11 @@ local TURN = 9 -- how fast the walking direction follows the wanted one
 local MAX_PLANS = 3 -- path computations started per frame, all zombies together
 local SPACE, PUSH = 3, 0.55 -- keep this far from each other; how hard
 local STEP_OVER = 1 -- lower than this is stepped over, not an obstacle
+local MAX_RISE = 0.9 -- steepest leg (rise per stud of run) walked straight: stairs are ~0.7
+local NARROW = 1.2 -- the fallback path agent: the motel stairs (4.5 wide between rails) have no path for the 1.8 one
+local HOLD_UP = 3 -- goal this far above with no path yet: wait for one instead of walking under it
+local CLAW_UP = 6.5 -- ...unless no path exists and it's at most this high (a car roof): walk up to it and claw
+local JUMPED = 4 -- the root moved this far in one frame (a leap, a hop, a relocate): the old path is behind it
 
 local Mover = {}
 local active = {}
@@ -29,18 +34,46 @@ local function flatten(v: Vector3): Vector3
 end
 
 -- Room for a body to walk straight from a to b (both at standing height `stand` above the floor)?
+-- Every floor under the line a -> b (root heights) lies on the straight slope between their floors: one stair or ramp,
+-- not a drop, a ledge, the floor under a walkway or the flight beside this one (a ray from inside a balustrade misses
+-- it: the sweep in clear catches those).
+local function onSlope(a: Vector3, b: Vector3, stand: number): boolean
+	local fa, fb = a.Y - stand, b.Y - stand
+	local n = math.clamp(math.ceil(flatten(b - a).Magnitude / 1.5), 2, 10)
+	for k = 1, n - 1 do
+		local s = k / n
+		local p = a:Lerp(b, s)
+		local want = fa + (fb - fa) * s
+		local hit = workspace:Raycast(Vector3.new(p.X, want + 2.5, p.Z), Vector3.new(0, -5, 0), params)
+		if not hit or math.abs(hit.Position.Y - want) > 1.4 then
+			return false
+		end
+	end
+	return true
+end
+
 local function clear(a: Vector3, b: Vector3, stand: number, radius: number): boolean
-	if math.abs(b.Y - a.Y) > 2.5 then
-		return false -- another floor, or up on something: only a path gets there
+	local d = flatten(b - a)
+	local rise = math.abs(b.Y - a.Y)
+	-- (motel stairs 2026-12-11) a height gap used to fail outright, so zombies never cut a corner or passed a waypoint on
+	-- a stair; now a straight flight counts, while another floor (a player on the walkway overhead) still needs a path
+	if rise > 2.5 and (rise > d.Magnitude * MAX_RISE + 1 or not onSlope(a, b, stand)) then
+		return false
 	end
 	if Pits.crosses(a, b, stand) then
 		return false -- straight over the drained pool's edge (no way back up but the steps): the path goes round
 	end
-	local d = flatten(b - a)
 	if d.Magnitude < 0.2 then
 		return true
 	end
 	local tall = math.max(stand * 1.5 - STEP_OVER, 1)
+	if rise > 2.5 then
+		-- up or down a flight: the box rides the slope one step over the treads (a balustrade or wall still stops it)
+		local dir = b - a
+		local back = dir.Unit * radius
+		local at = a - back + Vector3.new(0, STEP_OVER - stand + tall / 2, 0)
+		return workspace:Blockcast(CFrame.lookAt(at, at + dir), Vector3.new(radius * 2, tall, 0.2), dir + back, params) == nil
+	end
 	-- the sweep starts one radius BEHIND the walker: a Blockcast ignores whatever its first box already overlaps, so one
 	-- pressed against a wall corner saw straight through it and kept aiming into it (the boss wedged on the diner's
 	-- corner post 5 times in a minute, 2026-12-03)
@@ -51,55 +84,88 @@ end
 Mover.clear = clear
 
 -- A way to `goal`, or to the nearest floor around it when it can't be reached (a player up on a counter).
--- `wide`: an optional second agent sized to the walker (the boss): tried first, the shared door-sized one after.
-local function findPath(path, from: Vector3, goal: Vector3, wide)
+-- Agents in order: m.wide (the boss: sized to him), the shared door-sized one, then the narrow one (stairs between rails).
+-- Returns waypoints, alt (only leads next to the goal), narrow (only the narrow agent found it).
+local function findPath(m, from: Vector3, goal: Vector3)
+	local wide, path = m.wide, m.path
 	if wide then
 		local ok = pcall(wide.ComputeAsync, wide, from, goal)
 		if ok and wide.Status == Enum.PathStatus.Success then
-			return wide:GetWaypoints(), false
+			return wide:GetWaypoints(), false, false
 		end
 	end
-	local function try(to)
-		local ok = pcall(path.ComputeAsync, path, from, to)
-		return ok and path.Status == Enum.PathStatus.Success and path:GetWaypoints() or nil
+	local function run(agent, a: Vector3, b: Vector3)
+		local ok = pcall(agent.ComputeAsync, agent, a, b)
+		return ok and agent.Status == Enum.PathStatus.Success and agent:GetWaypoints() or nil
 	end
-	local way = try(goal)
+	local function narrow()
+		if not m.narrow then
+			m.narrow = PathfindingService:CreatePath({
+				AgentRadius = NARROW, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 4,
+				Costs = { [Pits.LABEL] = Pits.COST },
+			})
+		end
+		return m.narrow
+	end
+	-- (Last Stop motel, measured 2026-12-11: the 1.8 agent had NoPath up either stair, so the old fallback below sent
+	-- the whole horde to the floor right under a player on the walkway.) The narrow agent goes first for a while once it
+	-- was the only one that found the way, so a chase up there costs one path a plan, not two.
+	local first, second = path, nil
+	if os.clock() < (m.narrowUntil or 0) then
+		first, second = narrow(), path
+	end
+	local way = run(first, from, goal)
 	if way then
-		return way, false
+		return way, false, first ~= path
+	end
+	way = run(second or narrow(), from, goal)
+	if way then
+		return way, false, second == nil
 	end
 	-- pressed up against furniture we are off the navmesh: start from a step to the side
 	local spin = math.random() * 360
 	for k = 0, 3 do
 		local near = from + CFrame.Angles(0, math.rad(spin + k * 90), 0) * Vector3.new(0, 0, 2.5)
-		local ok = pcall(path.ComputeAsync, path, near, goal)
-		if ok and path.Status == Enum.PathStatus.Success then
-			return path:GetWaypoints(), false
+		way = run(path, near, goal)
+		if way then
+			return way, false, false
 		end
 	end
 	local back = flatten(from - goal)
 	back = back.Magnitude > 0.1 and back.Unit or Vector3.xAxis
-	for _, spot in { { 4, 0 }, { 5.5, 0 }, { 5, 70 }, { 5, -70 }, { 7.5, 0 }, { 6, 180 }, { 10, 0 }, { 8, 60 }, { 8, -60 }, { 9, 120 }, { 9, -120 } } do
-		local at = goal + CFrame.Angles(0, math.rad(spot[2]), 0) * back * spot[1]
-		-- from just above the walker's own height: from the player's height this found the roof they stand on
-		local floor = workspace:Raycast(Vector3.new(at.X, math.min(at.Y, from.Y + 1.5) + 1, at.Z), Vector3.new(0, -12, 0), params)
-		way = floor and try(floor.Position)
-		if way then
-			return way, true
+	-- the floor round the goal: first at the goal's own height when it is a floor up (the walkway beside the player),
+	-- then from just above the walker's own height (from the player's height this found the roof of the car they stand
+	-- on; for a walkway it found the ground under it, where the horde then crowded)
+	local heights = { math.min(goal.Y, from.Y + 1.5) + 1 }
+	if goal.Y - from.Y > CLAW_UP then
+		table.insert(heights, 1, goal.Y + 1)
+	end
+	for h, y in heights do
+		for s, spot in { { 4, 0 }, { 5.5, 0 }, { 5, 70 }, { 5, -70 }, { 7.5, 0 }, { 6, 180 }, { 10, 0 }, { 8, 60 }, { 8, -60 }, { 9, 120 }, { 9, -120 } } do
+			if h == 1 and #heights == 2 and s > 5 then
+				break -- a few spots up there are enough to tell if that floor can be reached at all
+			end
+			local at = goal + CFrame.Angles(0, math.rad(spot[2]), 0) * back * spot[1]
+			local floor = workspace:Raycast(Vector3.new(at.X, y, at.Z), Vector3.new(0, -12, 0), params)
+			way = floor and run(narrow(), from, floor.Position)
+			if way then
+				return way, true, false
+			end
 		end
 	end
-	return nil, true
+	return nil, true, false
 end
 
 -- opts (the boss): { agent = { AgentRadius, AgentHeight } tried before the shared agent, solo = true: not pushed apart by
--- the walkers round it }
-function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent: { [string]: number }?, solo: boolean? }?)
+-- the walkers round it; turn = how fast its walking direction swings round (default TURN; the boss turns heavier) }
+function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent: { [string]: number }?, solo: boolean?, turn: number? }?)
 	local m = {
 		hum = hum, root = root, radius = radius or math.clamp(root.Size.X / 2 + 0.25, 1.2, 1.7), goal = nil, moving = false,
 		way = nil, index = 1, direct = false, seen = 0, lost = -10, dir = Vector3.zero, aim = nil,
 		planning = false, planned = -10, plannedGoal = nil, failed = false, thinkAt = os.clock() + math.random() * THINK,
-		sideUntil = 0, side = 1, solo = opts and opts.solo or false,
+		sideUntil = 0, side = 1, solo = opts and opts.solo or false, turnRate = opts and opts.turn or TURN,
 	}
-	local path = PathfindingService:CreatePath({
+	m.path = PathfindingService:CreatePath({
 		-- doors are ~4 wide: wider agents (the boss) found no way out of rooms
 		AgentRadius = 1.8, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 4,
 		Costs = { [Pits.LABEL] = Pits.COST }, -- round the pool's rim, not down into it (Zombie/Pits)
@@ -163,7 +229,10 @@ function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent
 		m.planning, m.planned, m.plannedGoal = true, now, m.goal
 		local goal = m.goal
 		task.spawn(function()
-			local way, alt = findPath(path, root.Position, goal, m.wide)
+			local way, alt, narrow = findPath(m, root.Position, goal)
+			if narrow then
+				m.narrowUntil = os.clock() + 4
+			end
 			m.alt = alt -- it only leads next to the goal: kept a while (a new try from here would pick another spot)
 			m.planning = false
 			m.failed = way == nil
@@ -273,6 +342,15 @@ local function step(dt: number)
 			m.turn.Enabled = false
 			continue
 		end
+		-- a leap, hop, vault or relocate put it somewhere new: the old path is behind it (after every boss slam he walked
+		-- back toward a waypoint he had leapt past, up to 1.6 s, measured 2026-12-11), and the assembly just went back to
+		-- automatic ownership: claim it now, not up to 0.5 s later
+		local at3 = root.Position
+		if m.wasAnchored and not root.Anchored or m.lastAt and (at3 - m.lastAt).Magnitude > JUMPED then
+			m.reset()
+			m.ownAt = 0
+		end
+		m.wasAnchored, m.lastAt = root.Anchored, at3
 		-- keep the server the owner (user 2026-12-02: "zombie movement feels choppy"): Roblox hands an assembly back to
 		-- automatic ownership whenever it changes (anchoring, welds, gore), and near a player it then went to that
 		-- player's client, which fought the server's steering. Measured: every zombie at a player was client-owned.
@@ -296,19 +374,24 @@ local function step(dt: number)
 
 		local pos = flatten(root.Position)
 		local way, aim = m.way, nil
-		if m.direct or not way then
+		local up = m.goal.Y - root.Position.Y
+		if not m.direct and not way and up > HOLD_UP and not (m.failed and up < CLAW_UP) then
+			aim = pos -- the goal is a floor up and no path yet: wait for one (walking straight went under the walkway)
+		elseif m.direct or not way then
 			aim = flatten(m.goal)
 		else
 			-- passed a corner: within reach of it, or beyond it along the next leg AND with a clear straight walk to the
 			-- next point (Blackwell review 2026-12-11: at a 180-degree stair landing a crowd shoved zombies "past" the
 			-- corner on the flat check, and they then walked into the balustrade at the next waypoint for 25 s)
-			local stand
+			-- Both need it on the waypoint's level: a waypoint on the walkway overhead is not reached from the ground under it.
+			local stand = math.max(hum.HipHeight + root.Size.Y / 2, 1)
+			local feet = root.Position.Y - stand
 			while m.index < #way do
 				local at, nextAt = flatten(way[m.index].Position), flatten(way[m.index + 1].Position)
-				local reached = (pos - at).Magnitude < 1.4
-				local beyond = not reached and (pos - at):Dot(nextAt - at) > 0 and (pos - at).Magnitude < 3
+				local level = math.abs(way[m.index].Position.Y - feet) < 3.5
+				local reached = level and (pos - at).Magnitude < 1.4
+				local beyond = level and not reached and (pos - at):Dot(nextAt - at) > 0 and (pos - at).Magnitude < 3
 				if beyond then
-					stand = stand or math.max(hum.HipHeight + root.Size.Y / 2, 1)
 					beyond = clear(root.Position, way[m.index + 1].Position + Vector3.new(0, stand, 0), stand, m.radius)
 				end
 				if reached or beyond then
@@ -318,7 +401,7 @@ local function step(dt: number)
 				end
 			end
 			aim = flatten(way[m.index].Position)
-			if m.alt and m.index == #way and (pos - aim).Magnitude < 2.2 then
+			if m.alt and m.index == #way and (pos - aim).Magnitude < 2.2 and up < CLAW_UP then
 				aim = flatten(m.goal) -- as close as the path gets: press on up to whatever they stand on
 			end
 		end
@@ -331,7 +414,7 @@ local function step(dt: number)
 			want += separation(m, active) * PUSH
 			want = want.Magnitude > 0.05 and want.Unit or Vector3.zero
 		end
-		local k = 1 - math.exp(-TURN * dt)
+		local k = 1 - math.exp(-m.turnRate * dt)
 		m.dir = m.dir:Lerp(want, k)
 		if want == Vector3.zero and m.dir.Magnitude < 0.05 then
 			m.dir = Vector3.zero

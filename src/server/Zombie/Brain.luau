@@ -15,7 +15,10 @@ local ZombieUtil = require(ReplicatedStorage.Shared.Modules.Zombies)
 
 local TICK = 0.1
 local HIT_DELAY = 0.3
-local REACH_UP = 9 -- studs between your root and theirs that they can still claw at (a car roof is ~5)
+-- studs between your root and theirs that they can still claw at (a car roof is ~5). Was 9: a player on the motel
+-- walkway (root ~9.5 over a zombie's on the deck, ~7 over one a few steps up) counted as "in reach", so zombies stood
+-- under the walkway clawing at the air instead of taking the stairs (user 2026-12-11)
+local REACH_UP = 6.5
 
 local Brain = {}
 
@@ -278,6 +281,11 @@ function Brain.run(zombie: Model, w, stats, anim)
 
 		local player, target, dist = nearest(root.Position)
 		local reach = Config.AttackRange * (stats.reach or 1)
+		if target and dist <= reach and target.Position.Y - root.Position.Y > 3 and move.way and not move.alt and not move.failed then
+			-- "in reach" of someone above only counts when no path leads up there (a car roof, a counter): with a real
+			-- path (the stairs) it climbs on instead of stopping a few steps short to claw at the air
+			dist = reach + 0.5
+		end
 		local walking = state == "Approach" or (state == "Chase" and target and dist > reach * 0.8)
 		if target and dist > 120 then
 			farSince = farSince or now

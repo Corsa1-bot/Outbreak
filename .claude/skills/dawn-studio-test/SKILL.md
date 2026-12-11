@@ -25,6 +25,9 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 - Shop gifts solo: in Edit set workspace `DevMockSave` + `DevAsPlayer` (a plain player: admins own everything, no SALE shows)
   + `DevGiftSelf` (the picker lists you); a GIFT then runs the real `Receipts.process` path (console `[Market] dev gift
   receipt ... PurchaseGranted`). Free reward again: server `player:SetAttribute("FreeDay", 0)`. Clear all three after.
+- Menu UI: query the button's AbsolutePosition + AbsoluteSize/2 in the Client VM right before each click (user_mouse_input
+  takes those coords; pages slide in). Faked Owned / Start* / Skin_ attrs set on the server are reset by it within
+  seconds: fine for a one-off capture, not for flows. Shop deep links: `Menu.go("SHOP", { tab | item | bundle | claim })`.
 - execute_luau is a separate VM: `require` gives a fresh module copy (requiring UI/Menu builds a SECOND Menu ScreenGui over the real one: captures go blank). Drive the live game through attrs/remotes/clicks.
   Server modules are fine for Damage.apply / Blast calls.
 

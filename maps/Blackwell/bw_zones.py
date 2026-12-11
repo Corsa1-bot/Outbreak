@@ -451,12 +451,14 @@ def vault_way():
     the two decision points (hall N door, the rear corridor), each under a battery emergency lamp that stays lit before
     power, in the line's blue"""
     it = []
-    p = H.wp('N', -33.0, 6.6, .06); GRAFFITI.append({'name': 'Graffiti_vaultHall', 'pos': (p.x, p.y, p.z), 'yaw': YAW['N'], 'size': (4.6, 1.5, .05),
-                                                       'text': '↑ VAULT CELL', 'style': 'STENCIL', 'colour': 'blue', 'slant': 0})
-    q = H.wp('N', -33.0, 9.4, 0); it.append(wall(HP.battery_lamp(), (q.x, q.y, q.z), 'N')); LIGHTS.append(('battery', (q.x, q.y + .8, q.z - 1.4)))
-    graf('rear', 'N', -32, 5.4, (5.6, 1.5), '← VAULT CELL', 'STENCIL', 'blue', 0)               # facing the hall's debris door
+    # hall: on the W wall of the passage to the north door (its face stands .4 proud of the hall line), read while walking
+    # the line north (north = the reader's right)
+    p = H.wp('W', 24.0, 6.4, .46); GRAFFITI.append({'name': 'Graffiti_vaultHall', 'pos': (p.x, p.y, p.z), 'yaw': YAW['W'], 'size': (7.0, 2.0, .05),
+                                                      'text': 'VAULT CELL →', 'style': 'STENCIL', 'colour': 'blue', 'slant': 0})
+    q = H.wp('W', 24.0, 9.2, .4); it.append(wall(HP.battery_lamp(), (q.x, q.y, q.z), 'W')); LIGHTS.append(('battery', (q.x + 1.4, q.y + .8, q.z)))
+    graf('rear', 'N', -32, 5.4, (7.0, 2.0), '← VAULT CELL', 'STENCIL', 'blue', 0)               # facing the hall's debris door
     it.append(W(HP.battery_lamp(), 'rear', 'N', -32, 8.4)); LIGHTS.append(('battery', onw('rear', 'N', -32, 9.2, 1.4)))
-    graf('rear', 'N', -61.6, 5.4, (3.6, 1.5), '← VAULT\nCELL', 'STENCIL', 'blue', 0)            # beside the suite's chained door
+    graf('rear', 'N', -61.6, 5.4, (4.4, 2.6), '← VAULT\nCELL', 'STENCIL', 'blue', 0)            # beside the suite's chained door
     it.append(W(HP.battery_lamp(), 'rear', 'N', -61.6, 8.4)); LIGHTS.append(('battery', onw('rear', 'N', -61.6, 9.2, 1.4)))
     return it
 

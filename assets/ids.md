@@ -135,3 +135,5 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - 2026-12-07 Vault Cell floor discs (RGBA, SurfaceGui): ice 128307078300343 (ragged rim; old hard-rim 125846603021622), electric 82039502637463, fire 114445036245301, metal 116007842830802
 - 2026-12-07 Vault Cell round 3 (tools/fx/vault_tex.py): spark line 124590371473978, frost screen vignette 115855329831922
 - 2026-12-08 Vault Cell tier II (tools/fx/perk_tex.py, FX/PerkFX): perk_shock_ring 139032865080266 (RGBA soft ragged shock ring for floor SurfaceGuis)
+- 2026-12-10 Credit icon (the user's blue octagon C, white bg cut, 256 px; UI/ShopIcons CREDIT_IMAGE): 133400428581208
+- 2026-12-11 Credit icon v2 (the user's steel token + icy rising sun, replaces the octagon C 133400428581208): 112143607841674

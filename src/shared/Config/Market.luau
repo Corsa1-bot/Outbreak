@@ -57,9 +57,10 @@ Market.Tabs = {
 -- the FEATURED tab, top to bottom: Card "Hero" = full width, "Wide" = two thirds, "Side" = one third, "Half" = half.
 -- Cards fill rows left to right. { Free = true } = the free reward card. { Item = key } = a Customise item (Config/Shop,
 -- bought with $ Money through Services/Shop): Lines = its strips, Tag = the line under its name, Image = its picture.
--- (user 2026-12-10: "add the karambit as a featured to buy near the top")
+-- (user 2026-12-10: "add the karambit as a featured to buy near the top"). Every featured card gets the shine sweep;
+-- Sparkle = true adds twinkling stars (user 2026-12-11: stars on "the first featured" + BEST VALUE).
 Market.Featured = {
-	{ Bundle = "Gilded", Card = "Hero" },
+	{ Bundle = "Gilded", Card = "Hero", Sparkle = true },
 	{ Item = "Karambit", Card = "Wide", Tag = "NEW MELEE", Image = "", Lines = { "HOOKED CLAW BLADE", "FAST 3-HIT COMBO", "YOURS TO KEEP" } },
 	{ Free = true, Card = "Side" },
 	{ Bundle = "Crimson", Card = "Half" },
@@ -71,12 +72,16 @@ Market.Featured = {
 -- 00:00 UTC). Saved as FreeDay (PlayerData). Item kinds as the battle pass ("Credits:N", "Money:N", "Boost:min"...).
 Market.Free = { Name = "FREE CREDITS", Item = "Credits:25", Every = 86400, Image = "" }
 
--- ── crates: Credits each; Image = the SHOP card's picture slot, Tag = the line under its name; Odds = % per rarity (shown on the card). The drop is a skin of that rarity you don't own yet
+-- ── crates: Credits each; Image = the SHOP card's picture slot, Tag = the line under its name, Show = the skins on its
+-- card's TOP DROPS row (picked by hand: both crates draw from the same skins, so the best-first list was the same on
+-- both; user 2026-12-10 "make elite crate diff drops than field crate"; never a bundle skin, they don't drop); Odds = % per rarity (shown on the card). The drop is a skin of that rarity you don't own yet
 -- (bundle skins never drop); if you own every one of that rarity you get DupeBack x the price back in Credits.
 Market.Crates = {
 	{ Key = "Field", Name = "FIELD CRATE", Credits = 250, Color = rgb(196, 186, 152), Image = "", Tag = "EVERY RARITY CAN DROP",
+		Show = { "NeonLattice", "Frostbite", "CobaltRipple", "ArcticDigital" },
 		Odds = { { "Basic", 55 }, { "Uncommon", 28 }, { "Unique", 12 }, { "Epic", 4 }, { "Legendary", 1 } } },
 	{ Key = "Elite", Name = "ELITE CRATE", Credits = 700, Color = rgb(186, 92, 255), Image = "", Tag = "8x THE LEGENDARY ODDS",
+		Show = { "Prism", "Glitch", "Spectre", "Sentinel" }, Shine = true, -- (Shine/Sparkle: the shop card effects, see Featured)
 		Odds = { { "Uncommon", 30 }, { "Unique", 40 }, { "Epic", 22 }, { "Legendary", 8 } } },
 }
 Market.DupeBack = 0.4
@@ -121,12 +126,13 @@ Market.XPPass = { Id = 0, Robux = 199, Name = "2x XP PASS", Blurb = "Double XP, 
 -- TODO(user): create it in Creator Hub (DAWN > Monetization > Developer Products, 25 Robux) and paste the id here.
 Market.RestoreLoadout = { Id = 0, Robux = 25, Name = "RESTORE LOADOUT", OfferTime = 20 }
 Market.XPBoost = { Id = 0, Robux = 49, Name = "1 HOUR XP BOOST", Blurb = "Double XP for an hour of play.", Seconds = 3600 } -- product
--- Credit packs (developer products): Bonus = the extra shown on the card
+-- Credit packs (developer products): Bonus = the extra shown on the card; Shine/Sparkle = the shop card effects (see
+-- Featured): the two big packs shine, BEST VALUE (the last) sparkles too
 Market.CreditPacks = {
 	{ Id = 0, Robux = 99, Credits = 500, Bonus = 0 },
 	{ Id = 0, Robux = 199, Credits = 1100, Bonus = 100 },
-	{ Id = 0, Robux = 399, Credits = 2400, Bonus = 400 },
-	{ Id = 0, Robux = 899, Credits = 6000, Bonus = 1500 },
+	{ Id = 0, Robux = 399, Credits = 2400, Bonus = 400, Shine = true },
+	{ Id = 0, Robux = 899, Credits = 6000, Bonus = 1500, Shine = true, Sparkle = true },
 }
 
 -- ── battle pass. XP from play: Kill each, Round for every round you survive, Boss for a boss killed.

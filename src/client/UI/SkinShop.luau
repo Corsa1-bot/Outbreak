@@ -120,7 +120,11 @@ local function ownsAll(b, set): boolean
 end
 
 -- wallet + status
-local creditsText = txt({ TextSize = 54, TextColor3 = CREDIT, TextXAlignment = RIGHT, Position = UDim2.fromOffset(1130, 60), Size = UDim2.fromOffset(500, 62), Parent = content })
+local wallet = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(1630, 60), Size = UDim2.fromOffset(600, 62), BackgroundTransparency = 1, Parent = content }, {
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+Icons.coin(50, { LayoutOrder = 1, Parent = wallet })
+local creditsText = txt({ LayoutOrder = 2, TextSize = 54, TextColor3 = CREDIT, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 62), Parent = wallet })
 local getCredits = W.button({ Text = "+ CREDITS", TextSize = 22, Position = UDim2.fromOffset(1650, 66), Size = UDim2.fromOffset(180, 50), Parent = content })
 local statusText = txt({ FontFace = Theme.Body, TextSize = 24, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(330, 130), Size = UDim2.fromOffset(1000, 30), Parent = content })
 local function status(text: string, bad: boolean?)
@@ -172,6 +176,216 @@ end, 9)
 
 -- ── 3D art in ViewportFrames
 local spinners = {} -- { model, base, t, vp, mode = "bob" | "turn" }: moved each frame while their page shows
+
+-- ── draw-in effects (user 2026-12-11 picked from 4 options): A = a light band sweeping across the card every few
+-- seconds (all FEATURED cards + the high-value ones: Config/Market Shine), B = little 4-point stars twinkling on it (the
+-- first featured card + BEST VALUE: Config/Market Sparkle). Neither is rotated, so the card's ClipsDescendants (and the
+-- scrolling page's) still clip them. Moved by the RenderStepped below, only on the open tab.
+local glints = {} -- { kind = "shine" | "star", card, ... }
+local SHINE_EVERY, SHINE_TIME = 6, 2.6 -- seconds between sweeps, seconds one sweep takes (user 2026-12-11: "too fast")
+
+local function shine(card: GuiObject)
+	local band = new("Frame", {
+		Name = "Shine", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0, BorderSizePixel = 0,
+		ZIndex = 3, Parent = card,
+	})
+	local g = new("UIGradient", {
+		Rotation = 20, Offset = Vector2.new(-1, 0),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.47, 0.86),
+			NumberSequenceKeypoint.new(0.5, 0.72), NumberSequenceKeypoint.new(0.53, 0.86), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = band,
+	})
+	table.insert(glints, { kind = "shine", card = card, g = g, t = #glints * 0.9 })
+end
+
+-- a 4-point star: a long thin cross, its arms fading to the tips, a bright dot in the middle
+local function star(parent, z: number)
+	local h = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(34, 34), BackgroundTransparency = 1, ZIndex = z, Parent = parent })
+	local scale = new("UIScale", { Scale = 0, Parent = h })
+	local fade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) })
+	local col = Color3.fromRGB(255, 246, 214)
+	new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = z, Parent = h }, {
+		new("UIGradient", { Transparency = fade }),
+	})
+	new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 3, 1, 0), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = z, Parent = h }, {
+		new("UIGradient", { Rotation = 90, Transparency = fade }),
+	})
+	new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(7, 7), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = z, Parent = h }, {
+		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+	})
+	return h, scale
+end
+
+local function sparkle(card: GuiObject, n: number?)
+	for i = 1, n or 6 do
+		local h, scale = star(card, 6)
+		table.insert(glints, { kind = "star", card = card, h = h, scale = scale, t = i * 0.55 + math.random(), size = 0.6 + math.random() * 0.7 })
+	end
+end
+
+-- a badge (SALE, BEST VALUE, BONUS, NEW...) hops every few seconds: a quick pop + wiggle (user 2026-12-11)
+local function hop(badge: GuiObject)
+	local sc = new("UIScale", { Parent = badge })
+	table.insert(glints, { kind = "hop", card = badge, scale = sc, rot = badge.Rotation, t = math.random() * 4 })
+end
+
+-- hover lift (user 2026-12-11 "hover lift on all"): the card grows a touch (less on the wide ones, so it never runs
+-- into its neighbour) with a springy ease, its outline lights up. liftOf[card] is the scale (the purchase dip uses it).
+local liftOf = {}
+local LIFT_IN = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local function lift(card: GuiObject, stroke: UIStroke?, rest: number?)
+	local sc = new("UIScale", { Parent = card })
+	liftOf[card] = sc
+	local up = 1 + math.min(0.03, 12 / card.Size.X.Offset)
+	card.MouseEnter:Connect(function()
+		TweenService:Create(sc, LIFT_IN, { Scale = up }):Play()
+		if stroke then
+			TweenService:Create(stroke, Theme.Quick, { Transparency = 0.1 }):Play()
+		end
+	end)
+	card.MouseLeave:Connect(function()
+		TweenService:Create(sc, Theme.Quick, { Scale = 1 }):Play()
+		if stroke then
+			TweenService:Create(stroke, Theme.Quick, { Transparency = rest or 0.7 }):Play()
+		end
+	end)
+end
+
+-- ── the purchase moment (user 2026-12-11: "fits the theme and doesn't look AI"). Grounded, physical, like DAWN's
+-- supply theme: paid Credits leave the wallet as tokens that arc onto the card, then a rubber ink stamp (ACQUIRED,
+-- double border, date line, worn speckles) slams onto it with a clunk, the card dips under the hit and a few flecks
+-- of ink spit out; the stamp holds, then fades. The wallet counts down instead of jumping.
+local fxLayer = new("Frame", { Name = "Fx", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 60, Parent = content })
+local INK = rgb(208, 52, 42)
+local tapped -- { card, color }: the card whose button was pressed last (the moment lands on it)
+local pending -- { card, kind, stamp, t }: waiting for the server's OK
+local function arm(kind: string?, stampText: string?)
+	if tapped then
+		pending = { card = tapped.card, kind = kind, stamp = stampText or "ACQUIRED", t = os.clock() }
+	end
+end
+
+local function at(g: GuiObject, ax: number, ay: number): UDim2
+	local pt = g.AbsolutePosition + g.AbsoluteSize * Vector2.new(ax, ay)
+	local rel = (pt - fxLayer.AbsolutePosition) / fxLayer.AbsoluteSize
+	return UDim2.fromScale(rel.X, rel.Y)
+end
+
+local function stamp(card: GuiObject, text: string)
+	local W = math.min(card.Size.X.Offset * 0.66, 440)
+	local H = math.floor(W * 0.36)
+	-- (plain frames, each faded on its own: a CanvasGroup here never drew)
+	local fades = {} -- { object, property, solid value }
+	local function ink(obj, prop, v)
+		table.insert(fades, { obj, prop, v })
+		obj[prop] = 1
+		return obj
+	end
+	local box = new("Frame", {
+		Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.44), Size = UDim2.fromOffset(W, H),
+		Rotation = -10 + math.random() * 5, BackgroundColor3 = INK, BorderSizePixel = 0, ZIndex = 20, Parent = card,
+	})
+	ink(box, "BackgroundTransparency", 0.9)
+	local sc = new("UIScale", { Scale = 2.3, Parent = box })
+	ink(new("UIStroke", { Color = INK, Thickness = 7, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = box }), "Transparency", 0.05)
+	local inner = new("Frame", { Position = UDim2.fromOffset(9, 9), Size = UDim2.new(1, -18, 1, -18), BackgroundTransparency = 1, ZIndex = 20, Parent = box })
+	ink(new("UIStroke", { Color = INK, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = inner }), "Transparency", 0.05)
+	ink(txt({ Text = text, TextSize = math.floor(H * 0.5), TextColor3 = INK, Position = UDim2.fromOffset(0, H * 0.1), Size = UDim2.new(1, 0, 0, H * 0.56), ZIndex = 21, Parent = box }), "TextTransparency", 0.05)
+	ink(txt({ Text = "DAWN SUPPLY  ·  " .. os.date("%d.%m.%y"), TextSize = math.floor(H * 0.14), TextColor3 = INK, Position = UDim2.fromOffset(0, H * 0.66), Size = UDim2.new(1, 0, 0, H * 0.18), ZIndex = 21, Parent = box }), "TextTransparency", 0.05)
+	-- worn rubber: specks where the ink didn't take
+	for _ = 1, 14 do
+		ink(new("Frame", {
+			Position = UDim2.fromScale(math.random() * 0.95, math.random() * 0.9), Size = UDim2.fromOffset(math.random(3, 10), math.random(2, 5)), Rotation = math.random(0, 90),
+			BackgroundColor3 = CARD_BG, BorderSizePixel = 0, ZIndex = 22, Parent = box,
+		}), "BackgroundTransparency", 0.1)
+	end
+	local hit = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	TweenService:Create(sc, hit, { Scale = 1 }):Play()
+	for _, f in fades do
+		TweenService:Create(f[1], hit, { [f[2]] = f[3] }):Play()
+	end
+	task.delay(0.12, function()
+		Sfx.play("CrateClunk")
+		Sfx.play("Purchase")
+		-- the card dips under the hit and springs back
+		local ls = liftOf[card]
+		if ls then
+			local back = ls.Scale
+			ls.Scale = back * 0.965
+			TweenService:Create(ls, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = back }):Play()
+		end
+		-- flecks of ink spit out from under the stamp
+		for _ = 1, 9 do
+			local a = math.random() * math.pi * 2
+			local d = Vector2.new(math.cos(a), math.sin(a))
+			local f = new("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, d.X * W * 0.42, 0.44, d.Y * H * 0.5), Size = UDim2.fromOffset(math.random(4, 9), math.random(4, 9)),
+				Rotation = math.random(0, 90), BackgroundColor3 = INK, BorderSizePixel = 0, ZIndex = 19, Parent = card,
+			})
+			local go = TweenInfo.new(0.4 + math.random() * 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			TweenService:Create(f, go, { Position = f.Position + UDim2.fromOffset(d.X * (30 + math.random() * 40), d.Y * (24 + math.random() * 30)), BackgroundTransparency = 1 }):Play()
+			task.delay(0.7, f.Destroy, f)
+		end
+	end)
+	task.delay(1.9, function()
+		for _, f in fades do
+			TweenService:Create(f[1], TweenInfo.new(0.6), { [f[2]] = 1 }):Play()
+		end
+		task.delay(0.6, box.Destroy, box)
+	end)
+end
+
+local function purchaseMoment(p)
+	local card = p.card
+	if not card.Parent then
+		return
+	end
+	local wait = 0
+	if p.kind == "topup" then
+		-- a Credit pack: stamped, then its tokens pour from the card into the wallet
+		stamp(card, p.stamp)
+		for i = 1, 7 do
+			local c = Icons.coin(42, { AnchorPoint = Vector2.new(0.5, 0.5), Position = at(card, 0.5, 0.62), ZIndex = 61, Parent = fxLayer })
+			local from, to = c.Position, at(wallet, 0.1, 0.5)
+			task.delay(0.3 + (i - 1) * 0.06, function()
+				local t0 = os.clock()
+				while os.clock() - t0 < 0.45 and c.Parent do
+					local u = (os.clock() - t0) / 0.45
+					local e = u * (2 - u)
+					c.Position = UDim2.new(from.X.Scale + (to.X.Scale - from.X.Scale) * e, 0, from.Y.Scale + (to.Y.Scale - from.Y.Scale) * e, -90 * math.sin(u * math.pi))
+					RunService.RenderStepped:Wait()
+				end
+				c:Destroy()
+			end)
+		end
+		task.delay(0.35, Sfx.play, "PurchaseCoin")
+		return
+	elseif p.kind == "credits" then
+		-- tokens leave the wallet and arc onto the card
+		wait = 0.5
+		for i = 1, 5 do
+			local c = Icons.coin(42, { AnchorPoint = Vector2.new(0.5, 0.5), Position = at(wallet, 0.1, 0.5), ZIndex = 61, Parent = fxLayer })
+			local from, to = c.Position, at(card, 0.42 + math.random() * 0.16, 0.5)
+			task.delay((i - 1) * 0.05, function()
+				local t0 = os.clock()
+				while os.clock() - t0 < 0.4 and c.Parent do
+					local u = (os.clock() - t0) / 0.4
+					local e = u * u
+					c.Position = UDim2.new(from.X.Scale + (to.X.Scale - from.X.Scale) * e, -50 * math.sin(u * math.pi), from.Y.Scale + (to.Y.Scale - from.Y.Scale) * e, 0)
+					RunService.RenderStepped:Wait()
+				end
+				c:Destroy()
+			end)
+		end
+		Sfx.play("PurchaseCoin")
+	end
+	task.delay(wait, stamp, card, p.stamp)
+end
+
+-- the wallet counts to its new value (red while it drops, gold while it climbs)
+local shownCredits, countTo
 
 local function litView(parent, pos: UDim2, size: UDim2)
 	local vp = new("ViewportFrame", { Position = pos, Size = size, BackgroundTransparency = 1, ZIndex = 3, Parent = parent })
@@ -429,7 +643,9 @@ end
 
 -- a slanted price button: an icon (coin / robux / cash) + a number. Returns the button and set(text, on, iconKind)
 local function priceButton(parent, pos: UDim2, size: Vector2, z: number?)
-	local b, c, colour = Slant.button({ Position = pos, Size = UDim2.fromOffset(size.X, size.Y), Color = GREEN, Color2 = GREEN2, Slant = math.floor(size.Y * 0.3), Stripes = 3, ZIndex = z or 1, Parent = parent })
+	local b, c, colour, gleam = Slant.button({ Position = pos, Size = UDim2.fromOffset(size.X, size.Y), Color = GREEN, Color2 = GREEN2, Slant = math.floor(size.Y * 0.3), Stripes = 3, Shimmer = true, ZIndex = z or 1, Parent = parent })
+	-- the idle shimmer (user 2026-12-11): a light glint runs across every few seconds while it can be pressed
+	table.insert(glints, { kind = "btn", card = b, g = gleam, t = math.random() * 4 })
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = c })
 	local s = math.floor(size.Y * 0.52)
 	local zz = (z or 1) + 2
@@ -481,10 +697,12 @@ local function offer(parent, o)
 	local buyX, buyY = w - st.pad - bw, h - st.pad * 0.8 - bh
 	local saleH = math.floor(bh * 0.5)
 	rec.sale, rec.saleLabel, rec.wasLabel = saleRow(card, w - st.pad, buyY - saleH - 8, saleH)
+	hop(rec.sale)
 	if o.price then
 		rec.buy, rec.set = priceButton(card, UDim2.fromOffset(buyX, buyY), Vector2.new(bw, bh), 5)
 		rec.buy.Name = "Buy"
 		rec.buy.Activated:Connect(function()
+			tapped = { card = card }
 			if o.onBuy then
 				o.onBuy(rec)
 			end
@@ -500,6 +718,7 @@ local function offer(parent, o)
 		end
 		rec.left, rec.leftColour = b, colour
 		b.Activated:Connect(function()
+			tapped = { card = card }
 			if o.onLeft then
 				o.onLeft(rec)
 			end
@@ -533,12 +752,7 @@ local function offer(parent, o)
 		end)
 	end
 
-	card.MouseEnter:Connect(function()
-		TweenService:Create(stroke, Theme.Quick, { Transparency = 0.1 }):Play()
-	end)
-	card.MouseLeave:Connect(function()
-		TweenService:Create(stroke, Theme.Quick, { Transparency = 0.7 }):Play()
-	end)
+	lift(card, stroke)
 	card.Activated:Connect(function()
 		if o.onClick then
 			Sfx.play("MenuClick")
@@ -687,6 +901,7 @@ local function fillPicker()
 			Sfx.play("MenuClick")
 			pickLayer.Visible = false
 			status("GIFTING " .. b.Name .. " TO " .. string.upper(p.DisplayName) .. "  ·  CONFIRM IN THE ROBLOX PROMPT")
+			arm("robux", "SENT")
 			Net.fire("Market", "gift", { bundle = b.Key, to = p.UserId })
 		end)
 	end
@@ -755,11 +970,13 @@ local function bundleCard(row, b, kind: string, order: number)
 			end
 			local credits = player:GetAttribute("Credits") or 0
 			local ways = { { kind = "credits", text = commas(b.Credits), on = credits >= b.Credits, why = "NOT ENOUGH CREDITS", fn = function()
+				arm("credits")
 				Net.fire("Market", "bundle", b.Key)
 			end } }
 			if b.Robux then
 				table.insert(ways, { kind = "robux", text = tostring(b.Robux.Price), fn = function()
 					status("CONFIRM IN THE ROBLOX PROMPT")
+					arm("robux")
 					Net.fire("Market", "bundleRobux", b.Key)
 				end })
 			end
@@ -811,6 +1028,7 @@ local function bundleCard(row, b, kind: string, order: number)
 		rec.set(if own then "OWNED" elseif gone then "GONE" else commas(b.Credits), not own and not gone, if own or gone then nil else "credits")
 		rec.left.Visible = b.Robux ~= nil and not gone
 	end)
+	return rec.card
 end
 
 -- a Customise item for $ (Config/Shop, Services/Shop "buy")
@@ -834,6 +1052,7 @@ local function itemCard(row, e, kind: string, order: number)
 			Sfx.play("MenuClick")
 			ask("BUY THE " .. it.Name .. "?", it.Blurb .. " You have $" .. commas(money) .. ".", color, {
 				{ kind = "cash", text = commas(it.Price), on = money >= it.Price, why = "NOT ENOUGH MONEY", fn = function()
+					arm("cash")
 					Net.fire("Shop", "buy", { it.Key })
 				end },
 			})
@@ -843,6 +1062,7 @@ local function itemCard(row, e, kind: string, order: number)
 		local own = set[it.Key] == true
 		rec.set(if own then "OWNED" else commas(it.Price), not own, if own then nil else "cash")
 	end)
+	return rec.card
 end
 
 -- the free reward (Config/Market Free): centred title, what you get, a CLAIM bar along the bottom
@@ -850,7 +1070,8 @@ local function freeCard(row, kind: string, order: number)
 	local size = SIZES[kind]
 	local f = Market.Free
 	local card = new("Frame", { Name = "Free", LayoutOrder = order, Size = UDim2.fromOffset(size.X, size.Y), BackgroundColor3 = CARD_BG, BorderSizePixel = 0, ClipsDescendants = true, Parent = row })
-	new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = GOLD, Transparency = 0.6, Thickness = 2, Parent = card })
+	local fstroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = GOLD, Transparency = 0.6, Thickness = 2, Parent = card })
+	lift(card, fstroke, 0.6)
 	backdrop(card, CREDIT, f.Image, size)
 	shadowed({ Text = f.Name, TextSize = 56, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 62), ZIndex = 4, Parent = card })
 	local kindF, n = string.match(f.Item, "^(%a+):(.+)$")
@@ -876,6 +1097,8 @@ local function freeCard(row, kind: string, order: number)
 			return
 		end
 		Sfx.play("MenuClick")
+		tapped = { card = card }
+		arm(nil, "CLAIMED")
 		Net.fire("Market", "free")
 	end)
 	table.insert(refresh, function()
@@ -887,26 +1110,36 @@ local function freeCard(row, kind: string, order: number)
 		bar.BackgroundColor3 = if claimed then GREY2 else GOLD
 		bar:SetAttribute("Disabled", claimed or nil)
 	end)
+	return card
 end
 
 local featuredBody = body("FEATURED", false)
 do
 	local entries, keys = {}, {}
+	-- every featured card gets the shine (A); Sparkle = true ones the stars too (B)
+	local function fx(card, e)
+		if card then
+			shine(card)
+			if e.Sparkle then
+				sparkle(card)
+			end
+		end
+	end
 	for _, e in Market.Featured do
 		local kind = if SIZES[e.Card] then e.Card else "Half"
 		local b = e.Bundle and Market.BundleByKey[e.Bundle]
 		if b then
 			table.insert(entries, { kind = kind, build = function(row, i)
-				bundleCard(row, b, kind, i)
+				fx(bundleCard(row, b, kind, i), e)
 			end })
 			keys[#entries] = b.Key
 		elseif e.Item and ITEM[e.Item] then
 			table.insert(entries, { kind = kind, build = function(row, i)
-				itemCard(row, e, kind, i)
+				fx(itemCard(row, e, kind, i), e)
 			end })
 		elseif e.Free then
 			table.insert(entries, { kind = kind, build = function(row, i)
-				freeCard(row, kind, i)
+				fx(freeCard(row, kind, i), e)
 			end })
 		end
 	end
@@ -920,6 +1153,9 @@ end
 -- (user 2026-12-10: "the crates also look too basic.. like im not being drawn into buying one")
 local crateBody = body("CRATES", false)
 local function topDrops(c, n: number)
+	if c.Show then
+		return table.move(c.Show, 1, math.min(n, #c.Show), 1, {})
+	end
 	local allowed = {}
 	for _, o in c.Odds do
 		allowed[o[1]] = true
@@ -961,8 +1197,9 @@ do
 				onBuy = function()
 					local credits = player:GetAttribute("Credits") or 0
 					Sfx.play("MenuClick")
-					ask("BUY A " .. c.Name .. "?", "It goes in your crates: open it any time. You have " .. commas(credits) .. " Credits.", c.Color, {
+					ask("BUY " .. (if string.find(c.Name, "^[AEIOU]") then "AN " else "A ") .. c.Name .. "?", "It goes in your crates: open it any time. You have " .. commas(credits) .. " Credits.", c.Color, {
 						{ kind = "credits", text = commas(c.Credits), on = credits >= c.Credits, why = "NOT ENOUGH CREDITS", fn = function()
+							arm("credits", "ADDED")
 							Net.fire("Market", "buyCrate", c.Key)
 						end },
 					})
@@ -990,6 +1227,12 @@ do
 				rec.leftColour(if n > 0 then GOLD else GREY, if n > 0 then GOLD2 else GREY2)
 				rec.leftText.TextColor3 = if n > 0 then Theme.Ink else Theme.Dim
 			end)
+			if c.Shine then
+				shine(rec.card)
+			end
+			if c.Sparkle then
+				sparkle(rec.card)
+			end
 		end })
 	end
 	pack(crateBody, entries)
@@ -1024,14 +1267,10 @@ do
 		if bd then
 			local tag = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 16), Size = UDim2.fromOffset(110, 26), BackgroundColor3 = bd.Color, BorderSizePixel = 0, ZIndex = 4, Parent = card })
 			txt({ Text = bd.Name, TextSize = 16, TextColor3 = Theme.Ink, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = tag })
+			hop(tag)
 		end
 		local b, set = priceButton(card, UDim2.fromOffset(QUARTER - 20 - 240, GH - 70), Vector2.new(240, 56), 5)
-		card.MouseEnter:Connect(function()
-			TweenService:Create(stroke, Theme.Quick, { Transparency = 0.1 }):Play()
-		end)
-		card.MouseLeave:Connect(function()
-			TweenService:Create(stroke, Theme.Quick, { Transparency = 0.7 }):Play()
-		end)
+		lift(card, stroke)
 		b.Activated:Connect(function()
 			local owned = g.Credits == 0 or ownedSet()["Glove:" .. g.Key]
 			local worn = (player:GetAttribute("Gloves") or Market.DefaultGlove) == g.Key
@@ -1047,6 +1286,10 @@ do
 				return
 			end
 			Sfx.play("MenuClick")
+			if not owned then
+				tapped = { card = card }
+				arm("credits")
+			end
 			Net.fire("Market", owned and "wearGlove" or "glove", g.Key)
 		end)
 		table.insert(refresh, function(setO, credits)
@@ -1086,6 +1329,7 @@ do
 			end
 			Sfx.play("MenuClick")
 			status("CONFIRM IN THE ROBLOX PROMPT")
+			arm("robux")
 			Net.fire("Market", action)
 		end
 	end
@@ -1117,6 +1361,7 @@ do
 				rec.strips[4].main.Text = "YOUR TIER  " .. tier .. " / " .. #P.Tiers
 				rec.set(if own then "OWNED" else tostring(P.Premium.Robux), not own, if own then nil else "robux")
 			end)
+			shine(rec.card) -- (high value)
 		end },
 		{ kind = "Side", build = function(row, i)
 			local rec = offer(row, {
@@ -1168,10 +1413,12 @@ for i, pk in Market.CreditPacks do
 	if pk.Bonus > 0 then
 		local tag = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 126), Size = UDim2.fromOffset(170, 30), BackgroundColor3 = GOLD, BorderSizePixel = 0, ZIndex = 4, Parent = card })
 		txt({ Text = "+" .. commas(pk.Bonus) .. " BONUS", TextSize = 20, TextColor3 = Theme.Ink, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = tag })
+		hop(tag)
 	end
 	if i == #Market.CreditPacks then
 		local best = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(52, 52), Size = UDim2.fromOffset(240, 38), Rotation = -45, BackgroundColor3 = Theme.Alert, BorderSizePixel = 0, ZIndex = 6, Parent = card })
 		txt({ Text = "BEST VALUE", TextSize = 22, Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = best })
+		hop(best)
 	end
 	-- the pile grows with the pack
 	if not (pk.Image and pk.Image ~= "") then
@@ -1184,17 +1431,20 @@ for i, pk in Market.CreditPacks do
 			end
 		end
 	end
+	if pk.Shine then
+		shine(card)
+	end
+	if pk.Sparkle then
+		sparkle(card)
+	end
 	local b, set = priceButton(card, UDim2.new(0.5, -145, 0, H - 92), Vector2.new(290, 70), 5)
 	set(tostring(pk.Robux), true, "robux")
-	card.MouseEnter:Connect(function()
-		TweenService:Create(stroke, Theme.Quick, { Transparency = 0.1 }):Play()
-	end)
-	card.MouseLeave:Connect(function()
-		TweenService:Create(stroke, Theme.Quick, { Transparency = 0.7 }):Play()
-	end)
+	lift(card, stroke)
 	b.Activated:Connect(function()
 		Sfx.play("MenuClick")
 		status("CONFIRM IN THE ROBLOX PROMPT")
+		tapped = { card = card }
+		arm("topup")
 		Net.fire("Market", "credits", i)
 	end)
 end
@@ -1207,6 +1457,14 @@ RunService.RenderStepped:Connect(function(dt)
 		return
 	end
 	clock += dt
+	if countTo then
+		shownCredits += (countTo - shownCredits) * math.min(1, dt * 6)
+		if math.abs(countTo - shownCredits) < 1 then
+			shownCredits, countTo = countTo, nil
+			creditsText.TextColor3 = CREDIT
+		end
+		creditsText.Text = commas(math.round(shownCredits)) .. " CREDITS"
+	end
 	if tab == "FEATURED" then
 		for _, c in cards do
 			if not c.model or not c.vp or not c.vp.Parent then
@@ -1230,6 +1488,42 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 	local open = bodies[tab]
+	for _, gl in glints do
+		if not gl.card:IsDescendantOf(open) then
+			continue
+		end
+		if gl.kind == "btn" then
+			-- a quick glint across the BUY button every few seconds (not on a greyed one)
+			local u = ((clock + gl.t) % 4.5) / 0.9
+			gl.g.Offset = Vector2.new(if u <= 1 and not gl.card:GetAttribute("Disabled") then -1.5 + 3 * u else -1.5, 0)
+		elseif gl.kind == "hop" then
+			local u = ((clock + gl.t) % 4) / 0.5
+			if u <= 1 then
+				gl.scale.Scale = 1 + 0.16 * math.sin(u * math.pi)
+				gl.card.Rotation = gl.rot + 5 * math.sin(u * math.pi * 2) * (1 - u)
+			else
+				gl.scale.Scale = 1
+				gl.card.Rotation = gl.rot
+			end
+		elseif gl.kind == "shine" then
+			-- the band crosses in SHINE_TIME, then waits (eased so it speeds through the middle)
+			local u = math.clamp(((clock + gl.t) % SHINE_EVERY) / SHINE_TIME, 0, 1)
+			u = u * u * (3 - 2 * u)
+			gl.g.Offset = Vector2.new(-1.2 + 2.4 * u, 0)
+		else
+			-- a star: pops up, peaks, shrinks away, then moves somewhere new on the card
+			local period = 2.2
+			local cyc = (clock + gl.t) / period
+			local k = math.floor(cyc)
+			if gl.k ~= k then
+				gl.k = k
+				gl.h.Position = UDim2.fromScale(0.08 + math.random() * 0.84, 0.08 + math.random() * 0.7)
+				gl.size = 0.55 + math.random() * 0.75
+			end
+			local u = cyc - k
+			gl.scale.Scale = if u < 0.5 then math.sin(u / 0.5 * math.pi) * gl.size else 0
+		end
+	end
 	for _, s in spinners do
 		if not s.vp:IsDescendantOf(open) then
 			continue
@@ -1243,10 +1537,57 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 end)
 
+-- ── the notification dot (user 2026-12-11): a pulsing red dot on the menu's SHOP button, and on the tab, while there's
+-- something waiting for you: the free reward to claim (FEATURED) or crates to open (CRATES), or a gift that came in.
+local function dot(parent: GuiObject, pos: UDim2, size: number)
+	local d = new("Frame", { Name = "Dot", AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, Size = UDim2.fromOffset(size, size), BackgroundColor3 = Theme.Alert, BorderSizePixel = 0, Visible = false, ZIndex = 8, Parent = parent }, {
+		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+		new("UIStroke", { Color = Theme.Ink, Thickness = 2 }),
+	})
+	-- a ring swelling out of it and fading, over and over
+	local ring = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Alert, BorderSizePixel = 0, ZIndex = 7, Parent = d }, {
+		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+	})
+	TweenService:Create(ring, TweenInfo.new(1.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1), { Size = UDim2.fromScale(2.6, 2.6), BackgroundTransparency = 1 }):Play()
+	return d
+end
+local tabDot = {
+	FEATURED = tabs.FEATURED and dot(tabs.FEATURED.b, UDim2.new(1, -16, 0, 14), 16),
+	CRATES = tabs.CRATES and dot(tabs.CRATES.b, UDim2.new(1, -16, 0, 14), 16),
+}
+local giftWaiting = false
+local shopDot -- (made with the SHOP button's dressing, at the bottom)
+local function notify()
+	local f = Market.Free
+	local freeReady = (player:GetAttribute("FreeDay") or 0) < os.time() // f.Every
+	local crates = false
+	for n in string.gmatch(player:GetAttribute("Crates") or "", "%w+=(%d+)") do
+		if (tonumber(n) or 0) > 0 then
+			crates = true
+		end
+	end
+	if tabDot.FEATURED then
+		tabDot.FEATURED.Visible = freeReady or giftWaiting
+	end
+	if tabDot.CRATES then
+		tabDot.CRATES.Visible = crates
+	end
+	if shopDot then
+		shopDot.Visible = freeReady or crates or giftWaiting
+	end
+end
+
 function draw()
 	local set = ownedSet()
 	local credits = player:GetAttribute("Credits") or 0
-	creditsText.Text = commas(credits) .. " CREDITS"
+	if shownCredits == nil or not page.Visible then
+		shownCredits, countTo = credits, nil
+		creditsText.Text = commas(credits) .. " CREDITS"
+	elseif credits ~= shownCredits then
+		countTo = credits
+		creditsText.TextColor3 = if credits < shownCredits then Theme.Alert else GOLD
+	end
+	notify()
 	for key, t in tabs do
 		local on = key == tab
 		t.bar.Visible = on
@@ -1266,18 +1607,35 @@ getCredits.Activated:Connect(function()
 	draw()
 end)
 
+-- the purchase moment plays on the card you bought from, once the server says yes (a Robux prompt can take a while)
+local function landed(e)
+	if type(e) ~= "table" or e.crate or e.gift then
+		return
+	end
+	local p = pending
+	pending = nil
+	if p and e.ok and os.clock() - p.t < 90 and page.Visible then
+		purchaseMoment(p)
+	end
+end
 Net.on("Market", function(e)
 	-- (a crate's drop is shown in the crate room, not spoiled in the status line)
 	status(if e.crate then "" else e.text or "", not e.ok)
+	landed(e)
 	-- a gift for you lands wherever you are (in a match too)
-	if e.gift and not page.Visible then
-		Notice.toast(e.text)
+	if e.gift then
+		giftWaiting = true
+		notify()
+		if not page.Visible then
+			Notice.toast(e.text)
+		end
 	end
 	if page.Visible then
 		draw()
 	end
 end)
 Net.on("Shop", function(e)
+	landed(e)
 	if page.Visible and type(e) == "table" and e.text then
 		status(e.text, not e.ok)
 		draw()
@@ -1287,11 +1645,14 @@ for _, attr in { "Owned", "Credits", "Money", "Crates", "Gloves", "XPPass", "Pas
 	player:GetAttributeChangedSignal(attr):Connect(function()
 		if page.Visible then
 			draw()
+		else
+			notify()
 		end
 	end)
 end
 page:GetPropertyChangedSignal("Visible"):Connect(function()
 	if page.Visible then
+		giftWaiting = false
 		statusText.Text = ""
 		draw()
 	else
@@ -1304,6 +1665,8 @@ task.spawn(function()
 		task.wait(30)
 		if page.Visible then
 			draw()
+		else
+			notify()
 		end
 	end
 end)
@@ -1313,6 +1676,61 @@ end)
 Menu.on("SHOP", function()
 	Menu.show(page)
 end)
+
+-- the menu's SHOP button stands out (user 2026-12-11: "too plain... not showing well"): a gold wash fading right, a
+-- gold edge bar, gold text, the Credit token, a light glint sweeping across every few seconds, the biggest sale as a
+-- red chip on the right, and the notification dot by the word.
+do
+	local b = Menu.buttons and Menu.buttons.SHOP
+	if b then
+		local label = b:FindFirstChildWhichIsA("TextLabel")
+		new("Frame", { Name = "Wash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = GOLD, BorderSizePixel = 0, ZIndex = 0, Parent = b }, {
+			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.62), NumberSequenceKeypoint.new(0.7, 0.9), NumberSequenceKeypoint.new(1, 1) }) }),
+		})
+		new("Frame", { Name = "Edge", Size = UDim2.new(0, 6, 1, 0), BackgroundColor3 = GOLD, BorderSizePixel = 0, ZIndex = 2, Parent = b })
+		local glintBand = new("Frame", { Name = "Glint", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 1, Parent = b })
+		local glint = new("UIGradient", {
+			Rotation = 15, Offset = Vector2.new(-1, 0),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.42, 1), NumberSequenceKeypoint.new(0.5, 0.7), NumberSequenceKeypoint.new(0.58, 1), NumberSequenceKeypoint.new(1, 1) }),
+			Parent = glintBand,
+		})
+		task.spawn(function()
+			while b.Parent do
+				glint.Offset = Vector2.new(-1, 0)
+				TweenService:Create(glint, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Offset = Vector2.new(1, 0) }):Play()
+				task.wait(5)
+			end
+		end)
+		if label then
+			label.TextColor3 = GOLD
+			label.ZIndex = 3
+			-- (after the word, kept there as the hover slide moves it)
+			local coin = Icons.coin(34, { AnchorPoint = Vector2.new(0, 0.5), ZIndex = 3, Parent = label })
+			shopDot = dot(label, UDim2.new(), 16)
+			local function place()
+				-- (TextBounds is in screen px; the menu is scaled, so back to layout px)
+				local k = if label.AbsoluteSize.X > 0 then label.AbsoluteSize.X / (b.Size.X.Offset - 22) else 1
+				local w = label.TextBounds.X / k
+				coin.Position = UDim2.new(0, w + 14, 0.5, 0)
+				shopDot.Position = UDim2.new(0, w + 58, 0.5, -14)
+			end
+			label:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+			label:GetPropertyChangedSignal("TextBounds"):Connect(place)
+			place()
+		end
+		local best = 0
+		for _, bd in Market.Bundles do
+			if os.time() < bd.Until then
+				best = math.max(best, Market.salePct(bd))
+			end
+		end
+		if best > 0 then
+			local chip = new("Frame", { Name = "Sale", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(150, 34), BackgroundColor3 = Theme.Alert, BorderSizePixel = 0, ZIndex = 3, Parent = b })
+			txt({ Text = "UP TO " .. best .. "% OFF", TextSize = 20, Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = chip })
+		end
+		notify()
+	end
+end
 
 -- SEE BUNDLE (a bundle glove): the FEATURED page scrolled to that bundle's card, the glove on its gun's place
 jumpToBundle = function(bkey: string, item: string)

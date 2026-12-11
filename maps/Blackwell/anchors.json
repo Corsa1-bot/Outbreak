@@ -1502,7 +1502,7 @@
     0.05
    ],
    "attrs": {
-    "Text": "VAULT CELL \u2192",
+    "Text": "\u2190 VAULT CELL",
     "Style": "STENCIL",
     "Colour": "blue",
     "Slant": 0
@@ -1513,13 +1513,13 @@
    "kind": "graffiti",
    "group": "Decals",
    "pos": [
-    -32.0,
+    -28.5,
     5.4,
     46.94
    ],
    "yaw": 0,
    "size": [
-    7.0,
+    6.0,
     2.0,
     0.05
    ],
@@ -4457,7 +4457,7 @@
    "kind": "light",
    "group": "Lights",
    "pos": [
-    -32.0,
+    -28.5,
     9.2,
     45.6
    ],

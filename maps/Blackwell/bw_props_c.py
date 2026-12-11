@@ -208,9 +208,14 @@ def door_barricade(W=8.0, H=9.5, seed=0):
     bed = A.iron_bed(91, False)
     _graft(P, bed, [('rot', (0, 0, 90)), ('rot', (0, 90, 0)), ('rest', (0, 0, 0))])
     zs = [v[2] for v in P.solid.V]; dz = -.5 - max(zs)                    # the whole bed on the buyer's side of the wall line
-    P.solid.V = [(v[0], v[1], v[2] + dz) for v in P.solid.V]
+    xs = [v[0] for v in P.solid.V]; k_ = min(1.0, (W - .2) / (max(xs) - min(xs)))   # never wider than the opening (7-wide chute door)
+    P.solid.V = [(v[0] * k_, v[1], v[2] + dz) for v in P.solid.V]
     z0, z1 = min(zs) + dz, max(zs) + dz; zc = (z0 + z1) / 2; top = max(v[1] for v in P.solid.V)
-    bx(P, (W - 1.6, .5, min(2.8, z1 - z0)), (.2, top + .25, zc), CANV(.58, seed), .15, (0, 4, 0))      # mattress on the side rail
+    mw, md = W - 1.6, min(2.8, z1 - z0)
+    bx(P, (mw, .5, md), (.2, top + .25, zc), CANV(.58, seed), .15, (0, 4, 0))                          # mattress on the side rail
+    for k in range(5):                                                                                 # blue ticking stripes
+        P.add(quad(mw - .3, .12, 'y', top + .505 + .0002 * k, .2, zc - md / 2 + .4 + k * (md - .8) / 4), S('canvas', base=.32, up=0))
+    bx(P, (1.2, .3, md - .4), (.2 + mw / 2 - .4, top + .55, zc), CANV(.5, seed + 1), .12, (0, 0, -14))     # the end flopped over the rail
     _graft(P, A.wood_chair(92), [('rot', (0, 160, 0)), ('rest', (-1.2, top + .5, zc))])                # a chair stood on it
     for k, (y, tilt) in enumerate(((1.1, 3), (4.6, -4), (5.9, 5), (7.2, -2), (8.5, 4))):                # boards on the buyer face
         L = W - .1; c = 0.0                                                                            # jamb to jamb, in the reveal
@@ -218,9 +223,11 @@ def door_barricade(W=8.0, H=9.5, seed=0):
         for sx in (-1, 1):
             ex = c + sx * (L / 2 - .25); ey = y + sx * math.sin(math.radians(tilt)) * (L / 2 - .25)
             for dy in (-.18, .18): P.add(at(cyl(.06, .06, 4), (ex, ey + dy, -1.52), (90, 0, 0)), IRON(.22))
-    for k in range(6):                                                                                 # fallen bricks + plaster
-        x = rng.uniform(-W / 2 + .5, W / 2 - .5); z = z0 - rng.uniform(.4, 1.0)           # buyer side only (a ramp may fall away behind)
-        bx(P, (.7, .35, .35), (x, .175, z), S('brick', base=rng.uniform(.4, .55)), 0, (0, rng.uniform(0, 180), 0))
+    cx_ = rng.choice((-1, 1)) * W / 4                                                                 # fallen bricks: one heap off a jamb
+    for k in range(6):                                                                                 # (buyer side only: a ramp may fall away behind)
+        a = rng.uniform(0, math.tau); d = rng.uniform(0, 1.3) ** 1.5
+        x = max(-W / 2 + .5, min(W / 2 - .5, cx_ + math.cos(a) * d)); z = z0 - .6 - abs(math.sin(a)) * d
+        bx(P, (.7, .35, .35), (x, .175, z), S('brick', base=rng.uniform(.4, .55)), 0, (rng.uniform(-6, 6), rng.uniform(0, 180), rng.uniform(-6, 6)))
     return P
 
 

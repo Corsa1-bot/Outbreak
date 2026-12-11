@@ -113,7 +113,7 @@ def z2_east():
     for k, x in enumerate((56, 72, 120)): it.append(W(HP.bench(10 + k), 'loggia', 'N', x))
     for k, (x, z, yaw) in enumerate(((46, -30, 160), (66, -16, 200), (110, -28, 150), (132, -18, 210))):
         it.append(prop(A.armchair(7 + k), (x, 0, z), yaw))
-    it.append(loose(A.armchair(3), (118, 0, -15), (78, 40, 0))); it.append(prop(HP.wheelchair(5), (62, 0, -27), 30))
+    it.append(loose(A.armchair(3), (112, 0, -21), (78, 40, 0)))   # clear of the N-wall bench at 120; it.append(prop(HP.wheelchair(5), (62, 0, -27), 30))
     it.append(prop(A.card_table(4), (100, 0, -16), 0)); it.append(prop(A.wood_chair(14), (97.4, 0, -16), 90))
     it.append(loose(HP.paper_drift(17), (78, 0, -30), (0, 0, 0)))
     graf('loggia', 'N', 110, 5.4, (7, 2.4), 'STAY IN\nTHE LIGHT', 'SPRAY', 'white', -3)
@@ -135,7 +135,7 @@ def z2_east():
             it.append(prop(HP.bench(20 + row * 2 + k), (x, 0, 16 - row * 4.6), 180))
     it.append(loose(HP.bench(27), (88, 0, 6.5), (84, 60, 0), 'toppled bench, on its back'))
     for yaw in (0, 180): it.append(prop(A.fireplace(), (52, 0, 6), yaw))
-    for k, (x, z, yaw) in enumerate(((44, -4, 30), (46, 16, 160), (60, 15, 200), (60, -5, -20))):
+    for k, (x, z, yaw) in enumerate(((44, -4, 210), (46, 16, 340), (60, 15, 20), (60, -5, 160))):   # facing the hearth (52, 6)
         it.append(prop(A.armchair(k), (x, 0, z), yaw))
     for k, (x, z) in enumerate(((120, -6), (130, 18), (100, -6))):
         it.append(prop(A.card_table(k), (x, 0, z), 15 * k))
@@ -169,8 +169,8 @@ def z2_chapel():
     it.append(prop(A.altar(), ((x0 + x1) / 2 - 3, 0, z0 + 5), 0, 'Mystery Box home'))
     for k in range(5):
         z = z0 + 13 + k * 4.4
-        it.append(prop(A.pew(k, 8), (145.4, 0, z), 0)); it.append(prop(A.pew(k + 9, 8), (160.1, 0, z), 0))   # centre aisle 6.4 to the altar (preship walkway >= 6), east 5.3
-    it.append(loose(A.pew(20, 8), (151, 0, 21), (82, 25, 0), 'toppled pew'))
+        it.append(prop(A.pew(k, 7.6), (145.2, 0, z), 0)); it.append(prop(A.pew(k + 9, 7.6), (160.4, 0, z), 0))   # centre aisle 7.4 to the altar (B3 >= 7), east 5.2
+    it.append(loose(A.pew(20, 7.6), (151, 0, 21), (82, 25, 0), 'toppled pew'))
     it.append(prop(scaled(A.organ(), .78), (159, F2, z1 - 3.4), 0))
     for z in (-24, -4, 16): it.append(hang(A.pendant_globe(9.0), ((x0 + x1) / 2 - 3, hi, z))); LIGHTS.append(('pendant', ((x0 + x1) / 2 - 3, hi - 9, z)))
     return it
@@ -292,7 +292,7 @@ def z5_iso():
         it.append(prop(_bucket(20 + k), (cx - (bx1 - bx0) / 2 + 1.4, 0, z1 - 1.4)))
     for k, x in enumerate((-94, -78)):                     # restraint beds: heads to the south wall, one between each pair of
         it.append(prop(A.iron_bed(80 + k, False), (x, 0, -3 + 3.7), 180))    # cell doors (the MG wall-buy keeps x -63..-57 clear)
-    it.append(prop(A.desk(7), (-44, 0, 26), 90)); it.append(prop(A.office_chair(7), (-46.4, 0, 26), -90))
+    it.append(prop(A.desk(7), (-42.4, 0, 26), 90)); it.append(prop(A.office_chair(7), (-44.6, 0, 26), -90))   # outside the cage lattice (x -45.9)
     it.append(W(A.filing_cabinet(15), 'ward', 'E', 30)); it.append(W(HP.notice_board(4), 'ward', 'E', 22, 4.2, .005))
     it.append(prop(HP.wheelchair(11), (-84, 0, 14), 40)); it.append(loose(A.gurney(12, True), (-66, 0, 16), (0, 20, 0)))
     it.append(loose(HP.paper_drift(19), (-70, 0, 26), (0, 0, 0)))
@@ -452,12 +452,12 @@ def vault_way():
     power, in the line's blue"""
     it = []
     # hall: on the W wall of the passage to the north door, between its pilasters (z 24 + the corner), read while walking
-    # the line north (north = the reader's right)
+    # the line north (+z, the door, is the reader's LEFT: review 2026-12-11)
     p = H.wp('W', 28.8, 6.4, .06); GRAFFITI.append({'name': 'Graffiti_vaultHall', 'pos': (p.x, p.y, p.z), 'yaw': YAW['W'], 'size': (6.0, 1.8, .05),
-                                                      'text': 'VAULT CELL →', 'style': 'STENCIL', 'colour': 'blue', 'slant': 0})
+                                                      'text': '← VAULT CELL', 'style': 'STENCIL', 'colour': 'blue', 'slant': 0})
     q = H.wp('W', 28.8, 9.2, 0); it.append(wall(HP.battery_lamp(), (q.x, q.y, q.z), 'W')); LIGHTS.append(('battery', (q.x + 1.4, q.y + .8, q.z)))
-    graf('rear', 'N', -32, 5.4, (7.0, 2.0), 'VAULT CELL →', 'STENCIL', 'blue', 0)               # facing the hall's debris door (west = the reader's right)
-    it.append(W(HP.battery_lamp(), 'rear', 'N', -32, 8.4)); LIGHTS.append(('battery', onw('rear', 'N', -32, 9.2, 1.4)))
+    graf('rear', 'N', -28.5, 5.4, (6.0, 2.0), 'VAULT CELL →', 'STENCIL', 'blue', 0)               # facing the hall's debris door (west = the reader's right)
+    it.append(W(HP.battery_lamp(), 'rear', 'N', -28.5, 8.4)); LIGHTS.append(('battery', onw('rear', 'N', -28.5, 9.2, 1.4)))
     graf('rear', 'N', -61.6, 5.4, (4.4, 2.6), 'VAULT\nCELL →', 'STENCIL', 'blue', 0)            # beside the suite's chained door (on its right)
     it.append(W(HP.battery_lamp(), 'rear', 'N', -61.6, 8.4)); LIGHTS.append(('battery', onw('rear', 'N', -61.6, 9.2, 1.4)))
     return it

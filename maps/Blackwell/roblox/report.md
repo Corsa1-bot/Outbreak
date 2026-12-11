@@ -2,11 +2,11 @@
 
 | Check | Value | Limit / target |
 |---|---|---|
-| Kit props | 251 | reuse: fewer unique meshes = less memory |
-| Placed props | 466 (618 MeshParts) | under ~5k parts per area for phones |
+| Kit props | 250 | reuse: fewer unique meshes = less memory |
+| Placed props | 465 (617 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 256 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 219,817 | hard budget 230,000 (--budget) |
+| Total placed tris | 219,729 | hard budget 230,000 (--budget) |
 | Largest prop | PipeRun172_s3 (2056 tris) | <= 20000 per MeshPart |
 | Footprint | x -110..160, z -150..132 | keep under 2,048 from origin for float precision comfort |
 | Palette | Blackwell_Palette.png | <= 1024 px |
@@ -73,7 +73,7 @@
 | CardTable_s1 | hull | 138 |
 | CardTable_s2 | hull | 114 |
 | CardTable_s4 | hull | 150 |
-| CellDoor_s0 | box | 168 |
+| CellDoor_s0 | box | 304 |
 | CellGate10_s0 | precise | 262 |
 | CellGate10_s1 | precise | 262 |
 | CellGate10_s2 | precise | 262 |
@@ -102,8 +102,8 @@
 | Desk_s6 | box | 318 |
 | Desk_s7 | box | 342 |
 | Desk_s9 | box | 354 |
-| DoorBarricade7 | none | 1062 |
-| DoorBarricade8 | none | 1062 |
+| DoorBarricade7 | none | 1084 |
+| DoorBarricade8 | none | 1084 |
 | DoorBoards_s0 | box | 444 |
 | DrawerBank4x3 | box | 682 |
 | DrivePillar | box | 178 |
@@ -205,8 +205,8 @@
 | PendantGlobe_v3 | none | 126 |
 | PendantGlobe_v4 | none | 126 |
 | PendantGlobe_v5 | none | 126 |
-| Pew8_s0 | box | 90 |
-| Pew8_s20 | box | 96 |
+| Pew7_s0 | box | 90 |
+| Pew7_s20 | box | 96 |
 | Pigeonholes | box | 484 |
 | PipeRun172_s3 | none | 2056 |
 | PipeRun20_s6 | none | 304 |
@@ -250,7 +250,6 @@
 | Washer | box | 502 |
 | Wheelchair_s1 | hull | 756 |
 | Wheelchair_s11 | hull | 756 |
-| Wheelchair_s5 | hull | 756 |
 | Wheelchair_s8 | hull | 756 |
 | Wheelchair_s9 | hull | 756 |
 | WingPortal_14 | none | 132 |
@@ -279,7 +278,7 @@
 | Switchboard | 2 | 1210 | 2,420 | 1% |
 | Radiator10_v2 | 5 | 464 | 2,320 | 1% |
 | Bulkhead | 27 | 84 | 2,268 | 1% |
-| DoorBarricade8 | 2 | 1062 | 2,124 | 1% |
+| DoorBarricade8 | 2 | 1084 | 2,168 | 1% |
 | PipeRun172_s3 | 1 | 2056 | 2,056 | 1% |
 | Bulkhead_v2 | 25 | 80 | 2,000 | 1% |
 | Radiator10 | 4 | 468 | 1,872 | 1% |

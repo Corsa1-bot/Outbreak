@@ -506,7 +506,10 @@ def _pit_fill(P):
     P.add(hull(pts), S('plaster', base=.46, up=.3, jit=.08, seed=21))
     for k in range(9):                                            # bricks + lath on the heap
         x, z = rng.uniform(-3, 3), rng.uniform(-4.0, -2.4)
-        P.add(at(box((.7, .35, .35), .03), (x, 1.9 - .12 * abs(x), z), (0, rng.uniform(0, 180), rng.uniform(-10, 10))), S('brick', base=rng.uniform(.4, .55)))
+        P.add(at(box((.7, .35, .35), .03), (x, 2.15 - .12 * abs(x), z), (0, rng.uniform(0, 180), rng.uniform(-10, 10))), S('brick', base=rng.uniform(.4, .55)))
+    for k in range(7):                                            # lumps of fallen ceiling (rough, not one smooth slab)
+        x, z = rng.uniform(-3.2, 3.2), rng.uniform(-4.3, -2.2); r = rng.uniform(.5, .9)
+        P.add(at(rock((r, r * .6, r * .8), seed=60 + k, n=14, flat=.45), (x, 2.0 - .12 * abs(x), z), (0, rng.uniform(0, 360), 0)), S('plaster', base=rng.uniform(.4, .62), up=.3, jit=.08, seed=k))
     for k in range(6):                                            # plaster ceiling slabs + lath laid on it
         x, z = rng.uniform(-2.8, 2.8), rng.uniform(-4.0, -2.4)
         P.add(at(box((rng.uniform(1.0, 2.2), .2, rng.uniform(.8, 1.5)), .03), (x, 2.0 - .12 * abs(x), z), (rng.uniform(-25, 25), rng.uniform(0, 180), rng.uniform(-25, 25))), S('plaster', base=rng.uniform(.52, .68), up=.2, seed=k))

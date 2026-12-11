@@ -504,10 +504,12 @@ function Build.build()
 			local spot = Instance.new("Model")
 			spot.Name = string.gsub(name, "^BoxSpot_", "")
 			local at = m.h.pos
-			if spot.Name == "Altar" then -- the anchor is the altar itself: the box goes on the floor beside it
-				at = clearSpot(m.h.pos, folders.Structure, Vector3.new(4, 2, 2)) or at
+			if spot.Name == "Altar" then -- the anchor is the altar itself: the box stands on the floor in front of it, across
+				-- the foot of the centre aisle, facing up the aisle (+z); the clear test uses the crate's own turned footprint
+				-- (it was tested as an unturned 4x2x2 and then turned, 1.3 into the altar: review 2026-12-11)
+				at = clearSpot(m.h.pos + Vector3.new(0, 0, 3.9), folders.Structure, Vector3.new(3.7, 1.3, 1.4)) or at
 			end
-			local rot = spot.Name == "Altar" and CFrame.Angles(0, math.rad(-90), 0) or m.cf.Rotation -- altar: faces the centre aisle
+			local rot = spot.Name == "Altar" and CFrame.Angles(0, math.pi, 0) or m.cf.Rotation
 			part("Handle", spot, Vector3.new(7, 2, 3), rot + at + Vector3.new(0, 1, 0), { Transparency = 0.6, CanCollide = false, CanQuery = false, CanTouch = false })
 			spot:SetAttribute("Start", spot.Name == "Gazebo")
 			spot.Parent = handles

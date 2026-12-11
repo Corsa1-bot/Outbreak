@@ -74,8 +74,8 @@ return {
 	{ name = "Graffiti_library_9", kind = "graffiti", pos = Vector3.new(84.94, 21.4, 77.0), yaw = 90, size = Vector3.new(5, 2.2, 0.05), attrs = { Colour = "white", Slant = 5, Style = "SPRAY", Text = "SHHH" } },
 	{ name = "Graffiti_gen_10", kind = "graffiti", pos = Vector3.new(70.94, -13.4, 62.0), yaw = 90, size = Vector3.new(6, 2.4, 0.05), attrs = { Colour = "red", Slant = -4, Style = "SPRAY", Text = "POWER\n↓" } },
 	{ name = "Graffiti_morgue_11", kind = "graffiti", pos = Vector3.new(22.0, -13.0, 98.94), yaw = 0, size = Vector3.new(8, 2.4, 0.05), attrs = { Colour = "red", Slant = 3, Style = "SPRAY", Text = "DON'T OPEN\nTHE DRAWERS" } },
-	{ name = "Graffiti_vaultHall", kind = "graffiti", pos = Vector3.new(-33.94, 6.4, 28.8), yaw = 270, size = Vector3.new(6.0, 1.8, 0.05), attrs = { Colour = "blue", Slant = 0, Style = "STENCIL", Text = "VAULT CELL →" } },
-	{ name = "Graffiti_rear_13", kind = "graffiti", pos = Vector3.new(-32.0, 5.4, 46.94), yaw = 0, size = Vector3.new(7.0, 2.0, 0.05), attrs = { Colour = "blue", Slant = 0, Style = "STENCIL", Text = "VAULT CELL →" } },
+	{ name = "Graffiti_vaultHall", kind = "graffiti", pos = Vector3.new(-33.94, 6.4, 28.8), yaw = 270, size = Vector3.new(6.0, 1.8, 0.05), attrs = { Colour = "blue", Slant = 0, Style = "STENCIL", Text = "← VAULT CELL" } },
+	{ name = "Graffiti_rear_13", kind = "graffiti", pos = Vector3.new(-28.5, 5.4, 46.94), yaw = 0, size = Vector3.new(6.0, 2.0, 0.05), attrs = { Colour = "blue", Slant = 0, Style = "STENCIL", Text = "VAULT CELL →" } },
 	{ name = "Graffiti_rear_14", kind = "graffiti", pos = Vector3.new(-61.6, 5.4, 46.94), yaw = 0, size = Vector3.new(4.4, 2.6, 0.05), attrs = { Colour = "blue", Slant = 0, Style = "STENCIL", Text = "VAULT\nCELL →" } },
 	{ name = "Light_amber_76", kind = "light", pos = Vector3.new(6.0, 10.2, -28.6), yaw = 0.0, size = Vector3.new(1, 1, 1), attrs = { Kind = "amber", Power = true } },
 	{ name = "Light_amber_77", kind = "light", pos = Vector3.new(-32.6, 10.2, -6.0), yaw = 0.0, size = Vector3.new(1, 1, 1), attrs = { Kind = "amber", Power = true } },
@@ -222,6 +222,6 @@ return {
 	{ name = "Light_bulk_218", kind = "light", pos = Vector3.new(26.0, 27.3, 33.5), yaw = 0.0, size = Vector3.new(1, 1, 1), attrs = { Kind = "bulk", Power = true } },
 	{ name = "Light_bulk_219", kind = "light", pos = Vector3.new(-55.0, 27.1, 46.4), yaw = 0.0, size = Vector3.new(1, 1, 1), attrs = { Kind = "bulk", Power = true } },
 	{ name = "Light_battery_220", kind = "light", pos = Vector3.new(-32.6, 10.0, 28.8), yaw = 0.0, size = Vector3.new(1, 1, 1), attrs = { Kind = "battery", Power = false } },
-	{ name = "Light_battery_221", kind = "light", pos = Vector3.new(-32.0, 9.2, 45.6), yaw = 0.0, size = Vector3.new(1, 1, 1), attrs = { Kind = "battery", Power = false } },
+	{ name = "Light_battery_221", kind = "light", pos = Vector3.new(-28.5, 9.2, 45.6), yaw = 0.0, size = Vector3.new(1, 1, 1), attrs = { Kind = "battery", Power = false } },
 	{ name = "Light_battery_222", kind = "light", pos = Vector3.new(-61.6, 9.2, 45.6), yaw = 0.0, size = Vector3.new(1, 1, 1), attrs = { Kind = "battery", Power = false } },
 }

@@ -2,7 +2,7 @@
 
 ## 2026-12-11: Map 2 rework (user list: no Floor 2, Vault Cell in the morgue, raised parts, sealed Sub-Level B), branch lead/bw-roofs
 Place Blackwell (101407940904614), packs rework d (asset_ids.json), progression code lead/bw-progress (#572).
-- Gates: EXPORT_OK 202,852/230k, RESTS_UNSTABLE 0, COLLIDER_GAPS 0, ROUTES_NARROW 0; bw_check 0; PRESHIP_OK 0 hits (wallbuys
+- Gates: EXPORT_OK 202,964/230k, RESTS_UNSTABLE 0, COLLIDER_GAPS 0, ROUTES_NARROW 0; bw_check 0; PRESHIP_OK 0 hits (wallbuys
   check now ON for Blackwell); colours 0 without a source. Studio sweeps: 0 coincident duplicates, 0 floats.
 - Raised parts kept, each with a purpose + 2 boss-wide ways (boss needs 4.6): grand-stair landing (centre 20 + west 12
   flights; fuse + patient file), theatre gallery (two 12-wide pit stairs; Warden's office power doors on both arms, Patriot
@@ -16,7 +16,10 @@ Place Blackwell (101407940904614), packs rework d (asset_ids.json), progression 
   down, after DevSeal 6/6 down (median 9.9 s); reviewer reruns LandingUp/East 6/6 x4, 10/10.
 - Rounds: R1 FAIL (heap one hull + striped brick lumps, plain hanging flight, desk-screen + scale-post perches, gallery
   benches under boss width, hatch edge slits, orange-red spray) -> R2 FAIL (heap core flank, fountain dishes a perch,
-  barricade bricks striped) -> R3 (see below).
+  barricade bricks striped) -> R3 FAIL (heap core face on the SW flank; render-only fountain dishes let players stand
+  inside them) -> R4 (see the PR).
+- Patient files: FileSpot_1..7 anchors (kind "file", attrs Zone) are emitted, but no code spawns files yet (neither main
+  nor lead/bw-progress consumes kind "file"): the hooks wait for the file feature.
 - Other branch (Services/Progress): the slab's DiamondPlate doesn't show (reads plain olive), its pull handle reads as an
   egg, the SUB-LEVEL B SEALED stencil stays after the seal opens.
 

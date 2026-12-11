@@ -88,3 +88,4 @@
 - 2026-12-11 user: Blackwell "mesh problems ... the roof": equal-height roofs overlapped (crossing hips, chapel ridge through the ward roof) -> lessons/map.md roofs line, review/map.md 'Roofs from the air'.
 - 2026-12-11 Blackwell rework review FAIL: desk-screen + morgue-scale perches, gallery benches under boss width, hatch edge slits, single-hull heaps + striped brick lumps, orange-red spray -> review/map.md B1e; lead: gunsmith pegboard through the dado rail -> B1f.
 - 2026-12-11 Blackwell rework review r2 FAIL: heap core flank showing, fountain dishes a perch, barricade bricks striped -> fixed by class (dark core + lump skirt, FountainTop collision none + core box, DoorBarricade bricks Concrete).
+- 2026-12-11 Blackwell rework review r3 FAIL: heap core face still showing on the SW flank; render-only fountain dishes let players stand inside them -> review/map.md B1e (collider under collision-none splits), lessons/map.md perch-scan line.

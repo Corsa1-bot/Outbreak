@@ -5585,7 +5585,7 @@
   {
    "name": "CollapsedFlight_plaster_0",
    "group": "Static",
-   "tris": 562,
+   "tris": 622,
    "size": [
     13.18,
     16.5,
@@ -5595,7 +5595,7 @@
   {
    "name": "CollapsedFlight_terrazzo_0",
    "group": "Static",
-   "tris": 742,
+   "tris": 766,
    "size": [
     12.5,
     16.05,
@@ -5625,7 +5625,7 @@
   {
    "name": "CollapsedFlight_concrete_0",
    "group": "Static",
-   "tris": 425,
+   "tris": 453,
    "size": [
     11.31,
     3.4,

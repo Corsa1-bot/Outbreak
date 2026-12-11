@@ -452,6 +452,10 @@ def collapsed_flight():
         x = cx + math.cos(a) * d * (RX - .6); z = cz + math.sin(a) * d * (RZ - .6)
         P.add(at(rock((r, r * .6, r * .85), seed=k + 120, n=12, flat=.4), (x, surf(x, z) - r * .2, z), (0, rng.uniform(0, 360), 0)),
               S(('plaster', 'terrazzo', 'concrete')[k % 3], base=rng.uniform(.36, .6), up=.2, jit=.06, seed=k))
+    for k, (x, z, r) in enumerate(((13.6, 16.3, 1.3), (14.9, 15.9, .9), (16.1, 16.4, 1.15), (14.4, 17.3, .75))):
+        # the south-west flank faces the hall approach (9.8, 5.4, 13.5): r3 still saw a 4 x 1.8 core face at z ~16.5
+        P.add(at(rock((r, r * .75, r * .85), seed=k + 400, n=12, flat=.35), (x, max(.3, surf(x, z) * .55), z), (0, rng.uniform(0, 360), 0)),
+              S(('terrazzo', 'plaster', 'concrete', 'plaster')[k], base=rng.uniform(.38, .58), up=.2, jit=.06, seed=k + 40))
     for k, (dx, dz, ry, rz) in enumerate(((-2.6, -2.2, 25, 16), (2.9, .9, -40, -20), (.4, 2.4, 70, 10), (-3.3, 2.6, -15, 24))):
         x, z = cx + dx, cz + dz
         P.add(at(box((5.2, .55, 1.0), .05), (x, surf(x, z) + .1, z), (rz, ry, 0)), TERR(.45 + k * .02))     # fallen treads, bedded in

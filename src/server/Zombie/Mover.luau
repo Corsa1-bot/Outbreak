@@ -83,12 +83,14 @@ local function clear(a: Vector3, b: Vector3, stand: number, radius: number): boo
 end
 Mover.clear = clear
 
--- Paths onto a flight of stairs. The navmesh counts a flight's low first step as floor, so a path cuts the flight's
--- corner and a body on that line walks into the rail's end post, then keeps re-pathing through the rail from beside it
--- (Last Stop motel, measured 2026-12-11). Line the walker up with the flight first: the points before its first
--- sloped leg become the flight's foot on its centre line plus a run-up APPROACH studs straight back from it. Works
--- both ways (the foot of a flight going up, its top going down) and on a landing between two flights.
+-- Paths onto a flight of stairs. The navmesh counts a flight's low side (its first treads, the stringer) as floor, so
+-- a path climbs onto the flight from beside it and a body on that line walks into the stringer, then keeps re-pathing
+-- through it from where it stands (Last Stop motel, measured 2026-12-11: zombies pinned beside the stair's foot for
+-- the rest of the round). Line the walker up first: the corner the path cut becomes the flight's foot on its centre
+-- line plus a run-up APPROACH studs straight out from it, with one more point round the foot's corner when the run-up
+-- can't be walked to straight. Both ways (a flight's foot going up, its top going down) and on a landing between two.
 local APPROACH = 2.5
+local LIFT = Vector3.new(0, 2, 0) -- a waypoint (~1 over its floor) to root height for clear(..., 3, NARROW)
 local function floorBelow(p: Vector3, above: number): number?
 	local hit = workspace:Raycast(p + Vector3.new(0, above, 0), Vector3.new(0, -(above + 3), 0), params)
 	return hit and hit.Position.Y
@@ -97,22 +99,39 @@ local function sloped(a: Vector3, b: Vector3): boolean
 	local rise = math.abs(b.Y - a.Y)
 	return rise >= 1.5 and rise <= flatten(b - a).Magnitude * 1.1 + 0.5
 end
+local function walkable(a: Vector3, b: Vector3): boolean
+	return clear(a + LIFT, b + LIFT, 3, NARROW)
+end
+local function point(p: Vector3)
+	return PathWaypoint.new(p, Enum.PathWaypointAction.Walk)
+end
 local function alignFlights(way)
 	local k = 2
 	while k < #way do
 		local a, b = way[k].Position, way[k + 1].Position
-		if sloped(a, b) and not sloped(way[k - 1].Position, a) then
-			local c = way[k + 2] and sloped(b, way[k + 2].Position) and way[k + 2].Position
-			local onFlight = c and b or a -- a point on the flight's centre line (b sits wholly on it when c does too)
-			local axis = flatten((c or b) - onFlight)
-			local ground = floorBelow(way[k - 1].Position, 2)
-			if axis.Magnitude > 0.5 and ground then
+		local prev = way[k - 1].Position
+		local ground = sloped(a, b) and not sloped(prev, a) and floorBelow(prev, 2)
+		if ground then
+			-- the flight's centre line: from b along the legs that keep climbing (or dropping) the same way
+			local sign = b.Y > a.Y and 1 or -1
+			local top = b
+			for j = k + 1, math.min(#way - 1, k + 8) do
+				local p, q = way[j].Position, way[j + 1].Position
+				local run, rise = flatten(q - p).Magnitude, (q.Y - p.Y) * sign
+				if rise >= 0.35 * run and rise > 0.2 then
+					top = q
+				elseif run >= 1.5 or rise < -0.2 then
+					break
+				end
+			end
+			local axis = flatten(top - b)
+			local foot
+			if axis.Magnitude >= 2.5 then
 				axis = axis.Unit
-				-- back along the centre line, one stud a step and following the treads, to where the floor is the level
-				-- the walker comes from: the flight's foot (or top)
-				local foot, last = nil, onFlight.Y
+				-- back down (or up) the centre line from b, a stud a step following the treads, to the walker's level
+				local last = b.Y
 				for step = 1, 16 do
-					local q = flatten(onFlight) - axis * step
+					local q = flatten(b) - axis * step
 					local f = floorBelow(Vector3.new(q.X, last, q.Z), 3)
 					if not f then
 						break
@@ -123,31 +142,42 @@ local function alignFlights(way)
 						break
 					end
 				end
-				if foot then
-					local run = foot - axis * APPROACH
-					local rf = floorBelow(run, 2)
-					local list = { PathWaypoint.new(foot, Enum.PathWaypointAction.Walk) }
-					if rf and math.abs(rf - ground) < 0.6 and clear(run + Vector3.new(0, 2, 0), foot + Vector3.new(0, 2, 0), 3, 1.2) then
-						table.insert(list, 1, PathWaypoint.new(Vector3.new(run.X, rf + 1, run.Z), Enum.PathWaypointAction.Walk))
-					end
-					-- way[k] (the corner the navmesh cut) gives way to the run-up and the foot; one already on the centre
-					-- line stays and only gets the run-up in front of it
-					if math.abs((flatten(a) - flatten(foot)):Cross(axis).Y) < 0.6 then
-						table.remove(list, #list)
-					else
-						table.remove(way, k)
-					end
-					for j = #list, 1, -1 do
-						table.insert(way, k, list[j])
-					end
-					k += #list
+			end
+			if foot then
+				local list = { point(foot) }
+				local run = foot - axis * APPROACH
+				local rf = floorBelow(run, 2)
+				if rf and math.abs(rf - ground) < 0.6 and walkable(Vector3.new(run.X, rf + 1, run.Z), foot) then
+					run = Vector3.new(run.X, rf + 1, run.Z)
+					table.insert(list, 1, point(run))
+				else
+					run = foot
 				end
+				if not walkable(prev, run) then
+					-- round the corner of the flight's foot: a point out to one side of the run-up
+					local side = Vector3.new(-axis.Z, 0, axis.X)
+					for _, off in { 2, -2, 3.5, -3.5, 5, -5 } do
+						local c = run + side * off
+						local cf = floorBelow(c, 2)
+						c = cf and Vector3.new(c.X, cf + 1, c.Z)
+						if c and math.abs(cf - ground) < 0.6 and walkable(prev, c) and walkable(c, run) then
+							table.insert(list, 1, point(c))
+							break
+						end
+					end
+				end
+				table.remove(way, k) -- the corner the navmesh cut
+				for j = #list, 1, -1 do
+					table.insert(way, k, list[j])
+				end
+				k += #list - 1
 			end
 		end
 		k += 1
 	end
 	return way
 end
+Mover.alignFlights = alignFlights -- (Studio: check a path's flight entries from execute_luau)
 
 -- A way to `goal`, or to the nearest floor around it when it can't be reached (a player up on a counter).
 -- Agents in order: m.wide (the boss: sized to him), the shared door-sized one, then the narrow one (stairs between rails).

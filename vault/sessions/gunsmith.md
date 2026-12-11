@@ -10,7 +10,8 @@
 - client/UI/Gunsmith.luau: bench camera over the red mat, per-slot boxes, list/buy. UI/Scope.luau: 4x/6x lens view.
 - client/FX/Others.luau: teammates' HeldGun + attachments; ADS arm pose (lens at the eye); attCache strong + pruned.
 - client/Combat/Viewmodel.luau + GloveKit.luau: irons + glove hidden in ADS on the HELD gun only; more recoil.
-- tools/gunsmith/attach_scan.luau (fit scan), tools/map/gunsmith_bench.luau (Edit bench builder), tools/review/optic_fight.luau (z-fight scan).
+- tools/gunsmith/attach_scan.luau (fit scan), tools/review/optic_fight.luau (z-fight scan); tools/map/gunsmith_bench.luau is history only.
+- Bench model (2026-12-11): one kit on every map. Build/GunsmithKit = dump of the Last Stop Garage bench (tools/map/gunsmith_dump.luau, saved with tools/studio/pull_return.py); Build/GunsmithBench.place(frame) builds it; Services/Gunsmith rebuilds every Model "Gunsmith" at start (frame from MatCenter), BuildBlackwell places it at hook Gunsmith. Change the look = edit the place bench, re-dump, tools/map/gunsmith_diff.luau.
 
 ## User decisions + taste
 - Optics = named CoD optics (MW2019 refs in Attachments `Cod =`), built in Claude Design; low on the rear rail, rail ahead bare.

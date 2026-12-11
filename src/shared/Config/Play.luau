@@ -9,8 +9,9 @@ return {
 	-- Maps in card order. PlaceId = nil means this place (reserved server); a future map can live in its own place.
 	Maps = {
 		{ Id = "LastStop", Name = "LAST STOP", Difficulty = 1, Image = "rbxassetid://97978590464766", MapPlaceId = nil },
-		{ Locked = true },
-		{ Locked = true },
+		-- Map 2 lives in its own place (playtest-reviewer PASS 2026-12-11, maps/Blackwell/REVIEW.md); card art = the place icon
+		-- until a Blackwell card render exists
+		{ Id = "Blackwell", Name = "BLACKWELL ASYLUM", Difficulty = 2, Image = "rbxthumb://type=PlaceIcon&id=101407940904614&w=420&h=420", MapPlaceId = 101407940904614 },
 		{ Locked = true },
 		{ Locked = true },
 		{ Locked = true },

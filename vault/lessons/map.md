@@ -29,3 +29,4 @@
 - A loose() prop with both a tilt and a yaw comes out tipped on two axes (the euler order mixes them): lay knocked-over props with one rotation axis, then check their height bounds.
 - Shortening a boundary wall to clear a door opened a walk-round slot (r5): shift the run sideways instead, keep it meeting the facade, then box-sweep the corner.
 - Map 2 v2 (user 2026-12-10): many same-size rooms + corridors = nothing to remember. Plan a few big named set pieces per zone (arcade, stage hall, great ward, library), the main side route as a grand 12-wide arch, the way down as a wide lit stair seen from a corridor; wing doors 8x9 with the map's real door kit in a lit portal, never a bare 4-6 gap or loose rubble.
+- 2026-12-11 (Blackwell): a PathfindingService "Success" does not prove a route is walkable (the navmesh threads lattice meshes with precise collision): confirm routes with a real walk / crowd run, and cover lattices with invisible BulletPass boxes.

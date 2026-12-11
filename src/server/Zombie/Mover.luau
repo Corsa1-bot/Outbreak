@@ -565,19 +565,19 @@ local function step(dt: number)
 			want = want.Magnitude > 0.05 and want.Unit or Vector3.zero
 		end
 		-- Heavy movers (maxTurn): heading and pace are steered apart: the heading turns toward `want` (eased, at most
-		-- maxTurn a second) and the pace drops while it turns hard. Blending the move vector itself (before 2026-12-11) passed through zero on a
-		-- turn-round, where its direction flips in a frame: the boss's root swung up to 1400 deg/s each time you
+		-- maxTurn a second) and the pace drops while it turns hard. Blending the move vector itself (before 2026-12-11)
+		-- passed through zero on a turn-round, where its direction flips in a frame: the boss's root swung up to 1400 deg/s each time you
 		-- doubled back past him (measured).
 		local k = 1 - math.exp(-m.turnRate * dt)
 		if not m.maxTurn then
 			-- walkers: blend the move vector (it shrinks through a sharp turn, so they slow and pick a new line; heading
-			-- steering cost them stair time: motel 10/10 max 13 s -> 9/10 max 39 s, measured 2026-12-11)
+			-- steering cost them stair time on the motel test, 2026-12-11)
 			m.dir = m.dir:Lerp(want, k)
 			if want == Vector3.zero and m.dir.Magnitude < 0.05 then
 				m.dir = Vector3.zero
 			end
 			hum:Move(m.dir.Magnitude > 1 and m.dir.Unit or m.dir)
-			return
+			continue -- (a return here would stop every mover after this one: this is a loop over all of them)
 		end
 		local speed = m.dir.Magnitude
 		local heading = speed > 0.05 and m.dir / speed or flatten(root.CFrame.LookVector)

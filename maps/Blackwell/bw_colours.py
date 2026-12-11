@@ -50,7 +50,8 @@ for fp in sorted(glob.glob(os.path.join(HERE, 'roblox', 'kit', '*.glb'))) + sort
         if o.type != 'MESH' or '_Glow_' in o.data.name: continue
         part = o.data.name.split('.')[0]
         base = re.sub(r'_C\d+$', '', part)
-        src = source(base) or source(re.sub(r'_\d+$', '', base))
+        b0 = re.sub(r'_\d+$', '', base)
+        src = source(base) or source(b0) or source(re.sub(r'_v(\d{3})$', r'.\1', b0))   # the exporter writes a duplicate's .001 as _v001
         if not src: miss += 1; continue
         bv, col = src; Mw = o.matrix_world
         acc = [0.0, 0.0, 0.0, 0.0]

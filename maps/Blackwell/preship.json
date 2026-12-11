@@ -32,6 +32,8 @@
   "contact_tol": "0.12 like Last Stop: rugs/papers lie on boards",
   "hanging": "Planks + DoorBoards are nailed across window / door openings (no floor or wall plane behind them); the front doors have closed leaves behind the boards; SealedDoor = the walled-up Floor 2 doors (closed leaves + planks + hasp nailed in the hall's F2 architraves, 2026-12-11), hung on the wall like DoorBoards",
   "double_sided": "IronGate / SecurityGate are bar gates (tube ends open, nothing to see through by design); DoorBoards cover closed leaves",
-  "wall_items": "Radiators stand on their own feet a few inches off the wall (over the .3 skirting), so they are contact-checked, not flush-checked"
- }
+  "wall_items": "Radiators stand on their own feet a few inches off the wall (over the .3 skirting), so they are contact-checked, not flush-checked",
+  "wallbuys": "on since 2026-12-11 (lead): every board flush on its wall + a clear reading box in front"
+ },
+ "wallbuys": "../../src/shared/Config/WallBuysBlackwell.luau"
 }

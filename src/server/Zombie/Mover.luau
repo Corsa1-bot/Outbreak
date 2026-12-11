@@ -395,6 +395,32 @@ function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent
 			-- and joined at a return-flight point through the balustrade, stuck up to 25 s)
 			local pos, i = flatten(root.Position), 1
 			local stand = math.max(hum.HipHeight + root.Size.Y / 2, 1)
+			local feet = root.Position.Y - stand
+			if feet - way[1].Position.Y > 3.5 then
+				-- the navmesh put the start on the floor UNDER us (mid-flight it snaps to the ground below the stair), so the
+				-- path starts down there and loops back up past us: join it where it passes at our level. Its first point
+				-- was the spot under our feet, never "reached" from up here: zombies stood on the motel stair 25 s.
+				local best, bestD = nil, 6
+				for k = 2, #way do
+					local w = way[k].Position
+					local d = flatten(w - root.Position).Magnitude
+					if math.abs(w.Y - feet) < 2.5 and d < bestD and clear(root.Position, w + Vector3.new(0, stand, 0), stand, m.radius) then
+						best, bestD = k, d
+					end
+				end
+				if not best then
+					m.failed = true
+					return
+				end
+				if best < #way then
+					local a, b = flatten(way[best].Position), flatten(way[best + 1].Position)
+					if (pos - a):Dot(b - a) > 0 then
+						best += 1
+					end
+				end
+				m.way, m.index, m.aim = way, best, nil
+				return
+			end
 			for k = 1, math.min(#way - 1, 5) do
 				local a, b = flatten(way[k].Position), flatten(way[k + 1].Position)
 				if (pos - a):Dot(b - a) > 0 and clear(root.Position, way[k + 1].Position + Vector3.new(0, stand, 0), stand, m.radius) then

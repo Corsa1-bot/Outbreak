@@ -378,8 +378,12 @@ function Build.build()
 		if m.h.kind == "box" then
 			local spot = Instance.new("Model")
 			spot.Name = string.gsub(name, "^BoxSpot_", "")
-			local at = clearSpot(m.h.pos, folders.Structure, Vector3.new(4, 2, 2)) or m.h.pos -- on the floor, clear of the altar
-			part("Handle", spot, Vector3.new(7, 2, 3), m.cf.Rotation + at + Vector3.new(0, 1, 0), { Transparency = 0.6, CanCollide = false, CanQuery = false, CanTouch = false })
+			local at = m.h.pos
+			if spot.Name == "Altar" then -- the anchor is the altar itself: the box goes on the floor beside it
+				at = clearSpot(m.h.pos, folders.Structure, Vector3.new(4, 2, 2)) or at
+			end
+			local rot = spot.Name == "Altar" and m.cf.Rotation * CFrame.Angles(0, math.pi, 0) or m.cf.Rotation -- faces the pews
+			part("Handle", spot, Vector3.new(7, 2, 3), rot + at + Vector3.new(0, 1, 0), { Transparency = 0.6, CanCollide = false, CanQuery = false, CanTouch = false })
 			spot:SetAttribute("Start", spot.Name == "Gazebo")
 			spot.Parent = handles
 		end

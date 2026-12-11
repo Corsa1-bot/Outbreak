@@ -85,3 +85,4 @@
 - 2026-12-11 user list (Map 2 polish): floating toppled benches + debris piles, duplicate meshes, random cell beds, small doors/corridors, wall junk, lamps in front of benches, no path to the Vault Cell -> fixed by class (lessons/map.md 2026-12-11), review/map.md rest + duplicates line.
 - 2026-12-11 Blackwell review r2 FAIL: cell door hinges on the free edge, barricade read as a black cabinet, flat cream elevator heap, garden lamps in bench ends, card table in a radiator -> review/map.md 'Read at play distance' line.
 - 2026-12-11 user: motel zombies crowd under the stairs (glitch spot) + bosses "random movements/rotations" -> lessons/zombies.md, review/map.md B1d, review/feel.md F15.
+- 2026-12-11 user: mini shop Karambit missing for an admin who owns it (the box hid once owned) -> always shown with OWNED; lessons/ui.md + review/ui.md F13.

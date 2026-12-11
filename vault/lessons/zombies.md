@@ -9,6 +9,11 @@
 - Humanoid:ChangeState(FallingDown) works even with FallingDown disabled; getting up needs GettingUp enabled. Zombie states: Shared/Modules/Zombies.UNUSED_STATES.
 - Animator.EvaluationThrottled stayed false at 100-130 studs: don't count on engine animation LOD.
 - Knockback: setting a walking zombie's root velocity moves it ~0.4 studs (Humanoid ground control eats it; a LinearVelocity 1e6 got 1.6 of 5). Use Elements.shove (eased root slide, wall-checked, no bosses). Bench / admin Frozen anchors every zombie: unfreeze to test pushes (spawns resume).
+- Stairs (Mover, 2026-12-11 motel): a path that "succeeds" can still cut onto a flight from the side (the navmesh counts the low stringer as floor): alignFlights re-enters each flight along its axis with a run-up; the 1.8 agent finds no path up a narrow stair, so a 1.2 agent is tried for the flight part only (whole narrow paths threaded gaps through mesh buildings). A goal 3+ above with no path yet = wait, never walk under it; claw (melee up) only <= 6.5 up and only when no path leads there.
+- A start mid-flight snaps to the floor UNDER the stair: way[1] is below the feet and never "reached"; join the path where it passes at the zombie's level (motel: stood 25 s until the watchdog).
+- step() is one loop over all movers: `continue`, never `return`, inside it (a return steered only the first zombie).
+- Turning: blending the move vector passes through zero on a turn-round and flips the facing in a frame (boss root up to 1440 deg/s). The boss steers heading + pace apart (turn 5.5, cap 300 deg/s, pace 25% in a hard turn): yaw > 400 deg/s 77 -> 0 per 40 s chase. Walkers keep the blend: heading steering halved their stair speed.
+- Test zombies on reachable ground (raycast the spawn spots): pool copings / sawhorse tops read as AI bugs. Debug: workspace DevAI = true -> zombie attrs AI (mover state) + AIReloc (why relocated).
 
 ## Bodies + kills
 - NEVER hide some of a character's parts for perf (LocalTransparencyModifier): merged drawing breaks (60 -> 4 fps, draw calls up). Bodies stay whole at every distance; a zombie is ~77 parts, placing and shadowing it is the cost.
@@ -22,6 +27,8 @@
 - Boss core damage takes only a share of headshot upgrades and caps (Config/Boss HeadAddShare / WeakCap): check every new head upgrade against bosses.
 - Anything that sweeps workspace.Zombies checks the Boss attr (the nuke killed bosses).
 - Dead bosses stay anchored, every part CanCollide/CanTouch/CanQuery off, settled on the floor (a mid-leap death dropped into physics).
+- Boss busy actions (slam, smash, spit) must reset the stall clock and the path (move.reset() after a leap): else the unwedge/watchdog fire mid-fight and he walks back to a waypoint behind him. Watchdog: a boss within 28 of its target is not stuck.
+- Boss prowl orbit: glide the orbit/ring values (no per-tick flips) or he sidesteps at random.
 
 ## Rounds + spawns
 - Co-op spawns a group of one per player at different spawns (Rounds.groupSize / groupDelay).

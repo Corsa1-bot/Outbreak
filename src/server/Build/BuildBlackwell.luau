@@ -384,7 +384,20 @@ function Build.build()
 	-- the centre flight's side panels, raised (invisible) to the gallery: the navmesh linked the centre treads to the
 	-- return flights over the panel tops and zombies pushed into the panel instead of turning at the landing (review r3)
 	for _, sx in { -1, 1 } do
-		part("PanelWall", under, Vector3.new(0.5, 17, 10.5), CFrame.new(sx * 9.75, 8.5, 19.25), { Transparency = 1, CanTouch = false, CastShadow = false })
+		-- to z 27: past the landing newel, so zombies can't cut the corner between the wall end and the newel (review r4)
+		part("PanelWall", under, Vector3.new(0.5, 17, 13), CFrame.new(sx * 9.75, 8.5, 20.5), { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
+	end
+	-- lattice meshes (the hall elevator shaft, the ward cage bays) have precise collision and the navmesh threads
+	-- through their bars: one solid invisible box over each, bullets pass (review r4: zombies stalled in them)
+	local function boxOver(name, cf, size)
+		part(name, under, size, cf, { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
+	end
+	boxOver("ShaftBox", CFrame.new(0, 20, 0), Vector3.new(10.6, 40, 11))
+	for _, m in root:GetChildren() do
+		if m:IsA("Model") and m.Name:match("^CageBay") then
+			local cf, size = m:GetBoundingBox()
+			boxOver("CageBox", cf, size)
+		end
 	end
 
 	for _, g in GROUND_SPAWNS do

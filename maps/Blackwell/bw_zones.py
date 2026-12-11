@@ -266,7 +266,7 @@ def _cage(W=12.0, D=8.0, Hh=10.0, seed=0):
 def z5_iso():
     it = []; x0, x1, z0, z1, y, hi = inner('ward')
     it += lamp_row('ward', 'bulk', 14, off=-8) + lamp_row('ward', 'bulk', 14, off=10)
-    for k, (bx0, bx1) in enumerate(((-108, -96), (-94, -82), (-58, -46))):           # cage bays on the north wall
+    for k, (bx0, bx1) in enumerate(((-101, -89), (-87, -75), (-58, -46))):           # cage bays on the north wall (clear of ZWindow13's way in)
         cx = (bx0 + bx1) / 2
         it.append(prop(_cage(bx1 - bx0, 8.0, 10.0, k), (cx, 0, z1), 0))
         it.append(prop(A.iron_bed(70 + k, k == 1), (cx + 3, 0, z1 - 3.7), 0))

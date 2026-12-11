@@ -40,7 +40,9 @@ local function open(player, spot)
 		return
 	end
 	local mat = spot.Parent and spot.Parent:FindFirstChild("MatCenter")
-	reply(player, true, nil, { open = true, mat = mat and mat.CFrame or spot.CFrame })
+	-- front = where the bench is worked from (the PromptSpot stands out from the mat): the view faces the wall whichever
+	-- side the player walked up from (user 2026-12-11: coming from the side bugged the view)
+	reply(player, true, nil, { open = true, mat = mat and mat.CFrame or spot.CFrame, front = spot.Position })
 end
 
 local function hook(spot: BasePart)

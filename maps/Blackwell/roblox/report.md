@@ -6,7 +6,7 @@
 | Placed props | 465 (617 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 256 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 219,699 | hard budget 230,000 (--budget) |
+| Total placed tris | 219,879 | hard budget 230,000 (--budget) |
 | Largest prop | PipeRun172_s3 (2056 tris) | <= 20000 per MeshPart |
 | Footprint | x -110..160, z -150..132 | keep under 2,048 from origin for float precision comfort |
 | Palette | Blackwell_Palette.png | <= 1024 px |
@@ -102,8 +102,8 @@
 | Desk_s6 | box | 318 |
 | Desk_s7 | box | 342 |
 | Desk_s9 | box | 354 |
-| DoorBarricade7 | none | 956 |
-| DoorBarricade8 | none | 956 |
+| DoorBarricade7 | none | 1016 |
+| DoorBarricade8 | none | 1016 |
 | DoorBoards_s0 | box | 444 |
 | DrawerBank4x3 | box | 682 |
 | DrivePillar | box | 178 |
@@ -279,8 +279,8 @@
 | Radiator10_v2 | 5 | 464 | 2,320 | 1% |
 | Bulkhead | 27 | 84 | 2,268 | 1% |
 | PipeRun172_s3 | 1 | 2056 | 2,056 | 1% |
+| DoorBarricade8 | 2 | 1016 | 2,032 | 1% |
 | Bulkhead_v2 | 25 | 80 | 2,000 | 1% |
-| DoorBarricade8 | 2 | 956 | 1,912 | 1% |
 | Radiator10 | 4 | 468 | 1,872 | 1% |
 | TransformerCage | 2 | 898 | 1,796 | 1% |
 

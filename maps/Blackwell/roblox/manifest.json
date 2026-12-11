@@ -2168,44 +2168,44 @@
    "parts": [
     {
      "name": "DoorBarricade7",
-     "tris": 956,
+     "tris": 1016,
      "size": [
       6.97,
       9.16,
-      5.64
+      5.71
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 956,
+   "tris": 1016,
    "collision": "none",
    "size": [
     6.97,
     9.16,
-    5.64
+    5.71
    ]
   },
   "DoorBarricade8": {
    "parts": [
     {
      "name": "DoorBarricade8",
-     "tris": 956,
+     "tris": 1016,
      "size": [
       7.94,
       9.2,
-      5.64
+      5.71
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 956,
+   "tris": 1016,
    "collision": "none",
    "size": [
     7.94,
     9.2,
-    5.64
+    5.71
    ]
   },
   "DoorBoards_s0": {

@@ -239,7 +239,7 @@ def door_barricade(W=8.0, H=9.5, seed=0):
     for k in range(6):                                                           # blue-grey ticking on the flat half + the fold
         x = -MW / 2 + .5 + k * (MW - 1.0) / 5
         P.add(quad(.14, 1.9, 'y', MT + .025, x, zd - 1.5), S('glass', base=.5, up=0))
-    for k, (y, tilt) in enumerate(((4.6, -4), (5.9, 5), (7.2, -2), (8.5, 4))):                         # boards across the reveal
+    for k, (y, tilt) in enumerate(((3.85, 2), (5.0, -4), (6.1, 5), (7.3, -2), (8.5, 4))):                       # boards across the reveal
         L = W - .1; c = 0.0
         bx(P, (L, .75, .2), (c, y, -1.42), OAK(.44 + rng.uniform(-.06, .06), k + seed), 0, (0, 0, tilt))
         for sx in (-1, 1):

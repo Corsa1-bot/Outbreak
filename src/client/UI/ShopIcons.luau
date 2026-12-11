@@ -39,8 +39,8 @@ local function box(parent, x, y, w, h, color, z, extra)
 end
 
 -- a Credit: a blue hex-cut coin with a "C" (props.Dark = a darker rim for light backgrounds)
--- the Credit: the user's icon (2026-12-10, "try this icon for the game credits icon"; assets/ids.md)
-Icons.CREDIT_IMAGE = "rbxassetid://133400428581208"
+-- the Credit: the user's icon (2026-12-11: the scavenged steel token with the rising sun; assets/ids.md)
+Icons.CREDIT_IMAGE = "rbxassetid://112143607841674"
 function Icons.coin(size: number, props)
 	props = props or {}
 	local h = holder(size, props)

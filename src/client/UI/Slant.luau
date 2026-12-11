@@ -3,8 +3,10 @@
 -- corner to corner with a hard transparency step (a gradient runs in the frame's own 0-1 space, so 45 deg is the
 -- cap's diagonal whatever its size). Colour runs left -> right (Color -> Color2): the caps take the end colours, so
 -- the seams don't show. Optional light stripes (Stripes = n) lie in a CanvasGroup over the body, which clips them.
---   Slant.shape(props) -> holder Frame, recolour(Color, Color2) (props: Position, Size, AnchorPoint, Color, Color2, Slant, Stripes, ZIndex, Parent)
---   Slant.button(props) -> TextButton, content Frame (put the icon / text in it), recolour(Color, Color2).
+--   Slant.shape(props) -> holder Frame, recolour(Color, Color2), shimmer UIGradient? (props: Position, Size, AnchorPoint, Color,
+--     Color2, Slant, Stripes, Shimmer, ZIndex, Parent). Shimmer = true: a light band leaning like the edges over the body;
+--     the caller slides its gradient's Offset.X from -1 to 1 (UI/SkinShop's idle BUY shimmer, user 2026-12-11).
+--   Slant.button(props) -> TextButton, content Frame (put the icon / text in it), recolour(Color, Color2), shimmer?.
 --     Adds a dark copy 4 px under it (depth) and a 1.04 hover scale. Callers check attr Disabled like W.button.
 local TweenService = game:GetService("TweenService")
 
@@ -70,12 +72,25 @@ function Slant.shape(props)
 			new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.2, 1) }),
 		})
 	end
+	local shimmer
+	if props.Shimmer then
+		local h = props.Size.Y.Offset
+		local band = new("Frame", { Name = "Shimmer", Position = body.Position, Size = body.Size, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = z, Parent = holder })
+		shimmer = new("UIGradient", {
+			Rotation = -math.deg(math.atan2(s, h)), Offset = Vector2.new(-1.5, 0),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.42, 1), NumberSequenceKeypoint.new(0.5, 0.55),
+				NumberSequenceKeypoint.new(0.58, 1), NumberSequenceKeypoint.new(1, 1),
+			}),
+			Parent = band,
+		})
+	end
 	local function recolour(a: Color3, b: Color3?)
 		b = b or a
 		left.BackgroundColor3, right.BackgroundColor3 = a, b
 		grad.Color = ColorSequence.new(a, b)
 	end
-	return holder, recolour
+	return holder, recolour, shimmer
 end
 
 -- props: Position, Size (offsets), AnchorPoint, Color, Color2, Slant, Stripes, ZIndex, Parent, Name
@@ -99,7 +114,7 @@ function Slant.button(props)
 			d.BackgroundTransparency = 0.35
 		end
 	end
-	local _, recolour = Slant.shape({ Name = "Face", Size = props.Size, Color = props.Color, Color2 = props.Color2, Slant = props.Slant, Stripes = props.Stripes, ZIndex = z, Parent = b })
+	local _, recolour, shimmer = Slant.shape({ Name = "Face", Size = props.Size, Color = props.Color, Color2 = props.Color2, Slant = props.Slant, Stripes = props.Stripes, Shimmer = props.Shimmer, ZIndex = z, Parent = b })
 	local content = new("Frame", { Name = "Content", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = z + 1, Parent = b })
 	b.MouseEnter:Connect(function()
 		if not b:GetAttribute("Disabled") then
@@ -109,7 +124,7 @@ function Slant.button(props)
 	b.MouseLeave:Connect(function()
 		TweenService:Create(scale, Theme.Quick, { Scale = 1 }):Play()
 	end)
-	return b, content, recolour
+	return b, content, recolour, shimmer
 end
 
 return Slant

@@ -253,6 +253,14 @@ function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent
 	turn.Parent = root
 	m.turn = turn
 
+	-- Studio debugging (workspace DevAI): what it is doing, one line
+	function m.debug(): string
+		local w = m.way
+		local at = w and w[m.index] and w[m.index].Position
+		return string.format("%s way=%s/%s aim=%s alt=%s failed=%s narrow=%s side=%s", m.direct and "DIRECT" or "path", w and m.index or "-", w and #w or "-",
+			at and string.format("(%.0f,%.0f,%.0f)", at.X, at.Y, at.Z) or "-", tostring(m.alt), tostring(m.failed),
+			tostring(os.clock() < (m.narrowUntil or 0)), tostring(os.clock() < m.sideUntil))
+	end
 	function m.reset()
 		m.way, m.direct, m.seen, m.planned, m.aim = nil, false, 0, -10, nil
 	end

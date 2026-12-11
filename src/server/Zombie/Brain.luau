@@ -190,7 +190,10 @@ function Brain.run(zombie: Model, w, stats, anim)
 	local lastLeap = os.clock() - Config.Leap.Cooldown * 0.5
 	local farSince = nil -- when this zombie first got > 120 studs from every player (leash)
 
-	local function relocate(now: number)
+	local function relocate(now: number, why: string?)
+		if workspace:GetAttribute("DevAI") then
+			zombie:SetAttribute("AIReloc", (zombie:GetAttribute("AIReloc") or "") .. (why or "?") .. " ")
+		end
 		local cf, window = stats.relocate()
 		root.CFrame = cf
 		root.AssemblyLinearVelocity = Vector3.zero
@@ -274,6 +277,9 @@ function Brain.run(zombie: Model, w, stats, anim)
 			move.reset()
 		end
 		zombie:SetAttribute("State", state)
+		if workspace:GetAttribute("DevAI") then -- Studio: the mover's state on the model (dawn-studio-test)
+			zombie:SetAttribute("AI", move.debug())
+		end
 		if (root.Position - lastPos).Magnitude > 1 then
 			lastPos, lastMoved = root.Position, now
 		end
@@ -296,17 +302,17 @@ function Brain.run(zombie: Model, w, stats, anim)
 		if zombie:GetAttribute("Unstick") and stats.relocate and not root.Anchored then
 			-- the round watchdog (Services/Zombies) saw no progress for a long while, or a fall out of the map
 			zombie:SetAttribute("Unstick", nil)
-			relocate(now)
+			relocate(now, "watchdog")
 		elseif walking and stats.relocate and not root.Anchored and target and dist > 120 and now - (farSince or now) > 6 then
 			-- leash: a zombie left far behind (players moved to another zone) comes back in from a spawn near them
 			farSince = nil
-			relocate(now)
+			relocate(now, "leash")
 		elseif pitTurn(now, target, dist, reach) then
 			-- heading for the pool steps, or put back on the deck (pitTurn did it)
 		elseif walking and (still > 8 or still > 2.5 and move.failed and target and math.abs(target.Position.Y - root.Position.Y) > 4)
 			and stats.relocate and not root.Anchored and not (target and flat(target.Position, root.Position) < 14 and math.abs(target.Position.Y - root.Position.Y) <= REACH_UP) then
 			-- properly wedged: come back in from a spawn point instead (spawns are out of sight)
-			relocate(now)
+			relocate(now, "wedged")
 		elseif walking and still > 2.5 then
 			-- stuck on something: slide off it and plan a fresh path, once a second. `still` keeps counting
 			-- toward the relocate above (resetting it here once left zombies side-stepping forever).

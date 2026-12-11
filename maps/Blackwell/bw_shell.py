@@ -420,11 +420,105 @@ def room_shell(rid):
 
 
 # ------------------------------------------------------------------ roofs + ground
+EQ = 2.5          # eave heights this close count as one roof line (user 2026-12-11: "mesh problems ... the roof")
+SIDES = 'SNWE'
+
+
+def _shared(a, b):
+    """[(side of a, overlap length, side length)] where roof rect b stands against roof rect a"""
+    x0, x1, z0, z1 = a[:4]; u0, u1, v0, v1 = b[:4]; out = []
+    if abs(z0 - v1) < .01 and u0 < x1 and u1 > x0: out.append(('S', min(x1, u1) - max(x0, u0), x1 - x0))
+    if abs(z1 - v0) < .01 and u0 < x1 and u1 > x0: out.append(('N', min(x1, u1) - max(x0, u0), x1 - x0))
+    if abs(x0 - u1) < .01 and v0 < z1 and v1 > z0: out.append(('W', min(z1, v1) - max(z0, v0), z1 - z0))
+    if abs(x1 - u0) < .01 and v0 < z1 and v1 > z0: out.append(('E', min(z1, v1) - max(z0, v0), z1 - z0))
+    return out
+
+
+def _height(rf, x, z):
+    """roof surface height of plan roof rf at (x, z) from its wall rect (no eaves: a little low, so hiding is safe)"""
+    x0, x1, z0, z1, ey, rise, kind = rf[:7]
+    if not (x0 <= x <= x1 and z0 <= z <= z1): return None
+    dx, dz = min(x - x0, x1 - x), min(z - z0, z1 - z)
+    if kind == 'flat': return ey + .8
+    if kind == 'hip': hw = min(x1 - x0, z1 - z0) / 2; return ey + rise * min(dx, dz, hw) / hw
+    if kind == 'gable_z': return ey + rise * dx / ((x1 - x0) / 2)
+    return ey + rise * dz / ((z1 - z0) / 2)
+
+
+def _ridge_x(rf):
+    return (rf[1] - rf[0]) >= (rf[3] - rf[2])
+
+
+def _eaves(rf, bare, o=1.6):
+    x0, x1, z0, z1 = rf[:4]
+    return (x0 - (0 if 'W' in bare else o), x1 + (0 if 'E' in bare else o), z0 - (0 if 'S' in bare else o), z1 + (0 if 'N' in bare else o))
+
+
+def _ext_len(a, b, side, c0, c1, ey, yr):
+    """how far a's ridge runs on past `side` before its whole cross-section is under roof b (None: never)"""
+    x0, x1, z0, z1 = a[:4]; cz = (c0 + c1) / 2; hd = (c1 - c0) / 2
+    lo, hi = (max(c0, b[2]) + .3, min(c1, b[3]) - .3) if side in 'WE' else (max(c0, b[0]) + .3, min(c1, b[1]) - .3)
+    span = (b[1] - b[0]) if side in 'WE' else (b[3] - b[2])
+    d = .5
+    while d < span - .5:
+        ok = True
+        for k in range(11):
+            t = lo + (hi - lo) * k / 10
+            h = ey + (yr - ey) * max(0.0, 1 - abs(t - cz) / hd)
+            if side == 'E': q = (x1 + d, t)
+            elif side == 'W': q = (x0 - d, t)
+            elif side == 'N': q = (t, z1 + d)
+            else: q = (t, z0 - d)
+            nb = _height(b, *q)
+            if nb is None or h > nb - .4 * min(1.0, (h - ey) / 2): ok = False; break   # (eave lines may meet: no margin there)
+        if ok: return d, lo, hi
+        d += .5
+    return None
+
+
+def roof_plan():
+    """Per roof: sides with no eave + plate, hip ends that run on into a neighbour (valley joins), the rise / kind used.
+    Two roofs on one eave line used to both overhang and hip down at their shared wall: V troughs, slopes crossing,
+    the chapel ridge stabbing the ward roof (user 2026-12-11). Now: a side with an equal-height neighbour along >= 40%
+    of it has no eave; a lower-ridged hip whose whole SHORT end meets another roof runs its ridge on under that roof
+    (rise eased down to 60% until it fits there); a small block that can't fit between two roofs becomes a flat link."""
+    R = PN.ROOFS; plan = {i: {'bare': set(), 'ext': [], 'rise': R[i][5], 'kind': R[i][6]} for i in range(len(R))}
+    for i, a in enumerate(R):
+        for j, b in enumerate(R):
+            if i == j or abs(a[4] - b[4]) > EQ: continue
+            for side, ov, ln in _shared(a, b):
+                if a[6] == 'flat' or ov >= .4 * ln: plan[i]['bare'].add(side)
+                ridge_a, ridge_b = a[4] + a[5], b[4] + b[5]
+                short = side in ('WE' if _ridge_x(a) else 'SN')
+                if a[6] != 'hip' or not short or ridge_a > ridge_b or (ridge_a == ridge_b and i > j) or ov < ln - .01: continue
+                plan[i]['ext'].append((side, j)); plan[i]['bare'].add(side)
+    for i, p in plan.items():
+        if not p['ext']: continue
+        a = R[i]; a0, a1, c0, c1 = _eaves(a, p['bare']); alongx = (a1 - a0) >= (c1 - c0)
+        span = (c0, c1) if alongx else (a0, a1)
+        for rise in range(int(a[5]), int(math.ceil(a[5] * .6)) - 1, -1):
+            got = [_ext_len(a, R[j], side, *span, a[4], a[4] + rise) for side, j in p['ext']]
+            if all(got):
+                p['rise'] = rise; p['ext'] = [(side, j) + g for (side, j), g in zip(p['ext'], got)]
+                break
+        else:
+            p['kind'], p['rise'], p['ext'] = 'flat', 0, []
+            for j, b in enumerate(R):
+                if j != i and abs(a[4] - b[4]) <= EQ:
+                    p['bare'] |= {sd for sd, _o, _l in _shared(a, b)}
+    return plan
+
+
+PLAN = roof_plan()
+
+
 def roof(x0, x1, z0, z1, ey, rise, kind, i=0):
     P = Prop('Roof_%d' % i); o = 1.6                         # eaves overhang
+    pl = PLAN.get(i, {'bare': set(), 'ext': [], 'rise': rise, 'kind': kind}); rise, kind = pl['rise'], pl['kind']
     def abut(side):                                           # a taller block stands against this edge: no eave / plate there
+        if side in pl['bare']: return True
         for (u0, u1, v0, v1, ey2, *_r) in PN.ROOFS:
-            if ey2 <= ey: continue
+            if ey2 <= ey + EQ: continue
             if side == 'S' and abs(v1 - z0) < .01 and u0 < x1 and u1 > x0: return True
             if side == 'N' and abs(v0 - z1) < .01 and u0 < x1 and u1 > x0: return True
             if side == 'W' and abs(u1 - x0) < .01 and v0 < z1 and v1 > z0: return True
@@ -450,17 +544,23 @@ def roof(x0, x1, z0, z1, ey, rise, kind, i=0):
     yr = ey + rise; cx, cz = (a0 + a1) / 2, (c0 + c1) / 2
     if kind == 'hip':
         hw = min(a1 - a0, c1 - c0) / 2
-        if (a1 - a0) >= (c1 - c0): ridge = [V(a0 + hw, yr, cz), V(a1 - hw, yr, cz)]
+        alongx = (a1 - a0) >= (c1 - c0)
+        if alongx: ridge = [V(a0 + hw, yr, cz), V(a1 - hw, yr, cz)]
         else: ridge = [V(cx, yr, c0 + hw), V(cx, yr, c1 - hw)]
-        P.add(hull([V(a0, ey, c0), V(a1, ey, c0), V(a1, ey, c1), V(a0, ey, c1)] + ridge), SLATE(.4, i))
+        pts = [V(a0, ey, c0), V(a1, ey, c0), V(a1, ey, c1), V(a0, ey, c1)]
+        for side, j, d, lo, hi in pl['ext']:                  # valley join: this end runs on under the neighbour's roof
+            skirt = min(ey, PN.ROOFS[j][4]) - .2              # a lower neighbour: close the gap down to its eave line
+            if side == 'E': e = x1 + d; ridge[1] = V(e, yr, cz); pts += [V(e, ey, lo), V(e, ey, hi), V(x1, skirt, max(z0, lo)), V(x1, skirt, min(z1, hi))]
+            elif side == 'W': e = x0 - d; ridge[0] = V(e, yr, cz); pts += [V(e, ey, lo), V(e, ey, hi), V(x0, skirt, max(z0, lo)), V(x0, skirt, min(z1, hi))]
+            elif side == 'N': e = z1 + d; ridge[1] = V(cx, yr, e); pts += [V(lo, ey, e), V(hi, ey, e), V(max(x0, lo), skirt, z1), V(min(x1, hi), skirt, z1)]
+            else: e = z0 - d; ridge[0] = V(cx, yr, e); pts += [V(lo, ey, e), V(hi, ey, e), V(max(x0, lo), skirt, z0), V(min(x1, hi), skirt, z0)]
+        P.add(hull(pts + ridge), SLATE(.4, i))
     elif kind == 'gable_z':
         P.add(hull([V(a0, ey, c0), V(a1, ey, c0), V(a1, ey, c1), V(a0, ey, c1), V(cx, yr, c0), V(cx, yr, c1)]), SLATE(.4, i))
         for z in (z0, z1):
             P.add(hull([V(x0, ey, z + s) for s in (-1, 1)] + [V(x1, ey, z + s) for s in (-1, 1)] + [V(cx, yr - .8, z + s) for s in (-1, 1)]), BRICK(.48))
     else:
         P.add(hull([V(a0, ey, c0), V(a1, ey, c0), V(a1, ey, c1), V(a0, ey, c1), V(a0, yr, cz), V(a1, yr, cz)]), SLATE(.4, i))
-    for k in range(int((yr - ey) / 1.4)):                     # slate courses: thin dark lines on the slopes are texture; one ridge cap
-        pass
     if kind != 'flat':
         if kind == 'gable_z': P.add(tube([V(cx, yr + .2, c0), V(cx, yr + .2, c1)], .35, 4, True, True), SLATE(.3))
         elif kind == 'gable_x': P.add(tube([V(a0, yr + .2, cz), V(a1, yr + .2, cz)], .35, 4, True, True), SLATE(.3))

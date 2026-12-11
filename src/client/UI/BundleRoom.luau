@@ -68,6 +68,8 @@ local back = W.button({ Text = "BACK", Size = UDim2.fromOffset(200, 56), Positio
 local prev = W.button({ Text = "<", TextSize = 40, Size = UDim2.fromOffset(76, 76), Position = UDim2.fromOffset(90, 500), Parent = ui })
 local nextB = W.button({ Text = ">", TextSize = 40, Size = UDim2.fromOffset(76, 76), Position = UDim2.fromOffset(1754, 500), Parent = ui })
 local buy, buyLabel = W.button({ Text = "", Primary = true, TextSize = 30, Size = UDim2.fromOffset(420, 64), Position = UDim2.fromOffset(1410, 946), Parent = ui })
+-- the other way to pay (user 2026-12-10: "bundles to be able to be bought via robux directly"): Services/Market bundleRobux
+local buyRobux, buyRobuxLabel = W.button({ Text = "", TextSize = 28, Size = UDim2.fromOffset(200, 64), Position = UDim2.fromOffset(1196, 946), Parent = ui })
 local worth = txt({ FontFace = Theme.Body, TextSize = 22, TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(1410, 910), Size = UDim2.fromOffset(420, 30), Parent = ui })
 
 local function ownedSet()
@@ -167,7 +169,8 @@ end
 -- ── showing one item
 local function camFor(i)
 	local it = state.items[i]
-	return CFrame.lookAt(it.pos + Vector3.new(0, 7.2, 9.5), it.pos + Vector3.new(0, 4.6, 0))
+	-- closer in on the item (user 2026-12-10: "you are closer to the skin.. right now too far"; was 7.2 up / 9.5 back)
+	return CFrame.lookAt(it.pos + Vector3.new(0, 6.3, 6.4), it.pos + Vector3.new(0, 5, 0))
 end
 
 local function draw()
@@ -197,8 +200,10 @@ local function draw()
 		all = all and set[item] == true
 	end
 	buyLabel.Text = if all then "OWNED" else "BUY BUNDLE  ·  " .. commas(b.Credits) .. " C"
-	worth.Text = if all then "" else "worth " .. commas(b.Worth) .. " C  ·  you have " .. commas(player:GetAttribute("Credits") or 0) .. " C"
+	worth.Text = if all then "" else "was " .. commas(b.Was) .. " C  ·  you have " .. commas(player:GetAttribute("Credits") or 0) .. " C"
 	buy:SetAttribute("Disabled", all or (player:GetAttribute("Credits") or 0) < b.Credits or nil)
+	buyRobux.Visible = not all and b.Robux ~= nil
+	buyRobuxLabel.Text = if b.Robux then "R$ " .. b.Robux.Price else ""
 end
 
 local function go(i)
@@ -309,6 +314,14 @@ buy.Activated:Connect(function()
 	end
 	Sfx.play("MenuClick")
 	Net.fire("Market", "bundle", state.bundle.Key)
+end)
+buyRobux.Activated:Connect(function()
+	if not state then
+		return
+	end
+	Sfx.play("MenuClick")
+	status.Text = "CONFIRM IN THE ROBLOX PROMPT"
+	Net.fire("Market", "bundleRobux", state.bundle.Key)
 end)
 Net.on("Market", function(e)
 	if state then

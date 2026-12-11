@@ -47,6 +47,12 @@ end
 -- ── the crate: the Claude Design kit (Config/CrateKit, converted from assets/design/Crate/crate-kit.js). Groups:
 -- Body, Lid (opens about the Hinge marker), Padlock (drops), Glow (the plate inside, lit in the drop's rarity colour)
 local Kit = require(ReplicatedStorage.Shared.Config.CrateKit).Assets.Crate
+-- parts whose face lies in the same plane as another's (the kit is generated, so fixed here): the hinge leaves sat flush
+-- on the back straps (z 1.45) and flickered on the shop's turning crate (user 2026-12-10: "mesh glitch here on the back")
+local NUDGE = {
+	HingeLeafL = CFrame.new(0, 0, 0.012),
+	HingeLeafR = CFrame.new(0, 0, 0.012),
+}
 function CrateRoom.model(at: CFrame, color: Color3)
 	local m = Instance.new("Model")
 	m.Name = "Crate"
@@ -74,7 +80,7 @@ function CrateRoom.model(at: CFrame, color: Color3)
 				})
 				-- the kit's rotation is a quaternion (x, y, z, w)
 				local qx, qy, qz, qw = e.cf[4], e.cf[5], e.cf[6], e.cf[7]
-				p.CFrame = at * CFrame.new(e.cf[1], e.cf[2], e.cf[3], qx, qy, qz, qw)
+				p.CFrame = at * CFrame.new(e.cf[1], e.cf[2], e.cf[3], qx, qy, qz, qw) * (NUDGE[e.name] or CFrame.identity)
 				if e.slot == "Glow" then
 					p.Transparency = 1 -- shown when the lid opens
 				end
@@ -166,9 +172,16 @@ local function build(crate)
 	folder.Name = "CrateRoomWorld"
 	local o = ORIGIN
 	local concrete = Color3.fromRGB(52, 54, 58)
-	part({ Size = Vector3.new(40, 1, 40), CFrame = CFrame.new(o + Vector3.new(0, -0.5, 0)), Color = Color3.fromRGB(38, 40, 44), Material = Enum.Material.Concrete, CanCollide = true, Parent = folder })
-	part({ Size = Vector3.new(40, 22, 1), CFrame = CFrame.new(o + Vector3.new(0, 10, 9)), Color = concrete, Material = Enum.Material.Concrete, Parent = folder })
-	part({ Size = Vector3.new(40, 0.3, 0.2), CFrame = CFrame.new(o + Vector3.new(0, 0.9, 8.4)), Color = Color3.fromRGB(120, 112, 88), Material = Enum.Material.SmoothPlastic, Parent = folder })
+	-- a closed box round the camera (user 2026-12-10: during the roll "you can see outside the room"): the back wall was
+	-- 40 wide with no sides or ceiling, so a wide screen saw the sky past its ends
+	part({ Size = Vector3.new(64, 1, 44), CFrame = CFrame.new(o + Vector3.new(0, -0.5, -4)), Color = Color3.fromRGB(38, 40, 44), Material = Enum.Material.Concrete, CanCollide = true, Parent = folder })
+	part({ Size = Vector3.new(64, 30, 1), CFrame = CFrame.new(o + Vector3.new(0, 14, 9)), Color = concrete, Material = Enum.Material.Concrete, Parent = folder })
+	part({ Size = Vector3.new(64, 1, 44), CFrame = CFrame.new(o + Vector3.new(0, 29, -4)), Color = Color3.fromRGB(30, 31, 34), Material = Enum.Material.Concrete, Parent = folder })
+	part({ Size = Vector3.new(64, 30, 1), CFrame = CFrame.new(o + Vector3.new(0, 14, -26)), Color = concrete, Material = Enum.Material.Concrete, Parent = folder })
+	for side = -1, 1, 2 do
+		part({ Size = Vector3.new(1, 30, 44), CFrame = CFrame.new(o + Vector3.new(side * 32, 14, -4)), Color = concrete, Material = Enum.Material.Concrete, Parent = folder })
+	end
+	part({ Size = Vector3.new(64, 0.3, 0.2), CFrame = CFrame.new(o + Vector3.new(0, 0.9, 8.4)), Color = Color3.fromRGB(120, 112, 88), Material = Enum.Material.SmoothPlastic, Parent = folder })
 	local tube = part({ Size = Vector3.new(5, 0.25, 0.5), CFrame = CFrame.new(o + Vector3.new(0, 14, 2)), Color = Color3.fromRGB(230, 240, 236), Material = Enum.Material.Neon, Parent = folder })
 	local spot = Instance.new("SpotLight")
 	spot.Face, spot.Angle, spot.Range, spot.Brightness = Enum.NormalId.Bottom, 60, 24, 2.6
@@ -381,6 +394,48 @@ local function rarityFx(s, rarity: string?)
 	end
 end
 
+-- ── the reveal punch (user 2026-12-11: "crate reveal punches need to happen especially on rarer pieces"), on top of
+-- rarityFx and growing with the tier: Epic up first hold a beat (hit-stop: the screen dims, nothing moves), then a
+-- flash of the rarity colour, the camera kicks in (FOV snaps tighter, springs back) and shakes, the name slams down
+-- from big, and a shockwave ring runs across the floor.
+local PUNCH = { Basic = 0, Uncommon = 1, Unique = 2, Epic = 3, Legendary = 4, Exclusive = 4 }
+local flash = new("Frame", { Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0, Parent = gui })
+local resultScale = new("UIScale", { Parent = result })
+
+local function hitStop(k: number)
+	if k < 3 then
+		return
+	end
+	flash.BackgroundColor3 = Color3.new(0, 0, 0)
+	flash.BackgroundTransparency = 0.5
+	task.wait(0.16 + (k - 3) * 0.1)
+end
+
+local function punch(s, k: number, color: Color3)
+	local cam = workspace.CurrentCamera
+	flash.BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.4)
+	flash.BackgroundTransparency = 1 - ({ 0.1, 0.22, 0.35, 0.5, 0.65 })[k + 1]
+	TweenService:Create(flash, TweenInfo.new(0.25 + 0.15 * k, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+	resultScale.Scale = if k >= 2 then 1.9 else 1.3
+	TweenService:Create(resultScale, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 1 }):Play()
+	if k >= 1 then
+		local fov = cam.FieldOfView
+		cam.FieldOfView = fov - 2.5 * k
+		TweenService:Create(cam, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { FieldOfView = fov }):Play()
+		task.spawn(shake, s, 0.22 * k, 0.25 + 0.1 * k)
+	end
+	if k >= 2 then
+		Sfx.play("CrateSlam")
+	end
+	if k >= 3 then
+		local o = ORIGIN
+		local ring = part({ Name = "Shockwave", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.06, 1, 1), CFrame = CFrame.new(o + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = color, Material = Enum.Material.Neon, Transparency = 0.2, CastShadow = false, Parent = s.fx })
+		local d = if k >= 4 then 30 else 20
+		TweenService:Create(ring, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.06, d, d), Transparency = 1 }):Play()
+	end
+end
+
 local function spin(s, drop)
 	reel:ClearAllChildren()
 	local crate = s.crate_
@@ -408,6 +463,8 @@ local function spin(s, drop)
 	conn:Disconnect()
 	local sk = SKIN[drop.item]
 	local r = sk and SkinCfg.Rarities[sk.Rarity]
+	local k = if drop.dupe then 0 else (sk and PUNCH[sk.Rarity] or 0)
+	hitStop(k)
 	Sfx.play("BoxReveal")
 	Sfx.play("PickupDing")
 	result.Text = if drop.dupe then "DUPLICATE" else (sk and sk.Name or "?")
@@ -427,6 +484,7 @@ local function spin(s, drop)
 		end
 	end
 	resultBack.Visible = true
+	punch(s, k, rc)
 	rarityFx(s, sk and sk.Rarity)
 end
 

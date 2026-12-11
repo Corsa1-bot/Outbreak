@@ -148,9 +148,12 @@ local function button(name, order, primary)
 	return b, label
 end
 
--- Wired buttons run their handler; the rest flash COMING SOON.
+-- Wired buttons run their handler; the rest flash COMING SOON. Menu.buttons[name] lets a page dress its own button
+-- (UI/SkinShop: the gold SHOP button + its notification dot).
+Menu.buttons = {}
 for i, name in { "PLAY", "CUSTOMIZE", "SKILLS", "SETTINGS", "SHOP", "QUIT" } do
 	local b, label = button(name, i, name == "PLAY")
+	Menu.buttons[name] = b
 	-- Modal frees the mouse while the camera is in first person.
 	b.Modal = name == "PLAY"
 	b.Activated:Connect(function()

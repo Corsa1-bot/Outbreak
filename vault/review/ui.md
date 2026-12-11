@@ -9,3 +9,4 @@
 - F9b Weapon skins: 3 skins (a camo, a glow, Chrome) on EVERY weapon class incl. each melee; first person + close-up: blade, handle scales, haft covered, no bare segment or seam along a curve, edges keep their finish; a teammate's held weapon shows its owner's skin.
 - F10 Sideways rows: every card whole with its selected outline, the wheel scrolls the row, click-drag pans, a plain click still picks.
 - F11 Pick pop-ups: open the Vault Cell cards, end the round (DevRound / survive): the round-end cards come only after the Vault Cell cards close, never both on screen; E on the machine during the round-end pick does nothing.
+- F12 Shop: every tab top to bottom, nothing overlaps a button (drop tiles, strips), tabs square, a crate/bundle roll room shows no sky or void at any aspect, the bundle room item fills the middle.

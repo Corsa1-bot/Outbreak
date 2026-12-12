@@ -36,6 +36,9 @@ Place Blackwell (101407940904614), packs rework d (asset_ids.json), progression 
 - R9 FAIL: r8 offenders pass the feet test, shaft re-run 6.86 margin, B1/B3 fixed; but 4 caps clamped at 8.9 on the
   y-9 seam of split wall colliders, caps stacked +10 on earlier caps, and a 1x1 notch ran up every outer brick corner
   -> clamp skips wall colliders, ring scan skips caps, S/N skin fills the corner square; tools/review/corner_trace.py.
+- R10 PASS: caps 13.96-14.90 over the old seam offenders (real-jump margins 5.8+), no cap stacking, all outer corners
+  flat (corner_trace at 4 corners x 5 heights; captures r10_* in screens/zfight/). Left: a 0.04 hairline step where the
+  corner fill meets the cellS0 W face (only in a brightened crop).
 - Patient files: FileSpot_1..7 anchors (kind "file", attrs Zone) are emitted, but no code spawns files yet (neither main
   nor lead/bw-progress consumes kind "file"): the hooks wait for the file feature.
 - Other branch (Services/Progress): the slab's DiamondPlate doesn't show (reads plain olive), its pull handle reads as an

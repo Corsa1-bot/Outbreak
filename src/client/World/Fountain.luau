@@ -101,10 +101,10 @@ local JET = Fx.emitter({
 local CROWN = Fx.emitter({
 	Texture = TEX.streak,
 	Color = ColorSequence.new(FOAM),
-	Size = seq(0, 0.12, 1, 0.07),
-	Transparency = seq(0, 0.2, 0.7, 0.45, 1, 1),
+	Size = seq(0, 0.15, 1, 0.08),
+	Transparency = seq(0, 0.12, 0.7, 0.4, 1, 1),
 	Lifetime = NumberRange.new(0.4, 0.55),
-	Rate = 30,
+	Rate = 42,
 	Speed = NumberRange.new(1.6, 2.6),
 	SpreadAngle = Vector2.new(75, 75), -- round the up axis: a fan of drops all round
 	Acceleration = Vector3.new(0, -28, 0),
@@ -310,7 +310,8 @@ local function build(base: Model, top: Model)
 	add(b, CROWN, crownAt).EmissionDirection = Enum.NormalId.Right -- crownAt's X = up
 	local foam = add(b, FOAM_PUFF, crownAt)
 	foam.EmissionDirection = Enum.NormalId.Right
-	foam.Rate, b.emitters[#b.emitters].rate = 4, 4
+	foam.Rate, b.emitters[#b.emitters].rate = 7, 7
+	foam.Size = seq(0, 0.35, 1, 1)
 	local core = Instance.new("Beam")
 	core.Attachment0, core.Attachment1 = j0, j1
 	core.FaceCamera = true
@@ -318,11 +319,11 @@ local function build(base: Model, top: Model)
 	core.TextureMode = Enum.TextureMode.Wrap
 	core.TextureLength = 2.2 -- long: a short repeat squashed the sheet's gaps into rings round the column
 	core.TextureSpeed = -1.2 -- up, away from the spout
-	core.Width0, core.Width1 = 0.26, 0.14
+	core.Width0, core.Width1 = 0.34, 0.22
 	core.Segments = 1
 	core.Color = ColorSequence.new(FOAM)
-	core.Transparency = seq(0, 0.1, 0.75, 0.3, 1, 0.9)
-	core.LightEmission = 0.45
+	core.Transparency = seq(0, 0.05, 0.75, 0.2, 1, 0.85)
+	core.LightEmission = 0.55
 	core.LightInfluence = 0.6
 	core.Parent = jetHolder
 	table.insert(b.beams, core)

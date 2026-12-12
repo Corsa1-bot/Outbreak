@@ -49,7 +49,6 @@ M.VARIANTS = {
 	LK_Steel = { Enum.Material.Metal, 16, { c = "wall_c", m = "metal_grey" } },
 	LK_Brass = { Enum.Material.Metal, 2, { r = "brass_r", m = "metal_white" } },
 	LK_Concrete = { Enum.Material.Concrete, 10, { c = "concrete_c", n = "concrete_n", r = "concrete_r" } },
-	LK_Asphalt = { Enum.Material.Asphalt, 6, { c = "concrete_c", n = "concrete_n", r = "concrete_r" } },
 	LK_Brick = { Enum.Material.Brick, 4, { c = "brick_c", n = "brick_n", r = "brick_r" } },
 	LK_Tile = { Enum.Material.CeramicTiles, 6, { c = "tile_c", n = "tile_n", r = "tile_r" } },
 	LK_Leather = { Enum.Material.Fabric, 2.5, { c = "leather_c", n = "leather_n", r = "leather_r" } },
@@ -66,7 +65,6 @@ local BY_MATERIAL: { [Enum.Material]: string } = {
 	[Enum.Material.SmoothPlastic] = "LK_PaintSmooth",
 	[Enum.Material.Metal] = "LK_PaintMetal",
 	[Enum.Material.Concrete] = "LK_Concrete",
-	[Enum.Material.Asphalt] = "LK_Asphalt",
 	[Enum.Material.Brick] = "LK_Brick",
 	[Enum.Material.CeramicTiles] = "LK_Tile",
 	[Enum.Material.Leather] = "LK_LeatherL",
@@ -74,7 +72,8 @@ local BY_MATERIAL: { [Enum.Material]: string } = {
 
 -- owners (any model between the part and the level) that are never dressed: foliage, road paint, signs/posters,
 -- graffiti, FX, and the shared stations (they keep their own kit look)
-local SKIP_OWNERS = { "^Pine", "^Bush", "^Hedge", "^Leaves", "Tree", "^Ivy", "^Vine", "^Static_Ground_Lines", "^Static_Glow",
+-- ground slabs (roads, forecourt, lot) stay on Roblox Asphalt/Concrete: the concrete map made them near-black at night
+local SKIP_OWNERS = { "^Static_Ground", "^Pine", "^Bush", "^Hedge", "^Leaves", "Tree", "^Ivy", "^Vine", "^Static_Glow",
 	"Graffiti", "^Spray", "^Poster", "Sign", "^FX_", "^Gunsmith", "^PowerBox", "^PowerLever", "^PackAPunch", "^Vault" }
 -- Fabric becomes leather only on upholstery; other fabric (canvas, curtains, mattresses) keeps Roblox Fabric
 local UPHOLSTERY = { "^Armchair", "^Couch", "^TreatCouch", "^Booth", "^SunBeds", "^Stool", "Chair" }
@@ -99,7 +98,9 @@ local function variants(): { string }
 	local before = {}
 	for _, v in MaterialService:GetChildren() do
 		table.insert(before, v.Name)
-		if v:IsA("MaterialVariant") and string.find(v.Name, "^BW_") then v:Destroy() end
+		if v:IsA("MaterialVariant") and (string.find(v.Name, "^BW_") or (string.find(v.Name, "^LK_") and not M.VARIANTS[v.Name])) then
+			v:Destroy() -- the pilot's variants and retired library ones
+		end
 	end
 	for name, v in M.VARIANTS do
 		local found = MaterialService:FindFirstChild(name)

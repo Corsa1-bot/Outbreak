@@ -32,8 +32,14 @@ def fountain():
     P = Prop('Fountain'); R = 7.0
     P.add(at(lathe([(R, 0), (R, 1.6), (R + .4, 1.8), (R + .4, 2.3), (R - .6, 2.3), (R - .6, .6), (0, .6)], 8, rot0=math.pi / 8), (0, 0, 0)), STONE(.6), False)
     P.add(at(cyl(R - .6, .05, 8, 0, None, 0, math.pi / 8), (0, .62, 0)), S('concrete', base=.36))
+    # four stone balls on dies over the rim's edge middles (octagon rot pi/8: the edges' middles sit at pi/4 + k pi/2, rim
+    # top y 2.3 from R-.6 to R+.4 at the corners = x cos(pi/8) there). They sat 0.25 outside the rim, in the air (user 2026-12-12)
+    rm = (R - .1) * math.cos(math.pi / 8)
     for k in range(4):
-        t = k * math.pi / 2 + math.pi / 4; P.add(at(sphere(.5, 8, 5), (math.cos(t) * (R + .1), 2.7, math.sin(t) * (R + .1))), STONE(.7))
+        t = k * math.pi / 2 + math.pi / 4; c, s_ = math.cos(t) * rm, math.sin(t) * rm
+        P.add(at(box((.8, .3, .8), .05), (c, 2.3 + .15 - .02, s_), (0, -math.degrees(t), 0)), STONE(.62))      # die on the rim
+        P.add(at(cyl(.22, .14, 8), (c, 2.3 + .28 - .02, s_)), STONE(.66))                                       # neck
+        P.add(at(sphere(.5, 8, 5), (c, 2.3 + .28 + .14 + .46 - .04, s_)), STONE(.7))
     for k in range(6):
         t = k * 1.1; bx(P, (1.2, .2, .8), (math.cos(t) * 4.0, .75, math.sin(t) * 4.0), S('hedge', base=.25), .05, (0, math.degrees(t), 0))
     return P
@@ -48,25 +54,54 @@ def fountain_top():
 
 
 def iron_bench(seed=0):
-    """cast-iron garden bench with oak slats (5 long)"""
+    """cast-iron garden bench with oak slats (5 long). Support chain (user 2026-12-12: arms floated, back slats crooked):
+    seat slats -> leg loops; back slats -> the two back posts (parallel to them, on their front face); arm -> front leg
+    top + back post (it ends IN the post); a stretcher ties the leg loops"""
     P = Prop('IronBench_s%d' % seed); L = 5.0
+    p0, p1 = V(0, 1.6, .7), V(0, 3.4, 1.1)                       # back post line (x per end)
+    post_z = lambda y: p0.z + (y - p0.y) * (p1.z - p0.z) / (p1.y - p0.y)
+    tilt = math.degrees(math.atan2(p1.z - p0.z, p1.y - p0.y))    # slats lean back WITH the posts
     for x in (-L / 2 + .3, L / 2 - .3):
         P.add(tube([V(x, 0, -.9), V(x, 1.6, -.7), V(x, 1.6, .7), V(x, 0, .9)], .1, 4, False, False), IRON(.3))
         P.add(tube([V(x, 1.6, .7), V(x, 3.4, 1.1), V(x, 3.6, 1.0)], .1, 4, False, False), IRON(.3))
-        P.add(tube([V(x, 1.6, -.8), V(x, 2.4, -.8), V(x, 2.4, .2)], .08, 4, False, False), IRON(.32))
+        P.add(tube([V(x, 1.6, -.8), V(x, 2.4, -.8), V(x, 2.4, post_z(2.4) - .02)], .08, 4, False, False), IRON(.32))   # arm into the post
+        for z in (-.9, .9): P.add(at(box((.36, .08, .36), 0), (x, .04, z)), IRON(.26))                                  # cast feet
+        P.add(at(box((.2, .12, 1.0), .03), (x, 2.48, -.8 + .5 - .05)), OAK(.5, seed))                                   # oak arm cap
+    P.add(tube([V(-L / 2 + .3, .9, -.79), V(L / 2 - .3, .9, -.79)], .06, 4, True, True), IRON(.3))                        # stretcher between the front legs
     for k in range(4): bx(P, (L, .1, .35), (0, 1.7, -.6 + k * .42), OAK(.42 + (k % 2) * .05, seed + k))
-    for k in range(3): bx(P, (L, .35, .1), (0, 2.3 + k * .45, .85 + k * .08), OAK(.44, seed + k), .02, (-15, 0, 0))
+    for k in range(3):
+        y = 2.3 + k * .45; bx(P, (L, .35, .1), (0, y, post_z(y) - .12), OAK(.44, seed + k), .02, (tilt, 0, 0))
     return P
 
 
 def gas_lamp():
-    """garden gas lamp post: fluted iron column on a base, ladder bar, four-pane lantern (glow 'pendant', dim)"""
-    P = Prop('GasLamp')
-    P.add(at(lathe([(.7, 0), (.7, .5), (.4, .9), (.25, 1.2), (.22, 8.5), (.35, 9.0), (.2, 9.2)], 8), (0, 0, 0)), IRON(.3), True)
-    P.add(tube([V(-.9, 8.3, 0), V(.9, 8.3, 0)], .06, 4, True, True), IRON(.3))
-    P.add(hull([V(x * s, y, z * s) for x in (-.5, .5) for z in (-.5, .5) for (y, s) in ((9.2, .7), (10.6, 1.0))]), IRON(.26))
-    P.gadd(hull([V(x * s, y, z * s) for x in (-.42, .42) for z in (-.42, .42) for (y, s) in ((9.35, .7), (10.45, 1.0))]), 'pendant')
-    P.add(at(lathe([(.75, 0), (.4, .5), (0, .9)], 4, rot0=math.pi / 4), (0, 10.6, 0)), IRON(.3))
+    """Victorian garden gas lamp post, 12.2 tall (user 2026-12-12: needs hero quality, one lamp everywhere): stone footing,
+    octagonal cast base with a service door, fluted lower shaft, brass-banded collar, slim upper shaft with a ladder bar
+    (ball ends, a sleeve on the shaft), a capital, a tapered four-pane lantern (corner posts, bottom tray, top band, glow
+    'pendant' glass), a pyramid roof with a vent cap + brass finial. Each piece seats on the one under it"""
+    P = Prop('GasLamp'); oc = math.pi / 8
+    P.add(at(box((1.6, .3, 1.6), .06), (0, .15, 0)), STONE(.6))                                                     # footing
+    P.add(at(lathe([(.72, 0), (.72, .2), (.62, .3), (.62, 1.1), (.48, 1.3), (.4, 1.6), (.34, 1.8), (0, 1.8)], 8, rot0=oc), (0, .28, 0)), IRON(.3), True)
+    P.add(at(box((.42, .62, .06), .02), (0, .95, -.62 * math.cos(oc) - .01)), IRON(.38))                           # service door
+    P.add(at(cyl(.05, .05, 4), (.12, .95, -.62 * math.cos(oc) - .06), (90, 0, 0)), BRASS(.45))                     # its keyhole boss
+    P.add(at(lathe([(.36, 0), (.31, .3), (.27, 3.6), (0, 3.6)], 8, rot0=oc), (0, 2.06, 0)), IRON(.33), True)       # fluted lower shaft
+    P.add(at(lathe([(.29, 0), (.4, .12), (.4, .32), (.24, .46), (0, .46)], 8, rot0=oc), (0, 5.62, 0)), IRON(.4), True)   # collar
+    P.add(at(cyl(.42, .1, 8, 0, None, 0, oc), (0, 5.78, 0)), BRASS(.42))                                            # brass band
+    P.add(at(cyl(.2, 3.1, 8, 0, None, 0, oc), (0, 6.04, 0)), IRON(.32))                                             # upper shaft
+    P.add(at(box((.36, .3, .36), .04), (0, 8.4, 0)), IRON(.36))                                                     # ladder-bar sleeve
+    P.add(tube([V(-.95, 8.4, 0), V(.95, 8.4, 0)], .07, 4, True, True), IRON(.3))                                    # ladder bar
+    for x in (-1.0, 1.0): P.add(at(sphere(.11, 6, 4), (x, 8.4, 0)), BRASS(.4))
+    P.add(at(lathe([(.21, 0), (.32, .25), (.36, .4), (.16, .55), (0, .55)], 8, rot0=oc), (0, 9.1, 0)), IRON(.38), True)   # capital
+    sq = lambda h, y: [V(x * h, y, z * h) for x in (-1, 1) for z in (-1, 1)]
+    P.add(hull(sq(.3, 9.6) + sq(.48, 9.8)), IRON(.3))                                                               # bottom tray
+    P.gadd(hull(sq(.4, 9.78) + sq(.57, 10.98)), 'pendant')                                                           # glass (glow)
+    for x in (-1, 1):
+        for z in (-1, 1): P.add(tube([V(x * .45, 9.76, z * .45), V(x * .62, 11.02, z * .62)], .05, 4, True, True), IRON(.28))   # corner posts
+    P.add(hull(sq(.6, 10.96) + sq(.66, 11.12)), IRON(.34))                                                          # top band
+    P.add(hull(sq(.74, 11.1) + sq(.7, 11.2) + sq(.14, 11.8)), IRON(.3))                                             # roof
+    P.add(at(cyl(.17, .22, 8, 0, None, 0, oc), (0, 11.76, 0)), IRON(.36))                                           # vent cap
+    P.add(at(cyl(.24, .05, 8, 0, None, 0, oc), (0, 11.98, 0)), IRON(.4))
+    P.add(at(sphere(.12, 6, 4), (0, 12.12, 0)), BRASS(.45))                                                         # finial
     return P
 
 
@@ -101,7 +136,14 @@ def gazebo():
         arc = [q.lerp(qq, i / 6) + V(0, H - .2 - math.sin(math.pi * i / 6) * 1.2, 0) for i in range(7)]
         P.add(tube(arc, .07, 3, False, False), IRON(.34))
         P.add(tube([q + V(0, 1.0 + 1.2, 0), qq + V(0, 1.0 + 1.2, 0)], .06, 3, False, False), IRON(.34))
-    P.add(at(lathe([(R + .8, 0), (R + .8, .4), (R * .4, 3.6), (.6, 4.6), (.3, 5.4), (0, 5.6)], 8, rot0=math.pi / 8), (0, H + 1.0, 0)), S('iron', base=.42, up=.1), False)
+    # the roof is a CLOSED lathe (it started at the eave ring: from below the cone's inside showed sky through the one-
+    # sided roof, user 2026-12-12); under it a boarded ceiling ring, 8 ribs from the column heads to a centre boss
+    P.add(at(lathe([(0, 0), (R + .8, 0), (R + .8, .4), (R * .4, 3.6), (.6, 4.6), (.3, 5.4), (0, 5.6)], 8, rot0=math.pi / 8), (0, H + 1.0, 0)), S('iron', base=.42, up=.1), False)
+    P.add(at(cyl(R + .1, .15, 8, 0, None, 0, math.pi / 8), (0, H + .87, 0)), OAK(.4))                  # ceiling boards
+    for k in range(8):
+        t = k * math.tau / 8 + math.pi / 8
+        P.add(tube([V(0, H + .78, 0), V(math.cos(t) * (R - .5), H + .78, math.sin(t) * (R - .5))], .12, 4, True, True), IRON(.32))
+    P.add(at(lathe([(.5, 0), (.5, .2), (.3, .45), (0, .55)], 8), (0, H + .87, 0), (180, 0, 0)), IRON(.36))   # centre boss
     P.add(at(sphere(.45, 8, 5), (0, H + 6.7, 0)), BRASS(.4))
     return P
 
@@ -140,14 +182,28 @@ def gravel_path(L, W, seed=0):
 
 
 def colonnade(L=30.0, seed=0):
-    """open colonnade along the garden wall (perk spot): stone columns every 6, an architrave, a lean-to slate roof
-    sloping back to the wall; 8 deep, back on z 0, front toward -z"""
-    P = Prop('Colonnade%d' % int(L)); D, H = 8.0, 10.0
+    """open colonnade along the garden wall (perk spot): stone columns every 6 carrying an architrave, a boarded ceiling
+    on joists from the architrave to a wall plate, a lean-to slate roof over it sloping back to the wall; 8 deep, back on
+    z 0 (the wall's face is .8 behind: every back piece runs on to z .9, into the wall), front toward -z.
+    Closed from below (user 2026-12-12: up-looks under it saw slots and sky): ceiling + end beams + end infill"""
+    P = Prop('Colonnade%d' % int(L)); D, H = 8.0, 10.0; E = L / 2 + .7; ZB = .9
     for x in [-L / 2 + k * 6 for k in range(int(L / 6) + 1)]:
         P.add(at(lathe([(.9, 0), (.9, .6), (.6, .9), (.5, H - 1.2), (.8, H - .6), (.9, H)], 8), (x, 0, -D)), STONE(.64))
-    bx(P, (L + 1.4, 1.2, 1.4), (0, H + .6, -D), STONE(.6))
-    P.add(hull([V(x, y, z) for x in (-L / 2 - .9, L / 2 + .9) for (y, z) in ((H + 1.2, -D - .9), (H + 1.8, -D - .9), (H + 4.0, 0), (H + 3.4, 0))]), S('iron', base=.42, up=.1))
-    P.add(quad(L + 1, D, 'y', .05, 0, -D / 2), STONE(.5))
+    bx(P, (2 * E, 1.2, 1.4), (0, H + .6, -D), STONE(.6))                                          # architrave
+    for sx in (-1, 1): bx(P, (1.0, 1.2, D + ZB - .7), (sx * (E - .5), H + .6, (-D + .7 + ZB) / 2 - .02), STONE(.58))   # end beams to the wall
+    bx(P, (2 * E, 1.0, .7), (0, H + .7, ZB - .35), STONE(.56))                                    # wall plate
+    for k in range(int(L / 3)):                                                                    # joists, architrave -> wall plate
+        x = -L / 2 + 1.5 + k * 3.0
+        if abs(abs(x) - (E - .5)) < .8: continue
+        bx(P, (.35, .45, 7.6), (x, H + .98, -3.55), OAK(.34, seed + k), .03)
+    bx(P, (2 * E, .2, D + .7 + ZB), (0, H + 1.3, (-D - .7 + ZB) / 2), OAK(.42, seed))                # boarded ceiling
+    for k in range(int(2 * E / 1.2)):                                                              # board joints (seen from below)
+        P.add(quad(.04, D + .6, 'y', H + 1.16, -E + .6 + k * 1.2, (-D - .7 + ZB) / 2, flip=True), OAK(.28))
+    yu = lambda z: H + 1.2 + (z + D + .9) * 2.4 / (D + .9 + ZB)                                    # roof underside line
+    P.add(hull([V(x, y, z) for x in (-E - .2, E + .2) for (y, z) in ((H + 1.2, -D - .9), (H + 1.8, -D - .9), (yu(ZB) + .6, ZB), (yu(ZB), ZB))]), S('iron', base=.42, up=.1))
+    for sx in (-1, 1):                                                                             # end infill under the roof slope
+        P.add(hull([V(sx * x, y, z) for x in (E - .25, E - .05) for (y, z) in ((H + 1.35, -D - .6), (H + 1.35, ZB), (yu(ZB) + .05, ZB), (yu(-D - .6) + .05, -D - .6))]), STONE(.6))
+    P.add(quad(L + 1, D + ZB, 'y', .05, 0, (-D + ZB) / 2), STONE(.5))
     return P
 
 

@@ -76,7 +76,7 @@ function Unlocks.isOpen(n: number): boolean
 end
 
 -- Opening a bought blocker, by how the map built it (BuildLevel2 sets attrs on the leaf models):
---   Open="Swing" (+ SwingDir +-1): the leaf swings ~100 deg round its pivot (the hinge edge)
+--   Open="Swing" (+ SwingDir +-1, SwingAngle deg, default 100): the leaf swings round its pivot (the hinge edge)
 --   Open="Roll": a roller door rolls up into its header (panels shrink to a coil at RollTop)
 --   anything else in a Door: sinks into the floor; Debris: thrown aside and fades.
 -- Every part stops colliding and stops eating bullets; reset() puts them all back.
@@ -95,7 +95,7 @@ local function swing(leaf: Model, dir: number)
 		while gen == my do
 			local a = math.min(1, (os.clock() - t0) / 0.9)
 			local e = 1 - (1 - a) ^ 3
-			local cf = hinge * CFrame.Angles(0, math.rad(100) * dir * e, 0)
+			local cf = hinge * CFrame.Angles(0, math.rad(leaf:GetAttribute("SwingAngle") or 100) * dir * e, 0)
 			for _, it in parts do
 				it[1].CFrame = cf * it[2]
 			end

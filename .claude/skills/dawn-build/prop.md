@@ -31,6 +31,11 @@ Rules: rules.md R1-R3. Engine: roblox-map-builder (`references/prop_cookbook.md`
 - Wall props: back plane on the wall face (gap <= 0.05) and facing out after placement (preship wall_flush).
 - Structure (pillars, posts, brackets): centre under what it carries within 0.1, foot on the floor, cap meeting it.
 - Moving parts (door leaves, hatches): the frame gap <= 0.1 at sides and top, closed and open.
+- Blackwell tools for these: `settle(P, piece, sink)` drops a loose piece onto what the prop already holds (heaps,
+  papers, books: never a guessed y); bw_build SNAP_WALL (BulkheadWall-type wall fixtures onto the static wall face)
+  and SNAP_CEIL (pendants, bulkheads, work lights, pipe runs up to the ceiling); `H.girder` + `H.column` (column
+  centred under the edge girder, registered for bw_check COLUMN); door anchors get ClearL/ClearR/ClearTop from
+  bw_build DOOR_CLEAR and BuildBlackwell doubleDoor stretches the kit leaves to them.
 
 ## 5. Place + ship
 - Place by rule (same spot logic in every room), never in a doorway, window landing or route (R5.2).

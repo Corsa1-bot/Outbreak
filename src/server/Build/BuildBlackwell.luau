@@ -148,17 +148,57 @@ local function swingDir(leaf: Model, zonePos: Vector3?): number
 end
 
 -- the Last Stop double door (DoorPanelB_L/R: centre seam at the pivot, leaves 3.76 wide): pivot moved to the hinge
-local function doubleDoor(kit, target, cf, size: Vector3)
-	local k = math.min(size.X / 7.52, size.Y / 8.6) -- fill the opening (review: 0.9 gap over the leaves)
+-- the Last Stop double leaves stretched to the measured clear opening (bw_build door_clear: ClearL / ClearR from the
+-- hook point to the visible jambs, ClearTop to the visible head), gap 0.05 all round (dawn-build R3.3; user 2026-12-12:
+-- the uniformly scaled leaves left gaps at the sides and up to 2.1 over the top). Kit leaf parts are axis-aligned, so
+-- each part is stretched on X and Y about the kit origin (Z keeps its depth).
+local GAP = 0.05
+local function doubleDoor(kit, target, cf, size: Vector3, attrs)
+	local cl, cr, ct = attrs.ClearL or size.X / 2, attrs.ClearR or size.X / 2, attrs.ClearTop or size.Y
+	local half, c = (cl + cr) / 2 - GAP, (cr - cl) / 2
 	for _, side in { "L", "R" } do
-		local leaf = kit["DoorPanelB_" .. side]:Clone()
-		leaf:ScaleTo(k)
-		leaf:PivotTo(cf)
+		local src = kit["DoorPanelB_" .. side]
+		local leaf = src:Clone()
+		local base = src:GetPivot()
+		local x0, x1, y1, z0, z1 = math.huge, -math.huge, -math.huge, math.huge, -math.huge
+		local parts = {}
+		for _, p in leaf:GetDescendants() do
+			if p:IsA("BasePart") then
+				local rel = base:ToObjectSpace(p.CFrame)
+				table.insert(parts, { p, rel })
+				local h = p.Size / 2
+				x0, x1 = math.min(x0, rel.X - h.X), math.max(x1, rel.X + h.X)
+				y1 = math.max(y1, rel.Y + h.Y)
+				z0, z1 = math.min(z0, rel.Z - h.Z), math.max(z1, rel.Z + h.Z)
+			end
+		end
+		local outer = side == "L" and x0 or x1
+		local kx, ky = half / math.abs(outer), (ct - GAP) / y1
+		for _, it in parts do
+			local p, rel = it[1], it[2]
+			p.Size = Vector3.new(p.Size.X * kx, p.Size.Y * ky, p.Size.Z)
+			p.CFrame = cf * CFrame.new(rel.X * kx + c, rel.Y * ky, rel.Z) * rel.Rotation
+		end
 		local s = side == "L" and -1 or 1
-		leaf.WorldPivot = cf * CFrame.new(3.76 * k * s, 0, 0)
-		leaf:SetAttribute("Free", -3.76 * k * s) -- free edge, in the hinge's space
+		local hingeX = c + s * half
+		leaf.WorldPivot = cf * CFrame.new(hingeX, 0, 0)
+		leaf:SetAttribute("Free", -s * half) -- free edge, in the hinge's space
+		leaf:SetAttribute("FaceZ0", z0)
+		leaf:SetAttribute("FaceZ1", z1)
+		leaf:SetAttribute("HingeX", hingeX)
 		leaf.Parent = target
 	end
+end
+
+-- after the swing side is known: the hinge goes on the leaf's face corner on that side, and the leaf opens 90 degrees,
+-- so the open leaf lies along the jamb (gap 0.05) instead of swinging through it about its middle
+local function hingeOnFace(leaf: Model, cf: CFrame)
+	local dir = leaf:GetAttribute("SwingDir") or 1
+	local free = leaf:GetAttribute("Free") or 1
+	local towardNegZ = (free > 0) == (dir > 0) -- +angle about Y moves a +X free edge toward -Z
+	local z = towardNegZ and leaf:GetAttribute("FaceZ0") or leaf:GetAttribute("FaceZ1")
+	leaf.WorldPivot = cf * CFrame.new(leaf:GetAttribute("HingeX"), 0, z)
+	leaf:SetAttribute("SwingAngle", 90)
 end
 
 local function floorAt(pos: Vector3, structure): number?
@@ -318,7 +358,7 @@ function Build.build()
 					hingePivot(g, cf)
 				end
 			elseif kind == "Door" then
-				doubleDoor(doorKit, target, cf, h.size)
+				doubleDoor(doorKit, target, cf, h.size, h.attrs)
 			elseif #bars > 0 then
 				-- the map's own barricade (bed on its side, mattress, chair, boards nailed jamb to jamb), built on the
 				-- buyer's side of the opening (bw_zones.barricades); clearing the door flings it (user 2026-12-11: the
@@ -339,6 +379,9 @@ function Build.build()
 				if kind == "Door" and leaf:IsA("Model") then
 					leaf:SetAttribute("Open", "Swing")
 					leaf:SetAttribute("SwingDir", swingDir(leaf, zoneCentre[h.attrs.Opens]))
+					if leaf:GetAttribute("HingeX") then
+						hingeOnFace(leaf, cf)
+					end
 				end
 			end
 			-- invisible seal over the whole opening until it is bought
@@ -401,14 +444,6 @@ function Build.build()
 	end
 
 	local TOPY = 30.4 -- invisible blockers in the hall run up to just under its top slabs (30.5..32)
-	-- the centre flight's side panels, raised (invisible) to the gallery: the navmesh linked the centre treads to the
-	-- return flights over the panel tops and zombies pushed into the panel instead of turning at the landing (review r3)
-	for _, sx in { -1, 1 } do
-		-- to z 27: past the landing newel, so zombies can't cut the corner between the wall end and the newel (review r4)
-		-- to y 30.4, just under the hall's top slabs (30.5): a 24 top was reached from the F2 gallery balustrade (19.55),
-		-- r7 - rails count as standable, so a blocked top must clear rail + 10 or meet the slab above
-		part("PanelWall", under, Vector3.new(0.5, TOPY, 13), CFrame.new(sx * 9.75, TOPY / 2, 20.5), { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
-	end
 	-- lattice meshes (the hall elevator shaft, the ward cage bays) have precise collision and the navmesh threads
 	-- through their bars: one solid invisible box over each, bullets pass (review r4: zombies stalled in them)
 	local function boxOver(name, cf, size)
@@ -425,12 +460,11 @@ function Build.build()
 	-- (both to y 30.4 like the stair block: 6 / 8 tops were perches from the floor (r6), 24 from the F2 balustrade (r7))
 	boxOver("ShaftCarPiece", CFrame.new(6.25, TOPY / 2, 1), Vector3.new(1.9, TOPY, 2)) -- the one car piece out at x 7.1
 	boxOver("ShaftGap", CFrame.new(7.95, TOPY / 2, -1), Vector3.new(5.3, TOPY, 3)) -- x 5.3..10.6: no slot left beside ShaftBox
-	-- the collapsed east flight (user 2026-12-11: no upper floor): one box over the hanging flight + the heap under it,
-	-- floor to above the slab, x 10..22, z 14..23. Players can't climb the wreck and zombies can't crowd under it.
-	boxOver("BrokenStairBlock", CFrame.new(16, TOPY / 2, 18.5), Vector3.new(12, TOPY, 9))
-	-- the collapsed flight's stub (top 10, x 10..21, z 23..24) sits 6 under the F2 slab edge at x 22: a wall on that edge
-	-- from the stub top to the slab above, so the stub can't reach the slab (r7)
-	boxOver("StubEdge", CFrame.new(21.75, (10 + TOPY) / 2, 24), Vector3.new(0.5, TOPY - 10, 3))
+	-- the grand stair is ONE collapsed flight (user 2026-12-12: "just the stairs need blocking and as 1 stairway not 2"):
+	-- one box over the heap from just behind the torn tread block (z 17.1, the 3 intact treads stay walkable) to the
+	-- landing front (z 26), between the broken body's side walls (x ±9.8), floor to just under the top slabs, so its
+	-- faces stand behind the visible block / side walls (F9) and no heap lump or timber is a perch
+	boxOver("HeapBlock", CFrame.new(0, TOPY / 2, 21.55), Vector3.new(19.6, TOPY, 8.9))
 	-- the garden fountain's pedestal + dishes are render-only (their tops were perches, review 2026-12-11). The basin is
 	-- filled by an invisible octagonal prism matching its inner wall (apothem 5.91, flats on the axes; a round core left
 	-- corner pockets players wedged into, r6), four 11.8 x 4.89 bars at 0/45/90/135 deg (their union is the octagon),

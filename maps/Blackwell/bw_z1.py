@@ -26,7 +26,7 @@ def leaves(w, a0, a1, s, h, seed=0):
 
 def build():
     it = [static(E.elev_shaft()), static(E.elev_car())]
-    for fn in (H.hall_walls, H.hall_floor, H.hall_slabs, H.grand_stair, H.collapsed_flight, H.broken_flight, H.hall_ceiling):
+    for fn in (H.hall_walls, H.hall_floor, H.hall_slabs, H.hall_columns, H.grand_stair, H.hall_ceiling):   # one stairway (2026-12-12): no collapsed / broken flights
         it.append(static(fn()))
     for k, (w, c, wd, s, h) in enumerate(H.SEALED):          # the walled-up Floor 2 doors (closed floor), in their architraves
         it.append(wall(HP.sealed_door(wd, h - s, k), on_wall(w, c, s, 0.0), w))

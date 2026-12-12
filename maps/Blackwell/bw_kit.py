@@ -85,3 +85,27 @@ if os.environ.get('BW_LOD', '1') == '1':
         for _n, _f in (('box', box), ('cyl', cyl), ('tube', tube)):
             if hasattr(_m, _n): setattr(_m, _n, _f)
     kitlib.lathe, kitlib.sphere = lathe, sphere
+
+
+# ---- settle: drop a loose piece straight down onto what the prop already holds (or its floor, y 0) until it touches,
+# then sink it `sink` so it beds in. Heaps (rubble, debris) are built piece by piece with it: no lump in the air
+# (user 2026-12-12: the Vault Cell / Sub-Level B rubble floated; dawn-build R2.1, preship 'assembly').
+from mathutils.bvhtree import BVHTree as _BVH
+from mathutils import Vector as _V
+
+
+def settle(P, bm, sink=.04, floor=0.0):
+    bvh = _BVH.FromPolygons([_V(v) for v in P.solid.V], P.solid.F) if P.solid.F else None
+    drop = None
+    for v in bm.verts:
+        s = floor
+        if bvh:
+            h = bvh.ray_cast(_V((v.co.x, 200.0, v.co.z)), _V((0, -1, 0)), 400.0)
+            if h[0] is not None: s = max(s, h[0].y)
+        d = v.co.y - s
+        drop = d if drop is None else min(drop, d)
+    if drop is not None:
+        dy = -(drop + sink); lo = min(v.co.y for v in bm.verts)
+        if lo + dy < floor: dy = floor - lo                    # never under the floor (loose() would lift the whole heap)
+        _bmesh.ops.translate(bm, vec=_V((0, dy, 0)), verts=bm.verts)
+    return bm

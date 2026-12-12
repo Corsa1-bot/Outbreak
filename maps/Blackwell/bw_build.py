@@ -10,6 +10,7 @@ from mathutils import Vector, Matrix, Euler
 from bw_kit import *
 from pro_lib import clean, KM, r2b
 import bw_map, bw_plan as PN, bw_zones as BZ
+from bw_place import placed
 
 clean(); G.MATS.clear()
 SC = bpy.context.scene
@@ -147,6 +148,89 @@ for it in items:
         if why: bad_rest.append('%s @ (%.1f, %.1f, %.1f): %s' % (it.P.name, *(it.loc if any(it.loc) else [sum(v[i] for v in it.P.solid.V) / len(it.P.solid.V) for i in range(3)]), why))
 for b in bad_rest: print('REST', b)
 print('RESTS_UNSTABLE', len(bad_rest))
+# ---- wall fixtures onto the VISIBLE wall face (dawn-build R2.3; user 2026-12-12: bulkheads floated off the walls): each
+# BulkheadWall's back plane moves along its back normal onto the first static face behind it (rays from its back corners
+# + centre, the nearest hit wins). preship wall_flush then proves gap <= .05.
+from mathutils.bvhtree import BVHTree
+SNAP_WALL = ('BulkheadWall',)
+_SBVH = {}
+def _static_bvh(k, it):
+    if k not in _SBVH:
+        V = [Vector(v) for v in it.P.solid.V]
+        _SBVH[k] = (BVHTree.FromPolygons(V, it.P.solid.F), Vector([min(v[i] for v in V) for i in range(3)]), Vector([max(v[i] for v in V) for i in range(3)]))
+    return _SBVH[k]
+STATICS = [(k, it) for k, it in enumerate(items) if it.kind == 'static' and it.P.solid.V]
+def cast_static(o, d, dist):
+    best = None
+    for k, it in STATICS:
+        b, lo, hi = _static_bvh(k, it)
+        if not all(min(o[i], o[i] + d[i] * dist) - .1 <= hi[i] and max(o[i], o[i] + d[i] * dist) + .1 >= lo[i] for i in range(3)): continue
+        h = b.ray_cast(o, d, dist)
+        if h[0] is not None and (best is None or h[3] < best[3]): best = h
+    return best
+SNAPPED = []
+for it in items:
+    if it.kind != 'wall' or not it.P.name.startswith(SNAP_WALL): continue
+    n = (Euler([math.radians(a) for a in it.rot], 'YXZ').to_matrix() @ Vector((0, 0, 1))).normalized()
+    V = [Vector(v) for v in it.P.solid.V]; bp = max(v.dot(n) for v in V)
+    back = [v for v in V if v.dot(n) > bp - .02]
+    c = sum(back, Vector()) / len(back); pts = [c] + sorted(back, key=lambda v: -(v - c).length)[:4]
+    gaps = [h[0].dot(n) - bp for h in (cast_static(p - n * .5, n, 4.0) for p in pts) if h]
+    if not gaps: print('SNAP_MISS', it.P.name, tuple(round(x, 1) for x in c)); continue
+    g = min(gaps); placed(it.P, tuple(n * g)); SNAPPED.append(round(g, 2))
+    if any(it.loc) or any(it.rot): it.loc = tuple(Vector(it.loc) + n * g)          # (all-zero = verts baked: the kit pivots on the bbox)
+print('SNAP_WALL', len(SNAPPED), 'moved', SNAPPED)
+# ceiling fixtures (R2.3: a pendant's rose, a bulkhead's back, a work light's flex reach the ceiling; review 2026-12-12:
+# pendants hung .25 under it, theatre bulkheads 1.6): every 'hang' item moves up onto the first static face over its top
+SNAPPED = []
+for it in items:
+    if it.kind != 'hang' or not it.P.solid.V or not it.P.name.startswith(('PendantGlobe', 'Bulkhead', 'BareBulb', 'TubeBatten', 'WorkLight', 'PipeRun')): continue
+    V = [Vector(v) for v in it.P.solid.V]; top = max(v.y for v in V)
+    tv = [v for v in V if v.y > top - .02]; c = sum(tv, Vector()) / len(tv)
+    hs = [h for h in (cast_static(p - Vector((0, .3, 0)), Vector((0, 1, 0)), 4.0) for p in [c] + tv[:6]) if h]
+    if not hs: continue
+    g = min(h[0].y for h in hs) - top
+    if .03 < g < 3.6:
+        placed(it.P, (0, g - .02, 0)); SNAPPED.append(round(g, 2))
+        if any(it.loc) or any(it.rot): it.loc = (it.loc[0], it.loc[1] + g - .02, it.loc[2])
+print('SNAP_CEIL', len(SNAPPED), 'moved', SNAPPED)
+
+# ---- door clear openings (dawn-build R3.3; user 2026-12-12: gaps at the leaves' sides and top): the visible jambs + head
+# of every double-door opening measured with rays in the leaves' depth band; BuildBlackwell fills them (gap .05)
+DOOR_GEO = [(k, it) for k, it in enumerate(items) if it.kind not in ('door', 'hang') and it.P.solid.V]
+def cast_any(o, d, dist, near):
+    best = None
+    for k, it in near:
+        b, lo, hi = _static_bvh(k, it)
+        h = b.ray_cast(o, d, dist)
+        if h[0] is not None and (best is None or h[3] < best[3]): best = h
+    return best
+def door_clear(x, y, z, yaw, w, hh):
+    r = Vector((math.cos(math.radians(yaw)), 0, -math.sin(math.radians(yaw)))); n = Vector((-math.sin(math.radians(yaw)), 0, -math.cos(math.radians(yaw))))
+    o = Vector((x, y, z)); near = []
+    for k, it in DOOR_GEO:
+        b, lo, hi = _static_bvh(k, it)
+        if lo.x <= x + w and hi.x >= x - w and lo.z <= z + w and hi.z >= z - w and lo.y <= y + hh + 2 and hi.y >= y: near.append((k, it))
+    cl = cr = top = None
+    for d in (-.3, 0.0, .3, .55):
+        for yy in [1.0 + k * (hh - 2.0) / 4 for k in range(5)]:
+            for sg in (-1, 1):
+                h = cast_any(o + n * d + Vector((0, yy, 0)), r * sg, w, near)
+                dd = h[3] if h else w / 2 + 1
+                if sg > 0: cr = dd if cr is None else min(cr, dd)
+                else: cl = dd if cl is None else min(cl, dd)
+        for u in [-w / 2 + .4 + k * (w - .8) / 4 for k in range(5)]:
+            h = cast_any(o + n * d + r * u + Vector((0, 1.0, 0)), Vector((0, 1, 0)), hh + 2, near)
+            tt = (h[3] + 1.0) if h else hh
+            top = tt if top is None else min(top, tt)
+    return round(cl, 3), round(cr, 3), round(top, 3)
+_BB = {k: (min(v[0] for v in it.P.solid.V), max(v[0] for v in it.P.solid.V), min(v[2] for v in it.P.solid.V), max(v[2] for v in it.P.solid.V)) for k, it in DOOR_GEO}
+for (x, z, w, y, hh, kind) in PN.DOORS:                        # BVHs now: the kit loop below un-bakes the props' verts
+    for k, it in DOOR_GEO:
+        b = _BB[k]
+        if b[0] <= x + w and b[1] >= x - w and b[2] <= z + w and b[3] >= z - w: _static_bvh(k, it)
+DOOR_GEO = [(k, it) for k, it in DOOR_GEO if k in _SBVH]
+
 for it in items:
     if it.kind == 'static':
         for Q in split_ramps(it.P): G.to_kit(Q, sub('Static'))
@@ -220,10 +304,12 @@ for k, (x, z, w, y, hh, kind) in enumerate(PN.DOORS):
     if not (za and zb): continue                                                  # to the unplayable outdoors: stays shut
     hi_z = max(za, zb)
     if kind == 'power':                                                           # Warden's office: only the generator opens it
-        anchor('Door%d_Z%d' % (k, hi_z), 'door', 'Doors', (x, y, z), yaw, size=(w, hh, 1), Zone=hi_z, Opens=hi_z, Cost=0, Kind='power')
+        cl, cr, ct = door_clear(x, y, z, yaw, w, hh); print('DOOR_CLEAR', k, (x, z), w, hh, '->', cl, cr, ct)
+        anchor('Door%d_Z%d' % (k, hi_z), 'door', 'Doors', (x, y, z), yaw, size=(w, hh, 1), Zone=hi_z, Opens=hi_z, Cost=0, Kind='power', ClearL=cl, ClearR=cr, ClearTop=ct)
     elif kind in ('door', 'open', 'front', 'cell'):
         if za != zb and kind != 'cell':
-            anchor('Door%d_Z%d' % (k, hi_z), 'door', 'Doors', (x, y, z), yaw, size=(w, hh, 1), Zone=hi_z, Opens=hi_z, Cost=COST.get(hi_z, 1000), Kind=kind)
+            cl, cr, ct = door_clear(x, y, z, yaw, w, hh); print('DOOR_CLEAR', k, (x, z), w, hh, '->', cl, cr, ct)
+            anchor('Door%d_Z%d' % (k, hi_z), 'door', 'Doors', (x, y, z), yaw, size=(w, hh, 1), Zone=hi_z, Opens=hi_z, Cost=COST.get(hi_z, 1000), Kind=kind, ClearL=cl, ClearR=cr, ClearTop=ct)
     elif kind in ('debris', 'chain', 'board'):
         anchor('Debris%d_Z%d' % (k, hi_z), 'debris', 'Doors', (x, y, z), yaw, size=(w, hh, 1), Zone=hi_z, Opens=hi_z, Cost=COST.get(hi_z, 1000), Kind=kind)
 for k, (x, z, w, s0, s1, y, kind) in enumerate(PN.WINDOWS):

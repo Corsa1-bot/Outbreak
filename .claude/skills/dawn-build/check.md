@@ -5,8 +5,11 @@ review/map.md (the checklist both builder and reviewer use).
 
 ## 1. Offline (Blender, before any upload)
 - `sh maps/<Map>/export.sh` (Blackwell): RESTS_UNSTABLE 0, EXPORT_OK, COLLIDER_GAPS 0, ROUTES_NARROW 0.
-- `bw_check.py -- <zone>`: no FLOAT / SUNK / CLIP / DOOR / WALK / FLIP lines.
-- Full preship (`maps/_gate/preship.py --config maps/<Map>/preship.json`, no --only): PRESHIP_OK, zfight 0.
+- `bw_check.py -- <zone>`: no FLOAT / SUNK / CLIP / DOOR / WALK / FLIP / COLUMN lines (COLUMN: abacus covered + plinth on
+  a floor within 0.1, own static skipped: keep columns in their own static).
+- Full preship (`maps/_gate/preship.py --config maps/<Map>/preship.json`, no --only): PRESHIP_OK, zfight 0;
+  'assembly' (floating sub-piece groups, wall/hang props must touch the world) and 'undersides' (up-looks under
+  CFG.shelters see front faces only) are part of it.
 - New defect class from the user or a reviewer = a new check in preship or bw_check in the same PR (R6.1); write
   its before/after count in the PR.
 

@@ -64,7 +64,7 @@ def arch_items():
     p = H.wp('E', a, 0, .4); it.append(wall(grand_arch(W, Hh, 13.6, 1), (p.x, p.y, p.z), 'E', 'grand arch, hall face'))
     it.append(W_(grand_arch(W, Hh, PN.H1, 2), 'loggia', 'W', a, 0, .09, 'grand arch, loggia face'))
     for side, z in ((-1, a + W / 2 - .05), (1, a - W / 2 + .05)):                                  # hinge at each jamb, gate shut
-        leaf = gate_leaf(W / 2 - .1, Hh - .2, 1, 7 + side)
+        leaf = gate_leaf(W / 2 - .1, Hh - .3, 1, 7 + side)           # spear tips (h + .25) .05 under the head (R3.3)
         leaf.name = 'GrandGate_%s' % ('L' if side < 0 else 'R')
         it.append(Item(leaf, 'door', (35.0, 0, z), (0, 90 if side < 0 else -90, 0), 'garden gate leaf (Z2 door hook)'))
     for x in (31.0, 41.0):                                                                         # a lantern each side
@@ -115,12 +115,12 @@ def portal_items():
                 hw = {'x': ('N' if z > 0 else 'S'), 'z': ('E' if x > 0 else 'W')}[ax]
                 if hw in ('E', 'W'):                                        # the N doors sit by the return flights: lamp only
                     p = H.wp(hw, a, yy + .0, .4); it.append(wall(portal(w, hh, 99), (p.x, p.y, p.z), hw, 'wing portal'))
-                q = H.wp(hw, a, yy + hh + 2.4, .5); it.append(wall(A.bulkhead(), (q.x, q.y, q.z), hw))
+                q = H.wp(hw, a, yy + hh + 2.4, .5); it.append(wall(A.bulkhead_wall(), (q.x, q.y, q.z), hw))
                 BZ.LIGHTS.append(('bulk', (q.x, q.y - .6, q.z)))
             else:
                 it.append(BZ.W(portal(w, hh, cap), r[0], wl, a, yy, .02, 'wing portal'))
                 if cap > hh + 3.4:
-                    it.append(BZ.W(A.bulkhead(), r[0], wl, a, yy + hh + 2.2, .02))
+                    it.append(BZ.W(A.bulkhead_wall(), r[0], wl, a, yy + hh + 2.2, .02))
                     p = BZ.onw(r[0], wl, a, yy + hh + 1.6, .6); BZ.LIGHTS.append(('bulk', p))
     return it
 
@@ -141,13 +141,13 @@ def descent_items():
     it.append(static(Hz))
     for k in range(4):
         z = 56 + k * 9; y = 0.0 - (z - 51) * .5 + 8.5
-        it.append(BZ_W(A.bulkhead(), 'descent', 'E', z, y - BS, .02)); LIGHTS_add(('bulk', (84.4, y - .6, z)))
+        it.append(BZ_W(A.bulkhead_wall(), 'descent', 'E', z, y - BS, .02)); LIGHTS_add(('bulk', (84.4, y - .6, z)))
     it.append(hang(A.pendant_globe(6.0), ((x0 + x1) / 2, 14.0 - .1, 70.0))); LIGHTS_add(('pendant', ((x0 + x1) / 2, 7.4, 70.0)))
     it.append(hang(A.pendant_globe(4.0), ((x0 + x1) / 2, 14.0 - .1, 90.0))); LIGHTS_add(('pendant', ((x0 + x1) / 2, 9.4, 90.0)))
     it.append(hang(Bp.pipe_run(40, 33, 2), (73.8, 13.4, 72), 90))
     for (z, w_) in ((95.0, 'N'),):                                                               # lamp over the foot's door
         it.append(BZ_W(A.work_light(), 'descent', w_, 79.0, 12.0 - BS - 2.0, .02)) if False else None
-    it.append(BZ_W(A.bulkhead(), 'descent', 'W', 90.0, 10.6, .2)); LIGHTS_add(('amber', (73.6, BS + 10.0, 90.0)))
+    it.append(BZ_W(A.bulkhead_wall(), 'descent', 'W', 90.0, 10.6, .2)); LIGHTS_add(('amber', (73.6, BS + 10.0, 90.0)))
     return it
 
 

@@ -17,7 +17,7 @@
  "ground_y": -0.25,
  "floor_statics": "^(Shell_|Hall|GrandStair|ElevShaft|ElevCar|TheatreGallery|ChapelLoft|WestStair|SubBStair|FrontPorch|Drive|Ground|Roof_|GardenWall|SubBPillars)",
  "hanging": "(?i)PendantGlobe|Bulkhead|BareBulb|TubeBatten|WorkLight|SurgicalLamp|PipeRun|CableRun|Organ|Typewriter|Pigeonholes|Planks|DoorBoards|SealedDoor",
- "wall_items": "^(Portrait|Pegboard|Sconce|BatteryLamp|WallClock|ControlPanel|ScrubSink|NoticeBoard|SubBWheel)",
+ "wall_items": "^(Portrait|Pegboard|Sconce|BatteryLamp|WallClock|ControlPanel|ScrubSink|NoticeBoard|SubBWheel|BulkheadWall)",
  "foliage": "^(Hedge|DeadTree)",
  "foliage_snapped": true,
  "stairs": "^(GrandStair|WestStair|SubBStair|TheatreGallery|ChapelLoft)",
@@ -38,6 +38,11 @@
  "wallbuys": "../../src/shared/Config/WallBuysBlackwell.luau",
  "zfight": true,
  "notes": {
-  "zfight": "z-fight gate (user 2026-12-12: chair seats, window glass, roofs flickered): same-facing coplanar faces of different primitives/objects under .03 apart overlapping > .02 sq studs fail"
- }
+  "zfight": "z-fight gate (user 2026-12-12: chair seats, window glass, roofs flickered): same-facing coplanar faces of different primitives/objects under .03 apart overlapping > .02 sq studs fail",
+  "assembly": "dawn-build R2.1 (user 2026-12-12: bench arms, book tops, rubble, fountain balls floated): every group of touching pieces of a prop touches the world (gap <= .05); fixtures (hanging / wall_items) must touch their ceiling / wall as a whole",
+  "undersides": "dawn-build R3.1 (user 2026-12-12: gaps under Colonnade30 + the Gazebo): up-looks (17 deg+) from under every shelter to its roof meet a front face, never sky or a back face"
+ },
+ "assembly": true,
+ "assembly_skip": "^(Hedge|DeadTree|Puddle|Gravel|PaperDrift|PillSpill|BookSpill)",
+ "shelters": "^(Colonnade|Gazebo)"
 }

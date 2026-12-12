@@ -73,7 +73,8 @@ local function pick(p: BasePart, shell: boolean): string?
 	if string.find(p.Name, "_Glow_") or math.min(s.X, s.Y, s.Z) < 0.06 then return nil end
 	if m == Enum.Material.Wood then return "BW_Wood" end
 	if m == Enum.Material.Fabric then return "BW_Leather" end
-	if m == Enum.Material.Plaster then return shell and "BW_Wallpaper" or "BW_PaintP" end
+	-- wallpaper on the wall shells only: thin flat plaster (ceiling field, cornice cap, y-size < 2) is painted plaster, not striped
+	if m == Enum.Material.Plaster then return (shell and p.Size.Y >= 2) and "BW_Wallpaper" or "BW_PaintP" end
 	if m == Enum.Material.Metal then return (c.R > c.B * 1.6 and c.R > 0.25) and "BW_Brass" or "BW_Iron" end
 	return nil
 end

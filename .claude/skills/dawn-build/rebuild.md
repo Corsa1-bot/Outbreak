@@ -25,6 +25,9 @@ Blackwell loop, worked out 2026-12-11.
      A part that fails Hull gets Box.
 7. Commit + push, `sh <main checkout>/scripts/sync_studio.sh <branches>` (look for CONFLICT), wait 3 s, assert a new string is in the Studio Source,
    then `require(Build.BuildBlackwell:Clone()).build()`.
+   BEFORE that build: the user may have hand-edited the place. Diff the newest place version against the last one a build
+   made (`python tools/map/user_edits_diff.py` - header says how to fetch versions); add any new deletes/moves to
+   `Build/BlackwellUserEdits.luau` first. A build without this wipes their work (user 2026-12-12).
 8. Edit sweeps:
    - Coincident duplicates: MeshId + CFrame key over visible parts -> 0.
    - Floats: lowest part-box corners per floor prop, raycast down excluding the model -> 0 over 0.15. Model:GetBoundingBox

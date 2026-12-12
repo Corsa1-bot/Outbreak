@@ -13,6 +13,7 @@ local Here = script.Parent or game:GetService("ServerScriptService").Server.Buil
 local Setup = require((Here :: any).BlackwellSetup:Clone())
 local Hooks = require((Here :: any).BlackwellHooks:Clone())
 local Polish = require((Here :: any).BlackwellPolish:Clone())
+local UserEdits = require((Here :: any).BlackwellUserEdits:Clone())
 local GunsmithBench = require((Here :: any).GunsmithBench:Clone())
 local PowerBox = require((Here :: any).PowerBox:Clone())
 local Graffiti = require(ReplicatedStorage.Shared.Modules.Graffiti)
@@ -284,6 +285,7 @@ function Build.build()
 	local root = Setup.Build(kit, folders.Structure)
 	root.Name = "Blackwell"
 	local polished = Polish.apply(root)
+	UserEdits.apply(root) -- the user's own Studio deletes/moves: a rebuild must never wipe them
 	-- prop MeshParts thinner than 0.01 (decorative caps, flat faces) with Hull/Precise collision get phantom collision up
 	-- to metres off the mesh (r5: a hedge cap made a 44-stud invisible ledge at y 9.05, card tables a ledge at 10-11). Each
 	-- prop's solid pieces collide; the caps go ghost. Box-fidelity caps keep their exact bounds (pew seats, fence caps).

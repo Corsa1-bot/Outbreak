@@ -16,7 +16,8 @@ local M = {}
 
 -- image ids (decal -> image resolved in Studio) and their size in px; the pilot's maps are reused where unchanged
 M.IMAGES = {
-	wood_c = { 128994504594000, 1024 }, wood_n = { 98002907717096, 512 }, wood_r = { 78386959217923, 512 }, -- v3 grain
+	wood_c = { 138028027371701, 1024 }, wood_n = { 98002907717096, 512 }, wood_r = { 78386959217923, 512 }, -- v3b grain (v3 128994504594000 unused: too bold, lost the panel depth)
+	wall_c = { 125355167762742, 1024 }, -- calm wall plaster for big surfaces (no recognisable smudges; user 2026-12-12)
 	paint_c = { 101005802088276, 1024 }, paint_n = { 95372698149472, 512 }, paint_r = { 102789778706927, 512 },
 	paint_m = { 86969297984246, 512 }, -- paint chips: metal only where the paint is chipped
 	wallpaper_c = { 70714471353585, 1024 }, wallpaper_r = { 93973983971557, 512 },
@@ -32,13 +33,19 @@ M.IMAGES = {
 -- variant -> base material, studs per tile, maps (c colour, n normal, r roughness, m metalness)
 M.VARIANTS = {
 	LK_Wood = { Enum.Material.Wood, 5, { c = "wood_c", n = "wood_n", r = "wood_r" } },
+	LK_WoodInset = { Enum.Material.Wood, 2.5, { c = "wood_c", n = "wood_n", r = "wood_r" } }, -- the recessed layer: finer grain
 	LK_Planks = { Enum.Material.WoodPlanks, 4, { c = "wood_c", n = "wood_n", r = "wood_r" } },
 	LK_Plaster = { Enum.Material.Plaster, 8, { c = "paint_c", n = "paint_n", r = "paint_r" } },
 	LK_Wallpaper = { Enum.Material.Plaster, 8, { c = "wallpaper_c", r = "wallpaper_r" } },
 	LK_PaintPlastic = { Enum.Material.Plastic, 6, { c = "paint_c", n = "paint_n", r = "paint_r" } },
 	LK_PaintSmooth = { Enum.Material.SmoothPlastic, 6, { c = "paint_c", n = "paint_n", r = "paint_r" } },
 	LK_PaintMetal = { Enum.Material.Metal, 4, { c = "paint_c", n = "paint_n", r = "paint_r", m = "paint_m" } },
-	LK_Steel = { Enum.Material.Metal, 6, { c = "paint_c", n = "paint_n", r = "paint_r", m = "metal_grey" } },
+	-- BIG surfaces (largest side > 10 studs): the calm wall map at a long repeat, no chips/smudges to spot repeating
+	LK_WallPlaster = { Enum.Material.Plaster, 20, { c = "wall_c" } },
+	LK_WallMetal = { Enum.Material.Metal, 20, { c = "wall_c" } },
+	LK_WallPlastic = { Enum.Material.Plastic, 20, { c = "wall_c" } },
+	LK_WallSmooth = { Enum.Material.SmoothPlastic, 20, { c = "wall_c" } },
+	LK_Steel = { Enum.Material.Metal, 16, { c = "wall_c", m = "metal_grey" } },
 	LK_Brass = { Enum.Material.Metal, 2, { r = "brass_r", m = "metal_white" } },
 	LK_Concrete = { Enum.Material.Concrete, 10, { c = "concrete_c", n = "concrete_n", r = "concrete_r" } },
 	LK_Asphalt = { Enum.Material.Asphalt, 6, { c = "concrete_c", n = "concrete_n", r = "concrete_r" } },
@@ -166,6 +173,47 @@ local function pick(p: BasePart, owners: { string }, map: string): string?
 	return BY_MATERIAL[m]
 end
 
+-- big surfaces never carry the chipped paint set (its stains repeat every few studs on walls, user 2026-12-12)
+local CALM = { LK_Plaster = "LK_WallPlaster", LK_PaintMetal = "LK_WallMetal", LK_PaintPlastic = "LK_WallPlastic", LK_PaintSmooth = "LK_WallSmooth" }
+M.BIG = 10
+
+-- layered wood (panel frame vs recessed field, wainscot vs rail, desk top vs body) must keep its depth (user 2026-12-12):
+-- in a model with 2+ wood chunks split at the biggest tone step, the darker layer gets the finer LK_WoodInset and is
+-- darkened (from its stored base colour) until it is at most 82% of the lighter layer's value
+M.INSET_RATIO = 0.82
+local function woodLayers(model: Instance)
+	local parts = {}
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and (p.MaterialVariant == "LK_Wood" or p.MaterialVariant == "LK_WoodInset") then
+			local base = p:GetAttribute("LookBaseColor")
+			if typeof(base) ~= "Color3" then
+				base = p.Color
+				p:SetAttribute("LookBaseColor", base)
+			end
+			local _, _, v = (base :: Color3):ToHSV()
+			table.insert(parts, { p = p, v = v, base = base })
+		end
+	end
+	if #parts < 2 then return 0 end
+	table.sort(parts, function(a, b) return a.v < b.v end)
+	local cut, gap = 0, 0.015
+	for i = 1, #parts - 1 do
+		if parts[i + 1].v - parts[i].v > gap then cut, gap = i, parts[i + 1].v - parts[i].v end
+	end
+	for _, e in parts do
+		e.p.MaterialVariant, e.p.Color = "LK_Wood", e.base
+	end
+	if cut == 0 then return 0 end
+	local scale = math.min(1, M.INSET_RATIO * parts[cut + 1].v / math.max(parts[cut].v, 1e-3))
+	for i = 1, cut do
+		local e = parts[i]
+		local h, sa, v = (e.base :: Color3):ToHSV()
+		e.p.MaterialVariant = "LK_WoodInset"
+		e.p.Color = Color3.fromHSV(h, sa, v * scale)
+	end
+	return cut
+end
+
 -- dress a level (Workspace.Map.Level1, or a map root): only its Structure; stations, windows, lights, FX untouched
 function M.apply(level: Instance, map: string): { [string]: any }
 	local before = variants()
@@ -182,6 +230,7 @@ function M.apply(level: Instance, map: string): { [string]: any }
 				a = a.Parent
 			end
 			local v = pick(p, owners, map)
+			if v and CALM[v] and math.max(p.Size.X, p.Size.Y, p.Size.Z) > M.BIG then v = CALM[v] end
 			if v then
 				p.MaterialVariant = v
 				counts[v] = (counts[v] or 0) + 1
@@ -192,6 +241,12 @@ function M.apply(level: Instance, map: string): { [string]: any }
 			end
 		end
 	end
+	local insets = 0
+	for i, m in scope:GetDescendants() do
+		if i % 3000 == 0 then task.wait() end
+		if m:IsA("Model") then insets += woodLayers(m) end
+	end
+	counts.LK_WoodInset = insets
 	return { map = map, dressed = total, cleared = cleared, counts = counts, materialServiceBefore = before }
 end
 
@@ -202,6 +257,11 @@ function M.clear(level: Instance): number
 		if p:IsA("BasePart") and (string.find(p.MaterialVariant, "^LK_") or string.find(p.MaterialVariant, "^BW_")) then
 			p.MaterialVariant = ""
 			n += 1
+		end
+		local base = p:GetAttribute("LookBaseColor")
+		if p:IsA("BasePart") and typeof(base) == "Color3" then
+			p.Color = base
+			p:SetAttribute("LookBaseColor", nil)
 		end
 	end
 	for _, v in MaterialService:GetChildren() do

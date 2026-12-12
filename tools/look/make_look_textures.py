@@ -155,8 +155,9 @@ def lk_wood():
     btone = np.choose(board.astype(int) % 4, [0.0, .06, -.04, .03]) # each of the 4 boards a slightly different tone
     g = grime(114) * .5
     seam = (np.abs(((y * 4) % 1)) < .004).astype(float)
-    v = .76 + btone - .26 * rings - .08 * fine + .14 * (streak - .5) + .10 * (tone - .5) - .14 * g - .40 * seam
-    save('lk_wood_c', rgb(np.clip(v, 0, 1), (1.0, .95, .88)))
+    # v3b: grain a little calmer than v3 (.26 -> .19) so the panel/frame tone gap still reads (user: depth got lost)
+    v = .76 + btone - .19 * rings - .06 * fine + .12 * (streak - .5) + .10 * (tone - .5) - .14 * g - .40 * seam
+    save('lk_wood_cb', rgb(np.clip(v, 0, 1), (1.0, .95, .88)))
     h = .55 * (1 - rings) + .45 * streak - .2 * fine - 1.5 * blur(seam, 1)
     save('lk_wood_n', normal_from_height(h, 2.6), 512)
     save('lk_wood_r', np.clip(.62 + .14 * rings + .14 * g - .06 * streak, 0, 1), 512)
@@ -222,8 +223,20 @@ def lk_flat():
         Image.fromarray(np.full((4, 4), v, np.uint8)).save(os.path.join(OUT, name + '.png'))
 
 
+def lk_wall():
+    """calm wall plaster for BIG surfaces (user 2026-12-12: the paint set's smudges repeated on walls): near-white, low
+    contrast, only large soft tonal drift + a faint fine grain - nothing a player can recognise repeating"""
+    broad = spectral(N, 3.0, 161)                                  # very low frequency: whole-tile tonal drift
+    mid = spectral(N, 2.2, 162)
+    fine = spectral(N, .5, 163)
+    v = .86 + .07 * (broad - .5) + .03 * (mid - .5) + .02 * (fine - .5)
+    save('lk_wall_c', rgb(np.clip(v, 0, 1), (1.0, .99, .96)))
+
+
 if __name__ == '__main__':
     import sys
-    fs = (lk_wood, lk_concrete, lk_brick, lk_tile, lk_resized, lk_flat) if 'lib' in sys.argv else (wood, wallpaper, paintmetal, brass, leather)
+    fs = (lk_wood, lk_concrete, lk_brick, lk_tile, lk_resized, lk_flat, lk_wall) if 'lib' in sys.argv else (wood, wallpaper, paintmetal, brass, leather)
+    if 'wall' in sys.argv: fs = (lk_wall,)
+    if 'woodb' in sys.argv: fs = (lk_wood,)
     for f in fs: f(); print('made', f.__name__)
     print('LOOK_TEX', OUT, len(os.listdir(OUT)))

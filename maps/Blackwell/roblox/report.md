@@ -6,7 +6,7 @@
 | Placed props | 402 (526 MeshParts) | under ~5k parts per area for phones |
 | Static chunks | 270 | each <= 20000 tris, <= 2048 studs |
 | Oversize faces -> Parts | 0 | sea / skirt planes |
-| Total placed tris | 212,302 | hard budget 230,000 (--budget) |
+| Total placed tris | 212,552 | hard budget 230,000 (--budget) |
 | Largest prop | PipeRun172_s3 (2074 tris) | <= 20000 per MeshPart |
 | Footprint | x -110..160, z -150..132 | keep under 2,048 from origin for float precision comfort |
 | Palette | Blackwell_Palette.png | <= 1024 px |

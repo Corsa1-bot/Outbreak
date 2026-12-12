@@ -244,7 +244,7 @@ def z3_garden():
     lamps = []
     for (x, z, yaw) in benches[:2]:
         a = math.radians(yaw); along, back = (math.cos(a), -math.sin(a)), (math.sin(a), math.cos(a))
-        lamps.append((x + along[0] * 4.0 + back[0] * .3, z + along[1] * 4.0 + back[1] * .3))   # bench end 2.6 + lamp base .7 + .7 clear
+        lamps.append((x + along[0] * 4.3 + back[0] * .3, z + along[1] * 4.3 + back[1] * .3))   # >= .5 clear of the bench (review: .22 at 4.0)
     lamps += [(gx0 + 6, gz1 - 7), (gx1 - 6, gz1 - 7), (gx1 - 6, cz - 5.5)]          # the last: beside the cross walk's east end
     for (x, z) in lamps:
         assert not (abs(x - cx) < 3.6 and gz0 < z < gz1) and not (abs(z - cz) < 3.6 and gx0 + 12 < x < gx1 - 3), 'lamp on a walk'
@@ -438,8 +438,8 @@ def z5_records():
     cc = prop(A.card_catalogue(), (-49.0, 0, 65.0), 90); it.append(cc)
     it.append(loose(HP.paper_drift(31), (-44.0, 0, 62.0), (0, 0, 0)))
     fuse(5, (-55.0, 0.0, 52.0)); file_spot(5, cc)
-    for (w, a) in (('W', 60.5), ('E', 59.0), ('S', -55.0)):
-        it.append(W(A.bulkhead_wall(), 'records', w, a, 9.6, .02)); LIGHTS.append(('bulk', onw('records', w, a, 9.0, .6)))
+    for (w, a, yl) in (('W', 60.5, 17.2), ('E', 59.0, 9.6), ('S', -55.0, 9.6)):   # W: on the brick over the 13.5-16 cornice, clear of the 12.4 stacks (review: buried in one)
+        it.append(W(A.bulkhead_wall(), 'records', w, a, yl, .02)); LIGHTS.append(('bulk', onw('records', w, a, yl - .6, .6)))
     graf('records', 'E', 59.0, 5.6, (5, 1.8), 'NO FILES\nPAST 1952', 'STENCIL', 'white', 0, .2)
     return it
 

@@ -418,8 +418,8 @@ def grand_stair():
     bottom 3 treads stand (rails, newels), a torn tread block behind them, then a heap of mixed rubble lumps, fallen
     terrazzo treads and broken oak timbers up to the landing's torn front; an oak stringer hangs from the torn edge with
     rebar at the tear; hazard tape on two stakes across the foot. The landing stays as a balcony (balustrade on all its
-    open edges, oak dado on its front); nobody gets up (BuildBlackwell HeapBlock). Every heap piece is settled onto what
-    is under it (R2.1). The return flights are gone (their floor is open hall floor)."""
+    open edges, oak dado on its front); nobody gets up (BuildBlackwell HeapBlock). Every heap piece sits on ONE analytic slope
+    (a fan, no stacking). The return flights are gone (their floor is open hall floor)."""
     P = Prop('GrandStair'); rng = random.Random(44)
     ZT = FOOT + 3; YT = 3 * LANDY / 12                                    # the 3 intact treads end at z 17, top 2
     _flight(P, -CEN, CEN, FOOT, ZT, 0, YT, 3, inset=.5, panel_sides=(-1, 1))
@@ -446,33 +446,44 @@ def grand_stair():
         for (za_, ya_), (zb_, yb_) in zip(tops, tops[1:]):
             Hp.add(hull([V(xx - sgn * o, y, z) for o in (0, .6) for (z, y) in ((za_, 0), (zb_, 0), (zb_, yb_), (za_, ya_))]), PL(.55))
             Hp.add(hull([V(xx + sgn * o, y, z) for o in (0, .14) for (z, y) in ((za_, 0), (zb_, 0), (zb_, min(4.6, yb_ - .2)), (za_, min(4.6, ya_ - .2)))]), OAK(.32))
-    core = [V(x, y, z) for x in (-CEN + .5, CEN - .5) for (z, y) in ((ZT, 0), (LAND0, 0), (LAND0, 4.2), (ZT, YT - .6))]
-    Hp.add(hull(core), S('concrete', base=.3, up=.1, jit=.05, seed=4))          # the dark broken core (under the lumps)
+    # the heap is ONE sloped fan (review 2026-12-12: lumps settled on lumps stacked into two cairns with upright timbers):
+    # a dark wedge from the tear (z LAND0, y ~7.4) down to just behind the 3rd tread (y ~2.6), crowned across, wider
+    # at the foot; every lump / tread / timber is placed on that analytic slope (never on another piece), so no columns
+    Z0H, Y0H, Y1H = ZT + .4, YT + .6, LANDY - .6
+    def surf(x, z):
+        u = min(1.0, max(0.0, (z - Z0H) / (LAND0 - Z0H)))
+        return Y0H + u * (Y1H - Y0H) - 1.1 * (x / (CEN - .2)) ** 2
+    SLOPE = math.degrees(math.atan2(Y1H - Y0H, LAND0 - Z0H))
+    gx = [-(CEN - .4) + i * 2 * (CEN - .4) / 8 for i in range(9)]; gz = [Z0H - .3 + j * (LAND0 - Z0H + .3) / 6 for j in range(7)]
+    for xa_, xb_ in zip(gx, gx[1:]):                                        # the dark broken core, under the lumps
+        for za_, zb_ in zip(gz, gz[1:]):
+            Hp.add(hull([V(x, y, z) for x in (xa_, xb_) for z in (za_, zb_) for y in (0, surf(x, z) - .35)]), S('concrete', base=.3, up=.1, jit=.05, seed=4))
     Hp.add(at(box((2 * CEN - 1.2, 3.0, .9), 0), (-.4, 1.5, ZT + .5), (0, 0, 2)), TERR(.42))   # torn tread block behind the 3 treads (front z 17.05)
     Hp.add(settle(Hp, at(box((7.2, .55, 1.1), 0), (4.6, 30.0, ZT + 1.0), (-24, -5, -4)), .1), TERR(.46))   # a tread snapped onto it
     MATS = ('plaster', 'terrazzo', 'concrete', 'plaster', 'concrete')
-    for k in range(112):                                                     # rubble lumps, big first, settled one by one
-        r = (2.0, 1.6, 1.25, 1.0, .8, .6, .5)[min(6, k // 16)] * rng.uniform(.8, 1.15)
-        x = rng.uniform(-CEN + .2 + r, CEN - .2 - r); z = rng.uniform(ZT + .3 + .85 * r, LAND0 - r * .4)   # inside the body + HeapBlock
-        lump = at(rock((r, r * .62, r * .85), seed=k + 500, n=12, flat=.4), (x, 30.0, z), (rng.uniform(-18, 18), rng.uniform(0, 360), rng.uniform(-18, 18)))
-        Hp.add(settle(Hp, lump, r * .18), S(MATS[k % 5], base=rng.uniform(.34, .6), up=.2, jit=.06, seed=k))
-    for k in range(7):                                                      # fallen treads on the heap
-        x = rng.uniform(-5, 5); z = rng.uniform(ZT + 1.5, LAND0 - 1.5)
-        t = at(box((rng.uniform(3.5, 6.0), .55, 1.0), .05), (x, 30.0, z), (rng.uniform(-22, 22), rng.uniform(-35, 35), rng.uniform(-14, 14)))
-        Hp.add(settle(Hp, t, .12), TERR(.42 + k * .02, k))
-    from mathutils.bvhtree import BVHTree
-    T = BVHTree.FromPolygons([V(*v) for v in Hp.solid.V], Hp.solid.F)
-    def surf(x, z):
-        h = T.ray_cast(V(x, 40, z), V(0, -1, 0), 80)
-        return h[0].y if h[0] is not None else 0.0
-    for k in range(16):                                                     # broken oak timbers, foot buried in the heap
-        x = rng.uniform(-8.6, 8.6); z = rng.uniform(ZT + 1.2, LAND0 - .8)
-        a = V(x, surf(x, z) - .7, z); L = rng.uniform(3.0, 7.0)
-        d = V(rng.uniform(-1, 1), rng.uniform(1.2, 3.5), rng.uniform(-1.2, .5)).normalized()
-        b = a + d * L; b.x = max(-CEN + .7, min(CEN - .7, b.x)); b.z = max(ZT + .9, min(LAND0 - .3, b.z))   # inside HeapBlock
-        w = rng.uniform(.2, .34)
-        Hp.add(tube([a, b], w, 4, True, True, rot0=math.pi / 4), OAK(rng.uniform(.26, .48), k))
-        Hp.add(at(box((w * 1.2, .5, w * 1.2), 0), b + d * .2, (rng.uniform(-30, 30), rng.uniform(0, 90), rng.uniform(-30, 30))), OAK(.55, k))   # splintered end
+    for k in range(104):                                                     # rubble lumps bedded in the slope, big ones roll to the foot
+        r = (1.9, 1.5, 1.2, 1.0, .8, .6, .5)[min(6, k // 15)] * rng.uniform(.8, 1.15)
+        u = rng.random() ** (1.7 if r > 1.1 else 1.0)
+        z = max(ZT + .3 + .5 * r, Z0H - .2 + u * (LAND0 - Z0H - .3 * r))
+        hw = (CEN - .6) - u * 3.2                                             # the fan: full width at the foot, ~6 at the tear
+        x = rng.uniform(-hw + .8 * r, hw - .8 * r)
+        lump = at(rock((r, r * .62, r * .85), seed=k + 500, n=12, flat=.4), (x, surf(x, z) - r * .62 * rng.uniform(.3, .55), z),
+                  (rng.uniform(-18, 18) - SLOPE * .6, rng.uniform(0, 360), rng.uniform(-18, 18)))
+        Hp.add(lump, S(MATS[k % 5], base=rng.uniform(.34, .6), up=.2, jit=.06, seed=k))
+    for k in range(6):                                                      # fallen treads lying down the slope
+        x = rng.uniform(-5, 5); z = rng.uniform(Z0H + 1.5, LAND0 - 1.5)
+        Hp.add(at(box((rng.uniform(3.5, 5.5), .55, 1.0), .05), (x, surf(x, z) + .05, z), (-SLOPE + rng.uniform(-6, 6), rng.uniform(-25, 25), rng.uniform(-10, 10))), TERR(.42 + k * .02, k))
+    for k, (x, z, yaw, el, L) in enumerate(((-6.4, 18.6, 30, 28, 5.0), (4.8, 19.4, -25, 34, 5.6), (-1.6, 21.2, 12, 30, 4.2),   # oak timbers
+                                            (7.0, 21.8, -35, 38, 3.6), (-3.6, 18.2, -40, 46, 4.0), (2.0, 17.9, 50, 44, 3.4))):
+        a = V(x, surf(x, z) - .25, z)                                       # lower end bedded, running up the slope (25-46 deg)
+        d = V(math.sin(math.radians(yaw)) * math.cos(math.radians(el)), math.sin(math.radians(el)), math.cos(math.radians(yaw)) * math.cos(math.radians(el)))
+        b = a + d * L; b.x = max(-CEN + .7, min(CEN - .7, b.x)); b.z = min(LAND0 - .3, b.z)
+        w = rng.uniform(.24, .34)
+        Hp.add(tube([a, b], w, 4, True, True, rot0=math.pi / 4), OAK(rng.uniform(.26, .4), k))
+        Hp.add(at(box((w * 1.2, .5, w * 1.2), 0), b + d * .2, (rng.uniform(-30, 30), rng.uniform(0, 90), rng.uniform(-30, 30))), OAK(.5, k))   # splintered end
+    for k in range(6):                                                      # a few small lumps spilled past the tape onto the hall floor
+        r = rng.uniform(.3, .55); x = rng.uniform(-5.2, 5.2); z = rng.uniform(FOOT - 3.4, FOOT - 1.6)
+        Hp.add(at(rock((r, r * .55, r * .85), seed=k + 700, n=10, flat=.4), (x, r * .55 * .45, z), (0, rng.uniform(0, 360), 0)), S(MATS[k % 5], base=.5, up=.2, jit=.06, seed=k + 70))
     # the torn landing edge: sheared slab chunks + rebar out of the tear
     for k in range(7):
         x = -CEN + 1.2 + k * (2 * CEN - 2.4) / 6 + rng.uniform(-.4, .4)
@@ -481,13 +492,14 @@ def grand_stair():
         x = rng.uniform(-CEN + 1.2, CEN - 1.2); y0 = LANDY - rng.uniform(.3, 1.1)
         Hp.add(tube([V(x, y0, LAND0 + .3), V(x + rng.uniform(-.5, .5), y0 - rng.uniform(.2, 1.0), LAND0 - rng.uniform(.4, 1.0)),
                      V(x + rng.uniform(-.8, .8), y0 - rng.uniform(1.0, 3.0), LAND0 - rng.uniform(1.0, 2.2))], .06, 4, False, False), S('brick', base=.3, up=.1))
-    # the hanging oak stringer: bolted on at the torn edge (east), its free end down on the heap, 3 tread stubs still on it
-    sx_ = CEN - .7; top = V(sx_, LANDY - .3, LAND0 + .2); zl = LAND0 - 4.6; bot = V(sx_ - .8, surf(sx_ - .8, zl) - .3, zl)
-    Hp.add(tube([top, bot], .38, 4, True, True, flat=(.5, 1.0), rot0=math.pi / 4), OAK(.36))
+    # the hanging oak stringer, readable from the hall: light oak against the dark heap, bolted on at the torn edge on
+    # the west side (the side the hall approach sees past the lift), hanging diagonally down to rest on the heap
+    top = V(-7.4, LANDY - .3, LAND0 + .2); bot = V(-4.4, surf(-4.4, LAND0 - 5.0) + .15, LAND0 - 5.0)
+    Hp.add(tube([top, bot], .46, 4, True, True, flat=(.45, 1.0), rot0=math.pi / 4), OAK(.66))
     for k in range(3):
-        q = top.lerp(bot, .25 + k * .25)
-        Hp.add(at(box((rng.uniform(2.0, 3.4), .35, .95), 0), (q.x - 1.3, q.y + .2, q.z), (-40 + k * 8, 0, rng.uniform(-10, 4))), TERR(.44, k))
-        Hp.add(at(cyl(.08, .5, 5), (q.x + .2, q.y, q.z), (0, 0, 90)), IRON(.4))           # bolts through the stringer
+        q = top.lerp(bot, .22 + k * .25)
+        Hp.add(at(box((rng.uniform(1.8, 2.8), .35, .95), 0), (q.x + 1.2, q.y + .25, q.z), (-30 + k * 8, 0, rng.uniform(-6, 6))), TERR(.5, k))
+        Hp.add(at(cyl(.08, .6, 5), (q.x - .25, q.y, q.z), (0, 0, 90)), IRON(.4))           # bolts through the stringer
     P.solid.merge(Hp.solid)
     # hazard tape across the foot: two iron stakes in weighted bases, two sagging striped bands tied between them
     zt = FOOT - 1.1

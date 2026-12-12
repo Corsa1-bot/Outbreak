@@ -44,8 +44,25 @@ def bulkhead():
     P = Prop('Bulkhead')
     P.add(at(box((1.5, .3, 1.0), .12), (0, -.15, 0)), IRON(.36))
     P.gadd(at(box((1.15, .16, .66), .06), (0, -.36, 0)), 'bulk')
-    P.add(at(box((1.3, .08, .08), 0), (0, -.46, -.4)), IRON(.3)); P.add(at(box((1.3, .08, .08), 0), (0, -.46, .4)), IRON(.3))
-    for x in (-.32, 0, .32): P.add(at(box((.06, .06, .86), 0), (x, -.48, 0)), IRON(.28))
+    for z in (-.38, .38): P.add(at(box((1.3, .2, .1), 0), (0, -.38, z)), IRON(.3))   # guard frame, up against the body
+    for x in (-.62, .62): P.add(at(box((.1, .2, .86), 0), (x, -.38, 0)), IRON(.3))
+    for x in (-.3, 0, .3): P.add(at(box((.06, .06, .7), 0), (x, -.5, 0)), IRON(.28))  # bars end in the frame
+    return P
+
+
+def bulkhead_wall():
+    """the bulkhead as a WALL fixture (user 2026-12-12: the ceiling one hung on walls floated + faced down): back plate on
+    z 0 (bw_build snaps it to the visible wall face), oval cast body, lens (glow 'bulk') facing out along the wall normal,
+    a guard frame round the lens with three bars, a cable gland on top with the conduit elbowing back into the wall"""
+    P = Prop('BulkheadWall')
+    P.add(at(box((1.7, 1.2, .08), .03), (0, 0, -.04)), IRON(.3))                       # back plate
+    P.add(at(box((1.5, 1.0, .32), .12), (0, 0, -.22)), IRON(.36))                       # cast body
+    P.gadd(at(box((1.15, .66, .16), .06), (0, 0, -.4)), 'bulk')                          # lens
+    for y in (-.38, .38): P.add(at(box((1.3, .1, .2), 0), (0, y, -.46)), IRON(.3))      # guard frame
+    for x in (-.62, .62): P.add(at(box((.1, .86, .2), 0), (x, 0, -.46)), IRON(.3))
+    for x in (-.3, 0, .3): P.add(at(box((.06, .7, .06), 0), (x, 0, -.55)), IRON(.28))   # guard bars (vertical, parallel)
+    P.add(at(cyl(.13, .14, 6), (0, .48, -.2)), BRASS(.4))                                # cable gland
+    P.add(tube([V(0, .6, -.2), V(0, .86, -.2), V(0, .98, -.1), V(0, .98, -.02)], .07, 4, False, False), IRON(.26))   # conduit to the wall
     return P
 
 
@@ -87,9 +104,10 @@ def work_light():
     P = Prop('WorkLight')
     P.add(tube([V(0, 0, 0), V(0, -1.8, 0)], .03, 3, False, False), IRON(.25))
     P.add(at(lathe([(.12, 0), (.25, -.15), (.75, -.6), (.8, -.7)], 12), (0, -1.8, 0)), PAINT(.32), True)
+    cy(P, .14, .34, (0, -1.98, 0), IRON(.3), 8)                                              # lamp holder: flex -> shade
     P.gadd(at(sphere(.25, 8, 5), (0, -2.55, 0)), 'amber')
     for k in range(4):
-        t = k * math.pi / 2; arc = [V(math.cos(t) * .7 * math.cos(a), -2.5 - .45 * math.sin(a), math.sin(t) * .7 * math.cos(a)) for a in [math.pi * i / 6 for i in range(7)]]
+        t = k * math.pi / 2; arc = [V(math.cos(t) * .78 * math.cos(a), -2.5 - .45 * math.sin(a), math.sin(t) * .78 * math.cos(a)) for a in [math.pi * i / 6 for i in range(7)]]
         P.add(tube(arc, .03, 3, False, False), IRON(.3))
     return P
 
@@ -186,7 +204,7 @@ def gurney(seed=0, tipped=False):
     P.add(tube([V(W / 2 - .2, 1.0, -L / 2 + .3), V(W / 2 - .2, 1.0, L / 2 - .3)], .05, 4, False, False), STEEL(.5))
     bx(P, (W - .2, .3, L - .2), (0, H + .15, 0), CANV(.56, seed), .1)
     bx(P, (W - .6, .25, 1.4), (0, H + .42, L / 2 - 1.2), CANV(.4, seed + 1), .08)
-    for sx in (-1, 1): P.add(tube([V(sx * W / 2, H + .2, -1.8), V(sx * W / 2, H + .9, -1.6), V(sx * W / 2, H + .9, 1.6), V(sx * W / 2, H + .2, 1.8)], .04, 3, False, False), STEEL(.62))
+    for sx in (-1, 1): P.add(tube([V(sx * W / 2, H + .02, -1.8), V(sx * W / 2, H + .9, -1.6), V(sx * W / 2, H + .9, 1.6), V(sx * W / 2, H + .02, 1.8)], .04, 3, False, False), STEEL(.62))   # rails stand on the frame
     return P
 
 
@@ -237,8 +255,8 @@ def desk(seed=0):
         for k in range(3): bx(P, (1.55, .75, .06), (sx * 2.0, .5 + k * .85, -1.42), OAK(.46, k)); cy(P, .08, .08, (sx * 2.0, .5 + k * .85, -1.48), BRASS(.5), 5, (90, 0, 0))
     bx(P, (2.2, .5, .06), (0, 2.45, -1.42), OAK(.46))
     bx(P, (6.2, .18, 3.1), (0, 2.82, 0), OAK(.5, seed)); P.add(quad(5.0, 2.2, 'y', 2.95, 0, 0), S('hedge', base=.3, up=0))   # blotter .04 over the top (z-fight)
-    for k in range(rng.randint(3, 6)):
-        bx(P, (.85, .02, 1.1), (rng.uniform(-2.4, 2.4), 2.99 + k * .045, rng.uniform(-1, 1)), PAPER(.8, k), 0, (0, rng.uniform(-40, 40), 0))   # sheets .045 apart
+    for k in range(rng.randint(2, 3)):     # side by side on the blotter (2.95), .035 over it: stacked sheets under .03 apart
+        bx(P, (.85, .02, 1.1), (-2.0 + k * 1.2 + rng.uniform(-.1, .1), 2.995, rng.uniform(-.3, .3)), PAPER(.8, k), 0, (0, rng.uniform(-12, 12), 0))   # set off the z-fight nudge cascade (floated)
     bx(P, (1.0, .15, .5), (1.8, 3.0, .9), BRASS(.4)); cy(P, .12, .2, (1.6, 3.1, .9), GLASS(.3), 6)
     return P
 
@@ -250,8 +268,23 @@ def filing_cabinet(seed=0, drawers=4, open_k=-1):
         y = .25 + (k + .5) * 1.15; o = 1.2 if k == open_k else 0
         bx(P, (1.45, 1.0, .08), (0, y, -1.18 - o), PAINT(.44, k))
         bx(P, (.5, .1, .1), (0, y + .2, -1.26 - o), BRASS(.45)); bx(P, (.35, .2, .03), (0, y - .1, -1.23 - o), PAPER(.8))
-        if o: bx(P, (1.35, .8, 1.2), (0, y, -.6 - o + .6), PAINT(.4)); [bx(P, (1.2, .75, .04), (0, y + .1, -1.0 - o + i * .25), PAPER(.78, i), 0) for i in range(4)]
+        if o: bx(P, (1.35, .8, 1.2), (0, y, -1.14 - o + .6), PAINT(.4)); [bx(P, (1.2, .75, .04), (0, y + .1, -1.0 - o + i * .25), PAPER(.78, i), 0) for i in range(4)]
     return P
+
+
+def book(bw, bh, bd):
+    """one shelved book as its seen faces (spine -z, top, two covers; its foot on y 0 and back on the shelf's dark block
+    are never seen): origin = its foot's +x front... back corner line (x 0 = right cover, y 0 = foot), centred in z"""
+    bm = bmesh.new(); z0, z1 = -bd / 2, bd / 2
+    v = {(i, j, k): bm.verts.new((-bw * i, bh * j, (z0, z1)[k])) for i in (0, 1) for j in (0, 1) for k in (0, 1)}
+    for f in (((0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)), ((0, 1, 0), (1, 1, 0), (1, 1, 1), (0, 1, 1)),
+              ((0, 0, 0), (0, 1, 0), (0, 1, 1), (0, 0, 1)), ((1, 0, 0), (1, 0, 1), (1, 1, 1), (1, 1, 0))):
+        bm.faces.new([v[q] for q in f])
+    bm.normal_update()
+    for f in bm.faces:                                     # outward: away from the book's centre
+        c = f.calc_center_median(); m = Vector((-bw / 2, bh / 2, 0))
+        if f.normal.dot(c - m) < 0: f.normal_flip()
+    return bm
 
 
 def bookcase(seed=0, w=6.0, h=9.0, back=False):
@@ -261,21 +294,27 @@ def bookcase(seed=0, w=6.0, h=9.0, back=False):
     for x in (-w / 2, w / 2): bx(P, (.2, h, D), (x, h / 2, -D / 2), OAK(.38))
     bx(P, (w + .5, .45, D + .3), (0, h + .2, -D / 2 - .1), OAK(.48))
     bx(P, (w + .2, .5, D + .1), (0, .25, -D / 2), OAK(.32))
-    ns = 5
+    ns = 5; pitch = (h - .6) / ns; bd = D - .4                     # book depth: spine at z -D + .2, back on the dark block
     for k in range(ns):
-        y = .5 + k * (h - .6) / ns; bx(P, (w - .4, (h - .6) / ns - .25, .1), (0, y + .06 + ((h - .6) / ns - .25) / 2, -.2), OAK(.16))   # dark back of the books
-        y = .5 + k * (h - .6) / ns; bx(P, (w - .2, .12, D - .1), (0, y, -D / 2), OAK(.44))
-        x = -w / 2 + .3
+        y = .5 + k * pitch; bx(P, (w - .4, pitch - .25, .1), (0, y + .06 + (pitch - .25) / 2, -.2), OAK(.16))   # dark back of the books
+        bx(P, (w - .2, .12, D - .1), (0, y, -D / 2), OAK(.44))
+        # books are real blocks standing ON the board (y + .06), backs on the dark block (user 2026-12-12: book tops and
+        # covers floated - they were a spine card + a top card); a leaning one rests its foot on the board and its top
+        # corner on the book before it, never in the air
+        x = -w / 2 + .3; prev = None
         while x < w / 2 - .5:
-            if rng.random() < .12: x += rng.uniform(.4, 1.0); continue
-            bw = rng.uniform(.18, .35); bh = rng.uniform(.9, 1.35); lean = rng.uniform(-6, 6) if rng.random() < .2 else 0
+            if rng.random() < .12: x += rng.uniform(.4, 1.0); prev = None; continue
+            bw = rng.uniform(.18, .35); bh = min(rng.uniform(.9, 1.35), pitch - .3)
             col = rng.choice(['oak', 'paint', 'canvas', 'brick', 'iron'])
             shd = S(col, base=rng.uniform(.25, .55), up=.1, jit=.05, seed=int(x * 7))
-            if lean: bx(P, (bw, bh, D - .4), (x + bw / 2, y + .06 + bh / 2, -D / 2), shd, 0, (0, 0, lean))
-            else:                                   # upright book = spine + top face (the block behind gives the depth)
-                P.add(quad(bw, bh, 'z', -D + .2, x + bw / 2, y + .06 + bh / 2, flip=True), shd)
-                P.add(quad(bw, D - .4, 'y', y + .06 + bh, x + bw / 2, -D / 2), shd)
-            x += bw + .02
+            if prev is not None and rng.random() < .15:              # leans left: foot corner on the board, side on prev's top
+                th = math.radians(rng.uniform(8, 16)); ph = prev[1]
+                px = prev[0] + (bh * math.sin(th) if ph >= bh * math.cos(th) else ph * math.tan(th))
+                if px + bw * math.cos(th) < w / 2 - .3:
+                    P.add(at(at(book(bw, bh, bd), (bw, 0, 0)), (px, y + .06, -D / 2), (0, 0, math.degrees(th))), shd)
+                    x = px + bw * math.cos(th) + .04 + rng.uniform(.2, .6); prev = None; continue
+            P.add(at(book(bw, bh, bd), (x + bw, y + .06, -D / 2)), shd)
+            x += bw + .02; prev = (x - .02, bh)
     if back:                                        # a toppled one shows its back: boarded planks, two battens, a split
         for k in range(int(w / 1.0)): bx(P, (.92, h - .3, .06), (-w / 2 + .5 + k, h / 2, .03), OAK(.26 + .05 * (k % 3), k + seed))
         for y in (1.6, h - 1.6): bx(P, (w - .2, .5, .12), (0, y, .09), OAK(.36))
@@ -384,7 +423,7 @@ def wood_chair(seed=0, fallen=False):
         P.add(at(lathe([(.08, 0), (.09, .1), (.07, .5), (.1, .62), (.07, .75), (.075, 1.7)], 5), (sx * .62, 0, -.6)), od)   # front legs
         P.add(at(lathe([(.08, 0), (.07, 1.7), (.075, 2.0), (.06, 3.5), (.08, 3.6)], 5), (sx * .62, 0, .62)), od)           # back leg + post
         P.add(tube([V(sx * .62, .55, -.6), V(sx * .62, .55, .62)], .045, 4, True, True), od)                                 # side stretchers
-    P.add(tube([V(-.62, .7, 0), V(.62, .7, 0)], .045, 4, True, True), od)                                                    # H cross
+    P.add(tube([V(-.62, .55, 0), V(.62, .55, 0)], .045, 4, True, True), od)                                                  # H cross, into the side stretchers
     P.add(at(cyl(.85, .16, 10, 0, .8), (0, 1.7, 0)), o)                                                                      # dished seat
     bx(P, (1.62, .16, 1.4), (0, 1.78, .12), o, 0)
     P.add(tube([V(-.66, 3.3, .66), V(-.3, 3.42, .74), V(.3, 3.42, .74), V(.66, 3.3, .66)], [.11, .12, .12, .11], 5, True, True, flat=(1.0, 1.9)), o)   # top rail
@@ -464,6 +503,7 @@ def organ():
             bx(P, (.24, .05, .02), (x, 7.2, -.07), IRON(.2), 0)
         bx(P, (n * .62 + .5, .5, 1.4), (cx, 6.4 + h0 + .3, .4), OAK(.4)); bx(P, (.4, h0 + .8, 1.2), (cx - n * .31 - .25, 6.4 + h0 / 2, .4), OAK(.36)); bx(P, (.4, h0 + .8, 1.2), (cx + n * .31 + .25, 6.4 + h0 / 2, .4), OAK(.36))
     bx(P, (6.0, 3.2, 2.0), (0, 1.6, -2.0), OAK(.34)); bx(P, (5.6, .2, 1.0), (0, 3.0, -2.8), PAPER(.85)); bx(P, (5.6, .2, .9), (0, 3.4, -2.5), PAPER(.82))
+    bx(P, (5.8, .9, .2), (0, 3.65, -1.95), OAK(.38))                                                    # stop jamb on the console
     for i in range(10): cy(P, .1, .3, (-2.6 + i * .58, 3.7, -2.2), PAPER(.8) if i % 2 else S('brick', base=.36), 6, (90, 0, 0))
     bx(P, (5.0, .3, 1.2), (0, 2.0, -4.0), OAK(.42)); legs4(P, 4.8, 1.0, 1.9, .12, OAK(.3))
     return P
@@ -520,7 +560,7 @@ def parts_shelf(seed=0):
         while x < W / 2 - .5:
             kind = rng.random(); w_ = rng.uniform(.5, 1.0)
             if kind < .4: cy(P, w_ * .35, w_ * .6, (x + w_ / 2, y + .05, -D / 2), S(rng.choice(['paint', 'steel', 'brass']), base=rng.uniform(.3, .5)), 8)
-            elif kind < .8: bx(P, (w_, rng.uniform(.4, .9), D - .6), (x + w_ / 2, y + .5, -D / 2), CANV(rng.uniform(.38, .55), int(x * 9)), .03)
+            elif kind < .8: hb = rng.uniform(.4, .9); bx(P, (w_, hb, D - .6), (x + w_ / 2, y + .05 + hb / 2 - .01, -D / 2), CANV(rng.uniform(.38, .55), int(x * 9)), .03)   # on the shelf
             x += w_ + .15
     P.add(at(ring_tube(V(0, 0, 0), .45, .12, 10, 4), (1.4, 2.65, -.9)), BRASS(.45))
     return P

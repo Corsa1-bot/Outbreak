@@ -81,24 +81,31 @@ def front_desk_screen():
     P.add(at(box((.6, .2, .4), .03), (3.6, H + .1, -.2)), BRASS(.42))
     for k in range(2): P.add(at(cyl(.1, .18, 6), (3.45 + k * .3, H + .2, -.2)), S('glass', base=.3))
     for k in range(6):
-        P.add(at(box((.55, .012, .8), 0), (rng.uniform(-5, 5), H + .006 + k * .013, rng.uniform(-1, .9)), (0, rng.uniform(0, 180), 0)), PAPER(.85, k))   # closed cards (bw_check)
+        P.add(settle(P, at(box((.55, .012, .8), 0), (rng.uniform(-5, 5), H + 1.0, rng.uniform(-1, .9)), (0, rng.uniform(0, 180), 0)), -(.002 + k * .003), H), PAPER(.85, k))   # closed cards, dropped on the counter / ledger / each other
     return P
 
 
 def bench(seed=0, n=3):
-    """waiting bench: oak slat seat + back on cast-iron scroll ends and arm rests, seat dividers (n seats)"""
+    """waiting bench: oak slat seat + back on cast-iron scroll ends and arm rests, seat dividers (n seats). Support chain
+    (user 2026-12-12: arms floated, back panels crooked): the back leg runs STRAIGHT from the seat rail to the top, the
+    back slats sit on its front face parallel to it; each arm ends in the back post, its oak cap from the front leg to it"""
     P = Prop('Bench%d_s%d' % (n, seed)); L = n * 2.0; rng = random.Random(seed)
+    b0, b1 = V(0, 1.0, .55), V(0, 3.4, 1.0)                      # back post line
+    post_z = lambda y: b0.z + (y - b0.y) * (b1.z - b0.z) / (b1.y - b0.y)
+    tilt = math.degrees(math.atan2(b1.z - b0.z, b1.y - b0.y))
     for k in range(n + 1):
         x = -L / 2 + k * L / n
         # cast end / divider: front leg, back leg sweeping up into the back post, arm rest
         P.add(tube([V(x, -.1, -.9), V(x, .9, -.85), V(x, 1.6, -.7)], .1, 4), IRON(.36), True)
-        P.add(tube([V(x, -.1, .7), V(x, 1.0, .55), V(x, 2.3, .75), V(x, 3.4, 1.0)], .1, 4), IRON(.36), True)
-        P.add(tube([V(x, 1.6, -.7), V(x, 2.3, -.55), V(x, 2.35, .3), V(x, 2.2, .6)], .08, 4), IRON(.4), True)
-        P.add(at(box((.14, .1, .9), .03), (x, 2.4, -.1)), OAK(.55))
+        P.add(tube([V(x, -.1, .7), V(x, 1.0, .55), V(x, 3.4, 1.0)], .1, 4), IRON(.36), True)
+        P.add(tube([V(x, 1.6, -.7), V(x, 2.3, -.55), V(x, 2.35, .3), V(x, 2.25, post_z(2.25) - .02)], .08, 4), IRON(.4), True)
+        za, zb = -.6, post_z(2.4) - .08
+        P.add(at(box((.14, .1, zb - za), .03), (x, 2.42, (za + zb) / 2)), OAK(.55))
     for j in range(5):                                       # seat slats
         P.add(at(box((L + .2, .12, .3), .03), (0, 1.6, -.75 + j * .34)), OAK(.5 + rng.uniform(-.06, .06), j))
-    for j in range(4):                                       # back slats (raked)
-        P.add(at(box((L + .1, .26, .1), .03), (0, 2.1 + j * .38, .62 + j * .1), (-15, 0, 0)), OAK(.48 + rng.uniform(-.05, .05), j + 9))
+    for j in range(4):                                       # back slats, parallel to the posts, on their front face
+        y = 2.1 + j * .38
+        P.add(at(box((L + .1, .26, .1), .03), (0, y, post_z(y) - .12), (tilt, 0, 0)), OAK(.48 + rng.uniform(-.05, .05), j + 9))
     P.add(at(box((L + .3, .14, .14), .03), (0, 1.48, -.3)), IRON(.3))                # stretcher
     return P
 
@@ -179,7 +186,12 @@ def door_boards(w=8.0, h=11.0, seed=0):
             q = V(s * (L / 2 - .4) * math.cos(math.radians(rot)), y + s * (L / 2 - .4) * math.sin(math.radians(rot)), -.3 - k * .02)
             P.add(at(cyl(.05, .04, 5), q, (90, 0, 0)), IRON(.5))
     P.add(at(box((w + 1.4, .3, .3), .04), (0, 4.6, -.5)), IRON(.3))
-    pts = [V(-.6, 4.6, -.55), V(-.3, 4.0, -.6), V(0, 3.7, -.62), V(.3, 4.0, -.6), V(.6, 4.6, -.55)]
+    # the chain: links .24 apart along the sag (each through the next; at .6 apart they hung apart in the air)
+    knots = [V(-.6, 4.6, -.55), V(-.3, 4.0, -.6), V(0, 3.7, -.62), V(.3, 4.0, -.6), V(.6, 4.6, -.55)]
+    pts = []
+    for a, b in zip(knots, knots[1:]):
+        n = max(1, int((b - a).length / .24 + .5)); pts += [a.lerp(b, i / n) for i in range(n)]
+    pts.append(knots[-1])
     for i, p in enumerate(pts):
         P.add(ring_tube(p, .16, .04, 8, 3, 'X' if i % 2 else 'Z'), IRON(.45))
     P.add(at(box((.4, .5, .2), .05), (0, 3.4, -.65)), BRASS(.4))
@@ -224,7 +236,7 @@ def wheelchair(seed=0):
         P.add(ring_tube(V(s * .75, .3, -1.4), .3, .05, 10, 4, 'X'), IRON(.25))
         P.add(tube([V(s * .8, 2.0, -1.2), V(s * .8, .6, -1.4)], .06, 5), OAK(.4))
         P.add(tube([V(s * .8, 1.9, -1.1), V(s * .8, 2.0, .3), V(s * .8, 4.4, .75)], .08, 5), OAK(.45), True)
-        P.add(tube([V(s * .8, 2.8, -1.0), V(s * .8, 2.9, .2)], .07, 5), OAK(.5))
+        P.add(tube([V(s * .8, 1.95, -1.12), V(s * .8, 2.8, -1.0), V(s * .8, 2.9, .44)], .07, 5), OAK(.5))   # arm: front post up, back into the frame
     P.add(at(box((1.6, .12, 1.4), .03), (0, 2.0, -.45)), S('canvas', base=.55))
     P.add(at(box((1.6, 2.0, .1), .03), (0, 3.2, .55), (-14, 0, 0)), S('canvas', base=.5))
     P.add(at(box((1.4, .1, .6), .02), (0, .7, -1.75), (20, 0, 0)), OAK(.4))
@@ -249,7 +261,7 @@ def paper_drift(seed=0, n=18, r=3.0):
     P = Prop('Papers_s%d' % seed); rng = random.Random(seed)
     for k in range(n):
         a = rng.uniform(0, math.tau); d = r * math.sqrt(rng.random())
-        c = (math.cos(a) * d, .02 + k * .003, math.sin(a) * d)
+        c = (math.cos(a) * d, .012 + k * .0008, math.sin(a) * d)               # all within .03 of the floor (no sheet in the air)
         if k % 5 == 0: P.add(at(box((.9, .05, 1.2), 0), c, (rng.uniform(-3, 3), rng.uniform(0, 180), 0)), S('canvas', base=.62, seed=k))
-        else: sheet(P, c, .6, .85, (rng.uniform(-4, 4), rng.uniform(0, 180), rng.uniform(-4, 4)), PAPER(.82 + rng.uniform(-.1, .06), k))
+        else: sheet(P, c, .6, .85, (rng.uniform(-.7, .7), rng.uniform(0, 180), rng.uniform(-.7, .7)), PAPER(.82 + rng.uniform(-.1, .06), k))
     return P

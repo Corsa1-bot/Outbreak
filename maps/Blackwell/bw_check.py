@@ -138,6 +138,24 @@ for wi, path in enumerate(getattr(Z, 'WALKS', [])):
         if n_bad > 6: break
     out.append('WALK%d  end at y %.2f (%d issues)' % (wi, h, n_bad))
 
+# COLUMN: every iron column (bw_hall.column registry) carries something and stands on something (R1.4 / R2.1, user
+# 2026-12-12: the hall + theatre columns stood on the slab edge line, their abacus 1.1 past the edge, 1 under the slab,
+# half the plinth over the drop). Its own static is skipped: up from 4 abacus corners + centre, down from 4 plinth
+# corners, the next surface must be within 0.1 (a beam or slab over the whole abacus, a floor under the whole plinth)
+import bw_hall as _H
+_owner = {}
+for i, it in enumerate(items): _owner.setdefault(it.P.name, i)
+ncol = 0
+for (pn, x, y, z, top) in _H.COLUMNS:
+    oi = _owner.get(pn)
+    if oi is None: continue
+    ncol += 1
+    ups = [cast(Vector((x + dx, top - .1, z + dz)), UP, oi, 4.0) for dx, dz in ((0, 0), (-1.0, -1.0), (-1.0, 1.0), (1.0, -1.0), (1.0, 1.0))]
+    dns = [cast(Vector((x + dx, y + .1, z + dz)), DOWN, oi, 4.0) for dx, dz in ((-.85, -.85), (-.85, .85), (.85, -.85), (.85, .85))]
+    gu = max((h[0] - .1) if h else 9.9 for h in ups); gd = max((h[0] - .1) if h else 9.9 for h in dns)
+    if gu > .1 or gd > .1: out.append('COLUMN %-22s (%.1f, %.1f, %.1f) top gap %.2f, foot gap %.2f' % (pn, x, y, z, gu, gd))
+print('COLUMNS checked', ncol)
+
 # mesh checks: one MeshPart <= 20k tris (Roblox limit, hero budget), props <= 6k (brief), degenerate faces
 seen = set()
 for (i, kind, name, bvh, vs, ps) in objs:

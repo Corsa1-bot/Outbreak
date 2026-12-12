@@ -2,7 +2,7 @@
 # morgue + generator, Sub-Level B. Origin bottom centre, front -Z; wall props back on z 0.
 from bw_kit import *
 from bw_props_a import OAK, IRON, BRASS, STEEL, CANV, PAPER, PAINT, GLASS, bx, cy, legs4
-import math, random
+import math, random, bmesh
 from pro_lib import rock_pts
 
 CONC = lambda b=.5, s=0: S('concrete', base=b, up=.08, jit=.05, seed=s)
@@ -25,6 +25,7 @@ def pipe_run(L=12.0, seed=0, n=3):
     vx = rng.uniform(-L / 3, L / 3)
     P.add(at(ring_tube(V(0, 0, 0), .45, .06, 10, 3), (vx, -2.5, -.4), (0, 0, 0)), S('brass', base=.4))
     cy(P, .06, .8, (vx, -2.5, -.4), IRON(.3), 4)
+    for k in range(3): P.add(tube([V(vx, -2.5, -.4), V(vx + .45 * math.cos(k * 2.09), -2.5, -.4 + .45 * math.sin(k * 2.09))], .04, 3, False, False), S('brass', base=.4))   # wheel spokes
     return P
 
 
@@ -131,20 +132,33 @@ def instrument_trolley(seed=0):
     legs4(P, 2.7, 1.5, 3.3, .05, STEEL(.55), .05); [cy(P, .12, .1, (sx * 1.3, .12, sz * .7), IRON(.25), 6, (90, 0, 0)) for sx in (-1, 1) for sz in (-1, 1)]
     P.add(hull([V(x, 3.38, z) for x in (-1.0, 1.0) for z in (-.5, .5)] + [V(x, 3.6, z) for x in (-.9, .9) for z in (-.45, .45)]), STEEL(.72))
     for k in range(7): bx(P, (.05, .03, .9), (-.8 + k * .26, 3.65, rng.uniform(-.2, .2)), STEEL(.8), 0, (0, rng.uniform(-10, 10), 0))
-    P.add(at(lathe([(0, 0), (.45, .02), (.55, .18)], 8), (.6, 1.3, 0)), STEEL(.7))
+    P.add(at(lathe([(0, 0), (.45, .02), (.55, .18)], 8), (.6, 1.235, 0)), STEEL(.7))
     return P
 
 
 def scrub_sink(n=3):
-    """long glazed scrub trough (wall prop) with knee taps + gooseneck spouts, tiled splashback"""
+    """long glazed scrub trough (wall prop) on iron pedestals, surgeon's wall taps (plate, valve, elbow levers, gooseneck
+    spout), a waste trap per bowl, tiled splashback"""
     P = Prop('ScrubSink%d' % n); L = n * 3.0
     bx(P, (L, 1.6, 2.2), (0, 3.3, -1.1), PAPER(.86), .15); bx(P, (L - .4, 1.0, 1.6), (0, 3.7, -1.1), PAPER(.6))
     for x in (-L / 2 + .5, L / 2 - .5): bx(P, (.5, 2.5, 1.8), (x, 1.25, -1.0), IRON(.34))
     bx(P, (L, 3.0, .1), (0, 5.6, -.05), TILE(.82))
     for k in range(n):
+        # a surgeon's wall tap (user 2026-12-12: the taps were bare bent tubes): chrome base plate on the tiles, a valve body
+        # out of it, two long elbow levers on bosses, a tall gooseneck spout ending in a nozzle over the bowl; under the
+        # trough a waste pipe with a trap back into the wall (the old knee-tap box hung in the air)
         x = -L / 2 + 1.5 + k * 3.0
-        P.add(tube([V(x, 4.6, -.1), V(x, 5.4, -.4), V(x, 5.2, -1.1), V(x, 4.7, -1.2)], .07, 5, False, True), STEEL(.7))
-        bx(P, (.25, .6, .25), (x + .9, 1.6, -2.1), STEEL(.6))
+        bx(P, (1.1, .55, .08), (x, 4.95, -.14), STEEL(.62), .03)                                          # base plate
+        P.add(at(cyl(.13, .34, 8), (x, 4.95, -.16), (-90, 0, 0)), STEEL(.7))                               # valve body
+        P.add(at(cyl(.16, .08, 8), (x, 4.95, -.46), (-90, 0, 0)), STEEL(.6))                               # its front cap
+        P.add(tube([V(x, 5.0, -.36), V(x, 5.62, -.4), V(x, 5.82, -.62), V(x, 5.7, -.9), V(x, 5.4, -1.08)], .065, 6, False, False), STEEL(.74))
+        P.add(at(cyl(.09, .16, 6), (x, 5.28, -1.1)), STEEL(.6))                                             # nozzle
+        for sx in (-1, 1):
+            P.add(at(cyl(.1, .16, 6), (x + sx * .38, 4.95, -.16), (-90, 0, 0)), STEEL(.66))                 # lever boss
+            P.add(tube([V(x + sx * .38, 4.95, -.3), V(x + sx * .5, 4.98, -.55), V(x + sx * .58, 5.02, -.95)], .045, 4, False, False), STEEL(.7))
+            P.add(at(sphere(.08, 6, 4), (x + sx * .58, 5.02, -.97)), PAPER(.9))                              # porcelain lever tip
+        P.add(tube([V(x, 2.55, -1.1), V(x, 1.7, -1.1), V(x, 1.45, -.9), V(x, 1.7, -.6), V(x, 1.75, -.06)], .1, 5, False, False), IRON(.3))   # waste + trap
+        P.add(at(cyl(.18, .1, 6), (x, 1.75, -.005), (-90, 0, 0)), IRON(.34))                                 # wall flange
     return P
 
 
@@ -207,22 +221,29 @@ def security_gate(W=12.0, H=11.0, gap=8.0):
 
 
 def rubble(seed=0, r=4.0, flat=.45):
-    """fallen ceiling + floor rubble mound: plaster slabs, lath strips, bricks, dust"""
+    """fallen ceiling + floor rubble mound: plaster slabs, lath strips, bricks, dust. The core sits on y 0 and every
+    other piece is dropped onto the heap (bw_kit.settle) so it rests where it landed (user 2026-12-12: rubble floated:
+    the core's bottom was at -1.1, so loose() lifted the whole heap and every piece placed for a floor at 0 hung in the air)"""
     P = Prop('Rubble_s%d' % seed); rng = random.Random(seed)
-    P.add(drop_bottom(hull(rock_pts((r * .8, r * flat * .8, r * .65), n=18, seed=seed)), -.2), CONC(.5))
+    core = hull(rock_pts((r * .8, r * flat * .8, r * .65), n=18, seed=seed))
+    core.verts.ensure_lookup_table(); y0 = min(v.co.y for v in core.verts)
+    bmesh.ops.translate(core, vec=V(0, -y0, 0), verts=core.verts)                     # flat on the floor (y 0)
+    P.add(core, CONC(.5))
     for k in range(9):                                       # mixed lumps over the core (one big hull read as a blob)
         a = rng.uniform(0, math.tau); d = rng.uniform(.2, .75) * r; q = rng.uniform(.35, .8) * r * .5
-        h = r * flat * .8 * math.sqrt(max(0.0, 1 - (d / (r * .8)) ** 2))
-        P.add(at(rock((q, q * .6, q * .85), seed=seed * 31 + k, n=12, flat=.4), (math.cos(a) * d, h - q * .25, math.sin(a) * d), (0, rng.uniform(0, 360), 0)),
+        P.add(settle(P, at(rock((q, q * .6, q * .85), seed=seed * 31 + k, n=12, flat=.4), (math.cos(a) * d, 0, math.sin(a) * d), (0, rng.uniform(0, 360), 0)), .08),
               S(('plaster', 'concrete', 'terrazzo')[k % 3], base=rng.uniform(.38, .6), up=.2, jit=.06, seed=k))
-    for k in range(7):
+    for k in range(7):                                       # plaster slabs, tipped as they fell
         a = rng.uniform(0, math.tau); d = rng.uniform(.3, r * .9)
-        bx(P, (rng.uniform(1, 2.8), .25, rng.uniform(.8, 2.0)), (math.cos(a) * d, rng.uniform(.3, r * flat * .9), math.sin(a) * d), S('plaster', base=rng.uniform(.5, .7)), .03, (rng.uniform(-30, 30), rng.uniform(0, 180), rng.uniform(-30, 30)))
-    for k in range(10):
+        P.add(settle(P, at(box((rng.uniform(1, 2.8), .25, rng.uniform(.8, 2.0)), .03), (math.cos(a) * d, 0, math.sin(a) * d), (rng.uniform(-18, 18), rng.uniform(0, 180), rng.uniform(-18, 18))), .05),
+              S('plaster', base=rng.uniform(.5, .7)))
+    for k in range(10):                                      # loose bricks
         a = rng.uniform(0, math.tau); d = rng.uniform(.5, r * 1.1)
-        bx(P, (.7, .35, .35), (math.cos(a) * d, .15, math.sin(a) * d), S('brick', base=rng.uniform(.4, .55)), .03, (0, rng.uniform(0, 180), 0))
-    for k in range(5):
-        a = rng.uniform(0, math.tau); bx(P, (.1, .08, rng.uniform(2, 4)), (math.cos(a) * r * .5, r * flat * .6, math.sin(a) * r * .5), OAK(.4), 0, (rng.uniform(-20, 20), rng.uniform(0, 180), rng.uniform(-15, 15)))
+        P.add(settle(P, at(box((.7, .35, .35), .03), (math.cos(a) * d, 0, math.sin(a) * d), (0, rng.uniform(0, 180), 0)), .04),
+              S('brick', base=rng.uniform(.4, .55)))
+    for k in range(5):                                       # lath strips lying on the heap
+        a = rng.uniform(0, math.tau)
+        P.add(settle(P, at(box((.1, .08, rng.uniform(2, 4)), 0), (math.cos(a) * r * .5, 0, math.sin(a) * r * .5), (rng.uniform(-12, 12), rng.uniform(0, 180), 0)), .03), OAK(.4))
     return P
 
 
@@ -265,8 +286,8 @@ def switchboard(W=12.0):
         for k in range(2):
             gx = x0 + pw / 2 + (k - .5) * 1.8
             P.add(at(cyl(.7, .3, 14), (gx, 8.2, -.85), (90, 0, 0)), BRASS(.45))
-            P.gadd(at(cyl(.58, .05, 14), (gx, 8.2, -1.0), (90, 0, 0)), 'gauge')
-            P.add(at(box((.05, .5, .04), 0), (gx + .1, 8.35, -1.05), (0, 0, rng.uniform(-60, 60))), IRON(.1))
+            P.gadd(at(cyl(.58, .05, 14), (gx, 8.2, -.88), (90, 0, 0)), 'gauge')                       # face in the bezel (it stood .1 proud)
+            P.add(at(box((.05, .5, .04), 0), (gx + .1, 8.35, -.905), (0, 0, rng.uniform(-60, 60))), IRON(.1))
         for k in range(3):                                            # knife switches: base, blades (two thrown open), handle
             sx = x0 + .9 + k * (pw - 1.8) / 2; up = rng.random() < .6
             bx(P, (.9, 1.6, .2), (sx, 5.2, -.8), PAPER(.3))
@@ -276,6 +297,7 @@ def switchboard(W=12.0):
             bx(P, (.6, .2, .3), (sx, 6.6 if up else 5.0, -1.05 if up else -2.0), PAPER(.2))
         for k in range(6): cy(P, .14, .4, (x0 + .6 + k * (pw - 1.2) / 5, 2.6, -.75), PAPER(.85), 6, (90, 0, 0))
     P.add(tube([V(-W / 2, 1.4, -1.3), V(W / 2, 1.4, -1.3)], .07, 5, True, True), BRASS(.55))
+    for x in (-W / 2 + .5, 0, W / 2 - .5): P.add(tube([V(x, 1.4, -1.3), V(x, 1.4, -.5)], .05, 4, True, True), BRASS(.45))   # rail standoffs into the frame
     for k in range(6):
         x = -W / 2 + 1 + k * (W - 2) / 5; P.add(tube([V(x, H, -.6), V(x, H + 1.5, -.5), V(x + rng.uniform(-1, 1), H + 3.0, -.3)], .12, 5, False, False), CANV(.3))
     return P
@@ -322,20 +344,21 @@ def treatment_couch():
             pz, py = z0, 2.62
             P.add(at(at(box((W - .1, .5, ln), .12), (0, .25, ln / 2), (-tilt, 0, 0)), (0, py, pz)), LEATH(.3))
             for sx in (-1, 1): P.add(tube([V(sx * .9, 2.6, pz + .4), V(sx * .9, 2.6 + math.sin(math.radians(tilt)) * 1.0, pz + 1.2)], .05, 4, True, True), BRASS(.45))   # ratchet arms
-            for (u, v) in ((-.6, .6), (.6, .6), (0, 1.3)):
-                q = (0, .51 + v * math.sin(math.radians(tilt)), v * math.cos(math.radians(tilt)))
-                P.add(at(cyl(.07, .04, 5), (u, py + q[1] + .01, pz + q[2])), LEATH(.2))
+            t_ = math.radians(tilt)
+            for (u, v) in ((-.6, .6), (.6, .6), (0, 1.3)):                                             # buttons in the tilted pad top
+                w_ = v - ln / 2; P.add(at(cyl(.07, .04, 5, 0, None, -.01), (u, py + .25 + .25 * math.cos(t_) + w_ * math.sin(t_), pz + ln / 2 - .25 * math.sin(t_) + w_ * math.cos(t_)), (-tilt, 0, 0)), LEATH(.2))   # (the pad turns about its own centre)
             t, d = math.radians(tilt), ln - .45                                                             # bite block ON the head pad
-            P.add(at(at(box((.9, .3, .45), 0), (0, .14, 0), (-tilt, 0, 0)), (0, py + .5 * math.cos(t) + d * math.sin(t), pz - .5 * math.sin(t) + d * math.cos(t))), IRON(.14))
+            w_ = d - ln / 2; ct, st = math.cos(t), math.sin(t)                                              # (the pad turns about its own centre)
+            P.add(at(box((.9, .3, .45), 0), (0, py + .25 + .39 * ct + w_ * st, pz + ln / 2 - .39 * st + w_ * ct), (-tilt, 0, 0)), IRON(.14))
         else:
             P.add(at(box((W - .1, .5, ln), .12), (0, 2.62, zc)), LEATH(.32 + k * .02))
             for u in (-.6, .6):
-                for v in ([-.7, .7] if ln < 3 else [-1.0, 0, 1.0]): P.add(at(cyl(.07, .04, 5), (u, 3.12, zc + v)), LEATH(.2))
+                for v in ([-.7, .7] if ln < 3 else [-1.0, 0, 1.0]): P.add(at(cyl(.07, .04, 5), (u, 2.85, zc + v)), LEATH(.2))   # buttons IN the pad top (2.87; they hung .25 over it)
     bx(P, (W + .02, .08, .5), (0, 2.88, -L / 2 + .45), LEATH(.24), 0)                                       # piping at the foot
     for z in (-2.3, -.1):                                                                                   # straps: flat on the pad, straight down the sides
-        P.add(quad(W + .1, .32, 'y', 3.13, 0, z), CANV(.42))
+        P.add(quad(W + .1, .32, 'y', 2.9, 0, z), CANV(.42))                                                # on the pad top (2.87)
         for sx in (-1, 1):
-            bx(P, (.04, 1.5, .32), (sx * (W / 2 + .07), 2.38, z), CANV(.42), 0)
+            bx(P, (.04, 1.27, .32), (sx * (W / 2 + .07), 2.265, z), CANV(.42), 0)
             bx(P, (.08, .26, .36), (sx * (W / 2 + .1), 1.7, z), BRASS(.55), 0)
             bx(P, (.04, .5, .26), (sx * (W / 2 + .07), 1.35, z), CANV(.38), 0)
     P.add(tube([V(0, 1.6, -L / 2 - .05), V(0, 1.6, -L / 2 - .45)], .05, 4, True, True), IRON(.3))           # tilt crank
@@ -423,9 +446,9 @@ def seal_housing(W=5.0, L=42.0, H=12.9):
     for k in range(n):                                                                                 # hazard band on the lip
         P.add(quad(L / n - .04, .18, 'x', f + .255, -L / 2 + (k + .5) * L / n, 1.0), (BRASS(.95) if k % 2 else IRON(.2)))
     for zc in (-L / 4, L / 4):                                                                         # inspection doors
-        bx(P, (.08, 6.0, 3.0), (f + .22, 5.6, zc), STEEL(.5, 3), .03)
-        bx(P, (.12, .5, .25), (f + .3, 5.6, zc + 1.1), IRON(.3), .02)
-        for y in (3.0, 8.2): bx(P, (.14, .5, .3), (f + .3, y, zc - 1.45), IRON(.28), .02)
+        bx(P, (.08, 6.0, 3.0), (f + .15, 5.6, zc), STEEL(.5, 3), .03)                                   # on the steel face (it stood .06 off)
+        bx(P, (.12, .5, .25), (f + .23, 5.6, zc + 1.1), IRON(.3), .02)
+        for y in (3.0, 8.2): bx(P, (.14, .5, .3), (f + .23, y, zc - 1.45), IRON(.28), .02)
     return P
 
 
@@ -453,7 +476,7 @@ def subb_wheel():
     for sx in (-1, 1):
         for sy in (-1, 1): P.add(at(cyl(.1, .08, 6), (sx * .8, sy * .8, -.2), (90, 0, 0)), IRON(.45))
     bx(P, (1.0, 1.0, .6), (0, 0, -.5), IRON(.34), .06)
-    P.add(at(cyl(.14, .6, 8), (0, 0, -.8), (90, 0, 0)), STEEL(.6))
+    P.add(at(cyl(.14, .6, 8), (0, 0, -1.35), (90, 0, 0)), STEEL(.6))          # spindle: gearbox -> wheel hub (it ran back into the plate)
     rim = [V(math.cos(t) * 1.1, math.sin(t) * 1.1, -1.3) for t in [math.tau * i / 16 for i in range(17)]]
     P.add(tube(rim, .1, 5, False, False), STEEL(.62))
     for k in range(4):
@@ -485,7 +508,7 @@ def drawer_bank(cols=4, rows=3):
         for z in (-.2, -7.3): bx(P, (.2, H + .4, .3), (xs + sx * .08, (H + .4) / 2, z), IRON(.3))
         for y in (.3, H + .1): bx(P, (.16, .3, 7.4), (xs + sx * .06, y, -3.75), IRON(.32))
         for k in range(3): bx(P, (.1, H - .6, 2.0), (xs + sx * .03, (H + .4) / 2, -1.25 - k * 2.5), STEEL(.4, k + 7))
-        P.add(tube([V(xs + sx * .35, H - .4, -.4), V(xs + sx * .35, H - .4, -7.1), V(xs + sx * .35, .9, -7.1)], .14, 6, True, True), STEEL(.6))
+        P.add(tube([V(xs + sx * .3, H - .4, -.4), V(xs + sx * .3, H - .4, -7.1), V(xs + sx * .3, .9, -7.1)], .14, 6, True, True), STEEL(.6))   # clipped to the frame
     for i in range(cols):
         for j in range(rows):
             x = -W / 2 + (i + .5) * w; y = .5 + (j + .5) * h; out = (i == 1 and j == 0)
@@ -514,7 +537,8 @@ def morgue_scale():
     bx(P, (.15, 6.6, .15), (W / 2 + 1.2, 3.3, -2.0), STEEL(.55)); bx(P, (1.2, .15, .15), (W / 2 + .7, 6.5, -2.0), STEEL(.55))
     bx(P, (1.9, .1, 1.0), (W / 2 + .95, .05, -2.0), STEEL(.4))      # foot plate under post + pan (rest check)
     P.add(at(cyl(.5, .2, 12), (W / 2 + .2, 5.6, -2.0), (90, 0, 0)), BRASS(.5)); P.add(at(lathe([(0, 0), (.7, .05), (.8, .25)], 10), (W / 2 + .2, 4.3, -2.0)), STEEL(.7))
-    for k in range(3): P.add(tube([V(W / 2 + .2, 5.1, -2.0), V(W / 2 + .2 + math.cos(k * 2.1) * .7, 4.5, -2.0 + math.sin(k * 2.1) * .7)], .02, 3, False, False), STEEL(.5))
+    cy(P, .04, .4, (W / 2 + .2, 6.08, -2.0), STEEL(.5), 4)                                              # hanger rod: arm -> dial
+    for k in range(3): P.add(tube([V(W / 2 + .2, 5.15, -2.0), V(W / 2 + .2 + math.cos(k * 2.1) * .76, 4.5, -2.0 + math.sin(k * 2.1) * .76)], .02, 3, False, False), STEEL(.5))
     return P
 
 

@@ -13,14 +13,12 @@ local KINDS = { "Walker", "Walker", "Walker", "Runner", "Runner", "Walker" }
 local RUNS = 1 -- each preset this many times (0 watchdog relocations over 3 runs = a nav fix passes)
 
 local PRESETS = {
-	-- Blackwell (Map 2), coordinates from maps/Blackwell/bw_map.py WALKS. 2026-12-11 rework (no Floor 2, west stair gone):
-	-- the kept raised parts (grand stair landing: centre + west flight; theatre gallery: two pit stairs), the collapsed east
-	-- flight (LandingEast: the player stands on the landing right over BrokenStairBlock - nobody may stall under it), the
-	-- grand descent both ways. #568 baseline for the descent: up 6/6 median 6.8 s, down 6/6 9.1 s.
+	-- Blackwell (Map 2), coordinates from maps/Blackwell/bw_map.py WALKS. 2026-12-11 rework (no Floor 2, west stair gone);
+	-- 2026-12-12 the grand stair is ONE collapsed flight (HeapBlock): the landing is out of reach, so LandingSealed must
+	-- read 0/6 (a zombie that gets up = the heap is climbable). Theatre gallery (two pit stairs), the grand descent both
+	-- ways. #568 baseline for the descent: up 6/6 median 6.8 s, down 6/6 9.1 s.
 	Blackwell = {
-		{ name = "LandingUp", player = Vector3.new(-6, 9, 30), from = Vector3.new(0, 1, -14), reached = function(y) return y > 7 end },
-		{ name = "LandingDown", player = Vector3.new(0, 1, -14), from = Vector3.new(-4, 9, 30), reached = function(y) return y < 4.5 end },
-		{ name = "LandingEast", player = Vector3.new(16, 9, 27.5), from = Vector3.new(18, 1, 2), reached = function(y) return y > 7 end },
+		{ name = "LandingSealed", player = Vector3.new(0, 9, 30), from = Vector3.new(0, 1, -14), reached = function(y) return y > 7 end },
 		{ name = "GalleryUp", player = Vector3.new(-30, 17, 66), from = Vector3.new(0, 1, 54), reached = function(y) return y > 15 end },
 		{ name = "GalleryDown", player = Vector3.new(0, 1, 54), from = Vector3.new(-30, 17, 70), reached = function(y) return y < 4.5 end },
 		{ name = "DescentUp", player = Vector3.new(79, 1, 40), from = Vector3.new(79, -17, 88), reached = function(y) return y > 1.5 end },

@@ -64,7 +64,7 @@ def arch_items():
     p = H.wp('E', a, 0, .4); it.append(wall(grand_arch(W, Hh, 13.6, 1), (p.x, p.y, p.z), 'E', 'grand arch, hall face'))
     it.append(W_(grand_arch(W, Hh, PN.H1, 2), 'loggia', 'W', a, 0, .09, 'grand arch, loggia face'))
     for side, z in ((-1, a + W / 2 - .05), (1, a - W / 2 + .05)):                                  # hinge at each jamb, gate shut
-        leaf = gate_leaf(W / 2 - .1, Hh - .2, 1, 7 + side)
+        leaf = gate_leaf(W / 2 - .1, Hh - .3, 1, 7 + side)           # spear tips (h + .25) .05 under the head (R3.3)
         leaf.name = 'GrandGate_%s' % ('L' if side < 0 else 'R')
         it.append(Item(leaf, 'door', (35.0, 0, z), (0, 90 if side < 0 else -90, 0), 'garden gate leaf (Z2 door hook)'))
     for x in (31.0, 41.0):                                                                         # a lantern each side
@@ -73,15 +73,16 @@ def arch_items():
 
 
 # ------------------------------------------------------------------ wing portals
-def portal(W=8.0, Hh=9.5, cap=99.0, seed=0):
+def portal(W=8.0, Hh=9.5, cap=99.0, seed=0, gap=.8):
     """stone frame round a wing door: plinths, flat pilasters, a lintel with a keystone; a caged lamp sits above"""
     P = Prop('WingPortal_%d' % int(min(cap, 99))); pw = 1.1; top = min(Hh + 1.6, cap - .3)
     for sx in (-1, 1):
-        x = sx * (W / 2 + .72 + pw / 2)                         # clear of the shell's door architrave (jamb to W/2 + .7)
+        x = sx * (W / 2 + gap + pw / 2)                         # clear of the shell's door architrave (jamb to W/2 + .7; at + .72
+        # the rec / loggia frames read 5% inside it in the exporter clip check, 2026-12-12)
         _b(P, (pw + .1, 1.0, .7), (x + sx * .05, .5, -.35), STONE(.48, seed))
         _b(P, (pw, Hh - 1.0, .5), (x, 1.0 + (Hh - 1.0) / 2, -.25), STONE(.6, seed + 1), .06)
-        for y in (3.0, 6.0): _b(P, (pw + .08, .12, .56), (x, y, -.28), STONE(.5))                  # banding
-    _b(P, (W + 2 * (.72 + pw) + .3, top - Hh, .7), (0, Hh + (top - Hh) / 2, -.35), STONE(.62, seed + 2), .06)
+        for y in (3.0, 6.0): _b(P, (pw + .08, .12, .56), (x + sx * .04, y, -.28), STONE(.5))       # banding (flush with the inner edge: it reached .02 into the architrave)
+    _b(P, (W + 2 * (gap + pw) + .3, top - Hh, .7), (0, Hh + (top - Hh) / 2, -.35), STONE(.62, seed + 2), .06)
     _b(P, (1.0, top - Hh + .3, .9), (0, Hh + (top - Hh) / 2 - .1, -.45), STONE(.72))                # keystone
     return P
 
@@ -115,12 +116,12 @@ def portal_items():
                 hw = {'x': ('N' if z > 0 else 'S'), 'z': ('E' if x > 0 else 'W')}[ax]
                 if hw in ('E', 'W'):                                        # the N doors sit by the return flights: lamp only
                     p = H.wp(hw, a, yy + .0, .4); it.append(wall(portal(w, hh, 99), (p.x, p.y, p.z), hw, 'wing portal'))
-                q = H.wp(hw, a, yy + hh + 2.4, .5); it.append(wall(A.bulkhead(), (q.x, q.y, q.z), hw))
+                q = H.wp(hw, a, yy + hh + 2.4, .5); it.append(wall(A.bulkhead_wall(), (q.x, q.y, q.z), hw))
                 BZ.LIGHTS.append(('bulk', (q.x, q.y - .6, q.z)))
             else:
-                it.append(BZ.W(portal(w, hh, cap), r[0], wl, a, yy, .02, 'wing portal'))
+                it.append(BZ.W(portal(w, hh, cap, gap=.72 if r[0] == 'descent' else .8), r[0], wl, a, yy, .02, 'wing portal'))   # (descent: .8 put a plinth over the stair drop)
                 if cap > hh + 3.4:
-                    it.append(BZ.W(A.bulkhead(), r[0], wl, a, yy + hh + 2.2, .02))
+                    it.append(BZ.W(A.bulkhead_wall(), r[0], wl, a, yy + hh + 2.2, .02))
                     p = BZ.onw(r[0], wl, a, yy + hh + 1.6, .6); BZ.LIGHTS.append(('bulk', p))
     return it
 
@@ -141,13 +142,13 @@ def descent_items():
     it.append(static(Hz))
     for k in range(4):
         z = 56 + k * 9; y = 0.0 - (z - 51) * .5 + 8.5
-        it.append(BZ_W(A.bulkhead(), 'descent', 'E', z, y - BS, .02)); LIGHTS_add(('bulk', (84.4, y - .6, z)))
+        it.append(BZ_W(A.bulkhead_wall(), 'descent', 'E', z, y - BS, .02)); LIGHTS_add(('bulk', (84.4, y - .6, z)))
     it.append(hang(A.pendant_globe(6.0), ((x0 + x1) / 2, 14.0 - .1, 70.0))); LIGHTS_add(('pendant', ((x0 + x1) / 2, 7.4, 70.0)))
     it.append(hang(A.pendant_globe(4.0), ((x0 + x1) / 2, 14.0 - .1, 90.0))); LIGHTS_add(('pendant', ((x0 + x1) / 2, 9.4, 90.0)))
     it.append(hang(Bp.pipe_run(40, 33, 2), (73.8, 13.4, 72), 90))
     for (z, w_) in ((95.0, 'N'),):                                                               # lamp over the foot's door
         it.append(BZ_W(A.work_light(), 'descent', w_, 79.0, 12.0 - BS - 2.0, .02)) if False else None
-    it.append(BZ_W(A.bulkhead(), 'descent', 'W', 90.0, 10.6, .2)); LIGHTS_add(('amber', (73.6, BS + 10.0, 90.0)))
+    it.append(BZ_W(A.bulkhead_wall(), 'descent', 'W', 90.0, 10.6, .2)); LIGHTS_add(('amber', (73.6, BS + 10.0, 90.0)))
     return it
 
 

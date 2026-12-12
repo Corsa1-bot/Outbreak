@@ -764,13 +764,121 @@ if run('zfight') and CFG.get('zfight'):
     for k, c in sorted(ZCLASS.items(), key=lambda kv: -kv[1]): log('zfight class %-40s %d' % (k, c))
     log('zfight', len(HITS['zfight']), 'from', ntri, 'faces;', hidden, 'hidden pairs skipped')
 
+# ================================================================== assembly (dawn-build R2.1): every piece held
+# A prop's mesh islands (its primitives) form a contact graph: two islands touch when their surfaces intersect or a
+# sample point (vertex, edge middle, face centre) of one lies within assembly_tol of the other. Each connected group of
+# pieces must touch the world (floor, wall, ceiling, a neighbour prop) the same way. A group touching neither = a
+# floating piece (bench arm short of the back post, book top over the books, rubble lumps in the air, balls off the bowl).
+def _islands_of(vs, ts):
+    par = list(range(len(vs)))
+    def f(a):
+        while par[a] != a: par[a] = par[par[a]]; a = par[a]
+        return a
+    for t in ts:
+        ra = f(t[0]); par[f(t[1])] = ra; par[f(t[2])] = ra
+    g = defaultdict(list)
+    for t in ts: g[f(t[0])].append(t)
+    out = []
+    for tl in g.values():
+        idx = sorted({i for t in tl for i in t}); m = {i: k for k, i in enumerate(idx)}
+        pv = [vs[i] for i in idx]; pt = [(m[a], m[b], m[c]) for a, b, c in tl]
+        S = list(pv) + [(pv[a] + pv[b] + pv[c]) / 3 for a, b, c in pt] + [(pv[a] + pv[b]) / 2 for a, b, c in pt] + [(pv[b] + pv[c]) / 2 for a, b, c in pt]
+        S = S[::max(1, len(S) // 400)]
+        lo = Vector((min(v.x for v in pv), min(v.y for v in pv), min(v.z for v in pv))); hi = Vector((max(v.x for v in pv), max(v.y for v in pv), max(v.z for v in pv)))
+        out.append(dict(bvh=BVHTree.FromPolygons(pv, pt, all_triangles=True), S=S, lo=lo, hi=hi))
+    return out
+def _near(a, b, tol):
+    return all(a['lo'][k] - tol <= b['hi'][k] and b['lo'][k] - tol <= a['hi'][k] for k in range(3))
+_AX = [Vector(v) for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+def _enclosed(bvh, p, reach):
+    # p inside y's shell even when the shell is open on one side (a spear tip cone over its bar, a lamp shade over its
+    # bulb, a cap on a post): 5 of 6 axis rays meet it
+    return sum(1 for d in _AX if bvh.ray_cast(p, d, reach)[0] is not None) >= 5
+def _touch(a, b, tol):
+    if not _near(a, b, tol): return False
+    if a['bvh'].overlap(b['bvh']): return True
+    for (x, y) in ((a, b), (b, a)):
+        inb = [p for p in x['S'] if y['lo'].x - tol <= p.x <= y['hi'].x + tol and y['lo'].y - tol <= p.y <= y['hi'].y + tol and y['lo'].z - tol <= p.z <= y['hi'].z + tol]
+        for p in inb:
+            if y['bvh'].find_nearest(p, tol)[0] is not None: return True
+        reach = (y['hi'] - y['lo']).length
+        for p in inb[::max(1, len(inb) // 24)]:
+            if _enclosed(y['bvh'], p, reach): return True
+    return False
+_IBVH = {}
+def _inst_isl(it):
+    if it.id not in _IBVH:
+        _IBVH[it.id] = dict(bvh=BVHTree.FromPolygons(it.verts, it.tris, all_triangles=True), S=[], lo=it.lo, hi=it.hi)
+    return _IBVH[it.id]
+if run('assembly') and CFG.get('assembly'):
+    TOL = CFG.get('assembly_tol', .05); skip_a = rx(CFG.get('assembly_skip'))
+    KITC = {}; NFLOAT = defaultdict(int)
+    for it in INST:
+        if it.static or skip_a(it.name) or len(it.tris) > 20000: continue
+        isl = _islands_of(it.verts, it.tris)
+        mounted = is_hanging(it.name) or is_wall_item(it.name)                # fixtures: the whole body must touch its wall / ceiling
+        if len(isl) < 2 and not mounted: continue
+        n = len(isl); par = list(range(n))
+        def f(a):
+            while par[a] != a: par[a] = par[par[a]]; a = par[a]
+            return a
+        for i in range(n):
+            for j in range(i + 1, n):
+                if f(i) != f(j) and _touch(isl[i], isl[j], TOL): par[f(j)] = f(i)
+        comps = defaultdict(list)
+        for i in range(n): comps[f(i)].append(i)
+        if len(comps) < 2 and not mounted: continue                              # one held-together body on a floor: contact's job
+        nb = [o for o in INST if o.id != it.id and all(o.lo[k] - TOL <= it.hi[k] and it.lo[k] - TOL <= o.hi[k] for k in range(3))]
+        for c in comps.values():
+            if any(_touch(isl[i], _inst_isl(o), TOL) for i in c for o in nb if _near(isl[i], _inst_isl(o), TOL)): continue
+            lo = isl[c[0]]['lo']; NFLOAT[it.name] += 1
+            if NFLOAT[it.name] <= 3:
+                hit('assembly', '%s: %d piece(s) touching nothing (%.1f x %.1f x %.1f)' % (it.name, len(c), *(isl[c[0]]['hi'] - lo)), lo, group=it.group)
+    for k, v in sorted(NFLOAT.items(), key=lambda kv: -kv[1]): log('assembly %-32s %d floating groups' % (k, v))
+    log('assembly', len(HITS['assembly']), 'hits,', sum(NFLOAT.values()), 'floating groups in', len(NFLOAT), 'props')
+
+# ================================================================== undersides (R3.1): closed from below
+# For every shelter prop (colonnade, gazebo, porch): eye points on its floor under its roof look up at points just over
+# the roof inside its footprint. Each sight line must meet a FRONT face (normal toward the eye) before it gets there: no
+# sky through a slit, no back face of a one-sided roof cone, no open beam end.
+if run('undersides') and CFG.get('shelters'):
+    is_sh = rx(CFG['shelters'])
+    for it in INST:
+        if not is_sh(it.name): continue
+        me = _inst_isl(it); top = it.hi.y + .5; bad = 0; tot = 0; ex = None; exs = []
+        gx = [it.lo.x + (it.hi.x - it.lo.x) * (k + .5) / 8 for k in range(8)]; gz = [it.lo.z + (it.hi.z - it.lo.z) * (k + .5) / 8 for k in range(8)]
+        tg = []; eyes = []
+        for x in gx:
+            for z in gz:
+                hd = me['bvh'].ray_cast(Vector((x, top, z)), Vector((0, -1, 0)), top - it.lo.y + 1)
+                if hd[0] is None: continue
+                tg.append(Vector((x, top, z)))
+                fl = ray(BV_ALL, OWN_ALL, (x, it.lo.y + 3.0, z), (0, -1, 0), 6.0)
+                if fl:
+                    e = fl[0] + Vector((0, 5.0, 0)); up = me['bvh'].ray_cast(e, Vector((0, 1, 0)), 40)
+                    # (an eye inside a solid - a grid point in a column - is no player view: every look from it hits that
+                    # solid's back faces; skip it)
+                    ins = any((lambda h: h is not None and h[1].dot(Vector(dv)) > 0)(ray(BV_ALL, OWN_ALL, e, dv, 2.0)) for dv in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1)))
+                    if up[0] is not None and up[0].y - e.y > .5 and not ins: eyes.append(e)
+        for e in eyes[::max(1, len(eyes) // 12)]:
+            for t in tg:
+                d = t - e
+                if d.y < .3 * d.length: continue                                 # 17 deg+ up only (flat looks out of the open sides)
+                tot += 1; r = ray(BV_ALL, OWN_ALL, e, d, d.length)
+                if r is None or r[1].dot(d) > 0:
+                    bad += 1; ex = ex or ((r[0] if r else t), 'sky' if r is None else 'back face of %s' % INST[r[2]].name)
+                    if r is not None: exs.append((round(r[0].x, 1), round(r[0].y, 1), round(r[0].z, 1)))
+        if bad: hit('undersides', '%s: %d of %d up-looks see %s (hits %s)' % (it.name, bad, tot, ex[1], sorted(set(exs))[:8]), ex[0], group=it.group)
+        else: log('undersides %s: %d up-looks closed' % (it.name, tot))
+    log('undersides', len(HITS['undersides']))
+
 # ------------------------------------------------------------------ report
 OUT = os.path.abspath(A.out or os.path.join(MAPDIR, 'preship'))
 os.makedirs(OUT, exist_ok=True)
 total = sum(len(v) for v in HITS.values())
 lines = ['# Pre-ship gate: %s' % CFG.get('name', os.path.basename(MAPDIR)), '',
          'Verdict: **%s** (%d hits). Coordinates are Roblox studs.' % ('PASS' if total == 0 else 'FAIL', total), '']
-NAMES = ['contact', 'wall_flush', 'overlap', 'closure', 'fence_cover', 'walkway', 'wedge', 'joins', 'glass', 'panels', 'night', 'windows', 'wallbuys', 'decals', 'facing', 'zfight']
+NAMES = ['contact', 'wall_flush', 'overlap', 'closure', 'fence_cover', 'walkway', 'wedge', 'joins', 'glass', 'panels', 'night', 'windows', 'wallbuys', 'decals', 'facing', 'zfight', 'assembly', 'undersides']
 for n in NAMES:
     if not run(n): continue
     lines.append('## %s: %d' % (n, len(HITS[n])))

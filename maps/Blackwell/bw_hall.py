@@ -37,6 +37,7 @@ WINDOWS = [('S', -21.0, 6.0, 3.0, 11.5), ('S', -11.0, 6.0, 3.0, 11.5), ('S', 11.
 PL = lambda b=.6, s=0: S('plaster', base=b, up=.06, jit=.03, seed=s)
 OAK = lambda b=.42, s=0: S('oak', base=b, up=.15, jit=.04, seed=s)
 IRON = lambda b=.38, s=0: S('iron', base=b, up=.2, jit=.04, seed=s)
+BRASS = lambda b=.6, s=0: S('brass', base=b, up=.2, jit=.04, seed=s)
 TERR = lambda b=.5, s=0: S('terrazzo', base=b, up=.1, jit=.02, seed=s)
 
 
@@ -284,17 +285,27 @@ def hall_slabs():
             P.add(quad(x1 - x0, z1 - z0, 'y', fy + .005, (x0 + x1) / 2, (z0 + z1) / 2), S('lino' if fy < 20 else 'concrete', base=.44, up=0, jit=0))
         for (a, b) in _well_edges(fy):
             _edge(P, a, b, fy)
-        # soffit beams under the galleries (every 8 studs across the arms)
+        # edge girders over the columns (front arm + both side arms), then the soffit beams up to them (every 8 studs)
+        girder(P, (-WELL - GD, ARM_Z), (WELL + GD, ARM_Z), fy, (0, 1))
+        for s in (-1, 1): girder(P, (s * WELL, ARM_Z), (s * WELL, FOOT), fy, (-s, 0))
         for z in range(int(ARM_Z) + 6, int(FOOT), 8):
             for s in (-1, 1):
-                P.add(at(box((HX - WELL, 1.0, .9), 0), (s * (HX + WELL) / 2, fy - SL - .5, z)), PL(.6))
+                P.add(at(box((HX - WELL - GD, 1.0, .9), 0), (s * (HX + WELL + GD) / 2, fy - SL - .5, z)), PL(.6))
         for x in range(-28, 29, 8):
-            P.add(at(box((.9, 1.0, ARM_Z - ZF), 0), (x, fy - SL - .5, (ARM_Z + ZF) / 2)), PL(.6))
-    # cast-iron columns under the well corners of the arms (Floor 1 + Floor 2)
+            z1_ = ARM_Z - GD if abs(x) < WELL + GD + .5 else ARM_Z
+            P.add(at(box((.9, 1.0, z1_ - ZF), 0), (x, fy - SL - .5, (z1_ + ZF) / 2)), PL(.6))
+    return P
+
+
+def hall_columns():
+    """cast-iron columns under the well corners of the arms (Floor 1 + Floor 2), each centred under its edge girder
+    (2026-12-12: they stood on the slab edge line, half the plinth over the well, the abacus 1.1 past the edge and 1 under
+    the slab). Their own static, so bw_check's COLUMN gate can test what is over + under each one"""
+    P = Prop('HallColumns')
     for fy0, fy1 in ((0, F2 - SL - 1), (F2, F3 - SL - 1)):
         for s in (-1, 1):
-            for z in (ARM_Z, -1.0):
-                column(P, (s * WELL, fy0, z), fy1 - fy0)
+            column(P, (s * (WELL + GD / 2), fy0, ARM_Z - GD / 2), fy1 - fy0)
+            column(P, (s * (WELL + GD / 2), fy0, -1.0), fy1 - fy0)
     return P
 
 
@@ -304,12 +315,11 @@ def _well_edges(fy):
     e = [((-WELL, ARM_Z), (WELL, ARM_Z)), ((-WELL, ARM_Z), (-WELL, FOOT)), ((WELL, ARM_Z), (WELL, FOOT))]
     if fy >= F3:
         return e + [((-RET[1], FOOT), (-WELL, FOOT)), ((WELL, FOOT), (RET[1], FOOT)), ((-RET[1], FOOT), (-RET[1], ZB)), ((RET[1], FOOT), (RET[1], ZB))]
-    # Floor 2: the west return flight no longer arrives (it runs down from the landing now): a rail closes its old top; the
-    # east one hangs broken from the slab edge (collapsed_flight)
-    return e + [((-RET[1], FOOT), (-WELL, FOOT)), ((-RET[1], LAND0), (-RET[1], ZB)), ((RET[1], LAND0), (RET[1], ZB))]
+    # Floor 2: no return flights any more (one stairway, 2026-12-12): rails close both of their old tops + the slab edges
+    return e + [((-RET[1], FOOT), (-WELL, FOOT)), ((WELL, FOOT), (RET[1], FOOT)), ((-RET[1], FOOT), (-RET[1], ZB)), ((RET[1], FOOT), (RET[1], ZB))]
 
 
-def _edge(P, a, b, fy, gap=None, fascia=True, cheap=False):
+def _edge(P, a, b, fy, gap=None, fascia=True, cheap=False, newels=(True, True)):
     a, b = V(a[0], fy, a[1]), V(b[0], fy, b[1]); d = b - a; L = d.length; d.normalize(); n = V(-d.z, 0, d.x)
     def strip(prof, sh):            # profile [(out, y)] swept along the edge, both sides out (it is a free edge)
         bm = bmesh.new(); rows = []
@@ -328,13 +338,27 @@ def _edge(P, a, b, fy, gap=None, fascia=True, cheap=False):
         q = a.lerp(b, k / nb) + V(0, .5, 0)
         if fy < F3 and not cheap: P.add(at(lathe([(.12, 0), (.17, .9), (.07, 1.8), (.12, 2.6), (0, 2.85)], 4, rot0=math.pi / 4), q), IRON(.42))
         else: P.add(drop_bottom(at(box((.16, 2.85, .16), 0), q + V(0, 1.42, 0)), q.y + .02), IRON(.4))
-    for q in (a, b):
+    for q in [q for q, on in zip((a, b), newels) if on]:                # (one newel per corner: two would z-fight)
         P.add(at(box((.8, 4.0, .8), .06), q + V(0, 2.0, 0)), OAK(.4)); P.add(at(box((1.0, .3, 1.0), .06), q + V(0, 4.1, 0)), OAK(.55))
+
+
+GD = 2.2                               # edge girder depth (= the column abacus): columns stand centred under it
+COLUMNS = []                           # (prop name, x, base y, z, top y): bw_check COLUMN gate
+
+
+def girder(P, a, b, fy, out):
+    """the plastered girder that carries a gallery's free edge over its columns: under the slab (fy - SL - 1 .. fy - SL),
+    its outer face on the edge line a-b, GD deep into the slab side (out = the unit (x, z) pointing over the drop)"""
+    (ax, az), (bx_, bz), (ox, oz) = a, b, out
+    cx, cz = (ax + bx_) / 2 - ox * GD / 2, (az + bz) / 2 - oz * GD / 2
+    sx, sz = (abs(bx_ - ax) or GD), (abs(bz - az) or GD)
+    P.add(at(box((sx, 1.0, sz), 0), (cx, fy - SL - .5, cz)), PL(.6))
 
 
 def column(P, base, h):
     """cast-iron column: square plinth, round base, fluted shaft (12-sided), bell capital, square abacus"""
     x, y, z = base
+    COLUMNS.append((P.name, x, y, z, y + h))
     P.add(at(box((1.8, .8, 1.8), .06), (x, y + .4, z)), IRON(.34))
     P.add(at(lathe([(.9, 0), (.9, .2), (.72, .45), (.62, .6), (0, .6)], 10), (x, y + .8, z)), IRON(.44), True)
     P.add(at(cyl(.55, h - 3.2, 12, 0, .48), (x, y + 1.4, z)), IRON(.4), True)
@@ -389,18 +413,105 @@ def _flight(P, x0, x1, za, zb, ya, yb, n, rail_sides=(-1, 1), solid=True, inset=
 
 
 def grand_stair():
-    """2026-12-11 rework (no playable Floor 2): the centre flight climbs to the half landing (a kept raised part: the
-    landing perk + a fuse spot), and a second 12-wide flight on the west side (the old west return flight's footprint,
-    now running down to the hall floor) keeps 2 boss-wide ways onto it. The east return flight collapsed
-    (collapsed_flight): nobody gets above the landing."""
-    P = Prop('GrandStair')
-    _flight(P, -CEN, CEN, FOOT, LAND0, 0, LANDY, 12, inset=.5, panel_sides=())
-    # half landing (full width, solid), terrazzo top, rails on both open sides (drop to the floor beside it)
+    """ONE stairway (user 2026-12-12: "just the stairs need blocking and as 1 stairway not 2 it looks bad"; concept A):
+    the centre flight from the hall floor toward the half landing under the arched window, collapsed by the crash. The
+    bottom 3 treads stand (rails, newels), a torn tread block behind them, then a heap of mixed rubble lumps, fallen
+    terrazzo treads and broken oak timbers up to the landing's torn front; an oak stringer hangs from the torn edge with
+    rebar at the tear; hazard tape on two stakes across the foot. The landing stays as a balcony (balustrade on all its
+    open edges, oak dado on its front); nobody gets up (BuildBlackwell HeapBlock). Every heap piece sits on ONE analytic slope
+    (a fan, no stacking). The return flights are gone (their floor is open hall floor)."""
+    P = Prop('GrandStair'); rng = random.Random(44)
+    ZT = FOOT + 3; YT = 3 * LANDY / 12                                    # the 3 intact treads end at z 17, top 2
+    _flight(P, -CEN, CEN, FOOT, ZT, 0, YT, 3, inset=.5, panel_sides=(-1, 1))
+    # half landing (full width, solid), terrazzo top, balustrade on its sides + its front beside the tear
     P.add(at(box((2 * RET[1], LANDY, ZB - LAND0), 0), (0, LANDY / 2, (LAND0 + ZB) / 2)), PL(.52))
     P.add(quad(2 * RET[1], ZB - LAND0, 'y', LANDY + .01, 0, (LAND0 + ZB) / 2), TERR(.5))
     for s in (-1, 1):
-        _edge(P, (s * RET[1], LAND0), (s * RET[1], ZB - .1), LANDY, fascia=False)
-    _flight(P, -RET[1], -RET[0], FOOT, LAND0, 0, LANDY, 12, inset=.4, panel_sides=(-1,))
+        _edge(P, (s * RET[1], LAND0 + .1), (s * RET[1], ZB - .1), LANDY, fascia=False)
+        _edge(P, (s * RET[1], LAND0 + .1), (s * (CEN + .3), LAND0 + .1), LANDY, fascia=False, newels=(False, True))
+        x0_, x1_ = sorted((s * CEN, s * RET[1]))                           # oak dado + string on the landing front
+        P.add(at(box((x1_ - x0_, 4.6, .14), 0), ((x0_ + x1_) / 2, 2.3, LAND0 - .07)), OAK(.32))
+        P.add(at(box((x1_ - x0_, .3, .3), 0), ((x0_ + x1_) / 2, 4.6, LAND0 - .15)), OAK(.55))
+        P.add(at(box((x1_ - x0_, .6, .3), 0), ((x0_ + x1_) / 2, LANDY - .5, LAND0 - .15)), PL(.74))
+        for k in range(3):                                                  # raised panels
+            xa_ = x0_ + .5 + k * (x1_ - x0_ - 1.0) / 3; xb_ = xa_ + (x1_ - x0_ - 1.0) / 3 - .5
+            P.add(at(box((xb_ - xa_, 2.8, .1), .03), ((xa_ + xb_) / 2, 2.3, LAND0 - .19)), OAK(.42, k))
+    # the heap: built on its own so each piece settles on the broken body + the pieces under it (not on the landing top)
+    Hp = Prop('tmp')
+    sy = lambda z: (z - FOOT) * LANDY / (LAND0 - FOOT)                    # the old flight's slope line
+    zs = [ZT + k * (LAND0 + .2 - ZT) / 8 for k in range(9)]
+    for sgn in (-1, 1):                                                     # broken stair body: plaster sides, torn top
+        xx = sgn * CEN
+        tops = [(z, max(YT - .2, sy(z) - rng.uniform(1.2, 2.6))) for z in zs]
+        for (za_, ya_), (zb_, yb_) in zip(tops, tops[1:]):
+            Hp.add(hull([V(xx - sgn * o, y, z) for o in (0, .6) for (z, y) in ((za_, 0), (zb_, 0), (zb_, yb_), (za_, ya_))]), PL(.55))
+            Hp.add(hull([V(xx + sgn * o, y, z) for o in (0, .14) for (z, y) in ((za_, 0), (zb_, 0), (zb_, min(4.6, yb_ - .2)), (za_, min(4.6, ya_ - .2)))]), OAK(.32))
+    # the heap is ONE sloped fan (review 2026-12-12: lumps settled on lumps stacked into two cairns with upright timbers):
+    # a dark wedge from the tear (z LAND0, y ~7.4) down to just behind the 3rd tread (y ~2.6), crowned across, wider
+    # at the foot; every lump / tread / timber is placed on that analytic slope (never on another piece), so no columns
+    Z0H, Y0H, Y1H = ZT + .4, YT + .6, LANDY - .6
+    def surf(x, z):
+        u = min(1.0, max(0.0, (z - Z0H) / (LAND0 - Z0H)))
+        return Y0H + u * (Y1H - Y0H) - 1.1 * (x / (CEN - .2)) ** 2
+    SLOPE = math.degrees(math.atan2(Y1H - Y0H, LAND0 - Z0H))
+    gx = [-(CEN - .4) + i * 2 * (CEN - .4) / 8 for i in range(9)]; gz = [Z0H - .3 + j * (LAND0 - Z0H + .3) / 6 for j in range(7)]
+    for xa_, xb_ in zip(gx, gx[1:]):                                        # the dark broken core, under the lumps
+        for za_, zb_ in zip(gz, gz[1:]):
+            Hp.add(hull([V(x, y, z) for x in (xa_, xb_) for z in (za_, zb_) for y in (0, surf(x, z) - .35)]), S('concrete', base=.3, up=.1, jit=.05, seed=4))
+    Hp.add(at(box((2 * CEN - 1.2, 3.0, .9), 0), (-.4, 1.5, ZT + .5), (0, 0, 2)), TERR(.42))   # torn tread block behind the 3 treads (front z 17.05)
+    Hp.add(settle(Hp, at(box((7.2, .55, 1.1), 0), (4.6, 30.0, ZT + 1.0), (-24, -5, -4)), .1), TERR(.46))   # a tread snapped onto it
+    MATS = ('plaster', 'terrazzo', 'concrete', 'plaster', 'concrete')
+    for k in range(104):                                                     # rubble lumps bedded in the slope, big ones roll to the foot
+        r = (1.9, 1.5, 1.2, 1.0, .8, .6, .5)[min(6, k // 15)] * rng.uniform(.8, 1.15)
+        u = rng.random() ** (1.7 if r > 1.1 else 1.0)
+        z = max(ZT + .3 + .5 * r, Z0H - .2 + u * (LAND0 - Z0H - .3 * r))
+        hw = (CEN - .6) - u * 3.2                                             # the fan: full width at the foot, ~6 at the tear
+        x = rng.uniform(-hw + .8 * r, hw - .8 * r)
+        lump = at(rock((r, r * .62, r * .85), seed=k + 500, n=12, flat=.4), (x, surf(x, z) - r * .62 * rng.uniform(.3, .55), z),
+                  (rng.uniform(-18, 18) - SLOPE * .6, rng.uniform(0, 360), rng.uniform(-18, 18)))
+        Hp.add(lump, S(MATS[k % 5], base=rng.uniform(.34, .6), up=.2, jit=.06, seed=k))
+    for k in range(6):                                                      # fallen treads lying down the slope
+        x = rng.uniform(-5, 5); z = rng.uniform(Z0H + 1.5, LAND0 - 1.5)
+        Hp.add(at(box((rng.uniform(3.5, 5.5), .55, 1.0), .05), (x, surf(x, z) + .05, z), (-SLOPE + rng.uniform(-6, 6), rng.uniform(-25, 25), rng.uniform(-10, 10))), TERR(.42 + k * .02, k))
+    for k, (x, z, yaw, el, L) in enumerate(((-6.4, 18.6, 30, 28, 5.0), (4.8, 19.4, -25, 34, 5.6), (-1.6, 21.2, 12, 30, 4.2),   # oak timbers
+                                            (7.0, 21.8, -35, 38, 3.6), (-3.6, 18.2, -40, 46, 4.0), (2.0, 17.9, 50, 44, 3.4))):
+        a = V(x, surf(x, z) - .25, z)                                       # lower end bedded, running up the slope (25-46 deg)
+        d = V(math.sin(math.radians(yaw)) * math.cos(math.radians(el)), math.sin(math.radians(el)), math.cos(math.radians(yaw)) * math.cos(math.radians(el)))
+        b = a + d * L; b.x = max(-CEN + .7, min(CEN - .7, b.x)); b.z = min(LAND0 - .3, b.z)
+        w = rng.uniform(.24, .34)
+        Hp.add(tube([a, b], w, 4, True, True, rot0=math.pi / 4), OAK(rng.uniform(.26, .4), k))
+        Hp.add(at(box((w * 1.2, .5, w * 1.2), 0), b + d * .2, (rng.uniform(-30, 30), rng.uniform(0, 90), rng.uniform(-30, 30))), OAK(.5, k))   # splintered end
+    for k in range(6):                                                      # a few small lumps spilled past the tape onto the hall floor
+        r = rng.uniform(.3, .55); x = rng.uniform(-5.2, 5.2); z = rng.uniform(FOOT - 3.4, FOOT - 1.6)
+        Hp.add(at(rock((r, r * .55, r * .85), seed=k + 700, n=10, flat=.4), (x, r * .55 * .45, z), (0, rng.uniform(0, 360), 0)), S(MATS[k % 5], base=.5, up=.2, jit=.06, seed=k + 70))
+    # the torn landing edge: sheared slab chunks + rebar out of the tear
+    for k in range(7):
+        x = -CEN + 1.2 + k * (2 * CEN - 2.4) / 6 + rng.uniform(-.4, .4)
+        Hp.add(at(box((rng.uniform(1.6, 2.8), .9, rng.uniform(.6, 1.2)), 0), (x, LANDY - .55, LAND0 + .15), (rng.uniform(-12, 12), rng.uniform(-10, 10), rng.uniform(-8, 8))), TERR(.4 + k * .02))
+    for k in range(22):
+        x = rng.uniform(-CEN + 1.2, CEN - 1.2); y0 = LANDY - rng.uniform(.3, 1.1)
+        Hp.add(tube([V(x, y0, LAND0 + .3), V(x + rng.uniform(-.5, .5), y0 - rng.uniform(.2, 1.0), LAND0 - rng.uniform(.4, 1.0)),
+                     V(x + rng.uniform(-.8, .8), y0 - rng.uniform(1.0, 3.0), LAND0 - rng.uniform(1.0, 2.2))], .06, 4, False, False), S('brick', base=.3, up=.1))
+    # the hanging oak stringer, readable from the hall: light oak against the dark heap, bolted on at the torn edge on
+    # the west side (the side the hall approach sees past the lift), hanging diagonally down to rest on the heap
+    top = V(-7.4, LANDY - .3, LAND0 + .2); bot = V(-4.4, surf(-4.4, LAND0 - 5.0) + .15, LAND0 - 5.0)
+    Hp.add(tube([top, bot], .46, 4, True, True, flat=(.45, 1.0), rot0=math.pi / 4), OAK(.66))
+    for k in range(3):
+        q = top.lerp(bot, .22 + k * .25)
+        Hp.add(at(box((rng.uniform(1.8, 2.8), .35, .95), 0), (q.x + 1.2, q.y + .25, q.z), (-30 + k * 8, 0, rng.uniform(-6, 6))), TERR(.5, k))
+        Hp.add(at(cyl(.08, .6, 5), (q.x - .25, q.y, q.z), (0, 0, 90)), IRON(.4))           # bolts through the stringer
+    P.solid.merge(Hp.solid)
+    # hazard tape across the foot: two iron stakes in weighted bases, two sagging striped bands tied between them
+    zt = FOOT - 1.1
+    for x in (-6.5, 6.5):
+        P.add(at(cyl(.55, .45, 8), (x, 0, zt)), S('concrete', base=.46))
+        P.add(at(cyl(.08, 4.4, 5), (x, .45, zt)), IRON(.36))
+        for y in (3.9, 3.35): P.add(at(box((.24, .2, .24), 0), (x, y, zt)), BRASS(.9))      # the knots
+    for y0 in (3.9, 3.35):
+        pts = [V(-6.5 + 13.0 * i / 8, y0 - .35 * math.sin(math.pi * i / 8), zt) for i in range(9)]
+        for i, (p0, p1) in enumerate(zip(pts, pts[1:])):
+            d = p1 - p0; ang = math.degrees(math.atan2(d.y, d.x))
+            P.add(at(box((d.length + .02, .26, .03), 0), (p0 + p1) / 2, (0, 0, ang)), BRASS(.95) if i % 2 else IRON(.2))
     return P
 
 
@@ -523,7 +634,7 @@ def hall_ceiling():
 def hall_shell():
     """everything structural in one preview prop (the map script places the pieces separately)"""
     P = Prop('HallShell')
-    for fn in (hall_walls, hall_floor, hall_slabs, grand_stair, collapsed_flight, broken_flight, hall_ceiling):
+    for fn in (hall_walls, hall_floor, hall_slabs, hall_columns, grand_stair, hall_ceiling):
         Q = fn(); P.solid.merge(Q.solid)
         for k, m in Q.glow.items(): P.glow.setdefault(k, MB()).merge(m)
     return P

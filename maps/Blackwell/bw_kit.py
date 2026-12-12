@@ -74,7 +74,19 @@ if os.environ.get('BW_LOD', '1') == '1':
 
     def lathe(prof, sides=12, *a, **k):
         c = _cap(max(abs(p[0]) for p in prof), ((.2, 4), (.5, 6), (1.0, 6), (2.5, 8)))
-        return _lathe(prof, min(sides, c) if c else sides, *a, **k)
+        bm = _lathe(prof, min(sides, c) if c else sides, *a, **k)
+        # the side walls face AWAY from the axis (2026-12-12: a waisted open profile - colonnade columns - came out
+        # inside out from the normal heuristic: Roblox culls back faces, so the column showed its far inside; preship
+        # undersides saw it as back faces from under the roof)
+        ys = [p[1] for p in prof]; rm = max(abs(p[0]) for p in prof)
+        if abs(prof[0][0]) < 1e-4 or abs(prof[-1][0]) < 1e-4 or max(ys) - min(ys) < 2 * rm: return bm   # bowls, shades, dishes: as built
+        bm.normal_update(); s = 0.0
+        for f in bm.faces:
+            if abs(f.normal.y) < .7:
+                cc = f.calc_center_median(); s += f.normal.x * cc.x + f.normal.z * cc.z
+        if s < 0:
+            _bmesh.ops.reverse_faces(bm, faces=list(bm.faces)); bm.normal_update()
+        return bm
 
     def sphere(r, n=10, rings=7, *a, **k):
         if r < .3: n, rings = min(n, 6), min(rings, 4)
@@ -85,3 +97,27 @@ if os.environ.get('BW_LOD', '1') == '1':
         for _n, _f in (('box', box), ('cyl', cyl), ('tube', tube)):
             if hasattr(_m, _n): setattr(_m, _n, _f)
     kitlib.lathe, kitlib.sphere = lathe, sphere
+
+
+# ---- settle: drop a loose piece straight down onto what the prop already holds (or its floor, y 0) until it touches,
+# then sink it `sink` so it beds in. Heaps (rubble, debris) are built piece by piece with it: no lump in the air
+# (user 2026-12-12: the Vault Cell / Sub-Level B rubble floated; dawn-build R2.1, preship 'assembly').
+from mathutils.bvhtree import BVHTree as _BVH
+from mathutils import Vector as _V
+
+
+def settle(P, bm, sink=.04, floor=0.0):
+    bvh = _BVH.FromPolygons([_V(v) for v in P.solid.V], P.solid.F) if P.solid.F else None
+    drop = None
+    for v in bm.verts:
+        s = floor
+        if bvh:
+            h = bvh.ray_cast(_V((v.co.x, 200.0, v.co.z)), _V((0, -1, 0)), 400.0)
+            if h[0] is not None: s = max(s, h[0].y)
+        d = v.co.y - s
+        drop = d if drop is None else min(drop, d)
+    if drop is not None:
+        dy = -(drop + sink); lo = min(v.co.y for v in bm.verts)
+        if lo + dy < floor: dy = floor - lo                    # never under the floor (loose() would lift the whole heap)
+        _bmesh.ops.translate(bm, vec=_V((0, dy, 0)), verts=bm.verts)
+    return bm

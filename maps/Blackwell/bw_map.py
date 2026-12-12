@@ -47,4 +47,5 @@ WALKS = [
     (0.0, (-71, 42), (-71, 56), (-80, 70), (-90, 86)),                       # rear corridor -> the electrotherapy suite (open arch)
     (16.0, (-31, 60), (-31, 51), (-31, 42), (31, 42), (31, 51), (31, 60)),   # gallery -> Warden's gallery -> gallery (power doors)
     (16.0, (-30, 42), (-40, 42), (-46, 42)),                                  # into the Warden's office proper
+    (0.0, (-2, -24), (-16, -18), (-16, 22)), (0.0, (-2, -24), (19, -20), (19, 10), (16, 22)),   # hall floor to the landing's moved fuse / file spots
 ]

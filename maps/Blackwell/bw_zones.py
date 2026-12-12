@@ -166,16 +166,17 @@ def z2_east():
         t = math.radians(15 * k); c_, s_ = math.cos(t), math.sin(t)        # chairs in the table's frame: one pulled up to it, facing in
         it.append(prop(A.wood_chair(k), (x - 3.0 * c_, 0, z + 3.0 * s_), -90 + 15 * k))
         it.append(loose(A.wood_chair(k + 5), (x + 2.6 * c_, 0, z - 2.6 * s_), (0, (30, 45, -30)[k], -88)))   # the other knocked over away from it (s7 off the S wall)
-    Cl = Prop('RecColumns')
-    for x in (64, 112):
-        for z in (2, 24): H.column(Cl, (x, 0, z), PN.H1 - 1)
-    it.append(static(Cl))
+    Cl = Prop('RecColumns'); Gr = Prop('RecGirders'); x0, x1 = inner('rec')[:2]
+    for z in (2, 24):                                                     # a ceiling girder over each column pair, wall to wall
+        Gr.add(at(box((x1 - x0, 1.0, H.GD), 0), ((x0 + x1) / 2, PN.H1 - .5, z)), SH.sh('plaster', .6))
+        for x in (64, 112): H.column(Cl, (x, 0, z), PN.H1 - 1)
+    it.append(static(Cl)); it.append(static(Gr))
     it.append(W(A.old_tv(), 'rec', 'S', 112)); it.append(W(A.bookcase(3), 'rec', 'S', 46)); it.append(W(A.bookcase(4), 'rec', 'S', 52.5))
     for x in (66, 104, 128): it.append(W(HP.radiator(10), 'rec', 'S', x))
     it.append(W(HP.notice_board(2), 'rec', 'W', 28, 4.2, .005)); it.append(W(HP.wall_clock(), 'rec', 'N', 130, 6.4))
     it.append(prop(HP.wheelchair(8), (124, 0, 4), 200)); it.append(loose(HP.paper_drift(7), (90, 0, -6), (0, 0, 0)))
     it.append(loose(HP.paper_drift(12), (70, 0, 10), (0, 0, 0)))
-    it += lamp_row('rec', 'pendant', 18, off=-12) + lamp_row('rec', 'pendant', 18, off=10)
+    it += lamp_row('rec', 'pendant', 18, off=-6) + lamp_row('rec', 'pendant', 18, off=4)   # between the ceiling girders (z 2, 24)
     graf('rec', 'S', 76, 5.6, (7, 2.0), "SHOW'S OVER", 'SPRAY', 'black', 4)
     return it
 
@@ -189,8 +190,10 @@ def z2_chapel():
     P.add(at(box((x1 - x0, 1.4, z1 - 28), 0), ((x0 + x1) / 2, F2 - .7, (28 + z1) / 2)), SH.sh('oak', .4))
     P.add(quad(x1 - x0, z1 - 28, 'y', F2 + .005, (x0 + x1) / 2, (28 + z1) / 2), SH.sh('oak', .34))
     H._edge(P, (x0, 28), (x1, 28), F2, cheap=True)                # loft front rail, wall to wall
-    for x in (x0 + 6, (x0 + x1) / 2 - 3, x1 - 7): H.column(P, (x, 0, 28.6), F2 - 1.4 - 1)
-    it.append(static(P))
+    H.girder(P, (x0, 28), (x1, 28), F2, (0, -1))                  # the loft's edge girder, the columns centred under it
+    Cl = Prop('ChapelColumns')
+    for x in (x0 + 6, (x0 + x1) / 2 - 3, x1 - 7): H.column(Cl, (x, 0, 28 + H.GD / 2), F2 - 1.4 - 1)
+    it.append(static(P)); it.append(static(Cl))
     fuse(3, (164.0, 0.0, 12.0))                                     # the east aisle where the stair stood
     it.append(prop(A.altar(), ((x0 + x1) / 2 - 3, 0, z0 + 5), 0, 'Mystery Box home'))
     for k in range(5):
@@ -241,11 +244,11 @@ def z3_garden():
     lamps = []
     for (x, z, yaw) in benches[:2]:
         a = math.radians(yaw); along, back = (math.cos(a), -math.sin(a)), (math.sin(a), math.cos(a))
-        lamps.append((x + along[0] * 4.0 + back[0] * .3, z + along[1] * 4.0 + back[1] * .3))   # bench end 2.6 + lamp base .7 + .7 clear
+        lamps.append((x + along[0] * 4.3 + back[0] * .3, z + along[1] * 4.3 + back[1] * .3))   # >= .5 clear of the bench (review: .22 at 4.0)
     lamps += [(gx0 + 6, gz1 - 7), (gx1 - 6, gz1 - 7), (gx1 - 6, cz - 5.5)]          # the last: beside the cross walk's east end
     for (x, z) in lamps:
         assert not (abs(x - cx) < 3.6 and gz0 < z < gz1) and not (abs(z - cz) < 3.6 and gx0 + 12 < x < gx1 - 3), 'lamp on a walk'
-        it.append(prop(C.gas_lamp(), (x, GY, z))); LIGHTS.append(('pendant', (x, 10, z)))
+        it.append(prop(C.gas_lamp(), (x, GY, z))); LIGHTS.append(('pendant', (x, 10.4, z)))
     it.append(prop(C.dead_tree(3, 18), (gx1 - 16, GY, gz1 - 18))); it.append(prop(C.dead_tree(5, 15), (gx1 - 8, GY, gz0 + 8)))
     return it
 
@@ -264,7 +267,7 @@ def front_drive():
         for k in range(4): it.append(prop(C.iron_fence(20, 8, k), (s * (27 + k * 20), GY, -150)))
     for k, (x, z) in enumerate(((-60, -70), (55, -110), (-110, -120))): it.append(prop(C.dead_tree(10 + k, 16 + k), (x, GY, z)))
     for k, (x, z, h) in enumerate(((84, -101, 38), (122, -104, 36), (103, -113, 32))): it.append(prop(C.dead_tree(20 + k, h), (x, GY, z)))   # layered, tall: crowns over the garden's S wall + behind the gate
-    for k, x in enumerate((-30, 30)): it.append(prop(C.gas_lamp(), (x, GY, -60))); LIGHTS.append(('pendant', (x, 10, -60)))
+    for k, x in enumerate((-30, 30)): it.append(prop(C.gas_lamp(), (x, GY, -60))); LIGHTS.append(('pendant', (x, 10.4, -60)))
     return it
 
 
@@ -306,8 +309,11 @@ def _cage(W=12.0, D=8.0, Hh=10.0, seed=0):
             P.add(at(cyl(.06, Hh, 4), p), sh)
         for yy in (.3, Hh - .2, Hh * .5):
             P.add(at(box((L, .16, .16) if ax == 'x' else (.16, .16, L), .02), ((0, yy, off) if ax == 'x' else (c, yy, off))), sh)
-    for k in range(7): P.add(at(cyl(.05, Hh - .6, 4), (-2.0 - k * .55 * .3, .3, -D - .4 - k * .55)), sh)  # leaf swung out
-    P.add(at(box((.16, .16, 3.9), .02), (-2.6, Hh - .8, -D - 1.9), (0, -15, 0)), sh)
+    # the leaf swung out: 7 bars held by a top + bottom rail that run on to the hinge bar on the door gap (its bars hung
+    # .3 over the floor on nothing, user 2026-12-12)
+    pk = [V(-2.0 - k * .55 * .3, 0, -D - .4 - k * .55) for k in range(7)]
+    for p in pk: P.add(at(cyl(.05, Hh - .6, 4), (p.x, .3, p.z)), sh)
+    for yy in (.5, Hh - .8): P.add(tube([V(-2.0, yy, -D), V(pk[-1].x, yy, pk[-1].z)], .08, 4, True, True), sh)
     return P
 
 
@@ -369,8 +375,11 @@ def z6_theatre():
     xa, xb, zf = x0 + arm, x1 - arm, z1 - arm
     H._edge(G, (xa, z0 + .2), (xa, zf), GY, cheap=True); H._edge(G, (xb, z0 + .2), (xb, zf), GY, cheap=True)
     H._edge(G, (xa, zf), (-21, zf), GY, cheap=True); H._edge(G, (-9, zf), (9, zf), GY, cheap=True); H._edge(G, (21, zf), (xb, zf), GY, cheap=True)
+    H.girder(G, (xa, z0), (xa, zf), GY, (1, 0)); H.girder(G, (xb, z0), (xb, zf), GY, (-1, 0))   # edge girders
+    Cg = Prop('TheatreColumns')                                               # (centred under them, 2026-12-12)
     for z in (z0 + 10, z0 + 24, z0 + 38):
-        for x in (xa, xb): H.column(G, (x, 0, z), GY - 1.4 - 1)
+        for x in (xa - H.GD / 2, xb + H.GD / 2): H.column(Cg, (x, 0, z), GY - 1.4 - 1)
+    it.append(static(Cg))
     for s in (-1, 1):                                                         # two pit stairs up to the north gallery
         xa_, xb_ = (9, 21) if s > 0 else (-21, -9)
         H._flight(G, xa_, xb_, zf - 24, zf, 0, GY, 24, rail_sides=(-1, 1), cheap=True)
@@ -429,8 +438,8 @@ def z5_records():
     cc = prop(A.card_catalogue(), (-49.0, 0, 65.0), 90); it.append(cc)
     it.append(loose(HP.paper_drift(31), (-44.0, 0, 62.0), (0, 0, 0)))
     fuse(5, (-55.0, 0.0, 52.0)); file_spot(5, cc)
-    for (w, a) in (('W', 60.5), ('E', 59.0), ('S', -55.0)):
-        it.append(W(A.bulkhead(), 'records', w, a, 9.6, .02)); LIGHTS.append(('bulk', onw('records', w, a, 9.0, .6)))
+    for (w, a, yl) in (('W', 60.5, 17.2), ('E', 59.0, 9.6), ('S', -55.0, 9.6)):   # W: on the brick over the 13.5-16 cornice, clear of the 12.4 stacks (review: buried in one)
+        it.append(W(A.bulkhead_wall(), 'records', w, a, yl, .02)); LIGHTS.append(('bulk', onw('records', w, a, yl - .6, .6)))
     graf('records', 'E', 59.0, 5.6, (5, 1.8), 'NO FILES\nPAST 1952', 'STENCIL', 'white', 0, .2)
     return it
 
@@ -493,7 +502,7 @@ def z5_suite():
     it.append(W(A.filing_cabinet(33), 'suite', 'W', z0 + 16)); it.append(W(A.filing_cabinet(34), 'suite', 'W', z0 + 17.8))
     it.append(prop(HP.wheelchair(31), (cx + 6, 0, z0 + 8), 150)); it.append(loose(HP.paper_drift(33), (cx + 2, 0, cz - 8), (0, 0, 0)))
     for (w, a) in (('W', cz - 10), ('W', cz + 12), ('N', cx), ('S', cx - 12)):
-        it.append(W(A.bulkhead(), 'suite', w, a, 9.6, .02)); LIGHTS.append(('bulk', onw('suite', w, a, 9.0, .6)))
+        it.append(W(A.bulkhead_wall(), 'suite', w, a, 9.6, .02)); LIGHTS.append(('bulk', onw('suite', w, a, 9.0, .6)))
     file_spot(5, ec)
     return it
 
@@ -623,11 +632,11 @@ def PAPER_(b): return S('paint', base=b, up=.05)
 
 
 def landing_items():
-    """the grand stair's half landing (a kept raised part, 2 ways: the centre flight + the west flight): the landing perk
-    (Perk_Landing: the machine stands against the north wall under the arched window, facing spawn) + a fuse spot"""
+    """the grand stair's half landing is out of reach since the stair collapsed (one stairway, 2026-12-12): its fuse
+    candidate + patient file moved down to the hall floor, on the old return flights' footprints either side of the heap"""
     # (a perk here failed the pre-ship walkway gate: its grid is one ground plane and the landing body is solid under it;
     # the old Ward A perk moved to the rec hall floor instead, right under where it stood)
-    fuse(1, (6.0, 8.0, 32.4)); file_spot(1, (-15.0, 8.0, 32.2))
+    fuse(1, (16.0, 0.0, 22.0)); file_spot(1, (-16.0, 0.0, 22.0))
     SPOTS.append(('Perk_RecHall', 'perk', (48.0, 0.0, 33.4), 0.0, {}))      # N wall, west of the stage
     fuse(1, (30.0, 0.0, -20.0))                                     # the hall's east side by the grand arch
     return []

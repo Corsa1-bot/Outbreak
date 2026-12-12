@@ -41,6 +41,9 @@ Worked example: `Build/LookLibrary.luau` (Blackwell + Last Stop), the pilot `Bui
 5b. **Big vs small.** Walls, shells, ceilings and columns (largest side over about 10 studs) get a calm set: soft tone, no
    recognisable smudges, at 16-24 studs per tile. Chips and stains go only on props and small parts. One stain repeating
    every 4-8 studs across a wall was the user's complaint ("gray smudges too much the same").
+5c. **Keep the depth.** Layers of one surface (panel frame vs inset, rail vs wall, door frame vs leaf) get different
+   variants of the same images (e.g. LK_Wood 5 vs LK_WoodInset 2.5 studs) and a tone gap: the inset is about 15-20%
+   darker. If the grain is louder than that gap, the depth is lost ("blends too much as 1").
 6. **Night metal.** A fully metallic surface reflects the dark sky and turns near-black. Big metal (roofs, towers,
    billboards) gets low metalness (about 0.35) or painted metal. Full metalness is only for parts under 3 studs.
    The client Look keeps Metal only on parts that have a variant.

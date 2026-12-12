@@ -16,7 +16,7 @@ First: `vault/lessons.md` (core) + your row of its routing table (lessons, revie
   - "open a PR, do NOT merge"
   - "set TestLock to your name, clear it when done, stop only Plays you started"
   - "add or update a dawn-* skill for any flow you work out"
-- Map work: also name the playtest-reviewer loop, and "record the PASS in maps/<Map>/REVIEW.md".
+- Every brief: "max 1-2 quick checks: build gates + ONE Play pass / one reviewer pass, no loops" (user 2026-12-12). Map work: record the result in maps/<Map>/REVIEW.md.
 - `request_keep_awake` until the session is idle.
 
 ## 2. One Studio code path

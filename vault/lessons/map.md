@@ -50,3 +50,4 @@
 - 2026-12-12 (user): grey smudges on Blackwell walls "too much the same, not fitting": the props' chipped-paint map tiled every 4-8 studs on big walls. Big surfaces get a calm set at 16-24 studs/tile; wear maps on props only (R7.5).
 - 2026-12-12 (user): Warden office wainscot frame + inset panels got the same wood texture -> depth "blends too much as 1". Layers get different variants/scale + an inset tone gap; grain below the gap (R7.6).
 - 2026-12-12 (user): same stain shape/colour everywhere + "wall circle stains wayy to many": stains baked in tiled maps repeat every tile. Calm tiled maps + placed varied stain cards with caps (R7.7, look.md 5d).
+- 2026-12-12 (user): bring map 1's blood spatters into map 2: same decal ids (no new assets), story spots only, ~15-25/map, varied, clear of stations/spawns (look.md 5e). Graffiti words stay never-red on Blackwell.

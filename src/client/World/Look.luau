@@ -97,6 +97,9 @@ Look.LIGHTS = {
 	VacancySign = { 0.6, 14 },
 	ScreenGlow = { 0.6, 16 },
 	ConcessionLamp = { 0.5, 12 },
+	-- Blackwell Warden's office look pilot (Build/LookPilot): moonlight through the window + the banker's lamp pool
+	LookMoon = { 1.6, 30 },
+	LookDeskLamp = { 2, 10 },
 }
 Look.DEFAULT_LIGHT = { 0.8, 8, 16 } -- max brightness, min range, max range
 -- by holder-name pattern (Lane A's FX + car props): { pattern, brightness, range, keep the authored shadows }
@@ -107,7 +110,8 @@ Look.LIGHT_PATTERNS = {
 	{ "^Headlight", 0.9, 22, true }, -- always on (not power-gated), shadows kept
 }
 -- shadow casters, by holder name (v2 numbers them): road lamp by the forecourt + one at the drive-in = 4 casters
-Look.HERO = { GarageWorkLamp = true, CanopyLight1 = true, StreetLight1 = true, StreetLight3 = true }
+Look.HERO = { GarageWorkLamp = true, CanopyLight1 = true, StreetLight1 = true, StreetLight3 = true,
+	LookMoon = true, LookDeskLamp = true } -- Blackwell Warden's office look pilot (Build/LookPilot)
 Look.NEON_MAX = 12 -- neon parts whose biggest face is over this many sq studs go plain (neon only on small sources)
 -- big glow pieces that stay Neon (prop name before "_Glow_" in the part name) -> their colour peak
 Look.NEON_KEEP = { ScreenGlow = 0.48, GunsmithWorkLight = 0.9 } -- 0.3 read as a dim grey panel (review); #a3b4c4 -> ~106/117/128
@@ -188,9 +192,10 @@ function Look.grade(light, force)
 	return brightness
 end
 
--- Metal renders near black under a night sky (it mostly reflects the dark environment): map props go plain
+-- Metal renders near black under a night sky (it mostly reflects the dark environment): map props go plain.
+-- Parts with a MaterialVariant keep Metal: the variant's MetalnessMap/RoughnessMap decide the look (Build/LookPilot).
 local function gradeMetal(part)
-	if part.Material == Enum.Material.Metal then
+	if part.Material == Enum.Material.Metal and part.MaterialVariant == "" then
 		part.Material = Enum.Material.SmoothPlastic
 	end
 end

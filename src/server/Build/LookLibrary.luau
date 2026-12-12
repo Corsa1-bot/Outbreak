@@ -11,6 +11,8 @@
 -- parts with a variant (their MetalnessMap decides how metal they are).
 local MaterialService = game:GetService("MaterialService")
 local AssetService = game:GetService("AssetService")
+local Build = script.Parent or (game:GetService("ServerScriptService") :: any).Server.Build
+local LookStains = require((Build :: any).LookStains:Clone())
 
 local M = {}
 
@@ -18,10 +20,12 @@ local M = {}
 M.IMAGES = {
 	wood_c = { 138028027371701, 1024 }, wood_n = { 98002907717096, 512 }, wood_r = { 78386959217923, 512 }, -- v3b grain (v3 128994504594000 unused: too bold, lost the panel depth)
 	wall_c = { 125355167762742, 1024 }, -- calm wall plaster for big surfaces (no recognisable smudges; user 2026-12-12)
-	paint_c = { 101005802088276, 1024 }, paint_n = { 95372698149472, 512 }, paint_r = { 102789778706927, 512 },
+	paint_c = { 122265762341906, 1024 }, paint_n = { 95372698149472, 512 }, paint_r = { 102789778706927, 512 },
 	paint_m = { 86969297984246, 512 }, -- paint chips: metal only where the paint is chipped
-	wallpaper_c = { 70714471353585, 1024 }, wallpaper_r = { 93973983971557, 512 },
-	concrete_c = { 134134296451763, 1024 }, concrete_n = { 138514461075223, 512 }, concrete_r = { 92423373710637, 512 },
+	-- c2 (user 2026-12-12 "too much of the same stain"): tiled maps carry NO distinct stain (paint cloud, wallpaper tide
+	-- ring, concrete bands removed; old 101005802088276 / 70714471353585 / 134134296451763 unused). Stains are placed cards: LookStains.
+	wallpaper_c = { 136390226107169, 1024 }, wallpaper_r = { 93973983971557, 512 },
+	concrete_c = { 76877803228234, 1024 }, concrete_n = { 138514461075223, 512 }, concrete_r = { 92423373710637, 512 },
 	brick_c = { 118651039713945, 1024 }, -- b: brighter (v1 115904523383294 unused: darkened walls ~25%)
 	brick_n = { 137360078903119, 512 }, brick_r = { 123257645461328, 512 },
 	tile_c = { 118596129899260, 1024 }, tile_n = { 127417785381050, 512 }, tile_r = { 137013425365470, 512 },
@@ -249,7 +253,16 @@ function M.apply(level: Instance, map: string): { [string]: any }
 		if m:IsA("Model") then insets += woodLayers(m) end
 	end
 	counts.LK_WoodInset = insets
-	return { map = map, dressed = total, cleared = cleared, counts = counts, materialServiceBefore = before }
+	-- placed stain cards (+ Blackwell's story blood): varied, seeded, capped (LookStains)
+	local stains = LookStains.place(level, map, function(p: BasePart): boolean
+		local a = p.Parent
+		while a and a ~= scope do
+			if anyMatch(a.Name, SKIP_OWNERS) then return true end
+			a = a.Parent
+		end
+		return false
+	end)
+	return { map = map, dressed = total, cleared = cleared, counts = counts, stains = stains, materialServiceBefore = before }
 end
 
 -- undo: LK_* / BW_* variants off every part under the level and out of MaterialService (nothing else is touched)

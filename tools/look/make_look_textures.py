@@ -234,11 +234,119 @@ def lk_wall():
     save('lk_wall_c', rgb(np.clip(v, 0, 1), (1.0, .99, .96)))
 
 
+# ------------------------------------------------------------------ calm v2 maps + the placed stain atlas
+# User 2026-12-12: stains baked into TILED maps repeat every tile (one cloud, one tide ring on every wall). Tiled maps
+# stay calm; stains are placed cards (Build/LookStains.luau), each a different type and shape.
+
+def lk_calm():
+    x = np.arange(N)[None, :] / N
+    bands = (np.floor(x * 8) % 2)
+    pin = (np.abs(((x * 8) % 1) - .5) < .012).astype(float)
+    fibre = spectral(N, .9, 21)
+    fade = spectral(N, 2.0, 22)
+    seam = (np.abs(((x * 2) % 1) - .0) < .002).astype(float)
+    v = .86 - .10 * bands - .12 * pin + .05 * (fibre - .5) + .04 * (fade - .5) - .10 * seam     # no tide ring / wet / mould
+    save('lk_wallpaper_c2', rgb(np.clip(v, 0, 1), (1.0, .98, .93)))
+    peel = spectral(N, .7, 31)
+    chips_n = spectral(N, 1.25, 32)
+    chip = np.clip((chips_n - .74) * 30, 0, 1)
+    edge = np.clip(1 - np.abs(chips_n - .74) * 40, 0, 1)
+    metal = spectral(N, .5, 34)
+    v = (.84 + .04 * (peel - .5)) * (1 - chip) + (.42 + .1 * metal) * chip + .05 * edge            # no grime cloud
+    save('lk_paint_c2', rgb(np.clip(v, 0, 1), (1.0, 1.0, .98)))
+    cloud = spectral(N, 2.1, 121)
+    mott = spectral(N, 1.3, 126)
+    fine = spectral(N, .6, 122)
+    pores = np.clip((spectral(N, .15, 123, lo=120) - .64) * 7, 0, 1)
+    v = .84 + .04 * (cloud - .5) + .06 * (mott - .5) + .10 * (fine - .5) - .30 * pores               # no bands, no streaks
+    save('lk_concrete_c2', rgb(np.clip(v, 0, 1), (1.0, 1.0, .98)))
+
+
+S = 512
+
+
+def noise2(seed, beta, ax=1.0, ay=1.0):
+    return spectral(S, beta, seed, ax, ay)
+
+
+def border(w=.08):
+    """alpha falloff to 0 at the card edges"""
+    u = np.linspace(0, 1, S)
+    e = np.clip(np.minimum(u, 1 - u) / w, 0, 1)
+    return np.outer(e, e)
+
+
+def save_stain(name, alpha, tone=None):
+    a = np.clip(alpha, 0, 1) * border()
+    t = .92 + .08 * (noise2(hash(name) % 997, 1.5) - .5) if tone is None else tone
+    rgbv = np.clip(np.stack([t, t, t], -1), 0, 1)
+    arr = np.concatenate([rgbv, a[..., None]], -1)
+    Image.fromarray((arr * 255).astype(np.uint8), 'RGBA').save(os.path.join(OUT, name + '.png'), optimize=True)
+
+
+def lk_stains():
+    yy, xx = np.mgrid[0:S, 0:S] / S
+    # 1 tide mark: one thin irregular ring + faint inside (used rarely)
+    warp = noise2(201, 2.4) - .5
+    r = np.sqrt((xx - .5) ** 2 + (yy - .5) ** 2) * 2 + .35 * warp
+    a = .75 * np.exp(-((r - .72) / .025) ** 2) + .14 * np.clip(.72 - r, 0, 1) * (noise2(202, 1.2) + .3)
+    save_stain('lk_stain_tide', a)
+    # 2 damp streak: runs down from the top edge (ceiling corner / sill), uneven columns, fading out
+    cols = noise2(211, 1.4, ax=1.0, ay=18.0)
+    length = .35 + .6 * noise2(212, 2.0, ax=1.0, ay=40.0)
+    a = np.clip((length - yy) / length, 0, 1) ** 1.3 * (.35 + .65 * cols) * np.clip(1 - np.abs(xx - .5) * 2.2, 0, 1) ** .6
+    save_stain('lk_stain_damp', a * .9)
+    # 3 mould: fine speckle that thickens toward the lower-left corner (a room corner), never a solid blob
+    spk = np.clip((noise2(221, .2) - .55) * 9, 0, 1)
+    dens = np.clip(1.0 - np.sqrt((xx - .3) ** 2 + (yy - .7) ** 2) * 2.4 + .35 * (noise2(222, 2.2) - .5), 0, 1)   # fades out before the card edge
+    a = dens ** 1.5 * (.35 + .65 * spk) + .18 * dens ** 3
+    save_stain('lk_stain_mould', a)
+    # 4 soot fan: rises from the bottom centre and spreads upward (above lamps, fires)
+    h = 1 - yy
+    width = .08 + .42 * h
+    a = np.clip(1 - np.abs(xx - .5) / width, 0, 1) ** 1.6 * np.clip(1.1 - h, 0, 1) ** .8 * (.7 + .3 * noise2(231, 1.8))
+    save_stain('lk_stain_soot', a * .85)
+    # 5 rust drip: a few thin runs of different lengths from the top (under pipes, brackets)
+    rng = np.random.default_rng(241)
+    a = np.zeros((S, S))
+    for _ in range(7):
+        cx, w, ln = rng.uniform(.25, .75), rng.uniform(.006, .02), rng.uniform(.3, .95)
+        a = np.maximum(a, np.exp(-((xx - cx) / w) ** 2) * np.clip((ln - yy) / ln, 0, 1) ** .7)
+    a = np.maximum(a, np.exp(-((yy - .03) / .04) ** 2) * np.exp(-((xx - .5) / .22) ** 2))   # the wet patch at the source
+    save_stain('lk_stain_rust', a * .85)
+    # 6 scuffs: short horizontal strokes near the bottom (kick marks, trolley rubs)
+    a = np.zeros((S, S))
+    for _ in range(14):
+        cx, cy, ln, th = rng.uniform(.1, .9), rng.uniform(.5, .92), rng.uniform(.04, .2), rng.uniform(.006, .02)
+        ang = rng.uniform(-.15, .15)
+        u = (xx - cx) * np.cos(ang) + (yy - cy) * np.sin(ang)
+        v = -(xx - cx) * np.sin(ang) + (yy - cy) * np.cos(ang)
+        a = np.maximum(a, np.exp(-(v / th) ** 2) * np.clip(1 - np.abs(u) / ln, 0, 1) ** .5 * rng.uniform(.4, .9))
+    save_stain('lk_stain_scuff', a)
+    # 7 sun-fade / dirt gradient: very soft, large, faint
+    a = np.clip(noise2(261, 3.0) * 1.3 - .25, 0, 1) * np.clip(1 - ((xx - .5) ** 2 + (yy - .5) ** 2) * 3.5, 0, 1)
+    save_stain('lk_stain_fade', a * .45)
+    # 8 thin splash: fine droplets + a few thin streaks thrown one way (no lobed blob)
+    a = np.zeros((S, S))
+    for _ in range(60):
+        d = rng.uniform(0, .45); ang = rng.normal(0, .5)
+        cx, cy = .2 + d * np.cos(ang), .5 + d * np.sin(ang)
+        rad = rng.uniform(.004, .014) * (1 - d)
+        a = np.maximum(a, np.clip(1 - np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / max(rad, 1e-3), 0, 1) ** .6)
+    for _ in range(5):
+        ang = rng.normal(0, .35); ln = rng.uniform(.2, .55)
+        u = (xx - .2) * np.cos(ang) + (yy - .5) * np.sin(ang)
+        v = -(xx - .2) * np.sin(ang) + (yy - .5) * np.cos(ang)
+        a = np.maximum(a, np.exp(-(v / (.006 + .01 * np.clip(1 - u / ln, 0, 1))) ** 2) * (u > 0) * np.clip(1 - u / ln, 0, 1))
+    save_stain('lk_stain_splash', a * .9)
+
+
 if __name__ == '__main__':
     import sys
     fs = (lk_wood, lk_concrete, lk_brick, lk_tile, lk_resized, lk_flat, lk_wall) if 'lib' in sys.argv else (wood, wallpaper, paintmetal, brass, leather)
     if 'wall' in sys.argv: fs = (lk_wall,)
     if 'woodb' in sys.argv: fs = (lk_wood,)
     if 'brickb' in sys.argv: fs = (lk_brick,)
+    if 'stains' in sys.argv: fs = (lk_calm, lk_stains)
     for f in fs: f(); print('made', f.__name__)
     print('LOOK_TEX', OUT, len(os.listdir(OUT)))

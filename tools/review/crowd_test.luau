@@ -8,7 +8,7 @@
 -- (workspace DevAI = true adds AIReloc reasons). A solo walker run gives the bare walk time to compare crowd times with.
 -- After: _G.keepAlive = false, workspace DevAI nil, stop Play, TestLock nil.
 
-local PRESET = "Blackwell" -- "Blackwell" | "BlackwellSeal" | "BlackwellNav" | "LastStop"
+local PRESET = "Blackwell" -- "Blackwell" | "BlackwellSeal" | "BlackwellNav" | "LastStop" | "LastStopConcession"
 local KINDS = { "Walker", "Walker", "Walker", "Runner", "Runner", "Walker" }
 
 local PRESETS = {
@@ -47,6 +47,18 @@ local PRESETS = {
 		{ name = "HallNE2S", player = Vector3.new(0, 1, -20), from = Vector3.new(27, 1, 30), reached = function(y, p) return (Vector3.new(p.X, 0, p.Z) - Vector3.new(0, 0, -20)).Magnitude < 5 end },
 		{ name = "HallMid2S", player = Vector3.new(0, 1, -20), from = Vector3.new(-2, 1, 10), reached = function(y, p) return (Vector3.new(p.X, 0, p.Z) - Vector3.new(0, 0, -20)).Magnitude < 5 end },
 		{ name = "HallS2Mid", player = Vector3.new(-2, 1, 10), from = Vector3.new(0, 1, -24), reached = function(y, p) return (Vector3.new(p.X, 0, p.Z) - Vector3.new(-2, 0, 10)).Magnitude < 5 end },
+	},
+	-- Last Stop drive-in Concession stand (zone 7; run Admin "open" from the CLIENT first: zone 7 is shut in rounds 1-2 and a
+	-- crowd in a shut zone has no path out). The navmesh ran through the stand's thin walls: paths went in at its north wall,
+	-- the crowd jammed at (62-69, 3, 89) by Window_7_3 (main 2026-12-12: 10 watchdog relocations in a 212 s wave; ConcWindow
+	-- 5/6 relocated). Fixed by BuildLevel2 NAV_BODIES (a box the navmesh sees): 0.
+	LastStopConcession = {
+		{ name = "ConcWindow", player = Vector3.new(1.5, 1, 27), from = Vector3.new(66, 1, 94), secs = 60,
+			reached = function(y, p) return (Vector3.new(p.X, 0, p.Z) - Vector3.new(1.5, 0, 27)).Magnitude < 6 end },
+		{ name = "ConcSouth", own = true, secs = 60, player = Vector3.new(75, 1, 66),
+			reached = function(y, p) return (Vector3.new(p.X, 0, p.Z) - Vector3.new(75, 0, 66)).Magnitude < 6 end },
+		{ name = "ConcPocket", own = true, secs = 60, player = Vector3.new(70, 1, 94),
+			reached = function(y, p) return (Vector3.new(p.X, 0, p.Z) - Vector3.new(70, 0, 94)).Magnitude < 6 end },
 	},
 	-- Last Stop motel west walkway (#568: 10/10, median 5.2-6.0 s, 0 s under the player)
 	LastStop = {
@@ -130,7 +142,9 @@ local function run(T, kinds)
 			if r then
 				if not up[i] and T.reached(r.Position.Y, r.Position) then up[i] = os.clock() - t0 end
 				if up[i] then done += 1 end
-				if not up[i] and last[i] and (r.Position - last[i]).Magnitude < 0.25 then still[i] = (still[i] or 0) + dt else still[i] = 0 end
+				-- a stall counts only > 6 from the player (god-mode crowds stop at the player)
+				local far = (r.Position - hrp.Position).Magnitude > 6
+				if not up[i] and far and last[i] and (r.Position - last[i]).Magnitude < 0.25 then still[i] = (still[i] or 0) + dt else still[i] = 0 end
 				if still[i] > (maxStill[i] or 0) then
 					maxStill[i], where[i] = still[i], string.format("(%.0f,%.0f,%.0f)", r.Position.X, r.Position.Y, r.Position.Z)
 				end

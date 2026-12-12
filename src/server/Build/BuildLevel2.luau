@@ -28,6 +28,13 @@ local BULLET_PASS = { "^Chainlink", "^Rail", "^WinFrame", "^Poster", "^Flyers", 
 -- glow pieces that only glow with power (client World/Power: PowerNeon)
 local POWER_NEON = { "^ScreenGlow", "^NeonOwl", "^Pendant", "^Jukebox", "^FuseGlow" }
 local GHOST = { Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }
+-- solid boxes the navmesh can see, in each matching model's pivot space (offset, size). Thin-walled hollow props let the
+-- navmesh run straight through them: zombie paths went in at the Concession stand's north wall and out of its south one,
+-- the crowd walked into the wall and jammed in the 1.6 slot west of it (round 1-2 waves: 10 watchdog relocations in
+-- 212 s, 2026-12-12). The Concession box runs on to the drive-in fence (x 61.5) and stays under the roof overhang.
+local NAV_BODIES = {
+	{ "^Concession_s%d+$", CFrame.new(0.8, 5.2, -0.45), Vector3.new(19.4, 10.4, 12.7) },
+}
 
 local function part(name, parent, size, cf, props)
 	local p = Instance.new("Part")
@@ -177,6 +184,15 @@ function Build.polish(level)
 		p.CFrame = CFrame.new(-25.6, 6.2, 8.1)
 		p.Material, p.Color = Enum.Material.Plaster, Color3.fromRGB(104, 102, 94)
 		p.Parent = structure
+	end
+	for _, m in level:GetDescendants() do
+		if m:IsA("Model") and not m:FindFirstChild("NavBody") then
+			for _, nb in NAV_BODIES do
+				if m.Name:match(nb[1]) then
+					part("NavBody", m, nb[3], m:GetPivot() * nb[2], { Transparency = 1, CanTouch = false, CastShadow = false })
+				end
+			end
+		end
 	end
 	local spray = structure:FindFirstChild("PowerSpray")
 	if spray then

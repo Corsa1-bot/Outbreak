@@ -63,4 +63,5 @@
 - R7.2 Each image uploaded once, used by every map; no duplicate pixels as new assets; ids in assets/ids.md.
 - R7.3 Budget: library <= 20 MB GPU texture per place, measured in Play (also quality 1); 1024 colour only where seen
   close, 512 normal/rough/metal, no maps that add nothing at play distance.
+- R7.5 Big surfaces (walls, shells, ceilings, columns: largest side > ~10) get a CALM set (soft large-scale tone, no smudges/chips/blobs) at 16-24 studs/tile; detailed wear (chips, stains) only on props and small parts. Recognisable marks repeating every few studs read fake (user 2026-12-12).
 - R7.4 Night: no full metalness on big surfaces (they go black); wallpaper never on ceilings; shadow lights within the cap.

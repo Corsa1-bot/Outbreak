@@ -38,6 +38,9 @@ Worked example: `Build/LookLibrary.luau` (Blackwell + Last Stop), the pilot `Bui
    - Ceilings never get wallpaper: probe the hit normals, and only tall wall shells in the papered rooms qualify.
    - Small warm metal (largest side under 3 studs) becomes brass.
    - Upholstery owners become leather.
+5b. **Big vs small.** Walls, shells, ceilings and columns (largest side over about 10 studs) get a calm set: soft tone, no
+   recognisable smudges, at 16-24 studs per tile. Chips and stains go only on props and small parts. One stain repeating
+   every 4-8 studs across a wall was the user's complaint ("gray smudges too much the same").
 6. **Night metal.** A fully metallic surface reflects the dark sky and turns near-black. Big metal (roofs, towers,
    billboards) gets low metalness (about 0.35) or painted metal. Full metalness is only for parts under 3 studs.
    The client Look keeps Metal only on parts that have a variant.

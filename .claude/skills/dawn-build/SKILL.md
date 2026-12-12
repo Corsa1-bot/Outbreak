@@ -34,6 +34,7 @@ reviewer uses. Then [rules.md](rules.md): the building rules. Every builder AND 
 | The 1-2 quick checks | [check.md](check.md) | - |
 | Whole new map | skill `roblox-map-builder` + vault/map-building.md, then this set | Blackwell BRIEF.md |
 | VFX on a feature (water, sparks) | skill dawn-vfx (+ dawn-sound-pick) | World/VaultCellFX |
+| Room look pass (PBR surfaces + hero lights, no re-export) | 1. maps in tools/look/make_look_textures.py (1024 colour/normal, 512 rough/metal, near-white so part Color tints) -> Open Cloud Decal upload -> InsertService:LoadAsset -> image id (assets/ids.md); 2. a MaterialVariant per set by base material, applied to the room's parts by a box in a Build/ module called after UserEdits; 3. hero lights in Look.LIGHTS/HERO; 4. run only that module's apply() in Edit, one Play before/after from the doorway. Map blank on surfaces but fine in an ImageLabel = re-upload with a +-2 jitter | Build/LookPilot.luau (Warden's office) |
 
 ## 2. The installed Blender skill (roblox-map-builder) is the modelling engine
 - PC `C:\Users\yaq\.claude\skills\roblox-map-builder`, Mac `~/.claude/skills/roblox-map-builder`. Never copy its files

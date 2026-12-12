@@ -10,6 +10,7 @@
 
 local PRESET = "Blackwell" -- "Blackwell" | "BlackwellSeal" | "BlackwellNav" | "LastStop" | "LastStopConcession"
 local KINDS = { "Walker", "Walker", "Walker", "Runner", "Runner", "Walker" }
+local RUNS = 1 -- each preset this many times (0 watchdog relocations over 3 runs = a nav fix passes)
 
 local PRESETS = {
 	-- Blackwell (Map 2), coordinates from maps/Blackwell/bw_map.py WALKS. 2026-12-11 rework (no Floor 2, west stair gone):
@@ -169,8 +170,11 @@ local function run(T, kinds)
 end
 
 task.spawn(function()
-	for _, T in PRESETS[PRESET] do
-		run(T, KINDS)
+	for k = 1, RUNS do
+		for _, T in PRESETS[PRESET] do
+			run(T, KINDS)
+			if RUNS > 1 then _G.__log[#_G.__log] = "run" .. k .. " " .. _G.__log[#_G.__log] end
+		end
 	end
 	table.insert(_G.__log, "DONE")
 end)

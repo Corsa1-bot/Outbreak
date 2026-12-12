@@ -31,9 +31,11 @@ local GHOST = { Transparency = 1, CanCollide = false, CanQuery = false, CanTouch
 -- solid boxes the navmesh can see, in each matching model's pivot space (offset, size). Thin-walled hollow props let the
 -- navmesh run straight through them: zombie paths went in at the Concession stand's north wall and out of its south one,
 -- the crowd walked into the wall and jammed in the 1.6 slot west of it (round 1-2 waves: 10 watchdog relocations in
--- 212 s, 2026-12-12). The Concession box runs on to the drive-in fence (x 61.5) and stays under the roof overhang.
+-- 212 s, 2026-12-12). The Concession box is the stand's whole footprint at walking height: the corner posts and the
+-- service awning (z 91.4) snagged a body-only box's corner; it runs on to the drive-in fence (x 61.5) and stays inside
+-- the roof's outline (no new standable top).
 local NAV_BODIES = {
-	{ "^Concession_s%d+$", CFrame.new(0.8, 5.2, -0.45), Vector3.new(19.4, 10.4, 12.7) },
+	{ "^Concession_s%d+$", CFrame.new(0, 5.2, -0.95), Vector3.new(21, 10.4, 16.9) },
 }
 
 local function part(name, parent, size, cf, props)
@@ -186,9 +188,13 @@ function Build.polish(level)
 		p.Parent = structure
 	end
 	for _, m in level:GetDescendants() do
-		if m:IsA("Model") and not m:FindFirstChild("NavBody") then
+		if m:IsA("Model") then
 			for _, nb in NAV_BODIES do
 				if m.Name:match(nb[1]) then
+					local old = m:FindFirstChild("NavBody")
+					if old then
+						old:Destroy() -- re-run: the box follows the table
+					end
 					part("NavBody", m, nb[3], m:GetPivot() * nb[2], { Transparency = 1, CanTouch = false, CastShadow = false })
 				end
 			end

@@ -30,3 +30,6 @@
 - `fireproximityprompt` isn't available in execute_luau: press a prompt with workspace attr `DevPrompt` = the prompt's parent name (PowerSwitch, PromptSpot, Buy_<door>).
 - `require(Unlocks)` from execute_luau gives a nil Structure (`Unlocks:65 attempt to index nil with 'Structure'`): a test artifact, not a game bug. Read zone state from the game (spawn attrs, `Open` on zone models) instead.
 - Crowd tests: a start point inside a sealed mesh hollow (Blackwell: under the grand-stair landing, x -22..11 z 26..30) traps the crowd and reads as watchdog relocations; check headroom/walls round a start first. Test real waves with crowd_test `own = true` (the game's spawn picker), not only placed crowds.
+- `git fetch` before comparing a build to origin/main (a stale ref A/B-tests against an old main).
+- Admin `open` (and other Admin remotes) fire from the CLIENT DM; from the server or the chat they silently leave zones 2+ shut, and a crowd placed in a shut zone has no path (NoPath reads as stuck).
+- Stuck checks count stalls only > 6 studs from the player: god-mode crowds stand still at the player (crowd_test does this).

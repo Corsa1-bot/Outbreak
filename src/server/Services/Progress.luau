@@ -259,10 +259,19 @@ local function buildSeal(h)
 	local m = Instance.new("Model")
 	m.Name = "SubLevelSeal"
 	local centre = cf * CFrame.new(0, sealSize.Y / 2, 0)
+	-- cool steel (84,86,82 read olive under the warm morgue lamps, review 2026-12-12)
 	local slab = part("Slab", m, sealSize, centre, {
-		Material = Enum.Material.DiamondPlate, Color = Color3.fromRGB(84, 86, 82), CanCollide = true, CanQuery = true,
+		Material = Enum.Material.DiamondPlate, Color = Color3.fromRGB(96, 101, 108), CanCollide = true, CanQuery = true,
 	})
 	local brace = { Material = Enum.Material.Metal, Color = Color3.fromRGB(104, 78, 56), CanCollide = false, CanQuery = false }
+	local seam = { Material = Enum.Material.Metal, Color = Color3.fromRGB(58, 61, 66), CanCollide = false, CanQuery = false }
+	if flat then -- welded plate sections across the long run (strips stand on the top face, no shared face)
+		local n = math.max(1, math.floor(sealSize.Z / 6))
+		for k = 1, n - 1 do
+			local z = -sealSize.Z / 2 + k * sealSize.Z / n
+			part("Seam", m, Vector3.new(sealSize.X * 0.97, 0.08, 0.14), centre * CFrame.new(0, sealSize.Y / 2 + 0.04, z), seam)
+		end
+	end
 	for _, s in { -1, 1 } do
 		if flat then
 			part("Brace", m, Vector3.new(sealSize.X * 0.94, 0.25, 0.6), centre * CFrame.new(0, sealSize.Y / 2 + 0.12, s * sealSize.Z * 0.28), brace)
@@ -272,14 +281,32 @@ local function buildSeal(h)
 			end
 		end
 	end
-	if flat then -- a pull ring at the edge it slides from
-		local ring = part("Handle", m, Vector3.new(0.3, 1.1, 1.1), centre * CFrame.new(-sealSize.X * 0.38, sealSize.Y / 2 + 0.1, 0) * CFrame.Angles(0, 0, math.rad(90)), brace)
-		ring.Shape = Enum.PartType.Cylinder
+	if flat then -- a U pull handle at the edge it slides from (a cylinder ring read as an egg, review 2026-12-12)
+		local grip = { Material = Enum.Material.Metal, Color = Color3.fromRGB(70, 72, 76), CanCollide = false, CanQuery = false }
+		local base = centre * CFrame.new(-sealSize.X * 0.4, sealSize.Y / 2, 0)
+		for _, s in { -1, 1 } do
+			part("HandlePost", m, Vector3.new(0.22, 0.55, 0.22), base * CFrame.new(0, 0.275, s * 0.75), grip)
+			part("HandleFoot", m, Vector3.new(0.5, 0.06, 0.5), base * CFrame.new(0, 0.03, s * 0.75), grip)
+		end
+		local bar = part("Handle", m, Vector3.new(1.72, 0.2, 0.2), base * CFrame.new(0, 0.6, 0) * CFrame.Angles(0, math.rad(90), 0), grip)
+		bar.Shape = Enum.PartType.Cylinder
 	end
 	m.PrimaryPart = slab
 	m.Parent = level.Structure
 	seal = m
 	sealHome = m:GetPivot()
+end
+
+-- the "SUB-LEVEL B / SEALED" stencil beside the hatch (BuildBlackwell graffiti sheet): shown while shut, gone once open
+local function sealStencil(show: boolean)
+	local sheet = level:FindFirstChild("Graffiti_subbSealed", true)
+	if sheet then
+		for _, g in sheet:GetDescendants() do
+			if g:IsA("SurfaceGui") then
+				g.Enabled = show
+			end
+		end
+	end
 end
 
 local function setZoneOpen(n: number, open: boolean)
@@ -301,6 +328,7 @@ local function openSeal(why: string)
 		Unlocks.lockZone(Config.SealZone, false)
 		Unlocks.openZone(Config.SealZone)
 		workspace:SetAttribute("SealOpen", true)
+		sealStencil(false)
 		print(("[Progress] Sub-Level B open (zone %d open = %s)"):format(Config.SealZone, tostring(Unlocks.isOpen(Config.SealZone))))
 	end
 	print("[Progress] Sub-Level B seal opening: " .. why)
@@ -353,6 +381,7 @@ local function resetSeal(list: { [string]: any })
 	Unlocks.lockZone(Config.SealZone, true)
 	setZoneOpen(Config.SealZone, false)
 	workspace:SetAttribute("SealOpen", false)
+	sealStencil(true)
 	workspace:SetAttribute("SealOpenAt", nil)
 	workspace:SetAttribute("SealPos", nil)
 end

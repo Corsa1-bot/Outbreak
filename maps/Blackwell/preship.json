@@ -35,5 +35,9 @@
   "wall_items": "Radiators stand on their own feet a few inches off the wall (over the .3 skirting), so they are contact-checked, not flush-checked",
   "wallbuys": "on since 2026-12-11 (lead): every board flush on its wall + a clear reading box in front"
  },
- "wallbuys": "../../src/shared/Config/WallBuysBlackwell.luau"
+ "wallbuys": "../../src/shared/Config/WallBuysBlackwell.luau",
+ "zfight": true,
+ "notes": {
+  "zfight": "z-fight gate (user 2026-12-12: chair seats, window glass, roofs flickered): same-facing coplanar faces of different primitives/objects under .03 apart overlapping > .02 sq studs fail"
+ }
 }

@@ -9,6 +9,7 @@ description: Ship a Blender map change (Blackwell / Map 2) into the Studio place
 2. `BW_ROOF=1 blender -b --factory-startup --python bw_check.py -- bw_map` -> no CLIP / FLOAT lines.
 3. Full preship from the repo root (no --only, no --allow-over):
    `blender -b maps/Blackwell/bw_map.blend --python maps/_gate/preship.py -- --config maps/Blackwell/preship.json` -> PRESHIP_OK.
+   It includes 'zfight' (must be 0): the build already auto-nudges coplanar faces (`ZFIGHT_NUDGED n LEFT 0` in the build log, moves in previews/zfight_moves.json). LEFT > 0 or a zfight hit = a stack the nudge can't separate within .2: space it in the prop script (e.g. desk papers .045 apart). `ZF_OFF=1` builds without the nudge to measure.
 4. `cp roblox/BlackwellSetup.lua ../../src/server/Build/BlackwellSetup.luau; python hooks_lua.py`.
 5. Mesh changed (any new/changed kit mesh; rows-only moves skip to 7):
    - `blender -b --factory-startup --python pack_upload.py` -> `out/upload/BlackwellPack0/1.glb`.

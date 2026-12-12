@@ -128,7 +128,7 @@ COLL_BV, _ = bvh_of([o for o in stat if o not in NONE])
 def under(p):
     for b in BOX:
         _, cx, cy, cz, sx, sy, sz = b
-        if abs(p.x - cx) <= sx / 2 + .05 and abs(p.z - cz) <= sz / 2 + .05 and -0.05 <= p.y - (cy + sy / 2) <= 1.5: return True
+        if abs(p.x - cx) <= sx / 2 + .05 and abs(p.z - cz) <= sz / 2 + .05 and -sy - .05 <= p.y - (cy + sy / 2) <= 1.5: return True   # on it, or inside it (ground under a room's floor box)
     if COLL_BV.ray_cast(p + Vector((0, .05, 0)), Vector((0, -1, 0)), 1.5)[0] is not None: return True   # a colliding static (stair)
     return COLL_BV.ray_cast(p - Vector((0, .05, 0)), Vector((0, 1, 0)), .4)[0] is not None              # covered by one (drive)
 def floor_level(p):                                     # walkable = at a room's floor or on the outdoor ground (sills, rails: no)

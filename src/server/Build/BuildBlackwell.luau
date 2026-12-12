@@ -398,12 +398,14 @@ function Build.build()
 		end
 	end
 
+	local TOPY = 30.4 -- invisible blockers in the hall run up to just under its top slabs (30.5..32)
 	-- the centre flight's side panels, raised (invisible) to the gallery: the navmesh linked the centre treads to the
 	-- return flights over the panel tops and zombies pushed into the panel instead of turning at the landing (review r3)
 	for _, sx in { -1, 1 } do
 		-- to z 27: past the landing newel, so zombies can't cut the corner between the wall end and the newel (review r4)
-		-- to y 24: 14 over the collapsed stub's top (10), r6 rule B1e
-		part("PanelWall", under, Vector3.new(0.5, 24, 13), CFrame.new(sx * 9.75, 12, 20.5), { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
+		-- to y 30.4, just under the hall's top slabs (30.5): a 24 top was reached from the F2 gallery balustrade (19.55),
+		-- r7 - rails count as standable, so a blocked top must clear rail + 10 or meet the slab above
+		part("PanelWall", under, Vector3.new(0.5, TOPY, 13), CFrame.new(sx * 9.75, TOPY / 2, 20.5), { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
 	end
 	-- lattice meshes (the hall elevator shaft, the ward cage bays) have precise collision and the navmesh threads
 	-- through their bars: one solid invisible box over each, bullets pass (review r4: zombies stalled in them)
@@ -418,12 +420,15 @@ function Build.build()
 		end
 	end
 	boxOver("ShaftBox", CFrame.new(0, 20, -1), Vector3.new(10.6, 40, 13)) -- x ±5.3 (the visible shaft + car), z -7.5..5.5
-	-- (both to y 24 like the stair block: their old 6 / 8 tops were perches for a real wall-side jump, r6 rule B1e)
-	boxOver("ShaftCarPiece", CFrame.new(6.25, 12, 1), Vector3.new(1.9, 24, 2)) -- the one car piece out at x 7.1
-	boxOver("ShaftGap", CFrame.new(7.95, 12, -1), Vector3.new(5.3, 24, 3)) -- x 5.3..10.6: no slot left beside ShaftBox
+	-- (both to y 30.4 like the stair block: 6 / 8 tops were perches from the floor (r6), 24 from the F2 balustrade (r7))
+	boxOver("ShaftCarPiece", CFrame.new(6.25, TOPY / 2, 1), Vector3.new(1.9, TOPY, 2)) -- the one car piece out at x 7.1
+	boxOver("ShaftGap", CFrame.new(7.95, TOPY / 2, -1), Vector3.new(5.3, TOPY, 3)) -- x 5.3..10.6: no slot left beside ShaftBox
 	-- the collapsed east flight (user 2026-12-11: no upper floor): one box over the hanging flight + the heap under it,
 	-- floor to above the slab, x 10..22, z 14..23. Players can't climb the wreck and zombies can't crowd under it.
-	boxOver("BrokenStairBlock", CFrame.new(16, 12, 18.5), Vector3.new(12, 24, 9))
+	boxOver("BrokenStairBlock", CFrame.new(16, TOPY / 2, 18.5), Vector3.new(12, TOPY, 9))
+	-- the collapsed flight's stub (top 10, x 10..21, z 23..24) sits 6 under the F2 slab edge at x 22: a wall on that edge
+	-- from the stub top to the slab above, so the stub can't reach the slab (r7)
+	boxOver("StubEdge", CFrame.new(21.75, (10 + TOPY) / 2, 24), Vector3.new(0.5, TOPY - 10, 3))
 	-- the garden fountain's pedestal + dishes are render-only (their tops were perches, review 2026-12-11). The basin is
 	-- filled by an invisible octagonal prism matching its inner wall (apothem 5.91, flats on the axes; a round core left
 	-- corner pockets players wedged into, r6), four 11.8 x 4.89 bars at 0/45/90/135 deg (their union is the octagon),
@@ -479,11 +484,38 @@ function Build.build()
 								if hit and hit.Normal.Y > 0.7 and hit.Position.Y > near then near = hit.Position.Y end
 							end
 						end
-						local capTop = math.max(floorY + 8.6, near + 8)
+						local capTop = math.max(floorY + 10, near + 10) -- real reach ~8.0 (rise 6.2 + edge catch 1.8): +10 (r7)
 						if capTop > hi.Y + 0.05 then
 							boxOver("PerchCap", CFrame.new(mid.X, (hi.Y + capTop) / 2, mid.Z), Vector3.new(hi.X - lo.X, capTop - hi.Y, hi.Z - lo.Z))
 						end
 					end
+				end
+			end
+		end
+	end
+
+	-- door heads (r7: the Warden's power doors, top 25, sat 5.45 over a standable gallery rail): fill over every door /
+	-- debris opening up to whatever is above it (lintel, ceiling), or 10 over its top when nothing is
+	do
+		local rpD = RaycastParams.new()
+		rpD.FilterType = Enum.RaycastFilterType.Exclude
+		rpD.RespectCanCollide = true
+		local doorModels = {}
+		for _, h in Hooks do
+			local m = (h.kind == "door" or h.kind == "debris") and folders.Structure:FindFirstChild(h.name)
+			if m then
+				table.insert(doorModels, m)
+			end
+		end
+		rpD.FilterDescendantsInstances = doorModels
+		for _, h in Hooks do
+			if h.kind == "door" or h.kind == "debris" then
+				local cf = frameOf(h)
+				local top = h.size.Y
+				local hd = workspace:Raycast((cf * CFrame.new(0, top + 0.05, 0)).Position, Vector3.new(0, 12, 0), rpD)
+				local cap = hd and (hd.Position.Y - cf.Y) or top + 10
+				if cap - top > 0.3 then
+					boxOver("DoorHead", cf * CFrame.new(0, (top + cap) / 2, 0), Vector3.new(h.size.X, cap - top, math.max(h.size.Z, 1)))
 				end
 			end
 		end

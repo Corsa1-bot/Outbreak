@@ -168,6 +168,16 @@ for it in items:
     COUNT[nm] = COUNT.get(nm, 0) + 1; TRIS[0] += tris
 bpy.context.view_layer.layer_collection.children['Kit'].exclude = True
 
+# ---- z-fight auto-nudge (user 2026-12-12: seats, glass, roofs flickered): every visible pair of same-facing coplanar
+# faces of two primitives gets its thinner / smaller face moved .04 in front (glass .04 back into its frame), on the mesh
+# itself, so every rebuild applies it; preship's zfight check must then find 0 (maps/_gate/zfight.py)
+sys.path.insert(0, os.path.join(HERE, '..', '_gate'))
+import zfight as ZF
+bpy.context.view_layer.update()                                # world matrices current before the world-space test
+ZF_PER, ZF_LEFT = ({}, []) if os.environ.get('ZF_OFF') else ZF.nudge([o for o in MAP.all_objects if o.type == 'MESH'], glass_u=G.PAL.u('glass'))   # ZF_OFF=1: measure without
+print('ZFIGHT_NUDGED', sum(ZF_PER.values()), 'LEFT', len(ZF_LEFT))
+json.dump(ZF.MOVES, open(os.path.join(HERE, 'previews', 'zfight_moves.json'), 'w'))
+
 # ---- Roblox materials per palette ramp (scripts/roblox_materials.py)
 import roblox_materials as RM
 MATERIALS = {'plaster': 'Plaster', 'paint': 'Plaster', 'tile': 'Ceramic Tiles', 'terrazzo': 'Marble', 'lino': 'SmoothPlastic',

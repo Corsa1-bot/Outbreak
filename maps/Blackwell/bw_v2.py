@@ -147,7 +147,7 @@ def descent_items():
     it.append(hang(Bp.pipe_run(40, 33, 2), (73.8, 13.4, 72), 90))
     for (z, w_) in ((95.0, 'N'),):                                                               # lamp over the foot's door
         it.append(BZ_W(A.work_light(), 'descent', w_, 79.0, 12.0 - BS - 2.0, .02)) if False else None
-    it.append(BZ_W(A.bulkhead(), 'descent', 'W', 90.0, 10.6, .02)); LIGHTS_add(('amber', (73.6, BS + 10.0, 90.0)))
+    it.append(BZ_W(A.bulkhead(), 'descent', 'W', 90.0, 10.6, .2)); LIGHTS_add(('amber', (73.6, BS + 10.0, 90.0)))
     return it
 
 

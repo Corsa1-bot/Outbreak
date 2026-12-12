@@ -5,7 +5,8 @@
 --    Never h.Jump (does nothing on our character) or ChangeState(Jumping) (rises ~6 anywhere: false perches).
 -- 3. Read the results from ReplicatedStorage attrs (Client datamodel):
 --      PerchDone (bool), PerchAngle (current), PerchMaxFeet, PerchMaxGroundFeet, PerchMinDist, PerchBest (angle + phase
---      of the max), PerchDump (JSON, the last 24 frames once feet first pass CFG.threshold).
+--      of the max), PerchDump (JSON, the last 24 frames once feet first pass CFG.threshold), PerchTrials (JSON: per trial
+--      a, maxFeet, maxGround, the part stood on at maxGround, or skip = "nofloor" / "inside").
 --    FAIL if PerchMaxGroundFeet >= CFG.top - 0.3 (stood on it) or PerchDump is set.
 -- Each angle: start CFG.startOut outside the target's edge (never inside another collider), push straight in for half
 -- the trial, then slide sideways along the edge for the other half. Angles step CFG.step degrees over [a0, a1).
@@ -15,17 +16,19 @@ local CFG = {
 	top = 14.5,                       -- target top y (the height that must not be stood on)
 	threshold = 12.0,                 -- feet above this = dump the last 24 frames
 	startOut = 1.3, step = 2.5, a0 = 0, a1 = 360,
+	floor = 0,                        -- the start floor's height: each start casts from floor + 3 down 8 (never from the
+	                                  -- target top: indoors that hit roofs / upper floors); no floor found = trial skipped
 	trial = 1.8, settle = 0.35, side = 2.0,
 	-- straight edges (a ledge, a block side): set starts = { { x = .., z = .., dx = .., dz = .. }, ... } (start point on the
-	-- standable floor CFG.startOut out, and the push direction toward the target); the angle sweep is then skipped and
-	-- PerchMinDist is left at its start value
+	-- standable floor CFG.startOut out, and the push direction toward the target; optional y = that start's floor height,
+	-- e.g. a rail top); the angle sweep is then skipped and PerchMinDist is left at its start value
 	starts = nil,
 }
 local Players, RS, Run = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
 local plr = Players.LocalPlayer
 local ch = plr.Character or plr.CharacterAdded:Wait()
 local h, root = ch:WaitForChild("Humanoid"), ch:WaitForChild("HumanoidRootPart")
-for _, k in { "PerchDone", "PerchAngle", "PerchMaxFeet", "PerchMaxGroundFeet", "PerchMinDist", "PerchBest", "PerchDump" } do
+for _, k in { "PerchDone", "PerchAngle", "PerchMaxFeet", "PerchMaxGroundFeet", "PerchMinDist", "PerchBest", "PerchDump", "PerchTrials" } do
 	RS:SetAttribute(k, nil)
 end
 local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Exclude; rp.FilterDescendantsInstances = { ch }
@@ -33,6 +36,7 @@ local function feetY() return root.Position.Y - root.Size.Y / 2 - h.HipHeight en
 local maxFeet, maxGround, minDist, best = -math.huge, -math.huge, math.huge, ""
 local ring, dumped = {}, false
 local phase, ang = "settle", 0
+local tMax, tGround, tOn = -math.huge, -math.huge, "" -- this trial's maxima (global maxima mix floors)
 local conn = Run.Heartbeat:Connect(function()
 	local f = feetY()
 	local flat = Vector3.new(root.Position.X - CFG.centre.X, 0, root.Position.Z - CFG.centre.Z)
@@ -43,6 +47,12 @@ local conn = Run.Heartbeat:Connect(function()
 	if phase ~= "settle" then
 		if f > maxFeet then maxFeet = f; best = string.format("%.1f %s", ang, phase) end
 		if grounded and f > maxGround then maxGround = f end
+		if f > tMax then tMax = f end
+		if grounded and f > tGround then
+			tGround = f
+			local under = workspace:Raycast(root.Position, Vector3.new(0, -(root.Size.Y / 2 + h.HipHeight + 1), 0), rp)
+			tOn = under and under.Instance:GetFullName() or "?"
+		end
 		if d < minDist then minDist = d end
 		if f > CFG.threshold and not dumped then
 			dumped = true
@@ -54,16 +64,19 @@ task.spawn(function()
 	local trials = {}
 	if CFG.starts then
 		for i, st in CFG.starts do
-			table.insert(trials, { a = i, p = Vector3.new(st.x, 0, st.z), dir = -Vector3.new(st.dx, 0, st.dz).Unit })
+			table.insert(trials, { a = i, p = Vector3.new(st.x, st.y or CFG.floor, st.z), dir = -Vector3.new(st.dx, 0, st.dz).Unit })
 		end
 	else
 		local a = CFG.a0
 		while a < CFG.a1 do
 			local dir = Vector3.new(math.cos(math.rad(a)), 0, math.sin(math.rad(a)))
-			table.insert(trials, { a = a, p = Vector3.new(CFG.centre.X, 0, CFG.centre.Z) + dir * (CFG.radius + CFG.startOut), dir = dir })
+			table.insert(trials, { a = a, p = Vector3.new(CFG.centre.X, CFG.floor, CFG.centre.Z) + dir * (CFG.radius + CFG.startOut), dir = dir })
 			a += CFG.step
 		end
 	end
+	local log = {}
+	local op = OverlapParams.new(); op.FilterType = Enum.RaycastFilterType.Exclude; op.FilterDescendantsInstances = { ch }
+	op.RespectCanCollide = true
 	for _, tr in trials do
 		if not ch.Parent then break end
 		ang = tr.a
@@ -72,8 +85,18 @@ task.spawn(function()
 		local tan = Vector3.new(-dir.Z, 0, dir.X)
 		local p = tr.p
 		local target = p - dir * 6
-		local hit = workspace:Raycast(Vector3.new(p.X, CFG.top + 20, p.Z), Vector3.new(0, -(CFG.top + 80), 0), rp)
-		local gy = hit and hit.Position.Y or 0
+		local hit = workspace:Raycast(Vector3.new(p.X, p.Y + 3, p.Z), Vector3.new(0, -8, 0), rp)
+		local gy = hit and hit.Position.Y
+		local skip = not gy and "nofloor"
+		if gy then -- a start inside a collider (wall, rim ornament) jumps from nowhere: skip it
+			-- a 0.6 x 2.4 chest probe (wider ones catch rim ornaments / walls the start only touches)
+			if #workspace:GetPartBoundsInBox(CFrame.new(p.X, gy + 1.5, p.Z), Vector3.new(0.6, 2.4, 0.6), op) > 0 then skip = "inside" end
+		end
+		if skip then
+			table.insert(log, { a = tr.a, skip = skip })
+			continue
+		end
+		tMax, tGround, tOn = -math.huge, -math.huge, ""
 		phase = "settle"
 		root.AssemblyLinearVelocity = Vector3.zero
 		ch:PivotTo(CFrame.lookAt(Vector3.new(p.X, gy + h.HipHeight + root.Size.Y / 2 + 0.1, p.Z), Vector3.new(target.X, gy + h.HipHeight + root.Size.Y / 2 + 0.1, target.Z)))
@@ -86,10 +109,15 @@ task.spawn(function()
 		phase = "side"
 		t0 = os.clock()
 		while os.clock() - t0 < CFG.trial / 2 do h:MoveTo(root.Position + tan * CFG.side - dir * 0.5); task.wait(0.1) end
+		phase = "settle"
+		local function r2(v) return v > -1e9 and math.floor(v * 100) / 100 or nil end
+		table.insert(log, { a = tr.a, maxFeet = r2(tMax), maxGround = r2(tGround), on = tOn })
+		RS:SetAttribute("PerchTrials", game:GetService("HttpService"):JSONEncode(log))
 		RS:SetAttribute("PerchMaxFeet", maxFeet); RS:SetAttribute("PerchMaxGroundFeet", maxGround)
 		RS:SetAttribute("PerchMinDist", minDist); RS:SetAttribute("PerchBest", best)
 	end
 	conn:Disconnect()
+	RS:SetAttribute("PerchTrials", game:GetService("HttpService"):JSONEncode(log))
 	RS:SetAttribute("PerchDone", true)
 end)
 local n = CFG.starts and #CFG.starts or math.ceil((CFG.a1 - CFG.a0) / CFG.step)

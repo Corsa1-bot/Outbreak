@@ -594,7 +594,7 @@ def z6_warden():
     SPOTS.append(('KeyPart2Spot', 'keypart', (-49.8, F2 + 3.0, 43.6), 0.0, {'Part': 2}))
     it.append(W(A.bookcase(95), 'warden', 'W', 42.0))
     for k, x in enumerate((-46.0, -44.2)): it.append(W(A.filing_cabinet(75 + k, 4, 2 if k else -1), 'warden', 'S', x))
-    it.append(W(A.portrait(46, 3, 4), 'warden', 'N', -50.0, 4.6)); it.append(prop(A.armchair(41), (-57.0, F2, 45.5), 150))
+    it.append(W(A.portrait(46, 3, 4), 'warden', 'N', -50.0, 4.6)); it.append(prop(A.armchair(41), (-57.0, F2, 45.1), 150))   # a foot sat .1 in the N wall (contact gate)
     it.append(W(A.sconce(), 'warden', 'N', -56.0, 7.0)); LIGHTS.append(('pendant', (-56.0, F2 + 7.8, 46.0)))
     it += lamp_row('warden', 'pendant', 30)
     return it

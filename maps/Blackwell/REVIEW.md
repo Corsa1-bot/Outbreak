@@ -20,8 +20,14 @@ Place Blackwell (101407940904614), packs rework d (asset_ids.json), progression 
   inside them) -> R4 FAIL (core face behind the fallen slab; arms swung into the dishes round an r 3.5 column) -> R5:
   core top lowered + 3 lumps, FountainCore fills the basin -> R5 FAIL (phantom Hull collision on 0.001-thick prop caps:
   hedge ledge y 9.05, card tables) -> build ghosts them, sweep 'thin' = 0 -> R6 FAIL (real wall-side jumps ~6 + 1.8 edge
-  catch reached the round core's top from the octagon's corner pockets) -> octagonal core to y 14.5, perch_jump tool, R7
-  re-checks every blocked top under 8 over its standable surface with real jumps.
+  catch reached the round core's top from the octagon's corner pockets) -> octagonal core to y 14.5, perch_jump tool -> R7
+  FAIL (ShaftGap / PanelWall tops at 24 stood on from the F2 gallery balustrade, 19.55; power door tops 1.0 short) ->
+  hall blockers to 30.4 under the slab, StubEdge wall, DoorHead fills, PerchCap = max(floor, standable within 6) + 10
+  with rails counted; perch_jump casts each start from its own floor and skips starts inside colliders.
+- Z-fight (user 2026-12-12: chair seats, window glass, roofs flickered): preship 'zfight' gate (maps/_gate/zfight.py:
+  same-facing faces of two primitives, planes < .03 apart, overlap > .02 sq studs, camera-visible) 434 -> 298 with the
+  source fixes (overlays lo + .04, grime + .04, inner layers / trims / roof plates offset, desk papers .045 apart) -> 0
+  with the build's auto-nudge (thinner face .04 out, glass .04 back; ~2270 moves in previews/zfight_moves.json).
 - Patient files: FileSpot_1..7 anchors (kind "file", attrs Zone) are emitted, but no code spawns files yet (neither main
   nor lead/bw-progress consumes kind "file"): the hooks wait for the file feature.
 - Other branch (Services/Progress): the slab's DiamondPlate doesn't show (reads plain olive), its pull handle reads as an

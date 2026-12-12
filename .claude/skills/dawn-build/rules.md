@@ -54,4 +54,13 @@
 ## R6 Process
 - R6.1 Fix by class, map-wide; every class gets a gate (preship/bw_check/sweep) so it can't come back.
 - R6.2 Screenshot first: one piece for the user's OK before dressing the rest; redesigns start as 2-3 concepts.
-- R6.3 The map is built from code: manual Studio edits are wiped by the next rebuild unless they go into the build.
+- R6.3 The map is built from code: the user's hand edits live in Build/BlackwellUserEdits (re-applied every build); diff
+  the newest place version before ANY full build (rebuild.md step 7). Look tweaks run only LookLibrary.apply().
+
+## R7 Look + memory (look.md)
+- R7.1 Surfaces are textured through the ONE shared LookLibrary (MaterialVariants, near-white maps tinted by part Color),
+  never per-prop textures; a new map reuses its sets, a new set joins the library.
+- R7.2 Each image uploaded once, used by every map; no duplicate pixels as new assets; ids in assets/ids.md.
+- R7.3 Budget: library <= 20 MB GPU texture per place, measured in Play (also quality 1); 1024 colour only where seen
+  close, 512 normal/rough/metal, no maps that add nothing at play distance.
+- R7.4 Night: no full metalness on big surfaces (they go black); wallpaper never on ceilings; shadow lights within the cap.

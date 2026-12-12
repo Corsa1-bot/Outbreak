@@ -1,0 +1,52 @@
+# Recipe: the look pass (textured, lit surfaces on every map, memory-safe)
+
+User 2026-12-12: the Warden's office pilot was "great", so the whole map gets it. It has to be "fully optimised to
+not use up too much memory on players". The same textures are reused, never duplicated as assets.
+Worked example: `Build/LookLibrary.luau` (Blackwell + Last Stop), the pilot `Build/LookPilot.luau`, and the map
+`tools/look/make_look_textures.py`.
+
+## Why it works
+- A MaterialVariant (MaterialService, StudsPerTile) dresses our kit MeshParts with no re-export and no UV work.
+  Roblox projects the maps by StudsPerTile, and the part's Color tints a near-white ColorMap.
+- So ONE texture set serves every colour of that surface on every map. One wood set covers oak, walnut and pine,
+  on Blackwell and Last Stop alike.
+- Variants cost nothing. Only images cost memory, and each image is loaded once however many variants and parts
+  use it.
+
+## Steps
+1. **Inventory first** (Edit, read only). Count parts and area per base Material and colour family. List what is
+   excluded: glass, neon/glow, water, foliage, decals/graffiti/road lines, VFX, parts with a TextureID or
+   SurfaceAppearance, parts under 0.5 stud, and stations/Buyables. Stations keep their own kit look.
+2. **Reuse before you make.** A new map maps its surfaces onto the existing LookLibrary sets. A new set is made only
+   when no set fits, and it is added to the library, never to one map.
+3. **Budget before you build** (put it in the PR):
+   - ColorMap 1024 only for surfaces seen close; normal, roughness and metalness maps 512.
+   - Leave out the MetalnessMap on non-metals and the NormalMap where it adds nothing at play distance.
+   - Use flat 4 px images for constant metalness.
+   - Whole library: 20 MB or less of GPU texture per place. A 1024 colour map is about 0.7 MB compressed with mips;
+     a 512 map is about 0.35 MB.
+   - Measure it in a client Play: `Stats:GetMemoryUsageMbForTag(Enum.DeveloperMemoryTag.GraphicsTexture)` after
+     15 s at 3 fixed spots, before and after, and also at quality level 1.
+4. **Make and upload once.**
+   - Generate the maps from code: near-white colour, grime in the colour map, normal and roughness alongside.
+   - Upload through Open Cloud as a Decal, then `InsertService:LoadAsset` gives the image id.
+   - Write every id with its size in the assets/ids.md "Look library" table. Every map uses those ids.
+   - Never re-upload the same pixels. Exception: a map that shows in an ImageLabel but renders blank on surfaces has
+     a bad server-side hash. Fix it with ONE re-upload with ±2 jitter, and drop the old id from use.
+5. **Assign by rules, map-wide.** The order is base Material, then the owner name pattern, then the colour family.
+   Never assign room by room. The rules for each map live in LookLibrary.
+   - Ceilings never get wallpaper: probe the hit normals, and only tall wall shells in the papered rooms qualify.
+   - Small warm metal (largest side under 3 studs) becomes brass.
+   - Upholstery owners become leather.
+6. **Night metal.** A fully metallic surface reflects the dark sky and turns near-black. Big metal (roofs, towers,
+   billboards) gets low metalness (about 0.35) or painted metal. Full metalness is only for parts under 3 studs.
+   The client Look keeps Metal only on parts that have a variant.
+7. **Lights, capped.** Add 1-2 hero shadow lights in key rooms (Look.LIGHTS + Look.HERO), within the map's
+   shadow-caster cap. Blackwell allows 4 and Last Stop 4. Window glass that blocks a moon shaft gets CastShadow off.
+8. **Wire it, then apply only that.**
+   - `LookLibrary.apply(level, map)` runs in the map's build, after UserEdits.
+   - A look change runs only apply() in Edit, holding TestLock, and never a full build. Full builds follow the
+     rebuild.md diff-first rule.
+9. **Check by size.**
+   - One room: one before/after capture from the doorway.
+   - Map-wide: 4 before/after pairs per map, the memory numbers, and ONE playtest-reviewer pass (review/map.md D-lines).

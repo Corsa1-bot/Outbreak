@@ -218,7 +218,10 @@ local function pickSpawn(used)
 	local spawns, weights, total = {}, {}, 0
 	for _, s in workspace.Map.Level1.Spawns:GetChildren() do
 		local w = s:GetAttribute("Window") and Windows.get(s:GetAttribute("Window"))
-		local usable = Unlocks.isOpen(s:GetAttribute("Zone")) and not (w and w.sealed)
+		-- Via: a zone the way out passes (Blackwell Sub-Level B -> the morgue): the seal opens on a boss kill even with the
+		-- morgue still shut, and zombies spawned below could never reach anyone
+		local via = s:GetAttribute("Via")
+		local usable = Unlocks.isOpen(s:GetAttribute("Zone")) and (not via or Unlocks.isOpen(via)) and not (w and w.sealed)
 		if usable then
 			local d = nearestPlayerDist(s.Position)
 			local wgt = d == math.huge and 1 or spawnWeight(d)
@@ -263,8 +266,15 @@ local function standAt(point: BasePart, w, height: number): CFrame
 			break
 		end
 	end
+	-- on the floor under the point, not at world y 0: Blackwell's zone 8 / 9 ground spawns (morgue -18, Sub-Level B -46)
+	-- put their zombies on the theatre floor overhead, in a locked zone, wedged on its wall until the watchdog sent them
+	-- back to the same spot (2026-12-12). Spawn points sit 3 over their floor.
+	local down = RaycastParams.new()
+	down.CollisionGroup = "ZombieSight" -- the map only
+	local hit = workspace:Raycast(at + Vector3.new(0, 1, 0), Vector3.new(0, -8, 0), down)
+	local floor = hit and hit.Position.Y or point.Position.Y - 3
 	local facing = w and w.outside.Position or workspace.Map.Level1.PlayerSpawn.Position
-	return CFrame.lookAt(at, Vector3.new(facing.X, at.Y, facing.Z)) - Vector3.new(0, at.Y - height, 0)
+	return CFrame.lookAt(at, Vector3.new(facing.X, at.Y, facing.Z)) + Vector3.new(0, floor + height - at.Y, 0)
 end
 
 -- rise = { at: CFrame on the floor, Rise: seconds, Depth: studs } for a boss's summon: it claws up out of the ground

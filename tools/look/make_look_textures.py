@@ -136,6 +136,94 @@ def leather():
     save('leather_rough', np.clip(.36 + .25 * crease + .25 * worn, 0, 1), 512)
 
 
+# ------------------------------------------------------------------ the shared LOOK LIBRARY (Build/LookLibrary.luau)
+# python tools/look/make_look_textures.py lib -> tools/look/out/lk_*.png (only the NEW library images; the pilot's
+# paint/wallpaper/brass/leather maps that the library reuses keep their uploaded ids). Colour 1024 where players look
+# close, normal/rough at 512, no metal map on non-metals; 4 px flat metalness images for brass/steel.
+
+def lk_wood():
+    """v3: richer grain than v2 (Roblox Wood had more): bold dark late-wood lines, cathedral arches, fibre streaks"""
+    x = np.arange(N)[None, :] / N; y = np.arange(N)[:, None] / N
+    tone = spectral(N, 2.4, 113, ax=3.0)
+    warp = spectral(N, 1.6, 111, ax=10.0, ay=1.0)
+    arch = .5 + .5 * np.sin(2 * np.pi * (x * 2 + .3 * spectral(N, 2.2, 115)))   # slow arching of the rings along a board
+    streak = spectral(N, .9, 112, ax=24.0, ay=1.0)
+    ph = y * 20 + warp * 7.0 + 1.4 * arch * (tone - .2)
+    rings = (.5 + .5 * np.sin(2 * np.pi * ph)) ** 2.5             # wider late-wood bands than v2 (^4 -> ^2.5)
+    fine = (.5 + .5 * np.sin(2 * np.pi * ph * 3)) ** 6             # thin secondary lines inside each band
+    board = np.floor(y * 4) % 4
+    btone = np.choose(board.astype(int) % 4, [0.0, .06, -.04, .03]) # each of the 4 boards a slightly different tone
+    g = grime(114) * .5
+    seam = (np.abs(((y * 4) % 1)) < .004).astype(float)
+    v = .76 + btone - .26 * rings - .08 * fine + .14 * (streak - .5) + .10 * (tone - .5) - .14 * g - .40 * seam
+    save('lk_wood_c', rgb(np.clip(v, 0, 1), (1.0, .95, .88)))
+    h = .55 * (1 - rings) + .45 * streak - .2 * fine - 1.5 * blur(seam, 1)
+    save('lk_wood_n', normal_from_height(h, 2.6), 512)
+    save('lk_wood_r', np.clip(.62 + .14 * rings + .14 * g - .06 * streak, 0, 1), 512)
+
+
+def lk_concrete():
+    cloud = spectral(N, 2.1, 121)
+    fine = spectral(N, .6, 122)
+    pores = np.clip((spectral(N, .15, 123, lo=120) - .64) * 7, 0, 1)   # small dark air holes
+    drip = spectral(N, 1.8, 124, ax=8.0, ay=1.0)                      # faint vertical rain streaks (grey, never red)
+    streaks = np.clip((drip - .6) * 2.5, 0, 1) * np.clip(1.2 - np.arange(N)[:, None] / N, 0, 1)
+    g = grime(125) * .6
+    v = .80 + .12 * (cloud - .5) + .10 * (fine - .5) - .30 * pores - .10 * streaks - .14 * g
+    save('lk_concrete_c', rgb(np.clip(v, 0, 1), (1.0, 1.0, .98)))
+    save('lk_concrete_n', normal_from_height(.4 * fine - .9 * pores + .2 * cloud, 1.6), 512)
+    save('lk_concrete_r', np.clip(.84 + .08 * fine - .10 * streaks, 0, 1), 512)
+
+
+def lk_brick():
+    """running bond: 16 courses x 6 bricks per tile (StudsPerTile 4 -> 0.25 stud courses, 0.67 stud bricks)"""
+    x = np.arange(N)[None, :] / N; y = np.arange(N)[:, None] / N
+    row = np.floor(y * 16)
+    u = x * 6 + .5 * (row % 2)
+    col = np.floor(u) % 6
+    fu, fv = u % 1, (y * 16) % 1
+    mj = np.minimum(np.minimum(fu, 1 - fu) * (1 / 6) * 16, np.minimum(fv, 1 - fv))   # distance to the joint (course units)
+    mortar = np.clip(1 - (mj - .06) * 30, 0, 1)
+    rng = np.random.default_rng(131)
+    btab = rng.uniform(-.10, .08, (16, 6))
+    bt = btab[row.astype(int) % 16 + 0 * col.astype(int), col.astype(int)]
+    chips = np.clip((spectral(N, .9, 132) - .76) * 10, 0, 1) * np.clip(1 - mj * 4, 0, 1)   # chipped arrises
+    face = spectral(N, .8, 133)
+    g = grime(134) * .7
+    v = (.72 + bt + .08 * (face - .5)) * (1 - mortar) + .92 * mortar - .12 * chips - .16 * g
+    save('lk_brick_c', rgb(np.clip(v, 0, 1), (1.0, .97, .94)))
+    save('lk_brick_n', normal_from_height((1 - mortar) * .9 + .15 * face - .5 * chips, 2.4), 512)
+    save('lk_brick_r', np.clip(.86 + .06 * face - .04 * mortar, 0, 1), 512)
+
+
+def lk_tile():
+    """glazed ceramic WITHOUT a grout grid (the kit models its tiles): crazing, grime, worn glaze"""
+    a = spectral(N, 1.1, 141); b = spectral(N, 1.1, 142)
+    craze = np.clip(1 - np.abs(a - .5) * 70, 0, 1) * .7 + np.clip(1 - np.abs(b - .5) * 70, 0, 1) * .5
+    craze *= np.clip((spectral(N, 2.0, 143) - .45) * 3, 0, 1)        # crazing only in patches
+    g = grime(144) * .7
+    glaze = spectral(N, 2.2, 145)
+    v = .90 - .18 * craze - .16 * g + .04 * (glaze - .5)
+    save('lk_tile_c', rgb(np.clip(v, 0, 1), (1.0, 1.0, .97)))
+    save('lk_tile_n', normal_from_height(-.6 * craze + .15 * glaze, 1.4), 512)
+    save('lk_tile_r', np.clip(.22 + .45 * g + .10 * craze + .06 * glaze, 0, 1), 512)
+
+
+def lk_resized():
+    """512 versions of pilot maps (new pixels = new ids): paint normal, leather colour + normal"""
+    for src, dst in (('paintmetal_normal', 'lk_paint_n'), ('leather_color', 'lk_leather_c'), ('leather_normal', 'lk_leather_n')):
+        Image.open(os.path.join(OUT, src + '.png')).resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, dst + '.png'), optimize=True)
+
+
+def lk_flat():
+    """4 px flat metalness: white = bare metal (small brass/steel only), grey .35 = big steel surfaces (a full metal
+    roof mirrors the black night sky and goes near-black)"""
+    for name, v in (('lk_metal_white', 255), ('lk_metal_grey', 89)):
+        Image.fromarray(np.full((4, 4), v, np.uint8)).save(os.path.join(OUT, name + '.png'))
+
+
 if __name__ == '__main__':
-    for f in (wood, wallpaper, paintmetal, brass, leather): f(); print('made', f.__name__)
+    import sys
+    fs = (lk_wood, lk_concrete, lk_brick, lk_tile, lk_resized, lk_flat) if 'lib' in sys.argv else (wood, wallpaper, paintmetal, brass, leather)
+    for f in fs: f(); print('made', f.__name__)
     print('LOOK_TEX', OUT, len(os.listdir(OUT)))

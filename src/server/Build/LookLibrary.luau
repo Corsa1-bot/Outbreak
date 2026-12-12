@@ -1,0 +1,213 @@
+--!strict
+-- The ONE shared LOOK LIBRARY (dawn-build look.md, rules R7): textured surfaces for every map through MaterialVariants.
+-- Images are near-white PBR maps tinted by each part's Color, so one set serves every colour of that surface on every
+-- map (oak, walnut, pine = one wood set; Blackwell and Last Stop = the same ids). Each image is uploaded ONCE
+-- (assets/ids.md "Look library"); variants are free, only images cost texture memory.
+-- Budget (user 2026-12-12 "fully optimised"): colour 1024 where players look close, normal/rough 512, no metal map on
+-- non-metals, flat 4 px metalness images; whole library <= 20 MB GPU texture per place (measured in Play, look.md).
+--   require(game.ServerScriptService.Server.Build.LookLibrary:Clone()).apply(workspace.Map.Level1, "Blackwell")
+--   (or "LastStop"): idempotent, Edit only, never needs a full build. clear(level) undoes it (LK_* and BW_* only).
+-- Called by BuildBlackwell (after UserEdits) and BuildLevel2 (after Remodel). Client World/Look keeps Metal only on
+-- parts with a variant (their MetalnessMap decides how metal they are).
+local MaterialService = game:GetService("MaterialService")
+local AssetService = game:GetService("AssetService")
+
+local M = {}
+
+-- image ids (decal -> image resolved in Studio) and their size in px; the pilot's maps are reused where unchanged
+M.IMAGES = {
+	wood_c = { 128994504594000, 1024 }, wood_n = { 98002907717096, 512 }, wood_r = { 78386959217923, 512 }, -- v3 grain
+	paint_c = { 101005802088276, 1024 }, paint_n = { 95372698149472, 512 }, paint_r = { 102789778706927, 512 },
+	paint_m = { 86969297984246, 512 }, -- paint chips: metal only where the paint is chipped
+	wallpaper_c = { 70714471353585, 1024 }, wallpaper_r = { 93973983971557, 512 },
+	concrete_c = { 134134296451763, 1024 }, concrete_n = { 138514461075223, 512 }, concrete_r = { 92423373710637, 512 },
+	brick_c = { 115904523383294, 1024 }, brick_n = { 137360078903119, 512 }, brick_r = { 123257645461328, 512 },
+	tile_c = { 118596129899260, 1024 }, tile_n = { 127417785381050, 512 }, tile_r = { 137013425365470, 512 },
+	leather_c = { 77453265858181, 512 }, leather_n = { 124291758993011, 512 }, leather_r = { 125520712165620, 512 },
+	brass_r = { 85615110552872, 512 },
+	metal_white = { 108581455723546, 4 }, -- full metal: small brass only (largest side < 3 studs)
+	metal_grey = { 117609879417674, 4 }, -- 0.35: big steel (a full-metal roof mirrors the black night sky)
+}
+
+-- variant -> base material, studs per tile, maps (c colour, n normal, r roughness, m metalness)
+M.VARIANTS = {
+	LK_Wood = { Enum.Material.Wood, 5, { c = "wood_c", n = "wood_n", r = "wood_r" } },
+	LK_Planks = { Enum.Material.WoodPlanks, 4, { c = "wood_c", n = "wood_n", r = "wood_r" } },
+	LK_Plaster = { Enum.Material.Plaster, 8, { c = "paint_c", n = "paint_n", r = "paint_r" } },
+	LK_Wallpaper = { Enum.Material.Plaster, 8, { c = "wallpaper_c", r = "wallpaper_r" } },
+	LK_PaintPlastic = { Enum.Material.Plastic, 6, { c = "paint_c", n = "paint_n", r = "paint_r" } },
+	LK_PaintSmooth = { Enum.Material.SmoothPlastic, 6, { c = "paint_c", n = "paint_n", r = "paint_r" } },
+	LK_PaintMetal = { Enum.Material.Metal, 4, { c = "paint_c", n = "paint_n", r = "paint_r", m = "paint_m" } },
+	LK_Steel = { Enum.Material.Metal, 6, { c = "paint_c", n = "paint_n", r = "paint_r", m = "metal_grey" } },
+	LK_Brass = { Enum.Material.Metal, 2, { r = "brass_r", m = "metal_white" } },
+	LK_Concrete = { Enum.Material.Concrete, 10, { c = "concrete_c", n = "concrete_n", r = "concrete_r" } },
+	LK_Asphalt = { Enum.Material.Asphalt, 6, { c = "concrete_c", n = "concrete_n", r = "concrete_r" } },
+	LK_Brick = { Enum.Material.Brick, 4, { c = "brick_c", n = "brick_n", r = "brick_r" } },
+	LK_Tile = { Enum.Material.CeramicTiles, 6, { c = "tile_c", n = "tile_n", r = "tile_r" } },
+	LK_Leather = { Enum.Material.Fabric, 2.5, { c = "leather_c", n = "leather_n", r = "leather_r" } },
+	LK_LeatherL = { Enum.Material.Leather, 2.5, { c = "leather_c", n = "leather_n", r = "leather_r" } },
+}
+
+-- base material -> default variant (anything not listed keeps Roblox's own material: Granite, Slate, Grass, Ground,
+-- Rubber, Glass, Neon, CorrodedMetal, Cardboard, DiamondPlate, Pebble, Mud, LeafyGrass)
+local BY_MATERIAL: { [Enum.Material]: string } = {
+	[Enum.Material.Wood] = "LK_Wood",
+	[Enum.Material.WoodPlanks] = "LK_Planks",
+	[Enum.Material.Plaster] = "LK_Plaster",
+	[Enum.Material.Plastic] = "LK_PaintPlastic",
+	[Enum.Material.SmoothPlastic] = "LK_PaintSmooth",
+	[Enum.Material.Metal] = "LK_PaintMetal",
+	[Enum.Material.Concrete] = "LK_Concrete",
+	[Enum.Material.Asphalt] = "LK_Asphalt",
+	[Enum.Material.Brick] = "LK_Brick",
+	[Enum.Material.CeramicTiles] = "LK_Tile",
+	[Enum.Material.Leather] = "LK_LeatherL",
+}
+
+-- owners (any model between the part and the level) that are never dressed: foliage, road paint, signs/posters,
+-- graffiti, FX, and the shared stations (they keep their own kit look)
+local SKIP_OWNERS = { "^Pine", "^Bush", "^Hedge", "^Leaves", "Tree", "^Ivy", "^Vine", "^Static_Ground_Lines", "^Static_Glow",
+	"Graffiti", "^Spray", "^Poster", "Sign", "^FX_", "^Gunsmith", "^PowerBox", "^PowerLever", "^PackAPunch", "^Vault" }
+-- Fabric becomes leather only on upholstery; other fabric (canvas, curtains, mattresses) keeps Roblox Fabric
+local UPHOLSTERY = { "^Armchair", "^Couch", "^TreatCouch", "^Booth", "^SunBeds", "^Stool", "Chair" }
+-- Last Stop's big bare-steel owners: low metalness (night sky reflection), never the white map
+local STEEL = { "^Static_Roofs", "^Chainlink", "^Static_GarageRibs", "^GarageRibs", "^Billboard", "^ScreenTower" }
+-- Blackwell rooms whose plaster walls are papered (the Blender design marks paper rooms); every other room is painted
+local PAPER_ROOMS = { warden = true, wardenhall = true, wardB = true, docsE = true, docsW = true, records = true }
+
+local function anyMatch(name: string, pats: { string }): boolean
+	for _, p in pats do
+		if string.find(name, p) then return true end
+	end
+	return false
+end
+
+local function img(key: string): string
+	return "rbxassetid://" .. M.IMAGES[key][1]
+end
+
+-- create/refresh the LK_* variants; drop the pilot's BW_*; never touch any other variant. Returns what was there.
+local function variants(): { string }
+	local before = {}
+	for _, v in MaterialService:GetChildren() do
+		table.insert(before, v.Name)
+		if v:IsA("MaterialVariant") and string.find(v.Name, "^BW_") then v:Destroy() end
+	end
+	for name, v in M.VARIANTS do
+		local found = MaterialService:FindFirstChild(name)
+		local x: MaterialVariant = if found and found:IsA("MaterialVariant") then found else Instance.new("MaterialVariant")
+		x.Name = name
+		local maps = v[3]
+		x.BaseMaterial, x.StudsPerTile = v[1], v[2]
+		x.ColorMap = maps.c and img(maps.c) or ""
+		x.NormalMap = maps.n and img(maps.n) or ""
+		x.RoughnessMap = maps.r and img(maps.r) or ""
+		x.MetalnessMap = maps.m and img(maps.m) or ""
+		x.Parent = MaterialService
+	end
+	return before
+end
+
+-- share of a mesh's face area that is vertical (wall) vs flat (ceiling, floor, cap), from its real triangles
+local function verticalShare(p: MeshPart): number?
+	local ok, em = pcall(function()
+		return AssetService:CreateEditableMeshAsync(Content.fromUri(p.MeshId))
+	end)
+	if not ok or not em then return nil end
+	local hor, ver = 0, 0
+	for _, f in em:GetFaces() do
+		local v = em:GetFaceVertices(f)
+		local a, b, c = em:GetPosition(v[1]), em:GetPosition(v[2]), em:GetPosition(v[3])
+		local n = (b - a):Cross(c - a)
+		local area = n.Magnitude / 2
+		if area > 1e-6 then
+			if math.abs(p.CFrame:VectorToWorldSpace(n.Unit).Y) > 0.7 then hor += area else ver += area end
+		end
+	end
+	em:Destroy()
+	return (hor + ver) > 0 and ver / (hor + ver) or nil
+end
+
+-- the variant for one part (nil = leave Roblox's material)
+local function pick(p: BasePart, owners: { string }, map: string): string?
+	local s = p.Size
+	if p.Transparency > 0 or string.find(p.Name, "_Glow_") then return nil end
+	if math.max(s.X, s.Y, s.Z) < 0.5 or math.min(s.X, s.Y, s.Z) < 0.06 then return nil end
+	if p:IsA("MeshPart") and p.TextureID ~= "" then return nil end
+	if p:FindFirstChildWhichIsA("SurfaceAppearance") then return nil end
+	for _, o in owners do
+		if anyMatch(o, SKIP_OWNERS) then return nil end
+	end
+	local m, c = p.Material, p.Color
+	if m == Enum.Material.Fabric then
+		for _, o in owners do
+			if anyMatch(o, UPHOLSTERY) then return "LK_Leather" end
+		end
+		return nil
+	end
+	if m == Enum.Material.Metal then
+		if math.max(s.X, s.Y, s.Z) < 3 and c.R > c.B * 1.6 and c.R > 0.25 then return "LK_Brass" end
+		for _, o in owners do
+			if anyMatch(o, STEEL) then return "LK_Steel" end
+		end
+		return "LK_PaintMetal"
+	end
+	if m == Enum.Material.Plaster and map == "Blackwell" and p:IsA("MeshPart") then
+		for _, o in owners do
+			local room = string.match(o, "^Shell_(.-)_plaster_%d+$")
+			if room and PAPER_ROOMS[room] then
+				local share = verticalShare(p)
+				-- walls only: a part that is mostly ceiling / cornice cap / dado top stays painted plaster
+				if share and share > 0.8 then return "LK_Wallpaper" end
+				return "LK_Plaster"
+			end
+		end
+	end
+	return BY_MATERIAL[m]
+end
+
+-- dress a level (Workspace.Map.Level1, or a map root): only its Structure; stations, windows, lights, FX untouched
+function M.apply(level: Instance, map: string): { [string]: any }
+	local before = variants()
+	local scope = level:FindFirstChild("Structure") or level
+	local counts: { [string]: number } = {}
+	local total, cleared = 0, 0
+	for i, p in scope:GetDescendants() do
+		if i % 3000 == 0 then task.wait() end
+		if p:IsA("BasePart") then
+			local owners = {}
+			local a = p.Parent
+			while a and a ~= scope do
+				table.insert(owners, a.Name)
+				a = a.Parent
+			end
+			local v = pick(p, owners, map)
+			if v then
+				p.MaterialVariant = v
+				counts[v] = (counts[v] or 0) + 1
+				total += 1
+			elseif string.find(p.MaterialVariant, "^LK_") or string.find(p.MaterialVariant, "^BW_") then
+				p.MaterialVariant = "" -- a rule changed: no stale library variant left behind
+				cleared += 1
+			end
+		end
+	end
+	return { map = map, dressed = total, cleared = cleared, counts = counts, materialServiceBefore = before }
+end
+
+-- undo: LK_* / BW_* variants off every part under the level and out of MaterialService (nothing else is touched)
+function M.clear(level: Instance): number
+	local n = 0
+	for _, p in level:GetDescendants() do
+		if p:IsA("BasePart") and (string.find(p.MaterialVariant, "^LK_") or string.find(p.MaterialVariant, "^BW_")) then
+			p.MaterialVariant = ""
+			n += 1
+		end
+	end
+	for _, v in MaterialService:GetChildren() do
+		if v:IsA("MaterialVariant") and (string.find(v.Name, "^LK_") or string.find(v.Name, "^BW_")) then v:Destroy() end
+	end
+	return n
+end
+
+return M

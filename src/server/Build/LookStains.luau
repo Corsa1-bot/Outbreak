@@ -26,11 +26,14 @@ M.IMAGES = {
 M.BLOOD = { splat = 123329288563384, pool = 113257650686403, drag = 94064921820824 } -- Last Stop's (shared ids)
 M.CAP = { Blackwell = 180, LastStop = 70 }
 M.ROOM_CAP = { Blackwell = 8, LastStop = 6 }
+M.WALL_CAP = 3 -- cards per wall plane
 M.BLOOD_CAP = 22
 M.SAME_GAP = 12 -- studs between two cards of the same image
 M.BLOOD_GAP = 15 -- studs between two blood cards of the same type
 M.CLEAR = 6 -- studs from stations, buyables and spawns (blood)
 M.SEED = { Blackwell = 4242, LastStop = 1717 }
+-- share of the map cap per type: tide marks stay rare (user: "the wall circle stains wayy to many")
+M.TYPE_SHARE = { tide = 0.05, fade = 0.12, splash = 0.12, scuff = 0.2, damp = 0.2, mould = 0.18, soot = 0.14, rust = 0.14 }
 
 local TINT = {
 	brown = Color3.fromRGB(86, 70, 52), green = Color3.fromRGB(74, 82, 64), soot = Color3.fromRGB(30, 28, 26),
@@ -263,7 +266,13 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 
 	-- lamps and pipes (soot above lamps, rust under pipes): anchor candidates projected onto the wall behind them
 	local lamps, pipes = {}, {}
-	for _, d in scope:GetDescendants() do
+	local lightRoots = { scope }
+	if level:FindFirstChild("Lights") then table.insert(lightRoots, level.Lights) end
+	local all = {}
+	for _, r in lightRoots do
+		for _, d in r:GetDescendants() do table.insert(all, d) end
+	end
+	for _, d in all do
 		if d:IsA("Light") and d.Parent and d.Parent:IsA("BasePart") then
 			table.insert(lamps, (d.Parent :: BasePart).Position)
 		elseif d:IsA("BasePart") then
@@ -278,14 +287,17 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 
 	type Cand = { p: Vector3, n: Vector3, plane: string, room: string, kind: string?, floorY: number?, ceilY: number?, srcY: number? }
 	local cands: { Cand } = {}
-	local function context(p: Vector3, n: Vector3): (number?, number?, boolean)
+	local function context(p: Vector3, n: Vector3): (number?, number?, Vector3?)
 		local o = p + n * 0.4
 		local dn = workspace:Raycast(o, Vector3.new(0, -40, 0), rp)
 		local up = workspace:Raycast(o, Vector3.new(0, 40, 0), rp)
 		local t = n:Cross(Vector3.yAxis).Unit
-		local c1 = workspace:Raycast(o, t * 1.6, rp)
-		local c2 = workspace:Raycast(o, -t * 1.6, rp)
-		return dn and dn.Position.Y, up and up.Position.Y, (c1 ~= nil or c2 ~= nil)
+		local c1 = workspace:Raycast(o, t * 8, rp)
+		local c2 = workspace:Raycast(o, -t * 8, rp)
+		local corner: Vector3? = nil -- offset along the wall to the nearest inside corner
+		if c1 and (not c2 or c1.Distance <= c2.Distance) then corner = t * c1.Distance
+		elseif c2 then corner = -t * c2.Distance end
+		return dn and dn.Position.Y, up and up.Position.Y, corner
 	end
 	-- lamp / pipe anchors first: find the wall right behind them
 	local function anchorWall(src: Vector3): (Vector3?, string?, Vector3?)
@@ -315,7 +327,7 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 	-- area-weighted random wall points
 	local cap = M.CAP[map] or 100
 	if total > 0 then
-		for i = 1, cap * 25 do
+		for i = 1, cap * 15 do
 			if i % 400 == 0 then task.wait() end
 			local r = rng:NextNumber() * total
 			local lo, hi = 1, #cum
@@ -332,6 +344,7 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 
 	local placed: { Placed } = {}
 	local perRoom: { [string]: number } = {}
+	local perWall: { [string]: number } = {}
 	local counts: { [string]: number } = {}
 	local function fits(key: string, c: CFrame, w: number, h: number): boolean
 		for _, o in { Vector3.new(w / 2, h / 2, 0), Vector3.new(-w / 2, h / 2, 0), Vector3.new(w / 2, -h / 2, 0), Vector3.new(-w / 2, -h / 2, 0) } do
@@ -408,11 +421,17 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 		end
 		-- wall splats beside broken doors / barricades, 3-5 studs up
 		local walls = 0
+		local broken = {}
+		for _, m in scope:GetDescendants() do
+			if m:IsA("Model") and (string.find(m.Name, "^DoorBarricade") or string.find(m.Name, "^DoorBoards")) then
+				table.insert(broken, m)
+			end
+		end
 		for _, c in cands do
 			if walls >= 3 or nBlood >= M.BLOOD_CAP then break end
 			if not c.kind then
-				for _, m in scope:GetDescendants() do
-					if m:IsA("Model") and (string.find(m.Name, "^DoorBarricade") or string.find(m.Name, "^DoorBoards")) then
+				for _, m in broken do
+					do
 						local tp = m:GetPivot().Position
 						local flat = Vector3.new(c.p.X - tp.X, 0, c.p.Z - tp.Z).Magnitude
 						if flat > 2.5 and flat < 6 then
@@ -443,19 +462,23 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 		if nStain >= cap then break end
 		if i % 300 == 0 then task.wait() end
 		local room = c.room
-		if (perRoom[room] or 0) < (M.ROOM_CAP[map] or 6) or room == "lamp" or room == "pipe" then
+		if ((perRoom[room] or 0) < (M.ROOM_CAP[map] or 6) or room == "lamp" or room == "pipe") and (perWall[c.plane] or 0) < M.WALL_CAP then
 			local floorY, ceilY, corner = context(c.p, c.n)
 			if workspace:Raycast(c.p + c.n * 0.05, c.n * 1.5, rp) then floorY = nil end -- a face hidden behind something
 			local kind = c.kind
+			if kind and (counts[kind] or 0) >= math.floor(cap * M.TYPE_SHARE[kind]) then kind = nil; floorY = nil end
 			if floorY and not kind then
 				local h = c.p.Y - floorY
 				local opts = {}
-				if h < 1.3 then table.insert(opts, { "scuff", 3 }) end
-				if corner and (h < 3 or (ceilY and ceilY - c.p.Y < 3)) then table.insert(opts, { "mould", 3 }) end
-				if ceilY and ceilY - c.p.Y < 2.2 then table.insert(opts, { "damp", 3 }) end
-				if h > 2 and (not ceilY or ceilY - c.p.Y > 2) then table.insert(opts, { "tide", 0.35 }) end
-				if h > 2.5 then table.insert(opts, { "fade", 0.3 }) end
-				if h > 0.8 and h < 5 then table.insert(opts, { "splash", 0.6 }) end
+				local function typeOk(k: string): boolean
+					return (counts[k] or 0) < math.max(1, math.floor(cap * M.TYPE_SHARE[k]))
+				end
+				if h < 1.3 and typeOk("scuff") then table.insert(opts, { "scuff", 3 }) end
+				if corner and (h < 3 or (ceilY and ceilY - c.p.Y < 3)) and typeOk("mould") then table.insert(opts, { "mould", 3 }) end
+				if ceilY and ceilY - c.p.Y < 2.2 and typeOk("damp") then table.insert(opts, { "damp", 3 }) end
+				if h > 2 and (not ceilY or ceilY - c.p.Y > 2) and typeOk("tide") then table.insert(opts, { "tide", 0.35 }) end
+				if h > 2.5 and typeOk("fade") then table.insert(opts, { "fade", 0.3 }) end
+				if h > 0.8 and h < 5 and typeOk("splash") then table.insert(opts, { "splash", 0.6 }) end
 				local sum = 0
 				for _, o in opts do sum += o[2] end
 				local r = rng:NextNumber() * sum
@@ -474,8 +497,11 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 				elseif kind == "soot" and c.srcY then centre = Vector3.new(c.p.X, c.srcY + 0.2 + h / 2, c.p.Z)
 				elseif kind == "rust" and c.srcY then centre = Vector3.new(c.p.X, c.srcY - 0.05 - h / 2, c.p.Z)
 				elseif kind == "mould" then
-					if ceilY and ceilY - c.p.Y < 3 then centre = Vector3.new(c.p.X, ceilY - 0.1 - h / 2, c.p.Z)
-					else centre = Vector3.new(c.p.X, floorY + 0.1 + h / 2, c.p.Z) end
+					local base = c.p
+					if corner then base = c.p + corner - corner.Unit * (w / 2 + 0.1) end -- tucked into the corner
+					centre = base
+					if ceilY and ceilY - c.p.Y < 3 then centre = Vector3.new(base.X, ceilY - 0.1 - h / 2, base.Z)
+					else centre = Vector3.new(base.X, floorY + 0.1 + h / 2, base.Z) end
 				end
 				local rot = ty[3] and rng:NextNumber(0, math.pi * 2) or 0
 				local cf = CFrame.lookAt(centre + c.n * 0.03, centre + c.n * 2) * CFrame.Angles(0, 0, rot)
@@ -487,6 +513,7 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 						rng:NextNumber(ty[5][1], ty[5][2]))
 					table.insert(placed, { pos = centre, r = rad, kind = kind, plane = c.plane })
 					perRoom[room] = (perRoom[room] or 0) + 1
+					perWall[c.plane] = (perWall[c.plane] or 0) + 1
 					counts[kind] = (counts[kind] or 0) + 1
 					nStain += 1
 				end

@@ -1,6 +1,6 @@
 ---
 name: dawn-build
-description: The ONE DAWN building skill set - every map, prop, structure, map feature, shared station kit (gunsmith, power box), map rebuild into Studio and map review follows it. Thinking structure (what is it, how is it held, where is it seen from, what moves/sounds), the building rules, the recipe per job (prop, feature, station kit, rebuild, check) and the gates + reviewer loop. Uses the installed roblox-map-builder skill for Blender modelling. Use for ANY build, fix or polish of a map, prop or world feature, even a one-prop fix.
+description: The ONE DAWN building skill set - every map, prop, structure, map feature, shared station kit (gunsmith, power box), map rebuild into Studio and map review follows it. Thinking structure (what is it, how is it held, where is it seen from, what moves/sounds), the building rules, the recipe per job (prop, feature, station kit, rebuild, check) and the 1-2 quick checks (user rule). Uses the installed roblox-map-builder skill for Blender modelling. Use for ANY build, fix or polish of a map, prop or world feature, even a one-prop fix.
 ---
 
 First: `vault/lessons.md` (core) + the Map row (lessons/map.md + studio.md, review/map.md). Build to the checklist the
@@ -31,7 +31,7 @@ reviewer uses. Then [rules.md](rules.md): the building rules. Every builder AND 
 | Interactive feature (bunker, door, vault, hatch, elevator, zone room) | [feature.md](feature.md) | #527 bunker, #572 Sub-Level B seal |
 | Station shared by every map (gunsmith, power box) | [station-kit.md](station-kit.md) | #577 GunsmithKit |
 | Ship a Blender map change into the place | [rebuild.md](rebuild.md) | Blackwell export.sh loop |
-| Check before review + the reviewer loop | [check.md](check.md) | Blackwell r1-r10 |
+| The 1-2 quick checks | [check.md](check.md) | - |
 | Whole new map | skill `roblox-map-builder` + vault/map-building.md, then this set | Blackwell BRIEF.md |
 | VFX on a feature (water, sparks) | skill dawn-vfx (+ dawn-sound-pick) | World/VaultCellFX |
 
@@ -45,10 +45,10 @@ reviewer uses. Then [rules.md](rules.md): the building rules. Every builder AND 
 ## 3. Who does what (CLAUDE.md order)
 - Lead: the think-sheet (section 0), design picks with the user (one screenshot first), reviewing every result.
 - The session/agent that built the area first (Blackwell: the map agent; benches/kits: the gunsmith-kit agent).
-- `roblox-builder` builds, `tester` measures, `playtest-reviewer` judges in Play (PASS needed), `build-reviewer`
+- `roblox-builder` builds, `tester` measures, `playtest-reviewer` judges in Play (one pass), `build-reviewer`
   quick Edit-mode area check. All read rules.md + review/map.md first.
 
 ## 4. Done means
-Gates clean -> captures of every view in section 0.3 -> playtest-reviewer PASS (recorded in maps/<Map>/REVIEW.md) ->
+MAX 1-2 QUICK CHECKS (user rule): build gates clean (automatic) -> ONE Play pass with captures of the changed views (or one playtest-reviewer pass) ->
 each user complaint as a lessons line + review/map.md checklist line + review/log.md line -> a new flow you worked
 out added to this skill (the recipe file it belongs to) in the same PR.

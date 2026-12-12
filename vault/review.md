@@ -1,6 +1,6 @@
 # Play-test review (the user's eye)
 
-The `playtest-reviewer` judges a build the way the user does: as a player in Play, first person. Nothing visual is "done" until it PASSes. Reviews are numbers first and scoped to what changed, so fail loops stay short.
+The `playtest-reviewer` judges a build the way the user does: as a player in Play, first person. ONE pass per change (user 2026-12-12: only 1-2 quick checks): numbers first, scoped to what changed. A FAIL is fixed by the builder and spot-checked once, never another full round.
 
 ## Scope: what to check
 1. `git diff --name-only origin/main...<branch>` (or the PR's files) + the brief's stated area decide the checklist files:
@@ -13,7 +13,7 @@ The `playtest-reviewer` judges a build the way the user does: as a player in Pla
    | UI, menus, previews, skins, gloves, effects | review/ui.md |
    | FX/, World/*FX, emitters, beams, effect lights | review/vfx.md |
    Read only those (+ the matching vault/lessons/ topics). Never walk a whole map for a non-map change.
-2. Re-review rounds re-check ONLY the previous FAIL findings + whatever the fix touched; passed checks stay passed unless the fix touched them. The full map walk is only for a map task's final PASS.
+2. No re-review rounds: the builder spot-checks its fixes once. No full map walks unless the user asks.
 
 ## Order: cheapest first, stop early
 1. Studio state; if the user is in Play, wait. TestLock = "R".

@@ -1,4 +1,8 @@
-# Recipe: check a build, then the reviewer loop (numbers first, eyes last)
+# Recipe: check a build - 1-2 QUICK checks only (user 2026-12-12, said twice)
+
+The limit: the automatic gates inside the build/export scripts + ONE Play pass (a few captures of what changed, or
+one playtest-reviewer pass). Sections 1-3 below are the menu of tools: pick only the ONE that proves the change
+(a perch change -> perch_jump; a route change -> crowd_test), never all of them. A finding = fix + spot-check once.
 
 Background: vault/preship.md (why + every offline check), vault/review.md (reviewer scope + order),
 review/map.md (the checklist both builder and reviewer use).
@@ -28,9 +32,9 @@ review/map.md (the checklist both builder and reviewer use).
 - Clean shots per skill dawn-studio-test (TestLock, god mode, menu hidden, camera pinned).
 - Look at every image yourself before calling the reviewer; a capture you didn't open proves nothing.
 
-## 5. Reviewer loop
+## 5. Reviewer (one pass)
 - `playtest-reviewer` with the branch, the area, the changed list and (re-runs) the previous findings. It runs the
-  numbers again, then captures. FAIL = fix the whole class map-wide, gate it, rebuild once, re-run on the fails only.
+  numbers again, then captures. FAIL = fix the class map-wide, spot-check once; no second review round.
 - PASS -> record it in maps/<Map>/REVIEW.md; a fix that moves the look away from what the user approved is held for
   the user, not shipped (lessons core).
 - Hand the user ONE before/after capture per item they reported.

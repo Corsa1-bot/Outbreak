@@ -144,3 +144,4 @@ Glyph atlases, white (Roblox tints them with ImageColor3); blood/chalk/spray edg
 - 2026-12-11 Mini shop Karambit card background v2 (user's open supply crate, 1408x704, unused): 93644979111480 (assets/ui/karambit_crate.png)
 - 2026-12-11 Mini shop Karambit card background v3 (user's plain lit tray, 1408x704, unused): 83895414895425 (assets/ui/karambit_tray.png)
 - 2026-12-11 Mini shop Karambit card background v4 (user's egg-crate foam, 1408x704, LIVE, shown at ImageColor3 0.55): 120407713034200 (assets/ui/karambit_foam.png)
+- 2026-12-12 Blackwell fountain (World/Fountain, tools/fx/fountain_tex.py, white + alpha, tinted in code): water_ripple 89080248556977 (caustic cells, tileable), water_sheet 138110851433863 (falling-water strands for Beams, U along the fall). Sound FountainLoop: PSE Water Fountain 1 9120557412 (envelope cv 0.11, no dips; rejected 9120557629 "rushing", 9120557577/9120557306 burstier).

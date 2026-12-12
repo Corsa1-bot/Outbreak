@@ -1,4 +1,7 @@
-# Recipe: check a build - 1-2 QUICK checks only (user 2026-12-12, said twice)
+# Recipe: check a build - budget by size (user 2026-12-12, said 3x)
+
+SMALL work (one prop, an effect, a station, a tweak): ONE quick check (a capture or a number) + fixes, then the user
+checks it manually. Skip sections 2-5. BIG / map-wide work: the rest of this file, one reviewer pass.
 
 The limit: the automatic gates inside the build/export scripts + ONE Play pass (a few captures of what changed, or
 one playtest-reviewer pass). Sections 1-3 below are the menu of tools: pick only the ONE that proves the change

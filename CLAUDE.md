@@ -10,7 +10,7 @@
 
 - Every map / prop / station build or fix follows the ONE building skill `.claude/skills/dawn-build` (think-sheet, rules.md, recipes, gates); it models with the Blender skill `roblox-map-builder` (installed locally, never copy its files into this repo); Outbreak map rules in `vault/map-building.md`.
 - Map builds pass the pre-ship gate (`vault/preship.md`) before any upload or Play review; fix findings by class, map-wide.
-- Checks are 1-2 QUICK ones per change (user 2026-12-12, said twice): the build's automatic gates + ONE Play pass with a few captures of what changed (a single `playtest-reviewer` pass counts as one). No review loops, full walks or repeated Plays; a finding = fix it + spot-check that item once. Add each new user complaint to `vault/review/log.md` + the matching checklist.
+- Check budget by size (user 2026-12-12, said 3x, "eats so much usage"): SMALL work (an effect, a prop, a station, a tweak) = ONE quick check (one Play capture or number) + fixes, then the user checks it manually; no playtest-reviewer. BIG / map-wide work = build gates + one `playtest-reviewer` pass. Never review loops, full walks or Play-after-Play. Add each new user complaint to `vault/review/log.md` + the matching checklist.
 
 ## Agents, sessions, skills (quality first, then cost; user 2026-12-11)
 - You (Opus) = lead: design, architecture, tricky systems, reviewing every result, talking to the user.

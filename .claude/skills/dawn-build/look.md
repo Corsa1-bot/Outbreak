@@ -49,6 +49,10 @@ Worked example: `Build/LookLibrary.luau` (Blackwell + Last Stop), the pilot `Bui
    with alpha) on thin flush card parts, placed by seeded rules where stains form: under sills, ceiling corners,
    pipes, lamps, floors. Vary scale, tint and spread; never the same image within about 12 studs; cap the cards per
    wall, per room and per map.
+5e. **Blood is shared across maps.** Reuse Last Stop's blood decals with the same ids, no new uploads: splat
+   123329288563384, pool 113257650686403, drag 94064921820824. Place them only at story spots: drags toward doors,
+   pools where something happened, wall splats by broken doors. About 15-25 per map, varied in yaw, scale and
+   transparency, kept 6+ studs from stations and spawns. Blackwell asked for them on 2026-12-12.
 6. **Night metal.** A fully metallic surface reflects the dark sky and turns near-black. Big metal (roofs, towers,
    billboards) gets low metalness (about 0.35) or painted metal. Full metalness is only for parts under 3 studs.
    The client Look keeps Metal only on parts that have a variant.

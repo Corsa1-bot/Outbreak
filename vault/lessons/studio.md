@@ -25,3 +25,4 @@
 - Open Cloud uploads need the file's folder approved in Assistant Settings -> MCP Permissions, per folder (a worktree's tools/vo/out was refused). Ship with Id = 0 and hand the user the path.
 - upload_image 2 at a time (a 10-image batch timed out and dropped the Studio connection).
 - Game title = the root place's displayName (PATCH universes/{u}/places/{p}?updateMask=displayName); the universe displayName PATCH is ignored.
+- The Jumping state is disabled on our character: force test jumps with Humanoid:ChangeState(Jumping); close Scriptable-camera captures hide the character (LocalTransparencyModifier), so force 0 each frame.

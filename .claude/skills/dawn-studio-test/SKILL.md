@@ -45,6 +45,8 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 - Boss facing: server Heartbeat yaw rate in Anim "Move" while a client MoveTo loop runs you back and forth (WalkSpeed
   18) past him; spikes > 400 deg/s and MoveDirection > 60 deg off you are the numbers.
 - Simulated keys are unreliable (weapon switch didn't register): prefer attrs and remotes.
+- Jumps: `h.Jump` does nothing on our character; force `h:ChangeState(Enum.HumanoidStateType.Jumping)`. Close Scriptable-camera
+  captures hide the character (LocalTransparencyModifier): set it 0 on every part each frame. Wait a beat after PivotTo.
 
 ## After
 Stop Play, `TestLock` nil, Studio checkout back to `origin/main` after merging. Check `get_console_output` is clean

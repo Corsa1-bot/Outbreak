@@ -28,6 +28,11 @@ Place Blackwell (101407940904614), packs rework d (asset_ids.json), progression 
   same-facing faces of two primitives, planes < .03 apart, overlap > .02 sq studs, camera-visible) 434 -> 298 with the
   source fixes (overlays lo + .04, grime + .04, inner layers / trims / roof plates offset, desk papers .045 apart) -> 0
   with the build's auto-nudge (thinner face .04 out, glass .04 back; ~2270 moves in previews/zfight_moves.json).
+- R8 FAIL: perches fixed, z-fight clean in 27 captures (screens/zfight/), but the +10 PerchCaps poked up through floors
+  above (morgue cap 0.9 over the theatre floor, hall cap 1.73 over the F2 gallery), an annex quoin stood in a theatre
+  window, facade bands were notched at outer corners, garden wall ends sat 0.3 in the chapel/loggia -> caps clamped under
+  what is above them (standables scanned from 12 over the top), bands wrap corners, annex starts outside the skin,
+  garden walls stop on the room face; perch_jump probe part + down-ray ground; tools/review/ray_px.py.
 - Patient files: FileSpot_1..7 anchors (kind "file", attrs Zone) are emitted, but no code spawns files yet (neither main
   nor lead/bw-progress consumes kind "file"): the hooks wait for the file feature.
 - Other branch (Services/Progress): the slab's DiamondPlate doesn't show (reads plain olive), its pull handle reads as an

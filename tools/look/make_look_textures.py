@@ -191,8 +191,9 @@ def lk_brick():
     chips = np.clip((spectral(N, .9, 132) - .76) * 10, 0, 1) * np.clip(1 - mj * 4, 0, 1)   # chipped arrises
     face = spectral(N, .8, 133)
     g = grime(134) * .7
-    v = (.72 + bt + .08 * (face - .5)) * (1 - mortar) + .92 * mortar - .12 * chips - .16 * g
-    save('lk_brick_c', rgb(np.clip(v, 0, 1), (1.0, .97, .94)))
+    # b: brighter (mean .72 -> .86): a near-white map keeps the palette brick tone (v1 darkened the walls ~25% at night)
+    v = (.86 + bt + .08 * (face - .5)) * (1 - mortar) + .96 * mortar - .10 * chips - .12 * g
+    save('lk_brick_cb', rgb(np.clip(v, 0, 1), (1.0, .97, .94)))
     save('lk_brick_n', normal_from_height((1 - mortar) * .9 + .15 * face - .5 * chips, 2.4), 512)
     save('lk_brick_r', np.clip(.86 + .06 * face - .04 * mortar, 0, 1), 512)
 
@@ -238,5 +239,6 @@ if __name__ == '__main__':
     fs = (lk_wood, lk_concrete, lk_brick, lk_tile, lk_resized, lk_flat, lk_wall) if 'lib' in sys.argv else (wood, wallpaper, paintmetal, brass, leather)
     if 'wall' in sys.argv: fs = (lk_wall,)
     if 'woodb' in sys.argv: fs = (lk_wood,)
+    if 'brickb' in sys.argv: fs = (lk_brick,)
     for f in fs: f(); print('made', f.__name__)
     print('LOOK_TEX', OUT, len(os.listdir(OUT)))

@@ -1,9 +1,9 @@
 -- Map2 place, Edit (execute_luau): turn the uploaded packs into ServerStorage.BlackwellKit, then build the map.
 -- Packs come from pack_upload.py: MeshParts named <File>__<Part>; each part's Position must equal its centre in the
 -- original file (REF rows from out/upload/pack.json check that the importer kept positions; any shift is undone).
-local IDS = { 122442039724701, 129550821977070 }   -- BlackwellPack0/1 rework i (r9: brick skin fills outer corners; 2026-12-12)
+local IDS = { 140382289749674, 76276647579812 }   -- BlackwellPack0/1 (lead/bw-prop-fixes: props assembled, columns on girders, one collapsed grand stair; 2026-12-12)
 local REF = {
-	{ "Altar__Altar_C0", Vector3.new(0, 2.7, 0) }, { "IronBench_s2__IronBench_s2_C2", Vector3.new(0, 2.622, 0.214) },
+	{ "Altar__Altar_C0", Vector3.new(0, 2.7, 0) }, { "IronBench_s2__IronBench_s2_C2", Vector3.new(0, 2.566, 0.086) },
 	{ "Shell_cellS0_brick_0__Shell_cellS0_brick_0_C0", Vector3.new(0, 0, 0) },
 }
 local SS = game:GetService("ServerStorage")

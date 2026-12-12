@@ -12,7 +12,7 @@ from pro_lib import KM
 import bw_plan as PN
 KMi = KM.inverted()
 MIN = 7.0
-ROOMS = ('rear', 'loggia', 'chL', 'docs')
+ROOMS = ('rear', 'loggia', 'chL', 'wardenhall')
 setup = open(os.path.join(HERE, 'roblox', 'BlackwellSetup.lua'), encoding='utf8').read()
 COLL = dict(re.findall(r'(\w+) = "(none|box|hull|precise)"', setup.split('M.Collision = ', 1)[1].split('\n', 1)[0]))
 objs = []

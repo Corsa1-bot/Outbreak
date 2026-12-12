@@ -127,6 +127,14 @@ def exterior_spans(sd, y0, y1):
 def _in_hall(x, z, y): return -36 < x < 36 and -32 < z < 36 and 0 <= y <= 50
 
 
+def _outer_corner(sd, a, k, ym):
+    """1.0 if span end a (k 0 = start, 1 = end) is an outer corner of the building at height ym (nothing beyond it)"""
+    if abs(a - sd.A[k]) > .01: return 0.0
+    aa = a - 1.5 if k == 0 else a + 1.5; q = sd.line - sd.n * 1.5
+    x, z = (aa, q) if sd.ax == 'x' else (q, aa)
+    return 1.0 if PN.room_at(x, z, ym, skip=sd.r[0]) is None and not (sd.r[0] != 'hall' and _in_hall(x, z, ym)) else 0.0
+
+
 # ------------------------------------------------------------------ one wall side
 def wall_side(P, sd, st, rng, auto_wins, skin_only=False):
     r = sd.r; lo, hi = PN.ybox(r); sloped = isinstance(r[5], tuple)
@@ -144,15 +152,25 @@ def wall_side(P, sd, st, rng, auto_wins, skin_only=False):
     ext = [(bb, exterior_spans(sd, bb[0] + 1, bb[1] - 1)) for bb in bands] if (hi > 0 and not sloped) else []
     ys = sorted({yb, yt} | {y for o in ops for y in (o[2], o[3]) if yb < y < yt} | {bb[1] for bb in bands})
     up = STY[r[7]]['up']
+    # z-fight gate (user 2026-12-12): no two boxes may share a face. W/E bodies stop at the S/N bodies (the corner block
+    # was built twice), and a wall stops under the floor slab of a room stacked on it (its top sat in that floor).
+    b0_, b1_ = (sd.A[0] + T, sd.A[1] - T) if sd.ax == 'z' else sd.A
+    caps_b, caps_s = _caps(sd, hi, -T / 2), _caps(sd, hi, -1.5 * T)
     for y0, y1 in zip(ys, ys[1:]):
         cuts = [(o[0], o[1]) for o in ops if o[2] < y1 - 1e-3 and o[3] > y0 + 1e-3]
         for a0, a1 in gaps(sd.A[0], sd.A[1], cuts):
-            if not skin_only: sd.box(P, a0, a1, y0, y1, -T, 0, sh(up[0], up[1] * .92, int(y0)))
+            if not skin_only:
+                for c0, c1, top in _capped(max(a0, b0_), min(a1, b1_), caps_b):
+                    if y0 < top - .02: sd.box(P, c0, c1, y0, min(y1, top), -T, 0, sh(up[0], up[1] * .92, int(y0)))
             for (b0, b1), spans in ext:                                       # brick skin outside
                 if not (b0 <= y0 + 1e-3 and y1 <= b1 + 1e-3): continue
                 for e0, e1 in spans:
-                    c0, c1 = max(a0, e0), min(a1, e1)
-                    if c1 - c0 > .01: sd.box(P, c0, c1, y0, y1, -2 * T, -T, BRICK(.5, int(c0 / 7)))
+                    s0, s1 = max(a0, e0), min(a1, e1)
+                    if sd.ax == 'x':                          # S/N skin fills the outer corner square (review r9: a 1x1 notch
+                        ym_ = (b0 + b1) / 2                   # up every outer corner, a pocket under the cornice)
+                        s0 -= T * _outer_corner(sd, s0, 0, ym_); s1 += T * _outer_corner(sd, s1, 1, ym_)
+                    for c0, c1, top in _capped(s0, s1, caps_s):
+                        if c1 - c0 > .01 and y0 < top - .02: sd.box(P, c0, c1, y0, min(y1, top), -2 * T, -T, BRICK(.5, int(c0 / 7)))
     if not skin_only:
         _inner_layers(P, sd, st, ops, lo, hi, rng)
         _trim(P, sd, st, ops, lo, hi, ext)
@@ -160,15 +178,47 @@ def wall_side(P, sd, st, rng, auto_wins, skin_only=False):
         _facade(P, sd, spans, b0, b1, ops, lo, hi, r)
 
 
+def _caps(sd, hi, d):
+    """[(a0, a1, top)]: where another room's floor sits within this wall's 2-stud run above the ceiling, the wall at
+    depth d stops at that room's slab bottom (lo - 1), so its top is not a second face in that floor"""
+    out = []; a = sd.A[0]
+    while a < sd.A[1] - 1e-6:
+        b = min(a + .5, sd.A[1]); m = (a + b) / 2; q = sd.inner + sd.n * d
+        x, z = (m, q) if sd.ax == 'x' else (q, m); top = None
+        for u in PN.ROOMS:
+            if u[0] == sd.r[0] or isinstance(u[5], tuple): continue
+            ulo = PN.ybox(u)[0]
+            if u[1] < x < u[2] and u[3] < z < u[4] and hi < ulo <= hi + 2.01: top = min(top or 1e9, ulo - 1.0)
+        if top is not None:
+            if out and out[-1][2] == top and abs(out[-1][1] - a) < 1e-6: out[-1] = (out[-1][0], b, top)
+            else: out.append((a, b, top))
+        a = b
+    return out
+
+
+def _capped(a0, a1, caps):
+    """split [a0, a1] by the cap spans: [(c0, c1, top)] (top 1e9 = uncapped)"""
+    if a1 - a0 < .02: return []
+    out, x = [], a0
+    for c0, c1, top in caps:
+        if c1 <= x or c0 >= a1: continue
+        if c0 > x: out.append((x, c0, 1e9))
+        out.append((max(x, c0), min(a1, c1), top)); x = min(a1, c1)
+    if x < a1: out.append((x, a1, 1e9))
+    return [o for o in out if o[1] - o[0] > .02]
+
+
 def _inner_layers(P, sd, st, ops, lo, hi, rng):
     r = sd.r; low = st['low']; up = st['up']; top_low = min(lo + low[2], hi)
+    kind = low[3]
+    LD = {'panel': .12, 'quilt': .3, 'tile': .08, 'brick': .08}.get(kind, .04)        # the low layer's depth
     ai0, ai1 = sd.Ai
+    if sd.ax == 'z': ai0, ai1 = ai0 + LD, ai1 - LD       # W/E layers butt into the S/N layers (z-fight: no shared corner)
     if isinstance(r[5], tuple): return                    # tunnels: bare brick body only + a skirting
     floor_y = lo
     def spans_at(y0, y1, pad=0.0):
-        cuts = [(o[0] - pad, o[1] + pad) for o in ops if o[2] < y1 and o[3] > y0]
+        cuts = [(o[0] - pad - (JP if o[4] in DOORISH else 0), o[1] + pad + (JP if o[4] in DOORISH else 0)) for o in ops if o[2] < y1 and o[3] > y0]
         return [(a0, a1) for a0, a1 in gaps(ai0, ai1, cuts) if a1 - a0 > .4]
-    kind = low[3]
     # lower zone (dado / tile / paint band / quilt), in height bands split at window sills / heads: under a window the
     # dado and skirting run on (they were cut floor to rail, leaving a bare plaster slot under every window: r9 review)
     cuts_y = sorted({floor_y, top_low} | {y for o in ops for y in (o[2], o[3]) if floor_y + .05 < y < top_low - .05})
@@ -181,23 +231,33 @@ def _inner_layers(P, sd, st, ops, lo, hi, rng):
                     nb = max(1, int((a1 - a0) / 3.6)); bw = (a1 - a0) / nb
                     for k in range(nb):
                         c = a0 + (k + .5) * bw
-                        sd.quad(P, c - bw / 2 + .4, c + bw / 2 - .4, f0, f1, .135, sh(low[0], low[1] + .1, k))   # raised panel face
+                        sd.quad(P, c - bw / 2 + .4, c + bw / 2 - .4, f0, f1, .16, sh(low[0], low[1] + .1, k))   # raised panel face (.04 proud)
             elif kind == 'quilt':
                 sd.box(P, a0, a1, y0, y1, 0, .3, sh(low[0], low[1], int(a0)))
                 for y in range(int(floor_y) + 2, int(top_low), 2):
-                    if y0 < y < y1: sd.quad(P, a0, a1, y - .06, y + .06, .31, sh(low[0], low[1] - .14))
+                    if y0 < y < y1: sd.quad(P, a0, a1, y - .06, y + .06, .34, sh(low[0], low[1] - .14))
                 a = a0 + 1.5
                 while a < a1 - .5:
-                    sd.quad(P, a - .06, a + .06, max(y0, floor_y + .4), min(y1, top_low - .4), .31, sh(low[0], low[1] - .14)); a += 2.0
+                    sd.quad(P, a - .06, a + .06, max(y0, floor_y + .4), min(y1, top_low - .4), .38, sh(low[0], low[1] - .14)); a += 2.0
             else:
                 d = .08 if kind in ('tile', 'brick') else .04
                 sd.box(P, a0, a1, y0, y1, 0, d, sh(low[0], low[1], int(a0)))
                 if kind == 'tile':                                 # joint lines every 1 (horizontal) + a cap row
                     for y in range(int(floor_y) + 1, int(top_low)):
-                        if y0 < y < y1: sd.quad(P, a0, a1, y - .03, y + .03, d + .005, sh(low[0], low[1] - .2))
+                        if y0 < y < y1: sd.quad(P, a0, a1, y - .03, y + .03, d + .04, sh(low[0], low[1] - .2))
                 if kind == 'brick':
                     for y in [floor_y + .7 * i for i in range(1, int((top_low - floor_y) / .7))]:
-                        if y0 < y < y1: sd.quad(P, a0, a1, y - .04, y + .04, d + .005, sh(low[0], low[1] - .16))
+                        if y0 < y < y1: sd.quad(P, a0, a1, y - .04, y + .04, d + .04, sh(low[0], low[1] - .16))
+    # rail + skirting stop behind wall-backed kit fixtures (the shared gunsmith bench: its pegboard sat 0.21 into the rail)
+    fx = [(a0, a1) for (rid, w, a0, a1) in PN.FIXTURE_CUTS if rid == r[0] and w == sd.w]
+    def spans_at(y0, y1, pad=0.0, _s=spans_at):
+        out = []
+        for a0, a1 in _s(y0, y1, pad):
+            cut = [(max(a0, c0), min(a1, c1)) for c0, c1 in fx if c1 > a0 and c0 < a1]
+            out += [(b0, b1) for b0, b1 in gaps(a0, a1, cut) if b1 - b0 > .4]
+        return out
+    for c0, c1 in fx:                                  # behind the fixture the face stays on the low layer's plane (d .04)
+        if top_low < lo + 8.6: sd.box(P, c0, c1, top_low, lo + 8.6, 0, .04, sh(up[0], up[1] * .92))   # up to its 8.5 top: flush
     if top_low < hi - .5 and kind != 'quilt':
         for a0, a1 in spans_at(top_low - .1, top_low + .3):
             sd.prism(P, [(0, top_low - .1), (.22, top_low - .05), (.26, top_low + .2), (0, top_low + .3)], a0, a1, sh(*STY[r[7]]['trim']))  # rail / cap
@@ -205,12 +265,12 @@ def _inner_layers(P, sd, st, ops, lo, hi, rng):
         sd.prism(P, [(0, floor_y), (.25, floor_y), (.25, floor_y + .6), (0, floor_y + .7)], a0, a1, sh(st['trim'][0], st['trim'][1] - .08))  # skirting
     if st.get('band'):                                          # green tile band in the suite
         for a0, a1 in spans_at(lo + 5, lo + 6):
-            sd.box(P, a0, a1, lo + 5.0, lo + 5.8, .08, .12, sh('paint', .45))
+            sd.box(P, a0, a1, lo + 5.0, lo + 5.8, .08, .16, sh('paint', .45))
     if len(up) > 2 and up[2] == 'paper':                         # Ward B: faded wallpaper stripes
         for a0, a1 in spans_at(top_low, hi - 1):
             a = a0 + .6
             while a < a1 - .3:
-                sd.quad(P, a - .12, a + .12, top_low + .35, hi - 1.6, .015, sh('plaster', up[1] - .1)); a += 1.4
+                sd.quad(P, a - .12, a + .12, top_low + .35, hi - 1.6, .04, sh('plaster', up[1] - .1)); a += 1.4
     if st['cornice'] and hi - lo < 20:
         for a0, a1 in spans_at(hi - 1.4, hi, .3):
             sd.prism(P, [(0, hi - 1.5), (.25, hi - 1.35), (.35, hi - 1.0), (.8, hi - .6), (1.0, hi), (0, hi)], a0, a1, sh('plaster', .72))
@@ -222,21 +282,24 @@ def _inner_layers(P, sd, st, ops, lo, hi, rng):
 
 
 _DONE = set()
+DOORISH = ('door', 'open', 'chain', 'debris', 'cell', 'front', 'power')
+JP = .17                                                  # layers run .17 into a door jamb (their end was on its face)
 
 
 def _trim(P, sd, st, ops, lo, hi, ext):
-    tr = st['trim']
+    tr = st['trim']; dj = .44 if st['low'][3] == 'quilt' else .28          # jambs stand proud of the low layer
     for (a0, a1, y0, y1, kind, src) in ops:
-        if kind in ('door', 'open', 'chain', 'debris', 'cell', 'front'):
+        if kind in DOORISH:
             j = .35 if kind != 'cell' else .5
             if kind == 'door' and a1 - a0 > 10:                 # the grand arch brings its own stone surround (bw_v2)
                 sd.box(P, a0, a1, y0 - .02, y0 + .05, -T, 0, S('iron', base=.42, up=0)); continue
             for a in (a0 - j, a1 + j):
-                sd.box(P, a - j, a + j, y0, y1 + .2, 0, .28, sh(tr[0], tr[1]))
-            sd.box(P, a0 - 2 * j, a1 + 2 * j, y1, y1 + .7, 0, .32, sh(tr[0], tr[1] + .06))
+                sd.box(P, a - j, a + j, y0, y1 + .2, 0, dj, sh(tr[0], tr[1]))
+            # head: .05 under the soffit line and .05 past the jambs (it shared both faces with them + the wall layer)
+            sd.box(P, a0 - 2 * j - .05, a1 + 2 * j + .05, y1 - .05, y1 + .7, 0, dj + .04, sh(tr[0], tr[1] + .06))
             sd.box(P, a0, a1, y0 - .02, y0 + .05, -T, 0, S('iron', base=.42, up=0))            # threshold strip (own half)
         else:                                       # windows: sill inside, reveal liner; glass / bars only once (dedupe)
-            sd.box(P, a0 - .4, a1 + .4, y0 - .35, y0, -T, .4, STONE(.7))
+            sd.box(P, a0 - .4, a1 + .4, y0 - .35, y0 + .05, -T, .4, STONE(.7))      # .05 over the opening floor (z-fight)
             key = src
             if key in _DONE: continue
             _DONE.add(key)
@@ -247,7 +310,7 @@ def _trim(P, sd, st, ops, lo, hi, ext):
                     a = a0 + k * (a1 - a0) / nb
                     P.add(tube([sd.p(a, y0, -T - .55), sd.p(a, y1, -T - .55)], .1, 4, False, False), S('iron', base=.58))   # lighter than the pane, or they vanish
                 for y in (y0 + (y1 - y0) / 3, y0 + 2 * (y1 - y0) / 3):
-                    sd.box(P, a0, a1, y - .07, y + .07, -T - .62, -T + .1, S('iron', base=.55))
+                    sd.box(P, a0 - .1, a1 + .1, y - .07, y + .07, -T - .62, -T + .1, S('iron', base=.55))   # ends buried in the reveal
             elif kind == 'obs':
                 sd.box(P, a0, a1, y0, y1, -T - .04, -T + .04, S('glass', base=.4, up=.15, jit=0))
                 for dd, sg in ((-T - .06, -1), (-T + .06, 1)):          # wire grid: one face per side of the glass
@@ -269,23 +332,31 @@ def _quad_side(P, sd, a0, a1, y0, y1, d, sg, shd):
 def _facade(P, sd, spans, b0, b1, ops, lo, hi, r):
     """outside face (d -2 .. -2.4): stone plinth, string course at the slab, cornice + eaves at the top of the wall,
     stone sills + lintels on the windows"""
+    ym = (b0 + b1) / 2
+    def corner(a, k): return _outer_corner(sd, a, k, ym)
+    # bands wrap outer corners (review r8: the eaves cornice was notched and the string course stopped short at every
+    # corner): S/N run over the corner square (T) plus their own depth, W/E stop on the S/N skin's face (a butt joint,
+    # no overlap = no coplanar faces); where a span meets a neighbour's wall the bands stop flush (no poke into it)
+    SN = sd.ax == 'x'
     for e0, e1 in spans:
+        k0, k1 = corner(e0, 0), corner(e1, 1)
+        def ext(depth): return (e0 - k0 * (T + (depth if SN else 0)), e1 + k1 * (T + (depth if SN else 0)))
         if b0 < lo + 1 and lo < 1:                            # plinth (ground storey), cut at ground-level doors (no kerb)
             cuts = sorted((a0, a1) for (a0, a1, y0, y1, kind, src) in ops if y0 < lo + 1 and kind in ('door', 'debris', 'open', 'chain', 'front'))
-            c, end = e0 - .3, e1 + .3
+            c, end = ext(.35)
             for a0, a1 in cuts:
                 if a1 <= c or a0 >= end: continue
                 if a0 > c: sd.box(P, c, a0, -1.0, lo + 1.4, -2 * T - .35, -2 * T, STONE(.56))
                 c = max(c, a1)
             if c < end: sd.box(P, c, end, -1.0, lo + 1.4, -2 * T - .35, -2 * T, STONE(.56))
-        sd.box(P, e0 - .3, e1 + .3, b1 - 1.0, b1, -2 * T - .3, -2 * T, STONE(.64))           # string course / eaves band
-        sd.prism(P, [(-2 * T, b1 - .2), (-2 * T - .9, b1 - .05), (-2 * T - .9, b1 + .35), (-2 * T, b1 + .4)], e0, e1, STONE(.6)) if b1 >= hi + 1 else None
+        sd.box(P, *ext(.3), b1 - 1.0, b1, -2 * T - .3, -2 * T, STONE(.64))                   # string course / eaves band
+        sd.prism(P, [(-2 * T, b1 - .2), (-2 * T - .9, b1 - .05), (-2 * T - .9, b1 + .35), (-2 * T, b1 + .4)], *ext(.9), STONE(.6)) if b1 >= hi + 1 else None
     for (a0, a1, y0, y1, kind, src) in ops:
         if not any(e0 - .1 <= a0 and a1 <= e1 + .1 for e0, e1 in spans) or not (b0 <= y0 < b1): continue
         if kind in ('win', 'auto', 'hallwin', 'zwin'):
             sd.box(P, a0 - .5, a1 + .5, y0 - .45, y0, -2 * T - .5, -2 * T, STONE(.68))                  # sill
             sd.box(P, a0 - .7, a1 + .7, y1, y1 + 1.0, -2 * T - .25, -2 * T, STONE(.64))                  # lintel
-            sd.box(P, (a0 + a1) / 2 - .4, (a0 + a1) / 2 + .4, y1, y1 + 1.3, -2 * T - .4, -2 * T, STONE(.72))  # keystone
+            sd.box(P, (a0 + a1) / 2 - .4, (a0 + a1) / 2 + .4, y1 - .06, y1 + 1.3, -2 * T - .4, -2 * T, STONE(.72))  # keystone (.06 under the lintel)
         elif kind in ('door', 'debris', 'open', 'chain', 'front'):
             sd.box(P, a0 - 1, a1 + 1, y1, y1 + 1.2, -2 * T - .35, -2 * T, STONE(.66))
 
@@ -327,12 +398,12 @@ def floor_ceiling(P, r, st, holes=()):
             for k in range(1, int((zb - za) / 2)):                 # cleats on the chute slope
                 z = za + k * 2; y = ya + (yb - ya) * (z - za) / (zb - za)
                 P.add(at(box((x1 - x0 - 1, .12, .2), 0), ((x0 + x1) / 2, y + .05, z)), S('iron', base=.36))
-        P.add(hull([V(x, y + r[6] + o, z) for x in (x0 - T, x1 + T) for (z, y) in ((za, ya), (zb, yb)) for o in (0, 1)]), sh('concrete', .3))
+        P.add(hull([V(x, y + r[6] + o, z) for x in (x0 - T + .06, x1 + T - .06) for (z, y) in ((za, ya), (zb, yb)) for o in (0, 1)]), sh('concrete', .3))
         return
     rects = _subtract((x0, x1, z0, z1), holes)
     for (a0, a1, c0, c1) in rects:
         P.add(at(box((a1 - a0, 1.0, c1 - c0), 0), ((a0 + a1) / 2, lo - .5, (c0 + c1) / 2)), sh(fr, fb))
-    y = lo + .006; rng = random.Random(sum(map(ord, r[0])))
+    y = lo + .04; rng = random.Random(sum(map(ord, r[0])))     # overlays .04 over the slab, grime .04 over them (z-fight gate)
     if pat == 'checker':
         for i in range(int((x1 - x0) / 3)):
             for j in range(int((z1 - z0) / 3)):
@@ -358,10 +429,13 @@ def floor_ceiling(P, r, st, holes=()):
     elif pat == 'quilt':
         for z in range(int(z0) + 2, int(z1), 2): P.add(quad(x1 - x0, .1, 'y', y, (x0 + x1) / 2, z), sh(fr, fb - .14, 0, 0))
     if pat in ('wet', 'slab', 'border', 'plain', 'boards', 'gutter', 'checker'):   # grime + wet patches
+        placed = []
         for k in range(int((x1 - x0) * (z1 - z0) / 220) + 1):
             cx, cz = rng.uniform(x0 + 2, x1 - 2), rng.uniform(z0 + 2, z1 - 2)
             if any(h[0] - 2 < cx < h[1] + 2 and h[2] - 2 < cz < h[3] + 2 for h in holes): continue
-            rr = rng.uniform(1.0, 3.0); n = 7; bm = bmesh.new(); yy = y + .01 + k * .0005
+            rr = rng.uniform(1.0, 3.0); n = 7; bm = bmesh.new(); yy = y + .04
+            if any(math.hypot(cx - px, cz - pz) < rr + pr + .1 for px, pz, pr in placed): bm.free(); continue   # one level: never stacked
+            placed.append((cx, cz, rr))
             cc = bm.verts.new((cx, yy, cz)); ring = [bm.verts.new((cx + math.cos(t) * rr * rng.uniform(.5, 1), yy, cz + math.sin(t) * rr * rng.uniform(.5, 1))) for t in [i * math.tau / n for i in range(n)]]
             for i in range(n): bm.faces.new((cc, ring[i], ring[(i + 1) % n]))
             for f in bm.faces:
@@ -420,11 +494,105 @@ def room_shell(rid):
 
 
 # ------------------------------------------------------------------ roofs + ground
+EQ = 2.5          # eave heights this close count as one roof line (user 2026-12-11: "mesh problems ... the roof")
+SIDES = 'SNWE'
+
+
+def _shared(a, b):
+    """[(side of a, overlap length, side length)] where roof rect b stands against roof rect a"""
+    x0, x1, z0, z1 = a[:4]; u0, u1, v0, v1 = b[:4]; out = []
+    if abs(z0 - v1) < .01 and u0 < x1 and u1 > x0: out.append(('S', min(x1, u1) - max(x0, u0), x1 - x0))
+    if abs(z1 - v0) < .01 and u0 < x1 and u1 > x0: out.append(('N', min(x1, u1) - max(x0, u0), x1 - x0))
+    if abs(x0 - u1) < .01 and v0 < z1 and v1 > z0: out.append(('W', min(z1, v1) - max(z0, v0), z1 - z0))
+    if abs(x1 - u0) < .01 and v0 < z1 and v1 > z0: out.append(('E', min(z1, v1) - max(z0, v0), z1 - z0))
+    return out
+
+
+def _height(rf, x, z):
+    """roof surface height of plan roof rf at (x, z) from its wall rect (no eaves: a little low, so hiding is safe)"""
+    x0, x1, z0, z1, ey, rise, kind = rf[:7]
+    if not (x0 <= x <= x1 and z0 <= z <= z1): return None
+    dx, dz = min(x - x0, x1 - x), min(z - z0, z1 - z)
+    if kind == 'flat': return ey + .8
+    if kind == 'hip': hw = min(x1 - x0, z1 - z0) / 2; return ey + rise * min(dx, dz, hw) / hw
+    if kind == 'gable_z': return ey + rise * dx / ((x1 - x0) / 2)
+    return ey + rise * dz / ((z1 - z0) / 2)
+
+
+def _ridge_x(rf):
+    return (rf[1] - rf[0]) >= (rf[3] - rf[2])
+
+
+def _eaves(rf, bare, o=1.6):
+    x0, x1, z0, z1 = rf[:4]
+    return (x0 - (0 if 'W' in bare else o), x1 + (0 if 'E' in bare else o), z0 - (0 if 'S' in bare else o), z1 + (0 if 'N' in bare else o))
+
+
+def _ext_len(a, b, side, c0, c1, ey, yr):
+    """how far a's ridge runs on past `side` before its whole cross-section is under roof b (None: never)"""
+    x0, x1, z0, z1 = a[:4]; cz = (c0 + c1) / 2; hd = (c1 - c0) / 2
+    lo, hi = (max(c0, b[2]) + .3, min(c1, b[3]) - .3) if side in 'WE' else (max(c0, b[0]) + .3, min(c1, b[1]) - .3)
+    span = (b[1] - b[0]) if side in 'WE' else (b[3] - b[2])
+    d = .5
+    while d < span - .5:
+        ok = True
+        for k in range(11):
+            t = lo + (hi - lo) * k / 10
+            h = ey + (yr - ey) * max(0.0, 1 - abs(t - cz) / hd)
+            if side == 'E': q = (x1 + d, t)
+            elif side == 'W': q = (x0 - d, t)
+            elif side == 'N': q = (t, z1 + d)
+            else: q = (t, z0 - d)
+            nb = _height(b, *q)
+            if nb is None or h > nb - .4 * min(1.0, (h - ey) / 2): ok = False; break   # (eave lines may meet: no margin there)
+        if ok: return d, lo, hi
+        d += .5
+    return None
+
+
+def roof_plan():
+    """Per roof: sides with no eave + plate, hip ends that run on into a neighbour (valley joins), the rise / kind used.
+    Two roofs on one eave line used to both overhang and hip down at their shared wall: V troughs, slopes crossing,
+    the chapel ridge stabbing the ward roof (user 2026-12-11). Now: a side with an equal-height neighbour along >= 40%
+    of it has no eave; a lower-ridged hip whose whole SHORT end meets another roof runs its ridge on under that roof
+    (rise eased down to 60% until it fits there); a small block that can't fit between two roofs becomes a flat link."""
+    R = PN.ROOFS; plan = {i: {'bare': set(), 'ext': [], 'rise': R[i][5], 'kind': R[i][6]} for i in range(len(R))}
+    for i, a in enumerate(R):
+        for j, b in enumerate(R):
+            if i == j or abs(a[4] - b[4]) > EQ: continue
+            for side, ov, ln in _shared(a, b):
+                if a[6] == 'flat' or ov >= .4 * ln: plan[i]['bare'].add(side)
+                ridge_a, ridge_b = a[4] + a[5], b[4] + b[5]
+                short = side in ('WE' if _ridge_x(a) else 'SN')
+                if a[6] != 'hip' or not short or ridge_a > ridge_b or (ridge_a == ridge_b and i > j) or ov < ln - .01: continue
+                plan[i]['ext'].append((side, j)); plan[i]['bare'].add(side)
+    for i, p in plan.items():
+        if not p['ext']: continue
+        a = R[i]; a0, a1, c0, c1 = _eaves(a, p['bare']); alongx = (a1 - a0) >= (c1 - c0)
+        span = (c0, c1) if alongx else (a0, a1)
+        for rise in range(int(a[5]), int(math.ceil(a[5] * .6)) - 1, -1):
+            got = [_ext_len(a, R[j], side, *span, a[4], a[4] + rise) for side, j in p['ext']]
+            if all(got):
+                p['rise'] = rise; p['ext'] = [(side, j) + g for (side, j), g in zip(p['ext'], got)]
+                break
+        else:
+            p['kind'], p['rise'], p['ext'] = 'flat', 0, []
+            for j, b in enumerate(R):
+                if j != i and abs(a[4] - b[4]) <= EQ:
+                    p['bare'] |= {sd for sd, _o, _l in _shared(a, b)}
+    return plan
+
+
+PLAN = roof_plan()
+
+
 def roof(x0, x1, z0, z1, ey, rise, kind, i=0):
     P = Prop('Roof_%d' % i); o = 1.6                         # eaves overhang
+    pl = PLAN.get(i, {'bare': set(), 'ext': [], 'rise': rise, 'kind': kind}); rise, kind = pl['rise'], pl['kind']
     def abut(side):                                           # a taller block stands against this edge: no eave / plate there
+        if side in pl['bare']: return True
         for (u0, u1, v0, v1, ey2, *_r) in PN.ROOFS:
-            if ey2 <= ey: continue
+            if ey2 <= ey + EQ: continue
             if side == 'S' and abs(v1 - z0) < .01 and u0 < x1 and u1 > x0: return True
             if side == 'N' and abs(v0 - z1) < .01 and u0 < x1 and u1 > x0: return True
             if side == 'W' and abs(u1 - x0) < .01 and v0 < z1 and v1 > z0: return True
@@ -433,37 +601,48 @@ def roof(x0, x1, z0, z1, ey, rise, kind, i=0):
     oS, oN, oW, oE = (0.0 if abut(s) else o for s in 'SNWE')
     pS, pN, pW, pE = (0.0 if abut(s) else 1.0 for s in 'SNWE')
     a0, a1, c0, c1 = x0 - oW, x1 + oE, z0 - oS, z1 + oN
-    P.add(at(box((x1 - x0 + pW + pE, 2.0, z1 - z0 + pS + pN), 0), ((x0 - pW + x1 + pE) / 2, ey - 1.0, (z0 - pS + z1 + pN) / 2)), STONE(.5))   # wall plate / slab
+    g = .06                                                   # z-fight: .06 inside every wall face, over the ceiling, under the eave
+    P.add(at(box((x1 - x0 + pW + pE - 2 * g, 2.0 - 2 * g, z1 - z0 + pS + pN - 2 * g), 0), ((x0 - pW + x1 + pE) / 2, ey - 1.0, (z0 - pS + z1 + pN) / 2)), STONE(.5))   # wall plate / slab
     if kind == 'flat':
-        P.add(at(box((a1 - a0, .8, c1 - c0), 0), ((a0 + a1) / 2, ey + .4, (c0 + c1) / 2)), SLATE(.34))
+        b0_, b1_, d0_, d1_ = a0 + (g if oW == 0 else 0), a1 - (g if oE == 0 else 0), c0 + (g if oS == 0 else 0), c1 - (g if oN == 0 else 0)
+        P.add(at(box((b1_ - b0_, .8, d1_ - d0_), 0), ((b0_ + b1_) / 2, ey + .4, (d0_ + d1_) / 2)), SLATE(.34))   # bare sides .06 short of the wall
         tun = [r for r in PN.ROOMS if isinstance(r[5], tuple) and x0 - 1.5 <= r[1] and r[2] <= x1 + 1.5 and z0 - .1 <= r[3] < z1]
         if tun and ey < 12:                                   # a house over a tunnel mouth: walls up to the plate (no wedge gap)
             gy, top = -.75, ey - 2.0
-            for xa, xb in ((x0 - pW, x0), (x1, x1 + pE)):     # sides, open at the mouth end (z0)
-                P.add(at(box((xb - xa, top - gy, z1 - z0 + pN), 0), ((xa + xb) / 2, (gy + top) / 2, (z0 + z1 + pN) / 2)), BRICK(.46))
+            # the mouth end abuts a room's wall (the theatre): start outside its brick skin (line + T), so no side wall or
+            # quoin stands inside that wall's window openings (review r8: a quoin showed in a theatre window)
+            zm = z0 + (T if PN.room_at((x0 + x1) / 2, z0 - 1.5, 3.0) is not None else 0.0)
+            for xa, xb in ((x0 - pW, x0), (x1, x1 + pE)):     # sides, open at the mouth end (zm)
+                P.add(at(box((xb - xa, top - gy, z1 - zm + pN - g), 0), ((xa + xb) / 2, (gy + top) / 2, (zm + z1 + pN - g) / 2)), BRICK(.46))
             ceil = max(PN.yfloor(r, z1 + pN) + r[6] for r in tun) - .5   # back wall rests on the tunnel ceiling below it
             yb = max(gy, ceil)
-            P.add(at(box((x1 - x0, top - yb, pN), 0), ((x0 + x1) / 2, (yb + top) / 2, z1 + pN / 2)), BRICK(.44))
+            P.add(at(box((x1 - x0, top - yb, pN - g), 0), ((x0 + x1) / 2, (yb + top) / 2, z1 + (pN - g) / 2)), BRICK(.44))   # .06 off the wall behind
             for xa in (x0 - pW, x1):                          # stone quoins at the mouth
-                P.add(at(box((pW + .3, top - gy, .5), .04), (xa + (pW / 2 if xa < x0 else pE / 2), (gy + top) / 2, z0 + .1)), STONE(.6))
+                P.add(at(box((pW + .3, top - gy - g, .5), .04), (xa + (pW / 2 if xa < x0 else pE / 2), (gy + top - g) / 2, zm + .25)), STONE(.6))   # top .06 under the walls'
         return P
     yr = ey + rise; cx, cz = (a0 + a1) / 2, (c0 + c1) / 2
     if kind == 'hip':
         hw = min(a1 - a0, c1 - c0) / 2
-        if (a1 - a0) >= (c1 - c0): ridge = [V(a0 + hw, yr, cz), V(a1 - hw, yr, cz)]
+        alongx = (a1 - a0) >= (c1 - c0)
+        if alongx: ridge = [V(a0 + hw, yr, cz), V(a1 - hw, yr, cz)]
         else: ridge = [V(cx, yr, c0 + hw), V(cx, yr, c1 - hw)]
-        P.add(hull([V(a0, ey, c0), V(a1, ey, c0), V(a1, ey, c1), V(a0, ey, c1)] + ridge), SLATE(.4, i))
+        pts = [V(a0, ey, c0), V(a1, ey, c0), V(a1, ey, c1), V(a0, ey, c1)]
+        for side, j, d, lo, hi in pl['ext']:                  # valley join: this end runs on under the neighbour's roof
+            skirt = min(ey, PN.ROOFS[j][4]) - .2              # a lower neighbour: close the gap down to its eave line
+            if side == 'E': e = x1 + d; ridge[1] = V(e, yr, cz); pts += [V(e, ey, lo), V(e, ey, hi), V(x1, skirt, max(z0, lo)), V(x1, skirt, min(z1, hi))]
+            elif side == 'W': e = x0 - d; ridge[0] = V(e, yr, cz); pts += [V(e, ey, lo), V(e, ey, hi), V(x0, skirt, max(z0, lo)), V(x0, skirt, min(z1, hi))]
+            elif side == 'N': e = z1 + d; ridge[1] = V(cx, yr, e); pts += [V(lo, ey, e), V(hi, ey, e), V(max(x0, lo), skirt, z1), V(min(x1, hi), skirt, z1)]
+            else: e = z0 - d; ridge[0] = V(cx, yr, e); pts += [V(lo, ey, e), V(hi, ey, e), V(max(x0, lo), skirt, z0), V(min(x1, hi), skirt, z0)]
+        P.add(hull(pts + ridge), SLATE(.4, i))
     elif kind == 'gable_z':
         P.add(hull([V(a0, ey, c0), V(a1, ey, c0), V(a1, ey, c1), V(a0, ey, c1), V(cx, yr, c0), V(cx, yr, c1)]), SLATE(.4, i))
         for z in (z0, z1):
             P.add(hull([V(x0, ey, z + s) for s in (-1, 1)] + [V(x1, ey, z + s) for s in (-1, 1)] + [V(cx, yr - .8, z + s) for s in (-1, 1)]), BRICK(.48))
     else:
         P.add(hull([V(a0, ey, c0), V(a1, ey, c0), V(a1, ey, c1), V(a0, ey, c1), V(a0, yr, cz), V(a1, yr, cz)]), SLATE(.4, i))
-    for k in range(int((yr - ey) / 1.4)):                     # slate courses: thin dark lines on the slopes are texture; one ridge cap
-        pass
     if kind != 'flat':
-        if kind == 'gable_z': P.add(tube([V(cx, yr + .2, c0), V(cx, yr + .2, c1)], .35, 4, True, True), SLATE(.3))
-        elif kind == 'gable_x': P.add(tube([V(a0, yr + .2, cz), V(a1, yr + .2, cz)], .35, 4, True, True), SLATE(.3))
+        if kind == 'gable_z': P.add(tube([V(cx, yr + .2, c0 - .08), V(cx, yr + .2, c1 + .08)], .35, 4, True, True), SLATE(.3))   # caps past the gable face
+        elif kind == 'gable_x': P.add(tube([V(a0 - .08, yr + .2, cz), V(a1 + .08, yr + .2, cz)], .35, 4, True, True), SLATE(.3))
         else: P.add(tube([ridge[0] + V(0, .2, 0), ridge[1] + V(0, .2, 0)], .35, 4, True, True), SLATE(.3))
     return P
 

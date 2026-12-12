@@ -11,7 +11,7 @@ You are the user's eyes: catch floating items, clipping, gaps, blocked doors, ba
 
 1. Read `vault/lessons.md` (core), `vault/review.md` (scope + order), then ONLY the review/<area>.md checklists and vault/lessons/ topics the change maps to (review.md table, from `git diff --name-only origin/main...<branch>`). `vault/studio-mcp.md` + the `dawn-studio-test` skill before driving Studio.
 2. Re-run? Re-check only the previous FAIL findings and what the fix touched. Don't redo passed checks.
-3. Numbers first: run the area's scripted gates and probes; report numeric FAILs with the measured value before taking any capture. Captures only for what numbers can't judge, only in the changed area. A full map walk only for a map task's final PASS.
+3. Numbers first: run the area's scripted gates and probes (every map review: the preship z-fight gate = 0, plus close 4-6 stud and far 40 stud captures of seats, glass and roofs); report numeric FAILs with the measured value before taking any capture. Captures only for what numbers can't judge, only in the changed area. A full map walk only for a map task's final PASS.
 4. Read-only: never edit the map or scripts. Never stop a Play the user started. Clear TestLock and stop your own Play when done.
 5. For each finding say whether the class exists elsewhere and list every instance.
 

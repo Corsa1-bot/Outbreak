@@ -1,6 +1,10 @@
 {
  "rules": [
   [
+   "^(DeskScreen|MorgueScale|FountainTop)",
+   "none"
+  ],
+  [
    "^(DoorBarricade)",
    "none"
   ],
@@ -9,7 +13,7 @@
    "none"
   ],
   [
-   "^(GrandDescent|DescentBands|RecColumns|WardColumns|RecStage|BrokenFlight|CageBay)",
+   "^(GrandDescent|DescentBands|RecColumns|WardColumns|RecStage|BrokenFlight|CollapsedFlight|CageBay)",
    "precise"
   ],
   [
@@ -25,7 +29,7 @@
    "none"
   ],
   [
-   "^(PendantGlobe|Bulkhead|BareBulb|TubeBatten|Sconce|WorkLight|SurgicalLamp|GasLamp|PipeRun|CableRun|Portrait|Pegboard|Planks|Puddle|PaperDrift|PillSpill|Gravel)",
+   "^(PendantGlobe|Bulkhead|BareBulb|TubeBatten|Sconce|WorkLight|SurgicalLamp|GasLamp|PipeRun|CableRun|Portrait|Pegboard|Planks|Puddle|PaperDrift|PillSpill|Gravel|SealedDoor|SubBHatch|SealStencil)",
    "none"
   ],
   [

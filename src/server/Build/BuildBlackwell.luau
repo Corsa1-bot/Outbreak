@@ -26,7 +26,6 @@ local PAINT = { white = "#d9d9d0", red = "#c98a3c", yellow = "#e0b43a", chalk = 
 -- zones without a window get ground spawns (zombies come over the garden wall, up the back stairs, out of the chute)
 local GROUND_SPAWNS = {
 	{ 2, Vector3.new(50, 0, -86) }, { 2, Vector3.new(128, 0, -86) },
-	{ 7, Vector3.new(130, 16, 0) }, { 7, Vector3.new(60, 16, 66) },
 	{ 8, Vector3.new(-28, -18, 60) }, { 8, Vector3.new(28, -18, 92) },
 	{ 9, Vector3.new(-30, -46, 60) }, { 9, Vector3.new(30, -46, 110) },
 }
@@ -204,74 +203,6 @@ local function hingePivot(leaf: Model, cf: CFrame)
 	leaf:SetAttribute("Free", -s * w)
 end
 
--- The way to the Vault Cell (user 2026-12-11: "create more of a pathway toward the vault, right now it's pot luck"):
--- a hospital wayfinding line painted on the floor, spawn -> round the reception desk -> the hall's north-west door ->
--- the rear corridor west -> the suite's chained door -> the plinth, with arrow chevrons along it and a bar across each
--- doorway. Worn paint (a slight gap every few studs, a little transparency), never glowing; the stencilled
--- "VAULT CELL" signs + battery lamps at the decision points are map anchors (bw_zones.vault_way).
-local WAY = {
-	Vector3.new(-3, 0, -20), Vector3.new(-18, 0, -20), Vector3.new(-18, 0, 10), Vector3.new(-26, 0, 10),
-	Vector3.new(-26, 0, 42), Vector3.new(-71, 0, 42), Vector3.new(-71, 0, 74), Vector3.new(-77.6, 0, 74),
-}
-local WAY_COLOUR = Color3.fromRGB(86, 150, 176) -- worn hospital blue (the stencils use the same paint)
-local WAY_DOORS = { Vector3.new(-26, 0, 36), Vector3.new(-71, 0, 48) } -- threshold bars across these openings
-
-local function paintWay(decals: Folder, structure: Instance)
-	local folder = Instance.new("Folder")
-	folder.Name = "VaultWay"
-	local rng = Random.new(11)
-	local function floorY(x: number, z: number, y: number): number
-		local rp = RaycastParams.new()
-		rp.FilterType = Enum.RaycastFilterType.Include
-		rp.FilterDescendantsInstances = { structure }
-		rp.RespectCanCollide = true
-		local hit = workspace:Raycast(Vector3.new(x, y + 3, z), Vector3.new(0, -6, 0), rp)
-		return hit and hit.Position.Y or y
-	end
-	local function paint(name, cf: CFrame, size: Vector3, alpha: number)
-		local p = part(name, folder, size, cf, {
-			Color = WAY_COLOUR, Material = Enum.Material.SmoothPlastic, CanCollide = false, CanQuery = false, CanTouch = false,
-			CastShadow = false, Transparency = alpha,
-		})
-		return p
-	end
-	-- the line: 8-stud strips (0.2 gaps = worn joints), a fat stripe + a thin twin 0.45 to its right
-	for i = 1, #WAY - 1 do
-		local a, b = WAY[i], WAY[i + 1]
-		local dir = (b - a).Unit
-		local right = dir:Cross(Vector3.yAxis)
-		local len = (b - a).Magnitude
-		local n = math.max(1, math.ceil(len / 8))
-		for k = 0, n - 1 do
-			local t0, t1 = k / n * len, (k + 1) / n * len - 0.2
-			if i < #WAY - 1 and k == n - 1 then
-				t1 += 0.5 -- run into the corner (the next leg starts there)
-			end
-			local mid = a + dir * ((t0 + t1) / 2)
-			local y = floorY(mid.X, mid.Z, mid.Y) + 0.02
-			local look = CFrame.lookAt(Vector3.new(mid.X, y, mid.Z), Vector3.new(mid.X, y, mid.Z) + dir)
-			paint("Line", look, Vector3.new(0.55, 0.04, t1 - t0), rng:NextNumber(0.05, 0.3))
-			paint("Twin", look * CFrame.new(0.55, 0, 0), Vector3.new(0.14, 0.04, t1 - t0), rng:NextNumber(0.15, 0.4))
-		end
-		-- chevrons pointing along the leg: one every 12 studs, the first 3 in
-		local d = 3
-		while d < len - 2 do
-			local c = a + dir * d
-			local y = floorY(c.X, c.Z, c.Y) + 0.03
-			local base = CFrame.lookAt(Vector3.new(c.X, y, c.Z), Vector3.new(c.X, y, c.Z) + dir) * CFrame.new(-1.6, 0, 0)
-			for _, s in { -1, 1 } do
-				paint("Arrow", base * CFrame.Angles(0, math.rad(45 * s), 0) * CFrame.new(0, 0, 0.55), Vector3.new(0.3, 0.04, 1.4), 0.1)
-			end
-			d += 12
-		end
-	end
-	for _, p in WAY_DOORS do -- a bar across each doorway on the route
-		local y = floorY(p.X, p.Z, p.Y) + 0.03
-		paint("Threshold", CFrame.new(p.X, y, p.Z), Vector3.new(6.4, 0.04, 0.5), 0.1)
-	end
-	folder.Parent = decals
-end
-
 local Build = {}
 
 function Build.build()
@@ -310,6 +241,16 @@ function Build.build()
 	local root = Setup.Build(kit, folders.Structure)
 	root.Name = "Blackwell"
 	local polished = Polish.apply(root)
+	-- prop MeshParts thinner than 0.01 (decorative caps, flat faces) with Hull/Precise collision get phantom collision up
+	-- to metres off the mesh (r5: a hedge cap made a 44-stud invisible ledge at y 9.05, card tables a ledge at 10-11). Each
+	-- prop's solid pieces collide; the caps go ghost. Box-fidelity caps keep their exact bounds (pew seats, fence caps).
+	-- Statics (floors, roofs, slabs) keep theirs: they are the walking surfaces. Gate: tools/review/sweep.luau 'thin'.
+	for _, p in root:GetDescendants() do
+		if p:IsA("MeshPart") and p.CollisionFidelity ~= Enum.CollisionFidelity.Box and not p:FindFirstAncestor("Static")
+			and math.min(p.Size.X, p.Size.Y, p.Size.Z) < 0.01 then
+			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+		end
+	end
 	level.Parent = map -- in the workspace now: the floor / clear-spot raycasts below only see parented parts
 	-- the hall's own wooden leaves stood closed behind every bought door and in open doorways (review 2026-12-11):
 	-- only the boarded front door keeps them
@@ -457,16 +398,19 @@ function Build.build()
 		end
 	end
 
+	local TOPY = 30.4 -- invisible blockers in the hall run up to just under its top slabs (30.5..32)
 	-- the centre flight's side panels, raised (invisible) to the gallery: the navmesh linked the centre treads to the
 	-- return flights over the panel tops and zombies pushed into the panel instead of turning at the landing (review r3)
 	for _, sx in { -1, 1 } do
 		-- to z 27: past the landing newel, so zombies can't cut the corner between the wall end and the newel (review r4)
-		part("PanelWall", under, Vector3.new(0.5, 17, 13), CFrame.new(sx * 9.75, 8.5, 20.5), { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
+		-- to y 30.4, just under the hall's top slabs (30.5): a 24 top was reached from the F2 gallery balustrade (19.55),
+		-- r7 - rails count as standable, so a blocked top must clear rail + 10 or meet the slab above
+		part("PanelWall", under, Vector3.new(0.5, TOPY, 13), CFrame.new(sx * 9.75, TOPY / 2, 20.5), { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
 	end
 	-- lattice meshes (the hall elevator shaft, the ward cage bays) have precise collision and the navmesh threads
 	-- through their bars: one solid invisible box over each, bullets pass (review r4: zombies stalled in them)
 	local function boxOver(name, cf, size)
-		part(name, under, size, cf, { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
+		return part(name, under, size, cf, { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
 	end
 	-- the shaft and the crashed car (its mesh pokes out east/south of the shaft): render-only, one box over both, plus
 	-- a filler to the hall post at x 10.5 so no 3-stud slot is left to wedge in (review r5)
@@ -476,12 +420,134 @@ function Build.build()
 		end
 	end
 	boxOver("ShaftBox", CFrame.new(0, 20, -1), Vector3.new(10.6, 40, 13)) -- x ±5.3 (the visible shaft + car), z -7.5..5.5
-	boxOver("ShaftCarPiece", CFrame.new(6.25, 3, 1), Vector3.new(1.9, 6, 2)) -- the one car piece out at x 7.1
-	boxOver("ShaftGap", CFrame.new(7.95, 4, -1), Vector3.new(5.3, 8, 3)) -- x 5.3..10.6: no slot left beside ShaftBox
+	-- (both to y 30.4 like the stair block: 6 / 8 tops were perches from the floor (r6), 24 from the F2 balustrade (r7))
+	boxOver("ShaftCarPiece", CFrame.new(6.25, TOPY / 2, 1), Vector3.new(1.9, TOPY, 2)) -- the one car piece out at x 7.1
+	boxOver("ShaftGap", CFrame.new(7.95, TOPY / 2, -1), Vector3.new(5.3, TOPY, 3)) -- x 5.3..10.6: no slot left beside ShaftBox
+	-- the collapsed east flight (user 2026-12-11: no upper floor): one box over the hanging flight + the heap under it,
+	-- floor to above the slab, x 10..22, z 14..23. Players can't climb the wreck and zombies can't crowd under it.
+	boxOver("BrokenStairBlock", CFrame.new(16, TOPY / 2, 18.5), Vector3.new(12, TOPY, 9))
+	-- the collapsed flight's stub (top 10, x 10..21, z 23..24) sits 6 under the F2 slab edge at x 22: a wall on that edge
+	-- from the stub top to the slab above, so the stub can't reach the slab (r7)
+	boxOver("StubEdge", CFrame.new(21.75, (10 + TOPY) / 2, 24), Vector3.new(0.5, TOPY - 10, 3))
+	-- the garden fountain's pedestal + dishes are render-only (their tops were perches, review 2026-12-11). The basin is
+	-- filled by an invisible octagonal prism matching its inner wall (apothem 5.91, flats on the axes; a round core left
+	-- corner pockets players wedged into, r6), four 11.8 x 4.89 bars at 0/45/90/135 deg (their union is the octagon),
+	-- basin floor (0.36) to y 14.5: 12.4 over the 2.05 rim (a wall-side jump ~6 + an edge catch 1.8 + margin)
+	local A, S = 5.9, 2 * 5.9 * math.tan(math.rad(22.5))
+	for k = 0, 3 do
+		part("FountainCore", under, Vector3.new(2 * A, 14.14, S), CFrame.new(88, 7.43, -64) * CFrame.Angles(0, math.rad(45 * k), 0),
+			{ Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
+	end
 	for _, m in root:GetDescendants() do
 		if m:IsA("Model") and m.Name:match("^CageBay_s%d+$") then
 			local cf, size = m:GetBoundingBox()
 			boxOver("CageBox", cf, size)
+		end
+	end
+	-- blocked perches (B1e, review r6): a prop top 6.5..12 over its floor that a player could stand on must sit 8.6+ over
+	-- that floor and 8+ over any standable surface within 6 studs (a real wall-side jump rises ~6, the Humanoid catches
+	-- edges ~1.8 below its root), else an invisible cap tops it up. Tops under a ceiling (headroom < 5) are skipped.
+	do
+		local props = root:FindFirstChild("Props")
+		local rpS = RaycastParams.new()
+		rpS.FilterType = Enum.RaycastFilterType.Exclude
+		rpS.RespectCanCollide = true
+		-- the clamp's up-rays skip wall colliders (split at y 9 with a 0.04 step: a corner ray inside the lower piece found a
+		-- false ceiling at 9, r9); the standable scan skips caps already built (each cap stacked +10 on its neighbour, r9)
+		local rpU = RaycastParams.new()
+		rpU.FilterType = Enum.RaycastFilterType.Exclude
+		rpU.RespectCanCollide = true
+		local walls, capsBuilt = {}, {}
+		local colliders = root:FindFirstChild("Colliders")
+		for _, c in (colliders and colliders:GetChildren() or {}) do
+			if c.Name:match("^Wall_") then
+				table.insert(walls, c)
+			end
+		end
+		for _, m in (props and props:GetChildren() or {}) do
+			if m:IsA("Model") and not m.Name:match("^CageBay") and not m.Name:match("^Fountain") then
+				local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+				for _, p in m:GetDescendants() do
+					if p:IsA("BasePart") and p.CanCollide then
+						local c, h = p.CFrame, p.Size / 2
+						for _, sx in { -1, 1 } do
+							for _, sy in { -1, 1 } do
+								for _, sz in { -1, 1 } do
+									local w = c * Vector3.new(sx * h.X, sy * h.Y, sz * h.Z)
+									lo, hi = lo:Min(w), hi:Max(w)
+								end
+							end
+						end
+					end
+				end
+				if hi.Y > lo.Y then
+					local ex = { m }
+					for _, c in capsBuilt do
+						table.insert(ex, c)
+					end
+					rpS.FilterDescendantsInstances = ex
+					local exU = table.clone(walls)
+					table.insert(exU, m)
+					rpU.FilterDescendantsInstances = exU
+					local mid = (lo + hi) / 2
+					local f = workspace:Raycast(Vector3.new(mid.X, lo.Y + 1, mid.Z), Vector3.new(0, -6, 0), rpS)
+					local floorY = f and f.Position.Y or lo.Y
+					local rise = hi.Y - floorY
+					if rise >= 6.5 and rise < 12 and not workspace:Raycast(Vector3.new(mid.X, hi.Y + 0.05, mid.Z), Vector3.new(0, 5, 0), rpS) then
+						local near, reach = floorY, (Vector3.new(hi.X - lo.X, 0, hi.Z - lo.Z)).Magnitude / 2
+						for _, r in { 1.5, 3.5, 6 } do
+							for k = 0, 15 do
+								local a = k * math.pi / 8
+								-- from 12 over the top: a rail, ledge or gallery floor higher than the prop top counts too (r8: a hall cap
+								-- stood 1.73 over the F2 gallery slab beside it)
+								local q = Vector3.new(mid.X + math.cos(a) * (reach + r), hi.Y + 12, mid.Z + math.sin(a) * (reach + r))
+								local hit = workspace:Raycast(q, Vector3.new(0, -32, 0), rpS)
+								if hit and hit.Normal.Y > 0.7 and hit.Position.Y > near then near = hit.Position.Y end
+							end
+						end
+						local capTop = math.max(floorY + 10, near + 10) -- real reach ~8.0 (rise 6.2 + edge catch 1.8): +10 (r7)
+						-- never through what is over the prop (r8: a morgue cap came up through the theatre floor): stop 0.1 under the
+						-- lowest thing above its footprint (centre + 4 corners)
+						local hx, hz = (hi.X - lo.X) / 2 - 0.1, (hi.Z - lo.Z) / 2 - 0.1
+						for _, o in { { 0, 0 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+							local hu = workspace:Raycast(Vector3.new(mid.X + o[1] * hx, hi.Y + 0.05, mid.Z + o[2] * hz), Vector3.new(0, capTop - hi.Y + 0.5, 0), rpU)
+							if hu then
+								capTop = math.min(capTop, hu.Position.Y - 0.1)
+							end
+						end
+						if capTop > hi.Y + 0.05 then
+							table.insert(capsBuilt, boxOver("PerchCap", CFrame.new(mid.X, (hi.Y + capTop) / 2, mid.Z), Vector3.new(hi.X - lo.X, capTop - hi.Y, hi.Z - lo.Z)))
+						end
+					end
+				end
+			end
+		end
+	end
+
+	-- door heads (r7: the Warden's power doors, top 25, sat 5.45 over a standable gallery rail): fill over every door /
+	-- debris opening up to whatever is above it (lintel, ceiling), or 10 over its top when nothing is
+	do
+		local rpD = RaycastParams.new()
+		rpD.FilterType = Enum.RaycastFilterType.Exclude
+		rpD.RespectCanCollide = true
+		local doorModels = {}
+		for _, h in Hooks do
+			local m = (h.kind == "door" or h.kind == "debris") and folders.Structure:FindFirstChild(h.name)
+			if m then
+				table.insert(doorModels, m)
+			end
+		end
+		rpD.FilterDescendantsInstances = doorModels
+		for _, h in Hooks do
+			if h.kind == "door" or h.kind == "debris" then
+				local cf = frameOf(h)
+				local top = h.size.Y
+				local hd = workspace:Raycast((cf * CFrame.new(0, top + 0.05, 0)).Position, Vector3.new(0, 12, 0), rpD)
+				local cap = hd and (hd.Position.Y - cf.Y) or top + 10
+				if cap - top > 0.3 then
+					boxOver("DoorHead", cf * CFrame.new(0, (top + cap) / 2, 0), Vector3.new(h.size.X, cap - top, math.max(h.size.Z, 1)))
+				end
+			end
 		end
 	end
 
@@ -531,13 +597,12 @@ function Build.build()
 		part("PromptSpot", bench, Vector3.new(1, 1, 1), gs.cf + Vector3.new(0, 3.2, 0), GHOST)
 		bench.Parent = folders.Structure
 	end
-	-- Vault Cell (Services/VaultCell looks for Structure.VaultCellSpot): the suite's machine plinth
+	-- Vault Cell (Services/VaultCell looks for Structure.VaultCellSpot): the morgue plinth beside the sealed stair
 	local vc = markers.VaultCell
 	if vc then
 		part("VaultCellSpot", folders.Structure, Vector3.new(4, 0.2, 4), vc.cf - Vector3.new(0, vc.h.pos.Y - (floorAt(vc.h.pos, folders.Structure) or vc.h.pos.Y), 0), GHOST)
 	end
 
-	paintWay(folders.Decals, folders.Structure)
 
 	local spawnCf = markers.PlayerSpawn.cf
 	part("PlayerSpawn", level, Vector3.new(4, 1, 4), spawnCf + Vector3.new(0, 3, 0), GHOST)

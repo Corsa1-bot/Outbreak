@@ -26,6 +26,7 @@ require(Client.UI.SettingsHint)
 require(Client.UI.Skills)
 require(Client.UI.Customize)
 require(Client.UI.SkinShop)
+require(Client.UI.MiniShop) -- the home menu's mini shop under the battle pass
 require(Client.UI.PassPanel)
 require(Client.UI.Teammates).start()
 require(Client.FX.Others).start() -- teammates' guns, shots and shot sounds (co-op)

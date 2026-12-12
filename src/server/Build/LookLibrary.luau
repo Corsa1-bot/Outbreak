@@ -23,12 +23,12 @@ M.IMAGES = {
 	paint_c = { 122265762341906, 1024 }, paint_n = { 95372698149472, 512 }, paint_r = { 102789778706927, 512 },
 	paint_m = { 86969297984246, 512 }, -- paint chips: metal only where the paint is chipped
 	-- c2 (user 2026-12-12 "too much of the same stain"): tiled maps carry NO distinct stain (paint cloud, wallpaper tide
-	-- ring, concrete bands removed; old 101005802088276 / 70714471353585 / 134134296451763 unused). Stains are placed cards: LookStains.
+	-- ring, concrete bands, tile grime removed; old 101005802088276 / 70714471353585 / 134134296451763 / 118596129899260 unused). Stains are placed cards: LookStains.
 	wallpaper_c = { 136390226107169, 1024 }, wallpaper_r = { 93973983971557, 512 },
 	concrete_c = { 76877803228234, 1024 }, concrete_n = { 138514461075223, 512 }, concrete_r = { 92423373710637, 512 },
 	brick_c = { 118651039713945, 1024 }, -- b: brighter (v1 115904523383294 unused: darkened walls ~25%)
 	brick_n = { 137360078903119, 512 }, brick_r = { 123257645461328, 512 },
-	tile_c = { 118596129899260, 1024 }, tile_n = { 127417785381050, 512 }, tile_r = { 137013425365470, 512 },
+	tile_c = { 93850616655812, 1024 }, tile_n = { 127417785381050, 512 }, tile_r = { 137013425365470, 512 },
 	leather_c = { 77453265858181, 512 }, leather_n = { 124291758993011, 512 }, leather_r = { 125520712165620, 512 },
 	brass_r = { 85615110552872, 512 },
 	metal_white = { 108581455723546, 4 }, -- full metal: small brass only (largest side < 3 studs)

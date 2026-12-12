@@ -193,6 +193,143 @@ local function card(folder: Instance, name: string, c: CFrame, size: Vector3, fa
 	return p
 end
 
+-- OCCLUSION: half the kit meshes are CanQuery=false and shells use Box collision, so workspace raycasts can't tell a
+-- visible face from one buried behind a pillar, a cabinet or another wall. Probe the real triangles instead: a part grid
+-- picks the parts near the probe, their triangles (EditableMesh, cached per part, bucketed in 4-stud cells) are tested.
+local CELL, PCELL = 4, 8
+local function ckey(x: number, y: number, z: number): string
+	return x .. "," .. y .. "," .. z
+end
+
+local function newOccluder(scope: Instance)
+	local grid: { [string]: { BasePart } } = {}
+	for _, p in scope:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 0.5 and math.max(p.Size.X, p.Size.Y, p.Size.Z) >= 0.8 then
+			local s = p.Size / 2
+			local c = p.CFrame
+			local e = Vector3.new(
+				math.abs(c.RightVector.X) * s.X + math.abs(c.UpVector.X) * s.Y + math.abs(c.LookVector.X) * s.Z,
+				math.abs(c.RightVector.Y) * s.X + math.abs(c.UpVector.Y) * s.Y + math.abs(c.LookVector.Y) * s.Z,
+				math.abs(c.RightVector.Z) * s.X + math.abs(c.UpVector.Z) * s.Y + math.abs(c.LookVector.Z) * s.Z)
+			local lo, hi = (c.Position - e) // PCELL, (c.Position + e) // PCELL
+			if (hi.X - lo.X + 1) * (hi.Y - lo.Y + 1) * (hi.Z - lo.Z + 1) <= 20000 then
+				for x = lo.X, hi.X do
+					for y = lo.Y, hi.Y do
+						for z = lo.Z, hi.Z do
+							local k = ckey(x, y, z)
+							grid[k] = grid[k] or {}
+							table.insert(grid[k], p)
+						end
+					end
+				end
+			end
+		end
+	end
+	local cache: { [BasePart]: { [string]: { { Vector3 } } } | false } = {}
+	local function trisOf(p: MeshPart): { [string]: { { Vector3 } } } | false
+		local got = cache[p]
+		if got ~= nil then return got end
+		local ok, em = pcall(function()
+			return AssetService:CreateEditableMeshAsync(Content.fromUri(p.MeshId))
+		end)
+		if not ok or not em then
+			cache[p] = false
+			return false
+		end
+		local scale = p.Size / p.MeshSize
+		local cells: { [string]: { { Vector3 } } } = {}
+		for _, f in em:GetFaces() do
+			local v = em:GetFaceVertices(f)
+			local a = p.CFrame:PointToWorldSpace(em:GetPosition(v[1]) * scale)
+			local b = p.CFrame:PointToWorldSpace(em:GetPosition(v[2]) * scale)
+			local c = p.CFrame:PointToWorldSpace(em:GetPosition(v[3]) * scale)
+			local lo, hi = a:Min(b, c) // CELL, a:Max(b, c) // CELL
+			if (hi.X - lo.X + 1) * (hi.Y - lo.Y + 1) * (hi.Z - lo.Z + 1) <= 600 then
+				local t = { a, b - a, c - a }
+				for x = lo.X, hi.X do
+					for y = lo.Y, hi.Y do
+						for z = lo.Z, hi.Z do
+							local k = ckey(x, y, z)
+							cells[k] = cells[k] or {}
+							table.insert(cells[k], t)
+						end
+					end
+				end
+			end
+		end
+		em:Destroy()
+		cache[p] = cells
+		return cells
+	end
+	local function hitTri(t: { Vector3 }, o: Vector3, d: Vector3, len: number): boolean
+		local pv = d:Cross(t[3])
+		local det = t[2]:Dot(pv)
+		if math.abs(det) < 1e-9 then return false end
+		local inv = 1 / det
+		local tv = o - t[1]
+		local u = tv:Dot(pv) * inv
+		if u < 0 or u > 1 then return false end
+		local qv = tv:Cross(t[2])
+		local v = d:Dot(qv) * inv
+		if v < 0 or u + v > 1 then return false end
+		local dist = t[3]:Dot(qv) * inv
+		return dist > 0.012 and dist < len
+	end
+	local function hitBox(p: BasePart, o: Vector3, d: Vector3, len: number): boolean
+		local lo = p.CFrame:PointToObjectSpace(o)
+		local ld = p.CFrame:VectorToObjectSpace(d)
+		local h = p.Size / 2
+		local t0, t1 = 0.012, len
+		for _, ax in { "X", "Y", "Z" } do
+			local oo, dd, hh = (lo :: any)[ax], (ld :: any)[ax], (h :: any)[ax]
+			if math.abs(dd) < 1e-9 then
+				if math.abs(oo) > hh then return false end
+			else
+				local a, b = (-hh - oo) / dd, (hh - oo) / dd
+				if a > b then a, b = b, a end
+				t0, t1 = math.max(t0, a), math.min(t1, b)
+				if t0 > t1 then return false end
+			end
+		end
+		return true
+	end
+	-- is the segment o -> o + d * len blocked by any visible geometry?
+	return function(o: Vector3, d: Vector3, len: number): boolean
+		local e = o + d * len
+		local seen = {}
+		local pc = {}
+		for _, q in { o, e } do
+			local c = q // PCELL
+			pc[ckey(c.X, c.Y, c.Z)] = true
+		end
+		local tc = {}
+		for i = 0, 4 do
+			local c = (o + d * (len * i / 4)) // CELL
+			tc[ckey(c.X, c.Y, c.Z)] = true
+		end
+		for k in pc do
+			for _, p in grid[k] or {} do
+				if not seen[p] then
+					seen[p] = true
+					if p:IsA("MeshPart") then
+						local cells = trisOf(p)
+						if cells then
+							for kk in tc do
+								for _, t in cells[kk] or {} do
+									if hitTri(t, o, d, len) then return true end
+								end
+							end
+						end
+					elseif hitBox(p, o, d, len) then
+						return true
+					end
+				end
+			end
+		end
+		return false
+	end
+end
+
 type Placed = { pos: Vector3, r: number, kind: string, plane: string? }
 
 local function far(list: { Placed }, pos: Vector3, kind: string, gap: number, r: number): boolean
@@ -229,6 +366,16 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 	local old = level:FindFirstChild("LookDecals")
 	if old then old:Destroy() end
 	local tris, planes = readWalls(scope, skip)
+	local blocked = newOccluder(scope)
+	-- a wall card is seen only if nothing sits right in front of its centre and corners
+	local function wallSeen(cf: CFrame, w: number, h: number): boolean
+		local n = cf.LookVector
+		for _, o in { Vector3.zero, Vector3.new(w * 0.4, h * 0.4, 0), Vector3.new(-w * 0.4, h * 0.4, 0), Vector3.new(w * 0.4, -h * 0.4, 0),
+			Vector3.new(-w * 0.4, -h * 0.4, 0) } do
+			if blocked(cf:PointToWorldSpace(o) - n * 0.02, n, 1.2) then return false end
+		end
+		return true
+	end
 	local total = 0
 	local cum = {}
 	for i, t in tris do
@@ -357,7 +504,8 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 	if map == "Blackwell" then
 		local nBlood = 0
 		local function addFloor(kind: string, pos: Vector3, w: number, l: number, yaw: number): boolean
-			if nBlood >= M.BLOOD_CAP or not isClear(pos) or not far(placed, pos, "blood_" .. kind, M.BLOOD_GAP, math.max(w, l) / 2) then
+			if nBlood >= M.BLOOD_CAP or not isClear(pos) or not far(placed, pos, "blood_" .. kind, M.BLOOD_GAP, math.max(w, l) / 2)
+				or blocked(pos + Vector3.new(0, 0.03, 0), Vector3.yAxis, 3) then
 				return false
 			end
 			card(folder, "Blood_" .. kind, CFrame.new(pos + Vector3.new(0, 0.035, 0)) * CFrame.Angles(0, math.rad(yaw), 0),
@@ -439,7 +587,7 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 							if fy and c.p.Y - fy > 3 and c.p.Y - fy < 5 and isClear(c.p) then
 								local s = rng:NextNumber(2.5, 3.5)
 								local cf = CFrame.lookAt(c.p + c.n * 0.03, c.p + c.n * 2) * CFrame.Angles(0, 0, rng:NextNumber(0, math.pi * 2))
-								if fits(c.plane, cf, s, s) and far(placed, c.p, "blood_wall", M.BLOOD_GAP, s / 2) then
+								if fits(c.plane, cf, s, s) and far(placed, c.p, "blood_wall", M.BLOOD_GAP, s / 2) and wallSeen(cf, s, s) then
 									card(folder, "Blood_wall", cf, Vector3.new(s, s, 0.02), Enum.NormalId.Front, id(M.BLOOD.splat),
 										Color3.fromRGB(255, 225, 225), rng:NextNumber() * 0.25)
 									table.insert(placed, { pos = c.p, r = s / 2, kind = "blood_wall", plane = c.plane })
@@ -464,7 +612,6 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 		local room = c.room
 		if ((perRoom[room] or 0) < (M.ROOM_CAP[map] or 6) or room == "lamp" or room == "pipe") and (perWall[c.plane] or 0) < M.WALL_CAP then
 			local floorY, ceilY, corner = context(c.p, c.n)
-			if workspace:Raycast(c.p + c.n * 0.05, c.n * 1.5, rp) then floorY = nil end -- a face hidden behind something
 			local kind = c.kind
 			if kind and (counts[kind] or 0) >= math.floor(cap * M.TYPE_SHARE[kind]) then kind = nil; floorY = nil end
 			if floorY and not kind then
@@ -506,7 +653,7 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 				local rot = ty[3] and rng:NextNumber(0, math.pi * 2) or 0
 				local cf = CFrame.lookAt(centre + c.n * 0.03, centre + c.n * 2) * CFrame.Angles(0, 0, rot)
 				local rad = math.max(w, h) / 2
-				if far(placed, centre, kind, M.SAME_GAP, rad) and fits(c.plane, cf, w, h) then
+				if far(placed, centre, kind, M.SAME_GAP, rad) and fits(c.plane, cf, w, h) and wallSeen(cf, w, h) then
 					local tlist = ty[4]
 					local tint = tints[tlist[rng:NextInteger(1, #tlist)]]
 					card(folder, "Stain_" .. kind, cf, Vector3.new(w, h, 0.02), Enum.NormalId.Front, id(M.IMAGES[kind]), tint,

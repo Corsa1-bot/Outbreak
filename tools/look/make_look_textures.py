@@ -260,6 +260,12 @@ def lk_calm():
     pores = np.clip((spectral(N, .15, 123, lo=120) - .64) * 7, 0, 1)
     v = .84 + .04 * (cloud - .5) + .06 * (mott - .5) + .10 * (fine - .5) - .30 * pores               # no bands, no streaks
     save('lk_concrete_c2', rgb(np.clip(v, 0, 1), (1.0, 1.0, .98)))
+    a = spectral(N, 1.1, 141); b = spectral(N, 1.1, 142)
+    craze = np.clip(1 - np.abs(a - .5) * 70, 0, 1) * .7 + np.clip(1 - np.abs(b - .5) * 70, 0, 1) * .5
+    craze *= np.clip((spectral(N, 2.0, 143) - .45) * 3, 0, 1)
+    glaze = spectral(N, 2.2, 145)
+    v = .90 - .08 * craze + .04 * (glaze - .5)                                                       # no grime clouds
+    save('lk_tile_c2', rgb(np.clip(v, 0, 1), (1.0, 1.0, .97)))
 
 
 S = 512

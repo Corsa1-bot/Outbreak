@@ -33,6 +33,9 @@ Place Blackwell (101407940904614), packs rework d (asset_ids.json), progression 
   window, facade bands were notched at outer corners, garden wall ends sat 0.3 in the chapel/loggia -> caps clamped under
   what is above them (standables scanned from 12 over the top), bands wrap corners, annex starts outside the skin,
   garden walls stop on the room face; perch_jump probe part + down-ray ground; tools/review/ray_px.py.
+- R9 FAIL: r8 offenders pass the feet test, shaft re-run 6.86 margin, B1/B3 fixed; but 4 caps clamped at 8.9 on the
+  y-9 seam of split wall colliders, caps stacked +10 on earlier caps, and a 1x1 notch ran up every outer brick corner
+  -> clamp skips wall colliders, ring scan skips caps, S/N skin fills the corner square; tools/review/corner_trace.py.
 - Patient files: FileSpot_1..7 anchors (kind "file", attrs Zone) are emitted, but no code spawns files yet (neither main
   nor lead/bw-progress consumes kind "file"): the hooks wait for the file feature.
 - Other branch (Services/Progress): the slab's DiamondPlate doesn't show (reads plain olive), its pull handle reads as an

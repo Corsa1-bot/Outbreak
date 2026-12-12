@@ -73,7 +73,7 @@ end
 local T = {
 	Ice = {
 		shards = Fx.emitter({ Texture = TEX.glow, LightEmission = 1, LightInfluence = 0, Brightness = 2.2, Color = colors(WHITE, ICE),
-			Size = keys(0, 0.22, 1, 0), Squash = NumberSequence.new(1.8), Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Size = keys(0, 0.22, 1, 0), Squash = NumberSequence.new(1.8), Orientation = Enum.ParticleOrientation.VelocityParallel, Rotation = NumberRange.new(90, 90),
 			Lifetime = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(10, 22), SpreadAngle = Vector2.new(55, 55), Drag = 2,
 			Acceleration = Vector3.new(0, -40, 0) }),
 		-- (snowflake.png is grey on black: LightEmission 1 or its black square shows, user 2026-12-07)
@@ -120,7 +120,7 @@ local T = {
 			Rotation = ANY, RotSpeed = NumberRange.new(-60, 60), ZOffset = 0.5 }),
 		embers = Fx.emitter({ Texture = TEX.glow, LightEmission = 1, LightInfluence = 0, Brightness = 2.4,
 			Color = colors(Color3.fromRGB(255, 220, 140), Color3.fromRGB(235, 80, 18)), Size = keys(0, 0.09, 1, 0),
-			Squash = NumberSequence.new(2.2), Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Squash = NumberSequence.new(2.2), Orientation = Enum.ParticleOrientation.VelocityParallel, Rotation = NumberRange.new(90, 90),
 			Lifetime = NumberRange.new(0.35, 0.8), Speed = NumberRange.new(6, 14), SpreadAngle = Vector2.new(55, 55), Drag = 3,
 			Acceleration = Vector3.new(0, 4, 0) }),
 		muzzle = Fx.emitter({ Texture = TEX.sparkle, LightEmission = 1, LightInfluence = 0, Color = colors(Color3.fromRGB(255, 220, 140), FIRE),

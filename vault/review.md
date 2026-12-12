@@ -1,6 +1,6 @@
 # Play-test review (the user's eye)
 
-The `playtest-reviewer` judges a build the way the user does: as a player in Play, first person. ONE pass per change (user 2026-12-12: only 1-2 quick checks): numbers first, scoped to what changed. A FAIL is fixed by the builder and spot-checked once, never another full round.
+The `playtest-reviewer` judges a build the way the user does: as a player in Play, first person. Only for BIG / map-wide work, ONE pass (user 2026-12-12: small work gets one quick check and the user checks it): numbers first, scoped to what changed. A FAIL is fixed by the builder and spot-checked once, never another full round.
 
 ## Scope: what to check
 1. `git diff --name-only origin/main...<branch>` (or the PR's files) + the brief's stated area decide the checklist files:

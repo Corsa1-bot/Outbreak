@@ -49,6 +49,6 @@ reviewer uses. Then [rules.md](rules.md): the building rules. Every builder AND 
   quick Edit-mode area check. All read rules.md + review/map.md first.
 
 ## 4. Done means
-MAX 1-2 QUICK CHECKS (user rule): build gates clean (automatic) -> ONE Play pass with captures of the changed views (or one playtest-reviewer pass) ->
+CHECK BUDGET (user rule): small work = one quick check + fixes, the user checks manually; big/map-wide = build gates + one playtest-reviewer pass ->
 each user complaint as a lessons line + review/map.md checklist line + review/log.md line -> a new flow you worked
 out added to this skill (the recipe file it belongs to) in the same PR.

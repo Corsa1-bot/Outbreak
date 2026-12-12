@@ -455,7 +455,7 @@ local FIRE = {
 	ember = Fx.emitter({ Texture = TEX.streak, LightEmission = 1, LightInfluence = 0, Brightness = 2,
 		Color = ColorSequence.new(rgb(255, 214, 130), rgb(255, 90, 20)), Size = keys(0, 0.007, 1, 0),
 		Lifetime = NumberRange.new(0.35, 0.7), Speed = NumberRange.new(0.2, 0.5), SpreadAngle = Vector2.new(50, 50),
-		Acceleration = Vector3.new(0, 0.35, 0), Drag = 1.5, Orientation = Enum.ParticleOrientation.VelocityParallel,
+		Acceleration = Vector3.new(0, 0.35, 0), Drag = 1.5, Orientation = Enum.ParticleOrientation.VelocityParallel, Rotation = NumberRange.new(90, 90),
 		EmissionDirection = Enum.NormalId.Top }),
 	flame = Fx.emitter({ Texture = TEX.firePuff, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 1,
 		LightInfluence = 0, Color = ColorSequence.new(rgb(255, 160, 70), rgb(255, 80, 20)), Size = keys(0, 0.03, 0.4, 0.085, 1, 0.02),

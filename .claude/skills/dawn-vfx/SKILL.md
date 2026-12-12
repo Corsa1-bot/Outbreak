@@ -44,7 +44,7 @@ Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.
   lights before/after, ClientFX count before/after), then captures at each phase key time from StartAt.
 - Show the user ONE phase capture before polishing the rest (screenshot-first rule).
 - Variants: capture each at the climax from the same camera (review V9).
-- playtest-reviewer with review/vfx.md (+ the area's list) until PASS.
+- Check budget (user 2026-12-12, the fountain took ~40 min of rounds): one effect = ONE quick capture + fixes, then the user checks it; no playtest-reviewer unless it is a big multi-area effect pass.
 
 ## Looping ambient prop effects (fountain, fire, steam; worked example World/Fountain)
 - No timeline: one persistent build per map, found by model name (gate on Level1 attr Map, re-find after a rebuild).

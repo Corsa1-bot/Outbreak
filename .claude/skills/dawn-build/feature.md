@@ -39,7 +39,7 @@ Read first: vault/lessons/map.md, vault/map-building.md, vault/preship.md. Ask f
 - Offline: `blender -b maps/<Map>/<map>.blend --python maps/_gate/preship.py -- --config maps/<Map>/preship.json`.
 - Studio: paste tools/review/sweep.luau (Edit) -> `SWEEP CLEAN`. Climb scan on every new standable top near an edge.
 - Drive the whole flow by Dev hooks in Play and log numbers (door HP, radio timing, rush counts).
-- playtest-reviewer on the feature's zones only (review/map.md), until PASS. Record the PASS in maps/<Map>/REVIEW.md.
+- Check budget (user 2026-12-12): a small feature = one quick check, then the user checks it; a big one = one playtest-reviewer pass on its zones (review/map.md), no rounds.
 
 ## Landmarks + wayfinding for a station (the Vault Cell / Gunsmith pass is the worked example)
 - Edit-time builder `tools/map/landmarks.luau`: real hardware only (sign plate on chains, pendant lamp, duct, beacon,

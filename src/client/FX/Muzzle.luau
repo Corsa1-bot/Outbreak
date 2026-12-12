@@ -42,7 +42,7 @@ function Muzzle.setup(gun)
 		LightEmission = 1, LightInfluence = 0, Brightness = 2, Color = ColorSequence.new(pale, hot), Size = seq(0.45, 0.75, k), Transparency = NumberSequence.new(0.1, 0.9),
 		Lifetime = NumberRange.new(0.035, 0.055), Speed = NumberRange.new(0, 0), Rotation = NumberRange.new(0, 360) })
 	add(s.sparks or 4, { Texture = "rbxassetid://16171607099", LightEmission = 1, LightInfluence = 0, Brightness = 2, Color = ColorSequence.new(pale, hot),
-		Size = seq(0.05, 0, k), Squash = NumberSequence.new(1.8), Orientation = Enum.ParticleOrientation.VelocityParallel, EmissionDirection = Enum.NormalId.Front,
+		Size = seq(0.05, 0, k), Squash = NumberSequence.new(1.8), Orientation = Enum.ParticleOrientation.VelocityParallel, Rotation = NumberRange.new(90, 90), EmissionDirection = Enum.NormalId.Front,
 		Lifetime = NumberRange.new(0.06, 0.16), Speed = NumberRange.new(10, 24), SpreadAngle = Vector2.new(22, 22), Drag = 4, LockedToPart = false })
 	add(s.smoke or 2, { Texture = "rbxassetid://13013256540", FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 		LightInfluence = 0.8, Color = ColorSequence.new(s.crackle and pale:Lerp(Color3.fromRGB(90, 90, 96), 0.7) or Color3.fromRGB(170, 166, 158)),

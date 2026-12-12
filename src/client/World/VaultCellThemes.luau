@@ -234,7 +234,7 @@ local function getIceKit()
 			Lifetime = NumberRange.new(1.2, 2), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(30, 30), Drag = 2,
 			Acceleration = Vector3.new(0, -3, 0), Rotation = ANY, RotSpeed = NumberRange.new(-40, 40) }),
 		shards = Fx.emitter({ Texture = TEX.streak, LightEmission = 1, LightInfluence = 0, Brightness = 2.5, Color = colors(WHITE, ICE),
-			Size = keys(0, 0.34, 1, 0), Squash = NumberSequence.new(1.9), Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Size = keys(0, 0.34, 1, 0), Squash = NumberSequence.new(1.9), Orientation = Enum.ParticleOrientation.VelocityParallel, Rotation = NumberRange.new(90, 90),
 			Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(18, 36), SpreadAngle = Vector2.new(70, 70), Drag = 2,
 			Acceleration = Vector3.new(0, -40, 0) }),
 		skirt = Fx.emitter({ Texture = TEX.wisps, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.35, LightInfluence = 0.1,
@@ -248,7 +248,7 @@ local function getIceKit()
 			SpreadAngle = Vector2.new(70, 70), Drag = 2.2, Acceleration = Vector3.new(0, 0.6, 0), Rotation = ANY,
 			RotSpeed = NumberRange.new(-40, 40) }),
 		suck = Fx.emitter({ Texture = TEX.streak, LightEmission = 1, LightInfluence = 0, Brightness = 2, Color = colors(WHITE, ICE_BODY),
-			Size = keys(0, 0, 1, 0.24), Squash = NumberSequence.new(1.7), Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Size = keys(0, 0, 1, 0.24), Squash = NumberSequence.new(1.7), Orientation = Enum.ParticleOrientation.VelocityParallel, Rotation = NumberRange.new(90, 90),
 			Lifetime = NumberRange.new(0.14, 0.2), Speed = NumberRange.new(-22, -15), SpreadAngle = ALL }),
 	}
 	return iceKit

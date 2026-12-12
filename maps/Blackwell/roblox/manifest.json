@@ -32,7 +32,7 @@
      "size": [
       3.42,
       4.7,
-      3.12
+      3.13
      ],
      "glow": null,
      "color": null
@@ -43,7 +43,7 @@
    "size": [
     3.42,
     4.7,
-    3.12
+    3.13
    ]
   },
   "Armchair_s3": {
@@ -53,7 +53,7 @@
      "tris": 372,
      "size": [
       5.22,
-      2.95,
+      2.96,
       5.47
      ],
      "glow": null,
@@ -64,7 +64,7 @@
    "collision": "hull",
    "size": [
     5.22,
-    2.95,
+    2.96,
     5.47
    ]
   },
@@ -76,7 +76,7 @@
      "size": [
       3.42,
       4.7,
-      3.12
+      3.22
      ],
      "glow": null,
      "color": null
@@ -87,7 +87,7 @@
    "size": [
     3.42,
     4.7,
-    3.12
+    3.22
    ]
   },
   "Armchair_s8": {
@@ -98,7 +98,7 @@
      "size": [
       3.42,
       4.7,
-      3.12
+      3.13
      ],
      "glow": null,
      "color": null
@@ -109,28 +109,28 @@
    "size": [
     3.42,
     4.7,
-    3.12
+    3.13
    ]
   },
   "AutopsyTable": {
    "parts": [
     {
      "name": "AutopsyTable",
-     "tris": 226,
+     "tris": 148,
      "size": [
-      4.2,
-      6.6,
+      3.0,
+      3.68,
       7.2
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 226,
+   "tris": 148,
    "collision": "box",
    "size": [
-    4.2,
-    6.6,
+    3.0,
+    3.68,
     7.2
    ]
   },
@@ -652,87 +652,6 @@
     0.99
    ]
   },
-  "BatteryLamp_v2": {
-   "parts": [
-    {
-     "name": "BatteryLamp_v2",
-     "tris": 126,
-     "size": [
-      1.8,
-      1.66,
-      0.99
-     ],
-     "glow": null,
-     "color": null
-    },
-    {
-     "name": "BatteryLamp_v2_Glow_amber",
-     "tris": 32,
-     "size": [
-      1.61,
-      0.53,
-      0.17
-     ],
-     "glow": "amber",
-     "color": [
-      255,
-      181,
-      101
-     ]
-    }
-   ],
-   "tris": 158,
-   "collision": "box",
-   "size": [
-    1.8,
-    1.66,
-    0.99
-   ]
-  },
-  "BedsideCab_s0": {
-   "parts": [
-    {
-     "name": "BedsideCab_s0",
-     "tris": 160,
-     "size": [
-      1.7,
-      3.12,
-      1.53
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 160,
-   "collision": "box",
-   "size": [
-    1.7,
-    3.12,
-    1.53
-   ]
-  },
-  "BedsideCab_s8": {
-   "parts": [
-    {
-     "name": "BedsideCab_s8",
-     "tris": 160,
-     "size": [
-      1.7,
-      3.12,
-      1.53
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 160,
-   "collision": "box",
-   "size": [
-    1.7,
-    3.12,
-    1.53
-   ]
-  },
   "Bench3_s0": {
    "parts": [
     {
@@ -821,10 +740,10 @@
     7.2
    ]
   },
-  "BentChair_s4": {
+  "BentChair_s21": {
    "parts": [
     {
-     "name": "BentChair_s4",
+     "name": "BentChair_s21",
      "tris": 220,
      "size": [
       1.8,
@@ -843,10 +762,32 @@
     1.77
    ]
   },
-  "BentChair_s6": {
+  "BentChair_s31": {
    "parts": [
     {
-     "name": "BentChair_s6",
+     "name": "BentChair_s31",
+     "tris": 220,
+     "size": [
+      1.8,
+      3.58,
+      1.77
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 220,
+   "collision": "hull",
+   "size": [
+    1.8,
+    3.58,
+    1.77
+   ]
+  },
+  "BentChair_s41": {
+   "parts": [
+    {
+     "name": "BentChair_s41",
      "tris": 220,
      "size": [
       1.8,
@@ -887,28 +828,6 @@
     1.77
    ]
   },
-  "BookSpill_s1": {
-   "parts": [
-    {
-     "name": "BookSpill_s1",
-     "tris": 202,
-     "size": [
-      8.06,
-      0.63,
-      3.2
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 202,
-   "collision": "box",
-   "size": [
-    8.06,
-    0.63,
-    3.2
-   ]
-  },
   "Bookcase_s3": {
    "parts": [
     {
@@ -928,94 +847,6 @@
    "size": [
     6.5,
     9.43,
-    1.9
-   ]
-  },
-  "Bookcase_s30": {
-   "parts": [
-    {
-     "name": "Bookcase_s30",
-     "tris": 526,
-     "size": [
-      6.5,
-      9.42,
-      1.9
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 526,
-   "collision": "box",
-   "size": [
-    6.5,
-    9.42,
-    1.9
-   ]
-  },
-  "Bookcase_s31": {
-   "parts": [
-    {
-     "name": "Bookcase_s31",
-     "tris": 630,
-     "size": [
-      6.5,
-      9.42,
-      1.9
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 630,
-   "collision": "box",
-   "size": [
-    6.5,
-    9.42,
-    1.9
-   ]
-  },
-  "Bookcase_s32": {
-   "parts": [
-    {
-     "name": "Bookcase_s32",
-     "tris": 566,
-     "size": [
-      6.5,
-      9.42,
-      1.9
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 566,
-   "collision": "box",
-   "size": [
-    6.5,
-    9.42,
-    1.9
-   ]
-  },
-  "Bookcase_s33": {
-   "parts": [
-    {
-     "name": "Bookcase_s33",
-     "tris": 514,
-     "size": [
-      6.5,
-      9.42,
-      1.9
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 514,
-   "collision": "box",
-   "size": [
-    6.5,
-    9.42,
     1.9
    ]
   },
@@ -1041,32 +872,76 @@
     1.9
    ]
   },
-  "Bookcase_s40": {
+  "Bookcase_s80": {
    "parts": [
     {
-     "name": "Bookcase_s40",
-     "tris": 582,
+     "name": "Bookcase_s80",
+     "tris": 610,
      "size": [
       6.5,
-      9.42,
+      12.43,
       1.9
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 582,
+   "tris": 610,
    "collision": "box",
    "size": [
     6.5,
-    9.42,
+    12.43,
     1.9
    ]
   },
-  "Bookcase_s41": {
+  "Bookcase_s81": {
    "parts": [
     {
-     "name": "Bookcase_s41",
+     "name": "Bookcase_s81",
+     "tris": 546,
+     "size": [
+      6.5,
+      12.43,
+      1.9
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 546,
+   "collision": "box",
+   "size": [
+    6.5,
+    12.43,
+    1.9
+   ]
+  },
+  "Bookcase_s82": {
+   "parts": [
+    {
+     "name": "Bookcase_s82",
+     "tris": 526,
+     "size": [
+      6.5,
+      12.43,
+      1.9
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 526,
+   "collision": "box",
+   "size": [
+    6.5,
+    12.43,
+    1.9
+   ]
+  },
+  "Bookcase_s90": {
+   "parts": [
+    {
+     "name": "Bookcase_s90",
      "tris": 626,
      "size": [
       6.5,
@@ -1085,11 +960,11 @@
     1.9
    ]
   },
-  "Bookcase_s42": {
+  "Bookcase_s91": {
    "parts": [
     {
-     "name": "Bookcase_s42",
-     "tris": 530,
+     "name": "Bookcase_s91",
+     "tris": 542,
      "size": [
       6.5,
       9.42,
@@ -1099,7 +974,7 @@
      "color": null
     }
    ],
-   "tris": 530,
+   "tris": 542,
    "collision": "box",
    "size": [
     6.5,
@@ -1107,11 +982,11 @@
     1.9
    ]
   },
-  "Bookcase_s43": {
+  "Bookcase_s92": {
    "parts": [
     {
-     "name": "Bookcase_s43",
-     "tris": 538,
+     "name": "Bookcase_s92",
+     "tris": 558,
      "size": [
       6.5,
       9.42,
@@ -1121,7 +996,7 @@
      "color": null
     }
    ],
-   "tris": 538,
+   "tris": 558,
    "collision": "box",
    "size": [
     6.5,
@@ -1129,11 +1004,11 @@
     1.9
    ]
   },
-  "Bookcase_s44": {
+  "Bookcase_s93": {
    "parts": [
     {
-     "name": "Bookcase_s44",
-     "tris": 538,
+     "name": "Bookcase_s93",
+     "tris": 570,
      "size": [
       6.5,
       9.42,
@@ -1143,7 +1018,7 @@
      "color": null
     }
    ],
-   "tris": 538,
+   "tris": 570,
    "collision": "box",
    "size": [
     6.5,
@@ -1151,11 +1026,11 @@
     1.9
    ]
   },
-  "Bookcase_s45": {
+  "Bookcase_s95": {
    "parts": [
     {
-     "name": "Bookcase_s45",
-     "tris": 606,
+     "name": "Bookcase_s95",
+     "tris": 650,
      "size": [
       6.5,
       9.42,
@@ -1165,73 +1040,7 @@
      "color": null
     }
    ],
-   "tris": 606,
-   "collision": "box",
-   "size": [
-    6.5,
-    9.42,
-    1.9
-   ]
-  },
-  "Bookcase_s50": {
-   "parts": [
-    {
-     "name": "Bookcase_s50",
-     "tris": 596,
-     "size": [
-      6.5,
-      1.98,
-      9.46
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 596,
-   "collision": "box",
-   "size": [
-    6.5,
-    1.98,
-    9.46
-   ]
-  },
-  "Bookcase_s64": {
-   "parts": [
-    {
-     "name": "Bookcase_s64",
-     "tris": 504,
-     "size": [
-      6.5,
-      9.42,
-      1.9
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 504,
-   "collision": "box",
-   "size": [
-    6.5,
-    9.42,
-    1.9
-   ]
-  },
-  "Bookcase_s67": {
-   "parts": [
-    {
-     "name": "Bookcase_s67",
-     "tris": 544,
-     "size": [
-      6.5,
-      9.42,
-      1.9
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 544,
+   "tris": 650,
    "collision": "box",
    "size": [
     6.5,
@@ -1268,7 +1077,7 @@
      "tris": 72,
      "size": [
       1.5,
-      0.51,
+      0.54,
       1.0
      ],
      "glow": null,
@@ -1294,7 +1103,7 @@
    "collision": "none",
    "size": [
     1.5,
-    0.51,
+    0.54,
     1.0
    ]
   },
@@ -1302,10 +1111,10 @@
    "parts": [
     {
      "name": "Bulkhead_v2",
-     "tris": 68,
+     "tris": 70,
      "size": [
       1.5,
-      0.51,
+      0.54,
       1.0
      ],
      "glow": null,
@@ -1327,11 +1136,11 @@
      ]
     }
    ],
-   "tris": 80,
+   "tris": 82,
    "collision": "none",
    "size": [
     1.5,
-    0.51,
+    0.54,
     1.0
    ]
   },
@@ -1342,7 +1151,7 @@
      "tris": 72,
      "size": [
       1.5,
-      0.51,
+      0.54,
       1.0
      ],
      "glow": null,
@@ -1368,7 +1177,7 @@
    "collision": "none",
    "size": [
     1.5,
-    0.51,
+    0.54,
     1.0
    ]
   },
@@ -1378,7 +1187,7 @@
      "name": "CageBay_s0",
      "tris": 624,
      "size": [
-      12.16,
+      12.23,
       10.0,
       11.86
      ],
@@ -1389,7 +1198,7 @@
    "tris": 624,
    "collision": "precise",
    "size": [
-    12.16,
+    12.23,
     10.0,
     11.86
    ]
@@ -1400,7 +1209,7 @@
      "name": "CageBay_s2",
      "tris": 624,
      "size": [
-      12.16,
+      12.23,
       10.0,
       11.86
      ],
@@ -1411,7 +1220,7 @@
    "tris": 624,
    "collision": "precise",
    "size": [
-    12.16,
+    12.23,
     10.0,
     11.86
    ]
@@ -1445,7 +1254,7 @@
      "tris": 186,
      "size": [
       3.4,
-      2.74,
+      2.83,
       3.4
      ],
      "glow": null,
@@ -1456,7 +1265,7 @@
    "collision": "hull",
    "size": [
     3.4,
-    2.74,
+    2.83,
     3.4
    ]
   },
@@ -1467,7 +1276,7 @@
      "tris": 138,
      "size": [
       3.4,
-      2.72,
+      2.84,
       3.4
      ],
      "glow": null,
@@ -1478,7 +1287,7 @@
    "collision": "hull",
    "size": [
     3.4,
-    2.72,
+    2.84,
     3.4
    ]
   },
@@ -1489,7 +1298,7 @@
      "tris": 114,
      "size": [
       3.4,
-      2.71,
+      2.79,
       3.4
      ],
      "glow": null,
@@ -1500,7 +1309,7 @@
    "collision": "hull",
    "size": [
     3.4,
-    2.71,
+    2.79,
     3.4
    ]
   },
@@ -1511,7 +1320,7 @@
      "tris": 150,
      "size": [
       3.4,
-      2.72,
+      2.79,
       3.4
      ],
      "glow": null,
@@ -1522,7 +1331,7 @@
    "collision": "hull",
    "size": [
     3.4,
-    2.72,
+    2.79,
     3.4
    ]
   },
@@ -1534,7 +1343,7 @@
      "size": [
       6.05,
       8.95,
-      1.01
+      1.02
      ],
      "glow": null,
      "color": null
@@ -1545,7 +1354,7 @@
    "size": [
     6.05,
     8.95,
-    1.01
+    1.02
    ]
   },
   "CellGate10_s0": {
@@ -1702,164 +1511,10 @@
     8.9
    ]
   },
-  "CurtainScreen_s0": {
+  "CurtainScreen_s31": {
    "parts": [
     {
-     "name": "CurtainScreen_s0",
-     "tris": 130,
-     "size": [
-      6.5,
-      6.06,
-      0.8
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 130,
-   "collision": "box",
-   "size": [
-    6.5,
-    6.06,
-    0.8
-   ]
-  },
-  "CurtainScreen_s11": {
-   "parts": [
-    {
-     "name": "CurtainScreen_s11",
-     "tris": 130,
-     "size": [
-      6.5,
-      6.06,
-      0.8
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 130,
-   "collision": "box",
-   "size": [
-    6.5,
-    6.06,
-    0.8
-   ]
-  },
-  "CurtainScreen_s2": {
-   "parts": [
-    {
-     "name": "CurtainScreen_s2",
-     "tris": 130,
-     "size": [
-      6.5,
-      6.06,
-      0.8
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 130,
-   "collision": "box",
-   "size": [
-    6.5,
-    6.06,
-    0.8
-   ]
-  },
-  "CurtainScreen_s3": {
-   "parts": [
-    {
-     "name": "CurtainScreen_s3",
-     "tris": 130,
-     "size": [
-      6.5,
-      6.06,
-      0.8
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 130,
-   "collision": "box",
-   "size": [
-    6.5,
-    6.06,
-    0.8
-   ]
-  },
-  "CurtainScreen_s5": {
-   "parts": [
-    {
-     "name": "CurtainScreen_s5",
-     "tris": 130,
-     "size": [
-      6.5,
-      6.06,
-      0.8
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 130,
-   "collision": "box",
-   "size": [
-    6.5,
-    6.06,
-    0.8
-   ]
-  },
-  "CurtainScreen_s6": {
-   "parts": [
-    {
-     "name": "CurtainScreen_s6",
-     "tris": 130,
-     "size": [
-      6.5,
-      6.06,
-      0.8
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 130,
-   "collision": "box",
-   "size": [
-    6.5,
-    6.06,
-    0.8
-   ]
-  },
-  "CurtainScreen_s8": {
-   "parts": [
-    {
-     "name": "CurtainScreen_s8",
-     "tris": 130,
-     "size": [
-      6.5,
-      6.06,
-      0.8
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 130,
-   "collision": "box",
-   "size": [
-    6.5,
-    6.06,
-    0.8
-   ]
-  },
-  "CurtainScreen_s9": {
-   "parts": [
-    {
-     "name": "CurtainScreen_s9",
+     "name": "CurtainScreen_s31",
      "tris": 130,
      "size": [
       6.5,
@@ -2076,32 +1731,54 @@
     14.21
    ]
   },
-  "Desk_s5": {
+  "DeskScreen": {
    "parts": [
     {
-     "name": "Desk_s5",
-     "tris": 342,
+     "name": "DeskScreen",
+     "tris": 452,
      "size": [
-      6.2,
-      3.3,
-      3.1
+      12.0,
+      4.48,
+      2.34
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 342,
+   "tris": 452,
+   "collision": "none",
+   "size": [
+    12.0,
+    4.48,
+    2.34
+   ]
+  },
+  "Desk_s21": {
+   "parts": [
+    {
+     "name": "Desk_s21",
+     "tris": 330,
+     "size": [
+      6.2,
+      3.3,
+      3.22
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 330,
    "collision": "box",
    "size": [
     6.2,
     3.3,
-    3.1
+    3.22
    ]
   },
-  "Desk_s6": {
+  "Desk_s31": {
    "parts": [
     {
-     "name": "Desk_s6",
+     "name": "Desk_s31",
      "tris": 318,
      "size": [
       6.2,
@@ -2118,6 +1795,28 @@
     6.2,
     3.3,
     3.1
+   ]
+  },
+  "Desk_s41": {
+   "parts": [
+    {
+     "name": "Desk_s41",
+     "tris": 354,
+     "size": [
+      6.2,
+      3.3,
+      3.23
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 354,
+   "collision": "box",
+   "size": [
+    6.2,
+    3.3,
+    3.23
    ]
   },
   "Desk_s7": {
@@ -2172,7 +1871,7 @@
      "size": [
       6.97,
       9.16,
-      5.71
+      5.75
      ],
      "glow": null,
      "color": null
@@ -2183,7 +1882,7 @@
    "size": [
     6.97,
     9.16,
-    5.71
+    5.75
    ]
   },
   "DoorBarricade8": {
@@ -2194,7 +1893,7 @@
      "size": [
       7.94,
       9.2,
-      5.71
+      5.75
      ],
      "glow": null,
      "color": null
@@ -2205,7 +1904,7 @@
    "size": [
     7.94,
     9.2,
-    5.71
+    5.75
    ]
   },
   "DoorBoards_s0": {
@@ -2311,6 +2010,28 @@
     2.05
    ]
   },
+  "FilingCab4_s33": {
+   "parts": [
+    {
+     "name": "FilingCab4_s33",
+     "tris": 186,
+     "size": [
+      1.6,
+      4.8,
+      2.46
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 186,
+   "collision": "box",
+   "size": [
+    1.6,
+    4.8,
+    2.46
+   ]
+  },
   "FilingCab4_s4": {
    "parts": [
     {
@@ -2331,6 +2052,160 @@
     1.6,
     4.8,
     2.46
+   ]
+  },
+  "FilingCab4_s60": {
+   "parts": [
+    {
+     "name": "FilingCab4_s60",
+     "tris": 186,
+     "size": [
+      1.6,
+      4.8,
+      2.46
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 186,
+   "collision": "box",
+   "size": [
+    1.6,
+    4.8,
+    2.46
+   ]
+  },
+  "FilingCab4_s64": {
+   "parts": [
+    {
+     "name": "FilingCab4_s64",
+     "tris": 278,
+     "size": [
+      1.6,
+      4.8,
+      3.66
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 278,
+   "collision": "box",
+   "size": [
+    1.6,
+    4.8,
+    3.66
+   ]
+  },
+  "FilingCab4_s65": {
+   "parts": [
+    {
+     "name": "FilingCab4_s65",
+     "tris": 186,
+     "size": [
+      1.6,
+      4.8,
+      2.46
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 186,
+   "collision": "box",
+   "size": [
+    1.6,
+    4.8,
+    2.46
+   ]
+  },
+  "FilingCab4_s70": {
+   "parts": [
+    {
+     "name": "FilingCab4_s70",
+     "tris": 186,
+     "size": [
+      1.6,
+      4.8,
+      2.46
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 186,
+   "collision": "box",
+   "size": [
+    1.6,
+    4.8,
+    2.46
+   ]
+  },
+  "FilingCab4_s71": {
+   "parts": [
+    {
+     "name": "FilingCab4_s71",
+     "tris": 186,
+     "size": [
+      1.6,
+      4.8,
+      2.46
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 186,
+   "collision": "box",
+   "size": [
+    1.6,
+    4.8,
+    2.46
+   ]
+  },
+  "FilingCab4_s75": {
+   "parts": [
+    {
+     "name": "FilingCab4_s75",
+     "tris": 186,
+     "size": [
+      1.6,
+      4.8,
+      2.46
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 186,
+   "collision": "box",
+   "size": [
+    1.6,
+    4.8,
+    2.46
+   ]
+  },
+  "FilingCab4_s76": {
+   "parts": [
+    {
+     "name": "FilingCab4_s76",
+     "tris": 278,
+     "size": [
+      1.6,
+      4.8,
+      3.66
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 278,
+   "collision": "box",
+   "size": [
+    1.6,
+    4.8,
+    3.66
    ]
   },
   "FilingCab4_s9": {
@@ -2361,7 +2236,7 @@
      "name": "Fireplace",
      "tris": 366,
      "size": [
-      7.1,
+      7.46,
       14.0,
       4.95
      ],
@@ -2372,7 +2247,7 @@
    "tris": 366,
    "collision": "box",
    "size": [
-    7.1,
+    7.46,
     14.0,
     4.95
    ]
@@ -2381,43 +2256,65 @@
    "parts": [
     {
      "name": "Fountain",
-     "tris": 656,
+     "tris": 380,
      "size": [
       13.67,
-      10.2,
+      3.2,
       13.67
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 656,
+   "tris": 380,
    "collision": "precise",
    "size": [
     13.67,
-    10.2,
+    3.2,
     13.67
+   ]
+  },
+  "FountainTop": {
+   "parts": [
+    {
+     "name": "FountainTop",
+     "tris": 276,
+     "size": [
+      6.0,
+      9.6,
+      6.0
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 276,
+   "collision": "none",
+   "size": [
+    6.0,
+    9.6,
+    6.0
    ]
   },
   "FrontDesk": {
    "parts": [
     {
      "name": "FrontDesk",
-     "tris": 618,
+     "tris": 214,
      "size": [
       12.5,
-      8.05,
+      3.6,
       3.0
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 618,
+   "tris": 214,
    "collision": "box",
    "size": [
     12.5,
-    8.05,
+    3.6,
     3.0
    ]
   },
@@ -2509,7 +2406,7 @@
      "tris": 1206,
      "size": [
       18.1,
-      13.41,
+      13.44,
       1.3
      ],
      "glow": null,
@@ -2520,7 +2417,7 @@
    "collision": "none",
    "size": [
     18.1,
-    13.41,
+    13.44,
     1.3
    ]
   },
@@ -2552,9 +2449,9 @@
      "name": "GrandGate_L",
      "tris": 652,
      "size": [
-      0.34,
+      0.37,
       12.05,
-      5.9
+      5.94
      ],
      "glow": null,
      "color": null
@@ -2563,9 +2460,9 @@
    "tris": 652,
    "collision": "box",
    "size": [
-    0.34,
+    0.37,
     12.05,
-    5.9
+    5.94
    ]
   },
   "GrandGate_R": {
@@ -2574,9 +2471,9 @@
      "name": "GrandGate_R",
      "tris": 652,
      "size": [
-      0.34,
+      0.37,
       12.05,
-      5.9
+      5.94
      ],
      "glow": null,
      "color": null
@@ -2585,9 +2482,9 @@
    "tris": 652,
    "collision": "box",
    "size": [
-    0.34,
+    0.37,
     12.05,
-    5.9
+    5.94
    ]
   },
   "Gravel52x6_s2": {
@@ -2656,28 +2553,6 @@
     7.14
    ]
   },
-  "Gurney_s6": {
-   "parts": [
-    {
-     "name": "Gurney_s6",
-     "tris": 220,
-     "size": [
-      7.14,
-      3.93,
-      4.63
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 220,
-   "collision": "hull",
-   "size": [
-    7.14,
-    3.93,
-    4.63
-   ]
-  },
   "Gurney_s9": {
    "parts": [
     {
@@ -2708,7 +2583,7 @@
      "size": [
       10.1,
       4.23,
-      3.28
+      3.32
      ],
      "glow": null,
      "color": null
@@ -2719,7 +2594,7 @@
    "size": [
     10.1,
     4.23,
-    3.28
+    3.32
    ]
   },
   "Hedge24_s10": {
@@ -2840,7 +2715,7 @@
      "size": [
       7.8,
       4.18,
-      3.28
+      3.32
      ],
      "glow": null,
      "color": null
@@ -2851,29 +2726,7 @@
    "size": [
     7.8,
     4.18,
-    3.28
-   ]
-  },
-  "IVStand_s1": {
-   "parts": [
-    {
-     "name": "IVStand_s1",
-     "tris": 144,
-     "size": [
-      2.01,
-      6.6,
-      2.1
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 144,
-   "collision": "hull",
-   "size": [
-    2.01,
-    6.6,
-    2.1
+    3.32
    ]
   },
   "InstrTrolley_s0": {
@@ -2942,446 +2795,6 @@
     1.6
    ]
   },
-  "IronBed_s39": {
-   "parts": [
-    {
-     "name": "IronBed_s39",
-     "tris": 382,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 382,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s41": {
-   "parts": [
-    {
-     "name": "IronBed_s41",
-     "tris": 382,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 382,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s42": {
-   "parts": [
-    {
-     "name": "IronBed_s42",
-     "tris": 370,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 370,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s44": {
-   "parts": [
-    {
-     "name": "IronBed_s44",
-     "tris": 382,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 382,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s45": {
-   "parts": [
-    {
-     "name": "IronBed_s45",
-     "tris": 382,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 382,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s47": {
-   "parts": [
-    {
-     "name": "IronBed_s47",
-     "tris": 370,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 370,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s48": {
-   "parts": [
-    {
-     "name": "IronBed_s48",
-     "tris": 382,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 382,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s50": {
-   "parts": [
-    {
-     "name": "IronBed_s50",
-     "tris": 382,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 382,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s51": {
-   "parts": [
-    {
-     "name": "IronBed_s51",
-     "tris": 370,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 370,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s53": {
-   "parts": [
-    {
-     "name": "IronBed_s53",
-     "tris": 382,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 382,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s54": {
-   "parts": [
-    {
-     "name": "IronBed_s54",
-     "tris": 382,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 382,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s56": {
-   "parts": [
-    {
-     "name": "IronBed_s56",
-     "tris": 370,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 370,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s59": {
-   "parts": [
-    {
-     "name": "IronBed_s59",
-     "tris": 382,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 382,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s60": {
-   "parts": [
-    {
-     "name": "IronBed_s60",
-     "tris": 370,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 370,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s62": {
-   "parts": [
-    {
-     "name": "IronBed_s62",
-     "tris": 382,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 382,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s63": {
-   "parts": [
-    {
-     "name": "IronBed_s63",
-     "tris": 382,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 382,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s65": {
-   "parts": [
-    {
-     "name": "IronBed_s65",
-     "tris": 370,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 370,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s66": {
-   "parts": [
-    {
-     "name": "IronBed_s66",
-     "tris": 382,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 382,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s68": {
-   "parts": [
-    {
-     "name": "IronBed_s68",
-     "tris": 382,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 382,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s69": {
-   "parts": [
-    {
-     "name": "IronBed_s69",
-     "tris": 370,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 370,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
   "IronBed_s70": {
    "parts": [
     {
@@ -3430,50 +2843,6 @@
    "parts": [
     {
      "name": "IronBed_s72",
-     "tris": 382,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 382,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s72_v2": {
-   "parts": [
-    {
-     "name": "IronBed_s72_v2",
-     "tris": 370,
-     "size": [
-      3.48,
-      4.42,
-      7.28
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 370,
-   "collision": "hull",
-   "size": [
-    3.48,
-    4.42,
-    7.28
-   ]
-  },
-  "IronBed_s74": {
-   "parts": [
-    {
-     "name": "IronBed_s74",
      "tris": 370,
      "size": [
       3.48,
@@ -3822,26 +3191,26 @@
     4.88
    ]
   },
-  "MedCart_s3": {
+  "MorgueScale": {
    "parts": [
     {
-     "name": "MedCart_s3",
-     "tris": 394,
+     "name": "MorgueScale",
+     "tris": 88,
      "size": [
-      2.67,
-      3.74,
-      2.17
+      2.5,
+      6.6,
+      1.39
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 394,
-   "collision": "hull",
+   "tris": 88,
+   "collision": "none",
    "size": [
-    2.67,
-    3.74,
-    2.17
+    2.5,
+    6.6,
+    1.39
    ]
   },
   "NoticeBoard_s1": {
@@ -3908,28 +3277,6 @@
     5.3,
     4.02,
     0.56
-   ]
-  },
-  "NursesStation": {
-   "parts": [
-    {
-     "name": "NursesStation",
-     "tris": 1256,
-     "size": [
-      8.0,
-      5.6,
-      8.18
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 1256,
-   "collision": "precise",
-   "size": [
-    8.0,
-    5.6,
-    8.18
    ]
   },
   "OldTV": {
@@ -4174,28 +3521,6 @@
     4.56
    ]
   },
-  "Papers_s21": {
-   "parts": [
-    {
-     "name": "Papers_s21",
-     "tris": 96,
-     "size": [
-      5.19,
-      0.13,
-      6.05
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 96,
-   "collision": "box",
-   "size": [
-    5.19,
-    0.13,
-    6.05
-   ]
-  },
   "Papers_s3": {
    "parts": [
     {
@@ -4218,6 +3543,72 @@
     6.59
    ]
   },
+  "Papers_s31": {
+   "parts": [
+    {
+     "name": "Papers_s31",
+     "tris": 96,
+     "size": [
+      6.77,
+      0.12,
+      6.47
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 96,
+   "collision": "box",
+   "size": [
+    6.77,
+    0.12,
+    6.47
+   ]
+  },
+  "Papers_s33": {
+   "parts": [
+    {
+     "name": "Papers_s33",
+     "tris": 98,
+     "size": [
+      6.93,
+      0.14,
+      5.94
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 98,
+   "collision": "box",
+   "size": [
+    6.93,
+    0.14,
+    5.94
+   ]
+  },
+  "Papers_s41": {
+   "parts": [
+    {
+     "name": "Papers_s41",
+     "tris": 102,
+     "size": [
+      6.22,
+      0.13,
+      6.73
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 102,
+   "collision": "box",
+   "size": [
+    6.22,
+    0.13,
+    6.73
+   ]
+  },
   "Papers_s7": {
    "parts": [
     {
@@ -4225,7 +3616,7 @@
      "tris": 100,
      "size": [
       5.6,
-      0.12,
+      0.13,
       5.71
      ],
      "glow": null,
@@ -4236,7 +3627,7 @@
    "collision": "box",
    "size": [
     5.6,
-    0.12,
+    0.13,
     5.71
    ]
   },
@@ -4270,7 +3661,7 @@
      "size": [
       5.15,
       7.25,
-      1.8
+      1.84
      ],
      "glow": null,
      "color": null
@@ -4281,7 +3672,7 @@
    "size": [
     5.15,
     7.25,
-    1.8
+    1.84
    ]
   },
   "PartsShelf_s1": {
@@ -4292,7 +3683,7 @@
      "size": [
       5.15,
       7.23,
-      1.8
+      1.84
      ],
      "glow": null,
      "color": null
@@ -4303,7 +3694,7 @@
    "size": [
     5.15,
     7.23,
-    1.8
+    1.84
    ]
   },
   "PartsShelf_s5": {
@@ -4314,7 +3705,7 @@
      "size": [
       5.15,
       7.34,
-      1.8
+      1.84
      ],
      "glow": null,
      "color": null
@@ -4325,29 +3716,7 @@
    "size": [
     5.15,
     7.34,
-    1.8
-   ]
-  },
-  "Pegboard_s0": {
-   "parts": [
-    {
-     "name": "Pegboard_s0",
-     "tris": 300,
-     "size": [
-      8.2,
-      4.6,
-      0.49
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 300,
-   "collision": "none",
-   "size": [
-    8.2,
-    4.6,
-    0.49
+    1.84
    ]
   },
   "PendantGlobe": {
@@ -4543,7 +3912,7 @@
      "size": [
       7.84,
       3.8,
-      2.65
+      2.69
      ],
      "glow": null,
      "color": null
@@ -4554,7 +3923,7 @@
    "size": [
     7.84,
     3.8,
-    2.65
+    2.69
    ]
   },
   "Pew7_s20": {
@@ -4564,7 +3933,7 @@
      "tris": 96,
      "size": [
       8.91,
-      2.4,
+      2.44,
       7.19
      ],
      "glow": null,
@@ -4575,7 +3944,7 @@
    "collision": "box",
    "size": [
     8.91,
-    2.4,
+    2.44,
     7.19
    ]
   },
@@ -4777,14 +4146,14 @@
     2.4
    ]
   },
-  "Portrait_s0": {
+  "Portrait_s41": {
    "parts": [
     {
-     "name": "Portrait_s0",
+     "name": "Portrait_s41",
      "tris": 66,
      "size": [
-      3.3,
-      4.0,
+      3.8,
+      4.58,
       0.25
      ],
      "glow": null,
@@ -4794,19 +4163,19 @@
    "tris": 66,
    "collision": "none",
    "size": [
-    3.3,
-    4.0,
+    3.8,
+    4.58,
     0.25
    ]
   },
-  "Portrait_s1": {
+  "Portrait_s43": {
    "parts": [
     {
-     "name": "Portrait_s1",
+     "name": "Portrait_s43",
      "tris": 66,
      "size": [
       3.3,
-      4.0,
+      4.04,
       0.25
      ],
      "glow": null,
@@ -4817,18 +4186,18 @@
    "collision": "none",
    "size": [
     3.3,
-    4.0,
+    4.04,
     0.25
    ]
   },
-  "Portrait_s11": {
+  "Portrait_s44": {
    "parts": [
     {
-     "name": "Portrait_s11",
+     "name": "Portrait_s44",
      "tris": 66,
      "size": [
       3.3,
-      4.0,
+      4.04,
       0.25
      ],
      "glow": null,
@@ -4839,18 +4208,18 @@
    "collision": "none",
    "size": [
     3.3,
-    4.0,
+    4.04,
     0.25
    ]
   },
-  "Portrait_s12": {
+  "Portrait_s46": {
    "parts": [
     {
-     "name": "Portrait_s12",
+     "name": "Portrait_s46",
      "tris": 66,
      "size": [
       3.3,
-      4.0,
+      4.08,
       0.25
      ],
      "glow": null,
@@ -4861,161 +4230,7 @@
    "collision": "none",
    "size": [
     3.3,
-    4.0,
-    0.25
-   ]
-  },
-  "Portrait_s2": {
-   "parts": [
-    {
-     "name": "Portrait_s2",
-     "tris": 66,
-     "size": [
-      3.3,
-      4.0,
-      0.25
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 66,
-   "collision": "none",
-   "size": [
-    3.3,
-    4.0,
-    0.25
-   ]
-  },
-  "Portrait_s4": {
-   "parts": [
-    {
-     "name": "Portrait_s4",
-     "tris": 66,
-     "size": [
-      3.3,
-      4.0,
-      0.25
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 66,
-   "collision": "none",
-   "size": [
-    3.3,
-    4.0,
-    0.25
-   ]
-  },
-  "Portrait_s5": {
-   "parts": [
-    {
-     "name": "Portrait_s5",
-     "tris": 66,
-     "size": [
-      3.3,
-      4.0,
-      0.25
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 66,
-   "collision": "none",
-   "size": [
-    3.3,
-    4.0,
-    0.25
-   ]
-  },
-  "Portrait_s6": {
-   "parts": [
-    {
-     "name": "Portrait_s6",
-     "tris": 66,
-     "size": [
-      3.3,
-      4.0,
-      0.25
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 66,
-   "collision": "none",
-   "size": [
-    3.3,
-    4.0,
-    0.25
-   ]
-  },
-  "Portrait_s7": {
-   "parts": [
-    {
-     "name": "Portrait_s7",
-     "tris": 66,
-     "size": [
-      3.3,
-      4.0,
-      0.25
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 66,
-   "collision": "none",
-   "size": [
-    3.3,
-    4.0,
-    0.25
-   ]
-  },
-  "Portrait_s8": {
-   "parts": [
-    {
-     "name": "Portrait_s8",
-     "tris": 66,
-     "size": [
-      3.3,
-      4.0,
-      0.25
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 66,
-   "collision": "none",
-   "size": [
-    3.3,
-    4.0,
-    0.25
-   ]
-  },
-  "Portrait_s9": {
-   "parts": [
-    {
-     "name": "Portrait_s9",
-     "tris": 66,
-     "size": [
-      3.3,
-      4.0,
-      0.25
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 66,
-   "collision": "none",
-   "size": [
-    3.3,
-    4.0,
+    4.08,
     0.25
    ]
   },
@@ -5026,7 +4241,7 @@
      "tris": 468,
      "size": [
       3.59,
-      3.25,
+      3.29,
       0.7
      ],
      "glow": null,
@@ -5037,7 +4252,7 @@
    "collision": "box",
    "size": [
     3.59,
-    3.25,
+    3.29,
     0.7
    ]
   },
@@ -5048,7 +4263,7 @@
      "tris": 464,
      "size": [
       3.59,
-      3.25,
+      3.29,
       0.7
      ],
      "glow": null,
@@ -5059,96 +4274,74 @@
    "collision": "box",
    "size": [
     3.59,
-    3.25,
+    3.29,
     0.7
-   ]
-  },
-  "Rubble_s14": {
-   "parts": [
-    {
-     "name": "Rubble_s14",
-     "tris": 292,
-     "size": [
-      5.58,
-      2.63,
-      6.17
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 292,
-   "collision": "hull",
-   "size": [
-    5.58,
-    2.63,
-    6.17
    ]
   },
   "Rubble_s30": {
    "parts": [
     {
      "name": "Rubble_s30",
-     "tris": 292,
+     "tris": 534,
      "size": [
-      7.64,
-      2.69,
-      6.77
+      6.87,
+      2.68,
+      5.62
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 292,
+   "tris": 534,
    "collision": "hull",
    "size": [
-    7.64,
-    2.69,
-    6.77
+    6.87,
+    2.68,
+    5.62
    ]
   },
   "Rubble_s31": {
    "parts": [
     {
      "name": "Rubble_s31",
-     "tris": 290,
+     "tris": 520,
      "size": [
-      7.48,
-      2.93,
-      6.13
+      6.17,
+      2.7,
+      7.14
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 290,
+   "tris": 520,
    "collision": "hull",
    "size": [
-    7.48,
-    2.93,
-    6.13
+    6.17,
+    2.7,
+    7.14
    ]
   },
   "Rubble_s32": {
    "parts": [
     {
      "name": "Rubble_s32",
-     "tris": 292,
+     "tris": 524,
      "size": [
-      7.57,
-      2.96,
-      6.89
+      7.42,
+      3.11,
+      5.7
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 292,
+   "tris": 524,
    "collision": "hull",
    "size": [
-    7.57,
-    2.96,
-    6.89
+    7.42,
+    3.11,
+    5.7
    ]
   },
   "Sconce": {
@@ -5208,6 +4401,138 @@
     9.0,
     7.1,
     2.22
+   ]
+  },
+  "SealHousing": {
+   "parts": [
+    {
+     "name": "SealHousing",
+     "tris": 1038,
+     "size": [
+      5.37,
+      12.9,
+      42.0
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 1038,
+   "collision": "box",
+   "size": [
+    5.37,
+    12.9,
+    42.0
+   ]
+  },
+  "SealedDoor_s0": {
+   "parts": [
+    {
+     "name": "SealedDoor_s0",
+     "tris": 284,
+     "size": [
+      9.32,
+      9.45,
+      1.01
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 284,
+   "collision": "none",
+   "size": [
+    9.32,
+    9.45,
+    1.01
+   ]
+  },
+  "SealedDoor_s1": {
+   "parts": [
+    {
+     "name": "SealedDoor_s1",
+     "tris": 284,
+     "size": [
+      9.46,
+      9.45,
+      1.01
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 284,
+   "collision": "none",
+   "size": [
+    9.46,
+    9.45,
+    1.01
+   ]
+  },
+  "SealedDoor_s2": {
+   "parts": [
+    {
+     "name": "SealedDoor_s2",
+     "tris": 284,
+     "size": [
+      9.38,
+      9.45,
+      1.01
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 284,
+   "collision": "none",
+   "size": [
+    9.38,
+    9.45,
+    1.01
+   ]
+  },
+  "SealedDoor_s3": {
+   "parts": [
+    {
+     "name": "SealedDoor_s3",
+     "tris": 284,
+     "size": [
+      7.17,
+      9.95,
+      1.01
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 284,
+   "collision": "none",
+   "size": [
+    7.17,
+    9.95,
+    1.01
+   ]
+  },
+  "SubBWheel": {
+   "parts": [
+    {
+     "name": "SubBWheel",
+     "tris": 262,
+     "size": [
+      2.4,
+      2.4,
+      1.4
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 262,
+   "collision": "box",
+   "size": [
+    2.4,
+    2.4,
+    1.4
    ]
   },
   "SurgicalLamp": {
@@ -5284,6 +4609,28 @@
     2.15
    ]
   },
+  "TapeRecorder": {
+   "parts": [
+    {
+     "name": "TapeRecorder",
+     "tris": 190,
+     "size": [
+      1.7,
+      0.59,
+      1.2
+     ],
+     "glow": null,
+     "color": null
+    }
+   ],
+   "tris": 190,
+   "collision": "box",
+   "size": [
+    1.7,
+    0.59,
+    1.2
+   ]
+  },
   "TransformerCage": {
    "parts": [
     {
@@ -5334,7 +4681,7 @@
      "name": "TubeBatten_d0",
      "tris": 60,
      "size": [
-      5.0,
+      5.08,
       1.27,
       0.6
      ],
@@ -5360,7 +4707,7 @@
    "tris": 84,
    "collision": "none",
    "size": [
-    5.0,
+    5.08,
     1.27,
     0.6
    ]
@@ -5371,7 +4718,7 @@
      "name": "TubeBatten_d1",
      "tris": 72,
      "size": [
-      5.0,
+      5.08,
       1.27,
       0.6
      ],
@@ -5397,31 +4744,9 @@
    "tris": 84,
    "collision": "none",
    "size": [
-    5.0,
+    5.08,
     1.27,
     0.6
-   ]
-  },
-  "Typewriter": {
-   "parts": [
-    {
-     "name": "Typewriter",
-     "tris": 422,
-     "size": [
-      2.2,
-      1.79,
-      1.39
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 422,
-   "collision": "hull",
-   "size": [
-    2.2,
-    1.79,
-    1.39
    ]
   },
   "UprightPiano": {
@@ -5468,26 +4793,26 @@
     4.06
    ]
   },
-  "VaultPlinth": {
+  "VaultPlinth10": {
    "parts": [
     {
-     "name": "VaultPlinth",
-     "tris": 136,
+     "name": "VaultPlinth10",
+     "tris": 134,
      "size": [
-      16.25,
-      1.05,
-      16.25
+      12.25,
+      1.08,
+      12.25
      ],
      "glow": null,
      "color": null
     }
    ],
-   "tris": 136,
+   "tris": 134,
    "collision": "box",
    "size": [
-    16.25,
-    1.05,
-    16.25
+    12.25,
+    1.08,
+    12.25
    ]
   },
   "WallClock": {
@@ -5600,10 +4925,10 @@
     3.83
    ]
   },
-  "Wheelchair_s8": {
+  "Wheelchair_s31": {
    "parts": [
     {
-     "name": "Wheelchair_s8",
+     "name": "Wheelchair_s31",
      "tris": 756,
      "size": [
       2.47,
@@ -5622,10 +4947,10 @@
     3.83
    ]
   },
-  "Wheelchair_s9": {
+  "Wheelchair_s8": {
    "parts": [
     {
-     "name": "Wheelchair_s9",
+     "name": "Wheelchair_s8",
      "tris": 756,
      "size": [
       2.47,
@@ -5650,7 +4975,7 @@
      "name": "WingPortal_14",
      "tris": 132,
      "size": [
-      11.4,
+      11.94,
       11.15,
       0.9
      ],
@@ -5661,7 +4986,7 @@
    "tris": 132,
    "collision": "none",
    "size": [
-    11.4,
+    11.94,
     11.15,
     0.9
    ]
@@ -5672,7 +4997,7 @@
      "name": "WingPortal_99",
      "tris": 132,
      "size": [
-      11.4,
+      11.94,
       11.15,
       0.9
      ],
@@ -5683,7 +5008,7 @@
    "tris": 132,
    "collision": "none",
    "size": [
-    11.4,
+    11.94,
     11.15,
     0.9
    ]
@@ -5850,7 +5175,7 @@
      "size": [
       3.9,
       1.7,
-      2.21
+      2.23
      ],
      "glow": null,
      "color": null
@@ -5861,7 +5186,7 @@
    "size": [
     3.9,
     1.7,
-    2.21
+    2.23
    ]
   },
   "WoodChair_s6": {
@@ -5944,28 +5269,6 @@
     2.98,
     1.46
    ]
-  },
-  "Workbench": {
-   "parts": [
-    {
-     "name": "Workbench",
-     "tris": 354,
-     "size": [
-      10.55,
-      5.32,
-      4.42
-     ],
-     "glow": null,
-     "color": null
-    }
-   ],
-   "tris": 354,
-   "collision": "box",
-   "size": [
-    10.55,
-    5.32,
-    4.42
-   ]
   }
  },
  "static": [
@@ -5975,7 +5278,7 @@
    "tris": 4320,
    "size": [
     14.52,
-    51.35,
+    51.39,
     11.2
    ]
   },
@@ -6014,9 +5317,9 @@
    "group": "Static",
    "tris": 58,
    "size": [
-    10.5,
+    10.58,
     3.4,
-    10.5
+    10.58
    ]
   },
   {
@@ -6030,23 +5333,33 @@
    ]
   },
   {
+   "name": "ElevCar_terrazzo_0",
+   "group": "Static",
+   "tris": 126,
+   "size": [
+    8.04,
+    2.37,
+    2.62
+   ]
+  },
+  {
    "name": "ElevCar_oak_0",
    "group": "Static",
    "tris": 394,
    "size": [
     8.73,
     5.56,
-    9.43
+    9.53
    ]
   },
   {
    "name": "ElevCar_brick_0",
    "group": "Static",
-   "tris": 246,
+   "tris": 120,
    "size": [
-    8.04,
-    2.37,
-    3.61
+    6.49,
+    1.28,
+    2.65
    ]
   },
   {
@@ -6054,8 +5367,8 @@
    "group": "Static",
    "tris": 2782,
    "size": [
-    12.44,
-    11.21,
+    12.47,
+    11.24,
     20.57
    ]
   },
@@ -6102,7 +5415,7 @@
   {
    "name": "HallWalls_plaster_0",
    "group": "Static",
-   "tris": 3696,
+   "tris": 3540,
    "size": [
     72.0,
     48.0,
@@ -6114,15 +5427,15 @@
    "group": "Static",
    "tris": 2664,
    "size": [
-    68.0,
+    68.24,
     40.75,
-    64.0
+    64.16
    ]
   },
   {
    "name": "HallWalls_iron_0",
    "group": "Static",
-   "tris": 1356,
+   "tris": 1308,
    "size": [
     72.0,
     46.52,
@@ -6135,7 +5448,7 @@
    "tris": 72,
    "size": [
     62.65,
-    0.01,
+    0.1,
     40.93
    ]
   },
@@ -6145,7 +5458,7 @@
    "tris": 318,
    "size": [
     68.06,
-    0.53,
+    0.6,
     65.0
    ]
   },
@@ -6155,14 +5468,14 @@
    "tris": 62,
    "size": [
     62.0,
-    0.01,
+    0.11,
     41.4
    ]
   },
   {
    "name": "HallSlabs_plaster_0",
    "group": "Static",
-   "tris": 792,
+   "tris": 820,
    "size": [
     68.0,
     18.84,
@@ -6175,24 +5488,24 @@
    "tris": 10,
    "size": [
     68.0,
-    0.0,
+    0.04,
     64.0
    ]
   },
   {
    "name": "HallSlabs_oak_0",
    "group": "Static",
-   "tris": 1536,
+   "tris": 1664,
    "size": [
     45.0,
-    20.25,
+    20.29,
     51.0
    ]
   },
   {
    "name": "HallSlabs_iron_0",
    "group": "Static",
-   "tris": 5310,
+   "tris": 5618,
    "size": [
     44.24,
     35.34,
@@ -6222,51 +5535,101 @@
   {
    "name": "GrandStair_plaster_0",
    "group": "Static",
-   "tris": 556,
+   "tris": 112,
    "size": [
-    44.6,
-    17.7,
-    20.65
+    44.51,
+    10.0,
+    20.0
    ]
   },
   {
    "name": "GrandStair_terrazzo_0",
    "group": "Static",
-   "tris": 1082,
+   "tris": 722,
    "size": [
-    44.0,
-    16.02,
-    20.06
+    44.08,
+    8.08,
+    20.08
    ]
   },
   {
    "name": "GrandStair_oak_0",
    "group": "Static",
-   "tris": 1048,
+   "tris": 604,
    "size": [
     45.0,
-    19.85,
+    12.55,
     21.08
    ]
   },
   {
    "name": "GrandStair_iron_0",
    "group": "Static",
-   "tris": 2352,
+   "tris": 1680,
    "size": [
     44.24,
-    18.03,
+    10.68,
     18.5
    ]
   },
   {
    "name": "GrandStair_brass_0",
    "group": "Static",
-   "tris": 384,
+   "tris": 192,
    "size": [
-    44.0,
-    9.27,
-    12.95
+    31.7,
+    0.84,
+    0.69
+   ]
+  },
+  {
+   "name": "CollapsedFlight_plaster_0",
+   "group": "Static",
+   "tris": 648,
+   "size": [
+    13.18,
+    16.5,
+    12.44
+   ]
+  },
+  {
+   "name": "CollapsedFlight_terrazzo_0",
+   "group": "Static",
+   "tris": 796,
+   "size": [
+    12.59,
+    16.2,
+    12.26
+   ]
+  },
+  {
+   "name": "CollapsedFlight_oak_0",
+   "group": "Static",
+   "tris": 246,
+   "size": [
+    13.19,
+    19.21,
+    12.47
+   ]
+  },
+  {
+   "name": "CollapsedFlight_iron_0",
+   "group": "Static",
+   "tris": 98,
+   "size": [
+    3.83,
+    18.35,
+    5.77
+   ]
+  },
+  {
+   "name": "CollapsedFlight_concrete_0",
+   "group": "Static",
+   "tris": 479,
+   "size": [
+    11.31,
+    2.72,
+    8.72
    ]
   },
   {
@@ -6284,7 +5647,7 @@
    "group": "Static",
    "tris": 528,
    "size": [
-    8.65,
+    8.73,
     16.53,
     19.37
    ]
@@ -6332,7 +5695,7 @@
   {
    "name": "Shell_work_paint_0",
    "group": "Static",
-   "tris": 156,
+   "tris": 168,
    "size": [
     26.0,
     17.0,
@@ -6342,7 +5705,7 @@
   {
    "name": "Shell_work_oak_0",
    "group": "Static",
-   "tris": 228,
+   "tris": 252,
    "size": [
     24.0,
     10.7,
@@ -6354,9 +5717,9 @@
    "group": "Static",
    "tris": 144,
    "size": [
-    26.0,
+    28.0,
     17.0,
-    28.0
+    28.12
    ]
   },
   {
@@ -6374,7 +5737,7 @@
    "group": "Static",
    "tris": 117,
    "size": [
-    26.6,
+    29.8,
     17.4,
     28.9
    ]
@@ -6395,18 +5758,18 @@
    "tris": 804,
    "size": [
     104.0,
-    17.0,
+    16.0,
     26.0
    ]
   },
   {
    "name": "Shell_loggia_tile_0",
    "group": "Static",
-   "tris": 368,
+   "tris": 354,
    "size": [
     102.0,
-    1.02,
-    24.0
+    1.09,
+    24.21
    ]
   },
   {
@@ -6414,9 +5777,9 @@
    "group": "Static",
    "tris": 372,
    "size": [
-    105.0,
+    106.0,
     17.0,
-    26.0
+    26.04
    ]
   },
   {
@@ -6424,7 +5787,7 @@
    "group": "Static",
    "tris": 140,
    "size": [
-    100.0,
+    100.1,
     11.52,
     26.65
    ]
@@ -6434,9 +5797,9 @@
    "group": "Static",
    "tris": 240,
    "size": [
-    106.2,
+    107.8,
     17.4,
-    6.2
+    5.9
    ]
   },
   {
@@ -6455,18 +5818,18 @@
    "tris": 454,
    "size": [
     104.0,
-    17.0,
+    16.0,
     46.0
    ]
   },
   {
    "name": "Shell_rec_oak_0",
    "group": "Static",
-   "tris": 893,
+   "tris": 879,
    "size": [
-    102.0,
+    102.12,
     12.7,
-    44.0
+    44.08
    ]
   },
   {
@@ -6476,7 +5839,7 @@
    "size": [
     44.0,
     17.0,
-    1.0
+    1.04
    ]
   },
   {
@@ -6494,7 +5857,7 @@
    "group": "Static",
    "tris": 180,
    "size": [
-    44.6,
+    44.0,
     17.4,
     3.3
    ]
@@ -6515,16 +5878,16 @@
    "tris": 710,
    "size": [
     30.0,
-    33.0,
-    84.0
+    33.08,
+    84.04
    ]
   },
   {
    "name": "Shell_chapel_oak_0",
    "group": "Static",
-   "tris": 551,
+   "tris": 537,
    "size": [
-    28.0,
+    28.08,
     12.7,
     82.0
    ]
@@ -6534,9 +5897,9 @@
    "group": "Static",
    "tris": 360,
    "size": [
-    32.0,
-    33.0,
-    86.0
+    32.04,
+    33.04,
+    86.04
    ]
   },
   {
@@ -6586,7 +5949,7 @@
    "size": [
     74.0,
     17.0,
-    40.0
+    40.06
    ]
   },
   {
@@ -6594,8 +5957,8 @@
    "group": "Static",
    "tris": 96,
    "size": [
-    31.0,
-    17.0,
+    31.04,
+    17.04,
     41.0
    ]
   },
@@ -6612,11 +5975,11 @@
   {
    "name": "Shell_ward_concrete_0",
    "group": "Static",
-   "tris": 271,
+   "tris": 264,
    "size": [
     74.9,
     17.4,
-    42.2
+    42.9
    ]
   },
   {
@@ -6634,9 +5997,9 @@
    "group": "Static",
    "tris": 24,
    "size": [
+    18.04,
     17.0,
-    17.0,
-    29.0
+    29.08
    ]
   },
   {
@@ -6664,9 +6027,9 @@
    "group": "Static",
    "tris": 72,
    "size": [
-    18.2,
-    17.4,
-    30.2
+    19.84,
+    17.52,
+    31.04
    ]
   },
   {
@@ -6684,9 +6047,9 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    16.0,
+    18.0,
     17.0,
-    1.0
+    1.08
    ]
   },
   {
@@ -6714,9 +6077,9 @@
    "group": "Static",
    "tris": 36,
    "size": [
-    16.6,
-    17.4,
-    0.9
+    19.8,
+    17.48,
+    1.09
    ]
   },
   {
@@ -6734,7 +6097,7 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    16.0,
+    18.0,
     17.0,
     1.0
    ]
@@ -6764,9 +6127,9 @@
    "group": "Static",
    "tris": 36,
    "size": [
-    16.6,
-    17.4,
-    0.9
+    19.8,
+    17.44,
+    1.01
    ]
   },
   {
@@ -6775,18 +6138,18 @@
    "tris": 158,
    "size": [
     176.0,
-    0.9,
+    0.94,
     12.0
    ]
   },
   {
    "name": "Shell_rear_brick_0",
    "group": "Static",
-   "tris": 1082,
+   "tris": 1166,
    "size": [
-    178.0,
-    17.0,
-    13.0
+    178.04,
+    17.04,
+    13.04
    ]
   },
   {
@@ -6802,17 +6165,17 @@
   {
    "name": "Shell_rear_concrete_0",
    "group": "Static",
-   "tris": 188,
+   "tris": 174,
    "size": [
     179.8,
-    34.5,
-    14.2
+    34.55,
+    13.9
    ]
   },
   {
    "name": "Shell_theatre_plaster_0",
    "group": "Static",
-   "tris": 758,
+   "tris": 794,
    "size": [
     72.0,
     33.0,
@@ -6824,18 +6187,18 @@
    "group": "Static",
    "tris": 294,
    "size": [
-    70.0,
+    70.08,
     8.0,
-    50.0
+    50.12
    ]
   },
   {
    "name": "Shell_theatre_terrazzo_0",
    "group": "Static",
-   "tris": 132,
+   "tris": 118,
    "size": [
     70.0,
-    1.02,
+    1.08,
     50.0
    ]
   },
@@ -6846,13 +6209,13 @@
    "size": [
     74.0,
     33.0,
-    29.0
+    29.08
    ]
   },
   {
    "name": "Shell_theatre_iron_0",
    "group": "Static",
-   "tris": 272,
+   "tris": 296,
    "size": [
     72.65,
     24.02,
@@ -6862,11 +6225,11 @@
   {
    "name": "Shell_theatre_steel_0",
    "group": "Static",
-   "tris": 384,
+   "tris": 456,
    "size": [
-    70.0,
-    10.7,
-    50.0
+    70.16,
+    25.7,
+    50.12
    ]
   },
   {
@@ -6876,7 +6239,7 @@
    "size": [
     75.8,
     33.4,
-    30.2
+    29.9
    ]
   },
   {
@@ -6904,9 +6267,9 @@
    "group": "Static",
    "tris": 176,
    "size": [
-    34.0,
+    34.08,
     6.0,
-    34.0
+    34.08
    ]
   },
   {
@@ -6924,7 +6287,7 @@
    "group": "Static",
    "tris": 232,
    "size": [
-    34.0,
+    34.12,
     11.72,
     36.65
    ]
@@ -6934,7 +6297,7 @@
    "group": "Static",
    "tris": 186,
    "size": [
-    36.6,
+    36.04,
     17.4,
     36.9
    ]
@@ -6962,7 +6325,7 @@
   {
    "name": "Shell_scrub_paint_0",
    "group": "Static",
-   "tris": 156,
+   "tris": 192,
    "size": [
     26.0,
     17.0,
@@ -6972,11 +6335,11 @@
   {
    "name": "Shell_scrub_tile_0",
    "group": "Static",
-   "tris": 275,
+   "tris": 292,
    "size": [
-    24.0,
+    24.08,
     8.0,
-    26.0
+    26.04
    ]
   },
   {
@@ -6984,27 +6347,27 @@
    "group": "Static",
    "tris": 48,
    "size": [
-    26.0,
+    28.0,
     17.0,
-    1.0
+    1.08
    ]
   },
   {
    "name": "Shell_scrub_iron_0",
    "group": "Static",
-   "tris": 52,
+   "tris": 64,
    "size": [
-    15.25,
+    24.0,
     11.02,
-    18.65
+    28.65
    ]
   },
   {
    "name": "Shell_scrub_steel_0",
    "group": "Static",
-   "tris": 236,
+   "tris": 296,
    "size": [
-    25.06,
+    25.1,
     10.7,
     26.0
    ]
@@ -7014,7 +6377,7 @@
    "group": "Static",
    "tris": 96,
    "size": [
-    26.6,
+    29.8,
     17.4,
     22.3
    ]
@@ -7024,49 +6387,59 @@
    "group": "Static",
    "tris": 24,
    "size": [
-    15.29,
+    15.27,
     8.0,
     20.05
    ]
   },
   {
-   "name": "Shell_wstair_plaster_0",
+   "name": "Shell_records_plaster_0",
    "group": "Static",
-   "tris": 50,
+   "tris": 346,
    "size": [
-    26.0,
-    1.6,
+    26.04,
+    33.0,
     24.0
    ]
   },
   {
-   "name": "Shell_wstair_brick_0",
+   "name": "Shell_records_oak_0",
    "group": "Static",
-   "tris": 420,
+   "tris": 409,
+   "size": [
+    24.08,
+    11.7,
+    22.08
+   ]
+  },
+  {
+   "name": "Shell_records_brick_0",
+   "group": "Static",
+   "tris": 12,
    "size": [
     26.0,
-    33.0,
-    25.0
+    16.04,
+    1.08
    ]
   },
   {
-   "name": "Shell_wstair_iron_0",
+   "name": "Shell_records_iron_0",
    "group": "Static",
-   "tris": 204,
+   "tris": 24,
    "size": [
-    24.0,
-    26.22,
-    23.0
+    21.0,
+    0.07,
+    24.0
    ]
   },
   {
-   "name": "Shell_wstair_concrete_0",
+   "name": "Shell_records_concrete_0",
    "group": "Static",
-   "tris": 57,
+   "tris": 24,
    "size": [
-    26.6,
-    33.4,
-    24.9
+    26.04,
+    1.4,
+    0.9
    ]
   },
   {
@@ -7092,11 +6465,11 @@
   {
    "name": "Shell_suite_tile_0",
    "group": "Static",
-   "tris": 501,
+   "tris": 494,
    "size": [
     46.0,
     10.0,
-    50.37
+    50.41
    ]
   },
   {
@@ -7142,7 +6515,7 @@
   {
    "name": "Shell_great_paint_0",
    "group": "Static",
-   "tris": 696,
+   "tris": 588,
    "size": [
     104.0,
     17.0,
@@ -7152,30 +6525,30 @@
   {
    "name": "Shell_great_lino_0",
    "group": "Static",
-   "tris": 251,
+   "tris": 223,
    "size": [
     102.0,
-    1.03,
+    1.08,
     70.0
    ]
   },
   {
    "name": "Shell_great_brick_0",
    "group": "Static",
-   "tris": 216,
+   "tris": 192,
    "size": [
-    105.0,
-    17.0,
-    74.0
+    106.0,
+    17.08,
+    74.08
    ]
   },
   {
    "name": "Shell_great_iron_0",
    "group": "Static",
-   "tris": 372,
+   "tris": 360,
    "size": [
-    96.25,
-    11.02,
+    88.7,
+    7.5,
     73.3
    ]
   },
@@ -7184,7 +6557,7 @@
    "group": "Static",
    "tris": 504,
    "size": [
-    106.2,
+    107.8,
     13.35,
     75.8
    ]
@@ -7200,71 +6573,201 @@
    ]
   },
   {
-   "name": "Shell_docs_plaster_0",
+   "name": "Shell_docsW_plaster_0",
    "group": "Static",
-   "tris": 406,
+   "tris": 130,
    "size": [
-    170.0,
+    12.0,
+    17.0,
+    12.04
+   ]
+  },
+  {
+   "name": "Shell_docsW_oak_0",
+   "group": "Static",
+   "tris": 172,
+   "size": [
+    10.08,
+    9.3,
+    10.04
+   ]
+  },
+  {
+   "name": "Shell_docsW_brick_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    14.0,
+    17.0,
+    13.0
+   ]
+  },
+  {
+   "name": "Shell_docsW_canvas_0",
+   "group": "Static",
+   "tris": 2,
+   "size": [
+    5.0,
+    0.0,
+    8.0
+   ]
+  },
+  {
+   "name": "Shell_docsW_concrete_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    15.8,
+    1.44,
+    13.98
+   ]
+  },
+  {
+   "name": "Shell_warden_plaster_0",
+   "group": "Static",
+   "tris": 202,
+   "size": [
+    26.0,
     17.0,
     12.0
    ]
   },
   {
-   "name": "Shell_docs_oak_0",
+   "name": "Shell_warden_oak_0",
    "group": "Static",
-   "tris": 614,
+   "tris": 338,
    "size": [
-    168.0,
-    12.7,
+    24.2,
+    11.2,
+    10.08
+   ]
+  },
+  {
+   "name": "Shell_warden_brick_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    27.0,
+    17.04,
+    1.08
+   ]
+  },
+  {
+   "name": "Shell_warden_iron_0",
+   "group": "Static",
+   "tris": 52,
+   "size": [
+    15.35,
+    11.02,
+    10.65
+   ]
+  },
+  {
+   "name": "Shell_warden_concrete_0",
+   "group": "Static",
+   "tris": 72,
+   "size": [
+    27.9,
+    13.35,
+    3.3
+   ]
+  },
+  {
+   "name": "Shell_warden_glass_0",
+   "group": "Static",
+   "tris": 12,
+   "size": [
+    4.5,
+    7.5,
+    0.1
+   ]
+  },
+  {
+   "name": "Shell_wardenhall_plaster_0",
+   "group": "Static",
+   "tris": 262,
+   "size": [
+    72.0,
+    17.0,
+    12.0
+   ]
+  },
+  {
+   "name": "Shell_wardenhall_oak_0",
+   "group": "Static",
+   "tris": 486,
+   "size": [
+    70.16,
+    11.2,
+    10.16
+   ]
+  },
+  {
+   "name": "Shell_wardenhall_iron_0",
+   "group": "Static",
+   "tris": 36,
+   "size": [
+    70.0,
+    0.07,
     10.0
    ]
   },
   {
-   "name": "Shell_docs_brick_0",
+   "name": "Shell_docsE_plaster_0",
    "group": "Static",
-   "tris": 108,
+   "tris": 166,
    "size": [
-    172.0,
+    60.0,
     17.0,
-    14.0
-   ]
-  },
-  {
-   "name": "Shell_docs_iron_0",
-   "group": "Static",
-   "tris": 48,
-   "size": [
-    124.0,
-    0.07,
     12.0
    ]
   },
   {
-   "name": "Shell_docs_canvas_0",
+   "name": "Shell_docsE_oak_0",
+   "group": "Static",
+   "tris": 228,
+   "size": [
+    58.12,
+    9.3,
+    10.04
+   ]
+  },
+  {
+   "name": "Shell_docsE_brick_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    11.04,
+    17.04,
+    13.0
+   ]
+  },
+  {
+   "name": "Shell_docsE_canvas_0",
    "group": "Static",
    "tris": 2,
    "size": [
-    166.0,
+    56.0,
     0.0,
     5.0
    ]
   },
   {
-   "name": "Shell_docs_concrete_0",
+   "name": "Shell_docsE_concrete_0",
    "group": "Static",
-   "tris": 96,
+   "tris": 48,
    "size": [
-    173.8,
+    11.9,
     1.4,
-    15.8
+    13.9
    ]
   },
   {
    "name": "Shell_library_plaster_0",
    "group": "Static",
-   "tris": 274,
+   "tris": 238,
    "size": [
-    50.0,
+    50.04,
     17.0,
     36.0
    ]
@@ -7272,10 +6775,10 @@
   {
    "name": "Shell_library_oak_0",
    "group": "Static",
-   "tris": 610,
+   "tris": 544,
    "size": [
-    48.0,
-    12.7,
+    48.04,
+    8.3,
     34.0
    ]
   },
@@ -7284,7 +6787,7 @@
    "group": "Static",
    "tris": 132,
    "size": [
-    51.0,
+    51.04,
     17.0,
     37.0
    ]
@@ -7292,11 +6795,11 @@
   {
    "name": "Shell_library_iron_0",
    "group": "Static",
-   "tris": 212,
+   "tris": 200,
    "size": [
-    41.9,
-    11.02,
-    36.65
+    42.0,
+    7.5,
+    28.0
    ]
   },
   {
@@ -7304,9 +6807,9 @@
    "group": "Static",
    "tris": 288,
    "size": [
-    52.2,
+    51.9,
     13.35,
-    38.2
+    37.9
    ]
   },
   {
@@ -7320,9 +6823,9 @@
    ]
   },
   {
-   "name": "Shell_warden_plaster_0",
+   "name": "Shell_porchrm_plaster_0",
    "group": "Static",
-   "tris": 222,
+   "tris": 186,
    "size": [
     24.0,
     15.0,
@@ -7330,17 +6833,17 @@
    ]
   },
   {
-   "name": "Shell_warden_oak_0",
+   "name": "Shell_porchrm_oak_0",
    "group": "Static",
-   "tris": 342,
+   "tris": 267,
    "size": [
-    22.0,
-    11.7,
+    22.08,
+    8.3,
     12.0
    ]
   },
   {
-   "name": "Shell_warden_brick_0",
+   "name": "Shell_porchrm_brick_0",
    "group": "Static",
    "tris": 72,
    "size": [
@@ -7350,27 +6853,27 @@
    ]
   },
   {
-   "name": "Shell_warden_iron_0",
+   "name": "Shell_porchrm_iron_0",
    "group": "Static",
-   "tris": 52,
+   "tris": 40,
    "size": [
-    6.0,
-    11.02,
-    14.65
+    4.7,
+    7.5,
+    0.75
    ]
   },
   {
-   "name": "Shell_warden_concrete_0",
+   "name": "Shell_porchrm_concrete_0",
    "group": "Static",
    "tris": 120,
    "size": [
     27.8,
     11.35,
-    16.2
+    15.94
    ]
   },
   {
-   "name": "Shell_warden_glass_0",
+   "name": "Shell_porchrm_glass_0",
    "group": "Static",
    "tris": 12,
    "size": [
@@ -7394,7 +6897,7 @@
    "group": "Static",
    "tris": 153,
    "size": [
-    12.0,
+    12.04,
     8.0,
     46.0
    ]
@@ -7402,9 +6905,9 @@
   {
    "name": "Shell_descent_brick_0",
    "group": "Static",
-   "tris": 324,
+   "tris": 444,
    "size": [
-    16.0,
+    16.08,
     35.0,
     50.0
    ]
@@ -7424,7 +6927,7 @@
    "group": "Static",
    "tris": 192,
    "size": [
-    12.0,
+    12.04,
     28.2,
     46.0
    ]
@@ -7462,7 +6965,7 @@
   {
    "name": "Shell_gen_concrete_0",
    "group": "Static",
-   "tris": 284,
+   "tris": 277,
    "size": [
     36.0,
     15.0,
@@ -7484,7 +6987,7 @@
    "group": "Static",
    "tris": 276,
    "size": [
-    70.0,
+    70.04,
     8.0,
     50.0
    ]
@@ -7504,7 +7007,7 @@
    "group": "Static",
    "tris": 216,
    "size": [
-    70.0,
+    70.04,
     10.7,
     50.0
    ]
@@ -7534,7 +7037,7 @@
    "group": "Static",
    "tris": 156,
    "size": [
-    12.0,
+    12.04,
     23.0,
     26.0
    ]
@@ -7544,7 +7047,7 @@
    "group": "Static",
    "tris": 240,
    "size": [
-    9.4,
+    9.5,
     20.22,
     26.0
    ]
@@ -7554,9 +7057,9 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    12.0,
-    11.0,
-    26.0
+    11.88,
+    11.04,
+    26.01
    ]
   },
   {
@@ -7592,10 +7095,10 @@
   {
    "name": "Shell_chL_concrete_0",
    "group": "Static",
-   "tris": 26,
+   "tris": 19,
    "size": [
     22.0,
-    1.02,
+    1.08,
     10.0
    ]
   },
@@ -7614,9 +7117,9 @@
    "group": "Static",
    "tris": 156,
    "size": [
-    12.0,
+    12.08,
     21.0,
-    26.0
+    26.08
    ]
   },
   {
@@ -7624,7 +7127,7 @@
    "group": "Static",
    "tris": 240,
    "size": [
-    9.4,
+    9.5,
     18.22,
     26.0
    ]
@@ -7634,9 +7137,9 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    12.0,
-    9.0,
-    26.0
+    11.88,
+    9.04,
+    26.01
    ]
   },
   {
@@ -7645,7 +7148,7 @@
    "tris": 296,
    "size": [
     80.0,
-    1.6,
+    1.64,
     74.0
    ]
   },
@@ -7662,7 +7165,7 @@
   {
    "name": "Shell_subb_concrete_0",
    "group": "Static",
-   "tris": 338,
+   "tris": 324,
    "size": [
     80.0,
     27.0,
@@ -7672,11 +7175,11 @@
   {
    "name": "Shell_hallskin_brick_0",
    "group": "Static",
-   "tris": 516,
+   "tris": 468,
    "size": [
     74.0,
     51.0,
-    70.0
+    70.08
    ]
   },
   {
@@ -7714,19 +7217,19 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    74.0,
-    2.0,
-    70.0
+    73.88,
+    1.88,
+    69.88
    ]
   },
   {
    "name": "Roof_1_iron_0",
    "group": "Static",
-   "tris": 20,
+   "tris": 24,
    "size": [
-    105.6,
+    115.5,
     12.55,
-    75.2
+    73.6
    ]
   },
   {
@@ -7734,9 +7237,9 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    105.0,
-    2.0,
-    74.0
+    103.88,
+    1.88,
+    72.88
    ]
   },
   {
@@ -7746,7 +7249,7 @@
    "size": [
     173.2,
     0.8,
-    13.6
+    11.88
    ]
   },
   {
@@ -7754,9 +7257,9 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    172.0,
-    2.0,
-    13.0
+    171.88,
+    1.88,
+    11.88
    ]
   },
   {
@@ -7764,9 +7267,9 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    7.6,
+    7.54,
     0.8,
-    13.6
+    11.88
    ]
   },
   {
@@ -7774,9 +7277,9 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    7.0,
-    2.0,
-    13.0
+    6.88,
+    1.88,
+    11.88
    ]
   },
   {
@@ -7784,9 +7287,9 @@
    "group": "Static",
    "tris": 20,
    "size": [
-    53.2,
-    10.55,
-    39.2
+    68.1,
+    7.55,
+    37.6
    ]
   },
   {
@@ -7794,9 +7297,9 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    52.0,
-    2.0,
-    38.0
+    50.88,
+    1.88,
+    36.88
    ]
   },
   {
@@ -7806,7 +7309,7 @@
    "size": [
     17.2,
     0.8,
-    13.6
+    13.54
    ]
   },
   {
@@ -7814,9 +7317,9 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    16.0,
-    2.0,
-    13.0
+    15.88,
+    1.88,
+    12.88
    ]
   },
   {
@@ -7834,9 +7337,9 @@
    "group": "Static",
    "tris": 20,
    "size": [
-    33.2,
+    31.6,
     16.55,
-    87.2
+    87.36
    ]
   },
   {
@@ -7844,9 +7347,9 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    32.0,
-    2.0,
-    86.0
+    30.88,
+    1.88,
+    85.88
    ]
   },
   {
@@ -7854,9 +7357,9 @@
    "group": "Static",
    "tris": 20,
    "size": [
-    75.2,
+    72.0,
     12.55,
-    55.2
+    53.6
    ]
   },
   {
@@ -7864,9 +7367,9 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    74.0,
-    2.0,
-    54.0
+    71.88,
+    1.88,
+    52.88
    ]
   },
   {
@@ -7884,9 +7387,9 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    75.0,
-    2.0,
-    69.0
+    74.88,
+    1.88,
+    68.88
    ]
   },
   {
@@ -7896,7 +7399,7 @@
    "size": [
     49.6,
     12.55,
-    53.6
+    55.2
    ]
   },
   {
@@ -7904,19 +7407,19 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    49.0,
-    2.0,
-    53.0
+    48.88,
+    1.88,
+    53.88
    ]
   },
   {
    "name": "Roof_10_iron_0",
    "group": "Static",
-   "tris": 20,
+   "tris": 12,
    "size": [
-    29.2,
-    8.55,
-    27.2
+    25.88,
+    0.8,
+    25.54
    ]
   },
   {
@@ -7924,9 +7427,9 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    28.0,
-    2.0,
-    26.0
+    25.88,
+    1.88,
+    24.88
    ]
   },
   {
@@ -7944,9 +7447,9 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    26.0,
-    2.0,
-    29.0
+    25.88,
+    1.88,
+    28.88
    ]
   },
   {
@@ -7966,7 +7469,7 @@
    "size": [
     27.2,
     8.55,
-    15.6
+    15.76
    ]
   },
   {
@@ -7974,9 +7477,9 @@
    "group": "Static",
    "tris": 12,
    "size": [
-    26.0,
-    2.0,
-    15.0
+    25.88,
+    1.88,
+    14.88
    ]
   },
   {
@@ -7986,7 +7489,7 @@
    "size": [
     28.0,
     10.65,
-    27.0
+    25.94
    ]
   },
   {
@@ -7996,7 +7499,7 @@
    "size": [
     29.2,
     0.8,
-    27.6
+    27.54
    ]
   },
   {
@@ -8005,8 +7508,8 @@
    "tris": 36,
    "size": [
     28.3,
-    12.65,
-    27.15
+    12.59,
+    26.88
    ]
   },
   {
@@ -8052,80 +7555,70 @@
   {
    "name": "ChapelLoft_plaster_0",
    "group": "Static",
-   "tris": 168,
+   "tris": 28,
    "size": [
     28.6,
-    18.0,
-    24.6
-   ]
-  },
-  {
-   "name": "ChapelLoft_terrazzo_0",
-   "group": "Static",
-   "tris": 720,
-   "size": [
-    12.0,
-    16.02,
-    24.07
+    2.84,
+    1.2
    ]
   },
   {
    "name": "ChapelLoft_oak_0",
    "group": "Static",
-   "tris": 250,
+   "tris": 142,
    "size": [
-    28.64,
-    20.55,
-    43.67
+    29.0,
+    5.65,
+    19.5
    ]
   },
   {
    "name": "ChapelLoft_iron_0",
    "group": "Static",
-   "tris": 902,
+   "tris": 792,
    "size": [
-    15.14,
+    26.16,
     19.34,
-    25.28
+    2.2
    ]
   },
   {
    "name": "ChapelLoft_brass_0",
    "group": "Static",
-   "tris": 84,
+   "tris": 36,
    "size": [
-    11.35,
-    8.37,
-    25.9
+    16.9,
+    0.2,
+    1.9
    ]
   },
   {
-   "name": "GardenWall57_s93_brick_0",
+   "name": "GardenWall55_s91_brick_0",
    "group": "Static",
    "tris": 84,
    "size": [
     2.6,
     12.9,
-    58.2
+    56.4
    ]
   },
   {
-   "name": "GardenWall57_s93_concrete_0",
+   "name": "GardenWall55_s91_concrete_0",
    "group": "Static",
    "tris": 64,
    "size": [
-    2.6,
+    2.68,
     13.5,
-    57.6
+    55.8
    ]
   },
   {
-   "name": "GardenWall57_s93_hedge_0",
+   "name": "GardenWall55_s91_hedge_0",
    "group": "Static",
    "tris": 120,
    "size": [
     2.1,
-    1.24,
+    1.26,
     48.7
    ]
   },
@@ -8146,7 +7639,7 @@
    "size": [
     59.3,
     13.5,
-    2.6
+    2.68
    ]
   },
   {
@@ -8176,7 +7669,7 @@
    "size": [
     35.3,
     13.5,
-    2.6
+    2.68
    ]
   },
   {
@@ -8186,36 +7679,36 @@
    "size": [
     28.7,
     1.03,
-    2.1
+    2.13
    ]
   },
   {
-   "name": "GardenWall58_s198_brick_0",
+   "name": "GardenWall55_s195_brick_0",
    "group": "Static",
    "tris": 84,
    "size": [
     2.6,
     12.9,
-    59.2
+    56.9
    ]
   },
   {
-   "name": "GardenWall58_s198_concrete_0",
+   "name": "GardenWall55_s195_concrete_0",
    "group": "Static",
    "tris": 64,
    "size": [
-    2.6,
+    2.68,
     13.5,
-    58.6
+    56.3
    ]
   },
   {
-   "name": "GardenWall58_s198_hedge_0",
+   "name": "GardenWall55_s195_hedge_0",
    "group": "Static",
    "tris": 120,
    "size": [
     2.1,
-    1.12,
+    1.2,
     48.7
    ]
   },
@@ -8225,7 +7718,7 @@
    "tris": 12,
    "size": [
     26.0,
-    0.6,
+    0.64,
     14.0
    ]
   },
@@ -8240,31 +7733,11 @@
    ]
   },
   {
-   "name": "WardColumns_iron_0",
-   "group": "Static",
-   "tris": 1392,
-   "size": [
-    70.2,
-    12.8,
-    26.2
-   ]
-  },
-  {
-   "name": "WardColumns_brass_0",
-   "group": "Static",
-   "tris": 96,
-   "size": [
-    69.9,
-    0.2,
-    25.9
-   ]
-  },
-  {
    "name": "TheatreGallery_plaster_0",
    "group": "Static",
    "tris": 480,
    "size": [
-    70.0,
+    70.04,
     18.0,
     50.1
    ]
@@ -8275,7 +7748,7 @@
    "tris": 1446,
    "size": [
     70.0,
-    16.02,
+    16.08,
     50.0
    ]
   },
@@ -8320,56 +7793,6 @@
    ]
   },
   {
-   "name": "WestStair_plaster_0",
-   "group": "Static",
-   "tris": 80,
-   "size": [
-    24.0,
-    16.5,
-    22.0
-   ]
-  },
-  {
-   "name": "WestStair_terrazzo_0",
-   "group": "Static",
-   "tris": 720,
-   "size": [
-    24.0,
-    16.02,
-    12.13
-   ]
-  },
-  {
-   "name": "WestStair_oak_0",
-   "group": "Static",
-   "tris": 28,
-   "size": [
-    0.3,
-    19.85,
-    12.33
-   ]
-  },
-  {
-   "name": "WestStair_iron_0",
-   "group": "Static",
-   "tris": 120,
-   "size": [
-    0.15,
-    10.03,
-    11.15
-   ]
-  },
-  {
-   "name": "WestStair_concrete_0",
-   "group": "Static",
-   "tris": 2,
-   "size": [
-    24.0,
-    0.0,
-    10.0
-   ]
-  },
-  {
    "name": "GrandDescent_plaster_0",
    "group": "Static",
    "tris": 32,
@@ -8385,7 +7808,7 @@
    "tris": 1094,
    "size": [
     12.0,
-    18.02,
+    18.09,
     38.06
    ]
   },
@@ -8425,48 +7848,8 @@
    "tris": 48,
    "size": [
     11.9,
-    18.0,
+    18.12,
     35.3
-   ]
-  },
-  {
-   "name": "CableRun_plaster_0",
-   "group": "Static",
-   "tris": 144,
-   "size": [
-    15.14,
-    0.5,
-    17.21
-   ]
-  },
-  {
-   "name": "CableRun_canvas_0",
-   "group": "Static",
-   "tris": 48,
-   "size": [
-    18.64,
-    0.74,
-    20.62
-   ]
-  },
-  {
-   "name": "CableRun_plaster_v001_0",
-   "group": "Static",
-   "tris": 32,
-   "size": [
-    0.4,
-    0.5,
-    3.42
-   ]
-  },
-  {
-   "name": "CableRun_canvas_v001_0",
-   "group": "Static",
-   "tris": 48,
-   "size": [
-    4.67,
-    0.74,
-    13.11
    ]
   },
   {
@@ -8475,7 +7858,7 @@
    "tris": 68,
    "size": [
     12.9,
-    29.7,
+    29.64,
     42.21
    ]
   },
@@ -8484,29 +7867,29 @@
    "group": "Static",
    "tris": 1260,
    "size": [
-    12.0,
-    28.02,
+    12.16,
+    28.04,
     42.07
    ]
   },
   {
    "name": "SubBStair_oak_0",
    "group": "Static",
-   "tris": 552,
+   "tris": 424,
    "size": [
     13.35,
     32.25,
-    43.18
+    35.18
    ]
   },
   {
    "name": "SubBStair_iron_0",
    "group": "Static",
-   "tris": 1770,
+   "tris": 1080,
    "size": [
     12.16,
     30.68,
-    41.66
+    33.16
    ]
   },
   {
@@ -8520,12 +7903,92 @@
    ]
   },
   {
+   "name": "SubBHatch_iron_0",
+   "group": "Static",
+   "tris": 18,
+   "size": [
+    12.42,
+    0.0,
+    7.81
+   ]
+  },
+  {
+   "name": "SubBHatch_brass_0",
+   "group": "Static",
+   "tris": 20,
+   "size": [
+    13.55,
+    0.0,
+    8.95
+   ]
+  },
+  {
+   "name": "SealTrim_iron_0",
+   "group": "Static",
+   "tris": 72,
+   "size": [
+    0.14,
+    0.04,
+    7.64
+   ]
+  },
+  {
+   "name": "SealTrim_steel_0",
+   "group": "Static",
+   "tris": 24,
+   "size": [
+    12.5,
+    0.12,
+    42.01
+   ]
+  },
+  {
+   "name": "CableRun_plaster_0",
+   "group": "Static",
+   "tris": 80,
+   "size": [
+    0.4,
+    0.5,
+    12.42
+   ]
+  },
+  {
+   "name": "CableRun_canvas_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    0.24,
+    5.62,
+    20.52
+   ]
+  },
+  {
+   "name": "CableRun_plaster_v001_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    6.4,
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "name": "CableRun_canvas_v001_0",
+   "group": "Static",
+   "tris": 48,
+   "size": [
+    14.72,
+    3.42,
+    0.24
+   ]
+  },
+  {
    "name": "SubBPillars_0",
    "group": "Static",
    "tris": 352,
    "size": [
     28.4,
-    24.0,
+    24.08,
     30.4
    ]
   }

@@ -8,6 +8,7 @@
 - Never PivotTo the player into furniture in a solo test (the fling kills them and ends the match): walk in with Humanoid:MoveTo from open floor.
 - Fake a death in solo: SecondWindPending = true (keeps the match alive) + Health 0 + DevRound.
 - Boss / zombie "stuck" tests: locked zones are unreachable by design; /open the map first.
+- "Got there" crowd counts check a box, not a bare y: a zombie falling out of the world passes y -30 too (Blackwell seal read 1/6, really 0/12).
 - EditableMesh works only in Edit (a Play server refuses it unless enabled in the experience's Security settings): compare collision vs render mesh in Edit.
 - Test logs: a StringValue under PlayerGui is wiped on respawn; keep probe logs in ReplicatedStorage. Runs > ~60 s: task.spawn on the server writing _G.__log, read with short calls.
 
@@ -25,3 +26,4 @@
 - Open Cloud uploads need the file's folder approved in Assistant Settings -> MCP Permissions, per folder (a worktree's tools/vo/out was refused). Ship with Id = 0 and hand the user the path.
 - upload_image 2 at a time (a 10-image batch timed out and dropped the Studio connection).
 - Game title = the root place's displayName (PATCH universes/{u}/places/{p}?updateMask=displayName); the universe displayName PATCH is ignored.
+- Test jumps: tools/review/perch_jump.luau (real Space held via user_keyboard_input, client MoveTo loop, max feet / max grounded feet / min distance in ReplicatedStorage attrs, starts 1.3+ outside any collider); never h.Jump (does nothing) or ChangeState(Jumping). A real jump beside a wall rises ~6 and the Humanoid catches edges ~1.8 below its root: blocked tops need 8+ over the nearest standable surface. Close Scriptable-camera captures hide the character (LocalTransparencyModifier): force 0 each frame.

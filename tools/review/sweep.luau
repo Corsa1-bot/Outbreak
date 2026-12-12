@@ -3,7 +3,7 @@
 -- execute_luau call after a map rebuild and BEFORE the walking review. It prints every hit with name + position and
 -- returns a summary. Zero hits, then call the reviewer.
 --
--- Checks: float/sink (every foot corner), prop clips (GetPartsInPart, other models), wall-buy boards on clear wall and
+-- Checks: thin phantom-collision parts, float/sink (every foot corner), prop clips (GetPartsInPart, other models), wall-buy boards on clear wall and
 -- off every door, rail ends, window sockets, terrain poking through floors, Pathfinding routes (real agent) from each
 -- zone's inside to its doors / buyables / windows. Coordinates are Roblox studs.
 --
@@ -61,6 +61,17 @@ local function partsOf(m)
 	local t = {}
 	for _, p in m:GetDescendants() do if p:IsA("BasePart") then table.insert(t, p) end end
 	return t
+end
+
+-- ---------------------------------------------------------------- 0. thin MeshParts: a prop part under 0.01 thick with
+-- Hull/Precise collision can collide metres off its mesh (Blackwell r5: hedge cap ledge at y 9.05). Any left colliding or
+-- queryable fails. Box fidelity keeps exact bounds; statics (floors / roofs, folder "Static" or CFG.staticPrefix) are skipped.
+for _, p in level:GetDescendants() do
+	if p:IsA("MeshPart") and (p.CanCollide or p.CanQuery) and p.CollisionFidelity ~= Enum.CollisionFidelity.Box
+		and math.min(p.Size.X, p.Size.Y, p.Size.Z) < 0.01 and not p:FindFirstAncestor("Static")
+		and not (p.Parent and string.match(p.Parent.Name, CFG.staticPrefix)) then
+		hit("thin", p.Parent.Name .. "/" .. p.Name, p.Position, string.format("min size %.4f, %s", math.min(p.Size.X, p.Size.Y, p.Size.Z), p.CollisionFidelity.Name))
+	end
 end
 
 -- ---------------------------------------------------------------- 1. float / sink at every foot corner

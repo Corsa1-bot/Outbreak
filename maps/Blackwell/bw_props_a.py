@@ -236,9 +236,9 @@ def desk(seed=0):
         bx(P, (1.8, 2.7, 2.8), (sx * 2.0, 1.35, 0), OAK(.34, seed))
         for k in range(3): bx(P, (1.55, .75, .06), (sx * 2.0, .5 + k * .85, -1.42), OAK(.46, k)); cy(P, .08, .08, (sx * 2.0, .5 + k * .85, -1.48), BRASS(.5), 5, (90, 0, 0))
     bx(P, (2.2, .5, .06), (0, 2.45, -1.42), OAK(.46))
-    bx(P, (6.2, .18, 3.1), (0, 2.82, 0), OAK(.5, seed)); P.add(quad(5.0, 2.2, 'y', 2.92, 0, 0), S('hedge', base=.3, up=0))
+    bx(P, (6.2, .18, 3.1), (0, 2.82, 0), OAK(.5, seed)); P.add(quad(5.0, 2.2, 'y', 2.95, 0, 0), S('hedge', base=.3, up=0))   # blotter .04 over the top (z-fight)
     for k in range(rng.randint(3, 6)):
-        bx(P, (.85, .02, 1.1), (rng.uniform(-2.4, 2.4), 2.94 + k * .01, rng.uniform(-1, 1)), PAPER(.8, k), 0, (0, rng.uniform(-40, 40), 0))
+        bx(P, (.85, .02, 1.1), (rng.uniform(-2.4, 2.4), 2.99 + k * .045, rng.uniform(-1, 1)), PAPER(.8, k), 0, (0, rng.uniform(-40, 40), 0))   # sheets .045 apart
     bx(P, (1.0, .15, .5), (1.8, 3.0, .9), BRASS(.4)); cy(P, .12, .2, (1.6, 3.1, .9), GLASS(.3), 6)
     return P
 

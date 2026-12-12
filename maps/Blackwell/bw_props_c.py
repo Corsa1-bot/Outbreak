@@ -32,11 +32,18 @@ def fountain():
     P = Prop('Fountain'); R = 7.0
     P.add(at(lathe([(R, 0), (R, 1.6), (R + .4, 1.8), (R + .4, 2.3), (R - .6, 2.3), (R - .6, .6), (0, .6)], 8, rot0=math.pi / 8), (0, 0, 0)), STONE(.6), False)
     P.add(at(cyl(R - .6, .05, 8, 0, None, 0, math.pi / 8), (0, .62, 0)), S('concrete', base=.36))
-    P.add(at(lathe([(1.6, 0), (1.2, .6), (.8, 1.2), (.8, 4.0), (2.8, 4.6), (3.0, 5.0), (.6, 5.1), (.5, 7.0), (1.6, 7.4), (1.7, 7.7), (.3, 7.8), (.35, 9.0), (0, 9.6)], 12), (0, .6, 0)), STONE(.66), True)
     for k in range(4):
         t = k * math.pi / 2 + math.pi / 4; P.add(at(sphere(.5, 8, 5), (math.cos(t) * (R + .1), 2.7, math.sin(t) * (R + .1))), STONE(.7))
     for k in range(6):
         t = k * 1.1; bx(P, (1.2, .2, .8), (math.cos(t) * 4.0, .75, math.sin(t) * 4.0), S('hedge', base=.25), .05, (0, math.degrees(t), 0))
+    return P
+
+
+def fountain_top():
+    """the fountain's pedestal + two dishes + finial (same frame as fountain()). Collision none: the dish tops at 5.6 and
+    8.3 were perches from the basin (review 2026-12-11); BuildBlackwell's FountainCore box stands in for the pedestal"""
+    P = Prop('FountainTop')
+    P.add(at(lathe([(1.6, 0), (1.2, .6), (.8, 1.2), (.8, 4.0), (2.8, 4.6), (3.0, 5.0), (.6, 5.1), (.5, 7.0), (1.6, 7.4), (1.7, 7.7), (.3, 7.8), (.35, 9.0), (0, 9.6)], 12), (0, .6, 0)), STONE(.66), True)
     return P
 
 

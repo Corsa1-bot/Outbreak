@@ -391,6 +391,10 @@ return {
 	PowerUpHum = { Id = 9125784811, Volume = 0.4, Pitch = 0.9, Length = 4 },
 	-- drop pickups (UI/DropPopup): a bell ding, and the announcer for power-ups (Announce<Id>, filled in once uploaded)
 	PickupDing = { Id = 9126073001, Volume = 0.45, Pitch = 1, Vary = 0.02, Group = "UI" },
+	-- Map 2 Sub-Level B seal (World/Progress): the steel hatch grinding aside (PSE "Metal Tank Scrape 2", a drum dragged
+	-- over gritty concrete, cut to the 4.1 s move) and the slam as it stops (the Vault Cell's slam, lower)
+	SealGrind = { Id = 9116892712, Volume = 0.8, Pitch = 0.8, Length = 3.4, Near = 14, Far = 160 },
+	SealThud = { Id = 9120371230, Volume = 0.9, Pitch = 0.42, Length = 1.2, Near = 14, Far = 140 },
 	-- the announcer calling out power-ups (tools/vo: edge-tts, pitched down with a sub layer and echo; quiet)
 	AnnounceFullLoad = { Id = 96003651695089, Volume = 0.5, Group = "UI" },
 	AnnounceOneShot = { Id = 106741151064446, Volume = 0.5, Group = "UI" },

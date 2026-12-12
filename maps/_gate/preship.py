@@ -735,13 +735,42 @@ if run('facing'):
             hit('facing', '%s faces the wall (front %.1f from it): turn it 180' % (it.name, rf[3] - half), c)
     log('facing', len(HITS['facing']))
 
+# ================================================================== 16. z-fighting: same-facing coplanar faces that overlap
+# (user 2026-12-12: chair seats, window glass, roofs flickered in Play). zfight.py (next to this file) finds them: faces of
+# two different primitives (mesh islands) or objects, different colours, facing the same way, planes under .03 apart,
+# outlines overlapping > .02 sq studs, at a spot a camera can see. The build's auto-nudge (zfight.nudge) moves the smaller
+# face .04 in front (glass .04 back); this check must then find 0.
+if run('zfight') and CFG.get('zfight'):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import zfight as ZF
+    OB2I = {ob.name: it for it in INST for ob in it.objs}
+    ZSRC = ZF.collect([ob for it in INST for ob in it.objs])
+    skip_zf = rx(CFG.get('zfight_skip'))
+    keep = [s_ for s_ in ZSRC if not skip_zf(OB2I[s_.ob.name].name)]
+    pairs, hidden, ntri = ZF.find(keep, vis=ZF.Vis(ZSRC))
+    AGG = {}
+    for e in pairs:
+        ia, ib = OB2I[keep[e['a'][0]].ob.name], OB2I[keep[e['b'][0]].ob.name]
+        k = (min(ia.id, ib.id), max(ia.id, ib.id), ia.id == ib.id)
+        g = AGG.setdefault(k, dict(area=0.0, e=e, ia=ia, ib=ib)); g['area'] += e['area']
+    ZCLASS = defaultdict(int)
+    cls = lambda s_: re.sub(r'(_s\d+c?|_v\d+|_\d+|\d+)+$', '', s_)
+    for g in sorted(AGG.values(), key=lambda g: -g['area']):
+        A_, B_, e = g['ia'], g['ib'], g['e']; n = KMi @ e['n']
+        ZCLASS[cls(A_.name) if A_ is B_ else '%s / %s' % tuple(sorted((cls(A_.name), cls(B_.name))))] += 1
+        what = A_.name + ' (two of its parts)' if A_ is B_ else '%s vs %s' % (A_.name, B_.name)
+        hit('zfight', '%s: %.2f sq studs coplanar, same facing (n %.2f %.2f %.2f)' % (what, g['area'], n.x, n.y, n.z),
+            KMi @ e['pos'] if e['pos'] is not None else None, colours=list(e['cols']))
+    for k, c in sorted(ZCLASS.items(), key=lambda kv: -kv[1]): log('zfight class %-40s %d' % (k, c))
+    log('zfight', len(HITS['zfight']), 'from', ntri, 'faces;', hidden, 'hidden pairs skipped')
+
 # ------------------------------------------------------------------ report
 OUT = os.path.abspath(A.out or os.path.join(MAPDIR, 'preship'))
 os.makedirs(OUT, exist_ok=True)
 total = sum(len(v) for v in HITS.values())
 lines = ['# Pre-ship gate: %s' % CFG.get('name', os.path.basename(MAPDIR)), '',
          'Verdict: **%s** (%d hits). Coordinates are Roblox studs.' % ('PASS' if total == 0 else 'FAIL', total), '']
-NAMES = ['contact', 'wall_flush', 'overlap', 'closure', 'fence_cover', 'walkway', 'wedge', 'joins', 'glass', 'panels', 'night', 'windows', 'wallbuys', 'decals', 'facing']
+NAMES = ['contact', 'wall_flush', 'overlap', 'closure', 'fence_cover', 'walkway', 'wedge', 'joins', 'glass', 'panels', 'night', 'windows', 'wallbuys', 'decals', 'facing', 'zfight']
 for n in NAMES:
     if not run(n): continue
     lines.append('## %s: %d' % (n, len(HITS[n])))

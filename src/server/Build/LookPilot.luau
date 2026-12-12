@@ -111,7 +111,7 @@ local function moon(folder: Instance)
 	b.Attachment0, b.Attachment1 = a0, a1
 	b.Texture = "rbxassetid://80374982610574"
 	b.Width0, b.Width1, b.FaceCamera = 4.2, 5.4, true
-	b.LightEmission, b.LightInfluence, b.Brightness = 1, 0, 1
+	b.LightEmission, b.LightInfluence, b.Brightness = 1, 0, 2
 	b.Color = ColorSequence.new(Color3.fromRGB(150, 172, 212))
 	b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.8, 0.86), NumberSequenceKeypoint.new(1, 1) })
 	b.Segments = 1
@@ -149,6 +149,8 @@ function M.apply(root: Instance): { dressed: number }
 			local shell = string.find(m.Name, "^Shell_") ~= nil
 			for _, p in m:GetChildren() do
 				if p:IsA("BasePart") and inBox(p.Position) then
+					-- the office window glass (Shell_warden_glass) renders opaque and blocked the moon: it lets light through
+					if string.find(m.Name, "^Shell_warden_glass") then p.CastShadow = false end
 					local v = pick(p, shell)
 					if v then
 						p.MaterialVariant = v

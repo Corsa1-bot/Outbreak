@@ -81,7 +81,7 @@ def front_desk_screen():
     P.add(at(box((.6, .2, .4), .03), (3.6, H + .1, -.2)), BRASS(.42))
     for k in range(2): P.add(at(cyl(.1, .18, 6), (3.45 + k * .3, H + .2, -.2)), S('glass', base=.3))
     for k in range(6):
-        P.add(settle(P, at(box((.55, .012, .8), 0), (rng.uniform(-5, 5), H + 1.0, rng.uniform(-1, .9)), (0, rng.uniform(0, 180), 0)), 0.0, H), PAPER(.85, k))   # closed cards, dropped on the counter / ledger / each other
+        P.add(settle(P, at(box((.55, .012, .8), 0), (rng.uniform(-5, 5), H + 1.0, rng.uniform(-1, .9)), (0, rng.uniform(0, 180), 0)), -(.002 + k * .003), H), PAPER(.85, k))   # closed cards, dropped on the counter / ledger / each other
     return P
 
 
@@ -261,7 +261,7 @@ def paper_drift(seed=0, n=18, r=3.0):
     P = Prop('Papers_s%d' % seed); rng = random.Random(seed)
     for k in range(n):
         a = rng.uniform(0, math.tau); d = r * math.sqrt(rng.random())
-        c = (math.cos(a) * d, .02 + k * .0015, math.sin(a) * d)                # all within .05 of the floor (no sheet in the air)
+        c = (math.cos(a) * d, .012 + k * .0008, math.sin(a) * d)               # all within .03 of the floor (no sheet in the air)
         if k % 5 == 0: P.add(at(box((.9, .05, 1.2), 0), c, (rng.uniform(-3, 3), rng.uniform(0, 180), 0)), S('canvas', base=.62, seed=k))
-        else: sheet(P, c, .6, .85, (rng.uniform(-1.5, 1.5), rng.uniform(0, 180), rng.uniform(-1.5, 1.5)), PAPER(.82 + rng.uniform(-.1, .06), k))
+        else: sheet(P, c, .6, .85, (rng.uniform(-.7, .7), rng.uniform(0, 180), rng.uniform(-.7, .7)), PAPER(.82 + rng.uniform(-.1, .06), k))
     return P

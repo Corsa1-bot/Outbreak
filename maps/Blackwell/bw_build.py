@@ -175,9 +175,12 @@ for it in items:
     V = [Vector(v) for v in it.P.solid.V]; bp = max(v.dot(n) for v in V)
     back = [v for v in V if v.dot(n) > bp - .02]
     c = sum(back, Vector()) / len(back); pts = [c] + sorted(back, key=lambda v: -(v - c).length)[:4]
-    gaps = [h[0].dot(n) - bp for h in (cast_static(p - n * .5, n, 4.0) for p in pts) if h]
+    hs = [cast_static(p - n * .5, n, 4.0) for p in pts]
+    gaps = [h[0].dot(n) - bp for h in hs if h]
     if not gaps: print('SNAP_MISS', it.P.name, tuple(round(x, 1) for x in c)); continue
-    g = min(gaps); placed(it.P, tuple(n * g)); SNAPPED.append(round(g, 2))
+    g = (hs[0][0].dot(n) - bp) if hs[0] else min(gaps)   # the centre ray = the wall face (a corner ray can catch a rail / cornice)
+    if max(gaps) - min(gaps) > .1: print('SNAP_UNEVEN', it.P.name, tuple(round(x, 1) for x in c), [round(x, 2) for x in gaps])
+    placed(it.P, tuple(n * g)); SNAPPED.append(round(g, 2))
     if any(it.loc) or any(it.rot): it.loc = tuple(Vector(it.loc) + n * g)          # (all-zero = verts baked: the kit pivots on the bbox)
 print('SNAP_WALL', len(SNAPPED), 'moved', SNAPPED)
 # ceiling fixtures (R2.3: a pendant's rose, a bulkhead's back, a work light's flex reach the ceiling; review 2026-12-12:

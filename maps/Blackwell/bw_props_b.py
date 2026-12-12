@@ -297,6 +297,7 @@ def switchboard(W=12.0):
             bx(P, (.6, .2, .3), (sx, 6.6 if up else 5.0, -1.05 if up else -2.0), PAPER(.2))
         for k in range(6): cy(P, .14, .4, (x0 + .6 + k * (pw - 1.2) / 5, 2.6, -.75), PAPER(.85), 6, (90, 0, 0))
     P.add(tube([V(-W / 2, 1.4, -1.3), V(W / 2, 1.4, -1.3)], .07, 5, True, True), BRASS(.55))
+    for x in (-W / 2 + .5, 0, W / 2 - .5): P.add(tube([V(x, 1.4, -1.3), V(x, 1.4, -.5)], .05, 4, True, True), BRASS(.45))   # rail standoffs into the frame
     for k in range(6):
         x = -W / 2 + 1 + k * (W - 2) / 5; P.add(tube([V(x, H, -.6), V(x, H + 1.5, -.5), V(x + rng.uniform(-1, 1), H + 3.0, -.3)], .12, 5, False, False), CANV(.3))
     return P
@@ -343,11 +344,12 @@ def treatment_couch():
             pz, py = z0, 2.62
             P.add(at(at(box((W - .1, .5, ln), .12), (0, .25, ln / 2), (-tilt, 0, 0)), (0, py, pz)), LEATH(.3))
             for sx in (-1, 1): P.add(tube([V(sx * .9, 2.6, pz + .4), V(sx * .9, 2.6 + math.sin(math.radians(tilt)) * 1.0, pz + 1.2)], .05, 4, True, True), BRASS(.45))   # ratchet arms
-            for (u, v) in ((-.6, .6), (.6, .6), (0, 1.3)):
-                q = (0, .51 + v * math.sin(math.radians(tilt)), v * math.cos(math.radians(tilt)))
-                P.add(at(cyl(.07, .04, 5), (u, py + q[1] + .01, pz + q[2])), LEATH(.2))
+            t_ = math.radians(tilt)
+            for (u, v) in ((-.6, .6), (.6, .6), (0, 1.3)):                                             # buttons in the tilted pad top
+                w_ = v - ln / 2; P.add(at(cyl(.07, .04, 5, 0, None, -.01), (u, py + .25 + .25 * math.cos(t_) + w_ * math.sin(t_), pz + ln / 2 - .25 * math.sin(t_) + w_ * math.cos(t_)), (-tilt, 0, 0)), LEATH(.2))   # (the pad turns about its own centre)
             t, d = math.radians(tilt), ln - .45                                                             # bite block ON the head pad
-            P.add(at(at(box((.9, .3, .45), 0), (0, .14, 0), (-tilt, 0, 0)), (0, py + .5 * math.cos(t) + d * math.sin(t), pz - .5 * math.sin(t) + d * math.cos(t))), IRON(.14))
+            w_ = d - ln / 2; ct, st = math.cos(t), math.sin(t)                                              # (the pad turns about its own centre)
+            P.add(at(box((.9, .3, .45), 0), (0, py + .25 + .39 * ct + w_ * st, pz + ln / 2 - .39 * st + w_ * ct), (-tilt, 0, 0)), IRON(.14))
         else:
             P.add(at(box((W - .1, .5, ln), .12), (0, 2.62, zc)), LEATH(.32 + k * .02))
             for u in (-.6, .6):

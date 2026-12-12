@@ -845,7 +845,7 @@ if run('undersides') and CFG.get('shelters'):
     is_sh = rx(CFG['shelters'])
     for it in INST:
         if not is_sh(it.name): continue
-        me = _inst_isl(it); top = it.hi.y + .5; bad = 0; tot = 0; ex = None
+        me = _inst_isl(it); top = it.hi.y + .5; bad = 0; tot = 0; ex = None; exs = []
         gx = [it.lo.x + (it.hi.x - it.lo.x) * (k + .5) / 8 for k in range(8)]; gz = [it.lo.z + (it.hi.z - it.lo.z) * (k + .5) / 8 for k in range(8)]
         tg = []; eyes = []
         for x in gx:
@@ -856,7 +856,10 @@ if run('undersides') and CFG.get('shelters'):
                 fl = ray(BV_ALL, OWN_ALL, (x, it.lo.y + 3.0, z), (0, -1, 0), 6.0)
                 if fl:
                     e = fl[0] + Vector((0, 5.0, 0)); up = me['bvh'].ray_cast(e, Vector((0, 1, 0)), 40)
-                    if up[0] is not None and up[0].y - e.y > .5: eyes.append(e)
+                    # (an eye inside a solid - a grid point in a column - is no player view: every look from it hits that
+                    # solid's back faces; skip it)
+                    ins = any((lambda h: h is not None and h[1].dot(Vector(dv)) > 0)(ray(BV_ALL, OWN_ALL, e, dv, 2.0)) for dv in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1)))
+                    if up[0] is not None and up[0].y - e.y > .5 and not ins: eyes.append(e)
         for e in eyes[::max(1, len(eyes) // 12)]:
             for t in tg:
                 d = t - e
@@ -864,7 +867,8 @@ if run('undersides') and CFG.get('shelters'):
                 tot += 1; r = ray(BV_ALL, OWN_ALL, e, d, d.length)
                 if r is None or r[1].dot(d) > 0:
                     bad += 1; ex = ex or ((r[0] if r else t), 'sky' if r is None else 'back face of %s' % INST[r[2]].name)
-        if bad: hit('undersides', '%s: %d of %d up-looks see %s' % (it.name, bad, tot, ex[1]), ex[0], group=it.group)
+                    if r is not None: exs.append((round(r[0].x, 1), round(r[0].y, 1), round(r[0].z, 1)))
+        if bad: hit('undersides', '%s: %d of %d up-looks see %s (hits %s)' % (it.name, bad, tot, ex[1], sorted(set(exs))[:8]), ex[0], group=it.group)
         else: log('undersides %s: %d up-looks closed' % (it.name, tot))
     log('undersides', len(HITS['undersides']))
 

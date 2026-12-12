@@ -43,6 +43,6 @@
   "undersides": "dawn-build R3.1 (user 2026-12-12: gaps under Colonnade30 + the Gazebo): up-looks (17 deg+) from under every shelter to its roof meet a front face, never sky or a back face"
  },
  "assembly": true,
- "assembly_skip": "^(Hedge|DeadTree|Puddle|Gravel|PaperDrift|PillSpill|BookSpill)",
+ "assembly_skip": "^(Hedge|DeadTree|Puddle|Gravel|Papers_|PillSpill|BookSpill)",
  "shelters": "^(Colonnade|Gazebo)"
 }

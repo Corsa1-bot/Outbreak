@@ -104,9 +104,10 @@ def work_light():
     P = Prop('WorkLight')
     P.add(tube([V(0, 0, 0), V(0, -1.8, 0)], .03, 3, False, False), IRON(.25))
     P.add(at(lathe([(.12, 0), (.25, -.15), (.75, -.6), (.8, -.7)], 12), (0, -1.8, 0)), PAINT(.32), True)
+    cy(P, .14, .34, (0, -1.98, 0), IRON(.3), 8)                                              # lamp holder: flex -> shade
     P.gadd(at(sphere(.25, 8, 5), (0, -2.55, 0)), 'amber')
     for k in range(4):
-        t = k * math.pi / 2; arc = [V(math.cos(t) * .7 * math.cos(a), -2.5 - .45 * math.sin(a), math.sin(t) * .7 * math.cos(a)) for a in [math.pi * i / 6 for i in range(7)]]
+        t = k * math.pi / 2; arc = [V(math.cos(t) * .78 * math.cos(a), -2.5 - .45 * math.sin(a), math.sin(t) * .78 * math.cos(a)) for a in [math.pi * i / 6 for i in range(7)]]
         P.add(tube(arc, .03, 3, False, False), IRON(.3))
     return P
 
@@ -254,8 +255,8 @@ def desk(seed=0):
         for k in range(3): bx(P, (1.55, .75, .06), (sx * 2.0, .5 + k * .85, -1.42), OAK(.46, k)); cy(P, .08, .08, (sx * 2.0, .5 + k * .85, -1.48), BRASS(.5), 5, (90, 0, 0))
     bx(P, (2.2, .5, .06), (0, 2.45, -1.42), OAK(.46))
     bx(P, (6.2, .18, 3.1), (0, 2.82, 0), OAK(.5, seed)); P.add(quad(5.0, 2.2, 'y', 2.95, 0, 0), S('hedge', base=.3, up=0))   # blotter .04 over the top (z-fight)
-    for k in range(rng.randint(3, 6)):
-        P.add(settle(P, at(box((.85, .02, 1.1), 0), (rng.uniform(-2.4, 2.4), 3.5, rng.uniform(-1, 1)), (0, rng.uniform(-40, 40), 0)), 0.0, 2.91), PAPER(.8, k))   # dropped on the top / blotter / the sheet under
+    for k in range(rng.randint(2, 3)):     # side by side on the blotter (2.95), .035 over it: stacked sheets under .03 apart
+        bx(P, (.85, .02, 1.1), (-2.0 + k * 1.2 + rng.uniform(-.1, .1), 2.995, rng.uniform(-.3, .3)), PAPER(.8, k), 0, (0, rng.uniform(-12, 12), 0))   # set off the z-fight nudge cascade (floated)
     bx(P, (1.0, .15, .5), (1.8, 3.0, .9), BRASS(.4)); cy(P, .12, .2, (1.6, 3.1, .9), GLASS(.3), 6)
     return P
 

@@ -410,7 +410,7 @@ function Build.build()
 	-- lattice meshes (the hall elevator shaft, the ward cage bays) have precise collision and the navmesh threads
 	-- through their bars: one solid invisible box over each, bullets pass (review r4: zombies stalled in them)
 	local function boxOver(name, cf, size)
-		part(name, under, size, cf, { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
+		return part(name, under, size, cf, { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
 	end
 	-- the shaft and the crashed car (its mesh pokes out east/south of the shaft): render-only, one box over both, plus
 	-- a filler to the hall post at x 10.5 so no 3-stud slot is left to wedge in (review r5)
@@ -452,6 +452,18 @@ function Build.build()
 		local rpS = RaycastParams.new()
 		rpS.FilterType = Enum.RaycastFilterType.Exclude
 		rpS.RespectCanCollide = true
+		-- the clamp's up-rays skip wall colliders (split at y 9 with a 0.04 step: a corner ray inside the lower piece found a
+		-- false ceiling at 9, r9); the standable scan skips caps already built (each cap stacked +10 on its neighbour, r9)
+		local rpU = RaycastParams.new()
+		rpU.FilterType = Enum.RaycastFilterType.Exclude
+		rpU.RespectCanCollide = true
+		local walls, capsBuilt = {}, {}
+		local colliders = root:FindFirstChild("Colliders")
+		for _, c in (colliders and colliders:GetChildren() or {}) do
+			if c.Name:match("^Wall_") then
+				table.insert(walls, c)
+			end
+		end
 		for _, m in (props and props:GetChildren() or {}) do
 			if m:IsA("Model") and not m.Name:match("^CageBay") and not m.Name:match("^Fountain") then
 				local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
@@ -469,7 +481,14 @@ function Build.build()
 					end
 				end
 				if hi.Y > lo.Y then
-					rpS.FilterDescendantsInstances = { m }
+					local ex = { m }
+					for _, c in capsBuilt do
+						table.insert(ex, c)
+					end
+					rpS.FilterDescendantsInstances = ex
+					local exU = table.clone(walls)
+					table.insert(exU, m)
+					rpU.FilterDescendantsInstances = exU
 					local mid = (lo + hi) / 2
 					local f = workspace:Raycast(Vector3.new(mid.X, lo.Y + 1, mid.Z), Vector3.new(0, -6, 0), rpS)
 					local floorY = f and f.Position.Y or lo.Y
@@ -491,13 +510,13 @@ function Build.build()
 						-- lowest thing above its footprint (centre + 4 corners)
 						local hx, hz = (hi.X - lo.X) / 2 - 0.1, (hi.Z - lo.Z) / 2 - 0.1
 						for _, o in { { 0, 0 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
-							local hu = workspace:Raycast(Vector3.new(mid.X + o[1] * hx, hi.Y + 0.05, mid.Z + o[2] * hz), Vector3.new(0, capTop - hi.Y + 0.5, 0), rpS)
+							local hu = workspace:Raycast(Vector3.new(mid.X + o[1] * hx, hi.Y + 0.05, mid.Z + o[2] * hz), Vector3.new(0, capTop - hi.Y + 0.5, 0), rpU)
 							if hu then
 								capTop = math.min(capTop, hu.Position.Y - 0.1)
 							end
 						end
 						if capTop > hi.Y + 0.05 then
-							boxOver("PerchCap", CFrame.new(mid.X, (hi.Y + capTop) / 2, mid.Z), Vector3.new(hi.X - lo.X, capTop - hi.Y, hi.Z - lo.Z))
+							table.insert(capsBuilt, boxOver("PerchCap", CFrame.new(mid.X, (hi.Y + capTop) / 2, mid.Z), Vector3.new(hi.X - lo.X, capTop - hi.Y, hi.Z - lo.Z)))
 						end
 					end
 				end

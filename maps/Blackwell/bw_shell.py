@@ -127,6 +127,14 @@ def exterior_spans(sd, y0, y1):
 def _in_hall(x, z, y): return -36 < x < 36 and -32 < z < 36 and 0 <= y <= 50
 
 
+def _outer_corner(sd, a, k, ym):
+    """1.0 if span end a (k 0 = start, 1 = end) is an outer corner of the building at height ym (nothing beyond it)"""
+    if abs(a - sd.A[k]) > .01: return 0.0
+    aa = a - 1.5 if k == 0 else a + 1.5; q = sd.line - sd.n * 1.5
+    x, z = (aa, q) if sd.ax == 'x' else (q, aa)
+    return 1.0 if PN.room_at(x, z, ym, skip=sd.r[0]) is None and not (sd.r[0] != 'hall' and _in_hall(x, z, ym)) else 0.0
+
+
 # ------------------------------------------------------------------ one wall side
 def wall_side(P, sd, st, rng, auto_wins, skin_only=False):
     r = sd.r; lo, hi = PN.ybox(r); sloped = isinstance(r[5], tuple)
@@ -157,7 +165,11 @@ def wall_side(P, sd, st, rng, auto_wins, skin_only=False):
             for (b0, b1), spans in ext:                                       # brick skin outside
                 if not (b0 <= y0 + 1e-3 and y1 <= b1 + 1e-3): continue
                 for e0, e1 in spans:
-                    for c0, c1, top in _capped(max(a0, e0), min(a1, e1), caps_s):
+                    s0, s1 = max(a0, e0), min(a1, e1)
+                    if sd.ax == 'x':                          # S/N skin fills the outer corner square (review r9: a 1x1 notch
+                        ym_ = (b0 + b1) / 2                   # up every outer corner, a pocket under the cornice)
+                        s0 -= T * _outer_corner(sd, s0, 0, ym_); s1 += T * _outer_corner(sd, s1, 1, ym_)
+                    for c0, c1, top in _capped(s0, s1, caps_s):
                         if c1 - c0 > .01 and y0 < top - .02: sd.box(P, c0, c1, y0, min(y1, top), -2 * T, -T, BRICK(.5, int(c0 / 7)))
     if not skin_only:
         _inner_layers(P, sd, st, ops, lo, hi, rng)
@@ -321,11 +333,7 @@ def _facade(P, sd, spans, b0, b1, ops, lo, hi, r):
     """outside face (d -2 .. -2.4): stone plinth, string course at the slab, cornice + eaves at the top of the wall,
     stone sills + lintels on the windows"""
     ym = (b0 + b1) / 2
-    def corner(a, k):                                         # span end at an outer corner of the building (open on both sides)
-        if abs(a - sd.A[k]) > .01: return 0.0
-        aa = a - 1.5 if k == 0 else a + 1.5; q = sd.line - sd.n * 1.5
-        x, z = (aa, q) if sd.ax == 'x' else (q, aa)
-        return 1.0 if PN.room_at(x, z, ym, skip=sd.r[0]) is None and not (sd.r[0] != 'hall' and _in_hall(x, z, ym)) else 0.0
+    def corner(a, k): return _outer_corner(sd, a, k, ym)
     # bands wrap outer corners (review r8: the eaves cornice was notched and the string course stopped short at every
     # corner): S/N run over the corner square (T) plus their own depth, W/E stop on the S/N skin's face (a butt joint,
     # no overlap = no coplanar faces); where a span meets a neighbour's wall the bands stop flush (no poke into it)

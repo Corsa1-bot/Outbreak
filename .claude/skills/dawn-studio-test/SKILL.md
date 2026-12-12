@@ -64,7 +64,7 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
    that start its own `y`. Real jumps rise ~4-6 and catch edges ~1.8 below the root: blocked tops need 10+ over the
    nearest standable surface (rails count).
 5. A capture shows a surface you can't name (render-only shells don't answer Studio raycasts): cast the pixel's ray in
-   Blender with tools/review/ray_px.py on the map's .blend.
+   Blender with tools/review/ray_px.py on the map's .blend; a corner that looks notched: tools/review/corner_trace.py.
 
 ## After
 Stop Play, `TestLock` nil, Studio checkout back to `origin/main` after merging. Check `get_console_output` is clean

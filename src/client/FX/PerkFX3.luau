@@ -51,7 +51,7 @@ local T3 = {
 		Lifetime = NumberRange.new(0.3, 0.3), Speed = NumberRange.new(0, 0), Rotation = ANY, ZOffset = 1 }),
 	-- frost pulled IN towards the body (emitted on a ring, flying at the centre)
 	suck = Fx.emitter({ Texture = TEX.glow, LightEmission = 1, LightInfluence = 0, Brightness = 2.4, Color = ColorSequence.new(WHITE, ICE),
-		Size = keys(0, 0.25, 1, 0.05), Squash = NumberSequence.new(2), Orientation = Enum.ParticleOrientation.VelocityParallel,
+		Size = keys(0, 0.25, 1, 0.05), Squash = NumberSequence.new(2), Orientation = Enum.ParticleOrientation.VelocityParallel, Rotation = NumberRange.new(90, 90),
 		Lifetime = NumberRange.new(0.16, 0.2), Speed = NumberRange.new(30, 40), SpreadAngle = Vector2.new(6, 6) }),
 	stormFlare = Fx.emitter({ Texture = TEX.flare, LightEmission = 1, LightInfluence = 0, Brightness = 3,
 		Color = ColorSequence.new(ELEC:Lerp(WHITE, 0.55)), Size = keys(0, 6, 0.2, 18, 1, 3), Transparency = keys(0, 0, 1, 1),
@@ -79,7 +79,7 @@ local T3 = {
 		SpreadAngle = Vector2.new(7, 7), Drag = 1.5, Rotation = NumberRange.new(-20, 20), RotSpeed = NumberRange.new(-40, 40), ZOffset = 0.5 }),
 	hotSparks = Fx.emitter({ Texture = TEX.spark, LightEmission = 1, LightInfluence = 0, Brightness = 3,
 		Color = ColorSequence.new(METAL_HOT, Color3.fromRGB(255, 150, 60)), Size = keys(0, 0.3, 1, 0),
-		Orientation = Enum.ParticleOrientation.VelocityParallel, Lifetime = NumberRange.new(0.25, 0.6), Speed = NumberRange.new(20, 45),
+		Orientation = Enum.ParticleOrientation.VelocityParallel, Rotation = NumberRange.new(90, 90), Lifetime = NumberRange.new(0.25, 0.6), Speed = NumberRange.new(20, 45),
 		SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, -50, 0), Drag = 1.5 }),
 	bigMetal = Fx.emitter({ Texture = TEX.flare, LightEmission = 1, LightInfluence = 0, Brightness = 2.8,
 		Color = ColorSequence.new(METAL_HOT), Size = keys(0, 5, 0.3, 7, 1, 0.5), Transparency = keys(0, 0, 1, 1),

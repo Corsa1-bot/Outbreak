@@ -51,7 +51,7 @@ function Lightning.kit(color: Color3)
 		sparks = Fx.emitter({
 			Texture = "rbxassetid://16171607099", LightEmission = 1, LightInfluence = 0, Brightness = 2,
 			Color = ColorSequence.new(Color3.new(1, 1, 1), color), Size = keys(0, 0.16, 1, 0),
-			Squash = NumberSequence.new(1.6), Orientation = Enum.ParticleOrientation.VelocityParallel,
+			Squash = NumberSequence.new(1.6), Orientation = Enum.ParticleOrientation.VelocityParallel, Rotation = NumberRange.new(90, 90),
 			Lifetime = NumberRange.new(0.3, 0.75), Speed = NumberRange.new(9, 22), SpreadAngle = Vector2.new(180, 180),
 			Acceleration = Vector3.new(0, -46, 0), Drag = 1,
 		}),

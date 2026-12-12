@@ -1,6 +1,7 @@
 -- World/Fountain: running water on the Blackwell garden fountain (user 2026-12-12: "fountain needs running water with
 -- vfx/sfx"; dawn-build R4.1). A gravity fountain, so it runs ALWAYS (no power gate).
---   * jet: a short spray out of the spire tip falling back onto the upper dish (core beam + droplet streaks)
+--   * NO jet at the spire tip (user 2026-12-12: "the little spurt at the very tip going up ... its terrible"): the water
+--     wells out round the spire foot on the top dish (flat rings spreading out, nothing rising) and spills over the rims
 --   * spills: thin curved streams over each dish lip into the tier below (scrolling sheet beams + droplets)
 --   * landings: splash rings, small up-splashes and low mist where each stream hits water
 --   * surfaces: the basin pool + a film on each dish: a see-through grey-blue disc with two ripple textures scrolling
@@ -21,7 +22,7 @@ local Fountain = {}
 local TEX = {
 	ripple = "rbxassetid://89080248556977", -- tools/fx/fountain_tex.py water_ripple.png (caustic cells, tileable)
 	sheet = "rbxassetid://138110851433863", -- water_sheet.png (strands along U, soft sides)
-	streak = "rbxassetid://16171607099", -- vertical needle: droplets with VelocityParallel
+	streak = "rbxassetid://16171607099", -- needle: droplets with VelocityParallel + Rotation 90 (at 0 it draws ACROSS the flight)
 	ring = "rbxassetid://139032865080266", -- perk_shock_ring: soft ragged ring, laid flat = a ripple
 	mist = "rbxassetid://80766095500800", -- Grid2x2 soft puffs (World/Mist)
 	glint = "rbxassetid://10598374841", -- round flare
@@ -42,7 +43,7 @@ local GEO = {
 		{ y0 = 5.64, y1 = 5.78, r = 3.02 }, -- lower dish: from the lip up to just over the stem foot (a bulge at the lip)
 		{ y0 = 8.34, y1 = 8.48, r = 1.72 }, -- upper dish
 	},
-	tip = 10.24,
+	spireR = 0.3, -- the spire foot on the upper dish: the water wells out round it
 	tiers = {
 		-- lip (on FountainTop), landing (radius + height; lower tier lands in the basin = pool.y on Fountain)
 		-- arc = how far the water shoots out off the lip before it bends down (Beam CurveSize0)
@@ -69,10 +70,11 @@ end
 local DROP = Fx.emitter({
 	Texture = TEX.streak,
 	Color = ColorSequence.new(FOAM),
-	Size = seq(0, 0.09, 1, 0.06),
+	Size = seq(0, 0.14, 1, 0.09), -- under ~0.13 a needle vanishes past ~6 studs at night
 	Transparency = seq(0, 0.35, 0.7, 0.5, 1, 1),
 	Lifetime = NumberRange.new(0.4, 0.55),
 	Rate = 4,
+	Rotation = NumberRange.new(90, 90),
 	Speed = NumberRange.new(0.6, 1.3),
 	SpreadAngle = Vector2.new(18, 18),
 	Acceleration = Vector3.new(0, -30, 0),
@@ -82,38 +84,9 @@ local DROP = Fx.emitter({
 	EmissionDirection = Enum.NormalId.Right, -- the lip attachment's X = outward
 })
 
-local JET = Fx.emitter({
-	Texture = TEX.streak,
-	Color = ColorSequence.new(FOAM),
-	Size = seq(0, 0.17, 1, 0.1),
-	Transparency = seq(0, 0.12, 0.75, 0.35, 1, 1),
-	Lifetime = NumberRange.new(0.45, 0.62),
-	Rate = 48,
-	Speed = NumberRange.new(6.5, 8),
-	SpreadAngle = Vector2.new(9, 9),
-	Acceleration = Vector3.new(0, -38, 0),
-	Orientation = Enum.ParticleOrientation.VelocityParallel,
-	LightEmission = 0.3,
-	LightInfluence = 0.6,
-})
 
--- the crown where the jet tops out: drops thrown sideways all round, falling onto the upper dish
-local CROWN = Fx.emitter({
-	Texture = TEX.streak,
-	Color = ColorSequence.new(FOAM),
-	Size = seq(0, 0.15, 1, 0.08),
-	Transparency = seq(0, 0.12, 0.7, 0.4, 1, 1),
-	Lifetime = NumberRange.new(0.4, 0.55),
-	Rate = 42,
-	Speed = NumberRange.new(1.6, 2.6),
-	SpreadAngle = Vector2.new(75, 75), -- round the up axis: a fan of drops all round
-	Acceleration = Vector3.new(0, -28, 0),
-	Orientation = Enum.ParticleOrientation.VelocityParallel,
-	LightEmission = 0.35,
-	LightInfluence = 0.6,
-})
 
--- a soft white burst at the crown and on every landing (foam), short-lived so it never piles into a blob
+-- a soft white burst on every landing (foam), short-lived so it never piles into a blob
 local FOAM_PUFF = Fx.emitter({
 	Texture = TEX.mist,
 	FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2,
@@ -150,8 +123,9 @@ local RING = Fx.emitter({
 local SPLASH = Fx.emitter({
 	Texture = TEX.streak,
 	Color = ColorSequence.new(FOAM),
-	Size = seq(0, 0.09, 1, 0.05),
+	Size = seq(0, 0.13, 1, 0.07),
 	Transparency = seq(0, 0.25, 1, 1),
+	Rotation = NumberRange.new(90, 90),
 	Lifetime = NumberRange.new(0.22, 0.36),
 	Rate = 6,
 	Speed = NumberRange.new(2.4, 3.8),
@@ -168,7 +142,7 @@ local MIST = Fx.emitter({
 	FlipbookMode = Enum.ParticleFlipbookMode.Random,
 	Color = ColorSequence.new(Color3.fromRGB(176, 192, 204)),
 	Size = seq(0, 0.9, 1, 2.2),
-	Transparency = seq(0, 1, 0.3, 0.82, 0.7, 0.87, 1, 1),
+	Transparency = seq(0, 1, 0.3, 0.74, 0.7, 0.8, 1, 1),
 	Lifetime = NumberRange.new(2, 3),
 	Rate = 0.25,
 	Speed = NumberRange.new(0.2, 0.45),
@@ -299,34 +273,18 @@ local function build(base: Model, top: Model)
 		disc(b, "Film" .. i, tcf * CFrame.new(0, (f.y0 + f.y1) / 2, 0), f.r, f.y1 - f.y0, 0.38)
 	end
 
-	-- jet
-	local tip = tcf * CFrame.new(0, GEO.tip - 0.05, 0)
-	local jetHolder = part("Jet", tip, Vector3.new(0.12, 0.05, 0.12), folder)
-	add(b, JET, jetHolder)
-	local j0 = att(jetHolder, tip.Position, Vector3.yAxis, Vector3.xAxis)
-	local apex = tip.Position + Vector3.new(0, 1.05, 0)
-	local j1 = att(jetHolder, apex, Vector3.yAxis, Vector3.xAxis)
-	local crownAt = att(jetHolder, apex, Vector3.yAxis, Vector3.xAxis)
-	add(b, CROWN, crownAt).EmissionDirection = Enum.NormalId.Right -- crownAt's X = up
-	local foam = add(b, FOAM_PUFF, crownAt)
-	foam.EmissionDirection = Enum.NormalId.Right
-	foam.Rate, b.emitters[#b.emitters].rate = 7, 7
-	foam.Size = seq(0, 0.35, 1, 1)
-	local core = Instance.new("Beam")
-	core.Attachment0, core.Attachment1 = j0, j1
-	core.FaceCamera = true
-	core.Texture = TEX.sheet
-	core.TextureMode = Enum.TextureMode.Wrap
-	core.TextureLength = 2.2 -- long: a short repeat squashed the sheet's gaps into rings round the column
-	core.TextureSpeed = -1.2 -- up, away from the spout
-	core.Width0, core.Width1 = 0.34, 0.22
-	core.Segments = 1
-	core.Color = ColorSequence.new(FOAM)
-	core.Transparency = seq(0, 0.05, 0.75, 0.2, 1, 0.85)
-	core.LightEmission = 0.55
-	core.LightInfluence = 0.6
-	core.Parent = jetHolder
-	table.insert(b.beams, core)
+	-- the top dish wells: flat rings spreading out from the spire foot (nothing rises: the tip jet was cut)
+	local upper = GEO.films[2]
+	for i = 1, 4 do
+		local ang = (i - 1) * math.pi / 2 + math.pi / 4
+		local dir = tcf:VectorToWorldSpace(Vector3.new(math.cos(ang), 0, math.sin(ang)))
+		local at = (tcf * CFrame.new(0, upper.y1 + 0.02, 0)).Position + dir * (GEO.spireR + 0.12)
+		local well = att(folder:FindFirstChild("Well") or part("Well", tcf, Vector3.one * 0.2, folder), at, -Vector3.yAxis, dir)
+		local e = add(b, RING, well)
+		e.EmissionDirection = Enum.NormalId.Left -- -X = up: VelocityPerpendicular lays the ring flat
+		e.Size = seq(0, 0.2, 1, 1.1)
+		e.Rate, b.emitters[#b.emitters].rate = 0.9, 0.9
+	end
 
 	-- spills over each lip + landings
 	for ti, tier in GEO.tiers do
@@ -364,6 +322,10 @@ end
 
 local function find(): (Model?, Model?)
 	local map = workspace:FindFirstChild("Map")
+	local level = map and map:FindFirstChild("Level1")
+	if not level or level:GetAttribute("Map") ~= "Blackwell" then
+		return nil, nil -- only Blackwell has it: no whole-map search every 2 s on Last Stop (review nit, ~1 ms a call)
+	end
 	local top = map and map:FindFirstChild("FountainTop", true)
 	local base = top and top.Parent and top.Parent:FindFirstChild("Fountain")
 	if top and top:IsA("Model") and base and base:IsA("Model") then

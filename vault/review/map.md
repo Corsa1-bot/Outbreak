@@ -3,7 +3,7 @@
 A. Placement
 - A1 Nothing floats, nothing sunk: floor items rest ON the floor, lying on a side at believable angles, near where they fell (a shelf, a counter), not scattered randomly.
 - A2 Nothing clips through walls/floors/ceilings; no part of one prop through another (car in a building, plank through a wall, hood through a booth).
-- A3 Wall items flush on the wall (posters, wall-buys, signs, panels), never in a doorway or over a frame.
+- A3 Wall items flush on the wall (posters, wall-buys, signs, panels), never in a doorway or over a frame. Wall trim (dado rail, skirting) is cut behind wall-hugging props; measure against the visible wall mesh, not the collider (Blackwell rail ran 0.21 through the gunsmith pegboard while the collider read flush).
 - A4 Cars, wrecks, barriers grounded: wheels on the ground, no sinking.
 - A5 Window frames fitted: centred on the opening, sill level, planks inside.
 B. Structure
@@ -36,6 +36,7 @@ D. World
 - F9 Invisible colliders: list every CanCollide part with Transparency >= 0.9 in the walked zone (Structure.Colliders, PlayerWalls) and match each to a visible wall/fence; one with nothing visible behind it is a bug.
 - F10 Collider ends: every collider's world AABB stays inside the space it bounds (no shaft wall / ceiling poking into the next room); walk the foot and head of every stair and doorway.
 - F11 Interactive props face the way players arrive (front, screen, prompt toward the entrance).
+- F12 Shared stations (gunsmith bench, box, Vault Cell) are the SAME model on every map: Play both maps, compare (gunsmith: Model "Gunsmith" has attr KitRebuilt, 657 instances + its prompt), back on the wall, front into the room.
 - E1 Wall-buy outlines don't clip into walls, frames or props; readable from the zone entry; eye height.
 
 ## Scripted sweeps (Server, read-only) - run BEFORE any walk

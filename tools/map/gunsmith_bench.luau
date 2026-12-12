@@ -1,3 +1,7 @@
+-- SUPERSEDED 2026-12-11: every map now builds the bench from src/server/Build/GunsmithKit (Build/GunsmithBench; Services/
+-- Gunsmith rebuilds each Model "Gunsmith" at server start). Edit the bench by hand in the DAWN place, then re-run
+-- tools/map/gunsmith_dump.luau + tools/map/gunsmith_diff.luau; never run this file again (it drops every hand edit).
+-- History:
 -- Edit-time builder: the Garage gunsmith bench (replaces Workbench_s2, kept in ServerStorage.PreRemodel.Workbench_s2).
 -- Paste into execute_luau (Edit). Look: refs/bunker-bench/ss2_workbench.webp - warm wood worktop, red work mat, pegboard
 -- back with guns + wrenches, ammo shelf, under-cabinet warm light, parts trays / soldering station / magnifier lamp,

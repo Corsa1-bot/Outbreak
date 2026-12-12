@@ -723,7 +723,7 @@ local function finish()
 	session = {}
 end
 
-function Bench.show(matCF: CFrame)
+function Bench.show(matCF: CFrame, front: Vector3?)
 	if Bench.open or os.clock() - closedAt < 0.6 or player:GetAttribute("CamOverride") or player:GetAttribute("InMenu") then
 		return
 	end
@@ -740,8 +740,9 @@ function Bench.show(matCF: CFrame)
 	end
 	Bench.open = true
 	mat = matCF
-	-- screen up = away from you along the mat's nearest axis (the wall), screen right follows
-	local away = matCF.Position - root.Position
+	-- screen up = toward the wall along the mat's nearest axis, screen right follows. Measured from the bench's front
+	-- (its PromptSpot), not from you: walking up from the side turned the view across the bench (user 2026-12-11)
+	local away = matCF.Position - (if front and (front - matCF.Position).Magnitude > 0.3 then front else root.Position)
 	away = Vector3.new(away.X, 0, away.Z)
 	local best, bestDot = -Vector3.xAxis, -math.huge
 	for _, v in { matCF.XVector, -matCF.XVector, matCF.ZVector, -matCF.ZVector } do
@@ -938,7 +939,7 @@ Net.on("Gunsmith", function(msg)
 	end
 	if msg.open then
 		if typeof(msg.mat) == "CFrame" then
-			Bench.show(msg.mat)
+			Bench.show(msg.mat, if typeof(msg.front) == "Vector3" then msg.front else nil)
 		end
 	elseif msg.ok == false then
 		if msg.text then

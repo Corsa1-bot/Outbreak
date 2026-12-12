@@ -44,6 +44,11 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 - Clean shot: hide ScreenGuis, `BindToRenderStep("ShowCam", 2000, ...)` with a Scriptable CFrame, remove `Arms`
   from the camera, then screen_capture. Re-enabling ALL ScreenGuis shows hidden menus: only re-enable what you hid.
 - Crop/zoom captures with PIL before judging small details.
+- Captures to files (screens/, PR evidence): give each screen_capture a unique capture_id, then
+  `python tools/studio/pull_capture.py <id> screens/<name>.jpg [...]` (reads the image out of the session transcript).
+- Big execute_luau returns (a generated module, a dump) to a file without retyping:
+  `python tools/studio/pull_return.py "<first line of the return>" <out file>` (e.g. tools/map/gunsmith_dump.luau).
+- Bench / prompt counts in Play include the ProximityPrompt the service adds (+1 vs the Edit dump).
 
 ## Measuring (numbers, not vibes)
 - Mouse input leaks into Play: bind `MouseDeltaSensitivity = 0` at Camera-5 before any camera/pitch measurement.

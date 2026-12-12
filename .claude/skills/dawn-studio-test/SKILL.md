@@ -50,6 +50,21 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 - Boss facing: server Heartbeat yaw rate in Anim "Move" while a client MoveTo loop runs you back and forth (WalkSpeed
   18) past him; spikes > 400 deg/s and MoveDirection > 60 deg off you are the numbers.
 - Simulated keys are unreliable (weapon switch didn't register): prefer attrs and remotes.
+- Close Scriptable-camera captures hide the character (LocalTransparencyModifier): set it 0 on every part each frame.
+
+## Perch test (B1e: can a player reach a top that must stay out of reach?)
+1. Edit CFG in tools/review/perch_jump.luau: centre + radius (vertex radius for polygons) + top, or `starts` for a
+   straight edge (start points on the floor 1.3+ out, push direction). Take TestLock, start Play.
+2. Run the file in one Client execute_luau call (it starts a loop: per angle 2.5 deg, push in, then slide sideways).
+3. Hold Space with user_keyboard_input for the whole run (re-press if the hold ends first). Never `h.Jump` (does
+   nothing) or ChangeState(Jumping) (rises ~6 anywhere: false perches).
+4. Read ReplicatedStorage attrs: PerchDone, PerchMaxFeet, PerchMaxGroundFeet, PerchMinDist, PerchBest, PerchDump (last 24
+   frames once feet pass the threshold), PerchTrials (per trial: start floor, max feet, height + name of the surface stood
+   on; skipped starts say nofloor / inside). FAIL if max grounded >= top - 0.3 or a dump exists. Starts on a rail: give
+   that start its own `y`. Real jumps rise ~4-6 and catch edges ~1.8 below the root: blocked tops need 10+ over the
+   nearest standable surface (rails count).
+5. A capture shows a surface you can't name (render-only shells don't answer Studio raycasts): cast the pixel's ray in
+   Blender with tools/review/ray_px.py on the map's .blend; a corner that looks notched: tools/review/corner_trace.py.
 
 ## After
 Stop Play, `TestLock` nil, Studio checkout back to `origin/main` after merging. Check `get_console_output` is clean

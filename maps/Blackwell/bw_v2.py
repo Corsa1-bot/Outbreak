@@ -77,11 +77,11 @@ def portal(W=8.0, Hh=9.5, cap=99.0, seed=0):
     """stone frame round a wing door: plinths, flat pilasters, a lintel with a keystone; a caged lamp sits above"""
     P = Prop('WingPortal_%d' % int(min(cap, 99))); pw = 1.1; top = min(Hh + 1.6, cap - .3)
     for sx in (-1, 1):
-        x = sx * (W / 2 + .4 + pw / 2)
-        _b(P, (pw + .2, 1.0, .7), (x + sx * .1, .5, -.35), STONE(.48, seed))
+        x = sx * (W / 2 + .72 + pw / 2)                         # clear of the shell's door architrave (jamb to W/2 + .7)
+        _b(P, (pw + .1, 1.0, .7), (x + sx * .05, .5, -.35), STONE(.48, seed))
         _b(P, (pw, Hh - 1.0, .5), (x, 1.0 + (Hh - 1.0) / 2, -.25), STONE(.6, seed + 1), .06)
         for y in (3.0, 6.0): _b(P, (pw + .08, .12, .56), (x, y, -.28), STONE(.5))                  # banding
-    _b(P, (W + 2 * (.4 + pw) + .4, top - Hh, .7), (0, Hh + (top - Hh) / 2, -.35), STONE(.62, seed + 2), .06)
+    _b(P, (W + 2 * (.72 + pw) + .3, top - Hh, .7), (0, Hh + (top - Hh) / 2, -.35), STONE(.62, seed + 2), .06)
     _b(P, (1.0, top - Hh + .3, .9), (0, Hh + (top - Hh) / 2 - .1, -.45), STONE(.72))                # keystone
     return P
 
@@ -109,7 +109,7 @@ def portal_items():
         sides, ax = _side_rooms(d)
         a = x if ax == 'x' else z
         for (r, wl) in sides:
-            if r is None or r[0] == 'wstair': continue                  # the west stair's top flight runs up to that wall
+            if r is None: continue
             yy = y - PN.yfloor(r); cap = PN.ybox(r)[1] - y
             if r[0] == 'hall':
                 hw = {'x': ('N' if z > 0 else 'S'), 'z': ('E' if x > 0 else 'W')}[ax]
@@ -147,7 +147,7 @@ def descent_items():
     it.append(hang(Bp.pipe_run(40, 33, 2), (73.8, 13.4, 72), 90))
     for (z, w_) in ((95.0, 'N'),):                                                               # lamp over the foot's door
         it.append(BZ_W(A.work_light(), 'descent', w_, 79.0, 12.0 - BS - 2.0, .02)) if False else None
-    it.append(BZ_W(A.bulkhead(), 'descent', 'W', 90.0, 10.6, .02)); LIGHTS_add(('amber', (73.6, BS + 10.0, 90.0)))
+    it.append(BZ_W(A.bulkhead(), 'descent', 'W', 90.0, 10.6, .2)); LIGHTS_add(('amber', (73.6, BS + 10.0, 90.0)))
     return it
 
 

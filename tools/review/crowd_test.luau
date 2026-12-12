@@ -8,19 +8,31 @@
 -- (workspace DevAI = true adds AIReloc reasons). A solo walker run gives the bare walk time to compare crowd times with.
 -- After: _G.keepAlive = false, workspace DevAI nil, stop Play, TestLock nil.
 
-local PRESET = "Blackwell" -- "Blackwell" | "LastStop"
+local PRESET = "Blackwell" -- "Blackwell" | "BlackwellSeal" | "LastStop"
 local KINDS = { "Walker", "Walker", "Walker", "Runner", "Runner", "Walker" }
 
 local PRESETS = {
-	-- Blackwell (Map 2), coordinates from maps/Blackwell/bw_map.py WALKS. 2026-12-11 baseline (#568): west up 6/6
-	-- (runners ~7 s, walkers ~19 s = solo walk time), west down 6/6 median 7.6 s, descent up 6/6 median 6.8 s, down 6/6 9.1 s.
+	-- Blackwell (Map 2), coordinates from maps/Blackwell/bw_map.py WALKS. 2026-12-11 rework (no Floor 2, west stair gone):
+	-- the kept raised parts (grand stair landing: centre + west flight; theatre gallery: two pit stairs), the collapsed east
+	-- flight (LandingEast: the player stands on the landing right over BrokenStairBlock - nobody may stall under it), the
+	-- grand descent both ways. #568 baseline for the descent: up 6/6 median 6.8 s, down 6/6 9.1 s.
 	Blackwell = {
-		{ name = "WestUp", player = Vector3.new(-55, 17, 44), from = Vector3.new(-43, 1, 37), reached = function(y) return y > 17 end },
-		{ name = "WestDown", player = Vector3.new(-43, 1, 38), from = Vector3.new(-55, 17, 44), reached = function(y) return y < 4.5 end },
+		{ name = "LandingUp", player = Vector3.new(-6, 9, 30), from = Vector3.new(0, 1, -14), reached = function(y) return y > 7 end },
+		{ name = "LandingDown", player = Vector3.new(0, 1, -14), from = Vector3.new(-4, 9, 30), reached = function(y) return y < 4.5 end },
+		{ name = "LandingEast", player = Vector3.new(16, 9, 27.5), from = Vector3.new(18, 1, 2), reached = function(y) return y > 7 end },
+		{ name = "GalleryUp", player = Vector3.new(-30, 17, 66), from = Vector3.new(0, 1, 54), reached = function(y) return y > 15 end },
+		{ name = "GalleryDown", player = Vector3.new(0, 1, 54), from = Vector3.new(-30, 17, 70), reached = function(y) return y < 4.5 end },
 		{ name = "DescentUp", player = Vector3.new(79, 1, 40), from = Vector3.new(79, -17, 88), reached = function(y) return y > 1.5 end },
 		{ name = "DescentDown", player = Vector3.new(79, -17, 88), from = Vector3.new(79, 1, 40), reached = function(y) return y < -13 end },
-		-- grand stair (not here yet): the round-3 review ran 20 to F2 at (30,19,-8), landing stall max 0.00 s; add it once its
-		-- F1 start spot is checked with a raycast
+	},
+	-- Blackwell Sub-Level B seal (Services/Progress): the player held on the Sub-Level B floor under the morgue, the crowd in
+	-- the morgue. Sealed (Admin open does not open zone 9) = 0/6 must get down; after DevSeal "open" they should.
+	-- The SubLevelSeal anchor is in BlackwellHooks since the 2026-12-11 rework (crowd starts east of the Vault Cell plinth).
+	BlackwellSeal = {
+		-- (inside the Sub-Level B box only: a zombie falling out of the world elsewhere passes y -30 too)
+		{ name = "SealDown", player = Vector3.new(-24, -45, 112), from = Vector3.new(8, -17, 64), reached = function(y, p)
+			return y < -30 and y > -50 and math.abs(p.X) < 40 and p.Z > 48 and p.Z < 122
+		end },
 	},
 	-- Last Stop motel west walkway (#568: 10/10, median 5.2-6.0 s, 0 s under the player)
 	LastStop = {
@@ -83,7 +95,7 @@ local function run(T, kinds)
 		for i, z in list do
 			local r = z:FindFirstChild("HumanoidRootPart")
 			if r then
-				if not up[i] and T.reached(r.Position.Y) then up[i] = os.clock() - t0 end
+				if not up[i] and T.reached(r.Position.Y, r.Position) then up[i] = os.clock() - t0 end
 				if up[i] then done += 1 end
 				if not up[i] and last[i] and (r.Position - last[i]).Magnitude < 0.25 then still[i] = (still[i] or 0) + dt else still[i] = 0 end
 				if still[i] > (maxStill[i] or 0) then

@@ -28,7 +28,8 @@ local PAINT = { white = "#d9d9d0", red = "#c98a3c", yellow = "#e0b43a", chalk = 
 local GROUND_SPAWNS = {
 	{ 2, Vector3.new(50, 0, -86) }, { 2, Vector3.new(128, 0, -86) },
 	{ 8, Vector3.new(-28, -18, 60) }, { 8, Vector3.new(28, -18, 92) },
-	{ 9, Vector3.new(-30, -46, 60) }, { 9, Vector3.new(30, -46, 110) },
+	-- 3rd = Via: the zone their way out passes (Sub-Level B only leads up through the morgue): unused until that is open too
+	{ 9, Vector3.new(-30, -46, 60), 8 }, { 9, Vector3.new(30, -46, 110), 8 },
 }
 
 local function part(name, parent, size, cf, props)
@@ -561,6 +562,7 @@ function Build.build()
 		local sp = part("Ground_Z" .. g[1] .. "_" .. math.floor(g[2].X), folders.Spawns, Vector3.one, CFrame.new(at + Vector3.yAxis * 3), GHOST)
 		sp:SetAttribute("Zone", g[1])
 		sp:SetAttribute("Ground", true)
+		sp:SetAttribute("Via", g[3])
 	end
 
 	-- mystery box spots: editable handles in workspace.Map.BoxSpots (Services/Box reads + removes them)

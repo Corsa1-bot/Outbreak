@@ -23,6 +23,16 @@ M.move = {
 	{ "WoodChair_s33", Vector3.new(79.00, 4.32, 28.57), {79.000, 4.318, 28.574, -0.00, 180.00, 0.00}, {83.081, 4.318, 27.363, -0.00, -126.00, 0.00} },
 }
 
+-- single chunks the user moved inside a prop (Alt+click): { prop, chunk, prop pivot near, chunk old, chunk new, size scale? }
+M.chunks = {
+	{ "CardTable_s4", "CardTable_s4_C6", Vector3.new(100.24, 2.7, -15.7), {100.000, 2.525, -16.000, 0, 0, 0}, {100.196, 2.369, -21.139, 0, 0, 0} },
+	{ "Colonnade30", "Colonnade30_C4", Vector3.new(45.8, 5.07, -66.0), {42.250, 12.350, -66.000, 0, -90, 0}, {41.725, 11.449, -66.000, 6, -90, 0}, Vector3.new(1, 1, 9.9 / 8.9) },
+	{ "Colonnade30", "Colonnade30_C5", Vector3.new(45.8, 5.07, -66.0), {42.250, 12.350, -66.000, 0, -90, 0}, {41.708, 11.608, -66.000, 6, -90, 0}, Vector3.new(1, 3.5 / 2.8, 9.9 / 8.9) },
+	{ "Colonnade30", "Colonnade30_C6", Vector3.new(45.8, 5.07, -66.0), {37.800, 13.450, -66.000, 0, -90, 0}, {36.687, 12.025, -66.000, 6, -90, 0} },
+	{ "Colonnade30", "Colonnade30_C7", Vector3.new(45.8, 5.07, -66.0), {42.250, 12.050, -66.000, 0, -90, 0}, {42.201, 11.700, -66.000, 6, -90, 0} },
+	{ "Gazebo", "Gazebo_C1", Vector3.new(112.0, 15.29, -78.0), {112.000, 9.150, -78.000, 0, 0, 0}, {112.000, 8.750, -78.000, 0, 0, 0} },
+}
+
 local function cf(t: { number }): CFrame
 	return CFrame.new(t[1], t[2], t[3]) * CFrame.fromEulerAnglesYXZ(math.rad(t[4]), math.rad(t[5]), math.rad(t[6]))
 end
@@ -58,6 +68,19 @@ function M.apply(root: Instance): (number, { string })
 			n += 1
 		else
 			table.insert(missing, "move " .. row[1])
+		end
+	end
+	for _, row in M.chunks do
+		local m = find(root, row[1], row[3])
+		local c = m and m:FindFirstChild(row[2])
+		if c and c:IsA("BasePart") then
+			c.CFrame = cf(row[5]) * cf(row[4]):Inverse() * c.CFrame
+			if row[6] then
+				c.Size *= row[6]
+			end
+			n += 1
+		else
+			table.insert(missing, "chunk " .. row[2])
 		end
 	end
 	return n, missing

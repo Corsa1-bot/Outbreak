@@ -24,7 +24,7 @@ Read your row in full: build to the same review checklist the reviewer judges by
 | Studio test / measuring / upload | studio | dawn-studio-test | the area's | smoke |
 | Server, data, Robux, net, perf, Luau | code | dawn-ship | feel | - |
 | Zombies, bosses, rounds, spawns, ragdolls | zombies, code | dawn-studio-test (tools/review/crowd_test.luau) | feel | - |
-| Map, props, lighting, colliders, bunker | map, studio (+ map-building.md, preship.md, building.md) | roblox-map-builder, dawn-map-feature, dawn-map-rebuild | map | bunker |
+| Map, props, lighting, colliders, bunker, stations | map, studio (+ map-building.md, preship.md) | dawn-build (rules.md first; models via roblox-map-builder) | map | bunker |
 | Gun / attachment / optic model or fit | weapons, viewmodel, studio | dawn-design-part, dawn-attachment-check (new guns: gun-designer) | weapons | gunsmith |
 | Reloads, arms, viewmodel, melee, poses | viewmodel, melee, studio | dawn-studio-test (tools/anim gates) | anim | anim-lab |
 | Camera, movement, abilities | camera, code | dawn-studio-test | feel | - |

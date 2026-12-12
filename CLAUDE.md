@@ -8,7 +8,7 @@
 - `vault/MEMORY.md` indexes the build vault. Read `vault/rules.md` before your first task, then ONLY the topic file the task needs.
 - When you learn a lesson or the user decides something, add one terse line to the right vault file (UI ideas → `vault/ui.md` ideas log, decisions → `vault/game.md`, new asset ids → `assets/ids.md`). Commit it with your branch.
 
-- Maps: build with the Blender skill `roblox-map-builder` (installed locally, never copy its files into this repo); Outbreak rules in `vault/map-building.md`.
+- Every map / prop / station build or fix follows the ONE building skill `.claude/skills/dawn-build` (think-sheet, rules.md, recipes, gates); it models with the Blender skill `roblox-map-builder` (installed locally, never copy its files into this repo); Outbreak map rules in `vault/map-building.md`.
 - Map builds pass the pre-ship gate (`vault/preship.md`) before any upload or Play review; fix findings by class, map-wide.
 - Map/visual work is done only after the `playtest-reviewer` agent PASSes it in Play (numbers first, then first-person captures of the changed area; `vault/review.md`). Add each new user complaint to `vault/review/log.md` + the matching checklist.
 

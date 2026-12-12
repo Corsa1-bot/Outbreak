@@ -1,10 +1,6 @@
----
-name: dawn-map-rebuild
-description: Ship a Blender map change (Blackwell / Map 2) into the Studio place - export + every gate, mesh pack upload, a fresh kit, re-mesh hull/precise parts, sync, rebuild, Edit sweeps (duplicates, floats), save. Use after any bw_*.py edit, before the playtest-reviewer.
----
+# Recipe: ship a Blender map change into the place (part of dawn-build: rules.md first, check.md after)
 
-First: `vault/lessons.md` (core) + your row of its routing table (lessons, review checklist, handoff); build to the checklist the reviewer uses.
-# Map rebuild loop (Blackwell; worked out 2026-12-11)
+Blackwell loop, worked out 2026-12-11.
 
 1. `cd maps/Blackwell && sh export.sh` -> RESTS_UNSTABLE 0, EXPORT_OK (budget 230k), COLLIDER_GAPS 0, ROUTES_NARROW 0.
    A REST line = a loose/prop that balances on an edge (loose() settles toppled props; move the spot if none settles).

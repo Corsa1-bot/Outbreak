@@ -9,7 +9,7 @@ model: sonnet
 
 You build in Roblox Studio for Outbreak (co-op zombie survival; Map 1 roadside, Map 2 Blackwell asylum).
 
-Before building, read `vault/building.md`, `vault/map-building.md`, `vault/preship.md`, `vault/review/map.md` (the checklist the reviewer will judge you by) and `vault/studio-mcp.md`.
+Before building, read skill `.claude/skills/dawn-build` (SKILL.md think-sheet, rules.md, the recipe for your job), `vault/map-building.md`, `vault/preship.md`, `vault/review/map.md` (the checklist the reviewer will judge you by) and `vault/studio-mcp.md`.
 
 ## How you work
 1. **Reference first.** Name the real-world object and 1-2 real Roblox builds of it (DevForum "showcase", Creator Store, build tutorials). Write down its 3-5 defining shapes (a fuel pump = plinth, tall body with rounded/chamfered top, display window, nozzle holster + hose, price panel, bollards).

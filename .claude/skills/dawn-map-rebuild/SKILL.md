@@ -28,6 +28,8 @@ description: Ship a Blender map change (Blackwell / Map 2) into the Studio place
    - Coincident duplicates: MeshId + CFrame key over visible parts -> 0.
    - Floats: lowest part-box corners per floor prop, raycast down excluding the model -> 0 over 0.15. Model:GetBoundingBox
      lies for these kits; use part corners.
+   - Thin phantom collision: prop MeshParts under 0.01 thick, non-Box fidelity, still colliding/queryable -> 0 (the
+     build ghosts them; tools/review/sweep.luau check 0 'thin').
    - Then save_place, then the playtest-reviewer.
 - Signs: a stencil's arrow is read by someone FACING the wall. In Roblox, facing -x, your right is -z; facing +z, your
   right is -x. Check it in a capture.

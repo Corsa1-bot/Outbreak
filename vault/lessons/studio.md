@@ -25,4 +25,4 @@
 - Open Cloud uploads need the file's folder approved in Assistant Settings -> MCP Permissions, per folder (a worktree's tools/vo/out was refused). Ship with Id = 0 and hand the user the path.
 - upload_image 2 at a time (a 10-image batch timed out and dropped the Studio connection).
 - Game title = the root place's displayName (PATCH universes/{u}/places/{p}?updateMask=displayName); the universe displayName PATCH is ignored.
-- The Jumping state is disabled on our character: force test jumps with Humanoid:ChangeState(Jumping); close Scriptable-camera captures hide the character (LocalTransparencyModifier), so force 0 each frame.
+- Test jumps: never ChangeState(Jumping) (rises ~6, false perches) or h.Jump (does nothing here): real Space presses (user_keyboard_input, held) while a client loop MoveTo's and records max feet / max grounded feet / min distance in ReplicatedStorage attrs; start rim tests 1.3+ outside any collider. Close Scriptable-camera captures hide the character (LocalTransparencyModifier): force 0 each frame.

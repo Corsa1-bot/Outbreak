@@ -241,6 +241,16 @@ function Build.build()
 	local root = Setup.Build(kit, folders.Structure)
 	root.Name = "Blackwell"
 	local polished = Polish.apply(root)
+	-- prop MeshParts thinner than 0.01 (decorative caps, flat faces) with Hull/Precise collision get phantom collision up
+	-- to metres off the mesh (r5: a hedge cap made a 44-stud invisible ledge at y 9.05, card tables a ledge at 10-11). Each
+	-- prop's solid pieces collide; the caps go ghost. Box-fidelity caps keep their exact bounds (pew seats, fence caps).
+	-- Statics (floors, roofs, slabs) keep theirs: they are the walking surfaces. Gate: tools/review/sweep.luau 'thin'.
+	for _, p in root:GetDescendants() do
+		if p:IsA("MeshPart") and p.CollisionFidelity ~= Enum.CollisionFidelity.Box and not p:FindFirstAncestor("Static")
+			and math.min(p.Size.X, p.Size.Y, p.Size.Z) < 0.01 then
+			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+		end
+	end
 	level.Parent = map -- in the workspace now: the floor / clear-spot raycasts below only see parented parts
 	-- the hall's own wooden leaves stood closed behind every bought door and in open doorways (review 2026-12-11):
 	-- only the boarded front door keeps them

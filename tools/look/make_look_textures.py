@@ -67,15 +67,16 @@ def grime(seed, n=N):
 def wood():
     y = np.arange(N)[:, None] / N
     tone = spectral(N, 2.4, 13, ax=3.0)                           # board-to-board tone drift
-    warp = spectral(N, 2.2, 11, ax=5.0, ay=1.0)                   # slow, long sweeps of the grain (stretched along x)
+    warp = spectral(N, 1.5, 11, ax=14.0, ay=1.0)                  # varies across the grain, slowly along it: uneven ring spacing
     streak = spectral(N, .9, 12, ax=24.0, ay=1.0)                 # fine straight fibres along x
-    rings = .5 + .5 * np.sin(2 * np.pi * (y * 16 + warp * 3.5 + .8 * tone))   # 18 growth bands per tile (integer: periodic)
+    rings = .5 + .5 * np.sin(2 * np.pi * (y * 24 + warp * 9.0 + .6 * tone))   # 24 bands, unevenly spaced, near-straight   # 18 growth bands per tile (integer: periodic)
     rings = rings ** 4                                            # thin dark late-wood lines
     g = grime(14) * .6
-    v = .80 - .12 * rings + .16 * (streak - .5) + .08 * (tone - .5) - .18 * g
+    seam = (np.abs(((y * 4) % 1)) < .004).astype(float)            # 4 boards per tile: a thin dark joint
+    v = .80 - .10 * rings + .16 * (streak - .5) + .10 * (tone - .5) - .18 * g - .35 * seam
     save('wood_color', rgb(np.clip(v, 0, 1), (1.0, .96, .9)))
-    h = .55 * (1 - rings) + .45 * streak
-    save('wood_normal', normal_from_height(h, 3.0))
+    h = .45 * (1 - rings) + .55 * streak - 1.5 * blur(seam, 1)
+    save('wood_normal', normal_from_height(h, 2.2))
     save('wood_rough', np.clip(.66 + .10 * rings + .16 * g - .06 * streak, 0, 1), 512)
 
 
@@ -86,11 +87,11 @@ def wallpaper():
     fibre = spectral(N, .9, 21)
     fade = spectral(N, 2.0, 22)
     stain = spectral(N, 2.6, 23)
-    ring = np.clip(1 - np.abs(stain - .7) * 30, 0, 1) * .4         # the dark tide mark round a water stain
+    ring = np.clip(1 - np.abs(stain - .7) * 30, 0, 1) * .55         # the dark tide mark round a water stain
     wet = np.clip((stain - .7) * 4, 0, 1)
     mould = np.clip((spectral(N, .6, 24) - .8) * 6, 0, 1) * np.clip((fade - .4) * 3, 0, 1)
     seam = (np.abs(((x * 2) % 1) - .0) < .002).astype(float)       # paper strip seams every half tile
-    v = .86 - .05 * bands - .06 * pin + .05 * (fibre - .5) + .08 * (fade - .5) - .14 * ring - .07 * wet - .22 * mould - .10 * seam
+    v = .86 - .10 * bands - .12 * pin + .05 * (fibre - .5) + .08 * (fade - .5) - .14 * ring - .07 * wet - .22 * mould - .10 * seam
     save('wallpaper_color', rgb(np.clip(v, 0, 1), (1.0, .98, .93)))
     save('wallpaper_normal', normal_from_height(.6 * fibre + .4 * blur(seam, 2) * -1 + .3 * pin, 1.2))
     save('wallpaper_rough', np.clip(.86 - .08 * wet + .04 * fibre, 0, 1), 512)

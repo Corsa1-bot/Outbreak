@@ -17,8 +17,8 @@ end
 
 -- image ids (decal -> image resolved in Studio; decal ids in assets/ids.md)
 local SETS = {
-	wood = { color = 85787025912029, normal = 110922138124558, rough = 72682942650866 },
-	wallpaper = { color = 88138604180057, normal = 103738300224734, rough = 94903882310562 },
+	wood = { color = 90301318259081, normal = 121503322064377, rough = 84997519615251 },
+	wallpaper = { color = 123345387987555, normal = 103738300224734, rough = 94903882310562 },
 	paintmetal = { color = 101005802088276, normal = 113501840930070, rough = 102789778706927, metal = 86969297984246 },
 	brass = { color = 93116752580054, normal = 117569722296368, rough = 85615110552872, metal = 132434290705258 },
 	leather = { color = 117236296013766, normal = 106483734271353, rough = 125520712165620 },
@@ -93,13 +93,13 @@ end
 local BRASS = Color3.new(0.55, 0.44, 0.23)
 
 -- moonlight through the office's south window (x -49, z 36, sill y 19.5, head 27): a shadow-casting spot outside the
--- glass so the glazing bars throw shadows, and a faint camera-facing shaft from the glass to the floor pool
+-- glass so the glazing bars throw shadows, and a faint camera-facing shaft from the glass to the floor pool (~(-39, 16, 46))
 local function moon(folder: Instance)
 	local glass = Vector3.new(-49, 23.25, 36)
-	local src = Vector3.new(-49, 28.6, 34.0)
+	local src = Vector3.new(-52, 25.5, 33.0) -- a low moon from the south-west: the shaft crosses the room toward the doorway
 	local holder = part(folder, "LookMoon", Vector3.new(0.4, 0.4, 0.4), CFrame.lookAt(src, glass), { Transparency = 1, CastShadow = false })
 	local l = Instance.new("SpotLight")
-	l.Face, l.Angle, l.Range, l.Brightness = Enum.NormalId.Front, 48, 26, 1.6
+	l.Face, l.Angle, l.Range, l.Brightness = Enum.NormalId.Front, 40, 30, 1.6
 	l.Color, l.Shadows = Color3.fromRGB(168, 188, 226), true
 	l.Parent = holder
 	local floorHit = src + (glass - src) * ((src.Y - 16.05) / (src.Y - glass.Y))
@@ -113,7 +113,7 @@ local function moon(folder: Instance)
 	b.Width0, b.Width1, b.FaceCamera = 4.2, 5.4, true
 	b.LightEmission, b.LightInfluence, b.Brightness = 1, 0, 1
 	b.Color = ColorSequence.new(Color3.fromRGB(150, 172, 212))
-	b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(0.75, 0.88), NumberSequenceKeypoint.new(1, 1) })
+	b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.8, 0.86), NumberSequenceKeypoint.new(1, 1) })
 	b.Segments = 1
 	b.Parent = holder
 end

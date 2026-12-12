@@ -98,7 +98,7 @@ Look.LIGHTS = {
 	ScreenGlow = { 0.6, 16 },
 	ConcessionLamp = { 0.5, 12 },
 	-- Blackwell Warden's office look pilot (Build/LookPilot): moonlight through the window + the banker's lamp pool
-	LookMoon = { 1.6, 26 },
+	LookMoon = { 1.6, 30 },
 	LookDeskLamp = { 2, 10 },
 }
 Look.DEFAULT_LIGHT = { 0.8, 8, 16 } -- max brightness, min range, max range

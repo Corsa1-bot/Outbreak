@@ -11,7 +11,9 @@ description: Ship a Blender map change (Blackwell / Map 2) into the Studio place
    `blender -b maps/Blackwell/bw_map.blend --python maps/_gate/preship.py -- --config maps/Blackwell/preship.json` -> PRESHIP_OK.
    It includes 'zfight' (must be 0): the build already auto-nudges coplanar faces (`ZFIGHT_NUDGED n LEFT 0` in the build log, moves in previews/zfight_moves.json). LEFT > 0 or a zfight hit = a stack the nudge can't separate within .2: space it in the prop script (e.g. desk papers .045 apart). `ZF_OFF=1` builds without the nudge to measure.
 4. `cp roblox/BlackwellSetup.lua ../../src/server/Build/BlackwellSetup.luau; python hooks_lua.py`.
-5. Mesh changed (any new/changed kit mesh; rows-only moves skip to 7):
+5. Mesh changed (any new/changed kit mesh; rows-only moves skip to 7). The z-fight nudge edits kit meshes, so even a
+   prop move can change them: re-run pack_upload and compare the .glb md5s with the last upload (the writer is
+   deterministic); upload whenever they differ.
    - `blender -b --factory-startup --python pack_upload.py` -> `out/upload/BlackwellPack0/1.glb`.
    - The upload folder must be approved in Assistant Settings -> MCP Permissions: a worktree's `out/upload` is a NEW
      folder, so ask the user to approve it before the run (never copy the packs into an approved folder).

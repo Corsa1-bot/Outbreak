@@ -3,7 +3,8 @@
 --   Fuses: each match picks Config.Fuses of the FuseSpot_<n> anchors (kind "fuse", attrs { Zone }), one per zone where
 --     it can, and lays a ceramic fuse on the floor there (prompt Kind "Fuse", "PICK UP FUSE"). A pickup bumps workspace
 --     attr FusesFound (FuseBy = who; client World/Progress toasts it). The power prompt carries FusesNeed and shows
---     "FUSES n/3" until they are all in (Unlocks.gate refuses meanwhile), then "TURN ON POWER" = the usual power flow.
+--     "NEEDS FUSES n/3" / "GENERATOR OFF" until they are all in (Unlocks.gate refuses meanwhile), then "TURN ON POWER" =
+--     the usual power flow at the shared power box (Build/PowerBox, Last Stop's box on the generator hall wall).
 --   Power doors: a door anchor with attrs Kind = "power" (the Warden's office) gets NeedsPower on its Buy_<name>
 --     buyable: "NEEDS POWER" until workspace Power, then it opens like any door (free, or at its Cost).
 --   Sub-Level B: zone Config.SealZone is locked (never bought, /open skips it). The SubLevelSeal anchor (kind "seal",
@@ -105,7 +106,9 @@ local function powerPrompt(): ProximityPrompt?
 	return nil
 end
 
--- the generator's prompt: FUSES n/3 until they're all in
+-- the power box's prompt (Build/PowerBox, Last Stop's box): locked while the generator lacks fuses - "NEEDS FUSES n/3"
+-- over "GENERATOR OFF" (the info line is the prompt's ObjectText; set before the Label, whose change redraws it) -
+-- then Last Stop's plain "TURN ON POWER"
 local function refreshGenerator()
 	local prompt = powerPrompt()
 	if not prompt then
@@ -114,7 +117,9 @@ local function refreshGenerator()
 	local found = workspace:GetAttribute("FusesFound") or 0
 	prompt:SetAttribute("FusesNeed", if need > 0 then need else nil)
 	workspace:SetAttribute("FusesNeed", if need > 0 then need else nil) -- (client toast: n/need)
-	prompt:SetAttribute("Label", if found < need then ("FUSES %d/%d"):format(found, need) else "TURN ON POWER")
+	local locked = found < need
+	prompt.ObjectText = if locked then "GENERATOR OFF" else ""
+	prompt:SetAttribute("Label", if locked then ("NEEDS FUSES %d/%d"):format(found, need) else "TURN ON POWER")
 end
 
 -- the floor (or shelf) under an anchor point

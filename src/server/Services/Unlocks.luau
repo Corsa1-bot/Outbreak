@@ -9,6 +9,7 @@ local Windows = require(script.Parent.Windows)
 local WindowConfig = require(game:GetService("ReplicatedStorage").Shared.Config.Windows)
 local DevPrompt = require(script.Parent.DevPrompt)
 local Survivors = require(script.Parent.Survivors)
+local PowerBox = require(script.Parent.Parent.Build.PowerBox)
 
 local rng = Random.new()
 
@@ -308,6 +309,14 @@ end
 
 function Unlocks.start()
 	level = workspace.Map.Level1
+	-- the shared power box (Build/PowerBox): rebuilt from the kit in the background (the meshes are fetched); a failed
+	-- build keeps the place's box. The lever and prompt are found by name, so nothing below waits for it.
+	task.spawn(function()
+		local ok, err = pcall(PowerBox.refresh, level.Structure)
+		if not ok then
+			warn("[Unlocks] power box kit rebuild failed, keeping the place box:", err)
+		end
+	end)
 	for _, b in level.Buyables:GetChildren() do
 		local target = b:GetAttribute("Target") and level.Structure:FindFirstChild(b:GetAttribute("Target"))
 		if target then

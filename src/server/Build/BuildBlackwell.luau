@@ -14,6 +14,7 @@ local Setup = require((Here :: any).BlackwellSetup:Clone())
 local Hooks = require((Here :: any).BlackwellHooks:Clone())
 local Polish = require((Here :: any).BlackwellPolish:Clone())
 local GunsmithBench = require((Here :: any).GunsmithBench:Clone())
+local PowerBox = require((Here :: any).PowerBox:Clone())
 local Graffiti = require(ReplicatedStorage.Shared.Modules.Graffiti)
 
 local SILL, TOP = 3, 9
@@ -620,11 +621,15 @@ function Build.build()
 	end
 	handles.Parent = map
 
-	-- power: the generator in the basement generator hall
-	local gen = markers.Generator
-	if gen then
-		local sw = part("PowerSwitch", folders.Buyables, Vector3.new(1.5, 2.5, 1), gen.cf + Vector3.new(0, 4, 0), GHOST)
-		prompt(sw, { Kind = "Power", Cost = 0, Label = "TURN ON POWER" }, 8)
+	-- power: Last Stop's power box from the kit (Build/PowerBox; Services/Unlocks rebuilds it at start too) on the
+	-- generator hall's east wall, under the POWER graffiti. The hook is the box frame: back-centre on the visible wall
+	-- face at floor height, LookVector into the hall. Its prompt is Last Stop's (PowerSwitch, Kind "Power"); Services/
+	-- Progress locks it until the generator has its fuses. The generator prop itself has no prompt.
+	local pb = markers.PowerBox
+	if pb then
+		PowerBox.place(pb.cf, folders.Structure)
+		local cf, size, reach = PowerBox.spot(pb.cf)
+		prompt(part("PowerSwitch", folders.Buyables, size, cf, GHOST), { Kind = "Power", Cost = 0, Label = "TURN ON POWER" }, reach)
 	end
 	-- gunsmith bench: the Last Stop bench from the kit (Build/GunsmithBench; Services/Gunsmith rebuilds it at start too).
 	-- The hook is the bench frame: back-centre on the floor, LookVector (front) into the room.

@@ -45,3 +45,15 @@ Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.
 - Show the user ONE phase capture before polishing the rest (screenshot-first rule).
 - Variants: capture each at the climax from the same camera (review V9).
 - playtest-reviewer with review/vfx.md (+ the area's list) until PASS.
+
+## Looping ambient prop effects (fountain, fire, steam; worked example World/Fountain)
+- No timeline: one persistent build per map, found by model name (gate on Level1 attr Map, re-find after a rebuild).
+- Measure the prop first: Edit execute_luau, `AssetService:CreateEditableMeshAsync(Content.fromUri(MeshId))`, scale
+  verts by Size / raw extent (guard flat meshes: extent 0 -> NaN), bucket by height -> radius = lips, rims, floor.
+  Store them as offsets from the model pivot so a rebuild that keeps the prop keeps the effect on it.
+- Cull in tiers on a 0.25 s tick: per-frame work (texture scroll) < 80, particles < 90, beams < 160; rates x
+  Quality.scale(); the Particles setting turns particles off. A positional loop: Sfx.loop on a part +
+  RollOffMode InverseTapered (silent at Config Far), started/stopped with hysteresis (55 / 65).
+- Numbers: a tools/review/<effect>_check.luau harness (camera sweep -> counts per distance), then eye-height
+  captures at ~6 and ~20 studs.
+

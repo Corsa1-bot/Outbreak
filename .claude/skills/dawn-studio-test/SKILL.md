@@ -24,7 +24,7 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 - Hooks (client attrs): `DevAbility`, `DevShot`, `DevSlash`, `SkinPreview`; Admin remote `("give"|"skin"|"credits", arg)`.
 - Blackwell progression (Services/Progress, workspace attrs, Studio only): `DevFuse = "spawn"` (new picks, FusesFound 0) |
   `"collect"` (player 1 picks up the next fuse, the real path) | `"reset"` (fuses gone, count 0, power off); `DevSeal = "open"`
-  | `"reset"`. Read `FuseSpots`, `FusesFound`, `FusesNeed`, `SealOpen`; the power prompt Label (FUSES n/3), Buy_<door> Label
+  | `"reset"`. Read `FuseSpots`, `FusesFound`, `FusesNeed`, `SealOpen`; the power prompt Label (NEEDS FUSES n/3, ObjectText GENERATOR OFF), Buy_<door> Label
   (NEEDS POWER). Press things with `DevPrompt = "PowerSwitch"` / `"Buy_<door>"` / `"PromptAnchor"` (Vault Cell).
   Anchors not in the map yet: in Play, BEFORE joining (or then DevFuse spawn / DevSeal reset), put Parts in a Folder
   `workspace.DevAnchors` named like the hooks: `FuseSpot_<n>` (attr Zone), `SubLevelSeal` (Size = the opening, bottom on

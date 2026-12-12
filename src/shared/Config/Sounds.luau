@@ -379,6 +379,9 @@ return {
 	MetalCreak = { Ids = { 9126282474, 9116637654, 9116604303 }, Volume = 0.25, Pitch = 0.9, Vary = 0.08, VolVary = 0.2, Near = 10, Far = 90, Group = "Ambience" },
 	FireCrackle = { Ids = { 9112780193, 9112780438, 9112780212 }, Volume = 0.4, Loop = true, Far = 35, Group = "Ambience" },
 	FluorescentHum = { Ids = { 9116269079, 9116270244 }, Volume = 0.16, Loop = true, Far = 24, Group = "Ambience" },
+	-- Blackwell garden fountain (World/Fountain, user 2026-12-12 "fountain needs running water with vfx/sfx"): a steady
+	-- splashing loop from the basin, positional (InverseTapered in the module), silent past Far
+	FountainLoop = { Id = 9120557412, Volume = 0.45, Loop = true, Far = 42, Group = "Ambience" }, -- PSE Water Fountain 1 (Huntington Park, light spray): envelope steady, cv 0.11, no dips
 	FridgeHum = { Id = 9116269079, Volume = 0.18, Pitch = 0.6, Loop = true, Group = "Ambience" },
 	NeonBuzz = { Id = 9113284254, Volume = 0.2, Loop = true, Group = "Ambience" },
 	DistantGroan = { Id = 9114628818, Volume = 0.35, Pitch = 0.7, Vary = 0.1, Group = "Ambience" },

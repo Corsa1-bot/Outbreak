@@ -18,7 +18,10 @@ Place Blackwell (101407940904614), packs rework d (asset_ids.json), progression 
   benches under boss width, hatch edge slits, orange-red spray) -> R2 FAIL (heap core flank, fountain dishes a perch,
   barricade bricks striped) -> R3 FAIL (heap core face on the SW flank; render-only fountain dishes let players stand
   inside them) -> R4 FAIL (core face behind the fallen slab; arms swung into the dishes round an r 3.5 column) -> R5:
-  core top lowered + 3 lumps, FountainCore fills the basin (r 5.9, y 0.36-10).
+  core top lowered + 3 lumps, FountainCore fills the basin -> R5 FAIL (phantom Hull collision on 0.001-thick prop caps:
+  hedge ledge y 9.05, card tables) -> build ghosts them, sweep 'thin' = 0 -> R6 FAIL (real wall-side jumps ~6 + 1.8 edge
+  catch reached the round core's top from the octagon's corner pockets) -> octagonal core to y 14.5, perch_jump tool, R7
+  re-checks every blocked top under 8 over its standable surface with real jumps.
 - Patient files: FileSpot_1..7 anchors (kind "file", attrs Zone) are emitted, but no code spawns files yet (neither main
   nor lead/bw-progress consumes kind "file"): the hooks wait for the file feature.
 - Other branch (Services/Progress): the slab's DiamondPlate doesn't show (reads plain olive), its pull handle reads as an

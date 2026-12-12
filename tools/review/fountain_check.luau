@@ -2,8 +2,8 @@
 -- Scriptable capture camera bound that reads _G.__camcf (skill dawn-studio-test "Camera + captures"). It moves the
 -- camera out along +X from the basin centre, logs what is live at each distance, then puts the camera back at the
 -- 6-stud garden-path view. Read the result with: game.ReplicatedStorage:GetAttribute("FountainCheck")
--- Expected (2026-12-12): <= 55 studs: emit 107, beams 21, sound playing; 75: sound off; 120: emit 0, beams 21;
--- 200: everything off. live~ (sum Rate x mean Lifetime) ~200 at Quality 1, lights 0.
+-- Expected (2026-12-12, no tip jet): <= 55 studs: emit 108, beams 20, sound playing; 75: sound off; 120: emit 0,
+-- beams 20; 200: everything off. live~ (sum Rate x mean Lifetime) ~165 at Quality 1, lights 0.
 local RS = game:GetService("ReplicatedStorage")
 RS:SetAttribute("FountainCheck", "")
 task.spawn(function()

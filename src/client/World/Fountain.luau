@@ -249,7 +249,7 @@ local function stream(b, holder: Instance, from: Vector3, to: Vector3, out: Vect
 	beam.CurveSize1 = (from.Y - to.Y) * 0.55 -- ... and bends down onto the water
 	beam.Segments = 10
 	beam.Color = ColorSequence.new(WATER)
-	beam.Transparency = seq(0, 0.3, 0.6, 0.4, 0.9, 0.6, 1, 0.85)
+	beam.Transparency = seq(0, 0.3, 0.6, 0.4, 0.9, 0.45, 1, 0.6) -- the stream reaches the water (review R2)
 	beam.LightEmission = 0.25
 	beam.LightInfluence = 0.65
 	beam.Parent = holder
@@ -278,12 +278,12 @@ local function build(base: Model, top: Model)
 	for i = 1, 4 do
 		local ang = (i - 1) * math.pi / 2 + math.pi / 4
 		local dir = tcf:VectorToWorldSpace(Vector3.new(math.cos(ang), 0, math.sin(ang)))
-		local at = (tcf * CFrame.new(0, upper.y1 + 0.02, 0)).Position + dir * (GEO.spireR + 0.12)
+		local at = (tcf * CFrame.new(0, upper.y1 + 0.02, 0)).Position + dir * (GEO.spireR + 0.25) -- 0.55 out from the centre
 		local well = att(folder:FindFirstChild("Well") or part("Well", tcf, Vector3.one * 0.2, folder), at, -Vector3.yAxis, dir)
 		local e = add(b, RING, well)
 		e.EmissionDirection = Enum.NormalId.Left -- -X = up: VelocityPerpendicular lays the ring flat
 		e.Size = seq(0, 0.2, 1, 1.1)
-		e.Rate, b.emitters[#b.emitters].rate = 0.9, 0.9
+		e.Rate, b.emitters[#b.emitters].rate = 2, 2
 	end
 
 	-- spills over each lip + landings

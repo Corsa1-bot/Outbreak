@@ -18,7 +18,7 @@ end
 -- image ids (decal -> image resolved in Studio; decal ids in assets/ids.md)
 local SETS = {
 	wood = { color = 90301318259081, normal = 121503322064377, rough = 84997519615251 },
-	wallpaper = { color = 123345387987555, normal = 103738300224734, rough = 94903882310562 },
+	wallpaper = { color = 70714471353585, normal = 129085901309375, rough = 93973983971557 }, -- v4 (jittered re-upload: the v1-v3 pixel hashes never rendered on surfaces)
 	paintmetal = { color = 101005802088276, normal = 113501840930070, rough = 102789778706927, metal = 86969297984246 },
 	brass = { color = 93116752580054, normal = 117569722296368, rough = 85615110552872, metal = 132434290705258 },
 	leather = { color = 117236296013766, normal = 106483734271353, rough = 125520712165620 },
@@ -118,13 +118,13 @@ local function moon(folder: Instance)
 	b.Parent = holder
 end
 
--- a banker's lamp on the Warden's desk (desk top y 18.94, back corner by his chair): brass foot + stem, muted green
+-- a banker's lamp on the Warden's desk (desk top y 18.94 (Desk_s41 spans x -53.1..-46.9, z 40.45..43.55), back-left corner): brass foot + stem, muted green
 -- glass shade, a warm shadow-casting pool on the blotter
 local function deskLamp(folder: Instance)
 	local lamp = Instance.new("Model")
 	lamp.Name = "LookDeskLampProp"
 	lamp.Parent = folder
-	local at = Vector3.new(-51.0, 18.94, 44.4)
+	local at = Vector3.new(-52.3, 18.94, 42.9)
 	local up = CFrame.Angles(0, 0, math.rad(90)) -- cylinder axis (X) -> up
 	local brass = { Material = Enum.Material.Metal, MaterialVariant = "BW_Brass", Color = BRASS }
 	part(lamp, "Foot", Vector3.new(0.08, 0.72, 0.72), CFrame.new(at + Vector3.new(0, 0.04, 0)) * up, brass).Shape = Enum.PartType.Cylinder

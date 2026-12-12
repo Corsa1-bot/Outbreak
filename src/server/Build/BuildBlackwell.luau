@@ -422,11 +422,15 @@ function Build.build()
 	-- the collapsed east flight (user 2026-12-11: no upper floor): one box over the hanging flight + the heap under it,
 	-- floor to above the slab, x 10..22, z 14..23. Players can't climb the wreck and zombies can't crowd under it.
 	boxOver("BrokenStairBlock", CFrame.new(16, 12, 18.5), Vector3.new(12, 24, 9))
-	-- the garden fountain's pedestal + dishes are render-only (their tops were perches, review 2026-12-11): one invisible
-	-- column filling the basin (r 5.9, its inner wall), basin floor (y 0.36) to y 10 (over the 9.95 finial): nobody steps
-	-- in, so no limb reaches the 3.0 dishes (r4: arms swung 0.71 into them round an r 3.5 column) and its top is out of reach
-	part("FountainCore", under, Vector3.new(9.64, 11.8, 11.8), CFrame.new(88, 5.18, -64) * CFrame.Angles(0, 0, math.rad(90)),
-		{ Shape = Enum.PartType.Cylinder, Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
+	-- the garden fountain's pedestal + dishes are render-only (their tops were perches, review 2026-12-11). The basin is
+	-- filled by an invisible octagonal prism matching its inner wall (apothem 5.91, flats on the axes; a round core left
+	-- corner pockets players wedged into, r6), four 11.8 x 4.89 bars at 0/45/90/135 deg (their union is the octagon),
+	-- basin floor (0.36) to y 14.5: 12.4 over the 2.05 rim (a wall-side jump ~6 + an edge catch 1.8 + margin)
+	local A, S = 5.9, 2 * 5.9 * math.tan(math.rad(22.5))
+	for k = 0, 3 do
+		part("FountainCore", under, Vector3.new(2 * A, 14.14, S), CFrame.new(88, 7.43, -64) * CFrame.Angles(0, math.rad(45 * k), 0),
+			{ Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
+	end
 	for _, m in root:GetDescendants() do
 		if m:IsA("Model") and m.Name:match("^CageBay_s%d+$") then
 			local cf, size = m:GetBoundingBox()

@@ -20,7 +20,7 @@
 - Room interior: user to send a reference. 2 zombie windows + dressing still not built.
 
 ## How to work on it
-- Skills: dawn-map-feature (whole flow), dawn-studio-test, dawn-vaultcell-test, dawn-voice-lines, dawn-sound-pick.
+- Skills: dawn-build feature.md (whole flow), dawn-studio-test, dawn-vaultcell-test, dawn-voice-lines, dawn-sound-pick.
 - Kit: from maps/LastStop: KIT=bunker OUT_DIR=<approved upload dir> blender -b --factory-startup --python remodel_export.py -> GLB + Build/BunkerKit.luau.
 - Upload: open_cloud POST /assets/v1/assets Model, group 64639297; current kit asset 74349530048533 (v6), ids in assets/ids.md.
 - Edit apply: clone Build folder into ServerStorage, LoadAsset(id), Remodel.assemble(imported, require(Build.BunkerKit), "BunkerKit"), set BunkerKit.BunkerRocks CollisionFidelity=PreciseConvexDecomposition from the command bar, BunkerBuild.apply(workspace.Map.Level1), save.

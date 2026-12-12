@@ -6,6 +6,9 @@ A. Placement
 - A3 Wall items flush on the wall (posters, wall-buys, signs, panels), never in a doorway or over a frame. Wall trim (dado rail, skirting) is cut behind wall-hugging props; measure against the visible wall mesh, not the collider (Blackwell rail ran 0.21 through the gunsmith pegboard while the collider read flush).
 - A4 Cars, wrecks, barriers grounded: wheels on the ground, no sinking.
 - A5 Window frames fitted: centred on the opening, sill level, planks inside.
+- A6 Assembly (user 2026-12-12): every sub-piece touches what holds it, gap <= 0.05: bench/chair arms reach the back post, book tops sit on the books, balls on their bowl, lamp heads on arms; back panels straight (dawn-build R2.1-2.2).
+- A7 Wall/ceiling fixtures (bulkheads, boxes, signs): back flush on the VISIBLE wall face, facing out along the wall normal; ceiling fixtures reach the ceiling (R2.3).
+- A8 Structure lines up: every pillar/post centred under the beam or gallery edge it carries (within 0.1), foot on the floor, nothing poking past (TheatreGallery_iron, all iron pillars; R2.4).
 B. Structure
 - B1 Rails/fences continuous: no gaps, posts on the floor/stairs, never cutting off a walkway or landing.
 - B1b Stairs connect: walk every flight foot -> landing -> top; nothing across an entry/exit, no step > 1.4, no wedge gap under a flight.
@@ -20,6 +23,8 @@ B. Structure
 - B4b No inside-out parts (preview with backface culling on); no lobed dark wall stains (read as bats); no wall/pier of a neighbour inside a window opening, no notch where bands meet at an outer corner, no wall end poking into a room (cast the capture's pixel ray in Blender to name the mesh).
 - B5 Buyables fully block until bought (no walking through, no jumping over); visible door that opens.
 - B6 Climb-over: from every standable top near a zone/map edge (fences 7, skirt walls, dryers, jersey barriers, drums) a jump (JumpHeight 4, Ground Slam ~6) can't clear the next barrier: invisible cover to y 24 over seals and fence ends, no gap >= 1 stud. Run the climb scan, teleport-test the worst spots in Play.
+- B7 Undersides closed (user 2026-12-12, Colonnade30 + Gazebo): from under every roof, colonnade, gazebo, gallery and stair, capture UP 30-60 deg: no gaps, no sky or light through, beam ends and soffits filled (R3.1).
+- B8 Doors fill their frames: leaf gap <= 0.1 at sides and top, closed AND open (R3.3).
 C. Detail
 - C1 Real-object meshes for small things (products, spills, posters, flyers): no bare boxes/cylinders, no stacked primitive "AI" displays.
 - C2 Glass is visible: tint + reflection, cracks on many panes, some smashed with jagged edges, shards on the floor below. Fridges included.
@@ -27,6 +32,8 @@ C. Detail
 - C6 Machines: what sits behind see-through parts shows (coolant, particles; no Glass material over them); steel reads as steel, not cream, under the room lights.
 - C7 Landmark dressing is believable hardware: no Neon shapes beyond a bulb / beacon / lit sign tube, no glowing floor decals, asymmetry somewhere, and the sign reads uncut from the room entrance.
 - C8 Wayfinding graffiti: few marks, each where the eye already goes (eye height by the door, over the station, floor arrows); none squeezed under a ceiling or on a wall-buy outline; in the map graffiti font.
+- C9 Repeated props at hero quality (lamp posts, benches, sink taps, shelves, bulkheads): close-up passes rules R1.3-1.4 (layered silhouette, joints, 3+ materials, real tap/spout shapes).
+- C10 Alive + believable: features that run in life run in game (fountain water VFX + loop SFX); a closed way is visibly closed (wrecked stair, chained hatch, lift cage), a locked way reads as its object at 15 studs, no blank panel > ~10 studs (R4.1-4.3).
 - C4 Rooms not overcrowded: one story per corner, clear floor round the player path; no filler that doesn't belong (random kiosks, extra displays, stray tables).
 - C5 Apocalypse feel everywhere: smears, graffiti, damaged cars (doors open, smashed glass, smoke/fire on some, a few headlights on), flickering lights even after power, debris, police tape. (No red streaks that read as blood.)
 D. World

@@ -6,7 +6,7 @@ Read ONLY the file your task needs. Add lessons to the right file in one terse l
 - [game.md](game.md): concept, zombie types, numbers, phase scope, decisions log.
 - [contract.md](contract.md): lane ownership, remotes, attributes, model shapes. Read before coding.
 - [ui.md](ui.md): UI kit, builder, font, icons, device layouts, gotchas, UI ideas log. Any UI work.
-- [building.md](building.md): map/prop building style, "looks AI" tells, build-reviewer checklist. Any map or prop build.
+- [building.md](building.md): Last Stop hand-part build log. The building rules + recipes live in skill `.claude/skills/dawn-build` (rules.md).
 - [models-vfx.md](models-vfx.md): Claude Design model pipeline, VFX bar + FX module, anims, sound, map/perf.
 - [systems.md](systems.md): data/session lock, security, store, economy, admin, badges.
 - [studio-mcp.md](studio-mcp.md): Studio MCP gotchas. Before driving Studio.

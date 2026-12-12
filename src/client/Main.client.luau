@@ -74,6 +74,7 @@ require(World.VaultCell).start() -- the bunker upgrade machine: door, ice dust, 
 require(World.Progress).start() -- Map 2: fuse toasts, the Sub-Level B seal grind + radio line
 require(World.Landmarks).start() -- Vault Cell bulb + beacon colour (tools/map/landmarks.luau)
 require(World.GunsmithGuide).start() -- "GUNSMITH UNLOCKED" news when the Garage opens + a marker over the bench until used
+require(World.Fountain).start() -- Blackwell garden fountain: running water, splashes, ripples, water loop (always on)
 require(Client.UI.VaultCards).start() -- its element / path card pop-up
 require(Client.UI.VaultBanner).start() -- a tier III made: banner for everyone + camera shake; a lost gun: toast
 require(World.CeilingGuard).start()

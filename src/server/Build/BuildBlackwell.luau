@@ -402,7 +402,8 @@ function Build.build()
 	-- return flights over the panel tops and zombies pushed into the panel instead of turning at the landing (review r3)
 	for _, sx in { -1, 1 } do
 		-- to z 27: past the landing newel, so zombies can't cut the corner between the wall end and the newel (review r4)
-		part("PanelWall", under, Vector3.new(0.5, 17, 13), CFrame.new(sx * 9.75, 8.5, 20.5), { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
+		-- to y 24: 14 over the collapsed stub's top (10), r6 rule B1e
+		part("PanelWall", under, Vector3.new(0.5, 24, 13), CFrame.new(sx * 9.75, 12, 20.5), { Transparency = 1, CanTouch = false, CastShadow = false, CollisionGroup = "BulletPass" })
 	end
 	-- lattice meshes (the hall elevator shaft, the ward cage bays) have precise collision and the navmesh threads
 	-- through their bars: one solid invisible box over each, bullets pass (review r4: zombies stalled in them)
@@ -417,8 +418,9 @@ function Build.build()
 		end
 	end
 	boxOver("ShaftBox", CFrame.new(0, 20, -1), Vector3.new(10.6, 40, 13)) -- x ±5.3 (the visible shaft + car), z -7.5..5.5
-	boxOver("ShaftCarPiece", CFrame.new(6.25, 3, 1), Vector3.new(1.9, 6, 2)) -- the one car piece out at x 7.1
-	boxOver("ShaftGap", CFrame.new(7.95, 4, -1), Vector3.new(5.3, 8, 3)) -- x 5.3..10.6: no slot left beside ShaftBox
+	-- (both to y 24 like the stair block: their old 6 / 8 tops were perches for a real wall-side jump, r6 rule B1e)
+	boxOver("ShaftCarPiece", CFrame.new(6.25, 12, 1), Vector3.new(1.9, 24, 2)) -- the one car piece out at x 7.1
+	boxOver("ShaftGap", CFrame.new(7.95, 12, -1), Vector3.new(5.3, 24, 3)) -- x 5.3..10.6: no slot left beside ShaftBox
 	-- the collapsed east flight (user 2026-12-11: no upper floor): one box over the hanging flight + the heap under it,
 	-- floor to above the slab, x 10..22, z 14..23. Players can't climb the wreck and zombies can't crowd under it.
 	boxOver("BrokenStairBlock", CFrame.new(16, 12, 18.5), Vector3.new(12, 24, 9))
@@ -435,6 +437,55 @@ function Build.build()
 		if m:IsA("Model") and m.Name:match("^CageBay_s%d+$") then
 			local cf, size = m:GetBoundingBox()
 			boxOver("CageBox", cf, size)
+		end
+	end
+	-- blocked perches (B1e, review r6): a prop top 6.5..12 over its floor that a player could stand on must sit 8.6+ over
+	-- that floor and 8+ over any standable surface within 6 studs (a real wall-side jump rises ~6, the Humanoid catches
+	-- edges ~1.8 below its root), else an invisible cap tops it up. Tops under a ceiling (headroom < 5) are skipped.
+	do
+		local props = root:FindFirstChild("Props")
+		local rpS = RaycastParams.new()
+		rpS.FilterType = Enum.RaycastFilterType.Exclude
+		rpS.RespectCanCollide = true
+		for _, m in (props and props:GetChildren() or {}) do
+			if m:IsA("Model") and not m.Name:match("^CageBay") and not m.Name:match("^Fountain") then
+				local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+				for _, p in m:GetDescendants() do
+					if p:IsA("BasePart") and p.CanCollide then
+						local c, h = p.CFrame, p.Size / 2
+						for _, sx in { -1, 1 } do
+							for _, sy in { -1, 1 } do
+								for _, sz in { -1, 1 } do
+									local w = c * Vector3.new(sx * h.X, sy * h.Y, sz * h.Z)
+									lo, hi = lo:Min(w), hi:Max(w)
+								end
+							end
+						end
+					end
+				end
+				if hi.Y > lo.Y then
+					rpS.FilterDescendantsInstances = { m }
+					local mid = (lo + hi) / 2
+					local f = workspace:Raycast(Vector3.new(mid.X, lo.Y + 1, mid.Z), Vector3.new(0, -6, 0), rpS)
+					local floorY = f and f.Position.Y or lo.Y
+					local rise = hi.Y - floorY
+					if rise >= 6.5 and rise < 12 and not workspace:Raycast(Vector3.new(mid.X, hi.Y + 0.05, mid.Z), Vector3.new(0, 5, 0), rpS) then
+						local near, reach = floorY, (Vector3.new(hi.X - lo.X, 0, hi.Z - lo.Z)).Magnitude / 2
+						for _, r in { 1.5, 3.5, 6 } do
+							for k = 0, 15 do
+								local a = k * math.pi / 8
+								local q = Vector3.new(mid.X + math.cos(a) * (reach + r), hi.Y - 0.1, mid.Z + math.sin(a) * (reach + r))
+								local hit = workspace:Raycast(q, Vector3.new(0, -20, 0), rpS)
+								if hit and hit.Normal.Y > 0.7 and hit.Position.Y > near then near = hit.Position.Y end
+							end
+						end
+						local capTop = math.max(floorY + 8.6, near + 8)
+						if capTop > hi.Y + 0.05 then
+							boxOver("PerchCap", CFrame.new(mid.X, (hi.Y + capTop) / 2, mid.Z), Vector3.new(hi.X - lo.X, capTop - hi.Y, hi.Z - lo.Z))
+						end
+					end
+				end
+			end
 		end
 	end
 

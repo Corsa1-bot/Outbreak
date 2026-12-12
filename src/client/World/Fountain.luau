@@ -316,8 +316,8 @@ local function build(base: Model, top: Model)
 	core.FaceCamera = true
 	core.Texture = TEX.sheet
 	core.TextureMode = Enum.TextureMode.Wrap
-	core.TextureLength = 0.6
-	core.TextureSpeed = -2.5 -- up, away from the spout
+	core.TextureLength = 2.2 -- long: a short repeat squashed the sheet's gaps into rings round the column
+	core.TextureSpeed = -1.2 -- up, away from the spout
 	core.Width0, core.Width1 = 0.26, 0.14
 	core.Segments = 1
 	core.Color = ColorSequence.new(FOAM)

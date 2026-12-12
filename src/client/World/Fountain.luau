@@ -45,8 +45,9 @@ local GEO = {
 	tip = 10.24,
 	tiers = {
 		-- lip (on FountainTop), landing (radius + height; lower tier lands in the basin = pool.y on Fountain)
-		{ lipR = 1.72, lipY = 8.45, toR = 2.0, toY = 5.78, n = 8, w0 = 0.42, w1 = 0.3, spin = 0 },
-		{ lipR = 3.02, lipY = 5.75, toR = 3.4, pool = true, n = 12, w0 = 0.55, w1 = 0.42, spin = math.pi / 12 },
+		-- arc = how far the water shoots out off the lip before it bends down (Beam CurveSize0)
+		{ lipR = 1.72, lipY = 8.45, toR = 2.3, toY = 5.78, arc = 0.55, n = 8, w0 = 0.42, w1 = 0.3, spin = 0 },
+		{ lipR = 3.02, lipY = 5.75, toR = 3.9, pool = true, arc = 0.8, n = 12, w0 = 0.55, w1 = 0.42, spin = math.pi / 12 },
 	},
 }
 
@@ -84,25 +85,60 @@ local DROP = Fx.emitter({
 local JET = Fx.emitter({
 	Texture = TEX.streak,
 	Color = ColorSequence.new(FOAM),
-	Size = seq(0, 0.13, 1, 0.08),
-	Transparency = seq(0, 0.25, 0.75, 0.45, 1, 1),
+	Size = seq(0, 0.17, 1, 0.1),
+	Transparency = seq(0, 0.12, 0.75, 0.35, 1, 1),
 	Lifetime = NumberRange.new(0.45, 0.62),
-	Rate = 36,
-	Speed = NumberRange.new(6, 7.5),
-	SpreadAngle = Vector2.new(11, 11),
+	Rate = 48,
+	Speed = NumberRange.new(6.5, 8),
+	SpreadAngle = Vector2.new(9, 9),
 	Acceleration = Vector3.new(0, -38, 0),
 	Orientation = Enum.ParticleOrientation.VelocityParallel,
 	LightEmission = 0.3,
 	LightInfluence = 0.6,
 })
 
+-- the crown where the jet tops out: drops thrown sideways all round, falling onto the upper dish
+local CROWN = Fx.emitter({
+	Texture = TEX.streak,
+	Color = ColorSequence.new(FOAM),
+	Size = seq(0, 0.12, 1, 0.07),
+	Transparency = seq(0, 0.2, 0.7, 0.45, 1, 1),
+	Lifetime = NumberRange.new(0.4, 0.55),
+	Rate = 30,
+	Speed = NumberRange.new(1.6, 2.6),
+	SpreadAngle = Vector2.new(75, 75), -- round the up axis: a fan of drops all round
+	Acceleration = Vector3.new(0, -28, 0),
+	Orientation = Enum.ParticleOrientation.VelocityParallel,
+	LightEmission = 0.35,
+	LightInfluence = 0.6,
+})
+
+-- a soft white burst at the crown and on every landing (foam), short-lived so it never piles into a blob
+local FOAM_PUFF = Fx.emitter({
+	Texture = TEX.mist,
+	FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2,
+	FlipbookMode = Enum.ParticleFlipbookMode.Random,
+	Color = ColorSequence.new(FOAM),
+	Size = seq(0, 0.3, 1, 0.85),
+	Transparency = seq(0, 0.5, 0.5, 0.7, 1, 1),
+	Lifetime = NumberRange.new(0.35, 0.5),
+	Rate = 5,
+	Speed = NumberRange.new(0.4, 0.9),
+	SpreadAngle = Vector2.new(45, 45),
+	Acceleration = Vector3.new(0, -1.5, 0),
+	Rotation = NumberRange.new(0, 360),
+	RotSpeed = NumberRange.new(-60, 60),
+	LightEmission = 0.2,
+	LightInfluence = 0.55,
+})
+
 local RING = Fx.emitter({
 	Texture = TEX.ring,
 	Color = ColorSequence.new(WATER),
-	Size = seq(0, 0.2, 1, 1.2),
-	Transparency = seq(0, 1, 0.12, 0.45, 1, 1),
+	Size = seq(0, 0.25, 1, 1.4),
+	Transparency = seq(0, 1, 0.12, 0.35, 1, 1),
 	Lifetime = NumberRange.new(0.55, 0.8),
-	Rate = 1.6,
+	Rate = 2,
 	Speed = NumberRange.new(0.01, 0.01),
 	SpreadAngle = Vector2.new(0, 0),
 	Orientation = Enum.ParticleOrientation.VelocityPerpendicular, -- flat on the water
@@ -114,11 +150,11 @@ local RING = Fx.emitter({
 local SPLASH = Fx.emitter({
 	Texture = TEX.streak,
 	Color = ColorSequence.new(FOAM),
-	Size = seq(0, 0.07, 1, 0.04),
-	Transparency = seq(0, 0.3, 1, 1),
+	Size = seq(0, 0.09, 1, 0.05),
+	Transparency = seq(0, 0.25, 1, 1),
 	Lifetime = NumberRange.new(0.22, 0.36),
 	Rate = 6,
-	Speed = NumberRange.new(2.2, 3.6),
+	Speed = NumberRange.new(2.4, 3.8),
 	SpreadAngle = Vector2.new(35, 35),
 	Acceleration = Vector3.new(0, -35, 0),
 	Orientation = Enum.ParticleOrientation.VelocityParallel,
@@ -132,9 +168,9 @@ local MIST = Fx.emitter({
 	FlipbookMode = Enum.ParticleFlipbookMode.Random,
 	Color = ColorSequence.new(Color3.fromRGB(176, 192, 204)),
 	Size = seq(0, 0.9, 1, 2.2),
-	Transparency = seq(0, 1, 0.3, 0.84, 0.7, 0.88, 1, 1),
+	Transparency = seq(0, 1, 0.3, 0.82, 0.7, 0.87, 1, 1),
 	Lifetime = NumberRange.new(2, 3),
-	Rate = 0.35,
+	Rate = 0.25,
 	Speed = NumberRange.new(0.2, 0.45),
 	SpreadAngle = Vector2.new(40, 40),
 	Rotation = NumberRange.new(0, 360),
@@ -224,7 +260,7 @@ local function disc(b, name: string, cf: CFrame, r: number, thick: number, trans
 	return p
 end
 
-local function stream(b, holder: Instance, from: Vector3, to: Vector3, out: Vector3, w0: number, w1: number)
+local function stream(b, holder: Instance, from: Vector3, to: Vector3, out: Vector3, w0: number, w1: number, arc: number)
 	local a0 = att(holder, from, out, Vector3.yAxis)
 	local a1 = att(holder, to, -Vector3.yAxis, out)
 	local beam = Instance.new("Beam")
@@ -235,8 +271,8 @@ local function stream(b, holder: Instance, from: Vector3, to: Vector3, out: Vect
 	beam.TextureLength = 1.6
 	beam.TextureSpeed = 1.6
 	beam.Width0, beam.Width1 = w0, w1
-	beam.CurveSize0 = 0.45 -- leaves the lip outward ...
-	beam.CurveSize1 = (from.Y - to.Y) * 0.45 -- ... and drops straight down onto the water
+	beam.CurveSize0 = arc -- leaves the lip outward (a falling arc, not a straight drop) ...
+	beam.CurveSize1 = (from.Y - to.Y) * 0.55 -- ... and bends down onto the water
 	beam.Segments = 10
 	beam.Color = ColorSequence.new(WATER)
 	beam.Transparency = seq(0, 0.3, 0.6, 0.4, 0.9, 0.6, 1, 0.85)
@@ -268,7 +304,13 @@ local function build(base: Model, top: Model)
 	local jetHolder = part("Jet", tip, Vector3.new(0.12, 0.05, 0.12), folder)
 	add(b, JET, jetHolder)
 	local j0 = att(jetHolder, tip.Position, Vector3.yAxis, Vector3.xAxis)
-	local j1 = att(jetHolder, tip.Position + Vector3.new(0, 0.85, 0), Vector3.yAxis, Vector3.xAxis)
+	local apex = tip.Position + Vector3.new(0, 1.05, 0)
+	local j1 = att(jetHolder, apex, Vector3.yAxis, Vector3.xAxis)
+	local crownAt = att(jetHolder, apex, Vector3.yAxis, Vector3.xAxis)
+	add(b, CROWN, crownAt).EmissionDirection = Enum.NormalId.Right -- crownAt's X = up
+	local foam = add(b, FOAM_PUFF, crownAt)
+	foam.EmissionDirection = Enum.NormalId.Right
+	foam.Rate, b.emitters[#b.emitters].rate = 4, 4
 	local core = Instance.new("Beam")
 	core.Attachment0, core.Attachment1 = j0, j1
 	core.FaceCamera = true
@@ -276,11 +318,11 @@ local function build(base: Model, top: Model)
 	core.TextureMode = Enum.TextureMode.Wrap
 	core.TextureLength = 0.6
 	core.TextureSpeed = -2.5 -- up, away from the spout
-	core.Width0, core.Width1 = 0.16, 0.06
+	core.Width0, core.Width1 = 0.26, 0.14
 	core.Segments = 1
 	core.Color = ColorSequence.new(FOAM)
-	core.Transparency = seq(0, 0.25, 0.7, 0.5, 1, 1)
-	core.LightEmission = 0.3
+	core.Transparency = seq(0, 0.1, 0.75, 0.3, 1, 0.9)
+	core.LightEmission = 0.45
 	core.LightInfluence = 0.6
 	core.Parent = jetHolder
 	table.insert(b.beams, core)
@@ -295,14 +337,13 @@ local function build(base: Model, top: Model)
 			local toY = tier.pool and poolY or (tcf * CFrame.new(0, tier.toY, 0)).Position.Y
 			local land = Vector3.new(lip.X, toY + 0.03, lip.Z) + dir * (tier.toR - tier.lipR)
 			local jitter = 0.85 + math.random() * 0.3
-			local a0, a1 = stream(b, holder, lip, land, dir, tier.w0 * jitter, tier.w1 * jitter)
+			local a0, a1 = stream(b, holder, lip, land, dir, tier.w0 * jitter, tier.w1 * jitter, tier.arc * jitter)
 			add(b, DROP, a0)
-			-- landing: flat ripple + up-splash + (every other one) mist
+			-- landing (on the dish below or the pool): flat ripple, white foam, up-splash, low mist
 			add(b, RING, a1).EmissionDirection = Enum.NormalId.Left -- a1's -X = world up
+			add(b, FOAM_PUFF, a1).EmissionDirection = Enum.NormalId.Left
 			add(b, SPLASH, a1).EmissionDirection = Enum.NormalId.Left
-			if i % 2 == 0 then
-				add(b, MIST, a1).EmissionDirection = Enum.NormalId.Left
-			end
+			add(b, MIST, a1).EmissionDirection = Enum.NormalId.Left
 		end
 	end
 

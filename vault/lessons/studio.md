@@ -33,3 +33,4 @@
 - `git fetch` before comparing a build to origin/main (a stale ref A/B-tests against an old main).
 - Admin `open` (and other Admin remotes) fire from the CLIENT DM; from the server or the chat they silently leave zones 2+ shut, and a crowd placed in a shut zone has no path (NoPath reads as stuck).
 - Stuck checks count stalls only > 6 studs from the player: god-mode crowds stand still at the player (crowd_test does this).
+- 2026-12-12 (user: "we only want 1 or 2 quick checks so we arent wasting time"): one sync + one rebuild, ONE Play per map covering the whole flow + one capture; no repeat diffs/re-plays, at most one reviewer pass.

@@ -548,7 +548,10 @@ def z8_morgue():
     it.append(W(Bp.switchboard(12), 'gen', 'N', 52, 0, .1)); it.append(prop(Bp.transformer_cage(), (66, BS, 76), 90))
     it.append(prop(Bp.day_tank(), (42, BS, 88), 0)); it.append(hang(Bp.pipe_run(30, 7, 3), (58, ghi, 80), 90))
     it += lamp_row('gen', 'bare', 16, seed=3)
-    graf('gen', 'E', 62, 4.6, (6, 2.4), 'POWER\n↓', 'SPRAY', 'white', -4)
+    # the shared power box (Last Stop's panel + lever, Build/PowerBox kit) on the east wall: frame = back-centre on the
+    # visible paint face (.04 off the wall), front into the hall; the graffiti where Last Stop's is (kit x .3, y 9.1)
+    SPOTS.append(('PowerBox', 'powerbox', onw('gen', 'E', 62.0, 0.0, .04), 90.0, {}))
+    graf('gen', 'E', 61.7, 9.1, (4.2, 2.4), 'POWER\n↓', 'SPRAY', 'white', -4)
     for rid in ('chA', 'chL', 'chB'): it += lamp_row(rid, 'bulk', 14, seed=len(rid))
     return it
 

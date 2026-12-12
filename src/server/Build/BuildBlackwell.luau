@@ -302,7 +302,6 @@ function Build.build()
 			local sp = part(h.name, folders.Spawns, Vector3.one, CFrame.new(at + Vector3.yAxis * 3), GHOST)
 			sp:SetAttribute("Zone", h.attrs.Zone or 4) -- the padded cells (ward, zone 4)
 			sp:SetAttribute("Ground", true)
-		sp:SetAttribute("Via", g[3])
 		elseif h.kind == "door" or h.kind == "debris" then
 			local kind = KIND[h.attrs.Kind] or "Door"
 			local target = Instance.new("Model")
@@ -563,6 +562,7 @@ function Build.build()
 		local sp = part("Ground_Z" .. g[1] .. "_" .. math.floor(g[2].X), folders.Spawns, Vector3.one, CFrame.new(at + Vector3.yAxis * 3), GHOST)
 		sp:SetAttribute("Zone", g[1])
 		sp:SetAttribute("Ground", true)
+		sp:SetAttribute("Via", g[3])
 		sp:SetAttribute("Via", g[3])
 	end
 

@@ -35,4 +35,6 @@
 - Round 1: zombies start ~10 s after the intro (Rounds.FirstSpawnGap), ~19 s after joining.
 - Players spawn one Launch.play at a time: Launch.playAll -> Match.expect(#squad) sizes the formation first; slots = join order, kept for respawns.
 - Bleed-out pauses while a teammate revives you (DownedUntil pushed like Freeze).
+- Watchdog "fell out of the map" = min(spawn - 40, lowest zone box - 20): Map 2's Sub-Level B floor (y -46) sat under the old spawn - 40 line.
+- Gate hooks (Services/Progress): Zombies.onBossDown(fn(tier, last, pos)) fires ~3.2 s after the kill (Pose.Length.Death); a locked zone (Unlocks.lockZone) never spawns or opens.
 - 2026-12-11 (Blackwell R7): on a 180-degree stair the two flights sit side by side, so any flat "already past this waypoint" test (path join AND waypoint advance in Zombie/Mover) must also need a clear straight walk to the point it skips to; otherwise zombies aim through the balustrade and jam on the landing.

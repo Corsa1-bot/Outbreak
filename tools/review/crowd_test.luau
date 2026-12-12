@@ -34,6 +34,15 @@ local PRESETS = {
 			return y < -30 and y > -50 and math.abs(p.X) < 40 and p.Z > 48 and p.Z < 122
 		end },
 	},
+	-- Blackwell Sub-Level B seal (Services/Progress): the player held on the Sub-Level B floor under the morgue, the crowd in
+	-- the morgue. Sealed (Admin open does not open zone 9) = 0/6 must get down; after DevSeal "open" they should.
+	-- Needs the SubLevelSeal anchor over the morgue stair well (temp anchor: DevAnchors part, skill dawn-studio-test).
+	BlackwellSeal = {
+		-- (inside the Sub-Level B box only: a zombie falling out of the world elsewhere passes y -30 too)
+		{ name = "SealDown", player = Vector3.new(-24, -45, 112), from = Vector3.new(0, -17, 74), reached = function(y, p)
+			return y < -30 and y > -50 and math.abs(p.X) < 40 and p.Z > 48 and p.Z < 122
+		end },
+	},
 	-- Last Stop motel west walkway (#568: 10/10, median 5.2-6.0 s, 0 s under the player)
 	LastStop = {
 		{ name = "MotelWest", player = Vector3.new(97, 13.2, -13.5), from = Vector3.new(77, 2, 16), reached = function(y) return y > 11.5 end },

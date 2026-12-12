@@ -1,5 +1,8 @@
 -- Map unlocks: buyable doors and debris open zones; the power switch turns Workspace.Power on.
 -- Prompts live in Level1.Buyables with attrs Kind/Cost/Label (lane B draws them).
+-- Gates (Map 2, Services/Progress sets them): a buyable with attr NeedsPower refuses until workspace Power (label
+-- "NEEDS POWER"); the power prompt's attr FusesNeed refuses until workspace FusesFound reaches it; a locked zone
+-- (Unlocks.lockZone) can't be bought, /open skips it and openZone ignores it.
 local TweenService = game:GetService("TweenService")
 
 local Windows = require(script.Parent.Windows)
@@ -15,6 +18,8 @@ local saved = {} -- [part] = { CFrame, Transparency, CanCollide, CanQuery, Size 
 local leverHome -- the power lever's resting pivot (Props.Dressing.PowerSwitch.Lever)
 local baseCost = {} -- [prompt] = full price (Clearance drop discounts the Cost attr)
 local baseRefill = {} -- wall buys: [prompt] = full ammo price
+local baseLabel = {} -- [prompt] = its own Label (a power-locked door shows "NEEDS POWER" until the power is on)
+local locked = {} -- [zone] = true: only Unlocks.lockZone(n, false) lets it open (Sub-Level B's seal)
 
 local gen = 0 -- bumped by reset(): running swing loops stop
 local active = {} -- tweens started by clear(), cancelled by reset()
@@ -169,7 +174,7 @@ end
 -- A zone becomes player space (a bought door, the bunker breach): zombies may spawn there, and windows whose outside
 -- it is get sealed.
 function Unlocks.openZone(n: number?)
-	local zone = n and zoneModel(n)
+	local zone = n and not locked[n] and zoneModel(n)
 	if zone then
 		for _, m in level.Structure:GetChildren() do -- every room of the zone (Map 2 has several per zone)
 			if m:GetAttribute("Zone") == n then
@@ -184,10 +189,27 @@ function Unlocks.openZone(n: number?)
 	end
 end
 
+local function needsPower(buyable: Instance, prompt: ProximityPrompt): boolean
+	return (buyable:GetAttribute("NeedsPower") == true or prompt:GetAttribute("NeedsPower") == true)
+		and workspace:GetAttribute("Power") ~= true
+end
+
+-- why a buy is refused by a gate (nil = no gate in the way)
+function Unlocks.gate(buyable: Instance, prompt: ProximityPrompt): string?
+	if needsPower(buyable, prompt) then
+		return "power"
+	elseif prompt:GetAttribute("Kind") == "Power" and (prompt:GetAttribute("FusesNeed") or 0) > (workspace:GetAttribute("FusesFound") or 0) then
+		return "fuses"
+	elseif buyable:GetAttribute("Opens") and locked[buyable:GetAttribute("Opens")] then
+		return "sealed"
+	end
+	return nil
+end
+
 local function buy(player, buyable: BasePart, prompt: ProximityPrompt)
 	local cost = prompt:GetAttribute("Cost") or 0
 	local points = player:GetAttribute("Points") or 0
-	if not Survivors.standing(player) or not prompt.Enabled or points < cost then
+	if not Survivors.standing(player) or not prompt.Enabled or points < cost or Unlocks.gate(buyable, prompt) then
 		return
 	end
 	player:SetAttribute("Points", points - cost)
@@ -199,7 +221,8 @@ function Unlocks.openAll()
 	for _, b in level.Buyables:GetChildren() do
 		local prompt = b:FindFirstChildOfClass("ProximityPrompt")
 		local kind = prompt and prompt.Enabled and prompt:GetAttribute("Kind")
-		if kind == "Power" or kind and b:GetAttribute("Target") then
+		local sealed = b:GetAttribute("Opens") and locked[b:GetAttribute("Opens")]
+		if kind == "Power" or kind and b:GetAttribute("Target") and not sealed then
 			open(b, prompt)
 		end
 	end
@@ -213,6 +236,43 @@ function Unlocks.setSale(mult: number)
 	end
 	for prompt, cost in baseRefill do
 		prompt:SetAttribute("Refill", math.floor(cost * mult / 10 + 0.5) * 10)
+	end
+end
+
+-- power-locked buyables: "NEEDS POWER" until the power is on, then their own label
+function Unlocks.refreshPower()
+	local on = workspace:GetAttribute("Power") == true
+	for _, b in level.Buyables:GetChildren() do
+		local prompt = b:FindFirstChildOfClass("ProximityPrompt")
+		if prompt and (b:GetAttribute("NeedsPower") or prompt:GetAttribute("NeedsPower")) then
+			prompt:SetAttribute("Label", if on then baseLabel[prompt] else "NEEDS POWER")
+		elseif prompt and prompt:GetAttribute("Label") == "NEEDS POWER" then
+			prompt:SetAttribute("Label", baseLabel[prompt]) -- the flag was taken off (a Dev test)
+		end
+	end
+end
+
+function Unlocks.lockZone(n: number, on: boolean)
+	locked[n] = on or nil
+end
+
+function Unlocks.isLocked(n: number): boolean
+	return locked[n] == true
+end
+
+-- power off again, the lever up, the power prompt live (DevFuse "reset"; a new match does it in reset())
+function Unlocks.resetPower()
+	gen += 1
+	workspace:SetAttribute("Power", false)
+	for _, b in level.Buyables:GetChildren() do
+		local prompt = b:FindFirstChildOfClass("ProximityPrompt")
+		if prompt and prompt:GetAttribute("Kind") == "Power" then
+			prompt.Enabled = true
+		end
+	end
+	local _, handle = lever()
+	if handle and leverHome then
+		handle:PivotTo(leverHome)
 	end
 end
 
@@ -243,6 +303,7 @@ function Unlocks.reset()
 	if handle and leverHome then
 		handle:PivotTo(leverHome)
 	end
+	Unlocks.refreshPower()
 end
 
 function Unlocks.start()
@@ -261,6 +322,8 @@ function Unlocks.start()
 			baseCost[prompt] = prompt:GetAttribute("Cost")
 		end
 		if prompt then
+			baseLabel[prompt] = prompt:GetAttribute("Label")
+			b:GetAttributeChangedSignal("NeedsPower"):Connect(Unlocks.refreshPower)
 			prompt.Triggered:Connect(function(player)
 				buy(player, b, prompt)
 			end)
@@ -276,6 +339,7 @@ function Unlocks.start()
 			baseRefill[prompt] = prompt:GetAttribute("Refill")
 		end
 	end
+	workspace:GetAttributeChangedSignal("Power"):Connect(Unlocks.refreshPower)
 	Unlocks.reset()
 end
 

@@ -33,6 +33,7 @@ local skipping = false
 local folder
 local rushing = false -- the bunker breach rush is on for the rest of this round (Zombies.rush)
 local rushAdd = 0 -- rush zombies not yet added to this round's count
+local bossDown = {} -- fn(tier, last, pos): a boss died (last = the final one of its fight's lineup; Services/Progress)
 
 local STUCK_TIME = 25 -- seconds with no progress toward anyone before the watchdog steps in
 local STRIKES = 3 -- relocations without progress before a (non-boss) zombie is removed
@@ -446,6 +447,10 @@ local function spawnBoss(tier: number, players: number, lineup: { string }?, at:
 		end,
 		onDead = function(model)
 			local root = model:FindFirstChild("HumanoidRootPart")
+			local last = lineup[at + 1] == nil
+			for _, fn in bossDown do
+				task.spawn(fn, tier, last, root and root.Position)
+			end
 			if lineup[at + 1] and workspace:GetAttribute("GameState") == "Playing" then
 				-- the next one first, so the round never sees an empty field in between
 				local floor = root and root.Position - Vector3.new(0, model:FindFirstChildOfClass("Humanoid").HipHeight + root.Size.Y / 2, 0)
@@ -458,6 +463,11 @@ local function spawnBoss(tier: number, players: number, lineup: { string }?, at:
 		end,
 	})
 	track(boss, true)
+end
+
+-- A boss died: fn(tier, last, pos) (Map 2's Sub-Level B seal opens on the round 15 fight's last kill).
+function Zombies.onBossDown(fn)
+	table.insert(bossDown, fn)
 end
 
 -- Spawns this round's horde; returns once it's all dead or nobody is left alive.
@@ -578,8 +588,25 @@ end
 -- made no progress toward anyone for STUCK_TIME (no closer, not travelling, not tearing a window), is sent
 -- back to a spawn; after STRIKES of those without progress it is removed. The count is fixed either way.
 -- The boss is only ever relocated.
+-- "fell out of the map" = 40 under the spawn, or 20 under the lowest zone box (Map 2's Sub-Level B floor is at
+-- y -46, under the old spawn - 40 line: its zombies would be sent back every second)
+local fallY
+local function floorY(): number
+	if not fallY then
+		local level = workspace.Map.Level1
+		fallY = level.PlayerSpawn.Position.Y - 40
+		for _, m in level.Structure:GetChildren() do
+			local b = m:GetAttribute("Zone") and m:FindFirstChild("Bounds")
+			if b and b:IsA("BasePart") then
+				fallY = math.min(fallY, b.Position.Y - b.Size.Y / 2 - 20)
+			end
+		end
+	end
+	return fallY
+end
+
 local function watchdog()
-	local floor = workspace.Map.Level1.PlayerSpawn.Position.Y - 40
+	local floor = floorY()
 	local now = os.clock()
 	if Freeze.on() then
 		for _, rec in live do

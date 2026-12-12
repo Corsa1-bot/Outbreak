@@ -600,6 +600,23 @@
    "attrs": {}
   },
   {
+   "name": "PowerBox",
+   "kind": "powerbox",
+   "group": "Stations",
+   "pos": [
+    70.96,
+    -18.0,
+    62.0
+   ],
+   "yaw": 90.0,
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "attrs": {}
+  },
+  {
    "name": "FuseSpot_1",
    "kind": "fuse",
    "group": "Stations",
@@ -1859,12 +1876,12 @@
    "group": "Decals",
    "pos": [
     70.94,
-    -13.4,
-    62.0
+    -8.9,
+    61.7
    ],
    "yaw": 90,
    "size": [
-    6,
+    4.2,
     2.4,
     0.05
    ],

@@ -35,7 +35,7 @@ function Progress.start()
 		if n > last and not player:GetAttribute("InMenu") then
 			local who = tostring(workspace:GetAttribute("FuseBy") or ""):upper()
 			if n >= need then
-				Notice.toast(("ALL %d FUSES FOUND: START THE GENERATOR"):format(need), false)
+				Notice.toast(("ALL %d FUSES FOUND: THROW THE POWER SWITCH"):format(need), false)
 			else
 				Notice.toast(("FUSE FOUND%s  %d/%d"):format(if who ~= "" then " (" .. who .. ")" else "", n, need), false)
 			end

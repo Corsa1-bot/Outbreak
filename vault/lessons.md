@@ -1,7 +1,7 @@
 # Lessons: core (every task reads this; then ONLY the topic files its task row names)
 
 ## Always
-- 2026-12-12 (user, said twice): only 1-2 QUICK checks per change: automatic build gates + ONE Play pass with captures of what changed (one reviewer pass max). No review rounds, full walks, Play-after-Play or extra probes; on a finding fix + spot-check it once. Put the limit in every brief.
+- 2026-12-12 (user, 3x): check budget by size. SMALL work = ONE quick check + fixes, then the user checks manually (no reviewer, no gate loops). BIG/map-wide = gates + one reviewer pass. Never review rounds, Play-after-Play or extra probes. Write the budget into every brief.
 - Never restart rojo (it drops the Studio plugin); after any Rojo change confirm Studio really has the expected code. Take TestLock BEFORE touching the Outbreak-studio checkout, even for a second.
 - 2026-12-07 (user): new admin worked only in Studio, not live: #539 merged but Outbreak-studio was left on #538, so the publish shipped the old list. After EVERY merge sync Outbreak-studio to origin/main and grep the changed line in the Studio Edit Source (dawn-ship 8).
 - The user plays in Player and Studio: never take Studio focus while they're active; stop only a Play you started; turn the Device Simulator OFF after a phone check. A human may be in YOUR Play: check UIS:GetKeysPressed / an InputBegan log before scripted measurements or menu clicks, and wait while they play.

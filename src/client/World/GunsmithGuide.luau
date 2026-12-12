@@ -2,8 +2,9 @@
 --   1. the bench's zone opening mid-match drops the top-middle news panel (UI/VaultBanner) for everyone:
 --      "GUNSMITH UNLOCKED" / "FIT SIGHTS, MAGS AND GRIPS IN THE GARAGE".
 --   2. a khaki chevron + "GUNSMITH" + the distance over the bench, held at the screen edge (pointing at it) when it's
---      off-screen, until you open the bench once (UI/Gunsmith Bench.open) or two rounds after the zone opened. Hidden
---      within 9 studs (the prompt takes over), while downed, in a menu or under a scripted camera.
+--      off-screen, until you open the bench once (UI/Gunsmith Bench.open) or two rounds after the zone opened. Shown only
+--      within 15 m of the bench (user 2026-12-11), hidden within 9 studs (the prompt takes over), while downed, in a menu
+--      or under a scripted camera.
 -- The map's graffiti trail (tools/map/landmarks.luau) does the rest on foot.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -19,6 +20,7 @@ local player = Players.LocalPlayer
 local NEAR = 9 -- studs: the prompt's own range takes over
 local ROUNDS = 2 -- the marker gives up this many rounds after the zone opened
 local STUD_M = 0.28
+local FAR_M = 15 -- metres (the label's unit): further away the marker hides, back in range it shows again
 
 local spot: BasePart? = nil -- the bench's PromptSpot
 local zone: Instance? = nil -- the Structure zone model whose Bounds hold the bench (attr Open)
@@ -143,6 +145,10 @@ local function find(): boolean
 	return zone ~= nil
 end
 
+local function top(): Vector3
+	return (spot :: BasePart).Position + Vector3.new(0, 4.5, 0)
+end
+
 local function wanted(): boolean
 	if used or not spot or not spot.Parent or not isOpen() then
 		return false
@@ -159,7 +165,8 @@ local function wanted(): boolean
 	if not (h and root and h.Health > 0) then
 		return false
 	end
-	return (root.Position - spot.Position).Magnitude > NEAR
+	local d = (root.Position - spot.Position).Magnitude
+	return d > NEAR and (root.Position - top()).Magnitude * STUD_M <= FAR_M
 end
 
 function GunsmithGuide.start()
@@ -184,7 +191,7 @@ function GunsmithGuide.start()
 		local vp = cam.ViewportSize
 		local s = math.max(0.6, vp.Y / 1080)
 		scale.Scale = s
-		local top = (spot :: BasePart).Position + Vector3.new(0, 4.5, 0)
+		local top = top()
 		local root = (player.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart
 		dist.Text = ("%dm"):format(math.floor((root.Position - top).Magnitude * STUD_M + 0.5))
 		local p, onScreen = cam:WorldToViewportPoint(top)

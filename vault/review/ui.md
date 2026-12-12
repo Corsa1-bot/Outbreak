@@ -10,3 +10,4 @@
 - F10 Sideways rows: every card whole with its selected outline, the wheel scrolls the row, click-drag pans, a plain click still picks.
 - F11 Pick pop-ups: open the Vault Cell cards, end the round (DevRound / survive): the round-end cards come only after the Vault Cell cards close, never both on screen; E on the machine during the round-end pick does nothing.
 - F12 Shop: every tab top to bottom, nothing overlaps a button (drop tiles, strips), tabs square, a crate/bundle roll room shows no sky or void at any aspect, the bundle room item fills the middle.
+- F13 Owned states: home, Customise and every shop tab as an admin who owns everything AND as DevAsPlayer (fresh): no card hides, empties or keeps a price; teasers still show their item.

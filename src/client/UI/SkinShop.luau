@@ -988,7 +988,9 @@ end
 -- ── FEATURED
 local refresh = {} -- fn(set, credits) per card, run by draw()
 local cards = {} -- bundle key -> its card (the skin turns, SEE BUNDLE)
-local cardRows = {} -- bundle key -> its row's y on the FEATURED page
+local cardRows = {} -- bundle key / "Item:Key" / "Free" -> its row's y on the FEATURED page
+local itemCards = {} -- item key -> its FEATURED card (deep links pulse it)
+local claimFree -- the free card's CLAIM (deep links: the home mini shop's FREE box)
 
 local function bundleCard(row, b, kind: string, order: number)
 	local skins = {}
@@ -1112,6 +1114,7 @@ local function itemCard(row, e, kind: string, order: number)
 		ownedStamp(rec.card, own)
 		rec.set(if own then "OWNED" else commas(it.Price), not own, if own then nil else "cash")
 	end)
+	itemCards[it.Key] = rec.card
 	return rec.card
 end
 
@@ -1142,7 +1145,7 @@ local function freeCard(row, kind: string, order: number)
 	bar.MouseEnter:Connect(function()
 		Sfx.play("MenuHover")
 	end)
-	bar.Activated:Connect(function()
+	local function claim()
 		if bar:GetAttribute("Disabled") then
 			return
 		end
@@ -1150,7 +1153,9 @@ local function freeCard(row, kind: string, order: number)
 		tapped = { card = card }
 		arm(nil, "CLAIMED")
 		Net.fire("Market", "free")
-	end)
+	end
+	bar.Activated:Connect(claim)
+	claimFree = claim
 	table.insert(refresh, function()
 		local period = os.time() // f.Every
 		local claimed = (player:GetAttribute("FreeDay") or 0) >= period
@@ -1187,10 +1192,12 @@ do
 			table.insert(entries, { kind = kind, build = function(row, i)
 				fx(itemCard(row, e, kind, i), e)
 			end })
+			keys[#entries] = "Item:" .. e.Item
 		elseif e.Free then
 			table.insert(entries, { kind = kind, build = function(row, i)
 				fx(freeCard(row, kind, i), e)
 			end })
+			keys[#entries] = "Free"
 		end
 	end
 	local at = pack(featuredBody, entries)
@@ -1726,8 +1733,14 @@ end)
 back.Activated:Connect(function()
 	Menu.show(nil)
 end)
-Menu.on("SHOP", function()
+-- Menu.go("SHOP", opts) deep links (the locker's GET MORE, the home mini shop): opts = { tab?, bundle?, item?, claim? }.
+-- item / claim open FEATURED scrolled to that card (the item card pops); claim then presses CLAIM if it's ready.
+local jumpTo
+Menu.on("SHOP", function(opts)
 	Menu.show(page)
+	if type(opts) == "table" then
+		jumpTo(opts)
+	end
 end)
 
 -- the menu's SHOP button stands out (user 2026-12-11: "too plain... not showing well"): a gold wash fading right, a
@@ -1785,13 +1798,43 @@ do
 	end
 end
 
+-- CanvasPosition is in screen px, the rows' y in layout px (the menu is scaled to the window)
+local function canvasScale(): number
+	local h = featuredBody.Size.Y.Offset
+	return if h > 0 and featuredBody.AbsoluteSize.Y > 0 then featuredBody.AbsoluteSize.Y / h else 1
+end
+
 -- SEE BUNDLE (a bundle glove): the FEATURED page scrolled to that bundle's card, the glove on its gun's place
 jumpToBundle = function(bkey: string, item: string)
 	tab = "FEATURED"
 	draw()
-	featuredBody.CanvasPosition = Vector2.new(0, cardRows[bkey] or 0)
+	featuredBody.CanvasPosition = Vector2.new(0, (cardRows[bkey] or 0) * canvasScale())
 	if cards[bkey] then
 		cards[bkey].show(item)
+	end
+end
+
+jumpTo = function(opts)
+	if opts.bundle and Market.BundleByKey[opts.bundle] then
+		return jumpToBundle(opts.bundle, opts.item)
+	end
+	local key = if opts.item then "Item:" .. opts.item elseif opts.claim then "Free" else nil
+	tab = if key then "FEATURED" elseif opts.tab and bodies[opts.tab] then opts.tab else tab
+	draw()
+	if key and cardRows[key] then
+		featuredBody.CanvasPosition = Vector2.new(0, cardRows[key] * canvasScale())
+	end
+	local card = opts.item and itemCards[opts.item]
+	local sc = card and liftOf[card]
+	if sc then
+		task.delay(0.25, function()
+			TweenService:Create(sc, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1.03 }):Play()
+			task.wait(0.2)
+			TweenService:Create(sc, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end)
+	end
+	if opts.claim and claimFree then
+		task.delay(0.4, claimFree)
 	end
 end
 

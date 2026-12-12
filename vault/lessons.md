@@ -17,22 +17,21 @@
 - On any "it stopped working" report, read admin /errors <player> first.
 - 2026-12-11 (user): "we want to make skills to use": at every wrap-up, a flow you worked out or rebuilt from an old transcript becomes a dawn-* skill (+ its harness in tools/) in the same PR; brief subagents the same.
 
-## Read only what your task needs
-| Task | Topic files (vault/lessons/) |
-|---|---|
-| Any Studio test / measuring / upload | studio |
-| Server, data, Robux, net, perf, Luau | code |
-| Zombies, bosses, rounds, spawns, ragdolls | zombies, code |
-| Map, props, lighting, colliders, bunker | map, studio (+ map-building.md, preship.md) |
-| Gun / attachment / optic model or fit | weapons, viewmodel, studio |
-| Reloads, arms, viewmodel, teammate poses | viewmodel, studio |
-| Melee holds / swings / knife | melee, viewmodel |
-| Camera, movement, abilities | camera, code |
-| UI, HUD, menus, shop | ui |
-| Sounds, voice | sound |
-| VFX, effects, effect lights | vfx (+ skill dawn-vfx; Vault Cell tests: skill dawn-vaultcell-test; gun element dressing: skill dawn-gun-dress) |
-| Skins, gloves, cosmetics | cosmetics, ui |
-Reviewers read the topics of the area under review, not all of them.
+## Routing: one row per task, for EVERY agent + session (builders and reviewers alike)
+Read your row in full: build to the same review checklist the reviewer judges by, so quality matches everywhere (user 2026-12-11: "everything linked, even UI"). Any code change also follows dawn-ship.
+| Task | Lessons (lessons/) | Skill | Review (review/) | Handoff (sessions/) |
+|---|---|---|---|---|
+| Studio test / measuring / upload | studio | dawn-studio-test | the area's | smoke |
+| Server, data, Robux, net, perf, Luau | code | dawn-ship | feel | - |
+| Zombies, bosses, rounds, spawns, ragdolls | zombies, code | dawn-studio-test (tools/review/crowd_test.luau) | feel | - |
+| Map, props, lighting, colliders, bunker | map, studio (+ map-building.md, preship.md, building.md) | roblox-map-builder, dawn-map-feature, dawn-map-rebuild | map | bunker |
+| Gun / attachment / optic model or fit | weapons, viewmodel, studio | dawn-design-part, dawn-attachment-check (new guns: gun-designer) | weapons | gunsmith |
+| Reloads, arms, viewmodel, melee, poses | viewmodel, melee, studio | dawn-studio-test (tools/anim gates) | anim | anim-lab |
+| Camera, movement, abilities | camera, code | dawn-studio-test | feel | - |
+| UI, HUD, menus, shop, customise | ui | dawn-studio-test | ui | shop |
+| Sounds, voice | sound | dawn-sound-pick, dawn-voice-lines | feel | - |
+| VFX, effects, effect lights | vfx | dawn-vfx, dawn-vaultcell-test, dawn-gun-dress | vfx | - |
+| Skins, gloves, cosmetics | cosmetics, ui | dawn-weapon-skins | ui | shop |
 
 ## Adding + condensing
 - A user correction = one terse line (rule + the key name/number) in its topic file, under the matching heading; a new cross-task rule goes in "Always" above. Also a review.md checklist + log line if a reviewer could have caught it.

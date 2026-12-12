@@ -11,6 +11,7 @@ BUDGETS = {
     "lessons/*.md": 60,
     "review.md": 60,
     "review/*.md": 70,
+    "sessions/*.md": 45,
 }
 SKIP = {"review/log.md"}  # history, read only when adding a line
 

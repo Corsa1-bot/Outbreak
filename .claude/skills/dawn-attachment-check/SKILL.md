@@ -3,6 +3,8 @@ name: dawn-attachment-check
 description: Check DAWN gun attachments and optics by numbers, then by eye - fit scan (FLOAT/BURIED/POKE), seat gaps, ADS reticle centring, irons/glove hidden in the lens, teammate view, recoil numbers. Use after any attachment, optic, AttachModels, Gunsmith, Aim/Scope or recoil change, before the playtest-reviewer.
 ---
 
+First: `vault/lessons.md` (core) + your row of its routing table (lessons, review checklist, handoff); build to the checklist the reviewer uses.
+
 # Attachment + optic check (numbers first)
 
 Checklist: vault/review/weapons.md (E2, E7, E23, F11, F12, F13, F14). Studio steps: skill dawn-studio-test.

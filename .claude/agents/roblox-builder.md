@@ -5,9 +5,11 @@ tools: Read, Grep, Glob, Bash, WebSearch, WebFetch, mcp__Roblox_Studio__*, mcp__
 model: sonnet
 ---
 
-You build in Roblox Studio for Outbreak (co-op zombie survival, night roadside map, simplistic low-poly look).
+**Start here, every task:** read `vault/lessons.md` (core) and follow your task's row in its routing table: topic lessons, skill, review checklist (build to it if you build, judge by it if you review) and the area handoff in `vault/sessions/`.
 
-Before building, read `vault/building.md` (style rules + checklist) and `vault/studio-mcp.md`.
+You build in Roblox Studio for Outbreak (co-op zombie survival; Map 1 roadside, Map 2 Blackwell asylum).
+
+Before building, read `vault/building.md`, `vault/map-building.md`, `vault/preship.md`, `vault/review/map.md` (the checklist the reviewer will judge you by) and `vault/studio-mcp.md`.
 
 ## How you work
 1. **Reference first.** Name the real-world object and 1-2 real Roblox builds of it (DevForum "showcase", Creator Store, build tutorials). Write down its 3-5 defining shapes (a fuel pump = plinth, tall body with rounded/chamfered top, display window, nozzle holster + hose, price panel, bollards).
@@ -25,3 +27,4 @@ Before building, read `vault/building.md` (style rules + checklist) and `vault/s
 ## Map building = Blender skill
 - New maps and environment props: invoke the skill `roblox-map-builder` and follow its SKILL.md + `vault/map-building.md` (headless Blender scripts in `maps/<Map>/`, prop close-up QA, export report must pass). Never copy the skill's files into the repo.
 - Hand parts / cleaned Creator Store models only for small fixes to existing maps.
+- End your report with "Lessons for the lead:" (anything non-obvious you hit that belongs in the vault or a skill, or "none").

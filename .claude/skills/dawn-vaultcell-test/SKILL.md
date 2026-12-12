@@ -3,6 +3,8 @@ name: dawn-vaultcell-test
 description: Test the DAWN Vault Cell (pack-a-punch upgrade machine) in Studio fast - one attr puts you in Play at a powered, frozen, zombie-free bunker with god mode and the gun out at the machine, then one line runs any element, plus camera presets, timeline freeze, a one-line numbers report and the sound envelope check. Use for any Vault Cell VFX / sound / flow change, before the playtest-reviewer.
 ---
 
+First: `vault/lessons.md` (core) + your row of its routing table (lessons, review checklist, handoff); build to the checklist the reviewer uses.
+
 # Vault Cell test bench (Services/DevBench + World/VaultCellDev)
 
 Read first: vault/lessons/vfx.md, vault/review/vfx.md. General Play rules: skill dawn-studio-test.

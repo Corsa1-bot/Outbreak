@@ -563,7 +563,6 @@ function Build.build()
 		sp:SetAttribute("Zone", g[1])
 		sp:SetAttribute("Ground", true)
 		sp:SetAttribute("Via", g[3])
-		sp:SetAttribute("Via", g[3])
 	end
 
 	-- mystery box spots: editable handles in workspace.Map.BoxSpots (Services/Box reads + removes them)

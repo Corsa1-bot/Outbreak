@@ -206,8 +206,11 @@ def z2_chapel():
 def z3_garden():
     it = []; gx0, gx1, gz0, gz1 = PN.GARDEN; cx, cz = (gx0 + gx1) / 2, (gz0 + gz1) / 2
     # walls: W run from the loggia's corner, S run with the gate gap (x 93.7 .. 106.3), E run up to the chapel
-    for (x, z, L, rot) in ((gx0, (gz0 + gz1) / 2, gz1 - gz0 + 1, 90), ((gx0 + 93.7) / 2, gz0, 93.7 - gx0 + 1, 0),
-                          ((106.3 + gx1) / 2, gz0, gx1 - 106.3 + 1, 0), (gx1, (gz0 + gz1) / 2, gz1 - gz0 + 2, 90)):
+    # the W / E runs stop with their coping (.3 past the body) on the loggia's / chapel's brick face (gz1 - 1): they ran
+    # 1.3 on, into the rooms (review r8: a brick strip inside the chapel)
+    zn = gz1 - 1.3
+    for (x, z, L, rot) in ((gx0, (gz0 - .5 + zn) / 2, zn - gz0 + .5, 90), ((gx0 + 93.7) / 2, gz0, 93.7 - gx0 + 1, 0),
+                          ((106.3 + gx1) / 2, gz0, gx1 - 106.3 + 1, 0), (gx1, (gz0 - 1 + zn) / 2, zn - gz0 + 1, 90)):
         wl = C.garden_wall(L, 12, int(L + x)); placed(wl, (x, GY, z), (0, rot, 0)); it.append(static(wl))
     gate = C.iron_gate(8, 10); it.append(Item(gate, 'door', (100, GY, gz0), (0, 180, 0), 'boarded gate: zombies climb over (spawn behind)'))
     # the axis: from the grand arch's loggia bay straight down a gravel walk to the fountain; the cross walk east-west

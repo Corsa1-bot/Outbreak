@@ -320,17 +320,29 @@ def _quad_side(P, sd, a0, a1, y0, y1, d, sg, shd):
 def _facade(P, sd, spans, b0, b1, ops, lo, hi, r):
     """outside face (d -2 .. -2.4): stone plinth, string course at the slab, cornice + eaves at the top of the wall,
     stone sills + lintels on the windows"""
+    ym = (b0 + b1) / 2
+    def corner(a, k):                                         # span end at an outer corner of the building (open on both sides)
+        if abs(a - sd.A[k]) > .01: return 0.0
+        aa = a - 1.5 if k == 0 else a + 1.5; q = sd.line - sd.n * 1.5
+        x, z = (aa, q) if sd.ax == 'x' else (q, aa)
+        return 1.0 if PN.room_at(x, z, ym, skip=sd.r[0]) is None and not (sd.r[0] != 'hall' and _in_hall(x, z, ym)) else 0.0
+    # bands wrap outer corners (review r8: the eaves cornice was notched and the string course stopped short at every
+    # corner): S/N run over the corner square (T) plus their own depth, W/E stop on the S/N skin's face (a butt joint,
+    # no overlap = no coplanar faces); where a span meets a neighbour's wall the bands stop flush (no poke into it)
+    SN = sd.ax == 'x'
     for e0, e1 in spans:
+        k0, k1 = corner(e0, 0), corner(e1, 1)
+        def ext(depth): return (e0 - k0 * (T + (depth if SN else 0)), e1 + k1 * (T + (depth if SN else 0)))
         if b0 < lo + 1 and lo < 1:                            # plinth (ground storey), cut at ground-level doors (no kerb)
             cuts = sorted((a0, a1) for (a0, a1, y0, y1, kind, src) in ops if y0 < lo + 1 and kind in ('door', 'debris', 'open', 'chain', 'front'))
-            c, end = e0 - .3, e1 + .3
+            c, end = ext(.35)
             for a0, a1 in cuts:
                 if a1 <= c or a0 >= end: continue
                 if a0 > c: sd.box(P, c, a0, -1.0, lo + 1.4, -2 * T - .35, -2 * T, STONE(.56))
                 c = max(c, a1)
             if c < end: sd.box(P, c, end, -1.0, lo + 1.4, -2 * T - .35, -2 * T, STONE(.56))
-        sd.box(P, e0 - .3, e1 + .3, b1 - 1.0, b1, -2 * T - .3, -2 * T, STONE(.64))           # string course / eaves band
-        sd.prism(P, [(-2 * T, b1 - .2), (-2 * T - .9, b1 - .05), (-2 * T - .9, b1 + .35), (-2 * T, b1 + .4)], e0 - .36, e1 + .36, STONE(.6)) if b1 >= hi + 1 else None
+        sd.box(P, *ext(.3), b1 - 1.0, b1, -2 * T - .3, -2 * T, STONE(.64))                   # string course / eaves band
+        sd.prism(P, [(-2 * T, b1 - .2), (-2 * T - .9, b1 - .05), (-2 * T - .9, b1 + .35), (-2 * T, b1 + .4)], *ext(.9), STONE(.6)) if b1 >= hi + 1 else None
     for (a0, a1, y0, y1, kind, src) in ops:
         if not any(e0 - .1 <= a0 and a1 <= e1 + .1 for e0, e1 in spans) or not (b0 <= y0 < b1): continue
         if kind in ('win', 'auto', 'hallwin', 'zwin'):
@@ -589,13 +601,16 @@ def roof(x0, x1, z0, z1, ey, rise, kind, i=0):
         tun = [r for r in PN.ROOMS if isinstance(r[5], tuple) and x0 - 1.5 <= r[1] and r[2] <= x1 + 1.5 and z0 - .1 <= r[3] < z1]
         if tun and ey < 12:                                   # a house over a tunnel mouth: walls up to the plate (no wedge gap)
             gy, top = -.75, ey - 2.0
-            for xa, xb in ((x0 - pW, x0), (x1, x1 + pE)):     # sides, open at the mouth end (z0)
-                P.add(at(box((xb - xa, top - gy, z1 - z0 + pN - g), 0), ((xa + xb) / 2, (gy + top) / 2, (z0 + z1 + pN - g) / 2)), BRICK(.46))
+            # the mouth end abuts a room's wall (the theatre): start outside its brick skin (line + T), so no side wall or
+            # quoin stands inside that wall's window openings (review r8: a quoin showed in a theatre window)
+            zm = z0 + (T if PN.room_at((x0 + x1) / 2, z0 - 1.5, 3.0) is not None else 0.0)
+            for xa, xb in ((x0 - pW, x0), (x1, x1 + pE)):     # sides, open at the mouth end (zm)
+                P.add(at(box((xb - xa, top - gy, z1 - zm + pN - g), 0), ((xa + xb) / 2, (gy + top) / 2, (zm + z1 + pN - g) / 2)), BRICK(.46))
             ceil = max(PN.yfloor(r, z1 + pN) + r[6] for r in tun) - .5   # back wall rests on the tunnel ceiling below it
             yb = max(gy, ceil)
             P.add(at(box((x1 - x0, top - yb, pN - g), 0), ((x0 + x1) / 2, (yb + top) / 2, z1 + (pN - g) / 2)), BRICK(.44))   # .06 off the wall behind
             for xa in (x0 - pW, x1):                          # stone quoins at the mouth
-                P.add(at(box((pW + .3, top - gy - g, .5), .04), (xa + (pW / 2 if xa < x0 else pE / 2), (gy + top - g) / 2, z0 + .1)), STONE(.6))   # top .06 under the walls'
+                P.add(at(box((pW + .3, top - gy - g, .5), .04), (xa + (pW / 2 if xa < x0 else pE / 2), (gy + top - g) / 2, zm + .25)), STONE(.6))   # top .06 under the walls'
         return P
     yr = ey + rise; cx, cz = (a0 + a1) / 2, (c0 + c1) / 2
     if kind == 'hip':

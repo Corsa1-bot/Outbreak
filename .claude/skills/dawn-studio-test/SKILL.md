@@ -54,8 +54,12 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 3. Hold Space with user_keyboard_input for the whole run (re-press if the hold ends first). Never `h.Jump` (does
    nothing) or ChangeState(Jumping) (rises ~6 anywhere: false perches).
 4. Read ReplicatedStorage attrs: PerchDone, PerchMaxFeet, PerchMaxGroundFeet, PerchMinDist, PerchBest, PerchDump (last 24
-   frames once feet pass the threshold). FAIL if max grounded feet >= top - 0.3 or a dump exists. Expect real jumps beside
-   a wall to rise ~6 and catch edges ~1.8 below the root: blocked tops need 8+ over the nearest standable surface.
+   frames once feet pass the threshold), PerchTrials (per trial: start floor, max feet, height + name of the surface stood
+   on; skipped starts say nofloor / inside). FAIL if max grounded >= top - 0.3 or a dump exists. Starts on a rail: give
+   that start its own `y`. Real jumps rise ~4-6 and catch edges ~1.8 below the root: blocked tops need 10+ over the
+   nearest standable surface (rails count).
+5. A capture shows a surface you can't name (render-only shells don't answer Studio raycasts): cast the pixel's ray in
+   Blender with tools/review/ray_px.py on the map's .blend.
 
 ## After
 Stop Play, `TestLock` nil, Studio checkout back to `origin/main` after merging. Check `get_console_output` is clean

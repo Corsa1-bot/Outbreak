@@ -6,7 +6,7 @@
 -- 3. Read the results from ReplicatedStorage attrs (Client datamodel):
 --      PerchDone (bool), PerchAngle (current), PerchMaxFeet, PerchMaxGroundFeet, PerchMinDist, PerchBest (angle + phase
 --      of the max), PerchDump (JSON, the last 24 frames once feet first pass CFG.threshold), PerchTrials (JSON: per trial
---      a, maxFeet, maxGround, the part stood on at maxGround, or skip = "nofloor" / "inside").
+--      a, gy, maxFeet, maxGround (height of the surface under the feet), the part stood on, or skip = "nofloor" / "inside").
 --    FAIL if PerchMaxGroundFeet >= CFG.top - 0.3 (stood on it) or PerchDump is set.
 -- Each angle: start CFG.startOut outside the target's edge (never inside another collider), push straight in for half
 -- the trial, then slide sideways along the edge for the other half. Angles step CFG.step degrees over [a0, a1).
@@ -46,12 +46,14 @@ local conn = Run.Heartbeat:Connect(function()
 	if #ring > 24 then table.remove(ring, 1) end
 	if phase ~= "settle" then
 		if f > maxFeet then maxFeet = f; best = string.format("%.1f %s", ang, phase) end
-		if grounded and f > maxGround then maxGround = f end
+		local uG = grounded and workspace:Raycast(root.Position, Vector3.new(0, -(root.Size.Y / 2 + h.HipHeight + 0.3), 0), rp)
+		if uG and uG.Position.Y > maxGround then maxGround = uG.Position.Y end
 		if f > tMax then tMax = f end
-		if grounded and f > tGround then
-			tGround = f
-			local under = workspace:Raycast(root.Position, Vector3.new(0, -(root.Size.Y / 2 + h.HipHeight + 1), 0), rp)
-			tOn = under and under.Instance:GetFullName() or "?"
+		-- "stood on" = a surface under the feet (the Humanoid reports ground for a moment after takeoff, ~2 high: r8)
+		local under = grounded and workspace:Raycast(root.Position, Vector3.new(0, -(root.Size.Y / 2 + h.HipHeight + 0.3), 0), rp)
+		if under and under.Position.Y > tGround then
+			tGround = under.Position.Y
+			tOn = under.Instance:GetFullName()
 		end
 		if d < minDist then minDist = d end
 		if f > CFG.threshold and not dumped then
@@ -77,6 +79,9 @@ task.spawn(function()
 	local log = {}
 	local op = OverlapParams.new(); op.FilterType = Enum.RaycastFilterType.Exclude; op.FilterDescendantsInstances = { ch }
 	op.RespectCanCollide = true
+	-- a real probe part: GetPartBoundsInBox tests bounding boxes, so room-shell meshes made every indoor start "inside" (r8)
+	local probe = Instance.new("Part"); probe.Anchored = true; probe.CanCollide = false; probe.CanQuery = false
+	probe.CanTouch = false; probe.Transparency = 1; probe.Size = Vector3.new(0.6, 2.4, 0.6); probe.Parent = workspace
 	for _, tr in trials do
 		if not ch.Parent then break end
 		ang = tr.a
@@ -90,7 +95,8 @@ task.spawn(function()
 		local skip = not gy and "nofloor"
 		if gy then -- a start inside a collider (wall, rim ornament) jumps from nowhere: skip it
 			-- a 0.6 x 2.4 chest probe (wider ones catch rim ornaments / walls the start only touches)
-			if #workspace:GetPartBoundsInBox(CFrame.new(p.X, gy + 1.5, p.Z), Vector3.new(0.6, 2.4, 0.6), op) > 0 then skip = "inside" end
+			probe.CFrame = CFrame.new(p.X, gy + 1.5, p.Z)
+			if #workspace:GetPartsInPart(probe, op) > 0 then skip = "inside" end
 		end
 		if skip then
 			table.insert(log, { a = tr.a, skip = skip })
@@ -111,12 +117,12 @@ task.spawn(function()
 		while os.clock() - t0 < CFG.trial / 2 do h:MoveTo(root.Position + tan * CFG.side - dir * 0.5); task.wait(0.1) end
 		phase = "settle"
 		local function r2(v) return v > -1e9 and math.floor(v * 100) / 100 or nil end
-		table.insert(log, { a = tr.a, maxFeet = r2(tMax), maxGround = r2(tGround), on = tOn })
+		table.insert(log, { a = tr.a, gy = r2(gy), maxFeet = r2(tMax), maxGround = r2(tGround), on = tOn })
 		RS:SetAttribute("PerchTrials", game:GetService("HttpService"):JSONEncode(log))
 		RS:SetAttribute("PerchMaxFeet", maxFeet); RS:SetAttribute("PerchMaxGroundFeet", maxGround)
 		RS:SetAttribute("PerchMinDist", minDist); RS:SetAttribute("PerchBest", best)
 	end
-	conn:Disconnect()
+	conn:Disconnect(); probe:Destroy()
 	RS:SetAttribute("PerchTrials", game:GetService("HttpService"):JSONEncode(log))
 	RS:SetAttribute("PerchDone", true)
 end)

@@ -479,12 +479,23 @@ function Build.build()
 						for _, r in { 1.5, 3.5, 6 } do
 							for k = 0, 15 do
 								local a = k * math.pi / 8
-								local q = Vector3.new(mid.X + math.cos(a) * (reach + r), hi.Y - 0.1, mid.Z + math.sin(a) * (reach + r))
-								local hit = workspace:Raycast(q, Vector3.new(0, -20, 0), rpS)
+								-- from 12 over the top: a rail, ledge or gallery floor higher than the prop top counts too (r8: a hall cap
+								-- stood 1.73 over the F2 gallery slab beside it)
+								local q = Vector3.new(mid.X + math.cos(a) * (reach + r), hi.Y + 12, mid.Z + math.sin(a) * (reach + r))
+								local hit = workspace:Raycast(q, Vector3.new(0, -32, 0), rpS)
 								if hit and hit.Normal.Y > 0.7 and hit.Position.Y > near then near = hit.Position.Y end
 							end
 						end
 						local capTop = math.max(floorY + 10, near + 10) -- real reach ~8.0 (rise 6.2 + edge catch 1.8): +10 (r7)
+						-- never through what is over the prop (r8: a morgue cap came up through the theatre floor): stop 0.1 under the
+						-- lowest thing above its footprint (centre + 4 corners)
+						local hx, hz = (hi.X - lo.X) / 2 - 0.1, (hi.Z - lo.Z) / 2 - 0.1
+						for _, o in { { 0, 0 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+							local hu = workspace:Raycast(Vector3.new(mid.X + o[1] * hx, hi.Y + 0.05, mid.Z + o[2] * hz), Vector3.new(0, capTop - hi.Y + 0.5, 0), rpS)
+							if hu then
+								capTop = math.min(capTop, hu.Position.Y - 0.1)
+							end
+						end
 						if capTop > hi.Y + 0.05 then
 							boxOver("PerchCap", CFrame.new(mid.X, (hi.Y + capTop) / 2, mid.Z), Vector3.new(hi.X - lo.X, capTop - hi.Y, hi.Z - lo.Z))
 						end

@@ -21,6 +21,7 @@ All map / environment work for Outbreak goes through the **roblox-map-builder** 
 6. Export with `roblox_export.py`; read `report.md`; fix every warning that isn't a note. Never raise a budget or skip clip checks.
 6b. Pre-ship gate (`vault/preship.md`): offline checks clean BEFORE any upload; after the rebuild, the Studio sweep is clean BEFORE the Play reviewer. Fix every finding by class, map-wide.
 7. Import (Lane A): mesh route = Studio Import 3D or the Blender "Upload to Roblox" add-on (roblox_pipeline.md §12, needs the user logged in once). If Import 3D is blocked again, use the skill's **stud/Parts mode** (`blocks.py` → `.rbxmx`, Insert from File) or ask the user to do the import click. AxisProbe yaw check, KitPrep, `Build()`.
+7b. Look pass (dawn-build look.md): map the new surfaces onto the shared LookLibrary sets (new set only if none fits, added to the library), budget + measure texture memory, apply() only.
 8. Hooks: anchors.json → `<Name>Hooks.lua` → our gameplay contract (below). Play-test zombies pathing in every zone.
 
 ## Outbreak-specific rules

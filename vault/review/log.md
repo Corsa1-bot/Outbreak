@@ -108,3 +108,4 @@
 - 2026-12-12 Blackwell grand stair heap read as two cairns with upright timbers + an unreadable stringer -> C10 line: a heap is a slope/fan, no stack taller than its footprint, timbers lie on it.
 - 2026-12-12 needle test (DAWN Play, sideways + falling, Rot 0 vs 90): upright needle/spark textures with VelocityParallel draw across the flight at Rot 0 -> Rotation 90 on 15 emitters (ElementFX, ElementLook, Lightning, Muzzle, PerkFX, PerkFX3, WeaponFX, VaultCellThemes); review/vfx.md V27.
 - 2026-12-12 map: rebuild wiped the user's Studio edits (8 deletes, 4 moves) -> restored from version history; UserEdits module + diff tool; checklist A9.
+- 2026-12-12 look: user wants the pilot look map-wide on both maps, fully memory-optimised, no duplicated texture assets -> look.md, R7, D1.

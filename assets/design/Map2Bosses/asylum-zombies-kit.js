@@ -408,4 +408,130 @@ function VentCrawlerZombie(THREE) {
   return root;
 }
 
-export const KIT = { NurseZombie, StraitjacketZombie, VentCrawlerZombie };
+// =========================================================================
+// SleeperZombie — patient in a pale hospital gown tied at the back (open back: skin + spine), head bandage over matted hair,
+// closed sunken eyes (very dim slits), slack jaw, ID wristband, IV cannula with a torn tube, toe tag. Glow: eye slits, very dim.
+// =========================================================================
+function SleeperZombie(THREE) {
+  const T = lit(tools(THREE, { ...ZSKIN, Eye: 0xc9cfc4, Hair: 0x2b261f, Gown: 0x9cb3ad, GownDark: 0x6a7f7a }), {}), { B, C, S } = T;
+  T.M('Eye').emissive.setHex(0x4a5650); T.M('Eye').emissiveIntensity = 0.35;
+  const PI2 = Math.PI / 2;
+  const D = {
+    head: [1.15, 1.2, 1.15], ut: [1.9, 1.6, 1.0], lt: [1.8, 0.45, 1.0], ua: [0.75, 1.2, 0.75], la: [0.7, 1.25, 0.7],
+    hand: [0.7, 0.4, 0.5], ul: [0.85, 1.2, 0.85], ll: [0.75, 1.3, 0.75], foot: [0.75, 0.35, 1.15], legX: 0.47, armA: 0.25, neck: 0, headZ: -0.1,
+  };
+  const { root, P } = rig(T, 'SleeperZombie', D);
+  const { rod, bake } = helpers(T, root);
+
+  // Head — sunken closed eyes, slack open jaw, bandage round the forehead, matted hair
+  bake(P.Head, [0, 0, 0], [0.05, 0, 0.1], (h) => {
+    B(h, 'Skull', 'Skin', 0.96, 0.86, 0.98, 0, 0.12, 0.04);
+    B(h, 'Brow', 'SkinDark', 0.94, 0.12, 0.18, 0, 0.24, -0.44);
+    for (const s of [-1, 1]) {
+      const n = N(s);
+      B(h, n + 'EyeSocket', 'SkinDark', 0.28, 0.18, 0.06, s * 0.22, 0.08, -0.47);
+      B(h, n + 'EyeSlit', 'Eye', 0.2, 0.06, 0.06, s * 0.22, 0.06, -0.5);
+      B(h, n + 'Lid', 'Skin', 0.24, 0.07, 0.06, s * 0.22, 0.12, -0.51);
+      B(h, n + 'Cheek', 'SkinDark', 0.12, 0.28, 0.46, s * 0.44, -0.12, -0.2);
+      B(h, n + 'Ear', 'SkinDark', 0.08, 0.24, 0.16, s * 0.5, 0.06, 0.04, 0, 0, -s * 0.2);
+      B(h, n + 'HairClump', 'Hair', 0.1, 0.42, 0.5, s * 0.5, 0.26, 0.16, 0, 0, s * 0.08);
+    }
+    B(h, 'Nose', 'SkinDark', 0.14, 0.2, 0.12, 0, -0.04, -0.52);
+    B(h, 'UpperLip', 'SkinDark', 0.46, 0.08, 0.08, 0, -0.2, -0.47);
+    B(h, 'Mouth', 'Stitch', 0.38, 0.2, 0.06, 0, -0.34, -0.45);
+    [-0.12, 0.02, 0.13].forEach((x, i) => B(h, 'Tooth' + i, 'Teeth', 0.07, 0.09, 0.06, x, -0.27, -0.46));
+    B(h, 'Jaw', 'SkinDark', 0.78, 0.18, 0.82, 0, -0.5, -0.04, 0.14, 0, 0);
+    B(h, 'Chin', 'Skin', 0.4, 0.14, 0.14, 0, -0.56, -0.42, 0.14, 0, 0);
+    B(h, 'HeadBandage', 'Bandage', 1.04, 0.24, 1.06, 0, 0.36, 0.04, 0.06, 0, -0.04);
+    B(h, 'BandageLayer', 'Bandage', 1.02, 0.14, 1.04, 0, 0.47, 0.06, -0.05, 0, 0.06);
+    B(h, 'BandageGrime', 'CanvasDirty', 0.32, 0.18, 0.06, -0.22, 0.38, -0.5);
+    B(h, 'HairTop', 'Hair', 0.86, 0.12, 0.84, 0, 0.6, 0.08);
+    B(h, 'HairBack', 'Hair', 0.9, 0.56, 0.1, 0, 0.24, 0.55);
+    [[-0.25, 0.3, 0.1], [0.05, 0.4, -0.08], [0.3, 0.26, 0.12]].forEach(([x, len, rz], i) =>
+      B(h, 'HairMat' + i, 'Hair', 0.12, len, 0.08, x, 0.0 - len / 2 + 0.06, 0.58, 0.1, 0, rz));
+  });
+
+  // UpperTorso — gown front + shoulders, open back showing skin and spine, ties at the back
+  const u = P.UpperTorso;
+  B(u, 'Body', 'Skin', 1.5, 1.55, 0.8, 0, 0, 0);
+  B(u, 'Neck', 'Skin', 0.42, 0.34, 0.42, 0, 0.8, -0.06);
+  B(u, 'GownFront', 'Gown', 1.62, 1.6, 0.08, 0, 0, -0.44);
+  B(u, 'GownNeckline', 'GownDark', 0.6, 0.08, 0.06, 0, 0.72, -0.49);
+  B(u, 'GownGrime', 'CanvasDirty', 0.42, 0.36, 0.06, 0.4, -0.45, -0.49);
+  B(u, 'GownStain', 'CanvasDirty', 0.28, 0.22, 0.06, -0.35, 0.1, -0.49);
+  B(u, 'GownPocket', 'GownDark', 0.36, 0.32, 0.06, -0.45, -0.35, -0.49);
+  for (const s of [-1, 1]) {
+    const n = N(s);
+    B(u, n + 'GownShoulder', 'Gown', 0.62, 0.12, 0.96, s * 0.5, 0.79, 0);
+    B(u, n + 'GownSide', 'Gown', 0.08, 1.6, 0.92, s * 0.8, 0, 0);
+    B(u, n + 'GownBackPanel', 'Gown', 0.42, 1.6, 0.08, s * 0.62, 0, 0.44);
+    B(u, n + 'BackEdge', 'GownDark', 0.07, 1.5, 0.08, s * 0.4, 0, 0.47, 0, 0, s * 0.04);
+    B(u, n + 'Shoulderblade', 'SkinDark', 0.32, 0.4, 0.06, s * 0.2, 0.36, 0.42);
+  }
+  for (let i = 0; i < 5; i++) B(u, 'Spine' + i, 'Bone', 0.1, 0.12, 0.08, 0, 0.62 - i * 0.3, 0.42);
+  [0.55, -0.05].forEach((y, i) => {
+    B(u, 'Tie' + i, 'GownDark', 0.88, 0.07, 0.07, 0, y, 0.5);
+    B(u, 'TieKnot' + i, 'GownDark', 0.14, 0.12, 0.1, i ? -0.06 : 0.05, y, 0.52);
+    B(u, 'TieEnd' + i, 'GownDark', 0.07, 0.28, 0.06, i ? -0.1 : 0.1, y - 0.18, 0.53, 0, 0, i ? 0.25 : -0.25);
+  });
+
+  // LowerTorso — gown over the hips, open back, the last tie
+  const l = P.LowerTorso;
+  B(l, 'Hips', 'Skin', 1.4, 0.45, 0.8);
+  B(l, 'GownFront', 'Gown', 1.7, 0.45, 0.08, 0, 0, -0.45);
+  for (const s of [-1, 1]) {
+    B(l, N(s) + 'GownSide', 'Gown', 0.08, 0.45, 0.94, s * 0.84, 0, 0);
+    B(l, N(s) + 'GownBack', 'Gown', 0.48, 0.45, 0.08, s * 0.6, 0, 0.45);
+  }
+  B(l, 'Underwear', 'Canvas', 0.82, 0.3, 0.08, 0, -0.05, 0.42);
+  B(l, 'Tie', 'GownDark', 0.86, 0.07, 0.07, 0, 0.1, 0.5);
+
+  // Arms — short gown sleeves, pale thin arms, ID band on the left wrist, cannula + torn tube on the back of the right hand
+  for (const s of [-1, 1]) {
+    const n = N(s), ua = P[n + 'UpperArm'], la = P[n + 'LowerArm'], hd = P[n + 'Hand'];
+    B(ua, 'Arm', 'Skin', 0.48, 1.2, 0.48);
+    B(ua, 'Sleeve', 'Gown', 0.66, 0.55, 0.66, 0, 0.32, 0);
+    B(ua, 'SleeveHem', 'GownDark', 0.68, 0.08, 0.68, 0, 0.06, 0);
+    S(la, 'Elbow', 'Bone', 0.1, 0, 0.58, 0.18);
+    B(la, 'Forearm', 'Skin', 0.42, 1.25, 0.42);
+    B(la, 'Tendon', 'SkinDark', 0.06, 0.8, 0.06, s * 0.08, -0.1, -0.22);
+    B(hd, 'Palm', 'Skin', 0.42, 0.3, 0.36, 0, 0.04, 0);
+    for (let i = 0; i < 4; i++) B(hd, 'Finger' + i, 'SkinDark', 0.09, 0.26, 0.1, -0.135 + i * 0.09, -0.22, -0.06, 0.2, 0, 0);
+    B(hd, 'Thumb', 'SkinDark', 0.1, 0.22, 0.1, -s * 0.24, -0.04, -0.12, 0, 0, -s * 0.4);
+  }
+  B(P.LeftLowerArm, 'IDBand', 'Bandage', 0.48, 0.14, 0.48, 0, -0.48, 0);
+  B(P.LeftLowerArm, 'IDCard', 'Canvas', 0.22, 0.16, 0.06, 0, -0.48, -0.26);
+  B(P.LeftLowerArm, 'IDClasp', 'Polymer', 0.07, 0.1, 0.08, -0.24, -0.48, 0.05);
+  B(P.RightHand, 'CannulaTape', 'Bandage', 0.3, 0.06, 0.26, 0, 0.21, 0.02);
+  C(P.RightHand, 'Cannula', 'Chrome', 0.05, 0.22, 0.0, 0.26, 0.02, PI2, 0, 0);
+  B(P.RightHand, 'CannulaHub', 'Polymer', 0.12, 0.12, 0.12, 0.0, 0.26, 0.18);
+  rod(P.RightHand, 'TornTube', 'Bandage', 0.04, [0.0, 0.28, 0.24], [0.12, 0.08, 0.36]);
+
+  // Legs — gown to the knees split per leg, bare rotted shins, bare feet, toe tag on the right big toe
+  for (const s of [-1, 1]) {
+    const n = N(s), ul = P[n + 'UpperLeg'], ll = P[n + 'LowerLeg'], f = P[n + 'Foot'];
+    B(ul, 'Thigh', 'Skin', 0.66, 1.2, 0.66);
+    B(ul, 'GownFront', 'Gown', 0.92, 1.1, 0.08, s * 0.04, 0.05, -0.45);
+    B(ul, 'GownBack', 'Gown', 0.5, 1.1, 0.08, s * 0.2, 0.05, 0.45);
+    B(ul, 'GownSide', 'Gown', 0.08, 1.1, 0.92, s * 0.46, 0.05, 0);
+    B(ul, 'HemFray', 'GownDark', 0.26, 0.14, 0.08, s * 0.2, -0.53, -0.46, 0, 0, s * 0.25);
+    B(ll, 'Knee', 'SkinDark', 0.56, 0.3, 0.56, 0, 0.5, 0);
+    B(ll, 'Shin', 'Skin', 0.5, 1.2, 0.5, 0, -0.05, 0);
+    B(ll, 'ShinRot', 'SkinDark', 0.22, 0.34, 0.06, s * 0.06, -0.2, -0.27);
+    B(ll, 'Ankle', 'SkinDark', 0.52, 0.12, 0.52, 0, -0.6, 0);
+    B(f, 'Foot', 'Skin', 0.6, 0.28, 0.9, 0, 0.0, 0.08);
+    B(f, 'Heel', 'SkinDark', 0.48, 0.26, 0.24, 0, -0.02, 0.48);
+    [-0.19, -0.06, 0.06, 0.18].forEach((x, i) => {
+      B(f, 'Toe' + i, i % 2 ? 'SkinDark' : 'Skin', 0.12, 0.16, 0.24, x, -0.06, -0.47);
+    });
+  }
+  { // toe tag on the right big toe (inner toe)
+    const f = P.RightFoot;
+    B(f, 'TagString', 'Bandage', 0.06, 0.06, 0.24, -0.2, 0.0, -0.66);
+    B(f, 'ToeTag', 'Canvas', 0.06, 0.26, 0.4, -0.26, -0.02, -0.88, 0, 0, 0.15);
+    B(f, 'TagHole', 'Brass', 0.07, 0.07, 0.07, -0.26, 0.06, -0.73);
+  }
+  return root;
+}
+
+export const KIT = { NurseZombie, StraitjacketZombie, VentCrawlerZombie, SleeperZombie };

@@ -170,4 +170,129 @@ function NurseZombie(THREE) {
   return root;
 }
 
-export const KIT = { NurseZombie };
+// =========================================================================
+// StraitjacketZombie — arms buckled inside the jacket, head lowered like a ram, leather bite-guard. Charges.
+// Arm groups hold only shoulder-seam pieces (nothing reads as an arm when the game swings them). Glow: dim eyes.
+// =========================================================================
+function StraitjacketZombie(THREE) {
+  const T = lit(tools(THREE, { ...ZSKIN, Eye: 0xd8d6a8, Canvas: 0xcfc9b4 }), {}), { B, C, S } = T;
+  T.M('Eye').emissive.setHex(0x8c8a52); T.M('Eye').emissiveIntensity = 0.7;
+  const PI2 = Math.PI / 2;
+  const D = {
+    head: [1.15, 1.2, 1.15], ut: [2.3, 1.7, 1.4], lt: [2.0, 0.5, 1.2], ua: [0.8, 1.2, 0.8], la: [0.75, 1.2, 0.75],
+    hand: [0.7, 0.4, 0.55], ul: [0.9, 1.2, 0.9], ll: [0.8, 1.3, 0.8], foot: [0.8, 0.35, 1.2], legX: 0.5, armA: 0.05, neck: -0.25, headZ: -0.45,
+  };
+  const { root, P } = rig(T, 'StraitjacketZombie', D);
+  const { rod, bake } = helpers(T, root);
+
+  // Head — bald, stitched scalp scars, lowered like a ram, leather bite-guard strapped over the mouth, wild eyes
+  bake(P.Head, [0, -0.05, -0.05], [0.32, 0, 0.06], (h) => {
+    B(h, 'Skull', 'Skin', 0.98, 0.98, 1.02, 0, 0.08, 0.02);
+    B(h, 'Crown', 'SkinDark', 0.84, 0.08, 0.86, 0, 0.6, 0.04);
+    B(h, 'Brow', 'SkinDark', 1.04, 0.18, 0.24, 0, 0.27, -0.44);
+    for (const s of [-1, 1]) {
+      const n = N(s);
+      B(h, n + 'EyeSocket', 'SkinDark', 0.26, 0.17, 0.06, s * 0.22, 0.12, -0.5);
+      S(h, n + 'Eye', 'Eye', 0.075, s * 0.22, 0.12, -0.52);
+      B(h, n + 'Ear', 'SkinDark', 0.09, 0.24, 0.16, s * 0.52, 0.06, 0.04, 0, 0, -s * 0.2);
+      B(h, n + 'GuardStrap', 'Leather', 0.07, 0.13, 0.98, s * 0.52, -0.24, 0.03);
+      B(h, n + 'Cheekbone', 'SkinDark', 0.14, 0.16, 0.3, s * 0.42, -0.02, -0.38);
+    }
+    B(h, 'Nose', 'SkinDark', 0.16, 0.2, 0.12, 0, -0.04, -0.54);
+    B(h, 'Jaw', 'SkinDark', 0.84, 0.3, 0.86, 0, -0.38, -0.04);
+    B(h, 'BiteGuard', 'Leather', 0.62, 0.32, 0.12, 0, -0.24, -0.53);
+    B(h, 'GuardRimTop', 'Polymer', 0.64, 0.06, 0.13, 0, -0.07, -0.54);
+    C(h, 'BiteBar', 'Rubber', 0.07, 0.9, 0, -0.24, -0.42, 0, 0, PI2);
+    B(h, 'GuardRivetL', 'Brass', 0.07, 0.07, 0.06, -0.22, -0.24, -0.6);
+    B(h, 'GuardRivetR', 'Brass', 0.07, 0.07, 0.06, 0.22, -0.24, -0.6);
+    B(h, 'GuardStrapBack', 'Leather', 1.06, 0.13, 0.07, 0, -0.24, 0.53);
+    B(h, 'GuardBuckle', 'Brass', 0.08, 0.18, 0.16, 0.54, -0.24, -0.18);
+    B(h, 'Drool', 'Bandage', 0.06, 0.2, 0.06, -0.12, -0.48, -0.56);
+    B(h, 'ScarScalp', 'Scar', 0.12, 0.07, 0.95, -0.15, 0.6, 0.02, 0, 0.25, 0);
+    [-0.3, 0, 0.3].forEach((t, i) => B(h, 'ScarStitch' + i, 'Stitch', 0.26, 0.07, 0.07, -0.15 + 0.247 * t, 0.62, 0.02 + 0.969 * t, 0, 0.25, 0));
+    B(h, 'ScarTemple', 'Scar', 0.07, 0.4, 0.1, 0.5, 0.3, -0.2, 0, 0, 0.3);
+    B(h, 'ScarTempleStitch', 'Stitch', 0.08, 0.07, 0.22, 0.52, 0.3, -0.2);
+    B(h, 'RotPatch', 'SkinDark', 0.3, 0.26, 0.06, -0.24, 0.35, 0.52);
+  });
+
+  // UpperTorso — the whole straitjacket: arms crossed inside closed sleeves, buckled at the back, high collar; leaning forward
+  bake(P.UpperTorso, [0, 0, 0], [-0.18, 0, 0], (u) => {
+    B(u, 'Jacket', 'Canvas', 2.2, 1.7, 1.32);
+    B(u, 'Shoulders', 'Canvas', 2.3, 0.45, 1.2, 0, 0.66, 0.06);
+    B(u, 'Hunch', 'Canvas', 1.6, 0.5, 0.4, 0, 0.55, 0.62, -0.3, 0, 0);
+    B(u, 'Neck', 'Skin', 0.5, 0.5, 0.5, 0, 0.92, -0.42, -0.35, 0, 0);
+    B(u, 'NeckCord', 'SkinDark', 0.07, 0.4, 0.06, 0.14, 0.92, -0.68, -0.35, 0, 0);
+    B(u, 'CollarFront', 'Canvas', 1.0, 0.36, 0.12, 0, 0.92, -0.62);
+    B(u, 'CollarBack', 'Canvas', 1.2, 0.42, 0.12, 0, 0.98, 0.2, 0.2, 0, 0);
+    for (const s of [-1, 1]) B(u, N(s) + 'CollarSide', 'Canvas', 0.12, 0.38, 0.8, s * 0.56, 0.94, -0.22);
+    B(u, 'CollarStrap', 'Leather', 1.04, 0.09, 0.14, 0, 0.9, -0.66);
+    B(u, 'CollarBuckle', 'Brass', 0.14, 0.16, 0.06, 0.28, 0.9, -0.74);
+    for (const s of [-1, 1]) {
+      const n = N(s), x0 = s * 0.95, y0 = 0.42, x1 = -s * 0.95, y1 = -0.4, dx = x1 - x0, dy = y1 - y0, z = s < 0 ? -0.9 : -0.8;
+      B(u, n + 'Sleeve', 'Canvas', 0.46, Math.hypot(dx, dy) + 0.3, 0.42, (x0 + x1) / 2, (y0 + y1) / 2, z, 0, 0, Math.atan2(-dx, dy));
+      B(u, n + 'SleeveSeam', 'Stitch', 0.06, Math.hypot(dx, dy) + 0.1, 0.06, (x0 + x1) / 2, (y0 + y1) / 2 + 0.2, z - 0.22, 0, 0, Math.atan2(-dx, dy));
+      B(u, n + 'Elbow', 'CanvasDirty', 0.5, 0.48, 0.5, s * 1.0, 0.4, -0.62);
+      B(u, n + 'SleeveWrap', 'Canvas', 0.42, 0.42, 1.38, -s * 1.2, -0.4, 0.02);
+      B(u, n + 'SleeveEnd', 'CanvasDirty', 0.8, 0.4, 0.42, -s * 0.72, -0.4, 0.78);
+      B(u, n + 'SleeveTie', 'Leather', 0.4, 0.12, 0.08, -s * 0.3, -0.4, 1.0);
+      B(u, n + 'SideSeam', 'Stitch', 0.06, 1.3, 0.06, s * 1.11, 0.1, 0.3);
+      B(u, n + 'ShoulderSeam', 'Stitch', 0.06, 0.06, 1.1, s * 1.0, 0.89, 0.06);
+    }
+    B(u, 'SleeveBuckle', 'Brass', 0.22, 0.26, 0.08, 0, -0.4, 1.03);
+    [0.55, 0.12].forEach((y, i) => {
+      B(u, 'BackStrap' + i, 'Leather', 2.24, 0.17, 0.07, 0, y, 0.69);
+      B(u, 'BackBuckle' + i, 'Brass', 0.22, 0.24, 0.07, i ? -0.3 : 0.28, y, 0.73);
+      B(u, 'BackStrapEnd' + i, 'Leather', 0.16, 0.24, 0.06, i ? -0.45 : 0.43, y - 0.16, 0.74, 0, 0, i ? 0.2 : -0.2);
+    });
+    B(u, 'BackSeam', 'Stitch', 0.06, 1.5, 0.06, 0, 0, 0.67);
+    B(u, 'GrimeChest', 'CanvasDirty', 0.5, 0.36, 0.06, 0.55, 0.05, -0.68);
+    B(u, 'GrimeBelly', 'CanvasDirty', 0.7, 0.3, 0.06, -0.3, -0.7, -0.67);
+    B(u, 'GrimeBack', 'CanvasDirty', 0.6, 0.45, 0.06, 0.55, -0.45, 0.67);
+    B(u, 'Patch', 'Canvas', 0.36, 0.3, 0.07, -0.6, 0.2, 0.69);
+    B(u, 'PatchStitch', 'Stitch', 0.4, 0.06, 0.06, -0.6, 0.36, 0.72);
+    B(u, 'StencilPlate', 'Bandage', 0.36, 0.16, 0.06, -0.55, 0.52, -0.68);
+  });
+
+  // LowerTorso — jacket hem, hanging crotch strap + buckle, grey hospital trousers
+  const l = P.LowerTorso;
+  B(l, 'Waist', 'GownDark', 1.9, 0.5, 1.12);
+  B(l, 'JacketHem', 'Canvas', 2.1, 0.24, 1.24, 0, 0.18, -0.08);
+  B(l, 'HemGrime', 'CanvasDirty', 0.6, 0.12, 0.06, 0.5, 0.12, -0.73);
+  B(l, 'CrotchStrap', 'Leather', 0.2, 0.62, 0.07, 0.06, -0.3, -0.62, 0.1, 0, 0.1);
+  B(l, 'CrotchBuckle', 'Brass', 0.2, 0.22, 0.07, 0.1, -0.62, -0.66, 0.1, 0, 0.1);
+  B(l, 'CrotchStrapBack', 'Leather', 0.2, 0.5, 0.07, 0, -0.2, 0.6);
+  B(l, 'Drawstring', 'Bandage', 0.07, 0.22, 0.06, -0.3, -0.12, -0.6, 0, 0, 0.2);
+
+  // Arm groups — only shoulder-seam pieces near the joint (pad + strap/buckle); no arm anywhere
+  for (const s of [-1, 1]) {
+    const n = N(s), ua = P[n + 'UpperArm'], la = P[n + 'LowerArm'], hd = P[n + 'Hand'];
+    B(ua, 'ShoulderPad', 'Canvas', 0.72, 0.62, 1.12, -s * 0.12, 0.28, 0);
+    B(ua, 'PadSeam', 'Stitch', 0.06, 0.06, 1.1, -s * 0.12, 0.6, 0);
+    B(ua, 'PadGrime', 'CanvasDirty', 0.06, 0.3, 0.5, s * 0.25, 0.2, 0.15);
+    B(la, 'ShoulderStrap', 'Leather', 0.07, 0.16, 1.14, s * 0.27, 1.5, 0);
+    B(hd, 'ShoulderBuckle', 'Brass', 0.2, 0.2, 0.08, -s * 0.12, 2.3, -0.59);
+  }
+
+  // Legs — grey hospital trousers torn at the shin, bare rotted feet
+  for (const s of [-1, 1]) {
+    const n = N(s), ul = P[n + 'UpperLeg'], ll = P[n + 'LowerLeg'], f = P[n + 'Foot'];
+    B(ul, 'Trousers', 'GownDark', 0.86, 1.2, 0.86);
+    B(ul, 'Seam', 'Stitch', 0.06, 1.1, 0.06, s * 0.44, 0, 0);
+    B(ul, 'KneeGrime', 'CanvasDirty', 0.4, 0.3, 0.06, 0, -0.45, -0.44);
+    B(ll, 'TrouserLeg', 'GownDark', 0.78, 0.78, 0.78, 0, 0.26, 0);
+    B(ll, 'TornHemA', 'GownDark', 0.3, 0.2, 0.06, s * 0.2, -0.22, -0.4, 0, 0, 0.3);
+    B(ll, 'TornHemB', 'GownDark', 0.06, 0.22, 0.3, s * 0.4, -0.22, 0.1, 0, 0, -s * 0.2);
+    B(ll, 'Shin', 'Skin', 0.56, 0.6, 0.56, 0, -0.35, 0);
+    B(ll, 'ShinRot', 'SkinDark', 0.3, 0.3, 0.06, -s * 0.08, -0.3, -0.29);
+    B(ll, 'Ankle', 'SkinDark', 0.6, 0.12, 0.6, 0, -0.6, 0);
+    B(f, 'Foot', 'Skin', 0.66, 0.3, 0.98, 0, 0, 0.05);
+    B(f, 'Heel', 'SkinDark', 0.5, 0.26, 0.26, 0, -0.02, 0.5);
+    [-0.21, -0.07, 0.07, 0.2].forEach((x, i) => {
+      B(f, 'Toe' + i, i % 2 ? 'Skin' : 'SkinDark', 0.13, 0.16, 0.26, x, -0.06, -0.52);
+      B(f, 'Nail' + i, 'Bone', 0.09, 0.06, 0.08, x, 0.03, -0.6);
+    });
+  }
+  return root;
+}
+
+export const KIT = { NurseZombie, StraitjacketZombie };

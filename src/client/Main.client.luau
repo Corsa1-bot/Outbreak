@@ -72,6 +72,9 @@ require(World.MysteryBox).start()
 require(World.Bunker).start() -- the Last Stop bunker: beacons, siren, door bar, breach, radio calls
 require(World.VaultCell).start() -- the bunker upgrade machine: door, ice dust, coolant timer
 require(World.Progress).start() -- Map 2: fuse toasts, the Sub-Level B seal grind + radio line
+task.spawn(require(World.WardenKey).start) -- Map 2: key pickups turning + humming, the jig's lamp + weld arcs, key banners
+task.spawn(require(World.VaultCutscene).start) -- Map 2: the vault door opening with the whole key, TO BE CONTINUED card
+task.spawn(require(Client.UI.KeyTracker).start) -- Map 2: the Warden's Key tracker under the round counter
 require(World.Landmarks).start() -- Vault Cell bulb + beacon colour (tools/map/landmarks.luau)
 require(World.GunsmithGuide).start() -- "GUNSMITH UNLOCKED" news when the Garage opens + a marker over the bench until used
 require(World.Fountain).start() -- Blackwell garden fountain: running water, splashes, ripples, water loop (always on)

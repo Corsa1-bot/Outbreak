@@ -398,6 +398,25 @@ return {
 	-- over gritty concrete, cut to the 4.1 s move) and the slam as it stops (the Vault Cell's slam, lower)
 	SealGrind = { Id = 9116892712, Volume = 0.8, Pitch = 0.8, Length = 3.4, Near = 14, Far = 160 },
 	SealThud = { Id = 9120371230, Volume = 0.9, Pitch = 0.42, Length = 1.2, Near = 14, Far = 140 },
+	-- Map 2 Warden's Key (World/WardenKey, World/VaultCutscene): no new uploads, all re-used PSE takes from the library above.
+	-- A lying piece hums (Electric Hum 15, high + quiet); a pickup = the Vault Cell reveal swell pitched up; the jig welds
+	-- (Tesla Coil 4 loop) with grinder scrapes, a zombie claw on it clanks; the vault: key in (bolts ratchet), turn (lock
+	-- clank), 12 bolts back (ratchets, lower), the door unseats (air-brake burst) and grinds open (tank scrape), a deep
+	-- slam as it stops, the asylum alarm cut short under the first half
+	KeyHum = { Id = 9114246115, Volume = 0.22, Pitch = 1.35, Near = 4, Far = 34 },
+	KeyPickup = { Id = 9125635650, Volume = 0.8, Pitch = 1.2, Group = "UI" },
+	KeyWeld = { Id = 9119992790, Volume = 0.35, Pitch = 1.15, Near = 6, Far = 60 },
+	KeyGrind = { Ids = { 9116802494, 9116805850 }, Volume = 0.3, Pitch = 1.2, Vary = 0.08, VolVary = 0.2, Length = 0.8, Near = 6, Far = 60 },
+	KeyJam = { Ids = { 9125672562, 9125672731, 9113447467 }, Volume = 0.6, Pitch = 1.1, Vary = 0.05, VolVary = 0.1, Near = 8, Far = 90 },
+	KeyDone = { Id = 9125635650, Volume = 0.9, Pitch = 0.95, Near = 10, Far = 120 },
+	VaultKeyIn = { Id = 9117881537, Volume = 0.8, Pitch = 0.9, Length = 0.8, Group = "UI" },
+	VaultKeyTurn = { Id = 9116713490, Volume = 0.9, Pitch = 0.7, Length = 0.6, Group = "UI" },
+	VaultBoltsBack = { Id = 9117881537, Volume = 0.7, Pitch = 0.62, Vary = 0.04, Length = 0.8, Group = "UI" },
+	VaultUnseat = { Id = 9113052962, Volume = 0.8, Pitch = 0.75, Group = "UI" },
+	VaultDoorGrind = { Id = 9116892712, Volume = 0.95, Pitch = 0.62, Length = 3.6, Group = "UI" },
+	VaultDoorSlam = { Id = 9116547012, Volume = 0.85, Pitch = 0.7, Group = "UI" },
+	VaultDoorAlarm = { Id = 9119662416, Volume = 0.45, Pitch = 0.9, Length = 5.2, Group = "UI" },
+	VaultDoorBoom = { Id = 9125404320, Volume = 0.9, Pitch = 0.6, Group = "UI" },
 	-- the announcer calling out power-ups (tools/vo: edge-tts, pitched down with a sub layer and echo; quiet)
 	AnnounceFullLoad = { Id = 96003651695089, Volume = 0.5, Group = "UI" },
 	AnnounceOneShot = { Id = 106741151064446, Volume = 0.5, Group = "UI" },

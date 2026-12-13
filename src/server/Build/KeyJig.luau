@@ -71,7 +71,7 @@ function KeyJig.build(frame: CFrame?): Model
 	-- a few things on the lower shelf: a toolbox, a coil of wire
 	part(m, "Toolbox", Vector3.new(1.3, 0.55, 0.6), at(-1.5, 1.06, zc + 0.2), RED, Enum.Material.Metal)
 	part(m, "ToolboxLid", Vector3.new(1.32, 0.08, 0.62), at(-1.5, 1.37, zc + 0.2), Color3.fromRGB(96, 30, 26), Enum.Material.Metal)
-	local coil = part(m, "Coil", Vector3.new(0.22, 0.6, 0.6), at(1.4, 1.1, zc + 0.15) * CFrame.Angles(0, 0, math.pi / 2), BRASS, Enum.Material.Metal)
+	local coil = part(m, "Coil", Vector3.new(0.22, 0.6, 0.6), at(1.4, 0.89, zc + 0.15) * CFrame.Angles(0, 0, math.pi / 2), BRASS, Enum.Material.Metal)
 	coil.Shape = Enum.PartType.Cylinder
 	-- the jig: a cast-iron plate, a centre channel the key lies in, two vise jaws with screw bars
 	local plateY = H + 0.09

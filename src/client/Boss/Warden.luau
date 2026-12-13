@@ -907,7 +907,7 @@ function Warden.Snap(e)
 		hl.DepthMode = Enum.HighlightDepthMode.Occluded
 		hl.FillColor, hl.OutlineColor = Color3.fromRGB(255, 70, 50), Color3.fromRGB(255, 150, 110)
 		hl.FillTransparency, hl.OutlineTransparency = 1, 1
-		hl.Parent = Fx.folder
+		hl.Parent = Fx.highlights
 		local time = e.opening or 3
 		Kit.timeline(time, function(u, t)
 			local pulse = 0.5 + 0.5 * math.sin(t * 7)
@@ -959,7 +959,7 @@ local function heatClub(boss: Instance, time: number, slamAt: number)
 		hl.DepthMode = Enum.HighlightDepthMode.Occluded
 		hl.FillColor, hl.OutlineColor = MOLTEN, WHITEHOT
 		hl.FillTransparency, hl.OutlineTransparency = 1, 1
-		hl.Parent = Fx.folder
+		hl.Parent = Fx.highlights
 	end
 	local light = Instance.new("PointLight")
 	light.Color, light.Brightness, light.Range, light.Shadows = MOLTEN, 0, 8, false

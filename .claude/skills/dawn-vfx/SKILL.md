@@ -70,6 +70,13 @@ Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.
   ReplicatedStorage template), hides the held one, draws it on a shared path function (BossPose.thrown) while the
   server hit-tests the same path; break it into local scraps. A clone with WeldConstraints: PARENT IT FIRST, then set
   its CFrame (moved outside the workspace, its parts stay behind and the welds lock the gap = an invisible prop).
+- The hold before the release (user 2026-12-13: the Orderly throw "terrible and too fast"): >= 2 s of eased beats with
+  the weight in the hips, the prop keyed by its GRIP (a `<Prop>Bar` key: get() turns it into the joint, so the hands'
+  path is what eases) and the arms solved onto the grip each frame (BossPose armIK); release key = Config WindUp.
+  Numbers first with a lune bench (tools/anim/boss_throw_bench.luau: rig C0/C1 pasted from the model; hand-to-grip, feet vs floor, prop vs torso/head
+  boxes per 0.05 s), then a client bench: clone the model, drive `BossPose.driver` with AnimAt held at `_G.T` from a
+  RenderStep, Scriptable camera, stills per key, then run `_G.T` 0 -> end once under video_capture (contact sheet:
+  python `imageio_ffmpeg.get_ffmpeg_exe()` tile=6x4).
 - Stills through the command bar: a module you `require` there is a SEPARATE copy (its own ClientFX folder, its threads
   die with the command) - to drive the real handler, FireAllClients the event from the Server context with a stand-in
   Model (ModelKey attr + root) as `boss`.

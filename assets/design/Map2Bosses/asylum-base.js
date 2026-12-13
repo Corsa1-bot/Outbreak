@@ -17,7 +17,7 @@ const PAL = {
   // new slots (Map 2, Blackwell Asylum bosses + zombies). Glows: ECT (cyan arc), Serum (sedative violet),
   // Toxin (experiment green), KeyCore (gold), Lamp (warm bulb white). Never a red glow (moderation: reads as blood).
   Canvas: [0xcfc8b2, 0.95, 0], CanvasDirty: [0x9c947c, 1, 0], Gown: [0x8fa3a0, 0.95, 0], GownDark: [0x5e6e6c, 1, 0],
-  Scrubs: [0xb9c2bd, 0.95, 0], Bandage: [0xd8d2c0, 1, 0], Rubber: [0x2b2522, 0.55, 0], Coat: [0x34302c, 0.95, 0], CoatWear: [0x5a5147, 1, 0],
+  Scrubs: [0xb9c2bd, 0.95, 0], Bandage: [0xd8d2c0, 1, 0], Rubber: [0x2b2522, 0.55, 0], Coat: [0x5c5349, 0.95, 0], CoatWear: [0x8a7c6a, 1, 0],
   CoatLining: [0x4a2c2a, 0.85, 0], Brass: [0xb08d48, 0.35, 0.8], Chrome: [0xa9adb0, 0.3, 0.75], Rust: [0x6b4530, 0.9, 0.2],
   Scar: [0x9a7f76, 0.75, 0], Stitch: [0x1e1a17, 0.9, 0],
   ECT: [0x7ff3ff, 0.3, 0], Serum: [0xd99bff, 0.3, 0], Toxin: [0xb4ff5a, 0.35, 0], KeyCore: [0xffd27a, 0.3, 0.3], Lamp: [0xfff1c8, 0.3, 0],

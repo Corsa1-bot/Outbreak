@@ -95,6 +95,7 @@ local FEEL = {
 	Mauler = { sight = 0.62, kick = 2, flash = 2, fullAds = true, noTip = true },
 	Rattler = { sight = 0.62, kick = 0.35, flash = 1, fullAds = true, noTip = true },
 	Thumper = { sight = 0.62, kick = 2.6, flash = 0.8, cues = Poses.cues.breakSingle, fullAds = true, noTip = true, punch = { 0.7, 3.8, 4, -1 } },
+	Lullaby = { sight = 0.62, kick = 2, flash = 0.4, cues = Poses.cues.breakSingle, fullAds = true, noTip = true, punch = { 0.5, 2.8, 3, -1 } }, -- the Thumper's frame (Build/LullabyKit)
 	MG = { sight = 0.3, kick = 0.6, flash = 1.5 },
 	-- Armoury II (first pass): Kestrel looks through its hollow carry optic, Bulwark through its rear aperture
 	Vandal = { sight = 0.55, kick = 0.4, flash = 1, fullAds = true, noTip = true, aim = { roll = 6, dip = 0.03, settle = 0.6 } },
@@ -166,7 +167,7 @@ local DETAIL_HAND = { Palm = true, Fingers = true, Thumb = true, BackOfHand = tr
 	MiddleTip = true, RingFinger = true, RingTip = true, PinkyFinger = true, PinkyTip = true }
 -- left-hand pieces hidden per gun (Shotgun: the finger that curls up over the barrel from the pump hold)
 local LEFT_HIDE = { Shotgun = { IndexFinger = true } }
-local BREAK_ANGLES = { Thumper = rad(75) } -- opened wide: the fat round goes in past the ladder sight, the block fist clear of the receiver face
+local BREAK_ANGLES = { Thumper = rad(75), Lullaby = rad(75) } -- opened wide: the fat round goes in past the ladder sight, the block fist clear of the receiver face
 local BREAK_DEFAULT = rad(38) -- break-action barrels fully open
 local HAMMER_FALL, LEVER_SWING = rad(-32), rad(40) -- a fired hammer (forward onto the firing pin), the top lever thumbed right
 local CYLINDER_SWING = rad(-90) -- revolver cylinder swung out to the left (the Warden kit seats its speed loader for 90)
@@ -899,6 +900,8 @@ local LEFT = {
 	-- openDrop 0.09: with the fat fore-end tipped open the block fist sat 0.03-0.04 in its belly at 0.05 (Play scan 2026-11-27)
 	Thumper = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
 		openDrop = 0.09 },
+	Lullaby = { elbow = Vector3.new(-0.35, -0.85, 0.45), offset = Vector3.new(0, -0.14, 0), roll = 30,
+		openDrop = 0.09 }, -- the Thumper's frame and fore-end (Build/LullabyKit)
 	-- MG: a vertical foregrip under the handguard front (GunKit, ahead of the belt, below the heat-shield cage) takes
 	-- the SMG's hold: the rigid hand can't wrap the bare handguard (cage over it, fingers stand 90 deg off the palm)
 	-- offset 0.03 further left than the SMG keeps the thumb off the handguard; magDrop = the reload hand meets the
@@ -928,6 +931,7 @@ local SIMPLE = {
 	Longbow = { fist = Vector3.new(-0.05, -0.125, 0), mag = Vector3.new(0, -0.14, -0.33), slap = Vector3.new(-0.15, 0.14, -0.2) },
 	ArcCoil = { fist = Vector3.new(-0.06, -0.145, -0.06), mag = Vector3.new(0, -0.17, -0.33), slap = Vector3.new(-0.155, 0.19, -0.25) },
 	Thumper = { fist = Vector3.new(-0.06, -0.19, 0.02), reach = BREAK_SHOULDER }, -- 0.03 lower: off the fat fore-end's belly (0.021 in, E10)
+	Lullaby = { fist = Vector3.new(-0.06, -0.19, 0.02), reach = BREAK_SHOULDER },
 	-- Armoury II: mag spots from each kit's Mag bounds (bottom + a little up). Kestrel is a bullpup (mag behind the grip);
 	-- the Vandal's long mag sits in the raked grip and drops out along it, its empty reload slaps the slide's left side
 	Kestrel = { fist = Vector3.new(-0.02, -0.09, 0), mag = Vector3.new(0, -0.2, 0.26), bolt = Vector3.new(-0.05, 0, 0.02), boltVia = Vector3.new(-0.1, 0.02, 0) },

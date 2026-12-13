@@ -47,6 +47,9 @@ local CUE_SOUND = {
 	-- Thumper break-open reload, one take per step (Poses.cues.breakSingle; 2026-11-28 user: the old one was off)
 	Thumper = { Latch = "ThumperLatch", BreakOpen = "ThumperOpen", CaseOut = "ThumperCaseOut", ShellIn = "ThumperRoundIn",
 		Seat = "ThumperSeat", BreakClose = "ThumperClose", Slap = "ThumperSlap" },
+	-- THE LULLABY: the Thumper's frame and break-open, the same takes
+	Lullaby = { Latch = "ThumperLatch", BreakOpen = "ThumperOpen", CaseOut = "ThumperCaseOut", ShellIn = "ThumperRoundIn",
+		Seat = "ThumperSeat", BreakClose = "ThumperClose", Slap = "ThumperSlap" },
 	SMG = { Slide = "SMGBolt" },
 	MG = { Slide = "MGBolt", MagOut = "MGBelt", MagPull = "MGBelt" },
 	Hammer = { Slide = "MGBolt", MagPull = "MGBelt" },
@@ -298,6 +301,7 @@ local LAYERS = {
 	Mauler = { "MaulerFire", "ShotgunBody" },
 	Rattler = { "RattlerFire", "SMGBoltClack" },
 	Thumper = { "ThumperFire", "GunBody" },
+	Lullaby = { "LullabyFire", "GunBody" },
 	ArcCoil = { "ArcFire", "ArcBody" },
 	Gale = { "GaleFire" },
 	-- Armoury II: the closest licensed sets for now

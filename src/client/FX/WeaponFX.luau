@@ -1,6 +1,6 @@
 -- Area-weapon visuals from the server's "WeaponFX" remote (Lane A decides every hit; this only draws them):
 --   Projectile {id, gun, shooter, origin, vel, gravity}: the round flies the same ballistic arc the server steps
---   Explode {id, gun, pos, radius}: layered blast (Thumper), violet specimen burst (Nova)
+--   Explode {id, gun, pos, radius}: layered blast (Thumper), violet specimen burst (Nova), sedative gas (Lullaby)
 --   Dud {id, gun, pos}: a puff and a clink
 --   Arc {gun, shooter, points, bodies}: lightning muzzle -> zombie -> zombie, hop by hop; every body stays electrified
 --   Gust {gun, shooter, origin, dir, range, deg}: a cone of air streaks and dust (Gale)
@@ -16,6 +16,7 @@ local GunFX = require(script.Parent.GunFX)
 local Lightning = require(script.Parent.Lightning)
 local Sfx = require(script.Parent.Sfx)
 local Others = require(script.Parent.Others)
+local Weapons = require(game:GetService("ReplicatedStorage").Shared.Config.Weapons)
 
 local WeaponFX = {}
 
@@ -101,6 +102,31 @@ local N = {
 		Lifetime = NumberRange.new(1, 2.2), Speed = NumberRange.new(2, 7), SpreadAngle = ALL, Drag = 2.5, Acceleration = Vector3.new(0, 1.6, 0), RotSpeed = NumberRange.new(-90, 90) }),
 }
 
+-- THE LULLABY: a slim dart with a pale-green trail; the vial bursts in a glassy pop, then a sedative cloud swells and
+-- hangs over the spot while the server's gas works (Services/Sedate, Cloud s). Sleepers breathe out pale motes.
+local SEDATE, SEDATE_DIM = Color3.fromRGB(150, 205, 165), Color3.fromRGB(70, 96, 78)
+local L = {
+	flash = Fx.emitter({ Texture = FLARE_TEX, LightEmission = 1, LightInfluence = 0, Brightness = 2, Color = ColorSequence.new(Color3.fromRGB(225, 245, 230)),
+		Size = keys(0, 4, 1, 1), Transparency = keys(0, 0.2, 1, 1), Lifetime = NumberRange.new(0.06, 0.09), Speed = NumberRange.new(0, 0), Rotation = ANY }),
+	glass = Fx.emitter({ Texture = STREAK_TEX, LightEmission = 0.8, LightInfluence = 0.2, Brightness = 2, Color = colors(Color3.new(1, 1, 1), SEDATE),
+		Size = keys(0, 0.18, 1, 0), Squash = NumberSequence.new(1.6), Orientation = Enum.ParticleOrientation.VelocityParallel, Rotation = NumberRange.new(90, 90),
+		Lifetime = NumberRange.new(0.2, 0.45), Speed = NumberRange.new(14, 30), SpreadAngle = ALL, Drag = 3, Acceleration = Vector3.new(0, -30, 0) }),
+	burst = Fx.emitter({ Texture = SMOKE_TEX, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.15, LightInfluence = 0.7,
+		Color = colors(Color3.fromRGB(150, 225, 165), SEDATE, SEDATE_DIM), Size = keys(0, 3, 0.4, 8, 1, 11), Transparency = keys(0, 0.12, 0.6, 0.45, 1, 1),
+		Lifetime = NumberRange.new(1.2, 2.2), Speed = NumberRange.new(6, 13), SpreadAngle = ALL, Drag = 3.5, Acceleration = Vector3.new(0, 0.6, 0), Rotation = ANY, RotSpeed = NumberRange.new(-30, 30) }),
+	ring = Fx.emitter({ Texture = RING_TEX, LightEmission = 0.6, LightInfluence = 0.2, Color = ColorSequence.new(SEDATE), Size = keys(0, 1, 1, 18), Transparency = keys(0, 0.45, 1, 1),
+		Lifetime = NumberRange.new(0.4, 0.5), Speed = NumberRange.new(0.02, 0.02), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Rotation = ANY }),
+	-- the hanging cloud: slow fat puffs anywhere in the gassed volume (Rate set per cloud), thinning out at the end
+	hang = Fx.emitter({ Texture = SMOKE_TEX, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.15, LightInfluence = 0.7,
+		Color = colors(Color3.fromRGB(125, 205, 145), Color3.fromRGB(118, 160, 128)), Size = keys(0, 3, 0.5, 6.5, 1, 8), Transparency = keys(0, 1, 0.25, 0.62, 0.7, 0.7, 1, 1),
+		Lifetime = NumberRange.new(2, 3), Speed = NumberRange.new(0.3, 1.2), SpreadAngle = ALL, Drag = 1, Rotation = ANY, RotSpeed = NumberRange.new(-12, 12) }),
+	breath = Fx.emitter({ Texture = "rbxasset://textures/particles/sparkles_main.dds", LightEmission = 0.6, LightInfluence = 0.3, Color = ColorSequence.new(Color3.fromRGB(215, 240, 220), SEDATE),
+		Size = keys(0, 0.22, 1, 0), Transparency = keys(0, 0.2, 1, 1), Lifetime = NumberRange.new(1.2, 1.8), Speed = NumberRange.new(0.5, 1.1), SpreadAngle = Vector2.new(25, 25),
+		Acceleration = Vector3.new(0, 0.8, 0), Rate = 4, EmissionDirection = Enum.NormalId.Top }),
+	trail = Fx.emitter({ Texture = SMOKE_TEX, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightInfluence = 0.8, Color = ColorSequence.new(SEDATE),
+		Size = keys(0, 0.15, 1, 0.7), Transparency = keys(0, 0.55, 1, 1), Lifetime = NumberRange.new(0.35, 0.6), Speed = NumberRange.new(0.1, 0.5), SpreadAngle = ALL, Rotation = ANY, Rate = 60 }),
+}
+
 local SINGE = Fx.emitter({
 	Texture = SMOKE_TEX, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightInfluence = 1, Color = ColorSequence.new(Color3.fromRGB(70, 70, 75)),
 	Size = keys(0, 0.6, 1, 2.2), Transparency = keys(0, 0.5, 1, 1), Lifetime = NumberRange.new(1, 1.8), Speed = NumberRange.new(1, 2.5), SpreadAngle = Vector2.new(40, 40),
@@ -166,6 +192,16 @@ local function round(gun)
 			e.Enabled = true
 			e.Parent = p
 		end
+	elseif gun == "Lullaby" then
+		-- a slim steel dart, a pale-green tip, a thin sedative wake
+		p.Size, p.Color, p.Material = Vector3.new(0.07, 0.07, 0.55), Color3.fromRGB(96, 102, 108), Enum.Material.Metal
+		a0.Position, a1.Position = Vector3.new(0, 0.035, 0), Vector3.new(0, -0.035, 0)
+		trail.Lifetime, trail.LightEmission, trail.LightInfluence = 0.2, 0.4, 0.6
+		trail.Color = ColorSequence.new(Color3.fromRGB(215, 240, 220), SEDATE)
+		trail.Transparency, trail.WidthScale = NumberSequence.new(0.35, 1), NumberSequence.new(1, 0.4)
+		local e = L.trail:Clone()
+		e.Enabled = true
+		e.Parent = p
 	elseif gun == "Quarrel" then
 		-- a slim dark crossbow bolt (explosive head glows faintly), a thin quick streak, no smoke
 		p.Size, p.Color, p.Material = Vector3.new(0.05, 0.05, 0.75), Color3.fromRGB(40, 38, 34), Enum.Material.SmoothPlastic
@@ -185,8 +221,8 @@ local function round(gun)
 		end
 	end
 	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness = gun == "Nova" and PLASMA or Color3.fromRGB(255, 160, 70), gun == "Nova" and 10 or gun == "Quarrel" and 3 or 6,
-		gun == "Nova" and 1.4 or gun == "Quarrel" and 0.6 or 1.2
+	l.Color, l.Range, l.Brightness = gun == "Nova" and PLASMA or gun == "Lullaby" and SEDATE or Color3.fromRGB(255, 160, 70),
+		gun == "Nova" and 10 or (gun == "Quarrel" or gun == "Lullaby") and 3 or 6, gun == "Nova" and 1.4 or (gun == "Quarrel" or gun == "Lullaby") and 0.6 or 1.2
 	l.Parent = p
 	p.Parent = Fx.folder
 	return p
@@ -216,7 +252,7 @@ function handlers.Projectile(ev)
 	flying[ev.id] = item
 	-- the shooter already heard it from the gun (FX/GunFX), everyone else hears it here
 	if ev.shooter ~= Players.LocalPlayer then
-		Sfx.play(ev.gun == "Nova" and "NovaFire" or ev.gun == "Quarrel" and "QuarrelFire" or "ThumperFire", origin)
+		Sfx.play(ev.gun == "Nova" and "NovaFire" or ev.gun == "Quarrel" and "QuarrelFire" or ev.gun == "Lullaby" and "LullabyFire" or "ThumperFire", origin)
 	end
 end
 
@@ -244,9 +280,87 @@ local function chunks(pos)
 	end
 end
 
+-- THE LULLABY's vial bursts: a glassy pop, a swelling cloud, then the gas hangs over the spot for the cloud's time
+local function sedate(pos: Vector3)
+	local c = Weapons.Lullaby and Weapons.Lullaby.Sedate or { Radius = 12, Cloud = 5 }
+	local up = Vector3.yAxis
+	local floor = ground(pos, 3, Color3.fromRGB(40, 52, 44))
+	Fx.burst(L.flash, pos, up, 1)
+	Fx.burst(L.glass, pos, up, 16)
+	Fx.burst(L.burst, pos, up, 26) -- dense at the start: the sleep zone reads at a glance
+	if floor then
+		Fx.burst(L.ring, floor, up, 1)
+	end
+	light(pos, SEDATE, c.Radius * 1.6, 1.6, 0.7)
+	Sfx.play("LullabyGlass", pos)
+	Sfx.play("LullabyHit", pos)
+	shake(pos, 30, 0.3)
+	-- the hanging cloud: an invisible box the size of the gassed volume emits slow puffs, thins out at the end
+	local box = Instance.new("Part")
+	box.Anchored, box.CanCollide, box.CanQuery, box.CanTouch, box.Transparency = true, false, false, false, 1
+	local r = c.Radius * 0.85 -- close to the sleep radius, so the cloud shows the zone
+	box.Size = Vector3.new(r * 2, 3, r * 2)
+	box.CFrame = CFrame.new((floor or pos) + Vector3.new(0, 1.8, 0))
+	box.Parent = Fx.folder
+	local hang = L.hang:Clone()
+	hang.Shape, hang.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
+	hang.Rate = 18 -- thick for the first second and a half, then the lingering haze
+	hang.Enabled = true
+	task.delay(1.5, function()
+		if hang.Rate > 9 then
+			hang.Rate = 9
+		end
+	end)
+	hang.Parent = box
+	local hiss = Sfx.loop("LullabyGas", box)
+	task.delay(c.Cloud - 1.2, function()
+		hang.Rate = 3
+	end)
+	task.delay(c.Cloud, function()
+		hang.Enabled = false
+		if hiss then
+			TweenService:Create(hiss, TweenInfo.new(1), { Volume = 0 }):Play()
+		end
+	end)
+	task.delay(c.Cloud + 3.2, box.Destroy, box)
+end
+
+-- sleepers (attr SleepUntil, Services/Sedate) breathe out pale motes until they wake
+local sleepers = {}
+task.spawn(function()
+	while true do
+		task.wait(0.25)
+		local now = workspace:GetServerTimeNow()
+		local folder = workspace:FindFirstChild("Zombies")
+		for _, z in folder and folder:GetChildren() or {} do
+			if not sleepers[z] and (z:GetAttribute("SleepUntil") or 0) > now + 0.3 then
+				local head = z:FindFirstChild("Head")
+				if head then
+					local e = L.breath:Clone()
+					e.Enabled = true
+					e.Parent = head
+					sleepers[z] = e
+				end
+			end
+		end
+		for z, e in sleepers do
+			local hum = z.Parent and z:FindFirstChildOfClass("Humanoid")
+			if not hum or hum.Health <= 0 or (z:GetAttribute("SleepUntil") or 0) <= now then
+				e.Enabled = false
+				task.delay(2, e.Destroy, e)
+				sleepers[z] = nil
+			end
+		end
+	end
+end)
+
 function handlers.Explode(ev)
 	land(ev.id)
 	local pos, r, up = ev.pos, ev.radius or 8, Vector3.yAxis
+	if ev.gun == "Lullaby" then
+		sedate(pos)
+		return
+	end
 	if ev.gun == "Nova" then
 		-- snaps inward for a beat, then bursts
 		Fx.burst(N.suck, pos, up, 22)
@@ -368,7 +482,7 @@ function WeaponFX.start()
 	-- the first blast of a match had no fire: its textures were still loading (a background job after the priority set)
 	require(script.Parent.Parent.Preload).later("weaponfx", function()
 		local list = {}
-		for _, set in { T, N, ARC_KIT } do
+		for _, set in { T, N, ARC_KIT, L } do
 			for _, e in set do
 				table.insert(list, e)
 			end

@@ -3,7 +3,7 @@
 ## Built (#526 bench slice 1, #528 optics slice 2, #530 polish; later touched by Vault Cell #544-#551)
 - server/Services/Gunsmith.luau: bench prompt, buy/fit/off (attrs AttOwn_<Gun>, Att_<Gun>_<Slot>), fitMag keeps rounds in a smaller mag.
 - shared/Modules/Gunsmith.luau: what fits, what's fitted, Gunsmith.cfg = Weapons cfg with attachment stats applied.
-- shared/Config/Attachments.luau: 13 items, 4 slots (Optic/Muzzle/Under/Mag), per-gun fit lists. No power lock (user 2026-12-13; was Holo/Prism4x/Scope6x/Laser/ExtMag).
+- shared/Config/Attachments.luau: 13 items, 4 slots (Optic/Muzzle/Under/Mag), per-gun fit lists. Power-locked: Holo, Prism4x, Scope6x, Laser, ExtMag.
 - shared/Config/OpticKit.luau: 5 Claude Design optic kits (OpticMini/Tube/Holo/Prism/Scope), generated from assets/design/OutbreakGuns/optics-kit.js.
 - shared/Modules/AttachModels.luau: builds attachment parts in Grip space; kitOptic seats optics LOW on the receiver rear; OPTIC_EDGE / OPTIC_POLY housing tones.
 - shared/Modules/OpticTidy.luau (Vault Cell #546, not mine): build-time ring rebuild + lens z-fight clean-up.

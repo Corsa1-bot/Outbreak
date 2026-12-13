@@ -72,6 +72,13 @@ local function onStun()
 	end
 	-- StunPower / StunTint: the Hollow's roar stuns softer (you still see the fight) and cold
 	local p = player:GetAttribute("StunPower") or 1
+	if player:GetAttribute("StunTint") == "Sedate" then
+		-- the Head Doctor's syringes: only the legs (the sedated screen is Boss/HeadDoctor; a dose top-up must not ring the
+		-- ears or kick the camera every 0.4 s in a cloud)
+		stunFrom = os.clock() < stunUntil and stunFrom or os.clock()
+		stunUntil = os.clock() + left
+		return
+	end
 	stunFrom, stunUntil = os.clock(), os.clock() + left
 	power = 0 -- a fresh stun replaces whatever was fading
 	Concussion.hit(p, left / 0.9 + 0.3)

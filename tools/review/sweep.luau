@@ -3,7 +3,7 @@
 -- execute_luau call after a map rebuild and BEFORE the walking review. It prints every hit with name + position and
 -- returns a summary. Zero hits, then call the reviewer.
 --
--- Checks: thin phantom-collision parts, float/sink (every foot corner), prop clips (GetPartsInPart, other models), wall-buy boards on clear wall and
+-- Checks: thin phantom-collision parts, hollow Box-collision meshes (boxfill), float/sink (every foot corner), prop clips (GetPartsInPart, other models), wall-buy boards on clear wall and
 -- off every door, rail ends, window sockets, terrain poking through floors, Pathfinding routes (real agent) from each
 -- zone's inside to its doors / buyables / windows. Coordinates are Roblox studs.
 --
@@ -27,6 +27,11 @@ local CFG = {
 	agent = { AgentRadius = 1.8, AgentHeight = 5, AgentCanJump = false, AgentCanClimb = false, WaypointSpacing = 4 },
 	pathTargets = { "Buyables" }, -- folders whose parts are route targets (prompts stand 2 off the door/board)
 	maxPrint = 200,
+	-- boxfill: a colliding Box-fidelity MeshPart whose mesh fills under minFill of its box seen from some side (a merged
+	-- column set, an arch, a ring of rails) is a solid invisible block (Blackwell 2026-12-13: the hall columns walled the
+	-- lift, the theatre columns filled the whole pit). Reads the mesh (EditableMesh, Studio); parts with attr PathingOff or
+	-- under minVol skipped.
+	boxFill = { minFill = 0.4, minVol = 60, minSide = 5, cell = 1.0 },
 }
 
 local Hits, nHits = {}, 0
@@ -72,6 +77,64 @@ for _, p in level:GetDescendants() do
 		and not (p.Parent and string.match(p.Parent.Name, CFG.staticPrefix)) then
 		hit("thin", p.Parent.Name .. "/" .. p.Name, p.Position, string.format("min size %.4f, %s", math.min(p.Size.X, p.Size.Y, p.Size.Z), p.CollisionFidelity.Name))
 	end
+end
+
+-- ---------------------------------------------------------------- 0b. hollow Box collision (CFG.boxFill)
+do
+	local AssetService = game:GetService("AssetService")
+	local B, cache, unread = CFG.boxFill, {}, 0
+	local function fills(p)
+		-- the share of the part's box the mesh covers, seen along each axis (projected onto the other two, cell grid)
+		local ok, em = pcall(function() return AssetService:CreateEditableMeshAsync(Content.fromUri(p.MeshId)) end)
+		if not ok or not em then unread += 1; return nil end
+		local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+		local vs = em:GetVertices()
+		for _, v in vs do local q = em:GetPosition(v); lo = lo:Min(q); hi = hi:Max(q) end
+		local ext = (hi - lo):Max(Vector3.one * 1e-3)
+		local n = Vector3.new(math.max(1, math.ceil(p.Size.X / B.cell)), math.max(1, math.ceil(p.Size.Y / B.cell)), math.max(1, math.ceil(p.Size.Z / B.cell)))
+		local xy, xz, yz = {}, {}, {}
+		local function mark(q)
+			local c = (q - lo) / ext * n
+			local i, j, k = math.clamp(math.floor(c.X), 0, n.X - 1), math.clamp(math.floor(c.Y), 0, n.Y - 1), math.clamp(math.floor(c.Z), 0, n.Z - 1)
+			xy[i * 4096 + j] = true; xz[i * 4096 + k] = true; yz[j * 4096 + k] = true
+		end
+		for _, f in em:GetFaces() do
+			local t = em:GetFaceVertices(f)
+			if #t >= 3 then
+				local a, b, c = em:GetPosition(t[1]), em:GetPosition(t[2]), em:GetPosition(t[3])
+				local edge = math.max(((b - a) / ext * n).Magnitude, ((c - a) / ext * n).Magnitude, ((c - b) / ext * n).Magnitude)
+				local steps = math.clamp(math.ceil(edge * 1.5), 1, 60)
+				for u = 0, steps do
+					for w = 0, steps - u do
+						mark(a + (b - a) * (u / steps) + (c - a) * (w / steps))
+					end
+				end
+			end
+		end
+		em:Destroy()
+		local function count(t) local k = 0 for _ in t do k += 1 end return k end
+		return { count(yz) / (n.Y * n.Z), count(xz) / (n.X * n.Z), count(xy) / (n.X * n.Y) } -- seen along X, Y, Z
+	end
+	for _, p in level:GetDescendants() do
+		if p:IsA("MeshPart") and p.CanCollide and p.CollisionFidelity == Enum.CollisionFidelity.Box and not p:GetAttribute("PathingOff") then
+			local s = p.Size
+			if s.X * s.Y * s.Z >= B.minVol then
+				cache[p.MeshId] = cache[p.MeshId] or fills(p) or false
+				local f = cache[p.MeshId]
+				if f then
+					local sides = { { s.Y, s.Z }, { s.X, s.Z }, { s.X, s.Y } }
+					for a = 1, 3 do
+						if f[a] < B.minFill and sides[a][1] >= B.minSide and sides[a][2] >= B.minSide then
+							hit("boxfill", p.Parent.Name .. "/" .. p.Name, p.Position, string.format("mesh fills %d%% of its %.0fx%.0fx%.0f box seen along %s: solid invisible block (precise rule / posts)",
+								math.floor(f[a] * 100), s.X, s.Y, s.Z, ({ "X", "Y", "Z" })[a]))
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+	if unread > 0 then print(string.format("boxfill: %d meshes unreadable (EditableMesh), unchecked", unread)) end
 end
 
 -- ---------------------------------------------------------------- 1. float / sink at every foot corner

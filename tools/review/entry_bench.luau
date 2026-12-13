@@ -106,7 +106,7 @@ local function run(S, n)
 	end)
 	local reached, still, maxStill, where, last, stuckEvents, gone = {}, {}, {}, {}, {}, 0, 0
 	local zombieSecs = 0
-	while os.clock() - t0 < SECS do
+	while os.clock() - t0 < SECS and not _G.benchStop do
 		local dt = task.wait(0.25)
 		for _, z in workspace.Zombies:GetChildren() do
 			if not known[z] and not z:GetAttribute("Boss") and z:FindFirstChild("HumanoidRootPart") then
@@ -129,7 +129,8 @@ local function run(S, n)
 			if not reached[z] and flat < 6 and math.abs(off.Y) < 5 then reached[z] = os.clock() - born[z] end
 			if reached[z] then done += 1 end
 			local moving = last[z] and (r.Position - last[z]).Magnitude >= 0.25
-			if not reached[z] and flat > 8 and last[z] and not moving and not r.Anchored then
+			-- (tearing planks off a window is work, not a stall)
+			if not reached[z] and flat > 8 and last[z] and not moving and not r.Anchored and z:GetAttribute("State") ~= "Tear" then
 				still[z] = (still[z] or 0) + dt
 				if still[z] > 4 and still[z] - dt <= 4 then
 					stuckEvents += 1
@@ -145,7 +146,7 @@ local function run(S, n)
 	end
 	local secs = os.clock() - t0
 	local s1 = stats()
-	local times, byEntry, relocs = {}, {}, 0
+	local times, byEntry, relocs, why = {}, {}, 0, {}
 	for _, z in list do
 		if reached[z] then
 			table.insert(times, reached[z])
@@ -153,7 +154,7 @@ local function run(S, n)
 			table.insert(byEntry[from[z]], reached[z])
 		end
 		local r = z:GetAttribute("AIReloc")
-		if r then for _ in string.gmatch(r, "%a+") do relocs += 1 end end
+		if r then for w in string.gmatch(r, "%a+") do relocs += 1; why[w] = (why[w] or 0) + 1 end end
 	end
 	local sum = 0
 	for _, t in times do sum += t end
@@ -168,15 +169,18 @@ local function run(S, n)
 	local e = {}
 	for name, ts in byEntry do table.insert(e, string.format("%s:%d@%.0f", name, #ts, median(ts))) end
 	table.sort(e)
-	table.insert(_G.__log, "  by entry " .. table.concat(e, " "))
+	local wy = {}
+	for k, v in why do table.insert(wy, k .. "=" .. v) end
+	table.insert(_G.__log, "  by entry " .. table.concat(e, " ") .. " | reloc " .. table.concat(wy, " ") .. " | stalls " .. table.concat(where, " ", 1, math.min(#where, 6)))
 	for _, z in workspace.Zombies:GetChildren() do z:Destroy() end
 	task.wait(1)
 end
 
+_G.benchStop = false -- set true to end the bench early
 task.spawn(function()
 	for _, n in N_LIST do
 		for _, S in SPOTS[MAP] do
-			if not ONLY or ONLY[S.zone] then
+			if (not ONLY or ONLY[S.zone]) and not _G.benchStop then
 				local ok, err = pcall(run, S, n)
 				if not ok then table.insert(_G.__log, S.zone .. " ERROR " .. tostring(err)) end
 			end

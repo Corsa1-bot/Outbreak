@@ -47,7 +47,8 @@ local function makeBeam()
 	beamPart.Size = Vector3.one * 0.1
 	beam = Instance.new("SpotLight")
 	beam.Face = Enum.NormalId.Front
-	beam.Shadows = true
+	-- no shadows: the beam starts inside the viewmodel gun, which shadowed the whole pool (2026-12-13 Play capture)
+	beam.Shadows = false
 	beam.Enabled = false
 	beam.Parent = beamPart
 	beamPart.Parent = workspace

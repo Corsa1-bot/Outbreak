@@ -105,7 +105,7 @@ A.Flashlight = {
 	-- the basic flashlight everyone gets during lights-out (client World/LightsOut, toggle KeyFlashlight L). The Gunsmith
 	-- flashlight attachment (planned: vault/game.md 2026-12-09) should set player attr FlashlightGear = true: its beam
 	-- is the Gear one and works on every round.
-	Basic = { Brightness = 3.2, Range = 42, Angle = 46, Color = Color3.fromRGB(226, 232, 255) },
+	Basic = { Brightness = 6, Range = 42, Angle = 46, Color = Color3.fromRGB(226, 232, 255) },
 	Gear = { Brightness = 4.5, Range = 60, Angle = 40, Color = Color3.fromRGB(236, 240, 255) },
 }
 

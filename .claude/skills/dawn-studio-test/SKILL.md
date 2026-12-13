@@ -32,7 +32,12 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   the Boss, wait ~8 s (3.2 s death + 4.1 s grind). Seal leak test: crowd_test PRESET `BlackwellSeal` (sealed 0/6, open > 0).
 - Blackwell zombie types + items (skill dawn-zombie-type): `DevSpawn = "Straitjacket" | "Nurse" | "VentCrawler" | "Sleeper"`
   (vent / bed entrance), `DevWake = true`, `DevItem = "syringe" | "defib" | "file:<n>" | "files" | "spawn" | "drop"`,
-  `DevLightsOut = "on" | "off" | "next"` (workspace attrs, Studio only).
+  `DevLightsOut = "on" | "off" | "next"` (workspace attrs, Studio only). Join with `("Solo","Blackwell")`; beds sit in
+  locked wards, so Admin `open` before a Sleeper (else it spawns standing). Clearing every other zombie wakes a Sleeper
+  in 6 s (LastAlone). Defib: hp 3 + a Walker pivoted next to you (a command-bar `require(Survivors)` is its own copy:
+  empty `playing`, every hurt ignored). Pose types for a capture with workspace `Frozen` + anchored roots.
+- The MCP resets the camera to Scriptable after a join: FirstPerson kick roll then piles up (a 20 deg tilt is the
+  tool, not the game); set `CurrentCamera.CFrame` level before a capture.
 - Shop gifts solo: in Edit set workspace `DevMockSave` + `DevAsPlayer` (a plain player: admins own everything, no SALE shows)
   + `DevGiftSelf` (the picker lists you); a GIFT then runs the real `Receipts.process` path (console `[Market] dev gift
   receipt ... PurchaseGranted`). Free reward again: server `player:SetAttribute("FreeDay", 0)`. Clear all three after.

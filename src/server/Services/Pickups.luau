@@ -197,7 +197,7 @@ local function flatUnder(cf: CFrame, size: Vector3, onModel: Instance?, floorOnl
 	for _, fx in { -1, -0.5, 0, 0.5, 1 } do
 		for _, fz in { -1, 1 } do
 			local pt = cf * Vector3.new(fx * hx, 0, fz * hz)
-			local hit = castVisible(pt + Vector3.new(0, 1, 0), Vector3.new(0, -1.6, 0), floorOnly)
+			local hit = castVisible(pt + Vector3.new(0, 1, 0), Vector3.new(0, -1.6, 0))
 			if not hit or hit.Normal.Y < 0.85 or math.abs(hit.Position.Y - cf.Y) > (if floorOnly then 0.15 else 0.08) then
 				return false
 			end
@@ -212,14 +212,15 @@ local function flatUnder(cf: CFrame, size: Vector3, onModel: Instance?, floorOnl
 	return true
 end
 
--- the floor under a point, through any furniture (a ray that hits a prop goes on below it)
+-- the floor under a point, through any furniture (a ray that hits a prop goes on below it). Visible parts, solid or
+-- not: some rooms' floor meshes don't collide (the chapel: only the invisible Colliders.Floor_chapel does).
 local function floorUnder(pos: Vector3): RaycastResult?
 	if not grid then
 		buildGrid()
 	end
 	local origin, left = pos + Vector3.new(0, 2.5, 0), 18
 	for _ = 1, 6 do
-		local hit = castVisible(origin, Vector3.new(0, -left, 0), true)
+		local hit = castVisible(origin, Vector3.new(0, -left, 0))
 		if not hit or not (propsFolder and hit.Instance:IsDescendantOf(propsFolder)) then
 			return hit
 		end

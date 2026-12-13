@@ -259,7 +259,7 @@ local function tint(z: Model, st, mode: string?)
 		hl.DepthMode = Enum.HighlightDepthMode.Occluded
 		hl.FillColor, hl.OutlineColor = Color3.fromRGB(150, 215, 255), Color3.fromRGB(225, 246, 255)
 		hl.Adornee = z
-		hl.Parent = Fx.folder
+		hl.Parent = Fx.highlights -- (a nil Adornee outlines the parent: Fx.highlights draws nothing)
 		st.hl = hl
 	end
 	st.hl.FillTransparency, st.hl.OutlineTransparency = TINT[mode].fill, TINT[mode].outline

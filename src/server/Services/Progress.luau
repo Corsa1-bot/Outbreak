@@ -26,6 +26,7 @@ local Unlocks = require(script.Parent.Unlocks)
 local Zombies = require(script.Parent.Zombies)
 local Survivors = require(script.Parent.Survivors)
 local DevPrompt = require(script.Parent.DevPrompt)
+local FuseModel = require(ReplicatedStorage.Shared.Modules.FuseModel)
 
 local rng = Random.new()
 
@@ -134,26 +135,14 @@ end
 
 local pickup -- (defined below; the prompt handlers call it)
 
--- a cartridge fuse lying on its side: glazed ceramic body, a dark band, brass end caps + blade contacts, a faint glow
+-- a knife-blade cartridge fuse lying on its side (Claude Design kit, Modules/FuseModel) + a faint amber glow
 local function makeFuse(h): Model
 	local at = surfaceAt(h.pos)
-	local cf = CFrame.new(at + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, math.rad((h.yaw or 0) + rng:NextNumber(-35, 35)), 0)
+	local cf = CFrame.new(at) * CFrame.Angles(0, math.rad((h.yaw or 0) + rng:NextNumber(-35, 35)), 0)
 	local m = Instance.new("Model")
 	m.Name = h.name
-	local solid = { CanCollide = false, CanQuery = false, CastShadow = false }
-	local body = part("Body", m, Vector3.new(1.3, 0.5, 0.5), cf, solid)
-	body.Shape = Enum.PartType.Cylinder
-	body.Material, body.Color, body.Reflectance = Enum.Material.SmoothPlastic, FUSE_BODY, 0.08
-	local band = part("Band", m, Vector3.new(0.16, 0.52, 0.52), cf, solid)
-	band.Shape = Enum.PartType.Cylinder
-	band.Material, band.Color = Enum.Material.SmoothPlastic, FUSE_BAND
-	for _, s in { -1, 1 } do
-		local cap = part("Cap", m, Vector3.new(0.26, 0.6, 0.6), cf * CFrame.new(s * 0.72, 0, 0), solid)
-		cap.Shape = Enum.PartType.Cylinder
-		cap.Material, cap.Color = Enum.Material.Metal, BRASS
-		local blade = part("Blade", m, Vector3.new(0.3, 0.08, 0.3), cf * CFrame.new(s * 0.98, 0, 0), solid)
-		blade.Material, blade.Color = Enum.Material.Metal, BRASS
-	end
+	-- the Claude Design fuse (Modules/FuseModel <- Config/FuseKit): origin on the floor, returns the ceramic "Body"
+	local body = FuseModel.build(m, cf)
 	local light = Instance.new("PointLight")
 	light.Color, light.Brightness, light.Range, light.Shadows = GLOW, 0.8, 7, false
 	light.Parent = body

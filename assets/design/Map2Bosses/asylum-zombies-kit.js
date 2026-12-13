@@ -1,0 +1,173 @@
+// Outbreak — Map 2 (Blackwell Asylum) zombies: NurseZombie, StraitjacketZombie, VentCrawlerZombie, SleeperZombie.
+// Normal-zombie scale (~6 studs, like the Map 1 Feral). Box/Cylinder/Sphere only; 15 R15 groups from rig(), no extra groups, no Core.
+import { tools, rig, lit, N } from './asylum-base.js';
+
+const ZSKIN = { Skin: 0x6f7764, SkinDark: 0x474d40 };
+// shared helpers bound to a tool set
+const helpers = (T, root) => {
+  const UP = new T.THREE.Vector3(0, 1, 0);
+  const rod = (g, n, m, r, a, b) => {
+    const d = new T.THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length();
+    const o = T.C(g, n, m, r, L, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+    o.quaternion.setFromUnitVectors(UP, d.normalize()); return o;
+  };
+  // build in a rotated temp frame, then bake the meshes flat into the part group
+  const bake = (part, pos, rot, build) => {
+    const t = T.G(part, '_tmp', ...pos, ...rot); build(t);
+    root.updateMatrixWorld(true);
+    for (const c of [...t.children]) part.attach(c);
+    part.remove(t);
+  };
+  return { rod, bake };
+};
+
+// =========================================================================
+// NurseZombie — 1940s asylum nurse, gauze-wrapped face, starched cap, navy cape, glowing serum bottle held like a lantern.
+// Weak, heals nearby zombies. Glow: the Serum in the bottle (+ a dim milky eye).
+// =========================================================================
+function NurseZombie(THREE) {
+  const T = lit(tools(THREE, { ...ZSKIN, Eye: 0xd3d8cc, Scrubs: 0x9eabb2, ClothDark: 0x25293a, Hair: 0x2a2520, Canvas: 0xe0dccd, Serum: 0xa88cff }), { Serum: [0x6a32ff, 2.8] }),
+    { B, C, S } = T;
+  T.M('Eye').emissive.setHex(0x5c6660); T.M('Eye').emissiveIntensity = 0.5;
+  const PI2 = Math.PI / 2;
+  const D = {
+    head: [1.1, 1.2, 1.1], ut: [1.8, 1.6, 1.0], lt: [1.8, 0.5, 1.0], ua: [0.75, 1.2, 0.75], la: [0.7, 1.25, 0.7],
+    hand: [0.7, 0.45, 0.5], ul: [0.8, 1.2, 0.8], ll: [0.7, 1.3, 0.7], foot: [0.7, 0.35, 1.1], legX: 0.45, armA: 0.22, neck: -0.1, headZ: -0.15,
+  };
+  const { root, P } = rig(T, 'NurseZombie', D);
+  const { rod, bake } = helpers(T, root);
+
+  // Head — gauze over the face, one milky eye, hair bun, tall starched folded cap; tilted
+  bake(P.Head, [0, -0.05, -0.05], [0.1, 0, 0.2], (h) => {
+    B(h, 'Skull', 'Skin', 0.88, 0.92, 0.9, 0, 0.04, 0.04);
+    B(h, 'Brow', 'SkinDark', 0.88, 0.1, 0.14, 0, 0.27, -0.42);
+    B(h, 'EyeSocket', 'SkinDark', 0.22, 0.14, 0.05, 0.2, 0.13, -0.45);
+    S(h, 'Eye', 'Eye', 0.06, 0.2, 0.13, -0.47);
+    B(h, 'Nose', 'SkinDark', 0.14, 0.18, 0.1, 0.02, -0.02, -0.5);
+    B(h, 'GauzeJaw', 'Bandage', 0.94, 0.36, 0.96, 0, -0.3, 0.02);
+    B(h, 'GauzeMouth', 'Bandage', 0.98, 0.16, 0.98, 0, -0.08, 0.02, 0.04, 0, -0.06);
+    B(h, 'GauzeEye', 'Bandage', 0.56, 0.2, 0.08, -0.18, 0.13, -0.47, 0, 0, 0.18);
+    B(h, 'GauzeCross', 'CanvasDirty', 0.96, 0.12, 0.96, 0, 0.2, 0.02, 0.1, 0, 0.12);
+    B(h, 'GauzeChin', 'CanvasDirty', 0.5, 0.14, 0.08, 0.1, -0.4, -0.5, 0, 0, -0.1);
+    B(h, 'GauzeEnd', 'Bandage', 0.12, 0.3, 0.06, 0.36, -0.6, -0.28, 0, 0, 0.15);
+    B(h, 'GauzeStain', 'CanvasDirty', 0.2, 0.1, 0.06, -0.05, -0.12, -0.5);
+    for (const s of [-1, 1]) {
+      B(h, N(s) + 'Hair', 'Hair', 0.08, 0.5, 0.7, s * 0.46, 0.15, 0.12);
+      B(h, N(s) + 'Ear', 'SkinDark', 0.08, 0.2, 0.14, s * 0.48, 0.0, 0.05);
+      B(h, N(s) + 'CapWing', 'Canvas', 0.1, 0.48, 0.5, s * 0.44, 0.78, 0.05, 0, 0, -s * 0.28);
+    }
+    B(h, 'HairBack', 'Hair', 0.84, 0.6, 0.1, 0, 0.2, 0.5);
+    B(h, 'HairBun', 'Hair', 0.46, 0.36, 0.26, 0, 0.12, 0.62);
+    B(h, 'CapBand', 'Canvas', 0.96, 0.2, 0.88, 0, 0.54, 0.05);
+    B(h, 'CapStripe', 'ClothDark', 0.98, 0.07, 0.07, 0, 0.6, -0.41);
+    B(h, 'CapFront', 'Canvas', 0.82, 0.58, 0.12, 0, 0.88, -0.14, -0.18, 0, 0);
+    B(h, 'CapBack', 'Canvas', 0.72, 0.48, 0.1, 0, 0.82, 0.26, 0.22, 0, 0);
+    B(h, 'CapCrease', 'Canvas', 0.76, 0.08, 0.36, 0, 1.13, 0.06);
+    B(h, 'CapFold', 'CanvasDirty', 0.06, 0.5, 0.06, 0, 0.88, -0.22, -0.18, 0, 0);
+    B(h, 'CapPin', 'Steel', 0.2, 0.06, 0.06, 0.25, 0.66, -0.44);
+  });
+
+  // UpperTorso — pale dress, white bib apron, short navy cape, fob watch; slight hunch
+  const u = P.UpperTorso;
+  B(u, 'Dress', 'Scrubs', 1.5, 1.55, 0.84, 0, -0.02, 0.02);
+  B(u, 'Hunch', 'Scrubs', 1.3, 0.6, 0.3, 0, 0.42, 0.32);
+  B(u, 'Neck', 'Skin', 0.38, 0.36, 0.38, 0, 0.78, -0.12);
+  B(u, 'NeckRot', 'SkinDark', 0.2, 0.2, 0.06, 0.08, 0.8, -0.32);
+  B(u, 'Collar', 'Canvas', 0.62, 0.12, 0.52, 0, 0.66, -0.1);
+  B(u, 'CapeYoke', 'ClothDark', 1.86, 0.2, 1.06, 0, 0.72, 0);
+  B(u, 'CapeBack', 'ClothDark', 1.78, 0.8, 0.07, 0, 0.32, 0.54);
+  B(u, 'CapeHemFray', 'ClothDark', 0.34, 0.16, 0.07, -0.45, -0.14, 0.55, 0, 0, 0.2);
+  B(u, 'CapeHemFrayB', 'ClothDark', 0.26, 0.14, 0.07, 0.5, -0.12, 0.55, 0, 0, -0.15);
+  for (const s of [-1, 1]) {
+    const n = N(s);
+    B(u, n + 'CapeFront', 'ClothDark', 0.5, 0.58, 0.07, s * 0.62, 0.38, -0.5, 0, 0, -s * 0.1);
+    B(u, n + 'CapeSide', 'ClothDark', 0.07, 0.62, 1.04, s * 0.93, 0.38, 0);
+    B(u, n + 'CapeClasp', 'Brass', 0.12, 0.1, 0.06, s * 0.16, 0.58, -0.55);
+    B(u, n + 'BibStrap', 'Canvas', 0.14, 0.3, 0.06, s * 0.3, 0.52, -0.47);
+    B(u, n + 'SideSeam', 'Stitch', 0.06, 1.1, 0.06, s * 0.76, -0.25, 0.05);
+  }
+  B(u, 'CapeChain', 'Brass', 0.22, 0.06, 0.06, 0, 0.58, -0.56);
+  B(u, 'Bib', 'Canvas', 0.78, 0.86, 0.06, 0, -0.08, -0.45);
+  B(u, 'BibGrime', 'CanvasDirty', 0.32, 0.28, 0.06, -0.18, -0.35, -0.47);
+  B(u, 'BibStain', 'CanvasDirty', 0.16, 0.2, 0.06, 0.2, 0.1, -0.47);
+  C(u, 'FobWatch', 'Chrome', 0.11, 0.06, 0.55, 0.0, -0.46, PI2, 0, 0);
+  C(u, 'FobFace', 'Bone', 0.08, 0.06, 0.55, 0.0, -0.49, PI2, 0, 0);
+  B(u, 'FobPin', 'Brass', 0.14, 0.08, 0.06, 0.55, 0.22, -0.46);
+  B(u, 'FobChain', 'Steel', 0.06, 0.12, 0.06, 0.55, 0.13, -0.47);
+  B(u, 'ApronBow', 'Canvas', 0.32, 0.14, 0.08, 0, -0.68, 0.48);
+  B(u, 'ApronTailA', 'Canvas', 0.1, 0.32, 0.06, -0.08, -0.85, 0.5, 0, 0, 0.2);
+  B(u, 'ApronTailB', 'Canvas', 0.1, 0.28, 0.06, 0.1, -0.84, 0.5, 0, 0, -0.25);
+  B(u, 'BackGrime', 'CanvasDirty', 0.46, 0.36, 0.06, 0.32, -0.45, 0.46);
+
+  // LowerTorso — dress waist, apron waistband + top of the apron skirt, leather satchel on the left hip
+  const l = P.LowerTorso;
+  B(l, 'Waist', 'Scrubs', 1.55, 0.5, 0.9);
+  B(l, 'ApronBand', 'Canvas', 1.6, 0.12, 0.94, 0, 0.18, 0);
+  B(l, 'ApronTop', 'Canvas', 1.0, 0.36, 0.06, 0, -0.06, -0.48);
+  B(l, 'SatchelLoop', 'Leather', 0.1, 0.3, 0.1, -0.82, 0.1, 0.05);
+  B(l, 'Satchel', 'Leather', 0.18, 0.4, 0.52, -0.9, -0.2, 0.05);
+  B(l, 'SatchelFlap', 'Leather', 0.2, 0.18, 0.54, -0.91, -0.04, 0.05);
+  B(l, 'SatchelCrossV', 'Canvas', 0.06, 0.22, 0.07, -1.01, -0.22, 0.05);
+  B(l, 'SatchelCrossH', 'Canvas', 0.06, 0.07, 0.22, -1.01, -0.22, 0.05);
+  B(l, 'SatchelBuckle', 'Brass', 0.06, 0.08, 0.08, -1.01, -0.05, 0.05);
+
+  // Arms — dress sleeves under the cape, rolled up with white cuffs, thin rotted forearms
+  for (const s of [-1, 1]) {
+    const n = N(s), ua = P[n + 'UpperArm'], la = P[n + 'LowerArm'];
+    B(ua, 'Sleeve', 'Scrubs', 0.6, 1.2, 0.6);
+    B(ua, 'CapeDrape', 'ClothDark', 0.74, 0.42, 0.74, 0, 0.4, 0);
+    B(ua, 'SleeveRoll', 'Scrubs', 0.68, 0.18, 0.68, 0, -0.5, 0);
+    B(la, 'Forearm', 'Skin', 0.44, 1.25, 0.44);
+    B(la, 'Cuff', 'Canvas', 0.54, 0.2, 0.54, 0, 0.45, 0);
+    B(la, 'Sinew', 'SkinDark', 0.06, 0.7, 0.06, s * 0.1, -0.15, -0.24);
+    S(la, 'Elbow', 'Bone', 0.1, 0, 0.6, 0.18);
+    B(la, 'RotPatch', 'SkinDark', 0.06, 0.3, 0.2, s * 0.23, -0.25, 0.05);
+  }
+  { // left hand — limp, long fingers
+    const hd = P.LeftHand;
+    B(hd, 'Palm', 'Skin', 0.4, 0.3, 0.4, 0, 0.05, 0);
+    for (let i = 0; i < 4; i++) B(hd, 'Finger' + i, 'SkinDark', 0.09, 0.28, 0.1, -0.13 + i * 0.09, -0.22, -0.1, 0.25, 0, 0);
+    B(hd, 'Thumb', 'SkinDark', 0.1, 0.22, 0.1, 0.22, -0.05, -0.15, 0, 0, -0.4);
+  }
+  { // right hand — fist round the neck of the glowing serum bottle, held like a lantern
+    const hd = P.RightHand;
+    B(hd, 'Fist', 'Skin', 0.42, 0.32, 0.4, 0, 0.06, 0);
+    B(hd, 'Fingers', 'SkinDark', 0.4, 0.13, 0.14, 0, -0.06, -0.18);
+    B(hd, 'Thumb', 'SkinDark', 0.12, 0.2, 0.12, -0.22, 0.02, -0.14, 0, 0, 0.3);
+    C(hd, 'BottleNeck', 'Glass', 0.08, 0.3, 0, -0.08, -0.05);
+    C(hd, 'BottleStopper', 'Rubber', 0.1, 0.12, 0, 0.12, -0.05);
+    C(hd, 'BottleCollar', 'Chrome', 0.15, 0.07, 0, -0.24, -0.05);
+    C(hd, 'Bottle', 'Glass', 0.23, 0.5, 0, -0.52, -0.05);
+    C(hd, 'BottleSerum', 'Serum', 0.19, 0.42, 0, -0.55, -0.05);
+    C(hd, 'BottleBase', 'Chrome', 0.24, 0.06, 0, -0.78, -0.05);
+    B(hd, 'BottleLabel', 'Canvas', 0.22, 0.12, 0.06, 0.08, -0.42, -0.27, 0, -0.3, 0);
+    rod(hd, 'BottleTubeA', 'Rubber', 0.04, [0, 0.18, -0.05], [0.14, 0.26, -0.18]);
+    rod(hd, 'BottleTubeB', 'Rubber', 0.04, [0.14, 0.26, -0.18], [0.24, 0.0, -0.22]);
+  }
+
+  // Legs — skirt below the knee split per leg, apron to the knee, dark stockings, black strap shoes
+  for (const s of [-1, 1]) {
+    const n = N(s), ul = P[n + 'UpperLeg'], ll = P[n + 'LowerLeg'], f = P[n + 'Foot'];
+    B(ul, 'Stocking', 'ClothDark', 0.55, 1.2, 0.55);
+    B(ul, 'SkirtFront', 'Scrubs', 0.9, 1.2, 0.06, s * 0.05, 0, -0.45);
+    B(ul, 'SkirtBack', 'Scrubs', 0.9, 1.2, 0.06, s * 0.05, 0, 0.45);
+    B(ul, 'SkirtSide', 'Scrubs', 0.06, 1.2, 0.9, s * 0.47, 0, 0);
+    B(ul, 'Apron', 'Canvas', 0.5, 1.12, 0.06, -s * 0.2, 0.02, -0.5);
+    B(ul, 'ApronHem', 'CanvasDirty', 0.5, 0.1, 0.07, -s * 0.2, -0.52, -0.51);
+    B(ll, 'Stocking', 'ClothDark', 0.48, 1.3, 0.48);
+    B(ll, 'SkirtFront', 'Scrubs', 0.9, 0.52, 0.06, s * 0.05, 0.39, -0.46, 0.05, 0, 0);
+    B(ll, 'SkirtBack', 'Scrubs', 0.9, 0.52, 0.06, s * 0.05, 0.39, 0.46, -0.05, 0, 0);
+    B(ll, 'SkirtSide', 'Scrubs', 0.06, 0.52, 0.92, s * 0.48, 0.39, 0, 0, 0, s * 0.05);
+    B(ll, 'HemFray', 'Scrubs', 0.24, 0.12, 0.06, s * 0.25, 0.08, -0.48, 0.05, 0, s * 0.25);
+    B(ll, 'HemGrime', 'CanvasDirty', 0.3, 0.12, 0.06, -s * 0.15, 0.2, 0.49);
+    B(f, 'Shoe', 'Polymer', 0.56, 0.28, 0.98, 0, -0.02, -0.05);
+    B(f, 'Sole', 'Rubber', 0.6, 0.08, 1.02, 0, -0.14, -0.05);
+    B(f, 'Heel', 'Polymer', 0.36, 0.12, 0.22, 0, -0.12, 0.33);
+    B(f, 'Strap', 'Leather', 0.58, 0.06, 0.12, 0, 0.13, -0.18);
+    B(f, 'StrapButton', 'Chrome', 0.06, 0.08, 0.08, s * 0.3, 0.13, -0.18);
+  }
+  B(P.RightLowerLeg, 'StockingLadder', 'SkinDark', 0.08, 0.45, 0.06, 0.08, -0.1, -0.25);
+  return root;
+}
+
+export const KIT = { NurseZombie };

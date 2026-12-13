@@ -191,10 +191,10 @@ local function runGame()
 		end
 		LightsOut.roundStart(round) -- Map 2: some rounds in the dark
 		Zombies.runRound(round, #Survivors.list(), Survivors.anyStanding, if round == 1 then Rounds.FirstSpawnGap else Rounds.SpawnGap)
+		LightsOut.roundEnd() -- before the win check: the vault cutscene never plays in a lights-out dark
 		if WardenKey.won() then
 			break -- the vault door: the cutscene, then the win
 		end
-		LightsOut.roundEnd()
 		if not Survivors.anyStanding() then
 			-- everyone down or dead: a moment on the downed screen, then game over
 			task.wait(Survival.SoloDelay)

@@ -11,3 +11,4 @@
 - F11 Pick pop-ups: open the Vault Cell cards, end the round (DevRound / survive): the round-end cards come only after the Vault Cell cards close, never both on screen; E on the machine during the round-end pick does nothing.
 - F12 Shop: every tab top to bottom, nothing overlaps a button (drop tiles, strips), tabs square, a crate/bundle roll room shows no sky or void at any aspect, the bundle room item fills the middle.
 - F13 Owned states: home, Customise and every shop tab as an admin who owns everything AND as DevAsPlayer (fresh): no card hides, empties or keeps a price; teasers still show their item.
+- F14 Station markers (gunsmith, Vault Cell): on each map, from spawn and in round 2+, the marker shows until the station is first used; a start-zone station counts too.

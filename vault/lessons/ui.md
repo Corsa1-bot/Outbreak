@@ -22,3 +22,4 @@
 - UIGradient Color MULTIPLIES BackgroundColor3: a dark fill + gradient = a black box. Fill white, colour in the gradient.
 - ScrollingFrame.CanvasPosition is screen px: a layout y goes in times AbsoluteSize.Y / Size.Y.Offset (deep links scrolled the card off the top).
 - Art behind a 3D item on a small card: plain or dimmed (ImageColor3 ~0.55); busy full-bright art (crate, rivets, foam) hid the Karambit (user 2026-12-11, picked dimmed foam). Swap Image/ImageColor3 live in the Client VM to A/B before committing.
+- Station guide markers: test on EVERY map from spawn and in round 2+; a limit tuned on one map (15 m, 2 rounds after the zone opens) hid the gunsmith marker all game on Blackwell (start-zone bench 16 m from spawn; user 2026-12-13).

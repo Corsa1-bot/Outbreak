@@ -108,7 +108,7 @@ local DRAWERS = { { 1, 1, -1 }, { 1, 4, 1 }, { 2, 1, -1 }, { 2, 4, 1 } }
 
 -- steam-tunnel hatches: { name, zone, floor point, facing (into the room) }
 local HATCHES = {
-	{ "Hatch_HallSE", 1, Vector3.new(30, 0, 29), Vector3.new(-1, 0, -1) },
+	{ "Hatch_HallSE", 1, Vector3.new(31, 0, 23), Vector3.new(-1, 0, -1) },
 	{ "Hatch_RecW", 3, Vector3.new(46, 0, 20), Vector3.new(1, 0, 0) },
 	{ "Hatch_Chapel", 3, Vector3.new(150, 0, 40), Vector3.new(0, 0, -1) },
 	{ "Hatch_RearW", 5, Vector3.new(-74, 0, 42), Vector3.new(1, 0, 0) },
@@ -129,13 +129,19 @@ local function floorAt(pos: Vector3, structure): number?
 	return hit and hit.Position.Y
 end
 
--- a clear floor point near pos (a 3 x 5 x 3 body fits), searched out to `out` studs
+-- a clear floor point near pos (a 3 x 5 x 3 body fits), searched out to `out` studs. Real geometry (GetPartsInPart):
+-- the hall's precise walls have bounding boxes over the whole hall, so a bounds test found no room anywhere in it.
 local function clearSpot(pos: Vector3, structure, out: number?): Vector3?
 	local half = Vector3.new(1.5, 2.5, 1.5)
 	local op = OverlapParams.new()
 	op.FilterType = Enum.RaycastFilterType.Include
 	op.FilterDescendantsInstances = { structure }
 	op.RespectCanCollide = true
+	local probe = Instance.new("Part")
+	probe.Anchored, probe.CanCollide, probe.CanQuery, probe.CanTouch, probe.Transparency = true, false, false, false, 1
+	probe.Size = half * 2
+	probe.Parent = workspace
+	local found
 	for r = 0, out or 6, 1 do
 		local n = r == 0 and 1 or math.floor(r * 4)
 		for i = 1, n do
@@ -143,13 +149,19 @@ local function clearSpot(pos: Vector3, structure, out: number?): Vector3?
 			local at = pos + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 			local y = floorAt(at, structure)
 			if y and math.abs(y - pos.Y) <= 1.5 then
-				if #workspace:GetPartBoundsInBox(CFrame.new(at.X, y + half.Y + 0.3, at.Z), half * 2, op) == 0 then
-					return Vector3.new(at.X, y, at.Z)
+				probe.CFrame = CFrame.new(at.X, y + half.Y + 0.3, at.Z)
+				if #workspace:GetPartsInPart(probe, op) == 0 then
+					found = Vector3.new(at.X, y, at.Z)
+					break
 				end
 			end
 		end
+		if found then
+			break
+		end
 	end
-	return nil
+	probe:Destroy()
+	return found
 end
 
 local function spawnPoint(spawns, name, at: Vector3, zone: number, attrs)
@@ -169,7 +181,7 @@ local function drawer(entries, name, bx: number, col: number)
 	m:SetAttribute("Reach", 5)
 	local x = bx + BANK.cols[col]
 	local y = BANK.rowY
-	local steel = { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Material = Enum.Material.Metal }
+	local steel = { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Material = Enum.Material.Metal, MaterialVariant = "LK_WallMetal" }
 	local function with(t, extra)
 		local c = table.clone(t)
 		for k, v in extra do
@@ -179,12 +191,14 @@ local function drawer(entries, name, bx: number, col: number)
 	end
 	-- dark opening over the mesh's own drawer front, shown while the tray is out
 	part("Hole", m, Vector3.new(BANK.front.X - 0.1, BANK.front.Y - 0.1, 0.04), CFrame.new(x, y, BANK.face + 0.03),
-		with(steel, { Color = Color3.fromHex("141516"), Material = Enum.Material.SmoothPlastic, Transparency = 1 }))
+		with(steel, { Color = Color3.fromHex("141516"), Material = Enum.Material.SmoothPlastic, MaterialVariant = "", Transparency = 1 }))
 	local fz = BANK.face + 0.06 + BANK.front.Z / 2
-	part("Front", m, BANK.front, CFrame.new(x, y, fz), with(steel, { Color = Color3.fromHex("747c84") }))
-	part("Handle", m, Vector3.new(1.3, 0.18, 0.2), CFrame.new(x, y - 0.55, fz + 0.2), with(steel, { Color = Color3.fromHex("4e555c") }))
-	part("Label", m, Vector3.new(0.9, 0.42, 0.03), CFrame.new(x, y + 0.6, fz + 0.11),
-		with(steel, { Color = Color3.fromHex("afa995"), Material = Enum.Material.SmoothPlastic }))
+	-- (matches the kit's own fronts: its front chunk colour + the look pass's LK_WallMetal, a pull bar high up, the card
+	-- label low right)
+	part("Front", m, BANK.front, CFrame.new(x, y, fz), with(steel, { Color = Color3.fromHex("788088") }))
+	part("Handle", m, Vector3.new(1.1, 0.14, 0.12), CFrame.new(x - 0.1, y + 0.55, fz + 0.15), with(steel, { Color = Color3.fromHex("8d959d") }))
+	part("Label", m, Vector3.new(0.55, 0.32, 0.03), CFrame.new(x + 0.8, y - 0.35, fz + 0.11),
+		with(steel, { Color = Color3.fromHex("afa995"), Material = Enum.Material.Plaster, MaterialVariant = "" }))
 	-- the slab the body lies on, inside the bank behind the front (LookVector = out of the bank)
 	local depth = 6
 	part("Slot", m, Vector3.new(2.7, 0.12, depth), CFrame.lookAt(Vector3.new(x, y - 1.1, BANK.face - depth / 2 + 0.05),

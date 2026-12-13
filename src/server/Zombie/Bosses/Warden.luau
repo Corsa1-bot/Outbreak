@@ -583,8 +583,9 @@ function Warden.new(ctx)
 				Survivors.hurt(p, Q.Damage * ctx.hit, origin, nil, "boss")
 			end
 		end
-		-- the cracks running out: each line's front checks a player once, the moment it reaches them (Band thick, Width
-		-- wide + their 1 stud): feet over Clear then (in a jump) = it passes under, else Damage + thrown up
+		-- the cracks running out: each line's front judges a player once, from the moment it reaches them (Band thick,
+		-- Width wide + their 1 stud): feet over Clear within Grace s (a jump; Grace = the ping their position arrives
+		-- late by) = it passes under, else Damage + thrown up
 		task.spawn(function()
 			local checked = {}
 			local longest = 0
@@ -605,20 +606,27 @@ function Warden.new(ctx)
 							local lateral = (o - l.dir * along).Magnitude
 							if not checked[p][i] and along > 0 and along < l.length + 1 and lateral < Q.Width / 2 + 1
 								and along - front < Q.Band / 2 and front - along < Q.Band / 2 then
-								checked[p][i] = true
+								checked[p][i] = os.clock() -- (judged below, now or within Grace)
+							end
+							local at = checked[p][i]
+							if type(at) == "number" then
 								if feet > Q.Clear then
-									log("quake JUMPED by %s at %.1f along (feet %.2f)", p.Name, along, feet)
-								elseif not checked[p].hit then
-									checked[p].hit = true
-									Survivors.hurt(p, Q.Damage * ctx.hit, r.Position, nil, "boss")
-									ctx.fire({ kind = "Warden.QuakeHit", boss = model, player = p, push = Vector3.new(0, Q.Launch, 0) + l.dir * 10 })
-									log("quake HIT %s at %.1f along (feet %.2f)", p.Name, along, feet)
+									checked[p][i] = true
+									log("quake JUMPED by %s at %.1f along (feet %.2f, %.2f s after it reached)", p.Name, along, feet, os.clock() - at)
+								elseif os.clock() - at >= Q.Grace then
+									checked[p][i] = true
+									if not checked[p].hit then
+										checked[p].hit = true
+										Survivors.hurt(p, Q.Damage * ctx.hit, r.Position, nil, "boss")
+										ctx.fire({ kind = "Warden.QuakeHit", boss = model, player = p, push = Vector3.new(0, Q.Launch, 0) + l.dir * 10 })
+										log("quake HIT %s at %.1f along (feet %.2f)", p.Name, along, feet)
+									end
 								end
 							end
 						end
 					end
 				end
-				if front > longest + Q.Band or not model.Parent then
+				if front > longest + Q.Band + Q.Grace * Q.Speed or not model.Parent then
 					break
 				end
 				RunService.Heartbeat:Wait()

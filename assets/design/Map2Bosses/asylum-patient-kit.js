@@ -16,7 +16,7 @@ function PatientBoss(THREE) {
   };
   const D = {
     head: [1.6, 1.7, 1.8], ut: [4.2, 3.2, 3.0], lt: [2.6, 1.0, 2.0], ua: [1.0, 3.6, 1.0], la: [0.9, 3.8, 0.9],
-    hand: [1.1, 1.8, 0.7], ul: [1.1, 2.8, 1.1], ll: [0.95, 3.2, 0.95], foot: [1.0, 0.6, 2.2], legX: 0.85, armA: 0.22, neck: -0.6, headZ: -1.6,
+    hand: [1.1, 1.8, 0.7], ul: [1.1, 2.8, 1.1], ll: [0.95, 3.2, 0.95], foot: [1.0, 0.6, 2.2], legX: 0.85, armA: 0.22, neck: 0.05, headZ: -1.75,
   };
   const { root, P } = rig(T, 'PatientBoss', D);
   const bake = (part, pos, rot, build) => {

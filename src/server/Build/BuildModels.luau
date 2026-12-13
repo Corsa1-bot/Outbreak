@@ -29,7 +29,7 @@ local KitAsylum = require(script.Parent.AsylumKit)
 local KitChar = require(script.Parent.CharacterKit)
 -- every weapon gets a clean-up pass by class (trims cut to their host, z-fighting faces made proud) + per-weapon shape fixes
 local WeaponTidy = require(script.Parent.WeaponTidy)
-local REV = "b31" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b32" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
 local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. KitChar.Version .. KitAsylum.Version .. REV
 
@@ -52,6 +52,8 @@ local MAT = {
 	Stone = Enum.Material.Slate, StoneDark = Enum.Material.Slate, StoneLight = Enum.Material.Slate,
 	-- Kit7 skeletons: the cold light deep in the eye sockets
 	Soul = Enum.Material.Neon,
+	-- Map 2 Warden: the greatcoat is worn wool (lead 2026-12-13: lifted from near-black so it reads at night)
+	Coat = Enum.Material.Fabric, CoatWear = Enum.Material.Fabric,
 	-- MeleeKit blades + fittings (the rest of its slots stay SmoothPlastic)
 	BladeSteel = Enum.Material.Metal, BladeEdge = Enum.Material.Metal, Hamon = Enum.Material.Metal, Silver = Enum.Material.Metal,
 	Gold = Enum.Material.Metal, Ito = Enum.Material.Fabric, Paracord = Enum.Material.Fabric, Tape = Enum.Material.Fabric,
@@ -438,6 +440,10 @@ local function buildCustom(name: string, groups)
 			for _, e in g.parts do
 				local p = makePart(e, body, cf, k ~= 1 and Vector3.one * k or nil)
 				finish(p, e, name)
+				-- Map 2 kits design their own eye colour: Rig.make skips KeepColor parts when it recolours *Eye
+				if KitAsylum.Assets[name] and e.name:match("Eye$") then
+					p:SetAttribute("KeepColor", true)
+				end
 				for layer, pattern in LAYERS[name] or {} do
 					if e.name:match(pattern) then
 						p:SetAttribute("Layer", layer)

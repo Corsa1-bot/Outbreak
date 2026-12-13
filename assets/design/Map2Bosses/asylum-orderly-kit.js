@@ -21,7 +21,7 @@ function OrderlyBoss(THREE) {
   };
   const D = {
     head: [1.9, 1.9, 2.0], ut: [6.4, 3.8, 4.0], lt: [3.4, 1.1, 2.6], ua: [2.2, 3.0, 2.2], la: [2.4, 3.2, 2.4],
-    hand: [2.4, 1.6, 2.2], ul: [1.6, 2.2, 1.6], ll: [1.5, 2.4, 1.5], foot: [1.9, 0.7, 2.6], legX: 1.3, armA: 0.14, neck: -0.7, headZ: -1.2,
+    hand: [2.4, 1.6, 2.2], ul: [1.6, 2.2, 1.6], ll: [1.5, 2.4, 1.5], foot: [1.9, 0.7, 2.6], legX: 1.3, armA: 0.14, neck: -0.1, headZ: -1.4,
   };
   const { root, P } = rig(T, 'OrderlyBoss', D);
 
@@ -57,9 +57,12 @@ function OrderlyBoss(THREE) {
   B(h, 'MuzzleStrapBack', 'Leather', 1.62, 0.18, 0.1, 0, -0.32, 0.92);
   B(h, 'HeadbandFront', 'Rubber', 1.6, 0.22, 0.1, 0, 0.62, -0.75);
   B(h, 'HeadbandBack', 'Rubber', 1.6, 0.22, 0.1, 0, 0.62, 0.93);
-  // stitched scalp scar
-  B(h, 'Scar', 'Scar', 0.16, 0.07, 1.2, 0.22, 1.06, 0.1, 0, 0.35, 0);
-  [-0.4, 0, 0.4].forEach((t, i) => B(h, 'ScarStitch' + i, 'Stitch', 0.36, 0.07, 0.07, 0.22 + 0.343 * t, 1.08, 0.1 + 0.939 * t, 0, 0.35, 0));
+  // pale orderly's cap over the crown (lead 2026-12-13: the head must read above the shoulders) + stitched cheek scar
+  B(h, 'CapBand', 'Canvas', 1.64, 0.2, 1.7, 0, 0.78, 0.1);
+  B(h, 'Cap', 'Canvas', 1.58, 0.4, 1.62, 0, 1.0, 0.14, 0.1, 0, 0);
+  B(h, 'CapFold', 'CanvasDirty', 1.6, 0.08, 0.3, 0, 0.92, -0.62, -0.2, 0, 0);
+  B(h, 'Scar', 'Scar', 0.09, 0.5, 0.06, -0.52, -0.08, -0.82, 0, 0, 0.3);
+  [-0.15, 0.08].forEach((y, i) => B(h, 'ScarStitch' + i, 'Stitch', 0.26, 0.06, 0.06, -0.52 - 0.3 * y, y - 0.08, -0.84, 0, 0, 0.3));
   // cauliflower ear right, plain ear left
   S(h, 'RightEar', 'Skin', 0.22, 0.8, 0.12, 0.2);
   S(h, 'RightEarLump', 'SkinDark', 0.14, 0.9, 0.22, 0.12);

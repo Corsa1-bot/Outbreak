@@ -153,6 +153,15 @@ function WardenBoss(THREE) {
   flat(u, 'CoatStrapBack', 'Leather', 0.32, 0.08, [1.75, 1.95], [-1.75, -1.95], 1.65);
   chain(u, 'CoatChainA', 'SteelDark', [2.15, 1.5], [-1.0, -1.95], -1.56, 7);
   chain(u, 'CoatChainB', 'Steel', [-1.95, 1.3], [1.0, -1.95], -1.6, 7);
+  // worn wool: lighter rubbed edges + patches so the coat reads in the dark (lead 2026-12-13)
+  for (const s of [-1, 1]) {
+    const n = N(s);
+    B(u, 'CoatLapelWear' + n, 'CoatWear', 0.08, 2.8, 0.12, s * 1.465, 0.35, -1.5, 0, 0, -s * 0.3);
+    B(u, 'CoatShoulderWear' + n, 'CoatWear', 1.2, 0.06, 2.5, s * 2.146, 1.983, 0.08, 0, 0, -s * 0.15);
+    B(u, 'CoatFrontWear' + n, 'CoatWear', 0.5, 0.7, 0.06, s * 1.85, -0.5, -1.49);
+  }
+  B(u, 'CoatBackWear', 'CoatWear', 1.6, 1.2, 0.06, 0.6, 0.5, 1.64);
+  B(u, 'CoatCollarEdge', 'CoatWear', 2.34, 0.1, 0.24, 0, 2.796, 0.84, 0.12, 0, 0);
 
   // LowerTorso — body: trouser hips + waistband. Coat: waist shell, Sam Browne belt with brass buckle
   const l = P.LowerTorso;
@@ -186,6 +195,8 @@ function WardenBoss(THREE) {
     [-0.75, -0.25].forEach((y, i) => B(la, 'ForearmStitch' + i, 'Stitch', 0.3, 0.06, 0.06, -s * 0.2 + (y + 0.5) * 0.2, y, -0.69, 0, 0, -0.2));
     B(la, 'CoatSleeve' + cn, 'Coat', 1.55, 2.5, 1.55, 0, 0.3, 0);
     B(la, 'CoatCuff' + cn, 'Coat', 1.72, 0.6, 1.72, 0, -1.15, 0);
+    B(la, 'CoatCuffWear' + cn, 'CoatWear', 1.76, 0.1, 1.76, 0, -0.86, 0);
+    B(la, 'CoatElbowWear' + cn, 'CoatWear', 0.7, 0.6, 0.06, 0, 1.1, 0.8);
     for (const y of [-1.02, -1.28]) C(la, 'CoatCuffButton' + cn + (y > -1.1 ? 'A' : 'B'), 'Brass', 0.08, 0.06, s * 0.87, y, -0.35, 0, 0, PI2);
   }
   { // left hand: big open claw
@@ -266,6 +277,8 @@ function WardenBoss(THREE) {
     B(ll, 'CoatTailSide' + cn, 'Coat', 0.12, 2.8, 2.4, s * 1.0, 0.05, 0, 0, 0, s * 0.1);
     B(ll, 'CoatTailLining' + cn, 'CoatLining', 0.22, 2.7, 0.08, -s * 0.78, 0.05, -1.12, 0.12, 0, 0);
     B(ll, 'CoatHemLining' + cn, 'CoatLining', 1.85, 0.14, 0.1, s * 0.05, -1.28, -1.25);
+    B(ll, 'CoatHemWear' + cn, 'CoatWear', 1.95, 0.18, 0.14, s * 0.05, -1.25, -1.37, 0.12, 0, 0);
+    B(ul, 'CoatSkirtWear' + cn, 'CoatWear', 0.6, 0.9, 0.06, s * 0.3, -0.6, -1.28);
     B(ll, 'CoatHemFrayFront' + cn, 'Coat', 0.45, 0.22, 0.1, s * 0.5, -1.42, -1.38, 0.12, 0, 0.15);
     B(ll, 'CoatHemFrayBack' + cn, 'Coat', 0.5, 0.22, 0.1, -s * 0.3, -1.42, 1.38, -0.12, 0, -0.2);
   }

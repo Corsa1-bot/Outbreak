@@ -191,13 +191,38 @@ local function roomFor(cf: CFrame, size: Vector3, ignore: Instance?): (boolean, 
 	return true
 end
 
+-- a ray for floors: visible parts AND invisible colliding ones (many rooms' floor meshes are CanQuery-false, the only
+-- thing a ray meets is Colliders.Floor_<room>: the chapel, the morgue, the wards); zone bounds etc. are passed through
+local function castFloor(origin: Vector3, dir: Vector3): RaycastResult?
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = { level.Structure }
+	rp.RespectCanCollide = false
+	local len, unit = dir.Magnitude, dir.Unit
+	for _ = 1, 10 do
+		local hit = workspace:Raycast(origin, unit * len, rp)
+		local name = hit and hit.Instance.Name
+		if not hit or hit.Instance.Transparency < 0.95 or (hit.Instance.CanCollide and (name:match("^Floor_") or name == "Ground")) then
+			return hit -- (other invisible colliders - perch caps, door seals, path posts - are passed through)
+		end
+		local step = (hit.Position - origin).Magnitude + 0.02
+		origin += unit * step
+		len -= step
+		if len <= 0 then
+			return nil
+		end
+	end
+	return nil
+end
+
 -- the whole footprint lies flat on the surface at cf (on `onModel` if given; never on a prop when floorOnly)
 local function flatUnder(cf: CFrame, size: Vector3, onModel: Instance?, floorOnly: boolean?): boolean
 	local hx, hz = size.X / 2, size.Z / 2
 	for _, fx in { -1, -0.5, 0, 0.5, 1 } do
 		for _, fz in { -1, 1 } do
 			local pt = cf * Vector3.new(fx * hx, 0, fz * hz)
-			local hit = castVisible(pt + Vector3.new(0, 1, 0), Vector3.new(0, -1.6, 0))
+			local hit = if floorOnly then castFloor(pt + Vector3.new(0, 1, 0), Vector3.new(0, -1.6, 0))
+				else castVisible(pt + Vector3.new(0, 1, 0), Vector3.new(0, -1.6, 0))
 			if not hit or hit.Normal.Y < 0.85 or math.abs(hit.Position.Y - cf.Y) > (if floorOnly then 0.15 else 0.08) then
 				return false
 			end
@@ -212,15 +237,14 @@ local function flatUnder(cf: CFrame, size: Vector3, onModel: Instance?, floorOnl
 	return true
 end
 
--- the floor under a point, through any furniture (a ray that hits a prop goes on below it). Visible parts, solid or
--- not: some rooms' floor meshes don't collide (the chapel: only the invisible Colliders.Floor_chapel does).
+-- the floor under a point, through any furniture (a ray that hits a prop, or its collision box, goes on below it)
 local function floorUnder(pos: Vector3): RaycastResult?
 	if not grid then
 		buildGrid()
 	end
 	local origin, left = pos + Vector3.new(0, 2.5, 0), 18
 	for _ = 1, 6 do
-		local hit = castVisible(origin, Vector3.new(0, -left, 0))
+		local hit = castFloor(origin, Vector3.new(0, -left, 0))
 		if not hit or not (propsFolder and hit.Instance:IsDescendantOf(propsFolder)) then
 			return hit
 		end

@@ -70,7 +70,7 @@ end
 function Survivors.anyStanding(): boolean
 	for p in playing do
 		-- (a player Second Wind is about to stand back up counts: the match must not end in those 3 s)
-		if Survivors.standing(p) or p:GetAttribute("SecondWindPending") then
+		if Survivors.standing(p) or p:GetAttribute("SecondWindPending") or p:GetAttribute("DefibPending") then
 			return true
 		end
 	end
@@ -162,6 +162,21 @@ local function goDown(player, hum, root)
 			player:SetAttribute("SecondWindPending", nil)
 			if player:GetAttribute("Downed") then
 				Survivors.revive(player)
+			end
+		end)
+	elseif player:GetAttribute("Defib") then
+		-- Map 2 Defibrillator (Services/Pickups, Config/Asylum.Defib): a one-time self-revive, used up here. DefibAt =
+		-- the shock (client World/AsylumFX: the jolt, the flash, the zap)
+		local cfg = require(ReplicatedStorage.Shared.Config.Asylum).Defib
+		player:SetAttribute("DefibPending", true)
+		task.delay(cfg.Delay, function()
+			player:SetAttribute("DefibPending", nil)
+			local h = Survivors.body(player)
+			if h and player:GetAttribute("Downed") and player:GetAttribute("Defib") then
+				player:SetAttribute("Defib", nil)
+				player:SetAttribute("DefibAt", workspace:GetServerTimeNow())
+				Survivors.revive(player)
+				h.Health = h.MaxHealth * cfg.Health
 			end
 		end)
 	end

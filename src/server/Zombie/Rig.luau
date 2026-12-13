@@ -65,19 +65,185 @@ local function placeholder(kind: string): Model
 	return model
 end
 
-local function template(kind: string): Model
+local function baked(key: string): Model?
 	local models = ReplicatedStorage:FindFirstChild("Models")
-	local real = models and models:FindFirstChild("Zombies") and models.Zombies:FindFirstChild(kind)
+	local real = models and models:FindFirstChild("Zombies") and models.Zombies:FindFirstChild(key)
 	if real and real:IsA("Folder") then
 		local variants = real:GetChildren()
 		real = #variants > 0 and variants[math.random(#variants)] or nil
 	end
-	return real or folder:WaitForChild(kind)
+	return real
+end
+
+-- the body to clone + whether it still needs the stand-in add-ons. Map 2 types (Config/Zombies Model / Base / Dress):
+-- their own baked model (lead/boss-models: NurseZombie ...) when it exists, else the Base type's body dressed up
+local function template(kind: string): (Model, boolean)
+	local t = Types[kind]
+	if t and t.Model then
+		local own = baked(t.Model)
+		if own then
+			return own, false
+		end
+		return baked(t.Base or "Walker") or folder:WaitForChild(t.Base or "Walker"), true
+	end
+	return baked(kind) or folder:WaitForChild(kind), false
+end
+
+-- ── stand-in add-ons for the Map 2 types until their models are baked (Config/Zombies Dress). Welded to the body's
+-- hit boxes (so they go with a severed limb), never collide or take shots. ──
+local CANVAS = Color3.fromRGB(206, 198, 176)
+local STRAP = Color3.fromRGB(58, 46, 36)
+local WHITE = Color3.fromRGB(222, 224, 218)
+local GOWN = Color3.fromRGB(150, 176, 168)
+local rad = math.rad
+
+local function addOn(model: Model, on: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material?): BasePart?
+	local host = model:FindFirstChild(on)
+	if not host or not host:IsA("BasePart") then
+		return nil
+	end
+	local p = Instance.new("Part")
+	p.Name = "Dress"
+	p.Size = size
+	p.CFrame = host.CFrame * offset
+	p.Color = color
+	p.Material = material or Enum.Material.Fabric
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
+	p.CastShadow = math.max(size.X, size.Y, size.Z) >= SMALL_SHADOW
+	local w = Instance.new("WeldConstraint")
+	w.Part0, w.Part1 = host, p
+	w.Parent = p
+	p.Parent = host
+	return p
+end
+
+-- a Motor6D turned into a fixed Weld at a new pose: the walk clip can't swing it any more
+local function bind(model: Model, joint: string, turn: CFrame)
+	for _, m in model:GetDescendants() do
+		if m:IsA("Motor6D") and m.Name == joint then
+			local w = Instance.new("Weld")
+			w.Name = joint
+			w.Part0, w.Part1 = m.Part0, m.Part1
+			w.C0, w.C1 = m.C0 * turn, m.C1
+			w.Parent = m.Parent
+			m:Destroy()
+			return
+		end
+	end
+end
+
+local DRESS = {}
+-- arms crossed and bound in a canvas jacket: sleeves, the wrap, three buckled straps across the chest
+function DRESS.Straitjacket(model: Model)
+	for _, side in { "Right", "Left" } do
+		local s = side == "Right" and 1 or -1
+		-- upper arms hang forward (right a little higher), forearms folded flat across the chest: they cross in front
+		-- (2026-12-13 Play: Rx 62 + elbow Rx 96 raised the forearms like hands up)
+		bind(model, side .. "Shoulder", CFrame.Angles(rad(if s == 1 then 44 else 36), 0, 0))
+		bind(model, side .. "Elbow", CFrame.Angles(0, 0, rad(-90 * s)))
+		for _, piece in { "UpperArm", "LowerArm" } do
+			local arm = model:FindFirstChild(side .. piece)
+			if arm then
+				addOn(model, side .. piece, arm.Size * Vector3.new(1.18, 1.04, 1.18), CFrame.identity, CANVAS)
+			end
+		end
+		local hand = model:FindFirstChild(side .. "Hand")
+		if hand then
+			addOn(model, side .. "Hand", hand.Size * Vector3.new(1.25, 1.3, 1.25), CFrame.identity, CANVAS) -- the closed cuff
+		end
+	end
+	local chest = model:FindFirstChild("UpperTorso")
+	if chest then
+		addOn(model, "UpperTorso", chest.Size * Vector3.new(1.1, 1.02, 1.16), CFrame.identity, CANVAS)
+		for k = -1, 1 do
+			addOn(model, "UpperTorso", Vector3.new(chest.Size.X * 1.16, 0.16, chest.Size.Z * 1.22), CFrame.new(0, k * chest.Size.Y * 0.28, 0), STRAP, Enum.Material.Leather)
+			addOn(model, "UpperTorso", Vector3.new(0.22, 0.22, 0.06), CFrame.new(chest.Size.X * 0.3, k * chest.Size.Y * 0.28, -chest.Size.Z * 0.62), Color3.fromRGB(120, 112, 98), Enum.Material.SmoothPlastic)
+		end
+	end
+	local waist = model:FindFirstChild("LowerTorso")
+	if waist then
+		addOn(model, "LowerTorso", waist.Size * Vector3.new(1.1, 1.02, 1.16), CFrame.identity, CANVAS)
+	end
+end
+
+-- the clothes a part wears (baked models: Shirt / Sleeve / Trousers children of the hitbox; the R15 placeholder: the part)
+local CLOTH = { "Shirt", "Sleeve", "Trousers", "Belt", "Buckle" }
+local function recolour(model: Model, hosts: { string }, colour: Color3)
+	for _, name in hosts do
+		local host = model:FindFirstChild(name)
+		if host and host:IsA("BasePart") then
+			if host.Transparency < 1 then
+				host.Color = colour
+			end
+			for _, d in host:GetDescendants() do
+				if d:IsA("BasePart") and d.Transparency < 1 then
+					for _, c in CLOTH do
+						if d.Name:match("^" .. c) then
+							d.Color = colour
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+-- a white uniform (shirt, sleeves, trousers recoloured), a knee-length skirt, a tall folded cap with a teal band: reads
+-- as a nurse from across a ward (2026-12-13 Play: a chest apron + flat cap hid inside the baked body)
+function DRESS.Nurse(model: Model)
+	recolour(model, { "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg" }, WHITE)
+	local head = model:FindFirstChild("Head")
+	if head then
+		local hs = head.Size
+		addOn(model, "Head", Vector3.new(hs.X * 0.8, hs.Y * 0.42, hs.Z * 0.62), CFrame.new(0, hs.Y * 0.68, hs.Z * 0.12) * CFrame.Angles(rad(-14), 0, 0), WHITE, Enum.Material.SmoothPlastic)
+		addOn(model, "Head", Vector3.new(hs.X * 0.82, hs.Y * 0.1, hs.Z * 0.64), CFrame.new(0, hs.Y * 0.52, hs.Z * 0.1) * CFrame.Angles(rad(-14), 0, 0), Color3.fromRGB(70, 120, 112), Enum.Material.SmoothPlastic)
+	end
+	local waist = model:FindFirstChild("LowerTorso")
+	if waist then
+		addOn(model, "LowerTorso", Vector3.new(waist.Size.X * 1.1, 1.25, waist.Size.Z * 1.2), CFrame.new(0, -0.55, 0), WHITE)
+	end
+end
+
+-- thin, soot-black from the ducts (the Base is the lean Runner body)
+function DRESS.VentCrawler(model: Model)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 and not d.Name:match("Eye$") then
+			d.Color = d.Color:Lerp(Color3.fromRGB(24, 22, 20), 0.45)
+		end
+	end
+end
+
+-- a pale hospital gown and a wrist tag
+function DRESS.Sleeper(model: Model)
+	recolour(model, { "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftUpperLeg", "RightUpperLeg" }, GOWN)
+	local chest = model:FindFirstChild("UpperTorso")
+	if chest then
+		addOn(model, "UpperTorso", chest.Size * Vector3.new(1.12, 1.04, 1.16), CFrame.identity, GOWN)
+	end
+	local waist = model:FindFirstChild("LowerTorso")
+	if waist then
+		addOn(model, "LowerTorso", waist.Size * Vector3.new(1.14, 1.6, 1.18), CFrame.new(0, -waist.Size.Y * 0.3, 0), GOWN)
+	end
+	local hand = model:FindFirstChild("LeftLowerArm")
+	if hand then
+		addOn(model, "LeftLowerArm", Vector3.new(hand.Size.X * 1.15, 0.14, hand.Size.Z * 1.15), CFrame.new(0, -hand.Size.Y * 0.38, 0), WHITE, Enum.Material.SmoothPlastic)
+	end
 end
 
 function Rig.make(kind: string): Model
-	local zombie = template(kind):Clone()
+	local body, dress = template(kind)
+	local zombie = body:Clone()
 	zombie.Name = kind
+	if dress and Types[kind].Dress and DRESS[Types[kind].Dress] then
+		DRESS[Types[kind].Dress](zombie)
+	elseif Types[kind] and Types[kind].NoArms then
+		-- its own model (AsylumKit StraitjacketZombie) is drawn bound: the arm joints stay where it was designed
+		for _, joint in { "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow", "RightWrist", "LeftWrist" } do
+			bind(zombie, joint, CFrame.identity)
+		end
+	end
 	for _, d in zombie:GetDescendants() do
 		if d:IsA("BaseScript") then
 			d:Destroy()
@@ -99,7 +265,8 @@ function Rig.make(kind: string): Model
 	local eye = Types[kind] and Types[kind].EyeColor or Color3.fromRGB(255, 226, 120)
 	for _, d in zombie:GetDescendants() do
 		if d:IsA("BasePart") then
-			if d.Name:match("Eye$") then
+			-- KeepColor: designed eyes (Map 2 asylum kits) keep their own colour
+			if d.Name:match("Eye$") and not d:GetAttribute("KeepColor") then
 				d.Material = Enum.Material.Neon
 				d.Color = eye
 			end

@@ -20,6 +20,9 @@ local Box = require(script.Parent.Box)
 local Bunker = require(script.Parent.Bunker)
 local VaultCell = require(script.Parent.VaultCell)
 local Progress = require(script.Parent.Progress)
+local WardenKey = require(script.Parent.WardenKey)
+local Pickups = require(script.Parent.Pickups) -- Map 2 items (bw-items)
+local LightsOut = require(script.Parent.LightsOut) -- Map 2 lights-out rounds (bw-items)
 local WardenEgg = require(script.Parent.WardenEgg)
 local Sedate = require(script.Parent.Sedate)
 local Drops = require(script.Parent.Drops)
@@ -102,9 +105,11 @@ local function payInterest(player)
 	end
 end
 
-local function gameOver()
+-- won = Map 2's vault door opened (Services/WardenKey): the run counts its last round and the results say ESCAPED
+local function gameOver(won: boolean?)
 	-- run results (the client's death screen reads these attrs when GameState turns GameOver)
-	local survived = math.max((workspace:GetAttribute("Round") or 1) - 1, 0)
+	local survived = math.max((workspace:GetAttribute("Round") or 1) - (if won then 0 else 1), 0)
+	workspace:SetAttribute("MatchWon", if won then true else nil)
 	for _, p in Survivors.list() do
 		local money = math.floor((p:GetAttribute("Points") or 0) * Levels.MoneyPerPoint)
 		PlayerData.addMoney(p, money)
@@ -137,14 +142,23 @@ local function runGame()
 	Bunker.reset()
 	VaultCell.reset()
 	Progress.reset() -- Map 2: fresh fuse picks, Sub-Level B sealed (after Unlocks.reset)
+	WardenKey.reset() -- Map 2: no key parts, the Warden's Seal back on his desk
+	Pickups.reset() -- Map 2: patient files out, fresh syringe spots, nobody carrying items
+	LightsOut.reset()
 	WardenEgg.reset() -- Map 2 easter egg: tapes from the start, the bookcase shut, the Lullaby on its pedestal
 	Sedate.reset()
+	workspace:SetAttribute("MatchWon", nil)
 	Box.reset()
 	setState("Playing")
 	workspace:SetAttribute("Round", 0)
 	Freeze.wait(Rounds.FirstDelay)
 	local round = 0
-	while Survivors.anyStanding() do
+	local again = false -- Map 2: everyone fell on the final round, which starts over (WardenKey.retry)
+	while Survivors.anyStanding() or again do
+		again = false
+		if WardenKey.won() then
+			break -- the key opened the vault between rounds
+		end
 		round = (workspace:GetAttribute("DevRound") or round + 1)
 		workspace:SetAttribute("DevRound", nil)
 		Zombies.resetSkip()
@@ -152,6 +166,7 @@ local function runGame()
 		Windows.newRound()
 		Survivors.newRound()
 		Drops.newRound()
+		Pickups.newRound(round) -- Map 2: syringe top-up, the defibrillator from round 16
 		for _, p in Survivors.list() do
 			if not Survivors.body(p) then
 				spawnPlayer(p)
@@ -174,10 +189,25 @@ local function runGame()
 			-- round 1 is the match intro: the big ROUND 1 reveal + the radio line (client UI/RoundIntro)
 			Freeze.wait(if round == 1 then Rounds.IntroTime else Rounds.StartTime)
 		end
+		LightsOut.roundStart(round) -- Map 2: some rounds in the dark
 		Zombies.runRound(round, #Survivors.list(), Survivors.anyStanding, if round == 1 then Rounds.FirstSpawnGap else Rounds.SpawnGap)
+		LightsOut.roundEnd() -- before the win check: the vault cutscene never plays in a lights-out dark
+		if WardenKey.won() then
+			break -- the vault door: the cutscene, then the win
+		end
 		if not Survivors.anyStanding() then
 			-- everyone down or dead: a moment on the downed screen, then game over
 			task.wait(Survival.SoloDelay)
+			if WardenKey.retry(round) then
+				-- Map 2's final round outside hardcore: the field is cleared and the round starts over (the next round's
+				-- start revives the downed and respawns the dead, as usual)
+				Zombies.clear()
+				Drops.reset()
+				Freeze.wait(3)
+				round -= 1
+				again = true
+				continue
+			end
 			break
 		end
 		if workspace:GetAttribute("DevRound") then
@@ -191,7 +221,11 @@ local function runGame()
 		Upgrades.offerAll(Survivors.list(), round)
 		Freeze.wait(Rounds.ChosenTime)
 	end
-	gameOver()
+	local won = WardenKey.won()
+	if won then
+		WardenKey.finish() -- the vault cutscene + TO BE CONTINUED card play out first
+	end
+	gameOver(won)
 end
 
 -- Called by Launch (Studio PLAY, or a game server once the squad is in). True if the player joined.

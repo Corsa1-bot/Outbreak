@@ -5,6 +5,7 @@ local Points = require(ReplicatedStorage.Shared.Config.Points)
 local Zombies = require(ReplicatedStorage.Shared.Config.Zombies)
 local Boss = require(ReplicatedStorage.Shared.Config.Boss)
 local Market = require(ReplicatedStorage.Shared.Config.Market)
+local AsylumCfg = require(ReplicatedStorage.Shared.Config.Asylum)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Gore = require(script.Parent.Gore)
 local Kill = require(ReplicatedStorage.Shared.Modules.Kill)
@@ -90,6 +91,10 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 	-- Vault Cell Deep Freeze: a deep-frozen body takes Brittle x from everything (Services/Elements.freeze)
 	if (zombie:GetAttribute("BrittleUntil") or 0) > workspace:GetServerTimeNow() then
 		dealt *= zombie:GetAttribute("Brittle") or 1
+	end
+	-- Map 2 Adrenaline Syringe (Services/Pickups): harder hits while it lasts
+	if (player:GetAttribute("AdrenalineUntil") or 0) > workspace:GetServerTimeNow() then
+		dealt *= AsylumCfg.Syringe.DamageMult
 	end
 
 	-- armour: a vest soaks body hits, a helmet eats one head hit and flies off (sparks instead of blood)

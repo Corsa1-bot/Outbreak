@@ -511,8 +511,8 @@ def organ():
 
 # ------------------------------------------------------------------ workshop / gunsmith
 def workbench():
-    """porter's steel-topped workbench: oak frame, steel top with a lip, a big vise, drawer, tool tray, oily rag, the
-    key-assembly jig (iron clamp frame) at one end; 10 long, top 3.4; the Gunsmith station"""
+    """porter's steel-topped workbench: oak frame, steel top with a lip, a big vise, drawer, tool tray, oily rag, an
+    iron clamp frame at one end (dressing only: the key jig gameplay was cut 2026-12-13); 10 long, top 3.4; the Gunsmith station"""
     P = Prop('Workbench'); L, D = 10.0, 3.2
     for x in (-L / 2 + .3, -1.5, L / 2 - .3):
         for z in (-D / 2 + .3, D / 2 - .3): bx(P, (.4, 3.2, .4), (x, 1.6, z), OAK(.32))
@@ -525,7 +525,7 @@ def workbench():
     bx(P, (3.0, .3, 1.4), (1.0, 3.66, .7), STEEL(.42))
     for k in range(4): bx(P, (.9, .12, .2), (.1 + k * .6, 3.9, .7), S(['steel', 'iron', 'brass', 'oak'][k], base=.5), .02, (0, 15 * k, 0))
     P.add(hull([V(x, 3.52, z) for x in (2.6, 3.6) for z in (-.5, .3)] + [V(3.0, 3.75, -.1)]), CANV(.5))
-    jx = 3.9                                                            # key jig (needs power): clamp frame + plate
+    jx = 3.9                                                            # clamp frame + plate (dressing)
     bx(P, (1.6, .2, 2.0), (jx, 3.62, .2), IRON(.3)); [bx(P, (.2, 1.6, .2), (jx + sx * .7, 4.4, .2 + sz * .8), IRON(.36)) for sx in (-1, 1) for sz in (-1, 1)]
     bx(P, (1.6, .25, 2.0), (jx, 5.2, .2), IRON(.34)); cy(P, .12, 1.0, (jx, 4.3, .2), BRASS(.5), 6)
     return P

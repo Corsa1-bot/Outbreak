@@ -13,3 +13,4 @@
 - F13 Owned states: home, Customise and every shop tab as an admin who owns everything AND as DevAsPlayer (fresh): no card hides, empties or keeps a price; teasers still show their item.
 - F14 Station markers (gunsmith, Vault Cell): on each map, from spawn and in round 2+, the marker shows until the station is first used; a start-zone station counts too.
 - F15 Map items + gates (Map 2): from the doorway of each room every lying fuse / syringe / defib / unread file / unplayed tape is outlined in the dark (one capture with lights out), a read file is plain; every lock-looking thing (wheel, vault door, sealed door) shows a prompt naming what opens it and E answers (sound + toast).
+- F16 Objective trackers (Map 2 key checklist): one row per part with its name, where it comes from while missing, a tick + lit icon + finder once in; capture at 0/4, mid (2/4) and 4/4; a tick pulses the row with a toast + sound; a late joiner sees the same rows.

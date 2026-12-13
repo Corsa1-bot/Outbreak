@@ -35,7 +35,6 @@
 - 2026-12-13 (user: "the bosses spawn outside the walls", the Orderly "bugged in a wall"): Blackwell bosses came in at a window spawn (outside) or Last Stop's forest lane (z -96, past the garden wall). Maps with story ways in (Spawns attr Entry) bring bosses in INSIDE: an open way in's exit with room (rays: head room, 3.5 all round, 10 clear one way), nearest by walk >= 30 (Zombies bossInside); the forest lane only where Forest spawns exist. GetPartBoundsInBox is useless on mesh-wall maps (whole-room bounding boxes): rays or GetPartsInPart. A zone with no way in (Sub-Level B, the round 20 Warden arena) uses its in-map ground spawns (not Window / Forest) under the same room + distance rules.
 
 ## Rounds + spawns
-- Objectives zombies attack = Brain.setLure({ part, pull, hit }) (Map 2 key jig): nearest() scores the lure at distance x pull, returns it with player nil, swing() calls hit (no Survivors.hurt); leapers skip it. Clear it (nil) when the objective ends.
 - Boss kills -> map events: ServerStorage.Signals.BossDefeated(variantName, deathCFrame, round), made FindFirstChild-or-create by both sides; consumers dedupe (a part drops once) because Zombies.onBossDown also fires (~3.2 s later).
 - Co-op spawns a group of one per player at different spawns (Rounds.groupSize / groupDelay).
 - Round 1: zombies start ~10 s after the intro (Rounds.FirstSpawnGap), ~19 s after joining.

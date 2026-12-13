@@ -112,3 +112,4 @@
 - 2026-12-12 look: grey smudges repeat on walls -> calm set for big surfaces, R7.5, D1 line.
 - 2026-12-12 look: wood frame + inset panels same texture, depth lost -> R7.6, D1 line.
 - 2026-12-12 look: same stain repeated + too many circle stains -> placed varied stain cards, R7.7, D1 line.
+- 2026-12-13 bw-items self-check: Nurse stand-in unreadable, Straitjacket arms up -> F16 silhouette clause, zombies lesson, dawn-zombie-type.

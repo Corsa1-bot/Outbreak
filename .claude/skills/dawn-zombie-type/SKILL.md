@@ -14,6 +14,9 @@ First: `vault/lessons.md` (core) + the Zombies row (lessons/zombies.md + code.md
 - Look: `Model = "<Key>Zombie"` (its Claude Design model in ReplicatedStorage.Models.Zombies, baked by BuildModels),
   `Base` (the body cloned until that exists) + `Dress` (a function in Zombie/Rig `DRESS`: welded add-on parts on the
   hit boxes, CanQuery/CanCollide off; `bind()` turns a joint into a fixed Weld so the walk clip can't swing it).
+  Baked bodies are invisible hit boxes with the clothes as children (Shirt / Sleeve / Trousers): `recolour()` those for
+  a uniform; a thin add-on sized to the hit box hides inside the body. `bind()` turns are in the joint frame: Rx(+) swings
+  a limb forward/up, elbow Rz(-90 * side) folds a forearm across the chest. Check the dress with ONE front capture.
   When the model is baked nothing else changes: Rig.template prefers it automatically.
 - Tuning that isn't a stat goes in the map's config (`Config/Asylum` for Map 2).
 

@@ -27,6 +27,8 @@
 - Light shafts = 2 Stretch beams on a spinning lamp (shaft texture), Width 0.5 -> 3-6, Transparency 0.65+.
 - Floor fog = Box emitter on a flat part, Orientation VelocityPerpendicular + tiny up speed, LightInfluence ~0.15.
 
+- Animating a map prop: Blender props come in as colour-split MeshParts (Prop_C0..C7), each mixing pieces that must move apart (VaultDoor disc + bolts + wheel). Hide them locally (Transparency, restore after) and draw a Part copy coloured from the C-parts (World/VaultCutscene); keep the static part (Concrete surround).
+- Cutscene shots: before any capture, ray every shot's eye -> look against the map AND the moving prop's end pose (the vault door swung onto a hinge-side camera; a Sub-Level B pillar blocked the next): grid-search clear eyes once, pick from them. Turning pickups: push off walls by their sweep radius (a drop against a wall spun through it).
 ## Electricity
 - FX/Lightning.bolt: jagged path pinned at both ends, core + halo beams, forks, re-formed ~22/s; ONE lamp at a time (>= 0.2 s apart); sparks + crackle flipbook on the end; arc gap shrinks with k (1.4 s -> 0.05 s); zaps throttled >= 0.1 s.
 

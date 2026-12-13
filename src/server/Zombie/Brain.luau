@@ -22,13 +22,20 @@ local HIT_DELAY = 0.3
 local REACH_UP = 6.5
 
 local Brain = {}
+-- a lure (Services/WardenKey: the key jig while the team defends it): { part = BasePart, pull = number, hit = fn(zombie) }.
+-- Zombies weigh its distance x pull against the players', walk to it and claw at it (hit) instead of a player.
+local lure = nil
+
+function Brain.setLure(l)
+	lure = l
+end
 
 local function flat(a: Vector3, b: Vector3): number
 	return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude
 end
 
 local function nearest(from: Vector3)
-	local best, bestRoot, bestDist = nil, nil, math.huge
+	local best, bestRoot, bestDist, bestScore = nil, nil, math.huge, math.huge
 	for _, p in Survivors.list() do
 		local _, root = Survivors.standing(p) -- downed players are left alone
 		if root then
@@ -43,9 +50,21 @@ local function nearest(from: Vector3)
 					d += (dy - 3) * 2
 				end
 			end
-			if d < bestDist then
-				best, bestRoot, bestDist = p, root, d
+			if d < bestScore then
+				best, bestRoot, bestDist, bestScore = p, root, d, d
 			end
+		end
+	end
+	-- the lure: returned with player nil (callers hurt a player only when there is one)
+	local part = lure and lure.part
+	if part and part.Parent then
+		local d = flat(part.Position, from)
+		local dy = math.abs(part.Position.Y - from.Y)
+		if dy > 3 then
+			d += (dy - 3) * 2
+		end
+		if d * (lure.pull or 1) < bestScore then
+			best, bestRoot, bestDist, bestScore = nil, part, d, d * (lure.pull or 1)
 		end
 	end
 	return best, bestRoot, bestDist
@@ -87,6 +106,8 @@ local function swing(zombie: Model, root: BasePart, anim, damage: number, reach:
 		local player, target, dist = nearest(root.Position)
 		if player and dist <= reach + 1 then
 			Survivors.hurt(player, damage, root.Position)
+		elseif not player and target and lure and target == lure.part and dist <= reach + 1.5 then
+			lure.hit(zombie)
 		end
 	end)
 end
@@ -326,7 +347,7 @@ function Brain.run(zombie: Model, w, stats, anim)
 			end
 		elseif special and special.tick(now, target, dist, reach, state) then
 			lastSwing, lastPos, lastMoved = now, root.Position, os.clock() -- (Zombie/Kinds: a charge just ran)
-		elseif stats.leaper and state == "Chase" and target and not anim.crawling and not root.Anchored and now - lastLeap >= Config.Leap.Cooldown
+		elseif stats.leaper and state == "Chase" and player and target and not anim.crawling and not root.Anchored and now - lastLeap >= Config.Leap.Cooldown
 			and dist >= Config.Leap.Min and dist <= Config.Leap.Max and math.abs(target.Position.Y - root.Position.Y) < 3
 			and hum:GetState() == Enum.HumanoidStateType.Running
 			and Mover.clear(root.Position, Vector3.new(target.Position.X, root.Position.Y, target.Position.Z), hum.HipHeight + root.Size.Y / 2, 1.2) then

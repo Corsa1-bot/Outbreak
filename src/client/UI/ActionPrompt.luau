@@ -235,6 +235,8 @@ local function build(prompt, inputType)
 	if window then
 		table.insert(entry.connections, window:GetAttributeChangedSignal("Planks"):Connect(refresh))
 	end
+	-- an info line that changes on its own (Map 2 vault door KEY PARTS n/4) redraws too
+	table.insert(entry.connections, prompt:GetPropertyChangedSignal("ObjectText"):Connect(refresh))
 	local node = prompt
 	for _ = 1, 3 do
 		if node then

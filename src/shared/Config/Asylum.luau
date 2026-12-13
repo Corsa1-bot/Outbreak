@@ -75,7 +75,12 @@ A.Syringe = {
 	Carry = 2, -- the most one player holds
 	OnMap = 2, -- topped up to this many at match start and every Refill rounds
 	Refill = 3,
-	Props = { "^InstrTrolley", "^ECTCart", "^Desk", "^FrontDesk", "^ScrubSink", "^AutopsyTable", "^FilingCab" },
+	-- props it may lie on (Services/Pickups.topSpot keeps only a free, flat, visible top 2-4.3 studs up, nothing on it
+	-- or over it, inside a zone). Out 2026-12-13 (user: "found in weird places"): FilingCab (4.8 up, over eye level:
+	-- 21 of the old 38 spots), DeskScreen (the glass screen on the front desk), ECTCart (machine top 4.4), ScrubSink
+	-- (taps, basin), AutopsyTable (a Sleeper's bed); desks with a tape recorder only get the free half.
+	Props = { "^Desk_s", "^FrontDesk", "^InstrTrolley" },
+	OpenWeight = 3, -- a spot in a zone the team has open is this many times likelier than one still shut
 }
 
 A.Defib = {
@@ -86,7 +91,19 @@ A.Defib = {
 	Health = 0.6,
 	FromRound = 16,
 	EarlyRound = 8, Chance = 0.2,
-	Props = { "^ECTCart", "^InstrTrolley", "^FrontDesk", "^Desk" },
+	Props = { "^InstrTrolley", "^FrontDesk", "^Desk_s" },
+}
+
+A.Drops = {
+	-- rare item drops off ordinary zombie kills (user 2026-12-13: "should drop from SOME zombies on kill rare chance").
+	-- One roll per kill: Defib, then File, then Syringe share the 0-1 range. Never from a boss, a boss's summons, or
+	-- outside Playing; lies where the zombie fell (inside the window if it died tearing at one), gone after Life s.
+	-- PerRound = most of that kind dropped in one round, Alive = most dropped ones lying out at once.
+	-- ~2% syringe = about 1 per 50 kills (a round-10 wave is ~40 solo, so most waves give one); a file ~1%; a defib
+	-- 0.5% and only from FromRound (a free self-revive: kept rare and late, like the PDF's defibs).
+	Syringe = { Chance = 0.02, FromRound = 2, PerRound = 2, Alive = 2, Life = 45 },
+	File = { Chance = 0.01, FromRound = 3, PerRound = 1, Alive = 1, Life = 60 }, -- the lowest file someone in the match lacks
+	Defib = { Chance = 0.005, FromRound = 6, PerRound = 1, Alive = 1, Life = 60 },
 }
 
 A.LightsOut = {

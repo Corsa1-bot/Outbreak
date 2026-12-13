@@ -103,6 +103,13 @@ local function dropSpot(zombie: Model): Vector3?
 	return onGround(pos)
 end
 
+-- Where a kill's drop goes, before the float height: the zombie's root, or just inside the window it was tearing at
+-- (Services/Pickups' Map 2 item drops use it too).
+function Drops.killSpot(zombie: Model): Vector3?
+	local at = dropSpot(zombie)
+	return at and at - Vector3.new(0, Config.Height, 0)
+end
+
 -- Put a drop in the world. kind = "Boost" | "PowerUp".
 function Drops.spawn(kind: string, id: string, rarity: string, at: Vector3)
 	local template = ReplicatedStorage.Models.Drops:FindFirstChild(kind == "Boost" and "Boost" .. id or id)

@@ -24,6 +24,31 @@ return {
 			Burst = { Radius = 11, Damage = 45, Delay = 0.35, Cloud = { Radius0 = 4, Radius = 10, Grow = 5, Time = 10, Dps = 5 } },
 			EyeColor = Color3.fromRGB(170, 255, 90),
 		},
+		-- Map 2 (Blackwell) types, the PDF's page 4 (behaviour: Zombie/Kinds + Config/Asylum). Map = only spawned there.
+		-- Grow = extra weight share per round past FromRound (they take a bigger share every round).
+		-- Model = the Claude Design model key in ReplicatedStorage.Models.Zombies (lead/boss-models); until it is baked,
+		-- Rig clones Base and welds on the Dress add-ons (Zombie/Rig DRESS). Swapping = nothing: the model just appears.
+		-- Placed = never picked for a normal spawn (Sleepers lie on beds from round start: Services/Zombies.runRound).
+		Straitjacket = {
+			HealthMult = 1.3, Damage = 40, FromRound = 5, Weight = 0.12, Grow = 0.025, Speed = "Jog", LimbMult = 1.1,
+			Map = "Blackwell", Model = "StraitjacketZombie", Base = "Walker", Dress = "Straitjacket", NoArms = true,
+			EyeColor = Color3.fromRGB(255, 236, 200),
+		},
+		Nurse = {
+			HealthMult = 0.55, Damage = 25, FromRound = 6, Weight = 0.08, Grow = 0.015, Speed = "Walk", LimbMult = 0.7,
+			Map = "Blackwell", Model = "NurseZombie", Base = "Walker", Dress = "Nurse",
+			EyeColor = Color3.fromRGB(190, 255, 215),
+		},
+		VentCrawler = {
+			HealthMult = 0.7, Damage = 35, FromRound = 7, Weight = 0.1, Grow = 0.02, Speed = "Sprint", LimbMult = 0.8,
+			Map = "Blackwell", Model = "VentCrawlerZombie", Base = "Runner", Dress = "VentCrawler",
+			EyeColor = Color3.fromRGB(255, 120, 60),
+		},
+		Sleeper = {
+			HealthMult = 1.2, Damage = 45, FromRound = 8, Weight = 0, Speed = "Jog", LimbMult = 1,
+			Map = "Blackwell", Model = "SleeperZombie", Base = "Walker", Dress = "Sleeper", Placed = true,
+			EyeColor = Color3.fromRGB(255, 226, 120),
+		},
 	},
 
 	Speeds = { Walk = 5, Jog = 10, Sprint = 15, Feral = 17, Crawl = 2.5 },

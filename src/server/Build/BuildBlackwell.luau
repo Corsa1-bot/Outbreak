@@ -17,6 +17,7 @@ local UserEdits = require((Here :: any).BlackwellUserEdits:Clone())
 local GunsmithBench = require((Here :: any).GunsmithBench:Clone())
 local PowerBox = require((Here :: any).PowerBox:Clone())
 local LookPilot = require((Here :: any).LookPilot:Clone())
+local Pickups = require((Here :: any).BlackwellPickups:Clone()) -- PDF zombie types + items: the ceiling vents (bw-items)
 local Graffiti = require(ReplicatedStorage.Shared.Modules.Graffiti)
 
 local SILL, TOP = 3, 9
@@ -299,6 +300,7 @@ function Build.build()
 		end
 	end
 	level.Parent = map -- in the workspace now: the floor / clear-spot raycasts below only see parented parts
+	Pickups.ensure(level, true) -- the Vent Crawlers' ceiling vents (after UserEdits; also applies alone in Edit)
 	-- the hall's own wooden leaves stood closed behind every bought door and in open doorways (review 2026-12-11):
 	-- only the boarded front door keeps them
 	for _, m in root:GetDescendants() do

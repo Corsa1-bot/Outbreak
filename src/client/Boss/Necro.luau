@@ -3,6 +3,16 @@
 -- from the mouth, a breath plume locked to the head, a ring of dust kicked up off the floor, the camera hit by distance).
 -- A roar that reaches you: the server stuns you (Concussion: blur, ringing, slow legs) and this adds a cold grip on the
 -- screen edges that pulses with the ringing.
+-- Scream v2 (2026-12-13, user: "scream needs work on final boss"; never a human yell). The boss's roar only (the players'
+-- Scream ability calls howl quiet and keeps the old light version):
+--   anticipation (Release + Lead ~1.65 s): a backwards wind-suck; air streaks + mist pulled into her mouth from 14 studs,
+--     floor dust dragged inward toward her feet, the lamps round her sag and go violet, the view draws in (FOV -),
+--     a tremble growing underfoot.
+--   climax (blast): a violet-white flare at the mouth, the lamps SURGE, two floor shock rings + an air ring + two
+--     ForceField shells + a Glass shell (the air bends), dust ring, grit off the ceiling, chunks + cracks under her,
+--     roar low + screech high + a tonal boom, camera: kick + FOV punch + a grade hit (contrast, blur, cold).
+--   hold (Hold s): the lamps stutter violet on every pulse, a small ring each pulse, the scream keeps sounding.
+--   release/linger: the lamps settle back, dust hangs, grit trickles.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -11,12 +21,16 @@ local Fx = require(script.Parent.Parent.FX.Fx)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local Impacts = require(script.Parent.Impacts)
+local Kit = require(script.Parent.Kit)
+local Room = require(script.Parent.Room)
 
 local Necro = {}
 local rng = Random.new()
 
 local MIST = "rbxassetid://80766095500800" -- soft puff flipbook (Grid2x2)
 local SOUL = Color3.fromRGB(176, 214, 236) -- the cold light in the skeletons' eyes
+local VIOLET = Color3.fromRGB(150, 110, 255) -- her scream's light (cold violet; pale core -> violet -> deep indigo)
+local VIOLET_PALE = Color3.fromRGB(226, 214, 255)
 
 local function flip(e)
 	e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2
@@ -156,6 +170,53 @@ local kick = flip(Fx.emitter({
 	RotSpeed = NumberRange.new(-30, 30),
 }))
 
+-- the in-breath's air: thin streaks pulled into her mouth from all round (velocity-aligned, upright texture: Rotation 90)
+local suck = Fx.emitter({
+	Texture = Kit.TEX.needle,
+	Color = ColorSequence.new(VIOLET_PALE, VIOLET),
+	LightEmission = 0.8, LightInfluence = 0,
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.14), NumberSequenceKeypoint.new(1, 0.05) }),
+	Squash = NumberSequence.new(-1.6),
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.35), NumberSequenceKeypoint.new(1, 0.8) }),
+	Orientation = Enum.ParticleOrientation.VelocityParallel,
+	Rotation = NumberRange.new(90),
+	Lifetime = NumberRange.new(0.5, 0.6),
+	Speed = NumberRange.new(22, 26), -- 14-stud sphere / ~0.55 s: they reach the mouth as they die
+	Rate = 40,
+	Shape = Enum.ParticleEmitterShape.Sphere,
+	ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
+	ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
+	Enabled = true,
+})
+-- the blast's hot core at the mouth (first frames only)
+local core = Fx.emitter({
+	Texture = Kit.TEX.flare,
+	Color = ColorSequence.new(VIOLET_PALE, VIOLET),
+	LightEmission = 1, LightInfluence = 0,
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 7), NumberSequenceKeypoint.new(1, 1) }),
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) }),
+	Lifetime = NumberRange.new(0.16, 0.22),
+	Speed = NumberRange.new(0),
+	Rotation = NumberRange.new(0, 360),
+})
+-- grit shaken off the ceiling by the blast
+local grit = Fx.emitter({
+	Texture = Kit.TEX.needle,
+	Color = ColorSequence.new(Color3.fromRGB(150, 142, 128)),
+	LightInfluence = 0.8,
+	Size = NumberSequence.new(0.08),
+	Squash = NumberSequence.new(-1.2),
+	Orientation = Enum.ParticleOrientation.VelocityParallel,
+	Rotation = NumberRange.new(90),
+	Lifetime = NumberRange.new(0.6, 1.1),
+	Speed = NumberRange.new(2, 6),
+	Acceleration = Vector3.new(0, -40, 0),
+	EmissionDirection = Enum.NormalId.Bottom,
+	Shape = Enum.ParticleEmitterShape.Box,
+	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+	Rate = 70,
+})
+
 local function floor(pos: Vector3): Vector3
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -262,11 +323,89 @@ local function mouthAttach(boss: Model): Attachment?
 	return a
 end
 
--- the breath drawn in before the blast: mist pulled into the head from a 6-stud sphere round it
-function Necro.howlWarn(boss: Model, at: number)
+local blast
+local screamLights -- the lamps round her from the in-breath to the end of the held scream
+
+-- the breath drawn in before the blast: mist pulled into the head from a 6-stud sphere round it; with a Lead (the boss's
+-- scream v2): air streaks from 14 studs, floor dust dragged in, lamps sag violet, the view draws in, the floor trembles
+function Necro.howlWarn(boss: Model, at: number, lead: number?)
 	local head = boss and boss:FindFirstChild("Head")
 	if not head then
 		return
+	end
+	local span = math.max(0.1, at - workspace:GetServerTimeNow())
+	if lead and lead > 0 then
+		local big = Instance.new("Part")
+		big.Name = "InhaleWide"
+		big.Shape = Enum.PartType.Ball
+		big.Size = Vector3.one * 14
+		big.Transparency = 1
+		big.CanCollide, big.CanQuery, big.CanTouch, big.Massless = false, false, false, true
+		big.CFrame = head.CFrame
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = head, big
+		w.Parent = big
+		big.Parent = Fx.folder
+		local streaks = suck:Clone()
+		streaks.Parent = big
+		Kit.sound("HollowInhale", head, 200, 16)
+		local g = floor(head.Position - Vector3.new(0, 4, 0))
+		-- floor dust dragged inward, three rings tightening
+		for ring = 0, 2 do
+			task.delay(span * ring / 3, function()
+				for i = 1, 10 do
+					local ang = (i / 10) * math.pi * 2 + ring * 0.3
+					local out = Vector3.new(math.cos(ang), 0, math.sin(ang))
+					Fx.burst(kick, g + out * (11 - ring * 2.5) + Vector3.new(0, 0.4, 0), -out + Vector3.new(0, 0.05, 0), 1)
+				end
+			end)
+		end
+		if screamLights then
+			Room.release(screamLights)
+		end
+		local h = Room.grab(head.Position, 55)
+		screamLights = h
+		local t0 = os.clock()
+		h.phase = "inhale"
+		Room.drive(h, function(s)
+			local t = os.clock() - t0
+			if h.phase == "inhale" then
+				local k = math.clamp(t / span, 0, 1) ^ 1.6
+				s.light.Brightness = s.base * (1 - 0.6 * k) * (1 - 0.15 * k * (math.noise(s.seed, t * 14) + 0.5))
+				s.light.Color = s.color:Lerp(VIOLET, 0.6 * k)
+			elseif h.phase == "blast" then
+				-- surge, then a violet stutter through the held scream, a short pulse dip on each beat
+				local b = os.clock() - h.blastAt
+				local surge = b < 0.12 and 1.9 or b < 0.5 and 1.9 - (b - 0.12) * 2.4 or 1
+				local beat = h.beatAt and math.max(0, 1 - (os.clock() - h.beatAt) / 0.35) or 0
+				local stutter = math.noise(s.seed, b * 16) > 0.25 and 0.35 or 1
+				local level = b < 0.5 and surge or stutter * (1 - 0.5 * beat)
+				s.light.Brightness = s.base * level
+				s.light.Color = s.color:Lerp(VIOLET, b < 0.5 and 0.3 or 0.55)
+			else
+				local k = math.clamp((os.clock() - h.endAt) / 1.2, 0, 1)
+				s.light.Brightness = s.base * (0.6 + 0.4 * k)
+				s.light.Color = s.color:Lerp(VIOLET, 0.55 * (1 - k))
+			end
+		end)
+		task.delay(span + 12, function() -- (safety: never hold the lamps if the blast never came)
+			if screamLights == h and h.phase == "inhale" then
+				Room.release(h)
+				screamLights = nil
+			end
+		end)
+		-- (ends past the blast so the blast's punch starts from the drawn-in view, not a jump back to 0)
+		Kit.fov(-5 * Kit.felt(head.Position, 70), span + 0.4, span / (span + 0.4))
+		Kit.timeline(span, function(u)
+			local k = Kit.felt(head.Position, 40)
+			if k > 0 then
+				local a = 0.45 * k * u ^ 1.6
+				FirstPerson.kick((rng:NextNumber() - 0.5) * a, (rng:NextNumber() - 0.5) * a, (rng:NextNumber() - 0.5) * a)
+			end
+		end, function()
+			streaks.Enabled = false
+			task.delay(0.7, big.Destroy, big)
+		end)
 	end
 	local ball = Instance.new("Part")
 	ball.Name = "Inhale"
@@ -281,7 +420,7 @@ function Necro.howlWarn(boss: Model, at: number)
 	ball.Parent = Fx.folder
 	local e = draw:Clone()
 	e.Parent = ball
-	task.delay(math.max(0.1, at - workspace:GetServerTimeNow()), function()
+	task.delay(span, function()
 		e.Enabled = false
 		task.delay(0.7, ball.Destroy, ball)
 	end)
@@ -302,6 +441,75 @@ local function ripple(pos: Vector3, radius: number)
 	return g
 end
 
+-- scream v2's climax (the boss only): core, light surge, shock rings, bent air, dust/grit/chunks/cracks, layered sound,
+-- camera + grade, then the lamps stutter through the hold and settle back
+blast = function(boss: Model?, pos: Vector3, g: Vector3, radius: number, hold: number)
+	local head = boss and boss:FindFirstChild("Head")
+	Fx.burst(core, pos, Vector3.yAxis, 2)
+	Kit.flash(pos, VIOLET_PALE, 3.2, 18, 0.6, true)
+	Kit.floorRing(g, 1, radius * 1.1, 0.55, VIOLET_PALE, 0.85, 2)
+	task.delay(0.1, Kit.floorRing, g, 1, radius * 0.75, 0.9, VIOLET, 0.6, 1.4)
+	Kit.airRing(pos, 1, radius * 0.6, 0.5, VIOLET_PALE, 0.55)
+	-- bent air: a glass shell swelling out (refracts what is behind it), a beat behind the ForceField ripples
+	local glass = part("HowlBend", Vector3.one * 3, CFrame.new(pos), Color3.fromRGB(200, 196, 220), Enum.Material.Glass)
+	glass.Shape = Enum.PartType.Ball
+	glass.Transparency = 0.55
+	TweenService:Create(glass, TweenInfo.new(0.8, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = Vector3.one * radius, Transparency = 1 }):Play()
+	task.delay(0.85, glass.Destroy, glass)
+	-- the ground: cracks + chunks under her, a second dust ring further out
+	Impacts.cracks(g, Vector3.yAxis, 5, Color3.fromRGB(30, 26, 32))
+	Kit.chunks(g + Vector3.new(0, 0.4, 0), 12, 1, Color3.fromRGB(96, 90, 84), Enum.Material.Concrete)
+	task.delay(0.08, function()
+		for i = 1, 14 do
+			local ang = (i / 14) * math.pi * 2 + 0.2
+			local out = Vector3.new(math.cos(ang), 0.05, math.sin(ang))
+			Fx.burst(kick, g + out * 7 + Vector3.new(0, 0.5, 0), out, 1)
+		end
+	end)
+	-- grit pouring off the ceiling over a wide patch, for the length of the scream
+	local ceil = Kit.ceiling(pos, 40)
+	if ceil then
+		local host = Kit.host(CFrame.new(ceil.Position - Vector3.new(0, 0.4, 0)), hold + 4, Vector3.new(radius * 0.9, 0.2, radius * 0.9))
+		local e = grit:Clone()
+		e.Parent = host
+		e.Enabled = true
+		task.delay(math.max(1.2, hold * 0.8), function()
+			e.Enabled = false
+		end)
+		Kit.sound("CeilingGrit", ceil.Position, 120, 14)
+		task.delay(0.25, Kit.sound, "Debris", ceil.Position, 120, 14, 0.8)
+	end
+	-- the lamps: surge, stutter through the hold, settle
+	local h = screamLights
+	if h then
+		h.phase, h.blastAt = "blast", os.clock()
+		task.delay(hold + 0.4, function()
+			if screamLights == h then
+				h.phase, h.endAt = "settle", os.clock()
+				task.delay(1.3, function()
+					Room.release(h)
+					if screamLights == h then
+						screamLights = nil
+					end
+				end)
+			end
+		end)
+	else
+		Room.flicker(pos, 55, 1.4, 0.9)
+	end
+	-- sound: the roar low, the screech high, a tonal boom under both
+	local at = head or pos
+	Kit.sound("HollowScream", at, 320, 24)
+	Kit.sound("HollowShriek", at, 300, 24)
+	Kit.sound("HollowBlast", pos, 320, 24)
+	-- camera: FOV punch + a grade hit, by distance
+	local k = Kit.felt(pos, radius * 2.5)
+	if k > 0 then
+		Kit.fov(9 * k, 0.9)
+		Kit.grade(1.1, Color3.fromRGB(214, 200, 255), 0.35 * k, -0.35 * k, 10 * k, 0.05 * k)
+	end
+end
+
 -- quiet: no roar (the players' Scream brings its own human voice, Combat/Ability)
 function Necro.howl(boss: Model, pos: Vector3, radius: number, hold: number?, quiet: boolean?)
 	local g = ripple(pos, radius)
@@ -316,13 +524,13 @@ function Necro.howl(boss: Model, pos: Vector3, radius: number, hold: number?, qu
 			task.delay(1.5, a.Destroy, a)
 		end)
 	end
-	if hold and hold > 0 then
+	if hold and hold > 0 and not quiet then
 		-- the scream goes on: the roar keeps sounding under the pulses (Necro.pulse), fading out at the end
 		local head = boss and boss:FindFirstChild("Head")
 		for i = 1, math.floor(hold / 1.6) do
 			task.delay(i * 1.6 - 0.3, function()
 				if boss and boss.Parent then
-					local s2 = Sfx.play("BossRoar", head or pos)
+					local s2 = Sfx.play("HollowScream", head or pos)
 					if s2 then
 						s2.PlaybackSpeed *= 0.78 + 0.05 * (i % 2)
 						s2.Volume *= 0.75 - 0.12 * i
@@ -337,13 +545,11 @@ function Necro.howl(boss: Model, pos: Vector3, radius: number, hold: number?, qu
 		local out = Vector3.new(math.cos(ang), 0.06, math.sin(ang))
 		Fx.burst(kick, g + out * 2 + Vector3.new(0, 0.5, 0), out, 2)
 	end
-	local s = not quiet and Sfx.play("BossRoar", boss and boss:FindFirstChild("Head") or pos)
-	if s then
-		s.PlaybackSpeed *= 0.82
-		s.RollOffMaxDistance, s.RollOffMinDistance = 320, 24
-	end
 	local k = felt(pos, radius * 2.5)
 	FirstPerson.kick(-6 * k, (rng:NextNumber() - 0.5) * 4 * k, (rng:NextNumber() - 0.5) * 8 * k)
+	if not quiet then
+		blast(boss, pos, g, radius, hold or 0)
+	end
 end
 
 -- one beat of the held scream: a smaller ripple and dust off the floor, the air shaking where you stand
@@ -356,6 +562,10 @@ function Necro.pulse(boss: Model, pos: Vector3, radius: number)
 	end
 	local k = felt(pos, radius * 2)
 	FirstPerson.kick(-1.6 * k, (rng:NextNumber() - 0.5) * 2 * k, (rng:NextNumber() - 0.5) * 3 * k)
+	if screamLights then
+		screamLights.beatAt = os.clock()
+	end
+	Kit.floorRing(g, 1, radius * 0.6, 0.6, VIOLET, 0.45, 1.2)
 end
 
 -- ---------------------------------------------------------------- hit: a cold grip on the screen edges

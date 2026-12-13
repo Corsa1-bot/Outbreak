@@ -27,11 +27,13 @@ local KitMelee = require(script.Parent.MeleeKit)
 local KitAsylum = require(script.Parent.AsylumKit)
 -- CharacterKit: the player character (Operator, the menu campfire's survivors), same tool on assets/design/Operator/operator-kit.js
 local KitChar = require(script.Parent.CharacterKit)
+-- LullabyKit: THE LULLABY (Blackwell easter egg wonder weapon), interim Parts-code model on the Thumper's frame
+local KitLullaby = require(script.Parent.LullabyKit)
 -- every weapon gets a clean-up pass by class (trims cut to their host, z-fighting faces made proud) + per-weapon shape fixes
 local WeaponTidy = require(script.Parent.WeaponTidy)
 local REV = "b32" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
-local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. KitChar.Version .. KitAsylum.Version .. REV
+local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. KitChar.Version .. KitAsylum.Version .. KitLullaby.Version .. REV
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -568,6 +570,11 @@ function Build.build()
 		m.Parent = name == "MysteryBox" and models or weapons
 	end
 	for name, groups in KitMelee.Assets do
+		local m = buildProp(name, groups)
+		WeaponTidy.run(m)
+		m.Parent = weapons
+	end
+	for name, groups in KitLullaby.Assets do
 		local m = buildProp(name, groups)
 		WeaponTidy.run(m)
 		m.Parent = weapons

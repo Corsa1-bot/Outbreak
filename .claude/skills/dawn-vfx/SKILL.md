@@ -46,6 +46,20 @@ Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.
 - Variants: capture each at the climax from the same camera (review V9).
 - Check budget (user 2026-12-12, the fountain took ~40 min of rounds): one effect = ONE quick capture + fixes, then the user checks it; no playtest-reviewer unless it is a big multi-area effect pass.
 
+## Boss abilities (worked example: Map 2 bosses, assets/design/Map2Bosses/abilities.md)
+- Server: `src/server/Zombie/Bosses/<Module>.luau` returns `new(ctx)` -> hooks `tick(t)`, `target(t)` (prey override),
+  `pick(t, player, target, dist)` (start an ability; return true = it took the turn), `speed()` (chase mult), `died()`.
+  ctx = model/root/hum/cfg + act/play/fire/face/leap/hurtAround/slamSpot/busy/enraged/enrage. Config kind:
+  `Module = "<Name>"`, `ModelKey` (real model, else `Stand` placeholder rig x `Scale`), `Light`, `Step`, `Music`, `Growl`.
+  Long abilities guard on Destroying + GameState (a world attr like Blackout must never stick).
+- Events: `fire({ kind = "<Module>.<Event>", boss = model, at = now() + windUp, ... })`; client Boss/init routes them to
+  `Boss/<Module>.<Event>(e)`, plus `track / untrack / dead / start` and `impact(e)` for his Slam / Smash.
+- Client kit: `Boss/Kit` (timeline, flash <=3.2/18, floorRing / airRing, sparks, chunks, fov (FirstPerson.bossFov),
+  grade, edges, emitter) + `Boss/Room` (grab lights in a radius, drive per lamp, ref-counted release restores them;
+  never drop entries from h.lights, mark and skip instead, or the count never balances).
+- Each ability: write the 5-stage table first (abilities.md), then one handler per stage; the warning (anticipation)
+  is a floor graphic + a light beat + a rising sound, readable 1+ s before damage.
+
 ## Looping ambient prop effects (fountain, fire, steam; worked example World/Fountain)
 - No timeline: one persistent build per map, found by model name (gate on Level1 attr Map, re-find after a rebuild).
 - Measure the prop first: Edit execute_luau, `AssetService:CreateEditableMeshAsync(Content.fromUri(MeshId))`, scale

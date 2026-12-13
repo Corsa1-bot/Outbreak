@@ -1,7 +1,7 @@
 """Draw tools/review/entry_map.luau's text dump as a top-down PNG (one panel per floor) with every zombie entry,
 buyable and station marked, plus the 8-stud no-spawn ring round stations (skill dawn-studio-test, "Zombie pathing").
     python tools/review/entry_map.py <dump.txt> <out.png> [--scale 4]
-Entry colours by kind: window = orange, ground / vent / heap = yellow, cell = magenta, drawer = cyan.
+Entry colours by kind: window = orange, ground / hatch = yellow, cell = magenta, drawer = cyan, lift = green.
 """
 import re
 import sys
@@ -10,7 +10,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 CELL = {".": (58, 58, 54), "#": (190, 186, 172), "^": (120, 104, 76), "v": (40, 52, 70), " ": (14, 14, 16)}
 KIND = {"window": (240, 140, 40), "ground": (235, 210, 60), "vent": (235, 210, 60), "heap": (235, 210, 60),
-        "cell": (220, 70, 200), "drawer": (60, 210, 230), "wall": (235, 210, 60)}
+        "cell": (220, 70, 200), "drawer": (60, 210, 230), "wall": (235, 210, 60), "hatch": (235, 210, 60),
+        "lift": (90, 220, 90)}
 
 
 def parse(path):

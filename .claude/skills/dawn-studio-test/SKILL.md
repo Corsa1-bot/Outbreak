@@ -81,6 +81,18 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 5. A capture shows a surface you can't name (render-only shells don't answer Studio raycasts): cast the pixel's ray in
    Blender with tools/review/ray_px.py on the map's .blend; a corner that looks notched: tools/review/corner_trace.py.
 
+## Zombie ways in + pathing (entry map, entry bench)
+Use for any spawn / entry / Mover / map-collision change that moves where zombies come from or how they walk.
+1. Map: paste `tools/review/entry_map.luau` (Edit, Server), pull with `python tools/studio/pull_return.py "-- ENTRYMAP" <dump>`,
+   draw it: `python tools/review/entry_map.py <dump> <png>` (walkable grid per floor, spawns by kind, stations with their
+   8-stud ring). A '#' block where the room is open = a phantom collider: check its CollisionFidelity (merged Box sets).
+2. Numbers: Play, Client `Party("Solo", map)` then Admin `god` + `open` + `nospawns`; paste `tools/review/entry_bench.luau`
+   (Server; SPOTS per map, N 24 + 48, 75 s each, ~15 min). Read `_G.__log` in short calls; `_G.benchStop = true` ends it.
+   Per zone: arrive n/N, mean/median time-to-player, stuck/min (still > 4 s while not tearing + AIReloc words: leash /
+   wedged / watchdog), Mover cost (MoverStats under DevAI: plans per zombie-second, ms/plan, steer ms/frame), and the
+   median per spawn ("by entry") = which ways in are too far or jam.
+3. Before/after on the same spots and N, table in the map's PATHING.md. Crowd jams in doors/stairs: crowd_test as above.
+
 ## After
 Stop Play, `TestLock` nil, Studio checkout back to `origin/main` after merging. Check `get_console_output` is clean
 apart from the known lines (StudioAccessToApisNotAllowed / NoSave: Studio never saves data; DetailPlacer; 203785492).

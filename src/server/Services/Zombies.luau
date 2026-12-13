@@ -514,7 +514,10 @@ local function bossInside(model: Model?, height: number): CFrame?
 	local options = {}
 	for _, s in workspace.Map.Level1.Spawns:GetChildren() do
 		local via = s:GetAttribute("Via")
-		if Entry.of(s) and Unlocks.isOpen(s:GetAttribute("Zone")) and (not via or Unlocks.isOpen(via)) then
+		-- a story way in, or a plain ground spawn inside the map (Sub-Level B's two, Via 8: it has no way in of its own and
+		-- the round 20 Warden is fought there); never a window (outside the walls) or a forest lane
+		local inMap = Entry.of(s) or not (s:GetAttribute("Window") or s:GetAttribute("Forest"))
+		if inMap and Unlocks.isOpen(s:GetAttribute("Zone")) and (not via or Unlocks.isOpen(via)) then
 			local walk = nearestPlayerWalk(s)
 			local exit = Entry.exit(s)
 			if walk < 1e4 then

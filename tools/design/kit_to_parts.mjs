@@ -10,7 +10,8 @@ import * as THREE from 'three';
 // several kit files merge into one table (Config/DressKit = vault-dress-ice/fire/electric/metal.js)
 const KIT = {};
 for (const file of process.argv.slice(2)) Object.assign(KIT, (await import(pathToFileURL(path.resolve(file)))).KIT);
-const ZOMBIE = /^(Walker|Runner|Brute|Feral|Armoured|Bloater|Boss|Skeleton|Operator)/;
+// Map 2 rigs are named <Kind>Boss / <Kind>Zombie (OrderlyBoss, NurseZombie)
+const ZOMBIE = /^(Walker|Runner|Brute|Feral|Armoured|Bloater|Boss|Skeleton|Operator)|(Boss|Zombie)$/;
 // KIT_PREC=4 for small kits (optics: 1 mm details would snap onto each other at 3 places)
 const PREC = 10 ** Number(process.env.KIT_PREC || 3);
 const n = (x) => (Math.round(x * PREC) / PREC || 0).toString();

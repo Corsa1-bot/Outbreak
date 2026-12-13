@@ -99,7 +99,8 @@ function Rig.make(kind: string): Model
 	local eye = Types[kind] and Types[kind].EyeColor or Color3.fromRGB(255, 226, 120)
 	for _, d in zombie:GetDescendants() do
 		if d:IsA("BasePart") then
-			if d.Name:match("Eye$") then
+			-- KeepColor: designed eyes (Map 2 asylum kits) keep their own colour
+			if d.Name:match("Eye$") and not d:GetAttribute("KeepColor") then
 				d.Material = Enum.Material.Neon
 				d.Color = eye
 			end

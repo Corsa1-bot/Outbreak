@@ -122,6 +122,10 @@ Use for any spawn / entry / Mover / map-collision change that moves where zombie
 2. Pathing: per zone, spawn, set his root to one fixed far start, sample every 0.25 s for 60 s: arrived (< 13 studs,
    same floor), attr `Relocs` / `RelocWhy` (stalled / watchdog), seconds standing in Move, throws/abilities started.
    Basement zones: workspace `DevSeal = "open"` for Sub-Level B.
+3. Gated zone reach: `PathfindingService:CreatePath({AgentRadius=1.8, AgentHeight=7})` from the Via zone into the gated one,
+   shut (expect NoPath) then open (expect Success); a NoPath while open = a lid: ray down the opening, list every
+   colliding hit (a Box-fidelity trim lidded Sub-Level B). Then walk 4 zombies (DevSpawn, attr Keep, PivotTo the top)
+   and the boss down; arrival for a boss = same floor by root Y minus its hip height, not the player's Y.
 
 ## After
 Stop Play, `TestLock` nil, Studio checkout back to `origin/main` after merging. Check `get_console_output` is clean

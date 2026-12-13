@@ -17,6 +17,9 @@ In Studio Play, Client context: play each candidate at Volume 0.01, log `Playbac
 - One sustained block = a single yell / whoosh. Pulses = grunts, laughs, multiple hits: reject.
 - Peak late in the clip = needs `StartAt`. A second hit later = cut with `Length`.
 
+Batch it: one Client script preloads every candidate (ContentProvider:PreloadAsync), plays each at its planned
+PlaybackSpeed + TimePosition (StartAt) and prints one envelope line per id; a second round tests only the finalists.
+
 ## Set up
 `src/shared/Config/Sounds.luau`: `Name = { Ids = {...}, Volume, Pitch, Vary <= 0.03, VolVary, StartAt, Length, Group }`.
 Play with `Sfx.play(name, at?)`. UI cues go in `Group = "UI"`. Keep the user's comment on why the sound changed.
@@ -24,6 +27,8 @@ Play with `Sfx.play(name, at?)`. UI cues go in `Group = "UI"`. Keep the user's c
 ## User taste (learned)
 - Annoying: turbine / jet wind-ups, axe-on-concrete cracks, plain blade whooshes on abilities.
 - Annoying as a per-shot layer: glassy strikes, metallic rings / pings (Ice + Metal rounds 2026-12-07).
+- Boss roars: one key per boss (Config RoarSfx), never shared, never the player scream's BossRoar; fit the creature
+  (bellow / grinding growl / wet burp-growl / muffled lion).
 - Wanted: deep muffled stomps for bosses, breathy air bursts for dashes, the MONSTER roar for the player scream
   (a human yell on top was hated), quiet announcer.
 

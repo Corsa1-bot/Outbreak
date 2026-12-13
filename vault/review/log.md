@@ -124,4 +124,6 @@
 - 2026-12-13 user: Blackwell bosses spawned outside the walls, the Orderly wedged in a wall -> bosses come in at an open way in inside with room; lessons/zombies.md, review/feel.md F17.
 - 2026-12-13 user: Orderly's gurney welded on him looked bad -> he throws it then lunges (BossPose Throw/Lunge, flying copy on a shared path); lessons zombies + dawn-vfx, review/vfx.md V30.
 - 2026-12-13 user: boss screams all the same -> per-boss RoarSfx (Orderly, Head Doctor, Patient new; Warden keeps WardenRoar + own growl); lessons/sound.md, review/feel.md F18.
+- 2026-12-13 user "Yes, Map 1 too": Map 1 bosses still shared BossRoar -> Behemoth/Boulder/Swell/Hollow own RoarSfx; lessons/sound.md, review/feel.md F18.
+- 2026-12-13 lead: Sub-Level B had no walkable route (SealTrim on Box lidded the stairwell; boss spawn had no Z9 option) -> trim collision none, Z9 ground spawns for bosses; lessons map + zombies, review/map.md A10.
 - 2026-12-13 user (Blackwell): fuses/syringes/defibs/files/tapes hard to see, syringes in weird places, no drops, the Sub-Level B wheel said nothing -> World/ItemGlow, Pickups.topSpot + rare drops, seal wheel + vault door prompts; lessons zombies.md + ui.md, review ui F15, map A11.

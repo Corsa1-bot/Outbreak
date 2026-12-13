@@ -2,8 +2,8 @@
 -- the camera eases to a close bird's-eye view of the red mat, where your two guns lie (local clones with your skins and
 -- fitted parts), side by side, framed together. The gun in focus (tabs, 1 / 2, or a click on it) gets a box per part slot (OPTIC / MUZZLE / UNDERBARREL / MAGAZINE) with a leader line
 -- to where that part goes: "+" when empty, the part's name when fitted. Click a box (or the gun near it) to list that
--- slot's parts on the right: name, price, stat bars, BUY / EQUIP / REMOVE (no power lock, user 2026-12-13).
--- Every buy / fit is asked of the server. E / Backspace / Esc / LEAVE hands the camera back
+-- slot's parts on the right: name, price, stat bars, BUY / EQUIP / REMOVE; power-only parts read TURN ON POWER until
+-- workspace Power is on. Every buy / fit is asked of the server. E / Backspace / Esc / LEAVE hands the camera back
 -- exactly where it was. You can't move while at the bench, and zombies can still hit you.
 -- Scripted camera like Camera/SpawnCam: CamOverride + InGunsmith attrs (HUD, viewmodel and guns stand aside, the mouse
 -- is free), CameraType stays Custom underneath, we draw at Camera+25.
@@ -124,6 +124,7 @@ local leave = W.button({ Text = "LEAVE  [E]", TextSize = 22, Size = UDim2.fromOf
 W.text({ Text = "HEALTH", TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(232, 866), Size = UDim2.fromOffset(100, 22), Parent = panel })
 local hpTrack = new("Frame", { Position = UDim2.fromOffset(232, 894), Size = UDim2.fromOffset(224, 10), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, Parent = panel })
 local hpFill = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Text, BorderSizePixel = 0, Parent = hpTrack })
+local powerHint = W.text({ Text = "", TextSize = 19, TextColor3 = Theme.Alert, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(24, 816), Size = UDim2.fromOffset(432, 26), Parent = panel })
 
 -- a callout per slot: box (+ / part name), leader line, ring on the gun
 local boxes = {}
@@ -174,6 +175,9 @@ local function gunName(name)
 	return string.upper(type(w) == "table" and w.Name or name)
 end
 
+local function power(): boolean
+	return workspace:GetAttribute("Power") == true
+end
 
 local function slotGuns(): { string }
 	local out = {}
@@ -321,7 +325,8 @@ local function state(gun, id)
 	local item = A.Items[id]
 	local fitted = player:GetAttribute(Gunsmith.attr(gun, item.Slot)) == id
 	local owned = Gunsmith.owned(player, gun, id)
-	return fitted, owned
+	local locked = item.Power and not owned and not power()
+	return fitted, owned, locked
 end
 
 local function refresh()
@@ -353,7 +358,7 @@ local function refresh()
 		for _, r in rows do
 			r.button.Visible = false
 		end
-		detailName.Text, detailDesc.Text = "", ""
+		detailName.Text, detailDesc.Text, powerHint.Text = "", "", ""
 		for _, b in bars do
 			b.label.Visible, b.track.Visible, b.pct.Visible = false, false, false
 		end
@@ -373,13 +378,15 @@ local function refresh()
 		r.button.Visible = id ~= nil
 		if id then
 			local item = A.Items[id]
-			local fitted, owned = state(g.name, id)
+			local fitted, owned, locked = state(g.name, id)
 			r.name.Text = string.upper(item.Name)
-			r.name.TextColor3 = Theme.Text
+			r.name.TextColor3 = if locked then Theme.Dim else Theme.Text
 			if fitted then
 				r.tag.Text, r.tag.TextColor3 = "FITTED", GOOD
 			elseif owned then
 				r.tag.Text, r.tag.TextColor3 = "OWNED", Theme.Khaki
+			elseif locked then
+				r.tag.Text, r.tag.TextColor3 = "TURN ON POWER", Theme.Alert
 			else
 				r.tag.Text, r.tag.TextColor3 = Commas(item.Cost), Theme.Money
 			end
@@ -390,7 +397,7 @@ local function refresh()
 	end
 	-- the picked part
 	local item = A.Items[pick]
-	local fitted, owned = state(g.name, pick)
+	local fitted, owned, locked = state(g.name, pick)
 	detailName.Text = string.upper(item.Name)
 	detailDesc.Text = item.Desc or ""
 	local list2 = Gunsmith.bars(pick, g.name)
@@ -407,12 +414,16 @@ local function refresh()
 		end
 	end
 	action.Visible = true
+	powerHint.Text = if locked then "NEEDS THE POWER ON. FIND THE SWITCH." else ""
 	if fitted then
 		actionLabel.Text = "REMOVE"
 		action:SetAttribute("Disabled", false)
 	elseif owned then
 		actionLabel.Text = "EQUIP"
 		action:SetAttribute("Disabled", false)
+	elseif locked then
+		actionLabel.Text = "TURN ON POWER"
+		action:SetAttribute("Disabled", true)
 	else
 		actionLabel.Text = "BUY   " .. Commas(item.Cost)
 		action:SetAttribute("Disabled", (player:GetAttribute("Points") or 0) < item.Cost)
@@ -455,7 +466,7 @@ local function doAction()
 	local g = current()
 	if not g or not pick or action:GetAttribute("Disabled") then
 		if pick and A.Items[pick] and action:GetAttribute("Disabled") then
-			Notice.toast("NOT ENOUGH POINTS", true)
+			Notice.toast(if actionLabel.Text == "TURN ON POWER" then "TURN ON THE POWER FIRST" else "NOT ENOUGH POINTS", true)
 		end
 		return
 	end
@@ -828,6 +839,7 @@ function Bench.show(matCF: CFrame, front: Vector3?)
 			close()
 		end
 	end))
+	table.insert(conns, workspace:GetAttributeChangedSignal("Power"):Connect(refresh))
 	table.insert(conns, player:GetAttributeChangedSignal("InMenu"):Connect(close))
 	table.insert(conns, h.Died:Connect(close))
 	table.insert(conns, UserInputService.InputBegan:Connect(function(input, processed)

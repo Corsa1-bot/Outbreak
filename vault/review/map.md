@@ -19,7 +19,7 @@ B. Structure
 - B1f Wall-backed kit fixtures (gunsmith bench): dado rail + skirting cut behind them (bw_plan.FIXTURE_CUTS), back flush on the VISIBLE wall face (ray it), not the collider.
 - B2 Every opened door leads into a walkable room; floor under every door; no grass/terrain showing through floors.
 - B3 No doorway or route blocked by a seat, table, prop or collider (7+ wide clear).
-- B4 No single-sided / see-through meshes (roller doors, roofs), no z-fighting: z-fight gate (preship) = 0, plus close (4-6 studs) and far (40 studs) captures of seats, glass and roofs.
+- B4 No single-sided / see-through meshes (roller doors, roofs), no z-fighting: z-fight gate (preship) = 0, plus close (4-6 studs) and far (40 studs) captures of seats, glass and roofs. Map parts inside a runtime station kit's footprint stay 0.03+ off its faces, checked against the BUILT kit (2026-12-13: Vault Cell plate vs plinth grate).
 - B4b No inside-out parts (preview with backface culling on); no lobed dark wall stains (read as bats); no wall/pier of a neighbour inside a window opening, no notch where bands meet at an outer corner, no wall end poking into a room (cast the capture's pixel ray in Blender to name the mesh).
 - B5 Buyables fully block until bought (no walking through, no jumping over); visible door that opens.
 - B6 Climb-over: from every standable top near a zone/map edge (fences 7, skirt walls, dryers, jersey barriers, drums) a jump (JumpHeight 4, Ground Slam ~6) can't clear the next barrier: invisible cover to y 24 over seals and fence ends, no gap >= 1 stud. Run the climb scan, teleport-test the worst spots in Play.
@@ -28,7 +28,7 @@ B. Structure
 C. Detail
 - C1 Real-object meshes for small things (products, spills, posters, flyers): no bare boxes/cylinders, no stacked primitive "AI" displays.
 - C2 Glass is visible: tint + reflection, cracks on many panes, some smashed with jagged edges, shards on the floor below. Fridges included.
-- C3 Hero props read at a glance (compressor, fuse box, concession hut); the fuel pumps are the bar.
+- C3 Hero props read at a glance (compressor, fuse box, concession hut); the fuel pumps are the bar. Pickups and props beside key stations too, at 3-6 studs in the dark: a Claude Design kit or layered Parts, never a stand-in (2026-12-13: Blackwell fuse, day tank).
 - C6 Machines: what sits behind see-through parts shows (coolant, particles; no Glass material over them); steel reads as steel, not cream, under the room lights.
 - C7 Landmark dressing is believable hardware: no Neon shapes beyond a bulb / beacon / lit sign tube, no glowing floor decals, asymmetry somewhere, and the sign reads uncut from the room entrance.
 - C8 Wayfinding graffiti: few marks, each where the eye already goes (eye height by the door, over the station, floor arrows); none squeezed under a ceiling or on a wall-buy outline; in the map graffiti font.

@@ -40,3 +40,16 @@ Rules: rules.md R1-R3. Engine: roblox-map-builder (`references/prop_cookbook.md`
 ## 5. Place + ship
 - Place by rule (same spot logic in every room), never in a doorway, window landing or route (R5.2).
 - Then rebuild.md (export + every gate + upload + Studio rebuild) and check.md (sweep + captures + reviewer).
+
+## One prop on a built map, no full rebuild (worked example: Blackwell day tanks + Vault plinth trench, 2026-12-13)
+- A full BuildBlackwell.build() wipes hand edits and needs export + upload: for one prop, swap it in the place instead.
+- Parts builder in `Build/BlackwellPropFixes.luau`: finds the kit prop by name, keeps its Model + pivot (UserEdits
+  still match it), destroys its MeshParts and builds Parts in the prop's local frame (origin bottom centre, same
+  footprint so the build's PerchCap stays valid). Solid pieces collide + query, details neither; map LookLibrary
+  variants per colour (LK_Plaster / LK_PaintMetal / LK_Brass). Idempotent; BuildBlackwell calls apply(root) after
+  UserEdits, so a later build keeps it. Kit chunk fixes live there too, guarded so a re-exported kit is a no-op.
+- Write the fit rules as you go (no coplanar faces: offset rails .015 inside leg flanges, lips over rail tops;
+  every fitting clears straps/seams; handwheels clear rails) - they are the review.
+- Fix the Blender source too (`bw_props_*.py`) so the next export is right, and note the swap in its docstring.
+- Ceilings/walls for fittings: kit shells are CanQuery off, so take heights from bw_plan (`PN.ybox(ROOM[id])`).
+- Apply in Edit (`require(Build.BlackwellPropFixes:Clone()).apply()`, one undo step), one close capture, save_place.

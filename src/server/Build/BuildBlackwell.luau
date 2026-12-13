@@ -291,6 +291,7 @@ function Build.build()
 	root.Name = "Blackwell"
 	local polished = Polish.apply(root)
 	UserEdits.apply(root) -- the user's own Studio deletes/moves: a rebuild must never wipe them
+	print(require((Here :: any).BlackwellPropFixes:Clone()).apply(root)) -- Parts day tanks + the Vault plinth trench (after UserEdits)
 	LookPilot.lights(root) -- Warden's office hero lights (moon shaft + desk lamp); before Secret, which seats the lamp on the moved desk
 	Secret.apply(root) -- the Warden's secret (easter egg): false wall + bookcase door, secret room, the 3 tape recorders
 	LookLibrary.apply(root, "Blackwell") -- the shared look library: textured surfaces map-wide (dawn-build look.md); last, so the secret room is dressed too

@@ -8,10 +8,25 @@ First: `vault/lessons.md` (core) + your row of its routing table (lessons, revie
 # Claude Design weapon part -> game
 
 Read first: vault/lessons/weapons.md, vault/armoury.md "Gunsmith optics" + "Gun art rules".
-Project: "Outbreak 3D game asset kit" (resources.md has the link). Since 2026-12-13 it is a Claude artifact
-(b826507b, files under project/): pull a kit with the claude-artifacts read_file tool instead of the old page
-GetFile; the old claude.ai/design page is read-only, so the page-bridge steps below need re-checking on first use. Only the user can sign in to claude.ai: if the
-Browser pane shows the login page, ask the lead/user once and build nothing in Parts meanwhile unless told to.
+Project: "Outbreak 3D game asset kit". Since 2026-12-13 it is a Claude artifact (Migrated Design canvas,
+slug b826507b-7610-4dfe-9039-6b2d80d4600b; files under `project/`: kits `*-kit.js`, bases `outbreak-kit.js` /
+`asylum-base.js`, viewer pages `*.html`). The old claude.ai/design page + OmeletteService bridge are gone. The flow
+(worked out on the Blackwell fuse, 2026-12-13):
+1. Brief: write `assets/design/<Set>/brief-<part>.md` (format rules below; name the file to write, e.g.
+   `project/fuse-kit.js`, and ask for a separate viewer page `project/<part>.html`).
+2. Open the canvas in the built-in browser: `preview_start {url: "https://claude.ai/code/artifact/b826507b-..."}`,
+   click "Chat" (top right). It opens a NEW claude.ai chat attached to the canvas (one per model: a fresh chat
+   has no old context). Only the user can sign in: a login page = ask the lead/user once.
+3. Paste the brief: `javascript_tool` -> `document.querySelector('[contenteditable="true"]')`, focus,
+   `document.execCommand('insertText', false, <brief as a JSON string>)` (typing newlines would send early), then
+   click the send arrow. It builds, renders, fixes and publishes the files to the canvas itself (~5-8 min); poll
+   with `get_page_text` / a screenshot every few minutes while you do other work.
+4. Pull: claude-artifacts `read_file {slug, path: "project/<part>-kit.js"}`; copy it verbatim into
+   `assets/design/<Set>/<part>-kit.js` with one header line (canvas version) and the base import pointed at the
+   repo copy (`../Map2Bosses/asylum-base.js`). Never write index.html / SKILL.md / artifact-type/ on the canvas.
+5. Convert: `cd tools/design && npm ci` once per worktree, then `KIT_PREC=4 node tools/design/kit_to_parts.mjs
+   <kit> > src/shared/Config/<Kit>.luau` + a 2-line header (worked example: Config/FuseKit -> Modules/FuseModel).
+If the chat can't be driven, hand-write the kit in the same format (import the base, B/C/S only) and say so.
 
 ## 1. Brief (one model per message)
 - Name the real reference (CoD model + real-world one) and list its 3-5 read-at-a-glance shapes. Save the brief as
@@ -25,9 +40,8 @@ Browser pane shows the login page, ask the lead/user once and build nothing in P
 - Ask it to build now and to check its own renders (side, 3/4, rear-eye view).
 
 ## 2. Pull the kit
-- In the project page run the `OmeletteService/GetFile` POST (JSON {projectId, path}); decode the base64 `content`
-  and splice it verbatim into `assets/design/OutbreakGuns/<kit>-kit.js` (ES module ending `export const KIT = {...}`).
-  No pull script exists; fetching to localhost is CSP-blocked.
+- claude-artifacts `read_file` on the canvas (steps 4-5 above). Old kits pulled before 2026-12-13 came through the
+  page's GetFile; their files are the same, so re-pulls just read the canvas.
 
 ## 3. Convert
 `KIT_PREC=4 node tools/design/kit_to_parts.mjs assets/design/OutbreakGuns/<kit>-kit.js > src/shared/Config/<Kit>.luau`
@@ -51,7 +65,7 @@ Screenshot one part on 2 guns (side + first person) for the user's OK BEFORE bui
 - Own Claude Design project per machine; brief in `assets/design/<Machine>/brief.md`: groups that move (Door with a
   `Hinge` marker, Tray, fills) + markers for every gameplay point (Prompt, GunRest, Screen...). Depth: real recesses,
   layered plates, bolts, cables. If a turn ends with no file, send "your last turn wrote no file, build it now".
-- Pull with GetFile as above, save through a localhost POST helper if the splice is large; convert with KIT_PREC=4.
+- Pull with read_file as above (the canvas chat publishes the files); convert with KIT_PREC=4.
 - Build at runtime from the kit (Modules/VaultCellModel): Body parts in the model, each moving group a child Model
   with WorldPivot on its marker, markers -> attrs `M_<name>`; detail parts no collide/query + one invisible Collider.
 - Materials: SmoothPlastic + cool steel colours (Metal reads cream under amber), never Glass on see-through parts.
@@ -62,14 +76,14 @@ Screenshot one part on 2 guns (side + first person) for the user's OK BEFORE bui
   40 studs in the dark, what is borrowed + the original twist. Never a copy.
 - Shared base in the project: `asylum-base.js` (PAL + tools/rig/eyes/lit/seam/xf/bar/arc, new slots) + the old kits as
   `ref-*.js` (the quality bar) + a viewer (`asylum.html`: Lineup beside the Behemoth, Front, 3/4, 40 studs, No coat).
-  Upload them with `.../OmeletteService/WriteFiles` (base64). Each model's kit imports the base.
+  They already sit on the canvas (`project/`); new shared files: ask the canvas chat to add them. Each model's kit imports the base.
 - Brief per model (`brief-<model>.md`): D box per body part, extra groups, markers, the `Core` (ONE glowing part in
   UpperTorso = the boss weak spot, zone Weak; a `CoreSac` behind), glow discipline (core + 2-4 echoes, never red),
   details >= 0.06, part budget, "check renders, then write the file now". One model per message.
 - Rig names end in `Boss` / `Zombie` (kit_to_parts gives them `at` + bounds). Extra top-level groups (Gurney, IVStand,
   KeyRing, KeyClub) become invisible no-query boxes joined by a Motor6D named after the group to `PROP_PARENT[group]`
   (default the root); kit markers become Attachments; `LAYERS` tags removable parts (Warden: attr Layer = "Coat").
-- Page helpers: a local CORS server (`python -I tools/design/cors_server.py <up> <pull>`, port 8765: GET /<file>, POST /save/<file>) works from the
+- (Old design page only, before 2026-12-13) Page helpers: a local CORS server (`python -I tools/design/cors_server.py <up> <pull>`, port 8765: GET /<file>, POST /save/<file>) works from the
   claude.ai page in the built-in browser: fetch briefs from it into the prompt (`document.execCommand('insertText')`),
   POST kits back, and a 20 s status reporter (kit files + chat tail + idle) so a background waiter (`tools/design/design_wait.py <pull>/status.json`) wakes you.
 - Convert: `sh tools/design/asylum_kit.sh` (all Map 2 kits -> src/server/Build/AsylumKit.luau; tools/design needs `npm ci` once per worktree).

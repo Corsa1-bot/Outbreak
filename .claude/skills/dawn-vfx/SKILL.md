@@ -59,6 +59,11 @@ Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.
   never drop entries from h.lights, mark and skip instead, or the count never balances).
 - Each ability: write the 5-stage table first (abilities.md), then one handler per stage; the warning (anticipation)
   is a floor graphic + a light beat + a rising sound, readable 1+ s before damage.
+- Real model extras (BuildModels LAYERS / PROP_PARENT): the extra group is a direct child BasePart (`model:FindFirstChild("Gurney")`,
+  not recursive: its Motor6D has the same name), markers are Attachments (GurneyRam, SyringeThrow, IVBag, KeyTip),
+  Layer = "Coat" parts are torn off server-side (Warden tearLayer). Code every extra with a stand-in fallback.
+- Test through the REAL server event (Dev spawn), never only a direct module call. Stills: workspace attr
+  `DevFxFreeze = N` (Studio, client-side) holds every Kit.timeline at N s; clear it after.
 
 ## Looping ambient prop effects (fountain, fire, steam; worked example World/Fountain)
 - No timeline: one persistent build per map, found by model name (gate on Level1 attr Map, re-find after a rebuild).

@@ -234,11 +234,14 @@ end
 
 -- clear floor for a kind's item where something fell: the floor under the point (through furniture), else the
 -- nearest of 24 spots in rings 1.2 / 2.4 / 3.6 out on the same floor; nil = none (skip the drop)
+local lastWhy = "" -- why the last floorSpot found nothing (DevItem lootat prints it)
 local function floorSpot(at: Vector3, size: Vector3): (Vector3?, number?)
 	local base = floorUnder(at)
 	if not base then
+		lastWhy = "no floor under " .. tostring(at)
 		return nil
 	end
+	local whys = {}
 	local tries = { Vector3.zero }
 	for _, r in { 1.2, 2.4, 3.6 } do
 		for k = 0, 7 do
@@ -252,12 +255,22 @@ local function floorSpot(at: Vector3, size: Vector3): (Vector3?, number?)
 			for _ = 1, 2 do
 				local yaw = rng:NextNumber(0, math.pi * 2)
 				local cf = CFrame.new(hit.Position) * CFrame.Angles(0, yaw, 0)
-				if flatUnder(cf, size, nil, true) and roomFor(cf, size) then
+				local flat = flatUnder(cf, size, nil, true)
+				local room, by = roomFor(cf, size)
+				if flat and room then
 					return hit.Position, yaw
 				end
+				whys[if not flat then "flat" else "in " .. tostring(by)] = true
 			end
+		else
+			whys[if not hit then "nohit" elseif math.abs(hit.Position.Y - base.Position.Y) >= 1 then "level" elseif hit.Normal.Y <= 0.85 then "slope" else "nozone"] = true
 		end
 	end
+	local list = {}
+	for k in whys do
+		table.insert(list, k)
+	end
+	lastWhy = table.concat(list, ",")
 	return nil
 end
 
@@ -771,7 +784,9 @@ local function dev(cmd: string)
 		local kind = ({ syringe = "Syringe", defib = "Defib", file = "File" })[cmd:sub(8)]
 		local at = workspace:GetAttribute("DevItemAt")
 		if kind and typeof(at) == "Vector3" then
+			lastWhy = ""
 			lootDrop(nil, at, kind, true)
+			workspace:SetAttribute("DevItemResult", lastWhy)
 		end
 	elseif cmd == "spots" then
 		local lines = {}

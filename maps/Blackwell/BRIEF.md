@@ -93,9 +93,8 @@ Z2, Z3, Z5, Z6 (3-4 candidate spots each), never behind a 1250 door.
 ## Workbench: the porter's workshop (by spawn)
 - Off the stair hall's south-west corner, beside the boarded front doors, open from round 1 (zone 1). The porter's
   maintenance room: steel-topped bench + vise, pegboard tools, parts shelves, a caged work light seen from spawn.
-- **Gunsmith** bench here from round 1 (attachments incl. the **flashlight**); the **key-assembly jig** on the same bench
-  needs power. R11-14: the team defends the workshop (~45 s) from the hall door, the Admissions corridor door and a
-  boarded window onto the front drive (a zombie window).
+- **Gunsmith** bench here from round 1 (attachments incl. the **flashlight**). No key jig (cut 2026-12-13, it read as a
+  second gunsmith): the Warden's Key parts are just collected, a HUD checklist (vault/game.md).
 
 ## Vault Cell: the electrotherapy suite (Map 2's "bunker", indoors)
 - The asylum's old shock-treatment room, F1 north-west behind the west end of the rear corridor. Two storeys tall
@@ -142,7 +141,7 @@ Z2, Z3, Z5, Z6 (3-4 candidate spots each), never behind a 1250 door.
 ## Key props (real parts at real scale; judged in prop studio front + back)
 - Hall: crashed cage elevator (3-floor lattice shaft, wrecked car, slack cables, counterweight, hanging gates), twin
   stair + balustrade, front desk with a glass hatch, waiting benches, wall clock, notice board, boarded double doors.
-- Workshop: steel bench + vise, pegboard tools, parts shelves, caged work light, the key jig.
+- Workshop: steel bench + vise, pegboard tools, parts shelves, caged work light.
 - Wards: iron beds + thin mattresses, bedside cabinets, curtain rails, med + linen carts, IV stands, round nurses'
   station, laundry chute hatches, buckets under the Ward B leaks.
 - Offices + library: desks, filing cabinets, bookcases, typewriters, card catalogue, painted-out portraits, sconces.

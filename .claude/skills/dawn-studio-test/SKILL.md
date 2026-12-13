@@ -38,18 +38,16 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   empty `playing`, every hurt ignored). Pose types for a capture with workspace `Frozen` + anchored roots.
 - The MCP resets the camera to Scriptable after a join: FirstPerson kick roll then piles up (a 20 deg tilt is the
   tool, not the game); set `CurrentCamera.CFrame` level before a capture.
-- Blackwell Warden's Key (Services/WardenKey, state = ReplicatedStorage.WardenKey attrs Blade/Seal/Chip/Core
-  "" | World | Held | Jig, Stage, Progress, Paused; log lines `[WardenKey]`). Whole flow in ONE Play, workspace attr
-  `DevKey` (Studio only), in this order: `blade` (drops 8 studs in front of you, the boss-drop path) -> `take` (real pickup)
-  -> `die` (your pieces drop where you stand) -> `take` -> `parts` (Blade/Seal/Chip dropped + taken) -> power on
-  (`DevFuse` collect x3 + `DevPrompt = "PowerSwitch"`) + `DevRound = 11` -> `DevPrompt = "KeyJig"` (the real gates; or
-  `assemble` skips them) -> `hit` (a claw: Paused JAMMED) -> `finish` -> Stage incomplete -> `core` + `take` = the cutscene
-  + the REAL win (results ESCAPED, lobby). Preview the door only: `cutscene` (the match goes on; `reset` puts the door
-  back). Jig capture: the bench is at x -61 z -25.5 (workshop west wall), Lure point 1.1 in front. R20 retry: `DevRound
-  = 20`, then Health 0 on every player: the round restarts (log "it restarts"), unless workspace `Hardcore` = true.
+- Blackwell Warden's Key (Services/WardenKey, a checklist since 2026-12-13: no jig; state = ReplicatedStorage.WardenKey
+  attrs Blade/Seal/Chip/Core "" | World | Have (+ <Piece>By), Stage parts | full, CutAt; log lines `[WardenKey]`). Whole
+  flow in ONE Play, workspace attr `DevKey` (Studio only): `blade` (drops 8 studs in front of you, the boss-drop path) ->
+  `take` (real pickup: the row ticks, toast + chime) -> `parts` (Blade/Seal/Chip dropped + taken) -> `core` + `take` =
+  4/4 -> the cutscene + the REAL win 1.2 s later (results ESCAPED, lobby). `win` = all four granted at once. A part never
+  re-drops (team-owned once picked up). Preview the door only: `cutscene` (the match goes on; `reset` puts the door back).
+  HUD capture: client PlayerGui HUD ... Round.KeyTracker (rows named by piece). R20 retry: `DevRound = 20`, then Health 0
+  on every player: the round restarts (log "it restarts"), unless workspace `Hardcore` = true.
   Captures: bind a client RenderStep at 3000 that sets a Scriptable camera from `_G` (the game camera re-asserts
-  otherwise; unbind it before the cutscene, which binds at 2000). The 2026-12-13 run's numbers: lure pulls walkers onto
-  the jig (2 clawing = JAMMED nonstop, progress held), cleared = +1/45 per s; win -> GameOver at +16.6 s, MatchWon true.
+  otherwise; unbind it before the cutscene, which binds at 2000). Win -> GameOver at ~+16.6 s, MatchWon true.
 - Shop gifts solo: in Edit set workspace `DevMockSave` + `DevAsPlayer` (a plain player: admins own everything, no SALE shows)
   + `DevGiftSelf` (the picker lists you); a GIFT then runs the real `Receipts.process` path (console `[Market] dev gift
   receipt ... PurchaseGranted`). Free reward again: server `player:SetAttribute("FreeDay", 0)`. Clear all three after.

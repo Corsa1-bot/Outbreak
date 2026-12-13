@@ -22,13 +22,6 @@ local HIT_DELAY = 0.3
 local REACH_UP = 6.5
 
 local Brain = {}
--- a lure (Services/WardenKey: the key jig while the team defends it): { part = BasePart, pull = number, hit = fn(zombie) }.
--- Zombies weigh its distance x pull against the players', walk to it and claw at it (hit) instead of a player.
-local lure = nil
-
-function Brain.setLure(l)
-	lure = l
-end
 
 local function flat(a: Vector3, b: Vector3): number
 	return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude
@@ -53,18 +46,6 @@ local function nearest(from: Vector3)
 			if d < bestScore then
 				best, bestRoot, bestDist, bestScore = p, root, d, d
 			end
-		end
-	end
-	-- the lure: returned with player nil (callers hurt a player only when there is one)
-	local part = lure and lure.part
-	if part and part.Parent then
-		local d = flat(part.Position, from)
-		local dy = math.abs(part.Position.Y - from.Y)
-		if dy > 3 then
-			d += (dy - 3) * 2
-		end
-		if d * (lure.pull or 1) < bestScore then
-			best, bestRoot, bestDist, bestScore = nil, part, d, d * (lure.pull or 1)
 		end
 	end
 	return best, bestRoot, bestDist
@@ -106,8 +87,6 @@ local function swing(zombie: Model, root: BasePart, anim, damage: number, reach:
 		local player, target, dist = nearest(root.Position)
 		if player and dist <= reach + 1 then
 			Survivors.hurt(player, damage, root.Position)
-		elseif not player and target and lure and target == lure.part and dist <= reach + 1.5 then
-			lure.hit(zombie)
 		end
 	end)
 end

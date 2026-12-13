@@ -13,6 +13,8 @@ local STYLE = {
 	Hammer = { k = 1.1, sparks = 5 },
 	Longbow = { k = 1.5, sparks = 8, smoke = 8 },
 	Thumper = { k = 0.9, sparks = 4, smoke = 10 },
+	-- THE LULLABY: a pneumatic pop, no fire: a small pale-green flash and a big puff of gas
+	Lullaby = { k = 0.55, hot = Color3.fromRGB(120, 190, 140), pale = Color3.fromRGB(215, 240, 220), sparks = 0, smoke = 12 },
 	Nova = { k = 1, hot = Color3.fromRGB(150, 84, 255), pale = Color3.fromRGB(236, 214, 255), crackle = true, smoke = 1 },
 	ArcCoil = { k = 1.4, hot = Color3.fromRGB(60, 176, 255), pale = Color3.fromRGB(222, 244, 255), crackle = true, smoke = 1 },
 }

@@ -874,7 +874,9 @@ local function run(model: Model, w, opts)
 			end)
 		else
 			local speed = (dist > Config.RunFrom or enraged) and Config.Speed.Run or Config.Speed.Walk
-			hum.WalkSpeed = speed * (enraged and Config.EnrageSpeed or 1) * (ext and ext.speed and ext.speed() or 1)
+			-- THE LULLABY's gas slows a boss (Services/Sedate: DrowsyUntil / Drowsy)
+			local drowsy = (model:GetAttribute("DrowsyUntil") or 0) > workspace:GetServerTimeNow() and (model:GetAttribute("Drowsy") or 1) or 1
+			hum.WalkSpeed = speed * (enraged and Config.EnrageSpeed or 1) * (ext and ext.speed and ext.speed() or 1) * drowsy
 			model:SetAttribute("Running", speed == Config.Speed.Run)
 			local goal = target.Position
 			local ring = Config.Circle

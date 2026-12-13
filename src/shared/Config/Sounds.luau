@@ -396,6 +396,19 @@ return {
 	PickupDing = { Id = 9126073001, Volume = 0.45, Pitch = 1, Vary = 0.02, Group = "UI" },
 	-- Map 2 Sub-Level B seal (World/Progress): the steel hatch grinding aside (PSE "Metal Tank Scrape 2", a drum dragged
 	-- over gritty concrete, cut to the 4.1 s move) and the slam as it stops (the Vault Cell's slam, lower)
+	-- Blackwell easter egg (Services/WardenEgg): three degraded tape logs (tools/vo/tape.py, edge-tts + our own tape
+	-- chain, original lore), the recorder hiss loop (fair to find: heard within ~10 studs), a chewed-tape static burst
+	TapeHollis1 = { Id = 132843059703597, Volume = 1, Pitch = 1, Near = 10, Far = 55, Length = 15.5 },
+	TapeWarden = { Id = 125287831990930, Volume = 1, Pitch = 1, Near = 10, Far = 55, Length = 15.6 },
+	TapeHollis2 = { Id = 91549168946131, Volume = 1, Pitch = 1, Near = 10, Far = 55, Length = 16.8 },
+	TapeHiss = { Id = 120441377528967, Volume = 0.22, Pitch = 1, Near = 2, Far = 10, Loop = true },
+	TapeStatic = { Id = 124497198620392, Volume = 0.8, Pitch = 1, Vary = 0.03, Near = 8, Far = 50, Length = 1.3 },
+	-- THE LULLABY (wonder weapon): a pneumatic pop (the Gale's air takes pitched up), the dart's vial bursting
+	-- (glass + gas), the cloud's hiss while it lingers
+	LullabyFire = { Ids = { 9125577419, 9125577695, 9125577719 }, Volume = 0.7, Pitch = 1.45, Vary = 0.03, VolVary = 0.1, Length = 0.9 },
+	LullabyGlass = { Id = 9114591567, Volume = 0.55, Pitch = 1.2, Vary = 0.03, VolVary = 0.1, Near = 8, Far = 90 },
+	LullabyHit = { Id = 9113045715, Volume = 0.9, Pitch = 1.05, Vary = 0.03, VolVary = 0.1, Near = 10, Far = 120, Length = 2.5 },
+	LullabyGas = { Id = 9113045715, Volume = 0.3, Pitch = 0.75, Near = 6, Far = 45, Loop = true },
 	SealGrind = { Id = 9116892712, Volume = 0.8, Pitch = 0.8, Length = 3.4, Near = 14, Far = 160 },
 	SealThud = { Id = 9120371230, Volume = 0.9, Pitch = 0.42, Length = 1.2, Near = 14, Far = 140 },
 	-- the announcer calling out power-ups (tools/vo: edge-tts, pitched down with a sub layer and echo; quiet)

@@ -296,7 +296,8 @@ task.spawn(function()
 		if folder then
 			for _, z in folder:GetChildren() do
 				local untilT = z:GetAttribute("StunnedUntil")
-				if type(untilT) == "number" and untilT > now + 0.1 then
+				-- asleep under THE LULLABY's gas: FX/WeaponFX draws the sleep look instead of the swirl
+				if type(untilT) == "number" and untilT > now + 0.1 and not ((z:GetAttribute("SleepUntil") or 0) > now) then
 					local s = swirls[z]
 					if s then
 						s.untilT = untilT

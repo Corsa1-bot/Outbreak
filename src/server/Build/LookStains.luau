@@ -311,7 +311,9 @@ local function newOccluder(scope: Instance)
 			for _, p in grid[k] or {} do
 				if not seen[p] then
 					seen[p] = true
-					if p:IsA("MeshPart") then
+					if not hitBox(p, o, d, len) then
+						continue -- the segment misses the part's box: no need to load its mesh
+					elseif p:IsA("MeshPart") then
 						local cells = trisOf(p)
 						if cells then
 							for kk in tc do
@@ -320,8 +322,8 @@ local function newOccluder(scope: Instance)
 								end
 							end
 						end
-					elseif hitBox(p, o, d, len) then
-						return true
+					else
+						return true -- a plain part's box is its shape (close enough for wedges / cylinders)
 					end
 				end
 			end
@@ -667,6 +669,7 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 			end
 		end
 	end
+	folder:SetAttribute("Cards", nStain)
 	folder.Parent = level
 	counts.total = nStain
 	return counts

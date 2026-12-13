@@ -16,6 +16,7 @@ local MAP = "Blackwell"
 local N_LIST = { 24, 48 }
 local SECS = 75
 local KINDS = { "Walker", "Walker", "Runner" }
+local GAP = 0.15 -- seconds between spawns (a stress test; 0.5 = a solo late round, 0.25 = a quad wave)
 local SPOTS = {
 	Blackwell = {
 		{ zone = "Z1 hall", at = Vector3.new(0, 1, -20) },
@@ -101,7 +102,7 @@ local function run(S, n)
 	task.spawn(function()
 		for i = 1, n do
 			workspace:SetAttribute("DevSpawn", KINDS[(i - 1) % #KINDS + 1])
-			task.wait(0.15)
+			task.wait(GAP)
 		end
 	end)
 	local reached, still, maxStill, where, last, stuckEvents, gone = {}, {}, {}, {}, {}, 0, 0

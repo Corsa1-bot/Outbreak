@@ -11,7 +11,10 @@
 -- Attrs on the spawn point (Build/BlackwellPathing writes them): Entry, Exit (floor point, Vector3), Burst, Tray.
 -- A drawer tray model: every part but Hole slides out by its Reach attr along Slot's LookVector (Hole = the dark
 -- opening shown while it is out).
--- One body at a time per drawer / lift (busy); Services/Zombies skips busy points when it picks a spawn.
+-- One body at a time per way in: each zombie books the next turn (free) and waits for it out of sight (in the drawer, down
+-- the tunnel). A short queue per drawer / hatch, none for the lift (it waits in plain view in the car); Services/Zombies
+-- skips a point whose queue is full (busy). Without the queue the morgue's 5 ways in were "busy" most of a fast wave and
+-- the rest came in upstairs and got leashed back (bench 2026-12-13: 43 leashes in 48).
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Services = script.Parent.Parent.Services
@@ -21,7 +24,12 @@ local Entry = {}
 
 local RUN_SPEED = 15 -- cell charge (Config.Zombies.Speeds.Sprint)
 local RUN_TIMEOUT = 4
-local busy = {} -- [spawn point] = os.clock() it frees up
+local free = {} -- [spawn point] = os.clock() the next body may start its way in
+local turns = {} -- [spawn point] = { booked start times, oldest first }
+-- seconds a way in is taken per body (its show + the drawer / lid going home), and how far ahead it may be booked
+local CYCLE = { cell = 0, drawer = 3.9, hatch = 2.8, lift = 1.8 }
+local QUEUE = { drawer = 6, hatch = 4 }
+local homes = setmetatable({}, { __mode = "k" }) -- [drawer part / hatch lid] = its CFrame shut (first seen, before any show)
 
 local KINDS = { cell = true, drawer = true, lift = true, hatch = true }
 local HATCH_DEPTH = 5.5 -- starts fully under the floor
@@ -32,9 +40,10 @@ function Entry.of(point: Instance?): string?
 	return KINDS[k] and k or nil
 end
 
--- a drawer or the lift still has the last body coming through
+-- this way in is booked further ahead than its queue allows
 function Entry.busy(point: Instance): boolean
-	return (busy[point] or 0) > os.clock()
+	local kind = Entry.of(point)
+	return (free[point] or 0) - os.clock() > (kind and QUEUE[kind] or 0)
 end
 
 -- where a zombie stands once through (relocations and the boss come straight here, no show)
@@ -57,15 +66,20 @@ function Entry.start(point: BasePart, stand: number): CFrame
 	local kind = Entry.of(point)
 	local exit = Entry.exit(point)
 	local at = point.Position - Vector3.new(0, 3, 0) -- spawn points sit 3 over their floor
-	busy[point] = os.clock() + (kind == "cell" and 0 or 3)
+	local turn = math.max(os.clock(), free[point] or 0)
+	free[point] = turn + (CYCLE[kind] or 0)
+	turns[point] = turns[point] or {}
+	table.insert(turns[point], turn)
 	if kind == "drawer" then
 		local tray = Entry.tray(point)
 		local slot = tray and tray:FindFirstChild("Slot")
 		if slot then
 			-- lying on its back on the drawer's slab inside the bank, head toward the room (Slot LookVector = out of
 			-- the bank): face up = LookVector up, the head (UpVector) along `out`
-			local out = slot.CFrame.LookVector
-			local top = slot.Position + Vector3.new(0, slot.Size.Y / 2 + 0.55, 0)
+			-- (the slab's home spot: the drawer may still be out with the last body when the next one is booked)
+			homes[slot] = homes[slot] or slot.CFrame
+			local out = homes[slot].LookVector
+			local top = homes[slot].Position + Vector3.new(0, slot.Size.Y / 2 + 0.55, 0)
 			return CFrame.lookAt(top, top + Vector3.yAxis, out)
 		end
 	end
@@ -113,6 +127,14 @@ function Entry.emerge(point: BasePart, zombie: Model, hum: Humanoid, root: BaseP
 	local exit = Entry.exit(point)
 	local standAt = exit + Vector3.new(0, stand, 0)
 	local ok = true
+	-- wait for its booked turn, out of sight (Entry.start: in the drawer / under the hatch)
+	local turn = turns[point] and table.remove(turns[point], 1) or 0
+	while os.clock() < turn do
+		if hum.Health <= 0 or not root.Parent then
+			return false
+		end
+		task.wait(0.1)
+	end
 	if kind == "cell" then
 		-- out of the padded cell at a charge: a straight run through the door (no path fits it), then hunting
 		root.Anchored = false
@@ -144,7 +166,8 @@ function Entry.emerge(point: BasePart, zombie: Model, hum: Humanoid, root: BaseP
 			for _, p in tray:GetDescendants() do
 				if p:IsA("BasePart") and p ~= hole then
 					table.insert(parts, p)
-					home[p] = p.CFrame
+					homes[p] = homes[p] or p.CFrame -- (shut, as first seen: never a spot mid-slide)
+					home[p] = homes[p]
 				end
 			end
 			local lying = root.CFrame
@@ -171,8 +194,8 @@ function Entry.emerge(point: BasePart, zombie: Model, hum: Humanoid, root: BaseP
 				end)
 				anim:climb(false)
 			end
-			-- home again a few seconds later
-			task.delay(2.5, function()
+			-- home again soon after (CYCLE.drawer: out 1.65 s + 1.2 s + 0.9 s home)
+			task.delay(1.2, function()
 				local back
 				for _, p in parts do
 					back = tween(p, 0.9, { CFrame = home[p] }, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
@@ -183,7 +206,6 @@ function Entry.emerge(point: BasePart, zombie: Model, hum: Humanoid, root: BaseP
 					end
 				end)
 			end)
-			busy[point] = os.clock() + 4.5
 		end
 	elseif kind == "lift" then
 		-- crouched in the wrecked car: hauls itself up over the crumpled front and drops down into the hall
@@ -199,14 +221,16 @@ function Entry.emerge(point: BasePart, zombie: Model, hum: Humanoid, root: BaseP
 			return CFrame.lookAt(over:Lerp(standAt, e), over:Lerp(standAt, e) + look)
 		end)
 		anim:climb(false)
-		busy[point] = os.clock() + 0.6
 	elseif kind == "hatch" then
 		-- the lid bangs open on its hinge, it climbs up out of the tunnel, the lid drops shut behind it
 		local tray = Entry.tray(point)
 		local lid = tray and tray:FindFirstChild("Lid")
 		local hinge = lid and lid:FindFirstChild("Hinge")
 		local hole = tray and tray:FindFirstChild("Hole")
-		local shut = lid and lid.CFrame
+		if lid then
+			homes[lid] = homes[lid] or lid.CFrame
+		end
+		local shut = lid and homes[lid]
 		if lid and hinge then
 			if hole then
 				hole.Transparency = 0
@@ -235,7 +259,6 @@ function Entry.emerge(point: BasePart, zombie: Model, hum: Humanoid, root: BaseP
 				end)
 			end)
 		end
-		busy[point] = os.clock() + 2.5
 	end
 	if not ok or hum.Health <= 0 or not root.Parent then
 		return false

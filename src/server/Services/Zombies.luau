@@ -462,16 +462,118 @@ local function bossWindow()
 	return pickSpawn()
 end
 
+-- Maps whose zombies come in through story ways in (Spawns with attr Entry: Blackwell's cells, drawers, lift, hatches) bring
+-- their bosses in INSIDE too: on Blackwell the window spawns stand outside the walls and the forest lane is Last Stop's
+-- (z -96: past Blackwell's garden wall), so every boss started outside the building and the Orderly wedged in a wall
+-- (user 2026-12-13). The boss stands at an open way in's exit (or a spot round it) with room for his size, the nearest
+-- one by WALK (Zombie/Travel) that is still >= BOSS_MIN_WALK from everyone.
+local BOSS_MIN_WALK, BOSS_MIN_STRAIGHT = 30, 20
+local function hasAttr(attr: string): boolean
+	for _, s in workspace.Map.Level1.Spawns:GetChildren() do
+		if s:GetAttribute(attr) then
+			return true
+		end
+	end
+	return false
+end
+
+-- room for a body this size at a floor point: head room up, clear all round at knee and chest height, the long way
+-- along `face` (or any way when nil). Returns the clear facing (toward `toward` if it is clear) or nil.
+local sightParams = RaycastParams.new()
+sightParams.CollisionGroup = "ZombieSight" -- the map only
+local function roomFor(ground: Vector3, radius: number, long: number, tall: number, toward: Vector3?): Vector3?
+	if workspace:Raycast(ground + Vector3.new(0, 0.5, 0), Vector3.new(0, tall - 0.5, 0), sightParams) then
+		return nil
+	end
+	local best, bestScore
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		local d = Vector3.new(math.cos(a), 0, math.sin(a))
+		local clear = math.huge
+		for _, y in { 1.2, 3.5 } do
+			local hit = workspace:Raycast(ground + Vector3.new(0, y, 0), d * long, sightParams)
+			clear = math.min(clear, hit and hit.Distance or long)
+		end
+		if clear < radius then
+			return nil
+		end
+		if clear >= long then
+			local score = toward and d:Dot(toward) or 0
+			if not best or score > bestScore then
+				best, bestScore = d, score
+			end
+		end
+	end
+	return best or (toward or Vector3.new(0, 0, -1))
+end
+
+local function bossInside(model: Model?, height: number): CFrame?
+	-- (round the body box + arms; the extents would count the Orderly's gurney, taken off him once he runs)
+	local radius, long = 3.5, 10
+	local tall = math.clamp((model and model:GetExtentsSize().Y or 12) * 0.75, 8, 12) -- (a head may brush a low ceiling; the body box must not)
+	local options = {}
+	for _, s in workspace.Map.Level1.Spawns:GetChildren() do
+		local via = s:GetAttribute("Via")
+		if Entry.of(s) and Unlocks.isOpen(s:GetAttribute("Zone")) and (not via or Unlocks.isOpen(via)) then
+			local walk = nearestPlayerWalk(s)
+			local exit = Entry.exit(s)
+			if walk < 1e4 then
+				local ok = walk >= BOSS_MIN_WALK and nearestPlayerDist(exit) >= BOSS_MIN_STRAIGHT
+				table.insert(options, { s = s, exit = exit, ok = ok, walk = walk + rng:NextNumber(0, 12) })
+			end
+		end
+	end
+	-- the nearest far-enough way in first, then (everyone close to every way in) the farthest first
+	table.sort(options, function(a, b)
+		if a.ok ~= b.ok then
+			return a.ok
+		end
+		return if a.ok then a.walk < b.walk else a.walk > b.walk
+	end)
+	local target
+	for _, p in Survivors.list() do
+		local _, r = Survivors.standing(p)
+		target = target or r
+	end
+	for _, o in options do
+		for ring = 0, 2 do
+			for i = 0, ring == 0 and 0 or 7 do
+				local a = i / 8 * math.pi * 2
+				local try = o.exit + Vector3.new(math.cos(a), 0, math.sin(a)) * ring * 3.5
+				local hit = workspace:Raycast(try + Vector3.new(0, 4, 0), Vector3.new(0, -9, 0), sightParams)
+				if hit and math.abs(hit.Position.Y - o.exit.Y) < 2.5 then
+					local toward = target and (target.Position - hit.Position) * Vector3.new(1, 0, 1)
+					toward = toward and toward.Magnitude > 0.1 and toward.Unit or nil
+					local face = roomFor(hit.Position, radius, long, tall, toward)
+					if face then
+						local at = hit.Position + Vector3.new(0, height, 0)
+						if model then
+							model:SetAttribute("SpawnedAt", o.s.Name)
+						end
+						return CFrame.lookAt(at, at + face)
+					end
+				end
+			end
+		end
+	end
+	if options[1] then -- no room anywhere: the best exit as it is
+		local at = options[1].exit + Vector3.new(0, height, 0)
+		return CFrame.new(at)
+	end
+	return nil
+end
+
 -- lineup = the kinds this fight brings in order (Config/Boss.lineup); the next one bursts up where the last one fell
 local function spawnBoss(tier: number, players: number, lineup: { string }?, at: number?, fellAt: Vector3?)
 	lineup = lineup or BossConfig.lineup(tier)
 	at = at or 1
+	local inside = hasAttr("Entry")
 	local from, entry
-	if not fellAt and Unlocks.isOpen(3) then
+	if not fellAt and not inside and hasAttr("Forest") and Unlocks.isOpen(3) then
 		from, entry = forestLane()
 	end
 	local point, w
-	if not from and not fellAt then
+	if not from and not fellAt and not inside then
 		point, w = bossWindow()
 	end
 	local boss
@@ -482,7 +584,15 @@ local function spawnBoss(tier: number, players: number, lineup: { string }?, at:
 		window = w,
 		march = entry,
 		landing = entry and Vector3.new(entry.X, 0, ROAD_Z),
-		at = function(height)
+		at = function(height, model)
+			if inside and not fellAt then
+				local cf = bossInside(model, height)
+				if cf then
+					return cf
+				end
+				local spawn = workspace.Map.Level1.PlayerSpawn.Position -- (no way in open at all)
+				return CFrame.new(spawn + Vector3.new(0, height - 3, 0))
+			end
 			if fellAt then
 				local look = workspace.Map.Level1.PlayerSpawn.Position
 				local pos = fellAt + Vector3.new(0, height, 0)
@@ -495,6 +605,14 @@ local function spawnBoss(tier: number, players: number, lineup: { string }?, at:
 			return standAt(point, w, height)
 		end,
 		relocate = function()
+			if inside then
+				local hum = boss and boss:FindFirstChildOfClass("Humanoid")
+				local root = boss and boss:FindFirstChild("HumanoidRootPart")
+				local cf = hum and root and bossInside(boss, hum.HipHeight + root.Size.Y / 2)
+				if cf then
+					return cf, nil
+				end
+			end
 			local p, win = pickSpawn()
 			return standAt(p, win, 0) + Vector3.new(0, 6, 0), win
 		end,

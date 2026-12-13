@@ -162,7 +162,9 @@ local function roar(model: Model)
 	if not head then
 		return
 	end
-	local s = Sfx.play("BossRoar", head)
+	-- each Map 2 boss has its own (Config RoarSfx, user 2026-12-13 "bosses scream need to be individual"); Map 1 shares BossRoar
+	local cfg = BossConfig.kind(model:GetAttribute("BossKind") or "Behemoth")
+	local s = Sfx.play(cfg.RoarSfx or "BossRoar", head) or Sfx.play("BossRoar", head)
 	if s then
 		s.RollOffMaxDistance = 300
 		s.RollOffMinDistance = 20

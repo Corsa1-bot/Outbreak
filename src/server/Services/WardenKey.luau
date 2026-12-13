@@ -523,7 +523,20 @@ function WardenKey.reset()
 	state:SetAttribute("CutAt", nil)
 	local desk = anchor("KeyPart2Spot")
 	if desk then
-		makePickup("Seal", desk.Position, 1.3)
+		-- on the middle of the desk under the hook (the easter egg moved the desk: the hook now sits on its edge, by the lamp)
+		local at = desk.Position
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Include
+		rp.FilterDescendantsInstances = { level.Structure }
+		local hit = workspace:Raycast(at + Vector3.new(0, 2.5, 0), Vector3.new(0, -6, 0), rp)
+		local prop = hit and hit.Instance.Parent
+		if prop and prop:IsA("Model") then
+			local cf, size = prop:GetBoundingBox()
+			if math.max(size.X, size.Z) < 10 then
+				at = Vector3.new(cf.Position.X, at.Y, cf.Position.Z)
+			end
+		end
+		makePickup("Seal", at, 1.3)
 	else
 		warn("[WardenKey] no KeyPart2Spot anchor: the seal has nowhere to lie")
 	end

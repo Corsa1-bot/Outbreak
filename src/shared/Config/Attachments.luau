@@ -2,7 +2,7 @@
 -- death (RESTORE LOADOUT brings them back). Player attrs: Att_<Gun>_<Slot> = the fitted item, AttOwn_<Gun> = "id,id" bought.
 -- Stats multiply the gun's own Config/Weapons fields (Shared/Modules/Gunsmith.cfg): Pattern scales every entry,
 -- Falloff scales its start/end range, Reload covers Reload/ReloadEmpty/ShellTime/ReloadStart/ReloadEnd.
--- Power = needs the map's power on to buy. Zoom = aim magnification (optics). Flash = muzzle flash size.
+-- (No power lock: every part sells with the power off, user 2026-12-13.) Zoom = aim magnification (optics). Flash = muzzle flash size.
 -- Optics: Kit = the optic model (Config/OpticKit asset, from assets/design/OutbreakGuns/optics-kit.js), Reticle = what LensFront shows (AttachModels.reticle),
 -- Eye = eye relief in ADS (studs from the rear lens; else the gun's own Viewmodel FEEL sight), Cod = the CoD optic it copies.
 -- Sound = per-shot sound (FX/ShotMod): "Suppressed" = per-gun suppressed takes, "Comp" adds a sharp crack.
@@ -38,19 +38,19 @@ A.Items = {
 		Zoom = 1.4, Kit = "OpticTube", Reticle = "tube", Eye = 0.26, Cod = "Aim-Op Reflex Sight (MW2019; Aimpoint CompM4)",
 	},
 	Holo = {
-		Name = "Holo Sight", Slot = "Optic", Cost = 1200, Power = true,
+		Name = "Holo Sight", Slot = "Optic", Cost = 1200,
 		Desc = "Wide holographic window with a ringed reticle. Tighter aimed fire.",
 		Stats = { AdsSpeed = 1.03, AdsSpread = 0.65 },
 		Zoom = 1.5, Kit = "OpticHolo", Reticle = "holo", Eye = 0.3, Cod = "Corp Combat Holo Sight (MW2019; EOTech EXPS3)",
 	},
 	Prism4x = {
-		Name = "4x Combat Scope", Slot = "Optic", Cost = 1750, Power = true,
+		Name = "4x Combat Scope", Slot = "Optic", Cost = 1750,
 		Desc = "A rugged 4x prism scope with a lit chevron. Strong at mid range.",
 		Stats = { AdsSpeed = 0.85, AdsSpread = 0.45, Falloff = 1.2 },
 		Zoom = 4, Kit = "OpticPrism", Reticle = "chevron", Eye = 0.24, Cod = "Scout Combat Optic (MW2019; Trijicon ACOG TA31)",
 	},
 	Scope6x = {
-		Name = "6x Marksman Scope", Slot = "Optic", Cost = 2250, Power = true,
+		Name = "6x Marksman Scope", Slot = "Optic", Cost = 2250,
 		Desc = "A long rifle scope with a fine crosshair. Pin-point at range, slow to raise.",
 		Stats = { AdsSpeed = 0.72, AdsSpread = 0.3, Falloff = 1.35 },
 		Zoom = 6, Kit = "OpticScope", Reticle = "scope", Eye = 0.3, Cod = "Sniper Scope (MW2019; Leupold Mark 4 style)",
@@ -79,7 +79,7 @@ A.Items = {
 		Stats = { Kick = 0.75, Climb = 0.75, Pattern = 0.8 },
 	},
 	Laser = {
-		Name = "Laser Sight", Slot = "Under", Cost = 750, Power = true,
+		Name = "Laser Sight", Slot = "Under", Cost = 750,
 		Desc = "Visible beam and dot. Much tighter hip fire.",
 		Stats = { Spread = 0.65, MoveSpread = 0.8 },
 		Beam = true,
@@ -90,7 +90,7 @@ A.Items = {
 		Stats = { Reload = 0.8 },
 	},
 	ExtMag = {
-		Name = "Extended Mag", Slot = "Mag", Cost = 1250, Power = true,
+		Name = "Extended Mag", Slot = "Mag", Cost = 1250,
 		Desc = "About 40% more rounds per mag. A touch heavier to aim.",
 		Stats = { Mag = 1.4, AdsSpeed = 0.93 },
 	},

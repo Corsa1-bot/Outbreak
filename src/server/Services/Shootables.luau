@@ -28,11 +28,15 @@ function Shootables.reach(part: BasePart, from: Vector3): number
 	return (inside - nearest).Magnitude
 end
 
--- takes amount off; true if the model was armed and still standing
-function Shootables.damage(player: Player?, model: Model, amount: number): boolean
+-- takes amount off; true if the model was armed and still standing. pos = where it was hit (attr HitAt, set before
+-- Health so a client's Health-changed handler can spark there: the Warden's chain)
+function Shootables.damage(player: Player?, model: Model, amount: number, pos: Vector3?): boolean
 	local hp = model:GetAttribute("Health") or 0
 	if not model:GetAttribute("Armed") or hp <= 0 or amount <= 0 then
 		return false
+	end
+	if pos then
+		model:SetAttribute("HitAt", pos)
 	end
 	local max = model:GetAttribute("MaxHealth") or hp
 	amount = math.min(amount, max * (model:GetAttribute("MaxHit") or 1))
@@ -55,7 +59,7 @@ function Shootables.splash(player: Player?, pos: Vector3, radius: number, damage
 		if part and model:GetAttribute("Armed") and model:IsDescendantOf(workspace) then
 			local d = Shootables.reach(part, pos)
 			if d <= radius then
-				Shootables.damage(player, model, damage * (1 - (1 - (edge or 0.4)) * d / radius))
+				Shootables.damage(player, model, damage * (1 - (1 - (edge or 0.4)) * d / radius), pos)
 			end
 		end
 	end

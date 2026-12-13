@@ -81,7 +81,22 @@ Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.
   die with the command) - to drive the real handler, FireAllClients the event from the Server context with a stand-in
   Model (ModelKey attr + root) as `boss`.
 - Test through the REAL server event (Dev spawn), never only a direct module call. Stills: workspace attr
-  `DevFxFreeze = N` (Studio, client-side) holds every Kit.timeline at N s; clear it after.
+  `DevFxFreeze = N` (Studio, client-side) holds every Kit.timeline AND the boss's BossPose clip at N s; clear it after.
+  Raise N step by step in one run for the wind-up keys (the pose jumps, the timelines carry on); unfreeze ~3 s between
+  runs. Clean stills on the real model: workspace `Frozen` (AI still, root anchored), PivotTo him, set Anim + AnimAt,
+  FireAllClients the boss's events from the Server VM; the same script at real speed under video_capture = the video.
+- Keyed hands / held weapon (worked example the Warden, Shared/Modules/BossPose): channels `HandL` (left fist target,
+  root space), `IKL` (weight), `Club` (euler + pos of the prop's grip frame), `ClubW`; get() returns them as `_handL` /
+  `_club`, `BossPose.solve` puts both arms on them (2-pass IK: fist error ~0.3) and turns the prop's own Motor6D (add
+  its name to JOINTS). A whirled prop runs on a shared path (BossPose.hookRing / hookAt) the server uses for its release
+  point + hit test. Bench: `lune run tools/anim/warden_bench.luau src/shared/Modules/BossPose.luau <Clip> [t...]`
+  (fists, club tip, feet, ring vs head/torso, `top`); `ROOF=1` = a 14-stud room: overhead keys compress (ROOF_HAND /
+  ROOF_CLUB), `top` must stay < 14 (lessons zombies.md).
+- A hit the player dodges by jumping/stepping: judge on the server with a grace for the late body (Warden quake: each
+  front judges a player once, airborne within Grace + 2x ping = dodged), and log HIT / JUMPED / MISSED lines so the
+  quick check reads numbers. A shootable part of an attack (the Warden's chain): a Model tagged Shootable (Health,
+  MaxHealth, MaxHit = 1 / hits, Armed) around a Ghost-group CanQuery box in workspace.BossProps; Shootables.damage sets
+  attr HitAt so the client sparks where it was hit.
 
 ## Looping ambient prop effects (fountain, fire, steam; worked example World/Fountain)
 - No timeline: one persistent build per map, found by model name (gate on Level1 attr Map, re-find after a rebuild).

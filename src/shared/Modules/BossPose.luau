@@ -5,17 +5,19 @@
 local BossPose = {}
 
 local rad, sin, cos, abs, max = math.rad, math.sin, math.cos, math.abs, math.max
+local STUDIO = game ~= nil and game:GetService("RunService"):IsStudio() -- (nil under lune: tools/anim benches)
 
 local JOINTS = {
 	"Root", "Waist", "Neck", "LeftShoulder", "LeftElbow", "LeftWrist", "RightShoulder", "RightElbow", "RightWrist",
 	"LeftHip", "LeftKnee", "LeftAnkle", "RightHip", "RightKnee", "RightAnkle",
 	"Gurney", -- (the Orderly's gurney while he holds it for a throw: a Motor6D off his root, keyed in root space)
+	"KeyClub", -- (the Warden's club on its RightHand motor: turned so it sits where the Quake keys put it, else at rest)
 }
 BossPose.Joints = JOINTS
 
 -- Length of each one-shot (seconds). Server timings in Config/Boss match these.
 BossPose.Length = { Smash = 1.7, Slam = 2.35, Roar = 2.2, Hit = 0.45, Death = 3.2, Breach = 1.2, Charge = 0.85, Stun = 1.8, Spit = 1.15, Slash = 1.0, Summon = 2.0, Howl = 1.8,
-	Throw = 3.6, Lunge = 1.9 }
+	Throw = 3.6, Lunge = 1.9, Hook = 3.0, Haul = 2.3, Recall = 1.4, Quake = 3.5 }
 
 -- arms/legs as a pair: x same both sides, y/z mirrored
 local function pair(p, joint, x, y, z)
@@ -228,45 +230,65 @@ local function limb(jointFrame: CFrame, c1: CFrame, from: Vector3, dir: Vector3,
 	local part = CFrame.new(from) * r * CFrame.new(-c1.Position)
 	return (jointFrame:Inverse() * part * c1).Rotation
 end
-local function armIK(motors, pose, t: number)
+-- the upper torso in root space for this pose
+local function torso(motors, pose): CFrame?
 	local rootM, waist = motors.Root, motors.Waist
-	if not (rootM and waist and pose.Gurney) then
+	if not (rootM and waist) then
+		return nil
+	end
+	return rootM.C0 * pose.Root * rootM.C1:Inverse() * waist.C0 * pose.Waist * waist.C1:Inverse()
+end
+-- one arm (side -1 left / 1 right) onto a root-space point: `grip` = where the hand closes (the wrist goal sits `back`
+-- studs short of it toward the shoulder), blended in by w; pole = which way the elbow bends out (root space)
+-- refine: a second pass lays the wrist on the FOREARM's line to the grip (the fist's centre lands on it; the first pass
+-- alone left it ~1 stud off on the Warden's big hands)
+local function solveArm(motors, pose, ut: CFrame, side: number, grip: Vector3, w: number, pole: Vector3?, back: number?, refine: boolean?)
+	local n = side < 0 and "Left" or "Right"
+	local sh, el, wr = motors[n .. "Shoulder"], motors[n .. "Elbow"], motors[n .. "Wrist"]
+	if not (sh and el and wr) or w <= 0 then
+		return
+	end
+	local js = ut * sh.C0
+	local ps = js.Position
+	local a = (el.C0.Position - sh.C1.Position).Magnitude
+	local b = (wr.C0.Position - el.C1.Position).Magnitude
+	local goal = grip + (ps - grip).Unit * (back or 0.7)
+	pole = pole or Vector3.new(side, -0.3, 0.45)
+	local to, d, along, elbow
+	for pass = 1, refine and 2 or 1 do
+		to = goal - ps
+		d = math.clamp(to.Magnitude, math.abs(a - b) + 0.05, a + b - 0.05)
+		along = to.Unit
+		local cosA = (a * a + d * d - b * b) / (2 * a * d)
+		local perp = pole - along * pole:Dot(along)
+		perp = perp.Magnitude > 1e-3 and perp.Unit or Vector3.new(side, 0, 0)
+		elbow = ps + along * a * cosA + perp * a * math.sqrt(math.max(0, 1 - cosA * cosA))
+		if pass == 1 and refine then
+			goal = grip - (grip - elbow).Unit * (back or 0.7)
+		end
+	end
+	local up, fore = (elbow - ps).Unit, (ps + along * d - elbow).Unit
+	local hinge = up:Cross(fore)
+	hinge = hinge.Magnitude > 1e-3 and hinge.Unit or Vector3.new(side, 0, 0)
+	local ts = limb(js, sh.C1, ps, up, hinge)
+	local upper = js * ts * sh.C1:Inverse()
+	local te = limb(upper * el.C0, el.C1, elbow, fore, hinge)
+	pose[n .. "Shoulder"] = pose[n .. "Shoulder"]:Lerp(ts, w)
+	pose[n .. "Elbow"] = pose[n .. "Elbow"]:Lerp(te, w)
+end
+local function armIK(motors, pose, t: number)
+	local ut = torso(motors, pose)
+	if not (ut and pose.Gurney) then
 		return
 	end
 	local w = t <= BossPose.ThrowRelease and 1 or 1 - (t - BossPose.ThrowRelease) / IK_FADE
 	if w <= 0 then
 		return
 	end
-	local ut = rootM.C0 * pose.Root * rootM.C1:Inverse() * waist.C0 * pose.Waist * waist.C1:Inverse()
 	local gm = motors.Gurney
 	local gcf = (gm and gm.Parent) and gm.C0 * pose.Gurney * gm.C1:Inverse() or pose.Gurney
 	for _, side in { -1, 1 } do
-		local n = side < 0 and "Left" or "Right"
-		local sh, el, wr = motors[n .. "Shoulder"], motors[n .. "Elbow"], motors[n .. "Wrist"]
-		if sh and el and wr then
-			local js = ut * sh.C0
-			local ps = js.Position
-			local a = (el.C0.Position - sh.C1.Position).Magnitude
-			local b = (wr.C0.Position - el.C1.Position).Magnitude
-			local bar = gcf * Vector3.new(side * GURNEY_HALF, GURNEY_BAR.Y, GURNEY_BAR.Z)
-			local goal = bar + (ps - bar).Unit * 0.7 -- (the wrist: the hand closes round the bar past it)
-			local to = goal - ps
-			local d = math.clamp(to.Magnitude, math.abs(a - b) + 0.05, a + b - 0.05)
-			local along = to.Unit
-			local cosA = (a * a + d * d - b * b) / (2 * a * d)
-			local pole = Vector3.new(side, -0.3, 0.45)
-			local perp = pole - along * pole:Dot(along)
-			perp = perp.Magnitude > 1e-3 and perp.Unit or Vector3.new(side, 0, 0)
-			local elbow = ps + along * a * cosA + perp * a * math.sqrt(math.max(0, 1 - cosA * cosA))
-			local up, fore = (elbow - ps).Unit, (ps + along * d - elbow).Unit
-			local hinge = up:Cross(fore)
-			hinge = hinge.Magnitude > 1e-3 and hinge.Unit or Vector3.new(side, 0, 0)
-			local ts = limb(js, sh.C1, ps, up, hinge)
-			local upper = js * ts * sh.C1:Inverse()
-			local te = limb(upper * el.C0, el.C1, elbow, fore, hinge)
-			pose[n .. "Shoulder"] = pose[n .. "Shoulder"]:Lerp(ts, w)
-			pose[n .. "Elbow"] = pose[n .. "Elbow"]:Lerp(te, w)
-		end
+		solveArm(motors, pose, ut, side, gcf * Vector3.new(side * GURNEY_HALF, GURNEY_BAR.Y, GURNEY_BAR.Z), w)
 	end
 end
 -- ...and straight after it his LUNGE (Orderly.Throw.Lunge: Crouch 0.45, Air 0.6 -> lands at 1.05): a deep crouch with
@@ -287,8 +309,166 @@ local LUNGE = {
 	{ 1.9, REST },
 }
 
+-- ============================================================== THE WARDEN (round 20; server Zombie/Bosses/Warden)
+-- His left hand is keyed by WHERE IT GOES (HandL = the hand's grip point in root space, IKL = how much the arm is solved
+-- onto it), so the keys ease the hand's path and the arm follows (the Orderly lesson: keyed joint angles swept the prop
+-- through his head). His club is keyed the same way in the Quake: Club = { rx, ry, rz, x, y, z } = where his right fist
+-- holds it (x y z, root space) and where its tip points (rx = up from level, ry = turn to his left, rz = roll), ClubW =
+-- how much; both arms are solved onto it (right fist on the grip, left hand on the handle by the bow) and the KeyClub
+-- motor turns the club to match. Root space: -z ahead, y 0 = root height, his floor ~ -6.93.
+--
+-- CHAIN HOOK (HOOK_RELEASE = Config Warden.Hook.WindUp): he reaches down to the ring of keys on his left hip (0.45), pulls
+-- it free (0.8), raises it over his head (1.15) and whirls it on its chain, sunk low with the weight in his hips, the
+-- body swaying with each turn (BossPose.hookRing: the ring's path, shared with the clients); coils back with his hips and
+-- spine wound left (2.42), whips the arm down and through (release 2.6, stepping onto the right foot), and holds the
+-- chain out down the line (3.0) until the server picks Haul (hooked), Recall (missed) or Stun (snapped).
+local HOOK_RELEASE = 2.6
+BossPose.HookRelease = HOOK_RELEASE
+local WHIRL_AT, WHIRL_OPEN, WHIRL_R = 1.0, 0.45, 4.2 -- the whirl starts, opens out over, chain radius (studs)
+local WHIRL_REV = { 0.8, 2.2 } -- turns per second at the start / the release (it winds up)
+-- the whirl angle at t (radians, round his hand from his right; -pi/2 = straight ahead): the release lands ahead of him
+local function whirlAngle(t: number): number
+	local w0, w1 = WHIRL_REV[1] * 2 * math.pi, WHIRL_REV[2] * 2 * math.pi
+	if t >= HOOK_RELEASE then
+		return -math.pi / 2 + (t - HOOK_RELEASE) * w1
+	end
+	local s = math.clamp((t - WHIRL_AT) / (HOOK_RELEASE - WHIRL_AT), 0, 1)
+	local w = w0 + (w1 - w0) * s
+	return -math.pi / 2 - (HOOK_RELEASE - math.max(t, WHIRL_AT)) * (w + w1) / 2 - (WHIRL_AT - math.min(t, WHIRL_AT)) * w0
+end
+-- 0..1: how far the whirl has opened out (0 = the ring hangs off his fist)
+local function whirlOpen(t: number): number
+	local u = math.clamp((t - WHIRL_AT) / WHIRL_OPEN, 0, 1)
+	return u * u * (3 - 2 * u)
+end
+-- The ring's centre relative to his left hand's grip point (root space) at t in the Hook clip; nil before he takes it
+-- off his hip (0.45). It hangs off his fist, then swings out into a tilted circle over his head (dipping in front).
+function BossPose.hookRing(t: number, roof: number?): Vector3?
+	if t < 0.45 then
+		return nil
+	end
+	local hang = Vector3.new(0, -2.3, 0)
+	local open = whirlOpen(t)
+	if open <= 0 then
+		return hang
+	end
+	local a = whirlAngle(t)
+	local r = WHIRL_R * (0.4 + 0.6 * open) * (1 - 0.3 * math.min(1, (roof or 0) * 1.6)) -- (smaller under a low ceiling)
+	local orbit = Vector3.new(r * math.cos(a), -0.6 + 0.3 * r * math.sin(a), r * math.sin(a))
+	return hang:Lerp(orbit, open)
+end
+BossPose.whirlAngle = whirlAngle
+
+local ROOF_HAND = 5.0 -- under a full Roof the left fist (the whirl) comes down to this height (root space)
+local ROOF_CLUB = { 3.0, 125 } -- and the raised club's grip to this height, its pitch to this (laid back over the shoulder)
+local function warden(p, keys) -- keys = { HandL = {x,y,z}, IKL = w, Club = {...}, ClubW = w }
+	for k, v in keys do
+		p[k] = type(v) == "number" and { v } or v
+	end
+	return p
+end
+local function stance(p, l, r) -- l / r = { hip, knee, ankle, out }: his legs (out = splayed sideways, deg)
+	p.LeftHip, p.LeftKnee, p.LeftAnkle = { l[1], 0, -(l[4] or 4) }, { l[2], 0, 0 }, { l[3] or 0, 0, 0 }
+	p.RightHip, p.RightKnee, p.RightAnkle = { r[1], 0, r[4] or 4 }, { r[2], 0, 0 }, { r[3] or 0, 0, 0 }
+	return p
+end
+local HAND_REST = { -5.0, -2.9, -0.92 } -- (his left fist's grip point at BASE: IKL 0 there, so nothing pops)
+local HOLD_OUT = stance(warden({ Waist = { -30, -18, 0 }, Neck = { 28, 14, 0 }, Root = { 0, -10, 0, 0, -0.95, -0.9 },
+	RightShoulder = { -10, 0, 22 }, RightElbow = { 20, 0, 0 } }, { HandL = { -1.3, 3.6, -5.6 }, IKL = 1 }), { -12, -32, 6, 6 }, { 52, -62, 14, 6 })
+local HOOK = {
+	{ 0, warden({}, { HandL = HAND_REST, IKL = 0 }) },
+	-- grab: bends and turns to his left hip, knees giving, eyes on you
+	{ 0.45, stance(warden({ Waist = { -26, 18, -8 }, Neck = { 20, -12, 0 }, Root = { 0, 4, 0, 0, -0.9, 0.2 },
+		RightShoulder = { 6, 0, 16 } }, { HandL = { -2.45, -0.15, -1.6 }, IKL = 1 }), { 34, -52, 18, 6 }, { 30, -46, 16, 6 }) },
+	-- pull it free and up, rising out of the bend
+	{ 0.8, stance(warden({ Waist = { -8, 8, 0 }, Neck = { 14, -4, 0 }, Root = { 0, 2, 0, 0, -0.45, 0.1 },
+		RightShoulder = { 12, 0, 22 } }, { HandL = { -3.7, 5.6, -2.6 }, IKL = 1 }), { 16, -26, 8, 8 }, { 16, -26, 8, 8 }) },
+	-- overhead: sinks into a wide braced stance under the whirl, the club arm out for balance
+	{ 1.15, stance(warden({ Waist = { 6, 0, 4 }, Neck = { 12, 0, 0 }, Root = { 0, 0, 0, 0, -0.55, 0 },
+		RightShoulder = { 22, 0, 32 }, RightElbow = { 16, 0, 0 } }, { HandL = { -1.5, 9.4, -0.1 }, IKL = 1 }), { 24, -38, 12, 9 }, { 24, -38, 12, 9 }) },
+	-- the last of the whirl: lower still, leaning into it
+	{ 2.25, stance(warden({ Waist = { 8, 0, 6 }, Neck = { 10, 0, 0 }, Root = { 0, 0, 0, 0, -0.75, 0.1 },
+		RightShoulder = { 24, 0, 34 }, RightElbow = { 18, 0, 0 } }, { HandL = { -1.4, 9.5, 0.1 }, IKL = 1 }), { 28, -44, 14, 10 }, { 28, -44, 14, 10 }) },
+	-- coil: hips and spine wound back to his left, the fist back over his shoulder, weight on the back (left) leg
+	{ 2.42, stance(warden({ Waist = { 14, 26, 0 }, Neck = { 6, -22, 0 }, Root = { 0, 14, 0, 0, -0.6, 0.35 },
+		RightShoulder = { 34, 0, 20 }, RightElbow = { 22, 0, 0 } }, { HandL = { -2.7, 8.4, 2.0 }, IKL = 1 }), { 6, -36, 12, 8 }, { 34, -42, 14, 6 }) },
+	-- whip: the arm comes down and through, the body unwinding onto the front (right) foot: the ring leaves his hand
+	{ HOOK_RELEASE, stance(warden({ Waist = { -24, -20, 0 }, Neck = { 24, 16, 0 }, Root = { 0, -12, 0, 0, -0.85, -0.8 },
+		RightShoulder = { -16, 0, 26 }, RightElbow = { 18, 0, 0 } }, { HandL = { -1.7, 6.2, -4.9 }, IKL = 1 }), { -10, -30, 6, 6 }, { 50, -60, 14, 6 }) },
+	-- follow-through: chain held out down the line (held until the server's next clip)
+	{ 3.0, HOLD_OUT },
+}
+-- HAUL (hooked; Config Hook.Catch 0.3 + Yank 0.55): braces back on the taut chain, hauls it in hand over hip, the yank
+-- twisting him open, the club already rising; the club at the top (1.05), driven down onto whoever he reeled in (1.35 =
+-- HAUL_HIT = Catch + Yank + the swing), held low, then up.
+BossPose.HaulHit = 1.35
+local HAUL = {
+	{ 0, HOLD_OUT },
+	{ 0.3, stance(warden({ Waist = { -6, -10, 0 }, Neck = { 22, 10, 0 }, Root = { 0, -6, 0, 0, -0.9, 0.25 },
+		RightShoulder = { 40, 0, 26 }, RightElbow = { 30, 0, 0 } }, { HandL = { -1.6, 4.2, -4.7 }, IKL = 1 }), { 12, -44, 10, 6 }, { 42, -62, 14, 6 }) },
+	{ 0.85, stance(warden({ Waist = { 14, 26, 0 }, Neck = { -2, -22, 0 }, Root = { 0, 16, 0, 0, -0.7, 0.75 },
+		RightShoulder = { 150, 0, 18 }, RightElbow = { 40, 0, 0 } }, { HandL = { -3.6, 0.4, 2.0 }, IKL = 1 }), { -8, -32, 8, 6 }, { 44, -56, 14, 6 }) },
+	{ 1.05, stance(warden({ Waist = { 16, 8, 0 }, Neck = { 2, -8, 0 }, Root = { 0, 6, 0, 0, -0.4, 0.5 },
+		RightShoulder = { 182, 0, 12 }, RightElbow = { 32, 0, 0 } }, { HandL = { -3.4, 1.2, 1.2 }, IKL = 1 }), { 4, -30, 8, 6 }, { 30, -44, 12, 6 }) },
+	{ BossPose.HaulHit, stance(warden({ Waist = { -50, -8, 0 }, Neck = { 30, 4, 0 }, Root = { 0, -6, 0, 0, -1.4, -0.5 },
+		RightShoulder = { 76, 0, 6 }, RightElbow = { -4, 0, 0 } }, { HandL = { -3.6, -0.6, 0.8 }, IKL = 1 }), { 32, -72, 18, 6 }, { 58, -92, 22, 6 }) },
+	{ 1.7, stance(warden({ Waist = { -44, -6, 0 }, Neck = { 28, 4, 0 }, Root = { 0, -5, 0, 0, -1.2, -0.4 },
+		RightShoulder = { 72, 0, 8 }, RightElbow = { 4, 0, 0 } }, { HandL = { -3.6, -0.4, 0.6 }, IKL = 1 }), { 28, -64, 16, 6 }, { 52, -84, 20, 6 }) },
+	{ 2.3, warden({}, { HandL = HAND_REST, IKL = 0 }) },
+}
+-- RECALL (missed): two hauls on the chain, the ring dragged back to his fist (0.7), hooked back on his belt (1.0)
+local RECALL = {
+	{ 0, HOLD_OUT },
+	{ 0.25, stance(warden({ Waist = { -12, 12, 0 }, Neck = { 20, -6, 0 }, Root = { 0, 6, 0, 0, -0.55, 0.3 } },
+		{ HandL = { -2.6, 2.4, -1.2 }, IKL = 1 }), { 14, -36, 10, 6 }, { 34, -50, 12, 6 }) },
+	{ 0.42, stance(warden({ Waist = { -18, -6, 0 }, Neck = { 22, 4, 0 }, Root = { 0, -4, 0, 0, -0.6, -0.2 } },
+		{ HandL = { -1.7, 3.6, -4.2 }, IKL = 1 }), { 10, -34, 8, 6 }, { 40, -56, 14, 6 }) },
+	{ 0.7, stance(warden({ Waist = { -8, 16, 0 }, Neck = { 16, -8, 0 }, Root = { 0, 8, 0, 0, -0.45, 0.35 } },
+		{ HandL = { -2.9, 1.0, -0.2 }, IKL = 1 }), { 16, -36, 10, 6 }, { 30, -46, 12, 6 }) },
+	{ 1.0, stance(warden({ Waist = { -14, 14, -6 }, Neck = { 18, -8, 0 }, Root = { 0, 4, 0, 0, -0.6, 0.15 } },
+		{ HandL = { -2.45, -0.15, -1.6 }, IKL = 1 }), { 22, -40, 12, 6 }, { 20, -36, 10, 6 }) },
+	{ 1.4, warden({}, { HandL = HAND_REST, IKL = 0 }) },
+}
+-- KEY QUAKE (QUAKE_SLAM = Config Warden.Quake.WindUp): takes the club in both hands across his body (0.45), heaves it up
+-- (1.0) and over his head, the bit hanging down his back, arched back under its weight (1.35), holds it there trembling
+-- while the lines draw (to 1.9), a last hitch up (2.15), then drives it down through a deep squat into the floor in front
+-- of him (2.4: the tip in the floor; the cracks start there) and stays down in it (2.85) before he straightens.
+local QUAKE_SLAM = 2.4
+BossPose.QuakeSlam = QUAKE_SLAM
+local CLUB_REST = { -71, 22, -173, 5.18, -2.93, -1.13 } -- (where the club hangs at BASE, measured by the bench: ClubW 0)
+local QUAKE = {
+	{ 0, warden({}, { Club = CLUB_REST, ClubW = 0, HandL = HAND_REST, IKL = 0 }) },
+	{ 0.45, stance(warden({ Waist = { -18, 10, 0 }, Neck = { 22, -6, 0 }, Root = { 0, 6, 0, 0, -0.8, 0.1 } },
+		{ Club = { -30, 24, -180, 0.4, -0.6, -3.6 }, ClubW = 1, IKL = 1 }), { 26, -44, 12, 8 }, { 26, -44, 12, 8 }) },
+	{ 1.0, stance(warden({ Waist = { 4, 0, 0 }, Neck = { 12, 0, 0 }, Root = { 0, 0, 0, 0, -0.25, 0.1 } },
+		{ Club = { 78, 0, -180, 0.3, 6.4, -2.2 }, ClubW = 1, IKL = 1 }), { 12, -20, 6, 8 }, { 12, -20, 6, 8 }) },
+	{ 1.35, stance(warden({ Waist = { 16, 0, 0 }, Neck = { 8, 0, 0 }, Root = { 0, 0, 0, 0, -0.15, 0.3 } },
+		{ Club = { 150, 0, -180, 0.2, 9.4, 0.4 }, ClubW = 1, IKL = 1 }), { 18, -18, 4, 9 }, { 4, -10, 2, 9 }) },
+	{ 1.9, stance(warden({ Waist = { 19, 0, 0 }, Neck = { 6, 0, 0 }, Root = { 0, 0, 0, 0, -0.25, 0.4 } },
+		{ Club = { 158, 0, -180, 0.2, 9.1, 0.7 }, ClubW = 1, IKL = 1 }), { 22, -24, 6, 9 }, { 6, -14, 4, 9 }) },
+	{ 2.15, stance(warden({ Waist = { 14, 0, 0 }, Neck = { 10, 0, 0 }, Root = { 0, 0, 0, 0, -0.1, 0.3 } },
+		{ Club = { 140, 0, -180, 0.2, 9.8, 0.2 }, ClubW = 1, IKL = 1 }), { 16, -14, 4, 9 }, { 2, -6, 2, 9 }) },
+	{ QUAKE_SLAM, stance(warden({ Waist = { -56, 0, 0 }, Neck = { 34, 0, 0 }, Root = { 0, 0, 0, 0, -2.1, -0.6 } },
+		{ Club = { -64, 0, -180, 0.0, -4.1, -6.0 }, ClubW = 1, IKL = 1 }), { 44, -100, 32, 9 }, { 62, -100, 28, 9 }) },
+	{ 2.85, stance(warden({ Waist = { -50, 0, 0 }, Neck = { 30, 0, 0 }, Root = { 0, 0, 0, 0, -1.95, -0.5 } },
+		{ Club = { -63, 0, -180, 0.0, -3.9, -5.9 }, ClubW = 1, IKL = 1 }), { 40, -92, 30, 9 }, { 58, -94, 26, 9 }) },
+	{ 3.5, warden({}, { Club = CLUB_REST, ClubW = 0, HandL = HAND_REST, IKL = 0 }) },
+}
+
+-- the club's own frame (part space of the KeyClub group: WardenBoss markers KeyGrip / KeyTip, the bit teeth): -Z toward
+-- the tip, -Y toward the teeth, origin on the grip
+local CLUB_GRIP = Vector3.new(0.127, 0.114, 0.277)
+local CLUB_F
+do
+	local axis = (Vector3.new(-1.23, -2.204, -0.516) - CLUB_GRIP).Unit
+	local bit = Vector3.new(-0.956, -1.537, -0.816) - CLUB_GRIP
+	local up = -(bit - axis * bit:Dot(axis)).Unit
+	CLUB_F = CFrame.fromMatrix(Vector3.zero, up:Cross(-axis), up, -axis)
+end
+BossPose.ClubGrip, BossPose.ClubFrame = CLUB_GRIP, CLUB_F
+
 local CLIPS = { Summon = SUMMON, Howl = HOWL, Spit = SPIT, Slash = SLASH, Charge = CHARGE, Stun = STUN, Smash = SMASH, Slam = SLAM, Roar = ROAR, Hit = HIT, Death = DEATH, Breach = BREACH,
-	Throw = THROW, Lunge = LUNGE }
+	Throw = THROW, Lunge = LUNGE, Hook = HOOK, Haul = HAUL, Recall = RECALL, Quake = QUAKE }
 
 -- Idle breathing / walk-run cycle. phase = stride phase (radians), run = 0..1, move = 0..1 (standing -> moving).
 local function loco(t: number, phase: number, move: number, run: number, rage: number)
@@ -355,7 +535,46 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 		local c = Vector3.new(gb[4], gb[5], gb[6]) - CFrame.Angles(rad(gb[1]), rad(gb[2]), rad(gb[3])) * GURNEY_BAR
 		p.Gurney, p.GurneyBar = { gb[1], gb[2], gb[3], c.X, c.Y, c.Z }, nil
 	end
-	local out = {}
+	-- the Warden's hand / club targets (solved onto by BossPose.solve)
+	local extra = {}
+	local hl = p.HandL
+	if hl then
+		local hand = Vector3.new(hl[1], hl[2], hl[3])
+		if roof > 0 and hand.Y > ROOF_HAND then
+			-- a low ceiling (a 14-stud asylum room reads Roof ~0.8): the ring whirls at head height, not through the roof
+			-- (and out to his left + forward, so the circle clears his shoulder and chest)
+			local k = math.clamp((hand.Y - ROOF_HAND) / 3, 0, 1) * roof
+			hand = Vector3.new(hand.X - 0.8 * k, hand.Y - (hand.Y - ROOF_HAND) * roof, hand.Z - 4.2 * k)
+		end
+		if anim == "Hook" and t < HOOK_RELEASE + 0.15 then
+			-- whirling: the fist circles opposite the ring (the counterweight) and his body sways round with it
+			local open = whirlOpen(t) * math.clamp((HOOK_RELEASE + 0.15 - t) / 0.3, 0, 1)
+			local a = whirlAngle(t)
+			hand += Vector3.new(-0.55 * cos(a), 0, -0.55 * sin(a)) * open
+			p.Waist[2] += 5 * sin(a) * open
+			p.Waist[3] += 3 * cos(a) * open
+			p.Root[5] += 0.12 * sin(2 * a) * open
+		end
+		extra._handL, extra._ikL = hand, p.IKL and p.IKL[1] or 0
+	end
+	local cl = p.Club
+	if cl then
+		local cx, cy, px = cl[1], cl[5], cl[4]
+		if roof > 0 then
+			-- under a low ceiling the club comes up over his shoulder, laid back flat, instead of straight up
+			if cy > ROOF_CLUB[1] then
+				cy -= (cy - ROOF_CLUB[1]) * roof
+			end
+			if cx > ROOF_CLUB[2] then
+				local k = math.min(1, (cx - ROOF_CLUB[2]) / 25) * roof
+				cx -= (cx - ROOF_CLUB[2]) * roof
+				px += 1.6 * k -- (out over his right shoulder, so it still shows from the front)
+			end
+		end
+		extra._club = CFrame.new(px, cy, cl[6]) * CFrame.Angles(rad(cx), rad(cl[2]), rad(cl[3]))
+		extra._clubW = math.clamp(p.ClubW and p.ClubW[1] or 0, 0, 1)
+	end
+	local out = extra
 	for _, j in JOINTS do
 		local v = p[j]
 		if v then
@@ -365,6 +584,37 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 		end
 	end
 	return out
+end
+
+-- After get(): solve the arms onto whatever the clip keys them to (the Orderly's gurney bar, the Warden's left fist and
+-- club) and turn his club onto its keyed grip. motors = name -> Motor6D (or { C0, C1 } tables in the lune benches).
+function BossPose.solve(motors, pose, anim: string, t: number)
+	if anim == "Throw" and t < BossPose.ThrowRelease + IK_FADE then
+		armIK(motors, pose, t)
+	end
+	local hand, ikl, club, clubW = pose._handL, pose._ikL or 0, pose._club, pose._clubW or 0
+	pose._handL, pose._ikL, pose._club, pose._clubW = nil, nil, nil, nil
+	if not (hand or club) then
+		return
+	end
+	local ut = torso(motors, pose)
+	if not ut then
+		return
+	end
+	if club and clubW > 0 then
+		-- right fist on the grip, left hand on the handle by the bow, elbows out and down
+		solveArm(motors, pose, ut, 1, club.Position, clubW, Vector3.new(1, -0.5, 0.25), 0.85, true)
+		solveArm(motors, pose, ut, -1, club * Vector3.new(0, 0, 1.2), clubW, Vector3.new(-1, -0.5, 0.25), 0.85, true)
+		local km, rs, re, rw = motors.KeyClub, motors.RightShoulder, motors.RightElbow, motors.RightWrist
+		if km and rs and re and rw then
+			local fist = ut * rs.C0 * pose.RightShoulder * rs.C1:Inverse() * re.C0 * pose.RightElbow * re.C1:Inverse()
+				* rw.C0 * pose.RightWrist * rw.C1:Inverse()
+			local part = club * CLUB_F:Inverse() * CFrame.new(-CLUB_GRIP)
+			pose.KeyClub = CFrame.identity:Lerp(km.C0:Inverse() * fist:Inverse() * part * km.C1, clubW)
+		end
+	elseif hand and ikl > 0 then
+		solveArm(motors, pose, ut, -1, hand, ikl, nil, 0.85, true)
+	end
 end
 
 -- Per-frame pose driver for one boss model (server and client both run one). Reads the model's attrs:
@@ -435,15 +685,18 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?, turnOf: ((Base
 				t = 1.3 + (t - 0.85 - hold)
 			end
 		end
+		-- Studio stills: workspace attr DevFxFreeze = s holds a clip at that moment too (as the boss VFX timelines do)
+		local freeze = STUDIO and workspace:GetAttribute("DevFxFreeze")
+		if type(freeze) == "number" and anim ~= "Move" and t > freeze then
+			t = freeze
+		end
 		local pose = BossPose.get(anim, anim == "Move" and os.clock() or t, ctx)
 		local turn = turnOf and turnOf(root, dt)
 		if turn and motors.Root then
 			-- Part1 = root * C0 * Transform * C1^-1: turning about the root's own axis = C0^-1 * turn * C0 first
 			pose.Root = motors.Root.C0:Inverse() * turn * motors.Root.C0 * pose.Root
 		end
-		if anim == "Throw" and t < BossPose.ThrowRelease + IK_FADE then
-			armIK(motors, pose, t)
-		end
+		BossPose.solve(motors, pose, anim, t)
 		for name, cf in pose do
 			local m = motors[name]
 			if m and m.Parent then
@@ -471,6 +724,20 @@ function BossPose.thrown(e, t: number): CFrame
 	end
 	local at = Vector3.new(e.from.X, y, e.from.Z) + dir * e.speed * t
 	return CFrame.new(at) * rot
+end
+
+-- The Warden's hurled key ring t s after it left the whirl (server: the hook test; clients: draw it). e = { from (the
+-- ring at the release), dir (flat unit), speed (studs/s), floor (y), height (studs over the floor it flies at) }: it
+-- dives from the whirl down to chest height over DIVE s, then flies level down the line.
+local DIVE = 0.3
+function BossPose.hookAt(e, t: number): Vector3
+	local y = e.floor + e.height
+	if t < DIVE then
+		local k = t / DIVE
+		y = e.from.Y + (y - e.from.Y) * (1 - (1 - k) * (1 - k))
+	end
+	local at = e.from + e.dir * e.speed * t
+	return Vector3.new(at.X, y, at.Z)
 end
 
 -- How long a one-shot runs, nil for the looping locomotion.

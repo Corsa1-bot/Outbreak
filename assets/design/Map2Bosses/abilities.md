@@ -143,14 +143,18 @@ Counter-play:
 - Reload before the shriek.
 - The lights return after the timer, or at once if it dies.
 
-## R20: THE WARDEN (lockdown, alarm, unchained)
+## R20: THE WARDEN (lockdown, chain hook, shockwave)
 
-The keeper of the asylum: a long coat and a heavy keyring. Stand-in model: Behemoth ×1.2. ModelKey: WardenBoss.
+The keeper of the asylum: a long coat (his look: it stays on all fight, user 2026-12-13) and a heavy keyring.
+ModelKey: WardenBoss (KeyRing group on his left hip, KeyClub in his right hand).
+Redesigned 2026-12-13 (user: "lets change wardens ability i dont like it and it doesnt work well"): the Alarm waves and
+the Unchained speed-up / light flicker / coat tear-off are gone.
 
-Base numbers: HealthMult 1.45, the hardest boss. The bar has marks at 50% and 20%. Phases 1 → ALARM → UNCHAINED.
+Base numbers: HealthMult 1.45, the hardest boss. The bar has marks at 50% and 20%. Phases 1 -> CHAIN HOOK -> SHOCKWAVE,
+each change a roar (dust ring, grit off the ceiling). No speed buff in any phase. Numbers + dodge maths: Config/BossBlackwell.
 
 **LOCKDOWN** (gates):
-- Every 17 s in phase 1, every 24 s in phase 2, off in phase 3. First at 5 s.
+- Every 17 s in phase 1, every 26 s in phase 2, off in phase 3. First at 5 s.
 - Wind-up 1.4 s, hold 9 s, drop 0.22 s.
 - A gate does 30 damage plus a push if you are under it.
 
@@ -166,23 +170,31 @@ Gate placement:
 - Solo: a gate 7 studs behind you.
 - Gate width is clipped to the walls.
 
-**ALARM** (at 50% health):
-- He roars and the asylum alarm starts:
-  - one red rotating beacon high on the farthest wall (base flat on a plate, dome into the room, two light shafts sweeping);
-  - every lamp in the arena tinted deep red, pulsing on a 1.6 s cycle.
-- The klaxon sounds twice at the start, then once each wave.
-- **Waves**: every 18 s he brings 4 zombies, with at most 10 alive.
-  - They come out of the map's cell gates (CellGate10_*): the gates rattle, and dust, sparks and a red flash burst out.
-  - The kinds rotate: Straitjacket, Nurse, VentCrawler and Sleeper when those types exist, otherwise Brute, Runner and Feral.
+**CHAIN HOOK** (phase 2 every 9 s, phase 3 every 14 s; 10-46 studs, same floor):
 
-**UNCHAINED** (at 20% health):
-- The coat comes off (the model's Coat group is flung off, or cloth scraps), with fibres, steam bursting off him and a shock ring.
-- The lamps surge, then strobe. Sounds: a coat rip and a roar. Camera: FOV +6 and a grade hit.
-- From then on: speed ×1.45, he is enraged, his body steams, and every Slam or Smash flickers the lamps within 70 studs and drops grit.
+| stage | time | what you see / hear |
+|---|---|---|
+| grab | 0-0.8 s | He reaches to his hip and pulls the key ring free (keys jangle). |
+| whirl | 0.8-2.6 s | Ring overhead on its chain, sunk in his hips, body swaying each turn. Rattle loop rising + one deep whum per turn, a ribbon off the ring, dust stirred under him, lamps dip amber. The LINE on the floor (dark strip, rust links lighting outward, a hook ring at the end) follows his aim... |
+| lock | 1.8 s | ...then locks 0.8 s before the throw: hot red flash + a chain jolt. Under a low ceiling the whirl is at head height out front. |
+| throw | 2.6 s | Whips it down the line at 58 studs/s, 3.2 over the floor, up to 46 studs (walls and gates stop it). |
+| hooked | +0.3 / 0.55 s | Clang + thump + sparks; 12 damage; the chain snaps taut (winch), you are reeled to 5.5 studs in front of him over the floor (dust wake), land dazed (1.2 s slow), and the club falls 1.35 s after the hook: 55 to everyone in front within 9. |
+| miss | 0.7 s | It clatters down at the end of the line; he drags it back (scrape + sparks). |
+| snap | | The chain is shootable while out: 3 hits of anything snap it (sparks per hit). Spark burst, links fly, the ring drops; whoever it held is freed; he staggers 1.8 s and takes x1.35 damage for 3 s (red pulse on him). |
 
-Counter-play:
-- Watch the amber dashes and stay off the line. Stay grouped so the split gate splits nobody.
-- In ALARM, clear the waves at the cells. In UNCHAINED, kite him and save burst damage for after his Slam.
+Counter: sidestep the line after it locks (1.15 s to clear 3.5 studs at 20 studs out), or shoot the chain. One hooked at a time.
+
+**SHOCKWAVE** (phase 3 every 8 s):
+
+| stage | time | what you see / hear |
+|---|---|---|
+| raise | 0-1.35 s | Gathers, both hands on the key club, lifts it overhead (over the right shoulder, laid back, under a low ceiling). The club heats from grip to bit: hot shell, embers, a light at the tip. Strained growl + a deep grind; lamps sink warm. |
+| lines | 0-2.4 s | Three crack lines fan out 20 deg apart toward you (dark strips, a molten seam filling outward), following his aim, locked 0.8 s before the slam (white-hot). |
+| slam | 2.4 s | 7.2 studs ahead: white-hot flash, shock ring, chunks, cracks, deep boom + clunk, camera kick. 40 within 4.5. |
+| cracks | +~2 s | A crack runs out along each line at 26 studs/s (up to 56; walls stop it): glowing seam left behind, chunks, sparks, brass keys flung, dust, a light + rolling crumble on each front. Caught: 40 + thrown up. |
+
+Counter: jump it as it reaches you (judged when the front reaches you, with 0.3 s + ping grace for the server seeing you
+late), or stand between the lines (past ~16 studs from the impact; closer in they overlap: jump).
 
 ## The Contract (for the warden-key agent)
 
@@ -197,7 +209,7 @@ Counter-play:
 | Orderly | OrderlyStep | OrderlyBreath | GurneyRoll (walk loop), GurneySqueal, GurneyRush, GurneyBump, OrderlyCrash, OrderlyWallHit, OrderlySkid | BossMusicOrderly (corroded industrial drone) |
 | Head Doctor | DoctorStep | DoctorMutter (whispers) | SyringeThrow, SyringeShatter, SyringeHiss, DoctorBell, NurseRise, SedatePulse | BossMusicDoctor (APM Hell's Gate) |
 | Patient | PatientStep | PatientBreath (vocal cords ticking) | PatientShriek + PatientShriekBody, PowerDown, PowerBreaker, PatientLock, PatientPounce, HuntedPulse | BossMusicPatient (APM Music Box Of Death) |
-| Warden | WardenStep + WardenKeys | WardenRoar | WardenKeysRaise, GateTrack, GateSlam + GateEcho, GateLift, CellBurst, WardenKlaxon, CoatRip | BossMusicWarden (APM Skin Crawler) |
+| Warden | WardenStep + WardenKeys | WardenRoar | WardenKeysRaise, GateTrack, GateSlam + GateEcho, GateLift; hook: ChainRattle, ChainWhum, ChainThrow, ChainClink, HookHit, HookThud, HookLand, ChainWinch, ChainDrag, ChainSnap; shockwave: QuakeStrain, QuakeRumble, ClubSlam, ClubClank, GroundCrack | BossMusicWarden (APM Skin Crawler) |
 | Hollow (Map 1 R20) | | HollowScream + HollowShriek | HollowInhale, HollowBlast, CeilingGrit | (existing) |
 
 Envelope check: run the dawn-sound-pick loudness envelope on each id. Any id that is silent or starts late gets a `StartAt`.

@@ -157,7 +157,8 @@ function HeadDoctor.new(ctx)
 				if z then
 					nurses[z] = true
 					z:SetAttribute("BossNurse", true)
-					-- no Nurse type yet (Config/Zombies, the bw-items agent): ours carries the heal aura itself
+					-- real Nurses (Config/Zombies Nurse, Zombie/Kinds) heal the horde themselves (never a boss: our
+					-- tether below is his heal); only a fallback walker carries our heal aura
 					z:SetAttribute("HealAura", kind ~= N.Kind or nil)
 					local zh = z:FindFirstChildOfClass("Humanoid")
 					zh.Died:Once(function()

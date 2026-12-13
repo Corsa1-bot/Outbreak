@@ -8,7 +8,7 @@
 -- BELL    anticipation (Release 1.1 s): the hand bell rings, the lamps round him sicken (dim + green), a green glow wells
 --         up where each nurse will rise, whispers. release: mist bursts, they claw up.
 -- TETHER  a nurse in reach heals him: a pulsing green beam nurse -> chest, motes flowing along it, a soft glow on him.
---         An aura nurse (no Nurse type yet): a soft green ring breathing at its feet.
+--         A fallback aura nurse (only when the Nurse type is missing): a soft green ring breathing at its feet.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")

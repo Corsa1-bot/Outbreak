@@ -1,10 +1,11 @@
 -- Sends players to the gunsmith bench (user 2026-12-08: "a player isnt prompted enough to go to the workbench"):
 --   1. the bench's zone opening mid-match drops the top-middle news panel (UI/VaultBanner) for everyone:
 --      "GUNSMITH UNLOCKED" / "FIT SIGHTS, MAGS AND GRIPS IN THE GARAGE".
---   2. a khaki chevron + "GUNSMITH" + the distance over the bench, held at the screen edge (pointing at it) when it's
---      off-screen, until you open the bench once (UI/Gunsmith Bench.open) or two rounds after the zone opened. Shown only
---      within 15 m of the bench (user 2026-12-11), hidden within 9 studs (the prompt takes over), while downed, in a menu
---      or under a scripted camera.
+--   2. a khaki chevron + "GUNSMITH" + the distance over the bench at ANY distance and round once its zone is open, until
+--      you open the bench once (UI/Gunsmith Bench.open) (user 2026-12-13 "always until used": Blackwell's bench sits 16 m
+--      from spawn in the start zone, so the old 15 m / 2-round limits hid it from round 2 and from spawn). Held at the
+--      screen edge (pointing at it) when off-screen only within 15 m (user 2026-12-11). Hidden within 9 studs (the prompt
+--      takes over), while downed, in a menu or under a scripted camera.
 -- The map's graffiti trail (tools/map/landmarks.luau) does the rest on foot.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -18,14 +19,12 @@ local GunsmithGuide = {}
 
 local player = Players.LocalPlayer
 local NEAR = 9 -- studs: the prompt's own range takes over
-local ROUNDS = 2 -- the marker gives up this many rounds after the zone opened
 local STUD_M = 0.28
-local FAR_M = 15 -- metres (the label's unit): further away the marker hides, back in range it shows again
+local FAR_M = 15 -- metres (the label's unit): further away it shows only while the bench is on screen (no edge pin)
 
 local spot: BasePart? = nil -- the bench's PromptSpot
 local zone: Instance? = nil -- the Structure zone model whose Bounds hold the bench (attr Open)
 local used = false -- opened the bench this session
-local openedRound: number? = nil
 
 -- screen-space, tracked by hand: AlwaysOnTop billboards can draw nothing (vault/studio-mcp.md, World/LastZombie)
 local gui = new("ScreenGui", {
@@ -83,10 +82,6 @@ local function inside(p: Vector3, b: BasePart): boolean
 	return math.abs(l.X) <= h.X and math.abs(l.Y) <= h.Y and math.abs(l.Z) <= h.Z
 end
 
-local function round(): number
-	return workspace:GetAttribute("Round") or 0
-end
-
 local function isOpen(): boolean
 	return zone ~= nil and zone:GetAttribute("Open") == true
 end
@@ -94,7 +89,6 @@ end
 local function hook(z: Instance)
 	z:GetAttributeChangedSignal("Open"):Connect(function()
 		if z:GetAttribute("Open") == true then
-			openedRound = round()
 			if not used then
 				task.delay(1.2, function() -- after the door's own sound
 					VaultBanner.show({
@@ -106,8 +100,6 @@ local function hook(z: Instance)
 					})
 				end)
 			end
-		else
-			openedRound = nil -- the map reset for a new match
 		end
 	end)
 end
@@ -138,9 +130,6 @@ local function find(): boolean
 	end
 	if zone then
 		hook(zone)
-		if isOpen() then
-			openedRound = round() -- joined with the zone already open
-		end
 	end
 	return zone ~= nil
 end
@@ -153,9 +142,6 @@ local function wanted(): boolean
 	if used or not spot or not spot.Parent or not isOpen() then
 		return false
 	end
-	if openedRound and round() >= openedRound + ROUNDS then
-		return false
-	end
 	if player:GetAttribute("InMenu") or player:GetAttribute("CamOverride") or player:GetAttribute("Downed") then
 		return false
 	end
@@ -165,8 +151,7 @@ local function wanted(): boolean
 	if not (h and root and h.Health > 0) then
 		return false
 	end
-	local d = (root.Position - spot.Position).Magnitude
-	return d > NEAR and (root.Position - top()).Magnitude * STUD_M <= FAR_M
+	return (root.Position - spot.Position).Magnitude > NEAR
 end
 
 function GunsmithGuide.start()
@@ -201,7 +186,12 @@ function GunsmithGuide.start()
 			holder.Position = UDim2.fromOffset(x, y + math.sin(os.clock() * 4) * 4) -- slow bob
 			return
 		end
-		-- off-screen: pin to the edge on the line from the centre, the chevron pointing out at it
+		-- off-screen: pin to the edge on the line from the centre, the chevron pointing out at it (only near the bench:
+		-- map-wide an edge marker nags, user 2026-12-11)
+		if (root.Position - top).Magnitude * STUD_M > FAR_M then
+			gui.Enabled = false
+			return
+		end
 		if p.Z < 0 then
 			x, y = vp.X - x, vp.Y - y
 		end

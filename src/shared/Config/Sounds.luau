@@ -178,7 +178,13 @@ return {
 	FleshHit2 = { Id = 9113511790, Volume = 0.5, Pitch = 0.8, Vary = 0.1 },
 	BodyThud = { Id = 9113511790, Volume = 0.7, Pitch = 0.55, Vary = 0.06 },
 	-- boss + tier zombies (PSE / APM, see assets/ids.md)
-	BossRoar = { Id = 9113980319, Volume = 1, Pitch = 0.8, Vary = 0.04 },
+	BossRoar = { Id = 9113980319, Volume = 1, Pitch = 0.8, Vary = 0.04 }, -- (the player's scream + any boss without its own)
+	-- Map 1 boss roars, one each (user 2026-12-13 "Yes, Map 1 too": no two bosses on either map share a roar; intro +
+	-- enrage via Config/Boss RoarSfx). Envelopes measured in Play (PlaybackLoudness every 0.1 s): each one sustained block.
+	BehemothRoar = { Id = 9113627538, Volume = 1, Pitch = 0.6, Vary = 0.03 }, -- Bull Bellows 5 slowed further: a huge low bellow, 0.3-2.3 s flat
+	BoulderRoar = { Id = 9118185409, StartAt = 0.25, Length = 2.6, Volume = 0.85, Pitch = 0.8, Vary = 0.03 }, -- Ripping Growl 5: deep guttural with cracking, gritty rips (rock grinding in the chest)
+	SwellRoar = { Id = 9113415557, StartAt = 0.25, Volume = 1, Pitch = 0.7, Vary = 0.03 }, -- Belch Processed Deep Growling Burp 12: a wet, bloated gurgle-roar
+	HollowRoar = { Id = 9116304001, StartAt = 0.2, Volume = 1, Pitch = 0.8, Vary = 0.03 }, -- Lion Roar Tired 1 (pitched down, distant, muffled): a hollow call; her scream stays HollowScream
 	-- player abilities (user 2026-12-01 round 2): the dash = a thin breathy air burst on top of a fast rush of air and a
 	-- cloth whump underneath (a wind-dash feel of our own); the scream = a human yell over the roar, pitched up and quiet
 	DashHiss = { Ids = { 9116428382, 9116428000, 9116428910 }, Volume = 0.55, Pitch = 1.12, Vary = 0.03, VolVary = 0.06, Length = 0.55 },

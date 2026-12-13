@@ -68,10 +68,10 @@ Boss.Drop = "Legendary" -- guaranteed boost rarity on kill (plus a power-up)
 -- after it fell, so it read as round 5 again. The Hollow now IS the round-20 boss.
 Boss.Order = { "Behemoth", "Boulder", "Bloat", "Abom" } -- by tier (round / 5); past the list: the last entry
 Boss.Kinds = {
-	Behemoth = {},
+	Behemoth = { RoarSfx = "BehemothRoar" }, -- (each boss its own roar, Config/Sounds; BossRoar = the player's scream)
 	-- round 10: a brute grown into a rock crust. Very tough, slow, and it charges you down (the charge was kept for this)
 	Boulder = {
-		Titles = { "THE BOULDER" }, HealthMult = 1.8, Scale = 1.15,
+		Titles = { "THE BOULDER" }, HealthMult = 1.8, Scale = 1.15, RoarSfx = "BoulderRoar",
 		-- rock grinding under each step; near him the screen shakes and dust sifts down (Weather quake)
 		Step = { Sound = "BossStepBoulder", Layer = "BossStepRock", Kick = 1.5, Dust = 7 }, Weather = "quake",
 		Speed = { Walk = 7, Run = 11 }, RunFrom = 26,
@@ -86,7 +86,7 @@ Boss.Kinds = {
 	-- 2026-11-26 (user): too accurate + too tough. Slower glob (dodgeable), weak lead, a range-scaled miss, a tighter direct
 	-- hit; health x1.0 -> x0.75
 	Bloat = {
-		Titles = { "THE SWELL" }, HealthMult = 0.75, Scale = 1.2,
+		Titles = { "THE SWELL" }, HealthMult = 0.75, Scale = 1.2, RoarSfx = "SwellRoar",
 		-- a wet slap on each heavy step; a thin acid rain while it lives
 		Step = { Sound = "BossStepSwell", Layer = "BossStepWet", Kick = 1.2, Dust = 3 }, Weather = "acid",
 		Speed = { Walk = 6, Run = 9 }, RunFrom = 30,
@@ -100,7 +100,7 @@ Boss.Kinds = {
 	-- acid: raises a ring of skeletons round itself and roars (damage + slow + a screen hit on whoever it reaches).
 	-- Health 0.9 -> 0.8: the skeletons soak fire meanwhile.
 	Abom = {
-		Titles = { "THE HOLLOW" }, HealthMult = 0.8, Scale = 1.1,
+		Titles = { "THE HOLLOW" }, HealthMult = 0.8, Scale = 1.1, RoarSfx = "HollowRoar",
 		-- quicker, harder steps with a gritty crack; purple moon, lightning and red rain while it lives
 		Step = { Sound = "BossStepHollow", Layer = "BossStepBone", Kick = 0.8, Dust = 3 }, Weather = "blood",
 		Speed = { Walk = 13, Run = 21 }, RunFrom = 10,

@@ -53,3 +53,24 @@ Screenshot one part on 2 guns (side + first person) for the user's OK BEFORE bui
 - Build at runtime from the kit (Modules/VaultCellModel): Body parts in the model, each moving group a child Model
   with WorldPivot on its marker, markers -> attrs `M_<name>`; detail parts no collide/query + one invisible Collider.
 - Materials: SmoothPlastic + cool steel colours (Metal reads cream under amber), never Glass on see-through parts.
+
+## Boss + zombie models (custom-proportion rigs; Map 2 asylum set is the worked example)
+- Research first (user: "remember how we research"): web refs (DBD killers, Outlast, Silent Hill, RE, real history) ->
+  `assets/design/<Set>/research.md`: per model 3-5 read-at-a-glance shapes, silhouette, signature detail, how it reads at
+  40 studs in the dark, what is borrowed + the original twist. Never a copy.
+- Shared base in the project: `asylum-base.js` (PAL + tools/rig/eyes/lit/seam/xf/bar/arc, new slots) + the old kits as
+  `ref-*.js` (the quality bar) + a viewer (`asylum.html`: Lineup beside the Behemoth, Front, 3/4, 40 studs, No coat).
+  Upload them with `.../OmeletteService/WriteFiles` (base64). Each model's kit imports the base.
+- Brief per model (`brief-<model>.md`): D box per body part, extra groups, markers, the `Core` (ONE glowing part in
+  UpperTorso = the boss weak spot, zone Weak; a `CoreSac` behind), glow discipline (core + 2-4 echoes, never red),
+  details >= 0.06, part budget, "check renders, then write the file now". One model per message.
+- Rig names end in `Boss` / `Zombie` (kit_to_parts gives them `at` + bounds). Extra top-level groups (Gurney, IVStand,
+  KeyRing, KeyClub) become invisible no-query boxes joined by a Motor6D named after the group to `PROP_PARENT[group]`
+  (default the root); kit markers become Attachments; `LAYERS` tags removable parts (Warden: attr Layer = "Coat").
+- Page helpers: a local CORS server (`python -I tools/design/cors_server.py <up> <pull>`, port 8765: GET /<file>, POST /save/<file>) works from the
+  claude.ai page in the built-in browser: fetch briefs from it into the prompt (`document.execCommand('insertText')`),
+  POST kits back, and a 20 s status reporter (kit files + chat tail + idle) so a background waiter (`tools/design/design_wait.py <pull>/status.json`) wakes you.
+- Convert: `sh tools/design/asylum_kit.sh` (all Map 2 kits -> src/server/Build/AsylumKit.luau; tools/design needs `npm ci` once per worktree).
+- Check (one capture per model): in Edit, clone the Build folder, `require(clone.BuildModels).preview("<Name>", cf)`,
+  capture front + 3/4 LIT (save Lighting, set ClockTime 14 / Brightness 2 / Ambient+OutdoorAmbient 140 / Exposure 0, restore exactly after;
+  night captures are too dark to judge), model ~60% of frame, destroy the model. Use the Studio the lead names (TestLock).

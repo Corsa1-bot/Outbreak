@@ -12,6 +12,7 @@
 - A 2nd Claude account can run a Claude Design project in parallel.
 
 - Custom-proportion zombies (2026-11-21): kit_to_parts emits each body group's A-pose `at`; `BuildModels.buildCustom` builds parts where the design put them + world-aligned Motor6Ds at the seams (no stretch onto a stock R15). `GROW` scales a group (boss head x1.3), `REV` forces a rebuild. Pull a kit via the project's `OmeletteService/GetFile` (POST JSON {projectId, path} -> base64 `content`); fetch to localhost is CSP-blocked; text goes into the prompt with `document.execCommand('insertText')`.
+- Claude Design page bridge (2026-12-13): fetch/POST to a 127.0.0.1 CORS server DOES work from the claude.ai page in the built-in browser (tools/design/cors_server.py); upload shared files with OmeletteService/WriteFiles; busy = no `Send` button. Standalone Claude Design closes 2026-12-14: the user must move the project to Claude.
 - Kit2 reviewer lessons: Neon on every boil/drip reads AI -> glow only the focal ones; Glass visor renders pale -> dark SmoothPlastic + Reflectance; no shadows on parts < 0.4.
 
 ## VFX (new rules + method: vault/lessons/vfx.md, skill dawn-vfx)

@@ -1,0 +1,35 @@
+NEW JOB (unrelated to the gun dressing): Map 2 BOSS MODELS for Outbreak. Map 2 is Blackwell Asylum, an abandoned 1940s psychiatric hospital at night with the power out (tight corridors, 14-stud ceilings, 6-wide double doors). Four bosses + four zombie types, ONE model per message. This message: boss 1, THE ORDERLY. Build it now.
+
+Files already in the project (read them first):
+- `asylum-base.js`: PAL (with new asylum slots: Canvas, CanvasDirty, Gown, Scrubs, Bandage, Rubber, Coat, Brass, Chrome, Rust, Scar, Stitch + glows ECT / Serum / Toxin / KeyCore / Lamp), tools(), rig(), eyes(), lit(), seam(), N(), xf(), bar(), arc(), BEHEMOTH_D. Import from it; do not copy it.
+- `ref-bosses-kit.js` (Map 1 bosses THE BOULDER / THE SWELL / THE HOLLOW) and `ref-zombies2-kit.js` (the Map 1 BEHEMOTH = `Boss`): this is the quality bar and the code style. Map 2 bosses must be MORE dramatic: bigger silhouettes, on-theme props, wear, layered detail.
+- `asylum.html`: the viewer I made. It loads `asylum-orderly-kit.js` for `OrderlyBoss`, with views Lineup (beside the Behemoth + a Feral), Turntable, Front, Three-quarter, Side, Back, 40 studs. Use it to check your renders.
+
+Write `asylum-orderly-kit.js`: `import { ... } from './asylum-base.js';` then `function OrderlyBoss(THREE) {...}` and `export const KIT = { OrderlyBoss };`
+
+FORMAT RULES (our converter turns every mesh into a Roblox Part):
+- BoxGeometry, CylinderGeometry (equal radii), SphereGeometry ONLY, through T.B / T.C / T.S. No CSG, no textures, no other geometry. Materials only via PAL slots; per-model colour overrides via tools(THREE, {Slot: 0xhex}); glows only through lit().
+- 1 unit = 1 stud, Y up, forward = -Z, feet at y 0. Use rig(T, 'OrderlyBoss', D): the 15 R15 body-part groups (Head, UpperTorso, LowerTorso, Left/Right UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot), contents LOCAL to each group, filling roughly that part's D box (a group's bounds become its hitbox: keep loose bits short). Animations rotate these groups at their seams, so nothing may bridge two groups.
+- ONE extra top-level group is allowed for this boss: `Gurney` (a THREE.Group added to the rig's root, meshes in ROOT space). It is welded to his root in game, so it moves with him.
+- Markers = empty Object3Ds (T.X) inside a group: `GurneyHandleL`, `GurneyHandleR` (where his hands grip the push bar), `GurneyRam` (front centre of the bumper), `ElectrodeL`, `ElectrodeR` (temple electrodes, for spark FX).
+- The weak spot: ONE sphere named exactly `Core` in UpperTorso, glowing slot `ECT`, front of the chest, radius ~0.5, clearly visible from the front and not covered by the gurney (the gurney is low; the core is at chest height ~8 studs). Put a dark `CoreSac`/socket behind it like the ref bosses.
+- Glow discipline: glow only the Core, the two temple electrodes, 3-5 small ECT indicator tubes on the battery box and 1-2 thin cable highlights. Everything else matte. NO red anywhere that could read as blood (grime is brown/yellow-grey: Rust, CanvasDirty), no gore.
+- Parts with any dimension under 0.06 vanish in game: keep details >= 0.06 thick.
+- ~200-280 meshes total (gurney ~50-70 of them).
+
+THE ORDERLY (round 5). Read-at-a-glance shapes: (1) a heavy steel hospital gurney pushed in front of him as a battering ram, (2) a hunched mountain of shoulders behind it with a small head thrust forward, (3) forearms as thick as legs wrapped in leather restraint straps, (4) an ECT battery box strapped to his chest = the glowing cyan core, wired by cables to electrodes on his temples. Story: an attendant kept docile with an ECT rig; the shocks now drive his charges down the corridors.
+
+D (≈12 studs tall with the hump, wider than the Behemoth):
+head [1.9,1.9,2.0], ut [6.4,3.8,4.0], lt [3.4,1.1,2.6], ua [2.2,3.0,2.2], la [2.4,3.2,2.4], hand [2.4,1.6,2.2], ul [1.6,2.2,1.6], ll [1.5,2.4,1.5], foot [1.9,0.7,2.6], legX 1.3, armA 0.14, neck -0.7, headZ -1.2
+
+Look, part by part:
+- Head: small for the body, bald, pale grey-pink sickly skin (override Skin ~0x8d8378, SkinDark ~0x5e5550), heavy brow, deep-set small eyes (Eye glow subtle, pale cyan-white), lower face covered by a leather restraint MUZZLE (Leather plates + Brass buckles + straps round the back of the head), an ECT electrode headband (dark rubber band round the skull, two round steel electrode pads on the temples with ECT glow centres), stitched scar over the scalp (Stitch), cauliflower ear, thick neck folds.
+- UpperTorso: huge hunched back with a hump of muscle rising ABOVE the head line (the silhouette is a mountain), a stained off-white attendant's tunic (Scrubs / CanvasDirty: side-buttoned high collar like a 1940s attendant jacket, buttons on the right of the chest, a torn pocket, grime patches, a rip across the back showing skin), the tunic straining (seams split at the shoulders). The ECT BATTERY BOX strapped on the chest: SteelDark case with Polymer (bakelite) dials, 2 brass terminals, 3-5 small cyan indicator tubes, leather harness straps over both shoulders and round the back with brass buckles, the Core set in a round porthole/cage in the box's face. Thick rubber cables (Rubber) from the box up over the shoulders to the headband (only the parts on the torso here; keep head parts in Head).
+- LowerTorso: no keys (keys belong to the Warden boss). A wide leather work belt with a hanging coil of restraint strap and a brass whistle on a chain; dark grey trousers (ClothDark).
+- Arms: sleeves torn off at the elbow (ragged cloth edge plates), massive forearms (Skin) wrapped in 3-4 leather restraint straps each with brass buckles and loose strap ends hanging short, swollen veins as thin dark plates, huge hands with thick fingers (separate finger boxes), knuckles taped (Bandage strips).
+- Legs: thick, trousers with patched knees, heavy black hospital work boots (Rubber/Leather) with steel toe caps, one boot's laces undone.
+- GURNEY (group `Gurney`, root space): a 1940s steel hospital gurney/stretcher trolley, human-scale (it should look small next to him): about 3.4 wide x 7.5 long, mattress top at y ~3.6, push bar at his end (z ~-2.6, y ~4.4, where his hands would be when pushing), the far end at z ~-10. Steel tube frame (Chrome, with Rust patches), four big castor wheels (~0.9 dia, Rubber tyres, Chrome forks), cross braces, a lower shelf, a thin stained mattress (CanvasDirty) with a crumpled sheet hanging over one side, 3 leather restraint straps across it with brass buckles (two hanging loose down the sides), a bent side rail, and a heavy steel BUMPER/RAM bolted to the front (thick plate + two diagonal braces + rivets, dented). A clipboard hanging off the push bar.
+
+Pose: A-pose as rig() gives (the game animates him); keep his weight forward (head thrust forward, hump high).
+
+Then: open asylum.html (OrderlyBoss) and check Lineup, Front, Three-quarter and 40 studs. He must read as a distinct shape next to the Behemoth: taller, wider, the gurney leading, the cyan core + electrodes the only lights. Fix what the renders show, then stop and tell me the part count and the final height. Keep planning short and write the file now.

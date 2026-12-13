@@ -21,7 +21,7 @@ end
 -- 512 RGBA cards (tools/look/make_look_textures.py lk_stains), white so Decal.Color3 tints them
 M.IMAGES = {
 	tide = 75680539006186, damp = 112587427757691, mould = 139299087972365, soot = 80410532247285, rust = 118912228813602,
-	scuff = 128250684808010, fade = 129881008471842, splash = 99794584734421, -- 8 x 512 RGBA ~ 8 MB raw, ~2 MB BC3 w/ mips
+	scuff = 128250684808010, fade = 129881008471842, splash = 99794584734421, -- 8 x 512 RGBA: ~2.8 MB GPU (BC3 + mips)
 }
 M.BLOOD = { splat = 123329288563384, pool = 113257650686403, drag = 94064921820824 } -- Last Stop's (shared ids)
 M.CAP = { Blackwell = 180, LastStop = 70 }
@@ -44,14 +44,14 @@ local DUSTY = { brown = Color3.fromRGB(112, 98, 80), green = Color3.fromRGB(100,
 
 -- per type: width / height ranges (sq = square), rotate about the normal?, tints, transparency range
 local TYPES: { [string]: { any } } = {
-	tide = { { 2, 4.5 }, nil, true, { "brown", "green" }, { 0.35, 0.6 } },
-	damp = { { 1.4, 3 }, { 3, 6 }, false, { "brown", "green" }, { 0.2, 0.5 } },
-	mould = { { 1.5, 4 }, nil, true, { "green", "brown" }, { 0.15, 0.45 } },
-	soot = { { 1.8, 3.2 }, { 2.5, 4.5 }, false, { "soot" }, { 0.2, 0.5 } },
-	rust = { { 0.6, 1.3 }, { 1.5, 3.2 }, false, { "rust" }, { 0.15, 0.4 } },
-	scuff = { { 2, 5 }, { 0.6, 1.3 }, false, { "soot", "brown" }, { 0.3, 0.6 } },
-	fade = { { 5, 9 }, nil, true, { "brown" }, { 0.6, 0.8 } },
-	splash = { { 1.2, 2.6 }, nil, true, { "brown", "soot" }, { 0.25, 0.55 } },
+	tide = { { 2, 4.5 }, nil, true, { "brown", "green" }, { 0.2, 0.4 } },
+	damp = { { 1.4, 3 }, { 3, 6 }, false, { "brown", "green" }, { 0, 0.25 } },
+	mould = { { 1.5, 4 }, nil, true, { "green", "brown" }, { 0, 0.2 } },
+	soot = { { 1.8, 3.2 }, { 2.5, 4.5 }, false, { "soot" }, { 0, 0.25 } },
+	rust = { { 0.6, 1.3 }, { 1.5, 3.2 }, false, { "rust" }, { 0, 0.2 } },
+	scuff = { { 2, 5 }, { 0.6, 1.3 }, false, { "soot", "brown" }, { 0.1, 0.35 } },
+	fade = { { 5, 9 }, nil, true, { "brown" }, { 0.3, 0.5 } },
+	splash = { { 1.2, 2.6 }, nil, true, { "brown", "soot" }, { 0.05, 0.3 } },
 }
 
 local WALL_MATS = { [Enum.Material.Plaster] = true, [Enum.Material.Concrete] = true, [Enum.Material.Brick] = true,
@@ -374,7 +374,7 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 		local n = cf.LookVector
 		for _, o in { Vector3.zero, Vector3.new(w * 0.4, h * 0.4, 0), Vector3.new(-w * 0.4, h * 0.4, 0), Vector3.new(w * 0.4, -h * 0.4, 0),
 			Vector3.new(-w * 0.4, -h * 0.4, 0) } do
-			if blocked(cf:PointToWorldSpace(o) - n * 0.02, n, 1.2) then return false end
+			if blocked(cf:PointToWorldSpace(o) - n * 0.02, n, 3) then return false end -- 3: kit walls are up to 2 thick
 		end
 		return true
 	end
@@ -476,7 +476,7 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 	-- area-weighted random wall points
 	local cap = M.CAP[map] or 100
 	if total > 0 then
-		for i = 1, cap * 15 do
+		for i = 1, cap * 25 do
 			if i % 400 == 0 then task.wait() end
 			local r = rng:NextNumber() * total
 			local lo, hi = 1, #cum

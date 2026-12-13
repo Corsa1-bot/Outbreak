@@ -42,3 +42,10 @@ weapon." Code: `Build/BlackwellSecret` (build, called from BuildBlackwell after 
 ## Dev
 - Workspace attr `DevEgg` = tape1 | tape2 | tape3 | solve | reset | weapon (Studio only; result in DevEggResult).
 - Rebuild the room alone in Edit: `require(game.ServerScriptService.Server.Build.BlackwellSecret).apply(workspace.Map.Level1.Structure.Blackwell)`.
+
+## Tested (Studio Play, 2026-12-13)
+- apply() alone in Edit: door found, recorders on Desk_s31 (suite, y 3.07) and InstrTrolley_s8 (morgue, y -14.34).
+- tape2 first -> static, step 0; tape1 -> plays; solve -> room open (bookcase slid, pedestal + gun, chalk); weapon -> taken, equipped.
+- Dart at a ring 10 out (outside the r9 splash): SedateLast 3, sleepers SleepUntil +5, Brittle 1.5, Root C0 y -1.00 -> -1.45 (prone);
+  all stood and chased again after 5 s. Inside r9 walkers just die (500 splash): sleep shows at the edge, in the cloud, on tough rounds.
+- Not tested: viewmodel hold/reload look, sounds/tape audio in Play, the cutscene frame, banner, boss slow, Match reset, third person.

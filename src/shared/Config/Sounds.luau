@@ -459,4 +459,59 @@ return {
 	ThumperSeat = { Id = 124995752868922, Volume = 0.6, Pitch = 1, Vary = 0.03 },
 	ThumperClose = { Id = 106950824016777, Volume = 0.75, Pitch = 1, Vary = 0.03, VolVary = 0.06 },
 	ThumperSlap = { Id = 112475469215131, Volume = 0.4, Pitch = 1, Vary = 0.04 },
+	-- Map 2 bosses (2026-12-13, lead/boss-fx; assets/design/Map2Bosses/abilities.md): one sound family per boss, PSE via
+	-- tools/fx/sfx.py (+ APM / DistroKid beds). Envelopes: the check list in that doc.
+	-- THE ORDERLY: boots, a mumbling giant's breath, the gurney (rolling loop, squeal on the wind-up, roll-by on the ram,
+	-- a metal crash into the wall, a skid when he misses)
+	OrderlyStep = { Id = 9116478399, Volume = 0.7, Pitch = 0.8, Vary = 0.03 },
+	OrderlyBreath = { Id = 9114628321, Volume = 0.45, Pitch = 0.78, Vary = 0.03, Near = 8, Far = 70 }, -- Goliath Vocal 17 (mumbling, throaty)
+	GurneyRoll = { Id = 9114736031, Volume = 0.35, Pitch = 0.9, Near = 8, Far = 70 }, -- Gurney Rolling 2 (wheel ticks, rattle): his walk
+	GurneyRush = { Id = 9114735397, Volume = 0.9, Pitch = 0.95, Near = 12, Far = 140 }, -- Gurney Roll Bys 4: the ram
+	GurneySqueal = { Id = 9120658690, Volume = 0.55, Pitch = 0.9, Length = 1.5, Near = 10, Far = 110 }, -- Old Squeaky Wheel 1
+	GurneyBump = { Ids = { 9114730452, 9114730301, 9114730174 }, Volume = 0.6, Pitch = 1, Vary = 0.04, Near = 8, Far = 90 },
+	OrderlyCrash = { Ids = { 9116546593, 9116546358 }, Volume = 1, Pitch = 0.92, Vary = 0.03, Near = 16, Far = 220 }, -- Metal Crash 4/3 (huge, hollow)
+	OrderlyWallHit = { Id = 9113525391, Volume = 0.8, Pitch = 0.7, Vary = 0.03, Near = 12, Far = 160 }, -- Body Impact 1 (big slams)
+	OrderlySkid = { Id = 9113722961, Volume = 0.6, Pitch = 0.85, Vary = 0.04, Near = 10, Far = 120 }, -- steel rim skid
+	BossMusicOrderly = { Id = 139935905572584, Volume = 0.4, Loop = true, Group = "Music" }, -- Corroded industrial drone
+	-- THE HEAD DOCTOR: whispering mutter, the syringe whip + shatter + sedative hiss, his hand bell, nurses' whispers
+	DoctorStep = { Id = 9116478399, Volume = 0.55, Pitch = 1.05, Vary = 0.03 },
+	DoctorMutter = { Id = 9114228524, Volume = 0.4, Pitch = 0.85, Near = 8, Far = 60 }, -- Eerie Whispering Demon 2 (constant)
+	SyringeThrow = { Ids = { 9114164480, 9114164254, 9114164108 }, Volume = 0.55, Pitch = 0.9, Vary = 0.04, Near = 8, Far = 80 }, -- dowel swish
+	SyringeShatter = { Ids = { 9114591862, 9114592102, 9114592252 }, Volume = 0.55, Pitch = 1.1, Vary = 0.04, Length = 1.2, Near = 8, Far = 90 },
+	SyringeHiss = { Ids = { 9117895638, 9117895522 }, Volume = 0.5, Pitch = 0.8, Vary = 0.04, Near = 8, Far = 70 }, -- Pressure Blast (airy hiss)
+	DoctorBell = { Id = 9113585009, Volume = 0.8, Pitch = 0.92, Length = 3.2, Near = 16, Far = 200 }, -- Brass Hand Bell 5 (long ring)
+	NurseRise = { Ids = { 9126213995, 9126213993 }, Volume = 0.6, Pitch = 0.9, Vary = 0.04, Near = 10, Far = 90 }, -- whisper bursts
+	SedatePulse = { Id = 9119855716, Volume = 0.35, Pitch = 0.7, Group = "UI" }, -- Synth Whomp Boomy Pulsing 2 (a slowed heartbeat)
+	BossMusicDoctor = { Id = 1837795049, Volume = 0.4, Loop = true, Group = "Music" }, -- APM Hell's Gate
+	-- THE PATIENT: clicking throat (it listens), the shriek, the power dying, the pounce
+	PatientStep = { Id = 9116478399, Volume = 0.45, Pitch = 1.2, Vary = 0.04 },
+	PatientBreath = { Id = 9125470288, Volume = 0.5, Pitch = 1.05, Near = 8, Far = 70 }, -- Creature Growls Lion (vocal cords ticking)
+	PatientShriek = { Id = 9125474518, Volume = 0.9, Pitch = 0.78, Vary = 0.03, Near = 20, Far = 260 }, -- Pterodactyl screech, low
+	PatientShriekBody = { Id = 9113985604, Volume = 0.75, Pitch = 0.82, Vary = 0.03, Near = 20, Far = 260 }, -- animals + gate creaks
+	PowerDown = { Id = 9126140300, Volume = 0.9, Pitch = 0.8, Group = "UI" }, -- Tube Suck low whoosh, metallic burst: the map dies
+	PowerBreaker = { Ids = { 9119717286, 9119717074 }, Volume = 0.6, Pitch = 0.85, Vary = 0.04, Group = "UI" },
+	PatientLock = { Id = 9125470288, Volume = 0.8, Pitch = 1.3, Length = 0.7, Near = 10, Far = 120 }, -- it heard you
+	PatientPounce = { Id = 9116302323, Volume = 0.85, Pitch = 1.25, Vary = 0.04, Near = 14, Far = 160 }, -- Lion Roar short blast
+	HuntedPulse = { Id = 9119855716, Volume = 0.45, Pitch = 1.1, Group = "UI" },
+	BossMusicPatient = { Id = 1837805876, Volume = 0.45, Loop = true, Group = "Music" }, -- APM Music Box Of Death
+	-- THE WARDEN: heavy boots + keys on every step, the gate track screech + slam, the asylum klaxon, his roar, the coat rip
+	WardenStep = { Id = 9114036511, Volume = 0.8, Pitch = 0.7, Vary = 0.03 }, -- Deep Impacts 7
+	WardenKeys = { Ids = { 9113849492, 9113849445 }, Volume = 0.3, Pitch = 0.9, Vary = 0.05, Length = 0.6 },
+	WardenKeysRaise = { Id = 9113849375, Volume = 0.7, Pitch = 0.85, Length = 1.6, Near = 12, Far = 120 },
+	GateTrack = { Ids = { 9116816549, 9116816810 }, Volume = 0.5, Pitch = 0.7, Vary = 0.04, Near = 14, Far = 150 }, -- pipe dragged on concrete
+	GateSlam = { Ids = { 9116632772, 9116632786 }, Volume = 1, Pitch = 0.85, Vary = 0.04, Near = 18, Far = 240 }, -- Metal Gate Slam (double, heavy)
+	GateEcho = { Id = 9114225758, Volume = 0.6, Pitch = 0.8, Near = 20, Far = 260 }, -- Echoing Metal Bang (very reverberant)
+	GateLift = { Id = 9114885622, Volume = 0.6, Pitch = 0.8, Vary = 0.04, Near = 12, Far = 140 }, -- Jail Cell Door 13
+	CellBurst = { Id = 9114885122, Volume = 0.7, Pitch = 0.9, Vary = 0.04, Length = 2, Near = 12, Far = 150 }, -- Jail Cell Door 3
+	WardenKlaxon = { Id = 9119662649, Volume = 0.7, Pitch = 0.95, Length = 2.6, Near = 30, Far = 400 }, -- Submarine Alarm Klaxon 3
+	WardenRoar = { Id = 9116296503, Volume = 1, Pitch = 0.72, Vary = 0.03, Near = 24, Far = 320 }, -- Lion Roar CU 7 (deep bellows)
+	CoatRip = { Ids = { 9113835659, 9113825333 }, Volume = 0.9, Pitch = 0.8, Vary = 0.04, Near = 12, Far = 120 },
+	BossMusicWarden = { Id = 1837795171, Volume = 0.45, Loop = true, Group = "Music" }, -- APM Skin Crawler
+	-- THE HOLLOW's scream v2 (2026-12-13, user: "scream needs work"; never a human yell): a backwards wind suck into the
+	-- breath, the animals + gate-creak roar low, a screech high, a tonal boom for the shockwave, grit off the ceiling
+	HollowInhale = { Id = 9120768151, Volume = 0.8, Pitch = 0.8, Near = 16, Far = 200 }, -- Wind Suck Backward build-up
+	HollowScream = { Id = 9113985604, Volume = 1, Pitch = 0.66, Vary = 0.02, Near = 24, Far = 320 },
+	HollowShriek = { Id = 9125474863, Volume = 0.55, Pitch = 0.52, Vary = 0.02, Near = 24, Far = 300 },
+	HollowBlast = { Id = 9126102254, Volume = 0.9, Pitch = 0.85, Length = 3.5, Near = 24, Far = 320 }, -- Time Warp boom, tonal tail
+	CeilingGrit = { Id = 9118760395, Volume = 0.45, Pitch = 0.9, Vary = 0.05, Length = 2.5, Near = 10, Far = 90 }, -- Rust Crumbles
 }

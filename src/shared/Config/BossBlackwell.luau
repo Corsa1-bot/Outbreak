@@ -1,0 +1,104 @@
+-- Map 2 (Blackwell Asylum) bosses, one per 5 rounds: THE ORDERLY (5), THE HEAD DOCTOR (10), THE PATIENT (15), THE WARDEN
+-- (20). Config/Boss merges these into Boss.Kinds and picks them by Level1 attr Map (Boss.MapOrder). Design + timelines:
+-- assets/design/Map2Bosses/abilities.md. Server logic: Zombie/Bosses/<Module>; client VFX: Boss/<Module>.
+--   ModelKey = the BuildModels key of the real model (Models.Zombies.<key>, the boss-models agent). Until it lands the
+--   boss wears Stand (an existing boss model: Models.Zombies.Boss<Stand>, or the Behemoth rig for "Behemoth"): a model
+--   swap needs no change here. Groups the real model may carry (Gurney / Coat / Keyring) are driven when present and
+--   built or skipped in code when not.
+-- Health: Map 1's formula (Config/Boss.Health) x HealthMult. Map 2 bosses are tougher than Map 1's at the same tier
+-- (Behemoth x1, Boulder x1.8 but slow, Swell x0.75, Hollow x0.8); the Warden is the hardest of all.
+local K = {}
+
+-- ROUND 5: a brute pushing a gurney. Rams it down corridors (the lane shows where); a wall at the end crumples him into a
+-- daze (your opening). Dodge into a side room. Enraged: he backs off the wall and rams once more.
+K.Orderly = {
+	Module = "Orderly", ModelKey = "OrderlyBoss", Stand = "Boulder",
+	Titles = { "THE ORDERLY" }, HealthMult = 1.3, Scale = 1.1,
+	Light = Color3.fromRGB(255, 196, 120),
+	Step = { Sound = "OrderlyStep", Layer = "BossStepBody", Kick = 1.2, Dust = 3 }, Weather = "none",
+	Music = "BossMusicOrderly", Growl = "OrderlyBreath",
+	Speed = { Walk = 8, Run = 13 }, RunFrom = 22,
+	Charge = { On = false }, -- his ram is the Orderly module's own (corridor lane, gurney, wall crash)
+	-- WindUp: he crouches behind the gurney and the wheels squeal; he tracks you for Commit x WindUp, then the lane is
+	-- fixed. Speed / Time: the run; Turn: deg/s he can still steer. Stagger: run down = crawling pace + extra damage.
+	Ram = { Every = 7, EnragedEvery = 4.5, First = 3, Min = 14, Max = 75, WindUp = 1.35, Commit = 0.55, Speed = 40, Time = 2.4,
+		Turn = 20, Damage = 55, Width = 4.6, Stun = 2.6, Rebound = 0.9,
+		Stagger = { Time = 2.4, Slow = 0.3, DamageMult = 1.4 } },
+	Slam = { Every = 10, EnragedEvery = 7 },
+	Smash = { Damage = 75 },
+}
+
+-- ROUND 10: lobs fans of syringes (a hit or the sedative cloud they burst into slows you, stacking up to 3 doses) and
+-- rings for his Nurses, who keep him (and the horde round them) topped up until they die. Kill the nurses first.
+K.HeadDoctor = {
+	Module = "HeadDoctor", ModelKey = "HeadDoctorBoss", Stand = "Bloat",
+	Titles = { "THE HEAD DOCTOR" }, HealthMult = 1.35, Scale = 1.05,
+	Light = Color3.fromRGB(120, 255, 200),
+	Step = { Sound = "DoctorStep", Layer = "BossStepBody", Kick = 0.8, Dust = 2 }, Weather = "none",
+	Music = "BossMusicDoctor", Growl = "DoctorMutter",
+	Speed = { Walk = 9, Run = 14 }, RunFrom = 26,
+	Circle = { From = 16, To = 32, Offset = 8, Flip = 2.2 }, -- keeps his distance: a thrower, not a brawler
+	Spit = { On = false },
+	-- Release = s into the throw pose; Count syringes in a Fan (deg) at Speed with Lob; each one shatters into a cloud
+	Syringe = { Every = 4.2, EnragedEvery = 3, First = 2, Min = 8, Max = 70, Release = 0.5, Count = 3, EnragedCount = 5, Fan = 10,
+		Speed = 48, Lob = 0.16, LeadShare = 0.45, Miss = 2.5, Damage = 14, Splash = 3.2,
+		Cloud = { Radius = 4.2, Time = 4.5 },
+		Sedate = { Time = 3.4, Slow = 0.62, PerDose = 0.1, MaxDose = 3, Power = 0.16 } },
+	-- he rings the bell (Summon pose); Nurses come out of the floor round him. Kind falls back to Fallback + a heal aura
+	-- of ours when Config/Zombies has no Nurse yet. Heal: a nurse within Range keeps the doctor at +Boss x max per s and
+	-- zombies round it at +Zombie x their max per s.
+	Nurses = { Every = 22, EnragedEvery = 15, First = 8, Count = 2, EnragedCount = 3, MaxAlive = 4, Kind = "Nurse", Fallback = "Walker",
+		Radius = { 6, 10 }, Release = 1.1, Rise = 1.3, Depth = 4,
+		Heal = { Range = 18, Boss = 0.005, Zombie = 0.06, Aura = 12 } },
+	Smash = { Anim = "Slash", Damage = 55, Range = 12, Cone = 0.2, Cooldown = 1.2, WindUp = 0.45, Length = 1.0 },
+	Slam = { Every = 12, EnragedEvery = 9 },
+}
+
+-- ROUND 15: the escaped experiment. Shrieks the power out (every light in the map dies on the clients), then hunts by
+-- SOUND: gunfire, reloads and sprinting make noise (a ring shows it), it goes for the loudest player and pounces. The lights
+-- stutter back after Time s. Its death opens Sub-Level B (Services/Progress + the warden-key agent, BossDefeated signal).
+K.Patient = {
+	Module = "Patient", ModelKey = "PatientBoss", Stand = "Abom",
+	Titles = { "THE PATIENT" }, HealthMult = 1.15, Scale = 1.05,
+	Light = Color3.fromRGB(210, 225, 255),
+	Step = { Sound = "PatientStep", Layer = "BossStepBone", Kick = 0.7, Dust = 2 }, Weather = "none",
+	Music = "BossMusicPatient", Growl = "PatientBreath",
+	Speed = { Walk = 7, Run = 15 }, RunFrom = 14,
+	Spit = { On = false }, Summon = { On = false }, Howl = { On = false },
+	Smash = { Anim = "Slash", Damage = 60, Range = 12, Cone = 0.15, Cooldown = 1.1, WindUp = 0.4, Length = 1.0 },
+	Slam = { Every = 9, EnragedEvery = 7 },
+	-- Release: the shriek before the lights go (Howl pose); Time: lights out; Hunt speeds while dark
+	Blackout = { First = 4, Every = 32, EnragedEvery = 24, Time = 16, EnragedTime = 20, Release = 1.3, Shriek = 18,
+		Hunt = { Walk = 11, Run = 21 } },
+	-- noise points per action; Decay = share lost per s; Hear = points before it notices; Switch = x louder than its prey
+	-- before it turns; Range = studs it hears across
+	Hearing = { Shot = 2.2, Reload = 4, Sprint = 1.6, Decay = 0.55, Hear = 1.2, Switch = 1.5, Range = 140, RingEvery = 0.35 },
+	-- in the dark it closes in and springs (Crouch telegraph, Air leap, Radius blast)
+	Pounce = { Every = 3.4, Min = 7, Max = 24, Crouch = 0.5, Air = 0.62, Radius = 7.5, Damage = 42 },
+}
+
+-- ROUND 20, the final boss, in Sub-Level B with the vault door in view. P1: a ring of keys; slams iron gates down to
+-- split the team (solo: shuts you in with him). P2 (Marks[1]): the asylum alarm, red lights, waves of the map's zombie
+-- types out of the cells. P3 (Marks[2]): tears off his coat, fast + savage, every ground hit makes the lights flicker.
+K.Warden = {
+	Module = "Warden", ModelKey = "WardenBoss", Stand = "Behemoth",
+	Titles = { "THE WARDEN" }, HealthMult = 1.45, Scale = 1.2,
+	Light = Color3.fromRGB(255, 150, 60),
+	Step = { Sound = "WardenStep", Layer = "WardenKeys", Kick = 1.4, Dust = 4 }, Weather = "none",
+	Music = "BossMusicWarden", Growl = "BossGrowl",
+	Speed = { Walk = 9, Run = 15 }, RunFrom = 20,
+	EnrageAt = -1, -- his phases replace the plain enrage (Marks on the bar)
+	Marks = { 0.5, 0.2 }, PhaseNames = { "", "ALARM", "UNCHAINED" },
+	-- gates: WindUp = keys raised + jangle (the drop lines show), Hold = s down, Drop = fall time (clients), Damage under it
+	Lockdown = { First = 5, Every = 17, EveryP2 = 24, EveryP3 = 0, WindUp = 1.4, Hold = 9, Drop = 0.22, Damage = 30, Width = 40,
+		Height = 14, Bar = 1.05 },
+	Alarm = { Roar = 2.6, WaveEvery = 18, Count = 4, MaxAlive = 10, Kinds = { "Straitjacket", "Nurse", "VentCrawler", "Sleeper", "Brute", "Runner", "Feral" } },
+	Unchained = { Roar = 2.2, Speed = 1.45, Flicker = 70 },
+	Slam = { Every = 7, EnragedEvery = 3.4, Damage = 50 },
+	Smash = { Damage = 85, Cooldown = 1.4 },
+}
+
+return {
+	Kinds = K,
+	Order = { "Orderly", "HeadDoctor", "Patient", "Warden" },
+}

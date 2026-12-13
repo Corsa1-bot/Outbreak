@@ -21,6 +21,30 @@ local Boss = {}
 local live = {} -- model -> { drive, growl }
 local music
 
+-- Map 2 bosses: Config Module = a sibling module (Boss/Orderly ...) with handlers for its "<Module>.<Event>" events and
+-- optional track(model, cfg) / untrack(model) / impact(e) (his Slam / Smash) / start()
+local kindModules = {}
+local function kindModule(name: string?)
+	if not name then
+		return nil
+	end
+	if kindModules[name] == nil then
+		local m = script:FindFirstChild(name)
+		local ok, mod = pcall(function()
+			return m and require(m)
+		end)
+		if not ok then
+			warn("[Boss] " .. name .. ": " .. tostring(mod))
+		end
+		kindModules[name] = ok and mod or false
+	end
+	return kindModules[name] or nil
+end
+local function moduleOf(model)
+	local kind = typeof(model) == "Instance" and model:GetAttribute("BossKind")
+	return kind and kindModule(BossConfig.kind(kind).Module)
+end
+
 local stepDust = Fx.emitter({
 	Color = ColorSequence.new(Color3.fromRGB(104, 98, 88)),
 	LightInfluence = 1,
@@ -37,11 +61,11 @@ local function cameraDistance(pos: Vector3): number
 	return (workspace.CurrentCamera.CFrame.Position - pos).Magnitude
 end
 
-local function startMusic()
+local function startMusic(name: string?)
 	if music then
 		return
 	end
-	music = Sfx.loop("BossMusic")
+	music = Sfx.loop(name or "BossMusic") or Sfx.loop("BossMusic")
 	if music then
 		local full = music.Volume
 		music.Volume = 0
@@ -98,10 +122,14 @@ local function track(model: Model)
 	end, ZombieSmooth.bossTurn)
 	Weather.start(cfg.Weather, model)
 	if head then
-		entry.growl = Sfx.loop("BossGrowl", head)
+		entry.growl = Sfx.loop(cfg.Growl or "BossGrowl", head)
 	end
 	Bars.track(model)
-	startMusic()
+	startMusic(cfg.Music)
+	local mod = kindModule(cfg.Module)
+	if mod and mod.track then
+		task.spawn(mod.track, model, cfg)
+	end
 	-- rage: the core and eyes burn hotter, the music pushes
 	model:GetAttributeChangedSignal("Rage"):Connect(function()
 		local core = model:FindFirstChild("CoreLight", true)
@@ -119,6 +147,10 @@ local function untrack(model)
 	live[model] = nil
 	if entry then
 		Weather.stop(model)
+		local mod = moduleOf(model)
+		if mod and mod.untrack then
+			mod.untrack(model)
+		end
 	end
 	if entry and entry.growl then
 		entry.growl:Destroy()
@@ -143,6 +175,23 @@ end
 Net.on("Boss", function(e)
 	if type(e) ~= "table" then
 		return
+	end
+	local modName, fn = type(e.kind) == "string" and e.kind:match("^(%a+)%.(%a+)$")
+	if modName then
+		local mod = kindModule(modName)
+		if mod and type(mod[fn]) == "function" then
+			local ok, err = pcall(mod[fn], e)
+			if not ok then
+				warn("[Boss] " .. e.kind .. ": " .. tostring(err))
+			end
+		end
+		return
+	end
+	if (e.kind == "Slam" or e.kind == "Smash") and typeof(e.boss) == "Instance" then
+		local mod = moduleOf(e.boss)
+		if mod and mod.impact then
+			task.spawn(mod.impact, e)
+		end
 	end
 	if e.kind == "Intro" and typeof(e.boss) == "Instance" then
 		task.spawn(track, e.boss)
@@ -178,6 +227,10 @@ Net.on("Boss", function(e)
 		end
 		Bars.defeated()
 		stopMusic()
+		local mod = moduleOf(e.boss)
+		if mod and mod.dead then
+			task.spawn(mod.dead, e)
+		end
 		if typeof(e.boss) == "Instance" then
 			Weather.stop(e.boss)
 		end
@@ -188,7 +241,7 @@ Net.on("Boss", function(e)
 	elseif e.kind == "Summon" and type(e.spots) == "table" then
 		Necro.summon(e.spots, e.rise or 1.4)
 	elseif e.kind == "HowlWarn" and typeof(e.boss) == "Instance" then
-		Necro.howlWarn(e.boss, e.at or workspace:GetServerTimeNow() + 0.7)
+		Necro.howlWarn(e.boss, e.at or workspace:GetServerTimeNow() + 0.7, e.lead)
 	elseif e.kind == "Howl" and typeof(e.pos) == "Vector3" then
 		Necro.howl(e.boss, e.pos, e.radius or 30, e.hold)
 	elseif e.kind == "HowlPulse" and typeof(e.pos) == "Vector3" then
@@ -201,6 +254,12 @@ end)
 function Boss.start()
 	Acid.start()
 	Necro.start()
+	for _, name in BossConfig.MapOrder.Blackwell do
+		local mod = kindModule(BossConfig.kind(name).Module)
+		if mod and mod.start then
+			task.spawn(mod.start)
+		end
+	end
 	local folder = workspace:WaitForChild("Zombies")
 	folder.ChildAdded:Connect(function(z)
 		task.defer(track, z)

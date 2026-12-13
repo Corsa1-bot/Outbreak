@@ -67,6 +67,7 @@ local LIGHT = { Behemoth = Color3.fromRGB(255, 96, 40), Boulder = Color3.fromRGB
 	Abom = Color3.fromRGB(180, 90, 255) }
 
 local function setup(model: Model, tier: number, players: number, cfg, kind: string)
+	local glow = cfg.Light or LIGHT[kind] or LIGHT.Behemoth
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	local root = model:FindFirstChild("HumanoidRootPart")
 	local h = cfg.Health
@@ -86,7 +87,7 @@ local function setup(model: Model, tier: number, players: number, cfg, kind: str
 				d.Color = Color3.fromRGB(255, 110, 50)
 			end
 		elseif d:IsA("PointLight") then
-			d.Color = LIGHT[kind] or LIGHT.Behemoth
+			d.Color = glow
 			d.Range = 9
 		end
 	end
@@ -96,7 +97,7 @@ local function setup(model: Model, tier: number, players: number, cfg, kind: str
 	if chest then
 		local core = Instance.new("PointLight")
 		core.Name = "CoreLight"
-		core.Color = LIGHT[kind] or LIGHT.Behemoth
+		core.Color = glow
 		core.Range = 14
 		core.Brightness = kind == "Behemoth" and 1.6 or 0.6
 		core.Parent = chest
@@ -325,6 +326,46 @@ local function run(model: Model, w, opts)
 		move.stop()
 		play(model, anim)
 		busyUntil = os.clock() + length
+	end
+
+	-- Map 2 bosses bring their own abilities (Zombie/Bosses/<Module>): ext.tick(t) every loop, ext.target(t) may pick who
+	-- he hunts, ext.pick(t, player, target, dist) may start an ability (true = it did), ext.speed() scales his chase.
+	-- ctx is everything they may use from in here.
+	local ext
+	if Config.Module then
+		local modules = script.Parent:FindFirstChild("Bosses")
+		local mod = modules and modules:FindFirstChild(Config.Module)
+		if mod then
+			ext = require(mod).new({
+				model = model, root = root, hum = hum, cfg = Config, tier = tier, hit = hit, standHeight = standHeight, tall = tall,
+				opts = opts, move = move, act = act, play = play, fire = fire, face = face, leap = leap, now = now,
+				worldParams = worldParams, hurtAround = hurtAround, slamSpot = slamSpot,
+				busy = function(): boolean
+					return os.clock() < busyUntil
+				end,
+				enraged = function(): boolean
+					return enraged
+				end,
+				enrage = function()
+					enraged = true
+					model:SetAttribute("Rage", true)
+				end,
+				-- something it did moved him (a ram, a pounce): the stall clock and his path start over
+				moved = function()
+					move.reset()
+					lastPos, lastMoved = root.Position, os.clock()
+				end,
+				-- the shared slam cadence (an ability can push the next slam back)
+				holdSlam = function(s: number)
+					lastSlam = math.max(lastSlam, os.clock() - (enraged and Config.Slam.EnragedEvery or Config.Slam.Every) + s)
+				end,
+			})
+			hum.Died:Once(function()
+				if ext.died then
+					ext.died()
+				end
+			end)
+		end
 	end
 
 	-- Stalled (under 1 stud in STALL s while he means to walk): user 2026-12-02 "bosses get stuck a lot". Each step a bit
@@ -578,10 +619,12 @@ local function run(model: Model, w, opts)
 	local function howl()
 		local H = Config.Howl
 		local hold = H.Hold or 0
+		local lead = H.Lead or 0 -- extra seconds of drawn-in breath before the blast (BossPose stretches the rear-back)
 		model:SetAttribute("HowlHold", hold) -- (BossPose holds the scream pose this long)
-		act("Howl", Pose.Length.Howl + hold)
-		fire({ kind = "HowlWarn", boss = model, at = now() + H.Release })
-		task.delay(H.Release, function()
+		model:SetAttribute("HowlLead", lead)
+		act("Howl", Pose.Length.Howl + hold + lead)
+		fire({ kind = "HowlWarn", boss = model, at = now() + H.Release + lead, lead = lead })
+		task.delay(H.Release + lead, function()
 			if hum.Health <= 0 or not root.Parent then
 				return
 			end
@@ -692,13 +735,20 @@ local function run(model: Model, w, opts)
 			play(model, "Move")
 		end
 
+		if ext and ext.tick then
+			ext.tick(t)
+		end
 		local player, target, dist = Brain.nearest(root.Position)
 		-- he sticks with one victim for a few seconds (no twitching between two players)
 		local _, preyRoot = nil, nil
 		if prey and t < preyUntil and prey.Parent then
 			_, preyRoot = Survivors.standing(prey)
 		end
-		if preyRoot and flat(preyRoot.Position, root.Position) < dist * 1.8 + 6 then
+		local chosen = ext and ext.target and { ext.target(t) }
+		if chosen and chosen[2] then
+			player, target, dist = chosen[1], chosen[2], chosen[3]
+			prey, preyUntil = player, t + Config.Commit
+		elseif preyRoot and flat(preyRoot.Position, root.Position) < dist * 1.8 + 6 then
 			player, target, dist = prey, preyRoot, flat(preyRoot.Position, root.Position)
 		else
 			prey, preyUntil = player, t + Config.Commit
@@ -761,6 +811,8 @@ local function run(model: Model, w, opts)
 		elseif not target then
 			lastMoved = t
 			move.stop()
+		elseif ext and ext.pick and ext.pick(t, player, target, dist) then
+			lastPos, lastMoved = root.Position, os.clock()
 		elseif Config.Charge.On and dist >= Config.Charge.Min and dist <= Config.Charge.Max and t - lastCharge >= (enraged and Config.Charge.EnragedEvery or Config.Charge.Every)
 			and math.abs(target.Position.Y - root.Position.Y) < 5 and Brain.clear(root.Position, target.Position + Vector3.new(0, root.Position.Y - target.Position.Y, 0), standHeight, 1.8) then
 			lastCharge = t
@@ -794,7 +846,7 @@ local function run(model: Model, w, opts)
 				task.wait(s.Crouch)
 				if hum.Health > 0 then
 					leap(root, landing + Vector3.new(0, standHeight, 0), apex, s.Air)
-					fire({ kind = "Slam", pos = landing, radius = s.Radius, concuss = s.ConcussRadius, time = s.ConcussTime, power = 1 })
+					fire({ kind = "Slam", boss = model, pos = landing, radius = s.Radius, concuss = s.ConcussRadius, time = s.ConcussTime, power = 1 })
 					hurtAround(landing, s.Radius, s.Damage * hit)
 				end
 				move.reset() -- the old path is behind him now
@@ -818,11 +870,11 @@ local function run(model: Model, w, opts)
 						Survivors.hurt(p, Config.Smash.Damage * hit, root.Position, nil, "boss")
 					end
 				end
-				fire({ kind = "Smash", pos = impact, power = 1 })
+				fire({ kind = "Smash", boss = model, pos = impact, power = 1 })
 			end)
 		else
 			local speed = (dist > Config.RunFrom or enraged) and Config.Speed.Run or Config.Speed.Walk
-			hum.WalkSpeed = speed * (enraged and Config.EnrageSpeed or 1)
+			hum.WalkSpeed = speed * (enraged and Config.EnrageSpeed or 1) * (ext and ext.speed and ext.speed() or 1)
 			model:SetAttribute("Running", speed == Config.Speed.Run)
 			local goal = target.Position
 			local ring = Config.Circle
@@ -876,20 +928,50 @@ function Boss.melt(player: Player, melt, color: string?)
 	end)
 end
 
+-- ServerStorage.Signals.BossDefeated (made once, found again after a reload): (kind, deathCFrame, round) on every boss death
+function Boss.defeated(): BindableEvent
+	local storage = game:GetService("ServerStorage")
+	local signals = storage:FindFirstChild("Signals")
+	if not signals then
+		signals = Instance.new("Folder")
+		signals.Name = "Signals"
+		signals.Parent = storage
+	end
+	local event = signals:FindFirstChild("BossDefeated")
+	if not event then
+		event = Instance.new("BindableEvent")
+		event.Name = "BossDefeated"
+		event.Parent = signals
+	end
+	return event
+end
+
 -- opts = { tier, players, at: CFrame?, window?, relocate, onDead(model) }. Returns the model.
 function Boss.spawn(opts)
 	local kind = opts.kind or "Behemoth"
 	opts.cfg = Config.kind(kind)
 	-- the Claude Design model (ModelKit3: Boss<Kind>, its own proportions) when it is there, else the Behemoth rig dressed
+	-- Map 2 kinds: ModelKey = their own model once the boss-models agent has built it, else they stand in as Stand
 	local models = ReplicatedStorage:FindFirstChild("Models")
-	local own = kind ~= "Behemoth" and models and models:FindFirstChild("Zombies") and models.Zombies:FindFirstChild("Boss" .. kind)
-	local model = Rig.make(own and "Boss" .. kind or "Boss")
+	local zombies = models and models:FindFirstChild("Zombies")
+	local key = opts.cfg.ModelKey
+	local look = (key and zombies and zombies:FindFirstChild(key)) and key or nil
+	local stand = look and kind or (opts.cfg.Stand or kind)
+	local own = not look and stand ~= "Behemoth" and zombies and zombies:FindFirstChild("Boss" .. stand)
+	local model = Rig.make(look or (own and "Boss" .. stand) or "Boss")
 	model.Name = "Boss"
-	if kind ~= "Behemoth" and not own then
-		if dress(model, kind) and opts.cfg.Scale and opts.cfg.Scale ~= 1 then
+	if look then
+		if opts.cfg.Scale and opts.cfg.Scale ~= 1 then
 			model:ScaleTo(opts.cfg.Scale)
 		end
+	elseif stand ~= "Behemoth" and not own then
+		if dress(model, stand) and opts.cfg.Scale and opts.cfg.Scale ~= 1 then
+			model:ScaleTo(opts.cfg.Scale)
+		end
+	elseif opts.cfg.Stand and opts.cfg.Scale and opts.cfg.Scale ~= 1 then -- a Map 2 stand-in (own model or the Behemoth)
+		model:ScaleTo(opts.cfg.Scale)
 	end
+	model:SetAttribute("ModelKey", look or ("stand:" .. stand))
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	local root = model:FindFirstChild("HumanoidRootPart")
 	setup(model, opts.tier, opts.players, opts.cfg, kind)
@@ -899,6 +981,11 @@ function Boss.spawn(opts)
 	root:SetNetworkOwner(nil)
 	local driver = Pose.driver(model)
 	local conn = RunService.PreSimulation:Connect(driver)
+	-- the warden-key agent's contract: Level1 attr BossAlive = the kind while he lives
+	local level = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
+	if level then
+		level:SetAttribute("BossAlive", kind)
+	end
 
 	hum.Died:Once(function()
 		-- (user 2026-12-04: "bosses sometimes glitch when ragdolling, just make them ragdoll and have no collision") the
@@ -925,6 +1012,11 @@ function Boss.spawn(opts)
 		end
 		play(model, "Death")
 		fire({ kind = "Dead", boss = model, pos = root.Position })
+		-- ServerStorage.Signals.BossDefeated:Fire(kind, deathCFrame, round) (the warden-key agent: key parts, Sub-Level B)
+		if level and level:GetAttribute("BossAlive") == kind then
+			level:SetAttribute("BossAlive", nil)
+		end
+		Boss.defeated():Fire(kind, root.CFrame, workspace:GetAttribute("Round") or 0)
 		if opts.cfg.DeathCloud then
 			Gas.cloud(root.Position - Vector3.new(0, hum.HipHeight + root.Size.Y / 2, 0), opts.cfg.DeathCloud, opts.cfg.Spit and opts.cfg.Spit.Color)
 		end

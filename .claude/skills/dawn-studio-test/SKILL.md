@@ -107,7 +107,8 @@ Use for any spawn / entry / Mover / map-collision change that moves where zombie
    draw it: `python tools/review/entry_map.py <dump> <png>` (walkable grid per floor, spawns by kind, stations with their
    8-stud ring). A '#' block where the room is open = a phantom collider: check its CollisionFidelity (merged Box sets).
 2. Numbers: Play, Client `Party("Solo", map)` then Admin `god` + `open` + `nospawns`; paste `tools/review/entry_bench.luau`
-   (Server; SPOTS per map, N 24 + 48, 75 s each, ~15 min). Read `_G.__log` in short calls; `_G.benchStop = true` ends it.
+   (Server; SPOTS per map, N 24 + 48, 75 s each, ~15 min; GAP 0.15 s between spawns = stress, rerun a busy zone at 0.5 =
+   a real solo wave before calling it a jam). Read `_G.__log` in short calls; `_G.benchStop = true` ends it.
    Per zone: arrive n/N, mean/median time-to-player, stuck/min (still > 4 s while not tearing + AIReloc words: leash /
    wedged / watchdog), Mover cost (MoverStats under DevAI: plans per zombie-second, ms/plan, steer ms/frame), and the
    median per spawn ("by entry") = which ways in are too far or jam.

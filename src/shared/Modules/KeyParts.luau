@@ -1,6 +1,6 @@
 -- The Warden's Key (Map 2 exit, Config/WardenKey) built from Parts: one old asylum master key in four pieces.
 -- Key frame (scale 1, ~3.3 long): X along the key (bow at 0, tip at +3.3), Y up (the bit's teeth hang down), Z = the
--- flat faces' normal. Pieces sit at their place in the whole key, so the jig / cutscene key is the pieces together.
+-- flat faces' normal. Pieces sit at their place in the whole key, so the cutscene key is the pieces together.
 --   Seal  = the bow: a brass disc with a beaded iron rim, the Warden's crossed-keys crest and a dark socket at its heart
 --   Chip  = the collar under the bow: an iron housing with a keycard chip (green board, gold contacts, red LED) on each face
 --   Blade = the shaft and bit: an iron shaft, brass shoulder + tip, a bit with three cut teeth
@@ -156,11 +156,6 @@ function KeyParts.key(have: { [string]: boolean }, scale: number?): Model
 	m:SetAttribute("Tip", 3.3 * scale)
 	m.WorldPivot = CFrame.identity
 	return m
-end
-
--- each piece's middle in the key frame (scale 1): the jig lays a held piece there before it is welded in
-function KeyParts.centre(piece: string): Vector3
-	return CENTRE[piece]
 end
 
 return KeyParts

@@ -30,6 +30,9 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   `workspace.DevAnchors` named like the hooks: `FuseSpot_<n>` (attr Zone), `SubLevelSeal` (Size = the opening, bottom on
   the floor), a door hook's name with attr `Kind = "power"`. Real R15 kill: NoSpawns off, `DevRound = 15`, Health 0 on
   the Boss, wait ~8 s (3.2 s death + 4.1 s grind). Seal leak test: crowd_test PRESET `BlackwellSeal` (sealed 0/6, open > 0).
+- Blackwell zombie types + items (skill dawn-zombie-type): `DevSpawn = "Straitjacket" | "Nurse" | "VentCrawler" | "Sleeper"`
+  (vent / bed entrance), `DevWake = true`, `DevItem = "syringe" | "defib" | "file:<n>" | "files" | "spawn" | "drop"`,
+  `DevLightsOut = "on" | "off" | "next"` (workspace attrs, Studio only).
 - Shop gifts solo: in Edit set workspace `DevMockSave` + `DevAsPlayer` (a plain player: admins own everything, no SALE shows)
   + `DevGiftSelf` (the picker lists you); a GIFT then runs the real `Receipts.process` path (console `[Market] dev gift
   receipt ... PurchaseGranted`). Free reward again: server `player:SetAttribute("FreeDay", 0)`. Clear all three after.

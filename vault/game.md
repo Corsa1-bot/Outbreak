@@ -33,6 +33,10 @@
 | Spitter | later | Ranged acid glob | walk | 1.0 | 25 + DoT |
 | Hounds | later | Special round every ~5-7 rounds, fast pack | sprint | 0.5 | 30 |
 | Boss | later | Every 10 rounds, arena fight | — | huge | — |
+| Straitjacket | Map 2, r5+ | Arms bound, headbutts, CHARGES and knocks you back | jog / charge 30 | 1.3 | 40 (charge x1.3) |
+| Nurse | Map 2, r6+ | Weak, heals zombies within 22 every 2.2 s (green-white ring + beams): kill first | walk | 0.55 | 25 |
+| Vent Crawler | Map 2, r7+ | Drops out of a ceiling vent behind you (grate rattles first) | sprint | 0.7 | 35 |
+| Sleeper | Map 2, r8+ | Lies on a hospital bed, wakes on a shot within 30 / a hit / you close by | jog | 1.2 | 45 |
 
 ## Numbers (BO-style starting values, all in Config)
 - Health: 150 at R1, +100 per round to R9 (950), then ×1.1 per round.
@@ -137,3 +141,4 @@
 - 2026-12-11 (user): the GUNSMITH marker shows only within 15 m of the bench (hides further away, back in range it shows; World/GunsmithGuide FAR_M).
 - 2026-12-12 (user): one power box on every map = Last Stop's panel + lever (Build/PowerBox), on the wall where the POWER graffiti is; on Blackwell it is the power switch after the 3 fuses (prompt NEEDS FUSES n/3 / GENERATOR OFF until then).
 - 2026-12-12 (user + lead): the Blackwell garden fountain runs ALWAYS (a gravity fountain: no power gate): water wells out of the top dish and spills over both rims into the pool (no tip jet: the user hated it), with a positional water loop audible within ~42 studs (World/Fountain).
+- 2026-12-13 (user: "create ... whats needed from map2 pdf", bw-items): PDF page 4-5 built as specced. Map 2 types only on Blackwell (Config/Zombies Map), in from round 5 with a growing share (Grow), rounds 16-19 every type at >= 8% weight (Config/Asylum.Late); Sleepers are placed on beds at round start (1 from r8, +1 per 3 rounds, max 4, +1 in 16-19). Lights-out: before power 30% of rounds from r2 (fixing the power ends it), after power only r16-19 (45%); never r1 / boss rounds / 3 in a row; everyone gets a basic flashlight (L) while it lasts. Syringe = 10 s of x1.25 speed + x1.3 damage, carry 2, G to use; a dead Nurse drops one 30%. Defib = automatic self-revive 2.2 s after going down (Second Wind goes first), one on the map from r16 (20% chance a round from r8). Patient Files = 7 (the FileSpot anchors), saved per player (flags File:n), badge id still to make (Config/Asylum.Files.BadgeId).

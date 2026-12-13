@@ -260,14 +260,19 @@ function Kinds.place(kind: string, zombie: Model, stand: number): CFrame?
 		ventUsed[v.name] = os.clock()
 		zombie:SetAttribute("Vent", v.name)
 		zombie:SetAttribute("VentFloor", v.floor)
-		-- feet just over the ceiling plane: hidden in the void above it
 		local face = nearestRoot(v.at)
 		local look = face and Vector3.new(face.Position.X, v.at.Y, face.Position.Z) or v.at + Vector3.new(0, 0, -1)
-		local at = v.at + Vector3.new(0, 0.3 + stand, 0)
 		if (look - v.at).Magnitude < 0.1 then
 			look = v.at + Vector3.new(0, 0, -1)
 		end
-		return CFrame.lookAt(at, Vector3.new(look.X, at.Y, look.Z))
+		-- the drop starts with the head just under the hole. Until then it waits far over the roof (above a morgue vent
+		-- is the theatre floor: anything "just above the ceiling" would stand in plain view up there)
+		local root = zombie:FindFirstChild("HumanoidRootPart")
+		local head = zombie:FindFirstChild("Head")
+		local over = if root and head then head.Position.Y + head.Size.Y / 2 - root.Position.Y else stand
+		local start = v.at - Vector3.new(0, over + 0.1, 0)
+		zombie:SetAttribute("VentStart", CFrame.lookAt(start, Vector3.new(look.X, start.Y, look.Z)))
+		return CFrame.new(v.at + Vector3.new(0, 80, 0))
 	end
 	return nil
 end
@@ -446,7 +451,9 @@ local function ventDrop(zombie: Model, hum: Humanoid, root: BasePart, anim)
 	fx({ kind = "VentDrop", pos = data[2], floor = floor, time = C.Drop })
 	zombie:SetAttribute("Swing", (zombie:GetAttribute("Swing") or 0) + 1) -- a shriek as it drops
 	local stand = hum.HipHeight + root.Size.Y / 2
-	local from = root.CFrame
+	local start = zombie:GetAttribute("VentStart")
+	local from = if typeof(start) == "CFrame" then start else CFrame.new(data[2] - Vector3.new(0, stand + 2, 0))
+	root.CFrame = from
 	local land = CFrame.lookAt(floor + Vector3.new(0, stand - 0.6, 0), floor + Vector3.new(0, stand - 0.6, 0) + from.LookVector * Vector3.new(1, 0, 1))
 	anim:pose("Waist", CFrame.Angles(rad(30), 0, 0), C.Drop)
 	tween(root, from * CFrame.Angles(rad(-25), 0, 0), land, C.Drop, function(a)

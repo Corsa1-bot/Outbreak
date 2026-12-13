@@ -142,9 +142,9 @@ local steam = Kit.emitter({
 
 local function wheels(model: Model): { BasePart }
 	local list = {}
-	local g = model:FindFirstChild("Gurney", true)
+	local g = model:FindFirstChild("Gurney")
 	for _, d in g and g:GetDescendants() or {} do
-		if d:IsA("BasePart") and d.Name:match("Wheel") then
+		if d:IsA("BasePart") and (d.Name:match("Wheel") or d.Name:match("^Tyre")) then
 			table.insert(list, d)
 		end
 	end
@@ -152,7 +152,10 @@ local function wheels(model: Model): { BasePart }
 end
 
 local function gurneyPart(model: Model): BasePart?
-	local g = model:FindFirstChild("Gurney", true)
+	local g = model:FindFirstChild("Gurney")
+	if g and g:IsA("BasePart") then
+		return g -- (the kit's Gurney: an invisible box round it, its parts welded under it)
+	end
 	return g and (g:FindFirstChild("GurneyMattress") or g:FindFirstChildWhichIsA("BasePart", true))
 end
 
@@ -457,8 +460,8 @@ end
 -- his walk: the gurney rattles along, louder with his speed
 function Orderly.track(model: Model)
 	local t0 = os.clock()
-	while not model:FindFirstChild("Gurney", true) and os.clock() - t0 < 5 and model.Parent do
-		task.wait(0.2) -- (his own model may carry it deeper than a direct child)
+	while not model:FindFirstChild("Gurney") and os.clock() - t0 < 5 and model.Parent do
+		task.wait(0.2) -- (his own model builds it a beat after he spawns)
 	end
 	local part = gurneyPart(model)
 	if not part then

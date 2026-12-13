@@ -19,8 +19,8 @@ local STRAP = Color3.fromRGB(70, 50, 36)
 
 -- The gurney he pushes (the real model may carry its own group named "Gurney": then that one is used). Built in his
 -- root's space in front of him, welded to the root, never colliding or taking shots.
-local function gurney(model: Model, root: BasePart, standHeight: number): Model
-	local own = model:FindFirstChild("Gurney", true)
+local function gurney(model: Model, root: BasePart, standHeight: number): Instance
+	local own = model:FindFirstChild("Gurney")
 	if own then
 		return own
 	end
@@ -86,10 +86,15 @@ function Orderly.new(ctx)
 	local g = gurney(model, root, ctx.standHeight)
 	-- how far the gurney's front sits ahead of his root (the wall check and the hit box run to it)
 	local reach = 4
-	for _, p in g:GetDescendants() do
-		if p:IsA("BasePart") then
-			local z = -root.CFrame:PointToObjectSpace(p.Position).Z + p.Size.Magnitude / 2
-			reach = math.max(reach, math.min(z, 12))
+	local ram = g:FindFirstChild("GurneyRam", true) -- (the kit's marker on its front)
+	if ram and ram:IsA("Attachment") then
+		reach = math.clamp(-root.CFrame:PointToObjectSpace(ram.WorldPosition).Z, 4, 12)
+	else
+		for _, p in g:GetDescendants() do
+			if p:IsA("BasePart") then
+				local z = -root.CFrame:PointToObjectSpace(p.Position).Z + p.Size.Magnitude / 2
+				reach = math.max(reach, math.min(z, 12))
+			end
 		end
 	end
 	model:SetAttribute("GurneyReach", reach)

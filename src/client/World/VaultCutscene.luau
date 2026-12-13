@@ -434,12 +434,13 @@ local function play(startAt: number)
 			look = at(Vector3.new(0.6, 0, -4))
 		elseif t < 9.0 then
 			local a = ease(span(t, 5.2, 9.0))
-			eye = at(Vector3.new(14, -5, -30)):Lerp(at(Vector3.new(8, -4, -24)), a)
-			look = at(Vector3.new(-1, -1, -2))
+			-- from the side away from the hinge: the door swings out toward +x and would fill a shot from there
+			eye = at(Vector3.new(-14, -5, -30)):Lerp(at(Vector3.new(-8, -4, -24)), a)
+			look = at(Vector3.new(1, -1, -2))
 		else
 			local a = ease(span(t, 9.0, 10.0))
-			eye = at(Vector3.new(8, -4, -24)):Lerp(at(Vector3.new(0, -1, -6)), a)
-			look = at(Vector3.new(-1, -1, -2)):Lerp(at(Vector3.new(0, 0, 12)), a)
+			eye = at(Vector3.new(-8, -4, -24)):Lerp(at(Vector3.new(-1, -1, -6)), a)
+			look = at(Vector3.new(1, -1, -2)):Lerp(at(Vector3.new(0, 0, 12)), a)
 		end
 		shake = math.max(0, shake - 1 / 60 * 2.2)
 		local j = shake * 0.12

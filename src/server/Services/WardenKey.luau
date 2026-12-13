@@ -138,9 +138,26 @@ local function makePickup(piece: string, pos: Vector3, height: number?)
 	if pos.Y < -70 and spawnAt then -- fell out of the world: back at the spawn
 		pos = spawnAt.Position
 	end
-	local ground = floorUnder(pos) or pos
 	local h = height or Config.PickupHeight
 	local m = KeyParts.build(piece, Config.PickupScale[piece])
+	-- keep its turning sweep out of walls (a boss can fall against one): push off whatever is within reach, then floor it
+	local _, box = m:GetBoundingBox()
+	local reach = math.sqrt(box.X * box.X + box.Z * box.Z) / 2 + 0.3
+	local first = floorUnder(pos) or pos
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = { level.Structure }
+	rp.RespectCanCollide = true
+	local mid = first + Vector3.new(0, h, 0)
+	local push = Vector3.zero
+	for k = 0, 7 do
+		local d = Vector3.new(math.cos(k * math.pi / 4), 0, math.sin(k * math.pi / 4))
+		local hit = workspace:Raycast(mid, d * reach, rp)
+		if hit then
+			push -= d * (reach - hit.Distance)
+		end
+	end
+	local ground = if push.Magnitude > 0.01 then floorUnder(first + push) or first else first
 	m.Name = "Key" .. piece
 	m:SetAttribute("Piece", piece)
 	m:SetAttribute("Ground", ground)

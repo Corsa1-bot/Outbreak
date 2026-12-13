@@ -315,7 +315,7 @@ function Orderly.ThrowWarn(e)
 	if typeof(boss) ~= "Instance" or typeof(e.from) ~= "Vector3" or typeof(e.dir) ~= "Vector3" then
 		return
 	end
-	local time = e.time or 1.2
+	local time = e.time or 2.75
 	local base = lane(e)
 	local length = e.length or 40
 	laneLights(e.from, e.dir, length, time)
@@ -330,13 +330,19 @@ function Orderly.ThrowWarn(e)
 			Fx.burst(skirt, f.Position + Vector3.new(0, 0.4, 0), Vector3.yAxis, 3)
 		end
 	end)
-	-- the wheels shriek as he drags it round
-	task.delay(0.3, function()
+	-- the wheels shriek as he heaves it up off the floor (BossPose Throw: squat 0.95 -> on end 1.45 -> overhead 2.0),
+	-- then spin down while he holds it up there
+	local k = time / 2.75
+	task.delay(0.8 * k, function()
 		local s = Kit.sound("GurneySqueal", heldGurney(boss) or root, 120, 10)
 		if s then
-			TweenService:Create(s, TweenInfo.new(time - 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { PlaybackSpeed = s.PlaybackSpeed * 1.3 }):Play()
+			TweenService:Create(s, TweenInfo.new(1.1 * k, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { PlaybackSpeed = s.PlaybackSpeed * 1.3 }):Play()
+			task.delay(1.1 * k, function()
+				TweenService:Create(s, TweenInfo.new(0.5 * k), { Volume = 0 }):Play()
+			end)
 		end
 	end)
+	task.delay(1.05 * k, Kit.sound, "OrderlyBreath", boss:FindFirstChild("Head"), 120, 14, 0.75, 1.2) -- (the effort of the lift)
 	Kit.sound("OrderlyBreath", boss:FindFirstChild("Head"), 120, 14, 0.85, 1.4)
 	-- grit sifting off the ceiling over the lane
 	local mid = e.from + e.dir * math.min(length, 30) / 2

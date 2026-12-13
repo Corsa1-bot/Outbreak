@@ -98,6 +98,8 @@ function Kit.sound(name: string, at, far: number?, near: number?, pitch: number?
 end
 
 -- per-frame timeline: fn(u 0..1, t s, dt) for `time` s, then done() (cleanup). Returns a stop function.
+local STUDIO = RunService:IsStudio()
+
 function Kit.timeline(time: number, fn, done)
 	local t0 = os.clock()
 	local conn
@@ -112,6 +114,12 @@ function Kit.timeline(time: number, fn, done)
 	end
 	conn = RunService.RenderStepped:Connect(function(dt)
 		local t = os.clock() - t0
+		-- Studio stills: workspace attr DevFxFreeze = seconds; every boss timeline holds at that moment until it is cleared
+		local freeze = STUDIO and workspace:GetAttribute("DevFxFreeze")
+		if type(freeze) == "number" and t > freeze then
+			t0 = os.clock() - freeze
+			t = freeze
+		end
 		local ok, err = pcall(fn, math.min(t / time, 1), t, dt)
 		if not ok then
 			warn("[BossFX]", err)

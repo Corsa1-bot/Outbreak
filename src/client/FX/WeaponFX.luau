@@ -112,13 +112,13 @@ local L = {
 		Size = keys(0, 0.18, 1, 0), Squash = NumberSequence.new(1.6), Orientation = Enum.ParticleOrientation.VelocityParallel, Rotation = NumberRange.new(90, 90),
 		Lifetime = NumberRange.new(0.2, 0.45), Speed = NumberRange.new(14, 30), SpreadAngle = ALL, Drag = 3, Acceleration = Vector3.new(0, -30, 0) }),
 	burst = Fx.emitter({ Texture = SMOKE_TEX, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.15, LightInfluence = 0.7,
-		Color = colors(Color3.fromRGB(205, 235, 210), SEDATE, SEDATE_DIM), Size = keys(0, 2.5, 0.4, 7, 1, 10), Transparency = keys(0, 0.25, 0.6, 0.55, 1, 1),
+		Color = colors(Color3.fromRGB(150, 225, 165), SEDATE, SEDATE_DIM), Size = keys(0, 3, 0.4, 8, 1, 11), Transparency = keys(0, 0.12, 0.6, 0.45, 1, 1),
 		Lifetime = NumberRange.new(1.2, 2.2), Speed = NumberRange.new(6, 13), SpreadAngle = ALL, Drag = 3.5, Acceleration = Vector3.new(0, 0.6, 0), Rotation = ANY, RotSpeed = NumberRange.new(-30, 30) }),
 	ring = Fx.emitter({ Texture = RING_TEX, LightEmission = 0.6, LightInfluence = 0.2, Color = ColorSequence.new(SEDATE), Size = keys(0, 1, 1, 18), Transparency = keys(0, 0.45, 1, 1),
 		Lifetime = NumberRange.new(0.4, 0.5), Speed = NumberRange.new(0.02, 0.02), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Rotation = ANY }),
 	-- the hanging cloud: slow fat puffs anywhere in the gassed volume (Rate set per cloud), thinning out at the end
-	hang = Fx.emitter({ Texture = SMOKE_TEX, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.1, LightInfluence = 0.75,
-		Color = colors(SEDATE, Color3.fromRGB(118, 160, 128)), Size = keys(0, 3, 0.5, 6.5, 1, 8), Transparency = keys(0, 1, 0.25, 0.62, 0.7, 0.7, 1, 1),
+	hang = Fx.emitter({ Texture = SMOKE_TEX, FlipbookLayout = GRID4, FlipbookMode = ONESHOT, LightEmission = 0.15, LightInfluence = 0.7,
+		Color = colors(Color3.fromRGB(125, 205, 145), Color3.fromRGB(118, 160, 128)), Size = keys(0, 3, 0.5, 6.5, 1, 8), Transparency = keys(0, 1, 0.25, 0.62, 0.7, 0.7, 1, 1),
 		Lifetime = NumberRange.new(2, 3), Speed = NumberRange.new(0.3, 1.2), SpreadAngle = ALL, Drag = 1, Rotation = ANY, RotSpeed = NumberRange.new(-12, 12) }),
 	breath = Fx.emitter({ Texture = "rbxasset://textures/particles/sparkles_main.dds", LightEmission = 0.6, LightInfluence = 0.3, Color = ColorSequence.new(Color3.fromRGB(215, 240, 220), SEDATE),
 		Size = keys(0, 0.22, 1, 0), Transparency = keys(0, 0.2, 1, 1), Lifetime = NumberRange.new(1.2, 1.8), Speed = NumberRange.new(0.5, 1.1), SpreadAngle = Vector2.new(25, 25),
@@ -287,7 +287,7 @@ local function sedate(pos: Vector3)
 	local floor = ground(pos, 3, Color3.fromRGB(40, 52, 44))
 	Fx.burst(L.flash, pos, up, 1)
 	Fx.burst(L.glass, pos, up, 16)
-	Fx.burst(L.burst, pos, up, 16)
+	Fx.burst(L.burst, pos, up, 26) -- dense at the start: the sleep zone reads at a glance
 	if floor then
 		Fx.burst(L.ring, floor, up, 1)
 	end
@@ -298,14 +298,19 @@ local function sedate(pos: Vector3)
 	-- the hanging cloud: an invisible box the size of the gassed volume emits slow puffs, thins out at the end
 	local box = Instance.new("Part")
 	box.Anchored, box.CanCollide, box.CanQuery, box.CanTouch, box.Transparency = true, false, false, false, 1
-	local r = c.Radius * 0.7
+	local r = c.Radius * 0.85 -- close to the sleep radius, so the cloud shows the zone
 	box.Size = Vector3.new(r * 2, 3, r * 2)
 	box.CFrame = CFrame.new((floor or pos) + Vector3.new(0, 1.8, 0))
 	box.Parent = Fx.folder
 	local hang = L.hang:Clone()
 	hang.Shape, hang.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
-	hang.Rate = 9
+	hang.Rate = 18 -- thick for the first second and a half, then the lingering haze
 	hang.Enabled = true
+	task.delay(1.5, function()
+		if hang.Rate > 9 then
+			hang.Rate = 9
+		end
+	end)
 	hang.Parent = box
 	local hiss = Sfx.loop("LullabyGas", box)
 	task.delay(c.Cloud - 1.2, function()

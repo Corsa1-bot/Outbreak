@@ -33,8 +33,8 @@ weapon." Code: `Build/BlackwellSecret` (build, called from BuildBlackwell after 
 - Dr Hollis's tranquilliser cannon. Thumper frame (its break-open reload, one dart), interim Parts-code model in ONE
   file (`Build/LullabyKit`): gunmetal + grey, brass accent (gauge, vial bands, CO2 valve), a glowing sedative vial on
   the barrel's left side, a CO2 bottle under its front. A Claude Design version replaces the file whole.
-- Numbers: dart 900 direct, splash r9 500 (edge 0.5), Mag 1, Reserve 16, Reload 2.4, 150 studs/s, gravity 16.
-- Sedate: burst r12 puts every zombie to sleep 5 s (face down, StunnedUntil; x1.5 damage while asleep), the cloud
+- Numbers (lead 2026-12-13: a TRANQUILLISER, the sleep is the weapon): dart 150 direct, splash r6 120 (edge 0.5), Mag 1, Reserve 16, Reload 2.4, 150 studs/s, gravity 16.
+- Sedate: burst r12 puts every zombie to sleep 6 s (face down, StunnedUntil; x1.5 damage while asleep: dart, then gun them down), the cloud
   lingers 5 s and gasses anything walking in (every 0.25 s). Bosses only slow to 55% for 4 s. VaultCell: x1.3 dmg, x0.8 reload.
 - One per match, first to take it from the pedestal; back on the pedestal if its holder leaves. Never in the box.
 - Badge: no badge system exists; a badge needs an id (BadgeService:AwardBadge on solve, in Services/WardenEgg.solve).
@@ -47,5 +47,6 @@ weapon." Code: `Build/BlackwellSecret` (build, called from BuildBlackwell after 
 - apply() alone in Edit: door found, recorders on Desk_s31 (suite, y 3.07) and InstrTrolley_s8 (morgue, y -14.34).
 - tape2 first -> static, step 0; tape1 -> plays; solve -> room open (bookcase slid, pedestal + gun, chalk); weapon -> taken, equipped.
 - Dart at a ring 10 out (outside the r9 splash): SedateLast 3, sleepers SleepUntil +5, Brittle 1.5, Root C0 y -1.00 -> -1.45 (prone);
-  all stood and chased again after 5 s. Inside r9 walkers just die (500 splash): sleep shows at the edge, in the cloud, on tough rounds.
+  all stood and chased again after 5 s. Inside r9 walkers just died (500 splash) -> lead retuned: 150 dart, r6 120 splash, 6 s sleep,
+  a denser greener cloud for the first 1.5 s (code + config only, compile-checked; not re-run in Studio).
 - Not tested: viewmodel hold/reload look, sounds/tape audio in Play, the cutscene frame, banner, boss slow, Match reset, third person.

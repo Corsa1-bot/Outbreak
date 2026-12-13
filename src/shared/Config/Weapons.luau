@@ -642,9 +642,9 @@ return {
 		Wonder = true,
 		BreakAction = true,
 		Projectile = { Speed = 150, Arm = 0, Gravity = 16 },
-		Damage = 900, -- the dart itself
-		Splash = { Radius = 9, Damage = 500, Edge = 0.5 },
-		Sedate = { Radius = 12, Cloud = 5, Sleep = 5, Brittle = 1.5, BossSlow = 0.55, BossTime = 4, Tick = 0.25 },
+		Damage = 150, -- the dart itself: a tranquilliser, the sleep is the weapon (lead 2026-12-13)
+		Splash = { Radius = 6, Damage = 120, Edge = 0.5 }, -- a light pop: sleepers survive it (then x Brittle)
+		Sedate = { Radius = 12, Cloud = 5, Sleep = 6, Brittle = 1.5, BossSlow = 0.55, BossTime = 4, Tick = 0.25 },
 		HeadMult = 1,
 		Mag = 1,
 		Reserve = 16,

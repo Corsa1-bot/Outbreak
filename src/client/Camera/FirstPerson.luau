@@ -22,6 +22,7 @@ local MAX_PITCH = math.rad(80)
 -- Render-only like extraPitch: drawn last and taken off before the camera updates, so it never steers the aim.
 local FirstPerson = {
 	extraFov = 0, extraRoll = 0, extraPitch = 0,
+	bossFov = 0, -- (deg) boss blasts punch the FOV (Boss/Kit.fov); Ability owns extraFov every frame
 	bob = { pos = Vector3.zero, rot = Vector3.zero, fov = 0 },
 }
 
@@ -140,7 +141,7 @@ RunService:BindToRenderStep("CameraKick", Enum.RenderPriority.Camera.Value + 1, 
 	-- aim zoom: narrow the view by the sight's magnification, blended by aim amount
 	local fov = Settings.get("Fov")
 	local zoomed = 2 * math.deg(math.atan(math.tan(math.rad(fov / 2)) / Aim.zoom()))
-	camera.FieldOfView = fov + (zoomed - fov) * Aim.amount() + FirstPerson.extraFov + bob.fov
+	camera.FieldOfView = fov + (zoomed - fov) * Aim.amount() + FirstPerson.extraFov + FirstPerson.bossFov + bob.fov
 end)
 
 return FirstPerson

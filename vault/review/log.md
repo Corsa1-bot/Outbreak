@@ -113,3 +113,7 @@
 - 2026-12-12 look: wood frame + inset panels same texture, depth lost -> R7.6, D1 line.
 - 2026-12-12 look: same stain repeated + too many circle stains -> placed varied stain cards, R7.7, D1 line.
 - 2026-12-13 bw-items self-check: Nurse stand-in unreadable, Straitjacket arms up -> F16 silhouette clause, zombies lesson, dawn-zombie-type.
+- 2026-12-13 models: model captures too dark to judge -> shoot models lit (ClockTime 14, Brightness 2, Ambient 140, Exposure 0, restore after), front + 3/4 at ~60% frame; zombies.md Map 2 line.
+- 2026-12-13 egg build: the Warden's office west end was unreachable (desk left 1.6/1.9 studs) -> map.md Reach line.
+- 2026-12-13 vfx: Hollow scream weak / boss VFX too few layers -> scream v2 + Map 2 boss modules, V29.
+- 2026-12-13 boss-fx: Boss/init `and`-truncated match: no "Mod.Fn" boss event reached its module; direct-call tests passed. vfx V29 + code lesson.

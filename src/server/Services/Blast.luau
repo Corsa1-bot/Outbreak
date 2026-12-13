@@ -2,6 +2,7 @@
 -- distance, splash with line of sight + self-damage, Arc Coil chains, Gale cone + fling. Combat passes a `deal`
 -- closure (Damage.apply + gun kill credit) so points, gore and levels work as for bullets.
 -- FX for the client go out on Remotes "WeaponFX": { kind = "Projectile"|"Explode"|"Dud"|"Arc"|"Gust", ... }.
+-- cfg.Sedate (THE LULLABY): an armed hit also bursts a sleeping-gas cloud (Services/Sedate).
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,6 +10,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Zombies = require(ReplicatedStorage.Shared.Config.Zombies)
 local Survivors = require(script.Parent.Survivors)
 local Shootables = require(script.Parent.Shootables)
+local Sedate = require(script.Parent.Sedate)
 
 local Blast = {}
 
@@ -145,6 +147,9 @@ function Blast.launch(player: Player, cfg, name: string, origin: Vector3, dir: V
 					local at = r.Position + r.Normal * 0.3
 					Blast.splash(player, cfg, at, scale, deal, struck)
 					Remotes.get("WeaponFX"):FireAllClients({ kind = "Explode", id = id, gun = name, pos = at, radius = cfg.Splash and cfg.Splash.Radius or 0 })
+					if cfg.Sedate then -- THE LULLABY: the vial bursts into a sleeping-gas cloud (Services/Sedate)
+						Sedate.burst(player, cfg, at, live, clear)
+					end
 				else
 					Remotes.get("WeaponFX"):FireAllClients({ kind = "Dud", id = id, gun = name, pos = r.Position })
 				end

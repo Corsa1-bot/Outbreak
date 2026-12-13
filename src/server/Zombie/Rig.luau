@@ -238,6 +238,11 @@ function Rig.make(kind: string): Model
 	zombie.Name = kind
 	if dress and Types[kind].Dress and DRESS[Types[kind].Dress] then
 		DRESS[Types[kind].Dress](zombie)
+	elseif Types[kind] and Types[kind].NoArms then
+		-- its own model (AsylumKit StraitjacketZombie) is drawn bound: the arm joints stay where it was designed
+		for _, joint in { "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow", "RightWrist", "LeftWrist" } do
+			bind(zombie, joint, CFrame.identity)
+		end
 	end
 	for _, d in zombie:GetDescendants() do
 		if d:IsA("BaseScript") then
@@ -260,7 +265,8 @@ function Rig.make(kind: string): Model
 	local eye = Types[kind] and Types[kind].EyeColor or Color3.fromRGB(255, 226, 120)
 	for _, d in zombie:GetDescendants() do
 		if d:IsA("BasePart") then
-			if d.Name:match("Eye$") then
+			-- KeepColor: designed eyes (Map 2 asylum kits) keep their own colour
+			if d.Name:match("Eye$") and not d:GetAttribute("KeepColor") then
 				d.Material = Enum.Material.Neon
 				d.Color = eye
 			end

@@ -75,6 +75,7 @@ require(World.Progress).start() -- Map 2: fuse toasts, the Sub-Level B seal grin
 require(World.LightsOut).start() -- Map 2: lights-out rounds (map lights off, flashlights on)
 require(World.AsylumFX).start() -- Map 2 zombie types + items: nurse heals, vent drops, knockback, defib, adrenaline
 require(Client.UI.ItemSlots).start() -- Map 2 carried items (syringe / defib) + the Patient File note
+require(World.WardenEgg).start() -- Map 2 easter egg: tape logs + subtitles, the bookcase opening, banner
 require(World.Landmarks).start() -- Vault Cell bulb + beacon colour (tools/map/landmarks.luau)
 require(World.GunsmithGuide).start() -- "GUNSMITH UNLOCKED" news when the Garage opens + a marker over the bench until used
 require(World.Fountain).start() -- Blackwell garden fountain: running water, splashes, ripples, water loop (always on)

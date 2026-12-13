@@ -72,4 +72,5 @@ Screenshot one part on 2 guns (side + first person) for the user's OK BEFORE bui
   POST kits back, and a 20 s status reporter (kit files + chat tail + idle) so a background waiter (`tools/design/design_wait.py <pull>/status.json`) wakes you.
 - Convert: `sh tools/design/asylum_kit.sh` (all Map 2 kits -> src/server/Build/AsylumKit.luau; tools/design needs `npm ci` once per worktree).
 - Check (one capture per model): in Edit, clone the Build folder, `require(clone.BuildModels).preview("<Name>", cf)`,
-  capture front + 3/4, destroy the model.
+  capture front + 3/4 LIT (save Lighting, set ClockTime 14 / Brightness 2 / Ambient+OutdoorAmbient 140 / Exposure 0, restore exactly after;
+  night captures are too dark to judge), model ~60% of frame, destroy the model. Use the Studio the lead names (TestLock).

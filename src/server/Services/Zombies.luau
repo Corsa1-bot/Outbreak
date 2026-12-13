@@ -11,6 +11,8 @@ local Mover = require(ZombieFolder.Mover)
 local Pits = require(ZombieFolder.Pits)
 local Gore = require(ZombieFolder.Gore)
 local BossBrain = require(ZombieFolder.Boss)
+local Kinds = require(ZombieFolder.Kinds) -- Map 2 types: where they start, their deaths (bw-items)
+local Asylum = require(ReplicatedStorage.Shared.Config.Asylum)
 local BossConfig = require(ReplicatedStorage.Shared.Config.Boss)
 local Survivors = require(script.Parent.Survivors)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -70,10 +72,16 @@ end
 
 local function pickType(round: number): string
 	local total, pool = 0, {}
+	local map = workspace.Map.Level1:GetAttribute("Map")
+	local late = round >= Asylum.Late.From and round <= Asylum.Late.To -- PDF rounds 16-19: every type spawns
 	for kind, t in Config.Types do
-		if round >= t.FromRound then
-			-- a new type eases in over its first three rounds
-			local weight = t.Weight * math.min(1, (round - t.FromRound + 1) / 3)
+		-- Map 2 types (t.Map): only on their map; Placed ones (Sleepers) never come through a spawn point
+		if round >= t.FromRound and (not t.Map or t.Map == map) and not t.Placed then
+			-- a new type eases in over its first three rounds, Grow = a bigger share every round after
+			local weight = t.Weight * math.min(1, (round - t.FromRound + 1) / 3) * (1 + (t.Grow or 0) / t.Weight * (round - t.FromRound))
+			if late and t.Map then
+				weight = math.max(weight, Asylum.Late.MinShare)
+			end
 			total += weight
 			table.insert(pool, { kind, weight })
 		end
@@ -182,6 +190,7 @@ local function onDeath(zombie: Model)
 	end)
 	step("gone", gone, zombie)
 	step("drop", Drops.onKill, zombie)
+	step("kinds", Kinds.onDeath, zombie) -- Map 2 types: free a Sleeper's bed, a Nurse may leave a syringe
 	local t = Config.Types[zombie.Name]
 	if t and t.Burst then
 		task.delay(t.Burst.Delay, burst, zombie, t.Burst)
@@ -281,6 +290,8 @@ end
 -- there (anchored meanwhile) and only then starts hunting
 -- used = { [spawn point] = true } shared by a co-op group, so its zombies come in at different windows
 local function spawnOne(round: number, kind: string?, rise, used)
+	kind = kind or pickType(round)
+	local t = Config.Types[kind]
 	local point, w
 	if not rise then
 		point, w = pickSpawn(used)
@@ -288,8 +299,6 @@ local function spawnOne(round: number, kind: string?, rise, used)
 			used[point] = true
 		end
 	end
-	kind = kind or pickType(round)
-	local t = Config.Types[kind]
 
 	local zombie = Rig.make(kind)
 	local hum = zombie:FindFirstChildOfClass("Humanoid")
@@ -305,7 +314,13 @@ local function spawnOne(round: number, kind: string?, rise, used)
 		zombie:SetAttribute("Helmet", true)
 	end
 	local stand = hum.HipHeight + root.Size.Y / 2
-	if rise then
+	-- Map 2 types start on a bed (Sleeper) or in a ceiling vent (Vent Crawler), anchored until Brain/Kinds lets go
+	local placed = not rise and Kinds.place(kind, zombie, stand)
+	if placed then
+		w = nil
+		root.Anchored = true
+		zombie:PivotTo(placed)
+	elseif rise then
 		zombie:SetAttribute("Summoned", true)
 		root.Anchored = true
 		zombie:PivotTo(rise.at + Vector3.new(0, stand - rise.Depth, 0))
@@ -314,7 +329,7 @@ local function spawnOne(round: number, kind: string?, rise, used)
 	end
 	Physics.set(zombie, "Zombies")
 	zombie.Parent = folder
-	if not rise then
+	if not rise and not placed then
 		root:SetNetworkOwner(nil)
 	end
 	track(zombie)
@@ -491,6 +506,13 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 	else
 		setLeft(toSpawn)
 	end
+	-- Map 2 Sleepers (Zombie/Kinds): already lying on the ward beds as the round starts (before the quiet gap, away from players), part of its count
+	if not tier and not skipping and not workspace:GetAttribute("NoSpawns") then
+		for _ = 1, math.min(toSpawn, Kinds.sleeperCount(round)) do
+			toSpawn -= 1
+			spawnOne(round, "Sleeper")
+		end
+	end
 	-- (a dev skip or everyone down ends the wait; a freeze holds it)
 	local quiet = gap or 0
 	while quiet > 0 and not skipping and anyAlive() do
@@ -594,6 +616,16 @@ function Zombies.devSpawn(spec: string, at: Vector3?, face: Vector3?): boolean
 	return true
 end
 
+-- Spawn one zombie of a kind by name, counted in this round like any other (boss scripts: "Nurse" for the Head
+-- Doctor's call). at/face as devSpawn; without at it comes in its own way (a spawn point, a vent, a bed). False when
+-- the kind is unknown or no match is on.
+function Zombies.spawnKind(kind: string, at: Vector3?, face: Vector3?): boolean
+	if not Config.Types[kind] then
+		return false
+	end
+	return Zombies.devSpawn(kind, at, face)
+end
+
 -- Round watchdog, once a second. A zombie that lost its body is removed; one that fell out of the map, or
 -- made no progress toward anyone for STUCK_TIME (no closer, not travelling, not tearing a window), is sent
 -- back to a spawn; after STRIKES of those without progress it is removed. The count is fixed either way.
@@ -671,6 +703,7 @@ end
 
 function Zombies.start()
 	Pits.setup() -- the drained pool: costly for paths, known to the movers and brains
+	Kinds.start() -- Map 2 types: sleepers hear shots
 	-- Workspace attr DevSpawn = spec (Studio command bar; the admin /spawn command calls devSpawn directly)
 	workspace:GetAttributeChangedSignal("DevSpawn"):Connect(function()
 		local spec = workspace:GetAttribute("DevSpawn")

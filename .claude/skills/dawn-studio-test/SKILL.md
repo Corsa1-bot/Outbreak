@@ -30,6 +30,14 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   `workspace.DevAnchors` named like the hooks: `FuseSpot_<n>` (attr Zone), `SubLevelSeal` (Size = the opening, bottom on
   the floor), a door hook's name with attr `Kind = "power"`. Real R15 kill: NoSpawns off, `DevRound = 15`, Health 0 on
   the Boss, wait ~8 s (3.2 s death + 4.1 s grind). Seal leak test: crowd_test PRESET `BlackwellSeal` (sealed 0/6, open > 0).
+- Blackwell zombie types + items (skill dawn-zombie-type): `DevSpawn = "Straitjacket" | "Nurse" | "VentCrawler" | "Sleeper"`
+  (vent / bed entrance), `DevWake = true`, `DevItem = "syringe" | "defib" | "file:<n>" | "files" | "spawn" | "drop"`,
+  `DevLightsOut = "on" | "off" | "next"` (workspace attrs, Studio only). Join with `("Solo","Blackwell")`; beds sit in
+  locked wards, so Admin `open` before a Sleeper (else it spawns standing). Clearing every other zombie wakes a Sleeper
+  in 6 s (LastAlone). Defib: hp 3 + a Walker pivoted next to you (a command-bar `require(Survivors)` is its own copy:
+  empty `playing`, every hurt ignored). Pose types for a capture with workspace `Frozen` + anchored roots.
+- The MCP resets the camera to Scriptable after a join: FirstPerson kick roll then piles up (a 20 deg tilt is the
+  tool, not the game); set `CurrentCamera.CFrame` level before a capture.
 - Blackwell Warden's Key (Services/WardenKey, state = ReplicatedStorage.WardenKey attrs Blade/Seal/Chip/Core
   "" | World | Held | Jig, Stage, Progress, Paused; log lines `[WardenKey]`). Whole flow in ONE Play, workspace attr
   `DevKey` (Studio only), in this order: `blade` (drops 8 studs in front of you, the boss-drop path) -> `take` (real pickup)

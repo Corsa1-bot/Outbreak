@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Zombies)
 local Mover = require(script.Parent.Mover)
+local Kinds = require(script.Parent.Kinds) -- Map 2 types (Straitjacket / Nurse / Vent Crawler / Sleeper)
 local Pits = require(script.Parent.Pits)
 local LeapPath = require(ReplicatedStorage.Shared.Modules.LeapPath)
 local Services = script.Parent.Parent.Services
@@ -210,6 +211,9 @@ function Brain.run(zombie: Model, w, stats, anim)
 	local lastStep = 0
 	local lastLeap = os.clock() - Config.Leap.Cooldown * 0.5
 	local farSince = nil -- when this zombie first got > 120 studs from every player (leash)
+	-- Map 2 types: a Sleeper sleeps / a Vent Crawler drops in here (yields); special.tick = the Straitjacket's charge
+	local special = Kinds.prepare(zombie, stats, anim, move)
+	lastPos, lastMoved = root.Position, os.clock()
 
 	local function relocate(now: number, why: string?)
 		if workspace:GetAttribute("DevAI") then
@@ -341,6 +345,8 @@ function Brain.run(zombie: Model, w, stats, anim)
 				lastStep = now
 				move.unstick()
 			end
+		elseif special and special.tick(now, target, dist, reach, state) then
+			lastSwing, lastPos, lastMoved = now, root.Position, os.clock() -- (Zombie/Kinds: a charge just ran)
 		elseif stats.leaper and state == "Chase" and player and target and not anim.crawling and not root.Anchored and now - lastLeap >= Config.Leap.Cooldown
 			and dist >= Config.Leap.Min and dist <= Config.Leap.Max and math.abs(target.Position.Y - root.Position.Y) < 3
 			and hum:GetState() == Enum.HumanoidStateType.Running

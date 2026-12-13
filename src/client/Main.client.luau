@@ -72,6 +72,9 @@ require(World.MysteryBox).start()
 require(World.Bunker).start() -- the Last Stop bunker: beacons, siren, door bar, breach, radio calls
 require(World.VaultCell).start() -- the bunker upgrade machine: door, ice dust, coolant timer
 require(World.Progress).start() -- Map 2: fuse toasts, the Sub-Level B seal grind + radio line
+require(World.LightsOut).start() -- Map 2: lights-out rounds (map lights off, flashlights on)
+require(World.AsylumFX).start() -- Map 2 zombie types + items: nurse heals, vent drops, knockback, defib, adrenaline
+require(Client.UI.ItemSlots).start() -- Map 2 carried items (syringe / defib) + the Patient File note
 require(World.WardenEgg).start() -- Map 2 easter egg: tape logs + subtitles, the bookcase opening, banner
 task.spawn(require(World.WardenKey).start) -- Map 2: key pickups turning + humming, the jig's lamp + weld arcs, key banners
 task.spawn(require(World.VaultCutscene).start) -- Map 2: the vault door opening with the whole key, TO BE CONTINUED card

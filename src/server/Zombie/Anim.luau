@@ -112,6 +112,20 @@ function Anim:attack()
 		self.hum.Parent:SetAttribute("Swipe", (self.hum.Parent:GetAttribute("Swipe") or 0) + 1)
 		return
 	end
+	if self.noArms then
+		-- Straitjacket (arms bound, Zombie/Kinds): a headbutt - rears back, then snaps the head and chest forward
+		self:pose("Waist", CFrame.Angles(rad(-20), 0, 0), 0.18)
+		self:pose("Neck", CFrame.Angles(rad(-25), 0, 0), 0.18)
+		task.delay(0.2, function()
+			self:pose("Waist", CFrame.Angles(rad(28), 0, 0), 0.09, Enum.EasingStyle.Quad)
+			self:pose("Neck", CFrame.Angles(rad(30), 0, 0), 0.09, Enum.EasingStyle.Quad)
+			task.delay(0.3, function()
+				self:pose("Waist", CFrame.identity, 0.35)
+				self:pose("Neck", CFrame.identity, 0.35)
+			end)
+		end)
+		return
+	end
 	local arm = math.random() < 0.5 and "Right" or "Left"
 	local side = arm == "Right" and -1 or 1
 	local waist = self.crawling and "Neck" or "Waist"

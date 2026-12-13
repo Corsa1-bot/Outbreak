@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local Theme = require(script.Parent.Parent.UI.Theme)
 local new = require(script.Parent.Parent.UI.New)
+local Fx = require(script.Parent.Parent.FX.Fx)
 
 local player = Players.LocalPlayer
 local target, head, highlight
@@ -50,7 +51,10 @@ local function mark(zombie)
 		FillTransparency = 0.8,
 		OutlineColor = Theme.Alert,
 		OutlineTransparency = 0.1,
-		Parent = workspace, -- under PlayerGui it was sometimes not drawn
+		-- Fx.highlights (a Folder of Highlights only, in workspace): parented to workspace itself, the moment its zombie
+		-- went away (Adornee nil) it outlined the WHOLE map through every wall, a giant pale "bone structure" of the
+		-- building after round 10 (user 2026-12-13). Under PlayerGui it was sometimes not drawn.
+		Parent = Fx.highlights,
 	})
 	madeAt = os.clock()
 end
@@ -81,6 +85,9 @@ RunService:BindToRenderStep("LastZombie", Enum.RenderPriority.Camera.Value + 5, 
 		gui.Enabled = onScreen
 		scale.Scale = math.max(0.6, cam.ViewportSize.Y / 1080)
 		arrow.Position = UDim2.fromOffset(at.X, at.Y - 4 + math.sin(os.clock() * 4) * 4) -- slow bob
+	end
+	if highlight and not (highlight.Adornee and highlight.Adornee.Parent) then
+		clear() -- its zombie is gone: off this frame, never a Highlight with no Adornee
 	end
 	acc += dt
 	if acc < 0.25 then

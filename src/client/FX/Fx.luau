@@ -10,6 +10,14 @@ folder.Name = "ClientFX"
 folder.Parent = workspace
 Fx.folder = folder
 
+-- Every client Highlight goes HERE: one whose Adornee turns nil outlines its PARENT when that is a Model, and
+-- workspace is one (World/LastZombie drew the whole map through the walls as a giant pale building, user 2026-12-13).
+-- A Folder parent draws nothing.
+local highlights = Instance.new("Folder")
+highlights.Name = "ClientHighlights"
+highlights.Parent = workspace
+Fx.highlights = highlights
+
 local host = Instance.new("Part")
 host.Name = "Host"
 host.Anchored = true

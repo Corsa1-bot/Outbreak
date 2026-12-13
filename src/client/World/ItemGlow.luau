@@ -87,12 +87,14 @@ local function candidates(): { any }
 	return out
 end
 
+-- The pool lives in Fx.highlights: a Highlight with no Adornee outlines its parent if that is a Model (Fx.lua).
+
 local function newHighlight(): Highlight
 	local h = Instance.new("Highlight")
 	h.Name = "ItemGlow"
 	h.DepthMode = Enum.HighlightDepthMode.Occluded
 	h.Enabled = false
-	h.Parent = Fx.folder
+	h.Parent = Fx.highlights
 	return h
 end
 
@@ -148,7 +150,12 @@ local function draw()
 	local t = os.clock()
 	local breath = 0.5 + 0.5 * math.sin(t * math.pi * 2 / BREATH)
 	for h, c in assigned do
-		if c and c.model.Parent and cam then
+		if not (c and c.model.Parent and h.Adornee) then
+			-- gone between scans: off at once, never a nil-Adornee Highlight left on
+			h.Enabled = false
+			h.Adornee = nil
+			assigned[h] = nil
+		elseif cam then
 			local d = (c.model:GetPivot().Position - cam.CFrame.Position).Magnitude
 			local far = math.clamp((d - FADE_FROM) / (RANGE - FADE_FROM), 0, 1)
 			h.OutlineTransparency = 0.12 + 0.3 * breath + 0.55 * far

@@ -47,10 +47,14 @@ First: `vault/lessons.md` (core) + the Zombies row (lessons/zombies.md + code.md
 
 ## 4b. Map items (pickups, kill drops, outlines, locked gates)
 - An item on a prop: add the prop's name pattern to its `Config/Asylum` Props list; `Pickups.topSpot` keeps only a free,
-  flat, visible top 2-4.3 up in a zone (never cabinet tops, beds, a recorder's desk half). Check with DevItem "spots"
-  (prints every spot; DevItemResult), then ONE capture of one laid item.
+  flat, visible top 2-4.3 up in a zone, the whole item footprint at its yaw on that prop, and `roomFor` (item box + a
+  2.5 column vs every small map part's OBB, CanQuery-false ones too). New item kind = a `SIZE` entry in Pickups.
+  Check: DevItem "spots", then paste `tools/review/item_overlap.luau` (Server) after a few DevItem "spawn": it must
+  read overlapping 0; ONE capture of one laid item.
 - A kill drop: a `Config/Asylum.Drops` entry (Chance, FromRound, PerRound, Alive, Life) + a branch in `Pickups.lootDrop`;
-  drop models carry attr `Dropped`. Force one: DevItem "loot:<kind>" (chance skipped, caps kept).
+  it lands via `floorSpot` (clear floor under/near the death point, through furniture, else none); models carry attr
+  `Dropped`. Force one: DevItem "loot:<kind>" (4 ahead of you, caps kept) or workspace DevItemAt = a point + DevItem
+  "lootat:<kind>" (caps skipped; DevItemResult = why it found no floor). 20 by furniture -> item_overlap.luau = 0.
 - Outline: a new findable item goes into `World/ItemGlow.candidates` + `STYLE` (one pooled Highlight set, nearest 6
   within 60 studs, Occluded; never one Highlight per item: Roblox draws ~31). Stop it once found (file read, tape played).
 - A locked thing that looks usable (wheel, vault door) gets a Custom prompt with attr Kind + Label = what it needs and

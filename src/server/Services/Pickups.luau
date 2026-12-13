@@ -16,7 +16,8 @@
 -- Studio hooks: workspace attr DevItem = "syringe" | "defib" (the first player gets one) | "file:<n>" (picks file n up,
 --   the real path) | "files" (every file: the badge path) | "spawn" (items laid out again) | "drop" (a nurse syringe
 --   at the first player's feet) | "loot:syringe|defib|file" (a rare kill drop 4 studs in front of the first player,
---   chance skipped, caps kept) | "spots" (prints every prop spot the syringes / defib may use: DevItemResult).
+--   chance skipped, caps kept) | "lootat:<kind>" (the same at workspace attr DevItemAt, caps skipped: tools/review/
+--   item_overlap.luau) | "spots" (prints every prop spot the syringes / defib may use: DevItemResult).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -118,10 +119,184 @@ local function surfaceAt(pos: Vector3): Vector3
 	return hit and hit.Position or pos
 end
 
--- the floor under a point (only solid, visible parts: no table top it stood beside, no invisible box), or nil
-local function groundAt(pos: Vector3): Vector3?
-	local hit = castVisible(pos + Vector3.new(0, 2.5, 0), Vector3.new(0, -16, 0), true)
-	return hit and hit.Normal.Y > 0.7 and hit.Position or nil
+-- ── room for an item (user 2026-12-13 twice: "syringe still spawning in items") ──
+-- Rays and spatial queries never see CanQuery-false props: the front desk's glass DeskScreen took 5 of 18 match-start
+-- syringes/defibs (tools/review/item_overlap.luau), kill drops landed in bed frames / a cage bay. So every item spot
+-- is also tested by points through the item's own box (+ a column over it) against the boxes of every visible map
+-- part <= MAXDIM studs (any CanQuery; room shells and other big meshes skipped: their box holds the room).
+-- Item sizes (full x, height, z; x = its long axis, the yaw it is laid at):
+local SIZE = {
+	Syringe = Vector3.new(1.4, 0.22, 0.24),
+	Defib = Vector3.new(1.35, 0.62, 1.0),
+	File = Vector3.new(1.0, 0.1, 1.35),
+}
+local CELL, MAXDIM, MARGIN = 8, 14, 0.02
+local grid: { [string]: { BasePart } }? = nil -- small visible map parts by 8-stud cell (the map is static)
+local propsFolder: Instance?
+
+local function cellKey(x: number, z: number): string
+	return math.floor(x / CELL) .. ":" .. math.floor(z / CELL)
+end
+
+local function buildGrid()
+	local g = {}
+	for _, p in level.Structure:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 0.95 and math.max(p.Size.X, p.Size.Y, p.Size.Z) <= MAXDIM then
+			local cf, h = p.CFrame, p.Size / 2
+			local ex = math.abs(cf.XVector.X) * h.X + math.abs(cf.YVector.X) * h.Y + math.abs(cf.ZVector.X) * h.Z
+			local ez = math.abs(cf.XVector.Z) * h.X + math.abs(cf.YVector.Z) * h.Y + math.abs(cf.ZVector.Z) * h.Z
+			for cx = math.floor((cf.X - ex) / CELL), math.floor((cf.X + ex) / CELL) do
+				for cz = math.floor((cf.Z - ez) / CELL), math.floor((cf.Z + ez) / CELL) do
+					local k = cx .. ":" .. cz
+					g[k] = g[k] or {}
+					table.insert(g[k], p)
+				end
+			end
+		end
+	end
+	grid = g
+	propsFolder = level.Structure:FindFirstChild("Props", true)
+end
+
+-- the small map part a point is inside (not counting parts of `ignore`), or nil
+local function blockerAt(pt: Vector3, ignore: Instance?): BasePart?
+	if not grid then
+		buildGrid()
+	end
+	for _, p in (grid :: any)[cellKey(pt.X, pt.Z)] or {} do
+		if not (ignore and p:IsDescendantOf(ignore)) then
+			local o = p.CFrame:PointToObjectSpace(pt)
+			local h = p.Size / 2
+			if math.abs(o.X) < h.X - MARGIN and math.abs(o.Y) < h.Y - MARGIN and math.abs(o.Z) < h.Z - MARGIN then
+				return p
+			end
+		end
+	end
+	return nil
+end
+
+-- the item laid at cf (its base on the surface) has room: nothing inside its box, nothing within 2.5 over it
+local function roomFor(cf: CFrame, size: Vector3, ignore: Instance?): (boolean, string?)
+	local hx, hz = size.X / 2, size.Z / 2
+	for _, fx in { -1, -0.5, 0, 0.5, 1 } do
+		for _, fz in { -1, 0, 1 } do
+			for _, y in { 0.06, size.Y, size.Y + 0.6, size.Y + 1.4, 2.5 } do
+				local b = blockerAt(cf * Vector3.new(fx * hx, y, fz * hz), ignore)
+				if b then
+					return false, b.Name
+				end
+			end
+		end
+	end
+	return true
+end
+
+-- a ray for floors: visible parts AND invisible colliding ones (many rooms' floor meshes are CanQuery-false, the only
+-- thing a ray meets is Colliders.Floor_<room>: the chapel, the morgue, the wards); zone bounds etc. are passed through
+local function castFloor(origin: Vector3, dir: Vector3): RaycastResult?
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = { level.Structure }
+	rp.RespectCanCollide = false
+	local len, unit = dir.Magnitude, dir.Unit
+	for _ = 1, 10 do
+		local hit = workspace:Raycast(origin, unit * len, rp)
+		local name = hit and hit.Instance.Name
+		if not hit or hit.Instance.Transparency < 0.95 or (hit.Instance.CanCollide and (name:match("^Floor_") or name == "Ground")) then
+			return hit -- (other invisible colliders - perch caps, door seals, path posts - are passed through)
+		end
+		local step = (hit.Position - origin).Magnitude + 0.02
+		origin += unit * step
+		len -= step
+		if len <= 0 then
+			return nil
+		end
+	end
+	return nil
+end
+
+-- the whole footprint lies flat on the surface at cf (on `onModel` if given; never on a prop when floorOnly)
+local function flatUnder(cf: CFrame, size: Vector3, onModel: Instance?, floorOnly: boolean?): boolean
+	local hx, hz = size.X / 2, size.Z / 2
+	for _, fx in { -1, -0.5, 0, 0.5, 1 } do
+		for _, fz in { -1, 1 } do
+			local pt = cf * Vector3.new(fx * hx, 0, fz * hz)
+			local hit = if floorOnly then castFloor(pt + Vector3.new(0, 1, 0), Vector3.new(0, -1.6, 0))
+				else castVisible(pt + Vector3.new(0, 1, 0), Vector3.new(0, -1.6, 0))
+			if not hit or hit.Normal.Y < 0.85 or math.abs(hit.Position.Y - cf.Y) > (if floorOnly then 0.15 else 0.08) then
+				return false
+			end
+			if onModel and not hit.Instance:IsDescendantOf(onModel) then
+				return false
+			end
+			if floorOnly and propsFolder and hit.Instance:IsDescendantOf(propsFolder) then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- the floor under a point, through any furniture (a ray that hits a prop, or its collision box, goes on below it)
+local function floorUnder(pos: Vector3): RaycastResult?
+	if not grid then
+		buildGrid()
+	end
+	local origin, left = pos + Vector3.new(0, 2.5, 0), 18
+	for _ = 1, 6 do
+		local hit = castFloor(origin, Vector3.new(0, -left, 0))
+		if not hit or not (propsFolder and hit.Instance:IsDescendantOf(propsFolder)) then
+			return hit
+		end
+		left -= origin.Y - hit.Position.Y + 0.05
+		origin = hit.Position - Vector3.new(0, 0.05, 0)
+		if left <= 0 then
+			return nil
+		end
+	end
+	return nil
+end
+
+-- clear floor for a kind's item where something fell: the floor under the point (through furniture), else the
+-- nearest of 24 spots in rings 1.2 / 2.4 / 3.6 out on the same floor; nil = none (skip the drop)
+local lastWhy = "" -- why the last floorSpot found nothing (DevItem lootat prints it)
+local function floorSpot(at: Vector3, size: Vector3): (Vector3?, number?)
+	local base = floorUnder(at)
+	if not base then
+		lastWhy = "no floor under " .. tostring(at)
+		return nil
+	end
+	local whys = {}
+	local tries = { Vector3.zero }
+	for _, r in { 1.2, 2.4, 3.6 } do
+		for k = 0, 7 do
+			local a = k * math.pi / 4 + r
+			table.insert(tries, Vector3.new(math.cos(a) * r, 0, math.sin(a) * r))
+		end
+	end
+	for _, off in tries do
+		local hit = floorUnder(Vector3.new(at.X + off.X, base.Position.Y, at.Z + off.Z))
+		if hit and math.abs(hit.Position.Y - base.Position.Y) < 1 and hit.Normal.Y > 0.85 and Kinds.zoneAt(hit.Position) then
+			for _ = 1, 2 do
+				local yaw = rng:NextNumber(0, math.pi * 2)
+				local cf = CFrame.new(hit.Position) * CFrame.Angles(0, yaw, 0)
+				local flat = flatUnder(cf, size, nil, true)
+				local room, by = roomFor(cf, size)
+				if flat and room then
+					return hit.Position, yaw
+				end
+				whys[if not flat then "flat" else "in " .. tostring(by)] = true
+			end
+		else
+			whys[if not hit then "nohit" elseif math.abs(hit.Position.Y - base.Position.Y) >= 1 then "level" elseif hit.Normal.Y <= 0.85 then "slope" else "nozone"] = true
+		end
+	end
+	local list = {}
+	for k in whys do
+		table.insert(list, k)
+	end
+	lastWhy = table.concat(list, ",")
+	return nil
 end
 
 local function tell(player: Player, ...)
@@ -188,13 +363,13 @@ end
 
 -- a manila folder with a sheet half out and a clip, lying at a slight angle, a faint warm light so it can be found.
 -- life = a kill drop: gone after that many s.
-local function makeFile(n: number, at: Vector3, life: number?): Model
+local function makeFile(n: number, at: Vector3, life: number?, yaw: number?): Model
 	local m = Instance.new("Model")
 	m.Name = "PatientFile_" .. n
 	m:SetAttribute("File", n)
 	m:SetAttribute("Dropped", life ~= nil)
-	local top = surfaceAt(at)
-	local cf = CFrame.new(top + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	local top = if yaw then at else surfaceAt(at) -- (a checked spot comes with its yaw: laid exactly there)
+	local cf = CFrame.new(top + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, yaw or rng:NextNumber(0, math.pi * 2), 0)
 	local body = part("Folder", m, Vector3.new(0.95, 0.05, 1.25), cf, TAN, Enum.Material.Fabric)
 	part("Sheet", m, Vector3.new(0.85, 0.02, 1.15), cf * CFrame.new(0.06, 0.035, -0.12) * CFrame.Angles(0, math.rad(6), 0), PAPER)
 	part("Tab", m, Vector3.new(0.32, 0.05, 0.12), cf * CFrame.new(-0.25, 0, -0.68), TAN, Enum.Material.Fabric)
@@ -233,8 +408,10 @@ end
 -- glass screen, inside the tape recorders on desks, a trolley's lower shelf). Now: a ray from 4.6 over the floor
 -- through the whole map (invisible boxes skipped) must land on THIS prop (nothing else lies there), flat, 2-4.3 studs
 -- up (seen from standing), flat 0.45 round it (not an edge or rail), nothing within 2.5 over it, inside a zone.
+-- 2026-12-13 round 2: the whole item footprint (at the yaw it is laid) lies flat on the prop, and roomFor finds no
+-- other part in or over it (the DeskScreen on the front desk is CanQuery-false: rays went straight through it).
 local TOP_MIN, TOP_MAX = 2, 4.3
-local function topSpot(m: Model): (Vector3?, number?)
+local function topSpot(m: Model, item: Vector3): (Vector3?, number?, number?)
 	local cf, size = m:GetBoundingBox()
 	local beside = castVisible(cf.Position + cf.RightVector * (size.X / 2 + 0.6), Vector3.new(0, -size.Y - 2, 0), true)
 	local floor = if beside then beside.Position.Y else cf.Y - size.Y / 2
@@ -253,8 +430,10 @@ local function topSpot(m: Model): (Vector3?, number?)
 			end
 			if ok and not castVisible(hit.Position + Vector3.new(0, 0.05, 0), Vector3.new(0, 2.5, 0)) then
 				local zone = Kinds.zoneAt(hit.Position)
-				if zone then
-					return hit.Position, zone
+				local yaw = rng:NextNumber(0, math.pi * 2)
+				local spot = CFrame.new(hit.Position) * CFrame.Angles(0, yaw, 0)
+				if zone and flatUnder(spot, item, m) and roomFor(spot, item, m) then
+					return hit.Position, zone, yaw
 				end
 			end
 		end
@@ -262,16 +441,16 @@ local function topSpot(m: Model): (Vector3?, number?)
 	return nil
 end
 
--- one spot per matching prop (a fresh random point on its top each call): { pos, zone, name }
-local function propTops(patterns: { string }): { any }
+-- one spot per matching prop (a fresh random point on its top each call, room for `item`): { pos, zone, yaw, name }
+local function propTops(patterns: { string }, item: Vector3): { any }
 	local out = {}
 	for _, m in level.Structure:GetDescendants() do
 		if m:IsA("Model") then
 			for _, pat in patterns do
 				if m.Name:match(pat) then
-					local pos, zone = topSpot(m)
+					local pos, zone, yaw = topSpot(m, item)
 					if pos then
-						table.insert(out, { pos = pos, zone = zone, name = m.Name })
+						table.insert(out, { pos = pos, zone = zone, yaw = yaw, name = m.Name })
 					end
 					break
 				end
@@ -299,11 +478,11 @@ end
 local takeSyringe, takeDefib -- (defined below the makers)
 
 -- an auto-injector: clear barrel with amber adrenaline, a plunger, a capped needle; lying on its side
-local function makeSyringe(at: Vector3, life: number?): Model
+local function makeSyringe(at: Vector3, life: number?, yaw: number?): Model
 	local m = Instance.new("Model")
 	m.Name = "AdrenalineSyringe"
 	m:SetAttribute("Dropped", life ~= nil)
-	local cf = CFrame.new(at + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	local cf = CFrame.new(at + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, yaw or rng:NextNumber(0, math.pi * 2), 0)
 	local barrel = part("Barrel", m, Vector3.new(0.75, 0.18, 0.18), cf, GLASS, Enum.Material.Glass)
 	barrel.Shape = Enum.PartType.Cylinder
 	barrel.Transparency = 0.35
@@ -330,11 +509,11 @@ local function makeSyringe(at: Vector3, life: number?): Model
 end
 
 -- a portable defibrillator case: safety-yellow body, two grey paddles on top, a green ready light
-local function makeDefib(at: Vector3, life: number?): Model
+local function makeDefib(at: Vector3, life: number?, yaw: number?): Model
 	local m = Instance.new("Model")
 	m.Name = "Defibrillator"
 	m:SetAttribute("Dropped", life ~= nil)
-	local cf = CFrame.new(at + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	local cf = CFrame.new(at + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, yaw or rng:NextNumber(0, math.pi * 2), 0)
 	local body = part("Case", m, Vector3.new(1.3, 0.56, 0.95), cf, CASE)
 	part("Face", m, Vector3.new(1.1, 0.04, 0.4), cf * CFrame.new(0, 0.3, 0.2), DARK)
 	for _, s in { -1, 1 } do
@@ -387,9 +566,9 @@ function takeDefib(player: Player, m: Model)
 end
 
 -- free prop tops, away from the items already out, never in a zone that stays shut (Sub-Level B before its seal)
-local function freeSpots(patterns): { any }
+local function freeSpots(patterns, item: Vector3): { any }
 	local out = {}
-	for _, s in propTops(patterns) do
+	for _, s in propTops(patterns, item) do
 		local clear = not (Unlocks.isLocked(s.zone) and not Unlocks.isOpen(s.zone))
 		for m in live do
 			if m.Parent and (m:GetPivot().Position - s.pos).Magnitude < 3 then
@@ -420,10 +599,10 @@ local function pickSpot(spots: { any }): any
 end
 
 local function topUpSyringes()
-	local spots = freeSpots(Cfg.Syringe.Props)
+	local spots = freeSpots(Cfg.Syringe.Props, SIZE.Syringe)
 	while count("Syringe", true) < Cfg.Syringe.OnMap and #spots > 0 do
 		local s = pickSpot(spots)
-		makeSyringe(s.pos)
+		makeSyringe(s.pos, nil, s.yaw)
 		print(("[Pickups] syringe on %s (zone %d) at %s"):format(s.name, s.zone, tostring(s.pos)))
 	end
 end
@@ -432,18 +611,21 @@ local function placeDefib(why: string)
 	if count("Defib") > 0 then
 		return
 	end
-	local spots = freeSpots(Cfg.Defib.Props)
+	local spots = freeSpots(Cfg.Defib.Props, SIZE.Defib)
 	if #spots > 0 then
 		local s = pickSpot(spots)
-		makeDefib(s.pos)
+		makeDefib(s.pos, nil, s.yaw)
 		print(("[Pickups] defibrillator out (%s) on %s at %s"):format(why, s.name, tostring(s.pos)))
 	end
 end
 
--- a dead nurse's syringe, on the floor where she fell (gone after 40 s)
+-- a dead nurse's syringe, on clear floor where she fell (gone after 40 s; none if there's no clear floor near)
 function Pickups.dropSyringe(pos: Vector3)
 	if on and folder then
-		makeSyringe(groundAt(pos) or surfaceAt(pos), 40)
+		local at, yaw = floorSpot(pos, SIZE.Syringe)
+		if at then
+			makeSyringe(at, 40, yaw)
+		end
 	end
 end
 
@@ -488,7 +670,7 @@ local function fileToDrop(): number?
 end
 
 -- a rare item off a kill (Config/Asylum.Drops). force = that kind, chance skipped (DevItem loot:<kind>).
-local function lootDrop(zombie: Model?, at: Vector3?, force: string?)
+local function lootDrop(zombie: Model?, at: Vector3?, force: string?, noCaps: boolean?)
 	if not on or workspace:GetAttribute("GameState") ~= "Playing" then
 		return
 	end
@@ -515,7 +697,7 @@ local function lootDrop(zombie: Model?, at: Vector3?, force: string?)
 	if not force and round < c.FromRound then
 		return
 	end
-	if dropped[kind] >= c.PerRound or droppedOut(kind) >= c.Alive then
+	if not noCaps and (dropped[kind] >= c.PerRound or droppedOut(kind) >= c.Alive) then
 		return
 	end
 	local file = kind == "File" and fileToDrop()
@@ -523,17 +705,20 @@ local function lootDrop(zombie: Model?, at: Vector3?, force: string?)
 		return
 	end
 	at = at or (zombie and Drops.killSpot(zombie))
-	local ground = at and groundAt(at + Vector3.new(0, 1, 0))
-	if not ground or not Kinds.zoneAt(ground) then
-		return -- fell somewhere nobody walks (a vent, out of the map)
+	local ground, yaw
+	if at then
+		ground, yaw = floorSpot(at + Vector3.new(0, 1, 0), SIZE[kind])
+	end
+	if not ground then
+		return -- fell somewhere nobody walks (a vent, out of the map) or no clear floor near (in a bed, a cage)
 	end
 	dropped[kind] += 1
 	if kind == "Syringe" then
-		makeSyringe(ground, c.Life)
+		makeSyringe(ground, c.Life, yaw)
 	elseif kind == "Defib" then
-		makeDefib(ground, c.Life)
+		makeDefib(ground, c.Life, yaw)
 	else
-		makeFile(file :: number, ground, c.Life)
+		makeFile(file :: number, ground, c.Life, yaw)
 	end
 	print(("[Pickups] kill drop: %s%s at %s (round %d, %d this round)"):format(kind, if file then " " .. file else "", tostring(ground), round, dropped[kind]))
 end
@@ -620,9 +805,17 @@ local function dev(cmd: string)
 		if kind then
 			lootDrop(nil, p.Character:GetPivot().Position + p.Character:GetPivot().LookVector * 4, kind)
 		end
+	elseif cmd:match("^lootat:") then -- a kill drop at workspace attr DevItemAt (the death point), caps skipped
+		local kind = ({ syringe = "Syringe", defib = "Defib", file = "File" })[cmd:sub(8)]
+		local at = workspace:GetAttribute("DevItemAt")
+		if kind and typeof(at) == "Vector3" then
+			lastWhy = ""
+			lootDrop(nil, at, kind, true)
+			workspace:SetAttribute("DevItemResult", lastWhy)
+		end
 	elseif cmd == "spots" then
 		local lines = {}
-		for _, s in propTops(Cfg.Syringe.Props) do
+		for _, s in propTops(Cfg.Syringe.Props, SIZE.Syringe) do
 			table.insert(lines, ("%s z%d (%.1f, %.2f, %.1f)"):format(s.name, s.zone, s.pos.X, s.pos.Y, s.pos.Z))
 		end
 		table.sort(lines)

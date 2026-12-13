@@ -49,7 +49,18 @@ next kit prep, and `tools/review/sweep.luau` check `boxfill` flags any colliding
 
 ## Map
 Top-down: `maps/Blackwell/pathing_entries.png` (entry_map: grey = walkable, dark = blocked, orange windows, magenta
-cells, cyan drawers, yellow hatches/ground, blue buyables, rings = 8 studs round stations).
+cells, cyan drawers, yellow hatches/ground, green lift, blue buyables, rings = 8 studs round stations).
+Placed 2026-12-13 (apply in Edit): 15 ways in, every Exit on clear floor, none within 8 studs of a station, wall buy,
+buyable or the player spawn (Hatch_HallSE moved to (31, 23): at (30, 29) it was 6.4 from Buy_Debris6_Z5).
 
 ## Numbers
-NUMBERS_TABLE
+Before = main (2026-12-13), solo, all zones open but 9, 2 Walker : 1 Runner, 75 s per run, player held at the spot.
+| Zone (spot) | N | arrive | mean / median s | stuck/min | ms/plan | notes |
+|---|---|---|---|---|---|---|
+| Z1 hall | 24 | 24/24 | 26.9 / 21.1 | 9.8 | 83.5 | 9 leash relocations |
+| Z2 loggia | 24 | 24/24 | 21.4 / 19.9 | 9.8 | 77.5 | stall (164, 3, -11) |
+| Z3 rec | 24 | 24/24 | 24.8 / 22.9 | 9.4 | 118.1 | chapel window 53-63 s; pew aisle stalls |
+| Z4 ward | 24 | 24/24 | 11.7 / 11.7 | 18.8 | 82.4 | 8 leash relocations |
+| Z5 theatre | 24 | 23/24 | 22.6 / 24.8 | 4.0 | 74.6 | stall in the chute (6, -7, 126) |
+| Z8 morgue | 24 | 24/24 | 24.6 / 16.2 | 6.7 | 98.9 | |
+Steering 0.11-0.17 ms/frame. Before N=48 not run (Studio lock hand-off). After: AFTER_TABLE

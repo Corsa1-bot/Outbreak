@@ -43,7 +43,7 @@ K.HeadDoctor = {
 	Titles = { "THE HEAD DOCTOR" }, HealthMult = 1.35, Scale = 1.05,
 	Light = Color3.fromRGB(120, 255, 200),
 	Step = { Sound = "DoctorStep", Layer = "BossStepBody", Kick = 0.8, Dust = 2 }, Weather = "none",
-	Music = "BossMusicDoctor", Growl = "DoctorMutter",
+	Music = "BossMusicDoctor", Growl = "DoctorMutter", RoarSfx = "DoctorRoar",
 	Speed = { Walk = 9, Run = 14 }, RunFrom = 26,
 	Circle = { From = 16, To = 32, Offset = 8, Flip = 2.2 }, -- keeps his distance: a thrower, not a brawler
 	Spit = { On = false },
@@ -70,7 +70,7 @@ K.Patient = {
 	Titles = { "THE PATIENT" }, HealthMult = 1.15, Scale = 1.05,
 	Light = Color3.fromRGB(210, 225, 255),
 	Step = { Sound = "PatientStep", Layer = "BossStepBone", Kick = 0.7, Dust = 2 }, Weather = "none",
-	Music = "BossMusicPatient", Growl = "PatientBreath",
+	Music = "BossMusicPatient", Growl = "PatientBreath", RoarSfx = "PatientRoar",
 	Speed = { Walk = 7, Run = 15 }, RunFrom = 14,
 	Spit = { On = false }, Summon = { On = false }, Howl = { On = false },
 	Smash = { Anim = "Slash", Damage = 60, Range = 12, Cone = 0.15, Cooldown = 1.1, WindUp = 0.4, Length = 1.0 },
@@ -93,7 +93,7 @@ K.Warden = {
 	Titles = { "THE WARDEN" }, HealthMult = 1.45, Scale = 1.2,
 	Light = Color3.fromRGB(255, 150, 60),
 	Step = { Sound = "WardenStep", Layer = "WardenKeys", Kick = 1.4, Dust = 4 }, Weather = "none",
-	Music = "BossMusicWarden", Growl = "BossGrowl",
+	Music = "BossMusicWarden", Growl = "WardenGrowl", RoarSfx = "WardenRoar",
 	Speed = { Walk = 9, Run = 15 }, RunFrom = 20,
 	EnrageAt = -1, -- his phases replace the plain enrage (Marks on the bar)
 	Marks = { 0.5, 0.2 }, PhaseNames = { "", "ALARM", "UNCHAINED" },

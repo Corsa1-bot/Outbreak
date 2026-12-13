@@ -270,24 +270,29 @@ function WardenBoss(THREE) {
     B(ll, 'CoatHemFrayBack' + cn, 'Coat', 0.5, 0.22, 0.1, -s * 0.3, -1.42, 1.38, -0.12, 0, -0.2);
   }
 
-  // KEY RING — root space at the left hip, hooked through the waistband; ~10 old keys at different angles
-  const kr = T.G(root, 'KeyRing'), c = [-2.25, 5.45, 0.05], r = 0.7;
-  B(kr, 'RingHook', 'Rust', 0.75, 0.12, 0.12, -1.98, 7.25, c[2]);
-  chain(kr, 'RingChain', 'SteelDark', [-2.3, 7.25], [-2.25, 6.12], c[2], 3);
-  for (let i = 0; i < 14; i++) {
-    const f = i * Math.PI / 7;
-    B(kr, 'RingSeg' + i, i % 3 ? 'SteelDark' : 'Rust', 0.12, 0.12, 0.34, c[0], c[1] + r * Math.cos(f), c[2] + r * Math.sin(f), f, 0, 0);
-  }
+  // KEY RING — root space at the left hip, hung forward and out on a short chain from the belt.
+  // Brass ring ~1.9 dia, turned to face front-left (readable from the front and the side); 11 keys fanned below it.
+  const kr = T.G(root, 'KeyRing'), c = [-2.75, 5.1, -1.35], r = 0.95, ry = 0.45;
+  B(kr, 'RingClip', 'Brass', 0.36, 0.32, 0.12, -1.9, 7.15, -1.55);
+  chain(kr, 'RingChain', 'SteelDark', [-1.95, 7.0], [-2.6, 6.05], -1.45, 3);
   X(kr, 'KeyRing', ...c);
-  const MATS = ['Brass', 'SteelDark', 'Rust'];
-  [-72, -52, -34, -16, -2, 12, 28, 44, 60, 76].forEach((deg, i) => {
-    const th = deg * Math.PI / 180, p = [c[0], c[1] - r * Math.cos(th), c[2] + r * Math.sin(th)];
-    const L = 0.3 + ((i * 7) % 5) * 0.06, m = MATS[i % 3], n = 'Key' + i;
-    bake(kr, kr, p, [-th * 0.6, 0, ((i % 3) - 1) * 0.15], (k) => {
-      C(k, n + 'Bow', m, 0.13, 0.07, 0, -0.13, 0, 0, 0, PI2);
-      C(k, n + 'BowHole', 'Stitch', 0.06, 0.09, 0, -0.13, 0, 0, 0, PI2);
-      B(k, n + 'Shaft', m, 0.07, L, 0.07, 0, -0.26 - L / 2, 0);
-      B(k, n + 'Bit', m, 0.07, 0.16, 0.2, 0, -0.26 - L + 0.1, 0.12);
+  bake(kr, kr, c, [0, ry, 0], (k) => {
+    const seg = 2 * Math.PI * r / 14 + 0.06;
+    for (let i = 0; i < 14; i++) {
+      const f = i * Math.PI / 7;
+      B(k, 'RingSeg' + i, i % 4 === 3 ? 'Rust' : 'Brass', seg, 0.16, 0.18, r * Math.sin(f), r * Math.cos(f), 0, 0, 0, -f);
+    }
+    const MATS = ['Brass', 'SteelDark', 'Rust', 'SteelDark', 'Brass', 'Rust'];
+    [-88, -70, -52, -36, -20, -4, 12, 28, 44, 62, 80].forEach((deg, i) => {
+      const th = deg * Math.PI / 180, p = [r * Math.sin(th), -r * Math.cos(th), 0];
+      const L = 0.42 + ((i * 7) % 5) * 0.08, m = MATS[i % 6], bow = i % 2 === 0 ? 'Brass' : m, n = 'Key' + i;
+      bake(k, k, p, [(i % 3 - 1) * 0.35, 0, th * 0.5], (q) => {
+        C(q, n + 'Bow', bow, 0.17, 0.08, 0, -0.17, 0, PI2, 0, 0);
+        C(q, n + 'BowHole', 'Stitch', 0.07, 0.1, 0, -0.17, 0, PI2, 0, 0);
+        B(q, n + 'Shaft', m, 0.08, L, 0.08, 0, -0.34 - L / 2, 0);
+        B(q, n + 'Bit', m, 0.2, 0.18, 0.08, 0.13, -0.34 - L + 0.11, 0);
+        if (i % 3 === 0) B(q, n + 'Tooth', m, 0.08, 0.1, 0.08, 0.2, -0.34 - L + 0.26, 0);
+      });
     });
   });
   return root;

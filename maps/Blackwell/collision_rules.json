@@ -13,7 +13,7 @@
    "none"
   ],
   [
-   "^(GrandDescent|DescentBands|RecColumns|WardColumns|RecStage|BrokenFlight|CollapsedFlight|CageBay)",
+   "^(GrandDescent|DescentBands|RecColumns|WardColumns|HallColumns|TheatreColumns|ChapelColumns|DrawerBank|RecStage|BrokenFlight|CollapsedFlight|CageBay)",
    "precise"
   ],
   [

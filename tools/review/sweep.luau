@@ -3,7 +3,7 @@
 -- execute_luau call after a map rebuild and BEFORE the walking review. It prints every hit with name + position and
 -- returns a summary. Zero hits, then call the reviewer.
 --
--- Checks: thin phantom-collision parts, float/sink (every foot corner), prop clips (GetPartsInPart, other models), wall-buy boards on clear wall and
+-- Checks: thin phantom-collision parts, hollow Box-collision meshes (boxfill), float/sink (every foot corner), prop clips (GetPartsInPart, other models), wall-buy boards on clear wall and
 -- off every door, rail ends, window sockets, terrain poking through floors, Pathfinding routes (real agent) from each
 -- zone's inside to its doors / buyables / windows. Coordinates are Roblox studs.
 --
@@ -27,6 +27,11 @@ local CFG = {
 	agent = { AgentRadius = 1.8, AgentHeight = 5, AgentCanJump = false, AgentCanClimb = false, WaypointSpacing = 4 },
 	pathTargets = { "Buyables" }, -- folders whose parts are route targets (prompts stand 2 off the door/board)
 	maxPrint = 200,
+	-- boxfill: a colliding Box-fidelity MeshPart whose mesh fills under minFill of its box seen from some side (a merged
+	-- column set, an arch, a ring of rails) is a solid invisible block (Blackwell 2026-12-13: the hall columns walled the
+	-- lift, the theatre columns filled the whole pit). Reads the mesh (EditableMesh, Studio); parts with attr PathingOff or
+	-- under minVol skipped.
+	boxFill = { minFill = 0.4, minVol = 60, minSide = 5, minDepth = 1.5, cell = 1.0 }, -- (sheets under minDepth thick skipped)
 }
 
 local Hits, nHits = {}, 0
@@ -72,6 +77,93 @@ for _, p in level:GetDescendants() do
 		and not (p.Parent and string.match(p.Parent.Name, CFG.staticPrefix)) then
 		hit("thin", p.Parent.Name .. "/" .. p.Name, p.Position, string.format("min size %.4f, %s", math.min(p.Size.X, p.Size.Y, p.Size.Z), p.CollisionFidelity.Name))
 	end
+end
+
+-- ---------------------------------------------------------------- 0b. hollow Box collision (CFG.boxFill)
+-- Per prop/static model: every colliding Box chunk's box, seen along X, Y and Z, must be covered by the model's real mesh
+-- (all its chunks' triangles, read with EditableMesh) for at least minFill; else the box is mostly air = an invisible block.
+do
+	local AssetService = game:GetService("AssetService")
+	local B, unread, firstErr = CFG.boxFill, 0, nil
+	local function key(a, b) return (a + 4096) * 8192 + (b + 4096) end
+	local function cover(model, frame)
+		-- projections of the model's mesh surfaces in frame space, cell grid: { along X = yz, along Y = xz, along Z = xy }
+		local yz, xz, xy = {}, {}, {}
+		for _, p in model:GetChildren() do
+			if p:IsA("MeshPart") then
+				local ok, em = pcall(function() return AssetService:CreateEditableMeshAsync(Content.fromUri(p.MeshId)) end)
+				if not ok or not em then unread += 1; firstErr = firstErr or tostring(em); continue end
+				local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+				for _, v in em:GetVertices() do local q = em:GetPosition(v); lo = lo:Min(q); hi = hi:Max(q) end
+				local ext = (hi - lo):Max(Vector3.one * 1e-3)
+				local to = frame:ToObjectSpace(p.CFrame)
+				local function at(q) return to * (((q - lo) / ext - Vector3.one * 0.5) * p.Size) end
+				for _, f in em:GetFaces() do
+					local t = em:GetFaceVertices(f)
+					if #t >= 3 then
+						local a, b, c = at(em:GetPosition(t[1])), at(em:GetPosition(t[2])), at(em:GetPosition(t[3]))
+						local edge = math.max((b - a).Magnitude, (c - a).Magnitude, (c - b).Magnitude) / B.cell
+						local steps = math.clamp(math.ceil(edge * 1.2), 1, 40)
+						for u = 0, steps do
+							for w = 0, steps - u do
+								local q = (a + (b - a) * (u / steps) + (c - a) * (w / steps)) / B.cell
+								local i, j, k = math.floor(q.X), math.floor(q.Y), math.floor(q.Z)
+								yz[key(j, k)] = true; xz[key(i, k)] = true; xy[key(i, j)] = true
+							end
+						end
+					end
+				end
+				em:Destroy()
+				task.wait()
+			end
+		end
+		return { yz, xz, xy }
+	end
+	local seen = {}
+	for _, p in level:GetDescendants() do
+		local m = p.Parent
+		if p:IsA("MeshPart") and p.CanCollide and p.CollisionFidelity == Enum.CollisionFidelity.Box and not p:GetAttribute("PathingOff")
+			and not seen[m] and p.Size.X * p.Size.Y * p.Size.Z >= B.minVol then
+			seen[m] = true
+			local frame = p.CFrame.Rotation
+			local proj
+			for _, c in m:GetChildren() do
+				local s = c:IsA("MeshPart") and c.Size
+				local axes = {}
+				if s and c.CanCollide and c.CollisionFidelity == Enum.CollisionFidelity.Box and s.X * s.Y * s.Z >= B.minVol then
+					for ax, d in { { s.X, s.Y, s.Z }, { s.Y, s.X, s.Z }, { s.Z, s.X, s.Y } } do
+						if d[1] >= B.minDepth and d[2] >= B.minSide and d[3] >= B.minSide then axes[ax] = true end
+					end
+				end
+				if next(axes) then
+					proj = proj or cover(m, frame)
+					local l = frame:PointToObjectSpace(c.Position) / B.cell
+					local h = c.Size / 2 / B.cell
+					local lo = { math.floor(l.X - h.X + 0.5), math.floor(l.Y - h.Y + 0.5), math.floor(l.Z - h.Z + 0.5) }
+					local hi = { math.ceil(l.X + h.X - 0.5) - 1, math.ceil(l.Y + h.Y - 0.5) - 1, math.ceil(l.Z + h.Z - 0.5) - 1 }
+					for ax, pair in { { 2, 3 }, { 1, 3 }, { 1, 2 } } do
+						local u, v = pair[1], pair[2]
+						local su, sv = c.Size[({ "X", "Y", "Z" })[u]], c.Size[({ "X", "Y", "Z" })[v]]
+						if axes[ax] and su >= B.minSide and sv >= B.minSide then
+							local n, got = 0, 0
+							for a = lo[u], math.max(lo[u], hi[u]) do
+								for b = lo[v], math.max(lo[v], hi[v]) do
+									n += 1
+									if proj[ax][key(a, b)] then got += 1 end
+								end
+							end
+							if n > 0 and got / n < B.minFill then
+								hit("boxfill", m.Name .. "/" .. c.Name, c.Position, string.format("its mesh covers %d%% of the %.0fx%.0fx%.0f Box collider seen along %s: invisible block (precise rule / posts)",
+									math.floor(got / n * 100), c.Size.X, c.Size.Y, c.Size.Z, ({ "X", "Y", "Z" })[ax]))
+								break
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	if unread > 0 then print(string.format("boxfill: %d meshes unreadable (EditableMesh: %s), unchecked", unread, tostring(firstErr))) end
 end
 
 -- ---------------------------------------------------------------- 1. float / sink at every foot corner

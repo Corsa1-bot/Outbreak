@@ -65,8 +65,14 @@ Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.
 - Boss props are NEVER welded on while he walks (user 2026-12-13, the Orderly's gurney: "dont like how this part is
   attached"): take the group off at spawn as a template; for the attack clone it onto a Motor6D off his root named in
   BossPose JOINTS and key it in the clip next to the arms (root space; the driver picks up motors added later); at the
-  release anchor it in workspace, fire `{ gurney = inst, from = CFrame, at = now(), ... }` and let every client draw it on
-  a shared path function (BossPose.thrown) while the server hit-tests the same path; break it into local scraps.
+  release fire `{ from = CFrame, at = now(), ... }` with NO instance in it (an instance ref waits for replication: the
+  flight started ~0.4 s late) and drop the server copy 0.1 s later; each client clones the held copy (else the
+  ReplicatedStorage template), hides the held one, draws it on a shared path function (BossPose.thrown) while the
+  server hit-tests the same path; break it into local scraps. A clone with WeldConstraints: PARENT IT FIRST, then set
+  its CFrame (moved outside the workspace, its parts stay behind and the welds lock the gap = an invisible prop).
+- Stills through the command bar: a module you `require` there is a SEPARATE copy (its own ClientFX folder, its threads
+  die with the command) - to drive the real handler, FireAllClients the event from the Server context with a stand-in
+  Model (ModelKey attr + root) as `boss`.
 - Test through the REAL server event (Dev spawn), never only a direct module call. Stills: workspace attr
   `DevFxFreeze = N` (Studio, client-side) holds every Kit.timeline at N s; clear it after.
 

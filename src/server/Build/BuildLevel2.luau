@@ -12,6 +12,7 @@ local Setup = require(script.Parent.LastStopSetup)
 local Hooks = require(script.Parent.LastStopHooks)
 local Graffiti = require(ReplicatedStorage.Shared.Modules.Graffiti)
 local Remodel = require(script.Parent.Remodel)
+local LookLibrary = require(script.Parent.LookLibrary)
 
 local SILL, TOP = 3, 9
 -- how far out zombies appear for each window (room before walls / fences / other buildings)
@@ -549,6 +550,7 @@ function Build.build()
 			end
 		end
 	end
+	LookLibrary.apply(level, "LastStop") -- the shared look library: textured surfaces map-wide (dawn-build look.md)
 	workspace:SetAttribute("Power", false)
 	return "Level1 v2: " .. #level:GetDescendants() .. " instances"
 end

@@ -124,3 +124,4 @@
 - 2026-12-13 user: Blackwell bosses spawned outside the walls, the Orderly wedged in a wall -> bosses come in at an open way in inside with room; lessons/zombies.md, review/feel.md F17.
 - 2026-12-13 user: Orderly's gurney welded on him looked bad -> he throws it then lunges (BossPose Throw/Lunge, flying copy on a shared path); lessons zombies + dawn-vfx, review/vfx.md V30.
 - 2026-12-13 user: boss screams all the same -> per-boss RoarSfx (Orderly, Head Doctor, Patient new; Warden keeps WardenRoar + own growl); lessons/sound.md, review/feel.md F18.
+- 2026-12-13 user "Yes, Map 1 too": Map 1 bosses still shared BossRoar -> Behemoth/Boulder/Swell/Hollow own RoarSfx; lessons/sound.md, review/feel.md F18.

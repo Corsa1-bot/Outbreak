@@ -162,7 +162,7 @@ local function roar(model: Model)
 	if not head then
 		return
 	end
-	-- each Map 2 boss has its own (Config RoarSfx, user 2026-12-13 "bosses scream need to be individual"); Map 1 shares BossRoar
+	-- every boss has its own (Config RoarSfx, user 2026-12-13 "bosses scream need to be individual", Map 1 too)
 	local cfg = BossConfig.kind(model:GetAttribute("BossKind") or "Behemoth")
 	local s = Sfx.play(cfg.RoarSfx or "BossRoar", head) or Sfx.play("BossRoar", head)
 	if s then

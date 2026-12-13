@@ -360,7 +360,7 @@ end
 BossPose.whirlAngle = whirlAngle
 
 local ROOF_HAND = 5.0 -- under a full Roof the left fist (the whirl) comes down to this height (root space)
-local ROOF_CLUB = { 3.0, 100 } -- and the raised club's grip to this height, its pitch to this (laid back over the shoulder)
+local ROOF_CLUB = { 3.0, 125 } -- and the raised club's grip to this height, its pitch to this (laid back over the shoulder)
 local function warden(p, keys) -- keys = { HandL = {x,y,z}, IKL = w, Club = {...}, ClubW = w }
 	for k, v in keys do
 		p[k] = type(v) == "number" and { v } or v
@@ -559,17 +559,19 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 	end
 	local cl = p.Club
 	if cl then
-		local cx, cy = cl[1], cl[5]
+		local cx, cy, px = cl[1], cl[5], cl[4]
 		if roof > 0 then
 			-- under a low ceiling the club comes up over his shoulder, laid back flat, instead of straight up
 			if cy > ROOF_CLUB[1] then
 				cy -= (cy - ROOF_CLUB[1]) * roof
 			end
 			if cx > ROOF_CLUB[2] then
+				local k = math.min(1, (cx - ROOF_CLUB[2]) / 25) * roof
 				cx -= (cx - ROOF_CLUB[2]) * roof
+				px += 1.6 * k -- (out over his right shoulder, so it still shows from the front)
 			end
 		end
-		extra._club = CFrame.new(cl[4], cy, cl[6]) * CFrame.Angles(rad(cx), rad(cl[2]), rad(cl[3]))
+		extra._club = CFrame.new(px, cy, cl[6]) * CFrame.Angles(rad(cx), rad(cl[2]), rad(cl[3]))
 		extra._clubW = math.clamp(p.ClubW and p.ClubW[1] or 0, 0, 1)
 	end
 	local out = extra

@@ -375,6 +375,8 @@ local function run(model: Model, w, opts)
 	local function unwedge(t: number, goal: Vector3): boolean
 		local still = t - lastMoved
 		if still > 6 and opts.relocate then
+			model:SetAttribute("Relocs", (model:GetAttribute("Relocs") or 0) + 1) -- (Studio numbers: dawn-studio-test "Boss spawns")
+			model:SetAttribute("RelocWhy", "stalled")
 			local cf, window = opts.relocate()
 			root.CFrame = cf
 			root.AssemblyLinearVelocity = Vector3.zero
@@ -765,6 +767,8 @@ local function run(model: Model, w, opts)
 		if model:GetAttribute("Unstick") and opts.relocate then
 			-- the round watchdog saw no progress for a long while (or he fell out of the map)
 			model:SetAttribute("Unstick", nil)
+			model:SetAttribute("Relocs", (model:GetAttribute("Relocs") or 0) + 1)
+			model:SetAttribute("RelocWhy", "watchdog")
 			local cf, window = opts.relocate()
 			root.CFrame = cf
 			root.AssemblyLinearVelocity = Vector3.zero

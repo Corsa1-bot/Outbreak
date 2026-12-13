@@ -62,6 +62,11 @@ Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.
 - Real model extras (BuildModels LAYERS / PROP_PARENT): the extra group is a direct child BasePart (`model:FindFirstChild("Gurney")`,
   not recursive: its Motor6D has the same name), markers are Attachments (GurneyRam, SyringeThrow, IVBag, KeyTip),
   Layer = "Coat" parts are torn off server-side (Warden tearLayer). Code every extra with a stand-in fallback.
+- Boss props are NEVER welded on while he walks (user 2026-12-13, the Orderly's gurney: "dont like how this part is
+  attached"): take the group off at spawn as a template; for the attack clone it onto a Motor6D off his root named in
+  BossPose JOINTS and key it in the clip next to the arms (root space; the driver picks up motors added later); at the
+  release anchor it in workspace, fire `{ gurney = inst, from = CFrame, at = now(), ... }` and let every client draw it on
+  a shared path function (BossPose.thrown) while the server hit-tests the same path; break it into local scraps.
 - Test through the REAL server event (Dev spawn), never only a direct module call. Stills: workspace attr
   `DevFxFreeze = N` (Studio, client-side) holds every Kit.timeline at N s; clear it after.
 

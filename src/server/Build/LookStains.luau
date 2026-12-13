@@ -261,21 +261,21 @@ local function newOccluder(scope: Instance)
 		cache[p] = cells
 		return cells
 	end
-	local function hitTri(t: { Vector3 }, o: Vector3, d: Vector3, len: number): boolean
+	local function hitTri(t: { Vector3 }, o: Vector3, d: Vector3, len: number): number?
 		local pv = d:Cross(t[3])
 		local det = t[2]:Dot(pv)
-		if math.abs(det) < 1e-9 then return false end
+		if math.abs(det) < 1e-9 then return nil end
 		local inv = 1 / det
 		local tv = o - t[1]
 		local u = tv:Dot(pv) * inv
-		if u < 0 or u > 1 then return false end
+		if u < 0 or u > 1 then return nil end
 		local qv = tv:Cross(t[2])
 		local v = d:Dot(qv) * inv
-		if v < 0 or u + v > 1 then return false end
+		if v < 0 or u + v > 1 then return nil end
 		local dist = t[3]:Dot(qv) * inv
-		return dist > 0.012 and dist < len
+		return if dist > 0.012 and dist < len then dist else nil
 	end
-	local function hitBox(p: BasePart, o: Vector3, d: Vector3, len: number): boolean
+	local function hitBox(p: BasePart, o: Vector3, d: Vector3, len: number): number?
 		local lo = p.CFrame:PointToObjectSpace(o)
 		local ld = p.CFrame:VectorToObjectSpace(d)
 		local h = p.Size / 2
@@ -283,20 +283,21 @@ local function newOccluder(scope: Instance)
 		for _, ax in { "X", "Y", "Z" } do
 			local oo, dd, hh = (lo :: any)[ax], (ld :: any)[ax], (h :: any)[ax]
 			if math.abs(dd) < 1e-9 then
-				if math.abs(oo) > hh then return false end
+				if math.abs(oo) > hh then return nil end
 			else
 				local a, b = (-hh - oo) / dd, (hh - oo) / dd
 				if a > b then a, b = b, a end
 				t0, t1 = math.max(t0, a), math.min(t1, b)
-				if t0 > t1 then return false end
+				if t0 > t1 then return nil end
 			end
 		end
-		return true
+		return t0
 	end
-	-- is the segment o -> o + d * len blocked by any visible geometry?
-	return function(o: Vector3, d: Vector3, len: number): boolean
+	-- the first visible geometry along o -> o + d * len (distance), or nil; any = stop at the first hit found
+	return function(o: Vector3, d: Vector3, len: number, any: boolean?): number?
 		local e = o + d * len
 		local seen = {}
+		local best: number? = nil
 		local pc = {}
 		for _, q in { o, e } do
 			local c = q // PCELL
@@ -318,17 +319,25 @@ local function newOccluder(scope: Instance)
 						if cells then
 							for kk in tc do
 								for _, t in cells[kk] or {} do
-									if hitTri(t, o, d, len) then return true end
+									local h = hitTri(t, o, d, len)
+									if h and (not best or h < best) then
+										best = h
+										if any then return best end
+									end
 								end
 							end
 						end
 					else
-						return true -- a plain part's box is its shape (close enough for wedges / cylinders)
+						local h = hitBox(p, o, d, len) -- a plain part's box is its shape (close enough for wedges / cylinders)
+						if h and (not best or h < best) then
+							best = h
+							if any then return best end
+						end
 					end
 				end
 			end
 		end
-		return false
+		return best
 	end
 end
 
@@ -374,7 +383,7 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 		local n = cf.LookVector
 		for _, o in { Vector3.zero, Vector3.new(w * 0.4, h * 0.4, 0), Vector3.new(-w * 0.4, h * 0.4, 0), Vector3.new(w * 0.4, -h * 0.4, 0),
 			Vector3.new(-w * 0.4, -h * 0.4, 0) } do
-			if blocked(cf:PointToWorldSpace(o) - n * 0.02, n, 3) then return false end -- 3: kit walls are up to 2 thick
+			if blocked(cf:PointToWorldSpace(o) - n * 0.02, n, 3, true) then return false end -- 3: kit walls are up to 2 thick
 		end
 		return true
 	end
@@ -506,8 +515,12 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 	if map == "Blackwell" then
 		local nBlood = 0
 		local function addFloor(kind: string, pos: Vector3, w: number, l: number, yaw: number): boolean
+			-- sit on the VISIBLE floor (tiles / boards can stand proud of the collider top)
+			local down = blocked(pos + Vector3.new(0, 1.5, 0), -Vector3.yAxis, 2)
+			if down and 1.5 - down > 0.4 then return false end -- something lies on the floor here
+			if down then pos = Vector3.new(pos.X, pos.Y + 1.5 - down, pos.Z) end
 			if nBlood >= M.BLOOD_CAP or not isClear(pos) or not far(placed, pos, "blood_" .. kind, M.BLOOD_GAP, math.max(w, l) / 2)
-				or blocked(pos + Vector3.new(0, 0.03, 0), Vector3.yAxis, 3) then
+				or blocked(pos + Vector3.new(0, 0.03, 0), Vector3.yAxis, 3, true) then
 				return false
 			end
 			card(folder, "Blood_" .. kind, CFrame.new(pos + Vector3.new(0, 0.035, 0)) * CFrame.Angles(0, math.rad(yaw), 0),

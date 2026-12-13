@@ -444,7 +444,7 @@ function Warden.new(ctx)
 			return
 		end
 		-- let go where the whirl has the ring (shared path), unless that is through a wall
-		local off = Pose.hookRing(H.WindUp) or Vector3.new(0, -2, 0)
+		local off = Pose.hookRing(H.WindUp, model:GetAttribute("Roof")) or Vector3.new(0, -2, 0)
 		local from = fist() + root.CFrame:VectorToWorldSpace(off)
 		if workspace:Raycast(root.Position, from - root.Position, params()) then
 			from = root.Position + dir * 2 + Vector3.new(0, 4, 0)

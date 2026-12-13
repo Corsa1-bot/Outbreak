@@ -343,7 +343,7 @@ local function whirlOpen(t: number): number
 end
 -- The ring's centre relative to his left hand's grip point (root space) at t in the Hook clip; nil before he takes it
 -- off his hip (0.45). It hangs off his fist, then swings out into a tilted circle over his head (dipping in front).
-function BossPose.hookRing(t: number): Vector3?
+function BossPose.hookRing(t: number, roof: number?): Vector3?
 	if t < 0.45 then
 		return nil
 	end
@@ -353,12 +353,14 @@ function BossPose.hookRing(t: number): Vector3?
 		return hang
 	end
 	local a = whirlAngle(t)
-	local r = WHIRL_R * (0.4 + 0.6 * open)
+	local r = WHIRL_R * (0.4 + 0.6 * open) * (1 - 0.3 * math.min(1, (roof or 0) * 1.6)) -- (smaller under a low ceiling)
 	local orbit = Vector3.new(r * math.cos(a), -0.6 + 0.3 * r * math.sin(a), r * math.sin(a))
 	return hang:Lerp(orbit, open)
 end
 BossPose.whirlAngle = whirlAngle
 
+local ROOF_HAND = 5.0 -- under a full Roof the left fist (the whirl) comes down to this height (root space)
+local ROOF_CLUB = { 3.0, 100 } -- and the raised club's grip to this height, its pitch to this (laid back over the shoulder)
 local function warden(p, keys) -- keys = { HandL = {x,y,z}, IKL = w, Club = {...}, ClubW = w }
 	for k, v in keys do
 		p[k] = type(v) == "number" and { v } or v
@@ -538,6 +540,12 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 	local hl = p.HandL
 	if hl then
 		local hand = Vector3.new(hl[1], hl[2], hl[3])
+		if roof > 0 and hand.Y > ROOF_HAND then
+			-- a low ceiling (a 14-stud asylum room reads Roof ~0.8): the ring whirls at head height, not through the roof
+			-- (and out to his left + forward, so the circle clears his shoulder and chest)
+			local k = math.clamp((hand.Y - ROOF_HAND) / 3, 0, 1) * roof
+			hand = Vector3.new(hand.X - 0.8 * k, hand.Y - (hand.Y - ROOF_HAND) * roof, hand.Z - 4.2 * k)
+		end
 		if anim == "Hook" and t < HOOK_RELEASE + 0.15 then
 			-- whirling: the fist circles opposite the ring (the counterweight) and his body sways round with it
 			local open = whirlOpen(t) * math.clamp((HOOK_RELEASE + 0.15 - t) / 0.3, 0, 1)
@@ -551,7 +559,17 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 	end
 	local cl = p.Club
 	if cl then
-		extra._club = CFrame.new(cl[4], cl[5], cl[6]) * CFrame.Angles(rad(cl[1]), rad(cl[2]), rad(cl[3]))
+		local cx, cy = cl[1], cl[5]
+		if roof > 0 then
+			-- under a low ceiling the club comes up over his shoulder, laid back flat, instead of straight up
+			if cy > ROOF_CLUB[1] then
+				cy -= (cy - ROOF_CLUB[1]) * roof
+			end
+			if cx > ROOF_CLUB[2] then
+				cx -= (cx - ROOF_CLUB[2]) * roof
+			end
+		end
+		extra._club = CFrame.new(cl[4], cy, cl[6]) * CFrame.Angles(rad(cx), rad(cl[2]), rad(cl[3]))
 		extra._clubW = math.clamp(p.ClubW and p.ClubW[1] or 0, 0, 1)
 	end
 	local out = extra

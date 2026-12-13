@@ -40,7 +40,7 @@ local function inBox(cf, half, p)
 	return math.min(half.X - math.abs(l.X), half.Y - math.abs(l.Y), half.Z - math.abs(l.Z))
 end
 local function frame(anim, t)
-	local pose = BossPose.get(anim, t, {})
+	local pose = BossPose.get(anim, t, { roof = tonumber(process.env.ROOF) or 0 })
 	local hand, club = pose._handL, pose._club
 	BossPose.solve(motors, pose, anim, t)
 	local P = { HumanoidRootPart = CFrame.new() }
@@ -85,11 +85,24 @@ for _, t in ts do
 		fl = (P.LeftHand.Position - club * Vector3.new(0, 0, 1.2)).Magnitude
 	end
 	local ringH, ringT, ring = 0, 0, ""
-	local off = clip == "Hook" and BossPose.hookRing(t)
+	local off = clip == "Hook" and BossPose.hookRing(t, tonumber(process.env.ROOF) or 0)
 	if off and hand then
 		local rp = P.LeftHand.Position + off
 		ringH, ringT, ring = inBox(P.Head, HEAD, rp) + 0.9, inBox(P.UpperTorso, TORSO, rp) + 0.9, v(rp)
 	end
-	print(string.format("%.2f  %5.2f  %5.2f  %5.2f %6.2f  %5.2f  %5.2f  %6.2f  %6.2f   %s", t, fl, fr, tipY, tipZ,
-		P.LeftFoot.Position.Y - 0.32 - FLOOR, P.RightFoot.Position.Y - 0.32 - FLOOR, ringH, ringT, ring))
+	-- the highest point over the floor (club box corners, both fists, the ring's top): a 14.4-stud room's ceiling is 14.4
+	local top = math.max(P.LeftHand.Position.Y, P.RightHand.Position.Y)
+	local half = Vector3.new(2.886, 4.77, 2.913) / 2
+	for _, sx in { -1, 1 } do
+		for _, sy in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				top = math.max(top, (P.KeyClub * Vector3.new(half.X * sx, half.Y * sy, half.Z * sz)).Y)
+			end
+		end
+	end
+	if off and hand then
+		top = math.max(top, (P.LeftHand.Position + off).Y + 1.75)
+	end
+	print(string.format("%.2f  %5.2f  %5.2f  %5.2f %6.2f  %5.2f  %5.2f  %6.2f  %6.2f  top %5.2f  %s", t, fl, fr, tipY, tipZ,
+		P.LeftFoot.Position.Y - 0.32 - FLOOR, P.RightFoot.Position.Y - 0.32 - FLOOR, ringH, ringT, top - FLOOR, ring))
 end

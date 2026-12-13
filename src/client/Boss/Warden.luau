@@ -613,7 +613,7 @@ local function update(h, t: number, dt: number)
 			showParts(h.ring, true)
 			hideRing(boss, true)
 		end
-		local off = Pose.hookRing(ta) or Vector3.new(0, -2.3, 0)
+		local off = Pose.hookRing(ta, boss:GetAttribute("Roof")) or Vector3.new(0, -2.3, 0)
 		local centre = hand + root.CFrame:VectorToWorldSpace(off)
 		local along = centre - (h.lastC or centre)
 		h.lastC = centre

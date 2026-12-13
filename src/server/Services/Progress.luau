@@ -429,6 +429,13 @@ function Progress.reset()
 	resetSeal(list)
 end
 
+-- Services/WardenKey: the Patient (round 15 boss) fell, from ServerStorage.Signals.BossDefeated (idempotent)
+function Progress.openSeal(why: string)
+	if workspace:GetAttribute("GameState") == "Playing" then
+		openSeal(why)
+	end
+end
+
 local function firstPlayer(): Player?
 	for _, p in Survivors.list() do
 		return p

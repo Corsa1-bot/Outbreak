@@ -76,7 +76,7 @@ local content = new("Frame", {
 fit(content)
 
 W.text({ Text = "GAME OVER", TextSize = 24, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(120, 64), Size = UDim2.fromOffset(600, 30), Parent = content })
-W.text({ Text = "YOU DIED!", TextSize = 150, TextXAlignment = LEFT, Position = UDim2.fromOffset(112, 88), Size = UDim2.fromOffset(1200, 160), Parent = content })
+local bigTitle = W.text({ Text = "YOU DIED!", TextSize = 150, TextXAlignment = LEFT, Position = UDim2.fromOffset(112, 88), Size = UDim2.fromOffset(1200, 160), Parent = content })
 new("Frame", { Position = UDim2.fromOffset(122, 254), Size = UDim2.fromOffset(84, 5), BackgroundColor3 = Theme.Red, BorderSizePixel = 0, Parent = content })
 
 -- stats row: big number over a small label
@@ -318,6 +318,8 @@ end
 local autoToken = 0
 local function showResults()
 	mode = "results"
+	-- Map 2's vault opened (Services/WardenKey -> Match.gameOver(won) sets MatchWon): the run was a win
+	bigTitle.Text = if workspace:GetAttribute("MatchWon") then "ESCAPED!" else "YOU DIED!"
 	player:SetAttribute("InResults", true)
 	gui.Enabled, spectate.Visible, results.Visible = true, false, true
 	orbit = mapOrbit()

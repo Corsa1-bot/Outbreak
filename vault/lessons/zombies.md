@@ -32,6 +32,8 @@
 - Map 2 rigs (Build/AsylumKit, 2026-12-13): keys <Kind>Boss / <Kind>Zombie. Extra kit groups (Gurney, IVStand, KeyRing, KeyClub) are looks-only boxes on a Motor6D named after the group (drive its Transform); the Warden's coat = parts with attr Layer "Coat" over a finished body. Boss.spawn looks up "Boss"..kind: boss-fx sets ModelKey (lead wires it). Designed eyes carry attr KeepColor (Rig.make skips them). Boss heads must read above the shoulders from the front (raise + a pale contrast part: cap, bandage); a dark coat needs a lifted base (5c5349; 34302c still read black even in daylight under ColorCorrection) + lighter wear/edge strips (8a7c6a).
 
 ## Rounds + spawns
+- Objectives zombies attack = Brain.setLure({ part, pull, hit }) (Map 2 key jig): nearest() scores the lure at distance x pull, returns it with player nil, swing() calls hit (no Survivors.hurt); leapers skip it. Clear it (nil) when the objective ends.
+- Boss kills -> map events: ServerStorage.Signals.BossDefeated(variantName, deathCFrame, round), made FindFirstChild-or-create by both sides; consumers dedupe (a part drops once) because Zombies.onBossDown also fires (~3.2 s later).
 - Co-op spawns a group of one per player at different spawns (Rounds.groupSize / groupDelay).
 - Round 1: zombies start ~10 s after the intro (Rounds.FirstSpawnGap), ~19 s after joining.
 - Players spawn one Launch.play at a time: Launch.playAll -> Match.expect(#squad) sizes the formation first; slots = join order, kept for respawns.

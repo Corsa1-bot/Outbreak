@@ -29,7 +29,7 @@
    "none"
   ],
   [
-   "^(PendantGlobe|Bulkhead|BareBulb|TubeBatten|Sconce|WorkLight|SurgicalLamp|GasLamp|PipeRun|CableRun|Portrait|Pegboard|Planks|Puddle|PaperDrift|PillSpill|Gravel|SealedDoor|SubBHatch|SealStencil)",
+   "^(PendantGlobe|Bulkhead|BareBulb|TubeBatten|Sconce|WorkLight|SurgicalLamp|GasLamp|PipeRun|CableRun|Portrait|Pegboard|Planks|Puddle|PaperDrift|PillSpill|Gravel|SealedDoor|SubBHatch|SealStencil|SealTrim)",
    "none"
   ],
   [

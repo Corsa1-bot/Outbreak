@@ -25,7 +25,7 @@ Code: `src/server/Build/BlackwellPathing.luau` (Edit-time, idempotent, called la
 | 5 Rear corridor, theatre, laundry, suite | ZWindow14 (laundry), Hatch_RearW, Hatch_RearE, Hatch_Suite (none in the boss pit) |
 | 6 Warden gallery | none (a half level: reached from the theatre) |
 | 8 Morgue + generator hall | Drawer_1-4 (body drawers, 2 per bank, outer columns), Hatch_Gen |
-| 9 Sub-Level B | 2 ground spawns (Via 8) |
+| 9 Sub-Level B | 2 ground spawns (Via 8); also the boss spawns there. Reached by the morgue stair once the seal slides off |
 
 Removed: CellSpawn_22-24 (became the cell entries), Ground_Z8_-28 / Ground_Z8_28 (appeared out of thin air in plain
 sight in the morgue).

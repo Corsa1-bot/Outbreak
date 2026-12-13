@@ -13,6 +13,9 @@
 --     (Zombies.rush) and is lured to the jig (Zombie/Brain lure), each claw on it stalls it HitPause s. Done = the
 --     incomplete key ("MISSING CORE") lies in the jig. The core picked up then (or held when it finishes) = the full key:
 --     the vault door cutscene for everyone (CutAt), then Match ends the run as a WIN ("TO BE CONTINUED", lobby).
+--   The vault door (map prop VaultDoor, back of Sub-Level B) carries a prompt that says what opens it (user 2026-12-13):
+--     "NEEDS THE WARDEN'S KEY" / "KEY PARTS n/4" (or "MISSING THE KEY CORE" / "THE WARDEN CARRIES IT: ROUND 20"), Kind "VaultDoor" (client World/Progress:
+--     a locked rattle + toast on E); off once the key is whole (the cutscene opens it).
 --   Dying on round FinalRound restarts it (Match asks WardenKey.retry); workspace attr Hardcore = true: game over.
 -- State for late joiners: ReplicatedStorage.WardenKey attrs: <Piece> = "" | "World" | "Held" | "Jig", <Piece>By (name),
 -- <Piece>Id (UserId), Stage = "parts" | "assembling" | "incomplete" | "full", Progress 0-1, Paused ("" | "JAMMED" |
@@ -53,6 +56,7 @@ local pickups = {} -- [piece] = Model lying in the world
 local carrier = {} -- [piece] = Player
 local jig: Model?
 local prompt: ProximityPrompt?
+local doorPrompt: ProximityPrompt? -- on the vault door: what it needs
 local display: Model? -- the key in the jig
 local stage = "parts"
 local progress = 0
@@ -327,7 +331,21 @@ local function reasonNot(): string?
 	return nil
 end
 
+-- the vault door's prompt: the info line (ObjectText) first, then the Label whose change redraws it (UI/ActionPrompt)
+local function refreshDoor()
+	if not doorPrompt then
+		return
+	end
+	doorPrompt.Enabled = stage ~= "full"
+	doorPrompt.ObjectText = if stage == "incomplete" then ("THE WARDEN CARRIES IT: ROUND %d"):format(Config.FinalRound)
+		else ("KEY PARTS %d/%d"):format(secured(), #Config.Parts)
+	local label = if stage == "incomplete" then "MISSING THE KEY CORE" else "NEEDS THE WARDEN'S KEY"
+	doorPrompt.ActionText = label
+	doorPrompt:SetAttribute("Label", label)
+end
+
 function refreshPrompt()
+	refreshDoor()
 	if not prompt then
 		return
 	end
@@ -466,6 +484,37 @@ local function setupJig()
 	end)
 	prompt = pr
 	refreshPrompt()
+end
+
+local function setupDoor()
+	local door = level.Structure:FindFirstChild("VaultDoor", true)
+	local host: BasePart? = nil
+	for _, p in door and door:GetDescendants() or {} do
+		if p:IsA("BasePart") and p.Transparency < 1 and (not host or p.Size.Magnitude > host.Size.Magnitude) then
+			host = p
+		end
+	end
+	if not host then
+		warn("[WardenKey] no VaultDoor in the map: the door has no prompt")
+		return
+	end
+	-- at chest height on the door's face (the door's middle stands ~11 over the Sub-Level B floor: out of reach)
+	local cf, size = (door :: Model):GetBoundingBox()
+	local spot = Instance.new("Attachment")
+	spot.Name = "VaultPromptSpot"
+	spot.Parent = host
+	spot.WorldPosition = Vector3.new(host.Position.X, cf.Y - size.Y / 2 + 4.5, host.Position.Z)
+	local pr = Instance.new("ProximityPrompt")
+	pr.Name = "VaultPrompt"
+	pr.Style = Enum.ProximityPromptStyle.Custom
+	pr.HoldDuration = 0
+	pr.MaxActivationDistance = 10
+	pr.RequiresLineOfSight = false
+	pr.KeyboardKeyCode = Enum.KeyCode.E
+	pr:SetAttribute("Kind", "VaultDoor")
+	pr.Parent = spot
+	doorPrompt = pr
+	refreshDoor()
 end
 
 -- ---------------------------------------------------------------- the end
@@ -644,6 +693,7 @@ function WardenKey.start()
 	folder.Name = "KeyParts"
 	folder.Parent = level
 	setupJig()
+	setupDoor()
 
 	-- the boss code's signal (whichever side starts first makes it)
 	local signals = ServerStorage:FindFirstChild("Signals") or Instance.new("Folder")

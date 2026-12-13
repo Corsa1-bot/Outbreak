@@ -3,7 +3,10 @@
 --     FusesNeed = how many); a late joiner just sees the generator prompt's FUSES n/3.
 --   workspace attr SealOpenAt (server time) + SealPos: the Sub-Level B hatch grinds open: the grind, a thud as it
 --     stops, then the radio line through UI/RoundIntro.radio. Only for a fresh open (a late joiner gets silence).
+--   E on a locked gate's prompt (Kind "Seal" = the Sub-Level B hand-wheel, "VaultDoor" = the vault door): a locked
+--     rattle + a toast saying what opens it (the prompt's own two lines), so a press is never silent.
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config.Progress)
@@ -28,6 +31,13 @@ local SEAL_LINE = {
 local Progress = {}
 
 function Progress.start()
+	ProximityPromptService.PromptTriggered:Connect(function(prompt)
+		local kind = prompt:GetAttribute("Kind")
+		if kind == "Seal" or kind == "VaultDoor" then
+			Sfx.play("LockRattle")
+			Notice.toast(("%s: %s"):format(tostring(prompt:GetAttribute("Label") or prompt.ActionText), prompt.ObjectText), true)
+		end
+	end)
 	local last = workspace:GetAttribute("FusesFound") or 0
 	workspace:GetAttributeChangedSignal("FusesFound"):Connect(function()
 		local n = workspace:GetAttribute("FusesFound") or 0

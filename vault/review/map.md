@@ -1,7 +1,7 @@
 # Review checklist: map + world (A-D, F9). Sweeps: tools/review/sweep.luau, preship.md
 
 A. Placement
-- A1 Nothing floats, nothing sunk: floor items rest ON the floor, lying on a side at believable angles, near where they fell (a shelf, a counter), not scattered randomly.
+- A1 Nothing floats, nothing sunk: floor items rest ON the floor, lying on a side at believable angles, near where they fell (a shelf, a counter), not scattered randomly. Map 2 pickups (A11, DevItem "spots"): tops <= 4.3 over their floor, none inside/under another prop, on a bed or in a shut zone.
 - A2 Nothing clips through walls/floors/ceilings; no part of one prop through another (car in a building, plank through a wall, hood through a booth).
 - A3 Wall items flush on the wall (posters, wall-buys, signs, panels), never in a doorway or over a frame. Wall trim (dado rail, skirting) is cut behind wall-hugging props; measure against the visible wall mesh, not the collider (Blackwell rail ran 0.21 through the gunsmith pegboard while the collider read flush).
 - A4 Cars, wrecks, barriers grounded: wheels on the ground, no sinking.

@@ -3,15 +3,20 @@
 --     FILE_MOVES), there every match for everyone. E = READ FILE: the note opens (client UI/PatientFile via the Items
 --     remote) and the find is saved per player (PlayerData flag "File:<n>"; player attr FilesFound = "1,4,7" for the
 --     HUD). All of them = flag "Files:All" + the badge (Config/Asylum.Files.BadgeId, 0 = none made yet).
---   Adrenaline Syringe: lies on carts / desks / sinks (Config/Asylum.Syringe.Props, found by name, so hand-moved props
---     keep theirs), a different few each match, topped up every Refill rounds; a dead Nurse may drop one. Carried in
+--   Adrenaline Syringe: lies on desks / trolleys (Config/Asylum.Syringe.Props, found by name, so hand-moved props keep
+--     theirs; topSpot = a free, flat, visible top 2-4.3 up in a zone), a different few each match (open zones likelier),
+--     topped up every Refill rounds; a dead Nurse may drop one. Carried in
 --     player attr Syringes; Items "use" (client key G) = AdrenalineUntil (faster: client Combat/Movement, harder hits:
 --     Zombie/Damage).
 --   Defibrillator: one lies out from round Defib.FromRound (or by Chance from EarlyRound); player attr Defib = carried,
 --     Services/Survivors spends it on a self-revive when you go down.
+--   Rare drops (Config/Asylum.Drops): any ordinary zombie kill may leave a syringe, a defib or a Patient File (the lowest
+--     one someone in the match hasn't read), capped per round and lying out, gone after Life s. Never bosses/summons.
+--   Client World/ItemGlow outlines the nearest lying items (fuses, syringes, defibs, unread files, unplayed tapes).
 -- Studio hooks: workspace attr DevItem = "syringe" | "defib" (the first player gets one) | "file:<n>" (picks file n up,
 --   the real path) | "files" (every file: the badge path) | "spawn" (items laid out again) | "drop" (a nurse syringe
---   at the first player's feet).
+--   at the first player's feet) | "loot:syringe|defib|file" (a rare kill drop 4 studs in front of the first player,
+--   chance skipped, caps kept) | "spots" (prints every prop spot the syringes / defib may use: DevItemResult).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -23,6 +28,8 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
 local PlayerData = require(script.Parent.PlayerData)
 local DevPrompt = require(script.Parent.DevPrompt)
+local Drops = require(script.Parent.Drops)
+local Unlocks = require(script.Parent.Unlocks)
 local Kinds = require(script.Parent.Parent.Zombie.Kinds)
 local Spots = require(script.Parent.Parent.Build.BlackwellPickups)
 
@@ -34,6 +41,7 @@ local level: Instance
 local folder: Folder -- Level1.Pickups: the live items
 local live = {} -- [model] = "Syringe" | "Defib" | "File"
 local remote: RemoteEvent
+local dropped = { Syringe = 0, Defib = 0, File = 0 } -- rare kill drops this round
 
 local TAN = Color3.fromRGB(196, 168, 116)
 local PAPER = Color3.fromRGB(226, 222, 206)
@@ -82,14 +90,38 @@ local function prompt(m: Model, host: BasePart, action: string, object: string, 
 	end)
 end
 
--- the surface under a point (props and floors), or the point
-local function surfaceAt(pos: Vector3): Vector3
+-- a ray into the map that passes through invisible parts (prop collision boxes, zone bounds): items lay on those
+local function castVisible(origin: Vector3, dir: Vector3, solidOnly: boolean?): RaycastResult?
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Include
 	rp.FilterDescendantsInstances = { level.Structure }
-	rp.RespectCanCollide = false
-	local hit = workspace:Raycast(pos + Vector3.new(0, 2, 0), Vector3.new(0, -12, 0), rp)
+	rp.RespectCanCollide = solidOnly == true
+	local len, unit = dir.Magnitude, dir.Unit
+	for _ = 1, 8 do
+		local hit = workspace:Raycast(origin, unit * len, rp)
+		if not hit or hit.Instance.Transparency < 0.95 then
+			return hit
+		end
+		local step = (hit.Position - origin).Magnitude + 0.02
+		origin += unit * step
+		len -= step
+		if len <= 0 then
+			return nil
+		end
+	end
+	return nil
+end
+
+-- the surface under a point (props and floors), or the point
+local function surfaceAt(pos: Vector3): Vector3
+	local hit = castVisible(pos + Vector3.new(0, 2, 0), Vector3.new(0, -12, 0))
 	return hit and hit.Position or pos
+end
+
+-- the floor under a point (only solid, visible parts: no table top it stood beside, no invisible box), or nil
+local function groundAt(pos: Vector3): Vector3?
+	local hit = castVisible(pos + Vector3.new(0, 2.5, 0), Vector3.new(0, -16, 0), true)
+	return hit and hit.Normal.Y > 0.7 and hit.Position or nil
 end
 
 local function tell(player: Player, ...)
@@ -154,11 +186,13 @@ local function readFile(player: Player, m: Model)
 	end
 end
 
--- a manila folder with a sheet half out and a clip, lying at a slight angle, a faint warm light so it can be found
-local function makeFile(n: number, at: Vector3): Model
+-- a manila folder with a sheet half out and a clip, lying at a slight angle, a faint warm light so it can be found.
+-- life = a kill drop: gone after that many s.
+local function makeFile(n: number, at: Vector3, life: number?): Model
 	local m = Instance.new("Model")
 	m.Name = "PatientFile_" .. n
 	m:SetAttribute("File", n)
+	m:SetAttribute("Dropped", life ~= nil)
 	local top = surfaceAt(at)
 	local cf = CFrame.new(top + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 	local body = part("Folder", m, Vector3.new(0.95, 0.05, 1.25), cf, TAN, Enum.Material.Fabric)
@@ -170,6 +204,14 @@ local function makeFile(n: number, at: Vector3): Model
 	prompt(m, body, "READ FILE", "Patient File", "File", readFile)
 	m.Parent = folder
 	live[m] = "File"
+	if life then
+		task.delay(life, function()
+			if live[m] then
+				live[m] = nil
+				m:Destroy()
+			end
+		end)
+	end
 	return m
 end
 
@@ -186,21 +228,50 @@ local function placeFiles()
 end
 
 -- ───────────────────────── Syringes + defibs ─────────────────────────
-local function propTops(patterns: { string }): { Vector3 }
+-- A free spot on a prop's top (user 2026-12-13 "syringes are found in weird places"; the old rule cast at the prop
+-- alone from over its bounding box and took any upward face: filing-cabinet tops over eye level, the front desk's
+-- glass screen, inside the tape recorders on desks, a trolley's lower shelf). Now: a ray from 4.6 over the floor
+-- through the whole map (invisible boxes skipped) must land on THIS prop (nothing else lies there), flat, 2-4.3 studs
+-- up (seen from standing), flat 0.45 round it (not an edge or rail), nothing within 2.5 over it, inside a zone.
+local TOP_MIN, TOP_MAX = 2, 4.3
+local function topSpot(m: Model): (Vector3?, number?)
+	local cf, size = m:GetBoundingBox()
+	local beside = castVisible(cf.Position + cf.RightVector * (size.X / 2 + 0.6), Vector3.new(0, -size.Y - 2, 0), true)
+	local floor = if beside then beside.Position.Y else cf.Y - size.Y / 2
+	for _ = 1, 12 do
+		local at = cf.Position + cf.RightVector * rng:NextNumber(-0.35, 0.35) * size.X + cf.LookVector * rng:NextNumber(-0.35, 0.35) * size.Z
+		local hit = castVisible(Vector3.new(at.X, floor + 4.6, at.Z), Vector3.new(0, -3, 0))
+		local h = hit and hit.Position.Y - floor
+		if hit and hit.Instance:IsDescendantOf(m) and hit.Normal.Y > 0.9 and h >= TOP_MIN and h <= TOP_MAX then
+			local ok = true
+			for _, o in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+				local h2 = castVisible(hit.Position + o * 0.45 + Vector3.yAxis, Vector3.new(0, -1.4, 0))
+				if not h2 or not h2.Instance:IsDescendantOf(m) or math.abs(h2.Position.Y - hit.Position.Y) > 0.12 then
+					ok = false
+					break
+				end
+			end
+			if ok and not castVisible(hit.Position + Vector3.new(0, 0.05, 0), Vector3.new(0, 2.5, 0)) then
+				local zone = Kinds.zoneAt(hit.Position)
+				if zone then
+					return hit.Position, zone
+				end
+			end
+		end
+	end
+	return nil
+end
+
+-- one spot per matching prop (a fresh random point on its top each call): { pos, zone, name }
+local function propTops(patterns: { string }): { any }
 	local out = {}
 	for _, m in level.Structure:GetDescendants() do
 		if m:IsA("Model") then
 			for _, pat in patterns do
 				if m.Name:match(pat) then
-					local cf, size = m:GetBoundingBox()
-					local rp = RaycastParams.new()
-					rp.FilterType = Enum.RaycastFilterType.Include
-					rp.FilterDescendantsInstances = { m }
-					local at = cf.Position + cf.RightVector * rng:NextNumber(-0.25, 0.25) * size.X + cf.LookVector * rng:NextNumber(-0.25, 0.25) * size.Z
-					local hit = workspace:Raycast(at + Vector3.new(0, size.Y, 0), Vector3.new(0, -size.Y * 2, 0), rp)
-					-- a flat-ish top, not the side of a cabinet
-					if hit and hit.Normal.Y > 0.8 then
-						table.insert(out, hit.Position)
+					local pos, zone = topSpot(m)
+					if pos then
+						table.insert(out, { pos = pos, zone = zone, name = m.Name })
 					end
 					break
 				end
@@ -210,10 +281,10 @@ local function propTops(patterns: { string }): { Vector3 }
 	return out
 end
 
-local function count(kind: string): number
+local function count(kind: string, placedOnly: boolean?): number
 	local n = 0
 	for m, k in live do
-		if k == kind and m.Parent then
+		if k == kind and m.Parent and not (placedOnly and m:GetAttribute("Dropped")) then
 			n += 1
 		end
 	end
@@ -231,6 +302,7 @@ local takeSyringe, takeDefib -- (defined below the makers)
 local function makeSyringe(at: Vector3, life: number?): Model
 	local m = Instance.new("Model")
 	m.Name = "AdrenalineSyringe"
+	m:SetAttribute("Dropped", life ~= nil)
 	local cf = CFrame.new(at + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 	local barrel = part("Barrel", m, Vector3.new(0.75, 0.18, 0.18), cf, GLASS, Enum.Material.Glass)
 	barrel.Shape = Enum.PartType.Cylinder
@@ -258,9 +330,10 @@ local function makeSyringe(at: Vector3, life: number?): Model
 end
 
 -- a portable defibrillator case: safety-yellow body, two grey paddles on top, a green ready light
-local function makeDefib(at: Vector3): Model
+local function makeDefib(at: Vector3, life: number?): Model
 	local m = Instance.new("Model")
 	m.Name = "Defibrillator"
+	m:SetAttribute("Dropped", life ~= nil)
 	local cf = CFrame.new(at + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 	local body = part("Case", m, Vector3.new(1.3, 0.56, 0.95), cf, CASE)
 	part("Face", m, Vector3.new(1.1, 0.04, 0.4), cf * CFrame.new(0, 0.3, 0.2), DARK)
@@ -275,6 +348,13 @@ local function makeDefib(at: Vector3): Model
 	prompt(m, body, "TAKE DEFIBRILLATOR", "Defibrillator", "Defib", takeDefib)
 	m.Parent = folder
 	live[m] = "Defib"
+	if life then
+		task.delay(life, function()
+			if live[m] then
+				remove(m)
+			end
+		end)
+	end
 	return m
 end
 
@@ -306,28 +386,45 @@ function takeDefib(player: Player, m: Model)
 	print("[Pickups] defibrillator taken by " .. player.Name)
 end
 
--- free prop tops, away from the items already out
-local function freeSpots(patterns): { Vector3 }
-	local spots = propTops(patterns)
+-- free prop tops, away from the items already out, never in a zone that stays shut (Sub-Level B before its seal)
+local function freeSpots(patterns): { any }
 	local out = {}
-	for _, p in spots do
-		local clear = true
+	for _, s in propTops(patterns) do
+		local clear = not (Unlocks.isLocked(s.zone) and not Unlocks.isOpen(s.zone))
 		for m in live do
-			if m.Parent and (m:GetPivot().Position - p).Magnitude < 3 then
+			if m.Parent and (m:GetPivot().Position - s.pos).Magnitude < 3 then
 				clear = false
 			end
 		end
 		if clear then
-			table.insert(out, p)
+			table.insert(out, s)
 		end
 	end
 	return out
 end
 
+-- a random spot, open zones OpenWeight x likelier (removed from the list)
+local function pickSpot(spots: { any }): any
+	local total = 0
+	for _, s in spots do
+		total += if Unlocks.isOpen(s.zone) then Cfg.Syringe.OpenWeight else 1
+	end
+	local x = rng:NextNumber(0, total)
+	for i, s in spots do
+		x -= if Unlocks.isOpen(s.zone) then Cfg.Syringe.OpenWeight else 1
+		if x <= 0 then
+			return table.remove(spots, i)
+		end
+	end
+	return table.remove(spots)
+end
+
 local function topUpSyringes()
 	local spots = freeSpots(Cfg.Syringe.Props)
-	while count("Syringe") < Cfg.Syringe.OnMap and #spots > 0 do
-		makeSyringe(table.remove(spots, rng:NextInteger(1, #spots)))
+	while count("Syringe", true) < Cfg.Syringe.OnMap and #spots > 0 do
+		local s = pickSpot(spots)
+		makeSyringe(s.pos)
+		print(("[Pickups] syringe on %s (zone %d) at %s"):format(s.name, s.zone, tostring(s.pos)))
 	end
 end
 
@@ -337,17 +434,108 @@ local function placeDefib(why: string)
 	end
 	local spots = freeSpots(Cfg.Defib.Props)
 	if #spots > 0 then
-		local at = spots[rng:NextInteger(1, #spots)]
-		makeDefib(at)
-		print(("[Pickups] defibrillator out (%s) at %s"):format(why, tostring(at)))
+		local s = pickSpot(spots)
+		makeDefib(s.pos)
+		print(("[Pickups] defibrillator out (%s) on %s at %s"):format(why, s.name, tostring(s.pos)))
 	end
 end
 
 -- a dead nurse's syringe, on the floor where she fell (gone after 40 s)
 function Pickups.dropSyringe(pos: Vector3)
 	if on and folder then
-		makeSyringe(surfaceAt(pos), 40)
+		makeSyringe(groundAt(pos) or surfaceAt(pos), 40)
 	end
+end
+
+-- dropped ones of a kind lying out now
+local function droppedOut(kind: string): number
+	local n = 0
+	for m, k in live do
+		if k == kind and m.Parent and m:GetAttribute("Dropped") then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- the lowest Patient File someone in the match hasn't read and no dropped copy is lying out for, or nil
+local function fileToDrop(): number?
+	local out = {}
+	for m, k in live do
+		if k == "File" and m.Parent and m:GetAttribute("Dropped") then
+			out[m:GetAttribute("File")] = true
+		end
+	end
+	local list = {}
+	for n in Files do
+		table.insert(list, n)
+	end
+	table.sort(list)
+	local who = Survivors.list()
+	if #who == 0 then
+		who = Players:GetPlayers()
+	end
+	for _, n in list do
+		if not out[n] then
+			for _, p in who do
+				if p:GetAttribute("Loaded") and not PlayerData.flag(p, "File:" .. n) then
+					return n
+				end
+			end
+		end
+	end
+	return nil
+end
+
+-- a rare item off a kill (Config/Asylum.Drops). force = that kind, chance skipped (DevItem loot:<kind>).
+local function lootDrop(zombie: Model?, at: Vector3?, force: string?)
+	if not on or workspace:GetAttribute("GameState") ~= "Playing" then
+		return
+	end
+	if zombie and (zombie:GetAttribute("Boss") or zombie:GetAttribute("Summoned")) then
+		return -- no farming a boss's summons, and bosses drop their own things
+	end
+	local D = Cfg.Drops
+	local kind = force
+	if not kind then
+		local x = rng:NextNumber()
+		for _, k in { "Defib", "File", "Syringe" } do
+			if x < D[k].Chance then
+				kind = k
+				break
+			end
+			x -= D[k].Chance
+		end
+	end
+	if not kind then
+		return
+	end
+	local c = D[kind]
+	local round = workspace:GetAttribute("Round") or 0
+	if not force and round < c.FromRound then
+		return
+	end
+	if dropped[kind] >= c.PerRound or droppedOut(kind) >= c.Alive then
+		return
+	end
+	local file = kind == "File" and fileToDrop()
+	if kind == "File" and not file then
+		return
+	end
+	at = at or (zombie and Drops.killSpot(zombie))
+	local ground = at and groundAt(at + Vector3.new(0, 1, 0))
+	if not ground or not Kinds.zoneAt(ground) then
+		return -- fell somewhere nobody walks (a vent, out of the map)
+	end
+	dropped[kind] += 1
+	if kind == "Syringe" then
+		makeSyringe(ground, c.Life)
+	elseif kind == "Defib" then
+		makeDefib(ground, c.Life)
+	else
+		makeFile(file :: number, ground, c.Life)
+	end
+	print(("[Pickups] kill drop: %s%s at %s (round %d, %d this round)"):format(kind, if file then " " .. file else "", tostring(ground), round, dropped[kind]))
 end
 
 local function useSyringe(player: Player)
@@ -375,6 +563,9 @@ function Pickups.reset()
 	if not on then
 		return
 	end
+	for k in dropped do
+		dropped[k] = 0
+	end
 	clearAll()
 	placeFiles()
 	topUpSyringes()
@@ -389,6 +580,9 @@ end
 function Pickups.newRound(round: number)
 	if not on then
 		return
+	end
+	for k in dropped do
+		dropped[k] = 0
 	end
 	if round > 1 and (round - 1) % Cfg.Syringe.Refill == 0 then
 		topUpSyringes()
@@ -421,6 +615,19 @@ local function dev(cmd: string)
 		placeDefib("DevItem")
 	elseif cmd == "drop" and p and p.Character then
 		Pickups.dropSyringe(p.Character:GetPivot().Position + p.Character:GetPivot().LookVector * 4)
+	elseif cmd:match("^loot:") and p and p.Character then
+		local kind = ({ syringe = "Syringe", defib = "Defib", file = "File" })[cmd:sub(6)]
+		if kind then
+			lootDrop(nil, p.Character:GetPivot().Position + p.Character:GetPivot().LookVector * 4, kind)
+		end
+	elseif cmd == "spots" then
+		local lines = {}
+		for _, s in propTops(Cfg.Syringe.Props) do
+			table.insert(lines, ("%s z%d (%.1f, %.2f, %.1f)"):format(s.name, s.zone, s.pos.X, s.pos.Y, s.pos.Z))
+		end
+		table.sort(lines)
+		print("[Pickups] syringe/defib spots:\n  " .. table.concat(lines, "\n  "))
+		workspace:SetAttribute("DevItemResult", table.concat(lines, " | "))
 	elseif cmd == "files" and p then
 		for m, k in live do
 			if k == "File" then
@@ -457,6 +664,8 @@ function Pickups.start()
 	table.insert(Kinds.died, function(zombie, pos)
 		if zombie.Name == "Nurse" and pos and not zombie:GetAttribute("Summoned") and rng:NextNumber() < Cfg.Nurse.SyringeDrop then
 			Pickups.dropSyringe(pos)
+		else
+			lootDrop(zombie) -- any other kill: the rare item roll (Config/Asylum.Drops)
 		end
 	end)
 	-- each player's found files, once their save has loaded

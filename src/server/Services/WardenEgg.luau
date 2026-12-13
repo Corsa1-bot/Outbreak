@@ -7,7 +7,8 @@
 --   On the pedestal: THE LULLABY (Config/Weapons Lullaby). One per match: the first to take it; back on the pedestal
 --   if its holder leaves the game.
 -- State for the clients on the WardenSecret folder: Step (0..3), Play = "order|kind|serverTime" (kind tape / static),
--- Solved = serverTime, Taken = player name.
+-- Solved = serverTime, Taken = player name. Each recorder model gets attr Found = true once anyone has pressed it this
+-- match (right or wrong): client World/ItemGlow stops outlining it then (and all of them once Solved).
 -- Studio hook: workspace attr DevEgg = tape1 | tape2 | tape3 | solve | reset | weapon (dawn-studio-test).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -149,6 +150,7 @@ local function press(player: Player?, rec: Model)
 	if type(order) ~= "number" then
 		return
 	end
+	rec:SetAttribute("Found", true)
 	if order == step + 1 then
 		local tape = rec:GetAttribute("EggTape")
 		local length = (Sounds[tape] and Sounds[tape].Length or 15) + 0.3
@@ -207,6 +209,9 @@ function WardenEgg.reset()
 		folder:SetAttribute(a, nil)
 	end
 	folder:SetAttribute("Step", 0)
+	for _, rec in recorders do
+		rec:SetAttribute("Found", nil)
+	end
 	if door then
 		door:PivotTo(folder:GetAttribute("DoorClosed"))
 	end

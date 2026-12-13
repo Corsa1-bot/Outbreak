@@ -11,6 +11,9 @@
 --     pos = bottom centre like a door, size = the opening) becomes a steel hatch that blocks players, zombies and paths.
 --     The last boss of a tier >= Config.SealTier fight dying (round 15), or a round past it, grinds it open (workspace
 --     SealOpenAt + SealPos: client sound + radio line), then the zone opens. A new match reseals it.
+--     The hatch's hand-wheel (map prop SubBWheel) carries a prompt that says what opens it (user 2026-12-13: "at the
+--     wheel it should say what it needs"): "SEALED" / "THE PATIENT HOLDS THE SEAL: ROUND 15", Kind "Seal" (client
+--     World/Progress: a locked rattle + toast on E); off once the seal opens.
 -- Anchors come from Build/BlackwellHooks (the same table BuildBlackwell reads) and, in Studio only, from Parts in
 -- workspace.DevAnchors with the same names (pos = the part's bottom centre, yaw = its Y turn, size = its Size, attrs =
 -- its attributes); a DevAnchors part overrides a hook of its name.
@@ -42,6 +45,7 @@ local sealSize = Vector3.zero
 local flat = true -- a hatch lying over the stair (slides aside) vs an upright slab in a doorway (sinks)
 local sealOpen = false
 local sealGen = 0
+local wheelPrompt: ProximityPrompt?
 
 local FUSE_BODY = Color3.fromRGB(232, 226, 210) -- glazed ceramic
 local FUSE_BAND = Color3.fromRGB(46, 42, 38)
@@ -291,6 +295,34 @@ local function buildSeal(h)
 	sealHome = m:GetPivot()
 end
 
+-- the hand-wheel on the hatch housing (map prop SubBWheel): a prompt that says what opens the seal, never silent
+local function setupWheel()
+	local wheel = level.Structure:FindFirstChild("SubBWheel", true)
+	local host: BasePart? = nil
+	for _, p in wheel and wheel:GetDescendants() or {} do
+		if p:IsA("BasePart") and p.Transparency < 1 and (not host or p.Size.Magnitude > host.Size.Magnitude) then
+			host = p
+		end
+	end
+	if not host then
+		warn("[Progress] no SubBWheel in the map: the seal has no prompt")
+		return
+	end
+	local pr = Instance.new("ProximityPrompt")
+	pr.Name = "SealPrompt"
+	pr.Style = Enum.ProximityPromptStyle.Custom
+	pr.HoldDuration = 0
+	pr.MaxActivationDistance = 9
+	pr.RequiresLineOfSight = false
+	pr.KeyboardKeyCode = Enum.KeyCode.E
+	pr.ActionText = "SEALED"
+	pr.ObjectText = ("THE PATIENT HOLDS THE SEAL: ROUND %d"):format(Config.SealTier * BossConfig.Every)
+	pr:SetAttribute("Kind", "Seal")
+	pr:SetAttribute("Label", "SEALED")
+	pr.Parent = host
+	wheelPrompt = pr
+end
+
 -- the "SUB-LEVEL B / SEALED" stencil beside the hatch (BuildBlackwell graffiti sheet): shown while shut, gone once open
 local function sealStencil(show: boolean)
 	local sheet = level:FindFirstChild("Graffiti_subbSealed", true)
@@ -326,6 +358,9 @@ local function openSeal(why: string)
 		print(("[Progress] Sub-Level B open (zone %d open = %s)"):format(Config.SealZone, tostring(Unlocks.isOpen(Config.SealZone))))
 	end
 	print("[Progress] Sub-Level B seal opening: " .. why)
+	if wheelPrompt then
+		wheelPrompt.Enabled = false
+	end
 	if not seal or not sealHome then
 		workspace:SetAttribute("SealOpenAt", workspace:GetServerTimeNow())
 		finish()
@@ -376,6 +411,9 @@ local function resetSeal(list: { [string]: any })
 	setZoneOpen(Config.SealZone, false)
 	workspace:SetAttribute("SealOpen", false)
 	sealStencil(true)
+	if wheelPrompt then
+		wheelPrompt.Enabled = true
+	end
 	workspace:SetAttribute("SealOpenAt", nil)
 	workspace:SetAttribute("SealPos", nil)
 end
@@ -451,6 +489,7 @@ function Progress.start()
 	folder = level:FindFirstChild("Fuses") or Instance.new("Folder")
 	folder.Name = "Fuses"
 	folder.Parent = level
+	setupWheel()
 	Zombies.onBossDown(function(tier, last)
 		if last and tier >= Config.SealTier and workspace:GetAttribute("GameState") == "Playing" then
 			openSeal(("boss tier %d down"):format(tier))

@@ -78,7 +78,7 @@ local function stepPickups()
 			spinning[m] = nil
 		elseif (s.base.Position - cam.CFrame.Position).Magnitude < 110 then
 			local bob = math.sin(t * 1.6 + s.phase) * 0.18
-			m:PivotTo(s.base * CFrame.new(0, bob, 0) * CFrame.Angles(0, t * 0.9 + s.phase, 0) * CFrame.Angles(0, 0, math.sin(t * 0.7 + s.phase) * 0.12))
+			m:PivotTo(s.base * CFrame.new(0, bob, 0) * CFrame.Angles(0, t * 0.9 + s.phase, 0))
 		end
 	end
 end

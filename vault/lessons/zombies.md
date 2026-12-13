@@ -31,6 +31,8 @@
 - Boss prowl orbit: glide the orbit/ring values (no per-tick flips) or he sidesteps at random.
 
 ## Rounds + spawns
+- Objectives zombies attack = Brain.setLure({ part, pull, hit }) (Map 2 key jig): nearest() scores the lure at distance x pull, returns it with player nil, swing() calls hit (no Survivors.hurt); leapers skip it. Clear it (nil) when the objective ends.
+- Boss kills -> map events: ServerStorage.Signals.BossDefeated(variantName, deathCFrame, round), made FindFirstChild-or-create by both sides; consumers dedupe (a part drops once) because Zombies.onBossDown also fires (~3.2 s later).
 - Co-op spawns a group of one per player at different spawns (Rounds.groupSize / groupDelay).
 - Round 1: zombies start ~10 s after the intro (Rounds.FirstSpawnGap), ~19 s after joining.
 - Players spawn one Launch.play at a time: Launch.playAll -> Match.expect(#squad) sizes the formation first; slots = join order, kept for respawns.

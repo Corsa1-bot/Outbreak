@@ -29,6 +29,7 @@
 - Dead bosses stay anchored, every part CanCollide/CanTouch/CanQuery off, settled on the floor (a mid-leap death dropped into physics).
 - Boss busy actions (slam, smash, spit) must reset the stall clock and the path (move.reset() after a leap): else the unwedge/watchdog fire mid-fight and he walks back to a waypoint behind him. Watchdog: a boss within 28 of its target is not stuck.
 - Boss prowl orbit: glide the orbit/ring values (no per-tick flips) or he sidesteps at random.
+- Map 2 rigs (Build/AsylumKit, 2026-12-13): keys <Kind>Boss / <Kind>Zombie. Extra kit groups (Gurney, IVStand, KeyRing, KeyClub) are looks-only boxes on a Motor6D named after the group (drive its Transform); the Warden's coat = parts with attr Layer "Coat" over a finished body. Boss.spawn looks up "Boss"..kind: boss-fx sets ModelKey (lead wires it). Designed eyes carry attr KeepColor (Rig.make skips them). Boss heads must read above the shoulders from the front (raise + a pale contrast part: cap, bandage); a dark coat needs a lifted base (5c5349; 34302c still read black even in daylight under ColorCorrection) + lighter wear/edge strips (8a7c6a).
 
 ## Rounds + spawns
 - Objectives zombies attack = Brain.setLure({ part, pull, hit }) (Map 2 key jig): nearest() scores the lure at distance x pull, returns it with player nil, swing() calls hit (no Survivors.hurt); leapers skip it. Clear it (nil) when the objective ends.

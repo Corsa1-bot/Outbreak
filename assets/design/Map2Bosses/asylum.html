@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Outbreak — Blackwell Asylum bosses</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.184.0/build/three.module.js",
+    "three/addons/controls/OrbitControls.js": "https://unpkg.com/three@0.184.0/examples/jsm/controls/OrbitControls.js"
+  }
+}
+</script>
+<style>
+  html, body { margin: 0; background: #0f1011; color: #c9c7bd; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+  a { color: #c9c7bd; }
+  three-d-stage:not(:defined) { visibility: hidden; }
+  .bar { position: fixed; top: 16px; left: 16px; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: calc(100vw - 32px); }
+  .bar h1 { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; margin: 0 12px 0 0; color: #8f8c7f; font-weight: 600; }
+  .bar button { font: inherit; font-size: 12px; padding: 7px 12px; background: #1d1e1b; color: #c9c7bd; border: 1px solid #34352f; border-radius: 4px; cursor: pointer; }
+  .bar button[aria-pressed="true"] { background: #c9c7bd; color: #121311; border-color: #c9c7bd; }
+  .info { position: fixed; left: 16px; bottom: 16px; z-index: 5; font-size: 11px; color: #7d7a6e; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="bar"><h1>Blackwell bosses</h1><div id="models" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+  <span style="width:16px"></span><div id="views" style="display:flex;gap:6px;flex-wrap:wrap"></div></div>
+<div class="info" id="info"></div>
+<three-d-stage name="Asylum" background="#0f1011" autorotate></three-d-stage>
+<script src="three-d-stage.js"></script>
+<script type="module">
+  // Preview for the asylum kits. Each kit file exports KIT = { <Name>: (THREE) => Group }.
+  // ?m=OrderlyBoss picks the model. "Lineup" stands it beside the Map 1 Behemoth (ref-zombies2-kit.js) for scale.
+  // Toggles hide every mesh whose name starts with a removable group's prefix (Coat for the Warden's phase 3).
+  const FILES = {
+    OrderlyBoss: 'asylum-orderly-kit.js', HeadDoctorBoss: 'asylum-doctor-kit.js', PatientBoss: 'asylum-patient-kit.js',
+    WardenBoss: 'asylum-warden-kit.js', NurseZombie: 'asylum-zombies-kit.js', StraitjacketZombie: 'asylum-zombies-kit.js',
+    VentCrawlerZombie: 'asylum-zombies-kit.js', SleeperZombie: 'asylum-zombies-kit.js',
+  };
+  const stage = document.querySelector('three-d-stage');
+  const { THREE } = await stage.ready;
+  const info = document.getElementById('info');
+  let ref = null;
+  try { ref = (await import('./ref-zombies2-kit.js')).KIT; } catch (e) { console.warn('no ref kit', e); }
+  const VIEWS = {
+    Lineup: { cam: [9, 8, -22], tgt: [0, 5, 0], spin: false, lineup: true },
+    Turntable: { cam: [0, 7, -20], tgt: [0, 5.5, 0], spin: true },
+    Front: { cam: [0, 6.5, -18], tgt: [0, 5.5, 0], spin: false },
+    'Three-quarter': { cam: [-12, 8, -13], tgt: [0, 5.5, 0], spin: false },
+    Side: { cam: [-18, 6, 0], tgt: [0, 5.5, 0], spin: false },
+    Back: { cam: [0, 7, 18], tgt: [0, 5.5, 0], spin: false },
+    '40 studs': { cam: [0, 5.5, -40], tgt: [0, 5, 0], spin: false },
+    'No coat': { cam: [-12, 8, -13], tgt: [0, 5.5, 0], spin: false, hide: /^Coat/ },
+  };
+  const q = new URLSearchParams(location.search);
+  let model = q.get('m') || localStorage.getItem('asylum-model') || 'OrderlyBoss';
+  let view = localStorage.getItem('asylum-view') || 'Lineup';
+  async function show() {
+    localStorage.setItem('asylum-model', model); localStorage.setItem('asylum-view', view);
+    const v = VIEWS[view] || VIEWS.Lineup;
+    let kit;
+    try { kit = (await import('./' + FILES[model] + '?v=' + Date.now())).KIT; } catch (e) { info.textContent = model + ': ' + e.message; return; }
+    if (!kit[model]) { info.textContent = model + ' not in ' + FILES[model]; return; }
+    const obj = kit[model](THREE);
+    let meshes = 0, glow = 0;
+    obj.traverse(o => { if (o.isMesh) { meshes++; if (v.hide && v.hide.test(o.name)) o.visible = false; if (o.material.emissiveIntensity > 0 && o.material.emissive.getHex()) glow++; } });
+    const s = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
+    let shown = obj;
+    if (v.lineup && ref && ref.Boss) {
+      shown = new THREE.Group(); shown.add(obj);
+      const b = ref.Boss(THREE); b.position.x = Math.max(7, s.x / 2 + 4); shown.add(b);
+      if (ref.Feral) { const w = ref.Feral(THREE); w.position.x = -Math.max(5, s.x / 2 + 3); shown.add(w); }
+    }
+    stage.setObject(shown);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      stage._camera.position.set(...v.cam); stage._controls.target.set(...v.tgt);
+      stage._controls.autoRotate = v.spin; stage._controls.update();
+    }));
+    info.textContent = `${model} — ${meshes} parts (${glow} glowing) · ${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} studs` + (v.lineup ? ' · right: Map 1 Behemoth, left: Feral' : '');
+    for (const b of document.querySelectorAll('#models button')) b.setAttribute('aria-pressed', b.textContent === model);
+    for (const b of document.querySelectorAll('#views button')) b.setAttribute('aria-pressed', b.textContent === view);
+  }
+  for (const m of Object.keys(FILES)) { const b = document.createElement('button'); b.textContent = m; b.onclick = () => { model = m; show(); }; document.getElementById('models').appendChild(b); }
+  for (const n of Object.keys(VIEWS)) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { view = n; show(); }; document.getElementById('views').appendChild(b); }
+  window.__show = (m, vw) => { if (m) model = m; if (vw) view = vw; return show(); };
+  show();
+</script>
+</body>
+</html>

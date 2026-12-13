@@ -17,6 +17,7 @@ local UserEdits = require((Here :: any).BlackwellUserEdits:Clone())
 local GunsmithBench = require((Here :: any).GunsmithBench:Clone())
 local PowerBox = require((Here :: any).PowerBox:Clone())
 local LookPilot = require((Here :: any).LookPilot:Clone())
+local LookLibrary = require((Here :: any).LookLibrary:Clone())
 local Graffiti = require(ReplicatedStorage.Shared.Modules.Graffiti)
 
 local SILL, TOP = 3, 9
@@ -287,7 +288,8 @@ function Build.build()
 	root.Name = "Blackwell"
 	local polished = Polish.apply(root)
 	UserEdits.apply(root) -- the user's own Studio deletes/moves: a rebuild must never wipe them
-	LookPilot.apply(root) -- Warden's office look pilot (PBR MaterialVariants + moon shaft + desk lamp), office only
+	LookLibrary.apply(root, "Blackwell") -- the shared look library: textured surfaces map-wide (dawn-build look.md)
+	LookPilot.lights(root) -- Warden's office hero lights (moon shaft + desk lamp)
 	-- prop MeshParts thinner than 0.01 (decorative caps, flat faces) with Hull/Precise collision get phantom collision up
 	-- to metres off the mesh (r5: a hedge cap made a 44-stud invisible ledge at y 9.05, card tables a ledge at 10-11). Each
 	-- prop's solid pieces collide; the caps go ghost. Box-fidelity caps keep their exact bounds (pew seats, fence caps).

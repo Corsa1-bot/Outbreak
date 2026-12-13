@@ -18,7 +18,9 @@ local Secret = require((Here :: any).BlackwellSecret:Clone())
 local GunsmithBench = require((Here :: any).GunsmithBench:Clone())
 local PowerBox = require((Here :: any).PowerBox:Clone())
 local LookPilot = require((Here :: any).LookPilot:Clone())
+local KeyJig = require((Here :: any).KeyJig:Clone())
 local LookLibrary = require((Here :: any).LookLibrary:Clone())
+local Pickups = require((Here :: any).BlackwellPickups:Clone()) -- PDF zombie types + items: the ceiling vents (bw-items)
 local Graffiti = require(ReplicatedStorage.Shared.Modules.Graffiti)
 
 local SILL, TOP = 3, 9
@@ -292,6 +294,7 @@ function Build.build()
 	LookPilot.lights(root) -- Warden's office hero lights (moon shaft + desk lamp); before Secret, which seats the lamp on the moved desk
 	Secret.apply(root) -- the Warden's secret (easter egg): false wall + bookcase door, secret room, the 3 tape recorders
 	LookLibrary.apply(root, "Blackwell") -- the shared look library: textured surfaces map-wide (dawn-build look.md); last, so the secret room is dressed too
+	KeyJig.apply(root) -- the Warden's Key assembly jig in the porter's workshop (Services/WardenKey builds it if missing); after the look library so its own materials stay
 	-- prop MeshParts thinner than 0.01 (decorative caps, flat faces) with Hull/Precise collision get phantom collision up
 	-- to metres off the mesh (r5: a hedge cap made a 44-stud invisible ledge at y 9.05, card tables a ledge at 10-11). Each
 	-- prop's solid pieces collide; the caps go ghost. Box-fidelity caps keep their exact bounds (pew seats, fence caps).
@@ -303,6 +306,7 @@ function Build.build()
 		end
 	end
 	level.Parent = map -- in the workspace now: the floor / clear-spot raycasts below only see parented parts
+	Pickups.ensure(level, true) -- the Vent Crawlers' ceiling vents (after UserEdits; also applies alone in Edit)
 	-- the hall's own wooden leaves stood closed behind every bought door and in open doorways (review 2026-12-11):
 	-- only the boarded front door keeps them
 	for _, m in root:GetDescendants() do

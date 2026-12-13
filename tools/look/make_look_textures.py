@@ -136,6 +136,227 @@ def leather():
     save('leather_rough', np.clip(.36 + .25 * crease + .25 * worn, 0, 1), 512)
 
 
+# ------------------------------------------------------------------ the shared LOOK LIBRARY (Build/LookLibrary.luau)
+# python tools/look/make_look_textures.py lib -> tools/look/out/lk_*.png (only the NEW library images; the pilot's
+# paint/wallpaper/brass/leather maps that the library reuses keep their uploaded ids). Colour 1024 where players look
+# close, normal/rough at 512, no metal map on non-metals; 4 px flat metalness images for brass/steel.
+
+def lk_wood():
+    """v3: richer grain than v2 (Roblox Wood had more): bold dark late-wood lines, cathedral arches, fibre streaks"""
+    x = np.arange(N)[None, :] / N; y = np.arange(N)[:, None] / N
+    tone = spectral(N, 2.4, 113, ax=3.0)
+    warp = spectral(N, 1.6, 111, ax=10.0, ay=1.0)
+    arch = .5 + .5 * np.sin(2 * np.pi * (x * 2 + .3 * spectral(N, 2.2, 115)))   # slow arching of the rings along a board
+    streak = spectral(N, .9, 112, ax=24.0, ay=1.0)
+    ph = y * 20 + warp * 7.0 + 1.4 * arch * (tone - .2)
+    rings = (.5 + .5 * np.sin(2 * np.pi * ph)) ** 2.5             # wider late-wood bands than v2 (^4 -> ^2.5)
+    fine = (.5 + .5 * np.sin(2 * np.pi * ph * 3)) ** 6             # thin secondary lines inside each band
+    board = np.floor(y * 4) % 4
+    btone = np.choose(board.astype(int) % 4, [0.0, .06, -.04, .03]) # each of the 4 boards a slightly different tone
+    g = grime(114) * .5
+    seam = (np.abs(((y * 4) % 1)) < .004).astype(float)
+    # v3b: grain a little calmer than v3 (.26 -> .19) so the panel/frame tone gap still reads (user: depth got lost)
+    v = .76 + btone - .19 * rings - .06 * fine + .12 * (streak - .5) + .10 * (tone - .5) - .14 * g - .40 * seam
+    save('lk_wood_cb', rgb(np.clip(v, 0, 1), (1.0, .95, .88)))
+    h = .55 * (1 - rings) + .45 * streak - .2 * fine - 1.5 * blur(seam, 1)
+    save('lk_wood_n', normal_from_height(h, 2.6), 512)
+    save('lk_wood_r', np.clip(.62 + .14 * rings + .14 * g - .06 * streak, 0, 1), 512)
+
+
+def lk_concrete():
+    cloud = spectral(N, 2.1, 121)
+    fine = spectral(N, .6, 122)
+    pores = np.clip((spectral(N, .15, 123, lo=120) - .64) * 7, 0, 1)   # small dark air holes
+    drip = spectral(N, 1.8, 124, ax=8.0, ay=1.0)                      # faint vertical rain streaks (grey, never red)
+    streaks = np.clip((drip - .6) * 2.5, 0, 1) * np.clip(1.2 - np.arange(N)[:, None] / N, 0, 1)
+    g = grime(125) * .6
+    v = .80 + .12 * (cloud - .5) + .10 * (fine - .5) - .30 * pores - .10 * streaks - .14 * g
+    save('lk_concrete_c', rgb(np.clip(v, 0, 1), (1.0, 1.0, .98)))
+    save('lk_concrete_n', normal_from_height(.4 * fine - .9 * pores + .2 * cloud, 1.6), 512)
+    save('lk_concrete_r', np.clip(.84 + .08 * fine - .10 * streaks, 0, 1), 512)
+
+
+def lk_brick():
+    """running bond: 16 courses x 6 bricks per tile (StudsPerTile 4 -> 0.25 stud courses, 0.67 stud bricks)"""
+    x = np.arange(N)[None, :] / N; y = np.arange(N)[:, None] / N
+    row = np.floor(y * 16)
+    u = x * 6 + .5 * (row % 2)
+    col = np.floor(u) % 6
+    fu, fv = u % 1, (y * 16) % 1
+    mj = np.minimum(np.minimum(fu, 1 - fu) * (1 / 6) * 16, np.minimum(fv, 1 - fv))   # distance to the joint (course units)
+    mortar = np.clip(1 - (mj - .06) * 30, 0, 1)
+    rng = np.random.default_rng(131)
+    btab = rng.uniform(-.10, .08, (16, 6))
+    bt = btab[row.astype(int) % 16 + 0 * col.astype(int), col.astype(int)]
+    chips = np.clip((spectral(N, .9, 132) - .76) * 10, 0, 1) * np.clip(1 - mj * 4, 0, 1)   # chipped arrises
+    face = spectral(N, .8, 133)
+    g = grime(134) * .7
+    # b: brighter (mean .72 -> .86): a near-white map keeps the palette brick tone (v1 darkened the walls ~25% at night)
+    v = (.86 + bt + .08 * (face - .5)) * (1 - mortar) + .96 * mortar - .10 * chips - .12 * g
+    save('lk_brick_cb', rgb(np.clip(v, 0, 1), (1.0, .97, .94)))
+    save('lk_brick_n', normal_from_height((1 - mortar) * .9 + .15 * face - .5 * chips, 2.4), 512)
+    save('lk_brick_r', np.clip(.86 + .06 * face - .04 * mortar, 0, 1), 512)
+
+
+def lk_tile():
+    """glazed ceramic WITHOUT a grout grid (the kit models its tiles): crazing, grime, worn glaze"""
+    a = spectral(N, 1.1, 141); b = spectral(N, 1.1, 142)
+    craze = np.clip(1 - np.abs(a - .5) * 70, 0, 1) * .7 + np.clip(1 - np.abs(b - .5) * 70, 0, 1) * .5
+    craze *= np.clip((spectral(N, 2.0, 143) - .45) * 3, 0, 1)        # crazing only in patches
+    g = grime(144) * .7
+    glaze = spectral(N, 2.2, 145)
+    v = .90 - .18 * craze - .16 * g + .04 * (glaze - .5)
+    save('lk_tile_c', rgb(np.clip(v, 0, 1), (1.0, 1.0, .97)))
+    save('lk_tile_n', normal_from_height(-.6 * craze + .15 * glaze, 1.4), 512)
+    save('lk_tile_r', np.clip(.22 + .45 * g + .10 * craze + .06 * glaze, 0, 1), 512)
+
+
+def lk_resized():
+    """512 versions of pilot maps (new pixels = new ids): paint normal, leather colour + normal"""
+    for src, dst in (('paintmetal_normal', 'lk_paint_n'), ('leather_color', 'lk_leather_c'), ('leather_normal', 'lk_leather_n')):
+        Image.open(os.path.join(OUT, src + '.png')).resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, dst + '.png'), optimize=True)
+
+
+def lk_flat():
+    """4 px flat metalness: white = bare metal (small brass/steel only), grey .35 = big steel surfaces (a full metal
+    roof mirrors the black night sky and goes near-black)"""
+    for name, v in (('lk_metal_white', 255), ('lk_metal_grey', 89)):
+        Image.fromarray(np.full((4, 4), v, np.uint8)).save(os.path.join(OUT, name + '.png'))
+
+
+def lk_wall():
+    """calm wall plaster for BIG surfaces (user 2026-12-12: the paint set's smudges repeated on walls): near-white, low
+    contrast, only large soft tonal drift + a faint fine grain - nothing a player can recognise repeating"""
+    broad = spectral(N, 3.0, 161)                                  # very low frequency: whole-tile tonal drift
+    mid = spectral(N, 2.2, 162)
+    fine = spectral(N, .5, 163)
+    v = .86 + .07 * (broad - .5) + .03 * (mid - .5) + .02 * (fine - .5)
+    save('lk_wall_c', rgb(np.clip(v, 0, 1), (1.0, .99, .96)))
+
+
+# ------------------------------------------------------------------ calm v2 maps + the placed stain atlas
+# User 2026-12-12: stains baked into TILED maps repeat every tile (one cloud, one tide ring on every wall). Tiled maps
+# stay calm; stains are placed cards (Build/LookStains.luau), each a different type and shape.
+
+def lk_calm():
+    x = np.arange(N)[None, :] / N
+    bands = (np.floor(x * 8) % 2)
+    pin = (np.abs(((x * 8) % 1) - .5) < .012).astype(float)
+    fibre = spectral(N, .9, 21)
+    fade = spectral(N, 2.0, 22)
+    seam = (np.abs(((x * 2) % 1) - .0) < .002).astype(float)
+    v = .86 - .10 * bands - .12 * pin + .05 * (fibre - .5) + .04 * (fade - .5) - .10 * seam     # no tide ring / wet / mould
+    save('lk_wallpaper_c2', rgb(np.clip(v, 0, 1), (1.0, .98, .93)))
+    peel = spectral(N, .7, 31)
+    chips_n = spectral(N, 1.25, 32)
+    chip = np.clip((chips_n - .74) * 30, 0, 1)
+    edge = np.clip(1 - np.abs(chips_n - .74) * 40, 0, 1)
+    metal = spectral(N, .5, 34)
+    v = (.84 + .04 * (peel - .5)) * (1 - chip) + (.42 + .1 * metal) * chip + .05 * edge            # no grime cloud
+    save('lk_paint_c2', rgb(np.clip(v, 0, 1), (1.0, 1.0, .98)))
+    # c3 (user 2026-12-12: chips read as black blotches at night): chips mid-grey, never dark; metal capped at .35
+    v = (.84 + .04 * (peel - .5)) * (1 - chip) + (.66 + .06 * metal) * chip + .03 * edge
+    save('lk_paint_c3', rgb(np.clip(v, 0, 1), (1.0, .99, .96)))
+    save('lk_paint_m2', np.clip(chip * .35, 0, 1), 512)
+    cloud = spectral(N, 2.1, 121)
+    mott = spectral(N, 1.3, 126)
+    fine = spectral(N, .6, 122)
+    pores = np.clip((spectral(N, .15, 123, lo=120) - .64) * 7, 0, 1)
+    v = .84 + .04 * (cloud - .5) + .06 * (mott - .5) + .10 * (fine - .5) - .30 * pores               # no bands, no streaks
+    save('lk_concrete_c2', rgb(np.clip(v, 0, 1), (1.0, 1.0, .98)))
+    a = spectral(N, 1.1, 141); b = spectral(N, 1.1, 142)
+    craze = np.clip(1 - np.abs(a - .5) * 70, 0, 1) * .7 + np.clip(1 - np.abs(b - .5) * 70, 0, 1) * .5
+    craze *= np.clip((spectral(N, 2.0, 143) - .45) * 3, 0, 1)
+    glaze = spectral(N, 2.2, 145)
+    v = .90 - .08 * craze + .04 * (glaze - .5)                                                       # no grime clouds
+    save('lk_tile_c2', rgb(np.clip(v, 0, 1), (1.0, 1.0, .97)))
+
+
+S = 512
+
+
+def noise2(seed, beta, ax=1.0, ay=1.0):
+    return spectral(S, beta, seed, ax, ay)
+
+
+def border(w=.08):
+    """alpha falloff to 0 at the card edges"""
+    u = np.linspace(0, 1, S)
+    e = np.clip(np.minimum(u, 1 - u) / w, 0, 1)
+    return np.outer(e, e)
+
+
+def save_stain(name, alpha, tone=None):
+    a = np.clip(alpha, 0, 1) * border()
+    t = .92 + .08 * (noise2(hash(name) % 997, 1.5) - .5) if tone is None else tone
+    rgbv = np.clip(np.stack([t, t, t], -1), 0, 1)
+    arr = np.concatenate([rgbv, a[..., None]], -1)
+    Image.fromarray((arr * 255).astype(np.uint8), 'RGBA').save(os.path.join(OUT, name + '.png'), optimize=True)
+
+
+def lk_stains():
+    yy, xx = np.mgrid[0:S, 0:S] / S
+    # 1 tide mark: one thin irregular ring + faint inside (used rarely)
+    warp = noise2(201, 2.4) - .5
+    r = np.sqrt((xx - .5) ** 2 + (yy - .5) ** 2) * 2 + .35 * warp
+    a = .75 * np.exp(-((r - .72) / .025) ** 2) + .14 * np.clip(.72 - r, 0, 1) * (noise2(202, 1.2) + .3)
+    save_stain('lk_stain_tide', a)
+    # 2 damp streak: runs down from the top edge (ceiling corner / sill), uneven columns, fading out
+    cols = noise2(211, 1.4, ax=1.0, ay=18.0)
+    length = .35 + .6 * noise2(212, 2.0, ax=1.0, ay=40.0)
+    a = np.clip((length - yy) / length, 0, 1) ** 1.3 * (.35 + .65 * cols) * np.clip(1 - np.abs(xx - .5) * 2.2, 0, 1) ** .6
+    save_stain('lk_stain_damp', a * .9)
+    # 3 mould: fine speckle that thickens toward the lower-left corner (a room corner), never a solid blob
+    spk = np.clip((noise2(221, .2) - .55) * 9, 0, 1)
+    dens = np.clip(1.0 - np.sqrt((xx - .3) ** 2 + (yy - .7) ** 2) * 2.4 + .35 * (noise2(222, 2.2) - .5), 0, 1)   # fades out before the card edge
+    a = dens ** 1.5 * (.35 + .65 * spk) + .18 * dens ** 3
+    save_stain('lk_stain_mould', a)
+    # 4 soot fan: rises from the bottom centre and spreads upward (above lamps, fires)
+    h = 1 - yy
+    width = .08 + .42 * h
+    a = np.clip(1 - np.abs(xx - .5) / width, 0, 1) ** 1.6 * np.clip(1.1 - h, 0, 1) ** .8 * (.7 + .3 * noise2(231, 1.8))
+    save_stain('lk_stain_soot', a * .85)
+    # 5 rust drip: a few thin runs of different lengths from the top (under pipes, brackets)
+    rng = np.random.default_rng(241)
+    a = np.zeros((S, S))
+    for _ in range(7):
+        cx, w, ln = rng.uniform(.25, .75), rng.uniform(.006, .02), rng.uniform(.3, .95)
+        a = np.maximum(a, np.exp(-((xx - cx) / w) ** 2) * np.clip((ln - yy) / ln, 0, 1) ** .7)
+    a = np.maximum(a, np.exp(-((yy - .03) / .04) ** 2) * np.exp(-((xx - .5) / .22) ** 2))   # the wet patch at the source
+    save_stain('lk_stain_rust', a * .85)
+    # 6 scuffs: short horizontal strokes near the bottom (kick marks, trolley rubs)
+    a = np.zeros((S, S))
+    for _ in range(14):
+        cx, cy, ln, th = rng.uniform(.1, .9), rng.uniform(.5, .92), rng.uniform(.04, .2), rng.uniform(.006, .02)
+        ang = rng.uniform(-.15, .15)
+        u = (xx - cx) * np.cos(ang) + (yy - cy) * np.sin(ang)
+        v = -(xx - cx) * np.sin(ang) + (yy - cy) * np.cos(ang)
+        a = np.maximum(a, np.exp(-(v / th) ** 2) * np.clip(1 - np.abs(u) / ln, 0, 1) ** .5 * rng.uniform(.4, .9))
+    save_stain('lk_stain_scuff', a)
+    # 7 sun-fade / dirt gradient: very soft, large, faint
+    a = np.clip(noise2(261, 3.0) * 1.3 - .25, 0, 1) * np.clip(1 - ((xx - .5) ** 2 + (yy - .5) ** 2) * 3.5, 0, 1)
+    save_stain('lk_stain_fade', a * .45)
+    # 8 thin splash: fine droplets + a few thin streaks thrown one way (no lobed blob)
+    a = np.zeros((S, S))
+    for _ in range(60):
+        d = rng.uniform(0, .45); ang = rng.normal(0, .5)
+        cx, cy = .2 + d * np.cos(ang), .5 + d * np.sin(ang)
+        rad = rng.uniform(.004, .014) * (1 - d)
+        a = np.maximum(a, np.clip(1 - np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / max(rad, 1e-3), 0, 1) ** .6)
+    for _ in range(5):
+        ang = rng.normal(0, .35); ln = rng.uniform(.2, .55)
+        u = (xx - .2) * np.cos(ang) + (yy - .5) * np.sin(ang)
+        v = -(xx - .2) * np.sin(ang) + (yy - .5) * np.cos(ang)
+        a = np.maximum(a, np.exp(-(v / (.006 + .01 * np.clip(1 - u / ln, 0, 1))) ** 2) * (u > 0) * np.clip(1 - u / ln, 0, 1))
+    save_stain('lk_stain_splash', a * .9)
+
+
 if __name__ == '__main__':
-    for f in (wood, wallpaper, paintmetal, brass, leather): f(); print('made', f.__name__)
+    import sys
+    fs = (lk_wood, lk_concrete, lk_brick, lk_tile, lk_resized, lk_flat, lk_wall) if 'lib' in sys.argv else (wood, wallpaper, paintmetal, brass, leather)
+    if 'wall' in sys.argv: fs = (lk_wall,)
+    if 'woodb' in sys.argv: fs = (lk_wood,)
+    if 'brickb' in sys.argv: fs = (lk_brick,)
+    if 'stains' in sys.argv: fs = (lk_calm, lk_stains)
+    for f in fs: f(); print('made', f.__name__)
     print('LOOK_TEX', OUT, len(os.listdir(OUT)))

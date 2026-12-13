@@ -72,6 +72,7 @@ require(World.MysteryBox).start()
 require(World.Bunker).start() -- the Last Stop bunker: beacons, siren, door bar, breach, radio calls
 require(World.VaultCell).start() -- the bunker upgrade machine: door, ice dust, coolant timer
 require(World.Progress).start() -- Map 2: fuse toasts, the Sub-Level B seal grind + radio line
+require(World.WardenEgg).start() -- Map 2 easter egg: tape logs + subtitles, the bookcase opening, banner
 task.spawn(require(World.WardenKey).start) -- Map 2: key pickups turning + humming, the jig's lamp + weld arcs, key banners
 task.spawn(require(World.VaultCutscene).start) -- Map 2: the vault door opening with the whole key, TO BE CONTINUED card
 task.spawn(require(Client.UI.KeyTracker).start) -- Map 2: the Warden's Key tracker under the round counter

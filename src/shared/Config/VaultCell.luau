@@ -72,6 +72,7 @@ return {
 			Nova = { Damage = 1.3, Mag = 1.4 },
 			ArcCoil = { Damage = 1.3, Mag = 1.34 },
 			Gale = { Damage = 1.3, Mag = 1.5 },
+			Lullaby = { Damage = 1.3, Reload = 0.8 },
 		},
 	},
 	-- every further use lifts the base stats again (user 2026-12-08: "every pack a punch will upgrade base stats"), on top

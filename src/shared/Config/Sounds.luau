@@ -552,19 +552,20 @@ return {
 	-- spin) + one low whum per turn, the chain paying out, the hook landing on you (chain clang + a body thump), the winch
 	-- reel, the drag back over concrete, the snap when you shoot it through, a dull chain jolt (lock / shot on the chain)
 	ChainRattle = { Id = 9113763820, Volume = 0.55, Pitch = 0.8, Loop = true, Near = 10, Far = 110 }, -- Chain Rattles 3
-	ChainWhum = { Id = 9117034156, Volume = 0.35, Pitch = 0.55, Vary = 0.03, Length = 0.7, Near = 12, Far = 110 }, -- huge beefy swish, low
-	ChainThrow = { Id = 9113760351, Volume = 0.9, Pitch = 0.85, Vary = 0.03, Length = 1.2, Near = 14, Far = 140 }, -- Chain Movement 5
+	ChainWhum = { Id = 9117034156, StartAt = 1.15, Volume = 0.35, Pitch = 0.55, Vary = 0.03, Length = 0.6, Near = 12, Far = 110 }, -- huge beefy swish, low
+	ChainThrow = { Id = 9113760351, Volume = 0.9, Pitch = 0.85, Vary = 0.03, Length = 0.45, Near = 14, Far = 140 }, -- Chain Movement 5
 	ChainClink = { Id = 9113760085, Volume = 0.6, Pitch = 0.7, Vary = 0.03, Length = 0.5, Near = 12, Far = 100 }, -- Chain Movement 1, low
 	HookHit = { Id = 9113764330, Volume = 0.9, Pitch = 0.75, Vary = 0.03, Length = 0.9, Near = 12, Far = 140 }, -- Chains and Metal Impacts 4
-	HookThud = { Id = 9113524242, Volume = 0.8, Pitch = 0.8, Vary = 0.03, Near = 10, Far = 100 }, -- Body Impact 3
+	HookThud = { Id = 9113524242, StartAt = 0.85, Length = 0.6, Volume = 0.8, Pitch = 0.8, Vary = 0.03, Near = 10, Far = 100 }, -- Body Impact 3
 	HookLand = { Id = 9113764330, Volume = 0.6, Pitch = 0.6, Vary = 0.04, Length = 0.8, Near = 10, Far = 110 }, -- (the same, lower)
 	ChainWinch = { Id = 9113766302, Volume = 0.8, Pitch = 0.8, Length = 1.0, Near = 12, Far = 120 }, -- Chain Winch 2
 	ChainDrag = { Id = 9117937169, Volume = 0.6, Pitch = 0.75, Length = 1.2, Near = 10, Far = 100 }, -- Prop Dirt Drag 7
-	ChainSnap = { Id = 9116775177, Volume = 1, Pitch = 0.8, Vary = 0.03, Length = 1.0, Near = 16, Far = 180 }, -- Metal Pop Snap Stress 5
+	ChainSnap = { Id = 9116775177, Volume = 1, Pitch = 0.8, Vary = 0.03, Length = 0.9, Near = 16, Far = 180 }, -- Metal Pop Snap Stress 5
 	-- his SHOCKWAVE: a strained growl + a deep grind under the wind-up, a deep boom + a heavy clunk on the slam, a rolling
-	-- earthy crumble riding the cracks (no axe-on-concrete cracks: user taste)
-	QuakeStrain = { Id = 9116300504, Volume = 0.8, Pitch = 0.8, Near = 16, Far = 160 }, -- Lion growl exhale, low rumble
-	QuakeRumble = { Id = 9118694095, Volume = 0.6, Pitch = 0.7, Near = 16, Far = 150 }, -- Rocks Wiggle (pre-landslide rubble)
+	-- earthy crumble riding the cracks (no axe-on-concrete cracks: user taste). StartAt / Length from the Studio
+	-- loudness envelopes 2026-12-13 (one peak each)
+	QuakeStrain = { Id = 9116300504, StartAt = 0.8, Length = 2.6, Volume = 0.8, Pitch = 0.8, Near = 16, Far = 160 }, -- Lion growl exhale, low rumble
+	QuakeRumble = { Id = 9118694095, StartAt = 0.65, Length = 0.9, Volume = 0.6, Pitch = 0.7, Near = 16, Far = 150 }, -- Rocks Wiggle (pre-landslide rubble)
 	ClubSlam = { Id = 9125404320, Volume = 1, Pitch = 0.85, Vary = 0.03, Near = 22, Far = 260 }, -- Boom Impact Deep
 	ClubClank = { Id = 9116673678, Volume = 0.7, Pitch = 0.75, Vary = 0.03, Length = 1.2, Near = 16, Far = 180 }, -- Metal Impact Heavy Clunking
 	GroundCrack = { Id = 9113222322, Volume = 0.8, Pitch = 0.9, Length = 2.6, Near = 14, Far = 160 }, -- Avalanche Rumble 8 (crumbling)

@@ -24,6 +24,11 @@ local JUMPED = 4 -- the root moved this far in one frame (a leap, a hop, a reloc
 local Mover = {}
 local active = {}
 local plansThisFrame = 0
+-- Studio numbers (tools/review/entry_bench.luau, skill dawn-studio-test "Zombie pathing"): running totals, published as
+-- the workspace attr MoverStats once a second while workspace DevAI is on. planMs is wall time round findPath (it
+-- yields in ComputeAsync, so it is an upper bound on its cost); stepMs is the per-frame steering loop (all movers).
+local stats = { plans = 0, computes = 0, planMs = 0, noPath = 0, stepMs = 0, frames = 0, unsticks = 0 }
+Mover.stats = stats
 
 local params = RaycastParams.new()
 params.CollisionGroup = "ZombieSight" -- the world + the props zombies may brush through (Modules/ZombiePass): sight still sees them
@@ -213,6 +218,7 @@ local function findPath(m, from: Vector3, goal: Vector3)
 		end
 	end
 	local function run(agent, a: Vector3, b: Vector3)
+		stats.computes += 1
 		local ok = pcall(agent.ComputeAsync, agent, a, b)
 		return ok and agent.Status == Enum.PathStatus.Success and agent:GetWaypoints() or nil
 	end
@@ -370,6 +376,7 @@ function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent
 	end
 	-- wedged: slide off sideways for a moment and plan afresh
 	function m.unstick()
+		stats.unsticks += 1
 		m.sideUntil = os.clock() + 0.7
 		m.side = -m.side
 		m.reset()
@@ -379,7 +386,13 @@ function Mover.new(hum: Humanoid, root: BasePart, radius: number?, opts: { agent
 		m.planning, m.planned, m.plannedGoal = true, now, m.goal
 		local goal = m.goal
 		task.spawn(function()
+			local t0 = os.clock()
 			local way, alt, narrow = findPath(m, root.Position, goal)
+			stats.plans += 1
+			stats.planMs += (os.clock() - t0) * 1000
+			if not way then
+				stats.noPath += 1
+			end
 			if narrow then
 				m.narrowUntil = os.clock() + 4
 			end
@@ -625,6 +638,20 @@ local function step(dt: number)
 	end
 end
 
-RunService.Heartbeat:Connect(step)
+RunService.Heartbeat:Connect(function(dt: number)
+	local t0 = os.clock()
+	step(dt)
+	stats.stepMs += (os.clock() - t0) * 1000
+	stats.frames += 1
+end)
+task.spawn(function()
+	while true do
+		task.wait(1)
+		if workspace:GetAttribute("DevAI") then
+			workspace:SetAttribute("MoverStats", string.format("plans=%d computes=%d planMs=%.1f noPath=%d stepMs=%.2f frames=%d unsticks=%d",
+				stats.plans, stats.computes, stats.planMs, stats.noPath, stats.stepMs, stats.frames, stats.unsticks))
+		end
+	end
+end)
 
 return Mover

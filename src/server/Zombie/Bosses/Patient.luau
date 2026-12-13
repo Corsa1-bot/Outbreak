@@ -124,13 +124,15 @@ function Patient.new(ctx)
 		ctx.face(root, landing)
 		ctx.act("Slam", 2.35)
 		ctx.fire({ kind = "Patient.PounceWarn", boss = model, pos = landing, radius = P.Radius, at = ctx.now() + S.Crouch + S.Air })
-		task.wait(S.Crouch)
-		if hum.Health > 0 then
-			ctx.leap(root, landing + Vector3.new(0, ctx.standHeight, 0), apex, S.Air)
-			ctx.fire({ kind = "Patient.Pounce", boss = model, pos = landing, radius = P.Radius })
-			ctx.hurtAround(landing, P.Radius, P.Damage * ctx.hit)
-		end
-		ctx.moved()
+		task.spawn(function() -- (the run loop goes on: it is busy in the Slam act meanwhile)
+			task.wait(S.Crouch)
+			if hum.Health > 0 and root.Parent then
+				ctx.leap(root, landing + Vector3.new(0, ctx.standHeight, 0), apex, S.Air)
+				ctx.fire({ kind = "Patient.Pounce", boss = model, pos = landing, radius = P.Radius })
+				ctx.hurtAround(landing, P.Radius, P.Damage * ctx.hit)
+			end
+			ctx.moved()
+		end)
 		return true
 	end
 

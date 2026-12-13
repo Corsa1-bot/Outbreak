@@ -740,6 +740,9 @@ local function run(model: Model, w, opts)
 		if ext and ext.tick then
 			ext.tick(t)
 		end
+		if workspace:GetAttribute("DevAI") then -- Studio: the mover's state on the model (dawn-studio-test)
+			model:SetAttribute("AI", move.debug())
+		end
 		local player, target, dist = Brain.nearest(root.Position)
 		-- he sticks with one victim for a few seconds (no twitching between two players)
 		local _, preyRoot = nil, nil

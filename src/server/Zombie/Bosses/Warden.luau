@@ -8,7 +8,8 @@
 --     toward you follows his aim, then locks), hurls it down the line: it hooks the first player it meets, yanks them to
 --     him and he clubs them. Sidestep the line, or SHOOT THE CHAIN while it is out (a Shootable, Snap.Hits hits): it
 --     snaps, frees whoever it held and he staggers (an opening: he takes Brittle x damage). One hooked at a time.
---   P3 SHOCKWAVE (Marks[2]): the coat tears off (the phase beat), then he raises the giant key club (it glows), three
+--   P3 SHOCKWAVE (Marks[2]): a roar (the phase beat; his long coat stays on all fight, user 2026-12-13: it is his look),
+--     then he raises the giant key club (it glows), three
 --     lines draw out on the floor in a fan toward you, and he slams it down: a crack runs out along each line (a
 --     travelling hit). Jump it as it passes, or stand between the lines (only wide enough past ~15 studs).
 -- Gates thin out after P1 (EveryP2, none in P3), the hook carries on in P3 (EveryP3) between the slams.
@@ -37,56 +38,6 @@ local function log(...)
 		table.insert(_G.WardenLog, string.format("%.2f ", os.clock()) .. line)
 		print("[Warden] " .. line)
 	end
-end
-
--- his own model's removable layer (parts with attr Layer = name, welded under his body parts): torn off as loose
--- pieces, one clump per body part (the coat's back, sleeves, skirt...), flung out and left to fall, gone after 8 s
-local function tearLayer(model: Model, name: string): boolean
-	local root = model:FindFirstChild("HumanoidRootPart")
-	local clumps = {}
-	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") and p:GetAttribute("Layer") == name then
-			local key = p.Parent
-			clumps[key] = clumps[key] or {}
-			table.insert(clumps[key], p)
-		end
-	end
-	if not root or next(clumps) == nil then
-		return false
-	end
-	model:SetAttribute("Torn", name) -- (the clients' CoatOff reads it: no local copies)
-	local rng = Random.new()
-	task.delay(0.15, function()
-		for _, parts in clumps do
-			local main = parts[1]
-			local clump = Instance.new("Model")
-			clump.Name = name .. "Torn"
-			for _, p in parts do
-				for _, w in p:GetChildren() do
-					if w:IsA("WeldConstraint") or w:IsA("Weld") then
-						w:Destroy()
-					end
-				end
-				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, p ~= main or #parts == 1, false, false, false
-				p.CollisionGroup = "Gibs"
-				p.Parent = clump
-				if p ~= main then
-					local w = Instance.new("WeldConstraint")
-					w.Part0, w.Part1 = main, p
-					w.Parent = p
-				end
-			end
-			main.CanCollide = true
-			clump.Parent = workspace
-			local out = (main.Position - root.Position) * Vector3.new(1, 0, 1)
-			out = out.Magnitude > 0.2 and out.Unit or -root.CFrame.LookVector
-			main.AssemblyLinearVelocity = out * rng:NextNumber(12, 20) + Vector3.new(0, rng:NextNumber(12, 22), 0)
-			main.AssemblyAngularVelocity = rng:NextUnitVector() * 9
-			pcall(main.SetNetworkOwner, main, nil)
-			task.delay(8, clump.Destroy, clump)
-		end
-	end)
-	return true
 end
 
 local function flat(v: Vector3): Vector3
@@ -591,8 +542,8 @@ function Warden.new(ctx)
 			end
 		end
 		-- the cracks running out: each line's front judges a player once, from the moment it reaches them (Band thick,
-		-- Width wide + their 1 stud): feet over Clear within Grace s (a jump; Grace = the ping their position arrives
-		-- late by) = it passes under, else Damage + thrown up
+		-- Width wide + their 1 stud): feet over Clear within Grace s + their round trip (a jump: the server sees their
+		-- body late, ~0.3 s even in Studio) = it passes under, else Damage + thrown up
 		task.spawn(function()
 			local checked = {}
 			local longest = 0
@@ -620,7 +571,7 @@ function Warden.new(ctx)
 								if feet > Q.Clear then
 									checked[p][i] = true
 									log("quake JUMPED by %s at %.1f along (feet %.2f, %.2f s after it reached)", p.Name, along, feet, os.clock() - at)
-								elseif os.clock() - at >= Q.Grace then
+								elseif os.clock() - at >= math.min(Q.Grace + 2 * p:GetNetworkPing(), 0.7) then
 									checked[p][i] = true
 									if not checked[p].hit then
 										checked[p].hit = true
@@ -633,7 +584,7 @@ function Warden.new(ctx)
 						end
 					end
 				end
-				if front > longest + Q.Band + Q.Grace * Q.Speed or not model.Parent then
+				if front > longest + Q.Band + 0.7 * Q.Speed or not model.Parent then
 					break
 				end
 				RunService.Heartbeat:Wait()
@@ -650,14 +601,6 @@ function Warden.new(ctx)
 		ctx.act("Roar", cfg.PhaseRoar)
 		ctx.fire({ kind = "Warden.Phase", boss = model, phase = n })
 		if n == 3 then
-			local torn = tearLayer(model, "Coat") -- (first: it marks the model before the clients hear CoatOff)
-			ctx.fire({ kind = "Warden.CoatOff", boss = model })
-			if not torn then
-				local coat = model:FindFirstChild("Coat", true)
-				if coat then
-					task.delay(0.4, coat.Destroy, coat) -- the clients fling their own copies of it
-				end
-			end
 			lastQuake = os.clock() - Q.Every + cfg.PhaseRoar + (Q.First or 1)
 		else
 			lastHook = os.clock() - H.Every + cfg.PhaseRoar + (H.First or 1)

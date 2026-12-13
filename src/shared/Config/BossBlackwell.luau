@@ -88,8 +88,8 @@ K.Patient = {
 
 -- ROUND 20, the final boss, in Sub-Level B with the vault door in view (redesigned 2026-12-13, user: "lets change wardens
 -- ability i dont like it and it doesnt work well": the Alarm waves and the Unchained speed-up are gone). P1: slams iron
--- gates down to split the team (solo: shuts you in with him). P2 (Marks[1]): the CHAIN HOOK. P3 (Marks[2]): tears his coat
--- off, then the key club SHOCKWAVE (+ the odd hook). No enrage speed-up in any phase.
+-- gates down to split the team (solo: shuts you in with him). P2 (Marks[1]): the CHAIN HOOK. P3 (Marks[2]): a roar, then the key
+-- club SHOCKWAVE (+ the odd hook). No enrage speed-up in any phase. His long coat stays on all fight (user 2026-12-13).
 K.Warden = {
 	Module = "Warden", ModelKey = "WardenBoss", Stand = "Behemoth",
 	Titles = { "THE WARDEN" }, HealthMult = 1.45, Scale = 1.2,
@@ -121,13 +121,14 @@ K.Warden = {
 	-- the lines follow his aim for Commit x WindUp (1.6 s), lock 0.8 s before the slam. The club lands Reach studs ahead
 	-- (Crush radius takes Damage), then Lines cracks fan out Fan deg apart from there, Speed studs/s, up to Length (walls
 	-- stop them). Each crack judges you once, from when its front (Band thick, Width wide + your 1) reaches you: feet over
-	-- Clear by Grace s later (the ping your position reaches the server late by) = it passes under, else Damage + thrown
-	-- up (Launch). Jump: measured in Studio, a jump lifts the feet over 0.8 ~0.12 s after the press and lands ~0.3 s later,
-	-- so press it from ~0.25 s before the crack reaches you until it does (a 15-stud crack reaches you 0.58 s after the slam).
+	-- Clear by Grace s + your round trip later = it passes under, else Damage + thrown up (Launch). (Measured in Studio:
+	-- the server sees a jump lift the feet over 0.8 ~0.45 s after the press, the client ~0.15 s: Grace covers that lag.)
+	-- So a jump pressed from ~0.1 s before the crack reaches you (as you see it) to ~0.1 s after clears it; a 15-stud crack
+	-- reaches you 0.58 s after the slam.
 	-- Between the lines: two lines are d sin(Fan) = 0.34 d apart, clear of both (Width / 2 + 1 = 2.6 each side) past d ~16
 	-- studs from the impact (~23 from him); closer in, jump.
 	Quake = { Every = 8, First = 1.5, Min = 0, Max = 60, WindUp = 2.4, Commit = 0.67, Lines = 3, Fan = 20, Reach = 7.2,
-		Length = 56, Speed = 26, Width = 3.2, Band = 1.5, Clear = 0.8, Grace = 0.15, Crush = 4.5, Damage = 40, Launch = 28 },
+		Length = 56, Speed = 26, Width = 3.2, Band = 1.5, Clear = 0.8, Grace = 0.35, Crush = 4.5, Damage = 40, Launch = 28 },
 	Slam = { Every = 7, EnragedEvery = 3.4, Damage = 50 },
 	Smash = { Damage = 85, Cooldown = 1.4 },
 }

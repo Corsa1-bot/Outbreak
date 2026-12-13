@@ -540,7 +540,7 @@ return {
 	PatientPounce = { Id = 9116302323, Volume = 0.85, Pitch = 1.25, Vary = 0.04, Near = 14, Far = 160 }, -- Lion Roar short blast
 	HuntedPulse = { Id = 9119855716, Volume = 0.45, Pitch = 1.1, Group = "UI" },
 	BossMusicPatient = { Id = 1837805876, Volume = 0.45, Loop = true, Group = "Music" }, -- APM Music Box Of Death
-	-- THE WARDEN: heavy boots + keys on every step, the gate track screech + slam, his roar, the coat rip
+	-- THE WARDEN: heavy boots + keys on every step, the gate track screech + slam, his roar
 	WardenStep = { Id = 9114036511, Volume = 0.8, Pitch = 0.7, Vary = 0.03 }, -- Deep Impacts 7
 	WardenKeys = { Ids = { 9113849492, 9113849445 }, Volume = 0.8, Pitch = 0.9, Vary = 0.05, Length = 0.6 },
 	WardenKeysRaise = { Id = 9113849375, StartAt = 1.9, Volume = 1, Pitch = 0.85, Length = 1.4, Near = 12, Far = 120 },
@@ -569,7 +569,6 @@ return {
 	ClubClank = { Id = 9116673678, Volume = 0.7, Pitch = 0.75, Vary = 0.03, Length = 1.2, Near = 16, Far = 180 }, -- Metal Impact Heavy Clunking
 	GroundCrack = { Id = 9113222322, Volume = 0.8, Pitch = 0.9, Length = 2.6, Near = 14, Far = 160 }, -- Avalanche Rumble 8 (crumbling)
 	WardenRoar = { Id = 9116296503, StartAt = 0.9, Volume = 1, Pitch = 0.72, Vary = 0.03, Near = 24, Far = 320 }, -- Lion Roar CU 7 (deep bellows)
-	CoatRip = { Ids = { 9113835659, 9113825333 }, Volume = 0.9, Pitch = 0.8, Vary = 0.04, Near = 12, Far = 120 },
 	BossMusicWarden = { Id = 1837795171, Volume = 0.45, Loop = true, Group = "Music" }, -- APM Skin Crawler
 	-- THE HOLLOW's scream v2 (2026-12-13, user: "scream needs work"; never a human yell): a backwards wind suck into the
 	-- breath, the animals + gate-creak roar low, a screech high, a tonal boom for the shockwave, grit off the ceiling

@@ -24,7 +24,8 @@
 --           release (~2 s): a crack runs out along each line (glowing seams left behind, chunks, sparks, keys flung,
 --             dust, a rolling crack sound + a light riding each front).
 --           linger: the seams cool and fade, dust settles.
--- COAT OFF (phase 3 beat): the coat torn away (the model's Coat layer flies), fibres, steam, a shock ring, roar.
+-- PHASE (2, 3): his roar, grit shaken off the ceiling over him, a dust shock ring on the floor. His long coat stays on all
+--   fight (user 2026-12-13: it is his look; no tear-off).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -79,35 +80,6 @@ local dust = Kit.emitter({
 	Rotation = NumberRange.new(0, 360),
 	RotSpeed = NumberRange.new(-25, 25),
 }, "2x2")
-local steam = Kit.emitter({
-	Texture = TEX.wisps,
-	Color = ColorSequence.new(Color3.fromRGB(210, 204, 196)),
-	LightInfluence = 0.6, LightEmission = 0.1,
-	Size = Kit.seq(0, 0.8, 1, 3.2),
-	Transparency = Kit.seq(0, 0.55, 1, 1),
-	Lifetime = NumberRange.new(1, 1.6),
-	Speed = NumberRange.new(2, 5),
-	SpreadAngle = Vector2.new(25, 25),
-	Acceleration = Vector3.new(0, 3, 0),
-	Shape = Enum.ParticleEmitterShape.Box,
-	ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
-	Rotation = NumberRange.new(0, 360),
-	RotSpeed = NumberRange.new(-30, 30),
-}, "4x4")
-local fibres = Kit.emitter({
-	Texture = TEX.needle,
-	Color = ColorSequence.new(Color3.fromRGB(60, 56, 52)),
-	LightInfluence = 1,
-	Size = NumberSequence.new(0.1, 0.04),
-	Squash = NumberSequence.new(-0.8),
-	Orientation = Enum.ParticleOrientation.VelocityParallel,
-	Rotation = NumberRange.new(90),
-	Lifetime = NumberRange.new(0.6, 1.2),
-	Speed = NumberRange.new(10, 22),
-	SpreadAngle = Vector2.new(80, 80),
-	Acceleration = Vector3.new(0, -20, 0),
-	Drag = 2,
-})
 local glint = Kit.emitter({
 	Texture = TEX.flare,
 	Color = ColorSequence.new(Color3.fromRGB(255, 236, 190)),
@@ -1259,95 +1231,31 @@ function Warden.QuakeHit(e)
 	end
 end
 
-local function scraps(root: BasePart)
-	for _ = 1, 12 do
-		local p = Instance.new("Part")
-		p.Name = "CoatScrap"
-		p.Size = Vector3.new(rng:NextNumber(0.6, 1.4), 0.05, rng:NextNumber(0.5, 1.2))
-		p.Color = Color3.fromRGB(46, 44, 46):Lerp(Color3.fromRGB(70, 60, 50), rng:NextNumber())
-		p.Material = Enum.Material.Fabric
-		p.CanQuery, p.CanTouch, p.CastShadow = false, false, false
-		p.CollisionGroup = "Gibs"
-		p.CFrame = root.CFrame * CFrame.new(rng:NextNumber(-1.5, 1.5), rng:NextNumber(0, 3), rng:NextNumber(-1, 1)) * CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0)
-		p.Parent = Fx.folder
-		p.AssemblyLinearVelocity = (root.CFrame.RightVector * rng:NextNumber(-1, 1) - root.CFrame.LookVector * rng:NextNumber(0.2, 1)) * 26 + Vector3.new(0, rng:NextNumber(14, 26), 0)
-		p.AssemblyAngularVelocity = rng:NextUnitVector() * 14
-		task.delay(rng:NextNumber(2.5, 3.5), function()
-			TweenService:Create(p, TweenInfo.new(0.6), { Transparency = 1 }):Play()
-			task.delay(0.7, p.Destroy, p)
-		end)
-	end
-end
-
-function Warden.CoatOff(e)
-	local b = e.boss
-	local root = typeof(b) == "Instance" and b:FindFirstChild("HumanoidRootPart")
-	if not root then
-		return
-	end
-	local torso = b:FindFirstChild("UpperTorso") or root
-	-- the coat: his own model's Layer "Coat" parts (the server tears them off as real loose pieces), else a Coat group
-	-- flung off as local copies (the server drops it a beat later), else scraps
-	local layered = b:GetAttribute("Torn") == "Coat"
-	for _, p in b:GetDescendants() do
-		if p:IsA("BasePart") and p:GetAttribute("Layer") == "Coat" then
-			layered = true
-			break
-		end
-	end
-	local coat = not layered and b:FindFirstChild("Coat", true)
-	if layered then
-		-- (nothing to copy: the pieces fly for everyone)
-	elseif coat then
-		for _, p in coat:GetDescendants() do
-			if p:IsA("BasePart") then
-				local c = p:Clone()
-				c:ClearAllChildren()
-				c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = false, true, false, false
-				c.CollisionGroup = "Gibs"
-				c.Parent = Fx.folder
-				c.AssemblyLinearVelocity = (p.Position - root.Position).Unit * 22 + Vector3.new(0, 18, 0)
-				c.AssemblyAngularVelocity = rng:NextUnitVector() * 10
-				p.LocalTransparencyModifier = 1
-				task.delay(3.5, c.Destroy, c)
-			end
-		end
-	else
-		scraps(torso)
-	end
-	Fx.burst(fibres, torso.Position, Vector3.yAxis, 30)
-	-- steam bursting off him, a shock ring, a hot rim light stays on him
-	local s = steam:Clone()
-	s.Parent = torso
-	s:Emit(40)
-	s.Rate = 9
-	s.Enabled = true
-	local rim = Instance.new("PointLight")
-	rim.Name = "WardenRim"
-	rim.Color, rim.Range, rim.Brightness = Color3.fromRGB(255, 90, 50), 10, 1.4
-	rim.Parent = torso
-	local f = Kit.floor(root.Position, 14)
-	if f then
-		Kit.floorRing(f.Position, 2, 30, 0.8, Color3.fromRGB(255, 120, 70), 0.75, 1.6)
-	end
-	Kit.flash(torso.Position, Color3.fromRGB(255, 180, 130), 3.2, 18, 0.5, true)
-	Kit.sound("CoatRip", torso, 140, 12)
-	task.delay(0.12, Kit.sound, "CoatRip", torso, 140, 12, 0.85)
-	Kit.sound("WardenRoar", b:FindFirstChild("Head") or torso, 320, 24, 0.85)
-	local k = Kit.felt(root.Position, 60)
-	if k > 0 then
-		FirstPerson.kick(-8 * k, (rng:NextNumber() - 0.5) * 8 * k, (rng:NextNumber() - 0.5) * 10 * k)
-		Kit.fov(6 * k, 0.8)
-		Kit.grade(1, Color3.fromRGB(255, 190, 170), 0.25, -0.15, 4 * k, 0.06)
-	end
-end
-
--- his phase roar: the bar chip changes (Bars reads PhaseName); a dust shake off the ceiling over him
+-- his phase roar: the bar chip changes (Bars reads PhaseName); his roar, a dust ring off the floor, grit off the ceiling
 function Warden.Phase(e)
 	local b = e.boss
 	local root = typeof(b) == "Instance" and b:FindFirstChild("HumanoidRootPart")
 	if not root then
 		return
+	end
+	local head = b:FindFirstChild("Head") or root
+	task.delay(0.35, Kit.sound, "WardenRoar", head, 320, 24, 0.9)
+	local f = Kit.floor(root.Position, 14)
+	if f then
+		task.delay(0.4, function()
+			Kit.floorRing(f.Position, 2, 26, 0.8, Color3.fromRGB(150, 138, 120), 0.7, 0)
+			local h = Kit.host(CFrame.new(f.Position + Vector3.new(0, 0.4, 0)), 3)
+			local d = dust:Clone()
+			d.Parent = h
+			d:Emit(12)
+		end)
+	end
+	local k = Kit.felt(root.Position, 60)
+	if k > 0 then
+		task.delay(0.4, function()
+			FirstPerson.kick(-5 * k, (rng:NextNumber() - 0.5) * 6 * k, (rng:NextNumber() - 0.5) * 6 * k)
+			Kit.fov(3 * k, 0.8)
+		end)
 	end
 	local ceil = Kit.ceiling(root.Position, 30)
 	if ceil then

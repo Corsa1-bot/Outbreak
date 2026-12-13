@@ -23,6 +23,16 @@ First: `vault/lessons.md` (core) + your row of its routing table (lessons, revie
 - Rojo serves `../Outbreak-studio` to BOTH Studios.
 - After any agent pushes, run `sh scripts/sync_studio.sh lead/<a> lead/<b>`. It merges origin/main plus the pushed branches; a code conflict exits with 2.
 - So each agent's Play runs the other's code too. Say so in the briefs, because a reviewer's crowd numbers then cover both.
+- 6+ agents on one Studio (2026-12-13): agents raced each other's syncs. Only the lock holder syncs, listing EVERY live
+  branch (the script resets to main + the listed ones). Never merge/abort in Outbreak-studio by hand: Rojo synced an
+  aborted merge's conflict markers into Boss.luau and no match could start.
+- A reset that deletes files can crash Rojo 7.7.1 serve (change_processor NotFound) and the Studio plugin stays
+  disconnected until someone clicks Connect. Overnight nobody can: agents push their own changed files with
+  `python tools/studio/push.py <worktree> <src files>` (exact repo Source via execute_luau, Edit), skip files >~50 KB
+  (test with stand-ins), and the morning sync to main overwrites everything. Ask for computer-use access to Studio
+  BEFORE the user sleeps if you may need to click Connect.
+- Lock queue: set the order in the briefs (or by message) and have holders release with workspace attr TestNext = the
+  next name; ~30 min per hold, batched. A second Studio (Last Stop) runs anything that doesn't need the map.
 
 ## 3. While they run
 - Don't poll output files. Wait for the notification.
@@ -37,6 +47,8 @@ First: `vault/lessons.md` (core) + your row of its routing table (lessons, revie
 
 ## 5. Merge (squash, keep the branch)
 1. In the branch's worktree: `git fetch && git merge origin/main`. Resolve doc conflicts by keeping BOTH sides' lines.
+   Then `grep -rn '^<<<<<<<\|^>>>>>>>' src vault .claude` must be empty: an agent pushed a merge with markers left in
+   BuildBlackwell (luaucheck catches it only if the file is in the check list). Keep `screens/` out of commits.
 2. Check nothing of main's was dropped: `git diff --stat origin/main HEAD -- <the other PR's files>` must be empty.
 3. Run `python tools/vault/size.py`, push, then `gh pr merge <n> --squash`.
 4. Next PR: repeat from step 1, since main moved.

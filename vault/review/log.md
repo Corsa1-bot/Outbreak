@@ -117,3 +117,5 @@
 - 2026-12-13 egg build: the Warden's office west end was unreachable (desk left 1.6/1.9 studs) -> map.md Reach line.
 - 2026-12-13 vfx: Hollow scream weak / boss VFX too few layers -> scream v2 + Map 2 boss modules, V29.
 - 2026-12-13 boss-fx: Boss/init `and`-truncated match: no "Mod.Fn" boss event reached its module; direct-call tests passed. vfx V29 + code lesson.
+- 2026-12-13 bw-pathing (lead): Box-fidelity merged column sets were invisible blocks (hall round the lift, theatre pit, chapel nave) -> posts + precise rule + sweep boxfill, map.md lesson, A10.
+- 2026-12-13 lead overnight: a merge/abort in Outbreak-studio while Rojo served it put conflict markers into Studio's Boss.luau (no match could start); only the lock holder syncs, never hand-merge there; grep markers before every merge (dawn-lead-overnight 2, 5).

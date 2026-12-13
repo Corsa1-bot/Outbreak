@@ -10,6 +10,8 @@ local Brain = require(ZombieFolder.Brain)
 local Mover = require(ZombieFolder.Mover)
 local Pits = require(ZombieFolder.Pits)
 local Gore = require(ZombieFolder.Gore)
+local Entry = require(ZombieFolder.Entry) -- story ways in (Blackwell cells, drawers, the lift): maps/Blackwell/PATHING.md
+local Travel = require(ZombieFolder.Travel) -- walked distance spawn -> player (maps whose Spawns folder has attr Walk)
 local BossBrain = require(ZombieFolder.Boss)
 local Kinds = require(ZombieFolder.Kinds) -- Map 2 types: where they start, their deaths (bw-items)
 local Asylum = require(ReplicatedStorage.Shared.Config.Asylum)
@@ -223,17 +225,39 @@ local function nearestPlayerDist(pos: Vector3): number
 end
 Zombies.nearestPlayerDist = nearestPlayerDist
 
+-- Via: a zone the way out passes (Blackwell Sub-Level B -> the morgue): the seal opens on a boss kill even with the
+-- morgue still shut, and zombies spawned below could never reach anyone. A drawer / the lift still letting the last body
+-- through is skipped (Zombie/Entry).
+local function usable(s: BasePart): boolean
+	local w = s:GetAttribute("Window") and Windows.get(s:GetAttribute("Window"))
+	local via = s:GetAttribute("Via")
+	return Unlocks.isOpen(s:GetAttribute("Zone")) and (not via or Unlocks.isOpen(via)) and not (w and w.sealed) and not Entry.busy(s)
+end
+
+-- Spawns attr Walk (Blackwell): weigh a spawn by how far its zombies really WALK to the nearest player (Zombie/Travel),
+-- not the straight line: floors and long corridors made a morgue drawer under the stair hall look "near". Still never
+-- within 20 straight studs of anyone.
+local function nearestPlayerWalk(s: BasePart): number
+	local best = math.huge
+	for _, p in Survivors.list() do
+		local _, r = Survivors.standing(p)
+		if r then
+			best = math.min(best, Travel.dist(s, r.Position))
+		end
+	end
+	return best
+end
+
 local function pickSpawn(used)
 	local spawns, weights, total = {}, {}, 0
+	local walk = workspace.Map.Level1.Spawns:GetAttribute("Walk")
 	for _, s in workspace.Map.Level1.Spawns:GetChildren() do
-		local w = s:GetAttribute("Window") and Windows.get(s:GetAttribute("Window"))
-		-- Via: a zone the way out passes (Blackwell Sub-Level B -> the morgue): the seal opens on a boss kill even with the
-		-- morgue still shut, and zombies spawned below could never reach anyone
-		local via = s:GetAttribute("Via")
-		local usable = Unlocks.isOpen(s:GetAttribute("Zone")) and (not via or Unlocks.isOpen(via)) and not (w and w.sealed)
-		if usable then
+		if usable(s) then
 			local d = nearestPlayerDist(s.Position)
 			local wgt = d == math.huge and 1 or spawnWeight(d)
+			if walk and d < math.huge then
+				wgt = math.min(spawnWeight(nearestPlayerWalk(s)), if d < 20 then 0.15 else 1)
+			end
 			if used and used[s] then
 				wgt *= 0.05 -- already taken by this group: somewhere else if there is anywhere
 			end
@@ -267,9 +291,11 @@ end
 -- Where a zombie stands at a spawn point: on the ground, facing its window (or the map). Tries a few
 -- spots around the point so nobody starts wedged in a wreck or a wall.
 local function standAt(point: BasePart, w, height: number): CFrame
-	local at = point.Position
+	-- a story entry (cell, drawer, lift) without its show (relocations, the boss): straight to where it comes out
+	local base = if Entry.of(point) then Entry.exit(point) + Vector3.new(0, 3, 0) else point.Position
+	local at = base
 	for _ = 1, 8 do
-		local try = point.Position + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3))
+		local try = base + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3))
 		if roomAt(try) then
 			at = try
 			break
@@ -281,7 +307,7 @@ local function standAt(point: BasePart, w, height: number): CFrame
 	local down = RaycastParams.new()
 	down.CollisionGroup = "ZombieSight" -- the map only
 	local hit = workspace:Raycast(at + Vector3.new(0, 1, 0), Vector3.new(0, -8, 0), down)
-	local floor = hit and hit.Position.Y or point.Position.Y - 3
+	local floor = hit and hit.Position.Y or base.Y - 3
 	local facing = w and w.outside.Position or workspace.Map.Level1.PlayerSpawn.Position
 	return CFrame.lookAt(at, Vector3.new(facing.X, at.Y, facing.Z)) + Vector3.new(0, floor + height - at.Y, 0)
 end
@@ -289,16 +315,21 @@ end
 -- rise = { at: CFrame on the floor, Rise: seconds, Depth: studs } for a boss's summon: it claws up out of the ground
 -- there (anchored meanwhile) and only then starts hunting
 -- used = { [spawn point] = true } shared by a co-op group, so its zombies come in at different windows
-local function spawnOne(round: number, kind: string?, rise, used)
+-- at = this spawn point, not a picked one (the round-start cell burst)
+local function spawnOne(round: number, kind: string?, rise, used, at: BasePart?)
 	kind = kind or pickType(round)
 	local t = Config.Types[kind]
 	local point, w
-	if not rise then
+	if at then
+		point = at
+		w = at:GetAttribute("Window") and Windows.get(at:GetAttribute("Window"))
+	elseif not rise then
 		point, w = pickSpawn(used)
 		if used then
 			used[point] = true
 		end
 	end
+	local entry = not rise and Entry.of(point) -- a story way in: drawn in by Zombie/Entry before the brain starts
 
 	local zombie = Rig.make(kind)
 	local hum = zombie:FindFirstChildOfClass("Humanoid")
@@ -317,19 +348,22 @@ local function spawnOne(round: number, kind: string?, rise, used)
 	-- Map 2 types start on a bed (Sleeper) or in a ceiling vent (Vent Crawler), anchored until Brain/Kinds lets go
 	local placed = not rise and Kinds.place(kind, zombie, stand)
 	if placed then
-		w = nil
+		w, entry = nil, nil
 		root.Anchored = true
 		zombie:PivotTo(placed)
 	elseif rise then
 		zombie:SetAttribute("Summoned", true)
 		root.Anchored = true
 		zombie:PivotTo(rise.at + Vector3.new(0, stand - rise.Depth, 0))
+	elseif entry then
+		root.Anchored = true
+		zombie:PivotTo(Entry.start(point, stand))
 	else
 		zombie:PivotTo(standAt(point, w, stand))
 	end
 	Physics.set(zombie, "Zombies")
 	zombie.Parent = folder
-	if not rise and not placed then
+	if not rise and not placed and not entry then
 		root:SetNetworkOwner(nil)
 	end
 	track(zombie)
@@ -375,6 +409,8 @@ local function spawnOne(round: number, kind: string?, rise, used)
 			end
 			root.Anchored = false
 			root:SetNetworkOwner(nil)
+		elseif entry and not Entry.emerge(point, zombie, hum, root, anim) then
+			return -- died on its way in
 		end
 		Brain.run(zombie, w, stats, anim)
 	end)
@@ -499,6 +535,7 @@ end
 -- gap = quiet seconds before the first spawn (boss included); ZombiesLeft already shows the round's count meanwhile.
 function Zombies.runRound(round: number, players: number, anyAlive: () -> boolean, gap: number?)
 	local toSpawn = Rounds.count(round, players)
+	Travel.clear() -- doors bought last round changed the walks
 	local tier = Zombies.bossTier(round)
 	if tier then
 		toSpawn = math.floor(toSpawn * BossConfig.HordeMult)
@@ -524,6 +561,16 @@ function Zombies.runRound(round: number, players: number, anyAlive: () -> boolea
 	if tier and not skipping and anyAlive() and not workspace:GetAttribute("NoSpawns") then
 		spawnBoss(tier, players)
 		Freeze.wait(BossConfig.Roar + 1) -- let the entrance land before the horde
+	end
+	-- Blackwell padded cells (spawn attr Burst, Zombie/Entry): the round opens with one zombie charging out of every open
+	-- cell at once (maps/Blackwell/PATHING.md)
+	if not skipping and anyAlive() and not workspace:GetAttribute("NoSpawns") and not Freeze.on() then
+		for _, s in workspace.Map.Level1.Spawns:GetChildren() do
+			if toSpawn > 0 and s:GetAttribute("Burst") and usable(s) and Rounds.maxAlive(players) - aliveCount() > 0 then
+				toSpawn -= 1
+				spawnOne(round, nil, nil, nil, s)
+			end
+		end
 	end
 	while (toSpawn > 0 or next(live) ~= nil) and anyAlive() do
 		if skipping then
@@ -704,6 +751,7 @@ end
 function Zombies.start()
 	Pits.setup() -- the drained pool: costly for paths, known to the movers and brains
 	Kinds.start() -- Map 2 types: sleepers hear shots
+	Travel.start() -- background spawn -> player walk lengths (pickSpawn on maps with Spawns attr Walk)
 	-- Workspace attr DevSpawn = spec (Studio command bar; the admin /spawn command calls devSpawn directly)
 	workspace:GetAttributeChangedSignal("DevSpawn"):Connect(function()
 		local spec = workspace:GetAttribute("DevSpawn")

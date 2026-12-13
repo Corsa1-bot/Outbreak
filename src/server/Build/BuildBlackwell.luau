@@ -671,6 +671,10 @@ function Build.build()
 		d:Destroy()
 	end
 
+	-- zombie ways in (cells, drawers, the lift, hatches) + column / drawer-bank colliders: last, after UserEdits and the
+	-- spawns above (Build/BlackwellPathing, maps/Blackwell/PATHING.md)
+	print(require((Here :: any).BlackwellPathing:Clone()).apply())
+
 	workspace:SetAttribute("Power", false)
 	for _, s in workspace:GetChildren() do -- the template place's own spawn + baseplate
 		if (s:IsA("SpawnLocation") and s ~= safe) or (s.Name == "Baseplate" and s:IsA("BasePart")) then

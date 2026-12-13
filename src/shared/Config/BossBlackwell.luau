@@ -86,9 +86,10 @@ K.Patient = {
 	Pounce = { Every = 3.4, Min = 7, Max = 24, Crouch = 0.5, Air = 0.62, Radius = 7.5, Damage = 42 },
 }
 
--- ROUND 20, the final boss, in Sub-Level B with the vault door in view. P1: a ring of keys; slams iron gates down to
--- split the team (solo: shuts you in with him). P2 (Marks[1]): the asylum alarm, red lights, waves of the map's zombie
--- types out of the cells. P3 (Marks[2]): tears off his coat, fast + savage, every ground hit makes the lights flicker.
+-- ROUND 20, the final boss, in Sub-Level B with the vault door in view (redesigned 2026-12-13, user: "lets change wardens
+-- ability i dont like it and it doesnt work well": the Alarm waves and the Unchained speed-up are gone). P1: slams iron
+-- gates down to split the team (solo: shuts you in with him). P2 (Marks[1]): the CHAIN HOOK. P3 (Marks[2]): tears his coat
+-- off, then the key club SHOCKWAVE (+ the odd hook). No enrage speed-up in any phase.
 K.Warden = {
 	Module = "Warden", ModelKey = "WardenBoss", Stand = "Behemoth",
 	Titles = { "THE WARDEN" }, HealthMult = 1.45, Scale = 1.2,
@@ -97,12 +98,34 @@ K.Warden = {
 	Music = "BossMusicWarden", Growl = "WardenGrowl", RoarSfx = "WardenRoar",
 	Speed = { Walk = 9, Run = 15 }, RunFrom = 20,
 	EnrageAt = -1, -- his phases replace the plain enrage (Marks on the bar)
-	Marks = { 0.5, 0.2 }, PhaseNames = { "", "ALARM", "UNCHAINED" },
-	-- gates: WindUp = keys raised + jangle (the drop lines show), Hold = s down, Drop = fall time (clients), Damage under it
-	Lockdown = { First = 5, Every = 17, EveryP2 = 24, EveryP3 = 0, WindUp = 1.4, Hold = 9, Drop = 0.22, Damage = 30, Width = 40,
+	Marks = { 0.5, 0.2 }, PhaseNames = { "", "CHAIN HOOK", "SHOCKWAVE" }, PhaseRoar = 2.4,
+	-- gates: WindUp = keys raised + jangle (the drop lines show), Hold = s down, Drop = fall time (clients), Damage under it.
+	-- Every = phase 1, EveryP2 = phase 2 (thinner: the hook is the threat), EveryP3 = 0 (none)
+	Lockdown = { First = 5, Every = 17, EveryP2 = 26, EveryP3 = 0, WindUp = 1.4, Hold = 9, Drop = 0.22, Damage = 30, Width = 40,
 		Height = 14, Bar = 1.05 },
-	Alarm = { Roar = 2.6, WaveEvery = 18, Count = 4, MaxAlive = 10, Kinds = { "Straitjacket", "Nurse", "VentCrawler", "Sleeper", "Brute", "Runner", "Feral" } },
-	Unchained = { Roar = 2.2, Speed = 1.45, Flicker = 70 },
+	-- CHAIN HOOK (phase 2 every Every s, phase 3 every EveryP3; First s after the phase roar). WindUp = grab, whirl, coil,
+	-- whip (BossPose.HookRelease = 2.6: keep them equal). The line on the floor follows his aim for Commit x WindUp (1.79 s),
+	-- then locks 0.81 s before the release. Dodge budget: lock -> the ring reaches you 20 studs out = 0.81 + 20 / Speed (0.34)
+	-- = ~1.15 s; stepping out of its band (Width / 2 + your 1 + 1 margin = 3.5 studs) at walk 16 takes ~0.22 s.
+	-- Flight: Speed studs/s, at Height over the floor, Range at most (walls and standing gates cut it). Hooked: Damage, he
+	-- braces Catch s, yanks you Yank s to Stop studs in front of him, you land dazed (Stun) and the club falls at
+	-- BossPose.HaulHit (1.35 s after the hook) on everyone within Reach in front: Smash. Missed: he drags it back (Recall s).
+	-- Snap: the chain is a Shootable while it is out (flight + Catch + Yank = up to ~1.6 s): Hits hits of anything snap it
+	-- (Thick = hit box width, Margin = studs past the ring a late shot still counts), freeing whoever it held; he staggers
+	-- Stagger s (the Stun clip) and takes Brittle x damage for Opening s.
+	Hook = { Every = 9, EveryP3 = 14, First = 1.5, Min = 10, Max = 46, WindUp = 2.6, Commit = 0.69, Speed = 58, Range = 46,
+		Height = 3.2, Width = 3, Damage = 12, Catch = 0.3, Yank = 0.55, Stop = 5.5, Smash = 55, Reach = 9, Recall = 0.7,
+		Stun = { Time = 1.2, Slow = 0.3, DamageMult = 1.1 },
+		Snap = { Hits = 3, Thick = 2.2, Margin = 4, Stagger = 1.8, Brittle = 1.35, Opening = 3 } },
+	-- SHOCKWAVE (phase 3, every Every s): WindUp = gather, raise, hold, drive (BossPose.QuakeSlam = 2.4: keep them equal);
+	-- the lines follow his aim for Commit x WindUp (1.6 s), lock 0.8 s before the slam. The club lands Reach studs ahead
+	-- (Crush radius takes Damage), then Lines cracks fan out Fan deg apart from there, Speed studs/s, up to Length (walls
+	-- stop them). A crack front is a band Band long x Width wide: in it with your feet under Clear studs = Damage + thrown
+	-- up (Launch). Jump: the front passes a spot in (Band + 2) / Speed = 0.19 s, a jump keeps your feet over Clear ~0.45 s:
+	-- jump within ~0.25 s of it reaching you. Between the lines: the gap is 2 d sin(Fan / 2) = 0.35 d, clear of both bands
+	-- (Width + your 2) past d ~15 studs from the impact (~22 from him); closer in, jump.
+	Quake = { Every = 8, First = 1.5, Min = 0, Max = 60, WindUp = 2.4, Commit = 0.67, Lines = 3, Fan = 20, Reach = 7.2,
+		Length = 56, Speed = 26, Width = 3.2, Band = 3, Clear = 1.4, Crush = 4.5, Damage = 40, Launch = 28 },
 	Slam = { Every = 7, EnragedEvery = 3.4, Damage = 50 },
 	Smash = { Damage = 85, Cooldown = 1.4 },
 }

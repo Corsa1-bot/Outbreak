@@ -300,7 +300,7 @@ local function shootableHit(player, cfg, name, origin, dir, hit, hitPos, scale)
 	end
 	local f = cfg.Falloff
 	local share = f and 1 - (1 - f[3]) * math.clamp((to.Magnitude - f[1]) / (f[2] - f[1]), 0, 1) or 1
-	Shootables.damage(player, target, cfg.Damage * share * scale * (Combat.level(player, name).Damage or 1) * Upgrades.stat(player, "DamageMult"))
+	Shootables.damage(player, target, cfg.Damage * share * scale * (Combat.level(player, name).Damage or 1) * Upgrades.stat(player, "DamageMult"), hitPos)
 end
 
 local function bulletHit(player, cfg, name, origin, dir, hit, hitPos, scale)

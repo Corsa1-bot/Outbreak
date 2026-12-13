@@ -540,7 +540,7 @@ return {
 	PatientPounce = { Id = 9116302323, Volume = 0.85, Pitch = 1.25, Vary = 0.04, Near = 14, Far = 160 }, -- Lion Roar short blast
 	HuntedPulse = { Id = 9119855716, Volume = 0.45, Pitch = 1.1, Group = "UI" },
 	BossMusicPatient = { Id = 1837805876, Volume = 0.45, Loop = true, Group = "Music" }, -- APM Music Box Of Death
-	-- THE WARDEN: heavy boots + keys on every step, the gate track screech + slam, the asylum klaxon, his roar, the coat rip
+	-- THE WARDEN: heavy boots + keys on every step, the gate track screech + slam, his roar, the coat rip
 	WardenStep = { Id = 9114036511, Volume = 0.8, Pitch = 0.7, Vary = 0.03 }, -- Deep Impacts 7
 	WardenKeys = { Ids = { 9113849492, 9113849445 }, Volume = 0.8, Pitch = 0.9, Vary = 0.05, Length = 0.6 },
 	WardenKeysRaise = { Id = 9113849375, StartAt = 1.9, Volume = 1, Pitch = 0.85, Length = 1.4, Near = 12, Far = 120 },
@@ -548,8 +548,26 @@ return {
 	GateSlam = { Ids = { 9116632772, 9116632786 }, Volume = 1, Pitch = 0.85, Vary = 0.04, Near = 18, Far = 240 }, -- Metal Gate Slam (double, heavy)
 	GateEcho = { Id = 9114225758, Volume = 0.6, Pitch = 0.8, Near = 20, Far = 260 }, -- Echoing Metal Bang (very reverberant)
 	GateLift = { Id = 9114885622, StartAt = 0.9, Volume = 0.6, Pitch = 0.8, Vary = 0.04, Near = 12, Far = 140 }, -- Jail Cell Door 13
-	CellBurst = { Id = 9114885122, StartAt = 2.0, Volume = 0.9, Pitch = 0.9, Vary = 0.04, Length = 2, Near = 12, Far = 150 }, -- Jail Cell Door 3
-	WardenKlaxon = { Id = 9119662649, Volume = 0.7, Pitch = 0.95, Length = 2.6, Near = 30, Far = 400 }, -- Submarine Alarm Klaxon 3
+	-- his CHAIN HOOK (2026-12-13; deep + muffled, no metal pings: user taste): the rattle loop of the whirl (rises with the
+	-- spin) + one low whum per turn, the chain paying out, the hook landing on you (chain clang + a body thump), the winch
+	-- reel, the drag back over concrete, the snap when you shoot it through, a dull chain jolt (lock / shot on the chain)
+	ChainRattle = { Id = 9113763820, Volume = 0.55, Pitch = 0.8, Loop = true, Near = 10, Far = 110 }, -- Chain Rattles 3
+	ChainWhum = { Id = 9117034156, Volume = 0.35, Pitch = 0.55, Vary = 0.03, Length = 0.7, Near = 12, Far = 110 }, -- huge beefy swish, low
+	ChainThrow = { Id = 9113760351, Volume = 0.9, Pitch = 0.85, Vary = 0.03, Length = 1.2, Near = 14, Far = 140 }, -- Chain Movement 5
+	ChainClink = { Id = 9113760085, Volume = 0.6, Pitch = 0.7, Vary = 0.03, Length = 0.5, Near = 12, Far = 100 }, -- Chain Movement 1, low
+	HookHit = { Id = 9113764330, Volume = 0.9, Pitch = 0.75, Vary = 0.03, Length = 0.9, Near = 12, Far = 140 }, -- Chains and Metal Impacts 4
+	HookThud = { Id = 9113524242, Volume = 0.8, Pitch = 0.8, Vary = 0.03, Near = 10, Far = 100 }, -- Body Impact 3
+	HookLand = { Id = 9113764330, Volume = 0.6, Pitch = 0.6, Vary = 0.04, Length = 0.8, Near = 10, Far = 110 }, -- (the same, lower)
+	ChainWinch = { Id = 9113766302, Volume = 0.8, Pitch = 0.8, Length = 1.0, Near = 12, Far = 120 }, -- Chain Winch 2
+	ChainDrag = { Id = 9117937169, Volume = 0.6, Pitch = 0.75, Length = 1.2, Near = 10, Far = 100 }, -- Prop Dirt Drag 7
+	ChainSnap = { Id = 9116775177, Volume = 1, Pitch = 0.8, Vary = 0.03, Length = 1.0, Near = 16, Far = 180 }, -- Metal Pop Snap Stress 5
+	-- his SHOCKWAVE: a strained growl + a deep grind under the wind-up, a deep boom + a heavy clunk on the slam, a rolling
+	-- earthy crumble riding the cracks (no axe-on-concrete cracks: user taste)
+	QuakeStrain = { Id = 9116300504, Volume = 0.8, Pitch = 0.8, Near = 16, Far = 160 }, -- Lion growl exhale, low rumble
+	QuakeRumble = { Id = 9118694095, Volume = 0.6, Pitch = 0.7, Near = 16, Far = 150 }, -- Rocks Wiggle (pre-landslide rubble)
+	ClubSlam = { Id = 9125404320, Volume = 1, Pitch = 0.85, Vary = 0.03, Near = 22, Far = 260 }, -- Boom Impact Deep
+	ClubClank = { Id = 9116673678, Volume = 0.7, Pitch = 0.75, Vary = 0.03, Length = 1.2, Near = 16, Far = 180 }, -- Metal Impact Heavy Clunking
+	GroundCrack = { Id = 9113222322, Volume = 0.8, Pitch = 0.9, Length = 2.6, Near = 14, Far = 160 }, -- Avalanche Rumble 8 (crumbling)
 	WardenRoar = { Id = 9116296503, StartAt = 0.9, Volume = 1, Pitch = 0.72, Vary = 0.03, Near = 24, Far = 320 }, -- Lion Roar CU 7 (deep bellows)
 	CoatRip = { Ids = { 9113835659, 9113825333 }, Volume = 0.9, Pitch = 0.8, Vary = 0.04, Near = 12, Far = 120 },
 	BossMusicWarden = { Id = 1837795171, Volume = 0.45, Loop = true, Group = "Music" }, -- APM Skin Crawler

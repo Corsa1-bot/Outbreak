@@ -20,10 +20,10 @@ local M = {}
 M.IMAGES = {
 	wood_c = { 138028027371701, 1024 }, wood_n = { 98002907717096, 512 }, wood_r = { 78386959217923, 512 }, -- v3b grain (v3 128994504594000 unused: too bold, lost the panel depth)
 	wall_c = { 125355167762742, 1024 }, -- calm wall plaster for big surfaces (no recognisable smudges; user 2026-12-12)
-	paint_c = { 122265762341906, 1024 }, paint_n = { 95372698149472, 512 }, paint_r = { 102789778706927, 512 },
-	paint_m = { 86969297984246, 512 }, -- paint chips: metal only where the paint is chipped
+	paint_c = { 113607707420926, 1024 }, paint_n = { 95372698149472, 512 }, paint_r = { 102789778706927, 512 },
+	paint_m = { 87162171698007, 512 }, -- chips at .35 metal (full-metal chips went black at night); matches c3's chips
 	-- c2 (user 2026-12-12 "too much of the same stain"): tiled maps carry NO distinct stain (paint cloud, wallpaper tide
-	-- ring, concrete bands, tile grime removed; old 101005802088276 / 70714471353585 / 134134296451763 / 118596129899260 unused). Stains are placed cards: LookStains.
+	-- ring, concrete bands, tile grime removed; c3 paint chips mid-grey, never black; old 122265762341906 / 86969297984246 / 101005802088276 / 70714471353585 / 134134296451763 / 118596129899260 unused). Stains are placed cards: LookStains.
 	wallpaper_c = { 136390226107169, 1024 }, wallpaper_r = { 93973983971557, 512 },
 	concrete_c = { 76877803228234, 1024 }, concrete_n = { 138514461075223, 512 }, concrete_r = { 92423373710637, 512 },
 	brick_c = { 118651039713945, 1024 }, -- b: brighter (v1 115904523383294 unused: darkened walls ~25%)
@@ -122,23 +122,25 @@ local function variants(): { string }
 end
 
 -- share of a mesh's face area that is vertical (wall) vs flat (ceiling, floor, cap), from its real triangles
-local function verticalShare(p: MeshPart): number?
+local function verticalShare(p: MeshPart): (number?, number)
 	local ok, em = pcall(function()
 		return AssetService:CreateEditableMeshAsync(Content.fromUri(p.MeshId))
 	end)
-	if not ok or not em then return nil end
-	local hor, ver = 0, 0
+	if not ok or not em then return nil, 0 end
+	local hor, ver, down = 0, 0, 0
 	for _, f in em:GetFaces() do
 		local v = em:GetFaceVertices(f)
 		local a, b, c = em:GetPosition(v[1]), em:GetPosition(v[2]), em:GetPosition(v[3])
 		local n = (b - a):Cross(c - a)
 		local area = n.Magnitude / 2
 		if area > 1e-6 then
-			if math.abs(p.CFrame:VectorToWorldSpace(n.Unit).Y) > 0.7 then hor += area else ver += area end
+			local y = p.CFrame:VectorToWorldSpace(n.Unit).Y
+			if math.abs(y) > 0.7 then hor += area else ver += area end
+			if y < -0.7 then down += area end
 		end
 	end
 	em:Destroy()
-	return (hor + ver) > 0 and ver / (hor + ver) or nil
+	return (hor + ver) > 0 and ver / (hor + ver) or nil, down
 end
 
 -- the variant for one part (nil = leave Roblox's material)
@@ -169,9 +171,10 @@ local function pick(p: BasePart, owners: { string }, map: string): string?
 		for _, o in owners do
 			local room = string.match(o, "^Shell_(.-)_plaster_%d+$")
 			if room and PAPER_ROOMS[room] then
-				local share = verticalShare(p)
-				-- walls only: a part that is mostly ceiling / cornice cap / dado top stays painted plaster
-				if share and share > 0.8 then return "LK_Wallpaper" end
+				local share, down = verticalShare(p)
+				-- walls only: a part that is mostly ceiling / cornice cap / dado top stays painted plaster, and so does
+				-- any chunk with ceiling under-faces (records coffer beams are 98% vertical but face down)
+				if share and share > 0.8 and down < 2 then return "LK_Wallpaper" end
 				return "LK_Plaster"
 			end
 		end
@@ -181,7 +184,7 @@ end
 
 -- big surfaces never carry the chipped paint set (its stains repeat every few studs on walls, user 2026-12-12)
 local CALM = { LK_Plaster = "LK_WallPlaster", LK_PaintMetal = "LK_WallMetal", LK_PaintPlastic = "LK_WallPlastic", LK_PaintSmooth = "LK_WallSmooth" }
-M.BIG = 10
+M.BIG = 6 -- user 2026-12-12: chips only on small props; anything over ~6 studs gets the calm set
 
 -- layered wood (panel frame vs recessed field, wainscot vs rail, desk top vs body) must keep its depth (user 2026-12-12):
 -- in a model with 2+ wood chunks split at the biggest tone step, the darker layer gets the finer LK_WoodInset and is

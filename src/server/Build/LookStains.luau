@@ -28,6 +28,9 @@ M.CAP = { Blackwell = 180, LastStop = 70 }
 M.ROOM_CAP = { Blackwell = 8, LastStop = 6 }
 M.WALL_CAP = 3 -- cards per wall plane
 M.BLOOD_CAP = 22
+-- Blackwell interiors: dark maroon (the red texture at full tint read as bright paint under warm lamps)
+M.BLOOD_TINT = Color3.fromRGB(125, 80, 75)
+M.BLOOD_TR = { 0.1, 0.25 }
 M.SAME_GAP = 12 -- studs between two cards of the same image
 M.BLOOD_GAP = 15 -- studs between two blood cards of the same type
 M.CLEAR = 6 -- studs from stations, buyables and spawns (blood)
@@ -184,6 +187,9 @@ end
 local function card(folder: Instance, name: string, c: CFrame, size: Vector3, face: Enum.NormalId, tex: string, tint: Color3,
 	tr: number): Part
 	local p = Instance.new("Part")
+	-- step each card a hair off the last so overlapping cards never share a plane (no z-fight)
+	local k = #folder:GetChildren() % 5
+	c += (face == Enum.NormalId.Top and c.UpVector or c.LookVector) * (k * 0.004)
 	p.Name, p.Size, p.CFrame, p.Anchored, p.Transparency = name, size, c, true, 1
 	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
 	local d = Instance.new("Decal")
@@ -445,9 +451,18 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 
 	type Cand = { p: Vector3, n: Vector3, plane: string, room: string, kind: string?, floorY: number?, ceilY: number?, srcY: number? }
 	local cands: { Cand } = {}
+	local function onRoof(i: Instance): boolean
+		local a: Instance? = i
+		while a and a ~= scope do
+			if string.find(a.Name, "Roof") or string.find(a.Name, "Canopy") or string.find(a.Name, "Concession") then return true end
+			a = a.Parent
+		end
+		return false
+	end
 	local function context(p: Vector3, n: Vector3): (number?, number?, Vector3?)
 		local o = p + n * 0.4
 		local dn = workspace:Raycast(o, Vector3.new(0, -40, 0), rp)
+		if dn and onRoof(dn.Instance) then dn = nil end -- above a roof deck: nobody walks there (no scuffs, blood, stains)
 		local up = workspace:Raycast(o, Vector3.new(0, 40, 0), rp)
 		local t = n:Cross(Vector3.yAxis).Unit
 		local c1 = workspace:Raycast(o, t * 8, rp)
@@ -519,12 +534,19 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 			local down = blocked(pos + Vector3.new(0, 1.5, 0), -Vector3.yAxis, 2)
 			if down and 1.5 - down > 0.4 then return false end -- something lies on the floor here
 			if down then pos = Vector3.new(pos.X, pos.Y + 1.5 - down, pos.Z) end
+			-- all four corners on that same visible floor (no card hanging over a step or threshold)
+			local cy = CFrame.new(pos) * CFrame.Angles(0, math.rad(yaw), 0)
+			for _, o in { Vector3.new(w / 2, 0, l / 2), Vector3.new(-w / 2, 0, l / 2), Vector3.new(w / 2, 0, -l / 2), Vector3.new(-w / 2, 0, -l / 2) } do
+				local q = cy:PointToWorldSpace(o * 0.9)
+				local dd = blocked(q + Vector3.new(0, 1.5, 0), -Vector3.yAxis, 2)
+				if not dd or math.abs((1.5 - dd)) > 0.08 then return false end
+			end
 			if nBlood >= M.BLOOD_CAP or not isClear(pos) or not far(placed, pos, "blood_" .. kind, M.BLOOD_GAP, math.max(w, l) / 2)
 				or blocked(pos + Vector3.new(0, 0.03, 0), Vector3.yAxis, 3, true) then
 				return false
 			end
 			card(folder, "Blood_" .. kind, CFrame.new(pos + Vector3.new(0, 0.035, 0)) * CFrame.Angles(0, math.rad(yaw), 0),
-				Vector3.new(w, 0.02, l), Enum.NormalId.Top, id(M.BLOOD[kind]), Color3.fromRGB(255, 225, 225), rng:NextNumber() * 0.25)
+				Vector3.new(w, 0.02, l), Enum.NormalId.Top, id(M.BLOOD[kind]), M.BLOOD_TINT, rng:NextNumber(M.BLOOD_TR[1], M.BLOOD_TR[2]))
 			table.insert(placed, { pos = pos, r = math.max(w, l) / 2, kind = "blood_" .. kind })
 			nBlood += 1
 			counts["blood_" .. kind] = (counts["blood_" .. kind] or 0) + 1
@@ -571,8 +593,8 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 			local m = table.remove(targets, rng:NextInteger(1, #targets)) :: Model
 			local tp = m:GetPivot().Position
 			local a = rng:NextNumber(0, math.pi * 2)
-			local d = rng:NextNumber(4, 7)
-			local w, l = rng:NextNumber(3.5, 4.5), rng:NextNumber(6, 12)
+			local w, l = rng:NextNumber(3.5, 4.2), rng:NextNumber(6, 8)
+			local d = math.max(M.CLEAR + 0.5, l / 2 + rng:NextNumber(1.5, 3)) -- ends 1.5+ studs short of the door leaf
 			local p = floorAt(tp.X + math.cos(a) * d, tp.Z + math.sin(a) * d, tp.Y + 4, 1.5, rp)
 			if p and addFloor("drag", p, w, l, math.deg(math.atan2(-(tp.X - p.X), -(tp.Z - p.Z)))) then drags += 1 end
 		end
@@ -604,7 +626,7 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 								local cf = CFrame.lookAt(c.p + c.n * 0.03, c.p + c.n * 2) * CFrame.Angles(0, 0, rng:NextNumber(0, math.pi * 2))
 								if fits(c.plane, cf, s, s) and far(placed, c.p, "blood_wall", M.BLOOD_GAP, s / 2) and wallSeen(cf, s, s) then
 									card(folder, "Blood_wall", cf, Vector3.new(s, s, 0.02), Enum.NormalId.Front, id(M.BLOOD.splat),
-										Color3.fromRGB(255, 225, 225), rng:NextNumber() * 0.25)
+										M.BLOOD_TINT, rng:NextNumber(M.BLOOD_TR[1], M.BLOOD_TR[2]))
 									table.insert(placed, { pos = c.p, r = s / 2, kind = "blood_wall", plane = c.plane })
 									walls += 1
 									nBlood += 1

@@ -254,6 +254,10 @@ def lk_calm():
     metal = spectral(N, .5, 34)
     v = (.84 + .04 * (peel - .5)) * (1 - chip) + (.42 + .1 * metal) * chip + .05 * edge            # no grime cloud
     save('lk_paint_c2', rgb(np.clip(v, 0, 1), (1.0, 1.0, .98)))
+    # c3 (user 2026-12-12: chips read as black blotches at night): chips mid-grey, never dark; metal capped at .35
+    v = (.84 + .04 * (peel - .5)) * (1 - chip) + (.66 + .06 * metal) * chip + .03 * edge
+    save('lk_paint_c3', rgb(np.clip(v, 0, 1), (1.0, .99, .96)))
+    save('lk_paint_m2', np.clip(chip * .35, 0, 1), 512)
     cloud = spectral(N, 2.1, 121)
     mott = spectral(N, 1.3, 126)
     fine = spectral(N, .6, 122)

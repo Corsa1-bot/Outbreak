@@ -9,11 +9,13 @@ local rad, sin, cos, abs, max = math.rad, math.sin, math.cos, math.abs, math.max
 local JOINTS = {
 	"Root", "Waist", "Neck", "LeftShoulder", "LeftElbow", "LeftWrist", "RightShoulder", "RightElbow", "RightWrist",
 	"LeftHip", "LeftKnee", "LeftAnkle", "RightHip", "RightKnee", "RightAnkle",
+	"Gurney", -- (the Orderly's gurney while he holds it for a throw: a Motor6D off his root, keyed in root space)
 }
 BossPose.Joints = JOINTS
 
 -- Length of each one-shot (seconds). Server timings in Config/Boss match these.
-BossPose.Length = { Smash = 1.7, Slam = 2.35, Roar = 2.2, Hit = 0.45, Death = 3.2, Breach = 1.2, Charge = 0.85, Stun = 1.8, Spit = 1.15, Slash = 1.0, Summon = 2.0, Howl = 1.8 }
+BossPose.Length = { Smash = 1.7, Slam = 2.35, Roar = 2.2, Hit = 0.45, Death = 3.2, Breach = 1.2, Charge = 0.85, Stun = 1.8, Spit = 1.15, Slash = 1.0, Summon = 2.0, Howl = 1.8,
+	Throw = 1.7, Lunge = 1.9 }
 
 -- arms/legs as a pair: x same both sides, y/z mirrored
 local function pair(p, joint, x, y, z)
@@ -164,7 +166,51 @@ local HOWL = {
 	{ 1.8, REST },
 }
 
-local CLIPS = { Summon = SUMMON, Howl = HOWL, Spit = SPIT, Slash = SLASH, Charge = CHARGE, Stun = STUN, Smash = SMASH, Slam = SLAM, Roar = ROAR, Hit = HIT, Death = DEATH, Breach = BREACH }
+-- THE ORDERLY's gurney throw (Config/BossBlackwell Orderly.Throw: WindUp 1.2 = the release key). He bends and grips the
+-- gurney standing in front of him (0.3), drags it round and back to his right side (0.65), coils with it cocked behind
+-- him (1.0: the tell held), then heaves it forward underarm (1.2, it leaves his hands) and follows through.
+-- Gurney = { rx, ry, rz, x, y, z } of its box centre in his ROOT's space (-z ahead, y 0 = root height, floor ~ -5.7).
+local THROW = {
+	{ 0, { Gurney = { 0, 0, 0, 0, -3.4, -6.2 } } },
+	{ 0.3, pair(pair(pair(pair({ Waist = { -48, 0, 0 }, Neck = { 30, 0, 0 }, Root = { 0, 0, 0, 0, -1.1, 0 },
+		Gurney = { 0, 0, 0, 0, -3.3, -5.6 } }, "Shoulder", 75, 0, 4), "Elbow", 20, 0, 0), "Hip", 38, 0, 2), "Knee", -55, 0, 0) },
+	{ 0.65, { Waist = { -15, 40, 0 }, Neck = { 20, -30, 0 }, Root = { 0, 0, 0, 0, -0.6, 0.3 },
+		RightShoulder = { -40, 0, 40 }, RightElbow = { 30, 0, 0 }, LeftShoulder = { 40, 0, -10 }, LeftElbow = { 25, 0, 0 },
+		RightHip = { 20, 0, 0 }, RightKnee = { -30, 0, 0 }, LeftHip = { 10, 0, 0 }, LeftKnee = { -14, 0, 0 },
+		Gurney = { 15, 75, -15, 4.8, -1.0, 2.5 } } },
+	{ 1.0, { Waist = { -5, 55, 0 }, Neck = { 25, -45, 0 }, Root = { 0, 0, 0, 0, -0.8, 0.5 },
+		RightShoulder = { -55, 0, 55 }, RightElbow = { 35, 0, 0 }, LeftShoulder = { 70, 0, -20 }, LeftElbow = { 20, 0, 0 },
+		LeftHip = { 35, 0, 0 }, LeftKnee = { -45, 0, 0 }, RightHip = { -6, 0, 0 }, RightKnee = { -18, 0, 0 },
+		Gurney = { 20, 100, -20, 5.4, -0.2, 3.8 } } },
+	{ 1.2, { Waist = { -40, -35, 0 }, Neck = { 20, 25, 0 }, Root = { 0, 0, 0, 0, -0.9, -0.8 },
+		RightShoulder = { 110, 0, 20 }, RightElbow = { 5, 0, 0 }, LeftShoulder = { 30, 0, -25 }, LeftElbow = { 20, 0, 0 },
+		LeftHip = { 40, 0, 0 }, LeftKnee = { -50, 0, 0 }, RightHip = { -10, 0, 0 }, RightKnee = { -10, 0, 0 },
+		Gurney = { -35, -10, 0, 0.4, 0.2, -6 } } },
+	{ 1.45, { Waist = { -46, -40, 0 }, Neck = { 24, 28, 0 }, Root = { 0, 0, 0, 0, -1.0, -0.9 },
+		RightShoulder = { 80, 0, 10 }, RightElbow = { 10, 0, 0 }, LeftShoulder = { 20, 0, -20 },
+		LeftHip = { 40, 0, 0 }, LeftKnee = { -52, 0, 0 }, Gurney = { -35, -10, 0, 0.4, 0.2, -6 } } },
+	{ 1.7, REST },
+}
+-- ...and straight after it his LUNGE (Orderly.Throw.Lunge: Crouch 0.45, Air 0.6 -> lands at 1.05): a deep crouch with
+-- the arms swept back, launch reaching forward, both fists raised over his head at the top, driven into the floor on
+-- the landing, then he stays low, winded (the opening) and straightens.
+local LUNGE = {
+	{ 0, REST },
+	{ 0.4, pair(pair(pair(pair(pair({ Waist = { -42, 0, 0 }, Neck = { 34, 0, 0 }, Root = { 0, 0, 0, 0, -1.8, 0 } },
+		"Shoulder", -40, 0, 20), "Elbow", 25, 0, 0), "Hip", 62, 0, 4), "Knee", -100, 0, 0), "Ankle", 32, 0, 0) },
+	{ 0.55, pair(pair(pair(pair({ Waist = { 12, 0, 0 }, Neck = { 10, 0, 0 }, Root = { 0, 0, 0, 0, 0.4, 0 } },
+		"Shoulder", 150, 0, -10), "Elbow", 25, 0, 0), "Hip", -20, 0, 0), "Knee", -8, 0, 0) },
+	{ 0.85, pair(pair(pair(pair({ Waist = { 18, 0, 0 }, Neck = { 8, 0, 0 }, Root = { 0, 0, 0, 0, 0.2, 0 } },
+		"Shoulder", 200, 0, -14), "Elbow", 40, 0, 0), "Hip", 50, 0, 4), "Knee", -75, 0, 0) },
+	{ 1.05, pair(pair(pair(pair({ Waist = { -58, 0, 0 }, Neck = { 34, 0, 0 }, Root = { 0, 0, 0, 0, -1.8, -0.5 } },
+		"Shoulder", 75, 0, 10), "Elbow", -6, 0, 0), "Hip", 64, 0, 8), "Knee", -104, 0, 0) },
+	{ 1.4, pair(pair(pair(pair({ Waist = { -50, 0, 0 }, Neck = { 30, 0, 0 }, Root = { 0, 0, 0, 0, -1.5, -0.4 } },
+		"Shoulder", 70, 0, 12), "Elbow", 4, 0, 0), "Hip", 50, 0, 6), "Knee", -84, 0, 0) },
+	{ 1.9, REST },
+}
+
+local CLIPS = { Summon = SUMMON, Howl = HOWL, Spit = SPIT, Slash = SLASH, Charge = CHARGE, Stun = STUN, Smash = SMASH, Slam = SLAM, Roar = ROAR, Hit = HIT, Death = DEATH, Breach = BREACH,
+	Throw = THROW, Lunge = LUNGE }
 
 -- Idle breathing / walk-run cycle. phase = stride phase (radians), run = 0..1, move = 0..1 (standing -> moving).
 local function loco(t: number, phase: number, move: number, run: number, rage: number)
@@ -249,6 +295,12 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?, turnOf: ((Base
 			motors[m.Name] = m
 		end
 	end
+	-- joints added later (the Orderly's gurney, made for each throw)
+	model.DescendantAdded:Connect(function(m)
+		if m:IsA("Motor6D") then
+			motors[m.Name] = m
+		end
+	end)
 	local root = model:FindFirstChild("HumanoidRootPart")
 	local last = root.Position
 	local ctx = { phase = 0, move = 0, run = 0, rage = 0, duck = 0, shake = 0 }
@@ -313,6 +365,26 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?, turnOf: ((Base
 			end
 		end
 	end
+end
+
+-- The thrown gurney's CFrame t s after it left his hands (server: its hit test; client: draws it). e = { from = CFrame
+-- (release), dir = flat unit, speed (studs/s), floor (y), spin (deg/s), half = box half size }. It drops to the floor
+-- over the first LOB s, then tumbles end over end down the lane on its corners (the centre rides at the rotated box's
+-- half height, so it bounds and never sinks in).
+local LOB = 0.25
+function BossPose.thrown(e, t: number): CFrame
+	local dir = e.dir
+	local rot = CFrame.fromAxisAngle(Vector3.yAxis:Cross(dir), rad(e.spin) * t) * e.from.Rotation
+	local h = e.half
+	local up = abs(rot.RightVector.Y) * h.X + abs(rot.UpVector.Y) * h.Y + abs(rot.LookVector.Y) * h.Z
+	local ground = e.floor + up + 0.15
+	local y = ground
+	if t < LOB then
+		local k = t / LOB
+		y = e.from.Y + (ground - e.from.Y) * k * k
+	end
+	local at = Vector3.new(e.from.X, y, e.from.Z) + dir * e.speed * t
+	return CFrame.new(at) * rot
 end
 
 -- How long a one-shot runs, nil for the looping locomotion.

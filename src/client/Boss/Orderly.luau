@@ -1,18 +1,19 @@
--- THE ORDERLY's VFX + sound (server: Zombie/Bosses/Orderly). Timelines (assets/design/Map2Bosses/abilities.md):
--- RAM  anticipation (WindUp 1.35 s): wheels squeal and spit sparks as he grinds them, he stamps (dust), the LANE lights up
---        down the corridor (dark strip + chevrons lighting away from him, following his aim until he commits, then a hard
---        flash = locked), the corridor lamps stutter in a wave running away from him, grit sifts off the ceiling over it,
---        a rising rumble, camera tremble close by.
---      climax (the run, up to 2.4 s): gurney roll-by roaring, sparks trailing off every wheel, a dust wake, the lamps he
---        passes flare and swing, a whoosh + kick when he passes you close.
---      release (CRASH into a wall): white flash on the impact, a plaster plume blown out of the wall, chunks of wall,
---        sparks sprayed along it, cracks on the wall, a floor skirt of dust, grit pouring off the ceiling, a lamp
---        stutter round it, metal crash + body slam + debris, camera kick by distance.
---      linger (his daze): dust hangs, breath steams off him, a groan.
--- RAM HIT: the player is thrown clear (their client owns the body), red edges, thump.
--- Walk: the gurney rolls (quiet rattling loop at the gurney, louder with speed).
+-- THE ORDERLY's VFX + sound (server: Zombie/Bosses/Orderly; poses + the gurney's flight path: Shared/Modules/BossPose).
+-- THROW  anticipation (WindUp 1.2 s): the gurney scrapes up off the floor (metal scrape, dust at the grip), its wheels
+--          shriek as he drags it round behind him, the LANE lights up along the floor (dark strip + chevrons racing away
+--          from him, following his aim until he commits, then a hard flash = locked), the lamps down it stutter in a wave,
+--          grit sifts off the ceiling over it, the floor trembles close by.
+--        climax (the release): his heave roar, a dust kick off his feet, a camera thump close by; the gurney tumbles end
+--          over end down the lane: a dust trail ribbon off its ends, sparks + a bang each time a corner strikes the
+--          floor, rattling wheels, a wake of dust, a whoosh + kick when it passes you close.
+--        release (BREAK on the wall): white flash, plaster blown out, chunks, cracks, sparks, the gurney comes apart in
+--          scraps with its wheels rolling off, a dust skirt, grit off the ceiling, the lamps stutter, metal crash.
+-- LUNGE  crouch (stamp dust, a grunt), the landing ring tell (generic SlamWarn), the landing: shockwave ring over the
+--          floor, a dust skirt all round, floor chunks, lamps jolt, body slam + debris, camera kick by distance;
+--        linger: he stays low, breath steaming off him (the opening).
+-- HIT: the player is thrown clear (their client owns the body), red edges, thump.
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Fx = require(script.Parent.Parent.FX.Fx)
@@ -20,6 +21,7 @@ local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local Kit = require(script.Parent.Kit)
 local Room = require(script.Parent.Room)
 local Impacts = require(script.Parent.Impacts)
+local Pose = require(ReplicatedStorage.Shared.Modules.BossPose)
 
 local Orderly = {}
 local rng = Kit.rng
@@ -27,7 +29,7 @@ local TEX = Kit.TEX
 local RED = Color3.fromRGB(236, 54, 46)
 local SODIUM = Color3.fromRGB(255, 196, 120)
 
-local live = {} -- model -> { roll = Sound, conn }
+local flying = {} -- boss -> our flying copy of his gurney
 
 -- grey plaster dust blown out of a wall (dense, slow, lit by the room)
 local plaster = Kit.emitter({
@@ -140,25 +142,6 @@ local steam = Kit.emitter({
 	EmissionDirection = Enum.NormalId.Front,
 }, "4x4")
 
-local function wheels(model: Model): { BasePart }
-	local list = {}
-	local g = model:FindFirstChild("Gurney")
-	for _, d in g and g:GetDescendants() or {} do
-		if d:IsA("BasePart") and (d.Name:match("Wheel") or d.Name:match("^Tyre")) then
-			table.insert(list, d)
-		end
-	end
-	return list
-end
-
-local function gurneyPart(model: Model): BasePart?
-	local g = model:FindFirstChild("Gurney")
-	if g and g:IsA("BasePart") then
-		return g -- (the kit's Gurney: an invisible box round it, its parts welded under it)
-	end
-	return g and (g:FindFirstChild("GurneyMattress") or g:FindFirstChildWhichIsA("BasePart", true))
-end
-
 -- the lane: a dark strip + chevrons lit away from him, following his aim until he commits (then a hard flash)
 local function lane(e)
 	local boss = e.boss
@@ -245,137 +228,8 @@ local function laneLights(from: Vector3, dir: Vector3, length: number, time: num
 	task.delay(time * 1.6, Room.release, h)
 end
 
-function Orderly.RamWarn(e)
-	local boss = e.boss
-	if typeof(boss) ~= "Instance" or typeof(e.from) ~= "Vector3" or typeof(e.dir) ~= "Vector3" then
-		return
-	end
-	local time = e.time or 1.35
-	local base = lane(e)
-	local length = e.length or 40
-	laneLights(e.from, e.dir, length, time)
-	local g = gurneyPart(boss)
-	local squeal = Kit.sound("GurneySqueal", g or boss:FindFirstChild("HumanoidRootPart"), 120, 10)
-	if squeal then
-		TweenService:Create(squeal, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { PlaybackSpeed = squeal.PlaybackSpeed * 1.35 }):Play()
-	end
-	Kit.sound("OrderlyBreath", boss:FindFirstChild("Head"), 120, 14, 0.85, 1.4)
-	-- grit sifting off the ceiling over the lane
-	local mid = e.from + e.dir * math.min(length, 30) / 2
-	local ceil = Kit.ceiling(mid, 30)
-	if ceil then
-		local strip = Kit.host(CFrame.lookAt(ceil.Position - Vector3.new(0, 0.4, 0), ceil.Position - Vector3.new(0, 0.4, 0) + e.dir), time + 2,
-			Vector3.new(4, 0.2, math.min(length, 30)))
-		local g1, g2 = grit:Clone(), siftPuff:Clone()
-		g1.Parent, g2.Parent = strip, strip
-		g1.Enabled, g2.Enabled = true, true
-		task.delay(time + 0.3, function()
-			g1.Enabled, g2.Enabled = false, false
-		end)
-	end
-	-- the wheels ground into the floor: spark spits + stamping dust, faster as it builds
-	local list = wheels(boss)
-	task.spawn(function()
-		local t0 = os.clock()
-		while os.clock() - t0 < time and boss.Parent do
-			local k = (os.clock() - t0) / time
-			local w = list[rng:NextInteger(1, math.max(1, #list))]
-			if w and Kit.near(w.Position, 90) then
-				Kit.sparks(w.Position - Vector3.new(0, 0.2, 0), 1 + math.floor(k * 3), -base.LookVector + Vector3.new(0, 0.6, 0), 18, 0.5)
-			end
-			local root = boss:FindFirstChild("HumanoidRootPart")
-			if root and rng:NextNumber() < 0.35 then
-				local f = Kit.floor(root.Position, 14)
-				if f then
-					Fx.burst(stamp, f.Position, Vector3.yAxis, 3)
-				end
-			end
-			task.wait(0.16 - 0.1 * k)
-		end
-	end)
-	-- close by: the floor trembles
-	Kit.timeline(time, function(u)
-		local root = boss:FindFirstChild("HumanoidRootPart")
-		local k = root and Kit.felt(root.Position, 18) or 0
-		if k > 0 then
-			local a = 0.35 * k * u ^ 1.6
-			FirstPerson.kick((rng:NextNumber() - 0.5) * a, (rng:NextNumber() - 0.5) * a, (rng:NextNumber() - 0.5) * a)
-		end
-	end)
-end
-
-function Orderly.Ram(e)
-	local boss = e.boss
-	local root = typeof(boss) == "Instance" and boss:FindFirstChild("HumanoidRootPart")
-	if not root then
-		return
-	end
-	local time = e.time or 2.4
-	local g = gurneyPart(boss)
-	local rush = Kit.sound("GurneyRush", g or root, 160, 14)
-	local host = Kit.host(root.CFrame, time + 2)
-	local w = wake:Clone()
-	w.Parent = host
-	w.Enabled = true
-	local list = wheels(boss)
-	local passed = false
-	local lamps = Room.grab(root.Position + (e.dir or root.CFrame.LookVector) * 40, 56)
-	Room.drive(lamps, function(s)
-		local r = boss:FindFirstChild("HumanoidRootPart")
-		local d = r and ((s.pos - r.Position) * Vector3.new(1, 0, 1)).Magnitude or 99
-		-- a lamp he rushes under flares and swings (brightness wobble), then settles
-		local k = math.clamp(1 - d / 10, 0, 1)
-		s.light.Brightness = s.base * (1 + 0.9 * k * (0.7 + 0.3 * math.sin(os.clock() * 40 + s.seed)))
-	end)
-	Kit.timeline(time, function(_, t)
-		local r = boss:FindFirstChild("HumanoidRootPart")
-		if not r or not boss:GetAttribute("Charging") and t > 0.2 then
-			return
-		end
-		host.CFrame = r.CFrame - Vector3.new(0, 2.5, 0)
-		if rng:NextNumber() < 0.55 then
-			local wh = list[rng:NextInteger(1, math.max(1, #list))]
-			if wh and Kit.near(wh.Position, 80) then
-				Kit.sparks(wh.Position, 1, -r.CFrame.LookVector + Vector3.new(0, 0.4, 0), 22, 0.35)
-			end
-		end
-		local d = (workspace.CurrentCamera.CFrame.Position - r.Position).Magnitude
-		if d < 9 and not passed then
-			passed = true
-			FirstPerson.kick(-2.5, (rng:NextNumber() - 0.5) * 4, (rng:NextNumber() - 0.5) * 6)
-			Kit.fov(4, 0.5)
-		end
-	end, function()
-		w.Enabled = false
-		if rush then
-			TweenService:Create(rush, TweenInfo.new(0.5), { Volume = 0 }):Play()
-			task.delay(0.6, rush.Destroy, rush)
-		end
-		task.delay(0.6, Room.release, lamps)
-	end)
-end
-
-function Orderly.RamHit(e)
-	local me = Players.LocalPlayer
-	if typeof(e.pos) == "Vector3" then
-		Kit.sound("GurneyBump", e.pos, 90, 8)
-		Kit.sound("OrderlyWallHit", e.pos, 120, 10, 1.2, 0.7)
-	end
-	if e.player == me and typeof(e.push) == "Vector3" then
-		local char = me.Character
-		local root = char and char:FindFirstChild("HumanoidRootPart")
-		if root then
-			root.AssemblyLinearVelocity = e.push
-		end
-		FirstPerson.kick(-12, (rng:NextNumber() - 0.5) * 16, (rng:NextNumber() < 0.5 and -1 or 1) * 14)
-	end
-end
-
-function Orderly.Crash(e)
-	if typeof(e.pos) ~= "Vector3" then
-		return
-	end
-	local at, normal = e.pos, typeof(e.normal) == "Vector3" and e.normal or Vector3.yAxis
+-- the wall where it smashes: flash, plaster, chunks, cracks, sparks, dust skirt, grit, lamps, crash, camera
+local function wallBreak(at: Vector3, normal: Vector3, boss)
 	local hit = workspace:Raycast(at + normal * 0.5, -normal * 2, Kit.params())
 	local color = hit and hit.Instance.Color or Color3.fromRGB(150, 144, 132)
 	local material = hit and hit.Instance:IsA("BasePart") and hit.Instance.Material or Enum.Material.Concrete
@@ -388,7 +242,7 @@ function Orderly.Crash(e)
 	task.delay(0.08, Fx.burst, plaster, face + Vector3.new(0, 1.5, 0), (normal + Vector3.new(0, 0.5, 0)).Unit, 8)
 	Kit.chunks(face, 16, 1.1, color, material, normal + Vector3.new(0, 0.3, 0))
 	Impacts.cracks(at + normal * 0.03, normal, 4.2, Color3.fromRGB(22, 20, 18):Lerp(color, 0.15))
-	-- secondary: sparks spraying off the gurney frame along the wall
+	-- secondary: sparks spraying off the frame along the wall
 	local side = normal:Cross(Vector3.yAxis)
 	side = side.Magnitude > 0.1 and side.Unit or Vector3.xAxis
 	Kit.sparks(face, 7, side + normal * 0.4, 34, 0.45)
@@ -426,78 +280,355 @@ function Orderly.Crash(e)
 			Kit.grade(0.8, Color3.fromRGB(255, 232, 210), 0.2, -0.3, 6 * k, 0.08)
 		end
 	end
-	-- linger: he is dazed; breath steams off him
-	local boss = e.boss
+end
+
+
+local function heldGurney(boss: Instance): BasePart?
+	local g = boss:FindFirstChild("Gurney")
+	return g and g:IsA("BasePart") and g or nil
+end
+
+-- breath steaming off him (the daze after a break, the winded crouch after the lunge)
+local function winded(boss: Instance, puffs: number)
 	local head = typeof(boss) == "Instance" and boss:FindFirstChild("Head")
-	if head then
-		local a = Instance.new("Attachment")
-		a.Position = Vector3.new(0, -0.2, -head.Size.Z * 0.5)
-		a.Parent = head
-		local s = steam:Clone()
-		s.Parent = a
-		task.spawn(function()
-			for _ = 1, 4 do
-				s:Emit(6)
-				task.wait(0.6)
-			end
-			task.wait(1.5)
-			a:Destroy()
-		end)
-		task.delay(0.6, Kit.sound, "OrderlyBreath", head, 100, 12, 0.7, 1.2)
-	end
-end
-
-function Orderly.Skid(e)
-	if typeof(e.pos) ~= "Vector3" then
+	if not head then
 		return
 	end
-	local dir = typeof(e.dir) == "Vector3" and e.dir or Vector3.zAxis
-	Kit.sound("OrderlySkid", e.pos, 120, 10)
-	Fx.burst(skirt, e.pos + Vector3.new(0, 0.5, 0), (dir + Vector3.new(0, 0.2, 0)).Unit, 5)
-	Kit.sparks(e.pos + Vector3.new(0, 0.3, 0), 6, dir + Vector3.new(0, 0.3, 0), 26, 0.5)
-end
-
--- his walk: the gurney rattles along, louder with his speed
-function Orderly.track(model: Model)
-	local t0 = os.clock()
-	while not model:FindFirstChild("Gurney") and os.clock() - t0 < 5 and model.Parent do
-		task.wait(0.2) -- (his own model builds it a beat after he spawns)
-	end
-	local part = gurneyPart(model)
-	if not part then
-		return
-	end
-	local loop = require(script.Parent.Parent.FX.Sfx).loop("GurneyRoll", part)
-	local entry = { loop = loop }
-	live[model] = entry
-	local last = part.Position
-	entry.conn = RunService.Heartbeat:Connect(function(dt)
-		if not part.Parent or not loop then
-			return
+	local a = Instance.new("Attachment")
+	a.Position = Vector3.new(0, -0.2, -head.Size.Z * 0.5)
+	a.Parent = head
+	local s = steam:Clone()
+	s.Parent = a
+	task.spawn(function()
+		for _ = 1, puffs do
+			s:Emit(6)
+			task.wait(0.5)
 		end
-		local v = (part.Position - last).Magnitude / math.max(dt, 1e-3)
-		last = part.Position
-		local want = math.clamp(v / 12, 0, 1)
-		loop.Volume += (0.4 * want - loop.Volume) * math.min(1, dt * 6)
-		loop.PlaybackSpeed = 0.8 + 0.3 * want
+		task.wait(1.5)
+		a:Destroy()
+	end)
+	task.delay(0.3, Kit.sound, "OrderlyBreath", head, 100, 12, 0.7, 1.2)
+end
+
+function Orderly.ThrowWarn(e)
+	local boss = e.boss
+	if typeof(boss) ~= "Instance" or typeof(e.from) ~= "Vector3" or typeof(e.dir) ~= "Vector3" then
+		return
+	end
+	local time = e.time or 1.2
+	local base = lane(e)
+	local length = e.length or 40
+	laneLights(e.from, e.dir, length, time)
+	local root = boss:FindFirstChild("HumanoidRootPart")
+	-- the grip: the frame scrapes up off the floor, dust where it stood
+	local g = heldGurney(boss)
+	Kit.sound("OrderlyScrape", g or root, 110, 10)
+	task.delay(0.05, function()
+		local f = root and Kit.floor(root.Position + root.CFrame.LookVector * 6, 14)
+		if f then
+			Fx.burst(stamp, f.Position, Vector3.yAxis, 5)
+			Fx.burst(skirt, f.Position + Vector3.new(0, 0.4, 0), Vector3.yAxis, 3)
+		end
+	end)
+	-- the wheels shriek as he drags it round
+	task.delay(0.3, function()
+		local s = Kit.sound("GurneySqueal", heldGurney(boss) or root, 120, 10)
+		if s then
+			TweenService:Create(s, TweenInfo.new(time - 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { PlaybackSpeed = s.PlaybackSpeed * 1.3 }):Play()
+		end
+	end)
+	Kit.sound("OrderlyBreath", boss:FindFirstChild("Head"), 120, 14, 0.85, 1.4)
+	-- grit sifting off the ceiling over the lane
+	local mid = e.from + e.dir * math.min(length, 30) / 2
+	local ceil = Kit.ceiling(mid, 30)
+	if ceil then
+		local strip = Kit.host(CFrame.lookAt(ceil.Position - Vector3.new(0, 0.4, 0), ceil.Position - Vector3.new(0, 0.4, 0) + e.dir), time + 2,
+			Vector3.new(4, 0.2, math.min(length, 30)))
+		local g1, g2 = grit:Clone(), siftPuff:Clone()
+		g1.Parent, g2.Parent = strip, strip
+		g1.Enabled, g2.Enabled = true, true
+		task.delay(time + 0.3, function()
+			g1.Enabled, g2.Enabled = false, false
+		end)
+	end
+	-- the wheels spit sparks off the floor while he drags it round (the held copy's tyres)
+	task.spawn(function()
+		local t0 = os.clock()
+		while os.clock() - t0 < time and boss.Parent do
+			local k = (os.clock() - t0) / time
+			local held = heldGurney(boss)
+			if held and k > 0.25 and Kit.near(held.Position, 90) then
+				local f = Kit.floor(held.Position, 8)
+				if f then
+					Kit.sparks(f.Position + Vector3.new(0, 0.2, 0), 1 + math.floor(k * 2), -base.LookVector + Vector3.new(0, 0.6, 0), 16, 0.5)
+				end
+			end
+			task.wait(0.14 - 0.06 * k)
+		end
+	end)
+	-- close by: the floor trembles
+	Kit.timeline(time, function(u)
+		local r = boss:FindFirstChild("HumanoidRootPart")
+		local k = r and Kit.felt(r.Position, 18) or 0
+		if k > 0 then
+			local a = 0.3 * k * u ^ 1.6
+			FirstPerson.kick((rng:NextNumber() - 0.5) * a, (rng:NextNumber() - 0.5) * a, (rng:NextNumber() - 0.5) * a)
+		end
 	end)
 end
 
-function Orderly.untrack(model: Model)
-	local entry = live[model]
-	live[model] = nil
-	if entry then
-		if entry.conn then
-			entry.conn:Disconnect()
+-- a pale ribbon off both ends of the tumbling gurney (reads its spin at speed)
+local function trail(g: BasePart, half: Vector3)
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position, a1.Position = Vector3.new(0, 0, -half.Z), Vector3.new(0, 0, half.Z)
+	a0.Parent, a1.Parent = g, g
+	local tr = Instance.new("Trail")
+	tr.Attachment0, tr.Attachment1 = a0, a1
+	tr.Color = ColorSequence.new(Color3.fromRGB(196, 190, 178))
+	tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(1, 1) })
+	tr.Lifetime = 0.16
+	tr.LightInfluence = 0.8
+	tr.FaceCamera = false
+	tr.Parent = g
+	return tr
+end
+
+function Orderly.Throw(e)
+	local boss = e.boss
+	if typeof(e.from) ~= "CFrame" or typeof(e.dir) ~= "Vector3" or typeof(e.half) ~= "Vector3" then
+		return
+	end
+	local root = typeof(boss) == "Instance" and boss:FindFirstChild("HumanoidRootPart")
+	-- the release: his heave roar, dust kicked off his feet, a thump close by
+	if root then
+		Kit.sound("OrderlyHeave", boss:FindFirstChild("Head") or root, 160, 16)
+		local f = Kit.floor(root.Position, 14)
+		if f then
+			Fx.burst(stamp, f.Position + e.dir * 1.5, (e.dir + Vector3.new(0, 0.5, 0)).Unit, 8)
+			Fx.burst(skirt, f.Position + Vector3.new(0, 0.4, 0), (-e.dir + Vector3.new(0, 0.2, 0)).Unit, 4)
 		end
-		if entry.loop then
-			entry.loop:Destroy()
+		local k = Kit.felt(root.Position, 30)
+		if k > 0 then
+			FirstPerson.kick(-2.5 * k, 0, (rng:NextNumber() - 0.5) * 3 * k)
+		end
+	end
+	-- our own copy of the gurney in his hands (the server drops its one a moment later)
+	local src = typeof(boss) == "Instance" and heldGurney(boss)
+	if not src then
+		local key = typeof(boss) == "Instance" and boss:GetAttribute("ModelKey")
+		local models = ReplicatedStorage:FindFirstChild("Models")
+		local kit = key and models and models:FindFirstChild("Zombies") and models.Zombies:FindFirstChild(key)
+		src = kit and kit:FindFirstChild("Gurney")
+	end
+	if not src then
+		return
+	end
+	local g = src:Clone()
+	for _, d in g:GetDescendants() do
+		if d:IsA("Motor6D") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+		end
+	end
+	g.Anchored, g.CanCollide, g.CanQuery, g.CanTouch = true, false, false, false
+	-- parented BEFORE it is moved: a WeldConstraint only carries its parts along once it is in the workspace (moved
+	-- first, the template's parts stayed where the template sits and the welds locked that gap in: an invisible throw)
+	g.Parent = Fx.folder
+	g.CFrame = e.from
+	if src:IsDescendantOf(workspace) then
+		for _, d in src:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 1 -- (the held one, gone from the server a moment later)
+			end
+		end
+	end
+	flying[boss] = g
+	task.delay((e.time or 1) + 3, function()
+		if flying[boss] == g then
+			flying[boss] = nil
+		end
+		g:Destroy()
+	end)
+	local lag = math.clamp(workspace:GetServerTimeNow() - (e.at or workspace:GetServerTimeNow()), 0, 0.5)
+	local time = e.time or 1
+	local tr = trail(g, e.half)
+	local rattle = Kit.sound("GurneyRush", g, 160, 14)
+	local host = Kit.host(CFrame.new(e.from.Position), time + 2)
+	local w = wake:Clone()
+	w.Rate = 26
+	w.Parent = host
+	w.Enabled = true
+	local quarter = math.rad(e.spin) > 0 and 90 / e.spin or 1 -- a corner strikes the floor every quarter turn
+	local lastStrike, passed = -1, false
+	Kit.timeline(time, function(_, t)
+		local tt = math.min(t + lag, time)
+		if not g.Parent then
+			return
+		end
+		local cf = Pose.thrown(e, tt)
+		g.CFrame = cf
+		host.CFrame = CFrame.new(cf.X, e.floor + 0.4, cf.Z)
+		local strike = tt > 0.2 and math.floor(tt / quarter) or -1
+		if strike ~= lastStrike and strike >= 0 then
+			lastStrike = strike
+			local foot = Vector3.new(cf.X, e.floor + 0.15, cf.Z)
+			if Kit.near(foot, 110) then
+				Kit.sparks(foot, 4, e.dir + Vector3.new(0, 0.5, 0), 26, 0.55)
+				Fx.burst(stamp, foot, Vector3.yAxis, 2)
+				if strike % 2 == 0 then
+					Kit.sound("GurneyBump", foot, 100, 10, 1, 0.8)
+				end
+			end
+		end
+		local d = (workspace.CurrentCamera.CFrame.Position - cf.Position).Magnitude
+		if d < 9 and not passed then
+			passed = true
+			FirstPerson.kick(-2, (rng:NextNumber() - 0.5) * 4, (rng:NextNumber() - 0.5) * 6)
+			Kit.fov(3, 0.4)
+		end
+	end, function()
+		w.Enabled = false
+		tr.Enabled = false
+		if rattle then
+			TweenService:Create(rattle, TweenInfo.new(0.3), { Volume = 0 }):Play()
+			task.delay(0.4, rattle.Destroy, rattle)
+		end
+	end)
+end
+
+-- the gurney comes apart: its own parts as loose scraps (local physics), the wheels rolling off
+local function scraps(g: BasePart, dir: Vector3, normal: Vector3, wall: boolean)
+	local list = {}
+	for _, p in g:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 1 then
+			table.insert(list, p)
+		end
+	end
+	-- bigger pieces first, then every wheel, capped
+	table.sort(list, function(a, b)
+		return a.Size.Magnitude > b.Size.Magnitude
+	end)
+	local made, wheelsMade = 0, 0
+	local back = wall and normal or dir
+	for _, p in list do
+		local wheel = p.Name:match("Tyre") or p.Name:match("Wheel")
+		if (wheel and wheelsMade < 4) or (not wheel and made < 10 and p.Size.Magnitude > 0.8) then
+			local c = Instance.new("Part")
+			c.Size, c.CFrame = p.Size, p.CFrame
+			c.Color, c.Material, c.Shape = p.Color, p.Material, p:IsA("Part") and p.Shape or Enum.PartType.Block
+			c.CanQuery, c.CanTouch, c.CastShadow = false, false, p.Size.Magnitude > 1.5
+			c.CollisionGroup = "Gibs"
+			c.Massless = false
+			c.Parent = Fx.folder
+			local side = back:Cross(Vector3.yAxis) * rng:NextNumber(-1, 1)
+			if wheel then
+				wheelsMade += 1
+				-- rolled off along the floor, spinning
+				c.AssemblyLinearVelocity = (back * rng:NextNumber(8, 16) + side * 14 + Vector3.new(0, 6, 0))
+				c.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-30, 30), 0, rng:NextNumber(-30, 30))
+			else
+				made += 1
+				c.AssemblyLinearVelocity = back * rng:NextNumber(10, 22) + side * 12 + Vector3.new(0, rng:NextNumber(10, 22), 0)
+				c.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-8, 8), rng:NextNumber(-8, 8), rng:NextNumber(-8, 8))
+			end
+			task.delay(rng:NextNumber(5, 7), function()
+				if c.Parent then
+					TweenService:Create(c, TweenInfo.new(0.8), { Transparency = 1 }):Play()
+					task.delay(0.85, c.Destroy, c)
+				end
+			end)
 		end
 	end
 end
 
-function Orderly.dead(e)
-	Orderly.untrack(e.boss)
+function Orderly.Break(e)
+	if typeof(e.pos) ~= "Vector3" or typeof(e.dir) ~= "Vector3" then
+		return
+	end
+	local normal = typeof(e.normal) == "Vector3" and e.normal or -e.dir
+	local g = flying[e.boss]
+	flying[e.boss] = nil
+	if g and g.Parent then
+		if typeof(e.cf) == "CFrame" then
+			g.CFrame = e.cf
+		end
+		scraps(g, e.dir, normal, e.wall)
+		g:Destroy()
+	end
+	if e.wall then
+		wallBreak(e.pos, normal, e.boss)
+	else
+		-- it ran out of lane on open floor: a skid and a smaller crash
+		local at = e.pos
+		local f = Kit.floor(at + Vector3.new(0, 2, 0), 10)
+		local ground = f and f.Position or at
+		Fx.burst(skirt, ground + Vector3.new(0, 0.5, 0), (e.dir + Vector3.new(0, 0.2, 0)).Unit, 7)
+		Kit.sparks(ground + Vector3.new(0, 0.3, 0), 8, e.dir + Vector3.new(0, 0.3, 0), 28, 0.5)
+		Kit.sound("OrderlySkid", ground, 120, 10)
+		Kit.sound("OrderlyCrash", ground, 200, 14, 1.05, 0.7)
+		task.delay(0.15, Kit.sound, "Debris", ground, 100, 10)
+	end
+end
+
+function Orderly.Hit(e)
+	local me = Players.LocalPlayer
+	if typeof(e.pos) == "Vector3" then
+		Kit.sound("GurneyBump", e.pos, 90, 8)
+		Kit.sound("OrderlyWallHit", e.pos, 120, 10, 1.2, 0.7)
+	end
+	if e.player == me and typeof(e.push) == "Vector3" then
+		local char = me.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if root then
+			root.AssemblyLinearVelocity = e.push
+		end
+		FirstPerson.kick(-12, (rng:NextNumber() - 0.5) * 16, (rng:NextNumber() < 0.5 and -1 or 1) * 14)
+	end
+end
+
+-- the lunge crouch: he stamps down to spring (dust, a grunt)
+function Orderly.Crouch(e)
+	local root = typeof(e.boss) == "Instance" and e.boss:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local f = Kit.floor(root.Position, 14)
+	if f then
+		Fx.burst(stamp, f.Position, Vector3.yAxis, 6)
+	end
+	Kit.sound("OrderlyBreath", e.boss:FindFirstChild("Head") or root, 110, 12, 0.9, 1.2)
+end
+
+-- the landing: a shockwave ring over the floor, dust skirt all round, floor chunks, lamps jolt, body slam
+function Orderly.Land(e)
+	if typeof(e.pos) ~= "Vector3" then
+		return
+	end
+	local at = e.pos
+	local radius = e.radius or 10
+	local hit = workspace:Raycast(at + Vector3.new(0, 1, 0), Vector3.new(0, -3, 0), Kit.params())
+	local color = hit and hit.Instance.Color or Color3.fromRGB(120, 114, 104)
+	local material = hit and hit.Instance:IsA("BasePart") and hit.Instance.Material or Enum.Material.Concrete
+	Kit.floorRing(at, 1, radius * 1.4, 0.5, Color3.fromRGB(255, 226, 190), 0.6, 1.1)
+	task.delay(0.08, Kit.floorRing, at, 1, radius * 0.9, 0.6, Color3.fromRGB(176, 168, 152), 0.45, 0.6)
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
+		Fx.burst(skirt, at + Vector3.new(0, 0.5, 0), Vector3.new(math.cos(a), 0.12, math.sin(a)), 2)
+	end
+	Fx.burst(stamp, at, Vector3.yAxis, 8)
+	Kit.chunks(at + Vector3.new(0, 0.4, 0), 12, 0.9, color, material, Vector3.yAxis)
+	Impacts.cracks(at + Vector3.new(0, 0.03, 0), Vector3.yAxis, 3.4, Color3.fromRGB(22, 20, 18):Lerp(color, 0.15))
+	Room.flicker(at, 30, 0.7, 0.6)
+	Kit.sound("OrderlyWallHit", at, 180, 14, 0.85, 1)
+	Kit.sound("BossStepBody", at, 160, 14, 0.8)
+	task.delay(0.12, Kit.sound, "Debris", at, 100, 10, 1, 0.7)
+	local k = Kit.felt(at, 45)
+	if k > 0 then
+		FirstPerson.kick(-8 * k, (rng:NextNumber() - 0.5) * 6 * k, (rng:NextNumber() - 0.5) * 10 * k)
+		Kit.fov(-2.5 * k, 0.5)
+	end
+	task.delay(0.4, winded, e.boss, 3)
 end
 
 return Orderly

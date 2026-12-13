@@ -1,14 +1,21 @@
--- THE ORDERLY (Blackwell round 5): a brute behind a gurney. His RAM: crouches behind it with the wheels squealing (the
--- lane shows down the corridor, tracking you for Commit x WindUp, then fixed), then a straight run at Speed; whoever is
--- in the lane is run down (hurt, shoved aside, staggered). A wall at the end crumples him into a daze (your opening);
--- enraged he shakes it off sooner and rams again. Dodge sideways: into a side room or behind a pillar.
--- Clients: Boss/Orderly (lane, wheel sparks, crash). Events "Orderly.*" on the Boss remote.
+-- THE ORDERLY (Blackwell round 5): a brute who THROWS a gurney, then LUNGES after it. He walks free (user 2026-12-13:
+-- "i dont like how this part is attached to it": no gurney welded on while he walks). Each attack: he grips a gurney
+-- standing in front of him, drags it round behind him and coils (the lane shows where it will go, tracking you for Commit
+-- x WindUp, then fixed), heaves it: it tumbles end over end down the lane (hits hard, throws you aside) and smashes to
+-- scraps on the wall at the end. Straight after, he crouches and leaps at you (landing ring tell), lands with a slam and
+-- stays low, winded: your opening. Dodge the gurney sideways, then get out of the ring.
+-- Clients: Boss/Orderly (lane, the flying gurney, the break, the landing). Events "Orderly.*" on the Boss remote.
+-- The gurney: the real model's group "Gurney" (an invisible box Part, its parts welded to it) is taken OFF him at spawn
+-- and kept as the template; each throw makes a copy on a Motor6D "Gurney" off his root that the Throw clip keys
+-- (Shared/Modules/BossPose); at the release every client flies its own copy of it down the same path (BossPose.thrown)
+-- while the server runs the hit test on that path.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Brain = require(script.Parent.Parent.Brain)
 local Survivors = require(script.Parent.Parent.Parent.Services.Survivors)
 local ZombieUtil = require(ReplicatedStorage.Shared.Modules.Zombies)
+local Pose = require(ReplicatedStorage.Shared.Modules.BossPose)
 
 local Orderly = {}
 
@@ -17,19 +24,15 @@ local RUST = Color3.fromRGB(112, 92, 76)
 local SHEET = Color3.fromRGB(168, 162, 146)
 local STRAP = Color3.fromRGB(70, 50, 36)
 
--- The gurney he pushes (the real model may carry its own group named "Gurney": then that one is used). Built in his
--- root's space in front of him, welded to the root, never colliding or taking shots.
-local function gurney(model: Model, root: BasePart, standHeight: number): Instance
-	local own = model:FindFirstChild("Gurney")
-	if own then
-		return own
-	end
-	local g = Instance.new("Model")
-	g.Name = "Gurney"
-	local ext = model:GetExtentsSize()
-	local near = math.max(ext.Z, 3) / 2 + 0.7 -- the push bar just in front of his hands
-	local L, W = 5.4, 2.5 -- (shorter than a real one: it walks through doorways with him)
-	local floor = root.CFrame * CFrame.new(0, -standHeight, -(near + L / 2))
+-- The stand-in's gurney (when the real model brings none): same shape as the kit's, an invisible box "Gurney" with
+-- every part welded to it, long axis along Z, push bar at +Z.
+local function buildGurney(): BasePart
+	local L, W = 7.4, 3.2
+	local box = Instance.new("Part")
+	box.Name = "Gurney"
+	box.Size = Vector3.new(W + 0.4, 3.6, L + 0.4)
+	box.Transparency = 1
+	local floor = CFrame.new(0, -box.Size.Y / 2, 0)
 	local function add(name, size, at, color, material, shape)
 		local p = Instance.new("Part")
 		p.Name = "Gurney" .. name
@@ -41,13 +44,11 @@ local function gurney(model: Model, root: BasePart, standHeight: number): Instan
 		if shape then
 			p.Shape = shape
 		end
-		p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.Anchored = false, false, false, true, false
 		p.CastShadow = size.Magnitude > 1.5
-		p.CollisionGroup = "Ghost"
 		local weld = Instance.new("WeldConstraint")
-		weld.Part0, weld.Part1 = root, p
+		weld.Part0, weld.Part1 = box, p
 		weld.Parent = p
-		p.Parent = g
+		p.Parent = box
 		return p
 	end
 	for _, x in { -1, 1 } do
@@ -63,16 +64,43 @@ local function gurney(model: Model, root: BasePart, standHeight: number): Instan
 	end
 	add("Shelf", Vector3.new(W - 0.3, 0.1, L - 0.8), CFrame.new(0, 0.75, 0), RUST, Enum.Material.CorrodedMetal)
 	add("Mattress", Vector3.new(W - 0.2, 0.45, L - 0.4), CFrame.new(0, 2.62, 0), Color3.fromRGB(96, 104, 98), Enum.Material.Fabric)
-	-- the sheet half pulled off, hanging over one side
 	add("Sheet", Vector3.new(W - 0.1, 0.08, L * 0.62), CFrame.new(0.05, 2.9, -L * 0.14), SHEET, Enum.Material.Fabric)
 	add("SheetDrape", Vector3.new(0.08, 0.9, L * 0.5), CFrame.new(W / 2 + 0.02, 2.5, -L * 0.12) * CFrame.Angles(0, 0, math.rad(-8)), SHEET, Enum.Material.Fabric)
 	for _, z in { -0.18, 0.22 } do
 		add("Strap", Vector3.new(W + 0.06, 0.07, 0.26), CFrame.new(0, 2.92, z * L), STRAP, Enum.Material.Leather)
-		add("Buckle", Vector3.new(0.16, 0.12, 0.3), CFrame.new(W / 2 + 0.05, 2.9, z * L), METAL)
 	end
 	add("PushBar", Vector3.new(W + 0.2, 0.14, 0.14), CFrame.new(0, 3.35, L / 2 - 0.05), METAL)
-	g.Parent = model
-	return g
+	return box
+end
+
+-- Take his gurney off him (or build one): the template every throw copies. Nothing collides, takes shots or touches.
+local function template(model: Model): BasePart
+	local own = model:FindFirstChild("Gurney")
+	local box
+	if own and own:IsA("BasePart") then
+		box = own:Clone()
+		own:Destroy()
+	else
+		if own then
+			own:Destroy() -- (an old Model-style group: not used)
+		end
+		box = buildGurney()
+	end
+	for _, d in box:GetDescendants() do
+		if d:IsA("Motor6D") then
+			d:Destroy()
+		end
+	end
+	for _, p in box:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.Anchored = false, false, false, true, false
+			p.CollisionGroup = "Ghost"
+		end
+	end
+	box.CanCollide, box.CanQuery, box.CanTouch, box.Massless, box.Anchored = false, false, false, true, false
+	box.CollisionGroup = "Ghost"
+	box.Transparency = 1
+	return box
 end
 
 local function flatUnit(v: Vector3): Vector3?
@@ -80,148 +108,192 @@ local function flatUnit(v: Vector3): Vector3?
 	return v.Magnitude > 0.1 and v.Unit or nil
 end
 
+local function stagger(p: Player, S)
+	p:SetAttribute("StunPower", 0.7)
+	p:SetAttribute("StunTint", nil)
+	p:SetAttribute("StunnedMult", S.DamageMult)
+	p:SetAttribute("StunnedSlow", S.Slow)
+	p:SetAttribute("StunnedUntil", workspace:GetServerTimeNow() + S.Time)
+end
+
 function Orderly.new(ctx)
 	local model, root, hum, cfg = ctx.model, ctx.root, ctx.hum, ctx.cfg
-	local R = cfg.Ram
-	local g = gurney(model, root, ctx.standHeight)
-	-- how far the gurney's front sits ahead of his root (the wall check and the hit box run to it)
-	local reach = 4
-	local ram = g:FindFirstChild("GurneyRam", true) -- (the kit's marker on its front)
-	if ram and ram:IsA("Attachment") then
-		reach = math.clamp(-root.CFrame:PointToObjectSpace(ram.WorldPosition).Z, 4, 12)
-	else
-		for _, p in g:GetDescendants() do
-			if p:IsA("BasePart") then
-				local z = -root.CFrame:PointToObjectSpace(p.Position).Z + p.Size.Magnitude / 2
-				reach = math.max(reach, math.min(z, 12))
-			end
+	local T = cfg.Throw
+	local gurney = template(model)
+	local half = gurney.Size / 2
+	local self = {}
+	local lastThrow = os.clock() - T.Every + (T.First or 3)
+	local held: BasePart? = nil
+
+	local function drop()
+		if held then
+			held:Destroy()
+			held = nil
 		end
 	end
-	model:SetAttribute("GurneyReach", reach)
-	local self = {}
-	local lastRam = os.clock() - R.Every + (R.First or 3)
 
-	-- how far he can run along dir before a wall (chest height), capped at the run
-	local function laneLength(dir: Vector3): number
-		local run = R.Speed * R.Time
-		local hit = workspace:Raycast(root.Position, dir * run, ctx.worldParams(model))
-		return hit and math.max(4, (hit.Position - root.Position).Magnitude - 1) or run
+	-- how far the gurney can fly along dir from `from` (knee and chest height) before a wall, capped
+	local function laneLength(from: Vector3, floor: number, dir: Vector3): (number, RaycastResult?)
+		local params = ctx.worldParams(model)
+		local best, wall = T.Length, nil
+		for _, y in { 1.2, 3.4 } do
+			local o = Vector3.new(from.X, floor + y, from.Z)
+			local hit = workspace:Raycast(o, dir * (T.Length + half.Z), params)
+			if hit and hit.Distance - half.Z - 0.3 < best then
+				best, wall = math.max(1, hit.Distance - half.Z - 0.3), hit
+			end
+		end
+		return best, wall
 	end
 
-	local function ram(target: BasePart)
+	local function lunge(target: BasePart)
+		local L = T.Lunge
+		if not target.Parent or hum.Health <= 0 then
+			return
+		end
+		local landing, apex = ctx.slamSpot(model, root, target, ctx.tall)
+		if not landing then
+			return
+		end
+		ctx.face(root, landing)
+		ctx.play(model, "Lunge")
+		ctx.fire({ kind = "SlamWarn", pos = landing, radius = L.Radius, at = ctx.now() + L.Crouch + L.Air })
+		ctx.fire({ kind = "Orderly.Crouch", boss = model, time = L.Crouch })
+		task.wait(L.Crouch)
+		if hum.Health <= 0 then
+			return
+		end
+		ctx.leap(root, landing + Vector3.new(0, ctx.standHeight, 0), math.min(apex, L.Apex), L.Air)
+		if hum.Health <= 0 then
+			return
+		end
+		ctx.fire({ kind = "Orderly.Land", boss = model, pos = landing, radius = L.Radius })
+		for _, p in Survivors.list() do
+			local _, r = Survivors.standing(p)
+			if r and (r.Position - landing).Magnitude < L.Radius and not ZombieUtil.blocked(landing + Vector3.new(0, 2, 0), r.Position) then
+				local d = (r.Position - landing).Magnitude
+				Survivors.hurt(p, L.Damage * ctx.hit * math.max(0.35, 1 - d / L.Radius), landing, nil, "boss")
+				if d < L.Radius * 0.6 then
+					stagger(p, L.Stagger)
+				end
+			end
+		end
+		ctx.move.reset()
+		task.wait(L.Recover) -- winded, low: the opening
+	end
+
+	local function throw(target: BasePart)
 		ctx.move.stop()
 		ctx.face(root, target.Position)
 		local dir = flatUnit(target.Position - root.Position) or root.CFrame.LookVector
-		ctx.play(model, "Charge")
-		model:SetAttribute("RamAt", ctx.now())
+		local floor = root.Position.Y - ctx.standHeight
+		ctx.play(model, "Throw")
+		-- the copy in his hands (the Throw clip keys its Motor6D)
+		drop()
+		local g = gurney:Clone()
+		local m = Instance.new("Motor6D")
+		m.Name = "Gurney"
+		m.Part0, m.Part1 = root, g
+		m.Parent = g
+		-- parented BEFORE it is moved: a WeldConstraint carries its parts along only once it is in the workspace
+		g.Parent = model
+		g.CFrame = root.CFrame * CFrame.new(0, -3.4, -6.2)
+		held = g
 		local feet = root.Position - Vector3.new(0, ctx.standHeight, 0)
-		ctx.fire({ kind = "Orderly.RamWarn", boss = model, from = feet, dir = dir, length = laneLength(dir), width = R.Width,
-			time = R.WindUp, commit = R.Commit })
+		local length = laneLength(feet + dir * 3, floor, dir)
+		ctx.fire({ kind = "Orderly.ThrowWarn", boss = model, from = feet, dir = dir, length = length + 6, width = T.Width,
+			time = T.WindUp, commit = T.Commit })
 		local start = os.clock()
-		while os.clock() - start < R.WindUp and hum.Health > 0 do
-			if os.clock() - start < R.WindUp * R.Commit and target.Parent then
+		while os.clock() - start < T.WindUp and hum.Health > 0 do
+			if os.clock() - start < T.WindUp * T.Commit and target.Parent then
 				ctx.face(root, target.Position)
-				dir = root.CFrame.LookVector * Vector3.new(1, 0, 1)
-				dir = dir.Magnitude > 0.1 and dir.Unit or dir
+				dir = flatUnit(root.CFrame.LookVector) or dir
 			end
 			RunService.Heartbeat:Wait()
 		end
 		if hum.Health <= 0 then
+			drop()
 			return
 		end
-		ctx.play(model, "Move")
-		model:SetAttribute("Running", true)
-		model:SetAttribute("Charging", true)
-		ctx.fire({ kind = "Orderly.Ram", boss = model, dir = dir, time = R.Time })
-		hum.WalkSpeed = R.Speed
-		local struck, rammed, wall = {}, false, nil
-		start = os.clock()
-		local params = ctx.worldParams(model)
-		while hum.Health > 0 and root.Parent do
-			local t = os.clock() - start
-			if t > R.Time then
-				break
+		-- let go: where the Throw clip has it at the release key, unless that is through a wall
+		local key = Pose.get("Throw", T.WindUp, {}).Gurney
+		local from = root.CFrame * key
+		if workspace:Raycast(root.Position, from.Position - root.Position, ctx.worldParams(model)) then
+			from = CFrame.new(root.Position + dir * 2) * from.Rotation
+		end
+		local len, wall = laneLength(from.Position, floor, dir)
+		local e = { from = from, dir = dir, speed = T.Speed, floor = floor, spin = T.Spin, half = half }
+		local time = len / T.Speed
+		-- each client flies its own copy of the gurney in his hands (no instance in the event: one with a freshly
+		-- reparented model waited ~0.4 s for it to replicate, so the flight started late); the held one goes after it
+		ctx.fire({ kind = "Orderly.Throw", boss = model, from = from, dir = dir, speed = T.Speed, floor = floor,
+			spin = T.Spin, half = half, time = time, at = ctx.now() })
+		task.delay(0.1, drop)
+		-- the hit test runs on the same path the clients draw
+		task.spawn(function()
+			local struck = {}
+			local t0 = os.clock()
+			while true do
+				local t = math.min(os.clock() - t0, time)
+				local pos = Pose.thrown(e, t).Position
+				for _, p in Survivors.list() do
+					local _, r = Survivors.standing(p)
+					local off = r and r.Position - pos
+					if off and not struck[p] and math.abs(off.Y) < half.Z + 2 then
+						local along = off:Dot(dir)
+						local lateral = ((off - dir * along) * Vector3.new(1, 0, 1)).Magnitude
+						if math.abs(along) < half.Z + 1 and lateral < T.Width / 2 + 1 then
+							struck[p] = true
+							Survivors.hurt(p, T.Damage * ctx.hit, pos, nil, "boss")
+							stagger(p, T.Stagger)
+							local side = dir:Cross(Vector3.yAxis)
+							side = off:Dot(side) >= 0 and side or -side
+							ctx.fire({ kind = "Orderly.Hit", boss = model, player = p, pos = r.Position,
+								push = side * 40 + dir * 30 + Vector3.new(0, 20, 0) })
+						end
+					end
+				end
+				if t >= time then
+					break
+				end
+				RunService.Heartbeat:Wait()
 			end
-			local dt = RunService.Heartbeat:Wait()
-			local want = target.Parent and (target.Position - root.Position) * Vector3.new(1, 0, 1)
-			if want and want.Magnitude > 6 and want.Unit:Dot(dir) > 0.5 then
-				local cross = dir:Cross(want.Unit).Y
-				dir = CFrame.Angles(0, math.clamp(cross, -1, 1) * math.rad(R.Turn) * dt, 0) * dir
-			end
-			hum:Move(dir)
-			for _, p in Survivors.list() do
-				local _, r = Survivors.standing(p)
-				local off = r and r.Position - root.Position
-				local along = off and off:Dot(dir)
-				local lateral = off and ((off - dir * along) * Vector3.new(1, 0, 1)).Magnitude
-				if off and not struck[p] and math.abs(off.Y) < cfg.Smash.ReachUp and along > -1.5 and along < reach + 1
-					and lateral < R.Width / 2 + 1 then
-					struck[p] = true
-					Survivors.hurt(p, R.Damage * ctx.hit, root.Position, nil, "boss")
-					local S = R.Stagger
-					p:SetAttribute("StunPower", 0.7)
-					p:SetAttribute("StunTint", nil)
-					p:SetAttribute("StunnedMult", S.DamageMult)
-					p:SetAttribute("StunnedSlow", S.Slow)
-					p:SetAttribute("StunnedUntil", workspace:GetServerTimeNow() + S.Time)
-					-- thrown off the gurney's corner, to the side they stood on (their client applies it: it owns the body)
-					local side = dir:Cross(Vector3.yAxis)
-					side = off:Dot(side) >= 0 and side or -side
-					ctx.fire({ kind = "Orderly.RamHit", boss = model, player = p, pos = r.Position, push = side * 46 + dir * 24 + Vector3.new(0, 22, 0) })
+			local last = Pose.thrown(e, time)
+			local at = wall and wall.Position or last.Position
+			ctx.fire({ kind = "Orderly.Break", boss = model, pos = at, normal = wall and wall.Normal or -dir,
+				dir = dir, wall = wall ~= nil, cf = last })
+			if wall then
+				for _, p in Survivors.list() do
+					local _, r = Survivors.standing(p)
+					if r and not struck[p] and (r.Position - at).Magnitude < 6 and not ZombieUtil.blocked(at - dir, r.Position) then
+						Survivors.hurt(p, T.Damage * 0.5 * ctx.hit, at, nil, "boss")
+					end
 				end
 			end
-			local ahead = workspace:Raycast(root.Position, dir * (reach + 0.4), params)
-			local speed = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
-			if t > 0.3 and (ahead or speed < R.Speed * 0.3) then
-				rammed, wall = true, ahead
-				break
-			end
-			if want and want.Magnitude > 12 and want.Unit:Dot(dir) < -0.2 then
-				break -- past you: he skids round
-			end
-		end
-		hum:Move(Vector3.zero)
-		model:SetAttribute("Charging", nil)
-		model:SetAttribute("Running", nil)
-		if hum.Health <= 0 then
-			return
-		end
-		if rammed then
-			local at = wall and wall.Position or root.Position + dir * reach
-			local normal = wall and wall.Normal or -dir
-			ctx.fire({ kind = "Orderly.Crash", boss = model, pos = at, normal = normal, dir = dir })
-			-- anyone pinned against the wall in front of him takes the crash too
-			for _, p in Survivors.list() do
-				local _, r = Survivors.standing(p)
-				if r and not struck[p] and (r.Position - at).Magnitude < 6 and not ZombieUtil.blocked(root.Position, r.Position) then
-					Survivors.hurt(p, R.Damage * 0.6 * ctx.hit, at, nil, "boss")
-				end
-			end
-			local stun = ctx.enraged() and R.Stun * (1 - R.Rebound * 0.6) or R.Stun
-			ctx.act("Stun", stun)
-			if ctx.enraged() then
-				lastRam = os.clock() - (cfg.Ram.EnragedEvery) + stun + 0.4 -- shakes it off and comes again
-			end
-		else
-			ctx.fire({ kind = "Orderly.Skid", boss = model, pos = root.Position - Vector3.new(0, ctx.standHeight, 0), dir = dir })
-			ctx.act("Hit", 0.45)
-		end
+		end)
+		-- follow-through, then straight after you
+		task.wait(T.Lunge.Delay)
+		lunge(target)
 		ctx.moved()
 	end
 
 	function self.pick(t: number, _player, target: BasePart, dist: number): boolean
-		local every = ctx.enraged() and R.EnragedEvery or R.Every
-		if t - lastRam < every or dist < R.Min or dist > R.Max or math.abs(target.Position.Y - root.Position.Y) > 5 then
+		local every = ctx.enraged() and T.EnragedEvery or T.Every
+		if t - lastThrow < every or dist < T.Min or dist > T.Max or math.abs(target.Position.Y - root.Position.Y) > 5 then
 			return false
 		end
 		local level = target.Position + Vector3.new(0, root.Position.Y - target.Position.Y, 0)
 		if not Brain.clear(root.Position, level, ctx.standHeight, 1.8) then
 			return false
 		end
-		lastRam = t
-		ctx.holdSlam(2)
-		ram(target)
+		lastThrow = t
+		ctx.holdSlam(4)
+		throw(target)
 		return true
+	end
+
+	function self.died()
+		drop()
 	end
 
 	return self

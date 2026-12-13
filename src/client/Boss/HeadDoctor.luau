@@ -8,7 +8,7 @@
 -- BELL    anticipation (Release 1.1 s): the hand bell rings, the lamps round him sicken (dim + green), a green glow wells
 --         up where each nurse will rise, whispers. release: mist bursts, they claw up.
 -- TETHER  a nurse in reach heals him: a pulsing green beam nurse -> chest, motes flowing along it, a soft glow on him.
---         An aura nurse (no Nurse type yet): a soft green ring breathing at its feet.
+--         A fallback aura nurse (only when the Nurse type is missing): a soft green ring breathing at its feet.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -173,10 +173,12 @@ function HeadDoctor.Wind(e)
 		task.delay(0.06 * i, Fx.burst, glint, hand.Position, Vector3.yAxis, 1)
 	end
 	Kit.sound("DoctorMutter", boss:FindFirstChild("Head"), 80, 10, 1.25, 1.3)
+	local mark = hand:FindFirstChild("SyringeThrow") -- (his own model: fan them from the syringe he holds)
 	Kit.timeline(lead, function()
+		local base = mark and mark:IsA("Attachment") and CFrame.new(mark.WorldPosition) * hand.CFrame.Rotation or hand.CFrame * CFrame.new(0, -0.45, 0)
 		for i, s in list do
 			local fan = CFrame.Angles(0, 0, math.rad((i - 2) * 22))
-			s:PivotTo(hand.CFrame * fan * CFrame.new(0, -0.45, 0) * CFrame.Angles(math.rad(-90), 0, 0))
+			s:PivotTo(base * fan * CFrame.Angles(math.rad(-90), 0, 0))
 		end
 	end, function()
 		for _, s in list do
@@ -363,6 +365,13 @@ local function tetherFor(z: Model, boss: Model)
 	end
 	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 	a0.Parent, a1.Parent = from, to
+	-- his own model: the heal runs into the IV bag on his stand
+	local iv = boss:FindFirstChild("IVStand")
+	local bag = iv and iv:FindFirstChild("IVBag")
+	if bag and bag:IsA("Attachment") then
+		a1.Parent = iv
+		a1.WorldPosition = bag.WorldPosition
+	end
 	local beams = {}
 	for i, spec in { { 0.5, 0.2, TEX.energy, 0.45 }, { 1.4, 0.9, TEX.band, 0.7 } } do
 		local b = Instance.new("Beam")

@@ -19,14 +19,64 @@ local IRON = Color3.fromRGB(58, 56, 54)
 local RUST = Color3.fromRGB(96, 70, 52)
 local BRASS = Color3.fromRGB(150, 118, 62)
 
+-- his own model's removable layer (parts with attr Layer = name, welded under his body parts): torn off as loose
+-- pieces, one clump per body part (the coat's back, sleeves, skirt...), flung out and left to fall, gone after 8 s
+local function tearLayer(model: Model, name: string): boolean
+	local root = model:FindFirstChild("HumanoidRootPart")
+	local clumps = {}
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and p:GetAttribute("Layer") == name then
+			local key = p.Parent
+			clumps[key] = clumps[key] or {}
+			table.insert(clumps[key], p)
+		end
+	end
+	if not root or next(clumps) == nil then
+		return false
+	end
+	model:SetAttribute("Torn", name) -- (the clients' CoatOff reads it: no local copies)
+	local rng = Random.new()
+	task.delay(0.15, function()
+		for _, parts in clumps do
+			local main = parts[1]
+			local clump = Instance.new("Model")
+			clump.Name = name .. "Torn"
+			for _, p in parts do
+				for _, w in p:GetChildren() do
+					if w:IsA("WeldConstraint") or w:IsA("Weld") then
+						w:Destroy()
+					end
+				end
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, p ~= main or #parts == 1, false, false, false
+				p.CollisionGroup = "Gibs"
+				p.Parent = clump
+				if p ~= main then
+					local w = Instance.new("WeldConstraint")
+					w.Part0, w.Part1 = main, p
+					w.Parent = p
+				end
+			end
+			main.CanCollide = true
+			clump.Parent = workspace
+			local out = (main.Position - root.Position) * Vector3.new(1, 0, 1)
+			out = out.Magnitude > 0.2 and out.Unit or -root.CFrame.LookVector
+			main.AssemblyLinearVelocity = out * rng:NextNumber(12, 20) + Vector3.new(0, rng:NextNumber(12, 22), 0)
+			main.AssemblyAngularVelocity = rng:NextUnitVector() * 9
+			pcall(main.SetNetworkOwner, main, nil)
+			task.delay(8, clump.Destroy, clump)
+		end
+	end)
+	return true
+end
+
 local function flat(v: Vector3): Vector3
 	return v * Vector3.new(1, 0, 1)
 end
 
 -- a ring of keys on his left hip (the real model may carry its own "Keyring")
 local function keyring(model: Model)
-	if model:FindFirstChild("Keyring", true) then
-		return
+	if model:FindFirstChild("Keyring", true) or model:FindFirstChild("KeyRing") or model:FindFirstChild("KeyClub") then
+		return -- (his own model carries its keys)
 	end
 	local hip = model:FindFirstChild("LowerTorso")
 	if not hip then
@@ -336,10 +386,13 @@ function Warden.new(ctx)
 		else
 			ctx.act("Roar", U.Roar)
 			ctx.enrage()
+			local torn = tearLayer(model, "Coat") -- (first: it marks the model before the clients hear CoatOff)
 			ctx.fire({ kind = "Warden.CoatOff", boss = model })
-			local coat = model:FindFirstChild("Coat", true)
-			if coat then
-				task.delay(0.4, coat.Destroy, coat) -- the clients fling their own copies of it
+			if not torn then
+				local coat = model:FindFirstChild("Coat", true)
+				if coat then
+					task.delay(0.4, coat.Destroy, coat) -- the clients fling their own copies of it
+				end
 			end
 		end
 		ctx.holdSlam(U.Roar + 1)

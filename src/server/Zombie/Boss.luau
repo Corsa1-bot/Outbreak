@@ -963,8 +963,9 @@ function Boss.spawn(opts)
 	local model = Rig.make(look or (own and "Boss" .. stand) or "Boss")
 	model.Name = "Boss"
 	if look then
-		if opts.cfg.Scale and opts.cfg.Scale ~= 1 then
-			model:ScaleTo(opts.cfg.Scale)
+		-- (their own model is designed at its size: Scale is the stand-in's; ModelScale tunes the real one)
+		if opts.cfg.ModelScale and opts.cfg.ModelScale ~= 1 then
+			model:ScaleTo(opts.cfg.ModelScale)
 		end
 	elseif stand ~= "Behemoth" and not own then
 		if dress(model, stand) and opts.cfg.Scale and opts.cfg.Scale ~= 1 then

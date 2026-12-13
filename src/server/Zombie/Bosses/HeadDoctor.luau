@@ -108,7 +108,9 @@ function HeadDoctor.new(ctx)
 				return
 			end
 			local hand = model:FindFirstChild("RightHand")
-			local from = (hand and hand.Position or root.Position + Vector3.new(0, 3, 0)) + root.CFrame.LookVector * 1.5
+			local mark = hand and hand:FindFirstChild("SyringeThrow") -- (his own model's marker at the syringe tip)
+			local from = mark and mark:IsA("Attachment") and mark.WorldPosition + root.CFrame.LookVector * 0.5
+				or (hand and hand.Position or root.Position + Vector3.new(0, 3, 0)) + root.CFrame.LookVector * 1.5
 			local dist = (target.Position - from).Magnitude
 			local time = math.max(dist / S.Speed, 0.3)
 			local lead = target.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * time * S.LeadShare
@@ -155,7 +157,8 @@ function HeadDoctor.new(ctx)
 				if z then
 					nurses[z] = true
 					z:SetAttribute("BossNurse", true)
-					-- no Nurse type yet (Config/Zombies, the bw-items agent): ours carries the heal aura itself
+					-- real Nurses (Config/Zombies Nurse, Zombie/Kinds) heal the horde themselves (never a boss: our
+					-- tether below is his heal); only a fallback walker carries our heal aura
 					z:SetAttribute("HealAura", kind ~= N.Kind or nil)
 					local zh = z:FindFirstChildOfClass("Humanoid")
 					zh.Died:Once(function()

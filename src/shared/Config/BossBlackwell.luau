@@ -1,6 +1,7 @@
 -- Map 2 (Blackwell Asylum) bosses, one per 5 rounds: THE ORDERLY (5), THE HEAD DOCTOR (10), THE PATIENT (15), THE WARDEN
 -- (20). Config/Boss merges these into Boss.Kinds and picks them by Level1 attr Map (Boss.MapOrder). Design + timelines:
 -- assets/design/Map2Bosses/abilities.md. Server logic: Zombie/Bosses/<Module>; client VFX: Boss/<Module>.
+--   ModelScale = the real model's scale (default 1: designed at size; Scale only grows the stand-in).
 --   ModelKey = the BuildModels key of the real model (Models.Zombies.<key>, the boss-models agent). Until it lands the
 --   boss wears Stand (an existing boss model: Models.Zombies.Boss<Stand>, or the Behemoth rig for "Behemoth"): a model
 --   swap needs no change here. Groups the real model may carry (Gurney / Coat / Keyring) are driven when present and

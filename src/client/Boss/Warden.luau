@@ -137,12 +137,18 @@ function Warden.LockWarn(e)
 		return
 	end
 	local lead = math.max(0.3, (e.at or workspace:GetServerTimeNow() + 1.4) - workspace:GetServerTimeNow())
-	local keys = typeof(b) == "Instance" and b:FindFirstChild("Keyring", true)
-	local keyPart = keys and keys:FindFirstChildWhichIsA("BasePart") or (typeof(b) == "Instance" and b:FindFirstChild("RightHand"))
+	-- his own model: the KeyClub in his fist (KeyTip marker) + the KeyRing on his hip; else the built Keyring
+	local own = typeof(b) == "Instance" and b
+	local club = own and own:FindFirstChild("KeyClub")
+	local tip = club and club:FindFirstChild("KeyTip")
+	local keys = own and (own:FindFirstChild("KeyRing") or own:FindFirstChild("Keyring", true))
+	local keyPart = keys and (keys:IsA("BasePart") and keys or keys:FindFirstChildWhichIsA("BasePart")) or club or (own and own:FindFirstChild("RightHand"))
 	if keyPart then
 		Kit.sound("WardenKeysRaise", keyPart, 120, 10)
 		for i = 0, 3 do
-			task.delay(i * lead / 4, Fx.burst, glint, keyPart.Position, Vector3.yAxis, 1)
+			task.delay(i * lead / 4, function()
+				Fx.burst(glint, tip and tip.Parent and tip.WorldPosition or keyPart.Position, Vector3.yAxis, 1)
+			end)
 		end
 	end
 	for _, line in e.lines do
@@ -466,9 +472,19 @@ function Warden.CoatOff(e)
 		return
 	end
 	local torso = b:FindFirstChild("UpperTorso") or root
-	-- the coat: the model's own group flung off as local copies (the server drops it a beat later), or scraps
-	local coat = b:FindFirstChild("Coat", true)
-	if coat then
+	-- the coat: his own model's Layer "Coat" parts (the server tears them off as real loose pieces), else a Coat group
+	-- flung off as local copies (the server drops it a beat later), else scraps
+	local layered = b:GetAttribute("Torn") == "Coat"
+	for _, p in b:GetDescendants() do
+		if p:IsA("BasePart") and p:GetAttribute("Layer") == "Coat" then
+			layered = true
+			break
+		end
+	end
+	local coat = not layered and b:FindFirstChild("Coat", true)
+	if layered then
+		-- (nothing to copy: the pieces fly for everyone)
+	elseif coat then
 		for _, p in coat:GetDescendants() do
 			if p:IsA("BasePart") then
 				local c = p:Clone()

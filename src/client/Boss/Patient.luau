@@ -169,11 +169,18 @@ end
 -- ---------------------------------------------------------------- events
 local function eyes(model: Model): BasePart?
 	local head = model:FindFirstChild("Head")
-	if not head or head:FindFirstChild("PatientEyes") then
+	if not head or head:FindFirstChild("PatientGlow") then
 		return head
 	end
-	-- two small cold eyes + a faint light (it is how you find it in the dark)
-	for _, x in { -0.22, 0.22 } do
+	-- two small cold eyes + a faint light (it is how you find it in the dark); its own model has designed eyes: light only
+	local own = false
+	for _, d in head:GetDescendants() do
+		if d:IsA("BasePart") and d.Name:match("Eye$") then
+			own = true
+			break
+		end
+	end
+	for _, x in own and {} or { -0.22, 0.22 } do
 		local e = Instance.new("Part")
 		e.Name = "PatientEyes"
 		e.Shape = Enum.PartType.Ball

@@ -23,4 +23,4 @@
 ## Claude Design projects (2nd account has some)
 - Pocket Dock HUD: claude.ai/design/p/654c603f-90c1-4962-8aa9-78aa1d77baac
 - Backdrop kit: claude.ai/design/p/f5dd7987-dab8-4aca-914a-33ce02deb78b
-- [Outbreak 3D game asset kit](https://claude.ai/design/p/6cfa3488-5fa4-4af4-9750-62b2fe3ee8f7) — main account now, primitives kit + armoury guns → tools/design/kit_to_parts.mjs
+- [Outbreak 3D game asset kit](https://claude.ai/code/artifact/b826507b-7610-4dfe-9039-6b2d80d4600b) — moved from Claude Design 2026-12-13 (old design/p/6cfa3488 is read-only; files under project/, read with the claude-artifacts tools), main account, primitives kit + armoury guns → tools/design/kit_to_parts.mjs

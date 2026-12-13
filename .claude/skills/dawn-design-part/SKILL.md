@@ -8,7 +8,9 @@ First: `vault/lessons.md` (core) + your row of its routing table (lessons, revie
 # Claude Design weapon part -> game
 
 Read first: vault/lessons/weapons.md, vault/armoury.md "Gunsmith optics" + "Gun art rules".
-Project: "Outbreak 3D game asset kit" (resources.md has the link). Only the user can sign in to claude.ai: if the
+Project: "Outbreak 3D game asset kit" (resources.md has the link). Since 2026-12-13 it is a Claude artifact
+(b826507b, files under project/): pull a kit with the claude-artifacts read_file tool instead of the old page
+GetFile; the old claude.ai/design page is read-only, so the page-bridge steps below need re-checking on first use. Only the user can sign in to claude.ai: if the
 Browser pane shows the login page, ask the lead/user once and build nothing in Parts meanwhile unless told to.
 
 ## 1. Brief (one model per message)

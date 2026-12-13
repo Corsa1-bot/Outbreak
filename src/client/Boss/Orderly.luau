@@ -432,6 +432,9 @@ function Orderly.Throw(e)
 		end
 	end
 	g.Anchored, g.CanCollide, g.CanQuery, g.CanTouch = true, false, false, false
+	-- parented BEFORE it is moved: a WeldConstraint only carries its parts along once it is in the workspace (moved
+	-- first, the template's parts stayed where the template sits and the welds locked that gap in: an invisible throw)
+	g.Parent = Fx.folder
 	g.CFrame = e.from
 	if src:IsDescendantOf(workspace) then
 		for _, d in src:GetDescendants() do
@@ -440,7 +443,6 @@ function Orderly.Throw(e)
 			end
 		end
 	end
-	g.Parent = Fx.folder
 	flying[boss] = g
 	task.delay((e.time or 1) + 3, function()
 		if flying[boss] == g then

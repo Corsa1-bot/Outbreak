@@ -195,8 +195,9 @@ function Orderly.new(ctx)
 		m.Name = "Gurney"
 		m.Part0, m.Part1 = root, g
 		m.Parent = g
-		g.CFrame = root.CFrame * CFrame.new(0, -3.4, -6.2)
+		-- parented BEFORE it is moved: a WeldConstraint carries its parts along only once it is in the workspace
 		g.Parent = model
+		g.CFrame = root.CFrame * CFrame.new(0, -3.4, -6.2)
 		held = g
 		local feet = root.Position - Vector3.new(0, ctx.standHeight, 0)
 		local length = laneLength(feet + dir * 3, floor, dir)

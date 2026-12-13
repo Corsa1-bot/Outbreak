@@ -63,4 +63,35 @@ Before = main (2026-12-13), solo, all zones open but 9, 2 Walker : 1 Runner, 75 
 | Z4 ward | 24 | 24/24 | 11.7 / 11.7 | 18.8 | 82.4 | 8 leash relocations |
 | Z5 theatre | 24 | 23/24 | 22.6 / 24.8 | 4.0 | 74.6 | stall in the chute (6, -7, 126) |
 | Z8 morgue | 24 | 24/24 | 24.6 / 16.2 | 6.7 | 98.9 | |
-Steering 0.11-0.17 ms/frame. Before N=48 not run (Studio lock hand-off). After: AFTER_TABLE
+Steering 0.11-0.17 ms/frame. Before N=48 not run (Studio lock hand-off).
+
+After = this branch (2026-12-13, same spots, kinds and settings). Morgue rows are with the Entry queue (below); the
+other zones ran just before it (the queue only matters where ways in run busy).
+| Zone (spot) | N | arrive | mean / median s | stuck/min | ms/plan | vs before (N=24) |
+|---|---|---|---|---|---|---|
+| Z1 hall | 24 | 24/24 | 14.2 / 15.9 | 4.4 | 75.9 | mean -12.7 s, stuck /2 |
+| Z1 hall | 48 | 48/48 | 16.3 / 16.1 | 4.9 | 72.5 | with queue: 15.9 / 16.1, 1.8 |
+| Z2 loggia | 24 | 24/24 | 16.7 / 17.4 | 6.9 | 77.9 | mean -4.7 s |
+| Z2 loggia | 48 | 48/48 | 16.6 / 17.5 | 12.5 | 73.9 | |
+| Z3 rec | 24 | 24/24 | 15.9 / 13.6 | 8.8 | 121.3 | mean -8.9 s |
+| Z3 rec | 48 | 48/48 | 18.4 / 15.2 | 8.9 | 139.0 | chapel east aisle stall stays (164, 3, -11) |
+| Z4 ward | 24 | 24/24 | 10.8 / 9.4 | 12.7 | 73.8 | cells: 3-7 s; stuck 18.8 -> 12.7 |
+| Z4 ward | 48 | 48/48 | 11.2 / 11.2 | 7.6 | 75.2 | |
+| Z5 theatre | 24 | 24/24 | 21.3 / 21.3 | 9.8 | 75.8 | 23 -> 24 arrive; stuck up (4 leash, 2 stills) |
+| Z5 theatre | 48 | 48/48 | 19.9 / 21.0 | 9.7 | 71.9 | |
+| Z8 morgue | 24 | 24/24 | 15.4 / 11.0 | 4.9 | 79.0 | mean -9.2 s, median -5.2 s |
+| Z8 morgue | 48 | 48/48 | 16.6 / 12.5 | 22.7 | 99.2 | 20 leashes (no queue: 43) |
+| Z8 morgue, 0.5 s gap | 24 | 24/24 | 9.6 / 6.3 | 6.3 | 76.1 | 19/24 come in on the morgue floor (no queue: 10/24, median 13.9) |
+Steering 0.10-0.17 ms/frame at N=24, 0.28-0.39 at N=48. Path plans 0.2-0.44 per zombie-second, ~1 compute per plan,
+0% NoPath. The bench spawns one every 0.15 s (6.7/s, far over any real wave: solo late rounds 2/s, quads 4/s), so
+N=48 leashes in the morgue are a stress number. Chapel east aisle (164, 3, -11) and the theatre stalls are open items.
+
+crowd_test (6 placed chasers): GalleryUp 6/6 median 7.8 s, GalleryDown 6/6 11.9, DescentUp 6/6 7.0 (#568: 6.8),
+DescentDown 6/6 8.9 (9.1), HallNW2S / HallNE2S / HallMid2S / HallS2Mid 6/6 (5.7-10.4 s) with 0 watchdog relocations past
+the new hall posts; LandingSealed 0/6 (sealed, as it must).
+
+## Turns at a way in (Zombie/Entry)
+Each body books the next turn at its way in (drawer 3.9 s, hatch 2.8 s, lift 1.8 s, cells none) and waits for it out of
+sight (lying in the drawer, down the tunnel). A drawer may be booked 6 s ahead, a hatch 4 s, the lift not at all; past
+that the spawn picker skips it (Entry.busy). Without the queue a fast wave found the morgue's 5 ways in "busy" and sent
+the rest upstairs, where the leash brought them back (43 of 48).

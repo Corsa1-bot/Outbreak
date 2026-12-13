@@ -21,13 +21,17 @@ local Kit6 = require(script.Parent.ModelKit3)
 local Kit7 = require(script.Parent.ModelKit4)
 -- MeleeKit: Armoury II melee (Karambit, Hawk, Tsukiyo, Firebreak, Ripsaw), same tool on assets/design/Armoury2/melee-kit.mjs
 local KitMelee = require(script.Parent.MeleeKit)
+-- AsylumKit: Map 2 (Blackwell Asylum) bosses + zombie types (OrderlyBoss, HeadDoctorBoss, PatientBoss, WardenBoss,
+-- NurseZombie, StraitjacketZombie, VentCrawlerZombie, SleeperZombie), one Claude Design file each in assets/design/Map2Bosses:
+-- node tools/design/kit_to_parts.mjs assets/design/Map2Bosses/asylum-*-kit.js > src/server/Build/AsylumKit.luau
+local KitAsylum = require(script.Parent.AsylumKit)
 -- CharacterKit: the player character (Operator, the menu campfire's survivors), same tool on assets/design/Operator/operator-kit.js
 local KitChar = require(script.Parent.CharacterKit)
 -- every weapon gets a clean-up pass by class (trims cut to their host, z-fighting faces made proud) + per-weapon shape fixes
 local WeaponTidy = require(script.Parent.WeaponTidy)
-local REV = "b30" -- bump when this builder changes how models come out (forces a rebuild at boot)
+local REV = "b31" -- bump when this builder changes how models come out (forces a rebuild at boot)
 
-local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. KitChar.Version .. REV
+local VERSION = Kit.Version .. Kit2.Version .. Kit3.Version .. Kit4.Version .. Kit5.Version .. Kit6.Version .. Kit7.Version .. KitMelee.Version .. KitChar.Version .. KitAsylum.Version .. REV
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -408,11 +412,22 @@ end
 -- per-model body part scale on top of the design (grown from the part's bottom, so the neck stays put)
 local GROW = { Boss = { Head = 1.3 } }
 
+-- Map 2 extras: kit groups that are not one of the 15 body parts (the Orderly's Gurney) become their own invisible
+-- box, joined by a Motor6D named after the group to PROP_PARENT (default the root), so FX can move it (Transform).
+-- They are looks only: no hit box (CanQuery off), bullets pass to the body.
+local PROP_PARENT = { IVStand = "LeftHand", KeyClub = "RightHand", KeyRing = "LowerTorso" }
+-- removable layers: parts whose name matches get attr Layer = <name> (the Warden's phase 3 tears off every Layer "Coat")
+local LAYERS = { WardenBoss = { Coat = "^Coat" } }
+local BODY_PARTS = { HumanoidRootPart = true }
+for _, j in JOINTS do
+	BODY_PARTS[j[3]] = true
+end
+
 local function buildCustom(name: string, groups)
 	building = name
 	local model = Instance.new("Model")
 	model.Name = name
-	local parts = {}
+	local parts, extras = {}, {}
 	for _, g in groups do
 		if g.at then
 			local a = g.at
@@ -423,11 +438,27 @@ local function buildCustom(name: string, groups)
 			for _, e in g.parts do
 				local p = makePart(e, body, cf, k ~= 1 and Vector3.one * k or nil)
 				finish(p, e, name)
+				for layer, pattern in LAYERS[name] or {} do
+					if e.name:match(pattern) then
+						p:SetAttribute("Layer", layer)
+					end
+				end
 				local weld = Instance.new("WeldConstraint")
 				weld.Part0, weld.Part1 = body, p
 				weld.Parent = p
 			end
+			-- kit markers (Map 2 kits: GurneyHandleL, ElectrodeL, SyringeHand...) -> Attachments for FX + animation
+			for _, m in g.markers or {} do
+				local a = Instance.new("Attachment")
+				a.Name = m.name
+				a.Position = Vector3.new(m.pos[1], m.pos[2], m.pos[3]) * k
+				a.Parent = body
+			end
 			parts[g.group] = body
+			if not BODY_PARTS[g.group] then
+				body.CanQuery, body.Massless = false, true
+				table.insert(extras, g.group)
+			end
 		end
 	end
 	-- the collision box: torso-wide, 2 high, centred on the hips (feet are at y = 0 in the kit)
@@ -452,6 +483,15 @@ local function buildCustom(name: string, groups)
 				att.Parent = pair[1]
 			end
 		end
+	end
+	for _, group in extras do
+		local p0, p1 = parts[PROP_PARENT[group] or "HumanoidRootPart"], parts[group]
+		local frame = CFrame.new(p1.Position)
+		local motor = Instance.new("Motor6D")
+		motor.Name = group
+		motor.Part0, motor.Part1 = p0, p1
+		motor.C0, motor.C1 = p0.CFrame:ToObjectSpace(frame), p1.CFrame:ToObjectSpace(frame)
+		motor.Parent = p1
 	end
 	local hum = Instance.new("Humanoid")
 	hum.RigType = Enum.HumanoidRigType.R15
@@ -502,6 +542,9 @@ function Build.build()
 		buildCustom(name, groups).Parent = zombies
 	end
 	for name, groups in Kit7.Assets do
+		buildCustom(name, groups).Parent = zombies
+	end
+	for name, groups in KitAsylum.Assets do
 		buildCustom(name, groups).Parent = zombies
 	end
 	for name, groups in Kit3.Assets do
@@ -567,6 +610,25 @@ function Build.bake()
 	local out = ("baked Models kit %s: %s instances in %.2f s"):format(VERSION, #ReplicatedStorage.Models:GetDescendants(), os.clock() - t)
 	print("[Outbreak] " .. out)
 	return out
+end
+
+-- Edit-time look at ONE Map 2 model without touching ReplicatedStorage.Models (skill dawn-design-part, "Boss models"):
+-- clone the Build folder, require the clone, then Build.preview("OrderlyBoss", CFrame.new(0, 0, 0)) -> the model, anchored
+-- in workspace, feet at the given CFrame. Destroy it after the capture.
+function Build.preview(name: string, at: CFrame?)
+	local groups = KitAsylum.Assets[name]
+	assert(groups, name .. " is not in AsylumKit")
+	local m = buildCustom(name, groups)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+		end
+	end
+	local root = m.HumanoidRootPart
+	local hum = m:FindFirstChildOfClass("Humanoid")
+	m:PivotTo((at or CFrame.identity) * CFrame.new(0, hum.HipHeight + root.Size.Y / 2, 0))
+	m.Parent = workspace
+	return m
 end
 
 Build.VERSION = VERSION

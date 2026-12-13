@@ -114,6 +114,15 @@ Use for any spawn / entry / Mover / map-collision change that moves where zombie
    median per spawn ("by entry") = which ways in are too far or jam.
 3. Before/after on the same spots and N, table in the map's PATHING.md. Crowd jams in doors/stairs: crowd_test as above.
 
+## Boss spawns + boss pathing (review feel F17)
+1. Spawns: Server `_G.spawnLog(kind, n)`: kill bosses, `DevSpawn = "Boss:<Kind>"`, wait for the model, log its feet,
+   attr `SpawnedAt` (the way in it used), which zone box holds the feet (else OUTSIDE), map parts in a 4x7x4 box at his
+   feet via GetPartsInPart (never GetPartBoundsInBox: mesh walls' bounding boxes cover whole rooms) and the player distance.
+   Repeat with the player teleported (and anchored) into 3-4 zones after Admin `open`.
+2. Pathing: per zone, spawn, set his root to one fixed far start, sample every 0.25 s for 60 s: arrived (< 13 studs,
+   same floor), attr `Relocs` / `RelocWhy` (stalled / watchdog), seconds standing in Move, throws/abilities started.
+   Basement zones: workspace `DevSeal = "open"` for Sub-Level B.
+
 ## After
 Stop Play, `TestLock` nil, Studio checkout back to `origin/main` after merging. Check `get_console_output` is clean
 apart from the known lines (StudioAccessToApisNotAllowed / NoSave: Studio never saves data; DetailPlacer; 203785492).

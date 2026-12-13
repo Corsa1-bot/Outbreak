@@ -504,6 +504,14 @@ return {
 	OrderlyCrash = { Ids = { 9116546593, 9116546358 }, Volume = 1, Pitch = 0.92, Vary = 0.03, Near = 16, Far = 220 }, -- Metal Crash 4/3 (huge, hollow)
 	OrderlyWallHit = { Id = 9113525391, Volume = 0.8, Pitch = 0.7, Vary = 0.03, Near = 12, Far = 160 }, -- Body Impact 1 (big slams)
 	OrderlySkid = { Id = 9113722961, Volume = 0.6, Pitch = 0.85, Vary = 0.04, Near = 10, Far = 120 }, -- steel rim skid
+	-- Map 2 boss roars, one each (user 2026-12-13 "bosses scream need to be individual"; intro + enrage, Config RoarSfx).
+	-- Picked by loudness envelope (one sustained block, no pulses), deep + muffled, no human yell, no wind-up.
+	OrderlyRoar = { Id = 9116292371, Volume = 1, Pitch = 0.85, Vary = 0.03, Length = 2.6 }, -- Lion Roar Beast Snarl 1: a big brute bellow, growl tail
+	OrderlyHeave = { Id = 9116291909, Volume = 1, Pitch = 0.85, Vary = 0.04, Near = 14, Far = 160 }, -- Lion Growls 21: his grunt-roar as the gurney leaves his hands
+	OrderlyScrape = { Id = 9116893799, StartAt = 0.1, Length = 1.3, Volume = 0.8, Pitch = 0.9, Vary = 0.04, Near = 10, Far = 110 }, -- Metal Tank Scrape 3: the frame dragged up off the floor
+	DoctorRoar = { Id = 9125476001, Volume = 1, Pitch = 0.8, Vary = 0.03 }, -- Spider Growl Belch Hiss Snarl: a wet, hissing snarl
+	PatientRoar = { Id = 9125474235, Volume = 0.9, Pitch = 0.55, Vary = 0.03 }, -- Pterodactyl Screech pitched way down: a deep, muffled shriek
+	WardenGrowl = { Id = 9113972334, Volume = 0.55, Pitch = 0.8, Vary = 0.04, Near = 8, Far = 70 }, -- Creature Growls Lion 11: deep breathy rumble (his own, was the Map 1 BossGrowl)
 	BossMusicOrderly = { Id = 139935905572584, Volume = 0.4, Loop = true, Group = "Music" }, -- Corroded industrial drone
 	-- THE HEAD DOCTOR: whispering mutter, the syringe whip + shatter + sedative hiss, his hand bell, nurses' whispers
 	DoctorStep = { Id = 9116478399, Volume = 0.55, Pitch = 1.05, Vary = 0.03 },

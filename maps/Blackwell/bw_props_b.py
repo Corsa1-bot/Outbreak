@@ -424,7 +424,10 @@ def vault_plinth(T=14.0):
     for (w, y) in ((B, .5), (T, 1.0)):
         for (cx, cz, ww, dd) in ((0, -w / 2, w, .15), (0, w / 2, w, .15), (-w / 2, 0, .15, w), (w / 2, 0, .15, w)): bx(P, (ww + .1, .08, dd + .1), (cx, y - .02, cz), BRASS(.5), 0)
     for k in range(int(T / 2)): P.add(quad(2, 2, 'y', 1.006, -T / 2 + 1 + k * 2, 0), TILE(.68)) if k % 2 else None
-    bx(P, (1.2, .06, T * .4), (0, 1.02, T * .3), IRON(.25))
+    # cable trench grate from the plinth edge to the machine's BACK (local -z = world -x at yaw 90; the machine stands
+    # z -2.0..+5.95 from the centre, front +z). It ran under the front floor plate at the same top height = z-fight
+    # (user 2026-12-13 "part glitch"); Build/BlackwellPropFixes moves it in the place until the next kit export
+    bx(P, (1.2, .06, T * .3), (0, 1.02, -T * .35), IRON(.25))
     return P
 
 
@@ -569,6 +572,8 @@ def generator():
 
 
 def day_tank():
+    """stand-in only: the place swaps it for the Parts-built diesel day tank (Build/BlackwellPropFixes.dayTanks, user
+    2026-12-13 'model by generator needs work'), same pivot + footprint; BuildBlackwell runs it after every build"""
     P = Prop('DayTank')
     for x in (-1.6, 1.6): bx(P, (.3, 4.0, .3), (x, 2.0, -1.0), IRON(.34)); bx(P, (.3, 4.0, .3), (x, 2.0, 1.0), IRON(.34))
     P.add(at(cyl(1.4, 5.0, 12, 0, None, -2.5), (0, 5.4, 0), (0, 0, 90)), PAINT(.36), True)

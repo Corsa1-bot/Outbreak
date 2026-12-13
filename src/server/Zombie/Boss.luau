@@ -375,6 +375,8 @@ local function run(model: Model, w, opts)
 	local function unwedge(t: number, goal: Vector3): boolean
 		local still = t - lastMoved
 		if still > 6 and opts.relocate then
+			model:SetAttribute("Relocs", (model:GetAttribute("Relocs") or 0) + 1) -- (Studio numbers: dawn-studio-test "Boss spawns")
+			model:SetAttribute("RelocWhy", "stalled")
 			local cf, window = opts.relocate()
 			root.CFrame = cf
 			root.AssemblyLinearVelocity = Vector3.zero
@@ -738,6 +740,9 @@ local function run(model: Model, w, opts)
 		if ext and ext.tick then
 			ext.tick(t)
 		end
+		if workspace:GetAttribute("DevAI") then -- Studio: the mover's state on the model (dawn-studio-test)
+			model:SetAttribute("AI", move.debug())
+		end
 		local player, target, dist = Brain.nearest(root.Position)
 		-- he sticks with one victim for a few seconds (no twitching between two players)
 		local _, preyRoot = nil, nil
@@ -765,6 +770,8 @@ local function run(model: Model, w, opts)
 		if model:GetAttribute("Unstick") and opts.relocate then
 			-- the round watchdog saw no progress for a long while (or he fell out of the map)
 			model:SetAttribute("Unstick", nil)
+			model:SetAttribute("Relocs", (model:GetAttribute("Relocs") or 0) + 1)
+			model:SetAttribute("RelocWhy", "watchdog")
 			local cf, window = opts.relocate()
 			root.CFrame = cf
 			root.AssemblyLinearVelocity = Vector3.zero
@@ -978,7 +985,7 @@ function Boss.spawn(opts)
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	local root = model:FindFirstChild("HumanoidRootPart")
 	setup(model, opts.tier, opts.players, opts.cfg, kind)
-	model:PivotTo(opts.at(hum.HipHeight + root.Size.Y / 2))
+	model:PivotTo(opts.at(hum.HipHeight + root.Size.Y / 2, model))
 	play(model, "Move")
 	model.Parent = workspace.Zombies
 	root:SetNetworkOwner(nil)

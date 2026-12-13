@@ -295,4 +295,117 @@ function StraitjacketZombie(THREE) {
   return root;
 }
 
-export const KIT = { NurseZombie, StraitjacketZombie };
+// =========================================================================
+// VentCrawlerZombie — emaciated, spidery, everything long and thin; big pale eyes, wide jaw of needle teeth,
+// gown rags off one shoulder, dusty duct tape / insulation stuck to the back. Glow: dim pale eyes.
+// =========================================================================
+function VentCrawlerZombie(THREE) {
+  const T = lit(tools(THREE, { Skin: 0x7a7e78, SkinDark: 0x50544f, Eye: 0xe6eee8, Hair: 0x23221e, Teeth: 0xbfb79a }), {}), { B, C, S } = T;
+  T.M('Eye').emissive.setHex(0x8a9690); T.M('Eye').emissiveIntensity = 0.8;
+  const D = {
+    head: [1.0, 1.05, 1.2], ut: [1.6, 1.6, 0.9], lt: [1.4, 0.45, 0.85], ua: [0.55, 1.6, 0.55], la: [0.5, 1.7, 0.5],
+    hand: [0.7, 0.7, 0.45], ul: [0.6, 1.5, 0.6], ll: [0.55, 1.6, 0.55], foot: [0.6, 0.3, 1.2], legX: 0.4, armA: 0.3, neck: -0.2, headZ: -0.5,
+  };
+  const { root, P } = rig(T, 'VentCrawlerZombie', D);
+  const { bake } = helpers(T, root);
+
+  // Head — sunken face, huge pale eyes, wide jaw split in a grin of needle teeth, stringy hair
+  bake(P.Head, [0, 0, 0], [0.15, 0, -0.08], (h) => {
+    B(h, 'Skull', 'Skin', 0.8, 0.72, 0.96, 0, 0.2, 0.06);
+    B(h, 'Brow', 'SkinDark', 0.82, 0.12, 0.2, 0, 0.38, -0.44);
+    for (const s of [-1, 1]) {
+      const n = N(s);
+      B(h, n + 'EyeSocket', 'Stitch', 0.3, 0.24, 0.06, s * 0.2, 0.2, -0.43);
+      S(h, n + 'Eye', 'Eye', 0.1, s * 0.2, 0.2, -0.45);
+      B(h, n + 'Cheek', 'SkinDark', 0.12, 0.26, 0.5, s * 0.4, -0.08, -0.2);
+      B(h, n + 'Ear', 'SkinDark', 0.07, 0.24, 0.14, s * 0.43, 0.12, 0.1, 0, 0, -s * 0.3);
+    }
+    B(h, 'NoseHole', 'Stitch', 0.12, 0.1, 0.06, 0, 0.04, -0.47);
+    B(h, 'UpperJaw', 'Skin', 0.88, 0.14, 0.86, 0, -0.06, -0.06);
+    B(h, 'Mouth', 'Stitch', 0.8, 0.26, 0.06, 0, -0.24, -0.48);
+    B(h, 'Jaw', 'SkinDark', 0.86, 0.14, 0.92, 0, -0.42, -0.08, 0.1, 0, 0);
+    for (let i = 0; i < 5; i++) B(h, 'Tooth' + i, 'Teeth', 0.06, i % 2 ? 0.14 : 0.2, 0.06, -0.3 + i * 0.15, -0.18, -0.5);
+    for (let i = 0; i < 4; i++) B(h, 'LowerTooth' + i, 'Teeth', 0.06, i % 2 ? 0.12 : 0.17, 0.06, -0.23 + i * 0.15, -0.32, -0.5);
+    [[-0.3, 0.55, 0.1], [-0.05, 0.45, -0.08], [0.22, 0.6, 0.12], [0.36, 0.38, -0.1]].forEach(([x, len, rz], i) =>
+      B(h, 'HairStrand' + i, 'Hair', 0.08, len, 0.07, x, 0.62 - len / 2 + 0.02, 0.48, 0.15, 0, rz));
+    B(h, 'HairCap', 'Hair', 0.6, 0.07, 0.5, 0.05, 0.63, 0.22);
+  });
+
+  // UpperTorso — hollow chest, visible ribs, jutting spine, gown rag off one shoulder, duct tape + insulation on the back
+  const u = P.UpperTorso;
+  B(u, 'Chest', 'Skin', 1.2, 0.85, 0.62, 0, 0.32, 0.04);
+  B(u, 'Belly', 'SkinDark', 0.86, 0.75, 0.46, 0, -0.45, 0.06);
+  B(u, 'Shoulders', 'Skin', 1.5, 0.22, 0.5, 0, 0.66, 0.02);
+  B(u, 'Hunch', 'SkinDark', 1.0, 0.4, 0.24, 0, 0.5, 0.38, -0.3, 0, 0);
+  B(u, 'Neck', 'Skin', 0.3, 0.5, 0.3, 0, 0.82, -0.24, -0.6, 0, 0);
+  for (const s of [-1, 1]) {
+    const n = N(s);
+    B(u, n + 'NeckCord', 'SkinDark', 0.06, 0.42, 0.06, s * 0.1, 0.84, -0.42, -0.6, 0, 0);
+    B(u, n + 'Collarbone', 'Bone', 0.5, 0.07, 0.08, s * 0.32, 0.58, -0.3, 0, 0, s * 0.12);
+    for (let i = 0; i < 3; i++) B(u, n + 'Rib' + i, 'Bone', 0.44 - i * 0.04, 0.07, 0.06, s * 0.3, 0.36 - i * 0.2, -0.3, 0, 0, s * (0.28 + i * 0.05));
+  }
+  B(u, 'Sternum', 'Bone', 0.08, 0.6, 0.06, 0, 0.2, -0.3);
+  B(u, 'Navel', 'Stitch', 0.1, 0.1, 0.06, 0, -0.55, -0.18);
+  for (let i = 0; i < 4; i++) B(u, 'Spine' + i, 'Bone', 0.12, 0.12, 0.1, 0, 0.6 - i * 0.36, i < 1 ? 0.48 : 0.35);
+  // gown rag hanging off the left shoulder
+  B(u, 'GownStrap', 'GownDark', 0.3, 0.07, 0.62, -0.55, 0.79, 0.02, 0, 0, 0.12);
+  B(u, 'GownFront', 'GownDark', 0.5, 1.05, 0.06, -0.42, 0.1, -0.33, 0, 0, -0.12);
+  B(u, 'GownBack', 'GownDark', 0.62, 1.2, 0.06, -0.38, 0.02, 0.4, 0, 0, -0.1);
+  B(u, 'GownSide', 'Gown', 0.06, 0.95, 0.6, -0.64, 0.05, 0.04);
+  B(u, 'GownTatterA', 'GownDark', 0.18, 0.28, 0.06, -0.28, -0.58, -0.33, 0, 0, 0.3);
+  // duct tape + insulation stuck to the back
+  B(u, 'DuctTapeA', 'Steel', 0.95, 0.16, 0.06, 0.15, 0.3, 0.4, 0, 0, -0.35);
+  B(u, 'DuctTapeB', 'Steel', 0.7, 0.14, 0.06, 0.25, -0.2, 0.36, 0, 0, 0.25);
+  B(u, 'Insulation', 'CanvasDirty', 0.5, 0.55, 0.08, 0.35, 0.08, 0.38, 0, 0, 0.1);
+  B(u, 'InsulationTuft', 'Canvas', 0.22, 0.2, 0.08, 0.55, -0.15, 0.4, 0, 0, 0.4);
+  B(u, 'InsulationHang', 'CanvasDirty', 0.16, 0.42, 0.06, 0.48, -0.45, 0.38, 0, 0, -0.15);
+
+  // LowerTorso — jutting hip bones, gown rags tied at the waist
+  const l = P.LowerTorso;
+  B(l, 'Pelvis', 'SkinDark', 1.1, 0.45, 0.66);
+  B(l, 'Waistband', 'GownDark', 1.18, 0.14, 0.72, 0, 0.14, 0);
+  B(l, 'RagFront', 'GownDark', 0.6, 0.5, 0.06, 0.1, -0.2, -0.38, 0, 0, 0.06);
+  B(l, 'RagBack', 'Gown', 0.8, 0.55, 0.06, 0, -0.22, 0.38);
+  B(l, 'RagTail', 'GownDark', 0.16, 0.36, 0.06, -0.3, -0.5, -0.38, 0, 0, -0.2);
+  B(l, 'Knot', 'GownDark', 0.16, 0.14, 0.1, 0.5, 0.14, -0.3);
+
+  // Arms — long and thin, knobbly elbows, long hands with long fingers and dark nails
+  for (const s of [-1, 1]) {
+    const n = N(s), ua = P[n + 'UpperArm'], la = P[n + 'LowerArm'], hd = P[n + 'Hand'];
+    S(ua, 'ShoulderKnob', 'SkinDark', 0.24, 0, 0.7, 0);
+    B(ua, 'Arm', 'Skin', 0.34, 1.6, 0.34);
+    B(ua, 'Sinew', 'SkinDark', 0.06, 1.0, 0.06, s * 0.06, -0.1, -0.19);
+    S(la, 'Elbow', 'Bone', 0.17, 0, 0.82, 0.08);
+    B(la, 'Forearm', 'Skin', 0.3, 1.7, 0.3);
+    B(la, 'Tendon', 'SkinDark', 0.06, 1.2, 0.06, -s * 0.06, -0.1, -0.17);
+    B(la, 'WristKnob', 'Bone', 0.32, 0.12, 0.32, 0, -0.78, 0);
+    B(hd, 'Palm', 'Skin', 0.42, 0.34, 0.22, 0, 0.17, 0);
+    [-0.13, 0, 0.13].forEach((x, i) => {
+      const L = i === 1 ? 0.42 : 0.36;
+      B(hd, 'Finger' + i, 'Skin', 0.07, L, 0.08, x * 1.1, -0.17, -0.02, 0.15, 0, x * 0.6);
+      B(hd, 'FingerTip' + i, 'SkinDark', 0.07, L * 0.7, 0.08, x * 1.3, -0.17 - L * 0.78, -0.12, 0.5, 0, x * 0.6);
+      B(hd, 'Nail' + i, 'Polymer', 0.07, 0.12, 0.06, x * 1.35, -0.17 - L * 1.12, -0.25, 0.7, 0, 0);
+    });
+    B(hd, 'Thumb', 'Skin', 0.08, 0.3, 0.09, -s * 0.24, 0.02, -0.08, 0, 0, -s * 0.4);
+  }
+
+  // Legs — long and thin, knobbly knees, long toes
+  for (const s of [-1, 1]) {
+    const n = N(s), ul = P[n + 'UpperLeg'], ll = P[n + 'LowerLeg'], f = P[n + 'Foot'];
+    B(ul, 'Thigh', 'Skin', 0.4, 1.5, 0.4);
+    if (s < 0) B(ul, 'GownWrap', 'GownDark', 0.46, 0.3, 0.46, 0, 0.45, 0);
+    S(ll, 'Knee', 'Bone', 0.18, 0, 0.72, -0.12);
+    B(ll, 'Shin', 'Skin', 0.34, 1.6, 0.34);
+    B(ll, 'Ankle', 'Bone', 0.36, 0.12, 0.36, 0, -0.72, 0);
+    B(f, 'Foot', 'Skin', 0.4, 0.2, 0.7, 0, 0.0, 0.18);
+    B(f, 'Heel', 'SkinDark', 0.32, 0.2, 0.2, 0, -0.02, 0.5);
+    [-0.12, 0, 0.12].forEach((x, i) => {
+      const L = i === 1 ? 0.5 : 0.42;
+      B(f, 'Toe' + i, 'Skin', 0.08, 0.1, L, x * 1.2, -0.06, -0.17 - L / 2, 0, x * 0.5, 0);
+      B(f, 'ToeNail' + i, 'Polymer', 0.07, 0.06, 0.08, x * 1.2 - Math.sin(x * 0.5) * L, -0.07, -0.17 - L - 0.03, 0, x * 0.5, 0);
+    });
+  }
+  return root;
+}
+
+export const KIT = { NurseZombie, StraitjacketZombie, VentCrawlerZombie };

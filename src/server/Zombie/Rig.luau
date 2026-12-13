@@ -138,8 +138,10 @@ local DRESS = {}
 function DRESS.Straitjacket(model: Model)
 	for _, side in { "Right", "Left" } do
 		local s = side == "Right" and 1 or -1
-		bind(model, side .. "Shoulder", CFrame.Angles(rad(62), rad(-28 * s), rad(-18 * s)))
-		bind(model, side .. "Elbow", CFrame.Angles(rad(96), 0, 0))
+		-- upper arms hang forward (right a little higher), forearms folded flat across the chest: they cross in front
+		-- (2026-12-13 Play: Rx 62 + elbow Rx 96 raised the forearms like hands up)
+		bind(model, side .. "Shoulder", CFrame.Angles(rad(if s == 1 then 44 else 36), 0, 0))
+		bind(model, side .. "Elbow", CFrame.Angles(0, 0, rad(-90 * s)))
 		for _, piece in { "UpperArm", "LowerArm" } do
 			local arm = model:FindFirstChild(side .. piece)
 			if arm then
@@ -165,21 +167,42 @@ function DRESS.Straitjacket(model: Model)
 	end
 end
 
--- white cap with a band, a white apron down the front
+-- the clothes a part wears (baked models: Shirt / Sleeve / Trousers children of the hitbox; the R15 placeholder: the part)
+local CLOTH = { "Shirt", "Sleeve", "Trousers", "Belt", "Buckle" }
+local function recolour(model: Model, hosts: { string }, colour: Color3)
+	for _, name in hosts do
+		local host = model:FindFirstChild(name)
+		if host and host:IsA("BasePart") then
+			if host.Transparency < 1 then
+				host.Color = colour
+			end
+			for _, d in host:GetDescendants() do
+				if d:IsA("BasePart") and d.Transparency < 1 then
+					for _, c in CLOTH do
+						if d.Name:match("^" .. c) then
+							d.Color = colour
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+-- a white uniform (shirt, sleeves, trousers recoloured), a knee-length skirt, a tall folded cap with a teal band: reads
+-- as a nurse from across a ward (2026-12-13 Play: a chest apron + flat cap hid inside the baked body)
 function DRESS.Nurse(model: Model)
+	recolour(model, { "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg" }, WHITE)
 	local head = model:FindFirstChild("Head")
 	if head then
 		local hs = head.Size
-		addOn(model, "Head", Vector3.new(hs.X * 0.95, hs.Y * 0.28, hs.Z * 0.7), CFrame.new(0, hs.Y * 0.5, hs.Z * 0.05), WHITE, Enum.Material.SmoothPlastic)
-		addOn(model, "Head", Vector3.new(hs.X * 0.97, hs.Y * 0.07, hs.Z * 0.72), CFrame.new(0, hs.Y * 0.45, hs.Z * 0.05), Color3.fromRGB(70, 120, 112), Enum.Material.SmoothPlastic)
-	end
-	local chest = model:FindFirstChild("UpperTorso")
-	if chest then
-		addOn(model, "UpperTorso", Vector3.new(chest.Size.X * 0.82, chest.Size.Y * 0.8, 0.08), CFrame.new(0, -chest.Size.Y * 0.08, -chest.Size.Z * 0.54), WHITE)
+		addOn(model, "Head", Vector3.new(hs.X * 0.8, hs.Y * 0.42, hs.Z * 0.62), CFrame.new(0, hs.Y * 0.68, hs.Z * 0.12) * CFrame.Angles(rad(-14), 0, 0), WHITE, Enum.Material.SmoothPlastic)
+		addOn(model, "Head", Vector3.new(hs.X * 0.82, hs.Y * 0.1, hs.Z * 0.64), CFrame.new(0, hs.Y * 0.52, hs.Z * 0.1) * CFrame.Angles(rad(-14), 0, 0), Color3.fromRGB(70, 120, 112), Enum.Material.SmoothPlastic)
 	end
 	local waist = model:FindFirstChild("LowerTorso")
 	if waist then
-		addOn(model, "LowerTorso", Vector3.new(waist.Size.X * 0.9, waist.Size.Y * 1.9, 0.08), CFrame.new(0, -waist.Size.Y * 0.55, -waist.Size.Z * 0.56), WHITE)
+		addOn(model, "LowerTorso", Vector3.new(waist.Size.X * 1.1, 1.25, waist.Size.Z * 1.2), CFrame.new(0, -0.55, 0), WHITE)
 	end
 end
 
@@ -194,6 +217,7 @@ end
 
 -- a pale hospital gown and a wrist tag
 function DRESS.Sleeper(model: Model)
+	recolour(model, { "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftUpperLeg", "RightUpperLeg" }, GOWN)
 	local chest = model:FindFirstChild("UpperTorso")
 	if chest then
 		addOn(model, "UpperTorso", chest.Size * Vector3.new(1.12, 1.04, 1.16), CFrame.identity, GOWN)

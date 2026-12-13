@@ -746,7 +746,7 @@ RunService.RenderStepped:Connect(function(dt)
 			glaze = Instance.new("Highlight")
 			glaze.FillColor, glaze.OutlineColor = ICE:Lerp(WHITE, 0.25), ICE
 			glaze.DepthMode = Enum.HighlightDepthMode.Occluded
-			glaze.Parent = Fx.highlights -- (never ClientFX: a nil Adornee outlines the parent, Fx.highlights)
+			glaze.Parent = Fx.highlights -- (a nil Adornee outlines the parent: Fx.highlights draws nothing)
 		end
 		glaze.Adornee = model
 		glaze.FillTransparency = 1 - 0.45 * frostK

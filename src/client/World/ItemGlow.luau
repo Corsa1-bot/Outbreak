@@ -87,9 +87,7 @@ local function candidates(): { any }
 	return out
 end
 
--- The pool lives in Fx.highlights (Highlights only): a Highlight whose Adornee is nil (its item picked up / despawned:
--- Roblox clears Adornee itself) outlines its PARENT. Parented to Fx.folder (ClientFX) it lit the whole Blackwell
--- backdrop through the walls, a giant pale "bone structure" of the building (user 2026-12-13, after round 10).
+-- The pool lives in Fx.highlights: a Highlight with no Adornee outlines its parent if that is a Model (Fx.lua).
 
 local function newHighlight(): Highlight
 	local h = Instance.new("Highlight")

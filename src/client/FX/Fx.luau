@@ -10,9 +10,9 @@ folder.Name = "ClientFX"
 folder.Parent = workspace
 Fx.folder = folder
 
--- Highlights go HERE, never in ClientFX: a Highlight whose Adornee turns nil (its model destroyed: Roblox clears it)
--- outlines its PARENT, and ClientFX holds the Blackwell backdrop, so it drew a giant pale building through the walls
--- (user 2026-12-13). This folder holds nothing but Highlights, so a stray one outlines nothing.
+-- Every client Highlight goes HERE: one whose Adornee turns nil outlines its PARENT when that is a Model, and
+-- workspace is one (World/LastZombie drew the whole map through the walls as a giant pale building, user 2026-12-13).
+-- A Folder parent draws nothing.
 local highlights = Instance.new("Folder")
 highlights.Name = "ClientHighlights"
 highlights.Parent = workspace

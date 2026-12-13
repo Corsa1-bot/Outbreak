@@ -27,3 +27,14 @@ Files: `tools/vo/raw/` (TTS, gitignored), `tools/vo/out/*.ogg` (processed, commi
 ## Wire
 `Config/Sounds.luau`: `Announce<Key> = { Id = <id>, Volume = 0.5, Group = "UI" }`. `UI/DropPopup` plays
 `Announce<PowerUpId>` after `PickupDing`.
+
+## Tape logs / found recordings (easter eggs, lore)
+- `python tools/vo/tape.py <Key> "<text>" [voice] [rate] [pitch]` (env `VO_DIR` = the approved folder, `MAX_PAUSE`
+  0.45 s). One step: edge-tts + .srt -> slowed tape (0.96) -> pauses capped -> wow/flutter -> 250-3800 band ->
+  saturation -> dropouts -> hiss + 50 Hz hum + crackle tied to the motor, start/stop clunks -> -16 LUFS ogg.
+  It PRINTS the subtitle timings `{ t, "text" }` (clip seconds): paste them into the client's subtitle table.
+- `--hiss` (seamless 4 s loop, use Volume ~0.2, Far 10) and `--static` (1.3 s chewed tape) make the shared beds.
+- Keep a log 10-16 s: edge-tts pads ~1.1 s pauses, so shorter text + rate -2..-6% (Hollis = EricNeural -2% -3Hz,
+  Warden = ChristopherNeural -6% -8Hz). Lore is our own; never a real person's name or a game's quotes.
+- Wire: `Config/Sounds` `Tape<Key> = { Id, Volume = 1, Near = 10, Far = 55, Length = <s> }` (Length = the server's
+  busy time). Example: Blackwell egg (maps/Blackwell/EASTER_EGG.md, World/WardenEgg subtitles).

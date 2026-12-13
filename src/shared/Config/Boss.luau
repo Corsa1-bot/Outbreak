@@ -116,10 +116,20 @@ Boss.Kinds = {
 		-- turning toward her target by only TurnRate deg/s; every Pulse s the scream re-stuns whoever is still in Range
 		-- (Damage lands once, at the blast)
 		Howl = { On = true, Every = 11, EnragedEvery = 8, Max = 26, Release = 0.75, Range = 30, Damage = 22, Slow = 0.45, Time = 2.6,
-			StunDelay = 0.25, StunPower = 0.45, Hold = 5, TurnRate = 8, Pulse = 1 },
+			StunDelay = 0.25, StunPower = 0.45, Hold = 5, TurnRate = 8, Pulse = 1,
+			-- Lead (scream v2, user 2026-12-13 "scream needs work"): 0.9 s more in-breath (lights dim + suck in, air pulled
+			-- toward her, FOV draws in) so the blast has a build-up to release
+			Lead = 0.9 },
 		Slam = { Every = 10, EnragedEvery = 7 },
 	},
 }
+
+-- Map 2 (Blackwell) bosses (Config/BossBlackwell): their kinds join Kinds, their order is picked on that map
+local Blackwell = require(script.Parent.BossBlackwell)
+for name, kind in Blackwell.Kinds do
+	Boss.Kinds[name] = kind
+end
+Boss.MapOrder = { Blackwell = Blackwell.Order }
 
 local function merge(base, over)
 	local out = {}
@@ -137,9 +147,18 @@ function Boss.kind(name: string)
 	return merge(Boss, Boss.Kinds[name] or {})
 end
 
--- the kinds a round's boss fight brings, in order (the next one comes when the one before falls)
-function Boss.lineup(tier: number): { string }
-	local pick = Boss.Order[math.min(tier, #Boss.Order)]
+-- the map being played (Level1 attr Map: "Blackwell"; nil = Last Stop). Server and clients read the same attr.
+function Boss.map(): string?
+	local map = workspace:FindFirstChild("Map")
+	local level = map and map:FindFirstChild("Level1")
+	return level and level:GetAttribute("Map") or nil
+end
+
+-- the kinds a round's boss fight brings, in order (the next one comes when the one before falls). Each map has its own
+-- order (MapOrder; Last Stop = Order)
+function Boss.lineup(tier: number, map: string?): { string }
+	local order = Boss.MapOrder[map or Boss.map() or ""] or Boss.Order
+	local pick = order[math.min(tier, #order)]
 	return type(pick) == "table" and pick or { pick }
 end
 

@@ -633,6 +633,37 @@ return {
 		AdsSpeed = 0.9,
 		Fire = "GaleFire",
 	},
+	-- THE LULLABY (Map 2 easter egg, Services/WardenEgg: the Warden's secret room, one per match). Dr Hollis's
+	-- tranquilliser cannon: a pressurised sedative dart that bursts into a gas cloud. Zombies in the burst or the
+	-- lingering cloud drop asleep (Services/Sedate: StunnedUntil + SleepUntil, take Sleep.Brittle x damage), then get
+	-- up; bosses only slow (Drowsy). Never in the box (not in Config/Box). Thumper-layout break-action (its reload).
+	Lullaby = {
+		Name = "Lullaby",
+		Wonder = true,
+		BreakAction = true,
+		Projectile = { Speed = 150, Arm = 0, Gravity = 16 },
+		Damage = 150, -- the dart itself: a tranquilliser, the sleep is the weapon (lead 2026-12-13)
+		Splash = { Radius = 6, Damage = 120, Edge = 0.5 }, -- a light pop: sleepers survive it (then x Brittle)
+		Sedate = { Radius = 12, Cloud = 5, Sleep = 6, Brittle = 1.5, BossSlow = 0.55, BossTime = 4, Tick = 0.25 },
+		HeadMult = 1,
+		Mag = 1,
+		Reserve = 16,
+		Rate = 1,
+		Reload = 2.4,
+		ReloadEmpty = 2.4,
+		Range = 320,
+		Spread = 0.4,
+		AdsSpread = 0.4,
+		MoveSpread = 1,
+		ShotSpread = 0,
+		MaxSpread = 2,
+		BloomRecovery = 5,
+		Kick = 3.5,
+		Climb = 1,
+		MoveMult = 0.95,
+		AdsSpeed = 0.9,
+		Fire = "LullabyFire",
+	},
 	Knife = {
 		Slot = 3,
 		KnifeSlot = true,

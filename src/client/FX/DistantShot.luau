@@ -37,7 +37,7 @@ local OF = {
 	MG = "lmg", Hammer = "lmg",
 	Shotgun = "shotgun", Coachgun = "shotgun", Mauler = "shotgun",
 	Longbow = "sniper",
-	Thumper = "explosive", Quarrel = "explosive", Nova = "explosive",
+	Thumper = "explosive", Quarrel = "explosive", Nova = "explosive", Lullaby = "explosive",
 }
 
 local function smooth(a: number, b: number, x: number): number

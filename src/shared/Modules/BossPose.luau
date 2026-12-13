@@ -282,6 +282,11 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?, turnOf: ((Base
 		ctx.roof = blend(ctx.roof or 0, model:GetAttribute("Roof") or 0, dt, 4)
 		local anim = model:GetAttribute("Anim") or "Move"
 		local t = workspace:GetServerTimeNow() - (model:GetAttribute("AnimAt") or 0)
+		local lead = anim == "Howl" and (model:GetAttribute("HowlLead") or 0) or 0
+		if lead > 0 then
+			-- a longer drawn-in breath (Config Howl.Lead): the rear-back (0 -> 0.55) is stretched over 0.55 + lead s
+			t = t < 0.55 + lead and 0.55 * t / (0.55 + lead) or t - lead
+		end
 		ctx.shake = anim == "Roar" and (t > 0.35 and t < 1.9 and 1 or 0) or anim == "Howl" and (t > 0.72 and t < 1.45 and 1 or 0) or 0.25 * ctx.rage
 		local hold = anim == "Howl" and (model:GetAttribute("HowlHold") or 0) or 0
 		if hold > 0 then

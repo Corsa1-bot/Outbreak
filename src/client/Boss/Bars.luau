@@ -122,8 +122,8 @@ local rage = new("TextLabel", {
 	Parent = top,
 })
 local topBar = bar(new("Frame", { Position = UDim2.fromOffset(0, 66), Size = UDim2.fromOffset(WIDTH, BAR_H), BackgroundTransparency = 1, Parent = top }), WIDTH, BAR_H, SEGMENTS, 2)
--- the enrage line on the bar
-new("Frame", {
+-- the enrage line on the bar (Map 2's Warden: phase marks instead, Config Marks)
+local notch = new("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(Config.EnrageAt, 0, 0, 60),
 	Size = UDim2.fromOffset(3, BAR_H + 12),
@@ -143,6 +143,38 @@ local number = new("TextLabel", {
 	Size = UDim2.fromOffset(200, 20),
 	Parent = top,
 })
+
+local marks = {}
+local function setMarks(cfg)
+	for _, m in marks do
+		m:Destroy()
+	end
+	table.clear(marks)
+	local at = cfg.EnrageAt or Config.EnrageAt
+	notch.Visible = not cfg.Marks and at > 0
+	notch.Position = UDim2.new(math.max(at, 0), 0, 0, 60)
+	for _, x in cfg.Marks or {} do
+		-- a phase mark: a taller dark notch with a red cap, so it reads as "something happens here"
+		local m = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(x, 0, 0, 58),
+			Size = UDim2.fromOffset(4, BAR_H + 16),
+			BackgroundColor3 = Theme.Ink,
+			BorderSizePixel = 0,
+			ZIndex = 4,
+			Parent = top,
+		})
+		new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0),
+			Size = UDim2.fromOffset(10, 5),
+			BackgroundColor3 = Theme.Red,
+			BorderSizePixel = 0,
+			Parent = m,
+		})
+		table.insert(marks, m)
+	end
+end
 
 local Bars = {}
 local current
@@ -189,6 +221,8 @@ function Bars.track(model: Model)
 	title.Text = model:GetAttribute("Title") or Config.Name
 	kicker.Text = "BOSS  ·  ROUND " .. tostring(workspace:GetAttribute("Round") or "")
 	rage.Visible = false
+	rage.Text = "ENRAGED"
+	setMarks(Config.kind(model:GetAttribute("BossKind") or "Behemoth"))
 	top.Visible = true
 	top.Position = UDim2.new(0.5, 0, 0.045, -40)
 	TweenService:Create(top, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Position = UDim2.fromScale(0.5, 0.045) }):Play()
@@ -218,6 +252,19 @@ function Bars.track(model: Model)
 		rage.Visible = model:GetAttribute("Rage") == true
 		rage.Size = UDim2.fromOffset(150, 34)
 		TweenService:Create(rage, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(104, 24) }):Play()
+	end)
+	-- multi-phase bosses (the Warden): the chip names the phase (ALARM, UNCHAINED) and pops on each change
+	model:GetAttributeChangedSignal("PhaseName"):Connect(function()
+		local name = model:GetAttribute("PhaseName")
+		if type(name) ~= "string" or name == "" then
+			return
+		end
+		rage.Text = name
+		rage.Visible = true
+		local w = 24 + 11 * #name
+		rage.Size = UDim2.fromOffset(w * 1.45, 34)
+		TweenService:Create(rage, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(w, 24) }):Play()
+		shake = 1
 	end)
 end
 

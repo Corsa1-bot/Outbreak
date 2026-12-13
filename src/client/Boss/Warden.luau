@@ -1220,7 +1220,7 @@ function Warden.Quake(e)
 	Kit.airRing(at + Vector3.new(0, 1.2, 0), 2, 12, 0.35, Color3.fromRGB(220, 200, 180), 0.6)
 	Kit.chunks(at, 10, 1.1, Color3.fromRGB(86, 80, 72), Enum.Material.Slate)
 	Kit.sparks(at + Vector3.new(0, 0.5, 0), 8, Vector3.yAxis, 30, 0.9)
-	Impacts.cracks(at, 7, 6)
+	Impacts.cracks(at, Vector3.yAxis, 7, Color3.fromRGB(28, 24, 20))
 	local h = Kit.host(CFrame.new(at + Vector3.new(0, 0.4, 0)), 3)
 	local d = dust:Clone()
 	d.Parent = h

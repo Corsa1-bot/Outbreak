@@ -10,21 +10,28 @@
 -- (Behemoth x1, Boulder x1.8 but slow, Swell x0.75, Hollow x0.8); the Warden is the hardest of all.
 local K = {}
 
--- ROUND 5: a brute pushing a gurney. Rams it down corridors (the lane shows where); a wall at the end crumples him into a
--- daze (your opening). Dodge into a side room. Enraged: he backs off the wall and rams once more.
+-- ROUND 5: a brute who THROWS a gurney, then LUNGES after it (user 2026-12-13: no gurney welded on him while he walks).
+-- Dodge the tumbling gurney sideways out of its lane, then get out of the landing ring; he stays low after: your opening.
 K.Orderly = {
 	Module = "Orderly", ModelKey = "OrderlyBoss", Stand = "Boulder",
 	Titles = { "THE ORDERLY" }, HealthMult = 1.3, Scale = 1.1,
 	Light = Color3.fromRGB(255, 196, 120),
 	Step = { Sound = "OrderlyStep", Layer = "BossStepBody", Kick = 1.2, Dust = 3 }, Weather = "none",
-	Music = "BossMusicOrderly", Growl = "OrderlyBreath",
+	Music = "BossMusicOrderly", Growl = "OrderlyBreath", RoarSfx = "OrderlyRoar",
 	Speed = { Walk = 8, Run = 13 }, RunFrom = 22,
-	Charge = { On = false }, -- his ram is the Orderly module's own (corridor lane, gurney, wall crash)
-	-- WindUp: he crouches behind the gurney and the wheels squeal; he tracks you for Commit x WindUp, then the lane is
-	-- fixed. Speed / Time: the run; Turn: deg/s he can still steer. Stagger: run down = crawling pace + extra damage.
-	Ram = { Every = 7, EnragedEvery = 4.5, First = 3, Min = 14, Max = 75, WindUp = 1.35, Commit = 0.55, Speed = 40, Time = 2.4,
-		Turn = 20, Damage = 55, Width = 4.6, Stun = 2.6, Rebound = 0.9,
-		Stagger = { Time = 2.4, Slow = 0.3, DamageMult = 1.4 } },
+	Charge = { On = false }, -- his attack is the Orderly module's own throw + lunge
+	-- THROW: WindUp = grip + drag back + coil (BossPose Throw: the release key is at 1.2, keep them equal). The lane shows
+	-- for the whole wind-up and follows your aim for Commit x WindUp (0.72 s), then it is fixed. Dodge budget: from the lock
+	-- to the gurney reaching you 20 studs out = 0.48 s + 20 / Speed (0.38 s) = ~0.86 s; stepping out of the 4.6 lane
+	-- (2.3 + your 1 + 1 margin) at walk 16 takes ~0.27 s. Speed / Length: the tumble (studs/s, studs to a wall at most);
+	-- Spin: end over end (deg/s). Damage + Stagger: hit = thrown aside, slowed, taking more damage for a moment.
+	-- Lunge: straight after the throw (Delay), Crouch (the landing ring shows), a leap of Air s onto where you are
+	-- (BossPose Lunge lands at Crouch + Air = 1.05), Radius ring, Damage at the centre (35% at the edge), Recover = how long
+	-- he stays low and winded after landing (the opening).
+	Throw = { Every = 9, EnragedEvery = 6, First = 4, Min = 12, Max = 70, WindUp = 1.2, Commit = 0.6, Speed = 52, Length = 70,
+		Spin = 620, Width = 4.6, Damage = 50, Stagger = { Time = 2.0, Slow = 0.35, DamageMult = 1.3 },
+		Lunge = { Delay = 0.3, Crouch = 0.45, Air = 0.6, Apex = 6, Radius = 10, Damage = 45, Recover = 1.2,
+			Stagger = { Time = 1.4, Slow = 0.4, DamageMult = 1.2 } } },
 	Slam = { Every = 10, EnragedEvery = 7 },
 	Smash = { Damage = 75 },
 }

@@ -978,7 +978,7 @@ function Boss.spawn(opts)
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	local root = model:FindFirstChild("HumanoidRootPart")
 	setup(model, opts.tier, opts.players, opts.cfg, kind)
-	model:PivotTo(opts.at(hum.HipHeight + root.Size.Y / 2))
+	model:PivotTo(opts.at(hum.HipHeight + root.Size.Y / 2, model))
 	play(model, "Move")
 	model.Parent = workspace.Zombies
 	root:SetNetworkOwner(nil)

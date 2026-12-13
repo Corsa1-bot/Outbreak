@@ -70,6 +70,6 @@ Screenshot one part on 2 guns (side + first person) for the user's OK BEFORE bui
 - Page helpers: a local CORS server (`python -I tools/design/cors_server.py <up> <pull>`, port 8765: GET /<file>, POST /save/<file>) works from the
   claude.ai page in the built-in browser: fetch briefs from it into the prompt (`document.execCommand('insertText')`),
   POST kits back, and a 20 s status reporter (kit files + chat tail + idle) so a background waiter (`tools/design/design_wait.py <pull>/status.json`) wakes you.
-- Convert: `node tools/design/kit_to_parts.mjs assets/design/Map2Bosses/asylum-*-kit.js > src/server/Build/AsylumKit.luau`.
+- Convert: `sh tools/design/asylum_kit.sh` (all Map 2 kits -> src/server/Build/AsylumKit.luau; tools/design needs `npm ci` once per worktree).
 - Check (one capture per model): in Edit, clone the Build folder, `require(clone.BuildModels).preview("<Name>", cf)`,
   capture front + 3/4, destroy the model.

@@ -10,6 +10,14 @@ folder.Name = "ClientFX"
 folder.Parent = workspace
 Fx.folder = folder
 
+-- Highlights go HERE, never in ClientFX: a Highlight whose Adornee turns nil (its model destroyed: Roblox clears it)
+-- outlines its PARENT, and ClientFX holds the Blackwell backdrop, so it drew a giant pale building through the walls
+-- (user 2026-12-13). This folder holds nothing but Highlights, so a stray one outlines nothing.
+local highlights = Instance.new("Folder")
+highlights.Name = "ClientHighlights"
+highlights.Parent = workspace
+Fx.highlights = highlights
+
 local host = Instance.new("Part")
 host.Name = "Host"
 host.Anchored = true

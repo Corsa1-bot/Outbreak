@@ -176,7 +176,10 @@ Net.on("Boss", function(e)
 	if type(e) ~= "table" then
 		return
 	end
-	local modName, fn = type(e.kind) == "string" and e.kind:match("^(%a+)%.(%a+)$")
+	local modName, fn
+	if type(e.kind) == "string" then
+		modName, fn = e.kind:match("^(%a+)%.(%a+)$") -- (not `x and s:match()`: `and` keeps only the first value)
+	end
 	if modName then
 		local mod = kindModule(modName)
 		if mod and type(mod[fn]) == "function" then

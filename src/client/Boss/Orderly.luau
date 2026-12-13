@@ -456,8 +456,11 @@ end
 
 -- his walk: the gurney rattles along, louder with his speed
 function Orderly.track(model: Model)
-	local g = model:WaitForChild("Gurney", 5)
-	local part = g and gurneyPart(model)
+	local t0 = os.clock()
+	while not model:FindFirstChild("Gurney", true) and os.clock() - t0 < 5 and model.Parent do
+		task.wait(0.2) -- (his own model may carry it deeper than a direct child)
+	end
+	local part = gurneyPart(model)
 	if not part then
 		return
 	end

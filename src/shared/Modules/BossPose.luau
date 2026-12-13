@@ -173,53 +173,50 @@ local HOWL = {
 -- spine twisted away (2.45), whips it over the top (2.6) and lets go in front of him (2.75 = THROW_RELEASE = Config
 -- Orderly.Throw.WindUp), then the follow-through carries his weight onto the front foot. His hands stay ON the push-bar
 -- the whole way: the arms are solved onto its handles each frame (armIK below), the keys only place the gurney.
--- Gurney = { rx, ry, rz, x, y, z } of its box centre in his ROOT's space (-z ahead, y 0 = root height, floor ~ -5.7);
--- grip() places it by where the push-bar sits instead (GURNEY_BAR = the handles' midpoint in the gurney's own space).
+-- GurneyBar = { rx, ry, rz, x, y, z }: the gurney's turn and where its push-bar (GURNEY_BAR = the handles' midpoint in
+-- its own space) is, in his ROOT's space (-z ahead, y 0 = root height, floor ~ -5.7); get() turns it into the Gurney joint.
+-- Keyed by the bar, the keys ease the HANDS' path and the gurney pivots round them (keyed by its centre it swept
+-- through his head between keys).
 BossPose.ThrowRelease = 2.75
 local GURNEY_BAR = Vector3.new(0, 2.115, 3.841) -- (OrderlyBoss.Gurney attachments GurneyHandleL/R at x -1.75 / +1.75)
 local GURNEY_HALF = 1.75
-local function grip(rx, ry, x, y, z)
-	local r = CFrame.Angles(rad(rx), rad(ry), 0)
-	local c = Vector3.new(x, y, z) - r * GURNEY_BAR
-	return { rx, ry, 0, c.X, c.Y, c.Z }
-end
 local function legs(p, l, r) -- l / r = { hip, knee, ankle } (the throw steps onto the left foot)
 	p.LeftHip, p.LeftKnee, p.LeftAnkle = { l[1], 0, -3 }, { l[2], 0, 0 }, { l[3] or 0, 0, 0 }
 	p.RightHip, p.RightKnee, p.RightAnkle = { r[1], 0, 3 }, { r[2], 0, 0 }, { r[3] or 0, 0, 0 }
 	return p
 end
 local THROW = {
-	{ 0, { Gurney = { 0, 0, 0, 0, -3.4, -6.2 } } },
+	{ 0, { GurneyBar = { 0, 0, 0, 0, -1.285, -2.359 } } }, -- (= the Gurney centre 0, -3.4, -6.2 the server puts it at)
 	-- grip: bent at the hips, knees giving, head up at you
-	{ 0.45, legs({ Waist = { -50, 0, 0 }, Neck = { 34, 0, 0 }, Root = { 0, 0, 0, 0, -1.4, 0.3 },
-		Gurney = { 0, 0, 0, 0, -3.4, -6.2 } }, { 42, -62, 18 }, { 42, -62, 18 }) },
+	{ 0.45, legs({ Waist = { -50, 0, 0 }, Neck = { 34, 0, 0 }, Root = { 0, 0, 0, 0, -0.8, 0.3 },
+		GurneyBar = { 0, 0, 0, 0, -1.285, -2.359 } }, { 42, -62, 18 }, { 42, -62, 18 }) },
 	-- squat: hips low and back, back flat, the bar comes off the floor
-	{ 0.95, legs({ Waist = { -30, 0, 0 }, Neck = { 28, 0, 0 }, Root = { 0, 0, 0, 0, -2.5, 0.6 },
-		Gurney = grip(-6, 0, 0, -0.6, -2.5) }, { 80, -118, 36 }, { 80, -118, 36 }) },
+	{ 0.95, legs({ Waist = { -30, 0, 0 }, Neck = { 28, 0, 0 }, Root = { 0, 0, 0, 0, -2.35, 0.6 },
+		GurneyBar = { -6, 0, 0, 0, -0.6, -2.5 } }, { 80, -118, 36 }, { 80, -118, 36 }) },
 	-- lift: drives up, the gurney stood on end against his chest
-	{ 1.45, legs({ Waist = { 4, 0, 0 }, Neck = { 8, 0, 0 }, Root = { 0, 0, 0, 0, -0.4, 0.1 },
-		Gurney = grip(80, 0, 0, 1.6, -3.8) }, { 14, -20, 4 }, { 14, -20, 4 }) },
+	{ 1.45, legs({ Waist = { 4, 0, 0 }, Neck = { 8, 0, 0 }, Root = { 0, 0, 0, 0, -0.15, 0.1 },
+		GurneyBar = { 80, 0, 0, 0, 1.6, -3.8 } }, { 14, -20, 4 }, { 14, -20, 4 }) },
 	-- press: up past his face, leaning back under it
 	{ 1.75, legs({ Waist = { 10, 0, 0 }, Neck = { -4, 0, 0 }, Root = { 0, 0, 0, 0, -0.1, 0.2 },
-		Gurney = grip(120, 0, 0, 5.6, -3.6) }, { 10, -12, 2 }, { 10, -12, 2 }) },
+		GurneyBar = { 120, 0, 0, 0, 5.6, -3.6 } }, { 10, -12, 2 }, { 10, -12, 2 }) },
 	-- top: overhead, the far end over his back
-	{ 2.0, legs({ Waist = { 14, 0, 0 }, Neck = { 6, 0, 0 }, Root = { 0, 0, 0, 0, 0.1, 0.2 },
-		Gurney = grip(150, 0, 0, 8.4, 0.4) }, { 22, -20, 0 }, { 2, -8, 0 }) },
+	{ 2.0, legs({ Waist = { 14, 0, 0 }, Neck = { 6, 0, 0 }, Root = { 0, 0, 0, 0, 0, 0.2 },
+		GurneyBar = { 150, 0, 0, 0, 8.4, 0.4 } }, { 22, -20, 0 }, { 2, -8, 0 }) },
 	-- the beat at the top (it sags him a little)
-	{ 2.2, legs({ Waist = { 16, 4, 0 }, Neck = { 4, -2, 0 }, Root = { 0, 0, 0, 0, -0.2, 0.3 },
-		Gurney = grip(155, 4, 0.2, 8.1, 0.7) }, { 24, -26, 2 }, { 4, -14, 0 }) },
+	{ 2.2, legs({ Waist = { 16, 4, 0 }, Neck = { 4, -2, 0 }, Root = { 0, 0, 0, 0, -0.05, 0.3 },
+		GurneyBar = { 155, 4, 0, 0.2, 8.1, 0.7 } }, { 24, -26, 2 }, { 4, -14, 0 }) },
 	-- coil: hips and spine wound back to his right, the gurney tipped down behind him
-	{ 2.45, legs({ Waist = { 22, 24, 0 }, Neck = { -2, -20, 0 }, Root = { 0, 16, 0, 0, -0.4, 0.6 },
-		Gurney = grip(168, 16, 0.8, 7.8, 1.4) }, { 30, -30, 4 }, { -4, -22, 0 }) },
+	{ 2.45, legs({ Waist = { 22, 24, 0 }, Neck = { -2, -20, 0 }, Root = { 0, 16, 0, 0, -0.15, 0.6 },
+		GurneyBar = { 168, 16, 0, 0.8, 7.8, 1.4 } }, { 30, -30, 4 }, { -4, -22, 0 }) },
 	-- whip: over the top, the body unwinding into it
-	{ 2.6, legs({ Waist = { -6, -4, 0 }, Neck = { 14, 2, 0 }, Root = { 0, 2, 0, 0, -0.5, -0.2 },
-		Gurney = grip(80, 4, 0.2, 8.2, -3.2) }, { 40, -44, 6 }, { -10, -18, 0 }) },
-	-- release: it leaves his hands in front of him, low
-	{ 2.75, pair(pair(legs({ Waist = { -38, -26, 0 }, Neck = { 26, 18, 0 }, Root = { 0, -14, 0, 0, -1.0, -1.0 },
-		Gurney = grip(-25, -10, -0.6, 3.2, -5.8) }, { 48, -55, 10 }, { -14, -16, 0 }), "Shoulder", 88, 0, -12), "Elbow", 8, 0, 0) },
+	{ 2.6, legs({ Waist = { -6, -4, 0 }, Neck = { 14, 2, 0 }, Root = { 0, 2, 0, 0, -0.3, -0.2 },
+		GurneyBar = { 80, 4, 0, 0.2, 8.2, -3.2 } }, { 40, -56, 10 }, { -10, -18, 0 }) },
+	-- release: it leaves his hands out in front of him, nose down
+	{ 2.75, pair(pair(legs({ Waist = { -30, -26, 0 }, Neck = { 22, 18, 0 }, Root = { 0, -14, 0, 0, -1.0, -1.0 },
+		GurneyBar = { -25, -10, 0, -0.6, 3.0, -7.2 } }, { 48, -55, 10 }, { -14, -48, 22 }), "Shoulder", 88, 0, -12), "Elbow", 8, 0, 0) },
 	-- follow-through: his weight carried onto the front foot, arms flung after it
-	{ 3.1, pair(pair(legs({ Waist = { -50, -32, 0 }, Neck = { 32, 22, 0 }, Root = { 0, -18, 0, 0, -1.4, -1.4 },
-		Gurney = grip(-25, -10, -0.6, 3.2, -5.8) }, { 52, -62, 12 }, { -18, -12, 0 }), "Shoulder", 72, 0, -14), "Elbow", 14, 0, 0) },
+	{ 3.1, pair(pair(legs({ Waist = { -50, -32, 0 }, Neck = { 32, 22, 0 }, Root = { 0, -18, 0, 0, -1.15, -1.4 },
+		GurneyBar = { -25, -10, 0, -0.6, 3.0, -7.2 } }, { 52, -62, 12 }, { -18, -60, 26 }), "Shoulder", 72, 0, -14), "Elbow", 14, 0, 0) },
 	{ 3.6, REST },
 }
 -- the arms on the push-bar while the Throw clip runs (solved after the keys, fading out over IK_FADE after the release).
@@ -352,6 +349,11 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 	if shake > 0 then
 		local n = t * 37
 		add(p, { Waist = { sin(n) * 2.5, cos(n * 1.3) * 2.5, 0 }, Neck = { cos(n * 0.9) * 4, sin(n * 1.1) * 4, 0 } }, shake)
+	end
+	local gb = p.GurneyBar
+	if gb then
+		local c = Vector3.new(gb[4], gb[5], gb[6]) - CFrame.Angles(rad(gb[1]), rad(gb[2]), rad(gb[3])) * GURNEY_BAR
+		p.Gurney, p.GurneyBar = { gb[1], gb[2], gb[3], c.X, c.Y, c.Z }, nil
 	end
 	local out = {}
 	for _, j in JOINTS do

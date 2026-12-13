@@ -128,7 +128,7 @@ K.Warden = {
 	-- Between the lines: two lines are d sin(Fan) = 0.34 d apart, clear of both (Width / 2 + 1 = 2.6 each side) past d ~16
 	-- studs from the impact (~23 from him); closer in, jump.
 	Quake = { Every = 8, First = 1.5, Min = 0, Max = 60, WindUp = 2.4, Commit = 0.67, Lines = 3, Fan = 20, Reach = 7.2,
-		Length = 56, Speed = 26, Width = 3.2, Band = 1.5, Clear = 0.8, Grace = 0.35, Crush = 4.5, Damage = 40, Launch = 28 },
+		Length = 56, Speed = 26, Width = 3.2, Band = 1.5, Clear = 0.8, Grace = 0.4, Crush = 4.5, Damage = 40, Launch = 28 },
 	Slam = { Every = 7, EnragedEvery = 3.4, Damage = 50 },
 	Smash = { Damage = 85, Cooldown = 1.4 },
 }

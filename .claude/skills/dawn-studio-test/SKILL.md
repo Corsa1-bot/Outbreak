@@ -39,6 +39,9 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   + the REAL win (results ESCAPED, lobby). Preview the door only: `cutscene` (the match goes on; `reset` puts the door
   back). Jig capture: the bench is at x -61 z -25.5 (workshop west wall), Lure point 1.1 in front. R20 retry: `DevRound
   = 20`, then Health 0 on every player: the round restarts (log "it restarts"), unless workspace `Hardcore` = true.
+  Captures: bind a client RenderStep at 3000 that sets a Scriptable camera from `_G` (the game camera re-asserts
+  otherwise; unbind it before the cutscene, which binds at 2000). The 2026-12-13 run's numbers: lure pulls walkers onto
+  the jig (2 clawing = JAMMED nonstop, progress held), cleared = +1/45 per s; win -> GameOver at +16.6 s, MatchWon true.
 - Shop gifts solo: in Edit set workspace `DevMockSave` + `DevAsPlayer` (a plain player: admins own everything, no SALE shows)
   + `DevGiftSelf` (the picker lists you); a GIFT then runs the real `Receipts.process` path (console `[Market] dev gift
   receipt ... PurchaseGranted`). Free reward again: server `player:SetAttribute("FreeDay", 0)`. Clear all three after.

@@ -228,6 +228,9 @@ function HeadDoctor.new(ctx)
 		for p in doses do
 			if p.Parent then
 				p:SetAttribute("SedateDose", nil)
+				if p:GetAttribute("StunTint") == "Sedate" then
+					p:SetAttribute("StunTint", nil) -- (a later stun from anything else must not read as a dose)
+				end
 			end
 		end
 	end

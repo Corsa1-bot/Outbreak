@@ -315,7 +315,7 @@ local function beacon(from: Vector3): (Model?, Vector3?, Vector3?)
 	local beams = {}
 	for _, side in { 1, -1 } do
 		local a1 = Instance.new("Attachment")
-		a1.Position = Vector3.new(0, side * 26, 0)
+		a1.Position = Vector3.new(0, side * 26, -10) -- (angled out into the room, not raking the wall)
 		a1.Parent = spin
 		local b = Instance.new("Beam")
 		b.Attachment0, b.Attachment1 = a0, a1
@@ -356,8 +356,7 @@ local function startAlarm(from: Vector3)
 			end
 		end)
 	end
-	Kit.sound("WardenKlaxon", at or from, 400, 30)
-	task.delay(2.8, Kit.sound, "WardenKlaxon", at or from, 400, 30)
+	Kit.sound("WardenKlaxon", at or from, 400, 30) -- (one blast; each wave adds one: review V10)
 end
 
 local function stopAlarm()

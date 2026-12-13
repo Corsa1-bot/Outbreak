@@ -120,3 +120,4 @@
 - 2026-12-13 bw-pathing (lead): Box-fidelity merged column sets were invisible blocks (hall round the lift, theatre pit, chapel nave) -> posts + precise rule + sweep boxfill, map.md lesson, A10.
 - 2026-12-13 lead overnight: a merge/abort in Outbreak-studio while Rojo served it put conflict markers into Studio's Boss.luau (no match could start); only the lock holder syncs, never hand-merge there; grep markers before every merge (dawn-lead-overnight 2, 5).
 - 2026-12-13 user: "gunsmith icon isnt visible above the bench" (Blackwell: 15 m + 2-round limits from Last Stop hid it) -> marker always until used; lessons/ui.md, review/ui.md F14.
+- 2026-12-13 user (Blackwell): fuses/syringes/defibs/files/tapes hard to see, syringes in weird places, no drops, the Sub-Level B wheel said nothing -> World/ItemGlow, Pickups.topSpot + rare drops, seal wheel + vault door prompts; lessons zombies.md + ui.md, review ui F15, map A11.

@@ -28,7 +28,8 @@ First: `vault/lessons.md` (core) + the Zombies row (lessons/zombies.md + code.md
 - An attack it does mid-chase: return `{ tick = fn(now, target, dist, reach, state) -> acted }` from prepare; Brain runs
   it in its if-chain after the unstick branches. Copy the boss charge pattern: `move.go(root.Position); move.stop()` to
   hand turning back to the Humanoid, then `hum:Move(dir)` per Heartbeat, restore WalkSpeed, `move.reset()`.
-- Deaths: `Kinds.onDeath` -> `Kinds.died` callbacks (Services/Pickups drops a nurse's syringe).
+- Deaths: `Kinds.onDeath` -> `Kinds.died` callbacks for EVERY Blackwell death (Services/Pickups: a nurse's syringe, the
+  rare item drops); a callback skips attrs `Boss` / `Summoned` itself.
 - Shoving a player: player attrs `KnockVec / KnockTime / KnockAt` (Kinds.knock); the client drives the root.
 - Round mix rules live in `Services/Zombies.pickType`; placed counts at round start in `runRound`.
 
@@ -40,8 +41,20 @@ First: `vault/lessons.md` (core) + the Zombies row (lessons/zombies.md + code.md
 ## 4. Dev hooks (Studio, every new type / item needs one)
 - Spawn by name: `workspace:SetAttribute("DevSpawn", "<Kind>")` (its own entrance: vent, bed) or the admin menu's
   WHERE I LOOK (awake at that point). Boss scripts: `Zombies.spawnKind("<Kind>", at?, face?)` (counted in the round).
-- Map 2: `DevWake = true` (every Sleeper), `DevItem = "syringe" | "defib" | "file:<n>" | "files" | "spawn" | "drop"`,
+- Map 2: `DevWake = true` (every Sleeper), `DevItem = "syringe" | "defib" | "file:<n>" | "files" | "spawn" | "drop" |
+  "loot:syringe|defib|file" | "spots"`, `DevSeal = "open" | "reset"`, `DevKey = "blade" ... | "take"`,
   `DevLightsOut = "on" | "off" | "next"`; workspace `DevAI = true` shows mover state.
+
+## 4b. Map items (pickups, kill drops, outlines, locked gates)
+- An item on a prop: add the prop's name pattern to its `Config/Asylum` Props list; `Pickups.topSpot` keeps only a free,
+  flat, visible top 2-4.3 up in a zone (never cabinet tops, beds, a recorder's desk half). Check with DevItem "spots"
+  (prints every spot; DevItemResult), then ONE capture of one laid item.
+- A kill drop: a `Config/Asylum.Drops` entry (Chance, FromRound, PerRound, Alive, Life) + a branch in `Pickups.lootDrop`;
+  drop models carry attr `Dropped`. Force one: DevItem "loot:<kind>" (chance skipped, caps kept).
+- Outline: a new findable item goes into `World/ItemGlow.candidates` + `STYLE` (one pooled Highlight set, nearest 6
+  within 60 studs, Occluded; never one Highlight per item: Roblox draws ~31). Stop it once found (file read, tape played).
+- A locked thing that looks usable (wheel, vault door) gets a Custom prompt with attr Kind + Label = what it needs and
+  ObjectText = how to get it; client World/Progress answers E with a rattle + toast. Check: the prompt text in Play.
 
 ## 5. Test (big work: numbers + one capture per type, then one reviewer pass)
 - Join Blackwell solo, `DevGod`, `NoSpawns` on, spawn the type near you, log its numbers (heals, charge hits, wake

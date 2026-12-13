@@ -247,8 +247,9 @@ function M.vaultTrench(root: Instance): string
 						if off:Dot(VAULT_FRONT) <= 0 then
 							return "trench already at the back"
 						end
-						-- long axis of the part along the machine's front axis; plinth top edge at hook - FRONT * 5
-						local long = 3.4
+						-- long axis along the machine's front axis: from the plinth's top edge (hook - FRONT * 5) to the
+						-- machine's back (its low parts start 2.0 behind the hook, measured in Play 2026-12-13)
+						local long = 3.0
 						local centre = VAULT_HOOK - VAULT_FRONT * (5 - long / 2)
 						local across = off - VAULT_FRONT * off:Dot(VAULT_FRONT)
 						local pos = Vector3.new(centre.X, p.Position.Y, centre.Z) + Vector3.new(across.X, 0, across.Z)

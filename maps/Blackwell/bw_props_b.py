@@ -425,9 +425,9 @@ def vault_plinth(T=14.0):
         for (cx, cz, ww, dd) in ((0, -w / 2, w, .15), (0, w / 2, w, .15), (-w / 2, 0, .15, w), (w / 2, 0, .15, w)): bx(P, (ww + .1, .08, dd + .1), (cx, y - .02, cz), BRASS(.5), 0)
     for k in range(int(T / 2)): P.add(quad(2, 2, 'y', 1.006, -T / 2 + 1 + k * 2, 0), TILE(.68)) if k % 2 else None
     # cable trench grate from the plinth edge to the machine's BACK (local -z = world -x at yaw 90; the machine stands
-    # z -1.55..+5.55 from the centre, front +z). It ran under the front floor plate at the same top height = z-fight
+    # z -2.0..+5.95 from the centre, front +z). It ran under the front floor plate at the same top height = z-fight
     # (user 2026-12-13 "part glitch"); Build/BlackwellPropFixes moves it in the place until the next kit export
-    bx(P, (1.2, .06, T * .34), (0, 1.02, -T * .33), IRON(.25))
+    bx(P, (1.2, .06, T * .3), (0, 1.02, -T * .35), IRON(.25))
     return P
 
 

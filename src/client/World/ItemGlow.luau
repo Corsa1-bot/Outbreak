@@ -1,8 +1,9 @@
 -- Map 2 (Blackwell) item outlines (user 2026-12-13: "fuse ... highlighted so player can see it in the rooms",
 -- "syringes ... needs highlight", files + tapes until discovered). One pool of POOL Highlights (Roblox draws ~31 at once
 -- and ElementStatus / LastZombie / VaultCell use some) moved onto the nearest RANGE studs of lying items, every SCAN s.
--- Outline-led in each item's own colour with a faint fill and a slow breath, depth Occluded (seen in the room, never
--- through walls), fading out with distance.
+-- Outline-led in each item's own colour with a faint fill and a slow breath, fading out with distance. Depth Occluded
+-- (never through walls) except within XRAY studs, where it shows through what's in the way: a fuse lying under a
+-- workbench was invisible Occluded even 13 studs off (Studio 2026-12-13, FuseSpot_1).
 --   Fuses: Level1.Fuses (Services/Progress). Syringes, defibs, Patient Files: Level1.Pickups (Services/Pickups); a
 --     file only while it isn't in this player's collection (player attr FilesFound "1,4,7": saved, so a read file
 --     stays plain in every later match). Tapes: the WardenSecret recorders until one has been pressed this match (attr
@@ -20,6 +21,7 @@ local RANGE = 60 -- studs from the camera
 local FADE_FROM = 36 -- outline starts fading here, gone at RANGE
 local SCAN = 0.25
 local BREATH = 2.6 -- s per pulse
+local XRAY = 16 -- closer than this the outline shows through furniture (and a thin wall: fine, it's that close)
 
 -- outline colour per item (a lighter tint of the item, so the line reads on dark wood and tile)
 local STYLE = {
@@ -151,6 +153,10 @@ local function draw()
 			local far = math.clamp((d - FADE_FROM) / (RANGE - FADE_FROM), 0, 1)
 			h.OutlineTransparency = 0.12 + 0.3 * breath + 0.55 * far
 			h.FillTransparency = 0.8 + 0.1 * (1 - breath) + 0.1 * far
+			local mode = if d < XRAY then Enum.HighlightDepthMode.AlwaysOnTop else Enum.HighlightDepthMode.Occluded
+			if h.DepthMode ~= mode then
+				h.DepthMode = mode
+			end
 		end
 	end
 end

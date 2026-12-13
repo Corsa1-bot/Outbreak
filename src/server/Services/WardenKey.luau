@@ -498,6 +498,12 @@ local function setupDoor()
 		warn("[WardenKey] no VaultDoor in the map: the door has no prompt")
 		return
 	end
+	-- at chest height on the door's face (the door's middle stands ~11 over the Sub-Level B floor: out of reach)
+	local cf, size = (door :: Model):GetBoundingBox()
+	local spot = Instance.new("Attachment")
+	spot.Name = "VaultPromptSpot"
+	spot.Parent = host
+	spot.WorldPosition = Vector3.new(host.Position.X, cf.Y - size.Y / 2 + 4.5, host.Position.Z)
 	local pr = Instance.new("ProximityPrompt")
 	pr.Name = "VaultPrompt"
 	pr.Style = Enum.ProximityPromptStyle.Custom
@@ -506,7 +512,7 @@ local function setupDoor()
 	pr.RequiresLineOfSight = false
 	pr.KeyboardKeyCode = Enum.KeyCode.E
 	pr:SetAttribute("Kind", "VaultDoor")
-	pr.Parent = host
+	pr.Parent = spot
 	doorPrompt = pr
 	refreshDoor()
 end

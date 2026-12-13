@@ -583,9 +583,10 @@ function Warden.new(ctx)
 				Survivors.hurt(p, Q.Damage * ctx.hit, origin, nil, "boss")
 			end
 		end
-		-- the cracks running out: each line's front is a hit band, Width wide; feet over Clear (a jump) let it pass under
+		-- the cracks running out: each line's front checks a player once, the moment it reaches them (Band thick, Width
+		-- wide + their 1 stud): feet over Clear then (in a jump) = it passes under, else Damage + thrown up
 		task.spawn(function()
-			local struck, dodged = {}, {}
+			local checked = {}
 			local longest = 0
 			for _, l in lines do
 				longest = math.max(longest, l.length)
@@ -595,22 +596,24 @@ function Warden.new(ctx)
 				local front = (os.clock() - t0) * Q.Speed
 				for _, p in Survivors.list() do
 					local hm, r = Survivors.standing(p)
-					if r and not struck[p] then
+					checked[p] = checked[p] or {}
+					if r then
 						local feet = r.Position.Y - (hm.HipHeight + r.Size.Y / 2) - floor
 						local o = flat(r.Position - origin)
-						for _, l in lines do
+						for i, l in lines do
 							local along = o:Dot(l.dir)
 							local lateral = (o - l.dir * along).Magnitude
-							if along > 0 and along < l.length + 1 and lateral < Q.Width / 2 + 1 and math.abs(along - front) < Q.Band / 2 + 1 then
+							if not checked[p][i] and along > 0 and along < l.length + 1 and lateral < Q.Width / 2 + 1
+								and along - front < Q.Band / 2 and front - along < Q.Band / 2 then
+								checked[p][i] = true
 								if feet > Q.Clear then
-									dodged[p] = true
-								else
-									struck[p] = true
+									log("quake JUMPED by %s at %.1f along (feet %.2f)", p.Name, along, feet)
+								elseif not checked[p].hit then
+									checked[p].hit = true
 									Survivors.hurt(p, Q.Damage * ctx.hit, r.Position, nil, "boss")
 									ctx.fire({ kind = "Warden.QuakeHit", boss = model, player = p, push = Vector3.new(0, Q.Launch, 0) + l.dir * 10 })
 									log("quake HIT %s at %.1f along (feet %.2f)", p.Name, along, feet)
 								end
-								break
 							end
 						end
 					end
@@ -619,11 +622,6 @@ function Warden.new(ctx)
 					break
 				end
 				RunService.Heartbeat:Wait()
-			end
-			for p in dodged do
-				if not struck[p] then
-					log("quake JUMPED by %s", p.Name)
-				end
 			end
 		end)
 		task.wait(Pose.Length.Quake - Q.WindUp)

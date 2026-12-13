@@ -120,12 +120,13 @@ K.Warden = {
 	-- SHOCKWAVE (phase 3, every Every s): WindUp = gather, raise, hold, drive (BossPose.QuakeSlam = 2.4: keep them equal);
 	-- the lines follow his aim for Commit x WindUp (1.6 s), lock 0.8 s before the slam. The club lands Reach studs ahead
 	-- (Crush radius takes Damage), then Lines cracks fan out Fan deg apart from there, Speed studs/s, up to Length (walls
-	-- stop them). A crack front is a band Band long x Width wide: in it with your feet under Clear studs = Damage + thrown
-	-- up (Launch). Jump: the front passes a spot in (Band + 2) / Speed = 0.19 s, a jump keeps your feet over Clear ~0.45 s:
-	-- jump within ~0.25 s of it reaching you. Between the lines: the gap is 2 d sin(Fan / 2) = 0.35 d, clear of both bands
-	-- (Width + your 2) past d ~15 studs from the impact (~22 from him); closer in, jump.
+	-- stop them). Each crack checks you once, when its front (Band thick, Width wide + your 1) reaches you: feet over
+	-- Clear = it passes under, else Damage + thrown up (Launch). Jump: JumpHeight 4 keeps your feet over 0.8 from 0.03 to
+	-- 0.26 s after take-off, so jump 0.03-0.26 s before it reaches you (a 15-stud crack reaches you 0.58 s after the slam).
+	-- Between the lines: the gap is 2 d sin(Fan / 2) = 0.35 d, clear of both (Width / 2 + 1 = 2.6 each side) past d ~15
+	-- studs from the impact (~22 from him); closer in, jump.
 	Quake = { Every = 8, First = 1.5, Min = 0, Max = 60, WindUp = 2.4, Commit = 0.67, Lines = 3, Fan = 20, Reach = 7.2,
-		Length = 56, Speed = 26, Width = 3.2, Band = 3, Clear = 1.4, Crush = 4.5, Damage = 40, Launch = 28 },
+		Length = 56, Speed = 26, Width = 3.2, Band = 1.5, Clear = 0.8, Crush = 4.5, Damage = 40, Launch = 28 },
 	Slam = { Every = 7, EnragedEvery = 3.4, Damage = 50 },
 	Smash = { Damage = 85, Cooldown = 1.4 },
 }

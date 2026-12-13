@@ -539,7 +539,7 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 			for _, o in { Vector3.new(w / 2, 0, l / 2), Vector3.new(-w / 2, 0, l / 2), Vector3.new(w / 2, 0, -l / 2), Vector3.new(-w / 2, 0, -l / 2) } do
 				local q = cy:PointToWorldSpace(o * 0.9)
 				local dd = blocked(q + Vector3.new(0, 1.5, 0), -Vector3.yAxis, 2)
-				if not dd or math.abs((1.5 - dd)) > 0.08 then return false end
+				if not dd or math.abs((1.5 - dd)) > 0.15 then return false end
 			end
 			if nBlood >= M.BLOOD_CAP or not isClear(pos) or not far(placed, pos, "blood_" .. kind, M.BLOOD_GAP, math.max(w, l) / 2)
 				or blocked(pos + Vector3.new(0, 0.03, 0), Vector3.yAxis, 3, true) then
@@ -569,13 +569,18 @@ function M.place(level: Instance, map: string, skip: (BasePart) -> boolean): { [
 		for _, zn in rooms do
 			local z = scope:FindFirstChild(zn)
 			if z and z:IsA("Model") then
-				local s = rng:NextNumber(3, 6)
-				local p = zoneSpot(z, s / 2)
-				if p and addFloor("pool", p, s, s * rng:NextNumber(0.8, 1), rng:NextNumber(0, 360)) then
-					local a = rng:NextNumber(0, math.pi * 2)
-					local q = floorAt(p.X + math.cos(a) * 3.5, p.Z + math.sin(a) * 3.5, p.Y + 3, 1.5, rp)
-					local ss = rng:NextNumber(2.5, 3.5)
-					if q then addFloor("splat", q, ss, ss, rng:NextNumber(0, 360)) end
+				for _ = 1, 8 do -- a few spots per room: the first may sit on a step or under furniture
+					local s = rng:NextNumber(3, 6)
+					local p = zoneSpot(z, s / 2)
+					if p and addFloor("pool", p, s, s * rng:NextNumber(0.8, 1), rng:NextNumber(0, 360)) then
+						for _ = 1, 4 do
+							local a = rng:NextNumber(0, math.pi * 2)
+							local q = floorAt(p.X + math.cos(a) * 3.5, p.Z + math.sin(a) * 3.5, p.Y + 3, 1.5, rp)
+							local ss = rng:NextNumber(2.5, 3.5)
+							if q and addFloor("splat", q, ss, ss, rng:NextNumber(0, 360)) then break end
+						end
+						break
+					end
 				end
 			end
 		end

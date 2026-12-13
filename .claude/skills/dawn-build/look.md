@@ -38,6 +38,21 @@ Worked example: `Build/LookLibrary.luau` (Blackwell + Last Stop), the pilot `Bui
    - Ceilings never get wallpaper: probe the hit normals, and only tall wall shells in the papered rooms qualify.
    - Small warm metal (largest side under 3 studs) becomes brass.
    - Upholstery owners become leather.
+5b. **Big vs small.** Walls, shells, ceilings and columns (largest side over about 10 studs) get a calm set: soft tone, no
+   recognisable smudges, at 16-24 studs per tile. Chips and stains go only on props and small parts. One stain repeating
+   every 4-8 studs across a wall was the user's complaint ("gray smudges too much the same").
+5c. **Keep the depth.** Layers of one surface (panel frame vs inset, rail vs wall, door frame vs leaf) get different
+   variants of the same images (e.g. LK_Wood 5 vs LK_WoodInset 2.5 studs) and a tone gap: the inset is about 15-20%
+   darker. If the grain is louder than that gap, the depth is lost ("blends too much as 1").
+5d. **Stains are placed, not tiled.** A stain in a tiled map repeats every tile: the wallpaper's one tide ring
+   showed every 8 studs on every wall. Tiled maps stay calm. Stains come from a small varied atlas (6-8 types at 512
+   with alpha) on thin flush card parts, placed by seeded rules where stains form: under sills, ceiling corners,
+   pipes, lamps, floors. Vary scale, tint and spread; never the same image within about 12 studs; cap the cards per
+   wall, per room and per map.
+5e. **Blood is shared across maps.** Reuse Last Stop's blood decals with the same ids, no new uploads: splat
+   123329288563384, pool 113257650686403, drag 94064921820824. Place them only at story spots: drags toward doors,
+   pools where something happened, wall splats by broken doors. About 15-25 per map, varied in yaw, scale and
+   transparency, kept 6+ studs from stations and spawns. Blackwell asked for them on 2026-12-12.
 6. **Night metal.** A fully metallic surface reflects the dark sky and turns near-black. Big metal (roofs, towers,
    billboards) gets low metalness (about 0.35) or painted metal. Full metalness is only for parts under 3 studs.
    The client Look keeps Metal only on parts that have a variant.

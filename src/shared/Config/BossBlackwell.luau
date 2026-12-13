@@ -121,14 +121,14 @@ K.Warden = {
 	-- the lines follow his aim for Commit x WindUp (1.6 s), lock 0.8 s before the slam. The club lands Reach studs ahead
 	-- (Crush radius takes Damage), then Lines cracks fan out Fan deg apart from there, Speed studs/s, up to Length (walls
 	-- stop them). Each crack judges you once, from when its front (Band thick, Width wide + your 1) reaches you: feet over
-	-- Clear by Grace s + your round trip later = it passes under, else Damage + thrown up (Launch). (Measured in Studio:
-	-- the server sees a jump lift the feet over 0.8 ~0.45 s after the press, the client ~0.15 s: Grace covers that lag.)
-	-- So a jump pressed from ~0.1 s before the crack reaches you (as you see it) to ~0.1 s after clears it; a 15-stud crack
-	-- reaches you 0.58 s after the slam.
+	-- Clear by Grace s + your round trip later = it passes under, else Damage + thrown up (Launch). A jump (JumpHeight 4,
+	-- gravity 196: 0.4 s up) keeps the feet over 0.8 from 0.02 to 0.38 s after take-off, and the server saw it ~0.1 s late
+	-- in Studio (Grace covers that + ping): jump from ~0.35 s before the crack reaches you to ~0.2 s after. A 15-stud
+	-- crack reaches you 0.58 s after the slam. (Studio 2026-12-13: jump 0.1 s early = JUMPED, feet 0.88; stood = HIT.)
 	-- Between the lines: two lines are d sin(Fan) = 0.34 d apart, clear of both (Width / 2 + 1 = 2.6 each side) past d ~16
 	-- studs from the impact (~23 from him); closer in, jump.
 	Quake = { Every = 8, First = 1.5, Min = 0, Max = 60, WindUp = 2.4, Commit = 0.67, Lines = 3, Fan = 20, Reach = 7.2,
-		Length = 56, Speed = 26, Width = 3.2, Band = 1.5, Clear = 0.8, Grace = 0.4, Crush = 4.5, Damage = 40, Launch = 28 },
+		Length = 56, Speed = 26, Width = 3.2, Band = 1.5, Clear = 0.8, Grace = 0.3, Crush = 4.5, Damage = 40, Launch = 28 },
 	Slam = { Every = 7, EnragedEvery = 3.4, Damage = 50 },
 	Smash = { Damage = 85, Cooldown = 1.4 },
 }

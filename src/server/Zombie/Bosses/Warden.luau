@@ -543,7 +543,7 @@ function Warden.new(ctx)
 		end
 		-- the cracks running out: each line's front judges a player once, from the moment it reaches them (Band thick,
 		-- Width wide + their 1 stud): feet over Clear within Grace s + their round trip (a jump: the server sees their
-		-- body late, ~0.3 s even in Studio) = it passes under, else Damage + thrown up
+		-- body a little late, ~0.1 s in Studio) = it passes under, else Damage + thrown up
 		task.spawn(function()
 			local checked = {}
 			local longest = 0
@@ -571,7 +571,7 @@ function Warden.new(ctx)
 								if feet > Q.Clear then
 									checked[p][i] = true
 									log("quake JUMPED by %s at %.1f along (feet %.2f, %.2f s after it reached)", p.Name, along, feet, os.clock() - at)
-								elseif os.clock() - at >= math.min(Q.Grace + 2 * p:GetNetworkPing(), 0.7) then
+								elseif os.clock() - at >= math.min(Q.Grace + 2 * p:GetNetworkPing(), 0.9) then
 									checked[p][i] = true
 									if not checked[p].hit then
 										checked[p].hit = true
@@ -584,7 +584,7 @@ function Warden.new(ctx)
 						end
 					end
 				end
-				if front > longest + Q.Band + 0.7 * Q.Speed or not model.Parent then
+				if front > longest + Q.Band + 0.9 * Q.Speed or not model.Parent then
 					break
 				end
 				RunService.Heartbeat:Wait()

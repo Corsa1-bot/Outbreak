@@ -89,7 +89,11 @@ local function onNews(data)
 		Sfx.play("KeyPickup")
 		-- three in and only the core left: the radio points at the Warden
 		if n == #Config.Parts - 1 and state and state:GetAttribute("Core") ~= "Have" then
-			task.delay(2.8, RoundIntro.radio, LINES.Incomplete)
+			task.delay(2.8, function()
+				if state and state:GetAttribute("Core") ~= "Have" then -- not if the core came in meanwhile (cutscene)
+					RoundIntro.radio(LINES.Incomplete)
+				end
+			end)
 		end
 	elseif data.kind == "Loot" then
 		Notice.toast(("THE %s FELL: PICK IT UP"):format(name), false)

@@ -253,7 +253,7 @@ function Bars.track(model: Model)
 		rage.Size = UDim2.fromOffset(150, 34)
 		TweenService:Create(rage, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(104, 24) }):Play()
 	end)
-	-- multi-phase bosses (the Warden): the chip names the phase (ALARM, UNCHAINED) and pops on each change
+	-- multi-phase bosses (the Warden): the chip names the phase (CHAIN HOOK, SHOCKWAVE) and pops on each change
 	model:GetAttributeChangedSignal("PhaseName"):Connect(function()
 		local name = model:GetAttribute("PhaseName")
 		if type(name) ~= "string" or name == "" then

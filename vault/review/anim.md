@@ -29,3 +29,5 @@
 
 ## Boss animations (BossPose)
 - E32 A boss wind-up you dodge reads at normal speed: >= 2 s of distinct beats (grip, load, lift, top hold, coil, release, follow-through), every key eased, weight in the hips (feet planted within 0.15 of rest: lune bench), hands ON the held prop every frame until release (hand-to-grip <= 1 stud: arm IK, keys only place the prop); stills at each key + ONE real-speed video_capture before PR. Repeat complaint 2026-12-13: the Orderly throw "terrible and too fast" (1.2 s, hands floating).
+- E33 Overhead boss poses under a low ceiling: bench ROOF=1 (warden_bench `top` < 14) + one still in a 14-stud asylum room; nothing through the ceiling, the ring/club still visible from the front. 2026-12-13: Warden whirl + club went into the ceiling on the upper floors.
+- E34 A boss's signature look (the Warden's coat) stays on in every phase: grep the module for tearLayer / Layer removal; stills of each phase show it. User 2026-12-13.

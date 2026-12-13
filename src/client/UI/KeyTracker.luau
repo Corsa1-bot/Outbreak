@@ -3,7 +3,7 @@
 -- in the order a run meets them (Config/WardenKey List), each with the piece in a small 3D view (Shared/Modules/KeyParts),
 -- its name, a second line and a tick box:
 --   missing = dark silhouette, empty box, where it comes from (Config From: "ROUND 5 BOSS", "WARDEN'S OFFICE" ...);
---   lying somewhere = the silhouette breathing amber, "DROPPED: PICK IT UP";
+--   lying somewhere (a boss drop, the seal on the desk) = the silhouette breathing amber, "<where>  ·  PICK IT UP";
 --   ticked = full colour, amber box with a tick, "FOUND BY <NAME>"; the row pulses once when it ticks (the toast +
 --   chime come from World/WardenKey's Found news).
 -- 4/4 = "THE KEY IS WHOLE" (the vault cutscene follows). Only on Map 2 (state attr On).
@@ -150,7 +150,7 @@ function KeyTracker.start()
 			r.stroke.Transparency = if have then 0.15 else 0.5
 			r.name.TextColor3 = if have then Theme.Text else Theme.Dim
 			r.sub.Text = if have then "FOUND BY " .. tostring(state:GetAttribute(piece .. "By") or ""):upper()
-				elseif where == "World" then "DROPPED: PICK IT UP"
+				elseif where == "World" then (Config.From[piece] or "") .. "  ·  PICK IT UP"
 				else Config.From[piece] or ""
 			r.sub.TextColor3 = if have then Theme.Khaki elseif where == "World" then GLOW else Theme.Dim
 			r.tick.BackgroundTransparency = if have then 0 else 1

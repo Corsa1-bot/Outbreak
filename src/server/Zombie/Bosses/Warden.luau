@@ -574,6 +574,13 @@ function Warden.new(ctx)
 			local d = CFrame.Angles(0, a, 0) * dir
 			table.insert(lines, { dir = d, length = lineLength(origin - d * 0.5, floor, d, Q.Length, { 0.8, 2.5 }) })
 		end
+		log("quake SLAM at %s, lines %s", tostring(origin), table.concat((function()
+			local t = {}
+			for _, l in lines do
+				table.insert(t, string.format("%.0f", l.length))
+			end
+			return t
+		end)(), "/"))
 		ctx.fire({ kind = "Warden.Quake", boss = model, origin = origin, lines = lines, speed = Q.Speed, width = Q.Width,
 			band = Q.Band, floor = floor, at = ctx.now() })
 		-- the club itself

@@ -5,6 +5,7 @@
 local BossPose = {}
 
 local rad, sin, cos, abs, max = math.rad, math.sin, math.cos, math.abs, math.max
+local STUDIO = game ~= nil and game:GetService("RunService"):IsStudio() -- (nil under lune: tools/anim benches)
 
 local JOINTS = {
 	"Root", "Waist", "Neck", "LeftShoulder", "LeftElbow", "LeftWrist", "RightShoulder", "RightElbow", "RightWrist",
@@ -663,6 +664,11 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?, turnOf: ((Base
 			elseif t >= 0.85 + hold then
 				t = 1.3 + (t - 0.85 - hold)
 			end
+		end
+		-- Studio stills: workspace attr DevFxFreeze = s holds a clip at that moment too (as the boss VFX timelines do)
+		local freeze = STUDIO and workspace:GetAttribute("DevFxFreeze")
+		if type(freeze) == "number" and anim ~= "Move" and t > freeze then
+			t = freeze
 		end
 		local pose = BossPose.get(anim, anim == "Move" and os.clock() or t, ctx)
 		local turn = turnOf and turnOf(root, dt)

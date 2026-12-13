@@ -124,8 +124,8 @@ K.Warden = {
 	-- Clear by Grace s later (the ping your position reaches the server late by) = it passes under, else Damage + thrown
 	-- up (Launch). Jump: measured in Studio, a jump lifts the feet over 0.8 ~0.12 s after the press and lands ~0.3 s later,
 	-- so press it from ~0.25 s before the crack reaches you until it does (a 15-stud crack reaches you 0.58 s after the slam).
-	-- Between the lines: the gap is 2 d sin(Fan / 2) = 0.35 d, clear of both (Width / 2 + 1 = 2.6 each side) past d ~15
-	-- studs from the impact (~22 from him); closer in, jump.
+	-- Between the lines: two lines are d sin(Fan) = 0.34 d apart, clear of both (Width / 2 + 1 = 2.6 each side) past d ~16
+	-- studs from the impact (~23 from him); closer in, jump.
 	Quake = { Every = 8, First = 1.5, Min = 0, Max = 60, WindUp = 2.4, Commit = 0.67, Lines = 3, Fan = 20, Reach = 7.2,
 		Length = 56, Speed = 26, Width = 3.2, Band = 1.5, Clear = 0.8, Grace = 0.15, Crush = 4.5, Damage = 40, Launch = 28 },
 	Slam = { Every = 7, EnragedEvery = 3.4, Damage = 50 },

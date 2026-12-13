@@ -29,6 +29,8 @@ local TEX = Kit.TEX
 local RED = Color3.fromRGB(236, 54, 46)
 local SODIUM = Color3.fromRGB(255, 196, 120)
 
+local flying = {} -- boss -> our flying copy of his gurney
+
 -- grey plaster dust blown out of a wall (dense, slow, lit by the room)
 local plaster = Kit.emitter({
 	Texture = TEX.mist,
@@ -410,15 +412,43 @@ function Orderly.Throw(e)
 			FirstPerson.kick(-2.5 * k, 0, (rng:NextNumber() - 0.5) * 3 * k)
 		end
 	end
-	local g = e.gurney
-	local t0 = os.clock()
-	while typeof(g) ~= "Instance" and os.clock() - t0 < 0.5 do
-		task.wait() -- (replication of the let-go copy)
+	-- our own copy of the gurney in his hands (the server drops its one a moment later)
+	local src = typeof(boss) == "Instance" and heldGurney(boss)
+	if not src then
+		local key = typeof(boss) == "Instance" and boss:GetAttribute("ModelKey")
+		local models = ReplicatedStorage:FindFirstChild("Models")
+		local kit = key and models and models:FindFirstChild("Zombies") and models.Zombies:FindFirstChild(key)
+		src = kit and kit:FindFirstChild("Gurney")
 	end
-	if typeof(g) ~= "Instance" or not g:IsA("BasePart") then
+	if not src then
 		return
 	end
-	local lag = math.clamp(workspace:GetServerTimeNow() - (e.at or workspace:GetServerTimeNow()), 0, 0.3)
+	local g = src:Clone()
+	for _, d in g:GetDescendants() do
+		if d:IsA("Motor6D") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+		end
+	end
+	g.Anchored, g.CanCollide, g.CanQuery, g.CanTouch = true, false, false, false
+	g.CFrame = e.from
+	if src:IsDescendantOf(workspace) then
+		for _, d in src:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 1 -- (the held one, gone from the server a moment later)
+			end
+		end
+	end
+	g.Parent = Fx.folder
+	flying[boss] = g
+	task.delay((e.time or 1) + 3, function()
+		if flying[boss] == g then
+			flying[boss] = nil
+		end
+		g:Destroy()
+	end)
+	local lag = math.clamp(workspace:GetServerTimeNow() - (e.at or workspace:GetServerTimeNow()), 0, 0.5)
 	local time = e.time or 1
 	local tr = trail(g, e.half)
 	local rattle = Kit.sound("GurneyRush", g, 160, 14)
@@ -515,13 +545,14 @@ function Orderly.Break(e)
 		return
 	end
 	local normal = typeof(e.normal) == "Vector3" and e.normal or -e.dir
-	local g = e.gurney
-	if typeof(g) == "Instance" and g:IsA("BasePart") and g.Parent then
+	local g = flying[e.boss]
+	flying[e.boss] = nil
+	if g and g.Parent then
 		if typeof(e.cf) == "CFrame" then
 			g.CFrame = e.cf
 		end
 		scraps(g, e.dir, normal, e.wall)
-		g.CFrame = CFrame.new(0, -5000, 0) -- (the server removes it a moment later)
+		g:Destroy()
 	end
 	if e.wall then
 		wallBreak(e.pos, normal, e.boss)

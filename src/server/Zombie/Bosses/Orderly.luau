@@ -7,8 +7,8 @@
 -- Clients: Boss/Orderly (lane, the flying gurney, the break, the landing). Events "Orderly.*" on the Boss remote.
 -- The gurney: the real model's group "Gurney" (an invisible box Part, its parts welded to it) is taken OFF him at spawn
 -- and kept as the template; each throw makes a copy on a Motor6D "Gurney" off his root that the Throw clip keys
--- (Shared/Modules/BossPose), and at the release the copy is let go, anchored, and every client flies it down the same
--- path (BossPose.thrown) while the server runs the hit test on that path.
+-- (Shared/Modules/BossPose); at the release every client flies its own copy of it down the same path (BossPose.thrown)
+-- while the server runs the hit test on that path.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -223,18 +223,11 @@ function Orderly.new(ctx)
 		local len, wall = laneLength(from.Position, floor, dir)
 		local e = { from = from, dir = dir, speed = T.Speed, floor = floor, spin = T.Spin, half = half }
 		local time = len / T.Speed
-		local flying = held
-		held = nil
-		local motor = flying:FindFirstChild("Gurney")
-		if motor then
-			motor:Destroy()
-		end
-		flying.Anchored = true
-		flying.CFrame = from
-		flying.Name = "ThrownGurney"
-		flying.Parent = workspace
-		ctx.fire({ kind = "Orderly.Throw", boss = model, gurney = flying, from = from, dir = dir, speed = T.Speed, floor = floor,
+		-- each client flies its own copy of the gurney in his hands (no instance in the event: one with a freshly
+		-- reparented model waited ~0.4 s for it to replicate, so the flight started late); the held one goes after it
+		ctx.fire({ kind = "Orderly.Throw", boss = model, from = from, dir = dir, speed = T.Speed, floor = floor,
 			spin = T.Spin, half = half, time = time, at = ctx.now() })
+		task.delay(0.1, drop)
 		-- the hit test runs on the same path the clients draw
 		task.spawn(function()
 			local struck = {}
@@ -266,7 +259,7 @@ function Orderly.new(ctx)
 			end
 			local last = Pose.thrown(e, time)
 			local at = wall and wall.Position or last.Position
-			ctx.fire({ kind = "Orderly.Break", boss = model, gurney = flying, pos = at, normal = wall and wall.Normal or -dir,
+			ctx.fire({ kind = "Orderly.Break", boss = model, pos = at, normal = wall and wall.Normal or -dir,
 				dir = dir, wall = wall ~= nil, cf = last })
 			if wall then
 				for _, p in Survivors.list() do
@@ -276,7 +269,6 @@ function Orderly.new(ctx)
 					end
 				end
 			end
-			task.delay(0.5, flying.Destroy, flying)
 		end)
 		-- follow-through, then straight after you
 		task.wait(T.Lunge.Delay)

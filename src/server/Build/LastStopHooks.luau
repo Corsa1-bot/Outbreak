@@ -2,6 +2,10 @@
 -- yaw: local front (-Z, the CFrame LookVector) points along it; windows/doors: LookVector = outward.
 return {
 	{ name = "ShopTube1", kind = "light", pos = Vector3.new(-1, 10.2, 16), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.7, Color = "#d6efe2", Flicker = false, Power = false, Range = 16, Shadows = false, Zone = 1 } },
+	-- the power needs 3 fuses (user 2026-12-14): one in the spawn room, one in the diner, one past it in the laundromat
+	{ name = "FuseSpot_1", kind = "fuse", pos = Vector3.new(18, 0, 44), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Zone = 1 } },
+	{ name = "FuseSpot_2", kind = "fuse", pos = Vector3.new(74, 0, -30), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Zone = 4 } },
+	{ name = "FuseSpot_3", kind = "fuse", pos = Vector3.new(100, 0, -30), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Zone = 6 } },
 	{ name = "ShopTube2", kind = "light", pos = Vector3.new(15, 10.2, 30), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.6, Color = "#d6efe2", Flicker = false, Power = false, Range = 14, Shadows = false, Zone = 1 } },
 	{ name = "ShopTube3", kind = "light", pos = Vector3.new(-1, 10.2, 40), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.5, Color = "#d6efe2", Flicker = true, Power = false, Range = 14, Shadows = false, Zone = 1 } },
 	{ name = "DrinksFridge", kind = "light", pos = Vector3.new(-12, 6, 44), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.5, Color = "#e4f4ff", Flicker = false, Power = false, Range = 12, Shadows = false, Zone = 1 } },

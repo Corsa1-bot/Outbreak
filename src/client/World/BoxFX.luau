@@ -187,7 +187,7 @@ local function columnAlpha(s: number)
 	local function a(v)
 		return math.clamp(1 - v, 0, 1)
 	end
-	return seq({ 0, a(s * 0.55) }, { 0.04, a(s) }, { 0.3, a(s * 0.7) }, { 0.7, a(s * 0.22) }, { 1, 1 })
+	return seq({ 0, a(s * 0.8) }, { 0.03, a(s) }, { 0.22, a(s * 0.9) }, { 0.6, a(s * 0.35) }, { 1, 1 })
 end
 
 local function emit(template, parent)
@@ -276,7 +276,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 	local base, tip = point(part, Vector3.new(0, lid + 0.06, 0)), point(part, Vector3.new(0, lid + BEAM_H, 0))
 	local beams = {
 		core = column(part, base, tip, 0.4, 0.2, TEX.beam, 4, 2.2),
-		body = column(part, base, tip, 1.7, 1.1, TEX.beam, 3, 2.6, 10, 0.3),
+		body = column(part, base, tip, 1.7, 1.1, TEX.beam, 3, 2.4, 15, 0.3),
 		halo = column(part, base, tip, 6.5, 4.5, TEX.haze, 1, 1.8, 22, 0.6),
 		flow = column(part, base, tip, 0.9, 0.5, TEX.energy, 2, 1.6, 9, 0.45),
 	}
@@ -575,9 +575,10 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		local wide = (0.92 + 0.12 * pulse + 0.3 * k * open) * (1 - 0.45 * charge) + 1.1 * fx.erupt
 		if col ~= lastCol then
 			lastCol = col
-			beams.core.Color = ColorSequence.new(WARM:Lerp(col, 0.15))
-			beams.body.Color = ColorSequence.new(col, col:Lerp(DEEP, 0.3))
-			beams.halo.Color = ColorSequence.new(col:Lerp(DEEP, 0.25))
+			-- warm white core -> saturated body -> deeper haze (one hue family; a pale body burns white under additive)
+			beams.core.Color = ColorSequence.new(WARM:Lerp(col, 0.25))
+			beams.body.Color = ColorSequence.new(col:Lerp(DEEP, 0.45))
+			beams.halo.Color = ColorSequence.new(col:Lerp(DEEP, 0.7))
 			beams.flow.Color = ColorSequence.new(WARM:Lerp(col, 0.4))
 			for _, b in out do
 				b.Color = ColorSequence.new(col, DEEP:Lerp(col, fx.hold))

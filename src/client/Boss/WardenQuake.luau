@@ -667,9 +667,9 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	Room.drive(q.lamps, function(s)
 		local u = os.clock() - t0 + lag
 		local k, peak = q.k, q.peak
-		local level = 1 - 0.55 * k -- (the room sinks so the club is the brightest thing in it; warm, never cold grey)
+		local level = 1 - 0.6 * k -- (the room sinks so the club is the brightest thing in it; warm, never cold grey)
 		local n = math.noise(s.seed, u * (3 + 24 * k))
-		if n > 0.32 - 0.42 * k then -- (a dip: rare and short early, a strobe by the peak)
+		if n > 0.45 - 0.25 * k then -- (a dip: rare and short early, a stutter -> strobe by the peak, never most of the time)
 			level *= 0.2 + 0.4 * (1 - k)
 		end
 		level *= 1 - 0.9 * peak
@@ -707,8 +707,8 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		alpha(body, kk, breath)
 		alpha(outer, kk, 0.8 + 0.2 * breath)
 		body.TextureSpeed = 2.6 + 5 * kk
-		light.Brightness = 3 * kk * flick
-		light.Range = 8 + 7 * kk
+		light.Brightness = 4 * kk * flick -- (lights HIM and the ceiling over him: a local warm pool in the dimmed room)
+		light.Range = 8 + 6 * kk
 		feetLight.Brightness = 1.8 * kk * breath
 		heat.ImageTransparency = 1 - 0.75 * kk * breath
 		heat.Parent.Parent.Size = Vector3.new(6 + 9 * kk, 0.05, 6 + 9 * kk)

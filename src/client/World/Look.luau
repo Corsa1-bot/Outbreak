@@ -6,6 +6,8 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Look = {}
+-- camera indoors (true/false) where the map's World/Mist data has roof rects (Blackwell); nil = use the zone (Last Stop)
+Look.inside = nil
 
 Look.LIGHTING = {
 	-- 2026-11-23: v2's tree line / car park / alleys read pure black. Pre-dawn 5.0 gives a deep blue sky
@@ -144,6 +146,41 @@ Look.EXPOSURE = {
 	[6] = 0.35, -- motel + laundromat
 	[7] = 0.4, -- drive-in
 	[8] = 0.3, -- bunker (underground: the lamp pools carry it)
+}
+
+-- Other maps: overrides on top of the Last Stop values above (applied by Look.start once Level1's Map attr is known;
+-- Last Stop and Studio's Edit apply() keep the values above unchanged).
+--   EFFECTS: per-class props; TINT / EXPOSURE: per zone; AIR: Atmosphere { Density, Haze } indoors vs outdoors,
+--   eased with the zone (OUTDOOR = zone ids that are open air).
+Look.MAPS = {
+	Blackwell = {
+		-- 2026-12-14 ambience pass (user: "our ambience we have in map 1 introduce into map 2 ... and fog"; then "i like a
+		-- bit of fog too and more of that abandoned dusty feel"): an ABANDONED, DUSTY asylum, not Map 1's burning night.
+		-- A moderate haze (corridors fade softly, never thick), a dusty warm grey indoors, cool moonlit air outside; the
+		-- grade a step more faded (less saturation + contrast) except the Warden's office (zone 6, the approved pilot).
+		EFFECTS = {
+			Atmosphere = {
+				Density = 0.5,
+				Offset = 0.22,
+				Color = Color3.fromRGB(86, 82, 76),
+				Decay = Color3.fromRGB(62, 58, 54),
+				Glare = 0,
+				Haze = 2.2,
+			},
+			ColorCorrectionEffect = { Contrast = 0.12, Saturation = -0.2 },
+		},
+		-- Atmosphere per side of the walls: { Density, Haze, Color, Decay }, eased with the zone
+		AIR = {
+			indoor = { 0.5, 2.2, Color3.fromRGB(86, 82, 76), Color3.fromRGB(62, 58, 54) }, -- dusty warm grey
+			outdoor = { 0.56, 2.8, Color3.fromRGB(70, 82, 92), Color3.fromRGB(50, 60, 70) }, -- cool moonlit night
+		},
+		OUTDOOR = { [0] = true, [2] = true }, -- no zone (the drive / lawn) + the airing court and its arcade
+		-- the court was graded as Last Stop's garage (zone 2: yellow, 0.3): cool night like Map 1's outside
+		TINT = { [2] = Color3.fromRGB(232, 240, 248) },
+		EXPOSURE = { [2] = 0.4 },
+		-- ColorCorrection per zone { Contrast, Saturation }: the pilot office keeps Map 1's grade
+		GRADE = { default = { 0.12, -0.2 }, [6] = { 0.16, -0.12 } },
+	},
 }
 
 -- reuse the place's own effect of each class (two Atmospheres would fight)
@@ -317,6 +354,29 @@ function Look.start()
 	end
 
 	local current, timer = -1, 0
+	local over -- this map's Look.MAPS entry (nil = Last Stop values)
+	local tint, exposure = Look.TINT, Look.EXPOSURE
+	task.spawn(function()
+		local level = workspace:WaitForChild("Map"):WaitForChild("Level1")
+		over = Look.MAPS[level:GetAttribute("Map") or "LastStop"]
+		if not over then
+			return
+		end
+		for class, props in over.EFFECTS or {} do
+			local e = effect(class)
+			for key, value in props do
+				e[key] = value
+			end
+		end
+		tint, exposure = table.clone(Look.TINT), table.clone(Look.EXPOSURE)
+		for zone, c in over.TINT or {} do
+			tint[zone] = c
+		end
+		for zone, v in over.EXPOSURE or {} do
+			exposure[zone] = v
+		end
+		current = -1 -- re-grade the zone we're in
+	end)
 	RunService.Heartbeat:Connect(function(dt)
 		timer += dt
 		if timer < 0.25 then
@@ -328,8 +388,20 @@ function Look.start()
 		if zone ~= current then
 			current = zone
 			local fade = TweenInfo.new(1.2, Enum.EasingStyle.Sine)
-			TweenService:Create(cc, fade, { TintColor = Look.TINT[zone] or Look.TINT[0] }):Play()
-			TweenService:Create(Lighting, fade, { ExposureCompensation = Look.EXPOSURE[zone] or Look.EXPOSURE[0] }):Play()
+			TweenService:Create(cc, fade, { TintColor = tint[zone] or tint[0] }):Play()
+			TweenService:Create(Lighting, fade, { ExposureCompensation = exposure[zone] or exposure[0] }):Play()
+			if over and over.AIR then
+				local air = over.AIR[over.OUTDOOR[zone] and "outdoor" or "indoor"]
+				local goal = { Density = air[1], Haze = air[2], Color = air[3], Decay = air[4] }
+				if Lighting:FindFirstChild("BossLightning") then
+					goal.Color, goal.Decay = nil, nil -- Boss/Weather's purple fog owns the colours until it restores them
+				end
+				TweenService:Create(effect("Atmosphere"), TweenInfo.new(2.5, Enum.EasingStyle.Sine), goal):Play()
+			end
+			if over and over.GRADE then
+				local g = over.GRADE[zone] or over.GRADE.default
+				TweenService:Create(cc, fade, { Contrast = g[1], Saturation = g[2] }):Play()
+			end
 		end
 	end)
 end

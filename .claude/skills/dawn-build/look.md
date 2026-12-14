@@ -77,3 +77,4 @@ Worked example: `Build/LookLibrary.luau` (Blackwell + Last Stop), the pilot `Bui
    - Stain/blood cards: all 4 corners on the visible floor, never over Roof/Canopy decks, drags stop 1.5+ studs short
      of doors, cards stepped 0.004 apart (no shared plane), blood tinted dark maroon (~125,80,75, tr .1-.25) so it
      isn't bright red under warm lamps.
+- Map air (fog, particles, backdrop, sound bed) is its own pass after the look: skill dawn-vfx "Map ambience layer" (per-map Look.MAPS AIR/GRADE + World/Mist STYLE; data generated from the plan + a read-only place dump).

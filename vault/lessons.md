@@ -1,23 +1,23 @@
 # Lessons: core (every task reads this; then ONLY the topic files its task row names)
 
-## Always
-- 2026-12-12 (user, 3x): check budget by size. SMALL work = ONE quick check + fixes, then the user checks manually (no reviewer, no gate loops). BIG/map-wide = gates + one reviewer pass. Never review rounds, Play-after-Play or extra probes. Write the budget into every brief.
-- Never restart rojo (it drops the Studio plugin); after any Rojo change confirm Studio really has the expected code. Take TestLock BEFORE touching the Outbreak-studio checkout, even for a second. 2026-12-14 (user: "too long", "too much usage"): agents kept resetting Outbreak-studio to plain main under each other (box, skills, revive all lost their code mid-test). On release: run `sync_studio.sh` with NO args only when TestNext is empty AND `git -C ../Outbreak-studio log origin/main..HEAD` shows no other lead/* work; otherwise leave the checkout as it is for the next holder. Pure logic (pickers, rotations, maths, save rules) is checked OFFLINE with a Lune script, never a Play session; Studio only for what needs the engine, once.
-- 2026-12-07 (user): new admin worked only in Studio, not live: #539 merged but Outbreak-studio was left on #538, so the publish shipped the old list. After EVERY merge sync Outbreak-studio to origin/main and grep the changed line in the Studio Edit Source (dawn-ship 8).
-- The user plays in Player and Studio: never take Studio focus while they're active; stop only a Play you started; turn the Device Simulator OFF after a phone check. A human may be in YOUR Play: check UIS:GetKeysPressed / an InputBegan log before scripted measurements or menu clicks, and wait while they play.
-- Visual work is screenshot-first: one piece + a screenshot for the user's OK before building the rest.
-- Never hand the user a confirmation mid-task: use a path that needs none, or hold it for the end-of-batch list.
-- A reviewer FAIL that pushes the look away from what the user approved is held for the user, not shipped one fix at a time.
-- Check a merge's FULL output for conflicts (`git diff --name-only --diff-filter=U`), never a tail.
-- Don't copy another game 1:1: add our own twist. Mobile is parked until the user says so (branches lane-a/phone-menu, claude-b/touch-simple).
-- Check every brief against the user's standing rules (rules.md + these lessons) before building.
-- 2026-12-14 (user): every VFX needs DEPTH + LAYERS ("ESSENTIAL"): crossed/soft volume, core->glow->body->haze->particles fading into each other, layers moving at different speeds, rooted in its source with no gap or poke-through (dawn-vfx 1b).
-- Every new prompt / ability / swing gets a Studio Dev hook (DevPrompt, DevAbility...), or its real path can't be tested.
-- Before any build/boot change PR: Play once, read the server console, check the menu.
-- Moderation: no blood/gore-looking uploads or red streaks on props (the account got warned). No Call of Duty sound rips.
-- Brief every subagent with the worktree path for any file it writes (a reviewer told just "update REVIEW.md" wrote into the main checkout).
-- On any "it stopped working" report, read admin /errors <player> first.
-- 2026-12-11 (user): "we want to make skills to use": at every wrap-up, a flow you worked out or rebuilt from an old transcript becomes a dawn-* skill (+ its harness in tools/) in the same PR; brief subagents the same.
+## Studio
+- 2026-12-06: never restart rojo (it drops the plugin). Take TestLock BEFORE touching Outbreak-studio, even for a second, and confirm Studio really has the expected code.
+- 2026-12-14 (user: "too much usage"): never reset Outbreak-studio under another agent. After a merge or on release run `sync_studio.sh` (no args) only if TestNext is empty and `git -C ../Outbreak-studio log origin/main..HEAD` shows no other lead/* work, then grep the changed line in Studio Edit Source (2026-12-07: a publish shipped the old admin list).
+- 2026-12-06: the user plays in Player and Studio: never take Studio focus while they're active, stop only a Play you started, Device Simulator OFF after a phone check. A human may be in YOUR Play: check UIS:GetKeysPressed / an InputBegan log before scripted input, and wait.
+- 2026-12-06: every new prompt / ability / swing gets a Studio Dev hook (DevPrompt, DevAbility...). On any "it stopped working" report, read admin /errors <player> first.
+
+## Checks + briefs
+- 2026-12-12 (user, 3x): budget by size. SMALL = one quick check + fixes, then the user checks manually; BIG/map-wide = gates + one reviewer pass; never review rounds or Play-after-Play.
+- 2026-12-14: pure logic (pickers, rotations, maths, save rules) is checked OFFLINE with a Lune script; Studio only for what needs the engine, once. Before a build/boot change PR: Play once, read the server console, check the menu.
+- 2026-12-06: check a merge's FULL output for conflicts (`git diff --name-only --diff-filter=U`), never a tail.
+- 2026-12-06: every brief carries the check budget, the worktree path for any file it writes, and a check against the standing rules (rules.md + these lessons).
+- 2026-11-30: never hand the user a confirmation mid-task; hold it for the end-of-batch list. 2026-12-11 (user): a flow you worked out or rebuilt becomes a dawn-* skill (+ harness in tools/) in the same PR.
+
+## Design
+- 2026-11-30: visual work is screenshot-first: one piece + a screenshot for the user's OK before building the rest. A reviewer FAIL that moves the look away from what the user approved is held for the user (2026-12-06).
+- 2026-12-06: our own twist, never a 1:1 copy of another game. Mobile is parked until the user says so (branches lane-a/phone-menu, claude-b/touch-simple).
+- 2026-12-14 (user, "ESSENTIAL"): every VFX needs DEPTH + LAYERS: core->glow->body->haze->particles at different speeds, rooted in its source with no gap or poke-through (dawn-vfx 1b).
+- 2026-12-06: moderation: no blood/gore-looking uploads or red streaks on props (the account got warned). Never the user's Call of Duty sound rips.
 
 ## Routing: one row per task, for EVERY agent + session (builders and reviewers alike)
 Read your row in full: build to the same review checklist the reviewer judges by, so quality matches everywhere (user 2026-12-11: "everything linked, even UI"). Any code change also follows dawn-ship.

@@ -18,9 +18,9 @@
 --   STUCK      zombie nodes in a slot (walled in within 2.4 on two opposite sides, no 3.6 box) from which neither Mover
 --              path agent (1.8, then 1.2) finds a way to a roomy zombie node 6-15 away: CFG.paths = false skips.
 local CFG = {
-	step = 1.5, jump = 6.2, zstep = 1.5, reach = 4, over = 2.2, up = 6.5, down = 3.5, rule = "new", paths = true,
-	open = { "^Door", "^Debris", "^Shutter", "^SubLevelSeal", "^Window" },
-	skip = { "Spawns", "Lights", "Decals", "LookDecals", "FX", "Windows", "BoxSpots", "Pickups" },
+	step = 1.5, jump = 6.2, zstep = 1.8, reach = 4, over = 2.2, up = 6.5, down = 3.5, rule = "new", paths = true,
+	open = { "^Door%d", "^Door_", "^Debris%d", "^Debris_", "^Shutter_", "^SubLevelSeal$" }, -- bought doors (never DoorHead fills)
+	skip = { "Spawns", "Lights", "Decals", "LookDecals", "FX", "BoxSpots", "Pickups" },
 	margin = 4, minCluster = 2, maxPaths = 1500,
 }
 for k, v in _G.safeCfg or {} do -- overrides: _G.safeCfg = { rule = "old", paths = false, ... } before running
@@ -64,7 +64,7 @@ task.spawn(function()
 		local lo, hi = Vector3.one * 1e9, -Vector3.one * 1e9
 		local n = 0
 		for _, d in workspace.Map:GetDescendants() do
-			if d:IsA("BasePart") and d.Name:match("^Zone%d") then
+			if d:IsA("BasePart") and (d.Name:match("^Zone%d") or d.Parent.Name:match("^Zone%d")) then
 				local c, h = d.CFrame, d.Size / 2
 				for _, sx in { -1, 1 } do
 					for _, sy in { -1, 1 } do
@@ -80,13 +80,30 @@ task.spawn(function()
 			lo, hi = CFG.box[1], CFG.box[2]
 		end
 		local count = 0
-		for _, d in workspace.Map:GetDescendants() do
+		local fills = {}
+		local all = workspace.Map:GetDescendants()
+		for _, e in CFG.extra or {} do -- runtime pieces built for the scan (Edit: Zombie/RowFill + PerchCaps into a folder)
+			for _, d in e:GetDescendants() do
+				table.insert(all, d)
+			end
+		end
+		for _, d in all do
 			if d:IsA("BasePart") and d.CanCollide and not skipped(d) then
 				local c = d:Clone()
 				c:ClearAllChildren()
 				c.Anchored, c.CanQuery, c.CanTouch = true, true, false
 				local g = d.CollisionGroup
-				c.Parent = (g == "PlayerWall" and fP) or ((g == "ZombieOnly" or d.Name == "ZombieFill") and fZ) or fB
+				-- player-only: map-edge walls and the barricade windows' Block (zombies vault in anchored)
+				-- (PassAll: invisible player caps, bullets + zombies through)
+				local playerOnly = g == "PlayerWall" or g == "PassAll" or g == "ZombiePass" or d:IsDescendantOf(level:FindFirstChild("Windows") or d)
+				c.Parent = (playerOnly and fP) or ((g == "ZombieOnly" or d.Name == "ZombieFill") and fZ) or fB
+				if d.Name == "PerchCap" or d.Name == "ZombieFill" then
+					-- shape casts miss a part they start inside: a node under a cap / in a filler is tested by box
+					local h = d.Size / 2
+					local ex = math.abs(d.CFrame.XVector.X) * h.X + math.abs(d.CFrame.YVector.X) * h.Y + math.abs(d.CFrame.ZVector.X) * h.Z
+					local ez = math.abs(d.CFrame.XVector.Z) * h.X + math.abs(d.CFrame.YVector.Z) * h.Y + math.abs(d.CFrame.ZVector.Z) * h.Z
+					table.insert(fills, { lo = d.Position - Vector3.new(ex, h.Y, ez), hi = d.Position + Vector3.new(ex, h.Y, ez), f = c.Parent })
+				end
 				count += 1
 				if count % 400 == 0 then
 					task.wait()
@@ -100,8 +117,11 @@ task.spawn(function()
 			rp.FilterDescendantsInstances = list
 			return rp
 		end
-		local rpAll, rpP, rpZ = params({ fB, fP, fZ }), params({ fB, fP }), params({ fB, fZ })
+		local rpAll, rpP, rpZ, rpB = params({ fB, fP, fZ }), params({ fB, fP }), params({ fB, fZ }), params({ fB })
 		local rpT = params({ workspace.Terrain })
+		local opIn = OverlapParams.new()
+		opIn.FilterType = Enum.RaycastFilterType.Include
+		opIn.FilterDescendantsInstances = { fB, fP, fZ }
 		local function cast(o, d, rp)
 			local a = wm:Raycast(o, d, rp)
 			local t = workspace:Raycast(o, d, rpT)
@@ -134,6 +154,34 @@ task.spawn(function()
 						local base = Vector3.new(x, y, z)
 						local pOK = not wm:Blockcast(CFrame.new(base + up * 0.25), boxP, up * 4.4, rpP)
 						local zOK = not wm:Blockcast(CFrame.new(base + up * 1.1), boxZ, up * 3.6, rpZ)
+						-- nobody stands on what they pass through: players on a zombie-only filler, zombies on a player cap
+						pOK = pOK and h.Instance.Parent ~= fZ
+						zOK = zOK and h.Instance.Parent ~= fP
+						-- shape casts miss a part they start inside: a surface inside a plain axis-aligned block (the down
+						-- rays go on through every layer: a sill under a wall band) is no floor either
+						if pOK or zOK then
+							for _, q in wm:GetPartBoundsInBox(CFrame.new(base + up * 0.6), Vector3.new(0.05, 0.05, 0.05), opIn) do
+								if q.ClassName == "Part" and q.Shape == Enum.PartType.Block and math.abs(q.CFrame.YVector.Y) > 0.999
+									and (math.abs(q.CFrame.XVector.X) > 0.999 or math.abs(q.CFrame.XVector.Z) > 0.999) then
+									if q.Parent ~= fZ then
+										pOK = false
+									end
+									if q.Parent ~= fP then
+										zOK = false
+									end
+								end
+							end
+						end
+						for _, f in fills do
+							if x + 0.7 > f.lo.X and x - 0.7 < f.hi.X and z + 0.7 > f.lo.Z and z - 0.7 < f.hi.Z then
+								if f.f ~= fZ and y + 0.25 < f.hi.Y and y + 4.65 > f.lo.Y then
+									pOK = false
+								end
+								if f.f ~= fP and y + 1.1 < f.hi.Y and y + 4.7 > f.lo.Y then
+									zOK = false
+								end
+							end
+						end
 						if pOK or zOK then
 							local nd = { x = x, y = y, z = z, ix = ix, iz = iz, p = pOK, zz = zOK, part = h.Instance }
 							nd.wide = zOK and not wm:Blockcast(CFrame.new(base + up * 1.1), boxW, up * 3.6, rpZ)
@@ -161,8 +209,8 @@ task.spawn(function()
 		local function nearestNode(pos, needP)
 			local ix, iz = math.floor(pos.X / S + 0.5), math.floor(pos.Z / S + 0.5)
 			local best, bd = nil, 7
-			for dx = -1, 1 do
-				for dz = -1, 1 do
+			for dx = -3, 3 do -- (a spawn inside its drawer bank / hatch: the floor beside it)
+				for dz = -3, 3 do
 					for _, nd in cols[(ix + dx) .. ":" .. (iz + dz)] or {} do
 						local dy = pos.Y - nd.y
 						if dy > -1 and dy < bd and (needP and nd.p or not needP and nd.zz) then
@@ -175,6 +223,14 @@ task.spawn(function()
 		end
 		local function clearBetween(a, b, rp, heights)
 			local hy = math.max(a.y, b.y)
+			-- a hop up or a drop: the column over the lower one is open up to the higher one (a drop through a floor slab
+			-- or a ceiling between the two read as a move before: "perches" under the theatre floor)
+			if math.abs(b.y - a.y) > 1 then
+				local low = a.y < b.y and a or b
+				if wm:Raycast(Vector3.new(low.x, low.y + 0.5, low.z), Vector3.new(0, hy - low.y + 1.5, 0), rp) then
+					return false
+				end
+			end
 			for _, hh in heights do
 				local o = Vector3.new(a.x, hy + hh, a.z)
 				if wm:Raycast(o, Vector3.new(b.x - a.x, 0, b.z - a.z), rp) then
@@ -259,19 +315,24 @@ task.spawn(function()
 									if dy > 3 and d <= R + 2.2 and not wm:Raycast(Vector3.new(z.x, z.y + 4.5, z.z), Vector3.new(p.x, p.y + 3, p.z) - Vector3.new(z.x, z.y + 4.5, z.z), rpZ) then
 										return true
 									end
-								else
-									if math.abs(dy) <= 3 and d <= R then
-										return true
-									end
-									local knee = z.y + 1.2
-									local dir = Vector3.new(p.x - z.x, 0, p.z - z.z)
-									local u = dir.Magnitude > 0.01 and dir.Unit or Vector3.xAxis
-									local a = Vector3.new(z.x, knee, z.z) + u * 0.6
-									local b = Vector3.new(p.x, knee, p.z) - u * 0.4
-									local low = (b - a):Dot(u) > 0 and wm:Raycast(a, b - a, rpZ) ~= nil
-									if (low or dy > 3) and d - CFG.over <= R then
-										local h0 = Vector3.new(z.x, z.y + 4.4, z.z)
-										if not wm:Raycast(h0, Vector3.new(p.x, p.y + 3, p.z) - h0, rpZ) then
+								else -- as Zombie/Reach.dist
+									if d <= 0.5 then
+										if dy <= 3 then
+											return true
+										end
+									else
+										local knee = z.y + 1.2
+										local u = Vector3.new(p.x - z.x, 0, p.z - z.z).Unit
+										local a = Vector3.new(z.x, knee, z.z) + u * 0.6
+										local b = Vector3.new(p.x, knee, p.z) - u * 0.4
+										local low = (b - a):Dot(u) > 0 and wm:Raycast(a, b - a, rpZ) ~= nil
+										if low or dy > 3 then
+											local h0 = Vector3.new(z.x, z.y + 4.4, z.z)
+											-- (the high line goes over the zombie-only fillers: rpB)
+											if d - CFG.over <= R and not wm:Raycast(h0, Vector3.new(p.x, p.y + 4.5, p.z) - h0, rpB) then
+												return true
+											end
+										elseif d <= R then
 											return true
 										end
 									end
@@ -351,9 +412,11 @@ task.spawn(function()
 			if #c >= CFG.minCluster then
 				local sx, sz = 0, 0
 				local names = {}
+				local bx0, bx1, bz0, bz1 = math.huge, -math.huge, math.huge, -math.huge
 				for _, nd in c do
 					sx += nd.x
 					sz += nd.z
+					bx0, bx1, bz0, bz1 = math.min(bx0, nd.x), math.max(bx1, nd.x), math.min(bz0, nd.z), math.max(bz1, nd.z)
 					local m = nd.part
 					local nm = m and (m.Parent and m.Parent:IsA("Model") and m.Parent.Name or m.Name) or "?"
 					names[nm] = (names[nm] or 0) + 1
@@ -374,7 +437,9 @@ task.spawn(function()
 					table.insert(nl, nm .. "x" .. v)
 				end
 				table.sort(nl)
-				local spot = { class = class, n = #c, x = sx / #c, z = sz / #c, y = ylo, rise = rise, on = table.concat(nl, " ") }
+				-- box = the nodes' rect + half a cell: a PerchCaps { box = { cx, y, cz, sx, sz } } entry covers it
+				local spot = { class = class, n = #c, x = sx / #c, z = sz / #c, y = ylo, rise = rise, on = table.concat(nl, " "),
+					box = { (bx0 + bx1) / 2, ylo, (bz0 + bz1) / 2, bx1 - bx0 + S, bz1 - bz0 + S } }
 				table.insert(_G.safeSpots, spot)
 				-- the climb up to it: each change of level on the way from the spawn (stepping stones to cap)
 				local chain, cur, lastY = {}, c[1], nil
@@ -387,8 +452,8 @@ task.spawn(function()
 					cur = par[cur]
 				end
 				spot.chain = chain
-				log(string.format("SAFE %s n=%d at (%.1f, %.1f, %.1f) rise=%s on %s | via %s", class, #c, spot.x, ylo, spot.z,
-					rise and string.format("%.1f", rise) or "-", spot.on:sub(1, 70), table.concat(chain, " < ")))
+				log(string.format("SAFE %s n=%d at (%.1f, %.1f, %.1f) rise=%s box={%.2f,%.2f,%.2f,%.1f,%.1f} on %s | via %s", class, #c, spot.x, ylo, spot.z,
+					rise and string.format("%.1f", rise) or "-", spot.box[1], spot.box[2], spot.box[3], spot.box[4], spot.box[5], spot.on:sub(1, 60), table.concat(chain, " < ")))
 			end
 		end
 		log(string.format("SAFE clusters (>= %d nodes): %d  (TOP %d of which over UP %d, POCKET %d)  rule=%s", CFG.minCluster, #_G.safeSpots, tops, tall, pockets, CFG.rule))
@@ -466,9 +531,11 @@ task.spawn(function()
 			_G.stuckSpots = {}
 			for _, c in sclusters do
 				local sx, sz, names = 0, 0, {}
+				local bx0, bx1, bz0, bz1 = math.huge, -math.huge, math.huge, -math.huge
 				for _, nd in c do
 					sx += nd.x
 					sz += nd.z
+					bx0, bx1, bz0, bz1 = math.min(bx0, nd.x), math.max(bx1, nd.x), math.min(bz0, nd.z), math.max(bz1, nd.z)
 				end
 				local nl = {}
 				local x, z = sx / #c, sz / #c
@@ -485,8 +552,11 @@ task.spawn(function()
 				end
 				for m in hitm do table.insert(nl, m) end
 				table.sort(nl)
-				table.insert(_G.stuckSpots, { n = #c, x = x, z = z, y = c[1].y, by = nl })
-				log(string.format("STUCK n=%d at (%.1f, %.1f, %.1f) by %s", #c, x, c[1].y, z, table.concat(nl, " "):sub(1, 100)))
+				-- box: a PerchCaps { kind = "zombie", box = ... } entry over the slot's nodes
+				local box = { (bx0 + bx1) / 2, c[1].y, (bz0 + bz1) / 2, bx1 - bx0 + S, bz1 - bz0 + S }
+				table.insert(_G.stuckSpots, { n = #c, x = x, z = z, y = c[1].y, by = nl, box = box })
+				log(string.format("STUCK n=%d at (%.1f, %.1f, %.1f) box={%.2f,%.2f,%.2f,%.1f,%.1f} by %s", #c, x, c[1].y, z,
+					box[1], box[2], box[3], box[4], box[5], table.concat(nl, " "):sub(1, 100)))
 			end
 			log(string.format("STUCK clusters %d (narrow zombie nodes tested %d, no path out %d)", #sclusters, tested, #stuck))
 		end

@@ -13,7 +13,8 @@ Reach.OVER = 2.2 -- extra flat reach over something low: a desk is ~2.5-3.5 deep
 Reach.UP = 6.5 -- your root at most this far over theirs (a car roof ~5; a walkway ~9.5 stays out of reach)
 Reach.DOWN = 3.5 -- and at most this far under it
 local KNEE = 1.2 -- the low line, over the zombie's floor
-local HEAD = 4.4 -- the high line starts here over its floor (its shoulders / head) and ends at your root
+local HEAD = 4.4 -- the high line starts here over its floor (its shoulders / head) and ends at your shoulders
+local SHOULDER = 1.5 -- over your root: a claw over a 3.6 counter lands on the shoulders, not through the counter
 local CELL = 8
 local BIG = 256 -- parts wider than this (a whole-map ground slab) sit in one list tested every time
 
@@ -26,9 +27,13 @@ local function key(cx: number, cz: number): string
 	return cx .. ":" .. cz
 end
 
-local function solid(p: Instance): boolean
-	-- what a body meets: colliding map parts, not the player-only edge walls nor the no-collision dressing
-	return p:IsA("BasePart") and p.CanCollide and p.CollisionGroup ~= "PlayerWall" and not p:IsA("Terrain")
+local THROUGH = { PlayerWall = true, PassAll = true, ZombiePass = true } -- groups a zombie's body (so its claws) passes
+
+local function solid(p: Instance, windows: Instance?): boolean
+	-- what a body meets: colliding map parts, not the player-only walls / caps, the props zombies slip through, nor a
+	-- window's barricade block (a zombie tearing the planks claws whoever stands at the window, as always)
+	return p:IsA("BasePart") and p.CanCollide and not THROUGH[p.CollisionGroup] and not p:IsA("Terrain")
+		and not (windows and p:IsDescendantOf(windows))
 end
 
 local function build()
@@ -36,8 +41,10 @@ local function build()
 	local g = {}
 	big = {}
 	if map then
+		local level = map:FindFirstChild("Level1")
+		local windows = level and level:FindFirstChild("Windows")
 		for _, p in map:GetDescendants() do
-			if solid(p) then
+			if solid(p, windows) then
 				local cf, h = p.CFrame, p.Size / 2
 				local ex = math.abs(cf.XVector.X) * h.X + math.abs(cf.YVector.X) * h.Y + math.abs(cf.ZVector.X) * h.Z
 				local ez = math.abs(cf.XVector.Z) * h.X + math.abs(cf.YVector.Z) * h.Y + math.abs(cf.ZVector.Z) * h.Z
@@ -96,8 +103,9 @@ local function crosses(p: BasePart, a: Vector3, b: Vector3, pad: number): boolea
 	return true
 end
 
--- any colliding map part across the segment a -> b (not counting `ignore`'s parts)?
-function Reach.blocked(a: Vector3, b: Vector3, ignore: Instance?): boolean
+-- any colliding map part across the segment a -> b (not counting `ignore`'s parts)? `overFills`: the zombie-only
+-- fillers (Zombie/RowFill, knee-high between pew rows) don't count: the claws go over them
+function Reach.blocked(a: Vector3, b: Vector3, ignore: Instance?, overFills: boolean?): boolean
 	-- a door that opened or debris that went: rebuild (at most every 2 s, never mid-frame for every zombie)
 	if not grid or dirtyAt > builtAt and os.clock() - builtAt > 2 then
 		build()
@@ -108,7 +116,8 @@ function Reach.blocked(a: Vector3, b: Vector3, ignore: Instance?): boolean
 			return false
 		end
 		seen[p] = true
-		return p.Parent ~= nil and p.CanCollide and not (ignore and p:IsDescendantOf(ignore)) and crosses(p, a, b, 0.05)
+		return p.Parent ~= nil and p.CanCollide and not (ignore and p:IsDescendantOf(ignore))
+			and not (overFills and p.CollisionGroup == "ZombieOnly") and crosses(p, a, b, 0.05)
 	end
 	for cx = math.floor(math.min(a.X, b.X) / CELL), math.floor(math.max(a.X, b.X) / CELL) do
 		for cz = math.floor(math.min(a.Z, b.Z) / CELL), math.floor(math.max(a.Z, b.Z) / CELL) do
@@ -144,10 +153,11 @@ function Reach.dist(from: Vector3, to: Vector3, stand: number, reach: number): (
 		local low = Reach.blocked(Vector3.new(from.X, knee, from.Z) + dir * 0.6, Vector3.new(to.X, knee, to.Z) - dir * 0.4)
 		if low or dy > 3 then
 			-- high: head to chest, nothing in the way (a wall, the cell bars, a locker, a closed door)
-			if not Reach.blocked(Vector3.new(from.X, feet + HEAD, from.Z), to) then
+			if not Reach.blocked(Vector3.new(from.X, feet + HEAD, from.Z), to + Vector3.new(0, SHOULDER, 0), nil, true) then
 				return math.max(0, d - Reach.OVER), true
 			end
-			return d + (dy > 3 and (dy - 3) * 2 or 0), false
+			-- both lines blocked: a wall, bars or a closed door between them, never a hit through it (it paths round)
+			return d + 8 + (dy > 3 and (dy - 3) * 2 or 0), false
 		end
 	end
 	if dy > 3 then

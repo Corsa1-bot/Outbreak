@@ -145,7 +145,7 @@ local function itemView(parent, kind: string, key: string, size: Vector2)
 	local vp = new("ViewportFrame", { Size = UDim2.fromOffset(size.X, size.Y), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, ZIndex = 3, Parent = parent })
 	if kind == "Skin" then
 		weaponIcon(vp, SHOWCASE)
-		vp.Ambient = Color3.fromRGB(150, 150, 150)
+		vp.Ambient = Color3.fromRGB(190, 190, 190)
 		vp.LightColor = Color3.new(1, 1, 1)
 		vp.LightDirection = Vector3.new(-0.4, -1, -0.6)
 		local model = vp:FindFirstChildWhichIsA("Model")
@@ -269,8 +269,8 @@ local function rewardCell(item: string?, t: number, y: number, premium: boolean)
 		return cell
 	end
 	local r = RAR[rarityOf(item)] or RAR.Basic
-	frame({ Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = r.Color, ZIndex = 5, Parent = f })
-	drawReward(f, item, w, 50, 60, 13)
+	frame({ Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = r.Color, ZIndex = 7, Parent = f }) -- (over the lock shade)
+	drawReward(f, item, w, 50, 60, 14)
 	cell.shade = frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 1, ZIndex = 6, Parent = f })
 	cell.tick = check(18, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 8), Parent = f })
 	if premium then
@@ -296,7 +296,7 @@ for i = 1, 3 do
 	r.box = frame({ Position = UDim2.fromOffset(24, y + 5), Size = UDim2.fromOffset(14, 14), BackgroundTransparency = 1, Parent = box })
 	r.boxStroke = new("UIStroke", { Color = Theme.Dim, Transparency = 0.3, Parent = r.box })
 	r.tick = check(14, { Position = UDim2.fromOffset(24, y + 5), ZIndex = 2, Parent = box })
-	r.name = txt({ TextSize = 15, RichText = true, TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(46, y), Size = UDim2.fromOffset(240, 24), Parent = box })
+	r.name = txt({ TextSize = 16, RichText = true, TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(46, y), Size = UDim2.fromOffset(240, 24), Parent = box })
 	r.prog = txt({ FontFace = Theme.Body, TextSize = 15, TextColor3 = Theme.Dim, TextXAlignment = RIGHT, Position = UDim2.fromOffset(290, y), Size = UDim2.fromOffset(70, 24), Parent = box })
 	local back = frame({ Position = UDim2.fromOffset(370, y + 10), Size = UDim2.fromOffset(100, 4), BackgroundColor3 = Theme.Text, BackgroundTransparency = 0.86, Parent = box })
 	r.fill = frame({ BackgroundColor3 = Theme.Khaki, Parent = back })
@@ -347,7 +347,7 @@ local function draw()
 			local locked = cell.premium and not prem
 			if cell.tick then
 				cell.tick.Visible = unlocked
-				cell.shade.BackgroundTransparency = if locked then 0.45 else 1
+				cell.shade.BackgroundTransparency = if locked then 0.62 else 1
 			end
 			if cell.lock then
 				cell.lock.Visible = locked

@@ -19,55 +19,25 @@ local serde = require("@lune/serde")
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local A = CFrame.Angles
 local src = fs.readFile(process.args[1]):gsub("\nreturn BossPose%s*$", "\nBossPose._clips = BossPose._clips or CLIPS\nreturn BossPose\n")
-local BossPose = luau.load(src, { environment = setmetatable({ CFrame = CFrame, Vector3 = Vector3 }, { __index = _G }) })()
+local BossPose = luau.load(src, { environment = setmetatable({ CFrame = CFrame, Vector3 = Vector3, KDBG = process.env.KDBG }, { __index = _G }) })()
 local mode, kind = process.args[2], process.args[3]
 
-local RIGS = {
-	Orderly = { -- (boss_throw_bench: Models.Zombies.OrderlyBoss)
-		floor = -5.69,
-		Neck = { "UpperTorso", "Head", CFrame.new(0, 0.633, -1.212), CFrame.new(0, -1.13, 0) },
-		Waist = { "LowerTorso", "UpperTorso", CFrame.new(0.1, 0.606, -0.158), CFrame.new(0, -3.137, 0) },
-		Root = { "HumanoidRootPart", "LowerTorso", CFrame.new(), CFrame.new() },
-		LeftShoulder = { "UpperTorso", "LeftUpperArm", CFrame.new(-4.325, 0.716, 0.223), CFrame.new(0, 1.5, 0) * A(0, 0, 0.1401) },
-		LeftElbow = { "LeftUpperArm", "LeftLowerArm", CFrame.new(-0.007, -1.496, 0.043) * A(0, 0, 0.1401), CFrame.new(0, 1.603, 0) * A(0, 0, 0.1401) },
-		LeftWrist = { "LeftLowerArm", "LeftHand", CFrame.new(0.231, -1.651, -0.043) * A(0, 0, 0.1401), CFrame.new(0, 0.904, 0) * A(0, 0, 0.1401) },
-		RightShoulder = { "UpperTorso", "RightUpperArm", CFrame.new(4.325, 0.716, 0.223), CFrame.new(0, 1.5, 0) * A(0, 0, -0.1401) },
-		RightElbow = { "RightUpperArm", "RightLowerArm", CFrame.new(0.007, -1.496, 0.043) * A(0, 0, -0.1401), CFrame.new(0, 1.603, 0) * A(0, 0, -0.1401) },
-		RightWrist = { "RightLowerArm", "RightHand", CFrame.new(-0.231, -1.651, -0.043) * A(0, 0, -0.1401), CFrame.new(0, 0.904, 0) * A(0, 0, -0.1401) },
-		LeftHip = { "LowerTorso", "LeftUpperLeg", CFrame.new(-1.2, -0.394, 0.065), CFrame.new(0, 1.1, 0) },
-		LeftKnee = { "LeftUpperLeg", "LeftLowerLeg", CFrame.new(0, -1.1, -0.076), CFrame.new(0, 1.224, 0) },
-		LeftAnkle = { "LeftLowerLeg", "LeftFoot", CFrame.new(0, -1, -0.809), CFrame.new(0, 0.438, 0) },
-		RightHip = { "LowerTorso", "RightUpperLeg", CFrame.new(1.4, -0.394, 0.065), CFrame.new(0, 1.1, 0) },
-		RightKnee = { "RightUpperLeg", "RightLowerLeg", CFrame.new(0, -1.1, -0.018), CFrame.new(0, 1.2, 0) },
-		RightAnkle = { "RightLowerLeg", "RightFoot", CFrame.new(0, -0.965, -0.545), CFrame.new(0, 0.467, 0) },
-	},
-	Warden = { -- (warden_bench: Models.Zombies.WardenBoss)
-		floor = -6.928,
-		Neck = { "UpperTorso", "Head", CFrame.new(0, 1.229, -0.41), CFrame.new(0, -1.24, 0) },
-		Waist = { "LowerTorso", "UpperTorso", CFrame.new(0, 0.443, -0.153), CFrame.new(0, -2.47, 0) },
-		Root = { "HumanoidRootPart", "LowerTorso", CFrame.new(), CFrame.new() },
-		LeftShoulder = { "UpperTorso", "LeftUpperArm", CFrame.new(-3.5, 1.51, 0.22), CFrame.new(0, 1.55, 0) * A(0, 0, 0.1) },
-		LeftElbow = { "LeftUpperArm", "LeftLowerArm", CFrame.new(-0.01, -1.4, 0.157) * A(0, 0, 0.1), CFrame.new(0, 1.675, 0) * A(0, 0, 0.1) },
-		LeftWrist = { "LeftLowerArm", "LeftHand", CFrame.new(0.156, -1.674, -0.197) * A(0, 0, 0.1), CFrame.new(0, 0.822, 0) * A(0, 0, 0.1) },
-		RightShoulder = { "UpperTorso", "RightUpperArm", CFrame.new(3.5, 1.51, 0.22), CFrame.new(0, 1.55, 0) * A(0, 0, -0.1) },
-		RightElbow = { "RightUpperArm", "RightLowerArm", CFrame.new(0.01, -1.4, 0.157) * A(0, 0, -0.1), CFrame.new(0, 1.675, 0) * A(0, 0, -0.1) },
-		RightWrist = { "RightLowerArm", "RightHand", CFrame.new(-0.022, -1.624, -0.44) * A(0, 0, -0.1), CFrame.new(0, 0.897, 0) * A(0, 0, -0.1) },
-		LeftHip = { "LowerTorso", "LeftUpperLeg", CFrame.new(-1.005, -0.628, 0.042), CFrame.new(0, 1.35, 0) },
-		LeftKnee = { "LeftUpperLeg", "LeftLowerLeg", CFrame.new(-0.082, -1.345, 0.024), CFrame.new(0, 1.518, 0) },
-		LeftAnkle = { "LeftLowerLeg", "LeftFoot", CFrame.new(0.087, -1.441, -0.276), CFrame.new(0, 0.32, 0) },
-		RightHip = { "LowerTorso", "RightUpperLeg", CFrame.new(1.005, -0.628, 0.042), CFrame.new(0, 1.35, 0) },
-		RightKnee = { "RightUpperLeg", "RightLowerLeg", CFrame.new(0.082, -1.345, 0.024), CFrame.new(0, 1.518, 0) },
-		RightAnkle = { "RightLowerLeg", "RightFoot", CFrame.new(-0.087, -1.441, -0.276), CFrame.new(0, 0.32, 0) },
-	},
-}
-local rig = RIGS[kind] or RIGS.Orderly
+-- every boss's own model (tools/anim/boss_rigs.luau, extracted from the Blackwell place)
+local rigSrc = fs.readFile((debug.info(1, "s"):match("^(.*[/\\])") or "tools/anim/") .. "boss_rigs.luau")
+local RIGS = luau.load(rigSrc)()(CFrame)
+for _, r in RIGS do
+	r.floor = -(r.hip + r.rootY / 2)
+end
+local rig = RIGS[kind] or RIGS.Behemoth
 local ORDER = { "Root", "Waist", "Neck", "LeftShoulder", "LeftElbow", "LeftWrist", "RightShoulder", "RightElbow", "RightWrist",
 	"LeftHip", "LeftKnee", "LeftAnkle", "RightHip", "RightKnee", "RightAnkle" }
 local motors = {}
 for _, n in ORDER do
-	motors[n] = { Name = n, C0 = rig[n][3], C1 = rig[n][4], Parent = true }
+	if rig[n] then
+		motors[n] = { Name = n, C0 = rig[n][3], C1 = rig[n][4], Parent = true }
+	end
 end
-local SPEED = { Orderly = { 8, 13 }, HeadDoctor = { 9, 14 }, Patient = { 7, 15 }, Warden = { 9, 15 }, Behemoth = { 10, 16 } }
+local SPEED = { Orderly = { 8, 13 }, HeadDoctor = { 9, 14 }, Patient = { 7, 15 }, Warden = { 9, 15 }, Behemoth = { 10, 16 }, Boulder = { 8, 12 }, Bloat = { 8, 12 }, Abom = { 11, 17 } }
 
 -- the pose at t (Move/Run: the cycle at walk/run speed, phase = distance * 0.62 as the driver does)
 local function poseAt(clip: string, t: number)
@@ -293,6 +263,25 @@ end
 
 if mode == "bake" then
 	bake(process.args[4], process.args[5], process.args[6])
+elseif mode == "knee" then
+	local clip, t0, t1 = process.args[4], tonumber(process.args[5]), tonumber(process.args[6])
+	local line = {}
+	for t = t0, t1, 1 / 60 do
+		local pose = poseAt(clip, t)
+		table.insert(line, string.format("%.2f:%d/%d|%.2f", t, math.deg((pose.LeftKnee:ToEulerAnglesXYZ())), math.deg((pose.RightKnee:ToEulerAnglesXYZ())), pose.Root.Position.Y))
+	end
+	print(table.concat(line, " "))
+elseif mode == "dbg" then
+	local t = tonumber(process.args[5]) or 0
+	local pose = BossPose.get(process.args[4], t, { kind = kind, rage = 0, duck = 0, shake = 0, roof = 0 })
+	local f = pose._feet
+	print("rootY", pose.Root.Position.Y, "feet", f and f[1][2], f and f[1][3])
+	local rest = BossPose.legRest(motors)
+	for _, n in { "Left", "Right" } do
+		print(n, "d0", rest[n].d0, "side", rest[n].side, "a+b", rest[n].a + rest[n].b)
+	end
+	BossPose.solve(motors, pose, process.args[4], t)
+	print("rootY after", pose.Root.Position.Y, "kneeL", math.deg((pose.LeftKnee:ToEulerAnglesXYZ())))
 elseif mode == "ik" then
 	ikCheck(process.args[4])
 elseif mode == "metrics" then

@@ -48,6 +48,10 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   on every player: the round restarts (log "it restarts"), unless workspace `Hardcore` = true.
   Captures: bind a client RenderStep at 3000 that sets a Scriptable camera from `_G` (the game camera re-asserts
   otherwise; unbind it before the cutscene, which binds at 2000). Win -> GameOver at ~+16.6 s, MatchWon true.
+- END GAME (settings red box, UI/EndGame -> Services/Match.endEarly): Client `Remotes.get("EndGame"):FireServer()` ends
+  your run now (log `[Match] <name> ended the game at round N: +$X banked`); read player Money/RunMoney/RunRounds/RunEnded
+  before/after (expected = Config/EndGame.terms on Points, RunGain, workspace Round, Cleared). The confirm box: open the
+  settings (`Settings` ScreenGui) and click `Root...EndGame` by AbsolutePosition; its gui is PlayerGui.EndGame.
 - Shop gifts solo: in Edit set workspace `DevMockSave` + `DevAsPlayer` (a plain player: admins own everything, no SALE shows)
   + `DevGiftSelf` (the picker lists you); a GIFT then runs the real `Receipts.process` path (console `[Market] dev gift
   receipt ... PurchaseGranted`). Free reward again: server `player:SetAttribute("FreeDay", 0)`. Clear all three after.
@@ -55,6 +59,7 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   takes those coords; pages slide in). Faked Owned / Start* / Skin_ attrs set on the server are reset by it within
   seconds: fine for a one-off capture, not for flows. Shop deep links: `Menu.go("SHOP", { tab | item | bundle | claim })`.
 - Skill tree (Services/Skills, UI/Skills): Edit `DevMockSave` first. Learn/refund from the Client: `Remotes.get("Skills"):FireServer("learn", key)` (0.35 s apart, 0.2 s rate limit; replies on the same remote). Numbers come from attrs (`BaseWalkSpeed`, `AimSpeedMult`, `RecoilMult`, `ReloadMult`, `AbilityCharges`, Humanoid MaxHealth) and real hits: an anchored 5000 hp Walker 10 studs ahead + Client `DevShot = CFrame.lookAt(cam, UpperTorso)` (pistol torso 37.5 x DamageMult). Server-only stats (Upgrades.stat) can't be read from execute_luau (fresh module copy). Persistence: Server `DevRejoin = userId` (wipe the Skills attr first). Plain-player points: workspace `DevAsPlayer`. Adrenaline: watch attr AdrenalineOn (regen lifts a direct Health set back over 25% within 0.25 s).
+- Daily challenges (Services/Daily, Config/Daily): Edit `DevMockSave` first. Server `DevDailyDay = k` rolls day+k for everyone (Lune: Daily.pick(uid, day) to pick a day with the challenge you need), `DevDaily = "<userId> <slot 1-3> <n>"` sets progress through the real path (goal = +XP once + toast). Read attr `Daily` ("day;key:prog:done"); persistence = `DevRejoin = userId`. Kill/round hooks only move on real kills (DevShot) / round ends.
 - Before trusting a Play, read the Client's `PlayerScripts.Client.UI.<Module>.Source` for your change: another agent's `sync_studio.sh` can reset Outbreak-studio under your TestLock (2026-12-14: a Play ran plain main).
 - execute_luau is a separate VM: `require` gives a fresh module copy (requiring UI/Menu builds a SECOND Menu ScreenGui over the real one: captures go blank). Drive the live game through attrs/remotes/clicks.
   Server modules are fine for Damage.apply / Blast calls.

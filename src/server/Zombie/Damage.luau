@@ -11,6 +11,7 @@ local Gore = require(script.Parent.Gore)
 local Kill = require(ReplicatedStorage.Shared.Modules.Kill)
 local Survivors = require(script.Parent.Parent.Services.Survivors)
 local PlayerData = require(script.Parent.Parent.Services.PlayerData)
+local Daily = require(script.Parent.Parent.Services.Daily)
 local Upgrades = require(script.Parent.Parent.Services.Upgrades)
 
 local Damage = {}
@@ -153,6 +154,7 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 			points, confirm = Boss.Points.Kill, zone == "Weak" and "head" or "kill"
 			for _, p in Survivors.list() do
 				PlayerData.addPassXP(p, Market.Pass.XP.Boss)
+				Daily.add(p, "Boss", 1)
 			end
 		elseif kind == "knife" then
 			points, confirm = Points.Knife, "knife"
@@ -174,6 +176,7 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 			Gore.severRandom(zombie, dir)
 		end
 		PlayerData.addKill(player)
+		Daily.kill(player, kind, head and not boss)
 		player:SetAttribute("RunKills", (player:GetAttribute("RunKills") or 0) + 1)
 		if confirm == "head" then
 			player:SetAttribute("RunHeadshots", (player:GetAttribute("RunHeadshots") or 0) + 1)

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Config = require(ReplicatedStorage.Shared.Config.Survival)
 local Upgrades = require(script.Parent.Upgrades)
+local Daily = require(script.Parent.Daily)
 
 local REGEN_DELAY = 4
 local REGEN_RATE = 40
@@ -143,6 +144,7 @@ local function goDown(player, hum, root)
 	prompt.Triggered:Connect(function(reviver)
 		if reviver ~= player and Survivors.standing(reviver) then
 			Survivors.revive(player)
+			Daily.add(reviver, "Revive", 1)
 			local medic = Upgrades.stat(reviver, "FieldMedic") > 0
 			local h = Survivors.body(player)
 			if medic and h then
@@ -235,6 +237,10 @@ function Survivors.addPoints(player, amount: number)
 	end
 	if amount > 0 and (workspace:GetAttribute("PowerUpDoubleTake") or 0) > workspace:GetServerTimeNow() then
 		amount *= 2 -- Double Take drop
+	end
+	if amount > 0 then
+		-- every point credited this run, doubles included (Config/EndGame: what an END GAME may bank)
+		player:SetAttribute("RunGain", (player:GetAttribute("RunGain") or 0) + amount)
 	end
 	player:SetAttribute("Points", (player:GetAttribute("Points") or 0) + amount)
 end

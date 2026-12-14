@@ -22,6 +22,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
 local Combat = require(script.Parent.Combat)
 local DevPrompt = require(script.Parent.DevPrompt)
+local Daily = require(script.Parent.Daily)
 
 local Box = {}
 
@@ -220,6 +221,7 @@ local function roll(player)
 			return
 		end
 		offer = { buyer = player, gun = final, gen = myGen }
+		Daily.add(player, "Box", 1) -- (a roll that gave a gun: the crow's refund above doesn't count)
 		sp.part:SetAttribute("Gun", final)
 		setState("Offer")
 		local cfg = Weapons[final]

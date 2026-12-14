@@ -138,5 +138,6 @@
 - 2026-12-14 user: window light shafts "loop with a gap" -> Mist beams scrolled (default TextureSpeed 1); set 0; lessons/vfx.md, review/vfx.md V34.
 - 2026-12-14 user: Map 2 intro radio didn't link to the game + key checklist icons too dark to read -> Blackwell radio script (Config/Radio, Services/Radio, 12 calls) + KeyTracker icons lit/fitted; lessons sound.md + ui.md, review/feel.md F20 + ui.md F17.
 - 2026-12-14 user: SKILLS tree "perfect", make it work again + restyle to the Customise/shop look -> UI/CardKit shared by Customise + Skills, skill audit fixes (DevAsPlayer points, live Lone Wolf, Bulwark on boss DoTs); lessons/ui.md + code.md, review/ui.md F18.
+- 2026-12-14 user: battle pass claimed tick "isnt clean enough" -> the CardKit CLAIMED stamp; lessons/ui.md, review/ui.md F17
 - 2026-12-14 user: mystery box "outshined by the vault" -> World/BoxFX + BoxThemes rework (idle beam + box glow, 4-stage spin, rarity reveal tiers); review/vfx.md V36.
 - 2026-12-14 user: box beam "too static and penetrates box", then "too square ... needs depth, layers ... without the gaps" -> layered soft beams on the lid with a mouth glow, true-black cos-window textures (the RGBA upload lost its alpha), ceiling cap + pool + roof beacon; lessons/vfx.md, review/vfx.md V35.

@@ -23,6 +23,7 @@ local Survivors = require(script.Parent.Survivors)
 local Combat = require(script.Parent.Combat)
 local Unlocks = require(script.Parent.Unlocks)
 local DevPrompt = require(script.Parent.DevPrompt)
+local Daily = require(script.Parent.Daily)
 
 local ZONE = 8
 
@@ -146,6 +147,7 @@ local function pick(player: Player, id: any)
 	local my = setState("Working", { Element = element, Pick = id, StartAt = now() })
 	player:SetAttribute("Points", points - cost)
 	player:SetAttribute("Cell_" .. gun, tier)
+	Daily.add(player, "Vault", 1)
 	-- the gun goes in: out of their hands until they take it back (the other gun, else the knife)
 	player:SetAttribute("InVault", gun)
 	local other = player:GetAttribute(player:GetAttribute("Slot1") == gun and "Slot2" or "Slot1")

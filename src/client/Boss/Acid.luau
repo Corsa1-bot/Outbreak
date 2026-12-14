@@ -299,7 +299,7 @@ function Acid.spit(e)
 	-- The head is a churning lit volume (flare core, glow, curling smoke flipbook, fumes); droplets break off the strands
 	-- on their own throws, each drawing a short trail, splatting where they land.
 	local N = 6
-	local R = 1.15 -- the head's radius; the rope thins to 30 % at the tail
+	local R = 0.75 -- the rope's radius at the head; the strands thin toward the tail
 	local holder = part("AcidStream", Vector3.one * 0.2, CFrame.new())
 	local grav = Vector3.new(0, -g, 0)
 	local rp = worldParams()
@@ -315,9 +315,9 @@ function Acid.spit(e)
 	end
 	-- layers per parcel: { width (x2r), lifetime, colour, alpha }; the head gets all three, the followers body + glow
 	local LAYERS = {
-		{ 0.4, 0.16, t.hot, 0 }, -- hot core
-		{ 1.0, 0.3, t.mid, 0.25 }, -- the bile body
-		{ 1.9, 0.42, t.mid:Lerp(t.dark, 0.45), 0.6 }, -- sour glow round it
+		{ 0.45, 0.12, t.hot, 0 }, -- hot core
+		{ 1.0, 0.2, t.mid, 0.15 }, -- the bile body
+		{ 2.0, 0.28, t.mid:Lerp(t.dark, 0.4), 0.55 }, -- sour glow round it
 	}
 	for i, P in parcels do
 		for li = (i == 1 and 1 or 2), 3 do
@@ -329,6 +329,7 @@ function Acid.spit(e)
 			tr.Attachment0, tr.Attachment1, tr.FaceCamera = a0, a1, true
 			tr.Lifetime = L[2] * (i == 1 and 1 or 0.8)
 			tr.MinLength = 0.05
+			-- (untextured: the soft edge is the stacked additive widths; Kit.TEX.band's profile runs ALONG a trail = fins)
 			tr.Color = ColorSequence.new(L[3])
 			tr.LightEmission, tr.LightInfluence = 1, 0
 			tr.Transparency = seq({ 0, L[4] }, { 0.5, L[4] + (1 - L[4]) * 0.4 }, { 1, 1 })
@@ -342,13 +343,13 @@ function Acid.spit(e)
 	local head = parcels[1].att
 	local glow = light(head, t.mid, 12, 1.8)
 	local hcore, hglow, hdrip, fumes = set.core:Clone(), set.glow:Clone(), set.drool:Clone(), set.steam:Clone()
-	hcore.Size, hglow.Size = seq({ 0, R * 1.5 }, { 1, R * 1.1 }), seq({ 0, R * 3.4 }, { 1, R * 4.2 })
+	hcore.Size, hglow.Size = seq({ 0, 2.2 }, { 1, 1.6 }), seq({ 0, 4.4 }, { 1, 5.2 })
 	hdrip.Rate, hdrip.EmissionDirection = 40, Enum.NormalId.Bottom
 	fumes.Rate, fumes.Speed, fumes.Size = 28, NumberRange.new(0.3, 1.2), seq({ 0, 0.9 }, { 1, 3 })
 	local roil = Fx.emitter({
 		Texture = SMOKE_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 		Color = ColorSequence.new(t.hot, t.mid), LightEmission = 0.7, LightInfluence = 0.2, LockedToPart = true,
-		Size = seq({ 0, R * 1.6 }, { 1, R * 2.4 }), Transparency = seq({ 0, 0.25 }, { 0.6, 0.5 }, { 1, 1 }),
+		Size = seq({ 0, 2.2 }, { 1, 3.2 }), Transparency = seq({ 0, 0.2 }, { 0.6, 0.45 }, { 1, 1 }),
 		Lifetime = NumberRange.new(0.22, 0.32), Rate = 34, Speed = NumberRange.new(0), Rotation = NumberRange.new(0, 360),
 		RotSpeed = NumberRange.new(-260, 260), ZOffset = 0.3,
 	})

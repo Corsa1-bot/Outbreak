@@ -389,6 +389,7 @@ function Acid.spit(e)
 		local dt = math.min(now - last, 0.05)
 		last = now
 		local el = now - start
+		local camLook = workspace.CurrentCamera.CFrame.LookVector
 		local alive = 0
 		for i, P in parcels do
 			local tp = el - P.d
@@ -414,8 +415,14 @@ function Acid.spit(e)
 			end
 			P.att.Position = P.pos
 			local flying = el > P.d and not P.landed
+			-- the width pair sits across the flight AND across the view: offset straight up, it lined up with the arc as
+			-- it turned down and the strands combed into a sawtooth (2026-12-14 check)
+			local dir = i == 1 and ((to - from) / T + Vector3.new(0, 4 * lob * (1 - 2 * math.min(tp / T, 1)) / T, 0))
+				or (P.v + grav * math.max(tp, 0))
+			local across = dir:Cross(camLook)
+			across = across.Magnitude > 0.01 and across.Unit or Vector3.yAxis
 			for _, L in P.trails do
-				L.a0.Position, L.a1.Position = P.pos + Vector3.new(0, L.half, 0), P.pos - Vector3.new(0, L.half, 0)
+				L.a0.Position, L.a1.Position = P.pos + across * L.half, P.pos - across * L.half
 				L.tr.Enabled = flying
 			end
 			if not P.landed then

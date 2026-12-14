@@ -233,7 +233,7 @@ local function columnAlpha(s: number, shape: string?, foot: number?)
 	if shape == "cap" then
 		return seq({ 0, a(s * 0.8) }, { 0.05, a(s) }, { 0.45, a(s * 0.85) }, { 0.75, a(s * 0.5) }, { 1, 1 })
 	elseif shape == "skyWide" then -- wide layers grow out of the roof's peak (a full-width foot floated over it, flat-cut)
-		return seq({ 0, 1 }, { 0.12, a(s * 0.9) }, { 0.3, a(s * 0.8) }, { 0.6, a(s * 0.3) }, { 1, 1 })
+		return seq({ 0, 1 }, { 0.05, a(s * 0.9) }, { 0.3, a(s * 0.8) }, { 0.6, a(s * 0.3) }, { 1, 1 }) -- 0.12 floated ~10 studs over the peak
 	elseif shape == "sky" then
 		return seq({ 0, a(s * 0.55) }, { 0.04, a(s) }, { 0.25, a(s * 0.85) }, { 0.6, a(s * 0.32) }, { 1, 1 })
 	end
@@ -802,11 +802,12 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		flareTip.Position = Vector3.new(0, footY + (ceil and math.min(7, (ceilY - footY) * 0.7) or 7), 0)
 		foot.Position = Vector3.new(0, footY + 0.2, 0)
 		lidAt.Position = Vector3.new(0, footY + 0.2, 0)
-		-- far away the wide layers carry the beam (at 60 studs in fog it was a grey hairline): up to 2x past 40 studs
-		local far = math.clamp((fx.dist - 40) / 80, 0, 1)
+		-- far away the wide layers carry the beam (at 60 studs in fog it was a grey hairline): 30 -> 90 studs ramps
+		-- their strength to 2.5x and width to 2.2x (the core doubles its width)
+		local far = math.clamp((fx.dist - 30) / 60, 0, 1)
 		for name, b in beams do
 			local wideLayer = name == "body" or name == "halo" or name == "skyBody" or name == "skyHalo"
-			local v = s * STRENGTH[name] * (name == "core" and shimmer or 1) * (wideLayer and (1 + far) or 1)
+			local v = s * STRENGTH[name] * (name == "core" and shimmer or 1) * (wideLayer and (1 + 1.5 * far) or 1)
 			b.Transparency = name == "flare" and seq({ 0, math.clamp(1 - v, 0, 1) }, { 0.2, math.clamp(1 - v * 0.6, 0, 1) }, { 1, 1 })
 				or columnAlpha(v, shapes[name] or shape, feetIn[name])
 			-- capped layers widen little on a reveal (it shows in the ceiling flare, the flare, the core + the beacon);
@@ -821,7 +822,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 			else
 				coreK = wide
 			end
-			coreK *= wideLayer and (1 + 0.8 * far) or 1
+			coreK *= wideLayer and (1 + 1.2 * far) or (name == "core" or name == "skyCore") and (1 + far) or 1
 			b.Width0 = b:GetAttribute("W0") * coreK
 			b.Width1 = b:GetAttribute("W1") * coreK
 		end

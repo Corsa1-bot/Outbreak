@@ -714,13 +714,13 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	light.Parent = grip -- (on the bit it lit nothing: the bit sits up against the ceiling shell; Studio 2026-12-14)
 	wake(light)
 	-- (Fx.emitter templates come Enabled = false: every clone that streams is switched on here)
-	local head = {}
+	local bitFx = {}
 	for _, t in { tipCore, tipInner, tipHalo, tipStar, tipHaze } do
 		local c = own(t:Clone())
 		c.Parent, c.Enabled = tip, true
-		table.insert(head, c)
+		table.insert(bitFx, c)
 	end
-	local core, inner2, halo, star, hz = head[1], head[2], head[3], head[4], head[5]
+	local core, inner2, halo, star, hz = bitFx[1], bitFx[2], bitFx[3], bitFx[4], bitFx[5]
 	local em = own(embers:Clone())
 	em.Parent = club
 	em.Enabled = true
@@ -1025,7 +1025,7 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 			arcOff(z)
 		end
 		em.Enabled, mo.Enabled, li.Enabled, sw.Enabled, sd.Enabled, sg.Enabled = false, false, false, false, false, false
-		for _, c in head do
+		for _, c in bitFx do
 			c.Enabled = false
 		end
 		q.pulse = 0

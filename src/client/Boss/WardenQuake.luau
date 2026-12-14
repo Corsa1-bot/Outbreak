@@ -110,7 +110,7 @@ local tipHalo = Kit.emitter({
 	Color = ColorSequence.new(MOLTEN),
 	LightEmission = 1, LightInfluence = 0,
 	Size = NumberSequence.new(2),
-	Transparency = seq(0, 0.35, 0.5, 0.45, 1, 1),
+	Transparency = seq(0, 0.55, 0.5, 0.62, 1, 1),
 	Lifetime = NumberRange.new(0.18, 0.26),
 	Speed = NumberRange.new(0),
 	Rotation = NumberRange.new(0, 360),
@@ -626,6 +626,19 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	local g = Kit.floor(root.Position, 16)
 	local feet = g and g.Position or root.Position - Vector3.new(0, 6.9, 0)
 	local ring = own(Kit.host(CFrame.new(feet + Vector3.new(0, 0.3, 0)), nil, Vector3.new(13, 0.4, 13)))
+	-- a heat ring on the floor under him (glows without lighting) + a low warm light so the dust and pebbles read
+	local disc = own(Kit.part("QuakeHeat", Vector3.new(6, 0.05, 6), CFrame.new(feet + Vector3.new(0, 0.07, 0))))
+	disc.Transparency = 1
+	local hg = Instance.new("SurfaceGui")
+	hg.Face, hg.LightInfluence, hg.Brightness, hg.CanvasSize = Enum.NormalId.Top, 0, 1.6, Vector2.new(256, 256)
+	hg.Parent = disc
+	local heat = Instance.new("ImageLabel")
+	heat.Size, heat.BackgroundTransparency, heat.Image, heat.ImageColor3 = UDim2.fromScale(1, 1), 1, TEX.ring, DEEP
+	heat.ImageTransparency = 1
+	heat.Parent = hg
+	local feetLight = Instance.new("PointLight")
+	feetLight.Color, feetLight.Brightness, feetLight.Range, feetLight.Shadows = MOLTEN, 0, 11, false
+	feetLight.Parent = ring
 	local li = lift:Clone()
 	li.Parent, li.Enabled = ring, true
 	local floorCol = g and g.Instance:IsA("BasePart") and g.Instance.Color or STONE
@@ -654,14 +667,14 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	Room.drive(q.lamps, function(s)
 		local u = os.clock() - t0 + lag
 		local k, peak = q.k, q.peak
-		local level = 1 - 0.72 * k -- (the room sinks so the club is the brightest thing in it)
+		local level = 1 - 0.55 * k -- (the room sinks so the club is the brightest thing in it; warm, never cold grey)
 		local n = math.noise(s.seed, u * (3 + 24 * k))
 		if n > 0.32 - 0.42 * k then -- (a dip: rare and short early, a strobe by the peak)
 			level *= 0.2 + 0.4 * (1 - k)
 		end
 		level *= 1 - 0.9 * peak
 		s.light.Brightness = s.base * level
-		s.light.Color = s.color:Lerp(DEEP, 0.82 * k)
+		s.light.Color = s.color:Lerp(DEEP, 0.85 * math.min(1, k * 1.4))
 	end)
 	-- sound: a deep growl + rubble grind under it, a reverse wind-suck drawn in to the hit, the ambience hushed
 	local head = boss:FindFirstChild("Head") or root
@@ -694,14 +707,18 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		alpha(body, kk, breath)
 		alpha(outer, kk, 0.8 + 0.2 * breath)
 		body.TextureSpeed = 2.6 + 5 * kk
-		light.Brightness = 2.2 * kk * flick
-		light.Range = 7 + 5 * kk
+		light.Brightness = 3 * kk * flick
+		light.Range = 8 + 7 * kk
+		feetLight.Brightness = 1.8 * kk * breath
+		heat.ImageTransparency = 1 - 0.75 * kk * breath
+		heat.Parent.Parent.Size = Vector3.new(6 + 9 * kk, 0.05, 6 + 9 * kk)
+		heat.Rotation = ct * 40
 		light.Color = MOLTEN:Lerp(WHITEHOT, 0.4 * peak)
 		local on = particles() and not farFx
 		core.Rate = on and (kk > 0.05 and 40 or 0) or 0
 		core.Size = NumberSequence.new(0.6 + 3 * kk + 1.2 * peak)
 		halo.Rate = on and (kk > 0.05 and 18 or 0) or 0
-		halo.Size = NumberSequence.new(1.6 + 6.5 * kk)
+		halo.Size = NumberSequence.new(1.4 + 5.2 * kk + 1.2 * peak)
 		em.Rate = on and 55 * kk or 0
 		pull.CFrame = tip.WorldCFrame
 		for _, sp in spirals do
@@ -812,6 +829,8 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		end
 		hl:Destroy()
 		light:Destroy()
+		feetLight:Destroy()
+		disc:Destroy()
 		for _, x in { rod, inner, body, outer, butt } do
 			x:Destroy()
 		end

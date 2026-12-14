@@ -508,8 +508,10 @@ function Mist.start()
 				local side = flat - inward * flat:Dot(inward) -- the moon's skew along the wall
 				local dir = (inward + side * 0.5 + Vector3.new(0, -0.62, 0)).Unit
 				local top = Vector3.new(w[1], w[2], w[3]) + inward * 0.6
-				local hit = workspace:Raycast(top, dir * 34, rp)
-				local foot = hit and hit.Position or top + dir * 34
+				-- the room's floor plane caps it (the map may not have streamed in yet for the raycast)
+				local reach = math.min(34, (top.Y - (w[8] or top.Y - 20) - 0.1) / -dir.Y)
+				local hit = workspace:Raycast(top, dir * reach, rp)
+				local foot = hit and hit.Position or top + dir * reach
 				local len = (foot - top).Magnitude
 				if len > 4 then
 					local part = holder("MoonShaft", CFrame.lookAt((top + foot) / 2, foot), Vector3.new(w[6] * 0.8, math.min(w[7], 6) * 0.6, len * 0.85))
@@ -523,8 +525,8 @@ function Mist.start()
 					beam.FaceCamera = true
 					beam.Width0, beam.Width1 = w[6] * 0.85, w[6] * 1.25
 					beam.Color = ColorSequence.new(MOON)
-					beam.Transparency = seq(0, 1, 0.12, 0.84, 0.55, 0.9, 1, 1) -- faint: a shaft of light, not a pane
-					beam.LightEmission, beam.LightInfluence, beam.Brightness = 0.7, 0, 1
+					beam.Transparency = seq(0, 1, 0.1, 0.7, 0.55, 0.8, 1, 1) -- soft: a shaft of light, not a pane (0.84 vanished indoors)
+					beam.LightEmission, beam.LightInfluence, beam.Brightness = 0.8, 0, 1.6
 					beam.Segments = 1
 					beam.Enabled = false
 					beam.Parent = part

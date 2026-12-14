@@ -311,13 +311,14 @@ function Acid.spit(e)
 		local side = Vector3.new((math.random() - 0.5) * 0.6, 0, (math.random() - 0.5) * 0.6)
 		parcels[i] = { att = att, d = pour * f, v = v0 * slow + side, r = R * (1 - 0.7 * f), pos = from, landed = false }
 	end
-	-- every layer = the feathered band (soft across, solid along) stretched per segment, so the joined segments read as
-	-- ONE tube; the filament texture on short segments read as a stack of striped slabs (2026-12-14 check)
-	local BAND = Kit.TEX.band
+	-- the box beam's texture (grey on black, cos^2 soft ACROSS the width, faint streaks along: World/BoxFX TEX.beam),
+	-- wrapped per stud so the joined segments read as ONE tube. (Kit.TEX.band's profile runs along U: a dark seam at
+	-- every joint; the filament texture on short segments read as a stack of striped slabs. 2026-12-14 checks.)
+	local SOFT = "rbxassetid://102261162149236"
 	local layers = {
-		{ w = 0.32, color = t.hot, alpha = 0, light = 1 }, -- hot core
-		{ w = 0.8, color = t.mid, alpha = 0.12, light = 0.7 }, -- the bile body
-		{ w = 1.5, color = t.mid:Lerp(t.dark, 0.5), alpha = 0.6, light = 0.3 }, -- sour haze round it
+		{ w = 0.5, color = t.hot, alpha = 0, light = 1, speed = 1.6 }, -- hot core
+		{ w = 1.05, color = t.mid, alpha = 0.05, light = 0.85, speed = 0.9 }, -- the bile body
+		{ w = 1.8, color = t.mid:Lerp(t.dark, 0.35), alpha = 0.45, light = 0.5, speed = 0.4 }, -- sour haze round it
 	}
 	local beams = {}
 	for i = 1, N - 1 do
@@ -326,7 +327,7 @@ function Acid.spit(e)
 			local bm = Instance.new("Beam")
 			bm.Attachment0, bm.Attachment1 = parcels[i].att, parcels[i + 1].att
 			bm.FaceCamera, bm.Segments = true, 2
-			bm.Texture, bm.TextureMode, bm.TextureLength, bm.TextureSpeed = BAND, Enum.TextureMode.Stretch, 1, 0
+			bm.Texture, bm.TextureMode, bm.TextureLength, bm.TextureSpeed = SOFT, Enum.TextureMode.Wrap, 3, L.speed
 			bm.Color = ColorSequence.new(L.color)
 			bm.LightEmission, bm.LightInfluence = L.light, 1 - L.light
 			bm.Width0, bm.Width1 = parcels[i].r * 2 * L.w, parcels[i + 1].r * 2 * L.w

@@ -1535,6 +1535,23 @@ for _, name in names do
 		-- A drum/peep rear sight fades while aimed so you look through it at the front post.
 		local grip = gun.model:FindFirstChild("Grip", true)
 		local origin = grip and grip.WorldCFrame or gun.handle.CFrame
+		-- full-ADS guns keep their stock in view while aimed, except a piece the camera's near plane (0.1 studs) cuts:
+		-- the Brigand's cheek pad + riser sit 0.04 under the eye and drew as a loose black slab over a floating skinned
+		-- sheet (user 2026-12-14 "this part at the back is glitched"). The plane's half size 0.13 x 0.07 fits FOV <= 70.
+		-- (locals in here: the main chunk is at Luau's 200-register limit)
+		local eye = origin * line * CFrame.new(0, 0, gun.feel.sight) -- the aimed camera (gun.ads inverted), world space
+		local function nearClipped(p: BasePart): boolean
+			local half = p.Size / 2 + Vector3.one * 0.012
+			for i = -5, 5 do
+				for j = -3, 3 do
+					local q = p.CFrame:PointToObjectSpace(eye * Vector3.new(i / 5 * 0.13, j / 3 * 0.07, -0.1))
+					if math.abs(q.X) <= half.X and math.abs(q.Y) <= half.Y and math.abs(q.Z) <= half.Z then
+						return true
+					end
+				end
+			end
+			return false
+		end
 		gun.peep = {}
 		gun.stock = LEFT[name] and {} or nil
 		for _, p in gun.model:GetDescendants() do
@@ -1549,7 +1566,7 @@ for _, name in names do
 				-- a double barrel's fences stay: they close the chambers off, without them you aim down two open tubes
 				elseif gun.stock and not p.Name:match("^Fence") and (at.Z > gun.sight.rear.Z + 0.04 or p.Name:match("^Stock")
 					or p.Name:match("^GripBody") or p.Name:match("^Checker") or p.Name == "GuardPost") then
-					table.insert(gun.stock, { part = p, at = at })
+					table.insert(gun.stock, { part = p, at = at, near = gun.feel.fullAds and nearClipped(p) })
 				end
 			end
 		end
@@ -2565,7 +2582,7 @@ local function update(dt)
 			local eye = c.Z > -STOCK_EYE.Z and math.abs(c.X) < STOCK_EYE.X and math.abs(c.Y) < STOCK_EYE.Y
 			local hidden = aimed or eye
 			if full then
-				hidden = aimed and piece.part.Name:match("^Lever") ~= nil
+				hidden = aimed and (piece.near or piece.part.Name:match("^Lever") ~= nil)
 			end
 			piece.part.LocalTransparencyModifier = hidden and 1 or 0
 		end

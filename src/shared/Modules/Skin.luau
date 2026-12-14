@@ -5,8 +5,8 @@
 -- skin's glow colour under the texture, so the cut-outs glow.
 --   Skin.apply(model, key, name?)   (key nil = back to the gun's own look; name = the weapon, default the model's attr
 --   Weapon or its Name: it picks the melee rules below and seeds where the pattern sits)
--- Only part of each gun is skinned (see apply: panels / accent / its own finish). Left alone: glass, neon, see-through parts and the named bits that must keep their look (sights, lenses, the Nova's
--- jar, muzzle flash). A part hidden later (a mag during a reload) hides its textures with it.
+-- Only part of each gun is skinned (see apply: panels / accent / trim / its own finish). Left alone: glass, neon, see-through parts and the named bits that must keep their look (sights, lenses, the Nova's
+-- jar, muzzle flash), and hardware (metal, cloth, near-black polymer). A part hidden later (a mag during a reload) hides its textures with it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -28,7 +28,7 @@ local SKIP_MAT = {
 -- (not "Tip": the knife's blade tip is TipUpper / TipLower / TipEdge, and it stayed bare: "missing skin part at the top")
 local SKIP_NAME = { "Lens", "Reticle", "Sight", "Dot", "Flash", "Muzzle", "Jar", "Glow", "Laser" }
 
-local TINY = 0.14 -- parts whose longest side is under this share of the tile keep their own finish
+local TINY = 0.14 -- parts whose longest side is under this share of the tile skip the panel tiers (trim or hardware)
 local PANELS = 0.78 -- share of the gun's panel area (largest parts first) that takes the pattern (0.62 left gaps)
 local ACCENTS = 0.14
 local LONG = 0.4 -- a part at least this share of the weapon's length always takes the pattern (blade spine, slide
@@ -101,6 +101,30 @@ local function matches(name: string, list): boolean
 	end
 	return false
 end
+
+-- Trim (user 2026-12-14: "parts of the gun that dont get the skin, mainly these lines that need the skin tones": the
+-- Kestrel's olive bevel lines and brass trim stayed their bare colour under every skin). Every gun part the panel / accent
+-- tiers leave over is either HARDWARE (keeps its finish: metal, cloth, near-black / dark-grey polymer = barrel, bolt,
+-- pins, rounds, black grips and caps) or PAINT. Paint in a patterned panel's own bare colour (the body's bevels, edge
+-- strips, rails; not tiny) takes the pattern too (gun-space wrap, so a line runs on from its panel); round paint and paint in
+-- any other colour (brass trim lines, tan mag spines) takes the skin's Trim tone (a darker tone measured from its tile).
+local METAL = { [Enum.Material.Metal] = true, [Enum.Material.DiamondPlate] = true, [Enum.Material.CorrodedMetal] = true, [Enum.Material.Foil] = true }
+local HW_VALUE, HW_SAT = 0.3, 0.2 -- darker and greyer than this = black hardware (Kestrel black 42,43,41 + grey bumps 62,64,66 stay)
+local BODY_MATCH = 10 / 255 -- a leftover within this of a panel's bare colour (each channel) is body paint: it wraps
+-- colour-coded working bits keep their colour on purpose: ammo (shotgun shells, rounds), the coil guns' copper windings,
+-- insulators and leads, gauges / dials, selector + safety marks, warning / hazard stripes, sight ladder ticks, slings
+local KEEP_NAME = { "^Shell%d", "^ShellBody", "^ShellCrimp", "RingShell", "TopShell", "^Round%d", "Bullet", "Insulator", "Winding",
+	"Wind%d+$", "Gauge", "Dial", "Needle", "^Face$", "SelectorMark", "Safety", "Stencil", "Warning", "Hazard", "Tick%d", "Vial",
+	"Indicator", "^Lead", "^Sling" }
+local function hardware(p: BasePart): boolean
+	-- (first-person copies are lifted by Combat/ViewLight: Metal -> SmoothPlastic, value x1.3; judge the bare finish)
+	if METAL[p.Material] or CLOTH[p.Material] or p:GetAttribute("BareMetal") or matches(p.Name, KEEP_NAME) then
+		return true
+	end
+	local _, sat, val = p.Color:ToHSV()
+	return val / (p:GetAttribute("Lift") or 1) < HW_VALUE and sat < HW_SAT
+end
+Skin.hardware = hardware
 
 -- Unbend: a map per part from gun space into an "unrolled" space where a run of angled segments lies flat, so a curved
 -- blade wraps like one strip. Parts join into trees (Prim, smallest bend first) between neighbours that touch and turn
@@ -280,12 +304,35 @@ local function roles(model: Model, rule, tile: number, length: number, panelShar
 		return a.area > b.area
 	end)
 	local run = 0
+	local body = {} -- the patterned panels' bare colours
+	local seen = {}
 	for _, c in cands do
 		local share = run / math.max(total, 1e-6)
 		run += c.area
 		c.role = (share < panelShare or c.long) and "panel" or share < panelShare + ACCENTS and "accent" or nil
 		if c.role then
 			table.insert(out, c)
+			seen[c.p] = true
+			if c.role == "panel" then
+				table.insert(body, c.p.Color)
+			end
+		end
+	end
+	-- the leftovers: hardware keeps its finish, body paint wraps, other paint takes the Trim tone (see Trim above)
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and not seen[p] and not skipped(p) and not hardware(p) then
+			local round = p:IsA("Part") and (p.Shape == Enum.PartType.Cylinder or p.Shape == Enum.PartType.Ball)
+			local col, isBody = p.Color, false
+			for _, b in body do
+				if math.abs(col.R - b.R) <= BODY_MATCH and math.abs(col.G - b.G) <= BODY_MATCH and math.abs(col.B - b.B) <= BODY_MATCH then
+					isBody = true
+					break
+				end
+			end
+			-- (tiny body bits, e.g. the Bulwark's 100 checkering diamonds, take the Trim tone: 6 Textures each for a speck)
+			local sz = p.Size
+			local wrap = isBody and not round and math.max(sz.X, sz.Y, sz.Z) >= tile * TINY
+			table.insert(out, { p = p, role = if wrap then "panel" else "trim", area = math.max(sz.X * sz.Y, sz.Y * sz.Z, sz.X * sz.Z) })
 		end
 	end
 	return out
@@ -362,13 +409,21 @@ function Skin.apply(model: Model, key: string?, name: string?)
 			if finish then
 				p.Reflectance = finish.Reflectance * 0.5
 			end
+		elseif role == "trim" then
+			-- a polished skin's trim is the same metal, half as shiny; else the skin's darker Trim tone
+			p.Material = Enum.Material.SmoothPlastic
+			p.Color = if finish then finish.Color else skin.Trim or skin.Accent or Color3.fromRGB(24, 22, 28)
+			if finish then
+				p.Reflectance = finish.Reflectance * 0.5
+			end
 		else
 			if finish then
 				p.Material, p.Color, p.Reflectance = Enum.Material.SmoothPlastic, finish.Color, finish.Reflectance
 			elseif skin.Glow then
 				p.Material, p.Color = Enum.Material.Neon, skin.Glow
 			else
-				p.Material = Enum.Material.SmoothPlastic
+				-- (faces under 0.01 get no Texture: in the Trim tone, a thin line's edge never shows its bare colour)
+				p.Material, p.Color = Enum.Material.SmoothPlastic, skin.Trim or p.Color
 			end
 			-- the part in gun space, then into the unbent run (identity for guns and straight parts)
 			local T = flat[p] or CFrame.identity

@@ -24,3 +24,4 @@
 - Downed teammate: lie them down from the replicated Downed attr, joints only (root + revive prompt stay put). Pose by FK in Edit (light a clone with a Highlight), check in Play on a DevMates stand-in.
 - Two-handed melee get a HELD pose (Ripsaw: Grip (0.4, 0.05, -0.8) root space, bar 18 deg down, left hand IK on LeftGrip); OthersShot ticks drive a push + shake. Opening the elbow drops the bar; lean 8 + shoulder up 12 pushes it level.
 - Teammates show the owner's skins (Skin_<weapon> on HeldGun, KnifeSlot for the knife).
+- 2026-12-14 (user: Brigand ADS "part at the back is glitched"): a full-ADS stock piece within the camera near plane (0.1 studs, cheek pad/riser 0.04 under the eye) draws as a cut slab + loose sheet, loud under a light skin: Viewmodel hides near-plane pieces while aimed (nearClipped); skin_scan.luau lists them (clip).

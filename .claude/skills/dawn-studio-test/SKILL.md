@@ -12,6 +12,9 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 ## Before
 1. `list_roblox_studios` (the id changes after reconnects), `get_studio_state`. If it's in Play and you didn't start it,
    the user may be playing: probe the client camera for 6 s; if it moves, ASK before stopping.
+   Code not arriving (grep the Edit Source)? The Studio's Rojo plugin may be disconnected: capture_plugin_gui
+   `edit_user_RojoManagedPlugin.rbxm_Rojo 7.7.1`; read button AbsolutePosition under PluginGuiService["Rojo 7.7.1"]
+   (Error...Buttons.Close, then NotConnectedPage.Buttons.Connect) and click it with user_mouse_input plugin_gui_id. Never restart rojo.
 2. Point Studio's Rojo checkout at your branch: `git -C ../Outbreak-studio checkout -q --detach --force <branch>`
    (commit first). Edit: `workspace:SetAttribute("TestLock", "<what>")`.
 

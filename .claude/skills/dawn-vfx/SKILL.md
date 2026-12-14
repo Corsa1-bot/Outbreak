@@ -101,7 +101,8 @@ Capture far + close (the join) for the screenshot-first check; the reviewer judg
   die with the command) - to drive the real handler, FireAllClients the event from the Server context with a stand-in
   Model (ModelKey attr + root) as `boss`.
 - Test through the REAL server event (Dev spawn), never only a direct module call. Stills: workspace attr
-  `DevFxFreeze = N` (Studio, client-side) holds every Kit.timeline AND the boss's BossPose clip at N s; clear it after.
+  `DevFxFreeze = N` (Studio, client-side) holds every Kit.timeline AND the boss's BossPose clip at N s; clear it after. It never holds a
+  death: model attr DeadAt (set on Died) makes BossPose.driver play Death whatever Anim says (play() is locked after it).
   Raise N step by step in one run for the wind-up keys (the pose jumps, the timelines carry on); unfreeze ~3 s between
   runs. Clean stills on the real model: workspace `Frozen` (AI still, root anchored), PivotTo him, set Anim + AnimAt,
   FireAllClients the boss's events from the Server VM; the same script at real speed under video_capture = the video.

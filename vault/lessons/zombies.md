@@ -26,7 +26,7 @@
 - Splash is measured from a boss's surface (Blast reach()), the struck zombie takes the full centre share.
 - Boss core damage takes only a share of headshot upgrades and caps (Config/Boss HeadAddShare / WeakCap): check every new head upgrade against bosses.
 - Anything that sweeps workspace.Zombies checks the Boss attr (the nuke killed bosses).
-- Dead bosses stay anchored, every part CanCollide/CanTouch/CanQuery off, settled on the floor (a mid-leap death dropped into physics).
+- Dead bosses stay anchored, every part CanCollide/CanTouch/CanQuery off, settled on the floor (a mid-leap death dropped into physics). 2026-12-14 (user: the Orderly "stayed up"): the fall runs off model attr DeadAt in BossPose.driver (server + clients), never off Anim: a late Anim write, DevFxFreeze or a missed Dead event can't hold him up; play() refuses after DeadAt; own models taller than the Behemoth (stand 5.25) sink the extra so the hips land ~0.5-0.7 over the floor.
 - Boss busy actions (slam, smash, spit) must reset the stall clock and the path (move.reset() after a leap): else the unwedge/watchdog fire mid-fight and he walks back to a waypoint behind him. Watchdog: a boss within 28 of its target is not stuck.
 - Boss prowl orbit: glide the orbit/ring values (no per-tick flips) or he sidesteps at random.
 - Boss props never ride on him while he walks (user 2026-12-13, the Orderly's gurney): taken off at spawn, held only for the attack, thrown (dawn-vfx "Boss abilities"). Boss relocations count in attrs Relocs / RelocWhy (stalled / watchdog).

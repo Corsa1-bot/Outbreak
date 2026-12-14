@@ -1,7 +1,12 @@
--- Battle pass on the menu's right panel (user 2026-12-02: "will be on the right hand side on the empty box we have on
--- menu"): season + countdown, your tier and XP bar, the reward track (FREE row above PREMIUM row, one column per tier,
--- scrolled to where you are), and GET PREMIUM. Rewards are handed out by the server when a tier is reached
--- (Services/Market); XP comes from kills, rounds survived and bosses (Config/Market.Pass.XP).
+-- Battle pass on the menu's right panel (Menu.passBox, 560 x 570; user 2026-12-02: "on the empty box we have on menu").
+-- 2026-12-14 redesign (user picked the mockup): header (season + days left, BATTLE PASS, "TIER N / 20 · X XP TO NEXT",
+-- the XP bar) with the tier-20 chase reward framed top-right; the reward track (FREE row over PREMIUM row, one column
+-- per tier, sideways scroll) with cards that carry a rarity strip on top, an icon + amount for currency / boosts, the
+-- real item for skins (on the Brigand) and gloves (UI/GlovePreview), a lock on premium cards you don't own, a check
+-- on claimed ones, the next tier lit gold, and wider gold milestone cards at 5 / 10 / 15 / 20; the 3 DAILY challenges
+-- (Config/Daily, Services/Daily: attr Daily) with the reset timer; GET PREMIUM + what it is worth right now.
+-- Rewards are handed out by the server when a tier is reached (Services/Market); XP comes from kills, rounds, bosses
+-- (Config/Market.Pass.XP) and daily challenges.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,16 +15,25 @@ local new = require(script.Parent.New)
 local W = require(script.Parent.Widgets)
 local commas = require(script.Parent.Commas)
 local Menu = require(script.Parent.Menu)
+local Icons = require(script.Parent.ShopIcons)
+local Notice = require(script.Parent.Notice)
+local GlovePreview = require(script.Parent.GlovePreview)
+local weaponIcon = require(script.Parent.WeaponIcon)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Net = require(script.Parent.Parent.Net)
 local Market = require(ReplicatedStorage.Shared.Config.Market)
 local SkinCfg = require(ReplicatedStorage.Shared.Config.Skins)
+local DailyCfg = require(ReplicatedStorage.Shared.Config.Daily)
+local Skin = require(ReplicatedStorage.Shared.Modules.Skin)
 
 local player = Players.LocalPlayer
-local LEFT = Enum.TextXAlignment.Left
-local CREDIT = Color3.fromRGB(120, 210, 255)
+local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 local Pass = Market.Pass
-local COL = 112
+local MAX = #Pass.Tiers
+local RAR = SkinCfg.Rarities
+local SHOWCASE = "Brigand" -- the gun skins are shown on (the shop's showcase gun)
+local CARD_W, MILE_W, GAP, CARD_H = 104, 136, 8, 90
+local FREE_Y, PREM_Y = 22, 118 -- card rows inside the track
 
 local SKIN = {}
 for _, s in SkinCfg.List do
@@ -31,144 +45,402 @@ local function txt(props)
 	props.Text = props.Text or ""
 	return W.text(props)
 end
+local function frame(props)
+	props.BorderSizePixel = 0
+	return new("Frame", props)
+end
 
-txt({ Text = "SEASON " .. Pass.Season .. "  ·  " .. Pass.Name, TextSize = 20, TextColor3 = Theme.Alert, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 18), Size = UDim2.fromOffset(400, 24), Parent = box })
-local ends = txt({ FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(300, 18), Size = UDim2.fromOffset(236, 24), Parent = box })
-txt({ Text = "BATTLE PASS", TextSize = 46, TextXAlignment = LEFT, Position = UDim2.fromOffset(22, 42), Size = UDim2.fromOffset(500, 52), Parent = box })
-local tierText = txt({ TextSize = 26, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 100), Size = UDim2.fromOffset(300, 30), Parent = box })
-local xpText = txt({ FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(300, 104), Size = UDim2.fromOffset(236, 24), Parent = box })
-local bar = new("Frame", { Position = UDim2.fromOffset(24, 136), Size = UDim2.fromOffset(512, 6), BackgroundColor3 = Theme.Text, BackgroundTransparency = 0.86, BorderSizePixel = 0, Parent = box })
-local fill = new("Frame", { BackgroundColor3 = Theme.Khaki, BorderSizePixel = 0, Parent = bar })
+local function parse(item: string?): (string?, string?)
+	if not item then
+		return nil, nil
+	end
+	return string.match(item, "^(%a+):(.+)$")
+end
 
--- the track
--- row labels in their own column left of the track
-txt({ Text = "FREE", TextSize = 16, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 224), Size = UDim2.fromOffset(70, 20), Parent = box })
-txt({ Text = "PREMIUM", TextSize = 16, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 344), Size = UDim2.fromOffset(70, 20), Parent = box })
+-- every reward's rarity (its card strip): items their own; currency and boosts by size
+local function rarityOf(item: string): string
+	local kind, key = parse(item)
+	local n = tonumber(key) or 0
+	if kind == "Skin" and SKIN[key] then
+		return SKIN[key].Rarity
+	elseif kind == "Glove" and Market.GloveByKey[key] then
+		return Market.GloveByKey[key].Rarity
+	elseif kind == "Crate" then
+		return "Unique"
+	elseif kind == "Credits" then
+		return if n <= 75 then "Basic" elseif n <= 150 then "Uncommon" else "Unique"
+	elseif kind == "Money" then
+		return if n <= 1000 then "Basic" else "Uncommon"
+	elseif kind == "Boost" then
+		return if n <= 15 then "Basic" else "Uncommon"
+	end
+	return "Basic"
+end
+
+-- what a reward is worth in Credits (the GET PREMIUM line): credits as they are, skins / gloves at their shop price
+-- (pass-only gloves at their rarity's price), a crate at its price; Money and boosts count 0
+local function creditValue(item: string?): number
+	local kind, key = parse(item)
+	if kind == "Credits" then
+		return tonumber(key) or 0
+	elseif kind == "Skin" and SKIN[key] then
+		return SKIN[key].Credits or 0
+	elseif kind == "Glove" and Market.GloveByKey[key] then
+		local g = Market.GloveByKey[key]
+		return if g.Credits and g.Credits > 0 then g.Credits else (RAR[g.Rarity] and RAR[g.Rarity].Credits or 0)
+	elseif kind == "Crate" and Market.CrateByKey[key] then
+		return Market.CrateByKey[key].Credits or 0
+	end
+	return 0
+end
+
+-- ── small frame-drawn glyphs
+-- a lightning bolt: two slanted slabs joined by a step
+local function bolt(size: number, color: Color3, parent)
+	local h = frame({ Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, ZIndex = 4, Parent = parent })
+	for _, p in { { 0.58, 0.28 }, { 0.42, 0.72 } } do
+		frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(p[1], p[2]), Size = UDim2.fromScale(0.22, 0.52), Rotation = 24, BackgroundColor3 = color, ZIndex = 4, Parent = h })
+	end
+	frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5, 0.12), BackgroundColor3 = color, ZIndex = 4, Parent = h })
+	return h
+end
+
+-- a padlock: a shackle ring over a body with a keyhole
+local function lock(size: number, parent)
+	local h = frame({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -5, 0, 8), Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, ZIndex = 7, Parent = parent })
+	local ring = frame({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.6, 0.62), BackgroundTransparency = 1, ZIndex = 7, Parent = h })
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = ring })
+	new("UIStroke", { Color = Theme.Khaki, Thickness = 2, Parent = ring })
+	local body = frame({ Position = UDim2.fromScale(0.05, 0.42), Size = UDim2.fromScale(0.9, 0.58), BackgroundColor3 = Theme.Khaki, ZIndex = 8, Parent = h })
+	new("UICorner", { CornerRadius = UDim.new(0, 2), Parent = body })
+	frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.16, 0.4), BackgroundColor3 = Theme.Ink, ZIndex = 9, Parent = body })
+	return h
+end
+
+-- a ticked box (claimed reward / finished challenge)
+local function check(size: number, props)
+	local f = frame({ Size = UDim2.fromOffset(size, size), BackgroundColor3 = Theme.Khaki, ZIndex = props.ZIndex or 7, Position = props.Position, AnchorPoint = props.AnchorPoint, Parent = props.Parent })
+	txt({ Text = "✓", TextSize = size - 3, TextColor3 = Theme.Ink, Size = UDim2.fromScale(1, 1), ZIndex = f.ZIndex + 1, Parent = f })
+	return f
+end
+
+-- an icon + an amount side by side, centred in `parent`
+local function iconAmount(parent, makeIcon, text: string, color: Color3, size: number)
+	local row = frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 4, Parent = parent })
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = row })
+	local ic = makeIcon(row)
+	ic.LayoutOrder = 1
+	ic.ZIndex = 4
+	for _, d in ic:GetDescendants() do
+		if d:IsA("GuiObject") then
+			d.ZIndex = math.max(d.ZIndex, 4)
+		end
+	end
+	txt({ Text = text, TextSize = size, TextColor3 = color, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, size + 4), LayoutOrder = 2, ZIndex = 4, Parent = row })
+	return row
+end
+
+-- the item itself in a viewport: a skin on the showcase gun, gloves on their hand
+local function itemView(parent, kind: string, key: string, size: Vector2)
+	local vp = new("ViewportFrame", { Size = UDim2.fromOffset(size.X, size.Y), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, ZIndex = 3, Parent = parent })
+	if kind == "Skin" then
+		weaponIcon(vp, SHOWCASE)
+		vp.Ambient = Color3.fromRGB(150, 150, 150)
+		vp.LightColor = Color3.new(1, 1, 1)
+		vp.LightDirection = Vector3.new(-0.4, -1, -0.6)
+		local model = vp:FindFirstChildWhichIsA("Model")
+		if model then
+			Skin.apply(model, key)
+		end
+	else
+		GlovePreview.show(vp, Market.GloveByKey[key], 0.06)
+	end
+	return vp
+end
+
+-- the art + label of one reward inside `card` (art area: 4..w-4 x 8..58, label under it)
+local function drawReward(card, item: string, w: number, artH: number, labelY: number, labelSize: number)
+	local kind, key = parse(item)
+	local art = frame({ Position = UDim2.fromOffset(4, 8), Size = UDim2.new(1, -8, 0, artH), BackgroundTransparency = 1, ZIndex = 3, Parent = card })
+	local label
+	if kind == "Credits" then
+		iconAmount(art, function(p)
+			return Icons.coin(28, { Parent = p })
+		end, key, Icons.CREDIT, 26)
+		label = "CREDITS"
+	elseif kind == "Money" then
+		iconAmount(art, function(p)
+			return Icons.cash(22, { Parent = p })
+		end, commas(tonumber(key) or 0), Theme.Money, 24)
+		label = "MONEY"
+	elseif kind == "Boost" then
+		iconAmount(art, function(p)
+			return bolt(26, Theme.Money, p)
+		end, key .. " MIN", Theme.Text, 22)
+		label = "2x XP BOOST"
+	elseif kind == "Crate" and Market.CrateByKey[key] then
+		local c = Market.CrateByKey[key]
+		local ic = Icons.crate(math.min(artH, 46), c.Color, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 4, Parent = art })
+		for _, d in ic:GetDescendants() do
+			if d:IsA("GuiObject") then
+				d.ZIndex = 4
+			end
+		end
+		label = c.Name
+	elseif kind == "Skin" and SKIN[key] then
+		itemView(art, kind, key, Vector2.new(w - 8, artH))
+		label = SKIN[key].Name
+	elseif kind == "Glove" and Market.GloveByKey[key] then
+		itemView(art, kind, key, Vector2.new(w - 8, artH))
+		label = Market.GloveByKey[key].Name .. " GLOVES"
+	end
+	txt({ Text = label or item, FontFace = Theme.Body, TextSize = labelSize, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(4, labelY), Size = UDim2.new(1, -8, 0, CARD_H - labelY - 2), ZIndex = 4, Parent = card })
+end
+
+-- ── header
+local seasonRow = frame({ Position = UDim2.fromOffset(24, 18), Size = UDim2.fromOffset(370, 24), BackgroundTransparency = 1, Parent = box })
+new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = seasonRow })
+txt({ Text = "SEASON " .. Pass.Season .. "  ·  " .. Pass.Name, TextSize = 20, TextColor3 = Theme.Alert, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 24), LayoutOrder = 1, Parent = seasonRow })
+local ends = txt({ FontFace = Theme.Body, TextSize = 17, TextColor3 = Theme.Dim, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 24), LayoutOrder = 2, Parent = seasonRow })
+txt({ Text = "BATTLE PASS", TextSize = 46, TextXAlignment = LEFT, Position = UDim2.fromOffset(22, 42), Size = UDim2.fromOffset(370, 52), Parent = box })
+local tierRow = frame({ Position = UDim2.fromOffset(24, 100), Size = UDim2.fromOffset(370, 30), BackgroundTransparency = 1, Parent = box })
+new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = tierRow })
+local tierText = txt({ TextSize = 26, TextColor3 = Theme.Khaki, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 30), LayoutOrder = 1, Parent = tierRow })
+local xpText = txt({ FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 30), LayoutOrder = 2, Parent = tierRow })
+local bar = frame({ Position = UDim2.fromOffset(24, 136), Size = UDim2.fromOffset(512, 6), BackgroundColor3 = Theme.Text, BackgroundTransparency = 0.86, Parent = box })
+local fill = frame({ BackgroundColor3 = Theme.Khaki, Parent = bar })
+
+-- the chase reward: the last tier's premium item (its free one if it has none), framed in its rarity
+do
+	local last = Pass.Tiers[MAX]
+	local item = last.Premium or last.Free
+	local r = RAR[rarityOf(item)] or RAR.Basic
+	local chase = frame({ Position = UDim2.fromOffset(404, 16), Size = UDim2.fromOffset(132, 112), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.15, ClipsDescendants = true, Parent = box })
+	new("UIStroke", { Color = r.Color, Thickness = 2, Transparency = 0.1, Parent = chase })
+	frame({ Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = r.Color, ZIndex = 5, Parent = chase })
+	new("UIGradient", {
+		Rotation = 90, Color = ColorSequence.new(r.Color, Theme.Ink),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.78), NumberSequenceKeypoint.new(1, 1) }),
+		Parent = frame({ Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 70), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 1, Parent = chase }),
+	})
+	local tag = frame({ Position = UDim2.fromOffset(6, 10), Size = UDim2.fromOffset(52, 16), BackgroundColor3 = r.Color, ZIndex = 6, Parent = chase })
+	txt({ Text = "TIER " .. MAX, TextSize = 13, TextColor3 = Theme.Ink, Size = UDim2.fromScale(1, 1), ZIndex = 7, Parent = tag })
+	local kind, key = parse(item)
+	local art = frame({ Position = UDim2.fromOffset(4, 24), Size = UDim2.fromOffset(124, 54), BackgroundTransparency = 1, ZIndex = 3, Parent = chase })
+	if kind == "Skin" or kind == "Glove" then
+		itemView(art, kind, key, Vector2.new(124, 54))
+	end
+	local name = if kind == "Skin" and SKIN[key] then SKIN[key].Name elseif kind == "Glove" and Market.GloveByKey[key] then Market.GloveByKey[key].Name .. " GLOVES" else item
+	txt({ Text = name, TextSize = 16, Position = UDim2.fromOffset(4, 78), Size = UDim2.fromOffset(124, 18), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, Parent = chase })
+	txt({ Text = r.Name, FontFace = Theme.Body, TextSize = 13, TextColor3 = r.Color, Position = UDim2.fromOffset(4, 94), Size = UDim2.fromOffset(124, 15), ZIndex = 4, Parent = chase })
+end
+
+-- ── the track
+txt({ Text = "FREE", TextSize = 16, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 158 + FREE_Y + CARD_H / 2 - 10), Size = UDim2.fromOffset(70, 20), Parent = box })
+txt({ Text = "PREMIUM", TextSize = 16, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, 158 + PREM_Y + CARD_H / 2 - 10), Size = UDim2.fromOffset(70, 20), Parent = box })
+
+local function milestone(t: number): boolean
+	return t % 5 == 0
+end
+local colX, colW = {}, {}
+local cx = 4 -- (4 px in on every side: the scroller clips outer strokes)
+for t = 1, MAX do
+	colX[t], colW[t] = cx, if milestone(t) then MILE_W else CARD_W
+	cx += colW[t] + GAP
+end
 local track = new("ScrollingFrame", {
-	Position = UDim2.fromOffset(96, 158), Size = UDim2.fromOffset(440, 296), BackgroundTransparency = 1, BorderSizePixel = 0,
+	Position = UDim2.fromOffset(96, 158), Size = UDim2.fromOffset(440, 226), BackgroundTransparency = 1, BorderSizePixel = 0,
 	ScrollBarThickness = 3, ScrollBarImageColor3 = Theme.Khaki, ScrollingDirection = Enum.ScrollingDirection.X,
-	CanvasSize = UDim2.fromOffset(#Pass.Tiers * COL + 6, 0), Parent = box,
+	HorizontalScrollBarInset = Enum.ScrollBarInset.Always, CanvasSize = UDim2.fromOffset(cx - GAP + 4, 0), Parent = box,
 })
 require(script.Parent.DragScroll).attach(track) -- wheel + click-and-drag
 
-local cells = {}
-local function rewardCell(item, x, y, premium)
-	local f = new("Frame", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(COL - 8, 112), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.2, BorderSizePixel = 0, Parent = track })
-	local stroke = new("UIStroke", { Color = if premium then Theme.Khaki else Theme.Text, Transparency = if premium then 0.5 else 0.85, Parent = f })
+local function rewardCell(item: string?, t: number, y: number, premium: boolean)
+	local w, mile = colW[t], milestone(t)
+	local f = frame({
+		Position = UDim2.fromOffset(colX[t], y), Size = UDim2.fromOffset(w, CARD_H),
+		BackgroundColor3 = if mile then Theme.Ink:Lerp(Theme.Money, 0.07) else Theme.Ink, BackgroundTransparency = 0.2, ClipsDescendants = true, Parent = track,
+	})
+	local stroke = new("UIStroke", { Parent = f })
+	local cell = { f = f, stroke = stroke, item = item, premium = premium, mile = mile }
 	if not item then
-		return { f = f, stroke = stroke }
+		-- an empty free slot: a dim dash, never an invented reward
+		txt({ Text = "—", TextSize = 24, TextColor3 = Theme.Dim, TextTransparency = 0.4, Size = UDim2.fromScale(1, 1), Parent = f })
+		return cell
 	end
-	local kind, key = string.match(item, "^(%a+):(.+)$")
-	local label
-	if kind == "Credits" then
-		txt({ Text = key, TextSize = 34, TextColor3 = CREDIT, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 40), Parent = f })
-		label = "CREDITS"
-	elseif kind == "Skin" and SKIN[key] then
-		local sk = SKIN[key]
-		new("ImageLabel", {
-			Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 58), BorderSizePixel = 0, Image = if sk.Texture and sk.Texture ~= 0 then "rbxassetid://" .. sk.Texture else "",
-			BackgroundColor3 = sk.Glow or sk.Accent or Theme.Panel, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(60, 60), Parent = f,
-		})
-		new("Frame", { Position = UDim2.fromOffset(8, 64), Size = UDim2.new(1, -16, 0, 3), BackgroundColor3 = SkinCfg.Rarities[sk.Rarity].Color, BorderSizePixel = 0, Parent = f })
-		label = sk.Name
-	elseif kind == "Glove" and Market.GloveByKey[key] then
-		local g = Market.GloveByKey[key]
-		local cloth = g.Tones and g.Tones.Fabric -- (the glove's pattern tile, Config/GloveSkins)
-		new("ImageLabel", {
-			Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 58), BackgroundColor3 = g.Color, BorderSizePixel = 0,
-			Image = if cloth and cloth.Tex and cloth.Tex ~= 0 then "rbxassetid://" .. cloth.Tex else "", ScaleType = Enum.ScaleType.Tile,
-			TileSize = UDim2.fromOffset(60, 60), Parent = f,
-		})
-		label = g.Name .. " GLOVES"
-	elseif kind == "Money" then
-		txt({ Text = "$" .. commas(tonumber(key) or 0), TextSize = 30, TextColor3 = Theme.Money, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 40), Parent = f })
-		label = "MONEY"
-	elseif kind == "Boost" then
-		txt({ Text = "2x XP", TextSize = 30, TextColor3 = Theme.Khaki, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 40), Parent = f })
-		label = key .. " MIN BOOST"
-	elseif kind == "Crate" and Market.CrateByKey[key] then
-		-- a crate in its card colour: body, a dark lid seam and a latch
-		local c = Market.CrateByKey[key]
-		local body = new("Frame", { Position = UDim2.fromOffset(18, 12), Size = UDim2.new(1, -36, 0, 50), BackgroundColor3 = c.Color, BorderSizePixel = 0, Parent = f })
-		new("Frame", { Position = UDim2.fromOffset(0, 14), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.3, BorderSizePixel = 0, Parent = body })
-		new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(10, 12), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.2, BorderSizePixel = 0, Parent = body })
-		label = c.Name
+	local r = RAR[rarityOf(item)] or RAR.Basic
+	frame({ Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = r.Color, ZIndex = 5, Parent = f })
+	drawReward(f, item, w, 50, 60, 13)
+	cell.shade = frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 1, ZIndex = 6, Parent = f })
+	cell.tick = check(18, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 8), Parent = f })
+	if premium then
+		cell.lock = lock(14, f)
 	end
-	txt({ Text = label or item, FontFace = Theme.Body, TextSize = 14, TextWrapped = true, Position = UDim2.fromOffset(4, 70), Size = UDim2.new(1, -8, 0, 38), Parent = f })
-	local mark = txt({ TextSize = 15, ZIndex = 3, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(36, 18), Parent = f })
-	local shade = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2, Parent = f })
-	return { f = f, stroke = stroke, mark = mark, shade = shade }
+	return cell
 end
 
+local cells = {}
 for t, row in ipairs(Pass.Tiers) do
-	local x = (t - 1) * COL + 3 -- (3 px in: the track clipped the first column's outline)
-	local num = txt({ Text = tostring(t), TextSize = 18, Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(COL - 8, 20), Parent = track })
-	cells[t] = { num = num, free = rewardCell(row.Free, x, 26, false), prem = rewardCell(row.Premium, x, 146, true) }
+	local num = txt({ Text = tostring(t), TextSize = 15, Position = UDim2.fromOffset(colX[t], 2), Size = UDim2.fromOffset(colW[t], 16), Parent = track })
+	cells[t] = { num = num, free = rewardCell(row.Free, t, FREE_Y, false), prem = rewardCell(row.Premium, t, PREM_Y, true) }
 end
 
-local premium, premiumLabel = W.button({ Text = "", Primary = true, TextSize = 26, Position = UDim2.fromOffset(24, 470), Size = UDim2.fromOffset(300, 56), Parent = box })
-txt({ Text = "XP: kills, rounds survived, bosses.", FontFace = Theme.Body, TextSize = 16, TextColor3 = Theme.Dim, TextXAlignment = LEFT, TextWrapped = true, Position = UDim2.fromOffset(340, 470), Size = UDim2.fromOffset(196, 56), Parent = box })
-
--- the tier you are at (TIER N in the header); before tier 1 it is tier 1, the one you're working on
-local function currentTier(): number
-	return math.max(1, Market.passTier(player:GetAttribute("PassXP") or 0))
+-- ── daily challenges (in place of the old XP hint)
+local DAILY_Y = 392
+txt({ Text = "DAILY CHALLENGES", TextSize = 17, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(24, DAILY_Y), Size = UDim2.fromOffset(260, 20), Parent = box })
+local resets = txt({ FontFace = Theme.Body, TextSize = 15, TextColor3 = Theme.Dim, TextXAlignment = RIGHT, Position = UDim2.fromOffset(300, DAILY_Y), Size = UDim2.fromOffset(236, 20), Parent = box })
+local rows = {}
+for i = 1, 3 do
+	local y = DAILY_Y + 24 + (i - 1) * 26
+	local r = {}
+	r.box = frame({ Position = UDim2.fromOffset(24, y + 5), Size = UDim2.fromOffset(14, 14), BackgroundTransparency = 1, Parent = box })
+	r.boxStroke = new("UIStroke", { Color = Theme.Dim, Transparency = 0.3, Parent = r.box })
+	r.tick = check(14, { Position = UDim2.fromOffset(24, y + 5), ZIndex = 2, Parent = box })
+	r.name = txt({ TextSize = 15, RichText = true, TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(46, y), Size = UDim2.fromOffset(240, 24), Parent = box })
+	r.prog = txt({ FontFace = Theme.Body, TextSize = 15, TextColor3 = Theme.Dim, TextXAlignment = RIGHT, Position = UDim2.fromOffset(290, y), Size = UDim2.fromOffset(70, 24), Parent = box })
+	local back = frame({ Position = UDim2.fromOffset(370, y + 10), Size = UDim2.fromOffset(100, 4), BackgroundColor3 = Theme.Text, BackgroundTransparency = 0.86, Parent = box })
+	r.fill = frame({ BackgroundColor3 = Theme.Khaki, Parent = back })
+	r.xp = txt({ TextSize = 15, TextColor3 = Theme.Money, TextXAlignment = RIGHT, Position = UDim2.fromOffset(476, y), Size = UDim2.fromOffset(60, 24), Parent = box })
+	rows[i] = r
 end
 
--- bring the current tier into view, one column in from the left edge so the tier before it still shows
--- (CanvasPosition is in screen pixels: the menu's UIScale shrinks the columns, so scale COL by the drawn size)
+-- ── GET PREMIUM + what it is worth
+local premium, premiumLabel = W.button({ Text = "", Primary = true, TextSize = 24, Position = UDim2.fromOffset(24, 504), Size = UDim2.fromOffset(300, 44), Parent = box })
+local worthTop = txt({ TextSize = 17, TextColor3 = Theme.Money, TextXAlignment = LEFT, Position = UDim2.fromOffset(340, 503), Size = UDim2.fromOffset(196, 22), Parent = box })
+local worthSub = txt({ FontFace = Theme.Body, TextSize = 15, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(340, 526), Size = UDim2.fromOffset(196, 20), Parent = box })
+local premiumTotal = 0
+for _, row in Pass.Tiers do
+	premiumTotal += creditValue(row.Premium)
+end
+
+-- the next tier to reach (MAX once complete)
+local function nextTier(): number
+	return math.min(MAX, Market.passTier(player:GetAttribute("PassXP") or 0) + 1)
+end
+
+-- bring the next tier into view with the one before it at the left edge
+-- (CanvasPosition is in screen pixels: the menu's UIScale shrinks the columns, so scale by the drawn size)
 local function scrollToCurrent()
 	local k = track.AbsoluteSize.X / track.Size.X.Offset
 	local maxX = math.max(0, track.AbsoluteCanvasSize.X - track.AbsoluteWindowSize.X)
-	track.CanvasPosition = Vector2.new(math.clamp((currentTier() - 2) * COL * k, 0, maxX), 0)
+	track.CanvasPosition = Vector2.new(math.clamp((colX[math.max(1, nextTier() - 1)] - 4) * k, 0, maxX), 0)
 end
 
 local shownTier
 local function draw()
 	local xp = player:GetAttribute("PassXP") or 0
 	local tier = Market.passTier(xp)
-	local cur = currentTier()
 	local prem = player:GetAttribute("PassPremium") == true
-	local max = #Pass.Tiers
-	ends.Text = "ENDS IN " .. math.max(0, (Pass.Until - os.time()) // 86400) .. " DAYS"
-	tierText.Text = "TIER " .. tier .. " / " .. max
-	local into = if tier >= max then Pass.TierXP else xp - tier * Pass.TierXP
-	xpText.Text = if tier >= max then "COMPLETE" else commas(into) .. " / " .. Pass.TierXP .. " XP"
+	local nxt = if tier >= MAX then nil else tier + 1
+	ends.Text = "·  ENDS IN " .. math.max(0, (Pass.Until - os.time()) // 86400) .. " DAYS"
+	tierText.Text = "TIER " .. tier .. " / " .. MAX
+	local into = if tier >= MAX then Pass.TierXP else xp - tier * Pass.TierXP
+	xpText.Text = if tier >= MAX then "·  COMPLETE" else "·  " .. commas(math.ceil(Pass.TierXP - into)) .. " XP TO NEXT"
 	fill.Size = UDim2.fromScale(math.clamp(into / Pass.TierXP, 0, 1), 1)
 	for t, c in cells do
 		local got = t <= tier
-		local nextUp = t == tier + 1
-		local here = t == cur
-		c.num.TextColor3 = if here then Theme.Money elseif got then Theme.Khaki elseif nextUp then Theme.Money else Theme.Dim
-		c.num.Text = if got then t .. " ✓" elseif nextUp then t .. "  NEXT" else tostring(t)
+		local isNext = t == nxt
+		c.num.TextColor3 = if isNext then Theme.Money elseif got then Theme.Khaki elseif c.free.mile then Theme.Money else Theme.Dim
+		c.num.Text = if isNext then t .. "  ·  NEXT" elseif got then t .. "  ✓" else tostring(t)
 		for _, cell in { c.free, c.prem } do
-			if cell.mark then
-				local isPrem = cell == c.prem
-				local unlocked = got and (not isPrem or prem)
-				-- reached tiers light up (user 2026-12-02): khaki outline + a warm wash + a GOT tag; locked premium dims
-				cell.mark.Text = if unlocked then "GOT" else ""
-				cell.mark.TextColor3 = Theme.Ink
-				cell.mark.BackgroundColor3 = Theme.Khaki
-				cell.mark.BackgroundTransparency = if unlocked then 0 else 1
-				cell.shade.BackgroundColor3 = if unlocked then Theme.Khaki else Theme.Ink
-				cell.shade.BackgroundTransparency = if unlocked then 0.86 elseif isPrem and not prem then 0.5 else 1
-				cell.stroke.Color = if unlocked then Theme.Khaki elseif isPrem then Theme.Khaki else Theme.Text
-				cell.stroke.Transparency = if unlocked then 0 elseif isPrem then 0.5 else 0.85
-				cell.stroke.Thickness = if unlocked then 2 else 1
+			local unlocked = got and (not cell.premium or prem)
+			local locked = cell.premium and not prem
+			if cell.tick then
+				cell.tick.Visible = unlocked
+				cell.shade.BackgroundTransparency = if locked then 0.45 else 1
 			end
-			-- the tier you're AT: a gold outline that follows your saved pass XP (user 2026-12-03: it sat on tier 1, "you cant
-			-- see what level you are actually at"); before tier 1 it marks tier 1
-			if here then
-				cell.stroke.Color, cell.stroke.Transparency, cell.stroke.Thickness = Theme.Money, 0, 2
+			if cell.lock then
+				cell.lock.Visible = locked
+			end
+			local s = cell.stroke
+			if isNext then
+				s.Color, s.Transparency, s.Thickness = Theme.Money, 0, 2
+			elseif cell.mile then
+				s.Color, s.Transparency, s.Thickness = Theme.Money, if unlocked then 0.1 else 0.35, 2
+			elseif unlocked then
+				s.Color, s.Transparency, s.Thickness = Theme.Khaki, 0.1, 2
+			else
+				s.Color, s.Transparency, s.Thickness = if cell.premium then Theme.Khaki else Theme.Text, if cell.premium then 0.55 else 0.85, 1
 			end
 		end
 	end
+	-- GET PREMIUM: the premium rewards already reached (handed over the moment you buy) and the whole track's worth
 	premiumLabel.Text = if prem then "PREMIUM ACTIVE" else "GET PREMIUM  ·  R$ " .. Pass.Premium.Robux
 	premium:SetAttribute("Disabled", prem or nil)
+	local now, nowWorth, all = 0, 0, 0
+	for t, row in ipairs(Pass.Tiers) do
+		if row.Premium then
+			all += 1
+			if t <= tier then
+				now += 1
+				nowWorth += creditValue(row.Premium)
+			end
+		end
+	end
+	if prem then
+		worthTop.Text = "ALL " .. all .. " PREMIUM REWARDS"
+		worthSub.Text = "UNLOCKED AS YOU LEVEL"
+	elseif now > 0 then
+		worthTop.Text = now .. (if now == 1 then " REWARD NOW" else " REWARDS NOW")
+		worthSub.Text = "WORTH " .. commas(nowWorth) .. " CREDITS"
+	else
+		worthTop.Text = all .. " PREMIUM REWARDS"
+		worthSub.Text = "WORTH " .. commas(premiumTotal) .. " CREDITS"
+	end
 	-- a new tier (the save loading in, or a level-up) brings it into view
-	if cur ~= shownTier then
-		shownTier = cur
+	if nextTier() ~= shownTier then
+		shownTier = nextTier()
 		task.defer(scrollToCurrent)
 	end
+end
+
+-- ── daily rows from attr Daily = "day;key:progress:done;..."
+local seenDay, seenDone = nil, {}
+local function drawDaily()
+	local raw = player:GetAttribute("Daily")
+	local parts = if type(raw) == "string" then string.split(raw, ";") else {}
+	local day = tonumber(parts[1])
+	for i, r in rows do
+		local key, p, d = string.match(parts[i + 1] or "", "^(%w+):(%d+):(%d)$")
+		local c = key and DailyCfg.ByKey[key]
+		local done = d == "1"
+		for _, g in { r.box, r.tick, r.name, r.prog, r.fill.Parent, r.xp } do
+			g.Visible = c ~= nil
+		end
+		if c then
+			local n = math.min(tonumber(p) or 0, c.Goal)
+			r.tick.Visible = done
+			r.box.Visible = not done
+			r.name.Text = if done then "<s>" .. c.Text .. "</s>" else c.Text
+			r.name.TextColor3 = if done then Theme.Dim else Theme.Text
+			r.prog.Text = commas(n) .. " / " .. commas(c.Goal)
+			r.fill.Size = UDim2.fromScale(n / c.Goal, 1)
+			r.fill.BackgroundColor3 = if done then Theme.Money else Theme.Khaki
+			r.xp.Text = "+" .. c.XP .. " XP"
+			r.xp.TextColor3 = if done then Theme.Dim else Theme.Money
+			-- finished just now (not on load / a new day): a toast + a ding
+			if done and seenDay == day and seenDone[key] == false then
+				Notice.toast("DAILY DONE  ·  " .. c.Text .. "  ·  +" .. c.XP .. " XP")
+				Sfx.play("PickupDing")
+			end
+			seenDone[key] = done
+		end
+	end
+	if day ~= seenDay then
+		seenDay = day
+		seenDone = {}
+		for i = 1, 3 do
+			local key, _, d = string.match(parts[i + 1] or "", "^(%w+):(%d+):(%d)$")
+			if key then
+				seenDone[key] = d == "1"
+			end
+		end
+	end
+end
+
+local function drawTimer()
+	local left = (DailyCfg.day(os.time()) + 1) * DailyCfg.Day - os.time()
+	resets.Text = ("RESETS IN %dH %02dM"):format(left // 3600, (left % 3600) // 60)
 end
 
 premium.Activated:Connect(function()
@@ -181,7 +453,16 @@ end)
 for _, attr in { "PassXP", "PassPremium" } do
 	player:GetAttributeChangedSignal(attr):Connect(draw)
 end
+player:GetAttributeChangedSignal("Daily"):Connect(drawDaily)
 draw()
+drawDaily()
+drawTimer()
+task.spawn(function()
+	while true do
+		task.wait(20)
+		drawTimer()
+	end
+end)
 -- every time the menu opens (match -> lobby, back from a page) the track starts at your tier again. (The old one-off
 -- scroll ran before the save's PassXP arrived, so the track always opened on tier 1.)
 player:GetAttributeChangedSignal("InMenu"):Connect(function()

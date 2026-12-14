@@ -1,7 +1,7 @@
 -- The save record's rules, with no Roblox APIs (Services/PlayerData wires them to the DataStore; Lune tests them:
 -- tools/tests/save_core.luau). Everything here runs inside UpdateAsync transforms, so it must not yield.
 --
--- A record: { Money, Credits, Level, Kills, Codes, Owned, Loadout, Flags, Skills, Pass, BoostUntil, Crates, SkillBonus, FreeDay,
+-- A record: { Money, Credits, Level, Kills, Codes, Owned, Loadout, Flags, Skills, Pass, BoostUntil, Crates, SkillBonus, FreeDay, Daily,
 --   Receipts = { [purchaseId] = unix }, Version = n (bumped by every write), Schema, Session = { Job, Id, Time } }
 -- Session lock: one server holds a player's record at a time (Session = that server's JobId + a per-join Id, Time = its
 -- last write). Another server waits for the holder to release it (the leave save clears Session); a lock whose Time
@@ -99,6 +99,25 @@ function Core.sanitize(raw, season: number)
 		p = { Season = season, XP = 0, Got = {} }
 	end
 	data.Pass = { Season = season, XP = num(p.XP, 0, 0), Got = tbl(p.Got) }
+	-- daily challenges (Services/Daily): the day they were rolled, the 3 keys, progress, finished ones (XP given)
+	local d = tbl(raw.Daily)
+	local keys, prog, done = {}, {}, {}
+	for _, k in ipairs(tbl(d.Keys)) do
+		if type(k) == "string" and #keys < 3 then
+			table.insert(keys, k)
+		end
+	end
+	for k, v in tbl(d.P) do
+		if type(k) == "string" and type(v) == "number" then
+			prog[k] = num(v, 0, 0)
+		end
+	end
+	for k, v in tbl(d.Done) do
+		if type(k) == "string" and v == true then
+			done[k] = true
+		end
+	end
+	data.Daily = { Day = math.floor(num(d.Day, 0, 0)), Keys = keys, P = prog, Done = done }
 	return Core.migrate(data)
 end
 

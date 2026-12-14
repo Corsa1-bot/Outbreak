@@ -14,8 +14,8 @@
 --     at the mouth growing with k = w^1.6), bile drools off the jaw faster and faster, sour mist is DRAWN IN to the mouth,
 --     a rising gurgle; the build ends in a gag
 --   launch: a flare at the mouth, a recoil spray of droplets, a retch, the camera kicked if you are close
---   flight: the glob is a volume, not a dot: a bright core + inner glow riding the arc, three camera-facing trails
---     behind it (hot core / tinted body / dark sour haze, feathered), drops shedding off it on gravity, fumes trailing
+--   flight: ONE body (user: the old fan of blobs read as separate pieces side-on): nested spheres (lit core / bile
+--     body / rim-lit skin) stretched along the arc and wobbling, a feathered three-layer tail, real drops breaking off
 --   impact: a bigger crown, a burn ring racing out over the floor, an upright splash sheet, a fume column, a flash,
 --     a sizzle; the camera kicked + tinted if it lands on you
 local Players = game:GetService("Players")
@@ -120,8 +120,8 @@ local function emitters(t)
 		-- sour air drawn in to the mouth while he winds up (Sphere, Inward)
 		draw = Fx.emitter({
 			Texture = MIST_TEX, Color = ColorSequence.new(t.mid, t.dark), LightEmission = 0.3, LightInfluence = 0.5,
-			Size = seq({ 0, 1.6 }, { 1, 0.3 }), Transparency = seq({ 0, 1 }, { 0.4, 0.6 }, { 1, 1 }), Lifetime = NumberRange.new(0.45, 0.6),
-			Speed = NumberRange.new(6, 9), Shape = Enum.ParticleEmitterShape.Sphere, ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
+			Size = seq({ 0, 3.2 }, { 1, 0.6 }), Transparency = seq({ 0, 1 }, { 0.35, 0.5 }, { 1, 1 }), Lifetime = NumberRange.new(0.45, 0.6),
+			Speed = NumberRange.new(7, 10), Shape = Enum.ParticleEmitterShape.Sphere, ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
 			ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-90, 90),
 		}),
 		-- bile drooling off the jaw (faster as he winds up) / shedding off the glob in flight
@@ -255,103 +255,157 @@ function Acid.charge(model: Model, at: number, release: number, color: string?)
 	end)
 end
 
+-- one sphere of the glob (a block + a Sphere SpecialMesh, so it stretches along its flight)
+local function ball(name: string, color: Color3, material: Enum.Material, transparency: number)
+	local p = part(name, Vector3.one, CFrame.new())
+	p.Color, p.Material, p.Transparency = color, material, transparency
+	local m = Instance.new("SpecialMesh")
+	m.MeshType = Enum.MeshType.Sphere
+	m.Parent = p
+	return p, m
+end
+
 function Acid.spit(e)
 	local key = TINT[e.color] and e.color or "Bile"
 	local t, set = TINT[key], SETS[key]
 	local from, to, T, lob = e.from, e.to, math.max(e.time or 0.6, 0.15), e.lob or 4
 	-- The server's arc (Zombie/Boss) is from:Lerp(to, a) + up * 4*lob*a*(1-a) with a = time/T: a throw under gravity
-	-- g = 8*lob/T^2 at launch velocity v0 = (to - from)/T + up * 4*lob/T. Particles given that speed and gravity fly the
-	-- same arc to the same spot; the spread angle and speed range fan the gush out round it.
+	-- g = 8*lob/T^2 at launch velocity v0 = (to - from)/T + up * 4*lob/T.
 	local g = 8 * lob / (T * T)
 	local v0 = (to - from) / T + Vector3.new(0, 4 * lob / T, 0)
 	local speed = v0.Magnitude
 	local mouth = part("AcidMouth", Vector3.one * 0.2, CFrame.lookAt(from, from + v0))
-	local function shoot(template, spread, lo, hi, lifeLo, lifeHi, rate)
-		local em = template:Clone()
-		em.EmissionDirection = Enum.NormalId.Front
-		em.SpreadAngle = Vector2.new(spread, spread)
-		em.Speed = NumberRange.new(speed * lo, speed * hi)
-		em.Acceleration = Vector3.new(0, -g, 0)
-		em.Lifetime = NumberRange.new(T * lifeLo, T * lifeHi)
-		em.Rate = rate
-		em.Enabled = true
-		em.Parent = mouth
-		return em
-	end
-	local pour = math.min(0.26, T * 0.42) -- how long the mouth keeps gushing
-	local streams = {
-		shoot(set.gob, 4, 0.96, 1.03, 0.97, 1.02, 120), -- the body of it, tight on the arc
-		shoot(set.drop, 12, 0.86, 1.08, 0.9, 1.04, 260), -- the fan of droplets round it
-		shoot(set.drop, 24, 0.3, 0.6, 0.35, 0.6, 80), -- spilling off the lip, falling short
-	}
-	streams[1]:Emit(5)
-	streams[2]:Emit(24)
+	-- (user 2026-12-14: "the pieces of vfx dont layer well and look off on rotation side like they arent a body of spit
+	-- instead individual ... have some parts coming off the spit as it flies") the spit is ONE body: a glob of three
+	-- nested spheres (a lit core seen through a translucent bile body inside a rim-lit skin) stretched along its flight
+	-- and wobbling, so it reads round from every side; a feathered tail behind it; real drops break off it and fall.
+	-- At the mouth: only a short spill off the lip and the mist (no fan of separate blobs).
+	local spill = set.drop:Clone()
+	spill.EmissionDirection = Enum.NormalId.Front
+	spill.SpreadAngle = Vector2.new(22, 22)
+	spill.Speed = NumberRange.new(speed * 0.2, speed * 0.4)
+	spill.Acceleration = Vector3.new(0, -g, 0)
+	spill.Lifetime = NumberRange.new(0.3, 0.55)
+	spill.Rate = 50
+	spill.Enabled = true
+	spill.Parent = mouth
+	task.delay(math.min(0.2, T * 0.4), function()
+		spill.Enabled = false
+	end)
 	local mist = set.mist:Clone()
 	mist.EmissionDirection = Enum.NormalId.Front
 	mist.Speed = NumberRange.new(speed * 0.12, speed * 0.25)
 	mist.SpreadAngle = Vector2.new(25, 25)
 	mist.Parent = mouth
-	mist:Emit(14)
+	mist:Emit(18)
 	light(mouth, t.mid, 8, 0.9)
-	-- launch: a flare at the mouth, a recoil spray, the retch; the camera kicked when it's close
+	-- launch: a flare at the mouth, the retch; the camera kicked when it's close
 	Kit.flash(from, t.mid, 2.6, 16, 0.3)
 	local flare = set.core:Clone()
 	flare.LockedToPart, flare.Lifetime = false, NumberRange.new(0.16, 0.22)
 	flare.Size = seq({ 0, 2.6 }, { 1, 4.2 })
 	flare.Parent = mouth
 	flare:Emit(3)
-	local spray = set.drop:Clone()
-	spray.EmissionDirection = Enum.NormalId.Front
-	spray.SpreadAngle = Vector2.new(40, 40)
-	spray.Speed = NumberRange.new(speed * 0.25, speed * 0.55)
-	spray.Acceleration = Vector3.new(0, -g, 0)
-	spray.Lifetime = NumberRange.new(0.35, 0.6)
-	spray.Parent = mouth
-	spray:Emit(30)
-	mist:Emit(10)
 	Kit.sound("SwellGurgle", from, 100, 10, 1.6, 0.9)
 	local kick = Kit.felt(from, 30)
 	if kick > 0 then
 		FirstPerson.kick(-1.2 * kick, 0, 0.6 * kick)
 	end
-	-- the glob in flight: a lit volume (core + inner glow) with a three-layer feathered tail, drops shedding off it
+	-- the glob: core (Neon, hot) inside the body (bile, translucent) inside the skin (ForceField: bright at the rim)
+	local R = 1.7
+	local skin, skinM = ball("AcidSkin", t.hot, Enum.Material.ForceField, 0)
+	local body, bodyM = ball("AcidBody", t.mid, Enum.Material.SmoothPlastic, 0.32)
+	local core, coreM = ball("AcidCore", t.hot, Enum.Material.Neon, 0.2)
 	local lead = part("AcidLead", Vector3.one * 0.2, CFrame.new(from))
 	local glow = light(lead, t.mid, 12, 1.6)
-	local gcore, gglow, gdrip = set.core:Clone(), set.glow:Clone(), set.drool:Clone()
-	gcore.Size, gglow.Size = seq({ 0, 1.5 }, { 1, 1.2 }), seq({ 0, 3.4 }, { 1, 4 })
-	gdrip.Rate, gdrip.EmissionDirection = 70, Enum.NormalId.Bottom
-	local fumes = set.steam:Clone()
-	fumes.Rate, fumes.Speed, fumes.Size = 30, NumberRange.new(0.2, 1), seq({ 0, 0.8 }, { 1, 2.4 })
-	for _, x in { gcore, gglow, gdrip, fumes } do
+	local halo, gdrip, fumes = set.glow:Clone(), set.drool:Clone(), set.steam:Clone()
+	halo.Size = seq({ 0, R * 2.2 }, { 1, R * 2.6 })
+	halo.Transparency = seq({ 0, 0.72 }, { 1, 1 })
+	gdrip.Rate, gdrip.EmissionDirection = 45, Enum.NormalId.Bottom
+	fumes.Rate, fumes.Speed, fumes.Size = 26, NumberRange.new(0.2, 1), seq({ 0, 0.8 }, { 1, 2.6 })
+	for _, x in { halo, gdrip, fumes } do
 		x.Enabled = true
 		x.Parent = lead
 	end
-	ribbon(lead, 0.6, 0.12, t.hot, 0.9, 0.9) -- hot core
-	ribbon(lead, 1.6, 0.22, t.mid, 0.6, 0.6) -- tinted body
-	ribbon(lead, 2.6, 0.38, t.dark, 0.4, 0.15) -- dark sour haze
+	-- the tail: the glob's own width, fading back along its path
+	ribbon(lead, R * 0.45, 0.1, t.hot, 0.85, 0.9)
+	ribbon(lead, R * 0.95, 0.2, t.mid, 0.55, 0.5)
+	ribbon(lead, R * 1.5, 0.34, t.dark, 0.35, 0.1)
+	-- drops breaking off it: small spheres thrown off the side on their own gravity, stretched along their fall
+	local drops = {}
+	local lastShed = 0
+	local function shed(at: Vector3, vel: Vector3)
+		local side = vel:Cross(Vector3.yAxis)
+		side = side.Magnitude > 0.01 and side.Unit or Vector3.xAxis
+		local r = 0.22 + math.random() * 0.3
+		local d, m = ball("AcidDrop", math.random() < 0.4 and t.hot or t.mid, Enum.Material.SmoothPlastic, 0.1)
+		local v = vel * (0.35 + math.random() * 0.25) + side * (math.random() * 2 - 1) * 7 + Vector3.new(0, 2 + math.random() * 4, 0)
+		table.insert(drops, { p = d, m = m, pos = at + side * (math.random() * 2 - 1) * R * 0.3, v = v, r = r, age = 0, life = 0.5 + math.random() * 0.35 })
+	end
 	local start = os.clock()
+	local last = start
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
-		local a = math.min((os.clock() - start) / T, 1)
-		lead.Position = from:Lerp(to, a) + Vector3.new(0, 4 * lob * a * (1 - a), 0)
+		local now = os.clock()
+		local dt = math.min(now - last, 0.05)
+		last = now
+		local a = math.min((now - start) / T, 1)
+		local pos = from:Lerp(to, a) + Vector3.new(0, 4 * lob * a * (1 - a), 0)
+		local vel = (to - from) / T + Vector3.new(0, 4 * lob * (1 - 2 * a) / T, 0)
+		local look = vel.Magnitude > 0.1 and vel.Unit or Vector3.zAxis
+		-- swells out of the mouth over the first 12%, stretched along the flight, wobbling (a liquid, not a ball)
+		local grow = math.clamp(a / 0.12, 0.35, 1)
+		local wob = math.sin(now * 26)
+		local along = R * grow * (1.45 + 0.12 * wob)
+		local across = R * grow * (0.95 - 0.07 * wob)
+		local cf = CFrame.lookAt(pos, pos + look)
+		skin.CFrame, body.CFrame = cf, cf
+		core.CFrame = cf * CFrame.new(0, 0, along * 0.08) -- (the dense core rides a touch toward the front)
+		skinM.Scale = Vector3.new(across * 1.12, across * 1.12, along * 1.1)
+		bodyM.Scale = Vector3.new(across, across, along)
+		coreM.Scale = Vector3.new(across * 0.5, across * 0.5, along * 0.55)
+		lead.CFrame = cf
+		if a < 0.97 and now - lastShed > 0.045 then
+			lastShed = now
+			shed(pos - look * along * 0.35, vel)
+		end
+		for i = #drops, 1, -1 do
+			local d = drops[i]
+			d.age += dt
+			d.v += Vector3.new(0, -70 * dt, 0)
+			d.pos += d.v * dt
+			local k = 1 - d.age / d.life
+			if k <= 0 then
+				d.p:Destroy()
+				table.remove(drops, i)
+			else
+				local dir = d.v.Magnitude > 0.1 and d.v.Unit or Vector3.yAxis
+				d.p.CFrame = CFrame.lookAt(d.pos, d.pos + dir)
+				local r = d.r * (0.4 + 0.6 * k)
+				d.m.Scale = Vector3.new(r, r, r * (1 + math.min(d.v.Magnitude / 25, 1.4)))
+				d.p.Transparency = 0.1 + 0.6 * (1 - k) ^ 2
+			end
+		end
 		if a >= 1 then
-			conn:Disconnect()
-			glow:Destroy()
-			for _, x in { gcore, gglow, gdrip, fumes } do
+			for _, x in { skin, body, core } do
+				x.Transparency = 1
+			end
+			for _, x in { halo, gdrip, fumes } do
 				x.Enabled = false
 			end
-			lead.Transparency = 1
-			task.delay(1.2, lead.Destroy, lead) -- (the tail and the shed drops finish first)
-		end
-	end)
-	task.delay(pour, function()
-		for _, s in streams do
-			s.Enabled = false
+			glow.Enabled = false
+			if #drops == 0 then
+				conn:Disconnect()
+				for _, x in { skin, body, core } do
+					x:Destroy()
+				end
+				task.delay(1.2, lead.Destroy, lead) -- (the tail and the shed drips finish first)
+			end
 		end
 	end)
 	task.delay(T * 1.1 + 0.3, mouth.Destroy, mouth)
 	task.delay(T, function()
-		Acid.splash(to, key, e.radius or 6, e.puddle or 5, pour)
+		Acid.splash(to, key, e.radius or 6, e.puddle or 5, 0.2)
 	end)
 	local s = Sfx.play("GasHiss", from)
 	if s then

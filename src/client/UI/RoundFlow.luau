@@ -629,9 +629,11 @@ Net.on("UpgradeChosen", function(data)
 	end)
 end)
 
--- never leave the round-end screens over the menu
-player:GetAttributeChangedSignal("InMenu"):Connect(function()
-	gui.Enabled = not player:GetAttribute("InMenu")
-end)
+-- never leave the round-end screens over the menu or the results (an END GAME mid-pick)
+local function sync()
+	gui.Enabled = not player:GetAttribute("InMenu") and not player:GetAttribute("InResults")
+end
+player:GetAttributeChangedSignal("InMenu"):Connect(sync)
+player:GetAttributeChangedSignal("InResults"):Connect(sync)
 
 return gui

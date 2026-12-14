@@ -30,6 +30,7 @@ local Drops = require(script.Parent.Drops)
 local Freeze = require(script.Parent.Freeze)
 local SpawnFormation = require(script.Parent.SpawnFormation)
 local Restore = require(script.Parent.Restore)
+local EndGame = require(ReplicatedStorage.Shared.Config.EndGame)
 
 local GAME_OVER_TIME = 8
 
@@ -37,6 +38,7 @@ local Match = {}
 local running = false
 local slots = {} -- player -> spawn formation slot, in join order (kept for respawns; freed at game over / leave)
 local squad = 0 -- players launched together (Match.expect): the first one spawned already knows the formation size
+local abandoned = false -- the last survivor left with END GAME: the run ends without the downed beat or a retry
 
 -- the lowest free slot, kept for the whole match
 local function slotOf(player): number
@@ -131,7 +133,9 @@ local function gameOver(won: boolean?)
 	end
 	table.clear(slots)
 	squad = 0
+	abandoned = false
 	workspace:SetAttribute("Round", 0)
+	workspace:SetAttribute("Cleared", 0)
 	setState("Lobby")
 	running = false
 end
@@ -150,8 +154,10 @@ local function runGame()
 	Sedate.reset()
 	workspace:SetAttribute("MatchWon", nil)
 	Box.reset()
+	abandoned = false
 	setState("Playing")
 	workspace:SetAttribute("Round", 0)
+	workspace:SetAttribute("Cleared", 0) -- rounds fully survived (Config/EndGame: an END GAME's ROUNDS SURVIVED)
 	Freeze.wait(Rounds.FirstDelay)
 	local round = 0
 	local again = false -- Map 2: everyone fell on the final round, which starts over (WardenKey.retry)
@@ -197,6 +203,9 @@ local function runGame()
 			break -- the vault door: the cutscene, then the win
 		end
 		if not Survivors.anyStanding() then
+			if abandoned then
+				break -- nobody left (END GAME): no downed beat, no final-round retry
+			end
 			-- everyone down or dead: a moment on the downed screen, then game over
 			task.wait(Survival.SoloDelay)
 			if WardenKey.retry(round) then
@@ -215,6 +224,7 @@ local function runGame()
 			continue -- jumped (admin /round): straight into the asked round, no banner or upgrade pick
 		end
 		roundEvent({ kind = "Survived", round = round, boss = tier ~= nil })
+		workspace:SetAttribute("Cleared", round)
 		for _, p in Survivors.list() do
 			PlayerData.addPassXP(p, Market.Pass.XP.Round)
 			Daily.add(p, "Round", round)
@@ -235,15 +245,16 @@ function Match.join(player): boolean
 	if not player:GetAttribute("Loaded") or Survivors.isPlaying(player) then
 		return false
 	end
-	if workspace:GetAttribute("GameState") == "GameOver" then
-		return false
+	if workspace:GetAttribute("GameState") == "GameOver" or abandoned then
+		return false -- (abandoned: the run everyone left is still winding down to its game over)
 	end
 	Survivors.add(player)
 	Upgrades.reset(player)
 	player:SetAttribute("Points", Points.Start)
-	for _, stat in { "RunKills", "RunHeadshots", "RunPoints", "RunRounds", "RunMoney" } do
+	for _, stat in { "RunKills", "RunHeadshots", "RunPoints", "RunRounds", "RunMoney", "RunGain" } do
 		player:SetAttribute(stat, 0)
 	end
+	player:SetAttribute("RunEnded", nil)
 	Combat.loadout(player)
 	Restore.reset(player)
 	spawnPlayer(player)
@@ -251,6 +262,40 @@ function Match.join(player): boolean
 		task.spawn(runGame)
 	end
 	return true
+end
+
+-- END GAME (settings panel, UI/EndGame -> Services/Session): the player's run ends now, as a death would, never better
+-- (Config/EndGame.terms: the unspent starting points don't bank). Solo = the match ends; co-op = they leave, the team
+-- plays on. Player attr RunEnded = true puts up their results (UI/DeathScreen). Returns ok, others still playing.
+function Match.endEarly(player): (boolean, boolean)
+	if not running or workspace:GetAttribute("GameState") ~= "Playing" or not Survivors.isPlaying(player)
+		or WardenKey.won() then -- (the vault cutscene: the run is already won)
+		return false, false
+	end
+	local t = EndGame.terms(player:GetAttribute("Points") or 0, player:GetAttribute("RunGain") or 0,
+		workspace:GetAttribute("Round") or 0, workspace:GetAttribute("Cleared") or 0, PlayerData.xpMult(player))
+	PlayerData.addMoney(player, t.money)
+	player:SetAttribute("RunMoney", t.money)
+	player:SetAttribute("RunRounds", t.rounds)
+	task.spawn(PlayerData.save, player)
+	Survivors.remove(player)
+	Upgrades.drop(player)
+	slots[player] = nil
+	player:SetAttribute("SquadSlot", nil)
+	player:SetAttribute("Downed", false)
+	player:SetAttribute("BeingRevived", false)
+	player:SetAttribute("RunEnded", true)
+	if player.Character then
+		player.Character:Destroy()
+	end
+	local others = #Survivors.list() > 0
+	if not others then
+		abandoned = true
+		Zombies.skipRound() -- the round loop sees nobody standing and ends the run
+	end
+	print(("[Match] %s ended the game at round %d: +$%d banked (%d pts), %d rounds survived, %s"):format(
+		player.Name, t.round, t.money, t.points, t.rounds, if others then "the team plays on" else "match over"))
+	return true, others
 end
 
 -- Launch: `n` players are joining together; the formation is sized for all of them from the first spawn.

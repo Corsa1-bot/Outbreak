@@ -139,4 +139,4 @@
 - 2026-12-14 user: Map 2 intro radio didn't link to the game + key checklist icons too dark to read -> Blackwell radio script (Config/Radio, Services/Radio, 12 calls) + KeyTracker icons lit/fitted; lessons sound.md + ui.md, review/feel.md F20 + ui.md F17.
 - 2026-12-14 user: SKILLS tree "perfect", make it work again + restyle to the Customise/shop look -> UI/CardKit shared by Customise + Skills, skill audit fixes (DevAsPlayer points, live Lone Wolf, Bulwark on boss DoTs); lessons/ui.md + code.md, review/ui.md F18.
 - 2026-12-14 user: battle pass claimed tick "isnt clean enough" -> the CardKit CLAIMED stamp; lessons/ui.md, review/ui.md F17
-- 2026-12-14 user: battle pass GET PREMIUM "plain, not noticeable" + then "remove the icon / black box, price larger, other colour" -> hero slant button, red 1.3x price; lessons/ui.md, review/ui.md F18
+- 2026-12-14 user: battle pass GET PREMIUM "plain, not noticeable" + then "remove the icon / black box, price larger, other colour" -> hero slant button, red 1.3x price; lessons/ui.md, review/ui.md F21

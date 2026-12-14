@@ -173,6 +173,9 @@ function Upgrades.offerAll(players: { Player }, round: number)
 	local held = {} -- players still waiting on the Vault Cell
 	local freeAt = {} -- player -> os.clock() their Vault Cell cards closed
 	local function offer(player)
+		if player:GetAttribute("RunEnded") then
+			return -- left with END GAME while held on the Vault Cell
+		end
 		local options = roll(player, round)
 		if #options > 0 then
 			offers[player] = { options = options }
@@ -229,6 +232,12 @@ function Upgrades.offerAll(players: { Player }, round: number)
 		offers[player] = nil
 		player:SetAttribute("UpgradeOffer", nil)
 	end
+end
+
+-- END GAME (Match.endEarly): the player left the run, so offerAll stops waiting on their pick
+function Upgrades.drop(player)
+	offers[player] = nil
+	player:SetAttribute("UpgradeOffer", nil)
 end
 
 function Upgrades.start()

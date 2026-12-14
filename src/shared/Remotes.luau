@@ -5,7 +5,7 @@ local RunService = game:GetService("RunService")
 local NAMES = {
 	"Party", "PartyEvent", "Fire", "Knife", "Reload", "Equip", "HitConfirm", "Gore", "PlayerHurt",
 	"RoundEvent", "UpgradeOffer", "UpgradePick", "UpgradeChosen", "RepairPoints", "DropPicked",
-	"Settings", "SaveSettings", "Quit", "ReturnToLobby", "RedeemCode", "CodeResult",
+	"Settings", "SaveSettings", "Quit", "ReturnToLobby", "EndGame", "RedeemCode", "CodeResult",
 	"Boss", "ZombieFX", "Admin", "WallBuy", "WeaponFX", "Box", "Shop", "Ability", "AbilityFX", "Skills", "Market", "OthersShot", "Pose", "Plank", "ClientLog", "Bunker", "Gunsmith", "VaultCell", "WardenKey",
 	"Radio", -- Map 2 objective radio calls (Services/Radio -> World/Radio)
 	"Items", -- Map 2 pickups (Services/Pickups): use a syringe; file notes, pickup toasts

@@ -38,6 +38,7 @@ local WardenKey = require(script.Parent.WardenKey)
 local Receipts = require(script.Parent.Receipts)
 local Blast = require(script.Parent.Blast)
 local SpawnFormation = require(script.Parent.SpawnFormation)
+local Kinds = require(script.Parent.Parent.Zombie.Kinds) -- lockedAt: never push a zombie into a shut zone
 
 local Revive = {}
 local used = {} -- [player] = revives this match
@@ -189,6 +190,14 @@ local function pushBack(pos: Vector3)
 	params.FilterType = Enum.RaycastFilterType.Include
 	local level = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Level1")
 	params.FilterDescendantsInstances = { level and level:FindFirstChild("Structure") or workspace.Terrain, workspace.Terrain }
+	local bodyParams = RaycastParams.new()
+	bodyParams.FilterType = Enum.RaycastFilterType.Exclude
+	local skip = { workspace:FindFirstChild("Zombies") or workspace.Terrain }
+	for _, p in Players:GetPlayers() do
+		table.insert(skip, p.Character)
+	end
+	bodyParams.FilterDescendantsInstances = skip
+	bodyParams.RespectCanCollide = true
 	local pushed = 0
 	for _, z in Blast.live() do
 		local flat = (z.root.Position - pos) * Vector3.new(1, 0, 1)
@@ -199,6 +208,15 @@ local function pushBack(pos: Vector3)
 				local dir = if d > 0.5 then flat.Unit else Vector3.xAxis
 				local hit = workspace:Raycast(pos + Vector3.new(0, 1, 0), dir * Config.PushTo, params)
 				local goal = if hit then math.max(d, hit.Distance - 2) else Config.PushTo
+				-- (a PivotTo goes through anything: check the zombie's own line at its own height too, and never into a zone
+				-- that isn't open; user 2026-12-14 "spawned in a room that wasnt unlocked yet")
+				local own = goal > d and workspace:Raycast(z.root.Position, dir * (goal - d + 1.5), bodyParams)
+				if own then
+					goal = math.max(d, d + own.Distance - 1.5)
+				end
+				if goal > d and Kinds.lockedAt(z.root.Position + dir * (goal - d)) then
+					goal = d
+				end
 				if goal > d then
 					z.model:PivotTo(z.model:GetPivot() + dir * (goal - d))
 					z.root.AssemblyLinearVelocity = Vector3.zero

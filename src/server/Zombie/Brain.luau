@@ -116,6 +116,13 @@ local function pounce(zombie: Model, root: BasePart, hum: Humanoid, anim, move, 
 	-- the stumble after landing stops short of a wall
 	local wall = workspace:Raycast(landAt, dir * (LeapPath.PostFwd + 1.5), params)
 	local post = wall and math.clamp((wall.Distance - 1.5) / LeapPath.PostFwd, 0, 1) or 1
+	-- the leap is drawn (anchored), so nothing stops it: the run is aimed at where they WILL be (up to 5 studs off the line
+	-- the brain checked), so check the real line to the landing too, and never land in a zone that isn't open (a player
+	-- running at a shut door led the landing past its seal, 2026-12-14)
+	local stop = landAt + dir * LeapPath.PostFwd * post
+	if not Mover.clear(from, landAt, stand, 1.2) or Kinds.lockedAt(landAt) or Kinds.lockedAt(stop) then
+		return
+	end
 	move.stop()
 	anim:leap(true)
 	root.Anchored = true
@@ -306,7 +313,8 @@ function Brain.run(zombie: Model, w, stats, anim)
 		if zombie:GetAttribute("Unstick") and stats.relocate and not root.Anchored then
 			-- the round watchdog (Services/Zombies) saw no progress for a long while, or a fall out of the map
 			zombie:SetAttribute("Unstick", nil)
-			relocate(now, "watchdog")
+			relocate(now, zombie:GetAttribute("UnstickWhy") or "watchdog") -- ("locked": the locked-zone guard)
+			zombie:SetAttribute("UnstickWhy", nil)
 		elseif walking and stats.relocate and not root.Anchored and target and dist > 120 and now - (farSince or now) > 6 then
 			-- leash: a zombie left far behind (players moved to another zone) comes back in from a spawn near them
 			farSince = nil

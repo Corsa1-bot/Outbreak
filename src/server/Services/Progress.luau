@@ -28,6 +28,7 @@ local BossConfig = require(ReplicatedStorage.Shared.Config.Boss)
 local Unlocks = require(script.Parent.Unlocks)
 local Zombies = require(script.Parent.Zombies)
 local Survivors = require(script.Parent.Survivors)
+local Daily = require(script.Parent.Daily)
 local DevPrompt = require(script.Parent.DevPrompt)
 local FuseModel = require(ReplicatedStorage.Shared.Modules.FuseModel)
 
@@ -181,6 +182,7 @@ function pickup(player: Player, m: Model)
 	local n = (workspace:GetAttribute("FusesFound") or 0) + 1
 	workspace:SetAttribute("FuseBy", player.DisplayName) -- before the count: the client toast reads it on the change
 	workspace:SetAttribute("FusesFound", n)
+	Daily.add(player, "Fuse", 1)
 	refreshGenerator()
 	print(("[Progress] fuse %s picked up by %s: %d/%d"):format(m.Name, player.Name, n, need))
 end

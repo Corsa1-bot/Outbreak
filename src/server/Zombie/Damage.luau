@@ -154,8 +154,8 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 			points, confirm = Boss.Points.Kill, zone == "Weak" and "head" or "kill"
 			for _, p in Survivors.list() do
 				PlayerData.addPassXP(p, Market.Pass.XP.Boss)
-				Daily.add(p, "Boss", 1)
 			end
+			Daily.boss(Survivors.list())
 		elseif kind == "knife" then
 			points, confirm = Points.Knife, "knife"
 			Survivors.heal(player, Upgrades.stat(player, "KnifeHeal"))
@@ -176,7 +176,7 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 			Gore.severRandom(zombie, dir)
 		end
 		PlayerData.addKill(player)
-		Daily.kill(player, kind, head and not boss)
+		Daily.kill(player, zombie, kind, head and not boss)
 		player:SetAttribute("RunKills", (player:GetAttribute("RunKills") or 0) + 1)
 		if confirm == "head" then
 			player:SetAttribute("RunHeadshots", (player:GetAttribute("RunHeadshots") or 0) + 1)

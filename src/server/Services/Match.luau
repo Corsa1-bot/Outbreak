@@ -197,6 +197,7 @@ local function runGame()
 			Freeze.wait(if round == 1 then Rounds.IntroTime else Rounds.StartTime)
 		end
 		LightsOut.roundStart(round) -- Map 2: some rounds in the dark
+		Daily.roundStart(round, Survivors.list()) -- (the round's clock starts with the fighting; round 1 = a match played)
 		Zombies.runRound(round, #Survivors.list(), Survivors.anyStanding, if round == 1 then Rounds.FirstSpawnGap else Rounds.SpawnGap)
 		LightsOut.roundEnd() -- before the win check: the vault cutscene never plays in a lights-out dark
 		if WardenKey.won() then
@@ -227,8 +228,8 @@ local function runGame()
 		workspace:SetAttribute("Cleared", round)
 		for _, p in Survivors.list() do
 			PlayerData.addPassXP(p, Market.Pass.XP.Round)
-			Daily.add(p, "Round", round)
 		end
+		Daily.roundEnd(Survivors.list(), round)
 		Freeze.wait(Rounds.SurvivedTime)
 		Upgrades.offerAll(Survivors.list(), round)
 		Freeze.wait(Rounds.ChosenTime)

@@ -117,6 +117,7 @@ end
 local function goDown(player, hum, root)
 	hum.Health = 1
 	player:SetAttribute("Downed", true)
+	Daily.down(player)
 	player:SetAttribute("DownedUntil", workspace:GetServerTimeNow() + Config.BleedOut)
 	-- Combat swaps to the pistol (or first gun) when Downed turns on
 	player:SetAttribute("Reloading", false)
@@ -243,6 +244,9 @@ function Survivors.addPoints(player, amount: number)
 		player:SetAttribute("RunGain", (player:GetAttribute("RunGain") or 0) + amount)
 	end
 	player:SetAttribute("Points", (player:GetAttribute("Points") or 0) + amount)
+	if amount > 0 then
+		Daily.add(player, "Earn", amount)
+	end
 end
 
 function Survivors.start()

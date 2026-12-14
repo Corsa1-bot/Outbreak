@@ -174,9 +174,37 @@ local function roar(model: Model)
 	task.delay(0.4, FirstPerson.kick, 2 * k, 0, -4 * k)
 end
 
+-- the world holds its breath before a boss attack lands (user pick 2026-12-14): the ambience + zombie voices dip for
+-- the last ~1.2 s of the tell (Sfx.hush), the hit comes in at full; at most once per HUSH_GAP s so a fight never pumps
+local TELLS = {
+	SlamWarn = true, ChargeWarn = true, SummonWarn = true, HowlWarn = true,
+	["Warden.LockWarn"] = true, ["Warden.HookWarn"] = true, ["Warden.QuakeWarn"] = true,
+	["Orderly.ThrowWarn"] = true, ["HeadDoctor.Wind"] = true, ["HeadDoctor.Bell"] = true,
+	["Patient.Shriek"] = true, ["Patient.PounceWarn"] = true,
+}
+local HUSH_GAP, HUSH_NEAR, HUSH_MAX = 8, 80, 1.2
+local lastHush = -99
+local function hushBefore(e)
+	local lead = if type(e.at) == "number" then e.at - workspace:GetServerTimeNow() elseif type(e.time) == "number" then e.time else nil
+	if not lead or lead < 0.4 or os.clock() - lastHush < HUSH_GAP then
+		return
+	end
+	local root = typeof(e.boss) == "Instance" and e.boss:FindFirstChild("HumanoidRootPart")
+	local pos = root and root.Position or (typeof(e.pos) == "Vector3" and e.pos) or (typeof(e.from) == "Vector3" and e.from) or nil
+	if pos and cameraDistance(pos) > HUSH_NEAR then
+		return
+	end
+	lastHush = os.clock()
+	local length = math.min(lead, HUSH_MAX)
+	task.delay(lead - length, Sfx.hush, length)
+end
+
 Net.on("Boss", function(e)
 	if type(e) ~= "table" then
 		return
+	end
+	if TELLS[e.kind] then
+		hushBefore(e)
 	end
 	local modName, fn
 	if type(e.kind) == "string" then

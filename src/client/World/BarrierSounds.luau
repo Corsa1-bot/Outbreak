@@ -5,6 +5,7 @@
 -- wood plank barrier piece")
 local Net = require(script.Parent.Parent.Net)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local DustPuff = require(script.Parent.Parent.FX.DustPuff)
 
 local GAP = 0.15 -- a boss rips every plank in one frame: one crack per window, not six stacked
 local lastBreak = {} -- [window name] = os.clock()
@@ -28,6 +29,8 @@ function BarrierSounds.start()
 		end
 		lastBreak[key] = now
 		Sfx.play("BarrierBreak", info.pos)
+		local at, dir = DustPuff.inward(info.pos)
+		DustPuff.at(at, dir, "small") -- dust shaken out of the old board into the room (user pick 2026-12-14)
 	end)
 end
 

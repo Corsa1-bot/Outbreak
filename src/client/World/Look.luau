@@ -180,6 +180,10 @@ Look.MAPS = {
 		EXPOSURE = { [2] = 0.4 },
 		-- ColorCorrection per zone { Contrast, Saturation }: the pilot office keeps Map 1's grade
 		GRADE = { default = { 0.12, -0.2 }, [6] = { 0.16, -0.12 } },
+		-- the night sky (user pick 2026-12-14 "a pale moon low over the asylum"): our own moon (tools/fx/moon_tex.py: a pale
+		-- disc in a soft cold halo, the disc = 0.34 of the texture) and fewer stars. The moon keeps ClockTime 5's
+		-- direction (low, ~14 deg, toward -X/-Z): World/Mist's moon shafts come in through the windows on that side.
+		SKY = { MoonTextureId = "rbxassetid://114297460812965", MoonAngularSize = 22, StarCount = 1200 },
 	},
 }
 
@@ -366,6 +370,12 @@ function Look.start()
 			local e = effect(class)
 			for key, value in props do
 				e[key] = value
+			end
+		end
+		local sky = over.SKY and Lighting:FindFirstChildOfClass("Sky")
+		if sky then
+			for key, value in over.SKY do
+				sky[key] = value
 			end
 		end
 		tint, exposure = table.clone(Look.TINT), table.clone(Look.EXPOSURE)

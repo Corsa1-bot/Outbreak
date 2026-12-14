@@ -45,7 +45,7 @@ do
 end
 
 local Services = script.Parent.Services
-for _, name in { "ClientLog", "DevPrompt", "Freeze", "CeilingCaps", "Physics", "PlayerData", "Settings", "Session", "Codes", "Upgrades", "Survivors", "WallBuys", "Unlocks", "Windows", "Combat", "Gunsmith", "Box", "Drops", "Zombies", "Bunker", "VaultCell", "Progress", "WardenEgg", "Sedate", "WardenKey", "Pickups", "LightsOut", "Match", "Launch", "Party", "GameServer", "Admin", "Receipts", "Restore", "Shop", "Market", "Skills", "Abilities", "HeldGun", "Jukebox", "DevBench" } do
+for _, name in { "ClientLog", "DevPrompt", "Freeze", "CeilingCaps", "Physics", "PlayerData", "Settings", "Daily", "Session", "Codes", "Upgrades", "Survivors", "WallBuys", "Unlocks", "Windows", "Combat", "Gunsmith", "Box", "Drops", "Zombies", "Bunker", "VaultCell", "Progress", "WardenEgg", "Sedate", "WardenKey", "Radio", "Pickups", "LightsOut", "Match", "Launch", "Party", "GameServer", "Admin", "Receipts", "Restore", "Shop", "Market", "Skills", "Abilities", "HeldGun", "Jukebox", "DevBench" } do
 	require(Services[name]).start()
 end
 

@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local Net = require(script.Parent.Parent.Net)
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local DustPuff = require(script.Parent.Parent.FX.DustPuff)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 
 local player = Players.LocalPlayer
@@ -66,6 +67,8 @@ local zap = Fx.emitter({
 	Speed = NumberRange.new(10, 24),
 	SpreadAngle = Vector2.new(180, 180),
 })
+
+local HUSH_NEAR = 55 -- studs: a vent tell / a Sleeper stirring this close hushes the world (Sfx.hush)
 
 local function near(pos: Vector3, within: number): number
 	local cam = workspace.CurrentCamera
@@ -146,6 +149,10 @@ end
 local function rattle(e)
 	local grate = ventGrate(e.vent)
 	local time = typeof(e.time) == "number" and e.time or 1
+	-- the world holds its breath through the tell; the drop hits at full (user pick 2026-12-14)
+	if near(e.pos, HUSH_NEAR) > 0 then
+		Sfx.hush(time)
+	end
 	Sfx.play("MetalCreak", e.pos)
 	task.delay(time * 0.45, Sfx.play, "MetalClank", e.pos)
 	Fx.burst(dust, e.pos - Vector3.new(0, 0.3, 0), -Vector3.yAxis, 4)
@@ -177,12 +184,14 @@ local function drop(e)
 	Sfx.play("MetalClank", e.pos)
 	Sfx.play("DustFall", e.pos)
 	Fx.burst(dust, e.pos - Vector3.new(0, 0.4, 0), -Vector3.yAxis, 14)
+	DustPuff.at(e.pos - Vector3.new(0, 0.4, 0), -Vector3.yAxis, "medium") -- years of dust out of the duct
 	local floor = typeof(e.floor) == "Vector3" and e.floor or nil
 	if floor then
 		task.delay(typeof(e.time) == "number" and e.time or 0.45, function()
 			Sfx.play("BodyThud", floor)
 			Sfx.play("Debris", floor)
 			Fx.burst(ring, floor + Vector3.new(0, 0.3, 0), Vector3.yAxis, 12)
+			DustPuff.at(floor + Vector3.new(0, 0.3, 0), Vector3.yAxis, "small")
 			local k = near(floor, 22)
 			if k > 0 then
 				FirstPerson.kick(-3 * k, 0, (rng:NextNumber() - 0.5) * 3 * k)
@@ -318,6 +327,14 @@ local function watchZombie(z: Instance)
 		local root = z:FindFirstChild("HumanoidRootPart")
 		if root then
 			Fx.burst(ring, root.Position - Vector3.new(0, 2.6, 0), Vector3.yAxis, 6)
+		end
+	end)
+	-- Stir (server, ~1 s before a quiet wake): the world goes silent, then the bed creaks and it gasps awake
+	z:GetAttributeChangedSignal("Stir"):Connect(function()
+		local p = bodyPos(z)
+		local t = z:GetAttribute("StirTime")
+		if p and near(p, HUSH_NEAR) > 0 then
+			Sfx.hush(typeof(t) == "number" and t or 1)
 		end
 	end)
 	z:GetAttributeChangedSignal("Woke"):Connect(function()

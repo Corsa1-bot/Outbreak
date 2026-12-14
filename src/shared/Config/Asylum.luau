@@ -52,6 +52,7 @@ A.Sleeper = {
 	MaxSleep = 75,
 	LastAlone = 6,
 	WakeTime = 1.1,
+	Stir = 1, -- s of silence before a quiet wake (not a shot / hit one): the clients hush the world (user pick 2026-12-14)
 	-- how many lie in wait at the start of a round: 0 before FromRound, then 1 + 1 per Every rounds (cap Max), +1 in
 	-- rounds 16-19 (Late)
 	FromRound = 8, Every = 3, Max = 4,

@@ -38,7 +38,7 @@ return {
 				n("Overkill", "OVERKILL", 3, -1, { "Headhunter" }, "Damage past a kill carries into the next zombie in line."),
 				n("Deadeye", "DEADEYE", 3, 1, { "Headhunter" }, "Boss weak spots take +50% damage."),
 				n("FinalWord", "FINAL WORD", 4, 0, { "Overkill", "Deadeye" }, "The last bullet in every magazine hits twice as hard."),
-				n("GlassCannon", "GLASS CANNON", 5, 0, { "FinalWord" }, "KEYSTONE. +40% damage, -40% max health."),
+				n("GlassCannon", "GLASS CANNON", 5, 0, { "FinalWord" }, "KEYSTONE. +40% damage, -40 max health."),
 			},
 		},
 		{

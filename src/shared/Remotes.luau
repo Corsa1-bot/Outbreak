@@ -7,6 +7,7 @@ local NAMES = {
 	"RoundEvent", "UpgradeOffer", "UpgradePick", "UpgradeChosen", "RepairPoints", "DropPicked",
 	"Settings", "SaveSettings", "Quit", "ReturnToLobby", "EndGame", "RedeemCode", "CodeResult",
 	"Boss", "ZombieFX", "Admin", "WallBuy", "WeaponFX", "Box", "Shop", "Ability", "AbilityFX", "Skills", "Market", "OthersShot", "Pose", "Plank", "ClientLog", "Bunker", "Gunsmith", "VaultCell", "WardenKey",
+	"Radio", -- Map 2 objective radio calls (Services/Radio -> World/Radio)
 	"Items", -- Map 2 pickups (Services/Pickups): use a syringe; file notes, pickup toasts
 }
 -- cosmetic per-shot / per-hit traffic goes unreliable (2026-12-03 co-op desync): a dropped one is a missing tracer or

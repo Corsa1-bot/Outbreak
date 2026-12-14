@@ -1,8 +1,8 @@
 -- Map 2 progression, client side (server Services/Progress, Config/Progress):
 --   workspace attr FusesFound going up: a team toast "FUSE FOUND (NAME) n/3" + the pickup ding (FuseBy = who,
 --     FusesNeed = how many); a late joiner just sees the generator prompt's FUSES n/3.
---   workspace attr SealOpenAt (server time) + SealPos: the Sub-Level B hatch grinds open: the grind, a thud as it
---     stops, then the radio line through UI/RoundIntro.radio. Only for a fresh open (a late joiner gets silence).
+--   workspace attr SealOpenAt (server time) + SealPos: the Sub-Level B hatch grinds open: the grind and a thud as it
+--     stops (the radio call after it: server Services/Radio "SubB"). Only for a fresh open (a late joiner gets silence).
 --   E on a locked gate's prompt (Kind "Seal" = the Sub-Level B hand-wheel, "VaultDoor" = the vault door): a locked
 --     rattle + a toast saying what opens it (the prompt's own two lines), so a press is never silent.
 local Players = game:GetService("Players")
@@ -12,21 +12,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config.Progress)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Notice = require(script.Parent.Parent.UI.Notice)
-local RoundIntro = require(script.Parent.Parent.UI.RoundIntro)
 
 local player = Players.LocalPlayer
-
--- no voice clip yet: RoundIntro plays the squelch + these subtitles (Config/Sounds RadioSealOpen when one is made)
-local SEAL_LINE = {
-	Sound = "RadioSealOpen",
-	Chunks = {
-		{ 0.2, "Hear that? Something gave way under the morgue..." },
-		{ 3.2, "The stairs down to Sub-Level B are open." },
-		{ 5.6, "Whatever they locked away down there... go and find it." },
-	},
-	Words = { { 0.2, 2.9 }, { 3.2, 5.3 }, { 5.6, 8.4 } },
-	VoiceEnd = 8.4,
-}
 
 local Progress = {}
 
@@ -64,11 +51,6 @@ function Progress.start()
 			Sfx.play("SealGrind", pos)
 			task.delay(Config.SealJudder + Config.SealMove - 0.15, Sfx.play, "SealThud", pos)
 		end
-		task.delay(Config.RadioDelay, function()
-			if workspace:GetAttribute("SealOpen") ~= false and not player:GetAttribute("InMenu") then
-				RoundIntro.radio(SEAL_LINE)
-			end
-		end)
 	end)
 end
 

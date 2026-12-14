@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Config = require(ReplicatedStorage.Shared.Config.Survival)
 local Upgrades = require(script.Parent.Upgrades)
+local Daily = require(script.Parent.Daily)
 
 local REGEN_DELAY = 4
 local REGEN_RATE = 40
@@ -143,6 +144,7 @@ local function goDown(player, hum, root)
 	prompt.Triggered:Connect(function(reviver)
 		if reviver ~= player and Survivors.standing(reviver) then
 			Survivors.revive(player)
+			Daily.add(reviver, "Revive", 1)
 			local medic = Upgrades.stat(reviver, "FieldMedic") > 0
 			local h = Survivors.body(player)
 			if medic and h then

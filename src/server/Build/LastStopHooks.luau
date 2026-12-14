@@ -6,6 +6,10 @@ return {
 	{ name = "FuseSpot_1", kind = "fuse", pos = Vector3.new(18, 0, 44), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Zone = 1 } },
 	{ name = "FuseSpot_2", kind = "fuse", pos = Vector3.new(74, 0, -30), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Zone = 4 } },
 	{ name = "FuseSpot_3", kind = "fuse", pos = Vector3.new(100, 0, -30), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Zone = 6 } },
+	-- the car-park radio tower (user 2026-12-14; Services/RadioTower): its fuse box at the drive-in's north-east corner,
+	-- the panel facing back into the lot (yaw 45: LookVector = (-0.71, 0, -0.71), towards -X/-Z). Hand-added like the
+	-- fuse spots (hooks_lua.py doesn't know it yet).
+	{ name = "RadioTower", kind = "radiotower", pos = Vector3.new(156, 0, 106), yaw = 45, size = Vector3.new(3, 4.5, 2), attrs = { Zone = 7 } },
 	{ name = "ShopTube2", kind = "light", pos = Vector3.new(15, 10.2, 30), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.6, Color = "#d6efe2", Flicker = false, Power = false, Range = 14, Shadows = false, Zone = 1 } },
 	{ name = "ShopTube3", kind = "light", pos = Vector3.new(-1, 10.2, 40), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.5, Color = "#d6efe2", Flicker = true, Power = false, Range = 14, Shadows = false, Zone = 1 } },
 	{ name = "DrinksFridge", kind = "light", pos = Vector3.new(-12, 6, 44), yaw = 0, size = Vector3.new(1, 1, 1), attrs = { Brightness = 0.5, Color = "#e4f4ff", Flicker = false, Power = false, Range = 12, Shadows = false, Zone = 1 } },

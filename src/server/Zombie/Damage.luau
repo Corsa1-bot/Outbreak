@@ -13,6 +13,7 @@ local Survivors = require(script.Parent.Parent.Services.Survivors)
 local PlayerData = require(script.Parent.Parent.Services.PlayerData)
 local Daily = require(script.Parent.Parent.Services.Daily)
 local Upgrades = require(script.Parent.Parent.Services.Upgrades)
+local EndChoice = require(script.Parent.Parent.Services.EndChoice)
 
 local Damage = {}
 
@@ -158,7 +159,7 @@ function Damage.apply(player: Player, part: BasePart, amount: number, kind: stri
 		if boss then
 			points, confirm = Boss.Points.Kill, zone == "Weak" and "head" or "kill"
 			for _, p in Survivors.list() do
-				PlayerData.addPassXP(p, Market.Pass.XP.Boss)
+				PlayerData.addPassXP(p, Market.Pass.XP.Boss * EndChoice.xpMult()) -- (ENDLESS rounds pay more)
 			end
 			Daily.boss(Survivors.list())
 		elseif kind == "knife" then

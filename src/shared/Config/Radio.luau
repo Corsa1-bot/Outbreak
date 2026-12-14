@@ -1,4 +1,4 @@
--- Map 2 (Blackwell) radio script: every Evac Command call of a run, in the order a run meets them (user 2026-12-14:
+-- Map 2 (Blackwell) radio script (+ Map 1's radio tower ending, the Ls* lines at the end): every Evac Command call of a run, in the order a run meets them (user 2026-12-14:
 -- "needs to link to the game ... about the map basically the end goal" + a chain of objective calls so the run "all
 -- links"). Readable copy: maps/Blackwell/RADIO_SCRIPT.md (keep the two in step).
 -- Who plays them: Intro = client UI/RoundIntro (round 1, instead of Last Stop's "Last until dawn" call); the rest =
@@ -138,9 +138,142 @@ return {
 			Words = { { 0.23, 1.3 }, { 1.75, 2.79 }, { 3.23, 4.24 } },
 			VoiceEnd = 4.24,
 		},
+		-- ---- Map 1 (Last Stop) radio tower ending (Services/RadioTower, Services/EndChoice; Config/RadioTower). Text +
+		-- timings written 2026-12-14; the clips are NOT made yet (dawn-voice-lines radio.py + upload): until their
+		-- Config/Sounds RadioLs* ids exist the walkie squelch plays under the subtitles. Timings are estimates at
+		-- ~2.7 words/s: replace them with radio.py's printed Words / VoiceEnd when the clips are made.
+		-- round 5 boss (the Behemoth) dropped the Power Coil
+		LsCoil = {
+			Sound = "RadioLsCoil",
+			Delay = 3.5,
+			Chunks = { { 0.22, "That brute was carrying a power coil." }, { 3.21, "Grab it. The radio tower at the drive-in needs it." } },
+			Words = { { 0.22, 2.81 }, { 3.21, 7.22 } },
+			VoiceEnd = 7.22,
+		},
+		-- round 10 boss (the Boulder) dropped the Battery Pack
+		LsBattery = {
+			Sound = "RadioLsBattery",
+			Delay = 3.5,
+			Chunks = { { 0.22, "The Boulder's down, and there's a battery pack in the rubble." }, { 4.99, "Second part for the tower." } },
+			Words = { { 0.22, 4.59 }, { 4.99, 6.85 } },
+			VoiceEnd = 6.85,
+		},
+		-- round 15 boss (the Swell) dropped the Transmitter Valve
+		LsValve = {
+			Sound = "RadioLsValve",
+			Delay = 3.5,
+			Chunks = { { 0.22, "The Swell's gone. Pull the transmitter valve out of that mess." }, { 4.99, "One more after this." } },
+			Words = { { 0.22, 4.59 }, { 4.99, 6.48 } },
+			VoiceEnd = 6.48,
+		},
+		-- round 20 boss (the Hollow) dropped the Frequency Card
+		LsCard = {
+			Sound = "RadioLsCard",
+			Delay = 3.5,
+			Chunks = { { 0.22, "The Hollow dropped a frequency card. That's the last piece." }, { 4.62, "Get it in the tower!" } },
+			Words = { { 0.22, 4.22 }, { 4.62, 6.48 } },
+			VoiceEnd = 6.48,
+		},
+		-- a part installed in the tower's box (the 4th install plays LsLive instead)
+		LsInCoil = {
+			Sound = "RadioLsInCoil",
+			Delay = 0.8,
+			Chunks = { { 0.22, "Coil's seated. Keep them coming." } },
+			Words = { { 0.22, 2.37 } },
+			VoiceEnd = 2.37,
+		},
+		LsInBattery = {
+			Sound = "RadioLsInBattery",
+			Delay = 0.8,
+			Chunks = { { 0.22, "Battery's in. Two of four." } },
+			Words = { { 0.22, 2.37 } },
+			VoiceEnd = 2.37,
+		},
+		LsInValve = {
+			Sound = "RadioLsInValve",
+			Delay = 0.8,
+			Chunks = { { 0.22, "Valve's in. One slot left." } },
+			Words = { { 0.22, 2.37 } },
+			VoiceEnd = 2.37,
+		},
+		LsInCard = {
+			Sound = "RadioLsInCard",
+			Delay = 0.8,
+			Chunks = { { 0.22, "Card's in. Hold on." } },
+			Words = { { 0.22, 1.9 } },
+			VoiceEnd = 1.9,
+		},
+		-- all four installed: the tower goes live (the activation sequence plays under it)
+		LsLive = {
+			Sound = "RadioLsLive",
+			Delay = 0.6,
+			Chunks = { { 0.22, "That's all four... the tower's live!" }, { 4.04, "We hear you loud and clear, Last Stop." } },
+			Words = { { 0.22, 3.64 }, { 4.04, 7.31 } },
+			VoiceEnd = 7.31,
+		},
+		-- the escape / endless choice opens (Services/EndChoice)
+		LsChoice = {
+			Sound = "RadioLsChoice",
+			Delay = 0.3,
+			Chunks = { { 0.22, "Evac Command. I can send a bird for you now..." }, { 5.52, "or you hold that ground. Your call." } },
+			Words = { { 0.22, 5.12 }, { 5.52, 8.42 } },
+			VoiceEnd = 8.42,
+		},
+		-- ENDLESS won the vote
+		LsEndless = {
+			Sound = "RadioLsEndless",
+			Delay = 0.6,
+			Chunks = { { 0.22, "Copy. You're staying." }, { 2.03, "We'll keep the channel open. Give them hell." } },
+			Words = { { 0.22, 1.63 }, { 2.03, 5.29 } },
+			VoiceEnd = 5.29,
+		},
+		-- ESCAPE won the vote: HELICOPTER INBOUND, 1/5 (Delays chain the five back to back, ~31 s = Config/RadioTower EscapeHold)
+		LsHeli1 = {
+			Sound = "RadioLsHeli1",
+			Delay = 0.6,
+			Chunks = { { 0.22, "Copy, Last Stop. The bird is in the air." }, { 4.55, "Hold that lot till she's down." } },
+			Words = { { 0.22, 4.15 }, { 4.55, 6.78 } },
+			VoiceEnd = 6.78,
+		},
+		-- 2/5: the pilot sees the beacon (Heron One = the helicopter's callsign)
+		LsHeli2 = {
+			Sound = "RadioLsHeli2",
+			Delay = 8.5,
+			Chunks = { { 0.22, "Heron One. I have your beacon," }, { 3.14, "coming in over the drive-in screen." } },
+			Words = { { 0.22, 2.74 }, { 3.14, 5.36 } },
+			VoiceEnd = 5.36,
+		},
+		-- 3/5: hovering over the lot, the ladder drops
+		LsHeli3 = {
+			Sound = "RadioLsHeli3",
+			Delay = 14.6,
+			Chunks = { { 0.22, "On station. Ladder's down. Climb, climb!" } },
+			Words = { { 0.22, 3.34 } },
+			VoiceEnd = 3.34,
+		},
+		-- 4/5: aboard, the link into Map 2: where they are being taken (Blackwell's round-1 call picks it up)
+		LsHeli4 = {
+			Sound = "RadioLsHeli4",
+			Delay = 18.6,
+			Chunks = { { 0.22, "Evac Command. The city's gone, so we're taking you north," }, { 4.92, "to the quarantine station at Blackwell Asylum." } },
+			Words = { { 0.22, 4.52 }, { 4.92, 7.52 } },
+			VoiceEnd = 7.52,
+		},
+		-- 5/5: the hook (Map 2 opens with Blackwell's power dead)
+		LsHeli5 = {
+			Sound = "RadioLsHeli5",
+			Delay = 26.6,
+			Chunks = { { 0.22, "Blackwell was still holding, last we heard." }, { 3.51, "Hang on back there." } },
+			Words = { { 0.22, 3.11 }, { 3.51, 4.99 } },
+			VoiceEnd = 4.99,
+		},
 	},
 	-- the 3/4 call by the missing piece
 	LastBy = { Core = "LastCore", Seal = "LastSeal", Blade = "LastPart", Chip = "LastPart" },
 	-- a boss drop's call by the piece
 	LootBy = { Blade = "LootBlade", Chip = "LootChip", Core = "LootCore" },
+	-- Last Stop: a tower part's drop / install call by the piece; the helicopter sequence in order
+	TowerLoot = { Coil = "LsCoil", Battery = "LsBattery", Valve = "LsValve", Card = "LsCard" },
+	TowerIn = { Coil = "LsInCoil", Battery = "LsInBattery", Valve = "LsInValve", Card = "LsInCard" },
+	Heli = { "LsHeli1", "LsHeli2", "LsHeli3", "LsHeli4", "LsHeli5" },
 }

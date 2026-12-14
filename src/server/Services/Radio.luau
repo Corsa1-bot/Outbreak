@@ -8,7 +8,9 @@
 --   workspace SealOpenAt (fresh)                 -> SubB    (the Patient died, Sub-Level B is open)
 -- Remote "Radio" { key } to everyone in the match; the client (World/Radio -> UI/RoundIntro.radio) queues them so two
 -- never overlap. Each call plays once a match (GameState leaving Playing clears the list). The round-1 intro
--- is the client's own (UI/RoundIntro, Config/Radio Lines.Intro). Only on Level1 attr Map = "Blackwell".
+-- is the client's own (UI/RoundIntro, Config/Radio Lines.Intro). The watchers above: only on Level1 attr Map =
+-- "Blackwell". Radio.say(key) works on every map: Map 1's radio tower calls (Ls*) come from Services/RadioTower and
+-- Services/EndChoice.
 -- Studio hook: workspace attr DevRadio = "<key>" plays that call for everyone now (no once-a-match check).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -89,16 +91,8 @@ local function watchKey(state: Folder)
 	end
 end
 
-function Radio.start()
-	local level = workspace:WaitForChild("Map"):WaitForChild("Level1")
-	if level:GetAttribute("Map") ~= "Blackwell" then
-		return
-	end
-	workspace:GetAttributeChangedSignal("GameState"):Connect(function()
-		if workspace:GetAttribute("GameState") ~= "Playing" then
-			table.clear(said) -- the match is over: the next one hears every call again
-		end
-	end)
+-- Map 2's own watchers (fuses, power, key parts, the seal)
+local function watchBlackwell()
 	local fuses = workspace:GetAttribute("FusesFound") or 0
 	workspace:GetAttributeChangedSignal("FusesFound"):Connect(function()
 		local n = workspace:GetAttribute("FusesFound") or 0
@@ -125,6 +119,18 @@ function Radio.start()
 			watchKey(state :: Folder)
 		end
 	end)
+end
+
+function Radio.start()
+	local level = workspace:WaitForChild("Map"):WaitForChild("Level1")
+	workspace:GetAttributeChangedSignal("GameState"):Connect(function()
+		if workspace:GetAttribute("GameState") ~= "Playing" then
+			table.clear(said) -- the match is over: the next one hears every call again
+		end
+	end)
+	if level:GetAttribute("Map") == "Blackwell" then
+		watchBlackwell()
+	end
 	if RunService:IsStudio() then
 		workspace:GetAttributeChangedSignal("DevRadio"):Connect(function()
 			local key = workspace:GetAttribute("DevRadio")

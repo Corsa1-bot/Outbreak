@@ -339,7 +339,7 @@ MeleeMoves.KnifeSwing2 = { -- authored in camera space (tools/anim/melee_clips/K
 	K(1, 0.000, 0.000, 0.000, 0.0, 0.0, 0.0), -- rest
 }
 
-MeleeMoves.KarambitDraw = { -- authored in camera space (tools/anim/melee_clips/Karambit.json, melee_author.py): the pull-out (melee_draw.py, user 2026-12-01): up from below on the right into the hold, one right-to-left flip round the ring on the way (MeleeMoves.drawSpin)
+MeleeMoves.KarambitDraw = { -- authored in camera space (tools/anim/melee_clips/Karambit.json, melee_author.py): the pull-out (melee_draw.py, user 2026-12-01): up from below on the right into the hold, one flip round the index finger in the ring on the way (MeleeMoves.drawSpin)
 	K(0, 0.270, -0.363, 0.328, 0.0, 0.0, -0.0), -- below the screen on the right
 	K(0.18, 0.071, -0.096, 0.073, 0.0, 0.0, -0.0), -- up into view, the fingers opening
 	K(0.5, -0.002, 0.005, -0.009, 0.0, 0.0, -0.0), -- the flip right to left round the ring, in view
@@ -507,9 +507,13 @@ end
 -- axis) and how open the hand is (0 = the closed grip, 1 = the fingers off the handle while it spins).
 local SPINS = { { 0.045, 0.09, 360 }, { 0.125, 0.17, 360 }, { 0.24, 0.285, 360 }, { 0.885, 0.935, 360 } } -- (u from, u to, degrees:
 -- the video PoLxoSm76P0's flips at 0.67-0.84 s, 0.98-1.15 s, 1.41-1.58 s and the spin as it swings low left, 3.86-4.05 s)
--- the Karambit's pull-out (user 2026-12-01: "a flip ... right to left (a horizontal flip)"): one turn round the ring as it
--- rises (MeleeMoves.KarambitDraw), the fingers off the handle while it turns, closed again for the catch
-local DRAW_SPIN = { 0.22, 0.72, 360 } -- (+: the blade sweeps right to left across the front first; reviewed in Blender, melee.py spinAxisCam)
+-- the Karambit's pull-out: one turn round the index finger in the ring (the hole's axis, like the inspect's flips) as it
+-- rises (MeleeMoves.KarambitDraw), the fingers off the handle while it turns, closed again for the catch.
+-- -360 (user 2026-12-14 "spin is wrong rotation"): with the rise, the claw flicks up and over the top, round the far side
+-- and comes up from below into the reverse grip, always in front of the lens (tip z -0.43..-0.80); +360 (the inspect's
+-- way) dropped it first and landed it from above. Was a flat turn round the camera's vertical: the claw came back
+-- THROUGH the eye (camera z +0.03).
+local DRAW_SPIN = { 0.22, 0.72, -360 }
 function MeleeMoves.drawSpin(u: number): (number, number)
 	local a, b, deg = DRAW_SPIN[1], DRAW_SPIN[2], DRAW_SPIN[3]
 	local spin = deg * smooth01((u - a) / (b - a))

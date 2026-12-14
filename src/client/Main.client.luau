@@ -78,9 +78,9 @@ require(World.Progress).start() -- Map 2: fuse toasts, the Sub-Level B seal grin
 require(World.Radio).start() -- Map 2: the objective radio calls (server Services/Radio, Config/Radio)
 require(World.LightsOut).start() -- Map 2: lights-out rounds (map lights off, flashlights on)
 require(World.AsylumFX).start() -- Map 2 zombie types + items: nurse heals, vent drops, knockback, defib, adrenaline
-require(Client.UI.ItemSlots).start() -- Map 2 carried items (syringe / defib) + the Patient File note
+require(Client.UI.ItemSlots).start() -- carried items, every map (syringe / defib) + the Patient File note
 require(World.WardenEgg).start() -- Map 2 easter egg: tape logs + subtitles, the bookcase opening, banner
-require(World.ItemGlow).start() -- Map 2: outlines on the nearest fuses, syringes, defibs, unread files, unplayed tapes
+require(World.ItemGlow).start() -- every map: outlines on the nearest fuses, syringes, defibs, unread files, unplayed tapes
 task.spawn(require(World.WardenKey).start) -- Map 2: key pickups turning + humming, part toasts
 task.spawn(require(World.VaultCutscene).start) -- Map 2: the vault door opening with the whole key, TO BE CONTINUED card
 task.spawn(require(Client.UI.KeyTracker).start) -- Map 2: the Warden's Key checklist under the round counter

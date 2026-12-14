@@ -38,14 +38,18 @@ function ViewLight.flash(cf, color)
 end
 
 -- Viewmodel copies only: Metal renders near black in the night look, and the kit colours are dark.
+-- (attrs BareMetal / Lift tell Shared/Modules/Skin the part's bare finish: without them the lifted buffer tube and
+-- grey bumps read as paint and took the skin's Trim tone in first person only)
 function ViewLight.lift(model)
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") and p.Material ~= Enum.Material.Neon then
 			if p.Material == Enum.Material.Metal then
 				p.Material = Enum.Material.SmoothPlastic
+				p:SetAttribute("BareMetal", true)
 			end
 			local h, s, v = p.Color:ToHSV()
 			p.Color = Color3.fromHSV(h, s, math.min(1, v * 1.3))
+			p:SetAttribute("Lift", 1.3)
 		end
 	end
 	return model

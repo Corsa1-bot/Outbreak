@@ -1,17 +1,20 @@
--- Map 2 (Blackwell) side pickups, the PDF's page 5 (Config/Asylum, lore Config/PatientFiles). Blackwell only.
---   Patient Files: a manila folder on every FileSpot_<n> anchor (Build/BlackwellHooks; moved ones: BlackwellPickups
+-- Side pickups, the Map 2 PDF's page 5. Syringes + defibs on EVERY map (Config/Items; user 2026-12-14 "our
+-- defibrilitator and syringe drops need to be in map1"); Patient Files + the Nurse's syringe Blackwell only
+-- (Config/Asylum, lore Config/PatientFiles). Gates: `on` = items (every map), `files` = Level1 attr Map "Blackwell".
+--   Patient Files (Blackwell): a manila folder on every FileSpot_<n> anchor (Build/BlackwellHooks; moved ones: BlackwellPickups
 --     FILE_MOVES), there every match for everyone. E = READ FILE: the note opens (client UI/PatientFile via the Items
 --     remote) and the find is saved per player (PlayerData flag "File:<n>"; player attr FilesFound = "1,4,7" for the
 --     HUD). All of them = flag "Files:All" + the badge (Config/Asylum.Files.BadgeId, 0 = none made yet).
---   Adrenaline Syringe: lies on desks / trolleys (Config/Asylum.Syringe.Props, found by name, so hand-moved props keep
---     theirs; topSpot = a free, flat, visible top 2-4.3 up in a zone), a different few each match (open zones likelier),
---     topped up every Refill rounds; a dead Nurse may drop one. Carried in
+--   Adrenaline Syringe: lies on desks / trolleys / counters (Config/Items.Syringe.Props[map], found by name, so
+--     hand-moved props keep theirs; topSpot = a free, flat, visible top 2-4.3 up in a zone), a different few each match
+--     (open zones likelier), topped up every Refill rounds; a dead Nurse may drop one (Blackwell). Carried in
 --     player attr Syringes; Items "use" (client key G) = AdrenalineUntil (faster: client Combat/Movement, harder hits:
 --     Zombie/Damage).
 --   Defibrillator: one lies out from round Defib.FromRound (or by Chance from EarlyRound); player attr Defib = carried,
 --     Services/Survivors spends it on a self-revive when you go down.
---   Rare drops (Config/Asylum.Drops): any ordinary zombie kill may leave a syringe, a defib or a Patient File (the lowest
---     one someone in the match hasn't read), capped per round and lying out, gone after Life s. Never bosses/summons.
+--   Rare drops (Config/Items.Drops): any ordinary zombie kill may leave a syringe, a defib or (Blackwell) a Patient File
+--     (the lowest one someone in the match hasn't read), capped per round and lying out, gone after Life s. Never
+--     bosses/summons.
 --   Client World/ItemGlow outlines the nearest lying items (fuses, syringes, defibs, unread files, unplayed tapes).
 -- Studio hooks: workspace attr DevItem = "syringe" | "defib" (the first player gets one) | "file:<n>" (picks file n up,
 --   the real path) | "files" (every file: the badge path) | "spawn" (items laid out again) | "drop" (a nurse syringe
@@ -23,7 +26,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local BadgeService = game:GetService("BadgeService")
 
-local Cfg = require(ReplicatedStorage.Shared.Config.Asylum)
+local Cfg = require(ReplicatedStorage.Shared.Config.Items)
+local Asylum = require(ReplicatedStorage.Shared.Config.Asylum)
 local Files = require(ReplicatedStorage.Shared.Config.PatientFiles)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
@@ -37,7 +41,10 @@ local Spots = require(script.Parent.Parent.Build.BlackwellPickups)
 local rng = Random.new()
 
 local Pickups = {}
-local on = false
+local on = false -- syringes + defibs (every map)
+local files = false -- Patient Files + the Nurse's syringe (Blackwell)
+local mapKey = "LastStop" -- Level1 attr Map (Config/Items Props lists)
+local rule = Cfg.Spots.Blackwell -- this map's Config/Items.Spots (Top range, Hidden meshes)
 local level: Instance
 local folder: Folder -- Level1.Pickups: the live items
 local live = {} -- [model] = "Syringe" | "Defib" | "File"
@@ -113,9 +120,18 @@ local function castVisible(origin: Vector3, dir: Vector3, solidOnly: boolean?): 
 	return nil
 end
 
--- the surface under a point (props and floors), or the point
+-- the surface under a point (props and floors), or the point. No visible part under it (the prop it lay on was taken
+-- out of the place, and a room's floor mesh can be CanQuery off): the floor's invisible collider, so it never hangs in
+-- the air (user 2026-12-14: Patient File 4 floated 3.7 over the records room floor, its desk gone)
 local function surfaceAt(pos: Vector3): Vector3
 	local hit = castVisible(pos + Vector3.new(0, 2, 0), Vector3.new(0, -12, 0))
+	if not hit then
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Include
+		rp.FilterDescendantsInstances = { level.Structure }
+		rp.RespectCanCollide = true
+		hit = workspace:Raycast(pos + Vector3.new(0, 2, 0), Vector3.new(0, -40, 0), rp)
+	end
 	return hit and hit.Position or pos
 end
 
@@ -124,6 +140,9 @@ end
 -- syringes/defibs (tools/review/item_overlap.luau), kill drops landed in bed frames / a cage bay. So every item spot
 -- is also tested by points through the item's own box (+ a column over it) against the boxes of every visible map
 -- part <= MAXDIM studs (any CanQuery; room shells and other big meshes skipped: their box holds the room).
+-- On a Hidden map (Config/Items.Spots: Last Stop) the invisible collision box of a prop (CarBox, DinerBox: an
+-- invisible colliding part beside visible ones in the same Model) counts too, whatever its size: the car / booth
+-- meshes themselves are bigger than MAXDIM or hull-shaped.
 -- Item sizes (full x, height, z; x = its long axis, the yaw it is laid at):
 local SIZE = {
 	Syringe = Vector3.new(1.4, 0.22, 0.24),
@@ -138,10 +157,25 @@ local function cellKey(x: number, z: number): string
 	return math.floor(x / CELL) .. ":" .. math.floor(z / CELL)
 end
 
+-- an invisible colliding part that is a prop's collision box (its Model also holds visible parts)
+local function propBox(p: BasePart): boolean
+	local m = p.Parent
+	if not (p.CanCollide and m and m:IsA("Model")) then
+		return false
+	end
+	for _, c in m:GetChildren() do
+		if c:IsA("BasePart") and c.Transparency < 0.95 then
+			return true
+		end
+	end
+	return false
+end
+
 local function buildGrid()
 	local g = {}
 	for _, p in level.Structure:GetDescendants() do
-		if p:IsA("BasePart") and p.Transparency < 0.95 and math.max(p.Size.X, p.Size.Y, p.Size.Z) <= MAXDIM then
+		if p:IsA("BasePart") and (if p.Transparency < 0.95 then math.max(p.Size.X, p.Size.Y, p.Size.Z) <= MAXDIM
+			else rule.Hidden == true and propBox(p)) then
 			local cf, h = p.CFrame, p.Size / 2
 			local ex = math.abs(cf.XVector.X) * h.X + math.abs(cf.YVector.X) * h.Y + math.abs(cf.ZVector.X) * h.Z
 			local ez = math.abs(cf.XVector.Z) * h.X + math.abs(cf.YVector.Z) * h.Y + math.abs(cf.ZVector.Z) * h.Z
@@ -347,7 +381,7 @@ local function readFile(player: Player, m: Model)
 	if fresh and have >= total and not PlayerData.flag(player, "Files:All") then
 		PlayerData.setFlag(player, "Files:All")
 		task.spawn(PlayerData.save, player)
-		local id = Cfg.Files.BadgeId
+		local id = Asylum.Files.BadgeId
 		if id and id > 0 then
 			task.spawn(function()
 				local ok, err = pcall(BadgeService.AwardBadge, BadgeService, player.UserId, id)
@@ -391,6 +425,9 @@ local function makeFile(n: number, at: Vector3, life: number?, yaw: number?): Mo
 end
 
 local function placeFiles()
+	if not files then
+		return
+	end
 	local ok, hooks = pcall(function()
 		return require(script.Parent.Parent.Build.BlackwellHooks)
 	end)
@@ -410,8 +447,9 @@ end
 -- up (seen from standing), flat 0.45 round it (not an edge or rail), nothing within 2.5 over it, inside a zone.
 -- 2026-12-13 round 2: the whole item footprint (at the yaw it is laid) lies flat on the prop, and roomFor finds no
 -- other part in or over it (the DeskScreen on the front desk is CanQuery-false: rays went straight through it).
-local TOP_MIN, TOP_MAX = 2, 4.3
-local function topSpot(m: Model, item: Vector3): (Vector3?, number?, number?)
+-- (Top range per map: Config/Items.Spots, Blackwell 2-4.3.)
+local function findTop(m: Model, item: Vector3): (Vector3?, number?, number?)
+	local TOP_MIN, TOP_MAX = rule.Top[1], rule.Top[2]
 	local cf, size = m:GetBoundingBox()
 	local beside = castVisible(cf.Position + cf.RightVector * (size.X / 2 + 0.6), Vector3.new(0, -size.Y - 2, 0), true)
 	local floor = if beside then beside.Position.Y else cf.Y - size.Y / 2
@@ -439,6 +477,30 @@ local function topSpot(m: Model, item: Vector3): (Vector3?, number?, number?)
 		end
 	end
 	return nil
+end
+
+-- findTop on a prop; on a Hidden map (Last Stop) the prop's own CanQuery-false visible meshes answer rays for the
+-- moment of the test (set back before anything can yield: nothing else ever sees them queryable)
+local function topSpot(m: Model, item: Vector3): (Vector3?, number?, number?)
+	if not rule.Hidden then
+		return findTop(m, item)
+	end
+	local shown = {}
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") and not p.CanQuery and p.Transparency < 0.95 then
+			p.CanQuery = true
+			table.insert(shown, p)
+		end
+	end
+	local ok, pos, zone, yaw = pcall(findTop, m, item)
+	for _, p in shown do
+		p.CanQuery = false
+	end
+	if not ok then
+		warn("[Pickups] topSpot " .. m.Name .. ": " .. tostring(pos))
+		return nil
+	end
+	return pos, zone, yaw
 end
 
 -- one spot per matching prop (a fresh random point on its top each call, room for `item`): { pos, zone, yaw, name }
@@ -599,7 +661,7 @@ local function pickSpot(spots: { any }): any
 end
 
 local function topUpSyringes()
-	local spots = freeSpots(Cfg.Syringe.Props, SIZE.Syringe)
+	local spots = freeSpots(Cfg.Syringe.Props[mapKey] or {}, SIZE.Syringe)
 	while count("Syringe", true) < Cfg.Syringe.OnMap and #spots > 0 do
 		local s = pickSpot(spots)
 		makeSyringe(s.pos, nil, s.yaw)
@@ -611,7 +673,7 @@ local function placeDefib(why: string)
 	if count("Defib") > 0 then
 		return
 	end
-	local spots = freeSpots(Cfg.Defib.Props, SIZE.Defib)
+	local spots = freeSpots(Cfg.Defib.Props[mapKey] or {}, SIZE.Defib)
 	if #spots > 0 then
 		local s = pickSpot(spots)
 		makeDefib(s.pos, nil, s.yaw)
@@ -669,7 +731,7 @@ local function fileToDrop(): number?
 	return nil
 end
 
--- a rare item off a kill (Config/Asylum.Drops). force = that kind, chance skipped (DevItem loot:<kind>).
+-- a rare item off a kill (Config/Items.Drops; a File only on Blackwell). force = that kind, chance skipped (DevItem loot:<kind>).
 local function lootDrop(zombie: Model?, at: Vector3?, force: string?, noCaps: boolean?)
 	if not on or workspace:GetAttribute("GameState") ~= "Playing" then
 		return
@@ -689,8 +751,8 @@ local function lootDrop(zombie: Model?, at: Vector3?, force: string?, noCaps: bo
 			x -= D[k].Chance
 		end
 	end
-	if not kind then
-		return
+	if not kind or (kind == "File" and not files) then
+		return -- (off Blackwell the File slice of the roll drops nothing: syringe / defib odds stay the same)
 	end
 	local c = D[kind]
 	local round = workspace:GetAttribute("Round") or 0
@@ -743,7 +805,7 @@ local function clearAll()
 	end
 end
 
--- New match (Match.runGame): files out, fresh syringe spots, no defib, nobody carrying anything.
+-- New match (Match.runGame): files out (Blackwell), fresh syringe spots, no defib, nobody carrying anything.
 function Pickups.reset()
 	if not on then
 		return
@@ -814,13 +876,21 @@ local function dev(cmd: string)
 			workspace:SetAttribute("DevItemResult", lastWhy)
 		end
 	elseif cmd == "spots" then
-		local lines = {}
-		for _, s in propTops(Cfg.Syringe.Props, SIZE.Syringe) do
+		local lines, zones = {}, {}
+		for _, s in propTops(Cfg.Syringe.Props[mapKey] or {}, SIZE.Syringe) do
 			table.insert(lines, ("%s z%d (%.1f, %.2f, %.1f)"):format(s.name, s.zone, s.pos.X, s.pos.Y, s.pos.Z))
+			zones[s.zone] = (zones[s.zone] or 0) + 1
 		end
 		table.sort(lines)
-		print("[Pickups] syringe/defib spots:\n  " .. table.concat(lines, "\n  "))
-		workspace:SetAttribute("DevItemResult", table.concat(lines, " | "))
+		local per = {}
+		for z, n in zones do
+			table.insert(per, ("z%d=%d"):format(z, n))
+		end
+		table.sort(per)
+		local defibs = #propTops(Cfg.Defib.Props[mapKey] or {}, SIZE.Defib)
+		local head = ("%s: %d syringe spots (%s), %d defib spots"):format(mapKey, #lines, table.concat(per, " "), defibs)
+		print("[Pickups] " .. head .. ":\n  " .. table.concat(lines, "\n  "))
+		workspace:SetAttribute("DevItemResult", head .. " | " .. table.concat(lines, " | "))
 	elseif cmd == "files" and p then
 		for m, k in live do
 			if k == "File" then
@@ -841,27 +911,27 @@ end
 function Pickups.start()
 	remote = Remotes.get("Items")
 	level = workspace.Map.Level1
-	on = level:GetAttribute("Map") == "Blackwell"
+	mapKey = level:GetAttribute("Map") or "LastStop"
+	rule = Cfg.Spots[mapKey] or Cfg.Spots.Blackwell
+	files = mapKey == "Blackwell"
+	on = true
 	remote.OnServerEvent:Connect(function(player, what, arg)
 		if on and what == "use" and arg == "Syringe" then
 			useSyringe(player)
 		end
 	end)
-	if not on then
-		return -- Last Stop: none of this
-	end
 	folder = level:FindFirstChild("Pickups") or Instance.new("Folder")
 	folder.Name = "Pickups"
 	folder.Parent = level
-	-- a Nurse may leave her syringe (Zombie/Kinds)
+	-- a Nurse may leave her syringe (Zombie/Kinds; only Blackwell has Nurses)
 	table.insert(Kinds.died, function(zombie, pos)
-		if zombie.Name == "Nurse" and pos and not zombie:GetAttribute("Summoned") and rng:NextNumber() < Cfg.Nurse.SyringeDrop then
+		if files and zombie.Name == "Nurse" and pos and not zombie:GetAttribute("Summoned") and rng:NextNumber() < Asylum.Nurse.SyringeDrop then
 			Pickups.dropSyringe(pos)
 		else
-			lootDrop(zombie) -- any other kill: the rare item roll (Config/Asylum.Drops)
+			lootDrop(zombie) -- any other kill: the rare item roll (Config/Items.Drops)
 		end
 	end)
-	-- each player's found files, once their save has loaded
+	-- each player's found files, once their save has loaded (Blackwell)
 	local function watch(p: Player)
 		if p:GetAttribute("Loaded") then
 			publishFiles(p)
@@ -872,9 +942,11 @@ function Pickups.start()
 			end
 		end)
 	end
-	Players.PlayerAdded:Connect(watch)
-	for _, p in Players:GetPlayers() do
-		watch(p)
+	if files then
+		Players.PlayerAdded:Connect(watch)
+		for _, p in Players:GetPlayers() do
+			watch(p)
+		end
 	end
 	Pickups.reset()
 	if RunService:IsStudio() then

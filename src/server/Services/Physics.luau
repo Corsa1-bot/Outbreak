@@ -3,6 +3,8 @@ local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local BulletPass = require(game:GetService("ReplicatedStorage").Shared.Modules.BulletPass)
 local ZombiePass = require(game:GetService("ReplicatedStorage").Shared.Modules.ZombiePass)
+local RowFill = require(script.Parent.Parent.Zombie.RowFill)
+local PerchCaps = require(script.Parent.Parent.Zombie.PerchCaps)
 
 local Physics = {}
 
@@ -17,7 +19,7 @@ end
 Physics.set = set
 
 function Physics.start()
-	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot", "BulletPass", "ZombieBlock", "ZombiePass", "PassAll", "ZombieSight", "BossRoot", "BossPass", "BossPassShot" } do
+	for _, g in { "Players", "Zombies", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot", "BulletPass", "ZombieBlock", "ZombiePass", "PassAll", "ZombieSight", "BossRoot", "BossPass", "BossPassShot", "ZombieOnly" } do
 		PhysicsService:RegisterCollisionGroup(g)
 	end
 	-- "Shot": no parts live in it; player bullet/knife casts use it (RaycastParams.CollisionGroup) so they hit
@@ -71,6 +73,20 @@ function Physics.start()
 	if lastStop then
 		ZombiePass.apply(lastStop)
 		ZombiePass.applyBoss(lastStop)
+	end
+	-- "ZombieOnly": invisible fillers that stop walkers (and their sight casts) only (Zombie/RowFill: the gaps between pew
+	-- and bench rows, user 2026-12-14). Default casts and loose parts pass too, so items and Default rays never meet them.
+	for _, g in { "Default", "Players", "Gibs", "Climbing", "PlayerWall", "Ghost", "Shot", "BulletPass", "ZombieBlock", "ZombiePass", "PassAll", "BossPass", "BossPassShot", "ZombieOnly" } do
+		PhysicsService:CollisionGroupSetCollidable("ZombieOnly", g, false)
+	end
+	local structure = workspace.Map.Level1.Structure
+	local ok, err = pcall(RowFill.build, structure, structure)
+	if not ok then
+		warn("[Physics] row fillers failed:", err)
+	end
+	ok, err = pcall(PerchCaps.build, structure) -- caps on perches out of every zombie's reach (Zombie/PerchCaps)
+	if not ok then
+		warn("[Physics] perch caps failed:", err)
 	end
 	local walls = workspace.Map.Level1:FindFirstChild("PlayerWalls")
 	if walls then

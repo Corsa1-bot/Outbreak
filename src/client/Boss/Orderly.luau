@@ -148,8 +148,15 @@ local function lane(e)
 	local boss = e.boss
 	local root = boss and boss:FindFirstChild("HumanoidRootPart")
 	local length, width, time, commit = e.length or 40, e.width or 4.6, e.time or 1.35, e.commit or 0.55
-	local strip = Kit.part("RamLane", Vector3.new(width * 1.5, 0.04, length), CFrame.new(), Color3.fromRGB(26, 4, 4))
-	strip.Transparency = 1
+	-- the strip drapes over the floor in 1-stud pieces (Kit.groundLine): one level strip floated over a flight below him
+	-- and read as a second, lifted stair (user 2026-12-14)
+	local strips = {}
+	for i = 1, math.ceil(length) do
+		local s = Kit.part("RamLane", Vector3.new(width * 1.5, 0.04, 1), CFrame.new(), Color3.fromRGB(26, 4, 4))
+		s.Transparency = 1
+		strips[i] = s
+	end
+	local pts, ptsFor = {}, nil :: CFrame?
 	local n = math.max(3, math.floor(length / 4.5))
 	local marks = {}
 	for i = 1, n do
@@ -177,19 +184,36 @@ local function lane(e)
 		end
 		local k = math.min(1, t / time)
 		local fade = t > time and 1 - (t - time) / 0.25 or 1
-		strip.CFrame = base * CFrame.new(0, 0.06, -length / 2)
-		strip.Transparency = 1 - 0.45 * math.min(1, t / 0.2) * fade
+		-- re-lay the pieces only when the aim moved (a ray pair per stud of lane)
+		if not ptsFor or (ptsFor.Position - base.Position).Magnitude > 0.2 or ptsFor.LookVector:Dot(base.LookVector) < 0.9995 then
+			ptsFor = base
+			pts = Kit.groundLine(base.Position, base.LookVector, length, 1)
+			for i, s in strips do
+				if pts[i + 1] then
+					Kit.segment(s, pts[i], pts[i + 1], width * 1.5, 0.06)
+				end
+			end
+		end
+		local alpha = 1 - 0.45 * math.min(1, t / 0.2) * fade
+		for i, s in strips do
+			s.Transparency = if pts[i + 1] then alpha else 1
+		end
+		local flatLook = base.LookVector * Vector3.new(1, 0, 1)
 		for _, m in marks do
-			local z = -(m.i - 0.5) * length / n
-			m.p.CFrame = base * CFrame.new(m.s * width * 0.24, 0.09, z) * CFrame.Angles(0, math.rad(m.s * 35), 0)
+			local at = Kit.alongLine(pts, (m.i - 0.5) * length / n)
+			if at then
+				m.p.CFrame = CFrame.lookAt(at, at + flatLook) * CFrame.new(m.s * width * 0.24, 0.09, 0) * CFrame.Angles(0, math.rad(m.s * 35), 0)
+			end
 			-- each chevron lights in turn, racing away from him; pulsing harder as the run nears
 			local lit = math.clamp((k * 1.6 - m.i / n) * 6, 0, 1)
 			local pulse = 0.5 + 0.5 * math.sin(t * (10 + 14 * k) - m.i * 0.7)
 			local a = lit * (0.35 + 0.45 * pulse * k + (locked and 0.2 or 0))
-			m.p.Transparency = 1 - a * fade
+			m.p.Transparency = if at then 1 - a * fade else 1
 		end
 	end, function()
-		strip:Destroy()
+		for _, s in strips do
+			s:Destroy()
+		end
 		for _, m in marks do
 			m.p:Destroy()
 		end

@@ -146,3 +146,4 @@
 - 2026-12-14 lead review of the spin zaps: "a wide flat white ribbon ~8 studs" -> own pooled jagged bolts (hairline + solid gold core + soft glow, 1.5-4 studs hugging the crate); lessons/vfx.md, review/vfx.md V37.
 - 2026-12-14 user: paid REVIVE: 12 s hold "too long" -> 7 s + SKIP; "remove these revive tokens" -> plain transaction (late receipt = NotProcessedYet); co-op button only after bleeding out -> lessons/ui.md + code.md, review/ui.md F21.
 - 2026-12-14 user: "have you linked all of them up so they actually work? ... a long list of dailys that rotate every 24hours" -> 71 dailies, 18 event types hooked + probed live, rotation rules; lessons/code.md, review/feel.md F22.
+- 2026-12-14 user (live Blackwell): "the zombie last one spawned in a room that wasnt unlocked yet" -> leap landing led past shut door seals (line to the landing never checked) + revive push / summons unchecked; fixed + locked-zone guard in the watchdog; lessons/zombies.md, review/feel.md F23.

@@ -311,12 +311,13 @@ function Acid.spit(e)
 		local side = Vector3.new((math.random() - 0.5) * 0.6, 0, (math.random() - 0.5) * 0.6)
 		parcels[i] = { att = att, d = pour * f, v = v0 * slow + side, r = R * (1 - 0.7 * f), pos = from, landed = false }
 	end
-	local ENERGY = "rbxassetid://75662060254457" -- flowing filaments, grey on black (World/BoxFX TEX.energy)
-	local HAZE = "rbxassetid://121447205943455" -- soft wide skirt broken into wisps (BoxFX TEX.haze)
+	-- every layer = the feathered band (soft across, solid along) stretched per segment, so the joined segments read as
+	-- ONE tube; the filament texture on short segments read as a stack of striped slabs (2026-12-14 check)
+	local BAND = Kit.TEX.band
 	local layers = {
-		{ w = 0.55, tex = ENERGY, color = t.hot, alpha = 0.05, light = 1, speed = -2.4, len = 3 }, -- hot filament core
-		{ w = 1.3, tex = ENERGY, color = t.mid, alpha = 0.22, light = 0.75, speed = -1.3, len = 5 }, -- the bile body
-		{ w = 2.3, tex = HAZE, color = t.dark:Lerp(t.mid, 0.35), alpha = 0.55, light = 0.2, speed = -0.5, len = 7 }, -- haze
+		{ w = 0.32, color = t.hot, alpha = 0, light = 1 }, -- hot core
+		{ w = 0.8, color = t.mid, alpha = 0.12, light = 0.7 }, -- the bile body
+		{ w = 1.5, color = t.mid:Lerp(t.dark, 0.5), alpha = 0.6, light = 0.3 }, -- sour haze round it
 	}
 	local beams = {}
 	for i = 1, N - 1 do
@@ -325,7 +326,7 @@ function Acid.spit(e)
 			local bm = Instance.new("Beam")
 			bm.Attachment0, bm.Attachment1 = parcels[i].att, parcels[i + 1].att
 			bm.FaceCamera, bm.Segments = true, 2
-			bm.Texture, bm.TextureMode, bm.TextureLength, bm.TextureSpeed = L.tex, Enum.TextureMode.Wrap, L.len, L.speed
+			bm.Texture, bm.TextureMode, bm.TextureLength, bm.TextureSpeed = BAND, Enum.TextureMode.Stretch, 1, 0
 			bm.Color = ColorSequence.new(L.color)
 			bm.LightEmission, bm.LightInfluence = L.light, 1 - L.light
 			bm.Width0, bm.Width1 = parcels[i].r * 2 * L.w, parcels[i + 1].r * 2 * L.w

@@ -56,9 +56,9 @@ local function viewport(piece: string, parent: Instance)
 		new("UIGradient", {
 			Rotation = 90,
 			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(104, 100, 94)),
-				ColorSequenceKeypoint.new(0.55, Color3.fromRGB(70, 67, 63)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(42, 40, 38)),
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(86, 82, 76)),
+				ColorSequenceKeypoint.new(0.55, Color3.fromRGB(58, 55, 51)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(34, 32, 30)),
 			}),
 		}),
 	})
@@ -110,7 +110,7 @@ local function viewport(piece: string, parent: Instance)
 	-- found = its own colours; missing = greyscale
 	local function setFound(found: boolean)
 		for p, c in colours do
-			p.Color = if found or p.Material == Enum.Material.Neon then c else grey(c)
+			p.Color = if found then c else grey(c) -- (the core's neon too: a missing piece is all grey)
 		end
 	end
 	return vp, setFound

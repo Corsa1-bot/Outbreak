@@ -1,7 +1,8 @@
 """Mystery box beam texture (World/BoxFX). python tools/fx/box_tex.py <out_dir>
 Grey on black, opaque RGB (an RGBA upload through the Studio MCP lost its alpha: white RGB + alpha read as a flat
 white slab = the "square" beam, user 2026-12-14); the beams use LightEmission 1 so black adds nothing.
-box_beam.png 256x256: soft across the beam (V: a gaussian core over a wide soft skirt, alpha 0 at both
+Both fall to true black on a cos^2 window across (user 2026-12-14 lead review: faint vertical rectangles under a dark
+canopy = a linear edge ramp + a grey floor). box_beam.png 256x256: soft across the beam (V: a gaussian core over a wide soft skirt, alpha 0 at both
 edges so a wide halo never shows a hard slab edge), faint dusty streaks along it (U, periodic so Wrap tiles cleanly).
 Tinted + faded along the length in code (Beam.Color / Transparency); Stretch keeps the length uniform."""
 import os, sys
@@ -14,13 +15,14 @@ def beam(path, n=256, seed=3):
     x = (v - 0.5) * 2                                   # -1..1 across
     core = np.exp(-(x / 0.18) ** 2)
     skirt = np.exp(-(x / 0.5) ** 2) * 0.45
-    profile = np.maximum(core, skirt) * np.clip((1 - np.abs(x)) / 0.15, 0, 1)
+    win = np.cos(np.pi / 2 * x) ** 2                   # smooth to 0 at both sides (a linear edge ramp read as a slab side)
+    profile = np.maximum(core, skirt) * win
     streak = np.zeros_like(x)
     for k, amp in ((3, 0.5), (7, 0.3), (13, 0.2)):     # periodic along U
         ph = rng.uniform(0, 2 * np.pi, 9)
         for j in range(9):
             streak += amp / 9 * np.sin(2 * np.pi * k * u + ph[j]) * np.exp(-((x - rng.uniform(-0.6, 0.6)) / 0.08) ** 2)
-    alpha = np.clip(profile * (0.8 + 0.9 * streak), 0, 1)
+    alpha = np.clip(profile * (0.8 + 0.9 * streak) - 0.015, 0, 1)  # true black outside: no faint plate on a dark roof
     grey = (alpha * 255).astype(np.uint8)
     Image.fromarray(np.dstack([grey, grey, grey]), "RGB").save(path)
 
@@ -30,14 +32,14 @@ def haze(path, n=256, seed=11):
     rng = np.random.default_rng(seed)
     v, u = np.mgrid[0:n, 0:n] / n
     x = (v - 0.5) * 2
-    skirt = np.exp(-(x / 0.55) ** 2) * np.clip((1 - np.abs(x)) / 0.2, 0, 1)
+    skirt = np.exp(-(x / 0.45) ** 2) * np.cos(np.pi / 2 * x) ** 2
     wisp = np.zeros_like(x)
     for k, amp in ((1, 0.45), (2, 0.35), (4, 0.25), (6, 0.15)):
         for _ in range(3):
             ph, off, w = rng.uniform(0, 2 * np.pi), rng.uniform(-0.5, 0.5), rng.uniform(0.25, 0.6)
             wisp += amp / 3 * (0.5 + 0.5 * np.sin(2 * np.pi * k * u + ph + 3 * x)) * np.exp(-((x - off) / w) ** 2)
     wisp /= wisp.max()
-    alpha = np.clip(skirt * (0.35 + 0.75 * wisp), 0, 1)
+    alpha = np.clip(skirt * (0.35 + 0.75 * wisp) - 0.015, 0, 1)
     grey = (alpha * 255).astype(np.uint8)
     Image.fromarray(np.dstack([grey, grey, grey]), "RGB").save(path)
 

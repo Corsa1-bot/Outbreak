@@ -41,8 +41,8 @@ local TEX = {
 	spark = "rbxassetid://124590371473978", -- thin hot line (VelocityParallel + Rotation 90)
 	wisps = "rbxassetid://13013256540", -- 4x4 curling smoke
 	soft = "rbxasset://textures/particles/smoke_main.dds",
-	beam = "rbxassetid://105909200658615", -- box_beam2.png (tools/fx/box_tex.py, grey on black): soft across, dusty streaks
-	haze = "rbxassetid://104978972676524", -- box_haze2.png (grey on black): wide soft skirt broken into big wisps
+	beam = "rbxassetid://102261162149236", -- box_beam3.png (tools/fx/box_tex.py, grey on black): soft across, dusty streaks
+	haze = "rbxassetid://71100479282680", -- box_haze3.png (grey on black): wide soft skirt broken into big wisps
 }
 local BEAM_H = 90
 local NEAR_FX, NEAR_MOTES = 70, 140
@@ -111,6 +111,10 @@ local LIDGLOW = Fx.emitter({
 	Lifetime = NumberRange.new(2.5, 3.5), Speed = NumberRange.new(0.01), SpreadAngle = Vector2.new(0, 0),
 	Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-10, 10), Rate = 1,
 })
+-- where the column meets a roof: a soft pool of its light on the ceiling's underside
+local CEILGLOW = LIDGLOW:Clone()
+CEILGLOW.Size = seq({ 0, 3.2 }, { 1, 4.4 })
+CEILGLOW.Transparency = seq({ 0, 1 }, { 0.35, 0.62 }, { 0.7, 0.62 }, { 1, 1 })
 -- light spilling up out of the mouth: short soft puffs that rise into the column
 local SPILL = Fx.emitter({
 	Texture = TEX.soft, Color = ColorSequence.new(WARM, GOLD), LightEmission = 1, LightInfluence = 0,
@@ -190,12 +194,41 @@ local function column(part, a0, a1, w0, w1, texture, z, brightness, length, spee
 	return b
 end
 
--- the column's alpha up its length for strength s (emerges just over the lid, strongest low, gone at the top)
-local function columnAlpha(s: number)
+-- the column's alpha up its length for strength s, by shape: "free" (open sky: strongest low, gone at the top), "cap"
+-- (under a roof: holds up to the ceiling, fades out over its last quarter into the ceiling pool, never a hard cut),
+-- "sky" (the beacon carrying on above that roof: fades IN off the roof, gone at the top)
+local function columnAlpha(s: number, shape: string?)
 	local function a(v)
 		return math.clamp(1 - v, 0, 1)
 	end
+	if shape == "cap" then
+		return seq({ 0, a(s * 0.8) }, { 0.05, a(s) }, { 0.45, a(s * 0.85) }, { 0.75, a(s * 0.5) }, { 1, 1 })
+	elseif shape == "sky" then
+		return seq({ 0, 1 }, { 0.04, a(s * 0.8) }, { 0.25, a(s * 0.75) }, { 0.6, a(s * 0.3) }, { 1, 1 })
+	end
 	return seq({ 0, a(s * 0.8) }, { 0.03, a(s) }, { 0.22, a(s * 0.9) }, { 0.6, a(s * 0.35) }, { 1, 1 })
+end
+
+-- the first solid surface straight up from `from` within `reach` studs (skips glass-clear + non-colliding bits), or nil
+local function ceilingAbove(from: Vector3, reach: number, skip: { Instance }): RaycastResult?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = skip
+	local origin, left = from, reach
+	for _ = 1, 6 do
+		local hit = workspace:Raycast(origin, Vector3.new(0, left, 0), params)
+		if not hit then
+			return nil
+		end
+		local part = hit.Instance
+		if part:IsA("BasePart") and part.Transparency < 0.6 and part.CanCollide then
+			return hit
+		end
+		params:AddToFilter(part)
+		left -= hit.Position.Y - origin.Y
+		origin = hit.Position
+	end
+	return nil
 end
 
 local function emit(template, parent)
@@ -286,8 +319,29 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 	-- 0.15), every layer soft-edged (box_beam / box_haze) and tapering up; a flare at the foot spreads the light where
 	-- it leaves the box; motes, spill puffs and a flat lid glow at the mouth hide the join.
 	local closedY, openY = lid - 0.12, top - 0.35
-	local base, tip = point(part, Vector3.new(0, closedY, 0)), point(part, Vector3.new(0, lid + BEAM_H, 0))
-	local flareTip = point(part, Vector3.new(0, closedY + 7, 0))
+	-- under a roof (the Blackwell gazebo) the column stops at the ceiling in a soft light pool on its underside and a
+	-- fainter beacon carries on from the roof top; ray once per spot (a relocation builds a new BoxFX)
+	local players = {}
+	for _, pl in game:GetService("Players"):GetPlayers() do
+		if pl.Character then
+			table.insert(players, pl.Character)
+		end
+	end
+	local ceil = ceilingAbove(cf * Vector3.new(0, lid + 0.3, 0), 40, { Fx.folder, table.unpack(players) })
+	local ceilY = ceil and ceil.Position.Y - cf.Y
+	local roofY
+	if ceil then
+		local skip = { Fx.folder, table.unpack(players) }
+		local params = RaycastParams.new()
+		params.FilterDescendantsInstances = skip
+		local from = cf * Vector3.new(0, ceilY + 40, 0)
+		local down = workspace:Raycast(from, Vector3.new(0, -40.5, 0), params)
+		roofY = (down and down.Position.Y or from.Y - 40) - cf.Y
+	end
+	local shape = ceil and "cap" or "free"
+	local base = point(part, Vector3.new(0, closedY, 0))
+	local tip = point(part, Vector3.new(0, ceil and ceilY - 0.15 or lid + BEAM_H, 0))
+	local flareTip = point(part, Vector3.new(0, closedY + math.min(7, ceil and (ceilY - closedY) * 0.7 or 7), 0))
 	local beams = {
 		-- ZOffset only a hair (studs toward the camera: 1+ drew the column over the lid's front face)
 		core = column(part, base, tip, 0.4, 0.2, TEX.beam, 0.04, 2.2),
@@ -296,10 +350,22 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		halo = column(part, base, tip, 6, 2.5, TEX.haze, 0, 1.5, 26, 0.15),
 		flare = column(part, base, flareTip, 2.6, 0.5, TEX.beam, 0.01, 2),
 	}
-	local STRENGTH = { core = 0.95, glow = 0.62, body = 0.42, halo = 0.24, flare = 0.6 }
+	local STRENGTH = { core = 0.95, glow = 0.62, body = 0.42, halo = 0.24, flare = 0.6, skyCore = 0.7, skyBody = 0.34, skyHalo = 0.2 }
+	local shapes = {}
+	local ceilGlow
+	if ceil then
+		-- the pool on the ceiling's underside (a flat glow, like the lid's) + the beacon above the roof
+		local at = point(part, Vector3.new(0, ceilY - 0.12, 0))
+		ceilGlow = emit(CEILGLOW, at)
+		local skyBase, skyTip = point(part, Vector3.new(0, roofY + 0.1, 0)), point(part, Vector3.new(0, lid + BEAM_H, 0))
+		beams.skyCore = column(part, skyBase, skyTip, 0.35, 0.2, TEX.beam, 0.04, 2.2)
+		beams.skyBody = column(part, skyBase, skyTip, 2.2, 1.2, TEX.haze, 0.02, 1.8, 16, 0.45)
+		beams.skyHalo = column(part, skyBase, skyTip, 4.5, 2.5, TEX.haze, 0, 1.5, 26, 0.15)
+		shapes.skyCore, shapes.skyBody, shapes.skyHalo = "sky", "sky", "sky"
+	end
 	local foot = point(part, Vector3.new(0, closedY + 0.2, 0))
 	local lidAt = point(part, Vector3.new(0, lid + 0.08, 0))
-	local feet = { emit(FOOT, foot), emit(LIDGLOW, lidAt), emit(SPILL, foot) }
+	local feet = { emit(FOOT, foot), emit(LIDGLOW, lidAt), emit(SPILL, foot), ceilGlow }
 	-- ambient emitters
 	local emberBox = host(cf * CFrame.new(0, top + 0.2, 0), Vector3.new(long + 0.8, 0.8, deep + 0.8))
 	local moteBox = host(cf * CFrame.new(0, lid + 0.3, 0), Vector3.new(1.1, 0.3, 1.1))
@@ -597,6 +663,9 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 			beams.body.Color = ColorSequence.new(col:Lerp(DEEP, 0.45))
 			beams.halo.Color = ColorSequence.new(col:Lerp(DEEP, 0.7))
 			beams.flare.Color = ColorSequence.new(WARM:Lerp(col, 0.5), col:Lerp(DEEP, 0.4))
+			if beams.skyCore then
+				beams.skyCore.Color, beams.skyBody.Color, beams.skyHalo.Color = beams.core.Color, beams.body.Color, beams.halo.Color
+			end
 			for _, b in out do
 				b.Color = ColorSequence.new(col, DEEP:Lerp(col, fx.hold))
 			end
@@ -610,7 +679,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		for name, b in beams do
 			local v = s * STRENGTH[name] * (name == "core" and shimmer or 1)
 			b.Transparency = name == "flare" and seq({ 0, math.clamp(1 - v, 0, 1) }, { 0.2, math.clamp(1 - v * 0.6, 0, 1) }, { 1, 1 })
-				or columnAlpha(v)
+				or columnAlpha(v, shapes[name] or shape)
 			local coreK = name == "core" and (1 + 0.8 * charge) or wide
 			b.Width0 = b:GetAttribute("W0") * coreK
 			b.Width1 = b:GetAttribute("W1") * coreK

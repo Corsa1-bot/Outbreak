@@ -23,6 +23,10 @@ PlaybackSpeed + TimePosition (StartAt) and prints one envelope line per id; a se
 ## Set up
 `src/shared/Config/Sounds.luau`: `Name = { Ids = {...}, Volume, Pitch, Vary <= 0.03, VolVary, StartAt, Length, Group }`.
 Play with `Sfx.play(name, at?)`. UI cues go in `Group = "UI"`. Keep the user's comment on why the sound changed.
+Groups: SFX + Ambience = the world (FX/Space puts the room's reverb on them, Concussion / LowHealth muffle them);
+UI, Music and Body (our own heartbeat / breath, SFX slider) stay dry. A scare's lead-in: `Sfx.hush(seconds)` dips the
+Ambience group + zombie Voices, then the event's own SFX hits at full. Check numbers: SoundService attr ReverbSpace per
+spot, `SoundService.Ambience.Volume` every 0.1 s around the event.
 
 ## User taste (learned)
 - Annoying: turbine / jet wind-ups, axe-on-concrete cracks, plain blade whooshes on abilities.

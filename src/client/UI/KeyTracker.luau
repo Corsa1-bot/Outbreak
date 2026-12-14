@@ -2,8 +2,9 @@
 -- attrs, so a late joiner sees the run's progress at once). A checklist, not a craft (user 2026-12-13): one row per part
 -- in the order a run meets them (Config/WardenKey List), each with the piece in a small 3D view (Shared/Modules/KeyParts),
 -- its name, a second line and a tick box:
---   missing = dark silhouette, empty box, where it comes from (Config From: "ROUND 5 BOSS", "WARDEN'S OFFICE" ...);
---   lying somewhere (a boss drop, the seal on the desk) = the silhouette breathing amber, "<where>  ·  PICK IT UP";
+--   missing = the piece in grey (desaturated, dimmed, still readable), empty box, where it comes from (Config From:
+--     "ROUND 5 BOSS", "WARDEN'S OFFICE" ...);
+--   lying somewhere (a boss drop, the seal on the desk) = the grey piece breathing amber, "<where>  ·  PICK IT UP";
 --   ticked = full colour, amber box with a tick, "FOUND BY <NAME>"; the row pulses once when it ticks (the toast +
 --   chime come from World/WardenKey's Found news).
 -- 4/4 = "THE KEY IS WHOLE" (the vault cutscene follows). Only on Map 2 (state attr On).
@@ -21,39 +22,98 @@ local hud = require(script.Parent.Hud)
 local KeyTracker = {}
 local GLOW = KeyParts.GLOW
 local WIDTH = 300
-local ROW, GAP = 40, 5
+local ROW, GAP = 46, 5
 local ICON = ROW - 4
 local BOX = 22
 local HEAD = 26
-local DARK = Color3.fromRGB(26, 26, 28)
 local FOV = 30
+local FILL = 0.86 -- the piece's widest side takes this much of its square
 local POSE = CFrame.Angles(0.32, -0.55, 0.12) -- a three-quarter turn so the pieces read as solid, the same for all four
+-- icon look (user 2026-12-14: "the image is dark of the model and you cant actually make out what it is"): Metal has
+-- nothing to reflect in a ViewportFrame and draws near black, so the icon copy is SmoothPlastic; a bright neutral
+-- ambient + a warm key light from the front-top; a lit backdrop well behind it so the silhouette reads on the dark row
+local MISSING_TINT = Color3.fromRGB(205, 205, 210) -- a missing piece: grey (colours desaturated) and a touch dimmed
+local LYING_TINT = Color3.fromRGB(255, 190, 140)
 
 local rows = {}
 
-local function viewport(piece: string, parent: Instance): ViewportFrame
-	local vp = new("ViewportFrame", {
+local function grey(c: Color3): Color3
+	local l = 0.3 * c.R + 0.59 * c.G + 0.11 * c.B
+	l = 0.22 + l * 0.85 -- lifted so the darkest iron still separates from the well
+	return Color3.new(l, l, l)
+end
+
+local function viewport(piece: string, parent: Instance)
+	-- the well: a soft top-lit gradient (fill white: UIGradient Color multiplies it)
+	local well = new("Frame", {
 		Position = UDim2.fromOffset(2, 2),
 		Size = UDim2.fromOffset(ICON, ICON),
-		BackgroundTransparency = 1,
-		Ambient = Color3.fromRGB(150, 146, 140),
-		LightColor = Color3.fromRGB(255, 236, 214),
-		LightDirection = Vector3.new(-0.6, -1, -0.8),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
 		Parent = parent,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(0, 4) }),
+		new("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(86, 82, 76)),
+				ColorSequenceKeypoint.new(0.55, Color3.fromRGB(58, 55, 51)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(34, 32, 30)),
+			}),
+		}),
+	})
+	local vp = new("ViewportFrame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Ambient = Color3.fromRGB(178, 178, 184),
+		LightColor = Color3.fromRGB(255, 244, 228),
+		LightDirection = Vector3.new(-0.35, -0.8, -1), -- travels from the camera's upper right into the scene
+		Parent = well,
 	})
 	local m = KeyParts.build(piece, 1)
+	local colours = {}
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			if p.Material ~= Enum.Material.Neon then
+				p.Material = Enum.Material.SmoothPlastic
+				p.Reflectance = 0
+			end
+			colours[p] = p.Color
+		end
+	end
 	m:PivotTo(POSE)
+	-- framed on the piece's real extent seen from the camera (every part's corners), centred, filling FILL of the square
+	local corners = {}
+	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+	for p in colours do
+		local h = p.Size / 2
+		for _, s in { Vector3.new(1, 1, 1), Vector3.new(1, 1, -1), Vector3.new(1, -1, 1), Vector3.new(1, -1, -1), Vector3.new(-1, 1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, -1, -1) } do
+			local c = p.CFrame:PointToWorldSpace(h * s)
+			table.insert(corners, c)
+			lo, hi = lo:Min(c), hi:Max(c)
+		end
+	end
+	local mid = (lo + hi) / 2
+	m:PivotTo(CFrame.new(-mid) * POSE)
+	local t = math.tan(math.rad(FOV / 2)) * FILL
+	local dist = 0
+	for _, c in corners do
+		c -= mid
+		dist = math.max(dist, c.Z + math.abs(c.X) / t, c.Z + math.abs(c.Y) / t)
+	end
 	m.Parent = vp
-	-- framed on the bounding sphere: every piece fills its square the same
-	local _, size = m:GetBoundingBox()
-	local r = size.Magnitude / 2
-	local dist = r / math.sin(math.rad(FOV / 2)) * 0.92
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = FOV
 	cam.CFrame = CFrame.lookAt(Vector3.new(0, 0, dist), Vector3.zero)
 	cam.Parent = vp
 	vp.CurrentCamera = cam
-	return vp
+	-- found = its own colours; missing = greyscale
+	local function setFound(found: boolean)
+		for p, c in colours do
+			p.Color = if found then c else grey(c) -- (the core's neon too: a missing piece is all grey)
+		end
+	end
+	return vp, setFound
 end
 
 -- a row just ticked: a quick swell + an amber flash fading off it
@@ -101,15 +161,15 @@ function KeyTracker.start()
 		local flash = new("Frame", {
 			Size = UDim2.fromScale(1, 1), BackgroundColor3 = GLOW, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 3, Parent = row,
 		})
-		local vp = viewport(piece, row)
+		local vp, setFound = viewport(piece, row)
 		local name = W.text({
 			Text = Config.Names[piece], TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
-			Position = UDim2.fromOffset(ICON + 10, 2), Size = UDim2.fromOffset(WIDTH - ICON - BOX - 26, 20), Parent = row,
+			Position = UDim2.fromOffset(ICON + 10, 5), Size = UDim2.fromOffset(WIDTH - ICON - BOX - 26, 20), Parent = row,
 		})
 		local sub = W.text({
 			Text = "", TextSize = 13, FontFace = Theme.Body, TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			Position = UDim2.fromOffset(ICON + 10, 21), Size = UDim2.fromOffset(WIDTH - ICON - BOX - 26, 16), Parent = row,
+			Position = UDim2.fromOffset(ICON + 10, 25), Size = UDim2.fromOffset(WIDTH - ICON - BOX - 26, 16), Parent = row,
 		})
 		local tick = new("Frame", {
 			AnchorPoint = Vector2.new(1, 0.5),
@@ -126,7 +186,7 @@ function KeyTracker.start()
 			Size = UDim2.fromScale(1, 1), Parent = tick,
 		})
 		rows[piece] = {
-			row = row, scale = scale, stroke = stroke, flash = flash, vp = vp, name = name, sub = sub,
+			row = row, scale = scale, stroke = stroke, flash = flash, vp = vp, setFound = setFound, name = name, sub = sub,
 			tick = tick, tickStroke = tickStroke, mark = mark, had = nil,
 		}
 	end
@@ -144,8 +204,11 @@ function KeyTracker.start()
 			if have then
 				got += 1
 			end
-			r.vp.ImageColor3 = if have then Color3.new(1, 1, 1) else DARK
-			r.vp.ImageTransparency = if have then 0 else 0.15
+			if r.had ~= have then
+				r.setFound(have)
+			end
+			r.vp.ImageColor3 = if have then Color3.new(1, 1, 1) elseif where == "World" then LYING_TINT else MISSING_TINT
+			r.vp.ImageTransparency = if have then 0 else 0.1
 			r.stroke.Color = if have then GLOW else Theme.Dim
 			r.stroke.Transparency = if have then 0.15 else 0.5
 			r.name.TextColor3 = if have then Theme.Text else Theme.Dim
@@ -178,7 +241,7 @@ function KeyTracker.start()
 		local k = 0.5 + 0.5 * math.sin(os.clock() * 3.2)
 		for _, piece in Config.List do
 			if state:GetAttribute(piece) == "World" then
-				rows[piece].vp.ImageColor3 = DARK:Lerp(GLOW, 0.35 + 0.4 * k)
+				rows[piece].vp.ImageColor3 = MISSING_TINT:Lerp(LYING_TINT, k)
 			end
 		end
 	end)

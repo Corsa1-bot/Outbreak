@@ -327,6 +327,7 @@ local function sleep(zombie: Model, hum: Humanoid, root: BasePart, anim)
 	local hc = hum.HealthChanged:Connect(function(h)
 		if h < health then
 			s.wake = true
+			s.hurt = true
 		end
 		health = h
 	end)
@@ -351,6 +352,17 @@ local function sleep(zombie: Model, hum: Humanoid, root: BasePart, anim)
 		quietSince = if awake == 0 then quietSince or os.clock() else nil
 		if quietSince and os.clock() - quietSince > Cfg.Sleeper.LastAlone then
 			s.wake = true
+		end
+	end
+	-- a quiet wake (someone close, its time up, last alone) stirs first: attr Stir tells the clients to hush the world
+	-- for Stir s (World/AsylumFX -> Sfx.hush) so the gasp lands in silence; a shot or a hit wakes it at once
+	local stir = Cfg.Sleeper.Stir or 0
+	if not s.hurt and stir > 0 and alive(zombie, hum) then
+		zombie:SetAttribute("StirTime", stir)
+		zombie:SetAttribute("Stir", now())
+		local t0 = os.clock()
+		while os.clock() - t0 < stir and not s.hurt and alive(zombie, hum) do
+			task.wait(0.05)
 		end
 	end
 	hc:Disconnect()

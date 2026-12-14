@@ -396,6 +396,9 @@ function handlers.Open(ev)
 		local cycle, i = ev.cycle or {}, 0
 		local spinEnd = total - pause
 		while os.clock() - roll.start < spinEnd - 0.05 and rolls[spot] == roll do
+			while RunService:IsStudio() and workspace:GetAttribute("DevBoxFreeze") do
+				task.wait(0.1) -- Studio stills: hold the cycling gun too (it swapped away under a frozen frame)
+			end
 			i += 1
 			local key = cycle[(i - 1) % math.max(#cycle, 1) + 1]
 			if roll.model then

@@ -26,6 +26,7 @@ local Kit = require(script.Parent.Parent.Boss.Kit)
 local Room = require(script.Parent.Parent.Boss.Room)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local Themes = require(script.Parent.BoxThemes)
+local Lightning = require(script.Parent.Parent.FX.Lightning)
 
 local BoxFX = {}
 
@@ -42,7 +43,7 @@ local TEX = {
 	wisps = "rbxassetid://13013256540", -- 4x4 curling smoke
 	soft = "rbxasset://textures/particles/smoke_main.dds",
 	beam = "rbxassetid://102261162149236", -- box_beam3.png (tools/fx/box_tex.py, grey on black): soft across, dusty streaks
-	haze = "rbxassetid://71100479282680", -- box_haze3.png (grey on black): wide soft skirt broken into big wisps
+	haze = "rbxassetid://121447205943455", -- box_haze5.png (grey on black): wide soft skirt broken into big wisps
 }
 local BEAM_H = 90
 local NEAR_FX, NEAR_MOTES = 70, 140
@@ -115,6 +116,23 @@ local LIDGLOW = Fx.emitter({
 local CEILGLOW = LIDGLOW:Clone()
 CEILGLOW.Size = seq({ 0, 3.2 }, { 1, 4.4 })
 CEILGLOW.Transparency = seq({ 0, 1 }, { 0.35, 0.62 }, { 0.7, 0.62 }, { 1, 1 })
+-- the open crate's floor lit from inside (from the side the mouth read as a black hole under the beam)
+local INNERGLOW = LIDGLOW:Clone()
+INNERGLOW.LockedToPart = false
+INNERGLOW.Size = seq({ 0, 1.6 }, { 1, 2.4 })
+INNERGLOW.Lifetime = NumberRange.new(0.8, 1.2)
+INNERGLOW.Transparency = seq({ 0, 1 }, { 0.3, 0.5 }, { 0.7, 0.55 }, { 1, 1 })
+-- a reveal under a roof: the pool on the ceiling flares in the tier colour (the column itself stays capped)
+local CEILFLASH = LIDGLOW:Clone()
+CEILFLASH.Size = seq({ 0, 3 }, { 0.3, 7.5 }, { 1, 9 })
+CEILFLASH.Transparency = seq({ 0, 0.15 }, { 0.4, 0.45 }, { 1, 1 })
+CEILFLASH.Lifetime = NumberRange.new(0.7, 1.1)
+CEILFLASH.Rate = 0
+-- spin zaps: tiny gold bolts round the crate (user 2026-12-14 "little zaps while box is spinning ... gold gradients")
+local ZAP_COL = Color3.fromRGB(255, 176, 64)
+local ZAPKIT = Lightning.kit(ZAP_COL)
+ZAPKIT.sparks.Speed = NumberRange.new(4, 10) -- a few hot specks where a zap lands, not a weld spray
+ZAPKIT.sparks.Size = seq({ 0, 0.1 }, { 1, 0 })
 -- light spilling up out of the mouth: short soft puffs that rise into the column
 local SPILL = Fx.emitter({
 	Texture = TEX.soft, Color = ColorSequence.new(WARM, GOLD), LightEmission = 1, LightInfluence = 0,
@@ -197,9 +215,20 @@ end
 -- the column's alpha up its length for strength s, by shape: "free" (open sky: strongest low, gone at the top), "cap"
 -- (under a roof: holds up to the ceiling, fades out over its last quarter into the ceiling pool, never a hard cut),
 -- "sky" (the beacon carrying on above that roof: fades IN off the roof, gone at the top)
-local function columnAlpha(s: number, shape: string?)
+-- `foot` (0..0.2): a wide layer fades IN over that share of its length (seen from above, a FaceCamera plane tilts and
+-- its full-width foot showed as a hard cut over the lid, review 2026-12-14)
+local function columnAlpha(s: number, shape: string?, foot: number?)
 	local function a(v)
 		return math.clamp(1 - v, 0, 1)
+	end
+	if foot and foot > 0 and shape ~= "skyWide" then
+		local f = foot
+		if shape == "cap" then
+			return seq({ 0, 1 }, { f, a(s) }, { math.max(0.45, f + 0.05), a(s * 0.85) }, { 0.75, a(s * 0.5) }, { 1, 1 })
+		elseif shape == "sky" then
+			return seq({ 0, 1 }, { f, a(s) }, { math.max(0.25, f + 0.05), a(s * 0.85) }, { 0.6, a(s * 0.32) }, { 1, 1 })
+		end
+		return seq({ 0, 1 }, { f, a(s) }, { math.max(0.22, f + 0.05), a(s * 0.9) }, { 0.6, a(s * 0.35) }, { 1, 1 })
 	end
 	if shape == "cap" then
 		return seq({ 0, a(s * 0.8) }, { 0.05, a(s) }, { 0.45, a(s * 0.85) }, { 0.75, a(s * 0.5) }, { 1, 1 })
@@ -293,7 +322,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 	lid = math.max(lid or top, top)
 	local part = host(cf)
 	local fx = {
-		openK = 0, target = 0, flash = 0, k = 0, charge = 0, erupt = 0, eruptFade = 1, dip = 0, surge = 0,
+		openK = 0, target = 0, flash = 0, k = 0, charge = 0, erupt = 0, eruptFade = 1, dip = 0, surge = 0, zap = 0, spinning = false,
 		col = GOLD, colNow = GOLD, hold = 0, holdCol = GOLD, gateAt = 0, near = false, dist = 999, tint = 0,
 	}
 	local own = { part } -- destroyed with the box
@@ -308,11 +337,11 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 	-- open: sheets standing on the edge of the opening, leaning outward like light through a trapdoor
 	for i = -3, 3 do
 		local k = i / 3
-		table.insert(out, sheet(part, Vector3.new(k * x, top - 0.3, z * 0.8), Vector3.new(k * (x + 1.6), top + 5.2, z + 1.7), 0.8, 2.6, 0.2))
-		table.insert(out, sheet(part, Vector3.new(k * x, top - 0.3, -z * 0.8), Vector3.new(k * (x + 1.6), top + 4.6, -z - 1.7), 0.8, 2.6, 0.2))
+		table.insert(out, sheet(part, Vector3.new(k * x, top - 0.3, z * 0.8), Vector3.new(k * (x + 1.6), top + 5.2, z + 1.7), 0.8, 2.6, 0.38))
+		table.insert(out, sheet(part, Vector3.new(k * x, top - 0.3, -z * 0.8), Vector3.new(k * (x + 1.6), top + 4.6, -z - 1.7), 0.8, 2.6, 0.38))
 	end
 	for _, side in { -1, 1 } do
-		table.insert(out, sheet(part, Vector3.new(x * side, top - 0.3, 0), Vector3.new((x + 2.2) * side, top + 5, 0), 1.4, 3, 0.22))
+		table.insert(out, sheet(part, Vector3.new(x * side, top - 0.3, 0), Vector3.new((x + 2.2) * side, top + 5, 0), 1.4, 3, 0.4))
 	end
 	-- the beam comes OUT of the box (user 2026-12-14: "penetrates box", then "needs to collide into it ... without the
 	-- gaps"): its foot sits just inside the shut lid (the lid hides the inch below) and drops into the mouth as the lid
@@ -351,25 +380,42 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		glow = column(part, base, tip, 1.2, 0.55, TEX.beam, 0.03, 2, 12, 0.2),
 		-- under a roof the wide layers taper less (a 6 -> 2.5 cone in a 6-stud gap read as a lampshade)
 		body = column(part, base, tip, ceil and 2.4 or 2.8, ceil and 1.6 or 1.2, TEX.haze, 0.02, 1.8, 16, 0.45),
-		halo = column(part, base, tip, ceil and 4 or 6, ceil and 3 or 2.5, TEX.haze, 0, 1.5, 26, 0.15),
+		halo = column(part, base, tip, ceil and 3.2 or 5, ceil and 3 or 2.5, TEX.haze, 0, 1.5, 26, 0.15),
 		flare = column(part, base, flareTip, 2.6, 0.5, TEX.beam, 0.01, 2),
 	}
 	local STRENGTH = { core = 0.95, glow = 0.62, body = 0.42, halo = 0.24, flare = 0.6, skyCore = 0.9, skyBody = 0.42, skyHalo = 0.24 }
 	local shapes = {}
-	local ceilGlow
+	local feetIn = {} -- wide layers fade in over their first ~0.7 stud
+	do
+		local len = (ceil and ceilY - 0.15 or lid + BEAM_H) - closedY
+		feetIn.body = math.clamp(0.7 / len, 0.005, 0.15)
+		feetIn.halo = math.clamp(1 / len, 0.005, 0.18)
+	end
+	local ceilGlow, ceilAt
 	if ceil then
 		-- the pool on the ceiling's underside (a flat glow, like the lid's) + the beacon above the roof
 		local at = point(part, Vector3.new(0, ceilY - 0.12, 0))
+		ceilAt = at
 		ceilGlow = emit(CEILGLOW, at)
 		local skyBase, skyTip = point(part, Vector3.new(0, roofY + 0.1, 0)), point(part, Vector3.new(0, lid + BEAM_H, 0))
 		beams.skyCore = column(part, skyBase, skyTip, 0.35, 0.2, TEX.beam, 0.04, 2.2, 8, 0.12)
-		beams.skyBody = column(part, skyBase, skyTip, 1.6, 1.2, TEX.haze, 0.02, 1.8, 16, 0.45)
-		beams.skyHalo = column(part, skyBase, skyTip, 3, 2.5, TEX.haze, 0, 1.5, 26, 0.15)
+		beams.skyBody = column(part, skyBase, skyTip, 1.6, 0.7, TEX.haze, 0.02, 1.8, 16, 0.45)
+		beams.skyHalo = column(part, skyBase, skyTip, 3, 1.2, TEX.haze, 0, 1.5, 26, 0.15)
 		shapes.skyCore, shapes.skyBody, shapes.skyHalo = "sky", "skyWide", "skyWide"
 	end
 	local foot = point(part, Vector3.new(0, closedY + 0.2, 0))
 	local lidAt = point(part, Vector3.new(0, lid + 0.08, 0))
 	local feet = { emit(FOOT, foot), emit(LIDGLOW, lidAt), emit(SPILL, foot), ceilGlow }
+	local innerGlow
+	do
+		local params = RaycastParams.new()
+		params.FilterDescendantsInstances = { Fx.folder, table.unpack(players) }
+		local from = cf * Vector3.new(0, top - 0.1, 0)
+		local hit = workspace:Raycast(from, -cf.UpVector * math.max(top, 1), params)
+		local y = hit and (cf:PointToObjectSpace(hit.Position).Y + 0.06) or top * 0.45
+		innerGlow = emit(INNERGLOW, point(part, Vector3.new(0, y, 0)))
+		innerGlow.Enabled = false
+	end
 	-- ambient emitters
 	local emberBox = host(cf * CFrame.new(0, top + 0.2, 0), Vector3.new(long + 0.8, 0.8, deep + 0.8))
 	local moteBox = host(cf * CFrame.new(0, lid + 0.3, 0), Vector3.new(1.1, 0.3, 1.1))
@@ -428,6 +474,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		if converge then
 			converge.Enabled = false
 		end
+		fx.spinning = on
 		if on then
 			fx.k, fx.charge, fx.erupt, fx.surge = 0, 0, 0, 0
 			fx.col, fx.hold = GOLD, 0
@@ -502,6 +549,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 	-- the climax: the final gun's rarity picks the tier (BoxThemes). at = the gun's centre; mine = I rolled it
 	function fx.reveal(at: Vector3, key: string, mine: boolean)
 		local th = Themes.of(key)
+		fx.spinning = false
 		fx.charging = nil
 		fx.charge = 0
 		if converge then
@@ -544,6 +592,13 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		end
 		local up = cf.UpVector
 		Kit.flash(at, th.col:Lerp(WARM, 0.3), th.light[1], 18, th.light[2])
+		if ceilAt and th.rank >= 2 then
+			local e = CEILFLASH:Clone()
+			e.Color = ColorSequence.new(WARM:Lerp(th.col, 0.45), th.col)
+			e.Parent = ceilAt
+			e:Emit(th.rank - 1)
+			task.delay(1.5, e.Destroy, e)
+		end
 		local q = th.kit
 		Fx.burst(q.pop, at, up, th.pop)
 		for _, a in ends do
@@ -632,6 +687,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 
 	-- the crow (and the box leaving): a dark burst of sparks + dust
 	function fx.burst()
+		fx.spinning = false
 		fx.charging, fx.charge = nil, 0
 		Fx.burst(STREAK, centre.WorldPosition, cf.UpVector, 20)
 		Fx.burst(PUFF, centre.WorldPosition, cf.UpVector, 8)
@@ -639,12 +695,75 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 	end
 
 	local lastCol
+	-- spin zaps: Poisson-timed tiny gold bolts from the rim / corners / lid to a nearby spot on the crate or a little into
+	-- the air, sparse early and busy toward the reveal (more through a charged pause); <= 3 alive, culled past NEAR_FX
+	local zapStep
+	local zapAlive, nextZap, zapSoundAt = 0, 0, 0
+	local function rimPoint(): Vector3
+		local r = rng:NextNumber()
+		if r < 0.3 then -- a corner
+			return Vector3.new((rng:NextNumber() < 0.5 and -1 or 1) * x, top, (rng:NextNumber() < 0.5 and -1 or 1) * z)
+		elseif r < 0.75 then -- along the long rims
+			return Vector3.new(rng:NextNumber(-x, x), top, (rng:NextNumber() < 0.5 and -1 or 1) * z)
+		end
+		return Vector3.new((rng:NextNumber() < 0.5 and -1 or 1) * x, top, rng:NextNumber(-z, z))
+	end
+	local function zapTarget(from: Vector3): Vector3
+		if rng:NextNumber() < 0.55 then -- down the crate's side or across to another rim point
+			local side = rng:NextNumber() < 0.5 and -1 or 1
+			return rng:NextNumber() < 0.5 and Vector3.new(rng:NextNumber(-x, x), rng:NextNumber(0.3, 0.9) * top, (z + 0.12) * side)
+				or rimPoint()
+		end
+		local out = Vector3.new(from.X, 0, from.Z)
+		out = (out.Magnitude > 0.1 and out.Unit or Vector3.xAxis) + Vector3.new(rng:NextNumber(-0.6, 0.6), rng:NextNumber(0.2, 1.1), rng:NextNumber(-0.6, 0.6))
+		return from + out.Unit * rng:NextNumber(2, 4.5)
+	end
+	zapStep = function(now: number)
+		if not fx.spinning or fx.openK < 0.2 or fx.dist > NEAR_FX or not particlesOn() then
+			nextZap = now + 0.1
+			return
+		end
+		if now < nextZap then
+			return
+		end
+		local rate = (1.2 + 11 * fx.k ^ 1.5 + 9 * fx.charge) * math.max(Quality.scale(), 0.4) -- zaps per second
+		nextZap = now - math.log(1 - rng:NextNumber() * 0.999) / rate
+		if zapAlive >= 3 then
+			return
+		end
+		local a = rimPoint()
+		local b = zapTarget(a)
+		local len = (b - a).Magnitude
+		if len < 2 then
+			b = a + (len > 0.01 and (b - a).Unit or Vector3.yAxis) * 2
+		elseif len > 6 then
+			b = a + (b - a).Unit * 6
+		end
+		local wa, wb = world(a), world(b)
+		local life = rng:NextNumber(0.08, 0.15)
+		zapAlive += 1
+		task.delay(life, function()
+			zapAlive -= 1
+		end)
+		Lightning.bolt(function()
+			return wa, wb
+		end, { color = ZAP_COL, time = life, width = 0.45, forks = rng:NextInteger(0, 1) })
+		Fx.burst(ZAPKIT.sparks, wb, (wb - wa).Unit, rng:NextInteger(2, 4))
+		fx.zap = math.max(fx.zap, rng:NextNumber(0.4, 1))
+		if now - zapSoundAt > 0.14 then
+			zapSoundAt = now
+			Sfx.play("BoxZap", wa)
+		end
+	end
+
 	function fx.step(now: number, dt: number)
 		local cam = workspace.CurrentCamera
 		fx.dist = cam and (cam.CFrame.Position - cf.Position).Magnitude or 999
 		fx.openK += (fx.target - fx.openK) * (1 - math.exp(-5 * dt))
 		fx.flash *= math.exp(-4.5 * dt)
 		fx.dip *= math.exp(-16 * dt)
+		fx.zap *= math.exp(-22 * dt)
+		zapStep(now)
 		fx.erupt *= math.exp(-fx.eruptFade * dt)
 		if fx.target == 0 then
 			fx.k *= math.exp(-3 * dt)
@@ -669,7 +788,8 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 			beams.halo.Color = ColorSequence.new(col:Lerp(DEEP, 0.7))
 			beams.flare.Color = ColorSequence.new(WARM:Lerp(col, 0.5), col:Lerp(DEEP, 0.4))
 			if beams.skyCore then
-				beams.skyCore.Color, beams.skyBody.Color, beams.skyHalo.Color = beams.core.Color, beams.body.Color, beams.halo.Color
+				beams.skyCore.Color, beams.skyBody.Color = beams.core.Color, beams.body.Color
+				beams.skyHalo.Color = ColorSequence.new(col:Lerp(DEEP, 0.3)) -- DEEP at low alpha on a blue sky went brown
 			end
 			for _, b in out do
 				b.Color = ColorSequence.new(col, DEEP:Lerp(col, fx.hold))
@@ -678,16 +798,29 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		-- the foot drops into the mouth as the lid opens (and back as it shuts)
 		local footY = closedY + (openY - closedY) * math.clamp(open * 1.6, 0, 1)
 		base.Position = Vector3.new(0, footY, 0)
-		flareTip.Position = Vector3.new(0, footY + 7, 0)
+		flareTip.Position = Vector3.new(0, footY + (ceil and math.min(7, (ceilY - footY) * 0.7) or 7), 0)
 		foot.Position = Vector3.new(0, footY + 0.2, 0)
 		lidAt.Position = Vector3.new(0, footY + 0.2, 0)
+		-- far away the wide layers carry the beam (at 60 studs in fog it was a grey hairline): up to 2x past 40 studs
+		local far = math.clamp((fx.dist - 40) / 80, 0, 1)
 		for name, b in beams do
-			local v = s * STRENGTH[name] * (name == "core" and shimmer or 1)
+			local wideLayer = name == "body" or name == "halo" or name == "skyBody" or name == "skyHalo"
+			local v = s * STRENGTH[name] * (name == "core" and shimmer or 1) * (wideLayer and (1 + far) or 1)
 			b.Transparency = name == "flare" and seq({ 0, math.clamp(1 - v, 0, 1) }, { 0.2, math.clamp(1 - v * 0.6, 0, 1) }, { 1, 1 })
-				or columnAlpha(v, shapes[name] or shape)
-			-- capped layers widen little on a reveal (the eruption shows in brightness + the beacon above the roof)
-			local coreK = name == "core" and (1 + 0.8 * charge) or (shape == "cap" and name ~= "flare" and not shapes[name]) and math.min(wide, 1.3)
-				or wide
+				or columnAlpha(v, shapes[name] or shape, feetIn[name])
+			-- capped layers widen little on a reveal (it shows in the ceiling flare, the flare, the core + the beacon);
+			-- the beacon's layers stop at 1.6 (wider = a parallel slab) and put the rest into brightness
+			local coreK
+			if name == "core" or name == "skyCore" then
+				coreK = 1 + 0.8 * charge + 0.5 * k * open + (shape == "cap" and 0.9 or 0.3) * math.min(fx.erupt, 1.5)
+			elseif shapes[name] then
+				coreK = math.min(wide, 1.6)
+			elseif shape == "cap" and name ~= "flare" then
+				coreK = math.min(wide, 1.3)
+			else
+				coreK = wide
+			end
+			coreK *= wideLayer and (1 + 0.8 * far) or 1
 			b.Width0 = b:GetAttribute("W0") * coreK
 			b.Width1 = b:GetAttribute("W1") * coreK
 		end
@@ -703,8 +836,11 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		-- the crate's own light
 		if light then
 			local b = 0.7 + 0.15 * pulse + open * (0.7 + 1.6 * k) + 1.2 * fx.flash + 0.8 * fx.erupt
-			light.Brightness = math.clamp(b * (1 - 0.7 * fx.dip) * (1 - 0.85 * charge), 0, 3.2)
-			light.Range = 12 + 4 * open
+			-- no lit lamps round the spot (Blackwell's gazebo): the crate's own light is the room beat (surge reach + glow)
+			local lampless = room ~= nil and #room.lights == 0
+			local surgeL = lampless and math.min(rs.surge, 1.4) or 0
+			light.Brightness = math.clamp(b * (1 - 0.7 * fx.dip) * (1 - 0.85 * charge) + 1.2 * surgeL + 1.6 * fx.zap, 0, 3.2)
+			light.Range = 12 + 4 * open + 8 * surgeL
 			light.Color = col
 		end
 		-- the "?" marks breathe; flicker with the swaps, go dark in the pause, blaze on the reveal
@@ -776,6 +912,8 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 			for _, e in feet do
 				e.Enabled = on and fx.dist < NEAR_MOTES
 			end
+			innerGlow.Enabled = on and near and open > 0.15
+			innerGlow.Rate = (1.5 + 3 * k + 3 * math.min(fx.erupt, 1)) * q
 			if not hum and fx.dist < HUM_ON then
 				hum = Sfx.loop("BoxIdleHum", part)
 				if hum then

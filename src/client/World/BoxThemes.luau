@@ -84,20 +84,22 @@ Themes.TIERS = {
 	-- a clean small pop in the box's own gold: the music-box note, a few sparks, one ribbon
 	Common = {
 		rank = 1, col = GOLD, pause = 0, flash = 0.7, erupt = 0.25, eruptFade = 3, hold = 0,
-		light = { 1.6, 0.35 }, pop = 1, streaks = 6, up = 3, ribbons = 1,
+		light = { 1.2, 0.35 }, pop = 1, streaks = 6, up = 3, ribbons = 1,
 		spin = 1.5, lift = 0.1, sounds = { "BoxReveal" },
 	},
 	-- brighter: the beam flashes blue and a cold spiral climbs it; chimes over the note; the gun keeps a faint blue rim
 	Rare = {
-		rank = 2, col = Drops.RarityColor.Rare, pause = 0.15, flash = 1, erupt = 0.7, eruptFade = 1.6, hold = 0.25,
-		light = { 2.4, 0.5 }, pop = 1, streaks = 10, up = 10, ribbons = 2, climb = 2,
+		-- (review 2026-12-14: Rare read dimmer than Common - a blue light lights less than gold: brighter, longer, a lamp blink)
+		rank = 2, col = Drops.RarityColor.Rare, pause = 0.15, flash = 1.2, erupt = 0.9, eruptFade = 1.4, hold = 0.3,
+		light = { 2.8, 0.6 }, pop = 2, streaks = 10, up = 10, ribbons = 2, climb = 2,
+		room = { dim = 1, surge = 0.4, tint = 0.7, time = 0.7 },
 		glow = { fill = 0.88, outline = 0.55, motes = 3 },
 		spin = 3, lift = 0.25, sounds = { "BoxReveal", "BoxRare" },
 	},
 	-- stronger: a short hold, a floor shock ring + air ring in violet, the lamps blink violet, the camera nudges
 	Epic = {
 		rank = 3, col = Drops.RarityColor.Epic, pause = 0.4, flash = 1.3, erupt = 1.2, eruptFade = 1.1, hold = 0.5,
-		light = { 3, 0.7 }, pop = 2, streaks = 16, up = 16, ribbons = 3, climb = 2,
+		light = { 3.2, 0.8 }, pop = 2, streaks = 16, up = 16, ribbons = 3, climb = 2,
 		ring = { r1 = 10, time = 0.8, n = 1 }, air = { r1 = 5, time = 0.55 }, dust = 14,
 		shake = { me = 1.3, meTime = 0.5, near = 0.45, reach = 22 }, fov = 4,
 		room = { dim = 0.7, surge = 0.7, tint = 0.8, time = 1 },

@@ -58,6 +58,7 @@ return {
 	BoxEpicShimmer = { Id = 9116418035, Volume = 0.45, Pitch = 0.95, Vary = 0.02, Near = 8, Far = 100 },
 	BoxLegendBoom = { Id = 9125404320, Volume = 1, Pitch = 0.78, Near = 14, Far = 220 },
 	BoxLegendSting = { Id = 9125641284, Volume = 0.7, Pitch = 0.85, Near = 12, Far = 180 },
+	BoxZap = { Ids = { 9114277757, 9114277402, 9114277338, 9114277623 }, Volume = 0.22, Pitch = 1.35, Vary = 0.1, VolVary = 0.25, Near = 4, Far = 40 }, -- spin zaps (the Arc Coil's, small + quiet; BoxFX throttles 0.14 s)
 	BoxLegendTail = { Id = 9125635650, Volume = 0.5, Pitch = 0.9, Near = 10, Far = 120 },
 	-- Ranger: .223 single-shot cracks pitched down to a heavier marksman report + the op-rod clack
 	RangerFire = { Ids = { 9116335036, 9116335175, 9116335315 }, Volume = 0.62, Pitch = 0.82, Vary = 0.012, VolVary = 0.05, Length = 1.1 },

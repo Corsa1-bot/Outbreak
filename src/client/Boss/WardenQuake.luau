@@ -63,6 +63,19 @@ local function seq(...)
 	return Kit.seq(...)
 end
 
+-- A light made at Brightness 0 and driven up later stayed DARK (Future lighting, Studio 2026-12-14: b 2 on the club lit
+-- nothing until Enabled was toggled): start it a hair on and toggle it once the next frames
+local function wake(l: Light): Light
+	task.delay(0.05, function()
+		if l.Parent then
+			l.Enabled = false
+			task.wait()
+			l.Enabled = true
+		end
+	end)
+	return l
+end
+
 local function cseq(...)
 	local a = { ... }
 	local k = {}
@@ -589,8 +602,9 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	hl.FillTransparency, hl.OutlineTransparency = 1, 1
 	hl.Parent = Fx.highlights
 	local light = own(Instance.new("PointLight"))
-	light.Color, light.Brightness, light.Range, light.Shadows = MOLTEN, 0, 8, false
+	light.Color, light.Brightness, light.Range, light.Shadows = MOLTEN, 0.05, 8, false
 	light.Parent = grip -- (on the bit it lit nothing: the bit sits up against the ceiling shell; Studio 2026-12-14)
+	wake(light)
 	-- (Fx.emitter templates come Enabled = false: every clone that streams is switched on here)
 	local core = own(tipCore:Clone())
 	core.Parent, core.Enabled = tip, true
@@ -637,8 +651,9 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	heat.ImageTransparency = 1
 	heat.Parent = hg
 	local feetLight = Instance.new("PointLight")
-	feetLight.Color, feetLight.Brightness, feetLight.Range, feetLight.Shadows = MOLTEN, 0, 11, false
+	feetLight.Color, feetLight.Brightness, feetLight.Range, feetLight.Shadows = MOLTEN, 0.05, 11, false
 	feetLight.Parent = ring
+	wake(feetLight)
 	local li = lift:Clone()
 	li.Parent, li.Enabled = ring, true
 	local floorCol = g and g.Instance:IsA("BasePart") and g.Instance.Color or STONE
@@ -924,8 +939,9 @@ local function crack(origin: Vector3, d: Vector3, length: number, speed: number,
 	local fxOn = near and particles()
 	local host = Kit.host(CFrame.new(origin), nil, Vector3.new(0.5, 0.5, 0.5))
 	local light = Instance.new("PointLight")
-	light.Color, light.Brightness, light.Range, light.Shadows = MOLTEN, 0, 13, false
+	light.Color, light.Brightness, light.Range, light.Shadows = MOLTEN, 0.05, 13, false
 	light.Parent = host
+	wake(light)
 	local snd = i == 2 and Kit.sound("GroundCrack", host, 140, 14) or nil
 	-- the bed behind the front: dark lip + glow, one piece per run (stairs = several)
 	local rs = runs(pts)

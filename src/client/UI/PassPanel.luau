@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local W = require(script.Parent.Widgets)
+local Kit = require(script.Parent.CardKit)
 local commas = require(script.Parent.Commas)
 local Menu = require(script.Parent.Menu)
 local Icons = require(script.Parent.ShopIcons)
@@ -107,7 +108,8 @@ end
 
 -- a padlock: a shackle ring over a body with a keyhole
 local function lock(size: number, parent)
-	local h = frame({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -5, 0, 8), Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, ZIndex = 7, Parent = parent })
+	-- (bottom-right, beside the label: the top corner sat on the art, review 2026-12-14 F8-1)
+	local h = frame({ AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -5, 1, -6), Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, ZIndex = 7, Parent = parent })
 	local ring = frame({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.6, 0.62), BackgroundTransparency = 1, ZIndex = 7, Parent = h })
 	new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = ring })
 	new("UIStroke", { Color = Theme.Khaki, Thickness = 2, Parent = ring })
@@ -270,11 +272,16 @@ local function rewardCell(item: string?, t: number, y: number, premium: boolean)
 	end
 	local r = RAR[rarityOf(item)] or RAR.Basic
 	frame({ Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = r.Color, ZIndex = 7, Parent = f }) -- (over the lock shade)
-	drawReward(f, item, w, 50, 60, 14)
+	local kind = parse(item)
+	if kind == "Skin" or kind == "Glove" then
+		-- a faint light plate behind a 3D item: dark skins on the dark card read as one black gun (review F8-2)
+		frame({ Position = UDim2.fromOffset(4, 8), Size = UDim2.new(1, -8, 0, 50), BackgroundColor3 = Theme.Khaki, BackgroundTransparency = 0.9, ZIndex = 2, Parent = f })
+	end
+	drawReward(f, item, w, 50, 60, 15)
 	cell.shade = frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 1, ZIndex = 6, Parent = f })
-	cell.tick = check(18, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 8), Parent = f })
+	cell.stampW = math.min(w - 14, 90)
 	if premium then
-		cell.lock = lock(14, f)
+		cell.lock = lock(12, f)
 	end
 	return cell
 end
@@ -326,8 +333,15 @@ local function scrollToCurrent()
 	track.CanvasPosition = Vector2.new(math.clamp((colX[math.max(1, nextTier() - 1)] - 4) * k, 0, maxX), 0)
 end
 
+-- the panel is on screen (menu open, box shown): only then do stamps slam
+local function live(): boolean
+	return player:GetAttribute("InMenu") == true and box.Parent.Visible
+end
+
 local shownTier
+local slams = 0
 local function draw()
+	slams = 0
 	local xp = player:GetAttribute("PassXP") or 0
 	local tier = Market.passTier(xp)
 	local prem = player:GetAttribute("PassPremium") == true
@@ -341,13 +355,35 @@ local function draw()
 		local got = t <= tier
 		local isNext = t == nxt
 		c.num.TextColor3 = if isNext then Theme.Money elseif got then Theme.Khaki elseif c.free.mile then Theme.Money else Theme.Dim
-		c.num.Text = if isNext then t .. "  ·  NEXT" elseif got then t .. "  ✓" else tostring(t)
+		c.num.Text = if isNext then t .. "  ·  NEXT" else tostring(t)
 		for _, cell in { c.free, c.prem } do
 			local unlocked = got and (not cell.premium or prem)
 			local locked = cell.premium and not prem
-			if cell.tick then
-				cell.tick.Visible = unlocked
-				cell.shade.BackgroundTransparency = if locked then 0.62 else 1
+			if cell.shade then
+				-- claimed: the game's red stamp (UI/CardKit, as OWNED / LEARNED; user 2026-12-14 "the tick just isnt clean
+				-- enough"), the card dimmed a little under it; it slams on only for a tier reached while the panel shows
+				if unlocked then
+					if cell.stamp == nil then
+						if cell.seenLocked and live() then
+							cell.stamp = false -- (a slam on its way: staggered when several land at once, e.g. a premium buy)
+							slams += 1
+							task.delay((slams - 1) * 0.1, function()
+								if cell.stamp == false then
+									cell.stamp = Kit.stamp(cell.f, "CLAIMED", cell.stampW, 24, UDim2.new(0.5, 0, 0, 34), 8, true)
+								end
+							end)
+						else
+							cell.stamp = Kit.stamp(cell.f, "CLAIMED", cell.stampW, 24, UDim2.new(0.5, 0, 0, 34), 8)
+						end
+					end
+				else
+					if cell.stamp then
+						cell.stamp:Destroy()
+					end
+					cell.stamp = nil
+				end
+				cell.seenLocked = not unlocked and player:GetAttribute("Loaded") == true
+				cell.shade.BackgroundTransparency = if unlocked then 0.6 elseif locked then 0.5 else 1
 			end
 			if cell.lock then
 				cell.lock.Visible = locked

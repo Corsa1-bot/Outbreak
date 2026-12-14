@@ -726,7 +726,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		if now < nextZap then
 			return
 		end
-		local rate = (1.2 + 11 * fx.k ^ 1.5 + 9 * fx.charge) * math.max(Quality.scale(), 0.4) -- zaps per second
+		local rate = (2.5 + 14 * fx.k ^ 1.2 + 9 * fx.charge) * math.max(Quality.scale(), 0.4) -- zaps per second: ~3 -> ~16
 		nextZap = now - math.log(1 - rng:NextNumber() * 0.999) / rate
 		if zapAlive >= 3 then
 			return

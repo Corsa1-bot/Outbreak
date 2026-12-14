@@ -179,7 +179,10 @@ function Sweep.warn(e)
 	local trails = {
 		trail(tip, mid, extra == "void" and 0.09 or 0.12, hot, extra == "void" and 0.8 or 0.55, 0.85), -- core
 		trail(tip, back, 0.24, hue, 0.32, 0.55), -- body: the boss's own tint, wider
-		trail(tip, back, extra == "bile" and 0.5 or 0.42, look.Haze or Color3.fromRGB(128, 122, 114), 0.24, 0), -- haze
+		-- haze: a boss's own (dark) Look.Haze gets lifted toward its body + some glow, or it drew a dark smear over the
+		-- brighter layers (trails sort per instance; Swell + Hollow check 2026-12-14)
+		look.Haze and trail(tip, back, extra == "bile" and 0.5 or 0.42, look.Haze:Lerp(hue, 0.55), 0.2, 0.6)
+			or trail(tip, back, 0.42, Color3.fromRGB(128, 122, 114), 0.24, 0),
 	}
 	-- the boss's own layer, living on the blade / hand while the arm is live
 	local own = {}

@@ -117,18 +117,22 @@ K.Warden = {
 		Height = 3.2, Width = 3, Damage = 12, Catch = 0.3, Yank = 0.55, Stop = 5.5, Smash = 55, Reach = 9, Recall = 0.7,
 		Stun = { Time = 1.2, Slow = 0.3, DamageMult = 1.1 },
 		Snap = { Hits = 3, Thick = 2.2, Margin = 4, Stagger = 1.8, Brittle = 1.35, Opening = 3 } },
-	-- SHOCKWAVE (phase 3, every Every s): WindUp = gather, raise, hold, drive (BossPose.QuakeSlam = 2.4: keep them equal);
-	-- the lines follow his aim for Commit x WindUp (1.6 s), lock 0.8 s before the slam. The club lands Reach studs ahead
-	-- (Crush radius takes Damage), then Lines cracks fan out Fan deg apart from there, Speed studs/s, up to Length (walls
-	-- stop them). Each crack judges you once, from when its front (Band thick, Width wide + your 1) reaches you: feet over
-	-- Clear by Grace s + your round trip later = it passes under, else Damage + thrown up (Launch). A jump (JumpHeight 4,
-	-- gravity 196: 0.4 s up) keeps the feet over 0.8 from 0.02 to 0.38 s after take-off, and the server saw it ~0.1 s late
-	-- in Studio (Grace covers that + ping): jump from ~0.35 s before the crack reaches you to ~0.2 s after. A 15-stud
-	-- crack reaches you 0.58 s after the slam. (Studio 2026-12-13: jump 0.1 s early = JUMPED, feet 0.88; stood = HIT.)
+	-- SHOCKWAVE (phase 3, every Every s; 2026-12-14 user "too slow": ONE beat now). WindUp = gather + heave + peak +
+	-- drive (BossPose.QuakeSlam = 1.2: keep them equal; raise to impact ~1.0 s, was 2.4 / 1.95). The lines show from the
+	-- first frame, follow his aim for Commit x WindUp (0.6 s) and lock 0.6 s before the slam. The club lands Reach studs
+	-- ahead (Crush radius takes Damage), then Lines cracks fan out Fan deg apart from there at Speed studs/s, up to Length
+	-- (walls stop them). Each crack judges you once, from when its front (Band thick, Width wide + your 1) reaches you:
+	-- feet over Clear by Grace s + your round trip later = it passes under, else Damage + thrown up (Launch).
+	-- Fair: lines on screen 1.2 s before any damage (the crush), and d studs out a crack reaches you 1.2 + d / 30 s after
+	-- they show (0.6 + d / 30 after the lock): 15 studs = 1.7 s / 1.1 s. Sidestep after the lock: out of a band (2.6
+	-- studs, walk 16/s = 0.16 s) + a ~0.3 s reaction = 0.46 s < 0.6. Jump (JumpHeight 4, gravity 196: 0.4 s up) keeps
+	-- the feet over 0.8 from 0.02 to 0.38 s after take-off, and the server saw it ~0.1 s late in Studio (Grace covers
+	-- that + ping): jump from ~0.35 s before the crack reaches you to ~0.2 s after = 15 studs out: 0.15-0.7 s after the
+	-- slam; 10 studs out (0.33 s): jump ON the slam. (Studio 2026-12-13, Speed 26: jump 0.1 s early = JUMPED; stood = HIT.)
 	-- Between the lines: two lines are d sin(Fan) = 0.34 d apart, clear of both (Width / 2 + 1 = 2.6 each side) past d ~16
 	-- studs from the impact (~23 from him); closer in, jump.
-	Quake = { Every = 8, First = 1.5, Min = 0, Max = 60, WindUp = 2.4, Commit = 0.67, Lines = 3, Fan = 20, Reach = 7.2,
-		Length = 56, Speed = 26, Width = 3.2, Band = 1.5, Clear = 0.8, Grace = 0.3, Crush = 4.5, Damage = 40, Launch = 28 },
+	Quake = { Every = 8, First = 1.5, Min = 0, Max = 60, WindUp = 1.2, Commit = 0.5, Lines = 3, Fan = 20, Reach = 7.2,
+		Length = 56, Speed = 30, Width = 3.2, Band = 1.5, Clear = 0.8, Grace = 0.3, Crush = 4.5, Damage = 40, Launch = 28 },
 	Slam = { Every = 7, EnragedEvery = 3.4, Damage = 50 },
 	Smash = { Damage = 85, Cooldown = 1.4 },
 }

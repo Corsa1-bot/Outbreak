@@ -150,24 +150,6 @@ local function part(name, size, cf)
 	return p
 end
 
--- a camera-facing ribbon between two attachments `width` apart (feathered band texture): one layer of the glob's tail
-local function ribbon(host: BasePart, width: number, life: number, color: Color3, alpha: number, emission: number)
-	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-	a0.Position, a1.Position = Vector3.new(0, width / 2, 0), Vector3.new(0, -width / 2, 0)
-	a0.Parent, a1.Parent = host, host
-	local t = Instance.new("Trail")
-	t.Attachment0, t.Attachment1 = a0, a1
-	t.FaceCamera = true
-	t.Texture, t.TextureMode = Kit.TEX.band, Enum.TextureMode.Stretch
-	t.Lifetime, t.MinLength = life, 0.05
-	t.LightEmission, t.LightInfluence = emission, 1 - emission
-	t.Color = ColorSequence.new(color)
-	t.Transparency = seq({ 0, 1 - alpha }, { 0.4, 1 - alpha * 0.6 }, { 1, 1 })
-	t.WidthScale = seq({ 0, 1 }, { 1, 0.3 })
-	t.Parent = host
-	return t
-end
-
 local function light(parent, color, range, brightness)
 	local l = Instance.new("PointLight")
 	l.Color, l.Range, l.Brightness, l.Shadows = color, range, brightness, false
@@ -175,8 +157,8 @@ local function light(parent, color, range, brightness)
 	return l
 end
 
--- the floor under a point (not zombies, players or effects): position + normal
-local function ground(p: Vector3): (Vector3?, Vector3?)
+-- the world only (not zombies, players or effects)
+local function worldParams(): RaycastParams
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.IgnoreWater = true
@@ -191,7 +173,12 @@ local function ground(p: Vector3): (Vector3?, Vector3?)
 		end
 	end
 	params.FilterDescendantsInstances = skip
-	local hit = workspace:Raycast(p + Vector3.new(0, 2.5, 0), Vector3.new(0, -8, 0), params)
+	return params
+end
+
+-- the floor under a point: position + normal
+local function ground(p: Vector3): (Vector3?, Vector3?)
+	local hit = workspace:Raycast(p + Vector3.new(0, 2.5, 0), Vector3.new(0, -8, 0), worldParams())
 	if hit then
 		return hit.Position, hit.Normal
 	end
@@ -255,16 +242,6 @@ function Acid.charge(model: Model, at: number, release: number, color: string?)
 	end)
 end
 
--- one sphere of the glob (a block + a Sphere SpecialMesh, so it stretches along its flight)
-local function ball(name: string, color: Color3, material: Enum.Material, transparency: number)
-	local p = part(name, Vector3.one, CFrame.new())
-	p.Color, p.Material, p.Transparency = color, material, transparency
-	local m = Instance.new("SpecialMesh")
-	m.MeshType = Enum.MeshType.Sphere
-	m.Parent = p
-	return p, m
-end
-
 function Acid.spit(e)
 	local key = TINT[e.color] and e.color or "Bile"
 	local t, set = TINT[key], SETS[key]
@@ -275,6 +252,7 @@ function Acid.spit(e)
 	local v0 = (to - from) / T + Vector3.new(0, 4 * lob / T, 0)
 	local speed = v0.Magnitude
 	local mouth = part("AcidMouth", Vector3.one * 0.2, CFrame.lookAt(from, from + v0))
+	local pour = math.min(0.34, T * 0.45) -- how long the mouth keeps gushing (the rope's length in time)
 	-- (user 2026-12-14: "the pieces of vfx dont layer well and look off on rotation side like they arent a body of spit
 	-- instead individual ... have some parts coming off the spit as it flies") the spit is ONE body: a glob of three
 	-- nested spheres (a lit core seen through a translucent bile body inside a rim-lit skin) stretched along its flight
@@ -311,96 +289,190 @@ function Acid.spit(e)
 	if kick > 0 then
 		FirstPerson.kick(-1.2 * kick, 0, 0.6 * kick)
 	end
-	-- the glob: core (Neon, hot) inside the body (bile, translucent) inside the skin (ForceField: bright at the rim)
-	local R = 2.2
-	local skin, skinM = ball("AcidSkin", t.hot, Enum.Material.ForceField, 0)
-	local body, bodyM = ball("AcidBody", t.mid, Enum.Material.SmoothPlastic, 0.32)
-	local core, coreM = ball("AcidCore", t.hot, Enum.Material.Neon, 0.2)
-	local lead = part("AcidLead", Vector3.one * 0.2, CFrame.new(from))
-	local glow = light(lead, t.mid, 12, 1.6)
-	local halo, gdrip, fumes = set.glow:Clone(), set.drool:Clone(), set.steam:Clone()
-	halo.Size = seq({ 0, R * 2.2 }, { 1, R * 2.6 })
-	halo.Transparency = seq({ 0, 0.72 }, { 1, 1 })
-	gdrip.Rate, gdrip.EmissionDirection = 45, Enum.NormalId.Bottom
-	fumes.Rate, fumes.Speed, fumes.Size = 26, NumberRange.new(0.2, 1), seq({ 0, 0.8 }, { 1, 2.6 })
-	for _, x in { halo, gdrip, fumes } do
+	-- THE STREAM (v5, user 2026-12-14: "its just a ball now? we wanted more of a trail, dynamic"): the gush is N parcels
+	-- of bile leaving the mouth over `pour` s, each on its own throw under the same gravity. The first flies the server's
+	-- arc exactly; the later ones leave slower, so the rope stretches out and sags behind the head and its tail falls
+	-- short and pours onto the floor. Consecutive parcels are joined by camera-facing beams (round from every side) in
+	-- three layers (box-beam rule): a hot filament core scrolling forward, the bile body, a wide sour haze, tapering
+	-- from the head to the tail. The head is a churning lit volume (flare core, glow, a curling smoke flipbook, fumes),
+	-- and droplets break off along the rope on their own throws, each drawing a short trail, splatting where they land.
+	local N = 14
+	local R = 1.15 -- the head's radius; the rope thins to 30 % at the tail
+	local holder = part("AcidStream", Vector3.one * 0.2, CFrame.new())
+	local grav = Vector3.new(0, -g, 0)
+	local rp = worldParams()
+	local parcels = {}
+	for i = 1, N do
+		local f = (i - 1) / (N - 1)
+		local att = Instance.new("Attachment")
+		att.Position = from
+		att.Parent = holder
+		local slow = i == 1 and 1 or 1 - 0.3 * f ^ 1.15 + (math.random() - 0.5) * 0.03
+		local side = Vector3.new((math.random() - 0.5) * 0.6, 0, (math.random() - 0.5) * 0.6)
+		parcels[i] = { att = att, d = pour * f, v = v0 * slow + side, r = R * (1 - 0.7 * f), pos = from, landed = false }
+	end
+	local ENERGY = "rbxassetid://75662060254457" -- flowing filaments, grey on black (World/BoxFX TEX.energy)
+	local HAZE = "rbxassetid://121447205943455" -- soft wide skirt broken into wisps (BoxFX TEX.haze)
+	local layers = {
+		{ w = 0.55, tex = ENERGY, color = t.hot, alpha = 0.05, light = 1, speed = -2.4, len = 3 }, -- hot filament core
+		{ w = 1.3, tex = ENERGY, color = t.mid, alpha = 0.22, light = 0.75, speed = -1.3, len = 5 }, -- the bile body
+		{ w = 2.3, tex = HAZE, color = t.dark:Lerp(t.mid, 0.35), alpha = 0.55, light = 0.2, speed = -0.5, len = 7 }, -- haze
+	}
+	local beams = {}
+	for i = 1, N - 1 do
+		beams[i] = {}
+		for li, L in layers do
+			local bm = Instance.new("Beam")
+			bm.Attachment0, bm.Attachment1 = parcels[i].att, parcels[i + 1].att
+			bm.FaceCamera, bm.Segments = true, 2
+			bm.Texture, bm.TextureMode, bm.TextureLength, bm.TextureSpeed = L.tex, Enum.TextureMode.Wrap, L.len, L.speed
+			bm.Color = ColorSequence.new(L.color)
+			bm.LightEmission, bm.LightInfluence = L.light, 1 - L.light
+			bm.Width0, bm.Width1 = parcels[i].r * 2 * L.w, parcels[i + 1].r * 2 * L.w
+			bm.ZOffset = 0.02 * (3 - li)
+			bm.Enabled = false
+			bm.Parent = holder
+			beams[i][li] = { b = bm, a = L.alpha }
+		end
+	end
+	-- the head: a churning lit volume riding parcel 1
+	local head = parcels[1].att
+	local glow = light(head, t.mid, 12, 1.8)
+	local hcore, hglow, hdrip, fumes = set.core:Clone(), set.glow:Clone(), set.drool:Clone(), set.steam:Clone()
+	hcore.Size, hglow.Size = seq({ 0, R * 1.5 }, { 1, R * 1.1 }), seq({ 0, R * 3.4 }, { 1, R * 4.2 })
+	hdrip.Rate, hdrip.EmissionDirection = 40, Enum.NormalId.Bottom
+	fumes.Rate, fumes.Speed, fumes.Size = 28, NumberRange.new(0.3, 1.2), seq({ 0, 0.9 }, { 1, 3 })
+	local roil = Fx.emitter({
+		Texture = SMOKE_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+		Color = ColorSequence.new(t.hot, t.mid), LightEmission = 0.7, LightInfluence = 0.2, LockedToPart = true,
+		Size = seq({ 0, R * 1.6 }, { 1, R * 2.4 }), Transparency = seq({ 0, 0.25 }, { 0.6, 0.5 }, { 1, 1 }),
+		Lifetime = NumberRange.new(0.22, 0.32), Rate = 34, Speed = NumberRange.new(0), Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-260, 260), ZOffset = 0.3,
+	})
+	for _, x in { hcore, hglow, hdrip, fumes, roil } do
 		x.Enabled = true
-		x.Parent = lead
+		x.Parent = head
 	end
-	-- the tail: the glob's own width, fading back along its path
-	ribbon(lead, R * 0.55, 0.16, t.hot, 1, 1)
-	ribbon(lead, R * 1.0, 0.3, t.mid, 0.85, 0.7)
-	ribbon(lead, R * 1.5, 0.5, t.dark, 0.6, 0.15)
-	-- drops breaking off it: small spheres thrown off the side on their own gravity, stretched along their fall
+	-- droplets breaking off the rope: tiny lit bodies drawing a short tinted trail, on their own throws
 	local drops = {}
-	local lastShed = 0
-	local function shed(at: Vector3, vel: Vector3)
-		local side = vel:Cross(Vector3.yAxis)
-		side = side.Magnitude > 0.01 and side.Unit or Vector3.xAxis
-		local r = 0.3 + math.random() * 0.4
-		local d, m = ball("AcidDrop", math.random() < 0.4 and t.hot or t.mid, Enum.Material.SmoothPlastic, 0.1)
-		local v = vel * (0.35 + math.random() * 0.25) + side * (math.random() * 2 - 1) * 7 + Vector3.new(0, 2 + math.random() * 4, 0)
-		table.insert(drops, { p = d, m = m, pos = at + side * (math.random() * 2 - 1) * R * 0.3, v = v, r = r, age = 0, life = 0.5 + math.random() * 0.35 })
+	local function shed(at: Vector3, vel: Vector3, r: number)
+		if #drops >= 28 then
+			return
+		end
+		local d = part("AcidDrop", Vector3.one * 0.1, CFrame.new(at))
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Position, a1.Position = Vector3.new(0, r, 0), Vector3.new(0, -r, 0)
+		a0.Parent, a1.Parent = d, d
+		local tr = Instance.new("Trail")
+		tr.Attachment0, tr.Attachment1, tr.FaceCamera = a0, a1, true
+		tr.Lifetime, tr.MinLength = 0.16, 0.05
+		tr.Color = ColorSequence.new(t.hot, t.mid)
+		tr.Transparency = seq({ 0, 0.05 }, { 1, 1 })
+		tr.WidthScale = seq({ 0, 1 }, { 1, 0.2 })
+		tr.LightEmission, tr.LightInfluence = 0.8, 0.2
+		tr.Parent = d
+		local blob = set.core:Clone()
+		blob.Size, blob.Rate, blob.Lifetime = seq({ 0, r * 2.2 }, { 1, r * 1.6 }), 30, NumberRange.new(0.08, 0.1)
+		blob.Enabled = true
+		blob.Parent = a0
+		table.insert(drops, { p = d, pos = at, v = vel, age = 0, life = 0.9, blob = blob })
 	end
-	local start = os.clock()
-	local last = start
+	local start, last, lastShed = os.clock(), os.clock(), 0
+	local fadeAt
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
 		local now = os.clock()
 		local dt = math.min(now - last, 0.05)
 		last = now
-		local a = math.min((now - start) / T, 1)
-		local pos = from:Lerp(to, a) + Vector3.new(0, 4 * lob * a * (1 - a), 0)
-		local vel = (to - from) / T + Vector3.new(0, 4 * lob * (1 - 2 * a) / T, 0)
-		local look = vel.Magnitude > 0.1 and vel.Unit or Vector3.zAxis
-		-- swells out of the mouth over the first 12%, stretched along the flight, wobbling (a liquid, not a ball)
-		local grow = math.clamp(a / 0.12, 0.35, 1)
-		local wob = math.sin(now * 26)
-		local along = R * grow * (1.7 + 0.15 * wob)
-		local across = R * grow * (0.95 - 0.07 * wob)
-		local cf = CFrame.lookAt(pos, pos + look)
-		skin.CFrame, body.CFrame = cf, cf
-		core.CFrame = cf * CFrame.new(0, 0, along * 0.08) -- (the dense core rides a touch toward the front)
-		skinM.Scale = Vector3.new(across * 1.12, across * 1.12, along * 1.1)
-		bodyM.Scale = Vector3.new(across, across, along)
-		coreM.Scale = Vector3.new(across * 0.5, across * 0.5, along * 0.55)
-		lead.CFrame = cf
-		if a < 0.97 and now - lastShed > 0.045 then
+		local el = now - start
+		local alive = 0
+		for i, P in parcels do
+			local tp = el - P.d
+			if tp <= 0 then
+				P.pos = from
+			elseif not P.landed then
+				local q = from + P.v * tp + grav * (0.5 * tp * tp)
+				if i == 1 then
+					local a = math.min(tp / T, 1) -- the head keeps the server's arc exactly
+					q = from:Lerp(to, a) + Vector3.new(0, 4 * lob * a * (1 - a), 0)
+					P.landed = a >= 1
+				elseif tp > 0.1 and q.Y < P.pos.Y then
+					local hit = workspace:Raycast(P.pos + Vector3.new(0, 0.5, 0), (q - P.pos) + Vector3.new(0, -0.6, 0), rp)
+					if hit then
+						q, P.landed = hit.Position + Vector3.new(0, 0.15, 0), true
+						Fx.burst(set.drop, q, Vector3.yAxis, 5)
+						if i % 3 == 0 then
+							Fx.burst(set.mist, q, Vector3.yAxis, 1)
+						end
+					end
+				end
+				P.pos = q
+			end
+			P.att.Position = P.pos
+			if not P.landed then
+				alive += 1
+			end
+		end
+		-- the rope: a segment shows once its leading parcel has left the mouth; it dies once both ends are down
+		local fadeK = fadeAt and math.clamp((now - fadeAt) / 0.3, 0, 1) or 0
+		for i, seg in beams do
+			local A, B = parcels[i], parcels[i + 1]
+			local on = el > A.d and not (A.landed and B.landed and i > 1)
+			for _, L in seg do
+				L.b.Enabled = on
+				if on then
+					-- fainter toward the tail end of the rope
+					local tail = (i - 1) / (N - 2)
+					local alpha = L.a + (1 - L.a) * (0.35 * tail ^ 1.5 + fadeK)
+					L.b.Transparency = NumberSequence.new(math.min(alpha, 1))
+				end
+			end
+		end
+		-- the head's light follows it; its volume stops once it lands (the splash takes over)
+		if parcels[1].landed then
+			for _, x in { hcore, hglow, hdrip, fumes, roil } do
+				x.Enabled = false
+			end
+			glow.Enabled = false
+		end
+		-- droplets break off live (airborne) parcels along the rope
+		if alive > 0 and now - lastShed > 0.028 then
 			lastShed = now
-			shed(pos - look * along * 0.35, vel)
+			local i = math.random(1, math.max(1, math.min(N, math.floor(el / pour * N) + 1)))
+			local P = parcels[i]
+			if not P.landed and el > P.d then
+				local vel = P.v + grav * (el - P.d)
+				local out = vel:Cross(Vector3.yAxis)
+				out = out.Magnitude > 0.01 and out.Unit or Vector3.xAxis
+				local kick = out * (math.random() * 2 - 1) * 6 + Vector3.new(0, -math.random() * 4, 0)
+				shed(P.pos + out * (math.random() - 0.5) * P.r, vel * (0.55 + math.random() * 0.3) + kick, P.r * (0.25 + math.random() * 0.2))
+			end
 		end
 		for i = #drops, 1, -1 do
 			local d = drops[i]
 			d.age += dt
-			d.v += Vector3.new(0, -70 * dt, 0)
-			d.pos += d.v * dt
-			local k = 1 - d.age / d.life
-			if k <= 0 then
-				d.p:Destroy()
+			d.v += grav * dt * 1.1
+			local q = d.pos + d.v * dt
+			local hit = d.age > 0.05 and workspace:Raycast(d.pos, q - d.pos, rp)
+			if hit or d.age >= d.life then
+				if hit then
+					Fx.burst(set.drop, hit.Position + hit.Normal * 0.1, hit.Normal, 2)
+				end
+				d.blob.Enabled = false
+				d.p.Anchored = true
+				task.delay(0.2, d.p.Destroy, d.p)
 				table.remove(drops, i)
 			else
-				local dir = d.v.Magnitude > 0.1 and d.v.Unit or Vector3.yAxis
-				d.p.CFrame = CFrame.lookAt(d.pos, d.pos + dir)
-				local r = d.r * (0.4 + 0.6 * k)
-				d.m.Scale = Vector3.new(r, r, r * (1 + math.min(d.v.Magnitude / 25, 1.4)))
-				d.p.Transparency = 0.1 + 0.6 * (1 - k) ^ 2
+				d.pos = q
+				d.p.CFrame = CFrame.lookAt(q, q + d.v)
 			end
 		end
-		if a >= 1 then
-			for _, x in { skin, body, core } do
-				x.Transparency = 1
-			end
-			for _, x in { halo, gdrip, fumes } do
-				x.Enabled = false
-			end
-			glow.Enabled = false
-			if #drops == 0 then
-				conn:Disconnect()
-				for _, x in { skin, body, core } do
-					x:Destroy()
-				end
-				task.delay(1.2, lead.Destroy, lead) -- (the tail and the shed drips finish first)
-			end
+		if alive == 0 and not fadeAt then
+			fadeAt = now
+		end
+		if fadeAt and now - fadeAt > 0.35 and #drops == 0 then
+			conn:Disconnect()
+			holder:Destroy()
 		end
 	end)
 	task.delay(T * 1.1 + 0.3, mouth.Destroy, mouth)

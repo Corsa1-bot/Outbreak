@@ -42,6 +42,10 @@ local STYLE = {
 		roofAsh = 0, -- no ash at all under a roof: indoors gets the dust motes instead
 		tileClear = 16, -- 24-stud tiles: the one round the camera (the ring covers it) is off within 16
 		motes = true,
+		-- review 2026-12-14: "light low ground fog", "moderate" edge: thinner sheets + edge murk than Last Stop's
+		sheet = { t = 0.8, size = 9, rate = 0.6 },
+		forestAlpha = { 0.55, 0.6, 0.6 },
+		underground = -5, -- below this (Sub-Level B) the outdoor layers are all off: none can be seen
 		dust = true, -- fine drifting dust outside instead of ash
 		shafts = true, -- moonlight shafts through the moon-side windows (D.Windows)
 		sift = true, -- plaster dust sifting from the ceilings (D.Ceilings)
@@ -135,8 +139,8 @@ local EMBER = flip(Fx.emitter({
 
 local MIST_COLOR = Color3.fromRGB(98, 111, 128) -- night murk a step lighter than the sky; low LightInfluence so it never goes black
 
-local function forestMist(ring)
-	local alpha = ({ 0.45, 0.46, 0.4 })[ring]
+local function forestMist(ring, alphas)
+	local alpha = (alphas or { 0.45, 0.46, 0.4 })[ring]
 	local size = ({ 20, 28, 38 })[ring]
 	return flip(Fx.emitter({
 		Texture = TEX.mist,
@@ -200,10 +204,11 @@ local GROUND_PUFF = flip(Fx.emitter({
 -- ---------------------------------------------------------------- Blackwell dust (user 2026-12-14: "more of that
 -- abandoned dusty feel"): dust is the hero indoors, fine drifting dust outside instead of Map 1's ash
 -- indoor motes: a thick-ish drift round the camera, very slow, catching the lamps (LightInfluence) and the moon shafts
+-- (TEX.mist at this size is a soft round dot; sparkles_main.dds is an 8-point twinkle that reads as snow/magic)
 local MOTES = Fx.emitter({
-	Texture = "rbxasset://textures/particles/sparkles_main.dds",
+	Texture = TEX.mist,
 	Color = ColorSequence.new(Color3.fromRGB(222, 212, 192)),
-	Size = sized(0.075, 0.04),
+	Size = sized(0.11, 0.05),
 	Transparency = seq(0, 1, 0.25, 0.35, 0.75, 0.35, 1, 1),
 	Lifetime = NumberRange.new(8, 12),
 	Rate = 55, -- (28 at 0.09 read as "a few specks"; the user wants the dust to carry the room)
@@ -229,7 +234,7 @@ SHAFT_DUST.Transparency = seq(0, 1, 0.3, 0.25, 0.7, 0.25, 1, 1)
 -- outdoor dust: soft specks (not torn ash flakes) blown sideways on the wind, barely sinking
 local DUST_FINE = flip(Fx.emitter({
 	Texture = TEX.mist,
-	Color = ColorSequence.new(Color3.fromRGB(150, 142, 128)),
+	Color = ColorSequence.new(Color3.fromRGB(115, 108, 98)), -- paler read as snow/stars against the night sky
 	Size = sized(0.07, 0.04), -- 0.1 at 0.4 read as snow in the moonlight
 	Transparency = seq(0, 1, 0.2, 0.55, 0.8, 0.6, 1, 1),
 	Lifetime = NumberRange.new(5, 8),
@@ -254,9 +259,9 @@ DUST_DRIFT.Acceleration = Vector3.new(WIND.X * 1.6, -0.04, WIND.Z * 1.6)
 
 -- plaster dust sifting from a ceiling now and then: a thin falling trickle + a faint cloud where it lets go
 local SIFT = Fx.emitter({
-	Texture = "rbxasset://textures/particles/sparkles_main.dds",
+	Texture = TEX.mist,
 	Color = ColorSequence.new(Color3.fromRGB(205, 196, 178)),
-	Size = sized(0.06, 0.03),
+	Size = sized(0.09, 0.04),
 	Transparency = seq(0, 0.1, 0.8, 0.3, 1, 1),
 	Lifetime = NumberRange.new(1.6, 2.6),
 	Rate = 45,
@@ -326,6 +331,16 @@ local function holder(name, cf, size)
 end
 
 local style = STYLE.LastStop
+local function sheet()
+	local e = GROUND_SHEET:Clone()
+	local k = style.sheet
+	if k then
+		e.Transparency = seq(0, 1, 0.3, k.t, 0.7, k.t + 0.02, 1, 1)
+		e.Size = sized(k.size, k.size * 0.3)
+		e.Rate *= k.rate
+	end
+	return e
+end
 local function add(kind, part, emitters, extra)
 	for _, e in emitters do
 		e.Enabled = false
@@ -386,7 +401,7 @@ local function build(D)
 	for _, g in D.Ground do
 		local part = holder("GroundMist", CFrame.new(g.X, g.Y + 1, g.Z), Vector3.new(18, 0.6, 18))
 		local puffAt = holder("GroundPuff", CFrame.new(g.X, g.Y + 1.7, g.Z), Vector3.new(16, 0.6, 16))
-		add("ground", part, { GROUND_SHEET:Clone() }, { twin = add("ground", puffAt, { GROUND_PUFF:Clone() }) })
+		add("ground", part, { sheet() }, { twin = add("ground", puffAt, { GROUND_PUFF:Clone() }) })
 	end
 	for _, r in D.Forest do
 		local ring, x, y, z, ox, oz = r[1], r[2], r[3], r[4], r[5], r[6]
@@ -395,11 +410,11 @@ local function build(D)
 		-- emit back toward the map a little so the murk rolls out of the trees
 		local cy = y + (ring == 1 and h * 0.38 or h / 2) -- ring 1 sits low so it veils the trunks of the first row
 		local cf = CFrame.lookAt(Vector3.new(x, cy, z), Vector3.new(x - ox, cy, z - oz))
-		local e = forestMist(ring)
+		local e = forestMist(ring, style.forestAlpha)
 		e.EmissionDirection = Enum.NormalId.Front
 		add("forest", holder("ForestMist", cf, Vector3.new(w, h, w)), { e })
 		if ring == 1 then
-			add("ground", holder("EdgeMist", CFrame.new(x, y + 0.9, z), Vector3.new(20, 1.2, 20)), { GROUND_SHEET:Clone() })
+			add("ground", holder("EdgeMist", CFrame.new(x, y + 0.9, z), Vector3.new(20, 1.2, 20)), { sheet() })
 		end
 	end
 	for _, s in D.Spawns do
@@ -408,12 +423,12 @@ local function build(D)
 			-- in front of the glass
 			local e = GROUND_PUFF:Clone()
 			e.Rate = 2
-			add("ground", holder("SpawnMist", CFrame.new(s + Vector3.new(0, 1.7, 0)), Vector3.new(12, 0.6, 12)), { e, GROUND_SHEET:Clone() })
+			add("ground", holder("SpawnMist", CFrame.new(s + Vector3.new(0, 1.7, 0)), Vector3.new(12, 0.6, 12)), { e, sheet() })
 			continue
 		end
-		local e = forestMist(3)
+		local e = forestMist(3, style.forestAlpha)
 		e.Rate = 2
-		add("forest", holder("SpawnMist", CFrame.new(s + Vector3.new(0, 7, 0)), Vector3.new(24, 14, 24)), { e, GROUND_SHEET:Clone() })
+		add("forest", holder("SpawnMist", CFrame.new(s + Vector3.new(0, 7, 0)), Vector3.new(24, 14, 24)), { e, sheet() })
 	end
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Include
@@ -486,10 +501,21 @@ function Mist.start()
 		table.insert(ring, { part = e.Parent, offset = r[1], e = e, rate = e.Rate })
 	end
 
-	local motes
+	-- four boxes round the camera (28x28 with a 4x4 column clear): a speck born at the lens fills the view
+	local motes = {}
 	if style.motes then
-		motes = MOTES:Clone()
-		motes.Parent = holder("DustNear", CFrame.new(), Vector3.new(28, 11, 28))
+		local boxes = {
+			{ Vector3.new(0, 0.5, 8), Vector3.new(28, 11, 12) },
+			{ Vector3.new(0, 0.5, -8), Vector3.new(28, 11, 12) },
+			{ Vector3.new(8, 0.5, 0), Vector3.new(12, 11, 4) },
+			{ Vector3.new(-8, 0.5, 0), Vector3.new(12, 11, 4) },
+		}
+		for _, b in boxes do
+			local e = MOTES:Clone()
+			e.Rate = MOTES.Rate * b[2].X * b[2].Z / (28 * 28 - 16)
+			e.Parent = holder("DustNear", CFrame.new(), b[2])
+			table.insert(motes, { e = e, offset = b[1] })
+		end
 	end
 
 	-- moonlight shafts through the windows on the moon's side: a soft camera-facing beam from the upper pane down to
@@ -509,7 +535,8 @@ function Mist.start()
 				local dir = (inward + side * 0.5 + Vector3.new(0, -0.62, 0)).Unit
 				local top = Vector3.new(w[1], w[2], w[3]) + inward * 0.6
 				-- the room's floor plane caps it (the map may not have streamed in yet for the raycast)
-				local reach = math.min(34, (top.Y - (w[8] or top.Y - 20) - 0.1) / -dir.Y)
+				-- (up to 60: a high window reaches on down to its floor; a shaft ending in mid-air reads as a cut)
+				local reach = math.min(60, (top.Y - (w[8] or top.Y - 20) - 0.1) / -dir.Y)
 				local hit = workspace:Raycast(top, dir * reach, rp)
 				local foot = hit and hit.Position or top + dir * reach
 				local len = (foot - top).Magnitude
@@ -528,7 +555,7 @@ function Mist.start()
 					-- the shaft texture is already faint (gaussian across, fading down): near-opaque here still reads soft;
 					-- 0.55+ vanished against the lamp-lit walls in Play
 					beam.Transparency = seq(0, 0.6, 0.08, 0, 0.5, 0.15, 1, 1)
-					beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 3
+					beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 8 -- 3 was still invisible (review)
 					beam.Segments = 1
 					beam.Enabled = false
 					beam.Parent = part
@@ -601,9 +628,9 @@ function Mist.start()
 			-- none in the SHOP's bundle room (UI/BundleRoom sets attr Showroom)
 			r.e.Enabled = on and not showroom and k > 0
 		end
-		if motes then
-			motes.Parent.CFrame = CFrame.new(cam + Vector3.new(0, 0.5, 0))
-			motes.Enabled = on and indoor and not showroom
+		for _, m in motes do
+			m.e.Parent.CFrame = CFrame.new(cam + m.offset)
+			m.e.Enabled = on and indoor and not showroom
 		end
 		for _, sh in shafts do
 			local d = (sh.pos - cam).Magnitude
@@ -628,6 +655,9 @@ function Mist.start()
 
 		-- indoors only the window views see the outside layers: fewer of them (Blackwell's indoorCap)
 		local cap = indoor and style.indoorCap or CAP
+		if style.underground and cam.Y < style.underground then
+			cap = { forest = 0, ground = 0, ash = 0 }
+		end
 		local power = workspace:GetAttribute("Power") == true
 		for _, it in items do
 			it.d = (it.pos - cam).Magnitude

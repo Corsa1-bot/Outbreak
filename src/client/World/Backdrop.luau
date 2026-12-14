@@ -24,7 +24,8 @@ local function at(i)
 end
 
 -- one panel on the chord p -> q, front face toward `center`
-local function panel(i, p, q, center, height, images)
+-- `slice` = { k, n }: this panel shows slice k of n of its half image (narrow panels, same picture)
+local function panel(i, p, q, center, height, images, slice)
 	local width = (q - p).Magnitude + 0.5 -- overlaps its neighbour by a hair: no slit at the joints
 	height = height or width / 2
 	local mid = (p + q) / 2 + Vector3.new(0, BOTTOM + height / 2, 0)
@@ -41,13 +42,17 @@ local function panel(i, p, q, center, height, images)
 	end
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
-	gui.CanvasSize = Vector2.new(1024, 512)
+	gui.CanvasSize = Vector2.new(1024 / (slice and slice[2] or 1), 512)
 	gui.LightInfluence = 0
 	gui.MaxDistance = 2000
 	local img = Instance.new("ImageLabel")
 	img.Size = UDim2.fromScale(1, 1)
 	img.BackgroundTransparency = 1
 	img.Image = (images or IMAGES)[i % 2 + 1]
+	if slice then
+		img.ImageRectSize = Vector2.new(1024 / slice[2], 512)
+		img.ImageRectOffset = Vector2.new(1024 / slice[2] * slice[1], 0)
+	end
 	img.Parent = gui
 	gui.Parent = part
 	part.Parent = Fx.folder
@@ -109,12 +114,17 @@ function Backdrop.start()
 			if not ok or not D.Backdrop then
 				return
 			end
+			-- each half image is spread over SPLIT narrow panels (~40 studs): a 140-stud transparent panel sorts against
+			-- the edge mist by its centre, so the murk drew over one panel and under the next (a hard seam at the joint)
+			local SPLIT = 3
 			local b = D.Backdrop
-			local count = D.BackdropPanels
+			local halves = D.BackdropPanels
+			local count = halves * SPLIT
 			local pts, width = superellipse(b[1], b[2], b[3], b[4], b[5], count)
 			local center = Vector3.new(b[1], 0, b[2])
 			for i = 0, count - 1 do
-				panel(i, pts[i + 1], pts[(i + 1) % count + 1], center, (width + 0.5) / 2, DEADWOOD)
+				local half = i // SPLIT
+				panel(half, pts[i + 1], pts[(i + 1) % count + 1], center, (width * SPLIT + 0.5) / 2, DEADWOOD, { i % SPLIT, SPLIT })
 			end
 			farGround(D.FarGround)
 			return

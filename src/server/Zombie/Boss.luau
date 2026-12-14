@@ -367,7 +367,7 @@ local function run(model: Model, w, opts)
 		busyUntil = os.clock() + length
 	end
 
-	-- THE SWEEP (rounds 10-20 on both maps, user 2026-12-14: no slam / jump, "an arm sweep across with the free arm to hit
+	-- THE SWEEP (Map 2 rounds 10-20 + the Swell and the Hollow, each its own clip, user 2026-12-14: no slam / jump, "an arm sweep across with the free arm to hit
 	-- the player, with a leg movement as it happens"). Hits come from the arm itself: every frame of BossPose.SweepWindow
 	-- the free arm's segment (shoulder -> the far end of forearm or hand, Pose.sweepArm on the Transforms this server is
 	-- showing) is swept from last frame's to this one in sub-steps against each player's body line (feet -> head); a
@@ -388,10 +388,12 @@ local function run(model: Model, w, opts)
 			armSizes = { upper = up.Size, lower = lo.Size, hand = hd.Size }
 		end
 	end
+	-- each boss's own sweep (Pose.sweepInfo: clip, length, live window; user 2026-12-14 "customise it to fit them")
+	local sweepInfo = Pose.sweepInfo(kindName)
 	local function sweep(target: BasePart, rush: Vector3?)
 		local S = Config.Sweep
 		face(root, rush or target.Position)
-		act("Sweep", Pose.Length.Sweep)
+		act("Sweep", sweepInfo.len)
 		local at = model:GetAttribute("AnimAt")
 		fire({ kind = "SweepWarn", boss = model, side = Pose.sweepSide(kindName), at = at })
 		if rush then
@@ -410,7 +412,7 @@ local function run(model: Model, w, opts)
 			local struck, prev = {}, nil
 			local damage = (S.Damage or Config.Smash.Damage) * hit
 			local close = (S.Close or 4.5) * (model:GetScale())
-			local w0, w1 = Pose.SweepWindow[1], Pose.SweepWindow[2]
+			local w0, w1 = sweepInfo.w0, sweepInfo.w1
 			while hum.Health > 0 and model.Parent and model:GetAttribute("AnimAt") == at do
 				local t = now() - at
 				if t > w1 then
@@ -1025,7 +1027,21 @@ local function run(model: Model, w, opts)
 			end
 		elseif Config.Sweep.On and dist <= Config.Sweep.Range and t - lastSmash >= Config.Sweep.Cooldown / (enraged and 1.3 or 1) then
 			lastSmash, lastMoved = t, t
-			sweep(target)
+			-- a lunger (the Hollow, Sweep.Lunge) slides in along the floor first, never past ~4.5 studs short of you and
+			-- never through a wall (slamSpot's line check), landing on the clip's foot plant
+			local lunge
+			local L = Config.Sweep.Lunge
+			if L and dist > 6 then
+				local landing = slamSpot(model, root, target, tall)
+				local flat = landing and (landing - root.Position) * Vector3.new(1, 0, 1)
+				local go = flat and math.min(L, flat.Magnitude - 4.5) or 0
+				if go >= 1.5 then
+					local p = Vector3.new(root.Position.X, landing.Y, root.Position.Z) + flat.Unit * go
+					local f = workspace:Raycast(p + Vector3.new(0, 3, 0), Vector3.new(0, -10, 0), worldParams(model))
+					lunge = f and f.Position or nil
+				end
+			end
+			sweep(target, lunge)
 		elseif not Config.Sweep.On and dist <= Config.Smash.Range and t - lastSmash >= Config.Smash.Cooldown / (enraged and 1.4 or 1) then
 			lastSmash, lastMoved = t, t
 			face(root, target.Position)

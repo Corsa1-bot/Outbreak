@@ -5,7 +5,8 @@
 --             a low ember haze off the shoulders
 --   BOULDER   the crust: fine grit trickling off the arms and back, pebbles dropping off on the heavier moves, a dust
 --             veil sifting round the torso; his crust grinding under the growl (BoulderGrind loop)
---   SWELL     the gut: bile drips off the jaw and belly, a slow toxic haze hugging him, a gurgle loop
+--   SWELL     the gut: bile drips off the jaw and belly, a slow toxic haze hugging him, a gurgle loop; the spit's
+--             wind-up (Acid.charge) when his Spit starts
 --   HOLLOW    the scythes leave thin violet wisps in the air (trails on both forearms), dark motes rising off the head
 local RunService = game:GetService("RunService")
 
@@ -13,6 +14,8 @@ local Fx = require(script.Parent.Parent.FX.Fx)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Quality = require(script.Parent.Parent.FX.Quality)
 local Kit = require(script.Parent.Kit)
+local Acid = require(script.Parent.Acid)
+local BossConfig = require(game:GetService("ReplicatedStorage").Shared.Config.Boss)
 
 local Brutes = {}
 local live = {} -- model -> { stop }
@@ -213,7 +216,18 @@ KINDS.Bloat = function(model, add, onTick)
 	}, "2x2")
 	add(haze, 2)
 	local gurgle = torso and Sfx.loop("SwellGurgle", torso)
-	onTick(function() end, function()
+	-- the spit's wind-up (Acid.charge): the server only tells clients at the release, so the body watches its own Spit
+	local spitAt
+	onTick(function(_, _, _, near)
+		if near and model:GetAttribute("Anim") == "Spit" then
+			local at = model:GetAttribute("AnimAt")
+			if at ~= spitAt then
+				spitAt = at
+				local S = BossConfig.kind("Bloat").Spit
+				Acid.charge(model, at, S.Release or 0.62, S.Color)
+			end
+		end
+	end, function()
 		if gurgle then
 			gurgle:Destroy()
 		end

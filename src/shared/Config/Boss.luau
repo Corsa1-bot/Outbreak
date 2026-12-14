@@ -107,7 +107,11 @@ Boss.Kinds = {
 		Speed = { Walk = 6, Run = 9 }, RunFrom = 30,
 		Spit = { On = true, Color = "Bile", Every = 3.6, EnragedEvery = 2.6, Min = 9, Max = 75, Release = 0.62, Speed = 42, Lob = 0.24,
 			LeadShare = 0.3, Miss = 5, Damage = 30, Splash = 4.5, Melt = { Time = 3, Dps = 12 }, Puddle = { Radius = 5.5, Time = 6, Dps = 18 } },
-		Slam = { On = false }, Sweep = { On = true },
+		-- his own sweep (user 2026-12-14 "customise it to fit them"): BossPose SweepSwell, a slow gut-driven open-hand slap
+		-- (2.0 s); bile flung off the hand, a wet slap; Look = the client's trail colours + sounds (Boss/Sweep)
+		Slam = { On = false }, Sweep = { On = true, Range = 10, Cooldown = 2.4, Damage = 75,
+			Look = { Core = Color3.fromRGB(226, 255, 150), Body = Color3.fromRGB(128, 206, 46), Haze = Color3.fromRGB(70, 92, 36),
+				Breath = { "SwellGurgle", 1.1 }, Whoosh = { "MeleeWhooshHeavy", 0.55 }, Hit = { "WetPull", 0.7 }, Extra = "bile" } },
 		-- user 2026-11-26: it dies in a toxic cloud that swells slowly and is gone after 10 s (Services/Gas)
 		DeathCloud = { Radius0 = 7, Radius = 20, Grow = 6, Time = 10, Dps = 8 },
 	},
@@ -135,7 +139,11 @@ Boss.Kinds = {
 			-- Lead (scream v2, user 2026-12-13 "scream needs work"): 0.9 s more in-breath (lights dim + suck in, air pulled
 			-- toward her, FOV draws in) so the blast has a build-up to release
 			Lead = 0.9 },
-		Slam = { On = false }, Sweep = { On = true },
+		-- its own sweep: BossPose SweepHollow, a fast backhand REAP with the right scythe after a short lunge along the floor
+		-- (Lunge studs, sliding RushAt -> + RushTime: lands on the clip's foot plant 0.42); a void slit + violet motes
+		Slam = { On = false }, Sweep = { On = true, Range = 12.5, Cooldown = 1.7, Lunge = 6, RushAt = 0.12, RushTime = 0.3,
+			Look = { Core = Color3.fromRGB(246, 226, 255), Body = Color3.fromRGB(172, 84, 255), Haze = Color3.fromRGB(44, 18, 66),
+				Breath = { "HollowInhale", 1.35 }, Whoosh = { "MeleeWhooshBlade", 0.72 }, Hit = { "TsukiSlice", 0.7 }, Extra = "void" } },
 	},
 }
 

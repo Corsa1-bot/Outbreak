@@ -9,12 +9,23 @@
 --     wet stain under it that lingers, bubbles that pop, rising fumes, a light inside; snapped to the ground
 --     (raycast); stray drops make small pools round it
 --   on you (Melting attr, server time): a sizzling tinted edge on the screen with runs dripping down, pulsing
+-- v4 (user 2026-12-14: "wayyyy too little vfx/wow factor ... use our multi layered textures/effects"): a full timeline
+--   anticipation (Acid.charge, 0 -> Release): the throat lights up from inside and swells (light + a glowing bile core
+--     at the mouth growing with k = w^1.6), bile drools off the jaw faster and faster, sour mist is DRAWN IN to the mouth,
+--     a rising gurgle; the build ends in a gag
+--   launch: a flare at the mouth, a recoil spray of droplets, a retch, the camera kicked if you are close
+--   flight: the glob is a volume, not a dot: a bright core + inner glow riding the arc, three camera-facing trails
+--     behind it (hot core / tinted body / dark sour haze, feathered), drops shedding off it on gravity, fumes trailing
+--   impact: a bigger crown, a burn ring racing out over the floor, an upright splash sheet, a fume column, a flash,
+--     a sizzle; the camera kicked + tinted if it lands on you
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Fx = require(script.Parent.Parent.FX.Fx)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
+local Kit = require(script.Parent.Kit)
 
 local Acid = {}
 
@@ -95,6 +106,38 @@ local function emitters(t)
 			Lifetime = NumberRange.new(0.5, 1.3), Speed = NumberRange.new(0, 0.2), Rate = 12,
 			Shape = Enum.ParticleEmitterShape.Cylinder, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 		}),
+		-- the glowing glob of bile (charge core at the mouth, the head of the gush in flight): locked to its host
+		core = Fx.emitter({
+			Texture = Kit.TEX.flare, Color = ColorSequence.new(t.hot), LightEmission = 1, LightInfluence = 0,
+			Size = seq({ 0, 1 }, { 1, 1 }), Transparency = seq({ 0, 0.15 }, { 1, 1 }), Lifetime = NumberRange.new(0.12, 0.16),
+			Rate = 40, LockedToPart = true, Speed = NumberRange.new(0), ZOffset = 0.4,
+		}),
+		glow = Fx.emitter({
+			Texture = MIST_TEX, Color = ColorSequence.new(t.mid), LightEmission = 0.8, LightInfluence = 0,
+			Size = seq({ 0, 1 }, { 1, 1 }), Transparency = seq({ 0, 0.55 }, { 1, 1 }), Lifetime = NumberRange.new(0.18, 0.26),
+			Rate = 30, LockedToPart = true, Speed = NumberRange.new(0), Rotation = NumberRange.new(0, 360),
+		}),
+		-- sour air drawn in to the mouth while he winds up (Sphere, Inward)
+		draw = Fx.emitter({
+			Texture = MIST_TEX, Color = ColorSequence.new(t.mid, t.dark), LightEmission = 0.3, LightInfluence = 0.5,
+			Size = seq({ 0, 1.6 }, { 1, 0.3 }), Transparency = seq({ 0, 1 }, { 0.4, 0.6 }, { 1, 1 }), Lifetime = NumberRange.new(0.45, 0.6),
+			Speed = NumberRange.new(6, 9), Shape = Enum.ParticleEmitterShape.Sphere, ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
+			ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-90, 90),
+		}),
+		-- bile drooling off the jaw (faster as he winds up) / shedding off the glob in flight
+		drool = Fx.emitter(with(blob, {
+			Size = seq({ 0, 0.32 }, { 1, 0.16 }), Squash = seq({ 0, 1.2 }, { 1, 0.6 }), Transparency = seq({ 0, 0 }, { 0.9, 0.1 }, { 1, 1 }),
+			Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(0.5, 2), SpreadAngle = Vector2.new(25, 25),
+			Acceleration = Vector3.new(0, -45, 0), EmissionDirection = Enum.NormalId.Bottom,
+		})),
+		-- the fume column off the hit
+		column = Fx.emitter({
+			Texture = SMOKE_TEX, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+			Color = ColorSequence.new(t.mid, t.dark), LightEmission = 0.35, LightInfluence = 0.4,
+			Size = seq({ 0, 2 }, { 1, 7 }), Transparency = seq({ 0, 0.4 }, { 0.6, 0.7 }, { 1, 1 }), Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-20, 20), Lifetime = NumberRange.new(1.2, 2), Speed = NumberRange.new(6, 12),
+			SpreadAngle = Vector2.new(14, 14), Drag = 1.5, Acceleration = Vector3.new(0, 2, 0),
+		}),
 	}
 end
 local SETS = { Bile = emitters(TINT.Bile), Void = emitters(TINT.Void) }
@@ -105,6 +148,24 @@ local function part(name, size, cf)
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Parent = Fx.folder
 	return p
+end
+
+-- a camera-facing ribbon between two attachments `width` apart (feathered band texture): one layer of the glob's tail
+local function ribbon(host: BasePart, width: number, life: number, color: Color3, alpha: number, emission: number)
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position, a1.Position = Vector3.new(0, width / 2, 0), Vector3.new(0, -width / 2, 0)
+	a0.Parent, a1.Parent = host, host
+	local t = Instance.new("Trail")
+	t.Attachment0, t.Attachment1 = a0, a1
+	t.FaceCamera = true
+	t.Texture, t.TextureMode = Kit.TEX.band, Enum.TextureMode.Stretch
+	t.Lifetime, t.MinLength = life, 0.05
+	t.LightEmission, t.LightInfluence = emission, 1 - emission
+	t.Color = ColorSequence.new(color)
+	t.Transparency = seq({ 0, 1 - alpha }, { 0.4, 1 - alpha * 0.6 }, { 1, 1 })
+	t.WidthScale = seq({ 0, 1 }, { 1, 0.3 })
+	t.Parent = host
+	return t
 end
 
 local function light(parent, color, range, brightness)
@@ -135,6 +196,63 @@ local function ground(p: Vector3): (Vector3?, Vector3?)
 		return hit.Position, hit.Normal
 	end
 	return nil, nil
+end
+
+-- the wind-up, 0 -> release (Brutes watches the Swell's own Spit start: the server tells clients only at the release).
+-- k = w^1.6 builds to the gag: the throat lit from inside, a glowing bile core swelling at the mouth, drool speeding up,
+-- sour air drawn in, a rising gurgle; a quick gag at the end.
+function Acid.charge(model: Model, at: number, release: number, color: string?)
+	local head = model:FindFirstChild("Head")
+	if not head or not Kit.near(head.Position, 110) then
+		return
+	end
+	local key = TINT[color or ""] and color or "Bile"
+	local t, set = TINT[key], SETS[key]
+	local scale = model:GetScale()
+	local mouth = Instance.new("Attachment")
+	mouth.Name = "AcidCharge"
+	mouth.Position = Vector3.new(0, -head.Size.Y * 0.28, -head.Size.Z * 0.52)
+	mouth.Parent = head
+	local core, glow, draw, drool = set.core:Clone(), set.glow:Clone(), set.draw:Clone(), set.drool:Clone()
+	for _, e in { core, glow, draw, drool } do
+		e.Enabled = true
+		e.Parent = mouth
+	end
+	draw.Rate, drool.Rate = 0, 0
+	local lamp = light(head, t.mid, 6, 0)
+	local gurgle = Kit.sound("SwellGurgle", head, 90, 10, 1.25)
+	local gagged = false
+	Kit.timeline(release + 0.15, function(_, _, _)
+		local w = math.clamp((workspace:GetServerTimeNow() - at) / release, 0, 1)
+		if model:GetAttribute("AnimAt") ~= at or model:GetAttribute("DeadAt") then
+			w = 1
+		end
+		local k = w ^ 1.6
+		local r = (0.35 + 1.5 * k) * scale
+		core.Size = seq({ 0, r }, { 1, r * 0.8 })
+		glow.Size = seq({ 0, r * 2.4 }, { 1, r * 2.8 })
+		core.Transparency = seq({ 0, 0.5 - 0.4 * k }, { 1, 1 })
+		draw.Rate = 6 + 34 * k
+		drool.Rate = 4 + 50 * k
+		lamp.Brightness = 0.3 + 2.2 * k
+		lamp.Range = (6 + 8 * k) * math.min(scale, 1.4)
+		if not gagged and w >= 0.82 then
+			gagged = true
+			Kit.sound("BloaterPop", head, 80, 8, 0.55, 0.6)
+		end
+	end, function()
+		for _, e in { core, glow, draw, drool } do
+			e.Enabled = false
+		end
+		if gurgle then
+			gurgle:Stop()
+		end
+		TweenService:Create(lamp, TweenInfo.new(0.25), { Brightness = 0 }):Play()
+		task.delay(1, function()
+			mouth:Destroy()
+			lamp:Destroy()
+		end)
+	end)
 end
 
 function Acid.spit(e)
@@ -175,9 +293,42 @@ function Acid.spit(e)
 	mist.Parent = mouth
 	mist:Emit(14)
 	light(mouth, t.mid, 8, 0.9)
-	-- a light that rides the front of the gush
+	-- launch: a flare at the mouth, a recoil spray, the retch; the camera kicked when it's close
+	Kit.flash(from, t.mid, 2.6, 16, 0.3)
+	local flare = set.core:Clone()
+	flare.LockedToPart, flare.Lifetime = false, NumberRange.new(0.16, 0.22)
+	flare.Size = seq({ 0, 2.6 }, { 1, 4.2 })
+	flare.Parent = mouth
+	flare:Emit(3)
+	local spray = set.drop:Clone()
+	spray.EmissionDirection = Enum.NormalId.Front
+	spray.SpreadAngle = Vector2.new(40, 40)
+	spray.Speed = NumberRange.new(speed * 0.25, speed * 0.55)
+	spray.Acceleration = Vector3.new(0, -g, 0)
+	spray.Lifetime = NumberRange.new(0.35, 0.6)
+	spray.Parent = mouth
+	spray:Emit(30)
+	mist:Emit(10)
+	Kit.sound("SwellGurgle", from, 100, 10, 1.6, 0.9)
+	local kick = Kit.felt(from, 30)
+	if kick > 0 then
+		FirstPerson.kick(-1.2 * kick, 0, 0.6 * kick)
+	end
+	-- the glob in flight: a lit volume (core + inner glow) with a three-layer feathered tail, drops shedding off it
 	local lead = part("AcidLead", Vector3.one * 0.2, CFrame.new(from))
-	local glow = light(lead, t.mid, 10, 1.1)
+	local glow = light(lead, t.mid, 12, 1.6)
+	local gcore, gglow, gdrip = set.core:Clone(), set.glow:Clone(), set.drool:Clone()
+	gcore.Size, gglow.Size = seq({ 0, 1.5 }, { 1, 1.2 }), seq({ 0, 3.4 }, { 1, 4 })
+	gdrip.Rate, gdrip.EmissionDirection = 70, Enum.NormalId.Bottom
+	local fumes = set.steam:Clone()
+	fumes.Rate, fumes.Speed, fumes.Size = 30, NumberRange.new(0.2, 1), seq({ 0, 0.8 }, { 1, 2.4 })
+	for _, x in { gcore, gglow, gdrip, fumes } do
+		x.Enabled = true
+		x.Parent = lead
+	end
+	ribbon(lead, 0.6, 0.12, t.hot, 0.9, 0.9) -- hot core
+	ribbon(lead, 1.6, 0.22, t.mid, 0.6, 0.6) -- tinted body
+	ribbon(lead, 2.6, 0.38, t.dark, 0.4, 0.15) -- dark sour haze
 	local start = os.clock()
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
@@ -186,7 +337,11 @@ function Acid.spit(e)
 		if a >= 1 then
 			conn:Disconnect()
 			glow:Destroy()
-			lead:Destroy()
+			for _, x in { gcore, gglow, gdrip, fumes } do
+				x.Enabled = false
+			end
+			lead.Transparency = 1
+			task.delay(1.2, lead.Destroy, lead) -- (the tail and the shed drops finish first)
 		end
 	end)
 	task.delay(pour, function()
@@ -290,22 +445,38 @@ function Acid.splash(at: Vector3, key: string, radius: number, life: number, pou
 	local crown, puff, mist = set.crown:Clone(), set.puff:Clone(), set.mist:Clone()
 	crown.Parent, puff.Parent, mist.Parent = host, host, host
 	mist.Speed, mist.SpreadAngle = NumberRange.new(6, 12), Vector2.new(75, 75)
-	crown:Emit(34)
-	puff:Emit(8)
-	mist:Emit(8)
-	for i = 1, 2 do
-		task.delay((pour or 0.2) * i / 2.5, function()
-			crown:Emit(14)
+	crown:Emit(56)
+	puff:Emit(14)
+	mist:Emit(12)
+	for i = 1, 3 do
+		task.delay((pour or 0.2) * i / 3, function()
+			crown:Emit(16)
 		end)
 	end
-	local flash = light(host, t.mid, 16, 2)
-	TweenService:Create(flash, TweenInfo.new(0.5), { Brightness = 0 }):Play()
+	-- a fume column punched up out of it, a burn ring racing over the floor, an upright splash sheet
+	local column = set.column:Clone()
+	column.Parent = host
+	column:Emit(7)
+	Kit.floorRing(at, 0.6, radius * 1.5, 0.55, t.mid, 0.8, 1.6)
+	Kit.floorRing(at, 0.3, radius * 0.9, 0.35, t.hot, 0.6, 2.2)
+	Kit.airRing(at + normal * 1.2, 0.5, radius * 0.9, 0.3, t.hot, 0.35)
+	local flash = light(host, t.mid, 18, 2.8)
+	TweenService:Create(flash, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 }):Play()
 	Sfx.play("BloaterPop", at)
 	local splat = Sfx.play("FleshHit", at)
 	if splat then
 		splat.PlaybackSpeed = 0.7
 	end
-	task.delay(2, host.Destroy, host)
+	Kit.sound("GasHiss", at, 90, 10, 0.75, 0.8)
+	-- landing on / next to you: the camera kicked and the view soured for a moment
+	local near = Kit.felt(at, radius * 3)
+	if near > 0 then
+		FirstPerson.kick(-2.2 * near, 0, 1.2 * near)
+		if near > 0.45 then
+			Kit.grade(0.5, t.hot, 0.1, -0.2, 4)
+		end
+	end
+	task.delay(2.5, host.Destroy, host)
 
 	-- the pool: its body (no runs) is ~0.3 of the canvas across from the middle, so 3 x radius covers the burn radius
 	local size = radius * 3

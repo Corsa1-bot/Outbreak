@@ -52,9 +52,11 @@ end
 if mode == "sweep" then
 	local a = SIZES.ARM[kind]
 	local sizes = { upper = a[1], lower = a[2], hand = a[3] }
-	local w = BossPose.SweepWindow
+	local info = BossPose.sweepInfo(kind)
+	local w = { info.w0, info.w1 }
 	local prevYaw, cross, lowH, maxReach, fastest = nil, nil, math.huge, 0, 0
-	print(string.format("%s: floor %.2f, sweep side %d", kind, floor, BossPose.sweepSide(kind)))
+	print(string.format("%s: floor %.2f, sweep side %d, clip %s, window %.2f-%.2f, cross key %.2f", kind, floor, BossPose.sweepSide(kind),
+		info.clip, w[1], w[2], info.cross))
 	for i = math.floor(w[1] * 60), math.ceil(w[2] * 60) do
 		local t = i / 60
 		local pose = poseAt("Sweep", t)

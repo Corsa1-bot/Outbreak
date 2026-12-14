@@ -66,13 +66,15 @@ end
 -- A light made at Brightness 0 and driven up later stayed DARK (Future lighting, Studio 2026-12-14: b 2 on the club lit
 -- nothing until Enabled was toggled): start it a hair on and toggle it once the next frames
 local function wake(l: Light): Light
-	task.delay(0.05, function()
-		if l.Parent then
-			l.Enabled = false
-			task.wait()
-			l.Enabled = true
-		end
-	end)
+	for _, at in { 0.05, 0.3 } do
+		task.delay(at, function()
+			if l.Parent then
+				l.Enabled = false
+				task.wait()
+				l.Enabled = true
+			end
+		end)
+	end
 	return l
 end
 
@@ -103,37 +105,136 @@ local embers = Kit.emitter({
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 	Rate = 0,
 })
--- the bit: a white-hot core flare + a wider molten halo, both locked to it
+-- the bit's head as a VOLUME (dawn-vfx 1b), inside out, each fading into the next: white core flare < hot inner glow <
+-- big soft halo < a slow-turning flare star < heat haze rising off it. (ZOffset >= 1: the bit rides up against the
+-- ceiling, the halo would cut flat on it; user 2026-12-14 "the glow is still a small dot on the club")
 local tipCore = Kit.emitter({
 	Texture = TEX.flare,
 	Color = ColorSequence.new(WHITEHOT),
 	LightEmission = 1, LightInfluence = 0,
 	Size = NumberSequence.new(1),
-	Transparency = seq(0, 0.15, 1, 1),
+	Transparency = seq(0, 0.1, 1, 1),
 	Lifetime = NumberRange.new(0.1, 0.14),
 	Speed = NumberRange.new(0),
 	Rotation = NumberRange.new(0, 360),
 	LockedToPart = true,
-	ZOffset = 0.6,
-	Brightness = 4,
+	ZOffset = 2,
+	Brightness = 6,
 	Rate = 0,
 })
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds" -- (a soft round blob: additive = a glow ball)
-local tipHalo = Kit.emitter({
+local tipInner = Kit.emitter({
 	Texture = SMOKE,
-	Color = ColorSequence.new(HOTCORE, MOLTEN),
+	Color = ColorSequence.new(WHITEHOT, HOTCORE),
 	LightEmission = 1, LightInfluence = 0,
 	Size = NumberSequence.new(2),
-	Transparency = seq(0, 0.45, 0.5, 0.55, 1, 1),
-	Lifetime = NumberRange.new(0.18, 0.26),
+	Transparency = seq(0, 0.3, 0.5, 0.35, 1, 1),
+	Lifetime = NumberRange.new(0.16, 0.22),
 	Speed = NumberRange.new(0),
 	Rotation = NumberRange.new(0, 360),
-	RotSpeed = NumberRange.new(-60, 60),
+	RotSpeed = NumberRange.new(-90, 90),
 	LockedToPart = true,
-	ZOffset = 0.3,
-	Brightness = 2.5,
+	ZOffset = 1.6,
+	Brightness = 3,
 	Rate = 0,
 })
+local tipHalo = Kit.emitter({
+	Texture = SMOKE,
+	Color = ColorSequence.new(HOTCORE, DEEP),
+	LightEmission = 1, LightInfluence = 0,
+	Size = NumberSequence.new(2),
+	Transparency = seq(0, 0.5, 0.5, 0.58, 1, 1),
+	Lifetime = NumberRange.new(0.22, 0.3),
+	Speed = NumberRange.new(0),
+	Rotation = NumberRange.new(0, 360),
+	RotSpeed = NumberRange.new(-40, 40),
+	LockedToPart = true,
+	ZOffset = 1.2,
+	Brightness = 2.2,
+	Rate = 0,
+})
+local tipStar = Kit.emitter({ -- the slow-turning flare: long-lived, few, big
+	Texture = TEX.flare,
+	Color = ColorSequence.new(HOTCORE, MOLTEN),
+	LightEmission = 1, LightInfluence = 0,
+	Size = NumberSequence.new(4),
+	Transparency = seq(0, 1, 0.3, 0.55, 0.7, 0.6, 1, 1),
+	Lifetime = NumberRange.new(0.7, 0.9),
+	Speed = NumberRange.new(0),
+	Rotation = NumberRange.new(0, 360),
+	RotSpeed = NumberRange.new(-24, 24),
+	LockedToPart = true,
+	ZOffset = 1.4,
+	Brightness = 2,
+	Rate = 0,
+})
+local tipHaze = Kit.emitter({ -- heat haze curling up off the bit, lit from inside
+	Texture = TEX.wisps,
+	Color = ColorSequence.new(MOLTEN, Color3.fromRGB(110, 46, 20)),
+	LightEmission = 0.7, LightInfluence = 0,
+	Size = seq(0, 1.5, 1, 5),
+	Transparency = seq(0, 1, 0.25, 0.6, 1, 1),
+	Lifetime = NumberRange.new(0.6, 0.9),
+	Speed = NumberRange.new(1, 2.5),
+	SpreadAngle = Vector2.new(180, 180),
+	Acceleration = Vector3.new(0, 7, 0),
+	Rotation = NumberRange.new(0, 360),
+	RotSpeed = NumberRange.new(-40, 40),
+	ZOffset = 1,
+	Rate = 0,
+}, "4x4")
+-- embers spiralling up round him: rise off a ring; the host turns, LockedToPart carries them round (a spiral)
+local swirl = Kit.emitter({
+	Texture = TEX.flare,
+	Color = cseq(0, WHITEHOT, 0.3, HOTCORE, 1, DEEP),
+	LightEmission = 1, LightInfluence = 0,
+	Size = seq(0, 0.35, 0.7, 0.28, 1, 0),
+	Transparency = seq(0, 1, 0.1, 0, 0.8, 0.2, 1, 1),
+	Lifetime = NumberRange.new(1.1, 1.6),
+	Speed = NumberRange.new(0.3, 1),
+	EmissionDirection = Enum.NormalId.Top,
+	Acceleration = Vector3.new(0, 9, 0),
+	Drag = 0.6,
+	Shape = Enum.ParticleEmitterShape.Cylinder,
+	ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
+	LockedToPart = true,
+	Brightness = 3,
+	Rate = 0,
+})
+-- dust + grit drawn in off a wide ring toward his feet (Cylinder surface, inward)
+local suckDust = Kit.emitter({
+	Texture = TEX.mist,
+	Color = ColorSequence.new(Color3.fromRGB(132, 120, 104)),
+	LightInfluence = 0.8,
+	Size = seq(0, 2.2, 1, 0.8),
+	Transparency = seq(0, 1, 0.25, 0.6, 0.8, 0.7, 1, 1),
+	Lifetime = NumberRange.new(0.9, 1.2),
+	Speed = NumberRange.new(7, 10),
+	EmissionDirection = Enum.NormalId.Top,
+	Acceleration = Vector3.new(0, 2.5, 0),
+	Shape = Enum.ParticleEmitterShape.Cylinder,
+	ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
+	ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
+	Rotation = NumberRange.new(0, 360),
+	RotSpeed = NumberRange.new(-40, 40),
+	Rate = 0,
+}, "2x2")
+local suckGrit = Kit.emitter({
+	Texture = TEX.mist,
+	Color = ColorSequence.new(Color3.fromRGB(58, 50, 42)),
+	LightInfluence = 1,
+	Size = seq(0, 0.22, 1, 0.14),
+	Transparency = seq(0, 0, 0.85, 0, 1, 1),
+	Lifetime = NumberRange.new(0.7, 0.9),
+	Speed = NumberRange.new(10, 14),
+	EmissionDirection = Enum.NormalId.Top,
+	Acceleration = Vector3.new(0, 6, 0),
+	Shape = Enum.ParticleEmitterShape.Cylinder,
+	ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
+	ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
+	Rotation = NumberRange.new(0, 360),
+	Rate = 0,
+}, "2x2")
 -- motes drawn into the bit off a sphere round it (power being pulled in)
 local motes = Kit.emitter({
 	Texture = TEX.needle,
@@ -349,15 +450,18 @@ local function runs(pts: { Vector3 }): { any }
 end
 
 -- one telegraph line drawn as pieces over its runs: dark lane, glow bed and the molten seam, filled out to `fill` studs
-local function drawLine(L, rs, fill: number, width: number, lane: number, glow: number, seamA: number, seamW: number, hot: boolean)
+local function heatCol(h: number): Color3
+	return MOLTEN:Lerp(HOTCORE, math.min(1, h * 1.6)):Lerp(WHITEHOT, math.max(0, h - 0.6) * 1.6)
+end
+local function drawLine(L, rs, fill: number, width: number, lane: number, glow: number, seamA: number, seamW: number, heat: number)
 	for n, r in rs do
 		local piece = L.pieces[n]
 		if not piece then
 			local s = take("QuakeLane", Vector3.new(1, 0.04, 1), SCAR)
 			local g = Kit.part("QuakeGlow", Vector3.new(1, 0.05, 1), CFrame.new())
-			local _, frame = glowBed(g, MOLTEN, 3.5)
+			local gui, frame = glowBed(g, MOLTEN, 3.5)
 			local m = take("QuakeSeam", Vector3.new(0.22, 0.05, 1), MOLTEN, Enum.Material.Neon)
-			piece = { lane = s, glow = g, frame = frame, seam = m }
+			piece = { lane = s, glow = g, gui = gui, frame = frame, seam = m }
 			L.pieces[n] = piece
 		end
 		local dir = (r.b - r.a)
@@ -369,10 +473,11 @@ local function drawLine(L, rs, fill: number, width: number, lane: number, glow: 
 			local b = r.a + dir.Unit * shown
 			Kit.segment(piece.glow, r.a, b, width * 0.9, 0.06)
 			piece.frame.BackgroundTransparency = 1 - glow
-			piece.frame.BackgroundColor3 = hot and HOTCORE or MOLTEN
+			piece.frame.BackgroundColor3 = heatCol(heat)
+			piece.gui.Brightness = 3.5 + 3 * heat
 			Kit.segment(piece.seam, r.a, b, seamW, 0.08)
 			piece.seam.Transparency = 1 - seamA
-			piece.seam.Color = hot and HOTCORE or MOLTEN
+			piece.seam.Color = heatCol(heat)
 		else
 			piece.glow.CFrame = CFrame.new(0, -500, 0)
 			piece.seam.Transparency = 1
@@ -434,11 +539,12 @@ local function quakeLines(e, q, lag: number)
 		local pulse = 0.5 + 0.5 * math.sin(ct * (10 + 26 * k))
 		for i = 1, n do
 			local hot = locked
+			local heat = (hot and 0.35 or 0) + 0.65 * k * k -- (white-hot by the slam: they glow hotter as the club peaks)
 			drawLine(lines[i], lines[i].rs, rip * length + 1, width,
 				0.5 * math.min(1, ct / 0.15) * fade, -- dark lane
-				(0.35 + 0.45 * pulse * k + (hot and 0.15 or 0)) * fade, -- glow bed
-				(0.45 + 0.35 * pulse * k + (hot and 0.2 or 0)) * fade, -- seam
-				0.2 + (hot and 0.12 or 0) + 0.06 * pulse * k, hot)
+				math.min(1, 0.35 + 0.45 * pulse * k + 0.25 * heat) * fade, -- glow bed
+				math.min(1, 0.45 + 0.35 * pulse * k + 0.3 * heat) * fade, -- seam
+				0.2 + 0.2 * heat + 0.06 * pulse * k, heat)
 		end
 	end, function()
 		for _, L in lines do
@@ -451,7 +557,7 @@ local function quakeLines(e, q, lag: number)
 	end)
 end
 
--- ---------------------------------------------------------------- arcs crawling up the club (pooled, <= 3 alive)
+-- ---------------------------------------------------------------- arcs crawling up the club + leaping to the floor (pooled, <= 5 alive)
 local ARC_N = 7
 local arcHost: Part? = nil
 local arcs = {}
@@ -476,17 +582,17 @@ local function arcSet()
 	arcHost = Kit.part("QuakeArcs", Vector3.one * 0.1, CFrame.new())
 	arcHost.Transparency = 1
 	table.clear(arcs)
-	for k = 1, 3 do
-		local z = { atts = {}, hot = {}, core = {}, glow = {}, on = false }
+	for k = 1, 5 do
+		local z = { atts = {}, hot = {}, core = {}, glow = {}, on = false, w = 1 }
 		for i = 0, ARC_N do
 			local a = Instance.new("Attachment")
 			a.Parent = arcHost
 			z.atts[i] = a
 		end
 		for i = 1, ARC_N do
-			z.hot[i] = arcBeam(z.atts[i - 1], z.atts[i], 0.035, Color3.fromRGB(255, 246, 222), 0, 0.03)
-			z.core[i] = arcBeam(z.atts[i - 1], z.atts[i], 0.12, HOTCORE, 0.1, 0.02)
-			z.glow[i] = arcBeam(z.atts[i - 1], z.atts[i], 0.42, MOLTEN, 0.25, 0, true)
+			z.hot[i] = arcBeam(z.atts[i - 1], z.atts[i], 0.07, Color3.fromRGB(255, 246, 222), 0, 1.1)
+			z.core[i] = arcBeam(z.atts[i - 1], z.atts[i], 0.22, HOTCORE, 0.1, 1.05)
+			z.glow[i] = arcBeam(z.atts[i - 1], z.atts[i], 0.8, MOLTEN, 0.3, 1, true)
 		end
 		arcs[k] = z
 	end
@@ -521,15 +627,15 @@ local function arcForm(z, now: number)
 	local u = (now - z.t0) / z.life
 	local fade = 1 - u * u
 	local a, b = z.ends()
-	local pts = jag(a, b, ARC_N, math.clamp((b - a).Magnitude * 0.09, 0.08, 0.3))
+	local pts = jag(a, b, ARC_N, math.clamp((b - a).Magnitude * 0.09, 0.08, 1.4))
 	for i = 0, ARC_N do
 		z.atts[i].WorldPosition = pts[i]
 	end
-	local flick = rng:NextNumber(0.75, 1.15)
+	local flick = rng:NextNumber(0.75, 1.15) * z.w
 	for i = 1, ARC_N do
-		z.hot[i].Width0, z.hot[i].Width1 = 0.035 * fade * flick, 0.035 * fade * flick
-		z.core[i].Width0, z.core[i].Width1 = 0.12 * fade * flick, 0.12 * fade * flick
-		z.glow[i].Width0, z.glow[i].Width1 = 0.42 * fade, 0.42 * fade
+		z.hot[i].Width0, z.hot[i].Width1 = 0.07 * fade * flick, 0.07 * fade * flick
+		z.core[i].Width0, z.core[i].Width1 = 0.22 * fade * flick, 0.22 * fade * flick
+		z.glow[i].Width0, z.glow[i].Width1 = 0.8 * fade * z.w, 0.8 * fade * z.w
 		z.hot[i].Enabled, z.core[i].Enabled, z.glow[i].Enabled = true, true, true
 	end
 end
@@ -608,10 +714,13 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	light.Parent = grip -- (on the bit it lit nothing: the bit sits up against the ceiling shell; Studio 2026-12-14)
 	wake(light)
 	-- (Fx.emitter templates come Enabled = false: every clone that streams is switched on here)
-	local core = own(tipCore:Clone())
-	core.Parent, core.Enabled = tip, true
-	local halo = own(tipHalo:Clone())
-	halo.Parent, halo.Enabled = tip, true
+	local head = {}
+	for _, t in { tipCore, tipInner, tipHalo, tipStar, tipHaze } do
+		local c = own(t:Clone())
+		c.Parent, c.Enabled = tip, true
+		table.insert(head, c)
+	end
+	local core, inner2, halo, star, hz = head[1], head[2], head[3], head[4], head[5]
 	local em = own(embers:Clone())
 	em.Parent = club
 	em.Enabled = true
@@ -658,6 +767,22 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	wake(feetLight)
 	local li = lift:Clone()
 	li.Parent, li.Enabled = ring, true
+	-- embers spiralling up round him (a turning ring host) + dust and grit drawn in off a wide ring to his feet
+	local swirlHost = own(Kit.host(CFrame.new(feet + Vector3.new(0, 0.6, 0)), nil, Vector3.new(10, 0.5, 10)))
+	local sw = swirl:Clone()
+	sw.Parent, sw.Enabled = swirlHost, true
+	local suckHost = own(Kit.host(CFrame.new(feet + Vector3.new(0, 0.35, 0)), nil, Vector3.new(24, 0.4, 24)))
+	local sd = suckDust:Clone()
+	sd.Parent, sd.Enabled = suckHost, true
+	local sg = suckGrit:Clone()
+	sg.Parent, sg.Enabled = suckHost, true
+	local keyBits = {} -- his belt keys: arcs jump to them
+	local kr = boss:FindFirstChild("KeyRing")
+	for _, x in kr and kr:GetChildren() or {} do
+		if x:IsA("BasePart") then
+			table.insert(keyBits, x)
+		end
+	end
 	local floorCol = g and g.Instance:IsA("BasePart") and g.Instance.Color or STONE
 	local pebbles = {}
 	local farFx = not Kit.near(root.Position, FAR)
@@ -685,9 +810,10 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		local u = os.clock() - t0 + lag
 		local k, peak = q.k, q.peak
 		local level = 1 - 0.6 * k -- (the room sinks so the club is the brightest thing in it; warm, never cold grey)
+		level *= 1 - 0.85 * (q.pulse or 0) -- (the charge BEATS: every lamp drops together as the club gulps; faster to the peak)
 		local n = math.noise(s.seed, u * (3 + 24 * k))
-		if n > 0.45 - 0.25 * k then -- (a dip: rare and short early, a stutter -> strobe by the peak, never most of the time)
-			level *= 0.2 + 0.4 * (1 - k)
+		if n > 0.5 - 0.2 * k then -- (+ a lamp of its own stuttering now and then)
+			level *= 0.3 + 0.4 * (1 - k)
 		end
 		level *= 1 - 0.9 * peak
 		s.light.Brightness = s.base * level
@@ -702,6 +828,7 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		Sfx.hush(slamAt + 0.1)
 	end
 	local nextArc, arcSound, lastDrip = 0, 0, 0
+	local lastBeat, lastRing = -1, 0
 	local fovDone = false
 	local set = (not farFx) and arcSet() or {}
 	local function axis(s: number): Vector3
@@ -716,6 +843,23 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		local flick = 0.9 + 0.1 * math.sin(ct * 31) * math.sin(ct * 17)
 		local breath = 0.85 + 0.15 * math.sin(ct * 9)
 		local kk = k * after
+		-- the beat: 7 gulps over the build, each closer (0.24 s apart -> 0.08), then a flutter at the peak
+		local bu = math.clamp((ct - 0.1) / 0.88, 0, 1)
+		local phase = 7 * bu ^ 1.5
+		local idx = math.floor(phase)
+		local pulse = (bu > 0 and bu < 1) and (1 - math.min(1, (phase - idx) / 0.35)) ^ 2 or 0
+		if peak > 0 then
+			pulse = math.max(pulse, (0.5 + 0.5 * math.sin(ct * 70)) * 0.7)
+		end
+		pulse *= after * (ct < slamAt and 1 or 0)
+		q.pulse = pulse
+		if idx ~= lastBeat and bu > 0 and bu < 1 then
+			lastBeat = idx
+			if not farFx and particles() and os.clock() - lastRing > 0.1 then
+				lastRing = os.clock()
+				Kit.floorRing(feet, 1.5, 6 + 7 * k, 0.4, HOTCORE, 0.55 + 0.35 * k, 3)
+			end
+		end
 		hl.FillColor = MOLTEN:Lerp(HOTCORE, kk):Lerp(WHITEHOT, 0.6 * peak)
 		hl.FillTransparency = 1 - (0.45 + 0.4 * peak) * kk * flick
 		hl.OutlineTransparency = 1 - 0.8 * kk
@@ -724,19 +868,33 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		alpha(body, kk, breath)
 		alpha(outer, kk, 0.8 + 0.2 * breath)
 		body.TextureSpeed = 2.6 + 5 * kk
-		light.Brightness = 2.2 * kk * flick -- (lights HIM and the ceiling over him: a local warm pool in the dimmed room;
-		light.Range = 6 + 4 * kk -- 4 / 14 washed the whole hall orange and drowned the glow)
-		feetLight.Brightness = 1.8 * kk * breath
-		heat.ImageTransparency = 1 - 0.75 * kk * breath
-		heat.Parent.Parent.Size = Vector3.new(6 + 9 * kk, 0.05, 6 + 9 * kk)
+		light.Brightness = (2.6 + 2.2 * pulse) * kk * flick -- (a warm pool on HIM and the ceiling over him, flaring on each
+		light.Range = 7 + 5 * kk -- gulp as the lamps drop; user pick 2026-12-14 "Bright, and push it more")
+		feetLight.Brightness = (2 + 1.5 * pulse) * kk * breath
+		hg.Brightness = 2 + 3 * kk + 3 * pulse
+		heat.ImageColor3 = DEEP:Lerp(HOTCORE, math.min(1, 0.6 * pulse + 0.5 * peak))
+		heat.ImageTransparency = 1 - math.min(1, (0.75 + 0.25 * pulse) * kk * breath)
+		local hs = 6 + 9 * kk + 2.5 * pulse
+		heat.Parent.Parent.Size = Vector3.new(hs, 0.05, hs)
 		heat.Rotation = ct * 40
 		light.Color = MOLTEN:Lerp(WHITEHOT, 0.4 * peak)
 		local on = particles() and not farFx
-		core.Rate = on and (kk > 0.05 and 40 or 0) or 0
-		core.Size = NumberSequence.new(1 + 5 * kk + 2 * peak)
-		halo.Rate = on and (kk > 0.05 and 18 or 0) or 0
-		halo.Size = NumberSequence.new(1.6 + 6.5 * kk + 1.5 * peak)
+		local lit = on and kk > 0.05
+		local swell = kk + 0.35 * pulse * kk + 0.5 * peak -- (the head breathes with each gulp)
+		core.Rate = lit and 40 or 0
+		core.Size = NumberSequence.new(1.5 + 4 * swell)
+		inner2.Rate = lit and 30 or 0
+		inner2.Size = NumberSequence.new(1.5 + 5 * swell)
+		halo.Rate = lit and 18 or 0
+		halo.Size = NumberSequence.new(2.5 + 11 * swell)
+		star.Rate = lit and 4 + 4 * kk or 0
+		star.Size = NumberSequence.new(4 + 10 * swell)
+		hz.Rate = lit and 16 * kk or 0
 		em.Rate = on and 55 * kk or 0
+		swirlHost.CFrame = CFrame.new(feet + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, ct * (1.6 + 2.4 * k), 0)
+		sw.Rate = on and 70 * kk or 0
+		sd.Rate = on and (12 + 30 * pulse) * kk or 0
+		sg.Rate = on and (20 + 50 * pulse) * kk or 0
 		pull.CFrame = tip.WorldCFrame
 		for _, sp in spirals do
 			local u = (ct - sp.t0) / sp.len
@@ -757,7 +915,7 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 			sp.tr.Transparency = NumberSequence.new(1 - 0.85 * math.min(1, kk * 1.3), 1)
 		end
 		mo.Rate = on and (kk > 0.2 and 80 * kk or 0) or 0
-		li.Rate = on and 34 * kk or 0
+		li.Rate = on and 20 * kk or 0
 		-- pebbles: each lifts when the charge passes its threshold, hangs bobbing and shivering harder to the peak
 		for _, pb in pebbles do
 			if pb.p.Parent and not pb.thrown then
@@ -765,7 +923,8 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 				e = e * e * (3 - 2 * e)
 				local shiver = (0.03 + 0.08 * peak) * e
 				local bob = math.sin(ct * 3 + pb.seed) * 0.12 * e
-				pb.p.CFrame = pb.base * CFrame.new(math.noise(pb.seed, ct * 18) * shiver, pb.h * e + bob, math.noise(pb.seed + 7, ct * 18) * shiver)
+				local inward = (feet - pb.base.Position) * Vector3.new(0.22, 0, 0.22) * e -- (drawn toward him)
+				pb.p.CFrame = (pb.base + inward) * CFrame.new(math.noise(pb.seed, ct * 18) * shiver, pb.h * e + bob, math.noise(pb.seed + 7, ct * 18) * shiver)
 					* CFrame.Angles(pb.spin.X * ct * e, pb.spin.Y * ct * e, pb.spin.Z * ct * e)
 			end
 		end
@@ -808,21 +967,46 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 			end
 		end
 		if kk > 0.08 and now >= nextArc then
-			local rate = (2 + 16 * kk ^ 1.2 + 8 * peak) * math.max(Quality.scale(), 0.4)
+			local rate = (3 + 22 * kk ^ 1.2 + 12 * peak + 10 * pulse) * math.max(Quality.scale(), 0.4)
 			nextArc = now - math.log(1 - rng:NextNumber() * 0.999) / rate
 			for _, z in set do
 				if not z.on then
 					local s1 = rng:NextNumber(0.1, 0.75)
 					local s2 = math.min(1.02, s1 + rng:NextNumber(0.25, 0.55))
 					local r1, r2 = rng:NextUnitVector() * rng:NextNumber(0.2, 0.35), rng:NextUnitVector() * rng:NextNumber(0.25, 0.6)
-					if rng:NextNumber() < 0.2 then -- now and then one leaps off the bit into the air
-						s1, s2 = 0.95, 1.0
-						r2 = rng:NextUnitVector() * rng:NextNumber(1.2, 2.2)
-					end
 					z.ends = function()
 						return axis(s1) + r1, axis(s2) + r2
 					end
-					z.on, z.t0, z.life = true, now, rng:NextNumber(0.07, 0.14)
+					z.w = 1
+					local roll = rng:NextNumber()
+					local life = rng:NextNumber(0.07, 0.14)
+					if roll < 0.15 then -- off the bit into the air
+						s1, s2 = 0.95, 1.0
+						r2 = rng:NextUnitVector() * rng:NextNumber(1.2, 2.2)
+					elseif roll < 0.15 + 0.3 * kk then -- down to the floor round his feet (a hot spot + sparks where it lands)
+						local a = rng:NextNumber(0, math.pi * 2)
+						local r = rng:NextNumber(2.5, 7)
+						local gp = feet + Vector3.new(math.cos(a) * r, 0.1, math.sin(a) * r)
+						local from = rng:NextNumber(0.3, 0.9)
+						z.ends = function()
+							return axis(from), gp
+						end
+						z.w, life = 1.8, rng:NextNumber(0.1, 0.17)
+						Kit.sparks(gp, 3, Vector3.yAxis, 10, 0.9)
+						Kit.flash(gp + Vector3.new(0, 0.5, 0), HOTCORE, 1.2, 7, 0.12)
+					elseif roll < 0.6 then -- to a belt key or a hanging pebble
+						local pb = pebbles[rng:NextInteger(1, math.max(1, #pebbles))]
+						local key = keyBits[rng:NextInteger(1, math.max(1, #keyBits))]
+						local to = (rng:NextNumber() < 0.5 and key) or (pb and pb.p) or key
+						if to then
+							local from = rng:NextNumber(0.2, 0.7)
+							z.ends = function()
+								return axis(from), to.Position
+							end
+							z.w = 1.4
+						end
+					end
+					z.on, z.t0, z.life = true, now, life
 					arcForm(z, now)
 					if now - arcSound > 0.14 then
 						arcSound = now
@@ -840,7 +1024,11 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		for _, z in set do
 			arcOff(z)
 		end
-		em.Enabled, core.Enabled, halo.Enabled, mo.Enabled, li.Enabled = false, false, false, false, false
+		em.Enabled, mo.Enabled, li.Enabled, sw.Enabled, sd.Enabled, sg.Enabled = false, false, false, false, false, false
+		for _, c in head do
+			c.Enabled = false
+		end
+		q.pulse = 0
 		for _, sp in spirals do
 			sp.tr.Enabled = false
 		end

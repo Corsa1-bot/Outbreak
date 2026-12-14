@@ -717,9 +717,9 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		local side = rng:NextNumber() < 0.5 and -1 or 1
 		-- a face a hair OUTSIDE the crate (x / z are inset: z + 0.08 put half the zaps inside the front wall, unseen)
 		if rng:NextNumber() < 0.7 then -- a long face
-			return Vector3.new(rng:NextNumber(-x, x), rng:NextNumber(0.35, 0.95) * top, (deep / 2 + 0.06) * side)
+			return Vector3.new(rng:NextNumber(-x, x), rng:NextNumber(0.3, 0.8) * top, (deep / 2 + 0.06) * side)
 		end
-		return Vector3.new((long / 2 + 0.06) * side, rng:NextNumber(0.35, 0.95) * top, rng:NextNumber(-z, z))
+		return Vector3.new((long / 2 + 0.06) * side, rng:NextNumber(0.3, 0.8) * top, rng:NextNumber(-z, z))
 	end
 	local function zapTarget(from: Vector3): Vector3
 		if rng:NextNumber() < 0.85 then
@@ -735,18 +735,20 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		out = (out.Magnitude > 0.1 and out.Unit or Vector3.xAxis) + Vector3.new(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0.1, 0.7), rng:NextNumber(-0.5, 0.5))
 		return from + out.Unit * rng:NextNumber(1.5, 2.5)
 	end
-	-- 3 pooled bolts on the crate's host part: a jagged core (0.11 wide, the soft beam texture tinted pale gold so only its
-	-- centre reads near white) + a 0.3 amber glow copy at low alpha, 9 short segments with sharp alternating kinks, 1-2
-	-- tiny forks; re-formed every ~35 ms through its 0.08-0.15 s life, thinning out
+	-- 3 pooled bolts on the crate's host part: a white 0.035 hairline inside a solid gold 0.11 core + a soft 0.3 amber
+	-- glow copy at low alpha, 9 short segments with sharp alternating kinks, 1-2 tiny forks; re-formed every ~35 ms
+	-- through its 0.08-0.15 s life, thinning out
 	local ZAP_N, FORK_N = 9, 3
-	local ZAP_CORE, ZAP_GLOW = Color3.fromRGB(255, 208, 118), ZAP_COL -- 255,222,150 read white at Brightness 2
-	local function zapBeam(a0, a1, w, color, alpha, z)
+	local ZAP_HOT, ZAP_CORE, ZAP_GLOW = Color3.fromRGB(255, 246, 222), Color3.fromRGB(255, 190, 80), ZAP_COL
+	local function zapBeam(a0, a1, w, color, alpha, z, soft)
 		local b = Instance.new("Beam")
 		b.Attachment0, b.Attachment1 = a0, a1
 		b.Width0, b.Width1 = w, w
 		b.FaceCamera, b.Segments = true, 1
 		b.LightEmission, b.LightInfluence = 1, 0
-		b.Texture, b.TextureMode = TEX.beam, Enum.TextureMode.Stretch
+		-- solid core strokes (the soft texture's bright band is a third of the width: a 0.11 core drew ~2 px, gone on the
+		-- brass bands); only the glow copy is soft
+		b.Texture, b.TextureMode = soft and TEX.beam or "", Enum.TextureMode.Stretch
 		b.Color = ColorSequence.new(color)
 		b.Transparency = NumberSequence.new(alpha)
 		b.Brightness, b.ZOffset = 2, z
@@ -758,13 +760,14 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 	end
 	local zaps = {}
 	for k = 1, 3 do
-		local z = { atts = {}, core = {}, glow = {}, forks = {}, on = false }
+		local z = { atts = {}, core = {}, hot = {}, glow = {}, forks = {}, on = false }
 		for n = 0, ZAP_N do
 			z.atts[n] = point(part, Vector3.zero)
 		end
 		for n = 1, ZAP_N do
-			z.core[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.11, ZAP_CORE, 0, 0.02)
-			z.glow[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.3, ZAP_GLOW, 0.6, 0)
+			z.hot[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.035, ZAP_HOT, 0, 0.03) -- white only at the very centre
+			z.core[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.11, ZAP_CORE, 0.1, 0.02)
+			z.glow[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.3, ZAP_GLOW, 0.6, 0, true)
 		end
 		for f = 1, 2 do
 			local fk = { atts = {}, beams = {} }
@@ -808,10 +811,11 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		end
 		local flash = rng:NextNumber(0.75, 1.15)
 		for n = 1, ZAP_N do
-			local c, g = z.core[n], z.glow[n]
+			local c, g, h = z.core[n], z.glow[n], z.hot[n]
 			c.Width0, c.Width1 = 0.11 * fade * flash, 0.11 * fade * flash
+			h.Width0, h.Width1 = 0.035 * fade * flash, 0.035 * fade * flash
 			g.Width0, g.Width1 = 0.3 * fade, 0.3 * fade
-			c.Enabled, g.Enabled = true, true
+			c.Enabled, g.Enabled, h.Enabled = true, true, true
 		end
 		for f, fk in z.forks do
 			local on = f <= z.nForks and rng:NextNumber() < 0.8
@@ -831,7 +835,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 	local function zapOff(z)
 		z.on = false
 		for n = 1, ZAP_N do
-			z.core[n].Enabled, z.glow[n].Enabled = false, false
+			z.core[n].Enabled, z.glow[n].Enabled, z.hot[n].Enabled = false, false, false
 		end
 		for _, fk in z.forks do
 			for _, b in fk.beams do

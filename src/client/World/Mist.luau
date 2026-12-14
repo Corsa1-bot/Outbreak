@@ -448,6 +448,7 @@ local function build(D)
 		beam.Attachment0, beam.Attachment1 = a0, a1
 		beam.Texture = TEX.shaft
 		beam.TextureMode = Enum.TextureMode.Stretch
+		beam.TextureSpeed = 0 -- a still cone (the default 1 scrolled the fade down it: a visible loop with a gap)
 		beam.FaceCamera = true
 		beam.Width0, beam.Width1 = 1.2, math.clamp((pos.Y - ground.Y) * 0.55, 4, 11)
 		beam.Color = ColorSequence.new(color)
@@ -550,6 +551,9 @@ function Mist.start()
 					beam.Attachment0, beam.Attachment1 = a0, a1
 					beam.Texture = TEX.shaft
 					beam.TextureMode = Enum.TextureMode.Stretch
+					-- constant light: Beam.TextureSpeed defaults to 1, which scrolled the shaft's fade down it, a loop with a
+					-- gap every second (user 2026-12-14: "needs to be constant at all times ... it looks bad")
+					beam.TextureSpeed = 0
 					beam.FaceCamera = true
 					beam.Width0, beam.Width1 = w[6] * 0.85, w[6] * 1.25
 					beam.Color = ColorSequence.new(MOON)

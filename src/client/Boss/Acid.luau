@@ -252,7 +252,7 @@ function Acid.spit(e)
 	local v0 = (to - from) / T + Vector3.new(0, 4 * lob / T, 0)
 	local speed = v0.Magnitude
 	local mouth = part("AcidMouth", Vector3.one * 0.2, CFrame.lookAt(from, from + v0))
-	local pour = math.min(0.34, T * 0.45) -- how long the mouth keeps gushing (the rope's length in time)
+	local pour = math.min(0.22, T * 0.3) -- how long the mouth keeps gushing (the rope's length in time)
 	-- (user 2026-12-14: "the pieces of vfx dont layer well and look off on rotation side like they arent a body of spit
 	-- instead individual ... have some parts coming off the spit as it flies") the spit is ONE body: a glob of three
 	-- nested spheres (a lit core seen through a translucent bile body inside a rim-lit skin) stretched along its flight
@@ -309,8 +309,10 @@ function Acid.spit(e)
 		local att = Instance.new("Attachment")
 		att.Position = from
 		att.Parent = holder
-		local slow = i == 1 and 1 or 1 - 0.26 * f ^ 1.1 + (math.random() - 0.5) * 0.04
-		local side = Vector3.new((math.random() - 0.5) * 1.2, (math.random() - 0.5) * 0.8, (math.random() - 0.5) * 1.2)
+		-- (followers stay close to the head's path so they thicken ONE rope; 26 % slower flew their own lower arcs and
+		-- read as a comb of parallel claws, 2026-12-14 check)
+		local slow = i == 1 and 1 or 1 - 0.07 * f ^ 1.1 + (math.random() - 0.5) * 0.015
+		local side = Vector3.new((math.random() - 0.5) * 0.4, (math.random() - 0.5) * 0.3, (math.random() - 0.5) * 0.4)
 		parcels[i] = { att = att, d = pour * f, v = v0 * slow + side, r = R * (1 - 0.55 * f), pos = from, landed = false, trails = {} }
 	end
 	-- layers per parcel: { width (x2r), lifetime, colour, alpha }; the head gets all three, the followers body + glow

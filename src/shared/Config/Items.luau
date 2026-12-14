@@ -22,13 +22,15 @@ I.Syringe = {
 		-- desk's glass screen), ECTCart (machine top 4.4), ScrubSink (taps, basin), AutopsyTable (a Sleeper's bed);
 		-- desks with a tape recorder only get the free half.
 		Blackwell = { "^Desk_s", "^FrontDesk", "^InstrTrolley" },
-		-- Last Stop (user 2026-12-14): diner counter / back counter / booth tables / cable-spool table, the shop's coffee
-		-- counter, cooler + gondola shelves, the garage tool chest + compressor, oil drums, flat car hoods (cars outside
-		-- every zone - street, roadside - drop out on their own), the laundry washers + cart, pool deck tables, the
-		-- drive-in picnic table + concession. Not: Gunsmith / Worktop (the station), Shelving (over eye level), tyre
-		-- stacks (the hole), sawhorses, sandbags, boarded windows. The bunker has no flat-topped prop yet.
-		LastStop = { "^DinerCounter", "^Backbar", "^Booth_", "^Spool_", "^Coffee_", "^LootCooler", "^LootGondola", "^CigWall_",
-			"^ToolChest", "^Compressor", "^Drum_", "^CarB_", "^Washer_", "^LaundryCart", "^DeckTable", "^Picnic_", "^Concession_" },
+		-- Last Stop (user 2026-12-14): diner counter / back counter / booth tables / cable-spool table, the shop's
+		-- cigarette counter, the garage tool chest + compressor, oil drums, flat car hoods (cars outside every zone -
+		-- street, roadside - drop out on their own), the laundry washers + cart, pool deck tables, the drive-in picnic
+		-- table + concession. Not: Coffee counter (4.3 up = eye height, and its cups' hull read as a top: a syringe
+		-- floated over them), LootCooler / LootGondola (hull hits inside), Gunsmith / Worktop (the station), Shelving
+		-- (over eye level), tyre stacks (the hole), sawhorses, sandbags, boarded windows. The bunker has no flat-topped
+		-- prop yet, the shop only the cigarette counter (shop counters stand 4.1-4.4, eye height is 4.3).
+		LastStop = { "^DinerCounter", "^Backbar", "^Booth_", "^Spool_", "^CigWall_", "^ToolChest", "^Compressor", "^Drum_",
+			"^CarB_", "^Washer_", "^LaundryCart", "^DeckTable", "^Picnic_", "^Concession_" },
 	},
 }
 
@@ -42,7 +44,7 @@ I.Defib = {
 	EarlyRound = 8, Chance = 0.2,
 	Props = {
 		Blackwell = { "^InstrTrolley", "^FrontDesk", "^Desk_s" },
-		LastStop = { "^DinerCounter", "^Backbar", "^Booth_", "^Coffee_", "^ToolChest", "^Washer_", "^DeckTable", "^Picnic_" },
+		LastStop = { "^DinerCounter", "^Backbar", "^Booth_", "^ToolChest", "^Washer_", "^DeckTable", "^Picnic_" },
 	},
 }
 
@@ -50,10 +52,12 @@ I.Defib = {
 -- standing). Hidden = the map's kit props are drawn by CanQuery-false meshes and collided by invisible boxes (Last
 -- Stop: CarBox, DinerBox...): rays can't see the meshes, so a prop's own hidden meshes are made queryable for the
 -- moment it is tested (restored at once), and the invisible prop boxes count as "something in the way" for every
--- item spot (kill drops too). Last Stop's counters stand 4.1-4.4 (a bigger kit), so its Top reaches 4.4.
+-- item spot (kill drops too). Hidden meshes answer with their collision hull: only list props whose top is one flat
+-- piece (counter, table, hood, washer lid), checked by a capture. Last Stop's first-person eye is 4.3 over the floor:
+-- Top stops at 4.0 there.
 I.Spots = {
 	Blackwell = { Top = { 2, 4.3 } },
-	LastStop = { Top = { 2, 4.4 }, Hidden = true },
+	LastStop = { Top = { 2, 4.0 }, Hidden = true },
 }
 
 I.Drops = {

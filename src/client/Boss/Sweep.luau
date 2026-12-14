@@ -62,7 +62,7 @@ local puff = Kit.emitter({
 	Rotation = NumberRange.new(0, 360),
 }, "2x2")
 
-local function trail(a0: Attachment, a1: Attachment, life: number, color: Color3, alpha: number, emission: number, z: number)
+local function trail(a0: Attachment, a1: Attachment, life: number, color: Color3, alpha: number, emission: number)
 	local t = Instance.new("Trail")
 	t.Attachment0, t.Attachment1 = a0, a1
 	t.Lifetime = life
@@ -77,7 +77,6 @@ local function trail(a0: Attachment, a1: Attachment, life: number, color: Color3
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	t.WidthScale = Kit.seq(0, 1, 1, 0.35)
-	t.ZOffset = z -- (the core drawn over the body, the body over the haze)
 	t.Enabled = false
 	t.Parent = a0.Parent
 	return t
@@ -117,9 +116,9 @@ function Sweep.warn(e)
 	back.Parent = lower
 	local hot = hue:Lerp(Color3.new(1, 1, 1), 0.55)
 	local trails = {
-		trail(tip, mid, 0.12, hot, 0.55, 0.85, 2), -- core: thin and hot at the hand
-		trail(tip, back, 0.24, hue, 0.32, 0.55, 1), -- body: the boss's own tint, wider
-		trail(tip, back, 0.42, Color3.fromRGB(128, 122, 114), 0.22, 0, 0), -- haze: displaced dust, slow to fade
+		trail(tip, mid, 0.12, hot, 0.55, 0.85), -- core: thin and hot at the hand
+		trail(tip, back, 0.24, hue, 0.32, 0.55), -- body: the boss's own tint, wider
+		trail(tip, back, 0.42, Color3.fromRGB(128, 122, 114), 0.22, 0), -- haze: displaced dust, slow to fade
 	}
 	local cleaned = false
 	local function clean()

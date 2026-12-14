@@ -175,7 +175,7 @@ local spectate = new("Frame", {
 fit(spectate)
 W.text({ Text = "YOU DIED!", TextSize = 72, Size = UDim2.fromOffset(900, 80), Parent = spectate })
 local watching = W.text({ Text = "", TextSize = 28, TextColor3 = Theme.Khaki, Position = UDim2.fromOffset(0, 84), Size = UDim2.fromOffset(900, 36), Parent = spectate })
-W.text({
+local backLine = W.text({
 	Text = "YOU'RE BACK NEXT ROUND IF YOUR TEAM SURVIVES   ·   CLICK / ARROWS: NEXT PLAYER",
 	FontFace = Theme.Body,
 	TextSize = 20,
@@ -203,7 +203,14 @@ local function aliveTeammates()
 	return list
 end
 
+-- the "back next round" line only while a teammate stands (not solo, not under the REVIVE hold's box: UI/ReviveOffer)
+local function backLineShown()
+	backLine.Visible = workspace:GetAttribute("ReviveHold") == nil and #aliveTeammates() > 0
+end
+workspace:GetAttributeChangedSignal("ReviveHold"):Connect(backLineShown)
+
 local function nextTarget(step)
+	backLineShown()
 	local list = aliveTeammates()
 	if #list == 0 then
 		target = nil
@@ -395,7 +402,8 @@ local function onCharacter(character)
 		if workspace:GetAttribute("GameState") == "Playing" and not player:GetAttribute("InMenu") then
 			-- a beat on your own body first
 			task.delay(1.5, function()
-				if workspace:GetAttribute("GameState") == "Playing" and hum.Health <= 0 then
+				-- (player.Character: a paid REVIVE can give a new body inside that beat)
+				if workspace:GetAttribute("GameState") == "Playing" and hum.Health <= 0 and player.Character == character then
 					showSpectate()
 				end
 			end)

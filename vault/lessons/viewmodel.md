@@ -17,6 +17,7 @@
 - Hand-speed gate reads the R6 glove pieces (it was blind since #475); the right block fist is tracked too.
 - Several hide reasons for one property = one function of all the flags, never nested save/restore (the pistol's watch dial lost its state after knife -> rifle -> pistol; Viewmodel leftGuis.sync).
 - ...and re-check it on EVERY flag that function reads or that gates nearby input (Loadout refreshShown: InMenu/CamOverride/InResults + Choosing/InSettings/InAdmin): a panel open at the spawn hand-back hid the arms for good.
+- A "did this change?" cache must never hold a value a real state uses: handGripBlend set gripNow = nil (the guns' grip), so leaving the Karambit mid-draw kept its fingers + glove pieces on the pistol (index 0.19 too long, knuckle plates 0.18 off; user 2026-12-14). Blends set a BLENDED sentinel. GloveKit fits pieces to the host size ONCE: dress gloves on the rest hand (Viewmodel withRestHand), never under a melee grip.
 
 ## Teammate poses (FX/Others)
 - Operator arms ~2.2 studs (upper 1.06, fore 1.04, hand 0.17), legs 2.48: solve angles against the real C0/C1 chain (FK + search in a Client execute_luau) for a grip point and barrel line; never guess.

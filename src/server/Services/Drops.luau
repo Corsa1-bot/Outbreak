@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config.Drops)
 local BossConfig = require(ReplicatedStorage.Shared.Config.Boss)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
+local Daily = require(script.Parent.Daily)
 local Upgrades = require(script.Parent.Upgrades)
 local Windows = require(script.Parent.Windows)
 local Unlocks = require(script.Parent.Unlocks)
@@ -251,6 +252,7 @@ local function pickUp(player: Player, model: Model, d)
 	if d.kind == "Boost" then
 		local effect, value = boostEffect(d.id, d.rarity)
 		Upgrades.addBoost(player, effect)
+		Daily.add(player, "Boost", 1)
 		Remotes.get("DropPicked"):FireClient(player, {
 			kind = "Boost", id = d.id, name = "PERMANENT BOOST", desc = Config.Boosts[d.id].Text:format(value),
 			rarity = d.rarity, rarityRank = rank, by = player,
@@ -258,6 +260,7 @@ local function pickUp(player: Player, model: Model, d)
 	else
 		local p = Config.PowerUps[d.id]
 		powerUp(d.id)
+		Daily.add(player, "PowerUp", 1, { id = d.id })
 		Remotes.get("DropPicked"):FireAllClients({
 			kind = "PowerUp", id = d.id, name = p.Name, desc = p.Text, rarity = d.rarity, rarityRank = rank,
 			duration = p.Duration, by = player,

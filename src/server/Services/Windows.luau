@@ -8,6 +8,7 @@ local Points = require(ReplicatedStorage.Shared.Config.Points)
 local Config = require(ReplicatedStorage.Shared.Config.Windows)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
+local Daily = require(script.Parent.Daily)
 local Upgrades = require(script.Parent.Upgrades)
 local DevPrompt = require(script.Parent.DevPrompt)
 
@@ -68,6 +69,7 @@ local function repair(player, w)
 	showPlank(w.planks[w.count], true)
 	refresh(w)
 	plankSound(w, w.planks[w.count], true)
+	Daily.add(player, "Repair", 1)
 	local earned = repaired[player] or 0
 	if earned < Points.RepairCap then
 		local points = math.floor(Points.Repair * Upgrades.stat(player, "RepairPointsMult"))

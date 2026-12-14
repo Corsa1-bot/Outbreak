@@ -9,6 +9,7 @@ local Windows = require(script.Parent.Windows)
 local WindowConfig = require(game:GetService("ReplicatedStorage").Shared.Config.Windows)
 local DevPrompt = require(script.Parent.DevPrompt)
 local Survivors = require(script.Parent.Survivors)
+local Daily = require(script.Parent.Daily)
 local PowerBox = require(script.Parent.Parent.Build.PowerBox)
 
 local rng = Random.new()
@@ -163,6 +164,7 @@ local function open(buyable: BasePart, prompt: ProximityPrompt)
 	prompt.Enabled = false
 	local kind = prompt:GetAttribute("Kind")
 	if kind == "Power" then
+		Daily.team("Power", Survivors.list())
 		flipLever(function()
 			workspace:SetAttribute("Power", true)
 		end)
@@ -214,6 +216,10 @@ local function buy(player, buyable: BasePart, prompt: ProximityPrompt)
 		return
 	end
 	player:SetAttribute("Points", points - cost)
+	if prompt:GetAttribute("Kind") ~= "Power" then
+		Daily.add(player, "Open", 1)
+	end
+	Daily.spend(player, cost)
 	open(buyable, prompt)
 end
 

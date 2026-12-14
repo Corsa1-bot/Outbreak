@@ -143,6 +143,7 @@ local function onAsk(player, action, gun, slot, id)
 		player:SetAttribute("Points", points - item.Cost)
 		own(player, gun, id)
 		Daily.add(player, "Gunsmith", 1)
+		Daily.spend(player, item.Cost)
 		owned = true
 	end
 	if not owned then

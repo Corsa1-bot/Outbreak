@@ -7,6 +7,7 @@ local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
 local SpotsByMap = { Blackwell = require(ReplicatedStorage.Shared.Config.WallBuysBlackwell) }
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Survivors = require(script.Parent.Survivors)
+local Daily = require(script.Parent.Daily)
 local Combat = require(script.Parent.Combat)
 local DevPrompt = require(script.Parent.DevPrompt)
 
@@ -38,6 +39,8 @@ local function buy(player, prompt)
 		return
 	end
 	player:SetAttribute("Points", points - cost)
+	Daily.add(player, "WallBuy", 1)
+	Daily.spend(player, cost)
 	if owned then
 		Combat.fill(player, name)
 	else

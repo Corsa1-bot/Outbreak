@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 
 local Survivors = require(script.Parent.Survivors)
 local DevPrompt = require(script.Parent.DevPrompt)
+local Daily = require(script.Parent.Daily)
 
 local Jukebox = {}
 
@@ -117,6 +118,7 @@ function Jukebox.start()
 			return
 		end
 		player:SetAttribute("Points", points - COST)
+		Daily.spend(player, COST)
 		local pick
 		repeat
 			pick = TRACKS[math.random(#TRACKS)]

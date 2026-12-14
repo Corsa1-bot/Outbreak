@@ -120,9 +120,18 @@ local function castVisible(origin: Vector3, dir: Vector3, solidOnly: boolean?): 
 	return nil
 end
 
--- the surface under a point (props and floors), or the point
+-- the surface under a point (props and floors), or the point. No visible part under it (the prop it lay on was taken
+-- out of the place, and a room's floor mesh can be CanQuery off): the floor's invisible collider, so it never hangs in
+-- the air (user 2026-12-14: Patient File 4 floated 3.7 over the records room floor, its desk gone)
 local function surfaceAt(pos: Vector3): Vector3
 	local hit = castVisible(pos + Vector3.new(0, 2, 0), Vector3.new(0, -12, 0))
+	if not hit then
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Include
+		rp.FilterDescendantsInstances = { level.Structure }
+		rp.RespectCanCollide = true
+		hit = workspace:Raycast(pos + Vector3.new(0, 2, 0), Vector3.new(0, -40, 0), rp)
+	end
 	return hit and hit.Position or pos
 end
 

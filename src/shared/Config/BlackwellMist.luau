@@ -278,8 +278,6 @@ M.Spawns = {
 	Vector3.new(55.5, -0.25, 93),
 	Vector3.new(-51.5, -0.25, -41),
 	Vector3.new(-46.5, -0.25, -41),
-	Vector3.new(50, -0.25, -86),
-	Vector3.new(123.8, -0.25, -84.5),
 }
 M.Ground = {
 	Vector3.new(49.6, -0.25, -81.33),

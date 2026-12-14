@@ -48,7 +48,9 @@ dump_path = os.path.join(HERE, 'atmos_place.json')
 if os.path.exists(dump_path):
     dump = json.load(open(dump_path))
     lamps = [(l['name'], l['pos'], l.get('color', '#ffd9a0'), l.get('power', True)) for l in dump['lamps']]
-    spawns = [tuple(s) for s in dump['spawns']]
+    # window spawns only: the garden's own ground spawns stand in a walkable corner (a spawn bank there washed the
+    # gazebo out grey in Play 2026-12-14); the court has its ground mist already
+    spawns = [tuple(s) for s in dump['spawns'] if not in_garden(s[0], s[2])]
     src = 'place dump'
 else:
     pts = [(81.16, -54.27), (94.84, -73.73), (42, -43), (134, -43), (134, -69.5), (-30, -60), (30, -60)]

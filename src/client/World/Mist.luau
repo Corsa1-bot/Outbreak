@@ -195,16 +195,16 @@ local GROUND_PUFF = flip(Fx.emitter({
 local MOTES = Fx.emitter({
 	Texture = "rbxasset://textures/particles/sparkles_main.dds",
 	Color = ColorSequence.new(Color3.fromRGB(214, 206, 188)),
-	Size = NumberSequence.new(0.07),
-	Transparency = seq(0, 1, 0.3, 0.5, 0.7, 0.5, 1, 1),
+	Size = NumberSequence.new(0.09),
+	Transparency = seq(0, 1, 0.3, 0.4, 0.7, 0.4, 1, 1),
 	Lifetime = NumberRange.new(6, 10),
-	Rate = 16,
+	Rate = 28, -- (16 at 0.07 read as one speck a view in the stair hall: Play 2026-12-14)
 	Speed = NumberRange.new(0.05, 0.2),
 	SpreadAngle = Vector2.new(180, 180),
 	Acceleration = Vector3.new(0.02, 0.015, 0.01),
 	RotSpeed = NumberRange.new(-20, 20),
-	LightEmission = 0.3,
-	LightInfluence = 0.7,
+	LightEmission = 0.45,
+	LightInfluence = 0.55,
 	Shape = Enum.ParticleEmitterShape.Box,
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
 })
@@ -212,7 +212,7 @@ local MOTES = Fx.emitter({
 -- cold floor haze for big indoor rooms (Sub-Level B): the ground sheet, darker and thinner
 local FLOOR_SHEET = GROUND_SHEET:Clone()
 FLOOR_SHEET.Color = ColorSequence.new(Color3.fromRGB(70, 78, 84))
-FLOOR_SHEET.Transparency = seq(0, 1, 0.3, 0.8, 0.7, 0.82, 1, 1)
+FLOOR_SHEET.Transparency = seq(0, 1, 0.3, 0.72, 0.7, 0.75, 1, 1)
 FLOOR_SHEET.Size = sized(11, 3)
 FLOOR_SHEET.Acceleration = Vector3.new(0.02, 0, 0.01)
 

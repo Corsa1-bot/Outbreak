@@ -126,3 +126,24 @@ Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.
   slices), far ground strips under it; check every joint from 2 sides for mist-sort seams.
 - Sound bed: per-map loops + sparse one-shots table (Ambience), indoor/outdoor cross-fade on Look.inside, EQ muffle
   for sounds from inside the building; envelope-check every take (dawn-sound-pick).
+
+## Rarity reveals on a prop (worked example: the mystery box, World/BoxFX + World/BoxThemes)
+- The prop keeps ONE identity layer that is always on and readable from across the map (the box: a 90-stud beam =
+  core / body / halo / slow energy flow, LightInfluence 0, a ~5 s breathing pulse, motes rising in it) + a near layer
+  culled by distance (floor pool of flat soft blobs, embers, seam light, a quiet loop with on/off hysteresis 24 / 30).
+  The Particles setting turns the ambient emitters off, never the identity beam.
+- Use = anticipation (lid rattle 0.22 s) -> kick (back-out ease past the stop + light burst, dust, sparks, motes up the
+  beam) -> build (k = w^1.6 drives light, seams, embers, motes, beam, lamp tint; every swap = a light dip + flicker) ->
+  a tier's charged pause (light drawn in, converge motes off a sphere surface Inward, lamps dim, riser, tremble) timed
+  to end exactly on the server's roll time -> the tier's climax -> linger (Highlight Occluded in Fx.highlights, motes,
+  circling trails, beam held in the hue until taken).
+- Tiers = data rows on one base (BoxThemes): col, pause, flash / erupt / hold, light, burst counts, ribbons / climb /
+  orbit, ring / air / dust / sparks / chunks, shake { me, near, reach }, fov, grade, room { dim, surge, tint, keep },
+  glow, the gun's own move (spin / lift), sounds + a charge riser. Burst templates built once per tier.
+- Shake is per player (the buyer heavy, others light within reach); everything else is seen by everyone near.
+- Room beats reuse Boss/Room (grab within ~26 studs only while open + near, ref-counted release) and Boss/Kit
+  (flash, floorRing, airRing, sparks, chunks, fov, grade, timeline): no new light beyond the prop's own + one flash.
+- Test: `DevBench = "Box:<Gun>"` (+ TestLock; Solo match, god, frozen, in front of the live box) or Server
+  `workspace:SetAttribute("DevBoxRoll", "<GunKey>" | "Crow")` = the real roll path with a forced result (result in
+  DevBoxResult). Captures: the reveal lands RollTime (4.2 s) after the roll; capture each tier at +0.15 s from the
+  same camera (review V9 / V35).

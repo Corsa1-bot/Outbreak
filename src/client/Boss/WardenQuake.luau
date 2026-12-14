@@ -339,7 +339,7 @@ local function drawLine(L, rs, fill: number, width: number, lane: number, glow: 
 		if not piece then
 			local s = take("QuakeLane", Vector3.new(1, 0.04, 1), SCAR)
 			local g = Kit.part("QuakeGlow", Vector3.new(1, 0.05, 1), CFrame.new())
-			local _, frame = glowBed(g, MOLTEN, 2.2)
+			local _, frame = glowBed(g, MOLTEN, 3.5)
 			local m = take("QuakeSeam", Vector3.new(0.22, 0.05, 1), MOLTEN, Enum.Material.Neon)
 			piece = { lane = s, glow = g, frame = frame, seam = m }
 			L.pieces[n] = piece
@@ -353,10 +353,10 @@ local function drawLine(L, rs, fill: number, width: number, lane: number, glow: 
 			local b = r.a + dir.Unit * shown
 			Kit.segment(piece.glow, r.a, b, width * 0.9, 0.06)
 			piece.frame.BackgroundTransparency = 1 - glow
-			piece.frame.BackgroundColor3 = hot and WHITEHOT:Lerp(MOLTEN, 0.4) or MOLTEN
+			piece.frame.BackgroundColor3 = hot and HOTCORE or MOLTEN
 			Kit.segment(piece.seam, r.a, b, seamW, 0.08)
 			piece.seam.Transparency = 1 - seamA
-			piece.seam.Color = hot and WHITEHOT or MOLTEN
+			piece.seam.Color = hot and HOTCORE or MOLTEN
 		else
 			piece.glow.CFrame = CFrame.new(0, -500, 0)
 			piece.seam.Transparency = 1
@@ -554,13 +554,13 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	butt.Name = "QuakeButt"
 	butt.Position = grip.Position - (tip.Position - grip.Position) * 0.55
 	butt.Parent = club
-	local function beam(w0, w1, color, alpha, tex, z, speed, len)
+	local function beam(w0, w1, color, alpha, tex, z, speed, len, bright)
 		local b = own(Instance.new("Beam"))
 		b.Attachment0, b.Attachment1 = butt, tip
 		b.FaceCamera, b.Segments = true, 10
 		b.Width0, b.Width1 = w0, w1
 		b.Color = color
-		b.LightEmission, b.LightInfluence, b.Brightness = 1, 0, 2
+		b.LightEmission, b.LightInfluence, b.Brightness = 1, 0, bright
 		b.Texture = tex
 		b.TextureMode = len and Enum.TextureMode.Wrap or Enum.TextureMode.Stretch
 		b.TextureLength = len or 1
@@ -572,9 +572,9 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		return b
 	end
 	-- glow layers inside out (alpha keys fade both ends: the pommel faint, the bit brightest)
-	local inner = beam(0.7, 1.3, cseq(0, MOLTEN, 0.6, HOTCORE, 1, WHITEHOT), 0.15, SOFT, 0.05)
-	local body = beam(1.1, 1.9, cseq(0, DEEP, 1, MOLTEN), 0.35, TEX.energy, 0.02, 2.6, 1.6)
-	local outer = beam(2.2, 3.6, cseq(0, DEEP, 1, MOLTEN), 0.72, SOFT, 0)
+	local inner = beam(0.9, 1.7, cseq(0, MOLTEN, 0.6, HOTCORE, 1, WHITEHOT), 0.1, SOFT, 0.05, nil, nil, 4)
+	local body = beam(1.4, 2.4, cseq(0, DEEP, 1, MOLTEN), 0.3, TEX.energy, 0.02, 2.6, 1.6, 3)
+	local outer = beam(3.0, 5.2, cseq(0, DEEP, 1, MOLTEN), 0.6, SOFT, 0, nil, nil, 2.5)
 	local function alpha(b, k: number, breath: number)
 		local a = 1 - (1 - b:GetAttribute("A")) * k * breath
 		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, math.min(1, a + 0.25)),
@@ -632,12 +632,12 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	Room.drive(q.lamps, function(s)
 		local u = os.clock() - t0 + lag
 		local k, peak = q.k, q.peak
-		local level = 1 - 0.5 * k
+		local level = 1 - 0.72 * k -- (the room sinks so the club is the brightest thing in it)
 		local n = math.noise(s.seed, u * (3 + 24 * k))
 		if n > 0.32 - 0.42 * k then -- (a dip: rare and short early, a strobe by the peak)
-			level *= 0.25 + 0.4 * (1 - k)
+			level *= 0.2 + 0.4 * (1 - k)
 		end
-		level *= 1 - 0.85 * peak
+		level *= 1 - 0.9 * peak
 		s.light.Brightness = s.base * level
 		s.light.Color = s.color:Lerp(DEEP, 0.82 * k)
 	end)
@@ -664,20 +664,21 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		local flick = 0.9 + 0.1 * math.sin(ct * 31) * math.sin(ct * 17)
 		local breath = 0.85 + 0.15 * math.sin(ct * 9)
 		local kk = k * after
-		hl.FillTransparency = 1 - (0.3 + 0.35 * peak) * kk * flick
+		hl.FillColor = MOLTEN:Lerp(HOTCORE, kk):Lerp(WHITEHOT, 0.6 * peak)
+		hl.FillTransparency = 1 - (0.45 + 0.4 * peak) * kk * flick
 		hl.OutlineTransparency = 1 - 0.8 * kk
 		alpha(inner, kk * flick, 1)
 		alpha(body, kk, breath)
 		alpha(outer, kk, 0.8 + 0.2 * breath)
 		body.TextureSpeed = 2.6 + 5 * kk
-		light.Brightness = 3 * kk * flick
-		light.Range = 8 + 9 * kk
+		light.Brightness = 2.6 * kk * flick
+		light.Range = 8 + 6 * kk
 		light.Color = MOLTEN:Lerp(WHITEHOT, 0.4 * peak)
 		local on = particles() and not farFx
 		core.Rate = on and (kk > 0.05 and 40 or 0) or 0
-		core.Size = NumberSequence.new(0.5 + 2.2 * kk + 0.8 * peak)
+		core.Size = NumberSequence.new(0.6 + 3 * kk + 1.2 * peak)
 		halo.Rate = on and (kk > 0.05 and 18 or 0) or 0
-		halo.Size = NumberSequence.new(1.2 + 4.2 * kk)
+		halo.Size = NumberSequence.new(1.6 + 6.5 * kk)
 		em.Rate = on and 55 * kk or 0
 		pull.CFrame = tip.WorldCFrame
 		mo.Rate = on and (kk > 0.2 and 80 * kk or 0) or 0

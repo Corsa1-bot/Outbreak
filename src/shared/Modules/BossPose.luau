@@ -432,7 +432,8 @@ local RECALL = {
 -- KEY QUAKE (QUAKE_SLAM = Config Warden.Quake.WindUp; reworked 2026-12-14, user: "too slow"): ONE explosive beat. He
 -- snaps the club across his body and drops into a crouch (0.16, the anticipation dip), drives up out of it with the club
 -- swinging overhead while his spine and head lag (0.5), overshoots: laid back past vertical, arched under its weight, on
--- the back foot (0.78), settles a hair with the knees loading and the head snapping onto you (0.98, the charge peak),
+-- the back foot (0.78), pumps it back up over his head (the glowing bit in view from the front) with the knees
+-- loading and the head snapping onto you (0.98, the charge peak),
 -- then drives it down accelerating INTO the floor (1.2: the tip in the floor, the cracks start there), compresses past
 -- it (1.3), stays down in it, breathing (1.75), and straightens. Raise to impact ~1.0 s (was 1.95 of a 2.4 wind-up).
 local QUAKE_SLAM = 1.2
@@ -451,9 +452,9 @@ local QUAKE = {
 	{ 0.5, stance(warden({ Waist = { 2, -4, 0 }, Neck = { 16, 4, 0 }, Root = { 0, -2, 0, 0, 0.05, 0.05 } },
 		{ Club = { 92, 0, -180, 0.3, 7.4, -1.6 }, ClubW = 1, IKL = 1 }), { 6, -10, 0, 8 }, { 6, -10, 0, 8 }) },
 	{ 0.78, stance(warden({ Waist = { 21, 0, 0 }, Neck = { 2, 0, 0 }, Root = { 0, 0, 0, 0, -0.1, 0.45 } },
-		{ Club = { 160, 0, -180, 0.2, 9.4, 0.9 }, ClubW = 1, IKL = 1 }), { 22, -22, 6, 9 }, { 2, -8, 2, 9 }), easeOut },
+		{ Club = { 142, 0, -180, 0.2, 9.5, 0.7 }, ClubW = 1, IKL = 1 }), { 22, -22, 6, 9 }, { 2, -8, 2, 9 }), easeOut },
 	{ 0.98, stance(warden({ Waist = { 15, 0, 0 }, Neck = { 14, 0, 0 }, Root = { 0, 0, 0, 0, -0.35, 0.3 } },
-		{ Club = { 146, 0, -180, 0.2, 9.6, 0.3 }, ClubW = 1, IKL = 1 }), { 24, -32, 8, 9 }, { 12, -28, 8, 9 }) },
+		{ Club = { 108, 0, -180, 0.3, 9.9, -0.3 }, ClubW = 1, IKL = 1 }), { 24, -32, 8, 9 }, { 12, -28, 8, 9 }) },
 	{ QUAKE_SLAM, stance(warden({ Waist = { -56, 0, 0 }, Neck = { 34, 0, 0 }, Root = { 0, 0, 0, 0, -2.1, -0.6 } },
 		{ Club = { -64, 0, -180, 0.0, -4.1, -6.0 }, ClubW = 1, IKL = 1 }), { 44, -100, 32, 9 }, { 62, -100, 28, 9 }), easeIn },
 	{ 1.3, stance(warden({ Waist = { -62, 0, 0 }, Neck = { 40, 0, 0 }, Root = { 0, 0, 0, 0, -2.42, -0.65 } },

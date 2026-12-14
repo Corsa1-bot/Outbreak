@@ -78,6 +78,30 @@ local function zoneAt(pos: Vector3): number?
 end
 Kinds.zoneAt = zoneAt
 
+-- pos lies in a zone the players have not opened (its Structure Bounds box, smallest wins): never a place for a zombie
+-- (user 2026-12-14, live Blackwell: "the last one spawned in a room that wasnt unlocked yet"). Services/Zombies' guard,
+-- Brain's pounce landing, Revive's push and boss summons check it.
+-- A zone reached only through another (spawn attr Via: Sub-Level B through the morgue, whose seal can open on a boss kill
+-- with the morgue still shut) counts as shut until that one is open too.
+local via = nil
+function Kinds.lockedAt(pos: Vector3): boolean
+	local zone = zoneAt(pos)
+	if zone == nil then
+		return false
+	end
+	if not via then
+		via = {}
+		local l = level()
+		for _, s in l and l:FindFirstChild("Spawns") and l.Spawns:GetChildren() or {} do
+			local z, v = s:GetAttribute("Zone"), s:GetAttribute("Via")
+			if z and v then
+				via[z] = v
+			end
+		end
+	end
+	return not Unlocks.isOpen(zone) or via[zone] ~= nil and not Unlocks.isOpen(via[zone])
+end
+
 local function players(): { BasePart }
 	local list = {}
 	for _, p in Survivors.list() do
@@ -690,7 +714,7 @@ function Kinds.start()
 	-- the map can be swapped (Studio rebuild): bed + zone caches go stale
 	workspace.ChildAdded:Connect(function(c)
 		if c.Name == "Map" then
-			beds, zoneBoxes = nil, nil
+			beds, zoneBoxes, via = nil, nil, nil
 		end
 	end)
 end

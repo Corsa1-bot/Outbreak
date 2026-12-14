@@ -111,6 +111,19 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 5. A capture shows a surface you can't name (render-only shells don't answer Studio raycasts): cast the pixel's ray in
    Blender with tools/review/ray_px.py on the map's .blend; a corner that looks notched: tools/review/corner_trace.py.
 
+## Safe spots + zombie pockets (offline, one scan per map: review feel F23)
+Use for "zombies can't hit me here", "they get stuck here", any perch / filler / reach change. No Play walk.
+1. Edit (or a Play Server under your TestLock to see runtime pieces: gunsmith bench caps, Zombie/RowFill fillers,
+   Zombie/PerchCaps): put `tools/review/safe_spots.luau` in a ModuleScript under workspace.CurrentCamera (Edit: local,
+   not replicated) once per Studio, then `_G.safeCfg = { paths = true }` + `require(m:Clone())`; poll `_G.safeDone`, read
+   `_G.safeOut`. Read-only: map parts are cloned into a WorldModel (CanQuery on: Blackwell props are CanQuery-false).
+   Last Stop ~20 s, Blackwell longer; `box = { lo, hi }` scans one room. Edits to the module: patch `m.Source` in place.
+2. Lines: `rule old/new: unhittable player nodes` (before/after numbers), `SAFE TOP|POCKET n= at rise= on <part> | via
+   <climb chain>` (cap the stepping stone in the chain: PerchCaps.LIST), `STUCK n= by <models>` (a slot neither Mover
+   agent paths out of: a zombie-only filler, RowFill.SEATS or a box). 2-9 node POCKETs on open terrain with a zombie
+   node 4.2-4.6 away are grid artifacts. `keep = true` leaves `_G.safeState` (cols, pSeen, zSeen, par, wm) to query.
+3. The jump is CFG.jump 6.2 (a real wall-side hop + edge catch): confirm a surprising climb once with perch_jump.luau.
+
 ## Zombie ways in + pathing (entry map, entry bench)
 Use for any spawn / entry / Mover / map-collision change that moves where zombies come from or how they walk.
 1. Map: paste `tools/review/entry_map.luau` (Edit, Server), pull with `python tools/studio/pull_return.py "-- ENTRYMAP" <dump>`,

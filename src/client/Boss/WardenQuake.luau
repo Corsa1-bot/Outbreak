@@ -451,7 +451,7 @@ end
 
 -- one telegraph line drawn as pieces over its runs: dark lane, glow bed and the molten seam, filled out to `fill` studs
 local function heatCol(h: number): Color3
-	return MOLTEN:Lerp(HOTCORE, math.min(1, h * 1.4)):Lerp(WHITEHOT, math.max(0, h - 0.7) * 1.2)
+	return MOLTEN:Lerp(HOTCORE, 0.55 * h) -- (hotter = brighter + wider, not yellower: HOTCORE+ Neon / bright beds read lime)
 end
 local function drawLine(L, rs, fill: number, width: number, lane: number, glow: number, seamA: number, seamW: number, heat: number)
 	for n, r in rs do
@@ -1129,7 +1129,7 @@ local function crack(origin: Vector3, d: Vector3, length: number, speed: number,
 	local fxOn = near and particles()
 	local host = Kit.host(CFrame.new(origin), nil, Vector3.new(0.5, 0.5, 0.5))
 	local light = Instance.new("PointLight")
-	light.Color, light.Brightness, light.Range, light.Shadows = MOLTEN, 0.05, 13, false
+	light.Color, light.Brightness, light.Range, light.Shadows = MOLTEN, 0.05, 15, false
 	light.Parent = host
 	wake(light)
 	local snd = i == 2 and Kit.sound("GroundCrack", host, 140, 14) or nil
@@ -1139,7 +1139,7 @@ local function crack(origin: Vector3, d: Vector3, length: number, speed: number,
 	for n, r in rs do
 		local lip = take("QuakeLip", Vector3.new(1, 0.04, 1), SCAR)
 		local g = Kit.part("QuakeBed", Vector3.new(1, 0.05, 1), CFrame.new())
-		local _, frame = glowBed(g, MOLTEN, 2.6)
+		local _, frame = glowBed(g, MOLTEN, 3.4)
 		beds[n] = { r = r, lip = lip, glow = g, frame = frame }
 		lip.CFrame = CFrame.new(0, -500, 0)
 		g.CFrame = CFrame.new(0, -500, 0)
@@ -1176,7 +1176,7 @@ local function crack(origin: Vector3, d: Vector3, length: number, speed: number,
 		local at = along(s)
 		host.CFrame = CFrame.new(at + Vector3.new(0, 0.7, 0))
 		-- the front light rides it, ramping in as the slam flash dies
-		light.Brightness = t < time and 2.6 * math.min(1, t / 0.15) * (0.85 + 0.15 * math.sin(t * 40)) or math.max(0, 2.6 * (1 - (t - time) / 0.4))
+		light.Brightness = t < time and 3.2 * math.min(1, t / 0.15) * (0.85 + 0.15 * math.sin(t * 40)) or math.max(0, 3.2 * (1 - (t - time) / 0.4))
 		-- beds fill out to the front, then cool
 		local cool = math.clamp((t - time * 0.6) / 2.2, 0, 1)
 		for _, b in beds do
@@ -1186,10 +1186,10 @@ local function crack(origin: Vector3, d: Vector3, length: number, speed: number,
 				local dir = (r.b - r.a)
 				local e = r.a + dir.Unit * (shown / r.len * dir.Magnitude)
 				Kit.segment(b.lip, r.a, e, 1.5, 0.04)
-				Kit.segment(b.glow, r.a, e, 2.2, 0.06)
+				Kit.segment(b.glow, r.a, e, 3.2, 0.06) -- (2.2 read as a thin line at 20 studs)
 				b.lip.Transparency = 0.3 + 0.7 * math.clamp((t - time - 1.6) / 1.2, 0, 1)
 				b.frame.BackgroundColor3 = MOLTEN:Lerp(EMBERRED, cool)
-				b.frame.BackgroundTransparency = 1 - (0.75 * (1 - cool) + 0.0)
+				b.frame.BackgroundTransparency = 1 - 0.88 * (1 - cool)
 			end
 		end
 		local open = math.max(s, 0.5)

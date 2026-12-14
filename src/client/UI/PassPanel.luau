@@ -314,7 +314,7 @@ end
 
 -- ── GET PREMIUM + what it is worth
 -- the hero button (user 2026-12-14: "isnt screaming BUY ME ... jazz it up a bit with how we've been doing it"): the
--- shop's gold slanted button (UI/Slant) on a darker gold bevel, crown + GET PREMIUM + the price in its own dark chip, a
+-- shop's gold slanted button (UI/Slant) on a darker gold bevel, GET PREMIUM + the price in deep red on the gold, a
 -- light sweep every ~3 s (and on hover), a slow gold glow pulse behind it, a red UNLOCK N REWARDS tag that hops; hover
 -- lifts + brightens, press squashes. Owned: a calm PREMIUM OWNED badge instead, nothing moving. All of it idles while
 -- the menu is closed (one pulse tween paused, the sweep / hop loop skips).
@@ -347,24 +347,16 @@ premium:FindFirstChild("Face").ZIndex = 5
 premC.ZIndex = 6
 local btnScale = premium:FindFirstChildWhichIsA("UIScale")
 new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = premC })
--- a crown: a band, three points (diamonds) and a jewel
-do
-	local c = new("Frame", { LayoutOrder = 1, Size = UDim2.fromOffset(24, 22), BackgroundTransparency = 1, ZIndex = 7, Parent = premC })
-	frame({ Position = UDim2.fromScale(0.08, 0.6), Size = UDim2.fromScale(0.84, 0.32), BackgroundColor3 = Theme.Ink, ZIndex = 7, Parent = c })
-	for _, pt in { { 0.16, 0.5, 0.36 }, { 0.5, 0.36, 0.44 }, { 0.84, 0.5, 0.36 } } do
-		frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(pt[1], pt[2]), Size = UDim2.fromScale(pt[3], pt[3] * 1.1), Rotation = 45, BackgroundColor3 = Theme.Ink, ZIndex = 7, Parent = c })
-	end
-	frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.76), Size = UDim2.fromOffset(4, 4), BackgroundColor3 = Kit.GOLD, ZIndex = 8, Parent = c })
-end
 local premiumLabel = txt({ LayoutOrder = 2, Text = "GET PREMIUM", TextSize = 26, TextColor3 = Theme.Ink, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, BTN_SIZE.Y), ZIndex = 7, Parent = premC })
--- the price in its own darker chip
-local chip = new("Frame", { LayoutOrder = 3, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 28), BackgroundColor3 = Color3.fromRGB(70, 38, 6), BackgroundTransparency = 0.05, BorderSizePixel = 0, ZIndex = 7, Parent = premC })
-new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 9), Parent = chip })
-new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = chip })
-Icons.robux(16, Kit.GOLD, { LayoutOrder = 1, ZIndex = 8, Parent = chip })
-txt({ LayoutOrder = 2, Text = tostring(Pass.Premium.Robux), TextSize = 21, TextColor3 = Kit.GOLD, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 28), ZIndex = 8, Parent = chip })
+-- the price straight on the gold, 1.3x the label, deep red (user 2026-12-14: "remove the little icon ... and the black box
+-- behind the robux price and make the robux symbol + price larger in different colour"); the glyph as tall as the digits
+local PRICE_RED = Color3.fromRGB(150, 16, 14)
+local price = new("Frame", { LayoutOrder = 3, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, BTN_SIZE.Y), BackgroundTransparency = 1, ZIndex = 7, Parent = premC })
+new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = price })
+Icons.robux(26, PRICE_RED, { LayoutOrder = 1, ZIndex = 8, Parent = price })
+txt({ LayoutOrder = 2, Text = tostring(Pass.Premium.Robux), TextSize = 34, TextColor3 = PRICE_RED, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, BTN_SIZE.Y), ZIndex = 8, Parent = price })
 -- the red tag on its corner (as UP TO 29% OFF / NEW MELEE)
-local tag = frame({ Name = "Tag", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromOffset(BTN_POS.X + BTN_SIZE.X + 6, BTN_POS.Y + 1), Size = UDim2.fromOffset(138, 22), Rotation = 4, BackgroundColor3 = Theme.Alert, ZIndex = 9, Parent = box })
+local tag = frame({ Name = "Tag", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromOffset(BTN_POS.X + BTN_SIZE.X - 2, BTN_POS.Y - 6), Size = UDim2.fromOffset(138, 22), Rotation = 4, BackgroundColor3 = Theme.Alert, ZIndex = 9, Parent = box })
 local tagText = txt({ TextSize = 15, Size = UDim2.fromScale(1, 1), ZIndex = 9, Parent = tag })
 local tagScale = new("UIScale", { Parent = tag })
 -- the owned badge (calm: no animation)

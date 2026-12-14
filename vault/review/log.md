@@ -133,3 +133,4 @@
 - 2026-12-13 user: Warden "i dont like it and it doesnt work well" -> Alarm waves + Unchained speed-up gone; chain hook (P2) + key-club shockwave (P3); overhead poses went through 14-stud ceilings -> Roof compression (review/anim.md E33), jump judged with lag grace (review/vfx.md V32).
 - 2026-12-13 user: "why did you redesign the warden? the old design was so nice (the coat mainly)" -> no coat tear-off ever; coat on in every phase (lessons zombies.md, review/anim.md E34).
 - 2026-12-13 user: the Key Jig read as another gunsmith ("a station that reads as another station") and the 45 s defend-the-jig step was boring -> jig cut, the 4 key parts are a HUD checklist (UI/KeyTracker), a part counts for the team at once; lessons/map.md, review/map.md F13 + ui.md F16.
+- 2026-12-14 user: gazebo rails block the box, box faces the wall -> rails removed, BoxSpot_Gazebo yaw 180; review/map.md A11

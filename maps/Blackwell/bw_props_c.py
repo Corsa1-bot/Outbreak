@@ -135,7 +135,7 @@ def gazebo():
         qq = V(math.cos(t + math.tau / 8) * (R - .5), 1.0, math.sin(t + math.tau / 8) * (R - .5))
         arc = [q.lerp(qq, i / 6) + V(0, H - .2 - math.sin(math.pi * i / 6) * 1.2, 0) for i in range(7)]
         P.add(tube(arc, .07, 3, False, False), IRON(.34))
-        P.add(tube([q + V(0, 1.0 + 1.2, 0), qq + V(0, 1.0 + 1.2, 0)], .06, 3, False, False), IRON(.34))
+        # no waist rails: players run straight in to the Mystery Box from any side (user 2026-12-14)
     # the roof is a CLOSED lathe (it started at the eave ring: from below the cone's inside showed sky through the one-
     # sided roof, user 2026-12-12); under it a boarded ceiling ring, 8 ribs from the column heads to a centre boss
     P.add(at(lathe([(0, 0), (R + .8, 0), (R + .8, .4), (R * .4, 3.6), (.6, 4.6), (.3, 5.4), (0, 5.6)], 8, rot0=math.pi / 8), (0, H + 1.0, 0)), S('iron', base=.42, up=.1), False)

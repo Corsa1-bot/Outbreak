@@ -326,7 +326,7 @@ for it in items:
     n = it.note.lower()
     if not n: continue
     p = it.loc if any(it.loc) else (0, 0, 0)
-    if 'mystery box' in n: anchor('BoxSpot_%s' % it.name, 'box', 'Stations', p, it.rot[1])
+    if 'mystery box' in n: anchor('BoxSpot_%s' % it.name, 'box', 'Stations', p, 180 if it.name == 'Gazebo' else it.rot[1])  # Gazebo box faces north into the garden (user 2026-12-14)
     if 'perk' in n: anchor('Perk_%s' % it.name, 'perk', 'Stations', p, it.rot[1])
     if 'gunsmith' in n: anchor('Gunsmith', 'gunsmith', 'Stations', p, it.rot[1])
     if 'generator' in n: anchor('Generator', 'power', 'Stations', p, it.rot[1])

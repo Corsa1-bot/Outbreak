@@ -21,7 +21,7 @@ return {
 	{ name = "ZWindow13", kind = "zwindow", pos = Vector3.new(-110, 3.0, 26), yaw = 90.0, size = Vector3.new(6, 7, 1), attrs = { Boards = 6, Zone = 4 } },
 	{ name = "ZWindow14", kind = "zwindow", pos = Vector3.new(58, 3.0, 84), yaw = 180.0, size = Vector3.new(6, 7, 1), attrs = { Boards = 6, Zone = 5 } },
 	{ name = "BoxSpot_Altar", kind = "box", pos = Vector3.new(152.0, 0, -30), yaw = 0, size = Vector3.new(1, 1, 1), attrs = {  } },
-	{ name = "BoxSpot_Gazebo", kind = "box", pos = Vector3.new(112.0, -0.25, -78.0), yaw = 0, size = Vector3.new(1, 1, 1), attrs = {  } },
+	{ name = "BoxSpot_Gazebo", kind = "box", pos = Vector3.new(112.0, -0.25, -78.0), yaw = 180, size = Vector3.new(1, 1, 1), attrs = {  } },
 	{ name = "Perk_Colonnade30", kind = "perk", pos = Vector3.new(37.8, -0.25, -66), yaw = 270, size = Vector3.new(1, 1, 1), attrs = {  } },
 	{ name = "CellSpawn_22", kind = "zspawn", pos = Vector3.new(-102.0, 0, -4.0), yaw = 180, size = Vector3.new(1, 1, 1), attrs = { Burst = true } },
 	{ name = "CellSpawn_23", kind = "zspawn", pos = Vector3.new(-86.0, 0, -4.0), yaw = 180, size = Vector3.new(1, 1, 1), attrs = { Burst = true } },

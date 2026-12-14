@@ -17,7 +17,7 @@ BossPose.Joints = JOINTS
 
 -- Length of each one-shot (seconds). Server timings in Config/Boss match these.
 BossPose.Length = { Smash = 1.7, Slam = 2.35, Roar = 2.2, Hit = 0.45, Death = 3.2, Breach = 1.2, Charge = 0.85, Stun = 1.8, Spit = 1.15, Slash = 1.0, Summon = 2.0, Howl = 1.8,
-	Throw = 3.6, Lunge = 1.9, Hook = 3.0, Haul = 2.3, Recall = 1.4, Quake = 3.5 }
+	Throw = 3.6, Lunge = 1.9, Hook = 3.0, Haul = 2.3, Recall = 1.4, Quake = 2.35 }
 
 -- arms/legs as a pair: x same both sides, y/z mirrored
 local function pair(p, joint, x, y, z)
@@ -44,7 +44,7 @@ local function ease(t)
 	return t < 0.5 and 2 * t * t or 1 - (-2 * t + 2) ^ 2 / 2
 end
 
--- keys = { {time, pose}, ... } in order; returns the blend at t
+-- keys = { {time, pose, easing?}, ... } in order; returns the blend at t (easing = the curve INTO that key, default ease)
 local function keys(list, t)
 	if t <= list[1][1] then
 		return add({}, list[1][2])
@@ -52,7 +52,7 @@ local function keys(list, t)
 	for i = 1, #list - 1 do
 		local a, b = list[i], list[i + 1]
 		if t <= b[1] then
-			local k = ease((t - a[1]) / (b[1] - a[1]))
+			local k = (b[3] or ease)((t - a[1]) / (b[1] - a[1]))
 			return add(add({}, a[2], 1 - k), b[2], k)
 		end
 	end
@@ -429,30 +429,39 @@ local RECALL = {
 		{ HandL = { -2.45, -0.15, -1.6 }, IKL = 1 }), { 22, -40, 12, 6 }, { 20, -36, 10, 6 }) },
 	{ 1.4, warden({}, { HandL = HAND_REST, IKL = 0 }) },
 }
--- KEY QUAKE (QUAKE_SLAM = Config Warden.Quake.WindUp): takes the club in both hands across his body (0.45), heaves it up
--- (1.0) and over his head, the bit hanging down his back, arched back under its weight (1.35), holds it there trembling
--- while the lines draw (to 1.9), a last hitch up (2.15), then drives it down through a deep squat into the floor in front
--- of him (2.4: the tip in the floor; the cracks start there) and stays down in it (2.85) before he straightens.
-local QUAKE_SLAM = 2.4
+-- KEY QUAKE (QUAKE_SLAM = Config Warden.Quake.WindUp; reworked 2026-12-14, user: "too slow"): ONE explosive beat. He
+-- snaps the club across his body and drops into a crouch (0.16, the anticipation dip), drives up out of it with the club
+-- swinging overhead while his spine and head lag (0.5), overshoots: laid back past vertical, arched under its weight, on
+-- the back foot (0.78), pumps it back up over his head (the glowing bit in view from the front) with the knees
+-- loading and the head snapping onto you (0.98, the charge peak),
+-- then drives it down accelerating INTO the floor (1.2: the tip in the floor, the cracks start there), compresses past
+-- it (1.3), stays down in it, breathing (1.75), and straightens. Raise to impact ~1.0 s (was 1.95 of a 2.4 wind-up).
+local QUAKE_SLAM = 1.2
 BossPose.QuakeSlam = QUAKE_SLAM
+local function easeIn(u)
+	return u ^ 2.2
+end
+local function easeOut(u)
+	return 1 - (1 - u) * (1 - u)
+end
 local CLUB_REST = { -71, 22, -173, 5.18, -2.93, -1.13 } -- (where the club hangs at BASE, measured by the bench: ClubW 0)
 local QUAKE = {
 	{ 0, warden({}, { Club = CLUB_REST, ClubW = 0, HandL = HAND_REST, IKL = 0 }) },
-	{ 0.45, stance(warden({ Waist = { -18, 10, 0 }, Neck = { 22, -6, 0 }, Root = { 0, 6, 0, 0, -0.8, 0.1 } },
-		{ Club = { -30, 24, -180, 0.4, -0.6, -3.6 }, ClubW = 1, IKL = 1 }), { 26, -44, 12, 8 }, { 26, -44, 12, 8 }) },
-	{ 1.0, stance(warden({ Waist = { 4, 0, 0 }, Neck = { 12, 0, 0 }, Root = { 0, 0, 0, 0, -0.25, 0.1 } },
-		{ Club = { 78, 0, -180, 0.3, 6.4, -2.2 }, ClubW = 1, IKL = 1 }), { 12, -20, 6, 8 }, { 12, -20, 6, 8 }) },
-	{ 1.35, stance(warden({ Waist = { 16, 0, 0 }, Neck = { 8, 0, 0 }, Root = { 0, 0, 0, 0, -0.15, 0.3 } },
-		{ Club = { 150, 0, -180, 0.2, 9.4, 0.4 }, ClubW = 1, IKL = 1 }), { 18, -18, 4, 9 }, { 4, -10, 2, 9 }) },
-	{ 1.9, stance(warden({ Waist = { 19, 0, 0 }, Neck = { 6, 0, 0 }, Root = { 0, 0, 0, 0, -0.25, 0.4 } },
-		{ Club = { 158, 0, -180, 0.2, 9.1, 0.7 }, ClubW = 1, IKL = 1 }), { 22, -24, 6, 9 }, { 6, -14, 4, 9 }) },
-	{ 2.15, stance(warden({ Waist = { 14, 0, 0 }, Neck = { 10, 0, 0 }, Root = { 0, 0, 0, 0, -0.1, 0.3 } },
-		{ Club = { 140, 0, -180, 0.2, 9.8, 0.2 }, ClubW = 1, IKL = 1 }), { 16, -14, 4, 9 }, { 2, -6, 2, 9 }) },
+	{ 0.16, stance(warden({ Waist = { -24, 12, 0 }, Neck = { 26, -8, 0 }, Root = { 0, 8, 0, 0, -1.05, 0.15 } },
+		{ Club = { -36, 24, -180, 0.5, -1.0, -3.4 }, ClubW = 1, IKL = 1 }), { 38, -68, 18, 8 }, { 38, -68, 18, 8 }), easeOut },
+	{ 0.5, stance(warden({ Waist = { 2, -4, 0 }, Neck = { 16, 4, 0 }, Root = { 0, -2, 0, 0, 0.05, 0.05 } },
+		{ Club = { 92, 0, -180, 0.3, 7.4, -1.6 }, ClubW = 1, IKL = 1 }), { 6, -10, 0, 8 }, { 6, -10, 0, 8 }) },
+	{ 0.78, stance(warden({ Waist = { 21, 0, 0 }, Neck = { 2, 0, 0 }, Root = { 0, 0, 0, 0, -0.1, 0.45 } },
+		{ Club = { 142, 0, -180, 0.2, 9.5, 0.7 }, ClubW = 1, IKL = 1 }), { 22, -22, 6, 9 }, { 2, -8, 2, 9 }), easeOut },
+	{ 0.98, stance(warden({ Waist = { 15, 0, 0 }, Neck = { 14, 0, 0 }, Root = { 0, 0, 0, 0, -0.35, 0.3 } },
+		{ Club = { 108, 0, -180, 0.3, 9.9, -0.3 }, ClubW = 1, IKL = 1 }), { 24, -32, 8, 9 }, { 12, -28, 8, 9 }) },
 	{ QUAKE_SLAM, stance(warden({ Waist = { -56, 0, 0 }, Neck = { 34, 0, 0 }, Root = { 0, 0, 0, 0, -2.1, -0.6 } },
-		{ Club = { -64, 0, -180, 0.0, -4.1, -6.0 }, ClubW = 1, IKL = 1 }), { 44, -100, 32, 9 }, { 62, -100, 28, 9 }) },
-	{ 2.85, stance(warden({ Waist = { -50, 0, 0 }, Neck = { 30, 0, 0 }, Root = { 0, 0, 0, 0, -1.95, -0.5 } },
+		{ Club = { -64, 0, -180, 0.0, -4.1, -6.0 }, ClubW = 1, IKL = 1 }), { 44, -100, 32, 9 }, { 62, -100, 28, 9 }), easeIn },
+	{ 1.3, stance(warden({ Waist = { -62, 0, 0 }, Neck = { 40, 0, 0 }, Root = { 0, 0, 0, 0, -2.42, -0.65 } },
+		{ Club = { -62, 0, -180, 0.0, -3.85, -6.0 }, ClubW = 1, IKL = 1 }), { 48, -108, 34, 9 }, { 66, -108, 30, 9 }), easeOut },
+	{ 1.75, stance(warden({ Waist = { -50, 0, 0 }, Neck = { 30, 0, 0 }, Root = { 0, 0, 0, 0, -1.95, -0.5 } },
 		{ Club = { -63, 0, -180, 0.0, -3.9, -5.9 }, ClubW = 1, IKL = 1 }), { 40, -92, 30, 9 }, { 58, -94, 26, 9 }) },
-	{ 3.5, warden({}, { Club = CLUB_REST, ClubW = 0, HandL = HAND_REST, IKL = 0 }) },
+	{ 2.35, warden({}, { Club = CLUB_REST, ClubW = 0, HandL = HAND_REST, IKL = 0 }) },
 }
 
 -- the club's own frame (part space of the KeyClub group: WardenBoss markers KeyGrip / KeyTip, the bit teeth): -Z toward

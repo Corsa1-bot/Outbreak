@@ -188,12 +188,13 @@ Counter: sidestep the line after it locks (1.15 s to clear 3.5 studs at 20 studs
 
 | stage | time | what you see / hear |
 |---|---|---|
-| raise | 0-1.35 s | Gathers, both hands on the key club, lifts it overhead (over the right shoulder, laid back, under a low ceiling). The club heats from grip to bit: hot shell, embers, a light at the tip. Strained growl + a deep grind; lamps sink warm. |
-| lines | 0-2.4 s | Three crack lines fan out 20 deg apart toward you (dark strips, a molten seam filling outward), following his aim, locked 0.8 s before the slam (white-hot). |
-| slam | 2.4 s | 7.2 studs ahead: white-hot flash, shock ring, chunks, cracks, deep boom + clunk, camera kick. 40 within 4.5. |
-| cracks | +~2 s | A crack runs out along each line at 26 studs/s (up to 56; walls stop it): glowing seam left behind, chunks, sparks, brass keys flung, dust, a light + rolling crumble on each front. Caught: 40 + thrown up. |
+| raise | 0-1.2 s (2026-12-14: was 2.4) | Crouch (0.16), heave (0.5), overshoot past vertical (0.78), peak with the bit over his head (0.98), fast drive into the floor (1.2). The bit's head is a volume (white core < hot inner glow < big halo < slow-turning flare star < heat haze); arcs crawl up the haft and leap to the floor / his belt keys / hanging pebbles; 3 hot streaks spiral into the bit; embers spiral up round him; dust + grit drawn in off a 24-stud ring; pebbles rise. The charge BEATS 7 times, faster to the peak: every lamp in 56 studs drops on each gulp while the club flares, a heat ring under him pulses + throws a floor ring. Growl, grind, a reverse wind-suck swelling into the hit (QuakeDraw). |
+| lines | 0-1.2 s | Three crack lines fan out 20 deg apart toward you, following his aim, locked 0.6 s before the slam (flash + clink), glowing hotter to the slam. |
+| slam | 1.2 s | 7.2 studs ahead (kept as the user liked it): white-hot flash, shock ring + air ring, chunks, cracks, deep boom + clunk, camera kick; added: the hit-frame flash card, a white-hot inner ring, a wide dust ring, dust wall, slabs, embers, the pebbles flung, a glowing crater rim cooling over 2.6 s, decaying shake by distance, lamps surge 1.7x then buzz back. 40 within 4.5. |
+| cracks | +~1.9 s | A fissure tears out along each line at 30 studs/s (up to 56; walls stop it, drapes down stairs): white-hot zig-zag + forks over a glowing bed, slabs heaved up then settling, embers + heat haze rising, chunks / puffs / sparks / brass keys at the front, a light riding the front; cools white -> orange -> red over 1.8 s. Caught: 40 + thrown up. |
 
-Counter: jump it as it reaches you (judged when the front reaches you, with 0.3 s + ping grace for the server seeing you
+Dodge maths (Config/BossBlackwell): a crack d studs out lands 1.2 + d/30 s after the lines show (0.6 + d/30 after the
+lock); sidestep 0.16 s + ~0.3 s reaction < 0.6. Counter: jump it as it reaches you (judged when the front reaches you, with 0.3 s + ping grace for the server seeing you
 late), or stand between the lines (past ~16 studs from the impact; closer in they overlap: jump).
 
 ## The Contract (for the warden-key agent)

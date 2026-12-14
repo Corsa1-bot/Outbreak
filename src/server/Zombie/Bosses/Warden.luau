@@ -9,7 +9,7 @@
 --     him and he clubs them. Sidestep the line, or SHOOT THE CHAIN while it is out (a Shootable, Snap.Hits hits): it
 --     snaps, frees whoever it held and he staggers (an opening: he takes Brittle x damage). One hooked at a time.
 --   P3 SHOCKWAVE (Marks[2]): a roar (the phase beat; his long coat stays on all fight, user 2026-12-13: it is his look),
---     then he raises the giant key club (it glows), three
+--     then in one 1.2 s beat (2026-12-14) he heaves the giant key club overhead (it charges white-hot), three
 --     lines draw out on the floor in a fan toward you, and he slams it down: a crack runs out along each line (a
 --     travelling hit). Jump it as it passes, or stand between the lines (only wide enough past ~15 studs).
 -- Gates thin out after P1 (EveryP2, none in P3), the hook carries on in P3 (EveryP3) between the slams.
@@ -503,7 +503,7 @@ function Warden.new(ctx)
 		local floor = root.Position.Y - ctx.standHeight
 		ctx.play(model, "Quake")
 		ctx.fire({ kind = "Warden.QuakeWarn", boss = model, time = Q.WindUp, commit = Q.Commit, fan = Q.Fan, lines = Q.Lines,
-			reach = Q.Reach, length = Q.Length, width = Q.Width, floor = floor })
+			reach = Q.Reach, length = Q.Length, width = Q.Width, floor = floor, at = ctx.now() })
 		local start = os.clock()
 		while os.clock() - start < Q.WindUp and alive() do
 			if os.clock() - start < Q.WindUp * Q.Commit and target.Parent then

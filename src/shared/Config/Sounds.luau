@@ -608,7 +608,8 @@ return {
 	-- his SHOCKWAVE: a strained growl + a deep grind under the wind-up, a deep boom + a heavy clunk on the slam, a rolling
 	-- earthy crumble riding the cracks (no axe-on-concrete cracks: user taste). StartAt / Length from the Studio
 	-- loudness envelopes 2026-12-13 (one peak each)
-	QuakeStrain = { Id = 9116300504, StartAt = 0.8, Length = 2.6, Volume = 0.8, Pitch = 0.8, Near = 16, Far = 160 }, -- Lion growl exhale, low rumble
+	QuakeStrain = { Id = 9116300504, StartAt = 0.8, Length = 1.3, Volume = 0.8, Pitch = 0.8, Near = 16, Far = 160 }, -- Lion growl exhale, low rumble (1.2 s wind-up since 2026-12-14)
+	QuakeDraw = { Id = 9120768151, StartAt = 1.8, Length = 1.2, Volume = 0.7, Pitch = 0.85, Near = 16, Far = 160 }, -- Wind Suck Backward: power drawn into the club, cut on the slam (envelope 2026-12-14: rises 70 -> 1750 to the 3.1 s end; StartAt 1.8 puts the swell on the hit)
 	QuakeRumble = { Id = 9118694095, StartAt = 0.65, Length = 0.9, Volume = 0.6, Pitch = 0.7, Near = 16, Far = 150 }, -- Rocks Wiggle (pre-landslide rubble)
 	ClubSlam = { Id = 9125404320, Volume = 1, Pitch = 0.85, Vary = 0.03, Near = 22, Far = 260 }, -- Boom Impact Deep
 	ClubClank = { Id = 9116673678, Volume = 0.7, Pitch = 0.75, Vary = 0.03, Length = 1.2, Near = 16, Far = 180 }, -- Metal Impact Heavy Clunking

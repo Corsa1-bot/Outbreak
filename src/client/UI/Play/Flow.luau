@@ -1,6 +1,9 @@
 -- PLAY flow: mode select -> (party) -> map pick -> server launches (teleport, or same server in Studio).
 -- Follows the server's PartyEvent: State, Go, Teleporting, TeleportFailed, Error, Info, Invite.
 local Players = game:GetService("Players")
+local ReplicatedFirst = game:GetService("ReplicatedFirst")
+local TeleportService = game:GetService("TeleportService")
+local Play = require(game:GetService("ReplicatedStorage").Shared.Config.Play)
 
 local UI = script.Parent.Parent
 local Menu = require(UI.Menu)
@@ -14,6 +17,30 @@ local Arrival = require(script.Parent.Arrival)
 
 local party = nil
 local picking = nil -- "Solo" or "Party" while on the map page
+
+-- the teleport hop shows the join loader's screen (same look, that map's card; nil = the DAWN lobby look); the loader
+-- at the other end picks it up (TeleportService:GetArrivingTeleportGui) and carries on from it
+local function teleportScreen(mapId: string?)
+	local loader = ReplicatedFirst:FindFirstChild("Loader")
+	local mod = loader and loader:FindFirstChild("Screen")
+	if not mod then
+		return
+	end
+	local info = nil
+	for _, m in Play.Maps do
+		if mapId and m.Id == mapId then
+			info = { Id = m.Id, Name = m.Name, Image = m.Image }
+		end
+	end
+	local ok, err = pcall(function()
+		local s = require(mod).new(info, true)
+		s:setStep(1, 0.05, nil)
+		TeleportService:SetTeleportGui(s.gui)
+	end)
+	if not ok then
+		warn("[Flow] teleport screen: " .. tostring(err))
+	end
+end
 
 local function home()
 	Menu.show(nil)
@@ -45,6 +72,7 @@ PartyPage.build(Menu.root, function()
 end, home)
 
 Maps.build(Menu.root, function(mapId)
+	teleportScreen(mapId) -- set before the server starts the teleport (Teleporting sets it again)
 	if picking == "Solo" then
 		Net.fire("Party", "Solo", mapId)
 	else
@@ -90,6 +118,7 @@ function handlers.Go()
 end
 
 function handlers.Teleporting(data)
+	teleportScreen(data.map)
 	Notice.busy(data.text or "LOADING")
 end
 

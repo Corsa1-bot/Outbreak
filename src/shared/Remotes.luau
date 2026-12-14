@@ -10,6 +10,7 @@ local NAMES = {
 	"Radio", -- Map 2 objective radio calls (Services/Radio -> World/Radio)
 	"Items", -- Map 2 pickups (Services/Pickups): use a syringe; file notes, pickup toasts
 	"Revive", -- paid REVIVE (Services/Revive): client "buy"; server replies { ok, text }
+	"ClientReady", -- the join loader finished (ReplicatedFirst.Loader -> Services/GameServer starts the round)
 }
 -- cosmetic per-shot / per-hit traffic goes unreliable (2026-12-03 co-op desync): a dropped one is a missing tracer or
 -- blood puff, and it never queues the reliable stream (shots, hits, spawns) behind it on a slow connection

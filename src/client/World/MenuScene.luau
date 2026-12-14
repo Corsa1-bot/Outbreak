@@ -161,6 +161,8 @@ end
 
 function MenuScene.start(Menu)
 	local t = 0
+	-- the join loader (ReplicatedFirst.Loader) preloads what's round here before it fades into the menu
+	game:GetService("ReplicatedFirst"):SetAttribute("MenuFocus", MenuScene.ORIGIN)
 	RunService.RenderStepped:Connect(function(dt)
 		-- on while the menu is open (home or a page; pages cover it with their backdrop)
 		local want = player:GetAttribute("InMenu") == true

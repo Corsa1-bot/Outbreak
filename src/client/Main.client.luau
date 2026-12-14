@@ -114,3 +114,5 @@ require(Client.Boss).start()
 -- every UI module is built: the in-match HUD's images join the priority set
 local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 Preload.gui({ playerGui:WaitForChild("Hud") })
+-- the join loader (ReplicatedFirst.Loader) fades into the menu once this is set
+game:GetService("ReplicatedFirst"):SetAttribute("ClientBooted", true)

@@ -1,5 +1,7 @@
 """Mystery box beam texture (World/BoxFX). python tools/fx/box_tex.py <out_dir>
-box_beam.png 256x256 RGBA white: soft across the beam (V: a gaussian core over a wide soft skirt, alpha 0 at both
+Grey on black, opaque RGB (an RGBA upload through the Studio MCP lost its alpha: white RGB + alpha read as a flat
+white slab = the "square" beam, user 2026-12-14); the beams use LightEmission 1 so black adds nothing.
+box_beam.png 256x256: soft across the beam (V: a gaussian core over a wide soft skirt, alpha 0 at both
 edges so a wide halo never shows a hard slab edge), faint dusty streaks along it (U, periodic so Wrap tiles cleanly).
 Tinted + faded along the length in code (Beam.Color / Transparency); Stretch keeps the length uniform."""
 import os, sys
@@ -19,8 +21,8 @@ def beam(path, n=256, seed=3):
         for j in range(9):
             streak += amp / 9 * np.sin(2 * np.pi * k * u + ph[j]) * np.exp(-((x - rng.uniform(-0.6, 0.6)) / 0.08) ** 2)
     alpha = np.clip(profile * (0.8 + 0.9 * streak), 0, 1)
-    out = np.dstack([np.ones((n, n, 3)), alpha])
-    Image.fromarray((out * 255).astype(np.uint8), "RGBA").save(path)
+    grey = (alpha * 255).astype(np.uint8)
+    Image.fromarray(np.dstack([grey, grey, grey]), "RGB").save(path)
 
 def haze(path, n=256, seed=11):
     """box_haze.png: the outer haze, a wide soft skirt broken into big drifting wisps (periodic along U: scrolled
@@ -36,8 +38,8 @@ def haze(path, n=256, seed=11):
             wisp += amp / 3 * (0.5 + 0.5 * np.sin(2 * np.pi * k * u + ph + 3 * x)) * np.exp(-((x - off) / w) ** 2)
     wisp /= wisp.max()
     alpha = np.clip(skirt * (0.35 + 0.75 * wisp), 0, 1)
-    out = np.dstack([np.ones((n, n, 3)), alpha])
-    Image.fromarray((out * 255).astype(np.uint8), "RGBA").save(path)
+    grey = (alpha * 255).astype(np.uint8)
+    Image.fromarray(np.dstack([grey, grey, grey]), "RGB").save(path)
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."

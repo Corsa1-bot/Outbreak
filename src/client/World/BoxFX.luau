@@ -41,8 +41,8 @@ local TEX = {
 	spark = "rbxassetid://124590371473978", -- thin hot line (VelocityParallel + Rotation 90)
 	wisps = "rbxassetid://13013256540", -- 4x4 curling smoke
 	soft = "rbxasset://textures/particles/smoke_main.dds",
-	beam = "rbxassetid://105132318613759", -- box_beam.png (tools/fx/box_tex.py): soft across, fine dusty streaks along
-	haze = "rbxassetid://97866657287623", -- box_haze.png: wide soft skirt broken into big wisps
+	beam = "rbxassetid://105909200658615", -- box_beam2.png (tools/fx/box_tex.py, grey on black): soft across, dusty streaks
+	haze = "rbxassetid://104978972676524", -- box_haze2.png (grey on black): wide soft skirt broken into big wisps
 }
 local BEAM_H = 90
 local NEAR_FX, NEAR_MOTES = 70, 140
@@ -289,11 +289,12 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 	local base, tip = point(part, Vector3.new(0, closedY, 0)), point(part, Vector3.new(0, lid + BEAM_H, 0))
 	local flareTip = point(part, Vector3.new(0, closedY + 7, 0))
 	local beams = {
-		core = column(part, base, tip, 0.4, 0.2, TEX.beam, 5, 2.2),
-		glow = column(part, base, tip, 1.2, 0.55, TEX.beam, 4, 2, 12, 0.2),
-		body = column(part, base, tip, 2.8, 1.2, TEX.haze, 3, 1.8, 16, 0.45),
-		halo = column(part, base, tip, 6, 2.5, TEX.haze, 1, 1.5, 26, 0.15),
-		flare = column(part, base, flareTip, 2.6, 0.5, TEX.beam, 2, 2),
+		-- ZOffset only a hair (studs toward the camera: 1+ drew the column over the lid's front face)
+		core = column(part, base, tip, 0.4, 0.2, TEX.beam, 0.04, 2.2),
+		glow = column(part, base, tip, 1.2, 0.55, TEX.beam, 0.03, 2, 12, 0.2),
+		body = column(part, base, tip, 2.8, 1.2, TEX.haze, 0.02, 1.8, 16, 0.45),
+		halo = column(part, base, tip, 6, 2.5, TEX.haze, 0, 1.5, 26, 0.15),
+		flare = column(part, base, flareTip, 2.6, 0.5, TEX.beam, 0.01, 2),
 	}
 	local STRENGTH = { core = 0.95, glow = 0.62, body = 0.42, halo = 0.24, flare = 0.6 }
 	local foot = point(part, Vector3.new(0, closedY + 0.2, 0))

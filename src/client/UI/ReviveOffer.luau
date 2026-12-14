@@ -4,7 +4,9 @@
 -- = server time it ends) a countdown ring with "REVIVE TO CONTINUE". Player attrs: ReviveOffer (the price; nil = no
 -- offer), Revives (used this match).
 -- Click or B -> Revive:FireServer("buy"): the server opens Roblox's purchase dialog; its reply comes back on the same
--- remote as a toast.
+-- remote as a toast. SKIP (user 2026-12-14) -> Revive:FireServer("skip"): the offer goes for this life (attr
+-- ReviveSkipped); when every fallen player in the held game over skipped, the game over comes at once.
+-- Co-op: never while merely downed (teammates revive free), only once you bled out; held game over = everyone down.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -18,12 +20,13 @@ local fit = require(script.Parent.Scale)
 local Kit = require(script.Parent.CardKit)
 local Slant = require(script.Parent.Slant)
 local Notice = require(script.Parent.Notice)
+local W = require(script.Parent.Widgets)
 local Net = require(script.Parent.Parent.Net)
 
 local player = Players.LocalPlayer
 local KEY = Enum.KeyCode.B
 local LEFT = Enum.TextXAlignment.Left
-local W_ALL, H_ALL = 700, 236
+local W_ALL, H_ALL = 720, 236
 local TICKS = 24
 
 local gui = new("ScreenGui", {
@@ -79,13 +82,13 @@ local secs = Kit.txt({ TextSize = 64, TextColor3 = Theme.Text, Position = UDim2.
 Kit.txt({ Text = "SECONDS", FontFace = Theme.Body, TextSize = 15, TextColor3 = Theme.Dim, Position = UDim2.fromOffset(0, 104), Size = UDim2.fromOffset(168, 20), Parent = ring })
 
 -- the text + button block (slides left of centre when the ring shows)
-local block = new("Frame", { Size = UDim2.fromOffset(470, H_ALL), BackgroundTransparency = 1, Parent = group })
+local block = new("Frame", { Size = UDim2.fromOffset(490, H_ALL), BackgroundTransparency = 1, Parent = group })
 local title = Kit.shadowed({ TextSize = 44, TextXAlignment = LEFT, Position = UDim2.fromOffset(0, 14), Size = UDim2.fromOffset(470, 50), Parent = block })
 local sub = Kit.txt({ FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(2, 64), Size = UDim2.fromOffset(470, 26), Parent = block })
 local btn, content, _, gleam = Slant.button({
 	Name = "Revive",
 	Position = UDim2.fromOffset(0, 102),
-	Size = UDim2.fromOffset(450, 86),
+	Size = UDim2.fromOffset(350, 86),
 	Color = Kit.GOLD,
 	Color2 = Kit.GOLD2,
 	Slant = 26,
@@ -94,10 +97,14 @@ local btn, content, _, gleam = Slant.button({
 	ZIndex = 2,
 	Parent = block,
 })
-local label = Kit.txt({ TextSize = 46, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = content })
+local label = Kit.txt({ TextSize = 40, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = content })
 new("UIStroke", { Color = Theme.Ink, Transparency = 0.5, Thickness = 1.5, Parent = label })
+-- SKIP: the plain outline button beside it (house W.button)
+local skipBtn = W.button({ Text = "SKIP", TextSize = 28, Position = UDim2.fromOffset(364, 112), Size = UDim2.fromOffset(116, 66), Parent = block })
 local foot = Kit.txt({ FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(2, 198), Size = UDim2.fromOffset(470, 24), Parent = block })
 
+local refresh -- (below)
+local skippedAt = -10 -- pressed SKIP: hidden at once (the server's ReviveSkipped follows)
 local asked = 0
 local function ask()
 	if not gui.Enabled or not btn.Visible or os.clock() - asked < 1.2 then
@@ -108,6 +115,13 @@ local function ask()
 	Net.fire("Revive", "buy")
 end
 btn.Activated:Connect(ask)
+skipBtn.Activated:Connect(function()
+	if gui.Enabled and btn.Visible then
+		skippedAt = os.clock()
+		Net.fire("Revive", "skip")
+		refresh()
+	end
+end)
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == KEY then
 		ask()
@@ -127,12 +141,14 @@ end
 
 local conn
 local shown = false
-local function refresh()
+refresh = function()
 	local offer = player:GetAttribute("ReviveOffer")
 	local hold = workspace:GetAttribute("ReviveHold")
 	local held = type(hold) == "number" and hold > workspace:GetServerTimeNow()
 	local inRun = workspace:GetAttribute("GameState") == "Playing" and not player:GetAttribute("RunEnded") and not player:GetAttribute("InMenu")
-	local on = inRun and (type(offer) == "number" or held)
+	-- (hidden the moment SKIP is pressed; the server's attr takes over within 0.2 s)
+	local skipping = player:GetAttribute("ReviveSkipped") == true or os.clock() - skippedAt < 1.5
+	local on = inRun and not skipping and (type(offer) == "number" or held)
 	if not on then
 		if shown then
 			shown = false
@@ -155,7 +171,7 @@ local function refresh()
 	else
 		sub.Text = "On your feet now: full health, every gun refilled."
 	end
-	btn.Visible, modal.Visible = canBuy, canBuy
+	btn.Visible, modal.Visible, skipBtn.Visible = canBuy, canBuy, canBuy
 	if canBuy and (label.Text ~= "..." or os.clock() - asked > 3) then
 		label.Text = ("REVIVE · R$ %d"):format(offer)
 	end
@@ -182,7 +198,7 @@ local function refresh()
 	end
 end
 
-for _, a in { "ReviveOffer", "Revives", "RunEnded", "InMenu" } do
+for _, a in { "ReviveOffer", "Revives", "ReviveSkipped", "RunEnded", "InMenu" } do
 	player:GetAttributeChangedSignal(a):Connect(refresh)
 end
 for _, a in { "ReviveHold", "GameState" } do

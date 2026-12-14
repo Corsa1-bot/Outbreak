@@ -39,6 +39,7 @@ local Revive = {}
 local used = {} -- [player] = revives this match
 local holdUntil = nil -- the team-wipe hold's end (server time), nil = none
 local holdSpent = false -- this wipe's hold ran out: no second one until somebody stands again
+local skipped = {} -- [player] = true: pressed SKIP (no offer until they stand again; all skipped = the hold ends)
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -61,6 +62,11 @@ local function hasRevive(player): boolean
 	return Survivors.isPlaying(player) and not player:GetAttribute("RunEnded") and (used[player] or 0) < Config.Max
 end
 
+-- has a revive and hasn't pressed SKIP
+local function wants(player): boolean
+	return hasRevive(player) and not skipped[player]
+end
+
 -- the Map 2 final round: a fallen team plays it again for free, so no paid revive while the team is down
 local function freeRetry(): boolean
 	return WardenKey.canRetry(workspace:GetAttribute("Round") or 0)
@@ -68,7 +74,7 @@ end
 
 -- "dead" | "held" (downed while the team-wipe hold runs) | nil = no offer
 local function state(player): string?
-	if not playing() or not hasRevive(player) then
+	if not playing() or not wants(player) then
 		return nil
 	end
 	local hum = Survivors.body(player)
@@ -98,12 +104,18 @@ local function tick()
 		holdSpent = false
 		return
 	end
-	if holdUntil and now() >= holdUntil then
+	local anyWants = false
+	for _, p in Survivors.list() do
+		anyWants = anyWants or wants(p)
+	end
+	if holdUntil and (now() >= holdUntil or not anyWants) then
+		-- ran out, or every player who could revive pressed SKIP: the game over comes now
+		print("[Revive] hold over: " .. (if anyWants then "time ran out" else "everyone skipped"))
 		setHold(nil)
 		holdSpent = true
 	elseif not holdUntil and not holdSpent and not freeRetry() then
 		for _, p in Survivors.list() do
-			if hasRevive(p) then
+			if wants(p) then
 				setHold(now() + Config.HoldTime)
 				print(("[Revive] team down: game over held %d s for a revive"):format(Config.HoldTime))
 				break
@@ -116,6 +128,11 @@ end
 function Revive.holding(): boolean
 	tick()
 	return holdUntil ~= nil
+end
+
+-- Match: a hold ran (and ended) for this wipe: the game over needs no extra downed beat
+function Revive.spent(): boolean
+	return holdSpent
 end
 
 -- Match, after the round with nobody standing: waits out a hold still running. True = someone stood back up.
@@ -263,6 +280,16 @@ function Revive.start()
 	end
 	local last = {}
 	Remotes.get("Revive").OnServerEvent:Connect(function(player, action)
+		if action == "skip" then
+			-- SKIP: no offer for them until they stand again; when nobody who could revive is left the hold ends
+			if state(player) then
+				skipped[player] = true
+				player:SetAttribute("ReviveSkipped", true)
+				player:SetAttribute("ReviveOffer", nil)
+				tick()
+			end
+			return
+		end
 		if action ~= "buy" or os.clock() - (last[player] or 0) < 1 then
 			return
 		end
@@ -273,13 +300,15 @@ function Revive.start()
 	workspace:GetAttributeChangedSignal("GameState"):Connect(function()
 		if workspace:GetAttribute("GameState") == "Playing" then
 			table.clear(used)
+			table.clear(skipped)
 			for _, p in Players:GetPlayers() do
 				p:SetAttribute("Revives", nil)
+				p:SetAttribute("ReviveSkipped", nil)
 			end
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(p)
-		used[p], last[p] = nil, nil
+		used[p], last[p], skipped[p] = nil, nil, nil
 	end)
 	-- the offer state, 5x a second (a handful of players)
 	task.spawn(function()
@@ -287,6 +316,10 @@ function Revive.start()
 			task.wait(0.2)
 			tick()
 			for _, p in Players:GetPlayers() do
+				if skipped[p] and (Survivors.standing(p) or not playing()) then
+					skipped[p] = nil -- on their feet again (or the match is over): the next death offers again
+					p:SetAttribute("ReviveSkipped", nil)
+				end
 				local offer = if state(p) then Config.Prices[step(p)] else nil
 				if p:GetAttribute("ReviveOffer") ~= offer then
 					p:SetAttribute("ReviveOffer", offer)

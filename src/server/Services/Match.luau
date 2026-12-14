@@ -212,8 +212,9 @@ local function runGame()
 			if abandoned then
 				break -- nobody left (END GAME): no downed beat, no final-round retry
 			end
-			-- everyone down or dead: a moment on the downed screen, then game over
-			task.wait(Survival.SoloDelay)
+			-- everyone down or dead: a moment on the downed screen, then game over (a REVIVE hold that ran or was
+			-- skipped was that moment already)
+			task.wait(if Revive.spent() then 0 else Survival.SoloDelay)
 			if WardenKey.retry(round) then
 				-- Map 2's final round outside hardcore: the field is cleared and the round starts over (the next round's
 				-- start revives the downed and respawns the dead, as usual)

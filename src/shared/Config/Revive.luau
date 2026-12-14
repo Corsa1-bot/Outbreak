@@ -9,7 +9,7 @@ return {
 	Products = { 0, 0, 0 },
 	Prices = { 49, 99, 149 }, -- the button label; must match the products' prices on the dashboard
 	Max = 3, -- revives per player per match
-	HoldTime = 12, -- everyone down / dead: seconds the game over waits for a revive ("REVIVE TO CONTINUE")
+	HoldTime = 7, -- everyone down / dead: seconds the game over waits for a revive ("REVIVE TO CONTINUE"; user: 12 "too long")
 	Protect = 3, -- seconds of spawn protection (ForceField: Survivors.hurt ignores the hits)
 	PushRadius = 12, -- zombies this close to the revive spot are shoved out to PushTo and dazed
 	PushTo = 16,

@@ -104,12 +104,13 @@ local tipCore = Kit.emitter({
 	ZOffset = 0.6,
 	Rate = 0,
 })
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds" -- (a soft round blob: additive = a glow ball)
 local tipHalo = Kit.emitter({
-	Texture = TEX.flare,
+	Texture = SMOKE,
 	Color = ColorSequence.new(MOLTEN),
 	LightEmission = 1, LightInfluence = 0,
 	Size = NumberSequence.new(2),
-	Transparency = seq(0, 0.55, 1, 1),
+	Transparency = seq(0, 0.35, 0.5, 0.45, 1, 1),
 	Lifetime = NumberRange.new(0.18, 0.26),
 	Speed = NumberRange.new(0),
 	Rotation = NumberRange.new(0, 360),
@@ -572,9 +573,10 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		return b
 	end
 	-- glow layers inside out (alpha keys fade both ends: the pommel faint, the bit brightest)
-	local inner = beam(0.9, 1.7, cseq(0, MOLTEN, 0.6, HOTCORE, 1, WHITEHOT), 0.1, TEX.needle, 0.05, nil, nil, 4)
-	local body = beam(1.4, 2.4, cseq(0, DEEP, 1, MOLTEN), 0.3, TEX.energy, 0.02, 2.6, 1.6, 3)
-	local outer = beam(3.0, 5.2, cseq(0, DEEP, 1, MOLTEN), 0.6, TEX.needle, 0, nil, nil, 2.5)
+	local rod = beam(0.55, 0.95, cseq(0, HOTCORE, 1, WHITEHOT), 0.3, "", 0.08, nil, nil, 1.6) -- the hot rod itself
+	local inner = beam(1.6, 2.8, cseq(0, MOLTEN, 0.6, HOTCORE, 1, WHITEHOT), 0.1, TEX.needle, 0.05, nil, nil, 4)
+	local body = beam(1.8, 3.0, cseq(0, DEEP, 1, MOLTEN), 0.3, TEX.energy, 0.02, 2.6, 1.6, 3)
+	local outer = beam(4.0, 6.5, cseq(0, DEEP, 1, MOLTEN), 0.55, SMOKE, 0, nil, nil, 2)
 	local function alpha(b, k: number, breath: number)
 		local a = 1 - (1 - b:GetAttribute("A")) * k * breath
 		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, math.min(1, a + 0.25)),
@@ -601,6 +603,25 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	pull.Shape = Enum.PartType.Ball
 	local mo = motes:Clone()
 	mo.Parent, mo.Enabled = pull, true
+	-- three hot streaks spiralling in to the bit off a wide orbit (the power being wound in), each cycle on a new tilt
+	local spirals = {}
+	for k = 1, 3 do
+		local sp = own(Kit.host(CFrame.new(tip.WorldPosition), nil, Vector3.one * 0.1))
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Position, a1.Position = Vector3.new(0, 0.12, 0), Vector3.new(0, -0.12, 0)
+		a0.Parent, a1.Parent = sp, sp
+		local tr = Instance.new("Trail")
+		tr.Attachment0, tr.Attachment1 = a0, a1
+		tr.Lifetime, tr.MinLength = 0.2, 0
+		tr.FaceCamera = true
+		tr.LightEmission, tr.LightInfluence, tr.Brightness = 1, 0, 3
+		tr.WidthScale = NumberSequence.new(1, 0.1)
+		tr.Color = ColorSequence.new(WHITEHOT, MOLTEN)
+		tr.Transparency = NumberSequence.new(0.15, 1)
+		tr.Enabled = false
+		tr.Parent = sp
+		spirals[k] = { p = sp, tr = tr, t0 = -k * 0.15, tilt = CFrame.identity, len = 0.45 }
+	end
 	-- the floor round him: dust lifting, pebbles rising
 	local g = Kit.floor(root.Position, 16)
 	local feet = g and g.Position or root.Position - Vector3.new(0, 6.9, 0)
@@ -668,6 +689,7 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		hl.FillColor = MOLTEN:Lerp(HOTCORE, kk):Lerp(WHITEHOT, 0.6 * peak)
 		hl.FillTransparency = 1 - (0.45 + 0.4 * peak) * kk * flick
 		hl.OutlineTransparency = 1 - 0.8 * kk
+		alpha(rod, kk * kk, flick)
 		alpha(inner, kk * flick, 1)
 		alpha(body, kk, breath)
 		alpha(outer, kk, 0.8 + 0.2 * breath)
@@ -682,6 +704,24 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		halo.Size = NumberSequence.new(1.6 + 6.5 * kk)
 		em.Rate = on and 55 * kk or 0
 		pull.CFrame = tip.WorldCFrame
+		for _, sp in spirals do
+			local u = (ct - sp.t0) / sp.len
+			if u >= 1 or u < 0 then -- a new orbit: jump without drawing a streak across
+				sp.t0, sp.len = ct, rng:NextNumber(0.38, 0.5)
+				sp.tilt = CFrame.Angles(rng:NextNumber(-0.9, 0.9), rng:NextNumber(0, 6.3), rng:NextNumber(-0.9, 0.9))
+				sp.tr.Enabled = false
+				sp.tr:Clear()
+				u = 0
+			elseif kk > 0.25 and on and ct < slamAt then
+				sp.tr.Enabled = true
+			elseif ct >= slamAt then
+				sp.tr.Enabled = false
+			end
+			local r = 0.5 + 5 * (1 - u) ^ 1.6
+			local a = u * math.pi * 2 * 1.6
+			sp.p.CFrame = CFrame.new(tip.WorldPosition + (sp.tilt * Vector3.new(math.cos(a) * r, -1.2 * (1 - u), math.sin(a) * r)))
+			sp.tr.Transparency = NumberSequence.new(1 - 0.85 * math.min(1, kk * 1.3), 1)
+		end
 		mo.Rate = on and (kk > 0.2 and 80 * kk or 0) or 0
 		li.Rate = on and 34 * kk or 0
 		-- pebbles: each lifts when the charge passes its threshold, hangs bobbing and shivering harder to the peak
@@ -767,9 +807,12 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 			arcOff(z)
 		end
 		em.Enabled, core.Enabled, halo.Enabled, mo.Enabled, li.Enabled = false, false, false, false, false
+		for _, sp in spirals do
+			sp.tr.Enabled = false
+		end
 		hl:Destroy()
 		light:Destroy()
-		for _, x in { inner, body, outer, butt } do
+		for _, x in { rod, inner, body, outer, butt } do
 			x:Destroy()
 		end
 		task.delay(1.8, function()

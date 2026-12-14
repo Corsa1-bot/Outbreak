@@ -219,7 +219,16 @@ local function show(spot)
 			end
 		end
 		local crate = model:FindFirstChild("Crate")
-		v.fx = BoxFX.new(spot.CFrame, 7, 2.6, crate and math.max(v.hinge.Position.Y - spot.Position.Y, 1.6) or 2, light, v.marks)
+		-- the shut lid's top surface: the beam stands on it (never through the crate)
+		local lidTop
+		local lidG = model:FindFirstChild("Lid")
+		if lidG and lidG:IsA("Model") then
+			local bc, bs = lidG:GetBoundingBox()
+			lidTop = bc.Position.Y + bs.Y / 2 - spot.Position.Y
+		elseif lidG and lidG:IsA("BasePart") then
+			lidTop = lidG.Position.Y + lidG.Size.Y / 2 - spot.Position.Y
+		end
+		v.fx = BoxFX.new(spot.CFrame, 7, 2.6, crate and math.max(v.hinge.Position.Y - spot.Position.Y, 1.6) or 2, light, v.marks, lidTop)
 	end
 	model.Parent = not v.roost and Fx.folder or nil -- roosts: only the nearest ones are drawn (nearRoosts)
 	spots[spot] = v
@@ -496,10 +505,6 @@ function handlers.Move(ev)
 	end
 	v.moving = true -- Active turns false right behind this event: the lift below ends with show()
 	Sfx.play("ChainLift", spot.Position)
-	if v.fx then
-		v.fx.destroy()
-		v.fx = nil
-	end
 	-- rise on its chains into the dark, then a burst of feathers and it's gone
 	local m, start = v.model, os.clock()
 	local from = m:GetPivot()
@@ -511,8 +516,15 @@ function handlers.Move(ev)
 		local cf = from * CFrame.new(math.sin(t * 9) * 0.15 * t, 22 * t * t, 0) * CFrame.Angles(0, 0, math.sin(t * 7) * 0.08)
 		m:PivotTo(cf)
 		fx.update(cf, t)
+		if v.fx then
+			v.fx.follow(cf * from:ToObjectSpace(spot.CFrame)) -- the beam rides up with the crate
+		end
 		if t >= 1 then
 			conn:Disconnect()
+			if v.fx then
+				v.fx.destroy()
+				v.fx = nil
+			end
 			fx.finish(cf.Position)
 			crow(v, cf.Position)
 			show(spot) -- Active is false by now: back to the bare pallet

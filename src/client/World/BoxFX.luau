@@ -40,6 +40,8 @@ local TEX = {
 	spark = "rbxassetid://124590371473978", -- thin hot line (VelocityParallel + Rotation 90)
 	wisps = "rbxassetid://13013256540", -- 4x4 curling smoke
 	soft = "rbxasset://textures/particles/smoke_main.dds",
+	beam = "rbxassetid://105132318613759", -- box_beam.png (tools/fx/box_tex.py): soft across, fine dusty streaks along
+	haze = "rbxassetid://97866657287623", -- box_haze.png: wide soft skirt broken into big wisps
 }
 local BEAM_H = 90
 local NEAR_FX, NEAR_MOTES = 70, 140
@@ -94,6 +96,20 @@ local CONVERGE = Fx.emitter({
 	Shape = Enum.ParticleEmitterShape.Sphere, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
 	ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
 })
+-- the beam's foot: a soft glow puffing on the lid (FaceCamera: volume from any angle) + a flat glow lying on the lid
+local FOOT = Fx.emitter({
+	Texture = TEX.flare, Color = ColorSequence.new(WARM, GOLD), LightEmission = 1, LightInfluence = 0, LockedToPart = true,
+	Size = seq({ 0, 1.6 }, { 1, 2.6 }), Transparency = seq({ 0, 1 }, { 0.3, 0.55 }, { 1, 1 }),
+	Lifetime = NumberRange.new(0.9, 1.3), Speed = NumberRange.new(0), Rotation = NumberRange.new(0, 360),
+	RotSpeed = NumberRange.new(-20, 20), Rate = 2.5,
+})
+local LIDGLOW = Fx.emitter({
+	Texture = TEX.soft, Color = ColorSequence.new(GOLD), LightEmission = 1, LightInfluence = 0, LockedToPart = true,
+	Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+	Size = seq({ 0, 2.6 }, { 1, 3.6 }), Transparency = seq({ 0, 1 }, { 0.35, 0.7 }, { 0.7, 0.7 }, { 1, 1 }),
+	Lifetime = NumberRange.new(2.5, 3.5), Speed = NumberRange.new(0.01), SpreadAngle = Vector2.new(0, 0),
+	Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-10, 10), Rate = 1,
+})
 -- dust kicked flat over the floor by the shock (BoxLift's ring)
 local DUSTRING = Fx.emitter({
 	Texture = TEX.wisps, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
@@ -144,15 +160,20 @@ local function fade(beam: Beam, k: number)
 	beam.Transparency = seq({ 0, 1 - s }, { 0.25, 1 - s * 0.55 }, { 0.6, 1 - s * 0.18 }, { 1, 1 })
 end
 
--- one layer of the tall beam: Stretch, still (TextureSpeed 0, lessons V34) unless it is the energy flow
-local function column(part, a0, a1, w0, w1, texture, z, brightness)
+-- one layer of the tall beam. The box beam scrolls UP on purpose (user 2026-12-14: "needs to be dynamic, depth, layered
+-- and animated"): speed > 0 = Wrap every `length` studs; 0 = Stretch + still (window shafts stay still, lessons V34)
+local function column(part, a0, a1, w0, w1, texture, z, brightness, length, speed)
 	local b = Instance.new("Beam")
 	b.Attachment0, b.Attachment1 = a0, a1
 	b.Width0, b.Width1 = w0, w1
 	b.FaceCamera, b.Segments = true, 10
 	b.LightEmission, b.LightInfluence = 1, 0
 	b.Texture = texture
-	b.TextureMode, b.TextureLength, b.TextureSpeed = Enum.TextureMode.Stretch, 1, 0
+	if speed and speed ~= 0 then
+		b.TextureMode, b.TextureLength, b.TextureSpeed = Enum.TextureMode.Wrap, length, speed
+	else
+		b.TextureMode, b.TextureLength, b.TextureSpeed = Enum.TextureMode.Stretch, 1, 0
+	end
 	b.ZOffset = z
 	b.Brightness = brightness
 	b:SetAttribute("W0", w0)
@@ -223,8 +244,10 @@ local function trails(cf: CFrame, at: Vector3, n: number, col: Color3, climb: bo
 end
 
 -- The live box. cf = spot (front -Z, at the floor), long / deep = its size, top = height of the opening,
--- light = the crate's PointLight, marks = the "?" TextLabels (each in its SurfaceGui).
-function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: PointLight?, marks: { TextLabel }?)
+-- light = the crate's PointLight, marks = the "?" TextLabels (each in its SurfaceGui), lid = height of the shut lid's top
+-- surface (the beam stands ON it, never through the crate: user 2026-12-14 "penetrates box").
+function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: PointLight?, marks: { TextLabel }?, lid: number?)
+	lid = math.max(lid or top, top)
 	local part = host(cf)
 	local fx = {
 		openK = 0, target = 0, flash = 0, k = 0, charge = 0, erupt = 0, eruptFade = 1, dip = 0, surge = 0,
@@ -248,19 +271,22 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 	for _, side in { -1, 1 } do
 		table.insert(out, sheet(part, Vector3.new(x * side, top - 0.3, 0), Vector3.new((x + 2.2) * side, top + 5, 0), 1.4, 3, 0.22))
 	end
-	-- the beam: core / body / halo + the energy flowing up inside it
-	local base, tip = point(part, Vector3.new(0, top + 0.05, 0)), point(part, Vector3.new(0, top + BEAM_H, 0))
+	-- the beam, standing on the lid: core (thin, hot, shimmering) over body (soft, streaks rising 0.3) over haze (wide,
+	-- wisps rising 0.6) + a faint energy flow; foot glow on the lid; motes rising inside it
+	local base, tip = point(part, Vector3.new(0, lid + 0.06, 0)), point(part, Vector3.new(0, lid + BEAM_H, 0))
 	local beams = {
-		core = column(part, base, tip, 0.3, 0.14, "", 3, 2),
-		body = column(part, base, tip, 1.5, 0.9, TEX.shaft, 2, 3),
-		halo = column(part, base, tip, 5.5, 3.5, TEX.shaft, 1, 1.6),
-		flow = column(part, base, tip, 0.9, 0.5, TEX.energy, 2, 2),
+		core = column(part, base, tip, 0.4, 0.2, TEX.beam, 4, 2.2),
+		body = column(part, base, tip, 1.7, 1.1, TEX.beam, 3, 2.6, 10, 0.3),
+		halo = column(part, base, tip, 6.5, 4.5, TEX.haze, 1, 1.8, 22, 0.6),
+		flow = column(part, base, tip, 0.9, 0.5, TEX.energy, 2, 1.6, 9, 0.45),
 	}
-	beams.flow.TextureMode, beams.flow.TextureLength, beams.flow.TextureSpeed = Enum.TextureMode.Wrap, 9, 0.3
-	local STRENGTH = { core = 0.85, body = 0.75, halo = 0.3, flow = 0.32 }
+	local STRENGTH = { core = 0.95, body = 0.8, halo = 0.45, flow = 0.28 }
+	local foot = point(part, Vector3.new(0, lid + 0.25, 0))
+	local lidAt = point(part, Vector3.new(0, lid + 0.08, 0))
+	local feet = { emit(FOOT, foot), emit(LIDGLOW, lidAt) }
 	-- ambient emitters
 	local emberBox = host(cf * CFrame.new(0, top + 0.2, 0), Vector3.new(long + 0.8, 0.8, deep + 0.8))
-	local moteBox = host(cf * CFrame.new(0, top + 0.3, 0), Vector3.new(1.1, 0.3, 1.1))
+	local moteBox = host(cf * CFrame.new(0, lid + 0.3, 0), Vector3.new(1.1, 0.3, 1.1))
 	table.insert(own, emberBox)
 	table.insert(own, moteBox)
 	local embers, motes = emit(EMBER, emberBox), emit(MOTE, moteBox)
@@ -541,11 +567,12 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		fx.colNow = fx.colNow:Lerp(want, 1 - math.exp(-(fx.erupt > 0.3 and 1.2 or 3) * dt))
 		local col = fx.colNow
 		local k, charge, open = fx.k, fx.charge, fx.openK
-		local pulse = 0.5 + 0.5 * math.sin(now * 1.25)
+		local pulse = 0.5 + 0.5 * math.sin(now * 2.4) -- ~2.6 s breath
+		local shimmer = 1 + 0.12 * math.sin(now * 17.3) * math.sin(now * 6.1 + 1.3)
 
 		-- beam
 		local s = (0.78 + 0.16 * pulse) * (1 + 0.55 * k * open) * (1 - 0.6 * charge) + 0.45 * fx.flash + 0.5 * math.min(fx.erupt, 1.5)
-		local wide = (1 + 0.3 * k * open) * (1 - 0.45 * charge) + 1.1 * fx.erupt
+		local wide = (0.92 + 0.12 * pulse + 0.3 * k * open) * (1 - 0.45 * charge) + 1.1 * fx.erupt
 		if col ~= lastCol then
 			lastCol = col
 			beams.core.Color = ColorSequence.new(WARM:Lerp(col, 0.15))
@@ -557,7 +584,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 			end
 		end
 		for name, b in beams do
-			b.Transparency = columnAlpha(s * STRENGTH[name])
+			b.Transparency = columnAlpha(s * STRENGTH[name] * (name == "core" and shimmer or 1))
 			local coreK = name == "core" and (1 + 0.8 * charge) or wide
 			b.Width0 = b:GetAttribute("W0") * coreK
 			b.Width1 = b:GetAttribute("W1") * coreK
@@ -641,8 +668,11 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 			motes.Enabled = on and fx.dist < NEAR_MOTES
 			motes.Rate = (2.5 + 9 * k * open) * q
 			for _, p in pools do
-				p.Enabled = near
+				p.Enabled = near and not fx.following
 				p.Rate = 0.7 * q
+			end
+			for _, e in feet do
+				e.Enabled = on and fx.dist < NEAR_MOTES
 			end
 			if not hum and fx.dist < HUM_ON then
 				hum = Sfx.loop("BoxIdleHum", part)
@@ -655,6 +685,22 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 				hum = nil
 			end
 		end
+	end
+
+	-- the crate leaves on its chains (MysteryBox Move): the beam and its foot ride with it; the floor pool goes
+	function fx.follow(spotCf: CFrame)
+		if not fx.following then
+			fx.following = true
+			dropRoom()
+			for _, p in pools do
+				p.Enabled = false
+			end
+		end
+		local delta = spotCf * cf:Inverse()
+		cf = spotCf
+		part.CFrame = spotCf
+		emberBox.CFrame = delta * emberBox.CFrame
+		moteBox.CFrame = delta * moteBox.CFrame
 	end
 
 	function fx.destroy()

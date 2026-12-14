@@ -572,9 +572,9 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		return b
 	end
 	-- glow layers inside out (alpha keys fade both ends: the pommel faint, the bit brightest)
-	local inner = beam(0.9, 1.7, cseq(0, MOLTEN, 0.6, HOTCORE, 1, WHITEHOT), 0.1, SOFT, 0.05, nil, nil, 4)
+	local inner = beam(0.9, 1.7, cseq(0, MOLTEN, 0.6, HOTCORE, 1, WHITEHOT), 0.1, TEX.needle, 0.05, nil, nil, 4)
 	local body = beam(1.4, 2.4, cseq(0, DEEP, 1, MOLTEN), 0.3, TEX.energy, 0.02, 2.6, 1.6, 3)
-	local outer = beam(3.0, 5.2, cseq(0, DEEP, 1, MOLTEN), 0.6, SOFT, 0, nil, nil, 2.5)
+	local outer = beam(3.0, 5.2, cseq(0, DEEP, 1, MOLTEN), 0.6, TEX.needle, 0, nil, nil, 2.5)
 	local function alpha(b, k: number, breath: number)
 		local a = 1 - (1 - b:GetAttribute("A")) * k * breath
 		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, math.min(1, a + 0.25)),
@@ -589,23 +589,24 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 	local light = own(Instance.new("PointLight"))
 	light.Color, light.Brightness, light.Range, light.Shadows = MOLTEN, 0, 8, false
 	light.Parent = tip
+	-- (Fx.emitter templates come Enabled = false: every clone that streams is switched on here)
 	local core = own(tipCore:Clone())
-	core.Parent = tip
+	core.Parent, core.Enabled = tip, true
 	local halo = own(tipHalo:Clone())
-	halo.Parent = tip
+	halo.Parent, halo.Enabled = tip, true
 	local em = own(embers:Clone())
 	em.Parent = club
 	em.Enabled = true
 	local pull = own(Kit.host(tip.WorldCFrame, nil, Vector3.one * 7))
 	pull.Shape = Enum.PartType.Ball
 	local mo = motes:Clone()
-	mo.Parent = pull
+	mo.Parent, mo.Enabled = pull, true
 	-- the floor round him: dust lifting, pebbles rising
 	local g = Kit.floor(root.Position, 16)
 	local feet = g and g.Position or root.Position - Vector3.new(0, 6.9, 0)
 	local ring = own(Kit.host(CFrame.new(feet + Vector3.new(0, 0.3, 0)), nil, Vector3.new(13, 0.4, 13)))
 	local li = lift:Clone()
-	li.Parent = ring
+	li.Parent, li.Enabled = ring, true
 	local floorCol = g and g.Instance:IsA("BasePart") and g.Instance.Color or STONE
 	local pebbles = {}
 	local farFx = not Kit.near(root.Position, FAR)
@@ -671,8 +672,8 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		alpha(body, kk, breath)
 		alpha(outer, kk, 0.8 + 0.2 * breath)
 		body.TextureSpeed = 2.6 + 5 * kk
-		light.Brightness = 2.6 * kk * flick
-		light.Range = 8 + 6 * kk
+		light.Brightness = 2.2 * kk * flick
+		light.Range = 7 + 5 * kk
 		light.Color = MOLTEN:Lerp(WHITEHOT, 0.4 * peak)
 		local on = particles() and not farFx
 		core.Rate = on and (kk > 0.05 and 40 or 0) or 0

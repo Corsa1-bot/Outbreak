@@ -279,7 +279,7 @@ local function rewardCell(item: string?, t: number, y: number, premium: boolean)
 	end
 	drawReward(f, item, w, 50, 60, 15)
 	cell.shade = frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 1, ZIndex = 6, Parent = f })
-	cell.stampW = math.min(w - 14, 90)
+	cell.stampW = w - 10
 	if premium then
 		cell.lock = lock(12, f)
 	end
@@ -338,6 +338,14 @@ local function live(): boolean
 	return player:GetAttribute("InMenu") == true and box.Parent.Visible
 end
 
+-- the CLAIMED stamp across the card's middle (a card is only ~73 px wide at 1080p: a smaller stamp over the art was
+-- unreadable, A/B 2026-12-14), a touch more ink in its fill so it reads on the dark card
+local function claimedStamp(cell, pop: boolean)
+	local st = Kit.stamp(cell.f, "CLAIMED", cell.stampW, 34, UDim2.fromScale(0.5, 0.5), 8, pop)
+	st.BackgroundTransparency = 0.8
+	return st
+end
+
 local shownTier
 local slams = 0
 local function draw()
@@ -369,11 +377,11 @@ local function draw()
 							slams += 1
 							task.delay((slams - 1) * 0.1, function()
 								if cell.stamp == false then
-									cell.stamp = Kit.stamp(cell.f, "CLAIMED", cell.stampW, 24, UDim2.new(0.5, 0, 0, 34), 8, true)
+									cell.stamp = claimedStamp(cell, true)
 								end
 							end)
 						else
-							cell.stamp = Kit.stamp(cell.f, "CLAIMED", cell.stampW, 24, UDim2.new(0.5, 0, 0, 34), 8)
+							cell.stamp = claimedStamp(cell, false)
 						end
 					end
 				else
@@ -383,7 +391,7 @@ local function draw()
 					cell.stamp = nil
 				end
 				cell.seenLocked = not unlocked and player:GetAttribute("Loaded") == true
-				cell.shade.BackgroundTransparency = if unlocked then 0.6 elseif locked then 0.5 else 1
+				cell.shade.BackgroundTransparency = if unlocked then 0.3 elseif locked then 0.5 else 1
 			end
 			if cell.lock then
 				cell.lock.Visible = locked

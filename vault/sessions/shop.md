@@ -10,6 +10,9 @@ Lane B client UI: the SHOP, the Customise locker, the home mini shop. Read lesso
 - Home mini shop (UI/MiniShop) under the pass box: the Karambit in its foam case -> its shop card (OWNED once yours); FREE CREDITS -> claim.
 - Deep links: `Menu.go("SHOP", { tab | item | bundle | claim })` (Menu.go added; SkinShop jumpTo / cardRows / itemCards / claimFree).
 
+- SKILLS page (UI/Skills, 2026-12-14 restyle): same tree + clicks, shop look: a CardKit card per branch (name on the foot strip, n/6), square node tiles (keystone diamond), detail card = the Customise preview card (slanted green LEARN, grey "NEED n SP" / "LOCKED", LEARNED stamp slams on), synergies as item strips (ACTIVE), slanted gold REFUND, points top right. Server: Services/Skills (+ Config/SkillTree).
+- UI/CardKit = the shared card look (txt, shadowed, backdrop, lift, stamp, colours); Customise uses it. SkinShop still has its own copies (backdrop takes an image): move them over only with a Play check of every tab.
+
 ## User decisions + taste
 - "Too complicated, not eye grabbing" -> big cards, few words, slanted buttons, square tabs (no UICorner), crate BUY green.
 - Wants draw-in: liked shine (slow it: 6 s / 2.6 s), stars on the first featured + BEST VALUE, the ink stamp ("very good, keep it on owned").

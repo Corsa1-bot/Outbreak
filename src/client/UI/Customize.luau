@@ -15,6 +15,7 @@ local W = require(script.Parent.Widgets)
 local commas = require(script.Parent.Commas)
 local Menu = require(script.Parent.Menu)
 local Slant = require(script.Parent.Slant)
+local Kit = require(script.Parent.CardKit)
 local Icons = require(script.Parent.ShopIcons)
 local GlovePreview = require(script.Parent.GlovePreview)
 local Models = require(script.Parent.Parent.Combat.Models)
@@ -47,26 +48,8 @@ local ARM_H = 930 - ARM_Y
 
 local page, content, back = W.page(Menu.root, "LOADOUT")
 
--- labels start blank (a TextLabel's default text is "Label")
-local function txt(props)
-	props.Text = props.Text or ""
-	return W.text(props)
-end
-
--- big white text with a dark drop shadow (card names, as in the shop)
-local function shadowed(props)
-	local shadow = table.clone(props)
-	shadow.TextColor3 = Theme.Ink
-	shadow.TextTransparency = 0.3
-	shadow.Position = props.Position + UDim2.fromOffset(3, 4)
-	shadow.Name = "Shadow"
-	local s = txt(shadow)
-	local t = txt(props)
-	t:GetPropertyChangedSignal("Text"):Connect(function()
-		s.Text = t.Text
-	end)
-	return t
-end
+-- labels, card names, card dressing, hover lift, stamps: the shared card kit (UI/CardKit, also the SKILLS page)
+local txt, shadowed = Kit.txt, Kit.shadowed
 
 -- ── Data ─────────────────────────────────────────────────────────────────────────────────────────────────────
 local SKIN_BY = {}
@@ -266,52 +249,7 @@ end
 
 -- ── Card dressing (the shop's look): a dark card, its colour glowing behind the art, shades keeping the text readable,
 -- a thin accent line on top, hover lift.
-local function backdrop(card, color: Color3)
-	local cg = new("CanvasGroup", { Name = "Backdrop", Size = UDim2.fromScale(1, 1), BackgroundColor3 = CARD_BG, BorderSizePixel = 0, ZIndex = 1, Parent = card })
-	local wash = new("Frame", { Name = "Wash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, BorderSizePixel = 0, Parent = cg }, {
-		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.45, 0.6), NumberSequenceKeypoint.new(0.75, 0.8), NumberSequenceKeypoint.new(1, 0.95),
-		}) }),
-	})
-	local pool = new("Frame", { Name = "Pool", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.66), Size = UDim2.fromScale(0.9, 0.22), BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.2), BackgroundTransparency = 0.8, BorderSizePixel = 0, Parent = cg }, {
-		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0, 1) }),
-	})
-	for i, x in { 0.12, 0.4, 0.62, 0.88 } do
-		new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.5), Size = UDim2.new(0, 26 + (i % 3) * 30, 2.2, 0), Rotation = 24,
-			BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.95, BorderSizePixel = 0, Parent = cg,
-		})
-	end
-	new("Frame", { Name = "ShadeB", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Ink, BorderSizePixel = 0, Parent = cg }, {
-		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.62, 1), NumberSequenceKeypoint.new(1, 0.3) }) }),
-	})
-	local accent = new("Frame", { Name = "Accent", Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = color, BorderSizePixel = 0, Parent = cg })
-	return function(c: Color3)
-		wash.BackgroundColor3 = c
-		pool.BackgroundColor3 = c:Lerp(Color3.new(1, 1, 1), 0.2)
-		accent.BackgroundColor3 = c
-	end
-end
-
-local LIFT_IN = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-local function lift(card: GuiObject, stroke: UIStroke?, rest: number?)
-	local sc = new("UIScale", { Parent = card })
-	local up = 1 + math.min(0.03, 12 / card.Size.X.Offset)
-	card.MouseEnter:Connect(function()
-		Sfx.play("MenuHover")
-		TweenService:Create(sc, LIFT_IN, { Scale = up }):Play()
-		if stroke then
-			TweenService:Create(stroke, Theme.Quick, { Transparency = 0.1 }):Play()
-		end
-	end)
-	card.MouseLeave:Connect(function()
-		TweenService:Create(sc, Theme.Quick, { Scale = 1 }):Play()
-		if stroke then
-			TweenService:Create(stroke, Theme.Quick, { Transparency = rest or 0.7 }):Play()
-		end
-	end)
-end
+local backdrop, lift = Kit.backdrop, Kit.lift
 
 -- ── Header: the wallet top right, like the shop ──────────────────────────────────────────────────────────────
 local subText = txt({ FontFace = Theme.Body, TextSize = 24, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(196, 160), Size = UDim2.fromOffset(900, 30), Parent = content })
@@ -569,25 +507,7 @@ local SLOT_LINE = {
 }
 
 -- a rubber stamp like the shop's ACQUIRED: double red border, red text, tilted. pop = it slams on (2.2x -> 1x)
-local function stampOn(parent, text: string, w: number, h: number, pos: UDim2, z: number, pop: boolean?)
-	local box = new("Frame", {
-		Name = "Stamp", AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, Size = UDim2.fromOffset(w, h), Rotation = -8,
-		BackgroundColor3 = INK, BackgroundTransparency = 0.88, BorderSizePixel = 0, ZIndex = z, Parent = parent,
-	})
-	new("UIStroke", { Color = INK, Thickness = math.max(2, h * 0.07), Parent = box })
-	new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -h * 0.24, 1, -h * 0.24), BackgroundTransparency = 1, ZIndex = z, Parent = box }, {
-		new("UIStroke", { Color = INK, Thickness = math.max(1, h * 0.035) }),
-	})
-	txt({ Text = text, TextSize = math.floor(h * 0.62), TextColor3 = INK, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = box })
-	if pop then
-		local sc = new("UIScale", { Scale = 2.2, Parent = box })
-		TweenService:Create(sc, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 1 }):Play()
-		task.delay(0.16, function()
-			Sfx.play("CrateClunk")
-		end)
-	end
-	return box
-end
+local stampOn = Kit.stamp
 
 -- the left: one scrolling column, rebuilt when what it shows changes
 local list = new("ScrollingFrame", {

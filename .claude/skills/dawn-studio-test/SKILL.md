@@ -54,6 +54,8 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 - Menu UI: query the button's AbsolutePosition + AbsoluteSize/2 in the Client VM right before each click (user_mouse_input
   takes those coords; pages slide in). Faked Owned / Start* / Skin_ attrs set on the server are reset by it within
   seconds: fine for a one-off capture, not for flows. Shop deep links: `Menu.go("SHOP", { tab | item | bundle | claim })`.
+- Skill tree (Services/Skills, UI/Skills): Edit `DevMockSave` first. Learn/refund from the Client: `Remotes.get("Skills"):FireServer("learn", key)` (0.35 s apart, 0.2 s rate limit; replies on the same remote). Numbers come from attrs (`BaseWalkSpeed`, `AimSpeedMult`, `RecoilMult`, `ReloadMult`, `AbilityCharges`, Humanoid MaxHealth) and real hits: an anchored 5000 hp Walker 10 studs ahead + Client `DevShot = CFrame.lookAt(cam, UpperTorso)` (pistol torso 37.5 x DamageMult). Server-only stats (Upgrades.stat) can't be read from execute_luau (fresh module copy). Persistence: Server `DevRejoin = userId` (wipe the Skills attr first). Plain-player points: workspace `DevAsPlayer`. Adrenaline: watch attr AdrenalineOn (regen lifts a direct Health set back over 25% within 0.25 s).
+- Before trusting a Play, read the Client's `PlayerScripts.Client.UI.<Module>.Source` for your change: another agent's `sync_studio.sh` can reset Outbreak-studio under your TestLock (2026-12-14: a Play ran plain main).
 - execute_luau is a separate VM: `require` gives a fresh module copy (requiring UI/Menu builds a SECOND Menu ScreenGui over the real one: captures go blank). Drive the live game through attrs/remotes/clicks.
   Server modules are fine for Damage.apply / Blast calls.
 

@@ -48,7 +48,7 @@ local COL_X = {} -- branch centres
 for i = 1, 3 do
 	COL_X[i] = X0 + (i - 1) * (COL_W + GAP) + COL_W / 2
 end
-local TIER_Y = { 770, 652, 534, 416, 298 } -- tier 1 at the bottom, the keystone at the top
+local TIER_Y = { 770, 652, 534, 416, 280 } -- tier 1 at the bottom, the keystone at the top
 local SIDE = 110 -- side nodes' offset from the branch centre
 local NODE = 66
 local KEY = 62 -- keystone diamond (before its 45 degree turn)
@@ -86,11 +86,11 @@ for bi, br in Tree.Branches do
 		BackgroundColor3 = CARD_BG, BorderSizePixel = 0, ClipsDescendants = true, Parent = area,
 	})
 	new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = br.Color, Transparency = 0.7, Thickness = 2, Parent = card })
-	Kit.backdrop(card, br.Color)
+	Kit.backdrop(card, br.Color, true)
 	local foot = new("Frame", { Name = "Foot", Position = UDim2.fromOffset(0, PH - FOOT_H), Size = UDim2.fromOffset(COL_W, FOOT_H), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 4, Parent = card })
 	new("Frame", { Size = UDim2.new(0, 5, 1, -20), Position = UDim2.fromOffset(16, 10), BackgroundColor3 = br.Color, BorderSizePixel = 0, ZIndex = 5, Parent = foot })
 	shadowed({ Text = br.Name, TextSize = 34, TextXAlignment = LEFT, Position = UDim2.fromOffset(32, 4), Size = UDim2.fromOffset(COL_W - 130, 40), ZIndex = 5, Parent = foot })
-	txt({ Text = string.upper(br.Blurb), FontFace = Theme.Body, TextSize = 17, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(32, 44), Size = UDim2.fromOffset(COL_W - 130, 22), ZIndex = 5, Parent = foot })
+	txt({ Text = string.upper(br.Blurb), FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(32, 44), Size = UDim2.fromOffset(COL_W - 130, 22), ZIndex = 5, Parent = foot })
 	local count = txt({ TextSize = 30, TextColor3 = br.Color, TextXAlignment = RIGHT, Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(COL_W - 22, FOOT_H), ZIndex = 5, Parent = foot })
 	branchUi[br.Key] = { count = count }
 end
@@ -188,8 +188,9 @@ end
 
 -- paint a tile for a state: "learned" | "available" | "locked" | "keystone" (a keystone while you hold another)
 local function paint(u, st: string, col: Color3, sel: boolean)
-	u.stroke.Color = if sel then GOLD elseif st == "locked" or st == "keystone" then Theme.Dim else col
-	u.stroke.Transparency = if sel or (st ~= "locked" and st ~= "keystone") then 0 else 0.45
+	-- (a keystone shut because you hold another: a dim gold rim, told apart from "learn the node below")
+	u.stroke.Color = if sel or st == "keystone" then GOLD elseif st == "locked" then Theme.Dim else col
+	u.stroke.Transparency = if sel or (st ~= "locked" and st ~= "keystone") then 0 elseif st == "keystone" then 0.55 else 0.45
 	u.stroke.Thickness = if sel then 4 else 3
 	u.b.BackgroundColor3 = if st == "learned" then col elseif st == "available" then CARD_BG:Lerp(col, 0.16) else CARD_BG
 	u.dot.BackgroundColor3 = if st == "learned" then Theme.Ink else col
@@ -230,7 +231,7 @@ end
 -- ── the detail card on the right (the Customise preview card) ─────────────────────────────────────────────────
 local pv = new("Frame", { Name = "Detail", Position = UDim2.fromOffset(PX, TOP), Size = UDim2.fromOffset(PW, PH), BackgroundColor3 = CARD_BG, BorderSizePixel = 0, ClipsDescendants = true, Parent = content })
 local pvStroke = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Theme.Khaki, Transparency = 0.5, Thickness = 2, Parent = pv })
-local pvRecolour = Kit.backdrop(pv, Theme.Khaki)
+local pvRecolour = Kit.backdrop(pv, Theme.Khaki, true)
 local IW = PW - 56
 local kindText = txt({ TextSize = 24, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 20), Size = UDim2.fromOffset(IW, 28), ZIndex = 4, Parent = pv })
 local nameText = shadowed({ TextSize = 60, TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(28, 48), Size = UDim2.fromOffset(IW, 70), ZIndex = 4, Parent = pv })
@@ -240,7 +241,7 @@ local strip = new("Frame", { Position = UDim2.fromOffset(28, 224), Size = UDim2.
 local stripTick = new("Frame", { Size = UDim2.new(0, 5, 1, 0), BorderSizePixel = 0, ZIndex = 5, Parent = strip })
 local badge = tile(strip, UDim2.fromOffset(34, 22), 24, false, 5, false)
 local stateText = txt({ TextSize = 22, TextXAlignment = LEFT, Position = UDim2.fromOffset(60, 0), Size = UDim2.fromOffset(IW - 76, 44), ZIndex = 5, Parent = strip })
-local costText = txt({ FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Dim, TextXAlignment = RIGHT, Size = UDim2.fromOffset(IW - 16, 44), ZIndex = 5, Parent = strip })
+local costText = txt({ FontFace = Theme.Body, TextSize = 20, TextColor3 = Theme.Text, TextXAlignment = RIGHT, Size = UDim2.fromOffset(IW - 16, 44), ZIndex = 5, Parent = strip })
 -- LEARN: the slanted green button (grey when it can't be pressed)
 local learn, learnC, learnColour, learnGleam = Slant.button({ Name = "Learn", Position = UDim2.fromOffset(28, 282), Size = UDim2.fromOffset(IW, 72), Color = GREEN, Color2 = GREEN2, Slant = 22, Stripes = 3, Shimmer = true, ZIndex = 5, Parent = pv })
 local learnLabel = txt({ TextSize = 40, Size = UDim2.fromScale(1, 1), ZIndex = 7, Parent = learnC })
@@ -248,17 +249,17 @@ new("UIStroke", { Color = Theme.Ink, Transparency = 0.55, Thickness = 1.5, Paren
 local learnedStamp -- the LEARNED stamp where the button was (stays on a learned node, like ACQUIRED on owned cards)
 local note = txt({ FontFace = Theme.Body, TextSize = 19, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 362), Size = UDim2.fromOffset(IW, 24), ZIndex = 4, Parent = pv })
 
-new("Frame", { Position = UDim2.fromOffset(28, 398), Size = UDim2.fromOffset(IW, 1), BackgroundColor3 = Theme.Text, BackgroundTransparency = 0.85, BorderSizePixel = 0, ZIndex = 4, Parent = pv })
-txt({ Text = "SYNERGIES", TextSize = 24, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 406), Size = UDim2.fromOffset(IW, 30), ZIndex = 4, Parent = pv })
+new("Frame", { Position = UDim2.fromOffset(28, 394), Size = UDim2.fromOffset(IW, 1), BackgroundColor3 = Theme.Text, BackgroundTransparency = 0.85, BorderSizePixel = 0, ZIndex = 4, Parent = pv })
+txt({ Text = "SYNERGIES", TextSize = 24, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(28, 398), Size = UDim2.fromOffset(IW, 28), ZIndex = 4, Parent = pv })
 local synUi = {}
 for i, syn in Tree.Synergies do
-	local y = 442 + (i - 1) * 82
-	local row = new("Frame", { Position = UDim2.fromOffset(28, y), Size = UDim2.fromOffset(IW, 76), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 4, Parent = pv })
+	local y = 430 + (i - 1) * 80 -- (the rows end 24 px above REFUND)
+	local row = new("Frame", { Position = UDim2.fromOffset(28, y), Size = UDim2.fromOffset(IW, 72), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 4, Parent = pv })
 	local tick = new("Frame", { Size = UDim2.new(0, 5, 1, 0), BackgroundColor3 = GOLD, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 5, Parent = row })
-	txt({ Text = syn.Name, TextSize = 24, TextColor3 = GOLD, TextXAlignment = LEFT, Position = UDim2.fromOffset(18, 4), Size = UDim2.fromOffset(IW - 120, 28), ZIndex = 5, Parent = row })
+	txt({ Text = syn.Name, TextSize = 24, TextColor3 = GOLD, TextXAlignment = LEFT, Position = UDim2.fromOffset(18, 2), Size = UDim2.fromOffset(IW - 120, 28), ZIndex = 5, Parent = row })
 	local on = txt({ Text = "ACTIVE", TextSize = 18, TextColor3 = GREEN, TextXAlignment = RIGHT, Position = UDim2.fromOffset(0, 6), Size = UDim2.fromOffset(IW - 14, 24), ZIndex = 5, Visible = false, Parent = row })
-	txt({ Text = spot[syn.A].node.Name .. "  +  " .. spot[syn.B].node.Name, FontFace = Theme.Body, TextSize = 16, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(18, 30), Size = UDim2.fromOffset(IW - 30, 20), ZIndex = 5, Parent = row })
-	txt({ Text = syn.Text, FontFace = Theme.Body, TextSize = 18, TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(18, 50), Size = UDim2.fromOffset(IW - 30, 22), ZIndex = 5, Parent = row })
+	txt({ Text = spot[syn.A].node.Name .. "  +  " .. spot[syn.B].node.Name, FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Khaki, TextXAlignment = LEFT, Position = UDim2.fromOffset(18, 27), Size = UDim2.fromOffset(IW - 30, 21), ZIndex = 5, Parent = row })
+	txt({ Text = syn.Text, FontFace = Theme.Body, TextSize = 18, TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(18, 48), Size = UDim2.fromOffset(IW - 30, 22), ZIndex = 5, Parent = row })
 	synUi[i] = { tick = tick, on = on }
 end
 
@@ -268,7 +269,7 @@ new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalA
 local respecLabel = txt({ LayoutOrder = 1, Text = "REFUND ALL", TextSize = 30, TextColor3 = Theme.Ink, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 58), ZIndex = 7, Parent = respecC })
 local robux = Icons.robux(26, Theme.Ink, { LayoutOrder = 2, ZIndex = 7, Parent = respecC })
 local respecPrice = txt({ LayoutOrder = 3, Text = tostring(Tree.RefundPrice), TextSize = 30, TextColor3 = Theme.Ink, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 58), ZIndex = 7, Parent = respecC })
-txt({ Text = "Gives back every skill point.", FontFace = Theme.Body, TextSize = 17, TextColor3 = Theme.Dim, Position = UDim2.fromOffset(28, PH - 48), Size = UDim2.fromOffset(IW, 22), ZIndex = 4, Parent = pv })
+txt({ Text = "Gives back every skill point.", FontFace = Theme.Body, TextSize = 18, TextColor3 = Theme.Khaki, Position = UDim2.fromOffset(28, PH - 48), Size = UDim2.fromOffset(IW, 22), ZIndex = 4, Parent = pv })
 
 -- ── draw ──────────────────────────────────────────────────────────────────────────────────────────────────────
 local function state(key, set, keystoneHeld)
@@ -379,7 +380,7 @@ function draw()
 		note.Text = if st == "learned" then ""
 			elseif st == "available" and points < c then "Not enough skill points. Level up to earn more."
 			else "You have " .. points .. " of " .. total .. " skill points."
-		note.TextColor3 = Theme.Dim
+		note.TextColor3 = Theme.Text
 	end
 	local none = next(set) == nil
 	respec:SetAttribute("Disabled", none or nil)

@@ -2,8 +2,9 @@
 -- one copy of the pieces UI/Customize and UI/Skills build their cards from, so they can't drift apart.
 --   Kit.txt(props)            a W.text that starts blank (a TextLabel's default text is "Label")
 --   Kit.shadowed(props)       big white text with a dark drop shadow (card names); the shadow follows Text
---   Kit.backdrop(card, color) the card dressing: colour wash, light pool, faint slanted light bands, bottom shade, accent
---                             line on top (in a CanvasGroup at ZIndex 1). Returns recolour(color).
+--   Kit.backdrop(card, color, noPool?) the card dressing: colour wash, light pool (the item's pedestal; noPool = leave it
+--                             off on cards with no item), faint slanted light bands, bottom shade, accent line on top (in
+--                             a CanvasGroup at ZIndex 1). Returns recolour(color).
 --   Kit.lift(card, stroke?, rest?) hover: Back-eased lift (<= 12 px growth), stroke brightens, MenuHover
 --   Kit.stamp(parent, text, w, h, pos, z, pop?) the red rubber stamp (ACQUIRED / EQUIPPED / LEARNED); pop = slams on
 --   Colours: CARD_BG, GOLD/GOLD2 (gold buttons), GREEN/GREEN2 (BUY / EQUIP), GREY/GREY2 (can't / done), INK (stamp red)
@@ -46,14 +47,14 @@ function Kit.shadowed(props)
 	return t
 end
 
-function Kit.backdrop(card, color: Color3)
+function Kit.backdrop(card, color: Color3, noPool: boolean?)
 	local cg = new("CanvasGroup", { Name = "Backdrop", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Kit.CARD_BG, BorderSizePixel = 0, ZIndex = 1, Parent = card })
 	local wash = new("Frame", { Name = "Wash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, BorderSizePixel = 0, Parent = cg }, {
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.45, 0.6), NumberSequenceKeypoint.new(0.75, 0.8), NumberSequenceKeypoint.new(1, 0.95),
 		}) }),
 	})
-	local pool = new("Frame", { Name = "Pool", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.66), Size = UDim2.fromScale(0.9, 0.22), BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.2), BackgroundTransparency = 0.8, BorderSizePixel = 0, Parent = cg }, {
+	local pool = not noPool and new("Frame", { Name = "Pool", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.66), Size = UDim2.fromScale(0.9, 0.22), BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.2), BackgroundTransparency = 0.8, BorderSizePixel = 0, Parent = cg }, {
 		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
 		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0, 1) }),
 	})
@@ -69,7 +70,9 @@ function Kit.backdrop(card, color: Color3)
 	local accent = new("Frame", { Name = "Accent", Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = color, BorderSizePixel = 0, Parent = cg })
 	return function(c: Color3)
 		wash.BackgroundColor3 = c
-		pool.BackgroundColor3 = c:Lerp(Color3.new(1, 1, 1), 0.2)
+		if pool then
+			pool.BackgroundColor3 = c:Lerp(Color3.new(1, 1, 1), 0.2)
+		end
 		accent.BackgroundColor3 = c
 	end
 end

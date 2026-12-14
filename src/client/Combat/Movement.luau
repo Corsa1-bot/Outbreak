@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local cfg = require(ReplicatedStorage.Shared.Config.Movement)
 local Weapons = require(ReplicatedStorage.Shared.Config.Weapons)
-local AdrenalineMult = require(ReplicatedStorage.Shared.Config.Asylum).Syringe.SpeedMult
+local AdrenalineMult = require(ReplicatedStorage.Shared.Config.Items).Syringe.SpeedMult
 local Spring = require(ReplicatedStorage.Shared.Modules.Spring)
 local Aim = require(script.Parent.Aim)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
@@ -178,7 +178,7 @@ RunService.RenderStepped:Connect(function(dt)
 	mult *= 1 - (1 - cfg.AimMult) * Aim.amount()
 	mult *= player:GetAttribute("SlowMult") or 1 -- concussed by a boss slam (Boss/Concussion)
 	if (player:GetAttribute("AdrenalineUntil") or 0) > workspace:GetServerTimeNow() then
-		mult *= AdrenalineMult -- Map 2 Adrenaline Syringe (Services/Pickups, Config/Asylum.Syringe)
+		mult *= AdrenalineMult -- Adrenaline Syringe (Services/Pickups, Config/Items.Syringe)
 	end
 	mult *= Movement.extraMult
 	local held = Weapons[player:GetAttribute("Weapon")]

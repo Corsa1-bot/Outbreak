@@ -168,9 +168,9 @@ local function goDown(player, hum, root)
 			end
 		end)
 	elseif player:GetAttribute("Defib") then
-		-- Map 2 Defibrillator (Services/Pickups, Config/Asylum.Defib): a one-time self-revive, used up here. DefibAt =
+		-- Defibrillator (Services/Pickups, Config/Items.Defib; every map): a one-time self-revive, used up here. DefibAt =
 		-- the shock (client World/AsylumFX: the jolt, the flash, the zap)
-		local cfg = require(ReplicatedStorage.Shared.Config.Asylum).Defib
+		local cfg = require(ReplicatedStorage.Shared.Config.Items).Defib
 		player:SetAttribute("DefibPending", true)
 		task.delay(cfg.Delay, function()
 			player:SetAttribute("DefibPending", nil)

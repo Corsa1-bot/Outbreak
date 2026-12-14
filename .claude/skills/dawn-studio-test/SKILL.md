@@ -69,6 +69,12 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   (prints PurchaseGranted / NotProcessedYet), the button path `"<userId> buy"`, SKIP = Client `Remotes.get("Revive"):FireServer("skip")`.
   Read `Revives`, `ReviveSkipped`; zombies near the spot: PivotTo them 4 studs round PlayerSpawn first (pushed to 16).
 - Daily challenges (Services/Daily, Config/Daily): Edit `DevMockSave` first. Server `DevDailyDay = k` rolls day+k for everyone (Lune: Daily.pick(uid, day) to pick a day with the challenge you need), `DevDaily = "<userId> <slot 1-3> <n>"` sets progress through the real path (goal = +XP once + toast). Read attr `Daily` ("day;key:prog:done"); persistence = `DevRejoin = userId`. Kill/round hooks only move on real kills (DevShot) / round ends. Prove a hook: server `DevDailyProbe = true`, do the real action, read player attr `DailyProbe` (JSON tag -> count, e.g. `Kill.SHOTGUNS.Runner.wall`); `DevDailyKeys = "<userId> K1,K2,K3"` puts given challenges up (progress cleared).
+- Join loader (ReplicatedFirst.Loader, src/first): Edit workspace `DevLoad = true` runs the game-server path (spawn area,
+  map card) in a Studio Play, else the lobby path; read ReplicatedFirst attr `LoaderTimes` (JSON: loaded / map / textures
+  s, assets, fetched, why = ready | skip | timeout | spawned) + the `[Loader]` line. Slow link: Edit
+  `settings().Network.IncomingReplicationLag = 0.25` (set 0 after); Studio's asset cache makes repeat runs warm (the first
+  run of a session is the cold number). Mid-load still: require a :Clone() of Loader.Screen in the Client, `Screen.new(map)`,
+  parent to PlayerGui, `setStep(3, frac, "n / total")`, capture, destroy. Clear DevLoad after.
 - Before trusting a Play, read the Client's `PlayerScripts.Client.UI.<Module>.Source` for your change: another agent's `sync_studio.sh` can reset Outbreak-studio under your TestLock (2026-12-14: a Play ran plain main).
 - execute_luau is a separate VM: `require` gives a fresh module copy (requiring UI/Menu builds a SECOND Menu ScreenGui over the real one: captures go blank). Drive the live game through attrs/remotes/clicks.
   Server modules are fine for Damage.apply / Blast calls.

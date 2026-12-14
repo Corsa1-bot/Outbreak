@@ -9,7 +9,11 @@
 --   6.7  the radio clicks off (music back up)
 --   7.1  ROUND 1 slams in on a dark band (whoosh from 6.9, metal slam + low boom, flash, shards, camera jolt)
 --   8.1  the round-start music sting; 9.7 ROUND 1 fades, gone ~10.2 = Rounds.IntroTime (then Rounds.FirstSpawnGap)
+-- Blackwell (Map 2) plays its own call instead (Config/Radio Lines.Intro, user 2026-12-14: where they are, the dead
+-- power, the Warden's Key + the vault): 6.94 s of voice, so every beat after it lands 0.75 s later there.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Theme)
@@ -18,14 +22,12 @@ local fit = require(script.Parent.Scale)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local SpawnCam = require(script.Parent.Parent.Camera.SpawnCam)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
+local RadioConfig = require(ReplicatedStorage.Shared.Config.Radio)
 
 local player = Players.LocalPlayer
 
 local AFTER_CAM = 1.4 -- the quiet beat after the fly-in before the radio (the server's FirstDelay matches it)
-local RADIO_OFF = 6.7 -- after the radio opens: the clip (6.60 s) and the subtitle are done
-local SLAM_AT = RADIO_OFF + 0.4 -- ROUND 1 hits ~0.4 s after the radio clicks off
-local STING_AT = SLAM_AT + 1.0
-local FADE_AT = SLAM_AT + 2.6
+local OFF_AFTER = 0.51 -- the radio clicks off this long after the last word (Last Stop: 6.19 -> 6.7, clip 6.60 s)
 -- the call (Config/Sounds RadioIntro, asset 113284220955081, 6.60 s clip, voice 0.22-6.19 s): subtitle chunks from
 -- the words' measured start times (tools/vo/out/RadioIntro6.ogg envelope), and the spoken stretches (waves + lamp)
 local CHUNKS = {
@@ -381,6 +383,23 @@ end
 -- a call: { Sound, Chunks = { {start s, text}, ... }, Words = { {from, to}, ... }, VoiceEnd } (times from the clip start)
 local INTRO = { Sound = "RadioIntro", Chunks = CHUNKS, Words = WORDS, VoiceEnd = VOICE_END }
 
+-- this map's round-1 call
+local function introLine()
+	local map = workspace:FindFirstChild("Map")
+	local level = map and map:FindFirstChild("Level1")
+	if level and level:GetAttribute("Map") == "Blackwell" then
+		return RadioConfig.Lines.Intro
+	end
+	return INTRO
+end
+
+-- Studio: one line per call start / end, for the queue check (no overlaps, lengths)
+local function logCall(what, key, line)
+	if RunService:IsStudio() then
+		print(("[RadioQ] %s %s t=%.2f voice=%.2f"):format(what, tostring(key), os.clock(), line.VoiceEnd))
+	end
+end
+
 local function radioComm(stop, line)
 	line = line or INTRO
 	radio.Visible = true
@@ -468,11 +487,18 @@ function RoundIntro.play(data)
 	end
 
 	-- 1. the radio comm, played out in full
+	local line = introLine()
+	local RADIO_OFF = line.VoiceEnd + OFF_AFTER
+	local SLAM_AT = RADIO_OFF + 0.4 -- ROUND 1 hits ~0.4 s after the radio clicks off
+	local STING_AT = SLAM_AT + 1.0
+	local FADE_AT = SLAM_AT + 2.6
 	local stop = { now = false }
 	local radioDone = false
+	logCall("start", "Intro", line)
 	task.spawn(function()
-		radioComm(stop)
+		radioComm(stop, line)
 		radioDone = true
+		logCall("end", "Intro", line)
 	end)
 	waitUntil(RADIO_OFF)
 	stop.now = true
@@ -537,28 +563,47 @@ function RoundIntro.play(data)
 	player:SetAttribute("FlowBusy", false)
 end
 
--- A mid-match radio call (World/Bunker: the bunker calls), same panel + subtitle as the intro's; queued, one at a time,
--- after the intro if it's playing. line = { Sound, Chunks, Words, VoiceEnd } (see INTRO).
+-- A mid-match radio call (World/Bunker: the bunker calls; World/Radio: the Blackwell calls), same panel + subtitle as
+-- the intro's; queued, one at a time, after the intro if it's playing. line = { Sound, Chunks, Words, VoiceEnd } (see
+-- INTRO), optional SkipIf = { workspace attr = value } (dropped if it holds when its turn comes); a call that waited
+-- over Config/Radio MaxWait is dropped too (out of date). key = a name for the Studio log.
 local queue, calling = {}, false
-function RoundIntro.radio(line)
-	table.insert(queue, line)
+local function stale(item): boolean
+	if os.clock() - item.at > RadioConfig.MaxWait then
+		return true
+	end
+	for attr, value in item.line.SkipIf or {} do
+		if workspace:GetAttribute(attr) == value then
+			return true
+		end
+	end
+	return false
+end
+function RoundIntro.radio(line, key)
+	table.insert(queue, { line = line, key = key or line.Sound, at = os.clock() })
 	if calling then
 		return
 	end
 	calling = true
 	task.spawn(function()
 		while #queue > 0 do
-			local l = table.remove(queue, 1)
+			local item = table.remove(queue, 1)
+			local l = item.line
 			while introOn do
+				item.at = os.clock() -- (the intro's wait doesn't count towards MaxWait)
 				task.wait(0.2)
 			end
-			if not player:GetAttribute("InMenu") then
+			if stale(item) then
+				logCall("skip", item.key, l)
+			elseif not player:GetAttribute("InMenu") then
 				gui.Enabled = true
 				local stop = { now = false }
 				task.delay(l.VoiceEnd + 0.45, function()
 					stop.now = true
 				end)
+				logCall("start", item.key, l)
 				radioComm(stop, l)
+				logCall("end", item.key, l)
 				if not introOn then
 					gui.Enabled = false
 				end

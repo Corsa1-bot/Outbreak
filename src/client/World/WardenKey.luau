@@ -1,8 +1,8 @@
 -- Map 2 Warden's Key, client side (server Services/WardenKey, Config/WardenKey; HUD UI/KeyTracker; door World/VaultCutscene):
 --   pickups in Level1.KeyParts turn slowly and bob over their spot (local only: the server never moves them) and hum;
 --   remote WardenKey news: a part ticked off = a toast + chime for everyone (the HUD checklist pulses its row:
---     UI/KeyTracker); a boss drop = a toast; three in with only the core left = the radio line (UI/RoundIntro); the
---     final-round retry = a banner (UI/VaultBanner).
+--     UI/KeyTracker); a boss drop = a toast (the radio calls: server Services/Radio); the final-round retry = a banner
+--     (UI/VaultBanner).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,26 +12,11 @@ local KeyParts = require(ReplicatedStorage.Shared.Modules.KeyParts)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Notice = require(script.Parent.Parent.UI.Notice)
 local VaultBanner = require(script.Parent.Parent.UI.VaultBanner)
-local RoundIntro = require(script.Parent.Parent.UI.RoundIntro)
 local Net = require(script.Parent.Parent.Net)
 
 local player = Players.LocalPlayer
 local GLOW = KeyParts.GLOW
 local RED = Color3.fromRGB(198, 36, 32)
-
--- radio lines: no voice clip yet (RoundIntro plays the squelch + subtitles, like the seal's line)
-local LINES = {
-	Incomplete = {
-		Sound = "RadioKeyCore",
-		Chunks = {
-			{ 0.2, "Three of four. There's a hollow where its heart should be." },
-			{ 3.6, "The Warden keeps the core on him..." },
-			{ 5.8, "Down in Sub-Level B. Make him give it up." },
-		},
-		Words = { { 0.2, 3.3 }, { 3.6, 5.5 }, { 5.8, 8.6 } },
-		VoiceEnd = 8.6,
-	},
-}
 
 local WardenKey = {}
 local state: Folder?
@@ -87,14 +72,6 @@ local function onNews(data)
 		local n = data.n or 0
 		Notice.toast(("%s  ✓  %d/4"):format(name, n), false)
 		Sfx.play("KeyPickup")
-		-- three in and only the core left: the radio points at the Warden
-		if n == #Config.Parts - 1 and state and state:GetAttribute("Core") ~= "Have" then
-			task.delay(2.8, function()
-				if state and state:GetAttribute("Core") ~= "Have" then -- not if the core came in meanwhile (cutscene)
-					RoundIntro.radio(LINES.Incomplete)
-				end
-			end)
-		end
 	elseif data.kind == "Loot" then
 		Notice.toast(("THE %s FELL: PICK IT UP"):format(name), false)
 		Sfx.play("PickupDing")

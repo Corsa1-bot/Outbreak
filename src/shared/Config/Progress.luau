@@ -6,5 +6,4 @@ return {
 	SealTier = 3, -- the boss tier whose last kill opens it (round 15 = tier 3; Config/Boss.Order[3])
 	SealJudder = 0.9, -- the hatch shakes in its frame before it moves
 	SealMove = 3.2, -- then grinds aside (flat hatch: along its local +X) or sinks (upright slab)
-	RadioDelay = 4.6, -- the radio line after the grind starts (client World/Progress)
 }

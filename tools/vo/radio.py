@@ -2,6 +2,8 @@
 
 usage: python tools/vo/radio.py <Key> "<text>" [voice] [rate] [pitch]
   -> tools/vo/raw/<Key>.mp3 (edge-tts), tools/vo/out/<Key>.ogg (radio chain)
+Prints the clip length and the spoken stretches (Words) for the RoundIntro.radio line table (subtitle chunks start
+on a stretch's start). Blackwell's calls: Config/Radio, maps/Blackwell/RADIO_SCRIPT.md.
 env: VO_DIR = the tools/vo folder to write raw/ and out/ in (default: this script's folder; the upload-approved one is
      C:/Users/yaq/RobloxProjects/Outbreak-dawn/tools/vo), MAX_PAUSE = cap every pause inside the line to this many
      seconds (edge-tts leaves ~1.1 s at each "..." / full stop; multi-sentence radio calls read better at ~0.45)
@@ -70,6 +72,26 @@ def shorten_pauses(v, cap):
     return v[keep]
 
 
+def speech(v, at):
+    # the spoken stretches (clip seconds, voice starting at `at`): 10 ms frames over -32 dB re the peak, gaps under
+    # 0.18 s bridged. These are the Words of a RoundIntro.radio line; a chunk's subtitle starts at a stretch's start.
+    hop = int(0.01 * SR)
+    n = len(v) // hop
+    rms = np.sqrt(np.array([(v[i * hop:(i + 1) * hop] ** 2).mean() for i in range(n)]) + 1e-12)
+    loud = 20 * np.log10(rms / max(1e-6, np.abs(v).max())) > -32
+    segs, i = [], 0
+    while i < n:
+        if loud[i]:
+            j = i
+            while j < n and (loud[j] or loud[j:j + 18].any()):
+                j += 1
+            segs.append((round(at + i * 0.01, 2), round(at + j * 0.01, 2)))
+            i = j
+        else:
+            i += 1
+    return segs
+
+
 def main():
     key, text = sys.argv[1], sys.argv[2]
     voice = sys.argv[3] if len(sys.argv) > 3 else "en-US-GuyNeural"
@@ -97,6 +119,8 @@ def main():
     cap = float(os.environ.get("MAX_PAUSE", "0") or 0)
     if cap > 0:
         v = shorten_pauses(v, cap)
+
+    segs = speech(v, 0.22)
 
     rng = np.random.default_rng(7)
     pre, gap, tail = 0.16, 0.06, 0.30
@@ -153,6 +177,7 @@ def main():
     ogg = os.path.join(out, key + ".ogg")
     run(["-i", mixed, "-af", "loudnorm=I=-16:TP=-2", "-ac", "1", "-ar", "44100", ogg])
     print(ogg, f"{n / SR:.2f}s", f"voice at {pre + gap:.2f}s-{end:.2f}s")
+    print("Words = { " + ", ".join(f"{{ {a}, {b} }}" for a, b in segs) + " }")
 
 
 if __name__ == "__main__":

@@ -28,6 +28,17 @@ Files: `tools/vo/raw/` (TTS, gitignored), `tools/vo/out/*.ogg` (processed, commi
 `Config/Sounds.luau`: `Announce<Key> = { Id = <id>, Volume = 0.5, Group = "UI" }`. `UI/DropPopup` plays
 `Announce<PowerUpId>` after `PickupDing`.
 
+## Radio calls (Evac Command, the walkie voice)
+1. `VO_DIR=C:/Users/yaq/RobloxProjects/Outbreak-dawn/tools/vo MAX_PAUSE=0.42 python tools/vo/radio.py <Key> "<text>" en-US-GuyNeural +0% -8Hz`
+   (round-1 intros +2..+4%, MAX_PAUSE 0.4). It prints the clip length and `Words = {...}` (spoken stretches, clip s).
+2. Length: count ~2.7 words/s; every "." / "," / "..." adds a pause (capped). Intros ~6-7 s of voice (user: 6 s, not
+   8.7), objective calls 3-8 s. Generate, read the printed voice span, trim words, regenerate.
+3. Upload from the approved folder (above), copy the .ogg into the worktree's tools/vo/out, ids in Config/Sounds.
+4. Line table: `{ Sound, Chunks = { {start, text} }, Words, VoiceEnd, Delay?, SkipIf? }`; a chunk starts on a Words
+   start, 1-2 chunks per call. Play with `UI/RoundIntro.radio(line, key)` (queued, never overlapping; stale = dropped).
+   Map 2's calls: Config/Radio (server Services/Radio picks them from the run's state), maps/Blackwell/RADIO_SCRIPT.md.
+5. Test: workspace `DevRadio = "<key>"` plays one; the client prints `[RadioQ] start/end/skip <key> t= voice=` in Studio.
+
 ## Tape logs / found recordings (easter eggs, lore)
 - `python tools/vo/tape.py <Key> "<text>" [voice] [rate] [pitch]` (env `VO_DIR` = the approved folder, `MAX_PAUSE`
   0.45 s). One step: edge-tts + .srt -> slowed tape (0.96) -> pauses capped -> wow/flutter -> 250-3800 band ->

@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Fx = require(script.Parent.Parent.FX.Fx)
+local DustPuff = require(script.Parent.Parent.FX.DustPuff)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
 local Lightning = require(script.Parent.Parent.FX.Lightning)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
@@ -311,6 +312,8 @@ function Patient.Pounce(e)
 	Impacts.cracks(g, f and f.Normal or Vector3.yAxis, 3.5, Color3.fromRGB(26, 24, 22))
 	Kit.chunks(g, 8, 0.8, f and f.Instance.Color or Color3.fromRGB(90, 86, 80), f and f.Instance:IsA("BasePart") and f.Instance.Material or Enum.Material.Concrete)
 	Kit.floorRing(g, 1, (e.radius or 7) * 1.3, 0.5, COLD, 0.7, 1.6)
+	DustPuff.at(g + Vector3.new(0, 0.4, 0), Vector3.yAxis, "large") -- the asylum's dust, shaken up (user pick 2026-12-14)
+	DustPuff.sift(g)
 	Kit.flash(g + Vector3.new(0, 3, 0), COLD, 3, 16, 0.35)
 	local b = e.boss
 	if typeof(b) == "Instance" then

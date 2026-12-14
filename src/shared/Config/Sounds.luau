@@ -391,6 +391,22 @@ return {
 	FridgeHum = { Id = 9116269079, Volume = 0.18, Pitch = 0.6, Loop = true, Group = "Ambience" },
 	NeonBuzz = { Id = 9113284254, Volume = 0.2, Loop = true, Group = "Ambience" },
 	DistantGroan = { Id = 9114628818, Volume = 0.35, Pitch = 0.7, Vary = 0.1, Group = "Ambience" },
+	-- Blackwell ambience (World/Ambience, 2026-12-14 "our ambience we have in map 1 introduce into map 2"): an indoor
+	-- air bed under the room tone + sparse asylum one-shots, all PSE, envelopes logged in Play (one hit each, decays);
+	-- the module muffles every one-shot that comes from inside the building (deep / muffled, user taste)
+	AsylumAir = { Ids = { 9119643864, 9119643885 }, Volume = 0.07, Pitch = 0.85, Loop = true, Group = "Ambience" }, -- Storm Drain Presence 1/2 (3' pipe, slowed, wind-like): steady, no dips
+	AsylumWhistle = { Id = 9114057104, Volume = 0.05, Pitch = 0.9, Loop = true, Group = "Ambience" }, -- Desert Wind Whistley Light Gusts 1: wind through the broken panes (indoors, user 2026-12-14 "abandoned dusty feel")
+	AsylumShutter = { Ids = { 9120876086, 9119128490 }, Volume = 0.25, Pitch = 0.85, Vary = 0.03, VolVary = 0.2, Near = 15, Far = 160, Group = "Ambience" }, -- Wooden Shutter Bang 4 (blown by wind) / Shutter Bangs Rattle 29
+	AsylumSettle = { Ids = { 9114496277, 9114493757 }, Volume = 0.3, Pitch = 0.8, Vary = 0.03, VolVary = 0.2, Length = 2.2, Near = 12, Far = 120, Group = "Ambience" }, -- Floor Creaks short/med (stress ronks): the building settling
+	AsylumSlam = { Ids = { 9117909655, 9117909821 }, Volume = 0.5, Pitch = 0.8, Vary = 0.03, VolVary = 0.2, Near = 20, Far = 220, Group = "Ambience" }, -- Prison Door 2/3 (iron door, distant): one hit at 0.3 s
+	AsylumSlamFar = { Id = 9117916062, StartAt = 1.15, Volume = 0.3, Pitch = 0.8, Vary = 0.03, VolVary = 0.2, Near = 20, Far = 220, Group = "Ambience" }, -- Prison Door 1 (very distant): the slam at 1.3 s + its long tail
+	AsylumChain = { Id = 9113763820, Volume = 0.12, Pitch = 0.7, Vary = 0.03, VolVary = 0.2, Length = 0.9, Near = 15, Far = 140, Group = "Ambience" }, -- Chain Rattles 3: first burst only
+	AsylumScream = { Id = 9114397503, StartAt = 0.9, Volume = 0.1, Pitch = 0.85, Vary = 0.03, VolVary = 0.2, Near = 30, Far = 320, Group = "Ambience" }, -- Female Scream, parking garage (one reverberant shriek 1.0-2.5 s)
+	AsylumScreamM = { Id = 9116455632, StartAt = 0.6, Volume = 0.1, Pitch = 0.85, Vary = 0.03, VolVary = 0.2, Length = 2.6, Near = 30, Far = 320, Group = "Ambience" }, -- Male Scream, parking garage (distant prolonged yell, cut)
+	AsylumKnock = { Ids = { 9113134455, 9113134439, 9113134899 }, Volume = 0.35, Pitch = 0.8, Vary = 0.03, VolVary = 0.2, Near = 12, Far = 120, Group = "Ambience" }, -- Apartment Bumps (muted knocks in the walls)
+	AsylumPipe = { Id = 9117375722, Volume = 0.18, Pitch = 0.7, Vary = 0.03, VolVary = 0.2, Near = 12, Far = 120, Group = "Ambience" }, -- Pipe Bang 5 (one hit, ring decays)
+	AsylumCreak = { Id = 9116549258, Volume = 0.4, Pitch = 0.85, Vary = 0.03, VolVary = 0.2, Near = 12, Far = 120, Group = "Ambience" }, -- Metal Creaks 1 (muffled distant thud)
+	AsylumBang = { Id = 9116603727, Volume = 0.25, Pitch = 0.75, Vary = 0.03, VolVary = 0.2, Length = 0.9, Near = 15, Far = 160, Group = "Ambience" }, -- Metal Door 3 (heavy steel plate): first bang only
 	PowerOn = { Id = 9117882918, Volume = 0.6 },
 	-- power-on moment (World/PowerOn)
 	PowerSparks = { Ids = { 9116275293, 9116276288, 9116272073 }, Volume = 0.75, Vary = 0.06, VolVary = 0.1, Near = 8, Far = 120 },

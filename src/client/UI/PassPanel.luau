@@ -14,6 +14,7 @@ local Theme = require(script.Parent.Theme)
 local new = require(script.Parent.New)
 local W = require(script.Parent.Widgets)
 local Kit = require(script.Parent.CardKit)
+local TweenService = game:GetService("TweenService")
 local commas = require(script.Parent.Commas)
 local Menu = require(script.Parent.Menu)
 local Icons = require(script.Parent.ShopIcons)
@@ -312,9 +313,123 @@ for i = 1, 3 do
 end
 
 -- ── GET PREMIUM + what it is worth
-local premium, premiumLabel = W.button({ Text = "", Primary = true, TextSize = 24, Position = UDim2.fromOffset(24, 504), Size = UDim2.fromOffset(300, 44), Parent = box })
+-- the hero button (user 2026-12-14: "isnt screaming BUY ME ... jazz it up a bit with how we've been doing it"): the
+-- shop's gold slanted button (UI/Slant) on a darker gold bevel, GET PREMIUM + the price in deep red on the gold, a
+-- light sweep every ~3 s (and on hover), a slow gold glow pulse behind it, a red UNLOCK N REWARDS tag that hops; hover
+-- lifts + brightens, press squashes. Owned: a calm PREMIUM OWNED badge instead, nothing moving. All of it idles while
+-- the menu is closed (one pulse tween paused, the sweep / hop loop skips).
+local Slant = require(script.Parent.Slant)
+local BTN_POS, BTN_SIZE, BTN_SLANT = Vector2.new(24, 504), Vector2.new(300, 44), 14
+local BEVEL = Color3.fromRGB(150, 84, 12)
+local function heroLive(): boolean
+	return player:GetAttribute("InMenu") == true and box.Parent.Visible
+end
+local hero = new("Frame", { Name = "PremiumHero", Position = UDim2.fromOffset(BTN_POS.X, BTN_POS.Y), Size = UDim2.fromOffset(BTN_SIZE.X, BTN_SIZE.Y), BackgroundTransparency = 1, ZIndex = 2, Parent = box })
+-- the glow: a slanted gold halo a few px bigger, its fill pulsing
+local glow = Slant.shape({ Name = "Glow", Position = UDim2.fromOffset(-6, -5), Size = UDim2.fromOffset(BTN_SIZE.X + 12, BTN_SIZE.Y + 12), Color = Kit.GOLD, Color2 = Kit.GOLD2, Slant = BTN_SLANT + 2, ZIndex = 2, Parent = hero })
+local pulses = {}
+for _, f in glow:GetChildren() do
+	if f:IsA("Frame") then
+		f.BackgroundTransparency = 0.88
+		table.insert(pulses, TweenService:Create(f, TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.6 }))
+	end
+end
+local premium, premC, premColour, premGleam = Slant.button({ Name = "GetPremium", Size = UDim2.fromOffset(BTN_SIZE.X, BTN_SIZE.Y), Color = Kit.GOLD, Color2 = Kit.GOLD2, Slant = BTN_SLANT, Stripes = 2, Shimmer = true, ZIndex = 4, Parent = hero })
+-- the bevel: a darker gold copy 3 px lower, between the drop shadow and the face
+local bevel = Slant.shape({ Name = "Bevel", Position = UDim2.fromOffset(0, 3), Size = UDim2.fromOffset(BTN_SIZE.X, BTN_SIZE.Y), Color = BEVEL, Slant = BTN_SLANT, ZIndex = 4, Parent = premium })
+bevel.LayoutOrder = 0
+for _, d in premium:FindFirstChild("Face"):GetDescendants() do
+	if d:IsA("GuiObject") then
+		d.ZIndex = 5
+	end
+end
+premium:FindFirstChild("Face").ZIndex = 5
+premC.ZIndex = 6
+local btnScale = premium:FindFirstChildWhichIsA("UIScale")
+new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = premC })
+local premiumLabel = txt({ LayoutOrder = 2, Text = "GET PREMIUM", TextSize = 26, TextColor3 = Theme.Ink, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, BTN_SIZE.Y), ZIndex = 7, Parent = premC })
+-- the price straight on the gold, 1.3x the label, deep red (user 2026-12-14: "remove the little icon ... and the black box
+-- behind the robux price and make the robux symbol + price larger in different colour"); the glyph as tall as the digits
+local PRICE_RED = Color3.fromRGB(150, 16, 14)
+local price = new("Frame", { LayoutOrder = 3, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, BTN_SIZE.Y), BackgroundTransparency = 1, ZIndex = 7, Parent = premC })
+new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = price })
+Icons.robux(26, PRICE_RED, { LayoutOrder = 1, ZIndex = 8, Parent = price })
+txt({ LayoutOrder = 2, Text = tostring(Pass.Premium.Robux), TextSize = 34, TextColor3 = PRICE_RED, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, BTN_SIZE.Y), ZIndex = 8, Parent = price })
+-- the red tag on its corner (as UP TO 29% OFF / NEW MELEE)
+local tag = frame({ Name = "Tag", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromOffset(BTN_POS.X + BTN_SIZE.X - 2, BTN_POS.Y - 6), Size = UDim2.fromOffset(138, 22), Rotation = 4, BackgroundColor3 = Theme.Alert, ZIndex = 9, Parent = box })
+local tagText = txt({ TextSize = 15, Size = UDim2.fromScale(1, 1), ZIndex = 9, Parent = tag })
+local tagScale = new("UIScale", { Parent = tag })
+-- the owned badge (calm: no animation)
+local owned = frame({ Name = "PremiumOwned", Position = UDim2.fromOffset(BTN_POS.X, BTN_POS.Y), Size = UDim2.fromOffset(BTN_SIZE.X, BTN_SIZE.Y), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.3, Visible = false, Parent = box })
+new("UIStroke", { Color = Kit.GOLD, Transparency = 0.3, Thickness = 1.5, Parent = owned })
+txt({ Text = "PREMIUM  ✓  OWNED", TextSize = 24, TextColor3 = Kit.GOLD, Size = UDim2.fromScale(1, 1), Parent = owned })
+
+local sweeping = false
+local function sweep()
+	if sweeping or not premGleam then
+		return
+	end
+	sweeping = true
+	premGleam.Offset = Vector2.new(-1.5, 0)
+	TweenService:Create(premGleam, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { Offset = Vector2.new(1.5, 0) }):Play()
+	task.delay(0.8, function()
+		sweeping = false
+	end)
+end
+local function heroOn(): boolean
+	return hero.Visible and heroLive()
+end
+local pulsing = false
+local function setPulse()
+	local want = heroOn()
+	if want ~= pulsing then
+		pulsing = want
+		for _, t in pulses do
+			if want then
+				t:Play()
+			else
+				t:Pause()
+			end
+		end
+	end
+end
+-- the idle loop: a sweep every 3 s, the tag hops every other beat, only while it shows
+task.spawn(function()
+	local beat = 0
+	while true do
+		task.wait(3)
+		if heroOn() then
+			beat += 1
+			sweep()
+			if beat % 2 == 0 then
+				TweenService:Create(tagScale, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1.2 }):Play()
+				TweenService:Create(tag, TweenInfo.new(0.12), { Rotation = -2 }):Play()
+				task.wait(0.12)
+				TweenService:Create(tagScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+				TweenService:Create(tag, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = 4 }):Play()
+			end
+		end
+	end
+end)
+premium.MouseEnter:Connect(function()
+	premColour(Kit.GOLD:Lerp(Color3.new(1, 1, 1), 0.22), Kit.GOLD2:Lerp(Color3.new(1, 1, 1), 0.12))
+	sweep()
+end)
+premium.MouseLeave:Connect(function()
+	premColour(Kit.GOLD, Kit.GOLD2)
+end)
+premium.MouseButton1Down:Connect(function()
+	if btnScale then
+		TweenService:Create(btnScale, TweenInfo.new(0.07), { Scale = 0.94 }):Play()
+	end
+end)
+premium.MouseButton1Up:Connect(function()
+	if btnScale then
+		TweenService:Create(btnScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.04 }):Play()
+	end
+end)
 local worthTop = txt({ TextSize = 17, TextColor3 = Theme.Money, TextXAlignment = LEFT, Position = UDim2.fromOffset(340, 503), Size = UDim2.fromOffset(196, 22), Parent = box })
-local worthSub = txt({ FontFace = Theme.Body, TextSize = 15, TextColor3 = Theme.Dim, TextXAlignment = LEFT, Position = UDim2.fromOffset(340, 526), Size = UDim2.fromOffset(196, 20), Parent = box })
+local worthSub = txt({ FontFace = Theme.Body, TextSize = 15, TextColor3 = Kit.GOLD2, TextXAlignment = LEFT, Position = UDim2.fromOffset(340, 526), Size = UDim2.fromOffset(196, 20), Parent = box })
 local premiumTotal = 0
 for _, row in Pass.Tiers do
 	premiumTotal += creditValue(row.Premium)
@@ -409,8 +524,8 @@ local function draw()
 		end
 	end
 	-- GET PREMIUM: the premium rewards already reached (handed over the moment you buy) and the whole track's worth
-	premiumLabel.Text = if prem then "PREMIUM ACTIVE" else "GET PREMIUM  ·  R$ " .. Pass.Premium.Robux
 	premium:SetAttribute("Disabled", prem or nil)
+	hero.Visible, tag.Visible, owned.Visible = not prem, not prem, prem
 	local now, nowWorth, all = 0, 0, 0
 	for t, row in ipairs(Pass.Tiers) do
 		if row.Premium then
@@ -421,6 +536,8 @@ local function draw()
 			end
 		end
 	end
+	tagText.Text = "UNLOCK " .. all .. " REWARDS"
+	setPulse()
 	if prem then
 		worthTop.Text = "ALL " .. all .. " PREMIUM REWARDS"
 		worthSub.Text = "UNLOCKED AS YOU LEVEL"
@@ -510,11 +627,13 @@ end)
 -- every time the menu opens (match -> lobby, back from a page) the track starts at your tier again. (The old one-off
 -- scroll ran before the save's PassXP arrived, so the track always opened on tier 1.)
 player:GetAttributeChangedSignal("InMenu"):Connect(function()
+	setPulse()
 	if player:GetAttribute("InMenu") then
 		task.defer(scrollToCurrent)
 	end
 end)
 box.Parent:GetPropertyChangedSignal("Visible"):Connect(function()
+	setPulse()
 	if box.Parent.Visible then
 		task.defer(scrollToCurrent)
 	end

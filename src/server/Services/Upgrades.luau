@@ -15,6 +15,7 @@ local tiers = {} -- [player] = { [id] = tier }
 local stats = {} -- [player] = merged stats
 local offers = {} -- [player] = { options = {upgrade}, picked = id? }
 local boosts = {} -- [player] = { effect } from drops, kept until death / a new run
+local lostBoosts = {} -- [player] = the boosts their last death took (a paid revive gives them back: Services/Revive)
 
 local function applyEffect(s, e)
 	local stat, op, value = e[1], e[2], e[3]
@@ -82,12 +83,23 @@ function Upgrades.addBoost(player, effect)
 end
 
 function Upgrades.clearBoosts(player)
+	lostBoosts[player] = boosts[player]
 	boosts[player] = nil
+end
+
+-- Services/Revive: the boosts the death took come back
+function Upgrades.restoreBoosts(player)
+	if lostBoosts[player] and not boosts[player] then
+		boosts[player] = lostBoosts[player]
+	end
+	lostBoosts[player] = nil
+	Upgrades.apply(player)
 end
 
 function Upgrades.reset(player)
 	tiers[player] = {}
 	boosts[player] = nil
+	lostBoosts[player] = nil
 	offers[player] = nil
 	Upgrades.apply(player)
 end
@@ -247,7 +259,7 @@ function Upgrades.start()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
-		tiers[player], stats[player], offers[player], boosts[player] = nil, nil, nil, nil
+		tiers[player], stats[player], offers[player], boosts[player], lostBoosts[player] = nil, nil, nil, nil, nil
 	end)
 end
 

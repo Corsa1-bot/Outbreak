@@ -30,6 +30,7 @@ local Drops = require(script.Parent.Drops)
 local Freeze = require(script.Parent.Freeze)
 local SpawnFormation = require(script.Parent.SpawnFormation)
 local Restore = require(script.Parent.Restore)
+local Revive = require(script.Parent.Revive) -- paid REVIVE: holds the game over while a fallen team can still buy one
 local EndGame = require(ReplicatedStorage.Shared.Config.EndGame)
 
 local GAME_OVER_TIME = 8
@@ -197,12 +198,17 @@ local function runGame()
 			Freeze.wait(if round == 1 then Rounds.IntroTime else Rounds.StartTime)
 		end
 		LightsOut.roundStart(round) -- Map 2: some rounds in the dark
-		Zombies.runRound(round, #Survivors.list(), Survivors.anyStanding, if round == 1 then Rounds.FirstSpawnGap else Rounds.SpawnGap)
+		-- (nobody standing but a REVIVE hold running = the round goes on: Services/Revive, "REVIVE TO CONTINUE")
+		local function alive()
+			return Survivors.anyStanding() or (not abandoned and Revive.holding())
+		end
+		Zombies.runRound(round, #Survivors.list(), alive, if round == 1 then Rounds.FirstSpawnGap else Rounds.SpawnGap)
 		LightsOut.roundEnd() -- before the win check: the vault cutscene never plays in a lights-out dark
 		if WardenKey.won() then
 			break -- the vault door: the cutscene, then the win
 		end
-		if not Survivors.anyStanding() then
+		-- (a REVIVE hold still running when the round's last zombie fell: wait it out; a revive carries on as a survived round)
+		if not Survivors.anyStanding() and (abandoned or not Revive.waitHold()) then
 			if abandoned then
 				break -- nobody left (END GAME): no downed beat, no final-round retry
 			end
@@ -296,6 +302,11 @@ function Match.endEarly(player): (boolean, boolean)
 	print(("[Match] %s ended the game at round %d: +$%d banked (%d pts), %d rounds survived, %s"):format(
 		player.Name, t.round, t.money, t.points, t.rounds, if others then "the team plays on" else "match over"))
 	return true, others
+end
+
+-- Services/Revive: a dead player back in the match (a fresh body at the formation spot; Revive moves it after)
+function Match.respawn(player)
+	spawnPlayer(player)
 end
 
 -- Launch: `n` players are joining together; the formation is sized for all of them from the first spawn.

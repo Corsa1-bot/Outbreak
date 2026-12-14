@@ -52,7 +52,7 @@ local function snap(d)
 	return {
 		Money = d.Money, Credits = d.Credits, Level = d.Level, Kills = d.Kills, Codes = d.Codes, Owned = d.Owned,
 		Loadout = d.Loadout, Flags = d.Flags, Skills = d.Skills, Pass = d.Pass, BoostUntil = d.BoostUntil,
-		Crates = d.Crates, SkillBonus = d.SkillBonus, Receipts = d.Receipts,
+		Crates = d.Crates, SkillBonus = d.SkillBonus, ReviveTokens = d.ReviveTokens, Receipts = d.Receipts,
 	}
 end
 
@@ -87,6 +87,7 @@ do
 	d.Flags.XPPass = true
 	d.BoostUntil = 5000
 	d.Receipts["purchase-1"] = 1000
+	d.ReviveTokens = 1 -- a revive receipt that landed after the respawn (Services/Revive)
 	check("autosave writes", A.save(snap(d), 1060) == "ok")
 	-- B tries to open while A still has the player (a teleport before A's leave save): locked
 	local _, st = B.open("u1", 1070)
@@ -102,6 +103,7 @@ do
 	check("level-up survived", e.Level == 3 and e.Kills == 7)
 	check("skill survived", e.Skills.LightFeet == true)
 	check("code, flag, boost, receipt survived", e.Codes.DAWN and e.Flags.XPPass and e.BoostUntil == 5000 and e.Receipts["purchase-1"] == 1000)
+	check("revive token survived", e.ReviveTokens == 1, e.ReviveTokens)
 	-- writes: A open, A autosave, A leave, B open (B's refused open wrote nothing)
 	check("version counts every write (a refused open writes nothing)", e.Version == 4 and store.writes == 4, e.Version)
 	-- A (lock gone) must never write again

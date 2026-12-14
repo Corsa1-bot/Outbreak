@@ -1,7 +1,7 @@
 -- The save record's rules, with no Roblox APIs (Services/PlayerData wires them to the DataStore; Lune tests them:
 -- tools/tests/save_core.luau). Everything here runs inside UpdateAsync transforms, so it must not yield.
 --
--- A record: { Money, Credits, Level, Kills, Codes, Owned, Loadout, Flags, Skills, Pass, BoostUntil, Crates, SkillBonus, FreeDay, Daily,
+-- A record: { Money, Credits, Level, Kills, Codes, Owned, Loadout, Flags, Skills, Pass, BoostUntil, Crates, SkillBonus, FreeDay, ReviveTokens, Daily,
 --   Receipts = { [purchaseId] = unix }, Version = n (bumped by every write), Schema, Session = { Job, Id, Time } }
 -- Session lock: one server holds a player's record at a time (Session = that server's JobId + a per-join Id, Time = its
 -- last write). Another server waits for the holder to release it (the leave save clears Session); a lock whose Time
@@ -90,6 +90,7 @@ function Core.sanitize(raw, season: number)
 		Crates = tbl(raw.Crates),
 		SkillBonus = num(raw.SkillBonus, 0, 0),
 		FreeDay = math.floor(num(raw.FreeDay, 0, 0)), -- the last period the shop's free reward was claimed (Config/Market Free)
+		ReviveTokens = math.floor(num(raw.ReviveTokens, 0, 0)), -- paid revives saved for the next death (Services/Revive)
 		Receipts = tbl(raw.Receipts),
 		Version = num(raw.Version, 0, 0),
 	}

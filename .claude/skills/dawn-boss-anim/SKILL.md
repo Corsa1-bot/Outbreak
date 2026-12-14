@@ -1,9 +1,9 @@
 ---
 name: dawn-boss-anim
-description: Make or rework a DAWN boss animation (BossPose clips - walk/run, smash, slam/leap, roar, hit, stun, charge, breach, death - or a new boss's style) so it reads heavy and alive, never rigid or mirror-identical - measure first with the lune bench on every boss's own rig, spline keys + per-boss style, planted-feet knees, server hit timing kept, then one Play hit check and a real-speed video per boss. Use for any boss pose / clip / style change or when the user says a boss moves stiffly, identically or "squats".
+description: Make or rework a DAWN boss animation (BossPose clips - walk/run, smash, sweep, slam/leap, roar, hit, stun, charge, breach, death - or a new boss's style) so it reads heavy and alive, never rigid or mirror-identical - measure first with the lune bench on every boss's own rig, spline keys + per-boss style, planted-feet knees, server hit timing kept, then one Play hit check and a real-speed video per boss. Use for any boss pose / clip / style change or when the user says a boss moves stiffly, identically or "squats".
 ---
 
-First: `vault/lessons.md` (core) + the "Zombies, bosses" row (lessons/zombies.md "Bosses", review/anim.md E32-E35).
+First: `vault/lessons.md` (core) + the "Zombies, bosses" row (lessons/zombies.md "Bosses", review/anim.md E32-E36).
 
 # DAWN boss animation recipe
 
@@ -34,11 +34,22 @@ lune run tools/anim/boss_anim.luau <BossPose> dump <Kind> Smash out.json  # + to
   Smash: fists reach the floor 0.83-0.89 (WindUp 0.85). Slam: take-off 0.6, lands 1.45 (the root rides the server arc).
 - Death keeps `noMass = true` and the #640 DeadAt drop (the driver sinks own models taller than 5.25 so the hips land).
 
+## 2b. Sweep (melee past round 5) and held props
+- SWEEP clip (1.6 s): wind-up back, foot plant 0.64, free arm dead ahead 0.8, follow-through; `sweepLeft` (Warden: club in
+  the right hand) or `mirror` swings the left arm; `sweepLow` drops small/hunched rigs. Server: Boss.luau `sweep()` tests
+  the arm segment swept frame to frame vs the player's feet-head line inside BossPose.SweepWindow (shares the clip's
+  frames via BossPose.sweepArm). Config per kind: `Slam = { On = false }, Sweep = { On = true, Range }`.
+- `lune run tools/anim/sweep_bench.luau sweep <Kind>`: tip height / yaw / reach per frame (lowest tip 2.4-4, crosses
+  ahead ~0.8). `... iv` = IV stand clearance over every clip (0 touching); `ivdbg <clip> <t>` for one frame.
+- A prop held in a fist is solved per frame (BossPose.ivSolve, client driver), never a rigid weld; Studio overlap checks
+  need CanQuery on the clone's parts and a control that really reports a hit.
+
 ## 3. Per-boss style (STYLE table)
 mass (pelvis depth), recover (stays down after the hit), lag (overlap), bend (x forward waist bend so the fists meet the
 floor on this rig: measured in Play), posture, gait (cycle, stance, lift, roll, shift, lean, arm swing...), idle, twitch,
 mirror (lead with the left). One personality per boss: Orderly lurching pusher, Head Doctor upright stalker, Patient
-twitchy limp (mirrored), Warden slow armoured authority.
+twitchy limp (mirrored), Warden slow armoured authority; Behemoth lumbering brute, Boulder stiff wide crusted, Bloat
+waddle, Abom low forward predator.
 
 ## 4. Studio (one Play, TestLock held, never save the place)
 1. Merge your branch onto Outbreak-studio (never reset it; tell the lead), take TestLock, grep a new line in the Edit

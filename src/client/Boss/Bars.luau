@@ -253,6 +253,21 @@ function Bars.track(model: Model)
 		rage.Size = UDim2.fromOffset(150, 34)
 		TweenService:Create(rage, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(104, 24) }):Play()
 	end)
+	-- going into his rage / next phase (server attr Enraging: damage to him is cut until his roar ends): the chip says so
+	-- and the bar goes pale, armoured, until it's over
+	model:GetAttributeChangedSignal("Enraging"):Connect(function()
+		local on = model:GetAttribute("Enraging") == true
+		TweenService:Create(topBar.fill, TweenInfo.new(0.25), { BackgroundTransparency = on and 0.55 or 0 }):Play()
+		if on then
+			rage.Text = "ENRAGING"
+			rage.Visible = true
+			rage.Size = UDim2.fromOffset(160, 34)
+			TweenService:Create(rage, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(112, 24) }):Play()
+		elseif rage.Text == "ENRAGING" then
+			rage.Text = "ENRAGED"
+			rage.Visible = model:GetAttribute("Rage") == true
+		end
+	end)
 	-- multi-phase bosses (the Warden): the chip names the phase (CHAIN HOOK, SHOCKWAVE) and pops on each change
 	model:GetAttributeChangedSignal("PhaseName"):Connect(function()
 		local name = model:GetAttribute("PhaseName")

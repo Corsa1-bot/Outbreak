@@ -210,6 +210,18 @@ return {
 	-- (user 2026-12-02: the boss's jump / hit noise "is kind of annoying": it was an axe cracking into concrete) a deep
 	-- muffled stomp instead, quieter
 	BossSmash = { Ids = { 9116477065, 9114036511 }, Volume = 0.6, Pitch = 0.9, Vary = 0.04 },
+	-- THE SWEEP (user 2026-12-14: the round 10-20 bosses sweep an arm across): a heavy low air-swoosh leading the arm, a
+	-- breathy effort before it, a muffled body thump on whoever it catches (no ring, no blade)
+	BossSweep = { Id = 9120629501, Volume = 0.85, Pitch = 0.62, Vary = 0.03, VolVary = 0.06, Near = 12, Far = 140 }, -- Web Whoosh Fast Heavy Swooshes 1
+	BossSweepBreath = { Ids = { 9116428382, 9116428000, 9116428910 }, Volume = 0.55, Pitch = 0.62, Vary = 0.03, Length = 0.55, Near = 10, Far = 90 }, -- (DashHiss takes, low: a breathy heave)
+	BossSweepHit = { Id = 9113511790, Volume = 0.8, Pitch = 0.5, Vary = 0.05, Near = 10, Far = 120 }, -- (BodyThud, deeper)
+	-- the Last Stop bosses' own breathing (user 2026-12-14: "improve the map 1 bosses' ... sound": they shared BossGrowl)
+	BehemothGrowl = { Id = 9125889406, Volume = 0.5, Pitch = 0.8, Vary = 0.03, Near = 8, Far = 70 }, -- Rumbly Growls Descending (dinosaur-deep bursts)
+	BoulderGrowl = { Id = 9113971531, Volume = 0.55, Pitch = 0.68, Vary = 0.03, Near = 8, Far = 70 }, -- Creature Growls Lion 4 (deep breathy rumble)
+	BoulderGrind = { Id = 9125883658, Volume = 0.22, Pitch = 0.55, Near = 6, Far = 45 }, -- Rock Scrape on Concrete, constant (his crust grinding)
+	SwellGrowl = { Id = 9125467848, Volume = 0.5, Pitch = 0.62, Vary = 0.03, Near = 8, Far = 70 }, -- (the old shared growl, low and wet)
+	SwellGurgle = { Id = 9120309542, Volume = 0.3, Pitch = 0.6, Near = 6, Far = 45 }, -- Underwater Bubbles Deeper (the gut)
+	HollowGrowl = { Id = 9113971433, Volume = 0.5, Pitch = 1.15, Vary = 0.03, Near = 8, Far = 70 }, -- Creature Growls Lion 2 (raspy, thin)
 	-- boss footfalls, a deep thump + a material layer per boss (user 2026-12-02: "add steps for each boss, make them heavy")
 	BossStep = { Id = 9116478399, Volume = 0.7, Pitch = 0.9, Vary = 0.03 },
 	BossStepBody = { Id = 9125404769, Volume = 0.45, Pitch = 0.8, Vary = 0.03, Length = 0.2 }, -- boomy giant footstep (a run of steps: the first only)

@@ -279,6 +279,42 @@ local function breach(model: Model, root: BasePart, w, standHeight: number)
 	fire({ kind = "Smash", pos = ground, power = 0.5 })
 end
 
+-- closest distance between segments a0-a1 and b0-b1
+local function segDist(a0: Vector3, a1: Vector3, b0: Vector3, b1: Vector3): number
+	local d1, d2, r = a1 - a0, b1 - b0, a0 - b0
+	local a, e, f = d1:Dot(d1), d2:Dot(d2), d2:Dot(r)
+	local sP, tP
+	if a < 1e-6 and e < 1e-6 then
+		return r.Magnitude
+	elseif a < 1e-6 then
+		sP, tP = 0, math.clamp(f / e, 0, 1)
+	else
+		local c = d1:Dot(r)
+		if e < 1e-6 then
+			sP, tP = math.clamp(-c / a, 0, 1), 0
+		else
+			local b = d1:Dot(d2)
+			local den = a * e - b * b
+			sP = den > 1e-6 and math.clamp((b * f - c * e) / den, 0, 1) or 0
+			tP = (b * sP + f) / e
+			if tP < 0 then
+				sP, tP = math.clamp(-c / a, 0, 1), 0
+			elseif tP > 1 then
+				sP, tP = math.clamp((b - c) / a, 0, 1), 1
+			end
+		end
+	end
+	return ((a0 + d1 * sP) - (b0 + d2 * tP)).Magnitude
+end
+
+local function stagger(p: Player, S)
+	p:SetAttribute("StunPower", S.Power or 0.5)
+	p:SetAttribute("StunTint", nil)
+	p:SetAttribute("StunnedMult", S.DamageMult)
+	p:SetAttribute("StunnedSlow", S.Slow)
+	p:SetAttribute("StunnedUntil", workspace:GetServerTimeNow() + S.Time)
+end
+
 local function run(model: Model, w, opts)
 	local Config = opts.cfg -- the kind's merged numbers (Config/Boss.kind)
 	local hum = model:FindFirstChildOfClass("Humanoid")
@@ -331,6 +367,103 @@ local function run(model: Model, w, opts)
 		busyUntil = os.clock() + length
 	end
 
+	-- THE SWEEP (rounds 10-20 on both maps, user 2026-12-14: no slam / jump, "an arm sweep across with the free arm to hit
+	-- the player, with a leg movement as it happens"). Hits come from the arm itself: every frame of BossPose.SweepWindow
+	-- the free arm's segment (shoulder -> the far end of forearm or hand, Pose.sweepArm on the Transforms this server is
+	-- showing) is swept from last frame's to this one in sub-steps against each player's body line (feet -> head); a
+	-- player hugging him (Close, under the arm) is hit when the arm's bearing passes theirs. Never through a wall.
+	-- rush = a spot to dash to along the floor during the gather (the Patient's pounce, no hop).
+	local kindName = model:GetAttribute("BossKind")
+	local motors = {}
+	for _, m in model:GetDescendants() do
+		if m:IsA("Motor6D") then
+			motors[m.Name] = m
+		end
+	end
+	local armSizes
+	do
+		local n = Pose.sweepSide(kindName) < 0 and "Left" or "Right"
+		local up, lo, hd = model:FindFirstChild(n .. "UpperArm"), model:FindFirstChild(n .. "LowerArm"), model:FindFirstChild(n .. "Hand")
+		if up and lo and hd then
+			armSizes = { upper = up.Size, lower = lo.Size, hand = hd.Size }
+		end
+	end
+	local function sweep(target: BasePart, rush: Vector3?)
+		local S = Config.Sweep
+		face(root, rush or target.Position)
+		act("Sweep", Pose.Length.Sweep)
+		local at = model:GetAttribute("AnimAt")
+		fire({ kind = "SweepWarn", boss = model, side = Pose.sweepSide(kindName), at = at })
+		if rush then
+			task.delay(S.RushAt or 0.15, function()
+				if hum.Health > 0 and root.Parent and model:GetAttribute("AnimAt") == at then
+					leap(root, rush + Vector3.new(0, standHeight, 0), 0, S.RushTime or 0.45)
+					move.reset()
+					lastPos, lastMoved = root.Position, os.clock()
+				end
+			end)
+		end
+		if not armSizes then
+			return
+		end
+		task.spawn(function()
+			local struck, prev = {}, nil
+			local damage = (S.Damage or Config.Smash.Damage) * hit
+			local close = (S.Close or 4.5) * (model:GetScale())
+			local w0, w1 = Pose.SweepWindow[1], Pose.SweepWindow[2]
+			while hum.Health > 0 and model.Parent and model:GetAttribute("AnimAt") == at do
+				local t = now() - at
+				if t > w1 then
+					break
+				end
+				if t >= w0 then
+					local up, lo, hd = Pose.sweepArm(motors, kindName)
+					if up and lo and hd then
+						local from, tip, thick = Pose.sweepSegment(up, lo, hd, armSizes)
+						local rcf = root.CFrame
+						from, tip = rcf * from, rcf * tip
+						if prev then
+							local yaw0 = math.atan2(-(prev[2] - prev[1]).X, -(prev[2] - prev[1]).Z)
+							local yaw1 = math.atan2(-(tip - from).X, -(tip - from).Z)
+							for _, p in Survivors.list() do
+								local _, r = Survivors.standing(p)
+								if r and not struck[p] then
+									local feet, head = r.Position - Vector3.new(0, 2.7, 0), r.Position + Vector3.new(0, 2.3, 0)
+									local touched = false
+									for k = 0, 4 do
+										local u = k / 4
+										if segDist(prev[1]:Lerp(from, u), prev[2]:Lerp(tip, u), feet, head) < thick + 1.1 then
+											touched = true
+											break
+										end
+									end
+									local off = (r.Position - root.Position) * Vector3.new(1, 0, 1)
+									if not touched and off.Magnitude < close and math.abs(r.Position.Y - root.Position.Y) < 6 then
+										-- under the arm: hit when its bearing sweeps past yours
+										local b = math.atan2(-off.X, -off.Z)
+										local d0 = (yaw0 - b + math.pi) % (2 * math.pi) - math.pi
+										local d1 = (yaw1 - b + math.pi) % (2 * math.pi) - math.pi
+										touched = (d0 <= 0) ~= (d1 <= 0) and math.abs(d0 - d1) < math.pi
+									end
+									if touched and not ZombieUtil.blocked(root.Position + Vector3.new(0, 2, 0), r.Position) then
+										struck[p] = true
+										Survivors.hurt(p, damage, tip, nil, "boss")
+										if S.Stagger then
+											stagger(p, S.Stagger)
+										end
+										fire({ kind = "SweepHit", boss = model, pos = r.Position, dir = (tip - from) * Vector3.new(1, 0, 1), player = p })
+									end
+								end
+							end
+						end
+						prev = { from, tip }
+					end
+				end
+				RunService.Heartbeat:Wait()
+			end
+		end)
+	end
+
 	-- Map 2 bosses bring their own abilities (Zombie/Bosses/<Module>): ext.tick(t) every loop, ext.target(t) may pick who
 	-- he hunts, ext.pick(t, player, target, dist) may start an ability (true = it did), ext.speed() scales his chase.
 	-- ctx is everything they may use from in here.
@@ -341,7 +474,10 @@ local function run(model: Model, w, opts)
 		if mod then
 			ext = require(mod).new({
 				model = model, root = root, hum = hum, cfg = Config, tier = tier, hit = hit, standHeight = standHeight, tall = tall,
-				opts = opts, move = move, act = act, play = play, fire = fire, face = face, leap = leap, now = now,
+				opts = opts, move = move, act = act, play = play, fire = fire, face = face, leap = leap, now = now, sweep = sweep,
+				calm = function(after: number)
+					Boss.calm(model, after)
+				end,
 				worldParams = worldParams, hurtAround = hurtAround, slamSpot = slamSpot,
 				busy = function(): boolean
 					return os.clock() < busyUntil
@@ -370,6 +506,30 @@ local function run(model: Model, w, opts)
 			end)
 		end
 	end
+
+	-- ENRAGING: from the moment his health crosses a mark (EnrageAt, or a Warden phase Mark) his damage taken is cut
+	-- (Zombie/Damage, Config Enraging) until the roar that follows it ends (Boss.calm, called after it; 10 s at most)
+	local passed = {}
+	hum.HealthChanged:Connect(function(h)
+		if h <= 0 then
+			model:SetAttribute("Enraging", nil)
+			return
+		end
+		local marks = Config.Marks or { Config.EnrageAt }
+		for i, mark in marks do
+			if mark > 0 and not passed[i] and h <= hum.MaxHealth * mark then
+				passed[i] = true
+				model:SetAttribute("Enraging", true)
+				local at = os.clock()
+				model:SetAttribute("EnragingAt", at)
+				task.delay(10, function()
+					if model:GetAttribute("EnragingAt") == at then
+						model:SetAttribute("Enraging", nil)
+					end
+				end)
+			end
+		end
+	end)
 
 	-- Stalled (under 1 stud in STALL s while he means to walk): user 2026-12-02 "bosses get stuck a lot". Each step a bit
 	-- sooner than a player notices: at 1 s a fresh path and a slide off sideways, at 1.6 s a short hop along the path
@@ -786,6 +946,7 @@ local function run(model: Model, w, opts)
 			model:SetAttribute("Rage", true)
 			fire({ kind = "Enrage", boss = model })
 			act("Roar", Config.Roar)
+			Boss.calm(model, Config.Roar)
 		elseif flinchHp - hum.Health >= hum.MaxHealth * Config.HitReactEvery or ((weak or jolt) and t - flinchAt > Config.WeakFlinch) then
 			flinchHp, flinchAt = hum.Health, t
 			act("Hit", Pose.Length.Hit)
@@ -844,7 +1005,7 @@ local function run(model: Model, w, opts)
 			lastSpit = t
 			lastSlam = math.max(lastSlam, t - 2)
 			spit(target)
-		elseif dist <= Config.Slam.Trigger and dist >= Config.Slam.MinRange
+		elseif Config.Slam.On ~= false and dist <= Config.Slam.Trigger and dist >= Config.Slam.MinRange
 			and t - lastSlam >= (enraged and Config.Slam.EnragedEvery or Config.Slam.Every) then
 			local landing, apex = slamSpot(model, root, target, tall)
 			lastSlam = landing and t or t - 2 -- no clear leap: try again shortly
@@ -862,7 +1023,10 @@ local function run(model: Model, w, opts)
 				move.reset() -- the old path is behind him now
 				lastPos, lastMoved = root.Position, os.clock()
 			end
-		elseif dist <= Config.Smash.Range and t - lastSmash >= Config.Smash.Cooldown / (enraged and 1.4 or 1) then
+		elseif Config.Sweep.On and dist <= Config.Sweep.Range and t - lastSmash >= Config.Sweep.Cooldown / (enraged and 1.3 or 1) then
+			lastSmash, lastMoved = t, t
+			sweep(target)
+		elseif not Config.Sweep.On and dist <= Config.Smash.Range and t - lastSmash >= Config.Smash.Cooldown / (enraged and 1.4 or 1) then
 			lastSmash, lastMoved = t, t
 			face(root, target.Position)
 			act(Config.Smash.Anim or "Smash", Config.Smash.Length)
@@ -907,7 +1071,7 @@ local function run(model: Model, w, opts)
 				end
 			end
 			move.go(goal)
-			if dist <= Config.Smash.Range * 1.5 then
+			if dist <= (Config.Sweep.On and Config.Sweep.Range or Config.Smash.Range) * 1.5 then
 				lastMoved = t -- in reach, waiting on the smash cooldown: not stuck
 			else
 				unwedge(t, target.Position)
@@ -937,6 +1101,16 @@ function Boss.melt(player: Player, melt, color: string?)
 			end
 		end
 		melting[player] = nil
+	end)
+end
+
+-- the roar after a crossed mark is over in `after` s: his damage taken goes back to normal (attr Enraging)
+function Boss.calm(model: Model, after: number)
+	local at = model:GetAttribute("EnragingAt")
+	task.delay(after, function()
+		if model:GetAttribute("EnragingAt") == at then
+			model:SetAttribute("Enraging", nil)
+		end
 	end)
 end
 

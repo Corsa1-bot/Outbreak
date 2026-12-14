@@ -60,7 +60,7 @@ K.HeadDoctor = {
 		Radius = { 6, 10 }, Release = 1.1, Rise = 1.3, Depth = 4,
 		Heal = { Range = 18, Boss = 0.005, Zombie = 0.06, Aura = 12 } },
 	Smash = { Anim = "Slash", Damage = 55, Range = 12, Cone = 0.2, Cooldown = 1.2, WindUp = 0.45, Length = 1.0 },
-	Slam = { Every = 12, EnragedEvery = 9 },
+	Slam = { On = false }, Sweep = { On = true }, -- (user 2026-12-14: no slam: the sweep with his free right arm)
 }
 
 -- ROUND 15: the escaped experiment. Shrieks the power out (every light in the map dies on the clients), then hunts by
@@ -75,7 +75,7 @@ K.Patient = {
 	Speed = { Walk = 7, Run = 15 }, RunFrom = 14,
 	Spit = { On = false }, Summon = { On = false }, Howl = { On = false },
 	Smash = { Anim = "Slash", Damage = 60, Range = 12, Cone = 0.15, Cooldown = 1.1, WindUp = 0.4, Length = 1.0 },
-	Slam = { Every = 9, EnragedEvery = 7 },
+	Slam = { On = false }, Sweep = { On = true, Range = 10.5 }, -- (no jumps: its pounce is a floor rush into the sweep)
 	-- Release: the shriek before the lights go (Howl pose); Time: lights out; Hunt speeds while dark
 	Blackout = { First = 4, Every = 32, EnragedEvery = 24, Time = 16, EnragedTime = 20, Release = 1.3, Shriek = 18,
 		Hunt = { Walk = 11, Run = 21 } },
@@ -133,7 +133,7 @@ K.Warden = {
 	-- studs from the impact (~23 from him); closer in, jump.
 	Quake = { Every = 8, First = 1.5, Min = 0, Max = 60, WindUp = 1.2, Commit = 0.5, Lines = 3, Fan = 20, Reach = 7.2,
 		Length = 56, Speed = 30, Width = 3.2, Band = 1.5, Clear = 0.8, Grace = 0.3, Crush = 4.5, Damage = 40, Launch = 28 },
-	Slam = { Every = 7, EnragedEvery = 3.4, Damage = 50 },
+	Slam = { On = false }, Sweep = { On = true, Range = 10 }, -- (user 2026-12-14: no jump slam: a sweep with his free left arm)
 	Smash = { Damage = 85, Cooldown = 1.4 },
 }
 

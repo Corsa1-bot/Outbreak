@@ -28,7 +28,19 @@ Boss.EnrageSpeed = 1.25
 -- Damage is x (1 + 0.25 x (tier-1)).
 -- (user 2026-12-02: "bosses need a bigger hit radius, can hit you from further away") Range 9 -> 13, a wider arc
 Boss.Smash = { Damage = 70, Range = 13, Cone = 0.15, Cooldown = 1.6, WindUp = 0.85, Length = 1.7, ReachUp = 10 }
+-- THE SWEEP (user 2026-12-14): the round 10-20 bosses on both maps no longer slam down or leap; their melee is a sweep
+-- across with the free arm (BossPose Sweep, 1.6 s: the arm crosses dead ahead at 0.8; Zombie/Boss sweep hits whatever
+-- the arm itself passes through). Range = he starts it within this (the arm reaches ~9-11 studs x his Scale); Close =
+-- studs from his root a player under the arm still counts; Damage nil = his Smash.Damage; Stagger = a short slow.
+-- Rush (Patient pounce): dashes along the floor from RushAt for RushTime s, then sweeps.
+Boss.Sweep = { On = false, Range = 9.5, Cooldown = 1.9, Close = 4.5, Stagger = { Time = 0.9, Slow = 0.55, DamageMult = 1.1, Power = 0.45 },
+	RushAt = 0.15, RushTime = 0.45 }
+-- Enraging (user 2026-12-14: "players were killing it during the transition"): from the moment his health crosses the
+-- enrage mark (or a Warden phase mark) until his roar is over, player damage to him x Mult (Zombie/Damage); normal
+-- again once he is enraged
+Boss.Enraging = { Mult = 0.25 }
 Boss.Slam = {
+	On = true, -- false = never leaps (the round 10-20 bosses: the Sweep instead)
 	Every = 5, -- seconds between slams, if someone is within Trigger
 	EnragedEvery = 3.5,
 	Trigger = 24,
@@ -68,10 +80,12 @@ Boss.Drop = "Legendary" -- guaranteed boost rarity on kill (plus a power-up)
 -- after it fell, so it read as round 5 again. The Hollow now IS the round-20 boss.
 Boss.Order = { "Behemoth", "Boulder", "Bloat", "Abom" } -- by tier (round / 5); past the list: the last entry
 Boss.Kinds = {
-	Behemoth = { RoarSfx = "BehemothRoar" }, -- (each boss its own roar, Config/Sounds; BossRoar = the player's scream)
+	-- Growl = his own breathing loop, Fx = the client's living-body effects module (Boss/Brutes: user 2026-12-14 "improve
+	-- the map 1 bosses' ... sound, and their VFX ... to the quality now on map 2")
+	Behemoth = { RoarSfx = "BehemothRoar", Growl = "BehemothGrowl", Fx = "Brutes" }, -- (each boss its own roar, Config/Sounds; BossRoar = the player's scream)
 	-- round 10: a brute grown into a rock crust. Very tough, slow, and it charges you down (the charge was kept for this)
 	Boulder = {
-		Titles = { "THE BOULDER" }, HealthMult = 1.8, Scale = 1.15, RoarSfx = "BoulderRoar",
+		Titles = { "THE BOULDER" }, HealthMult = 1.8, Scale = 1.15, RoarSfx = "BoulderRoar", Growl = "BoulderGrowl", Fx = "Brutes",
 		-- rock grinding under each step; near him the screen shakes and dust sifts down (Weather quake)
 		Step = { Sound = "BossStepBoulder", Layer = "BossStepRock", Kick = 1.5, Dust = 7 }, Weather = "quake",
 		Speed = { Walk = 7, Run = 11 }, RunFrom = 26,
@@ -79,20 +93,20 @@ Boss.Kinds = {
 		-- last third) and takes DamageMult x every hit meanwhile, so the zombies around finish the job
 		Charge = { On = true, Every = 6, EnragedEvery = 4, Min = 10, Max = 55, WindUp = 1.0, Speed = 32, Time = 1.8, Turn = 35, Damage = 60, Width = 5.5, Stun = 2.2,
 			Stagger = { Time = 3, Slow = 0.2, DamageMult = 1.75 } },
-		Slam = { Every = 9, EnragedEvery = 7 },
+		Slam = { On = false }, Sweep = { On = true },
 		Smash = { Damage = 85 },
 	},
 	-- round 15: a gut too big for its body. Lobs acid: a direct hit melts you for a few seconds, the splash leaves a puddle
 	-- 2026-11-26 (user): too accurate + too tough. Slower glob (dodgeable), weak lead, a range-scaled miss, a tighter direct
 	-- hit; health x1.0 -> x0.75
 	Bloat = {
-		Titles = { "THE SWELL" }, HealthMult = 0.75, Scale = 1.2, RoarSfx = "SwellRoar",
+		Titles = { "THE SWELL" }, HealthMult = 0.75, Scale = 1.2, RoarSfx = "SwellRoar", Growl = "SwellGrowl", Fx = "Brutes",
 		-- a wet slap on each heavy step; a thin acid rain while it lives
 		Step = { Sound = "BossStepSwell", Layer = "BossStepWet", Kick = 1.2, Dust = 3 }, Weather = "acid",
 		Speed = { Walk = 6, Run = 9 }, RunFrom = 30,
 		Spit = { On = true, Color = "Bile", Every = 3.6, EnragedEvery = 2.6, Min = 9, Max = 75, Release = 0.62, Speed = 42, Lob = 0.24,
 			LeadShare = 0.3, Miss = 5, Damage = 30, Splash = 4.5, Melt = { Time = 3, Dps = 12 }, Puddle = { Radius = 5.5, Time = 6, Dps = 18 } },
-		Slam = { Every = 8, EnragedEvery = 6, Damage = 40 },
+		Slam = { On = false }, Sweep = { On = true },
 		-- user 2026-11-26: it dies in a toxic cloud that swells slowly and is gone after 10 s (Services/Gas)
 		DeathCloud = { Radius0 = 7, Radius = 20, Grow = 6, Time = 10, Dps = 8 },
 	},
@@ -100,7 +114,7 @@ Boss.Kinds = {
 	-- acid: raises a ring of skeletons round itself and roars (damage + slow + a screen hit on whoever it reaches).
 	-- Health 0.9 -> 0.8: the skeletons soak fire meanwhile.
 	Abom = {
-		Titles = { "THE HOLLOW" }, HealthMult = 0.8, Scale = 1.1, RoarSfx = "HollowRoar",
+		Titles = { "THE HOLLOW" }, HealthMult = 0.8, Scale = 1.1, RoarSfx = "HollowRoar", Growl = "HollowGrowl", Fx = "Brutes",
 		-- quicker, harder steps with a gritty crack; purple moon, lightning and red rain while it lives
 		Step = { Sound = "BossStepHollow", Layer = "BossStepBone", Kick = 0.8, Dust = 3 }, Weather = "blood",
 		Speed = { Walk = 13, Run = 21 }, RunFrom = 10,
@@ -120,7 +134,7 @@ Boss.Kinds = {
 			-- Lead (scream v2, user 2026-12-13 "scream needs work"): 0.9 s more in-breath (lights dim + suck in, air pulled
 			-- toward her, FOV draws in) so the blast has a build-up to release
 			Lead = 0.9 },
-		Slam = { Every = 10, EnragedEvery = 7 },
+		Slam = { On = false }, Sweep = { On = true },
 	},
 }
 

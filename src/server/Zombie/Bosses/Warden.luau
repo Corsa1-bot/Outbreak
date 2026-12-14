@@ -238,7 +238,14 @@ function Warden.new(ctx)
 			return false
 		end
 		ctx.face(root, root.Position + flat(lines[1].cf.Position - root.Position) + root.CFrame.LookVector * 0.01)
-		ctx.act("Smash", L.WindUp + 0.6)
+		-- (user 2026-12-14: no arm slam down for him: he stands and jangles the keys, then his free left arm sweeps across
+		-- and the gates come down on it: the Sweep clip crosses dead ahead 0.8 s in, on the drop)
+		ctx.act("Move", L.WindUp + 0.8)
+		task.delay(math.max(0, L.WindUp - 0.8), function()
+			if alive() then
+				ctx.play(model, "Sweep")
+			end
+		end)
 		local warn = {}
 		for _, g in lines do
 			table.insert(warn, { cf = g.cf, width = g.width, height = g.height })
@@ -599,6 +606,7 @@ function Warden.new(ctx)
 		model:SetAttribute("Phase", n)
 		model:SetAttribute("PhaseName", cfg.PhaseNames[n])
 		ctx.act("Roar", cfg.PhaseRoar)
+		ctx.calm(cfg.PhaseRoar) -- (his damage taken was cut from the mark on: back to normal after this roar)
 		ctx.fire({ kind = "Warden.Phase", boss = model, phase = n })
 		if n == 3 then
 			lastQuake = os.clock() - Q.Every + cfg.PhaseRoar + (Q.First or 1)

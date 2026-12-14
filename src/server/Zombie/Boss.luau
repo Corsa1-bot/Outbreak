@@ -30,6 +30,9 @@ local function fire(data)
 end
 
 local function play(model: Model, anim: string)
+	if model:GetAttribute("DeadAt") and anim ~= "Death" then
+		return -- dead: no late ability / loop write takes him off the fall (BossPose.driver plays Death from DeadAt anyway)
+	end
 	model:SetAttribute("Anim", anim)
 	model:SetAttribute("AnimAt", now())
 end
@@ -1004,6 +1007,8 @@ function Boss.spawn(opts)
 		-- onto the floor under him first.
 		root.Anchored = true
 		root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+		-- the fall's clock: both drivers (here + every client) play Death from it whatever Anim says after
+		model:SetAttribute("DeadAt", now())
 		model:SetAttribute("BossLeapAt", nil)
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then

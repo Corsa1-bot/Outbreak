@@ -203,6 +203,8 @@ local function columnAlpha(s: number, shape: string?)
 	end
 	if shape == "cap" then
 		return seq({ 0, a(s * 0.8) }, { 0.05, a(s) }, { 0.45, a(s * 0.85) }, { 0.75, a(s * 0.5) }, { 1, 1 })
+	elseif shape == "skyWide" then -- wide layers grow out of the roof's peak (a full-width foot floated over it, flat-cut)
+		return seq({ 0, 1 }, { 0.12, a(s * 0.9) }, { 0.3, a(s * 0.8) }, { 0.6, a(s * 0.3) }, { 1, 1 })
 	elseif shape == "sky" then
 		return seq({ 0, a(s * 0.55) }, { 0.04, a(s) }, { 0.25, a(s * 0.85) }, { 0.6, a(s * 0.32) }, { 1, 1 })
 	end
@@ -344,7 +346,8 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 	local flareTip = point(part, Vector3.new(0, closedY + math.min(7, ceil and (ceilY - closedY) * 0.7 or 7), 0))
 	local beams = {
 		-- ZOffset only a hair (studs toward the camera: 1+ drew the column over the lid's front face)
-		core = column(part, base, tip, 0.4, 0.2, TEX.beam, 0.04, 2.2),
+		-- the core tiles every 8 studs (Stretched over 80 studs its streaks became dark gaps tens of studs long)
+		core = column(part, base, tip, 0.4, 0.2, TEX.beam, 0.04, 2.2, 8, 0.12),
 		glow = column(part, base, tip, 1.2, 0.55, TEX.beam, 0.03, 2, 12, 0.2),
 		body = column(part, base, tip, 2.8, 1.2, TEX.haze, 0.02, 1.8, 16, 0.45),
 		halo = column(part, base, tip, 6, 2.5, TEX.haze, 0, 1.5, 26, 0.15),
@@ -358,10 +361,10 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		local at = point(part, Vector3.new(0, ceilY - 0.12, 0))
 		ceilGlow = emit(CEILGLOW, at)
 		local skyBase, skyTip = point(part, Vector3.new(0, roofY + 0.1, 0)), point(part, Vector3.new(0, lid + BEAM_H, 0))
-		beams.skyCore = column(part, skyBase, skyTip, 0.35, 0.2, TEX.beam, 0.04, 2.2)
-		beams.skyBody = column(part, skyBase, skyTip, 2.2, 1.2, TEX.haze, 0.02, 1.8, 16, 0.45)
-		beams.skyHalo = column(part, skyBase, skyTip, 4.5, 2.5, TEX.haze, 0, 1.5, 26, 0.15)
-		shapes.skyCore, shapes.skyBody, shapes.skyHalo = "sky", "sky", "sky"
+		beams.skyCore = column(part, skyBase, skyTip, 0.35, 0.2, TEX.beam, 0.04, 2.2, 8, 0.12)
+		beams.skyBody = column(part, skyBase, skyTip, 1.6, 1.2, TEX.haze, 0.02, 1.8, 16, 0.45)
+		beams.skyHalo = column(part, skyBase, skyTip, 3, 2.5, TEX.haze, 0, 1.5, 26, 0.15)
+		shapes.skyCore, shapes.skyBody, shapes.skyHalo = "sky", "skyWide", "skyWide"
 	end
 	local foot = point(part, Vector3.new(0, closedY + 0.2, 0))
 	local lidAt = point(part, Vector3.new(0, lid + 0.08, 0))

@@ -331,8 +331,13 @@ function WardenKey.finish()
 end
 
 -- Match: everyone fell on `round`. True = play it again (the final round outside hardcore).
+-- would a fall on `round` restart it? (Services/Revive: no paid revive hold then; Match asks retry)
+function WardenKey.canRetry(round: number): boolean
+	return on and not won and round == Config.FinalRound and workspace:GetAttribute("Hardcore") ~= true
+end
+
 function WardenKey.retry(round: number): boolean
-	if not on or won or round ~= Config.FinalRound or workspace:GetAttribute("Hardcore") == true then
+	if not WardenKey.canRetry(round) then
 		return false
 	end
 	news({ kind = "Retry", round = round })

@@ -203,6 +203,9 @@ function Survivors.hurt(player, damage: number, from: Vector3, quiet: boolean?, 
 	if player:GetAttribute("DevGod") then -- server-set only (Studio command bar or admin /god)
 		return
 	end
+	if player.Character:FindFirstChildOfClass("ForceField") then
+		return -- spawn protection (Services/Revive: 3 s after a paid revive)
+	end
 	if damage >= hum.Health and Upgrades.stat(player, "LastStand") > 0 and not lastStandUsed[player] then
 		lastStandUsed[player] = true
 		damage = hum.Health - 1

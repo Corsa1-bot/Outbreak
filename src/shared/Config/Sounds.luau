@@ -46,6 +46,20 @@ return {
 	CrowFlap = { Ids = { 9113444620, 9113444803 }, Volume = 0.6, Pitch = 1, Vary = 0.08, Near = 8, Far = 90 },
 	ChainLift = { Ids = { 9113763590, 9125434858 }, Volume = 0.6, Pitch = 0.85, Vary = 0.05, Near = 10, Far = 120 },
 	BoxThud = { Ids = { 9126260819, 9125870973 }, Volume = 0.8, Pitch = 0.75, Vary = 0.05, Length = 0.9, Near = 10, Far = 140 },
+	-- box FX pass (World/BoxFX + BoxThemes, user 2026-12-14): a quiet eerie choral hum round the idle box (PSE "Heavenly
+	-- Presence Eerie Choral Tones Dark"), the lid's kick (the thud, lighter), and the reveal stings per rarity tier:
+	-- Rare = soft chiming cluster, Epic = a lighter deep boom + a falling shimmer, Legendary = a reverse-cymbal build
+	-- through the charged pause, then the deep boom, a glassine synth stinger and a sparkling pass-by tail
+	BoxIdleHum = { Id = 9125602736, Loop = true, Volume = 0.22, Pitch = 0.85, Near = 4, Far = 22 },
+	BoxKick = { Id = 9126260819, Volume = 0.45, Pitch = 1.2, Vary = 0.05, Length = 0.5, Near = 6, Far = 80 },
+	BoxCharge = { Id = 9125626856, Volume = 0.75, Pitch = 1, Near = 8, Far = 100 },
+	BoxRare = { Id = 9116394876, Volume = 0.5, Pitch = 1, Vary = 0.03, Near = 8, Far = 90 },
+	BoxEpicHit = { Id = 9125404320, Volume = 0.55, Pitch = 1.25, Vary = 0.03, Length = 1.6, Near = 10, Far = 130 },
+	BoxEpicShimmer = { Id = 9116418035, Volume = 0.45, Pitch = 0.95, Vary = 0.02, Near = 8, Far = 100 },
+	BoxLegendBoom = { Id = 9125404320, Volume = 1, Pitch = 0.78, Near = 14, Far = 220 },
+	BoxLegendSting = { Id = 9125641284, Volume = 0.7, Pitch = 0.85, Near = 12, Far = 180 },
+	BoxZap = { Ids = { 9114277757, 9114277402, 9114277338, 9114277623 }, Volume = 0.22, Pitch = 1.35, Vary = 0.1, VolVary = 0.25, Near = 4, Far = 40 }, -- spin zaps (the Arc Coil's, small + quiet; BoxFX throttles 0.14 s)
+	BoxLegendTail = { Id = 9125635650, Volume = 0.5, Pitch = 0.9, Near = 10, Far = 120 },
 	-- Ranger: .223 single-shot cracks pitched down to a heavier marksman report + the op-rod clack
 	RangerFire = { Ids = { 9116335036, 9116335175, 9116335315 }, Volume = 0.62, Pitch = 0.82, Vary = 0.012, VolVary = 0.05, Length = 1.1 },
 	RangerAction = { Id = 9116357621, Volume = 0.16, Pitch = 1.3, Vary = 0.06, VolVary = 0.1, Length = 0.14 },

@@ -24,6 +24,8 @@ review/map.md (the checklist both builder and reviewer use).
 - `tools/review/sweep.luau` (Edit, read-only) -> `SWEEP CLEAN` (floats, clips, thin phantom collision, invisible
   colliders with nothing visible behind them, rails, windows, wall-buys).
 - Duplicates (MeshId + CFrame key) 0; floats by part corners (Model:GetBoundingBox lies for kits) 0 over 0.15.
+- Stairs: `tools/review/stair_overlay.luau` -> STAIR CLEAN (nothing visible 0.15-2.5 over any flight's treads; run it
+  once more in a Play Client while a boss telegraph runs on a stair).
 
 ## 3. Studio Play numbers
 - Perches: `tools/review/perch_jump.luau` (real held Space via user_keyboard_input, 2.5 deg steps, start 1.3 outside

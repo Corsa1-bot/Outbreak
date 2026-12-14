@@ -47,6 +47,59 @@ function Kit.floor(pos: Vector3, down: number?)
 	return workspace:Raycast(pos + Vector3.new(0, 3, 0), Vector3.new(0, -(down or 10), 0), Kit.params())
 end
 
+-- Floor points along a straight telegraph line (charge / throw lanes) every `step` studs from `from` along dir (flattened).
+-- A lane laid as ONE level strip from his feet floated over every tread of a flight below him and read as a second,
+-- lifted stair (user 2026-12-14, Blackwell Sub-Level B stair, "AGAIN"): lanes drape over the floor in short pieces and
+-- stop at a drop (no floor within DROP below) or a wall (a rise over CLIMB, or a hit on the way).
+local CLIMB, DROP = 1.6, 3
+function Kit.groundLine(from: Vector3, dir: Vector3, length: number, step: number?): { Vector3 }
+	local d = dir * Vector3.new(1, 0, 1)
+	if d.Magnitude < 1e-3 then
+		return {}
+	end
+	d = d.Unit
+	local s = step or 1
+	local params = Kit.params()
+	local pts = {}
+	local prev: Vector3? = nil
+	for k = 0, math.max(1, math.ceil(length / s)) do
+		local p = from + d * math.min(length, k * s)
+		local y = prev and prev.Y or from.Y
+		local r = workspace:Raycast(Vector3.new(p.X, y + CLIMB, p.Z), Vector3.new(0, -(CLIMB + DROP), 0), params)
+		if not r or r.Normal.Y < 0.5 then
+			break
+		end
+		local at = r.Position
+		if prev and workspace:Raycast(prev + Vector3.new(0, 1.2, 0), (at - prev) * Vector3.new(1, 0, 1), params) then
+			break -- a wall between the two points
+		end
+		table.insert(pts, at)
+		prev = at
+	end
+	return pts
+end
+
+-- the floor point `dist` studs along a groundLine (nil past its end)
+function Kit.alongLine(pts: { Vector3 }, dist: number, step: number?): Vector3?
+	local s = step or 1
+	local i = math.floor(dist / s) + 1
+	local a, b = pts[i], pts[i + 1]
+	if not a then
+		return nil
+	end
+	if not b then
+		return if dist - (i - 1) * s < 0.05 then a else nil
+	end
+	return a:Lerp(b, (dist - (i - 1) * s) / s)
+end
+
+-- lay a strip piece (Size.X = width, Size.Y = thickness) on the floor from a to b, `lift` over it
+function Kit.segment(part: BasePart, a: Vector3, b: Vector3, width: number, lift: number)
+	local up = Vector3.new(0, lift, 0)
+	part.Size = Vector3.new(width, part.Size.Y, math.max(0.05, (b - a).Magnitude))
+	part.CFrame = CFrame.lookAt((a + b) / 2 + up, b + up)
+end
+
 function Kit.ceiling(pos: Vector3, up: number?)
 	return workspace:Raycast(pos + Vector3.new(0, 1, 0), Vector3.new(0, up or 30, 0), Kit.params())
 end

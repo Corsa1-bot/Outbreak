@@ -45,3 +45,4 @@
 - Our own body can linger CLIENT-ONLY after the server destroys it (2026-12-06, never reproduced: menu Play / game over / round change clean). World/StaleBody sweeps a non-current model named after us after 3 s and logs "stale own body removed" (admin /errors): read that note for the cause.
 - `Model:GetBoundingBox()` returns (CFrame, size Vector3), not (box, pivot): take the pivot from GetPivot(). A fresh Model's bounds take its first part's turn: set WorldPivot to the intended frame before reading them.
 - `local a, b = cond and s:match(...)` keeps only ONE value (`and`/`or` truncate multi-returns): b is always nil. Use an if block (Boss/init routed no Map 2 event for a night, 2026-12-13).
+- `Character:Destroy()` never fires Humanoid.Died: a UI that closes on Died (Gunsmith bench owns the camera) must be closed by the client BEFORE the server removes the body (UI/EndGame closes the bench, then fires EndGame).

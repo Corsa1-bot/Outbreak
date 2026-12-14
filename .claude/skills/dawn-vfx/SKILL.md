@@ -113,6 +113,19 @@ Capture far + close (the join) for the screenshot-first check; the reviewer judg
   point + hit test. Bench: `lune run tools/anim/warden_bench.luau src/shared/Modules/BossPose.luau <Clip> [t...]`
   (fists, club tip, feet, ring vs head/torso, `top`); `ROOF=1` = a 14-stud room: overhead keys compress (ROOF_HAND /
   ROOF_CLUB), `top` must stay < 14 (lessons zombies.md).
+- Stills AFTER an event (impact, mid-crack; DevFxFreeze can't: it clamps the earlier wind-up timeline + the pose back):
+  fire the real events from the Server VM (warn, wait WindUp, the hit), and in the Client VM hook the Boss remote's
+  OnClientEvent; `delay` s after the hit set workspace `DevFxHold = true` (Kit.timeline pauses in place), every
+  ParticleEmitter.TimeScale = 0, anchor loose ClientFX parts, and `DevFxFreeze = now - boss.AnimAt` (holds the pose
+  there; younger timelines are under it). Unpause = clear both + TimeScale 1. Pick a camera between pillars: one inside
+  a pillar renders black. Numbers in the same run: sample ClientFX parts (Y > -400: pools park at -500) / lights /
+  emitters / beams + the lamp brightness sum at each phase via task.delay, and 6 s after the hit = the baseline.
+- A charge on a held prop (worked example Boss/WardenQuake charge, user 2026-12-14 "Bright, and push it more"): the
+  head is a 5-layer volume on the tip attachment (flare core, SMOKE inner, SMOKE halo 10-15 studs, slow-turning flare
+  star, wisps haze) sized by a `swell` from the charge k; arcs pooled (<= 5) and 30% of them leap to the floor (spark +
+  small flash where they land), the belt keys, or hanging pebbles; embers on a turning Cylinder host (LockedToPart =
+  a spiral); dust + grit off a wide Cylinder host, ShapeInOut Inward; the room in BEATS (n gulps over the build at
+  phase = n * u^1.5: every lamp drops together, the club light + heat ring flare, a floor ring per beat, capped 0.1 s).
 - A hit the player dodges by jumping/stepping: judge on the server with a grace for the late body (Warden quake: each
   front judges a player once, airborne within Grace + 2x ping = dodged), and log HIT / JUMPED / MISSED lines so the
   quick check reads numbers. A shootable part of an attack (the Warden's chain): a Model tagged Shootable (Health,

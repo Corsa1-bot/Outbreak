@@ -165,8 +165,16 @@ function Kit.timeline(time: number, fn, done)
 			end
 		end
 	end
+	local last = t0
 	conn = RunService.RenderStepped:Connect(function(dt)
-		local t = os.clock() - t0
+		-- Studio stills: workspace attr DevFxHold = true pauses every boss timeline where it is (for a moment AFTER an
+		-- event, e.g. 0.06 s into the slam: set it from a client OnClientEvent hook; ParticleEmitter.TimeScale = 0 too)
+		local now = os.clock()
+		if STUDIO and workspace:GetAttribute("DevFxHold") then
+			t0 += now - last
+		end
+		last = now
+		local t = now - t0
 		-- Studio stills: workspace attr DevFxFreeze = seconds; every boss timeline holds at that moment until it is cleared
 		local freeze = STUDIO and workspace:GetAttribute("DevFxFreeze")
 		if type(freeze) == "number" and t > freeze then

@@ -17,13 +17,9 @@
 --           miss: the ring clatters onto the floor at the end of the line and he drags it back (scrape + sparks).
 --           SNAP (shot through): a bright spark burst + snap at the break, links fly loose, the ring drops and rolls, he
 --             reels back stunned: a red glow pulses on him for the opening.
--- SHOCKWAVE anticipation (WindUp 2.4 s): the club heats from the grip to the bit (a hot shell, embers, a light at the
---             tip rising), his strained growl + a deep grind; three CRACK LINES fan out on the floor toward you (dark
---             strips, a molten seam filling outward), the lamps near him sink warm; they lock 0.8 s before the slam.
---           climax (slam): white-hot flash, a shock ring, chunks, cracks, a deep boom + clank, camera kick + FOV.
---           release (~2 s): a crack runs out along each line (glowing seams left behind, chunks, sparks, keys flung,
---             dust, a rolling crack sound + a light riding each front).
---           linger: the seams cool and fade, dust settles.
+-- SHOCKWAVE (WindUp 1.2 s, one explosive beat): the club charges white-hot in layers while three crack lines rip out
+--             toward you, the room dims and strobes; the slam; a fissure tears open along each line. Timeline + layers:
+--             Boss/WardenQuake.
 -- PHASE (2, 3): his roar, grit shaken off the ceiling over him, a dust shock ring on the floor. His long coat stays on all
 --   fight (user 2026-12-13: it is his look; no tear-off).
 local Players = game:GetService("Players")
@@ -36,9 +32,9 @@ local DustPuff = require(script.Parent.Parent.FX.DustPuff)
 local FirstPerson = require(script.Parent.Parent.Camera.FirstPerson)
 local Kit = require(script.Parent.Kit)
 local Room = require(script.Parent.Room)
-local Impacts = require(script.Parent.Impacts)
 local Pose = require(ReplicatedStorage.Shared.Modules.BossPose)
 local Sfx = require(script.Parent.Parent.FX.Sfx)
+local Quake = require(script.Parent.WardenQuake)
 
 local Warden = {}
 local rng = Kit.rng
@@ -107,24 +103,6 @@ local stir = Kit.emitter({
 	RotSpeed = NumberRange.new(-40, 40),
 	Rate = 0,
 }, "2x2")
--- embers off the heating club
-local embers = Kit.emitter({
-	Texture = TEX.needle,
-	Color = ColorSequence.new(WHITEHOT, MOLTEN),
-	LightEmission = 1, LightInfluence = 0,
-	Size = NumberSequence.new(0.09, 0.02),
-	Squash = NumberSequence.new(-0.6),
-	Orientation = Enum.ParticleOrientation.VelocityParallel,
-	Rotation = NumberRange.new(90),
-	Lifetime = NumberRange.new(0.4, 0.8),
-	Speed = NumberRange.new(2, 5),
-	SpreadAngle = Vector2.new(60, 60),
-	Acceleration = Vector3.new(0, 6, 0),
-	Drag = 1.5,
-	Shape = Enum.ParticleEmitterShape.Box,
-	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
-	Rate = 0,
-})
 -- a dust puff kicked off the floor (crack fronts, the dragged body, the ring landing)
 local puff = Kit.emitter({
 	Texture = TEX.mist,
@@ -944,282 +922,9 @@ local function watchChain(m: Instance)
 	end)
 end
 
--- ---------------------------------------------------------------- shockwave
-local quakes = {} -- boss -> the wind-up being drawn
-
--- the club heats from the grip out to the bit: a hot shell over its parts (a Highlight), embers, a light at the tip
-local function heatClub(boss: Instance, time: number, slamAt: number)
-	local club = boss:FindFirstChild("KeyClub")
-	local tipAtt = club and club:FindFirstChild("KeyTip", true)
-	local hand = boss:FindFirstChild("RightHand")
-	local anchor = (tipAtt and tipAtt:IsA("Attachment")) and tipAtt or nil
-	local host = anchor == nil and hand or nil
-	local hl
-	if club then
-		hl = Instance.new("Highlight")
-		hl.Adornee = club
-		hl.DepthMode = Enum.HighlightDepthMode.Occluded
-		hl.FillColor, hl.OutlineColor = MOLTEN, WHITEHOT
-		hl.FillTransparency, hl.OutlineTransparency = 1, 1
-		hl.Parent = Fx.highlights
-	end
-	local light = Instance.new("PointLight")
-	light.Color, light.Brightness, light.Range, light.Shadows = MOLTEN, 0, 8, false
-	light.Parent = anchor or host
-	local em = embers:Clone()
-	em.Parent = club or hand
-	em.Enabled = club ~= nil or hand ~= nil
-	local strain = boss:FindFirstChild("Head") and Kit.sound("QuakeStrain", boss:FindFirstChild("Head"), 140, 14) or nil
-	local stop = Kit.timeline(time + 0.9, function(_, t)
-		-- rises with the lift (1.0-1.35), holds hot at the top, flares on the drive, cools after the slam
-		local k = math.clamp((t - 0.6) / (slamAt - 0.6), 0, 1)
-		k = k * k
-		local after = t > slamAt and math.max(0, 1 - (t - slamAt) / 0.8) or 1
-		local flick = 0.9 + 0.1 * math.sin(t * 31) * math.sin(t * 17)
-		if hl then
-			hl.FillTransparency = 1 - 0.55 * k * after * flick
-			hl.OutlineTransparency = 1 - 0.75 * k * after
-		end
-		light.Brightness = 2.6 * k * after * flick
-		light.Range = 6 + 6 * k
-		em.Rate = 40 * k * after
-	end, function()
-		if hl then
-			hl:Destroy()
-		end
-		light:Destroy()
-		em.Enabled = false
-		task.delay(1, em.Destroy, em)
-	end)
-	return stop, strain
-end
-
--- the three crack lines on the floor: dark strips (cracked ground), a molten seam filling out from the impact spot,
--- following his aim until he commits, then a hot pulse + hold until the slam
-local function quakeLines(e, q)
-	local boss = e.boss
-	local root = boss:FindFirstChild("HumanoidRootPart")
-	local n, fan, reach, length, width = e.lines or 3, e.fan or 20, e.reach or 7.2, e.length or 50, e.width or 3.2
-	local time, commit = e.time or 2.4, e.commit or 0.67
-	local strips, seams = {}, {}
-	for i = 1, n do
-		local s = Kit.part("QuakeLane", Vector3.new(width * 1.1, 0.04, length), CFrame.new(), Color3.fromRGB(16, 8, 4))
-		s.Transparency = 1
-		local m = Kit.part("QuakeSeam", Vector3.new(0.22, 0.05, length), CFrame.new(), MOLTEN, Enum.Material.Neon)
-		m.Transparency = 1
-		strips[i], seams[i] = s, m
-	end
-	local pad = Kit.part("QuakeMark", Vector3.new(7, 0.05, 7), CFrame.new())
-	pad.Transparency = 1
-	local gui = Instance.new("SurfaceGui")
-	gui.Face, gui.LightInfluence, gui.Brightness, gui.CanvasSize = Enum.NormalId.Top, 0, 2, Vector2.new(256, 256)
-	gui.Parent = pad
-	local img = Instance.new("ImageLabel")
-	img.Size, img.BackgroundTransparency, img.Image, img.ImageColor3 = UDim2.fromScale(1, 1), 1, TEX.ring, MOLTEN
-	img.ImageTransparency = 1
-	img.Parent = gui
-	local origin, dir
-	local locked = false
-	q.stopLines = Kit.timeline(time + 0.5, function(_, t)
-		if (t < time * commit or not origin) and root and root.Parent then
-			local look = flat(root.CFrame.LookVector)
-			if look.Magnitude > 0.1 then
-				dir = look.Unit
-				local g = Kit.floor(root.Position, 16)
-				local feet = g and g.Position or Vector3.new(root.Position.X, e.floor or root.Position.Y, root.Position.Z)
-				origin = feet + dir * reach
-			end
-		elseif not locked and origin then
-			locked = true
-			for _, m in seams do
-				m.Color = WHITEHOT
-			end
-			Kit.flash(origin + Vector3.new(0, 1, 0), MOLTEN, 1.6, 16, 0.35)
-			Kit.sound("ChainClink", origin, 100, 12, 0.6, 0.8)
-		end
-		if not origin then
-			return
-		end
-		q.origin, q.dir = origin, dir
-		local k = math.min(1, t / time)
-		local fade = t > time and math.max(0, 1 - (t - time) / 0.5) or 1
-		for i = 1, n do
-			local a = math.rad((i - (n + 1) / 2) * fan)
-			local d = CFrame.Angles(0, a, 0) * dir
-			local base = CFrame.lookAt(origin, origin + d)
-			strips[i].CFrame = base * CFrame.new(0, 0.05, -length / 2)
-			strips[i].Transparency = 1 - 0.55 * math.min(1, t / 0.3) * fade
-			-- the seam fills outward over the wind-up (reaches the end at commit), then pulses
-			local fill = math.clamp(t / (time * commit), 0.02, 1) * length
-			seams[i].Size = Vector3.new(0.22 + (locked and 0.1 or 0), 0.05, fill)
-			seams[i].CFrame = base * CFrame.new(0, 0.08, -fill / 2)
-			local pulse = 0.5 + 0.5 * math.sin(t * (6 + 14 * k))
-			seams[i].Transparency = 1 - (0.35 + 0.35 * pulse * k + (locked and 0.2 or 0)) * fade
-		end
-		pad.CFrame = CFrame.new(origin + Vector3.new(0, 0.1, 0))
-		img.Rotation = -t * 30
-		img.ImageTransparency = 1 - math.clamp(k * 1.5, 0, 1) * 0.7 * fade
-	end, function()
-		for i = 1, n do
-			strips[i]:Destroy()
-			seams[i]:Destroy()
-		end
-		pad:Destroy()
-	end)
-end
-
-function Warden.QuakeWarn(e)
-	local boss = e.boss
-	local root = typeof(boss) == "Instance" and boss:FindFirstChild("HumanoidRootPart")
-	if not root then
-		return
-	end
-	local old = quakes[boss]
-	if old and old.stopHeat then
-		old.stopHeat()
-	end
-	local q = {}
-	quakes[boss] = q
-	local time = e.time or 2.4
-	q.stopHeat = heatClub(boss, time, Pose.QuakeSlam)
-	quakeLines(e, q)
-	-- the lamps round him sink and warm as the club rises
-	q.lamps = Room.grab(root.Position, 46)
-	local t0 = os.clock()
-	Room.drive(q.lamps, function(s)
-		local k = math.clamp((os.clock() - t0) / time, 0, 1) ^ 1.5
-		s.light.Brightness = s.base * (1 - 0.4 * k)
-		s.light.Color = s.color:Lerp(Color3.fromRGB(255, 120, 60), 0.4 * k)
-	end)
-	task.delay(time + 0.4, Room.release, q.lamps)
-	-- a deep grind under it all + the camera's slow build
-	Kit.sound("QuakeRumble", root, 150, 16)
-	Kit.timeline(time, function(u)
-		local near = Kit.felt(root.Position, 40)
-		if near > 0 then
-			local a = 0.3 * near * u ^ 2
-			FirstPerson.kick((rng:NextNumber() - 0.5) * a, (rng:NextNumber() - 0.5) * a, (rng:NextNumber() - 0.5) * a)
-		end
-	end)
-end
-
--- one crack running out along a line: a moving front (light, sound, chunks, sparks, dust, keys) leaving a glowing
--- seam behind it that cools; travel = length / speed
-local function crack(origin: Vector3, d: Vector3, length: number, speed: number, width: number, i: number)
-	local time = length / speed
-	local host = Kit.host(CFrame.new(origin), nil, Vector3.new(0.5, 0.5, 0.5))
-	local light = Instance.new("PointLight")
-	light.Color, light.Brightness, light.Range, light.Shadows = MOLTEN, 2.4, 12, false
-	light.Parent = host
-	local snd = i == 2 and Kit.sound("GroundCrack", host, 140, 14) or nil
-	local segs = {}
-	local lastSeg, lastBurst = 0, 0
-	local side = d:Cross(Vector3.yAxis)
-	local params = Kit.params()
-	local function ground(p: Vector3): Vector3
-		local hit = workspace:Raycast(p + Vector3.new(0, 3, 0), Vector3.new(0, -7, 0), params)
-		return hit and hit.Position or p
-	end
-	Kit.timeline(time + 2.2, function(_, t)
-		local s = math.min(t * speed, length)
-		local at = ground(origin + d * s)
-		host.CFrame = CFrame.new(at + Vector3.new(0, 0.6, 0))
-		if t < time then
-			light.Brightness = 2.4
-			-- a crack segment every ~1.3 studs: zig-zagged, a little off the line, glowing, then cooling dark
-			while lastSeg + 1.3 <= s do
-				local a = origin + d * lastSeg + side * rng:NextNumber(-0.5, 0.5)
-				local b = origin + d * (lastSeg + 1.3) + side * rng:NextNumber(-0.5, 0.5)
-				a, b = ground(a), ground(b)
-				local mid = (a + b) / 2 + Vector3.new(0, 0.06, 0)
-				local seg = Kit.part("Crack", Vector3.new(rng:NextNumber(0.2, 0.42), 0.05, (b - a).Magnitude + 0.15),
-					CFrame.lookAt(mid, mid + (b - a)), WHITEHOT, Enum.Material.Neon)
-				table.insert(segs, { p = seg, born = t })
-				if rng:NextNumber() < 0.35 then -- a fork off it
-					local f = b + (side * (rng:NextNumber() < 0.5 and -1 or 1) + d * 0.6).Unit * rng:NextNumber(0.8, 1.6)
-					f = ground(f)
-					local fm = (b + f) / 2 + Vector3.new(0, 0.06, 0)
-					local fork = Kit.part("Crack", Vector3.new(0.14, 0.05, (f - b).Magnitude), CFrame.lookAt(fm, fm + (f - b)), WHITEHOT, Enum.Material.Neon)
-					table.insert(segs, { p = fork, born = t })
-				end
-				lastSeg += 1.3
-			end
-			-- the debris thrown up at the front
-			if t - lastBurst > 0.09 and Kit.near(at, 160) then
-				lastBurst = t
-				Kit.chunks(at, 2, 0.55, Color3.fromRGB(86, 80, 72), Enum.Material.Slate, Vector3.new(0, 1, 0) + d * 0.3, 0.9)
-				Fx.burst(puff, at, (Vector3.yAxis + d * 0.4).Unit, 1)
-				if rng:NextNumber() < 0.5 then
-					Kit.sparks(at + Vector3.new(0, 0.2, 0), 2, Vector3.new(0, 1, 0) + d * 0.5, 22, 0.6)
-				end
-				if rng:NextNumber() < 0.3 then -- loose keys flung out of the crack
-					Kit.chunks(at, 1, 0.6, BRASSC, Enum.Material.Metal, Vector3.new(0, 1, 0), 0.5)
-				end
-			end
-		else
-			light.Brightness = math.max(0, 2.4 * (1 - (t - time) / 0.4))
-		end
-		-- the seams: white-hot -> orange -> dark red -> gone
-		for _, g in segs do
-			local age = t - g.born
-			local c = math.clamp(age / 1.4, 0, 1)
-			g.p.Color = WHITEHOT:Lerp(MOLTEN, math.min(1, c * 2)):Lerp(Color3.fromRGB(90, 24, 10), math.max(0, c * 2 - 1))
-			g.p.Transparency = math.clamp((age - 1.0) / 1.0, 0, 1) * 0.9 + 0.1 * c
-		end
-	end, function()
-		for _, g in segs do
-			g.p:Destroy()
-		end
-		if snd then
-			TweenService:Create(snd, TweenInfo.new(0.3), { Volume = 0 }):Play()
-		end
-		task.delay(0.4, host.Destroy, host)
-	end)
-end
-
-function Warden.Quake(e)
-	local q = quakes[e.boss]
-	if q and q.stopLines then
-		q.stopLines()
-	end
-	quakes[e.boss] = nil
-	if typeof(e.origin) ~= "Vector3" or type(e.lines) ~= "table" then
-		return
-	end
-	local at = e.origin
-	-- the slam: white-hot core, a shock ring on the floor + one in the air, chunks, cracks, boom + clank
-	Fx.burst(flare, at + Vector3.new(0, 0.6, 0), Vector3.yAxis, 2)
-	Kit.flash(at + Vector3.new(0, 1.5, 0), WHITEHOT, 3.2, 18, 0.45)
-	Kit.floorRing(at, 1, 18, 0.55, Color3.fromRGB(255, 170, 110), 0.35, 1.2)
-	Kit.airRing(at + Vector3.new(0, 1.2, 0), 2, 12, 0.35, Color3.fromRGB(220, 200, 180), 0.6)
-	Kit.chunks(at, 10, 1.1, Color3.fromRGB(86, 80, 72), Enum.Material.Slate)
-	Kit.sparks(at + Vector3.new(0, 0.5, 0), 8, Vector3.yAxis, 30, 0.9)
-	Impacts.cracks(at, Vector3.yAxis, 7, Color3.fromRGB(28, 24, 20))
-	local h = Kit.host(CFrame.new(at + Vector3.new(0, 0.4, 0)), 3)
-	local d = dust:Clone()
-	d.Parent = h
-	d:Emit(14)
-	Kit.sound("ClubSlam", at, 220, 22)
-	Kit.sound("ClubClank", at, 160, 16)
-	local k = Kit.felt(at, 60)
-	if k > 0 then
-		FirstPerson.kick(-9 * k, (rng:NextNumber() - 0.5) * 6 * k, (rng:NextNumber() - 0.5) * 8 * k)
-		Kit.fov(4 * k, 0.5, 0.06)
-	end
-	-- the lamps round it jolt
-	local lamps = Room.grab(at, 50)
-	local t0 = os.clock()
-	Room.drive(lamps, function(s)
-		local u = os.clock() - t0
-		s.light.Brightness = s.base * (u < 0.08 and 1.35 or 0.75 + 0.25 * math.min(1, (u - 0.08) / 0.6))
-	end)
-	task.delay(0.75, Room.release, lamps)
-	for i, l in e.lines do
-		if typeof(l.dir) == "Vector3" and type(l.length) == "number" then
-			crack(at, l.dir, l.length, e.speed or 26, e.width or 3.2, i)
-		end
-	end
-end
+-- ---------------------------------------------------------------- shockwave (Boss/WardenQuake: charge, lines, slam, cracks)
+Warden.QuakeWarn = Quake.warn
+Warden.Quake = Quake.slam
 
 function Warden.QuakeHit(e)
 	if e.player == me() then
@@ -1277,19 +982,7 @@ local function drop(model: Instance)
 	if h and h.stop then
 		h.stop()
 	end
-	local q = quakes[model]
-	if q then
-		if q.stopHeat then
-			q.stopHeat()
-		end
-		if q.stopLines then
-			q.stopLines()
-		end
-		if q.lamps then
-			Room.release(q.lamps)
-		end
-		quakes[model] = nil
-	end
+	Quake.drop(model)
 	if reel then
 		reel.freed = true
 		reel = nil

@@ -126,3 +126,12 @@ Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.
   slices), far ground strips under it; check every joint from 2 sides for mist-sort seams.
 - Sound bed: per-map loops + sparse one-shots table (Ambience), indoor/outdoor cross-fade on Look.inside, EQ muffle
   for sounds from inside the building; envelope-check every take (dawn-sound-pick).
+- Event dust (FX/DustPuff): `DustPuff.at(pos, normal, "small"|"medium"|"large")` (cloud + lingering specks, map colour,
+  Particles setting + 90-stud cull, pooled), `DustPuff.inward(pos)` for a spot in a wall (1 stud toward the camera),
+  `DustPuff.sift(pos)` = plaster off the ceiling over a slam (3 up-rays <= 30). Hooks: BarrierSounds (board torn off),
+  BuySounds (door / debris opened, at the Structure model's foot), AsylumFX vent drop, boss slams (Impacts, Orderly.Land,
+  Patient.Pounce, Warden.Slam). One check: fire the hook 5x ~1 s apart from the Server (Plank FireAllClients) and
+  capture during it (a single burst is gone by the time screen_capture lands).
+- Sky: per-map Look.MAPS.<Map>.SKY props on the place's Sky (MoonTextureId, MoonAngularSize, StarCount); our moon
+  texture from tools/fx/moon_tex.py (upload_image off a local http.server). The moon direction comes from ClockTime:
+  change it only with World/Mist's shafts in mind. Capture from the lawn looking along GetMoonDirection (flattened).

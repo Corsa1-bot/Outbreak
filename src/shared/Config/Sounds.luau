@@ -237,6 +237,21 @@ return {
 	-- before sunrise... Last until dawn..." (same voice + radio chain, tools/vo/out/RadioIntro6.ogg, 6.0 s of voice;
 	-- user 2026-12-03: "should be 6 s, not 8.7" - the 9.35 s take was 126198868236970)
 	RadioIntro = { Id = 113284220955081, Volume = 0.6, Group = "UI" },
+	-- Blackwell (Map 2) radio script, same radio man + chain (Config/Radio, maps/Blackwell/RADIO_SCRIPT.md; tools/vo/radio.py
+	-- GuyNeural -8Hz; tools/vo/out/RadioBw*.ogg; user 2026-12-14 "rework the radio line at the start of map 2"): the
+	-- round-1 intro (7.40 s clip, 6.94 s voice) + the objective calls (Services/Radio)
+	RadioBwIntro = { Id = 94428707917280, Volume = 0.6, Group = "UI" },
+	RadioBwFuses = { Id = 108598561600196, Volume = 0.6, Group = "UI" },
+	RadioBwPower = { Id = 114421707436463, Volume = 0.6, Group = "UI" },
+	RadioBwBlade = { Id = 124550064451298, Volume = 0.6, Group = "UI" },
+	RadioBwSeal = { Id = 107196031846710, Volume = 0.6, Group = "UI" },
+	RadioBwChip = { Id = 93028305283744, Volume = 0.6, Group = "UI" },
+	RadioBwSubB = { Id = 114939849167979, Volume = 0.6, Group = "UI" },
+	RadioBwCore = { Id = 102448827974428, Volume = 0.6, Group = "UI" },
+	RadioBwLastCore = { Id = 134198107391995, Volume = 0.6, Group = "UI" },
+	RadioBwLastSeal = { Id = 83454063580996, Volume = 0.6, Group = "UI" },
+	RadioBwLast = { Id = 99868195224960, Volume = 0.6, Group = "UI" },
+	RadioBwWhole = { Id = 88306166987664, Volume = 0.6, Group = "UI" },
 	-- key-up squelch, only played while the voice is missing (PSE "Radio Squelches 32")
 	RadioSquelch = { Id = 9118021986, Volume = 0.35, Length = 0.8, Group = "UI" },
 	-- the Last Stop bunker (World/Bunker, user 2026-12-04): two radio calls in the round-1 radio voice (tools/vo/radio.py

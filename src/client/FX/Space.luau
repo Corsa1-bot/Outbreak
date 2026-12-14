@@ -27,6 +27,7 @@ local GLIDE = 0.6 -- seconds to (about) reach a new preset
 local REACH = 60 -- flat ray length
 local ROOF = 45 -- a roof within this is a roof (Last Stop)
 local BUNKER_ZONE = 8 -- Last Stop's bunker (Look.TINT [8])
+local OPEN_ZONES = { [0] = true, [3] = true, [7] = true } -- Last Stop: outside, the forecourt canopy, the drive-in
 local UNDERGROUND = -5 -- Blackwell: below this is the basement / Sub-Level B (World/Mist STYLE.underground)
 
 local player = Players.LocalPlayer
@@ -57,7 +58,9 @@ local function classify(map: string, params: RaycastParams): string
 	if Look.inside ~= nil then
 		inside = Look.inside -- the same roof test the sound beds + dust use
 	else
-		inside = up ~= nil and hits >= 5 -- a canopy with open sides stays outdoors
+		-- Last Stop: a roof + walls on most sides, outside the open-air zones (Play 2026-12-14: the forecourt canopy's
+		-- pumps and posts stopped 6 of 8 rays, so the zone decides there)
+		inside = up ~= nil and hits >= 5 and not OPEN_ZONES[Look.zone or 0]
 	end
 	if not inside then
 		return "Outdoor"

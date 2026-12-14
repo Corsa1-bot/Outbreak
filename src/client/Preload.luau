@@ -150,6 +150,14 @@ local guiList: { Instance }? = nil
 local guiSignal = Instance.new("BindableEvent")
 
 local function preload(list)
+	-- a bare image id string can read Failure (a not-yet-cached card did, 2026-12-14): fetch it through a Decal
+	for i, v in list do
+		if type(v) == "string" then
+			local d = Instance.new("Decal")
+			d.Texture = v
+			list[i] = d
+		end
+	end
 	if #list > 0 then
 		pcall(function()
 			ContentProvider:PreloadAsync(list)

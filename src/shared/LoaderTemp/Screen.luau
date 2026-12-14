@@ -198,7 +198,8 @@ function Screen:setMap(map: { Name: string?, Image: string? }?)
 			-- status (ImageLabel.IsLoaded stayed false on a drawn card)
 			local ok = false
 			pcall(function()
-				game:GetService("ContentProvider"):PreloadAsync({ image }, function(_, status)
+				-- the label itself, not the id string: a bare image id string reads Failure
+				game:GetService("ContentProvider"):PreloadAsync({ self.card }, function(_, status)
 					ok = status == Enum.AssetFetchStatus.Success
 				end)
 			end)

@@ -63,7 +63,8 @@ local function classify(map: string, params: RaycastParams): string
 		return "Outdoor"
 	end
 	local mean = sum / 8
-	if height >= 18 or (mean >= 22 and height >= 11) then
+	-- Play 2026-12-14: main hall roof 42 / chapel 26 / rec hall mean 44 / ward mean 36 -> Hall; corridor 19, cell 15 -> Room
+	if height >= 18 or mean >= 30 then
 		return "Hall"
 	end
 	return "Room"

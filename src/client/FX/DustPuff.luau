@@ -30,7 +30,7 @@ local function flip(e)
 end
 
 -- one template set per size (Fx.burst pools per template); built on first use
-local SIZES = { small = 0.6, medium = 1.2, large = 2.2 }
+local SIZES = { small = 0.85, medium = 1.3, large = 2.2 }
 local sets = {}
 
 local function build(scale: number, colours)
@@ -38,7 +38,8 @@ local function build(scale: number, colours)
 		cloud = flip(Fx.emitter({
 			Color = ColorSequence.new(colours.cloud),
 			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9 * scale, 0.3 * scale), NumberSequenceKeypoint.new(1, 3.6 * scale, 0.8 * scale) }),
-			Transparency = seq(0, 0.5, 0.35, 0.7, 1, 1),
+			-- (Play 2026-12-14: 0.5 -> 0.7 at LightInfluence 0.6 vanished in a dim ward: denser + a touch of its own light)
+			Transparency = seq(0, 0.3, 0.4, 0.6, 1, 1),
 			Lifetime = NumberRange.new(1.4, 2.6),
 			Speed = NumberRange.new(2.5 * scale, 6 * scale),
 			SpreadAngle = Vector2.new(70, 70),
@@ -46,8 +47,8 @@ local function build(scale: number, colours)
 			Acceleration = Vector3.new(0, -0.3, 0), -- it settles
 			Rotation = NumberRange.new(0, 360),
 			RotSpeed = NumberRange.new(-20, 20),
-			LightEmission = 0,
-			LightInfluence = 0.6,
+			LightEmission = 0.08,
+			LightInfluence = 0.45,
 		})),
 		speck = flip(Fx.emitter({
 			Color = ColorSequence.new(colours.speck),
@@ -106,6 +107,18 @@ end
 local function allowed(pos: Vector3): boolean
 	local cam = workspace.CurrentCamera
 	return Settings.get("Particles") ~= false and cam ~= nil and (cam.CFrame.Position - pos).Magnitude < FAR
+end
+
+-- the way into the room from a spot in a wall (a window board): toward the camera, flat, tipped up a little; the puff
+-- starts a stud out so it isn't born inside the boards
+function DustPuff.inward(pos: Vector3): (Vector3, Vector3)
+	local cam = workspace.CurrentCamera
+	local d = cam and (cam.CFrame.Position - pos) * Vector3.new(1, 0, 1) or Vector3.zero
+	if d.Magnitude < 0.1 then
+		return pos, Vector3.yAxis
+	end
+	d = d.Unit
+	return pos + d, (d + Vector3.new(0, 0.5, 0)).Unit
 end
 
 -- size: "small" (a board), "medium" (a door, a vent), "large" (a debris pile, a boss slam)

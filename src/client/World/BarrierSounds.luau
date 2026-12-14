@@ -29,7 +29,8 @@ function BarrierSounds.start()
 		end
 		lastBreak[key] = now
 		Sfx.play("BarrierBreak", info.pos)
-		DustPuff.at(info.pos, Vector3.yAxis, "small") -- dust shaken out of the old board (user pick 2026-12-14)
+		local at, dir = DustPuff.inward(info.pos)
+		DustPuff.at(at, dir, "small") -- dust shaken out of the old board into the room (user pick 2026-12-14)
 	end)
 end
 

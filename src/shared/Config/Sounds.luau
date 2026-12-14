@@ -409,7 +409,7 @@ return {
 	AsylumBang = { Id = 9116603727, Volume = 0.25, Pitch = 0.75, Vary = 0.03, VolVary = 0.2, Length = 0.9, Near = 15, Far = 160, Group = "Ambience" }, -- Metal Door 3 (heavy steel plate): first bang only
 	-- low health (FX/LowHealth, user pick 2026-12-14): our own body, Group Body (SFX slider, no room reverb or muffle).
 	-- No real heartbeat in the licensed library: a lub-dub of one low synth thud scheduled in code (dub softer, higher).
-	LowHeart = { Id = 9119879867, Volume = 0.55, Pitch = 0.75, Vary = 0.02, Group = "Body" }, -- Synth Whomps 9 (low thud)
+	LowHeart = { Id = 9113042060, Volume = 0.6, Pitch = 0.8, Vary = 0.02, Group = "Body" }, -- Acoustic Whomps 6: one short low thump (~0.2 s, so lub + dub 0.24 s apart stay apart; Synth Whomps 9 rang 0.3 s)
 	LowBreath = { Ids = { 9114554949, 9114554782 }, Volume = 0.22, Pitch = 0.92, Vary = 0.03, VolVary = 0.15, Group = "Body" }, -- Gasp Deep Inhale And Exhale 4 / 2 (slow, laboured)
 	PowerOn = { Id = 9117882918, Volume = 0.6 },
 	-- power-on moment (World/PowerOn)

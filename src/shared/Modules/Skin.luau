@@ -117,11 +117,12 @@ local KEEP_NAME = { "^Shell%d", "^ShellBody", "^ShellCrimp", "RingShell", "TopSh
 	"Wind%d+$", "Gauge", "Dial", "Needle", "^Face$", "SelectorMark", "Safety", "Stencil", "Warning", "Hazard", "Tick%d", "Vial",
 	"Indicator", "^Lead", "^Sling" }
 local function hardware(p: BasePart): boolean
-	if METAL[p.Material] or CLOTH[p.Material] or matches(p.Name, KEEP_NAME) then
+	-- (first-person copies are lifted by Combat/ViewLight: Metal -> SmoothPlastic, value x1.3; judge the bare finish)
+	if METAL[p.Material] or CLOTH[p.Material] or p:GetAttribute("BareMetal") or matches(p.Name, KEEP_NAME) then
 		return true
 	end
 	local _, sat, val = p.Color:ToHSV()
-	return val < HW_VALUE and sat < HW_SAT
+	return val / (p:GetAttribute("Lift") or 1) < HW_VALUE and sat < HW_SAT
 end
 Skin.hardware = hardware
 

@@ -1,5 +1,5 @@
 -- Skin coverage scan (Studio EDIT, Server datamodel, one execute_luau call; no Play). dawn-weapon-skins "Check".
--- Applies skins to a clone of every gun in ReplicatedStorage.Models.Weapons (melees: Skin.MELEE, skipped) and counts:
+-- Applies skins to a clone of every gun (the first skin on the LIFTed first-person copy) in ReplicatedStorage.Models.Weapons (melees: Skin.MELEE, skipped) and counts:
 --   pattern  parts with the skin's Textures         tint  recoloured (Accent / Trim tier)
 --   hw       left as hardware (metal, cloth, near-black / dark-grey polymer)   skip  glass, neon, see-through, named
 --   PAINT    left in a painted bare colour (olive lines, brass trim): the "lines that don't get the skin" defect, want 0
@@ -7,6 +7,7 @@
 --   clip     (full-ADS guns) stock pieces the aimed camera's near plane cuts; Viewmodel hides them while aimed
 -- To test an unmerged Skin.luau: put a ModuleScript "Skin" with its Source in workspace.__SkinBench first (delete after).
 local SKINS = { "ArcticDigital", "Circuit", "Chrome" } -- a matte, a glow (Neon panels) and a Finish skin
+local LIFT = true -- also scan the first-person copy (Combat/ViewLight.lift: Metal -> SmoothPlastic, value x1.3 + attrs)
 local ONLY = nil -- e.g. { Kestrel = true, Brigand = true }
 -- Viewmodel FEEL: ADS eye distance behind the rear sight for the full-ADS guns (keep in step with Combat/Viewmodel)
 local FULL = { SMG = 0.62, Shotgun = 0.62, Coachgun = 0.62, Ranger = 0.62, Patriot = 0.62, Speakeasy = 0.62, ArcCoil = 0.62,
@@ -40,7 +41,7 @@ local KEEP_NAME = { "^Shell%d", "^ShellBody", "^ShellCrimp", "RingShell", "TopSh
 	"Wind%d+$", "Gauge", "Dial", "Needle", "^Face$", "SelectorMark", "Safety", "Stencil", "Warning", "Hazard", "Tick%d", "Vial",
 	"Indicator", "^Lead", "^Sling" }
 local function hardware(p, col, mat)
-	if METAL[mat] then
+	if METAL[mat] or p:GetAttribute("BareMetal") then
 		return true
 	end
 	for _, pat in KEEP_NAME do
@@ -49,7 +50,7 @@ local function hardware(p, col, mat)
 		end
 	end
 	local _, s, v = col:ToHSV()
-	return v < 0.3 and s < 0.2
+	return v / (p:GetAttribute("Lift") or 1) < 0.3 and s < 0.2
 end
 local function skipped(p)
 	if p.Material == Enum.Material.Glass or p.Material == Enum.Material.Neon or p.Material == Enum.Material.ForceField
@@ -107,6 +108,19 @@ for _, src in RS.Models.Weapons:GetChildren() do
 	local paintNames = {}
 	for si, key in SKINS do
 		local m = src:Clone()
+		if LIFT and si == 1 then -- (the matte pass runs on the lifted viewmodel copy)
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") and p.Material ~= Enum.Material.Neon then
+					if p.Material == Enum.Material.Metal then
+						p.Material = Enum.Material.SmoothPlastic
+						p:SetAttribute("BareMetal", true)
+					end
+					local h, s, v = p.Color:ToHSV()
+					p.Color = Color3.fromHSV(h, s, math.min(1, v * 1.3))
+					p:SetAttribute("Lift", 1.3)
+				end
+			end
+		end
 		m.Parent = bench
 		m:PivotTo(CFrame.new(0, 800 + si * 10, 0))
 		local before = {}

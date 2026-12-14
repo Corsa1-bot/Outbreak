@@ -175,4 +175,4 @@ Capture far + close (the join) for the screenshot-first check; the reviewer judg
 - Test: `DevBench = "Box:<Gun>"` (+ TestLock; Solo match, god, frozen, in front of the live box) or Server
   `workspace:SetAttribute("DevBoxRoll", "<GunKey>" | "Crow")` = the real roll path with a forced result (result in
   DevBoxResult). Captures: the reveal lands RollTime (4.2 s) after the roll; capture each tier at +0.15 s from the
-  same camera (review V9 / V35).
+  same camera (review V9 / V35). Freeze rig: tools/review/box_cam.luau (holds mid-spin, the gun cycle and live bolts; frame probe).

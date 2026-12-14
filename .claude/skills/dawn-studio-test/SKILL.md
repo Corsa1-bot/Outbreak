@@ -52,6 +52,11 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   on every player: the round restarts (log "it restarts"), unless workspace `Hardcore` = true.
   Captures: bind a client RenderStep at 3000 that sets a Scriptable camera from `_G` (the game camera re-asserts
   otherwise; unbind it before the cutscene, which binds at 2000). Win -> GameOver at ~+16.6 s, MatchWon true.
+- Last Stop radio tower + the global choice (Services/RadioTower, Services/EndChoice; state ReplicatedStorage.RadioTower
+  Coil/Battery/Valve/Card "" | World | Have | In, Stage parts | live; ReplicatedStorage.EndChoice Open/Escape/Endless/Result;
+  logs `[RadioTower]` `[EndChoice]`). Workspace `DevTower` = `drop:1..4` -> `take` (x4) -> `power` (or DevFuse collect x3 +
+  the lever) -> `install` (x4, the 4th goes live) -> the choice opens 3 s later (PlayerGui.EndChoice) -> `endless` |
+  `escape` (win ~32 s later) | `reset`; `live` / `choice` skip steps. Any map: `DevChoice = "open" | "escape" | "endless"`.
 - END GAME (settings red box, UI/EndGame -> Services/Match.endEarly): Client `Remotes.get("EndGame"):FireServer()` ends
   your run now (log `[Match] <name> ended the game at round N: +$X banked`); read player Money/RunMoney/RunRounds/RunEnded
   before/after (expected = Config/EndGame.terms on Points, RunGain, workspace Round, Cleared). The confirm box: open the

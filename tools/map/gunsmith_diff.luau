@@ -12,6 +12,9 @@ end
 local function list(root)
 	local byKey, n = {}, {}
 	for _, d in root:GetDescendants() do
+		if d.Name == "PerchCap" then
+			continue -- the kit's invisible perch cap (GunsmithBench.place), not part of the dumped bench
+		end
 		local k = d.ClassName .. ":" .. (d:IsA("BasePart") and key(d) or (d.Parent and d.Parent.Name or "") .. "/" .. d.Name)
 		byKey[k] = byKey[k] or {}
 		table.insert(byKey[k], d)

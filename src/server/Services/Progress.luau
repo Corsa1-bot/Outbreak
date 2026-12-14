@@ -1,5 +1,5 @@
 -- Map 2 (Blackwell Asylum) progression gates, the PDF's "Warden's Key" page (Config/Progress; user 2026-12-11).
--- Only on a map with Level1 attr Map = "Blackwell"; Last Stop is untouched.
+-- Fuses on every map with FuseSpot_<n> anchors (Blackwell, Last Stop); the seal + power doors on Blackwell only.
 --   Fuses: each match picks Config.Fuses of the FuseSpot_<n> anchors (kind "fuse", attrs { Zone }), one per zone where
 --     it can, and lays a ceramic fuse on the floor there (prompt Kind "Fuse", "PICK UP FUSE"). A pickup bumps workspace
 --     attr FusesFound (FuseBy = who; client World/Progress toasts it). The power prompt carries FusesNeed and shows
@@ -36,7 +36,8 @@ local rng = Random.new()
 
 local Progress = {}
 local level: Model
-local on = false -- this map has the progression (Blackwell)
+local on = false -- this map has fuses (Blackwell, and Last Stop since 2026-12-14)
+local blackwell = false -- the seal + power doors are Blackwell only
 local folder: Folder -- Level1.Fuses: the live pickups
 local fuses = {} -- [model] = true while it lies there
 local need = 0 -- fuses this match asks for (0 = no fuse anchors: the generator works as before)
@@ -56,7 +57,7 @@ local GLOW = Color3.fromRGB(255, 196, 130) -- amber, the Map 2 accent (never a n
 -- the anchors this code reads, by name
 local function anchors(): { [string]: any }
 	local byName = {}
-	local mod = script.Parent.Parent:FindFirstChild("Build") and script.Parent.Parent.Build:FindFirstChild("BlackwellHooks")
+	local mod = script.Parent.Parent:FindFirstChild("Build") and script.Parent.Parent.Build:FindFirstChild(if blackwell then "BlackwellHooks" else "LastStopHooks")
 	local ok, data = pcall(function()
 		return mod and require(mod)
 	end)
@@ -453,9 +454,11 @@ function Progress.reset()
 		return
 	end
 	local list = anchors()
-	markPowerDoors(list)
 	spawnFuses(fuseList(list))
-	resetSeal(list)
+	if blackwell then
+		markPowerDoors(list)
+		resetSeal(list)
+	end
 end
 
 -- Services/WardenKey: the Patient (round 15 boss) fell, from ServerStorage.Signals.BossDefeated (idempotent)
@@ -484,13 +487,16 @@ end
 
 function Progress.start()
 	level = workspace.Map.Level1
-	on = level:GetAttribute("Map") == "Blackwell"
-	if not on then
-		return -- Last Stop: no fuses, no seal
-	end
+	blackwell = level:GetAttribute("Map") == "Blackwell"
+	-- (user 2026-12-14: Last Stop gets the fuses too, 0/3 before the power: spawn room, diner, laundromat)
+	on = true
 	folder = level:FindFirstChild("Fuses") or Instance.new("Folder")
 	folder.Name = "Fuses"
 	folder.Parent = level
+	if not blackwell then
+		Progress.reset()
+		return -- Last Stop: fuses only (no seal, no power doors, no dev seal hooks needed)
+	end
 	setupWheel()
 	Zombies.onBossDown(function(tier, last)
 		if last and tier >= Config.SealTier and workspace:GetAttribute("GameState") == "Playing" then

@@ -188,7 +188,7 @@ local swirl = Kit.emitter({
 	Texture = TEX.flare,
 	Color = cseq(0, WHITEHOT, 0.3, HOTCORE, 1, DEEP),
 	LightEmission = 1, LightInfluence = 0,
-	Size = seq(0, 0.35, 0.7, 0.28, 1, 0),
+	Size = seq(0, 0.9, 0.7, 0.7, 1, 0), -- (the flare card is mostly its centre: 0.35 read as nothing at 25 studs)
 	Transparency = seq(0, 1, 0.1, 0, 0.8, 0.2, 1, 1),
 	Lifetime = NumberRange.new(1.1, 1.6),
 	Speed = NumberRange.new(0.3, 1),
@@ -206,8 +206,8 @@ local suckDust = Kit.emitter({
 	Texture = TEX.mist,
 	Color = ColorSequence.new(Color3.fromRGB(132, 120, 104)),
 	LightInfluence = 0.8,
-	Size = seq(0, 2.2, 1, 0.8),
-	Transparency = seq(0, 1, 0.25, 0.6, 0.8, 0.7, 1, 1),
+	Size = seq(0, 3.2, 1, 1.2),
+	Transparency = seq(0, 1, 0.25, 0.35, 0.8, 0.45, 1, 1),
 	Lifetime = NumberRange.new(0.9, 1.2),
 	Speed = NumberRange.new(7, 10),
 	EmissionDirection = Enum.NormalId.Top,
@@ -223,7 +223,7 @@ local suckGrit = Kit.emitter({
 	Texture = TEX.mist,
 	Color = ColorSequence.new(Color3.fromRGB(58, 50, 42)),
 	LightInfluence = 1,
-	Size = seq(0, 0.22, 1, 0.14),
+	Size = seq(0, 0.4, 1, 0.25),
 	Transparency = seq(0, 0, 0.85, 0, 1, 1),
 	Lifetime = NumberRange.new(0.7, 0.9),
 	Speed = NumberRange.new(10, 14),
@@ -451,7 +451,7 @@ end
 
 -- one telegraph line drawn as pieces over its runs: dark lane, glow bed and the molten seam, filled out to `fill` studs
 local function heatCol(h: number): Color3
-	return MOLTEN:Lerp(HOTCORE, math.min(1, h * 1.6)):Lerp(WHITEHOT, math.max(0, h - 0.6) * 1.6)
+	return MOLTEN:Lerp(HOTCORE, math.min(1, h * 1.4)):Lerp(WHITEHOT, math.max(0, h - 0.7) * 1.2)
 end
 local function drawLine(L, rs, fill: number, width: number, lane: number, glow: number, seamA: number, seamW: number, heat: number)
 	for n, r in rs do
@@ -474,7 +474,7 @@ local function drawLine(L, rs, fill: number, width: number, lane: number, glow: 
 			Kit.segment(piece.glow, r.a, b, width * 0.9, 0.06)
 			piece.frame.BackgroundTransparency = 1 - glow
 			piece.frame.BackgroundColor3 = heatCol(heat)
-			piece.gui.Brightness = 3.5 + 3 * heat
+			piece.gui.Brightness = 3.5 + 1.2 * heat -- (6.5 + WHITEHOT went lime-yellow on screen)
 			Kit.segment(piece.seam, r.a, b, seamW, 0.08)
 			piece.seam.Transparency = 1 - seamA
 			piece.seam.Color = heatCol(heat)
@@ -880,7 +880,7 @@ local function charge(boss: Instance, q, lag: number, slamAt: number)
 		light.Color = MOLTEN:Lerp(WHITEHOT, 0.4 * peak)
 		local on = particles() and not farFx
 		local lit = on and kk > 0.05
-		local swell = kk + 0.35 * pulse * kk + 0.5 * peak -- (the head breathes with each gulp)
+		local swell = kk + 0.25 * pulse * kk + 0.35 * peak -- (the head breathes with each gulp)
 		core.Rate = lit and 40 or 0
 		core.Size = NumberSequence.new(1.5 + 4 * swell)
 		inner2.Rate = lit and 30 or 0

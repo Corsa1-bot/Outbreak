@@ -10,3 +10,4 @@
 - Glove textures and emblem decals follow their part through property signals (GloveSkin sync); an emblem sits on its own Transparency 1 panel and follows its ANCHOR's visibility.
 - Emblems: a clean single silhouette, a die-cut sticker with a white border, or real geometry (raised Parts crest); flat medallion stickers read cheap; none beats a busy one.
 - MODERATION: no blood/gore/flesh in any upload (a blood-splatter tile got the account warned).
+- 2026-12-14 (user: Kestrel/Grinder "lines that dont get the skin"): every gun part left over after panels/accent takes the skin unless it is hardware (metal, cloth, v<0.3 grey/black, KEEP_NAME: shells, rounds, windings, gauges, selector/warning marks, ticks, slings): body-coloured lines wrap, other paint gets the skin's Trim (tile's 5-30 % dark tone, tools/skins/skin_tones.luau). Scan: tools/skins/skin_scan.luau, PAINT must be 0.

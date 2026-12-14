@@ -7,6 +7,7 @@
 - F7 Cosmetics (skins, gloves): contact sheet of the whole set: no two share a pattern family, each layered (base + motif + accent lines + grain) with material contrast, premium ones carry artwork; plus each in first person.
 - F8 3D previews in cards: capture every card at full size; each model fully inside its window with a margin, centred, framed like its neighbours.
 - F9b Weapon skins: 3 skins (a camo, a glow, Chrome) on EVERY weapon class incl. each melee; first person + close-up: blade, handle scales, haft covered, no bare segment or seam along a curve, edges keep their finish; a teammate's held weapon shows its owner's skin.
+- F9c Weapon skins: `tools/skins/skin_scan.luau` PAINT 0 (no gun line / trim left in its bare paint under a skin), float 0; a full-ADS gun aimed shows no stock piece cut by the near plane (scan clip list hidden while aimed).
 - F10 Sideways rows: every card whole with its selected outline, the wheel scrolls the row, click-drag pans, a plain click still picks.
 - F11 Pick pop-ups: open the Vault Cell cards, end the round (DevRound / survive): the round-end cards come only after the Vault Cell cards close, never both on screen; E on the machine during the round-end pick does nothing.
 - F12 Shop: every tab top to bottom, nothing overlaps a button (drop tiles, strips), tabs square, a crate/bundle roll room shows no sky or void at any aspect, the bundle room item fills the middle.

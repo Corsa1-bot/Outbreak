@@ -312,7 +312,7 @@ function Acid.spit(e)
 		FirstPerson.kick(-1.2 * kick, 0, 0.6 * kick)
 	end
 	-- the glob: core (Neon, hot) inside the body (bile, translucent) inside the skin (ForceField: bright at the rim)
-	local R = 1.7
+	local R = 2.2
 	local skin, skinM = ball("AcidSkin", t.hot, Enum.Material.ForceField, 0)
 	local body, bodyM = ball("AcidBody", t.mid, Enum.Material.SmoothPlastic, 0.32)
 	local core, coreM = ball("AcidCore", t.hot, Enum.Material.Neon, 0.2)
@@ -328,16 +328,16 @@ function Acid.spit(e)
 		x.Parent = lead
 	end
 	-- the tail: the glob's own width, fading back along its path
-	ribbon(lead, R * 0.45, 0.1, t.hot, 0.85, 0.9)
-	ribbon(lead, R * 0.95, 0.2, t.mid, 0.55, 0.5)
-	ribbon(lead, R * 1.5, 0.34, t.dark, 0.35, 0.1)
+	ribbon(lead, R * 0.55, 0.16, t.hot, 1, 1)
+	ribbon(lead, R * 1.0, 0.3, t.mid, 0.85, 0.7)
+	ribbon(lead, R * 1.5, 0.5, t.dark, 0.6, 0.15)
 	-- drops breaking off it: small spheres thrown off the side on their own gravity, stretched along their fall
 	local drops = {}
 	local lastShed = 0
 	local function shed(at: Vector3, vel: Vector3)
 		local side = vel:Cross(Vector3.yAxis)
 		side = side.Magnitude > 0.01 and side.Unit or Vector3.xAxis
-		local r = 0.22 + math.random() * 0.3
+		local r = 0.3 + math.random() * 0.4
 		local d, m = ball("AcidDrop", math.random() < 0.4 and t.hot or t.mid, Enum.Material.SmoothPlastic, 0.1)
 		local v = vel * (0.35 + math.random() * 0.25) + side * (math.random() * 2 - 1) * 7 + Vector3.new(0, 2 + math.random() * 4, 0)
 		table.insert(drops, { p = d, m = m, pos = at + side * (math.random() * 2 - 1) * R * 0.3, v = v, r = r, age = 0, life = 0.5 + math.random() * 0.35 })
@@ -356,7 +356,7 @@ function Acid.spit(e)
 		-- swells out of the mouth over the first 12%, stretched along the flight, wobbling (a liquid, not a ball)
 		local grow = math.clamp(a / 0.12, 0.35, 1)
 		local wob = math.sin(now * 26)
-		local along = R * grow * (1.45 + 0.12 * wob)
+		local along = R * grow * (1.7 + 0.15 * wob)
 		local across = R * grow * (0.95 - 0.07 * wob)
 		local cf = CFrame.lookAt(pos, pos + look)
 		skin.CFrame, body.CFrame = cf, cf

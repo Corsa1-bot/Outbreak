@@ -10,13 +10,16 @@
 -- Revived = on your feet near a standing teammate (else the map's spawn), full health, every gun you carried refilled
 -- (slots, levels, attachments, Vault Cell kept), points kept, drop boosts given back; 3 s ForceField (Survivors.hurt
 -- ignores hits) and zombies within PushRadius shoved out + dazed.
--- Buying: client Revive:FireServer("buy") -> a saved ReviveToken is used first (free), else Roblox's purchase dialog
--- for this match's price step; Studio / admins revive free while the product id is 0. The receipt (Services/Receipts,
--- once per PurchaseId, saved before PurchaseGranted) checks the state again: dead / held, price step still right ->
--- revive; anything changed (the round respawned them, the match ended, a second purchase) -> one saved ReviveToken
--- (player attr ReviveTokens), used on their next death's REVIVE button (Roblox has no refund from code).
--- Studio hooks (workspace attr DevRevive): "<userId>" = a paid revive through the receipt's grant; "<userId> late" =
--- the state-changed receipt (a token); "<userId> buy" = the button (token / free path). Die: server Humanoid.Health = 0.
+-- Buying (user: "we just want the transaction to revive"): client Revive:FireServer("buy") -> the server checks the
+-- offer is still on and opens Roblox's purchase dialog for this match's price step; Studio / admins revive free while
+-- the product id is 0. The receipt (Services/Receipts: once per PurchaseId, kept in the save record) revives only while
+-- they can still be revived (dead in a running match, or downed in the hold), whatever step it was bought at. If the
+-- state changed (the round respawned them, the match ended) nothing is granted and it returns NotProcessedYet. Roblox
+-- docs (MarketplaceService.ProcessReceipt, 2026-12): the Robux are taken at purchase; a NotProcessedYet receipt is
+-- delivered again later / the next time they join a server (granted then only if they are dead in a match again).
+-- Whether Roblox refunds a receipt never granted is NOT in the docs (forum reports of a 3-day refund conflict).
+-- Studio hooks (workspace attr DevRevive): "<userId>" = a paid receipt through the receipt's grant (prints its
+-- decision); "<userId> buy" = the button (the free Studio path). Die: server Humanoid.Health = 0.
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,7 +31,6 @@ local Survivors = require(script.Parent.Survivors)
 local Combat = require(script.Parent.Combat)
 local Upgrades = require(script.Parent.Upgrades)
 local WardenKey = require(script.Parent.WardenKey)
-local PlayerData = require(script.Parent.PlayerData)
 local Receipts = require(script.Parent.Receipts)
 local Blast = require(script.Parent.Blast)
 local SpawnFormation = require(script.Parent.SpawnFormation)
@@ -224,32 +226,21 @@ local function apply(player): boolean
 	return true
 end
 
--- the receipt's grant (also DevRevive): revive if the state still allows this price step, else a saved token. Always
--- true: the purchase is used either way.
+-- the receipt's grant (also DevRevive): true = revived (PurchaseGranted once saved); false = they can't be revived now:
+-- nothing granted, NotProcessedYet (see the top)
 local function grantPaid(player, tier: number): boolean
-	if tier == step(player) and apply(player) then
+	if apply(player) then
 		reply(player, true, "REVIVED")
 		return true
 	end
-	player:SetAttribute("ReviveTokens", (player:GetAttribute("ReviveTokens") or 0) + 1)
-	reply(player, true, "TOO LATE TO REVIVE: SAVED AS A REVIVE TOKEN FOR YOUR NEXT DEATH")
-	print(("[Revive] %s's revive receipt landed late (tier %d): +1 ReviveToken"):format(player.Name, tier))
-	return true
+	print(("[Revive] %s's revive receipt (step %d) arrived with no revive possible: not granted (NotProcessedYet)"):format(player.Name, tier))
+	return false
 end
 
 -- the REVIVE button
 local function buy(player)
 	if not state(player) then
 		return reply(player, false, "CAN'T REVIVE NOW")
-	end
-	local tokens = player:GetAttribute("ReviveTokens") or 0
-	if tokens > 0 then
-		if apply(player) then
-			player:SetAttribute("ReviveTokens", if tokens > 1 then tokens - 1 else nil)
-			task.spawn(PlayerData.save, player)
-			reply(player, true, "REVIVED (TOKEN USED)")
-		end
-		return
 	end
 	local tier = step(player)
 	local id = Config.Products[tier]
@@ -315,13 +306,11 @@ function Revive.start()
 			if not p then
 				return warn("[Revive] DevRevive: no player " .. spec)
 			end
-			if mode == "late" then
-				grantPaid(p, 0)
-			elseif mode == "buy" then
+			if mode == "buy" then
 				buy(p)
 			else
 				print(("[Revive] DevRevive %s: paid grant, tier %d (R$ %d), state %s"):format(p.Name, step(p), Config.Prices[step(p)], tostring(state(p))))
-				grantPaid(p, step(p))
+				print("[Revive] DevRevive receipt decision: " .. (if grantPaid(p, step(p)) then "PurchaseGranted" else "NotProcessedYet"))
 			end
 		end)
 	end

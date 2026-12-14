@@ -146,7 +146,6 @@ local function snapshot(player)
 		Daily = daily[player], -- today's daily challenges (Services/Daily)
 		SkillBonus = player:GetAttribute("SkillBonus"), -- extra skill points an admin gave (Services/Admin gift)
 		FreeDay = player:GetAttribute("FreeDay"), -- the shop's free reward: last period claimed (Services/Market)
-		ReviveTokens = player:GetAttribute("ReviveTokens"), -- paid revives whose receipt landed too late (Services/Revive)
 		Receipts = receipts[player],
 	})
 end
@@ -439,7 +438,6 @@ local function onJoin(player)
 	player:SetAttribute("PassXP", data.Pass.XP)
 	player:SetAttribute("XPBoostUntil", data.BoostUntil)
 	player:SetAttribute("FreeDay", data.FreeDay)
-	player:SetAttribute("ReviveTokens", if data.ReviveTokens > 0 then data.ReviveTokens else nil)
 	crates[player] = data.Crates
 	daily[player] = data.Daily
 	receipts[player] = data.Receipts

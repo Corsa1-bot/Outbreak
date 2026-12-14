@@ -2,9 +2,9 @@
 -- downed screen when the whole team is down: a big gold slanted REVIVE · R$ N button (the shop's buy button look:
 -- stripes + a glint every few seconds), the revives left, and while the game over is held (workspace attr ReviveHold
 -- = server time it ends) a countdown ring with "REVIVE TO CONTINUE". Player attrs: ReviveOffer (the price; nil = no
--- offer), ReviveTokens (saved: the button says REVIVE (TOKEN), free), Revives (used this match).
--- Click or B -> Revive:FireServer("buy"): the server opens Roblox's purchase dialog (or uses the token); its reply comes
--- back on the same remote as a toast.
+-- offer), Revives (used this match).
+-- Click or B -> Revive:FireServer("buy"): the server opens Roblox's purchase dialog; its reply comes back on the same
+-- remote as a toast.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -145,7 +145,6 @@ local function refresh()
 		return
 	end
 	local canBuy = type(offer) == "number"
-	local tokens = player:GetAttribute("ReviveTokens") or 0
 	local left = Config.Max - (player:GetAttribute("Revives") or 0)
 	ring.Visible = held
 	block.Position = UDim2.fromOffset(if held then 214 else (W_ALL - 450) / 2, 0)
@@ -158,7 +157,7 @@ local function refresh()
 	end
 	btn.Visible, modal.Visible = canBuy, canBuy
 	if canBuy and (label.Text ~= "..." or os.clock() - asked > 3) then
-		label.Text = if tokens > 0 then "REVIVE (TOKEN)" else ("REVIVE · R$ %d"):format(offer)
+		label.Text = ("REVIVE · R$ %d"):format(offer)
 	end
 	foot.Text = if canBuy then ("[%s] OR CLICK   ·   %d OF %d REVIVES LEFT THIS MATCH"):format(keyText(), left, Config.Max) else ""
 	if not shown then
@@ -183,7 +182,7 @@ local function refresh()
 	end
 end
 
-for _, a in { "ReviveOffer", "ReviveTokens", "Revives", "RunEnded", "InMenu" } do
+for _, a in { "ReviveOffer", "Revives", "RunEnded", "InMenu" } do
 	player:GetAttributeChangedSignal(a):Connect(refresh)
 end
 for _, a in { "ReviveHold", "GameState" } do

@@ -1,6 +1,7 @@
 -- Map 2 (Blackwell Asylum) side systems from the design PDF pages 4-5 (user 2026-12-13 "create ... whats needed from map2
 -- pdf"): the new zombie types' tuning, the pickups (Patient Files, Adrenaline Syringe, Defibrillator) and the
--- Lights-Out rounds. Only on a map whose Level1 attr Map = "Blackwell"; Last Stop never sees any of it.
+-- Lights-Out rounds. Only on a map whose Level1 attr Map = "Blackwell"; Last Stop never sees any of it (the syringe +
+-- defib are on every map since 2026-12-14: Config/Items).
 -- Server: Zombie/Kinds (types), Services/Pickups, Services/LightsOut. Client: World/AsylumFX, World/LightsOut,
 -- UI/PatientFile, UI/ItemSlots. Map pieces (vents): Build/BlackwellPickups.
 local A = {}
@@ -68,44 +69,7 @@ A.Files = {
 	BadgeId = 0, -- TODO(user): make the "Blackwell Records" badge on the DAWN universe and put its id here
 }
 
-A.Syringe = {
-	-- Adrenaline: picked up from a cart / desk / sink, used with KeySyringe (G): Time s of faster legs + harder hits
-	Time = 10,
-	SpeedMult = 1.25,
-	DamageMult = 1.3,
-	Carry = 2, -- the most one player holds
-	OnMap = 2, -- topped up to this many at match start and every Refill rounds
-	Refill = 3,
-	-- props it may lie on (Services/Pickups.topSpot keeps only a free, flat, visible top 2-4.3 studs up, nothing on it
-	-- or over it, inside a zone). Out 2026-12-13 (user: "found in weird places"): FilingCab (4.8 up, over eye level:
-	-- 21 of the old 38 spots), DeskScreen (the glass screen on the front desk), ECTCart (machine top 4.4), ScrubSink
-	-- (taps, basin), AutopsyTable (a Sleeper's bed); desks with a tape recorder only get the free half.
-	Props = { "^Desk_s", "^FrontDesk", "^InstrTrolley" },
-	OpenWeight = 3, -- a spot in a zone the team has open is this many times likelier than one still shut
-}
-
-A.Defib = {
-	-- Defibrillator: rare, one per player, a one-time SELF-REVIVE: goes off on its own Delay s after you go down
-	-- (Services/Survivors.goDown), back up at Health share. One lies on the map from round FromRound (PDF: rounds
-	-- 16-19 hand out defibrillators); before that a Chance per round (from EarlyRound) that one turns up.
-	Delay = 2.2,
-	Health = 0.6,
-	FromRound = 16,
-	EarlyRound = 8, Chance = 0.2,
-	Props = { "^InstrTrolley", "^FrontDesk", "^Desk_s" },
-}
-
-A.Drops = {
-	-- rare item drops off ordinary zombie kills (user 2026-12-13: "should drop from SOME zombies on kill rare chance").
-	-- One roll per kill: Defib, then File, then Syringe share the 0-1 range. Never from a boss, a boss's summons, or
-	-- outside Playing; lies where the zombie fell (inside the window if it died tearing at one), gone after Life s.
-	-- PerRound = most of that kind dropped in one round, Alive = most dropped ones lying out at once.
-	-- ~2% syringe = about 1 per 50 kills (a round-10 wave is ~40 solo, so most waves give one); a file ~1%; a defib
-	-- 0.5% and only from FromRound (a free self-revive: kept rare and late, like the PDF's defibs).
-	Syringe = { Chance = 0.02, FromRound = 2, PerRound = 2, Alive = 2, Life = 45 },
-	File = { Chance = 0.01, FromRound = 3, PerRound = 1, Alive = 1, Life = 60 }, -- the lowest file someone in the match lacks
-	Defib = { Chance = 0.005, FromRound = 6, PerRound = 1, Alive = 1, Life = 60 },
-}
+-- Adrenaline Syringe, Defibrillator and the rare kill drops (File odds included) live in Config/Items: every map.
 
 A.LightsOut = {
 	-- a hazard round in near darkness (map lights off, flashlights on). Never round 1 or a boss round. Before power:

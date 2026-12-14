@@ -5,8 +5,8 @@
 --   LOADING MAP       game server: the area round the spawn is streamed (RequestStreamAroundAsync on workspace attr
 --                     LoadFocus, Services/GameServer); lobby: the client has booted (Main sets ReplicatedFirst attr
 --                     ClientBooted) so the menu exists to fade into
---   LOADING TEXTURES  ContentProvider:PreloadAsync of every mesh / texture / decal within RADIUS of that spot (the menu
---                     camera in the lobby) + the visible UI's images, nearest first, with fetched / total on screen
+--   LOADING TEXTURES  ContentProvider:PreloadAsync of every mesh / texture / decal within RADIUS of that spot
+--                     (the menu scene in the lobby, attr MenuFocus) + the shown UI's images, nearest first, fetched / total on screen
 --   READY             fade out; a game server is told (remote ClientReady) and starts the round once the squad is in
 -- Never stuck: steps 2-3 stop at CAP s after the loader started; SKIP shows after SKIP_AT s. Never over a match: our own
 -- character spawning ends it at once. Studio: workspace attr DevLoad = true runs the game-server path in a Studio Play;
@@ -138,9 +138,10 @@ else
 	while not ReplicatedFirst:GetAttribute("ClientBooted") and not shouldStop() do
 		task.wait(0.1)
 	end
-	task.wait(0.2) -- the menu scene places its camera on the next frames
-	local cam = workspace.CurrentCamera
-	focus = cam and cam.CFrame.Position
+	-- the menu scene (World/MenuScene, built client-side far above the map) says where it is; the map itself is hidden
+	-- in the lobby, so it isn't preloaded here
+	local f = ReplicatedFirst:GetAttribute("MenuFocus")
+	focus = if typeof(f) == "Vector3" then f else nil
 end
 mark("map")
 
@@ -154,6 +155,7 @@ local CONTENT = {
 	Texture = { "Texture" },
 	ImageLabel = { "Image" },
 	ImageButton = { "Image" },
+	ParticleEmitter = { "Texture" },
 }
 local seen, items, total = {}, {}, 0
 local function consider(d: Instance, dist: number)
@@ -199,11 +201,22 @@ if focus then
 		end
 	end
 end
--- the UI on screen now (the menu's home page / the arrival page): images in shown ScreenGuis only
+-- the UI on screen now (the menu's home page / the arrival page): images shown all the way up only (hidden pages and
+-- shop tiles are Client/Preload's background jobs)
+local function shown(o: Instance): boolean
+	local x: Instance? = o
+	while x and x:IsA("GuiObject") do
+		if not x.Visible then
+			return false
+		end
+		x = x.Parent
+	end
+	return true
+end
 for _, g in player.PlayerGui:GetChildren() do
 	if g:IsA("ScreenGui") and g.Enabled and g ~= screen.gui then
 		for _, d in g:GetDescendants() do
-			if (d:IsA("ImageLabel") or d:IsA("ImageButton")) and d.Visible then
+			if (d:IsA("ImageLabel") or d:IsA("ImageButton")) and shown(d) then
 				consider(d, -1)
 			end
 		end

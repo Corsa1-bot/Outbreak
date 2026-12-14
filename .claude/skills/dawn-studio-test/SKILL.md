@@ -12,6 +12,9 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
 ## Before
 1. `list_roblox_studios` (the id changes after reconnects), `get_studio_state`. If it's in Play and you didn't start it,
    the user may be playing: probe the client camera for 6 s; if it moves, ASK before stopping.
+   Code not arriving (grep the Edit Source)? The Studio's Rojo plugin may be disconnected: capture_plugin_gui
+   `edit_user_RojoManagedPlugin.rbxm_Rojo 7.7.1`; read button AbsolutePosition under PluginGuiService["Rojo 7.7.1"]
+   (Error...Buttons.Close, then NotConnectedPage.Buttons.Connect) and click it with user_mouse_input plugin_gui_id. Never restart rojo.
 2. Point Studio's Rojo checkout at your branch: `git -C ../Outbreak-studio checkout -q --detach --force <branch>`
    (commit first). Edit: `workspace:SetAttribute("TestLock", "<what>")`.
 
@@ -34,7 +37,8 @@ Full trap list: `vault/studio-mcp.md`. This is the working order.
   (vent / bed entrance), `DevWake = true`, `DevItem = "syringe" | "defib" | "file:<n>" | "files" | "spawn" | "drop"`,
   `DevLightsOut = "on" | "off" | "next"` (workspace attrs, Studio only). Join with `("Solo","Blackwell")`; beds sit in
   locked wards, so Admin `open` before a Sleeper (else it spawns standing). Clearing every other zombie wakes a Sleeper
-  in 6 s (LastAlone). Defib: hp 3 + a Walker pivoted next to you (a command-bar `require(Survivors)` is its own copy:
+  in 6 s (LastAlone). Defib (every map): hp 3 + a Walker pivoted next to you, with the round still running (a `_G.__noZ`
+  clear loop ends the round and the round start stands you up before the 2.2 s defib: DefibAt never fires) (a command-bar `require(Survivors)` is its own copy:
   empty `playing`, every hurt ignored). Pose types for a capture with workspace `Frozen` + anchored roots.
 - The MCP resets the camera to Scriptable after a join: FirstPerson kick roll then piles up (a 20 deg tilt is the
   tool, not the game); set `CurrentCamera.CFrame` level before a capture.

@@ -20,6 +20,26 @@ Read first: vault/lessons/vfx.md, models-vfx.md "## VFX", review/vfx.md.
   f.own, destroyed on stop), work (secondary bursts), converge, blast, sounds. Shared emitters: snapshot defaults at
   setup, reset + apply the theme each begin. Burst templates built ONCE per theme (Fx.burst pools per template).
 
+## 1b. Depth + layers: ESSENTIAL, every effect (user 2026-12-14, the box beam: "too square", "depth and layers are ESSENTIAL")
+An effect that is one flat beam / one emitter / one hard-edged card fails, however good its colour. Before any code,
+write its layer stack and build every one of these:
+- **Volume, not a card.** No single flat ribbon or square sprite: 3+ beams crossed around the axis (0/60/120 deg) or
+  FaceCamera, soft textures with FEATHERED sides (bright centre -> transparent edges; generate one if the library has
+  none), width tapering along the length. Look at it from the side, from above and at 45 deg: it must read round.
+- **Layers inside out, fading into each other:** core (brightest, thinnest) -> inner glow -> body (wider, fainter,
+  moving) -> outer haze (widest, faintest, slowest) -> particles living in the volume (motes, wisps, embers). Each
+  layer's Transparency sequence overlaps the next: no visible step between layers, brightness falls off smoothly from
+  the core out and from the source along the length (soft end, never a hard cut-off).
+- **Motion with parallax:** layers move at different speeds (scroll, drift, rise), plus a slow breathing pulse
+  (2-3 s) and a faint core shimmer. Still on purpose only (window/lamp light shafts: TextureSpeed 0).
+- **Rooted in its source, no gap, no poke-through:** the effect starts INSIDE the mouth it comes from and a glow hides
+  the join (an additive light pool / flare at the opening + a light inside lighting the source's walls + a short
+  spill emitter). Never floating above it, never drawn through the prop's body. Prove it with a close capture at the
+  join and a side-on capture at eye height.
+- **Light on the world:** a PointLight / SurfaceLight in the effect's colour on the nearby surfaces, so it sits in
+  the scene instead of on top of it.
+Capture far + close (the join) for the screenshot-first check; the reviewer judges with review/vfx.md's depth line.
+
 ## 2. Assets
 - Library first (lessons/vfx.md ids, the VFX Studio plugin rbxm via tools/fx/rbxm_dump.py).
 - Missing texture: generate it (tools/fx/vault_tex.py pattern: tileable, grey on black), look at it, copy into the

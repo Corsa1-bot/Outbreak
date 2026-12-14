@@ -1,4 +1,4 @@
--- Map 2 (Blackwell) item outlines (user 2026-12-13: "fuse ... highlighted so player can see it in the rooms",
+-- Item outlines, every map (fuses / files / tapes only exist on Blackwell; syringes + defibs everywhere) (user 2026-12-13: "fuse ... highlighted so player can see it in the rooms",
 -- "syringes ... needs highlight", files + tapes until discovered). One pool of POOL Highlights (Roblox draws ~31 at once
 -- and ElementStatus / LastZombie / VaultCell use some) moved onto the nearest RANGE studs of lying items, every SCAN s.
 -- Outline-led in each item's own colour with a faint fill and a slow breath, fading out with distance. Depth Occluded
@@ -172,14 +172,17 @@ function ItemGlow.start()
 	task.spawn(function()
 		local map = workspace:WaitForChild("Map", 60)
 		level = map and map:WaitForChild("Level1", 60)
-		if not level or level:GetAttribute("Map") ~= "Blackwell" then
-			level = nil
-			return -- Last Stop: none of these items
+		if not level then
+			return
 		end
 		for _ = 1, POOL do
 			table.insert(pool, newHighlight())
 		end
+		local bwMap = level:GetAttribute("Map") == "Blackwell"
 		task.spawn(function()
+			if not bwMap then
+				return -- the Warden's Secret tapes: Blackwell only
+			end
 			local structure = (level :: Instance):WaitForChild("Structure", 30)
 			local bw = structure and structure:WaitForChild("Blackwell", 30)
 			secret = bw and bw:WaitForChild("WardenSecret", 30)

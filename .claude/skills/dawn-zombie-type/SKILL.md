@@ -46,12 +46,19 @@ First: `vault/lessons.md` (core) + the Zombies row (lessons/zombies.md + code.md
   `DevLightsOut = "on" | "off" | "next"`; workspace `DevAI = true` shows mover state.
 
 ## 4b. Map items (pickups, kill drops, outlines, locked gates)
-- An item on a prop: add the prop's name pattern to its `Config/Asylum` Props list; `Pickups.topSpot` keeps only a free,
-  flat, visible top 2-4.3 up in a zone, the whole item footprint at its yaw on that prop, and `roomFor` (item box + a
-  2.5 column vs every small map part's OBB, CanQuery-false ones too). New item kind = a `SIZE` entry in Pickups.
+- Syringe + defib are on EVERY map (`Config/Items`, 2026-12-14); files / tapes / Nurse stay Blackwell (`Config/Asylum`).
+  An item on a prop: add the prop's name pattern to `Config/Items.<Item>.Props[<map>]` (Level1 attr Map, Last Stop =
+  "LastStop"); `Pickups.topSpot` keeps only a free, flat, visible top inside `Config/Items.Spots[<map>].Top` (Blackwell
+  2-4.3, Last Stop 2-4.0: its eye is 4.3) in a zone, the whole item footprint at its yaw on that prop, and `roomFor` (item
+  box + a 2.5 column vs every small map part's OBB, CanQuery-false ones too). New item kind = a `SIZE` entry in Pickups.
+  A map whose props are CanQuery-false meshes + invisible boxes (Last Stop: CarBox, DinerBox) sets `Spots.Hidden`: the
+  prop's meshes answer rays only for its test and the boxes count in `roomFor`. Hidden meshes hit their collision HULL
+  (cups + machines on the coffee counter read as one top: a syringe floated over them), so first sweep candidates in
+  Edit (copy findTop into execute_luau, flip CanQuery, 6 calls per prop), then ONE Play: client-only neon markers at a
+  few DevItem "spots" points per hidden prop + a capture each; keep only one-piece flat tops.
   Check: DevItem "spots", then paste `tools/review/item_overlap.luau` (Server) after a few DevItem "spawn": it must
   read overlapping 0; ONE capture of one laid item.
-- A kill drop: a `Config/Asylum.Drops` entry (Chance, FromRound, PerRound, Alive, Life) + a branch in `Pickups.lootDrop`;
+- A kill drop: a `Config/Items.Drops` entry (Chance, FromRound, PerRound, Alive, Life) + a branch in `Pickups.lootDrop`;
   it lands via `floorSpot` (clear floor under/near the death point, through furniture, else none); models carry attr
   `Dropped`. Force one: DevItem "loot:<kind>" (4 ahead of you, caps kept) or workspace DevItemAt = a point + DevItem
   "lootat:<kind>" (caps skipped; DevItemResult = why it found no floor). 20 by furniture -> item_overlap.luau = 0.

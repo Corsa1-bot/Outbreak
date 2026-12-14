@@ -11,7 +11,7 @@
 --     sits up, swings off the bed and hunts.
 -- Hooks: Services/Zombies calls Kinds.place (where it starts) and Kinds.onDeath; Zombie/Brain calls Kinds.prepare
 -- (may yield: sleep / vent drop) and the returned tick (the charge). Kinds.died = { fn(zombie, pos) } (Services/Pickups),
--- called for EVERY zombie that dies on Blackwell (bosses too: check attrs Boss / Summoned).
+-- called for EVERY zombie that dies, on every map (bosses too: check attrs Boss / Summoned).
 -- Studio: workspace DevWake = true wakes every sleeper; DevAI shows attr Kind state.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -29,7 +29,7 @@ local rad = math.rad
 local rng = Random.new()
 
 local Kinds = {}
-Kinds.died = {} -- fn(zombie, pos): a zombie died on Map 2 (Services/Pickups: a nurse's syringe, the rare item drops)
+Kinds.died = {} -- fn(zombie, pos): a zombie died, any map (Services/Pickups: a nurse's syringe, the rare item drops)
 
 local sleepers = {} -- [zombie] = { pos, bed, wake = false }
 local beds = nil -- cached { model, top: Vector3, axis: Vector3 } list
@@ -688,11 +688,10 @@ function Kinds.onDeath(zombie: Model)
 		sleepers[zombie] = nil
 		takenBed[s.bed.model] = nil
 	end
-	if Kinds.onMap() then
-		local root = zombie:FindFirstChild("HumanoidRootPart")
-		for _, fn in Kinds.died do
-			task.spawn(fn, zombie, root and root.Position)
-		end
+	-- every map (Services/Pickups: the rare syringe / defib kill drops run on Last Stop too since 2026-12-14)
+	local root = zombie:FindFirstChild("HumanoidRootPart")
+	for _, fn in Kinds.died do
+		task.spawn(fn, zombie, root and root.Position)
 	end
 end
 

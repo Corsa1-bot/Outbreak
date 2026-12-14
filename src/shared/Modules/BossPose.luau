@@ -617,6 +617,9 @@ function BossPose.solve(motors, pose, anim: string, t: number)
 	end
 end
 
+-- the Behemoth's stand height (root centre over the floor) the Death clip's Root drop was keyed for
+local DEATH_STAND = 5.25
+
 -- Per-frame pose driver for one boss model (server and client both run one). Reads the model's attrs:
 -- Anim/AnimAt (server time), Running, Rage, Duck. onStep(side) fires on each footfall (client sounds/shake).
 -- turnOf(root, dt) (client: World/ZombieSmooth.bossTurn): an extra turn in root space laid on the Root joint, so the body
@@ -635,6 +638,11 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?, turnOf: ((Base
 		end
 	end)
 	local root = model:FindFirstChild("HumanoidRootPart")
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	-- (only their own models: the Last Stop rigs keep the fall they were keyed with)
+	local key = model:GetAttribute("ModelKey")
+	local stand = (hum and type(key) == "string" and key:sub(1, 6) ~= "stand:") and hum.HipHeight + root.Size.Y / 2 or DEATH_STAND
+	local diedAt: number? = nil
 	local last = root.Position
 	local ctx = { phase = 0, move = 0, run = 0, rage = 0, duck = 0, shake = 0 }
 	local function blend(cur, goal, dt, rate)
@@ -667,6 +675,31 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?, turnOf: ((Base
 		ctx.roof = blend(ctx.roof or 0, model:GetAttribute("Roof") or 0, dt, 4)
 		local anim = model:GetAttribute("Anim") or "Move"
 		local t = workspace:GetServerTimeNow() - (model:GetAttribute("AnimAt") or 0)
+		-- dead (server attr DeadAt, or his Humanoid already at 0 before it lands): the fall, whatever Anim says. Nothing
+		-- may hold him up: no late ability write, no DevFxFreeze, no turn (user 2026-12-14, the Orderly "stayed up")
+		local deadAt = model:GetAttribute("DeadAt")
+		if not deadAt and hum and hum.Health <= 0 then
+			diedAt = diedAt or workspace:GetServerTimeNow()
+			deadAt = diedAt
+		end
+		if type(deadAt) == "number" then
+			local dt0 = workspace:GetServerTimeNow() - deadAt
+			local pose = BossPose.get("Death", dt0, ctx)
+			-- a taller own model than the Behemoth (the Map 2 models stand 5.7-6.9 over the floor, he 5.25) sinks the extra
+			-- through the fall, so the hips land on the floor as his do (not floating ~1.5 up, feet in the air)
+			local extra = stand - DEATH_STAND
+			if extra > 0 and pose.Root then
+				local k = math.clamp((dt0 - 0.5) / 1.8, 0, 1)
+				pose.Root = CFrame.new(0, -extra * 0.8 * k * k * (3 - 2 * k), 0) * pose.Root
+			end
+			for name, cf in pose do
+				local m = motors[name]
+				if m and m.Parent then
+					m.Transform = cf
+				end
+			end
+			return
+		end
 		local lead = anim == "Howl" and (model:GetAttribute("HowlLead") or 0) or 0
 		if lead > 0 then
 			-- a longer drawn-in breath (Config Howl.Lead): the rear-back (0 -> 0.55) is stretched over 0.55 + lead s

@@ -1,0 +1,59 @@
+---
+name: dawn-boss-anim
+description: Make or rework a DAWN boss animation (BossPose clips - walk/run, smash, slam/leap, roar, hit, stun, charge, breach, death - or a new boss's style) so it reads heavy and alive, never rigid or mirror-identical - measure first with the lune bench on every boss's own rig, spline keys + per-boss style, planted-feet knees, server hit timing kept, then one Play hit check and a real-speed video per boss. Use for any boss pose / clip / style change or when the user says a boss moves stiffly, identically or "squats".
+---
+
+First: `vault/lessons.md` (core) + the "Zombies, bosses" row (lessons/zombies.md "Bosses", review/anim.md E32-E35).
+
+# DAWN boss animation recipe
+
+Code: `src/shared/Modules/BossPose.luau` (server + client; the driver reads model attrs Anim / AnimAt / Running / DeadAt / BossKind / ModelKey).
+Hands off unless asked: Hook, Haul, Recall, Throw (gurney), Quake, Spit/Slash/Summon/Howl, Lunge (other owners).
+
+## 1. Measure before you touch it (offline, no Studio)
+```
+lune run tools/anim/boss_anim.luau src/shared/Modules/BossPose.luau metrics <Kind> Smash Slam Move Run Death
+lune run tools/anim/boss_anim.luau <BossPose> knee <Kind> Move 0 2        # per frame: kneeL/kneeR | pelvis y
+lune run tools/anim/boss_anim.luau <BossPose> dump <Kind> Smash out.json  # + tools/anim/boss_strip.py for stick strips
+```
+- Kinds: Behemoth, Boulder, Bloat, Abom (Last Stop), Orderly, HeadDoctor, Patient, Warden (Map 2). Every kind runs on its
+  OWN model's joints (`tools/anim/boss_rigs.luau`, extracted from Blackwell ReplicatedStorage.Models.Zombies; re-extract
+  when a model changes). Never judge one boss on another's rig.
+- Save `git show origin/main:src/shared/Modules/BossPose.luau` to the scratchpad = the BEFORE numbers.
+- Targets: stops <= 2 (moments every joint is still at once), lock <= 1/14 (joints easing in lockstep with the hips),
+  asym > 0 and twist > 0 (sides differ, the body turns into it), walk knee maxW ~<= 1100 deg/s, stance knee 0-5 deg.
+
+## 2. Build the clip
+- `spline({ hit = <server s>, feet = true, { t, pose, stop? }, ... })`: monotone cubic per channel; poses are offsets on
+  BASE + REWORK_BASE + the style's posture. Keys: anticipation (opposite way first), the move, a settle/overshoot, recovery.
+- Overlap is automatic (LAG per joint x style.lag; wrists trail the shoulders' swing). Don't add the same lag by hand.
+- Legs are IK on planted feet: key `FootL/FootR = { x, y, z, pitch }` (studs, deg) and `Air = { l, r }` (1 = off the
+  floor); the pelvis (Root y) height IS the knee bend. Near-straight rest legs: 0.1 stud of drop = ~35 deg of knee.
+  Heavy = the pelvis shifts and rolls over the planted foot, not a lower crouch.
+- Hit timing: the visual hit must land on the server's (Config WindUp / Pose.Length). Never change the server's waits.
+  Smash: fists reach the floor 0.83-0.89 (WindUp 0.85). Slam: take-off 0.6, lands 1.45 (the root rides the server arc).
+- Death keeps `noMass = true` and the #640 DeadAt drop (the driver sinks own models taller than 5.25 so the hips land).
+
+## 3. Per-boss style (STYLE table)
+mass (pelvis depth), recover (stays down after the hit), lag (overlap), bend (x forward waist bend so the fists meet the
+floor on this rig: measured in Play), posture, gait (cycle, stance, lift, roll, shift, lean, arm swing...), idle, twitch,
+mirror (lead with the left). One personality per boss: Orderly lurching pusher, Head Doctor upright stalker, Patient
+twitchy limp (mirrored), Warden slow armoured authority.
+
+## 4. Studio (one Play, TestLock held, never save the place)
+1. Merge your branch onto Outbreak-studio (never reset it; tell the lead), take TestLock, grep a new line in the Edit
+   Source of ReplicatedStorage.Shared.Modules.BossPose.
+2. Start Play, paste `tools/anim/boss_video_bench.luau` into execute_luau (Client). It stages the boss on a lit floor at
+   y 3000 (player attr Showroom stops the menu camera; the HUD is hidden).
+3. `_G.BB.hitcheck()` = the hit check for all four Map 2 bosses (smash fist floor time, slam landing).
+4. Per boss: `_G.BB.spawn(kind, key, -26)`, video_capture start, `_G.BB.timeline()` (walk, smash, leap), stop; optional
+   `_G.BB.extras()` (roar, hit, charge run, stun, breach, death). Copy the mp4 from the returned path to
+   `screens/bossanim/video/` (untracked).
+5. Before/after: record the BEFORE with origin/main in Studio first, then side by side with the imageio ffmpeg:
+   `ffmpeg -ss <b> -t 10 -i before.mp4 -ss <a> -t 10 -i after.mp4 -filter_complex "[0:v]fps=30,crop=900:736:134:0,...[a];[1:v]...[b];[a][b]hstack"`
+   (trim each to its first walking frame; drawtext fontfile=C\\:/Windows/Fonts/arialbd.ttf for the labels).
+6. Contact sheets to judge it yourself: `ffmpeg -i x.mp4 -vf "fps=3,crop=...,scale=300:-1,tile=8x4" -frames:v 1 sheet.jpg`.
+7. `_G.BB.stop()`, stop the Play you started, clear TestLock (leave TestNext for the next agent).
+
+## 5. Ship
+luaucheck BossPose, lessons/review lines + log, `python tools/vault/size.py`, merge origin/main, PR (lanes never merge).

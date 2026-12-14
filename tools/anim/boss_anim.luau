@@ -1,7 +1,9 @@
 -- Boss animation bench (lune, no Studio): rigidity numbers per clip + joint positions for frame strips.
 -- lune run tools/anim/boss_anim.luau <BossPose.luau> metrics <Kind> <Clip|Move|Run> [...]
 -- lune run tools/anim/boss_anim.luau <BossPose.luau> dump <Kind> <Clip|Move|Run> <out.json> [fps]
--- Kind = BossKind (Orderly, Warden, Behemoth ...; the rig is the Orderly's or the Warden's). Move/Run = 2 s of the walk /
+-- Kind = BossKind (Behemoth, Boulder, Bloat, Abom, Orderly, HeadDoctor, Patient, Warden: each on its own model's joints,
+-- tools/anim/boss_rigs.luau). knee <Kind> <Clip> t0 t1 = per-frame knee angles + pelvis y; dbg <Kind> <Clip> t = one
+-- frame's IK detail. Move/Run = 2 s of the walk /
 -- run cycle at the boss's speed. Numbers (dawn-boss-anim "Measure"):
 --   keys   key count (Move/Run: -)
 --   moving joints that turn > 3 deg over the clip

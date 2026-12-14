@@ -26,6 +26,11 @@ First: `vault/lessons.md` (core) + your row of its routing table (lessons, revie
 - 6+ agents on one Studio (2026-12-13): agents raced each other's syncs. Only the lock holder syncs, listing EVERY live
   branch (the script resets to main + the listed ones). Never merge/abort in Outbreak-studio by hand: Rojo synced an
   aborted merge's conflict markers into Boss.luau and no match could start.
+- 2026-12-14 (5 agents, 1 Last Stop Studio): most of the wall time was agents queued on TestLock, and three resets to
+  plain main wiped other agents' code mid-test. Run at most 2-3 agents that need the SAME Studio at once (spread the
+  rest over the other map's Studio or offline work), and every brief carries the release rule from vault/lessons.md
+  (no bare sync while TestNext or other lead/* work is there). Budget checks per brief: pure logic = an offline Lune
+  check, UI = one capture, the user checks the rest in game.
 - A reset that deletes files can crash Rojo 7.7.1 serve (change_processor NotFound) and the Studio plugin stays
   disconnected until someone clicks Connect. Overnight nobody can: agents push their own changed files with
   `python tools/studio/push.py <worktree> <src files>` (exact repo Source via execute_luau, Edit), skip files >~50 KB

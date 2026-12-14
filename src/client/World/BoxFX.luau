@@ -695,10 +695,10 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 	end
 
 	local lastCol
-	-- spin zaps: Poisson-timed tiny gold bolts from the rim / corners / lid to a nearby spot on the crate or a little into
-	-- the air, sparse early and busy toward the reveal (more through a charged pause); <= 3 alive, culled past NEAR_FX
+	-- spin zaps: Poisson-timed tiny gold bolts from the rim / corners to a nearby spot on the crate (rarely a short hop into
+	-- the air), sparse early and busy toward the reveal (more through a charged pause); <= 3 alive, culled past NEAR_FX
 	local zapStep
-	local zapAlive, nextZap, zapSoundAt = 0, 0, 0
+	local nextZap, zapSoundAt = 0, 0
 	local function rimPoint(): Vector3
 		local r = rng:NextNumber()
 		if r < 0.3 then -- a corner
@@ -708,17 +708,151 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		end
 		return Vector3.new((rng:NextNumber() < 0.5 and -1 or 1) * x, top, rng:NextNumber(-z, z))
 	end
+	-- a zap hugs the crate (lead review 2026-12-14: the Lightning.bolt version read as a wide flat white ribbon ~8 studs
+	-- long): 1.5-4 studs from a rim / corner to another point on the box or just off it, rarely a short hop into the air
+	local function boxPoint(): Vector3
+		if rng:NextNumber() < 0.5 then
+			return rimPoint()
+		end
+		local side = rng:NextNumber() < 0.5 and -1 or 1
+		-- a face a hair OUTSIDE the crate (x / z are inset: z + 0.08 put half the zaps inside the front wall, unseen)
+		if rng:NextNumber() < 0.7 then -- a long face
+			return Vector3.new(rng:NextNumber(-x, x), rng:NextNumber(0.3, 0.8) * top, (deep / 2 + 0.06) * side)
+		end
+		return Vector3.new((long / 2 + 0.06) * side, rng:NextNumber(0.3, 0.8) * top, rng:NextNumber(-z, z))
+	end
 	local function zapTarget(from: Vector3): Vector3
-		if rng:NextNumber() < 0.55 then -- down the crate's side or across to another rim point
-			local side = rng:NextNumber() < 0.5 and -1 or 1
-			return rng:NextNumber() < 0.5 and Vector3.new(rng:NextNumber(-x, x), rng:NextNumber(0.3, 0.9) * top, (z + 0.12) * side)
-				or rimPoint()
+		if rng:NextNumber() < 0.85 then
+			for _ = 1, 8 do
+				local b = boxPoint()
+				local d = (b - from).Magnitude
+				if d >= 1.5 and d <= 4 then
+					return b
+				end
+			end
 		end
 		local out = Vector3.new(from.X, 0, from.Z)
-		out = (out.Magnitude > 0.1 and out.Unit or Vector3.xAxis) + Vector3.new(rng:NextNumber(-0.6, 0.6), rng:NextNumber(0.2, 1.1), rng:NextNumber(-0.6, 0.6))
-		return from + out.Unit * rng:NextNumber(2, 4.5)
+		out = (out.Magnitude > 0.1 and out.Unit or Vector3.xAxis) + Vector3.new(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0.1, 0.7), rng:NextNumber(-0.5, 0.5))
+		return from + out.Unit * rng:NextNumber(1.5, 2.5)
+	end
+	-- 3 pooled bolts on the crate's host part: a white 0.035 hairline inside a solid gold 0.14 core + a soft 0.4 amber
+	-- glow copy at alpha 0.8 (0.11 / 0.3 at 0.4 almost vanished at 9 studs), 9 short segments with sharp alternating
+	-- kinks, 1-2 tiny forks; re-formed every ~35 ms through its 0.08-0.15 s life, thinning out
+	local ZAP_N, FORK_N = 9, 3
+	local ZAP_HOT, ZAP_CORE, ZAP_GLOW = Color3.fromRGB(255, 246, 222), Color3.fromRGB(255, 190, 80), ZAP_COL
+	local function zapBeam(a0, a1, w, color, alpha, z, soft)
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1 = a0, a1
+		b.Width0, b.Width1 = w, w
+		b.FaceCamera, b.Segments = true, 1
+		b.LightEmission, b.LightInfluence = 1, 0
+		-- solid core strokes (the soft texture's bright band is a third of the width: a 0.11 core drew ~2 px, gone on the
+		-- brass bands); only the glow copy is soft
+		b.Texture, b.TextureMode = soft and TEX.beam or "", Enum.TextureMode.Stretch
+		b.Color = ColorSequence.new(color)
+		b.Transparency = NumberSequence.new(alpha)
+		b.Brightness, b.ZOffset = 2, z
+		b.Enabled = false
+		b.Parent = part
+		b:SetAttribute("W", w)
+		b:SetAttribute("A", alpha)
+		return b
+	end
+	local zaps = {}
+	for k = 1, 3 do
+		local z = { atts = {}, core = {}, hot = {}, glow = {}, forks = {}, on = false }
+		for n = 0, ZAP_N do
+			z.atts[n] = point(part, Vector3.zero)
+		end
+		for n = 1, ZAP_N do
+			z.hot[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.035, ZAP_HOT, 0, 0.03) -- white only at the very centre
+			z.core[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.14, ZAP_CORE, 0.1, 0.02)
+			z.glow[n] = zapBeam(z.atts[n - 1], z.atts[n], 0.4, ZAP_GLOW, 0.2, 0, true) -- 0.6 = gone at 9 studs
+		end
+		for f = 1, 2 do
+			local fk = { atts = {}, beams = {} }
+			for n = 0, FORK_N do
+				fk.atts[n] = point(part, Vector3.zero)
+			end
+			for n = 1, FORK_N do
+				fk.beams[n] = zapBeam(fk.atts[n - 1], fk.atts[n], 0.06 * (1 - (n - 1) / FORK_N * 0.6), ZAP_CORE:Lerp(ZAP_GLOW, 0.35), 0.1, 0.01)
+			end
+			z.forks[f] = fk
+		end
+		zaps[k] = z
+	end
+	-- a jagged path a -> b in part space: sharp zigzag (alternating side) + a little wander out of plane, ends pinned
+	local function jag(a: Vector3, b: Vector3, n: number, amp: number): { Vector3 }
+		local d = b - a
+		local along = d.Unit
+		local p1 = along:Cross(math.abs(along.Y) < 0.9 and Vector3.yAxis or Vector3.xAxis).Unit
+		local p2 = along:Cross(p1)
+		local pts = {}
+		local sign = rng:NextNumber() < 0.5 and -1 or 1
+		for i = 0, n do
+			local t = i / n
+			local off = Vector3.zero
+			if i > 0 and i < n then
+				sign = -sign
+				off = p1 * sign * rng:NextNumber(0.45, 1) * amp + p2 * rng:NextNumber(-0.5, 0.5) * amp
+			end
+			pts[i] = a + d * t + off
+		end
+		return pts
+	end
+	local function zapForm(z, now: number)
+		z.formed = now
+		local u = (now - z.t0) / z.life
+		local fade = 1 - u * u
+		local len = (z.b - z.a).Magnitude
+		local pts = jag(z.a, z.b, ZAP_N, math.clamp(len * 0.07, 0.1, 0.28))
+		for n = 0, ZAP_N do
+			z.atts[n].Position = pts[n]
+		end
+		local flash = rng:NextNumber(0.75, 1.15)
+		for n = 1, ZAP_N do
+			local c, g, h = z.core[n], z.glow[n], z.hot[n]
+			c.Width0, c.Width1 = 0.14 * fade * flash, 0.14 * fade * flash
+			h.Width0, h.Width1 = 0.035 * fade * flash, 0.035 * fade * flash
+			g.Width0, g.Width1 = 0.4 * fade, 0.4 * fade
+			c.Enabled, g.Enabled, h.Enabled = true, true, true
+		end
+		for f, fk in z.forks do
+			local on = f <= z.nForks and rng:NextNumber() < 0.8
+			if on then
+				local from = pts[rng:NextInteger(2, ZAP_N - 2)]
+				local dir = ((z.b - z.a).Unit * rng:NextNumber(0.2, 0.8) + rng:NextUnitVector()).Unit
+				local fp = jag(from, from + dir * rng:NextNumber(0.4, 0.9), FORK_N, 0.1)
+				for n = 0, FORK_N do
+					fk.atts[n].Position = fp[n]
+				end
+			end
+			for _, b in fk.beams do
+				b.Enabled = on
+			end
+		end
+	end
+	local function zapOff(z)
+		z.on = false
+		for n = 1, ZAP_N do
+			z.core[n].Enabled, z.glow[n].Enabled, z.hot[n].Enabled = false, false, false
+		end
+		for _, fk in z.forks do
+			for _, b in fk.beams do
+				b.Enabled = false
+			end
+		end
 	end
 	zapStep = function(now: number)
+		for _, z in zaps do -- live bolts first: re-form, fade, retire
+			if z.on then
+				if now - z.t0 >= z.life then
+					zapOff(z)
+				elseif now - z.formed >= 0.035 then
+					zapForm(z, now)
+				end
+			end
+		end
 		if not fx.spinning or fx.openK < 0.2 or fx.dist > NEAR_FX or not particlesOn() then
 			nextZap = now + 0.1
 			return
@@ -728,29 +862,31 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		end
 		local rate = (2.5 + 14 * fx.k ^ 1.2 + 9 * fx.charge) * math.max(Quality.scale(), 0.4) -- zaps per second: ~3 -> ~16
 		nextZap = now - math.log(1 - rng:NextNumber() * 0.999) / rate
-		if zapAlive >= 3 then
-			return
+		local slot
+		for _, z in zaps do
+			if not z.on then
+				slot = z
+				break
+			end
+		end
+		if not slot then
+			return -- <= 3 alive
 		end
 		local a = rimPoint()
 		local b = zapTarget(a)
 		local len = (b - a).Magnitude
-		if len < 2 then
-			b = a + (len > 0.01 and (b - a).Unit or Vector3.yAxis) * 2
-		elseif len > 6 then
-			b = a + (b - a).Unit * 6
+		if len < 1.5 then
+			b = a + (len > 0.01 and (b - a).Unit or Vector3.yAxis) * 1.5
+		elseif len > 4 then
+			b = a + (b - a).Unit * 4
 		end
+		slot.on, slot.a, slot.b, slot.t0 = true, a, b, now
+		slot.life = rng:NextNumber(0.08, 0.15)
+		slot.nForks = rng:NextInteger(1, 2)
+		zapForm(slot, now)
 		local wa, wb = world(a), world(b)
-		local life = rng:NextNumber(0.08, 0.15)
-		zapAlive += 1
-		task.delay(life, function()
-			zapAlive -= 1
-		end)
-		Lightning.bolt(function()
-			return wa, wb
-		end, { color = ZAP_COL, time = life, width = 1, forks = rng:NextInteger(1, 2), thin = true })
-		-- core + its halo copy only (thin): the 2-stud glow + zigzag sheet made a 4-stud zap a fat glowing tube; 0.45 wide = invisible
-		Fx.burst(ZAPKIT.sparks, wb, (wb - wa).Unit, rng:NextInteger(2, 4))
-		fx.zap = math.max(fx.zap, rng:NextNumber(0.4, 1))
+		Fx.burst(ZAPKIT.sparks, wb, (wb - wa).Unit, rng:NextInteger(2, 3))
+		fx.zap = math.max(fx.zap, rng:NextNumber(0.6, 1))
 		if now - zapSoundAt > 0.14 then
 			zapSoundAt = now
 			Sfx.play("BoxZap", wa)
@@ -841,7 +977,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 			-- no lit lamps round the spot (Blackwell's gazebo): the crate's own light is the room beat (surge reach + glow)
 			local lampless = room ~= nil and #room.lights == 0
 			local surgeL = lampless and math.min(rs.surge, 1.4) or 0
-			light.Brightness = math.clamp(b * (1 - 0.7 * fx.dip) * (1 - 0.85 * charge) + 1.2 * surgeL + 1.6 * fx.zap, 0, 3.2)
+			light.Brightness = math.clamp(b * (1 - 0.7 * fx.dip) * (1 - 0.85 * charge) + 1.2 * surgeL + 2.2 * fx.zap, 0, 3.2)
 			light.Range = 12 + 4 * open + 8 * surgeL
 			light.Color = col
 		end

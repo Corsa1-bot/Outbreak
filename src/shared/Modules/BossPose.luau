@@ -33,8 +33,8 @@ local function add(a, b, k)
 			o = { 0, 0, 0, 0, 0, 0 }
 			a[j] = o
 		end
-		for i = 1, 6 do
-			o[i] += (v[i] or 0) * (k or 1)
+		for i = 1, math.max(6, #v) do
+			o[i] = (o[i] or 0) + (v[i] or 0) * (k or 1)
 		end
 	end
 	return a
@@ -67,68 +67,429 @@ local BASE = pair(pair(pair(pair({
 }, "Shoulder", 8, 0, 8), "Elbow", 14, 0, 0), "Hip", 10, 0, 3), "Knee", -14, 0, 0)
 
 local REST = {}
+local REWORK_BASE = { Root = { 0, 0, 0, 0, 0.3, 0 } }
 
-local SMASH = {
+-- ============================================================== THE REWORK (user 2026-12-14: "all bosses movements are
+-- wayyy too rigid and identical ... the hook was AMAZING ... the general animations (smash, jump) are so rigid").
+-- What the hook / gurney throw have and the old clips lacked (tools/anim/boss_anim.luau metrics): the body turns into the
+-- move (twist 44-50 deg vs 0), the sides differ (asym 15-60 vs 0: weight on one foot), the hands follow a keyed path,
+-- 8-12 keys. What every old clip had: an eased stop at EVERY key for EVERY joint at once (pose-to-pose dead stops).
+-- Reworked clips (spline{}) and the walk get, on top of the keys:
+--   * a spline through the keys (monotone cubic per channel): the body flows through a key unless that channel turns
+--     round there, so no whole-body stop mid-move; `stop = true` on a key holds it on purpose;
+--   * per-joint overlap (LAG): hips lead, spine, shoulders, elbows, wrists follow a few hundredths later (successive
+--     breaking of joints), wrists also drag behind the shoulder's swing (follow-through);
+--   * planted feet (leg IK): clips key the PELVIS (Root) and where each foot goes (FootL/FootR = x, y, z offset from the
+--     rest ankle in root space + pitch, toe up +); hips/knees/ankles are solved so the feet stay on the floor at any crouch
+--     depth (Air = { l, r }: 1 = that leg free, its Hip/Knee/Ankle keys used as they are: jumps);
+--   * a per-boss STYLE (below): posture, mass (crouch depth x, slower recovery after the hit), overlap, gait, idle, quirks;
+--   * secondary motion: breathing, the head held on the target against the body's turn and bob (Neck stabilised).
+-- The hook, the throw, the quake (and the clips not reworked yet) run exactly as they did (keys(), no style).
+
+-- Per-boss style. gait (studs / deg): cycle = studs per full stride (both feet); stance = share of it a foot is down
+-- (run*); lift = foot clearance; drop = knees-soft pelvis drop while moving; bob = the dip after each footfall; roll = hip
+-- drop over the swing leg; shift = pelvis over the stance foot (sideways studs); yaw = pelvis turn with the swinging
+-- leg; chest = the chest's counter-turn; lean = extra forward lean moving (run*); arm = arm swing (run*), armFwd = arms
+-- carried forward, armOut = out to the side, armLag = how far the arms trail the legs (rad); elbow = bend, elbowSwing =
+-- extra on the forward swing; wrist = hand drag; headStab = share of the body's turn/roll the neck takes out; width =
+-- feet apart (studs); limp = 0..1 (the right leg: shorter, lower, the body drops on it).
+-- mass: crouch/absorb depth x (pelvis only: the feet stay planted); recover > 1: stays down longer after the hit, then
+-- rises; lag: overlap x; posture: added to BASE in the reworked clips + the walk; idle: breath rate/depth, weight shift;
+-- twitch: 0..1 jerks of the head / a shoulder (deterministic on time: server and clients agree); mirror: the clips
+-- lead with the left side; bend: x the clips' forward waist bend, so the fists of the smash / slam meet the floor on
+-- this rig (measured in Play: tall straight-legged rigs bend more, long-armed hunched ones less).
+local GAIT = {
+	cycle = 8, stance = 0.6, runStance = 0.45, lift = 0.6, runLift = 1.0, drop = 0.12, bob = 0.15, runBob = 0.3,
+	roll = 5, shift = 0.15, yaw = 8, chest = 10, lean = -4, runLean = -14, arm = 20, runArm = 36, armFwd = 4, armOut = 5,
+	armLag = 0.35, elbow = 14, elbowSwing = 16, wrist = 10, headStab = 0.75, width = 0, limp = 0,
+}
+local function style(s)
+	local g = table.clone(GAIT)
+	for k, v in s.gait or {} do
+		g[k] = v
+	end
+	s.gait = g
+	s.mass, s.recover, s.lag = s.mass or 1, s.recover or 1, s.lag or 1
+	s.posture = s.posture or {}
+	s.idle = s.idle or { rate = 1.6, depth = 1, shift = 0.08 }
+	s.twitch = s.twitch or 0
+	s.bend = s.bend or 1
+	return s
+end
+local STYLE = {
+	-- the Last Stop bosses keep their feel (the old hunched brute), with the new quality underneath
+	Behemoth = style({ mass = 1.2, recover = 1.2, lag = 1, gait = { cycle = 8.5, roll = 6, bob = 0.2 } }),
+	Boulder = style({ mass = 1.35, recover = 1.35, lag = 1.1, gait = { cycle = 8, roll = 7, bob = 0.25, shift = 0.2, lift = 0.5, width = 0.15 } }),
+	Bloat = style({ mass = 1.25, recover = 1.3, lag = 1.25, gait = { cycle = 7, roll = 9, shift = 0.28, bob = 0.22, yaw = 5, arm = 12, armOut = 14, width = 0.2 } }),
+	Abom = style({ mass = 0.9, recover = 0.9, lag = 0.85, gait = { cycle = 9, stance = 0.55, lean = -10, runLean = -22, arm = 14, runArm = 22, armFwd = 18 } }),
+	-- THE ORDERLY: a lurching heavy pusher: pitched forward over his hands as if still behind the gurney, the whole body
+	-- rolling over each planted foot, arms carried low in front, slow to come up out of a hit
+	Orderly = style({ mass = 1.2, recover = 1.3, lag = 1.15, bend = 0.9,
+		posture = pair(pair({ Waist = { -5, 0, 0 }, Neck = { 5, 0, 0 } }, "Shoulder", 10, 0, -2), "Elbow", 12, 0, 0),
+		idle = { rate = 1.4, depth = 1.4, shift = 0.12 },
+		gait = { cycle = 7, stance = 0.6, runStance = 0.44, lift = 0.55, runLift = 0.9, drop = 0.12, bob = 0.15, runBob = 0.3,
+			roll = 8, shift = 0.24, yaw = 10, chest = 12, lean = -6, runLean = -16, arm = 14, runArm = 30, armFwd = 16, armOut = 3,
+			armLag = 0.5, elbow = 24, elbowSwing = 18, wrist = 14, headStab = 0.85, width = 0.1 } }),
+	-- THE HEAD DOCTOR: upright, precise, stalking: long smooth steps, a still chest and head, little arm swing
+	HeadDoctor = style({ mass = 0.85, recover = 0.9, lag = 0.65, bend = 1.45,
+		posture = pair({ Waist = { 12, 0, 0 }, Neck = { -10, 0, 0 } }, "Elbow", 8, 0, 0),
+		idle = { rate = 1.1, depth = 0.6, shift = 0.05 },
+		gait = { cycle = 9, stance = 0.62, lift = 0.75, drop = 0.05, bob = 0.08, runBob = 0.2, roll = 3, shift = 0.08, yaw = 6, chest = 5,
+			lean = 0, runLean = -10, arm = 8, runArm = 20, armFwd = 0, armOut = 2, armLag = 0.25, elbow = 10, elbowSwing = 8,
+			wrist = 6, headStab = 1, width = -0.05 } }),
+	-- THE PATIENT: twitchy, broken, asymmetric: a dragged right leg, the left shoulder hiked, the head tipped, jerks
+	Patient = style({ mass = 0.95, recover = 1.1, lag = 1.35, twitch = 1, mirror = true, bend = 0.6,
+		posture = { Waist = { -14, 0, -6 }, Neck = { 12, 0, 14 }, LeftShoulder = { 14, 0, -10 }, RightShoulder = { -4, 0, 4 },
+			LeftElbow = { 30, 0, 0 }, RightElbow = { 6, 0, 0 } },
+		idle = { rate = 2.4, depth = 1.2, shift = 0.14 },
+		gait = { cycle = 7, stance = 0.6, lift = 0.6, drop = 0.25, bob = 0.2, roll = 9, shift = 0.22, yaw = 12, chest = 14, lean = -8,
+			runLean = -20, arm = 16, runArm = 34, armLag = 0.7, elbow = 16, wrist = 18, headStab = 0.4, limp = 0.7 } }),
+	-- THE WARDEN: slow armoured authority: wide, measured steps, the chest up, the club arm (right) barely swings
+	Warden = style({ mass = 1.3, recover = 1.15, lag = 0.9, bend = 1.15,
+		posture = { Waist = { 6, 0, 0 }, Neck = { -4, 0, 0 } },
+		idle = { rate = 1.2, depth = 1, shift = 0.06 },
+		gait = { cycle = 8.5, stance = 0.64, lift = 0.5, drop = 0.15, bob = 0.15, runBob = 0.3, roll = 4, shift = 0.14, yaw = 6, chest = 7,
+			lean = -2, runLean = -10, arm = 14, runArm = 24, armLag = 0.4, elbow = 16, wrist = 8, headStab = 0.9, width = 0.25 } }),
+}
+STYLE.Default = STYLE.Behemoth
+BossPose.Style = STYLE
+local function styleOf(kind): any
+	return STYLE[kind] or STYLE.Default
+end
+-- radians of stride phase per stud walked (the driver advances phase by this x distance)
+function BossPose.phaseRate(kind: string?): number
+	return 2 * math.pi / styleOf(kind).gait.cycle
+end
+
+-- overlap: how far behind the hips each joint runs in a reworked clip (s, x style.lag). Legs 0 (the feet are planted).
+local LAG = { Root = 0, Waist = 0.03, Neck = 0.07, LeftShoulder = 0.05, RightShoulder = 0.05, LeftElbow = 0.085, RightElbow = 0.085,
+	LeftWrist = 0.12, RightWrist = 0.12 }
+
+-- spline{ hit = s, feet = true, { t, pose, stop? }, ... }: a reworked clip. Per channel and value: a monotone cubic through
+-- the keys (Fritsch-Butland tangents; 0 at a turn-round, at the ends and on stop keys). Missing values are 0 (as add()).
+local function spline(def)
+	local times, chans = {}, {}
+	for i, k in ipairs(def) do
+		times[i] = k[1]
+		for name, v in k[2] do
+			chans[name] = math.max(chans[name] or 0, #v)
+		end
+	end
+	local n = #times
+	local out = { spline = true, hit = def.hit, feet = def.feet, noMass = def.noMass, times = times, ch = {}, n = n }
+	for name, width in chans do
+		local c = {}
+		for i = 1, width do
+			local v, m = {}, {}
+			for k = 1, n do
+				local val = def[k][2][name]
+				v[k] = val and val[i] or 0
+			end
+			for k = 1, n do
+				if k == 1 or k == n or def[k][3] then
+					m[k] = 0
+				else
+					local h0, h1 = times[k] - times[k - 1], times[k + 1] - times[k]
+					local d0, d1 = (v[k] - v[k - 1]) / h0, (v[k + 1] - v[k]) / h1
+					m[k] = (d0 * d1 <= 0) and 0 or 3 * (h0 + h1) / ((2 * h1 + h0) / d0 + (h1 + 2 * h0) / d1)
+				end
+			end
+			c[i] = { v, m }
+		end
+		out.ch[name] = c
+	end
+	return out
+end
+-- value + slope (per s) of one channel value at t
+local function seval(clip, c, t): (number, number)
+	local times, v, m = clip.times, c[1], c[2]
+	if t <= times[1] then
+		return v[1], 0
+	elseif t >= times[clip.n] then
+		return v[clip.n], 0
+	end
+	local k = 1
+	while times[k + 1] < t do
+		k += 1
+	end
+	local h = times[k + 1] - times[k]
+	local s = (t - times[k]) / h
+	local s2, s3 = s * s, s * s * s
+	local val = (2 * s3 - 3 * s2 + 1) * v[k] + (s3 - 2 * s2 + s) * h * m[k] + (-2 * s3 + 3 * s2) * v[k + 1] + (s3 - s2) * h * m[k + 1]
+	local d = ((6 * s2 - 6 * s) * v[k] + (3 * s2 - 4 * s + 1) * h * m[k] + (-6 * s2 + 6 * s) * v[k + 1] + (3 * s2 - 2 * s) * h * m[k + 1]) / h
+	return val, d
+end
+local SWAP = { FootL = "FootR", FootR = "FootL" }
+local function mirrorName(name: string): string
+	if SWAP[name] then
+		return SWAP[name]
+	elseif name:sub(1, 4) == "Left" then
+		return "Right" .. name:sub(5)
+	elseif name:sub(1, 5) == "Right" then
+		return "Left" .. name:sub(6)
+	end
+	return name
+end
+-- a reworked clip's pose at t for this boss (offsets on BASE + posture)
+local function splinePose(clip, t: number, st)
+	-- recovery: after the hit a heavier boss stays down longer, then comes up (the clip still ends on time)
+	local hit, len = clip.hit, clip.times[clip.n]
+	if hit and st.recover ~= 1 and t > hit and t < len then
+		local u = (t - hit) / (len - hit)
+		t = hit + (len - hit) * u ^ st.recover
+	end
+	local p = {}
+	for name, c in clip.ch do
+		local tj = t - (LAG[name] or 0) * st.lag
+		local vals = {}
+		for i, ci in c do
+			vals[i] = (seval(clip, ci, tj))
+		end
+		if st.mirror then
+			if name == "Air" then
+				vals[1], vals[2] = vals[2] or 0, vals[1]
+			elseif name == "FootL" or name == "FootR" then
+				vals[1] = -(vals[1] or 0)
+			else
+				vals[2], vals[3], vals[4] = vals[2] and -vals[2], vals[3] and -vals[3], vals[4] and -vals[4]
+			end
+			name = mirrorName(name)
+		end
+		p[name] = vals
+	end
+	-- mass: the pelvis sinks deeper / lunges further (the feet stay planted: leg IK)
+	local w = p.Waist
+	if w and st.bend ~= 1 and not clip.noMass and (w[1] or 0) < 0 then
+		w[1] *= st.bend
+	end
+	local r = p.Root
+	if r and st.mass ~= 1 and not clip.noMass then
+		r[5] = (r[5] or 0) * st.mass
+		r[6] = (r[6] or 0) * (1 + (st.mass - 1) * 0.5)
+	end
+	-- follow-through: the hands trail the shoulders' swing (a fast swing forward cocks the wrist back, then it snaps)
+	for _, side in { "Left", "Right" } do
+		local c = clip.ch[(st.mirror and (side == "Left" and "Right" or "Left") or side) .. "Shoulder"]
+		if c then
+			local _, d = seval(clip, c[1], t - LAG.LeftShoulder * st.lag - 0.04)
+			local w = p[side .. "Wrist"] or {}
+			w[1] = (w[1] or 0) + math.clamp(-d * 0.035 * st.lag, -35, 35)
+			p[side .. "Wrist"] = w
+		end
+	end
+	return p
+end
+
+-- THE SMASH (Smash.WindUp 0.85 = the hit; Length 1.7): a gather back onto the right foot, both arms swept up by the
+-- side and over, the body coiling right and arching under them (the tell, 0.42-0.69, a last hitch at the top), then he
+-- steps in on the left foot and drives both fists down through the hips: hips land first (0.77), the shoulders (lag)
+-- and the fists meet the floor on the server's hit (0.85, measured in Play on each Map 2 rig: 0.83-0.87); he sinks into it (0.92), holds low on the front foot, and draws the foot back as he comes up.
+local SMASH = spline({ hit = 0.85, feet = true,
 	{ 0, REST },
-	{ 0.75, pair(pair(pair({ Waist = { 18, 0, 0 }, Neck = { 12, 0, 0 }, Root = { 0, 0, 0, 0, 0.35, 0.3 } }, "Shoulder", 190, 0, -6), "Elbow", 45, 0, 0), "Knee", 4, 0, 0) },
-	{ 0.9, pair(pair(pair(pair({ Waist = { -48, 0, 0 }, Neck = { 30, 0, 0 }, Root = { 0, 0, 0, 0, -0.9, -0.6 } }, "Shoulder", 62, 0, 4), "Elbow", -5, 0, 0), "Hip", 28, 0, 0), "Knee", -32, 0, 0) },
-	{ 1.2, pair(pair(pair({ Waist = { -42, 0, 0 }, Neck = { 28, 0, 0 }, Root = { 0, 0, 0, 0, -0.8, -0.5 } }, "Shoulder", 68, 0, 6), "Hip", 24, 0, 0), "Knee", -28, 0, 0) },
+	-- gather: weight back, a small dip, arms drawn back and down, eyes on you
+	{ 0.14, pair(pair({ Root = { 0, 6, 0, 0, -0.3, 0.12 }, Waist = { -6, 6, 0 }, Neck = { 4, 0, 0 } }, "Shoulder", -18, 0, 6), "Elbow", 18, 0, 0) },
+	-- rise: arms up by the side, coiling right, the front heel lifting
+	{ 0.42, { Root = { 0, 9, -2, 0.15, 0.12, 0.3 }, Waist = { 14, 8, 0 }, Neck = { -6, 0, 0 },
+		RightShoulder = { 132, 0, 26 }, LeftShoulder = { 120, 0, -30 }, RightElbow = { 30, 0, 0 }, LeftElbow = { 26, 0, 0 },
+		FootL = { 0, 0.15, -0.1, -14 } } },
+	-- top: fists behind his head, arched back, the front foot off the floor
+	{ 0.62, { Root = { 0, 11, -3, 0.2, 0.32, 0.45 }, Waist = { 20, 9, 2 }, Neck = { -12, 0, 0 },
+		RightShoulder = { 196, 0, 2 }, LeftShoulder = { 190, 0, -4 }, RightElbow = { 40, 0, 0 }, LeftElbow = { 36, 0, 0 },
+		RightWrist = { -20, 0, 0 }, LeftWrist = { -20, 0, 0 }, FootL = { 0, 0.6, -0.7, 12 } } },
+	-- the hitch: a last stretch up, the foot reaching for the step
+	{ 0.69, { Root = { 0, 12, -3, 0.2, 0.4, 0.5 }, Waist = { 23, 10, 2 }, Neck = { -14, 0, 0 },
+		RightShoulder = { 203, 0, 0 }, LeftShoulder = { 197, 0, -2 }, RightElbow = { 46, 0, 0 }, LeftElbow = { 42, 0, 0 },
+		RightWrist = { -26, 0, 0 }, LeftWrist = { -26, 0, 0 }, FootL = { 0, 0.4, -1.1, 12 } } },
+	-- IMPACT (hips): stepped in on the left foot, unwound past square, the back heel up
+	{ 0.77, { Root = { 0, -2, 0, 0, -0.6, -0.75 }, Waist = { -45, -3, 0 }, Neck = { 34, 0, 0 },
+		RightShoulder = { 70, 0, 4 }, LeftShoulder = { 74, 0, -4 }, RightElbow = { -4, 0, 0 }, LeftElbow = { -4, 0, 0 },
+		RightWrist = { 18, 0, 0 }, LeftWrist = { 18, 0, 0 }, FootL = { 0, 0, -1.3, 0 }, FootR = { 0, 0.2, 0.3, -18 } } },
+	-- absorb: sinks into it past the hit
+	{ 0.92, { Root = { 0, -3, 0, 0, -0.8, -0.85 }, Waist = { -50, -4, 0 }, Neck = { 36, 0, 0 },
+		RightShoulder = { 71, 0, 6 }, LeftShoulder = { 77, 0, -6 }, RightElbow = { 6, 0, 0 }, LeftElbow = { 4, 0, 0 },
+		RightWrist = { 26, 0, 0 }, LeftWrist = { 24, 0, 0 }, FootL = { 0, 0, -1.3, 0 }, FootR = { 0, 0.25, 0.3, -22 } } },
+	-- held low on the front foot, a small rebound
+	{ 1.12, { Root = { 0, -2, 0, 0, -0.68, -0.7 }, Waist = { -44, -3, 0 }, Neck = { 30, 0, 0 },
+		RightShoulder = { 66, 0, 8 }, LeftShoulder = { 69, 0, -8 }, RightElbow = { 12, 0, 0 }, LeftElbow = { 10, 0, 0 },
+		RightWrist = { 12, 0, 0 }, LeftWrist = { 10, 0, 0 }, FootL = { 0, 0, -1.3, 0 }, FootR = { 0, 0.15, 0.3, -12 } } },
+	-- coming up, the front foot drawn back
+	{ 1.42, { Root = { 0, -2, 0, 0, -0.5, -0.3 }, Waist = { -28, -4, 0 }, Neck = { 20, 0, 0 },
+		RightShoulder = { 30, 0, 8 }, LeftShoulder = { 26, 0, -6 }, RightElbow = { 22, 0, 0 }, LeftElbow = { 20, 0, 0 },
+		FootL = { 0, 0.35, -0.8, 6 } } },
 	{ 1.7, REST },
-}
+})
 
-local SLAM = {
+-- THE SLAM (the jump; Slam.Crouch 0.6 = take-off, the root rides the server's arc for Air 0.85, lands 1.45 = the hit;
+-- Length 2.35): up before down, a deep load with the arms swung back (deepest 0.56), the push-off throws the arms up and
+-- the legs straight (feet off at 0.62), tucked at the top with both fists cocked behind his head, the legs reach for the
+-- floor, the landing absorbs deep on staggered feet with the fists driven down after the body, winded, then up.
+local SLAM = spline({ hit = 1.45, feet = true,
 	{ 0, REST },
-	{ 0.6, pair(pair(pair(pair({ Waist = { -30, 0, 0 }, Neck = { 28, 0, 0 }, Root = { 0, 0, 0, 0, -1.3, 0 } }, "Shoulder", -35, 0, 14), "Hip", 52, 0, 4), "Knee", -85, 0, 0), "Ankle", 30, 0, 0) },
-	{ 0.75, pair(pair(pair({ Waist = { 8, 0, 0 }, Neck = { 10, 0, 0 }, Root = { 0, 0, 0, 0, 0.2, 0 } }, "Shoulder", 175, 0, -10), "Hip", -12, 0, 0), "Knee", -6, 0, 0) },
-	{ 1.3, pair(pair(pair(pair({ Waist = { 12, 0, 0 }, Neck = { 6, 0, 0 } }, "Shoulder", 205, 0, -14), "Elbow", 35, 0, 0), "Hip", 45, 0, 0), "Knee", -70, 0, 0) },
-	{ 1.45, pair(pair(pair(pair({ Waist = { -55, 0, 0 }, Neck = { 34, 0, 0 }, Root = { 0, 0, 0, 0, -1.7, -0.4 } }, "Shoulder", 72, 0, 10), "Elbow", -6, 0, 0), "Hip", 62, 0, 8), "Knee", -100, 0, 0) },
-	{ 1.75, pair(pair(pair({ Waist = { -48, 0, 0 }, Neck = { 30, 0, 0 }, Root = { 0, 0, 0, 0, -1.4, -0.3 } }, "Shoulder", 78, 0, 10), "Hip", 52, 0, 8), "Knee", -84, 0, 0) },
+	{ 0.12, pair({ Root = { 0, 0, 0, 0, 0.1, 0 }, Waist = { 6, 0, 0 }, Neck = { -4, 0, 0 } }, "Shoulder", 22, 0, 10) },
+	-- load: deep, arms swung back, head up at you
+	{ 0.42, pair(pair(pair({ Root = { 0, -4, 0, 0, -1.15, 0.3 }, Waist = { -32, 4, 0 }, Neck = { 30, 0, 0 },
+		FootL = { -0.15, 0, -0.1, 0 }, FootR = { 0.15, 0, 0.1, 0 } }, "Shoulder", -46, 0, 18), "Elbow", 22, 0, 0), "Wrist", -18, 0, 0) },
+	{ 0.56, pair(pair(pair({ Root = { 0, -5, 0, 0, -1.38, 0.4 }, Waist = { -38, 5, 0 }, Neck = { 34, 0, 0 },
+		FootL = { -0.15, 0, -0.1, 0 }, FootR = { 0.15, 0, 0.1, 0 } }, "Shoulder", -60, 0, 20), "Elbow", 26, 0, 0), "Wrist", -28, 0, 0) },
+	-- push-off: the legs straighten off the floor, arms thrown up
+	{ 0.66, pair(pair(pair(pair(pair({ Root = { 0, 0, 0, 0, 0.1, -0.15 }, Waist = { -6, 0, 0 }, Neck = { 18, 0, 0 },
+		Air = { 1, 1 } }, "Shoulder", 150, 0, -6), "Elbow", 30, 0, 0), "Hip", -12, 0, 0), "Knee", 8, 0, 0), "Ankle", -30, 0, 0) },
+	-- rising, the tuck coming in
+	{ 0.84, pair(pair(pair(pair(pair({ Root = { 0, 2, 0, 0, 0.2, 0 }, Waist = { 10, 0, 0 }, Neck = { 6, 0, 0 },
+		Air = { 1, 1 } }, "Shoulder", 186, 0, -10), "Elbow", 42, 0, 0), "Hip", 34, 0, 0), "Knee", -60, 0, 0), "Ankle", 8, 0, 0) },
+	-- apex: tucked, fists cocked behind his head
+	{ 1.02, pair(pair(pair(pair(pair(pair({ Root = { 0, 3, 0, 0, 0.15, 0 }, Waist = { 16, 0, 0 }, Neck = { -2, 0, 0 },
+		Air = { 1, 1 } }, "Shoulder", 204, 0, -12), "Elbow", 58, 0, 0), "Wrist", -24, 0, 0), "Hip", 52, 0, 2), "Knee", -88, 0, 0), "Ankle", 16, 0, 0) },
+	-- reaching for the floor, the fists already coming down (they land just after the feet: the arms trail)
+	{ 1.27, pair(pair(pair(pair(pair({ Root = { 0, 0, 0, 0, 0.05, 0 }, Waist = { -10, 0, 0 }, Neck = { 18, 0, 0 },
+		Air = { 1, 1 } }, "Shoulder", 140, 0, -8), "Elbow", 30, 0, 0), "Hip", 22, 0, 0), "Knee", -26, 0, 0), "Ankle", -6, 0, 0) },
+	{ 1.4, pair(pair({ Root = { 0, -2, 0, 0, -0.5, -0.15 }, Waist = { -30, 0, 0 }, Neck = { 26, 0, 0 },
+		Air = { 0.5, 0.5 }, FootL = { -0.25, 0, -0.35, 0 }, FootR = { 0.25, 0, 0.2, 0 } }, "Shoulder", 88, 0, -2), "Elbow", 4, 0, 0) },
+	-- LAND: deep on staggered feet, the fists driven down after the body
+	{ 1.45, { Root = { 0, -6, 0, 0, -1.15, -0.5 }, Waist = { -52, 4, 0 }, Neck = { 36, 0, 0 },
+		RightShoulder = { 90, 0, 10 }, LeftShoulder = { 84, 0, -8 }, RightElbow = { -6, 0, 0 }, LeftElbow = { -4, 0, 0 },
+		RightWrist = { 20, 0, 0 }, LeftWrist = { 20, 0, 0 }, FootL = { -0.25, 0, -0.35, 0 }, FootR = { 0.25, 0, 0.2, 0 } } },
+	-- absorb past it
+	{ 1.58, { Root = { 0, -8, 0, 0, -1.4, -0.6 }, Waist = { -57, 5, 0 }, Neck = { 38, 0, 0 },
+		RightShoulder = { 88, 0, 12 }, LeftShoulder = { 80, 0, -10 }, RightElbow = { 4, 0, 0 }, LeftElbow = { 6, 0, 0 },
+		RightWrist = { 30, 0, 0 }, LeftWrist = { 28, 0, 0 }, FootL = { -0.25, 0, -0.35, 0 }, FootR = { 0.25, 0, 0.2, 0 } } },
+	-- winded, low (he is open here)
+	{ 1.85, { Root = { 0, -5, 0, 0, -1.15, -0.5 }, Waist = { -50, 3, 0 }, Neck = { 32, 0, 0 },
+		RightShoulder = { 81, 0, 12 }, LeftShoulder = { 72, 0, -10 }, RightElbow = { 12, 0, 0 }, LeftElbow = { 14, 0, 0 },
+		RightWrist = { 10, 0, 0 }, LeftWrist = { 12, 0, 0 }, FootL = { -0.25, 0, -0.35, 0 }, FootR = { 0.25, 0, 0.2, 0 } } },
+	-- up, the feet shuffled back under him
+	{ 2.12, { Root = { 0, -2, 0, 0, -0.5, -0.25 }, Waist = { -28, 3, 0 }, Neck = { 22, 0, 0 },
+		RightShoulder = { 30, 0, 8 }, LeftShoulder = { 26, 0, -6 }, RightElbow = { 20, 0, 0 }, LeftElbow = { 20, 0, 0 },
+		FootL = { -0.1, 0.3, -0.15, 4 }, FootR = { 0.1, 0, 0.05, 0 } } },
 	{ 2.35, REST },
-}
+})
 
-local ROAR = {
+-- THE ROAR (Length 2.2; the driver's shake runs 0.35-1.9): a breath drawn in, hunching over it (the anticipation), then he
+-- rears up and throws the arms wide (chest first, the head and hands after), holds it sweeping the head across the room,
+-- and slumps out of it past standing before he settles.
+local ROAR = spline({ feet = true,
 	{ 0, REST },
-	{ 0.4, pair(pair({ Waist = { 26, 0, 0 }, Neck = { 38, 0, 0 }, Root = { 0, 0, 0, 0, 0.25, 0.4 } }, "Shoulder", 40, 0, 62), "Elbow", 38, 0, 0) },
-	{ 1.8, pair(pair({ Waist = { 30, 0, 0 }, Neck = { 44, 0, 0 }, Root = { 0, 0, 0, 0, 0.3, 0.5 } }, "Shoulder", 46, 0, 70), "Elbow", 30, 0, 0) },
+	-- the breath in: hunched, shoulders up and in, chin down
+	{ 0.28, pair(pair(pair({ Root = { -4, 0, 0, 0, -0.28, 0.2 }, Waist = { -18, 0, 0 }, Neck = { 20, 0, 0 } }, "Shoulder", -8, 0, 12),
+		"Elbow", 34, 0, 0), "Wrist", 14, 0, 0) },
+	-- the burst: chest up and back, arms flung wide, fingers splayed back
+	{ 0.5, { Root = { 6, 0, 0, 0, 0.05, 0.3 }, Waist = { 26, -3, 0 }, Neck = { 30, 0, 0 },
+		RightShoulder = { 48, 0, 70 }, LeftShoulder = { 40, 0, -62 }, RightElbow = { 32, 0, 0 }, LeftElbow = { 38, 0, 0 },
+		RightWrist = { -24, 0, 0 }, LeftWrist = { -20, 0, 0 } } },
+	-- full voice, the head sweeping left ...
+	{ 1.0, { Root = { 7, 4, 0, 0, 0.12, 0.38 }, Waist = { 31, 5, 2 }, Neck = { 42, -10, 0 },
+		RightShoulder = { 52, 0, 74 }, LeftShoulder = { 44, 0, -66 }, RightElbow = { 28, 0, 0 }, LeftElbow = { 34, 0, 0 },
+		RightWrist = { -28, 0, 0 }, LeftWrist = { -24, 0, 0 } } },
+	-- ... and right
+	{ 1.6, { Root = { 7, -4, 0, 0, 0.1, 0.4 }, Waist = { 30, -5, -2 }, Neck = { 44, 10, 0 },
+		RightShoulder = { 50, 0, 72 }, LeftShoulder = { 46, 0, -68 }, RightElbow = { 30, 0, 0 }, LeftElbow = { 32, 0, 0 },
+		RightWrist = { -26, 0, 0 }, LeftWrist = { -26, 0, 0 } } },
+	-- spent: slumps forward past standing, arms swinging in
+	{ 1.95, pair(pair(pair({ Root = { -3, 0, 0, 0, -0.35, 0.05 }, Waist = { -16, 0, 0 }, Neck = { 18, 0, 0 } }, "Shoulder", 10, 0, 14),
+		"Elbow", 26, 0, 0), "Wrist", 10, 0, 0) },
 	{ 2.2, REST },
-}
+})
 
-local HIT = {
+-- THE FLINCH (Length 0.45, crossfades in over 0.07): knocked back off line, the head snapping after the chest, the arms
+-- flung and trailing, then he leans back into it past standing.
+local HIT = spline({ hit = 0.06, feet = true,
 	{ 0, REST },
-	{ 0.12, pair({ Waist = { 16, 0, 0 }, Neck = { 18, 0, 0 }, Root = { 0, 0, 0, 0, 0, 0.5 } }, "Shoulder", -14, 0, 18) },
+	{ 0.08, { Root = { 6, 8, 3, 0, -0.1, 0.5 }, Waist = { 14, 10, 4 }, Neck = { 22, -6, 6 },
+		RightShoulder = { -16, 0, 22 }, LeftShoulder = { -8, 0, -14 }, RightElbow = { 30, 0, 0 }, LeftElbow = { 20, 0, 0 } } },
+	{ 0.2, { Root = { 3, 5, 2, 0, -0.25, 0.35 }, Waist = { 8, 6, 2 }, Neck = { 16, -4, 2 },
+		RightShoulder = { -10, 0, 18 }, LeftShoulder = { -4, 0, -10 }, RightElbow = { 26, 0, 0 }, LeftElbow = { 18, 0, 0 } } },
+	{ 0.33, pair({ Root = { -2, -1, 0, 0, -0.15, -0.1 }, Waist = { -8, -2, 0 }, Neck = { 6, 0, 0 } }, "Shoulder", 8, 0, 4) },
 	{ 0.45, REST },
-}
+})
 
-local DEATH = {
+-- DAZED (Stun, after ramming a wall; 1.8-2.2 s): thrown back off the wall (a step back to catch himself), sagging, the
+-- head lolling round, then he shakes it off and comes up.
+local STUN = spline({ feet = true,
 	{ 0, REST },
-	{ 0.5, pair(pair({ Waist = { 24, 0, 0 }, Neck = { 30, 0, 0 }, Root = { 0, 0, 0, 0, 0, 0.8 } }, "Shoulder", 30, 0, 40), "Elbow", 30, 0, 0) },
-	{ 1.3, pair(pair(pair({ Waist = { -10, 0, 0 }, Neck = { 10, 0, 0 }, Root = { 0, 0, 0, 0, -3.2, 0.4 } }, "Shoulder", 6, 0, 22), "Hip", 80, 0, 10), "Knee", -110, 0, 0) },
-	{ 2.3, pair(pair(pair({ Waist = { -20, 0, 0 }, Neck = { 40, 0, 0 }, Root = { -82, 0, 6, 0, -4.4, -2.4 } }, "Shoulder", 160, 0, 30), "Hip", 30, 0, 10), "Knee", -40, 0, 0) },
-	{ 3.2, pair(pair(pair({ Waist = { -14, 0, 0 }, Neck = { 30, 18, 0 }, Root = { -86, 0, 8, 0, -4.6, -2.6 } }, "Shoulder", 150, 0, 34), "Hip", 22, 0, 10), "Knee", -30, 0, 0) },
-}
-
-local BREACH = {
-	{ 0, REST },
-	{ 0.35, pair(pair(pair({ Waist = { -55, 0, 0 }, Neck = { 40, 0, 0 }, Root = { 0, 0, 0, 0, -1.8, 0 } }, "Shoulder", 105, 0, 22), "Hip", 40, 0, 0), "Knee", -60, 0, 0) },
-	{ 0.9, pair(pair(pair({ Waist = { -50, 0, 0 }, Neck = { 38, 0, 0 }, Root = { 0, 0, 0, 0, -1.6, 0 } }, "Shoulder", 95, 0, 26), "Hip", 30, 0, 0), "Knee", -50, 0, 0) },
-	{ 1.2, REST },
-}
-
--- pawing the ground: low, one arm raking back twice, head down on the target
-local CHARGE = {
-	{ 0, REST },
-	{ 0.22, pair(pair(pair({ Waist = { -40, 10, 0 }, Neck = { 44, -8, 0 }, Root = { 0, 0, 0, 0, -1.2, 0.5 } }, "Shoulder", -20, 0, 20), "Hip", 46, 0, 4), "Knee", -72, 0, 0) },
-	{ 0.45, pair(pair(pair({ Waist = { -46, -12, 0 }, Neck = { 48, 10, 0 }, Root = { 0, 0, 0, 0, -1.4, 0.9 } }, "Shoulder", 10, 0, 24), "Hip", 52, 0, 4), "Knee", -80, 0, 0) },
-	{ 0.85, pair(pair(pair({ Waist = { -52, 0, 0 }, Neck = { 52, 0, 0 }, Root = { 0, 0, 0, 0, -1.3, 1.1 } }, "Shoulder", -40, 0, 18), "Hip", 50, 0, 4), "Knee", -76, 0, 0) },
-}
--- dazed after ramming a wall: thrown back, sagging, head swaying
-local STUN = {
-	{ 0, REST },
-	{ 0.18, pair(pair({ Waist = { 26, 0, 0 }, Neck = { 34, 0, 0 }, Root = { 0, 0, 0, 0, 0, 1.2 } }, "Shoulder", 20, 0, 44), "Elbow", 30, 0, 0) },
-	{ 0.6, pair(pair(pair({ Waist = { -34, 8, 6 }, Neck = { 10, 22, 8 }, Root = { 0, 0, 0, 0, -1.1, 0.6 } }, "Shoulder", 34, 0, 6), "Hip", 30, 0, 6), "Knee", -48, 0, 0) },
-	{ 1.1, pair(pair(pair({ Waist = { -36, -8, -6 }, Neck = { 6, -24, -8 }, Root = { 0, 0, 0, 0, -1.2, 0.5 } }, "Shoulder", 36, 0, 8), "Hip", 32, 0, 6), "Knee", -50, 0, 0) },
+	{ 0.16, { Root = { 8, 0, 0, 0, 0, 1.0 }, Waist = { 24, 0, 0 }, Neck = { 32, 0, 0 },
+		RightShoulder = { 20, 0, 44 }, LeftShoulder = { 26, 0, -40 }, RightElbow = { 30, 0, 0 }, LeftElbow = { 26, 0, 0 },
+		FootR = { 0, 0.5, 0.6, 0 } } },
+	-- caught on the back foot, sagging
+	{ 0.42, { Root = { -4, 4, 4, 0, -0.8, 0.8 }, Waist = { -26, 6, 6 }, Neck = { 12, 18, 10 },
+		RightShoulder = { 30, 0, 10 }, LeftShoulder = { 36, 0, -6 }, RightElbow = { 22, 0, 0 }, LeftElbow = { 30, 0, 0 },
+		RightWrist = { 18, 0, 0 }, LeftWrist = { 20, 0, 0 }, FootR = { 0, 0, 1.0, 0 } } },
+	{ 0.8, { Root = { -6, -3, -3, 0, -1.0, 0.6 }, Waist = { -34, -6, -6 }, Neck = { 8, -22, -8 },
+		RightShoulder = { 38, 0, 6 }, LeftShoulder = { 32, 0, -8 }, RightElbow = { 28, 0, 0 }, LeftElbow = { 24, 0, 0 },
+		RightWrist = { 24, 0, 0 }, LeftWrist = { 22, 0, 0 }, FootR = { 0, 0, 1.0, 0 } } },
+	{ 1.15, { Root = { -5, 3, 2, 0, -0.95, 0.55 }, Waist = { -32, 6, 4 }, Neck = { 14, 20, 8 },
+		RightShoulder = { 34, 0, 8 }, LeftShoulder = { 36, 0, -8 }, RightElbow = { 26, 0, 0 }, LeftElbow = { 26, 0, 0 },
+		RightWrist = { 20, 0, 0 }, LeftWrist = { 20, 0, 0 }, FootR = { 0, 0, 1.0, 0 } } },
+	-- shakes it off: a quick head shake, the back foot drawn in
+	{ 1.42, { Root = { 0, 0, 0, 0, -0.5, 0.3 }, Waist = { -18, -4, 0 }, Neck = { 16, -16, 0 },
+		RightShoulder = { 20, 0, 12 }, LeftShoulder = { 22, 0, -10 }, RightElbow = { 24, 0, 0 }, LeftElbow = { 24, 0, 0 },
+		FootR = { 0, 0.4, 0.5, 4 } } },
+	{ 1.55, { Root = { 0, 0, 0, 0, -0.35, 0.2 }, Waist = { -14, 4, 0 }, Neck = { 14, 14, 0 } } },
 	{ 1.8, REST },
-}
+})
+
+-- THE CHARGE WIND-UP (Charge.WindUp 0.85-1.0, then the run): drops low, rakes the ground twice with the right foot, the
+-- right arm swinging back with each rake, head down on you; then sets, coiled forward, the back foot loaded.
+local CHARGE = spline({ feet = true,
+	{ 0, REST },
+	{ 0.18, { Root = { -6, 8, 0, 0, -0.9, 0.3 }, Waist = { -34, 8, 0 }, Neck = { 38, -6, 0 },
+		RightShoulder = { -6, 0, 20 }, LeftShoulder = { 30, 0, -14 }, RightElbow = { 30, 0, 0 }, LeftElbow = { 34, 0, 0 },
+		FootR = { 0, 0.5, 0.3, -10 } } },
+	{ 0.34, { Root = { -6, 12, 0, 0, -1.0, 0.45 }, Waist = { -38, 12, 0 }, Neck = { 42, -10, 0 },
+		RightShoulder = { -30, 0, 24 }, LeftShoulder = { 34, 0, -12 }, RightElbow = { 22, 0, 0 }, LeftElbow = { 36, 0, 0 },
+		FootR = { 0, 0, 1.1, -24 } } },
+	{ 0.5, { Root = { -6, 8, 0, 0, -0.9, 0.35 }, Waist = { -36, 8, 0 }, Neck = { 40, -6, 0 },
+		RightShoulder = { -4, 0, 20 }, LeftShoulder = { 28, 0, -14 }, RightElbow = { 32, 0, 0 }, LeftElbow = { 34, 0, 0 },
+		FootR = { 0, 0.5, 0.35, -8 } } },
+	{ 0.66, { Root = { -7, 12, 0, 0, -1.05, 0.5 }, Waist = { -40, 12, 0 }, Neck = { 44, -10, 0 },
+		RightShoulder = { -34, 0, 24 }, LeftShoulder = { 36, 0, -12 }, RightElbow = { 22, 0, 0 }, LeftElbow = { 36, 0, 0 },
+		FootR = { 0, 0, 1.2, -26 } } },
+	-- set: coiled square, both arms back, chin down on you
+	{ 0.85, pair(pair({ Root = { -10, 0, 0, 0, -1.1, -0.2 }, Waist = { -46, 0, 0 }, Neck = { 50, 0, 0 },
+		FootL = { 0, 0, -0.4, 0 }, FootR = { 0, 0, 0.9, -16 } }, "Shoulder", -34, 0, 18), "Elbow", 30, 0, 0) },
+})
+
+-- OVER THE TOP (Breach: a vault, a window clamber, the fence; the server leaps him 0.2-0.25 s in over 0.55-1.1 s): drops
+-- and reaches for the sill, springs with the legs tucking up under him and the arms pushing him over, the legs reach
+-- down for the floor, lands deep and comes up. (Legs: planted until the spring, then FK through the air.)
+local BREACH = spline({ feet = true,
+	{ 0, REST },
+	{ 0.18, pair(pair({ Root = { 0, 0, 0, 0, -0.9, 0.2 }, Waist = { -40, 0, 0 }, Neck = { 38, 0, 0 } }, "Shoulder", 70, 0, 14),
+		"Elbow", 20, 0, 0) },
+	{ 0.3, pair(pair(pair(pair(pair({ Root = { 0, 0, 0, 0, 0.1, -0.2 }, Waist = { -30, 0, 0 }, Neck = { 32, 0, 0 }, Air = { 1, 1 } },
+		"Shoulder", 112, 0, 12), "Elbow", 26, 0, 0), "Hip", 40, 0, 0), "Knee", -70, 0, 0), "Ankle", 20, 0, 0) },
+	{ 0.5, pair(pair(pair(pair(pair(pair({ Root = { 0, 0, 0, 0, 0.1, 0 }, Waist = { -38, 0, 0 }, Neck = { 36, 0, 0 }, Air = { 1, 1 } },
+		"Shoulder", 92, 0, 20), "Elbow", 8, 0, 0), "Wrist", 26, 0, 0), "Hip", 62, 0, 2), "Knee", -96, 0, 0), "Ankle", 18, 0, 0) },
+	{ 0.72, pair(pair(pair(pair(pair({ Root = { 0, 0, 0, 0, 0, 0 }, Waist = { -30, 0, 0 }, Neck = { 30, 0, 0 }, Air = { 0.7, 0.7 } },
+		"Shoulder", 72, 0, 18), "Elbow", 14, 0, 0), "Hip", 18, 0, 0), "Knee", -22, 0, 0), "Ankle", -8, 0, 0) },
+	{ 0.86, pair(pair({ Root = { 0, 0, 0, 0, -0.85, -0.2 }, Waist = { -36, 0, 0 }, Neck = { 32, 0, 0 } }, "Shoulder", 58, 0, 18),
+		"Elbow", 10, 0, 0) },
+	{ 1.0, pair(pair({ Root = { 0, 0, 0, 0, -0.95, -0.15 }, Waist = { -32, 0, 0 }, Neck = { 30, 0, 0 } }, "Shoulder", 40, 0, 16),
+		"Elbow", 20, 0, 0) },
+	{ 1.2, REST },
+})
+
+-- THE FALL (Death 3.2; DeadAt drives it, the driver sinks a taller model's extra height through 0.5-2.3 s so the hips land
+-- on the floor: keep the Root drop keys = the old clip's (each 0.3 lower here: the reworked set stands 0.3 up)): the shot
+-- jolts him back, he staggers on a buckling right knee, folds onto both knees, tips forward with the arms coming out late,
+-- lands face down with a small bounce and settles, the head rolling over last.
+local DEATH = spline({ noMass = true,
+	{ 0, REST },
+	{ 0.2, pair(pair({ Root = { 5, 0, 0, 0, -0.25, 0.45 }, Waist = { 18, 0, 0 }, Neck = { 30, 0, 0 } }, "Shoulder", 34, 0, 46), "Elbow", 34, 0, 0) },
+	{ 0.5, { Root = { 0, 0, -3, 0, -0.3, 0.8 }, Waist = { 24, 0, 4 }, Neck = { 30, 10, 0 },
+		RightShoulder = { 26, 0, 44 }, LeftShoulder = { 36, 0, -34 }, RightElbow = { 34, 0, 0 }, LeftElbow = { 26, 0, 0 },
+		LeftHip = { 12, 0, -3 }, RightHip = { 24, 0, 3 }, LeftKnee = { -18, 0, 0 }, RightKnee = { -40, 0, 0 } } },
+	{ 1.3, { Root = { 0, 0, 4, 0, -3.5, 0.4 }, Waist = { -10, 0, 0 }, Neck = { 10, 0, 0 },
+		RightShoulder = { 4, 0, 24 }, LeftShoulder = { 8, 0, -20 }, RightElbow = { 14, 0, 0 }, LeftElbow = { 18, 0, 0 },
+		LeftHip = { 78, 0, -10 }, RightHip = { 84, 0, 10 }, LeftKnee = { -106, 0, 0 }, RightKnee = { -112, 0, 0 } } },
+	{ 1.8, pair(pair(pair({ Root = { -42, 0, 5, 0, -4.05, -1.0 }, Waist = { -24, 0, 0 }, Neck = { 34, 0, 0 } }, "Shoulder", 70, 0, 26),
+		"Hip", 58, 0, 10), "Knee", -80, 0, 0) },
+	{ 2.3, pair(pair(pair({ Root = { -82, 0, 6, 0, -4.7, -2.4 }, Waist = { -20, 0, 0 }, Neck = { 40, 0, 0 } }, "Shoulder", 160, 0, 30),
+		"Hip", 30, 0, 10), "Knee", -40, 0, 0) },
+	{ 2.48, pair(pair(pair({ Root = { -79, 0, 6, 0, -4.55, -2.45 }, Waist = { -15, 0, 0 }, Neck = { 33, 6, 0 } }, "Shoulder", 152, 0, 33),
+		"Hip", 26, 0, 10), "Knee", -36, 0, 0) },
+	{ 3.2, pair(pair(pair({ Root = { -86, 0, 8, 0, -4.9, -2.6 }, Waist = { -14, 0, 0 }, Neck = { 30, 18, 0 } }, "Shoulder", 150, 0, 34),
+		"Hip", 22, 0, 10), "Knee", -30, 0, 0) },
+})
 
 -- spit (Bloat, Abomination): rears back with the throat swelling, then thrusts the head forward and down at 0.62 (the glob)
 local SPIT = {
@@ -479,41 +840,156 @@ BossPose.ClubGrip, BossPose.ClubFrame = CLUB_GRIP, CLUB_F
 local CLIPS = { Summon = SUMMON, Howl = HOWL, Spit = SPIT, Slash = SLASH, Charge = CHARGE, Stun = STUN, Smash = SMASH, Slam = SLAM, Roar = ROAR, Hit = HIT, Death = DEATH, Breach = BREACH,
 	Throw = THROW, Lunge = LUNGE, Hook = HOOK, Haul = HAUL, Recall = RECALL, Quake = QUAKE }
 
--- Idle breathing / walk-run cycle. phase = stride phase (radians), run = 0..1, move = 0..1 (standing -> moving).
-local function loco(t: number, phase: number, move: number, run: number, rage: number)
+local function smooth(u: number): number
+	u = math.clamp(u, 0, 1)
+	return u * u * (3 - 2 * u)
+end
+-- Idle + walk/run (reworked, planted feet). phase = stride phase (rad: the LEFT foot lands at 2k*pi, the right at
+-- (2k+1)*pi), move = 0..1 (standing -> moving), run = 0..1. Each foot: stance = on the floor, sliding back under him at
+-- exactly the speed he walks (phase advances per stud walked: no skating), then swung forward on an arc (toe-off,
+-- toe up for the heel strike). The pelvis dips after each footfall (the weight), shifts and rolls over the stance foot,
+-- turns with the swinging leg; the chest counter-turns; the head is held steady on the target; the arms swing opposite
+-- the legs, trailing them, the hands trailing the arms.
+local function loco2(t: number, phase: number, move: number, run: number, rage: number, st)
+	local g = st.gait
 	local p = {}
-	-- idle: heavy breathing, arms swaying, head scanning
-	local br = sin(t * (1.6 + rage))
-	add(p, { Waist = { 3 * br }, Neck = { -2 * br, 12 * sin(t * 0.45), 0 }, Root = { 0, 0, 0, 0, 0.08 * br, 0 } }, 1 - move)
-	add(p, pair({}, "Shoulder", 5 * sin(t * 1.1), 0, 3 * sin(t * 0.9)), 1 - move)
-	if move > 0 then
-		local a = 26 + 12 * run
-		local gait = {}
-		for side, name in { [1] = "Right", [-1] = "Left" } do
-			local ph = phase + (side > 0 and 0 or math.pi)
-			gait[name .. "Hip"] = { a * sin(ph), 0, 0 }
-			gait[name .. "Knee"] = { -(8 + (34 + 20 * run) * max(0, cos(ph))), 0, 0 }
-			gait[name .. "Ankle"] = { 12 * sin(ph - 0.6), 0, 0 }
-			-- long arms swing opposite the legs and drag low
-			gait[name .. "Shoulder"] = { -(0.75 * a) * sin(ph) - 6 * run, 0, side * 4 }
-			gait[name .. "Elbow"] = { 10 + 14 * max(0, -sin(ph)), 0, 0 }
+	local walk = 1 - run
+	local idle = 1 - move
+	-- idle: breathing (rate per style, faster enraged), a slow weight shift from foot to foot, the head scanning
+	local id = st.idle
+	local br = sin(t * (id.rate + rage))
+	local sh = sin(t * 0.55)
+	add(p, { Waist = { 3 * br * id.depth, 0, -1.5 * sh }, Neck = { -2 * br * id.depth, 12 * sin(t * 0.45), 1.5 * sh },
+		Root = { 0, 2 * sin(t * 0.3), 2.5 * sh, -id.shift * sh, 0.06 * br * id.depth, 0 } }, idle)
+	add(p, pair({}, "Shoulder", 4 * sin(t * 1.1 - 0.4) + 2 * br, 0, 2 * sin(t * 0.9 - 0.3)), idle)
+	add(p, pair({}, "Elbow", 3 * sin(t * 1.1 - 0.9), 0, 0), idle)
+	if move <= 0.001 then
+		p.FootL, p.FootR = { -g.width, 0, 0, 0 }, { g.width, 0, 0, 0 }
+		return p
+	end
+	local beta = g.stance * walk + g.runStance * run
+	local lift = (g.lift * walk + g.runLift * run) * move
+	local cycle = g.cycle
+	local reach = beta * cycle * move -- (studs the foot slides back under him while down = what he walks meanwhile)
+	for _, side in { -1, 1 } do
+		local limp = side > 0 and g.limp or 0
+		local o = side < 0 and 0 or math.pi
+		local u = ((phase - o) / (2 * math.pi)) % 1
+		local b = beta * (1 - 0.25 * limp) -- (the bad leg is down for less of the stride)
+		local x, y, z, pitch, land, lw
+		-- (swing weight for the knee: 1 while the foot is off the floor, handed over at toe-off / heel strike)
+		-- (across the heel strike over ~0.1 of the stride: the knee eases from the bent swing onto the straight stance leg,
+		-- the foot missing by < ~0.15 stud meanwhile)
+		local hs = u > 0.8 and (1 - smooth((u - 0.94) / 0.12)) or (1 - smooth((u + 0.06) / 0.12))
+		local sw = u >= b - 0.06 and math.min(smooth((u - b + 0.04) / 0.14), u > 0.8 and hs or 1) or hs
+		if u < b then
+			local s = u / b
+			z = -reach / 2 + reach * s * (1 - 0.15 * limp)
+			local off = smooth((s - 0.72) / 0.28) -- toe-off: the heel comes up, the foot pitches toe down
+			y = 0.25 * off * move
+			pitch = -22 * off * move
+		else
+			local v = (u - b) / (1 - b)
+			local e = v * v * v * (v * (v * 6 - 15) + 10) -- (smootherstep: the foot settles in before it lands)
+			z = reach / 2 * (1 - 0.15 * limp) - reach * (1 - 0.15 * limp) * e
+			y = lift * (1 - 0.65 * limp) * sin(math.pi * math.min(1, v * 1.08)) + 0.25 * (1 - smooth(v / 0.3)) * move
+			-- (where it will land: the pelvis starts down for it before the heel strikes, not in the frame it does)
+			land, lw = -reach / 2 * (1 - 0.15 * limp), smooth((v - 0.3) / 0.6)
+			pitch = (-22 * (1 - smooth(v / 0.35)) + 16 * smooth((v - 0.45) / 0.4) * (1 - smooth((v - 0.92) / 0.08))) * move
+			if limp > 0 then
+				pitch -= 14 * limp * move -- (dragged: the toe scuffs)
+			end
 		end
-		gait.Root = { 0, 7 * sin(phase), 0, 0, -0.35 * abs(cos(phase)) - 0.15 * run, 0 }
-		gait.Waist = { -14 * run + 3 * cos(2 * phase), -9 * sin(phase), 4 * cos(phase) }
-		gait.Neck = { 8 * run - 4 * cos(2 * phase), 4 * sin(phase), 0 }
-		add(p, gait, move)
+		x = side * g.width
+		-- (the stance span sits so the two feet straddle the hips evenly at each heel strike: both legs reach alike)
+		local c = (beta - 0.5) * cycle * move / 2
+		p[side < 0 and "FootL" or "FootR"] = { x, y, z + c, pitch, land and land + c, lw, sw * move }
+	end
+	-- pelvis: drop (soft knees), the dip after each footfall (twice a stride), over the stance foot, turning
+	local w = (phase / math.pi) % 1 -- 0 at each footfall
+	local bob = (g.bob * walk + g.runBob * run) * (0.5 + 0.5 * cos(2 * math.pi * (w - 0.2)))
+	local onBad = math.max(0, -sin(phase)) -- (the right foot is down round 3pi/2)
+	local drop = g.drop * (1 + 0.4 * run) + bob + 0.3 * g.limp * onBad
+	local roll = -g.roll * sin(phase - 0.25)
+	local yaw = g.yaw * sin(phase - 0.3) * (1 + 0.3 * run)
+	local lean = g.lean * walk + g.runLean * run
+	add(p, { Root = { lean * 0.35 - 2 * run, yaw, roll + 4 * g.limp * onBad, -g.shift * sin(phase - 0.25) * walk, -drop, 0 } }, move)
+	-- chest: counter-turn + counter-roll, the lean, a nod with the dip
+	local cyaw = -g.chest * sin(phase - 0.4) * (1 + 0.4 * run)
+	local croll = 0.5 * g.roll * sin(phase - 0.45)
+	add(p, { Waist = { lean * 0.65 - 3 * bob, cyaw, croll } }, move)
+	-- head: takes out most of the body's turn, roll and nod (held on the target)
+	local hs = g.headStab
+	add(p, { Neck = { -lean * 0.6 * hs + 4 * bob, -(yaw + cyaw) * hs, -(roll + croll) * hs } }, move)
+	-- arms: opposite the legs (the right arm forward as the left foot lands), trailing them, heavier on the way back
+	local arm = g.arm * walk + g.runArm * run
+	for _, side in { -1, 1 } do
+		local name = side < 0 and "Left" or "Right"
+		local a = phase - g.armLag + (side < 0 and math.pi or 0)
+		local swing = cos(a) -- (+ = this arm forward)
+		local k = (side > 0 and st == STYLE.Warden) and 0.35 or 1 -- (the Warden's club arm barely swings)
+		add(p, { [name .. "Shoulder"] = { g.armFwd + 6 * run + k * arm * swing, 0, side * (g.armOut + 3 * max(0, -swing)) },
+			[name .. "Elbow"] = { g.elbow + 14 * run + g.elbowSwing * max(0, cos(a - 0.5)), 0, 0 },
+			[name .. "Wrist"] = { -g.wrist * sin(a - 0.9), 0, 0 } }, move)
+	end
+	-- legs (FK fallback for rigs without the leg chain; the IK replaces these)
+	for _, side in { -1, 1 } do
+		local name = side < 0 and "Left" or "Right"
+		local ph = phase + (side < 0 and 0 or math.pi) + math.pi / 2
+		add(p, { [name .. "Hip"] = { 26 * sin(ph), 0, 0 }, [name .. "Knee"] = { -(8 + 40 * max(0, cos(ph))), 0, 0 } }, move)
 	end
 	return p
+end
+
+-- Patient-style jerks: every so often (deterministic on t) the head snaps over and a shoulder hitches, then eases back
+local function twitch(p, t: number, amount: number)
+	if amount <= 0 then
+		return
+	end
+	local e = sin(t * 1.7) * sin(t * 2.9 + 1) * sin(t * 0.7 + 2)
+	local k = math.max(0, (e - 0.55) / 0.45)
+	k = k * k
+	if k > 0 then
+		local dir = sin(t * 0.37) > 0 and 1 or -1
+		add(p, { Neck = { -10 * k, 18 * dir * k, 22 * dir * k }, LeftShoulder = { 8 * k, 0, -14 * k }, Waist = { 0, 0, -6 * dir * k } }, amount)
+	end
+	-- and a constant small tremor
+	add(p, { Neck = { 1.5 * sin(t * 23), 2 * sin(t * 17), 0 }, RightShoulder = { 2 * sin(t * 19), 0, 0 } }, amount)
 end
 
 -- ctx = { phase, move, run, rage (0/1), duck (0..1), shake (0..1) }
 function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 	local p = add({}, BASE)
 	local clip = CLIPS[anim]
-	if clip then
+	local st = styleOf(ctx.kind)
+	local feet = false
+	if clip and not clip.spline then
 		add(p, keys(clip, t))
 	else
-		add(p, loco(t, ctx.phase or 0, ctx.move or 0, ctx.run or 0, ctx.rage or 0))
+		-- (planted legs: the pelvis height IS the knee bend, and these rigs' legs are near straight at rest: BASE's 0.3
+		-- drop alone bent the knees ~46 deg, so the reworked set cancels it: the stance leg is straight at rest and mid-stance,
+		-- the knee bends only where a key or the walk lowers the pelvis: weight, not a crouch)
+		add(p, REWORK_BASE)
+		add(p, st.posture)
+		if clip then
+			local c = splinePose(clip, t, st)
+			-- the head held on the target against the body's turn (the clip keys its nod)
+			local r, w = c.Root or {}, c.Waist or {}
+			local hs = st.gait.headStab * 0.8
+			c.Neck = c.Neck or {}
+			c.Neck[2] = (c.Neck[2] or 0) - hs * ((r[2] or 0) + (w[2] or 0))
+			c.Neck[3] = (c.Neck[3] or 0) - hs * ((r[3] or 0) + (w[3] or 0))
+			add(p, c)
+			-- still breathing through it
+			add(p, { Waist = { 1.5 * sin(t * (st.idle.rate + 1)) } })
+			feet = clip.feet
+		else
+			add(p, loco2(t, ctx.phase or 0, ctx.move or 0, ctx.run or 0, ctx.rage or 0, st))
+			feet = true
+		end
+		if anim ~= "Death" then
+			twitch(p, t, st.twitch)
+		end
 	end
 	-- under a low roof (server attr Roof 0..1) raised arms come down to ~45 deg forward (the scythes reach ~4 studs past
 	-- the hands) and the back doesn't arch up
@@ -583,6 +1059,13 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 		extra._club = CFrame.new(px, cy, cl[6]) * CFrame.Angles(rad(cx), rad(cl[2]), rad(cl[3]))
 		extra._clubW = math.clamp(p.ClubW and p.ClubW[1] or 0, 0, 1)
 	end
+	if feet then
+		-- planted feet for BossPose.solve: where each ankle goes (offset from its rest spot, root space) + pitch, how planted
+		local air = p.Air or {}
+		-- (5th: walking, the stride centred under the hips: x move)
+		extra._feet = { p.FootL or { 0, 0, 0, 0 }, p.FootR or { 0, 0, 0, 0 }, 1 - math.clamp(air[1] or 0, 0, 1), 1 - math.clamp(air[2] or 0, 0, 1),
+			clip == nil and (ctx.move or 0) or 0 }
+	end
 	local out = extra
 	for _, j in JOINTS do
 		local v = p[j]
@@ -595,9 +1078,169 @@ function BossPose.get(anim: string, t: number, ctx): { [string]: CFrame }
 	return out
 end
 
--- After get(): solve the arms onto whatever the clip keys them to (the Orderly's gurney bar, the Warden's left fist and
--- club) and turn his club onto its keyed grip. motors = name -> Motor6D (or { C0, C1 } tables in the lune benches).
+-- Planted feet (the walk + reworked clips): the rig's rest legs (all transforms identity = standing on the floor, which
+-- is what HipHeight is measured from), cached per motor table. nil = no full leg chain (keys only).
+local legCache = setmetatable({}, { __mode = "k" })
+local function legRest(motors)
+	local c = legCache[motors]
+	if c ~= nil then
+		return c or nil
+	end
+	local rootM = motors.Root
+	c = rootM and {} or false
+	if rootM then
+		local lt = rootM.C0 * rootM.C1:Inverse()
+		for _, n in { "Left", "Right" } do
+			local hip, knee, ank = motors[n .. "Hip"], motors[n .. "Knee"], motors[n .. "Ankle"]
+			if not (hip and knee and ank) then
+				c = false
+				break
+			end
+			local shin = lt * hip.C0 * hip.C1:Inverse() * knee.C0 * knee.C1:Inverse()
+			local aj = shin * ank.C0
+			local ba, bb = knee.C0.Position - hip.C1.Position, ank.C0.Position - knee.C1.Position
+			-- (rest = the legs straight; on most of these rigs the ankle joint sits forward in the shin, so at rest the knee
+			-- point is BEHIND the hip-ankle line and the rest reach d0 is a little short of a + b: a pelvis at or above rest
+			-- height keeps the knee on that side (straight), only a lower one folds it forward)
+			local hp, kp = (lt * hip.C0).Position, (lt * hip.C0 * hip.C1:Inverse() * knee.C0).Position
+			local line = (aj.Position - hp).Unit
+			local off = (kp - hp) - line * (kp - hp):Dot(line)
+			c[n] = { ankle = aj.Position, foot = (aj * ank.C1:Inverse()).Rotation, a = ba.Magnitude, b = bb.Magnitude, boneA = ba.Unit, boneB = bb.Unit,
+				back = hp.Z - aj.Position.Z, -- (how far the rest ankle sits ahead of the hip)
+				d0 = (aj.Position - hp).Magnitude, side = off.Z > 0.02 and -1 or 1 } -- (-1: the rest knee sits behind the line)
+		end
+	end
+	legCache[motors] = c
+	return c or nil
+end
+-- the rotation laying a part's own bone (part space) along `bone` (root space) with its X axis on `hinge`
+local function boneRot(bonePart: Vector3, bone: Vector3, hinge: Vector3): CFrame
+	local function frame(b: Vector3, h: Vector3): CFrame
+		local x = (h - b * h:Dot(b)).Unit
+		return CFrame.fromMatrix(Vector3.zero, x, b, x:Cross(b))
+	end
+	return frame(bone, hinge) * frame(bonePart, Vector3.xAxis):Inverse()
+end
+-- one leg: hip + knee onto the ankle target (the knee forward, a little out), the foot turned to footRot; blended in by w
+local function solveLeg(motors, pose, n: string, side: number, r, target: Vector3, footRot: CFrame, w: number, swing: number)
+	local hip, knee, ank = motors[n .. "Hip"], motors[n .. "Knee"], motors[n .. "Ankle"]
+	local rootM = motors.Root
+	local lt = rootM.C0 * pose.Root * rootM.C1:Inverse()
+	local jh = lt * hip.C0
+	local ps = jh.Position
+	local a, b = r.a, r.b
+	local to = target - ps
+	local d = math.clamp(to.Magnitude, math.abs(a - b) + 0.05, a + b - 0.02)
+	if swing > 0 then
+		-- a swinging leg reaches out softly (soft IK): the last 0.2 stud of reach eases in, so the knee doesn't snap straight
+		-- as the foot comes through (the foot falls < 0.08 short meanwhile, in the air)
+		local L, soft = a + b - 0.02, 0.2
+		if d > L - soft then
+			d += ((L - soft * math.exp(-(d - L + soft) / soft)) - d) * swing
+		end
+	end
+	local along = to.Magnitude > 1e-4 and to.Unit or Vector3.new(0, -1, 0)
+	local cosA = math.clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)
+	local pole = lt.Rotation * Vector3.new(0.15 * side, 0, -1)
+	local perp = pole - along * pole:Dot(along)
+	perp = perp.Magnitude > 1e-4 and perp.Unit or lt.LookVector
+	-- the knee's side of the hip-ankle line: the rest side while the reach is at or past rest (a straight leg), forward
+	-- once the pelvis comes lower (a bent knee); blended over a short span (the foot misses by < ~0.1 stud meanwhile)
+	local side = r.side
+	if side < 0 then
+		local k = math.clamp((r.d0 - to.Magnitude) / 0.3, 0, 1)
+		k = k * k * (3 - 2 * k)
+		k += (1 - k) * swing -- (a swinging leg always folds forward; it hands over while the leg is at full reach)
+		side = -1 + 2 * k
+	end
+	local kneeP = ps + along * a * cosA + perp * side * a * math.sqrt(1 - cosA * cosA)
+	local up, fore = (kneeP - ps).Unit, (ps + along * d - kneeP).Unit
+	-- (the leg plane's normal: fore x up flips when the knee crosses the hip-ankle line)
+	local hinge = along:Cross(perp)
+	hinge = hinge.Magnitude > 1e-4 and hinge.Unit or lt.RightVector
+	local th = (jh:Inverse() * CFrame.new(ps) * boneRot(r.boneA, up, hinge) * CFrame.new(-hip.C1.Position) * hip.C1).Rotation
+	local jk = jh * th * hip.C1:Inverse() * knee.C0
+	local tk = (jk:Inverse() * CFrame.new(jk.Position) * boneRot(r.boneB, fore, hinge) * CFrame.new(-knee.C1.Position) * knee.C1).Rotation
+	local ja = jk * tk * knee.C1:Inverse() * ank.C0
+	local ta = ja.Rotation:Inverse() * footRot * ank.C1.Rotation
+	pose[n .. "Hip"] = (pose[n .. "Hip"] or CFrame.identity):Lerp(th, w)
+	pose[n .. "Knee"] = (pose[n .. "Knee"] or CFrame.identity):Lerp(tk, w)
+	pose[n .. "Ankle"] = (pose[n .. "Ankle"] or CFrame.identity):Lerp(ta, w)
+end
+local function plantFeet(motors, pose, feet, turn: CFrame?)
+	local rest = pose.Root and legRest(motors)
+	if not rest then
+		return
+	end
+	-- the pelvis comes down as far as the planted legs need to reach their feet (a long step = lower between the feet,
+	-- highest over the stance foot: the walk's natural rise and fall), softened so it never kinks
+	local rootM = motors.Root
+	local needs = {}
+	for i, n in { "Left", "Right" } do
+		local f, w = feet[i], feet[i + 2]
+		if w > 0.001 then
+			local r = rest[n]
+			local ps = (rootM.C0 * pose.Root * rootM.C1:Inverse() * motors[n .. "Hip"].C0).Position
+			local len = r.a + r.b - 0.01
+			local function needFor(y: number, z: number): number
+				local target = r.ankle + Vector3.new(f[1] or 0, y, z + r.back * 0.75 * (feet[5] or 0))
+				if turn then
+					target = turn * target
+				end
+				local to = target - ps
+				local h2 = len * len - to.X * to.X - to.Z * to.Z
+				return (ps.Y - target.Y) - (h2 > 0 and math.sqrt(h2) or 0)
+			end
+			local nd = needFor(f[2] or 0, f[3] or 0)
+			if f[5] and (f[6] or 0) > 0 then
+				-- a swinging foot: the drop its landing spot will need, eased in before it lands
+				nd = math.max(nd, needFor(0, f[5]) * f[6])
+			end
+			table.insert(needs, nd * w)
+		end
+	end
+	-- (a soft max over the legs: the pelvis hands over from one leg to the other without a kink)
+	local need = -math.huge
+	if #needs == 2 then
+		local k = 10
+		local m = math.max(needs[1], needs[2])
+		need = m + math.log(math.exp(k * (needs[1] - m)) + math.exp(k * (needs[2] - m))) / k - math.log(2) / k
+	elseif #needs == 1 then
+		need = needs[1]
+	end
+	if need > -0.5 then
+		local e = 0.05
+		local s = 0.5 * (need + math.sqrt(need * need + e * e)) - 0.5 * math.sqrt(0.25 + e * e) + 0.25 -- (soft max(0, need))
+		if s > 0 then
+			pose.Root = rootM.C0:Inverse() * CFrame.new(0, -s, 0) * rootM.C0 * pose.Root
+		end
+	end
+	for i, n in { "Left", "Right" } do
+		local f, w = feet[i], feet[i + 2]
+		if w > 0.001 then
+			local r = rest[n]
+			local target = r.ankle + Vector3.new(f[1] or 0, f[2] or 0, (f[3] or 0) + r.back * 0.75 * (feet[5] or 0))
+			local rot = CFrame.Angles(rad(f[4] or 0), 0, 0) * r.foot
+			if turn then
+				target, rot = turn * target, turn.Rotation * rot
+			end
+			-- (a foot lifted off the floor in a clip bends its knee, as a swinging one does)
+			local lifted = math.clamp((f[2] or 0) / 0.3, 0, 1)
+			solveLeg(motors, pose, n, i == 1 and -1 or 1, r, target, rot, w, math.max(f[7] or 0, lifted * lifted * (3 - 2 * lifted)))
+		end
+	end
+end
+BossPose.legRest = legRest
+
+-- After get(): plant the feet (the walk + reworked clips), solve the arms onto whatever the clip keys them to (the
+-- Orderly's gurney bar, the Warden's left fist and club) and turn his club onto its keyed grip. motors = name -> Motor6D
+-- (or { C0, C1 } tables in the lune benches). pose._turn = the driver's ease-round turn (the feet turn with the body).
 function BossPose.solve(motors, pose, anim: string, t: number)
+	local feet, turn = pose._feet, pose._turn
+	pose._feet, pose._turn = nil, nil
+	if feet then
+		plantFeet(motors, pose, feet, turn)
+	end
 	if anim == "Throw" and t < BossPose.ThrowRelease + IK_FADE then
 		armIK(motors, pose, t)
 	end
@@ -629,6 +1272,9 @@ end
 -- the Behemoth's stand height (root centre over the floor) the Death clip's Root drop was keyed for
 local DEATH_STAND = 5.25
 
+-- crossfade into a clip (s): a flinch must snap, the walk takes over softly
+local FADE = { Default = 0.18, Hit = 0.07, Move = 0.3, Death = 0.2 }
+
 -- Per-frame pose driver for one boss model (server and client both run one). Reads the model's attrs:
 -- Anim/AnimAt (server time), Running, Rage, Duck. onStep(side) fires on each footfall (client sounds/shake).
 -- turnOf(root, dt) (client: World/ZombieSmooth.bossTurn): an extra turn in root space laid on the Root joint, so the body
@@ -653,9 +1299,38 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?, turnOf: ((Base
 	local stand = (hum and type(key) == "string" and key:sub(1, 6) ~= "stand:") and hum.HipHeight + root.Size.Y / 2 or DEATH_STAND
 	local diedAt: number? = nil
 	local last = root.Position
-	local ctx = { phase = 0, move = 0, run = 0, rage = 0, duck = 0, shake = 0 }
+	local kind = model:GetAttribute("BossKind")
+	local rate = BossPose.phaseRate(kind)
+	local ctx = { phase = 0, move = 0, run = 0, rage = 0, duck = 0, shake = 0, kind = kind }
 	local function blend(cur, goal, dt, rate)
 		return cur + (goal - cur) * math.min(1, dt * rate)
+	end
+	-- crossfade: a new clip (or the walk after one, or the fall) eases in from the pose he was in, so a hit flinch, a
+	-- clip cut short or the first frame of an ability never pops (the old clips all started from a standing REST)
+	local shown, fromPose, fadeAt, fadeLen, playing = {}, nil, 0, 0, nil
+	local function apply(pose, which: string, anim: string)
+		local now = os.clock()
+		if which ~= playing then
+			playing = which
+			fromPose, fadeAt, fadeLen = table.clone(shown), now, FADE[anim] or FADE.Default
+		end
+		local k = fromPose and math.clamp((now - fadeAt) / fadeLen, 0, 1) or 1
+		if k >= 1 then
+			fromPose = nil
+		else
+			k = k * k * (3 - 2 * k)
+		end
+		for name, cf in pose do
+			local m = motors[name]
+			if m and m.Parent then
+				local from = fromPose and fromPose[name]
+				if from then
+					cf = from:Lerp(cf, k)
+				end
+				m.Transform = cf
+				shown[name] = cf
+			end
+		end
 	end
 	return function(dt: number)
 		if not root.Parent then
@@ -667,13 +1342,10 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?, turnOf: ((Base
 			d = 0 -- leaping / vaulting: no stride
 		end
 		local before = ctx.phase
-		-- a stride is ~5 studs, so one full left-right cycle every ~10
-		ctx.phase += math.min(d, 3) * 0.62
-		-- a footfall each half stride. Measured on a posed rig (2026-12-02, foot height over phase, walk and run): the LEFT
-		-- foot touches down at ~2k*pi - 0.06*pi, the right at ~(2k+1)*pi - 0.06*pi. (Before: fired at k*pi and named the
-		-- wrong foot, so the dust and the camera roll were on the other side.)
-		local q = -0.06 * math.pi
-		local k0, k1 = math.floor((before - q) / math.pi), math.floor((ctx.phase - q) / math.pi)
+		-- one full left-right stride every style gait.cycle studs (the stance foot slides back under him at what he walks)
+		ctx.phase += math.min(d, 3) * rate
+		-- a footfall each half stride: the LEFT foot lands at 2k*pi, the right at (2k+1)*pi (loco2's foot paths)
+		local k0, k1 = math.floor(before / math.pi), math.floor(ctx.phase / math.pi)
 		if onStep and k1 ~= k0 then
 			onStep(k1 % 2 == 0 and -1 or 1)
 		end
@@ -701,12 +1373,7 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?, turnOf: ((Base
 				local k = math.clamp((dt0 - 0.5) / 1.8, 0, 1)
 				pose.Root = CFrame.new(0, -extra * 0.8 * k * k * (3 - 2 * k), 0) * pose.Root
 			end
-			for name, cf in pose do
-				local m = motors[name]
-				if m and m.Parent then
-					m.Transform = cf
-				end
-			end
+			apply(pose, "Death", "Death")
 			return
 		end
 		local lead = anim == "Howl" and (model:GetAttribute("HowlLead") or 0) or 0
@@ -737,14 +1404,10 @@ function BossPose.driver(model: Model, onStep: ((number) -> ())?, turnOf: ((Base
 		if turn and motors.Root then
 			-- Part1 = root * C0 * Transform * C1^-1: turning about the root's own axis = C0^-1 * turn * C0 first
 			pose.Root = motors.Root.C0:Inverse() * turn * motors.Root.C0 * pose.Root
+			pose._turn = turn -- (the planted feet turn with him)
 		end
 		BossPose.solve(motors, pose, anim, t)
-		for name, cf in pose do
-			local m = motors[name]
-			if m and m.Parent then
-				m.Transform = cf
-			end
-		end
+		apply(pose, anim .. tostring(model:GetAttribute("AnimAt")), anim)
 	end
 end
 

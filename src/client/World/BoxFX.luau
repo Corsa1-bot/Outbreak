@@ -178,7 +178,7 @@ local function column(part, a0, a1, w0, w1, texture, z, brightness, length, spee
 	local b = Instance.new("Beam")
 	b.Attachment0, b.Attachment1 = a0, a1
 	b.Width0, b.Width1 = w0, w1
-	b.FaceCamera, b.Segments = true, 10
+	b.FaceCamera, b.Segments = true, 24 -- the alpha keys sit 3-4 % apart at the foot: 10 segments smeared them
 	b.LightEmission, b.LightInfluence = 1, 0
 	b.Texture = texture
 	if speed and speed ~= 0 then
@@ -204,7 +204,7 @@ local function columnAlpha(s: number, shape: string?)
 	if shape == "cap" then
 		return seq({ 0, a(s * 0.8) }, { 0.05, a(s) }, { 0.45, a(s * 0.85) }, { 0.75, a(s * 0.5) }, { 1, 1 })
 	elseif shape == "sky" then
-		return seq({ 0, 1 }, { 0.04, a(s * 0.8) }, { 0.25, a(s * 0.75) }, { 0.6, a(s * 0.3) }, { 1, 1 })
+		return seq({ 0, a(s * 0.55) }, { 0.04, a(s) }, { 0.25, a(s * 0.85) }, { 0.6, a(s * 0.32) }, { 1, 1 })
 	end
 	return seq({ 0, a(s * 0.8) }, { 0.03, a(s) }, { 0.22, a(s * 0.9) }, { 0.6, a(s * 0.35) }, { 1, 1 })
 end
@@ -350,7 +350,7 @@ function BoxFX.new(cf: CFrame, long: number, deep: number, top: number, light: P
 		halo = column(part, base, tip, 6, 2.5, TEX.haze, 0, 1.5, 26, 0.15),
 		flare = column(part, base, flareTip, 2.6, 0.5, TEX.beam, 0.01, 2),
 	}
-	local STRENGTH = { core = 0.95, glow = 0.62, body = 0.42, halo = 0.24, flare = 0.6, skyCore = 0.7, skyBody = 0.34, skyHalo = 0.2 }
+	local STRENGTH = { core = 0.95, glow = 0.62, body = 0.42, halo = 0.24, flare = 0.6, skyCore = 0.9, skyBody = 0.42, skyHalo = 0.24 }
 	local shapes = {}
 	local ceilGlow
 	if ceil then

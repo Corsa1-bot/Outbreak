@@ -164,11 +164,18 @@ local function onAbility(player: Player, kind, pos, look)
 	local mine = last[player] or {}
 	last[player] = mine
 	local now = os.clock()
-	-- (Ghost Step: two charges, so a second use can come right after the first)
-	if now - (mine[kind] or -math.huge) < Config[kind].Cooldown * (Skills.has(player, "GhostStep") and 0.3 or 0.8) then
+	-- the last two uses; a use needs the one `charges` back to be a cooldown old (x0.8 for lag). Ghost Step = two
+	-- charges, so the second can come right after the first (a flat 0.3 cooldown dropped a second slam under 3 s)
+	local uses = mine[kind] or {}
+	mine[kind] = uses
+	local charges = if Skills.has(player, "GhostStep") then 2 else 1
+	if #uses >= charges and now - uses[#uses - charges + 1] < Config[kind].Cooldown * 0.8 then
 		return
 	end
-	mine[kind] = now
+	table.insert(uses, now)
+	if #uses > 2 then
+		table.remove(uses, 1)
+	end
 	hit(player, kind, pos)
 	if kind == "Scream" then
 		-- the roar goes on: the client sends ScreamPulse beats with where it looks (screamPulse above); everyone it
